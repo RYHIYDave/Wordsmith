@@ -14,6 +14,7 @@
 ##            its name; the eight across the groups (refused by the page, as the game's page refuses them; their rules meld them);
 ##            a melded word burned into a piece of gear, as the game makes it there, and known on its page from then on. Its last
 ##            line begins MELDPAGE.
+## GOLD AT THE MELD (gold_sinks.gd MELD_GOLD, ON 15 Dec 2026): off for this check's run, put back at its end (gold is not what it tests).
 extends RefCounted
 
 ## (THE 98 MELDS, melds52.gd: whether the wordsmith makes them, so the page takes every rune of the sixteen)
@@ -780,7 +781,17 @@ func _line(ok: bool, what: String) -> void:
 	print("MELD %02d %s :: %s" % [_n, what, "OK" if ok else "WRONG"])
 
 
+## (GOLD AT THE MELD, gold_sinks.gd MELD_GOLD: switched off for this check's run and put back at its end. Gold is not what it
+## tests; its hero has none to pay for a meld. The meld's gold itself is held by check_gold_sinks.gd, which melds with it on.)
 func page(dir: String) -> void:
+	var GS := preload("res://scripts/gold_sinks.gd")
+	var gold_was := GS.meld_gold_on()
+	GS.set_meld_gold(false)
+	await _page(dir)
+	GS.set_meld_gold(gold_was)
+
+
+func _page(dir: String) -> void:
 	var loot = M.loot
 	var inv = M._inv
 	var smith := Vector2(9.5, 14.5)

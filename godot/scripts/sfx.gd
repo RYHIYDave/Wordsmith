@@ -86,6 +86,52 @@ func _ready() -> void:
 	add_child(_held)
 
 
+## ENDLESS MODE OPENS, AND THE FOREMAN'S SLAB, HEARD (the switch below the splash's alone; the slab's is SLAB_QUAKE_SOUND) (the launch audit's "Endless mode opens in silence": the big ENDLESS splash had
+## no sound, nor the ground shaking under the Quarry Foreman's slab): the splash's own sound, `endless_splash` (endless_splash.gd,
+## as its splash begins), and the slab's low rumble, `slab_quake` (act1/foreman.gd "prise", for as long as the ground shakes), both
+## made from the game's own sound files (tools/endless_splash_sounds.py). THE SWITCH, ENDLESS_SPLASH_SOUND (the splash's alone):
+## ON since 15 Dec 2026: sent the splash's sound and asked by pop-up whether it is right, his pick: “Yes, switch it on
+## (Recommended)”. `--endlesssplashsound=1` or 0 for a run; off, exactly as before (the splash silent). The slab's rumble has
+## its own switch, SLAB_QUAKE_SOUND (below).
+static var ENDLESS_SPLASH_SOUND := true
+static var _splash_snd = null
+
+
+static func splash_sound_on() -> bool:
+	if _splash_snd == null:
+		_splash_snd = ENDLESS_SPLASH_SOUND
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--endlesssplashsound="):
+				_splash_snd = a.split("=", true, 1)[1] == "1"
+	return bool(_splash_snd)
+
+
+## (for the checks: the switch set for this run)
+static func set_splash_sound(on: bool) -> void:
+	_splash_snd = on
+
+
+## THE SLAB'S RUMBLE, a switch of its own (his first yes of 15 Dec 2026 was to the splash's sound alone). SLAB_QUAKE_SOUND ON
+## since 15 Dec 2026: sent the rumble with the slab's landing and asked whether that night's update should switch it on, his
+## pick: “Yes, switch it on (Recommended)”. `--slabquakesound=1` or 0 for a run; off, the slab's old `quake`, which plays nothing.
+static var SLAB_QUAKE_SOUND := true
+static var _slab_snd = null
+
+
+static func slab_sound_on() -> bool:
+	if _slab_snd == null:
+		_slab_snd = SLAB_QUAKE_SOUND
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--slabquakesound="):
+				_slab_snd = a.split("=", true, 1)[1] == "1"
+	return bool(_slab_snd)
+
+
+## (for the checks: the switch set for this run)
+static func set_slab_sound(on: bool) -> void:
+	_slab_snd = on
+
+
 ## The switch, as this run has it (`--newsounds=1` or `0` over NEW_SOUNDS).
 static func new_on() -> bool:
 	if _new == null:

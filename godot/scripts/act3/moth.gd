@@ -389,6 +389,8 @@ func died(m) -> void:
 	# (her scream: the first sound she ever makes; every word she swallowed flying home, far off over the top)
 	sound(m, "boss_roar", 1.0)
 	m.mgr.hero.kick(8.0)
+	# (THE STORY'S LINES: its fall; once)
+	preload("res://scripts/story_lines.gd").say_once(m.mgr.loot, "mothFall", Color("#7af8f0"))
 	var w := picture_way(m.face)
 	peril(m, "moth:words", m.world, {"fx": w.x, "fy": w.y, "dur": 6.0, "hit": 0.0})
 	# (her Hush, her phantoms and her ring harm nothing more once she is dead: they are left to fade)

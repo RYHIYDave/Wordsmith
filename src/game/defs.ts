@@ -879,7 +879,7 @@ export const MONSTERS: Record<MonsterKind, MonsterDef> = {
   priest: { kind: 'priest', name: 'High Priest', life: 18, dmgMin: 6, dmgMax: 10, speed: 1.7, radius: 0.32, range: 7.5, windup: 0.75, cooldown: 2.7, xp: 8, ranged: true, projSpeed: 6.5, keepMax: 6.5, element: 'fire', aoe: 0, minDepth: 99, weight: 0, size: 'small' },
   // THE TROLL CHIEFTAIN, leader of green trolls: bigger than the red troll; his trolls' swing and slam, a
   // fifth slower (his pictures, in art/monster_brute.ts), heavier; no bellow, by his word.
-  chieftain: { kind: 'chieftain', name: 'Troll Chieftain', life: 49, dmgMin: 14, dmgMax: 20, speed: 1.6, radius: 0.62, range: 1.9, windup: 1.03, cooldown: 2.8, xp: 18, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 1.9, minDepth: 99, weight: 0, size: 'medium' },
+  chieftain: { kind: 'chieftain', name: 'Troll Bannerman', life: 49, dmgMin: 14, dmgMax: 20, speed: 1.6, radius: 0.62, range: 1.9, windup: 1.03, cooldown: 2.8, xp: 18, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 1.9, minDepth: 99, weight: 0, size: 'medium' },
   // THE FIRST FIVE FLOORS (game/bosses.ts; the art chat's art/bosses3.ts, art/fleshmancer.ts, art/cultists.ts).
   // THE BOSSES OF FLOORS 2 TO 5, each in no pack (no weight): what each does is game/bosses.ts BOSS_ACTS,
   // and these are his body and his blows' weight. Their paces are their pictures' own (HEADSMAN_PACE,
@@ -2522,7 +2522,7 @@ export const QUIPS: {
     frenzied: ['More!', "Can't stop now.", 'Faster.'],
     guarding: ['Not today.', 'You missed.', 'Hold the line.'],
     // (Version 23.8: the city's words)
-    pulling: ['Come here.', 'Get over here.', 'Closer.'],
+    pulling: ['Come here.', 'Reeled in.', 'Closer.'],
     splitting: ['Pieces.', 'Split decision.', 'Share it out.'],
     hexing: ['Cursed.', 'Bad luck.', 'Hexed.'],
     stilling: ['Hold still.', 'Time out.', 'Slow down.'],
@@ -2568,7 +2568,7 @@ export const QUIPS: {
     shiver: ['Frozen stiff.', 'Chilled to the bone.', 'Snap freeze.'],
     sunder: ['Crack it open.', 'Down and broken.', 'Hit them while they reel.'],
     fervor: ['Feed the fire.', 'Hotter.', 'Keep it burning.'],
-    rimeward: ['Frosted over.', 'Ice to meet you.', 'Try again.'],
+    rimeward: ['Frosted over.', 'A cold reception.', 'Try again.'],
     implode: ['Come closer.', 'Everyone together.', 'Collapse.'],
   },
   /** By the attack that made the kill. */
@@ -2582,7 +2582,7 @@ export const QUIPS: {
     cleave: ['Split them.', 'Chop chop.'],
     axethrow: ['Catch.', 'It comes back.'],
     chop: ['Timber.', 'Down it comes.'],
-    smash: ['Flattened.', 'Hammer time.'],
+    smash: ['Flattened.', 'The hammer falls.'],
     quake: ['The ground answers.', 'Ground shaker.'],
     charge: ['Coming through.', 'Make way.'],
     shot: ['Bullseye.', 'Right on the mark.'],

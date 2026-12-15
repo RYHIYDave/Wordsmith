@@ -8,6 +8,7 @@
 ##   AT WORK: each one's twist in front, behind and on a monster that carries it, as its design says (class_melds_rules.gd's
 ##     tellings and what they do).
 ## With `--classmelds=0`: the switch off, as before: Smoking and Charging do not meld, none of the 53 known, no rules of theirs.
+## GOLD AT THE MELD (gold_sinks.gd MELD_GOLD, ON 15 Dec 2026): off for this check's run, put back at its end (gold is not what it tests).
 extends RefCounted
 
 const CW := preload("res://scripts/class_words.gd")
@@ -50,7 +51,17 @@ func _run(secs: float) -> void:
 			h.life = h.max_life
 
 
+## (GOLD AT THE MELD, gold_sinks.gd MELD_GOLD: switched off for this check's run and put back at its end. Gold is not what it
+## tests; its hero has none to pay for a meld. The meld's gold itself is held by check_gold_sinks.gd, which melds with it on.)
 func run(main, hero, out: String) -> void:
+	var GS := preload("res://scripts/gold_sinks.gd")
+	var gold_was := GS.meld_gold_on()
+	GS.set_meld_gold(false)
+	await _run_whole(main, hero, out)
+	GS.set_meld_gold(gold_was)
+
+
+func _run_whole(main, hero, out: String) -> void:
 	M = main
 	h = hero
 	dir = out

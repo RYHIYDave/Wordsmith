@@ -87,6 +87,9 @@ const TEXT := {
 	"vcannonkick": "Your push kick (the second kick of a row) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
 }
 
+## (what the bench says to a meld with Charging, held back: placeholder words for his yes)
+const BENCH := "Charging rests for now: it does not meld"
+
 ## (the line he is told once in town, his save mended: placeholder words for the story lane)
 const MENDED := "The Brawler fights in rows now: your talent points are back to spend."
 

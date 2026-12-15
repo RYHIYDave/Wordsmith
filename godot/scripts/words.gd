@@ -752,6 +752,35 @@ static var POISON_DEX := true
 ##               its own figure (75% and 75%, 150% in all), what the attribute adds on top as for a ranked word; its twist as it was.
 ##               Off: both whole, as the game has it.
 static var MELD_RANK2 := true
+##   THE MELDS' THREE FAULTS (his pick, 15 Dec 2026, by pop-up: “Keep rule, mend faults (Recommended)”; docs/audit/2026-12-15/
+##   meld-faults/). MELD_RANK2 and MELD_PART as they are. Each behind its own switch. BOTH ON since 15 Dec 2026: shown each mend's
+##   numbers (Avalanche in front of a Strike 0.48x -> 4.92x of a plain Strike; the 22 Vast melds about 4% up, Vast's softer hit in a
+##   meld 15% -> 11%) and Avalanche's new card line on a melee attack, his pick for each, by pop-up: “Yes, switch it on
+##   (Recommended)”. Flicker was no fault (its blink is its design): nothing built for it.
+##   AVALANCHE_REACH  Avalanche's shove on a melee attack goes no farther than the swing reaches, so the next swing still finds what it
+##               pushed (melds.gd hit); on any other attack, and the freeze of one stopped short, as before. `--avalanchereach=1`.
+##   VAST_PART   Vast in a meld: its softer hit at three quarters, as each of a meld's words is (MELD_PART); Vast alone as it is.
+##               `--vastpart=1`.
+static var AVALANCHE_REACH := true
+static var VAST_PART := true
+static var _sw := {}
+
+
+## (THE MELDS' THREE FAULTS) A switch as this run has it: `name` the switch, `arg` its test switch.
+static func fault_on(name: String) -> bool:
+	if not _sw.has(name):
+		var v: bool = bool({"avalanche": AVALANCHE_REACH, "vast": VAST_PART}[name])
+		var arg: String = {"avalanche": "--avalanchereach=", "vast": "--vastpart="}[name]
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with(arg):
+				v = a.split("=", true, 1)[1] == "1"
+		_sw[name] = v
+	return bool(_sw[name])
+
+
+## (the checks: a switch thrown while the game runs)
+static func set_fault(name: String, v: bool) -> void:
+	_sw[name] = v
 ##   EVADE_AT    the evasive move (the Lunge, the roll, the warp, the smoke step...) opens at level 2, with the slow attack, not at 5
 ##               (his “Start all that”, 22 Nov 2026, to the list's “No evade on floor 1”: all of floor 1 and its boss bring a new hero
 ##               to about level 3, so the game's 5 left floor 1 played without it). 0: the game's. OFF at his word the same
@@ -904,7 +933,8 @@ static func rank_up(w: String) -> String:
 ## PLUNDERING NEVER MELDS (his words, 24 Nov 2026: “I think I want plundering to not meld, since it's a gold farming word and should
 ## have a drawback.”): the bench refuses it with any rune, itself too.
 ## (and the door words, door_words.gd: only for the Rim's door)
-const NO_MELD := ["plundering", "greed", "chains", "siege", "toll", "crown", "smoking", "charging"]
+## (THE BRAWLER'S COMBOS: Finisher, his word with them on, melds with nothing: the draft's, heroes/brawler5.gd)
+const NO_MELD := ["plundering", "greed", "chains", "siege", "toll", "crown", "smoking", "charging", "finisher"]
 ## GREED, THE BETTER-LOOT WORD (his “Yes build greed”, 24 Nov 2026; his words of before: “I really want a QUALITY word where you get
 ## better loot”, “Yeah but make it GREED”): in front, what it kills drops better gear (`mf` increased magic find on its drops, more
 ## for each point of its attribute, `mfMost` at most); behind, what it kills sometimes drops an extra item (`item`, an elite, a
@@ -1599,8 +1629,12 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		var wider := minf(float(V["widerMost"]), float(V["wider"]) + 0.001 * grows_by.call(front, "vast"))
 		size *= 1.0 + wider
 		r["wide"] = 1.0 + wider
-		dmg_mult *= 1.0 - float(V["softer"])
-		lines.append("Vast: %s bigger area, %s less damage." % [_pct(wider * 100.0), _pct(float(V["softer"]) * 100.0)])
+		# (VAST_PART: in a meld, its softer hit three quarters of itself, as each of a meld's words is)
+		var soft := float(V["softer"])
+		if fault_on("vast") and MELD_RANK2 and meld_with(front, "vast") != null:
+			soft *= MELD_PART
+		dmg_mult *= 1.0 - soft
+		lines.append("Vast: %s bigger area, %s less damage." % [_pct(wider * 100.0), _pct(soft * 100.0)])
 	if has.call(front, "frenzied") and FRENZY_ON_HIT:
 		# (FRENZY_ON_HIT, his answer 3: the more hurt he is, the harder he hits; Frenzied II half as much again, whole in a meld.
 		# `frenzy` stays: it says the word is in front, for what reads that, and gives no stack now: hero.gd _boons)
@@ -1898,6 +1932,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 					said = "every %s attack erupts for %s of attack damage to nearby enemies." % [_nth(int(TEN_TUNE["eruptionEvery"])), _pct(float(T["eruption"]["blast"]) * 100.0)]
 			"avalanche":
 				said = "shoves enemies %s tiles back; one that is stopped by a wall or another is frozen." % _num(T["avalanche"]["shove"])
+				# (AVALANCHE_REACH: on a melee attack, no farther than the swing reaches)
+				if fault_on("avalanche") and str(def["kind"]) == "melee":
+					said = "shoves enemies up to %s tiles back, no farther than the swing reaches; one that is stopped by a wall or another is frozen." % _num(T["avalanche"]["shove"])
 			"thunder":
 				# (THUNDER_SWAP: all of Power and Lightning in front, and every 4th attack a Thunderclap round him: melds.gd used)
 				if THUNDER_SWAP:

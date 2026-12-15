@@ -238,6 +238,10 @@ static func _made_with(w: String, b: String) -> bool:
 static func lays_refused(w: String) -> String:
 	if not withheld(w):
 		return ""
+	# (CHARGING HELD BACK with the Brawler's combos on: no new Charging melded, by an owner either; what is made already is kept.
+	# The words are a placeholder for his yes: heroes/brawler5.gd BENCH)
+	if B5.on() and _made_with(w, "charging"):
+		return B5.BENCH
 	for c in table():
 		var b := str(table()[c])
 		if held_back().has(b) and _made_with(w, b):
@@ -411,6 +415,66 @@ static func settle(main) -> Array:
 			main.sfx.play_new("word_gift", -2.0)
 		given.append(w)
 	return given
+
+
+## A BOUGHT HERO'S OWN WORD, EACH (A SAVE EACH's find: the one copy is the save's, given to whoever is in play, so that with a save
+## each no other hero of that class has it): each NEW hero of a bought class begins with one copy of his class's own word (a new
+## Warlock with Hexing, a new Tinkerer with Smoking, a new Brawler with Charging), given once to that hero and marked in his own run
+## (save.gd `ownWord`), never in meta, whatever meta's classWords says. A hero of a bought class saved before it gets his copy once,
+## the first time he is brought back, unless he holds that word already: among his words, set in one of his moves, or burned on a
+## piece of his gear or his bag, alone or a part of a meld (words.gd parts_of). The one copy given at buying, to the hero in play,
+## is as it was (settle). ON since 15 Dec 2026: asked by pop-up whether every new Warlock, Tinkerer and Brawler should begin with
+## their own word, his pick: “Yes, their own word each (Recommended)”. `--ownwordeach=1` (or `0`) for a run, through main.gd
+## _arg. Checked in check_save_each.gd (`--only=saveeach`, part 8).
+static var OWN_WORD_EACH := true
+
+
+static func own_on(main) -> bool:
+	if main != null and main.has_method("_arg") and main._arg("ownwordeach") != "":
+		return main._arg("ownwordeach") == "1"
+	return OWN_WORD_EACH
+
+
+## (main.gd settle_class_words) The hero in play's own word, once: `fresh` a hero just begun (given), else one brought back (given
+## unless he holds it). Returns the word given, or "".
+static func own_word(main, fresh: bool) -> String:
+	if not own_on(main) or main == null or main.loot == null or main.hero == null:
+		return ""
+	if bool(main.get("practice")) or int(main.get("trial")) > 0 or main.own_word_given:
+		return ""
+	var c: String = main.hero.cls
+	var w := word_of(c)
+	if w == "" or not bought.has(c):
+		return ""
+	main.own_word_given = true
+	if not fresh and holds(main, w):
+		return ""
+	main.loot.gain_word(w, false)
+	main.loot.say("Your %s's own word: %s." % [str(Words.data()["classes"].get(c, {}).get("name", c.capitalize())), str(Words.word(w)["name"]).to_upper()], main.loot.word_color(w))
+	return w
+
+
+## Whether the hero in play holds a word: among his words, set in a move, burned on his gear or in his bag; alone or in a meld.
+static func holds(main, w: String) -> bool:
+	var has := func(x) -> bool: return x is String and (x == w or Words.parts_of(x).has(w))
+	for x in main.loot.words:
+		if int(main.loot.words[x]) > 0 and has.call(x):
+			return true
+	var L = main.hero.loadout
+	for side in [L.front, L.behind]:
+		for slot in side:
+			for x in (slot if slot is Array else [slot]):
+				if has.call(x):
+					return true
+	var pieces: Array = main.loot.bag.duplicate()
+	for k in main.loot.gear:
+		pieces.append(main.loot.gear[k])
+	for it in pieces:
+		if it is Dictionary:
+			for x in it.get("words", []):
+				if has.call(x):
+					return true
+	return false
 
 
 ## The line on a paid hero's card (class_cards.gd): "+ the word Hexing"; "" for a hero with none, the switch off.

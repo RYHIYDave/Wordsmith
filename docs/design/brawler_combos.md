@@ -292,3 +292,16 @@ Film strips:
   again). A monster with Finisher: every third blow it lands on him lands again. Checked on each hero's attack and skill
   (the Warrior's Strike and Whirlwind; the Ranger's Shot, Volley and traps; the Mage's Wave and Orb; the Warlock's Hellbolt and
   Curse; the Tinkerer's Vial and Golem) and on a monster.
+
+### Fitted to tonight's game (release/15-dec, merged at d7941b6c)
+
+- A save each: a Brawler kept among the heroes is mended when he is carried on (the game begins again and brings him back as any
+  save: main.gd _ready, restore_talents, then brawler5.gd mend_save), and one in play at the title's CONTINUE the same way; the
+  save is written at once once mended, so it is done once only. Checked for real (`--only=brawlersave_live --shop=fake
+  --brawlercombos=1`, check_brawler_save_live.gd).
+- His own word: a new Brawler's is Finisher, one copy. A Brawler saved before: his Charging made one Finisher by the mend, and the
+  own word then sees he holds Finisher and gives none; one who never had Charging gets his one Finisher as his own word.
+- Charging beyond the plain copy, on the branch: a plain copy among his words or set in a move (a Brawler's): taken, one Finisher
+  for all of them. Its Rank II, a meld with it, or Charging burned on gear: kept, and it works as before. Another hero's Charging:
+  kept, works. No new Charging is given, found, sold or dropped (held back), and since tonight's merge none is melded at the bench
+  (the bench says so, placeholder words). Finisher melds with nothing.

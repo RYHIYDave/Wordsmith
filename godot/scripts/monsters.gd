@@ -84,6 +84,9 @@ var _flow := PackedInt32Array()
 var _flow_in := 0.0
 var _arrows: Array = []  # {pos, dir, speed, left, dmg, node}
 var _figures := {}
+## THE BOSS FOUGHT AGAIN (main.gd BOSS_RETRY): each boss of the floor as it was laid, {m, def, figure, drawn}, so that he can be made
+## again as on first sight (remake)
+var boss_recs: Array = []
 ## (render.ts drawBars, `speaks`: a blue pack's name is written once, over the first of it still standing in sight: by pack)
 var speaks := {}
 ## (defs.ts RALLY: how long the champion's cry makes his minions' words whole, and how far from him it is heard)
@@ -286,6 +289,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	censor = data.get("censor", {})
 	bells = data.get("bells", {})
 	_figures_dir = figures_dir
+	boss_recs = []
 	# (FLOOR 6 LONGER: the Foreman himself, laid apart once the rest are: act1/quarry_carvers.gd his_own, lay_foreman)
 	var foremen: Array = []
 	for m0 in data["monsters"]:
@@ -340,6 +344,10 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			mon.speed *= float(Unfinished.GAIT_2["pace"]) / float(Unfinished.GAIT["pace"])
 		if held != 1.0 and not mon.boss:
 			mon.xp *= held
+		# (BOSS_RETRY: its own post, as the floor laid it, to send it back to: main.gd _retry_wake)
+		mon.set_meta("post", mon.world)
+		if mon.boss:
+			boss_recs.append({"m": m.duplicate(true), "def": data["defs"][m["kind"]], "figure": figure, "drawn": drawn})
 		stands.add_child(mon)
 		list.append(mon)
 	for m0 in foremen:
@@ -859,6 +867,9 @@ func nearest(from: Vector2, reach: float) -> Monster:
 func clear(x: float, y: float, r: float, fly := false) -> bool:
 	# (game.ts free: a monster that walks goes by the walk grid, the rules of height and the slanting walls, and a shut door
 	# holds it; one that flies, a bat, by the open grid alone: floor_map.gd free)
+	# (floor 10's causeway to its boss, act1/f10_gate.gd: no monster on it)
+	if map.keep_off != null and map.keep_off.call(x, y, r):
+		return false
 	if not fly:
 		return map.fits(x, y, r, false, true)
 	for ty in range(floori(y - r), floori(y + r) + 1):
@@ -1189,6 +1200,26 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster
 	stands.add_child(m)
 	list.append(m)
 	return m
+
+
+## THE BOSS FOUGHT AGAIN (main.gd BOSS_RETRY): a boss made again from his record as the floor laid him (boss_recs), at his own
+## place, at full life, asleep, his own rules' state new: as on first sight.
+func remake(rec: Dictionary) -> Monster:
+	var mon := Monster.new()
+	mon.mgr = self
+	mon.setup((rec["m"] as Dictionary).duplicate(true), rec["def"], _figures[rec["figure"]])
+	if str(rec["drawn"]) != str(rec["figure"]) and str(rec["drawn"]) == Unfinished.REDRAWN:
+		mon.speed *= float(Unfinished.GAIT_2["pace"]) / float(Unfinished.GAIT["pace"])
+	stands.add_child(mon)
+	list.append(mon)
+	return mon
+
+
+## (BOSS_RETRY) A monster taken off the floor for good: out of the list and freed.
+func take_off(m: Monster) -> void:
+	list.erase(m)
+	if is_instance_valid(m):
+		m.queue_free()
 
 
 ## THE WARDEN CALLS THE DEAD (game.ts callDead): four skeletons crawl up out of the ground on open floor round him, a little

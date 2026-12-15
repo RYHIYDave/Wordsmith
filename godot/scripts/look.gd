@@ -291,6 +291,8 @@ func _ready() -> void:
 		_make_keep()
 	if wall_tops and Packed.has(DIR + place + "_tops.json"):
 		_add_tops()
+	if CUTAWAY_CLEAN:
+		_ground_under1()
 	var still := {"back": [], "floor": [], "flat": []}
 	var still_yh := {"back": [], "floor": [], "flat": []}
 	var layers := {"back": back_layer, "floor": floor_layer, "flat": flat_layer, "flat_add": flat_layer}
@@ -541,6 +543,68 @@ func _add_tops() -> void:
 		var p: Array = W["pics"][k]
 		_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": tex}
 	(data["items"] as Array).append_array(W["items"])
+
+
+## CUTAWAY_CLEAN (a look of the first kind): its ground laid on under its walls, each tile a wall stands on given the ground of
+## the nearest tile beside it that has some (the way in first, up the screen), so that a wall cut away round him shows the floor
+## it stands on, not black with the lights' glows floating in it. Drawn on the floor's layer, under everything that stands (a whole
+## wall hides it), and only round him, where the window may open (_UnderNear): the frame's cost as it was.
+func _ground_under1() -> void:
+	var ground := {}
+	var under := {}
+	var at := func(it: Dictionary) -> Vector2i:
+		var wx := (float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0
+		var wy := (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0
+		return Vector2i(floori(wx + 0.01), floori(wy + 0.01))
+	for it in data["items"]:
+		var layer := str(it.get("layer", ""))
+		var kind := str(it.get("kind", ""))
+		if layer == "floor" and kind == "floor":
+			ground[at.call(it)] = it
+		elif layer == "stand" and (kind == "wall" or str(it.get("what", "")) == "wall top"):
+			under[at.call(it)] = true
+	# (and the tiles of the map's walls up to three behind each of those, up the screen: what a wall's face hides of the block
+	# it fronts, its inside, that the look never drew)
+	var map = stands.map if stands != null else null
+	if map != null:
+		for t: Vector2i in under.keys():
+			for k in range(1, 4):
+				for o in [Vector2i(k, k), Vector2i(k, 0), Vector2i(0, k), Vector2i(k, k - 1), Vector2i(k - 1, k)]:
+					var b: Vector2i = t - o
+					if map.tile(b.x, b.y) == 2:
+						under[b] = true
+	# (from the ground inward, a tile at a time: each takes the ground of the tile it was reached from, the way in, up the
+	# screen, first, and is seen when that ground is)
+	var order: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, -1),
+		Vector2i(-1, 1), Vector2i(1, 1)]
+	var src := {}
+	var front: Array[Vector2i] = []
+	for t: Vector2i in under:
+		if ground.has(t):
+			continue
+		for o in order:
+			if ground.has(t + o):
+				src[t] = [ground[t + o], t + o]
+				front.append(t)
+				break
+	var add: Array = []
+	var i := 0
+	while i < front.size():
+		var t: Vector2i = front[i]
+		i += 1
+		var it := {"x": (t.x - t.y) * 16, "y": (t.x + t.y) * 8}
+		# (seen with the ground it was reached from: a wall's inside is never seen itself)
+		var by: Vector2i = src[t][1]
+		add.append([str((src[t][0] as Dictionary)["frames"][0]), Vector2(it["x"], it["y"]) * 2.0, _tile_at1((by.x - by.y) * 16.0, (by.x + by.y) * 8.0)])
+		for o in order:
+			var n: Vector2i = t - o
+			if under.has(n) and not ground.has(n) and not src.has(n):
+				src[n] = src[t]
+				front.append(n)
+	var near := _UnderNear.new()
+	near.look = self
+	near.items = add
+	floor_layer.add_child(near)
 
 
 ## THE CELL ROW (cell_row.gd, floor2v3's): what the look stands of its block (its faces, its roof, what stands against it) hidden
@@ -1261,6 +1325,8 @@ void fragment() {
 ## Put the place's dark over it: its veil with every light's hole cut, the hero's pool cut round him as he goes, the glows
 ## added over it. `hero_pool`: the hero's pool's radius, game px (render.ts: 165 in the dungeon, 170 in town).
 func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
+	if TOWN_EDGE and place in ["town", "rim"]:
+		_town_edge(root)
 	if _format == 2:
 		return _lighting2(root, hero, hero_pool)
 	var D := dark1()
@@ -2483,6 +2549,18 @@ func _veiled() -> bool:
 ## `--seeone=1` for its films.
 const SEE_ONE := false
 var see_one := SEE_ONE
+## A WALL CUT AWAY SHOWS WHAT IS BEHIND IT (the places audit of 13 Dec 2026: floor 2's stepped black holes with the torches' glows
+## floating in them, floor 19's black stepped blocks round the King's fight, floor 17's near wall one flat grey see-through slab),
+## ON since 15 Dec 2026: shown its pictures (docs/audit/2026-12-15/cutaway/) and asked whether to switch it on, his pick: “Yes,
+## switch it on (Recommended)”. `--cutawayclean=1` (or `0`) for a run (main.gd).
+static var CUTAWAY_CLEAN := true
+
+
+## THE TOWNS' EDGES (the places audit of 13 Dec 2026: the castle hall's floor ends in a straight up-and-down line beside the
+## armourer, flat dark blue beyond; the Shaft's Rim's picture stops in straight lines along its south and east, plain black under
+## them). ON since 15 Dec 2026: shown its pictures (docs/audit/2026-12-15/town-edge/) and asked whether to switch it on, his pick:
+## “Yes, switch it on (Recommended)”. `--townedge=1` (or `0`) for a run (main.gd).
+static var TOWN_EDGE := true
 ## (SEE_ONE: his window, picture px)
 const ONE_RX := 250.0
 const ONE_UP := 140.0
@@ -2841,15 +2919,108 @@ func _one_scan(only: Array = []) -> void:
 				_ow[id]["tall"] = true
 			_ow_loose[id] = true
 			continue
+		var cap := false
 		if not wallish and box.size.y < SEE_TALL and _one_solid(n, imgs) < ONE_SOLID:
-			continue
+			if not (CUTAWAY_CLEAN and _on_wall(n)):
+				continue
+			cap = true
 		_ow[id] = {"node": n, "wall": wi, "clip": m, "a": 0.0, "a2": 0.0}
+		if cap:
+			_ow[id]["cap"] = true
 		for cy in range(floori(box.position.y / ONE_CELL), floori(box.end.y / ONE_CELL) + 1):
 			for cx in range(floori(box.position.x / ONE_CELL), floori(box.end.x / ONE_CELL) + 1):
 				var c := Vector2i(cx, cy)
 				if not _ow_cells.has(c):
 					_ow_cells[c] = PackedInt64Array()
 				_ow_cells[c].append(id)
+
+
+## (SEE_ONE, CUTAWAY_CLEAN) Whether `n` stands on a tile of the map no one may walk on: a wall's low top or cap (floor 19's throne
+## hall, floor 17's near wall: thin dark pieces the window left whole over the cut faces, black steps in the air), cut with the walls.
+func _on_wall(n) -> bool:
+	if stands.map == null:
+		return false
+	var fx: float = n.position.x / 32.0
+	var fy: float = n.position.y / 16.0
+	return not stands.map.walkable(floori((fy + fx) / 2.0), floori((fy - fx) / 2.0))
+
+
+## TOWN_EDGE: where the place's ground is drawn ends, the ground and all that stands there fall away into the dark the screen shows
+## past it: a band along each edge the picture is cut at, clear inside it, as dark as past it at the edge, eased (most of the
+## darkening in its outer half). The castle hall (a look of the first kind): its left and right, where its floor is cut straight
+## up and down, a narrow band (he may walk to within half a tile of it); the Rim (a recorded look): all four sides of its rock, a
+## wide one, like the rock round its shaft falling away into the dark. Under the place's own dark and its glows, so that the
+## night falls over both sides alike.
+const EDGE_TOWN := 72.0
+const EDGE_RIM := 200.0
+
+
+func _town_edge(root: Node2D) -> void:
+	var b := Rect2()
+	if _format == 2:
+		for run in data["ground"]:
+			for e in run["list"]:
+				if not (e is Array) or not _pics.has(str(e[0])):
+					continue
+				var p: Dictionary = _pics[str(e[0])]
+				var size: Vector2 = (p["rect"] as Rect2).size
+				if e.size() >= 6:
+					size = Vector2(e[4], e[5]) * 2.0
+				var r := Rect2(Vector2(e[1], e[2]) * 2.0 - p["anchor"], size)
+				b = r if b.size == Vector2.ZERO else b.merge(r)
+	else:
+		for it in data["items"]:
+			if str(it.get("layer", "")) != "floor" or (it["frames"] as Array).is_empty() or not _pics.has(it["frames"][0]):
+				continue
+			var p: Dictionary = _pics[it["frames"][0]]
+			var r := Rect2(Vector2(it["x"], it["y"]) * 2.0 - p["anchor"], (p["rect"] as Rect2).size)
+			b = r if b.size == Vector2.ZERO else b.merge(r)
+	if b.size == Vector2.ZERO:
+		return
+	var n := _Edge.new()
+	n.box = b
+	n.wide = EDGE_RIM if _format == 2 else EDGE_TOWN
+	n.sides = 15 if _format == 2 else 3
+	n.col = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color(0.024, 0.027, 0.035))
+	n.z_index = 48
+	if cull > 0:
+		n.visibility_layer = 1 << cull
+	root.add_child(n)
+
+
+## (TOWN_EDGE) The bands: `sides` bits 1 left, 2 right, 4 top, 8 bottom of `box`; each `wide` deep, in steps eased toward the edge,
+## and past the edge the dark itself a screen's width on, so that nothing of the place shows beyond it.
+class _Edge extends Node2D:
+	var box := Rect2()
+	var wide := 64.0
+	var sides := 3
+	var col := Color.BLACK
+	const STEPS := 32
+	const PAST := 1600.0
+
+	func _band(o: Vector2, along: Vector2, inward: Vector2, length: float) -> void:
+		# (o: the edge's start; along it `length`; inward: toward the place's middle)
+		for i in STEPS:
+			var t0 := float(i) / STEPS
+			var t1 := float(i + 1) / STEPS
+			var c := col
+			c.a = pow(1.0 - (t0 + t1) * 0.5, 2.0)
+			var p0 := o + inward * (wide * t0)
+			draw_rect(Rect2(p0, Vector2.ZERO).expand(p0 + along * length).expand(o + inward * (wide * t1)).expand(o + inward * (wide * t1) + along * length), c)
+		var q := o - inward * PAST
+		draw_rect(Rect2(o, Vector2.ZERO).expand(o + along * length).expand(q).expand(q + along * length), col)
+
+	func _draw() -> void:
+		var tall := box.size.y + PAST * 2.0
+		var broad := box.size.x + PAST * 2.0
+		if sides & 1:
+			_band(Vector2(box.position.x, box.position.y - PAST), Vector2.DOWN, Vector2.RIGHT, tall)
+		if sides & 2:
+			_band(Vector2(box.end.x, box.position.y - PAST), Vector2.DOWN, Vector2.LEFT, tall)
+		if sides & 4:
+			_band(Vector2(box.position.x - PAST, box.position.y), Vector2.RIGHT, Vector2.DOWN, broad)
+		if sides & 8:
+			_band(Vector2(box.position.x - PAST, box.end.y), Vector2.RIGHT, Vector2.UP, broad)
 
 
 ## (SEE_ONE) How much of `n`'s picture is solid (0 to 1): a stretch of wall or cliff is (cut by the window however low it is), a
@@ -3024,6 +3195,20 @@ func _one_window(dt: float) -> void:
 		while th.size() < THING_MOST:
 			th.append(Vector4.ZERO)
 		var a3 := 0.0 if (th[0] as Vector4).z <= 0.0 else 1.0
+		# (CUTAWAY_CLEAN: a wall's low cap faded whole by where its middle is in the window, no shader of its own: the frame's cost
+		# as it was)
+		if e.has("cap"):
+			var c: Vector2 = box.get_center()
+			var o: Vector2 = c - mid
+			var cut := float(e["a"]) * (1.0 - smoothstep(0.5, 1.0, (o / Vector2(rr.x, ONE_DOWN if o.y > 0.0 else rr.y)).length()))
+			var cut2 := float(e["a2"]) * _ow_open2 * (1.0 - smoothstep(0.5, 1.0, ((c - _ow_mid2) / fr).length()))
+			n.modulate.a = 1.0 - (1.0 - ONE_FAINT) * maxf(cut, cut2)
+			if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0:
+				n.modulate.a = 1.0
+				_ow_on.erase(id)
+			else:
+				_ow_on[id] = true
+			continue
 		if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0 and a3 <= 0.0:
 			if was:
 				n.material = e["clip"]
@@ -3496,6 +3681,40 @@ class _Still2 extends Node2D:
 
 	func _draw() -> void:
 		look.draw_still2(self, items, gone, fog)
+
+
+## (CUTAWAY_CLEAN) The ground under the walls of a look of the first kind ([picture, where, the tile it is seen with]), drawn only
+## round him, as far as the window round him reaches and a tile more, and only what has been seen; drawn again as he comes onto
+## another tile.
+class _UnderNear extends Node2D:
+	var look
+	var items: Array = []
+	var _at := Vector2i(-99999, -99999)
+
+	func _process(_dt: float) -> void:
+		var hr = look._hero
+		if hr == null or not is_instance_valid(hr):
+			return
+		var p: Vector2 = hr.position
+		var t := Vector2i(floori(p.x / 64.0), floori(p.y / 32.0))
+		if t != _at:
+			_at = t
+			queue_redraw()
+
+	func _draw() -> void:
+		var hr = look._hero
+		if hr == null or not is_instance_valid(hr):
+			return
+		var p: Vector2 = hr.position
+		var r := Rect2(p - Vector2(look.ONE_RX + 128.0, look.ONE_UP + 128.0), Vector2(look.ONE_RX * 2.0 + 256.0, look.ONE_UP + look.ONE_DOWN + 256.0))
+		for it in items:
+			if not r.has_point(it[1]):
+				continue
+			if look._fogged and int(it[2]) >= 0 and look._fog1.has(int(it[2])):
+				continue
+			var pic: Dictionary = look._pics[it[0]]
+			var rr: Rect2 = pic["rect"]
+			draw_texture_rect_region(look._sheet, Rect2(it[1] - pic["anchor"], rr.size), rr)
 
 
 ## What is still on a layer, drawn in one go in the renderer's order (a floor of thousands of tiles is one draw list).

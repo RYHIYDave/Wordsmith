@@ -391,7 +391,7 @@ func _exit_tree() -> void:
 
 ## (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES) The fronts of the words `burned` at a door (each as it was laid: a melded or ranked word
 ## its own front), any with none left out, before `own`, joined with spaces: “Flame Poison Cave Bat”. A front its own name has already
-## (a “Flame High Priest”, a “Swift Troll Chieftain”) is not said twice.
+## (a “Flame High Priest”, a “Swift Troll Bannerman”) is not said twice.
 static func altar_name(burned: Array, own: String) -> String:
 	var fronts: Array = []
 	var has: PackedStringArray = own.split(" ")

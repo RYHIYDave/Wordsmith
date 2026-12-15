@@ -363,6 +363,12 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 		way = way / way.length() if way.length() > 0.0 else Vector2(1, 0)
 		var x0: Vector2 = m.world
 		var shove: float = TT["avalanche"]["shove"]
+		# (AVALANCHE_REACH, words.gd: on a melee attack no farther than the swing reaches, so the next swing finds it; at the edge
+		# already, not shoved)
+		var def: Dictionary = Words.data()["skills"].get(str(r["id"]), {})
+		if Words.fault_on("avalanche") and str(def.get("kind", "")) == "melee":
+			var reach: float = float(def.get("range", hero.STRIKE["reach"])) * float(r["size"])
+			shove = clampf(reach - m.world.distance_to(hero.world), 0.0, shove)
 		_slide(m, way * shove, 6)
 		var went: float = m.world.distance_to(x0)
 		var crowded := false

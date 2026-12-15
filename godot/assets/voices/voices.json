@@ -354,7 +354,7 @@
    "You missed.": "hero/warrior_61.ogg",
    "Hold the line.": "hero/warrior_62.ogg",
    "Come here.": "hero/warrior_63.ogg",
-   "Get over here.": "hero/warrior_64.ogg",
+   "Reeled in.": "hero/warrior_64.ogg",
    "Closer.": "hero/warrior_65.ogg",
    "Pieces.": "hero/warrior_66.ogg",
    "Split decision.": "hero/warrior_67.ogg",
@@ -462,7 +462,7 @@
    "Hotter.": "hero/warrior_169.ogg",
    "Keep it burning.": "hero/warrior_170.ogg",
    "Frosted over.": "hero/warrior_171.ogg",
-   "Ice to meet you.": "hero/warrior_172.ogg",
+   "A cold reception.": "hero/warrior_172.ogg",
    "Try again.": "hero/warrior_173.ogg",
    "Come closer.": "hero/warrior_174.ogg",
    "Everyone together.": "hero/warrior_175.ogg",
@@ -497,7 +497,7 @@
    "Timber.": "hero/warrior_204.ogg",
    "Down it comes.": "hero/warrior_205.ogg",
    "Flattened.": "hero/warrior_206.ogg",
-   "Hammer time.": "hero/warrior_207.ogg",
+   "The hammer falls.": "hero/warrior_207.ogg",
    "The ground answers.": "hero/warrior_208.ogg",
    "Ground shaker.": "hero/warrior_209.ogg",
    "Coming through.": "hero/warrior_210.ogg",
@@ -579,7 +579,7 @@
    "You missed.": "hero/ranger_61.ogg",
    "Hold the line.": "hero/ranger_62.ogg",
    "Come here.": "hero/ranger_63.ogg",
-   "Get over here.": "hero/ranger_64.ogg",
+   "Reeled in.": "hero/ranger_64.ogg",
    "Closer.": "hero/ranger_65.ogg",
    "Pieces.": "hero/ranger_66.ogg",
    "Split decision.": "hero/ranger_67.ogg",
@@ -687,7 +687,7 @@
    "Hotter.": "hero/ranger_169.ogg",
    "Keep it burning.": "hero/ranger_170.ogg",
    "Frosted over.": "hero/ranger_171.ogg",
-   "Ice to meet you.": "hero/ranger_172.ogg",
+   "A cold reception.": "hero/ranger_172.ogg",
    "Try again.": "hero/ranger_173.ogg",
    "Come closer.": "hero/ranger_174.ogg",
    "Everyone together.": "hero/ranger_175.ogg",
@@ -790,7 +790,7 @@
    "You missed.": "hero/mage_63.ogg",
    "Hold the line.": "hero/mage_64.ogg",
    "Come here.": "hero/mage_65.ogg",
-   "Get over here.": "hero/mage_66.ogg",
+   "Reeled in.": "hero/mage_66.ogg",
    "Closer.": "hero/mage_67.ogg",
    "Pieces.": "hero/mage_68.ogg",
    "Split decision.": "hero/mage_69.ogg",
@@ -898,7 +898,7 @@
    "Hotter.": "hero/mage_171.ogg",
    "Keep it burning.": "hero/mage_172.ogg",
    "Frosted over.": "hero/mage_173.ogg",
-   "Ice to meet you.": "hero/mage_174.ogg",
+   "A cold reception.": "hero/mage_174.ogg",
    "Try again.": "hero/mage_175.ogg",
    "Come closer.": "hero/mage_176.ogg",
    "Everyone together.": "hero/mage_177.ogg",
@@ -1005,7 +1005,7 @@
    "You missed.": "hero/warlock_61.ogg",
    "Hold the line.": "hero/warlock_62.ogg",
    "Come here.": "hero/warlock_63.ogg",
-   "Get over here.": "hero/warlock_64.ogg",
+   "Reeled in.": "hero/warlock_64.ogg",
    "Closer.": "hero/warlock_65.ogg",
    "Pieces.": "hero/warlock_66.ogg",
    "Split decision.": "hero/warlock_67.ogg",
@@ -1113,7 +1113,7 @@
    "Hotter.": "hero/warlock_169.ogg",
    "Keep it burning.": "hero/warlock_170.ogg",
    "Frosted over.": "hero/warlock_171.ogg",
-   "Ice to meet you.": "hero/warlock_172.ogg",
+   "A cold reception.": "hero/warlock_172.ogg",
    "Try again.": "hero/warlock_173.ogg",
    "Come closer.": "hero/warlock_174.ogg",
    "Everyone together.": "hero/warlock_175.ogg",
@@ -1212,7 +1212,7 @@
    "You missed.": "hero/tinkerer_61.ogg",
    "Hold the line.": "hero/tinkerer_62.ogg",
    "Come here.": "hero/tinkerer_63.ogg",
-   "Get over here.": "hero/tinkerer_64.ogg",
+   "Reeled in.": "hero/tinkerer_64.ogg",
    "Closer.": "hero/tinkerer_65.ogg",
    "Pieces.": "hero/tinkerer_66.ogg",
    "Split decision.": "hero/tinkerer_67.ogg",
@@ -1320,7 +1320,7 @@
    "Hotter.": "hero/tinkerer_169.ogg",
    "Keep it burning.": "hero/tinkerer_170.ogg",
    "Frosted over.": "hero/tinkerer_171.ogg",
-   "Ice to meet you.": "hero/tinkerer_172.ogg",
+   "A cold reception.": "hero/tinkerer_172.ogg",
    "Try again.": "hero/tinkerer_173.ogg",
    "Come closer.": "hero/tinkerer_174.ogg",
    "Everyone together.": "hero/tinkerer_175.ogg",
@@ -1415,7 +1415,7 @@
    "You missed.": "hero/brawler_61.ogg",
    "Hold the line.": "hero/brawler_62.ogg",
    "Come here.": "hero/brawler_63.ogg",
-   "Get over here.": "hero/brawler_64.ogg",
+   "Reeled in.": "hero/brawler_64.ogg",
    "Closer.": "hero/brawler_65.ogg",
    "Pieces.": "hero/brawler_66.ogg",
    "Split decision.": "hero/brawler_67.ogg",
@@ -1523,7 +1523,7 @@
    "Hotter.": "hero/brawler_169.ogg",
    "Keep it burning.": "hero/brawler_170.ogg",
    "Frosted over.": "hero/brawler_171.ogg",
-   "Ice to meet you.": "hero/brawler_172.ogg",
+   "A cold reception.": "hero/brawler_172.ogg",
    "Try again.": "hero/brawler_173.ogg",
    "Come closer.": "hero/brawler_174.ogg",
    "Everyone together.": "hero/brawler_175.ogg",
@@ -1567,7 +1567,8 @@
    "Good steel. Fair price.": "town/armourer_2.ogg",
    "Dull blade, short life.": "town/armourer_3.ogg",
    "Bring it back dented.": "town/armourer_4.ogg",
-   "Hot off the anvil.": "town/armourer_5.ogg"
+   "Hot off the anvil.": "town/armourer_5.ogg",
+   "Heard the bells? Fine work.": "town/armourer_6.ogg"
   },
   "mystic": {
    "The stars said you would come.": "town/mystic_0.ogg",
@@ -1575,7 +1576,8 @@
    "Careful. That one bites.": "town/mystic_2.ogg",
    "A ring for every finger.": "town/mystic_3.ogg",
    "I saw this coming.": "town/mystic_4.ogg",
-   "Something shiny?": "town/mystic_5.ogg"
+   "Something shiny?": "town/mystic_5.ogg",
+   "The stars are loud tonight.": "town/mystic_6.ogg"
   },
   "wordsmith": {
    "Choose your words.": "town/wordsmith_0.ogg",
@@ -1583,7 +1585,8 @@
    "Mind your language.": "town/wordsmith_2.ogg",
    "Every rune remembers.": "town/wordsmith_3.ogg",
    "Words to the wise.": "town/wordsmith_4.ogg",
-   "Say it. Mean it.": "town/wordsmith_5.ogg"
+   "Say it. Mean it.": "town/wordsmith_5.ogg",
+   "The words are home. Well done.": "town/wordsmith_6.ogg"
   },
   "stranger": {
    "Psst.": "town/stranger_0.ogg",
@@ -1591,7 +1594,8 @@
    "No refunds.": "town/stranger_2.ogg",
    "You never saw me.": "town/stranger_3.ogg",
    "Fell off a cart.": "town/stranger_4.ogg",
-   "Got coin?": "town/stranger_5.ogg"
+   "Got coin?": "town/stranger_5.ogg",
+   "Quiet's bad for business.": "town/stranger_6.ogg"
   }
  },
  "quips": {
@@ -1677,7 +1681,7 @@
    ],
    "pulling": [
     "Come here.",
-    "Get over here.",
+    "Reeled in.",
     "Closer."
    ],
    "splitting": [
@@ -1862,7 +1866,7 @@
    ],
    "rimeward": [
     "Frosted over.",
-    "Ice to meet you.",
+    "A cold reception.",
     "Try again."
    ],
    "implode": [
@@ -1907,7 +1911,7 @@
    ],
    "smash": [
     "Flattened.",
-    "Hammer time."
+    "The hammer falls."
    ],
    "quake": [
     "The ground answers.",
@@ -2258,5 +2262,11 @@
   "warlock": "It enjoyed that. The burning, most of all.",
   "tinkerer": "A lock made of words. Clever. Not clever enough.",
   "brawler": "That all they had? Bring on the next hall."
+ },
+ "townAfter20": {
+  "wordsmith": "The words are home. Well done.",
+  "armourer": "Heard the bells? Fine work.",
+  "mystic": "The stars are loud tonight.",
+  "stranger": "Quiet's bad for business."
  }
 }

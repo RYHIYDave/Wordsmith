@@ -404,6 +404,8 @@ export function chiefPose(move: ChiefMove, t: number): ChiefPose {
     hip: [p.hip[0] + sh[0], p.hip[1] + sh[1], p.hip[2] + sh[2]],
     breath: 0.5 + 0.5 * Math.sin(t * 2.4),
     swing: [cl(-v[0] * 0.07 - dl * 0.02), cl(-v[1] * 0.07), cl(-v[2] * 0.09)],
+    // (his kilt flung out as he whirls: how fast he turns, a whole turn in 0.6 s all of it)
+    fling: Math.max(-1, Math.min(1, ((p.turn ?? 0) - (was.turn ?? 0)) / 0.07 / 600)),
   };
 }
 

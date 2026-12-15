@@ -298,7 +298,25 @@ static func layout(ts) -> Dictionary:
 	var cap := Rect2(floorf((test.end.x + copy.position.x - fw) / 2.0), foot, fw, bh)
 	var top := 6.0 + float(S["t"])
 	var cw: float = floorf((Ws - 12.0 - 8.0) / 2.0)
-	return {"top": top, "colw": cw, "c0": l0, "c1": l0 + cw + 8.0, "foot": foot, "back": back, "copy": copy, "test": test, "cap": cap, "bh": bh}
+	var out := {"top": top, "colw": cw, "c0": l0, "c1": l0 + cw + 8.0, "foot": foot, "back": back, "copy": copy, "test": test, "cap": cap, "bh": bh}
+	# (LEVEL SELECT, hidden at launch (title.gd LEVEL_SELECT_HIDDEN): here instead of OPTIONS, a button over COPY, at the right)
+	if ts.main != null and preload("res://scripts/title.gd").level_select_hidden(ts.main):
+		var lw := PF.width("LEVEL SELECT") + 24.0
+		out["ls"] = Rect2(copy.end.x - lw, foot - bh - 4.0, lw, bh)
+	# (THE BOSS DOOR, the testers' alone (boss_door.gd BOSS_DOOR_TESTERS): BOSSES, left of LEVEL SELECT, or in its place without it)
+	if ts.main != null and preload("res://scripts/boss_door.gd").testers(ts.main):
+		var bw := PF.width("BOSSES") + 24.0
+		var right: float = (out["ls"] as Rect2).position.x - 8.0 if out.has("ls") else copy.end.x
+		out["bd"] = Rect2(right - bw, foot - bh - 4.0, bw, bh)
+	return out
+
+
+## The top of the buttons over the foot's row (LEVEL SELECT, BOSSES), the page's lines kept above it; the foot's without them.
+static func _lines_end(L: Dictionary) -> float:
+	for k in ["ls", "bd"]:
+		if L.has(k):
+			return float((L[k] as Rect2).position.y)
+	return float(L["foot"])
 
 
 static func draw(ts, ci: CanvasItem) -> void:
@@ -340,10 +358,14 @@ static func draw(ts, ci: CanvasItem) -> void:
 			var tl: Array = test_lines if not test_lines.is_empty() else ["NOT RUN. THE FIGURES ARE THE WHOLE PHONE'S, SO THEY WOBBLE."]
 			for l in tl:
 				for w in PF.wrap(str(l), float(L["colw"]), "small"):
-					if y + 6.0 < float(L["foot"]) - 2.0:
+					if y + 6.0 < _lines_end(L) - 2.0:
 						ts._text(ci, str(w), x, y, ts.T["text"], {"font": "small"})
 					y += 6.0
 	ts._button(ci, L["back"], "BACK")
+	if L.has("ls"):
+		ts._button(ci, L["ls"], "LEVEL SELECT")
+	if L.has("bd"):
+		ts._button(ci, L["bd"], "BOSSES")
 	ts._button(ci, L["test"], "TESTING..." if busy else "TEST ONE-BYTE PICTURES", {"disabled": busy})
 	ts._button(ci, L["copy"], "COPY")
 	ts._button(ci, L["cap"], "FRAME CAP")
@@ -358,6 +380,12 @@ static func press(ts, p: Vector2) -> void:
 	elif (L["test"] as Rect2).has_point(p) and not busy:
 		ts._click()
 		one_byte_test(ts)
+	elif L.has("ls") and (L["ls"] as Rect2).has_point(p):
+		ts._click()
+		level_select(ts)
+	elif L.has("bd") and (L["bd"] as Rect2).has_point(p):
+		ts._click()
+		bosses(ts)
 	elif (L["cap"] as Rect2).has_point(p):
 		ts._click()
 		preload("res://scripts/frame_cap.gd").step(ts.main)
@@ -365,6 +393,49 @@ static func press(ts, p: Vector2) -> void:
 		ts._click()
 		DisplayServer.clipboard_set(text(ts.main))
 		test_lines.append("COPIED TO THE CLIPBOARD.")
+
+
+## LEVEL SELECT from here (title.gd LEVEL_SELECT_HIDDEN on): the start screen's own floors page, the same level select and the same
+## test heroes. On the start screen (by its About page), that page at once. In play (by the pause panel): the hero in play saved
+## as he stands (main.gd save_now), the pause panel closed, and the start screen raised over the game, on that page; a test hero
+## picked there begins the game again with him, as from OPTIONS (never saved: the hero in play's save, and every other hero's,
+## left as they are).
+static func level_select(ts) -> void:
+	if ts.has_method("_floors_press"):
+		ts.page = "floors"
+		return
+	var main = ts.main
+	if main == null:
+		return
+	main.save_now()
+	ts.page = "pause"
+	_panel_shut(main)
+	var t = main.title_up(main.place)
+	t.page = "floors"
+
+
+## BOSSES (the Boss Door the testers' alone: boss_door.gd BOSS_DOOR_TESTERS): the door's own list, its own fight. From the start
+## screen the list opens over it (BACK: back to this page); from the pause in play, the hero in play saved first (as the game
+## saves him leaving), the page and the pause panel closed, and the list over the game held behind it (BACK: the game goes on). A
+## boss picked begins his fight as the door begins it (main.gd door_fight: a test hero, never saved), and it ends as the door's
+## does, back in the practice room with its line (main.gd door_back).
+static func bosses(ts) -> void:
+	var main = ts.main
+	if main == null:
+		return
+	if not ts.has_method("_floors_press"):
+		main.save_now()
+		ts.page = "pause"
+		_panel_shut(main)
+	preload("res://scripts/boss_door.gd").list_for(main)
+
+
+## The pause panel closed under what opens next (the start screen, the bosses' list), the game kept held: the panel, closed, would
+## let the game go on the frame after (minimap.gd _resume_at), under whatever was opened over it.
+static func _panel_shut(main) -> void:
+	if main._mini != null:
+		main._mini.show_panel("")
+		main._mini._resume_at = -1
 
 
 # --- THE SECOND WAY IN, FROM THE PAUSE PANEL (minimap.gd): five taps on its heading "Paused" open the page over the paused game,

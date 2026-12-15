@@ -18,6 +18,32 @@ const PATH := "user://wordsmith_save.json"
 const V := 1
 const Words := preload("res://scripts/words.gd")
 
+## A SAVE EACH (the launch audit's `one-save`; his pick, 15 Dec 2026, by pop-up: “Yes, a save each (Recommended)”): each hero, a
+## class, keeps a run of his own, so that beginning or carrying on with one never costs another. ON since 15 Dec 2026: shown its
+## pictures (docs/audit/2026-12-15/save-each/) and asked whether it should be switched on once its last check, carrying on through
+## a real restart, had passed (it has: check_save_each_live.gd), his pick: “Yes, switch it on (Recommended)”.
+## `--saveeach=1` (or `0`) for a run. The file stays one file, `v: 1`, its `run` the hero in
+## play and its `meta` as they were; the other heroes' runs beside them, under `heroes`, by class: { v: 1, run: {...} or null,
+## meta: {...}, heroes: { "<cls>": {...}, ... } }, `heroes` left out while there are none (the file then byte for byte as before).
+## An older build reads `run` and `meta` and passes `heroes` by: it carries on with the hero in play, and its next write leaves
+## `heroes` out (the other heroes are then gone from the file). The Lexicon, the stash and the heroes bought (shop.gd) stay shared.
+## Checked by `--only=saveeach` (check_save_each.gd).
+static var SAVE_EACH := true
+const HEROES := "heroes"
+## (the other heroes' runs as the file last read had them, or as this game has put them since: <cls> -> run; never the hero in play)
+static var others := {}
+
+
+static func each_on(main) -> bool:
+	if main != null and main.has_method("_arg") and main._arg("saveeach") != "":
+		return main._arg("saveeach") == "1"
+	return SAVE_EACH
+
+
+## A saved hero's line, in the start screen's CONTINUE words, his class's name left off: "level 7, dungeon 3, Hardcore".
+static func line_of(run: Dictionary) -> String:
+	return "level %d, dungeon %d%s" % [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""]
+
 
 ## THE SECOND SLOTS LATER (words.gd SLOTS_LATER; the Story's words, docs/story/slot_moment.md part 2): what he is told once, as he
 ## comes into town, of the slots an old save had open that have closed (loadout.gd trim: `closed`, `came_back`): the level each
@@ -68,6 +94,8 @@ static func run_of(main) -> Dictionary:
 		"gateDropped": loot.gate_dropped, "banner": loot.banner,
 		# (THE CITY TOWN'S MOMENTS: the words flown home over the camp; the hill stair unchained)
 		"wordsHome": loot.words_home, "hillStair": loot.hill_stair,
+		# (THE TOWN AFTER FLOOR 20: which of the town's four have said their new line to him, speech.gd)
+		"town20Said": loot.town20_said,
 		# (THE CITY TOWN'S OTHER FOUR MOMENTS: the spout, the oven, the shutters, the carts: city_more.gd)
 		"cityWater": loot.city_water, "cityOven": loot.city_oven, "cityShutters": loot.city_shutters, "cityCarts": loot.city_carts,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
@@ -154,6 +182,13 @@ static func run_of(main) -> Dictionary:
 	# (FLOOR 14: a word the Physician holds is written into the save where it would go back to, as if beaten out of him: game.ts
 	# save, inTheSave; the game itself goes on as it is)
 	load("res://scripts/act2/physician.gd").in_the_save(run)
+	# (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: his own copy had, in his own run; left out till then, so that the file
+	# is as before for every hero who has not)
+	if main.own_word_given:
+		run["ownWord"] = true
+	# (THE STORY'S LINES said to him, story_lines.gd: written only once one has been said)
+	if not loot.story_said.is_empty():
+		run["storySaid"] = loot.story_said.keys()
 	return run
 
 
@@ -208,6 +243,12 @@ static var put_aside: Array = []
 
 static func write(main, run = false) -> bool:
 	var file := {"v": V, "run": run_of(main) if run is bool else run, "meta": meta_of(main)}
+	# (A SAVE EACH: the other heroes' runs beside, the hero in play never among them; kept as they are with the switch off too, so
+	# that a game played with it off loses none of them)
+	if file["run"] is Dictionary:
+		others.erase(str(file["run"].get("cls", "")))
+	if not others.is_empty():
+		file[HEROES] = others
 	return write_text(JSON.stringify(file))
 
 
@@ -267,7 +308,16 @@ static func read() -> Dictionary:
 			_good_save = true
 		elif at[1] == "bak":
 			_good_bak = true
-		return JSON.parse_string(text)
+		var d: Dictionary = JSON.parse_string(text)
+		# (A SAVE EACH: the other heroes' runs, kept for the next write; a hero's that is not a run, or the hero in play's, left out)
+		others = {}
+		if d.get(HEROES) is Dictionary:
+			var in_play: String = str(d["run"].get("cls", "")) if d.get("run") is Dictionary else ""
+			for c in d[HEROES]:
+				if d[HEROES][c] is Dictionary and str(c) != in_play:
+					others[str(c)] = d[HEROES][c]
+		return d
+	others = {}
 	return {}
 
 
@@ -353,6 +403,8 @@ static func restore_run(main, s: Dictionary) -> void:
 	var loot = main.loot
 	var h = main.hero
 	var q = main.quest610
+	# (A BOUGHT HERO'S OWN WORD, EACH: whether this hero has had his own copy, class_words.gd own_word)
+	main.own_word_given = s.get("ownWord", false) == true
 	# (NORMAL OR HARDCORE: a hero saved before there were modes, Normal: game/modes.ts MODE_BEFORE)
 	main.hero_mode = "hardcore" if s.get("mode") == "hardcore" else "normal"
 	loot.level = maxi(1, int(_num(s.get("level"), 1)))
@@ -411,6 +463,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.gate_dropped = s["gateDropped"] if s.get("gateDropped") is bool else main.way_depth >= 11
 	loot.banner = str(s["banner"]) if s.get("banner") is String and str(s["banner"]) in ["", "due", "down"] else ("down" if loot.cleared >= 11 or main.way_depth >= 12 else "")
 	loot.words_home = s.get("wordsHome", false) == true
+	loot.town20_said = (s.get("town20Said") as Array).filter(func(w): return w is String) if s.get("town20Said") is Array else []
 	loot.hill_stair = s.get("hillStair", false) == true
 	# (THE CITY TOWN'S OTHER FOUR MOMENTS, city_more.gd: a save from before them read by what it holds, so that no film is seen late:
 	# each "on" if he has been past its floor's boss, the carts hauled open if he has been into floor 11)
@@ -420,6 +473,13 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.city_carts = s["cityCarts"] if s.get("cityCarts") is bool else (loot.cleared >= 10 or main.way_depth >= 12)
 	loot.quest_given = s.get("asked", false) == true
 	loot.ring_lit = s.get("ring", false) == true
+	# (THE STORY'S LINES said to him, story_lines.gd; a save from before them: what he is past counts as told)
+	loot.story_said = {}
+	if s.get("storySaid") is Array:
+		for k in s["storySaid"]:
+			loot.story_said[str(k)] = true
+	else:
+		loot.story_said = preload("res://scripts/story_lines.gd").said_before(loot, main)
 	loot.quest = "heart" if s.get("quest", "") == "heart" else ""
 	loot.furnace = str(s.get("furnace", "")) if s.get("furnace", "") in ["asked", "gear", "out", "done"] else ""
 	loot.meld = str(s.get("meld", "")) if s.get("meld", "") in ["stone", "open"] else ""

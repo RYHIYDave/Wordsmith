@@ -52,6 +52,24 @@ const SIDE := ["warchief", "mistwolf"]
 const PAIR := {"scraper": "quill", "quill": "scraper"}
 const LAST_FLOOR := 20
 
+## THE BOSS DOOR FOR TESTERS ONLY (his pick, 15 Dec 2026, by pop-up, asked what should happen to the Boss Door at launch: “Testers
+## only (Recommended)”; the option read: "It moves to the hidden testers' page beside LEVEL SELECT, so you and your testers keep it
+## and players do not see it. The practice room itself stays for everyone."). ON: no door in the practice room; the hidden page
+## (diag_page.gd) has a BOSSES button that opens the same list (boss_list.gd) and the same fight (boss_fight.gd). OFF: as before.
+## ON since 15 Dec 2026: shown its pictures and asked whether to switch it on, his pick: “Yes, switch it on (Recommended)”.
+## `--bossdoortesters=0` / `--bossdoortesters=1` turns it for a run (main._arg).
+static var BOSS_DOOR_TESTERS := true
+
+
+## Whether the Boss Door is the testers' alone (the door itself on, BOSS_DOOR_TESTERS on).
+static func testers(m) -> bool:
+	if not on():
+		return false
+	if m != null and m.has_method("_arg") and m._arg("bossdoortesters") != "":
+		return m._arg("bossdoortesters") == "1"
+	return BOSS_DOOR_TESTERS
+
+
 ## The kinds whose switch the door turned on for its fight, to be put back off.
 static var lifted: Array = []
 
@@ -184,10 +202,16 @@ func prompt() -> Array:
 
 ## THE LIST up (boss_list.gd), the game held behind it.
 func open_list():
+	return list_for(main)
+
+
+## THE LIST opened over the game, held behind it (the door's use; the hidden page's BOSSES: diag_page.gd bosses); over the start
+## screen (its layer 50) when it is up. Returns the list (null: one is up already).
+static func list_for(main):
 	if main == null or main.get("door_list") != null:
 		return null
 	var layer := CanvasLayer.new()
-	layer.layer = 45
+	layer.layer = 55 if main.get("_title") != null else 45
 	var L = preload("res://scripts/boss_list.gd").new()
 	L.main = main
 	layer.add_child(L)

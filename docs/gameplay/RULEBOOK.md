@@ -55,7 +55,9 @@ next.
   beaten → its way on opens → the next floor.
 - From a floor, a waypoint (from floor 2): to town and back.
 - On a floor the hero dies → which mode?
-  - Normal: wakes in town; loses the floor’s finds and some gold → town.
+  - Normal: wakes in town; loses the floor’s finds and some gold → town. In a boss’s fight that
+    had begun (since 15 Dec 2026): wakes just outside the boss’s hall; keeps the floor’s finds,
+    loses some gold → the boss again, at full life.
   - Hardcore: the hero is gone; the Lexicon and the stash stay; a new hero starts in town.
 
 A floor takes ten to fifteen minutes and ends in its boss, and then its way on opens. A new game
@@ -192,6 +194,12 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   warlock, same as the other two classes”): a player who has bought the Warlock is given one with
   him and finds it among every level's words; nobody else is given it or finds it, and only an
   owner of the Warlock melds it. A save that already held Hexing keeps it, and it works as before.
+  **Every new Warlock, Tinkerer and Brawler begins with their own word (since 15 Dec 2026):**
+  Hexing, Smoking, Charging, one copy, given to that hero once; a hero of theirs saved before then
+  is given it the first time they are carried on, unless they hold it already. The one copy handed
+  over on buying a hero stays as it is. Your pick of 15 Dec 2026, asked whether every new Warlock,
+  Tinkerer and Brawler should begin with their own word: “Yes, their own word each (Recommended)”;
+  and to these lines: “Yes, add them (Recommended)”.
   None in the first dungeon, since Version 19.5: its monsters carry none, and its gate takes
   none. **Words grow with the levels (since Version 23.7).** Your words of 21 Oct 2026, 18:24: “I’d like
   the drops of words to increase with each level as well” and “I don’t think the player is getting
@@ -221,6 +229,11 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   wordsmith's melding page, make that word at rank II (Power II, Flame II, Frost II, Lightning II,
   Poison II), half as strong again, its attribute adding on top; on attacks, and since Version 25.2.7
   on gear (below); rank II the top for now. Your “Yes” of 18 Oct to Poison II as shown; and of 21 Oct, “Yes, put it in (Recommended)”.
+  **A meld costs gold too (since 15 Dec 2026):** beside its runedust, a meld costs 100 gold for each
+  floor you have cleared, and a Rank II, made the same way, the same; the first meld you ever make
+  costs no gold. Your note of 14 Dec 2026: “People are saying they have too much gold and nothing to
+  spend it on.”; your words that day: “And maybe add a gold cost to melding.”; your pick of 15 Dec
+  2026, shown the melding page with its price: “Yes, next update (Recommended)”.
   **Volatile's melds (since Version 23.9):** a damage word and Volatile, melded, make one of five,
   as your page "Wordsmith: Word Combinations" has them (your words of 21 Oct, 19:29: “Can you also
   add the volatile melds”; to their video from the game, 22 Oct, “Yes, put them live
@@ -336,10 +349,32 @@ the class cards, in the game since Version 19.1. A hero saved before there were 
 | What is lost | What was found in that dungeon, and a quarter of the gold carried in | The hero and all they carry |
 | What stays | The hero’s level, the gear worn in, the words, the talents | The Lexicon, the stash and the unlocks, for the next hero |
 
+- **A Normal hero who falls to a boss fights that boss again (since 15 Dec 2026).** Once the boss's fight has begun (the
+  boss's gate has fallen behind the hero, or the boss has met the hero on open ground), a Normal hero who falls wakes just
+  outside the boss's hall, not in town: life and flasks full, all that was found on the floor kept, a quarter of the gold
+  carried into the floor lost; the boss is back at full life, as when the hero first came, and what the boss called up is
+  gone. A Hardcore hero, and any hero on an endless level, is lost as before; the Warped Wordsmith's fight, at the bottom
+  of the shaft, is on an endless level, so a fall there is the hero's end. Built for the boss of
+  every floor, all twenty. At the Cantor (floor 8) and the King (floor 19), whose floors are crowded round their halls, the
+  hero wakes at the nearest spot back along the way he came where nothing wakes to him; at the Drowned Eye (floor 10), on the
+  causeway by its gateway, and the way over to the stone is walked again. Floor 9's Troll Chieftain and Mist Wolf are not the floor's boss: a fall to them is a fall like any other. Your
+  words of 15 Dec 2026: “If you die to a boss, I'd like you to spawn right outside the boss's room with the boss reset at
+  full life, so you don't have to go through the entire level to fight the boss again.”; your picks: of what it should
+  cost, “A quarter of his gold (Recommended)”; shown the first three bosses, “Switch on, build the rest (Recommended)”.
 - **Endless mode is Hardcore for every hero** (since Version 23.3): a death on an endless level loses the hero, Normal or
   Hardcore, the Lexicon and the stash kept (your pick of 20 Oct 2026, asked whether a death there ends the run or the hero
   too: “The hero too”; and your word at 16:00: “Just have it say “hardcore” instead of “if your hero falls he is lost” or
   whatever”: each endless level's card says HARDCORE).
+- **Each hero keeps a save of their own (since 15 Dec 2026).** One hero of each class can be saved
+  at a time. Beginning a new hero, or carrying on with another, never costs a hero already saved:
+  the hero page shows each saved hero's level and dungeon, and a saved hero picked there is carried
+  on (CONTINUE) or begun again (START OVER, pressed twice, which ends that hero's run only). The
+  Lexicon, the stash and the heroes bought are shared by all your heroes. The start screen's
+  CONTINUE takes the hero last played; its second button reads NEW GAME until a hero is saved and
+  HEROES after. Your picks of 15 Dec 2026: of one save for all or a save each, “Yes, a save each
+  (Recommended)”; shown the hero page's pictures, “Yes, switch it on (Recommended)”; of the
+  button's name, “HEROES once one is saved (Recommended)”; and to these lines: “Yes, add them
+  (Recommended)”.
 - **Every new hero starts at floor 1.** What earlier heroes left makes the early floors quick: the
   Lexicon’s words, the stash’s gear, and unlocks.
 - **Unlocks are new words and places,** opened by what earlier heroes did. Which ones, and for what
@@ -574,6 +609,10 @@ changes one only with your yes.
 | Packs grow with the levels | 5% bigger for each level past the first, floors and endless levels, held at double (floor 15 about 70% bigger; double by Endless 6) | `PACK_GROWTH`, `packGrowth` |
 | Words grow with the levels | every chance of a word but the boss's 10% bigger for each level past the first, floors and endless levels, held at triple (floor 6 1.5 times, floor 15 2.4; triple by Endless 6) | `WORD_GROWTH`, `wordGrowth` |
 | Rank II | two of one damage word and a meld's runedust make it rank II, half as strong again | `RANK2`, `RANK_TUNE.step` |
+| A meld's gold | since 15 Dec 2026, beside its runedust: 100 gold for each floor cleared, never less than 100; the first meld ever made costs none; a Rank II the same | `gold_sinks.json` `meld.goldPerFloor`; `gold_sinks.gd` `MELD_GOLD` |
+| A fall in a boss's fight | since 15 Dec 2026, a Normal hero only: wakes outside the boss's hall and loses a quarter of the gold carried into the floor; the boss of every floor | `boss_retry.json` `goldShare`; `main.gd` `BOSS_RETRY`, `RETRY_KINDS` |
+| A save each | since 15 Dec 2026: one saved run for each class, kept beside the hero in play in the one save file; START OVER must be pressed twice within 5 seconds; the Lexicon, the stash and the heroes bought shared | `save.gd` `SAVE_EACH`; `title.gd` `HEROES_WORD` |
+| A bought hero's own word | since 15 Dec 2026: one copy to every new Warlock (Hexing), Tinkerer (Smoking) and Brawler (Charging), once a hero, kept in that hero's own save; the one copy on buying as before | `class_words.gd` `OWN_WORD_EACH` |
 | The city's words | found from floor 11 down; Pulling drags 1.5 tiles, its vortex 3 s; Splitting's 3 copies 40% each, its 6 shards 25%; Stilling 40% slower for 2 s, its bubble 60% for 4 s (each growing a little with its attribute). Hexing, the Warlock's own since 14 Dec 2026 (given with him; found and melded only by a player who has bought him; a save that held it keeps it): its curse 20% more for 4 s, its circle 25% less for 4 s | `DEEP_WORDS_FROM`, `PULL`, `SPLIT`, `HEX`, `STILL`; `OWNERS_ONLY` (class_words.gd) |
 | Binding | found from floor 11 down; holds what it hits 1.4 s (to 2.2 with Strength), an elite half as long, a boss never, not again for 2 s; its snare lies 10 s and holds the next to cross it 1.8 s (to 2.6); a monster's roots you 0.8 s, not again for 3 s | `BIND` |
 | Volatile's melds | Demolition's explosions half as big again, half a kill's burst at half life, its rune twice as wide and hard and 2.4 s slow; Powderkeg's 1.5 times on a burning one, its blast burning others, its ground 4 s; Shatter's shards a quarter of the dead one's life within 2.2 tiles, its rune freezing at 0.4 of its 1.4 s; Chain Reaction's 3 arcs at half the blast within 3.5 tiles, its runes linked within 6 tiles 0.12 s apart; Rupture's whole poison splashed within 2 tiles, its cloud | `VOLT_MELDS`, `MELD_TUNE` |

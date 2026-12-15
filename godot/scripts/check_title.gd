@@ -127,16 +127,22 @@ func run(main, hero, d: String) -> void:
 	# OPTIONS
 	await _press(ts, "options")
 	await _snap("options")
-	_line(ts.page == "options" and _ids(ts) == ["mute", "guide", "practice", "floors", "back"], "OPTIONS: %s" % ", ".join(ts._items().map(func(m): return m[1])))
+	# (the page as its switches have it: AUDIO in place of SOUND (audio_opts.gd AUDIO_OPTIONS), VIBRATION, ABOUT (about_page.gd))
+	var AO := preload("res://scripts/audio_opts.gd")
+	var want_ids: Array = ["audio" if AO.AUDIO_OPTIONS else "mute", "vibrate", "guide", "practice", "floors"] + (["about"] if preload("res://scripts/about_page.gd").on() else []) + ["back"]
+	_line(ts.page == "options" and _ids(ts) == want_ids, "OPTIONS: %s" % ", ".join(ts._items().map(func(m): return m[1])))
 	var taught0: bool = loot.taught
 	await _press(ts, "guide")
 	var flipped: bool = loot.taught != taught0
 	await _press(ts, "guide")
+	# (SOUND where it is on the page; else VIBRATION, the buzz when he is hit, turned and turned back)
 	var muted0 := AudioServer.is_bus_mute(0)
-	await _press(ts, "mute")
-	var muted: bool = AudioServer.is_bus_mute(0) != muted0
-	await _press(ts, "mute")
-	_line(flipped and loot.taught == taught0 and muted and AudioServer.is_bus_mute(0) == muted0, "PROMPTS pressed turns the first dungeon's prompts off and on again; SOUND, the sound")
+	var buzz0: bool = AO.HitBuzz.on
+	var key := "mute" if not AO.AUDIO_OPTIONS else "vibrate"
+	await _press(ts, key)
+	var muted: bool = AudioServer.is_bus_mute(0) != muted0 if key == "mute" else AO.HitBuzz.on != buzz0
+	await _press(ts, key)
+	_line(flipped and loot.taught == taught0 and muted and AudioServer.is_bus_mute(0) == muted0 and AO.HitBuzz.on == buzz0, "PROMPTS pressed turns the first dungeon's prompts off and on again; %s, its own" % ("SOUND, the sound" if key == "mute" else "VIBRATION, the buzz"))
 	await _press(ts, "back")
 	_line(ts.page == "menu", "BACK: the menu again")
 	# THE LEXICON: two words found (POWER known in front, FIRE in front and behind), POWER kept twice in the book
@@ -245,10 +251,14 @@ func live(main, hero, d: String) -> void:
 			await _frames(3)
 			cc.press_at(_confirm(cc))
 			await _frames(3)
-			var warned: bool = cc.note != "" and cc.entering.is_empty()
-			cc.press_at(_confirm(cc))
-			await _frames(3)
-			_line(warned and not cc.entering.is_empty(), "a Mage over him: warned first; CONFIRM again, he makes ready")
+			if Save.each_on(M):
+				# (A SAVE EACH, save.gd SAVE_EACH: a hero with no save costs no one: no warning, he makes ready at once)
+				_line(cc.note == "" and not cc.entering.is_empty(), "a Mage over him (a save each): no warning, he makes ready at once")
+			else:
+				var warned: bool = cc.note != "" and cc.entering.is_empty()
+				cc.press_at(_confirm(cc))
+				await _frames(3)
+				_line(warned and not cc.entering.is_empty(), "a Mage over him: warned first; CONFIRM again, he makes ready")
 			stage = 2
 			# (as he warps away, the game begins again from its save)
 		2:
@@ -259,6 +269,8 @@ func live(main, hero, d: String) -> void:
 				"the game begun again from its save with the Mage in %s, warping in, no start screen; the save his (%s)" % [M.place, file.get("run", {}).get("cls", "none")])
 			_line(int(M.loot.lexicon.get("fire", 0)) == 1 and file.get("meta") is Dictionary and int(file["meta"]["lexicon"].get("fire", 0)) == 1,
 				"the Lexicon kept (FIRE, put in the book before, still there), and the stash")
+			if Save.each_on(M):
+				_line(file.get("heroes") is Dictionary and (file["heroes"] as Dictionary).has("ranger"), "a save each: the Ranger kept among the heroes (%s)" % [(file.get("heroes", {}) as Dictionary).keys()])
 			stage = 3
 			M.get_tree().reload_current_scene()
 		3:

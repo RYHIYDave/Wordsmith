@@ -237,6 +237,8 @@ func _off() -> void:
 	_line(not mended and h.talents == ["vstiffjab"] and not preload("res://scripts/save.gd").run_of(M).has("b5Mended")
 		and preload("res://scripts/inventory.gd").does_of({"unique": "fourthglobe"}) != [B5.CARDS["fourthglobe"]],
 		"OFF: a saved Brawler kept as he is (no talents handed back, no b5Mended written); the Fourth Globe's card as today")
+	var p0: String = preload("res://scripts/words.gd").meld_problem("charging", "frost")
+	_line(p0 != B5.BENCH, "OFF: the bench as tonight for Charging with Frost (\"%s\")" % p0)
 	h.talents = was
 
 
@@ -319,6 +321,7 @@ func _on() -> void:
 	_setw(0, "behind", null)
 	await _tree()
 	await _pieces()
+	_words_tonight()
 	await _other_hero()
 	await _five()
 	await _monster()
@@ -451,6 +454,26 @@ func _pieces() -> void:
 	h.loadout.behind[1] = []
 	h.loadout._r = [null, null, null]
 	h.talents = []
+
+
+## TONIGHT'S GAME (release/15-dec): a new Brawler's own word (OWN_WORD_EACH) Finisher, one copy; the bench melds no new Charging,
+## and Finisher melds with nothing; Charging's card kept.
+func _words_tonight() -> void:
+	var Wd := preload("res://scripts/words.gd")
+	var was_b: Dictionary = CW.bought.duplicate()
+	CW.bought["brawler"] = true
+	var spare := int(M.loot.words.get("finisher", 0))
+	M.own_word_given = false
+	var got: String = CW.own_word(M, true)
+	var one: bool = int(M.loot.words.get("finisher", 0)) == spare + 1 and int(M.loot.words.get("charging", 0)) == 0
+	M.loot.words["finisher"] = spare
+	CW.bought = was_b
+	_line(got == "finisher" and one, "a new Brawler's own word: %s, one copy (%s), no Charging" % [got, one])
+	var p1: String = Wd.meld_problem("charging", "frost")
+	var p2: String = Wd.meld_problem("finisher", "frost")
+	var card: String = CW.card_line("brawler")
+	_line(card.contains("Finisher") and not card.contains("Charging"), "the Brawler's class card: \"%s\"" % card)
+	_line(p1 == B5.BENCH and p2 == "Finisher does not meld", "the bench: Charging with Frost \"%s\"; Finisher with Frost \"%s\"" % [p1, p2])
 
 
 ## A word set straight onto a side of move `i` (no socket needed: the check's), or taken off it.

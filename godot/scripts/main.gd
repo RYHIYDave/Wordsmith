@@ -74,6 +74,7 @@ const Ways := preload("res://scripts/ways.gd")
 const Sight := preload("res://scripts/sight.gd")
 ## (floor 10: the Swamp Colossus's stone, and his fight's check)
 const Stone := preload("res://scripts/act1/stone.gd")
+const F10Gate := preload("res://scripts/act1/f10_gate.gd")
 const ColossusCheck := preload("res://checks/colossus_check.gd")
 ## (the deepest floor that has its files)
 const FLOORS := 20
@@ -122,6 +123,8 @@ var shop: Node
 ## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the heroes whose word this save has had, class -> true (the save's meta
 ## `classWords`)
 var class_words_given := {}
+## (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: this hero has had his own copy; kept in his run, save.gd `ownWord`)
+var own_word_given := false
 var music: Music
 var guide: Guide
 var town: Town
@@ -149,6 +152,9 @@ var next_mode := "normal"
 ## (A NEW HERO OVER A SAVED ONE: the game begun again from its save, the saved run dropped, with this hero, {cls, mode}; once. A TEST
 ## HERO, the level select's: {cls, trial: the floor})
 static var new_hero := {}
+## (A SAVE EACH, save.gd SAVE_EACH: another hero's own save made the one in play, the game begun again to bring him back as a save is
+## brought back at the start: his class, carried over the begin-again; "" none)
+static var carry_on := ""
 ## THE LEVEL SELECT'S TEST HERO (game.ts forTrial, trial): the floor he was made for (0: a hero of one's own). Never saved: a fall
 ## wakes him in town from `trial_file`, kept in memory as the game began again, never from the save; his Lexicon and stash his own.
 var trial := 0
@@ -487,11 +493,31 @@ func story_here() -> bool:
 ## ENDLESS MODE'S FANFARE (endless_splash.gd; main.ts the panel 'endless', on the event endlessOpens): once he is in his town (as the
 ## game holds the splash's clock while its loading screen is up), the splash, then the card; the game waits under both.
 var fanfare: CanvasLayer = null
+## (the ending's own card while it is up: story_lines.gd ENDING_CARD)
+var ending_card: CanvasLayer = null
 func endless_fanfare() -> void:
 	while _going:
 		await get_tree().process_frame
 	if fanfare != null:
 		return
+	# (THE ENDING'S OWN CARD, story_lines.gd ENDING_CARD: the story's ending on a card of its own, before endless mode's; once)
+	if preload("res://scripts/story_lines.gd").ending_on_card() and preload("res://scripts/story_lines.gd").once(loot, "ending"):
+		var el := CanvasLayer.new()
+		el.layer = 45
+		var ec := preload("res://scripts/ending_card.gd").new()
+		ec.main = self
+		ec.sfx = sfx
+		ec.paras = preload("res://scripts/story_lines.gd").lines("ending")
+		el.add_child(ec)
+		add_child(el)
+		ending_card = el
+		sfx.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
+		await ec.done
+		el.queue_free()
+		ending_card = null
+		get_tree().paused = false
+		sfx.play("click")
 	var layer := CanvasLayer.new()
 	layer.layer = 45
 	var s := preload("res://scripts/endless_splash.gd").new()
@@ -516,6 +542,9 @@ func open_endless(from: int) -> bool:
 		return false
 	endless = 1
 	endless_floor = endless_floor_for(1, from)
+	# (THE STORY'S LINES, the ending: between the last floor's "cleared" and endless mode's line; once)
+	if not preload("res://scripts/story_lines.gd").ending_on_card():
+		preload("res://scripts/story_lines.gd").say_once(loot, "ending", Loot.MSG_QUEST)
 	loot.say(ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS, Color("#7af8f0"))
 	return true
 
@@ -727,6 +756,39 @@ var fall_endless := 0
 const FALL_SEEN := 2.0
 ## (game/modes.ts NORMAL.goldShare)
 const GOLD_SHARE := 0.25
+## THE BOSS FOUGHT AGAIN (his idea, 15 Dec 2026: “If you die to a boss, I'd like you to spawn right outside the boss's room with the
+## boss reset at full life, so you don't have to go through the entire level to fight the boss again.”). ON since 15 Dec 2026:
+## asked what a death to a boss should cost, his pick: “A quarter of his gold (Recommended)”; shown its pictures for the first
+## three bosses and asked, his pick: “Switch on, build the rest (Recommended)” (`--bossretry=1`, or `0`, for a run).
+## On: a NORMAL hero who falls in a boss's fight (begun: the boss's gate fallen behind
+## him, or out on the open ground the boss met: doors.gd boss_fight_begun) wakes just outside the boss's hall, not in town: his life
+## and flasks full, what he found on the floor kept, the floor's dead still dead; the boss made again as the floor laid him (at his
+## own place, at full life, asleep; his own rules' state new: monsters.gd remake), what he called up gone, his gate up; the cost,
+## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
+## and a hero on an endless level, as before. The bosses of RETRY_KINDS; the rest wake in town as before.
+static var BOSS_RETRY := true
+## (each put here only once its check has it right, every row: check_boss_retry.gd; not yet: the Cantor and the Gilded King (on their
+## crowded floors no spot near enough that nothing of the floor's wakes to him), the Drowned Eye, floor 9's side bosses)
+const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "stag", "crier", "ratking",
+	"scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "moth"]
+## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
+static var RETRY_TRY: Array = []
+## (for the check only: what the search for where he wakes found, printed)
+static var RETRY_DBG := false
+## (where he wakes, kept clear: nothing living of the floor's that could see him within WAKE_CLEAR tiles of it, more than a sleeping
+## monster's reach (monster.gd AGGRO 9: it wakes to one it sees so near), and nothing at all within WAKE_NEAR; looked for out from
+## the spot, a tile at a time over the floor a body can stand on, up to WAKE_LOOK tiles)
+const WAKE_CLEAR := 10.0
+const WAKE_LOOK := 60
+## (nothing of the floor's within WAKE_NEAR of it, seen or not)
+const WAKE_NEAR := 4.0
+## (the line of what it cost, said as he wakes: _wake_lines)
+var _wake_say: Array = []
+var _wake_wait := 0.0
+## (the fight begun: {spot: where he wakes, before: the ids of the monsters there were as it began}; {} none)
+var retry := {}
+## (fallen in a boss's fight, to be fought again: _fallen; death_info, death_done)
+var fall_retry := false
 ## (the last floor he was on: game.ts `depth`, which is still that floor's while he is in town; a new game's is floor 1)
 var last_floor := 1
 ## (the town's gate to be unbarred as he comes in sight of it, the next time the town is laid: the ride up from floor 5 with the
@@ -763,6 +825,8 @@ var ways: Ways
 var sight: Sight
 ## (floor 10's stone: act1/stone.gd; null elsewhere)
 var stone: Stone
+## (floor 10's way in to its boss, its look: act1/f10_gate.gd; null elsewhere or with it off)
+var f10gate = null
 ## (floor 5's temple door, its chains and keys: temple.gd; null elsewhere)
 var temple: Temple
 ## (FLOOR 2 LONGER, THE CELL ROW, on floor 2 laid longer with it: cell_row.gd; null elsewhere)
@@ -1244,6 +1308,9 @@ func _ready() -> void:
 	# (THE HIDDEN DIAGNOSTICS PAGE, its switch on: the frame times and the picture counter sampled from the start: diag_page.gd)
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
+	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
+	if _arg("bossretry") != "":
+		BOSS_RETRY = _arg("bossretry") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -1259,6 +1326,11 @@ func _ready() -> void:
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
 	elif _arg("uf2") == "0":
 		preload("res://scripts/act1/unfinished.gd").UF2 = false
+	# (THE SPLASH FROM THE LOADING SCREEN, splash.gd SPLASH_FROM_BOOT: `--splashfromboot=0/1`)
+	if _arg("splashfromboot") == "1":
+		preload("res://scripts/splash.gd").SPLASH_FROM_BOOT = true
+	elif _arg("splashfromboot") == "0":
+		preload("res://scripts/splash.gd").SPLASH_FROM_BOOT = false
 	# (ON A COMPUTER THE WINDOW FITS THE SCREEN: opened maximized, its title bar and the taskbar given their room; the game fitted to
 	# it as to any window (fit_screen). His words, 27 Nov 2026, the game opened 1920 by 1080 on his computer: “k it runs but the
 	# aspect ratio is off”, asked how: “Cut off”. Not in the checks' runs, nor a phone's.)
@@ -1295,6 +1367,8 @@ func _ready() -> void:
 	city_town_clear_arg = _arg("citytownclear") == "1"
 	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
 	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
+	# (FLOOR 10'S WAY IN TO ITS BOSS: `--f10gate=1` on for a run, `=0` off: act1/f10_gate.gd F10_GATE)
+	F10Gate.arg = int(_arg("f10gate")) if _arg("f10gate") != "" else -1
 	# (THE CITY TOWN'S MOMENTS, the gatehouse's: `--citymomentsgate=1` on for a run: city_gate.gd CITY_MOMENTS_GATE)
 	preload("res://scripts/city_gate.gd").arg = _arg("citymomentsgate") == "1"
 	city_moments_stair_arg = _arg("citystair") == "1"
@@ -1397,6 +1471,9 @@ func _ready() -> void:
 	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK, off: `--questlook=1` turns it on for a run)
 	if _arg("questlook") != "":
 		preload("res://scripts/quest_look.gd").QUEST_ITEM_LOOK = _arg("questlook") == "1"
+	# (FLOOR 3'S FIRE A WALL, furnace.gd FIRE_WALL, on at his word of 15 Dec 2026: `--firewall=0` the fire as it was, sight passing)
+	if _arg("firewall") != "":
+		preload("res://scripts/furnace.gd").FIRE_WALL = _arg("firewall") == "1"
 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
@@ -1406,9 +1483,23 @@ func _ready() -> void:
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
 		preload("res://scripts/quest_guard.gd").PIECES_COME = _arg("piecescome") == "1"
+	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
+	if _arg("cutawayclean") != "":
+		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
+	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
+	if _arg("townedge") != "":
+		preload("res://scripts/look.gd").TOWN_EDGE = _arg("townedge") == "1"
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
+	# (THE STORY'S LINES, story_lines.gd STORY_LINES, off till he has read them and said yes: `--storylines=1` turns them on for a run)
+	if _arg("storylines") != "":
+		preload("res://scripts/story_lines.gd").STORY_LINES = _arg("storylines") == "1"
+	# (THE ENDING'S OWN CARD, story_lines.gd ENDING_CARD, and A GIVER'S BOX NEVER UNDER THE BANNER, hud.gd TALK_CLEAR: off till his yes)
+	if _arg("endingcard") != "":
+		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
+	if _arg("talkclear") != "":
+		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -1541,11 +1632,13 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
+	var carried := carry_on
+	carry_on = ""
 	# (a test hero: never saved, and nothing of the save read; one fallen, woken from what was kept of him in memory)
 	var tf := trial_file.duplicate()
 	trial_file = {}
@@ -1571,8 +1664,11 @@ func _ready() -> void:
 		saving = false
 	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
 			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
+			and not (_arg("only") == "saveeach_live" and preload("res://scripts/check_save_each_live.gd").stage == 0) \
+			and not (_arg("only") == "brawlersave_live" and preload("res://scripts/check_brawler_save_live.gd").stage == 0) \
 			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
-			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started):
+			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started) \
+			and not (_arg("only") == "bossretry_live" and preload("res://scripts/check_boss_retry.gd").stage == 0):
 		var file := Save.read()
 		if file.get("meta") is Dictionary:
 			Save.restore_meta(self, file["meta"])
@@ -1627,21 +1723,17 @@ func _ready() -> void:
 	if not fresh.is_empty():
 		hero_mode = str(fresh.get("mode", "normal"))
 	set_class(cls, _restored.is_empty())
-	# (THE SKILL TREES: his talents put back once his class is his: game.ts restore, cleanTalents; the picks made on them)
+	var mended := false
 	if not _restored.is_empty():
-		hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, _restored.get("talents"))
-		hero.picks = {}
-		if _restored.get("picks") is Dictionary:
-			for k in _restored["picks"]:
-				# (a talent's pick; and THE MOVES TO LEARN, the move set in his tap's or his hold's place: game.ts restore, MOVE_PICK)
-				if hero.talents.has(k) or (k in hero.MOVE_PICK and Words.data()["skills"].has(str(_restored["picks"][k]))):
-					hero.picks[k] = str(_restored["picks"][k])
-		hero.talents_changed()
+		restore_talents(_restored)
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
-		preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
+		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
 	_build(first, arrive)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
+		# (and written at once, so that it is done once only, whatever comes next)
+		if mended and saving:
+			Save.write(self)
 		# (a run brought back below, at floor 1's start: his life and his flasks full, as a run brought back in his town has them)
 		if not is_home(first):
 			hero.life = hero.max_life
@@ -1656,7 +1748,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live"]
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
@@ -1685,7 +1777,10 @@ func _ready() -> void:
 		elif trial > 0:
 			# (game.ts readyFor: what he is told)
 			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
-	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live"] and wake_note == "" and not woke:
+	elif carried != "" and not _restored.is_empty():
+		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
+		_resume()
+	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live"] and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if SPLASH and _arg("only") == "" and _arg("splash") != "0":
 			_splash_up(first)
@@ -1725,6 +1820,13 @@ func title_up(first: String) -> Node:
 		var cn: Dictionary = Words.data()["classes"].get(hero.cls, {})
 		ts.saved_cls = hero.cls
 		ts.resume = "%s, level %d, dungeon %d%s" % [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" else ""]
+	# (A SAVE EACH, its switch on: every hero with a save of his own, the one in play among them, for the class cards)
+	if Save.each_on(self):
+		for c in Save.others:
+			ts.saves[c] = Save.line_of(Save.others[c])
+		if not _restored.is_empty():
+			ts.saves[hero.cls] = Save.line_of(_restored)
+		ts.carried.connect(_title_carried)
 	layer.add_child(ts)
 	add_child(layer)
 	_title = layer
@@ -1735,10 +1837,47 @@ func title_up(first: String) -> Node:
 	return ts
 
 
+## THE SKILL TREES: a saved hero's talents put back once his class is his (game.ts restore, cleanTalents), and the picks made on
+## them (_ready, as a save is brought back; the checks of a save each).
+func restore_talents(r: Dictionary) -> void:
+	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, r.get("talents"))
+	hero.picks = {}
+	if r.get("picks") is Dictionary:
+		for k in r["picks"]:
+			# (a talent's pick; and THE MOVES TO LEARN, the move set in his tap's or his hold's place: game.ts restore, MOVE_PICK)
+			if hero.talents.has(k) or (k in hero.MOVE_PICK and Words.data()["skills"].has(str(r["picks"][k]))):
+				hero.picks[k] = str(r["picks"][k])
+	hero.talents_changed()
+
+
+## A SAVE EACH (save.gd SAVE_EACH): another hero's own save carried on, from his card's CONTINUE: the one in play put among the
+## others, his made the one in play, written, and the game begun again, which brings him back as any save is brought back at the
+## start (_ready: Save.read, restore_meta, restore_run, open_at, set_class, the talents, restore_bought). The one in play: CONTINUE.
+func _title_carried(c: String) -> void:
+	if not _restored.is_empty() and str(_restored.get("cls", "")) == c:
+		_resume()
+		return
+	var run = Save.others.get(c)
+	if not (run is Dictionary):
+		return
+	if not _restored.is_empty():
+		Save.others[str(_restored.get("cls", ""))] = _restored
+	Save.others.erase(c)
+	if saving:
+		Save.write(self, run)
+	carry_on = c
+	get_tree().paused = false
+	_begin_again()
+
+
 ## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
 ## words, once; the save written with it.
 func settle_class_words() -> Array:
+	# (A BOUGHT HERO'S OWN WORD, EACH, off: class_words.gd own_word, his own copy first; then the one copy, as it was)
+	var own := ClassWords.own_word(self, _restored.is_empty())
 	var got: Array = ClassWords.settle(self)
+	if own != "":
+		got.append(own)
 	if not got.is_empty() and saving:
 		Save.write(self)
 	return got
@@ -1814,6 +1953,12 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		_begin_again()
 		return
 	next_mode = m
+	# (A SAVE EACH, its switch on: the hero picked begins (with no save, or started over); every other hero's save kept: the one in
+	# play put among them, the one picked's own gone)
+	if Save.each_on(self):
+		Save.others.erase(c)
+		if not _restored.is_empty() and str(_restored.get("cls", "")) != c:
+			Save.others[str(_restored.get("cls", ""))] = _restored
 	if _restored.is_empty():
 		_title_down()
 		set_class(c, true)
@@ -2133,6 +2278,8 @@ func _warp_in() -> void:
 func set_class(c: String, fresh: bool) -> void:
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
+	if fresh:
+		own_word_given = false
 	if hero.cls != c or fresh:
 		hero.talents = preload("res://scripts/talents.gd").starting(c)
 		hero.picks = {}
@@ -2195,6 +2342,9 @@ func _armed() -> void:
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
+	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
+	retry = {}
+	fall_retry = false
 	# (words laid on a stronghold's altar and not burned go back to him as he leaves the floor: act1/holds.gd)
 	if holds != null and is_instance_valid(holds):
 		holds.give_back()
@@ -2252,6 +2402,8 @@ func _build(where: String, arrive: String) -> void:
 	# (THE FEN'S WALKWAYS REMADE, floor 10, its switch on: their ground laid before anything sizes itself by the floor:
 	# act1/f10_walkways.gd)
 	F10Walk.lay(map, dir)
+	# (FLOOR 10'S WAY IN TO ITS BOSS, its switch on: the causeway's ground, after the walkways': act1/f10_gate.gd)
+	F10Gate.lay(map)
 	# (the camp has its look and no stone of its own: the town's stands in for the walls it never builds)
 	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR)
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
@@ -2348,6 +2500,8 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(look)
 		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
 		F10Walk.dress(self, look, look_flats, dir)
+		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
+		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -2570,7 +2724,8 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(pr)
 		# (THE BOSS DOOR at the back of the arena, behind its switch: boss_door.gd)
 		practice_door = null
-		if BossDoor.on():
+		# (the testers' alone, BOSS_DOOR_TESTERS: no door here; the hidden page's BOSSES opens its list: diag_page.gd)
+		if BossDoor.on() and not BossDoor.testers(self):
 			practice_door = BossDoor.new()
 			practice_door.main = self
 			practice_door.hero = hero
@@ -3167,6 +3322,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	_wake_lines(dt)
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
 		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
 		if _revive == null or not _revive.holds(dt):
@@ -3283,6 +3439,10 @@ func go_warp(where: String) -> void:
 ## demon, the man again there, as he is drawn (warlock.gd turn_man).
 func _arrived() -> void:
 	hero.fresh_place()
+	# (THE STORY'S LINES, the opening: the first time in town, a new game, before the wordsmith's errand; once)
+	# (only in the prison town, never the camp or the Rim; never to a trial's hero or in the practice room)
+	if place == "town" and trial == 0 and not practice and not loot.quest_given:
+		preload("res://scripts/story_lines.gd").say_once(loot, "opening", Loot.MSG_QUEST)
 	if is_home(place) and hero.kit != null and hero.kit.has_method("turn_man"):
 		hero.kit.turn_man()
 
@@ -3329,7 +3489,7 @@ func say_way(kind: String, open: bool, held := false) -> void:
 			if map.depth >= 16:
 				loot.say("The way home is open." if not has_floor(map.depth + 1) else ways.ON_OPEN, Color("#8af078"))
 			else:
-				loot.say(ways.HOME_OPEN if map.depth >= 10 else ways.ON_OPEN, Color("#8af078"))
+				loot.say(preload("res://scripts/story_lines.gd").way_home(map.depth, ways.HOME_OPEN) if map.depth >= 10 else ways.ON_OPEN, Color("#8af078"))
 
 
 ## A place's name as the game writes it top left (defs.ts floorTitle: "Prison Level 2").
@@ -4677,6 +4837,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "title_live":
 		await preload("res://scripts/check_title.gd").new().live(self, hero, dir)
 		return
+	# (A SAVE EACH, AS IN PLAY: check_save_each_live.gd, the game begun again between its steps)
+	if _arg("only") == "saveeach_live":
+		await preload("res://scripts/check_save_each_live.gd").new().run(self, hero, dir)
+		return
+	# (THE BRAWLER'S COMBOS, A SAVE EACH, AS IN PLAY: --only=brawlersave_live --shop=fake --brawlercombos=1: check_brawler_save_live.gd)
+	if _arg("only") == "brawlersave_live":
+		await preload("res://scripts/check_brawler_save_live.gd").new().run(self, hero, dir)
+		return
 	# (THE AUDIO OPTIONS: the buses, the sliders on the start screen and the pause panel, kept with the device: check_audio_options.gd)
 	if _arg("only") == "audiooptions":
 		await load("res://scripts/check_audio_options.gd").new().run(self, hero, dir)
@@ -4724,8 +4892,23 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_glows.gd").new().fxleft(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE THREE HERO LINES REPLACED, his pick of 15 Dec 2026: check_quips_three.gd)
+	if _arg("only") == "quipsthree":
+		await preload("res://scripts/check_quips_three.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ENDLESS MODE OPENS, AND THE FOREMAN'S SLAB, HEARD, sfx.gd ENDLESS_SPLASH_SOUND: check_endless_splash_sound.gd, --place=floor6)
+	if _arg("only") == "endlesssplashsound":
+		await preload("res://scripts/check_endless_splash_sound.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "speech":
 		await preload("res://scripts/check_glows.gd").new().speech(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TOWN AFTER FLOOR 20, speech.gd TOWN_AFTER_20: check_town_after_20.gd, --place=town)
+	if _arg("only") == "townafter20":
+		await preload("res://scripts/check_town_after_20.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "uniques":
@@ -4770,6 +4953,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "final":
 		await preload("res://scripts/check_glows.gd").new().final(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "storylines2":
+		await preload("res://scripts/check_story_lines.gd").new().run2(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "storylines":
+		await preload("res://scripts/check_story_lines.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "fanfare":
@@ -4957,6 +5148,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (EVERY MELD ALONE WRITTEN OUT, and TWO MELDS ON ONE SIDE: --only=allmeldsdump, --only=twomelds; check_all_melds_dump.gd,
 	# check_two_melds.gd)
 	if _arg("only") in ["allmeldsdump", "twomelds"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE MELDS' THREE FAULTS: check_meld_faults.gd, on the words check's own pack; words.gd AVALANCHE_REACH, VAST_PART)
+	if _arg("only") == "meldfaults": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5317,6 +5510,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_qgolem2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE TROLL BANNERMAN, the brutes' pack leader's name: check_bannerman.gd)
+	if _arg("only") == "bannerman":
+		await load("res://scripts/check_bannerman.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
 	if _arg("only") == "brute2":
 		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)
@@ -5363,6 +5561,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "practice":
 		await preload("res://scripts/check_title.gd").new().practice_check(self, hero, dir)
+		return
+	# (THE BOSS DOOR FOR TESTERS ONLY: --only=bossdoortesters, check_boss_door_testers.gd; it begins the game again between its stages)
+	if _arg("only") == "bossdoortesters":
+		await preload("res://scripts/check_boss_door_testers.gd").new().run(self, hero, dir)
 		return
 	# (THE BOSS DOOR in the practice room: --only=bossdoor, the check; bossdoorfilm, its film: check_boss_door.gd)
 	if _arg("only") in ["bossdoor", "bossdoorfilm"]:
@@ -5431,6 +5633,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
+	if _arg("only") == "bossretry":
+		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bossretry_live":
+		await preload("res://scripts/check_boss_retry.gd").new().live(self, hero, dir)
+		return
 	# (THE SAVED GAME, in two runs of the app: check_save.gd)
 	if _arg("only") == "save_write":
 		await preload("res://scripts/check_save.gd").new().write(self, hero, dir)
@@ -5463,6 +5673,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
 	if _arg("only") == "f10mouths":
 		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 10'S WAY IN TO ITS BOSS: check_f10gate.gd)
+	if _arg("only") == "f10gate":
+		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
@@ -5575,6 +5790,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE SAVE WRITTEN SAFELY: check_safe_save.gd, save.gd write and read)
+	# (LEVEL SELECT HIDDEN AT LAUNCH: check_level_select_hidden.gd)
+	if _arg("only") == "levelselecthidden":
+		await preload("res://scripts/check_level_select_hidden.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A SAVE EACH: check_save_each.gd)
+	if _arg("only") == "saveeach":
+		await preload("res://scripts/check_save_each.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "safesave":
 		await preload("res://scripts/check_safe_save.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5706,6 +5931,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE DARK MADE FASTER, THE SAME DOTS: look.gd dark1, dark2, grade_bytes against the old: check_dark_fast.gd)
 	if _arg("only") == "darkfast":
 		await preload("res://scripts/check_dark_fast.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
+	if _arg("only") == "cutaway":
+		await preload("res://scripts/check_cutaway.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TOWNS' EDGES: check_town_edge.gd, its pictures, with --townedge=0 or 1)
+	if _arg("only") == "townedge":
+		await preload("res://scripts/check_town_edge.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
@@ -6408,6 +6643,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "allmeldsdump":
 		await load("res://scripts/check_all_melds_dump.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "meldfaults":
+		await load("res://scripts/check_meld_faults.gd").new().run2(self, h, dir)
 		return
 	if _arg("only") == "twomelds":
 		await load("res://scripts/check_two_melds.gd").new().run(self, h, dir)
@@ -9572,7 +9810,7 @@ func _cityways_shots(h: Hero, dir: String) -> void:
 				await _d_kill(m)
 			await _wait(0.6)
 		h.life = h.max_life
-		var want: String = ways.HOME_OPEN if n < 16 else ("The way home is open." if n >= 20 else ways.ON_OPEN)
+		var want: String = preload("res://scripts/story_lines.gd").way_home(n, ways.HOME_OPEN) if n < 16 else ("The way home is open." if n >= 20 else ways.ON_OPEN)
 		await _w_until(func(): return ways.state == "open", 6.0)
 		await _wait(0.3)
 		var line: String = _wu_said(want)
@@ -9764,7 +10002,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 		var back: Vector2i = ways.turn_ab(str(a1["way"]["dir"]), -3, 0)
 		h.world = _free_near(ref + Vector2(back) + Vector2(0.5, 0.5))
 		await _w_until(func(): return ways.state == "open", 6.0)
-		var line: String = _wu_said(ways.HOME_OPEN if n >= 10 else ways.ON_OPEN)
+		var line: String = _wu_said(preload("res://scripts/story_lines.gd").way_home(n, ways.HOME_OPEN) if n >= 10 else ways.ON_OPEN)
 		var thrown_ok := true
 		for i in ways.onward_tiles("thrown"):
 			if map.walk[i] != 0 and floori(h.world.y) * map.w + floori(h.world.x) != i:
@@ -10544,6 +10782,201 @@ static func wake_line(lost: Dictionary, depth: int) -> String:
 	return "Lost: %s." % ", and ".join(parts) if not parts.is_empty() else "Nothing was lost."
 
 
+## (BOSS_RETRY) The line of what the fall cost, said as he wakes, in two short lines, each marked `low`: while a lesson's panel is up
+## the lines of what has just happened start below it (hud.gd), not behind it (a new hero falls to the Warden with HOW TO PLAY up,
+## and the line ran behind it).
+func _wake_lines(_dt: float) -> void:
+	if _wake_say.is_empty() or loot == null:
+		return
+	# (the newest is drawn on top: said last to first, so that they read in order)
+	for k in range(_wake_say.size() - 1, -1, -1):
+		var l: String = str(_wake_say[k])
+		loot.say(l, _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
+		loot.msgs.back()["low"] = true
+	_wake_say = []
+
+
+## THE BOSS FOUGHT AGAIN (BOSS_RETRY): the boss's fight begun (doors.gd): where he would wake, and the monsters there were then.
+## A floor's own boss only (not the boss door's fight, boss_fight.gd), and of RETRY_KINDS.
+func boss_fight_begun(spot: Vector2, hall := {}) -> void:
+	if boss_fight != null or _monsters == null:
+		return
+	# (FLOOR 20, THE QUIET TOWER: the Moth fought on the tower's top; he wakes below, before the stair, as its trapdoor takes one down:
+	# act3/tower.gd)
+	if tower != null and tower.on() and not tower.plan.is_empty() and tower.on_top(hero.world):
+		spot = Vector2(tower.plan["stair"]["back"]["x"], tower.plan["stair"]["back"]["y"])
+	var before := {}
+	for m in _monsters.list:
+		if is_instance_valid(m):
+			before[int(m.id)] = true
+	var boss_at := Vector2.INF
+	for m in _monsters.list:
+		if is_instance_valid(m) and m.boss and not m.dead:
+			boss_at = m.world
+			break
+	retry = {"spot": spot, "before": before, "depth": depth_of(place), "hall": hall, "boss_at": boss_at}
+
+
+## (BOSS_RETRY) Whether this fall wakes him outside the boss's hall: the switch on, a fall he would wake from, in a boss's fight
+## begun on this floor, the boss of RETRY_KINDS and still standing.
+func retry_here() -> bool:
+	if not BOSS_RETRY or retry.is_empty() or not will_wake() or _monsters == null or _monsters.boss_recs.is_empty():
+		return false
+	var standing := false
+	for m in _monsters.list:
+		if is_instance_valid(m) and m.boss:
+			if not (m.kind in RETRY_KINDS or m.kind in RETRY_TRY):
+				return false
+			standing = standing or not m.dead
+	return standing
+
+
+## (BOSS_RETRY) The cost: the share of the gold he carried into this floor that assets/boss_retry.json `goldShare` says, no more
+## than he has.
+static func retry_gold_share() -> float:
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boss_retry.json")) if FileAccess.file_exists("res://assets/boss_retry.json") else null
+	return clampf(float(d.get("goldShare", GOLD_SHARE)), 0.0, 1.0) if d is Dictionary else GOLD_SHARE
+
+
+func retry_share() -> int:
+	return mini(int(loot.gold), floori(maxf(0.0, float(entry.get("gold", 0))) * retry_gold_share()))
+
+
+## (BOSS_RETRY) The run as he will wake outside the hall: as it stands, less the share; so that closing the game on the screen, or
+## right after, brings him back in his town with what he found on the floor and no more taken (no worse than a fall today).
+func retry_save() -> Dictionary:
+	var run := Save.run_of(self)
+	run["gold"] = maxi(0, int(run.get("gold", 0)) - retry_share())
+	run["mode"] = "normal"
+	return run
+
+
+## (BOSS_RETRY) Where he wakes, clear: the spot, or the nearest tile out from it (over the floor, WAKE_LOOK tiles at most) that is out
+## of the boss's hall (or, with no hall, WAKE_CLEAR from every boss's own place and from where the boss stood as the fight began), a
+## body may stand on, and has nothing living of the floor's within WAKE_CLEAR. A floor too crowded for that anywhere so near (the
+## High City's): of the tiles looked at, the one farthest from the floor's monsters.
+func _clear_spot(r: Dictionary) -> Vector2:
+	var from: Vector2 = r["spot"]
+	var foes: Array = []
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
+			foes.append(m)
+	var hall: Dictionary = r.get("hall", {})
+	var keep_off: Array = []
+	if hall.is_empty():
+		for rec in _monsters.boss_recs:
+			keep_off.append(Vector2(rec["m"]["x"], rec["m"]["y"]))
+		if r.get("boss_at", Vector2.INF) != Vector2.INF:
+			keep_off.append(r["boss_at"])
+	var best := from
+	var best_d := -1.0
+	var start := Vector2i(floori(from.x), floori(from.y))
+	# (looked for first over the floor a body can get to; found nowhere so, a second time over every tile near)
+	for any in [false, true]:
+		var seen := {start: 0}
+		var queue: Array = [start]
+		var found := _spot_search(from, start, seen, queue, foes, hall, keep_off, any)
+		if found[0] >= WAKE_CLEAR:
+			return found[1]
+		if found[0] > best_d:
+			best_d = found[0]
+			best = found[1]
+	return best
+
+
+func _foe_near(at: Vector2) -> float:
+	var near := INF
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
+			near = minf(near, at.distance_to(m.world))
+	return near
+
+
+func _spot_search(from: Vector2, start: Vector2i, seen: Dictionary, queue: Array, foes: Array, hall: Dictionary, keep_off: Array, any: bool) -> Array:
+	var best := from
+	var best_d := -1.0
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		var d: int = seen[c]
+		var at := from if d == 0 else Vector2(c) + Vector2(0.5, 0.5)
+		var fits: bool = _monsters.clear(at.x, at.y, 0.35) and map.fits(at.x, at.y, 0.3) and (hall.is_empty() or not map.in_room(hall, at))
+		for k in keep_off:
+			fits = fits and at.distance_to(k) >= WAKE_CLEAR
+		if fits and hall.is_empty() and _doors != null and is_instance_valid(_doors):
+			fits = not _doors.in_ground(at)
+		if fits:
+			# (how near the nearest of the floor's that would wake to him there: any within WAKE_NEAR, or one within WAKE_CLEAR that sees
+			# the spot)
+			var near := INF
+			for m in foes:
+				var dm: float = at.distance_to(m.world)
+				if dm < WAKE_NEAR or (dm < WAKE_CLEAR + 0.5 and _monsters.sees(m.world, at)):
+					near = minf(near, dm)
+			if near >= WAKE_CLEAR + 0.5:
+				return [near, at]
+			if near > best_d:
+				best_d = near
+				best = at
+		if d >= WAKE_LOOK:
+			continue
+		for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var n: Vector2i = c + step
+			if n.x < 0 or n.y < 0 or n.x >= map.w or n.y >= map.h or seen.has(n):
+				continue
+			var i: int = n.y * map.w + n.x
+			if not any and not (_monsters.clear(n.x + 0.5, n.y + 0.5, 0.35) or (i < map.walk.size() and int(map.walk[i]) != 0)):
+				continue
+			seen[n] = d + 1
+			queue.append(n)
+	return [best_d, best]
+
+
+## (BOSS_RETRY) He wakes just outside the boss's hall: the boss and what he called up taken off, the boss made again as the floor laid
+## him; he up at the spot, his life and flasks full, nothing on him; the floor's own monsters asleep and its dead still dead; the gold
+## taken; the gate up (hero._back: doors.gd reset); the game saved as it stands.
+func _retry_wake() -> void:
+	var r := retry
+	loot.gold = maxi(0, int(loot.gold) - retry_share())
+	var before: Dictionary = r.get("before", {})
+	for m in _monsters.list.duplicate():
+		if is_instance_valid(m) and (m.boss or not before.has(int(m.id))):
+			_monsters.take_off(m)
+	for rec in _monsters.boss_recs:
+		_monsters.remake(rec)
+	# (the Hollow Stag's wood closed in round his clearing: let go, as his fall lets it go; only the boss taken off could open it:
+	# act1/stag.gd died, _wall_kept)
+	map.fence = null
+	if _touch != null:
+		_touch.lock = null
+	# (nothing of the floor's beside him as he wakes: each drawn off its post sent back to it, and the spot itself moved out to where
+	# nothing living stands within WAKE_CLEAR: _clear_spot)
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and m.has_meta("post"):
+			var post: Vector2 = m.get_meta("post")
+			if m.world.distance_to(post) > 0.5 and _monsters.clear(post.x, post.y, minf(m.r, 0.42)):
+				m.world = post
+	# (the tower's trapdoor open again, as before the fight: act3/tower.gd)
+	if tower != null and tower.on() and tower.shut:
+		tower.shut = false
+		tower._fell = -1.0
+		if look != null:
+			look.clear_variant("trap")
+	var spot_was: Vector2 = r["spot"]
+	r["spot"] = _clear_spot(r)
+	if RETRY_DBG:
+		print("RETRY DBG: spot %s -> %s; at the spot: clear %s, fits %s; nearest foe %.1f; bosses' places %s" % [spot_was, r["spot"], _monsters.clear(spot_was.x, spot_was.y, 0.35), map.fits(spot_was.x, spot_was.y, 0.3), _foe_near(spot_was), str(_monsters.boss_recs.map(func(x): return Vector2(x["m"]["x"], x["m"]["y"])))])
+	var home_was: Vector2 = hero.home
+	hero.home = r["spot"]
+	hero.revive(0.0)
+	hero._back()
+	hero.home = home_was
+	loot.potions = loot.POTIONS
+	retry = {}
+	fall_retry = false
+	_fell_for = -1.0
+	save_now()
+
+
 ## He has fallen: (game.ts die) the count of the lost, and the save as it will stand (a Normal hero as he will wake in town, so
 ## that closing the game on the screen changes nothing; a Hardcore hero gone); then, seen falling a while (main.ts FALL_SEEN), the
 ## screen that says what it cost.
@@ -10551,18 +10984,19 @@ func _fallen(dt: float) -> void:
 	if _fell_for < 0.0:
 		_fell_for = 0.0
 		var w := will_wake()
-		fall_below = wakes_below()
-		fall_lost = losses() if w else {}
+		fall_retry = retry_here()
+		fall_below = wakes_below() and not fall_retry
+		fall_lost = ({"items": 0, "words": 0, "gold": 0, "share": retry_share()} if fall_retry else losses()) if w else {}
 		fall_depth = depth_of(place)
 		fall_endless = endless if in_endless else 0
 		if not w:
 			deaths += 1
 		if saving:
-			var run = wake_save() if w else null
+			var run = (retry_save() if fall_retry else wake_save()) if w else null
 			Save.write(self, run)
 		elif trial > 0:
 			# (a test hero: as he will wake, kept in memory, not in the save: game.ts wake, `g.trial`)
-			trial_file = {"trial": trial, "run": wake_save() if w else null, "meta": Save.meta_of(self)}
+			trial_file = {"trial": trial, "run": (retry_save() if fall_retry else wake_save()) if w else null, "meta": Save.meta_of(self)}
 		return
 	if _mini == null or _mini.open == "death":
 		return
@@ -10605,6 +11039,9 @@ func death_info() -> Dictionary:
 		after = "The Lexicon keeps %d word%s, the stash %d item%s" % [words, "" if words == 1 else "s", kept, "" if kept == 1 else "s"]
 	# (THE TOWN'S STAIRS BLOCKED, the Story lane's lines, C: fallen on floor 1 before floor 2 is reached, he wakes at its start)
 	var below: bool = w and fall_below
+	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: he wakes outside the boss's hall)
+	if w and fall_retry:
+		return {"wakes": true, "title": "YOU FELL", "rows": rows, "after": after, "line": "You wake outside the boss's hall.", "button": "Fight again"}
 	return {"wakes": w, "title": "YOU FELL" if w else "YOU DIED", "rows": rows, "after": after,
 		"line": "You wake in dungeon 1." if below else "You wake in town.",
 		"button": ("Back to dungeon 1" if below else "Back to town") if w else "New run"}
@@ -10613,6 +11050,16 @@ func death_info() -> Dictionary:
 ## Its button (or Enter): a Normal hero wakes in town (main.ts wake: the game begins again from the save made as he fell, the line he
 ## wakes to shown there); a Hardcore hero's run is over, and the class cards come up for the next (the Lexicon and the stash kept).
 func death_done() -> void:
+	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: up outside the boss's hall, the floor as he left it, in play or in a check)
+	if fall_retry and not fall_lost.is_empty():
+		get_tree().paused = false
+		if _mini != null and _mini.open == "death":
+			_mini.show_panel("")
+		_retry_wake()
+		# (the line of what it cost, in two short lines, held while a lesson's panel is up: _wake_lines)
+		_wake_say = ["You wake outside the boss's hall.", wake_line(fall_lost, fall_depth)]
+		_wake_wait = 0.0
+		return
 	if not fall_lost.is_empty():
 		wake_note = (("You wake in dungeon 1. " if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false

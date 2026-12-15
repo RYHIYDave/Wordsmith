@@ -51,7 +51,7 @@ const Hero := preload("res://scripts/hero.gd")
 const Words := preload("res://scripts/words.gd")
 const Melds52 := preload("res://scripts/melds52.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
-## (GOLD SINKS, gold_sinks.gd: the stranger dearer, gold at the meld; both OFF till his yes)
+## (GOLD SINKS, gold_sinks.gd: the stranger dearer, gold at the meld; both ON, at his picks of 14 and 15 Dec 2026)
 const GoldSinks := preload("res://scripts/gold_sinks.gd")
 const ClassMelds := preload("res://scripts/class_melds.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
@@ -355,6 +355,8 @@ var quest := ""
 var ring_lit := false
 ## the wordsmith has asked for the stone (guide: "Take the STAIRS down" from then on)
 var quest_given := false
+## THE STORY'S LINES said to this hero (story_lines.gd: each place's once; kept in his run, the save's `storySaid`)
+var story_said := {}
 ## seconds left of the "carry" or "ring" prompt (QUEST_ITEM.promptSecs)
 var prompt_t := 0.0
 ## (game.ts bodySearched: he has searched a fallen wordsmith)
@@ -371,6 +373,9 @@ var cage_up := false
 ## Kept whether its switch is on or off)
 var gate_dropped := false
 var banner := ""
+## (THE TOWN AFTER FLOOR 20, speech.gd TOWN_AFTER_20: which of the town's four have said their new line to this hero; saved with his
+## own run, `town20Said`, never in the shared meta)
+var town20_said: Array = []
 ## (THE CITY TOWN'S MOMENTS, main.gd CITY_MOMENTS_STAIR: the city's words have flown home over the camp, the first time home after
 ## the Censor fell (words_home.gd, moment 7); and the hill stair's seal is broken, its chains fallen, so it takes him up to floor 16
 ## (city_stair.gd, moment 8). Saved with the run, `wordsHome` and `hillStair`; kept with the switch off too)

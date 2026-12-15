@@ -5293,7 +5293,7 @@
   {
    "id": 97,
    "kind": "chieftain",
-   "name": "Poison Troll Chieftain",
+   "name": "Poison Troll Bannerman",
    "x": 122.5,
    "y": 104.5,
    "r": 0.6944,
@@ -15963,7 +15963,7 @@
   },
   "chieftain": {
    "kind": "chieftain",
-   "name": "Troll Chieftain",
+   "name": "Troll Bannerman",
    "life": 49,
    "dmgMin": 14,
    "dmgMax": 20,

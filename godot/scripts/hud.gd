@@ -36,6 +36,13 @@ const Words := preload("res://scripts/words.gd")
 const Inv := preload("res://scripts/inventory.gd")
 const DIR := "res://assets/hud/"
 
+## A GIVER'S BOX NEVER UNDER THE QUEST'S BANNER (TALK_CLEAR, ON since 15 Dec 2026: shown its pictures and asked how the story is
+## shown, his pick: “Both (Recommended)”, the ending's own card and this; `--talkclear=1` (or `0`) for a run: main.gd):
+## while a quest giver's words are up in their box over their head (speech.gd talk_line), the banner at the top steps aside, and
+## comes back as the box goes. (Not the box held below the banner: the box belongs over the one speaking, and the banner's line is
+## the quest the giver is giving, said in the box itself.)
+static var TALK_CLEAR := true
+
 var main  # main.gd
 var hero  # hero.gd
 ## (hud.ts HUSHED.color: the dark his words are written in while the Hush is on him)
@@ -882,7 +889,7 @@ func _draw() -> void:
 		_notice_end = _move_toast(int(main.move_toast["skill"]), float(main.move_toast["t"]), notice_y, W)
 	elif Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and not card_up:
 		_notice_end = _slot_toast(float(main.slot_toast["t"]), notice_y, W)
-	elif not b.is_empty() and not boss_up and not bells_up:
+	elif not b.is_empty() and not boss_up and not bells_up and not (TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
 		_banner(b, W)
 
 	# ---- QUEST TALK: each quest under way, on the left, under the inventory button (main.gd quest_talk_on, guide.gd quest_log) ----
@@ -897,6 +904,10 @@ func _draw() -> void:
 		var narrow := W < 380.0
 		var my2 := log_end + 4
 		if narrow and _notice_end > 0.0:
+			my2 = maxf(my2, _notice_end + 4)
+		# (THE BOSS FOUGHT AGAIN, main.gd _wake_lines: the line of what a fall cost, marked `low`, starts below a lesson's panel while
+		# one is up, not behind it)
+		if _notice_end > 0.0 and loot.msgs.any(func(m): return bool(m.get("low", false)) and float(m["t"]) < float(m["life"])):
 			my2 = maxf(my2, _notice_end + 4)
 		for i in range(loot.msgs.size() - 1, maxi(-1, loot.msgs.size() - 5), -1):
 			var m: Dictionary = loot.msgs[i]
