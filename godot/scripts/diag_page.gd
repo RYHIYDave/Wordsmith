@@ -298,7 +298,12 @@ static func layout(ts) -> Dictionary:
 	var cap := Rect2(floorf((test.end.x + copy.position.x - fw) / 2.0), foot, fw, bh)
 	var top := 6.0 + float(S["t"])
 	var cw: float = floorf((Ws - 12.0 - 8.0) / 2.0)
-	return {"top": top, "colw": cw, "c0": l0, "c1": l0 + cw + 8.0, "foot": foot, "back": back, "copy": copy, "test": test, "cap": cap, "bh": bh}
+	var out := {"top": top, "colw": cw, "c0": l0, "c1": l0 + cw + 8.0, "foot": foot, "back": back, "copy": copy, "test": test, "cap": cap, "bh": bh}
+	# (LEVEL SELECT, hidden at launch (title.gd LEVEL_SELECT_HIDDEN): here instead of OPTIONS, a button over COPY, at the right)
+	if ts.main != null and preload("res://scripts/title.gd").level_select_hidden(ts.main):
+		var lw := PF.width("LEVEL SELECT") + 24.0
+		out["ls"] = Rect2(copy.end.x - lw, foot - bh - 4.0, lw, bh)
+	return out
 
 
 static func draw(ts, ci: CanvasItem) -> void:
@@ -340,10 +345,12 @@ static func draw(ts, ci: CanvasItem) -> void:
 			var tl: Array = test_lines if not test_lines.is_empty() else ["NOT RUN. THE FIGURES ARE THE WHOLE PHONE'S, SO THEY WOBBLE."]
 			for l in tl:
 				for w in PF.wrap(str(l), float(L["colw"]), "small"):
-					if y + 6.0 < float(L["foot"]) - 2.0:
+					if y + 6.0 < (float((L["ls"] as Rect2).position.y) if L.has("ls") else float(L["foot"])) - 2.0:
 						ts._text(ci, str(w), x, y, ts.T["text"], {"font": "small"})
 					y += 6.0
 	ts._button(ci, L["back"], "BACK")
+	if L.has("ls"):
+		ts._button(ci, L["ls"], "LEVEL SELECT")
 	ts._button(ci, L["test"], "TESTING..." if busy else "TEST ONE-BYTE PICTURES", {"disabled": busy})
 	ts._button(ci, L["copy"], "COPY")
 	ts._button(ci, L["cap"], "FRAME CAP")
@@ -358,6 +365,9 @@ static func press(ts, p: Vector2) -> void:
 	elif (L["test"] as Rect2).has_point(p) and not busy:
 		ts._click()
 		one_byte_test(ts)
+	elif L.has("ls") and (L["ls"] as Rect2).has_point(p):
+		ts._click()
+		level_select(ts)
 	elif (L["cap"] as Rect2).has_point(p):
 		ts._click()
 		preload("res://scripts/frame_cap.gd").step(ts.main)
@@ -365,6 +375,26 @@ static func press(ts, p: Vector2) -> void:
 		ts._click()
 		DisplayServer.clipboard_set(text(ts.main))
 		test_lines.append("COPIED TO THE CLIPBOARD.")
+
+
+## LEVEL SELECT from here (title.gd LEVEL_SELECT_HIDDEN on): the start screen's own floors page, the same level select and the same
+## test heroes. On the start screen (by its About page), that page at once. In play (by the pause panel): the hero in play saved
+## as he stands (main.gd save_now), the pause panel closed, and the start screen raised over the game, on that page; a test hero
+## picked there begins the game again with him, as from OPTIONS (never saved: the hero in play's save, and every other hero's,
+## left as they are).
+static func level_select(ts) -> void:
+	if ts.has_method("_floors_press"):
+		ts.page = "floors"
+		return
+	var main = ts.main
+	if main == null:
+		return
+	main.save_now()
+	ts.page = "pause"
+	if main._mini != null:
+		main._mini.show_panel("")
+	var t = main.title_up(main.place)
+	t.page = "floors"
 
 
 # --- THE SECOND WAY IN, FROM THE PAUSE PANEL (minimap.gd): five taps on its heading "Paused" open the page over the paused game,
