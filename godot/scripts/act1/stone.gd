@@ -86,11 +86,32 @@ func _meet() -> void:
 	if not inside and b.world.distance_to(hero.world) > 6.0:
 		return
 	met = true
+	# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: his fight begun; he would wake where the way over begins: the causeway's near end by
+	# its gateway (act1/f10_gate.gd, on), or beside the landing)
+	if main != null:
+		main.boss_fight_begun(wake_spot(), {}, true)
 	if b.state == "sleep":
 		monsters.wake(b)
 	b.call_line(Colossus.LINES.pick_random(), Colossus.INTRO["sayFor"])
 	if main != null:
 		main.boss_card(b.title, Colossus.INTRO["secs"])
+
+
+## (BOSS_RETRY) Where one fallen in his fight wakes: on the causeway's deck a little out from its gateway, facing the way over; or,
+## without the causeway, where coming back sets one down, beside the landing.
+func wake_spot() -> Vector2:
+	var G = map.f10gate
+	if G != null:
+		return G.at(1.5)
+	return landing + Vector2(1.4, 1.4) if landing != Vector2.INF else hero.world
+
+
+## (BOSS_RETRY) His fight begun again from nothing, he where the way over begins: as when he first stood there, his ground already
+## come into (met: no second roar as he wakes in it), the boss asleep till he is carried over (as _carry wakes him), the way over
+## armed again.
+func again() -> void:
+	met = true
+	_armed = true
 
 
 ## (updateStone) Across to the stone from the landing; back from the far end of its jetty, before his fight begins or once it is won.
@@ -132,6 +153,9 @@ func _carry(inward: bool) -> void:
 		await tw.finished
 	hero._knock_t = 0.0
 	if inward:
+		# (BOSS_RETRY: over to his stone, his fight begun, whether or not his ground was met this time: after a fall, it was)
+		if main != null and main.retry.is_empty():
+			main.boss_fight_begun(wake_spot(), {}, true)
 		hero.world = F.stone_to_world(stone, F.STONE["w"] / 2.0, F.STONE["d"] + F.JETTY["in"])
 		hero._turn(Vector2(-sqrt(0.5), -sqrt(0.5)))
 		var b = _boss()

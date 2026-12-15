@@ -105,7 +105,7 @@ has which are in and which are not, and why.
 | 8 | The Cantor | yes | his floor is crowded round his ground: no spot near him where nothing of the floor's wakes to him, so he wakes back along the way he came (the nearest such spot he stood on, however far; in the check, 293 tiles back) |
 | 9 | The Hollow Stag | yes | |
 | 9 | The Troll Chieftain, the Mist Wolf (side bosses) | **no** | elites of the floor, each fought in his lair: a fall there is an ordinary fall; not built |
-| 10 | The Drowned Eye | **no** | his fight is a script of its own (colossus_fight.gd: phases, arms, the obelisks' ward) on his stone; remaking him does not reset it. F10_GATE is not on main, so the causeway's near end was not built either |
+| 10 | The Drowned Eye | yes | his fight begun as his ground is come into (act1/stone.gd _meet) or as he is carried over; he wakes on the causeway's deck 1.5 tiles out from its gateway (F10_GATE on), or beside the landing (off), not on the stone. Made again, his fight is new (colossus_fight.gd made afresh with him: its phases, his arms, his death's mark); his arms taken off; the cult's obelisks unlit, the ward-stone's pieces set in them back in hand; the going-over armed again. His ground counts as come into (no second roar as he wakes in it), as it was when he first stood there (`strip/bossretry_eye_woken.png`, `strip/bossretry_eye_again.png`) |
 | 11, 12 | The Crier, the Rat King | yes | |
 | 13 | The Scraper and the Quill | yes | both made again whole, whichever had fallen (`strip/bossretry_pair_again.png`) |
 | 14, 15, 16 | The Physician, the Censor, the Princess | yes | |

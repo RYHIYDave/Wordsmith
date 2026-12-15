@@ -737,11 +737,10 @@ const GOLD_SHARE := 0.25
 ## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
 ## and a hero on an endless level, as before. The bosses of RETRY_KINDS; the rest wake in town as before.
 static var BOSS_RETRY := false
-## (each put here only once its check has it right, every row: check_boss_retry.gd; not: the Drowned Eye (his fight a script of its own
-## on his stone), floor 9's side bosses (an ordinary fall), the Warped Wordsmith (the bottom of the shaft is an endless level: a death
-## there is the hero's end, as before))
+## (each put here only once its check has it right, every row: check_boss_retry.gd; not: floor 9's side bosses (an ordinary fall), the
+## Warped Wordsmith (the bottom of the shaft is an endless level: a death there is the hero's end, as before))
 const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
-	"ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth"]
+	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)
@@ -10625,7 +10624,7 @@ func _wake_lines(_dt: float) -> void:
 
 ## THE BOSS FOUGHT AGAIN (BOSS_RETRY): the boss's fight begun (doors.gd): where he would wake, and the monsters there were then.
 ## A floor's own boss only (not the boss door's fight, boss_fight.gd), and of RETRY_KINDS.
-func boss_fight_begun(spot: Vector2, hall := {}) -> void:
+func boss_fight_begun(spot: Vector2, hall := {}, fixed := false) -> void:
 	if boss_fight != null or _monsters == null:
 		return
 	# (FLOOR 20, THE QUIET TOWER: the Moth fought on the tower's top; he wakes below, before the stair, as its trapdoor takes one down:
@@ -10641,7 +10640,7 @@ func boss_fight_begun(spot: Vector2, hall := {}) -> void:
 		if is_instance_valid(m) and m.boss and not m.dead:
 			boss_at = m.world
 			break
-	retry = {"spot": spot, "before": before, "depth": depth_of(place), "hall": hall, "boss_at": boss_at}
+	retry = {"spot": spot, "before": before, "depth": depth_of(place), "hall": hall, "boss_at": boss_at, "fixed": fixed}
 
 
 ## (BOSS_RETRY) Whether this fall wakes him outside the boss's hall: the switch on, a fall he would wake from, in a boss's fight
@@ -10799,14 +10798,26 @@ func _retry_wake() -> void:
 	var r := retry
 	loot.gold = maxi(0, int(loot.gold) - retry_share())
 	var before: Dictionary = r.get("before", {})
+	# (and any of a boss's own kind that is no boss: the Drowned Eye's arms, his fight's own, act1/colossus.gd _arm_up)
+	var kinds: Array = _monsters.boss_recs.map(func(x): return str(x["m"]["kind"]))
+	var stag := false
 	for m in _monsters.list.duplicate():
-		if is_instance_valid(m) and (m.boss or not before.has(int(m.id))):
+		if is_instance_valid(m) and (m.boss or not before.has(int(m.id)) or str(m.kind) in kinds):
+			stag = stag or (m.boss and m.kind == "stag")
 			_monsters.take_off(m)
 	for rec in _monsters.boss_recs:
 		_monsters.remake(rec)
 	# (the Hollow Stag's wood closed in round his clearing: let go, as his fall lets it go; only the boss taken off could open it:
 	# act1/stag.gd died, _wall_kept)
-	map.fence = null
+	if stag:
+		map.fence = null
+	# (floor 10: the stone not met and its way over armed again; the cult's obelisks as before his third phase, unlit, the ward-stone's
+	# pieces set in them back in his hand: act1/stone.gd again, act1/pillars.gd)
+	if stone != null and is_instance_valid(stone):
+		stone.again()
+	if quest610 != null and quest610.pillars != null and is_instance_valid(quest610.pillars):
+		quest610.pillars.pillars = []
+		quest610.pillars.queue_redraw()
 	if _touch != null:
 		_touch.lock = null
 	# (nothing of the floor's beside him as he wakes: each drawn off its post sent back to it, and the spot itself moved out to where
@@ -10823,11 +10834,13 @@ func _retry_wake() -> void:
 		if look != null:
 			look.clear_variant("trap")
 	var spot_was: Vector2 = r["spot"]
-	r["spot"] = _clear_spot(r)
+	# (a spot of the boss's own, floor 10's way over: as it is)
+	if not bool(r.get("fixed", false)):
+		r["spot"] = _clear_spot(r)
 	# (a floor too crowded round the boss for a spot near him that nothing wakes to: back along the way he came, the nearest such
 	# spot he stood on, however far, before town)
 	var foes := _foes()
-	if _threat(r["spot"], foes) < WAKE_CLEAR + 0.5:
+	if not bool(r.get("fixed", false)) and _threat(r["spot"], foes) < WAKE_CLEAR + 0.5:
 		var hall: Dictionary = r.get("hall", {})
 		for k in range(_crumbs.size() - 1, -1, -1):
 			var c: Vector2 = _crumbs[k]
