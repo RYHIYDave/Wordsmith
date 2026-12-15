@@ -753,13 +753,16 @@ static var POISON_DEX := true
 ##               Off: both whole, as the game has it.
 static var MELD_RANK2 := true
 ##   THE MELDS' THREE FAULTS (his pick, 15 Dec 2026, by pop-up: “Keep rule, mend faults (Recommended)”; docs/audit/2026-12-15/
-##   meld-faults/). MELD_RANK2 and MELD_PART as they are. Each behind its own switch, OFF till his yes:
+##   meld-faults/). MELD_RANK2 and MELD_PART as they are. Each behind its own switch. BOTH ON since 15 Dec 2026: shown each mend's
+##   numbers (Avalanche in front of a Strike 0.48x -> 4.92x of a plain Strike; the 22 Vast melds about 4% up, Vast's softer hit in a
+##   meld 15% -> 11%) and Avalanche's new card line on a melee attack, his pick for each, by pop-up: “Yes, switch it on
+##   (Recommended)”. Flicker was no fault (its blink is its design): nothing built for it.
 ##   AVALANCHE_REACH  Avalanche's shove on a melee attack goes no farther than the swing reaches, so the next swing still finds what it
 ##               pushed (melds.gd hit); on any other attack, and the freeze of one stopped short, as before. `--avalanchereach=1`.
 ##   VAST_PART   Vast in a meld: its softer hit at three quarters, as each of a meld's words is (MELD_PART); Vast alone as it is.
 ##               `--vastpart=1`.
-static var AVALANCHE_REACH := false
-static var VAST_PART := false
+static var AVALANCHE_REACH := true
+static var VAST_PART := true
 static var _sw := {}
 
 

@@ -399,9 +399,10 @@ static func settle(main) -> Array:
 ## (save.gd `ownWord`), never in meta, whatever meta's classWords says. A hero of a bought class saved before it gets his copy once,
 ## the first time he is brought back, unless he holds that word already: among his words, set in one of his moves, or burned on a
 ## piece of his gear or his bag, alone or a part of a meld (words.gd parts_of). The one copy given at buying, to the hero in play,
-## is as it was (settle). OFF till his word; `--ownwordeach=1` (or `0`) for a run, through main.gd _arg. Checked in
-## check_save_each.gd (`--only=saveeach`, part 8).
-static var OWN_WORD_EACH := false
+## is as it was (settle). ON since 15 Dec 2026: asked by pop-up whether every new Warlock, Tinkerer and Brawler should begin with
+## their own word, his pick: “Yes, their own word each (Recommended)”. `--ownwordeach=1` (or `0`) for a run, through main.gd
+## _arg. Checked in check_save_each.gd (`--only=saveeach`, part 8).
+static var OWN_WORD_EACH := true
 
 
 static func own_on(main) -> bool:

@@ -2551,14 +2551,16 @@ const SEE_ONE := false
 var see_one := SEE_ONE
 ## A WALL CUT AWAY SHOWS WHAT IS BEHIND IT (the places audit of 13 Dec 2026: floor 2's stepped black holes with the torches' glows
 ## floating in them, floor 19's black stepped blocks round the King's fight, floor 17's near wall one flat grey see-through slab),
-## OFF till his yes to its pictures (docs/audit/2026-12-15/cutaway/). `--cutawayclean=1` for a run (main.gd).
-static var CUTAWAY_CLEAN := false
+## ON since 15 Dec 2026: shown its pictures (docs/audit/2026-12-15/cutaway/) and asked whether to switch it on, his pick: “Yes,
+## switch it on (Recommended)”. `--cutawayclean=1` (or `0`) for a run (main.gd).
+static var CUTAWAY_CLEAN := true
 
 
 ## THE TOWNS' EDGES (the places audit of 13 Dec 2026: the castle hall's floor ends in a straight up-and-down line beside the
 ## armourer, flat dark blue beyond; the Shaft's Rim's picture stops in straight lines along its south and east, plain black under
-## them), OFF till his yes to its pictures (docs/audit/2026-12-15/town-edge/). `--townedge=1` for a run (main.gd).
-static var TOWN_EDGE := false
+## them). ON since 15 Dec 2026: shown its pictures (docs/audit/2026-12-15/town-edge/) and asked whether to switch it on, his pick:
+## “Yes, switch it on (Recommended)”. `--townedge=1` (or `0`) for a run (main.gd).
+static var TOWN_EDGE := true
 ## (SEE_ONE: his window, picture px)
 const ONE_RX := 250.0
 const ONE_UP := 140.0

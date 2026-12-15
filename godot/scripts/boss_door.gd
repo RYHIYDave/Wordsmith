@@ -56,8 +56,9 @@ const LAST_FLOOR := 20
 ## only (Recommended)”; the option read: "It moves to the hidden testers' page beside LEVEL SELECT, so you and your testers keep it
 ## and players do not see it. The practice room itself stays for everyone."). ON: no door in the practice room; the hidden page
 ## (diag_page.gd) has a BOSSES button that opens the same list (boss_list.gd) and the same fight (boss_fight.gd). OFF: as before.
-## PICTURES FIRST: off till his yes. `--bossdoortesters=0` / `--bossdoortesters=1` turns it for a run (main._arg).
-static var BOSS_DOOR_TESTERS := false
+## ON since 15 Dec 2026: shown its pictures and asked whether to switch it on, his pick: “Yes, switch it on (Recommended)”.
+## `--bossdoortesters=0` / `--bossdoortesters=1` turns it for a run (main._arg).
+static var BOSS_DOOR_TESTERS := true
 
 
 ## Whether the Boss Door is the testers' alone (the door itself on, BOSS_DOOR_TESTERS on).

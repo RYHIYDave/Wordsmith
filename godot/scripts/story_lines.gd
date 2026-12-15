@@ -1,7 +1,9 @@
 ## THE STORY'S LINES: 17 lines in 10 places that give the story a beginning and an end (docs/story/2026-12-15_story_lines.md, on
 ## the branch launch/story-lines: drafted at his pick of 15 Dec 2026, “Draft them for me to read (Recommended)”, from the game's own
-## lines and his own words and design pages). OFF (STORY_LINES) until he has read them and said yes: off, every text is as before,
-## to the letter. `--storylines=1` turns it on for a run (main.gd _ready, through main._arg: no game script reads the command line).
+## lines and his own words and design pages). ON (STORY_LINES) since 15 Dec 2026: the 17 lines shown to him and asked whether they
+## go in, his pick: “Yes, all 17 (Recommended)”; of the hero, “Yes, the caravan's guard (Recommended)”; of the Warped Wordsmith's
+## fall, “A: no tie (Recommended)”. Off, every text is as before, to the letter. `--storylines=1` (or `0`) turns it for a run
+## (main.gd _ready, through main._arg: no game script reads the command line).
 ## EVERY WORD IS IN ONE FILE, assets/story/lines.json, so that a change of his to the words is that file's change alone; its keys
 ## `pickOpening` ("guard": the hero the caravan's guard, a new fact; "plain": nothing new said of the hero) and `pickWarpedFall`
 ## ("A", "B") choose between the drafts; his picks, 15 Dec 2026: “Yes, the caravan's guard (Recommended)”, “A: no tie (Recommended)”.
@@ -28,9 +30,12 @@ extends RefCounted
 
 const FILE := "res://assets/story/lines.json"
 
-static var STORY_LINES := false
-## THE ENDING'S OWN CARD (ending_card.gd), off till his yes to its picture: `--endingcard=1` on for a run (main.gd _ready)
-static var ENDING_CARD := false
+static var STORY_LINES := true
+## THE ENDING'S OWN CARD (ending_card.gd). ON since 15 Dec 2026: shown its picture and the givers' boxes, and asked how the story
+## is shown, his pick: “Both (Recommended)” (the option read: "The ending gets its own card, and the banner steps aside for the
+## speech boxes. The story's other lines stay as the small cyan message lines."). `--endingcard=1` (or `0`) for a run (main.gd
+## _ready)
+static var ENDING_CARD := true
 static var _d = null
 
 

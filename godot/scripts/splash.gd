@@ -19,14 +19,15 @@ extends CanvasLayer
 signal done
 
 const FILM := "res://assets/splash/hannar_manor_splash.ogv"
-## FROM THE LOADING SCREEN, NO BLINK (the audit page's boot-logo, 15 Dec 2026), OFF until his yes: `--splashfromboot=0/1`, read by
+## FROM THE LOADING SCREEN, NO BLINK (the audit page's boot-logo, 15 Dec 2026), ON at his yes (below): `--splashfromboot=0/1`, read by
 ## main.gd. The loading screen is the film's own first whole frame (project.godot's boot splash: assets/splash/boot.png, the film at
 ## BOOT_AT) on its cream. ON: the film begins there, with no fade up from black; it is fitted by the rule the engine fits the
 ## loading picture by (on a landscape screen to the screen's height, else to its width; centred); and all of the screen it does
 ## not cover is the film's cream, the window's own margins too (the root's stretch aspect EXPAND while it plays, given back as it
 ## ends), so the loading picture runs straight into it. Its end and the start screen's coming up from black are as before. OFF:
-## as before in everything.
-static var SPLASH_FROM_BOOT := false
+## as before in everything. ON since 15 Dec 2026: sent the loading screen's picture and asked whether that night's update should
+## carry it, with the logo film starting straight from it, his words: “Oh I get it.  Yeah that's good okay”.
+static var SPLASH_FROM_BOOT := true
 ## (the film's first whole frame, seconds: the end of its fade up from black, tools/hannar_manor_splash.py T_FADE; frame 54)
 const BOOT_AT := 1.8
 ## (the film's cream as it is drawn, boot.png's, project.godot's boot splash bg_color)

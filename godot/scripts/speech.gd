@@ -47,8 +47,9 @@ var heard: Array = []
 ## cleared floor 20 (loot.cleared 20 or more, or endless open to him), the first passing line each of the town's four says to him is
 ## their new one (voices.json `townAfter20`, each in their own voice: town/<who>_6.ogg), once each, remembered in his own run
 ## (loot.town20_said, saved as `town20Said`); after that it is one more among their lines, as likely as the others. Before floor 20,
-## and with the switch off, exactly as before. THE SWITCH, TOWN_AFTER_20: OFF until it has been heard (`--townafter20=1` or 0).
-static var TOWN_AFTER_20 := false
+## and with the switch off, exactly as before. THE SWITCH, TOWN_AFTER_20: ON since 15 Dec 2026, on his yes to the lines (above);
+## the four are said in the townsfolk's own voices, made by the game's voice tool as their other lines are (`--townafter20=1` or 0).
+static var TOWN_AFTER_20 := true
 static var _after20 = null
 
 

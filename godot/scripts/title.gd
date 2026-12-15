@@ -61,14 +61,15 @@ var saves := {}
 ## (NEW GAME's words: kept so (A SAVE EACH's fork for him, its pictures only: docs/audit/2026-12-15/save-each/))
 static var NEW_GAME := "NEW GAME"
 ## THE SECOND BUTTON'S NAME, the third way for him to pick from (A SAVE EACH): NEW GAME while no hero has a save (a new player sees
-## how to begin), HEROES once any hero has one (it then leads to all his heroes). OFF; `--heroesword=1` (or `0`) for a run, read
-## through main.gd _arg.
-static var HEROES_WORD := false
+## how to begin), HEROES once any hero has one (it then leads to all his heroes). ON since 15 Dec 2026, his pick of the three
+## ways, by pop-up: “HEROES once one is saved (Recommended)”. `--heroesword=1` (or `0`) for a run, read through main.gd _arg.
+static var HEROES_WORD := true
 ## LEVEL SELECT HIDDEN AT LAUNCH (his pick, 15 Dec 2026, by pop-up: “Hide it at launch (Recommended)”): OPTIONS no longer offers
 ## it; the hidden page does (diag_page.gd level_select: pause, the word Paused tapped five times; or About's VERSION), the same level
-## select and the same test heroes. OFF till his yes to its pictures (docs/audit/2026-12-15/level-select/); `--levelselecthidden=1`
-## (or `0`) for a run, through main.gd _arg.
-static var LEVEL_SELECT_HIDDEN := false
+## select and the same test heroes. ON since 15 Dec 2026: shown its two pictures (docs/audit/2026-12-15/level-select/) and asked
+## whether to switch it on in the next update, his pick: “Yes, switch it on (Recommended)”. `--levelselecthidden=1` (or `0`) for a
+## run, through main.gd _arg.
+static var LEVEL_SELECT_HIDDEN := true
 
 
 static func level_select_hidden(m) -> bool:

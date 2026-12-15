@@ -19,14 +19,16 @@ const V := 1
 const Words := preload("res://scripts/words.gd")
 
 ## A SAVE EACH (the launch audit's `one-save`; his pick, 15 Dec 2026, by pop-up: “Yes, a save each (Recommended)”): each hero, a
-## class, keeps a run of his own, so that beginning or carrying on with one never costs another. OFF till his yes to its pictures
-## (docs/audit/2026-12-15/save-each/); `--saveeach=1` (or `0`) for a run. The file stays one file, `v: 1`, its `run` the hero in
+## class, keeps a run of his own, so that beginning or carrying on with one never costs another. ON since 15 Dec 2026: shown its
+## pictures (docs/audit/2026-12-15/save-each/) and asked whether it should be switched on once its last check, carrying on through
+## a real restart, had passed (it has: check_save_each_live.gd), his pick: “Yes, switch it on (Recommended)”.
+## `--saveeach=1` (or `0`) for a run. The file stays one file, `v: 1`, its `run` the hero in
 ## play and its `meta` as they were; the other heroes' runs beside them, under `heroes`, by class: { v: 1, run: {...} or null,
 ## meta: {...}, heroes: { "<cls>": {...}, ... } }, `heroes` left out while there are none (the file then byte for byte as before).
 ## An older build reads `run` and `meta` and passes `heroes` by: it carries on with the hero in play, and its next write leaves
 ## `heroes` out (the other heroes are then gone from the file). The Lexicon, the stash and the heroes bought (shop.gd) stay shared.
 ## Checked by `--only=saveeach` (check_save_each.gd).
-static var SAVE_EACH := false
+static var SAVE_EACH := true
 const HEROES := "heroes"
 ## (the other heroes' runs as the file last read had them, or as this game has put them since: <cls> -> run; never the hero in play)
 static var others := {}

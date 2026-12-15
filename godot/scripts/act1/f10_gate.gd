@@ -17,14 +17,15 @@
 ##     tiles back from it.
 ## The same two pictures on every laying (floor10v3 and its layings, an endless level laid on floor 10, the level select): only where
 ## they are set differs, worked out from each laying's own landing (`site`).
-## PICTURES FIRST: off until his yes. `--f10gate=1` on for a run, `=0` off. Its check: check_f10gate.gd, `--only=f10gate`.
+## ON since 15 Dec 2026: shown the gateway and the causeway and asked whether to switch it on in the next update, his pick: “Yes,
+## switch it on (Recommended)”. `--f10gate=1` on for a run, `=0` off. Its check: check_f10gate.gd, `--only=f10gate`.
 extends Node2D
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Packed := preload("res://scripts/packed.gd")
 
-## THE SWITCH (pictures first: off until his yes)
-const F10_GATE := false
+## THE SWITCH (on since 15 Dec 2026, at his yes to its pictures: above)
+const F10_GATE := true
 ## (`--f10gate=1` on for a run, `=0` off; -1: as the switch. Set by main.gd from the test switches)
 static var arg := -1
 

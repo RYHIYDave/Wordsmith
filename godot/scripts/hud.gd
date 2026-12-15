@@ -36,11 +36,12 @@ const Words := preload("res://scripts/words.gd")
 const Inv := preload("res://scripts/inventory.gd")
 const DIR := "res://assets/hud/"
 
-## A GIVER'S BOX NEVER UNDER THE QUEST'S BANNER (TALK_CLEAR, off till his yes to its pictures; `--talkclear=1` on for a run: main.gd):
+## A GIVER'S BOX NEVER UNDER THE QUEST'S BANNER (TALK_CLEAR, ON since 15 Dec 2026: shown its pictures and asked how the story is
+## shown, his pick: “Both (Recommended)”, the ending's own card and this; `--talkclear=1` (or `0`) for a run: main.gd):
 ## while a quest giver's words are up in their box over their head (speech.gd talk_line), the banner at the top steps aside, and
 ## comes back as the box goes. (Not the box held below the banner: the box belongs over the one speaking, and the banner's line is
 ## the quest the giver is giving, said in the box itself.)
-static var TALK_CLEAR := false
+static var TALK_CLEAR := true
 
 var main  # main.gd
 var hero  # hero.gd

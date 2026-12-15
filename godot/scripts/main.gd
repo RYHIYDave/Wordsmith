@@ -757,14 +757,16 @@ const FALL_SEEN := 2.0
 ## (game/modes.ts NORMAL.goldShare)
 const GOLD_SHARE := 0.25
 ## THE BOSS FOUGHT AGAIN (his idea, 15 Dec 2026: “If you die to a boss, I'd like you to spawn right outside the boss's room with the
-## boss reset at full life, so you don't have to go through the entire level to fight the boss again.”). OFF till his yes to its
-## film (`--bossretry=1` for its check and film). On: a NORMAL hero who falls in a boss's fight (begun: the boss's gate fallen behind
+## boss reset at full life, so you don't have to go through the entire level to fight the boss again.”). ON since 15 Dec 2026:
+## asked what a death to a boss should cost, his pick: “A quarter of his gold (Recommended)”; shown its pictures for the first
+## three bosses and asked, his pick: “Switch on, build the rest (Recommended)” (`--bossretry=1`, or `0`, for a run).
+## On: a NORMAL hero who falls in a boss's fight (begun: the boss's gate fallen behind
 ## him, or out on the open ground the boss met: doors.gd boss_fight_begun) wakes just outside the boss's hall, not in town: his life
 ## and flasks full, what he found on the floor kept, the floor's dead still dead; the boss made again as the floor laid him (at his
 ## own place, at full life, asleep; his own rules' state new: monsters.gd remake), what he called up gone, his gate up; the cost,
 ## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
 ## and a hero on an endless level, as before. The bosses of RETRY_KINDS; the rest wake in town as before.
-static var BOSS_RETRY := false
+static var BOSS_RETRY := true
 ## (each put here only once its check has it right, every row: check_boss_retry.gd; not yet: the Cantor and the Gilded King (on their
 ## crowded floors no spot near enough that nothing of the floor's wakes to him), the Drowned Eye, floor 9's side bosses)
 const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "stag", "crier", "ratking",

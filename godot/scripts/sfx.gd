@@ -89,10 +89,11 @@ func _ready() -> void:
 ## ENDLESS MODE OPENS, AND THE FOREMAN'S SLAB, HEARD (the switch below the splash's alone; the slab's is SLAB_QUAKE_SOUND) (the launch audit's "Endless mode opens in silence": the big ENDLESS splash had
 ## no sound, nor the ground shaking under the Quarry Foreman's slab): the splash's own sound, `endless_splash` (endless_splash.gd,
 ## as its splash begins), and the slab's low rumble, `slab_quake` (act1/foreman.gd "prise", for as long as the ground shakes), both
-## made from the game's own sound files (tools/endless_splash_sounds.py). THE SWITCH, ENDLESS_SPLASH_SOUND: OFF until he has heard
-## them (`--endlesssplashsound=1` or 0 for a run); off, exactly as before (the splash silent, the slab's old `quake`, which has no
-## file and so plays nothing).
-static var ENDLESS_SPLASH_SOUND := false
+## made from the game's own sound files (tools/endless_splash_sounds.py). THE SWITCH, ENDLESS_SPLASH_SOUND (the splash's alone):
+## ON since 15 Dec 2026: sent the splash's sound and asked by pop-up whether it is right, his pick: “Yes, switch it on
+## (Recommended)”. `--endlesssplashsound=1` or 0 for a run; off, exactly as before (the splash silent). The slab's rumble he has
+## not heard: its own switch, SLAB_QUAKE_SOUND (below), stays off, and the slab's old `quake`, which has no file, plays nothing.
+static var ENDLESS_SPLASH_SOUND := true
 static var _splash_snd = null
 
 
