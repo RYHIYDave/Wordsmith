@@ -96,8 +96,8 @@ const MENDED := "The Brawler fights in rows now: your talent points are back to 
 
 ## A SAVED BRAWLER (his pick, 15 Dec 2026: “Yes, build it as drafted (Recommended)”; the draft's Q5 and Q6), once, as his save is
 ## read back with this on (save.gd `b5Mended` not yet written): his talent points handed back (his tree as a new Brawler's: the
-## points come back with it, talents.gd points); and the Charging he holds, spare or set, taken, one Finisher in its place (set where
-## the first Charging was set, else among his words). Whether anything was handed back.
+## points come back with it, talents.gd points); and each plain Charging he holds, spare or set, a Finisher in its place (set where it
+## was set, else among his words: nothing lost in number). Whether anything was handed back.
 static func mend_save(main, s: Dictionary) -> bool:
 	var h = main.hero
 	if not on() or h.cls != "brawler" or s.get("b5Mended") == true:
@@ -108,25 +108,20 @@ static func mend_save(main, s: Dictionary) -> bool:
 	h.picks = {}
 	h.talents_changed()
 	var loot = main.loot
-	var held: int = int(loot.words.get("charging", 0))
+	# (his pick A, 15 Dec 2026, through the dispatcher: nothing lost in number: each plain Charging one Finisher, set where it was set,
+	# else among his words)
+	var spare: int = int(loot.words.get("charging", 0))
 	loot.words.erase("charging")
-	var set_at := []
+	if spare > 0:
+		loot.words["finisher"] = int(loot.words.get("finisher", 0)) + spare
 	for side in ["front", "behind"]:
 		var into: Array = h.loadout.front if side == "front" else h.loadout.behind
 		for i in into.size():
 			var g: Array = into[i]
 			for k in g.size():
 				if g[k] == "charging":
-					held += 1
-					g[k] = null
-					if set_at.is_empty():
-						set_at = [g, k]
+					g[k] = "finisher"
 			h.loadout._r[i] = null
-	if held > 0:
-		if not set_at.is_empty():
-			set_at[0][set_at[1]] = "finisher"
-		else:
-			loot.words["finisher"] = int(loot.words.get("finisher", 0)) + 1
 	if had > (Talents.starting("brawler") as Array).size():
 		main.slot_note = (main.slot_note as Array) + [MENDED]
 	return true

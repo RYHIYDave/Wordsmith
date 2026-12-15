@@ -2,8 +2,8 @@
 ## `--only=brawlersave_live --shop=fake --brawlercombos=1 --shots=<dir>`, the game saving for real and begun again between the steps
 ## (as check_save_each_live.gd). A line a case, OK or WRONG; BRAWLERSAVELIVE: N checks, M wrong.
 ##   a a Brawler saved before the combos (talents taken, two Charging among his words, one burned on a piece in his bag), kept among
-##     the heroes, the Warrior in play: carried on from the hero page, he is mended: his talents handed back, his Charging one
-##     Finisher (no second from his own word), the piece's Charging kept; told so in town; his file marked `b5Mended`;
+##     the heroes, the Warrior in play: carried on from the hero page, he is mended: his talents handed back, his Charging a
+##     Finisher each (none more from his own word), the piece's Charging kept; told so in town; his file marked `b5Mended`;
 ##   b begun again with him in play (the title's CONTINUE): not mended again;
 ##   c a Brawler saved before the combos, in play, who never had Charging (it went to another hero): at the title's CONTINUE his own
 ##     word is one Finisher, his talents handed back.
@@ -145,8 +145,8 @@ func run(main, hero, _d: String) -> void:
 			var piece_kept: bool = M.loot.bag.any(func(it): return it is Dictionary and (it.get("words", []) as Array).has("charging"))
 			_line(M.hero.cls == "brawler" and M.hero.talents == preload("res://scripts/talents.gd").starting("brawler"),
 				"carried on from the hero page: the Brawler, his talents handed back (%s, %d points to spend)" % [M.hero.talents, preload("res://scripts/talents.gd").points(M.loot.level)])
-			_line(_count("charging") == 0 and _count("finisher") == 1 and piece_kept,
-				"his Charging (2) one Finisher (%d), none left among his words or moves (%d); the piece's Charging kept (%s)" % [_count("finisher"), _count("charging"), piece_kept])
+			_line(_count("charging") == 0 and _count("finisher") == 2 and piece_kept,
+				"his Charging (2) two Finisher (%d), none left among his words or moves (%d), no third from his own word; the piece's Charging kept (%s)" % [_count("finisher"), _count("charging"), piece_kept])
 			_line(_told() and f.get("run", {}).get("b5Mended") == true and f.get("run", {}).get("cls") == "brawler",
 				"told in town (\"%s\": %s); his file marked b5Mended (%s)" % [B5.MENDED, _told(), f.get("run", {}).get("b5Mended")])
 			M.hero.talents = ["vstiffjab"]
@@ -157,7 +157,7 @@ func run(main, hero, _d: String) -> void:
 			await M._wait(0.4)
 			M._resume()
 			await M._wait(0.4)
-			_line(M.hero.cls == "brawler" and M.hero.talents == ["vstiffjab"] and _count("finisher") == 1 and not _told(),
+			_line(M.hero.cls == "brawler" and M.hero.talents == ["vstiffjab"] and _count("finisher") == 2 and not _told(),
 				"begun again with him in play, CONTINUE: not mended again (talents %s, Finisher %d, told %s)" % [M.hero.talents, _count("finisher"), _told()])
 			_clear()
 			Save.others = {}

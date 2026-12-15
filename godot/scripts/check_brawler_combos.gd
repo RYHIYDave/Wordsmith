@@ -323,6 +323,7 @@ func _on() -> void:
 	await _tree()
 	await _pieces()
 	_words_tonight()
+	await _lexicon()
 	await _other_hero()
 	await _five()
 	await _monster()
@@ -428,6 +429,8 @@ func _pieces() -> void:
 	_line(str(M.loot._uniques["defs"]["fourthglobe"]["name"]) == "The Hat Trick" and made != null and str(made["name"]) == "The Hat Trick"
 		and str(held["bag"][0]["name"]) == "The Hat Trick" and str(held["gear"]["mainhand"]["name"]) == "The Hat Trick",
 		"the piece's name: \"%s\" (its id fourthglobe), on a new one (\"%s\") and on one a save holds (\"%s\")" % [M.loot._uniques["defs"]["fourthglobe"]["name"], made["name"] if made != null else "", held["bag"][0]["name"]])
+	if made != null:
+		await _hat_pic(made)
 	h.uniques.worn = ["lastround"]
 	var spent := []
 	for seq in [["tap", "tap", "tap"], ["tap"]]:
@@ -452,8 +455,9 @@ func _pieces() -> void:
 	M.slot_note = []
 	var did: bool = B5.mend_save(M, {"cls": "brawler"})
 	var ok: bool = did and h.talents == Talents.starting("brawler") and not M.loot.words.has("charging") and h.loadout.front[0] == ["finisher"] \
-		and h.loadout.behind[1] == [null] and int(M.loot.words.get("finisher", 0)) == spare_fin and (M.slot_note as Array).has(B5.MENDED)
-	_line(ok, "a saved Brawler: his talents handed back (%s), his Charging taken (2 spare, 2 set), one Finisher set where the first was (%s); told \"%s\"" % [h.talents, h.loadout.front[0], B5.MENDED])
+		and h.loadout.behind[1] == ["finisher"] and int(M.loot.words.get("finisher", 0)) == spare_fin + 2 and (M.slot_note as Array).has(B5.MENDED)
+	_line(ok, "a saved Brawler: his talents handed back (%s); each Charging a Finisher (2 spare: %d among his words; 2 set: %s, %s); told \"%s\"" % [h.talents, int(M.loot.words.get("finisher", 0)) - spare_fin, h.loadout.front[0], h.loadout.behind[1], B5.MENDED])
+	M.loot.words["finisher"] = spare_fin
 	h.talents = ["vstiffjab"]
 	var again: bool = B5.mend_save(M, Save.run_of(M))
 	_line(not again and h.talents == ["vstiffjab"] and Save.run_of(M).get("b5Mended") == true, "once only: the save written says so (b5Mended), read again nothing handed back")
@@ -461,6 +465,80 @@ func _pieces() -> void:
 	h.loadout.behind[1] = []
 	h.loadout._r = [null, null, null]
 	h.talents = []
+
+
+## The Hat Trick in his bag, its card under the pointer: one picture (`hat_trick_card.png`).
+func _hat_pic(it: Dictionary) -> void:
+	if dir == "" or DisplayServer.get_name() == "headless":
+		return
+	var inv = M._inv
+	M.loot.bag.insert(0, it)
+	if not inv.visible:
+		inv.toggle()
+	inv._page = "gear"
+	inv._hover = {"item": it, "at": Vector2(40, 60)}
+	for k in 12:
+		inv.queue_redraw()
+		await M.get_tree().process_frame
+	await M._snap("%s/hat_trick_card.png" % dir)
+	inv._hover = {}
+	inv.toggle()
+	M.loot.bag.erase(it)
+	await _run(0.2)
+
+
+## The Lexicon's OWN WORDS (class_words.gd LEXICON_OWN_WORDS) with this on: the Brawler's word Finisher, bought and not; Charging
+## on it only for one who found it before, counted; one picture of the page, the Brawler bought (`own_words_finisher.png`).
+func _lexicon() -> void:
+	var inv = M._inv
+	var was_on: bool = CW.lexicon_own_on()
+	var was_b: Dictionary = CW.bought.duplicate()
+	var k0: Dictionary = (M.loot._know("charging") as Dictionary).duplicate()
+	var kf: Dictionary = (M.loot._know("finisher") as Dictionary).duplicate()
+	CW.set_lexicon_own(true)
+	M.loot._know("charging")["found"] = false
+	CW.bought = {}
+	var own: Array = []
+	for p in inv._lx_pages():
+		if str(p["name"]) == inv.LX_OWN_TAB:
+			own = p["words"]
+	var not_his: bool = inv._lx_not_his("finisher") and inv.LX_COMES % CW.hero_name(CW.hero_of("finisher")) == "It comes with the Brawler."
+	var t0: int = inv._lx_total()
+	CW.bought = {"brawler": true}
+	M.loot._know("finisher")["found"] = true
+	M.loot._know("finisher")["front"] = true
+	M.loot._know("finisher")["behind"] = true
+	var his: bool = not inv._lx_not_his("finisher") and inv._lx_found("finisher")
+	_line(own.has("finisher") and not own.has("charging") and not_his and his,
+		"the Lexicon's OWN WORDS: %s; the Brawler's FINISHER, not bought \"%s\", bought his page; no Charging on it" % [own, inv.LX_COMES % "Brawler"])
+	var t1: int = inv._lx_total()
+	M.loot._know("charging")["found"] = true
+	var own2: Array = []
+	for p in inv._lx_pages():
+		if str(p["name"]) == inv.LX_OWN_TAB:
+			own2 = p["words"]
+	var t2: int = inv._lx_total()
+	_line(own2.has("charging") and inv._lx_found("charging") and t2 == t1 + 1,
+		"a Charging found before: on OWN WORDS after the heroes' words (%s), counted as found (%d to find, %d without it)" % [own2, t2, t1])
+	M.loot._know("charging")["found"] = false
+	if dir != "" and DisplayServer.get_name() != "headless":
+		inv.open_service("lexicon")
+		var pages: Array = inv._lx_pages()
+		for i in pages.size():
+			if str(pages[i]["name"]) == inv.LX_OWN_TAB:
+				inv.lx_tab = i
+		inv.lx_sel = "finisher"
+		for k in 24:
+			inv.queue_redraw()
+			await M.get_tree().process_frame
+		await M._snap("%s/own_words_finisher.png" % dir)
+		if inv.visible:
+			inv.toggle()
+	M.loot._know("charging").merge(k0, true)
+	M.loot._know("finisher").merge(kf, true)
+	CW.bought = was_b
+	CW.set_lexicon_own(was_on)
+	await _run(0.2)
 
 
 ## TONIGHT'S GAME (release/15-dec): a new Brawler's own word (OWN_WORD_EACH) Finisher, one copy; the bench melds no new Charging,
