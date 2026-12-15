@@ -86,12 +86,28 @@ func _ready() -> void:
 		monsters.quest_item.connect(_taken)
 
 
-## The Chained One's gateway barred by the furnace's fire, or open again (furnaceBar): not to be walked through; sight passes.
+## The Chained One's gateway barred by the furnace's fire, or open again (furnaceBar): not to be walked through.
+## THE FIRE A WALL (his words, 15 Dec 2026, asked whether the fire should stop a leap: “Just make it an invisible wall it's such an
+## easy fix”): while it burns, its tiles are also shut (floor_map.gd shut, as a shut door's): nothing walks, sees, is shot, leaps or
+## blinks through it (FloorMap.open_at, sight_at, flies, passable; monsters.gd sees; hero.gd _begin_lunge, heroes/kit.gd
+## _reach_point), and no monster comes through. Nothing is drawn otherwise: the fire is what is seen. Put out, each tile's shut is
+## what it was before the fire (a shut door's own), at once. `FIRE_WALL := false`: the fire as it was, sight passing.
+static var FIRE_WALL := true
+var _shut_was := {}
 func _bar(on: bool) -> void:
 	if _door.is_empty():
 		return
 	for t in _door["tiles"]:
-		map.walk[int(t)] = 0 if on else 1
+		var i := int(t)
+		map.walk[i] = 0 if on else 1
+		if on and FIRE_WALL:
+			if not _shut_was.has(i):
+				_shut_was[i] = int(map.shut[i])
+			map.shut[i] = 1
+		elif not on and _shut_was.has(i):
+			map.shut[i] = int(_shut_was[i])
+	if not on:
+		_shut_was = {}
 
 
 ## The crank's gear, taken up where the Stoker fell (furnaceGearTaken).

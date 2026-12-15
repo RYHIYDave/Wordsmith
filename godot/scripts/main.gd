@@ -1443,6 +1443,9 @@ func _ready() -> void:
 	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK, off: `--questlook=1` turns it on for a run)
 	if _arg("questlook") != "":
 		preload("res://scripts/quest_look.gd").QUEST_ITEM_LOOK = _arg("questlook") == "1"
+	# (FLOOR 3'S FIRE A WALL, furnace.gd FIRE_WALL, on at his word of 15 Dec 2026: `--firewall=0` the fire as it was, sight passing)
+	if _arg("firewall") != "":
+		preload("res://scripts/furnace.gd").FIRE_WALL = _arg("firewall") == "1"
 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
