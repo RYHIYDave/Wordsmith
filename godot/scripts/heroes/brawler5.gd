@@ -20,11 +20,14 @@
 ##     (`more`, 40%). Charging is held back: nobody is given it, nobody finds it; all of it stays in the game, untouched.
 ##   THE TALENTS (the draft's third-hit stones, Uppercut, Flurry, Leaping Kick, Jumping Knee, and the cards' new words) are not built
 ##     here: they wait for his reading of the draft. With this on, his talents do as the remake's did where they still can.
-## OFF: he is exactly as today (the globe combo). PICTURES FIRST: off until his yes. `--brawlercombos=1` on for a run (test_switches).
+## ON since 15 Dec 2026 (the switch, below). OFF (`--brawlercombos=0` for a run, test_switches): he is exactly as he was before it
+## (the globe combo).
 extends RefCounted
 
-## THE SWITCH (pictures first: off until his yes)
-const BRAWLER_COMBOS := false
+## THE SWITCH. ON since 15 Dec 2026: shown the draft, his pick “Yes, build it as drafted (Recommended)”; shown the base frame by
+## frame, then his talent page without globes and the new cards, and asked when it should go live, “Tonight, hold the update”;
+## of the words a player reads, with "combo" in them, “Yes, use them (Recommended)”. `--brawlercombos=0` turns it off for a run.
+const BRAWLER_COMBOS := true
 static var _on = null
 
 

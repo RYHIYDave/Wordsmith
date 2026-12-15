@@ -1,7 +1,10 @@
 ## THE PHONE'S WORDS (the launch audit's finding `his-ring`, "Computer wording is left on the phone"; the dispatcher's job of 15 Dec
-## 2026, at his pick "Yes, small fixes (Recommended)"). OFF (PHONE_WORDS) until his yes to the words and their pictures; off, every
-## text is as before, to the letter. `--phonewords=1` turns it on for a run (main.gd _ready, through main._arg: no game script reads
-## the command line). The words are his: every one changed is in the table below and in docs/audit/2026-12-15/phone-words/README.md.
+## 2026, at his pick "Yes, small fixes (Recommended)"). ON (PHONE_WORDS) since 15 Dec 2026: shown the words' pictures twice; of
+## the one name for a place, “Change the floor name to the actual in game name of the area”, and, shown the names with a numbered
+## line on the card, “No, I don't want anything to say floor 2, prison yard 2.”, the name alone wanted; told then that the
+## card is the name alone and that the two smaller fixes go out with it that evening. Off, every text is as before, to the
+## letter. `--phonewords=1` (or `0`) for a run (main.gd _ready, through main._arg: no game script reads the command line).
+## The words are his: every one changed is in the table below and in docs/audit/2026-12-15/phone-words/README.md.
 ##   1. NO KEY OR MOUSE BUTTON NAMED ON A PHONE. The game already says the phone's way once a finger has touched the screen
 ##      (touch.gd `on`); before the first touch a phone showed the computer's words (LEFT CLICK, HOLD RIGHT CLICK, SPACE, "click
 ##      or M to close", "Press I"). On, a phone (the "mobile" feature: Android, iOS) counts as touched from the start (main.gd).
@@ -12,7 +15,7 @@
 ##      Lines that count floors or need a bare number are left as they are.
 extends RefCounted
 
-static var PHONE_WORDS := false
+static var PHONE_WORDS := true
 
 ## (2) the ring's line, old -> new
 const RING := {"No word slots until his ring is lit.": "No word slots until the wordsmith's ring is lit."}

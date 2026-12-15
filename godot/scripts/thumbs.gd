@@ -8,11 +8,12 @@
 ##     written under them.
 ##   A THUMB PUT DOWN ON THE FLASK AND PUSHED WALKS (FLASK_STICK, below): a drag that begins on the flask is the stick's, a tap on it
 ##     drinks (on its lift, not on its touch), a thumb resting on it does nothing. No look of its own: it can stand alone.
-## PICTURES FIRST: THUMBS_CLEAR off till his yes (`--thumbsclear=0/1` for a run, through main._arg). FLASK_STICK, its own switch,
-## off as well (`--flaskstick=0/1`); on with THUMBS_CLEAR whatever it is.
+## THUMBS_CLEAR ON since 15 Dec 2026: shown the before and the after with the thumbs' places drawn over them and asked whether it
+## should go into that evening's update, his pick: “Yes, tonight (Recommended)” (`--thumbsclear=0/1` for a run, through
+## main._arg). FLASK_STICK, its own switch, stays off (`--flaskstick=0/1`): it is on with THUMBS_CLEAR whatever it is.
 extends RefCounted
 
-static var THUMBS_CLEAR := false
+static var THUMBS_CLEAR := true
 static var FLASK_STICK := false
 
 

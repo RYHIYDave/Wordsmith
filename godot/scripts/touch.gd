@@ -49,9 +49,11 @@ const KEEP := "user://touch.cfg"
 ## on the pause panel, kept with the device as ATTACKS is. Turned, the stick lands on the right 40% and the taps, holds and swipes are
 ## the left thumb's; what stands by a thumb goes with it (hud.gd: the flask and the swipe's button change sides), and the lesson's and
 ## the pause panel's words say the right thumb moves. ONE HAND: one thumb is both, so nothing of it changes there. With a mouse or a
-## pad nothing changes. PICTURES FIRST: the whole of it behind SWAP_SIDES, off (no row, the sides as ever whatever touch.cfg holds);
+## pad nothing changes. The whole of it behind SWAP_SIDES (off: no row, the sides as ever whatever touch.cfg holds). ON since 15
+## Dec 2026: shown the option's pictures (OPTIONS, the pause panel, a fight with the sides turned) and asked whether it should go
+## into that evening's update, his pick: “Yes, tonight (Recommended)”. The game still begins with MOVE: LEFT THUMB.
 ## `--swapsides=0/1` turns the switch for a run, `--movethumb=right/left` the option itself (both through main._arg).
-static var SWAP_SIDES := false
+static var SWAP_SIDES := true
 const SIDES_LABEL := {false: "MOVE: LEFT THUMB", true: "MOVE: RIGHT THUMB"}
 ## (the option, kept: whether the right thumb moves him)
 var right_move := false
