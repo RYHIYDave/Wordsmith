@@ -4177,7 +4177,7 @@ func _ws_page(w: String, x: float, y: float, pw: float, end: float) -> void:
 			[str(wd["frontText"]) if DoorWords.is_door(w) else ("In front (%s ...): %s" % [str(wd["front"]).to_upper(), wd["frontText"]] if k["front"] else "In front: " + unknown), TEXT if k["front"] else FAINT, SMALL, 4.0 * K]]
 			+ ([] if DoorWords.is_door(w) else [["Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k["behind"] else "Behind: " + unknown, TEXT if k["behind"] else FAINT, SMALL, 4.0 * K]])],
 		[2.0 * K, [["ON GEAR", PICK, SMALL, 0.0], [gear, TEXT if k["gear"] else FAINT, SMALL, 4.0 * K]]],
-		[2.0 * K, [[preload("res://scripts/phone_words.gd").t("ON A DUNGEON"), PICK, SMALL, 0.0], [_dungeon_line(w, k, unknown), TEXT if k.get("dungeon", false) else FAINT, SMALL, 4.0 * K]]],
+		[2.0 * K, [["ON A DUNGEON", PICK, SMALL, 0.0], [_dungeon_line(w, k, unknown), TEXT if k.get("dungeon", false) else FAINT, SMALL, 4.0 * K]]],
 	]
 	for part in parts:
 		var rows: Array = []
@@ -4369,11 +4369,11 @@ func _gate_side(blink: bool, x0: float, w: float) -> void:
 	_mid(qr, "?", NORMAL, TEXT)
 	_hits.append([qr, "gate_help", null, null])
 	var y := 42.0
-	for l in _wrap(preload("res://scripts/phone_words.gd").t("Burn up to three spare words into this dungeon. They are used up."), w, 10):
+	for l in _wrap("Burn up to three spare words into this dungeon. They are used up.", w, 10):
 		_text(Vector2(x0, y), l, 10, TEXT)
 		y += 13.0
 	y += 8.0
-	_text(Vector2(x0, y), preload("res://scripts/phone_words.gd").t("BURNED INTO THE DUNGEON"), 9, DIM)
+	_text(Vector2(x0, y), "BURNED INTO THE DUNGEON", 9, DIM)
 	y += 8.0
 	var laid: Array = main.plan
 	var next := laid.size()
@@ -4469,9 +4469,9 @@ func _gate_help(blink: bool, x0: float, w: float) -> void:
 	_text(Vector2(x0, y), "THE WORDSMITH:", 9, DIM)
 	y += 16.0
 	var says: Array = [
-		preload("res://scripts/phone_words.gd").t("\"Every level past this gate is a dungeon of its own, and each goes deeper than the last. Its boss waits at the end.\""),
+		"\"Every level past this gate is a dungeon of its own, and each goes deeper than the last. Its boss waits at the end.\"",
 		"\"Before you go in, burn up to three spare words into it. They are used up. Every monster inside carries them: harder fights, and better finds. More items, more words, more magic find, and each rune you burn drops more often.\"",
-		preload("res://scripts/phone_words.gd").t("\"Some words are only for the gate. Chains, Siege, Toll and Crown change the dungeon itself.\""),
+		"\"Some words are only for the gate. Chains, Siege, Toll and Crown change the dungeon itself.\"",
 	]
 	if main.delve_on():
 		says.append("\"DELVE DEEPER takes you a depth down, and there is no coming back up. Each depth, the monsters are a third stronger, and the finds richer. Stay at a depth as long as you like.\"")
@@ -4813,7 +4813,7 @@ func _lx_side(blink: bool, x0: float, w: float) -> void:
 		if lx_sel != "" and _lx_found(lx_sel):
 			_ws_page(lx_sel, x0, page_y, w, shelf_y - 10.0)
 		elif found == 0:
-			for l in _wrap(preload("res://scripts/phone_words.gd").t("No word found yet. The first lies in a satchel, half way through the first dungeon."), w, 10):
+			for l in _wrap(preload("res://scripts/phone_words.gd").f("No word found yet. The first lies in a satchel, half way through the first dungeon."), w, 10):
 				_text(Vector2(x0, page_y + 12.0), l, 10, DIM)
 				page_y += 13.0
 	draw_rect(Rect2(x0, shelf_y, w, 1), EDGE)

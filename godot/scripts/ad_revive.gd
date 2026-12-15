@@ -231,7 +231,7 @@ func no_label() -> String:
 	if main != null and str(main.hero_mode) == "hardcore":
 		return "END RUN"
 	if main != null and main.has_method("wakes_below") and main.wakes_below():
-		return preload("res://scripts/phone_words.gd").t("RESPAWN IN DUNGEON 1")
+		return preload("res://scripts/phone_words.gd").f("RESPAWN IN DUNGEON 1")
 	return "RESPAWN IN TOWN"
 
 

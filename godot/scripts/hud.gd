@@ -1820,9 +1820,7 @@ func floor_card_for(where: String) -> void:
 		c = main.map.title
 	if c == null:
 		return
-	# (THE PHONE'S WORDS: "Level N" said "Floor N", phone_words.gd)
-	c = preload("res://scripts/phone_words.gd").title(c)
-	floor_card = {"name": c["name"], "level": c["level"], "t": 0.0, "secs": float(_data.get("floor_card_secs", 3.4))}
+	floor_card = {"name": c["name"], "level": preload("res://scripts/phone_words.gd").card_line(str(c["level"])), "t": 0.0, "secs": float(_data.get("floor_card_secs", 3.4))}
 	card = {}
 
 
@@ -1954,4 +1952,7 @@ func _skills() -> Array:
 func _place_name() -> String:
 	if main != null and main.get("practice") == true:
 		return "Practice room"
-	return preload("res://scripts/phone_words.gd").place(_data["places"].get(main.place if main != null else "", main.place_title() if main != null else ""))
+	# (THE PHONE'S WORDS: a floor by its own name, phone_words.gd place_of)
+	if preload("res://scripts/phone_words.gd").on() and main != null and main.map != null and not main.is_home(main.place) and str(main.map.title.get("name", "")) != "":
+		return preload("res://scripts/phone_words.gd").place_of(main.map.title)
+	return _data["places"].get(main.place if main != null else "", main.place_title() if main != null else "")

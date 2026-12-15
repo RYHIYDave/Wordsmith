@@ -128,7 +128,7 @@ func _init(path: String) -> void:
 	rooms = data["rooms"]
 	doors = data.get("doors", [])
 	props = data.get("props", [])
-	title = preload("res://scripts/phone_words.gd").title(data.get("title", {}))
+	title = data.get("title", {})
 	ways = data.get("ways")
 	body = data.get("body")
 	stairs = data.get("stairs", [])

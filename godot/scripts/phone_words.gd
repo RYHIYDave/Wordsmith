@@ -7,8 +7,9 @@
 ##      or M to close", "Press I"). On, a phone (the "mobile" feature: Android, iOS) counts as touched from the start (main.gd).
 ##      The small map's "M" is not drawn with touch on (minimap.gd); the told-words box's "E: ON" reads "TAP TO GO ON" (hud.gd).
 ##   2. THE RING LINE: the ring is the wordsmith's, not the hero's, so it says so (inventory.gd).
-##   3. ONE NAME FOR A PLACE: floor. "Dungeon" is gone (FLOOR_WORDS, at each line that shows it), and a floor's title says "Floor N"
-##      where it said "Level N" (floor_map.gd). "Level" stays the hero's level and an endless level's; "depth" stays a delve's.
+##   3. A PLACE BY ITS OWN NAME (his words, 15 Dec 2026: “Change the floor name to the actual in game name of the area”): where a
+##      line names one floor by its number, it names it as its card does ("The Headsman's Yard"): NAMED, place_of, card_line.
+##      Lines that count floors or need a bare number are left as they are.
 extends RefCounted
 
 static var PHONE_WORDS := false
@@ -16,26 +17,85 @@ static var PHONE_WORDS := false
 ## (2) the ring's line, old -> new
 const RING := {"No word slots until his ring is lit.": "No word slots until the wordsmith's ring is lit."}
 
-## (3) every line that named a floor "dungeon", old -> new (each format string whole, before its numbers are put in)
-const FLOOR_WORDS := {
-	"RESPAWN IN DUNGEON 1": "RESPAWN ON FLOOR 1",
-	"ON A DUNGEON": "ON A LEVEL",
-	"Burn up to three spare words into this dungeon. They are used up.": "Burn up to three spare words into this level. They are used up.",
-	"BURNED INTO THE DUNGEON": "BURNED INTO THE LEVEL",
-	"\"Every level past this gate is a dungeon of its own, and each goes deeper than the last. Its boss waits at the end.\"": "\"Every level past this gate is a floor of its own, and each goes deeper than the last. Its boss waits at the end.\"",
-	"\"Some words are only for the gate. Chains, Siege, Toll and Crown change the dungeon itself.\"": "\"Some words are only for the gate. Chains, Siege, Toll and Crown change the level itself.\"",
-	"No word found yet. The first lies in a satchel, half way through the first dungeon.": "No word found yet. The first lies in a satchel, half way through the first floor.",
-	"%s, level %d, dungeon %d%s": "%s, level %d, floor %d%s",
-	"level %d, dungeon %d%s": "level %d, floor %d%s",
-	"Welcome back. The gate leads to dungeon %d.": "Welcome back. The gate leads to floor %d.",
-	"Welcome back. The waypoint leads to dungeon %d.": "Welcome back. The waypoint leads to floor %d.",
-	"Welcome back. The stairs lead to dungeon 1.": "Welcome back. The stairs lead to floor 1.",
-	"Fell in dungeon %d": "Fell on floor %d",
-	"%d dungeon%s cleared, %d monsters slain": "%d floor%s cleared, %d monsters slain",
-	"You wake in dungeon 1.": "You wake on floor 1.",
-	"Back to dungeon 1": "Back to floor 1",
-	"You wake in dungeon 1. ": "You wake on floor 1. ",
+## (3) every line that names ONE floor by its number, old -> {new, arg, floor, form}: said with that floor's own name, as its card has
+## it (name_of: hud.json floor_cards, else the floor's layout title, the same two the card itself is drawn from: hud.gd floor_card_for).
+## `arg`: which of the line's values is the floor's number (-1: the line names floor `floor`). `form`: "running" puts a name that
+## begins with "The" as "the" (the game's own way inside a sentence: "the Ledge Road"), "upper" all in capitals.
+const NAMED := {
+	"%s, level %d, dungeon %d%s": {"new": "%s, level %d, %s%s", "arg": 2, "form": "running"},
+	"level %d, dungeon %d%s": {"new": "level %d, %s%s", "arg": 1, "form": "running"},
+	"Welcome back. The gate leads to dungeon %d.": {"new": "Welcome back. The gate leads to %s.", "arg": 0, "form": "running"},
+	"Welcome back. The waypoint leads to dungeon %d.": {"new": "Welcome back. The waypoint leads to %s.", "arg": 0, "form": "running"},
+	"Welcome back. The stairs lead to dungeon 1.": {"new": "Welcome back. The stairs lead to %s.", "arg": -1, "floor": 1, "form": "running"},
+	"Fell in dungeon %d": {"new": "Fell in %s", "arg": 0, "form": "running"},
+	"You wake in dungeon 1.": {"new": "You wake in %s.", "arg": -1, "floor": 1, "form": "running"},
+	"You wake in dungeon 1. ": {"new": "You wake in %s. ", "arg": -1, "floor": 1, "form": "running"},
+	"Back to dungeon 1": {"new": "Back to %s", "arg": -1, "floor": 1, "form": "running"},
+	"RESPAWN IN DUNGEON 1": {"new": "RESPAWN IN %s", "arg": -1, "floor": 1, "form": "upper"},
+	"No word found yet. The first lies in a satchel, half way through the first dungeon.": {"new": "No word found yet. The first lies in a satchel, half way through %s.", "arg": -1, "floor": 1, "form": "running"},
 }
+
+static var _names := {}
+
+
+## Floor `n`'s own name, as its card has it ("The Headsman's Yard"); "" if it has none.
+static func name_of(n: int) -> String:
+	if _names.has(n):
+		return _names[n]
+	var nm := ""
+	var H = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json")) if FileAccess.file_exists("res://assets/hud/hud.json") else null
+	var c = H.get("floor_cards", {}).get("floor%d" % n) if H is Dictionary else null
+	if c is Dictionary:
+		nm = str(c.get("name", ""))
+	else:
+		var path := "res://assets/floor%d/layout.json" % n
+		if FileAccess.file_exists(path):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if d is Dictionary and d.get("title") is Dictionary:
+				nm = str(d["title"].get("name", ""))
+	_names[n] = nm
+	return nm
+
+
+## A name in running text: "The Headsman's Yard" as "the Headsman's Yard".
+static func running(nm: String) -> String:
+	return "the " + nm.substr(4) if nm.begins_with("The ") else nm
+
+
+## A line that names one floor by its number, `args` its values: with the switch on and a name to be had, the floor's own name in
+## the number's place; else the line as it was, to the letter.
+static func f(old: String, args: Array = []) -> String:
+	var today: String = old % args if not args.is_empty() else old
+	if not PHONE_WORDS or not NAMED.has(old):
+		return today
+	var e: Dictionary = NAMED[old]
+	var n: int = int(e.get("floor", 1)) if int(e["arg"]) < 0 else int(args[int(e["arg"])])
+	var nm := name_of(n)
+	if nm == "":
+		return today
+	nm = nm.to_upper() if str(e["form"]) == "upper" else running(nm)
+	var a := args.duplicate()
+	if int(e["arg"]) >= 0:
+		a[int(e["arg"])] = nm
+	else:
+		a.append(nm)
+	return str(e["new"]) % a
+
+
+## (3) The place's name at the top left and in its "cleared" line: the floor's own name (its title's `name`); else its title's level.
+static func place_of(tt: Dictionary) -> String:
+	if PHONE_WORDS and str(tt.get("name", "")) != "":
+		return str(tt["name"])
+	return str(tt.get("level", ""))
+
+
+## (3) The small line under the floor's name on its card: "Prison Level 2" as "Prison, Floor 2", "The Undercity, Level 12" as
+## "The Undercity, Floor 12" (the number kept, not to be read as the hero's level, which stands under it); else as it is.
+static func card_line(level: String) -> String:
+	if not PHONE_WORDS:
+		return level
+	return RegEx.create_from_string("\\s*,?\\s*\\bLevel (\\d+)").sub(level, ", Floor $1", true)
+
 
 ## (1) the told-words box's last line
 const GO_ON := {"E: ON": "TAP TO GO ON"}
@@ -49,27 +109,9 @@ static func on() -> bool:
 static func t(s: String) -> String:
 	if not PHONE_WORDS:
 		return s
-	if FLOOR_WORDS.has(s):
-		return FLOOR_WORDS[s]
 	if RING.has(s):
 		return RING[s]
 	return s
-
-
-## (3) A floor's title ({name, level}) with "Level N" said "Floor N"; else as it is.
-static func title(tt: Dictionary) -> Dictionary:
-	if not PHONE_WORDS or not tt.has("level"):
-		return tt
-	var out := tt.duplicate()
-	out["level"] = place(str(tt["level"]))
-	return out
-
-
-## (3) A place's name with "Level N" said "Floor N" ("Prison Level 2", "The Undercity, Level 12"); else as it is.
-static func place(s: String) -> String:
-	if not PHONE_WORDS:
-		return s
-	return RegEx.create_from_string("\\bLevel (\\d+)").sub(s, "Floor $1", true)
 
 
 ## (1) Whether a phone counts as touched from the start (main.gd): on, and a phone.
