@@ -13,6 +13,8 @@
 
 Nothing you can walk on changes, and no picture was redrawn. All of this is behind a switch, `CUTAWAY_CLEAN`, which is **off**. The game stays exactly as it is until you say yes.
 
+**What is not changed, on floor 17.** The audit also called the Prince's near wall "a huge flat grey see-through slab". The see-through part is the same soft window every floor opens round the hero, and it stays. The slab's flat grey look is the wall's own picture: its tops are bare grey, a separate audit finding for art. What this mend removes is the fault in it, the grey and black notches.
+
 ## Before and after (the same spot, the phone's screen)
 
 | Where | Before | After |
