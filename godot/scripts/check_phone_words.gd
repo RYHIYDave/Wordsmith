@@ -40,8 +40,9 @@ func run(main, hero, dir: String) -> void:
 		PW.f("%s, level %d, dungeon %d%s", ["Warrior", 3, 2, ""]): "Warrior, level 3, the Headsman's Yard" if on else "Warrior, level 3, dungeon 2",
 		PW.f("No word found yet. The first lies in a satchel, half way through the first dungeon."): "No word found yet. The first lies in a satchel, half way through the Warden's Tomb." if on else "No word found yet. The first lies in a satchel, half way through the first dungeon.",
 		PW.t("No word slots until his ring is lit."): "No word slots until the wordsmith's ring is lit." if on else "No word slots until his ring is lit.",
-		PW.card_line("Prison Level 2"): "Prison, Floor 2" if on else "Prison Level 2",
-		PW.card_line("The House of Quiet, Level 14"): "The House of Quiet, Floor 14" if on else "The House of Quiet, Level 14",
+		PW.card_line("The House of Quiet, Level 14"): "" if on else "The House of Quiet, Level 14",
+		PW.f("E: Waypoint: to dungeon %d", [11]): "E: Waypoint: to the Crier's Square" if on else "E: Waypoint: to dungeon 11",
+		PW.f("what you found in dungeon %d (%s)", [5, "2 words"]): "what you found in the Fleshmancer's Lair (2 words)" if on else "what you found in dungeon 5 (2 words)",
 		PW.place_of({"name": "The Headsman's Yard", "level": "Prison Level 2"}): "The Headsman's Yard" if on else "Prison Level 2",
 	}
 	for k in want:
@@ -59,7 +60,7 @@ func run(main, hero, dir: String) -> void:
 	var corner: String = M._hud._place_name()
 	_line(corner == ("The Headsman's Yard" if on else "Prison Level 2"), "the place's name at the top left: '%s'" % corner)
 	var cardl: String = str(M._hud.floor_card.get("level", ""))
-	_line(cardl == ("Prison, Floor 2" if on else "Prison Level 2"), "the floor's card's small line: '%s'" % cardl)
+	_line(cardl == ("" if on else "Prison Level 2"), "the floor's card's small line: '%s'" % cardl)
 	await M._snap(dir + "/01_title_and_map" + sfx + ".png")
 	await M._wait(3.5)
 	await M._snap(dir + "/01b_small_map" + sfx + ".png")
@@ -105,6 +106,17 @@ func run(main, hero, dir: String) -> void:
 	await M._wait(0.6)
 	await M._snap(dir + "/04_ring_line" + sfx + ".png")
 	M._inv.toggle()
+	# 8. THE WAYPOINT'S LINE in town (the line that named a floor by its number: "Waypoint: to dungeon N")
+	M.way_depth = 5
+	h.world = M._free_near(M._way.at + Vector2(0.6, 0.6))
+	await M._wait(0.8)
+	# (the waypoint wakes as he first walks up to it: woken here as if he had)
+	M._way.awake = true
+	h.world = M._way.at + Vector2(0.4, 0.4)
+	await M._wait(0.4)
+	var wp: Array = M._way.prompt()
+	_line(str(wp[0]) == ("E: Waypoint: to the Fleshmancer's Lair" if on else "E: Waypoint: to dungeon 5"), "the waypoint's line: '%s'" % wp[0])
+	await M._snap(dir + "/08_waypoint_line" + sfx + ".png")
 	# 7. THE START SCREEN: a saved hero's CONTINUE line, the longest name
 	var ts = M.title_up(M.place)
 	ts.pointer = Vector2(-50, -50)

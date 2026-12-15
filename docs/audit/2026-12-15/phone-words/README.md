@@ -9,7 +9,8 @@ the new. The same table is in `phone_words.gd`, so his changes to the words mean
 | Picture | What it shows |
 |---|---|
 | `00_before_first_touch_today.png` | Today, on a phone before its first touch: "W A S D to MOVE", "INVENTORY (I)", LEFT CLICK, HOLD RIGHT CLICK, SPACE, the map's "M". The game only switches to the phone's words once a finger has touched the screen. With the switch on, a phone counts as touched from the start, so it shows the `_on` pictures' words from the first screen. |
-| `01_title_and_map_off/on.png` | Floor 2: the place's name at the top left ("Prison Level 2" becomes "The Headsman's Yard") and the card's small line ("PRISON, FLOOR 2"). |
+| `01_title_and_map_off/on.png` | Floor 2: the place's name at the top left ("Prison Level 2" becomes "The Headsman's Yard"); the card, its name alone, HERO LEVEL under it. |
+| `08_waypoint_line_off/on.png` | The waypoint's line in town: "Waypoint: to dungeon 5" becomes "Waypoint: to the Fleshmancer's Lair". |
 | `01b_small_map_off/on.png` | The small map's "M" (the computer's key for the big map) is gone with touch on. |
 | `02_words_box_off/on.png` | The told-words box: "E: ON" becomes "TAP TO GO ON". (Today's game shows this box only with QUEST_TALK off.) |
 | `03_welcome_off/on.png` | The welcome line: "...leads to dungeon 2." becomes "...leads to the Headsman's Yard." |
@@ -42,7 +43,9 @@ Pinewood"). At the start of a line it keeps its "The".
 |---|---|---|
 | Prison Level 2 (each floor's "level" title) | The Headsman's Yard (its name) | the place's name at the top left |
 | Prison Level 2 cleared. / The Sunken Fen, Level 10 cleared. | The Headsman's Yard cleared. / The Drowned Eye cleared. | the "cleared" lines as the way is taken |
-| PRISON LEVEL 2 (the card's small line, above HERO LEVEL 2) | PRISON, FLOOR 2 (THE UNDERCITY, FLOOR 12) | the floor's card as he comes in |
+| PRISON LEVEL 2 (the card's small line, above HERO LEVEL 2) | (gone: the card is the name alone; HERO LEVEL N moves up into its place) | the floor's card as he comes in |
+| Waypoint: to dungeon %d | Waypoint: to the Fleshmancer's Lair | the waypoint's line in town |
+| Lost: what you found in dungeon %d (...) | Lost: what you found in the Fleshmancer's Lair (...) | the death note, Hardcore's losses |
 | Welcome back. The gate leads to dungeon %d. | Welcome back. The gate leads to the Headsman's Yard. | the welcome line |
 | Welcome back. The waypoint leads to dungeon %d. | Welcome back. The waypoint leads to the Crier's Square. | the welcome line |
 | Welcome back. The stairs lead to dungeon 1. | Welcome back. The stairs lead to the Warden's Tomb. | the welcome line |
@@ -54,9 +57,20 @@ Pinewood"). At the start of a line it keeps its "The".
 | RESPAWN IN DUNGEON 1 | RESPAWN IN THE WARDEN'S TOMB | the ad revive's button (the ad revive is off) |
 | No word found yet. The first lies in a satchel, half way through the first dungeon. | ... half way through the Warden's Tomb. | the Lexicon, the gear screen, the start screen |
 
-**The card's small line.** Proposed: "PRISON, FLOOR 2". It keeps the number a player needs, and "FLOOR" cannot be read as the
-hero's level, which stands just under it. I also weighed "FLOOR 2 OF 20" and the number alone ("PRISON 2"). The first names an
-end that endless mode does not have; the second reads like a count.
+**The card's small line.** It is gone with the switch on. His words, shown "PRISON, FLOOR 2": “No, I don't want anything to say
+floor 2, prison yard 2. No, just name it the fucking name.” The card is the floor's name alone. Under it stands HERO LEVEL N, the
+hero's level, not the place's. Endless levels still put their counter ("Endless 3") on the card, as below.
+
+**The quests.** No quest line, banner, quest-list line or giver's words names a floor by its number. All of them already name
+places ("the Ledge Road", "the Sunken Fen"), so none is changed.
+
+**What may keep a number** (not a place with a name, or not the launch game):
+- lines that count: "%d dungeons cleared, %d monsters slain" (the death screen)
+- the hero's own level: HERO LEVEL N, LV N, "Level %d!", "Needs level %d"
+- endless mode's own counter and depth: "Endless %d" (on its card, the waypoint, the death screen), "Depth %d" / "DEPTH %d" / "CONFIRM DEPTH %d" (the Rim's delve)
+- the testers' hidden pages, tools not the game: the Boss Door's list "FLOOR %d", LEVEL SELECT
+- two lines that can no longer show, every floor 1 to 20 being in the game: "(Floor %d is not in the Godot version yet.)" (main.gd)
+  and "(Floor 16 is not in the Godot version yet.)" (city_stair.gd). Both are left.
 
 **Lines that count places or need a bare number, as they are today. None changed.** Proposals only:
 | Today | Where | Proposal |
