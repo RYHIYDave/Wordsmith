@@ -35,4 +35,4 @@ From web search summaries of the stores' help pages, 14 Dec 2026; to be read on 
 | Privacy page, the permissions bullet | ...On Android it declares one, vibration, ...; Google Play's purchase library may add its own billing permission, also never asked. On iPhone it declares none. | ...On Android the app lists four that the phone allows without asking: vibration, so it can buzz during play; and internet, network state and billing, which Google Play's purchase library uses to buy a hero and to check which heroes you own. On iPhone it lists none. |
 | PLAY.md, the Android permissions | "Not established from the files" | Established from the Android builds' logs: VIBRATE, INTERNET, ACCESS_NETWORK_STATE, BILLING; Data safety stays No. |
 
-The full descriptions are now 926 characters (first line A, shop on), 767 (A, iPhone shop off), 937 and 778 (B), all of 4000.
+The full descriptions are now 926 characters (first line A, shop on), 767 (A, iPhone shop off), 937 and 778 (B), all of 4000. (This pass: 23:45 to 23:47 by the working machine's clock, 15 Dec 2026.)
