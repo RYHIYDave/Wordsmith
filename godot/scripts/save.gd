@@ -175,6 +175,10 @@ static func run_of(main) -> Dictionary:
 	# (FLOOR 14: a word the Physician holds is written into the save where it would go back to, as if beaten out of him: game.ts
 	# save, inTheSave; the game itself goes on as it is)
 	load("res://scripts/act2/physician.gd").in_the_save(run)
+	# (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: his own copy had, in his own run; left out till then, so that the file
+	# is as before for every hero who has not)
+	if main.own_word_given:
+		run["ownWord"] = true
 	return run
 
 
@@ -389,6 +393,8 @@ static func restore_run(main, s: Dictionary) -> void:
 	var loot = main.loot
 	var h = main.hero
 	var q = main.quest610
+	# (A BOUGHT HERO'S OWN WORD, EACH: whether this hero has had his own copy, class_words.gd own_word)
+	main.own_word_given = s.get("ownWord", false) == true
 	# (NORMAL OR HARDCORE: a hero saved before there were modes, Normal: game/modes.ts MODE_BEFORE)
 	main.hero_mode = "hardcore" if s.get("mode") == "hardcore" else "normal"
 	loot.level = maxi(1, int(_num(s.get("level"), 1)))

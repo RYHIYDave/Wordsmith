@@ -19,7 +19,9 @@ bought and saved (level 6, dungeon 4), the Tinkerer and the Brawler for sale.
 ## The fork for him
 
 - NEW GAME keeps its name (our pick, `a_title_hero_saved.png`), or is called HEROES, since it now leads to every hero's own save
-  as well as to new ones (`f_fork_title_heroes.png`).
+  as well as to new ones (`f_fork_title_heroes.png`), or, a third way, NEW GAME while no hero has a save (a new player sees how
+  to begin, `i_heroes_word_no_save.png`) and HEROES once any hero has one (`h_heroes_word_hero_saved.png`): its own switch,
+  `HEROES_WORD` in `godot/scripts/title.gd`, OFF.
 
 ## What stays as it is
 

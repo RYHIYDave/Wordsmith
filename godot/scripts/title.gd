@@ -60,6 +60,19 @@ var saved_cls := ""
 var saves := {}
 ## (NEW GAME's words: kept so (A SAVE EACH's fork for him, its pictures only: docs/audit/2026-12-15/save-each/))
 static var NEW_GAME := "NEW GAME"
+## THE SECOND BUTTON'S NAME, the third way for him to pick from (A SAVE EACH): NEW GAME while no hero has a save (a new player sees
+## how to begin), HEROES once any hero has one (it then leads to all his heroes). OFF; `--heroesword=1` (or `0`) for a run, read
+## through main.gd _arg.
+static var HEROES_WORD := false
+
+
+func _new_label() -> String:
+	var on := HEROES_WORD
+	if main != null and main.has_method("_arg") and main._arg("heroesword") != "":
+		on = main._arg("heroesword") == "1"
+	if on and (resume != "" or not saves.is_empty()):
+		return "HEROES"
+	return NEW_GAME
 ## The mode the next hero is made in (the cards remember it: main.ts meta.mode).
 var mode := "normal"
 ## (a hero saved: CONFIRM pressed once, for whom and when: main.ts confirm)
@@ -266,7 +279,7 @@ func _items() -> Array:
 	var out: Array = []
 	if resume != "":
 		out.append(["resume", "CONTINUE", resume, true, true])
-	out.append_array([["new", NEW_GAME, "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
+	out.append_array([["new", _new_label(), "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 
 

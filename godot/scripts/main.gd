@@ -122,6 +122,8 @@ var shop: Node
 ## THE WORDS THE PAID HEROES UNLOCK (class_words.gd): the heroes whose word this save has had, class -> true (the save's meta
 ## `classWords`)
 var class_words_given := {}
+## (A BOUGHT HERO'S OWN WORD, EACH, class_words.gd own_word: this hero has had his own copy; kept in his run, save.gd `ownWord`)
+var own_word_given := false
 var music: Music
 var guide: Guide
 var town: Town
@@ -1777,7 +1779,11 @@ func _title_carried(c: String) -> void:
 ## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
 ## words, once; the save written with it.
 func settle_class_words() -> Array:
+	# (A BOUGHT HERO'S OWN WORD, EACH, off: class_words.gd own_word, his own copy first; then the one copy, as it was)
+	var own := ClassWords.own_word(self, _restored.is_empty())
 	var got: Array = ClassWords.settle(self)
+	if own != "":
+		got.append(own)
 	if not got.is_empty() and saving:
 		Save.write(self)
 	return got
@@ -2178,6 +2184,8 @@ func _warp_in() -> void:
 func set_class(c: String, fresh: bool) -> void:
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
+	if fresh:
+		own_word_given = false
 	if hero.cls != c or fresh:
 		hero.talents = preload("res://scripts/talents.gd").starting(c)
 		hero.picks = {}

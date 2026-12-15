@@ -59,3 +59,31 @@ OVER); d the warning; e a hero with no save picked; f the fork; g the switch off
 THE FORK FOR HIM: NEW GAME keeps its name (our pick), or is called HEROES (f_fork_title_heroes.png).
 
 LEFT: saves that follow him to a new phone (after launch). The `title` check's two stale OPTIONS lines (not this work's).
+
+THE SECOND ROUND (15 Dec 2026, the dispatcher's three more)
+
+1. THE CARRY-ON PATH, LIVE: check_save_each_live.gd (--only=saveeach_live --shop=fake), the game saving for real and begun again
+   between its steps (a static stage), each step's file read back after the reload: (a) the Warlock carried on from his card:
+   the hero, in his town, at his level, his talents and words his own, no start screen, the game going on, the title's theme off,
+   welcomed once; the file's run his, the Warrior among the heroes, both as written; (b) the Warrior back: the same; (c) the
+   Warlock again, then the Ranger (no save) picked: a new Ranger, the Warlock and the Warrior kept whole; (d) the game begun again,
+   START OVER on the Warrior once (warned) and again: a new Warrior, the Ranger and the Warlock kept, the old Warrior gone; (e) the
+   switch off: a Mage over a saved Warrior, warned first: today's way, the file byte for byte as today's write makes it.
+   Last line: SAVEEACHLIVE: 10 checks, 0 wrong. Nothing in the game needed mending: what was wrong on the way was the check's own
+   (numbers read back from JSON as decimals; a Warlock's run with no `talents` key against his empty list; Godot's JSON writing
+   its keys sorted, so a file begins with "meta").
+2. THE SECOND BUTTON'S NAME, a third way: title.gd HEROES_WORD (OFF; --heroesword=0/1 through main._arg): NEW GAME while no hero
+   has a save, HEROES once any has one. Pictures, looked at: h_heroes_word_hero_saved.png (HEROES), i_heroes_word_no_save.png
+   (NEW GAME). The note's fork has the third way.
+3. A BOUGHT HERO'S OWN WORD, EACH: class_words.gd OWN_WORD_EACH (OFF; --ownwordeach=0/1 through main._arg). Each NEW hero of a
+   bought class begins with one copy of his class's word, given once and marked in his own run (`ownWord: true`, left out till
+   then so that the file is as before), never in meta, whatever meta's classWords says. A hero carried on who has had it: none.
+   A hero of a bought class saved before it: given once, the first time he is brought back, unless he holds the word already:
+   told by class_words.gd holds(): among his words (a count over 0), set in a move (his loadout's front and behind), or burned on
+   a piece he wears or carries (its `words`), alone or as a part of a meld (words.gd parts_of). Either way he is then marked.
+   The one copy at buying, to the hero in play, as it was (settle, unchanged; it comes after his own, so a new Warlock begun on
+   the day the Warlock is bought has both). Its cases in check_save_each.gd, part 8 (lines 16 to 21).
+   Last line: SAVEEACH: 21 checks, 0 wrong.
+4. check_title.gd's two stale lines (the OPTIONS page's AUDIO, VIBRATION, ABOUT): the check mended in a commit of its own
+   (9a6817fe6), VIBRATION's toggle tested where SOUND's was. Last line: TITLE: 16 checks, 0 wrong.
+THE RULE sweep: printed nothing. Each run its own XDG_DATA_HOME, 0 script errors in all.

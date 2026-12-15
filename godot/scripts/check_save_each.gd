@@ -271,9 +271,78 @@ func run(main, _h, d: String) -> void:
 		all_ok = all_ok and cases[k] == "mage+ranger,warrior"
 	_line(all_ok and not Save._whole(whole.substr(0, whole.length() - 1)), "a write cut short at each step: still a whole save, every hero in it: %s; a file cut by one character is not whole" % cases)
 
+	await _own_word()
 	_clear()
 	Save.SAVE_EACH = was
 	print("SAVEEACH: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])
+
+
+# --- 8. A BOUGHT HERO'S OWN WORD, EACH (class_words.gd OWN_WORD_EACH; main.gd settle_class_words) ---
+
+func _count(w: String) -> int:
+	return int(M.loot.words.get(w, 0))
+
+
+func _own_word() -> void:
+	var CW := preload("res://scripts/class_words.gd")
+	var was_own: bool = CW.OWN_WORD_EACH
+	var was_bought: Dictionary = CW.bought.duplicate()
+	CW.bought = {"warlock": true}
+	var w: String = CW.word_of("warlock")
+	# (meta says the Warlock's word was given: the one copy had, long ago, by some hero)
+	M.class_words_given = {"warlock": true}
+	# off: a new Warlock as today
+	CW.OWN_WORD_EACH = false
+	_begin("warlock")
+	var c0 := _count(w)
+	M.settle_class_words()
+	_line(w != "" and _count(w) == c0 and not _now().has("ownWord"), "OWN_WORD_EACH off: a new Warlock as today, no word of his own (%s %d -> %d), nothing in his run" % [w, c0, _count(w)])
+	# on: a new Warlock, whatever meta says
+	CW.OWN_WORD_EACH = true
+	_begin("warlock")
+	c0 = _count(w)
+	M.settle_class_words()
+	var mine := _now()
+	_line(_count(w) == c0 + 1 and mine.get("ownWord") == true and (_file().get("meta", {}).get("classWords", []) as Array).has("warlock"),
+		"on: a new Warlock begins with his own %s (%d -> %d), marked in his own run (ownWord), though meta's classWords already had it" % [w.to_upper(), c0, _count(w)])
+	# carried on again: no second
+	_bring_back(mine)
+	c0 = _count(w)
+	M.settle_class_words()
+	_line(_count(w) == c0, "brought back, his copy had: no second (%d -> %d)" % [c0, _count(w)])
+	# a Warlock saved before it, not holding it: once, the first time
+	var old: Dictionary = mine.duplicate(true)
+	old.erase("ownWord")
+	(old["words"] as Dictionary).erase(w)
+	_bring_back(old)
+	c0 = _count(w)
+	M.settle_class_words()
+	var once: bool = _count(w) == c0 + 1
+	_bring_back(_now())
+	M.settle_class_words()
+	_line(once and _count(w) == c0 + 1, "a Warlock saved before it, without the word: given once as he is brought back (%d -> %d), and not again the next time" % [c0, _count(w)])
+	# a Warlock saved before it, holding it (among his words; set in a move): none given, marked
+	var held: Dictionary = mine.duplicate(true)
+	held.erase("ownWord")
+	(held["words"] as Dictionary)[w] = 1
+	_bring_back(held)
+	M.settle_class_words()
+	var words_ok: bool = _count(w) == 1 and M.own_word_given
+	var set_in: Dictionary = mine.duplicate(true)
+	set_in.erase("ownWord")
+	(set_in["words"] as Dictionary).erase(w)
+	_bring_back(set_in)
+	M.hero.loadout.front[0] = [w]
+	M.settle_class_words()
+	_line(words_ok and _count(w) == 0 and M.own_word_given and CW.holds(M, w), "a Warlock saved before it who holds it, among his words or set in a move: none given, marked as had")
+	# the one copy at buying: as it was, to the hero in play
+	M.class_words_given = {}
+	_begin("warrior")
+	c0 = _count(w)
+	M.settle_class_words()
+	_line(_count(w) == c0 + 1 and M.class_words_given.has("warlock") and not M.own_word_given, "the one copy at buying, as it was: the Warrior in play given the %s (%d -> %d), none of his own" % [w.to_upper(), c0, _count(w)])
+	CW.OWN_WORD_EACH = was_own
+	CW.bought = was_bought
 
 
 func _put(path: String, text: String) -> void:
@@ -356,6 +425,27 @@ func _pics(dir: String) -> void:
 	await _shot(dir, "f_fork_title_heroes")
 	M._title_down()
 	T.NEW_GAME = "NEW GAME"
+	# h, i. THE SECOND BUTTON'S NAME (title.gd HEROES_WORD): HEROES with a hero saved; NEW GAME with none
+	T.HEROES_WORD = true
+	ts = M.title_up(M.place)
+	ts.pointer = Vector2(-50, -50)
+	await _wait(1.5)
+	await _shot(dir, "h_heroes_word_hero_saved")
+	var label_saved: String = ts._new_label()
+	M._title_down()
+	var keep_restored: Dictionary = M._restored
+	var keep_others: Dictionary = Save.others
+	M._restored = {}
+	Save.others = {}
+	ts = M.title_up(M.place)
+	ts.pointer = Vector2(-50, -50)
+	await _wait(1.5)
+	await _shot(dir, "i_heroes_word_no_save")
+	print("SAVEEACH pictures: HEROES_WORD on: a hero saved '%s', none '%s'" % [label_saved, ts._new_label()])
+	M._title_down()
+	M._restored = keep_restored
+	Save.others = keep_others
+	T.HEROES_WORD = false
 	# g. the switch off, to compare: the same save, the page as today
 	Save.SAVE_EACH = false
 	ts = M.title_up(M.place)
