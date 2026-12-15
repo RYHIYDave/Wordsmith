@@ -109,3 +109,61 @@ outside the boss's hall." A lesson's card ("Put POWER on STRIKE") is up at the t
 ## THE RULE's sweep
 
 On the final tree: prints nothing.
+
+# The last part: the Brawler, the thumbs, the sides, the phone's words (G and H)
+
+Begun 22:26 UTC (17:26 Eastern); ended 23:12 UTC (18:12 Eastern).
+
+## The tree
+
+release/15-dec fast-forwarded from f37f82c38 to the dispatcher's 51caec7b7:
+- 6c4afda4f: fix/brawler-combos 08bc3aec9 merged.
+- 51caec7b7: BRAWLER_COMBOS, THUMBS_CLEAR, SWAP_SIDES and PHONE_WORDS ON, and the rulebook's Brawler lines.
+
+Godot's import was run on it. Every .gd has its .uid (heroes/brawler5.gd.uid came in with the branch). fix/lexicon-own-words was
+NOT merged.
+
+## The last run
+
+Each check alone, with its own XDG_DATA_HOME and NO switch arguments. Every run exited 0 with 0 script errors.
+
+- brawlercombos: "BRAWLERCOMBOS: 53 checks, 0 wrong"
+- brawlersave_live --shop=fake: "BRAWLERSAVELIVE: 6 checks, 0 wrong"
+- classwords --paid=1 --shop=fake: "CLASSWORDS: 38 checks, WRONG: [1, 7, 8, 9, 12, 14, 15]". An OLD DEFAULT only: the check expects
+  Charging as the Brawler's word, and with BRAWLER_COMBOS on his word is Finisher. E.g. line 01 "... Brawler '+ the word
+  Finisher'", line 07 "... one Charging (1, 0)". With --brawlercombos=0: "CLASSWORDS: 38 checks, all OK". Not mended.
+- saveeach --shop=fake: "SAVEEACH: 21 checks, 0 wrong"
+- saveeach_live --shop=fake: "SAVEEACHLIVE: 10 checks, 0 wrong"
+- title_live: "TITLE LIVE: done"
+- onehand: "ONEHAND: 12 checks, 0 wrong"
+- With --phone=1266x585 --touch=1:
+  - thumbs: "THUMBS: 24 checks, 0 wrong"
+  - thumbsguide: "THUMBSGUIDE: 10 checks, 0 wrong"
+  - swapsides: "SWAPSIDES: 19 checks, 0 wrong"
+  - touchtargets: "TOUCHGROW: 19 checks, 0 wrong"
+  - phonewords: "PHONEWORDS: 23 checks, 0 wrong"
+- smokerun (scratch worktree, check_smoke_run.gd not committed): "SMOKERUN: 4 checks, all OK"
+- smokerun --cls=brawler (the game's own --cls, a Brawler as the hero): "SMOKERUN: 4 checks, all OK"
+- THE RULE's sweep: prints nothing.
+
+## Two pictures, with the defaults (docs/audit/2026-12-15/release_final/)
+
+Both are frames of `--only=brawlercombos --film=1 --phone=1266x585 --touch=1`, looked at by me.
+
+1. 1_brawler_fight_phone.png: the Brawler on floor 2 (the card reads "The Headsman's Yard", the name alone), a skeleton before him.
+   - NO globes over him.
+   - The flask (3) at the top left, beside the life globe (681, LV 50).
+   - NEW TALENT, a wide pink button, under INVENTORY (he has points to spend).
+   - The lesson's panel at the top ("TAP TO PUNCH", "TAP + HOLD TO KICK", "SWIPE to JUMP").
+   - At the foot: TAP "FINISHER PUNCH", HOLD "KICK", and the SWIPE button at the right.
+2. 2_brawler_talents_staggering_blow.png: his TALENTS page, the stone that was Knockdown picked. Its card reads "STAGGERING BLOW",
+   "BIG PUNCH TALENT", "Your third punch staggers enemies: their attack is broken off and they are held for half a second. 50%
+   reduced duration on Elites. Does not affect Bosses."
+
+## Not run
+
+- The rest of the suite.
+- The checks of tonight's earlier parts (their lines above stand).
+- The Lexicon (not merged).
+
+Nothing truly wrong was found: no script error, and the one wrong check is an old expectation.
