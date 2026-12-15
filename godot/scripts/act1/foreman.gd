@@ -360,7 +360,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, 0.15):
 				sound(m, "hit", 0.35)
 			if crossed(t0, t1, 0.3):
-				sound(m, "quake", 0.5)
+				# (the ground shaking under the slab till it lands, 0.3 to 0.8 s: its low rumble, sfx.gd ENDLESS_SPLASH_SOUND; off, as before)
+				if preload("res://scripts/sfx.gd").splash_sound_on():
+					sound(m, "slab_quake", 1.0)
+				else:
+					sound(m, "quake", 0.5)
 			if crossed(t0, t1, 0.8):
 				_slab_lands(m, hero, p, free)
 		"plug":

@@ -134,8 +134,15 @@ static func _rd(v: float) -> float:
 	return floorf(v + 0.5)
 
 
+## (ENDLESS MODE OPENS, HEARD, sfx.gd ENDLESS_SPLASH_SOUND: its sound begun with the splash's own clock, once)
+var heard_at := -1.0
+
+
 func _process(dt: float) -> void:
 	if not hold:
+		if t <= 0.0 and heard_at < 0.0 and sfx != null and preload("res://scripts/sfx.gd").splash_sound_on():
+			heard_at = t
+			sfx.play("endless_splash")
 		t += dt
 	if card_at < 0.0 and t >= float(D["fanfare"]["splash"]):
 		_to_card()
