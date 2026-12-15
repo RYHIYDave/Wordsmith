@@ -30,6 +30,7 @@ var _plays := 0
 var _film := ""
 var _fk := 0
 var _held := false
+## (his life kept full each frame: off for the monster's Finisher)
 ## (the most stun seen on the three, and whether a flying blow went as The Full Set's)
 var stun_most := 0.0
 var full_seen := false
@@ -319,6 +320,8 @@ func _on() -> void:
 	await _tree()
 	await _pieces()
 	await _other_hero()
+	await _five()
+	await _monster()
 
 
 ## THE TREE: the third hit's four stones and their pairs; his cards without globes; each third-hit stone, Knockdown, Fire Starter,
@@ -492,6 +495,161 @@ func _other_hero() -> void:
 				was = A.life
 		hits.append(drops)
 	_line(why == "" and hits.size() == 3 and hits[2] > hits[0], "the Warrior, Finisher in front of his Strike: hits landing per strike %s (the third more)" % [hits])
+
+
+## FINISHER ON THE OTHER FIVE: each hero's attack (move 0) and skill (move 1), Finisher in front of it, used three times at a
+## skeleton held before him: the hits landing for each use, the third's more.
+func _five() -> void:
+	for cls in ["warrior", "ranger", "mage", "warlock", "tinkerer"]:
+		M.set_class(cls, true)
+		await M._wait(0.6)
+		for i in [0, 1]:
+			if cls == "warrior" and i == 1:
+				await _whirl()
+				continue
+			if cls == "tinkerer" and i == 1:
+				await _golem()
+				continue
+			var hits := await _uses(i, 1.2 if cls == "warrior" else 3.0)
+			_line(hits.size() == 3 and hits[0] == 0 and hits[1] == 0 and hits[2] > 0, "the %s, Finisher in front of move %d (%s): its hits landing again, per use %s (the third's)" % [cls.capitalize(), i, h.loadout.id(i), hits])
+			_setw(i, "front", null)
+		if cls == "ranger":
+			await _traps()
+
+
+## The Warrior's Whirlwind, Finisher in front: one spin held, every third turn cutting again.
+func _whirl() -> void:
+	var A = pack[0]
+	_setw(1, "front", "finisher")
+	h.world = A.world - way * 1.0
+	h._place()
+	h._turn(way)
+	h.cw.fin_n = {}
+	h.cw.fin_live = {}
+	var rep0: int = h.cw.fin_landed
+	var t := 0.0
+	while t < 3.2:
+		h.auto_whirl = true
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.mana = h.max_mana
+		A.max_life = 100000.0
+		A.life = 100000.0
+		_hold(A)
+	h.auto_whirl = false
+	await _run(0.6)
+	var turns := int(h.cw.fin_n.get(1, 0))
+	var reps: int = h.cw.fin_landed - rep0
+	_line(turns >= 6 and reps == turns / 3, "the Warrior's Whirlwind, Finisher in front: %d turns, %d cut again (every third)" % [turns, reps])
+	_setw(1, "front", null)
+
+
+## The Ranger's traps, Finisher in front of the move that lays them (his roll's): three laid at a skeleton, one by one, each going
+## off: the third's going off again.
+func _traps() -> void:
+	var A = pack[0]
+	await _run(2.0)
+	_setw(2, "front", "finisher")
+	h.world = A.world - way * 4.0
+	h._place()
+	h.cw.fin_n = {}
+	var got: Array = []
+	for k in 3:
+		A.max_life = 100000.0
+		A.life = 100000.0
+		_hold(A)
+		var rep0: int = h.cw.fin_landed
+		h.kit._lay_trap(2, A.world, 1.0)
+		await _run(1.2)
+		got.append(h.cw.fin_landed - rep0)
+	_line(got[0] == 0 and got[1] == 0 and got[2] > 0, "the Ranger's traps, Finisher in front: going off again, per trap %s (the third's)" % [got])
+	_setw(2, "front", null)
+
+
+## The Tinkerer's Golem, Finisher in front of her whistle: the Golem's own blows counted, every third landing again.
+func _golem() -> void:
+	var A = pack[0]
+	_setw(1, "front", "finisher")
+	h.world = A.world - way * 3.0
+	h._place()
+	h._turn(way)
+	h.cw.fin_n = {}
+	h.cw.fin_live = {}
+	h.auto_whirl = true
+	await _run(0.5)
+	var rep0: int = h.cw.fin_landed
+	var b0 := int(h.cw.fin_n.get("golem1", 0))
+	var t := 0.0
+	while t < 8.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.mana = h.max_mana
+		A.max_life = 100000.0
+		A.life = 100000.0
+		_hold(A)
+	await _run(0.8)
+	var blows := int(h.cw.fin_n.get("golem1", 0)) - b0
+	var reps: int = h.cw.fin_landed - rep0
+	_line(blows >= 3 and reps >= 1 and reps <= blows / 3 + 1, "the Tinkerer's Golem, Finisher in front of it: %d blows of its own, %d landing again (every third)" % [blows, reps])
+	_setw(1, "front", null)
+
+
+## Three uses of move `i`, Finisher in front, `far` tiles from the first skeleton: the drops in its life each time.
+func _uses(i: int, far: float) -> Array:
+	var A = pack[0]
+	var hits: Array = []
+	if not is_instance_valid(A):
+		return hits
+	_setw(i, "front", "finisher")
+	h.world = A.world - way * far
+	h._place()
+	h._turn(way)
+	if h.cw != null:
+		h.cw.fin_n = {}
+		h.cw.fin_live = {}
+	for k in 3:
+		A.max_life = 100000.0
+		A.life = 100000.0
+		_hold(A)
+		var was: float = A.life
+		var drops := 0
+		var rep0: int = h.cw.fin_landed
+		if i == 0:
+			h.auto_attack = true
+		else:
+			h.auto_whirl = true
+		var t := 0.0
+		while t < 2.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			h.mana = h.max_mana
+			for c in h.kit.cd.size() if h.kit != null and h.kit.get("cd") != null else 0:
+				h.kit.cd[c] = 0.0
+			_hold(A)
+			if A.life < was - 0.01:
+				drops += 1
+				was = A.life
+		hits.append(h.cw.fin_landed - rep0)
+	return hits
+
+
+## FINISHER ON A MONSTER: a skeleton with the word, three blows on him: the third lands again (each blow he takes counted as it
+## comes, his life kept full).
+func _monster() -> void:
+	var got: Array = []
+	for k in 3:
+		var drops := 0
+		var seen = h.last_blow
+		h.hurt_by(10.0, "phys", ["finisher"], {}, pack[0], Vector2.INF, true)
+		var t := 0.0
+		while t < 0.8:
+			if not is_same(seen, h.last_blow) and float(h.last_blow.get("dmg", 0.0)) > 0.0:
+				drops += 1
+			seen = h.last_blow
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		got.append(drops)
+	_line(got == [1, 1, 2], "a monster with Finisher: blows landing on him per blow %s (the third twice)" % [got])
 
 
 ## THE FILMS' FRAMES (`--film=1`), every third frame: the punch row, the kick row, a mix, the kick held down, Finisher's repeat.

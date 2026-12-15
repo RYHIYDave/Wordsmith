@@ -284,4 +284,11 @@ Film strips:
   talents handed back (his points come back to spend) and he is told so in town (a placeholder line, MENDED, for the story lane);
   all the Charging he holds, spare or set, taken, and one Finisher in its place, set where the first Charging was set (else among
   his words). Never again once the save says `b5Mended`.
-- Not built yet: Finisher on the other five heroes (beyond the Warrior's Strike, checked) and on monsters, checked.
+- Finisher on the other five heroes and on monsters (`class_words.gd` cast, hit_k, fin_again, on_blow; `hero.gd` _cast, _bite):
+  each use of a move is counted as it is made, before its hits land; every hit of the third use (arrows, bolts, vials and blasts
+  that land later included) lands again 0.18 s later at 70%. The Warrior's Whirlwind counts its turns, not its uses: every third
+  turn cuts again. What strikes long after the use that made it is counted as it strikes: the Tinkerer's Golem, its own blows
+  (every third lands again; her whistle's big shot by her uses); the Ranger's traps, each as it goes off (every third goes off
+  again). A monster with Finisher: every third blow it lands on him lands again. Checked on each hero's attack and skill
+  (the Warrior's Strike and Whirlwind; the Ranger's Shot, Volley and traps; the Mage's Wave and Orb; the Warlock's Hellbolt and
+  Curse; the Tinkerer's Vial and Golem) and on a monster.

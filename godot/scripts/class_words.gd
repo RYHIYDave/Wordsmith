@@ -490,6 +490,10 @@ var charged := {}
 ## a monster's blows counted)
 var fin_n := {}
 var fin_live := {}
+## (the repeats that have landed, all told: the checks')
+var fin_landed := 0
+## (a hit whose Finisher was settled when it was made, not as it lands: the Golem's blows, heroes/tinkerer.gd; null: the use's)
+var fin_force = null
 var _fin_busy := false
 ## (a monster's Smoking on him: the vignette's time)
 var blind_t := 0.0
@@ -574,7 +578,7 @@ func shrug() -> void:
 func hit_k(i: int) -> float:
 	var k := 1.0
 	# (FINISHER behind: the third use's hits the harder)
-	if fin_live.get(i, false) and not _fin_busy:
+	if _live(i) and not _fin_busy:
 		k *= 1.0 + float(hero.loadout.r(i).get("finishing", 0.0))
 	if charged.has(i) and clock <= float(charged[i]["until"]):
 		return k * (1.0 + float(charged[i]["k"]))
@@ -583,7 +587,7 @@ func hit_k(i: int) -> float:
 
 ## (hero.gd hit_monster) FINISHER in front: a hit of a move's third use lands again a moment after, for its share (not itself again).
 func fin_again(m, i: int, frac: float, quiet: bool) -> void:
-	if _fin_busy or not fin_live.get(i, false):
+	if _fin_busy or not _live(i):
 		return
 	var again := float(hero.loadout.r(i).get("finisher", 0.0))
 	if again <= 0.0:
@@ -594,6 +598,7 @@ func fin_again(m, i: int, frac: float, quiet: bool) -> void:
 		_fin_busy = true
 		hero.hit_monster(m, i, frac * again, quiet)
 		_fin_busy = false
+		fin_landed += 1
 		hero._tell({"t": "text", "x": m.world.x, "y": m.world.y - 0.8, "text": "FINISHER", "color": "#f2a0a6"}))
 
 
@@ -655,6 +660,22 @@ func cast(i: int) -> void:
 		fin_live[i] = int(fin_n[i]) % 3 == 0
 	else:
 		fin_live[i] = false
+
+
+## (FINISHER) Whether a hit of move `i` now is a third's: as settled when it was made (fin_force), else its use's.
+func _live(i: int) -> bool:
+	return bool(fin_force) if fin_force != null else bool(fin_live.get(i, false))
+
+
+## (heroes/tinkerer.gd, heroes/ranger.gd) FINISHER on what strikes after the use that made it: the Golem's own blows, counted each as
+## it is made (not her whistles); the Ranger's traps, each as it goes off: whether this one is a third's, its hits landing again.
+func blow(i: int, what := "golem") -> bool:
+	var r: Dictionary = hero.loadout.r(i)
+	if float(r.get("finisher", 0.0)) <= 0.0 and float(r.get("finishing", 0.0)) <= 0.0:
+		return false
+	var key := "%s%d" % [what, i]
+	fin_n[key] = int(fin_n.get(key, 0)) + 1
+	return int(fin_n[key]) % 3 == 0
 
 
 ## (hero.gd _boons) A use of move `i`: Charging behind, the Unstoppable: 2 s of it (its sound the batch's `momentum_on`: a
