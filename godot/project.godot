@@ -17,6 +17,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"
 config/windows_native_icon="res://icon.ico"
 config/quit_on_go_back=false
+boot_splash/bg_color=Color(0.99607843, 0.9529412, 0.89411765, 1)
+boot_splash/image="res://assets/splash/boot.png"
+boot_splash/stretch_mode=1
+boot_splash/use_filter=true
 
 [display]
 
