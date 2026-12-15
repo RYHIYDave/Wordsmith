@@ -141,6 +141,9 @@ func _process(dt: float) -> void:
 			if int(d["want"]) == 1 and alive and hero.alive and _well_inside(d, hero.world):
 				_drop(d)
 				_intro(boss)
+				# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: the fight begun; where he would wake, just outside the gate)
+				if main != null:
+					main.boss_fight_begun(_outside(d))
 			elif int(d["want"]) == 0 and not alive:
 				_raise(d)
 			if int(d["want"]) == 1:
@@ -168,6 +171,8 @@ func _process(dt: float) -> void:
 		var area = map.area("boss")
 		if hero.alive and ((area != null and FloorMap.blob_dist(area["blob"], hero.world) < MEET_INSIDE) or boss.world.distance_to(hero.world) <= MEET_NEAR):
 			_met = true
+			if main != null:
+				main.boss_fight_begun(_back_from(boss))
 			if boss.state == "sleep":
 				monsters.wake(boss)
 			# (FLOOR 13'S DOUBLE BOSS: the two wake together)
@@ -182,6 +187,8 @@ func _process(dt: float) -> void:
 	elif map.land == null and _open_ground():
 		if not _met and alive and hero.alive and _into_ground(boss):
 			_met = true
+			if main != null:
+				main.boss_fight_begun(_back_from(boss))
 			_intro(boss)
 		gate_up = not _met
 	if intro_t > 0.0:
@@ -379,6 +386,32 @@ func _well_inside(d: Dictionary, at: Vector2) -> bool:
 		return false
 	var inside := ((at.y if d["alongX"] else at.x) - float(d["plane"])) * -float(d["out"])
 	return inside >= GATE_INSIDE
+
+
+## (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY) Where he wakes, the boss's gate his: on the floor just outside it, on the line through
+## its middle, OUTSIDE tiles out (the nearest clear spot to it, a tile at a time back towards the gate).
+const OUTSIDE := 2.5
+
+
+func _outside(d: Dictionary) -> Vector2:
+	var mid := Vector2(d["middle"]["x"], d["middle"]["y"])
+	for k in [OUTSIDE, OUTSIDE + 1.0, OUTSIDE - 1.0, OUTSIDE + 2.0]:
+		var c: float = float(d["plane"]) + float(d["out"]) * float(k)
+		var at := Vector2(mid.x, c) if d["alongX"] else Vector2(c, mid.y)
+		if monsters.clear(at.x, at.y, 0.35):
+			return at
+	return Vector2(mid.x, float(d["plane"]) + float(d["out"]) * OUTSIDE) if d["alongX"] else Vector2(float(d["plane"]) + float(d["out"]) * OUTSIDE, mid.y)
+
+
+## (BOSS_RETRY) Out on the open ground, with no gate: where he stood as the boss met him, a little further back from the boss where
+## that is clear.
+func _back_from(boss) -> Vector2:
+	var away: Vector2 = (hero.world - boss.world).normalized()
+	for k in [2.0, 1.0, 0.0]:
+		var at: Vector2 = hero.world + away * k
+		if monsters.clear(at.x, at.y, 0.35):
+			return at
+	return hero.world
 
 
 ## The gate falls: its doorway wall to whatever walks, flies, is shot or looks; anything standing in it put inside the hall.
