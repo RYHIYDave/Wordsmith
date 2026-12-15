@@ -91,8 +91,6 @@ func run(main, hero, shots: String) -> void:
 	for k in ["opening", "cult", "order", "censorFall", "mothTop", "mothFall", "ending", "firstShard", "warpedDown", "warpedFall"]:
 		said_off = said_off or SL.say_once(M.loot, k, Color.WHITE)
 	_line(not said_off and M.loot.msgs.size() == before and M.loot.story_said.is_empty(), "off: no place says anything, nothing marked said")
-	var six: Array = M._speech.V["tags"]["lines"]["wordsmith"]
-	_line(SL.town_lines(M, "wordsmith", six, {}) == six, "off: the townsfolk's six lines as they are")
 	_line(not Save.run_of(M).has("storySaid"), "off: the save as before (no storySaid)")
 	# ---- ON ----
 	SL.STORY_LINES = true
@@ -214,15 +212,6 @@ func run(main, hero, shots: String) -> void:
 			await M._wait(0.5)
 		_line(_at(EN) >= 0, "8 after endless mode's splash and card: the ending still up (%s)" % [_texts()])
 		await _snap("08c_ending_after_fanfare.png")
-	# 9. THE TOWN'S FOUR after floor 20: off by its own key; on, only with its recording
-	M.loot.cleared = maxi(int(M.loot.cleared), 20)
-	_line(SL.town_lines(M, "wordsmith", six, M._speech.V["town"]["wordsmith"]) == six, "9 townLinesOn off: the six as they are")
-	D["townLinesOn"] = true
-	_line(SL.town_lines(M, "wordsmith", six, M._speech.V["town"]["wordsmith"]) == six, "9 townLinesOn on, no recording of the new line: the six as they are (never a line without its voice)")
-	var fake := {"The words are home. Well done.": "town/x.ogg"}
-	var sw: Array = SL.town_lines(M, "wordsmith", six, fake)
-	_line(sw.has("The words are home. Well done.") and not sw.has("Words to the wise.") and sw.size() == 6, "9 on, with a recording: one of six swapped (%s)" % [sw])
-	D["townLinesOn"] = false
 	# 10. THE FIRST SHARD
 	M.quarters = 0
 	M.endless = 1

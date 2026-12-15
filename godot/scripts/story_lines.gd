@@ -4,8 +4,7 @@
 ## to the letter. `--storylines=1` turns it on for a run (main.gd _ready, through main._arg: no game script reads the command line).
 ## EVERY WORD IS IN ONE FILE, assets/story/lines.json, so that a change of his to the words is that file's change alone; its keys
 ## `pickOpening` ("guard": the hero the caravan's guard, a new fact; "plain": nothing new said of the hero) and `pickWarpedFall`
-## ("A", "B") choose between the drafts, and `townLinesOn` lets the four townsfolk lines be heard after floor 20: OFF until their
-## recordings exist, and even on, a line with no recording of its own is never said (no line shown without its voice).
+## ("A", "B") choose between the drafts; his picks, 15 Dec 2026: “Yes, the caravan's guard (Recommended)”, “A: no tie (Recommended)”.
 ## The places (the document's table, entries 1 to 12):
 ##   1  "opening"     the first time in town, a new game (main.gd _arrived): its two lines as one message
 ##   2  "cult"        the wordsmith's first errand (town.gd talk): in the message lines as he gives it (not in his box: see below)
@@ -15,7 +14,7 @@
 ##   6  "mothTop"     the Moth waking to him on the Tower Top, the trapdoor slamming (act3/tower.gd)
 ##   7  "mothFall"    the Moth's fall (act3/moth.gd died)
 ##   8  "ending"      after floor 20, between "... Level 20 cleared." and "Endless mode is open ..." (main.gd open_endless)
-##   9  "town"        the four townsfolk after floor 20, one of each one's six passing lines swapped (speech.gd _tags)
+##   9  (the four townsfolk after floor 20: not here; the sound helper's, fix/town-lines-20, switch TOWN_AFTER_20)
 ##  10  "firstShard"  the first Tablet Shard taken (shards.gd taken)
 ##  11  "warpedDown"  going down to the last fight (main.gd enter_final)
 ##  12  "warpedFall"  the Warped Wordsmith undone (final_arena.gd)
@@ -90,22 +89,6 @@ static func text(key: String) -> String:
 ## THE WAY OUT OPENING on floors 11 to 15: the line in place of the siege's, which ended on floor 10.
 static func way_home(depth: int, today: String) -> String:
 	return str(lines("wayHome")[0]) if on() and depth >= 11 and depth <= 15 else today
-
-
-## THE FOUR IN TOWN after floor 20: their six passing lines, one swapped for the story's, its recording there; else as they are.
-static func town_lines(main, who: String, all: Array, voiced: Dictionary) -> Array:
-	if not on() or not bool(D().get("townLinesOn", false)) or main == null or main.loot == null or int(main.loot.cleared) < 20:
-		return all
-	var t: Dictionary = D().get("town", {}).get(who, {})
-	var line := str(t.get("line", ""))
-	if line == "" or not voiced.has(line):
-		return all
-	var out := all.duplicate()
-	var i := out.find(str(t.get("inPlaceOf", "")))
-	if i < 0:
-		return all
-	out[i] = line
-	return out
 
 
 ## A save from before these lines: what the hero is already past counts as told (save.gd restore_run).

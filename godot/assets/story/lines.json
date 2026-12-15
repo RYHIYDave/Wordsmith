@@ -1,8 +1,7 @@
 {
- "about": "THE STORY'S LINES, every word of them in this one file (docs/story/2026-12-15_story_lines.md on launch/story-lines, his to read). Read by scripts/story_lines.gd; said only with its switch STORY_LINES on. The keys starting 'pick' choose between the drafts.",
+ "about": "THE STORY'S LINES, every word of them in this one file (docs/story/2026-12-15_story_lines.md on launch/story-lines, his to read). Read by scripts/story_lines.gd; said only with its switch STORY_LINES on. The keys starting 'pick' choose between the drafts; his picks of 15 Dec 2026: the guard's form, and A. (The four townsfolk's lines after floor 20 are not here: the sound helper's, fix/town-lines-20.)",
  "pickOpening": "guard",
  "pickWarpedFall": "A",
- "townLinesOn": false,
  "opening": {
   "guard": "You guarded a caravan up the mountain, on the trail of a wordsmith who went on ahead.",
   "plain": "You came up the mountain with a caravan, on the trail of a wordsmith who went on ahead.",
@@ -18,12 +17,6 @@
   "Across the whole city, high and low, people speak and sing again.",
   "The caravan's long road is over. Below the town, the shaft goes on down."
  ],
- "town": {
-  "wordsmith": {"line": "The words are home. Well done.", "inPlaceOf": "Words to the wise."},
-  "armourer": {"line": "Heard the bells? Fine work.", "inPlaceOf": "Hot off the anvil."},
-  "mystic": {"line": "The stars are loud tonight.", "inPlaceOf": "Something shiny?"},
-  "stranger": {"line": "Quiet's bad for business.", "inPlaceOf": "Fell off a cart."}
- },
  "firstShard": "A quarter of an old wordsmith's tablet, cut with his runes. The bosses below guard the rest.",
  "warpedDown": "At the bottom waits a wordsmith of the old order. He came down for the deepest words, and they warped him.",
  "warpedFall": {

@@ -22,8 +22,8 @@ out by the mystic." in the town pictures is left over from the check's reading o
 | `11_going_down.png` | Down into the light, at the bottom of the shaft: the line, three rows, above "Down into the light." | Its first row runs under the big title "THE BOTTOM OF THE SHAFT" for the title's first seconds; it reads once the title fades. |
 | `12_warped_fall.png` | The Warped Wordsmith undone: line A, two rows, above "The Warped Wordsmith is undone." | Yes. |
 
-Not pictured: floors 11 to 15's way-open line (a plain message, one row; the check reads it on floor 12), and the townsfolk's four
-lines (off until their recordings exist).
+Not pictured: floors 11 to 15's way-open line (a plain message, one row; the check reads it on floor 12). The townsfolk's four
+lines after floor 20 (entry 9) are not on this branch: the sound helper builds them whole, on fix/town-lines-20.
 
 ## What changed from the draft's table, and why
 
@@ -39,7 +39,8 @@ lines (off until their recordings exist).
 
 Each check was run alone, with its own XDG_DATA_HOME. The last line of each:
 
-- `--only=storylines --storylines=1`, on 61c7cd54: `STORYLINES: 37 checks, 0 wrong`.
+- `--only=storylines --storylines=1`, on 61c7cd54: `STORYLINES: 37 checks, 0 wrong`; again with entry 9 taken out (its four checks
+  gone with it), on the commit after f94cc221: `STORYLINES: 33 checks, 0 wrong`.
 - `--only=questtalk`, on 61c7cd54: `QUESTTALK: 26 of 26 steps as they should be`.
 - `--only=musterquest`, on 61c7cd54: `MUSTERQUEST: 47 checks, 0 wrong`.
 - `--only=town`, on 61c7cd54: it prints the town's state and no count (`TOWN: place town gold 102 bag 1 ring true ...`); no

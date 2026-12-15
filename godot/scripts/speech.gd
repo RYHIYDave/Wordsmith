@@ -239,8 +239,7 @@ func _tags() -> void:
 		if not _tag_said.has(who):
 			_tag_said[who] = []
 		var said: Array = _tag_said[who]
-		# (THE STORY'S LINES, the four after floor 20: one of their six swapped, its recording there; story_lines.gd town_lines)
-		var all: Array = preload("res://scripts/story_lines.gd").town_lines(main, who, T["lines"][who], V.get("town", {}).get(who, {}))
+		var all: Array = T["lines"][who]
 		var open: Array = all.filter(func(l): return not said.has(l))
 		if open.is_empty():
 			# (every line of theirs has been said: they may all be said again, but not the last one first)
