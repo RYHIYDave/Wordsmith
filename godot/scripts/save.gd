@@ -18,6 +18,30 @@ const PATH := "user://wordsmith_save.json"
 const V := 1
 const Words := preload("res://scripts/words.gd")
 
+## A SAVE EACH (the launch audit's `one-save`; his pick, 15 Dec 2026, by pop-up: “Yes, a save each (Recommended)”): each hero, a
+## class, keeps a run of his own, so that beginning or carrying on with one never costs another. OFF till his yes to its pictures
+## (docs/audit/2026-12-15/save-each/); `--saveeach=1` (or `0`) for a run. The file stays one file, `v: 1`, its `run` the hero in
+## play and its `meta` as they were; the other heroes' runs beside them, under `heroes`, by class: { v: 1, run: {...} or null,
+## meta: {...}, heroes: { "<cls>": {...}, ... } }, `heroes` left out while there are none (the file then byte for byte as before).
+## An older build reads `run` and `meta` and passes `heroes` by: it carries on with the hero in play, and its next write leaves
+## `heroes` out (the other heroes are then gone from the file). The Lexicon, the stash and the heroes bought (shop.gd) stay shared.
+## Checked by `--only=saveeach` (check_save_each.gd).
+static var SAVE_EACH := false
+const HEROES := "heroes"
+## (the other heroes' runs as the file last read had them, or as this game has put them since: <cls> -> run; never the hero in play)
+static var others := {}
+
+
+static func each_on(main) -> bool:
+	if main != null and main.has_method("_arg") and main._arg("saveeach") != "":
+		return main._arg("saveeach") == "1"
+	return SAVE_EACH
+
+
+## A saved hero's line, in the start screen's CONTINUE words, his class's name left off: "level 7, dungeon 3, Hardcore".
+static func line_of(run: Dictionary) -> String:
+	return "level %d, dungeon %d%s" % [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""]
+
 
 ## THE SECOND SLOTS LATER (words.gd SLOTS_LATER; the Story's words, docs/story/slot_moment.md part 2): what he is told once, as he
 ## comes into town, of the slots an old save had open that have closed (loadout.gd trim: `closed`, `came_back`): the level each
@@ -205,6 +229,12 @@ static var put_aside: Array = []
 
 static func write(main, run = false) -> bool:
 	var file := {"v": V, "run": run_of(main) if run is bool else run, "meta": meta_of(main)}
+	# (A SAVE EACH: the other heroes' runs beside, the hero in play never among them; kept as they are with the switch off too, so
+	# that a game played with it off loses none of them)
+	if file["run"] is Dictionary:
+		others.erase(str(file["run"].get("cls", "")))
+	if not others.is_empty():
+		file[HEROES] = others
 	return write_text(JSON.stringify(file))
 
 
@@ -264,7 +294,16 @@ static func read() -> Dictionary:
 			_good_save = true
 		elif at[1] == "bak":
 			_good_bak = true
-		return JSON.parse_string(text)
+		var d: Dictionary = JSON.parse_string(text)
+		# (A SAVE EACH: the other heroes' runs, kept for the next write; a hero's that is not a run, or the hero in play's, left out)
+		others = {}
+		if d.get(HEROES) is Dictionary:
+			var in_play: String = str(d["run"].get("cls", "")) if d.get("run") is Dictionary else ""
+			for c in d[HEROES]:
+				if d[HEROES][c] is Dictionary and str(c) != in_play:
+					others[str(c)] = d[HEROES][c]
+		return d
+	others = {}
 	return {}
 
 

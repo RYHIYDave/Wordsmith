@@ -149,6 +149,9 @@ var next_mode := "normal"
 ## (A NEW HERO OVER A SAVED ONE: the game begun again from its save, the saved run dropped, with this hero, {cls, mode}; once. A TEST
 ## HERO, the level select's: {cls, trial: the floor})
 static var new_hero := {}
+## (A SAVE EACH, save.gd SAVE_EACH: another hero's own save made the one in play, the game begun again to bring him back as a save is
+## brought back at the start: his class, carried over the begin-again; "" none)
+static var carry_on := ""
 ## THE LEVEL SELECT'S TEST HERO (game.ts forTrial, trial): the floor he was made for (0: a hero of one's own). Never saved: a fall
 ## wakes him in town from `trial_file`, kept in memory as the game began again, never from the save; his Lexicon and stash his own.
 var trial := 0
@@ -1546,6 +1549,8 @@ func _ready() -> void:
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
+	var carried := carry_on
+	carry_on = ""
 	# (a test hero: never saved, and nothing of the save read; one fallen, woken from what was kept of him in memory)
 	var tf := trial_file.duplicate()
 	trial_file = {}
@@ -1627,16 +1632,8 @@ func _ready() -> void:
 	if not fresh.is_empty():
 		hero_mode = str(fresh.get("mode", "normal"))
 	set_class(cls, _restored.is_empty())
-	# (THE SKILL TREES: his talents put back once his class is his: game.ts restore, cleanTalents; the picks made on them)
 	if not _restored.is_empty():
-		hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, _restored.get("talents"))
-		hero.picks = {}
-		if _restored.get("picks") is Dictionary:
-			for k in _restored["picks"]:
-				# (a talent's pick; and THE MOVES TO LEARN, the move set in his tap's or his hold's place: game.ts restore, MOVE_PICK)
-				if hero.talents.has(k) or (k in hero.MOVE_PICK and Words.data()["skills"].has(str(_restored["picks"][k]))):
-					hero.picks[k] = str(_restored["picks"][k])
-		hero.talents_changed()
+		restore_talents(_restored)
 	_build(first, arrive)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
@@ -1683,6 +1680,9 @@ func _ready() -> void:
 		elif trial > 0:
 			# (game.ts readyFor: what he is told)
 			loot.say("Test hero, level %d. Not saved. Your words are in the INVENTORY." % loot.level if trial >= 2 else "Test hero. Not saved.", Color("#7af8f0"))
+	elif carried != "" and not _restored.is_empty():
+		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
+		_resume()
 	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live"] and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if SPLASH and _arg("only") == "" and _arg("splash") != "0":
@@ -1723,6 +1723,13 @@ func title_up(first: String) -> Node:
 		var cn: Dictionary = Words.data()["classes"].get(hero.cls, {})
 		ts.saved_cls = hero.cls
 		ts.resume = "%s, level %d, dungeon %d%s" % [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" else ""]
+	# (A SAVE EACH, its switch on: every hero with a save of his own, the one in play among them, for the class cards)
+	if Save.each_on(self):
+		for c in Save.others:
+			ts.saves[c] = Save.line_of(Save.others[c])
+		if not _restored.is_empty():
+			ts.saves[hero.cls] = Save.line_of(_restored)
+		ts.carried.connect(_title_carried)
 	layer.add_child(ts)
 	add_child(layer)
 	_title = layer
@@ -1731,6 +1738,39 @@ func title_up(first: String) -> Node:
 	ts.resumed.connect(_resume)
 	ts.picked.connect(func(c: String, m: String) -> void: _title_picked(c, m, first, ts.trial, ts.practice))
 	return ts
+
+
+## THE SKILL TREES: a saved hero's talents put back once his class is his (game.ts restore, cleanTalents), and the picks made on
+## them (_ready, as a save is brought back; the checks of a save each).
+func restore_talents(r: Dictionary) -> void:
+	hero.talents = preload("res://scripts/talents.gd").clean(hero.cls, loot.level, r.get("talents"))
+	hero.picks = {}
+	if r.get("picks") is Dictionary:
+		for k in r["picks"]:
+			# (a talent's pick; and THE MOVES TO LEARN, the move set in his tap's or his hold's place: game.ts restore, MOVE_PICK)
+			if hero.talents.has(k) or (k in hero.MOVE_PICK and Words.data()["skills"].has(str(r["picks"][k]))):
+				hero.picks[k] = str(r["picks"][k])
+	hero.talents_changed()
+
+
+## A SAVE EACH (save.gd SAVE_EACH): another hero's own save carried on, from his card's CONTINUE: the one in play put among the
+## others, his made the one in play, written, and the game begun again, which brings him back as any save is brought back at the
+## start (_ready: Save.read, restore_meta, restore_run, open_at, set_class, the talents, restore_bought). The one in play: CONTINUE.
+func _title_carried(c: String) -> void:
+	if not _restored.is_empty() and str(_restored.get("cls", "")) == c:
+		_resume()
+		return
+	var run = Save.others.get(c)
+	if not (run is Dictionary):
+		return
+	if not _restored.is_empty():
+		Save.others[str(_restored.get("cls", ""))] = _restored
+	Save.others.erase(c)
+	if saving:
+		Save.write(self, run)
+	carry_on = c
+	get_tree().paused = false
+	_begin_again()
 
 
 ## THE WORDS THE PAID HEROES UNLOCK (class_words.gd settle): each hero bought whose word this save has not had, its word into his
@@ -1812,6 +1852,12 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		_begin_again()
 		return
 	next_mode = m
+	# (A SAVE EACH, its switch on: the hero picked begins (with no save, or started over); every other hero's save kept: the one in
+	# play put among them, the one picked's own gone)
+	if Save.each_on(self):
+		Save.others.erase(c)
+		if not _restored.is_empty() and str(_restored.get("cls", "")) != c:
+			Save.others[str(_restored.get("cls", ""))] = _restored
 	if _restored.is_empty():
 		_title_down()
 		set_class(c, true)
@@ -5573,6 +5619,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE SAVE WRITTEN SAFELY: check_safe_save.gd, save.gd write and read)
+	# (A SAVE EACH: check_save_each.gd)
+	if _arg("only") == "saveeach":
+		await preload("res://scripts/check_save_each.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "safesave":
 		await preload("res://scripts/check_safe_save.gd").new().run(self, hero, dir)
 		get_tree().quit()

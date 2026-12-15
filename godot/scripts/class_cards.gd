@@ -31,6 +31,8 @@ extends Control
 
 signal picked(cls: String, mode: String)
 signal back
+## (A SAVE EACH, save.gd SAVE_EACH: a hero who has a save of his own, carried on with: CONTINUE on his card chosen)
+signal carried(cls: String)
 
 const PF := preload("res://scripts/pixel_font.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -73,6 +75,10 @@ var note := ""
 var gate := Callable()
 ## (a test hero's cards, the level select's: no mode, a test hero is Normal; main.ts `mode: ... !titleUi.practice`)
 var no_mode := false
+## (A SAVE EACH, its switch on: the heroes who have a save, <cls> -> his line in the start screen's words ("level 7, dungeon 3"); a
+## saved hero chosen, CONFIRM reads CONTINUE and START OVER stands beside it, through `over_gate` (title.gd: pressed twice))
+var saves := {}
+var over_gate := Callable()
 ## (a hero just bought: class -> seconds since, for UNLOCKED on its card)
 var _unlocked := {}
 
@@ -166,6 +172,11 @@ func _shop():
 func _locked(cls: String) -> bool:
 	var sh = _shop()
 	return sh != null and sh.locked(cls)
+
+
+## (A SAVE EACH) Whether a hero has a save of his own (and is not for sale and unbought).
+func _saved(cls: String) -> bool:
+	return cls != "" and saves.has(cls) and not _locked(cls)
 
 
 ## Whether RESTORE is offered (the iPhone shop).
@@ -364,8 +375,13 @@ func _layout() -> Dictionary:
 	var mode_r := Rect2(back.position.x + back_w + 6.0, foot - 22.0, mode_w, 18) if beside else Rect2(sl + floorf((Ws - mode_w) / 2.0), foot - 44.0, mode_w, 18)
 	var lo := mode_r.end.x + 6.0 if beside and not no_mode else back.position.x + back_w + 6.0
 	var hi := voice_x - 6.0
-	var cx := maxf(lo, minf(hi - confirm_w, floorf((W - confirm_w) / 2.0)))
+	# (A SAVE EACH: START OVER's place kept beside CONFIRM whenever a hero has a save, so that CONFIRM stays where it is)
+	var over_w := _width("START OVER") + 16.0 if not saves.is_empty() else 0.0
+	var both := confirm_w + (over_w + 6.0 if over_w > 0.0 else 0.0)
+	var cx := maxf(lo, minf(hi - both, floorf((W - both) / 2.0)))
 	var out := {"cards": cards, "cw": cw, "ch": ch, "rows": rows, "gap": gap, "y0": y0, "end": y0 + rows * ch + gap * (rows - 1), "mode": mode_r, "confirm": Rect2(cx, foot - 22.0, confirm_w, 18), "back": back}
+	if over_w > 0.0:
+		out["over"] = Rect2(cx + confirm_w + 6.0, foot - 22.0, over_w, 18)
 	if restore_r.size.x > 0.0:
 		out["restore"] = restore_r
 	return out
@@ -415,7 +431,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		_click()
 		get_viewport().set_input_as_handled()
 	elif (k == KEY_ENTER or k == KEY_KP_ENTER) and chosen != "":
-		_pick(chosen)
+		if _saved(chosen):
+			_click()
+			carried.emit(chosen)
+		else:
+			_pick(chosen)
 		get_viewport().set_input_as_handled()
 
 
@@ -425,7 +445,7 @@ func _click() -> void:
 
 
 ## main.ts pickClass: the warp, where the art has a picture of the hero making ready; else the run begins at once.
-func _pick(cls: String) -> void:
+func _pick(cls: String, over := false) -> void:
 	# (a hero for sale and not bought: BUY, Google Play's purchase sheet)
 	if _locked(cls):
 		var sh = _shop()
@@ -433,7 +453,7 @@ func _pick(cls: String) -> void:
 			_click()
 			sh.buy(cls)
 		return
-	if gate.is_valid() and not gate.call(cls):
+	if not over and gate.is_valid() and not gate.call(cls):
 		return
 	_click()
 	var ready = D[cls]["card"]["ready"]
@@ -487,7 +507,15 @@ func _process(dt: float) -> void:
 		_click()
 		p = null
 	if p != null and entering.is_empty() and chosen != "" and L["confirm"].has_point(p):
-		_pick(chosen)
+		if _saved(chosen):
+			_click()
+			carried.emit(chosen)
+		else:
+			_pick(chosen)
+		p = null
+	if p != null and entering.is_empty() and _saved(chosen) and L.has("over") and L["over"].has_point(p):
+		if not over_gate.is_valid() or over_gate.call(chosen):
+			_pick(chosen, true)
 		p = null
 	if p != null and entering.is_empty() and L.has("restore") and L["restore"].has_point(p):
 		var sh = _shop()
@@ -663,6 +691,8 @@ func _draw_front() -> void:
 		_text(ci, "STR %d DEX %d INT %d" % [int(A["str"]), int(A["dex"]), int(A["int"])], tx, attrs_y, T["dim"], {"align": "center", "font": "small"})
 		if _locked(c):
 			_price_tag(ci, r, c, tx - floorf(_width(str(cl["name"])) / 2.0))
+		elif _saved(c) and not _unlocked.has(c):
+			_saved_tag(ci, r, c)
 		elif _unlocked.has(c):
 			# (just bought: UNLOCKED a moment where the price was, in the friend's cyan, then gone)
 			var k: float = _unlocked[c]
@@ -678,6 +708,10 @@ func _draw_front() -> void:
 	_button(ci, L["back"], "BACK")
 	if chosen != "" and _locked(chosen):
 		_button(ci, L["confirm"], _buy_label(chosen), {"primary": true, "lit": true} if _shop().busy == "" else {"disabled": true})
+	elif _saved(chosen):
+		# (A SAVE EACH: his own save carried on, or begun again)
+		_button(ci, L["confirm"], "CONTINUE", {"primary": true, "lit": true} if entering.is_empty() else {"disabled": true})
+		_button(ci, L["over"], "START OVER", {} if entering.is_empty() else {"disabled": true})
 	else:
 		_button(ci, L["confirm"], "CONFIRM", {"primary": true, "lit": true} if chosen != "" and entering.is_empty() else {"disabled": true})
 	if L.has("restore"):
@@ -718,6 +752,22 @@ func _draw_front() -> void:
 	for part in (PF.wrap(note, W - 16.0, "small") if note != "" else []):
 		_text(ci, part, floorf(W / 2.0), hy + 2.0, T["bad"], {"align": "center", "font": "small"})
 		hy += 6.0
+
+
+## (A SAVE EACH) A hero with a save of his own: in his card's top left corner, over his head, a small dark tab rimmed in the friend's
+## cyan, his save's line in it a part a line ("LEVEL 7" / "DUNGEON 3" / "HARDCORE", the last in the bad colour), as UNLOCKED's.
+func _saved_tag(ci: CanvasItem, r: Rect2, cls: String) -> void:
+	var parts: Array = []
+	for part in str(saves[cls]).split(", "):
+		parts.append(part.to_upper())
+	var w := 0.0
+	for part in parts:
+		w = maxf(w, _width(part, "small"))
+	_box(ci, r.position.x + 3.0, r.position.y + 3.0, w + 8.0, 6.0 * parts.size() + 6.0, T["ink"], T["accent"])
+	var y := r.position.y + 6.0
+	for part in parts:
+		_text(ci, part, r.position.x + 7.0, y, T["bad"] if part == "HARDCORE" else T["accent"], {"font": "small"})
+		y += 6.0
 
 
 ## A hero for sale and not bought: in its card's top left corner, over the hero's head, a small dark tab, a padlock painted in it
