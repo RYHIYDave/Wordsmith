@@ -60,74 +60,37 @@ crawler the `centipede`, floor 6's boss `unfinished2`, and so on (the `*_REDRAW`
 
 The Princess's turned sides were looked at too, and are clean but for #1.
 
-**Champions, elites, and monsters that wear or carry something loose** (front and back, three frames of each move):
-- the Kingsguard knight (`kknight`);
-- the footman (`footman`);
-- the queen's guard (`qguard`);
-- the orderly (`orderly`);
-- the carter (`carter`);
-- the dredger (`dredger`);
-- the watch (`watch`);
-- the book warden (`bookwarden`);
-- the palace guard (`pguard`);
-- the quarry golem (`qgolem4`);
-- the royal shadow (`rshadow`);
-- the priest (`priest`);
-- the marksman (`marksman`);
-- the skeleton champion (`champion`);
-- the lesser fleshmancer (`minifm`);
-- the old pack leader (`chieftain`, not drawn with its switch on);
-- the flame key bearer (`keyflame`);
-- the cultist (`cultist`);
-- the archer (`archer`);
-- the shade (`shade`);
-- the dancer (`dancer`);
-- the lady (`lady`);
-- the order's men (`order`);
-- the reflection (`reflection`);
-- the royal shade (`rshade`);
-- the hushed (`hushed`);
-- the scribe (`scribe`);
-- the patient (`patient`);
-- the field hand (`fieldhand`);
-- the gardener (`gardener`);
-- the groom (`groom`);
-- the crossbowman (`xbow`);
-- the devil (`devil4`);
-- the wolf (`wolf4`);
-- the centipede (`centipede`);
-- the vulture (`vulture`);
-- the scorpion (`scorpion`);
-- the chanter (`chanter`);
-- the knife (`dagger`);
-- the drowned (`drowned`);
-- the firepot (`firepot`);
-- the boneward (`boneward`);
-- the skeleton (`skeleton`).
+**Champions, elites, and monsters that wear or carry something loose** (front and back, start, middle and end of each move),
+by file name (`godot/assets/monsters/<name>.json`):
+- `kknight`, `footman`, `qguard`, `orderly`, `carter`, `dredger`, `watch`, `bookwarden`, `pguard`, `qgolem4`;
+- `rshadow`, `priest`, `marksman`, `champion`, `minifm`, `keyflame`, `chieftain` (today drawn as `chief4`);
+- `cultist`, `archer`, `shade`, `dancer`, `lady`, `order`, `reflection`, `rshade`, `hushed`, `scribe`;
+- `patient`, `fieldhand`, `gardener`, `groom`, `xbow`, `devil4`, `wolf4`, `centipede`, `vulture`, `scorpion`;
+- `chanter`, `dagger`, `drowned`, `firepot`, `boneward`, `skeleton`.
 
 **The rest of the monsters** (front and back):
-- the bat (`bat4`);
-- the bone golem (`golem`);
-- the deer (`deer`);
-- the hound (`hound`);
-- the rat (`rat`);
-- the swan (`swan`);
-- the spawn (`spawn4`);
-- the leech (`leech4`);
-- the inkling (`inkling4`);
-- the rubbling (`rubbling4`);
-- the mite (`mite`);
-- the hollow shape (`hshape`);
-- the palimpsest (`palimpsest`);
-- the beast (`beast`);
-- the wall climber (`climber8`);
-- the turnkey and his prisoner (`turnkey8`, `irons8`);
-- the breach's three (`breachfm`, `breachdead`, `breachgolem`);
-- `guardian` (in no floor's list).
+- `bat4`, `golem`, `deer`, `hound`, `rat`, `swan`, `spawn4`, `leech4`, `inkling4`, `rubbling4`, `mite`;
+- `hshape`, `palimpsest`, `beast`;
+- `climber8`, `turnkey8`, `irons8`, `breachfm`, `breachdead`, `breachgolem`;
+- `guardian`, which is in no floor's list.
+
+**The heroes** (`godot/assets/heroes`, front and back, start, middle and end of each move):
+- `warrior` and `warrior-axe`;
+- `ranger` and `ranger-fledgling`;
+- `mage` and `mage-rod`;
+- `tinkerer` and `tinkerer-rustywrench`;
+- `warlock-hornbook`, its moves and the change into the demon;
+- `brawler-tapedknuckles`, its moves.
+
+Only one weapon each was looked at.
+
+**The companions** (`godot/assets/companions`: bat, fox, hawk, snake, tortoise, wolf): front and back, clean.
 
 ## Not reached (in this order of worth)
 
 - The sides of the bosses above not named: the sheets are made (`clip_sheets.py`), but not looked at.
-- `keyflame`, `gking_1`, `gking_2`.
-- The turned sides (all but front and back) of every figure in groups 2 and 3.
-- The six heroes and the companions: see below if added.
+- The turned sides (all but front and back) of every figure but the Headsman, the Chained One, the Hollow Stag, the King and
+  the Princess.
+- The heroes' other weapons: each weapon is its own baked set.
+- `gking_1`, `gking_2`: the King's other two looks.
+- Frames between the ones sampled: a part that jumps for a single frame between them would not show.

@@ -17,7 +17,8 @@ FOUR = ["front", "back", "frontL", "backL"]
 
 
 def names_of(mdir, figure, names_from):
-    L = json.load(open(os.path.join(mdir, "lists.json")))
+    lp = os.path.join(mdir, "lists.json")
+    L = json.load(open(lp)) if os.path.exists(lp) else {}
     for k in [names_from, figure]:
         if k and k in L:
             return [l["name"] for l in L[k]["lists"]]
