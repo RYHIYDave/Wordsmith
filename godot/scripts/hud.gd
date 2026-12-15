@@ -940,7 +940,7 @@ func _draw() -> void:
 		_box(bx2, by2, bw2, bh, T["bg"], T["edgeHi"])
 		for i in lines.size():
 			_text(lines[i], bx2 + 8, by2 + 6 + i * 9, T["text"], {"shadow": ink})
-		_text("E: ON", bx2 + bw2 - 6, by2 + bh - 9, T["callHi"], {"align": "right", "font": "small"})
+		_text("TAP TO GO ON" if preload("res://scripts/phone_words.gd").on() and _touching() and not _pad() else "E: ON", bx2 + bw2 - 6, by2 + bh - 9, T["callHi"], {"align": "right", "font": "small"})
 
 	if not card.is_empty():
 		_boss_card(W, H)
@@ -1764,6 +1764,8 @@ func floor_card_for(where: String) -> void:
 		c = main.map.title
 	if c == null:
 		return
+	# (THE PHONE'S WORDS: "Level N" said "Floor N", phone_words.gd)
+	c = preload("res://scripts/phone_words.gd").title(c)
 	floor_card = {"name": c["name"], "level": c["level"], "t": 0.0, "secs": float(_data.get("floor_card_secs", 3.4))}
 	card = {}
 
@@ -1896,4 +1898,4 @@ func _skills() -> Array:
 func _place_name() -> String:
 	if main != null and main.get("practice") == true:
 		return "Practice room"
-	return _data["places"].get(main.place if main != null else "", main.place_title() if main != null else "")
+	return preload("res://scripts/phone_words.gd").place(_data["places"].get(main.place if main != null else "", main.place_title() if main != null else ""))

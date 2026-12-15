@@ -399,7 +399,7 @@ func _draw() -> void:
 	var H := floorf(size.y / 2.0)
 	var mw := minf(66.0, floorf(W * 0.2))
 	_small(W - mw - 4, 4, mw, MH)
-	if not main.is_home(main.place):
+	if not main.is_home(main.place) and not (preload("res://scripts/phone_words.gd").on() and main._touch != null and main._touch.on):
 		_text("M", W - mw - 2, 6, T["dim"], {"font": "small", "shadow": P["ink"]})
 	_button(W - 14 - 4, MH + 7, 14, 12, "II", true)
 	_keys()

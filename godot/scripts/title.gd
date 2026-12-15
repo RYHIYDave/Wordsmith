@@ -1045,7 +1045,7 @@ func _draw_lex() -> void:
 		_text(ci, "No word of this page found yet.", L["pageX"], L["pageY"] + 2.0, T["dim"])
 	else:
 		var y: float = L["pageY"] + 2.0
-		for row in PF.wrap("No word found yet. The first lies in a satchel, half way through the first dungeon.", L["pageW"]):
+		for row in PF.wrap(preload("res://scripts/phone_words.gd").t("No word found yet. The first lies in a satchel, half way through the first dungeon."), L["pageW"]):
 			_text(ci, row, L["pageX"], y, T["dim"])
 			y += 9.0
 	# the strip: words kept in the book between heroes
@@ -1092,7 +1092,7 @@ func _word_page(ci: CanvasItem, w: String, x: float, y0: float, pw: float, ph: f
 			line.call("In front (%s ...): %s" % [str(wd["front"]).to_upper(), wd["frontText"]] if k.get("front", false) else "In front: " + unknown, k.get("front", false)),
 			line.call("Behind (... %s): %s" % [str(wd["behind"]).replace("of ", "OF ").to_upper(), wd["behindText"]] if k.get("behind", false) else "Behind: " + unknown, k.get("behind", false))]],
 		[2.0, gear_rows],
-		[2.0, [head.call("ON A DUNGEON"), line.call(dun_text, dungeon and (not meld or FoeWords.on()))]],
+		[2.0, [head.call(preload("res://scripts/phone_words.gd").t("ON A DUNGEON")), line.call(dun_text, dungeon and (not meld or FoeWords.on()))]],
 	]
 	var end := y0 + ph
 	var y := y0
