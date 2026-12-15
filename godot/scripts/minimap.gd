@@ -287,6 +287,9 @@ func _press(what: String) -> void:
 		"aim":
 			if main._touch != null:
 				main._touch.flip_aim()
+		"sides":
+			if main._touch != null:
+				main._touch.flip_sides()
 		"maim":
 			if main._touch != null:
 				main._touch.flip_mouse_aim()
@@ -399,7 +402,7 @@ func _draw() -> void:
 	var H := floorf(size.y / 2.0)
 	var mw := minf(66.0, floorf(W * 0.2))
 	_small(W - mw - 4, 4, mw, MH)
-	if not main.is_home(main.place):
+	if not main.is_home(main.place) and not (preload("res://scripts/phone_words.gd").on() and main._touch != null and main._touch.on):
 		_text("M", W - mw - 2, 6, T["dim"], {"font": "small", "shadow": P["ink"]})
 	_button(W - 14 - 4, MH + 7, 14, 12, "II", true)
 	_keys()
@@ -780,6 +783,11 @@ func _pause(W: float, H: float) -> void:
 	var touch: bool = main._touch != null and main._touch.on
 	var bh := 18.0 if touch else 13.0
 	var help: Array = _swipehold_help(HELP_PAD if main.pad_live else (HELP_TOUCH if touch else HELP))
+	# (THE SIDES SWAPPED, touch.gd swapped: the right thumb moves him)
+	if touch and not main.pad_live and main._touch.swapped():
+		help = help.map(func(r): return ["MOVE", "right thumb"] if r[0] == "MOVE" else r)
+	# (THE SIDES' OPTION, touch.gd SWAP_SIDES: MOVE: LEFT THUMB or RIGHT THUMB, a row over ATTACKS)
+	var sides_row: bool = touch and main._touch.sides_on()
 	var key_w := 0.0
 	var val_w := 0.0
 	for r in help:
@@ -790,6 +798,8 @@ func _pause(W: float, H: float) -> void:
 	# (PLAY UPRIGHT taken out at his word: main.gd UPRIGHT_ON; the aim's row alone over the three)
 	# (AUTO AIM WITH A MOUSE: on a computer the ATTACKS switch too, its own two ways: touch.gd mouse_aim)
 	var rows: int = (2 if main.UPRIGHT_ON else 1) if touch else (1 if main._touch != null and not main.pad_live else 0)
+	if sides_row:
+		rows += 1
 	# (THE "NO ADS" PASS, with the ad revive on and a store to buy from: a row of its own over the rest: ad_revive.gd, shop.gd PASS)
 	var pass_row := _pass_shown()
 	if pass_row:
@@ -834,6 +844,11 @@ func _pause(W: float, H: float) -> void:
 		top = ay
 		_hits.append([Rect2(px + 6, ay, pw - 12, bh), "aim"])
 		_button(px + 6, ay, pw - 12, bh, main._touch.label())
+		if sides_row:
+			ay -= bh + 3
+			top = ay
+			_hits.append([Rect2(px + 6, ay, pw - 12, bh), "sides"])
+			_button(px + 6, ay, pw - 12, bh, main._touch.sides_label())
 		if main.UPRIGHT_ON:
 			var ty := ay - bh - 3
 			top = ty

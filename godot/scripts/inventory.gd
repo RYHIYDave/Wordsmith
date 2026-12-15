@@ -40,6 +40,7 @@ extends Control
 ## (THE BRAWLER'S BUILDS: The Last Round's card)
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
+const BRAWLER5 := preload("res://scripts/heroes/brawler5.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
 
@@ -2217,7 +2218,7 @@ func _draw_words(first: bool) -> void:
 		# (before the ring is lit, what opens wordsmithing; after, "empty")
 		var dark := ""
 		if not loot.ring_lit:
-			dark = "Slots open at the wordsmith: bring him the MASTER RUNE-STONE." if loot.quest != "" else "No word slots until his ring is lit."
+			dark = "Slots open at the wordsmith: bring him the MASTER RUNE-STONE." if loot.quest != "" else preload("res://scripts/phone_words.gd").t("No word slots until his ring is lit.")
 		_top(Vector2(M, _pouch_y + floorf((TH - 5.0 * K) / 2.0)), dark if dark != "" else "empty", SMALL, DIM if dark != "" else FAINT)
 	var line: Array = _pouch.filter(func(c): return not c.get("lex", false))
 	var hidden: int = loot.held().size() - line.size()
@@ -2685,6 +2686,9 @@ func _draw_flash() -> void:
 
 ## What a unique does, its card's lines (THE BRAWLER'S BUILDS: The Last Round's as it works now, heroes/brawler3.gd).
 static func does_of(it: Dictionary) -> Array:
+	# (THE BRAWLER'S COMBOS: his pieces' cards without globes, heroes/brawler5.gd)
+	if BRAWLER5.on() and BRAWLER5.CARDS.has(str(it.get("unique", ""))):
+		return [BRAWLER5.CARDS[str(it["unique"])]]
 	# (THE GLOBE COMBO: his pieces' cards as the globes fill now, heroes/brawler4.gd)
 	if BRAWLER4.on and BRAWLER4.CARDS.has(str(it.get("unique", ""))) and (str(it["unique"]) != "lastround" or BRAWLER3.on):
 		return [BRAWLER4.CARDS[str(it["unique"])]]
@@ -4822,7 +4826,7 @@ func _lx_side(blink: bool, x0: float, w: float) -> void:
 		if lx_sel != "" and _lx_found(lx_sel):
 			_ws_page(lx_sel, x0, page_y, w, shelf_y - 10.0)
 		elif found == 0:
-			for l in _wrap("No word found yet. The first lies in a satchel, half way through the first dungeon.", w, 10):
+			for l in _wrap(preload("res://scripts/phone_words.gd").f("No word found yet. The first lies in a satchel, half way through the first dungeon."), w, 10):
 				_text(Vector2(x0, page_y + 12.0), l, 10, DIM)
 				page_y += 13.0
 	draw_rect(Rect2(x0, shelf_y, w, 1), EDGE)

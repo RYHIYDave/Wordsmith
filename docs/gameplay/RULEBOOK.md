@@ -146,6 +146,11 @@ far it is pushed (22:25).
   flasks is a good idea kept for later.
 - **Swings have weight.** Strike chains into a two-hit combo, and each swing steps the hero a
   little forward.
+- **The Brawler's combos (since 15 Dec 2026).** The Brawler fights in 3-hit combos: a tap is a punch, a
+  hold is a kick, each blow by its place in the combo. A punch straight after a kick is the spinning
+  elbow, unless it ends the combo. Your words of 15 Dec 2026: “We're going to get rid of this like 3
+  globe combo system, and we're just going to add the brawler's ability is going to be, he has 3-hit
+  combos.”; and to this line: “Yes, use them (Recommended)”.
 
 **Bosses: long fights from what you dodge, not from more life (since 23 Oct).** A boss's fight is
 made long by what it throws at you. While you are dodging and running you are not striking, so
@@ -195,11 +200,20 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   him and finds it among every level's words; nobody else is given it or finds it, and only an
   owner of the Warlock melds it. A save that already held Hexing keeps it, and it works as before.
   **Every new Warlock, Tinkerer and Brawler begins with their own word (since 15 Dec 2026):**
-  Hexing, Smoking, Charging, one copy, given to that hero once; a hero of theirs saved before then
+  Hexing, Smoking, Finisher, one copy, given to that hero once; a hero of theirs saved before then
   is given it the first time they are carried on, unless they hold it already. The one copy handed
   over on buying a hero stays as it is. Your pick of 15 Dec 2026, asked whether every new Warlock,
   Tinkerer and Brawler should begin with their own word: “Yes, their own word each (Recommended)”;
   and to these lines: “Yes, add them (Recommended)”.
+  **The Brawler's own word is Finisher (since 15 Dec 2026).** Finisher: in front of an attack, its third
+  use lands again, at 70%; behind it (of Finishing), its third use deals 40% more. On the Brawler, the
+  third use is the combo's last hit. Charging is held back: buying the Brawler gives Finisher; Charging
+  is neither given nor found, and does not meld. A Brawler's own plain copies of Charging become
+  Finisher, one for one. Nothing else a player has made with it is taken: Charging on gear, in a meld,
+  or another hero's, is kept and works. Your words of 15 Dec 2026: “And then his word that he'll have
+  that can be given when you purchase him will be finisher, and it can have whatever you want to add
+  to it.”; of Charging, the same day: “Hold onto it, maybe we’ll add it in later.  Maybe it makes
+  sense on one of the other new characters”; and to these lines: “Yes, use them (Recommended)”.
   None in the first dungeon, since Version 19.5: its monsters carry none, and its gate takes
   none. **Words grow with the levels (since Version 23.7).** Your words of 21 Oct 2026, 18:24: “I’d like
   the drops of words to increase with each level as well” and “I don’t think the player is getting
@@ -535,7 +549,8 @@ hero looks, and more storage (stash and Lexicon space).
 Money never buys:
 
 - **Power:** no gear, levels or talent points for money, and no words but a bought hero's own:
-  Hexing with the Warlock, Smoking with the Tinkerer, Charging with the Brawler, theirs alone, with
+  Hexing with the Warlock, Smoking with the Tinkerer, Finisher with the Brawler (Charging until 15
+  Dec 2026, held back since), theirs alone, with
   the melds made from them (your pick of 14 Dec 2026, asked whether the rule or the bought words
   should change: “Change the rule (Recommended)”; of Hexing, the same day: “No we’re removing hexing
   and giving it to the warlock, same as the other two classes”; and to these lines: “Yes, put them
@@ -612,7 +627,9 @@ changes one only with your yes.
 | A meld's gold | since 15 Dec 2026, beside its runedust: 100 gold for each floor cleared, never less than 100; the first meld ever made costs none; a Rank II the same | `gold_sinks.json` `meld.goldPerFloor`; `gold_sinks.gd` `MELD_GOLD` |
 | A fall in a boss's fight | since 15 Dec 2026, a Normal hero only: wakes outside the boss's hall and loses a quarter of the gold carried into the floor; the boss of every floor | `boss_retry.json` `goldShare`; `main.gd` `BOSS_RETRY`, `RETRY_KINDS` |
 | A save each | since 15 Dec 2026: one saved run for each class, kept beside the hero in play in the one save file; START OVER must be pressed twice within 5 seconds; the Lexicon, the stash and the heroes bought shared | `save.gd` `SAVE_EACH`; `title.gd` `HEROES_WORD` |
-| A bought hero's own word | since 15 Dec 2026: one copy to every new Warlock (Hexing), Tinkerer (Smoking) and Brawler (Charging), once a hero, kept in that hero's own save; the one copy on buying as before | `class_words.gd` `OWN_WORD_EACH` |
+| A bought hero's own word | since 15 Dec 2026: one copy to every new Warlock (Hexing), Tinkerer (Smoking) and Brawler (Finisher), once a hero, kept in that hero's own save; the one copy on buying as before | `class_words.gd` `OWN_WORD_EACH` |
+| The Brawler's combos | since 15 Dec 2026: 3 hits a combo; nothing pressed for 1 s, the combo begins again | `heroes/brawler5.gd` `BRAWLER_COMBOS`, `ROW`, `GAP` |
+| Finisher | the Brawler's own word since 15 Dec 2026: in front, an attack's third use lands again at 70% (growing a little with Strength, 90% at most); behind, its third use deals 40% more; The Hat Trick doubles both | `class_words.json` `finish` |
 | The city's words | found from floor 11 down; Pulling drags 1.5 tiles, its vortex 3 s; Splitting's 3 copies 40% each, its 6 shards 25%; Stilling 40% slower for 2 s, its bubble 60% for 4 s (each growing a little with its attribute). Hexing, the Warlock's own since 14 Dec 2026 (given with him; found and melded only by a player who has bought him; a save that held it keeps it): its curse 20% more for 4 s, its circle 25% less for 4 s | `DEEP_WORDS_FROM`, `PULL`, `SPLIT`, `HEX`, `STILL`; `OWNERS_ONLY` (class_words.gd) |
 | Binding | found from floor 11 down; holds what it hits 1.4 s (to 2.2 with Strength), an elite half as long, a boss never, not again for 2 s; its snare lies 10 s and holds the next to cross it 1.8 s (to 2.6); a monster's roots you 0.8 s, not again for 3 s | `BIND` |
 | Volatile's melds | Demolition's explosions half as big again, half a kill's burst at half life, its rune twice as wide and hard and 2.4 s slow; Powderkeg's 1.5 times on a burning one, its blast burning others, its ground 4 s; Shatter's shards a quarter of the dead one's life within 2.2 tiles, its rune freezing at 0.4 of its 1.4 s; Chain Reaction's 3 arcs at half the blast within 3.5 tiles, its runes linked within 6 tiles 0.12 s apart; Rupture's whole poison splashed within 2 tiles, its cloud | `VOLT_MELDS`, `MELD_TUNE` |

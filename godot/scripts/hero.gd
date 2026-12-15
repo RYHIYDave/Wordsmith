@@ -1119,6 +1119,8 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	# (CHARGING in front: a blow after a lunge of 2 tiles or more, the harder: class_words.gd)
 	if cw != null:
 		dmg *= cw.hit_k(i)
+		# (FINISHER in front: a hit of a move's third use lands again a moment after: class_words.gd)
+		cw.fin_again(m, i, frac, quiet)
 		# (THE CLASS MELDS: their twists' harder blows: class_melds_rules.gd)
 		dmg *= cw.hit_m(m, i)
 	var crit: bool = randf() * 100.0 < stats["crit_chance"] or sure
@@ -1558,6 +1560,9 @@ func _cast(i: int, kind: String, at: Vector2, way: Vector2, echo := false) -> vo
 	# (THE TEN MELDS: what counts the uses by his hand, Eruption's and Thunder's in front, and Charnel's sweep: melds.gd used)
 	if not echo:
 		melds.used(i)
+		# (FINISHER: the use counted before its hits land: class_words.gd cast; a Whirlwind's turns counted each, _bite)
+		if cw != null and kind != "whirl":
+			cw.cast(i)
 	var front: Array = loadout.wfronts(i)
 	var behind: Array = loadout.wbehinds(i)
 	if front.is_empty() and behind.is_empty() and not echo:
@@ -2321,6 +2326,9 @@ func _end_channel(echoes: bool) -> void:
 ## twice, each for its share, the second a moment after the first from wherever he has got to); `leaves`: this turn leaves
 ## what the words behind it leave. `echo`: a phantom's.
 func _bite(at: Vector2, way: Vector2, frac: float, echo: bool, leaves: bool) -> void:
+	# (FINISHER in front of Whirlwind: every third turn cuts again, the draft's: class_words.gd)
+	if not echo and cw != null:
+		cw.cast(1)
 	var r: Dictionary = loadout.r(1)
 	var each: float = frac * float(r["count_dmg"])
 	var rad: float = WHIRL["radius"] * float(r["size"])

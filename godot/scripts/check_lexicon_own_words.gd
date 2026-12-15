@@ -125,11 +125,14 @@ func run(main, hero, d: String) -> void:
 	_line(inv._lx_pages() == game_pages and inv._lx_total() == total0 and total0 == on_game_pages and (inv._lx_pages()[ctl]["words"] as Array).has("hexing"),
 		"OFF, none bought: the game's pages (%d), %d words to find (the words on them); Hexing a \"?\" on %s as before" % [game_pages.size(), total0, ctl_name])
 	await _open(ctl, "")
-	await _pic("town_before_none_bought")
-	CW.bought = warlock
-	loot._know("hexing")["found"] = true
+	await _pic("town_today_none_bought")
+	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
+	for w in words:
+		loot._know(w)["found"] = true
 	await _open(ctl, "hexing")
-	await _pic("town_before_warlock_bought")
+	await _pic("town_today_all_bought")
+	for w in words:
+		loot._know(w)["found"] = false
 
 	# --- ON, none bought, the words not found ---
 	CW.set_lexicon_own(true)
@@ -181,10 +184,35 @@ func run(main, hero, d: String) -> void:
 	for w in words:
 		await _open(inv._lx_page_of(w), w)
 		await _pic("town_after_all_bought_%s" % w)
-	for w in ["smoking", "charging"]:
+	for w in words.filter(func(x): return x != "hexing"):
 		loot._know(w)["found"] = false
 
+	# --- a word held back, no hero's now (Charging, the Brawler's combos on): not in the Lexicon unless this save has found it ---
+	var held: Array = CW.held_back().filter(func(x): return not words.has(x) and Words.data()["words"].has(x))
+	if held.is_empty():
+		_line(not CW.T()["of"].values().has("finisher"), "no word held back (the Brawler's combos off): nothing more to show")
+	else:
+		var hw := str(held[0])
+		CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
+		var t_all: int = inv._lx_total()
+		loot._know(hw)["found"] = false
+		var hidden_ok: bool = not _has(inv._lx_pages(), hw)
+		loot._know(hw)["found"] = true
+		var hp: Array = inv._lx_pages()
+		var hat := -1
+		for i in hp.size():
+			if (hp[i]["words"] as Array).has(hw):
+				hat = i
+		var shown_ok: bool = hat >= 0 and str(hp[hat]["name"]) == str(CW.LEX_PAGE["brawler"]) and inv._lx_total() == t_all + 1
+		_line(hidden_ok and shown_ok, "%s held back (the Brawler's word now %s): not found, in no page and not counted (%d to find); found in an old save, on %s and counted (%d)" % [hw.capitalize(), str(CW.table()["brawler"]).capitalize(), t_all, str(hp[hat]["name"]) if hat >= 0 else "none", inv._lx_total()])
+		if shown_ok:
+			await _open(hat, hw)
+			await _pic("town_after_old_save_%s" % hw)
+		loot._know(hw)["found"] = false
+		CW.bought = none
+
 	# --- the page goes by the hero, not the word: the Tinkerer's and the Brawler's words swapped in the table, their pages swap ---
+	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
 	var was_t: String = str(CW.T()["of"]["tinkerer"])
 	var was_b: String = str(CW.T()["of"]["brawler"])
 	CW.T()["of"]["tinkerer"] = was_b
@@ -222,12 +250,16 @@ func run(main, hero, d: String) -> void:
 	CW.bought = none
 	loot._know("hexing")["found"] = false
 	var LT: Dictionary = await _topen(ts, ctl, "")
-	await _tpic(ts, "title_before_none_bought")
+	await _tpic(ts, "title_today_none_bought")
 	var t_off: bool = LT["pages"] == game_pages and (LT["pages"][ctl]["words"] as Array).has("hexing")
-	CW.bought = warlock
-	loot._know("hexing")["found"] = true
+	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
+	for w in words:
+		loot._know(w)["found"] = true
 	LT = await _topen(ts, ctl, "hexing")
-	await _tpic(ts, "title_before_warlock_bought")
+	await _tpic(ts, "title_today_all_bought")
+	for w in words.filter(func(x): return x != "hexing"):
+		loot._know(w)["found"] = false
+	CW.bought = warlock
 	_line(t_off and LT["pages"] == game_pages and LT["open"] == "hexing", "START SCREEN, OFF: the game's pages, Hexing a \"? ? ?\" on %s to one who has not found it, its page once found" % ctl_name)
 	CW.set_lexicon_own(true)
 	CW.bought = none
@@ -251,7 +283,7 @@ func run(main, hero, d: String) -> void:
 		await _tpic(ts, "title_after_all_bought_%s" % w)
 		t_all = t_all and LT["open"] == w and LT["pages"] == inv._lx_pages()
 	_line(t_all and CW.lex_total(ts._found) == inv._lx_total() and CW.lex_found_count(ts._found) == CW.lex_found_count(inv._lx_found),
-		"START SCREEN, ON, all three bought: the town's pages (Smoking on %s, Charging on %s), each its page; %d of %d found, as the town's" % [CW.LEX_PAGE["tinkerer"], CW.LEX_PAGE["brawler"], CW.lex_found_count(ts._found), CW.lex_total(ts._found)])
+		"START SCREEN, ON, all three bought: the town's pages (%s on %s, %s on %s), each its page; %d of %d found, as the town's" % [str(CW.table()["tinkerer"]).capitalize(), CW.LEX_PAGE["tinkerer"], str(CW.table()["brawler"]).capitalize(), CW.LEX_PAGE["brawler"], CW.lex_found_count(ts._found), CW.lex_total(ts._found)])
 	ts.lex_open = false
 	M._title_down()
 	await _tframes(null, 3)

@@ -16,15 +16,20 @@ code in `class_words.gd` (`lex_hidden`, `lex_pages`, `lex_total`, `lex_found_cou
 
 ## A page for Smoking and Charging (proposed, for his yes)
 
-Today the game puts Smoking and Charging on no page at all, even for a player who has bought their
-hero. With the switch on, each stands on a page chosen by what it does. The page goes with the
-hero, not the word, so the Brawler's Finisher will stand where Charging stands.
+Today the game puts the Tinkerer's and the Brawler's words on no page at all, even for a player who
+has bought their hero. With the switch on, each stands on a page chosen by what it does. The page
+goes with the hero, not the word: since 15 Dec the Brawler's word is Finisher (main 212f31cdd), and
+it stands on STRIKE as Charging would have.
 
 | hero | word | page | why |
 | --- | --- | --- | --- |
 | Warlock | Hexing | CONTROL | already there in the game's own pages |
 | Tinkerer | Smoking | CONTROL | it lays Smoke on the foe, who loses sight of you and misses, as Binding and Hexing rule the foe |
-| Brawler | Charging (Finisher to come) | STRIKE | it changes how the blow lands, a lunge then a harder hit, as Heavy and Piercing do |
+| Brawler | Finisher (was Charging) | STRIKE | it changes how the blow lands (Charging: a lunge then a harder hit; Finisher: every third blow again), as Heavy and Piercing do |
+
+CHARGING, HELD BACK since 15 Dec (nobody is given it or finds it): not in the Lexicon and not
+counted, unless this save has found it (an old save's copy); then it stands on STRIKE, the page of
+the hero whose word the word file first made it, and counts as any found word (lx_08).
 
 ## What is counted (switch on)
 
@@ -36,22 +41,29 @@ hero, not the word, so the Brawler's Finisher will stand where Charging stands.
 | has bought the hero and found it | | its page | yes |
 
 So, the words to find: 32 with none bought (the game's 33 less Hexing), 33 with the Warlock bought
-(as today), 35 with all three bought (Smoking and Charging added). Off: 33, as today.
+(as today), 35 with all three bought (Smoking and Finisher added), 36 if an old save also holds
+Charging. Off: 33, as today.
 
-## Pictures (phone size 1266x585, touch)
+## Pictures (phone size 1266x585, touch, main's defaults)
+
+`for_him.jpg`: the sheet for him, the town's Lexicon, TODAY above and AFTER below.
 
 | picture | what |
 | --- | --- |
-| lx_01 | town, before: none bought, CONTROL, Hexing a "?" (6 of 33) |
-| lx_02 | town, before: the Warlock bought, Hexing's page |
+| lx_01 | town, today: none bought, CONTROL, Hexing a "?" (6 of 33) |
+| lx_02 | town, today: all three bought, Hexing's page; Smoking and Finisher on no page (7 of 33) |
 | lx_03 | town, after: none bought, CONTROL, Hexing's "?" gone (6 of 32) |
-| lx_04 | town, after: the Warlock bought, as today |
-| lx_05 to lx_07 | town, after: all three bought, Hexing and Smoking on CONTROL, Charging on STRIKE (9 of 35) |
-| lx_08 to lx_14 | the start screen's Lexicon, the same seven |
+| lx_04 | town, after: the Warlock bought, as today (7 of 33) |
+| lx_05 to lx_07 | town, after: all three bought, Hexing and Smoking on CONTROL, Finisher on STRIKE (9 of 35) |
+| lx_08 | town, after: all three bought and an old save's Charging, on STRIKE (8 of 36) |
+| lx_09 to lx_15 | the start screen's Lexicon: today (none; all three), after (none; the Warlock; all three) |
 
 ## What I am not sure of
 
 - The two pages (CONTROL, STRIKE) are my proposal.
-- STRIKE now holds ten words. It fits at the phone's size lying down (pictures); upright not pictured.
+- STRIKE now holds ten words (eleven with an old Charging). It fits at the phone's size lying down
+  (pictures); upright not pictured.
+- The sheet: AFTER has four panels (all three bought needs two pages, CONTROL and STRIKE), laid two
+  by two so each can be read; TODAY one row of two.
 - A word found in an old save without the hero bought is shown and counted (the dispatcher's
   reading of his word).

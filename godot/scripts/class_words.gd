@@ -58,7 +58,21 @@ static func on() -> bool:
 static func T() -> Dictionary:
 	if _t.is_empty():
 		_t = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		# (FINISHER, the Brawler's word with his combos on (heroes/brawler5.gd): given on buying him in Charging's place, Charging held
+		# back (held_back); off, Finisher is nowhere in the game: its entries taken out as the file is read)
+		if B5.on():
+			_t["of"]["brawler"] = "finisher"
+		else:
+			for k in ["words", "page", "imbueLike", "color", "ramp", "glyph", "hud", "quips"]:
+				(_t[k] as Dictionary).erase("finisher")
 	return _t
+
+
+## (THE BRAWLER'S COMBOS: Finisher's switch)
+const B5 := preload("res://scripts/heroes/brawler5.gd")
+## (FINISHER's numbers)
+static func FIN() -> Dictionary:
+	return T()["finish"]
 
 
 ## The hero -> word table.
@@ -174,7 +188,13 @@ static func set_owners_only(v: bool) -> void:
 ## The game's own words this player may not be given: an owners'-only word whose hero he has not bought.
 static func held_back() -> Array:
 	var out: Array = []
-	if not on() or not owners_only_on():
+	if not on():
+		return out
+	# (CHARGING HELD BACK with the Brawler's combos on: his words, 15 Dec 2026, “Hold onto it, maybe we’ll add it in later.  Maybe it
+	# makes sense on one of the other new characters”: nobody is given it and nobody finds it; all of it stays in the game)
+	if B5.on():
+		out.append("charging")
+	if not owners_only_on():
 		return out
 	var only: Array = T().get("ownersOnly", [])
 	for c in table():
@@ -218,6 +238,10 @@ static func _made_with(w: String, b: String) -> bool:
 static func lays_refused(w: String) -> String:
 	if not withheld(w):
 		return ""
+	# (CHARGING HELD BACK with the Brawler's combos on: no new Charging melded, by an owner either; what is made already is kept.
+	# The words are a placeholder for his yes: heroes/brawler5.gd BENCH)
+	if B5.on() and _made_with(w, "charging"):
+		return B5.BENCH
 	for c in table():
 		var b := str(table()[c])
 		if held_back().has(b) and _made_with(w, b):
@@ -296,6 +320,19 @@ static func lex_hidden(w: String, found: Callable) -> bool:
 const LEX_PAGE := {"tinkerer": "CONTROL", "brawler": "STRIKE"}
 
 
+## The hero whose word `w` was in class_words.json's own table, as the file has it (before the Brawler's combos put Finisher in
+## Charging's place), or "".
+static var _file_of := {}
+static func _file_hero_of(w: String) -> String:
+	if _file_of.is_empty():
+		var raw = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		_file_of = raw.get("of", {}) if raw is Dictionary else {}
+	for c in _file_of:
+		if str(_file_of[c]) == w:
+			return str(c)
+	return ""
+
+
 ## The Lexicon's pages: the game's, with each paid hero's word they lack laid on its page (LEX_PAGE), less the words hidden
 ## (lex_hidden). Off: the game's.
 static func lex_pages(found: Callable) -> Array:
@@ -314,6 +351,18 @@ static func lex_pages(found: Callable) -> Array:
 			if not laid.has(LEX_PAGE[c]):
 				laid[LEX_PAGE[c]] = []
 			laid[LEX_PAGE[c]].append(w)
+	# (a word held back, no hero's now (Charging, with the Brawler's combos on): in the Lexicon only once this save has found it, an
+	# old save's copy, on the page of the hero whose word the file first made it; never counted while not found)
+	for w in held_back():
+		if all_words().has(w) or on_pages.has(w) or not Words.data()["words"].has(w) or not bool(found.call(w)):
+			continue
+		var pg := str(LEX_PAGE.get(_file_hero_of(w), ""))
+		if pg == "":
+			continue
+		if not laid.has(pg):
+			laid[pg] = []
+		if not (laid[pg] as Array).has(w):
+			laid[pg].append(w)
 	var out: Array = []
 	for p in pages:
 		var ws: Array = (p["words"] as Array) + laid.get(str(p["name"]), [])
@@ -364,7 +413,7 @@ static func add_to(D: Dictionary) -> void:
 		D["melds"]["attr"][id] = t["words"][id]["attr"]
 		if D.has("page"):
 			D["page"][id] = t["page"][id]
-	D["classWords"] = {"smoke": t["smoke"], "charge": t["charge"]}
+	D["classWords"] = {"smoke": t["smoke"], "charge": t["charge"], "finish": t["finish"]}
 
 
 ## Into the HUD's tables (hud.json): each one's colour, its names on a move, what it grows with.
@@ -599,6 +648,14 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	if has.call(behind, "smoking"):
 		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
 		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
+	# (FINISHER, with the Brawler's combos on: in front, every third use lands again; behind, every third use the harder)
+	if B5.on() and has.call(front, "finisher"):
+		var Fn: Dictionary = T()["finish"]
+		r["finisher"] = minf(float(Fn["againMost"]), float(Fn["again"]) + float(Fn["againGrow"]) * grows_by.call(front, "finisher"))
+		lines.append("Finisher: every third use lands again at once, for %s damage." % _p(r["finisher"]))
+	if B5.on() and has.call(behind, "finisher"):
+		r["finishing"] = float(T()["finish"]["more"])
+		lines.append("of Finishing: every third use deals %s more damage." % _p(r["finishing"]))
 	if has.call(behind, "charging"):
 		r["unstoppable"] = float(C["unstoppable"])
 		lines.append("of the Unstoppable: each use makes you Unstoppable for %s s: you cannot be knocked back, slowed or stopped, and take %s less damage." % [_n(C["unstoppable"]), _p(C["less"])])
@@ -628,6 +685,15 @@ var _shrug_again := 0.0
 ## (the last lunge: {from, to, t}; and the move whose blow is the harder for it, till when)
 var lunge := {}
 var charged := {}
+## (FINISHER: each move's uses counted, whether its third's hits are Finisher's, and a hit landing again now (not again on itself);
+## a monster's blows counted)
+var fin_n := {}
+var fin_live := {}
+## (the repeats that have landed, all told: the checks')
+var fin_landed := 0
+## (a hit whose Finisher was settled when it was made, not as it lands: the Golem's blows, heroes/tinkerer.gd; null: the use's)
+var fin_force = null
+var _fin_busy := false
 ## (a monster's Smoking on him: the vignette's time)
 var blind_t := 0.0
 var _blind_again := 0.0
@@ -709,9 +775,30 @@ func shrug() -> void:
 
 ## (hero.gd hit_monster) How much harder a hit of move `i` is: the move just lunged 2 tiles or more.
 func hit_k(i: int) -> float:
+	var k := 1.0
+	# (FINISHER behind: the third use's hits the harder)
+	if _live(i) and not _fin_busy:
+		k *= 1.0 + float(hero.loadout.r(i).get("finishing", 0.0))
 	if charged.has(i) and clock <= float(charged[i]["until"]):
-		return 1.0 + float(charged[i]["k"])
-	return 1.0
+		return k * (1.0 + float(charged[i]["k"]))
+	return k
+
+
+## (hero.gd hit_monster) FINISHER in front: a hit of a move's third use lands again a moment after, for its share (not itself again).
+func fin_again(m, i: int, frac: float, quiet: bool) -> void:
+	if _fin_busy or not _live(i):
+		return
+	var again := float(hero.loadout.r(i).get("finisher", 0.0))
+	if again <= 0.0:
+		return
+	hero._after(float(T()["finish"]["after"]), func() -> void:
+		if not is_instance_valid(m) or m.dead:
+			return
+		_fin_busy = true
+		hero.hit_monster(m, i, frac * again, quiet)
+		_fin_busy = false
+		fin_landed += 1
+		hero._tell({"t": "text", "x": m.world.x, "y": m.world.y - 0.8, "text": "FINISHER", "color": "#9ff6ff"}))
 
 
 ## (hero.gd hit_monster) THE CLASS MELDS: how much harder a hit of move `i` on `m` is, of their twists (1 with them off).
@@ -761,6 +848,33 @@ func wake(i: int, at: Vector2, rad: float) -> void:
 		cm.laid(i, clouds[-1], true)
 	hero._tell({"t": "cwCloud", "x": at.x, "y": at.y, "r": R})
 	hero.sfx.play_new_gap("smoke_cloud", 0.3, -3.0)
+
+
+## (hero.gd _cast, before its hits land) FINISHER: the uses of each move counted, his own (not echoes); the third's hits Finisher's,
+## till the next use (not the Brawler's: his row is his own, heroes/brawler5.gd).
+func cast(i: int) -> void:
+	var r: Dictionary = hero.loadout.r(i)
+	if hero.cls != "brawler" and (float(r.get("finisher", 0.0)) > 0.0 or float(r.get("finishing", 0.0)) > 0.0):
+		fin_n[i] = int(fin_n.get(i, 0)) + 1
+		fin_live[i] = int(fin_n[i]) % 3 == 0
+	else:
+		fin_live[i] = false
+
+
+## (FINISHER) Whether a hit of move `i` now is a third's: as settled when it was made (fin_force), else its use's.
+func _live(i: int) -> bool:
+	return bool(fin_force) if fin_force != null else bool(fin_live.get(i, false))
+
+
+## (heroes/tinkerer.gd, heroes/ranger.gd) FINISHER on what strikes after the use that made it: the Golem's own blows, counted each as
+## it is made (not her whistles); the Ranger's traps, each as it goes off: whether this one is a third's, its hits landing again.
+func blow(i: int, what := "golem") -> bool:
+	var r: Dictionary = hero.loadout.r(i)
+	if float(r.get("finisher", 0.0)) <= 0.0 and float(r.get("finishing", 0.0)) <= 0.0:
+		return false
+	var key := "%s%d" % [what, i]
+	fin_n[key] = int(fin_n.get(key, 0)) + 1
+	return int(fin_n[key]) % 3 == 0
 
 
 ## (hero.gd _boons) A use of move `i`: Charging behind, the Unstoppable: 2 s of it (its sound the batch's `momentum_on`: a
@@ -874,6 +988,17 @@ func misses(src) -> bool:
 func on_blow(k: Callable, src = null, dmg := 0.0) -> void:
 	if not on():
 		return
+	# (FINISHER on a monster: every third blow it lands, lands again)
+	if B5.on() and k.call("finisher") > 0.0 and src != null and is_instance_valid(src) and not _fin_busy:
+		var nb := int(src.get_meta("fin_n", 0)) + 1
+		src.set_meta("fin_n", nb)
+		if nb % 3 == 0 and dmg > 0.0:
+			hero._after(float(T()["finish"]["after"]), func() -> void:
+				if not hero.alive:
+					return
+				_fin_busy = true
+				hero.hurt(dmg)
+				_fin_busy = false)
 	var now := false
 	if k.call("smoking") > 0.0:
 		if blind_t <= 0.0 and _blind_again <= 0.0:

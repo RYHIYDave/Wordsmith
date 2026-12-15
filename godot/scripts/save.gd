@@ -42,7 +42,7 @@ static func each_on(main) -> bool:
 
 ## A saved hero's line, in the start screen's CONTINUE words, his class's name left off: "level 7, dungeon 3, Hardcore".
 static func line_of(run: Dictionary) -> String:
-	return "level %d, dungeon %d%s" % [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""]
+	return preload("res://scripts/phone_words.gd").f("level %d, dungeon %d%s", [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""])
 
 
 ## THE SECOND SLOTS LATER (words.gd SLOTS_LATER; the Story's words, docs/story/slot_moment.md part 2): what he is told once, as he
@@ -153,6 +153,9 @@ static func run_of(main) -> Dictionary:
 		run["talents"] = h.talents.duplicate()
 	if not h.picks.is_empty():
 		run["picks"] = h.picks.duplicate()
+	# (THE BRAWLER'S COMBOS: his save mended once, heroes/brawler5.gd mend_save)
+	if h.cls == "brawler" and preload("res://scripts/heroes/brawler5.gd").on():
+		run["b5Mended"] = true
 	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: the Armourer's and the Mystic's shelves as they stand, what he bought gone, and
 	# when they were stocked, so that closing the app gives back the same shelves and never new ones)
 	if loot.VENDOR_REFRESH and int(loot.stocked.get("level", 0)) > 0:
@@ -346,6 +349,7 @@ static func _num(v, d: float) -> float:
 
 ## The Lexicon and the stash put back (cleanMeta).
 static func restore_meta(main, m: Dictionary) -> void:
+	preload("res://scripts/heroes/brawler5.gd").rename_pieces(m)
 	var loot = main.loot
 	if m.get("known") is Dictionary:
 		loot.known = m["known"]
@@ -397,6 +401,8 @@ static func melded_before(loot, s: Dictionary) -> bool:
 
 ## The run put back (game.ts restore), before his town is laid out.
 static func restore_run(main, s: Dictionary) -> void:
+	# (THE BRAWLER'S COMBOS: a Fourth Globe he holds named The Hat Trick, heroes/brawler5.gd)
+	preload("res://scripts/heroes/brawler5.gd").rename_pieces(s)
 	var loot = main.loot
 	var h = main.hero
 	var q = main.quest610

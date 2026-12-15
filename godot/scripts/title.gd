@@ -281,7 +281,7 @@ func _items() -> Array:
 			["audio", "AUDIO", "", false, false] if AudioOpts.AUDIO_OPTIONS else ["mute", "SOUND: OFF" if AudioServer.is_bus_mute(0) else "SOUND: ON", "", false, false],
 			# (ABILITIES: COOLDOWNS or MANA: gone at his word, “Mana option should go”: loot.gd set_limit)
 			["vibrate", "VIBRATION: ON" if AudioOpts.HitBuzz.on else "VIBRATION: OFF", "", false, false],
-		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + [
+		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + ([["sides", main._touch.sides_label(), "", false, false]] if _finger() and main._touch.sides_on() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
 		] + ([] if level_select_hidden(main) else [["floors", "LEVEL SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
@@ -433,6 +433,9 @@ func _pressed(id: String) -> void:
 			AudioOpts.save()
 		"aim":
 			main._touch.flip_aim()
+		"sides":
+			# (THE SIDES' OPTION: which thumb moves him: touch.gd flip_sides)
+			main._touch.flip_sides()
 		"turn":
 			main.flip_turn()
 		"guide":
@@ -1050,7 +1053,7 @@ func _draw_lex() -> void:
 		_text(ci, "No word of this page found yet.", L["pageX"], L["pageY"] + 2.0, T["dim"])
 	else:
 		var y: float = L["pageY"] + 2.0
-		for row in PF.wrap("No word found yet. The first lies in a satchel, half way through the first dungeon.", L["pageW"]):
+		for row in PF.wrap(preload("res://scripts/phone_words.gd").f("No word found yet. The first lies in a satchel, half way through the first dungeon."), L["pageW"]):
 			_text(ci, row, L["pageX"], y, T["dim"])
 			y += 9.0
 	# the strip: words kept in the book between heroes

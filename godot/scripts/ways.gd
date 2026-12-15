@@ -408,7 +408,7 @@ func _go() -> void:
 		if main.loot.meld == "open" and main.way_depth < 6:
 			main.way_depth = 6
 			main.unbar_due = true
-		main.loot.say("%s cleared" % str(map.title.get("level", "")), good)
+		main.loot.say("%s cleared" % preload("res://scripts/phone_words.gd").place_of(map.title), good)
 		# (NIGHT, night.gd: up into the morning)
 		main.loot.morning = true
 		main.go_to("town", "cage")
@@ -418,13 +418,13 @@ func _go() -> void:
 		main.loot.cleared = maxi(int(main.loot.cleared), n)
 		if sfx != null:
 			sfx.play("portal")
-		main.loot.say("%s cleared." % str(map.title.get("level", "")), good)
+		main.loot.say("%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title), good)
 		main.loot.say(main.quest1620._t("towerShut"), main.quest1620.MSG_QUEST)
 		main.go_to(main.home_place(), "start")
 	elif (way_kind() == "onward" or way_kind() == "plain") and (n == 10 or n == 15 or not main.has_floor(n + 1)):
 		# (game.ts takeWay 'on' from the Fen: the siege broken, in through the gate; from the fifteenth, the Great Library, home too
 		# (HIGH_CITY, on as the game starts): the stolen words flying home, the High City's gates shut)
-		var line := "%s cleared." % str(map.title.get("level", ""))
+		var line := "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
 		if n == 10:
 			line += " The siege is broken."
 		elif n == 15:

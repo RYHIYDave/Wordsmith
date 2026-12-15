@@ -102,16 +102,22 @@ has which are in and which are not, and why.
 | 1 to 5 | Warden, Headsman, Ossuary Amalgamation, Chained One, Fleshmancer | yes | |
 | 6 | The Unfinished | yes | |
 | 7 | The Carrion Queen | yes | (first she met him at once as he woke: the spot was 10 tiles from her place but inside her ground; now kept out of every boss's ground) |
-| 8 | The Cantor | **no** | his floor is crowded: no spot within 60 steps where nothing of the floor's wakes to him; nine were up within 0.6 s |
+| 8 | The Cantor | yes | his floor is crowded round his ground: no spot near him where nothing of the floor's wakes to him, so he wakes back along the way he came (the nearest such spot he stood on, however far; in the check, 293 tiles back) |
 | 9 | The Hollow Stag | yes | |
 | 9 | The Troll Chieftain, the Mist Wolf (side bosses) | **no** | elites of the floor, each fought in his lair: a fall there is an ordinary fall; not built |
-| 10 | The Drowned Eye | **no** | his fight is a script of its own (colossus_fight.gd: phases, arms, the obelisks' ward) on his stone; remaking him does not reset it. F10_GATE is not on main, so the causeway's near end was not built either |
+| 10 | The Drowned Eye | yes | his fight begun as his ground is come into (act1/stone.gd _meet) or as he is carried over; he wakes on the causeway's deck 1.5 tiles out from its gateway (F10_GATE on), or beside the landing (off), not on the stone. Made again, his fight is new (colossus_fight.gd made afresh with him: its phases, his arms, his death's mark); his arms taken off; the cult's obelisks unlit, the ward-stone's pieces set in them back in hand; the going-over armed again. His ground counts as come into (no second roar as he wakes in it), as it was when he first stood there (`strip/bossretry_eye_woken.png`, `strip/bossretry_eye_again.png`) |
 | 11, 12 | The Crier, the Rat King | yes | |
 | 13 | The Scraper and the Quill | yes | both made again whole, whichever had fallen (`strip/bossretry_pair_again.png`) |
 | 14, 15, 16 | The Physician, the Censor, the Princess | yes | |
 | 17, 18 | The Prince, the Gilded Queen | yes | |
-| 19 | The Gilded King | **no** | as the Cantor: his floor is crowded; six up within 0.6 s |
+| 19 | The Gilded King | yes | as the Cantor: back along the way he came (in the check, 92 tiles back) |
 | 20 | The Moth | yes | the tower's top: her fight begins as the trapdoor slams; he wakes below, before the stair; the trapdoor open again (`strip/bossretry_moth_woken.png`) |
+
+| Endless | The Warped Wordsmith (the bottom of the shaft) | **no, by his rule** | the bottom of the shaft is an endless level (main.gd go_final); a death there is the hero's end, Normal or Hardcore, his pick of 20 Oct 2026 (“The hero too”). With BOSS_RETRY on that is unchanged: checked, YOU DIED, “New run” |
+
+**The way he came.** While he walks a floor out of a boss's fight, the spots he stands on with nothing near enough to wake to him
+are kept (one a second, 3 tiles apart, the last 80). Where no spot near the boss is clear, he wakes at the newest of them that is
+still clear; with none, the spot nearest the boss that was looked at.
 
 ## Phase 1, built here
 

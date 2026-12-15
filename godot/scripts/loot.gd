@@ -562,6 +562,11 @@ func _ready() -> void:
 	_depths = data.get("split", {}).get("depths", [])
 	_full_rares = data.get("fullRares", {})
 	_uniques = data.get("uniques", {})
+	# (THE BRAWLER'S COMBOS: the Fourth Globe named The Hat Trick, heroes/brawler5.gd)
+	if preload("res://scripts/heroes/brawler5.gd").on():
+		if _uniques.get("defs", {}).has("fourthglobe"):
+			_uniques["defs"]["fourthglobe"]["name"] = preload("res://scripts/heroes/brawler5.gd").PIECE_NAME
+		preload("res://scripts/heroes/brawler5.gd").rename_pieces(_uniques.get("pieces", {}))
 	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE: unique_texts.gd reads the tune its numbers come from)
 	preload("res://scripts/unique_texts.gd").D = _uniques
 	_value = data.get("value", {})

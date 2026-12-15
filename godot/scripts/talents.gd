@@ -391,9 +391,12 @@ static func tree(cls: String) -> Dictionary:
 ## Stiff Jab, and his talents' cards bent to fit; made once.
 const B2 := preload("res://scripts/heroes/brawler2.gd")
 static var _b2_tree := {}
+static var _b2_b5 = null
 static func _brawler2() -> Dictionary:
-	if not _b2_tree.is_empty():
+	# (THE BRAWLER'S COMBOS: made again when its switch is thrown)
+	if not _b2_tree.is_empty() and _b2_b5 == B5.on():
 		return _b2_tree
+	_b2_b5 = B5.on()
 	var t: Dictionary = (D["trees"]["brawler"] as Dictionary).duplicate(true)
 	var by := {}
 	for x in t["talents"]:
@@ -429,8 +432,27 @@ static func _brawler2() -> Dictionary:
 		var room: Array = (t["room"] as Array).duplicate()
 		room[3] = maxf(float(room[3]), B3.ROOM_FOOT)
 		t["room"] = room
+	# (THE BRAWLER'S COMBOS, heroes/brawler5.gd on: the third hit's four stones, in pairs, and his cards without globes)
+	if B5.on():
+		for id in B5.NODES:
+			var N: Dictionary = B5.NODES[id]
+			var from: Array = N["from"]
+			var n: Dictionary = (by[from[0]] as Dictionary).duplicate(true)
+			n.merge({"id": id, "name": N["name"], "text": N["text"], "path": N["path"], "at": N["at"], "from": from.duplicate(),
+				"joined": from.duplicate(), "big": N["big"], "word": null, "pick": null, "remade": false, "works": true}, true)
+			n.erase("rune")
+			(t["talents"] as Array).append(n)
+			for f in from:
+				(by[f]["joined"] as Array).append(id)
+		for x in t["talents"]:
+			if B5.TEXT.has(x["id"]):
+				x["text"] = B5.TEXT[x["id"]]
+			if B5.TALENT_NAMES.has(x["id"]):
+				x["name"] = B5.TALENT_NAMES[x["id"]]
+		# (the page's heading: no globes)
+		t["shape"] = B5.SHAPE
 	# (THE GLOBE COMBO, heroes/brawler4.gd on: his cards as the globes fill now)
-	if B4.on:
+	elif B4.on:
 		for x in t["talents"]:
 			if B4.TEXT.has(x["id"]):
 				x["text"] = B4.TEXT[x["id"]]
@@ -442,6 +464,8 @@ static func _brawler2() -> Dictionary:
 const B3 := preload("res://scripts/heroes/brawler3.gd")
 ## THE GLOBE COMBO (heroes/brawler4.gd)
 const B4 := preload("res://scripts/heroes/brawler4.gd")
+## THE BRAWLER'S COMBOS (heroes/brawler5.gd)
+const B5 := preload("res://scripts/heroes/brawler5.gd")
 
 
 ## (THE BRAWLER REMADE) Whether the other side of his fork is taken: only one of Quick Hands and Heavy Hands.
@@ -456,6 +480,11 @@ static func _fork_other(cls: String, id: String, taken: Array) -> bool:
 		return false
 	# (THE BRAWLER'S BUILDS: his stances, only one of the three)
 	var group: Array = B2.FORK.keys() if B2.FORK.has(id) else (B3.STANCES if B3.on and B3.STANCES.has(id) else [])
+	# (THE BRAWLER'S COMBOS: the third hit's pairs, only one of each)
+	if B5.on():
+		for p in B5.PAIRS:
+			if p.has(id):
+				group = p
 	for o in group:
 		if o != id and taken.has(o):
 			return true
@@ -472,7 +501,7 @@ static func of(cls: String, id: String) -> Dictionary:
 static func ported(cls: String, id: String) -> bool:
 	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
 		return true
-	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)))) \
+	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)) or (B5.on() and B5.NODES.has(id)))) \
 		or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id))
 
 
@@ -594,6 +623,10 @@ static func take_problem(cls: String, level: int, taken: Array, id: String) -> S
 	if not _way_open(t, taken):
 		return "Take one joined to it first"
 	if _fork_other(cls, id, taken):
+		if B5.on():
+			for p in B5.PAIRS:
+				if p.has(id):
+					return "%s or %s: only one" % [of(cls, p[0])["name"], of(cls, p[1])["name"]]
 		return "One stance only" if B3.STANCES.has(id) else ("Contraption or Coin Toss: only one" if TB.ONE_TAP.has(id) else "Quick Hands or Heavy Hands: only one")
 	var out := swap_out(cls, taken, id)
 	if out.begins_with("!"):

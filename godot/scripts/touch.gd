@@ -25,6 +25,7 @@ const Iso := preload("res://scripts/iso.gd")
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
+const Thumbs := preload("res://scripts/thumbs.gd")
 
 const STICK_RADIUS := 26.0
 const TAP_MOVE := 10.0
@@ -43,6 +44,19 @@ const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "f
 const SPOT_SIZE := {"way": [24, 26], "body": [22, 20], "wordsmith": [18, 54], "armourer": [18, 54], "mystic": [34, 40], "lexicon": [18, 44],
 	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62]}
 const KEEP := "user://touch.cfg"
+## SWAP SIDES (his idea, 15 Dec 2026: “In the options, I need a toggle or control option so that you can control the character on the
+## right side of the screen and tap on the left.”): MOVE: LEFT THUMB (as ever) or MOVE: RIGHT THUMB, the player's pick in OPTIONS and
+## on the pause panel, kept with the device as ATTACKS is. Turned, the stick lands on the right 40% and the taps, holds and swipes are
+## the left thumb's; what stands by a thumb goes with it (hud.gd: the flask and the swipe's button change sides), and the lesson's and
+## the pause panel's words say the right thumb moves. ONE HAND: one thumb is both, so nothing of it changes there. With a mouse or a
+## pad nothing changes. The whole of it behind SWAP_SIDES (off: no row, the sides as ever whatever touch.cfg holds). ON since 15
+## Dec 2026: shown the option's pictures (OPTIONS, the pause panel, a fight with the sides turned) and asked whether it should go
+## into that evening's update, his pick: “Yes, tonight (Recommended)”. The game still begins with MOVE: LEFT THUMB.
+## `--swapsides=0/1` turns the switch for a run, `--movethumb=right/left` the option itself (both through main._arg).
+static var SWAP_SIDES := true
+const SIDES_LABEL := {false: "MOVE: LEFT THUMB", true: "MOVE: RIGHT THUMB"}
+## (the option, kept: whether the right thumb moves him)
+var right_move := false
 ## AUTO AIM WITH A MOUSE (his words, 27 Nov 2026, playing on his computer: “and no options for targetting like auto aim”): the pause
 ## panel's ATTACKS switch on a computer too, two ways: WHERE YOU POINT (the mouse, as before) or AUTO AIM (each blow at the enemy the
 ## aim help locks onto, as on a phone, the gold ring round it; none locked, the mouse). Kept with the device.
@@ -97,6 +111,7 @@ func _ready() -> void:
 		mode = "auto"
 	if cf.load(KEEP) == OK:
 		mouse_aim = str(cf.get_value("mouse", "aim", "point"))
+		right_move = bool(cf.get_value("touch", "move_right", false))
 	if not MOUSE_LABEL.has(mouse_aim):
 		mouse_aim = "point"
 
@@ -118,6 +133,43 @@ func set_mode(m: String) -> void:
 
 func label() -> String:
 	return LABEL[mode]
+
+
+## Whether the sides' option is there to be picked (SWAP_SIDES; `--swapsides=0/1`).
+func sides_on() -> bool:
+	if main != null and main.has_method("_arg") and main._arg("swapsides") != "":
+		return main._arg("swapsides") == "1"
+	return SWAP_SIDES
+
+
+## Whether the sides are swapped now: the right thumb moves him, the left one attacks (fingers only; never in ONE HAND, where one
+## thumb is both).
+func swapped() -> bool:
+	if not sides_on() or mode == "one":
+		return false
+	if main != null and main.has_method("_arg") and main._arg("movethumb") != "":
+		return main._arg("movethumb") == "right"
+	return right_move
+
+
+## The option turned, kept with the device (OPTIONS, the pause panel).
+func flip_sides() -> void:
+	right_move = not right_move
+	_release_all()
+	var cf := ConfigFile.new()
+	cf.load(KEEP)
+	cf.set_value("touch", "move_right", right_move)
+	cf.save(KEEP)
+
+
+func sides_label() -> String:
+	return SIDES_LABEL[swapped()]
+
+
+## Whether a thumb put down at x (game pixels) is the stick's: the left 40% of the screen, or the right 40% with the sides swapped.
+func stick_side(x: float) -> bool:
+	var W: float = get_viewport_rect().size.x / 2.0
+	return x > W * 0.6 if swapped() else x < W * 0.4
 
 
 ## (AUTO AIM WITH A MOUSE) The pause panel's switch on a computer, kept with the device.
@@ -194,6 +246,13 @@ func _input(e: InputEvent) -> void:
 			on = true
 			# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: touch_grow.gd, TOUCH_GROW; inside a button drawn, as it is)
 			# (in play, a touch the game already claims (the small map, the HUD's own buttons) is never given elsewhere)
+			# (THUMBS CLEAR, thumbs.gd FLASK_STICK: a thumb put down on the flask is first the stick's (or ONE HAND's touch); let go as
+			# a tap it drinks, pushed it walks, resting it does nothing)
+			if _playing() and main._hud != null and main._hud.on_flask(p) and Thumbs.flask_stick(main):
+				_on_flask[e.index] = true
+				_down(e.index, p)
+				get_viewport().set_input_as_handled()
+				return
 			var at: Vector2 = e.position
 			if not (_playing() and _is_ui(p)):
 				at = TouchGrow.snap(main, e.position)
@@ -213,6 +272,11 @@ func _input(e: InputEvent) -> void:
 				return
 			_down(e.index, p)
 		else:
+			if _on_flask.has(e.index):
+				_on_flask.erase(e.index)
+				if _flask_tap(e.index):
+					get_viewport().set_input_as_handled()
+					return
 			if _ui.has(e.index):
 				if _ui[e.index] != null:
 					_mouse(e.position + _grown.get(e.index, Vector2.ZERO), false)
@@ -236,6 +300,34 @@ func _input(e: InputEvent) -> void:
 
 
 var _forwarding := false
+## (THUMBS CLEAR, FLASK_STICK: the fingers put down on the flask, till they are lifted)
+var _on_flask := {}
+
+
+## A finger put down on the flask, lifted: was it a tap (lifted soon, hardly moved)? Then the touch it began is called off (no step,
+## no touch on the world, no attack) and he drinks.
+func _flask_tap(id: int) -> bool:
+	var ms := 0
+	var moved := 99.0
+	if stick["active"] and id == int(stick["id"]):
+		ms = _now() - int(stick["t0"])
+		moved = float(stick["moved"])
+	elif aim["active"] and id == int(aim["id"]):
+		ms = _now() - int(aim["t0"])
+		moved = float(aim["moved"])
+	else:
+		return false
+	if moved >= TAP_MOVE or ms >= FLICK_MS:
+		return false
+	if stick["active"] and id == int(stick["id"]):
+		stick["active"] = false
+		stick["dx"] = 0.0
+		stick["dy"] = 0.0
+	else:
+		aim["active"] = false
+		aim["held"] = false
+	main._hud.drink()
+	return true
 ## (TOUCH_GROW: for each finger down, the offset its press was given by, kept till it is lifted)
 var _grown := {}
 
@@ -277,8 +369,7 @@ func _down(id: int, p: Vector2) -> void:
 			aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false,
 				"swiped": -1, "hist": [], "rest": -1, "sh": false}
 		return
-	var W: float = get_viewport_rect().size.x / 2.0
-	if p.x < W * 0.4 and not stick["active"]:
+	if stick_side(p.x) and not stick["active"]:
 		stick = {"active": true, "id": id, "ox": p.x, "oy": p.y, "dx": 0.0, "dy": 0.0, "t0": _now(), "moved": 0.0}
 	elif not aim["active"]:
 		aim = {"active": true, "id": id, "x": p.x, "y": p.y, "sx": p.x, "sy": p.y, "t0": _now(), "moved": 0.0, "held": false,
@@ -877,9 +968,9 @@ func _draw_screen(c: CanvasItem) -> void:
 		var V := view_size()
 		var white: Color = main._hud.P["white"] if main._hud != null else Color.WHITE
 		if q["kind"] == "stick" and not stick["active"]:
-			_ghost(c, tl, "stick", Vector2(roundf(V.x * 0.17), roundf(V.y * 0.62)), q["dir"], now, edge_hi, accent, edge, white)
+			_ghost(c, tl, "stick", Vector2(roundf(V.x * (0.83 if swapped() else 0.17)), roundf(V.y * 0.62)), q["dir"], now, edge_hi, accent, edge, white)
 		elif (q["kind"] == "flick" or q["kind"] == "flickhold") and not aim["active"]:
-			_ghost(c, tl, q["kind"], Vector2(roundf(V.x * 0.62), roundf(V.y * 0.6)), Vector2(1, 0), now, edge_hi, accent, edge, white)
+			_ghost(c, tl, q["kind"], Vector2(roundf(V.x * (0.38 if swapped() else 0.62)), roundf(V.y * 0.6)), Vector2(1, 0), now, edge_hi, accent, edge, white)
 		elif (q["kind"] == "tap" or q["kind"] == "hold") and not aim["active"]:
 			_ghost(c, tl, q["kind"], q["at"], Vector2.ZERO, now, edge_hi, accent, edge, white)
 	var hold := _hold_progress()
