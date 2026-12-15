@@ -12,7 +12,7 @@ design pages (below): the Moth's lines, the Censor's, the mystic's and the endin
 3. You break the siege, follow the stolen words through Vellum to the library, and bring down the Censor: his book bursts and
    the words fly home, all but its last chapter, torn out and carried up to the High City.
 4. There each royal had traded words away, and at the top of the Quiet Tower the last chapter names the Hush itself, the Moth;
-   she dies screaming, and across the whole city, high and low, people speak and sing again.
+   it dies screaming, and across the whole city, high and low, people speak and sing again.
 5. Past the end, a shaft goes on down, and at its bottom waits a wordsmith of the old order, warped by the deepest words.
 
 ## What it is drawn from: your own words
@@ -108,11 +108,11 @@ YOURS (the High City page), NOT YET IN THE GAME: the Order stole words in the lo
 Hush grew fat on them. No fork any more: your page already answers whose side the royals were on, and the King's *"See what I
 have done."* has its meaning there.
 
-### 7. The Moth, as she falls (1 line, new)
+### 7. The Moth, as it falls (1 line, new)
 
-The message lines, no voice. As she dies (she screams; the game already sends her swallowed words flying off over the top).
+The message lines, no voice. As it dies (it screams; the game already sends its swallowed words flying off over the top).
 
-> The Moth dies screaming, the first sound she ever made, and every word she swallowed flies home.
+> The Moth dies screaming, the first sound it ever made, and every word it swallowed flies home.
 
 YOURS (the High City page), NOT YET IN THE GAME.
 
@@ -185,7 +185,7 @@ Not part of the 17: news for you. Checked against each royal's death in the game
   only to the songbird once the armourer has mended it. So this is as you chose, not missing.
 - **The Censor:** the book bursting and the words flying home are shown; the torn-out last chapter is never said. Entry 5 is
   the line for it.
-- **The Moth:** her scream and her swallowed words flying home are shown (no words); entry 7 says it.
+- **The Moth:** its scream and its swallowed words flying home are shown (no words); entry 7 says it.
 
 All four of these pages were read here (the Hush page, the High City page, the Act 1 page and the floors 1 to 20 quest text);
 none of them says who the hero is or why they came, so that stays a NEW FACT. The Act 1 page says only that the cult's siege
@@ -215,7 +215,7 @@ Checked against main 6fc1ba2e. How text shows:
 | 4 | Way open, floors 11-15 | message lines | `ways.gd:52` HOME_OPEN, said at `main.gd:3330` for floors 10 to 15: keep floor 10's line, give 11 to 15 the new one (also the checks at `main.gd:9568`, `9760`) | 42 (today 46) |
 | 5 | The Censor's fall | message lines | `scripts/act2/censor.gd:766`, as the book bursts in `died` | 81 |
 | 6 | The Moth, on the Tower Top | message lines | `scripts/act3/moth.gd:255` `start` | 99 |
-| 7 | The Moth's fall | message lines | `scripts/act3/moth.gd:388` `died` | 96 |
+| 7 | The Moth's fall | message lines | `scripts/act3/moth.gd:388` `died` | 94 |
 | 8 | The ending | message lines | `ways.gd:427` (floor 20's "cleared"), before `main.gd:519` `open_endless` says ENDLESS_OPENS | 65, 72 |
 | 9 | The town after floor 20 | passing lines, voiced | `voices.json` `tags.lines` (one of six each), picked only once floor 20 is cleared | 30, 27, 27, 25 |
 | 10 | The first Tablet Shard | message lines | `shards.gd:127`, after its line, when n is 1 | 92 |
