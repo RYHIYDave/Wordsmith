@@ -31,6 +31,11 @@ static var SPLASH_FROM_BOOT := false
 const BOOT_AT := 1.8
 ## (the film's cream as it is drawn, boot.png's, project.godot's boot splash bg_color)
 const CREAM := Color(254.0 / 255.0, 243.0 / 255.0, 228.0 / 255.0)
+## (the film's edge, frame by frame, made from the film itself: assets/splash/splash_edge.gd, tools/splash_edge.py. ON, the margins
+## round the film are its own edge's colour at each moment: the cream until the doorway's navy fills the frame for good (Edge
+## NAVY_FROM; through the flight the edge sweeps over the house's strokes), then the navy darkening to the black at its end, a frame
+## ahead; read by the film's own clock, not from the picture)
+const Edge := preload("res://assets/splash/splash_edge.gd")
 ## how long the start screen takes to come up from black once the film is over
 const REVEAL := 1.3
 
@@ -87,6 +92,15 @@ func _fit() -> void:
 		k = vis.y / 9.0 if vis.x >= vis.y else vis.x / 16.0
 	_player.size = Vector2(16.0, 9.0) * k
 	_player.position = (vis - _player.size) / 2.0
+
+
+## (SPLASH_FROM_BOOT) The margins the film's own edge's colour at the moment it shows (Edge), until it is over.
+func _process(_dt: float) -> void:
+	if not SPLASH_FROM_BOOT or _over or _player == null or not _player.is_playing():
+		return
+	# (three frames ahead: the picture shown is that far on from the clock read here, as measured on the films of it)
+	var i := clampi(int(_player.stream_position * Edge.FPS) + 3, 0, Edge.FRAMES - 1)
+	_black.color = CREAM if i < Edge.NAVY_FROM else Color8(Edge.RGB[i * 3], Edge.RGB[i * 3 + 1], Edge.RGB[i * 3 + 2])
 
 
 func playing() -> bool:
