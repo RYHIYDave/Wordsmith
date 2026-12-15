@@ -75,23 +75,23 @@ const SHAPE := "punch, jump, kick"
 
 ## His talents' cards with this on: "globe" taken out of their words (the draft's (c)).
 const TEXT := {
-	"vquickhands": "Your punches wind up 30% faster: a new row follows the last at once. (Quick Hands or Heavy Hands: only one.)",
+	"vquickhands": "Your punches wind up 30% faster. (Quick Hands or Heavy Hands: only one.)",
 	"vflurry": "Your third punch is three very fast blows, each for 60% damage. (Uppercut or Flurry: only one.)",
-	"vknockdown": "Your third kick knocks enemies down: stunned for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
+	"vknockdown": "Your third punch staggers enemies: their attack is broken off and they are held a moment. Does not affect Bosses.",
 	"vlauncher": "Flying Hammerfist throws the enemies where you land into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
-	"vfirestarter": "Landing from a dodging jump makes your next hit the third of a row.",
-	"vmomentum": "A flying blow that lands makes your next hit the third of a row.",
-	"vfullset": "A jump straight after the third hit of a row: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vfirestarter": "Landing from a dodging jump makes your next hit the third of a combo.",
+	"vmomentum": "A flying blow that lands makes your next hit the third of a combo.",
+	"vfullset": "A jump straight after the third hit of a combo: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
 	"vhangtime": "You cannot be hurt in the air: every jump, every flying blow, and the Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
 	"vswitchkick": "HOLD right after a punch: the kick has a 50% shorter wind-up.",
-	"vcannonkick": "Your push kick (the second kick of a row) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
+	"vcannonkick": "Your push kick (the second kick of a combo) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
 }
 
 ## (what the bench says to a meld with Charging, held back: placeholder words for his yes)
 const BENCH := "Charging rests for now: it does not meld"
 
 ## (the line he is told once in town, his save mended: placeholder words for the story lane)
-const MENDED := "The Brawler fights in rows now: your talent points are back to spend."
+const MENDED := "Your Brawler has learned a new way to fight. Spend your talent points again."
 
 
 ## A SAVED BRAWLER (his pick, 15 Dec 2026: “Yes, build it as drafted (Recommended)”; the draft's Q5 and Q6), once, as his save is
@@ -128,8 +128,8 @@ static func mend_save(main, s: Dictionary) -> bool:
 
 ## THE PIECES' CARDS with this on (inventory.gd does_of). The Fourth Globe's name is still his to pick (proposed: NAMES).
 const CARDS := {
-	"fourthglobe": "Doubles Finisher: with Finisher in front of an attack, the last hit of every row lands three times; with of Finishing behind it, that hit deals twice the extra damage. On an attack without Finisher, nothing.",
-	"lastround": "SWIPE straight after the last hit of a row: your flying blow spends no jump.",
+	"fourthglobe": "Doubles Finisher: with Finisher in front of an attack, the last hit of every combo lands three times; with of Finishing behind it, that hit deals twice the extra damage. On an attack without Finisher, nothing.",
+	"lastround": "SWIPE straight after the last hit of a combo: your flying blow spends no jump.",
 }
 ## (three names for the Fourth Globe, for him to pick: its picture a wrapped fist with four bright beads over the knuckles; named as
 ## the Last Round, Hot Streak and Taped Knuckles are, the fight's own words)

@@ -33,6 +33,8 @@ var _held := false
 ## (his life kept full each frame: off for the monster's Finisher)
 ## (the most stun seen on the three, and whether a flying blow went as The Full Set's)
 var stun_most := 0.0
+## (the most of the game's ordinary stagger's wait seen on the three: monster.gd rare_stagger sets it, nothing else)
+var stag_most := 0.0
 var full_seen := false
 ## (the most Finisher's share seen on a hit of his)
 var fin_most := 0.0
@@ -76,6 +78,7 @@ func _tick() -> void:
 	for m in pack:
 		if is_instance_valid(m):
 			stun_most = maxf(stun_most, m.stun_t)
+			stag_most = maxf(stag_most, m.stagger_cd)
 	if K != null and not K.mv.is_empty():
 		if K.mv.get("full", false):
 			full_seen = true
@@ -118,6 +121,8 @@ func _open_way(at: Vector2) -> Vector2:
 func _put(m, at: Vector2) -> void:
 	m.world = at
 	m.stun_t = 0.0
+	m.stagger_t = 0.0
+	m.stagger_cd = 0.0
 	m.pop = 0.0
 	m.thrown = {}
 	m._place()
@@ -137,6 +142,7 @@ func _reset(a: float, b := 12.0) -> void:
 		K.r5_done = false
 		K.r5_primed = false
 	stun_most = 0.0
+	stag_most = 0.0
 	full_seen = false
 	fin_most = 0.0
 	first_hit = -1.0
@@ -355,14 +361,22 @@ func _tree() -> void:
 	_setw(0, "front", null)
 	_line(r == ["jab", "cross", "jab", "cross", "hook", "jab", "cross", "hook"], "Flurry with Finisher: the three fast blows go again: %s" % [r])
 	h.talents = []
-	await _row(["hold", "hold", "hold"])
-	var plain := stun_most
-	h.talents = ["vknockdown"]
-	await _row(["hold", "hold", "hold"])
-	var down := stun_most
 	await _row(["tap", "tap", "tap"])
-	var punched := stun_most
-	_line(down >= 1.5 and plain < 1.5 and punched < 1.5, "Knockdown: the third kick knocks down (stunned %.1f s; without it %.1f s; the third punch %.1f s)" % [down, plain, punched])
+	var plain := stag_most
+	await _row(["hold", "hold", "hold"])
+	var kicked0 := stag_most
+	h.talents = ["vknockdown"]
+	await _row(["tap", "tap", "tap"])
+	var punched := stag_most
+	var punched_stun := stun_most
+	await _row(["hold", "hold", "hold"])
+	var kicked := stag_most
+	var kicked_stun := stun_most
+	h.talents = ["vknockdown", "vflurry"]
+	await _row(["tap", "tap", "tap"])
+	var flurry := stag_most
+	_line(punched > 0.0 and plain == 0.0 and absf(kicked - kicked0) < 0.01 and punched_stun < 1.5 and kicked_stun < 1.5 and flurry > 0.0,
+		"Knockdown: the third punch staggers (its wait %.1f s; without it %.1f); kicks as without it (%.1f s, without %.1f: their own stagger); no full stun (most %.1f s, %.1f s); with Flurry one stagger (%.1f s)" % [punched, plain, kicked, kicked0, punched_stun, kicked_stun, flurry])
 	h.talents = ["vfirestarter"]
 	_reset(3.0)
 	await _run(0.3)

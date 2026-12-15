@@ -787,7 +787,7 @@ func _start() -> void:
 	if q.has("fin_k"):
 		mv["fin_k"] = float(q["fin_k"])
 		if q.get("fin_again", false):
-			h._tell({"t": "text", "x": h.world.x, "y": h.world.y - 0.6, "text": "FINISHER", "color": "#f2a0a6"})
+			h._tell({"t": "text", "x": h.world.x, "y": h.world.y - 0.6, "text": "FINISHER", "color": "#9ff6ff"})
 	# (THE BRAWLER REMADE: a punch thrown toward the next punch globe, the third lighting it (Quick Hands: each); a kick lighting a kick
 	# globe; a flying move going as far past its own carry as reaches its enemy, LEAP at most, before its blow)
 	if B2.on and id != "dodge":
@@ -1247,8 +1247,15 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	# (Knockdown: the third punch of a combo knocks it off its feet; THE GLOBE COMBO, the third globe's punch the jumping uppercut,
 	# throwing up what it hits as it always did (above): the third globe's kick, the leaping spinning kick, knocks down)
 	var third: bool = int(mv.get("nth", 0)) > 0 and int(mv.get("nth", 0)) % 3 == 0 if B2.on else int(mv["globe"]) == 2
-	# (THE BRAWLER'S COMBOS: the third kick's, not the third punch's)
-	var kd: bool = (not is_punch(id)) if mv.get("b5", false) else (is_punch(id) or mv.get("b4", false))
+	# (THE BRAWLER'S COMBOS: the third punch of a combo STAGGERS, the game's ordinary stagger (monster.gd rare_stagger: not again for
+	# a while), no full stun: his rule of 26 Nov 2026, “Only the biggest and strongest hits should stun.  Stagger is something that
+	# can be more common.”; and his “How does it knock an enemy down?  No enemies have knock down animations”, 15 Dec 2026. Flurry's
+	# three fast blows: only the last carries the third's place, one stagger; the Uppercut's, one; Finisher's repeat inside the wait)
+	if third and mv.get("b5", false):
+		if is_punch(id) and _has("vknockdown") and not o.boss:
+			o.rare_stagger(float(T["knockdown"]["down"]))
+		return
+	var kd: bool = is_punch(id) or mv.get("b4", false)
 	if third and kd and _has("vknockdown") and not o.boss:
 		# (the spinning kick's a knockdown as the uppercut's, down the whole two seconds: a stun as the kick's own (STUNS MADE RARE)
 		# would be no more than its own 0.6 s)

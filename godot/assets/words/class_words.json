@@ -43,7 +43,7 @@
    "behind": "of Finishing",
    "attr": "str",
    "element": null,
-   "about": "The word of the last blow. What ends a row is struck again.",
+   "about": "The word of the last blow. What ends a combo is struck again.",
    "frontText": "Every third use of the attack lands again at once, for 70% damage.",
    "behindText": "Every third use of the attack deals 40% more damage.",
    "monsterText": "Every third blow it lands, lands again."

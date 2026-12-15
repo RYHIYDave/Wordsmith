@@ -710,7 +710,7 @@ func fin_again(m, i: int, frac: float, quiet: bool) -> void:
 		hero.hit_monster(m, i, frac * again, quiet)
 		_fin_busy = false
 		fin_landed += 1
-		hero._tell({"t": "text", "x": m.world.x, "y": m.world.y - 0.8, "text": "FINISHER", "color": "#f2a0a6"}))
+		hero._tell({"t": "text", "x": m.world.x, "y": m.world.y - 0.8, "text": "FINISHER", "color": "#9ff6ff"}))
 
 
 ## (hero.gd hit_monster) THE CLASS MELDS: how much harder a hit of move `i` on `m` is, of their twists (1 with them off).
