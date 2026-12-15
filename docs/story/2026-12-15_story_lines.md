@@ -4,6 +4,11 @@
 game, and nothing goes in until you have read them and said yes. Revised the same day after reading your own Act 1 and Act 2
 design pages (below): the Moth's lines, the Censor's, the mystic's and the ending now follow them, and the Moth has no fork.
 
+**Your answers, 15 Dec 2026 (by pop-up):** whether the lines should go into the game, “Yes, all 17 (Recommended)”; whether the
+hero should be the caravan's guard, “Yes, the caravan's guard (Recommended)”; the Warped Wordsmith's fall, “A: no tie
+(Recommended)”. So the fork is closed: line A, and the hero is the caravan's guard. The four townsfolk's lines (entry 9) are
+built apart from the rest, with their voices made by the game's own voice tool.
+
 ## The story in five sentences, with these lines in
 
 1. You guarded a caravan up the mountain behind a wordsmith who went on ahead, and the cult drove you into the old prison.
@@ -60,7 +65,7 @@ The message lines on screen, no voice. Just before the wordsmith's first errand.
 >
 > Cultists fell on you on the road. You took shelter in the old prison, and barred the doors just in time.
 
-**NEW FACT:** the hero came up the mountain as the caravan's guard. (Your opening had the hero with the caravan, but never said
+**NEW FACT, YOUR YES (“Yes, the caravan's guard (Recommended)”):** the hero came up the mountain as the caravan's guard. (Your opening had the hero with the caravan, but never said
 why.) The rest is your opening, in the game's words.
 
 ### 2. The wordsmith, just before his first errand (1 line, new)
@@ -157,20 +162,20 @@ The message lines, no voice. After *"Down into the light."*
 
 YOURS, NOT YET IN THE GAME (12 Nov).
 
-### 12. The Warped Wordsmith, at his fall (1 line, new): A FORK
+### 12. The Warped Wordsmith, at his fall (1 line, new): CLOSED, A (your pick)
 
 The message lines, no voice. After *"The Warped Wordsmith is undone."*
 
-> **A (our pick):** Like the wordsmith in the crypt, he went down for words, and never came back up.
+> **A (your pick, “A: no tie (Recommended)”):** Like the wordsmith in the crypt, he went down for words, and never came back up.
 >
-> **B:** He was the master of the wordsmith in the crypt, who went down to bring him home.
+> **B (not picked):** He was the master of the wordsmith in the crypt, who went down to bring him home.
 
 - A: no tie but their order; nothing new.
 - B: **NEW FACT:** the fallen wordsmith was his pupil, and went down after him. It ties the first errand to the last fight.
 
 **In all: 17 lines in 10 places (16 new, 1 changed).** (The Moth's two lines are one place, and the Warped Wordsmith's two
-are one, so the 12 entries above are 10 places.) One fork, in entry 12. One new fact for certain: the hero was the caravan's
-guard. One more only if you pick B at the end: the fallen wordsmith was the Warped Wordsmith's pupil.
+are one, so the 12 entries above are 10 places.) No fork left: entry 12 is A, your pick. One new fact, with your yes: the hero
+was the caravan's guard (“Yes, the caravan's guard (Recommended)”).
 
 ## Moments of your design the game does not show
 
