@@ -1763,7 +1763,7 @@
   {
    "id": 32,
    "kind": "chieftain",
-   "name": "Swift Troll Chieftain",
+   "name": "Swift Troll Bannerman",
    "x": 106.5,
    "y": 110.5,
    "r": 0.6944,
@@ -13991,7 +13991,7 @@
   },
   "chieftain": {
    "kind": "chieftain",
-   "name": "Troll Chieftain",
+   "name": "Troll Bannerman",
    "life": 49,
    "dmgMin": 14,
    "dmgMax": 20,

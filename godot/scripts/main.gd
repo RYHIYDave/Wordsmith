@@ -5384,6 +5384,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_qgolem2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE TROLL BANNERMAN, the brutes' pack leader's name: check_bannerman.gd)
+	if _arg("only") == "bannerman":
+		await load("res://scripts/check_bannerman.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
 	if _arg("only") == "brute2":
 		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)

@@ -12,7 +12,7 @@
 extends RefCounted
 
 static var BRUTE_REDRAW := true
-## THE BRUTES' PACK LEADER (figure "chieftain", the brutes' leader on floors 3 and 4; not floor 9's Troll Chieftain, act1/warchief.gd),
+## THE BRUTES' PACK LEADER, THE TROLL BANNERMAN (figure "chieftain", the brutes' leader on floors 3 and 4; not floor 9's Troll Chieftain, act1/warchief.gd),
 ## redrawn from the same troll, bigger, crowned in antlered bone, a war banner on his back (art/brute2_moves.ts CH_CLIPS; baked by
 ## CHIEF=1 tools/godot_bake_brute2.ts into assets/monsters/chief4.*). ON at his word: shown his films, 11 Dec 2026, asked whether
 ## he should go into his build, “Yes, put him in (Recommended)”.

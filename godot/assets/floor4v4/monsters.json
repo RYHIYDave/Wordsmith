@@ -5687,7 +5687,7 @@
   {
    "id": 104,
    "kind": "chieftain",
-   "name": "Lightning Troll Chieftain",
+   "name": "Lightning Troll Bannerman",
    "x": 68.5,
    "y": 104.5,
    "r": 0.6944,
@@ -15662,7 +15662,7 @@
   },
   "chieftain": {
    "kind": "chieftain",
-   "name": "Troll Chieftain",
+   "name": "Troll Bannerman",
    "life": 49,
    "dmgMin": 14,
    "dmgMax": 20,
