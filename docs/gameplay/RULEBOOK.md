@@ -221,6 +221,11 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   wordsmith's melding page, make that word at rank II (Power II, Flame II, Frost II, Lightning II,
   Poison II), half as strong again, its attribute adding on top; on attacks, and since Version 25.2.7
   on gear (below); rank II the top for now. Your “Yes” of 18 Oct to Poison II as shown; and of 21 Oct, “Yes, put it in (Recommended)”.
+  **A meld costs gold too (since 15 Dec 2026):** beside its runedust, a meld costs 100 gold for each
+  floor you have cleared, and a Rank II, made the same way, the same; the first meld you ever make
+  costs no gold. Your note of 14 Dec 2026: “People are saying they have too much gold and nothing to
+  spend it on.”; your words that day: “And maybe add a gold cost to melding.”; your pick of 15 Dec
+  2026, shown the melding page with its price: “Yes, next update (Recommended)”.
   **Volatile's melds (since Version 23.9):** a damage word and Volatile, melded, make one of five,
   as your page "Wordsmith: Word Combinations" has them (your words of 21 Oct, 19:29: “Can you also
   add the volatile melds”; to their video from the game, 22 Oct, “Yes, put them live
@@ -574,6 +579,7 @@ changes one only with your yes.
 | Packs grow with the levels | 5% bigger for each level past the first, floors and endless levels, held at double (floor 15 about 70% bigger; double by Endless 6) | `PACK_GROWTH`, `packGrowth` |
 | Words grow with the levels | every chance of a word but the boss's 10% bigger for each level past the first, floors and endless levels, held at triple (floor 6 1.5 times, floor 15 2.4; triple by Endless 6) | `WORD_GROWTH`, `wordGrowth` |
 | Rank II | two of one damage word and a meld's runedust make it rank II, half as strong again | `RANK2`, `RANK_TUNE.step` |
+| A meld's gold | since 15 Dec 2026, beside its runedust: 100 gold for each floor cleared, never less than 100; the first meld ever made costs none; a Rank II the same | `gold_sinks.json` `meld.goldPerFloor`; `gold_sinks.gd` `MELD_GOLD` |
 | The city's words | found from floor 11 down; Pulling drags 1.5 tiles, its vortex 3 s; Splitting's 3 copies 40% each, its 6 shards 25%; Stilling 40% slower for 2 s, its bubble 60% for 4 s (each growing a little with its attribute). Hexing, the Warlock's own since 14 Dec 2026 (given with him; found and melded only by a player who has bought him; a save that held it keeps it): its curse 20% more for 4 s, its circle 25% less for 4 s | `DEEP_WORDS_FROM`, `PULL`, `SPLIT`, `HEX`, `STILL`; `OWNERS_ONLY` (class_words.gd) |
 | Binding | found from floor 11 down; holds what it hits 1.4 s (to 2.2 with Strength), an elite half as long, a boss never, not again for 2 s; its snare lies 10 s and holds the next to cross it 1.8 s (to 2.6); a monster's roots you 0.8 s, not again for 3 s | `BIND` |
 | Volatile's melds | Demolition's explosions half as big again, half a kill's burst at half life, its rune twice as wide and hard and 2.4 s slow; Powderkeg's 1.5 times on a burning one, its blast burning others, its ground 4 s; Shatter's shards a quarter of the dead one's life within 2.2 tiles, its rune freezing at 0.4 of its 1.4 s; Chain Reaction's 3 arcs at half the blast within 3.5 tiles, its runes linked within 6 tiles 0.12 s apart; Rupture's whole poison splashed within 2 tiles, its cloud | `VOLT_MELDS`, `MELD_TUNE` |

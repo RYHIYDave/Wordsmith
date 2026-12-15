@@ -2,8 +2,9 @@
 ## it on.” Asked how to mend it, his words: “The gambling with the stranger should be much more expensive.  And maybe add a gold cost
 ## to melding.  Or slow down the gold scaling and have the wordsmiths costs not scale so hard.  Or leave the words at a tiered price.
 ## Damage words are $x, shaping words are $y”. His first two ideas, built behind switches (pictures: docs/audit/2026-12-14/gold/);
-## his pick, 14 Dec 2026: “Stranger and meld (Recommended)”: the stranger's ON, the meld's OFF till his yes to its picture. Their
-## numbers in assets/loot/gold_sinks.json (items.json is written by tools/godot_loot.ts).
+## his pick, 14 Dec 2026: “Stranger and meld (Recommended)”: the stranger's ON that day; the meld's ON at his yes to its picture,
+## 15 Dec 2026: “Yes, next update (Recommended)”. Their numbers in assets/loot/gold_sinks.json (items.json is written by
+## tools/godot_loot.ts).
 ##   THE STRANGER DEARER (STRANGER_DEARER; `--dearer=0/1`): a throw costs `gamble.mult` (10) times today's price (loot.gd
 ##     gamble_price); and with `gamble.noPlain` (true) what would have been a plain piece is magic, rare and the unique's dice as today
 ##     (loot.gd gamble). noPlain false: ten times dearer, the odds as they are.
@@ -16,9 +17,10 @@ extends RefCounted
 const FILE := "res://assets/loot/gold_sinks.json"
 
 ## (ON at his pick, 14 Dec 2026, by pop-up: “Stranger and meld (Recommended)”: a throw ten times as much and never a plain piece. The
-## meld's gold waits for his yes to the melding page's picture: MELD_GOLD stays OFF.)
+## meld's gold ON at his pick, 15 Dec 2026, by pop-up, shown the melding page's pictures and asked whether it should go into the
+## next update with a line in the gameplay rulebook: “Yes, next update (Recommended)”. `--meldgold=0` is the way before, for a run.)
 static var STRANGER_DEARER := true
-static var MELD_GOLD := false
+static var MELD_GOLD := true
 static var _dearer = null
 static var _meld = null
 static var _t := {}
