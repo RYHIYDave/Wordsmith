@@ -26,7 +26,7 @@ import type { PaintView } from './skin';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { Sculpt, draw, onCone } from '../dev/sculpt';
-import type { Cone, Drawn, Hit, Mat } from '../dev/sculpt';
+import type { Cone, Drawn, Ell, Hit, Mat } from '../dev/sculpt';
 
 const D = Math.PI / 180;
 /** A tone of a ramp, held to its five. */
@@ -113,6 +113,8 @@ export interface ChiefPose {
   footR: V3;
   /** How far what hangs off him (his kilt's strips, his necklace) has been left behind by his going (LOOSE THINGS FOLLOW). */
   swing: V3;
+  /** (his kilt mended) How fast he whirls, -1 to 1 (a whole turn in 0.6 s, 1; to his left, more than 0): his kilt flung out by it. */
+  fling?: number;
   /** (his death) How far he has TURNED TO STONE, 0 to 1: the stone creeping up him from the floor. */
   stone?: number;
   /** All of him turned about the floor point under him, degrees to his left (a whirl, his feet going round with him). */
@@ -177,6 +179,8 @@ function bend(a: V3, b: V3, la: number, lb: number, hint: V3): V3 {
  */
 export interface ChiefLook {
   arm?: boolean;
+  /** HIS BELT AND KILT MENDED (chiefKilt): given his redraw (`arm`), unless said not. */
+  kilt?: boolean;
   k?: number;
   carry?: ChiefCarry;
 }
@@ -293,6 +297,237 @@ export function chiefArmR(Q: ChiefPose, as: ChiefCarry = CHIEF_CARRY): ChiefArmR
   const lean = Math.max(0, (0.35 - m) / 0.35);
   const knuckles = norm(add(mul(norm(on, upper), 1 - lean), mul(upper, lean)));
   return { top, elbow, wrist, fist, club, knuckles, back: cross(knuckles, club) };
+}
+
+/** HIS LEGS at a pose (his own lengths, before he is grown, his `hip` in them): each side's hip joint, knee and ankle, as sculpted. */
+export function chiefLegs(Q: Pick<ChiefPose, 'hip' | 'footL' | 'footR'>): { s: number; hipJ: V3; knee: V3; ankle: V3 }[] {
+  return [1, -1].map((s) => {
+    const hipJ: V3 = add([-2, s * 15, 36], Q.hip);
+    const ankle = s > 0 ? Q.footL : Q.footR;
+    return { s, hipJ, knee: bend(hipJ, ankle, 19, 13.4, [1, s * 0.15, 0]), ankle };
+  });
+}
+
+/**
+ * WHAT HIS KILT MUST KEEP OUT OF (his own lengths, before he is grown): his hips and rump, his belly (pitched and turned with his
+ * body), each thigh, shin and foot: solids as his sculpt lays them (`primDist` measures from them).
+ */
+export interface ChiefKiltSolids {
+  hips: Ell;
+  belly: Ell;
+  thighs: Cone[];
+  shins: Cone[];
+  feet: Ell[];
+}
+export function chiefKiltSolids(Q: ChiefPose): ChiefKiltSolids {
+  const b = Q.breath * 1.2;
+  const cl = Math.cos(Q.lean * D);
+  const sl = Math.sin(Q.lean * D);
+  const ct = Math.cos(Q.twist * D);
+  const st = Math.sin(Q.twist * D);
+  const rot = (q: V3): V3 => {
+    const f1 = q[0] * cl + q[2] * sl;
+    const u1 = -q[0] * sl + q[2] * cl;
+    return [f1 * ct - q[1] * st, f1 * st + q[1] * ct, u1];
+  };
+  const PIV: V3 = [0, 0, 38];
+  const T = (q: V3): V3 => add(add(rot(sub(q, PIV)), PIV), Q.hip);
+  const ell = (c: V3, axes: readonly [V3, V3, V3]): Ell => ({ k: 'ell', mat: 0, piece: '', blend: 0, c, axes });
+  const cone = (a: V3, c: V3, ra: number, rb: number): Cone => ({ k: 'cone', mat: 0, piece: '', blend: 0, a, b: c, ra, rb });
+  const legs = chiefLegs(Q);
+  return {
+    hips: ell(add([-2, 0, 40], Q.hip), [[16, 0, 0], [0, 22, 0], [0, 0, 13]]),
+    belly: ell(T([8, 0, 48 + b * 0.5]), [mul(rot([1, 0, 0]), 17), mul(rot([0, 1, 0]), 21), mul(rot([0, 0, 1]), 15)]),
+    thighs: legs.map((g) => cone(g.hipJ, g.knee, 12, 10)),
+    shins: legs.map((g) => cone(g.knee, g.ankle, 10, 8.5)),
+    feet: legs.map((g) => ell(add(g.ankle, [5, g.s * 0.5, -1.4]), [[12, 0, 0], [0, 8, 0], [0, 0, 4]])),
+  };
+}
+
+/** HIS BELT: how high its middle is over his hips' floor point, how high and how thick it is (half), how far out of him it sits. */
+export const KILT_BELT = { at: 36.5, high: 3.6, thick: 1.9, out: 0.8 } as const;
+/** HIS KILT'S HIDE: how thick (half), how far each flap is kept clear of him (its own thickness and more), how far off the floor. */
+export const KILT_THICK = 0.7;
+export const KILT_CLEAR = 2.3;
+export const KILT_FLOOR = 1.6;
+/** How many flaps, how far down each row of a flap hangs, how much it lies in onto him where he is under it. */
+const KILT_FLAPS = 14;
+const KILT_ROWS = 5;
+const KILT_COLS = 4;
+const KILT_CLING = 0.8;
+
+/** His belt and his kilt at a pose (his own lengths, before he is grown; `hip` in them). */
+export interface ChiefKilt {
+  /** The belt: each piece of it round him, where, along it (`t`), out from him (`n`), how long (half). */
+  belt: { c: V3; t: V3; n: V3; len: number }[];
+  boss: { c: V3; t: V3; n: V3 };
+  /** The flaps: each a sheet of rows (from the belt down) of points across it (its left edge, its middle, its right edge); its hem. */
+  flaps: { rows: V3[][]; hem: [V3, V3, V3][]; fur: boolean; piece: string }[];
+}
+
+// (fast distances for the kilt's own laying: an egg's as the sculpt measures it, a rod's as a tapering capsule)
+function eggDist(e: Ell, q: V3): number {
+  const v = sub(q, e.c);
+  let k0 = 0;
+  let k1 = 0;
+  for (const a of e.axes) {
+    const l2 = a[0] * a[0] + a[1] * a[1] + a[2] * a[2];
+    const x = (v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) / l2;
+    k0 += x * x;
+    k1 += (x * x) / l2;
+  }
+  k0 = Math.sqrt(k0);
+  k1 = Math.sqrt(k1);
+  return k1 > 1e-9 ? (k0 * (k0 - 1)) / k1 : -10;
+}
+function rodDist(c: Cone, q: V3): number {
+  const ab = sub(c.b, c.a);
+  const l2 = dot3(ab, ab) || 1e-9;
+  const t = Math.max(0, Math.min(1, dot3(sub(q, c.a), ab) / l2));
+  const p = add(c.a, mul(ab, t));
+  return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) - (c.ra + (c.rb - c.ra) * t);
+}
+
+/**
+ * HIS BELT AND KILT, MENDED. The belt laid snug round what is under it (his hips, his belly, the tops of his thighs), all the way
+ * round, its inside sunk into him so that no gap shows; the kilt fourteen flaps of hide and fur hung from under it, each a sheet three
+ * points across, hanging down a row at a time: lying in onto his rump and his thighs where they are under it (KILT_CLING), riding
+ * over a thigh that comes forward and parting round it, left behind by his going (`swing`), flung out as he whirls (`fling`); every
+ * point kept KILT_CLEAR out of his hips, belly, thighs, shins and feet and KILT_FLOOR off the floor.
+ */
+export function chiefKilt(Q: ChiefPose): ChiefKilt {
+  const S = chiefKiltSolids(Q);
+  const h = Q.hip;
+  const cx = -2 + h[0];
+  const cy = h[1];
+  const UP: V3 = [0, 0, 1];
+  // (what the belt goes round: his hips, his belly, his thighs, and his shins where a deep crouch brings them up to it)
+  const under = (q: V3): number => {
+    let d = Math.min(eggDist(S.hips, q), eggDist(S.belly, q));
+    for (const c of S.thighs) d = Math.min(d, rodDist(c, q));
+    for (const c of S.shins) d = Math.min(d, rodDist(c, q));
+    return d;
+  };
+  // (what the flaps keep out of)
+  const body = (q: V3): number => {
+    let d = Math.min(eggDist(S.hips, q), eggDist(S.belly, q));
+    for (const c of S.thighs) d = Math.min(d, rodDist(c, q));
+    for (const c of S.shins) d = Math.min(d, rodDist(c, q));
+    for (const e of S.feet) d = Math.min(d, eggDist(e, q));
+    return d;
+  };
+  const at = (th: number, r: number, z: number): V3 => [cx + Math.cos(th) * r, cy + Math.sin(th) * r, z];
+  // (how far out along a level line from his middle, at a height, the first of him is met coming in: `clear` from it; none, -1)
+  const reach = (f: (q: V3) => number, th: number, z: number, clear: number, from = 60): number => {
+    let r = from;
+    for (let k = 0; k < 80 && r > 0; k++) {
+      const d = f(at(th, r, z)) - clear;
+      if (d <= 0.05) return r;
+      r -= Math.max(0.3, d * 0.9);
+    }
+    return -1;
+  };
+  // THE BELT: round him where he is widest over its height
+  const B = KILT_BELT;
+  const zb = B.at + h[2];
+  const N = 48;
+  const ringR: number[] = [];
+  for (let i = 0; i < N; i++) {
+    const th = (i / N) * Math.PI * 2;
+    let r = 0;
+    for (const dz of [-B.high * 0.7, 0, B.high * 0.7]) r = Math.max(r, reach(under, th, zb + dz, 0.3));
+    ringR.push(r + B.out);
+  }
+  const ringAt = (th: number): number => {
+    const x = (((th / (Math.PI * 2)) * N) % N + N) % N;
+    const i = Math.floor(x);
+    const k = x - i;
+    return ringR[i] * (1 - k) + ringR[(i + 1) % N] * k;
+  };
+  const ring = ringR.map((r, i) => at((i / N) * Math.PI * 2, r, zb));
+  const belt = ring.map((c, i) => {
+    const t = norm(sub(ring[(i + 1) % N], ring[(i + N - 1) % N]));
+    return { c, t, n: norm(cross(t, UP)), len: (Math.hypot(...sub(ring[(i + 1) % N], c)) + 0.6) * 0.75 };
+  });
+  const boss = { c: add(at(0, ringAt(0), zb + 0.4), [B.thick + 0.4, 0, 0] as V3), t: belt[0].t, n: belt[0].n };
+  // THE FLAPS: each a stiff sheet of hide hung a row at a time. Each row hangs straight down from the one above (left behind by his
+  // going, flung out as he whirls); where he is close under it, it lies in onto him; where any of it would be in him or under the
+  // floor (its points, the middles of its edges and of its faces), it swings out from him, the whole row together, till none is.
+  const fl = Q.fling ?? 0;
+  const a = Math.min(1, Math.abs(fl));
+  const sw = Q.swing;
+  const flaps: ChiefKilt['flaps'] = [];
+  const clearOf = (q: V3): number => Math.min(body(q) - KILT_CLEAR, q[2] - KILT_FLOOR);
+  const COLS = KILT_COLS;
+  for (let j = 0; j < KILT_FLAPS; j++) {
+    const th0 = ((j + 0.5) / KILT_FLAPS) * Math.PI * 2;
+    const half = (Math.PI / KILT_FLAPS) * 1.12;
+    const long = 11 + 4.5 * Math.abs(Math.cos(th0)) + hash(j, 1, 43) * 3;
+    const seg = long / KILT_ROWS;
+    const loose = 0.7 + hash(j, 3, 43) * 0.6;
+    const out = j % 2 ? 0.5 : 0;
+    const nOut: V3 = [Math.cos(th0), Math.sin(th0), 0];
+    const tan: V3 = [-Math.sin(th0), Math.cos(th0), 0];
+    // (which way it hangs: down; left behind by his going; flung out and trailing as he whirls)
+    const base = norm(add(add(add(mul([0, 0, -1], 1 - a * 0.45), mul(nOut, a * 0.9)), mul(tan, -Math.sign(fl) * a * 0.4)), mul([sw[0] * loose, sw[1] * loose, 0], 1 / long)));
+    const side = norm(sub(nOut, mul(base, dot3(nOut, base))));
+    const ways = (phi: number): V3 => add(mul(base, Math.cos(phi)), mul(side, Math.sin(phi)));
+    // (its top tucked up under the belt)
+    const top: V3[] = [];
+    for (let c = 0; c < COLS; c++) {
+      const th = th0 + (c / (COLS - 1) * 2 - 1) * half;
+      top.push(at(th, Math.max(ringAt(th) + 1.2 + out, reach(body, th, zb - 1.2, KILT_CLEAR + 0.4) + 0.2), zb - 1.2));
+    }
+    const rows: V3[][] = [top];
+    // (a row hung from `from`, each point `lens[c]` down `way`: how clear of him it is, and whether it rests on him)
+    const tryRow = (from: V3[], lens: number[], way: V3, mids: boolean, hemOf?: V3[]): { row: V3[]; clear: number; rests: boolean } => {
+      const row = from.map((p, c) => add(p, mul(way, lens[c])));
+      let clear = Infinity;
+      let near = Infinity;
+      const see = (q: V3): void => {
+        const d = clearOf(q);
+        clear = Math.min(clear, d);
+        near = Math.min(near, body(q) - KILT_CLEAR);
+      };
+      for (let c = 0; c < row.length; c++) {
+        see(row[c]);
+        for (const k of [0.25, 0.5, 0.75]) see(add(from[c], mul(sub(row[c], from[c]), k)));
+        if (hemOf) {
+          see(mul(add(hemOf[c], row[c]), 0.5));
+          see(mul(add(hemOf[c + 1], row[c]), 0.5));
+          see(mul(add(add(hemOf[c], hemOf[c + 1]), row[c]), 1 / 3));
+        }
+        if (mids && c + 1 < row.length) {
+          see(mul(add(row[c], row[c + 1]), 0.5));
+          see(mul(add(from[c], row[c + 1]), 0.5));
+          see(mul(add(add(from[c], from[c + 1]), row[c + 1]), 1 / 3));
+          see(mul(add(add(from[c], row[c + 1]), row[c]), 1 / 3));
+        }
+      }
+      return { row, clear, rests: near < 1.2 };
+    };
+    const hang = (from: V3[], lens: number[], mids: boolean, hemOf?: V3[]): V3[] => {
+      let best: { row: V3[]; clear: number } | null = null;
+      for (let deg = -40; deg <= 175; deg += 5) {
+        const t = tryRow(from, lens, ways(deg * D), mids, hemOf);
+        if (t.clear >= 0 && (deg >= 0 || t.rests)) return t.row;
+        if (!best || t.clear > best.clear) best = t;
+      }
+      return (best as { row: V3[] }).row;
+    };
+    for (let r = 1; r <= KILT_ROWS; r++) {
+      const lens = top.map((_, c) => (r === KILT_ROWS ? seg * (0.6 + hash(j, 9 + c, 43) * 0.8) : seg));
+      rows.push(hang(rows[r - 1], lens, true));
+    }
+    // (its hem ragged: a point hanging under each pair of the last row's, longer or shorter)
+    const last = rows[KILT_ROWS];
+    const mid: V3[] = [];
+    for (let c = 0; c + 1 < COLS; c++) mid.push(mul(add(last[c], last[c + 1]), 0.5));
+    const tips = hang(mid, mid.map((_, c) => seg * (0.4 + hash(j, 6 + c, 43) * 0.6)), false, last);
+    const hem: [V3, V3, V3][] = mid.map((_, c) => [last[c], last[c + 1], tips[c]]);
+    flaps.push({ rows, hem, fur: j % 3 === 1, piece: `kilt${j % 2}` });
+  }
+  return { belt, boss, flaps };
 }
 
 /** THE TROLL CHIEFTAIN as he stands at `pose` (standing, unless given), seen `view`, turned `yaw`; on a canvas of `size` (his). */
@@ -440,11 +675,8 @@ export function sculptChief9(view: PaintView, pose: Partial<ChiefPose> = {}, yaw
   const maw = mat({ ramp: ['#14060e', '#220a16', '#3a1226', '#541c36', '#6e2846'] });
 
   // HIS LEGS: short and thick, his knees bent under his weight (toward where he faces), his feet wide and flat
-  for (const s of [1, -1]) {
+  for (const { s, hipJ, knee, ankle } of chiefLegs(Q)) {
     const piece = s > 0 ? 'legL' : 'legR';
-    const hipJ: V3 = add([-2, s * 15, 36], Q.hip);
-    const ankle = s > 0 ? Q.footL : Q.footR;
-    const knee = bend(hipJ, ankle, 19, 13.4, [1, s * 0.15, 0]);
     sc.cone(hide, piece, W(hipJ), W(knee), 12, 10, 2.4);
     sc.cone(hide, piece, W(knee), W(ankle), 10, 8.5, 2.4);
     sc.ell(hide, piece, W(add(ankle, [5, s * 0.5, -1.4])), X(12, 8, 4), 1.6, { tag: 'foot' });
@@ -504,18 +736,39 @@ export function sculptChief9(view: PaintView, pose: Partial<ChiefPose> = {}, yaw
     sc.cone(bone, 'neck', W(T(at)), add(W(T(at)), P(1.2 + Q.swing[0] * 0.5, Q.swing[1] * 0.5, -4.4 - (i % 2) * 1.6 + Math.max(0, Q.swing[2]) * 0.4)), 1.2, 0.4, 0.3);
   }
   // HIS BELT, wide leather, an iron boss on it; HIS KILT of hide in ragged flaps, the front and back ones longest
-  sc.ell(leather, 'belt', PP(-0.5, 0, 37), X(21.5, 25.2, 4.2), 0.6, { tag: 'belt' });
-  sc.ell(iron, 'boss', PP(21.2, 0, 37.4), X(2, 4.2, 4.2), 0.4);
-  // (the flaps swing back as he goes forward)
-  const swing = Math.max(-6, Math.min(6, Q.lean * 0.12));
-  const sw = Q.swing;
-  for (let i = 0; i < 18; i++) {
-    const a = ((i + 0.5) / 18) * 360 * D;
-    const rad = (k: number): V3 => [Math.cos(a) * (17 + k), Math.sin(a) * (21.5 + k), 0];
-    const long = 9 + 5 * Math.abs(Math.cos(a)) + hash(i, 1, 41) * 4;
-    const lift = Math.max(0, sw[2]) * (0.6 + hash(i, 2, 41) * 0.6);
-    const tip = add(rad(3.5 + Math.max(0, sw[0] * Math.cos(a) + sw[1] * Math.sin(a)) * 0.4), [-swing + sw[0] * (0.7 + hash(i, 3, 41) * 0.6), sw[1] * (0.7 + hash(i, 4, 41) * 0.6), 36 - long * (i % 3 === 1 ? 0.75 : 1) + lift]);
-    sc.cone(i % 3 === 1 ? fur : kilt, `kilt${i % 2}`, W(add(add(rad(0), [0, 0, 36]), Q.hip)), W(add(tip, Q.hip)), 4.6, 1.2, 0.3);
+  if (look.kilt ?? !!look.arm) {
+    // (MENDED: the belt snug round his hips and the tops of his thighs; the kilt flaps of hide hung from it, lying on his rump and
+    // over his thighs, kept out of him and off the floor: chiefKilt)
+    const K = chiefKilt(Q);
+    for (const g of K.belt) sc.ell(leather, 'belt', W(g.c), [mul(W(g.t), g.len), mul(W(g.n), KILT_BELT.thick), mul(U, KILT_BELT.high)], 0.8, { tag: 'belt' });
+    const bo = K.boss;
+    sc.ell(iron, 'boss', W(bo.c), [mul(W(bo.n), 2), mul(W(bo.t), 4.2), mul(U, 4.2)], 0.4);
+    for (const fl of K.flaps) {
+      const m = fl.fur ? fur : kilt;
+      const R = fl.rows;
+      for (let r = 0; r + 1 < R.length; r++) {
+        for (let c = 0; c + 1 < R[r].length; c++) {
+          sc.tri(m, fl.piece, W(R[r][c]), W(R[r][c + 1]), W(R[r + 1][c + 1]), KILT_THICK, 0.5);
+          sc.tri(m, fl.piece, W(R[r][c]), W(R[r + 1][c + 1]), W(R[r + 1][c]), KILT_THICK, 0.5);
+        }
+      }
+      // (its ragged hem: a point or two hanging below the last row)
+      for (const [a, b, tip] of fl.hem) sc.tri(m, fl.piece, W(a), W(b), W(tip), KILT_THICK, 0.5);
+    }
+  } else {
+    sc.ell(leather, 'belt', PP(-0.5, 0, 37), X(21.5, 25.2, 4.2), 0.6, { tag: 'belt' });
+    sc.ell(iron, 'boss', PP(21.2, 0, 37.4), X(2, 4.2, 4.2), 0.4);
+    // (the flaps swing back as he goes forward)
+    const swing = Math.max(-6, Math.min(6, Q.lean * 0.12));
+    const sw = Q.swing;
+    for (let i = 0; i < 18; i++) {
+      const a = ((i + 0.5) / 18) * 360 * D;
+      const rad = (k: number): V3 => [Math.cos(a) * (17 + k), Math.sin(a) * (21.5 + k), 0];
+      const long = 9 + 5 * Math.abs(Math.cos(a)) + hash(i, 1, 41) * 4;
+      const lift = Math.max(0, sw[2]) * (0.6 + hash(i, 2, 41) * 0.6);
+      const tip = add(rad(3.5 + Math.max(0, sw[0] * Math.cos(a) + sw[1] * Math.sin(a)) * 0.4), [-swing + sw[0] * (0.7 + hash(i, 3, 41) * 0.6), sw[1] * (0.7 + hash(i, 4, 41) * 0.6), 36 - long * (i % 3 === 1 ? 0.75 : 1) + lift]);
+      sc.cone(i % 3 === 1 ? fur : kilt, `kilt${i % 2}`, W(add(add(rad(0), [0, 0, 36]), Q.hip)), W(add(tip, Q.hip)), 4.6, 1.2, 0.3);
+    }
   }
   // (his spine: a ridge of knobs down from his hump)
   for (let i = 0; i < 4; i++) sc.ell(hide, 'body', TP(-17.5 + i * 0.6, 0, 86 - i * 6.5 + b), TX(3.4, 4.2, 3.2), 1.4);
