@@ -18,6 +18,7 @@ extends Node
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const Art := preload("res://scripts/act1/colossus_art.gd")
+const Gate := preload("res://scripts/act1/f10_gate.gd")
 
 ## (game.ts STONE_LANDING: how near the landing carries him across)
 const LANDING := 0.8
@@ -41,6 +42,9 @@ var met := false
 var zoom := 1.0
 var lean := Vector2.ZERO
 var _going := false
+## (FLOOR 10'S WAY IN TO ITS BOSS, act1/f10_gate.gd, on: whether the causeway's end carries him over again: only once he has walked
+## ARM back from it)
+var _armed := true
 
 
 func _ready() -> void:
@@ -93,7 +97,17 @@ func _meet() -> void:
 func _ways() -> void:
 	if _going or (main != null and main._going) or not hero.alive:
 		return
-	if landing != Vector2.INF and hero.world.distance_to(landing) < LANDING:
+	var G = map.f10gate
+	if G != null:
+		# (the causeway's far end carries him over; the landing nowhere)
+		var s: float = G.along(hero.world)
+		if s < G.len - Gate.ARM:
+			_armed = true
+		if _armed and s >= G.len - Gate.END and G.on_deck(hero.world, -0.6):
+			_armed = false
+			_carry(true)
+			return
+	elif landing != Vector2.INF and hero.world.distance_to(landing) < LANDING:
 		_carry(true)
 		return
 	var p := F.world_to_stone(stone, hero.world.x, hero.world.y)
@@ -108,9 +122,13 @@ func _ways() -> void:
 func _carry(inward: bool) -> void:
 	_going = true
 	var curtain: ColorRect = main._curtain if main != null else null
+	# (FLOOR 10'S WAY IN TO ITS BOSS: through the mist's own colour, a little slower, not the curtain's black)
+	var G = map.f10gate
+	if curtain != null and G != null:
+		curtain.color = Color(Gate.MIST, curtain.color.a)
 	if curtain != null:
 		var tw := create_tween()
-		tw.tween_property(curtain, "color:a", 1.0, CURTAIN)
+		tw.tween_property(curtain, "color:a", 1.0, Gate.MIST_IN if G != null else CURTAIN)
 		await tw.finished
 	hero._knock_t = 0.0
 	if inward:
@@ -119,13 +137,19 @@ func _carry(inward: bool) -> void:
 		var b = _boss()
 		if b != null and b.state == "sleep":
 			monsters.wake(b)
+	elif G != null:
+		# (back onto the causeway, a little short of its end, facing the clearing)
+		hero.world = G.at(G.len - Gate.BACK_AT)
+		hero._turn(-Gate.ALONG)
+		_armed = false
 	else:
 		hero.world = landing + Vector2(1.4, 1.4)
 		hero._turn(Vector2(sqrt(0.5), sqrt(0.5)))
 	if curtain != null:
 		var back := create_tween()
-		back.tween_property(curtain, "color:a", 0.0, CURTAIN)
+		back.tween_property(curtain, "color:a", 0.0, Gate.MIST_OUT if G != null else CURTAIN)
 		await back.finished
+		curtain.color = Color(0, 0, 0, 0)
 	_going = false
 
 

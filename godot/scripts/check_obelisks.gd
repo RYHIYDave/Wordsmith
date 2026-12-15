@@ -131,12 +131,15 @@ func run(main, hero, d: String) -> void:
 	# (unlit: the obelisks out of his fight's reach, as the fight was on his phone, which never lit them)
 	if unlit:
 		q6.pillars = null
-	# (to the landing: carried across to his stone, as the game carries him)
+	# (to the landing: carried across to his stone, as the game carries him; with floor 10's way in to its boss on (act1/f10_gate.gd),
+	# the causeway's far end, where it carries him)
 	h.world = M._free_near(Vector2(float(M.map.landing["x"]), float(M.map.landing["y"])) + Vector2(0.3, 0.3))
+	if M.map.f10gate != null:
+		h.world = M.map.f10gate.at(M.map.f10gate.len - 0.3)
 	var S := Vector2(float(M.map.stone["cx"]), float(M.map.stone["cy"]))
 	await M._w_until(func(): return F.on_stone_or_jetty(F.world_to_stone(S, h.world.x, h.world.y)), 5.0)
 	await _secs(1.0)
-	await _line(F.on_stone_or_jetty(F.world_to_stone(S, h.world.x, h.world.y)), "by the landing: carried across onto his stone's jetty (%.1f, %.1f)" % [h.world.x, h.world.y], "on_stone")
+	await _line(F.on_stone_or_jetty(F.world_to_stone(S, h.world.x, h.world.y)), "by the %s: carried across onto his stone's jetty (%.1f, %.1f)" % ["causeway's end" if M.map.f10gate != null else "landing", h.world.x, h.world.y], "on_stone")
 	# (onto the stone: the fight begins)
 	h.world = F.stone_to_world(S, F.STONE["w"] / 2.0, F.STONE["d"] - 1.5)
 	await M._w_until(func(): return _fight() != null and _fight().mode != "idle", 4.0)

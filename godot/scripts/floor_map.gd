@@ -79,6 +79,10 @@ var rounder := Callable()
 ## (floor 10, THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd, its switch on: the walkways' ground, what his step along them goes
 ## by (hero.gd _slide); and the tiles the monsters' flow goes over (monsters.gd _pass), all walkable ground where it is empty)
 var walkways = null
+## (floor 10, ITS WAY IN TO ITS BOSS, act1/f10_gate.gd, its switch on: the causeway's site, and what keeps the monsters off it, a
+## callable (x, y, r) -> true where a monster may not be: monsters.gd clear)
+var f10gate = null
+var keep_off = null
 var nav := PackedByteArray()
 ## (floor 10, THE SWAMP COLOSSUS'S STONE: its middle {cx, cy}, the world point; and the landing on the boss's ground the hero is
 ## carried across to it from {x, y}: game/act1_layout.ts. Null elsewhere.)
