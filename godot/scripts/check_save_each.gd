@@ -91,10 +91,13 @@ func _shared(f: Dictionary) -> String:
 	return JSON.stringify([m.get("known"), m.get("lexicon"), m.get("stash")])
 
 
-func run(main, _h, _d: String) -> void:
+func run(main, _h, d: String) -> void:
 	M = main
 	M.saving = true
 	M._beginning_again = true
+	if M._arg("pics") == "1":
+		await _pics(d)
+		return
 	var was: bool = Save.SAVE_EACH
 	_clear()
 	# (the Lexicon and the stash given something of their own, to see them kept for all)
@@ -285,3 +288,83 @@ func _read_all() -> String:
 	var o: Array = Save.others.keys()
 	o.sort()
 	return "%s+%s" % [d.get("run", {}).get("cls", "none") if d.get("run") is Dictionary else "none", ",".join(o)]
+
+
+# --- THE PICTURES FOR HIS YES (`--pics=1 --phone=1266x585 --touch=1 --shop=fake`): the Warrior in play and the Warlock (bought)
+# saved, the rest not, the Tinkerer and the Brawler for sale ---
+
+func _wait(s: float) -> void:
+	await M._wait(s)
+
+
+func _shot(dir: String, name: String) -> void:
+	await M.get_tree().process_frame
+	await M.get_tree().process_frame
+	await M._snap("%s/%s.png" % [dir, name])
+
+
+func _cards_up(ts):
+	ts.open_cards()
+	await _wait(1.0)
+	ts.cards.pointer = Vector2(-50, -50)
+	return ts.cards
+
+
+func _pics(dir: String) -> void:
+	var T := preload("res://scripts/title.gd")
+	Save.SAVE_EACH = true
+	_clear()
+	if M.shop != null:
+		M.shop.owned["warlock"] = true
+	var wl := _hero("warlock", 4)
+	Save.others = {}
+	var wa := _hero("warrior", 3)
+	Save.others = {"warlock": wl}
+	Save.write(M)
+	var f := Save.read()
+	_bring_back(f["run"], f["meta"])
+	M._restored = f["run"]
+	# a. the start screen, a hero saved
+	var ts = M.title_up(M.place)
+	ts.pointer = Vector2(-50, -50)
+	await _wait(1.5)
+	await _shot(dir, "a_title_hero_saved")
+	# b. the hero page: two saved, the rest not (the Warlock bought, the Tinkerer and the Brawler for sale)
+	var cc = await _cards_up(ts)
+	await _wait(0.6)
+	await _shot(dir, "b_hero_page_two_saved")
+	# c. a saved hero picked: CONTINUE or START OVER
+	cc.chosen = "warlock"
+	await _wait(0.6)
+	await _shot(dir, "c_saved_hero_picked")
+	# d. START OVER pressed once: the warning
+	var L: Dictionary = cc._layout()
+	cc.press_at((L["over"] as Rect2).get_center())
+	await _wait(0.4)
+	await _shot(dir, "d_start_over_warning")
+	print("SAVEEACH pictures: START OVER %s, CONTINUE %s, the note '%s'" % [L.get("over"), L["confirm"], cc.note])
+	# e. a hero with no save picked: CONFIRM, nothing lost
+	cc.chosen = "ranger"
+	await _wait(0.6)
+	await _shot(dir, "e_unsaved_hero_picked")
+	M._title_down()
+	# f. the fork: NEW GAME called HEROES
+	T.NEW_GAME = "HEROES"
+	ts = M.title_up(M.place)
+	ts.pointer = Vector2(-50, -50)
+	await _wait(1.5)
+	await _shot(dir, "f_fork_title_heroes")
+	M._title_down()
+	T.NEW_GAME = "NEW GAME"
+	# g. the switch off, to compare: the same save, the page as today
+	Save.SAVE_EACH = false
+	ts = M.title_up(M.place)
+	ts.pointer = Vector2(-50, -50)
+	await _wait(1.0)
+	cc = await _cards_up(ts)
+	cc.chosen = "warlock"
+	await _wait(0.6)
+	await _shot(dir, "g_hero_page_switch_off")
+	M._title_down()
+	_clear()
+	print("SAVEEACH: pictures made")

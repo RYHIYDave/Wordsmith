@@ -58,6 +58,8 @@ var resume := ""
 var saved_cls := ""
 ## (A SAVE EACH, its switch on (main.gd title_up): every hero with a save, the one in play among them, <cls> -> his line)
 var saves := {}
+## (NEW GAME's words: kept so (A SAVE EACH's fork for him, its pictures only: docs/audit/2026-12-15/save-each/))
+static var NEW_GAME := "NEW GAME"
 ## The mode the next hero is made in (the cards remember it: main.ts meta.mode).
 var mode := "normal"
 ## (a hero saved: CONFIRM pressed once, for whom and when: main.ts confirm)
@@ -264,7 +266,7 @@ func _items() -> Array:
 	var out: Array = []
 	if resume != "":
 		out.append(["resume", "CONTINUE", resume, true, true])
-	out.append_array([["new", "NEW GAME", "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
+	out.append_array([["new", NEW_GAME, "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 
 
@@ -337,7 +339,9 @@ func _process(dt: float) -> void:
 		confirm = {}
 	if cards != null:
 		if not saves.is_empty():
-			# (A SAVE EACH: START OVER's warning, for the hero whose save it is)
+			# (A SAVE EACH: START OVER's warning, for the hero whose save it is; gone as soon as another is chosen)
+			if not confirm.is_empty() and cards.chosen != str(confirm["cls"]):
+				confirm = {}
 			cards.note = ("Press START OVER again to start over. Your saved %s will be lost." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
 		else:
 			cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""

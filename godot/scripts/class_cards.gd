@@ -743,6 +743,15 @@ func _draw_front() -> void:
 			_text(ci, part, floorf(W / 2.0), hy, T["bad"] if why != "" else T["accent"], {"align": "center", "font": "small"})
 			hy += 6.0
 		return
+	# (A SAVE EACH: a saved hero chosen: his save, in the friend's cyan, in place of what the mode means)
+	if _saved(chosen) and note == "":
+		var line := "Carry on with your %s (%s), or start over." % [str(K["classes"][chosen]["name"]), str(saves[chosen])]
+		for part in PF.wrap(line, W - 16.0, "small"):
+			if hy + 6.0 > mr.position.y - 2.0 and not no_mode:
+				break
+			_text(ci, part, floorf(W / 2.0), hy, T["accent"], {"align": "center", "font": "small"})
+			hy += 6.0
+		return
 	for part in ([] if note != "" or no_mode else PF.wrap(str(K["modeLine"][mode]), W - 16.0, "small")):
 		if hy + 6.0 > mr.position.y - 2.0:
 			break
