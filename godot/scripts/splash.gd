@@ -19,6 +19,18 @@ extends CanvasLayer
 signal done
 
 const FILM := "res://assets/splash/hannar_manor_splash.ogv"
+## FROM THE LOADING SCREEN, NO BLINK (the audit page's boot-logo, 15 Dec 2026), OFF until his yes: `--splashfromboot=0/1`, read by
+## main.gd. The loading screen is the film's own first whole frame (project.godot's boot splash: assets/splash/boot.png, the film at
+## BOOT_AT) on its cream. ON: the film begins there, with no fade up from black; it is fitted by the rule the engine fits the
+## loading picture by (on a landscape screen to the screen's height, else to its width; centred); and all of the screen it does
+## not cover is the film's cream, the window's own margins too (the root's stretch aspect EXPAND while it plays, given back as it
+## ends), so the loading picture runs straight into it. Its end and the start screen's coming up from black are as before. OFF:
+## as before in everything.
+static var SPLASH_FROM_BOOT := false
+## (the film's first whole frame, seconds: the end of its fade up from black, tools/hannar_manor_splash.py T_FADE; frame 54)
+const BOOT_AT := 1.8
+## (the film's cream as it is drawn, boot.png's, project.godot's boot splash bg_color)
+const CREAM := Color(254.0 / 255.0, 243.0 / 255.0, 228.0 / 255.0)
 ## how long the start screen takes to come up from black once the film is over
 const REVEAL := 1.3
 
@@ -26,6 +38,7 @@ var _player: VideoStreamPlayer = null
 var _black: ColorRect = null
 var _over := false
 var _mode := -1   # the root's content scale mode before the splash, given back as it ends
+var _aspect := -1   # (SPLASH_FROM_BOOT) the root's content scale aspect before the splash, given back as it ends
 
 
 func _ready() -> void:
@@ -44,6 +57,10 @@ func _ready() -> void:
 	var root := get_tree().root
 	_mode = root.content_scale_mode
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	if SPLASH_FROM_BOOT:
+		_aspect = root.content_scale_aspect
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		_black.color = CREAM
 	_player = VideoStreamPlayer.new()
 	_player.stream = film
 	_player.expand = true
@@ -55,6 +72,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_player.finished.connect(_end)
 	_player.play()
+	if SPLASH_FROM_BOOT:
+		_player.stream_position = BOOT_AT
 
 
 ## The film as large as the screen holds it, its shape kept (16:9), in the middle; the black round it.
@@ -63,6 +82,9 @@ func _fit() -> void:
 		return
 	var vis := get_viewport().get_visible_rect().size
 	var k := minf(vis.x / 16.0, vis.y / 9.0)
+	if SPLASH_FROM_BOOT:
+		# (as the engine fits its loading picture: a landscape screen by its height, an upright one by its width)
+		k = vis.y / 9.0 if vis.x >= vis.y else vis.x / 16.0
 	_player.size = Vector2(16.0, 9.0) * k
 	_player.position = (vis - _player.size) / 2.0
 
@@ -91,6 +113,9 @@ func _end() -> void:
 		_player.visible = false
 	if _mode >= 0:
 		get_tree().root.content_scale_mode = _mode as Window.ContentScaleMode
+	if _aspect >= 0:
+		get_tree().root.content_scale_aspect = _aspect as Window.ContentScaleAspect
+		_black.color = Color.BLACK
 	done.emit()
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()

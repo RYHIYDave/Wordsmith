@@ -1259,6 +1259,11 @@ func _ready() -> void:
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
 	elif _arg("uf2") == "0":
 		preload("res://scripts/act1/unfinished.gd").UF2 = false
+	# (THE SPLASH FROM THE LOADING SCREEN, splash.gd SPLASH_FROM_BOOT: `--splashfromboot=0/1`)
+	if _arg("splashfromboot") == "1":
+		preload("res://scripts/splash.gd").SPLASH_FROM_BOOT = true
+	elif _arg("splashfromboot") == "0":
+		preload("res://scripts/splash.gd").SPLASH_FROM_BOOT = false
 	# (ON A COMPUTER THE WINDOW FITS THE SCREEN: opened maximized, its title bar and the taskbar given their room; the game fitted to
 	# it as to any window (fit_screen). His words, 27 Nov 2026, the game opened 1920 by 1080 on his computer: “k it runs but the
 	# aspect ratio is off”, asked how: “Cut off”. Not in the checks' runs, nor a phone's.)

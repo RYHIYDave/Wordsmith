@@ -90,3 +90,22 @@ is fitted exactly (see below).
   the phone's size it says 1 wrong, the same with and without this change.
 - The title's check, `--only=title`: TITLE: 16 checks, 2 wrong [4, 5]. The same two fail on today's settings too: the options
   menu's list and the prompts' button.
+
+## The film from the loading picture, no blink: `--splashfromboot=1` (a switch, OFF)
+
+With this switch on, the film doesn't fade up from black. It begins at its first whole frame (1.8 s), the very picture the
+loading screen shows. It is fitted the way the engine fits the loading picture (on a landscape screen, to its height), and
+everything around it is the film's cream. So the loading screen runs straight into the film. Off, everything is as today.
+
+| File | What it shows |
+|---|---|
+| `6_handover_switch_on_phone.png` | The phone (1266x585): 10 frames a second, from half a second before the hand-over to 1.5 s after. |
+| `6_handover_switch_on_tall.png` | The same, a tall phone (1200x540). |
+| `6_handover_switch_on_tablet.png` | The same, a tablet (1024x768). |
+| `6_film_end_to_start_screen_switch_on_phone.png` | The film's end and the start screen coming up, every 0.3 s. |
+
+- **No frame goes black, and the house doesn't move.** Measured frame by frame, the box round the house's lines stays where it
+  is across the hand-over, to the pixel (the top edge flickers by 1 pixel as the smoke moves), on all three shapes. The first
+  change seen is the smoke beginning to move.
+- **The film's end:** the cream stays at the sides while the film's own end shows (the doorway's navy, then black), about a
+  second on a wide phone. Then the start screen comes up from black as today.
