@@ -9,7 +9,8 @@
 ## WITH IT ON (heroes/brawler.gd, on the Brawler remade, brawler2.gd; the globe combo, brawler4.gd, then not):
 ##   NO GLOBES: none over him (brawler_look.gd), none lit or spent.
 ##   THE ROW: a TAP is one punch, a HOLD one kick, each by its PLACE in a row of ROW (3): the jab, the cross, the hook; the round
-##     kick, the push kick, the spinning kick; a mix by place (tap, tap, hold: jab, cross, the spinning kick). After its last the row
+##     kick, the push kick, the spinning kick; a mix by place (tap, tap, hold: jab, cross, the spinning kick); a punch straight
+##     after a kick the spinning elbow, unless it is the row's last (hold, tap, tap: round kick, elbow, hook; his pick, 15 Dec 2026). After its last the row
 ##     begins again; nothing pressed for GAP seconds, it begins again too. A finger kept down on either repeats it, one after another
 ##     as each is played (brawler.gd's presses, as the remake has them): held, three kicks in a row.
 ##   THE JUMP (the swipe): after a punch the flying hammerfist, after a kick the flying knee, at what it aims at, as the globes gave
@@ -42,9 +43,9 @@ static func set_on(v: bool) -> void:
 	_on = v
 
 
-## (the punch and the kick by their place in the row; the fourth the Fourth Globe's, its card as today)
-const PUNCH := ["jab", "cross", "hook", "elbow"]
-const KICK := ["roundkick", "push", "spinkick", "knee"]
+## (the punch and the kick by their place in the row; a punch straight after a kick the spinning elbow, not the row's last)
+const PUNCH := ["jab", "cross", "hook"]
+const KICK := ["roundkick", "push", "spinkick"]
 ## (hits to a row)
 const ROW := 3
 ## (nothing pressed this long, seconds, and the row begins again: as the globe combo's part-filled globe waited)

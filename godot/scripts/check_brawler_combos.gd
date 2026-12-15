@@ -2,7 +2,7 @@
 ## [--film=1]`. On floor 2, three skeletons held before him (as check_globe_combo.gd sets them):
 ##   OFF: the globe combo as today (a hold lights a kick globe; the switch reads off; Charging the Brawler's word).
 ##   ON: three taps the jab, the cross, the hook; three holds the round kick, the push kick, the spinning kick; tap, tap, hold and
-##     hold, tap, tap by place; a fourth tap begins the row again; a pause of more than GAP begins it again; the kick held down three
+##     hold, tap, tap (the punch after a kick the spinning elbow, not the last) and tap, hold, tap; a fourth tap begins the row again; a pause of more than GAP begins it again; the kick held down three
 ##     kicks in a row; no globe lit; the swipe after a punch the flying hammerfist, after a kick the flying knee, in a new row the hop,
 ##     and the row going on after it; Finisher in front of his punch: jab, cross, hook, hook (the second hook its share); behind: the
 ##     hook the harder; Finisher the word his buying gives, Charging held back from everyone; Finisher on another hero (the Warrior's
@@ -211,7 +211,9 @@ func _on() -> void:
 	r = await _row(["tap", "tap", "hold"])
 	_line(r == ["jab", "cross", "spinkick"], "tap, tap, hold, by place: %s" % [r])
 	r = await _row(["hold", "tap", "tap"])
-	_line(r == ["roundkick", "cross", "hook"], "hold, tap, tap, by place: %s" % [r])
+	_line(r == ["roundkick", "elbow", "hook"], "hold, tap, tap: the punch after a kick the spinning elbow, the last the hook: %s" % [r])
+	r = await _row(["tap", "hold", "tap"])
+	_line(r == ["jab", "push", "hook"], "tap, hold, tap: the row's last punch the hook, after a kick too: %s" % [r])
 	r = await _row(["tap", "tap", "tap", "tap"])
 	_line(r == ["jab", "cross", "hook", "jab"], "a fourth tap begins the row again: %s" % [r])
 	_reset(1.6)

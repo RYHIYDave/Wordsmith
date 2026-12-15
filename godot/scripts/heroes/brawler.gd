@@ -604,16 +604,19 @@ func _fill(kind: String) -> bool:
 
 
 ## THE BRAWLER'S COMBOS (heroes/brawler5.gd): a tap a punch, a hold a kick, by its place in the row (the jab, the cross, the hook; the
-## round kick, the push kick, the spinning kick; the Fourth Globe's fourth, the elbow and the knee); after its last the row begins
-## again. FINISHER in front of the move: its last hit thrown again at once, for `again` of its share; behind: its last hit the
+## round kick, the push kick, the spinning kick; straight after a kick, a punch is the spinning elbow, but not the row's last); after
+## its last the row begins again. FINISHER in front of the move: its last hit thrown again at once, for `again` of its share; behind: its last hit the
 ## harder by `more` (class_words.gd). Whether it went in (no: too many waiting, it waits its turn).
 func _row5(kind: String) -> bool:
 	if queue.size() >= B5.WAITING:
 		return false
-	var n := most()
+	var n: int = B5.ROW
 	var place := r5_n + 1
 	var tap := kind == "tap"
 	var id: String = (B5.PUNCH if tap else B5.KICK)[clampi(place - 1, 0, B5.PUNCH.size() - 1)]
+	# (his pick, 15 Dec 2026: a punch straight after a kick stays the spinning elbow, unless it is the row's last)
+	if tap and r5_last == "kick" and place < n:
+		id = "elbow"
 	r5_last = "punch" if tap else "kick"
 	r5_n = 0 if place >= n else place
 	idle = 0.0

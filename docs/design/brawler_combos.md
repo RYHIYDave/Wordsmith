@@ -24,7 +24,8 @@ Nothing here is in the game yet. It goes in behind a switch, with films for you 
 - **A hold is one kick.** Hold, hold, hold: round kick, push kick, spinning kick.
 - **Keep your finger down** and he kicks three in a row by himself.
 - **Mix them.** Each hit goes by its place in the row: tap, tap, hold is jab, cross, then the third kick (the spinning kick).
-  Hold, tap, tap is round kick, cross, hook.
+  A punch straight after a kick is the spinning elbow, unless it is the row's third hit: hold, tap, tap is round kick,
+  spinning elbow, hook.
 - **After the third hit, the row starts again** with the next tap or hold.
 - **Stop for a moment** (about one second with nothing pressed) and the next hit starts a new row.
 
@@ -106,8 +107,7 @@ His swipe doesn't break the row: the next hit after a flying blow carries on the
 
 ### (f) The two unique pieces
 
-- **Fourth Globe** (new words): "Your rows are four hits: the fourth punch is the Spinning Elbow, the fourth kick the Jumping
-  Knee." (With the Jumping Knee talent, the fourth kick is the Leaping Spinning Kick.) Its name still says "globe": see (h).
+- **Fourth Globe** (his answer, below): it doubles Finisher. Its name is still his to pick: see (h).
 - **Last Round** (new words): "Swipe straight after the last hit of a row: your flying blow spends no jump."
 
 ### (g) A saved Brawler
@@ -130,6 +130,23 @@ His swipe doesn't break the row: the next hit after a flying blow carries on the
    that is held back. Or it is kept and still works.
 7. **A punch straight after a kick.** Today it's the spinning elbow (your pick of 10 Dec). Our pick: keep it (tap, hold, tap is
    jab, round kick, elbow). Or the punch by its place (jab, round kick, hook).
+
+### (i) His answers (15 Dec 2026)
+
+To the page: “Yes, build it as drafted (Recommended)”. So, where the questions stood:
+- **Q2:** Finisher's repeated hit at 70% damage.
+- **Q3:** the base third kick is the spinning kick on the spot; the leaping spinning kick is a talent.
+- **Q4:** the base third punch is the hook; the uppercut is a talent.
+- **Q5:** a saved Brawler's talent points are handed back once.
+- **Q6, Charging:** “Hold onto it, maybe we’ll add it in later.  Maybe it makes sense on one of the other new characters”. With
+  the new Brawler on, nobody is given it and nobody finds it; a Brawler who holds Charging gets one copy of Finisher in its place;
+  everything made for Charging is kept in the project.
+- **Q7:** a punch straight after a kick stays the spinning elbow, unless it is the row's third hit.
+- **Q1, the Fourth Globe:** asked its name, he typed instead: “Double finisher’s effect.  The final hit of the combo hits three
+  times if you’re tapping continuously”. Read as a new effect in place of the fourth hit: with Finisher in front of an attack, the
+  row's last hit lands three times (the hit and two repeats) while he keeps the row going. Its name is still his to pick.
+- On the cost: “Why would anything need to be redrawn on the brawler?  He has all these combos already”. Nothing is redrawn; the
+  build reuses what the remake, his builds and the globe combo already do.
 
 ---
 
@@ -246,4 +263,6 @@ Film strips:
   the hit (not quite "at once": the two hits can be told apart), at 70% (the card reads 71% at the Brawler's Strength now: the
   word's damage grows a little with Strength, as the other words' do). Behind: the third use 40% harder. On a monster: every third
   blow it lands, lands again (built, not yet checked).
-- Not built yet: the talents, the uniques, a saved Brawler's points, the held copy of Charging (waiting on the answer above).
+- Mended after his answers: a punch straight after a kick is the spinning elbow (not the row's last); the row is always three
+  (the Fourth Globe no longer makes it four).
+- Not built yet: the talents, the uniques, a saved Brawler's points, the held copy of Charging.
