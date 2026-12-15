@@ -752,6 +752,30 @@ static var POISON_DEX := true
 ##               its own figure (75% and 75%, 150% in all), what the attribute adds on top as for a ranked word; its twist as it was.
 ##               Off: both whole, as the game has it.
 static var MELD_RANK2 := true
+##   MELD_WORTH  a meld in front never worth less than the better of its two words would be in its place, on that attack (the launch
+##               audit's ten worst, 6; docs/audit/2026-12-15/melds/): MELD_RANK2 makes each of its words three quarters of itself, and
+##               where one word does all the work on an attack (Splitting's copies off a Strike, Flame's burning) the meld had 75% of it
+##               and nothing of the other; and Vast's 15% less damage came whole into every meld with it. With this on, resolve works out
+##               the attack with each of the meld's words alone in its place, and each of the meld's figures of work (WORTH_FIGS) is at
+##               least the better of theirs; its twist, its shape (area, pace, rate, how long) as they are. Nothing made weaker, no
+##               word changed. OFF till his yes; `--meldworth=1`.
+static var MELD_WORTH := false
+static var _meld_worth = null
+const WORTH_FIGS := ["dmg_mult", "splash_dmg", "chill", "ignite", "shock", "poison", "split", "still", "hex", "pull", "through", "leech", "stun", "shield", "rage"]
+
+
+static func meld_worth_on() -> bool:
+	if _meld_worth == null:
+		_meld_worth = MELD_WORTH
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--meldworth="):
+				_meld_worth = a.split("=", true, 1)[1] == "1"
+	return bool(_meld_worth)
+
+
+## (the checks: the switch thrown while the game runs)
+static func set_meld_worth(v: bool) -> void:
+	_meld_worth = v
 ##   EVADE_AT    the evasive move (the Lunge, the roll, the warp, the smoke step...) opens at level 2, with the slow attack, not at 5
 ##               (his “Start all that”, 22 Nov 2026, to the list's “No evade on floor 1”: all of floor 1 and its boss bring a new hero
 ##               to about level 3, so the game's 5 left floor 1 played without it). 0: the game's. OFF at his word the same
@@ -2094,6 +2118,17 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		if r.has("rage"):
 			r["rage_over"] = 1.0 + front_more / 100.0 if WORDS_ADD else 1.0
 	r["dmg_mult"] = dmg_mult
+	# (MELD_WORTH: the meld in front at least the better of its two words in its place, figure by figure, on this attack)
+	if meld != null and bent.get("meld") == null and not bent.get("worth_probe", false) and meld_worth_on() and front.has(meld):
+		var b2: Dictionary = bent.duplicate()
+		b2["worth_probe"] = true
+		for p in parts_of(meld):
+			var f2: Array = front.map(func(x): return p if x == meld else x)
+			var rp: Dictionary = resolve(id, f2, behind, d, cls, limit, b2)
+			for k in WORTH_FIGS:
+				if rp.has(k) and (rp[k] is float or rp[k] is int) and float(rp[k]) > float(r.get(k, 0.0)):
+					r[k] = rp[k]
+		dmg_mult = float(r["dmg_mult"])
 	# (WHAT ITS WORDS MAKE OF ITS HITS, over the move with none in it: what else it sets off grows with them too, hero.gd side)
 	r["word_k"] = dmg_mult / dmg_bare if dmg_bare > 0.0 else 1.0
 	r["size"] = size
