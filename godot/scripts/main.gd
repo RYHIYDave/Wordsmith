@@ -5632,6 +5632,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE SAVE WRITTEN SAFELY: check_safe_save.gd, save.gd write and read)
+	# (LEVEL SELECT HIDDEN AT LAUNCH: check_level_select_hidden.gd)
+	if _arg("only") == "levelselecthidden":
+		await preload("res://scripts/check_level_select_hidden.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (A SAVE EACH: check_save_each.gd)
 	if _arg("only") == "saveeach":
 		await preload("res://scripts/check_save_each.gd").new().run(self, hero, dir)

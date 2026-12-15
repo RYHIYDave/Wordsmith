@@ -64,6 +64,17 @@ static var NEW_GAME := "NEW GAME"
 ## how to begin), HEROES once any hero has one (it then leads to all his heroes). OFF; `--heroesword=1` (or `0`) for a run, read
 ## through main.gd _arg.
 static var HEROES_WORD := false
+## LEVEL SELECT HIDDEN AT LAUNCH (his pick, 15 Dec 2026, by pop-up: “Hide it at launch (Recommended)”): OPTIONS no longer offers
+## it; the hidden page does (diag_page.gd level_select: pause, the word Paused tapped five times; or About's VERSION), the same level
+## select and the same test heroes. OFF till his yes to its pictures (docs/audit/2026-12-15/level-select/); `--levelselecthidden=1`
+## (or `0`) for a run, through main.gd _arg.
+static var LEVEL_SELECT_HIDDEN := false
+
+
+static func level_select_hidden(m) -> bool:
+	if m != null and m.has_method("_arg") and m._arg("levelselecthidden") != "":
+		return m._arg("levelselecthidden") == "1"
+	return LEVEL_SELECT_HIDDEN
 
 
 func _new_label() -> String:
@@ -272,8 +283,7 @@ func _items() -> Array:
 		] + ([["aim", main._touch.label(), "", false, false]] if _finger() else []) + [
 			["guide", "PROMPTS: OFF" if main != null and main.loot.taught else "PROMPTS: ON", "", false, false],
 			["practice", "PRACTICE ROOM", "", false, false],
-			["floors", "LEVEL SELECT", "", false, false],
-		] + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
+		] + ([] if level_select_hidden(main) else [["floors", "LEVEL SELECT", "", false, false]]) + ([["about", "ABOUT", "", false, false]] if About.on() else []) + ([["turn", main.turn_label(), "", false, false]] if _finger() and main.UPRIGHT_ON else []) + [
 			["back", "BACK", "", false, false],
 		]
 	var out: Array = []
