@@ -601,8 +601,10 @@ func _on_monster(kind: String) -> Dictionary:
 		return {}
 	var s: Vector2 = main._touch.to_view(near.world) - Vector2(0, 10)
 	var v: Vector2 = main._touch.view_size()
-	var reach: bool = s.x >= v.x * 0.45 and s.x <= v.x - 12.0 and s.y >= 60.0 and s.y <= v.y - 50.0
-	return {"kind": kind, "at": s.round() if reach else Vector2(roundf(v.x * 0.72), roundf(v.y * 0.56))}
+	# (THE SIDES SWAPPED, touch.gd swapped: the attacks' thumb is the left one, its half the left)
+	var sw: bool = main._touch.swapped()
+	var reach: bool = (s.x <= v.x * 0.55 and s.x >= 12.0 if sw else s.x >= v.x * 0.45 and s.x <= v.x - 12.0) and s.y >= 60.0 and s.y <= v.y - 50.0
+	return {"kind": kind, "at": s.round() if reach else Vector2(roundf(v.x * (0.28 if sw else 0.72)), roundf(v.y * 0.56))}
 
 
 ## The word lying nearest him on the floor, within sight (ui/guide.ts guideWord), or "".
@@ -734,6 +736,9 @@ func _move_banner() -> Dictionary:
 	_stick_ghost()
 	if _pad():
 		return {"caption": "HOW TO PLAY", "text": "LEFT STICK to MOVE", "sub": "The right stick aims."}
+	# (THE SIDES SWAPPED, touch.gd swapped: the right thumb moves him)
+	if _touch() and main._touch.swapped():
+		return {"caption": "HOW TO PLAY", "text": "RIGHT THUMB to MOVE", "sub": "Put your thumb down anywhere on the right and push."}
 	return {"caption": "HOW TO PLAY", "text": "LEFT THUMB to MOVE" if _touch() else "W A S D to MOVE", "sub": "Put your thumb down anywhere on the left and push." if _touch() else ""}
 
 
