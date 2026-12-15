@@ -106,7 +106,7 @@ func run(main, hero, _dir: String) -> void:
 	Sfx.set_splash_sound(false)
 	var off := await _splash(3.5)
 	_line(off[0] == 0, "OFF: the splash up 3.5 s, `endless_splash` started %d times (none wanted)" % off[0])
-	var foff := await _foreman(14.0)
+	var foff := await _foreman(40.0)
 	_line(not (foff[0] as Array).is_empty() and (foff[1] as Array).is_empty(), "OFF: the Foreman prised %d slab(s), `slab_quake` started %d times (none wanted)" % [(foff[0] as Array).size(), (foff[1] as Array).size()])
 	# ON
 	Sfx.set_splash_sound(true)

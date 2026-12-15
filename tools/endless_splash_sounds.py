@@ -8,8 +8,9 @@ the game's recorded sounds are (mp3, 48 kHz, mono, 128 kbps).
                         `slam` and an `explode` together, the heaviest; THE WAY GOES ON (`moment.way`) the `ring_power` chime; HARDCORE
                         striking (`moment.hard`) a light `hit`. Brought to the level of a boss's roar, not over it.
   slab_quake_1/2.mp3    the ground shaking under the Foreman's slab (act1/foreman.gd "prise": from 0.3 s, the slab lands at 0.8 s): the
-                        cave-in's own rumble (`f1_stone`, each take), its first 0.75 s, the top above 500 Hz rolled off, faded in over
-                        30 ms and out over the last 250 ms, so it is a low rumble for the shake and gone as the slab lands.
+                        cave-in's own rumble (`f1_stone`, each take), its first 0.75 s: its low part (under 500 Hz) and, under it, its
+                        grit (500 Hz to 2 kHz) so that a phone's speaker carries it; faded in over 30 ms and out over the last 250
+                        ms, a rumble for the shake and gone as the slab lands.
 usage: python3 tools/endless_splash_sounds.py   (from the repository's root)"""
 import subprocess, json, re, numpy as np
 R = 48000
@@ -51,15 +52,32 @@ out *= g(target - lufs(out))
 pk = np.abs(out).max()
 if pk > g(-1.0): out *= g(-1.0) / pk   # never over -1 dBFS (a plain gain down: no limiter)
 write(out, 'endless_splash_1.mp3')
-# THE SLAB'S SHAKE
+# THE SLAB'S SHAKE: its low rumble, and the same rumble's grit (500 Hz to 2 kHz) under it, so that a phone's speaker (little under
+# about 300 Hz) carries it: the grit set so that the whole, heard through a 300 Hz high-pass, sits PHONE_UNDER LU under the slab's
+# slam heard the same way; the whole kept SLAM_UNDER LU under the slam as headphones hear it
+PHONE = 'highpass=f=300:poles=2,highpass=f=300:poles=2'
+PHONE_UNDER, SLAM_UNDER = 6.0, 3.0
+def lufs_ph(x):
+    r = subprocess.run(['ffmpeg', '-nostats', '-f', 'f64le', '-ar', str(R), '-ac', '1', '-i', '-', '-af', PHONE + ',ebur128', '-f', 'null', '-'],
+                       input=x.tobytes(), capture_output=True).stderr.decode()
+    return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1])
+slam_x = dec('slam_1.mp3')
+slam, slam_ph = lufs(slam_x), lufs_ph(slam_x)
 for k in (1, 2):
-    x = dec('f1_stone_%d.mp3' % k, 'lowpass=f=500:poles=2,lowpass=f=500:poles=2')[:int(0.75 * R)]
-    a = int(0.03 * R); b = int(0.25 * R)
-    x[:a] *= np.linspace(0, 1, a); x[-b:] *= np.linspace(1, 0, b)
-    slam = lufs_file(S + 'slam_1.mp3')
-    x *= g((slam - 4.0) - lufs(x))  # under the slab's slam that ends it
+    n = int(0.75 * R)
+    low = dec('f1_stone_%d.mp3' % k, 'lowpass=f=500:poles=2,lowpass=f=500:poles=2')[:n]
+    grit = dec('f1_stone_%d.mp3' % k, 'highpass=f=500:poles=2,lowpass=f=2000:poles=2')[:n]
+    env = np.ones(n); a = int(0.03 * R); b = int(0.25 * R)
+    env[:a] = np.linspace(0, 1, a); env[-b:] = np.linspace(1, 0, b)
+    low *= env; grit *= env
+    low *= g((slam - 4.0) - lufs(low))            # the low rumble as before: 4 LU under the slam
+    grit *= g((slam_ph - PHONE_UNDER) - lufs_ph(grit))
+    x = low + grit
+    over = lufs(x) - (slam - SLAM_UNDER)
+    if over > 0: x *= g(-over)                    # still clearly under the slam on headphones
     pk = np.abs(x).max()
     if pk > g(-1.0): x *= g(-1.0) / pk
+    print(f"slab_quake_{k}: through the phone filter {lufs_ph(low):.1f} LUFS before (the low rumble alone), {lufs_ph(x):.1f} after; the slam {slam_ph:.1f}")
     write(x, 'slab_quake_%d.mp3' % k)
 for f in ['endless_splash_1.mp3', 'slab_quake_1.mp3', 'slab_quake_2.mp3', 'boss_roar_1.mp3', 'boss_roar_2.mp3', 'slam_1.mp3']:
     x = dec(f)
