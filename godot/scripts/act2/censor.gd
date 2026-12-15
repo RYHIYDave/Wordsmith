@@ -763,6 +763,8 @@ func died(m) -> void:
 				p["dur"] = t
 	_laying = null
 	dry_all(m.mgr.map)
+	# (THE STORY'S LINES: the book's last chapter gone; once)
+	preload("res://scripts/story_lines.gd").say_once(m.mgr.loot, "censorFall", Color("#7af8f0"))
 	# THE BOOK OF STOLEN WORDS BURSTS, where it lies on its lectern: the words fly home
 	var book = m.mgr.censor.get("book")
 	if book is Dictionary:

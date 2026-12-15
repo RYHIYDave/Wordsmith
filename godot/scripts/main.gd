@@ -516,6 +516,8 @@ func open_endless(from: int) -> bool:
 		return false
 	endless = 1
 	endless_floor = endless_floor_for(1, from)
+	# (THE STORY'S LINES, the ending: between the last floor's "cleared" and endless mode's line; once)
+	preload("res://scripts/story_lines.gd").say_once(loot, "ending", Loot.MSG_QUEST)
 	loot.say(ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS, Color("#7af8f0"))
 	return true
 
@@ -616,6 +618,8 @@ func enter_final() -> void:
 	if _going:
 		return
 	loot.say("Down into the light.", Loot.MSG_QUEST)
+	# (THE STORY'S LINES: who waits at the bottom; once)
+	preload("res://scripts/story_lines.gd").say_once(loot, "warpedDown", Loot.MSG_QUEST)
 	go_final()
 
 
@@ -1409,6 +1413,9 @@ func _ready() -> void:
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
+	# (THE STORY'S LINES, story_lines.gd STORY_LINES, off till he has read them and said yes: `--storylines=1` turns them on for a run)
+	if _arg("storylines") != "":
+		preload("res://scripts/story_lines.gd").STORY_LINES = _arg("storylines") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -3281,6 +3288,9 @@ func go_warp(where: String) -> void:
 ## demon, the man again there, as he is drawn (warlock.gd turn_man).
 func _arrived() -> void:
 	hero.fresh_place()
+	# (THE STORY'S LINES, the opening: the first time in town, a new game, before the wordsmith's errand; once)
+	if is_home(place) and not loot.quest_given:
+		preload("res://scripts/story_lines.gd").say_once(loot, "opening", Loot.MSG_QUEST)
 	if is_home(place) and hero.kit != null and hero.kit.has_method("turn_man"):
 		hero.kit.turn_man()
 
@@ -3327,7 +3337,7 @@ func say_way(kind: String, open: bool, held := false) -> void:
 			if map.depth >= 16:
 				loot.say("The way home is open." if not has_floor(map.depth + 1) else ways.ON_OPEN, Color("#8af078"))
 			else:
-				loot.say(ways.HOME_OPEN if map.depth >= 10 else ways.ON_OPEN, Color("#8af078"))
+				loot.say(preload("res://scripts/story_lines.gd").way_home(map.depth, ways.HOME_OPEN) if map.depth >= 10 else ways.ON_OPEN, Color("#8af078"))
 
 
 ## A place's name as the game writes it top left (defs.ts floorTitle: "Prison Level 2").
@@ -4768,6 +4778,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "final":
 		await preload("res://scripts/check_glows.gd").new().final(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "storylines":
+		await preload("res://scripts/check_story_lines.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "fanfare":

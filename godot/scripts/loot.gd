@@ -355,6 +355,8 @@ var quest := ""
 var ring_lit := false
 ## the wordsmith has asked for the stone (guide: "Take the STAIRS down" from then on)
 var quest_given := false
+## THE STORY'S LINES said to this hero (story_lines.gd: each place's once; kept in his run, the save's `storySaid`)
+var story_said := {}
 ## seconds left of the "carry" or "ring" prompt (QUEST_ITEM.promptSecs)
 var prompt_t := 0.0
 ## (game.ts bodySearched: he has searched a fallen wordsmith)

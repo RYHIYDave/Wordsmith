@@ -794,7 +794,7 @@ func _roll_given() -> void:
 		if not l.is_empty():
 			roll_pick.append(l[randi() % l.size()].duplicate(true))
 	main.sfx.play("rare")
-	main.giver_says("mystic", str(R["text"]["rollGiven"]), MSG_QUEST)
+	main.giver_says("mystic", preload("res://scripts/story_lines.gd").with_order(str(R["text"]["rollGiven"])), MSG_QUEST)
 	_lay_out_pick()
 
 

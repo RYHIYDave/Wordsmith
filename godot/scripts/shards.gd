@@ -125,4 +125,7 @@ func taken(k: int) -> void:
 			n += 1
 	main.sfx.play("rare")
 	main.loot.say("A Tablet Shard. %d of 4 (kept with the stash)." % n, Loot.MSG_QUEST)
+	# (THE STORY'S LINES: what the tablet is, at the first; once)
+	if n == 1:
+		preload("res://scripts/story_lines.gd").say_once(main.loot, "firstShard", Loot.MSG_QUEST)
 	main.fx.float_text(main.hero.world.x, main.hero.world.y, "SHARD %d / 4" % n, ORANGE)

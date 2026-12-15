@@ -41,6 +41,8 @@ func _process(dt: float) -> void:
 		_up = 0.0
 		main.final_open = false
 		main.loot.say(str(D["text"]["won"]), Color("#8af078"))
+		# (THE STORY'S LINES: who he was; once)
+		preload("res://scripts/story_lines.gd").say_once(main.loot, "warpedFall", main.loot.MSG_QUEST)
 	if not won or _gone:
 		return
 	var was := won_t

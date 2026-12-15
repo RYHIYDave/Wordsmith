@@ -67,6 +67,8 @@ func _process(dt: float) -> void:
 		if main.look != null:
 			main.look.show_variant("trap", 1.0)
 		main.sfx.play("slam", linear_to_db(0.7))
+		# (THE STORY'S LINES: what the last chapter names; once)
+		preload("res://scripts/story_lines.gd").say_once(main.loot, "mothTop", Color("#7af8f0"))
 		h.kick(3.0)
 		main.fx.event({"t": "spark", "x": trap.x, "y": trap.y, "el": "phys", "n": 8})
 		return
