@@ -1,0 +1,231 @@
+# The Brawler's combos: a draft for you to read
+
+Your words, 15 Dec 2026:
+“Okay, here's what I want for the brawler. We're going to get rid of this like 3 globe combo system, and we're just going to add the brawler's ability is going to be, he has 3-hit combos. So you have your 3-hit punch combo, you have your 3-hit kick combo, and those are just his base. They just happen as you tap or tap and hold in a row, right? Or if you tap and hold and then just kind of hold down, he just does 3 kicks in a row, that sort of thing. And then in his talent tree, we'll have changes to the 3-hit combo. So the 3rd hit, you know, in the punch tree has it changed to like the uppercut, or you know, a 3-hit super fast blow, that sort of thing. And then his word that he'll have that can be given when you purchase him will be finisher, and it can have whatever you want to add to it. If it increases the damage, if it does whatever, I don't know. But basically, if you do the 3-hit combo, the last final hit will repeat. So if you're doing jab, cross, hook, it'll go jab, cross, hook, hook, jab, cross, hook, hook, if finisher is connected to the word. And that's my idea so far.”
+
+Nothing here is in the game yet. It goes in behind a switch, with films for you to see first.
+
+---
+
+## Part 1: for you
+
+### (a) The Brawler today
+
+- Taps and holds fill three globes over his head.
+- Three taps fill a globe, then he punches. A hold fills a globe at once, and he kicks.
+- Which punch or kick he throws depends on which globe it is: first, second or third.
+- A jump spends the last globe: a flying hammerfist after a punch, a flying knee after a kick.
+- Many of his talents talk about globes.
+
+### (b) The new rules
+
+- **No globes.** Nothing over his head, nothing on the screen.
+- **A tap is one punch.** Tap, tap, tap: jab, cross, hook.
+- **A hold is one kick.** Hold, hold, hold: round kick, push kick, spinning kick.
+- **Keep your finger down** and he kicks three in a row by himself.
+- **Mix them.** Each hit goes by its place in the row: tap, tap, hold is jab, cross, then the third kick (the spinning kick).
+  Hold, tap, tap is round kick, cross, hook.
+- **After the third hit, the row starts again** with the next tap or hold.
+- **Stop for a moment** (about one second with nothing pressed) and the next hit starts a new row.
+
+### (c) His talent tree
+
+The same three branches as today: Punch, Jump, Kick. Most talents stay as they are, with "globe" taken out of their words.
+
+**New: the third hit can change.** One talent on the Punch side changes the third punch, one on the Kick side the third kick. You
+can take only one of each pair.
+
+Punch side:
+- Stiff Jab: your jab stops the enemy's attack (not bosses). *Same.*
+- Viper Jab: your jab poisons for 60% of its damage over 4 seconds. *Same.*
+- Guard Up: between punches, take 50% less damage from the front; after a dodge, your next punch deals 100% more. *Same.*
+- Quick Hands: no pause between rows; a new row starts at once, and your punches wind up 30% faster. *New words* (it was
+  "a tap fills a whole globe"). Quick Hands or Heavy Hands: only one.
+- Heavy Hands: attack speed no longer makes you faster; each 1% of it is 2% more critical damage instead. *Same.*
+- **Uppercut (new):** your third punch is the Jumping Uppercut. It throws what it hits into the air. Uppercut or Flurry: only one.
+- **Flurry (changed):** your third punch is three very fast blows, each for 60% damage. Uppercut or Flurry: only one.
+- Knockdown: your third kick knocks enemies down, stunned 2 seconds (half on elites, not bosses). *Same idea, new words.*
+- Launcher: the flying hammerfist throws the enemies where you land into the air, as the uppercut does; hits on enemies in the
+  air deal 100% more damage. *Same.*
+- Poison Stance: every punch poisons. *Same* (one stance only).
+
+Jump side:
+- Light Feet: your jump comes back 33% sooner. *Same.*
+- Fire Starter: landing from a dodging jump makes your next hit the third of a row. *New words* (it was "lights a globe").
+- Stoke: each flying blow that lands takes 2 seconds off your jump's wait. *Same.*
+- Hang Time: you can't be hurt in the air: every jump, every flying blow, and the uppercut, leaping kick and jumping knee.
+  *Same.*
+- Momentum: a flying blow that lands makes your next hit the third of a row. *New words* (it was "lights a globe").
+- The Full Set: a jump straight after the third hit of a row: your flying blow deals 200% more damage and throws enemies back
+  3 tiles. *New words* (it was "with every globe full").
+- Fire Stance: your flying blows leave the ground burning for 3 seconds. *Same* (one stance only).
+
+Kick side:
+- Switch Kick: a hold right after a punch kicks with a 50% shorter wind-up. *Same.*
+- Long Legs: kicks reach 1 tile farther. *Same.*
+- Wall Slam: an enemy your kick drives into a wall or another enemy is staggered (not bosses). *Same.*
+- Aftershock: kicks that land stagger every enemy within 1.5 tiles. *Same.*
+- **Leaping Kick (new):** your third kick is the Leaping Spinning Kick. It flies at the enemy and lands on him. Leaping Kick or
+  Jumping Knee: only one.
+- **Jumping Knee (new):** your third kick is the Jumping Knee, the heaviest kick he has. Leaping Kick or Jumping Knee: only one.
+- Cannon Kick: your push kick (the second kick of a row) sends the enemy flying like a cannonball; everything it hits takes 60%
+  damage and is knocked aside. *Same.*
+- Thunder Knee: the flying knee arcs lightning to the 3 nearest enemies. *Same.*
+- Lightning Stance: every kick that lands arcs lightning to the 2 nearest enemies. *Same* (one stance only).
+
+Every move drawn for him is still used: the jab, cross and hook; the round, push and spinning kicks; the uppercut and the three
+fast blows; the leaping spinning kick and the jumping knee; the spinning elbow (Fourth Globe, below); the flying hammerfist and
+flying knee; and his dodge.
+
+### (d) Finisher: the word's card
+
+Finisher is a Strength word.
+
+- **In front of an attack (Finisher):** every third use of the attack lands again at once, for 70% damage.
+  - On the Brawler: the third hit of every row repeats. Jab, cross, hook, hook. With Flurry, the three fast blows go again; with
+    the uppercut, it throws again.
+- **Behind an attack (of Finishing):** every third use of the attack deals 40% more damage.
+- **On a monster:** every third blow it lands, lands again.
+
+On the other heroes' attacks, the same rule: the third use lands again.
+- **Warrior:** every third Strike swings again. In a Whirlwind, every third turn cuts again.
+- **Ranger:** every third Shot fires again; every third Volley looses again; every third Trap that goes off goes off again.
+- **Mage:** every third Wave, and every third Orb's blast, hits again.
+- **Warlock:** every third Hellbolt flies again; every third Curse lands again.
+- **Tinkerer:** every third Vial bursts again; the Golem's every third blow lands again.
+- **Not on a dodge or a jump:** they don't hit. On the Brawler's jump, the flying blow counts as a use.
+
+### (e) The jump without globes
+
+A swipe is his jump, as today:
+- After a punch, he flies at the enemy with the **flying hammerfist**.
+- After a kick, he flies with the **flying knee**.
+- With no hit thrown yet (a new row), it's the plain hop, as today with no globe lit.
+
+His swipe doesn't break the row: the next hit after a flying blow carries on the row.
+
+### (f) The two unique pieces
+
+- **Fourth Globe** (new words): "Your rows are four hits: the fourth punch is the Spinning Elbow, the fourth kick the Jumping
+  Knee." (With the Jumping Knee talent, the fourth kick is the Leaping Spinning Kick.) Its name still says "globe": see (h).
+- **Last Round** (new words): "Swipe straight after the last hit of a row: your flying blow spends no jump."
+
+### (g) A saved Brawler
+
+- His talent points are handed back once, the first time he is loaded, so he can pick again (some talents changed what they do).
+- His words, gear and level are kept.
+- If he has Charging, he keeps it.
+
+### (h) Questions for you (our pick first)
+
+1. **The Fourth Globe's name.** Our pick: "The Fourth Round". Or keep "Fourth Globe" though there are no globes.
+2. **Finisher's repeat.** Our pick: the repeated hit at 70% damage. Or at full damage, and the word weaker elsewhere.
+3. **The base third kick.** Our pick: the spinning kick on the spot, so the Leaping Kick talent is something new. Or the leaping
+   spinning kick from the start, as now.
+4. **The third punch.** Our pick: the hook from the start, the uppercut a talent. Or the uppercut from the start, as now.
+5. **A saved Brawler.** Our pick: his talent points handed back once. Or kept as they are.
+6. **Charging** (being asked now). Our pick: it stays in the game as a word every player can find. Or the Brawler keeps both. Or
+   it leaves the game.
+7. **A punch straight after a kick.** Today it's the spinning elbow (your pick of 10 Dec). Our pick: keep it (tap, hold, tap is
+   jab, round kick, elbow). Or the punch by its place (jab, round kick, hook).
+
+---
+
+## Part 2: for the build
+
+### Today's talents and pieces, one by one
+
+| Today | Kept, changed, or replaced | How |
+|---|---|---|
+| vstiffjab Stiff Jab | kept | |
+| vviperjab Viper Jab | kept | |
+| vguardup Guard Up | kept | "between punches": between hits of a row |
+| vquickhands Quick Hands | changed | the row's pause gone (B5.GAP 0) and the punches' wind-up -30%; fork with Heavy Hands kept |
+| vheavyhands Heavy Hands | kept | |
+| vflurry Flurry | changed | the third punch is 3 blows at 60% (it was every punch globe); fork with the new Uppercut |
+| (new) vuppercut Uppercut | new | the third punch is the jumping uppercut (its throw up as today); a stone beside Flurry, one only |
+| vknockdown Knockdown | changed | the third kick knocks down (it was "the 3rd globe's kick") |
+| vlauncher Launcher | kept | words: "the uppercut" with no globe |
+| vpoisonstance Poison Stance | kept | |
+| vlightfeet Light Feet | kept | |
+| vfirestarter Fire Starter | changed | landing from a dodging jump: the next hit is the third of the row (was: lights a globe) |
+| vstoke Stoke | kept | |
+| vhangtime Hang Time | kept | words: the uppercut, leaping kick and jumping knee, wherever they come in the row |
+| vmomentum Momentum | changed | a flying blow that lands: the next hit is the third of the row (was: lights a globe of its kind) |
+| vfullset The Full Set | changed | a jump within 0.6 s of the row's third hit: +200% and thrown back 3 tiles (was: every globe full) |
+| vfirestance Fire Stance | kept | |
+| vswitchkick Switch Kick | kept | |
+| vlonglegs Long Legs | kept | |
+| vwallslam Wall Slam | kept | |
+| vaftershock Aftershock | kept | |
+| (new) vleapkick Leaping Kick | new | the third kick is spinkickClose; a stone beside Jumping Knee, one only |
+| (new) vjumpknee Jumping Knee | new | the third kick is knee; one only with Leaping Kick |
+| vcannonkick Cannon Kick | kept | "the second kick of a row" |
+| vthunderknee Thunder Knee | kept | |
+| vlightningstance Lightning Stance | kept | |
+| unique fourthglobe | changed | rows of 4: 4th punch elbow, 4th kick knee (spinkickClose when Jumping Knee is taken); new name his to say |
+| unique lastround | changed | a swipe within 0.6 s of the row's last hit spends no jump |
+| word Charging (class_words) | his answer | the Brawler's word becomes Finisher; Charging as he picks |
+| (new) word Finisher | new | class_words.json `of.brawler`; words.json entry (Strength; front, behind, monster as Part 1 (d)); no meld (NO_MELD) |
+
+No talent is dropped. The tree keeps its 24 stones plus 3 new (Uppercut, Leaping Kick, Jumping Knee): 27.
+
+### Files touched
+
+- `godot/scripts/heroes/brawler5.gd` (new): THE SWITCH (BRAWLER_COMBOS false; `--brawlercombos=0/1` through main._arg). The row
+  (place, kind), its gap (1.0 s), the moves by place and talent, the hold kept down kicking, the swipe by the last kind, TEXT and
+  CARDS.
+- `godot/scripts/heroes/brawler.gd`: where brawler4 is asked, B5 first. No globes drawn (brawler_look.gd).
+- `godot/scripts/talents.gd`: the tree with B5 on (the three new stones, the two new forks, TEXT).
+- `godot/scripts/class_words.gd`, `godot/assets/words/class_words.json`, `godot/assets/words/words.json`: Finisher. The count of
+  uses per move on hero.gd, heroes/kit.gd and monster.gd; the repeat as Twin's behind is laid (its echo), at 70%.
+- `godot/scripts/unique_texts.gd`: the two cards.
+- `godot/scripts/loot.gd` and the save: the points handed back once (a flag in the save's meta).
+- `godot/scripts/main.gd`: the switch read.
+- `godot/scripts/check_brawler_combos.gd` (new): `--only=brawlercombos`.
+
+### The checks
+
+- New: `--only=brawlercombos`, both ways.
+  - Off: as today.
+  - On:
+    - tap x3 is jab, cross, hook; hold x3 is round, push, spin;
+    - the finger kept down gives three kicks; the mixes go by place;
+    - the row starts again after the third, and after a pause;
+    - no globe drawn;
+    - each third-hit talent;
+    - the swipe after a punch and after a kick;
+    - Finisher on all six heroes and on a monster;
+    - the two uniques;
+    - a saved Brawler's points handed back once.
+- Today's Brawler checks with the switch off: brawler2, bbuilds, globe_combo, heavy, speed, crit.
+
+### Pictures before anything goes live
+
+Film strips:
+- the punch row and the kick row;
+- a mix;
+- the screen with no globes;
+- each third-hit talent;
+- Finisher's repeat;
+- the cards.
+
+### Hours, after his answers
+
+| Part | Hours |
+|---|---|
+| The row and the moves | about 5 |
+| The tree and the cards | 3 |
+| Finisher on six heroes and on monsters | 5 |
+| The uniques and the save | 2 |
+| The check and the films | 4 |
+| **In all** | **about 19** |
+
+### Where the code differs from how it was read
+
+- His hold already throws a kick at once. A finger kept down repeats taps today (brawler4 REPEAT). Kicks repeating on a hold is
+  new input code (touch.gd and the hold's own timer).
+- The spinning elbow after a kick (his pick of 10 Dec: "Kicks by globe, elbow back") is not in a mix by place. Hence question 7.
+- "3-hit super fast blow" is today's Flurry (three quick punches at 60%), so Flurry is kept and moved onto the third hit.
+- Today the third globe's moves are the uppercut and the leaping kick, by his words of 10 Dec 2026. Going back to hook and
+  spinning kick on the base row undoes that. Hence questions 3 and 4.
