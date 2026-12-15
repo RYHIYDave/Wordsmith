@@ -42,3 +42,7 @@ Behind one switch, OFF: `LEXICON_OWN_WORDS` in `godot/scripts/class_words.gd`
 - The count: a hero's word counts only once bought (35 with all three bought, 32 with none). A
   word found from a save before (Hexing found but the Warlock not bought) is not counted.
 - The tab's name, OWN WORDS, is mine.
+
+## Time
+
+Started 20:19, done 21:17 (58 minutes of real time). The commit before this one says 21:26 by mistake; this one is right.
