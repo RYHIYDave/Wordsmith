@@ -5793,6 +5793,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_safe_save.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE LEXICON'S OWN WORDS: check_lexicon_own_words.gd; class_words.gd LEXICON_OWN_WORDS, thrown in the check)
+	if _arg("only") == "lexiconownwords":
+		await preload("res://scripts/check_lexicon_own_words.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE LEXICON IN THE STASH: check_lexicon_stash.gd)
 	if _arg("only") == "lexstash":
 		await preload("res://scripts/check_lexicon_stash.gd").new().run(self, hero, dir)
