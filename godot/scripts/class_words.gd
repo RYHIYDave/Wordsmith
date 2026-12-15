@@ -255,53 +255,6 @@ static func meld_refused(a: String, b: String) -> String:
 	return why if why != "" else lays_refused(b)
 
 
-## THE LEXICON'S OWN WORDS (the launch audit's `lexicon-hexing`; docs/audit/2026-12-15/lexicon-own-words/): each paid hero's word, as
-## this table has it (`of`; a hero's word changed there, his page follows), a page of the Lexicon's own, OWN WORDS (inventory.gd
-## _lx_pages): to an owner of the hero, its page as any word's he has found; to anyone else, its name and whose it is, never a "?",
-## and never counted among the words to find. OFF: the Lexicon as before. `--lexiconownwords=1` for a run.
-static var LEXICON_OWN_WORDS := false
-static var _lex_own = null
-
-
-static func lexicon_own_on() -> bool:
-	if _lex_own == null:
-		_lex_own = LEXICON_OWN_WORDS
-		for a in preload("res://scripts/test_switches.gd").args():
-			if a.begins_with("--lexiconownwords="):
-				_lex_own = a.split("=", true, 1)[1] == "1"
-	return bool(_lex_own) and on()
-
-
-## (the checks: the switch thrown while the game runs)
-static func set_lexicon_own(v: bool) -> void:
-	_lex_own = v
-
-
-## Every paid hero's word, in the table's order, whether he owns the hero or not (the Lexicon's OWN WORDS page).
-static func all_words() -> Array:
-	var out: Array = []
-	if not on():
-		return out
-	for c in table():
-		var w := str(table()[c])
-		if Words.data()["words"].has(w) and not out.has(w):
-			out.append(w)
-	return out
-
-
-## The hero whose word `w` is ("" none).
-static func hero_of(w: String) -> String:
-	for c in table():
-		if str(table()[c]) == w:
-			return str(c)
-	return ""
-
-
-## The hero's name, as the game's classes have it ("Warlock").
-static func hero_name(c: String) -> String:
-	return str(Words.data()["classes"].get(c, {}).get("name", c.capitalize()))
-
-
 ## The words this player owns a hero for (switch on), in the table's order.
 static func owned_words() -> Array:
 	var out: Array = []
