@@ -736,10 +736,11 @@ const GOLD_SHARE := 0.25
 ## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
 ## and a hero on an endless level, as before. The bosses of RETRY_KINDS; the rest wake in town as before.
 static var BOSS_RETRY := false
-## (each put here only once its check has it right, every row: check_boss_retry.gd; not yet: the Cantor and the Gilded King (on their
-## crowded floors no spot near enough that nothing of the floor's wakes to him), the Drowned Eye, floor 9's side bosses)
-const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "stag", "crier", "ratking",
-	"scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "moth"]
+## (each put here only once its check has it right, every row: check_boss_retry.gd; not: the Drowned Eye (his fight a script of its own
+## on his stone), floor 9's side bosses (an ordinary fall), the Warped Wordsmith (the bottom of the shaft is an endless level: a death
+## there is the hero's end, as before))
+const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
+	"ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)
@@ -754,6 +755,14 @@ const WAKE_NEAR := 4.0
 ## (the line of what it cost, said as he wakes: _wake_lines)
 var _wake_say: Array = []
 var _wake_wait := 0.0
+## (THE WAY HE CAME: the spots on this floor he stood on with nothing of the floor's near enough to wake to him, newest last, a spot
+## each CRUMB_EVERY s, CRUMB_GAP tiles apart, CRUMBS kept: where he wakes on a floor too crowded round the boss for a spot near
+## him: _retry_wake)
+const CRUMB_EVERY := 1.0
+const CRUMB_GAP := 3.0
+const CRUMBS := 80
+var _crumbs: Array = []
+var _crumb_t := 0.0
 ## (the fight begun: {spot: where he wakes, before: the ids of the monsters there were as it began}; {} none)
 var retry := {}
 ## (fallen in a boss's fight, to be fought again: _fallen; death_info, death_done)
@@ -2231,6 +2240,7 @@ func _build(where: String, arrive: String) -> void:
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
+	_crumbs = []
 	# (words laid on a stronghold's altar and not burned go back to him as he leaves the floor: act1/holds.gd)
 	if holds != null and is_instance_valid(holds):
 		holds.give_back()
@@ -3204,6 +3214,7 @@ func _input(event: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	_wake_lines(dt)
+	_way_he_came(dt)
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
 		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
 		if _revive == null or not _revive.holds(dt):
@@ -10686,6 +10697,44 @@ func _clear_spot(r: Dictionary) -> Vector2:
 	return best
 
 
+## (BOSS_RETRY) The way he came: a spot kept each CRUMB_EVERY s while he walks a floor out of a boss's fight with nothing near
+## enough to wake to him there (_threat).
+func _way_he_came(dt: float) -> void:
+	if not BOSS_RETRY or hero == null or not hero.alive or map == null or _monsters == null or is_home(place) or not retry.is_empty():
+		return
+	_crumb_t += dt
+	if _crumb_t < CRUMB_EVERY:
+		return
+	_crumb_t = 0.0
+	if not _crumbs.is_empty() and (_crumbs.back() as Vector2).distance_to(hero.world) < CRUMB_GAP:
+		return
+	if _threat(hero.world, _foes()) < WAKE_CLEAR + 0.5:
+		return
+	_crumbs.append(hero.world)
+	if _crumbs.size() > CRUMBS:
+		_crumbs.pop_front()
+
+
+## (BOSS_RETRY) The floor's living monsters, its bosses aside.
+func _foes() -> Array:
+	var out: Array = []
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
+			out.append(m)
+	return out
+
+
+## (BOSS_RETRY) How near the nearest of `foes` that would wake to one standing at `at`: any within WAKE_NEAR, or one within WAKE_CLEAR
+## that sees the spot (a sleeping monster wakes to one it sees within 9: monster.gd AGGRO); INF none.
+func _threat(at: Vector2, foes: Array) -> float:
+	var near := INF
+	for m in foes:
+		var dm: float = at.distance_to(m.world)
+		if dm < WAKE_NEAR or (dm < WAKE_CLEAR + 0.5 and _monsters.sees(m.world, at)):
+			near = minf(near, dm)
+	return near
+
+
 func _foe_near(at: Vector2) -> float:
 	var near := INF
 	for m in _monsters.list:
@@ -10709,11 +10758,7 @@ func _spot_search(from: Vector2, start: Vector2i, seen: Dictionary, queue: Array
 		if fits:
 			# (how near the nearest of the floor's that would wake to him there: any within WAKE_NEAR, or one within WAKE_CLEAR that sees
 			# the spot)
-			var near := INF
-			for m in foes:
-				var dm: float = at.distance_to(m.world)
-				if dm < WAKE_NEAR or (dm < WAKE_CLEAR + 0.5 and _monsters.sees(m.world, at)):
-					near = minf(near, dm)
+			var near := _threat(at, foes)
 			if near >= WAKE_CLEAR + 0.5:
 				return [near, at]
 			if near > best_d:
@@ -10765,6 +10810,18 @@ func _retry_wake() -> void:
 			look.clear_variant("trap")
 	var spot_was: Vector2 = r["spot"]
 	r["spot"] = _clear_spot(r)
+	# (a floor too crowded round the boss for a spot near him that nothing wakes to: back along the way he came, the nearest such
+	# spot he stood on, however far, before town)
+	var foes := _foes()
+	if _threat(r["spot"], foes) < WAKE_CLEAR + 0.5:
+		var hall: Dictionary = r.get("hall", {})
+		for k in range(_crumbs.size() - 1, -1, -1):
+			var c: Vector2 = _crumbs[k]
+			if (not hall.is_empty() and map.in_room(hall, c)) or (hall.is_empty() and _doors != null and is_instance_valid(_doors) and _doors.in_ground(c)):
+				continue
+			if _threat(c, foes) >= WAKE_CLEAR + 0.5 and _monsters.clear(c.x, c.y, 0.35):
+				r["spot"] = c
+				break
 	if RETRY_DBG:
 		print("RETRY DBG: spot %s -> %s; at the spot: clear %s, fits %s; nearest foe %.1f; bosses' places %s" % [spot_was, r["spot"], _monsters.clear(spot_was.x, spot_was.y, 0.35), map.fits(spot_was.x, spot_was.y, 0.3), _foe_near(spot_was), str(_monsters.boss_recs.map(func(x): return Vector2(x["m"]["x"], x["m"]["y"])))])
 	var home_was: Vector2 = hero.home
