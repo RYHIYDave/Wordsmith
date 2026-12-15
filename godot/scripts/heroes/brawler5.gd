@@ -80,7 +80,7 @@ const SHAPE := "punch, jump, kick"
 const TEXT := {
 	"vquickhands": "Your punches wind up 30% faster. (Quick Hands or Heavy Hands: only one.)",
 	"vflurry": "Your third punch is three very fast blows, each for 60% damage. (Uppercut or Flurry: only one.)",
-	"vknockdown": "Your third punch staggers enemies: their attack is broken off and they are held for half a second. 50% reduced duration on Elites. Does not affect Bosses.",
+	"vknockdown": "Your third punch staggers enemies: their attack is broken off and they are held for half a second. Does not affect Bosses.",
 	"vlauncher": "Flying Hammerfist throws the enemies where you land into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
 	"vfirestarter": "Landing from a dodging jump makes your next hit the third of a combo.",
 	"vmomentum": "A flying blow that lands makes your next hit the third of a combo.",
