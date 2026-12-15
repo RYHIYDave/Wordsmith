@@ -1261,6 +1261,8 @@ void fragment() {
 ## Put the place's dark over it: its veil with every light's hole cut, the hero's pool cut round him as he goes, the glows
 ## added over it. `hero_pool`: the hero's pool's radius, game px (render.ts: 165 in the dungeon, 170 in town).
 func lighting(root: Node2D, hero: Node2D, hero_pool: float) -> Node:
+	if TOWN_EDGE and place in ["town", "rim"]:
+		_town_edge(root)
 	if _format == 2:
 		return _lighting2(root, hero, hero_pool)
 	var D := dark1()
@@ -2483,6 +2485,10 @@ func _veiled() -> bool:
 ## `--seeone=1` for its films.
 const SEE_ONE := false
 var see_one := SEE_ONE
+## THE TOWNS' EDGES (the places audit of 13 Dec 2026: the castle hall's floor ends in a straight up-and-down line beside the
+## armourer, flat dark blue beyond; the Shaft's Rim's picture stops in straight lines along its south and east, plain black under
+## them), OFF till his yes to its pictures (docs/audit/2026-12-15/town-edge/). `--townedge=1` for a run (main.gd).
+static var TOWN_EDGE := false
 ## (SEE_ONE: his window, picture px)
 const ONE_RX := 250.0
 const ONE_UP := 140.0
@@ -2850,6 +2856,84 @@ func _one_scan(only: Array = []) -> void:
 				if not _ow_cells.has(c):
 					_ow_cells[c] = PackedInt64Array()
 				_ow_cells[c].append(id)
+
+
+## TOWN_EDGE: where the place's ground is drawn ends, the ground and all that stands there fall away into the dark the screen shows
+## past it: a band along each edge the picture is cut at, clear inside it, as dark as past it at the edge, eased (most of the
+## darkening in its outer half). The castle hall (a look of the first kind): its left and right, where its floor is cut straight
+## up and down, a narrow band (he may walk to within half a tile of it); the Rim (a recorded look): all four sides of its rock, a
+## wide one, like the rock round its shaft falling away into the dark. Under the place's own dark and its glows, so that the
+## night falls over both sides alike.
+const EDGE_TOWN := 72.0
+const EDGE_RIM := 200.0
+
+
+func _town_edge(root: Node2D) -> void:
+	var b := Rect2()
+	if _format == 2:
+		for run in data["ground"]:
+			for e in run["list"]:
+				if not (e is Array) or not _pics.has(str(e[0])):
+					continue
+				var p: Dictionary = _pics[str(e[0])]
+				var size: Vector2 = (p["rect"] as Rect2).size
+				if e.size() >= 6:
+					size = Vector2(e[4], e[5]) * 2.0
+				var r := Rect2(Vector2(e[1], e[2]) * 2.0 - p["anchor"], size)
+				b = r if b.size == Vector2.ZERO else b.merge(r)
+	else:
+		for it in data["items"]:
+			if str(it.get("layer", "")) != "floor" or (it["frames"] as Array).is_empty() or not _pics.has(it["frames"][0]):
+				continue
+			var p: Dictionary = _pics[it["frames"][0]]
+			var r := Rect2(Vector2(it["x"], it["y"]) * 2.0 - p["anchor"], (p["rect"] as Rect2).size)
+			b = r if b.size == Vector2.ZERO else b.merge(r)
+	if b.size == Vector2.ZERO:
+		return
+	var n := _Edge.new()
+	n.box = b
+	n.wide = EDGE_RIM if _format == 2 else EDGE_TOWN
+	n.sides = 15 if _format == 2 else 3
+	n.col = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color(0.024, 0.027, 0.035))
+	n.z_index = 48
+	if cull > 0:
+		n.visibility_layer = 1 << cull
+	root.add_child(n)
+
+
+## (TOWN_EDGE) The bands: `sides` bits 1 left, 2 right, 4 top, 8 bottom of `box`; each `wide` deep, in steps eased toward the edge,
+## and past the edge the dark itself a screen's width on, so that nothing of the place shows beyond it.
+class _Edge extends Node2D:
+	var box := Rect2()
+	var wide := 64.0
+	var sides := 3
+	var col := Color.BLACK
+	const STEPS := 32
+	const PAST := 1600.0
+
+	func _band(o: Vector2, along: Vector2, inward: Vector2, length: float) -> void:
+		# (o: the edge's start; along it `length`; inward: toward the place's middle)
+		for i in STEPS:
+			var t0 := float(i) / STEPS
+			var t1 := float(i + 1) / STEPS
+			var c := col
+			c.a = pow(1.0 - (t0 + t1) * 0.5, 2.0)
+			var p0 := o + inward * (wide * t0)
+			draw_rect(Rect2(p0, Vector2.ZERO).expand(p0 + along * length).expand(o + inward * (wide * t1)).expand(o + inward * (wide * t1) + along * length), c)
+		var q := o - inward * PAST
+		draw_rect(Rect2(o, Vector2.ZERO).expand(o + along * length).expand(q).expand(q + along * length), col)
+
+	func _draw() -> void:
+		var tall := box.size.y + PAST * 2.0
+		var broad := box.size.x + PAST * 2.0
+		if sides & 1:
+			_band(Vector2(box.position.x, box.position.y - PAST), Vector2.DOWN, Vector2.RIGHT, tall)
+		if sides & 2:
+			_band(Vector2(box.end.x, box.position.y - PAST), Vector2.DOWN, Vector2.LEFT, tall)
+		if sides & 4:
+			_band(Vector2(box.position.x - PAST, box.position.y), Vector2.RIGHT, Vector2.DOWN, broad)
+		if sides & 8:
+			_band(Vector2(box.position.x - PAST, box.end.y), Vector2.RIGHT, Vector2.UP, broad)
 
 
 ## (SEE_ONE) How much of `n`'s picture is solid (0 to 1): a stretch of wall or cliff is (cut by the window however low it is), a
