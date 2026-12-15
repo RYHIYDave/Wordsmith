@@ -2654,7 +2654,8 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(pr)
 		# (THE BOSS DOOR at the back of the arena, behind its switch: boss_door.gd)
 		practice_door = null
-		if BossDoor.on():
+		# (the testers' alone, BOSS_DOOR_TESTERS: no door here; the hidden page's BOSSES opens its list: diag_page.gd)
+		if BossDoor.on() and not BossDoor.testers(self):
 			practice_door = BossDoor.new()
 			practice_door.main = self
 			practice_door.hero = hero
@@ -5485,6 +5486,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "practice":
 		await preload("res://scripts/check_title.gd").new().practice_check(self, hero, dir)
+		return
+	# (THE BOSS DOOR FOR TESTERS ONLY: --only=bossdoortesters, check_boss_door_testers.gd; it begins the game again between its stages)
+	if _arg("only") == "bossdoortesters":
+		await preload("res://scripts/check_boss_door_testers.gd").new().run(self, hero, dir)
 		return
 	# (THE BOSS DOOR in the practice room: --only=bossdoor, the check; bossdoorfilm, its film: check_boss_door.gd)
 	if _arg("only") in ["bossdoor", "bossdoorfilm"]:
