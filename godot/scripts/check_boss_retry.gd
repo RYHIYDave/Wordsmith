@@ -162,6 +162,27 @@ func _into_fight(secs: float) -> bool:
 		h.world = _inside(d, -3.0)
 		await M._wait(0.3)
 		await _walk_to(_inside(d, 3.5))
+	elif M.stone != null and is_instance_valid(M.stone):
+		# (floor 10: along the causeway to its far end (act1/f10_gate.gd, on) or to the landing, carried over to his stone as the game
+		# carries him, then on toward him till his fight begins)
+		var b = _boss()
+		if b == null:
+			return false
+		var G = M.map.f10gate
+		if G != null:
+			h.world = G.at(2.0)
+			await M._wait(0.3)
+			await _walk_to(G.at(G.len), func(): return M.stone.on_stone())
+		else:
+			h.world = M.stone.landing + Vector2(2.0, 2.0)
+			await M._wait(0.3)
+			await _walk_to(M.stone.landing, func(): return M.stone.on_stone())
+		var t0 := 0.0
+		while not M.stone.on_stone() and t0 < 4.0:
+			await M.get_tree().process_frame
+			t0 += M.get_process_delta_time()
+		await M._wait(1.5)
+		await _walk_to(b.world, func(): return not M.retry.is_empty())
 	elif M.tower != null and M.tower.on() and not M.tower.plan.is_empty():
 		# (floor 20: up the tower's stair onto its top, as the stair takes him, and toward the Moth till the trapdoor slams)
 		var b = _boss()
@@ -214,14 +235,16 @@ func _case(kind: String) -> void:
 		recs[str(r["m"]["kind"])] = Vector2(r["m"]["x"], r["m"]["y"])
 	# (one of the floor's own struck dead, far from the boss; 100 gold and a word found)
 	var gone = null
-	for m in M._monsters.list:
+	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.boss and not m.dead and m.world.distance_to(b.world) > 25.0:
-			gone = m
-			break
-	if gone != null:
-		gone.life = 1.0
-		gone.hurt(1e9)
+			m.life = 1.0
+			m.hurt(1e9)
+			# (one the blow truly killed: a floor 7 crawler on its wall takes none)
+			if m.dead:
+				gone = m
+				break
 	var gone_id: int = int(gone.id) if gone != null else -1
+	var gone_kind: String = str(gone.kind) if gone != null else "-"
 	M.loot.gold += 100
 	var word0 := int(M.loot.words.get("power", 0))
 	M.loot.words["power"] = word0 + 1
@@ -281,6 +304,8 @@ func _case(kind: String) -> void:
 		for k in recs:
 			outside = outside and h.world.distance_to(recs[k]) >= M.WAKE_CLEAR
 	var foe: float = foe0
+	if kind == "eye" and M.map.f10gate != null:
+		print("BOSSRETRY eye spot: hero clear %s, on the deck %s, fits %s, the Eye %.1f tiles off" % [h._clear(h.world.x, h.world.y), M.map.f10gate.on_deck(h.world), M.map.fits(h.world.x, h.world.y, 0.3), h.world.distance_to(_boss("eye").world) if _boss("eye") != null else -1.0])
 	# (and, as he stands there, nothing of the floor's awake and within a monster's reach of him)
 	var woke := 0
 	for m in M._monsters.list:
@@ -291,13 +316,17 @@ func _case(kind: String) -> void:
 		var mp = M._doors.map
 		var ti: int = clampi(floori(h.world.y) * mp.w + floori(h.world.x), 0, mp.walk.size() - 1)
 		print("BOSSRETRY DBG %s: clear %s, fits held %s, fits %s, walk %d, shut %d, fence %s, monsters.map is doors.map %s" % [kind, M._monsters.clear(h.world.x, h.world.y, 0.3), mp.fits(h.world.x, h.world.y, 0.3, false, true), mp.fits(h.world.x, h.world.y, 0.3), int(mp.walk[ti]), int(mp.shut[ti]), mp.fence != null, M._monsters.map == mp])
-	_line(h.alive and h.life >= h.max_life - 0.01 and outside and foe >= M.WAKE_NEAR and woke == 0 and M._monsters.clear(h.world.x, h.world.y, 0.3) and h.world.distance_to(spot0) <= M.WAKE_LOOK * 1.5,
-		"%s: he is up at %s (%.1f from the spot at the fight's start), out of the hall or the boss's reach (%s), the nearest of the floor's %.1f tiles off as he wakes (%.1f 0.6 s on; none within 4, nor any seeing him within 10), none of them awake within 9 (%d), life %.0f of %.0f" % [kind, str(h.world), h.world.distance_to(spot0), outside, foe, _nearest_foe(h.world), woke, h.life, h.max_life])
+	_line(h.alive and h.life >= h.max_life - 0.01 and outside and foe >= M.WAKE_NEAR and woke == 0 and h._clear(h.world.x, h.world.y) and (h.world.distance_to(spot0) <= M.WAKE_LOOK * 1.5 or M._crumbs.any(func(c): return (c as Vector2).distance_to(h.world) < 0.1)),
+		"%s: he is up at %s (%.1f from the spot at the fight's start%s), out of the hall or the boss's reach (%s), the nearest of the floor's %.1f tiles off as he wakes (%.1f 0.6 s on; none within 4, nor any seeing him within 10), none of them awake within 9 (%d), life %.0f of %.0f" % [kind, str(h.world), h.world.distance_to(spot0), "; back along the way he came" if M._crumbs.any(func(c): return (c as Vector2).distance_to(h.world) < 0.1) else "", outside, foe, _nearest_foe(h.world), woke, h.life, h.max_life])
 	var bosses := _bosses()
 	var whole := bosses.size() == recs.size()
 	var rows: Array = []
 	for o in bosses:
-		var ok: bool = not o.dead and absf(o.life - o.max_life) < 0.01 and recs.has(o.kind) and o.world.distance_to(recs[o.kind]) < 0.01 and o.state == "sleep"
+		# (the Drowned Eye sees across the water to the causeway and wakes, as he did when the hero first came into his ground there
+		# (act1/stone.gd _meet): his fight new, on his stone, is what is asked of him)
+		var fi2 = o.h2.a1.get("fight") if o.kind == "eye" and o.h2 != null else null
+		var as_first: bool = o.state == "sleep" or (o.kind == "eye" and (fi2 == null or fi2.mode == "idle"))
+		var ok: bool = not o.dead and absf(o.life - o.max_life) < 0.01 and recs.has(o.kind) and o.world.distance_to(recs[o.kind]) < 0.01 and as_first
 		whole = whole and ok
 		rows.append("%s %.0f/%.0f %.2f off %s" % [o.kind, o.life, o.max_life, o.world.distance_to(recs.get(o.kind, o.world)), o.state])
 	_line(whole, "%s: every boss of the floor made again as laid (%d of %d): %s" % [kind, bosses.size(), recs.size(), "; ".join(PackedStringArray(rows))])
@@ -308,9 +337,18 @@ func _case(kind: String) -> void:
 	var gate_up: bool = int(d["want"]) == 1 if not d.is_empty() else not M._doors._met
 	if M.tower != null and M.tower.on():
 		gate_up = gate_up and not M.tower.shut
+	if M.stone != null and is_instance_valid(M.stone):
+		var pl = M.quest610.pillars if M.quest610 != null else null
+		gate_up = M.stone._armed and (pl == null or (pl.pillars as Array).is_empty())
+		var arms: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.is_queued_for_deletion() and not m.boss and m.kind == "eye").size()
+		var eb = _boss("eye")
+		var fi = eb.h2.a1.get("fight") if eb != null and eb.h2 != null else null
+		var idle: bool = fi == null or fi.mode == "idle"
+		print("BOSSRETRY eye: the stone met %s, the way over armed %s, the obelisks %s, his arms left %d, his fight %s" % [M.stone.met, M.stone._armed, "unlit" if pl == null or (pl.pillars as Array).is_empty() else "lit", arms, "new" if idle else fi.mode])
+		gate_up = gate_up and arms == 0 and idle
 	_line(gate_up and left == 0 and M.retry.is_empty(), "%s: as before the fight: %s (%s), none called up left (%d)" % [kind, "the gate up" if not d.is_empty() else "his ground not met", gate_up, left])
 	var still_dead: bool = gone == null or not is_instance_valid(gone) or gone.is_queued_for_deletion() or gone.dead
-	_line(still_dead and gone_id >= 0, "%s: the floor's dead still dead (monster %d)" % [kind, gone_id])
+	_line(still_dead and gone_id >= 0, "%s: the floor's dead still dead (monster %d, a %s; now dead %s)" % [kind, gone_id, gone_kind, gone.dead if is_instance_valid(gone) else "gone"])
 	_line(int(M.loot.words.get("power", 0)) == word0 + 1 and int(M.loot.gold) == gold0 - want_share,
 		"%s: what he found kept (the word: %s), the gold %d (%d less the quarter %d, once)" % [kind, int(M.loot.words.get("power", 0)) == word0 + 1, int(M.loot.gold), gold0, want_share])
 	# (the line of what it cost: said as he wakes, in two lines, each marked to start below a lesson's panel: hud.gd)
@@ -385,6 +423,25 @@ func run(main, hero, out: String) -> void:
 			_up_again()
 			M.in_endless = false
 			M.endless = 0
+			# THE WARPED WORDSMITH, at the bottom of the shaft (main.gd go_final): an endless level, a death the hero's end, as before
+			M.set_class("warrior", true)
+			Save.restore_run(M, M.trial_run("warrior", 20))
+			M.loot.derive()
+			M.hero_mode = "normal"
+			M.go_final()
+			await M._wait(2.0)
+			h.life = h.max_life
+			h.unhurt = true
+			var ws = _boss("wsboss")
+			if ws != null:
+				await _walk_to(ws.world, func(): return ws.state != "sleep")
+				await M._wait(1.0)
+			up = await _falls()
+			di = M.death_info()
+			_line(up and M.in_endless and ws != null and not M.fall_retry and di["title"] == "YOU DIED" and di["button"] == "New run",
+				"the Warped Wordsmith: a Normal hero falls in his fight at the bottom of the shaft (an endless level: %s; he awake: %s): %s, \"%s\" (the hero's end, as before)" % [M.in_endless, ws != null and ws.state != "sleep", di["title"], di["button"]])
+			_up_again()
+			M.in_endless = false
 	else:
 		# OFF: today's fall exactly
 		await _onto(1)

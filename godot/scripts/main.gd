@@ -767,10 +767,10 @@ const GOLD_SHARE := 0.25
 ## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
 ## and a hero on an endless level, as before. The bosses of RETRY_KINDS; the rest wake in town as before.
 static var BOSS_RETRY := true
-## (each put here only once its check has it right, every row: check_boss_retry.gd; not yet: the Cantor and the Gilded King (on their
-## crowded floors no spot near enough that nothing of the floor's wakes to him), the Drowned Eye, floor 9's side bosses)
-const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "stag", "crier", "ratking",
-	"scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "moth"]
+## (each put here only once its check has it right, every row: check_boss_retry.gd; not: floor 9's side bosses (an ordinary fall), the
+## Warped Wordsmith (the bottom of the shaft is an endless level: a death there is the hero's end, as before))
+const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
+	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)
@@ -785,6 +785,14 @@ const WAKE_NEAR := 4.0
 ## (the line of what it cost, said as he wakes: _wake_lines)
 var _wake_say: Array = []
 var _wake_wait := 0.0
+## (THE WAY HE CAME: the spots on this floor he stood on with nothing of the floor's near enough to wake to him, newest last, a spot
+## each CRUMB_EVERY s, CRUMB_GAP tiles apart, CRUMBS kept: where he wakes on a floor too crowded round the boss for a spot near
+## him: _retry_wake)
+const CRUMB_EVERY := 1.0
+const CRUMB_GAP := 3.0
+const CRUMBS := 80
+var _crumbs: Array = []
+var _crumb_t := 0.0
 ## (the fight begun: {spot: where he wakes, before: the ids of the monsters there were as it began}; {} none)
 var retry := {}
 ## (fallen in a boss's fight, to be fought again: _fallen; death_info, death_done)
@@ -1474,6 +1482,12 @@ func _ready() -> void:
 	# (FLOOR 3'S FIRE A WALL, furnace.gd FIRE_WALL, on at his word of 15 Dec 2026: `--firewall=0` the fire as it was, sight passing)
 	if _arg("firewall") != "":
 		preload("res://scripts/furnace.gd").FIRE_WALL = _arg("firewall") == "1"
+	# (THE CAVE-IN AND THE KEEP'S PORTCULLISES WALLS TO EVERYTHING, main.gd CAVE_SHUT, act3/keep.gd PORT_SHUT: `--caveshut=0`,
+	# `--portshut=0` each as it was, for a run)
+	if _arg("caveshut") != "":
+		CAVE_SHUT = _arg("caveshut") == "1"
+	if _arg("portshut") != "":
+		preload("res://scripts/act3/keep.gd").PORT_SHUT = _arg("portshut") == "1"
 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
@@ -2345,6 +2359,7 @@ func _build(where: String, arrive: String) -> void:
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
+	_crumbs = []
 	# (words laid on a stronghold's altar and not burned go back to him as he leaves the floor: act1/holds.gd)
 	if holds != null and is_instance_valid(holds):
 		holds.give_back()
@@ -3121,6 +3136,9 @@ func open_at() -> Array:
 
 ## (while the cave-in's film plays: the quest's line waits for it to settle)
 var _caving := false
+## (THE CAVE-IN A WALL TO EVERYTHING, the fire wall's follow-up of 15 Dec 2026: its doorway and heap shut as well as unwalkable;
+## `--caveshut=0` as it was)
+static var CAVE_SHUT := true
 
 
 ## The heap in floor 1's stairwell (and, the first time, the film of its fall), its dust over everything; the gate's tiles shut to
@@ -3145,6 +3163,10 @@ func _cave_in(flats: Node2D, stands: Node2D, film: bool) -> void:
 		var i := int(t[1]) * map.w + int(t[0])
 		if i >= 0 and i < map.walk.size():
 			map.walk[i] = 0
+			# (A WALL TO EVERYTHING, as floor 3's fire is (furnace.gd FIRE_WALL): shut too, so no leap lands past it and no sight or
+			# shot goes through; it never opens again on this visit)
+			if CAVE_SHUT:
+				map.shut[i] = 1
 	_caving = film
 	if film:
 		loot.stairs_caved = true
@@ -3323,6 +3345,7 @@ func _input(event: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	_wake_lines(dt)
+	_way_he_came(dt)
 	if hero != null and not hero.alive and hero.stays_down and boss_fight == null:
 		# (THE AD REVIVE: the question first, the fall held while it is up; ad_revive.gd)
 		if _revive == null or not _revive.holds(dt):
@@ -10808,7 +10831,7 @@ func _wake_lines(_dt: float) -> void:
 
 ## THE BOSS FOUGHT AGAIN (BOSS_RETRY): the boss's fight begun (doors.gd): where he would wake, and the monsters there were then.
 ## A floor's own boss only (not the boss door's fight, boss_fight.gd), and of RETRY_KINDS.
-func boss_fight_begun(spot: Vector2, hall := {}) -> void:
+func boss_fight_begun(spot: Vector2, hall := {}, fixed := false) -> void:
 	if boss_fight != null or _monsters == null:
 		return
 	# (FLOOR 20, THE QUIET TOWER: the Moth fought on the tower's top; he wakes below, before the stair, as its trapdoor takes one down:
@@ -10824,7 +10847,7 @@ func boss_fight_begun(spot: Vector2, hall := {}) -> void:
 		if is_instance_valid(m) and m.boss and not m.dead:
 			boss_at = m.world
 			break
-	retry = {"spot": spot, "before": before, "depth": depth_of(place), "hall": hall, "boss_at": boss_at}
+	retry = {"spot": spot, "before": before, "depth": depth_of(place), "hall": hall, "boss_at": boss_at, "fixed": fixed}
 
 
 ## (BOSS_RETRY) Whether this fall wakes him outside the boss's hall: the switch on, a fall he would wake from, in a boss's fight
@@ -10894,6 +10917,44 @@ func _clear_spot(r: Dictionary) -> Vector2:
 	return best
 
 
+## (BOSS_RETRY) The way he came: a spot kept each CRUMB_EVERY s while he walks a floor out of a boss's fight with nothing near
+## enough to wake to him there (_threat).
+func _way_he_came(dt: float) -> void:
+	if not BOSS_RETRY or hero == null or not hero.alive or map == null or _monsters == null or is_home(place) or not retry.is_empty():
+		return
+	_crumb_t += dt
+	if _crumb_t < CRUMB_EVERY:
+		return
+	_crumb_t = 0.0
+	if not _crumbs.is_empty() and (_crumbs.back() as Vector2).distance_to(hero.world) < CRUMB_GAP:
+		return
+	if _threat(hero.world, _foes()) < WAKE_CLEAR + 0.5:
+		return
+	_crumbs.append(hero.world)
+	if _crumbs.size() > CRUMBS:
+		_crumbs.pop_front()
+
+
+## (BOSS_RETRY) The floor's living monsters, its bosses aside.
+func _foes() -> Array:
+	var out: Array = []
+	for m in _monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
+			out.append(m)
+	return out
+
+
+## (BOSS_RETRY) How near the nearest of `foes` that would wake to one standing at `at`: any within WAKE_NEAR, or one within WAKE_CLEAR
+## that sees the spot (a sleeping monster wakes to one it sees within 9: monster.gd AGGRO); INF none.
+func _threat(at: Vector2, foes: Array) -> float:
+	var near := INF
+	for m in foes:
+		var dm: float = at.distance_to(m.world)
+		if dm < WAKE_NEAR or (dm < WAKE_CLEAR + 0.5 and _monsters.sees(m.world, at)):
+			near = minf(near, dm)
+	return near
+
+
 func _foe_near(at: Vector2) -> float:
 	var near := INF
 	for m in _monsters.list:
@@ -10917,11 +10978,7 @@ func _spot_search(from: Vector2, start: Vector2i, seen: Dictionary, queue: Array
 		if fits:
 			# (how near the nearest of the floor's that would wake to him there: any within WAKE_NEAR, or one within WAKE_CLEAR that sees
 			# the spot)
-			var near := INF
-			for m in foes:
-				var dm: float = at.distance_to(m.world)
-				if dm < WAKE_NEAR or (dm < WAKE_CLEAR + 0.5 and _monsters.sees(m.world, at)):
-					near = minf(near, dm)
+			var near := _threat(at, foes)
 			if near >= WAKE_CLEAR + 0.5:
 				return [near, at]
 			if near > best_d:
@@ -10948,14 +11005,26 @@ func _retry_wake() -> void:
 	var r := retry
 	loot.gold = maxi(0, int(loot.gold) - retry_share())
 	var before: Dictionary = r.get("before", {})
+	# (and any of a boss's own kind that is no boss: the Drowned Eye's arms, his fight's own, act1/colossus.gd _arm_up)
+	var kinds: Array = _monsters.boss_recs.map(func(x): return str(x["m"]["kind"]))
+	var stag := false
 	for m in _monsters.list.duplicate():
-		if is_instance_valid(m) and (m.boss or not before.has(int(m.id))):
+		if is_instance_valid(m) and (m.boss or not before.has(int(m.id)) or str(m.kind) in kinds):
+			stag = stag or (m.boss and m.kind == "stag")
 			_monsters.take_off(m)
 	for rec in _monsters.boss_recs:
 		_monsters.remake(rec)
 	# (the Hollow Stag's wood closed in round his clearing: let go, as his fall lets it go; only the boss taken off could open it:
 	# act1/stag.gd died, _wall_kept)
-	map.fence = null
+	if stag:
+		map.fence = null
+	# (floor 10: the stone not met and its way over armed again; the cult's obelisks as before his third phase, unlit, the ward-stone's
+	# pieces set in them back in his hand: act1/stone.gd again, act1/pillars.gd)
+	if stone != null and is_instance_valid(stone):
+		stone.again()
+	if quest610 != null and quest610.pillars != null and is_instance_valid(quest610.pillars):
+		quest610.pillars.pillars = []
+		quest610.pillars.queue_redraw()
 	if _touch != null:
 		_touch.lock = null
 	# (nothing of the floor's beside him as he wakes: each drawn off its post sent back to it, and the spot itself moved out to where
@@ -10972,7 +11041,21 @@ func _retry_wake() -> void:
 		if look != null:
 			look.clear_variant("trap")
 	var spot_was: Vector2 = r["spot"]
-	r["spot"] = _clear_spot(r)
+	# (a spot of the boss's own, floor 10's way over: as it is)
+	if not bool(r.get("fixed", false)):
+		r["spot"] = _clear_spot(r)
+	# (a floor too crowded round the boss for a spot near him that nothing wakes to: back along the way he came, the nearest such
+	# spot he stood on, however far, before town)
+	var foes := _foes()
+	if not bool(r.get("fixed", false)) and _threat(r["spot"], foes) < WAKE_CLEAR + 0.5:
+		var hall: Dictionary = r.get("hall", {})
+		for k in range(_crumbs.size() - 1, -1, -1):
+			var c: Vector2 = _crumbs[k]
+			if (not hall.is_empty() and map.in_room(hall, c)) or (hall.is_empty() and _doors != null and is_instance_valid(_doors) and _doors.in_ground(c)):
+				continue
+			if _threat(c, foes) >= WAKE_CLEAR + 0.5 and _monsters.clear(c.x, c.y, 0.35):
+				r["spot"] = c
+				break
 	if RETRY_DBG:
 		print("RETRY DBG: spot %s -> %s; at the spot: clear %s, fits %s; nearest foe %.1f; bosses' places %s" % [spot_was, r["spot"], _monsters.clear(spot_was.x, spot_was.y, 0.35), map.fits(spot_was.x, spot_was.y, 0.3), _foe_near(spot_was), str(_monsters.boss_recs.map(func(x): return Vector2(x["m"]["x"], x["m"]["y"])))])
 	var home_was: Vector2 = hero.home

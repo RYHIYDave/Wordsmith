@@ -13,6 +13,11 @@ const NEXT := {"up": "warn", "warn": "fall", "fall": "slam", "slam": "down", "do
 const STEP := {"up": 0, "warn": 1, "fall": 2, "slam": 3, "down": 4, "rise": 2}
 ## (scene_sounds.ts PORT_SOUND_LEAD: how long before the slam its sound begins)
 const SOUND_LEAD := 0.5
+## A PORTCULLIS DOWN IS A WALL TO EVERYTHING (the fire wall's follow-up, 15 Dec 2026: his words of that day, “Just make it an invisible
+## wall it's such an easy fix”, for floor 3's fire; the same for what else is meant to bar the way): while down, its tiles are shut
+## as well as unwalkable (floor_map.gd shut): no leap or blink lands past it, no shot or sight goes through. `--portshut=0` (main.gd)
+## as it was.
+static var PORT_SHUT := true
 
 var main
 ## [{x, y, n, along_x, phase, t, state}]
@@ -104,8 +109,15 @@ func _process(dt: float) -> void:
 		s["t"] = PORT[s["phase"]]
 		_show(s)
 		if s["phase"] == "slam":
+			# (A WALL TO EVERYTHING while it is down: shut as well as unwalkable, as floor 3's fire is (furnace.gd FIRE_WALL): nothing
+			# leaps, blinks, is shot or sees through it; each tile's shut as it was, kept to give back as it is wound up)
+			var was := {}
 			for i in tiles_of(s):
 				M.walk[i] = 0
+				if PORT_SHUT:
+					was[i] = int(M.shut[i])
+					M.shut[i] = 1
+			s["shut_was"] = was
 			_slam(s)
 		elif s["phase"] == "up":
 			var held := {}
@@ -115,6 +127,10 @@ func _process(dt: float) -> void:
 			for i in tiles_of(s):
 				if not held.has(i):
 					M.walk[i] = 1
+			var was: Dictionary = s.get("shut_was", {})
+			for i in was:
+				M.shut[int(i)] = int(was[i])
+			s.erase("shut_was")
 
 
 ## It slams: whatever is under it struck and thrown clear (a boss only thrown).
