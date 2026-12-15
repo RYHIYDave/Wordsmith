@@ -371,6 +371,9 @@ var cage_up := false
 ## Kept whether its switch is on or off)
 var gate_dropped := false
 var banner := ""
+## (THE TOWN AFTER FLOOR 20, speech.gd TOWN_AFTER_20: which of the town's four have said their new line to this hero; saved with his
+## own run, `town20Said`, never in the shared meta)
+var town20_said: Array = []
 ## (THE CITY TOWN'S MOMENTS, main.gd CITY_MOMENTS_STAIR: the city's words have flown home over the camp, the first time home after
 ## the Censor fell (words_home.gd, moment 7); and the hill stair's seal is broken, its chains fallen, so it takes him up to floor 16
 ## (city_stair.gd, moment 8). Saved with the run, `wordsHome` and `hillStair`; kept with the switch off too)

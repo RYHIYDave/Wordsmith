@@ -1567,7 +1567,8 @@
    "Good steel. Fair price.": "town/armourer_2.ogg",
    "Dull blade, short life.": "town/armourer_3.ogg",
    "Bring it back dented.": "town/armourer_4.ogg",
-   "Hot off the anvil.": "town/armourer_5.ogg"
+   "Hot off the anvil.": "town/armourer_5.ogg",
+   "Heard the bells? Fine work.": "town/armourer_6.ogg"
   },
   "mystic": {
    "The stars said you would come.": "town/mystic_0.ogg",
@@ -1575,7 +1576,8 @@
    "Careful. That one bites.": "town/mystic_2.ogg",
    "A ring for every finger.": "town/mystic_3.ogg",
    "I saw this coming.": "town/mystic_4.ogg",
-   "Something shiny?": "town/mystic_5.ogg"
+   "Something shiny?": "town/mystic_5.ogg",
+   "The stars are loud tonight.": "town/mystic_6.ogg"
   },
   "wordsmith": {
    "Choose your words.": "town/wordsmith_0.ogg",
@@ -1583,7 +1585,8 @@
    "Mind your language.": "town/wordsmith_2.ogg",
    "Every rune remembers.": "town/wordsmith_3.ogg",
    "Words to the wise.": "town/wordsmith_4.ogg",
-   "Say it. Mean it.": "town/wordsmith_5.ogg"
+   "Say it. Mean it.": "town/wordsmith_5.ogg",
+   "The words are home. Well done.": "town/wordsmith_6.ogg"
   },
   "stranger": {
    "Psst.": "town/stranger_0.ogg",
@@ -1591,7 +1594,8 @@
    "No refunds.": "town/stranger_2.ogg",
    "You never saw me.": "town/stranger_3.ogg",
    "Fell off a cart.": "town/stranger_4.ogg",
-   "Got coin?": "town/stranger_5.ogg"
+   "Got coin?": "town/stranger_5.ogg",
+   "Quiet's bad for business.": "town/stranger_6.ogg"
   }
  },
  "quips": {
@@ -2258,5 +2262,11 @@
   "warlock": "It enjoyed that. The burning, most of all.",
   "tinkerer": "A lock made of words. Clever. Not clever enough.",
   "brawler": "That all they had? Bring on the next hall."
+ },
+ "townAfter20": {
+  "wordsmith": "The words are home. Well done.",
+  "armourer": "Heard the bells? Fine work.",
+  "mystic": "The stars are loud tonight.",
+  "stranger": "Quiet's bad for business."
  }
 }

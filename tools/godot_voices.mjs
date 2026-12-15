@@ -47,6 +47,15 @@ const HOLD_FALLS = {
   tinkerer: 'A lock made of words. Clever. Not clever enough.',
   brawler: 'That all they had? Bring on the next hall.',
 };
+// (THE TOWN AFTER FLOOR 20: each townsperson's own new passing line once this hero has cleared floor 20, Godot's own: his yes to the
+// story's lines, 15 Dec 2026, “Yes, all 17 (Recommended)”; godot/scripts/speech.gd TOWN_AFTER_20. Said after TAGS' six, so each is
+// <who>_6 and every line before it keeps its file; not in TAGS, so that nothing changes with the switch off)
+const TOWN_AFTER_20 = {
+  wordsmith: 'The words are home. Well done.',
+  armourer: 'Heard the bells? Fine work.',
+  mystic: 'The stars are loud tonight.',
+  stranger: "Quiet's bad for business.",
+};
 // (main.ts TOWN_VOICE: whose voice each of the town's people speaks in)
 const TOWN_VOICE = { armourer: ['warrior', 'male'], mystic: ['mage', 'male'], wordsmith: ['mage', 'male'], stranger: ['ranger', 'male'] };
 
@@ -88,6 +97,7 @@ for (const [kind, moves] of Object.entries(BOSS_CALL_LINES)) {
 }
 for (const cls of Object.keys(MOVES)) for (const line of heroLines(cls)) jobs.push({ job: { kind: 'hero', who: cls, voice: HERO_VOICE[cls], text: line }, group: 'hero', who: cls, line, take: 1 });
 for (const [who, lines] of Object.entries(TAGS.lines)) for (const line of lines) jobs.push({ job: { kind: 'hero', who: TOWN_VOICE[who][0], voice: TOWN_VOICE[who][1], text: line, vol: 0.55 }, group: 'town', who, line, take: 1 });
+for (const [who, line] of Object.entries(TOWN_AFTER_20)) jobs.push({ job: { kind: 'hero', who: TOWN_VOICE[who][0], voice: TOWN_VOICE[who][1], text: line, vol: 0.55 }, group: 'town', who, line, take: 1 });
 
 const { chromium } = load('playwright');
 // (WS_CHROME: a browser of one's own, where the Playwright found has none of its own)
@@ -172,6 +182,7 @@ writeFileSync(join(OUT, 'voices.json'), JSON.stringify({
   eyrie: EYRIE_LINES,
   tags: TAGS,
   holdFalls: HOLD_FALLS,
+  townAfter20: TOWN_AFTER_20,
 }, null, 1) + '\n');
 const nb = Object.values(voices).reduce((s, v) => s + Object.keys(v).length, 0);
 const nh = Object.values(hero).reduce((s, v) => s + Object.keys(v).length, 0);
