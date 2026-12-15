@@ -85,11 +85,10 @@ func run(main, hero, shots: String) -> void:
 	# ---- OFF: none said, every text as before ----
 	SL.STORY_LINES = false
 	var before: int = M.loot.msgs.size()
-	_line(SL.with_cult(M.loot, ASK) == ASK, "off: the wordsmith's errand as today, to the letter")
-	_line(SL.with_order(given) == given, "off: the mystic's reading of the roll as today, to the letter")
+	_line(ASK.begins_with("The wordsmith: \"The ring is dark.") and given.begins_with("The mystic reads the roll:"), "off: the wordsmith's errand and the mystic's reading as today (the lines never touch them)")
 	_line(SL.way_home(12, W.HOME_OPEN) == W.HOME_OPEN and W.HOME_OPEN == "The siege magic falters. The way home is open.", "off: floors 11 to 15's way-open line as today")
 	var said_off := false
-	for k in ["opening", "censorFall", "mothTop", "mothFall", "ending", "firstShard", "warpedDown", "warpedFall"]:
+	for k in ["opening", "cult", "order", "censorFall", "mothTop", "mothFall", "ending", "firstShard", "warpedDown", "warpedFall"]:
 		said_off = said_off or SL.say_once(M.loot, k, Color.WHITE)
 	_line(not said_off and M.loot.msgs.size() == before and M.loot.story_said.is_empty(), "off: no place says anything, nothing marked said")
 	var six: Array = M._speech.V["tags"]["lines"]["wordsmith"]
@@ -105,6 +104,7 @@ func run(main, hero, shots: String) -> void:
 	_line(str(SL.lines("warpedFall")[0]).begins_with("Like the wordsmith in the crypt"), "the last fall's line A (pickWarpedFall %s)" % D.get("pickWarpedFall"))
 	# (the lessons taught, as for a hero who has walked to the wordsmith and fought down to these floors: no HOW TO PLAY over the pictures)
 	M.loot.taught = true
+	h.walked = 100.0
 	var OP := SL.text("opening")
 	# 1. THE OPENING: the first time in town
 	M.loot.msgs.clear()
@@ -117,21 +117,26 @@ func run(main, hero, shots: String) -> void:
 	M.go_to("town", "start")
 	await M._wait(2.0)
 	_line(_count(OP) == 0, "1 the opening: not said again on coming back to town")
-	# 2. THE WORDSMITH'S ERRAND, the cult's line first in his box
+	# 2. THE WORDSMITH'S ERRAND: his box as today; the cult's line in the message lines
 	var cult := str(SL.lines("cult")[0])
+	M.loot.msgs.clear()
 	M.town._do("talk")
 	await M._wait(0.6)
 	var box := str(M._speech.talk_line.get("text", ""))
-	_line(box.begins_with(cult + " The ring is dark.") and box.ends_with("Bring me the stone."), "2 the wordsmith's box: the cult's line, then his errand (%d letters)" % box.length())
+	_line(box == ASK.substr(ASK.find("\"") + 1, ASK.rfind("\"") - ASK.find("\"") - 1), "2 the wordsmith's box: his errand as today, to the letter (%d letters)" % box.length())
+	_line(_count(cult) == 1, "2 the cult's line in the message lines as he gives it (%s)" % [_texts()])
 	await _snap("02_wordsmith_box.png")
-	_line(SL.with_cult(M.loot, ASK) == ASK, "2 the cult's line once: asked again, the errand as today")
+	M.town._do("talk")
+	await M._wait(0.3)
+	_line(_count(cult) == 1, "2 the cult's line once: asked again, not said again")
 	await M._wait(float(M._speech.talk_line.get("long", 0.0)))
-	# 3. THE MUSTER ROLL READ
+	# 3. THE MUSTER ROLL READ: her box as today; the Order's line in the message lines
+	M.loot.msgs.clear()
 	M.quest610._roll_given()
 	await M._wait(0.6)
 	var order := str(SL.lines("order")[0])
 	var quote := str(M._speech.talk_line.get("text", ""))
-	_line(quote.ends_with("through the sewers. " + order), "3 the mystic's quote ends with the Order's line (%d letters)" % quote.length())
+	_line(quote.ends_with("through the sewers.") and _count(order) == 1, "3 the mystic's quote as today (%d letters); the Order's line in the message lines (%s)" % [quote.length(), _texts()])
 	await _snap("03_mystic_box.png")
 	await M._wait(float(M._speech.talk_line.get("long", 0.0)))
 	# 4. THE WAY HOME, floors 11 to 15 (and 10 as before)

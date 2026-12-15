@@ -8,8 +8,8 @@
 ## recordings exist, and even on, a line with no recording of its own is never said (no line shown without its voice).
 ## The places (the document's table, entries 1 to 12):
 ##   1  "opening"     the first time in town, a new game (main.gd _arrived): its two lines as one message
-##   2  "cult"        the wordsmith's first errand (town.gd talk): one line before it, in the same box over his head
-##   3  "order"       the mystic reads the Muster Roll (act1/quest610.gd _roll_given): at the end of her quote
+##   2  "cult"        the wordsmith's first errand (town.gd talk): in the message lines as he gives it (not in his box: see below)
+##   3  "order"       the mystic reads the Muster Roll (act1/quest610.gd _roll_given): in the message lines as she reads it
 ##   4  "wayHome"     the way out opening on floors 11 to 15 (main.gd say_way): in place of "The siege magic falters. ..."
 ##   5  "censorFall"  the Censor's fall, as his book bursts (act2/censor.gd died)
 ##   6  "mothTop"     the Moth waking to him on the Tower Top, the trapdoor slamming (act3/tower.gd)
@@ -21,7 +21,10 @@
 ##  12  "warpedFall"  the Warped Wordsmith undone (final_arena.gd)
 ## EACH SAID ONCE, NEVER TWICE: what has been said is kept in the hero's run (loot.story_said, the save's `storySaid`), not in what
 ## outlasts him, as each hero is to keep a save of his own; a hero carried on from a save made before these lines counts as told
-## what he is already past (save.gd restore_run, said_before). Places 3 and 4 are words in place of words, said as often as theirs.
+## what he is already past (save.gd restore_run, said_before). Place 4 is words in place of words, said as often as theirs.
+## PLACES 2 AND 3 ARE IN THE MESSAGE LINES, NOT IN THE BOX OVER THE GIVER'S HEAD (the draft's table had them there): the box grows
+## upward from over the head, and with the line in it the top rows went up under the quest's banner at the top of the screen, the
+## new line hidden (the pictures, docs/story/2026-12-15_pictures, 15 Dec 2026); so each box stays as it is today.
 extends RefCounted
 
 const FILE := "res://assets/story/lines.json"
@@ -82,23 +85,6 @@ static func say_once(loot, key: String, color: Color) -> bool:
 ## A place's lines as the one message they are said as.
 static func text(key: String) -> String:
 	return " ".join(lines(key).filter(func(l): return str(l) != ""))
-
-
-## THE WORDSMITH'S FIRST ERRAND with the cult's line before it, in the one box (a second box would put the first out at once):
-## `ask` as town.gd has it, "The wordsmith: \"...\"", the line set inside its quote, first.
-static func with_cult(loot, ask: String) -> String:
-	if not once(loot, "cult"):
-		return ask
-	var a := ask.find("\"")
-	return ask if a < 0 else ask.substr(0, a + 1) + str(lines("cult")[0]) + " " + ask.substr(a + 1)
-
-
-## THE MUSTER ROLL READ: the Order's line at the end of the mystic's quote (said as often as her words are; nothing else changed).
-static func with_order(given: String) -> String:
-	if not on():
-		return given
-	var b := given.rfind("\"")
-	return given if b <= 0 else given.substr(0, b) + " " + str(lines("order")[0]) + given.substr(b)
 
 
 ## THE WAY OUT OPENING on floors 11 to 15: the line in place of the siege's, which ended on floor 10.

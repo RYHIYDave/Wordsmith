@@ -839,9 +839,11 @@ func _do(what: String) -> void:
 				loot.quest_given = true
 				# (QUEST TALK: his words over his head, the quest's line on the left; else in the box at the middle as before)
 				if main.quest_talk_on():
-					main.giver_says("wordsmith", preload("res://scripts/story_lines.gd").with_cult(loot, ASK), loot.MSG_QUEST)
+					main.giver_says("wordsmith", ASK, loot.MSG_QUEST)
 				else:
-					main.show_words(preload("res://scripts/story_lines.gd").with_cult(loot, ASK))
+					main.show_words(ASK)
+				# (THE STORY'S LINES: who the cult are, in the message lines as his errand is given; once)
+				preload("res://scripts/story_lines.gd").say_once(loot, "cult", loot.MSG_QUEST)
 		"give":
 			# (game.ts lightRing: the quest done, the ring lit; 4.7 s later, giveRingWord)
 			loot.quest = ""
