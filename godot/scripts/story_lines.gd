@@ -16,7 +16,7 @@
 ##   8  "ending"      after floor 20, between "... Level 20 cleared." and "Endless mode is open ..." (main.gd open_endless)
 ##   9  (the four townsfolk after floor 20: not here; the sound helper's, fix/town-lines-20, switch TOWN_AFTER_20)
 ##  10  "firstShard"  the first Tablet Shard taken (shards.gd taken)
-##  11  "warpedDown"  going down to the last fight (main.gd enter_final)
+##  11  "warpedDown"  at the bottom of the shaft, once the arena's big title has gone (final_arena.gd)
 ##  12  "warpedFall"  the Warped Wordsmith undone (final_arena.gd)
 ## EACH SAID ONCE, NEVER TWICE: what has been said is kept in the hero's run (loot.story_said, the save's `storySaid`), not in what
 ## outlasts him, as each hero is to keep a save of his own; a hero carried on from a save made before these lines counts as told
@@ -92,17 +92,19 @@ static func way_home(depth: int, today: String) -> String:
 
 
 ## A save from before these lines: what the hero is already past counts as told (save.gd restore_run). How far he is, from what
-## his run keeps: the errand given (loot.quest_given); floor 15 beaten, the way on to 16 his (main.way_depth, the save's "way");
+## his run keeps, either of two for each: the errand given (loot.quest_given); floor 15 beaten, loot.cleared 15 or more, or the way on
+## to 16 his (main.way_depth, the save's "way");
 ## floor 20 beaten, endless mode open to him (main.endless, the save's "endless": main.gd open_endless, as the last floor's way is
-## taken). (Not loot.cleared: it is the floors before the deepest he has gone INTO, so it stays 19 after floor 20 is beaten.)
+## taken), or loot.cleared 20 or more (it is the deepest floor come into, less one: 19 just after floor 20 is beaten, more once an
+## endless level is cleared).
 static func said_before(loot, main) -> Dictionary:
 	var s := {}
 	if loot.quest_given:
 		s["opening"] = true
 		s["cult"] = true
-	if int(main.way_depth) >= 16:
+	if int(loot.cleared) >= 15 or int(main.way_depth) >= 16:
 		s["censorFall"] = true
-	if int(main.endless) > 0:
+	if int(loot.cleared) >= 20 or int(main.endless) > 0:
 		s["mothTop"] = true
 		s["mothFall"] = true
 		s["ending"] = true

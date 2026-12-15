@@ -104,6 +104,22 @@ func run(main, hero, shots: String) -> void:
 	M.loot.taught = true
 	h.walked = 100.0
 	var OP := SL.text("opening")
+	# 1. THE OPENING: never to a trial's hero, in the practice room, or anywhere but the prison town
+	M.trial = 1
+	M.loot.msgs.clear()
+	M.go_to("town", "start")
+	await M._wait(2.0)
+	_line(_count(OP) == 0 and not M.loot.story_said.has("opening"), "1 a trial's hero in town: no opening")
+	M.trial = 0
+	M.practice = true
+	M.go_to("town", "start")
+	await M._wait(2.0)
+	_line(_count(OP) == 0 and not M.loot.story_said.has("opening"), "1 the practice room's hero in town: no opening")
+	M.practice = false
+	for pl in ["camp", "rim"]:
+		M.go_to(pl, "start")
+		await M._wait(2.0)
+		_line(M.place != pl or (_count(OP) == 0 and not M.loot.story_said.has("opening")), "1 in the %s (%s): no opening" % [pl, M.place])
 	# 1. THE OPENING: the first time in town
 	M.loot.msgs.clear()
 	M.go_to("town", "start")
@@ -239,9 +255,16 @@ func run(main, hero, shots: String) -> void:
 	M.final_open = true
 	M.loot.msgs.clear()
 	M.enter_final()
-	await M._wait(2.5)
 	var dn := str(SL.lines("warpedDown")[0])
-	_line(_at("Down into the light.") >= 0 and _at(dn) == _at("Down into the light.") + 1, "11 going down: its line just after 'Down into the light.' (%s)" % [_texts()])
+	await M._wait(0.2)
+	_line(_count(dn) == 0, "11 going down: not said as he goes (the arena's title to come)")
+	var gt := 0.0
+	var title_up_when_said := false
+	while _count(dn) == 0 and gt < 12.0:
+		await M._wait(0.1)
+		gt += 0.1
+	title_up_when_said = not M._hud.card.is_empty() or not M._hud.floor_card.is_empty()
+	_line(_count(dn) == 1 and M.place == "final" and not title_up_when_said, "11 at the bottom: its line once the big title has gone (%.1f s after going down; %s)" % [gt, _texts()])
 	await _snap("11_going_down.png")
 	var ws = _boss("wsboss")
 	if ws != null:
@@ -257,10 +280,14 @@ func run(main, hero, shots: String) -> void:
 	# THE SAVE: what was said kept in the run; a save from before, what he is past counts as told
 	var run: Dictionary = Save.run_of(M)
 	_line(run.get("storySaid", []) is Array and (run["storySaid"] as Array).has("opening") and (run["storySaid"] as Array).has("ending"), "the run's save keeps what was said (%s)" % [run.get("storySaid")])
-	var sb: Dictionary = SL.said_before({"quest_given": true}, {"way_depth": 16, "endless": 0})
+	var sb: Dictionary = SL.said_before({"quest_given": true, "cleared": 14}, {"way_depth": 16, "endless": 0})
 	_line(sb.has("opening") and sb.has("cult") and sb.has("censorFall") and not sb.has("mothTop"), "a save from before, past floor 15: told the opening, the cult and the Censor's, not the Moth's (%s)" % [sb.keys()])
-	var s20: Dictionary = SL.said_before({"quest_given": true}, {"way_depth": 16, "endless": 1})
-	_line(s20.has("mothTop") and s20.has("mothFall") and s20.has("ending"), "a save from before, floor 20 beaten (endless open): told the Moth's and the ending (%s)" % [s20.keys()])
+	var s15: Dictionary = SL.said_before({"quest_given": true, "cleared": 15}, {"way_depth": 1, "endless": 0})
+	_line(s15.has("censorFall") and not s15.has("mothTop"), "a save from before, loot.cleared 15 (way_depth 1): told the Censor's (%s)" % [s15.keys()])
+	var sc20: Dictionary = SL.said_before({"quest_given": true, "cleared": 20}, {"way_depth": 16, "endless": 0})
+	_line(sc20.has("mothTop") and sc20.has("ending"), "a save from before, loot.cleared 20 (endless 0): told the Moth's and the ending (%s)" % [sc20.keys()])
+	var s20: Dictionary = SL.said_before({"quest_given": true, "cleared": 19}, {"way_depth": 16, "endless": 1})
+	_line(s20.has("mothTop") and s20.has("mothFall") and s20.has("ending"), "a save from before, loot.cleared 19 and endless 1 (floor 20 beaten, no endless level cleared): told the Moth's and the ending (%s)" % [s20.keys()])
 	print("STORYLINES: %d checks, %d wrong" % [n, bad.size()])
 	for b in bad:
 		print("  WRONG: ", b)

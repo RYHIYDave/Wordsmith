@@ -618,8 +618,6 @@ func enter_final() -> void:
 	if _going:
 		return
 	loot.say("Down into the light.", Loot.MSG_QUEST)
-	# (THE STORY'S LINES: who waits at the bottom; once)
-	preload("res://scripts/story_lines.gd").say_once(loot, "warpedDown", Loot.MSG_QUEST)
 	go_final()
 
 
@@ -3289,7 +3287,8 @@ func go_warp(where: String) -> void:
 func _arrived() -> void:
 	hero.fresh_place()
 	# (THE STORY'S LINES, the opening: the first time in town, a new game, before the wordsmith's errand; once)
-	if is_home(place) and not loot.quest_given:
+	# (only in the prison town, never the camp or the Rim; never to a trial's hero or in the practice room)
+	if place == "town" and trial == 0 and not practice and not loot.quest_given:
 		preload("res://scripts/story_lines.gd").say_once(loot, "opening", Loot.MSG_QUEST)
 	if is_home(place) and hero.kit != null and hero.kit.has_method("turn_man"):
 		hero.kit.turn_man()
@@ -9579,7 +9578,7 @@ func _cityways_shots(h: Hero, dir: String) -> void:
 				await _d_kill(m)
 			await _wait(0.6)
 		h.life = h.max_life
-		var want: String = ways.HOME_OPEN if n < 16 else ("The way home is open." if n >= 20 else ways.ON_OPEN)
+		var want: String = preload("res://scripts/story_lines.gd").way_home(n, ways.HOME_OPEN) if n < 16 else ("The way home is open." if n >= 20 else ways.ON_OPEN)
 		await _w_until(func(): return ways.state == "open", 6.0)
 		await _wait(0.3)
 		var line: String = _wu_said(want)
@@ -9771,7 +9770,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 		var back: Vector2i = ways.turn_ab(str(a1["way"]["dir"]), -3, 0)
 		h.world = _free_near(ref + Vector2(back) + Vector2(0.5, 0.5))
 		await _w_until(func(): return ways.state == "open", 6.0)
-		var line: String = _wu_said(ways.HOME_OPEN if n >= 10 else ways.ON_OPEN)
+		var line: String = _wu_said(preload("res://scripts/story_lines.gd").way_home(n, ways.HOME_OPEN) if n >= 10 else ways.ON_OPEN)
 		var thrown_ok := true
 		for i in ways.onward_tiles("thrown"):
 			if map.walk[i] != 0 and floori(h.world.y) * map.w + floori(h.world.x) != i:
