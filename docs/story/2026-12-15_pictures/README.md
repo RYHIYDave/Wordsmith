@@ -55,3 +55,27 @@ The last four ran before 61c7cd54. That commit changed only `town.gd`, `act1/que
 of which those four reach.
 
 THE RULE's sweep (no game script but `test_switches.gd` reads the command line or the environment) printed nothing.
+
+## Round two (15 Dec 2026): for his yes, each behind its own switch, OFF
+
+From the check `--only=storylines2 --storylines=1`, at the phone's size; each looked at.
+
+| Picture | What it shows | Does it fit |
+|---|---|---|
+| `r2_02a_before_wordsmith.png` | TALK_CLEAR off (today): the wordsmith's errand box, its top two rows under the "Take the STAIRS down" banner; the cult's line in the message lines. | His box's first two rows are hidden. |
+| `r2_02b_talkclear_wordsmith.png` | TALK_CLEAR on: the same box, and the banner stepped aside while he speaks. | Yes, all five rows. |
+| `r2_02c_inboxes_wordsmith.png` | TALK_CLEAR on, `inBoxes` on: the cult's line first in his box, nine rows. | Yes. Its top row is at the very top of the screen. |
+| `r2_03a_before_mystic.png` | TALK_CLEAR off (today): the mystic's roll box, its top rows under the banner; the Order's line in the message lines. | Her box's first rows are hidden. |
+| `r2_03b_talkclear_mystic.png` | TALK_CLEAR on: her box whole, the banner stepped aside. | Yes. |
+| `r2_03c_inboxes_mystic.png` | TALK_CLEAR on, `inBoxes` on: the Order's line last in her box, eight rows, 221 letters. | Yes. Its top row is at the very top of the screen. |
+| `r2_08d_ending_card.png` | ENDING_CARD on: as floor 20 is beaten, the ending's own card, before anything of endless mode's. Endless mode's card style, no title, his two lines as two paragraphs, GO ON. | Yes. |
+| `r2_08e_endless_card_after.png` | After GO ON: endless mode's splash, then its card, as today. | Yes. |
+
+**TALK_CLEAR, how it works:** the banner steps aside while a giver's box is up, and comes back when the box goes. The other way,
+holding the box below the banner, was not chosen. The box belongs over the one speaking. Pushed down, it would cover the giver,
+and on a short screen it would reach the hero. The banner's line is the quest the giver is giving, which the box says anyway.
+
+**ENDING_CARD:** with it on, the ending is shown on its card only, never also in the message lines. Told once, as before.
+
+**`inBoxes`** in lines.json (false) puts places 2 and 3 back inside the boxes, but only together with TALK_CLEAR. Without it they
+stay in the message lines.
