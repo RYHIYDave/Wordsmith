@@ -1483,6 +1483,12 @@ func _ready() -> void:
 	# (FLOOR 3'S FIRE A WALL, furnace.gd FIRE_WALL, on at his word of 15 Dec 2026: `--firewall=0` the fire as it was, sight passing)
 	if _arg("firewall") != "":
 		preload("res://scripts/furnace.gd").FIRE_WALL = _arg("firewall") == "1"
+	# (THE CAVE-IN AND THE KEEP'S PORTCULLISES WALLS TO EVERYTHING, main.gd CAVE_SHUT, act3/keep.gd PORT_SHUT: `--caveshut=0`,
+	# `--portshut=0` each as it was, for a run)
+	if _arg("caveshut") != "":
+		CAVE_SHUT = _arg("caveshut") == "1"
+	if _arg("portshut") != "":
+		preload("res://scripts/act3/keep.gd").PORT_SHUT = _arg("portshut") == "1"
 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
 	if _arg("questguard") != "":
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
@@ -3124,6 +3130,9 @@ func open_at() -> Array:
 
 ## (while the cave-in's film plays: the quest's line waits for it to settle)
 var _caving := false
+## (THE CAVE-IN A WALL TO EVERYTHING, the fire wall's follow-up of 15 Dec 2026: its doorway and heap shut as well as unwalkable;
+## `--caveshut=0` as it was)
+static var CAVE_SHUT := true
 
 
 ## The heap in floor 1's stairwell (and, the first time, the film of its fall), its dust over everything; the gate's tiles shut to
@@ -3148,6 +3157,10 @@ func _cave_in(flats: Node2D, stands: Node2D, film: bool) -> void:
 		var i := int(t[1]) * map.w + int(t[0])
 		if i >= 0 and i < map.walk.size():
 			map.walk[i] = 0
+			# (A WALL TO EVERYTHING, as floor 3's fire is (furnace.gd FIRE_WALL): shut too, so no leap lands past it and no sight or
+			# shot goes through; it never opens again on this visit)
+			if CAVE_SHUT:
+				map.shut[i] = 1
 	_caving = film
 	if film:
 		loot.stairs_caved = true
