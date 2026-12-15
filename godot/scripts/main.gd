@@ -727,6 +727,21 @@ var fall_endless := 0
 const FALL_SEEN := 2.0
 ## (game/modes.ts NORMAL.goldShare)
 const GOLD_SHARE := 0.25
+## THE BOSS FOUGHT AGAIN (his idea, 15 Dec 2026: “If you die to a boss, I'd like you to spawn right outside the boss's room with the
+## boss reset at full life, so you don't have to go through the entire level to fight the boss again.”). OFF till his yes to its
+## film (`--bossretry=1` for its check and film). On: a NORMAL hero who falls in a boss's fight (begun: the boss's gate fallen behind
+## him, or out on the open ground the boss met: doors.gd boss_fight_begun) wakes just outside the boss's hall, not in town: his life
+## and flasks full, what he found on the floor kept, the floor's dead still dead; the boss made again as the floor laid him (at his
+## own place, at full life, asleep; his own rules' state new: monsters.gd remake), what he called up gone, his gate up; the cost,
+## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
+## and a hero on an endless level, as before. Phase 1: the Warden, the Headsman and the Ossuary Amalgamation (floors 1, 2, 4);
+## the rest wake in town as before (RETRY_KINDS).
+static var BOSS_RETRY := false
+const RETRY_KINDS := ["warden", "headsman", "amalgam"]
+## (the fight begun: {spot: where he wakes, before: the ids of the monsters there were as it began}; {} none)
+var retry := {}
+## (fallen in a boss's fight, to be fought again: _fallen; death_info, death_done)
+var fall_retry := false
 ## (the last floor he was on: game.ts `depth`, which is still that floor's while he is in town; a new game's is floor 1)
 var last_floor := 1
 ## (the town's gate to be unbarred as he comes in sight of it, the next time the town is laid: the ride up from floor 5 with the
@@ -1244,6 +1259,9 @@ func _ready() -> void:
 	# (THE HIDDEN DIAGNOSTICS PAGE, its switch on: the frame times and the picture counter sampled from the start: diag_page.gd)
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
+	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
+	if _arg("bossretry") != "":
+		BOSS_RETRY = _arg("bossretry") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -1654,7 +1672,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry"]
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
@@ -5427,6 +5445,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
+	if _arg("only") == "bossretry":
+		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SAVED GAME, in two runs of the app: check_save.gd)
@@ -10537,6 +10560,78 @@ static func wake_line(lost: Dictionary, depth: int) -> String:
 	return "Lost: %s." % ", and ".join(parts) if not parts.is_empty() else "Nothing was lost."
 
 
+## THE BOSS FOUGHT AGAIN (BOSS_RETRY): the boss's fight begun (doors.gd): where he would wake, and the monsters there were then.
+## A floor's own boss only (not the boss door's fight, boss_fight.gd), and of RETRY_KINDS.
+func boss_fight_begun(spot: Vector2) -> void:
+	if boss_fight != null or _monsters == null:
+		return
+	var before := {}
+	for m in _monsters.list:
+		if is_instance_valid(m):
+			before[int(m.id)] = true
+	retry = {"spot": spot, "before": before, "depth": depth_of(place)}
+
+
+## (BOSS_RETRY) Whether this fall wakes him outside the boss's hall: the switch on, a fall he would wake from, in a boss's fight
+## begun on this floor, the boss of RETRY_KINDS and still standing.
+func retry_here() -> bool:
+	if not BOSS_RETRY or retry.is_empty() or not will_wake() or _monsters == null or _monsters.boss_recs.is_empty():
+		return false
+	var standing := false
+	for m in _monsters.list:
+		if is_instance_valid(m) and m.boss:
+			if not (m.kind in RETRY_KINDS):
+				return false
+			standing = standing or not m.dead
+	return standing
+
+
+## (BOSS_RETRY) The cost: the share of the gold he carried into this floor that assets/boss_retry.json `goldShare` says, no more
+## than he has.
+static func retry_gold_share() -> float:
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boss_retry.json")) if FileAccess.file_exists("res://assets/boss_retry.json") else null
+	return clampf(float(d.get("goldShare", GOLD_SHARE)), 0.0, 1.0) if d is Dictionary else GOLD_SHARE
+
+
+func retry_share() -> int:
+	return mini(int(loot.gold), floori(maxf(0.0, float(entry.get("gold", 0))) * retry_gold_share()))
+
+
+## (BOSS_RETRY) The run as he will wake outside the hall: as it stands, less the share; so that closing the game on the screen, or
+## right after, brings him back in his town with what he found on the floor and no more taken (no worse than a fall today).
+func retry_save() -> Dictionary:
+	var run := Save.run_of(self)
+	run["gold"] = maxi(0, int(run.get("gold", 0)) - retry_share())
+	run["mode"] = "normal"
+	return run
+
+
+## (BOSS_RETRY) He wakes just outside the boss's hall: the boss and what he called up taken off, the boss made again as the floor laid
+## him; he up at the spot, his life and flasks full, nothing on him; the floor's own monsters asleep and its dead still dead; the gold
+## taken; the gate up (hero._back: doors.gd reset); the game saved as it stands.
+func _retry_wake() -> void:
+	var r := retry
+	loot.gold = maxi(0, int(loot.gold) - retry_share())
+	var before: Dictionary = r.get("before", {})
+	for m in _monsters.list.duplicate():
+		if is_instance_valid(m) and (m.boss or not before.has(int(m.id))):
+			_monsters.take_off(m)
+	for rec in _monsters.boss_recs:
+		_monsters.remake(rec)
+	if _touch != null:
+		_touch.lock = null
+	var home_was: Vector2 = hero.home
+	hero.home = r["spot"]
+	hero.revive(0.0)
+	hero._back()
+	hero.home = home_was
+	loot.potions = loot.POTIONS
+	retry = {}
+	fall_retry = false
+	_fell_for = -1.0
+	save_now()
+
+
 ## He has fallen: (game.ts die) the count of the lost, and the save as it will stand (a Normal hero as he will wake in town, so
 ## that closing the game on the screen changes nothing; a Hardcore hero gone); then, seen falling a while (main.ts FALL_SEEN), the
 ## screen that says what it cost.
@@ -10544,18 +10639,19 @@ func _fallen(dt: float) -> void:
 	if _fell_for < 0.0:
 		_fell_for = 0.0
 		var w := will_wake()
-		fall_below = wakes_below()
-		fall_lost = losses() if w else {}
+		fall_retry = retry_here()
+		fall_below = wakes_below() and not fall_retry
+		fall_lost = ({"items": 0, "words": 0, "gold": 0, "share": retry_share()} if fall_retry else losses()) if w else {}
 		fall_depth = depth_of(place)
 		fall_endless = endless if in_endless else 0
 		if not w:
 			deaths += 1
 		if saving:
-			var run = wake_save() if w else null
+			var run = (retry_save() if fall_retry else wake_save()) if w else null
 			Save.write(self, run)
 		elif trial > 0:
 			# (a test hero: as he will wake, kept in memory, not in the save: game.ts wake, `g.trial`)
-			trial_file = {"trial": trial, "run": wake_save() if w else null, "meta": Save.meta_of(self)}
+			trial_file = {"trial": trial, "run": (retry_save() if fall_retry else wake_save()) if w else null, "meta": Save.meta_of(self)}
 		return
 	if _mini == null or _mini.open == "death":
 		return
@@ -10598,6 +10694,9 @@ func death_info() -> Dictionary:
 		after = "The Lexicon keeps %d word%s, the stash %d item%s" % [words, "" if words == 1 else "s", kept, "" if kept == 1 else "s"]
 	# (THE TOWN'S STAIRS BLOCKED, the Story lane's lines, C: fallen on floor 1 before floor 2 is reached, he wakes at its start)
 	var below: bool = w and fall_below
+	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: he wakes outside the boss's hall)
+	if w and fall_retry:
+		return {"wakes": true, "title": "YOU FELL", "rows": rows, "after": after, "line": "You wake outside the boss's hall.", "button": "Fight again"}
 	return {"wakes": w, "title": "YOU FELL" if w else "YOU DIED", "rows": rows, "after": after,
 		"line": "You wake in dungeon 1." if below else "You wake in town.",
 		"button": ("Back to dungeon 1" if below else "Back to town") if w else "New run"}
@@ -10606,6 +10705,14 @@ func death_info() -> Dictionary:
 ## Its button (or Enter): a Normal hero wakes in town (main.ts wake: the game begins again from the save made as he fell, the line he
 ## wakes to shown there); a Hardcore hero's run is over, and the class cards come up for the next (the Lexicon and the stash kept).
 func death_done() -> void:
+	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: up outside the boss's hall, the floor as he left it, in play or in a check)
+	if fall_retry and not fall_lost.is_empty():
+		get_tree().paused = false
+		if _mini != null and _mini.open == "death":
+			_mini.show_panel("")
+		_retry_wake()
+		loot.say(("You wake outside the boss's hall. " + wake_line(fall_lost, fall_depth)).strip_edges(), _hud.T.get("text", Color.WHITE) if _hud != null and _hud.T is Dictionary else Color.WHITE)
+		return
 	if not fall_lost.is_empty():
 		wake_note = (("You wake in dungeon 1. " if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false
