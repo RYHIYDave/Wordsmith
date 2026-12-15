@@ -1,4 +1,4 @@
-# Endless mode opens, and the Foreman's slab, heard (fix/endless-splash; sfx.gd ENDLESS_SPLASH_SOUND, OFF)
+# Endless mode opens, and the Foreman's slab, heard (fix/endless-splash; sfx.gd ENDLESS_SPLASH_SOUND for the splash, SLAB_QUAKE_SOUND for the slab, both OFF)
 
 The launch audit's finding “Endless mode opens in silence”: the big ENDLESS splash had no sound, nor the ground shaking under the
 Quarry Foreman's slab. Both now have one, made only from the game's own sound files (godot/assets/sound) by
