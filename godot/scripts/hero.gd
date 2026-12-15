@@ -2641,7 +2641,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		# (RIME WARD: what he blocks, chilled: melds.gd)
 		melds.blocked(src)
 		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
-		_tell({"t": "text", "x": world.x, "y": world.y, "text": "Blocked", "color": "#9fe8c0"})
+		_tell({"t": "text", "x": world.x, "y": world.y, "text": "Blocked", "color": "#9ff6ff"})
 		sfx.play("hit", linear_to_db(0.5))
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
 		return
@@ -3114,7 +3114,7 @@ func _fall() -> void:
 	if practice:
 		life = max_life
 		_invuln = maxf(_invuln, 1.5)
-		_tell({"t": "text", "x": world.x, "y": world.y, "text": "UP AGAIN", "color": "#ffe070"})
+		_tell({"t": "text", "x": world.x, "y": world.y, "text": "UP AGAIN", "color": "#9ff6ff"})
 		return
 	life = 0.0
 	# (THE WARLOCK: the demon falls as the man it was, its pact gone: game.ts die)

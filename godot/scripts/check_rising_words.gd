@@ -15,7 +15,7 @@ const QuestLook := preload("res://scripts/quest_look.gd")
 ## (fx.gd draws it at the telling's place: over the hero, above his head.)
 static func table() -> Array:
 	return [
-		["Blocked", "#9fe8c0", "hero.gd hurt: a blow blocked (GUARDING)"],
+		["Blocked", "#9ff6ff", "hero.gd hurt: a blow blocked (GUARDING)"],
 		["heals", "#ff8a80", "hero.gd: a monster healed by his blow (over it)"],
 		["Unbreakable", "#7af8f0", "hero.gd: Unbreakable holds him at 1 life"],
 		["Hexed", "#ff8a80", "hero.gd: a monster's Hexing blow"],
@@ -24,13 +24,13 @@ static func table() -> Array:
 		["Bleeding", "#ff8a80", "hero.gd: a monster's Bleeding blow"],
 		["-12", "#ff8a80", "hero.gd: gold stolen by a monster's blow"],
 		["No mana", "#58a8f0", "hero.gd no_mana: a move pressed without the mana"],
-		["UP AGAIN", "#ffe070", "hero.gd _fall: down in the practice room"],
+		["UP AGAIN", "#9ff6ff", "hero.gd _fall: down in the practice room"],
 		["FINISHER", "#9ff6ff", "heroes/brawler.gd: the Brawler's Finisher repeat"],
 		["FINISHER", "#9ff6ff", "class_words.gd: Finisher's repeat on another hero (over the monster)"],
 		["Unstoppable", "#9ff6ff", "class_words.gd: Charging behind, the Unstoppable"],
 		["Blinded", "#ff8a80", "class_words.gd: a monster's Smoking blow"],
 		["No jump", "#8c8090", "heroes/brawler.gd: a swipe without a jump"],
-		["FREE JUMP", "#ffb040", "heroes/brawler.gd: the Last Round's free swipe"],
+		["FREE JUMP", "#9ff6ff", "heroes/brawler.gd: the Last Round's free swipe"],
 		["No room", "#8c8090", "warlock, mage, tinkerer, warrior_arms: a summon or a wall with no room"],
 		["DEVOURED", "#ff6a3c", "heroes/warlock.gd: a monster devoured (over it)"],
 		["-40 gold", "#ffd27a", "heroes/tinkerer.gd: Coin Toss and Contraption paid for"],
@@ -51,8 +51,8 @@ static func table() -> Array:
 		["Sundered", "#ff8a80", "foe_words.gd: his armour sundered"],
 		["Cracked", "#ff8a80", "foe_words.gd: his ward cracked"],
 		["Healing cut", "#ff8a80", "foe_words.gd: his healing cut"],
-		["Chilled", "#a5d8ff", "foe_words.gd: chilled by a monster"],
-		["Frozen", "#a5d8ff", "foe_words.gd: frozen by a monster"],
+		["Chilled", "#ff8a80", "foe_words.gd: chilled by a monster"],
+		["Frozen", "#ff8a80", "foe_words.gd: frozen by a monster"],
 		["Heat!", "#ff8a80", "foe_words.gd: a monster's heat (over it)"],
 		["Searing", "#ffb070", "foe_words.gd: a monster seared (over it)"],
 		["Seared shut", "#ffb070", "foe_words.gd: its wounds seared shut (over it)"],
@@ -67,6 +67,8 @@ var dir := ""
 var n := 0
 var bad: Array = []
 var A
+## (the biggest monster of the floor, kept for a word over a tall body)
+var B
 
 
 func _line(ok: bool, s: String) -> void:
@@ -127,8 +129,13 @@ func run(main, hero, d: String) -> void:
 		if is_instance_valid(m) and not m.dead and not m.boss and not m.elite and m.world.distance_to(h.world) < best:
 			best = m.world.distance_to(h.world)
 			A = m
+	var big := 0.0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m != A and float(m.r) > big:
+			big = float(m.r)
+			B = m
 	for o in M._monsters.list:
-		if is_instance_valid(o) and o != A:
+		if is_instance_valid(o) and o != A and o != B:
 			o.queue_free()
 	if A == null:
 		_line(false, "floor 2: no monster to fight beside")
@@ -166,6 +173,8 @@ func run(main, hero, d: String) -> void:
 	await _hexed("on_hexed", ["hexing"], "Hexed")
 	await _hexed("on_rooted", ["binding"], "Rooted")
 	await _hexed("on_three_at_once", ["hexing", "stilling", "binding"], "Slowed")
+	await _chilled()
+	await _big()
 	await _songbird()
 	await _brawler()
 	Fx.set_rising(was)
@@ -251,7 +260,7 @@ func _blocked() -> void:
 		if h.last_blow.get("blocked", false):
 			break
 	h.stats["block_chance"] = was
-	_line(_risen("Blocked", "#9fe8c0", k), "ON: a blow blocked: \"Blocked\" rises over him")
+	_line(_risen("Blocked", "#9ff6ff", k), "ON: a blow blocked: \"Blocked\" rises over him")
 	await _pic("on_blocked", 0.25)
 
 
@@ -263,7 +272,7 @@ func _up_again() -> void:
 	var k := 0
 	h._fall()
 	h.practice = was
-	_line(_risen("UP AGAIN", "#ffe070", k), "ON: down in the practice room: \"UP AGAIN\" rises over him")
+	_line(_risen("UP AGAIN", "#9ff6ff", k), "ON: down in the practice room: \"UP AGAIN\" rises over him")
 	await _pic("on_up_again", 0.25)
 
 
@@ -322,4 +331,54 @@ func _brawler() -> void:
 	await _run(0.1)
 	await _pic("on_free_jump", 0.15)
 	h.uniques.worn = []
-	_line(_risen("FREE JUMP", "#ffb040", k), "ON: the Last Round's swipe straight after the combo's last hit: \"FREE JUMP\" rises")
+	_line(_risen("FREE JUMP", "#9ff6ff", k), "ON: the Last Round's swipe straight after the combo's last hit: \"FREE JUMP\" rises")
+
+
+## A monster's chilling blow (Shiver: by chance; struck till it comes): "Chilled" or "Frozen" over him, in the harms' colour.
+func _chilled() -> void:
+	_clear()
+	h.world = A.world - Vector2(1.3, 0.4)
+	h._place()
+	_floaters().clear()
+	var got := ""
+	for i in 60:
+		h._invuln = 0.0
+		h.hurt_by(5.0, "phys", ["shiver"], {}, A, Vector2.INF, true)
+		if _risen("Chilled", "#ff8a80", 0):
+			got = "Chilled"
+		elif _risen("Frozen", "#ff8a80", 0):
+			got = "Frozen"
+		if got != "":
+			# (the picture: this blow's words alone, not the stack of the blows before it)
+			var fl: Array = _floaters()
+			var keep: Array = fl.slice(maxi(0, fl.size() - 3))
+			fl.clear()
+			fl.append_array(keep)
+			break
+		_floaters().clear()
+		await M.get_tree().process_frame
+	_line(got != "", "ON: a monster's chilling blow: \"%s\" rises over him in #ff8a80" % got)
+	await _pic("on_chilled", 0.15)
+	h.held = 0.0
+	h.frozen_t = 0.0
+	h.chill_t = 0.0
+
+
+## A word over the biggest monster of the floor (its blow on him did nothing: "Invulnerable", as monster.gd tells it).
+func _big() -> void:
+	if B == null or not is_instance_valid(B):
+		_line(false, "no big monster kept on floor 2")
+		return
+	B.world = h.world + Vector2(2.2, -0.6)
+	B._place()
+	B.speed = 0.0
+	B.state = "recover"
+	B._t = 1e9
+	B._cd = 1e9
+	_floaters().clear()
+	B._word_told = -9.0
+	B._told_word("Invulnerable", 0.7)
+	_line(_risen("Invulnerable", "#ffd27a", 0), "ON: over %s (%s, radius %.2f): \"Invulnerable\" rises" % [B.kind, B.title if B.title != "" else "-", float(B.r)])
+	await _pic("on_big_monster", 0.3)
+	B.queue_free()
+	await _run(0.1)

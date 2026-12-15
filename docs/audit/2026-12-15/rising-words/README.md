@@ -19,7 +19,7 @@ hero's in gold, pink or another tone; a harm to the hero in cyan). Our pick besi
 
 | words | over | colour | when | rule |
 |---|---|---|---|---|
-| Blocked | hero | #9fe8c0 (mint) | a blow blocked (Guarding) | **MARK**: a good thing, not cyan. Pick #9ff6ff |
+| Blocked | hero | #9ff6ff (was #9fe8c0) | a blow blocked (Guarding) | ok: CHANGED in the second pass, to cyan |
 | heals | monster | #ff8a80 | a monster healed by his blow | ok |
 | Unbreakable | hero | #7af8f0 | Unbreakable holds him at 1 life | ok |
 | Hexed | hero | #ff8a80 | a monster's Hexing blow | ok |
@@ -28,30 +28,30 @@ hero's in gold, pink or another tone; a harm to the hero in cyan). Our pick besi
 | Bleeding | hero | #ff8a80 | a monster's Bleeding blow | ok |
 | -N | hero | #ff8a80 | gold stolen by a monster's blow | ok |
 | No mana | hero | #58a8f0 | a move pressed without the mana (ABILITIES: MANA) | ok (mana's blue) |
-| UP AGAIN | hero | #ffe070 (gold) | down in the practice room | **MARK**: a good thing in gold. Pick #9ff6ff |
+| UP AGAIN | hero | #9ff6ff (was #ffe070) | down in the practice room | ok: CHANGED in the second pass, to cyan |
 | FINISHER | hero (the Brawler) | #9ff6ff | his Finisher repeat | ok |
 | FINISHER | monster | #9ff6ff | Finisher's repeat on another hero | ok |
 | Unstoppable | hero | #9ff6ff | Charging behind | ok |
 | Blinded | hero | #ff8a80 | a monster's Smoking blow | ok |
 | No jump | hero | #8c8090 | a swipe without a jump | ok |
-| FREE JUMP | hero | #ffb040 (gold) | the Last Round's free swipe | **MARK**: a good thing in gold. Pick #9ff6ff |
+| FREE JUMP | hero | #9ff6ff (was #ffb040) | the Last Round's free swipe | ok: CHANGED in the second pass, to cyan; and told at his own place (it was 0.6 tiles off), so it starts above his head |
 | No room | hero | #8c8090 | a summon or wall with no room (Warlock, Mage, Tinkerer, Warrior) | ok |
 | DEVOURED | monster | #ff6a3c | the Warlock devours a monster | ok (over the enemy) |
-| -N gold | hero | #ffd27a | Coin Toss, Contraption paid for | MARK by the letter (gold on him); pick: keep, it is the coin's own colour |
+| -N gold | hero | #ffd27a | Coin Toss, Contraption paid for | kept (the coin's own colour) |
 | Frozen | hero | #ff8a80 | floor 20's mark | ok |
 | Struck off | the king | #ffd27a | the king's words struck off | ok |
 | SONGBIRD n / 3 | hero | the quest's green (#5cff8a) | a part of the songbird taken | ok (the quest pieces' colour) |
 | Stands down | the captain | #e8dcc0 | the captain stands down | ok |
-| HEAT | hero | #ff9a5a | full heat (Eruption) | **MARK**: a good thing of his in orange. Pick: keep, it is the meld's own colour, as Flame's words are (or #9ff6ff) |
+| HEAT | hero | #ff9a5a | full heat (Eruption) | kept (the meld's own colour) |
 | THE X'S CARD | hero | #e8dcc0 | a royal card won | ok |
-| +N | hero | #ffe070 | Greed's gold | MARK by the letter; pick: keep, the coin's colour |
+| +N | hero | #ffe070 | Greed's gold | kept (the coin's own colour) |
 | Greed! | monster | #f0d8ff | Greed on a kill | ok |
 | <Word> dark | hero | #b0a0c0 | a unique's word gone dark | ok |
 | <WORD> | hero | #7af8f0 | a unique's word lit | ok |
 | Invulnerable | monster | #ffd27a | a blow that did nothing | ok |
 | Shielded | monster | #ff5fa8 / #ffd27a | a blow on a shield, on a ward | ok |
 | Critical, Sundered, Cracked, Healing cut | hero | #ff8a80 | a monster's words on him | ok |
-| Chilled, Frozen | hero | #a5d8ff (pale blue) | chilled, frozen by a monster | **MARK**: a harm to him, near cyan. Pick #ff8a80 |
+| Chilled, Frozen | hero | #ff8a80 (was #a5d8ff) | chilled, frozen by a monster | ok: CHANGED in the second pass, as the other harms to him |
 | Heat! | monster | #ff8a80 | a monster's heat | ok |
 | Searing, Seared shut, Fervor N | monster | #ffb070 | a monster's own words | ok |
 | PLUNDERING!, GREED! | monster | #ffd24a, #f060c8 | a monster carrying a prize | ok |
@@ -64,3 +64,15 @@ number, stacked upward), `on_finisher` (over the Brawler as his last hit goes ag
 covering one another. FREE JUMP rises from where he jumped, so in the first frames it overlaps his head as he leaves the ground.
 In most frames the monster beside him is down on the floor, not fighting: the words were made by the game's own paths (a blow, a
 press, a fall), but not in a full fight.
+
+## The second pass (15 Dec 2026, late)
+
+- Four colours changed, as picked: Blocked, UP AGAIN and FREE JUMP to cyan #9ff6ff; Chilled and Frozen (foe_words.gd) to #ff8a80.
+  HEAT, the coins' "-N gold" and "+N", and every other word kept as they were.
+- FREE JUMP's start: it was told 0.6 tiles behind him, so float_text did not see it as over the hero and gave it none of the lift
+  above his head that the hero's words get. Now told at his own place: it starts above his head as the others do. Only that one
+  telling changed; float_text itself is as it was.
+- Pictures made again: `on_blocked`, `on_up_again`, `on_free_jump` (now clear of his head), and new: `on_chilled` (a monster's
+  chilling blow, CHILLED in the harms' pink over the blow's number and CRITICAL), `on_big_monster` (INVULNERABLE over the floor's
+  Headsman: it rises from the middle of his body, at his waist, not over his head: the monsters' words start at the same small
+  height whatever the body's size; not changed).
