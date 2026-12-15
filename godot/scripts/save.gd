@@ -42,7 +42,7 @@ static func each_on(main) -> bool:
 
 ## A saved hero's line, in the start screen's CONTINUE words, his class's name left off: "level 7, dungeon 3, Hardcore".
 static func line_of(run: Dictionary) -> String:
-	return "level %d, dungeon %d%s" % [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""]
+	return preload("res://scripts/phone_words.gd").f("level %d, dungeon %d%s", [int(_num(run.get("level"), 1)), maxi(1, int(_num(run.get("depth"), 1))), ", Hardcore" if str(run.get("mode", "")) == "hardcore" else ""])
 
 
 ## THE SECOND SLOTS LATER (words.gd SLOTS_LATER; the Story's words, docs/story/slot_moment.md part 2): what he is told once, as he
