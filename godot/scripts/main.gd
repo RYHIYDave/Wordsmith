@@ -1544,9 +1544,9 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "stairsrule", "death610"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "stairsrule", "death610"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1576,6 +1576,7 @@ func _ready() -> void:
 		saving = false
 	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
 			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
+			and not (_arg("only") == "saveeach_live" and preload("res://scripts/check_save_each_live.gd").stage == 0) \
 			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
 			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started):
 		var file := Save.read()
@@ -1683,7 +1684,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live"] and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live"] and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if SPLASH and _arg("only") == "" and _arg("splash") != "0":
 			_splash_up(first)
@@ -4720,6 +4721,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE START SCREEN: check_title.gd; and the real way of it, a saved hero, CONTINUE, and a new hero over him: title_live)
 	if _arg("only") == "title_live":
 		await preload("res://scripts/check_title.gd").new().live(self, hero, dir)
+		return
+	# (A SAVE EACH, AS IN PLAY: check_save_each_live.gd, the game begun again between its steps)
+	if _arg("only") == "saveeach_live":
+		await preload("res://scripts/check_save_each_live.gd").new().run(self, hero, dir)
 		return
 	# (THE AUDIO OPTIONS: the buses, the sliders on the start screen and the pause panel, kept with the device: check_audio_options.gd)
 	if _arg("only") == "audiooptions":
