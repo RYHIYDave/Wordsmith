@@ -1,3 +1,14 @@
+READY TO SWITCH ON: SAVE_EACH (save.gd), HEROES_WORD (title.gd) and OWN_WORD_EACH (class_words.gd), all three together.
+Every check of this work run with all three ON (the three statics set true in the copy run, not committed; the checks' own
+switch-off cases then still run, as they will once the switch-on commit is in), each alone, its own XDG_DATA_HOME, 0 script errors:
+  --only=saveeach: SAVEEACH: 21 checks, 0 wrong
+  --only=saveeach_live --shop=fake: SAVEEACHLIVE: 10 checks, 0 wrong
+  --only=safesave: SAFESAVE: 32 checks, all OK
+  --only=title: TITLE: 16 checks, 0 wrong
+  --only=title_live: TITLE LIVE: done, 9 lines, 0 WRONG (its Mage over a saved Ranger now as a save each has it: no warning, the
+     Ranger kept among the heroes; the check follows the switch, both ways: switched off, 8 lines, 0 WRONG, as before)
+All three switches are OFF in every commit of this branch.
+
 A save each: the report
 
 WHAT WAS BUILT (behind SAVE_EACH in save.gd, OFF; --saveeach=1/0 through main._arg, so test_switches.gd's gate holds)

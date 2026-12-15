@@ -251,10 +251,14 @@ func live(main, hero, d: String) -> void:
 			await _frames(3)
 			cc.press_at(_confirm(cc))
 			await _frames(3)
-			var warned: bool = cc.note != "" and cc.entering.is_empty()
-			cc.press_at(_confirm(cc))
-			await _frames(3)
-			_line(warned and not cc.entering.is_empty(), "a Mage over him: warned first; CONFIRM again, he makes ready")
+			if Save.each_on(M):
+				# (A SAVE EACH, save.gd SAVE_EACH: a hero with no save costs no one: no warning, he makes ready at once)
+				_line(cc.note == "" and not cc.entering.is_empty(), "a Mage over him (a save each): no warning, he makes ready at once")
+			else:
+				var warned: bool = cc.note != "" and cc.entering.is_empty()
+				cc.press_at(_confirm(cc))
+				await _frames(3)
+				_line(warned and not cc.entering.is_empty(), "a Mage over him: warned first; CONFIRM again, he makes ready")
 			stage = 2
 			# (as he warps away, the game begins again from its save)
 		2:
@@ -265,6 +269,8 @@ func live(main, hero, d: String) -> void:
 				"the game begun again from its save with the Mage in %s, warping in, no start screen; the save his (%s)" % [M.place, file.get("run", {}).get("cls", "none")])
 			_line(int(M.loot.lexicon.get("fire", 0)) == 1 and file.get("meta") is Dictionary and int(file["meta"]["lexicon"].get("fire", 0)) == 1,
 				"the Lexicon kept (FIRE, put in the book before, still there), and the stash")
+			if Save.each_on(M):
+				_line(file.get("heroes") is Dictionary and (file["heroes"] as Dictionary).has("ranger"), "a save each: the Ranger kept among the heroes (%s)" % [(file.get("heroes", {}) as Dictionary).keys()])
 			stage = 3
 			M.get_tree().reload_current_scene()
 		3:
