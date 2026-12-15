@@ -288,26 +288,46 @@ static func lex_hidden(w: String, found: Callable) -> bool:
 	return not bought.has(hero_of(w)) and not bool(found.call(w))
 
 
-## The Lexicon's pages: the game's, less the words hidden (lex_hidden). Off: the game's.
+## (LEXICON_OWN_WORDS) The page a paid hero's word stands on when the game's pages have it nowhere, by the hero (so a word changed in
+## the table, the Brawler's Finisher, stands where his word stood). Proposed, by what each word does (his yes awaited):
+##   the Tinkerer's Smoking on CONTROL: it lays Smoke on the foe, who loses sight of you and misses, as Binding and Hexing rule the foe;
+##   the Brawler's Charging on STRIKE: it changes how the blow lands, a lunge then a harder hit, as Heavy and Piercing do.
+## (The Warlock's Hexing is on CONTROL in the game's own pages already.)
+const LEX_PAGE := {"tinkerer": "CONTROL", "brawler": "STRIKE"}
+
+
+## The Lexicon's pages: the game's, with each paid hero's word they lack laid on its page (LEX_PAGE), less the words hidden
+## (lex_hidden). Off: the game's.
 static func lex_pages(found: Callable) -> Array:
 	var pages: Array = Words.data()["lexPages"]
 	if not lexicon_own_on():
 		return pages
+	var on_pages: Array = []
+	for p in pages:
+		on_pages.append_array(p["words"])
+	var laid := {}
+	for c in LEX_PAGE:
+		if not table().has(c):
+			continue
+		var w := str(table()[c])
+		if Words.data()["words"].has(w) and not on_pages.has(w):
+			if not laid.has(LEX_PAGE[c]):
+				laid[LEX_PAGE[c]] = []
+			laid[LEX_PAGE[c]].append(w)
 	var out: Array = []
 	for p in pages:
-		out.append({"name": p["name"], "words": (p["words"] as Array).filter(func(x): return not lex_hidden(x, found))})
+		var ws: Array = (p["words"] as Array) + laid.get(str(p["name"]), [])
+		out.append({"name": p["name"], "words": ws.filter(func(x): return not lex_hidden(x, found))})
 	return out
 
 
-## The words to find ("N of M found"): the game's count, less the words hidden on its pages.
+## The words to find ("N of M found"): the game's count; switch on, the words on its pages as lex_pages lays them.
 static func lex_total(found: Callable) -> int:
-	var n := int(Words.data()["allWords"])
 	if not lexicon_own_on():
-		return n
-	for p in Words.data()["lexPages"]:
-		for w in p["words"]:
-			if lex_hidden(w, found):
-				n -= 1
+		return int(Words.data()["allWords"])
+	var n := 0
+	for p in lex_pages(found):
+		n += (p["words"] as Array).size()
 	return n
 
 

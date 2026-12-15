@@ -3,7 +3,8 @@
 ## here both ways and put back. A line a step (OK or WRONG), pictured, then LEXICONOWNWORDS.
 ##   OFF: the Lexicon as before (Hexing a "?" on CONTROL to one who has not found it). ON: a paid hero's word (class_words.gd's table;
 ##   a word changed there, the Lexicon follows) whose hero he has not bought and that he has not found is not in the Lexicon: no "?",
-##   not counted. Bought, or found all the same: on its page as before, counted. The town's Lexicon and the start screen's alike.
+##   not counted. Bought, or found all the same: on its page, counted (Smoking and Charging, on no page of the game's, laid on the page
+##   class_words.gd LEX_PAGE gives their hero). The town's Lexicon and the start screen's alike.
 extends RefCounted
 
 const CW := preload("res://scripts/class_words.gd")
@@ -118,8 +119,11 @@ func run(main, hero, d: String) -> void:
 	CW.set_lexicon_own(false)
 	CW.bought = none
 	loot._know("hexing")["found"] = false
-	_line(inv._lx_pages() == game_pages and inv._lx_total() == total0 and (inv._lx_pages()[ctl]["words"] as Array).has("hexing"),
-		"OFF, none bought: the game's pages (%d), %d words to find; Hexing a \"?\" on %s as before" % [game_pages.size(), total0, ctl_name])
+	var on_game_pages := 0
+	for p in game_pages:
+		on_game_pages += (p["words"] as Array).size()
+	_line(inv._lx_pages() == game_pages and inv._lx_total() == total0 and total0 == on_game_pages and (inv._lx_pages()[ctl]["words"] as Array).has("hexing"),
+		"OFF, none bought: the game's pages (%d), %d words to find (the words on them); Hexing a \"?\" on %s as before" % [game_pages.size(), total0, ctl_name])
 	await _open(ctl, "")
 	await _pic("town_before_none_bought")
 	CW.bought = warlock
@@ -155,6 +159,41 @@ func run(main, hero, d: String) -> void:
 	await _open(ctl, "hexing")
 	await _pic("town_after_warlock_bought")
 
+	# --- ON, all three bought: Smoking and Charging laid on their pages (class_words.gd LEX_PAGE), counted ---
+	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
+	for w in words:
+		loot._know(w)["found"] = true
+		loot._know(w)["front"] = true
+		loot._know(w)["behind"] = true
+	pg = inv._lx_pages()
+	var where := {}
+	var laid_ok := true
+	for c in CW.LEX_PAGE:
+		var w := str(CW.table()[c])
+		var at := -1
+		for i in pg.size():
+			if (pg[i]["words"] as Array).has(w):
+				at = i
+		where[w] = str(pg[at]["name"]) if at >= 0 else "none"
+		laid_ok = laid_ok and at >= 0 and str(pg[at]["name"]) == str(CW.LEX_PAGE[c])
+	_line(laid_ok and (pg[ctl]["words"] as Array).has("hexing") and inv._lx_total() == total0 + CW.LEX_PAGE.size(),
+		"ON, all three bought: Hexing on %s; %s; %d words to find (the game's %d and these %d)" % [ctl_name, where, inv._lx_total(), total0, CW.LEX_PAGE.size()])
+	for w in words:
+		await _open(inv._lx_page_of(w), w)
+		await _pic("town_after_all_bought_%s" % w)
+	for w in ["smoking", "charging"]:
+		loot._know(w)["found"] = false
+
+	# --- the page goes by the hero, not the word: the Tinkerer's and the Brawler's words swapped in the table, their pages swap ---
+	var was_t: String = str(CW.T()["of"]["tinkerer"])
+	var was_b: String = str(CW.T()["of"]["brawler"])
+	CW.T()["of"]["tinkerer"] = was_b
+	CW.T()["of"]["brawler"] = was_t
+	var sw: Array = inv._lx_pages()
+	var swapped: bool = (sw[inv._lx_page_of(was_b)]["name"]) == CW.LEX_PAGE["tinkerer"] and (sw[inv._lx_page_of(was_t)]["name"]) == CW.LEX_PAGE["brawler"]
+	CW.T()["of"]["tinkerer"] = was_t
+	CW.T()["of"]["brawler"] = was_b
+	_line(swapped, "the page goes by the hero: the two words swapped in class_words.gd's table, %s stands on %s and %s on %s (so the Brawler's Finisher stands on %s)" % [was_b, CW.LEX_PAGE["tinkerer"], was_t, CW.LEX_PAGE["brawler"], CW.LEX_PAGE["brawler"]])
 	# --- the Lexicon follows the table: the Brawler's word changed in it (to Lasting, a word of the game's pages, for the test) ---
 	CW.bought = none
 	var was_w: String = str(CW.T()["of"]["brawler"])
@@ -164,7 +203,13 @@ func run(main, hero, d: String) -> void:
 	var follows: bool = not _has(inv._lx_pages(), "lasting")
 	CW.T()["of"]["brawler"] = was_w
 	loot._know("lasting")["found"] = lasting_found
-	_line(follows and _has(inv._lx_pages(), "lasting"), "the Brawler's word changed in class_words.gd's table (to Lasting, for the test): Lasting leaves the Lexicon with it, and comes back")
+	CW.bought = {"brawler": true}
+	CW.T()["of"]["brawler"] = "lasting"
+	var once := 0
+	for p in inv._lx_pages():
+		once += (p["words"] as Array).count("lasting")
+	CW.T()["of"]["brawler"] = was_w
+	_line(follows and once == 1 and _has(inv._lx_pages(), "lasting"), "the Brawler's word changed in class_words.gd's table (to Lasting, for the test): not bought, Lasting leaves the Lexicon with it; bought, it stands once, on its own page (TIME), not twice")
 
 	# --- THE START SCREEN'S LEXICON (title.gd): the same pages and the same count, by the same code ---
 	if inv.visible:
@@ -197,6 +242,16 @@ func run(main, hero, d: String) -> void:
 	await _tpic(ts, "title_after_warlock_bought")
 	_line(LT["pages"] == game_pages and LT["open"] == "hexing" and CW.lex_total(ts._found) == total0,
 		"START SCREEN, ON, the Warlock bought: as today, Hexing's page on %s, %d to find" % [ctl_name, CW.lex_total(ts._found)])
+	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
+	for w in words:
+		loot._know(w)["found"] = true
+	var t_all := true
+	for w in words:
+		LT = await _topen(ts, inv._lx_page_of(w), w)
+		await _tpic(ts, "title_after_all_bought_%s" % w)
+		t_all = t_all and LT["open"] == w and LT["pages"] == inv._lx_pages()
+	_line(t_all and CW.lex_total(ts._found) == inv._lx_total() and CW.lex_found_count(ts._found) == CW.lex_found_count(inv._lx_found),
+		"START SCREEN, ON, all three bought: the town's pages (Smoking on %s, Charging on %s), each its page; %d of %d found, as the town's" % [CW.LEX_PAGE["tinkerer"], CW.LEX_PAGE["brawler"], CW.lex_found_count(ts._found), CW.lex_total(ts._found)])
 	ts.lex_open = false
 	M._title_down()
 	await _tframes(null, 3)
