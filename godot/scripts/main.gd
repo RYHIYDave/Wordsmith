@@ -1463,6 +1463,9 @@ func _ready() -> void:
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
+	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
+	if _arg("townedge") != "":
+		preload("res://scripts/look.gd").TOWN_EDGE = _arg("townedge") == "1"
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
@@ -5891,6 +5894,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
 	if _arg("only") == "cutaway":
 		await preload("res://scripts/check_cutaway.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TOWNS' EDGES: check_town_edge.gd, its pictures, with --townedge=0 or 1)
+	if _arg("only") == "townedge":
+		await preload("res://scripts/check_town_edge.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST PIECES NOT LEFT BEHIND, its pictures and its proof: check_quest_guard.gd)
