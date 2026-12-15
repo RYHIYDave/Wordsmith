@@ -56,8 +56,8 @@ next.
 - From a floor, a waypoint (from floor 2): to town and back.
 - On a floor the hero dies → which mode?
   - Normal: wakes in town; loses the floor’s finds and some gold → town. In a boss’s fight that
-    had begun (since 15 Dec 2026; every boss but three so far): wakes just outside the boss’s
-    hall; keeps the floor’s finds, loses some gold → the boss again, at full life.
+    had begun (since 15 Dec 2026): wakes just outside the boss’s hall; keeps the floor’s finds,
+    loses some gold → the boss again, at full life.
   - Hardcore: the hero is gone; the Lexicon and the stash stay; a new hero starts in town.
 
 A floor takes ten to fifteen minutes and ends in its boss, and then its way on opens. A new game
@@ -354,9 +354,10 @@ the class cards, in the game since Version 19.1. A hero saved before there were 
   outside the boss's hall, not in town: life and flasks full, all that was found on the floor kept, a quarter of the gold
   carried into the floor lost; the boss is back at full life, as when the hero first came, and what the boss called up is
   gone. A Hardcore hero, and any hero on an endless level, is lost as before; the Warped Wordsmith's fight, at the bottom
-  of the shaft, is on an endless level, so a fall there is the hero's end. Built for every boss but three: at the
-  Cantor (floor 8), the King (floor 19) and the Drowned Eye (floor 10) a Normal hero still wakes in town, until they are
-  built. Floor 9's Troll Chieftain and Mist Wolf are not the floor's boss: a fall to them is a fall like any other. Your
+  of the shaft, is on an endless level, so a fall there is the hero's end. Built for the boss of
+  every floor, all twenty. At the Cantor (floor 8) and the King (floor 19), whose floors are crowded round their halls, the
+  hero wakes at the nearest spot back along the way he came where nothing wakes to him; at the Drowned Eye (floor 10), on the
+  causeway by its gateway, and the way over to the stone is walked again. Floor 9's Troll Chieftain and Mist Wolf are not the floor's boss: a fall to them is a fall like any other. Your
   words of 15 Dec 2026: “If you die to a boss, I'd like you to spawn right outside the boss's room with the boss reset at
   full life, so you don't have to go through the entire level to fight the boss again.”; your picks: of what it should
   cost, “A quarter of his gold (Recommended)”; shown the first three bosses, “Switch on, build the rest (Recommended)”.
@@ -609,7 +610,7 @@ changes one only with your yes.
 | Words grow with the levels | every chance of a word but the boss's 10% bigger for each level past the first, floors and endless levels, held at triple (floor 6 1.5 times, floor 15 2.4; triple by Endless 6) | `WORD_GROWTH`, `wordGrowth` |
 | Rank II | two of one damage word and a meld's runedust make it rank II, half as strong again | `RANK2`, `RANK_TUNE.step` |
 | A meld's gold | since 15 Dec 2026, beside its runedust: 100 gold for each floor cleared, never less than 100; the first meld ever made costs none; a Rank II the same | `gold_sinks.json` `meld.goldPerFloor`; `gold_sinks.gd` `MELD_GOLD` |
-| A fall in a boss's fight | since 15 Dec 2026, a Normal hero only: wakes outside the boss's hall and loses a quarter of the gold carried into the floor; every boss but the Cantor, the King and the Drowned Eye so far | `boss_retry.json` `goldShare`; `main.gd` `BOSS_RETRY`, `RETRY_KINDS` |
+| A fall in a boss's fight | since 15 Dec 2026, a Normal hero only: wakes outside the boss's hall and loses a quarter of the gold carried into the floor; the boss of every floor | `boss_retry.json` `goldShare`; `main.gd` `BOSS_RETRY`, `RETRY_KINDS` |
 | A save each | since 15 Dec 2026: one saved run for each class, kept beside the hero in play in the one save file; START OVER must be pressed twice within 5 seconds; the Lexicon, the stash and the heroes bought shared | `save.gd` `SAVE_EACH`; `title.gd` `HEROES_WORD` |
 | A bought hero's own word | since 15 Dec 2026: one copy to every new Warlock (Hexing), Tinkerer (Smoking) and Brawler (Charging), once a hero, kept in that hero's own save; the one copy on buying as before | `class_words.gd` `OWN_WORD_EACH` |
 | The city's words | found from floor 11 down; Pulling drags 1.5 tiles, its vortex 3 s; Splitting's 3 copies 40% each, its 6 shards 25%; Stilling 40% slower for 2 s, its bubble 60% for 4 s (each growing a little with its attribute). Hexing, the Warlock's own since 14 Dec 2026 (given with him; found and melded only by a player who has bought him; a save that held it keeps it): its curse 20% more for 4 s, its circle 25% less for 4 s | `DEEP_WORDS_FROM`, `PULL`, `SPLIT`, `HEX`, `STILL`; `OWNERS_ONLY` (class_words.gd) |
