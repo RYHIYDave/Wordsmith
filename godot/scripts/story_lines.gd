@@ -29,6 +29,8 @@ extends RefCounted
 const FILE := "res://assets/story/lines.json"
 
 static var STORY_LINES := false
+## THE ENDING'S OWN CARD (ending_card.gd), off till his yes to its picture: `--endingcard=1` on for a run (main.gd _ready)
+static var ENDING_CARD := false
 static var _d = null
 
 
@@ -84,6 +86,33 @@ static func say_once(loot, key: String, color: Color) -> bool:
 ## A place's lines as the one message they are said as.
 static func text(key: String) -> String:
 	return " ".join(lines(key).filter(func(l): return str(l) != ""))
+
+
+## PLACES 2 AND 3 BACK IN THE GIVERS' BOXES, as the draft had them: only with lines.json `inBoxes` true AND hud.gd TALK_CLEAR on (the
+## quest's banner stepping aside while a giver speaks, so the taller box is not run under it); else in the message lines.
+static func in_boxes() -> bool:
+	return on() and bool(D().get("inBoxes", false)) and preload("res://scripts/hud.gd").TALK_CLEAR
+
+
+## The wordsmith's errand, `ask` as town.gd has it ("The wordsmith: \"...\""), with the cult's line first inside its quote; once.
+static func with_cult(loot, ask: String) -> String:
+	if not in_boxes() or not once(loot, "cult"):
+		return ask
+	var a := ask.find("\"")
+	return ask if a < 0 else ask.substr(0, a + 1) + str(lines("cult")[0]) + " " + ask.substr(a + 1)
+
+
+## The mystic's reading of the roll with the Order's line last inside her quote; once.
+static func with_order(loot, given: String) -> String:
+	if not in_boxes() or not once(loot, "order"):
+		return given
+	var b := given.rfind("\"")
+	return given if b <= 0 else given.substr(0, b) + " " + str(lines("order")[0]) + given.substr(b)
+
+
+## Whether the ending is to be shown on its own card (main.gd endless_fanfare) rather than said in the message lines.
+static func ending_on_card() -> bool:
+	return on() and ENDING_CARD
 
 
 ## THE WAY OUT OPENING on floors 11 to 15: the line in place of the siege's, which ended on floor 10.

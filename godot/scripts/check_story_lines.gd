@@ -291,3 +291,87 @@ func run(main, hero, shots: String) -> void:
 	print("STORYLINES: %d checks, %d wrong" % [n, bad.size()])
 	for b in bad:
 		print("  WRONG: ", b)
+
+
+## ROUND TWO'S PICTURES (`--only=storylines2 --storylines=1`): the givers' boxes before and after TALK_CLEAR, and with places 2 and 3
+## in them (lines.json inBoxes, with TALK_CLEAR); the ending's own card (ENDING_CARD) and endless mode's card after it.
+## Last line: STORYLINES2: N checks, M wrong.
+func run2(main, hero, shots: String) -> void:
+	M = main
+	h = hero
+	dir = shots
+	h.unhurt = true
+	await M._wait(0.6)
+	SL.STORY_LINES = true
+	var HUD := preload("res://scripts/hud.gd")
+	var D := SL.D()
+	M.loot.taught = true
+	h.walked = 100.0
+	M.go_to("town", "start")
+	await M._wait(2.0)
+	var ASK: String = preload("res://scripts/town.gd").ASK
+	var cult := str(SL.lines("cult")[0])
+	var order := str(SL.lines("order")[0])
+	# the errand given once, so that the quest's banner stands at the top as it does when he comes back to the wordsmith
+	M.town._do("talk")
+	await M._wait(float(M._speech.talk_line.get("long", 0.0)) + 0.3)
+	for st in [["a_before", false, false], ["b_talkclear", true, false], ["c_inboxes", true, true]]:
+		HUD.TALK_CLEAR = st[1]
+		D["inBoxes"] = st[2]
+		M.loot.story_said.erase("cult")
+		M.loot.story_said.erase("order")
+		M.loot.msgs.clear()
+		M.town._do("talk")
+		await M._wait(0.6)
+		var box := str(M._speech.talk_line.get("text", ""))
+		var banner_drawn: bool = not M._hud.shown_banner.is_empty() and not (HUD.TALK_CLEAR and not M._speech.talk_line.is_empty())
+		if st[2]:
+			_line(box.begins_with(cult + " The ring is dark.") and _count(cult) == 0, "%s: the cult's line first in the wordsmith's box, not in the message lines (%d letters)" % [st[0], box.length()])
+		else:
+			_line(box.begins_with("The ring is dark.") and _count(cult) == 1, "%s: the wordsmith's box as today; the cult's line in the message lines" % st[0])
+		_line(banner_drawn == (not st[1]), "%s: the quest's banner %s while he speaks" % [st[0], "drawn" if banner_drawn else "stepped aside"])
+		await _snap("r2_02%s_wordsmith.png" % st[0])
+		await M._wait(float(M._speech.talk_line.get("long", 0.0)) + 0.3)
+		_line(M._speech.talk_line.is_empty() and not M._hud.shown_banner.is_empty(), "%s: his box gone, the banner back" % st[0])
+		M.loot.msgs.clear()
+		M.quest610._roll_given()
+		await M._wait(0.6)
+		var q := str(M._speech.talk_line.get("text", ""))
+		if st[2]:
+			_line(q.ends_with("through the sewers. " + order) and _count(order) == 0, "%s: the Order's line last in the mystic's box (%d letters)" % [st[0], q.length()])
+		else:
+			_line(q.ends_with("through the sewers.") and _count(order) == 1, "%s: the mystic's box as today; the Order's line in the message lines" % st[0])
+		await _snap("r2_03%s_mystic.png" % st[0])
+		await M._wait(float(M._speech.talk_line.get("long", 0.0)) + 0.3)
+	HUD.TALK_CLEAR = false
+	D["inBoxes"] = false
+	# THE ENDING'S OWN CARD
+	SL.ENDING_CARD = true
+	M.loot.msgs.clear()
+	M.loot.story_said.erase("ending")
+	var opened: bool = M.open_endless(20)
+	_line(opened and _count(SL.text("ending")) == 0, "the ending card on: endless opens, the ending not said in the message lines (%s)" % [_texts()])
+	M.endless_fanfare()
+	var g := 0.0
+	while M.ending_card == null and g < 5.0:
+		await M._wait(0.1)
+		g += 0.1
+	_line(M.ending_card != null and M.fanfare == null, "the ending's card up first, before endless mode's")
+	await M._wait(0.8)
+	await _snap("r2_08d_ending_card.png")
+	if M.ending_card != null:
+		M.ending_card.get_child(0).go_on()
+	g = 0.0
+	while M.fanfare == null and g < 5.0:
+		await M._wait(0.1)
+		g += 0.1
+	_line(M.fanfare != null, "then endless mode's splash and card")
+	await M._wait(4.0)
+	await _snap("r2_08e_endless_card_after.png")
+	if M.fanfare != null:
+		M.fanfare.get_child(0).done.emit()
+	await M._wait(0.5)
+	_line(M.loot.story_said.has("ending") and _count(SL.text("ending")) == 0, "the ending told once, on its card only")
+	print("STORYLINES2: %d checks, %d wrong" % [n, bad.size()])
+	for b in bad:
+		print("  WRONG: ", b)

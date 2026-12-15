@@ -2,6 +2,7 @@
  "about": "THE STORY'S LINES, every word of them in this one file (docs/story/2026-12-15_story_lines.md on launch/story-lines, his to read). Read by scripts/story_lines.gd; said only with its switch STORY_LINES on. The keys starting 'pick' choose between the drafts; his picks of 15 Dec 2026: the guard's form, and A. (The four townsfolk's lines after floor 20 are not here: the sound helper's, fix/town-lines-20.)",
  "pickOpening": "guard",
  "pickWarpedFall": "A",
+ "inBoxes": false,
  "opening": {
   "guard": "You guarded a caravan up the mountain, on the trail of a wordsmith who went on ahead.",
   "plain": "You came up the mountain with a caravan, on the trail of a wordsmith who went on ahead.",

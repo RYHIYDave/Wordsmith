@@ -36,6 +36,12 @@ const Words := preload("res://scripts/words.gd")
 const Inv := preload("res://scripts/inventory.gd")
 const DIR := "res://assets/hud/"
 
+## A GIVER'S BOX NEVER UNDER THE QUEST'S BANNER (TALK_CLEAR, off till his yes to its pictures; `--talkclear=1` on for a run: main.gd):
+## while a quest giver's words are up in their box over their head (speech.gd talk_line), the banner at the top steps aside, and
+## comes back as the box goes. (Not the box held below the banner: the box belongs over the one speaking, and the banner's line is
+## the quest the giver is giving, said in the box itself.)
+static var TALK_CLEAR := false
+
 var main  # main.gd
 var hero  # hero.gd
 ## (hud.ts HUSHED.color: the dark his words are written in while the Hush is on him)
@@ -882,7 +888,7 @@ func _draw() -> void:
 		_notice_end = _move_toast(int(main.move_toast["skill"]), float(main.move_toast["t"]), notice_y, W)
 	elif Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and not card_up:
 		_notice_end = _slot_toast(float(main.slot_toast["t"]), notice_y, W)
-	elif not b.is_empty() and not boss_up and not bells_up:
+	elif not b.is_empty() and not boss_up and not bells_up and not (TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
 		_banner(b, W)
 
 	# ---- QUEST TALK: each quest under way, on the left, under the inventory button (main.gd quest_talk_on, guide.gd quest_log) ----

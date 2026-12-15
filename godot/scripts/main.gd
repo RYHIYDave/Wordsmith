@@ -487,11 +487,31 @@ func story_here() -> bool:
 ## ENDLESS MODE'S FANFARE (endless_splash.gd; main.ts the panel 'endless', on the event endlessOpens): once he is in his town (as the
 ## game holds the splash's clock while its loading screen is up), the splash, then the card; the game waits under both.
 var fanfare: CanvasLayer = null
+## (the ending's own card while it is up: story_lines.gd ENDING_CARD)
+var ending_card: CanvasLayer = null
 func endless_fanfare() -> void:
 	while _going:
 		await get_tree().process_frame
 	if fanfare != null:
 		return
+	# (THE ENDING'S OWN CARD, story_lines.gd ENDING_CARD: the story's ending on a card of its own, before endless mode's; once)
+	if preload("res://scripts/story_lines.gd").ending_on_card() and preload("res://scripts/story_lines.gd").once(loot, "ending"):
+		var el := CanvasLayer.new()
+		el.layer = 45
+		var ec := preload("res://scripts/ending_card.gd").new()
+		ec.main = self
+		ec.sfx = sfx
+		ec.paras = preload("res://scripts/story_lines.gd").lines("ending")
+		el.add_child(ec)
+		add_child(el)
+		ending_card = el
+		sfx.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
+		await ec.done
+		el.queue_free()
+		ending_card = null
+		get_tree().paused = false
+		sfx.play("click")
 	var layer := CanvasLayer.new()
 	layer.layer = 45
 	var s := preload("res://scripts/endless_splash.gd").new()
@@ -517,7 +537,8 @@ func open_endless(from: int) -> bool:
 	endless = 1
 	endless_floor = endless_floor_for(1, from)
 	# (THE STORY'S LINES, the ending: between the last floor's "cleared" and endless mode's line; once)
-	preload("res://scripts/story_lines.gd").say_once(loot, "ending", Loot.MSG_QUEST)
+	if not preload("res://scripts/story_lines.gd").ending_on_card():
+		preload("res://scripts/story_lines.gd").say_once(loot, "ending", Loot.MSG_QUEST)
 	loot.say(ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS, Color("#7af8f0"))
 	return true
 
@@ -1414,6 +1435,11 @@ func _ready() -> void:
 	# (THE STORY'S LINES, story_lines.gd STORY_LINES, off till he has read them and said yes: `--storylines=1` turns them on for a run)
 	if _arg("storylines") != "":
 		preload("res://scripts/story_lines.gd").STORY_LINES = _arg("storylines") == "1"
+	# (THE ENDING'S OWN CARD, story_lines.gd ENDING_CARD, and A GIVER'S BOX NEVER UNDER THE BANNER, hud.gd TALK_CLEAR: off till his yes)
+	if _arg("endingcard") != "":
+		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
+	if _arg("talkclear") != "":
+		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -4777,6 +4803,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "final":
 		await preload("res://scripts/check_glows.gd").new().final(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "storylines2":
+		await preload("res://scripts/check_story_lines.gd").new().run2(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "storylines":
