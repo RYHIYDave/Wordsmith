@@ -112,7 +112,7 @@ On the final tree: prints nothing.
 
 # The last part: the Brawler, the thumbs, the sides, the phone's words (G and H)
 
-Begun 22:26 UTC (17:26 Eastern); ended 23:12 UTC (18:12 Eastern).
+Begun 22:26 UTC (17:26 Eastern); ended 23:00 UTC (18:00 Eastern; the clock read when the last check and the sweep were done).
 
 ## The tree
 
