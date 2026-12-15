@@ -40,3 +40,7 @@ Smoking and Charging are on no page of the Lexicon today, bought or not; that st
 - Smoking and Charging are on no Lexicon page today, even for an owner. Not changed here.
 - A word found in an old save without the hero bought is shown and counted (the dispatcher's
   reading of his word).
+
+## Time
+
+The rework: started 21:41, committed 21:55 (the commit says 21:57 by mistake).
