@@ -6033,6 +6033,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE BRAWLER'S COMBOS, heroes/brawler5.gd: check_brawler_combos.gd)
+	# (THE RISING WORDS, fx.gd RISING_WORDS: --only=risingwords, check_rising_words.gd)
+	if _arg("only") == "risingwords":
+		await load("res://scripts/check_rising_words.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "brawlercombos":
 		await load("res://scripts/check_brawler_combos.gd").new().run(self, hero, dir)
 		get_tree().quit()

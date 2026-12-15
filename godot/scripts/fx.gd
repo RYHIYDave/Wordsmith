@@ -953,10 +953,37 @@ func _ramp(el: String) -> PackedColorArray:
 	return L.EL.get(el, L.EL["phys"])
 
 
+## THE RISING WORDS (the dispatcher's find, 15 Dec 2026: a {"t": "text"} telling was drawn by nothing, so "No mana", "Blocked",
+## "Hexed", "UP AGAIN", "FINISHER", "FREE JUMP" and every other such word never rose): with RISING_WORDS on, each rises as
+## float_text's words do, at its place and in its colour (over the hero, above his head, as the numbers go). OFF: as before, not
+## drawn. PICTURES FIRST: off until his yes. `--risingwords=1` (or `0`) for a run (test_switches).
+static var RISING_WORDS := false
+static var _rising = null
+
+
+static func rising_on() -> bool:
+	if _rising == null:
+		_rising = RISING_WORDS
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--risingwords="):
+				_rising = a.split("=", true, 1)[1] == "1"
+	return bool(_rising)
+
+
+## (the checks: the switch thrown while the game runs)
+static func set_rising(v) -> void:
+	_rising = v
+
+
 func _handle(e: Dictionary) -> void:
 	# (left out: what the other classes', the unique items' and the melded words' own effects make of a telling, and a
 	# telling a melded word's own look takes for itself: fx.ts handle, its first lines)
 	match str(e.get("t", "")):
+		"text":
+			# (THE RISING WORDS, RISING_WORDS)
+			if rising_on():
+				var col = e.get("color", "#ffffff")
+				float_text(float(e["x"]), float(e["y"]), str(e.get("text", "")), col if col is Color else Color(str(col)))
 		"hit":
 			_hit(e)
 		"poisoned":
