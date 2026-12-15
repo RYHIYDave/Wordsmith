@@ -145,6 +145,15 @@ func run(main, hero, d: String) -> void:
 # --- the check -------------------------------------------------------------------------------------------------------------
 
 func _room() -> void:
+	# (THE BOSS DOOR THE TESTERS' ALONE, boss_door.gd BOSS_DOOR_TESTERS: no door in the room; its list opened as the hidden page's
+	# BOSSES opens it, and the rest as with the door)
+	if Door.testers(M):
+		_line(M.practice and M.place == "practice" and M.practice_door == null, "the switch BOSS_DOOR_TESTERS on: the practice room without its door")
+		await M._wait(0.6)
+		Door.list_for(M)
+		await _frames(3)
+		await _list_lines()
+		return
 	var door = M.practice_door
 	_line(M.practice and M.place == "practice" and door != null and is_instance_valid(door) and door.get_parent() != null,
 		"the practice room, its door at (%.1f, %.1f), %.1f tiles from where he comes in" % [Door.AT.x, Door.AT.y, Door.AT.distance_to(M.hero.world)])
@@ -156,6 +165,11 @@ func _room() -> void:
 	await _tap(at)
 	var opened: bool = await _until(func(): return M.door_list != null, 10.0)
 	_line(opened and M.get_tree().paused, "a tap on the door: he walked from (%.1f, %.1f) to (%.1f, %.1f) and the list opened, the game held (%s)" % [from.x, from.y, M.hero.world.x, M.hero.world.y, M.get_tree().paused])
+	await _list_lines(true)
+
+
+## The list's own lines (up), then each boss picked in turn. `door`: closed by BACK and opened again at the door by E.
+func _list_lines(door := false) -> void:
 	var L = _list()
 	if L != null:
 		L.pointer = Vector2(-50, -50)
@@ -176,15 +190,20 @@ func _room() -> void:
 	await _tap((L.layout()["back"] as Rect2).get_center())
 	await _frames(3)
 	_line(M.door_list == null and not M.get_tree().paused, "BACK tapped: the list closed, the game going on")
-	# (E at the door: open again)
-	M.hero.world = Door.spot()
-	await _frames(2)
-	_line(str(M.prompt()[0]) == "E: Boss door", "at the door, E says \"%s\"" % M.prompt()[0])
-	Input.action_press("interact")
-	await _frames(2)
-	Input.action_release("interact")
-	await _frames(2)
-	_line(M.door_list != null, "E at the door: the list again")
+	if door:
+		# (E at the door: open again)
+		M.hero.world = Door.spot()
+		await _frames(2)
+		_line(str(M.prompt()[0]) == "E: Boss door", "at the door, E says \"%s\"" % M.prompt()[0])
+		Input.action_press("interact")
+		await _frames(2)
+		Input.action_release("interact")
+		await _frames(2)
+		_line(M.door_list != null, "E at the door: the list again")
+	else:
+		Door.list_for(M)
+		await _frames(2)
+		_line(M.door_list != null, "opened again as the hidden page opens it: the list again")
 	# THE TUNED VERSION: the Headsman's switch turned off (his entry in the table), to be fought by his entry in the door; and any boss
 	# the game has so already
 	test_off = "headsman"
@@ -205,7 +224,10 @@ func _pick(kind: String) -> void:
 	if L == null:
 		M.hero.world = Door.spot()
 		await _frames(2)
-		M.practice_door.open_list()
+		if M.practice_door != null:
+			M.practice_door.open_list()
+		else:
+			Door.list_for(M)
 		await _frames(3)
 		L = _list()
 	var b: Dictionary = _button(L, kind)

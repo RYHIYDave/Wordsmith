@@ -141,7 +141,8 @@ func run(main, _h, d: String) -> void:
 	var Lh: Dictionary = DP.layout(host)
 	var before := FileAccess.get_file_as_string(Save.PATH)
 	DP.press(host, (Lh["ls"] as Rect2).get_center())
-	await _frames(4)
+	# (half a second on: the game still held behind the start screen, not let go by the pause panel closed under it)
+	await _frames(15)
 	var f1: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Save.PATH))
 	ts = M._title.get_child(0) if M._title != null else null
 	_line(ts != null and ts.page == "floors" and mini.open == "" and M.get_tree().paused and f1["run"]["cls"] == "warrior" and (f1.get("heroes", {}) as Dictionary).has("warlock"),

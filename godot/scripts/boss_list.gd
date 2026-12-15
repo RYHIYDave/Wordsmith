@@ -99,7 +99,8 @@ func close() -> void:
 		return
 	var layer = main.door_list
 	main.door_list = null
-	main.get_tree().paused = false
+	# (opened over the start screen from its hidden page: the game stays held behind the start screen)
+	main.get_tree().paused = main.get("_title") != null
 	if main.has_method("_drop_held_clicks"):
 		main._drop_held_clicks()
 	if layer != null and is_instance_valid(layer):
