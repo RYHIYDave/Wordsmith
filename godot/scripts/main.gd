@@ -1506,6 +1506,9 @@ func _ready() -> void:
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
+	# (THE PHONE'S WORDS, phone_words.gd PHONE_WORDS, off till his yes: `--phonewords=1` turns them on for a run)
+	if _arg("phonewords") != "":
+		preload("res://scripts/phone_words.gd").PHONE_WORDS = _arg("phonewords") == "1"
 	# (THE STORY'S LINES, story_lines.gd STORY_LINES, off till he has read them and said yes: `--storylines=1` turns them on for a run)
 	if _arg("storylines") != "":
 		preload("res://scripts/story_lines.gd").STORY_LINES = _arg("storylines") == "1"
@@ -1578,6 +1581,9 @@ func _ready() -> void:
 		add_child(_touch)
 		# (`--touch=1`, for pictures, the store's among them: as if a finger had touched the game, the HUD as a phone shows it)
 		if _arg("touch") == "1":
+			_touch.on = true
+		# (THE PHONE'S WORDS: a phone counts as touched from the start, so no key or mouse button is named before the first touch)
+		if preload("res://scripts/phone_words.gd").phone_from_start():
 			_touch.on = true
 	if _pad == null:
 		_pad = preload("res://scripts/pad.gd").new()
@@ -1833,7 +1839,7 @@ func title_up(first: String) -> Node:
 	if not _restored.is_empty():
 		var cn: Dictionary = Words.data()["classes"].get(hero.cls, {})
 		ts.saved_cls = hero.cls
-		ts.resume = "%s, level %d, dungeon %d%s" % [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" else ""]
+		ts.resume = preload("res://scripts/phone_words.gd").f("%s, level %d, dungeon %d%s", [cn.get("name", hero.cls.capitalize()), loot.level, maxi(1, last_floor), ", Hardcore" if hero_mode == "hardcore" else ""])
 	# (A SAVE EACH, its switch on: every hero with a save of his own, the one in play among them, for the class cards)
 	if Save.each_on(self):
 		for c in Save.others:
@@ -1938,7 +1944,7 @@ func _resume() -> void:
 ## down. With the switch off, the line as it was.
 func welcome_line() -> String:
 	if not stairs_blocked_on():
-		return "Welcome back. The gate leads to dungeon %d." % maxi(1, last_floor)
+		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
 	if not is_home(place) and begins_below():
 		return "Welcome back. The stairs have caved in. Push deeper into the prison."
 	if endless > 0:
@@ -1947,8 +1953,8 @@ func welcome_line() -> String:
 		var n := maxi(2, way_depth)
 		while n > 2 and not has_floor(n):
 			n -= 1
-		return "Welcome back. The waypoint leads to dungeon %d." % n
-	return "Welcome back. The stairs lead to dungeon 1."
+		return preload("res://scripts/phone_words.gd").f("Welcome back. The waypoint leads to dungeon %d.", [n])
+	return preload("res://scripts/phone_words.gd").f("Welcome back. The stairs lead to dungeon 1.")
 
 
 ## A new hero picked on the start screen's class cards (main.ts pickClass, newRun): with no hero saved, the run begins here; over a
@@ -4976,6 +4982,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "final":
 		await preload("res://scripts/check_glows.gd").new().final(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "phonewords":
+		await preload("res://scripts/check_phone_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "storylines2":
@@ -10814,7 +10824,7 @@ static func wake_line(lost: Dictionary, depth: int) -> String:
 		found.append("%d gold" % int(lost["gold"]))
 	var parts: Array = []
 	if not found.is_empty():
-		parts.append("what you found in dungeon %d (%s)" % [depth, ", ".join(found)])
+		parts.append(preload("res://scripts/phone_words.gd").f("what you found in dungeon %d (%s)", [depth, ", ".join(found)]))
 	if int(lost.get("share", 0)):
 		parts.append("%d of your own gold" % int(lost["share"]))
 	return "Lost: %s." % ", and ".join(parts) if not parts.is_empty() else "Nothing was lost."
@@ -11123,7 +11133,7 @@ func death_info() -> Dictionary:
 	var w := not fall_lost.is_empty()
 	# (fallen on an endless level, that level: it said "Fell in dungeon 12" on Endless 44, "dungeon 0" in the final arena; the bug
 	# hunt's sixth round)
-	var fell: String = ("Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else "Fell in dungeon %d" % fall_depth
+	var fell: String = ("Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [fall_depth])
 	var rows: Array = ["%s, level %d" % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
 	var after := ""
 	if w:
@@ -11141,8 +11151,8 @@ func death_info() -> Dictionary:
 	if w and fall_retry:
 		return {"wakes": true, "title": "YOU FELL", "rows": rows, "after": after, "line": "You wake outside the boss's hall.", "button": "Fight again"}
 	return {"wakes": w, "title": "YOU FELL" if w else "YOU DIED", "rows": rows, "after": after,
-		"line": "You wake in dungeon 1." if below else "You wake in town.",
-		"button": ("Back to dungeon 1" if below else "Back to town") if w else "New run"}
+		"line": preload("res://scripts/phone_words.gd").f("You wake in dungeon 1.") if below else "You wake in town.",
+		"button": (preload("res://scripts/phone_words.gd").f("Back to dungeon 1") if below else "Back to town") if w else "New run"}
 
 
 ## Its button (or Enter): a Normal hero wakes in town (main.ts wake: the game begins again from the save made as he fell, the line he
@@ -11159,7 +11169,7 @@ func death_done() -> void:
 		_wake_wait = 0.0
 		return
 	if not fall_lost.is_empty():
-		wake_note = (("You wake in dungeon 1. " if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
+		wake_note = ((preload("res://scripts/phone_words.gd").f("You wake in dungeon 1. ") if fall_below else "You wake in town. ") + wake_line(fall_lost, fall_depth)).strip_edges()
 	get_tree().paused = false
 	if saving or trial > 0:
 		_begin_again()

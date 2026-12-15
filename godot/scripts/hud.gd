@@ -1038,7 +1038,7 @@ func _draw() -> void:
 		_box(bx2, by2, bw2, bh, T["bg"], T["edgeHi"])
 		for i in lines.size():
 			_text(lines[i], bx2 + 8, by2 + 6 + i * 9, T["text"], {"shadow": ink})
-		_text("E: ON", bx2 + bw2 - 6, by2 + bh - 9, T["callHi"], {"align": "right", "font": "small"})
+		_text("TAP TO GO ON" if preload("res://scripts/phone_words.gd").on() and _touching() and not _pad() else "E: ON", bx2 + bw2 - 6, by2 + bh - 9, T["callHi"], {"align": "right", "font": "small"})
 
 	if not card.is_empty():
 		_boss_card(W, H)
@@ -1862,7 +1862,7 @@ func floor_card_for(where: String) -> void:
 		c = main.map.title
 	if c == null:
 		return
-	floor_card = {"name": c["name"], "level": c["level"], "t": 0.0, "secs": float(_data.get("floor_card_secs", 3.4))}
+	floor_card = {"name": c["name"], "level": preload("res://scripts/phone_words.gd").card_line(str(c["level"])), "t": 0.0, "secs": float(_data.get("floor_card_secs", 3.4))}
 	card = {}
 
 
@@ -1899,6 +1899,8 @@ func _floor_card(W: float, H: float) -> void:
 	# the level under it, its letters spaced out, between two short rules
 	var level: String = str(floor_card["level"]).to_upper()
 	var gap := 2.0
+	# (THE PHONE'S WORDS: no small line at all, phone_words.gd card_line: what stood under it moves up into its place)
+	var no_level := level == ""
 	var widths: Array = []
 	var lw := 0.0
 	for i in level.length():
@@ -1916,11 +1918,12 @@ func _floor_card(W: float, H: float) -> void:
 			PF.draw(self, ch, x, ly, Color(STONE_SMALL, a), {"font": "small"})
 		x += widths[i] + gap
 	var ry := ly + 2.0
-	_rule(cx - lw / 2.0 - 5, cx - lw / 2.0 - 5 - 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
-	_rule(cx + lw / 2.0 + 5, cx + lw / 2.0 + 5 + 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
+	if not no_level:
+		_rule(cx - lw / 2.0 - 5, cx - lw / 2.0 - 5 - 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
+		_rule(cx + lw / 2.0 + 5, cx + lw / 2.0 + 5 + 18, ry, Color(STONE_UNDER, a), Color(STONE_FACE, a))
 	# (XP_BY_LEVEL_SHOWN, loot.gd: the floor's hero level on a line of its own under it, in the same small letters spaced out, no
 	# rules; main.gd puts it on the card only with the switch on)
-	var below := ly + 12.0
+	var below := ly if no_level else ly + 12.0
 	if floor_card.has("hero"):
 		var hero_line: String = str(floor_card["hero"]).to_upper()
 		var hw := 0.0
@@ -1994,4 +1997,7 @@ func _skills() -> Array:
 func _place_name() -> String:
 	if main != null and main.get("practice") == true:
 		return "Practice room"
+	# (THE PHONE'S WORDS: a floor by its own name, phone_words.gd place_of)
+	if preload("res://scripts/phone_words.gd").on() and main != null and main.map != null and not main.is_home(main.place) and str(main.map.title.get("name", "")) != "":
+		return preload("res://scripts/phone_words.gd").place_of(main.map.title)
 	return _data["places"].get(main.place if main != null else "", main.place_title() if main != null else "")
