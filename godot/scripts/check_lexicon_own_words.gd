@@ -52,6 +52,30 @@ func _open(tab_name: String, sel: String) -> void:
 	await M._wait(0.2)
 
 
+func _tframes(ts, k: int) -> void:
+	for i in k:
+		if ts != null:
+			ts._lex.queue_redraw()
+		await M.get_tree().process_frame
+
+
+## The start screen's Lexicon opened at page `at`, the word `sel` chosen; its layout.
+func _topen(ts, at: int, sel: String) -> Dictionary:
+	ts.open_lexicon()
+	ts.lx_tab = at
+	ts.lx_sel = sel
+	await _tframes(ts, 3)
+	return ts._lex_layout()
+
+
+func _tpic(ts, name: String) -> void:
+	if dir == "" or DisplayServer.get_name() == "headless":
+		return
+	await _tframes(ts, 6)
+	shot += 1
+	await M._snap("%s/lx_%02d_%s.png" % [dir, shot, name])
+
+
 func _own_tab(pages: Array) -> Array:
 	for p in pages:
 		if str(p["name"]) == inv.LX_OWN_TAB:
@@ -115,7 +139,7 @@ func run(main, hero, d: String) -> void:
 			whose_ok = false
 		await _open(inv.LX_OWN_TAB, w)
 		await _pic("after_not_bought_%s" % w)
-	_line(whose_ok, "ON, none bought: each shown by its stone and name and whose it is (%s), never a \"?\"" % [", ".join(words.map(func(w): return inv.LX_WHOSE % CW.hero_name(CW.hero_of(w)).to_upper()))])
+	_line(whose_ok, "ON, none bought: each shown by its stone and name and whose it is (%s), never a \"?\"" % [", ".join(words.map(func(w): return CW.LEX_WHOSE % CW.hero_name(CW.hero_of(w)).to_upper()))])
 	# (found one, still not his: not counted)
 	loot._know("hexing")["found"] = true
 	var found_not_counted: bool = inv._lx_not_his("hexing") and inv._lx_total() == total0 - hex_was
@@ -142,8 +166,55 @@ func run(main, hero, d: String) -> void:
 	CW.T()["of"]["brawler"] = was_w
 	_line(follows.has("lasting") and not follows.has(was_w), "the Brawler's word changed in class_words.gd's table (to Lasting, for the test): OWN WORDS follows it: %s" % [follows])
 
+	# --- THE START SCREEN'S LEXICON (title.gd): the same pages, the same count, the same lines, by the same code ---
 	if inv.visible:
 		inv.toggle()
+		await M._wait(0.2)
+	var ts = M.title_up(M.place)
+	ts.pointer = Vector2(-50, -50)
+	await _tframes(ts, 3)
+	var all3 := {"warlock": true, "tinkerer": true, "brawler": true}
+	# (before: the switch off; one who has bought none, Hexing not found; one who has bought all three, Hexing found)
+	CW.set_lexicon_own(false)
+	CW.bought = {}
+	loot._know("hexing")["found"] = false
+	var LT: Dictionary = await _topen(ts, inv._lx_page_of("hexing"), "")
+	await _tpic(ts, "title_before_not_bought")
+	var t_off_ok: bool = LT["pages"] == Words.data()["lexPages"] and not (LT["found"] as Array).has("hexing") and not CW.lex_not_his("hexing")
+	CW.bought = all3
+	loot._know("hexing")["found"] = true
+	LT = await _topen(ts, inv._lx_page_of("hexing"), "hexing")
+	await _tpic(ts, "title_before_bought")
+	_line(t_off_ok and LT["pages"] == Words.data()["lexPages"] and LT["open"] == "hexing" and int(LT["at"]) == inv._lx_page_of("hexing"),
+		"START SCREEN, OFF: its pages the game's (%d), Hexing on %s as before, a \"? ? ?\" to one who has not found it" % [(LT["pages"] as Array).size(), LT["pages"][LT["at"]]["name"]])
+	# (after: the switch on; none bought, then all three)
+	CW.set_lexicon_own(true)
+	CW.bought = {}
+	loot._know("hexing")["found"] = false
+	var own_at := (inv._lx_pages() as Array).size() - 1
+	var counts_same := true
+	var none_ok := true
+	for w in words:
+		LT = await _topen(ts, own_at, w)
+		await _tpic(ts, "title_after_not_bought_%s" % w)
+		none_ok = none_ok and LT["open"] == w and CW.lex_not_his(w) and not (LT["found"] as Array).has(w)
+	counts_same = counts_same and LT["pages"] == inv._lx_pages() and CW.lex_found_count(ts._found) == CW.lex_found_count(inv._lx_found)
+	_line(none_ok and counts_same and CW.lex_total() == inv._lx_total() and str(LT["pages"][own_at]["name"]) == CW.LEX_OWN_TAB,
+		"START SCREEN, ON, none bought: the town's pages (%s last), each paid word opens on its name and whose it is, never \"? ? ?\"; %d of %d found, as the town's" % [CW.LEX_OWN_TAB, CW.lex_found_count(ts._found), CW.lex_total()])
+	CW.bought = all3
+	for w in words:
+		loot._know(w)["found"] = true
+	var all_ok := true
+	for w in words:
+		LT = await _topen(ts, own_at, w)
+		await _tpic(ts, "title_after_bought_%s" % w)
+		all_ok = all_ok and LT["open"] == w and not CW.lex_not_his(w) and ts._found(w)
+	_line(all_ok and LT["pages"] == inv._lx_pages() and CW.lex_found_count(ts._found) == CW.lex_found_count(inv._lx_found) and CW.lex_total() == inv._lx_total(),
+		"START SCREEN, ON, all three bought: each its word page as any found; %d of %d found, as the town's" % [CW.lex_found_count(ts._found), CW.lex_total()])
+	ts.lex_open = false
+	M._title_down()
+	await _tframes(null, 3)
+
 	CW.set_lexicon_own(was_on)
 	CW.bought = was_bought
 	print("LEXICONOWNWORDS: %d checks, %d wrong %s" % [n, bad.size(), bad])

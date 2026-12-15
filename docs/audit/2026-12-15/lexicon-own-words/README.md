@@ -24,6 +24,17 @@ Behind one switch, OFF: `LEXICON_OWN_WORDS` in `godot/scripts/class_words.gd`
 | lx_02 | before: bought, Hexing's page on CONTROL |
 | lx_03 to lx_05 | after: not bought, Hexing, Smoking, Charging on OWN WORDS |
 | lx_06 to lx_08 | after: bought, the same three |
+| lx_09 | start screen, before: none bought, CONTROL page, Hexing a "? ? ?" (6 of 33 found) |
+| lx_10 | start screen, before: all three bought, Hexing's page on CONTROL; Smoking and Charging on no page at all (7 of 33) |
+| lx_11 to lx_13 | start screen, after: none bought, OWN WORDS, each word's name and whose it is (6 of 32) |
+| lx_14 to lx_16 | start screen, after: all three bought, each word's page (9 of 35) |
+
+## The start screen's Lexicon (title.gd), added after
+
+With the switch on it now tells the same story as the town's, by the same code: the pages, the
+count and the two lines are in `class_words.gd` (`lex_pages`, `lex_total`, `lex_found_count`,
+`lex_not_his`, `lex_whose`, `LEX_OWN_TAB`, `LEX_WHOSE`, `LEX_COMES`), and both Lexicons call them.
+Off, it is as it was.
 
 ## New text, for his yes
 
@@ -35,8 +46,9 @@ Behind one switch, OFF: `LEXICON_OWN_WORDS` in `godot/scripts/class_words.gd`
 
 ## What I am not sure of
 
-- The start screen's Lexicon (`title.gd`) is not changed: it has its own pages. Only the town
-  Lexicon (in the stash) is.
+- The start screen's Lexicon (`title.gd`) is now changed too (above). Its own list of the words
+  it knows (`ids`) does not hold Smoking or Charging; with the switch on its count does not use that
+  list, so it agrees with the town's. With the switch off it counts as before.
 - A word not bought shows no "what it does". The job asked for name and whose; showing its front
   and behind too would be one line more, his choice.
 - The count: a hero's word counts only once bought (35 with all three bought, 32 with none). A

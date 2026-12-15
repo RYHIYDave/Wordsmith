@@ -886,10 +886,12 @@ func _lex_layout() -> Dictionary:
 	var Hh := _H()
 	var D: Dictionary = preload("res://scripts/words.gd").data()
 	var ids: Array = D["ids"]
-	var pages: Array = D["lexPages"]
+	# (THE LEXICON'S OWN WORDS, class_words.gd LEXICON_OWN_WORDS: the pages, the count and a paid hero's word not bought, as the town's)
+	var CW := preload("res://scripts/class_words.gd")
+	var pages: Array = CW.lex_pages()
 	var narrow := W < 400.0
-	var found: Array = ids.filter(_found)
-	if lx_sel != "" and not _found(lx_sel):
+	var found: Array = ids.filter(func(w): return _found(w) and not CW.lex_not_his(w))
+	if lx_sel != "" and not _shown(lx_sel):
 		lx_sel = ""
 	if lx_sel == "" and not found.is_empty():
 		lx_sel = found[0]
@@ -920,7 +922,7 @@ func _lex_layout() -> Dictionary:
 	var open := lx_sel if lx_sel != "" and listed.has(lx_sel) else ""
 	if open == "":
 		for w in listed:
-			if _found(w):
+			if _shown(w):
 				open = w
 				break
 	var chip_w := 30.0
@@ -940,8 +942,13 @@ func _lex_layout() -> Dictionary:
 		"stripH": strip_h, "chips": chips, "close": Rect2(px + pw - 15.0, py + 3.0, 12.0, 11.0)}
 
 
+## (LEXICON_OWN_WORDS) A word whose page opens: one found, or a paid hero's word not bought (its name and whose it is).
+func _shown(w: String) -> bool:
+	return _found(w) or preload("res://scripts/class_words.gd").lex_not_his(w)
+
+
 func _page_of(w: String) -> int:
-	var pages: Array = preload("res://scripts/words.gd").data()["lexPages"]
+	var pages: Array = preload("res://scripts/class_words.gd").lex_pages()
 	for i in pages.size():
 		if (pages[i]["words"] as Array).has(w):
 			return i
@@ -960,13 +967,13 @@ func _lex_press(p: Vector2) -> void:
 				sfx.play("click")
 			lx_tab = i
 			for w in L["pages"][i]["words"]:
-				if _found(w):
+				if _shown(w):
 					lx_sel = w
 					break
 			return
 	for c in L["cells"]:
 		if (c[0] as Rect2).has_point(p):
-			if _found(c[1]):
+			if _shown(c[1]):
 				lx_sel = c[1]
 			return
 	for c in L["chips"]:
@@ -1007,7 +1014,13 @@ func _draw_lex() -> void:
 	_rect(ci, px + 2, py + 0.5, pw - 4, 0.5, T["accentLo"])
 	var hx := px + 7.0
 	hx += _text(ci, "LEXICON", hx, py + 5, T["accent"]) + 8.0
-	_text(ci, "%d of %d words found" % [(L["found"] as Array).size(), (L["ids"] as Array).size()], hx, py + 7, T["dim"], {"font": "small"})
+	var CW := preload("res://scripts/class_words.gd")
+	var n_found := (L["found"] as Array).size()
+	var n_all := (L["ids"] as Array).size()
+	if CW.lexicon_own_on():
+		n_found = CW.lex_found_count(_found)
+		n_all = CW.lex_total()
+	_text(ci, "%d of %d words found" % [n_found, n_all], hx, py + 7, T["dim"], {"font": "small"})
 	_button(ci, L["close"], "x")
 	# its tabs: each its page's name; the open one lit in the friend's cyan
 	var tabs: Array = L["tabs"]
@@ -1021,6 +1034,16 @@ func _draw_lex() -> void:
 	for c in L["cells"]:
 		var r: Rect2 = c[0]
 		var w: String = c[1]
+		if CW.lex_not_his(w):
+			# (a paid hero's word not bought: its stone and name, dimmed; never "? ? ?", no pips)
+			var dc: Color = loot.word_color(w)
+			_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["hot"] if L["open"] == w or r.has_point(hp) else T["slot"], T["accent"] if L["open"] == w else Color(dc, 0.5))
+			_icon(ci, w, r.position.x + 2.0, r.position.y + floorf((r.size.y - 12.0) / 2.0))
+			_rect(ci, r.position.x + 2.0, r.position.y + floorf((r.size.y - 12.0) / 2.0), 12, 12, Color(T["bg"], 0.55))
+			var dn: String = str(preload("res://scripts/words.gd").word(w)["name"]).to_upper()
+			var dsmall := PF.width(dn) > r.size.x - 22.0
+			_text(ci, dn, r.position.x + 16.0, r.position.y + floorf((r.size.y - (5.0 if dsmall else 8.0)) / 2.0) + (0.0 if dsmall else 1.0), T["dim"], {"font": "small" if dsmall else "normal"})
+			continue
 		if not _found(w):
 			_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["slot"], T["edge"])
 			_text(ci, "? ? ?", r.position.x + floorf(r.size.x / 2.0), r.position.y + floorf((r.size.y - 5.0) / 2.0), T["faint"], {"align": "center", "font": "small"})
@@ -1039,7 +1062,18 @@ func _draw_lex() -> void:
 			_rect(ci, r.end.x - 4.0, r.position.y + 2.0 + j * 3.0, 2, 2, wc if kn[j] else T["faint"])
 	# the page of the word that is open
 	var open: String = L["open"]
-	if open != "":
+	if open != "" and CW.lex_not_his(open):
+		# (a paid hero's word not bought: its name, whose it is, where it comes from: class_words.gd lex_whose, the town's lines)
+		var lines: Array = CW.lex_whose(open)
+		var yy: float = L["pageY"]
+		_text(ci, str(preload("res://scripts/words.gd").word(open)["name"]).to_upper(), L["pageX"], yy, loot.word_color(open), {"shadow": P["ink"], "scale": 1 if L["narrow"] else 2})
+		yy += 11.0 if L["narrow"] else 20.0
+		_text(ci, str(lines[0]), L["pageX"], yy, T["accent"], {"font": "small"})
+		yy += 8.0
+		for row in PF.wrap(str(lines[1]), L["pageW"]):
+			_text(ci, row, L["pageX"], yy, T["dim"])
+			yy += 9.0
+	elif open != "":
 		_word_page(ci, open, L["pageX"], L["pageY"], L["pageW"], L["pageH"], not L["narrow"])
 	elif not (L["found"] as Array).is_empty():
 		_text(ci, "No word of this page found yet.", L["pageX"], L["pageY"] + 2.0, T["dim"])

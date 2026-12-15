@@ -278,6 +278,67 @@ static func hero_name(c: String) -> String:
 	return str(Words.data()["classes"].get(c, {}).get("name", c.capitalize()))
 
 
+## THE LEXICON'S OWN WORDS, one code for both Lexicons (the town's, inventory.gd; the start screen's, title.gd).
+## Its tab, and the two lines a word not bought reads (the hero's name from the game's data): his yes awaited.
+const LEX_OWN_TAB := "OWN WORDS"
+const LEX_WHOSE := "THE %s'S OWN WORD"
+const LEX_COMES := "It comes with the %s."
+
+
+## The Lexicon's pages: the game's; with LEXICON_OWN_WORDS on, each paid hero's word taken off the page it was on and laid on a page
+## of their own, OWN WORDS, after the rest.
+static func lex_pages() -> Array:
+	var pages: Array = Words.data()["lexPages"]
+	if not lexicon_own_on():
+		return pages
+	var own: Array = all_words()
+	var out: Array = []
+	for p in pages:
+		out.append({"name": p["name"], "words": (p["words"] as Array).filter(func(x): return not own.has(x))})
+	out.append({"name": LEX_OWN_TAB, "words": own})
+	return out
+
+
+## (LEXICON_OWN_WORDS) One of the paid heroes' words whose hero this player has not bought: named, never a "?", not counted.
+static func lex_not_his(w: String) -> bool:
+	if not lexicon_own_on() or not all_words().has(w):
+		return false
+	return not bought.has(hero_of(w))
+
+
+## The words to find ("N of M found"): the game's count; with the switch on, less the paid heroes' words of the pages, plus those
+## of the heroes he owns.
+static func lex_total() -> int:
+	var n := int(Words.data()["allWords"])
+	if not lexicon_own_on():
+		return n
+	var on_pages: Array = []
+	for p in Words.data()["lexPages"]:
+		on_pages.append_array(p["words"])
+	for w in all_words():
+		if on_pages.has(w):
+			n -= 1
+		if not lex_not_his(w):
+			n += 1
+	return n
+
+
+## The words found, as counted beside it: those on the pages he has found, less the ones not his. `found` says whether he has.
+static func lex_found_count(found: Callable) -> int:
+	var n := 0
+	for p in lex_pages():
+		for w in p["words"]:
+			if found.call(w) and not lex_not_his(w):
+				n += 1
+	return n
+
+
+## A word not his: [the line whose it is, the line where it comes from].
+static func lex_whose(w: String) -> Array:
+	var who := hero_name(hero_of(w))
+	return [LEX_WHOSE % who.to_upper(), LEX_COMES % who]
+
+
 ## The words this player owns a hero for (switch on), in the table's order.
 static func owned_words() -> Array:
 	var out: Array = []
