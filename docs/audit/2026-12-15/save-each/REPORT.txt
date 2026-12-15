@@ -1,0 +1,61 @@
+A save each: the report
+
+WHAT WAS BUILT (behind SAVE_EACH in save.gd, OFF; --saveeach=1/0 through main._arg, so test_switches.gd's gate holds)
+- save.gd: the other heroes' runs kept beside the file's run under a new key, `heroes`, by class (Save.others): read by read(),
+  carried on by every write, the hero in play never among them. With none, the key is left out and the file is today's byte for
+  byte. The four steps (NEW, read back, BAK, rename), _whole, aside and the reading order are untouched; _whole still tells a cut
+  file from a whole one with `heroes` in it (a file with `heroes` cut by one character is not whole: checked).
+- main.gd: a hero picked on the cards keeps every other's save (the one in play put among the others, the picked one's own
+  removed). A saved hero carried on from his card (_title_carried): his run made the file's `run`, the one in play put among the
+  others, written, and the game begun again, so that _ready brings him back exactly as any save is brought back (Save.read,
+  restore_meta, restore_run, open_at, set_class, talents, restore_bought), then CONTINUE's welcome. No second way of restoring:
+  _ready's own talent lines moved into restore_talents(), which _ready calls.
+- End run, a Hardcore death, a Normal death (its wake run), the ad revive's hold, the title's option toggles: all go through
+  Save.write(run or null), which keeps `heroes` as it is, so each ends or keeps only the hero in play.
+- The cards (class_cards.gd, title.gd): a saved hero's card has a small cyan tab with his line (LEVEL 6 / DUNGEON 4, HARDCORE in
+  red). Chosen, CONFIRM reads CONTINUE (carries him on) and START OVER stands beside it; START OVER asks twice within 5 s with
+  "Press START OVER again to start over. Your saved Warlock will be lost." (gone as soon as another hero is chosen). Under the
+  cards, in cyan: "Carry on with your Warlock (level 6, dungeon 4), or start over." A hero with no save: CONFIRM, no warning,
+  nothing lost. START OVER is a touch target of its own (touch_grow.gd). CONTINUE on the title takes the hero last played; with
+  him gone, NEW GAME only, the cards showing who is still saved.
+
+THE FILE'S NEW SHAPE
+  {"v":1,
+   "run":{"v":1,"cls":"warrior","mode":"normal","level":5,..., "depth":3,...},      <- the hero in play, as today (or null)
+   "meta":{"known":{...},"lexicon":{...},"stash":[...],...},                          <- as today, shared
+   "heroes":{"warlock":{"v":1,"cls":"warlock","level":6,...,"depth":4,...},          <- NEW: the others, by class
+             "ranger":{...}}}
+WHAT AN OLDER BUILD DOES WITH A NEWER FILE: it reads it (v 1, whole), carries on with `run` and `meta` and passes `heroes` by; it
+does not move the file aside. Its next write is {v, run, meta}: the other heroes are then gone from the file. (By the code of
+save.gd as it is on main: write builds only those three keys.) A newer build reading an older file: as today, the one run its
+hero's own save, nothing asked.
+WITH THE SWITCH OFF: other heroes already in a file are kept as they are, written back each time (cheap: the same dictionary carried
+on); the cards and the title are today's, and the hero in play started over is lost as today, the others untouched.
+
+FOUND, ONE HERO'S IN THE SHARED META: `classWords` (class_words.gd settle, "the one copy"): the word a bought hero unlocks is given
+once per save into the words of whoever is in play, and meta records it given. With a save each, only that hero has the word; any
+other hero never gets it, and if that hero is started over it is gone. Today it is the same (one save), but there it is one hero
+anyway. Not changed: his decision (give each hero the word, or keep one copy). Nothing else of one hero was found in meta (deaths,
+the mode, the limit, endless and delve records, the delve record by class, the shards, gateTaught are the account's), nor in the
+statics that outlive the game begun again (new_hero, trial_file, wake_note: each used once and cleared). Also seen: a test hero
+made for a floor (trial_run) can carry a talent above his level, dropped on his first real bringing back (talents.gd clean), the
+same with the switch off: a save made in play never has one.
+
+THE CHECKS, each alone, each its own XDG_DATA_HOME, 0 script errors in all:
+  --only=saveeach: SAVEEACH: 15 checks, 0 wrong
+  --only=safesave --saveeach=1: SAFESAVE: 32 checks, all OK
+  --only=safesave --saveeach=0: SAFESAVE: 32 checks, all OK
+  --only=save_write then --only=save_read: SAVE: 11 things of the saved game read back, 11 as they were written
+  --only=title: TITLE: 16 checks, 2 wrong [4, 5]  (the same 2 on main 6fc1ba2e1 as it is: the OPTIONS page has ABOUT and
+     VIBRATION the check does not know; not this work's)
+  --only=title_live: TITLE LIVE: done, 8 OK, 0 WRONG
+  --only=touchtargets --phone=1266x585 --touch=1: TOUCHGROW: 19 checks, 0 wrong
+THE RULE sweep (OS.get_cmdline_user_args, OS.get_cmdline_args, OS.get_environment(, OS.has_environment( in the game's scripts
+outside test_switches.gd, the checks and the audit): printed nothing.
+
+THE PICTURES (docs/audit/2026-12-15/save-each/, README there; 1266x585, touch; looked at, each): a title with a hero saved;
+b the hero page, two saved (Warrior, the bought Warlock), Tinkerer and Brawler for sale; c a saved hero picked (CONTINUE / START
+OVER); d the warning; e a hero with no save picked; f the fork; g the switch off.
+THE FORK FOR HIM: NEW GAME keeps its name (our pick), or is called HEROES (f_fork_title_heroes.png).
+
+LEFT: saves that follow him to a new phone (after launch). The `title` check's two stale OPTIONS lines (not this work's).
