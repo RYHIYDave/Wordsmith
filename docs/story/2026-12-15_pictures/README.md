@@ -79,3 +79,20 @@ and on a short screen it would reach the hero. The banner's line is the quest th
 
 **`inBoxes`** in lines.json (false) puts places 2 and 3 back inside the boxes, but only together with TALK_CLEAR. Without it they
 stay in the message lines.
+
+## The cityways and descent checks (15 Dec 2026)
+
+**On main 6fc1ba2e,** with none of the story lines' code, each check run once:
+- cityways: `CITYWAYS: 22 of 30 steps as the game has them; not: c12_way_open, c12_taken, c17_way_open, c17_taken, c18_way_open,
+  c18_taken, c19_way_open, c19_taken`
+- descent: `DESCENT: 19 of 26 steps as the game has them; not: f5_stone_hangs, town_up_the_cage, wordsmith_given, f6_boss_dead,
+  f6_way_open, f6_taken, f7_not_come_into`
+
+**The standstill.** In the run that stood still on floor 14 (lines on), its last picture shows the gear screen. It opened because
+the check's hero found his first word (LIGHTNING). The game offers that word on the gear screen, and the game waits there. The
+check never closes it, so nothing moves. A full run with the lines on stood still the same way on floor 12, the word FLEETING
+from the Rat King. Floors 14 to 15 alone (`--floor=14 --to=15`):
+- lines on: `CITYWAYS: 6 of 6 steps as the game has them`
+- lines off: `CITYWAYS: 5 of 6 steps as the game has them; not: c15_taken`
+
+Which run fails where follows which boss drops a word, not the switch.
