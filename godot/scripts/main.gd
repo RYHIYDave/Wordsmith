@@ -74,6 +74,7 @@ const Ways := preload("res://scripts/ways.gd")
 const Sight := preload("res://scripts/sight.gd")
 ## (floor 10: the Swamp Colossus's stone, and his fight's check)
 const Stone := preload("res://scripts/act1/stone.gd")
+const F10Gate := preload("res://scripts/act1/f10_gate.gd")
 const ColossusCheck := preload("res://checks/colossus_check.gd")
 ## (the deepest floor that has its files)
 const FLOORS := 20
@@ -803,6 +804,8 @@ var ways: Ways
 var sight: Sight
 ## (floor 10's stone: act1/stone.gd; null elsewhere)
 var stone: Stone
+## (floor 10's way in to its boss, its look: act1/f10_gate.gd; null elsewhere or with it off)
+var f10gate = null
 ## (floor 5's temple door, its chains and keys: temple.gd; null elsewhere)
 var temple: Temple
 ## (FLOOR 2 LONGER, THE CELL ROW, on floor 2 laid longer with it: cell_row.gd; null elsewhere)
@@ -1338,6 +1341,8 @@ func _ready() -> void:
 	city_town_clear_arg = _arg("citytownclear") == "1"
 	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
 	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
+	# (FLOOR 10'S WAY IN TO ITS BOSS: `--f10gate=1` on for a run, `=0` off: act1/f10_gate.gd F10_GATE)
+	F10Gate.arg = int(_arg("f10gate")) if _arg("f10gate") != "" else -1
 	# (THE CITY TOWN'S MOMENTS, the gatehouse's: `--citymomentsgate=1` on for a run: city_gate.gd CITY_MOMENTS_GATE)
 	preload("res://scripts/city_gate.gd").arg = _arg("citymomentsgate") == "1"
 	city_moments_stair_arg = _arg("citystair") == "1"
@@ -2298,6 +2303,8 @@ func _build(where: String, arrive: String) -> void:
 	# (THE FEN'S WALKWAYS REMADE, floor 10, its switch on: their ground laid before anything sizes itself by the floor:
 	# act1/f10_walkways.gd)
 	F10Walk.lay(map, dir)
+	# (FLOOR 10'S WAY IN TO ITS BOSS, its switch on: the causeway's ground, after the walkways': act1/f10_gate.gd)
+	F10Gate.lay(map)
 	# (the camp has its look and no stone of its own: the town's stands in for the walls it never builds)
 	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR)
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
@@ -2394,6 +2401,8 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(look)
 		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
 		F10Walk.dress(self, look, look_flats, dir)
+		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
+		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -5519,6 +5528,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
 	if _arg("only") == "f10mouths":
 		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 10'S WAY IN TO ITS BOSS: check_f10gate.gd)
+	if _arg("only") == "f10gate":
+		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
