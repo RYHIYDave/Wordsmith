@@ -39,7 +39,7 @@ export default async function (page, snap) {
       const lx = -Math.SQRT1_2; const ly = Math.SQRT1_2; const ux = -Math.SQRT1_2; const uy = -Math.SQRT1_2;
       return { x: h.x + far * (Math.cos(a) * lx + Math.sin(a) * ux), y: h.y + far * (Math.cos(a) * ly + Math.sin(a) * uy) };
     };
-    const NAMES = { shade: 'Shade', boneward: 'Boneward', golem: 'Ossuary Golem', champion: 'Skeleton Champion', skeleton: 'Skeleton', marksman: 'Bone Marksman', priest: 'High Priest', chieftain: 'Troll Chieftain' };
+    const NAMES = { shade: 'Shade', boneward: 'Boneward', golem: 'Ossuary Golem', champion: 'Skeleton Champion', skeleton: 'Skeleton', marksman: 'Bone Marksman', priest: 'High Priest', chieftain: 'Troll Bannerman' };
     const put = (kind, p, pack = null) => {
       const m = g.spawn(kind, p.x, p.y, 1, pack && pack.rarity === 'leader' ? 1 : 0, false, g.rng, null, pack);
       if (!pack) { m.words = []; m.name = NAMES[kind]; }
