@@ -6149,6 +6149,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await _boss_shots(hero, dir)
 		get_tree().quit()
 		return
+	# (SWAP SIDES, which thumb moves him: check_swap_sides.gd, touch.gd SWAP_SIDES)
+	if _arg("only") == "swapsides":
+		await preload("res://scripts/check_swap_sides.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (ONE HAND WITH THE NEAR ONE: check_one_hand.gd)
 	if _arg("only") == "onehand":
 		await preload("res://scripts/check_one_hand.gd").new().run(self, hero, dir)

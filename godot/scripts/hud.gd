@@ -543,6 +543,11 @@ func _draw() -> void:
 	var ps := 26.0 if main != null and main._touch != null and main._touch.on else 20.0
 	var px := 37.0
 	var py := H - ps - 1
+	# (THE SIDES SWAPPED, touch.gd swapped: the flask by the attacks' thumb, now the left one... and so on the right, out from under
+	# the stick, which is now the right thumb's: its place and the swipe's button's mirrored)
+	var sides_swapped: bool = _touching() and main != null and main._touch != null and main._touch.swapped()
+	if sides_swapped:
+		px = W - px - ps
 	_flask = Rect2(px, py, ps, ps)
 	var potions: int = loot.potions if loot != null else 0
 	_slot(px, py, ps, "potion", T["edgeHi"] if potions > 0 else T["edge"])
@@ -568,6 +573,10 @@ func _draw() -> void:
 	var ready: Dictionary = hero.readiness()
 	var skills: Array = _skills()
 	var ex := W - 37.0 - ps if by_mana else W - ps - 5
+	# (the room the plates have between the two, the same whichever side each is on)
+	var ex_room := ex
+	if sides_swapped:
+		ex = W - ex - ps
 	# (what the prompt points at, an attack's plate or the Lunge's button, and which of them is under the pointer)
 	var point: int = int(main.guide.point) if main != null else -1
 	var mouse: Vector2 = pointer if pointer != null else _here(get_viewport().get_mouse_position())
@@ -586,10 +595,10 @@ func _draw() -> void:
 	# at once, as it is without the moment; only then does it open out in them)
 	_slot_full = true
 	var pc0 := [_phrase(0, 0), _phrase(1, 0)]
-	while _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex - 5) - avail0 and t0 < 2:
+	while _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex_room - 5) - avail0 and t0 < 2:
 		t0 += 1
 		pc0 = [_phrase(0, t0), _phrase(1, t0)]
-	_stacked = _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex - 5) - avail0
+	_stacked = _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex_room - 5) - avail0
 	_lunge = Rect2(ex, py, ps, ps) if dodge_shown else Rect2()
 	if dodge_shown and _lunge.has_point(mouse):
 		hover_skill = 2
@@ -607,6 +616,9 @@ func _draw() -> void:
 	var PAD := 4.0
 	var avail_l := px + ps + 5
 	var avail_r := ex - 5
+	if sides_swapped:
+		avail_l = ex + ps + 5
+		avail_r = px - 5
 	var tight := 0
 	var pieces := [_phrase(0, 0), _phrase(1, 0)]
 	while _plate_w(pieces[0]) + _plate_w(pieces[1]) + 5 > avail_r - avail_l and tight < 2:
