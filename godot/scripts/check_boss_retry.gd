@@ -268,6 +268,8 @@ func _case(kind: String) -> void:
 		"%s: he falls: \"%s\" \"%s\", its button \"%s\"; the save as it will stand: gold %d (want %d)" % [kind, di["line"], di["after"], di["button"], int(saved.get("gold", -1)), gold0 - want_share])
 	# (the button)
 	M._mini._press("death")
+	# (the nearest of the floor's as he wakes, before anything has moved)
+	var foe0: float = _nearest_foe(h.world)
 	await M._wait(0.6)
 	if kind == "warden" or OS.get_environment("WS_BOSSRETRY_STRIP") == "1":
 		await _snap("%s_3_woken" % kind)
@@ -278,14 +280,19 @@ func _case(kind: String) -> void:
 	else:
 		for k in recs:
 			outside = outside and h.world.distance_to(recs[k]) >= M.WAKE_CLEAR
-	var foe: float = _nearest_foe(h.world)
+	var foe: float = foe0
+	# (and, as he stands there, nothing of the floor's awake and within a monster's reach of him)
+	var woke := 0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion() and m.state != "sleep" and m.world.distance_to(h.world) <= 9.0:
+			woke += 1
 	if OS.get_environment("WS_BOSSRETRY_DBG") == "1":
 		print("BOSSRETRY DBG %s: the boss %s, his state %s, waits %s" % [kind, str(_boss().world) if _boss() != null else "-", _boss().state if _boss() != null else "-", _boss().waits if _boss() != null else "-"])
 		var mp = M._doors.map
 		var ti: int = clampi(floori(h.world.y) * mp.w + floori(h.world.x), 0, mp.walk.size() - 1)
 		print("BOSSRETRY DBG %s: clear %s, fits held %s, fits %s, walk %d, shut %d, fence %s, monsters.map is doors.map %s" % [kind, M._monsters.clear(h.world.x, h.world.y, 0.3), mp.fits(h.world.x, h.world.y, 0.3, false, true), mp.fits(h.world.x, h.world.y, 0.3), int(mp.walk[ti]), int(mp.shut[ti]), mp.fence != null, M._monsters.map == mp])
-	_line(h.alive and h.life >= h.max_life - 0.01 and outside and foe >= M.WAKE_CLEAR and M._monsters.clear(h.world.x, h.world.y, 0.3) and h.world.distance_to(spot0) <= M.WAKE_LOOK * 1.5,
-		"%s: he is up at %s (%.1f from the spot at the fight's start), out of the hall or the boss's reach (%s), the nearest of the floor's %.1f tiles off, life %.0f of %.0f" % [kind, str(h.world), h.world.distance_to(spot0), outside, foe, h.life, h.max_life])
+	_line(h.alive and h.life >= h.max_life - 0.01 and outside and foe >= M.WAKE_NEAR and woke == 0 and M._monsters.clear(h.world.x, h.world.y, 0.3) and h.world.distance_to(spot0) <= M.WAKE_LOOK * 1.5,
+		"%s: he is up at %s (%.1f from the spot at the fight's start), out of the hall or the boss's reach (%s), the nearest of the floor's %.1f tiles off as he wakes (%.1f 0.6 s on; none within 4, nor any seeing him within 10), none of them awake within 9 (%d), life %.0f of %.0f" % [kind, str(h.world), h.world.distance_to(spot0), outside, foe, _nearest_foe(h.world), woke, h.life, h.max_life])
 	var bosses := _bosses()
 	var whole := bosses.size() == recs.size()
 	var rows: Array = []
@@ -319,6 +326,11 @@ func _case(kind: String) -> void:
 		print("BOSSRETRY DBG %s again: hero %s, boss %s state %s waits %s, distance %.1f" % [kind, h.world, bb.world if bb != null else "-", bb.state if bb != null else "-", bb.waits if bb != null else "-", h.world.distance_to(bb.world) if bb != null else -1.0])
 	if kind == "warden":
 		await _snap("warden_4_again")
+	elif OS.get_environment("WS_BOSSRETRY_STRIP") == "1" and _boss() != null:
+		# (the bosses whole again as he comes back: for the pictures, near them)
+		await _walk_to(_boss().world + (h.world - _boss().world).normalized() * 4.0)
+		await M._wait(0.3)
+		await _snap("%s_4_again" % kind)
 	var full := true
 	for o in _bosses():
 		full = full and not o.dead and absf(o.life - o.max_life) < 0.01

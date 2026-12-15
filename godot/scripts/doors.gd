@@ -408,6 +408,19 @@ func _outside(d: Dictionary) -> Vector2:
 	return Vector2(mid.x, float(d["plane"]) + float(d["out"]) * OUTSIDE) if d["alongX"] else Vector2(float(d["plane"]) + float(d["out"]) * OUTSIDE, mid.y)
 
 
+## (BOSS_RETRY) Whether one standing at `at` would be met by the boss out on his ground at once (with a tile and a half to spare): where
+## he must not wake (main.gd _clear_spot).
+func in_ground(at: Vector2) -> bool:
+	if map.land != null:
+		var area = map.area("boss")
+		return area != null and FloorMap.blob_dist(area["blob"], at) < MEET_INSIDE + 1.5
+	if _open_ground():
+		var g: Dictionary = BossGround.of(map.depth)
+		if BossGround.inside(g, at):
+			return true
+	return false
+
+
 ## (BOSS_RETRY) A boss of the arenas: his fight begun once he is awake and this near.
 const ARENA_NEAR := 12.0
 

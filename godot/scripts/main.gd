@@ -736,18 +736,21 @@ const GOLD_SHARE := 0.25
 ## the share of the gold he carried into the floor that assets/boss_retry.json `goldShare` says (0 none). A HARDCORE hero is lost,
 ## and a hero on an endless level, as before. The bosses of RETRY_KINDS; the rest wake in town as before.
 static var BOSS_RETRY := false
-## (each put here only once its check has it right, every row: check_boss_retry.gd; the Carrion Queen, the Drowned Eye, the Moth and
-## floor 9's side bosses not yet)
-const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "cantor", "stag", "crier", "ratking",
-	"scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking"]
+## (each put here only once its check has it right, every row: check_boss_retry.gd; not yet: the Cantor and the Gilded King (on their
+## crowded floors no spot near enough that nothing of the floor's wakes to him), the Drowned Eye, floor 9's side bosses)
+const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "stag", "crier", "ratking",
+	"scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "moth"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)
 static var RETRY_DBG := false
-## (where he wakes, kept clear: nothing living of the floor's within WAKE_CLEAR tiles of it, more than a sleeping monster's reach,
-## monster.gd AGGRO 9; looked for out from the spot, a tile at a time over the floor a body can stand on, up to WAKE_LOOK tiles)
+## (where he wakes, kept clear: nothing living of the floor's that could see him within WAKE_CLEAR tiles of it, more than a sleeping
+## monster's reach (monster.gd AGGRO 9: it wakes to one it sees so near), and nothing at all within WAKE_NEAR; looked for out from
+## the spot, a tile at a time over the floor a body can stand on, up to WAKE_LOOK tiles)
 const WAKE_CLEAR := 10.0
-const WAKE_LOOK := 40
+const WAKE_LOOK := 60
+## (nothing of the floor's within WAKE_NEAR of it, seen or not)
+const WAKE_NEAR := 4.0
 ## (the line of what it cost, said as he wakes: _wake_lines)
 var _wake_say: Array = []
 var _wake_wait := 0.0
@@ -10659,7 +10662,7 @@ func _clear_spot(r: Dictionary) -> Vector2:
 	var foes: Array = []
 	for m in _monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.boss and not m.is_queued_for_deletion():
-			foes.append(m.world)
+			foes.append(m)
 	var hall: Dictionary = r.get("hall", {})
 	var keep_off: Array = []
 	if hall.is_empty():
@@ -10701,10 +10704,16 @@ func _spot_search(from: Vector2, start: Vector2i, seen: Dictionary, queue: Array
 		var fits: bool = _monsters.clear(at.x, at.y, 0.35) and map.fits(at.x, at.y, 0.3) and (hall.is_empty() or not map.in_room(hall, at))
 		for k in keep_off:
 			fits = fits and at.distance_to(k) >= WAKE_CLEAR
+		if fits and hall.is_empty() and _doors != null and is_instance_valid(_doors):
+			fits = not _doors.in_ground(at)
 		if fits:
+			# (how near the nearest of the floor's that would wake to him there: any within WAKE_NEAR, or one within WAKE_CLEAR that sees
+			# the spot)
 			var near := INF
-			for f in foes:
-				near = minf(near, at.distance_to(f))
+			for m in foes:
+				var dm: float = at.distance_to(m.world)
+				if dm < WAKE_NEAR or (dm < WAKE_CLEAR + 0.5 and _monsters.sees(m.world, at)):
+					near = minf(near, dm)
 			if near >= WAKE_CLEAR + 0.5:
 				return [near, at]
 			if near > best_d:
@@ -10736,6 +10745,9 @@ func _retry_wake() -> void:
 			_monsters.take_off(m)
 	for rec in _monsters.boss_recs:
 		_monsters.remake(rec)
+	# (the Hollow Stag's wood closed in round his clearing: let go, as his fall lets it go; only the boss taken off could open it:
+	# act1/stag.gd died, _wall_kept)
+	map.fence = null
 	if _touch != null:
 		_touch.lock = null
 	# (nothing of the floor's beside him as he wakes: each drawn off its post sent back to it, and the spot itself moved out to where
