@@ -447,6 +447,8 @@ static func _brawler2() -> Dictionary:
 		for x in t["talents"]:
 			if B5.TEXT.has(x["id"]):
 				x["text"] = B5.TEXT[x["id"]]
+			if B5.TALENT_NAMES.has(x["id"]):
+				x["name"] = B5.TALENT_NAMES[x["id"]]
 		# (the page's heading: no globes)
 		t["shape"] = B5.SHAPE
 	# (THE GLOBE COMBO, heroes/brawler4.gd on: his cards as the globes fill now)

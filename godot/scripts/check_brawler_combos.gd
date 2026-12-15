@@ -237,6 +237,7 @@ func _off() -> void:
 	var ids: Array = (Talents.tree("brawler")["talents"] as Array).map(func(x): return x["id"])
 	_line(not ids.has("vuppercut") and not ids.has("vleapkick") and not ids.has("vjumpknee") and ids.has("vflurry"),
 		"OFF: his tree as today (no Uppercut, Leaping Kick or Jumping Knee stone; Flurry there)")
+	_line(str(Talents.of("brawler", "vknockdown").get("name", "")) == "Knockdown", "OFF: Knockdown named as today")
 	var was: Array = h.talents.duplicate()
 	h.talents = ["vstiffjab"]
 	var mended: bool = B5.mend_save(M, {"cls": "brawler"})
@@ -374,6 +375,8 @@ func _tree() -> void:
 	h.talents = ["vknockdown", "vflurry"]
 	await _row(["tap", "tap", "tap"])
 	var flurry := stag_most
+	var kd_t: Dictionary = Talents.of("brawler", "vknockdown")
+	_line(str(kd_t.get("name", "")) == "Staggering Blow" and str(kd_t.get("text", "")).contains("half a second"), "its name \"%s\" (id vknockdown), its card \"%s\"" % [kd_t.get("name", ""), kd_t.get("text", "")])
 	_line(punched > 0.0 and plain == 0.0 and absf(kicked - kicked0) < 0.01 and punched_stun < 1.5 and kicked_stun < 1.5 and flurry > 0.0,
 		"Knockdown: the third punch staggers (its wait %.1f s; without it %.1f); kicks as without it (%.1f s, without %.1f: their own stagger); no full stun (most %.1f s, %.1f s); with Flurry one stagger (%.1f s)" % [punched, plain, kicked, kicked0, punched_stun, kicked_stun, flurry])
 	h.talents = ["vfirestarter"]
