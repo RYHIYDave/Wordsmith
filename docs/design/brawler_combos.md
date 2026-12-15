@@ -265,4 +265,11 @@ Film strips:
   blow it lands, lands again (built, not yet checked).
 - Mended after his answers: a punch straight after a kick is the spinning elbow (not the row's last); the row is always three
   (the Fourth Globe no longer makes it four).
-- Not built yet: the talents, the uniques, a saved Brawler's points, the held copy of Charging.
+- The tree (with B5 on; `heroes/brawler5.gd` NODES, PAIRS, THIRD, TEXT; `talents.gd` _brawler2): three new stones, Uppercut
+  (beside Flurry, off Stiff Jab), Leaping Kick and Jumping Knee (either side of the Cannon Kick, off Switch Kick); only one of
+  Uppercut and Flurry, only one of Leaping Kick and Jumping Knee. Every card in his tree reworded without globes, and the page's
+  heading "TALENTS: PUNCH, JUMP, KICK" (it read "THREE GLOBES"). At work in the row: Uppercut, Flurry (with Finisher the three
+  fast blows go again), Leaping Kick, Jumping Knee as the third hit; Knockdown on the third kick; Fire Starter and Momentum make
+  the next hit the row's third; The Full Set on a jump straight after the row's third hit; Quick Hands a punch's wind-up 30%
+  shorter; Switch Kick on any kick straight after a punch. The rest as they were.
+- Not built yet: the uniques, a saved Brawler's points, the held copy of Charging.

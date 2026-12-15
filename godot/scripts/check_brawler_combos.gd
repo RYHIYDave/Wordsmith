@@ -10,6 +10,7 @@
 ## One line each, "BRAWLERCOMBOS NN OK|WRONG: ...", and "BRAWLERCOMBOS: N checks, M wrong". `--film=1`: the strips' frames instead.
 extends RefCounted
 
+
 const Talents := preload("res://scripts/talents.gd")
 const B2 := preload("res://scripts/heroes/brawler2.gd")
 const B5 := preload("res://scripts/heroes/brawler5.gd")
@@ -29,6 +30,12 @@ var _plays := 0
 var _film := ""
 var _fk := 0
 var _held := false
+## (the most stun seen on the three, and whether a flying blow went as The Full Set's)
+var stun_most := 0.0
+var full_seen := false
+## (the first hit of the row, seconds after its press)
+var first_hit := -1.0
+var _clock := 0.0
 
 
 func _line(ok: bool, s: String) -> void:
@@ -62,6 +69,15 @@ func _tick() -> void:
 	h.life = h.max_life
 	h.mana = h.max_mana
 	_keep()
+	_clock += M.get_process_delta_time()
+	for m in pack:
+		if is_instance_valid(m):
+			stun_most = maxf(stun_most, m.stun_t)
+	if K != null and not K.mv.is_empty():
+		if K.mv.get("full", false):
+			full_seen = true
+		if first_hit < 0.0 and not (K.mv["hit"] as Array).is_empty():
+			first_hit = _clock
 	if K != null and K.get("_plays") != null and K._plays != _plays and not K.mv.is_empty():
 		_plays = K._plays
 		moves.append(K.mv["id"])
@@ -114,6 +130,12 @@ func _reset(a: float, b := 12.0) -> void:
 	if K.get("r5_n") != null:
 		K.r5_n = 0
 		K.r5_last = ""
+		K.r5_done = false
+		K.r5_primed = false
+	stun_most = 0.0
+	full_seen = false
+	first_hit = -1.0
+	_clock = 0.0
 	var left := Vector2(way.y, -way.x)
 	_put(pack[0], home + way * a)
 	_put(pack[1], home + way * b + left * 1.2)
@@ -201,6 +223,9 @@ func _off() -> void:
 	_line(not B5.on() and K.globes.size() == 1 and str(K.globes[0]) == "kick", "OFF: as today, the globe combo: a hold lights a kick globe (%s), the moves %s" % [K.globes, r])
 	_line(CW.word_of("brawler") == "charging" and not CW.held_back().has("charging") and not CW.T()["words"].has("finisher"),
 		"OFF: Charging the Brawler's word (%s), not held back; Finisher nowhere in the game" % CW.word_of("brawler"))
+	var ids: Array = (Talents.tree("brawler")["talents"] as Array).map(func(x): return x["id"])
+	_line(not ids.has("vuppercut") and not ids.has("vleapkick") and not ids.has("vjumpknee") and ids.has("vflurry"),
+		"OFF: his tree as today (no Uppercut, Leaping Kick or Jumping Knee stone; Flurry there)")
 
 
 func _on() -> void:
@@ -280,7 +305,77 @@ func _on() -> void:
 	r = await _row(["tap", "tap", "tap"])
 	_line(r == ["jab", "cross", "hook"], "behind, no repeat: %s" % [r])
 	_setw(0, "behind", null)
+	await _tree()
 	await _other_hero()
+
+
+## THE TREE: the third hit's four stones and their pairs; his cards without globes; each third-hit stone, Knockdown, Fire Starter,
+## The Full Set and Quick Hands at work in the row.
+func _tree() -> void:
+	var T: Dictionary = Talents.tree("brawler")
+	var ids: Array = (T["talents"] as Array).map(func(x): return x["id"])
+	var globed: Array = (T["talents"] as Array).filter(func(x): return str(x["text"]).to_lower().contains("globe")).map(func(x): return x["id"])
+	_line(ids.has("vuppercut") and ids.has("vflurry") and ids.has("vleapkick") and ids.has("vjumpknee") and globed.is_empty() and not str(T["shape"]).contains("globe"),
+		"the tree: Uppercut, Flurry, Leaping Kick and Jumping Knee in it; no card says globe (%s); its heading \"TALENTS: %s\"" % [globed, str(T["shape"]).to_upper()])
+	var p1: String = Talents.take_problem("brawler", 60, ["vstiffjab", "vflurry"], "vuppercut")
+	var p2: String = Talents.take_problem("brawler", 60, ["vswitchkick", "vleapkick"], "vjumpknee")
+	var p3: String = Talents.take_problem("brawler", 60, ["vstiffjab"], "vuppercut")
+	_line(p1.contains("only one") and p2.contains("only one") and p3 == "", "only one of each pair: \"%s\", \"%s\"; Uppercut alone takes (\"%s\")" % [p1, p2, p3])
+	var ups := []
+	for row in [["vuppercut", ["tap", "tap", "tap"]], ["vflurry", ["tap", "tap", "tap"]], ["vleapkick", ["hold", "hold", "hold"]], ["vjumpknee", ["hold", "hold", "hold"]]]:
+		h.talents = [row[0]]
+		ups.append(await _row(row[1]))
+	_line(ups[0] == ["jab", "cross", "uppercut"], "Uppercut: the third punch the Jumping Uppercut: %s" % [ups[0]])
+	_line(ups[1] == ["jab", "cross", "jab", "cross", "hook"], "Flurry: the third punch three very fast blows: %s" % [ups[1]])
+	_line(ups[2] == ["roundkick", "push", "spinkickClose"], "Leaping Kick: the third kick the Leaping Spinning Kick: %s" % [ups[2]])
+	_line(ups[3] == ["roundkick", "push", "knee"], "Jumping Knee: the third kick the Jumping Knee: %s" % [ups[3]])
+	h.talents = ["vflurry"]
+	_setw(0, "front", "finisher")
+	var r := await _row(["tap", "tap", "tap"])
+	_setw(0, "front", null)
+	_line(r == ["jab", "cross", "jab", "cross", "hook", "jab", "cross", "hook"], "Flurry with Finisher: the three fast blows go again: %s" % [r])
+	h.talents = []
+	await _row(["hold", "hold", "hold"])
+	var plain := stun_most
+	h.talents = ["vknockdown"]
+	await _row(["hold", "hold", "hold"])
+	var down := stun_most
+	await _row(["tap", "tap", "tap"])
+	var punched := stun_most
+	_line(down >= 1.5 and plain < 1.5 and punched < 1.5, "Knockdown: the third kick knocks down (stunned %.1f s; without it %.1f s; the third punch %.1f s)" % [down, plain, punched])
+	h.talents = ["vfirestarter"]
+	_reset(3.0)
+	await _run(0.3)
+	await _press("swipe", pack[0].world)
+	await _run(4.0, func(): return _played())
+	await _run(B5.GAP + 0.3)
+	await _press("tap")
+	await _run(4.0, func(): return _played())
+	_line(moves == ["dodge", "hook"], "Fire Starter: landed from a jump, the next hit the third of a row: %s" % [moves])
+	for t in [[], ["vfullset"]]:
+		h.talents = t
+		_reset(3.0)
+		await _run(0.3)
+		for k in 3:
+			await _press("tap")
+			await _run(4.0, func(): return _played())
+		await _press("swipe", pack[0].world)
+		await _run(4.0, func(): return _played())
+		if t.is_empty():
+			_line(not full_seen and moves.back() == "hammerfist", "without The Full Set: the flying blow after a row plain: %s" % [moves])
+		else:
+			_line(full_seen and moves.back() == "hammerfist", "The Full Set: a jump straight after the third hit, its flying blow the Full Set's: %s" % [moves])
+	var at := []
+	for t in [[], ["vstiffjab", "vquickhands"]]:
+		h.talents = t
+		_reset(1.6)
+		await _run(0.3)
+		_clock = 0.0
+		await _press("tap")
+		await _run(4.0, func(): return _played())
+		at.append(first_hit)
+	_line(at[1] > 0.0 and at[1] < at[0] - 0.02, "Quick Hands: the jab lands sooner (%.2f s, without it %.2f s)" % [at[1], at[0]])
+	h.talents = []
 
 
 ## A word set straight onto a side of move `i` (no socket needed: the check's), or taken off it.
@@ -342,4 +437,23 @@ func _films() -> void:
 	_film = ""
 	_setw(0, "front", "finisher")
 	await _row(["tap", "tap", "tap"], "finisher")
+	_setw(0, "front", null)
+	# the tree's cards, each read on the TALENTS page
+	for id in ["vuppercut", "vflurry", "vleapkick", "vjumpknee", "vquickhands", "vknockdown", "vfirestarter", "vmomentum", "vfullset", "vhangtime"]:
+		await _page(id)
 	print("BRAWLERCOMBOS FILM frames written")
+
+
+## The TALENTS page, talent `id` read on its card.
+func _page(id: String) -> void:
+	h.talents = []
+	var inv = M._inv
+	if not inv.visible:
+		inv.toggle()
+	inv._page = "talents"
+	inv._tal.sel = id
+	inv.queue_redraw()
+	await _run(0.35)
+	await M._snap("%s/tree_%s.png" % [dir, id])
+	inv.toggle()
+	await _run(0.2)

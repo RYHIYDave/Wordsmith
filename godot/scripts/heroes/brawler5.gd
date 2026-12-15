@@ -52,3 +52,37 @@ const ROW := 3
 const GAP := 1.0
 ## (his presses waiting their turn, at most)
 const WAITING := 4
+## (Quick Hands: the share of a punch's wind-up skipped, "your punches wind up 30% faster")
+const QUICK := 0.3
+
+## THE TREE (talents.gd _brawler2, with this on): the four stones of the third hit, in pairs, only one of each pair his: Uppercut and
+## Flurry (the third punch), Leaping Kick and Jumping Knee (the third kick). Flurry is the builds' stone (brawler3.gd), its card new.
+const NODES := {
+	"vuppercut": {"name": "Uppercut", "path": "punch", "from": ["vstiffjab"], "at": [1.1, 4.25], "big": true,
+		"text": "Your third punch is the Jumping Uppercut: it throws what it hits into the air. (Uppercut or Flurry: only one.)"},
+	"vleapkick": {"name": "Leaping Kick", "path": "kick", "from": ["vswitchkick"], "at": [5.5, 4.25], "big": true,
+		"text": "Your third kick is the Leaping Spinning Kick: it flies at the enemy and lands on him. (Leaping Kick or Jumping Knee: only one.)"},
+	"vjumpknee": {"name": "Jumping Knee", "path": "kick", "from": ["vswitchkick"], "at": [7.7, 4.25], "big": true,
+		"text": "Your third kick is the Jumping Knee, the heaviest kick you have. (Leaping Kick or Jumping Knee: only one.)"},
+}
+## (only one of each)
+const PAIRS := [["vuppercut", "vflurry"], ["vleapkick", "vjumpknee"]]
+## (what each third-hit stone makes the row's last hit)
+const THIRD := {"vuppercut": "uppercut", "vleapkick": "spinkickClose", "vjumpknee": "knee"}
+
+## (the TALENTS page's heading, "TALENTS: THREE GLOBES" today)
+const SHAPE := "punch, jump, kick"
+
+## His talents' cards with this on: "globe" taken out of their words (the draft's (c)).
+const TEXT := {
+	"vquickhands": "Your punches wind up 30% faster: a new row follows the last at once. (Quick Hands or Heavy Hands: only one.)",
+	"vflurry": "Your third punch is three very fast blows, each for 60% damage. (Uppercut or Flurry: only one.)",
+	"vknockdown": "Your third kick knocks enemies down: stunned for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses.",
+	"vlauncher": "Flying Hammerfist throws the enemies where you land into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
+	"vfirestarter": "Landing from a dodging jump makes your next hit the third of a row.",
+	"vmomentum": "A flying blow that lands makes your next hit the third of a row.",
+	"vfullset": "A jump straight after the third hit of a row: your flying blow deals 200% more damage and throws enemies back 3 tiles.",
+	"vhangtime": "You cannot be hurt in the air: every jump, every flying blow, and the Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
+	"vswitchkick": "HOLD right after a punch: the kick has a 50% shorter wind-up.",
+	"vcannonkick": "Your push kick (the second kick of a row) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
+}
