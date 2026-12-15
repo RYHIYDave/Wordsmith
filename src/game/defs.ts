@@ -2522,7 +2522,7 @@ export const QUIPS: {
     frenzied: ['More!', "Can't stop now.", 'Faster.'],
     guarding: ['Not today.', 'You missed.', 'Hold the line.'],
     // (Version 23.8: the city's words)
-    pulling: ['Come here.', 'Get over here.', 'Closer.'],
+    pulling: ['Come here.', 'Reeled in.', 'Closer.'],
     splitting: ['Pieces.', 'Split decision.', 'Share it out.'],
     hexing: ['Cursed.', 'Bad luck.', 'Hexed.'],
     stilling: ['Hold still.', 'Time out.', 'Slow down.'],
@@ -2568,7 +2568,7 @@ export const QUIPS: {
     shiver: ['Frozen stiff.', 'Chilled to the bone.', 'Snap freeze.'],
     sunder: ['Crack it open.', 'Down and broken.', 'Hit them while they reel.'],
     fervor: ['Feed the fire.', 'Hotter.', 'Keep it burning.'],
-    rimeward: ['Frosted over.', 'Ice to meet you.', 'Try again.'],
+    rimeward: ['Frosted over.', 'A cold reception.', 'Try again.'],
     implode: ['Come closer.', 'Everyone together.', 'Collapse.'],
   },
   /** By the attack that made the kill. */
@@ -2582,7 +2582,7 @@ export const QUIPS: {
     cleave: ['Split them.', 'Chop chop.'],
     axethrow: ['Catch.', 'It comes back.'],
     chop: ['Timber.', 'Down it comes.'],
-    smash: ['Flattened.', 'Hammer time.'],
+    smash: ['Flattened.', 'The hammer falls.'],
     quake: ['The ground answers.', 'Ground shaker.'],
     charge: ['Coming through.', 'Make way.'],
     shot: ['Bullseye.', 'Right on the mark.'],
