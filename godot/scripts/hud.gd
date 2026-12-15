@@ -496,6 +496,30 @@ func _arrow(x: float, y: float, c: Color) -> void:
 			_rect(x + rows[i][0] + pass_[0], y - k + pass_[1], rows[i][1] - rows[i][0] + 1, 1, pass_[2])
 
 
+## The same arrow on its side, its point at (x, y): pointing left (from the right of what it points at) or right (from its left).
+func _arrow_side(x: float, y: float, c: Color, to_left: bool) -> void:
+	var bob := roundf(absf(sin(_t * 5.0)) * 3.0)
+	var rows := [[0, 0], [-1, 1], [-2, 2], [-3, 3], [-1, 1], [-1, 1], [-1, 1]]
+	for pass_ in [[1.0, 1.0, P["ink"]], [0.0, 0.0, c]]:
+		for i in rows.size():
+			var k: float = i + 1 + bob
+			var xx: float = (x + k - 1.0) if to_left else (x - k)
+			_rect(xx + pass_[0], y + rows[i][0] + pass_[1], 1, rows[i][1] - rows[i][0] + 1, pass_[2])
+
+
+## (THUMBS CLEAR) LEVEL UP's and NEW TALENT's top under the INVENTORY button; while the first burn's lesson points up at INVENTORY
+## (guide.gd point 4), lower by the arrow's room, so that the arrow stands over neither button nor its words (at the right, with the
+## sides swapped, nothing is under INVENTORY's arrow).
+func _level_clear_y(right_side: bool) -> float:
+	if not right_side and main != null and int(main.guide.point) == 4:
+		return LEVEL_CLEAR_Y + 14.0
+	return LEVEL_CLEAR_Y
+
+
+## (for the checks: where the guide's arrow was drawn last, {to: its point, way}, game pixels; {} none)
+var arrow_at := {}
+
+
 ## The same arrow pointing up at (x, y) from under it (guide.gd point_arrow `up`).
 ## A dark ring all round it first, and a size bigger than the down arrow, so that it reads over the log's lines under the button.
 func _arrow_up(x: float, y: float, c: Color) -> void:
@@ -554,6 +578,7 @@ func _draw() -> void:
 		_globe(W - 20, gy, 14, hero.mana / maxf(1.0, hero.max_mana), T["mana"], T["manaHi"], T["edgeHi"])
 		_text("%d" % floori(hero.mana), W - 20, gy - 3, P["white"], {"align": "center", "font": "small", "shadow": ink})
 
+	arrow_at = {}
 	# ---- the flask (Q, or a press of it) ----
 	# (on touch everything a finger must hit is drawn larger: hud.ts `const ps = touch ? 26 : 20`)
 	var ps := 26.0 if main != null and main._touch != null and main._touch.on else 20.0
@@ -586,7 +611,19 @@ func _draw() -> void:
 			_rect(px, py + ps - 1, ps, 1, T["accent"])
 			_rect(px, py, 1, ps, T["accent"])
 			_rect(px + ps - 1, py, 1, ps, T["accent"])
-		_arrow(px + floorf(ps / 2.0), py - 9, T["accent"])
+		# (THUMBS CLEAR: the flask at the top, no room over it (the screen's edge, the place's name): the arrow on its side, from
+		# the side with room, the right of it, or its left with the sides swapped (the small map at its right))
+		if thumbs_clear:
+			var ay := py + floorf(ps / 2.0)
+			if sides_swapped:
+				_arrow_side(px - 1.0, ay, T["accent"], false)
+				arrow_at = {"to": Vector2(px - 1.0, ay), "way": "right"}
+			else:
+				_arrow_side(px + ps, ay, T["accent"], true)
+				arrow_at = {"to": Vector2(px + ps, ay), "way": "left"}
+		else:
+			_arrow(px + floorf(ps / 2.0), py - 9, T["accent"])
+			arrow_at = {"to": Vector2(px + floorf(ps / 2.0), py - 1), "way": "down"}
 	# (with a finger, no key on it, and no level over it: hud.ts `if (pd || !touch)`, `if (!touch)`)
 	# (with a controller, its button: X)
 	if _pad() or not _touching():
@@ -767,8 +804,9 @@ func _draw() -> void:
 			# (THUMBS CLEAR: out of the attack area, under the INVENTORY button that opens the same screen: thumbs.gd)
 			# (the sides swapped: the left is the attacks' side; at the right, under the small map and the pause button)
 			var lx0 := W - 4.0 - w if sides_swapped else 4.0
-			_level_button = Rect2(lx0, LEVEL_CLEAR_Y, w, pbh)
-			_button(lx0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
+			var ly0 := _level_clear_y(sides_swapped)
+			_level_button = Rect2(lx0, ly0, w, pbh)
+			_button(lx0, ly0, w, pbh, label, false, true, pulse)
 		else:
 			_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 			_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
@@ -779,8 +817,9 @@ func _draw() -> void:
 		var w := maxf(least_w, _width(label) + 12)
 		if thumbs_clear:
 			var tx0 := W - 4.0 - w if sides_swapped else 4.0
-			_talent_button = Rect2(tx0, LEVEL_CLEAR_Y, w, pbh)
-			_button(tx0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
+			var ty0 := _level_clear_y(sides_swapped)
+			_talent_button = Rect2(tx0, ty0, w, pbh)
+			_button(tx0, ty0, w, pbh, label, false, true, pulse)
 		else:
 			_talent_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 			_button(_talent_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
@@ -834,7 +873,10 @@ func _draw() -> void:
 			_rect(lx, btn_y + btn_h - 1, iw, 1, T["accent"])
 			_rect(lx, btn_y, 1, btn_h, T["accent"])
 			_rect(lx + iw - 1, btn_y, 1, btn_h, T["accent"])
-		_arrow_up(lx + floorf(iw / 2.0), btn_y + btn_h + 1, T["accent"])
+		# (THUMBS CLEAR: LEVEL UP or NEW TALENT under the button stand lower while this lesson is up, the arrow's room kept: LEVEL_CLEAR_Y)
+		var ax := lx + floorf(iw / 2.0)
+		_arrow_up(ax, btn_y + btn_h + 1, T["accent"])
+		arrow_at = {"to": Vector2(ax, btn_y + btn_h + 1), "way": "up"}
 	if lv_points > 0:
 		# (its rim cyan, breathing with the glow)
 		var rim := Color(T["accent"], 0.7 + 0.3 * sin(_t * 4.0))
