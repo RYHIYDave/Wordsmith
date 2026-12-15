@@ -91,15 +91,18 @@ static func way_home(depth: int, today: String) -> String:
 	return str(lines("wayHome")[0]) if on() and depth >= 11 and depth <= 15 else today
 
 
-## A save from before these lines: what the hero is already past counts as told (save.gd restore_run).
-static func said_before(loot) -> Dictionary:
+## A save from before these lines: what the hero is already past counts as told (save.gd restore_run). How far he is, from what
+## his run keeps: the errand given (loot.quest_given); floor 15 beaten, the way on to 16 his (main.way_depth, the save's "way");
+## floor 20 beaten, endless mode open to him (main.endless, the save's "endless": main.gd open_endless, as the last floor's way is
+## taken). (Not loot.cleared: it is the floors before the deepest he has gone INTO, so it stays 19 after floor 20 is beaten.)
+static func said_before(loot, main) -> Dictionary:
 	var s := {}
 	if loot.quest_given:
 		s["opening"] = true
 		s["cult"] = true
-	if int(loot.cleared) >= 15:
+	if int(main.way_depth) >= 16:
 		s["censorFall"] = true
-	if int(loot.cleared) >= 20:
+	if int(main.endless) > 0:
 		s["mothTop"] = true
 		s["mothFall"] = true
 		s["ending"] = true

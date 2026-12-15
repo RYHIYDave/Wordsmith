@@ -201,6 +201,7 @@ func run(main, hero, shots: String) -> void:
 				ei = i
 		var EN := SL.text("ending")
 		_line(_at(cl) >= 0 and _at(cl) < _at(EN) and _at(EN) < ei and EN == str(E[0]) + " " + str(E[1]), "8 the ending (one message): after '%s', before 'Endless mode is open...' (%s)" % [cl, tx])
+		_line(int(M.endless) >= 1, "8 floor 20 beaten: main.endless %d (the hero's 'floor 20 cleared'; loot.cleared reads %d)" % [M.endless, M.loot.cleared])
 		var w8 := await _watch([EN], 3.0)
 		_line((w8[0] as Array).is_empty(), "8 the ending: neither pushed off (most up together: %d)" % w8[1])
 		await _snap("08_ending.png")
@@ -256,9 +257,10 @@ func run(main, hero, shots: String) -> void:
 	# THE SAVE: what was said kept in the run; a save from before, what he is past counts as told
 	var run: Dictionary = Save.run_of(M)
 	_line(run.get("storySaid", []) is Array and (run["storySaid"] as Array).has("opening") and (run["storySaid"] as Array).has("ending"), "the run's save keeps what was said (%s)" % [run.get("storySaid")])
-	var old := {"quest_given": true, "cleared": 15}
-	var sb: Dictionary = SL.said_before(old)
+	var sb: Dictionary = SL.said_before({"quest_given": true}, {"way_depth": 16, "endless": 0})
 	_line(sb.has("opening") and sb.has("cult") and sb.has("censorFall") and not sb.has("mothTop"), "a save from before, past floor 15: told the opening, the cult and the Censor's, not the Moth's (%s)" % [sb.keys()])
+	var s20: Dictionary = SL.said_before({"quest_given": true}, {"way_depth": 16, "endless": 1})
+	_line(s20.has("mothTop") and s20.has("mothFall") and s20.has("ending"), "a save from before, floor 20 beaten (endless open): told the Moth's and the ending (%s)" % [s20.keys()])
 	print("STORYLINES: %d checks, %d wrong" % [n, bad.size()])
 	for b in bad:
 		print("  WRONG: ", b)

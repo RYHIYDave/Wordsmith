@@ -426,7 +426,7 @@ static func restore_run(main, s: Dictionary) -> void:
 		for k in s["storySaid"]:
 			loot.story_said[str(k)] = true
 	else:
-		loot.story_said = preload("res://scripts/story_lines.gd").said_before(loot)
+		loot.story_said = preload("res://scripts/story_lines.gd").said_before(loot, main)
 	loot.quest = "heart" if s.get("quest", "") == "heart" else ""
 	loot.furnace = str(s.get("furnace", "")) if s.get("furnace", "") in ["asked", "gear", "out", "done"] else ""
 	loot.meld = str(s.get("meld", "")) if s.get("meld", "") in ["stone", "open"] else ""

@@ -40,7 +40,8 @@ lines after floor 20 (entry 9) are not on this branch: the sound helper builds t
 Each check was run alone, with its own XDG_DATA_HOME. The last line of each:
 
 - `--only=storylines --storylines=1`, on 61c7cd54: `STORYLINES: 37 checks, 0 wrong`; again with entry 9 taken out (its four checks
-  gone with it), on the commit after f94cc221: `STORYLINES: 33 checks, 0 wrong`.
+  gone with it), on 5daea1c2: `STORYLINES: 33 checks, 0 wrong`; and with "floor 20 beaten" read from main.endless (two checks
+  more), on the commit after 5daea1c2: `STORYLINES: 35 checks, 0 wrong`, and `MUSTERQUEST: 47 checks, 0 wrong` (it restores saves).
 - `--only=questtalk`, on 61c7cd54: `QUESTTALK: 26 of 26 steps as they should be`.
 - `--only=musterquest`, on 61c7cd54: `MUSTERQUEST: 47 checks, 0 wrong`.
 - `--only=town`, on 61c7cd54: it prints the town's state and no count (`TOWN: place town gold 102 bag 1 ring true ...`); no
