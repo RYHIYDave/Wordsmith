@@ -5024,6 +5024,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (EVERY MELD ALONE WRITTEN OUT, and TWO MELDS ON ONE SIDE: --only=allmeldsdump, --only=twomelds; check_all_melds_dump.gd,
 	# check_two_melds.gd)
 	if _arg("only") in ["allmeldsdump", "twomelds"]: await _words_shots(hero, dir); get_tree().quit(); return
+	# (THE MELDS' THREE FAULTS: check_meld_faults.gd, on the words check's own pack; words.gd AVALANCHE_REACH, VAST_PART)
+	if _arg("only") == "meldfaults": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "charge":
 		await preload("res://scripts/check_charge.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6485,6 +6487,9 @@ func _words_shots(h: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "allmeldsdump":
 		await load("res://scripts/check_all_melds_dump.gd").new().run(self, h, dir)
+		return
+	if _arg("only") == "meldfaults":
+		await load("res://scripts/check_meld_faults.gd").new().run2(self, h, dir)
 		return
 	if _arg("only") == "twomelds":
 		await load("res://scripts/check_two_melds.gd").new().run(self, h, dir)
