@@ -4726,6 +4726,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_glows.gd").new().speech(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE TOWN AFTER FLOOR 20, speech.gd TOWN_AFTER_20: check_town_after_20.gd, --place=town)
+	if _arg("only") == "townafter20":
+		await preload("res://scripts/check_town_after_20.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "uniques":
 		await preload("res://scripts/check_glows.gd").new().uniques(self, hero, dir)
 		get_tree().quit()
