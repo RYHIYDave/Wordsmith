@@ -27,6 +27,8 @@ crawler the `centipede`, floor 6's boss `unfinished2`, and so on (the `*_REDRAW`
 |---|-----|-------------------|----------------------|---------------|-----------|---------|
 | 0 | Troll Chieftain (`warchief8`) | floor 9, side boss | back and front, every move | Known: his kilt is a stiff hoop off his hips, and his legs pass through it. Being mended on fix/chieftain-kilt, so nothing more here. | plain | 00_chieftain_kilt_known.png |
 | 1 | The Princess (`princess`) | floor 16, boss | front and back sides; rideForm, rideLeap, rideEnd (e.g. front/rideLeap/0, front/rideForm/28, back/rideLeap/20, front/rideEnd/14) | On her horse from in front or behind, her gown hangs straight down through the horse's body to the floor: she is drawn standing in the horse, not sitting on it. From the left and right sides (sideL, side) she sits properly. | plain | 01_princess_gown_through_horse.png |
+| 3 | The brutes' pack leader (`chief4`, the redrawn "chieftain") | floors 3 and 4, elite leading a pack | back, every move (e.g. back/walk/0, back/walk/8, back/swing/21) | The same stiff kilt of wooden strips as the Troll Chieftain's: from behind, a rigid block that stands out from one hip, with his leg passing behind and through it, instead of hanging round his waist. | plain from behind | 03_chief4_strip_kilt.png |
+| 4 | The brute (`brute4`, redrawn) | floors 1 and 10, champion; floors 3 and 4, in packs | back, every move (e.g. back/idle/0, back/walk/6, back/charge/2) | The same stiff strip kilt, smaller: from behind it sticks out from one hip as a block, his legs passing behind it. Probably the same make as #0 and #3, so likely mended the same way. | only close up (he is small) | 04_brute4_strip_kilt.png |
 | 2 | The Chained One (`chained`) | floor 3, boss | front/ball/40 to 50 | As he swings his ball over his head, the ball is drawn over his head and face, as if through them. | only close up | 02_chained_ball_over_head.png |
 
 ## Looked at and found clean
@@ -58,9 +60,74 @@ crawler the `centipede`, floor 6's boss `unfinished2`, and so on (the `*_REDRAW`
 
 The Princess's turned sides were looked at too, and are clean but for #1.
 
+**Champions, elites, and monsters that wear or carry something loose** (front and back, three frames of each move):
+- the Kingsguard knight (`kknight`);
+- the footman (`footman`);
+- the queen's guard (`qguard`);
+- the orderly (`orderly`);
+- the carter (`carter`);
+- the dredger (`dredger`);
+- the watch (`watch`);
+- the book warden (`bookwarden`);
+- the palace guard (`pguard`);
+- the quarry golem (`qgolem4`);
+- the royal shadow (`rshadow`);
+- the priest (`priest`);
+- the marksman (`marksman`);
+- the skeleton champion (`champion`);
+- the lesser fleshmancer (`minifm`);
+- the old pack leader (`chieftain`, not drawn with its switch on);
+- the flame key bearer (`keyflame`);
+- the cultist (`cultist`);
+- the archer (`archer`);
+- the shade (`shade`);
+- the dancer (`dancer`);
+- the lady (`lady`);
+- the order's men (`order`);
+- the reflection (`reflection`);
+- the royal shade (`rshade`);
+- the hushed (`hushed`);
+- the scribe (`scribe`);
+- the patient (`patient`);
+- the field hand (`fieldhand`);
+- the gardener (`gardener`);
+- the groom (`groom`);
+- the crossbowman (`xbow`);
+- the devil (`devil4`);
+- the wolf (`wolf4`);
+- the centipede (`centipede`);
+- the vulture (`vulture`);
+- the scorpion (`scorpion`);
+- the chanter (`chanter`);
+- the knife (`dagger`);
+- the drowned (`drowned`);
+- the firepot (`firepot`);
+- the boneward (`boneward`);
+- the skeleton (`skeleton`).
+
+**The rest of the monsters** (front and back):
+- the bat (`bat4`);
+- the bone golem (`golem`);
+- the deer (`deer`);
+- the hound (`hound`);
+- the rat (`rat`);
+- the swan (`swan`);
+- the spawn (`spawn4`);
+- the leech (`leech4`);
+- the inkling (`inkling4`);
+- the rubbling (`rubbling4`);
+- the mite (`mite`);
+- the hollow shape (`hshape`);
+- the palimpsest (`palimpsest`);
+- the beast (`beast`);
+- the wall climber (`climber8`);
+- the turnkey and his prisoner (`turnkey8`, `irons8`);
+- the breach's three (`breachfm`, `breachdead`, `breachgolem`);
+- `guardian` (in no floor's list).
+
 ## Not reached (in this order of worth)
 
 - The sides of the bosses above not named: the sheets are made (`clip_sheets.py`), but not looked at.
 - `keyflame`, `gking_1`, `gking_2`.
-- Champions and monsters that wear or carry something loose, then the rest of the monsters, the heroes and the companions:
-  see the next sections as they are added.
+- The turned sides (all but front and back) of every figure in groups 2 and 3.
+- The six heroes and the companions: see below if added.

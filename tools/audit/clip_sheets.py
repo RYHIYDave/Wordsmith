@@ -57,6 +57,10 @@ def main():
     lens = d["lens"]
     tb = d.get("trueBack")
     names = names_of(mdir, figure, opt.get("names")) or []
+    if "listsfile" in opt:
+        lf = json.load(open(opt["listsfile"]))
+        if figure in lf:
+            names = [l["name"] for l in lf[figure]["lists"]]
     nl = max(len(r) for r in lens)
     names = names + ["list%d" % k for k in range(len(names), nl)]
     side_names = EIGHT if len(lens) - (1 if tb is not None else 0) == 8 else FOUR if len(lens) - (1 if tb is not None else 0) == 4 else ["front", "back"]
