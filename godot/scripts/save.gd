@@ -68,6 +68,8 @@ static func run_of(main) -> Dictionary:
 		"gateDropped": loot.gate_dropped, "banner": loot.banner,
 		# (THE CITY TOWN'S MOMENTS: the words flown home over the camp; the hill stair unchained)
 		"wordsHome": loot.words_home, "hillStair": loot.hill_stair,
+		# (THE TOWN AFTER FLOOR 20: which of the town's four have said their new line to him, speech.gd)
+		"town20Said": loot.town20_said,
 		# (THE CITY TOWN'S OTHER FOUR MOMENTS: the spout, the oven, the shutters, the carts: city_more.gd)
 		"cityWater": loot.city_water, "cityOven": loot.city_oven, "cityShutters": loot.city_shutters, "cityCarts": loot.city_carts,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
@@ -408,6 +410,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.gate_dropped = s["gateDropped"] if s.get("gateDropped") is bool else main.way_depth >= 11
 	loot.banner = str(s["banner"]) if s.get("banner") is String and str(s["banner"]) in ["", "due", "down"] else ("down" if loot.cleared >= 11 or main.way_depth >= 12 else "")
 	loot.words_home = s.get("wordsHome", false) == true
+	loot.town20_said = (s.get("town20Said") as Array).filter(func(w): return w is String) if s.get("town20Said") is Array else []
 	loot.hill_stair = s.get("hillStair", false) == true
 	# (THE CITY TOWN'S OTHER FOUR MOMENTS, city_more.gd: a save from before them read by what it holds, so that no film is seen late:
 	# each "on" if he has been past its floor's boss, the carts hauled open if he has been into floor 11)

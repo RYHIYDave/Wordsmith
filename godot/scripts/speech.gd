@@ -43,6 +43,41 @@ var heard: Array = []
 ## gives a quest or takes it back, in a box over his head, as wide as TALK_W and up for as long as it takes to read (TALK_MIN, then
 ## TALK_PER a letter); the quest's own short line stands on the left of the screen (guide.gd quest_log, hud.gd). Off until his yes
 ## to pictures of it.
+## THE TOWN AFTER FLOOR 20 (his yes to the story's lines, 15 Dec 2026, by pop-up: “Yes, all 17 (Recommended)”): once THIS hero has
+## cleared floor 20 (loot.cleared 20 or more, or endless open to him), the first passing line each of the town's four says to him is
+## their new one (voices.json `townAfter20`, each in their own voice: town/<who>_6.ogg), once each, remembered in his own run
+## (loot.town20_said, saved as `town20Said`); after that it is one more among their lines, as likely as the others. Before floor 20,
+## and with the switch off, exactly as before. THE SWITCH, TOWN_AFTER_20: OFF until it has been heard (`--townafter20=1` or 0).
+static var TOWN_AFTER_20 := false
+static var _after20 = null
+
+
+static func after20_on() -> bool:
+	if _after20 == null:
+		_after20 = TOWN_AFTER_20
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--townafter20="):
+				_after20 = a.split("=", true, 1)[1] == "1"
+	return bool(_after20)
+
+
+## (for the checks: the switch set for this run)
+static func set_after20(on: bool) -> void:
+	_after20 = on
+
+
+## Whether the new line of `who` is to be had now: the switch on, this hero past floor 20, the line and its voice there.
+func _after20_line(who: String) -> String:
+	if not after20_on() or main == null or main.loot == null:
+		return ""
+	if int(main.loot.cleared) < 20 and int(main.endless) <= 0:
+		return ""
+	var line := str(V.get("townAfter20", {}).get(who, ""))
+	if line == "" or V.get("town", {}).get(who, {}).get(line) == null:
+		return ""
+	return line
+
+
 const TALK_W := 150.0
 const TALK_MIN := 4.0
 const TALK_PER := 0.06
@@ -240,6 +275,10 @@ func _tags() -> void:
 			_tag_said[who] = []
 		var said: Array = _tag_said[who]
 		var all: Array = T["lines"][who]
+		# (THE TOWN AFTER FLOOR 20: their new line first, once; then one more among theirs)
+		var new20 := _after20_line(who)
+		if new20 != "":
+			all = all + [new20]
 		var open: Array = all.filter(func(l): return not said.has(l))
 		if open.is_empty():
 			# (every line of theirs has been said: they may all be said again, but not the last one first)
@@ -249,6 +288,9 @@ func _tags() -> void:
 		if open.is_empty():
 			continue
 		var line: String = open.pick_random()
+		if new20 != "" and not main.loot.town20_said.has(who):
+			line = new20
+			main.loot.town20_said.append(who)
 		said.append(line)
 		_tag_at[who] = _run
 		_tag_all = _run
