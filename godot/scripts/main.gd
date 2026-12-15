@@ -4781,6 +4781,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_glows.gd").new().fxleft(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE THREE HERO LINES REPLACED, his pick of 15 Dec 2026: check_quips_three.gd)
+	if _arg("only") == "quipsthree":
+		await preload("res://scripts/check_quips_three.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "speech":
 		await preload("res://scripts/check_glows.gd").new().speech(self, hero, dir)
 		get_tree().quit()
