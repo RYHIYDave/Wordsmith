@@ -169,3 +169,27 @@ Each number is what the pack lost against the Strike with no word in it (1.00x).
 The numbers table has no row for this rule, so no row would change. The rule paragraph "A melded word is a Rank II word's worth
 (the Godot game, 22 Nov 2026)" (`docs/gameplay/RULEBOOK.md`, lines 278 to 281) would need one more sentence: "and never worth less
 than the better of its two words would be in its place". That change is yours to make.
+
+## The test's own wobble, Volatile, and the cards (added 15 Dec 2026)
+
+- **What `lost` counts that `lost8` does not.** `lost8` is what the six lost through the first eight Strikes. `lost` adds, for the
+  four still standing, everything after that: the two made to die (their deaths' own effects), the dodge, and six seconds of what
+  lingers (burning, poison, ground, a death's spread). That tail runs on timing and the game's own random draws, so it can wobble.
+  The three behind cases differed only there.
+- **Two OFF runs compared** (`meld_worth_off.tsv`, `meld_worth_off2.tsv`).
+  - Front: 1 of 143 cases moves by more than 2% in `lost` (Slowburn, 3.3%), and none in `lost8`.
+  - Behind: Static moves 27% between the two OFF runs by itself, and Splitting 2.8%. So the behind changes reported above were the
+    test's wobble, not the switch.
+  - The weak-meld counts are the same in both OFF runs: by `lost`, 103 weak and 32 more than a tenth under, falling to 7 and 2 with
+    the switch on. By `lost8` (steadier: no tail), 115 and 29 before, 6 and 2 after. The table above uses `lost`.
+- **Volatile in front: 265,368 lost against 1,368 for no word.** That is the test's doing, not the game's. The held pack is given a
+  life of 1,000,000 each (`main.gd W_LIFE`), and Volatile's burst is a share of the dead one's whole life (`hero.gd _explode`), so the
+  two deaths in the test blow up for hundreds of thousands. Its `lost8`, before any death, is 1,368, the same as no word.
+- **The cards, if you pick the floor.** A move's card lines are the `lines` that `words.gd resolve` writes as it works out each
+  figure (Splitting's line, for example, prints the copies' share the moment it is worked out). The floor runs after all of that,
+  so the lines keep the three-quarter figures.
+  - To show what the meld then does, the same floor would have to run first. That means the two tries with each word alone, then
+    each of the floor's figures (about 15, at about 20 places in `resolve` where they are worked out and written into a line) taken
+    at the better of the meld's and the word's before its line is written.
+  - It is a few hours' work, with a check that every card line's number equals the figure the hit uses. It uses the same floor, the
+    same tries and the same figures. Not built.
