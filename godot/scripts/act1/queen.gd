@@ -193,7 +193,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 func _any_ready(m, dist: float, hero) -> bool:
 	if m._cd > 0.0 or not hero.alive:
 		return false
-	if not (dist < 16.0 and m.mgr.sees(m.world, hero.world)):
+	if not (dist < 16.0 and m.sees_hero(hero)):
 		return false
 	for i in ACTS.size():
 		var a: Dictionary = ACTS[i]

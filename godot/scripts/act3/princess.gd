@@ -277,7 +277,7 @@ func _settle() -> void:
 func _ready_act(m, dist: float, hero) -> int:
 	if m._cd > 0.0 or cds.size() != ACTS.size():
 		return -1
-	var los: bool = dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = dist < 16.0 and m.sees_hero(hero)
 	for i in range(ACTS.size() - 1, -1, -1):
 		var a: Dictionary = ACTS[i]
 		# (BY HER PROFILE, her switch on: its near and far her entry's; else its own)
@@ -429,7 +429,7 @@ func _forced_idx(m) -> int:
 		return RIDE_I
 	if int(a1.get("lq", 0)) == 1:
 		var h = m.mgr.hero
-		if m.world.distance_to(h.world) <= float(fear_a(m, ACTS[0], "far")) and m.mgr.sees(m.world, h.world):
+		if m.world.distance_to(h.world) <= float(fear_a(m, ACTS[0], "far")) and m.sees_hero(h):
 			return LASH_I
 		a1["lq"] = 0
 		a1["ln"] = 0

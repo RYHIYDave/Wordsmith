@@ -194,7 +194,7 @@ func holds() -> bool:
 
 ## strikeInPlace: holding its ground, the biggest ready that he is in reach of, but the rush.
 func strike_in_place(m, hero, dist: float) -> bool:
-	if m._cd > 0.0 or not m.mgr.sees(m.world, hero.world):
+	if m._cd > 0.0 or not m.sees_hero(hero):
 		return false
 	for i in [I_SCOUR, I_SNAP]:
 		var a: Dictionary = ACTS[i]

@@ -123,7 +123,7 @@ func step(m, dt: float, hero) -> void:
 	m.state = "chase"
 	var to: Vector2 = hero.world - m.world
 	var dist := to.length()
-	var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	var want := _pick(m, dist, los, hero) if m._cd <= 0.0 and hero.alive else -1
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
 	var stop_at: float = fear("stopAt", GAIT["stopAt"])
@@ -269,7 +269,7 @@ func _end_back(m, hero) -> void:
 	act = null
 	_to("stand")
 	m._set_list("idle", true)
-	if hero == null or not hero.alive or not (hero.world.distance_to(m.world) < 16.0 and m.mgr.sees(m.world, hero.world)):
+	if hero == null or not hero.alive or not (hero.world.distance_to(m.world) < 16.0 and m.sees_hero(hero)):
 		return
 	if left > 0 and _clear_back(m, hero, 1):
 		_start_back(m, then, left, hero)
@@ -397,7 +397,7 @@ func _chain_ok(m, id: String, hero) -> int:
 		var dist: float = hero.world.distance_to(m.world)
 		if dist < float(fear_of(j, "near")) or dist > float(fear_of(j, "far")):
 			return -1
-		if not (dist < 16.0 and m.mgr.sees(m.world, hero.world)):
+		if not (dist < 16.0 and m.sees_hero(hero)):
 			return -1
 		if SHIFT.has(b["id"]) and not _clear(m, b, hero):
 			return -1

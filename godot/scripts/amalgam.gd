@@ -130,7 +130,7 @@ func step(m, dt: float, hero) -> void:
 	var to: Vector2 = hero.world - m.world
 	var dist := to.length()
 	# (bosses.ts step: it sees a hero within 16 tiles of it on a clear line)
-	var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	var forced := _forced(m)
 	var want := forced
 	if forced < 0 and m._cd <= 0.0 and hero.alive:
@@ -673,7 +673,7 @@ class Beast extends RefCounted:
 		m.state = "chase"
 		var to: Vector2 = hero.world - m.world
 		var dist := to.length()
-		var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
+		var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 		# (pickAct: its bite, when its wait is out and it sees a hero within 1.45 tiles)
 		var want: bool = hero.alive and m._cd <= 0.0 and los and dist <= BITE["far"]
 		if mode == "stand":
@@ -809,7 +809,7 @@ class Mite extends RefCounted:
 			m._set_list("idle")
 			return
 		# (game.ts updateMonsters: a monster sees a hero within 15 tiles of it on a clear line)
-		var los: bool = dist < 15.0 and m.mgr.sees(m.world, hero.world)
+		var los: bool = dist < 15.0 and m.sees_hero(hero)
 		if los and dist <= reach + HERO_R and m._cd <= 0.0:
 			# (startWindup: turned to him, its bite begun)
 			if dist > 0.01:

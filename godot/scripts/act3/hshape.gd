@@ -142,7 +142,7 @@ func forced(m) -> int:
 	# (circling: in reach of its rings and in sight; too close in, it grips as before)
 	var to: Vector2 = m.world - hero.world
 	var r := maxf(to.length(), 1e-6)
-	if r > float(CIRCLE["from"]) or r < float(CIRCLE["least"]) or not m.mgr.sees(m.world, hero.world):
+	if r > float(CIRCLE["from"]) or r < float(CIRCLE["least"]) or not m.sees_hero(hero):
 		return -1
 	m.face = -to / r
 	return IDS.find(glide_for(int(a1["side"]), m.face, r))
@@ -199,7 +199,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		var nr := maxf(now.length(), 1e-6)
 		m.face = -now / nr
 		# (its pictures: the glide for the way it goes round as its picture is turned, and its pace; another, the act ends)
-		var done: bool = glide_for(int(a1["side"]), m.face, nr) != id or nr > float(CIRCLE["from"]) + 0.5 or not m.mgr.sees(m.world, h)
+		var done: bool = glide_for(int(a1["side"]), m.face, nr) != id or nr > float(CIRCLE["from"]) + 0.5 or not m.sees_hero(m.mgr.hero)
 		# (on the near ring, after a while, and none of the swarm swooping just now: its swoop, begun where its last turn will end
 		# square before him)
 		if not done and int(a1["out"]) == 0 and nr <= float(CIRCLE["fast_ring"]) + 0.2:

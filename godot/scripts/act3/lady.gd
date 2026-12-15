@@ -71,7 +71,7 @@ func forced(m) -> int:
 		return -1
 	var to: Vector2 = h.world - m.world
 	var d := maxf(to.length(), 1e-6)
-	var sees: bool = m.mgr.sees(m.world, h.world)
+	var sees: bool = m.sees_hero(h)
 	# (her flash ready and he in its reach: it is made, not a glide)
 	if _flash_ready(m, d, sees) or not sees:
 		return -1
@@ -135,6 +135,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	var d1 := maxf(h.distance_to(m.world), 1e-6)
 	m.face = (h - m.world) / d1
 	# (another glide wanted, her flash ready in reach, or he out of her sight: this one ends)
-	var sees: bool = m.mgr.sees(m.world, h)
+	var sees: bool = m.sees_hero(m.mgr.hero)
 	if _flash_ready(m, d1, sees) or not sees or _wanted(m, d1) != id:
 		act["t"] = float(a["long"])

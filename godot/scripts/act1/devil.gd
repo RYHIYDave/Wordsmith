@@ -59,7 +59,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		slide(m, m.face * sp * dt)
 		gt += dt * sp / float(GAIT["pace"])
 		return true
-	if mode == "walk" and dist <= float(TWISTER["near"]) and m.mgr.sees(m.world, hero.world):
+	if mode == "walk" and dist <= float(TWISTER["near"]) and m.sees_hero(hero):
 		# (it has no feet: in its reach it stops where it is, not where its weave comes round, as a walker's must)
 		_to("stand")
 		return false

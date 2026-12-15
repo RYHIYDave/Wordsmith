@@ -60,7 +60,7 @@ func forced(m) -> int:
 	if int(a1["sunk"]) != 0 or float(a1["mcd"]) > 0.0 or not hero.alive:
 		return -1
 	var d: float = m.world.distance_to(hero.world)
-	if d < float(POOL["from"]) or d > float(POOL["to"]) or not m.mgr.sees(m.world, hero.world):
+	if d < float(POOL["from"]) or d > float(POOL["to"]) or not m.sees_hero(hero):
 		return -1
 	return I_MELT
 
@@ -96,7 +96,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	# A POOL OF INK, sliding along the floor toward the hero, the way the floor lets it
 	a1["pt"] = float(a1["pt"]) + dt
 	m.state = "chase"
-	var los: bool = dist < 2.5 and m.mgr.sees(m.world, hero.world)
+	var los: bool = dist < 2.5 and m.sees_hero(hero)
 	var v: Vector2 = (hero.world - m.world) / maxf(dist, 1e-6) if los else m.mgr.flow_dir(m.world)
 	var sp: float = float(POOL["speed"]) * m.slow()
 	var x0: Vector2 = m.world

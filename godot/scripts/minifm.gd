@@ -83,7 +83,7 @@ func step(m, dt: float, hero) -> void:
 	m.state = "chase"
 	var to: Vector2 = hero.world - m.world
 	var dist := to.length()
-	var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	var want := _pick(m, dist, los) if m._cd <= 0.0 and hero.alive else -1
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
 	var go: bool = hero.alive and want < 0 and (dist > GAIT["stopAt"] + GAIT["slack"] or (not los and dist > 1.2))

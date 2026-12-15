@@ -5602,6 +5602,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_gold_sinks.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (SMOKE FAIR: check_smoke_fair.gd; class_words.gd SMOKE_FAIR, thrown in the check; `--measure=1` the before-and-after)
+	if _arg("only") == "smokefair":
+		await preload("res://scripts/check_smoke_fair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RARE RUNES: check_rare_runes.gd)
 	if _arg("only") == "rarerunes":
 		await preload("res://scripts/check_rare_runes.gd").new().run(self, hero, dir)

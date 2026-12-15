@@ -671,6 +671,35 @@ func _target(at: Vector2, seek := -1.0):
 	return near
 
 
+## SMOKE FAIR (the launch audit's ten worst, 1; docs/audit/2026-12-15/smoke/): the card's rule asked by EVERY kind in the same place,
+## monster.gd sees_hero, the one question each kind asks whenever it picks or keeps him as its target or aims at him (the old kinds'
+## step, act1.gd's step and pick, every own-rules kind's own sight of him, the bosses' and their minions' scripts); and a monster
+## that has lost him to smoke does not stand still: it goes to where it last saw him (monster.gd lost_way), and once inside his
+## cloud it sees him, as the card says ("enemies outside it"). OFF: today's (only the old kinds ask, and stand still); `--smokefair=1`.
+static var SMOKE_FAIR := false
+static var _smoke_fair = null
+
+
+static func smoke_fair_on() -> bool:
+	if _smoke_fair == null:
+		_smoke_fair = SMOKE_FAIR
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--smokefair="):
+				_smoke_fair = a.split("=", true, 1)[1] == "1"
+	return bool(_smoke_fair)
+
+
+## (the checks: the switch thrown while the game runs)
+static func set_smoke_fair(v: bool) -> void:
+	_smoke_fair = v
+
+
+## THE ONE QUESTION (SMOKE FAIR): may `m` not target him just now, for his Smoking (smoked and beyond its sight, or he in a Smoke
+## Cloud and it outside)? A boss never loses him.
+static func cannot_target(m, hero) -> bool:
+	return hero != null and hero.get("_cw") != null and hero._cw.hidden_from(m)
+
+
 ## (monster.gd: whether `m` sees him to attack) Smoked, it has lost him beyond SMOKE.sight tiles; he in a Smoke Cloud, it outside
 ## it cannot target him. A boss never loses him to either.
 func hidden_from(m) -> bool:

@@ -59,7 +59,7 @@ func tick(m, _dt: float, dist: float, hero) -> bool:
 		return true
 	if dist > 0.01:
 		m.face = (hero.world - m.world) / dist
-	if m._cd <= 0.0 and dist <= FAR and hero.alive and m.mgr.sees(m.world, hero.world):
+	if m._cd <= 0.0 and dist <= FAR and hero.alive and m.sees_hero(hero):
 		start_act(m, ACTS, SHOT_I, hero)
 	return true
 

@@ -251,7 +251,7 @@ func _any_ready(m, dist: float, hero) -> bool:
 		return false
 	if m._cd > 0.0 or cds.size() != ACTS.size() or not hero.alive:
 		return false
-	var los: bool = dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = dist < 16.0 and m.sees_hero(hero)
 	for i in ACTS.size():
 		var a: Dictionary = ACTS[i]
 		if not a.get("forced", false) and cds[i] <= 0.0 and dist >= float(a["near"]) and dist <= float(a["far"]) and can(m, a, dist, los) and los:

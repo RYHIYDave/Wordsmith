@@ -136,7 +136,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			continue
 		# HE LANDS: he may stop here (a close due, a stare, his blow), else his way for the next bound
 		a1["bounds"] = int(a1["bounds"]) + 1
-		var sees: bool = m.mgr.sees(m.world, hero.world)
+		var sees: bool = m.sees_hero(hero)
 		if _close_due(m) >= 0:
 			return _stop(m)
 		if int(a1["bounds"]) >= int(a1["stareAt"]):
@@ -487,7 +487,7 @@ func _bound9(m, hero) -> void:
 	var in_out := (out_of(px, py, k) - float(a1["way"])) * 1.6
 	var goal := tang + spin * in_out
 	# (his blow ready: at the hero)
-	var ready: bool = m._cd <= 0.4 and m.mgr.sees(m.world, h)
+	var ready: bool = m._cd <= 0.4 and m.sees_hero(m.mgr.hero)
 	if ready:
 		goal = atan2(h.y - m.world.y, h.x - m.world.x)
 	var cut := spin * (1.1 + 0.6 * randf()) if not ready and randf() > 0.82 else 0.0

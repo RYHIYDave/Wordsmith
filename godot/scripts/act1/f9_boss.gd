@@ -132,7 +132,7 @@ func square_up(m, dt: float, hero, near: float, far: float, pace: float) -> bool
 		a1["sqRest"] = maxf(0.0, float(a1["sqRest"]) - dt)
 		return false
 	var d: Vector2 = hero.world - m.world
-	if d.length() > far + 2.0 or not m.mgr.sees(m.world, hero.world):
+	if d.length() > far + 2.0 or not m.sees_hero(hero):
 		a1["sq"] = 0.0
 		return false
 	var k := Stoker.nearest_frame(d)

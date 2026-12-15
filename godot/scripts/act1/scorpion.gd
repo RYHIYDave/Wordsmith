@@ -89,7 +89,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	a1["dash"] = -1
 	# (standing, its spit ready and he too near for it: it darts back first)
 	var spit: Dictionary = ACTS[1]
-	if mode == "stand" and m._cd <= 0.0 and cds.size() > 1 and cds[1] <= 0.0 and dist < float(spit["near"]) and m.mgr.sees(m.world, hero.world):
+	if mode == "stand" and m._cd <= 0.0 and cds.size() > 1 and cds[1] <= 0.0 and dist < float(spit["near"]) and m.sees_hero(hero):
 		var n := dist if dist > 0.0 else 1.0
 		a1["bx"] = (m.world.x - hero.world.x) / n
 		a1["by"] = (m.world.y - hero.world.y) / n

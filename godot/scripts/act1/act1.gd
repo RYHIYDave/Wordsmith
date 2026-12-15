@@ -183,7 +183,7 @@ func step(m, dt: float, hero) -> void:
 		_step_act(m, A, dt, hero)
 		return
 	m.state = "chase"
-	var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	var f := forced(m)
 	var want := f if f >= 0 else (_pick(m, A, dist, los) if m._cd <= 0.0 and hero.alive else -1)
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
@@ -207,6 +207,9 @@ func step(m, dt: float, hero) -> void:
 	var v := Vector2.ZERO
 	if dist > 0.01:
 		v = to / dist if dist < 2.5 and los else m.mgr.flow_dir(m.world)
+		# (SMOKE FAIR, class_words.gd: lost to his smoke, it goes to where it last saw him, and waits there: monster.gd lost_way)
+		if not los and m.cw_lost:
+			v = m.lost_way()
 	if mode != "halt" and v != Vector2.ZERO:
 		m.face = v
 	slide(m, m.face * sp * dt)
@@ -324,7 +327,7 @@ func _end(m, a: Dictionary, hero) -> void:
 		if fear_id(A[j]) != ch or cds[j] > 0.0:
 			continue
 		var dist: float = hero.world.distance_to(m.world)
-		if dist < float(fear_a(m, A[j], "near")) or dist > float(fear_a(m, A[j], "far")) or not m.mgr.sees(m.world, hero.world):
+		if dist < float(fear_a(m, A[j], "near")) or dist > float(fear_a(m, A[j], "far")) or not m.sees_hero(hero):
 			return
 		if can(m, A[j], dist, true):
 			start_act(m, A, j, hero)

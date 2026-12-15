@@ -63,7 +63,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if int(a1.get("go", 0)) == 0:
 		if _struck < 0.5:
 			call_up(0.0)
-		elif dist <= float(RISE["pass"]) and m.mgr.sees(m.world, hero.world):
+		elif dist <= float(RISE["pass"]) and m.sees_hero(hero):
 			call_up(m.own_seed * float(RISE["most"]))
 		else:
 			return true

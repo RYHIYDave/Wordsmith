@@ -197,7 +197,7 @@ func step(m, dt: float, hero) -> void:
 	m.state = "chase"
 	var to: Vector2 = hero.world - m.world
 	var dist := to.length()
-	var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	# (a chain to break comes before whatever else he would do, and waits for nothing)
 	var want := _forced(m)
 	if want < 0 and m._cd <= 0.0 and hero.alive:
@@ -546,7 +546,7 @@ func _chain_ok(m, id: String, hero) -> int:
 		var dist: float = hero.world.distance_to(m.world)
 		if dist < b["near"] or dist > b["far"]:
 			return -1
-		if not (dist < 16.0 and m.mgr.sees(m.world, hero.world)):
+		if not (dist < 16.0 and m.sees_hero(hero)):
 			return -1
 		return j
 	return -1
