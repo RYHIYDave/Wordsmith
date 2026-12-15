@@ -4786,6 +4786,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_quips_three.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (ENDLESS MODE OPENS, AND THE FOREMAN'S SLAB, HEARD, sfx.gd ENDLESS_SPLASH_SOUND: check_endless_splash_sound.gd, --place=floor6)
+	if _arg("only") == "endlesssplashsound":
+		await preload("res://scripts/check_endless_splash_sound.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "speech":
 		await preload("res://scripts/check_glows.gd").new().speech(self, hero, dir)
 		get_tree().quit()
