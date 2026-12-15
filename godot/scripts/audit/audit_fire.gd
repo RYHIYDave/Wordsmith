@@ -1,13 +1,20 @@
-## THE FURNACE'S FIRE TRIED (audit only): `--only=auditfire --cls=<class> --shots=<dir> [--fhlay=floor3v4,floor3v4_n1]`.
-## Floor 3, the furnace burning, the gear not taken, FURNACE_HOLD off. The hero stands at the fire in the Chained One's gateway
-## and uses each move that carries him (the swipe move, the plain roll, the attack and the hold move) aimed across it at
-## three angles. A line a try: FIRE <class> <laying> <move> <angle>: CROSSED or HELD, where he ends.
+## THE FURNACE'S FIRE TRIED (audit only): `--only=auditfire --cls=<class> --shots=<dir> [--fhlay=...] [--firewall=0|1] [--angs=..]
+## [--arms=1] [--after=0] [--pic=1]`. Floor 3, the furnace burning, the gear not taken. The hero stands at the fire in the Chained
+## One's gateway and uses each move that carries him (the swipe move, the plain roll, the attack and the hold move) aimed across it,
+## each try fresh. A line a try: FIRE <class> <laying> <move> <angle>: CROSSED or held, where he ends, whether he may stand there.
+## Then the fire's tiles asked as the game asks them (walk, shut, sight, a shot's flight), whether the boss sees him through it; and
+## with --after: the crank turned, the same moves again, and the same questions.
 extends RefCounted
+
+const Furnace := preload("res://scripts/furnace.gd")
 
 var M
 var h
 var dir := ""
-var shots := 0
+var cls := ""
+var n := 0
+var crossed_n := 0
+var bad_end := 0
 
 
 func _run(secs: float) -> void:
@@ -20,7 +27,6 @@ func _run(secs: float) -> void:
 		M.loot.offer = ""
 
 
-## The tiles he can walk to from `from` (four ways, the walk grid as it is now).
 func _flood(from: Vector2) -> Dictionary:
 	var map = M.map
 	var w: int = map.w
@@ -32,23 +38,75 @@ func _flood(from: Vector2) -> Dictionary:
 		var c: Vector2i = q[i]
 		i += 1
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var n: Vector2i = c + d
-			if n.x < 0 or n.y < 0 or n.x >= w or n.y >= map.h or seen.has(n):
+			var nn: Vector2i = c + d
+			if nn.x < 0 or nn.y < 0 or nn.x >= w or nn.y >= map.h or seen.has(nn):
 				continue
-			if map.walkable(n.x, n.y):
-				seen[n] = true
-				q.append(n)
+			if map.walkable(nn.x, nn.y):
+				seen[nn] = true
+				q.append(nn)
 	return seen
 
 
-func _kill_all_but_boss() -> void:
-	for o in M._monsters.list.duplicate():
-		if is_instance_valid(o) and not o.boss:
-			M._monsters.list.erase(o)
-			o.queue_free()
-	for o in M._monsters.list:
-		if is_instance_valid(o):
-			o.state = "sleep"
+func _fresh() -> void:
+	h._act = ""
+	h._lunge_cd = 0.0
+	if h.kit != null:
+		h.kit.cd = [0.0, 0.0, 0.0]
+		if h.kit.get("channel") != null:
+			h.kit.channel = {}
+	if h.roll != null:
+		h.roll.cd = 0.0
+
+
+## One move tried from `best` the way `way`; true if he ended on the far side.
+func _try(lay: String, mv: String, ang: float, best: Vector2, way: Vector2, near_side: Dictionary, tag: String) -> bool:
+	h.world = best
+	h._place()
+	h.face = way
+	_fresh()
+	await _run(1.2)
+	_fresh()
+	h.world = best
+	h._place()
+	h.face = way
+	var from: Vector2 = h.world
+	match mv:
+		"swipe":
+			h.auto_lunge = best + way * 6.0
+		"roll":
+			h.auto_roll = best + way * 3.0
+		"hold":
+			h.auto_whirl = true
+	var t := 0.0
+	while t < 1.6:
+		if mv == "attack":
+			h.auto_attack = true
+			h.face = way
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.life = h.max_life
+	var end: Vector2 = h.world
+	var crossed: bool = not near_side.has(Vector2i(floori(end.x), floori(end.y)))
+	var stands: bool = M.map.fits(end.x, end.y, h.RADIUS)
+	n += 1
+	if crossed:
+		crossed_n += 1
+	if not stands:
+		bad_end += 1
+	print("FIRE %s %s%s %s %+d: %s, from %s to %s (moved %.2f), may stand there %s" % [cls, lay, tag, mv, int(ang), "CROSSED" if crossed else "held",
+		from, end, from.distance_to(end), stands])
+	return crossed
+
+
+func _arms(w: String) -> void:
+	h.weapon = w
+	if w == "greatsword":
+		h.loadout.form_moves = ["strike", "whirl", "leap"]
+		h.kit = null
+	else:
+		h.loadout.form_moves = preload("res://scripts/words.gd").data()["warriorKits"][w]
+		h.kit = load("res://scripts/heroes/warrior_arms.gd").new(h, w)
+	h.loadout.refresh()
 
 
 func run(main, hero, out: String) -> void:
@@ -62,13 +120,18 @@ func run(main, hero, out: String) -> void:
 	M.loot.word_tried = true
 	M.loot.ring_lit = true
 	M.loot.derive()
-	var cls: String = M._arg("cls")
-	var lays: Array = ["floor3v4", "floor3v4_n1"]
+	cls = M._arg("cls")
+	var lays: Array = ["floor3v4", "floor3v4_n1", "floor3v4_n2", "floor3v4_n3"]
 	if M._arg("fhlay") != "":
 		lays = Array(M._arg("fhlay").split(","))
+	var angs: Array = [-35.0, 0.0, 35.0]
+	if M._arg("angs") != "":
+		angs = Array(M._arg("angs").split(",")).map(func(a): return float(a))
+	var kits: Array = [""]
+	if M._arg("arms") == "1" and cls == "warrior":
+		kits = ["greatsword", "battleaxe", "warhammer"]
+	print("FIRE %s: FIRE_WALL %s" % [cls, Furnace.FIRE_WALL])
 	var NF = preload("res://scripts/new_floor.gd")
-	var crossed_any := 0
-	var n := 0
 	for lay in lays:
 		M.loot.furnace = "asked"
 		NF.on = true
@@ -78,7 +141,10 @@ func run(main, hero, out: String) -> void:
 		M.visit_keep = {"place": "floor3", "seed": 1, "layout": lay}
 		await M.go_to("floor3", "down")
 		await _run(1.0)
-		_kill_all_but_boss()
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o) and not o.boss:
+				M._monsters.list.erase(o)
+				o.queue_free()
 		if M._hud != null:
 			M._hud.floor_card = {}
 		var F = M.furnace
@@ -91,12 +157,11 @@ func run(main, hero, out: String) -> void:
 			if is_instance_valid(o) and o.boss:
 				boss = o
 		var btile := Vector2i(floori(boss.world.x), floori(boss.world.y))
-		# (his side of the fire: the floor beside it from which the boss cannot be walked to)
 		var near_side := {}
 		for dy in range(-3, 4):
 			for dx in range(-3, 4):
 				var c := Vector2i(floori(mid.x) + dx, floori(mid.y) + dy)
-				if not M.map.walkable(c.x, c.y) or near_side.has(c):
+				if not M.map.walkable(c.x, c.y):
 					continue
 				var fl := _flood(Vector2(c.x + 0.5, c.y + 0.5))
 				if not fl.has(btile):
@@ -104,101 +169,48 @@ func run(main, hero, out: String) -> void:
 					break
 			if not near_side.is_empty():
 				break
-		# (the fire's tiles: unwalkable on the walk grid while it burns)
-		var fire_walk: Array = []
-		for t in F._door["tiles"]:
-			fire_walk.append(int(M.map.walk[int(t)]))
-		# (where he stands: the floor tile on his side nearest the fire's middle, and the way across, toward the boss's side)
 		var best := Vector2.INF
 		for k in near_side:
-			var c := Vector2(k.x + 0.5, k.y + 0.5)
-			if best == Vector2.INF or c.distance_to(mid) < best.distance_to(mid):
-				best = c
+			var cc := Vector2(k.x + 0.5, k.y + 0.5)
+			if best == Vector2.INF or cc.distance_to(mid) < best.distance_to(mid):
+				best = cc
 		var across: Vector2 = (mid - best).normalized()
-		print("FIRE %s %s: the fire's %d tiles on the walk grid %s; sight through it %s; he stands at %s, the fire's middle %s, the boss at %s (on his side: %s)" % [
-			cls, lay, fire_walk.size(), fire_walk, M._monsters.sees(best, mid + across * 2.0), best, mid, boss.world if boss else "-",
-			near_side.has(Vector2i(floori(boss.world.x), floori(boss.world.y))) if boss else "-"])
-		for mv in ["swipe", "roll", "attack", "hold"]:
-			for ang in (Array(M._arg("angs").split(",")).map(func(a): return float(a)) if M._arg("angs") != "" else [-35.0, 0.0, 35.0]):
-				var way := across.rotated(deg_to_rad(ang))
-				h.world = best
-				h._place()
-				h.face = way
-				h._lunge_cd = 0.0
-				if h.roll != null:
-					h.roll.cd = 0.0
-				await _run(1.5)
-				h._act = ""
-				h._lunge_cd = 0.0
-				if h.kit != null:
-					h.kit.cd = [0.0, 0.0, 0.0]
-				if h.roll != null:
-					h.roll.cd = 0.0
-				h.world = best
-				h._place()
-				h.face = way
-				var from: Vector2 = h.world
-				var far := best + way * 6.0
-				match mv:
-					"swipe":
-						h.auto_lunge = far
-					"roll":
-						h.auto_roll = best + way * 3.0
-					"attack":
-						pass
-					"hold":
-						h.auto_whirl = true
-				var t := 0.0
-				while t < 1.6:
-					if mv == "attack":
-						h.auto_attack = true
-						h.face = way
-					await M.get_tree().process_frame
-					t += M.get_process_delta_time()
-					h.life = h.max_life
-				var end: Vector2 = h.world
-				var tile := Vector2i(floori(end.x), floori(end.y))
-				var crossed: bool = not near_side.has(tile)
-				n += 1
-				if crossed:
-					crossed_any += 1
-				print("FIRE %s %s %s %+d: %s, from %s to %s (moved %.2f tiles)" % [cls, lay, mv, int(ang), "CROSSED" if crossed else "held", from, end, from.distance_to(end)])
-				if crossed and shots < 1 and dir != "":
-					shots += 1
-					await _run(0.2)
-					await M._snap("%s/fire_%s_%s_%s.png" % [dir, cls, lay, mv])
-				if crossed and boss != null and lay == lays[0] and mv != "attack" and M._arg("after") != "0":
-					# (and then: can he reach the boss, free him, kill him, and is the way on open to him?)
-					var far_side := _flood(h.world)
-					var reach_boss: bool = far_side.has(Vector2i(floori(boss.world.x), floori(boss.world.y))) or h.world.distance_to(boss.world) < 3.0
-					var cr = M.get("chained_rare")
-					var freed := false
-					if cr != null and is_instance_valid(cr):
-						h.world = M._spot_near(boss.world, 1.6, h.world)
-						h._place()
-						await _run(0.3)
-						cr.unchain()
-						await _run(1.0)
-						freed = int(boss.chained) == 2
-					boss.waits = false
-					boss._take(1e9, "phys", false, false, [], false, false)
-					await _run(8.0)
-					var ways = M.get("ways")
-					var open: bool = ways != null and ways.state == "open"
-					var reach_way := false
-					if open:
-						var wt: Array = ways._way_tiles()
-						var fs2 := _flood(h.world)
-						for i2 in wt:
-							for d2 in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-								if fs2.has(Vector2i(int(i2) % M.map.w, int(i2) / M.map.w) + d2):
-									reach_way = true
-					print("FIRE %s %s AFTER %s: the boss walked to from where he landed %s; freed %s; dead %s; the door open %s; the door walked to %s; the quest '%s'" % [
-						cls, lay, mv, reach_boss, freed, boss.dead, open, reach_way, M.loot.furnace])
-					return_summary(cls, n, crossed_any)
-					return
-	return_summary(cls, n, crossed_any)
-
-
-func return_summary(cls: String, n: int, c: int) -> void:
-	print("FIRE %s DONE: %d tries, %d crossed" % [cls, n, c])
+		var beyond := mid + across * 2.0
+		var ts: Array = F._door["tiles"]
+		var t0: int = int(ts[ts.size() / 2])
+		var tx: int = t0 % int(M.map.w)
+		var ty: int = t0 / int(M.map.w)
+		print("FIRE %s %s: the gateway a '%s' door; its tiles walk %s shut %s; sight through %s; a shot flies in it %s; the hero's shot clear in it %s; the boss sees him %s" % [
+			cls, lay, F._door.get("kind", "?"), ts.map(func(i): return int(M.map.walk[int(i)])), ts.map(func(i): return int(M.map.shut[int(i)])),
+			M._monsters.sees(best, beyond), M.map.flies(tx + 0.5, ty + 0.5, 0.1), h.shot_clear(tx + 0.5, ty + 0.5), M._monsters.sees(boss.world, best)])
+		if M._arg("pic") == "1" and dir != "":
+			h.world = best - across * 2.0
+			h._place()
+			await _run(1.0)
+			await M._snap("%s/fire_%s_wall%s.png" % [dir, lay, "on" if Furnace.FIRE_WALL else "off"])
+		for kit in kits:
+			if kit != "":
+				_arms(kit)
+			for mv in ["swipe", "roll", "attack", "hold"]:
+				for ang in angs:
+					await _try(lay, mv, ang, best, across.rotated(deg_to_rad(ang)), near_side, ("/" + kit) if kit != "" else "")
+		if M._arg("after") == "1":
+			# (the crank turned: the fire out, the gateway as it was)
+			F.step = "out"
+			F.turned = Furnace.FIRE_GONE + 0.1
+			await _run(0.5)
+			print("FIRE %s %s OUT: gone %s; its tiles walk %s shut %s; sight through %s; a shot flies in it %s" % [cls, lay, F.gone,
+				ts.map(func(i): return int(M.map.walk[int(i)])), ts.map(func(i): return int(M.map.shut[int(i)])),
+				M._monsters.sees(best, beyond), M.map.flies(tx + 0.5, ty + 0.5, 0.1)])
+			# (and walked through)
+			h.world = best
+			h._place()
+			var t := 0.0
+			while t < 3.0:
+				h._slide(across * 4.6 / 30.0)
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			var walked: bool = not near_side.has(Vector2i(floori(h.world.x), floori(h.world.y)))
+			var crossed := await _try(lay, "swipe", 0.0, best, across, near_side, " OUT")
+			print("FIRE %s %s OUT: walked through %s; leapt through %s" % [cls, lay, walked, crossed])
+	print("FIRE %s DONE: %d tries, %d crossed, %d ended where he may not stand" % [cls, n, crossed_n, bad_end])

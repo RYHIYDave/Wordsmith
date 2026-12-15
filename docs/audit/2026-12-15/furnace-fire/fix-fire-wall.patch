@@ -1,0 +1,76 @@
+From 778a4fe4688428faaed00721ced29b34c20c7d2b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 18:27:28 +0000
+Subject: [PATCH] Floor 3: the furnace's fire is a wall to everything while it
+ burns (FIRE_WALL, on)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+His words, 15 Dec 2026: “Just make it an invisible wall it's such an easy fix”. While the furnace burns,
+furnace.gd _bar now also shuts the gateway's tiles (floor_map.gd shut, as a shut door's are). Nothing
+walks, sees, is shot, leaps or blinks through them (open_at, sight_at, flies, passable; monsters.gd
+sees; hero.gd _begin_lunge and heroes/kit.gd _reach_point need sight), and no monster comes through.
+Nothing new is drawn. When the fire goes out (the crank turned, furnace.gd `gone`), each tile's shut
+goes back to what it was, so the gateway is as before. `--firewall=0` (main.gd _arg) gives the fire as
+it was, sight passing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+---
+ godot/scripts/furnace.gd | 20 ++++++++++++++++++--
+ godot/scripts/main.gd    |  3 +++
+ 2 files changed, 21 insertions(+), 2 deletions(-)
+
+diff --git a/godot/scripts/furnace.gd b/godot/scripts/furnace.gd
+index 80b12742d..b18918f06 100644
+--- a/godot/scripts/furnace.gd
++++ b/godot/scripts/furnace.gd
+@@ -86,12 +86,28 @@ func _ready() -> void:
+ 		monsters.quest_item.connect(_taken)
+ 
+ 
+-## The Chained One's gateway barred by the furnace's fire, or open again (furnaceBar): not to be walked through; sight passes.
++## The Chained One's gateway barred by the furnace's fire, or open again (furnaceBar): not to be walked through.
++## THE FIRE A WALL (his words, 15 Dec 2026, asked whether the fire should stop a leap: “Just make it an invisible wall it's such an
++## easy fix”): while it burns, its tiles are also shut (floor_map.gd shut, as a shut door's): nothing walks, sees, is shot, leaps or
++## blinks through it (FloorMap.open_at, sight_at, flies, passable; monsters.gd sees; hero.gd _begin_lunge, heroes/kit.gd
++## _reach_point), and no monster comes through. Nothing is drawn otherwise: the fire is what is seen. Put out, each tile's shut is
++## what it was before the fire (a shut door's own), at once. `FIRE_WALL := false`: the fire as it was, sight passing.
++static var FIRE_WALL := true
++var _shut_was := {}
+ func _bar(on: bool) -> void:
+ 	if _door.is_empty():
+ 		return
+ 	for t in _door["tiles"]:
+-		map.walk[int(t)] = 0 if on else 1
++		var i := int(t)
++		map.walk[i] = 0 if on else 1
++		if on and FIRE_WALL:
++			if not _shut_was.has(i):
++				_shut_was[i] = int(map.shut[i])
++			map.shut[i] = 1
++		elif not on and _shut_was.has(i):
++			map.shut[i] = int(_shut_was[i])
++	if not on:
++		_shut_was = {}
+ 
+ 
+ ## The crank's gear, taken up where the Stoker fell (furnaceGearTaken).
+diff --git a/godot/scripts/main.gd b/godot/scripts/main.gd
+index d1aa4e32c..e44413210 100644
+--- a/godot/scripts/main.gd
++++ b/godot/scripts/main.gd
+@@ -1402,6 +1402,9 @@ func _ready() -> void:
+ 	# (QUEST ITEMS IN THEIR OWN GREEN, quest_look.gd QUEST_ITEM_LOOK, off: `--questlook=1` turns it on for a run)
+ 	if _arg("questlook") != "":
+ 		preload("res://scripts/quest_look.gd").QUEST_ITEM_LOOK = _arg("questlook") == "1"
++	# (FLOOR 3'S FIRE A WALL, furnace.gd FIRE_WALL, on at his word of 15 Dec 2026: `--firewall=0` the fire as it was, sight passing)
++	if _arg("firewall") != "":
++		preload("res://scripts/furnace.gd").FIRE_WALL = _arg("firewall") == "1"
+ 	# (QUEST PIECES NOT LEFT BEHIND, quest_guard.gd QUEST_PIECE_GUARD, ON at his yes, 10 Dec 2026: `--questguard=0` turns it off for a run)
+ 	if _arg("questguard") != "":
+ 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
+-- 
+2.43.0
+
