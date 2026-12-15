@@ -272,4 +272,16 @@ Film strips:
   fast blows go again), Leaping Kick, Jumping Knee as the third hit; Knockdown on the third kick; Fire Starter and Momentum make
   the next hit the row's third; The Full Set on a jump straight after the row's third hit; Quick Hands a punch's wind-up 30%
   shorter; Switch Kick on any kick straight after a punch. The rest as they were.
-- Not built yet: the uniques, a saved Brawler's points, the held copy of Charging.
+- The pieces (`heroes/brawler5.gd` CARDS; `inventory.gd` does_of; `heroes/brawler.gd` fin_reps):
+  - The Fourth Globe doubles Finisher: with Finisher in front of an attack, the row's last hit lands three times (the hit and two
+    repeats, each at 70%); with of Finishing behind, that hit 80% harder (40% doubled); on an attack without Finisher, nothing,
+    and its card says so. "If you're tapping continuously": a row only ends on its third hit while he keeps pressing (a pause
+    begins it again), so every row he finishes counts.
+  - Its name is still his. Proposed (its picture is a wrapped fist with four bright beads over the knuckles): **The Encore**,
+    **The Hat Trick**, **Counting Beads**.
+  - The Last Round: a swipe straight after the row's last hit spends no jump.
+- A saved Brawler (`heroes/brawler5.gd` mend_save, from `main.gd` as a save is read back; `save.gd` writes `b5Mended`): once, his
+  talents handed back (his points come back to spend) and he is told so in town (a placeholder line, MENDED, for the story lane);
+  all the Charging he holds, spare or set, taken, and one Finisher in its place, set where the first Charging was set (else among
+  his words). Never again once the save says `b5Mended`.
+- Not built yet: Finisher on the other five heroes (beyond the Warrior's Strike, checked) and on monsters, checked.

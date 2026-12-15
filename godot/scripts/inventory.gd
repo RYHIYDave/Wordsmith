@@ -40,6 +40,7 @@ extends Control
 ## (THE BRAWLER'S BUILDS: The Last Round's card)
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
+const BRAWLER5 := preload("res://scripts/heroes/brawler5.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
 
@@ -2685,6 +2686,9 @@ func _draw_flash() -> void:
 
 ## What a unique does, its card's lines (THE BRAWLER'S BUILDS: The Last Round's as it works now, heroes/brawler3.gd).
 static func does_of(it: Dictionary) -> Array:
+	# (THE BRAWLER'S COMBOS: his pieces' cards without globes, heroes/brawler5.gd)
+	if BRAWLER5.on() and BRAWLER5.CARDS.has(str(it.get("unique", ""))):
+		return [BRAWLER5.CARDS[str(it["unique"])]]
 	# (THE GLOBE COMBO: his pieces' cards as the globes fill now, heroes/brawler4.gd)
 	if BRAWLER4.on and BRAWLER4.CARDS.has(str(it.get("unique", ""))) and (str(it["unique"]) != "lastround" or BRAWLER3.on):
 		return [BRAWLER4.CARDS[str(it["unique"])]]

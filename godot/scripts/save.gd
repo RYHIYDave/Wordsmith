@@ -125,6 +125,9 @@ static func run_of(main) -> Dictionary:
 		run["talents"] = h.talents.duplicate()
 	if not h.picks.is_empty():
 		run["picks"] = h.picks.duplicate()
+	# (THE BRAWLER'S COMBOS: his save mended once, heroes/brawler5.gd mend_save)
+	if h.cls == "brawler" and preload("res://scripts/heroes/brawler5.gd").on():
+		run["b5Mended"] = true
 	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: the Armourer's and the Mystic's shelves as they stand, what he bought gone, and
 	# when they were stocked, so that closing the app gives back the same shelves and never new ones)
 	if loot.VENDOR_REFRESH and int(loot.stocked.get("level", 0)) > 0:

@@ -652,7 +652,7 @@ func _row5(kind: String) -> bool:
 			last.append(fq)
 	# (FINISHER behind: the last hit the harder; in front: it all thrown again, for `again` of its share)
 	var fr: Dictionary = h.loadout.r(0 if tap else 1)
-	var more := float(fr.get("finishing", 0.0))
+	var more := float(fr.get("finishing", 0.0)) * (2.0 if _fourth5() else 1.0)
 	var again := float(fr.get("finisher", 0.0))
 	for x in last:
 		if more > 0.0:
@@ -668,9 +668,15 @@ func _row5(kind: String) -> bool:
 	return true
 
 
-## (THE BRAWLER'S COMBOS) How many times Finisher throws the row's last hit again: once.
+## (THE BRAWLER'S COMBOS) How many times Finisher throws the row's last hit again: once; the Fourth Globe worn, twice (his words, 15
+## Dec 2026: “Double finisher’s effect.  The final hit of the combo hits three times if you’re tapping continuously”).
 func fin_reps() -> int:
-	return 1
+	return 2 if _fourth5() else 1
+
+
+## (THE BRAWLER'S COMBOS) The Fourth Globe worn: Finisher doubled (behind, the last hit twice as much harder).
+func _fourth5() -> bool:
+	return h.uniques != null and h.uniques.wears("fourthglobe")
 
 
 ## THE GLOBE COMBO: a globe lit by a blow, not filled (Momentum's, Fire Starter's): put in the row, the thirds of one part filled

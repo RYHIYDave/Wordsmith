@@ -86,3 +86,53 @@ const TEXT := {
 	"vswitchkick": "HOLD right after a punch: the kick has a 50% shorter wind-up.",
 	"vcannonkick": "Your push kick (the second kick of a row) sends the enemy flying like a cannonball: everything it hits on the way takes 60% damage and is knocked aside.",
 }
+
+## (the line he is told once in town, his save mended: placeholder words for the story lane)
+const MENDED := "The Brawler fights in rows now: your talent points are back to spend."
+
+
+## A SAVED BRAWLER (his pick, 15 Dec 2026: “Yes, build it as drafted (Recommended)”; the draft's Q5 and Q6), once, as his save is
+## read back with this on (save.gd `b5Mended` not yet written): his talent points handed back (his tree as a new Brawler's: the
+## points come back with it, talents.gd points); and the Charging he holds, spare or set, taken, one Finisher in its place (set where
+## the first Charging was set, else among his words). Whether anything was handed back.
+static func mend_save(main, s: Dictionary) -> bool:
+	var h = main.hero
+	if not on() or h.cls != "brawler" or s.get("b5Mended") == true:
+		return false
+	var Talents = preload("res://scripts/talents.gd")
+	var had: int = (h.talents as Array).size()
+	h.talents = Talents.starting("brawler")
+	h.picks = {}
+	h.talents_changed()
+	var loot = main.loot
+	var held: int = int(loot.words.get("charging", 0))
+	loot.words.erase("charging")
+	var set_at := []
+	for side in ["front", "behind"]:
+		var into: Array = h.loadout.front if side == "front" else h.loadout.behind
+		for i in into.size():
+			var g: Array = into[i]
+			for k in g.size():
+				if g[k] == "charging":
+					held += 1
+					g[k] = null
+					if set_at.is_empty():
+						set_at = [g, k]
+			h.loadout._r[i] = null
+	if held > 0:
+		if not set_at.is_empty():
+			set_at[0][set_at[1]] = "finisher"
+		else:
+			loot.words["finisher"] = int(loot.words.get("finisher", 0)) + 1
+	if had > (Talents.starting("brawler") as Array).size():
+		main.slot_note = (main.slot_note as Array) + [MENDED]
+	return true
+
+## THE PIECES' CARDS with this on (inventory.gd does_of). The Fourth Globe's name is still his to pick (proposed: NAMES).
+const CARDS := {
+	"fourthglobe": "Doubles Finisher: with Finisher in front of an attack, the last hit of every row lands three times; with of Finishing behind it, that hit deals twice the extra damage. On an attack without Finisher, nothing.",
+	"lastround": "SWIPE straight after the last hit of a row: your flying blow spends no jump.",
+}
+## (three names for the Fourth Globe, for him to pick: its picture a wrapped fist with four bright beads over the knuckles; named as
+## the Last Round, Hot Streak and Taped Knuckles are, the fight's own words)
+const NAMES := ["The Encore", "The Hat Trick", "Counting Beads"]

@@ -1637,6 +1637,8 @@ func _ready() -> void:
 				if hero.talents.has(k) or (k in hero.MOVE_PICK and Words.data()["skills"].has(str(_restored["picks"][k]))):
 					hero.picks[k] = str(_restored["picks"][k])
 		hero.talents_changed()
+		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
+		preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
 	_build(first, arrive)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)

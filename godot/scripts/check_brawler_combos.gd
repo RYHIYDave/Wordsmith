@@ -33,6 +33,8 @@ var _held := false
 ## (the most stun seen on the three, and whether a flying blow went as The Full Set's)
 var stun_most := 0.0
 var full_seen := false
+## (the most Finisher's share seen on a hit of his)
+var fin_most := 0.0
 ## (the first hit of the row, seconds after its press)
 var first_hit := -1.0
 var _clock := 0.0
@@ -76,6 +78,7 @@ func _tick() -> void:
 	if K != null and not K.mv.is_empty():
 		if K.mv.get("full", false):
 			full_seen = true
+		fin_most = maxf(fin_most, float(K.mv.get("fin_k", 0.0)))
 		if first_hit < 0.0 and not (K.mv["hit"] as Array).is_empty():
 			first_hit = _clock
 	if K != null and K.get("_plays") != null and K._plays != _plays and not K.mv.is_empty():
@@ -134,6 +137,7 @@ func _reset(a: float, b := 12.0) -> void:
 		K.r5_primed = false
 	stun_most = 0.0
 	full_seen = false
+	fin_most = 0.0
 	first_hit = -1.0
 	_clock = 0.0
 	var left := Vector2(way.y, -way.x)
@@ -226,6 +230,13 @@ func _off() -> void:
 	var ids: Array = (Talents.tree("brawler")["talents"] as Array).map(func(x): return x["id"])
 	_line(not ids.has("vuppercut") and not ids.has("vleapkick") and not ids.has("vjumpknee") and ids.has("vflurry"),
 		"OFF: his tree as today (no Uppercut, Leaping Kick or Jumping Knee stone; Flurry there)")
+	var was: Array = h.talents.duplicate()
+	h.talents = ["vstiffjab"]
+	var mended: bool = B5.mend_save(M, {"cls": "brawler"})
+	_line(not mended and h.talents == ["vstiffjab"] and not preload("res://scripts/save.gd").run_of(M).has("b5Mended")
+		and preload("res://scripts/inventory.gd").does_of({"unique": "fourthglobe"}) != [B5.CARDS["fourthglobe"]],
+		"OFF: a saved Brawler kept as he is (no talents handed back, no b5Mended written); the Fourth Globe's card as today")
+	h.talents = was
 
 
 func _on() -> void:
@@ -306,6 +317,7 @@ func _on() -> void:
 	_line(r == ["jab", "cross", "hook"], "behind, no repeat: %s" % [r])
 	_setw(0, "behind", null)
 	await _tree()
+	await _pieces()
 	await _other_hero()
 
 
@@ -378,6 +390,66 @@ func _tree() -> void:
 	h.talents = []
 
 
+## THE PIECES AND THE SAVE: the Fourth Globe doubling Finisher (the last hit three times; behind, twice the more; without it,
+## nothing), its card; the Last Round's free swipe straight after a row's last hit; a saved Brawler mended once.
+func _pieces() -> void:
+	h.talents = []
+	h.uniques.worn = ["fourthglobe"]
+	_setw(0, "front", "finisher")
+	var r := await _row(["tap", "tap", "tap"])
+	_setw(0, "front", null)
+	_line(r == ["jab", "cross", "hook", "hook", "hook"], "the Fourth Globe with Finisher in front: the last hit three times: %s" % [r])
+	_setw(0, "behind", "finisher")
+	r = await _row(["tap", "tap", "tap"])
+	var two := fin_most
+	h.uniques.worn = []
+	await _row(["tap", "tap", "tap"])
+	var one := fin_most
+	_setw(0, "behind", null)
+	_line(absf((two - 1.0) - 2.0 * (one - 1.0)) < 0.01 and one > 1.0, "the Fourth Globe with of Finishing behind: the last hit %d%% harder (without it %d%%)" % [roundi((two - 1.0) * 100.0), roundi((one - 1.0) * 100.0)])
+	h.uniques.worn = ["fourthglobe"]
+	r = await _row(["tap", "tap", "tap"])
+	_line(r == ["jab", "cross", "hook"], "the Fourth Globe on an attack without Finisher: nothing: %s" % [r])
+	var Inv := preload("res://scripts/inventory.gd")
+	var c1: Array = Inv.does_of({"unique": "fourthglobe"})
+	var c2: Array = Inv.does_of({"unique": "lastround"})
+	_line(c1 == [B5.CARDS["fourthglobe"]] and c2 == [B5.CARDS["lastround"]] and not (c1[0] + c2[0]).to_lower().contains("globe"),
+		"the cards: \"%s\" / \"%s\"" % [c1[0], c2[0]])
+	h.uniques.worn = ["lastround"]
+	var spent := []
+	for seq in [["tap", "tap", "tap"], ["tap"]]:
+		_reset(3.0)
+		await _run(0.3)
+		for what in seq:
+			await _press(what)
+			await _run(4.0, func(): return _played())
+		K.charges[2] = 1
+		await _press("swipe", pack[0].world)
+		await _run(4.0, func(): return _played())
+		spent.append(1 - int(K.charges[2]))
+	h.uniques.worn = []
+	_line(spent == [0, 1], "the Last Round: a swipe straight after a row's last hit spends no jump (%d), after its first, one (%d)" % [spent[0], spent[1]])
+	# a saved Brawler
+	var Save := preload("res://scripts/save.gd")
+	h.talents = ["vstiffjab", "vviperjab", "vuppercut"]
+	M.loot.words["charging"] = 2
+	var spare_fin := int(M.loot.words.get("finisher", 0))
+	h.loadout.front[0] = ["charging"]
+	h.loadout.behind[1] = ["charging"]
+	M.slot_note = []
+	var did: bool = B5.mend_save(M, {"cls": "brawler"})
+	var ok: bool = did and h.talents == Talents.starting("brawler") and not M.loot.words.has("charging") and h.loadout.front[0] == ["finisher"] \
+		and h.loadout.behind[1] == [null] and int(M.loot.words.get("finisher", 0)) == spare_fin and (M.slot_note as Array).has(B5.MENDED)
+	_line(ok, "a saved Brawler: his talents handed back (%s), his Charging taken (2 spare, 2 set), one Finisher set where the first was (%s); told \"%s\"" % [h.talents, h.loadout.front[0], B5.MENDED])
+	h.talents = ["vstiffjab"]
+	var again: bool = B5.mend_save(M, Save.run_of(M))
+	_line(not again and h.talents == ["vstiffjab"] and Save.run_of(M).get("b5Mended") == true, "once only: the save written says so (b5Mended), read again nothing handed back")
+	h.loadout.front[0] = []
+	h.loadout.behind[1] = []
+	h.loadout._r = [null, null, null]
+	h.talents = []
+
+
 ## A word set straight onto a side of move `i` (no socket needed: the check's), or taken off it.
 func _setw(i: int, side: String, w) -> String:
 	var L = h.loadout
@@ -437,6 +509,9 @@ func _films() -> void:
 	_film = ""
 	_setw(0, "front", "finisher")
 	await _row(["tap", "tap", "tap"], "finisher")
+	h.uniques.worn = ["fourthglobe"]
+	await _row(["tap", "tap", "tap"], "triple")
+	h.uniques.worn = []
 	_setw(0, "front", null)
 	# the tree's cards, each read on the TALENTS page
 	for id in ["vuppercut", "vflurry", "vleapkick", "vjumpknee", "vquickhands", "vknockdown", "vfirestarter", "vmomentum", "vfullset", "vhangtime"]:
