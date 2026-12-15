@@ -181,6 +181,9 @@ static func run_of(main) -> Dictionary:
 	# is as before for every hero who has not)
 	if main.own_word_given:
 		run["ownWord"] = true
+	# (THE STORY'S LINES said to him, story_lines.gd: written only once one has been said)
+	if not loot.story_said.is_empty():
+		run["storySaid"] = loot.story_said.keys()
 	return run
 
 
@@ -465,6 +468,13 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.city_carts = s["cityCarts"] if s.get("cityCarts") is bool else (loot.cleared >= 10 or main.way_depth >= 12)
 	loot.quest_given = s.get("asked", false) == true
 	loot.ring_lit = s.get("ring", false) == true
+	# (THE STORY'S LINES said to him, story_lines.gd; a save from before them: what he is past counts as told)
+	loot.story_said = {}
+	if s.get("storySaid") is Array:
+		for k in s["storySaid"]:
+			loot.story_said[str(k)] = true
+	else:
+		loot.story_said = preload("res://scripts/story_lines.gd").said_before(loot, main)
 	loot.quest = "heart" if s.get("quest", "") == "heart" else ""
 	loot.furnace = str(s.get("furnace", "")) if s.get("furnace", "") in ["asked", "gear", "out", "done"] else ""
 	loot.meld = str(s.get("meld", "")) if s.get("meld", "") in ["stone", "open"] else ""

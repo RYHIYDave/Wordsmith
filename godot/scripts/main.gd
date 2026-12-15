@@ -492,11 +492,31 @@ func story_here() -> bool:
 ## ENDLESS MODE'S FANFARE (endless_splash.gd; main.ts the panel 'endless', on the event endlessOpens): once he is in his town (as the
 ## game holds the splash's clock while its loading screen is up), the splash, then the card; the game waits under both.
 var fanfare: CanvasLayer = null
+## (the ending's own card while it is up: story_lines.gd ENDING_CARD)
+var ending_card: CanvasLayer = null
 func endless_fanfare() -> void:
 	while _going:
 		await get_tree().process_frame
 	if fanfare != null:
 		return
+	# (THE ENDING'S OWN CARD, story_lines.gd ENDING_CARD: the story's ending on a card of its own, before endless mode's; once)
+	if preload("res://scripts/story_lines.gd").ending_on_card() and preload("res://scripts/story_lines.gd").once(loot, "ending"):
+		var el := CanvasLayer.new()
+		el.layer = 45
+		var ec := preload("res://scripts/ending_card.gd").new()
+		ec.main = self
+		ec.sfx = sfx
+		ec.paras = preload("res://scripts/story_lines.gd").lines("ending")
+		el.add_child(ec)
+		add_child(el)
+		ending_card = el
+		sfx.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
+		await ec.done
+		el.queue_free()
+		ending_card = null
+		get_tree().paused = false
+		sfx.play("click")
 	var layer := CanvasLayer.new()
 	layer.layer = 45
 	var s := preload("res://scripts/endless_splash.gd").new()
@@ -521,6 +541,9 @@ func open_endless(from: int) -> bool:
 		return false
 	endless = 1
 	endless_floor = endless_floor_for(1, from)
+	# (THE STORY'S LINES, the ending: between the last floor's "cleared" and endless mode's line; once)
+	if not preload("res://scripts/story_lines.gd").ending_on_card():
+		preload("res://scripts/story_lines.gd").say_once(loot, "ending", Loot.MSG_QUEST)
 	loot.say(ENDLESS_OPENS_DELVE if delve_on() else ENDLESS_OPENS, Color("#7af8f0"))
 	return true
 
@@ -1414,6 +1437,14 @@ func _ready() -> void:
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
+	# (THE STORY'S LINES, story_lines.gd STORY_LINES, off till he has read them and said yes: `--storylines=1` turns them on for a run)
+	if _arg("storylines") != "":
+		preload("res://scripts/story_lines.gd").STORY_LINES = _arg("storylines") == "1"
+	# (THE ENDING'S OWN CARD, story_lines.gd ENDING_CARD, and A GIVER'S BOX NEVER UNDER THE BANNER, hud.gd TALK_CLEAR: off till his yes)
+	if _arg("endingcard") != "":
+		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
+	if _arg("talkclear") != "":
+		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -3336,6 +3367,10 @@ func go_warp(where: String) -> void:
 ## demon, the man again there, as he is drawn (warlock.gd turn_man).
 func _arrived() -> void:
 	hero.fresh_place()
+	# (THE STORY'S LINES, the opening: the first time in town, a new game, before the wordsmith's errand; once)
+	# (only in the prison town, never the camp or the Rim; never to a trial's hero or in the practice room)
+	if place == "town" and trial == 0 and not practice and not loot.quest_given:
+		preload("res://scripts/story_lines.gd").say_once(loot, "opening", Loot.MSG_QUEST)
 	if is_home(place) and hero.kit != null and hero.kit.has_method("turn_man"):
 		hero.kit.turn_man()
 
@@ -3382,7 +3417,7 @@ func say_way(kind: String, open: bool, held := false) -> void:
 			if map.depth >= 16:
 				loot.say("The way home is open." if not has_floor(map.depth + 1) else ways.ON_OPEN, Color("#8af078"))
 			else:
-				loot.say(ways.HOME_OPEN if map.depth >= 10 else ways.ON_OPEN, Color("#8af078"))
+				loot.say(preload("res://scripts/story_lines.gd").way_home(map.depth, ways.HOME_OPEN) if map.depth >= 10 else ways.ON_OPEN, Color("#8af078"))
 
 
 ## A place's name as the game writes it top left (defs.ts floorTitle: "Prison Level 2").
@@ -4842,6 +4877,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "final":
 		await preload("res://scripts/check_glows.gd").new().final(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "storylines2":
+		await preload("res://scripts/check_story_lines.gd").new().run2(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "storylines":
+		await preload("res://scripts/check_story_lines.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "fanfare":
@@ -9659,7 +9702,7 @@ func _cityways_shots(h: Hero, dir: String) -> void:
 				await _d_kill(m)
 			await _wait(0.6)
 		h.life = h.max_life
-		var want: String = ways.HOME_OPEN if n < 16 else ("The way home is open." if n >= 20 else ways.ON_OPEN)
+		var want: String = preload("res://scripts/story_lines.gd").way_home(n, ways.HOME_OPEN) if n < 16 else ("The way home is open." if n >= 20 else ways.ON_OPEN)
 		await _w_until(func(): return ways.state == "open", 6.0)
 		await _wait(0.3)
 		var line: String = _wu_said(want)
@@ -9851,7 +9894,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 		var back: Vector2i = ways.turn_ab(str(a1["way"]["dir"]), -3, 0)
 		h.world = _free_near(ref + Vector2(back) + Vector2(0.5, 0.5))
 		await _w_until(func(): return ways.state == "open", 6.0)
-		var line: String = _wu_said(ways.HOME_OPEN if n >= 10 else ways.ON_OPEN)
+		var line: String = _wu_said(preload("res://scripts/story_lines.gd").way_home(n, ways.HOME_OPEN) if n >= 10 else ways.ON_OPEN)
 		var thrown_ok := true
 		for i in ways.onward_tiles("thrown"):
 			if map.walk[i] != 0 and floori(h.world.y) * map.w + floori(h.world.x) != i:

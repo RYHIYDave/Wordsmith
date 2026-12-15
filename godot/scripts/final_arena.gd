@@ -20,6 +20,7 @@ var won_t := 0.0
 var _armed := false
 var _up := 0.0
 var _gone := false
+var _down_said := false
 const NEAR := 0.7
 
 
@@ -31,6 +32,10 @@ func _process(dt: float) -> void:
 	for m in monsters.list:
 		if is_instance_valid(m) and m.kind == "wsboss":
 			boss = m
+	# (THE STORY'S LINES: who waits at the bottom, once the arena's big title is gone from over the message lines; once)
+	if not _down_said and t >= 0.5 and main._hud != null and main._hud.card.is_empty() and main._hud.floor_card.is_empty():
+		_down_said = true
+		preload("res://scripts/story_lines.gd").say_once(main.loot, "warpedDown", main.loot.MSG_QUEST)
 	if boss != null and not boss.dead and boss.state == "sleep" and t >= float(D.get("wake", 2.5)):
 		monsters.wake(boss)
 	var alive: bool = boss != null and not boss.dead
@@ -41,6 +46,8 @@ func _process(dt: float) -> void:
 		_up = 0.0
 		main.final_open = false
 		main.loot.say(str(D["text"]["won"]), Color("#8af078"))
+		# (THE STORY'S LINES: who he was; once)
+		preload("res://scripts/story_lines.gd").say_once(main.loot, "warpedFall", main.loot.MSG_QUEST)
 	if not won or _gone:
 		return
 	var was := won_t
