@@ -232,9 +232,7 @@ static func meld_refused(a: String, b: String) -> String:
 
 
 ## THE LEXICON'S OWN WORDS (the launch audit's `lexicon-hexing`; docs/audit/2026-12-15/lexicon-own-words/): each paid hero's word, as
-## this table has it (`of`; a hero's word changed there, his page follows), a page of the Lexicon's own, OWN WORDS (inventory.gd
-## _lx_pages): to an owner of the hero, its page as any word's he has found; to anyone else, its name and whose it is, never a "?",
-## and never counted among the words to find. OFF: the Lexicon as before. `--lexiconownwords=1` for a run.
+## this table has it (`of`; a hero's word changed there, the Lexicon follows; lex_hidden, below): not in the Lexicon to a player who has neither bought the hero nor found the word; else as any word. OFF: the Lexicon as before. `--lexiconownwords=1` for a run.
 static var LEXICON_OWN_WORDS := false
 static var _lex_own = null
 
@@ -253,7 +251,7 @@ static func set_lexicon_own(v: bool) -> void:
 	_lex_own = v
 
 
-## Every paid hero's word, in the table's order, whether he owns the hero or not (the Lexicon's OWN WORDS page).
+## Every paid hero's word, in the table's order, whether he owns the hero or not (the Lexicon: lex_hidden).
 static func all_words() -> Array:
 	var out: Array = []
 	if not on():
@@ -278,65 +276,49 @@ static func hero_name(c: String) -> String:
 	return str(Words.data()["classes"].get(c, {}).get("name", c.capitalize()))
 
 
-## THE LEXICON'S OWN WORDS, one code for both Lexicons (the town's, inventory.gd; the start screen's, title.gd).
-## Its tab, and the two lines a word not bought reads (the hero's name from the game's data): his yes awaited.
-const LEX_OWN_TAB := "OWN WORDS"
-const LEX_WHOSE := "THE %s'S OWN WORD"
-const LEX_COMES := "It comes with the %s."
+## THE LEXICON'S OWN WORDS, one code for both Lexicons (the town's, inventory.gd; the start screen's, title.gd). His word: "The lexicon
+## only shows words that you have found. So if you have words that you haven't bought and are not in the pool, you will have never found
+## them. Therefore, you will never see them. Therefore, they don't need to be in the lexicon." So, the switch on: a paid hero's word
+## (this table's) whose hero he has not bought, and that he has not found, is not in the Lexicon at all: no "?" for it, not counted.
+## Bought, or found all the same (an old save's Hexing): on its page, as any word.
+## `found` says whether he has found a word (each Lexicon its own test).
+static func lex_hidden(w: String, found: Callable) -> bool:
+	if not lexicon_own_on() or not all_words().has(w):
+		return false
+	return not bought.has(hero_of(w)) and not bool(found.call(w))
 
 
-## The Lexicon's pages: the game's; with LEXICON_OWN_WORDS on, each paid hero's word taken off the page it was on and laid on a page
-## of their own, OWN WORDS, after the rest.
-static func lex_pages() -> Array:
+## The Lexicon's pages: the game's, less the words hidden (lex_hidden). Off: the game's.
+static func lex_pages(found: Callable) -> Array:
 	var pages: Array = Words.data()["lexPages"]
 	if not lexicon_own_on():
 		return pages
-	var own: Array = all_words()
 	var out: Array = []
 	for p in pages:
-		out.append({"name": p["name"], "words": (p["words"] as Array).filter(func(x): return not own.has(x))})
-	out.append({"name": LEX_OWN_TAB, "words": own})
+		out.append({"name": p["name"], "words": (p["words"] as Array).filter(func(x): return not lex_hidden(x, found))})
 	return out
 
 
-## (LEXICON_OWN_WORDS) One of the paid heroes' words whose hero this player has not bought: named, never a "?", not counted.
-static func lex_not_his(w: String) -> bool:
-	if not lexicon_own_on() or not all_words().has(w):
-		return false
-	return not bought.has(hero_of(w))
-
-
-## The words to find ("N of M found"): the game's count; with the switch on, less the paid heroes' words of the pages, plus those
-## of the heroes he owns.
-static func lex_total() -> int:
+## The words to find ("N of M found"): the game's count, less the words hidden on its pages.
+static func lex_total(found: Callable) -> int:
 	var n := int(Words.data()["allWords"])
 	if not lexicon_own_on():
 		return n
-	var on_pages: Array = []
 	for p in Words.data()["lexPages"]:
-		on_pages.append_array(p["words"])
-	for w in all_words():
-		if on_pages.has(w):
-			n -= 1
-		if not lex_not_his(w):
-			n += 1
+		for w in p["words"]:
+			if lex_hidden(w, found):
+				n -= 1
 	return n
 
 
-## The words found, as counted beside it: those on the pages he has found, less the ones not his. `found` says whether he has.
+## The words found, as counted beside it: those on the pages that `found` says he has.
 static func lex_found_count(found: Callable) -> int:
 	var n := 0
-	for p in lex_pages():
+	for p in lex_pages(found):
 		for w in p["words"]:
-			if found.call(w) and not lex_not_his(w):
+			if found.call(w):
 				n += 1
 	return n
-
-
-## A word not his: [the line whose it is, the line where it comes from].
-static func lex_whose(w: String) -> Array:
-	var who := hero_name(hero_of(w))
-	return [LEX_WHOSE % who.to_upper(), LEX_COMES % who]
 
 
 ## The words this player owns a hero for (switch on), in the table's order.

@@ -2315,9 +2315,6 @@ func _tile(r: Rect2, w: String, form: String, opts := {}) -> void:
 		_icon("word:" + w, Rect2(r.position + ((r.size - Vector2(12.0 * K, 12.0 * K)) / 2.0).floor(), Vector2(12.0 * K, 12.0 * K)))
 		if count > 1:
 			_small(Vector2(r.end.x - K, r.end.y - 7.0 * K), "%d" % count, Color.WHITE, true)
-		# (LEXICON_OWN_WORDS: a paid hero's word not his, shown dimmed)
-		if opts.get("dim", false):
-			draw_rect(r.grow(-1.0), Color(INK, 0.55))
 		return
 	var tx := r.position.x + 4.0 * K
 	if not opts.get("bare", false):
@@ -4245,7 +4242,7 @@ func open_service(kind: String) -> void:
 		lx_sel = ""
 		for p in _lx_pages():
 			for w in p["words"]:
-				if lx_sel == "" and _lx_found(w) and not _lx_not_his(w):
+				if lx_sel == "" and _lx_found(w):
 					lx_sel = w
 		lx_tab = _lx_page_of(lx_sel) if lx_sel != "" else 0
 
@@ -4254,21 +4251,14 @@ func _lx_found(w: String) -> bool:
 	return Words.data()["words"].has(w) and bool(loot._know(w)["found"])
 
 
-## THE LEXICON'S OWN WORDS (class_words.gd LEXICON_OWN_WORDS): the Lexicon's pages; with the switch on, each paid hero's word taken off
-## the page it was on and laid on a page of their own, OWN WORDS, after the rest. Off: the game's, as before.
-const LX_OWN_TAB := preload("res://scripts/class_words.gd").LEX_OWN_TAB
+## THE LEXICON'S OWN WORDS (class_words.gd LEXICON_OWN_WORDS, lex_hidden): the Lexicon's pages, less a paid hero's word he has neither
+## bought nor found; and its count of words to find, less those. Off: the game's.
 func _lx_pages() -> Array:
-	return preload("res://scripts/class_words.gd").lex_pages()
+	return preload("res://scripts/class_words.gd").lex_pages(_lx_found)
 
 
-## (LEXICON_OWN_WORDS) One of the paid heroes' words that this player has not bought the hero of: named, never a "?", not counted.
-func _lx_not_his(w: String) -> bool:
-	return preload("res://scripts/class_words.gd").lex_not_his(w)
-
-
-## (the words to find, for "N OF M FOUND": class_words.gd lex_total, the start screen's Lexicon's too)
 func _lx_total() -> int:
-	return preload("res://scripts/class_words.gd").lex_total()
+	return preload("res://scripts/class_words.gd").lex_total(_lx_found)
 
 
 func _lx_page_of(w: String) -> int:
@@ -4313,7 +4303,7 @@ func _svc_press(action: String, arg) -> void:
 			lx_tab = int(arg)
 			lx_pick = ""
 			for w in _lx_pages()[lx_tab]["words"]:
-				if _lx_found(w) or _lx_not_his(w):
+				if _lx_found(w):
 					lx_sel = w
 					break
 		"lx_word":
@@ -4784,20 +4774,12 @@ func _st_side(x0: float, w: float) -> void:
 
 # --- THE LEXICON ---
 
-## (LEXICON_OWN_WORDS) The page of a paid hero's word, to one who has not bought the hero: its name, and whose it is.
-func _lx_whose(wd: String, x0: float, y: float, w: float) -> void:
-	var lines: Array = preload("res://scripts/class_words.gd").lex_whose(wd)
-	_text(Vector2(x0, y + 14.0), str(Words.word(wd)["name"]).to_upper(), NORMAL, loot.word_color(wd))
-	_text(Vector2(x0, y + 30.0), str(lines[0]), 10, PICK)
-	var yy := y + 46.0
-	for l in _wrap(str(lines[1]), w, 10):
-		_text(Vector2(x0, yy), l, 10, DIM)
-		yy += 13.0
-
-
 func _lx_side(blink: bool, x0: float, w: float) -> void:
-	var D: Dictionary = Words.data()
-	var found := preload("res://scripts/class_words.gd").lex_found_count(_lx_found)
+	var found := 0
+	for p in _lx_pages():
+		for wd in p["words"]:
+			if _lx_found(wd):
+				found += 1
 	_text(Vector2(x0, 22), "LEXICON", 16, PICK)
 	_text(Vector2(x0 + _width("LEXICON", 16) + 10, 22), "%d OF %d FOUND" % [found, _lx_total()], 10, DIM)
 	# (THE LEXICON IN THE STASH: back to the stash's pieces)
@@ -4805,7 +4787,7 @@ func _lx_side(blink: bool, x0: float, w: float) -> void:
 		var sb := Rect2(x0 + w - 88.0, 6.0, 88.0, 24.0)
 		_gbutton(sb, "STASH", false, false, true)
 		_hits.append([sb, "svc_swap", "stash", null])
-	# its five tabs (and OWN WORDS, LEXICON_OWN_WORDS)
+	# its five tabs
 	var pages: Array = _lx_pages()
 	var tx := x0
 	for i in pages.size():
@@ -4822,12 +4804,6 @@ func _lx_side(blink: bool, x0: float, w: float) -> void:
 	for i in words.size():
 		var wd: String = words[i]
 		var r := Rect2(x0 + i * PITCH, 58.0, CELL, CELL)
-		# (LEXICON_OWN_WORDS: a paid hero's word he has not bought the hero of: its stone and name, dimmed; no "?", no pips)
-		if _lx_not_his(wd):
-			var sel := wd == lx_sel
-			_tile(r, wd, "name", {"stone": true, "lit": sel or r.has_point(_mouse), "edge": PICK if sel else null, "dim": true})
-			_hits.append([r, "lx_word", wd, null])
-			continue
 		if not _lx_found(wd):
 			_gbox(r, INK, EDGE)
 			_mid(r, "?", NORMAL, FAINT)
@@ -4843,9 +4819,7 @@ func _lx_side(blink: bool, x0: float, w: float) -> void:
 	var shelf_y := _vh() - 58.0 - CELL
 	var page_y := 58.0 + CELL + 10.0
 	if _word == "" and _pending.is_empty() and _result.is_empty():
-		if lx_sel != "" and _lx_not_his(lx_sel):
-			_lx_whose(lx_sel, x0, page_y, w)
-		elif lx_sel != "" and _lx_found(lx_sel):
+		if lx_sel != "" and _lx_found(lx_sel):
 			_ws_page(lx_sel, x0, page_y, w, shelf_y - 10.0)
 		elif found == 0:
 			for l in _wrap("No word found yet. The first lies in a satchel, half way through the first dungeon.", w, 10):
