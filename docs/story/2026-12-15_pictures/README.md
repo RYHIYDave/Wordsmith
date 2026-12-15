@@ -34,3 +34,22 @@ lines (off until their recordings exist).
 2. **A place of two lines (the opening, the ending) is said as ONE message.** The message lines show the newest on top. Said as two
    messages, the second line stood above the first and was read first. As one message it reads in order and stays up as long as
    both lines together.
+
+## The checks (15 Dec 2026)
+
+Each check was run alone, with its own XDG_DATA_HOME. The last line of each:
+
+- `--only=storylines --storylines=1`, on 61c7cd54: `STORYLINES: 37 checks, 0 wrong`.
+- `--only=questtalk`, on 61c7cd54: `QUESTTALK: 26 of 26 steps as they should be`.
+- `--only=musterquest`, on 61c7cd54: `MUSTERQUEST: 47 checks, 0 wrong`.
+- `--only=town`, on 61c7cd54: it prints the town's state and no count (`TOWN: place town gold 102 bag 1 ring true ...`); no
+  script error.
+- `--only=quests1115` (the Censor's floor and its quests), on df1973c5: `QUESTS11 DONE 20 checks, 0 wrong`.
+- `--only=quests1620` (the songbird, the tower and the Moth), on df1973c5: `QUESTS16 DONE 22 checks, 0 wrong`.
+- `--only=shards`, on df1973c5: `GLOWS: 10 checks, 0 wrong`.
+- `--only=final`, on df1973c5: `GLOWS: 29 checks, 0 wrong`.
+
+The last four ran before 61c7cd54. That commit changed only `town.gd`, `act1/quest610.gd`, `story_lines.gd` and the check, none
+of which those four reach.
+
+THE RULE's sweep (no game script but `test_switches.gd` reads the command line or the environment) printed nothing.
