@@ -54,9 +54,13 @@ func _rest_right() -> Array:
 	return [Vector2(0.84 * _W(), 0.72 * _H()), Vector2(0.11 * _W(), 0.17 * _H())]
 
 
-## The attack area: the right 60% (touch.gd: the left 40% is the stick's).
+## (SWAP SIDES, touch.gd swapped: the stick on the right, the attacks on the left)
+var sw := false
+
+
+## The attack area: the right 60% (touch.gd: the left 40% is the stick's); the left 60% with the sides swapped.
 func _attack_area() -> Rect2:
-	return Rect2(0.4 * _W(), 0.0, 0.6 * _W(), _H())
+	return Rect2(0.0, 0.0, 0.6 * _W(), _H()) if sw else Rect2(0.4 * _W(), 0.0, 0.6 * _W(), _H())
 
 
 ## Whether a rect touches an ellipse (its corners and middle, and the ellipse's middle inside it).
@@ -195,12 +199,13 @@ class Zones extends Node2D:
 			_label("ONE HAND: A TAP ANYWHERE IS AN ATTACK", Vector2(c._W() * 0.42, 14.0), Color("#ffb0a8"))
 		else:
 			draw_rect(A, Color(1.0, 0.35, 0.3, 0.16))
-			draw_line(Vector2(A.position.x, 0), Vector2(A.position.x, c._H()), Color("#ff6a5a"), 1.0)
-			_label("ATTACK AREA (TAPS ARE ATTACKS)", Vector2(A.position.x + 6.0, 14.0), Color("#ffb0a8"))
-			_label("STICK AREA", Vector2(6.0, c._H() * 0.55), Color("#a8f0ff"))
-			_ellipse(c._rest_left(), Color("#4ad8ff"))
-			_label("LEFT THUMB RESTS", c._rest_left()[0] + Vector2(-34, -4), Color("#a8f0ff"))
-		_ellipse(c._rest_right(), Color("#ffd060"))
+			var edge: float = A.end.x if c.sw else A.position.x
+			draw_line(Vector2(edge, 0), Vector2(edge, c._H()), Color("#ff6a5a"), 1.0)
+			_label("ATTACK AREA (TAPS ARE ATTACKS)", Vector2(6.0 if c.sw else A.position.x + 6.0, 14.0 if not c.sw else c._H() * 0.42), Color("#ffb0a8"))
+			_label("STICK AREA", Vector2(edge + 6.0 if c.sw else 6.0, c._H() * 0.55), Color("#a8f0ff"))
+			_ellipse(c._rest_left(), Color("#ffd060") if c.sw else Color("#4ad8ff"))
+			_label("LEFT THUMB RESTS", c._rest_left()[0] + Vector2(-34, -4), Color("#ffe8a0") if c.sw else Color("#a8f0ff"))
+		_ellipse(c._rest_right(), Color("#4ad8ff") if c.sw else Color("#ffd060"))
 		_label("RIGHT THUMB RESTS" if not one else "THE THUMB RESTS", c._rest_right()[0] + Vector2(-38, -4), Color("#ffe8a0"))
 		var hud = c.M._hud
 		for r in [hud._flask, hud._level_button, hud._talent_button]:
@@ -325,6 +330,40 @@ func run(main, hero, d: String) -> void:
 	_line(_gear_up(), "ONE HAND, off, FAULT: the same tap in a fight opens the gear screen (%s)" % _gear_up())
 	await _gear_shut()
 	M._touch.set_mode("auto")
+	# === THE SIDES SWAPPED (touch.gd SWAP_SIDES, MOVE: RIGHT THUMB), ON ===
+	var Touch = load("res://scripts/touch.gd")
+	var was_sides: Array = [Touch.SWAP_SIDES, M._touch.right_move]
+	Touch.SWAP_SIDES = true
+	M._touch.right_move = true
+	sw = true
+	Thumbs.THUMBS_CLEAR = false
+	await _scene(true)
+	var fl_s0: Rect2 = _view(hud._flask)
+	var sw_s0: Rect2 = _view(hud._lunge)
+	await _shot("h_before_sides_swapped_in_a_fight", false)
+	Thumbs.THUMBS_CLEAR = true
+	await _scene(true)
+	await _shot("i_after_sides_swapped_in_a_fight", false)
+	var fl_s: Rect2 = _view(hud._flask)
+	var lv_s: Rect2 = _view(hud._level_button)
+	_line(not _meets(fl_s, _rest_left()) and not _meets(fl_s, _rest_right()) and not fl_s.intersects(_attack_area()) and is_equal_approx(fl_s.position.x, _W() - fl_on.position.x - fl_on.size.x),
+		"sides swapped, on: the flask %s mirrored (%s on the left), clear of both resting places and of the attack area (the left 60%% now)" % [fl_s, fl_on])
+	_line(lv_s.size.x > 0.0 and not lv_s.intersects(_attack_area()) and lv_s.size == lv_on.size and _view(hud._lunge) == sw_s0,
+		"sides swapped, on: LEVEL UP %s at the right, out of the attack area, its size kept; the SWIPE button where the sides put it (%s)" % [lv_s, _view(hud._lunge)])
+	await _tap(lv_off.get_center())
+	_line(not _gear_up() and not M.get_tree().paused, "sides swapped, on: a tap in a fight where LEVEL UP stood: no gear screen (%s)" % _gear_up())
+	await _gear_shut()
+	M.loot.potions = 3
+	h.life = h.max_life * 0.5
+	went = await _push(fl_s.get_center(), Vector2(-40, 30), 20)
+	_line(stick_was > 0.9 and went > 0.2 and M.loot.potions == 3, "sides swapped, on: pushed from the flask it is the stick (pushed %.2f) and he walks (%.2f tiles), nothing drunk (flasks %d)" % [stick_was, went, M.loot.potions])
+	h.life = h.max_life * 0.5
+	await _tap(fl_s.get_center())
+	await _frames(3)
+	_line(M.loot.potions == 2, "sides swapped, on: a tap on the flask drinks (flasks %d of 3)" % M.loot.potions)
+	sw = false
+	Touch.SWAP_SIDES = was_sides[0]
+	M._touch.right_move = was_sides[1]
 	Thumbs.THUMBS_CLEAR = was[0]
 	Thumbs.FLASK_STICK = was[1]
 	print("THUMBS: %d checks, %d wrong" % [n, bad.size()])

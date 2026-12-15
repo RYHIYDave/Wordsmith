@@ -568,6 +568,11 @@ func _draw() -> void:
 		var lw: float = _width("LV 100", "small")
 		px = 19.0 + 19.0 + maxf(gw, lw) + 6.0
 		py = TOP_GLOBE_Y - floorf(ps / 2.0)
+	# (THE SIDES SWAPPED, touch.gd swapped: today's places mirrored, the flask's and the swipe's button's: the flask in the bottom
+	# right corner, the stick's side now, as today it is in the bottom left (THUMBS CLEAR, thumbs.gd, takes it out of there))
+	var sides_swapped: bool = _touching() and main != null and main._touch != null and main._touch.swapped()
+	if sides_swapped:
+		px = W - px - ps
 	_flask = Rect2(px, py, ps, ps)
 	var potions: int = loot.potions if loot != null else 0
 	_slot(px, py, ps, "potion", T["edgeHi"] if potions > 0 else T["edge"])
@@ -589,13 +594,17 @@ func _draw() -> void:
 	if not _touching():
 		_text("LV %d" % (loot.level if loot != null else 1), px, py - 7, T["accent"], {"font": "small", "shadow": ink})
 
-	# (THUMBS CLEAR: the flask stood apart; what follows stands where it did, at the bottom)
-	px = 37.0
+	# (THUMBS CLEAR: the flask stood apart; what follows stands where it did, at the bottom (mirrored with the sides swapped))
+	px = W - 37.0 - ps if sides_swapped else 37.0
 	py = H - ps - 1
 	# ---- the Lunge: beside where the mana would be, as the flask is beside the life ----
 	var ready: Dictionary = hero.readiness()
 	var skills: Array = _skills()
 	var ex := W - 37.0 - ps if by_mana else W - ps - 5
+	# (the room the plates have between the two, the same whichever side each is on)
+	var ex_room := ex
+	if sides_swapped:
+		ex = W - ex - ps
 	# (what the prompt points at, an attack's plate or the Lunge's button, and which of them is under the pointer)
 	var point: int = int(main.guide.point) if main != null else -1
 	var mouse: Vector2 = pointer if pointer != null else _here(get_viewport().get_mouse_position())
@@ -614,10 +623,10 @@ func _draw() -> void:
 	# at once, as it is without the moment; only then does it open out in them)
 	_slot_full = true
 	var pc0 := [_phrase(0, 0), _phrase(1, 0)]
-	while _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex - 5) - avail0 and t0 < 2:
+	while _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex_room - 5) - avail0 and t0 < 2:
 		t0 += 1
 		pc0 = [_phrase(0, t0), _phrase(1, t0)]
-	_stacked = _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex - 5) - avail0
+	_stacked = _plate_w(pc0[0]) + _plate_w(pc0[1]) + 5 > (ex_room - 5) - avail0
 	_lunge = Rect2(ex, py, ps, ps) if dodge_shown else Rect2()
 	if dodge_shown and _lunge.has_point(mouse):
 		hover_skill = 2
@@ -635,6 +644,9 @@ func _draw() -> void:
 	var PAD := 4.0
 	var avail_l := px + ps + 5
 	var avail_r := ex - 5
+	if sides_swapped:
+		avail_l = ex + ps + 5
+		avail_r = px - 5
 	var tight := 0
 	var pieces := [_phrase(0, 0), _phrase(1, 0)]
 	while _plate_w(pieces[0]) + _plate_w(pieces[1]) + 5 > avail_r - avail_l and tight < 2:
@@ -753,8 +765,10 @@ func _draw() -> void:
 		var w := maxf(least_w, _width(label) + 12.0 if _pad() else 78.0)
 		if thumbs_clear:
 			# (THUMBS CLEAR: out of the attack area, under the INVENTORY button that opens the same screen: thumbs.gd)
-			_level_button = Rect2(4.0, LEVEL_CLEAR_Y, w, pbh)
-			_button(4.0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
+			# (the sides swapped: the left is the attacks' side; at the right, under the small map and the pause button)
+			var lx0 := W - 4.0 - w if sides_swapped else 4.0
+			_level_button = Rect2(lx0, LEVEL_CLEAR_Y, w, pbh)
+			_button(lx0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
 		else:
 			_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 			_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
@@ -764,8 +778,9 @@ func _draw() -> void:
 		var label := "NEW TALENT (UP)" if _pad() else "NEW TALENT"
 		var w := maxf(least_w, _width(label) + 12)
 		if thumbs_clear:
-			_talent_button = Rect2(4.0, LEVEL_CLEAR_Y, w, pbh)
-			_button(4.0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
+			var tx0 := W - 4.0 - w if sides_swapped else 4.0
+			_talent_button = Rect2(tx0, LEVEL_CLEAR_Y, w, pbh)
+			_button(tx0, LEVEL_CLEAR_Y, w, pbh, label, false, true, pulse)
 		else:
 			_talent_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 			_button(_talent_button.position.x, prompt_y, w, pbh, label, false, true, pulse)

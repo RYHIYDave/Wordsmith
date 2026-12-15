@@ -14,5 +14,6 @@ The pictures. Each comes twice: plain, and with the thumbs' places drawn over it
 - `c_after_at_rest`, `d_after_in_a_fight`: after.
 - `e_before_one_hand_in_a_fight`, `f_after_one_hand_in_a_fight`: ONE HAND, before and after.
 - `g_after_new_talent`: NEW TALENT, where LEVEL UP stands.
+- `h_before_sides_swapped_in_a_fight`, `i_after_sides_swapped_in_a_fight`: with MOVE: RIGHT THUMB, the other change waiting for your yes. Everything is mirrored: the flask goes top right by the small map, and LEVEL UP goes under the small map.
 
 What we're not sure of: this hasn't been tried on a real phone. The thumbs' resting places are our best guess for a phone held sideways. Your own thumbs may rest a little differently.
