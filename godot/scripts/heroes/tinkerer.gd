@@ -737,8 +737,13 @@ func _pounds(i: int, at: Vector2, frac: float, n: int, echo: bool, _g = null) ->
 	var rad: float = float(_def(i)["radius"]) * float(h.loadout.r(i)["size"])
 	_shake(2.5 if n > 0 or echo else 5.0)
 	_sfx("slam", 0.6 if n > 0 or echo else 1.0)
+	# (FINISHER: the Golem's pound a blow of its own, counted: class_words.gd blow)
+	if h.cw != null and _g != null:
+		h.cw.fin_force = h.cw.blow(i)
 	# (GROWTH SERUM: grown, it strikes twice as hard)
 	h._blast(i, at, rad, frac * (golem_might(_g) if _g != null else 1.0), "pound", n == 0 and not echo, linear_to_db(0.8), n, echo)
+	if h.cw != null:
+		h.cw.fin_force = null
 	if h.monsters != null:
 		for m in h.monsters.list:
 			if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= rad + m.r:
@@ -1043,11 +1048,17 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 			_sfx("slam", 0.5)
 			var frac: float = _golem_frac(g) * golem_might(g) * float(C["share"])
 			var i: int = g["skill"]
+			# (FINISHER: its blow counted as it is fired, class_words.gd blow)
+			var third: bool = h.cw.blow(i) if h.cw != null else false
 			_after(flight, func() -> void:
 				var t = m if m != null and is_instance_valid(m) and not m.dead else null
 				var l: Vector2 = t.world if t != null else to
 				if t != null:
+					if h.cw != null:
+						h.cw.fin_force = third
 					h.hit_monster(t, i, frac, false)
+					if h.cw != null:
+						h.cw.fin_force = null
 				# (her tree's SHRAPNEL: the shot bursts where it lands, striking everything near)
 				if h.has("shrapnel"):
 					_shrapnel(i, l, frac, t))

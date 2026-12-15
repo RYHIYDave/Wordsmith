@@ -377,6 +377,9 @@ func _draw_globes(c: CanvasItem) -> void:
 	var h = kit.h
 	if h.in_town or not h.alive:
 		return
+	# (THE BRAWLER'S COMBOS, heroes/brawler5.gd: no globes over him)
+	if kit._b5():
+		return
 	var b4: bool = B4.on and B2.on
 	var level := func(s: Dictionary) -> float:
 		if s["kind"] == "punchFire" or s["kind"] == "kickFire":

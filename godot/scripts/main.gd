@@ -1652,9 +1652,9 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "stairsrule", "death610", "bossretry_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1685,6 +1685,7 @@ func _ready() -> void:
 	if saving and _arg("only") != "save_write" and not (_arg("only") == "fall_live" and preload("res://scripts/check_fall.gd").stage == 0) \
 			and not (_arg("only") == "title_live" and preload("res://scripts/check_title.gd").stage == 0) \
 			and not (_arg("only") == "saveeach_live" and preload("res://scripts/check_save_each_live.gd").stage == 0) \
+			and not (_arg("only") == "brawlersave_live" and preload("res://scripts/check_brawler_save_live.gd").stage == 0) \
 			and not (_arg("only") == "stairsrule" and preload("res://scripts/check_stairs_rule.gd").stage == 0) \
 			and not (_arg("only") == "death610" and not preload("res://scripts/check_death_610.gd").started) \
 			and not (_arg("only") == "bossretry_live" and preload("res://scripts/check_boss_retry.gd").stage == 0):
@@ -1742,11 +1743,17 @@ func _ready() -> void:
 	if not fresh.is_empty():
 		hero_mode = str(fresh.get("mode", "normal"))
 	set_class(cls, _restored.is_empty())
+	var mended := false
 	if not _restored.is_empty():
 		restore_talents(_restored)
+		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
+		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
 	_build(first, arrive)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
+		# (and written at once, so that it is done once only, whatever comes next)
+		if mended and saving:
+			Save.write(self)
 		# (a run brought back below, at floor 1's start: his life and his flasks full, as a run brought back in his town has them)
 		if not is_home(first):
 			hero.life = hero.max_life
@@ -1793,7 +1800,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live"] and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live"] and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if SPLASH and _arg("only") == "" and _arg("splash") != "0":
 			_splash_up(first)
@@ -4863,6 +4870,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "saveeach_live":
 		await preload("res://scripts/check_save_each_live.gd").new().run(self, hero, dir)
 		return
+	# (THE BRAWLER'S COMBOS, A SAVE EACH, AS IN PLAY: --only=brawlersave_live --shop=fake --brawlercombos=1: check_brawler_save_live.gd)
+	if _arg("only") == "brawlersave_live":
+		await preload("res://scripts/check_brawler_save_live.gd").new().run(self, hero, dir)
+		return
 	# (THE AUDIO OPTIONS: the buses, the sliders on the start screen and the pause panel, kept with the device: check_audio_options.gd)
 	if _arg("only") == "audiooptions":
 		await load("res://scripts/check_audio_options.gd").new().run(self, hero, dir)
@@ -6019,6 +6030,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE WARRIOR'S TOWN STANCE AT 10 A SECOND, hero.gd WARRIOR_TOWN_SLOW: --only=warriortown --warriortownslow=1 [--film=1]: check_warrior_town.gd)
 	if _arg("only") == "warriortown":
 		await preload("res://scripts/check_warrior_town.gd").new().run(self, hero, dir, _arg("film") == "1")
+		get_tree().quit()
+		return
+	# (THE BRAWLER'S COMBOS, heroes/brawler5.gd: check_brawler_combos.gd)
+	if _arg("only") == "brawlercombos":
+		await load("res://scripts/check_brawler_combos.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE OTHER HEROES: --only=heroes --cls=<class>: check_heroes.gd)

@@ -933,7 +933,8 @@ static func rank_up(w: String) -> String:
 ## PLUNDERING NEVER MELDS (his words, 24 Nov 2026: “I think I want plundering to not meld, since it's a gold farming word and should
 ## have a drawback.”): the bench refuses it with any rune, itself too.
 ## (and the door words, door_words.gd: only for the Rim's door)
-const NO_MELD := ["plundering", "greed", "chains", "siege", "toll", "crown", "smoking", "charging"]
+## (THE BRAWLER'S COMBOS: Finisher, his word with them on, melds with nothing: the draft's, heroes/brawler5.gd)
+const NO_MELD := ["plundering", "greed", "chains", "siege", "toll", "crown", "smoking", "charging", "finisher"]
 ## GREED, THE BETTER-LOOT WORD (his “Yes build greed”, 24 Nov 2026; his words of before: “I really want a QUALITY word where you get
 ## better loot”, “Yeah but make it GREED”): in front, what it kills drops better gear (`mf` increased magic find on its drops, more
 ## for each point of its attribute, `mfMost` at most); behind, what it kills sometimes drops an extra item (`item`, an elite, a

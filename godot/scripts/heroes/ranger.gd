@@ -263,6 +263,15 @@ func _move_step(dt: float) -> void:
 		_anim_t = 0.0
 
 
+## A trap's blast, its Finisher settled as it went off (`third`: class_words.gd blow).
+func _fin_blast(third: bool, sk: int, at: Vector2, rad: float, fr: float) -> void:
+	if h.cw != null:
+		h.cw.fin_force = third
+	h._blast(sk, at, rad, fr, "blast", true, -4.0)
+	if h.cw != null:
+		h.cw.fin_force = null
+
+
 func _lay_trap(i: int, at: Vector2, frac: float) -> void:
 	var r: Dictionary = h.loadout.r(i)
 	traps.append({"x": at.x, "y": at.y, "arm": float(T["tune"]["trapArm"]), "life": float(T["tune"]["trapLife"]), "skill": i, "frac": frac, "element": Words.look_el(r["element"])})
@@ -313,9 +322,11 @@ func _step_traps(dt: float) -> void:
 			var sk: int = t["skill"]
 			var fr: float = float(t["frac"]) * float(S["share"])
 			_say({"t": "snareSprung", "x": sat.x, "y": sat.y, "r": rad, "secs": S["hold"]})
+			# (FINISHER: a trap going off counted, every third going off again: class_words.gd blow)
+			var third: bool = h.cw.blow(sk, "trap") if h.cw != null else false
 			_after(float(S["hold"]), func() -> void:
 				h.sfx.play("trapBoom")
-				h._blast(sk, sat, rad, fr, "blast", true, -4.0))
+				_fin_blast(third, sk, sat, rad, fr))
 		elif go:
 			traps.remove_at(i)
 			h.sfx.play("trapBoom")
@@ -334,9 +345,11 @@ func _step_traps(dt: float) -> void:
 					m.throw_from(tat, -(dd - float(W["to"])), float(W["secs"]))
 				var sk: int = t["skill"]
 				var fr: float = float(t["frac"]) * float(t.get("shot", 1.0))
-				_after(float(W["secs"]), func() -> void: h._blast(sk, tat, rad, fr, "blast", true, -4.0))
+				var third: bool = h.cw.blow(sk, "trap") if h.cw != null else false
+				_after(float(W["secs"]), func() -> void: _fin_blast(third, sk, tat, rad, fr))
 			else:
-				h._blast(int(t["skill"]), tat, rad, float(t["frac"]) * float(t.get("shot", 1.0)), "blast", true, -4.0)
+				var third: bool = h.cw.blow(int(t["skill"]), "trap") if h.cw != null else false
+				_fin_blast(third, int(t["skill"]), tat, rad, float(t["frac"]) * float(t.get("shot", 1.0)))
 		elif float(t["life"]) <= 0.0:
 			traps.remove_at(i)
 
