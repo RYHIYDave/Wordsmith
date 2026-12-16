@@ -787,7 +787,7 @@ func _start() -> void:
 	if q.has("fin_k"):
 		mv["fin_k"] = float(q["fin_k"])
 		if q.get("fin_again", false):
-			h._tell({"t": "text", "x": h.world.x, "y": h.world.y - 0.6, "text": "FINISHER", "color": "#9ff6ff"})
+			h._tell({"t": "text", "x": h.world.x, "y": h.world.y, "text": "FINISHER", "color": "#9ff6ff"})
 	# (THE BRAWLER REMADE: a punch thrown toward the next punch globe, the third lighting it (Quick Hands: each); a kick lighting a kick
 	# globe; a flying move going as far past its own carry as reaches its enemy, LEAP at most, before its blow)
 	if B2.on and id != "dodge":

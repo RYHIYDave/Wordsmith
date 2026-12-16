@@ -86,3 +86,11 @@ press, a fall), but not in a full fight.
   it was told, as before. The numbers are untouched; only the "text" tellings, only with the switch on.
 - Pictures: `on_big_monster` (INVULNERABLE over the Headsman, clear above his stone; no other monster's plate in its path) and
   `on_small_monster` (HEALS over a cultist, above its head; the skeleton's bar beside it, not touched).
+
+## The fourth pass: FINISHER
+
+- The Brawler's own FINISHER is told at his own place (it was 0.6 tiles behind him, where a monster standing behind him would have
+  taken it): it rises above his head. `on_finisher` made again.
+- Finisher on another hero's move (class_words.gd fin_again): its word is told once a use (the first monster that use's repeat
+  lands on), at that monster's own place; a Whirlwind turn that repeats on four raises one FINISHER, not four. `on_finisher_other`
+  (new): the Warrior's Whirlwind among four, one FINISHER.
