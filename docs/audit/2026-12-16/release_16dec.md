@@ -68,3 +68,32 @@ update's.
 - Whether the rising words crowd a real fight: not seen (above).
 - That the autopilot's stall with --touch=1 is only the autopilot's and not the game's. A player moves by the stick, and the
   smoke run and the touch checks pass. I take it to be the autopilot's, which steers without the stick, but I did not look into it.
+
+## Look c: the autopilot with him struck (follow-up)
+
+The same scratch autopilot (not committed), with these changes:
+- `h.unhurt` set false at the start, and again EVERY frame. Something in the autopilot's shared code (check_speed.gd) sets it back,
+  so the first try had it on again.
+- His life refilled whenever it fell under 40%.
+- A frame every 5 s.
+
+Run on floor 7 (81 of 292 struck down in 40 s; the word-carrying pack) and floor 12 (77 of 236; the city, where monsters fight
+with Hexing), without touch, at --phone=1266x585, on release/16-dec's tree with the defaults. 0 script errors in both.
+
+The frames are in four contact sheets of four, each at half size: docs/audit/2026-12-16/release/c_hurt_floor7_sheet_a.png and _b,
+c_hurt_floor12_sheet_a.png and _b (the seventh frame is shown twice to fill the second sheet).
+
+WHAT I SEE: STILL NO RISING WORD in any of the 14 frames. Over the fights only:
+- the damage numbers (38, 41, 43, 108!, 133, 147);
+- MISS;
+- the dropped pieces' names (ARMOUR, BOOTS, Iron Wrench, Jasper Ring);
+- the carriers' names (LEECHING HEAVY CLIFF CRAWLER, GUARDING DREDGER, FLAME DREDGER, LIGHTNING DREDGER);
+- the gold lines.
+
+His life globe reads the same in every frame (342 on floor 7, 483 on floor 12). So he took no blow that stayed, even with unhurt
+off: the autopilot's monsters have a fifth of their life (WS_AUTORUN_LIFE 0.2), and a pack mostly dies before it strikes. Or
+something else keeps him whole that I did not find. Either way, the telling blows (Hexed, Rooted, Slowed, Blocked ...) did not land
+where a frame caught them.
+
+So, as asked, I stop here: whether the rising words crowd a real fight is STILL NOT SEEN. It needs a fight with the monsters at
+their full life (WS_AUTORUN_LIFE=1) and him able to be struck, or a hand play. Neither was tried, to keep within the bound.
