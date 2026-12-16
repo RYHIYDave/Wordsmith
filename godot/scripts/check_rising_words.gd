@@ -71,6 +71,9 @@ var A
 var B
 ## (an ordinary small monster kept apart, alive, for a word over a small body)
 var C
+## (two more ordinary ones, for a move of another hero hitting three or more at once)
+var D
+var E
 
 
 func _line(ok: bool, s: String) -> void:
@@ -141,8 +144,14 @@ func run(main, hero, d: String) -> void:
 	for m in M._monsters.list:
 		if C == null and is_instance_valid(m) and not m.dead and m != A and m != B and not m.boss and not m.elite and not m.named():
 			C = m
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not [A, B, C].has(m) and not m.boss and not m.elite and not m.named():
+			if D == null:
+				D = m
+			elif E == null:
+				E = m
 	for o in M._monsters.list:
-		if is_instance_valid(o) and o != A and o != B and o != C:
+		if is_instance_valid(o) and not [A, B, C, D, E].has(o):
 			o.queue_free()
 	if A == null:
 		_line(false, "floor 2: no monster to fight beside")
@@ -184,6 +193,7 @@ func run(main, hero, d: String) -> void:
 	await _big()
 	await _songbird()
 	await _brawler()
+	await _finisher_other()
 	Fx.set_rising(was)
 	print("RISINGWORDS: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " %s" % [bad]])
 
@@ -324,6 +334,9 @@ func _brawler() -> void:
 				shot = true
 				await _pic("on_finisher", 0.12)
 	_line(_risen("FINISHER", "#9ff6ff", k), "ON: the Brawler's Finisher, the combo's last hit again: \"FINISHER\" rises")
+	var fw: Dictionary = _floater("FINISHER")
+	var over_him: bool = not fw.is_empty() and float(fw["z"]) > 26.0 and (not is_instance_valid(A) or Vector2(float(fw["x"]), float(fw["y"])).distance_to(A.world) > 0.01)
+	_line(over_him, "ON: it rises over the Brawler himself, above his head (start %.0f px), not over the monster" % float(fw.get("z", -1.0)))
 	await _run(1.2)
 	L.front[0] = []
 	L._r[0] = null
@@ -443,3 +456,59 @@ func _small() -> void:
 	M.fx.event({"t": "text", "x": A.world.x, "y": A.world.y, "text": "heals", "color": "#ff8a80"})
 	await _pic("on_small_monster", 0.3)
 	A = was_a
+
+
+## Another hero's move with Finisher hitting three or more at once (the Warrior's Whirlwind among held monsters; every third turn is a
+## use whose hits land again): one FINISHER a use, over the first monster its repeat lands on.
+func _finisher_other() -> void:
+	M.set_class("warrior", true)
+	await _run(0.4)
+	_clear()
+	var ring: Array = [A, C, D, E].filter(func(m): return m != null and is_instance_valid(m) and not m.dead)
+	# (four at least about him: more of the floor's skeletons called up beside him, as a monster's call brings them)
+	while ring.size() < 4:
+		var m = M._monsters.call_up("skeleton", h.world + Vector2(2.0, 0.0), 0, Vector2.LEFT)
+		if m == null:
+			break
+		ring.append(m)
+	for j in ring.size():
+		var a := TAU * float(j) / float(ring.size())
+		ring[j].world = h.world + Vector2(cos(a), sin(a) * 0.6) * 1.1
+		ring[j]._place()
+	var L = h.loadout
+	L.front[1] = ["finisher"]
+	L._r[1] = null
+	h.cw.fin_n = {}
+	h.cw.fin_live = {}
+	_floaters().clear()
+	var rep0: int = h.cw.fin_landed
+	var shot := false
+	var words := 0
+	var t := 0.0
+	while t < 3.2:
+		h.auto_whirl = true
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.mana = h.max_mana
+		for m in ring:
+			if is_instance_valid(m) and not m.dead:
+				m.life = maxf(m.life, m.max_life * 0.5)
+				m.speed = 0.0
+				m.state = "recover"
+				m._t = 1e9
+				m._cd = 1e9
+		# (the words told this frame counted, then let go: the numbers would push them past the 60 kept)
+		var said: int = _floaters().filter(func(f): return str(f["text"]) == "FINISHER").size()
+		if said > 0 and not shot:
+			shot = true
+			await _pic("on_finisher_other", 0.08)
+			said = _floaters().filter(func(f): return str(f["text"]) == "FINISHER").size()
+		words += said
+		_floaters().clear()
+	h.auto_whirl = false
+	await _run(0.6)
+	var turns := int(h.cw.fin_n.get(1, 0))
+	var reps: int = h.cw.fin_landed - rep0
+	_line(ring.size() >= 3 and words == turns / 3 and reps >= words * 3, "ON: the Whirlwind among %d monsters: %d turns, %d hits landing again, %d FINISHER (one a use, not one a monster)" % [ring.size(), turns, reps, words])
+	L.front[1] = []
+	L._r[1] = null

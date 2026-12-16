@@ -556,6 +556,8 @@ var fin_n := {}
 var fin_live := {}
 ## (the repeats that have landed, all told: the checks')
 var fin_landed := 0
+## (the use whose FINISHER was last told: told once a use, not once a monster)
+var fin_said := ""
 ## (a hit whose Finisher was settled when it was made, not as it lands: the Golem's blows, heroes/tinkerer.gd; null: the use's)
 var fin_force = null
 var _fin_busy := false
@@ -656,6 +658,8 @@ func fin_again(m, i: int, frac: float, quiet: bool) -> void:
 	var again := float(hero.loadout.r(i).get("finisher", 0.0))
 	if again <= 0.0:
 		return
+	# (the use this hit is of: its move's count of uses, and of the Golem's blows and the traps gone off; its word told once a use)
+	var use := "%d:%d:%d:%d" % [i, int(fin_n.get(i, 0)), int(fin_n.get("golem%d" % i, 0)), int(fin_n.get("trap%d" % i, 0))]
 	hero._after(float(T()["finish"]["after"]), func() -> void:
 		if not is_instance_valid(m) or m.dead:
 			return
@@ -663,7 +667,10 @@ func fin_again(m, i: int, frac: float, quiet: bool) -> void:
 		hero.hit_monster(m, i, frac * again, quiet)
 		_fin_busy = false
 		fin_landed += 1
-		hero._tell({"t": "text", "x": m.world.x, "y": m.world.y - 0.8, "text": "FINISHER", "color": "#9ff6ff"}))
+		# (THE RISING WORDS: once a use, over the first monster its repeat lands on, at its own place)
+		if fin_said != use:
+			fin_said = use
+			hero._tell({"t": "text", "x": m.world.x, "y": m.world.y, "text": "FINISHER", "color": "#9ff6ff"}))
 
 
 ## (hero.gd hit_monster) THE CLASS MELDS: how much harder a hit of move `i` on `m` is, of their twists (1 with them off).
