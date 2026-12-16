@@ -76,3 +76,13 @@ press, a fall), but not in a full fight.
   chilling blow, CHILLED in the harms' pink over the blow's number and CRITICAL), `on_big_monster` (INVULNERABLE over the floor's
   Headsman: it rises from the middle of his body, at his waist, not over his head: the monsters' words start at the same small
   height whatever the body's size; not changed).
+
+## The third pass: a word over a monster starts above its head
+
+- A word told over a monster (fx.gd `_over_monster`): the nearest living monster within 0.9 tiles of the telling's place, unless the
+  hero is nearer to it (some are told a little off the monster's feet: Finisher's 0.8 tiles behind, DEVOURED's 0.5). It rises from
+  that monster's place, starting above its head, its life bar (5 px over its head) and its name (8 more, and its pair's lift), and,
+  for an elite or a boss, above the word stones it carries (`_monster_top`), 4 px clear. With no monster there, the word rises where
+  it was told, as before. The numbers are untouched; only the "text" tellings, only with the switch on.
+- Pictures: `on_big_monster` (INVULNERABLE over the Headsman, clear above his stone; no other monster's plate in its path) and
+  `on_small_monster` (HEALS over a cultist, above its head; the skeleton's bar beside it, not touched).

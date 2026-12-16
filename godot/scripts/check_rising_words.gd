@@ -69,6 +69,8 @@ var bad: Array = []
 var A
 ## (the biggest monster of the floor, kept for a word over a tall body)
 var B
+## (an ordinary small monster kept apart, alive, for a word over a small body)
+var C
 
 
 func _line(ok: bool, s: String) -> void:
@@ -119,6 +121,8 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	M.loot.level = 30
+	# (taught: the first lessons' banner kept off the pictures)
+	M.loot.taught = true
 	M.go_to("floor2", "down")
 	await M._wait(1.4)
 	if M.sight != null:
@@ -134,8 +138,11 @@ func run(main, hero, d: String) -> void:
 		if is_instance_valid(m) and not m.dead and m != A and float(m.r) > big:
 			big = float(m.r)
 			B = m
+	for m in M._monsters.list:
+		if C == null and is_instance_valid(m) and not m.dead and m != A and m != B and not m.boss and not m.elite and not m.named():
+			C = m
 	for o in M._monsters.list:
-		if is_instance_valid(o) and o != A and o != B:
+		if is_instance_valid(o) and o != A and o != B and o != C:
 			o.queue_free()
 	if A == null:
 		_line(false, "floor 2: no monster to fight beside")
@@ -369,7 +376,7 @@ func _big() -> void:
 	if B == null or not is_instance_valid(B):
 		_line(false, "no big monster kept on floor 2")
 		return
-	B.world = h.world + Vector2(2.2, -0.6)
+	B.world = h.world + Vector2(3.4, -1.8)
 	B._place()
 	B.speed = 0.0
 	B.state = "recover"
@@ -379,6 +386,60 @@ func _big() -> void:
 	B._word_told = -9.0
 	B._told_word("Invulnerable", 0.7)
 	_line(_risen("Invulnerable", "#ffd27a", 0), "ON: over %s (%s, radius %.2f): \"Invulnerable\" rises" % [B.kind, B.title if B.title != "" else "-", float(B.r)])
+	_line(_starts_over(B, "Invulnerable"), "ON: it begins above the %s's own head, life bar and name: %s" % [B.kind, _start_said(B, "Invulnerable")])
 	await _pic("on_big_monster", 0.3)
+	await _small()
 	B.queue_free()
 	await _run(0.1)
+
+
+## The plate's top over monster `m`, game pixels over its feet (monster.gd _draw_over: its bar 5 over its head, its name 8 over that;
+## an elite's or a boss's carried words' stones over those).
+func _plate_top(m) -> float:
+	var top: float = float(m._head()) + float(m._lift) / 2.0 + 5.0
+	if m.named():
+		top += 8.0 + float(m.name_lift()) + 6.0
+	if (m.elite or m.boss) and not (m.carries as Array).is_empty():
+		top = maxf(top, float(m._head()) + float(m._lift) / 2.0 + (6.0 if m.boss else 15.0) + 13.0 + 2.0)
+	return top
+
+
+func _floater(text: String) -> Dictionary:
+	for f in _floaters():
+		if str(f["text"]) == text:
+			return f
+	return {}
+
+
+func _starts_over(m, text: String) -> bool:
+	var f: Dictionary = _floater(text)
+	return not f.is_empty() and float(f["z"]) >= _plate_top(m) and absf(float(f["x"]) - m.world.x) < 0.01 and absf(float(f["y"]) - m.world.y) < 0.01
+
+
+func _start_said(m, text: String) -> String:
+	var f: Dictionary = _floater(text)
+	return "its start %.0f px over its feet, its head %.0f, its plate's top %.0f" % [float(f.get("z", -1.0)), float(m._head()), _plate_top(m)]
+
+
+## A word over an ordinary small monster: "heals" (a monster healed by his blow, as hero.gd tells it, at the monster's place).
+func _small() -> void:
+	var was_a = A
+	if C != null and is_instance_valid(C) and not C.dead:
+		A = C
+	A.world = h.world + Vector2(1.6, 0.9)
+	A._place()
+	A.life = A.max_life
+	_keep()
+	_floaters().clear()
+	M.fx.event({"t": "text", "x": A.world.x, "y": A.world.y, "text": "heals", "color": "#ff8a80"})
+	_line(_risen("heals", "#ff8a80", 0) and _starts_over(A, "heals"), "ON: over a %s: \"heals\" begins above its head and plate: %s" % [A.kind, _start_said(A, "heals")])
+	# (and a word told far from any monster or the hero rises where it was told, as before)
+	_floaters().clear()
+	var far: Vector2 = h.world + Vector2(6.0, 6.0)
+	M.fx.event({"t": "text", "x": far.x, "y": far.y, "text": "Alone", "color": "#ffffff"})
+	var f: Dictionary = _floater("Alone")
+	_line(not f.is_empty() and absf(float(f["z"]) - 26.0) < 0.01, "ON: a word with no monster near: where it was told, as before (z %.0f)" % float(f.get("z", -1.0)))
+	_floaters().clear()
+	M.fx.event({"t": "text", "x": A.world.x, "y": A.world.y, "text": "heals", "color": "#ff8a80"})
+	await _pic("on_small_monster", 0.3)
+	A = was_a
