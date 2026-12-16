@@ -26,21 +26,18 @@ What is no longer true, or no longer the whole story:
 | Field | Limit | Text | Count |
 | --- | --- | --- | --- |
 | App name | 30 | `Wordsmith: Words of Power` (his pick, 14 Dec 2026) | 25 |
-| Short description (our pick) | 80 | `Forge words of power and fight down twenty levels, then deeper still.` | 69 |
-| Short description, second | 80 | `An action RPG built on wordsmithing: find, forge and set words of power.` | 72 |
+| Short description (his pick, 15 Dec 2026) | 80 | `Forge words of power and fight down twenty levels, then deeper still.` | 69 |
 
-**Full description** (4000), the same as the App Store's with the shop on. Its first line, two to choose from, our pick
-first:
+**Full description** (4000), the same as the App Store's with the shop on. Its first line is his pick (15 Dec 2026).
 
-- A (our pick), 71: `Find words of power, forge them, and set them into your hero's attacks.`
-- B, 82: `An action RPG built around wordsmithing: words of power you find, forge and wield.`
+918 characters, within 4000.
 
-With A: 926 characters. With B: 937. Both within 4000.
+Not chosen (15 Dec 2026), so not to be brought back: short description `An action RPG built on wordsmithing: find, forge and set words of power.`; first line `Find words of power, forge them, and set them into your hero's attacks.`.
 
 ```
-Find words of power, forge them, and set them into your hero's attacks.
+An action RPG built around wordsmithing: words of power you find, forge and wield.
 
-Tap, hold and swipe: every hero in this action RPG has three moves of their own, and every word you set changes how they behave: burning, frozen, poisoned, swift, twinned.
+Tap, hold and swipe: every hero has three moves of their own, and every word you set changes how they behave: burning, frozen, poisoned, swift, twinned.
 
 Fight down twenty levels, from the prison and down the mountain to the City of Vellum and the High City. Every level ends in a boss with moves to learn and dodge. Past the last level, endless mode goes on as deep as you dare.
 

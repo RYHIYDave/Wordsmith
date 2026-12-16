@@ -10,8 +10,7 @@ Where the choice is taste, two are given, our pick first. What hangs on a decisi
 | Field | Limit | Text | Count |
 | --- | --- | --- | --- |
 | Name | 30 | `Wordsmith: Words of Power` (his pick, 14 Dec 2026) | 25 |
-| Subtitle (our pick) | 30 | `Forge words. Fight down deep.` | 29 |
-| Subtitle, second | 30 | `An action RPG of words` | 22 |
+| Subtitle (his pick, 15 Dec 2026) | 30 | `Forge words. Fight down deep.` | 29 |
 | Promotional text | 170 | `Six heroes, twenty levels and an endless deep below them. Find words of power, forge them, and set them into every tap, hold and swipe.` | 135 |
 | Keywords | 100 | `action,rpg,dungeon,crawler,hero,loot,runes,spells,fantasy,boss,hardcore,offline,sword,bow,magic` | 95 |
 | What's New | 4000 | `The first release. Thank you for playing!` | 41 |
@@ -23,20 +22,17 @@ without a connection; only buying goes online.
 
 ## Description (4000; aimed short)
 
-The first line, two to choose from, our pick first:
+The first line is his pick (15 Dec 2026), 82: `An action RPG built around wordsmithing: words of power you find, forge and wield.`
 
-- A (our pick), 71: `Find words of power, forge them, and set them into your hero's attacks.`
-- B, 82: `An action RPG built around wordsmithing: words of power you find, forge and wield.`
-
-The rest is the same under either. Its last paragraph depends on whether the iPhone shop is on when the listing goes up
+Its last paragraph depends on whether the iPhone shop is on when the listing goes up
 (`shop.gd` IOS_SHOP is **off** in `release/14-dec` and in main 212f31cd: on the iPhone every hero is free and nothing is sold).
 
-With A and the shop on: 926 characters. With A and the shop off: 767. (With B: 937 and 778.) All within 4000.
+With the shop on: 918 characters. With the iPhone shop off: 759. Both within 4000.
 
 ```
-Find words of power, forge them, and set them into your hero's attacks.
+An action RPG built around wordsmithing: words of power you find, forge and wield.
 
-Tap, hold and swipe: every hero in this action RPG has three moves of their own, and every word you set changes how they behave: burning, frozen, poisoned, swift, twinned.
+Tap, hold and swipe: every hero has three moves of their own, and every word you set changes how they behave: burning, frozen, poisoned, swift, twinned.
 
 Fight down twenty levels, from the prison and down the mountain to the City of Vellum and the High City. Every level ends in a boss with moves to learn and dodge. Past the last level, endless mode goes on as deep as you dare.
 
@@ -50,6 +46,8 @@ The last paragraph while the iPhone shop is off (146):
 ```
 All six heroes are free: the Warrior, the Ranger, the Mage, the Warlock, the Tinkerer and the Brawler. No purchases, no timers, no energy, no ads.
 ```
+
+Not chosen (15 Dec 2026), so not to be brought back: subtitle `An action RPG of words`; first line `Find words of power, forge them, and set them into your hero's attacks.`.
 
 ## Age rating (App Store Connect, App Information, Age Rating)
 
