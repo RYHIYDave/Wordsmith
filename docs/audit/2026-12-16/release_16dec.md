@@ -97,3 +97,34 @@ where a frame caught them.
 
 So, as asked, I stop here: whether the rising words crowd a real fight is STILL NOT SEEN. It needs a fight with the monsters at
 their full life (WS_AUTORUN_LIFE=1) and him able to be struck, or a hand play. Neither was tried, to keep within the bound.
+
+## Look d: full-life monsters (the last try)
+
+The same scratch autopilot (not committed): unhurt forced off every frame, his life refilled under 40%, WS_AUTORUN_LIFE=1 (the
+monsters at their full life), a frame every 5 s, 40 s, release/16-dec's tree with the defaults, without touch, at --phone=1266x585.
+0 script errors.
+
+- THE FLOOR: floor 16 (The Swan Pavilion), chosen by reading floor16..19's monsters.json for the words the monsters carry.
+  - Floor 16: Binding 14, Stilling 10, Bleeding 9, Hexing 1.
+  - Floor 17: Binding 7, Hexing 5, Stilling 2.
+  - Floor 18: Stilling 1, Hexing 1.
+  - Floor 19: Bleeding 1.
+- The Warrior of the level select for floor 16 struck down 97 of 479 in 40 s.
+- Frames: docs/audit/2026-12-16/release/d_full_floor16_sheet_a.png and _b.png (four frames a sheet, half size; the seventh shown
+  twice).
+- HIS LIFE OVER THE FRAMES, as the game held it: 585 of 585 at all seven ("HURTSNAP 1..7 life 585 of 585"). Two frames show a
+  small red number above his own bar (-47, -21), so blows reach him, but nothing is taken from his life.
+- RISING WORDS SEEN: NONE. Over the fight only:
+  - damage numbers;
+  - the carriers' names (STILLING WILD SWAN, PULLING PALACE GUARD, FRENZIED PALACE GUARD);
+  - a dropped piece (BOOTS);
+  - the gold lines;
+  - the quest card (Speak to the STRANGER).
+- So: the most on screen at one moment 0; none covers a bar, a name or a number.
+- THE BRAWLER WITH FINISHER (item 2): SKIPPED. The autopilot takes `--cls=brawler`, but the level select's Brawler does not have
+  Finisher set on his punch; setting it needs building in the check.
+
+MY BEST READING OF WHY, in two lines: the autopilot's hero is still kept whole by something beside `unhurt` (the -47 / -21 are
+shown, his life never moves), and a word that rises only as a blow takes hold (Hexed, Bound, Stilled, Bleeding) does not rise
+because nothing takes hold. This tool cannot show the rising words in a fight; a hand play, or the risingwords check's staged
+pictures, are what can. Stopped here, as asked.
