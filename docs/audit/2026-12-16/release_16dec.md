@@ -1,0 +1,70 @@
+# release/16-dec: the update of 16 Dec 2026
+
+By the clock: begun 01:11 UTC, report written 01:34 UTC (16 Dec).
+
+## The tree
+
+release/16-dec was made from main 212f31cdd and fast-forwarded to the dispatcher's ca1007535. Nothing else went in. Godot's import
+was run, and every .gd has its .uid.
+
+- dadb08f74: fix/rising-words e8327a975 merged into fix/lexicon-own-words da4a8fdc1.
+- ca1007535: LEXICON_OWN_WORDS := true and RISING_WORDS := true.
+
+## The runs
+
+Each alone, with its own XDG_DATA_HOME and NO switch arguments (the defaults). Every run exited 0 with 0 script errors.
+
+- lexiconownwords (with --phone=1266x585 --touch=1, for its pictures): "LEXICONOWNWORDS: 13 checks, 0 wrong []"
+- lexstash: "LEXSTASH: 5 checks, 0 wrong"
+- title: "TITLE: 16 checks, 0 wrong". It is right on the defaults now, as said.
+- classwords --paid=1 --shop=fake --classwords=1: "CLASSWORDS: 38 checks, all OK". It is right on the defaults now, as said.
+- risingwords --touch=1: "RISINGWORDS: 18 checks, 0 wrong"
+- smokerun (scratch worktree, check_smoke_run.gd not committed): "SMOKERUN: 4 checks, all OK"
+- smokerun --cls=brawler: "SMOKERUN: 4 checks, all OK"
+- THE RULE's sweep: prints nothing.
+
+## Look a: the words in a real fight (docs/audit/2026-12-16/release/a_*.png)
+
+How they were made:
+- The autopilot (check_autorun.gd: the shortest way to the nearest monster, his attacks as they are ready) played floor 12 and
+  floor 7 as the level select's Warrior for that floor, at --phone=1266x585.
+- A frame was saved every 5 s. The timer was added to a scratch copy of the check only, not committed.
+- With --touch=1 the autopilot does not move (it stalled at its first step on floors 12 and 7: 0 monsters struck). So these
+  frames are WITHOUT touch: the phone's size, but the mouse's labels at the foot (LEFT CLICK / HOLD RIGHT CLICK).
+- Floor 12: 82 of 239 monsters struck down in 40 s. Floor 7: 66 of 287 in 40 s. Real pack fights: rats, guards and the cult on
+  floor 12; harpies, centipedes, the cult and four word-carrying Guardians on floor 7.
+
+WHAT I SEE: NO RISING WORD IN ANY OF THE FRAMES. Over the fights there are the damage numbers (62, 193!, 68, 69, 38), MISS, the
+"+N gold" lines at the left, a dropped piece's name (BOOTS), the WORD FOUND card (HEAVY) and a monster's "Hmph.".
+
+The likely reason: the autopilot makes him unhurt (h.unhurt), so the blows that would tell "Hexed", "Rooted", "Slowed", "Blocked"
+and the like do not land, and those are the rising words. So I CANNOT TELL from these frames whether the rising words crowd a real
+fight. That needs a fight in which he is struck: a hand play, or a check that lets him be hurt.
+
+What the frames do show, apart from the rising words: on floor 7 (a_fight_floor7_05.png), the four Guardians' names and bars
+stand on top of one another above the pack ("FROST ...", "HEAVY LIGHTNING GUARDIAN", "POISON FLAME GUARDIAN", "POWER POISON
+GUARDIAN"), half over each other, and a dropped piece's icon sits over one name. That is today's naming of carriers, not this
+update's.
+
+## Look b: the town's Lexicon (docs/audit/2026-12-16/release/b_*.png), from the lexiconownwords check at --phone=1266x585 --touch=1
+
+- No hero bought (b_lexicon_none_bought_of32.png): "LEXICON 6 OF 32 FOUND". CONTROL shows two stones and one "?"; no Hexing "?"
+  for the Warlock's word.
+- All three bought, CONTROL (b_lexicon_all_bought_control_smoking_of35.png): "LEXICON 9 OF 35 FOUND". SMOKING is on CONTROL,
+  picked, its card ("The word of the blast's black breath ..."; on an attack its front and behind lines).
+- All three bought, STRIKE (b_lexicon_all_bought_strike_finisher_of35.png): "9 OF 35 FOUND". FINISHER is on STRIKE, last of the
+  row, picked, its card ("The word of the last blow. What ends a combo is struck again.").
+
+## NOT RUN
+
+- A real fight with touch (the autopilot cannot move with --touch=1).
+- A fight in which the hero is hurt (the rising words' own telling). The rising words in a fight were seen only in their own
+  check's staged pictures (risingwords: 18 / 0).
+- The stale checks named last night: not run.
+- Nothing else.
+
+## NOT SURE OF
+
+- Whether the rising words crowd a real fight: not seen (above).
+- That the autopilot's stall with --touch=1 is only the autopilot's and not the game's. A player moves by the stick, and the
+  smoke run and the touch checks pass. I take it to be the autopilot's, which steers without the stick, but I did not look into it.
