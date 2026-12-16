@@ -128,3 +128,21 @@ MY BEST READING OF WHY, in two lines: the autopilot's hero is still kept whole b
 shown, his life never moves), and a word that rises only as a blow takes hold (Hexed, Bound, Stilled, Bleeding) does not rise
 because nothing takes hold. This tool cannot show the rising words in a fight; a hand play, or the risingwords check's staged
 pictures, are what can. Stopped here, as asked.
+
+## The FINISHER tidy, 73667b900
+
+By the clock: 02:02 to 02:11 UTC.
+
+release/16-dec fast-forwarded from 69a9c518f to 73667b900: the dispatcher's merge of fix/rising-words 33362b3c2, 6 files, +87/−3.
+Godot's import was run on it.
+
+Each run alone, with its own XDG_DATA_HOME, on the defaults, the way each was run before:
+- risingwords --touch=1 --phone=1266x585: "RISINGWORDS: 20 checks, 0 wrong". 0 script errors.
+- brawlercombos: "BRAWLERCOMBOS: 53 checks, 0 wrong". 0 script errors.
+- classwords --paid=1 --shop=fake --classwords=1: "CLASSWORDS: 38 checks, all OK". 0 script errors.
+- smokerun --cls=brawler (scratch worktree, check_smoke_run.gd not committed): "SMOKERUN: 4 checks, all OK". 0 script errors.
+- THE RULE's sweep: prints nothing.
+
+All as expected.
+
+NOT RUN: the Lexicon checks, title, the plain smoke run, any new look, the autopilot and any pictures (their files did not change).
