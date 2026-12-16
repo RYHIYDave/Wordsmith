@@ -494,6 +494,39 @@ func hero():
 	return h if h != null and is_instance_valid(h) else null
 
 
+## (THE RISING WORDS) The monster a word is told over: the nearest living one within RISE_REACH tiles of the telling's place, if the
+## hero is not nearer to it (a word told at a monster's feet or a little off them: Finisher's is told 0.8 tiles behind, DEVOURED's
+## 0.5). None: null, and the word rises at its own place, as before.
+const RISE_REACH := 0.9
+func _over_monster(at: Vector2):
+	if monsters == null or not is_instance_valid(monsters):
+		return null
+	var best = null
+	var bd := RISE_REACH
+	for m in monsters.list:
+		if not is_instance_valid(m) or m.dead:
+			continue
+		var d: float = m.world.distance_to(at)
+		if d <= bd:
+			bd = d
+			best = m
+	if best != null and hero_at().distance_to(at) < bd:
+		return null
+	return best
+
+
+## (THE RISING WORDS) How high, game pixels over its feet, a word over monster `m` begins: over its head, its life bar (5 over it)
+## and its name (8 more, and its pair's lift), a few pixels clear: as monster.gd _draw_over lays them.
+func _monster_top(m) -> float:
+	var top: float = float(m._head()) + float(m._lift) / 2.0 + 5.0 + 4.0
+	if m.has_method("named") and m.named():
+		top += 8.0 + float(m.name_lift()) + 6.0
+	# (an elite's or a boss's words it carries, their stones over its head, bobbing: as _draw_over lays them)
+	if (m.elite or m.boss) and not (m.carries as Array).is_empty():
+		top = maxf(top, float(m._head()) + float(m._lift) / 2.0 + (6.0 if m.boss else 15.0) + 13.0 + 2.0)
+	return top + 4.0
+
+
 ## Where the hero stands, tiles (fx.ts `hero`); far off if there is none.
 func hero_at() -> Vector2:
 	var h = hero()
@@ -953,10 +986,44 @@ func _ramp(el: String) -> PackedColorArray:
 	return L.EL.get(el, L.EL["phys"])
 
 
+## THE RISING WORDS (the dispatcher's find, 15 Dec 2026: a {"t": "text"} telling was drawn by nothing, so "No mana", "Blocked",
+## "Hexed", "UP AGAIN", "FINISHER", "FREE JUMP" and every other such word never rose): with RISING_WORDS on, each rises as
+## float_text's words do, at its place and in its colour (over the hero, above his head, as the numbers go). OFF: as before, not
+## drawn. PICTURES FIRST: off until his yes. `--risingwords=1` (or `0`) for a run (test_switches).
+static var RISING_WORDS := false
+static var _rising = null
+
+
+static func rising_on() -> bool:
+	if _rising == null:
+		_rising = RISING_WORDS
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--risingwords="):
+				_rising = a.split("=", true, 1)[1] == "1"
+	return bool(_rising)
+
+
+## (the checks: the switch thrown while the game runs)
+static func set_rising(v) -> void:
+	_rising = v
+
+
 func _handle(e: Dictionary) -> void:
 	# (left out: what the other classes', the unique items' and the melded words' own effects make of a telling, and a
 	# telling a melded word's own look takes for itself: fx.ts handle, its first lines)
 	match str(e.get("t", "")):
+		"text":
+			# (THE RISING WORDS, RISING_WORDS)
+			if rising_on():
+				var col = e.get("color", "#ffffff")
+				var c: Color = col if col is Color else Color(str(col))
+				var at := Vector2(float(e["x"]), float(e["y"]))
+				# (over a monster: above its own head, clear of its life bar and its name, whatever its size: _over_monster)
+				var m = _over_monster(at)
+				if m != null:
+					float_text(m.world.x, m.world.y, str(e.get("text", "")), c, false, _monster_top(m))
+				else:
+					float_text(at.x, at.y, str(e.get("text", "")), c)
 		"hit":
 			_hit(e)
 		"poisoned":

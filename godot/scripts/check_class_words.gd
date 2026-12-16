@@ -101,7 +101,7 @@ func _cards() -> void:
 	for c in ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]:
 		lines[c] = cc._word_line(c)
 	await _snap("cards")
-	_line(lines["warlock"] == "+ the word Hexing" and lines["tinkerer"] == "+ the word Smoking" and lines["brawler"] == "+ the word Charging", "the cards: Warlock '%s', Tinkerer '%s', Brawler '%s'" % [lines["warlock"], lines["tinkerer"], lines["brawler"]])
+	_line(lines["warlock"] == "+ the word Hexing" and lines["tinkerer"] == "+ the word Smoking" and lines["brawler"] == "+ the word " + _bn(), "the cards: Warlock '%s', Tinkerer '%s', Brawler '%s'" % [lines["warlock"], lines["tinkerer"], lines["brawler"]])
 	_line(lines["warrior"] == "" and lines["ranger"] == "" and lines["mage"] == "", "the first three, not for sale, show no word")
 	# (the Warlock chosen: what BUY gives, over the foot)
 	cc.chosen = "warlock"
@@ -115,6 +115,21 @@ func _cards() -> void:
 
 # --- buying ---
 
+## THE BRAWLER'S WORD as the game gives it: Finisher with his combos on (heroes/brawler5.gd), Charging with them off. Where his word
+## is given, found, sold and carried, these lines ask for it; with the combos on, Charging is neither given nor found.
+func _bw() -> String:
+	return CW.word_of("brawler")
+
+
+func _bn() -> String:
+	return str(Words.word(_bw()).get("name", _bw()))
+
+
+## (with the combos on: Charging held back, so none of it given or found: true; with them off, nothing to ask)
+func _no_charging(n_charging: int) -> bool:
+	return _bw() == "charging" or n_charging == 0
+
+
 func _count(w: String) -> int:
 	return int(M.loot.words.get(w, 0))
 
@@ -122,7 +137,7 @@ func _count(w: String) -> int:
 func _buying() -> void:
 	var sh = M.shop
 	M.class_words_given = {}
-	var before := {"hexing": _count("hexing"), "smoking": _count("smoking"), "charging": _count("charging")}
+	var before := {"hexing": _count("hexing"), "smoking": _count("smoking"), _bw(): _count(_bw()), "charging": _count("charging")}
 	_line(sh.on and sh.fake and CW.bought.is_empty(), "the stand-in shop open, nothing bought yet: no word owed (%s)" % [CW.owned_words()])
 	sh.buy("warlock")
 	await _run(0.8)
@@ -146,17 +161,18 @@ func _buying() -> void:
 	await _run(0.8)
 	sh.buy("brawler")
 	await _run(0.8)
-	_line(_count("smoking") == before["smoking"] + 1 and _count("charging") == before["charging"] + 1, "the Tinkerer and the Brawler bought: one Smoking, one Charging (%d, %d)" % [_count("smoking"), _count("charging")])
+	_line(_count("smoking") == before["smoking"] + 1 and _count(_bw()) == before[_bw()] + 1 and _no_charging(_count("charging") - before["charging"]),
+		"the Tinkerer and the Brawler bought: one Smoking, one %s (%d, %d)%s" % [_bn(), _count("smoking"), _count(_bw()), "" if _bw() == "charging" else "; no Charging given (%d)" % (_count("charging") - before["charging"])])
 	# (a save that owned them before there were class words: given the first time it loads)
-	var had := {"hexing": _count("hexing"), "smoking": _count("smoking"), "charging": _count("charging")}
+	var had := {"hexing": _count("hexing"), "smoking": _count("smoking"), _bw(): _count(_bw()), "charging": _count("charging")}
 	M.class_words_given = {}
 	M.settle_class_words()
 	M.settle_class_words()
-	_line(_count("hexing") == had["hexing"] + 1 and _count("smoking") == had["smoking"] + 1 and _count("charging") == had["charging"] + 1, "a save that already owned all three, loaded the first time since: each word once, and not twice")
+	_line(_count("hexing") == had["hexing"] + 1 and _count("smoking") == had["smoking"] + 1 and _count(_bw()) == had[_bw()] + 1 and _no_charging(_count("charging") - had["charging"]), "a save that already owned all three, loaded the first time since: each word once, and not twice")
 	# (his pouch shows them, in their stones)
 	var held: Array = M.loot.held()
-	var pics: bool = M.loot.pics.has("word:smoking") and M.loot.pics.has("word:charging")
-	_line(held.has("smoking") and held.has("charging") and held.has("hexing") and pics, "his pouch holds them, their stones made (%s)" % [held])
+	var pics: bool = M.loot.pics.has("word:smoking") and M.loot.pics.has("word:" + _bw())
+	_line(held.has("smoking") and held.has(_bw()) and held.has("hexing") and pics, "his pouch holds them, their stones made (%s)" % [held])
 
 
 # --- the drops ---
@@ -187,7 +203,7 @@ func _drops() -> void:
 	for i in 6000:
 		var w: String = loot.tilt_word(str(loot.drops_at(1).pick_random()), a)
 		c[w] = int(c.get(w, 0)) + 1
-	_line(int(c.get("hexing", 0)) > 0 and not c.has("smoking") and not c.has("charging"), "the Warlock alone owned: Hexing found on floor 1 (%d of 6000), Smoking and Charging never" % int(c.get("hexing", 0)))
+	_line(int(c.get("hexing", 0)) > 0 and not c.has("smoking") and not c.has(_bw()) and not c.has("charging"), "the Warlock alone owned: Hexing found on floor 1 (%d of 6000), Smoking and %s never" % [int(c.get("hexing", 0)), _bn()])
 	# (all three owned)
 	CW.bought = {"warlock": true, "tinkerer": true, "brawler": true}
 	c = {}
@@ -198,20 +214,20 @@ func _drops() -> void:
 		c[w] = int(c.get(w, 0)) + 1
 	var each := 9000.0 / float(nw + 3)
 	var near := func(k: int) -> bool: return absf(float(k) - each) < each * 0.15
-	_line(near.call(int(c.get("hexing", 0))) and near.call(int(c.get("smoking", 0))) and near.call(int(c.get("charging", 0))) and near.call(int(c.get("power", 0))),
-		"all three owned: on floor 1, Hexing %d, Smoking %d, Charging %d, Power %d of 9000 (each one of %d words: about %d)" % [int(c.get("hexing", 0)), int(c.get("smoking", 0)), int(c.get("charging", 0)), int(c.get("power", 0)), nw + 3, roundi(each)])
+	_line(near.call(int(c.get("hexing", 0))) and near.call(int(c.get("smoking", 0))) and near.call(int(c.get(_bw(), 0))) and near.call(int(c.get("power", 0))) and _no_charging(int(c.get("charging", 0))),
+		"all three owned: on floor 1, Hexing %d, Smoking %d, %s %d, Power %d of 9000 (each one of %d words: about %d)%s" % [int(c.get("hexing", 0)), int(c.get("smoking", 0)), _bn(), int(c.get(_bw(), 0)), int(c.get("power", 0)), nw + 3, roundi(each), "" if _bw() == "charging" else "; Charging %d" % int(c.get("charging", 0))])
 	# (deeper, where Hexing is found by everyone already: not twice as likely for an owner)
 	var deep: Array = loot.words_found_at(11)
-	_line(deep.has("hexing") and not CW.extra_here(loot, deep).has("hexing") and CW.extra_here(loot, deep).has("smoking"), "from floor 11, where every player finds Hexing: an owner's chance of it as everyone's (only Smoking and Charging added)")
+	_line(deep.has("hexing") and not CW.extra_here(loot, deep).has("hexing") and CW.extra_here(loot, deep).has("smoking"), "from floor 11, where every player finds Hexing: an owner's chance of it as everyone's (only Smoking and %s added)" % _bn())
 	# (the shelf)
 	var shelf: Array = CW.stock_pool(loot, loot.words_found_at(1).duplicate())
-	_line(shelf.has("hexing") and shelf.has("smoking") and shelf.has("charging"), "the wordsmith's shelf, for an owner: his heroes' words among what it may sell (%s)" % [shelf])
+	_line(shelf.has("hexing") and shelf.has("smoking") and shelf.has(_bw()) and _no_charging(1 if shelf.has("charging") else 0), "the wordsmith's shelf, for an owner: his heroes' words among what it may sell (%s)" % [shelf])
 	# (what monsters carry: as the floor's are tilted)
 	var carried := {}
 	for i in 4000:
 		var w: String = loot.drop_ok(loot.tilt_word("power"))
 		carried[w] = true
-	_line(carried.has("smoking") and carried.has("charging") and carried.has("hexing"), "what monsters carry on floor 1, for an owner: his heroes' words among it")
+	_line(carried.has("smoking") and carried.has(_bw()) and carried.has("hexing") and _no_charging(1 if carried.has("charging") else 0), "what monsters carry on floor 1, for an owner: his heroes' words among it")
 	CW.bought = keep
 
 

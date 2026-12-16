@@ -222,7 +222,7 @@ func after_blow(k: Callable, by, dmg: float, parts: Array) -> void:
 		# (STUNS MADE RARE, his “Yes, both ways”: a monster's Shiver slows him a moment, no longer freezes him still: monster.gd)
 		_shiver = false
 		h.chill(float(U["shiver"]["freeze"]), h.RARE_SLOW)
-		_say(h.world, "Chilled", "#a5d8ff")
+		_say(h.world, "Chilled", "#ff8a80")
 	# (CHARGING behind, the Unstoppable: nothing freezes him while it lasts: hero.gd _shrugs)
 	if _shiver:
 		_shiver = false
@@ -231,7 +231,7 @@ func after_blow(k: Callable, by, dmg: float, parts: Array) -> void:
 			h.held = maxf(h.held, float(U["shiver"]["freeze"]))
 			h.frozen_t = maxf(h.frozen_t, float(U["shiver"]["freeze"]))
 			_tell({"t": "freeze", "x": h.world.x, "y": h.world.y})
-			_say(h.world, "Frozen", "#a5d8ff")
+			_say(h.world, "Frozen", "#ff8a80")
 	if alive_by and float(k.call("sunder")) > 0.0:
 		if not _sunder:
 			by.foe_sunder_at = clock
@@ -343,7 +343,7 @@ func shield(m, soaked: float) -> void:
 	h.chill_k = maxf(h.chill_k if h.chill_t > 0.0 else 0.0, float(R["chill"]) * k)
 	h.chill_t = maxf(h.chill_t, float(R["secs"]))
 	_tell({"t": "burst", "x": m.world.x, "y": m.world.y, "r": 1.0, "el": "frost", "style": "shock", "words": [], "n": 0, "echo": false})
-	_say(h.world, "Chilled", "#a5d8ff")
+	_say(h.world, "Chilled", "#ff8a80")
 
 
 ## (foeDeath) As it dies: what its melded word leaves.

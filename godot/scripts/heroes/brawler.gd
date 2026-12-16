@@ -464,7 +464,7 @@ func _press2(kind: String, at: Vector2, before: Array) -> bool:
 		if free:
 			h.uses[2] += 1
 			h.uniques._say({"id": "lastround", "what": "free"})
-			h._tell({"t": "text", "x": h.world.x, "y": h.world.y - 0.6, "text": "FREE JUMP", "color": "#ffb040"})
+			h._tell({"t": "text", "x": h.world.x, "y": h.world.y, "text": "FREE JUMP", "color": "#9ff6ff"})
 		else:
 			if charges[2] < 1:
 				if _deny <= 0.0:

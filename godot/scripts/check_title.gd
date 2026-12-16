@@ -7,7 +7,8 @@
 ##   put back into the dark, BACK at their foot; BACK, the menu again.
 ##   A HERO SAVED: CONTINUE (pink) and its line ("Warrior, level 3, dungeon 2"). NEW GAME, a card, CONFIRM: the warning that the
 ##   saved hero will be lost, and no one begins; CONFIRM again: the hero picked makes ready, and the run begins with them.
-##   CONTINUE: the screen gone, the game going on, "Welcome back. The gate leads to dungeon N."
+##   CONTINUE: the screen gone, the game going on, "Welcome back. The gate leads to ..." (the place by its own name with the phone's
+##     words on, phone_words.gd; "dungeon N" off), as main.gd welcome_line has it.
 ## AS IN PLAY (--only=title_live, the game saving, in four runs of it as if the app were started again each time): no hero saved, a
 ## Ranger made and saved; started again, CONTINUE offered for him; a Mage picked over him, warned, picked again: the game begins
 ## again from its save with the Mage in town, warping in, the Ranger gone; started again, CONTINUE carries the Mage on. Then the
@@ -129,7 +130,12 @@ func run(main, hero, d: String) -> void:
 	await _snap("options")
 	# (the page as its switches have it: AUDIO in place of SOUND (audio_opts.gd AUDIO_OPTIONS), VIBRATION, ABOUT (about_page.gd))
 	var AO := preload("res://scripts/audio_opts.gd")
-	var want_ids: Array = ["audio" if AO.AUDIO_OPTIONS else "mute", "vibrate", "guide", "practice", "floors"] + (["about"] if preload("res://scripts/about_page.gd").on() else []) + ["back"]
+	# (and as tonight's game has it: MOVE (aim) and the sides' row with a finger only; LEVEL SELECT not offered once hidden at launch,
+	# his pick of 15 Dec 2026, title.gd LEVEL_SELECT_HIDDEN)
+	var finger: bool = ts._finger()
+	var want_ids: Array = ["audio" if AO.AUDIO_OPTIONS else "mute", "vibrate"] + (["aim"] if finger else []) + (["sides"] if finger and M._touch.sides_on() else []) \
+		+ ["guide", "practice"] + ([] if ts.level_select_hidden(M) else ["floors"]) + (["about"] if preload("res://scripts/about_page.gd").on() else []) \
+		+ (["turn"] if finger and M.UPRIGHT_ON else []) + ["back"]
 	_line(ts.page == "options" and _ids(ts) == want_ids, "OPTIONS: %s" % ", ".join(ts._items().map(func(m): return m[1])))
 	var taught0: bool = loot.taught
 	await _press(ts, "guide")
@@ -212,7 +218,7 @@ func run(main, hero, d: String) -> void:
 	await _press(ts, "resume")
 	await _frames(2)
 	var said: String = str(loot.msgs.back()["text"]) if not loot.msgs.is_empty() else ""
-	_line(M._title == null and not M.get_tree().paused and said.begins_with("Welcome back. The gate leads to dungeon"), "CONTINUE: the screen gone, the game going on: \"%s\"" % said)
+	_line(M._title == null and not M.get_tree().paused and said.begins_with("Welcome back. The gate leads to ") and said == M.welcome_line(), "CONTINUE: the screen gone, the game going on: \"%s\"" % said)
 	print("TITLE: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
 
 
