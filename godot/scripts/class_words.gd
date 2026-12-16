@@ -256,8 +256,11 @@ static func meld_refused(a: String, b: String) -> String:
 
 
 ## THE LEXICON'S OWN WORDS (the launch audit's `lexicon-hexing`; docs/audit/2026-12-15/lexicon-own-words/): each paid hero's word, as
-## this table has it (`of`; a hero's word changed there, the Lexicon follows; lex_hidden, below): not in the Lexicon to a player who has neither bought the hero nor found the word; else as any word. OFF: the Lexicon as before. `--lexiconownwords=1` for a run.
-static var LEXICON_OWN_WORDS := false
+## this table has it (`of`; a hero's word changed there, the Lexicon follows; lex_hidden, below): not in the Lexicon to a player who has neither bought the hero nor found the word; else as any word. OFF: the Lexicon as before.
+## ON since 16 Dec 2026: shown the town's Lexicon today and after (no hero bought; the Warlock bought; all three bought, its CONTROL
+## and STRIKE pages) and asked on 15 Dec whether it should go into the next update, his pick: “Yes, put it in (Recommended)”.
+## `--lexiconownwords=0` (or `1`) turns it for a run (test_switches).
+static var LEXICON_OWN_WORDS := true
 static var _lex_own = null
 
 

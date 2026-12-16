@@ -989,8 +989,10 @@ func _ramp(el: String) -> PackedColorArray:
 ## THE RISING WORDS (the dispatcher's find, 15 Dec 2026: a {"t": "text"} telling was drawn by nothing, so "No mana", "Blocked",
 ## "Hexed", "UP AGAIN", "FINISHER", "FREE JUMP" and every other such word never rose): with RISING_WORDS on, each rises as
 ## float_text's words do, at its place and in its colour (over the hero, above his head, as the numbers go). OFF: as before, not
-## drawn. PICTURES FIRST: off until his yes. `--risingwords=1` (or `0`) for a run (test_switches).
-static var RISING_WORDS := false
+## drawn. ON since 16 Dec 2026: shown the words today and after (NO MANA, HEXED) and eight more of them switched on, and asked on
+## 15 Dec whether they should be switched on in the next update, his pick: “Yes, show them (Recommended)”. `--risingwords=0` (or
+## `1`) turns it for a run (test_switches).
+static var RISING_WORDS := true
 static var _rising = null
 
 
