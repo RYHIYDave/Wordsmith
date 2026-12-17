@@ -675,6 +675,9 @@ func _step_shots(dt: float) -> void:
 			if not h.shot_clear(n.x, n.y):
 				# (THE BELLS: a shot stopped by a bell's own tile rings it: hero.gd bells_at_wall)
 				h.bells_at_wall(n, float(p["r"]))
+				# (a barrel or urn whose own tile stops it breaks: props.gd shot_stopped)
+				if h.props != null and is_instance_valid(h.props):
+					h.props.shot_stopped(n, h.RADIUS)
 				# (THE RANGER'S TREE REMADE: Ricochet, his arrow bounces off the wall once, and flies on)
 				if p.get("look", "") == "arrow" and not p.get("bounced", false) and h.has("piercing"):
 					p["bounced"] = true

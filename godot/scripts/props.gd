@@ -52,6 +52,24 @@ func strike(at: Vector2, rad: float) -> void:
 			loot.from_breakable(where)
 
 
+## A shot stopped at `at` (heroes/kit.gd _step_shots): a barrel or urn whose own tile stopped it breaks, as a blow on it would. Its
+## tile is the one that stopped it when its square comes within `clear` (the room a shot needs: hero.gd RADIUS) of the point, so a
+## barrel or urn behind a wall, or one beside the tile that stopped the shot but not touching the point, is not broken. (Before, a
+## shot stopped 0.8 tiles or more from the piece's middle, and only a blow reaching that far, radius + 0.4, broke it: the Mage's
+## ball and spear, the Ranger's shot and the Warlock's hellbolt never did.)
+func shot_stopped(at: Vector2, clear: float) -> void:
+	if map == null:
+		return
+	for p in map.props:
+		if int(p.get("state", 1)) != 0 or (p["kind"] != "barrel" and p["kind"] != "urn"):
+			continue
+		var tx := float(int(p["tx"]))
+		var ty := float(int(p["ty"]))
+		var nearest := Vector2(clampf(at.x, tx, tx + 1.0), clampf(at.y, ty, ty + 1.0))
+		if nearest.distance_to(at) <= clear + 0.01:
+			strike(Vector2(p["x"], p["y"]), 0.0)
+
+
 func _open(p: Dictionary) -> void:
 	p["state"] = 1
 	sfx.play("chest", linear_to_db(0.9))
