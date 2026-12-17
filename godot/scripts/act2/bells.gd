@@ -689,11 +689,17 @@ class _Rings extends Node2D:
 			pts.append(c + Vector2(cos(t) * maxf(1.0, r * 22.6), sin(t) * maxf(1.0, r * 11.3)) * 2.0)
 		draw_polyline(pts, Color(col, a), 4.0)
 
+	## Where its rings are drawn round, in the layer's own pixels (picture pixels: two to a game pixel), the bell's foot on the ground
+	## as the ground lifts it. (It was its game pixels, so the rings stood at half the bell's place: on level 11 on a roof by the
+	## start, his “Bella are spawning in the walls?”, 17 Dec 2026.)
+	func centre() -> Vector2:
+		var m: Dictionary = b.D["plan"]["muffled"]
+		return Vector2(roundf(b.main.fx.gx(m["x"], m["y"])), roundf(b.main.fx.gy(m["x"], m["y"]))) * 2.0
+
 	func _draw() -> void:
 		if not b.MARK["ring"] or not b.marked():
 			return
-		var m: Dictionary = b.D["plan"]["muffled"]
-		var c := Vector2(roundf(b.main.fx.gx(m["x"], m["y"])), roundf(b.main.fx.gy(m["x"], m["y"])))
+		var c := centre()
 		var R: Dictionary = b.MARK_RING
 		_ring(c, R["foot"], b.MARK_CYAN, 0.55 + 0.15 * sin(b._clock * 3.0))
 		for k in int(R["n"]):
