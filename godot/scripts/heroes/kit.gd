@@ -673,6 +673,8 @@ func _step_shots(dt: float) -> void:
 			var n := Vector2(float(p["x"]) + v.x / sp * stp, float(p["y"]) + v.y / sp * stp)
 			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, over open water and the drop as over floor: hero.gd shot_clear)
 			if not h.shot_clear(n.x, n.y):
+				# (THE BELLS: a shot stopped by a bell's own tile rings it: hero.gd bells_at_wall)
+				h.bells_at_wall(n, float(p["r"]))
 				# (THE RANGER'S TREE REMADE: Ricochet, his arrow bounces off the wall once, and flies on)
 				if p.get("look", "") == "arrow" and not p.get("bounced", false) and h.has("piercing"):
 					p["bounced"] = true

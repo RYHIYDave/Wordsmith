@@ -243,6 +243,9 @@ func _step_axes(dt: float) -> void:
 				# its way back it flies over)
 				if h.doors != null:
 					h.doors.unseal({"front": h.loadout.wfronts(int(p["skill"])), "behind": h.loadout.wbehinds(int(p["skill"]))}, n, 0.1)
+				# (THE BELLS: his axe turned by a bell's own tile on its way out rings it: hero.gd bells_at_wall)
+				if not p["back"]:
+					h.bells_at_wall(n, float(p["r"]))
 				p["x"] = n.x
 				p["y"] = n.y
 				if not p["back"]:

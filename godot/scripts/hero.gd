@@ -1614,6 +1614,17 @@ func _break_props(i: int, at: Vector2, rad: float) -> void:
 		monsters.perils.floor_blow(at, rad)
 
 
+## THE BELLS STRUCK BY A SHOT (his report, 17 Dec 2026: “I'm being told that city to do the hushdown mechanics are not activating
+## when they're being hit with attacks. This is on floor 11 with the mage.”): a bell stands on a tile no one may stand on, so a
+## shot flown at it is stopped by that tile 0.8 to 1.1 tiles from its middle, and only a wide one reached it. Where a shot is
+## stopped (or turned: Ricochet, the axe's way back) at `at`, the bells alone are struck there as by a blow at least BELL_WALL wide
+## (0.6 + bells' own 0.55 reaches the tile's corner); barrels, pillars, doors and mirrors as before.
+const BELL_WALL := 0.6
+func bells_at_wall(at: Vector2, rad: float) -> void:
+	if bells != null and is_instance_valid(bells) and bells.on():
+		bells.struck(at, maxf(rad, BELL_WALL))
+
+
 ## WHAT MOVE `i` LEAVES where it struck (game.ts wake, leavePatches): the ground of an element behind it, no smaller than a
 ## tile round; Poison's cloud, no smaller than a tile and a half; Heavy's cracked ground, no smaller than a tile. `frac`: the
 ## share of the move's hit that the ground and the cloud are sized by.
