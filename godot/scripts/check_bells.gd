@@ -93,6 +93,26 @@ func _asleep() -> void:
 			have += 1
 	_line(B.phase == "asleep" and B.bells_n() >= 4 and B.first > 0 and have == B.bells_n() and M.look.has_variant("muffled"),
 		"floor %d: the Bells asleep, %d bells and the Muffled Bell at %s; the Hush's ground %d tiles round %s (r %.1f); each bell's states in the look (%d of %d)" % [depth, B.bells_n(), Vector2(plan.get("muffled", {}).get("x", 0), plan.get("muffled", {}).get("y", 0)), B.first, Vector2(plan.get("hush", {}).get("x", 0), plan.get("hush", {}).get("y", 0)), float(plan.get("hush", {}).get("r", 0)), have, B.bells_n()])
+	await _rings_at_foot()
+
+
+## (BELL_MARK) The Muffled Bell's rings drawn round its foot on the screen: their centre, in the layer's own pixels (picture pixels),
+## the plan's muffled spot through Iso.to_screen less the ground's lift there; the layer itself unmoved. (They stood at half its
+## place: his “Bella are spawning in the walls?”, 17 Dec 2026. On code without bells.gd _Rings.centre the check reads the centre as
+## that code drew it, its game pixels.)
+func _rings_at_foot() -> void:
+	var r = B._rings
+	if r == null or not is_instance_valid(r):
+		_line(false, "the Muffled Bell's rings: no ring node")
+		return
+	var m: Dictionary = B.D["plan"]["muffled"]
+	var fx = M.fx
+	var drawn: Vector2 = r.centre() if r.has_method("centre") else Vector2(roundf(fx.gx(m["x"], m["y"])), roundf(fx.gy(m["x"], m["y"])))
+	var foot: Vector2 = preload("res://scripts/iso.gd").to_screen(float(m["x"]), float(m["y"])) - Vector2(0.0, fx.lift_at(float(m["x"]), float(m["y"])))
+	var host: Node2D = r.get_parent()
+	var still: bool = r.transform == Transform2D.IDENTITY and host.get_global_transform() == M._place.get_global_transform()
+	_line(drawn.distance_to(foot) <= 2.0 and still,
+		"the Muffled Bell's rings round its foot: drawn round %s, its foot on the screen %s (%.0f apart), the layer unmoved under the place (%s)" % [drawn, foot, drawn.distance_to(foot), still])
 
 
 func _started() -> void:
