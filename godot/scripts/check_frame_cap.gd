@@ -2,13 +2,33 @@
 ## --fixed-fps. Prints the cap in force (Engine.max_fps, and what the hidden page says), the hero's walk in tiles a second by the
 ## wall clock (his thumb held right and a little down for 1.2 s, in town), and the frames a second by the wall clock over 4 s on
 ## the start screen (a light scene). Then the hidden page's FRAME CAP button tapped three times (NO CAP, 60, 30, NO CAP: on a
-## computer it does nothing): after each, the page's row and Engine.max_fps; pictured at "capped at 60" (p_capped_60). Then FRAMECAP.
+## computer it does nothing): after each, the page's row and Engine.max_fps; pictured at "capped at 60" (p_capped_60).
+## THE CAP ON AT 60 ON ANDROID (17 Dec 2026): what each run must find, from its arguments: `--framecap=<n>` on a phone (or acting
+## as one): n; else `--android=1`: 60 (the default); else (`--touch=1` alone, a computer): none, Engine.max_fps 0. Each tap then
+## steps 60 to 30, 30 to none, none to 60 (on a computer nothing). A line each, OK or WRONG; last "FRAMECAP: N checks, M wrong".
 extends RefCounted
+
+var n := 0
+var bad: Array = []
+
+
+func _line(ok: bool, what: String) -> void:
+	n += 1
+	if not ok:
+		bad.append(n)
+	print("FRAMECAP %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
 
 
 func run(main, hero, d: String) -> void:
 	var FC := preload("res://scripts/frame_cap.gd")
 	print("FRAMECAP Engine.max_fps %d; the hidden page: %s" % [Engine.max_fps, FC.said()])
+	var phone: bool = FC.phone(main)
+	var want := 0
+	if main._arg("framecap") != "":
+		want = maxi(0, int(main._arg("framecap"))) if phone else 0
+	elif main._arg("android") == "1":
+		want = 60
+	_line(Engine.max_fps == want and FC.applied == want, "as the game starts (framecap '%s', android '%s', touch '%s'): Engine.max_fps %d, wanted %d" % [main._arg("framecap"), main._arg("android"), main._arg("touch"), Engine.max_fps, want])
 	await main._wait(2.0)
 	# (his walk, by the wall clock)
 	var stick := {"active": true, "id": 9, "ox": 60.0, "oy": 200.0, "dx": 1.0, "dy": 0.3, "t0": 0, "moved": 30.0}
@@ -48,10 +68,15 @@ func run(main, hero, d: String) -> void:
 					return str(r[1])
 		return ""
 	print("FRAMECAP the button %s game px (BACK %s); before a tap: '%s', Engine.max_fps %d" % [cap, (L["back"] as Rect2).size, row.call(), Engine.max_fps])
+	_line(row.call() == (("CAPPED AT %d" % want) if want > 0 else "NO CAP"), "the hidden page's row before a tap: '%s'" % row.call())
+	var now := want
 	for i in 3:
 		ts.press_at(cap.get_center())
 		await main._wait(0.4)
-		print("FRAMECAP tap %d: '%s', Engine.max_fps %d" % [i + 1, row.call(), Engine.max_fps])
-		if i == 0 and d != "":
+		if phone:
+			now = {0: 60, 60: 30}.get(now, 0)
+		var said: String = ("CAPPED AT %d" % now) if now > 0 else "NO CAP"
+		_line(Engine.max_fps == now and row.call().begins_with(said), "tap %d: '%s', Engine.max_fps %d (wanted %d%s)" % [i + 1, row.call(), Engine.max_fps, now, "" if phone else ", a computer: nothing"])
+		if now == 60 and d != "":
 			await main._snap("%s/p_capped_60.png" % d)
-	print("FRAMECAP: done")
+	print("FRAMECAP: %d checks, %d wrong" % [n, bad.size()])

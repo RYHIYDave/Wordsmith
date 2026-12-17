@@ -1300,7 +1300,7 @@ func _say_not_imported() -> void:
 
 
 func _ready() -> void:
-	# (THE FRAME CAP, off: a phone held to FRAME_CAP frames a second: frame_cap.gd)
+	# (THE FRAME CAP, on at 60 on Android since 17 Dec 2026 (an iPhone, a computer, a --touch=1 check: none): frame_cap.gd)
 	preload("res://scripts/frame_cap.gd").apply(self)
 	# (THE CRESTS THAT READ, monster.gd CREST_FEW, on at 2: `--crestfew=0` for today's way, `1` or `3` for the others)
 	if _arg("crestfew") != "":
