@@ -5759,6 +5759,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE BELLS, the city floors' event: check_bells.gd, `--floor=N`)
+	# (THE BARRELS AND URNS STRUCK BY WHAT A HERO SENDS FLYING: --only=barrelshots [--floor=11], check_barrel_shots.gd)
+	if _arg("only") == "barrelshots":
+		await load("res://scripts/check_barrel_shots.gd").new().run(self, hero, int(_arg("floor")) if _arg("floor") != "" else 11)
+		get_tree().quit()
+		return
 	if _arg("only") == "bells":
 		await preload("res://scripts/check_bells.gd").new().run(self, hero, dir, int(_arg("floor")) if _arg("floor") != "" else 11)
 		get_tree().quit()
