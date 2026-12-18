@@ -1414,6 +1414,10 @@ func _ready() -> void:
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
 		preload("res://scripts/talents.gd").D = {}
+	# (THE SPELLSLINGER, heroes/spellslinger_class.gd: OFF; `--spellslinger=1` puts him in the game's classes for a run)
+	if _arg("spellslinger") != "":
+		preload("res://scripts/heroes/spellslinger_class.gd").on = _arg("spellslinger") == "1"
+		preload("res://scripts/heroes/spellslinger_class.gd").add_to(Words.data())
 	# (THE BRAWLER'S BUILDS, heroes/brawler3.gd: `--bbuilds=1` on for a run, his tree made again)
 	if _arg("bbuilds") != "":
 		preload("res://scripts/heroes/brawler3.gd").on = _arg("bbuilds") == "1"
@@ -2306,7 +2310,9 @@ func set_class(c: String, fresh: bool) -> void:
 	hero.cls = c
 	# (in his town, the camp and the rim, his weapon on his back: render.ts, the heroes' art `town: game.level.town`; the bake's
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
-	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, c), "town": BakedHero.new(HERO_DIR, c, "town")}
+	# (THE SPELLSLINGER, his switch on: the Ranger's pictures, a stand-in: heroes/spellslinger_class.gd BODY; any other hero his own)
+	var body: String = preload("res://scripts/heroes/spellslinger_class.gd").body(c)
+	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, body), "town": BakedHero.new(HERO_DIR, body, "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
 		hero.arts["blaze"] = BakedHero.new(HERO_DIR, c, "blaze")
@@ -5756,6 +5762,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SPLITTING AND BINDING at the wordsmith's bench: check_itemwords.gd)
 	if _arg("only") == "itemwords":
 		await preload("res://scripts/check_itemwords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SPELLSLINGER'S KIT: --only=spellslinger, with --spellslinger=1 --cls=spellslinger and without: check_spellslinger.gd)
+	if _arg("only") == "spellslinger":
+		await load("res://scripts/check_spellslinger.gd").new().run(self, hero, preload("res://scripts/heroes/spellslinger_class.gd").on)
 		get_tree().quit()
 		return
 	# (THE BELLS, the city floors' event: check_bells.gd, `--floor=N`)
