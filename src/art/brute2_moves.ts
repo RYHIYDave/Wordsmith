@@ -617,14 +617,38 @@ export const GD_COIL: Record<number, Partial<BrPose>> = {
   0.42: { handR: [0, -27, 45], club: norm([-0.087, -0.992, 0.087]) },
   0.53: { handR: [-1, -27, 46], club: norm([-0.1, -0.99, 0.08]) },
 };
-/** THE RED TROLL'S DEATH, his club let go out to his RIGHT and landing there, a club's length off, laid along him (the
- *  dispatcher's look of 18 Dec: dropped behind his back-right, from toward you facing left it showed sticking up from behind his
- *  fallen body; out to his right, floor shows between club and body from every side). GD_DROP: where it lands. */
-export const GD_DROP = { fall: { end: [0, -27, 44] as V3, dir: norm([-0.8, -0.05, -0.6]) }, land: { end: [-30, -4, 2.6] as V3, dir: norm([-0.995, -0.08, 0.02]) } };
+/** THE RED TROLL'S DEATH, his club let go and lying behind his feet on his own line (the dispatcher's look of 18 Dec: dropped
+ *  behind his back-right, from toward you facing left it showed sticking up from behind his fallen body; out to his right it lay
+ *  behind him from that side; on his own line, the four sides all look along his corners, and floor shows between club and body
+ *  from every side). GD_DROP: where it lies, and where its head strikes the floor (its dust). */
+export const GD_DROP = {
+  // (where it lies at last: behind his feet, on his own line, its head furthest; and where its head first strikes the floor)
+  land: { end: [-39, 1, 2.6] as V3, dir: norm([-0.995, -0.04, 0.01]) },
+  head: [-85, -1, 3] as V3,
+};
+/** THE CLUB'S FALL (the second checker's fault 5, 18 Dec 2026: one frame from his hand to the floor): his fingers open and it slides
+ *  back off his shoulder, its heavy head dipping; it drops, turning head-down in the air, out at his right side where every side
+ *  sees it; its head strikes the floor first, the haft slaps down after it, bounces once and settles: all before he pitches over. */
+const GD_FALL: { t: number; e?: 'in' | 'out'; end: V3; dir: V3 }[] = [
+  { t: 0.17, end: [10, -15, 49], dir: norm([-0.96, -0.06, -0.27]) },
+  { t: 0.23, e: 'in', end: [-12, -12, 40], dir: norm([-0.85, 0.02, -0.52]) },
+  { t: 0.29, e: 'in', end: [-47.3, -1, 30.2], dir: norm([-0.82, 0, -0.57]) },
+  { t: 0.35, e: 'in', end: [-39.5, 1, 3], dir: norm([-0.99, -0.04, 0.0]) },
+  { t: 0.4, e: 'out', end: [-39.8, 1, 9], dir: norm([-45.2, -1.8, -5.5]) },
+  { t: 0.45, e: 'in', end: GD_DROP.land.end, dir: GD_DROP.land.dir },
+];
 export const GD_DIE: BrClip = {
   ...BR_DIE,
   guard: true,
-  keys: BR_DIE.keys.map((k) => (k.p.dropped ? { ...k, p: { ...k.p, dropped: k.t < 0.3 ? GD_DROP.fall : GD_DROP.land } } : k)),
+  keys: [
+    ...BR_DIE.keys.map((k) => {
+      if (!k.p.dropped) return k;
+      const { dropped: _d, ...rest } = k.p;
+      // (his emptied right hand hangs before his thigh, not over where the club lies behind him)
+      return { ...k, p: rest.handR && k.t > 0.15 && k.t < 0.45 ? { ...rest, handR: (k.t < 0.3 ? [12, -19, 16] : [12, -18, 6]) as V3 } : rest };
+    }),
+    ...GD_FALL.map((f) => ({ t: f.t, ...(f.e ? { e: f.e } : {}), p: { dropped: { end: f.end, dir: f.dir } } })),
+  ].sort((x, y) => x.t - y.t),
 };
 export const GD_SWING: BrClip = {
   long: 34 / 30,
@@ -637,8 +661,9 @@ export const GD_SWING: BrClip = {
     // (his wind-up coiled lower and further back, behind his RIGHT shoulder, its head kept clear of the spiked plate on his left:
     // the dispatcher's look of 18 Dec, the club's head read lying on the plate's spikes from away facing right; GD_COIL)
     ...BR_RAMPAGE.keys.filter((k) => k.t <= 0.72 + 1e-9).map((k) => (GD_COIL[k.t] ? { ...k, p: { ...k.p, ...GD_COIL[k.t] } } : k)),
-    // (the club swung up out of the follow-through, out at his left side first, clear of him)
-    { t: 0.78, p: { twist: 48, hipTwist: 22, lean: 20, hip: [3.5, 1, -4], handR: [18, 17, 40], club: norm([0.4, 0.7, 0.55]), headTurn: -10, jaw: 0.4 } },
+    // (the club swung up out of the follow-through, out at his left side first, clear of him and wide of his face)
+    { t: 0.75, p: { handR: [16, 19, 33], club: norm([0.1, 0.97, 0.1]) } },
+    { t: 0.78, p: { twist: 48, hipTwist: 22, lean: 20, hip: [3.5, 1, -4], handR: [14, 20, 41], club: norm([0.1, 0.85, 0.5]), headTurn: -10, jaw: 0.4 } },
     // (then over his head)
     { t: 0.84, p: { twist: 20, hipTwist: 8, lean: 12, hip: [2, 0, -2], handR: [6, 14, 64], club: norm([-0.25, 0.15, 0.96]), handL: [10, 16, 20], headTurn: 0, jaw: 0.3, footL: [5, 12.5, 8], toeL: 0.3 } },
     // (laid back on his right shoulder, his left foot set back under him)

@@ -69,32 +69,39 @@ func _lane_spot(m) -> Dictionary:
 
 
 func _find_lane(on: bool) -> Array:
-	# (of his floors, the brightest place where a red troll has a clear run: the screen's middle measured with the hero there)
-	if not lane_at.has("where"):
-		var best := -1.0
-		for where in ["floor1", "floor2", "floor7", "floor10"]:
-			var gs := await _floor1(on, where)
-			for m in gs:
-				var at := _lane_spot(m)
-				if at.is_empty():
-					continue
-				h.world = at["spot"]
-				M.sight.see_all()
-				await M._wait(0.4)
-				await RenderingServer.frame_post_draw
-				var img: Image = M.get_viewport().get_texture().get_image()
-				var lum := 0.0
-				var k := 0
-				for y in range(int(img.get_height() * 0.3), int(img.get_height() * 0.7), 6):
-					for x in range(int(img.get_width() * 0.35), int(img.get_width() * 0.65), 6):
-						var c := img.get_pixel(x, y)
-						lum += 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
-						k += 1
-				lum /= maxf(1.0, k)
-				print("  (a clear run on %s from %s: the screen's middle %.3f bright)" % [where, str(m.world.round()), lum])
-				if lum > best:
-					best = lum
-					lane_at = {"where": where, "home": m.world, "d": at["d"], "bright": lum}
+	# (of his floors, the brightest place where a red troll has a clear run: floor 7, the Queen's Eyrie, out of doors, tried first
+	# and again, as its lairs are laid anew each time it is entered; there he is filmed at once. Else the brightest of the rest, the
+	# screen's middle measured with the hero there)
+	lane_at = {}
+	var best := -1.0
+	for where in ["floor7", "floor7", "floor7", "floor7", "floor1", "floor2", "floor10"]:
+		if where != "floor7" and lane_at.has("where") and lane_at["where"] == "floor7":
+			break
+		var gs := await _floor1(on, where)
+		for m in gs:
+			var at := _lane_spot(m)
+			if at.is_empty():
+				continue
+			h.world = at["spot"]
+			M.sight.see_all()
+			await M._wait(0.4)
+			await RenderingServer.frame_post_draw
+			var img: Image = M.get_viewport().get_texture().get_image()
+			var lum := 0.0
+			var k := 0
+			for y in range(int(img.get_height() * 0.3), int(img.get_height() * 0.7), 6):
+				for x in range(int(img.get_width() * 0.35), int(img.get_width() * 0.65), 6):
+					var c := img.get_pixel(x, y)
+					lum += 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+					k += 1
+			lum /= maxf(1.0, k)
+			print("  (a clear run on %s from %s: the screen's middle %.3f bright)" % [where, str(m.world.round()), lum])
+			if where == "floor7":
+				lane_at = {"where": where, "home": m.world, "d": at["d"], "bright": lum}
+				return [m]
+			if lum > best:
+				best = lum
+				lane_at = {"where": where, "home": m.world, "d": at["d"], "bright": lum}
 	if not lane_at.has("where"):
 		return []
 	var gs2 := await _floor1(on, lane_at["where"])
@@ -160,54 +167,86 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 	m.life = 100000.0
 	M.sight.see_all()
 	var home: Vector2 = m.world
-	var spots := [Vector2(1.6, 0), Vector2(0, 1.6), Vector2(-1.6, 0), Vector2(0, -1.6)]
-	h.world = M._free_near(home + spots[0])
+	# (THE FILM STAGED SO HIS MOVES ARE SEEN, the dispatcher's word of 18 Dec: not the hero against him all the while. The hero
+	# still, dead ahead of him at the edge of his reach, not striking, while he winds up and lands a swing and a slam on him; then
+	# down a clear lane for one charge; then close, cutting him down; his death and the dropped club in view. Plans 0 to 3, the
+	# hero on each of his four sides, are kept for a film that wants them)
+	var reach: float = m._reach() + 0.3
+	var near: float = clampf(reach - 0.15, 1.2, 1.9)
+	var spots := [Vector2(near, 0), Vector2(0, near), Vector2(-near, 0), Vector2(0, -near)]
+	# (he faces the hero before he wakes: the hero set dead ahead of him first; his four sides are in the big film)
+	# (beside him on the screen, not above or below him there, where the two would overlap: world (1, -1) is the screen's right)
+	var side := Vector2(1, -1).normalized()
+	if not M._monsters.clear(home.x + side.x * near, home.y + side.y * near, 0.3):
+		side = -side
+	var ahead: Vector2 = M._free_near(home + side * near)
+	h.world = ahead
 	m.wake_up()
 	var t := 0.0
 	var k := 0
 	var seen := {"missing": 0}
 	var was_wind := ""
 	var wind_list := ""
-	var plan := 0
+	var plan := 4
+	var since := 0.0
 	var killed := false
-	while t < 18.5:
+	print("  (%s: the hero still, %.1f tiles off him, beside him on the screen, from the start)" % [tag, near])
+	while t < 34.0:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		since += dt
 		k += 1
 		if not is_instance_valid(m):
 			break
-		# (at the end, his death: struck down where he stands, his fall shown)
-		if t > 15.5 and not killed:
-			killed = true
-			m.life = 1.0
-			m.hurt(1000.0)
-			seen["died"] = m.dead
-		# (the hero set about him: his four sides in turn, a second each; then far off; then close)
-		var want := 0 if t < 1.0 else (1 if t < 2.0 else (2 if t < 3.0 else (3 if t < 4.0 else (4 if t < 9.0 else 5))))
-		if want != plan:
-			plan = want
+		var next := plan
+		if plan < 4 and since > 0.8:
+			next = plan + 1
+		elif plan == 4 and ((seen.has("swing") and seen.has("slam") and m.state != "windup" and m.state != "recover") or since > 12.0):
+			next = 5
+		elif plan == 5 and ((seen.has("charge") and m.state != "charge" and m.state != "windup" and since > 1.0) or since > 10.0):
+			next = 6
+		elif plan == 6 and killed and since > 3.5:
+			break
+		if next != plan:
+			plan = next
+			since = 0.0
 			if plan < 4:
 				h.world = M._free_near(m.world + spots[plan])
 			elif plan == 4:
-				# (where he has a clear run at the hero, found before: _find_lane; his charge's reach is 2.5 to 9 tiles)
+				# (beside him on the screen, at the edge of his reach: still, not striking; he turns to face him)
+				ahead = M._free_near(m.world + side * near)
+				h.world = ahead
+				print("  (%s: the hero still, %.1f tiles dead ahead of him, at %.1f s)" % [tag, near, t])
+			elif plan == 5:
 				var at := _lane_spot(m)
 				if not at.is_empty():
 					h.world = at["spot"]
 					print("  (%s: the hero %.0f tiles off, where he has a clear run, at %.1f s)" % [tag, at["d"], t])
-				else:
-					var f: Vector2 = m.face.normalized() if m.face.length() > 0.01 else Vector2(1, 0)
-					h.world = M._free_near(m.world + f * 4.0)
 			else:
-				h.world = M._free_near(m.world + Vector2(1.4, 0.3))
+				h.world = M._free_near(m.world + side * 1.1)
+				print("  (%s: the hero closes and cuts him down, at %.1f s)" % [tag, t])
+		# (still where he was set, while the blows come)
+		if plan == 4:
+			h.world = ahead
 		# (far off, and kept far off while he walks at him, till he charges: as a hero backing off would)
-		if plan == 4 and not seen.has("charge") and m.state == "chase" and (h.world - m.world).length() < 3.2:
+		if plan == 5 and not seen.has("charge") and m.state == "chase" and (h.world - m.world).length() < 3.2:
 			var at2 := _lane_spot(m)
 			if not at2.is_empty():
 				h.world = at2["spot"]
-		if plan == 4 and k % 30 == 0:
-			var dd: float = (h.world - m.world).length()
-			print("  (%s %.1f s: %s, the hero %.1f off, a clear run %s, sees %s, waits %s)" % [tag, t, m.state, dd, not m._lane(dd).is_empty(), M._monsters.sees(m.world, h.world), str(m._move_cd)])
+		# (cut down: struck till he falls; if the hero's blows have not felled him in two seconds, felled where he stands)
+		if plan == 6 and not killed:
+			h.auto_attack = true
+			if since > 0.3 and m.life > 3.0:
+				m.life = 3.0
+			if m.dead or since > 2.0:
+				if not m.dead:
+					m.life = 1.0
+					m.hurt(1000.0)
+				killed = true
+				seen["died"] = m.dead
+				# (and steps back off him, so his fall and the dropped club are seen)
+				h.world = M._free_near(m.world + side * 2.6)
 		var fr := int(m._anim_t * m.art.fps(m._list)) if m.art.has(m._list) else -1
 		if t > 0.25 and m.visible and m._sprite != null and m._sprite.texture == null and not (m.art.near and not m.art.whole()):
 			seen["missing"] = int(seen["missing"]) + 1

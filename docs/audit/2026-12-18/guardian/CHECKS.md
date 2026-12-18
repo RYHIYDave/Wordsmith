@@ -57,7 +57,7 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
    - **Measured** (`tools/guardian_coil.ts`, frames 6 to 17): the club's drawn length from fist to the far end of its head, as a
      share of its longest in that side's swing, is at least:
      - toward R: 0.71
-     - away R: 0.72
+     - away R: 0.71
      - toward L: 0.78
      - away L: 0.85
 
@@ -66,18 +66,37 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
      no key is changed. In the game the blow lands on frame 19, as before.
    - From toward you facing left the club now runs up and out to the left of the picture over his shoulder, wide of his head:
      not upright, and not the slam's club straight over his head.
-2. **The death from toward you facing left.** The dropped club showed sticking up from behind his fallen body. **It now lands
-   behind his FEET, on his own line, a club's length long, a little over half a club's length behind where he stood**
-   (`GD_DROP`, `GD_DIE`). It is let go at his right side, behind his shoulder, never across his front, and falls back as he
-   pitches forward.
-   - The four sides look along his corners, never along his line, so from every side the club lies on the floor off to one
-     side of his body. Floor shows between them from the frame it lands (9) to the last: at least 3 game pixels, most often
-     far more.
-   - I tried "straight out to his right" first. From toward you facing left his right is the far side, and the club lay behind
-     his body there.
-   - The fall itself is the same in all four sides.
+   - **Nothing over his face, the whole swing** (the second checker's fault 3 at 24c5ab1b: at the strike's first frame, from toward
+     you facing right, the club's head lay end-on over his eye and cheek). Measured over every frame of the swing in all four
+     sides (`tools/guardian_face.ts`: any of the haft or head nearer the eye than his face and meeting it on the picture, wherever
+     his face is turned to the eye): 0 frames. With the coil out to his right, the sweep crosses at chest height. One place still
+     crossed: the recovery, frames 24 and 25 from toward you facing left, where the club rose up past his face. It now rises out
+     to his left side first, wide of his face (a new key at 0.75 s, and the 0.78 s key moved out). His wrist still turns no more
+     than 60 degrees a frame.
+   - **Which frames of the swing changed:** since 24c5ab1b, frames 2 to 19 (the coil) and 23 to 27 (the recovery); frames 1, 20 to
+     22 and 28 to 35 are pixel for pixel the same. Since 9a007f72, only 23 to 27.
+2. **The death.**
+   - **Where the club lies** (from toward you facing left it showed sticking up from behind his fallen body): behind his FEET, on
+     his own line, its head furthest (`GD_DROP`). The four sides look along his corners, never along his line, so from every side
+     it lies on the floor off to one side of him. I tried "straight out to his right" first: from toward you facing left that is
+     his far side, and the club lay behind his body there. Floor shows between club and body from the frame it settles to the
+     last, in all four sides, while he still stands and after he falls. To keep it so while he stands, his emptied right hand
+     hangs before his thigh in those frames, not over where the club lies.
+   - **Its fall** (the second checker's fault 5: one frame from his hand to the floor): it takes 5 frames (`GD_FALL`, all before
+     he pitches over at frame 11):
+     - frame 4: his fingers open on it;
+     - frames 5 and 6: it slides back off his shoulder and drops, turning head-down in the air, out at his right side;
+     - frame 7: its heavy head strikes the floor;
+     - frame 8: the haft slaps down after it;
+     - frame 9: one bounce;
+     - frame 10: settled.
 
-Rebaked: `guardian4.json`, `guardian4-0.png`, `guardian4-1.png`, `guardian4-2.png` (and their `.import` files), all lists as long
+     It is seen in every side through its fall; from toward you facing left, his body covers it at frames 4 and 5, and it is
+     seen from frame 6.
+   - **Its dust** (the second checker's fault 4: left at the old landing place): one heavy puff where its head strikes, from
+     frame 7, the same place in all four sides.
+
+Rebaked (the swing and the death): `guardian4.json`, `guardian4-0.png`, `guardian4-1.png`, `guardian4-2.png` (their `.import` files kept), all lists as long
 as before; `brute4k` and `chief4k` are untouched. Remade from them: `sheet_swing.png`, `sheet_die.png` and the other sheets,
 `before_after.png`, `hands_8x.png` (each cell now named: move, frame, side, which fist), `clipping_8x.png` (new),
 `film_moves_big.gif` (new) and `film_game.gif` (new). The old `film_switch_on.gif` and `film_switch_off.gif` are removed: they
@@ -106,11 +125,17 @@ Through the wind-up the club's head is out in the open beside him in every side,
 - `film_moves_big.gif`: the redrawn red troll alone, from the baked frames. His four sides at once (2 by 2) at 3x, his feet held
   on one point. Standing, Walking, Swing, Slam, Charge (wind-up, run and stop as one) and Death, each at its own game speed, each
   played twice; the death once, its last frame held half a second. The name of each move is at the top.
-- `film_game.gif`: the game at the full 1266x585, the switch on. It is staged in the brightest place of his floors where a red
-  troll has a clear run. The check measured the screen's middle on every red troll with a clear run on floors 1, 2, 7 and 10:
-  floor 1 at most 0.168, floor 2 0.175, floor 10 0.243, floor 7 (the Queen's Eyrie, out of doors) 0.474. So it is floor 7. He
-  stands about 70 pixels tall there, with no banner over the top. In it: his four sides, the swing, the charge (wind-up, run,
-  stop), the slam and his death.
+- `film_game.gif`: the game at the full 1266x585, the switch on, on floor 7 (the Queen's Eyrie, out of doors). The check tries
+  floor 7 first, four times over (its lairs are laid anew each time it is entered), for a red troll with a clear run, and films
+  him there at once. Only if none is found does it go on to floors 1, 2 and 10 and take the brightest. This run: floor 7,
+  0.385 bright (floor 1 measures about 0.17). STAGED SO HIS MOVES ARE SEEN:
+  - the hero stands still beside him on the screen, at the edge of his reach (1.9 tiles), not striking, while he winds up and
+    lands a swing (at 1.0 s) and a slam (at 3.8 s) on him. Beside him on the screen: straight ahead of him the two overlap;
+  - then the hero is down a clear lane, 4 tiles off, for one charge: wind-up, run and stop;
+  - then the hero closes and cuts him down, and steps back off him: his fall, and the club dropped behind his feet, are in
+    view.
+
+  The hero is moved by the check, not walked. Loot labels drop over his body as he dies.
 
 ## The switches (PICTURES FIRST)
 
@@ -158,6 +183,7 @@ Through the wind-up the club's head is out in the open beside him in every side,
 
 ## What ran, and what it printed
 
+- After the coil out to his right, the face rule, the club's fall and its dust (this commit): `tests/brute2.test.ts` 126 of 126; `--only=guardian2` 10 checks, 0 wrong, on floor 7, both halves.
 - After the mends of the coil and the drop: `tests/brute2.test.ts`, `# tests 126`, `# pass 126`, `# fail 0`; `--only=guardian2`, `GUARDIAN2: 10 checks, 0 wrong` (the swing on frame 19, the slam on 25, the charge wound up in `chargeWind` then `charge`, his death shown, 0 frames without a picture), on floor 7.
 - `tests/brute2.test.ts` (bundled with esbuild, run with `node --test`): `# tests 126`, `# pass 126`, `# fail 0`. That is every
   measure, on every frame of the Brute's, his leader's and the red troll's lists, with the kilt's two tests (no leg through it;

@@ -30,7 +30,7 @@ const PLACES: Place[] = [
   { key: 'club', name: 'club and bands against head, back, shoulders, arms', at: [['idle', [0]], ['swing', range(5, 23)], ['attack', range(15, 29)]], c: (q) => clubHead(q), R: 30, S: 8 },
   { key: 'fists', name: 'both fists on the grip; forearm irons', at: [['idle', [0]], ['swing', [11, 17]], ['attack', [13, 24]]], c: (q) => jointsOf(q).arm[-1].fist, R: 18, S: 8 },
   { key: 'tusks', name: 'tusks', at: [['idle', [0]], ['swing', [17]], ['attack', [24]]], c: () => null, R: 16, S: 8 },
-  { key: 'death', name: 'death: club and body, the floor and each other (4x)', at: [['die', range(7, 21)]], c: () => null, R: 84, S: 4 },
+  { key: 'death', name: 'death: club and body, the floor and each other (4x)', at: [['die', range(7, 21)]], c: () => null, R: 104, S: 4 },
 ];
 // (each crop written alone with what it is, for make_pictures.py to lay out and label: clipping_8x)
 const dir = process.argv[2];
@@ -47,7 +47,7 @@ for (const P of PLACES) for (const [lst, frs] of P.at) {
     const p = P.c(q);
     // (his tusks: about his face, under his eyes; his death: the floor round where he falls)
     const eye = d.eyes.length ? d.eyes.map((e) => d.at(e)).reduce((a, b) => [a[0] + b[0] / d.eyes.length, a[1] + b[1] / d.eyes.length], [0, 0]) : [140, 120];
-    const [cx, cy] = p ? d.at(p).map(Math.round) : P.key === 'tusks' ? [Math.round(eye[0]), Math.round(eye[1]) + 5] : [150, 165];
+    const [cx, cy] = p ? d.at(p).map(Math.round) : P.key === 'tusks' ? [Math.round(eye[0]), Math.round(eye[1]) + 5] : [138, 160];
     const side = 2 * P.R * P.S;
     const t = new Uint8ClampedArray(side * side * 4);
     for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {

@@ -12,7 +12,7 @@ import { toSprite } from './kit';
 import { BR_CANVAS, BR_EYE, clubHead, clubOf, sculptBrute } from './brute2_sculpt';
 import type { V3 } from './skeleton';
 import { add, mul } from './skeleton';
-import { BR_CLIPS, CH_CLIPS, GD_CLIPS, poseAt } from './brute2_moves';
+import { BR_CLIPS, CH_CLIPS, GD_CLIPS, GD_DROP, poseAt } from './brute2_moves';
 import type { BrClip } from './brute2_moves';
 import { MIST, burst, chips, crackRay, dust, ghost, smear, speedLines } from './f9_bosses_paint';
 
@@ -113,7 +113,10 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
     for (const f of [Q.footL, Q.footR]) dust(out, pr, f[0] + 4, f[1], 0.25 + t / 0.75, 67 + Math.round(f[1]), 6, 14);
   }
   if (which === 'die') {
-    dust(out, pr, -12, -30, (t - 0.42) / 0.5, 71, 5, 12);
+    // (the club's one puff where it strikes the floor: the red troll's where his club lands, GD_DROP, as its head hits and the haft
+    // slaps down after it; the brutes' where theirs does)
+    if (chief === 'guard') dust(out, pr, GD_DROP.head[0] + 10, GD_DROP.head[1], (t - 0.29) / 0.6, 71, 10, 24);
+    else dust(out, pr, -12, -30, (t - 0.42) / 0.5, 71, 5, 12);
     dust(out, pr, (Q.fallAt ?? 10) + 26, 0, (t - 0.78) / 0.27, 73, 12, 36);
   }
   if (at3 && t >= T3 - 1e-6) {
