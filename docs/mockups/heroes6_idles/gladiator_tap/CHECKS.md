@@ -1,15 +1,65 @@
 # The Gladiator's TAP: the thrust from behind his shield. The art rulebook's checks, by his maker
 
+## His guard arm, remade (18 Dec 2026, the dispatcher's correction of 22:04 UTC, after the second checker's three faults from behind)
+
+**GUARD ARM: from behind the sleeve runs down the right edge of his back, the middle of his back bare, in standing, run, tap
+and hold: YES; from in front no wing: YES; hold wind-up f1-f7 from behind, no sleeve on his back: YES.**
+
+The dispatcher's earlier rulings of 21:52 UTC ("the guard arm passes in both views" and "a measured overlap that shows in
+neither side is contact") are withdrawn by him and taken out of these files.
+
+- THE FAULT (the second checker, from behind): the upper arm was drawn back 24 degrees from straight down, with the hand
+  beside his hip, so the elbow lay behind his side. From behind it was the innermost point of the arm, over the top of his
+  loincloth by his spine: an arm bent behind his back.
+- THE NEW GUARD (`GUARD_ARM` in gladiator_moves.ts; the body file is unchanged but for f15's lace):
+  - The hand is carried a forearm's length in front of his right hip: 11 forward of the shoulder (it was 5.4), 3 to his
+    right, 14 down.
+  - The elbow swing is set so that the upper arm hangs from the shoulder straight down: in the stance 4 degrees AHEAD of
+    straight down and 13 out; in the run 1 ahead and 15 out (it was 24 behind).
+  - The forearm points forward and a little down. The blade keeps its aim.
+  - It is used in the stance's guard (f0-f11, f54 on), the whole run, the tap's f0-f2 and f20 on, and the hold's f0-f7,
+    f21-f40 and f54 on, eased into and out of the strikes.
+  - The stance's turn back to guard now takes it from f54, not f62, so the arm comes in forward and not round behind him.
+- MEASURED FROM BEHIND (the dispatcher's measure: the sword arm's pixels lying left of the middle column of his trunk's
+  outline, at their own height; the trunk drawn without the arm):
+  - 0 in every guard frame of the stance, the tap and the hold, and in the hold's f1-f7 and f30-f36.
+  - 1-2 pixels in the run's f4 and f13-f16, and in the hold's f30. Each lies at the very top of the shoulder, where the
+    trunk's outline is one pixel wide (his trapezius), not on his back.
+- AND WHERE THE ELBOW SITS across his trunk from behind (0 = its left edge, 1 = its right edge):
+  - stance 0.85-0.93, run 1.01-1.09, tap guard 0.91, hold f0-f7 0.74-1.00, hold f30-f36 0.91-1.21;
+  - it was 0.66 in the old guard.
+  - In the tap's ease back from the rip back (f21-f25) it is 0.69-0.83: there the approved rip back is still easing into
+    the guard.
+- LOOKED AT, OLD BESIDE NEW (`guard_arm_back.png`, `guard_arm_front.png`: standing 0, 8, 56, 72; run 0, 4, 8, 12; tap 0,
+  15, 22, 30; hold 0, 2, 4, 6, 30, 33, 36, 57; at the game's own size, twice and 6x):
+  - From behind, the sleeve hangs down the right edge of his back, and the forearm and fist reach forward beyond his outline
+    to the right. The middle of his back is bare skin and strap.
+  - From in front, the elbow is at his belt and the fist before his right hip, with no wing. He reads as the same man in the
+    same guard.
+- AGAINST HIS TRUNK (the sleeve's surface against the trunk's, on the sculpt, below the armpit): every frame of the stance,
+  the run and the tap clears by 0.5 or more.
+  - Least clearance: stance 0.55, run 0.55, tap 0.51.
+  - Small swings out (`ARM_LIFT`) where needed: up to 6 degrees in the stance's turn back, none in the run.
+  - The top of the sleeve meets him at the armpit, as an arm does.
+- The tap's guard ease: f1-f2 and f20-f26 take the least swing out that clears his trunk, refitted for the new guard
+  (f1 10, f2 21, f20-f21 20, then 15, 11, 9, 3 degrees). The drawn-back arm f3-f19 is as at cf90a4dbb. Every frame clears
+  by 0.5 or more: the block at the foot of `clipping_8x.png`, f3-f21, 19 frames, each reading as one arm.
+- The blade's length f16-f21 against 81f585aa6 is kept: in front 114, 103, 104, 103, 102, 99%; behind 89, 91, 89, 88, 97,
+  127%.
+- REMADE: the films, the game-size film, the three every-frame sheets, `checks.txt` (ALL OK), `hands_8x.png` and
+  `clipping_8x.png` (9 frames, 13 places, both views: 234 PASS; plus the arm block, 19 PASS).
+
 ## The dispatcher's two tap mends from behind (18 Dec 2026, his note of 21:52 UTC)
 
 **TAP: f15 from behind reads as one arm: YES; blade at least 80% of its approved length f16-f21, both views: YES; the
-clipping look: 253 places, 253 pass.**
+clipping look: 253 places, 253 pass.** (as at cf90a4dbb; the commit after it, below, keeps both)
 
 1. F15 FROM BEHIND, ONE ARM.
    - Cause: the dark band was not his arm in shadow. It was the lace binding the manica's top, seen end-on, where his upper
      arm points toward the eye. Swinging the elbow 10° either way left it there.
-   - Mend (f15 only, `CrestMore.bandSleeve`): the lace is painted in the manica's own leather, a shade darker. Its geometry is
-     unchanged, and every other frame keeps its dark lace as approved.
+   - Mend (`CrestMore.bandSleeve`): the lace is painted in the manica's own leather, a shade darker, at f15. It is eased
+     in at f14 and out at f16 (half-way), so that no single frame jumps, as the dispatcher asked; its geometry is unchanged,
+     and every other frame keeps its dark lace. The new guard does not change the arm's path at f15, so it is still needed.
    - Looked at 8-10x: the upper arm is now the same lit leather as in f14 and f16. Its outline is whole from the shoulder guard
      to the elbow, the elbow block is joined to it with only a seam, and the fist and blade are where they were.
 2. THE BLADE'S LENGTH, f16-f21.
@@ -35,10 +85,6 @@ Only f15-f22 change (compared pixel by pixel, both views). The stance, run and h
 The clipping look, by eye (`clipping_8x.png`): 13 places at 9 frames, both views (f15 and f18 added), 234 PASS. Plus the
 drawn-back arm from behind, f3-f21: 19 PASS, each clear of his trunk by 0.5 or more and reading as one arm from the shoulder
 guard to the fist.
-
-THE GUARD (the dispatcher's ruling, 21:52): PASSES in both views. From behind-right, his near arm hanging at his side lies
-before the lower right of his back, and that is natural. The test is outside the trunk by 0.5 or more, and reading as one
-arm; both hold.
 
 **VERDICT: every rule PASSES.** The strike's smear shows from in front and from behind.
 
@@ -123,7 +169,7 @@ the blow at 0.333 s (f10). The follow-through hold (f10–f13) falls inside it.
 | Pixels 7: a soft shadow | PASS | Laid by the film, as the game lays it. |
 | Colour 3: only cyan glows | PASS | Measured: none of the enemy's pinks. The streak is cyan; the straw burst is straw paint. |
 | Heroes 1, 2, 5 | PASS | Looked at: the crest whips back in the lunge and forward on the rip back; the loincloth is shaded as cloth (tap only). |
-| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body 2.99, to his shield 5.31; shield to his body 2.82; sword arm 6.61 (checkGladiator). The sleeve against his trunk on the sculpt: see "His sword arm" above. |
+| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body 2.99, to his shield 5.45; shield to his body 2.82; sword arm 6.61 (checkGladiator). The sleeve against his trunk on the sculpt: see "His sword arm" above. |
 | Heroes 7: truly turned | PASS | One scene from two sides. |
 | Movement 1: weight | PASS | A full lunge: front foot 10 ahead, hips 6.5 forward and 3 down, back heel up; the straw man knocked to 24°. |
 | Movement 3: wind-up | PASS | Ten frames (0.33 s), the Warrior's tap's own. |

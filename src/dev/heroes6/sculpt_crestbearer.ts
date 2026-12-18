@@ -345,8 +345,8 @@ export interface CrestMore {
   shieldBack?: boolean;
   /** (18 Dec 2026, his tap's f15) the lace that binds the manica's top painted in the manica's own leather, a shade darker:
    * there the upper arm is seen nearly end-on and the dark lace filled it, so that it read as a strap across his back and
-   * not as his arm. Off everywhere else, as approved. */
-  bandSleeve?: boolean;
+   * not as his arm. A share (0 to 1): eased in over f14 and out over f16 so that no one frame jumps. Off everywhere else. */
+  bandSleeve?: number;
   /** (18 Dec 2026, for measuring and mending only) each fist painted flat: the right #ff00ff, the left #00ff00. */
   handMark?: boolean;
   swing?: V3;
@@ -683,7 +683,10 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   }
   {
     // the straps that bind it on: round the top of the arm and round the wrist
-    const lace = more.bandSleeve ? sc.mat({ ramp: look.manicaC, paint: (h) => sh(look.manicaC, h.tone - 1) }) : sc.mat({ ramp: STRAP });
+    const bk = more.bandSleeve ?? 0;
+    const mixHex = (a: string, b: string, t: number): string => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+    const laceR = STRAP.map((c, i) => mixHex(c, look.manicaC[i], bk)) as unknown as Ramp;
+    const lace = bk > 0 ? sc.mat({ ramp: laceR, paint: (h) => sh(laceR, h.tone - (bk >= 0.5 ? 1 : 0)) }) : sc.mat({ ramp: STRAP });
     if (look.manica !== 'wrap') sc.cone(lace, 'armR', lerp3(AR.shd, AR.el, 0.22), lerp3(AR.shd, AR.el, 0.3), 3.6 + 0.9, 3.5 + 0.9, 0.15, { tag: 'band' });
     sc.cone(lace, 'armR', lerp3(AR.el, AR.ha, 0.72), lerp3(AR.el, AR.ha, 0.8), 2.0 + 0.9, 1.95 + 0.9, 0.15, { tag: 'band' });
   }

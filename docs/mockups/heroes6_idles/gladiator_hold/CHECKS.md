@@ -1,30 +1,72 @@
 # The Gladiator's HOLD: the crowd's finisher. The art rulebook's checks, by his maker
 
-**VERDICT: every rule PASSES.** The shield is a solid disc in every frame. The ring of the cut shows at the game's size.
-The clipping look, by eye: 314 places, 314 pass.
+**VERDICT: every rule PASSES but Heroes 6, which FAILS on the sculpt's measure (below); by eye every frame is clean.** The
+shield is a solid disc in every frame. The ring of the cut shows at the game's size. The clipping look, by eye: 444 places,
+444 pass.
 
-THE DISPATCHER'S RULING (21:52 UTC), in one line: on the sculpt the sleeve lies up to 1.95 inside his trunk in the
-wind-up (f1–f7), 0.37 in the cut (f10–f14) and 1.85 in the wind-down (f30–f36), but it shows in neither painted view. The
-clipping look is by eye on the painted frames, so this is contact, not a fault, and the hold stays as it is.
+## His guard arm, remade (18 Dec 2026, the dispatcher's correction of 22:04 UTC, after the second checker's three faults from behind)
 
-## His guard arm in the hold (the dispatcher's messages of 21:08 and 21:09 UTC)
+**GUARD ARM: from behind the sleeve runs down the right edge of his back, the middle of his back bare, in standing, run, tap
+and hold: YES; from in front no wing: YES; hold wind-up f1-f7 from behind, no sleeve on his back: YES.**
 
-- The hold starts and ends in his guard. It now eases from and back to the new guard arm (the elbow down at his side, the
-  sword hand 4 out toward his right hip; see the stance's CHECKS.md). Only f0–f3 and f55–f59 change. Every other frame is
-  pixel for pixel the approved 8e6b553cc frame (compared, both views).
-- checkGladiator: ALL OK. The gladius comes nearest the shield at 0.34 (it was 1.35) and the sword arm nearest the trunk at
-  3.14.
-- THE SWORD ARM AGAINST HIS TRUNK, measured on the sculpt below the armpit: the measure the dispatcher set for the guard
-  and the tap (outside by 0.5 or more).
-  - The guard ends clear: f0 0.60, f55–f59 0.60–4.6.
-  - It SINKS IN in the hold's own approved poses:
-    - the wind-up, f1–f7: by up to 1.95 (f1 0.60, f2 1.44, f3 1.46, f4 1.28, f5 1.02, f6 1.23, f7 1.95);
-    - the cut, f10–f14: the forearm by up to 0.37;
-    - the wind-down, f30–f36: by up to 1.85.
-  - By eye it does not show (the sleeve hides the trunk where they meet; the clipping look passes). The dispatcher ruled
-    it contact, not a fault (above): Heroes 6 PASSES.
-  - Not swung out: the least swing that clears the wind-up is 60–80 degrees, a wing that would undo the approved spin.
-    The dispatcher's word: the hold stays as it is.
+The dispatcher's earlier rulings of 21:52 UTC ("the guard arm passes in both views" and "a measured overlap that shows in
+neither side is contact") are withdrawn by him and taken out of these files.
+
+- THE FAULT (the second checker, from behind): the upper arm was drawn back 24 degrees from straight down, with the hand
+  beside his hip, so the elbow lay behind his side. From behind it was the innermost point of the arm, over the top of his
+  loincloth by his spine: an arm bent behind his back.
+- THE NEW GUARD (`GUARD_ARM` in gladiator_moves.ts; the body file is unchanged but for f15's lace):
+  - The hand is carried a forearm's length in front of his right hip: 11 forward of the shoulder (it was 5.4), 3 to his
+    right, 14 down.
+  - The elbow swing is set so that the upper arm hangs from the shoulder straight down: in the stance 4 degrees AHEAD of
+    straight down and 13 out; in the run 1 ahead and 15 out (it was 24 behind).
+  - The forearm points forward and a little down. The blade keeps its aim.
+  - It is used in the stance's guard (f0-f11, f54 on), the whole run, the tap's f0-f2 and f20 on, and the hold's f0-f7,
+    f21-f40 and f54 on, eased into and out of the strikes.
+  - The stance's turn back to guard now takes it from f54, not f62, so the arm comes in forward and not round behind him.
+- MEASURED FROM BEHIND (the dispatcher's measure: the sword arm's pixels lying left of the middle column of his trunk's
+  outline, at their own height; the trunk drawn without the arm):
+  - 0 in every guard frame of the stance, the tap and the hold, and in the hold's f1-f7 and f30-f36.
+  - 1-2 pixels in the run's f4 and f13-f16, and in the hold's f30. Each lies at the very top of the shoulder, where the
+    trunk's outline is one pixel wide (his trapezius), not on his back.
+- AND WHERE THE ELBOW SITS across his trunk from behind (0 = its left edge, 1 = its right edge):
+  - stance 0.85-0.93, run 1.01-1.09, tap guard 0.91, hold f0-f7 0.74-1.00, hold f30-f36 0.91-1.21;
+  - it was 0.66 in the old guard.
+  - In the tap's ease back from the rip back (f21-f25) it is 0.69-0.83: there the approved rip back is still easing into
+    the guard.
+- LOOKED AT, OLD BESIDE NEW (`guard_arm_back.png`, `guard_arm_front.png`: standing 0, 8, 56, 72; run 0, 4, 8, 12; tap 0,
+  15, 22, 30; hold 0, 2, 4, 6, 30, 33, 36, 57; at the game's own size, twice and 6x):
+  - From behind, the sleeve hangs down the right edge of his back, and the forearm and fist reach forward beyond his outline
+    to the right. The middle of his back is bare skin and strap.
+  - From in front, the elbow is at his belt and the fist before his right hip, with no wing. He reads as the same man in the
+    same guard.
+- AGAINST HIS TRUNK (the sleeve's surface against the trunk's, on the sculpt, below the armpit): every frame of the stance,
+  the run and the tap clears by 0.5 or more.
+  - Least clearance: stance 0.55, run 0.55, tap 0.51.
+  - Small swings out (`ARM_LIFT`) where needed: up to 6 degrees in the stance's turn back, none in the run.
+  - The top of the sleeve meets him at the armpit, as an arm does.
+- THE WIND-UP (fault 2), the dispatcher's cure, "the way a body does it":
+  - His chest coils to his left sooner: at f4 it is turned 18 degrees further round than before. The fist is carried 4
+    further in front of his belly and 3 higher, so the upper arm comes round his right side and across his FRONT.
+  - The new guard eases out over f3-f8, with the hand already forward, so the elbow never goes behind him.
+  - From behind, all that shows of the arm in f2-f7 is the shoulder guard and the top of the arm going round his right
+    side (measure 0; elbow 0.74-1.00).
+  - The coil at f12 and the cut (f10-f14) are as approved: that key is unchanged.
+- THE WIND-DOWN (fault 3) and the ends: the new guard is eased in over f21-f30, held f30-f36 and eased out to f40 (and in
+  again from f54). From behind, the sleeve runs down the right edge of his back.
+- WHY HEROES 6 FAILS:
+  - Measured on the sculpt, below the armpit, the upper arm still meets his chest where it crosses before him:
+    - in the wind-up f4-f7, by up to 1.8;
+    - in the cut f10-f14, by 0.37 (as approved).
+  - It shows in no painted frame (the arm is drawn over the chest; the clipping look passes), and it is no longer on his
+    back.
+  - With the "contact" ruling withdrawn, it is reported as a fault of the measure.
+  - What stands in the way: clearing it by swinging the elbow out takes 40-50 degrees, a wing. The deeper coil cleared
+    f1-f3 but not f4-f7.
+  - The wind-down (f30-f36) now clears by 1.06 to 3.09.
+- checkGladiator: ALL OK (the gladius comes nearest the shield at 0.34, the sword arm nearest his trunk at 3.11).
+- REMADE: the film, the game-size film, the three every-frame sheets, `checks.txt`, `hands_8x.png` and `clipping_8x.png`:
+  14 frames, 13 places, both views (364), plus the shield and left arm f15-f34, both views (80). 444 places, 444 pass.
 
 The dispatcher's three mends (on 81f585aa6), still done:
 1. THE SHIELD IS NEVER AN EMPTY RING (`sculpt_crestbearer.ts`, `CrestMore.shieldBack`, the hold only).
@@ -47,8 +89,6 @@ The dispatcher's three mends (on 81f585aa6), still done:
 3. THE BRAWLER STANDS OUTSIDE THE RING in the game-size film (stood 150 apart, the panel widened); the ring's marks no
    longer pass over him.
 
-The tap: its own CHECKS.md (remade with the new guard arm, and its drawn-back sword arm lifted clear of his trunk, in the
-commit before this one).
 
 ## The move
 
@@ -79,7 +119,8 @@ crosses another:
 - each knee and greave, each sandal.
 
 Taken at:
-- the hold: the guard (f0), the wind-up, each cut frame, the freeze, the wind-down, the finish and back to guard (f57);
+- the hold: the guard (f0), the wind-up (f2, f4, f6), coiled (f12), each cut frame, the freeze, the wind-down (f30, f33, f36),
+  the finish and back to guard (f57);
 - the hold's shield and left arm: every frame from f15 to f34.
 
 The tap's crops are now in the tap's own `clipping_8x.png`.
@@ -89,7 +130,7 @@ inside cloth or armour, any piece standing off him, any stray corner. Doubtful c
 
 | | Crops | Pass |
 | --- | --- | --- |
-| HOLD, 13 places at 9 frames, from in front and behind | 234 | 234 |
+| HOLD, 13 places at 14 frames, from in front and behind | 364 | 364 |
 | HOLD, the shield and left arm, f15-f34, both views | 80 | 80 |
 
 ## The table
@@ -102,7 +143,7 @@ inside cloth or armour, any piece standing off him, any stray corner. Doubtful c
 | Pixels 7: a soft shadow | PASS | Laid by the film. |
 | Colour 3: only cyan glows | PASS | Measured: no enemy pink. The smear is steel and cyan; the straw is paint. |
 | Heroes 1, 2, 5 | PASS | Looked at: the crest whips round with the turn, the loincloth is shaded as cloth. |
-| Heroes 6: clean bodies | PASS (the ruling above) | Measured (checkGladiator): gladius to body 0.80, to shield 0.34; shield to body 0.88; arm 3.14. By eye, the clipping look: 314 of 314 pass; the shield a solid disc in every frame. On the sculpt the sword arm sinks into his trunk in the wind-up (f1–f7, up to 1.95), the cut (f10–f14, 0.37) and the wind-down (f30–f36, 1.85): see the top. |
+| Heroes 6: clean bodies | **FAIL** (the sculpt's measure; by eye PASS) | Measured (checkGladiator): gladius to body 1.32, to shield 0.34; shield to body 0.87; sword arm 3.11. By eye, the clipping look: 444 of 444 pass; the shield a solid disc in every frame. On the sculpt the upper arm meets his chest where it crosses before him in the wind-up (f4-f7, up to 1.8) and the cut (f10-f14, 0.37): see the top. |
 | Heroes 7: truly turned | PASS | He truly spins: the whole figure turns, never flipped. |
 | Movement 1: weight | PASS | He sinks 3.8 into the coil, leaps the turn, and lands sinking 2.9; the straw men are knocked over. |
 | Movement 3 / 9: wind-up, lightning strike | PASS | Wind-up 14 frames. The cut is three frames of 98° each. The ring of steel: the blade at every 2.5° of its true sweep, full width, newest white, older cyan, fading over the freeze; whole pixels; hidden by him where he is nearer the eye; never over his face, helm, crest, shield or fists. It reads at the game's size. |

@@ -1,37 +1,48 @@
 # The Gladiator: the art rulebook's checks, by his maker
 
-## His guard arm (18 Dec 2026, the dispatcher's messages of 21:08 and 21:09 UTC)
+## His guard arm, remade (18 Dec 2026, the dispatcher's correction of 22:04 UTC, after the second checker's three faults from behind)
 
-**THE DISPATCHER'S RULING (21:52 UTC): the guard arm PASSES in both views. From behind-right his near arm, hanging at his side, lies before the lower right of his back, and that is natural. The test is outside the trunk by 0.5 or more, and reading as one arm. Both hold.** As first reported: **GUARD ARM: back bare from behind: NO; elbow down at his side from in front, no wing: YES; the clipping look: 460 places, 459 pass** (this file's films and the tap's; the one fail is the tap's f15 from behind, below).
+**GUARD ARM: from behind the sleeve runs down the right edge of his back, the middle of his back bare, in standing, run, tap
+and hold: YES; from in front no wing: YES; hold wind-up f1-f7 from behind, no sleeve on his back: YES.**
 
-- THE FAULT: 8542544fb bared his back, but from in front it lifted the sword elbow out at chest height, like a wing.
-- WHAT WAS DONE (src/dev/heroes6/gladiator_moves.ts, `GUARD_ARM`, `ARM_LIFT`, `ARM_OUT`; the body file is as approved):
-  - In his guard (the stance's guard, the whole run, the tap's f0–f2 and f21–f36) the elbow is swung 15° out about the
-    line from shoulder to hand.
-  - The sword HAND is carried 4 out toward his right hip (the most the dispatcher allowed), with the blade's aim kept.
-  - The upper arm hangs 33° from straight down (it was 30°). The elbow is at his belt, 2.7 outside his shoulder's line and no
-    higher than it was. It is never bent the wrong way (checkGladiator: 0 arms wrong).
-- MEASURED ON THE SCULPT, every frame of the stance, the run and the tap: how far the sleeve's surface lies from the trunk's
-  surface.
-  - Below the armpit (the upper arm from 70% of the way down, and the forearm), each frame now takes the least extra swing
-    out that clears by 0.5 or more (`ARM_LIFT`: 5° at most in the guard, 19° in the stance's turn back to guard f56–f71,
-    which sank by up to 1.6 before).
-  - Least clearance: stance 0.58, run 0.63, tap 0.51.
-  - The top 30% of the sleeve meets him at the armpit, as an arm does (at most 1.2 in). That is the joint, and it is not
-    "clear along the whole length" in the strictest reading; said so plainly.
-- LOOKED AT (`guard_arm_6x.png`: tap f0 and f28, the stance's f0 and f45, the run's f0 and f9, each from in front and from
-  behind, approved | 8542544fb | new):
-  - From in front: the elbow hangs low at his side at the belt, the sleeve a little wider of him than approved, no wing.
-    **YES.**
-  - From behind: the middle of his back shows more than approved, but the sleeve still lies over the lower right of his
-    back beside the spine, from this three-quarter view. Doubtful, so **NO**. Clearing it would mean swinging the elbow
-    further out, which is the wing from in front.
-- REMADE: the stance and run films, game-size films and every-frame sheets; `checks.txt` (ALL OK); `hands_8x.png`;
-  `clipping_8x.png` (stance and run: 13 places in 20 frames, both views, 260 places, all PASS: nothing passes through
-  anything, the sleeve has its own edge line against his back in every crop).
+The dispatcher's earlier rulings of 21:52 UTC ("the guard arm passes in both views" and "a measured overlap that shows in
+neither side is contact") are withdrawn by him and taken out of these files.
 
-His films as they now are (branch `design/heroes6-gladiator-arms`): STANDING (90 frames, 30 a second) and RUNNING (18
-frames), each from in front and from behind. There is no walk for him yet (the game carries a hero at a run).
+- THE FAULT (the second checker, from behind): the upper arm was drawn back 24 degrees from straight down, with the hand
+  beside his hip, so the elbow lay behind his side. From behind it was the innermost point of the arm, over the top of his
+  loincloth by his spine: an arm bent behind his back.
+- THE NEW GUARD (`GUARD_ARM` in gladiator_moves.ts; the body file is unchanged but for f15's lace):
+  - The hand is carried a forearm's length in front of his right hip: 11 forward of the shoulder (it was 5.4), 3 to his
+    right, 14 down.
+  - The elbow swing is set so that the upper arm hangs from the shoulder straight down: in the stance 4 degrees AHEAD of
+    straight down and 13 out; in the run 1 ahead and 15 out (it was 24 behind).
+  - The forearm points forward and a little down. The blade keeps its aim.
+  - It is used in the stance's guard (f0-f11, f54 on), the whole run, the tap's f0-f2 and f20 on, and the hold's f0-f7,
+    f21-f40 and f54 on, eased into and out of the strikes.
+  - The stance's turn back to guard now takes it from f54, not f62, so the arm comes in forward and not round behind him.
+- MEASURED FROM BEHIND (the dispatcher's measure: the sword arm's pixels lying left of the middle column of his trunk's
+  outline, at their own height; the trunk drawn without the arm):
+  - 0 in every guard frame of the stance, the tap and the hold, and in the hold's f1-f7 and f30-f36.
+  - 1-2 pixels in the run's f4 and f13-f16, and in the hold's f30. Each lies at the very top of the shoulder, where the
+    trunk's outline is one pixel wide (his trapezius), not on his back.
+- AND WHERE THE ELBOW SITS across his trunk from behind (0 = its left edge, 1 = its right edge):
+  - stance 0.85-0.93, run 1.01-1.09, tap guard 0.91, hold f0-f7 0.74-1.00, hold f30-f36 0.91-1.21;
+  - it was 0.66 in the old guard.
+  - In the tap's ease back from the rip back (f21-f25) it is 0.69-0.83: there the approved rip back is still easing into
+    the guard.
+- LOOKED AT, OLD BESIDE NEW (`guard_arm_back.png`, `guard_arm_front.png`: standing 0, 8, 56, 72; run 0, 4, 8, 12; tap 0,
+  15, 22, 30; hold 0, 2, 4, 6, 30, 33, 36, 57; at the game's own size, twice and 6x):
+  - From behind, the sleeve hangs down the right edge of his back, and the forearm and fist reach forward beyond his outline
+    to the right. The middle of his back is bare skin and strap.
+  - From in front, the elbow is at his belt and the fist before his right hip, with no wing. He reads as the same man in the
+    same guard.
+- AGAINST HIS TRUNK (the sleeve's surface against the trunk's, on the sculpt, below the armpit): every frame of the stance,
+  the run and the tap clears by 0.5 or more.
+  - Least clearance: stance 0.55, run 0.55, tap 0.51.
+  - Small swings out (`ARM_LIFT`) where needed: up to 6 degrees in the stance's turn back, none in the run.
+  - The top of the sleeve meets him at the armpit, as an arm does.
+- REMADE: the stance and run films, the game-size films, the every-frame sheets, `checks.txt` (ALL OK), `hands_8x.png` and
+  `clipping_8x.png` (stance 7 frames and run 4, 13 places, both views: 286 places, 286 pass).
 
 ## How they were checked
 
@@ -57,7 +68,7 @@ frames), each from in front and from behind. There is no walk for him yet (the g
 | Heroes 1: his own body; head a third big | PASS | PASS | Looked at: his own deep-chested column, not the Brawler's V. Unchanged by these mends. |
 | Heroes 2: bold shapes | PASS | PASS | Looked at 1:1 and at 3×. |
 | Heroes 5: cloth moves | PASS | PASS | Looked at: the crest and the loincloth sway and trail his head and hips. |
-| Heroes 6: clean bodies | PASS | PASS | Looked at every frame. Measured (checkGladiator, game pixels): standing, gladius to body/arms/helm/crest 0.55, gladius to shield 3.53, shield to body 2.05, sword arm to body 6.99. Running: 3.24, 11.45, 3.86, 8.49. The sword arm's sleeve against his trunk, measured on the sculpt: see "His guard arm" above. My own measure, which the old checks never made: the left forearm stays 1.10 and the fist 1.60 behind the shield's back in every frame. |
+| Heroes 6: clean bodies | PASS | PASS | Looked at every frame. Measured (checkGladiator, game pixels): standing, gladius to body/arms/helm/crest 0.53, gladius to shield 5.79, shield to body 2.05, sword arm to body 7.76. Running: 3.24, 10.19, 3.86, 7.46. The sleeve against his trunk on the sculpt: see "His guard arm" above. |
 | Heroes 7: truly turned | PASS | PASS | Looked at: from behind the gladius is in his right hand and the shield on his left forearm, lit from the upper left. |
 | Movement 1: weight | not in these films | not in these films | No blow or landing. His weight rolls foot to foot standing, and the run sinks on each landing. |
 | Movement 3 / 9: wind-up, lightning strike | not in these films | not in these films | No attack yet. |
