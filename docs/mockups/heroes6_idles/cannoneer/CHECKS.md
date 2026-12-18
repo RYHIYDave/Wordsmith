@@ -7,8 +7,12 @@ tool (`tools/heroes6_cannoneer_idle.ts`) and every one was **looked at** on shee
 Then **measured**: `tools/heroes6_cannoneer_clip.ts` (what passes through what), `tools/heroes6_cannoneer_checks.ts` (his
 grip, his feet), and the measures written below.
 
-**Verdict: every rule passes on all six (three films, two views), but one line that I answer rather than mend: 3 measured
-pixels in the run (Heroes 6, below).** If that line is held a FAIL, the running film is a FAIL and is not to be shown.
+**Verdict, FACING YOU: every rule passes on all three films, but the 3 measured pixels in the run (answered below, not
+mended). FACING AWAY: FAIL on all three films**, by what the eye reads (the dispatcher's look, 11:00): his near arm reads as
+coming out of the middle of his striped back, and in the heave (standing frames 45 to 50) his far arm reads as growing
+out of the back of his head. In 3D neither passes through anything (every measure of it reads 0), but the picture is what
+counts, and I could not mend it in the time (below). **So: show only the films facing you; the films facing away are not
+to be shown.** If the 3 px are held a fault too, the run facing you is not to be shown either.
 
 | Rule | Standing | Walking | Running | How it was checked |
 | --- | --- | --- | --- | --- |
@@ -20,7 +24,8 @@ pixels in the run (Heroes 6, below).** If that line is held a FAIL, the running 
 | Heroes 1: a body of his own; the head a third big | PASS | PASS | PASS | Looked at: a barrel of a dockhand, unlike the Brawler; his head as built. The biggest hero now: 106 tall, 71 wide (`cannoneer_lineup.png`). |
 | Heroes 2: bold shapes, few small marks | PASS | PASS | PASS | Looked at, at the game's size: cap, vest, cannon read at a glance; the small marks are on his face and the tattoo. |
 | Heroes 5: cloth moves | not in these films | not in these films | not in these films | His vest and trousers are close; nothing loose to flap. |
-| Heroes 6: clean bodies | PASS | PASS | **PASS, answered** | Measured every frame: skin through the vest 0; a hole in the vest 0; arm into the trunk 0.00; arm into the head 0.00; the gun into him 0.00; legs clear of the gun (2.1 / 4.3 / 2.6). Vest adrift: 0, 0, and **3 px in the run** (1 px in each of frames 2, 3 and 12, facing you): see below. |
+| Heroes 6: clean bodies, AS THE EYE READS IT, facing away | **FAIL** | **FAIL** | **FAIL** | Looked at, every frame facing away, enlarged: his near (right) arm starts in the middle of his striped back, stripes on one side of it, no round of a shoulder at the edge of his back; standing frames 45 to 50 (the heave), his far arm runs level from behind his cap to the muzzle. NOT MENDED: see below. |
+| Heroes 6: clean bodies, measured | PASS | PASS | **PASS, answered** | Measured every frame: skin through the vest 0; a hole in the vest 0; arm into the trunk 0.00; arm into the head 0.00; the gun into him 0.00; legs clear of the gun (2.1 / 4.3 / 2.6). Vest adrift: 0, 0, and **3 px in the run** (1 px in each of frames 2, 3 and 12, facing you): see below. |
 | Heroes 7: truly turned | PASS | PASS | PASS | Looked at every frame facing away: the figure is turned for real (90 degrees), the cannon in the same hands, the light still from the upper left. |
 | Movement 1: weight; a landing sinks | PASS | PASS | PASS | Looked at: he sinks into his knees before the heave and dips after the slam; his walk rolls on his weight; the run's hips drop on each landing. No blow is struck in these films. |
 | Movement 3: wind-up and follow-through | not in these films | | | No attack. His standing heave winds down into his knees first and settles after the slam. |
@@ -29,16 +34,28 @@ pixels in the run (Heroes 6, below).** If that line is held a FAIL, the running 
 | Movement 6: alive when still | PASS | | | Looked at: three hard breaths, his weight shifting foot to foot, and two habits (the heave and slam with smoke, the neck crack). |
 | Movement 8: feet grip the floor | PASS | PASS | PASS | Measured (`heroes6_cannoneer_checks.ts`): a planted foot slides at most 0.11 (walk) and 0.17 (run) of his length a frame, 0.16 and 0.25 game pixels drawn 1.45 times bigger; standing, each heel and ball moves 0.000 on the floor and never lifts, over all 90 frames; nothing sinks below the floor (lowest point 0.00). |
 | Movement 9: big wind-up, lightning strike | not in these films | | | No attack. |
-| Movement 10: real fists and wrists; arms bend the real way, never stretch | PASS | PASS | PASS | Looked at: his fists have knuckles, a thumb over the grip, the spade grip and the loop seen through them. Measured every frame: his right fist places the gun (it cannot slide); his left fist is at most 0.28 off the loop it holds (0.15 by its hold); upper arms, forearms, thighs and shins keep their length to 0.000; elbows bend 25 to 125 degrees and knees 10 to 130, never backwards. |
+| Movement 10: real fists and wrists, by the dispatcher's ruling on hands at a hero's size (1 to 7) | facing you PASS; facing away FAIL on 1 | facing you PASS; facing away FAIL on 1 | facing you PASS; facing away FAIL on 1 | Close-ups at 8x of each hand, each view, smallest and most turned: `closeups/cannoneer_hands_8x.png`; sizes by `tools/heroes6_cannoneer_hands.ts`. **1, size**: every hand in view 6x8 game pixels or more (left on the loop 10x9 at its smallest, right on the grip 6x8), but FACING AWAY his right hand is hidden by his own body or shows only a sliver (walking frames 10 and 14 hidden; running frame 8, 3x10; frame 10, 4x5): FAIL by the letter of 1. **2, shape**: blocky, flat across the knuckles, never a ball: PASS. **3, marks**: a lit knuckle row with a darker band under it (the curled fingers, mended today from a speckle to a band) and the thumb lit as a mark of its own over the grip; the hand plainly apart from the iron: PASS (the right fist shows the back of the hand in most frames, as the Brawler's does). **4, the handle through the fist**: the loop is seen going into the left fist and out of it; the spade grip goes into the right fist, its far end hidden by the gun: PASS for the left, by eye only for the right. **5, a wrist**: a dark wrap at each wrist: PASS. **6, an open hand**: none in these films. **7, measured every frame**: his right fist places the gun (it cannot slide); his left fist is at most 0.28 off the loop it holds (0.15 by its hold); upper arms, forearms, thighs and shins keep their length to 0.000; elbows bend 25 to 125 degrees and knees 10 to 130, never backwards. |
 | Animations 1: as big and wild as it will go | PASS | PASS | PASS | Looked at: the heave is a full drop into his knees and the slam knocks smoke out of the bore; the run is a charging bull. No attack yet. |
 | Animations 3: wild in his own way | PASS | | | His way is the cannon's smoke, cyan, out of the bore. |
 | Animations 5: power you can see | PASS | | | The slam knocks a burst of cyan smoke from the bore; a thin wisp rises from it as he breathes. |
 | Animations 8: effects are pixel art too | PASS | | | Looked at every frame: round puffs lit from the upper left, crisp edges. Mended today: drawn bigger, the fading puffs broke into scattered specks (standing, frames 79 to 82, both views); now a puff goes whole before it is a speck. |
 | Made and approved 6: looked at as a phone shows it | PASS | PASS | PASS | Looked at the films at the game's own size, one game pixel to one. |
 | Made and approved 7: the whole review | PASS | PASS | PASS | Every frame, both views, on the sheets in `every_frame/`, and measured as above. |
-| Made and approved 9: real shapes | PASS | PASS | PASS | One sculpted body: shoulders grow into arms, a jaw, knuckles, the swell of muscle. The strap over his shoulder from behind is answered below. |
+| Made and approved 9: real shapes | PASS (facing away: see Heroes 6) | PASS (facing away: see Heroes 6) | PASS (facing away: see Heroes 6) | One sculpted body: shoulders grow into arms, a jaw, knuckles, the swell of muscle. The strap over his shoulder from behind is answered below. |
 | Made and approved 10: beside the Brawler, at the game's size | PASS | PASS | PASS | Looked at the game-size films beside the Brawler: the same grain, painted the same way; bigger, as asked. |
 | Made and approved 11: a real action, named; key poses; hard limits measured; looked at by its maker | PASS | PASS | PASS | Real actions: a dockhand breathing hard under a load, heaving it up and slamming it down, cracking his neck; a rolling dockhand's walk; a charging run. Named key poses (`HEFT` in `cannoneer_moves.ts`: drops into his knees, heaves, holds, slams, settles, cracks his neck). Hard limits measured, as above. Looked at at large size and at the game's size. |
+
+## Not mended: his arms as they read from behind
+
+The films' "facing away" is the figure truly turned 90 degrees (as every hero's film has it). At that quarter turn his
+right arm, hanging at his side to the spade grip at his hip, falls in the middle of the picture, with his striped back to
+one side of it. I tried, at standing frame 0 facing away: his right elbow out (re +25) or in (re -25), his body turned 22
+degrees less, his right hand carried further forward and higher (up to 4.5 forward, 2.7 higher). None of them moved where
+the arm starts in the picture, and the furthest put the arm into his trunk (0.91). Turned further, he reads as asked: at
+135 degrees his broad striped back lies between two shoulders and the arm leaves the armhole at its edge
+(`closeups/walk_frame_7_turned_90_135_180_225_where_his_near_arm_starts.png`). Mending it at 90 degrees needs a new carry
+of the cannon (or the films' facing-away view changed), more than the time left. The far arm over his cap in the heave is
+the same quarter turn: the arm reaching across his chest to the loop is drawn above his cap because it is in front of him.
 
 ## Answered, not mended
 

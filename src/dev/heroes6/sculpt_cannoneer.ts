@@ -733,7 +733,10 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
       const k = dk(h.prim.piece);
       if (h.prim.tag === 'knuckle' && h.tone >= 3) return sh(SKIN, 4);
       if (h.prim.tag === 'nail') return sh(SKIN, Math.max(3, h.tone + 1));
-      if (h.prim.tag === 'fingers' && (h.x + h.y) % 3 === 0) return sh(SKIN, h.tone - 1 - k);
+      // (18 Dec 2026, the ruling on hands at a hero's size: the curled fingers a darker band under the lit row of knuckles, not a
+      // speckle; the thumb a lit mark of its own over the grip)
+      if (h.prim.tag === 'fingers') return sh(SKIN, Math.min(2, h.tone - 1) - k);
+      if (h.prim.tag === 'thumb') return sh(SKIN, Math.max(3, h.tone + 1) - k);
       return k ? sh(SKIN, h.tone - 1) : null;
     },
   });

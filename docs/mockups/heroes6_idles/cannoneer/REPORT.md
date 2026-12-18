@@ -20,6 +20,20 @@ Branch `design/heroes6-cannoneer-bigger`, off 15980b8a. Pictures only: nothing o
    before it is a speck.
 7. **He is drawn 1.45 times bigger**, the whole of him evenly (a new `Sculpt.zoom`; at zoom 1 his 276 frames come out
    identical, pixel for pixel), and the way he moves is as it was, but for items 3 to 5.
+8. **His hands, to the ruling on hands**: the knuckle row is lit and the crease under it darker, the thumb a lighter mark
+   apart from the fingers (`closeups/cannoneer_hands_8x.png`, eight times, each hand, each view, its smallest and most
+   turned frames; measured by `tools/heroes6_cannoneer_hands.ts`).
+
+## FACING AWAY FAILS: show only the films facing you
+
+By eye, from behind, his near arm reads as coming out of the middle of his striped back (every film), and in the heave
+(frames 45 to 50) his far arm reads as growing from the back of his head; his right hand is hidden or a sliver in some
+walking and running frames. Not mended: turning him or moving the arm did not fix it (`CHECKS.md`, "Not mended"); at 135
+degrees it reads right (`closeups/walk_frame_7_turned_...png`). It needs a new carry.
+
+## How big: `cannoneer_sizes.png`
+
+1.2, 1.3 and 1.45 beside the Brawler, for the owner to pick. The films are all at 1.45 until he picks.
 
 ## His size, in game pixels (first standing frame facing you, the cyan edge included)
 
@@ -31,7 +45,7 @@ with him (ankles at most 19.7 -> 28.5 apart); the game's 0.3-tile circle for a h
 ## Pictures (all looked at)
 
 - `every_frame/`: every frame of every film, facing you and facing away, three times the game's size.
-- `closeups/`: the two things answered in `CHECKS.md`.
+- `closeups/`: the things answered in `CHECKS.md`, the hands at eight times, and one frame turned four ways.
 - `cannoneer_idle.gif`, `_walk.gif`, `_run.gif`: four times the game's size, both views.
 - `cannoneer_idle_game.gif`, `_walk_game.gif`, `_run_game.gif`: at the game's own size and three times it, beside the
   Brawler on floor 1.
@@ -48,6 +62,7 @@ Before (15980b8a): the vest adrift up to 978 px a film (its back's fleck), an ar
 
 ## Not done
 
+- The arms from behind (above): FAIL, not mended.
 - The 3 px in the run (`CHECKS.md`): answered, not mended; every way I tried made it worse.
 - His footprint is not narrowed: that would change how he stands.
 - Heroes 5, Movement 3 and 9 have nothing to judge: no loose cloth, no attack in these films.
