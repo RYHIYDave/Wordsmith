@@ -1,4 +1,4 @@
-FAILS at b66a10db3: 3 faults
+FAILS at fcf9de2fe: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -355,3 +355,20 @@ the doubtful at eight times).
 
 Close-up: spellslinger/b66a_tap_loose_pixels_x8.png (each: the picture, then the fist marked; tap 7 facing you, left, is shown as a
 case that passes: five pixels in a small block).
+
+## fcf9de2fe (the maker's branch, next commit): loose hand pixels painted over
+
+What changed: every piece of a hand under 3 joined pixels is painted over as what lies next to it (noLooseFist). The maker quotes
+a measure for ruling B as the dispatcher's: "what shows is nothing or one joined patch of at least 3 pixels". I have not had that
+measure from the dispatcher myself.
+
+Checked: the tap made again here (as drawn, and with the fists marked); the five frames I failed at b66a10db3 looked at again at
+eight times and more (spellslinger/fcf9_tap_covered_fists_x24.png).
+
+- 1- and 2-pixel specks: gone where I looked (frames 5, 18, 41, 43, 12 and 13).
+- What remains in those frames, where his wand covers the right fist, is 3 or 4 skin pixels: facing you 18 (a short diagonal),
+  41 (two skin pixels and a crease pixel in a line), 43 (a small hook); from behind 12 and 13 (a column of 3 or 4 beside the wand).
+  By the measure the maker quotes (at least 3 joined) these pass. To my eye at eight times they still read as slivers, not a
+  fist's edge. Doubtful, so I keep the tap's B as a FAIL in those five frames; if the dispatcher's measure is as quoted, they
+  pass by it and the tap passes every rule.
+- A, C, D, the words, crisp, colour, feet: PASS, as before.
