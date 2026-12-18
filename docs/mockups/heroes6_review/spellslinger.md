@@ -1,4 +1,4 @@
-FAILS at 4bbfe743a: 3 faults
+FAILS at fd4aae186 (the maker's branch design/heroes6-moves-spellslinger): 4 faults (the 3 below, still there, and 1 in the new tap). At 4bbfe743a: 3 faults.
 
 # The Spellslinger: the second check (review/heroes6-a)
 
@@ -66,3 +66,38 @@ The owner's words on him: “The gunslinger is good.” He named no fault. Three
 
 - His coat's hem and folds carry many pale cyan highlights besides the one-pixel edge. At the phone's size he reads lighter and
   brighter than the Brawler beside him, almost as if his coat glows. Cyan is the friend's colour, so it breaks no rule as such.
+
+## fd4aae186 (the maker's branch design/heroes6-moves-spellslinger): the recheck
+
+What changed: one new film, the TAP (the snap shot, left then right, 42 frames, facing you and from behind, with a straw man as the
+target). The standing, walking and running films are not made again on this branch (their gifs are the same files), and the
+script's changes add the moves only, so faults 1 to 3 above **still stand**, unchanged. The branch's earlier commits had more moves
+(reload, fan, roll, struck, falling); the maker took them out of the folder at fd4aae186 (one move first), so they were not checked.
+
+What was checked in the tap: all 42 frames, both ways, on the maker's own sheet of every frame (review_tap.png, 3 times the game's
+size); close-ups of frames 1, 11, 12 and 26 from the film (spellslinger_tap.gif). Measured over every frame: no pink or gold pixel
+(the straw man's tan included).
+
+**4. New fault, Heroes 7, the tap: his right arm is not the same arm turned round.**
+   - Facing you, in the ready (frame 1) and through the left-hand shot (to about frame 20), his right hand hangs by his hip, the
+     pistol pointing down.
+   - From behind, over the same frames, the same right arm (the near one, drawn over his coat) is held straight out at waist to
+     chest height, the pistol pointing at the straw man.
+   - It is the same mismatch as fault 2 in the walk and the run.
+   - Close-up: spellslinger/fd4a_tap_right_arm_not_turned_f1-11-12-26.png (frames 1, 11, 12, 26; facing you on the left, from
+     behind on the right).
+
+**What passes in the tap (looked, every frame on the sheet):**
+- Movement 1, 3, 9: a real wind-up (cocked by the ear, sunk back, frames 5 to 10), one smeared strike frame (11), the impact with
+  the arm locked (12), the muzzle kicked up after (13 to 15), and back to the hip; the same for the right hand (21 to 30).
+- Approval 11: a real action at a real target, with named key poses (the maker's commit names them: ready, wind-up, strike,
+  impact, follow-through, recover).
+- Animations 1, 3, 5: the shot bursts on the straw man and rocks him back. Animations 8: the smear and the flash are pixel art.
+- Colour 3: every glow cyan.
+- Heroes 6: nothing seen passing through his body or coat in the tap, the right arm's cross in front of the chest (frame 26)
+  included.
+
+**Not judged in the tap:** Movement 8 (feet not tracked by script; they shift for the wind-up); Movement 10 (the hands are too small
+on the sheet to read fingers); Approval 6 and 10 (spellslinger_tap_game.gif, the game's size, not looked at frame by frame).
+
+Newly broken in the films already checked: nothing (they are unchanged).
