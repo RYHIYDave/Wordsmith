@@ -1,4 +1,4 @@
-FAILS at 3db131d47: 3 faults
+FAILS at 81446fcea: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -314,3 +314,27 @@ So at 3db131d47: fault 5 (hands) fails in the tap only on B, frames 4 to 9 and 1
 run keep their old, too-big fists (the maker's own CHECKS.md marks them FAIL): fault 5 there as before. Faults 6 and 7 stand as
 notes for his eight sides.
 Close-ups: 3db1_tap_hips_loose_dots_f4-5-7-17_x8.png, 3db1_tap_whole_fists_x24.png, 3db1_tap_part_covered_fists_x8.png.
+
+## 81446fcea (the maker's branch, next commit): the hips mended; a few frames left
+
+THE TAP DOES NOT YET PASS, on ruling B in four frames: where a wand covers a fist, what shows is two to four skin pixels in a thin
+line or a speck, not a block: facing you, frames 20, 41 and 43 (the right fist); from behind, frame 12 (the right fist).
+
+How checked: as for 3db131d47 (the tap made again three ways at 81446fcea: as drawn, fists marked, fists marked with the wand left
+out; every frame, both views, both fists; the doubtful looked at at eight times).
+
+- **Mended:** at the hips (facing you, 4 to 9 and 17 to 18) the wands now point out to his sides and the fists show whole, as
+  blocks. That fault is gone.
+- **A, size: PASS.** No fist over 7 on its long side or 6 on its short; with the wand left out, every fist not covered by his body
+  is at least 4 by 5 (front 3 and 42, the left fist 3 wide, sit behind his coat).
+- **B: FAIL**, four frames, all where his own wand covers the fist:
+  - facing you, 20: two skin pixels, one over the other (the maker names this one too);
+  - facing you, 41: three pixels in a thin upright line;
+  - facing you, 43: four pixels in a small hook;
+  - from behind, 12: four pixels in a thin upright line beside the wand.
+  At eight times none reads as a block or a fist's edge; doubtful, so counted. The single dark crease pixels (facing you, left,
+  29 and 39; from behind, left, 23) do not read as dots, as before.
+- **C, D:** as at 3db131d47, PASS.
+- Measured: every pixel whole or empty but the see-through edge; no pink or gold; feet 0.
+
+Close-up: spellslinger/8144_tap_loose_pixels_f20-41-43_back12_x8.png (each: the picture, then the fist marked).
