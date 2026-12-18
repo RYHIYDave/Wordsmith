@@ -1,3 +1,88 @@
+THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## 24c5ab1b4 (the two mends: the swing's coil, the dropped club)
+
+How I looked, on my own crops only (the maker's clipping_8x.png and its table not relied on): every frame cut straight out of
+the game's own baked sheets at 24c5ab1b4 (`godot/assets/monsters/guardian4.json` and its three PNGs, at the art's full detail,
+two pixels to a game pixel), each painted side alone, set on its floor point; the same cut from 1d107baf7 to set beside it.
+Close-ups at four times the art (eight times the game) are in crops_24c5/. Sides: toward R, away R, toward L, away L (the
+maker's order).
+
+What changed, measured pixel by pixel against 1d107baf7: the swing, frames 2 to 19 in all four sides, and the death, frames 4 to
+22 in all four sides. Nothing else (stand, walk, slam, charge wind, charge, charge stop: 0 pixels). Note: the maker says nothing
+changed from the swing's frame 18 on; frames 18 and 19 (the strike) did change, in every side (1172 to 3881 px).
+
+Looked at, at eight times: every swing frame 2 to 19 in all four sides (crops_24c5/sw8_<side>_<row><half>.png, side 0 to 3 as
+above), and every death frame 1 to 22 in all four sides at four times (die_<side>_*.png). The films and the hands sheet, below.
+
+### My two faults of 1d107baf7
+
+1. **The club's head on the spiked plate, the swing's wind-up: MENDED.** In all four sides, every frame 2 to 17, the club's head
+   is clear of the plate on his left shoulder (away R: the plate stands alone at the top left of him, sw8_1_*.png).
+2. **The club lying along his back after the death: MENDED.** In all four sides, from frame 9 to 22, the club lies on the floor
+   apart from his body, with floor between (die_0_20, die_1_21, die_2_20, die_3_21.png).
+
+### The clipping look on the two remade moves
+
+| Place | Toward R | Away R | Toward L | Away L |
+| --- | --- | --- | --- | --- |
+| Club against the plate (swing 2 to 17) | PASS | PASS | PASS | PASS |
+| Club against head, back, shoulders (swing 2 to 17) | PASS | **FAIL** (fault 1) | **FAIL** (fault 2) | PASS |
+| Club against head, the strike (swing 18, 19) | **FAIL** (fault 3), frame 18 | PASS | PASS | PASS |
+| Fists on the haft (swing 2 to 17) | PASS: the right fist round the haft | not seen: under the club's head | PASS, but on his crown (fault 2) | PASS |
+| Kilt and belt in the death | PASS | PASS | PASS | PASS |
+| The hand letting go (death 4 to 8) | PASS | PASS | not seen (5 to 7), see fault 5 | PASS |
+| Dropped club against body and floor (death 9 to 22) | PASS | PASS | PASS | PASS |
+| The landing's dust (death 10 on) | PASS: at the club's butt | **FAIL** (fault 4) | none shown | **FAIL** (fault 4) |
+| The club's fall (death 8 to 9) | **FAIL** (fault 5) | **FAIL** (fault 5) | **FAIL** (fault 5) | **FAIL** (fault 5) |
+
+### The faults (all five new, made by the mends)
+
+1. **From away facing right, the swing's wind-up (frames 5 to 17): the club reads as a round shield on his back, not as a club
+   held back** (question 1, a thing lying on him; and the owner's standing word for big, weighty moves). The club points straight
+   at the eye, so all that shows is its head, an end-on disc with its spikes, laid wholly inside the outline of his back and
+   upper arm. No haft and no fist are seen; the forearm's iron comes out from under it (sw8_1_01, sw8_1_10, sw8_1_11,
+   sw8_1_20.png; awayR_sw9.png and awayR_sw17.png, old on the left). From this side there is no wind-up to see. I judged the
+   maker's caveat ("held behind him, nearer the eye") myself: it does not read as held. In frames 2 to 4 the haft and its band
+   still run to his fist at the shoulder, and it reads as held (sw8_1_00.png).
+2. **From toward you facing left, the swing's wind-up (frames 5 to 17): the club stands straight up out of the top of his
+   head.** From frame 11 the right fist sits on his crown and the haft rises from it, so it reads as a club planted on his head
+   (question 1). From this side the coil reads as a lift overhead, not a roundhouse drawn back (sw8_2_01.png, sw8_2_11.png,
+   sw8_2_21.png).
+3. **From toward you facing right, the strike's frame 18: the club's head, end-on, lies over his face**, covering his eye and
+   cheek inside the outline of his head (question 1; towardR_sw18.png, old on the left, where it sat on top of his head). One
+   frame at the strike, but it is changed by this mend.
+4. **The death: the dust of the club's landing is left where the club used to land.** From away facing right, from frame 10,
+   the dust rises at his right foot, well away from the new club (about 20 game pixels from its butt). From away facing left it
+   rises on the bare floor between him and the club, nearer where the old club lay. From toward you facing right it is at the
+   club's butt, as it should be (die11_all.png: each side old then new, frame 11; die_1_10.png, die_3_10.png). The sides
+   disagree, and in two of them dust rises where nothing fell (question 3, a stray mark).
+5. **The death: the club's fall does not read as a fall.** In every side it goes from his hand to lying on the floor in one
+   frame (8 to 9, a twentieth of a second at the death's 20 a second), with nothing in the air between. From toward you facing
+   left it is not seen at all from 5 to 7, peeks out behind the plate at 8, and lies on the floor well off to his right at 9
+   (die_2_01.png, die_2_10.png). From toward you facing right it is held out level at his chest (5 to 8), then lies flat on the
+   floor (die_0_01.png, die_0_10.png). Doubtful, so counted.
+
+### The rest
+
+- **Does the new coil still read as a big, heavy roundhouse wind-up?** From toward you facing right and from away facing left,
+  YES: the club drawn far back and up behind his right shoulder, the fist round its haft (sw8_0_*.png, sw8_3_*.png). From away
+  facing right and toward you facing left, NO: faults 1 and 2.
+- **Is the target still dead ahead?** YES, as far as the swing goes: from frame 20 on nothing changed, and at the strike (19)
+  the club is out before him in every side (sw18_others.png shows 18; the sheets 19).
+- **film_moves_big.gif** (369 frames, four sides at 3x): gone through by the frames it is made from. I matched every list's
+  frames side by side and measured each step from frame to frame, in all four sides, and each loop's last frame against its
+  first. Stand and walk loop without a pop (stand, the last frame to the first: 121 to 249 px against a median step of 432 to
+  645; walk: about one step). The swing ends where it began (0 px). No step stands out in any list but the charge stop's,
+  where his held poses change at a rush, as made. The sides disagree only in faults 1, 2 and 4. NOT DONE: the gif itself
+  watched at its own speed; judged from its frames.
+- **film_game.gif**: at the phone's size he reads at a glance: a big red brute with his dark plate and club, well over the
+  hero's size (two frames looked at, 41 and 151, and the film run through by its frames).
+- **hands_8x.png (Movement 10)**: where a fist is seen, it is a real fist round the haft, with its knuckles and fingers: stand 1
+  (every side's right fist), the slam 15 (all eight cells), charge wind 21 (the right fists). Where a cell shows no fist (stand 1
+  toward R left fist; swing 13 away R right fist, under the club's head, fault 1; swing 13 away L right fist; swing 19 away L
+  both; slam 26 away R both), nothing shows, which passes by ruling B. PASS.
+
 THE GUARDIAN FAILS at 1d107baf7: 2 faults
 
 # The Guardian (the red troll champion redrawn): the second check (review/heroes6-a)
