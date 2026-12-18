@@ -4,7 +4,8 @@
 ##     the reload's end (the cylinder full, the nova striking what is within 2.2 tiles of him and not what is 4 away); the hammer
 ##     fanned (six bullets, its mana paid, the three enemies in front each struck once, none behind); the quick-draw roll (he rolls,
 ##     nothing reaching him, and as he comes up a bullet goes to the nearest enemy and strikes it); a spell-shot stopped by the Muffled
-##     Bell's tile rings it, and one stopped by a barrel's breaks it (kit.gd _step_shots, the same code as every hero's shots).
+##     Bell's tile rings it, and one stopped by a barrel's breaks it (kit.gd _step_shots, the same code as every hero's shots); and
+##     words in his moves: FIRE in the Spell-Shot and in the roll's drawn bullet, TWIN in the Spell-Shot (a pair a tap) and in the fan.
 ##   His switch OFF (`--cls=spellslinger` alone): no Spellslinger anywhere: not in the classes nor the moves, not on the title's class
 ##     cards, not in the shop, the hero asked for played as the Warrior, his save the Warrior's, and set_class refusing him.
 ## A line a case (SPELLSLINGER nn OK or WRONG: ...), then SPELLSLINGER: N checks, M wrong.
@@ -171,6 +172,7 @@ func _on() -> void:
 	await _taps(K, spot)
 	await _fan(K, spot)
 	await _roll(K, spot)
+	await _words(K, spot)
 	await _at_walls(K)
 
 
@@ -316,6 +318,80 @@ func _roll(K, spot: Vector2) -> void:
 	var hit: bool = foe.life < 1e6 or foe.dead
 	_line(K.draws == d0 + 1 and fired_at != Vector2.INF and fired_at.dot(want) > 0.95 and hit,
 		"as he came up, a spell-bullet to the nearest enemy (its way %s, to the enemy %s): %s" % [fired_at, want, "struck" if hit else "NOT struck"])
+
+
+## WORDSMITHING: words set in his moves change what they fire, as in every hero's (main.gd _w_put sets them, as the words page does).
+func _words(K, spot: Vector2) -> void:
+	_clear()
+	h.world = spot
+	h._place()
+	K.clear()
+	var way := Vector2.RIGHT
+	# (FIRE in front of the Spell-Shot: its bullet of fire)
+	M._w_put(h, 0, "front", ["fire"])
+	var b: Dictionary = await _tap(K, spot + way * 6.0)
+	_line(str(b.get("element", "")) == "fire", "FIRE in front of the Spell-Shot: its bullet's element %s" % b.get("element", "(none fired)"))
+	# (TWIN in front of the Spell-Shot: a pair from the wand, one shot of the six)
+	M._w_put(h, 0, "front", ["twin"])
+	K.loaded = SS.TUNE["shots"]
+	var c0: int = _count(K, 0)
+	K.swing_t = 0.0
+	K._use_basic(spot + way * 6.0)
+	var most := 0
+	var t := 0.0
+	while t < 0.8:
+		await _run(0.02)
+		t += 0.02
+		most = maxi(most, _count(K, 0) - c0)
+	_line(most == 2 and K.loaded == SS.TUNE["shots"] - 1, "TWIN in front of the Spell-Shot: %d bullets from one tap, %d of the six left" % [most, K.loaded])
+	# (TWIN in front of Fan the Hammer: twice the bullets in the same fan)
+	M._w_put(h, 1, "front", ["twin"])
+	K.clear()
+	K.cd = [0.0, 0.0, 0.0]
+	K.charges = [1, 1, 2]
+	K._use_skill(1, spot + way * 3.0)
+	most = 0
+	t = 0.0
+	while t < 0.9:
+		await _run(0.02)
+		t += 0.02
+		most = maxi(most, _count(K, 1))
+	_line(most == int(SS.TUNE["fanN"]) * 2, "TWIN in front of Fan the Hammer: %d bullets (without it %d)" % [most, SS.TUNE["fanN"]])
+	# (FIRE in front of the Quick-Draw Roll: the bullet he draws as he comes up, of fire)
+	M._w_put(h, 2, "front", ["fire"])
+	h.world = spot
+	h._place()
+	K.clear()
+	K.cd = [0.0, 0.0, 0.0]
+	K.charges = [1, 1, 2]
+	K._use_evasive(spot + way * 3.4, way)
+	var el := ""
+	t = 0.0
+	while t < 0.8 and el == "":
+		await _run(0.02)
+		t += 0.02
+		for p in K.shots:
+			if int(p["skill"]) == 2:
+				el = str(p["element"])
+	_line(el == "fire", "FIRE in front of the Quick-Draw Roll: the drawn bullet's element %s" % (el if el != "" else "(none fired)"))
+	M._w_put(h, 0, "front", [])
+
+
+func _count(K, i: int) -> int:
+	return K.shots.filter(func(p): return int(p["skill"]) == i).size()
+
+
+## One tap of the Spell-Shot at `at`, the cylinder full: the bullet it fired, or {}.
+func _tap(K, at: Vector2) -> Dictionary:
+	K.loaded = SS.TUNE["shots"]
+	K.reload_t = 0.0
+	K.swing_t = 0.0
+	K._use_basic(at)
+	var t := 0.0
+	while K.loaded == SS.TUNE["shots"] and t < 1.0:
+		await _run(0.02)
+		t += 0.02
+	return K.shots.back() if K.loaded < SS.TUNE["shots"] and not K.shots.is_empty() else {}
 
 
 ## STOPPED AT A WALL: a spell-shot at the Muffled Bell (its tile no one may stand on) rings it; one at a barrel breaks it (the bell and
