@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**PASSES EVERY RULE at e3c8b445** (and at 784916ef) (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 5 faults; 1c896768, 2; 784916ef, 1 (the smoke, found by her maker later); e3c8b445, none found.
+**PASSES EVERY RULE at de580cd1** (and at e3c8b445; my two doubtful notes are now mended too) (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 5 faults; 1c896768, 2; 784916ef, 1 (the smoke, found by her maker later); e3c8b445, none found.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -110,3 +110,23 @@ I painted every frame again at e3c8b445 and ran her maker's two tools myself:
 
 So, counted again: 90a00827, 5 faults (boots 3, the censer spike, the smoke into her fist); 1c896768, 2; 784916ef, 1
 (the smoke); e3c8b445, none found.
+
+## 3a5b93d9 and de580cd1 (a real fist round the chain; a censer, not a ball)
+
+Her maker took my two doubtful notes as fails and mended them.
+- **Her censer hand (Movement 10):** now as big as the heroes' hands, with the back of the hand a block, four folded
+  fingers round the chain, and the thumb lit. The chain still leaves the fist where it did, so her swing is
+  unchanged.
+- **Her open hand behind the ward:** made as big, with four fingers and a thumb.
+- **The censer (Made and approved 9):** now a bowl of dull brass, a bright rim and a domed steel lid pierced with
+  windows, the coals' cyan in them, and the spikes kept. No longer a plain ball.
+  Close-up: `templar/de580cd1_fist_and_censer.png` (standing frames 0, 42, 48, 66).
+
+I painted every frame again at de580cd1 and ran her maker's tools myself:
+- pierce: every line "0 frames in by more than 0.05", standing, walking and running;
+- clip, boots through the skirt: "0 of 90 … 0 of 32 … 0 of 18";
+- her checks: all pass;
+- alpha (only her ward is see-through, as before), edge #22d0e0, no enemy colours;
+- largest pixel step 813 against a mean of 310.
+
+**Nothing new broke** that I found.

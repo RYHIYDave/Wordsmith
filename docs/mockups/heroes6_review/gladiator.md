@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**PASSES EVERY RULE at bc07c3f3** (and at 562933a9) that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). One note, not counted: his fist is about five pixels, and its fingers read as creases. At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
+**PASSES EVERY RULE at bb0ece6b** (and at bc07c3f3, 562933a9) that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). One note, not counted: his fist is about five pixels, and its fingers read as creases. At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -143,4 +143,16 @@ from the front at 3× and the raise, the way down and the fist at 4× to 10×, a
 - **Slick:** his maker's check now reads "mean 1.45, most 8.41". The pixels: largest step 1,191 (frame 12→13)
   against a mean of 457. No spike.
 - **Measured again:** alpha only 0, 110 and 255; edge #22d0e0 alone; no enemy colours; all his checks pass.
+- **Nothing new broke** that I found.
+
+## bb0ece6b (his fists a third bigger)
+
+At the dispatcher's ruling on hands, his fists are drawn a third bigger than life. I painted every frame again and
+looked at the fist at 8×.
+
+- **The fist:** now blocky, with a lit knuckle row and a crease, the handle going in and out and the wrap at the
+  wrist. His maker measures it at 7×7 px at the smallest from the front. This also settles my note on fault 6.
+  Close-up: `gladiator/bb0ece6b_fist.png` (frames 0, 38, 50, 62).
+- **Measured again:** his checks all pass (the gladius nearest his body, helm or crest 0.53); alpha only 0, 110 and
+  255; edge #22d0e0 alone; no enemy colours; the largest pixel step 1,215 against a mean of 472.
 - **Nothing new broke** that I found.
