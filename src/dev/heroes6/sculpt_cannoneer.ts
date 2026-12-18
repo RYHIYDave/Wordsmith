@@ -106,7 +106,7 @@ const HEAVY_TALL = 67;
  */
 export const BRUTE_BUILD: Build = (() => {
   if (BRUTE_KIND === 'heavy') {
-    const b = buildOf(HEAVY_TALL, ((1.6 * BRUTE_TALL) / HEAVY_TALL) * 1.25, { shoulders: 1.65, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.25, legs: 0.8, arms: 0.88, limbs: 1.85, trunk: 0.95, pad: 1.1 });
+    const b = buildOf(HEAVY_TALL, ((1.6 * BRUTE_TALL) / HEAVY_TALL) * 1.18, { shoulders: 1.65, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.25, legs: 1.0, arms: 0.84, limbs: 1.85, trunk: 0.9, pad: 1.1 });
     return { ...b, neck: b.neck * 1.5, shoulderDrop: b.shoulderDrop * 5, stance: b.stance * 1.3, legR: b.legR.map((r) => r * 0.76) as unknown as Build['legR'] };
   }
   const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
@@ -256,8 +256,8 @@ const UPRIGHT: Partial<Bones> = {
   rfx: -2.8, rfy: 1.6, rft: -37, rk: -6,
 };
 /** Each hand where it hangs, from its own shoulder along the chest: out about 20 degrees, a little forward, the elbow soft. */
-const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 4.5, lhz: -22.5 * 0.85, le: 10 };
-const HANG_R = { rhIn: 0 as const, rhx: 4, rhy: -4.5, rhz: -22.5 * 0.85, re: -10 };
+const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 4.5, lhz: -22.5 * 0.72, le: 10 };
+const HANG_R = { rhIn: 0 as const, rhx: 4, rhy: -4.5, rhz: -22.5 * 0.72, re: -10 };
 export const MASSIVE_HOLDS: CannonHold[] = [
   { id: 'free', name: 'no gun', line: 'Standing square, arms hanging out from his sides.', bones: { ...UPRIGHT, ...HANG_L, ...HANG_R }, bearer: 'R', bear: { kind: 'free' }, other: { kind: 'free' }, aim: [1, 0, 0] },
   {
