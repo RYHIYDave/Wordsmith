@@ -21,7 +21,7 @@ const save = (dir: string, name: string, px: { w: number; h: number; d: Uint8Cla
   fs.writeFileSync(path.join(out, dir, name), encodePng(px.w, px.h, px.d));
 };
 const pad = (i: number): string => String(i).padStart(3, '0');
-const MOVES: MMove[] = ['idle', 'walk', 'run'];
+const MOVES: MMove[] = ['idle', 'walk', 'run', 'tap'];
 if (want('checks')) {
   const text: string[] = [];
   for (const m of MOVES) {
@@ -38,6 +38,11 @@ for (const m of MOVES) {
   for (let f = 0; f < LONG[m]; f++) {
     save(`${m}_front`, `f${pad(f)}.png`, paintMatronAt(m, f, 0).px);
     save(`${m}_back`, `f${pad(f)}.png`, paintMatronAt(m, f, 90).px);
+  }
+  // (her tap from in front without its straw man: the film lays the straw man over her faint, so the blow is seen)
+  if (m === 'tap') for (let f = 0; f < LONG[m]; f++) {
+    save(`${m}_front_bare`, `f${pad(f)}.png`, paintMatronAt(m, f, 0, false).px);
+    save(`${m}_back_bare`, `f${pad(f)}.png`, paintMatronAt(m, f, 90, false).px);
   }
   console.log(`${m}: ${LONG[m]} frames, both views, ${Date.now() - t0} ms`);
 }

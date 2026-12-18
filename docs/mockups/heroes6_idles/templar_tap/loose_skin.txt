@@ -1,0 +1,2 @@
+tap front: frames with a loose piece of skin 40 -> 0
+tap behind: frames with a loose piece of skin 40 -> 0

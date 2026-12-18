@@ -1,0 +1,2 @@
+tap censer arm: upper arm clear of the robe at least 0.54 (frame 6); frames under 0.5: 0
+tap ward arm: upper arm clear of the robe at least 1.41 (frame 26); frames under 0.5: 0

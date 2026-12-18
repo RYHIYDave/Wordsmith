@@ -6,7 +6,7 @@ import type { MMove } from '../src/dev/matron_moves';
 import { MATRON_BODY } from '../src/dev/sculpt_matron3';
 import { dot, norm, solve, sub } from '../src/art/skeleton';
 import type { Posed } from '../src/art/skeleton';
-for (const m of ['idle', 'walk', 'run'] as MMove[]) {
+for (const m of ['idle', 'walk', 'run', 'tap'] as MMove[]) {
   const bends: number[] = []; const ahead: number[] = []; const up: number[] = [];
   for (let f = 0; f < LONG[m]; f++) {
     const s = solve(MATRON_BODY, bonesAt(m, f) as Posed);

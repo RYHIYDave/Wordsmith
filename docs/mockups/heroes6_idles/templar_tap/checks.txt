@@ -1,0 +1,12 @@
+tap (40 frames at 30 a second): ALL OK
+  ok   knees bend forward only (worst: 0.83 of the way forward, 1 straight ahead)
+  ok   no knee locked or past straight (least bend 16.4 degrees)
+  ok   elbows bend their own way only (0 arms wrong)
+  ok   no bone stretches (most 0.000)
+  ok   nothing sinks into the floor (lowest -0.15)
+  ok   a foot down stays put on the floor (most it moves in a frame: 0.08)
+  ok   the censer never passes into her body, legs, head or veil (nearest 1.78)
+  ok   the ward never passes into her, her flail arm or the censer (nearest 1.42)
+       the censer's highest swing: its chain above level (172 degrees from hanging)
+  ok   the loop joins: a frame past the last is the first (0.0e+0)
+  ok   the join moves no more than the frames do (last to first 0.00, mean 2.82, most 11.05)

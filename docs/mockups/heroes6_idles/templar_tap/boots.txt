@@ -1,0 +1,1 @@
+tap: 0 of 40 frames a boot out through the skirt (by more than 0.1); the most -0.05 (frame 24, legR)

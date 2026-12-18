@@ -40,7 +40,7 @@ export function wardOverHead(m: MMove, f: number, turn = 90): number {
   return n;
 }
 if (process.argv[1]?.endsWith('heroes6_templar_ward.ts')) {
-  for (const m of ['idle', 'walk', 'run'] as MMove[]) {
+  for (const m of ['idle', 'walk', 'run', 'tap'] as MMove[]) {
     const over: string[] = [];
     for (let f = 0; f < LONG[m]; f++) { const n = wardOverHead(m, f); if (n > 0) over.push(`${f}:${n}`); }
     console.log(`${m}: from behind, the ward over or behind her head or veil in ${over.length} of ${LONG[m]} frames${over.length ? ' (frame:pixels ' + over.join(' ') + ')' : ''}`);

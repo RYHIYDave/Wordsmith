@@ -32,7 +32,7 @@ if (process.argv[1]?.endsWith('heroes6_templar_hands.ts') && process.argv[2] ===
     console.log(`${a} ${b.cx} ${b.cy} ${b.w} ${b.h} ${b.n}`);
   }
 } else if (process.argv[1]?.endsWith('heroes6_templar_hands.ts')) {
-  for (const side of ['armR', 'armL'] as const) for (const m of ['idle', 'walk', 'run'] as MMove[]) for (const turn of [0, 90]) {
+  for (const side of ['armR', 'armL'] as const) for (const m of ['idle', 'walk', 'run', 'tap'] as MMove[]) for (const turn of [0, 90]) {
     let worst = { n: 1e9, w: 0, h: 0, f: -1 };
     let under = 0;
     for (let f = 0; f < LONG[m]; f++) {

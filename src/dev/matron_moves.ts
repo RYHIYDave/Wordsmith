@@ -151,6 +151,11 @@ const breathAt = (f: number): number => {
   return k * k * (3 - 2 * k);
 };
 export function idleAt(f: number): MQ & { flare: number } {
+  const r = idleRec(f);
+  return { ...toMQ(r), flare: r.flare };
+}
+/** Her stance at a frame as plain numbers (the elbows' ways among them), as keys ease them. */
+function idleRec(f: number): Record<string, number> {
   const u = ((f % IDLE_LONG) + IDLE_LONG) % IDLE_LONG;
   const h = keyed((IDLE_KEYS ??= idleKeys()), u, { ...S, ...EL_BASE });
   const b = breathAt(f);
@@ -163,7 +168,7 @@ export function idleAt(f: number): MQ & { flare: number } {
     // her weight settling a little deeper onto her right leg and easing back
     py: g('py') - 0.35 * w, roll: g('roll') - 1.2 * w, side: g('side') + 1.0 * w,
   };
-  return { ...toMQ(r), flare: Math.max(0, h.flare ?? 0) };
+  return { ...r, flare: Math.max(0, h.flare ?? 0) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -285,12 +290,186 @@ export function runAt(f: number): MQ {
 }
 
 // ---------------------------------------------------------------------------------------------
+// HER TAP: THE CENSER SWUNG
+
+/**
+ * HER TAP (18 Dec 2026, his yes to her and the dispatcher's brief): one heavy swing of the censer on its chain at a straw man
+ * dead ahead of her. From her stance (its first frame, exactly): READY (f0 to f2) she settles; WIND-UP (f2 to f11) her fist
+ * goes up and back over her right shoulder, her hips and shoulders turned back with it, her weight onto her back foot, her
+ * lead foot lifted, the censer dragged back behind her and round, up over her shoulder; STRIKE (f12 to f15) she steps in
+ * and plants her lead foot and brings it over in one heavy arc, the censer whipping round ahead of her fist, crossing dead
+ * ahead at the straw man's chest at the chain's full reach on f15, the coals' light and smoke streaming after it, the blow
+ * bursting in sparks of light; FOLLOW-THROUGH (f15 to f22) the weight carries on down past, her body bowed after it, and she
+ * catches it; RECOVER (f22 to f39) she steps back and lets it swing out its last, and is in her stance again (its first
+ * frame, exactly). The ward stays in her open left hand before her, her guard, riding her shoulders. 40 frames at 30 a
+ * second: the heaviest tap of the heroes, the blow landing 0.5 s in.
+ */
+export const TAP_LONG = 40;
+export const TAP_HIT = 15;
+let TAP_KEYS: Key[] | null = null;
+let TAP_BASE: Record<string, number> | null = null;
+function tapKeys(T: Record<string, number>): Key[] {
+  return [
+    { f: 0, q: {} },
+    // (a settle: her weight sinking, the fist easing in)
+    { f: 2, q: { pz: T.pz - 0.4, rhx: T.rhx + 1.0, rhy: T.rhy - 1.0, rhz: T.rhz + 0.6, elRy: (T.elRy ?? -0.5) - 0.4 }, e: 'io' },
+    // the wind-up: the fist up and back over her right shoulder, her hips and shoulders turned back, her weight on her back
+    // foot, her lead foot's heel lifted
+    // (the fist lifted out at her side first, the elbow out from her, as the censer starts back)
+    { f: 5, q: { rhx: 1.0, rhy: -11.0, rhz: -1.0, elRx: -0.2, elRy: -1.6, elRz: -0.1, twist: T.twist + 6, yaw: T.yaw + 3, px: T.px - 0.5, pz: T.pz - 0.6, lfz: 1.0, lfp: 12, lk: T.lk + 3 }, e: 'io' },
+    { f: 7, q: { rhx: -1.0, rhy: -10.0, rhz: 4.5, elRx: -0.1, elRy: -1.8, elRz: 0.1, twist: T.twist + 10, yaw: T.yaw + 6, px: T.px - 0.9, pz: T.pz - 0.8, bend: T.bend - 2, lfz: 1.3, lfp: 14, lk: T.lk + 5 }, e: 'io' },
+    { f: 9, q: { rhx: -1.0, rhy: -3.5, rhz: 13.0, elRx: 0.0, elRy: -1.0, elRz: 0.0, twist: T.twist + 14, yaw: T.yaw + 8, px: T.px - 1.2, py: T.py - 0.6, pz: T.pz - 0.9, bend: T.bend - 3, faceUp: T.faceUp - 2, lfz: 1.6, lfp: 16, lk: T.lk + 6 }, e: 'io' },
+    { f: 11, q: { rhx: 0.0, rhy: -3.0, rhz: 14.0, elRx: 0.0, elRy: -1.0, elRz: 0.1, twist: T.twist + 15, yaw: T.yaw + 9, px: T.px - 1.4, py: T.py - 0.6, pz: T.pz - 1.0, bend: T.bend - 3, faceUp: T.faceUp - 2, lfx: T.lfx + 1.5, lfz: 2.2, lfp: 12, lk: T.lk + 8 }, e: 'io' },
+    // the strike: she steps in and plants her lead foot, her hips and shoulders driving round, the fist brought over and out
+    { f: 13, q: { lhx: T.lhx - 1.5, lhy: T.lhy + 2.0, rhx: 7.0, rhy: -1.0, rhz: 7.5, elRx: -0.3, elRy: -0.8, elRz: 0.0, twist: T.twist + 2, yaw: T.yaw + 1, px: T.px + 1.6, pz: T.pz - 1.0, bend: T.bend + 3, faceUp: T.faceUp - 3, lfx: T.lfx + 5.0, lfz: 1.0, lfp: 4, lk: T.lk + 8 }, e: 'in' },
+    { f: TAP_HIT, q: { lhx: T.lhx - 3.0, lhy: T.lhy + 3.5, lhz: T.lhz + 1.0, rhx: 14.0, rhy: 3.0, rhz: 0.5, elRx: -0.2, elRy: -0.7, elRz: -0.3, twist: T.twist - 12, yaw: T.yaw - 7, px: T.px + 3.4, pz: T.pz - 1.9, bend: T.bend + 8, pitch: 4, faceUp: T.faceUp - 4, lfx: T.lfx + 6.0, lfz: 0, lfp: 0, lk: T.lk + 12, rk: T.rk + 6 }, e: 'in' },
+    // the follow-through: the weight carried on down past, her body bowed after it
+    { f: 18, q: { lhx: T.lhx - 3.0, lhy: T.lhy + 3.5, lhz: T.lhz + 1.0, rhx: 14.5, rhy: -1.0, rhz: -6.5, elRx: -0.3, elRy: -0.8, elRz: -0.6, twist: T.twist - 13, yaw: T.yaw - 8, px: T.px + 3.6, pz: T.pz - 2.3, bend: T.bend + 10, pitch: 4, faceUp: T.faceUp - 4, lfx: T.lfx + 6.0, lfz: 0, lfp: 0, lk: T.lk + 13, rk: T.rk + 7 }, e: 'out' },
+    // and caught: her fist drawn in, the censer let swing under it
+    { f: 23, q: { lhx: T.lhx - 1.5, lhy: T.lhy + 1.5, rhx: 10.0, rhy: -7.5, rhz: -10.0, elRx: -0.1, elRy: -1.2, elRz: -0.4, twist: T.twist - 6, yaw: T.yaw - 4, px: T.px + 2.6, pz: T.pz - 1.5, bend: T.bend + 5, pitch: 2, faceUp: T.faceUp - 1, lfx: T.lfx + 6.0, lfz: 0, lfp: 0, lk: T.lk + 9, rk: T.rk + 4 }, e: 'io' },
+    // the step back to her stance, the censer swinging out its last (the foot lifted clear before it is carried back)
+    { f: 25, q: { rhx: T.rhx + 4.0, rhy: T.rhy - 1.5, rhz: T.rhz + 0.5, elRx: -0.2, elRy: -1.1, elRz: -0.5, twist: T.twist - 4, yaw: T.yaw - 2, px: T.px + 1.9, pz: T.pz - 1.2, bend: T.bend + 4, lfx: T.lfx + 6.0, lfz: 1.6, lfp: 0, lk: T.lk + 9 }, e: 'io' },
+    { f: 29, q: { rhx: T.rhx + 2.0, elRx: -0.25, elRy: -0.9, elRz: -0.6, twist: T.twist - 2, yaw: T.yaw - 1, px: T.px + 1.0, pz: T.pz - 0.8, bend: T.bend + 2, lfx: T.lfx + 2.5, lfz: 1.8, lfp: -4, lk: T.lk + 6 }, e: 'io' },
+    { f: 32, q: { lfx: T.lfx + 0.2, lfz: 1.2, lfp: 2, lk: T.lk + 4, px: T.px + 0.3, pz: T.pz - 0.4 }, e: 'io' },
+    { f: 34, q: { lfx: T.lfx, lfz: T.lfz, lfp: T.lfp, lk: T.lk, px: T.px, pz: T.pz - 0.2 }, e: 'io' },
+    { f: TAP_LONG - 1, q: {}, e: 'io' },
+  ];
+}
+/** THE FREEZE (his rulebook's Movement 7): the blow held a tenth of a second (three frames) where it lands; the rest of the
+ * swing's after-time drawn on over what is left. A frame of her tap, to the moment of the swing it shows. */
+export const TAP_FREEZE = 2;
+function tapTime(f: number): number {
+  if (f <= TAP_HIT) return f;
+  if (f <= TAP_HIT + TAP_FREEZE) return TAP_HIT;
+  const k = (TAP_LONG - 1 - TAP_HIT) / (TAP_LONG - 1 - TAP_HIT - TAP_FREEZE);
+  return TAP_HIT + (f - TAP_HIT - TAP_FREEZE) * k;
+}
+/** Her tap at a frame. */
+export function tapAt(f: number): MQ {
+  const T = (TAP_BASE ??= { ...S, ...EL_BASE, ...idleRec(0) });
+  const g = Math.max(0, Math.min(TAP_LONG - 1, Math.round(f)));
+  if (g === 0 || g === TAP_LONG - 1) return idleAt(0);
+  const r = keyed((TAP_KEYS ??= tapKeys(T)), tapTime(g), T);
+  return toMQ({ ...T, ...r });
+}
+/** Her facing in her stance (level), and to her left: dead ahead is along it, from her middle. */
+function facing(): { F: V3; L: V3; mid: V3 } {
+  const s = solvedAt('idle', 0);
+  const F = norm([s.hips[0][0], s.hips[0][1], 0]);
+  return { F, L: [-F[1], F[0], 0], mid: [s.pelvis[0], s.pelvis[1], 0] };
+}
+/** The censer's swing through her tap: its angle in the swing's upright plane (0 ahead and level, 90 up, -90 hanging). */
+const TAP_SWING: [number, number][] = [
+  [0, -90], [3, -88], [5, -110], [6, -140], [7, -170], [8, -196], [9, -218], [11, -240], [12, -262], [13, -288], [14, -333], [TAP_HIT, -375], [16, -422], [17, -452],
+  [18, -470], [19, -481], [21, -487], [23, -476], [26, -452], [29, -442], [32, -452], [35, -448], [TAP_LONG - 1, -450],
+];
+function swingAngle(f: number): number {
+  const K = TAP_SWING;
+  let i = 0;
+  while (i < K.length - 2 && f > K[i + 1][0]) i++;
+  const [f1, a1] = K[i];
+  const [f2, a2] = K[i + 1];
+  const a0 = i > 0 ? K[i - 1] : [f1 - (f2 - f1), a1 - (a2 - a1)];
+  const a3 = i + 2 < K.length ? K[i + 2] : [f2 + (f2 - f1), a2 + (a2 - a1)];
+  const t = (f - f1) / (f2 - f1);
+  const m1 = ((a2 - a0[1]) / (f2 - a0[0])) * (f2 - f1);
+  const m2 = ((a3[1] - a1) / (a3[0] - f1)) * (f2 - f1);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * a1 + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * a2 + (t3 - t2) * m2;
+}
+let TAP_SW: Swing | null = null;
+/** The chain's way through her tap (the censer at its end, the chain taut), and the coals'. */
+function tapSwing(): Swing {
+  if (TAP_SW) return TAP_SW;
+  const { F, L, mid } = facing();
+  const idleDir = swingOf('idle').dir[0];
+  const U: V3 = [0, 0, 1];
+  // (the swing's plane turned in so the blow lands dead ahead of her middle)
+  const fistHit = fistFrom(solvedAt('tap', TAP_HIT));
+  const aH = (swingAngle(TAP_HIT) * Math.PI) / 180;
+  const sb = Math.max(-0.9, Math.min(0.9, (dot(mid, L) - dot(fistHit, L)) / (CHAIN * Math.cos(aH))));
+  const H = add(mul(F, Math.sqrt(1 - sb * sb)), mul(L, sb));
+  const smooth = (v: number): number => {
+    const k = Math.max(0, Math.min(1, v));
+    return k * k * (3 - 2 * k);
+  };
+  const dir: V3[] = [];
+  const coal: V3[] = [];
+  for (let f = 0; f < TAP_LONG; f++) {
+    const a = (swingAngle(tapTime(f)) * Math.PI) / 180;
+    const way = add(mul(H, Math.cos(a)), mul(U, Math.sin(a)));
+    const w = Math.min(smooth(f / 3), smooth((TAP_LONG - 1 - f) / 6));
+    const d = f === 0 || f === TAP_LONG - 1 ? idleDir : norm(add(mul(idleDir, 1 - w), mul(way, w)));
+    dir.push(d);
+    coal.push(add(fistFrom(solvedAt('tap', f)), mul(d, CHAIN - 2.6 * 1.4)));
+  }
+  TAP_SW = { dir, coal };
+  return TAP_SW;
+}
+/** Where the censer's middle is the frame the blow lands, and the way dead ahead. */
+export function tapHit(): { at: V3; dir: V3 } {
+  const { F } = facing();
+  const at = add(fistFrom(solvedAt('tap', TAP_HIT)), mul(tapSwing().dir[TAP_HIT], CHAIN));
+  return { at, dir: F };
+}
+/** What moves over her bones through her tap (its first and last frames her stance's first, exactly). */
+function tapMore(f: number): MatronMore {
+  const idle0 = moreBase('idle', 0);
+  if (f <= 0 || f >= TAP_LONG - 1) return idle0;
+  const sw = tapSwing();
+  const isw = swingOf('idle');
+  const { mid } = facing();
+  const now = solvedAt('tap', f);
+  const was3 = f >= 3 ? solvedAt('tap', f - 3) : solvedAt('idle', IDLE_LONG + f - 3);
+  const cap = (v: V3, c: number): V3 => {
+    const n = len(v);
+    return n > c ? mul(v, c / n) : v;
+  };
+  const hem0 = cap(mul(sub(was3.pelvis, now.pelvis), 0.9), 2.2);
+  const veil = cap(mul(sub(was3.head, now.head), 0.6), 2.0);
+  // (the smoke: where the coals were these last frames, so it streams after the censer through its arc; back into her
+  // stance it is eased into her stance's own)
+  const back = Math.max(0, (f - 30) / (TAP_LONG - 1 - 30));
+  const ease = back * back * (3 - 2 * back);
+  const smoke: V3[] = [];
+  // (through the swing itself the trail is short: the coals' light streaming after the censer, not a loop of it)
+  const trail = f >= 12 && f <= 19 ? 2 : f >= 9 && f <= 23 ? 4 : 10;
+  for (let k = 0; k <= 10; k++) {
+    const i = f - k;
+    const c = i >= 0 ? sw.coal[i] : isw.coal[(i + IDLE_LONG) % IDLE_LONG];
+    // (and where the coals went far in a frame the trail ends there: smoke left in the air, never a line cut across her)
+    const prevC = k > 0 ? (i + 1 >= 0 ? sw.coal[i + 1] : isw.coal[(i + 1 + IDLE_LONG) % IDLE_LONG]) : c;
+    if (k > trail || (k > 0 && len(sub(c, prevC)) > 3.5) || (k > 0 && smoke.length < k)) {
+      continue;
+    }
+    const drift = Math.sin((f - k) * 0.35) * 0.25 * k;
+    // (the air the swing stirred carries it out from her as it rises)
+    const outw = norm([c[0] - mid[0], c[1] - mid[1], 0]);
+    const p: V3 = [c[0] - 0.15 * k + outw[0] * 0.45 * k, c[1] + drift + outw[1] * 0.45 * k, c[2] + 0.85 * k];
+    const q = idle0.smoke?.[k] ?? p;
+    smoke.push(add(mul(p, 1 - ease), mul(q, ease)));
+  }
+  const hit = Math.max(0, 1 - Math.abs(f - TAP_HIT) / 5);
+  return {
+    chain: sw.dir[f],
+    hem: [hem0[0], hem0[1], 0],
+    veil,
+    wardTurn: 0,
+    wardPulse: 0.5 + 0.5 * Math.sin((f / (TAP_LONG - 1)) * Math.PI * 2),
+    flare: 0.4 * hit,
+    smoke,
+    bell: 0,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
 // The moves
 
-export type MMove = 'idle' | 'walk' | 'run';
-export const LONG: Record<MMove, number> = { idle: IDLE_LONG, walk: WALK_LONG, run: RUN_LONG };
-export const PACE: Record<MMove, number> = { idle: 0, walk: WALK_PACE, run: RUN_PACE };
-const poseOf = (m: MMove, f: number): MQ => (m === 'idle' ? idleAt(f) : m === 'walk' ? walkAt(f) : runAt(f));
+export type MMove = 'idle' | 'walk' | 'run' | 'tap';
+export const LONG: Record<MMove, number> = { idle: IDLE_LONG, walk: WALK_LONG, run: RUN_LONG, tap: TAP_LONG };
+export const PACE: Record<MMove, number> = { idle: 0, walk: WALK_PACE, run: RUN_PACE, tap: 0 };
+const poseOf = (m: MMove, f: number): MQ => (m === 'idle' ? idleAt(f) : m === 'walk' ? walkAt(f) : m === 'run' ? runAt(f) : tapAt(f));
 const bonesCache = new Map<string, Bones>();
 /** (for the tools that try her poses) */
 export function clearBones(): void {
@@ -330,6 +509,8 @@ function fistFrom(s: Skeleton): V3 {
 }
 /** The chain's length to the censer's middle (as the ward takes hang it). */
 const CHAIN = 6.6 + 3.6 * 1.4;
+/** (the chain's length to the censer's middle, for the tools) */
+export const CHAIN_LEN = CHAIN;
 const G = 327; // the floor's pull, her measure a second each second (55 of it to her height: 1.65 m)
 interface Swing {
   dir: V3[];
@@ -343,6 +524,7 @@ const swings = new Map<MMove, Swing>();
  * left over at the join spread over the loop, so it comes round with no jump.
  */
 export function swingOf(m: MMove): Swing {
+  if (m === 'tap') return tapSwing();
   const got = swings.get(m);
   if (got) return got;
   const L = LONG[m];
@@ -435,6 +617,7 @@ export function swingOf(m: MMove): Swing {
 // What follows her
 
 function moreBase(m: MMove, f: number): MatronMore {
+  if (m === 'tap') return tapMore(f);
   const L = LONG[m];
   const at = (k: number): number => (((f - k) % L) + L) % L;
   const sw = swingOf(m);
@@ -519,9 +702,12 @@ function spinOf(m: MMove): number[] {
   // (from its first setting, frame by frame round the loop three times, each frame's turn found near the last's: as clear as
   // it can be up to a hair more than touching, turned as little as will do; the last time round kept)
   const STEP = 1.5 * DEG;
-  let ph = 0;
+  // (in her tap: from the turn it has in her stance's first frame, once through, and back to it at the end)
+  const tap = m === 'tap';
+  const home0 = tap ? spinOf('idle')[0] : 0;
+  let ph = home0;
   let out: number[] = [];
-  for (let lp = 0; lp < 3; lp++) {
+  for (let lp = 0; lp < (tap ? 1 : 3); lp++) {
     out = [];
     for (let f = 0; f < L; f++) {
       let best = -Infinity;
@@ -538,6 +724,18 @@ function spinOf(m: MMove): number[] {
       ph = pick;
       out.push(ph);
     }
+  }
+  if (tap) {
+    const q4 = 90 * DEG;
+    const sp = out.map((v, f) => {
+      if (f === 0 || f === L - 1) return home0;
+      // (the last frames eased back to her stance's turn, a quarter turn being the same censer)
+      const k = Math.max(0, (f - (L - 7)) / 6);
+      const to = home0 + Math.round((v - home0) / q4) * q4;
+      return v + (to - v) * k * k * (3 - 2 * k);
+    });
+    spins.set(m, sp);
+    return sp;
   }
   // (the join: the turn at the loop's end brought round to its start, a quarter turn being the same censer)
   const q = 90 * DEG;
@@ -569,20 +767,204 @@ function roundHer(her: Prim[], q: V3): V3 {
 
 /** All that moves over her bones at a frame of a move. */
 export function moreAt(m: MMove, f: number): MatronMore {
+  if (m === 'tap' && (f <= 0 || f >= TAP_LONG - 1)) return moreAt('idle', 0);
   const L = LONG[m];
   const i = ((f % L) + L) % L;
   const base = moreBase(m, f);
   const her = nearOf(m)[i].her;
-  return { ...base, smoke: base.smoke?.map((q) => roundHer(her, q)), spin: spinOf(m)[i] };
+  let smoke = base.smoke?.map((q) => roundHer(her, q));
+  // (in her tap the trail is cut where a stretch of it would pass through her: smoke parts round her, never through)
+  if (m === 'tap' && smoke) {
+    const inHer = (q: V3): boolean => her.some((p) => primDist(p, q) < 0.2);
+    let n = smoke.length;
+    for (let k = 0; k + 1 < smoke.length && n === smoke.length; k++)
+      for (let t = 1; t <= 6; t++) {
+        const q = add(smoke[k], mul(sub(smoke[k + 1], smoke[k]), t / 6));
+        if (inHer(q)) {
+          n = k + 1;
+          break;
+        }
+      }
+    smoke = smoke.slice(0, Math.max(1, n));
+  }
+  return { ...base, smoke, spin: spinOf(m)[i] };
 }
 
 /** Her sculpted at a frame of a move, truly turned by `turn` (90: from behind). */
 export function matronAt(m: MMove, f: number, turn = 0): MatronFigure {
   return sculptMatron('WB', turn, bonesAt(m, f), moreAt(m, f));
 }
-export function paintMatronAt(m: MMove, f: number, turn = 0): Drawn {
-  return paintMatron('WB', turn, 0.3, bonesAt(m, f), moreAt(m, f));
+export function paintMatronAt(m: MMove, f: number, turn = 0, straw = true): Drawn {
+  if (m !== 'tap') return paintMatron('WB', turn, 0.3, bonesAt(m, f), moreAt(m, f));
+  // (her tap: the straw man dead ahead of her, the blow's smear and its sparks)
+  const d = paintMatron('WB', turn, 0.3, bonesAt(m, f), moreAt(m, f), straw ? (fig) => addStraw(fig, f) : undefined);
+  const fig = (d as Drawn & { fig: MatronFigure }).fig;
+  if (f >= TAP_HIT - 1 && f <= TAP_HIT) tapSmear(d, fig, f);
+  if (straw && f >= TAP_HIT && f <= TAP_HIT + 7) sparks(d, fig, f - TAP_HIT);
+  // (crisp pixels: a smoke pixel left half see-through at her edge is made whole; only the cyan edge and the ward's glow
+  // are see-through)
+  const px = d.px.d;
+  for (let k = 0; k < px.length; k += 4) {
+    const a = px[k + 3];
+    if (a === 0 || a === 255) continue;
+    const cyan = px[k + 2] > px[k] + 40 && px[k + 1] > px[k] + 40;
+    if (!cyan) px[k + 3] = 255;
+  }
+  return d;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Her tap's straw man, the smear of the blow and its sparks
+
+const STRAW_R: [string, string, string, string, string] = ['#2e2414', '#5a4626', '#8a7240', '#b49c60', '#d6c48a'];
+const POLE_R: [string, string, string, string, string] = ['#1e140e', '#3a2618', '#5e4026', '#806040', '#9e8058'];
+const ROPE_R: [string, string, string, string, string] = ['#24180e', '#46301c', '#6a4a2a', '#8c6a40', '#a88a5a'];
+/** The censer ball's half-width (its spikes reach further). */
+const BALL_R = 2.7 * 1.4;
+/** The straw chest's half-depth along the blow. */
+const STRAW_HALF = 4.2;
+/** The straw man: his chest's middle, set so the censer's ball goes 1.2 into it the frame the blow lands, at its height. */
+export function strawOf(): { at: V3; dir: V3 } {
+  const h = tapHit();
+  return { at: add(h.at, mul(h.dir, STRAW_HALF + BALL_R - 1.2)), dir: h.dir };
+}
+/** The straw man rocked back by the blow (degrees). */
+function strawRock(f: number): number {
+  // (held with the blow through the freeze, then rocked back)
+  const t = f - TAP_HIT - TAP_FREEZE;
+  if (t < 0) return 0;
+  if (t <= 6) return 22 * (t / 6) ** 1.5;
+  return 22 * Math.exp(-(t - 6) / 7) * Math.cos((t - 6) * 0.45);
+}
+/** The straw man added to her scene at a frame of her tap: a post, a cross-bar, a bound bundle of straw, a sack for a head. */
+export function addStraw(fig: MatronFigure, f: number): void {
+  const sc = fig.sc;
+  const straw = sc.mat({ ramp: STRAW_R, paint: (h) => ((h.x * 3 + h.y) % 5 === 0 ? STRAW_R[Math.max(0, h.tone - 1)] : null) });
+  const pole = sc.mat({ ramp: POLE_R });
+  const rope = sc.mat({ ramp: ROPE_R });
+  const { at: C, dir: D } = strawOf();
+  const Sd: V3 = [-D[1], D[0], 0];
+  const cz = C[2];
+  const a = (strawRock(f) * Math.PI) / 180;
+  // (its own measure: along the blow, across it, up from the floor; rocked about its foot, away from her)
+  const at = (x: number, y: number, z: number): V3 => {
+    const xr = x * Math.cos(a) + z * Math.sin(a);
+    const zr = z * Math.cos(a) - x * Math.sin(a);
+    return [C[0] + D[0] * xr + Sd[0] * y, C[1] + D[1] * xr + Sd[1] * y, zr];
+  };
+  const P = 6.0;
+  sc.cone(pole, 'straw', at(P, 0, 0), at(P, 0, cz + 14), 1.2, 1.0, 0.2);
+  sc.cone(pole, 'straw', at(P - 0.5, -7, cz + 7), at(P - 0.5, 7, cz + 7), 0.9, 0.9, 0.2);
+  sc.ell(straw, 'straw', at(0, 0, cz), [mul(D, STRAW_HALF), mul(Sd, 5.0), [0, 0, 9.5]], 0.6);
+  sc.ell(straw, 'straw', at(0.6, 0, cz + 12.5), [mul(D, 3.0), mul(Sd, 3.0), [0, 0, 3.2]], 0.4);
+  for (const z of [cz - 5.5, cz + 5.5]) sc.ell(rope, 'straw', at(0, 0, z), [mul(D, 4.4), mul(Sd, 5.2), [0, 0, 0.8]], 0.2);
+}
+const hexOf = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+/** A pixel laid where it is seen: on the empty floor, or nearer the eye than what is there; never on her hands or face. */
+function lay(d: Drawn, fig: MatronFigure, x: number, y: number, near: number, c: string): void {
+  const { w, h, d: px } = d.px;
+  const xi = Math.round(x);
+  const yi = Math.round(y);
+  if (xi < 0 || yi < 0 || xi >= w || yi >= h) return;
+  const k = yi * w + xi;
+  const st = d.stuff[k];
+  const M = fig.mats;
+  if (M && px[k * 4 + 3] && (st === M.skin || st === M.hand || st === M.wimple)) return;
+  if (px[k * 4 + 3] && d.z[k] > near) return;
+  const v = hexOf(c);
+  px[k * 4] = v[0];
+  px[k * 4 + 1] = v[1];
+  px[k * 4 + 2] = v[2];
+  px[k * 4 + 3] = 255;
+}
+/** The censer's middle at a moment of her tap (between frames too), along its true path. */
+export function censerAt(t: number): V3 {
+  const f0 = Math.max(0, Math.min(TAP_LONG - 1, Math.floor(t)));
+  const f1 = Math.min(TAP_LONG - 1, f0 + 1);
+  const k = t - f0;
+  const a = fistFrom(solvedAt('tap', f0));
+  const b = fistFrom(solvedAt('tap', f1));
+  const fist = add(mul(a, 1 - k), mul(b, k));
+  const sw = tapSwing();
+  // (the chain's way turned through the frame along the swing's own plane, not cut across)
+  const da = sw.dir[f0];
+  const db = sw.dir[f1];
+  const ang = Math.acos(Math.max(-1, Math.min(1, dot(da, db))));
+  let way: V3;
+  if (ang < 1e-4) way = da;
+  else {
+    const s0 = Math.sin((1 - k) * ang) / Math.sin(ang);
+    const s1 = Math.sin(k * ang) / Math.sin(ang);
+    way = norm(add(mul(da, s0), mul(db, s1)));
+  }
+  return add(fist, mul(way, CHAIN));
+}
+/**
+ * THE SMEAR OF THE BLOW (his rulebook's Movement 9): the frame before the blow and the blow itself, after-images of the censer
+ * along its TRUE path back to where it was the frame before, each paler and further back; a frame after, one faint one. The
+ * coals' light streams after it (the smoke). Cyan only, whole pixels; never over her hands or face.
+ */
+function tapSmear(d: Drawn, fig: MatronFigure, f: number): void {
+  const st = d.st;
+  const pr = (p: V3): readonly [number, number] => st.at(fig.sc.at(p));
+  const n = f === TAP_HIT + 1 ? 1 : 3;
+  const cols = ['#b8fff8', '#22d0e0', '#149cb0'];
+  for (let i = n; i >= 1; i--) {
+    const t = f - i / (n + 1);
+    const c = censerAt(t);
+    const [cx, cy] = pr(c);
+    const edge = pr(add(c, [0, 0, BALL_R]));
+    const r = Math.max(1.5, Math.hypot(edge[0] - cx, edge[1] - cy) * (1 - 0.15 * i));
+    const near = st.near(fig.sc.at(c));
+    const col = cols[Math.min(cols.length - 1, i - 1 + (f === TAP_HIT + 1 ? 1 : 0))];
+    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        const dd = Math.hypot(x - cx, y - cy);
+        if (dd > r) continue;
+        // (a ring for the further ones, so they read as images of the ball moving, not as a second ball)
+        if (i > 1 && dd < r - 1.2) continue;
+        lay(d, fig, x, y, near, col);
+      }
+  }
+  // (speed lines: the path of the censer's middle these last two frames, behind it)
+  if (f <= TAP_HIT) {
+    for (let k = 0; k <= 40; k++) {
+      const t = f - 2 + (k / 40) * 1.7;
+      const c = censerAt(t);
+      const [x, y] = pr(c);
+      lay(d, fig, x, y, st.near(fig.sc.at(c)), k > 26 ? '#b8fff8' : '#22d0e0');
+    }
+  }
+}
+/** THE SPARKS OF THE BLOW: light bursting from where the censer meets the straw man, flying out and falling, cyan. */
+function sparks(d: Drawn, fig: MatronFigure, age: number): void {
+  const st = d.st;
+  const { dir: D } = tapHit();
+  const hitP = add(tapHit().at, mul(D, BALL_R * 0.8));
+  const Sd: V3 = [-D[1], D[0], 0];
+  const N = 16;
+  const cols = age <= 1 ? ['#ffffff', '#b8fff8'] : age <= 3 ? ['#b8fff8', '#22d0e0'] : age <= 5 ? ['#22d0e0', '#149cb0'] : ['#149cb0', '#0c6a80'];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 + 0.3;
+    // (out round the blow, and back toward her more than on through the straw)
+    const way = norm(add(add(mul(Sd, Math.cos(a)), mul([0, 0, 1], Math.sin(a))), mul(D, -0.6 - 0.3 * ((i * 7) % 5) / 5)));
+    const sp = 2.4 + 1.3 * (((i * 5) % 7) / 7);
+    const r0 = age === 0 ? 1.0 : sp * age;
+    const r1 = r0 + (age === 0 ? 3.5 : 2.2);
+    for (const [r, c] of [[r0, cols[1]], [(r0 + r1) / 2, cols[0]], [r1, cols[0]]] as [number, string][]) {
+      const p0 = add(hitP, mul(way, r));
+      const p: V3 = [p0[0], p0[1], p0[2] - 0.12 * age * age];
+      const [x, y] = st.at(fig.sc.at(p));
+      lay(d, fig, x, y, st.near(fig.sc.at(p)) + 50, c);
+    }
+  }
+  // (the flash itself on the blow: a small white star at the meeting)
+  if (age === 0) {
+    const [x, y] = st.at(fig.sc.at(hitP));
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) lay(d, fig, x + dx, y + dy, Infinity, dx === 0 && dy === 0 ? '#ffffff' : '#b8fff8');
+  }
+}
+
 
 // ---------------------------------------------------------------------------------------------
 // The checks (every frame measured: his rulebook's How art is made 11)

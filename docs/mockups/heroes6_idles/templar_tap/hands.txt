@@ -1,0 +1,4 @@
+censer fist tap front: smallest 36 px seen (7 x 7) at frame 11; frames under 4 x 4: 0 of 40
+censer fist tap behind: smallest 20 px seen (7 x 8) at frame 29; frames under 4 x 4: 0 of 40
+open hand tap front: smallest 24 px seen (5 x 7) at frame 6; frames under 4 x 4: 0 of 40
+open hand tap behind: smallest 0 px seen (0 x 0) at frame 2; frames under 4 x 4: 37 of 40

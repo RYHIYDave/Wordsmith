@@ -1371,8 +1371,10 @@ function fillFromAround(d: Drawn, bad: Uint8Array): void {
   }
 }
 
-export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number; boots: number; cuffs: number; dots: number } {
+export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore, extra?: (fig: MatronFigure) => void): Drawn & { fig: MatronFigure; loose: number; boots: number; cuffs: number; dots: number } {
   const fig = sculptMatron(take, turn, pose, more);
+  // (what else stands in her scene: the straw man of her tap)
+  extra?.(fig);
   const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
   const loose = looseSkin(d, fig, true);
   const boots = bootsInSkirt(d, fig, true);

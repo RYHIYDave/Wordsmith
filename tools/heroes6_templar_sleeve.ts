@@ -6,7 +6,7 @@ import { LONG, paintMatronAt } from '../src/dev/matron_moves';
 import type { MMove } from '../src/dev/matron_moves';
 
 const lum = (d: Uint8ClampedArray | Uint8Array, k: number): number => 0.299 * d[k * 4] + 0.587 * d[k * 4 + 1] + 0.114 * d[k * 4 + 2];
-for (const m of ['idle', 'walk', 'run'] as MMove[]) {
+for (const m of ['idle', 'walk', 'run', 'tap'] as MMove[]) {
   const bad: string[] = [];
   let shown = 0;
   let least = Infinity;

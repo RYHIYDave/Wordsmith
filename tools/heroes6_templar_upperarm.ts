@@ -29,7 +29,7 @@ export function clearance(m: MMove, f: number, side: 'L' | 'R'): number {
 
 if (process.argv[1]?.includes("upperarm")) {
 const only = process.argv.slice(2);
-for (const m of ['idle', 'walk', 'run'] as MMove[]) {
+for (const m of ['idle', 'walk', 'run', 'tap'] as MMove[]) {
   for (const side of ['R', 'L'] as const) {
     const bad: string[] = [];
     let worst = Infinity;

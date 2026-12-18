@@ -148,7 +148,7 @@ def title(c, text, sub, w):
     return y + 6
 
 
-def big_views(front, back, tiles, period, go, n, big=4, head="", sub=""):
+def big_views(front, back, tiles, period, go, n, big=4, head="", sub="", front_label="from in front"):
     """His two views side by side, each on its own floor (the floor going back under him if he runs), `big` times as big."""
     W, H, FY = 200, 150, 118
     # (the box round him over every frame, in the panel's pixels)
@@ -167,7 +167,7 @@ def big_views(front, back, tiles, period, go, n, big=4, head="", sub=""):
     top = title(probe, head, sub, cw)
     out = []
     for i in range(n):
-        c = Image.new("RGBA", (cw, top + bh * big + 26), PANEL + (255,))
+        c = Image.new("RGBA", (cw, top + bh * big + (44 if "\n" in front_label else 26)), PANEL + (255,))
         title(c, head, sub, cw)
         x = 14
         for v, (seq, bx) in enumerate(((front, boxes[0]), (back, boxes[1]))):
@@ -178,15 +178,15 @@ def big_views(front, back, tiles, period, go, n, big=4, head="", sub=""):
                 p = at(fig)
             crop = p.crop(bx)
             c.alpha_composite(crop.resize((crop.width * big, crop.height * big), Image.NEAREST), (x, top))
-            ImageDraw.Draw(c).text((x, top + bh * big + 6), "from in front" if v == 0 else "from behind", font=ImageFont.truetype(FONT, 13), fill=(150, 146, 172))
+            ImageDraw.Draw(c).text((x, top + bh * big + 6), front_label if v == 0 else "from behind", font=ImageFont.truetype(FONT, 13), fill=(150, 146, 172))
             x += bw[v] * big + 14
         out.append(c)
     return out
 
 
-def game_views(mine, brawler, tiles, period, go, n, head="", sub=""):
-    """At the game's own size beside the Brawler, and the same twice as big."""
-    W, H, FY = 240, 130, 104
+def game_views(mine, brawler, tiles, period, go, n, head="", sub="", gap=58, W=240):
+    """At the game's own size beside the Brawler, and the same twice as big (`gap`: how far apart they stand)."""
+    H, FY = 130, 104
     rnd = round(n * PACE) if go else 0
     k = (rnd / (n * PACE)) if go else 1
     cw = 14 + W * 2 + 14
@@ -195,7 +195,7 @@ def game_views(mine, brawler, tiles, period, go, n, head="", sub=""):
     out = []
     sm = ImageFont.truetype(FONT, 13)
     for i in range(n):
-        p = panel([brawler[i % len(brawler)], mine[i % len(mine)]], tiles, period, W, H, FY, 58, go=go, along=PACE * k * i, round_=rnd)
+        p = panel([brawler[i % len(brawler)], mine[i % len(mine)]], tiles, period, W, H, FY, gap, go=go, along=PACE * k * i, round_=rnd)
         c = Image.new("RGBA", (cw, top + 18 + H + 10 + 18 + H * 2 + 14), PANEL + (255,))
         title(c, head, sub, cw)
         d = ImageDraw.Draw(c)

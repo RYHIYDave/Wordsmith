@@ -4,7 +4,7 @@
 import { LONG, paintMatronAt } from '../src/dev/matron_moves';
 import type { MMove } from '../src/dev/matron_moves';
 
-for (const m of ['idle', 'walk', 'run'] as MMove[])
+for (const m of ['idle', 'walk', 'run', 'tap'] as MMove[])
   for (const [v, t] of [['front', 0], ['behind', 90]] as const) {
     const none: number[] = [];
     for (let f = 0; f < LONG[m]; f++) if (paintMatronAt(m, f, t).cuffs < 2) none.push(f);

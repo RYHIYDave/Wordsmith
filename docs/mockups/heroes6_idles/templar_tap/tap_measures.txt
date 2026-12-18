@@ -1,0 +1,4 @@
+the chain and the censer (ball and spikes) against the ward: nearest 4.76 (frame 19) clear
+the chain and the censer against her body, legs, head, veil and ward arm: nearest 0.17 (frame 36) clear
+the censer against the straw man but at the blow (frames 14 to 18): nearest 8.23 (frame 19) clear
+the ward's face against the line to the eye: from in front at least 42 degrees (frame 15); from behind at least 105 degrees (frame 19)

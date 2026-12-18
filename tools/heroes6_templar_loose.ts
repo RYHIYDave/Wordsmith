@@ -5,7 +5,7 @@ import { LONG, paintMatronAt } from '../src/dev/matron_moves';
 import type { MMove } from '../src/dev/matron_moves';
 import { looseSkin } from '../src/dev/sculpt_matron3';
 
-for (const m of ['idle', 'walk', 'run'] as MMove[]) {
+for (const m of ['idle', 'walk', 'run', 'tap'] as MMove[]) {
   for (const [v, turn] of [['front', 0], ['behind', 90]] as const) {
     const before: number[] = [];
     const after: number[] = [];

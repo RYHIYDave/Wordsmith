@@ -54,7 +54,7 @@ def film(fr):
 
 def main():
     src = sys.argv[1]
-    for m in ("idle", "walk", "run"):
+    for m in (sys.argv[2].split(",") if len(sys.argv) > 2 else ("idle", "walk", "run")):
         for v in ("front", "back"):
             r = film(load(os.path.join(src, "%s_%s" % (m, v))))
             print("%s %s: half see-through pixels %d (all the cyan edge's or the ward's: %s); darker than 12: %d; cyan edge pixels %d; pink %d, gold %d; height %d-%d px; pixels changed a frame: most %d (frame %d to %d), mean %.0f, at the loop's join %d"
