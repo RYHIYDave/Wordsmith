@@ -197,7 +197,7 @@ export interface MatronFigure {
   l: V3;
   u: V3;
   /** The materials of her skin (bare arms), her hands and the wraps at her wrists (her cuffs). */
-  mats?: { skin: number; hand: number; wrap: number; boot: number; habit: number };
+  mats?: { skin: number; hand: number; wrap: number; boot: number; habit: number; sleeve: number };
 }
 
 /** THE CHAIN MATRON, sculpted in one of her takes; `turn`: truly turned, degrees to her left (90 from behind). */
@@ -331,7 +331,22 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   const habit = sc.mat({ ramp: HB, paint: habitPaint });
   // (her sleeves the same cloth, but a stuff of their own: so each arm is inked off from her body where it hangs beside it,
   // and the seam at her shoulder is drawn, as a sleeve is sewn on)
-  const sleeveM = sc.mat({ ramp: HB, paint: habitPaint });
+  // (and a tone lighter than her back, so from behind the near arm reads as an arm in its sleeve lying against her side, not
+  // a forearm grown out of one dark column; its rolled end a pale cuff round the forearm where the bare arm begins (the
+  // dispatcher's look from behind, 18 Dec 2026))
+  const sleeveM = sc.mat({
+    ramp: HB,
+    paint: (h) => {
+      const tg = h.prim.tag ?? '';
+      const dk = farPiece(h.prim.piece) ? 1 : 0;
+      if (tg === 'roll') return sh(HB, 4 - dk);
+      // (the sleeve's end: the last of it above the elbow a pale band, the cuff the bare forearm comes out of)
+      const sel = h.prim.piece === 'armL' ? s.elbowL : h.prim.piece === 'armR' ? s.elbowR : null;
+      const ssh = h.prim.piece === 'armL' ? s.shoulderL : s.shoulderR;
+      if (sel && dot(sub(h.p, sel), norm(sub(sel, ssh))) > -2.9) return sh(HB, 4 - dk);
+      return sh(HB, Math.min(3, h.tone >= 1 ? h.tone + 2 : h.tone + 1) - dk);
+    },
+  });
   const PAD = 0.7;
   const padded = (pr: Prim, mat: number, pad: number, cuts: Cut[], tag: string, piece?: string): void => {
     if (pr.k === 'ell') {
@@ -535,6 +550,12 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
       if (h.prim.tag === 'veilHang') {
         const v = sub(h.p, s.head);
         if (Math.floor((dot(v, hl) + 20) * 0.8) % 3 === 0) return sh(BLACK_WOOL, h.tone);
+      }
+      // (her shoulders under it: where the veil lies over the top of a shoulder it is lifted a tone, so from behind each
+      // shoulder rounds out under the cloth and her back is a woman's back, not a pillar)
+      for (const sd of [s.shoulderL, s.shoulderR]) {
+        const v = sub(h.p, sd);
+        if (Math.abs(dot(v, l)) < 3.0 && dot(v, u) > -3.5 && dot(v, u) < 2.5) return sh(BLACK_WOOL, Math.max(3, h.tone + 2));
       }
       // (lifted a tone, as her habit is, so its folds read on the dark)
       return sh(BLACK_WOOL, h.tone >= 1 ? h.tone + 1 : h.tone);
@@ -810,7 +831,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const k = 1 + 0.05 * (more.wardPulse ?? 0) + 0.08 * (more.flare ?? 0);
     ward = { ...ward, n, hw: ward.hw * k, hh: ward.hh * k };
   }
-  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM, boot: bootM, habit } };
+  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM, boot: bootM, habit, sleeve: sleeveM } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1183,6 +1204,47 @@ export function bootsInSkirt(d: Drawn, fig: MatronFigure, mend: boolean): number
   return n;
 }
 
+/**
+ * HER SLEEVES' ENDS (the dispatcher's look from behind, 18 Dec 2026): where the bare forearm comes out of the sleeve, the
+ * sleeve's last two pixels round it are its pale rolled cuff, so the arm reads shoulder, sleeve, cuff, forearm and never a
+ * forearm grown out of her robe.
+ */
+export function sleeveCuffs(d: Drawn, fig: MatronFigure): number {
+  if (!fig.mats) return 0;
+  const { skin, sleeve } = fig.mats;
+  const W = d.px.w;
+  const H = d.px.h;
+  const cuff = [0x6f, 0x68, 0x80];
+  const mark: number[] = [];
+  for (let k = 0; k < W * H; k++) {
+    if (d.stuff[k] !== sleeve) continue;
+    const x = k % W;
+    const y = (k / W) | 0;
+    let near = false;
+    for (let dy = -2; dy <= 2 && !near; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const j = yy * W + xx;
+        // (the bare forearm next to it, nearer or level: the sleeve ends here)
+        if (d.stuff[j] === skin && d.z[j] >= d.z[k] - 2.5) { near = true; break; }
+      }
+    if (near) mark.push(k);
+  }
+  for (const k of mark) {
+    // (its own ink line kept: only the cloth's own pixels are lifted)
+    const r = d.px.d[k * 4];
+    const g = d.px.d[k * 4 + 1];
+    const b = d.px.d[k * 4 + 2];
+    if (r + g + b < 3 * 0x30) continue;
+    d.px.d[k * 4] = cuff[0];
+    d.px.d[k * 4 + 1] = cuff[1];
+    d.px.d[k * 4 + 2] = cuff[2];
+  }
+  return mark.length;
+}
+
 /** Each marked pixel takes the colour (and stuff and depth) of what lies most round it, working in from the edge. */
 function fillFromAround(d: Drawn, bad: Uint8Array): void {
   const W = d.px.w;
@@ -1222,15 +1284,16 @@ function fillFromAround(d: Drawn, bad: Uint8Array): void {
   }
 }
 
-export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number; boots: number } {
+export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number; boots: number; cuffs: number } {
   const fig = sculptMatron(take, turn, pose, more);
   const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
   const loose = looseSkin(d, fig, true);
   const boots = bootsInSkirt(d, fig, true);
+  const cuffs = sleeveCuffs(d, fig);
   if (fig.ward) wardOfLight(d, fig);
   else palmFlame(d, fig, phase);
   if (more?.smoke && more.smoke.length > 1) smokeTrail(d, fig, more.smoke);
   else holySmoke(d, fig, phase);
   void CYAN_R;
-  return { ...d, fig, loose, boots };
+  return { ...d, fig, loose, boots, cuffs };
 }

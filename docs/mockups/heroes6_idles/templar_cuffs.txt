@@ -1,0 +1,6 @@
+idle front: frames with no cuff seen 0 of 90
+idle behind: frames with no cuff seen 0 of 90
+walk front: frames with no cuff seen 0 of 32
+walk behind: frames with no cuff seen 0 of 32
+run front: frames with no cuff seen 0 of 18
+run behind: frames with no cuff seen 0 of 18
