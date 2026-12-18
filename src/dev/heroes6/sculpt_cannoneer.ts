@@ -199,9 +199,11 @@ export interface CannonHold {
   roll?: number;
 }
 
-/** His stance under the gun's weight: feet planted wide, knees soft, the hips sunk, the trunk leaning back a touch against it. */
+/** His stance under the gun's weight: feet planted wide, knees soft, the hips sunk, the trunk leaning back a touch against it.
+ * (The heavy build stands squarer to us, turned 8 to his right, not 22: so from behind his near shoulder is at the edge of his
+ * back, not in the middle of it.) */
 const STANCE: Partial<Bones> = {
-  pz: -2.6, yaw: -22, twist: 2, pitch: -4, bend: -5, hunch: 2, shrug: 0.12, faceTurn: -20, faceUp: BRUTE_KIND === 'brute' ? 3 : -3,
+  pz: -2.6, yaw: BRUTE_KIND === 'brute' ? -22 : -8, twist: 2, pitch: -4, bend: -5, hunch: 2, shrug: 0.12, faceTurn: -20, faceUp: BRUTE_KIND === 'brute' ? 3 : -3,
   lfx: 5.6, lfy: 3.6, lft: 14, lk: 20,
   rfx: -5.4, rfy: -4.4, rft: -30, rk: -26,
 };
@@ -226,9 +228,12 @@ export const CANNON_HOLDS: CannonHold[] = [
     // (HIS LEFT FIST TRULY ON THE LOOP, its elbow soft, 11 Dec 2026: measured, the hold as first drawn left his left arm locked
     // straight and four lengths short of the loop. On his bigger body, his right fist a little in toward his middle and the gun
     // pointed a little across him and less down bring the loop to his left hand, its elbow bent in every frame of his stance;
-    // the gun low before his thighs.)
-    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.5 + GUN_OUT, rhy: 6.0, rhz: -19.7, re: 0 },
-    bearer: 'R', bear: { kind: 'spade' }, other: { kind: 'loop' }, aim: [0.93, 0.1, -0.18],
+    // the gun low before his thighs. THE HEAVY BUILD, 18 Dec 2026: his left hand cupped under the chase instead, so from behind
+    // that arm passes behind his trunk and never shows beside his head, and from in front it hangs down his side; his right
+    // elbow carried back and out (re -25), so from behind his upper arm is seen along its length; his right fist a little more
+    // across him and lower (rhy 7.3, rhz -21), so from behind it is wholly behind the breech, never a sliver.)
+    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.5 + GUN_OUT, rhy: BRUTE_KIND === 'brute' ? 6.0 : 7.3, rhz: BRUTE_KIND === 'brute' ? -19.7 : -21, re: BRUTE_KIND === 'brute' ? 0 : -25 },
+    bearer: 'R', bear: { kind: 'spade' }, other: BRUTE_KIND === 'brute' ? { kind: 'loop' } : { kind: 'cradle', s: 18 }, aim: [0.93, 0.1, -0.18],
   },
 ];
 
@@ -468,6 +473,11 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   for (const A of [AL, AR]) {
     const piece = A === AL ? 'armL' : 'armR';
     sc.ell(skin, piece, add(A.shd, add(mul(u, -0.2), mul(A.uo, 1.2))), [mul(f, 3.6 * MU), mul(A.dOut, 3.4 * MU), mul(A.dUp, 3.5 * MU)], 1.2, { tag: 'delt' });
+    if (BRUTE_KIND !== 'brute') {
+      // THE BACK OF HIS SHOULDER (the heavy build, 18 Dec 2026): a strongman's shoulder is as deep as his trunk, so from behind
+      // it stands as a round ball of muscle at the top of his arm, not lost in his back
+      sc.ell(skin, piece, add(A.shd, add(mul(f, -5), add(mul(u, 0.2), mul(A.uo, 0.6)))), [mul(f, 3.6 * MU), mul(A.dOut, 3.2 * MU), mul(A.dUp, 3.4 * MU)], 1.2, { tag: 'delt' });
+    }
     sc.cone(skin, piece, A.shd, A.el, 3.1 * MU, 2.35 * MU, 1.4, { tag: 'upper' });
     sc.ell(skin, piece, add(lerp3(A.shd, A.el, 0.54), mul(A.ufr, 1.25 * MU)), [mul(A.ud, 3.5 * MU), mul(A.uo, 2.55 * MU), mul(A.ufr, 2.5 * MU)], 0.9, { tag: 'bicep' });
     sc.ell(skin, piece, add(lerp3(A.shd, A.el, 0.42), mul(A.ufr, -1.0 * MU)), [mul(A.ud, 3.8 * MU), mul(A.uo, 2.45 * MU), mul(A.ufr, 2.35 * MU)], 0.9, { tag: 'tricep' });
