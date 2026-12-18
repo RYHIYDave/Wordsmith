@@ -1969,6 +1969,120 @@ function tapAt(t: number): Moment {
   };
 }
 
+/**
+ * THE RELOAD, after the sixth (his pick: "a flashy reload that sparks a nova"): both wands drawn in and whirled at his sides,
+ * twice round, as he whirls the one when he stands; snapped up crossed over his hat and CLACKED; he sinks on his knees with
+ * the clack and a NOVA of cyan rings out along the floor round him, twice; then the wands come down and out to his hips.
+ * His fists never let go (Movement 10): each ring is made by his arm stirring a circle, the wand never far off his forearm.
+ */
+const RL = { in: 0.18, whirl: 0.72, up: 0.92, clack: 0.96, dip: 1.12, down: 1.45 };
+const RELOAD_LONG = 1.6;
+/** The far hand's whirl: the near one's (spinAt) seen in a mirror. */
+const mirror = (v: V3): V3 => [v[0], -v[1], v[2]];
+/** Over his hat: each fist straight up from its shoulder and a little in, the wands leaning in so that they cross above. */
+const overH = (side: 1 | -1): V3 => [1.6 * T, -side * 2.2 * T, ARM_L * 0.9];
+const overAim = (side: 1 | -1): Dir => [0.12, -side * 0.55, 1];
+function reloadAt(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  // (his weight back over his rear foot as he whirls, then down on both with the clack, and up)
+  const back = rise(t, 0.05, RL.in + 0.1) * (1 - rise(t, RL.up, RL.clack));
+  const dip = rise(t, RL.clack - 0.02, RL.clack + 0.06) * (1 - rise(t, RL.dip, RL.down + 0.1));
+  pose.px = (FIGHT.px as number) - 0.8 * T * back;
+  pose.pz = (FIGHT.pz as number) - 2.6 * T * dip + 0.4 * T * rise(t, RL.whirl, RL.up) * (1 - dip);
+  pose.pitch = 4 + 7 * dip - 4 * rise(t, RL.whirl, RL.up) * (1 - dip);
+  pose.faceUp = 4 + 14 * rise(t, RL.whirl - 0.08, RL.up) * (1 - rise(t, RL.clack + 0.05, RL.dip + 0.1));
+  pose.lk = 14 + 10 * dip;
+  pose.rk = -12 - 10 * dip;
+  pose.lhIn = 0;
+  pose.rhIn = 0;
+  const s0 = spinAt(0);
+  const hand = (side: 1 | -1): { h: V3; e: number; aim: (c: Ctx) => V3; phi: number | null } => {
+    const ready = readyH(side);
+    const sp = (phi: number) => {
+      const q = spinAt(phi);
+      return side < 0 ? q : { h: mirror(q.h), aim: mirror(q.aim), re: q.re };
+    };
+    const start = sp(0);
+    if (t < RL.in) {
+      const u = ease(t / RL.in);
+      return { h: lerp3(ready, start.h, u), e: 30 + (start.re - 30) * u, aim: (c) => slerp(readyAim(side)(c), inChest(c, start.aim as unknown as Dir), u), phi: null };
+    }
+    if (t < RL.whirl) {
+      const u = (t - RL.in) / (RL.whirl - RL.in);
+      const k = 0.5 * u + 0.5 * ease(u);
+      // (the far wand a quarter turn behind the near one: the two rings go round one after the other)
+      const phi = -2 * Math.PI * 2 * k - (side > 0 ? Math.PI / 2 * Math.sin(Math.PI * u) : 0);
+      const q = sp(phi);
+      return { h: q.h, e: q.re, aim: (c) => inChest(c, q.aim as unknown as Dir), phi };
+    }
+    if (t < RL.dip) {
+      const u = ease((t - RL.whirl) / (RL.up - RL.whirl));
+      const end = sp(-2 * Math.PI * 2);
+      return { h: lerp3(end.h, overH(side), u), e: end.re + (70 - end.re) * u, aim: (c) => slerp(inChest(c, end.aim as unknown as Dir), inChest(c, overAim(side)), u), phi: null };
+    }
+    const u = ease((t - RL.dip) / (RL.down - RL.dip));
+    // (down and out to his hips, round in front of him: not through his hat)
+    const ctl: V3 = [9 * T, side * 6 * T, 4 * T];
+    const h = add(add(mul(overH(side), (1 - u) * (1 - u)), mul(ctl, 2 * u * (1 - u))), mul(ready, u * u));
+    return { h, e: 70 + (30 - 70) * u, aim: (c) => slerp(inChest(c, overAim(side)), readyAim(side)(c), u), phi: null };
+  };
+  void s0;
+  const L = hand(1);
+  const R = hand(-1);
+  [pose.lhx, pose.lhy, pose.lhz] = L.h;
+  pose.le = L.e;
+  [pose.rhx, pose.rhy, pose.rhz] = R.h;
+  pose.re = R.e;
+  const whirling = t >= RL.in && t < RL.whirl;
+  const gust = rise(t, RL.in, RL.whirl) * (1 - rise(t, RL.dip, RELOAD_LONG));
+  const blast = rise(t, RL.clack, RL.clack + 0.08) * (1 - rise(t, RL.dip, RELOAD_LONG));
+  const flut = Math.sin(t * 2 * Math.PI * 3.1) * 0.6 * gust;
+  // (the coat flung out round him by the nova, settling)
+  const sw: V3 = [(-2.2 - flut) * gust * T - 2.5 * T * blast, (1.6 + flut) * gust * T, (3.4 + flut) * gust * T + 7.5 * T * blast];
+  return {
+    pose, aimL: (c) => L.aim(c), aimR: (c) => R.aim(c), sway: sw,
+    orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4 + 2 * Math.PI * 2 * rise(t, RL.in, RL.whirl), capR: whirling ? 45 : 62,
+    fx: (c, at) => {
+      // THE ARCS OF LIGHT behind both whirling muzzles
+      if (whirling) {
+        for (let j = 1; j <= 10; j++) {
+          const tt = t - j * FR * 0.12;
+          if (tt < RL.in) break;
+          for (const side of [1, -1] as const) {
+            const q = reloadAt(tt);
+            const tip = tipOf(q.pose, side < 0, side > 0 ? q.aimL : q.aimR);
+            spark(c, tip, Math.max(0.34, 0.8 - j * 0.045), j % 3 === 1 ? 2.6 : 0, 0.32);
+          }
+        }
+      }
+      // THE CLACK: a flash where the wands cross over his hat, bolts jumping off it
+      const f = Math.round(t / FR);
+      if (t >= RL.clack - 1e-6 && t < RL.clack + 4 * FR) {
+        const k = (t - RL.clack) / (4 * FR);
+        const mid = add(lerp3(at.tipL, at.tipR, 0.5), [0, 0, -2.5]);
+        spark(c, mid, 1.8 - 0.9 * k, 10 - 4 * k, 0.8);
+        for (let i = 0; i < 3; i++) bolt(c, mid, add(mid, [5 * rnd(f, i), 5 * rnd(f, i + 3), 3 + 4 * Math.abs(rnd(f, i + 6))]), f * 5 + i, 4, 0.8);
+      }
+      // THE NOVA: two rings of cyan running out along the floor round him from his feet, thinning as they go; sparks thrown up off them
+      const { s } = c.w;
+      const ctr: V3 = [(s.ankleL[0] + s.ankleR[0]) / 2, (s.ankleL[1] + s.ankleR[1]) / 2, 0.4];
+      for (const [delay, reach] of [[0, 30], [0.1, 22]] as const) {
+        const age = t - RL.clack - delay;
+        if (age < 0 || age > 0.45) continue;
+        const k = age / 0.45;
+        const r = 3 + reach * ease(Math.min(1, k * 1.3));
+        const nN = 22;
+        for (let i = 0; i < nN; i++) {
+          const a = (i / nN) * 2 * Math.PI + delay * 7;
+          const p: V3 = [ctr[0] + Math.cos(a) * r, ctr[1] + Math.sin(a) * r, 0.4 + 0.6 * k];
+          spark(c, p, 0.75 * (1 - k) + 0.3, i % 3 === 0 && k < 0.7 ? 3.2 : 0, 0.42 * (1 - k));
+          if (i % 4 === 0 && k > 0.1) spark(c, add(p, [0, 0, 2 + 6 * k]), 0.36, 0, 0.3);
+        }
+      }
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // THE FRAMES
 
@@ -2049,6 +2163,8 @@ function main(): void {
   if (what.includes('rest')) film('rest', 1, idleAt);
   // (its eight: before, each of the six as it fires, the kick of the last, settled)
   if (what.includes('tap')) film('tap', Math.round(TAP_LONG / FR), tapAt, 0, [0, 2, 8, 14, 20, 26, 33, 41]);
+  // (its eight: drawn in, whirling, whirling, up, the clack, the nova out, the nova wide, home)
+  if (what.includes('reload')) film('reload', Math.round(RELOAD_LONG / FR), reloadAt, 0, [3, 10, 17, 26, 29, 32, 36, 47]);
   // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
   if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));
   if (what.includes('brawler')) {
