@@ -248,7 +248,43 @@ def main():
         save_gif(game_film("run", "run", "SPELLSLINGER BY THE BRAWLER: RUNNING", n=84, lanes=(run_carry, run_carry),
                            sub="game size and speed (4.6 tiles/s), shown 3x"),
                  os.path.join(dest, "spellslinger_run_game.gif"))
-    print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler")))
+    def sheet(kind, title, picks, path):
+        """Eight frames of a move, facing you above and from behind below, each with its number and its moment."""
+        S = 3
+        bw, bh = (box[2] - box[0]) * S, (box[3] - box[1]) * S
+        strip = Image.new("RGBA", (len(picks) * (bw + 8) + 12, 2 * bh + 80), BG)
+        d = ImageDraw.Draw(strip)
+        d.text((12, 8), title, font=sm, fill=TEXT)
+        for k, i in enumerate(picks):
+            for r, view in enumerate(["front", "back"]):
+                panel = Image.new("RGBA", (W, H), BG)
+                panel.alpha_composite(shadow((W, H), ax, ay, 12, 3.5, 0.55))
+                panel.alpha_composite(fig(kind, view, i))
+                strip.alpha_composite(panel.crop(box).resize((bw, bh), Image.NEAREST), (12 + k * (bw + 8), 32 + r * (bh + 4)))
+            d.text((16 + k * (bw + 8), 36 + 2 * bh + 6), "%d  (%.2f s)" % (i + 1, i / 30), font=sm, fill=NUM)
+        strip.convert("RGB").save(path)
+
+    # HIS FIGHTING: each move a film facing you and from behind, a film at the game's size on floor 1 by the Brawler standing,
+    # and eight of its frames
+    MOVES = {
+        "tap": ("TAP: SIX SPELL-SHOTS", "left wand, right wand, six times; a fifth of a second a shot, 30 frames a second"),
+        "reload": ("THE RELOAD: THE NOVA", "after the sixth: both wands whirled, clacked over his head, a nova round him"),
+        "fan": ("HOLD: FANNING THE HAMMER", "the near wand at his hip, the far hand fanning it: a burst at all before him"),
+        "roll": ("SWIPE: THE QUICK-DRAW ROLL", "a dive and a roll, up on one knee with both wands out"),
+    }
+    for kind, (title, sub) in MOVES.items():
+        if kind not in meta:
+            continue
+        n = meta[kind]["n"]
+        save_gif(views_film(kind, "SPELLSLINGER 25-05: " + title, sub), os.path.join(dest, "spellslinger_%s.gif" % kind))
+        save_gif(game_film(kind, "idle", "SPELLSLINGER BY THE BRAWLER: " + title.split(":")[0], n=n), os.path.join(dest, "spellslinger_%s_game.gif" % kind))
+        picks = sorted(set(int(round(x)) for x in np.linspace(0, n - 1, 8)))
+        if "picks" in meta[kind]:
+            picks = meta[kind]["picks"]
+        sheet(kind, "SPELLSLINGER 25-05 %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind))
+        clips = [c for f in meta[kind]["frames"] for c in (f.get("clips") or [])]
+        print(kind, "frames", n, "grip", meta[kind]["grip"], "clips", (max(clips, key=lambda c: c[1]) if clips else "none"), len(clips))
+    print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler", "tap", "reload", "fan", "roll")))
 
 
 if __name__ == "__main__":

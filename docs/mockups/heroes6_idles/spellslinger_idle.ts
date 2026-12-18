@@ -1849,6 +1849,127 @@ function runAt(t: number): Moment {
 
 
 // ---------------------------------------------------------------------------------------------
+// HIS FIGHTING (his pick: "Six spell-shots, then reload (Recommended)"; TAP a quick spell-bullet from alternating wands, six
+// shots, then a flashy reload that sparks a nova; HOLD fan the hammer, a burst at everything in front; SWIPE a quick-draw roll).
+// Moved as a gunslinger's dance: his weight goes to the side that fires, his hips turn with each shot, his feet stay planted
+// and grip the floor between the shots (Movement 8).
+
+/** The shooting stance: square to what is before him, low on soft knees, his left foot a little ahead. */
+const FIGHT: Partial<Bones> = {
+  yaw: -8, twist: 0, bend: 2, side: 0, hunch: SS_HUNCH, shrug: 0.05,
+  faceTurn: -2, faceUp: 4, faceTilt: 0,
+  px: 0.4 * T, py: 0, pz: -1.8 * T, roll: 0, pitch: 4,
+  lfx: 3.2 * T, lfy: 1.6 * T, lft: 10, lk: 14, rfx: -2.8 * T, rfy: -1.4 * T, rft: -12, rk: -12,
+};
+const ARM_L = SS_B.upperArm + SS_B.foreArm;
+/** A hand ready at his hip, the muzzle before him (as he walks); `side` 1 his left hand, -1 his right. */
+const readyH = (side: 1 | -1): V3 => [5.2 * T, side * 6.4 * T, -ARM_L * 0.86 * (side > 0 ? 0.7 : 0.62)];
+/** A hand thrown out at what is before him, at his shoulder's height, a little in toward his middle. */
+const aimedH = (side: 1 | -1): V3 => [ARM_L * 0.86, -side * 1.6 * T, 0.5 * T];
+const readyAim = (side: 1 | -1) => (c: Ctx): V3 => norm(add(mul(c.f, 0.9), add(mul(c.l, side > 0 ? 0.34 : 0.12), mul(c.u, side > 0 ? -0.22 : -0.1))));
+/** The way a fired muzzle points: straight out before him, a little in toward his middle; tipped up by `kick`. */
+const shotAim = (side: 1 | -1, kick: number) => (c: Ctx): V3 => norm(add(mul(c.f, 1), add(mul(c.l, -side * 0.06), mul(c.u, 0.05 + 0.55 * kick))));
+
+/** TAP: six spell-bullets, his left wand and then his right, a fifth of a second each, and a breath to settle. */
+const SHOT = 0.2;
+const SHOTS = 6;
+const TAP_LONG = SHOTS * SHOT + 0.2;
+/** Of a shot (u 0 to 1): the arm thrown out by a third, the shot at the third, the kick up to the half, then home. */
+const FIRE_U = 1 / 3;
+function shotArm(side: 1 | -1, t: number): { h: V3; e: number; kick: number; aimed: number; fired: number } {
+  let h = readyH(side);
+  let e = 30;
+  let kick = 0;
+  let aimed = 0;
+  let fired = -1;
+  for (let s = 0; s < SHOTS; s++) {
+    if ((s % 2 === 0 ? 1 : -1) !== side) continue;
+    const u = (t - s * SHOT) / SHOT;
+    if (u < 0 || u >= 1) continue;
+    const up = ease(u / FIRE_U);
+    const k = u < FIRE_U ? 0 : u < 0.5 ? ease((u - FIRE_U) / (0.5 - FIRE_U)) : 1 - ease((u - 0.5) / 0.5);
+    const home = u < 0.5 ? 0 : ease((u - 0.5) / 0.5);
+    const out = add(aimedH(side), [-2.4 * T * k, 0, 1.8 * T * k]);
+    h = lerp3(lerp3(readyH(side), out, up), readyH(side), home);
+    e = 30 + (8 - 30) * up * (1 - home);
+    kick = k;
+    aimed = up * (1 - home);
+    fired = s;
+  }
+  return { h, e, kick, aimed, fired };
+}
+/** Where a bullet fired at shot `s` is `age` seconds after: from the muzzle as it fired, straight out, fast. */
+const BULLET_SPEED = 260;
+function tapAt(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  // HIS WEIGHT GOES TO THE SIDE THAT FIRES, the hips and chest turned with it, a dancer's sway between the shots
+  const n = Math.min(SHOTS - 1, Math.floor(t / SHOT));
+  const sideNow = n % 2 === 0 ? 1 : -1;
+  const u = Math.min(1, (t - n * SHOT) / SHOT);
+  const settle = rise(t, SHOTS * SHOT - 0.05, TAP_LONG);
+  // (a smooth sway: toward the firing side at each shot, through the middle between them)
+  const sway = Math.cos(Math.PI * (t / SHOT)) * (1 - settle);
+  pose.py = 1.0 * T * sway;
+  pose.roll = -3.5 * sway;
+  pose.twist = -9 * sway;
+  pose.yaw = (FIGHT.yaw as number) - 3 * sway;
+  pose.faceTurn = -2 + 6 * sway;
+  pose.pz = (FIGHT.pz as number) - 0.3 * T * Math.abs(Math.sin(Math.PI * (t / SHOT)));
+  const L = shotArm(1, t);
+  const R = shotArm(-1, t);
+  pose.lhIn = 1;
+  [pose.lhx, pose.lhy, pose.lhz] = L.h;
+  pose.le = L.e;
+  pose.rhIn = 1;
+  [pose.rhx, pose.rhy, pose.rhz] = R.h;
+  pose.re = R.e;
+  const aimOf = (side: 1 | -1, a: { kick: number; aimed: number }) => (c: Ctx): V3 => slerp(readyAim(side)(c), shotAim(side, a.kick)(c), a.aimed);
+  const aimL = aimOf(1, L);
+  const aimR = aimOf(-1, R);
+  // (the coat kicked by each shot, a beat behind)
+  const sw: V3 = [-1.2 * T - 0.8 * T * Math.max(L.kick, R.kick), 1.6 * T * sway, 0.6 * T];
+  void sideNow;
+  void u;
+  return {
+    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    fx: (c, at) => {
+      for (let s = 0; s < SHOTS; s++) {
+        const side: 1 | -1 = s % 2 === 0 ? 1 : -1;
+        const tf = s * SHOT + FIRE_U * SHOT;
+        const age = t - tf;
+        if (age < -1e-6 || age > 0.12) continue;
+        // the muzzle as it fired (where the bullet leaves from, and which way)
+        const pf = tapAt(tf).pose;
+        const tip = tipOf(pf, side < 0, side > 0 ? aimOf(1, shotArm(1, tf)) : aimOf(-1, shotArm(-1, tf)));
+        const sh = solve(SS_B, { ...standing(SS_B), ...pf } as Posed);
+        const fr = { f: sh.chest[0], l: sh.chest[1], u: sh.chest[2] } as unknown as Ctx;
+        const dir = shotAim(side, 0)(fr);
+        // THE FLASH at the muzzle: a burst of cyan and a ring of the wand's runes thrown off it, the first two frames
+        if (age < 2 * FR - 1e-6) {
+          const k = age / (2 * FR);
+          const now = side > 0 ? at.tipL : at.tipR;
+          spark(c, add(now, mul(dir, 1.2)), 1.5 - 0.6 * k, 8 - 3 * k, 0.75);
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * 2 * Math.PI + s;
+            const side2 = norm(cross(dir, [0, 0, 1]));
+            const up2 = norm(cross(side2, dir));
+            const r = 1.6 + 2.2 * k;
+            spark(c, add(add(now, mul(dir, 1.6 + k)), add(mul(side2, Math.cos(a) * r), mul(up2, Math.sin(a) * r))), 0.36, 0, 0.3);
+          }
+        }
+        // THE BULLET: a bolt of cyan with a tail, straight out, too fast to follow for more than a few frames
+        const d = 3 + BULLET_SPEED * age;
+        for (let j = 0; j < 5; j++) {
+          const p = add(tip, mul(dir, d - j * 2.6));
+          if (d - j * 2.6 < 2) continue;
+          spark(c, p, 0.9 - j * 0.12, j === 0 ? 4 : 0, 0.55);
+        }
+      }
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
 // THE FRAMES
 
 function main(): void {
@@ -1900,7 +2021,7 @@ function main(): void {
     }
     return +worst.toFixed(3);
   };
-  const film = (name: string, n: number, at: (t: number) => Moment, carry = 0): void => {
+  const film = (name: string, n: number, at: (t: number) => Moment, carry = 0, picks: number[] | null = null): void => {
     const frames: unknown[] = [];
     for (let i = 0; i < n; i++) {
       const t = i * FR;
@@ -1920,12 +2041,14 @@ function main(): void {
     }
     const grip = gripOf(n, at, carry);
     console.log(name, 'grip (most a foot slides while down, units):', grip);
-    meta[name] = { n, frames, carry, grip };
+    meta[name] = picks ? { n, frames, carry, grip, picks } : { n, frames, carry, grip };
   };
   if (what.includes('idle')) film('idle', Math.round(IDLE_LONG / FR), idleAt);
   if (what.includes('walk')) film('walk', Math.round(WALK_ROUND / FR), walkAt, WALK_CARRY);
   if (what.includes('run')) film('run', Math.round(RUN_LONG / FR), runAt, RUN_CARRY);
   if (what.includes('rest')) film('rest', 1, idleAt);
+  // (its eight: before, each of the six as it fires, the kick of the last, settled)
+  if (what.includes('tap')) film('tap', Math.round(TAP_LONG / FR), tapAt, 0, [0, 2, 8, 14, 20, 26, 33, 41]);
   // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
   if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));
   if (what.includes('brawler')) {
