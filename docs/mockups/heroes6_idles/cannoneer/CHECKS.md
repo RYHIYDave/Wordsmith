@@ -1,5 +1,54 @@
 # The Cannoneer: every rule, every film (18 Dec 2026)
 
+## Squared, and from behind again (18 Dec, late night; the dispatcher's YES to the square stance)
+
+Pictures: `cannoneer_massive.png` (the same rows, columns, places and sizes as before; "before" is the last look),
+`closeups/from_behind_8x.png` (the whole figure from behind at the game's size, twice and eight times, before and now; the
+near shoulder; the far shoulder), `closeups/clipping_8x_three_views.png` (the clipping look, all three views).
+
+What changed (`sculpt_cannoneer.ts`, the standing figures only):
+- **His stance squared**: yaw -8, as the films' stance is (it was -25). The views are as they were (facing you, turned, from
+  behind); he is not turned in them.
+- **His near arm** (`HANG_R`): it hangs as his arm with the gun in it does, near straight (bent 3.5 degrees, the elbow 1.4
+  ahead of the shoulder), held out from his side over his lats: the fist 3.5 ahead, 19 down, 10 out. The fist 8 ahead had
+  thrown his forearm across the picture from behind, and with the square stance the elbow went 2.5 behind the shoulder.
+- **The back of the tank top recut** round each shoulder: behind, a strap over the muscle between neck and shoulder, the back
+  of the shoulder and the outer shoulder blade bare, the cloth's edge a curve inside the shoulder. Only behind the line
+  through his shoulders. Its front is as it was: of the vest's front, 0 pixels change in any view; the recut itself moves 1 px
+  in each front view (the back of the strap seen over his shoulder) and 33 from behind.
+- Kept: his size (83 tall facing you, 85 turned, 83 from behind, as before), his legs and seat, his head, the gun in one hand
+  held as before (its direction the same to the hundredth), the far arm as it was. The shoulders' joints were not moved:
+  moving them back and out was tried (it lowered the shoulder from behind and did not help), and so was raising them.
+- In all, against the last look: 1,433 to 1,442 px change in each "no gun" figure facing you or turned, 1,828 to 1,898 in
+  each "gun in one hand" one (the stance), 1,298 and 1,686 from behind.
+
+From behind, looked at the game's size, twice and eight times:
+- **It reads as a huge man seen from behind and a little from his right: YES.** The back of his cap and head, his striped
+  back, his near arm down the right edge of his outline from shoulder to fist, his far shoulder at the upper left. Of the
+  upper body his striped back is the biggest piece (vest 341 px, his near arm 328, bare back 58, at the game's size); his
+  trousers and boots, his whole lower half, are bigger (772).
+- **His near arm down the right edge, one arm: YES.** Shoulder, upper arm, elbow, forearm, fist, in one line. Measured: no
+  stripe pixel lies right of it between the top of the shoulder and the elbow (0 px, both figures).
+- **Skin round the top of the near arm, the strap inside it: YES**, behind and over the back of the shoulder. Not mended:
+  above the shoulder, past it, a little of the vest's FRONT still shows at the top right of his outline (the front of his
+  chest, which lies further from the eye and so is drawn higher). Cutting it away would change the vest's front, which is
+  to stay as it is.
+- **His far shoulder: a bare round at the upper left: YES.**
+
+Every rule, all three views, both figures (no gun; the gun in one hand):
+
+| Rule | Facing you | Turned | From behind | How |
+| --- | --- | --- | --- | --- |
+| Heroes 6, clean bodies (the clipping look at 8x) | PASS | PASS | PASS | Looked at 15 places (5 a view); measured (`tools/heroes6_cannoneer_clip.ts`, which now knows the new back opening as meant): skin through the vest 0, vest adrift 0, holes 0, arm into trunk 0, arm into head 0, gun into him 0. With the gun in his hand, the arm that holds it clears it by 4.1, the other by 35.3. |
+| Heroes 7, truly turned | PASS | PASS | PASS | The one figure turned for real in each view, the gun in the same right hand, the light from the upper left. |
+| Movement 10, real fists and wrists | PASS | PASS | PASS | The fists as they were; the gun's loop in the right fist; arms bend only at the elbow, the real way (right 3.5 degrees, left 70.9), no limb stretched (upper arm 10.47, forearm 10.75 in all). |
+| Movement 11, held the natural way, nothing turned to the player | PASS | PASS | PASS | The gun hangs from his fist by its loop, muzzle forward and down; its bore lies 62, 70 and 135 degrees off the line to the eye. |
+| The look: the same massive man, no wing, no arm bent behind him, both shoulders bare | PASS | PASS | PASS | Looked at: the same build and size; the near arm hangs out from his side, not raised; the near elbow ahead of the shoulder; both shoulders bare in every view. |
+| Pixels 1, crisp | PASS | PASS | PASS | Measured: alpha only 0, 110 (the cyan edge) and 255. |
+| Colour 3, only cyan glows | PASS | PASS | PASS | Measured: the only bright red is his cap (#d43a36); no pink, no gold. |
+
+The clipping look: 15 places, 15 pass. The films are not made again (not asked).
+
 ## From behind, the standing picture (18 Dec, night; the dispatcher's look at 8x of `cannoneer_massive.png`, row 3)
 
 Close-ups at 8x, before and now, each with its line: `closeups/from_behind_8x.png`.

@@ -111,7 +111,7 @@ export function clipOf(hold: Parameters<typeof sculptBrute>[0], turn: number): C
     };
   });
   const dr = draw(sc, 'front', BRUTE_CANVAS.ax, BRUTE_CANVAS.ay, BRUTE_CANVAS, undefined, null);
-  const carves = sc.prims.filter((p) => p.carve && (p.tag === 'scoop' || p.tag === 'armhole'));
+  const carves = sc.prims.filter((p) => p.carve && (p.tag === 'scoop' || p.tag === 'armhole' || p.tag === 'backcut'));
   const hem = sc.prims.find((p) => p.tag === 'shirt')!.cuts![0];
   const inside = (cut: { n: V3; o: number }, p: V3): boolean => cut.n[0] * p[0] + cut.n[1] * p[1] + cut.n[2] * p[2] <= cut.o;
   let skin = 0;

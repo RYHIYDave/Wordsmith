@@ -249,8 +249,8 @@ export const CANNON_HOLDS: CannonHold[] = [
  * HIS STANDING POSE, THE MASSIVE BUILD (18 Dec 2026). The owner, of the build crouched over the gun: “Jesus that's bad”; what
  * he asked for: “Like just a massive dude”, a huge man standing upright and square. So he stands as a strongman waiting for his
  * lift: legs near straight, feet about as wide as his shoulders, no crouch, no twist, shoulders level. Facing down-right as
- * the heroes do, his chest turned 20 more toward us (yaw -25), so his far shoulder is drawn no higher than his mouth (the
- * camera draws what is further from it higher up); drawn turned 20 more, he faces us square. His shoulders' points sit low
+ * the heroes do, his chest turned 8 more toward us (yaw -8: SQUARED, 18 Dec 2026, the dispatcher's YES, as the films' stance
+ * is; at yaw -25, from behind his near shoulder sat in the middle of his outline). His shoulders' points sit low
  * (the build's drop 12 times a man's) and great traps carry the height from them to under his ears. His feet set square
  * under his turned hips (the feet are placed on the floor's own axes: turned with him here, 25), toes a little out, so facing
  * you both boots stand on one floor line. His chin up a little and his cap's brim tipped up at the front, so his face reads at
@@ -259,7 +259,7 @@ export const CANNON_HOLDS: CannonHold[] = [
  * no gun (`free`), the gun on his shoulder like a log (`log`), the gun hanging in one hand by its loop (`hang`).
  */
 const UPRIGHT: Partial<Bones> = {
-  pz: 0, yaw: -25, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 16,
+  pz: 0, yaw: -8, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 16,
   lfx: 2.8, lfy: 0.6, lft: -13, lk: 6,
   rfx: -2.8, rfy: -0.6, rft: -37, rk: -6,
 };
@@ -267,8 +267,11 @@ const UPRIGHT: Partial<Bones> = {
 const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 4.5, lhz: -22.5 * 0.72, le: 10 };
 // (his near arm, the right, HANGS: the elbow under his shoulder, a little out from his side, the fist carried a little ahead of
 // it. With the fist 4 ahead the elbow was thrown 3.8 back, and from behind the arm read as bent behind him, a V, its elbow
-// over the middle of his back: the dispatcher's look of 18 Dec. The fist now 8 ahead: the elbow 0.5 behind the shoulder.)
-const HANG_R = { rhIn: 0 as const, rhx: 8, rhy: -4.5, rhz: -22.5 * 0.72, re: -10 };
+// over the middle of his back: the dispatcher's look of 18 Dec. SQUARED (yaw -8, 18 Dec), the fist 8 ahead threw his forearm
+// out across the picture from behind, and 16 down left its elbow 2.5 behind his shoulder; now it hangs as his arm does with
+// the gun in it, near straight (bent 3.5 degrees, the elbow 1.4 ahead of the shoulder): 3.5 ahead, 19 down and held out from his side
+// over his lats, so from behind it runs down the right edge of his outline, shoulder, upper arm, elbow, forearm, fist.)
+const HANG_R = { rhIn: 0 as const, rhx: 3.5, rhy: -10, rhz: -19, re: -10 };
 export const MASSIVE_HOLDS: CannonHold[] = [
   { id: 'free', name: 'no gun', line: 'Standing square, arms hanging out from his sides.', bones: { ...UPRIGHT, ...HANG_L, ...HANG_R }, bearer: 'R', bear: { kind: 'free' }, other: { kind: 'free' }, aim: [1, 0, 0] },
   // (FORE-AND-AFT, as a man carries a log: the owner, 18 Dec 2026, 12:51 Eastern by the dispatcher's account, “I think you
@@ -647,6 +650,14 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
         const k = BRUTE_KIND === 'brute' ? 1 : 1.6;
         const i0 = BRUTE_KIND === 'brute' ? -0.6 : 1.8;
         sc.ell(shirtM, 'torso', add(shd, add(mul(inw, i0), mul(ru, -1.2))), [mul(rf, 4.6 * k), mul(inw, 3.6 * k), mul(ru, 5.6 * k)], 0.6, { tag: 'armhole', carve: true });
+      }
+      if (BRUTE_KIND !== 'brute') {
+        // ITS BACK CUT AWAY ROUND THE SHOULDER (the dispatcher's look from behind, 18 Dec 2026): behind, the vest is a strap
+        // over the muscle between his neck and his shoulder, and the back of his shoulder and the outer part of his shoulder
+        // blade are bare, the cloth's edge a curve well inside the shoulder; so from behind there is skin round the top of his
+        // arm. Only behind the line through his shoulders: the vest's front is as it was.
+        const bc = add(shd, add(mul(inw, 1.5), add(mul(rf, -5.5), mul(ru, 2.5))));
+        sc.ell(shirtM, 'torso', bc, [mul(inw, 4.5), mul(rf, 7), mul(ru, 6)], 0.6, { tag: 'backcut', carve: true, cuts: [{ n: rf, o: dot(shd, rf) }] });
       }
     }
   }
