@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**PASSES EVERY RULE at 3adb3f5b** (the maker's newest, `design/heroes6-cannoneer-bigger`), every rule a stance, walk and run can show; attacks are not in these films. At 6d5b87e2 I counted 1 fault (3 px of vest in the run); his maker's answer is accepted below. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
+**FAILS at 502687c3: 2 faults, both from behind** (his maker's newest, which fails them himself): his arms read as coming out of his back and his head, and his right hand is hidden. From in front he passes. At 3adb3f5b I passed him, wrongly: the same fault was there, and I had first reported it and then withdrawn it. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -158,3 +158,21 @@ At 3adb3f5b I painted every frame again and ran his clip tool myself: skin throu
 arm into the trunk 0.00, arm into the head 0.00, the gun into him 0.00, in every frame of all six films (the vest
 "adrift" 3 px as above). His checks: feet 0.11 walking, 0.17 running; arms clear of the gun. Nothing new broke that I
 found. His own full table is `docs/mockups/heroes6_idles/cannoneer/CHECKS.md` on his branch.
+
+## 502687c3 (hands to the ruling; his maker fails his back views)
+
+His maker now fails every film from behind, by eye. **That is my first fault 1, which I withdrew on geometry, wrongly.**
+The arm is not inside the shirt by any measure, but it reads as if it were, and the owner judges by eye. Reinstated.
+
+- **1. FROM BEHIND, every frame of standing, walking and running: his near arm reads as coming out of the middle of his
+  striped back, and in the heave (standing, frames 45–50) his far arm reads as growing from the back of his head.**
+  Seen by me again at 4×: frames 47 and 49 most of all.
+  Close-up: `cannoneer/502687c3_from_behind_arms.png` (standing from behind, frames 0, 45, 47, 49, 50).
+- **2. FROM BEHIND, walking frames 10 and 14 and running frames 8 and 10: his right hand is hidden behind the gun, or a
+  sliver** (his maker measures it at 3×10 and 4×5 px running). That fails the dispatcher's ruling on hands
+  (Movement 10).
+  Close-up: `cannoneer/502687c3_walk_from_behind_hand_hidden.png` (walking from behind, frames 10, 14).
+- From in front: his hands repainted to the ruling (lit knuckle row, darker crease, the thumb apart). Passes, by his
+  maker's measure and by my look at the films.
+- His maker says it needs a new carry from behind ("turned 135 degrees it reads right"). The size is the owner's pick
+  (A, B or C, `cannoneer_sizes.png` on his branch); the films stay at 1.45 until then.

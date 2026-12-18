@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**PASSES EVERY RULE at ba137f93** (and at de580cd1, e3c8b445; my two doubtful notes are now mended too) (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 5 faults; 1c896768, 2; 784916ef, 1 (the smoke, found by her maker later); e3c8b445, none found.
+**FAILS at e035c939: 2 faults, both her hands** (by the dispatcher's ruling on hands at a hero's size; her maker fails them herself). Every other rule passes. At ba137f93 I passed her; that was before the ruling on hands.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -138,3 +138,20 @@ between her legs as one piece of cloth (running frames 13–16 from the front).
 Close-up: `templar/ba137f93_run_skirt_across.png` (all 18 running frames, from the front).
 Painted again and measured by me: pierce, 0 frames in every line; boots through the skirt, 0 of 140 frames; her checks
 all pass. Nothing new broke that I found.
+
+## e035c939 (her hands to the ruling)
+
+Her fist on the chain and her open hand are repainted to the dispatcher's ruling of 18 Dec on Movement 10 at a hero's
+size. Her maker measures every frame (`tools/heroes6_templar_hands.ts`) and still fails two points. I looked at both
+at 8×, and I agree.
+
+- **1. HER FIST, FROM BEHIND: its marks do not read.** The chain and the outline take up most of a fist about 6×8 px,
+  with only a few skin pixels inside. No knuckle row or thumb can be seen from behind.
+  Close-up: `templar/e035c939_fist_from_behind.png` (standing from behind, frames 0, 45).
+- **2. HER OPEN HAND, FROM IN FRONT: the fingers are hidden behind the ward.** At the game's size it is a pink blob
+  behind the ward's bright frame and glass, with no thumb set apart and no fingers counted.
+  Close-up: `templar/e035c939_open_hand_behind_ward.png` (standing from in front, frames 0, 30).
+  Mending it means moving the ward or making it see-through there: the owner's choice (his pick was the ward from her
+  open hand).
+- Everything else, measured again by her maker on this commit: boots 0, every pierce line 0, pixels crisp, her checks
+  pass. I did not re-run those tools at this commit, since only the hands' paint changed.
