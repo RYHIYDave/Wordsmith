@@ -60,7 +60,7 @@ func draw_air(c: CanvasItem) -> void:
 	var k: float = clampf(kit.favour / float(preload("res://scripts/heroes/gladiator_class.gd").TUNE["full"]), 0.0, 1.0)
 	var w := 24.0
 	var x := s.x - w / 2.0
-	var y := s.y - 52.0
+	var y := s.y - 60.0
 	c.draw_rect(Rect2(x * 2 - 2, y * 2 - 2, w * 2 + 4, 8), Color(0, 0, 0, 0.55))
 	var col: Color = CYAN[1]
 	if k >= 1.0:
