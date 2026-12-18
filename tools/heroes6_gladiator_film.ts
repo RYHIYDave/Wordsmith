@@ -23,7 +23,7 @@ const save = (dir: string, name: string, px: { w: number; h: number; d: Uint8Cla
 const pad = (i: number): string => String(i).padStart(3, '0');
 if (want('checks')) {
   const text: string[] = [];
-  for (const m of ['idle', 'run'] as GMove[]) {
+  for (const m of ['idle', 'run', 'tap'] as GMove[]) {
     const c = checkGladiator(m);
     text.push(`${m} (${c.frames} frames at 30 a second): ${c.ok ? 'ALL OK' : 'SOMETHING FAILS'}`, ...c.lines.map((l) => '  ' + l), '');
   }
@@ -31,7 +31,7 @@ if (want('checks')) {
   fs.writeFileSync(path.join(out, 'checks.txt'), text.join('\n'));
   console.log(text.join('\n'));
 }
-for (const m of ['idle', 'run'] as GMove[]) {
+for (const m of ['idle', 'run', 'tap'] as GMove[]) {
   if (!want(m)) continue;
   const t0 = Date.now();
   for (let f = 0; f < LONG[m]; f++) {
