@@ -1,9 +1,29 @@
 # The Gladiator's HOLD: the crowd's finisher. The art rulebook's checks, by his maker
 
-**VERDICT: every rule PASSES.** The shield is a solid disc in every frame. The ring of the cut shows at the game's size.
-The clipping look: 444 places, 444 pass.
+**VERDICT (18 Dec 2026, remade with his new guard arm): every rule PASSES but Heroes 6, which FAILS on the dispatcher's own
+measure of the sword arm against his trunk (below).** The shield is a solid disc in every frame. The ring of the cut shows at
+the game's size. The clipping look, by eye: 314 places, 314 pass.
 
-The dispatcher's three mends (on 81f585aa6), done:
+## His guard arm in the hold (the dispatcher's messages of 21:08 and 21:09 UTC)
+
+- The hold starts and ends in his guard. It now eases from and back to the new guard arm (the elbow down at his side, the
+  sword hand 4 out toward his right hip; see the stance's CHECKS.md). Only f0–f3 and f55–f59 change. Every other frame is
+  pixel for pixel the approved 8e6b553cc frame (compared, both views).
+- checkGladiator: ALL OK. The gladius comes nearest the shield at 0.34 (it was 1.35) and the sword arm nearest the trunk at
+  3.14.
+- THE SWORD ARM AGAINST HIS TRUNK, measured on the sculpt below the armpit: the measure the dispatcher set for the guard
+  and the tap (outside by 0.5 or more).
+  - The guard ends clear: f0 0.60, f55–f59 0.60–4.6.
+  - It SINKS IN in the hold's own approved poses:
+    - the wind-up, f1–f7: by up to 1.95 (f1 0.60, f2 1.44, f3 1.46, f4 1.28, f5 1.02, f6 1.23, f7 1.95);
+    - the cut, f10–f14: the forearm by up to 0.37;
+    - the wind-down, f30–f36: by up to 1.85.
+  - By eye it does not show (the sleeve hides the trunk where they meet; the clipping look passes). It still fails the
+    measure, so Heroes 6 is FAIL.
+  - NOT MENDED: these messages asked for the guard and the tap. The least swing out that clears the wind-up is 60–80
+    degrees, a wing that would undo the approved spin. Left for the dispatcher's word.
+
+The dispatcher's three mends (on 81f585aa6), still done:
 1. THE SHIELD IS NEVER AN EMPTY RING (`sculpt_crestbearer.ts`, `CrestMore.shieldBack`, the hold only).
    - Its back now has a solid inner face, a board of dark leather across the dish inside the rim.
    - Seen from its inner side it is a disc, with the rim round it and his forearm across it on its straps, his fist on the
@@ -24,8 +44,8 @@ The dispatcher's three mends (on 81f585aa6), done:
 3. THE BRAWLER STANDS OUTSIDE THE RING in the game-size film (stood 150 apart, the panel widened); the ring's marks no
    longer pass over him.
 
-The tap: the dispatcher ruled the shape on his back "NOT a fault". My mend of it (8542544fb) is taken back. The approved
-tap's body, frames and files are restored exactly as at 81f585aa6.
+The tap: its own CHECKS.md (remade with the new guard arm, and its drawn-back sword arm lifted clear of his trunk, in the
+commit before this one).
 
 ## The move
 
@@ -56,18 +76,18 @@ crosses another:
 - each knee and greave, each sandal.
 
 Taken at:
-- the hold: the wind-up, each cut frame, the freeze, the wind-down and the finish;
-- the hold's shield and left arm: every frame from f15 to f34;
-- the tap: guard, wind-up, strike, held, rip back, finish and back to guard.
+- the hold: the guard (f0), the wind-up, each cut frame, the freeze, the wind-down, the finish and back to guard (f57);
+- the hold's shield and left arm: every frame from f15 to f34.
+
+The tap's crops are now in the tap's own `clipping_8x.png`.
 
 Each crop was asked: does anything pass through anything; does each piece follow the body under it; is there any skin
 inside cloth or armour, any piece standing off him, any stray corner. Doubtful counted as failed.
 
 | | Crops | Pass |
 | --- | --- | --- |
-| HOLD, 13 places, from in front and behind | 182 | 182 |
+| HOLD, 13 places at 9 frames, from in front and behind | 234 | 234 |
 | HOLD, the shield and left arm, f15-f34, both views | 80 | 80 |
-| TAP (approved, untouched), 13 places, both views | 182 | 182 (the shape on his back ruled not a fault) |
 
 ## The table
 
@@ -79,7 +99,7 @@ inside cloth or armour, any piece standing off him, any stray corner. Doubtful c
 | Pixels 7: a soft shadow | PASS | Laid by the film. |
 | Colour 3: only cyan glows | PASS | Measured: no enemy pink. The smear is steel and cyan; the straw is paint. |
 | Heroes 1, 2, 5 | PASS | Looked at: the crest whips round with the turn, the loincloth is shaded as cloth. |
-| Heroes 6: clean bodies | PASS | Measured (checkGladiator): gladius to body 0.80, to shield 1.35; shield to body 0.88; arm 3.72. By eye, the clipping look: 444 of 444 pass; the shield a solid disc in every frame. |
+| Heroes 6: clean bodies | **FAIL** | Measured (checkGladiator): gladius to body 0.80, to shield 0.34; shield to body 0.88; arm 3.14. By eye, the clipping look: 314 of 314 pass; the shield a solid disc in every frame. On the sculpt the sword arm sinks into his trunk in the wind-up (f1–f7, up to 1.95), the cut (f10–f14, 0.37) and the wind-down (f30–f36, 1.85): see the top. |
 | Heroes 7: truly turned | PASS | He truly spins: the whole figure turns, never flipped. |
 | Movement 1: weight | PASS | He sinks 3.8 into the coil, leaps the turn, and lands sinking 2.9; the straw men are knocked over. |
 | Movement 3 / 9: wind-up, lightning strike | PASS | Wind-up 14 frames. The cut is three frames of 98° each. The ring of steel: the blade at every 2.5° of its true sweep, full width, newest white, older cyan, fading over the freeze; whole pixels; hidden by him where he is nearer the eye; never over his face, helm, crest, shield or fists. It reads at the game's size. |
