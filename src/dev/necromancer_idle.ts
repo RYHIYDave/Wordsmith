@@ -201,14 +201,17 @@ export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameV
  * face turned less toward the eye (FACE_TURN), lit from the upper left whichever way she faces (sculpt_necromancer.ts `faceFlip`).)
  * Her halo stays on her head as she turns, as all of her does. `ONE_HOLD` false: as she was (her two holds), for the pictures before.
  */
-export let HOLD_TURN = -60;
+export let HOLD_TURN = -90;
 /** (for the measures) Her blade's turn in her fist as held. */
 export function setHold(turn: number): void {
   HOLD_TURN = turn;
 }
 /** (ONE_HOLD) Her habit's turn of the scythe in her fist, as much of it as is kept: all of it (her blade lies flat now, and is
  * never edge on, whatever way it is turned). */
-export const HABIT_KEEP = 1;
+export let HABIT_KEEP = 0.5;
+export function setHabit(h: number): void {
+  HABIT_KEEP = h;
+}
 /** (ONE_HOLD) How far the scythe swings back and forward in her fist as she glides (its lean's change along her way, a beat behind
  * each surge): 0.06, of the 0.2 drawn till now. The haft is one stick in her fist (it never slides), but a swing toward and away
  * from the eye lengthens and shortens it on the screen: at 0.2 by 15%, which the second check first read as the haft sliding. */
@@ -244,7 +247,10 @@ export function setFaceTurn(t: number): void {
 }
 /** (ONE_HOLD) Her right fist held further out to her right (picture units, her haft's foot where it stood), so that her taller
  * haft leans out from her, its head clear of her face. */
-export const FIST_OUT = 8;
+export let FIST_OUT = 19;
+export function setFistOut(o: number): void {
+  FIST_OUT = o;
+}
 /** (ONE_HOLD) Her right fist held further forward (picture units), so that seen side-on from her right the haft stands before her
  * face, not across it. */
 export const FIST_FWD = 3;

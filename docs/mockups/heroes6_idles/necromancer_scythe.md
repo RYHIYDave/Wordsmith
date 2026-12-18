@@ -78,3 +78,13 @@ Made by `necromancer_turn.ts` (each side, the turn; `before` for her as she was)
   - Her open hand has slim, spread fingers whose ends show apart under the soul, and the thumb set out.
   - `necromancer_hands_x8.png`: each hand, each side, standing and gliding, where it is smallest and where most turned.
 - **Every film and sheet made again; `CHECKS.md` brought up to date.**
+
+## Fourth round, the same day (the dispatcher's look, 11:21 Eastern)
+
+- **Her face on the down-left front quarter:** mended. Her face is set straight ahead, so both front quarters show the same face: the mask band with a lit eye, and pale cheek and jaw.
+- **Side-on, one lit eye in her profile:** not done in the time.
+- **The blade on her halo:** mended. She holds the scythe further out, its blade turned further out, and her slow turn of it is half as wide (±11°).
+  - Measured in every picture of every film, on all eight sides: at least 3 pixels of air between the blade and her head and crown (`CHECKS.md` has the table).
+  - Her right arm now reaches well out, near straight.
+  - Standing, the scythe's foot is held about 3 pixels off the floor instead of on it.
+- **Her fist:** 7 to 9 pixels across, a lit knuckle ridge, a thumb mark, the haft in and out. From behind-left her body covers most of it.
