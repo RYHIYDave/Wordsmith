@@ -148,8 +148,8 @@ def main():
 
     box = (ax - 48, ay - 96, ax + 48, ay + 12)  # round his feet: every frame of both films fits in it
 
-    # (a move's figure reaches lower than a stand's: rolled or crouched, the coat on the floor before his feet)
-    mbox = (ax - 48, ay - 96, ax + 48, ay + 30)
+    # (a move's figure reaches lower and further than a stand's: rolled, crouched or lying, the coat on the floor before his feet)
+    mbox = (ax - 56, ay - 96, ax + 70, ay + 30)
 
     def views_film(kind, title, sub, box=box):
         n = meta[kind]["n"]
@@ -274,6 +274,8 @@ def main():
         "reload": ("THE RELOAD: THE NOVA", "after the sixth: both wands whirled, clacked over his head, a nova round him"),
         "fan": ("HOLD: FANNING THE HAMMER", "the near wand at his hip, the far hand fanning it: a burst at all before him"),
         "roll": ("SWIPE: THE QUICK-DRAW ROLL", "a dive and a roll, up on one knee with both wands out"),
+        "hit": ("BEING HIT", "struck from before him: thrown back onto his rear foot, and home; 0.43 s"),
+        "fall": ("FALLING", "struck, down onto his knees, and forward on his chest, the wands still in his fists; 1.4 s"),
     }
     for kind, (title, sub) in MOVES.items():
         if kind not in meta:
@@ -287,7 +289,7 @@ def main():
         sheet(kind, "SPELLSLINGER 25-05 %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind))
         clips = [c for f in meta[kind]["frames"] for c in (f.get("clips") or [])]
         print(kind, "frames", n, "grip", meta[kind]["grip"], "clips", (max(clips, key=lambda c: c[1]) if clips else "none"), len(clips))
-    print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler", "tap", "reload", "fan", "roll")))
+    print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler", "tap", "reload", "fan", "roll", "hit", "fall")))
 
 
 if __name__ == "__main__":

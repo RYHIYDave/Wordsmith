@@ -2358,6 +2358,138 @@ function rollAt(t: number): Moment {
   };
 }
 
+/**
+ * BEING HIT: struck from before him, his head snaps back and his chest with it; he rocks back onto his rear foot, his arms
+ * thrown out, the wands flung up; then he comes back down into his stance. His feet do not move. 0.43 s.
+ */
+const HIT_LONG = 13 / 30;
+function hitAt(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  // (the blow at once; back over two frames; home over the rest)
+  const k = t < 2 * FR ? ease(t / (2 * FR)) : 1 - ease((t - 2 * FR) / (HIT_LONG - 3 * FR));
+  pose.bend = 2 - 16 * k;
+  pose.pitch = 4 - 6 * k;
+  pose.px = (FIGHT.px as number) - 2.2 * T * k;
+  pose.pz = (FIGHT.pz as number) - 0.6 * T * k;
+  pose.twist = 6 * k;
+  pose.faceUp = 4 + 22 * k;
+  pose.faceTurn = -2 + 10 * k;
+  pose.faceTilt = -8 * k;
+  pose.lk = 14 + 6 * k;
+  pose.rk = -12 - 10 * k;
+  pose.lhIn = 1;
+  pose.rhIn = 1;
+  const flung = (side: 1 | -1): V3 => [2.0 * T, side * 9.6 * T, 1.2 * T];
+  [pose.lhx, pose.lhy, pose.lhz] = lerp3(readyH(1), flung(1), k);
+  [pose.rhx, pose.rhy, pose.rhz] = lerp3(readyH(-1), flung(-1), k);
+  pose.le = 30 + 25 * k;
+  pose.re = pose.le;
+  const up = (side: 1 | -1) => (c: Ctx): V3 => slerp(readyAim(side)(c), norm(add(mul(c.f, 0.2), add(mul(c.l, side * 0.5), mul(c.u, 1)))), k);
+  const sw: V3 = [2.4 * T * k - 1.2 * T, 0, 1.0 * T + 1.5 * T * k];
+  return {
+    pose, aimL: up(1), aimR: up(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    fx: (c, at) => {
+      // the runes round his muzzles shaken loose: a few of his own cyan sparks off each wand as he is struck
+      if (t < 6 * FR) {
+        const kk = t / (6 * FR);
+        for (const tip of [at.tipL, at.tipR]) {
+          for (let i = 0; i < 3; i++) {
+            const v: V3 = [rnd(i, 61) * 3, rnd(i, 62) * 3, 1.5 + Math.abs(rnd(i, 63)) * 2];
+            spark(c, add(tip, add(mul(v, 0.3 + 1.2 * kk), [0, 0, -1.5 * kk * kk])), 0.42 - 0.2 * kk, i === 0 && kk < 0.4 ? 2 : 0, 0.3);
+          }
+        }
+      }
+    },
+  };
+}
+
+/**
+ * FALLING: struck (as above), his knees give and he goes down onto them, his toes under him where his feet stood; he sways
+ * there and falls forward on his chest, his wands still in his fists out before him on the floor, his face turned to his
+ * side; his hat tipped down. The runes round the muzzles slow and stop; a last wisp of cyan curls up off them. 1.4 s.
+ */
+const FALL = { hit: 0.22, knees: 0.56, sway: 0.72, down: 1.02, still: 1.12 };
+const FALL_LONG = 1.4;
+const FALL_FROM = -16;
+function fallAt(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  const hitK = t < 2 * FR ? ease(t / (2 * FR)) : 1 - 0.5 * rise(t, 2 * FR, FALL.hit);
+  const knees = rise(t, FALL.hit - 0.04, FALL.knees);
+  const down = rise(t, FALL.sway, FALL.down);
+  const bounce = t > FALL.down ? 0.4 * T * Math.sin(Math.PI * Math.min(1, (t - FALL.down) / 0.1)) : 0;
+  // his pelvis: down onto his knees, then forward and down to the floor as he falls on his chest
+  const kneelZ = -(PELVIS_Z - SS_B.thigh * 0.92 - 1.2 * T);
+  const proneZ = 4.4 * T - PELVIS_Z;
+  pose.pz = (FIGHT.pz as number) + (kneelZ - (FIGHT.pz as number)) * knees + (proneZ - kneelZ) * down + bounce;
+  // (down on his knees his pelvis is over them, a shin's length before his feet; fallen, a thigh's length further on, the
+  // thighs on the floor and the shins along it behind)
+  const feetX = ((FIGHT.lfx as number) + (FIGHT.rfx as number)) / 2;
+  const kneelX = feetX + 0.8 * SS_B.shank;
+  const proneX = kneelX + 0.92 * SS_B.thigh;
+  pose.px = (FIGHT.px as number) - 2.0 * T * hitK * (1 - knees) + (kneelX - (FIGHT.px as number)) * knees + (proneX - kneelX) * down;
+  // (the fall laid across the middle of the picture: begun FALL_FROM back)
+  pose.px = (pose.px as number) + FALL_FROM;
+  pose.pitch = 4 - 6 * hitK * (1 - knees) + 10 * knees + 70 * down;
+  pose.bend = 2 - 14 * hitK * (1 - knees) + 6 * knees * (1 - down) + 6 * down;
+  pose.roll = 4 * Math.sin(Math.PI * rise(t, FALL.knees - 0.1, FALL.sway + 0.1)) * (1 - down);
+  pose.faceUp = 4 + 20 * hitK * (1 - knees) - 6 * knees + 40 * down;
+  pose.faceTurn = -2 + 10 * hitK * (1 - knees) - 40 * down;
+  pose.faceTilt = -8 * hitK * (1 - knees) + 12 * down;
+  // THE FEET: where they stood, their toes on the floor as his knees go down onto it (each turned round its toe: footAt)
+  for (const side of [1, -1] as const) {
+    const fx = side > 0 ? (FIGHT.lfx as number) : (FIGHT.rfx as number);
+    const fy = side > 0 ? (FIGHT.lfy as number) : (FIGHT.rfy as number);
+    const tn = side > 0 ? (FIGHT.lft as number) : (FIGHT.rft as number);
+    const p = 62 * knees;
+    const a = footAt(side, 'toe', flatAt(side, 'toe', fx + FALL_FROM, fy, tn), p, tn);
+    if (side > 0) [pose.lfx, pose.lfy, pose.lfz, pose.lfp, pose.lk] = [a.x, a.y, a.z, p, 14 + 20 * knees];
+    else [pose.rfx, pose.rfy, pose.rfz, pose.rfp, pose.rk] = [a.x, a.y, a.z, p, -12 - 22 * knees];
+  }
+  // THE ARMS: thrown out by the blow; hanging as he kneels; out before him as he goes down, on the floor beyond his head
+  pose.lhIn = 0;
+  pose.rhIn = 0;
+  const flung = (side: 1 | -1): V3 => [2.0 * T, side * 9.6 * T, 1.2 * T];
+  // (hanging out from his sides, the muzzles down and out away from his thighs)
+  const hangH = (side: 1 | -1): V3 => [3.0 * T, side * 7.6 * T, -ARM_L * 0.8];
+  const outH = (side: 1 | -1): V3 => [3.0 * T, side * 7.4 * T, ARM_L * 0.82];
+  const hand = (side: 1 | -1): V3 => {
+    const a = lerp3(readyH(side), flung(side), hitK * (1 - knees));
+    const b = lerp3(a, hangH(side), knees);
+    return lerp3(b, outH(side), down);
+  };
+  [pose.lhx, pose.lhy, pose.lhz] = hand(1);
+  [pose.rhx, pose.rhy, pose.rhz] = hand(-1);
+  pose.le = 30 + 20 * hitK * (1 - knees) - 15 * knees * (1 - down) + 30 * down;
+  pose.re = pose.le;
+  const aimOf = (side: 1 | -1) => (c: Ctx): V3 => {
+    const hit = slerp(readyAim(side)(c), norm(add(mul(c.f, 0.2), add(mul(c.l, side * 0.5), mul(c.u, 1)))), hitK * (1 - knees));
+    const hang = slerp(hit, norm(add(mul(c.f, 0.5), add(mul(c.l, side * 1.0), mul(c.u, -0.3)))), knees);
+    // (lying: along his arms, out on the floor before him)
+    return slerp(hang, norm(add(mul(c.u, 1), mul(c.l, side * 0.3))), down);
+  };
+  // (his coat's tails, which hang from his belt, laid back along his legs on the floor as he goes down: not through it)
+  const sw: V3 = [1.8 * T * hitK * (1 - knees) - 1.2 * T - 17 * T * down, 0, 1.0 * T + 11 * T * down + 2.0 * T * Math.sin(Math.PI * rise(t, FALL.sway, FALL.still))];
+  const slow = 1 - rise(t, FALL.down, FALL_LONG);
+  return {
+    pose, aimL: aimOf(1), aimR: aimOf(-1), sway: sw,
+    orbit: ((2 * Math.PI) / 5) * 4 * (FALL.down + (t - FALL.down) * slow) / IDLE_LONG, capR: 62,
+    fx: (c, at) => {
+      // a last wisp of cyan curling up off each muzzle, thinning, once he is down
+      const age = t - FALL.still;
+      if (age > 0) {
+        for (const [tip, sd] of [[at.tipL, 1], [at.tipR, 2]] as const) {
+          for (let b = 0; b < 4; b++) {
+            const a = age - b * 0.06;
+            if (a < 0 || a > 0.3) continue;
+            const kk = a / 0.3;
+            spark(c, add(tip, [rnd(b, 70 + sd) * kk, rnd(b, 72 + sd) * kk, 0.6 + 5 * kk]), 0.5 - 0.3 * kk, b === 0 ? 1.8 : 0, 0.2 * (1 - kk));
+          }
+        }
+      }
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // THE FRAMES
 
@@ -2465,6 +2597,9 @@ function main(): void {
   // (its eight: braced, the first fanned, the second, the third, the fourth, the fifth, the sixth, the smoke)
   if (what.includes('fan')) film('fan', Math.round(FAN_LONG / FR), fanAt, 0, [6, 9, 12, 16, 19, 22, 26, 32]);
   // (its eight: the dive, over, upside down, coming round, out of it, the draw and the shots, on his knee, risen)
+  // (being hit: its eight from the blow to home; falling: struck, the knees going, down on them, falling, on the floor, still)
+  if (what.includes('hit')) film('hit', Math.round(HIT_LONG / FR), hitAt, 0, [0, 1, 2, 4, 6, 8, 10, 12]);
+  if (what.includes('fall')) film('fall', Math.round(FALL_LONG / FR), fallAt, 0, [1, 5, 11, 17, 22, 27, 31, 41]);
   if (what.includes('roll')) film('roll', Math.round(ROLL_LONG / FR), rollAt, 0, [2, 6, 9, 12, 16, 20, 24, 33]);
   // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
   if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));
