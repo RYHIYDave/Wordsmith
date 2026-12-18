@@ -77,6 +77,10 @@ export const GLAD_STANCE: Bones = {
   pz: -3.2, pitch: 2, bend: 4, hunch: 1, shrug: 0.1, faceUp: 5,
   lfx: 6.2, lfy: 3.4, lfz: 0, lfp: 0, lft: 14, lk: 22,
   rfx: -5.4, rfy: -4.0, rfz: 0, rfp: 0, rft: -32, rk: -24,
+  // (18 Dec 2026: the shield WORN on his left forearm, sculpt_crestbearer.ts `worn`: his forearm carried square across the back
+  // of the shield where it stood before, so that strapped along it the shield faces as it did (0.997 of the old way), its middle
+  // within 1.9 of the old place, the forearm 0.07 off square to its face and 0.18 off level; found by a measured search)
+  lhx: 9, lhy: 8, lhz: -6, le: 90,
 } as Bones;
 
 // ---------------------------------------------------------------------------------------------
@@ -142,7 +146,7 @@ const handPose = (v: readonly number[]): GQ => {
 const ROAR_BODY = (turn: number, k = 1): GQ => {
   const S = GLAD_STANCE;
   return {
-    lhx: S.lhx - 3.0 * k, lhy: S.lhy + 6.0 * k, lhz: S.lhz + 15.5 * k, le: (S.le ?? 0) + 30 * k,
+    lhx: S.lhx - 9.0 * k, lhy: S.lhy + 15.0 * k, lhz: S.lhz + 13.0 * k, le: (S.le ?? 0) - 20 * k,
     bend: S.bend - 7 * k, hunch: 0, shrug: 0.35 * k, faceUp: S.faceUp + 12 * k, faceTurn: turn, pz: S.pz + 1.0 * k, twist: S.twist - 4 * k,
     pitch: S.pitch - 3 * k,
   };

@@ -849,18 +849,30 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   const hipF = norm([s.hips[0][0], s.hips[0][1], 0]);
   const hipL = norm([s.hips[1][0], s.hips[1][1], 0]);
   // (turned a little out from his body, toward his foe and toward us, so its face is seen)
-  const SN = norm(add(mul(hipF, 1), add(mul(hipL, -0.18), [0, 0, 0.06])));
+  const SN0 = norm(add(mul(hipF, 1), add(mul(hipL, -0.18), [0, 0, 0.06])));
+  // WORN, NOT HELD (his pick, the Gladiator, 18 Dec 2026, his words: "I don't like how the shield is just plastered on his hand"):
+  // strapped on his left forearm, the forearm lying along its back from the elbow strap to the grip behind the boss in his fist. Its face is
+  // square to the forearm and turns with it; it stands off the forearm by the arm's thickness and its straps; it has the
+  // thickness of planks with a bronze rim round them. (The ten looks of the sheet keep the shield as they were drawn.)
+  const worn = look.id === 'gladiator';
+  const FA = norm(sub(s.handL, s.elbowL));
+  const SN = worn ? norm(sub(SN0, mul(FA, dot(SN0, FA)))) : SN0;
   const SV = norm(sub(UP, mul(SN, dot(UP, SN))));
   const SA = norm(cross(SV, SN)); // to his left across its face
   const LF = fist('L', SV);
   void LF;
-  const shieldC = add(s.handL, add(mul(SN, 2.8), add(mul(SA, 1.2), mul(SV, look.shield === 'round' ? 0.6 : -0.8))));
+  const shieldC = worn
+    ? add(lerp3(s.elbowL, s.handL, 0.85), mul(SN, 3.9))
+    : add(s.handL, add(mul(SN, 2.8), add(mul(SA, 1.2), mul(SV, look.shield === 'round' ? 0.6 : -0.8))));
   const Wh = look.shield === 'scutum' ? 7.6 : look.shield === 'oval' ? 8.4 : 8.6;
   const Hh = look.shield === 'scutum' ? 13.2 : look.shield === 'oval' ? 12.2 : 8.6;
-  const Rn = look.shield === 'scutum' ? 7.0 : 9.0;
+  // (worn: a shallow dish (Rn is its depth), so that its rim does not curl back into the forearm strapped behind it)
+  const Rn = look.shield === 'scutum' ? 7.0 : worn ? 3.5 : 9.0;
   const Ra = look.shield === 'scutum' ? Wh * 1.18 : Wh * 1.02;
   const Rv = look.shield === 'scutum' ? Hh * 3.2 : Hh * 1.02;
-  const T = 1.0;
+  const T = worn ? 1.6 : 1.0;
+  /** (its planks' thickness) */
+  const thick = worn ? 1.9 : 1.3;
   const E = add(shieldC, mul(SN, T - Rn));
   /** How deep its edge curls back. */
   const lip = look.shield === 'scutum' ? Rn * (1 - Math.sqrt(1 - (Wh / Ra) ** 2)) : Rn * (1 - Math.sqrt(Math.max(0, 1 - (Wh / Ra) ** 2)));
@@ -950,7 +962,17 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
     },
   });
   sc.ell(shieldM, 'shield', E, [mul(SN, Rn), mul(SA, Ra), mul(SV, Rv)], 0.3, { tag: 'face', cuts: shCuts });
-  sc.ell(shieldM, 'shield', add(E, mul(SN, -1.3)), [mul(SN, Rn), mul(SA, Ra), mul(SV, Rv)], 0.3, { tag: 'face', carve: true });
+  sc.ell(shieldM, 'shield', add(E, mul(SN, -thick)), [mul(SN, Rn), mul(SA, Ra), mul(SV, Rv)], 0.3, { tag: 'face', carve: true });
+  if (worn) {
+    // the two straps that bind it on, from its back round his forearm (his fist grips the bar behind the boss): one below the
+    // elbow, one half way down the forearm
+    const strapM = sc.mat({ ramp: HIDE });
+    const across = norm(cross(SN, FA));
+    for (const t of [0.3, 0.68]) {
+      const p = lerp3(s.elbowL, s.handL, t);
+      sc.box(strapM, 'shield', add(p, mul(SN, 1.6)), [mul(SN, 1.9), mul(FA, 0.55), mul(across, 2.7)], 0.3, 0.2, { tag: 'strap' });
+    }
+  }
   // the boss: a dome of metal on a plate, riveted
   const bossM = sc.mat({
     ramp: look.rimC,
