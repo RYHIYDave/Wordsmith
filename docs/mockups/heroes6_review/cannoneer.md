@@ -1,4 +1,17 @@
-THE CANNONEER PASSES EVERY RULE at b3ca72224
+THE CANNONEER FAILS at b3ca72224: 2 faults, both from behind (corrected: I first wrote PASSES; facing you and turned pass)
+
+## b3ca72224, corrected
+
+The dispatcher found two faults from behind that I passed. Both are plain on my own close-up (cannoneer/b3ca/back8.png). I had
+judged the view from behind for its legs and seat only, not the shoulder and arm.
+1. **From behind, his near (right) shoulder is under striped cloth.** The tank top's stripes run to the right edge at shoulder
+   height, and the arm comes out from under them halfway down his back, like a sleeve. His far shoulder is bare. A tank top leaves
+   both shoulders bare.
+2. **From behind, his near arm is a V:** shoulder right, elbow over the middle of his body, fist right. It reads as an arm bent
+   behind him, not hanging down the right edge of his back.
+
+Facing you and turned: PASS as written below. What I cut and looked at: the four figures of each row of cannoneer_massive.png
+(the Brawler, before, now without the gun, now with it), each at the game's pixels and at six to ten times.
 THE CANNONEER PASSES EVERY RULE at 12d4a63a9
 THE CANNONEER STILL FAILS at 16dba5f2d: 1 fault
 THE BUILD PASSES EVERY RULE at 75ebe865c
