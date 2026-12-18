@@ -107,7 +107,7 @@ const HEAVY_TALL = 67;
 export const BRUTE_BUILD: Build = (() => {
   if (BRUTE_KIND === 'heavy') {
     const b = buildOf(HEAVY_TALL, (1.6 * BRUTE_TALL) / HEAVY_TALL, { shoulders: 1.9, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.42, legs: 0.86, arms: 1.08, limbs: 1.85, trunk: 1.02, pad: 1.1 });
-    return { ...b, neck: b.neck * 0.66, shoulderDrop: b.shoulderDrop * 2.7, stance: b.stance * 1.3 };
+    return { ...b, neck: b.neck * 0.66, shoulderDrop: b.shoulderDrop * 2.7, stance: b.stance * 1.3, legR: b.legR.map((r) => r * 0.76) as unknown as Build['legR'] };
   }
   const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
   return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.15 };
@@ -237,6 +237,35 @@ export const CANNON_HOLDS: CannonHold[] = [
   },
 ];
 
+/**
+ * HIS STANDING POSE, THE MASSIVE BUILD (18 Dec 2026). The owner, of the build crouched over the gun: “Jesus that's bad”; what
+ * he asked for: “Like just a massive dude”, a huge man standing upright and square. So he stands as a strongman waiting for his
+ * lift: legs near straight, feet about as wide as his shoulders, no crouch, no twist, shoulders level, square to us (turned to
+ * the camera), chin a little down; his arms hanging out from his sides (about 20 degrees), elbows a little bent. Three ways:
+ * no gun (`free`), the gun on his shoulder like a log (`log`), the gun hanging in one hand by its loop (`hang`).
+ */
+const UPRIGHT: Partial<Bones> = {
+  pz: 0, yaw: -45, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 5,
+  lfx: 0, lfy: 5.5, lft: 12, lk: 6,
+  rfx: 0, rfy: -5.5, rft: -12, rk: -6,
+};
+/** Each hand where it hangs, from its own shoulder along the chest: out about 20 degrees, a little forward, the elbow soft. */
+const HANG_L = { lhIn: 0 as const, lhx: 2.5, lhy: 8.5, lhz: -22.5, le: 10 };
+const HANG_R = { rhIn: 0 as const, rhx: 2.5, rhy: -8.5, rhz: -22.5, re: -10 };
+export const MASSIVE_HOLDS: CannonHold[] = [
+  { id: 'free', name: 'no gun', line: 'Standing square, arms hanging out from his sides.', bones: { ...UPRIGHT, ...HANG_L, ...HANG_R }, bearer: 'R', bear: { kind: 'free' }, other: { kind: 'free' }, aim: [1, 0, 0] },
+  {
+    id: 'log', name: 'the gun on his shoulder', line: 'Carried on his left shoulder like a log, his left hand up on it, his right arm hanging.',
+    bones: { ...UPRIGHT, ...HANG_R, lhIn: 0, lhx: 6, lhy: 2, lhz: 4, le: 60 },
+    bearer: 'L', bear: { kind: 'over', s: 12.0 }, other: { kind: 'free' }, aim: [-0.25, 0.95, 0.12], shoulder: true,
+  },
+  {
+    id: 'hang', name: 'the gun hanging in one hand', line: 'Hung from his right fist by its loop, muzzle forward and down, his left arm free.',
+    bones: { ...UPRIGHT, ...HANG_L, rhIn: 0, rhx: 3.5, rhy: -10.5, rhz: -20.5, re: -10 },
+    bearer: 'R', bear: { kind: 'loop' }, other: { kind: 'free' }, aim: [0.85, -0.12, -0.5],
+  },
+];
+
 // ---------------------------------------------------------------------------------------------
 // The figure
 
@@ -302,9 +331,17 @@ export function holdOf(h: CannonHold, B: Build = BRUTE_BUILD): { q: Posed; s: Sk
       // laid on the top of the bearing hand's shoulder: its underside on the cap of it, that hand under its chase ahead
       const sh0 = h.bearer === 'L' ? s.shoulderL : s.shoulderR;
       const sh1 = h.bearer === 'L' ? s.shoulderR : s.shoulderL;
-      const top = add(sh0, add(mul(UP, 3.5 + gunR(3)), mul(norm(sub(sh1, sh0)), 1.2)));
+      // (on the heavy build's bigger shoulder it sits higher, clear of it)
+      const top = add(sh0, add(mul(UP, (BRUTE_KIND === 'brute' ? 3.5 : 5.4) + gunR(3)), mul(norm(sub(sh1, sh0)), 1.2)));
       // (along the gun, the shoulder is under s = 3.6: behind the trunnions, under the heavy breech)
       gun = { c: sub(top, mul(P, 3.6)), P, V };
+      return;
+    }
+    if (h.bear.kind === 'loop') {
+      // hung from his fist by the carrying loop: the loop's bar through the fist's middle
+      const fc = add(bh, mul(d, FIST_AHEAD));
+      const lp = loopOf({ c: [0, 0, 0], P, V });
+      gun = { c: sub(fc, lp.mid), P, V };
       return;
     }
     if (h.bear.kind === 'cradle') {
@@ -438,7 +475,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
         const pb = onBall(h.prim as Ell, h.p);
         if (pb[2] < -0.68 && pb[0] > 0.15) return sh(SKIN, h.tone - 1 - k);
       }
-      if (h.prim.piece.startsWith('arm') && (tg === 'fore' || tg === 'foreBulge' || tg === 'bicep')) {
+      if (BRUTE_KIND === 'brute' && h.prim.piece.startsWith('arm') && (tg === 'fore' || tg === 'foreBulge' || tg === 'bicep')) {
         // a vein down the forearm and over the biceps, a lit pixel on its crest
         const along = tg === 'fore' ? onCone(h.prim as Cone, h.p, u) : null;
         const ob = tg !== 'fore' ? onBall(h.prim as Ell, h.p) : null;
@@ -456,7 +493,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   sc.ell(skin, 'torso', ribs.c, [mul(rf, ribs.h[0] * 0.95), mul(rl, ribs.h[1] * 0.98), mul(ru, ribs.h[2] * 1.0)], 2.2, { tag: 'ribs' });
   sc.ell(skin, 'torso', add(ribs.c, mul(ru, ribs.h[2] * 0.42)), [mul(rf, ribs.h[0] * 0.86), mul(rl, ribs.h[1] * 1.08), mul(ru, ribs.h[2] * 0.55)], 2.2, { tag: 'ribs' });
   sc.ell(skin, 'torso', add(belly.c, mul(belly.r[0], 0.5)), [mul(belly.r[0], belly.h[0] * 1.05), mul(belly.r[1], belly.h[1] * 1.0), mul(belly.r[2], belly.h[2] * 1.05)], 2.2, { tag: 'belly' });
-  sc.ell(skin, 'torso', add(belly.c, add(mul(belly.r[0], belly.h[0] * (BRUTE_KIND === 'brute' ? 0.5 : 0.95)), mul(belly.r[2], -0.6))), [mul(belly.r[0], BRUTE_KIND === 'brute' ? 2.6 : 5.6), mul(belly.r[1], belly.h[1] * 0.8), mul(belly.r[2], belly.h[2] * 0.85)], 1.8, { tag: 'paunch' });
+  sc.ell(skin, 'torso', add(belly.c, add(mul(belly.r[0], belly.h[0] * (BRUTE_KIND === 'brute' ? 0.5 : 0.95)), mul(belly.r[2], -0.6))), [mul(belly.r[0], BRUTE_KIND === 'brute' ? 2.6 : 5.6), mul(belly.r[1], belly.h[1] * (BRUTE_KIND === 'brute' ? 0.8 : 1.05)), mul(belly.r[2], belly.h[2] * 0.85)], 1.8, { tag: 'paunch' });
   sc.ell(skin, 'torso', add(s.neck, add(mul(u, -2.5), mul(f, -0.8))), [mul(f, ribs.h[0] * 0.7), mul(l, B.shoulderHalf * 0.86), mul(u, 3.0)], 2.2, { tag: 'yoke' });
   for (const side of [1, -1]) {
     const shd = side > 0 ? s.shoulderL : s.shoulderR;
@@ -554,7 +591,9 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   const shirtM = sc.mat({
     ramp: SHIRT_W,
     paint: (h) => {
-      const v = dot(sub(h.p, ribs.c), ru) + 40;
+      // (on the heavy build the stripes curve round his barrel: lower at his sides than down his middle)
+      const lat = dot(sub(h.p, ribs.c), rl);
+      const v = dot(sub(h.p, ribs.c), ru) + 40 + (BRUTE_KIND === 'brute' ? 0 : 0.03 * lat * lat);
       const k = far(h.p) ? 1 : 0;
       const band = ((v / 2.7) % 1 + 1) % 1;
       if (band < 0.46) return sh(SHIRT_N, Math.min(3, h.tone) - k);
@@ -638,7 +677,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     bootTop[side] = lerp3(knee, ankle, 0.42);
     sc.cone(clothM, piece, knee, add(bootTop[side], mul(d, 0.6)), lK * 1.06 + 1.15, lK * 1.0 + 1.0, 1.4, { tag: 'shank' });
   }
-  const beltC = add(belly.c, mul(belly.r[2], -belly.h[2] * 0.62));
+  const beltC = add(belly.c, mul(belly.r[2], -belly.h[2] * (BRUTE_KIND === 'brute' ? 0.62 : 0.95)));
   const beltM = sc.mat({
     ramp: BELT,
     paint: (h) => {
@@ -648,9 +687,9 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
       return null;
     },
   });
-  sc.ell(beltM, 'hips', beltC, [mul(belly.r[0], belly.h[0] * 1.0 + 1.45), mul(belly.r[1], belly.h[1] * 0.98 + 1.25), mul(belly.r[2], BRUTE_KIND === 'brute' ? 1.55 : 2.8)], 0.3, { tag: 'belt' });
+  sc.ell(beltM, 'hips', beltC, [mul(belly.r[0], belly.h[0] * 1.0 + (BRUTE_KIND === 'brute' ? 1.45 : 5.5)), mul(belly.r[1], belly.h[1] * 0.98 + 1.25), mul(belly.r[2], BRUTE_KIND === 'brute' ? 1.55 : 1.8)], 0.3, { tag: 'belt' });
   const buckleM = sc.mat({ ramp: GUN_IRON });
-  sc.box(buckleM, 'hips', add(beltC, add(mul(belly.r[0], belly.h[0] * 1.0 + 2.6), mul(belly.r[1], -0.6))), [mul(belly.r[0], 0.45), mul(belly.r[1], 1.25), mul(belly.r[2], 1.15)], 0.3, 0.2, { tag: 'buckle' });
+  sc.box(buckleM, 'hips', add(beltC, add(mul(belly.r[0], belly.h[0] * 1.0 + (BRUTE_KIND === 'brute' ? 2.6 : 6.65)), mul(belly.r[1], -0.6))), [mul(belly.r[0], 0.45), mul(belly.r[1], 1.25), mul(belly.r[2], 1.15)], 0.3, 0.2, { tag: 'buckle' });
 
   // sea boots: tall, black-brown, a rolled top, broad toes flat on the floor
   const bootM = sc.mat({
