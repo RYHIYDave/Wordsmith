@@ -1,4 +1,4 @@
-FAILS at b8d628864: 3 faults
+FAILS at b8d628864: 2 faults
 
 # The Assassin: the second check (review/heroes6-a)
 
@@ -26,7 +26,7 @@ The owner's words on her: “Both daggers should be held blade down”. Found: t
 | Heroes 2, bold shapes | PASS (looked) | |
 | Heroes 5, cloth moves | PASS (measured in the run, looked in the idle) | Back view: 23 to 35% of the cape changes from frame to frame in the run. In the idle the cape stirs little; it is a standing film. |
 | Heroes 6, clean bodies | PASS (looked, every frame on sheets; close-ups at the cross 38 to 44) | Nothing seen passing through her body or cape. At the cross the hands are not readable (fault 3), so a clip there could hide in them. |
-| Heroes 7, truly turned | **FAIL** | Fault 2. |
+| Heroes 7, truly turned | PASS (by how the film is made, and looked at turned 45°) | Fault 2 withdrawn: see "Correction". |
 | Movement 1, 3, 9 (weight; wind-up and follow-through; big wind-up, lightning strike) | not in this film | No attack in these films. The idle's flip, catch, cross and scrape are moves of the hands, not blows. |
 | Movement 4, loose things follow | PASS (looked) | Cape strands trail in the run. |
 | Movement 5, slick | PASS (looked at the sheets) | No jump between frames seen, nor at the loop (frame 77 to 0, frame 10 to 0). Not played back at speed frame against frame by script. |
@@ -47,7 +47,7 @@ The owner's words on her: “Both daggers should be held blade down”. Found: t
    - Her left hand holds the dagger by her face with the blade pointing up and out, above the hood.
    - The lower dagger, in her right hand, is held blade down, as asked.
    - Close-up: assassin/a1_upper_dagger_blade_up_f00.png (frame 0, facing you, then facing away, the gif ×3).
-2. **Facing you and facing away are not the same pose turned round (Heroes 7).**
+2. **WITHDRAWN (see "Correction" at the end).** First written as: facing you and facing away are not the same pose turned round (Heroes 7).
    - Facing you, her right hand hangs low by her right hip, its dagger pointing down and out (frames 0 to 19, 47 to 77), and comes
      only to the waist for the flip and catch (20 to 30).
    - Facing away, the same right arm is held out straight in front of her at chest height in every frame (0 to 36, 47 to 77), with
@@ -65,3 +65,14 @@ The owner's words on her: “Both daggers should be held blade down”. Found: t
 
 - In the run, her raised arm barely moves: it shifts a pixel or two, frame to frame, by her face for the whole stride. A ready guard
   may be meant; a running arm usually pumps.
+
+## Correction, 18 Dec (fault 2 withdrawn)
+
+Fault 2 was my mistake. Her film's "facing away" is not her turned half round (180°) but a quarter round (90°), as the
+Brawler's back view is: film.ts at b8d628864 paints both views from the same pose of the same frame, only turned (0° and 90°).
+Seen a quarter round and from above, an arm reaching out toward the eye shows low by the hip, and from the side the same arm
+shows held out at chest height. To be sure, her idle was made again here turned 45° (a scratch copy; nothing of the branch
+changed): the hand and dagger go from one view to the other step by step.
+Close-up: assassin/a2w_idle_turned_0-45-90_f0-20-40.png (idle 0, 20, 40; turned 0°, 45°, 90°; the art ×4).
+Faults 1 (upper dagger blade up) and 3 (hands that are blobs) stand. Her maker's branch design/heroes6-assassin-daggers had
+not appeared by this check.

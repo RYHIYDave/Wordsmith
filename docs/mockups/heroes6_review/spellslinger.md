@@ -1,6 +1,6 @@
-FAILS at fd4aae186: 5 faults
+FAILS at 87077eca5: 1 fault
 
-The 4 found at 4bbfe743a below (faults 1 to 3, and fault 5, his hands), all still there, and fault 4, new in the tap. At 4bbfe743a: 4 faults.
+Fault 5 (his hands). Faults 1, 2 and 4 withdrawn (my mistake: his "from behind" is a quarter turn); fault 3 mended. Corrected counts: at 4bbfe743a, 2 faults (3 and 5); at fd4aae186, 2 faults (3 and 5).
 
 # The Spellslinger: the second check (review/heroes6-a)
 
@@ -116,3 +116,24 @@ coat lights still read brighter than the Brawler (as noted for 4bbfe743a). Close
 spellslinger/fd4a_tap_beside_brawler_game_size_f12.png.
 
 Newly broken in the films already checked: nothing (they are unchanged).
+
+## 87077eca5 (the maker's branch, next commit): the recheck, and a correction
+
+**Correction: faults 1, 2 and 4 withdrawn (Heroes 7 now PASS).** His film's "from behind" is him turned a quarter round (90°),
+as the Brawler's back view is, not half round; spellslinger_idle.ts paints both views from the same pose, only turned. I judged
+them as if half round. His maker's turntable (turntable_stand_glide.png: 0, 23, 45, 68, 90 degrees) shows the same wand staying in
+the same fist all the way, standing and gliding. For the tap, which the turntable does not show, I made the tap again here turned
+45° (TURN=45, the script's own switch): the right hand goes from low by his hip (0°) to out before him (90°) step by step: an arm
+reaching toward the eye, seen from above, shows low. Close-up: spellslinger/8707_tap_turned_0-45-90_f1-12-26.png.
+
+**Fault 3, run from behind, frames 6 and 7: MENDED.** Made again here at 87077eca5 and looked at ×5, frames 5 to 8: the arm that
+swings back now shows from the shoulder down to the fist past his hip, a sleeve of its own beside the coat, not a hand pasted on
+it. Close-up: spellslinger/8707_run_back_f5-8_before_after.png (fd4aae186 above, 87077eca5 below). Feet still grip (the script's
+measure, run here: 0 in the run).
+
+**Fault 5, his hands (Movement 10): STILL FAILS.** Unchanged. His maker's own note says so: "At the game's size a fist is three or
+four pixels; the thumb and the grip through the fist show, the fingers as separate marks do not." The maker also asks for a close
+look at the wrists of standing frames 1 to 28 (a turn of up to 56° that may be to the side); with fists of two to four pixels a
+wrist's bend cannot be read in the picture, which is part of this fault.
+
+Newly broken: nothing seen. The idle, walk and tap are as at fd4aae186.

@@ -1,4 +1,4 @@
-FAILS at 43b48f1ae: 2 faults
+FAILS at 7ebcb84cc: 2 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -108,3 +108,11 @@ Close-up: necromancer/43b4_beside_brawler_game_size_f0.png.
 
 Still open and not a drawing: the game mirrors her left-facing sides (the maker's note 2).
 Newly broken: nothing seen.
+
+## 7ebcb84cc (the maker's branch, next commit): the recheck
+
+What changed: the scythe swings less toward and away from the eye in the glide (GLIDE_SWAY 0.2 to 0.06), in answer to my fault 3
+(which I had already withdrawn). The maker's new glide sheets (every picture, both ways) looked at: the shaft now stands nearly
+upright and its foot shows below the hem in every glide frame facing you. Nothing newly broken seen.
+
+Still failing, unchanged: Heroes 1 (her head 1.53 times life, by the maker's measure) and Pixels 7 (no shadow that can be made out).
