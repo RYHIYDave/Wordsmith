@@ -1,4 +1,4 @@
-FAILS at 81446fcea: 3 faults
+FAILS at b66a10db3: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -338,3 +338,20 @@ out; every frame, both views, both fists; the doubtful looked at at eight times)
 - Measured: every pixel whole or empty but the see-through edge; no pink or gold; feet 0.
 
 Close-up: spellslinger/8144_tap_loose_pixels_f20-41-43_back12_x8.png (each: the picture, then the fist marked).
+
+## b66a10db3 (the maker's branch, next commit): frame 20 mended; the others not
+
+THE TAP DOES NOT YET PASS, on ruling B in five frames. Checked as before (made again three ways; every fist, every frame, both views;
+the doubtful at eight times).
+
+- Frame 20 facing you: MENDED (the fist no longer shows as two pixels).
+- Still, where his own wand covers the right fist, what shows is a speck or a thin line of 2 to 5 skin pixels, not a block:
+  - facing you, 18 (new: three pixels, a speck by the wand), 41 (three in an upright line) and 43 (four in a small hook);
+  - from behind, 12 (four in an upright line) and 13 (five in a thin upright line, 2 by 4).
+  The maker counts only fists showing 1 or 2 pixels as dots; at eight times these read as specks and slivers, not a fist's edge.
+  Doubtful, so counted.
+- A (size), C, D: PASS, as at 81446fcea. No fist over 7 by 6; every fist not covered by his body at least 4 by 5.
+- Measured: crisp, no pink or gold, feet 0.
+
+Close-up: spellslinger/b66a_tap_loose_pixels_x8.png (each: the picture, then the fist marked; tap 7 facing you, left, is shown as a
+case that passes: five pixels in a small block).
