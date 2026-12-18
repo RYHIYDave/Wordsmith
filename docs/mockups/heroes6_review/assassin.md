@@ -7,8 +7,8 @@ What was checked:
   ready) and assassin_walk.gif (11 frames, running), each facing you and facing away. There is no walking film on the branch, only
   the run.
 - Every frame of both films was pulled out of the gifs and looked at on sheets of all 78 and all 11, at the gif's own size: the
-  gif is the art at 2×, which is 3× the game's size on the phone's 1.5× grain.
-- Then close-ups at 6× of anything doubtful.
+  gif shows the art's own pixels each doubled (measured).
+- Then close-ups at three times the gif of anything doubtful.
 - Measured by script over every frame: pink and gold pixels; the cape's change from frame to frame in the run.
 
 The owner's words on her: “Both daggers should be held blade down”. Found: the upper dagger (fault 1).
@@ -46,20 +46,20 @@ The owner's words on her: “Both daggers should be held blade down”. Found: t
    - Standing ready, frames 0 to 36 and 47 to 77, and every frame of the run (0 to 10), front and back.
    - Her left hand holds the dagger by her face with the blade pointing up and out, above the hood.
    - The lower dagger, in her right hand, is held blade down, as asked.
-   - Close-up: assassin/a1_upper_dagger_blade_up_f00.png (frame 0, facing you, then facing away, 6×).
+   - Close-up: assassin/a1_upper_dagger_blade_up_f00.png (frame 0, facing you, then facing away, the gif ×3).
 2. **Facing you and facing away are not the same pose turned round (Heroes 7).**
    - Facing you, her right hand hangs low by her right hip, its dagger pointing down and out (frames 0 to 19, 47 to 77), and comes
      only to the waist for the flip and catch (20 to 30).
    - Facing away, the same right arm is held out straight in front of her at chest height in every frame (0 to 36, 47 to 77), with
      the dagger at the end of it.
    - Turned round for real, a hand low at the hip stays low at the hip.
-   - Close-up: assassin/a2_front_back_not_the_same_pose_f20.png (frame 20, facing you on the left, facing away on the right, 4×).
+   - Close-up: assassin/a2_front_back_not_the_same_pose_f20.png (frame 20, facing you on the left, facing away on the right, the gif ×2).
 3. **Her hands are dark blobs, not hands (Movement 10: a palm, fingers round the grip, a thumb over it).**
    - Round the upper dagger's grip in every frame, and both hands in the cross (frames 37 to 46), are a few pixels of near-black
      with no fingers, thumb or knuckles to read.
    - At the cross the two blades and both fists become one tangle of dark and cyan pixels across her chest.
    - Close-ups: assassin/a1_upper_dagger_blade_up_f00.png (the left hand) and assassin/a3_hands_blobs_at_the_cross_f38-44.png
-     (frames 38, 40, 42, 44, facing you, 6×).
+     (frames 38, 40, 42, 44, facing you, the gif ×3).
 
 ## Seen, not counted as faults (for her maker to judge)
 
