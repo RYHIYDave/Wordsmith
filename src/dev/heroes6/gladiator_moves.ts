@@ -733,10 +733,10 @@ function guardW(m: GMove, f: number): number {
 export const ARM_LIFT: Partial<Record<GMove, number[]>> = {
   idle: [0, 0, -1, -2, -2, -3, -3, -3, -1, -1, -2, -2, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -4, -4, -4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2, -10, -12, -13, -15, -17, -17, -19, -19, -19, -18, -17, -17, -15, -12, -10, -9, -8, -5, -5, -5, -5, -4, -4, -3, -4, -4, -4, -4, -2, -1, -1, -1, -1, -1, -1],
   run: [-2, -2, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -2, -2, -2],
-  tap: [0, -17, -22, -22, -22, -19, -19, -19, -19, -19, 0, 0, 0, 0, -26, -28, -28, -28, -21, -23, -23, -23, -21, -17, -11, -9, -5, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0],
+  tap: [0, -17, -22, -22, -22, -19, -19, -19, -19, -19, 0, 0, 0, 0, -26, -28, -24, -20, -20, -20, -23, -23, -21, -17, -11, -9, -5, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0],
 };
 export const ARM_OUT: Partial<Record<GMove, number[]>> = {
-  tap: [0, 0, 0, 0, 0, 0, 0, 0, 0, -1.5, -3, -3, -3, -3, -1.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  tap: [0, 0, 0, 0, 0, 0, 0, 0, 0, -1.5, -3, -3, -3, -3, -1.5, -1, -1.5, -2, -2, -2, -1.5, -1, -0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 const poseOf = (m: GMove, f: number): GQ => {
   const q = rawPose(m, f);
@@ -769,7 +769,7 @@ export function moreAt(m: GMove, f: number): CrestMore {
   const dc = add(mul(sub(was3.head, now.head), 0.16), mul(sub(was6.head, was3.head), -0.05));
   const swing = cap(add(mul(sub(was3.pelvis, now.pelvis), 0.16), run ? [-0.5, 0, 0.12] : [0, 0, 0]), 0.9);
   const sway = cap(add(dc, run ? [-0.2, 0, -0.03] : [0, 0, 0]), 0.5);
-  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway, ...(m === 'tap' || m === 'hold' ? { clothShade: true } : {}), ...(m === 'hold' ? { shieldBack: true } : {}) };
+  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway, ...(m === 'tap' || m === 'hold' ? { clothShade: true } : {}), ...(m === 'hold' ? { shieldBack: true } : {}), ...(m === 'tap' && f === 15 ? { bandSleeve: true } : {}) };
 }
 
 /** Him sculpted at a frame of a move, truly turned by `turn` (90: from behind). */

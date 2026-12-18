@@ -343,6 +343,10 @@ export interface CrestMore {
   /** (18 Dec 2026, his hold) the shield's back a solid inner face of dark leather across its rim, never a hollow ring: in a
    * turn its back is seen. Off where approved without it (the stance, the run, the tap). */
   shieldBack?: boolean;
+  /** (18 Dec 2026, his tap's f15) the lace that binds the manica's top painted in the manica's own leather, a shade darker:
+   * there the upper arm is seen nearly end-on and the dark lace filled it, so that it read as a strap across his back and
+   * not as his arm. Off everywhere else, as approved. */
+  bandSleeve?: boolean;
   /** (18 Dec 2026, for measuring and mending only) each fist painted flat: the right #ff00ff, the left #00ff00. */
   handMark?: boolean;
   swing?: V3;
@@ -679,7 +683,7 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   }
   {
     // the straps that bind it on: round the top of the arm and round the wrist
-    const lace = sc.mat({ ramp: STRAP });
+    const lace = more.bandSleeve ? sc.mat({ ramp: look.manicaC, paint: (h) => sh(look.manicaC, h.tone - 1) }) : sc.mat({ ramp: STRAP });
     if (look.manica !== 'wrap') sc.cone(lace, 'armR', lerp3(AR.shd, AR.el, 0.22), lerp3(AR.shd, AR.el, 0.3), 3.6 + 0.9, 3.5 + 0.9, 0.15, { tag: 'band' });
     sc.cone(lace, 'armR', lerp3(AR.el, AR.ha, 0.72), lerp3(AR.el, AR.ha, 0.8), 2.0 + 0.9, 1.95 + 0.9, 0.15, { tag: 'band' });
   }

@@ -1,8 +1,11 @@
 # The Gladiator's HOLD: the crowd's finisher. The art rulebook's checks, by his maker
 
-**VERDICT (18 Dec 2026, remade with his new guard arm): every rule PASSES but Heroes 6, which FAILS on the dispatcher's own
-measure of the sword arm against his trunk (below).** The shield is a solid disc in every frame. The ring of the cut shows at
-the game's size. The clipping look, by eye: 314 places, 314 pass.
+**VERDICT: every rule PASSES.** The shield is a solid disc in every frame. The ring of the cut shows at the game's size.
+The clipping look, by eye: 314 places, 314 pass.
+
+THE DISPATCHER'S RULING (21:52 UTC), in one line: on the sculpt the sleeve lies up to 1.95 inside his trunk in the
+wind-up (f1–f7), 0.37 in the cut (f10–f14) and 1.85 in the wind-down (f30–f36), but it shows in neither painted view. The
+clipping look is by eye on the painted frames, so this is contact, not a fault, and the hold stays as it is.
 
 ## His guard arm in the hold (the dispatcher's messages of 21:08 and 21:09 UTC)
 
@@ -18,10 +21,10 @@ the game's size. The clipping look, by eye: 314 places, 314 pass.
     - the wind-up, f1–f7: by up to 1.95 (f1 0.60, f2 1.44, f3 1.46, f4 1.28, f5 1.02, f6 1.23, f7 1.95);
     - the cut, f10–f14: the forearm by up to 0.37;
     - the wind-down, f30–f36: by up to 1.85.
-  - By eye it does not show (the sleeve hides the trunk where they meet; the clipping look passes). It still fails the
-    measure, so Heroes 6 is FAIL.
-  - NOT MENDED: these messages asked for the guard and the tap. The least swing out that clears the wind-up is 60–80
-    degrees, a wing that would undo the approved spin. Left for the dispatcher's word.
+  - By eye it does not show (the sleeve hides the trunk where they meet; the clipping look passes). The dispatcher ruled
+    it contact, not a fault (above): Heroes 6 PASSES.
+  - Not swung out: the least swing that clears the wind-up is 60–80 degrees, a wing that would undo the approved spin.
+    The dispatcher's word: the hold stays as it is.
 
 The dispatcher's three mends (on 81f585aa6), still done:
 1. THE SHIELD IS NEVER AN EMPTY RING (`sculpt_crestbearer.ts`, `CrestMore.shieldBack`, the hold only).
@@ -99,7 +102,7 @@ inside cloth or armour, any piece standing off him, any stray corner. Doubtful c
 | Pixels 7: a soft shadow | PASS | Laid by the film. |
 | Colour 3: only cyan glows | PASS | Measured: no enemy pink. The smear is steel and cyan; the straw is paint. |
 | Heroes 1, 2, 5 | PASS | Looked at: the crest whips round with the turn, the loincloth is shaded as cloth. |
-| Heroes 6: clean bodies | **FAIL** | Measured (checkGladiator): gladius to body 0.80, to shield 0.34; shield to body 0.88; arm 3.14. By eye, the clipping look: 314 of 314 pass; the shield a solid disc in every frame. On the sculpt the sword arm sinks into his trunk in the wind-up (f1–f7, up to 1.95), the cut (f10–f14, 0.37) and the wind-down (f30–f36, 1.85): see the top. |
+| Heroes 6: clean bodies | PASS (the ruling above) | Measured (checkGladiator): gladius to body 0.80, to shield 0.34; shield to body 0.88; arm 3.14. By eye, the clipping look: 314 of 314 pass; the shield a solid disc in every frame. On the sculpt the sword arm sinks into his trunk in the wind-up (f1–f7, up to 1.95), the cut (f10–f14, 0.37) and the wind-down (f30–f36, 1.85): see the top. |
 | Heroes 7: truly turned | PASS | He truly spins: the whole figure turns, never flipped. |
 | Movement 1: weight | PASS | He sinks 3.8 into the coil, leaps the turn, and lands sinking 2.9; the straw men are knocked over. |
 | Movement 3 / 9: wind-up, lightning strike | PASS | Wind-up 14 frames. The cut is three frames of 98° each. The ring of steel: the blade at every 2.5° of its true sweep, full width, newest white, older cyan, fading over the freeze; whole pixels; hidden by him where he is nearer the eye; never over his face, helm, crest, shield or fists. It reads at the game's size. |

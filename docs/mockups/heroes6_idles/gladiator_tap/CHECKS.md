@@ -1,29 +1,44 @@
 # The Gladiator's TAP: the thrust from behind his shield. The art rulebook's checks, by his maker
 
-## His sword arm (18 Dec 2026, the dispatcher's messages of 21:08 and 21:09 UTC)
+## The dispatcher's two tap mends from behind (18 Dec 2026, his note of 21:52 UTC)
 
-**The guard (f0–f2, f21–f36)** is as in the stance's CHECKS.md ("His guard arm"): the elbow swung out, the hand 4 out
-toward his right hip, down at his side from in front with no wing. From behind, the sleeve still lies over the lower right of
-his back (NO).
+**TAP: f15 from behind reads as one arm: YES; blade at least 80% of its approved length f16-f21, both views: YES; the
+clipping look: 253 places, 253 pass.**
 
-**The wind-up and rip back (f3–f20)** stay the approved pose. The dispatcher's two conditions were checked at 8x in every one of
-those frames (the block at the foot of `clipping_8x.png`):
-- (a) OUTSIDE HIS TRUNK, measured on the sculpt (the sleeve's surface against the trunk's surface, below the armpit).
-  - As approved it sank in by up to 1.9 (the upper arm, f3–f9 and f15–f22) and 2.3 (the forearm at f16).
-  - LIFTED OUT the least way that clears 0.5: the elbow swung out about the line from shoulder to hand, with the hand and
-    blade left where they were (`ARM_LIFT`, 19–28° in f3–f9 and f14–f20).
-  - At the strike (f10–f13) the arm is near straight, so a swing moves nothing. There the hand is carried 3 out to his right
-    (`ARM_OUT`; 1.5 at f9 and f14). The blade still goes into the straw (checks ALL OK).
-  - Clear of the trunk by: f3 0.7, f4 0.8, f5–f8 0.6, f9 0.7, f10–f13 0.5, f14 3.1, f15 0.8, f16 0.6, f17 1.6, f18 0.9,
-    f19 0.8, f20 0.7.
-  - The top of the sleeve meets him at the armpit, as in the guard.
-- (b) READS AS HIS ARM: 17 of the 18 frames PASS on the dispatcher's ground: "his sword arm drawn back, seen before his
-  back; clear of the trunk by N".
-  - **f15 FAILS:** a dark band (the arm in shadow) runs across his back above the quilted elbow, and the two do not read as
-    one arm from the shoulder guard to the fist. It was so as approved too. Doubtful, so failed.
+1. F15 FROM BEHIND, ONE ARM.
+   - Cause: the dark band was not his arm in shadow. It was the lace binding the manica's top, seen end-on, where his upper
+     arm points toward the eye. Swinging the elbow 10° either way left it there.
+   - Mend (f15 only, `CrestMore.bandSleeve`): the lace is painted in the manica's own leather, a shade darker. Its geometry is
+     unchanged, and every other frame keeps its dark lace as approved.
+   - Looked at 8-10x: the upper arm is now the same lit leather as in f14 and f16. Its outline is whole from the shoulder guard
+     to the elbow, the elbow block is joined to it with only a seam, and the fist and blade are where they were.
+2. THE BLADE'S LENGTH, f16-f21.
+   - Measured: the blade's drawn length on screen, from root to tip in game pixels, against the same frame with the
+     81f585aa6 arm.
 
-REMADE: the films, the game-size film, the three every-frame sheets, `checks.txt` (ALL OK), `hands_8x.png`,
-`clipping_8x.png` (13 places at 7 frames, both views, 182 PASS; plus the 18-frame arm block, 17 PASS, 1 FAIL).
+   | | f16 | f17 | f18 | f19 | f20 | f21 |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | from in front | 114% (17.8/15.7) | 103% (19.2/18.6) | 104% (19.4/18.7) | 103% (20.0/19.4) | 102% (20.8/20.4) | 99% (20.6/20.8) |
+   | from behind | 89% (15.1/17.1) | 91% (14.2/15.6) | 89% (12.8/14.4) | 88% (10.6/12.0) | 98% (9.8/10.0) | 123% (9.8/8.0) |
+
+   - Before this mend, from behind: f16 83%, f17 59%, f18 68%, f19 75%.
+   - Cause: the elbow swing that keeps the arm out of his trunk also turns the forearm, and the blade with it.
+   - Mend:
+     - the swing is eased to 24° at f16 and 20° at f17-f19 (it was 28, 28, 21, 23);
+     - the fist's path moves out to his right by 2 at most (`ARM_OUT`: f15 1, f16 1.5, f17-f19 2, f20 1.5, f21 1, f22 0.5).
+   - The arm stays clear of his trunk below the armpit: f15 1.5, f16 0.9, f17 0.8, f18 0.7, f19 0.6, f20 0.9, f21 1.1.
+   - Looked at side by side with the approved frames, from behind: the blade shows its length as it did.
+
+Only f15-f22 change (compared pixel by pixel, both views). The stance, run and hold are untouched. checkGladiator: ALL OK
+(gladius to his body 2.99, to his shield 5.31; sword arm to his trunk 6.61).
+
+The clipping look, by eye (`clipping_8x.png`): 13 places at 9 frames, both views (f15 and f18 added), 234 PASS. Plus the
+drawn-back arm from behind, f3-f21: 19 PASS, each clear of his trunk by 0.5 or more and reading as one arm from the shoulder
+guard to the fist.
+
+THE GUARD (the dispatcher's ruling, 21:52): PASSES in both views. From behind-right, his near arm hanging at his side lies
+before the lower right of his back, and that is natural. The test is outside the trunk by 0.5 or more, and reading as one
+arm; both hold.
 
 **VERDICT: every rule PASSES.** The strike's smear shows from in front and from behind.
 
@@ -108,7 +123,7 @@ the blow at 0.333 s (f10). The follow-through hold (f10–f13) falls inside it.
 | Pixels 7: a soft shadow | PASS | Laid by the film, as the game lays it. |
 | Colour 3: only cyan glows | PASS | Measured: none of the enemy's pinks. The streak is cyan; the straw burst is straw paint. |
 | Heroes 1, 2, 5 | PASS | Looked at: the crest whips back in the lunge and forward on the rip back; the loincloth is shaded as cloth (tap only). |
-| Heroes 6: clean bodies | PASS except f15 from behind (below) | Measured every frame: gladius to his body 2.75, to his shield 4.36; shield to his body 2.82; sword arm 6.16 (checkGladiator). The sleeve against his trunk on the sculpt: see "His sword arm" above. |
+| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body 2.99, to his shield 5.31; shield to his body 2.82; sword arm 6.61 (checkGladiator). The sleeve against his trunk on the sculpt: see "His sword arm" above. |
 | Heroes 7: truly turned | PASS | One scene from two sides. |
 | Movement 1: weight | PASS | A full lunge: front foot 10 ahead, hips 6.5 forward and 3 down, back heel up; the straw man knocked to 24°. |
 | Movement 3: wind-up | PASS | Ten frames (0.33 s), the Warrior's tap's own. |

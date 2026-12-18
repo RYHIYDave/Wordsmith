@@ -2,7 +2,7 @@
 
 ## His guard arm (18 Dec 2026, the dispatcher's messages of 21:08 and 21:09 UTC)
 
-**GUARD ARM: back bare from behind: NO; elbow down at his side from in front, no wing: YES; the clipping look: 460 places, 459 pass** (this file's films and the tap's; the one fail is the tap's f15 from behind, below).
+**THE DISPATCHER'S RULING (21:52 UTC): the guard arm PASSES in both views. From behind-right his near arm, hanging at his side, lies before the lower right of his back, and that is natural. The test is outside the trunk by 0.5 or more, and reading as one arm. Both hold.** As first reported: **GUARD ARM: back bare from behind: NO; elbow down at his side from in front, no wing: YES; the clipping look: 460 places, 459 pass** (this file's films and the tap's; the one fail is the tap's f15 from behind, below).
 
 - THE FAULT: 8542544fb bared his back, but from in front it lifted the sword elbow out at chest height, like a wing.
 - WHAT WAS DONE (src/dev/heroes6/gladiator_moves.ts, `GUARD_ARM`, `ARM_LIFT`, `ARM_OUT`; the body file is as approved):
