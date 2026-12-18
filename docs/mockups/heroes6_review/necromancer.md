@@ -1,4 +1,4 @@
-FAILS at 68bdf9c9d: 5 faults
+FAILS at 1d5a60bb6: 3 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -171,3 +171,35 @@ Frames looked at: standing 0 and 50, gliding 2 and 8, facing you and from behind
 
 5. **Her hands (Movement 10): fails 3 on the fist, 3 and 6 on the open hand.**
 Close-ups: necromancer/hands_x8_idle0-50_front_back.png, necromancer/hands_x8_glide2-8_front_back.png.
+
+## 1d5a60bb6 (the maker's branch, next commit): taller scythe, her face on every side, her head to the rule
+
+What changed: the scythe stands taller than she is with its blade laid near flat and turned back; her fist held out; her face lit
+on every side and turned less; her head 1.03 (1.34 times life, the maker's measure). Checked: her eight sides alone
+(necromancer_turn_after.png, cut out one by one and blown up to about six times the art), standing and gliding; her frames made
+again here from the branch's script (244), every pixel whole or empty but the see-through edge, none touching the canvas's edge,
+no pink or gold; her hands at eight times.
+
+| Side | Standing | Gliding |
+| --- | --- | --- |
+| front | PASS | PASS |
+| toward you | PASS | PASS |
+| frontL | PASS (the blade now reads, flat above her) | PASS |
+| sideL | **FAIL**: her crown hangs over her face; only a sliver of pale shows under it | **FAIL**: the same, the face lost under the crown |
+| backL | PASS | PASS |
+| away | PASS | PASS |
+| back | PASS | PASS |
+| side | **FAIL**: the blade lies across the top of her head, over her crown at her brow | **FAIL**: the same |
+
+**Now passes:** Heroes 1 (her head 1.34 times life, "about a third"; the maker's measure, not measured again here); the down-left
+side (my fault 4); the shadow (as at 68bdf9c9d).
+
+**Still fails, so 3 faults at 1d5a60bb6:**
+2. **Side-on right, standing and gliding: the blade lies across the top of her head** (Heroes 6, Heroes 2). No longer over her
+   face, but still across her crown at the brow; doubtful, so counted.
+3. **Side-on left, standing and gliding: her face does not show** (Heroes 2): her crown tips over it; a sliver of pale at most.
+   Doubtful, so counted. The scythe now shows there (mended).
+5. **Her hands** (unchanged by this commit): the fist on the haft still one pale block with no knuckle row, crease or thumb (3);
+   the open hand still washed by the flame, no thumb apart and no fingers' ends (3, 6).
+Close-ups: necromancer/1d5a_eight_sides_standing_x6.png, necromancer/1d5a_eight_sides_gliding_x6.png,
+necromancer/1d5a_hands_x8.png.
