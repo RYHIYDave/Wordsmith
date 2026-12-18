@@ -1,3 +1,3 @@
-idle: elbow bent 61-102 degrees; hand ahead of her shoulder 9-12, above it -10-12; frames bent under 45: none
-walk: elbow bent 52-73 degrees; hand ahead of her shoulder 11-12, above it -11--9; frames bent under 45: none
-run: elbow bent 52-77 degrees; hand ahead of her shoulder 11-14, above it -10--8; frames bent under 45: none
+idle: elbow bent 61-108 degrees; hand ahead of her shoulder 9-12, above it -11-12; frames bent under 45: none
+walk: elbow bent 51-71 degrees; hand ahead of her shoulder 12-13, above it -12--11; frames bent under 45: none
+run: elbow bent 42-67 degrees; hand ahead of her shoulder 13-15, above it -11--9; frames bent under 45: 6,7,8

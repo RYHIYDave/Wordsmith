@@ -36,7 +36,7 @@ import type { MatronFigure, MatronMore } from './sculpt_matron3';
 
 export const MFPS = 30;
 /** Where her open hand is held, before her (forward, to her left, up), in her stance. */
-export const WARD_HAND: [number, number, number] = [11.0, 6.5, -10.0];
+export const WARD_HAND: [number, number, number] = [12.0, 1.0, -11.0];
 
 const B = MATRON_BODY;
 /** Her stance with the ward from her open hand (take WB), her elbows set. */
@@ -125,8 +125,8 @@ function idleKeys(): Key[] {
     { f: 44, q: { lhx: 11.0, lhy: 6.0, lhz: 3.0, elLx: -0.2, elLy: 0.8, elLz: -0.6, flare: 0.5, ...WIND }, e: 'io' },
     // and the heave: swung through, quick and heavy (the strike of the swing a flash, the wind-up and wind-down big)
     // (the ward's hand carried on out to her side through the heave, not snapped there: 18 Dec 2026, the hand held further out)
-    { f: 48, q: { flare: 0.35, ...WIND, rhx: 3.0, rhz: -9.0, twist: S.twist + 1, faceUp: 11, lhx: 11.5, lhy: 5.5, lhz: -1.5 }, e: 'in' },
-    { f: 54, q: { ...THROW, flare: 0.1, lhx: 11.5, lhy: 6.0, lhz: -8.0 }, e: 'out' },
+    { f: 48, q: { flare: 0.35, ...WIND, rhx: 3.0, rhz: -9.0, twist: S.twist + 1, faceUp: 11, lhx: 11.5, lhy: 3.5, lhz: -2.5 }, e: 'in' },
+    { f: 54, q: { ...THROW, flare: 0.1, lhx: 12.0, lhy: 1.8, lhz: -9.0 }, e: 'out' },
     // her arm brought down, the censer let swing; the ward back before her
     { f: 68, q: {}, e: 'io' },
     { f: IDLE_LONG, q: {} },
@@ -265,7 +265,7 @@ export function runAt(f: number): MQ {
     px: 1.6, py: 0.8 * Math.cos(ph), pz: -2.0 - 1.6 * bob, yaw: -8 - 10 * Math.cos(ph), roll: 4 * Math.cos(ph), side: -3 * Math.cos(ph), twist: 4 + 7 * Math.cos(ph),
     pitch: 9 + 1.5 * bob, bend: 5 + 1.5 * bob, faceUp: 14 - 1.2 * bob, faceTurn: -10,
     // the ward thrust out before her; the flail arm pumping with her stride
-    lhx: S.lhx + 1.4 + 1.2 * Math.cos(((f - 5) / L) * Math.PI * 2), lhy: S.lhy - 1.2, lhz: S.lhz + 1.0 + 0.8 * Math.cos(((f - 3) / (L / 2)) * Math.PI * 2),
+    lhx: S.lhx + 1.8 + 0.8 * Math.cos(((f - 5) / L) * Math.PI * 2), lhy: S.lhy - 1.2, lhz: S.lhz + 1.0 + 0.8 * Math.cos(((f - 3) / (L / 2)) * Math.PI * 2),
     rhx: S.rhx + 1.0 + 4.0 * Math.cos(ph), rhy: S.rhy - 1.4, rhz: S.rhz + 1.6 + 1.6 * Math.sin(ph) ** 2,
     lfy: 1.6, lft: 6, lk: 8, rfy: -1.6, rft: -8, rk: -8,
   };
