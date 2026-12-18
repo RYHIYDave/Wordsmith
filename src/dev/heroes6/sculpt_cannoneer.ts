@@ -78,12 +78,19 @@ export const BRUTE_ZOOM = Number(ENV.BRUTE_ZOOM ?? 1);
  * his life. A huge thick trunk, chest and belly one barrel nearly as deep as it is wide, NO narrow waist; heavy traps sloping
  * from a short thick neck out to wide shoulders; a broad thick back; arms like hams; thick hips and thighs, legs like pillars;
  * planted wide. His height as before (a big man's, not a giant's); his head as before (the rulebook's third bigger than life).
- * `heavy` (`BRUTE_KIND`); `brute`: as he was built before. Against the brute: shoulders 1.9 wide (1.5), chest 1.66 round and
- * 1.5 deep (1.44, 1.3), the waist as big as the chest (1.68), hips 1.42, legs 0.86 long, limbs 1.85 thick (1.5), his muscles'
- * own measures a quarter bigger (`MU`), the neck 0.66 of a man's (0.72) under traps that slope 2.7 times a man's, feet 1.3 wide.
+ * `heavy` (`BRUTE_KIND`); `brute`: as he was built before. Against the brute: 67 tall (64), his head kept as big; shoulders
+ * 1.9 wide (1.5), chest 1.66 round and 1.5 deep (1.44, 1.3), the waist as big as the chest (1.68), no taper; a big belly rounding
+ * out in front (its ball 5.6 deep, 2.6) over a broad belt (2.8 deep, 1.55); hips 1.42 (1.2); legs 0.86 long (0.9); limbs 1.85
+ * thick (1.5); the muscles' own measures a quarter bigger (`MU`); a neck nearly as wide as his head (4.4 to 4.0 round, 3.3 to
+ * 2.8) under traps that start up under his ears (1.8 up the neck, 0.4) and slope 2.7 times a man's (2.2); feet set 1.3 wide
+ * (1.15); chin down (his face 3 down, 3 up). THE OWNER'S REFERENCE, 18 Dec 2026 (“Like just a massive dude”), passed on as
+ * proportions only: neck as wide as the head, traps from under the ears to the shoulders' points, upper arms as thick as the
+ * head is wide, a slab chest and a big solid belly over a broad belt, the waist as wide as the chest, thick thighs, chin down.
  * (A heavier one, 1.84 round, was tried: its left forearm went 1.3 into his chest on the way to the loop, so it is not shown.)
  */
 export const BRUTE_KIND = (ENV.BRUTE_KIND ?? 'heavy') as 'brute' | 'heavy';
+/** The heavy build's height: a tall man's, a little taller than the brute (his head kept as big as the brute's). */
+const HEAVY_TALL = 67;
 /**
  * A HARBOUR BRUTE: a dock-hand's bulk, broad and deep through the chest and shoulders, a thick waist with a belly over his
  * belt, heavy legs, long heavy arms (a docker's, made for hauling), limbs thick with muscle; the head big enough to read.
@@ -99,7 +106,7 @@ export const BRUTE_KIND = (ENV.BRUTE_KIND ?? 'heavy') as 'brute' | 'heavy';
  */
 export const BRUTE_BUILD: Build = (() => {
   if (BRUTE_KIND === 'heavy') {
-    const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.9, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.42, legs: 0.86, arms: 1.08, limbs: 1.85, trunk: 1.02, pad: 1.1 });
+    const b = buildOf(HEAVY_TALL, (1.6 * BRUTE_TALL) / HEAVY_TALL, { shoulders: 1.9, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.42, legs: 0.86, arms: 1.08, limbs: 1.85, trunk: 1.02, pad: 1.1 });
     return { ...b, neck: b.neck * 0.66, shoulderDrop: b.shoulderDrop * 2.7, stance: b.stance * 1.3 };
   }
   const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
@@ -110,7 +117,7 @@ export const MU = BRUTE_KIND === 'heavy' ? 1.24 : 1;
 /**
  * HOW MUCH FURTHER OUT THE GUN IS CARRIED on the thicker builds: by how much deeper his chest is than the brute's, so his arms go round his barrel of a chest to the gun, never into it.
  */
-export const GUN_OUT = BRUTE_KIND === 'brute' ? 0 : (BRUTE_BUILD.ribDeep - 0.064 * BRUTE_TALL * 1.44 * 1.3);
+export const GUN_OUT = BRUTE_KIND === 'brute' ? 0 : (BRUTE_BUILD.ribDeep - 0.064 * BRUTE_TALL * 1.44 * 1.3) * 1.3;
 /** His hands, how big. */
 const F = 1.28 * (BRUTE_KIND === 'brute' ? 1 : 1.12);
 
@@ -194,7 +201,7 @@ export interface CannonHold {
 
 /** His stance under the gun's weight: feet planted wide, knees soft, the hips sunk, the trunk leaning back a touch against it. */
 const STANCE: Partial<Bones> = {
-  pz: -2.6, yaw: -22, twist: 2, pitch: -4, bend: -5, hunch: 2, shrug: 0.12, faceTurn: -20, faceUp: 3,
+  pz: -2.6, yaw: -22, twist: 2, pitch: -4, bend: -5, hunch: 2, shrug: 0.12, faceTurn: -20, faceUp: BRUTE_KIND === 'brute' ? 3 : -3,
   lfx: 5.6, lfy: 3.6, lft: 14, lk: 20,
   rfx: -5.4, rfy: -4.4, rft: -30, rk: -26,
 };
@@ -444,18 +451,18 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   sc.ell(skin, 'torso', ribs.c, [mul(rf, ribs.h[0] * 0.95), mul(rl, ribs.h[1] * 0.98), mul(ru, ribs.h[2] * 1.0)], 2.2, { tag: 'ribs' });
   sc.ell(skin, 'torso', add(ribs.c, mul(ru, ribs.h[2] * 0.42)), [mul(rf, ribs.h[0] * 0.86), mul(rl, ribs.h[1] * 1.08), mul(ru, ribs.h[2] * 0.55)], 2.2, { tag: 'ribs' });
   sc.ell(skin, 'torso', add(belly.c, mul(belly.r[0], 0.5)), [mul(belly.r[0], belly.h[0] * 1.05), mul(belly.r[1], belly.h[1] * 1.0), mul(belly.r[2], belly.h[2] * 1.05)], 2.2, { tag: 'belly' });
-  sc.ell(skin, 'torso', add(belly.c, add(mul(belly.r[0], belly.h[0] * 0.5), mul(belly.r[2], -0.6))), [mul(belly.r[0], 2.6), mul(belly.r[1], belly.h[1] * 0.8), mul(belly.r[2], belly.h[2] * 0.85)], 1.8, { tag: 'paunch' });
+  sc.ell(skin, 'torso', add(belly.c, add(mul(belly.r[0], belly.h[0] * (BRUTE_KIND === 'brute' ? 0.5 : 0.95)), mul(belly.r[2], -0.6))), [mul(belly.r[0], BRUTE_KIND === 'brute' ? 2.6 : 5.6), mul(belly.r[1], belly.h[1] * 0.8), mul(belly.r[2], belly.h[2] * 0.85)], 1.8, { tag: 'paunch' });
   sc.ell(skin, 'torso', add(s.neck, add(mul(u, -2.5), mul(f, -0.8))), [mul(f, ribs.h[0] * 0.7), mul(l, B.shoulderHalf * 0.86), mul(u, 3.0)], 2.2, { tag: 'yoke' });
   for (const side of [1, -1]) {
     const shd = side > 0 ? s.shoulderL : s.shoulderR;
-    sc.cone(skin, 'torso', add(s.neck, add(mul(u, 0.4), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), 2.7 * MU, 1.9 * MU, 1.8, { tag: 'trap' });
+    sc.cone(skin, 'torso', add(s.neck, add(mul(u, BRUTE_KIND === 'brute' ? 0.4 : 1.8), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), BRUTE_KIND === 'brute' ? 2.7 : 3.4, 1.9 * MU, 1.8, { tag: 'trap' });
     const pc = add(ribs.c, add(mul(rf, ribs.h[0] * 0.62), add(mul(rl, side * ribs.h[1] * 0.44), mul(ru, ribs.h[2] * 0.4))));
     sc.ell(skin, 'torso', pc, [mul(rf, 2.7 * MU), mul(rl, 4.0 / Math.sqrt(MU)), mul(ru, 2.9 * MU)], 1.0, { tag: 'pec' });
     const lat = add(ribs.c, add(mul(rf, -ribs.h[0] * 0.2), add(mul(rl, side * ribs.h[1] * 0.86), mul(ru, -ribs.h[2] * 0.12))));
     sc.ell(skin, 'torso', lat, [mul(rf, 3.0 * MU), mul(rl, 2.4 * MU), mul(ru, 4.6 * MU)], 1.6, { tag: 'lat' });
   }
   const trunkPrims: Prim[] = sc.prims.slice(T0);
-  sc.cone(skin, 'head', add(s.neck, mul(u, -1.6)), s.skull, 3.3, 2.8, 1.6, { tag: 'neck' });
+  sc.cone(skin, 'head', add(s.neck, mul(u, -1.6)), s.skull, BRUTE_KIND === 'brute' ? 3.3 : 4.4, BRUTE_KIND === 'brute' ? 2.8 : 4.0, 1.6, { tag: 'neck' });
 
   // THE ARMS: shoulders like cannonballs, a peaked biceps, a horseshoe of triceps, the elbow, a forearm thick below it
   for (const A of [AL, AR]) {
@@ -631,7 +638,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
       return null;
     },
   });
-  sc.ell(beltM, 'hips', beltC, [mul(belly.r[0], belly.h[0] * 1.0 + 1.45), mul(belly.r[1], belly.h[1] * 0.98 + 1.25), mul(belly.r[2], BRUTE_KIND === 'brute' ? 1.55 : 2.3)], 0.3, { tag: 'belt' });
+  sc.ell(beltM, 'hips', beltC, [mul(belly.r[0], belly.h[0] * 1.0 + 1.45), mul(belly.r[1], belly.h[1] * 0.98 + 1.25), mul(belly.r[2], BRUTE_KIND === 'brute' ? 1.55 : 2.8)], 0.3, { tag: 'belt' });
   const buckleM = sc.mat({ ramp: GUN_IRON });
   sc.box(buckleM, 'hips', add(beltC, add(mul(belly.r[0], belly.h[0] * 1.0 + 2.6), mul(belly.r[1], -0.6))), [mul(belly.r[0], 0.45), mul(belly.r[1], 1.25), mul(belly.r[2], 1.15)], 0.3, 0.2, { tag: 'buckle' });
 
