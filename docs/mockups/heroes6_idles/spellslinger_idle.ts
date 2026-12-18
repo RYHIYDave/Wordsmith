@@ -2083,6 +2083,109 @@ function reloadAt(t: number): Moment {
   };
 }
 
+/**
+ * HOLD: FANNING THE HAMMER (his pick: "fan the hammer, a burst at everything in front"). The near wand held low at his hip,
+ * its muzzle on what is before him, braced; the far hand fans across the top of it, out and back, six times quick, each pass
+ * throwing a bullet, each a little further across (from his left to his right, a fan of them over all before him); the near
+ * wand bucks with each; then he lets the far hand fall away and blows the last of it off. He leans into it, low, braced on
+ * both feet (the dance stilled for it).
+ */
+const FAN = { brace: 0.22, n: 6, each: 0.11, after: 0.36 };
+const FAN_LONG = FAN.brace + FAN.n * FAN.each + FAN.after;
+/** Each fanned bullet's way: across what is before him, from his left (+) to his right (-), degrees. */
+const FAN_DEG = [24, 14, 4, -6, -16, -26];
+/** The near fist at his hip, out a little before him; the far one over it, fanning. */
+const HIP_R: V3 = [ARM_L * 0.5, -1.2 * T, -ARM_L * 0.42];
+/** From his left shoulder to his right one, standing (figure axes). */
+const SHOULDERS_GAP: V3 = (() => {
+  const st = solve(SS_B, { ...standing(SS_B), ...FIGHT } as Posed);
+  return sub(st.shoulderR, st.shoulderL);
+})();
+function fanAt(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  const brace = rise(t, 0, FAN.brace);
+  const done = rise(t, FAN.brace + FAN.n * FAN.each, FAN_LONG - 0.06);
+  const lean = brace * (1 - 0.6 * done);
+  pose.pz = (FIGHT.pz as number) - 1.4 * T * lean;
+  pose.pitch = 4 + 9 * lean;
+  pose.yaw = -8 - 6 * lean;
+  pose.twist = 6 * lean;
+  pose.faceTurn = -2 - 4 * lean;
+  pose.lk = 14 + 8 * lean;
+  pose.rk = -12 - 6 * lean;
+  pose.lhIn = 1;
+  pose.rhIn = 1;
+  // which pass of the fan, and how far through it (0 out over the hammer, 0.5 swept off it, 1 back)
+  const k = (t - FAN.brace) / FAN.each;
+  const i = Math.floor(k);
+  const fanning = t >= FAN.brace && i < FAN.n;
+  const u = fanning ? k - i : 0;
+  // the near wand bucks as each is fired (at a pass's middle), down again by its end
+  const buck = fanning ? Math.max(0, Math.sin(Math.PI * Math.min(1, (u - 0.45) / 0.55))) * (u > 0.45 ? 1 : 0) : 0;
+  const R = lerp3(readyH(-1), HIP_R, brace);
+  const rh = add(R, [0, 0, 0.9 * T * buck]);
+  [pose.rhx, pose.rhy, pose.rhz] = lerp3(rh, readyH(-1), done);
+  pose.re = 24;
+  // the far hand: from his hip over to above the near fist (its heel to the hammer), fanning back and across it, then away
+  // (measured from his left shoulder: the near fist's place is from his right one, so across the gap between them)
+  const over: V3 = add(add(HIP_R, SHOULDERS_GAP), [2.6 * T, 0.6 * T, 6.2 * T]);
+  const sweep = fanning ? Math.sin(Math.PI * u) : 0;
+  const lh0 = lerp3(readyH(1), over, brace);
+  const lh = add(lh0, [-2.4 * T * sweep, 1.8 * T * sweep, 0.8 * T * sweep]);
+  [pose.lhx, pose.lhy, pose.lhz] = lerp3(lh, readyH(1), done);
+  pose.le = 40;
+  const fanAim = (deg: number) => (c: Ctx): V3 => {
+    const a = (deg * Math.PI) / 180;
+    return norm(add(mul(c.f, Math.cos(a)), add(mul(c.l, Math.sin(a) - 0.04), mul(c.u, 0.02))));
+  };
+  // the near muzzle turned with the fan across what is before him, bucking up with each
+  const cur = fanning ? FAN_DEG[Math.min(FAN.n - 1, i)] : FAN_DEG[0];
+  const nxt = fanning ? FAN_DEG[Math.min(FAN.n - 1, i + 1)] : FAN_DEG[0];
+  const deg = cur + (nxt - cur) * ease(Math.max(0, (u - 0.6) / 0.4));
+  const aimR = (c: Ctx): V3 => slerp(readyAim(-1)(c), norm(add(fanAim(t >= FAN.brace ? deg : FAN_DEG[0])(c), mul(c.u, 0.35 * buck))), brace * (1 - done));
+  // the far wand held in the fanning hand, laid back along his forearm, out of the way of the hammer
+  const aimL = (c: Ctx): V3 => slerp(readyAim(1)(c), norm(add(mul(c.f, 0.2), add(mul(c.l, 0.7), mul(c.u, 0.6)))), brace * (1 - done));
+  const sw: V3 = [-1.8 * T - 1.2 * T * lean - 0.8 * T * buck, 0.8 * T * sweep, 0.8 * T];
+  return {
+    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    fx: (c, at) => {
+      for (let j = 0; j < FAN.n; j++) {
+        const tf = FAN.brace + (j + 0.45) * FAN.each;
+        const age = t - tf;
+        if (age < -1e-6 || age > 0.14) continue;
+        const pf = fanAt(tf).pose;
+        const sh = solve(SS_B, { ...standing(SS_B), ...pf } as Posed);
+        const fr = { f: sh.chest[0], l: sh.chest[1], u: sh.chest[2] } as unknown as Ctx;
+        const dir = fanAim(FAN_DEG[j])(fr);
+        const tip = tipOf(pf, true, () => dir);
+        if (age < 2 * FR - 1e-6) {
+          const kk = age / (2 * FR);
+          spark(c, add(at.tipR, mul(dir, 1.2)), 1.5 - 0.6 * kk, 8 - 3 * kk, 0.75);
+          // the far hand's heel striking the hammer: a crack of cyan off it
+          const heel = add(at.hl.c, mul(at.hl.o, 0.8));
+          bolt(c, heel, add(heel, [rnd(j, 1) * 2.5, rnd(j, 2) * 2.5, 2.5]), j * 11 + Math.round(kk * 3), 3, 0.6);
+        }
+        const d = 3 + BULLET_SPEED * age;
+        for (let q = 0; q < 5; q++) {
+          if (d - q * 2.6 < 2) continue;
+          spark(c, add(tip, mul(dir, d - q * 2.6)), 0.9 - q * 0.12, q === 0 ? 4 : 0, 0.55);
+        }
+      }
+      // THE SMOKE blown off the near muzzle as he lets the far hand fall away
+      const aft = t - (FAN.brace + FAN.n * FAN.each);
+      if (aft > 0.04) {
+        const f = Math.round(t / FR);
+        for (let b = 0; b < 5; b++) {
+          const age = aft - b * 0.05;
+          if (age < 0 || age > 0.3) continue;
+          const kk = age / 0.3;
+          spark(c, add(at.tipR, [rnd(f - b, 3) * 1.2 * kk, rnd(f - b, 4) * 1.2 * kk, 0.8 + 6 * kk]), 0.55 - 0.3 * kk, b === 0 ? 2 : 0, 0.25);
+        }
+      }
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // THE FRAMES
 
@@ -2165,6 +2268,8 @@ function main(): void {
   if (what.includes('tap')) film('tap', Math.round(TAP_LONG / FR), tapAt, 0, [0, 2, 8, 14, 20, 26, 33, 41]);
   // (its eight: drawn in, whirling, whirling, up, the clack, the nova out, the nova wide, home)
   if (what.includes('reload')) film('reload', Math.round(RELOAD_LONG / FR), reloadAt, 0, [3, 10, 17, 26, 29, 32, 36, 47]);
+  // (its eight: braced, the first fanned, the second, the third, the fourth, the fifth, the sixth, the smoke)
+  if (what.includes('fan')) film('fan', Math.round(FAN_LONG / FR), fanAt, 0, [6, 9, 12, 16, 19, 22, 26, 32]);
   // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
   if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));
   if (what.includes('brawler')) {

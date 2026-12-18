@@ -277,7 +277,7 @@ def main():
             continue
         n = meta[kind]["n"]
         save_gif(views_film(kind, "SPELLSLINGER 25-05: " + title, sub), os.path.join(dest, "spellslinger_%s.gif" % kind))
-        save_gif(game_film(kind, "idle", "SPELLSLINGER BY THE BRAWLER: " + title.split(":")[0], n=n), os.path.join(dest, "spellslinger_%s_game.gif" % kind))
+        save_gif(game_film(kind, "idle", "SPELLSLINGER: " + title.split(":")[0], n=n), os.path.join(dest, "spellslinger_%s_game.gif" % kind))
         picks = sorted(set(int(round(x)) for x in np.linspace(0, n - 1, 8)))
         if "picks" in meta[kind]:
             picks = meta[kind]["picks"]
