@@ -13,6 +13,7 @@ kilt_before_after.png   the green troll, his pack leader and the red troll from 
 """
 import json
 import os
+import sys
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
@@ -135,9 +136,146 @@ def kilt():
     stack(rows, titles).convert("RGB").save(os.path.join(OUT, "kilt_before_after.png"), optimize=True)
 
 
+# (tools/guardian_hands.ts's picks, in its order: each row one pick, the four sides, each the right fist then the left)
+HAND_PICKS = [("idle", 0), ("swing", 12), ("swing", 18), ("attack", 14), ("attack", 25), ("chargeWind", 20)]
+HAND_SIDES = ["toward R", "away R", "toward L", "away L"]
+MOVE_NAME = {"idle": "stand", "swing": "swing", "attack": "slam", "chargeWind": "charge wind"}
+
+
+def hands_labelled():
+    """hands_8x.png (made by tools/guardian_hands.ts) with every cell named: move, frame, side, which fist."""
+    path = os.path.join(OUT, "hands_8x.png")
+    im = Image.open(path).convert("RGB")
+    T = 176 + 4
+    band = 44
+    out = Image.new("RGB", (im.width, im.height + band * len(HAND_PICKS)), (24, 22, 30))
+    d = ImageDraw.Draw(out)
+    for r, (lst, i) in enumerate(HAND_PICKS):
+        out.paste(im.crop((0, r * T, im.width, (r + 1) * T)), (0, r * (T + band) + band))
+        for c in range(8):
+            side, fist = HAND_SIDES[c // 2], ["right fist", "left fist"][c % 2]
+            d.text((c * T + 4, r * (T + band) + 2), "%s, frame %d" % (MOVE_NAME[lst], i + 1), font=FONT, fill=(240, 236, 226))
+            d.text((c * T + 4, r * (T + band) + 21), "%s, %s" % (side, fist), font=FONT, fill=(200, 196, 210))
+    out.save(path, optimize=True)
+
+
+def film_moves_big():
+    """film_moves_big.gif: the redrawn red troll alone, his four sides at once (2 by 2) at 3x, his feet held on one point, each
+    move at its own speed in turn, each twice (his death once, its last frame held half a second), its name at the top."""
+    S = 3
+    name = "guardian4"
+    d = fig(name)
+    lists = d["_lists"]
+    L = R = U = D = 0
+    for lst in lists:
+        for v in range(4):
+            for i in range(count(name, lst, v)):
+                im, ax, ay = frame(name, v, lst, i)
+                L, R, U, D = max(L, ax), max(R, im.width - ax), max(U, ay), max(D, im.height - ay)
+    cw, ch = int(L + R) * S, int(U + D) * S
+    cap = 56
+    W, H = cw * 2, ch * 2 + cap
+    fps = {l["name"]: l["fps"] for l in json.load(open(os.path.join(MON, name + "_lists.json")))["lists"]}
+    big = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 34)
+
+    def one(lst, i, words):
+        c = Image.new("RGBA", (W, H), BG)
+        dr = ImageDraw.Draw(c)
+        dr.text((16, 10), words, font=big, fill=(244, 240, 230))
+        for v in range(4):
+            im, ax, ay = frame(name, v, lst, i)
+            ox, oy = (v % 2) * cw, cap + (v // 2) * ch
+            dr.text((ox + 10, oy + 6), HAND_SIDES[v], font=FONT, fill=(180, 176, 190))
+            c.alpha_composite(im.resize((im.width * S, im.height * S), Image.NEAREST), (int(ox + (L - ax) * S), int(oy + (U - ay) * S)))
+        return c.convert("RGB")
+
+    frames, times = [], []
+    plan = [("Standing", [("idle", 2)]), ("Walking", [("walk", 2)]), ("Swing", [("swing", 1)]), ("Swing", [("swing", 1)]),
+            ("Slam", [("attack", 1)]), ("Slam", [("attack", 1)]),
+            ("Charge", [("chargeWind", 1), ("charge", 3), ("chargeStop", 1)]), ("Charge", [("chargeWind", 1), ("charge", 3), ("chargeStop", 1)]),
+            ("Death", [("die", 1)])]
+    for words, parts in plan:
+        for lst, times_n in parts:
+            n = count(name, lst)
+            for _ in range(times_n):
+                for i in range(n):
+                    frames.append(one(lst, i, words))
+                    times.append(int(round(1000 / fps[lst])))
+    times[-1] += 500
+    pal = frames[0].quantize(colors=200, method=Image.Quantize.MEDIANCUT)
+    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    q[0].save(os.path.join(OUT, "film_moves_big.gif"), save_all=True, append_images=q[1:], duration=times, loop=0, optimize=True)
+    return len(frames)
+
+
+# (the clipping look's verdicts by eye: "<key>_<list>_<frame>_<side>" -> what is wrong; every other crop PASSES on all three
+# questions: (1) anything through anything? (2) does it follow the body and the limb? (3) any stray piece?)
+CLIP_FAILS = {}
+LIST_NAME = {"idle": "stand", "walk": "walk", "charge": "charge run", "swing": "swing", "attack": "slam", "die": "death"}
+
+
+def clipping_8x(folder):
+    tiles = json.load(open(os.path.join(folder, "tiles.json")))
+    small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
+    groups = []
+    for t in tiles:
+        key = (t["place"], t["list"], t["side"])
+        if not groups or groups[-1][0] != key:
+            groups.append((key, []))
+        groups[-1][1].append(t)
+    COLS = 10
+    lines = []
+    for (place, lst, side), ts in groups:
+        for k in range(0, len(ts), COLS):
+            lines.append(("%s: %s, %s" % (place, LIST_NAME.get(lst, lst), HAND_SIDES[side]) if k == 0 else "", ts[k:k + COLS]))
+    cells = []
+    n = ok = 0
+    W = 0
+    H = 0
+    for title, ts in lines:
+        row = []
+        for t in ts:
+            im = Image.open(os.path.join(folder, t["file"])).convert("RGB")
+            w = max(im.width, 250)
+            c = Image.new("RGB", (w, im.height + 40), (24, 22, 30))
+            c.paste(im, (0, 0))
+            d = ImageDraw.Draw(c)
+            fid = "%s_%s_%d_%d" % (t["key"], t["list"], t["frame"], t["side"])
+            bad = CLIP_FAILS.get(fid)
+            n += 1
+            ok += 0 if bad else 1
+            d.text((4, im.height + 3), "%s %d, %s (%dx)" % (LIST_NAME.get(t["list"], t["list"]), t["frame"], HAND_SIDES[t["side"]], t["scale"]), font=small, fill=(236, 232, 222))
+            d.text((4, im.height + 21), ("FAIL: " + bad) if bad else "1 PASS  2 PASS  3 PASS", font=small, fill=(255, 120, 110) if bad else (150, 236, 150))
+            row.append(c)
+        rw = sum(c.width + 4 for c in row) + 6
+        rh = max(c.height for c in row) + (24 if title else 0) + 6
+        cells.append((title, row, rh))
+        W, H = max(W, rw), H + rh
+    out = Image.new("RGB", (W, H + 40), (12, 12, 16))
+    d = ImageDraw.Draw(out)
+    d.text((6, 6), "THE RED TROLL, THE CLIPPING LOOK, BY EYE: %d places, %d pass. (1) anything through anything? (2) does it follow the body and the limb? (3) any stray piece?" % (n, ok), font=FONT, fill=(255, 236, 200))
+    y = 40
+    for title, row, rh in cells:
+        if title:
+            d.text((6, y + 3), title, font=FONT, fill=(255, 216, 150))
+        x = 6
+        for c in row:
+            out.paste(c, (x, y + (24 if title else 0)))
+            x += c.width + 4
+        y += rh
+    out.save(os.path.join(OUT, "clipping_8x.png"), optimize=True)
+    return n, ok
+
+
 if __name__ == "__main__":
     before_after()
     sheets()
     if os.path.exists(os.path.join(MON, "brute4k.json")) and os.path.exists(os.path.join(MON, "chief4k.json")):
         kilt()
+    if "--big" in sys.argv:
+        print("film_moves_big frames", film_moves_big())
+    if "--clip" in sys.argv:
+        print("clipping look: %d places, %d pass" % clipping_8x(sys.argv[sys.argv.index("--clip") + 1]))
+    if "--hands" in sys.argv:
+        hands_labelled()
     print("pictures made in", OUT)

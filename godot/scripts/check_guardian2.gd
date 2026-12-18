@@ -69,14 +69,39 @@ func _lane_spot(m) -> Dictionary:
 
 
 func _find_lane(on: bool) -> Array:
-	for where in ["floor1", "floor2", "floor7", "floor10"]:
-		var gs := await _floor1(on, where)
-		for m in gs:
-			var at := _lane_spot(m)
-			if not at.is_empty():
-				lane_at = at
-				lane_at["where"] = where
-				return [m]
+	# (of his floors, the brightest place where a red troll has a clear run: the screen's middle measured with the hero there)
+	if not lane_at.has("where"):
+		var best := -1.0
+		for where in ["floor1", "floor2", "floor7", "floor10"]:
+			var gs := await _floor1(on, where)
+			for m in gs:
+				var at := _lane_spot(m)
+				if at.is_empty():
+					continue
+				h.world = at["spot"]
+				M.sight.see_all()
+				await M._wait(0.4)
+				await RenderingServer.frame_post_draw
+				var img: Image = M.get_viewport().get_texture().get_image()
+				var lum := 0.0
+				var k := 0
+				for y in range(int(img.get_height() * 0.3), int(img.get_height() * 0.7), 6):
+					for x in range(int(img.get_width() * 0.35), int(img.get_width() * 0.65), 6):
+						var c := img.get_pixel(x, y)
+						lum += 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+						k += 1
+				lum /= maxf(1.0, k)
+				print("  (a clear run on %s from %s: the screen's middle %.3f bright)" % [where, str(m.world.round()), lum])
+				if lum > best:
+					best = lum
+					lane_at = {"where": where, "home": m.world, "d": at["d"], "bright": lum}
+	if not lane_at.has("where"):
+		return []
+	var gs2 := await _floor1(on, lane_at["where"])
+	gs2.sort_custom(func(a, b): return a.world.distance_to(lane_at["home"]) < b.world.distance_to(lane_at["home"]))
+	for m in gs2:
+		if not _lane_spot(m).is_empty():
+			return [m]
 	return []
 
 
@@ -89,7 +114,7 @@ func run(main, hero, dir: String) -> void:
 	var gs := await _floor1(false)
 	_line(not gs.is_empty() and gs.all(func(m): return m.art.name == "guardian"), "the switch off: %d red trolls on floor 1, drawn from the game's own figure (%s)" % [gs.size(), gs[0].art.name if not gs.is_empty() else "-"])
 	gs = await _find_lane(false)
-	print("  (his charge's run: %s, the hero %.0f tiles from him)" % [lane_at.get("where", "none found"), lane_at.get("d", 0.0)])
+	print("  (his charge's run, the brightest found: %s, the hero %.0f tiles from him, %.3f bright)" % [lane_at.get("where", "none found"), lane_at.get("d", 0.0), lane_at.get("bright", 0.0)])
 	if not gs.is_empty():
 		await _fight(gs[0], dir, "off")
 	gs = await _floor1(true)

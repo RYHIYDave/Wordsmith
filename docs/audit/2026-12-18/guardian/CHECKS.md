@@ -40,6 +40,64 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
 
   Baked by `KILT=1` into `brute4k.*` and `chief4k.*`. The red troll always has it. The same make on all three.
 
+## The second checker's two faults, mended (18 Dec, after 1d107baf)
+
+1. **The swing's wind-up from away facing right.** The club's head sat against the spiked plate on his left shoulder, and club
+   and plate read as one tangle. **The coil is now LOWER and further back, behind his RIGHT shoulder** (`GD_COIL` in
+   `art/brute2_moves.ts`: the club laid back at about 35 degrees up, turned to his right, through the lift and the held
+   wind-up). In all four sides, every frame of the wind-up, the head is plainly clear of the plate:
+   - from away facing right, his own back shows between them (about 5 game pixels and more);
+   - from the other three sides, floor or his body.
+
+   The roundhouse is kept: coil, round behind his head, out to his right, through dead ahead, follow-through to his left. From
+   frame 18 nothing changes, and the blow is still struck at 0.6 s (in the game it lands on frame 19, as before).
+2. **The death from toward you facing left.** The dropped club showed sticking up from behind his fallen body. **It now lands
+   behind his FEET, on his own line, a club's length long, a little over half a club's length behind where he stood**
+   (`GD_DROP`, `GD_DIE`). It is let go at his right side, behind his shoulder, never across his front, and falls back as he
+   pitches forward.
+   - The four sides look along his corners, never along his line, so from every side the club lies on the floor off to one
+     side of his body. Floor shows between them from the frame it lands (9) to the last: at least 3 game pixels, most often
+     far more.
+   - I tried "straight out to his right" first. From toward you facing left his right is the far side, and the club lay behind
+     his body there.
+   - The fall itself is the same in all four sides.
+
+Rebaked: `guardian4.json`, `guardian4-0.png`, `guardian4-1.png`, `guardian4-2.png` (and their `.import` files), all lists as long
+as before; `brute4k` and `chief4k` are untouched. Remade from them: `sheet_swing.png`, `sheet_die.png` and the other sheets,
+`before_after.png`, `hands_8x.png` (each cell now named: move, frame, side, which fist), `clipping_8x.png` (new),
+`film_moves_big.gif` (new) and `film_game.gif` (new). The old `film_switch_on.gif` and `film_switch_off.gif` are removed: they
+showed the frames before these mends.
+
+### The clipping look (`clipping_8x.png`, by eye, each painted side alone)
+
+Each place, at eight times, is cut out round the piece in question (`tools/guardian_clipping.ts`). His death, with club and body
+together, is at four times. Under each crop, the three questions: (1) anything through anything? (2) does it follow the body and
+the limb? (3) any stray piece?
+
+| Place | Frames (each in 4 sides) | Places | Pass |
+| --- | --- | --- | --- |
+| Belt and kilt tongues against rump, thighs, knees | stand 1, 8; walk 1, 4, 7, 10; charge run 1, 4 | 32 | 32 |
+| The spiked plate against arm, neck, head and the club | stand 1; swing 6 to 24, every other; slam 16 to 30, every other | 76 | 76 |
+| The club and its bands against head, back, shoulders, arms | the carry (stand 1); EVERY frame of the swing 6 to 24 and the slam 16 to 30 | 140 | 140 |
+| Both fists on the grip; the forearm irons | stand 1; swing 12, 18; slam 14, 25 | 20 | 20 |
+| Tusks | stand 1; swing 18; slam 25 | 12 | 12 |
+| Death: club and body, the floor and each other | every frame from 8 to 22 | 60 | 60 |
+| **All** | | **340** | **340** |
+
+From away facing right the club's head is drawn over his back through the wind-up. That is right: it is held behind him, nearer
+the eye than his back, and the haft runs down into his fist. The dispatcher's ask allows his own back between head and plate.
+
+### For him: the big film and the game film
+
+- `film_moves_big.gif`: the redrawn red troll alone, from the baked frames. His four sides at once (2 by 2) at 3x, his feet held
+  on one point. Standing, Walking, Swing, Slam, Charge (wind-up, run and stop as one) and Death, each at its own game speed, each
+  played twice; the death once, its last frame held half a second. The name of each move is at the top.
+- `film_game.gif`: the game at the full 1266x585, the switch on. It is staged in the brightest place of his floors where a red
+  troll has a clear run. The check measured the screen's middle on every red troll with a clear run on floors 1, 2, 7 and 10:
+  floor 1 at most 0.168, floor 2 0.175, floor 10 0.243, floor 7 (the Queen's Eyrie, out of doors) 0.474. So it is floor 7. He
+  stands about 70 pixels tall there, with no banner over the top. In it: his four sides, the swing, the charge (wind-up, run,
+  stop), the slam and his death.
+
 ## The switches (PICTURES FIRST)
 
 - `GUARDIAN_REDRAW` and `KILT_MEND` in `godot/scripts/act1/brute2.gd`, both `static var ... := false`.
@@ -86,6 +144,7 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
 
 ## What ran, and what it printed
 
+- After the mends of the coil and the drop: `tests/brute2.test.ts`, `# tests 126`, `# pass 126`, `# fail 0`; `--only=guardian2`, `GUARDIAN2: 10 checks, 0 wrong` (the swing on frame 19, the slam on 25, the charge wound up in `chargeWind` then `charge`, his death shown, 0 frames without a picture), on floor 7.
 - `tests/brute2.test.ts` (bundled with esbuild, run with `node --test`): `# tests 126`, `# pass 126`, `# fail 0`. That is every
   measure, on every frame of the Brute's, his leader's and the red troll's lists, with the kilt's two tests (no leg through it;
   across his rump from behind, new).
@@ -126,6 +185,7 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
   - `before_after.png`: each side alone, old and new, beside the green troll, at the game's size and at 4x;
   - `sheet_<list>.png`: every frame of each list, four sides, at 3x;
   - `hands_8x.png`: his fists at 8x, six moments, four sides, right then left;
-  - `film_switch_on.gif`, `film_switch_off.gif`: the same 18.5 seconds in the game, floor 1, his charge and his death in them;
+  - `film_game.gif`: the game at 1266x585, floor 7, the switch on; `film_moves_big.gif`: his moves alone, four sides, 3x;
+  - `clipping_8x.png`: the clipping look;
   - `kilt_before_after.png`: the three trolls from behind, before and mended, 4x.
 - Made by `make_pictures.py` and `tools/guardian_hands.ts`.

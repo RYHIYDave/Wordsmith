@@ -611,6 +611,21 @@ export const GD_SLAM_CLIP: BrClip = {
 /** HIS SWING (the game's `swing`, 35 frames, struck at 0.6 s): the green troll's first swing of his rampage, a hammer-thrower's
  *  turn flat across his front at what stands dead ahead (wind-up cocked behind his right shoulder, held; two frames of the strike;
  *  round to his left), then the club swung up over him and laid back on his shoulder, his left foot stepped back under him. */
+/** THE RED TROLL'S COIL (his swing's lift and wind-up, mended): the club laid back low behind his right shoulder. */
+export const GD_COIL: Record<number, Partial<BrPose>> = {
+  0.16: { club: norm([-0.8, -0.45, 0.4]) },
+  0.42: { club: norm([-0.62, -0.62, 0.48]) },
+  0.53: { club: norm([-0.6, -0.64, 0.48]) },
+};
+/** THE RED TROLL'S DEATH, his club let go out to his RIGHT and landing there, a club's length off, laid along him (the
+ *  dispatcher's look of 18 Dec: dropped behind his back-right, from toward you facing left it showed sticking up from behind his
+ *  fallen body; out to his right, floor shows between club and body from every side). GD_DROP: where it lands. */
+export const GD_DROP = { fall: { end: [0, -27, 44] as V3, dir: norm([-0.8, -0.05, -0.6]) }, land: { end: [-30, -4, 2.6] as V3, dir: norm([-0.995, -0.08, 0.02]) } };
+export const GD_DIE: BrClip = {
+  ...BR_DIE,
+  guard: true,
+  keys: BR_DIE.keys.map((k) => (k.p.dropped ? { ...k, p: { ...k.p, dropped: k.t < 0.3 ? GD_DROP.fall : GD_DROP.land } } : k)),
+};
 export const GD_SWING: BrClip = {
   long: 34 / 30,
   frames: 35,
@@ -619,7 +634,9 @@ export const GD_SWING: BrClip = {
   strikes: [[0.53, 0.6]],
   guard: true,
   keys: [
-    ...BR_RAMPAGE.keys.filter((k) => k.t <= 0.72 + 1e-9),
+    // (his wind-up coiled lower and further back, behind his RIGHT shoulder, its head kept clear of the spiked plate on his left:
+    // the dispatcher's look of 18 Dec, the club's head read lying on the plate's spikes from away facing right; GD_COIL)
+    ...BR_RAMPAGE.keys.filter((k) => k.t <= 0.72 + 1e-9).map((k) => (GD_COIL[k.t] ? { ...k, p: { ...k.p, ...GD_COIL[k.t] } } : k)),
     // (the club swung up out of the follow-through, out at his left side first, clear of him)
     { t: 0.78, p: { twist: 48, hipTwist: 22, lean: 20, hip: [3.5, 1, -4], handR: [18, 17, 40], club: norm([0.4, 0.7, 0.55]), headTurn: -10, jaw: 0.4 } },
     // (then over his head)
@@ -633,7 +650,7 @@ export const GD_CLIPS: Record<string, BrClip> = {
   idle: { ...BR_IDLE, frames: 15, fps: 10, guard: true },
   walk: { long: GD_WALK_T, frames: 12, fps: 16, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => walkPose(t, GD_WALK_T, (GD_WALK_V * GD_WALK_T) / 2), carry: (t) => GD_WALK_V * t, guard: true },
   attack: GD_SLAM_CLIP,
-  die: { ...BR_DIE, guard: true },
+  die: GD_DIE,
   swing: GD_SWING,
   chargeWind: { ...BR_CHARGE_WIND, long: 0.9, frames: 28, holds: [[0.74, 0.9]], keys: BR_CHARGE_WIND.keys.map((k) => ({ ...k, t: k.t * 0.9 })), guard: true },
   charge: { long: RUN_T, frames: 6, fps: 30, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => runPose(t, RUN_V / GUARD_K), carry: (t) => (RUN_V / GUARD_K) * t, guard: true },
