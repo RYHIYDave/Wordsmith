@@ -106,8 +106,8 @@ const HEAVY_TALL = 67;
  */
 export const BRUTE_BUILD: Build = (() => {
   if (BRUTE_KIND === 'heavy') {
-    const b = buildOf(HEAVY_TALL, (1.6 * BRUTE_TALL) / HEAVY_TALL, { shoulders: 1.9, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.42, legs: 0.86, arms: 1.08, limbs: 1.85, trunk: 1.02, pad: 1.1 });
-    return { ...b, neck: b.neck * 0.66, shoulderDrop: b.shoulderDrop * 12, stance: b.stance * 1.3, legR: b.legR.map((r) => r * 0.76) as unknown as Build['legR'] };
+    const b = buildOf(HEAVY_TALL, ((1.6 * BRUTE_TALL) / HEAVY_TALL) * 1.25, { shoulders: 1.65, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.25, legs: 1.1, arms: 0.88, limbs: 1.85, trunk: 0.95, pad: 1.1 });
+    return { ...b, neck: b.neck * 1.5, shoulderDrop: b.shoulderDrop * 5, stance: b.stance * 1.3, legR: b.legR.map((r) => r * 0.76) as unknown as Build['legR'] };
   }
   const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
   return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.15 };
@@ -252,12 +252,12 @@ export const CANNON_HOLDS: CannonHold[] = [
  */
 const UPRIGHT: Partial<Bones> = {
   pz: 0, yaw: -25, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 16,
-  lfx: 5.6, lfy: 4.3, lft: -13, lk: 6,
-  rfx: -5.6, rfy: -4.3, rft: -37, rk: -6,
+  lfx: 5.6, lfy: 10, lft: -13, lk: 6,
+  rfx: -5.6, rfy: -10, rft: -37, rk: -6,
 };
 /** Each hand where it hangs, from its own shoulder along the chest: out about 20 degrees, a little forward, the elbow soft. */
-const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 6.5, lhz: -22.5, le: 10 };
-const HANG_R = { rhIn: 0 as const, rhx: 4, rhy: -6.5, rhz: -22.5, re: -10 };
+const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 4.5, lhz: -22.5 * 0.85, le: 10 };
+const HANG_R = { rhIn: 0 as const, rhx: 4, rhy: -4.5, rhz: -22.5 * 0.85, re: -10 };
 export const MASSIVE_HOLDS: CannonHold[] = [
   { id: 'free', name: 'no gun', line: 'Standing square, arms hanging out from his sides.', bones: { ...UPRIGHT, ...HANG_L, ...HANG_R }, bearer: 'R', bear: { kind: 'free' }, other: { kind: 'free' }, aim: [1, 0, 0] },
   {
@@ -503,7 +503,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   sc.ell(skin, 'torso', add(s.neck, add(mul(u, -2.5), mul(f, -0.8))), [mul(f, ribs.h[0] * 0.7), mul(l, B.shoulderHalf * 0.86), mul(u, 3.0)], 2.2, { tag: 'yoke' });
   for (const side of [1, -1]) {
     const shd = side > 0 ? s.shoulderL : s.shoulderR;
-    sc.cone(skin, 'torso', add(s.neck, add(mul(u, BRUTE_KIND === 'brute' ? 0.4 : 1.8), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), BRUTE_KIND === 'brute' ? 2.7 : 5, 1.9 * MU * (BRUTE_KIND === 'brute' ? 1 : 1.7), 1.8, { tag: 'trap' });
+    sc.cone(skin, 'torso', add(s.neck, add(mul(u, BRUTE_KIND === 'brute' ? 0.4 : 0.4), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), BRUTE_KIND === 'brute' ? 2.7 : 3.6, 1.9 * MU * (BRUTE_KIND === 'brute' ? 1 : 1.7), 1.8, { tag: 'trap' });
     const pc = add(ribs.c, add(mul(rf, ribs.h[0] * 0.62), add(mul(rl, side * ribs.h[1] * 0.44), mul(ru, ribs.h[2] * 0.4))));
     sc.ell(skin, 'torso', pc, [mul(rf, 2.7 * MU), mul(rl, 4.0 / Math.sqrt(MU)), mul(ru, 2.9 * MU)], 1.0, { tag: 'pec' });
     const lat = add(ribs.c, add(mul(rf, -ribs.h[0] * 0.2), add(mul(rl, side * ribs.h[1] * 0.86), mul(ru, -ribs.h[2] * 0.12))));
@@ -625,7 +625,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     // on top of his near shoulder in every frame of his walk and run, the owner's “The shire is clipping.” With its straps the
     // vest is one piece, front and back; his deltoids stay bare. (With straps, a scoop behind is ringed by them: from behind,
     // past his cap, a hole in the vest.)
-    sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, ribs.h[0] * 0.75), mul(ru, -0.6))), [mul(rf, 3.6), mul(rl, 3.9), mul(ru, 3.4)], 0.6, { tag: 'scoop', carve: true });
+    sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, ribs.h[0] * 0.75), mul(ru, BRUTE_KIND === 'brute' ? -0.6 : 2))), [mul(rf, 3.6), mul(rl, 3.9 * (BRUTE_KIND === 'brute' ? 1 : 0.6)), mul(ru, 3.4 * (BRUTE_KIND === 'brute' ? 1 : 0.6))], 0.6, { tag: 'scoop', carve: true });
     for (const shd of [s.shoulderL, s.shoulderR]) {
       const inw = norm(sub(s.neck, shd));
       sc.ell(shirtM, 'torso', add(shd, add(mul(inw, -0.6), mul(ru, -1.2))), [mul(rf, 4.6), mul(inw, 3.6), mul(ru, 5.6)], 0.6, { tag: 'armhole', carve: true });
