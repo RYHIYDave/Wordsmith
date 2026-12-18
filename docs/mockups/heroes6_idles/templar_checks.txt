@@ -6,10 +6,10 @@ idle (90 frames at 30 a second): ALL OK
   ok   nothing sinks into the floor (lowest -0.00)
   ok   a foot down stays put on the floor (most it moves in a frame: 0.00)
   ok   the censer never passes into her body, legs, head or veil (nearest 0.99)
-  ok   the ward never passes into her, her flail arm or the censer (nearest 4.03)
+  ok   the ward never passes into her, her flail arm or the censer (nearest 3.96)
        the censer's highest swing: its chain above level (97 degrees from hanging)
   ok   the loop joins: a frame past the last is the first (2.0e-15)
-  ok   the join moves no more than the frames do (last to first 0.50, mean 1.43, most 5.99)
+  ok   the join moves no more than the frames do (last to first 0.50, mean 1.38, most 5.99)
 
 walk (32 frames at 30 a second): ALL OK
   ok   knees bend forward only (worst: 0.80 of the way forward, 1 straight ahead)
@@ -19,10 +19,10 @@ walk (32 frames at 30 a second): ALL OK
   ok   nothing sinks into the floor (lowest -0.00)
   ok   a foot down stays put on the floor (most it moves in a frame: 0.07)
   ok   the censer never passes into her body, legs, head or veil (nearest 1.44)
-  ok   the ward never passes into her, her flail arm or the censer (nearest 4.98)
+  ok   the ward never passes into her, her flail arm or the censer (nearest 4.74)
        the censer's highest swing: its chain below level (22 degrees from hanging)
   ok   the loop joins: a frame past the last is the first (5.0e-15)
-  ok   the join moves no more than the frames do (last to first 0.61, mean 0.58, most 0.86)
+  ok   the join moves no more than the frames do (last to first 0.61, mean 0.57, most 0.86)
 
 run (18 frames at 30 a second): ALL OK
   ok   knees bend forward only (worst: 0.75 of the way forward, 1 straight ahead)
@@ -32,7 +32,7 @@ run (18 frames at 30 a second): ALL OK
   ok   nothing sinks into the floor (lowest -0.00)
   ok   a foot down stays put on the floor (most it moves in a frame: 0.10)
   ok   the censer never passes into her body, legs, head or veil (nearest 2.75)
-  ok   the ward never passes into her, her flail arm or the censer (nearest 4.66)
+  ok   the ward never passes into her, her flail arm or the censer (nearest 4.74)
        the censer's highest swing: its chain below level (39 degrees from hanging)
   ok   the loop joins: a frame past the last is the first (3.6e-15)
   ok   the join moves no more than the frames do (last to first 1.56, mean 1.69, most 2.17)

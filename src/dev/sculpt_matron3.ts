@@ -604,7 +604,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // (18 Dec 2026, his “Check everything against the art and animation rules”: at the game's size this fist was a few pink
   // pixels, a lump; it is made as big as the heroes' fists are (the Brawler's, beside her), FH, and its fingers marked off
   // one from the next. The chain still leaves it where it did (F), so her swing is as it was)
-  const FH = 1.45;
+  const FH = 1.3;
   // (the wrist narrower than the hand, and the leather wrap round it seen: the hand's own start, as the ruling on hands asks)
   sc.cone(handM, 'armR', lerp3(rEl, rHa, 0.8), add(rHa, mul(rd, 0.6 * FH)), 1.4, 1.8 * F, 0.9, { tag: 'wrist' });
   sc.cone(wrapM, 'armR', lerp3(rEl, rHa, 0.86), add(rHa, mul(rd, 0.25)), 1.75, 1.85, 0.2, { tag: 'wrap' });
@@ -709,7 +709,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
 
   // ---- THE CHAIN AND THE CENSER ----
   const chainM = sc.mat({ ramp: STEEL, paint: (h) => (h.tone >= 3 ? sh(STEEL, 4) : h.tone <= 0 ? sh(STEEL, 1) : null) });
-  const inFist = (c: V3): boolean => [...fistPrims].some((p) => primDist(p, c) < 0.4);
+  const inFist = (c: V3): boolean => [...fistPrims].some((p) => primDist(p, c) < 1.0);
   /** A chain of links from `a` to `b`, each link turned across the one before it. */
   const chainOf = (a: V3, b: V3, k = 1): void => {
     const d = sub(b, a);
@@ -729,14 +729,18 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // (wound once round the back of her hand, over the knuckles' root, and in through the grip)
   {
     // (across the back of the hand as it is now made, FH, so it lies on it and is seen, not lost inside it)
-    const FH = 1.45;
+    const FH = 1.3;
     const c0 = add(rHa, add(mul(rd, 1.5 * FH), mul(rinw, 0.1 * FH)));
-    sc.cone(chainM, 'chain', add(c0, add(mul(rtop, -2.2 * FH), mul(rinw, -1.62 * FH))), add(c0, add(mul(rtop, 2.2 * FH), mul(rinw, -1.62 * FH))), 0.5, 0.5, 0.1, { tag: 'link' });
+    // (left out, 18 Dec 2026: seen from behind, the steel and its seams across the back of so small a hand hid its skin;
+    // the chain is seen going into the grip and out of the bottom of the fist instead)
+    void c0;
   }
   // (its short tail out of the thumb's side of the fist, hanging; its long end out of the little finger's side, falling
   // straight down with the censer's weight)
   const tailFrom = add(gripC, mul(rtop, 2.3 * F));
-  chainOf(tailFrom, add(tailFrom, add(mul(rtop, 0.8), [0, 0, -2.6])), 0.85);
+  // (the short tail is left out (18 Dec 2026): seen from behind it hung across her fingers, a second line of links over the
+  // fist; the chain now only comes out of the bottom of the fist, as the ruling on hands asks)
+  void tailFrom;
   const from = add(gripC, mul(rtop, -2.3 * F));
   const K = isWard(take) ? 1.4 : 1.15;
   // (A and B: the censer hangs from her fist at her side, its weight just off the floor; C: held up before her on a short drop)

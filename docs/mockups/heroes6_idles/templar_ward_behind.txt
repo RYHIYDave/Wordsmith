@@ -1,0 +1,3 @@
+idle: from behind, the ward over or behind her head or veil in 0 of 90 frames
+walk: from behind, the ward over or behind her head or veil in 0 of 32 frames
+run: from behind, the ward over or behind her head or veil in 0 of 18 frames

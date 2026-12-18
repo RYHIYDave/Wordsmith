@@ -36,7 +36,7 @@ import type { MatronFigure, MatronMore } from './sculpt_matron3';
 
 export const MFPS = 30;
 /** Where her open hand is held, before her (forward, to her left, up), in her stance. */
-export const WARD_HAND: [number, number, number] = [2.0, 19.0, -10.0];
+export const WARD_HAND: [number, number, number] = [0.0, 21.0, -12.0];
 
 const B = MATRON_BODY;
 /** Her stance with the ward from her open hand (take WB), her elbows set. */
@@ -109,7 +109,7 @@ const toMQ = (r: Record<string, number>): MQ => {
 
 export const IDLE_LONG = 90;
 /** The prayer: the ward lifted high before her, her chin up. */
-const PRAY = { lhx: 6.0, lhy: 9.0, lhz: 11.6, elLx: -0.25, elLy: 0.9, elLz: -0.35, faceUp: 24, faceTurn: -8, bend: -3, pz: S.pz + 0.6, pitch: -3 };
+const PRAY = { lhx: 3.0, lhy: 17.5, lhz: 10.6, elLx: -0.25, elLy: 0.9, elLz: -0.35, faceUp: 24, faceTurn: -8, bend: -3, pz: S.pz + 0.6, pitch: -3 };
 /** The heave's wind-up: her fist drawn back by her hip, her shoulders turned back with it. */
 const WIND = { rhx: -5.0, rhy: -8.8, rhz: -11.0, elRx: -0.6, elRy: -0.4, elRz: -0.7, twist: S.twist + 3, yaw: S.yaw + 2, faceUp: 12 };
 /** The heave's throw: the fist swung through and up before her, her hips driving it. */
@@ -122,11 +122,11 @@ function idleKeys(): Key[] {
     { f: 26, q: { ...PRAY }, e: 'io' },
     { f: 36, q: { ...PRAY, faceUp: PRAY.faceUp + 2, flare: 1 }, e: 'io' },
     // the ward coming down as she draws the censer back
-    { f: 44, q: { lhx: 11.0, lhy: 8.4, lhz: 3.0, elLx: -0.2, elLy: 0.8, elLz: -0.6, flare: 0.5, ...WIND }, e: 'io' },
+    { f: 44, q: { lhx: 4.5, lhy: 21.0, lhz: 2.0, elLx: -0.2, elLy: 0.8, elLz: -0.6, flare: 0.5, ...WIND }, e: 'io' },
     // and the heave: swung through, quick and heavy (the strike of the swing a flash, the wind-up and wind-down big)
     // (the ward's hand carried on out to her side through the heave, not snapped there: 18 Dec 2026, the hand held further out)
-    { f: 48, q: { flare: 0.35, ...WIND, rhx: 3.0, rhz: -9.0, twist: S.twist + 1, faceUp: 11, lhx: 9.6, lhy: 10.6, lhz: 1.0 }, e: 'in' },
-    { f: 54, q: { ...THROW, flare: 0.1, lhx: 5.0, lhy: 15.6, lhz: -5.6 }, e: 'out' },
+    { f: 48, q: { flare: 0.35, ...WIND, rhx: 3.0, rhz: -9.0, twist: S.twist + 1, faceUp: 11, lhx: 3.0, lhy: 21.0, lhz: -3.0 }, e: 'in' },
+    { f: 54, q: { ...THROW, flare: 0.1, lhx: 1.0, lhy: 22.0, lhz: -8.5 }, e: 'out' },
     // her arm brought down, the censer let swing; the ward back before her
     { f: 68, q: {}, e: 'io' },
     { f: IDLE_LONG, q: {} },
