@@ -38,21 +38,25 @@ def faint(bare, full, k=0.55):
 
 
 FRONT_LABEL = "from in front (the straw man drawn faint\nso you can see the blow)"
+FRONT_LABELS = {"hold": "from in front (the straw men drawn faint\nso you can see the cut)"}
 GAME_HEAD = "The Gladiator: TAP"
+GAME_HEADS = {"tap": "The Gladiator: TAP", "hold": "The Gladiator: HOLD"}
 GAME_SUB = "the game's size on floor 1, and twice as big; the Brawler on the left"
 
 
 def main():
     src, out, name, head, sub = sys.argv[1:6]
+    move = sys.argv[6] if len(sys.argv) > 6 else "tap"
     os.makedirs(out, exist_ok=True)
     tiles, period = floor_tiles()
-    f = {k: frames(os.path.join(src, k)) for k in ("tap_front", "tap_front_bare", "tap_back", "brawler_idle")}
-    n = len(f["brawler_idle"])
+    f = {k: frames(os.path.join(src, k)) for k in (move + "_front", move + "_front_bare", move + "_back", "brawler_idle")}
+    f["tap_front"], f["tap_front_bare"], f["tap_back"] = f[move + "_front"], f[move + "_front_bare"], f[move + "_back"]
+    n = max(len(f["brawler_idle"]), len(f["tap_front"]))
     pad = lambda seq: seq + [seq[0]] * (n - len(seq))
     seen = [faint(b, w) for b, w in zip(f["tap_front_bare"], f["tap_front"])]
     front, back = pad(seen), pad(f["tap_back"])
-    save_gif(big_views(front, back, tiles, period, None, n, head=head, sub=sub, front_label=FRONT_LABEL), os.path.join(out, "%s_tap.gif" % name))
-    save_gif(game_views(front, f["brawler_idle"], tiles, period, None, n, head=GAME_HEAD, sub=GAME_SUB), os.path.join(out, "%s_tap_game.gif" % name))
+    save_gif(big_views(front, back, tiles, period, None, n, head=head, sub=sub, front_label=FRONT_LABELS.get(move, FRONT_LABEL)), os.path.join(out, "%s_%s.gif" % (name, move)))
+    save_gif(game_views(front, f["brawler_idle"], tiles, period, None, n, head=GAME_HEADS.get(move, GAME_HEAD), sub=GAME_SUB), os.path.join(out, "%s_%s_game.gif" % (name, move)))
 
 
 if __name__ == "__main__":

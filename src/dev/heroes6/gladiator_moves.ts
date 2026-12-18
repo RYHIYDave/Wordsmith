@@ -618,11 +618,88 @@ export function strawRock(f: number): number {
 }
 
 // ---------------------------------------------------------------------------------------------
+// His hold: THE CROWD'S FINISHER
+
+/**
+ * THE HOLD (18 Dec 2026, the dispatcher's brief; in the game every enemy within 2 tiles struck, the crowd's favour spent):
+ * three straw men round him, all within his reach: one dead ahead, one to his left, one behind and to his right. One great
+ * turning cut goes through all three, then a showman's finish.
+ * WIND-UP (f1 to f14): he sinks and coils to his left, the sword arm wrapped across to his left hip, the shield tucked to his
+ * chest. THE CUT (f14 to f17): a leaping spin to his right, three quarters of a turn in three frames, the sword arm thrown
+ * straight out to his right at chest height and the blade on its line, level, through the straw man behind him to the right
+ * (f15), to his left (f16), and ahead (f17): each stands exactly where the blade truly passes on its frame. THE FREEZE (f17 to f21): held as it lands. WIND-DOWN (f21 to f34): the last
+ * quarter of the turn walked round on his feet back to his facing, the arm coming in. THE SHOWMAN'S FINISH (f34 to f59): the
+ * sword thrown up to the crowd, the chin up, then down into his guard.
+ */
+export const HOLD_LONG = 60;
+/** The frames the blade passes through each straw man: behind-right, left, ahead. */
+export const HOLD_HITS = [15, 16, 17];
+/** How far he has spun at a frame (degrees to his left: the turn is to his right). */
+export function holdSpin(f: number): number {
+  if (f <= 14) return 0;
+  if (f <= 17) return -98 * (f - 14);
+  if (f <= 21) return -294;
+  if (f <= 34) {
+    const u = (f - 21) / 13;
+    return -294 - 66 * (u * u * (3 - 2 * u));
+  }
+  return 0;
+}
+const holdKeys = (): GKey[] => {
+  const S = GLAD_STANCE;
+  const re = S.re ?? 0;
+  const tuck: GQ = { lhx: S.lhx + 2, lhy: S.lhy - 4, lhz: S.lhz + 6, le: (S.le ?? 0) + 6 };
+  const coil: GQ = {
+    ...tuck,
+    pz: S.pz - 3.4, yaw: S.yaw + 38, twist: S.twist + 22, bend: S.bend + 10, hunch: 3, faceUp: S.faceUp - 4, faceTurn: S.faceTurn + 10,
+    rhx: S.rhx + 2, rhy: S.rhy + 13, rhz: S.rhz + 2, re: re + 20, wrist: 30, cock: 40,
+    lk: (S.lk ?? 0) + 14, rk: S.rk - 14,
+  };
+  const sweep: GQ = {
+    ...tuck,
+    // (the shield drawn in flat to his chest through the turn, its back against him: never an empty ring round his arm)
+    lhx: S.lhx - 1, lhy: S.lhy - 7, lhz: S.lhz + 8, le: (S.le ?? 0) + 24,
+    pz: S.pz - 0.5, yaw: S.yaw - 10, twist: S.twist - 12, bend: S.bend + 2, hunch: 0, faceUp: S.faceUp + 2, faceTurn: S.faceTurn - 20,
+    rhx: S.rhx + 4, rhy: S.rhy - 12, rhz: S.rhz + 9, re: re - 30, wrist: 110, cock: 80,
+    // (the leap: both feet off the floor through the turn)
+    lfz: 2.4, rfz: 2.4, lk: (S.lk ?? 0) + 10, rk: S.rk - 10,
+  };
+  const land: GQ = { ...sweep, lfz: 0, rfz: 0, pz: S.pz - 2.6, bend: S.bend + 8, lk: (S.lk ?? 0) + 20, rk: S.rk - 20 };
+  const via: GQ = { ...SAL_BODY, ...handPose([3.21, -5.58, 24.91, -38.65, 45.42, 20]) };
+  const up: GQ = { ...SAL_BODY, ...handPose(THROW_HAND), faceUp: (SAL_BODY.faceUp ?? 0) + 4 };
+  return [
+    { f: 0, q: {} },
+    { f: 4, q: { ...coil, pz: S.pz - 1.0, yaw: S.yaw + 10, rhy: S.rhy + 4 }, e: 'io' },
+    { f: 12, q: coil, e: 'io' },
+    { f: 14, q: { ...coil, pz: S.pz - 3.8 }, e: 'io' },
+    { f: 15, q: sweep, e: 'out' },
+    { f: 17, q: { ...sweep, lfz: 0.6, rfz: 0.6 }, e: 'lin' },
+    { f: 18, q: land, e: 'out' },
+    { f: 21, q: { ...land, pz: S.pz - 2.9 }, e: 'lin' },
+    { f: 34, q: { ...tuck, rhz: S.rhz + 2, re: re - 4, wrist: 10, faceUp: S.faceUp + 2 }, e: 'io' },
+    // (the hand out from his hip before it comes up past his shoulder, so the blade clears him)
+    { f: 36, q: { ...tuck, rhz: S.rhz - 1.6, rhy: S.rhy - 4.5, rhx: S.rhx + 1.5, bend: S.bend + 2 }, e: 'io' },
+    { f: 40, q: via, e: 'io' },
+    { f: 45, q: up, e: 'io' },
+    { f: 50, q: { ...up, rhz: (up.rhz as number) + 1.2, faceUp: (up.faceUp as number) + 3 }, e: 'out' },
+    { f: 54, q: via, e: 'io' },
+    { f: 57, q: { rhz: S.rhz - 1.6, rhy: S.rhy - 4.5, rhx: S.rhx + 1.5 }, e: 'io' },
+    { f: 59, q: {}, e: 'io' },
+  ];
+};
+let HOLD: GKey[] | null = null;
+/** His hold at a frame. */
+export function holdAt(f: number): GQ {
+  const S = GLAD_STANCE as unknown as Record<string, number>;
+  return keyed((HOLD ??= holdKeys()), Math.max(0, Math.min(HOLD_LONG - 1, f)), S) as GQ;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Painting him
 
-export type GMove = 'idle' | 'run' | 'tap';
-export const LONG: Record<GMove, number> = { idle: IDLE_LONG, run: RUN_LONG, tap: TAP_LONG };
-const poseOf = (m: GMove, f: number): GQ => (m === 'idle' ? idleAt(f) : m === 'run' ? runAt(f) : tapAt(f));
+export type GMove = 'idle' | 'run' | 'tap' | 'hold';
+export const LONG: Record<GMove, number> = { idle: IDLE_LONG, run: RUN_LONG, tap: TAP_LONG, hold: HOLD_LONG };
+const poseOf = (m: GMove, f: number): GQ => (m === 'idle' ? idleAt(f) : m === 'run' ? runAt(f) : m === 'tap' ? tapAt(f) : holdAt(f));
 const solved = (q: GQ): Skeleton => solve(GLADIATOR_BUILD, { ...GLAD_STANCE, ...q, lhIn: 0, rhIn: 0 } as Posed);
 
 /**
@@ -645,7 +722,7 @@ export function moreAt(m: GMove, f: number): CrestMore {
   const dc = add(mul(sub(was3.head, now.head), 0.16), mul(sub(was6.head, was3.head), -0.05));
   const swing = cap(add(mul(sub(was3.pelvis, now.pelvis), 0.16), run ? [-0.5, 0, 0.12] : [0, 0, 0]), 0.9);
   const sway = cap(add(dc, run ? [-0.2, 0, -0.03] : [0, 0, 0]), 0.5);
-  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway, ...(m === 'tap' ? { clothShade: true } : {}) };
+  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway, ...(m === 'tap' || m === 'hold' ? { clothShade: true } : {}) };
 }
 
 /** Him sculpted at a frame of a move, truly turned by `turn` (90: from behind). */
@@ -654,7 +731,8 @@ export function gladiatorAt(m: GMove, f: number, turn = 0): CrestFigure {
   const { wrist: _w, cock: _c, ...bones } = q;
   void _c;
   void _w;
-  return sculptCrestbearer(GLADIATOR, turn, { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, moreAt(m, f));
+  // (his hold: he truly spins on the spot, the whole of him turned as he leaps round)
+  return sculptCrestbearer(GLADIATOR, turn + (m === 'hold' ? holdSpin(f) : 0), { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, moreAt(m, f));
 }
 /**
  * Him painted at a frame, with the friend's crisp cyan edge, on the Brawler's canvas (his feet at (110, 160)); as the salute
@@ -665,7 +743,13 @@ export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView =
   const fig = gladiatorAt(m, f, turn);
   // (straw false: the tap without its straw man, for the film's front panel, where the straw man is laid over him faint)
   if (m === 'tap' && straw) addStrawMan(fig, f);
+  if (m === 'hold' && straw) addHoldStraw(fig, f);
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
+  if (m === 'hold') {
+    mendHands(d, handMarks(m, f, turn, view, straw));
+    if (f >= HOLD_HITS[0] && f <= HOLD_HITS[2] + 1) arcSmear(d, fig, f, keepOff(m, f, turn, view));
+    if (straw) for (const [i, hf] of HOLD_HITS.entries()) if (f >= hf && f <= hf + 7) holdBurst(d, fig, i, f, f - hf);
+  }
   if (m === 'tap') mendHands(d, handMarks(m, f, turn, view, straw));
   if (m === 'tap' && (f === TAP_HIT || f === TAP_HIT + 1)) {
     // (from in front the thrust comes at the eye and its path lies over him: there the smear is drawn over his arm and body,
@@ -955,8 +1039,9 @@ export function handMarks(m: GMove, f: number, turn: number, view: GameView, str
   const { wrist: _w, cock: _c, ...bones } = q;
   void _w;
   void _c;
-  const fig = sculptCrestbearer(GLADIATOR, turn, { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, { ...moreAt(m, f), handMark: true });
+  const fig = sculptCrestbearer(GLADIATOR, turn + (m === 'hold' ? holdSpin(f) : 0), { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, { ...moreAt(m, f), handMark: true });
   if (m === 'tap' && straw) addStrawMan(fig, f);
+  if (m === 'hold' && straw) addHoldStraw(fig, f);
   return draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
 }
 /** A hand's pieces in a marked frame: its pixels in joined pieces (four ways), each a list of pixel indices. */
@@ -1121,5 +1206,134 @@ function keepOff(m: GMove, f: number, turn: number, view: GameView): Uint8Array 
   const out = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) if (px[i * 4 + 3]) out[i] = 1;
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The hold's three straw men, their bursts, and the cut's smear
+
+/** Where the blade truly is at a frame of the hold, on the floor's own measure (the spin put in): its root and its tip. */
+function holdBlade(f: number): { root: V3; tip: V3 } {
+  const g = figOf(holdAt(f)).geo;
+  const rot = (p: V3, deg: number): V3 => {
+    const a = (deg * Math.PI) / 180;
+    return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+  };
+  return { root: rot(g.root, holdSpin(f)), tip: rot(add(g.root, mul(g.P, g.len)), holdSpin(f)) };
+}
+let HOLD_STRAW: { at: V3; dir: V3 }[] | null = null;
+/** The three straw men, on the floor's measure: each chest where the blade's middle truly passes on its frame; `dir` the way the cut knocks it. */
+export function holdStraw(): { at: V3; dir: V3 }[] {
+  if (HOLD_STRAW) return HOLD_STRAW;
+  HOLD_STRAW = HOLD_HITS.map((f) => {
+    const b = holdBlade(f);
+    const mid = mul(add(b.root, mul(sub(b.tip, b.root), 0.62)), 1);
+    const rad = norm([mid[0], mid[1], 0]);
+    // (the cut turns him to his right: it knocks each straw man that way round)
+    return { at: mid, dir: [rad[1], -rad[0], 0] as V3 };
+  });
+  return HOLD_STRAW;
+}
+/** How far a straw man is knocked at `t` frames after the blade passes: thrown over hard, then swinging and settling. */
+function holdRock(t: number): number {
+  if (t < 0) return 0;
+  if (t <= 4) return 30 * (t / 4) ** 0.6;
+  return 30 * Math.exp(-(t - 4) / 7) * Math.cos((t - 4) * 0.45);
+}
+/** The three straw men added to his scene at a frame of the hold (set on the floor, so turned back against his spin). */
+export function addHoldStraw(fig: CrestFigure, f: number): void {
+  const sc = fig.sc;
+  const straw = sc.mat({ ramp: STRAW, paint: (h) => ((h.x * 3 + h.y) % 5 === 0 ? STRAW[Math.max(0, h.tone - 1)] : null) });
+  const pole = sc.mat({ ramp: POLE });
+  const rope = sc.mat({ ramp: ROPE });
+  const back = (-holdSpin(f) * Math.PI) / 180;
+  const unspin = (p: V3): V3 => [p[0] * Math.cos(back) - p[1] * Math.sin(back), p[0] * Math.sin(back) + p[1] * Math.cos(back), p[2]];
+  for (const [i, st] of holdStraw().entries()) {
+    const C = st.at;
+    const R = norm([C[0], C[1], 0]);
+    const D = st.dir;
+    const a = (holdRock(f - HOLD_HITS[i]) * Math.PI) / 180;
+    const cz = C[2];
+    // its own measure: x along its knock, y out from him, z up from the floor; knocked over about its foot
+    const at = (x: number, y: number, z: number): V3 => {
+      const xr = x * Math.cos(a) + z * Math.sin(a);
+      const zr = z * Math.cos(a) - x * Math.sin(a);
+      return unspin([C[0] + D[0] * xr + R[0] * y, C[1] + D[1] * xr + R[1] * y, zr]);
+    };
+    const dir = (v: V3): V3 => unspin(v);
+    // (the post well behind the straw from him, past the blade's point, so the blade cuts straw and never the post)
+    sc.cone(pole, 'straw', at(0, 10, 0), at(0, 10, cz + 14), 1.2, 1.0, 0.2);
+    sc.cone(pole, 'straw', at(-6.5, 9.5, cz + 7), at(6.5, 9.5, cz + 7), 0.9, 0.9, 0.2);
+    // (the bundle tied back to its post)
+    sc.cone(rope, 'straw', at(0, 3.5, cz + 2), at(0, 9.5, cz + 2), 0.6, 0.6, 0.2);
+    sc.ell(straw, 'straw', at(0, 0, cz), [dir(mul(D, 5.0)), dir(mul(R, 3.8)), [0, 0, 9.5]], 0.6);
+    sc.ell(straw, 'straw', at(0, 0.5, cz + 12.5), [dir(mul(D, 3.0)), dir(mul(R, 3.0)), [0, 0, 3.2]], 0.4);
+    for (const z of [cz - 5.5, cz + 5.5]) sc.ell(rope, 'straw', at(0, 0, z), [dir(mul(D, 5.2)), dir(mul(R, 4.0)), [0, 0, 0.8]], 0.2);
+  }
+}
+/** A straw man's burst, where the blade went through its chest, the frame it passes and seven after; only where neither figure is. */
+function holdBurst(d: Drawn, fig: CrestFigure, i: number, f: number, age: number): void {
+  const st = holdStraw()[i];
+  const back = (-holdSpin(f) * Math.PI) / 180;
+  const p = st.at;
+  const q: V3 = [p[0] * Math.cos(back) - p[1] * Math.sin(back), p[0] * Math.sin(back) + p[1] * Math.cos(back), p[2]];
+  const [ex, ey] = d.st.at(fig.sc.at(q));
+  const { w, h, d: px } = d.px;
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + 0.4 * Math.sin(k * 7.1 + i);
+    const r = 1.5 + age * (1.6 + ((k * 37) % 5) * 0.45);
+    const x = Math.round(ex + Math.cos(a) * r);
+    const y = Math.round(ey + Math.sin(a) * r * 0.8 - 1.5 * age + 0.32 * age * age);
+    const c = STRAW[k % 3 === 0 ? 3 : 4];
+    for (let j = 0; j < (age < 4 ? 2 : 1); j++) {
+      const xx = x + Math.round(Math.cos(a) * j);
+      const yy = y + Math.round(Math.sin(a) * j);
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const o = (yy * w + xx) * 4;
+      if (px[o + 3] !== 0) continue;
+      px[o] = parseInt(c.slice(1, 3), 16);
+      px[o + 1] = parseInt(c.slice(3, 5), 16);
+      px[o + 2] = parseInt(c.slice(5, 7), 16);
+      px[o + 3] = 255;
+    }
+  }
+}
+/**
+ * THE CUT'S SMEAR (Movement 9): on each frame of the turning cut, the blade's after-images along its TRUE path, the arc it
+ * swept since the frame before (three, each paler), and on the frame after the last, one, fading; whole pixels, over him
+ * where the path truly lies but never over his face, helm, crest, shield or fists.
+ */
+function arcSmear(d: Drawn, fig: CrestFigure, f: number, keep: Uint8Array): void {
+  const { w, h, d: px } = d.px;
+  const put = (x: number, y: number, c: string): void => {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= w || y >= h || keep[y * w + x]) return;
+    const k = (y * w + x) * 4;
+    px[k] = parseInt(c.slice(1, 3), 16);
+    px[k + 1] = parseInt(c.slice(3, 5), 16);
+    px[k + 2] = parseInt(c.slice(5, 7), 16);
+    px[k + 3] = 255;
+  };
+  const line = (a: readonly number[], b: readonly number[], c: string): void => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+    for (let i = 0; i <= n; i++) put(a[0] + ((b[0] - a[0]) * i) / Math.max(1, n), a[1] + ((b[1] - a[1]) * i) / Math.max(1, n), c);
+  };
+  const last = f > HOLD_HITS[2];
+  const sNow = holdSpin(f);
+  const sWas = holdSpin(last ? HOLD_HITS[2] - 1 : f - 1);
+  const g = fig.geo;
+  const root = g.root;
+  const tip = add(g.root, mul(g.P, g.len));
+  const rot = (p: V3, deg: number): V3 => {
+    const a = (deg * Math.PI) / 180;
+    return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+  };
+  const ghosts: [number, string][] = last ? [[0.85, '#706e94']] : [[0.25, '#b8fff8'], [0.5, '#aeacd0'], [0.75, '#706e94']];
+  for (const [u, c] of ghosts) {
+    // (the blade where it truly was a share u of the way back along this frame's turn: turned back about him)
+    const back = (sWas - sNow) * u;
+    line(d.st.at(fig.sc.at(rot(root, back))), d.st.at(fig.sc.at(rot(tip, back))), c);
+    line(d.st.at(fig.sc.at(rot(add(root, mul(g.P, g.len * 0.5)), back))), d.st.at(fig.sc.at(rot(tip, back * 0.9))), c);
+  }
 }
 
