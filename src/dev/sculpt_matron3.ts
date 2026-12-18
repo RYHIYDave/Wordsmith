@@ -544,11 +544,16 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   }
 
   // ---- HER HANDS: bare, a leather wrap round each wrist ----
+  // (the marks are this fist's own, measured from where it is; a copy of it drawn elsewhere (a close-up) is left unmarked)
+  const fistPrims = new Set<Prim>();
   const handM = sc.mat({
     ramp: SKIN,
     paint: (h) => {
       const tg = h.prim.tag ?? '';
       const dk = farPiece(h.prim.piece) ? 1 : 0;
+      if (h.prim.piece === 'armR' && tg === 'thumb' && fistPrims.has(h.prim)) return sh(SKIN, Math.max(3, h.tone));
+      // (the open hand's fingers, the same)
+      if (h.prim.piece === 'armL' && tg === 'finger' && h.tone <= 1) return sh(SKIN, 0);
       if (tg === 'knuckle' && h.tone >= 3) return sh(SKIN, 4);
       // (the open palm and the fingers over it lit from the flame above: their tops a pale cyan-white)
       if (h.prim.piece === 'armL' && (tg === 'palm' || tg === 'finger' || tg === 'thumb') && h.n[2] > 0.6 && h.tone >= 3) return '#d4f2ec';
@@ -567,15 +572,25 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // before her)
   const rinw = norm(sub(l, mul(rd, dot(l, rd))), u);
   const rtop = norm(cross(rd, rinw));
-  sc.cone(handM, 'armR', lerp3(rEl, rHa, 0.8), add(rHa, mul(rd, 0.6 * F)), 1.4, 1.8 * F, 0.9, { tag: 'wrist' });
+  // (18 Dec 2026, his “Check everything against the art and animation rules”: at the game's size this fist was a few pink
+  // pixels, a lump; it is made as big as the heroes' fists are (the Brawler's, beside her), FH, and its fingers marked off
+  // one from the next. The chain still leaves it where it did (F), so her swing is as it was)
+  const FH = 1.3;
+  sc.cone(handM, 'armR', lerp3(rEl, rHa, 0.8), add(rHa, mul(rd, 0.6 * FH)), 1.4, 1.8 * FH, 0.9, { tag: 'wrist' });
   sc.cone(wrapM, 'armR', lerp3(rEl, rHa, 0.86), add(rHa, mul(rd, 0.2)), 1.6, 1.7, 0.2, { tag: 'wrap' });
-  sc.box(handM, 'armR', add(rHa, mul(rd, 1.5 * F)), [mul(rd, 1.9 * F), mul(rtop, 2.2 * F), mul(rinw, 1.75 * F)], 1.1 * F, 1.0, { tag: 'fist' });
-  sc.cone(handM, 'armR', add(rHa, add(mul(rd, 2.6 * F), add(mul(rinw, 0.6 * F), mul(rtop, 1.6 * F)))), add(rHa, add(mul(rd, 2.6 * F), add(mul(rinw, 0.6 * F), mul(rtop, -1.7 * F)))), 1.1 * F, 1.0 * F, 0.6, { tag: 'fingers' });
+  // (the back of the hand and the palm, a block to the knuckles; then four fingers, each its own, folded at the knuckle into
+  // the palm and at its middle joint back up it, round the chain; a crisp join between them, so they are counted)
+  const onFist = (d: number, w: number, t: number): V3 => add(rHa, add(mul(rd, d * FH), add(mul(rinw, w * FH), mul(rtop, t * FH))));
+  sc.box(handM, 'armR', onFist(1.35, 0.1, -0.05), [mul(rd, 1.6 * FH), mul(rtop, 2.15 * FH), mul(rinw, 1.55 * FH)], 0.9 * FH, 1.0, { tag: 'fist' });
   for (let i = 0; i < 4; i++) {
-    const k = 1.6 - i * 1.1;
-    sc.ell(handM, 'armR', add(rHa, add(mul(rd, 3.1 * F), add(mul(rinw, -0.5 * F), mul(rtop, k * F)))), [mul(rd, 0.6 * F), mul(rtop, 0.6 * F), mul(rinw, 0.75 * F)], 0.4, { tag: 'knuckle' });
+    const k = 1.55 - i * 1.07;
+    const r = (i === 3 ? 0.46 : 0.55) * FH;
+    sc.ell(handM, 'armR', onFist(2.95, -0.45, k), [mul(rd, 0.62 * FH), mul(rtop, 0.5 * FH), mul(rinw, 0.7 * FH)], 0.15, { tag: 'knuckle' });
+    sc.cone(handM, 'armR', onFist(3.05, -0.3, k), onFist(3.25, 0.95, k * 0.97), r, r * 0.95, 0.12, { tag: 'fingers' });
+    sc.cone(handM, 'armR', onFist(3.25, 0.95, k * 0.97), onFist(2.35, 1.5, k * 0.94), r * 0.95, r * 0.85, 0.12, { tag: 'fingers' });
   }
-  sc.cone(handM, 'armR', add(rHa, add(mul(rd, 0.9 * F), add(mul(rtop, 2.0 * F), mul(rinw, 0.5 * F)))), add(rHa, add(mul(rd, 2.6 * F), add(mul(rtop, 1.3 * F), mul(rinw, 1.5 * F)))), 0.85 * F, 0.75 * F, 0.5, { tag: 'thumb' });
+  sc.cone(handM, 'armR', add(rHa, add(mul(rd, 0.9 * FH), add(mul(rtop, 2.0 * FH), mul(rinw, 0.5 * FH)))), add(rHa, add(mul(rd, 2.6 * FH), add(mul(rtop, 1.3 * FH), mul(rinw, 1.5 * FH)))), 0.85 * FH, 0.75 * FH, 0.5, { tag: 'thumb' });
+  for (const p of sc.prims) if (p.piece === 'armR' && ['fist', 'fingers', 'knuckle', 'thumb'].includes(p.tag ?? '')) fistPrims.add(p);
   const fistC = add(rHa, mul(rd, 1.5 * F));
   // (where the chain runs through the grip: inside the curled fingers, along the fist from the thumb's side to the little
   // finger's)
@@ -623,17 +638,19 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const lac = norm(cross(fd, pn));
     sc.cone(handM, 'armL', lerp3(lEl, lHa, 0.8), add(lHa, mul(ld0, 0.2)), 1.4, 1.45, 0.8, { tag: 'wrist' });
     sc.cone(wrapM, 'armL', lerp3(lEl, lHa, 0.86), add(lHa, mul(ld0, 0.1)), 1.6, 1.65, 0.2, { tag: 'wrap' });
-    const palmC = add(lHa, add(mul(fd, 1.5), mul(pn, 0.5)));
-    sc.box(handM, 'armL', palmC, [mul(fd, 1.5), mul(lac, 1.45), mul(pn, 0.55)], 0.5, 0.6, { tag: 'palm' });
+    // (as big as the heroes' hands are, GH: at the game's size the open hand was a few pixels behind the ward (18 Dec 2026))
+    const GH = 1.3;
+    const palmC = add(lHa, add(mul(fd, 1.5 * GH), mul(pn, 0.5)));
+    sc.box(handM, 'armL', palmC, [mul(fd, 1.5 * GH), mul(lac, 1.45 * GH), mul(pn, 0.6)], 0.5, 0.6, { tag: 'palm' });
     for (let i = 0; i < 4; i++) {
-      const a = -1.05 + i * 0.68;
-      const root = add(palmC, add(mul(fd, 1.3), mul(lac, a)));
-      const lenF = i === 0 || i === 3 ? 1.5 : 1.9;
-      const tip = add(root, add(mul(norm(add(fd, mul(lac, a * 0.18))), lenF), mul(pn, -0.3)));
-      sc.cone(handM, 'armL', root, tip, 0.47, 0.4, 0.3, { tag: 'finger' });
+      const a = (-1.05 + i * 0.68) * GH;
+      const root = add(palmC, add(mul(fd, 1.3 * GH), mul(lac, a)));
+      const lenF = (i === 0 || i === 3 ? 1.5 : 1.9) * GH;
+      const tip = add(root, add(mul(norm(add(fd, mul(lac, a * 0.14))), lenF), mul(pn, -0.3)));
+      sc.cone(handM, 'armL', root, tip, 0.47 * GH, 0.4 * GH, 0.2, { tag: 'finger' });
     }
     const thumbIn = dot(lac, l) < 0 ? lac : mul(lac, -1);
-    sc.cone(handM, 'armL', add(palmC, add(mul(fd, -0.6), mul(thumbIn, 1.1))), add(palmC, add(mul(fd, 0.6), add(mul(thumbIn, 2.3), mul(pn, 0.4)))), 0.56, 0.45, 0.4, { tag: 'thumb' });
+    sc.cone(handM, 'armL', add(palmC, add(mul(fd, -0.6 * GH), mul(thumbIn, 1.1 * GH))), add(palmC, add(mul(fd, 0.6 * GH), add(mul(thumbIn, 2.3 * GH), mul(pn, 0.4)))), 0.56 * GH, 0.45 * GH, 0.4, { tag: 'thumb' });
     palm = add(palmC, mul(pn, 0.9));
     ward = { c: add(palmC, add(mul(pn, 4.2), mul(u, 0.6))), n: pn, up: u, hw: 5.6, hh: 11.5 };
   } else {
@@ -702,20 +719,29 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     ramp: CM,
     paint: (h) => {
       const tg = h.prim.tag ?? '';
+      // (A CENSER, NOT A BALL (18 Dec 2026, the second check: “The censer's head reads as a plain dark ball”): a bowl of
+      // dull brass below, its rim a bright line where the lid sits on it, and the lid a steel dome pierced in two rows of
+      // windows with the coals' cyan light in them)
       if (tg === 'body') {
         const b = onBall(h.prim as Ell, h.p);
         const ang = Math.atan2(b[1], b[0]);
-        if (b[2] > 0.15 && b[2] < 0.7 && Math.abs(Math.sin(ang * 3)) < 0.32) return h.tone >= 2 ? GLOW.hot : GLOW.mid;
+        if (b[2] < -0.05) return sh(BRASS_DULL, Math.max(1, Math.min(3, h.tone)));
+        if (b[2] < 0.12) return sh(BRASS_DULL, 4);
+        const win = (lo: number, hi: number, n: number, off: number): boolean => b[2] > lo && b[2] < hi && Math.cos(ang * n + off) > 0.25;
+        if (win(0.2, 0.5, 4, 0) || win(0.6, 0.85, 4, Math.PI / 4)) return h.tone >= 2 ? GLOW.hot : GLOW.mid;
+        return sh(STEEL, Math.max(1, Math.min(2, h.tone)));
       }
-      if (tg === 'band') return sh(IRON, h.tone);
+      if (tg === 'band') return sh(BRASS_DULL, Math.max(3, h.tone));
       if (tg === 'spike') return sh(STEEL, Math.max(1, h.tone));
       return sh(CM, Math.max(1, h.tone + 1));
     },
   });
   const cx = norm(sub(f, mul(cup, dot(f, cup))), f);
   const cy = norm(cross(cup, cx));
-  sc.ell(censer, 'censer', censerC, [mul(cx, 2.7 * K), mul(cy, 2.7 * K), mul(cup, 2.5 * K)], 0.4, { tag: 'body' });
-  sc.cone(censer, 'censer', add(censerC, mul(cup, -0.2)), add(censerC, mul(cup, 0.35)), 2.95 * K, 2.95 * K, 0.2, { tag: 'band' });
+  // (the vessel no bigger than the band's round once made it, so its swing, found for that size, still clears her; the band
+  // now a thin rim round its middle, as it was meant to be, not a ball over it)
+  sc.ell(censer, 'censer', censerC, [mul(cx, 2.85 * K), mul(cy, 2.85 * K), mul(cup, 2.6 * K)], 0.4, { tag: 'body' });
+  sc.ell(censer, 'censer', add(censerC, mul(cup, 0.05)), [mul(cx, 2.98 * K), mul(cy, 2.98 * K), mul(cup, 0.32)], 0.2, { tag: 'band' });
   sc.cone(censer, 'censer', add(censerC, mul(cup, 2.2 * K)), add(censerC, mul(cup, 3.0 * K)), 0.75 * K, 0.4 * K, 0.3, { tag: 'finial' });
   sc.ell(chainM, 'chain', ringAt, [mul(cx, 0.9), mul(cy, 0.3), mul(cup, 0.9)], 0, { tag: 'ring' });
   for (let i = 0; i < 4; i++) {
