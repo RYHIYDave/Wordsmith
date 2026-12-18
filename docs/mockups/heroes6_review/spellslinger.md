@@ -1,3 +1,4 @@
+THE GUNSLINGER'S SHOT FAILS at 199a68fd5: 4 faults
 THE TAP PASSES EVERY RULE at a3794d990
 
 The first shot (the tap) at a3794d990, design/heroes6-moves-spellslinger, judged with the new check, Movement 11 "Held the natural
@@ -438,3 +439,58 @@ on a side; every pixel whole or empty but the edge of light; no pink or gold.
 - **Everything judged at fcf9de2fe: PASS again**: the action and its key poses, the shot to the chest, Movement 1, 3, 9, the
   burst on the straw man, Heroes 6, Colour 3, Pixels 1, the feet (0 slide), the films' words ("one tap, one shot: drawn from the
   hip, fired, kicked back; left wand, then right": drawn from the ready at the hip, true).
+
+## 199a68fd5 (item 8: the mantle cut as a yoke; the clipping look first)
+
+His shot made again here from the branch's own spellslinger_idle.ts at 199a68fd5, all 47 frames, both views, three ways: as
+drawn, with the fists marked, and with the fists marked and the wand left out. Made again the same way at a3794d990 to set
+beside it. The only change in the script is the mantle (MANTLE_YOKE: it now ends 3.6 below his neck, as wide as his shoulders).
+Judged on my own crops, eight times, each view on its own (spellslinger/199a/: sheets of every frame, sheet_front_0/1 and
+sheet_back_0/1; close-ups, old on the left and new on the right). The maker's own clipping look ("60 places, 60 pass") not
+relied on. To tell what each bit of skin was, I made one more copy in my scratch folder alone, with the body's skin painted
+by part (arm orange, body yellow; skin_*.png, the right of each pair). Nothing of the maker's branch was changed.
+
+### The clipping look
+
+| Place | Facing you | From behind |
+| --- | --- | --- |
+| Arms, sleeves and hands against the yoke | PASS: the arm lies in front of his chest, over the bib, as it would (front_12.png) | **FAIL** (fault 1): the near arm's shoulder lies over the yoke, at rest and in the draw and shot (0, 5, 10, 13, 17, 41, 46 looked at) |
+| The yoke as cloth | PASS: a pale collar and bib round his neck, the clasp at its foot | **FAIL** (fault 2): 21 to 37, a flat pale square between two blue shoulder caps |
+| Arms, sleeves and wands against coat, hat, beard | PASS: the raised hand and wand are clear of the hat's brim and the beard (front_21.png) | PASS |
+| Belt and holsters | PASS: nothing through them | PASS: not seen |
+| Skin inside cloth: the arm | **FAIL** (fault 3): 18 to 36, 3 to 6 px of bare arm in the near sleeve at the elbow | **FAIL** (fault 3): 24 to 37, 6 to 12 px of bare arm between the shoulder cap and the sleeve |
+| Skin inside cloth: the body | **FAIL** (fault 4): 0 to 18 and 37 to 46, 5 to 11 px of bare body below his right fist, at the belt | PASS: none |
+| Stray marks or corners | PASS: none seen beyond the above | PASS: none |
+
+### The faults
+
+1. **From behind, the near arm's shoulder lies over the yoke, not under it** (question 1, something through something). In
+   frames 5 to 17, the draw and the shot, the round blue cap of the near shoulder covers the yoke's lower corner and two thirds of
+   its height (back_5, back_10, back_13, back_17.png); at rest (0 and 41 to 46) it sits over the yoke's upper corner (back_0,
+   back_41, back_46.png). A yoke lies on top of the shoulder, so the arm should come out from under its edge. Here the arm is
+   drawn on the cloth's face. The old mantle had the same fault (the left of each pair); the cut has not mended it in this view.
+2. **From behind, the yoke reads as a pale square patch, not cloth over his shoulders** (question 2, the cloth following the
+   body). In 21 to 37 (back_21, back_27, back_30, back_35.png) it is a flat, nearly square block on his back: straight sides, a
+   straight hem, a blue shoulder cap standing out on each side. Nothing of it runs over the shoulders. It reads as a panel sewn
+   on, or a pack, more than a yoke. Doubtful, so counted.
+3. **Bare arm shows through his sleeve** (question 3, skin inside cloth). From behind, 24 to 37: a skin patch of 6 to 12 px
+   where the near upper arm leaves the shoulder cap, the sleeve not closing over it (skin_back30.png). Facing you, 18 to 36: 3 to 6
+   px of skin in the middle of the near sleeve at the elbow (front30.png, skin_front30.png). The painted copy shows both are the
+   arm of the body under the sleeve, not a hand or a cuff. **These were there at a3794d990 too, pixel for pixel, and I missed
+   them when I passed the tap.**
+4. **Bare body shows at his belt** (question 3). Facing you, 0 to 18 and 37 to 46: a patch of 5 to 11 px of skin below the
+   right fist, between the coat's edge and the belt (front0.png, skin_front0.png: the yellow is the body's skin, not a hand). In
+   the frames looked at it reads as a pink smudge on his hip. **Also there at a3794d990, and also missed by me then.**
+
+### Everything judged before
+
+- **Is he still plainly the same man at the game's size?** YES (game_size.png: a3794d990 and 199a68fd5 side by side at twice the
+  game's pixels). Hat, beard, long blue coat, two bone wands. Facing you he looks a little slimmer at the shoulders; from behind,
+  the cream patch is smaller. He is the same man.
+- **Hands by the ruling: PASS.** The marked copy finds one place to look at: facing you, frame 13, the right fist shows in two
+  pieces of 3 and 6 px (f13_fist.png). The grip alone runs between them: with the wand left out, the fist is one patch (the third
+  picture). By the ruling of 12:12 it is one fist, 9 px, on the grip. The new cut shows the upper piece; at a3794d990 the old
+  mantle hid it (f13_fist_a.png). Nothing else is flagged in the 94 frames.
+- **Forearm behind each wand at the start and the end: PASS.** The script's own measure at 199a68fd5 is unchanged: frame 47,
+  4.3 degrees each side. Fists, wands and arms are pixel for pixel as at a3794d990 wherever the mantle is not.
+- **Target dead ahead, Movement 11, the fists' sizes: PASS**, unchanged from a3794d990: only the mantle's code changed.
