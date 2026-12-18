@@ -1,4 +1,6 @@
-FAILS at 87077eca5: 1 fault
+FAILS at 87077eca5: 3 faults
+
+Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 
 Fault 5 (his hands). Faults 1, 2 and 4 withdrawn (my mistake: his "from behind" is a quarter turn); fault 3 mended. Corrected counts: at 4bbfe743a, 2 faults (3 and 5); at fd4aae186, 2 faults (3 and 5).
 
@@ -137,3 +139,25 @@ look at the wrists of standing frames 1 to 28 (a turn of up to 56° that may be 
 wrist's bend cannot be read in the picture, which is part of this fault.
 
 Newly broken: nothing seen. The idle, walk and tap are as at fd4aae186.
+
+## 87077eca5: each side of his turntable judged alone
+
+turntable_stand_glide.png (standing and gliding, turned 0, 23, 45, 68 and 90 degrees; 0 and 90 are his two films), each cut out alone
+at about six times the art's pixels. Asked of each: are his twin wands there to see, is his face there to see, does a wand or an
+arm lie across his face?
+
+| Turned | Standing | Gliding |
+| --- | --- | --- |
+| 0 (his film facing you) | PASS: both wands, face | PASS |
+| 23 | PASS: face; the second wand only a few cyan pixels at his chest | PASS |
+| 45 | PASS: one wand up by his face, the other held in the cross | PASS: both wands |
+| 68 | **FAIL**: the raised fist and wand stand over his face; one wand only | **FAIL**: one wand only |
+| 90 (his film "from behind") | **FAIL**: the one wand to see is a stub by his hat brim; the other not seen | **FAIL**: one wand only, the other hidden behind the coat |
+
+6. **Standing, turned 68 to 90 (his "from behind"): the wands do not read** (Heroes 2). The one wand seen is a stub by the hat's
+   brim, at 68 its fist over his face; the second is not seen.
+7. **Gliding and running from behind: one wand only** (Heroes 2; the owner's pick of what he is known by: “The twin bone wands
+   (Recommended)”). Doubtful, so counted: the second wand is truly hidden behind his coat at that turn, but from that side he does
+   not read as a man with twin wands.
+With fault 5 (his hands), three faults at 87077eca5.
+Close-up: spellslinger/8707_turntable_each_side_x6.png.

@@ -1,4 +1,4 @@
-FAILS at 68bdf9c9d: 1 fault
+FAILS at 68bdf9c9d: 4 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -127,3 +127,27 @@ Close-up: necromancer/68bd_shadow_brightened_idle0-90_glide0-32.png.
 **Heroes 1, her head 1.53 times life: STILL FAILS.** Not mended; the maker now writes it as a FAIL too, for the owner to settle.
 
 Nothing else changed in her drawing (the commit touches the films' shadow only). Newly broken: nothing seen.
+
+## 68bdf9c9d: each of her eight sides judged alone
+
+necromancer_turn_after.png (her eight sides, standing and gliding), each side cut out alone and blown up to about twelve times the
+art's pixels. Asked of each: is her scythe there to see, is her face there to see, does the scythe or an arm lie across her face
+or body?
+
+| Side | Standing | Gliding |
+| --- | --- | --- |
+| front (down-right) | PASS | PASS |
+| toward you | PASS | PASS |
+| frontL (down-left) | **FAIL**: the blade is a short hook at the top of the haft, end-on; the scythe reads as a crook, not a scythe | **FAIL**: the same |
+| sideL (side-on left) | **FAIL**: no scythe to see but a hook over her crown; no face, the hood a dark oval | **FAIL**: the scythe only a hook above her crown and a stick behind her |
+| backL (up-left, behind) | PASS | PASS |
+| away | PASS | PASS |
+| back (up-right, behind) | PASS (the blade narrow but reads as a blade) | PASS |
+| side (side-on right) | **FAIL**: the blade lies across her own face and chest as a thin dotted line, cheek to waist | **FAIL**: the same |
+
+So, with Heroes 1 above, four faults:
+2. **Side-on right, standing and gliding: the scythe lies across her face and body** (Heroes 6, Heroes 2).
+3. **Side-on left, standing and gliding: no scythe to see but a hook over her crown; standing, no face** (Heroes 2).
+4. **Down-left, standing and gliding: the blade a short end-on hook; the scythe reads as a crook** (Heroes 2). Doubtful, so counted.
+
+Close-ups: necromancer/68bd_eight_sides_standing_x12.png and necromancer/68bd_eight_sides_gliding_x12.png.

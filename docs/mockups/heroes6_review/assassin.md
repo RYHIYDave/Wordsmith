@@ -1,5 +1,7 @@
 FAILS at b8d628864: 2 faults
 
+Two sides only (facing you, and turned a quarter round, "facing away"); the other six not drawn.
+
 # The Assassin: the second check (review/heroes6-a)
 
 What was checked:
@@ -76,3 +78,10 @@ changed): the hand and dagger go from one view to the other step by step.
 Close-up: assassin/a2w_idle_turned_0-45-90_f0-20-40.png (idle 0, 20, 40; turned 0°, 45°, 90°; the art ×4).
 Faults 1 (upper dagger blade up) and 3 (hands that are blobs) stand. Her maker's branch design/heroes6-assassin-daggers had
 not appeared by this check.
+
+## Each of her two sides judged alone
+
+Both painted sides (0 and 90 degrees), cut out alone at four times (assassin/a2w_idle_turned_0-45-90_f0-20-40.png, left and right
+columns). Facing you: both daggers there to see, her mask there to see, nothing across it. Facing away: both daggers there to see
+(one above the hood, one at the end of her arm); nothing lies across her. No new fault. (The 45 degree column there is my own
+render, not a side of hers.)
