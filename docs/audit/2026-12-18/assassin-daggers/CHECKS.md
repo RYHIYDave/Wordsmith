@@ -25,6 +25,7 @@ Also looked at:
 - `measure.ts`: the daggers and the hands, seen and clipping. Numbers in `daggers/measure_after.json`.
 - `hands.ts`: the hands by the ruling: size in game pixels, and the dagger seen on both sides of the fist. Numbers in
   `checks/hands_measure.json`.
+- `thumbs.ts`: how much of each thumb is seen, every frame (`checks/thumbs_seen.txt`).
 - `turn_proof.ts`: where the lower fist is from each side.
 
 ## The table
@@ -32,7 +33,7 @@ Also looked at:
 | Rule | Standing film | Running film | How it was checked | Frames that fail |
 | --- | --- | --- | --- | --- |
 | His word: both daggers blade down | PASS | PASS | Measured. No blade points up, except the low dagger in the air during the flip (frames 22 to 27), which is thrown end over end. | none |
-| Both daggers seen in every frame | PASS | PASS | Measured: the pixels that change when each dagger is left out. Fewest, lead and low: standing, 17 and 13 facing you, 17 and 12 facing away; running, 26 and 20 facing you, 39 and 16 facing away. | none |
+| Both daggers seen in every frame | PASS | PASS | Measured: the pixels that change when each dagger is left out. Fewest, lead and low: standing, 16 and 13 facing you, 16 and 11 facing away; running, 25 and 19 facing you, 38 and 16 facing away. | none |
 | Pixels 1, crisp | PASS | PASS | Measured. The only see-through pixels in any frame are the cyan edge of light, which is see-through on purpose. | none |
 | Pixels 4, light from upper left, three tones | PASS | PASS | Looked, every frame. | none |
 | Pixels 5, no black outline, indigo seams, cyan edge | PASS | PASS | Looked, every frame. | none |
@@ -75,8 +76,9 @@ Nothing else of him changed.
 - **Shape:** the fist is a block, its corners rounded only a little.
 - **Colour:** the hand is in a worn, lighter tone of the glove's own green leather (`WORNGREENLEATHER`). The cuff keeps the dark
   glove tone and its first size, as a wrist.
-- **Marks:** a lit row of knuckles along the top of the fist with a dark band of curled fingers under it, and the thumb in the
-  lightest tone.
+- **Marks:** a lit row of knuckles along the top of the fist with a dark band of curled fingers under it. The thumb is lit leather
+  of its own stuff, so a seam is drawn between it and the fist.
+- **The open hand (in the flip):** three fingers apart, and the thumb spread out from them.
 - **Grip:** the grip is longer, so the dagger shows on both sides of the fist.
 - **The cross:** on its way to the cross, the lead hand swings its blade forward and lifts higher over the hood, highest early on.
   So the bigger fist does not hide its blade, and the thumb stays clear of the hood.
@@ -87,12 +89,12 @@ Hand-frames are counted per hand per frame: 89 frames × 2 sides × 2 hands = 35
 
 | Number | Standing | Running | How checked | Frames that fail |
 | --- | --- | --- | --- | --- |
-| 1. Size: at least 5 across and 4 down, in game pixels | **FAIL**, 3 of 312 hand-frames | PASS | Measured (`hands.ts`): the hand's own leather, every frame, both views, both hands. Every other hand-frame is at least 5 by 4. Most are 6 by 6. | standing, facing away, left: 38 (2 by 5) and 46 (3 by 5), passing behind his hood; standing, facing you, right: 37 (4 by 6) |
+| 1. Size: at least 5 across and 4 down, in game pixels | **FAIL**, 3 of 312 hand-frames | PASS | Measured (`hands.ts`): the hand's own leather, every frame, both views, both hands. Every other hand-frame is at least 5 by 4. Most are 6 by 6. | standing, facing away, left: 38 (2 by 5) and 46 (3 by 5), passing behind his hood; standing, facing you, right: 37 (4 by 7) |
 | 2. Shape: blocky, never a ball | PASS | PASS | Looked at the close-ups and the sheets. | none |
-| 3. Marks: lit knuckle row with a dark band under; the thumb its own mark; the hand apart from what it holds | **FAIL** (the thumb) | **FAIL** (the thumb) | Looked at the close-ups. The lit row along the top and the dark band under it show on the fists, and the hand is plainly lighter than the near-black hilt. But the thumb is seen as a mark of its own in few frames: mostly it merges with the lit knuckle row. | the thumb: most frames |
-| 4. The handle seen going in and coming out | **FAIL**, 1 frame | PASS | Measured: the dagger is seen in two or more pieces, one on each side of the fist. It is not asked during the flip. | standing, facing away, left: 38 |
+| 3. Marks: lit knuckle row with a dark band under; the thumb its own mark; the hand apart from what it holds | PASS facing you; **FAIL** facing away, some frames | PASS facing you; **FAIL** facing away, right hand | Knuckle row and tone: looked at the close-ups. The thumb: measured (`thumbs.ts`, `checks/thumbs_seen.txt`), its own pixels seen. Facing you: at least 2 in every frame of both films. Facing away, under 2 in the frames listed. There the thumb is likely on his far side, but that is not measured, so they are counted as fails. | standing, facing away: left 38, 39, 40, 46; right 1, 2, 10, 19, 77. Running, facing away, right: 1, 3 to 9 |
+| 4. The handle seen going in and coming out | **FAIL**, 2 frames | PASS | Measured: the dagger is seen in two or more pieces, one on each side of the fist. It is not asked during the flip. | standing, facing away, left: 38 and 46 |
 | 5. A wrist | PASS | PASS | Looked. The dark cuff is narrower than the fist. | none |
-| 6. An open hand: thumb apart, fingertips as more than one mark | **FAIL** | n/a | Looked, at 8x (close-up "open, in the flip", frame 24). The low hand is open under the flying dagger, but at this size it reads as a flat block. No thumb apart, no separate fingertips. | the flip, 20 to 30 |
+| 6. An open hand: thumb apart, fingertips as more than one mark | NOT SURE, counted **FAIL** | n/a | Looked, at 8x (close-ups "open, in the flip", frame 24, both sides). Three fingers are now drawn apart. From behind, dark lines between them show. From in front they mostly run together. | the flip, 20 to 30 |
 | 7. Measured limits | PASS | PASS | Measured. The dagger is fixed in the fist: it is built through the fist, and at frame 0 each grip is inside its own fist by 1.58. It turns only with the wrist, at most 55 degrees. No bone stretches, and elbows bend the right way. | none |
 
 ## Answers to the second check (review/heroes6-a, of the old b8d628864)
@@ -105,7 +107,8 @@ Hand-frames are counted per hand per frame: 89 frames × 2 sides × 2 hands = 35
      forward lower from in front and higher from behind.
    - So it is at hip height on the screen from both sides, not at the chest. His head is drawn 17.6 pixels above his hips.
 3. **Movement 10, "hands read as dark blobs": mostly MENDED.** They are no longer blobs. They are lit blocks with a knuckle row,
-   apart from the hilt. Still failing: number 1 in 3 frames, number 4 in 1 frame, the thumb mark (3) and the open hand (6). See above.
+   apart from the hilt. Still failing: number 1 in 3 frames, number 4 in 2 frames, the thumb mark (3) in some frames facing away, and the open hand
+   (6). See above.
 
 ## Not sure
 

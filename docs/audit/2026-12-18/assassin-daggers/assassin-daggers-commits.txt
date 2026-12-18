@@ -1,3 +1,25 @@
+commit 7ea5d6841d40351831a9923846027cb90bd25d36
+
+Assassin: the thumb a mark of its own; the open hand's fingers apart
+
+These are the last of the hand ruling's faults that could be mended.
+- **The thumb:** lit leather of its own stuff, a little bigger, so the seam is drawn between it and the fist. thumbs.ts counts its
+  seen pixels. Facing you, at least 2 in every frame. Facing away, under 2 in some frames, where it is likely on his far side;
+  those are counted as fails.
+- **The open hand in the flip:** three fingers drawn apart, the thumb spread out. From behind they read as fingers. From in front
+  they mostly run together, so it is written NOT SURE and counted as a FAIL.
+
+The rest is unchanged from 2104b522e:
+- no clipping;
+- blades seen in every frame, at least 11 pixels;
+- hand size short in 3 hand-frames (standing 38 and 46 facing away, 37 facing you);
+- handle on one side only at 38 and 46 facing away.
+
+CHECKS.md, the films, the sheets and the close-ups were made again.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+
 commit 2104b522e9e1ca943723624aa30d4ce732cc07f8
 
 Assassin: hands at the game's true scale (1.4x), sheets at 4x
