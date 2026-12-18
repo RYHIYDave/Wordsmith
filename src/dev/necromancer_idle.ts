@@ -167,7 +167,7 @@ export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameV
     idle: {
       // (the scythe's head leaning back over her shoulder with her speed, swinging back and forward with each surge, a beat
       // behind her; seen from behind leaning out from her too, so its blade stands clear)
-      haftLean: view === 'back' ? [0.08 - 0.16 * lag, -0.14 + 0.06 * late, 1] : ONE_HOLD ? [GLIDE_LEAN - GLIDE_SWAY * lag, -0.08 + 0.08 * late, 1] : [-0.16 - 0.2 * lag, 0.1 + 0.08 * late, 1],
+      haftLean: view === 'back' ? [0.08 - 0.16 * lag, -0.14 + 0.06 * late, 1] : ONE_HOLD ? [GLIDE_LEAN + FOOT_BACK / 45 - GLIDE_SWAY * lag, -GLIDE_OUT + 0.08 * late, 1] : [-0.16 - 0.2 * lag, 0.1 + 0.08 * late, 1],
       bladeGrow: BLADE_GROW,
       // (the bones of her halo blown back and drifting, settling after each surge)
       halo: (2 * p) % 1,
@@ -213,21 +213,35 @@ export const HABIT_KEEP = 1;
  * each surge): 0.06, of the 0.2 drawn till now. The haft is one stick in her fist (it never slides), but a swing toward and away
  * from the eye lengthens and shortens it on the screen: at 0.2 by 15%, which the second check first read as the haft sliding. */
 export const GLIDE_SWAY = 0.06;
+/** (ONE_HOLD) Her hands drawn bigger, so that at the game's size her fist on the haft is at least 5 picture pixels across, as the
+ * dispatcher's ruling on hands asks of a hero known by what she holds (18 Dec 2026; the Brawler's fist is about 7 by 8). */
+export let HAND_GROW = 1.6;
+export function setHandGrow(k: number): void {
+  HAND_GROW = k;
+}
 /** (ONE_HOLD) Gliding, her scythe carried leaning a little forward, into where she goes (it leaned back over her shoulder, -0.16, and
  * so, seen side on and taller, across her head). */
 export const GLIDE_LEAN = 0.06;
 /** (ONE_HOLD) Her scythe TALLER THAN SHE IS (a reaper's scythe stands taller than its bearer): its head over the floor, times her
  * height (1.15 as drawn till now, at her cheek): over her crown and her halo, so that its blade rides clear over her head and
  * shoulders and is seen whole from every side, never across her face. */
-export const HAFT_TALL = 1.5;
+export let HAFT_TALL = 1.5;
+export function setHaftTall(t: number): void {
+  HAFT_TALL = t;
+}
 /** (ONE_HOLD) Her blade laid flatter (0 on edge, as drawn; 1 flat): the eye looks down on her, so a blade lying level is never
  * seen edge on, from any side. */
 export const BLADE_FLAT = 0.85;
 /** (ONE_HOLD) Her face's turn off her way forward, degrees: -14 (standing she had -32, toward the eye from in front, which turned it
  * away into the picture seen side-on from her left; gliding -16). Of -14, -4 and +6 looked at side by side, -14 shows her face
  * best from in front, and from both side-on views a pale profile as well as the others (her face lit from the upper left on every
- * side now, sculpt_necromancer.ts `faceFlip`). */
-export const FACE_TURN = -14;
+ * side now, sculpt_necromancer.ts `faceFlip`). Then (the second checker, 1d5a60bb: from side-on left her crown hid her face) her
+ * face set straight ahead, 0: of -45 to +40 looked at at six times from both side-on views, 0 shows the most of her pale cheek
+ * under her crown from her left while keeping it from her right; turned further left her halo comes round over it. */
+export let FACE_TURN = 0;
+export function setFaceTurn(t: number): void {
+  FACE_TURN = t;
+}
 /** (ONE_HOLD) Her right fist held further out to her right (picture units, her haft's foot where it stood), so that her taller
  * haft leans out from her, its head clear of her face. */
 export const FIST_OUT = 8;
@@ -245,9 +259,35 @@ function drawn(at: { pose: Posed; idle: QueenIdle }, view: GameView, look: Queen
   const idle = view === 'back' ? { ...at.idle, bladeTurn: (at.idle.bladeTurn ?? 0) + BACK_TURN } : at.idle;
   return sculptQueen(look, 'front', view === 'back' ? 90 : 0, at.pose, idle);
 }
-/** (ONE_HOLD) What her idle sets, her blade turned in her fist and her halo turned to the eye, for her turned `spin`. */
-function held(idle: QueenIdle, spin: number): QueenIdle {
-  return { ...idle, bladeTurn: (idle.bladeTurn ?? 0) * HABIT_KEEP + HOLD_TURN, haloYaw: idle.haloYaw, haftTall: HAFT_TALL, bladeFlat: BLADE_FLAT };
+/** (ONE_HOLD) How far her scythe's foot follows her fist where she holds it out (FIST_OUT, FIST_FWD): at 1 the haft stands as
+ * upright as it stood before her fist went out, so that its top does not lean toward the eye from her right side-on (there a
+ * haft leaning toward the eye is drawn shorter, and its blade came down across her crown). */
+export let FOOT_FOLLOW = 0.5;
+export function setFootFollow(f: number): void {
+  FOOT_FOLLOW = f;
+}
+/** (ONE_HOLD) How far behind her fist her scythe's foot stands, so that the haft's top leans forward, ahead of her crown. Of
+ * FOOT_FOLLOW 0 to 1 and FOOT_BACK 0 to 12 looked at from in front, toward you and side-on right: further forward or more
+ * upright lifts the blade off her crown from side-on right but brings the haft across her face from in front; 0.5 and 3 keep
+ * both clear. */
+export let FOOT_BACK = 3;
+export function setFootBack(b: number): void {
+  FOOT_BACK = b;
+}
+/** (ONE_HOLD) Gliding, how far her scythe's top leans out to her right (it leaned 0.08; out to her right is toward the eye from her
+ * right side-on, where a haft leaning toward the eye is drawn shorter and its blade came down over her crown). Of 0.08, 0.03 and
+ * -0.02 looked at gliding from in front, toward you and side-on right, -0.02 lifts the blade off her crown and keeps the haft
+ * left of her face from in front. */
+export let GLIDE_OUT = -0.02;
+export function setGlideOut(o: number): void {
+  GLIDE_OUT = o;
+}
+/** (ONE_HOLD) What her idle sets, her blade turned in her fist and her halo fixed on her head, her scythe's foot set, for her turned `spin`. */
+function held(idle: QueenIdle, spin: number, look: QueenLook = QUEEN_PICK): QueenIdle {
+  const k = queenBody(look).tall / 60;
+  const f = idle.haftFoot;
+  const haftFoot: V3 | undefined = f ? [f[0] + (FIST_FWD * FOOT_FOLLOW - FOOT_BACK) * k, f[1] - FIST_OUT * k * FOOT_FOLLOW, f[2]] : undefined;
+  return { ...idle, haftFoot, bladeTurn: (idle.bladeTurn ?? 0) * HABIT_KEEP + HOLD_TURN, haloYaw: idle.haloYaw, haftTall: HAFT_TALL, bladeFlat: BLADE_FLAT, handGrow: HAND_GROW, handMarks: true };
 }
 /** (ONE_HOLD) Her pose as held: her face turned FACE_TURN, as little off her way forward as lets it be seen from in front, so that
  * from both side-on views she shows a profile with its lit eye. */

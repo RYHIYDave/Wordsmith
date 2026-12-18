@@ -488,6 +488,12 @@ export interface QueenIdle {
   glint?: number;
   /** Her blade drawn longer and broader than as standing (1 as drawn). */
   bladeGrow?: number;
+  /** Her hands drawn bigger, times as drawn (1); and painted to read at the game's size (the dispatcher's ruling on hands, 18 Dec
+   * 2026, Movement 10): her fist's knuckles a lit row over a darker band, its thumb a mark of its own; and the haft's grip wrapped
+   * in teal cloth above and below her fist, so that her pale hand stands apart from the bone and the handle is seen going in and
+   * coming out. */
+  handGrow?: number;
+  handMarks?: boolean;
   /** How tall her scythe stands, its head over the floor, times her height (1.15 as drawn). */
   haftTall?: number;
   /** How flat her blade lies (0, as drawn: on edge, its breadth upright; 1: flat, its breadth level, curving round in the level),
@@ -503,11 +509,11 @@ export interface QueenIdle {
 }
 
 /** Her right fist round the haft, for the haft leaning along `g`: the fist's middle and its frame. */
-function fistOn(s: { elbowR: V3; handR: V3 }, g: V3): { fistC: V3; d0: V3; dR: V3; oR: V3 } {
+function fistOn(s: { elbowR: V3; handR: V3 }, g: V3, grow = 1): { fistC: V3; d0: V3; dR: V3; oR: V3 } {
   const d0 = norm(sub(s.handR, s.elbowR));
   const dR = norm(sub(d0, mul(g, dot(d0, g))));
   const oR = norm(cross(g, dR));
-  return { fistC: add(s.handR, mul(dR, 1.25 * QUEEN_HAND)), d0, dR, oR };
+  return { fistC: add(s.handR, mul(dR, 1.25 * QUEEN_HAND * grow)), d0, dR, oR };
 }
 /** The way her haft leans as drawn: upright, a little out and forward. */
 function haftLean(s: { hips: readonly [V3, V3, V3] }): V3 {
@@ -546,7 +552,9 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
   const fw = flat(s.hips[0]);
   const lw = flat(s.hips[1]);
   const farArm = (piece: string): boolean => (piece.endsWith('L') ? farSide(w, s.elbowL) : piece.endsWith('R') ? farSide(w, s.elbowR) : false);
-  const H = QUEEN_HAND;
+  const H = QUEEN_HAND * (idle.handGrow ?? 1);
+  const grow = idle.handGrow ?? 1;
+  const marks = !!idle.handMarks;
 
   // HER SKIN: cold and pale. HER FACE (his “Why doesn’t she have a face?”, 10 Dec 2026) painted in its own three tones, lit
   // from the upper left: her brow and the cheek toward the light light, the far cheek and under her cheekbones in shadow,
@@ -585,6 +593,15 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
         if (a > 0.9 && Math.abs(b) < 0.12 && c < 0.12 && c > -0.26) k = 4;
         if (b < -0.34 && b > -0.62 && c > -0.22 && c < -0.06) k = 4;
         return shadeOf(FS, Math.max(1, k));
+      }
+      // (her hands at the game's size: the knuckles a lit row, under them the curled fingers a darker band, the thumb a mark apart)
+      if (marks && (h.prim.piece === 'armR' || h.prim.piece === 'armL')) {
+        const far = farArm(h.prim.piece) ? 1 : 0;
+        if (h.prim.tag === 'knuckles') return shadeOf(FS, 4 - far);
+        if (h.prim.tag === 'fist') return shadeOf(FS, Math.max(1, Math.min(2, h.tone) - 1) - far);
+        if (h.prim.tag === 'thumb') return shadeOf(FS, (h.prim.piece === 'armR' ? 4 : 3) - far);
+        if (h.prim.tag === 'finger') return shadeOf(FS, 4 - far);
+        if (h.prim.tag === 'palm') return shadeOf(FS, Math.min(2, h.tone) - far);
       }
       return farArm(h.prim.piece) ? shadeOf(FS, h.tone - 1) : null;
     },
@@ -848,21 +865,24 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
   let g = haftLean(s);
   if (idle.haftFoot) {
     const foot0 = idle.haftFoot;
-    for (let i = 0; i < 3; i++) g = norm(sub(fistOn(s, g).fistC, foot0));
+    for (let i = 0; i < 3; i++) g = norm(sub(fistOn(s, g, grow).fistC, foot0));
   } else if (idle.haftLean) {
     const [a, b, c] = idle.haftLean;
     g = norm(add(mul(fw, a), add(mul(lw, b), mul(Z, c))));
   }
   const elR = s.elbowR;
   const haR = s.handR;
-  const { fistC, d0, dR, oR } = fistOn(s, g);
+  const { fistC, d0, dR, oR } = fistOn(s, g, grow);
   sc.cone(handM, 'armR', lerp3(elR, haR, 0.86), add(haR, mul(d0, 0.25)), 1.25 * Math.sqrt(H), 1.5 * Math.sqrt(H), 0.3, { tag: 'wrist' });
   sc.box(handM, 'armR', fistC, [mul(dR, 1.4 * H), mul(oR, 1.15 * H), mul(g, 1.5 * H)], 0.8 * H, 0.5, { tag: 'fist' });
   // (the thumb wrapped over the top of the fingers, toward us)
   const thumbSide = dot(oR, fw) + dot(oR, mul(lw, -1)) >= 0 ? 1 : -1;
-  sc.ell(handM, 'armR', add(fistC, add(mul(g, 1.25 * H), add(mul(oR, thumbSide * 0.55 * H), mul(dR, 0.15 * H)))), [mul(dR, 0.95 * H), mul(oR, 0.5 * H), mul(g, 0.5 * H)], 0.3, { tag: 'thumb' });
+  // (marks: the thumb brought round onto the front of the fist beside the knuckles, a pale mark of its own)
+  sc.ell(handM, 'armR', add(fistC, add(mul(g, 1.25 * H), add(mul(oR, thumbSide * (marks ? 0.95 : 0.55) * H), mul(dR, (marks ? 0.75 : 0.15) * H)))), [mul(dR, 0.95 * H), mul(oR, (marks ? 0.65 : 0.5) * H), mul(g, (marks ? 0.65 : 0.5) * H)], 0.3, { tag: 'thumb' });
   // (the knuckles, a ridge along the front of the fist)
-  sc.box(handM, 'armR', add(fistC, mul(dR, 1.25 * H)), [mul(dR, 0.35 * H), mul(oR, 0.9 * H), mul(g, 1.35 * H)], 0.3 * H, 0.4, { tag: 'knuckles' });
+  // (marks: the knuckles a narrower ridge standing out further, so that the fist's darker curled fingers show beside it as a band)
+  if (marks) sc.box(handM, 'armR', add(fistC, add(mul(dR, 1.4 * H), mul(oR, -thumbSide * 0.3 * H))), [mul(dR, 0.4 * H), mul(oR, 0.5 * H), mul(g, 1.4 * H)], 0.25 * H, 0.4, { tag: 'knuckles' });
+  else sc.box(handM, 'armR', add(fistC, mul(dR, 1.25 * H)), [mul(dR, 0.35 * H), mul(oR, 0.9 * H), mul(g, 1.35 * H)], 0.3 * H, 0.4, { tag: 'knuckles' });
 
   // HER LEFT HAND OPEN, palm up before her, the fingers curled a little up round the soul burning in it
   const elL = s.elbowL;
@@ -877,16 +897,23 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
   const palmC = add(haL, mul(dL, 1.0 * H));
   sc.cone(handM, 'armL', lerp3(elL, haL, 0.86), add(haL, mul(dL, 0.2)), 1.2 * Math.sqrt(H), 1.45 * Math.sqrt(H), 0.3, { tag: 'wrist' });
   sc.box(handM, 'armL', palmC, [mul(dL, 1.15 * H), mul(pu, 0.5 * H), mul(across, 1.2 * H)], 0.45 * H, 0.5, { tag: 'palm' });
+  // (marks: the fingers slimmer and spread, their ends rising apart round the soul, the thumb set further out from them, so
+  // that at the game's size the thumb stands apart and the fingers' ends are more than one mark)
+  const spread = marks ? 1.05 : 0.62;
+  const thick = marks ? 0.7 : 1;
   for (let i = 0; i < 4; i++) {
-    const off = mul(across, (i - 1.5) * 0.62 * H);
+    const off = mul(across, (i - 1.5) * spread * H);
     const base = add(palmC, add(mul(dL, 0.95 * H), off));
-    const midF = add(base, add(mul(dL, (1.05 - Math.abs(i - 1.5) * 0.15) * H), mul(pu, 0.3 * H)));
-    const tip = add(midF, add(mul(dL, 0.45 * H), mul(pu, 0.75 * H)));
-    sc.cone(handM, 'armL', base, midF, 0.34 * H, 0.3 * H, 0.3, { tag: 'finger' });
-    sc.cone(handM, 'armL', midF, tip, 0.3 * H, 0.24 * H, 0.3, { tag: 'finger' });
+    const fan = marks ? mul(across, (i - 1.5) * 0.55 * H) : ([0, 0, 0] as V3);
+    const midF = add(base, add(mul(dL, (1.05 - Math.abs(i - 1.5) * 0.15) * H), add(mul(pu, 0.3 * H), fan)));
+    const tip = add(midF, add(mul(dL, 0.45 * H), add(mul(pu, (marks ? 1.0 : 0.75) * H), fan)));
+    sc.cone(handM, 'armL', base, midF, 0.34 * H * thick, 0.3 * H * thick, 0.3 * thick, { tag: 'finger' });
+    sc.cone(handM, 'armL', midF, tip, 0.3 * H * thick, 0.24 * H * thick, 0.3 * thick, { tag: 'finger' });
   }
-  sc.cone(handM, 'armL', add(palmC, add(mul(across, -1.0 * H), mul(dL, -0.3 * H))), add(palmC, add(mul(across, -1.75 * H), add(mul(dL, 0.7 * H), mul(pu, 0.7 * H)))), 0.42 * H, 0.3 * H, 0.3, { tag: 'thumb' });
-  const soulSeat = add(palmC, mul(pu, fireFoot(idle.soul?.size ?? QUEEN_SOUL.size) * 0.7 + 0.6 * H));
+  const tOut = marks ? 2.3 : 1.75;
+  sc.cone(handM, 'armL', add(palmC, add(mul(across, -1.0 * H), mul(dL, -0.3 * H))), add(palmC, add(mul(across, -tOut * H), add(mul(dL, 0.7 * H), mul(pu, 0.7 * H)))), 0.42 * H * thick, 0.3 * H * thick, 0.3 * thick, { tag: 'thumb' });
+  // (marks: the soul floating a little higher over her palm, so that her fingers' ends are seen under it, apart)
+  const soulSeat = add(palmC, mul(pu, fireFoot(idle.soul?.size ?? QUEEN_SOUL.size) * 0.7 + 0.6 * H + (marks ? 1.6 * H : 0)));
 
   // THE BELT
   if (look.belt === 'wraps') {
@@ -1269,6 +1296,12 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
         if (Math.abs(zz - (fistC[2] - haftLow[2])) < 7.5 && (h.x + h.y) % 3 !== 0) return shadeOf(TEAL_LINE, h.tone - 1);
       }
       if (h.prim.tag === 'vert') return (h.y % 2 === 0) ? shadeOf(BONE_Q, h.tone - 1) : null;
+      // (the grip wrapped in teal cloth a little above and below her fist, so that the fist stands apart from the bone)
+      if (marks && h.prim.tag === 'haft') {
+        const { t: a } = onCone(h.prim as Cone, h.p, fw);
+        const zz = a * haftLen - (fistC[2] - haftLow[2]) / Math.max(0.2, g[2]);
+        if (Math.abs(zz) < 4.2 * H) return shadeOf(TEAL_LINE, h.tone);
+      }
       return null;
     },
   });

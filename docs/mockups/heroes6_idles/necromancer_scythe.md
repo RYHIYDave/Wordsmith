@@ -61,3 +61,20 @@ Made by `necromancer_turn.ts` (each side, the turn; `before` for her as she was)
   - `necromancer_shadow_closeup.png`: her shadow, close up;
   - every film and sheet made again;
   - `CHECKS.md`: the whole table.
+
+## Third round, the same day (the second checker's three faults, and the ruling on hands)
+
+- **Side-on right, the blade lay across the top of her head:** mended.
+  - The haft now stands straighter and leans a little forward, so the blade runs above her crown.
+  - Standing, its foot follows her fist half the way out and stands a little behind it. Gliding, it no longer leans out to her right.
+  - From in front, the haft still passes left of her face.
+- **Side-on left, her crown over her face:** mended only in part.
+  - Her face is set straight ahead, which shows a little more of her cheek from that side.
+  - Her crown is a broad fan behind her head. Side-on it is seen edge-on, across the side of her head. Showing her face clearly there needs the crown drawn again.
+  - Left for the dispatcher to rule on.
+- **Her hands, to the ruling on hands:**
+  - Both hands are 1.6 times the size they were.
+  - Her fist has a lit knuckle ridge with a darker band beside it, and its thumb is a pale mark of its own. The haft's grip is wrapped in teal, so the haft is seen going in above her fist and out below.
+  - Her open hand has slim, spread fingers whose ends show apart under the soul, and the thumb set out.
+  - `necromancer_hands_x8.png`: each hand, each side, standing and gliding, where it is smallest and where most turned.
+- **Every film and sheet made again; `CHECKS.md` brought up to date.**
