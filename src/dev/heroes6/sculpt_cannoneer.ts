@@ -243,14 +243,17 @@ export const CANNON_HOLDS: CannonHold[] = [
  * lift: legs near straight, feet about as wide as his shoulders, no crouch, no twist, shoulders level. Facing down-right as
  * the heroes do, his chest turned 20 more toward us (yaw -25), so his far shoulder is drawn no higher than his mouth (the
  * camera draws what is further from it higher up); drawn turned 20 more, he faces us square. His shoulders' points sit low
- * (the build's drop 12 times a man's) and great traps carry the height from them to under his ears. His chin a little
- * down; his arms hanging out from his sides, elbows a little bent. Three ways:
+ * (the build's drop 12 times a man's) and great traps carry the height from them to under his ears. His feet set square
+ * under his turned hips (the feet are placed on the floor's own axes: turned with him here, 25), toes a little out, so facing
+ * you both boots stand on one floor line. His chin up a little and his cap's brim tipped up at the front, so his face reads at
+ * the game's size: two dark eyes under heavy brows, the nose, the moustache, a lit cheek. His arms hanging out from his
+ * sides, elbows a little bent. Three ways:
  * no gun (`free`), the gun on his shoulder like a log (`log`), the gun hanging in one hand by its loop (`hang`).
  */
 const UPRIGHT: Partial<Bones> = {
-  pz: 0, yaw: -25, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 5,
-  lfx: 0, lfy: 5.5, lft: 12, lk: 6,
-  rfx: 0, rfy: -5.5, rft: -12, rk: -6,
+  pz: 0, yaw: -25, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 16,
+  lfx: 5.6, lfy: 4.3, lft: -13, lk: 6,
+  rfx: -5.6, rfy: -4.3, rft: -37, rk: -6,
 };
 /** Each hand where it hangs, from its own shoulder along the chest: out about 20 degrees, a little forward, the elbow soft. */
 const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 6.5, lhz: -22.5, le: 10 };
@@ -561,12 +564,13 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
       return null;
     },
   });
-  for (const side of [1, -1]) sc.cone(hair, 'head', at(0.93, side * 0.12, 0.28), at(0.82, side * 0.7, 0.24), 0.62, 0.5, 0.3, { tag: 'brow' });
+  const BI = BRUTE_KIND === 'brute' ? 0.12 : 0.3;
+  for (const side of [1, -1]) sc.cone(hair, 'head', at(0.93, side * BI, 0.28), at(0.82, side * 0.7, 0.24), 0.62, 0.5, 0.3, { tag: 'brow' });
   sc.ell(hair, 'head', at(0.52, 0, -0.86), [mul(hf, R[0] * 0.5), mul(hl, R[1] * 0.7), mul(hu, R[2] * 0.3)], 0.8, { tag: 'beard' });
   for (const side of [1, -1]) sc.cone(hair, 'head', at(-0.05, side * 0.86, -0.25), at(0.4, side * 0.66, -0.82), 0.55, 0.85, 0.6, { tag: 'jowl' });
   sc.ell(hair, 'head', at(1.0, -0.02, -0.44), [mul(hf, 0.6), mul(hl, R[1] * 0.4), mul(hu, 0.6)], 0.4, { tag: 'tash' });
   // his eyes under the brow, deep set
-  for (const side of [1, -1]) sc.mark(at(0.82, side * 0.38, 0.1), sh(SKIN, 0), 2, 1, side > 0 ? 0 : -1);
+  if (BRUTE_KIND === 'brute') for (const side of [1, -1]) sc.mark(at(0.82, side * 0.38, 0.1), sh(SKIN, 0), 2, 1, side > 0 ? 0 : -1);
   sc.mark(at(0.86, -0.36, 0.02), EYE);
   sc.mark(at(0.86, 0.36, 0.02), EYE);
 
@@ -582,7 +586,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     },
   });
   {
-    const m = norm(sub(hu, mul(hf, 0.22)));
+    const m = norm(sub(hu, mul(hf, BRUTE_KIND === 'brute' ? 0.22 : -1.0)));
     sc.ell(capM, 'cap', add(skullC, mul(hu, 0.6)), [mul(hf, R[0] * 0.88 + 0.55), mul(hl, R[1] * 0.98 + 0.55), mul(hu, R[2] * 0.86 + 0.6)], 0.6, { tag: 'cap', cuts: [{ n: mul(m, -1), o: -dot(m, s.head) - 0.16 * R[2] }] });
     sc.ell(capM, 'cap', skullC, [mul(hf, R[0] * 0.88 + 1.05), mul(hl, R[1] * 0.98 + 1.05), mul(hu, R[2] * 0.8 + 1.0)], 0.4, {
       tag: 'cuff',
