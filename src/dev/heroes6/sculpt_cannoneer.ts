@@ -107,7 +107,7 @@ const HEAVY_TALL = 67;
 export const BRUTE_BUILD: Build = (() => {
   if (BRUTE_KIND === 'heavy') {
     const b = buildOf(HEAVY_TALL, (1.6 * BRUTE_TALL) / HEAVY_TALL, { shoulders: 1.9, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.42, legs: 0.86, arms: 1.08, limbs: 1.85, trunk: 1.02, pad: 1.1 });
-    return { ...b, neck: b.neck * 0.66, shoulderDrop: b.shoulderDrop * 2.7, stance: b.stance * 1.3, legR: b.legR.map((r) => r * 0.76) as unknown as Build['legR'] };
+    return { ...b, neck: b.neck * 0.66, shoulderDrop: b.shoulderDrop * 12, stance: b.stance * 1.3, legR: b.legR.map((r) => r * 0.76) as unknown as Build['legR'] };
   }
   const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
   return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.15 };
@@ -240,24 +240,27 @@ export const CANNON_HOLDS: CannonHold[] = [
 /**
  * HIS STANDING POSE, THE MASSIVE BUILD (18 Dec 2026). The owner, of the build crouched over the gun: “Jesus that's bad”; what
  * he asked for: “Like just a massive dude”, a huge man standing upright and square. So he stands as a strongman waiting for his
- * lift: legs near straight, feet about as wide as his shoulders, no crouch, no twist, shoulders level, square to us (turned to
- * the camera), chin a little down; his arms hanging out from his sides (about 20 degrees), elbows a little bent. Three ways:
+ * lift: legs near straight, feet about as wide as his shoulders, no crouch, no twist, shoulders level. Facing down-right as
+ * the heroes do, his chest turned 20 more toward us (yaw -25), so his far shoulder is drawn no higher than his mouth (the
+ * camera draws what is further from it higher up); drawn turned 20 more, he faces us square. His shoulders' points sit low
+ * (the build's drop 12 times a man's) and great traps carry the height from them to under his ears. His chin a little
+ * down; his arms hanging out from his sides, elbows a little bent. Three ways:
  * no gun (`free`), the gun on his shoulder like a log (`log`), the gun hanging in one hand by its loop (`hang`).
  */
 const UPRIGHT: Partial<Bones> = {
-  pz: 0, yaw: -45, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 5,
+  pz: 0, yaw: -25, twist: 0, pitch: 0, bend: 0, hunch: 0, shrug: 0, faceTurn: 0, faceUp: 5,
   lfx: 0, lfy: 5.5, lft: 12, lk: 6,
   rfx: 0, rfy: -5.5, rft: -12, rk: -6,
 };
 /** Each hand where it hangs, from its own shoulder along the chest: out about 20 degrees, a little forward, the elbow soft. */
-const HANG_L = { lhIn: 0 as const, lhx: 2.5, lhy: 8.5, lhz: -22.5, le: 10 };
-const HANG_R = { rhIn: 0 as const, rhx: 2.5, rhy: -8.5, rhz: -22.5, re: -10 };
+const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 6.5, lhz: -22.5, le: 10 };
+const HANG_R = { rhIn: 0 as const, rhx: 4, rhy: -6.5, rhz: -22.5, re: -10 };
 export const MASSIVE_HOLDS: CannonHold[] = [
   { id: 'free', name: 'no gun', line: 'Standing square, arms hanging out from his sides.', bones: { ...UPRIGHT, ...HANG_L, ...HANG_R }, bearer: 'R', bear: { kind: 'free' }, other: { kind: 'free' }, aim: [1, 0, 0] },
   {
-    id: 'log', name: 'the gun on his shoulder', line: 'Carried on his left shoulder like a log, his left hand up on it, his right arm hanging.',
+    id: 'log', name: 'the gun on his shoulder', line: 'Carried on his left shoulder like a log, rolled over (its spade grip up), his left hand cupped under it, his right arm hanging.',
     bones: { ...UPRIGHT, ...HANG_R, lhIn: 0, lhx: 6, lhy: 2, lhz: 4, le: 60 },
-    bearer: 'L', bear: { kind: 'over', s: 12.0 }, other: { kind: 'free' }, aim: [-0.25, 0.95, 0.12], shoulder: true,
+    bearer: 'L', bear: { kind: 'cradle', s: 12.0 }, other: { kind: 'free' }, aim: [-0.25, 0.95, 0.12], shoulder: true, roll: 180,
   },
   {
     id: 'hang', name: 'the gun hanging in one hand', line: 'Hung from his right fist by its loop, muzzle forward and down, his left arm free.',
@@ -331,8 +334,8 @@ export function holdOf(h: CannonHold, B: Build = BRUTE_BUILD): { q: Posed; s: Sk
       // laid on the top of the bearing hand's shoulder: its underside on the cap of it, that hand under its chase ahead
       const sh0 = h.bearer === 'L' ? s.shoulderL : s.shoulderR;
       const sh1 = h.bearer === 'L' ? s.shoulderR : s.shoulderL;
-      // (on the heavy build's bigger shoulder it sits higher, clear of it)
-      const top = add(sh0, add(mul(UP, (BRUTE_KIND === 'brute' ? 3.5 : 5.4) + gunR(3)), mul(norm(sub(sh1, sh0)), 1.2)));
+      // (on the heavy build it sits on the top of his great trap, out from his neck: higher, and set out, not in)
+      const top = add(sh0, add(mul(UP, (BRUTE_KIND === 'brute' ? 3.5 : 7) + gunR(3)), mul(norm(sub(sh1, sh0)), BRUTE_KIND === 'brute' ? 1.2 : -4)));
       // (along the gun, the shoulder is under s = 3.6: behind the trunnions, under the heavy breech)
       gun = { c: sub(top, mul(P, 3.6)), P, V };
       return;
@@ -497,7 +500,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   sc.ell(skin, 'torso', add(s.neck, add(mul(u, -2.5), mul(f, -0.8))), [mul(f, ribs.h[0] * 0.7), mul(l, B.shoulderHalf * 0.86), mul(u, 3.0)], 2.2, { tag: 'yoke' });
   for (const side of [1, -1]) {
     const shd = side > 0 ? s.shoulderL : s.shoulderR;
-    sc.cone(skin, 'torso', add(s.neck, add(mul(u, BRUTE_KIND === 'brute' ? 0.4 : 1.8), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), BRUTE_KIND === 'brute' ? 2.7 : 3.4, 1.9 * MU, 1.8, { tag: 'trap' });
+    sc.cone(skin, 'torso', add(s.neck, add(mul(u, BRUTE_KIND === 'brute' ? 0.4 : 1.8), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), BRUTE_KIND === 'brute' ? 2.7 : 5, 1.9 * MU * (BRUTE_KIND === 'brute' ? 1 : 1.7), 1.8, { tag: 'trap' });
     const pc = add(ribs.c, add(mul(rf, ribs.h[0] * 0.62), add(mul(rl, side * ribs.h[1] * 0.44), mul(ru, ribs.h[2] * 0.4))));
     sc.ell(skin, 'torso', pc, [mul(rf, 2.7 * MU), mul(rl, 4.0 / Math.sqrt(MU)), mul(ru, 2.9 * MU)], 1.0, { tag: 'pec' });
     const lat = add(ribs.c, add(mul(rf, -ribs.h[0] * 0.2), add(mul(rl, side * ribs.h[1] * 0.86), mul(ru, -ribs.h[2] * 0.12))));
