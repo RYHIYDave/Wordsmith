@@ -751,6 +751,14 @@ function guardW(m: GMove, f: number): number {
  * guard), the run none; the tap's ease frames are refitted to the new guard. The top of the sleeve meets him at the armpit,
  * as an arm does, in every frame.
  */
+/**
+ * (18 Dec 2026, the dispatcher's note of 23:07 UTC) THE BLADE KEPT UPRIGHT coming down from the salute: added to the wrist's
+ * roll and cock at these frames, so that the blade never tilts back over his helmet (seen from behind), only upright or
+ * leaning a little forward, as the fist comes down before his shoulder.
+ */
+export const WRIST_ADD: Partial<Record<GMove, Record<number, [number, number]>>> = {
+  idle: { 34: [40, 40], 35: [20, 40] },
+};
 export const ARM_LIFT: Partial<Record<GMove, number[]>> = {
   idle: [0, 0, 0, 0, 0, -2, -2, -2, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 80, 120, 85, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   tap: [0, -10, -21, -22, -22, -19, -19, -19, -19, -19, 0, 0, 0, 0, -26, -28, -24, -20, -20, -20, -20, -20, -15, -11, -9, -3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -759,10 +767,12 @@ export const ARM_OUT: Partial<Record<GMove, number[]>> = {
   tap: [0, 0, 0, 0, 0, 0, 0, 0, 0, -1.5, -3, -3, -3, -3, -1.5, -1, -1.5, -2, -2, -2, -1.5, -1, -0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 const poseOf = (m: GMove, f: number): GQ => {
-  const q = rawPose(m, f);
+  let q = rawPose(m, f);
   const w = guardW(m, f);
   const lift = ARM_LIFT[m]?.[f] ?? 0;
   const out = ARM_OUT[m]?.[f] ?? 0;
+  const wr = WRIST_ADD[m]?.[f];
+  if (wr) q = { ...q, wrist: ((q.wrist as number | undefined) ?? 0) + wr[0], cock: ((q.cock as number | undefined) ?? 0) + wr[1] };
   if (!w && !lift && !out) return q;
   const S = GLAD_STANCE;
   return { ...q, re: ((q.re as number | undefined) ?? S.re ?? 0) + GUARD_ARM.re * w + lift, rhx: ((q.rhx as number | undefined) ?? S.rhx) + GUARD_ARM.rhx * w, rhy: ((q.rhy as number | undefined) ?? S.rhy) + GUARD_ARM.rhy * w + out, rhz: ((q.rhz as number | undefined) ?? S.rhz) + GUARD_ARM.rhz * w };

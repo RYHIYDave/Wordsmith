@@ -1,5 +1,35 @@
 # The Gladiator: the art rulebook's checks, by his maker
 
+## Down from the salute, f34 and f35 (18 Dec 2026, the dispatcher's note of 23:07 UTC)
+
+**STANDING F34-F37: from behind the blade never lies over his helmet and the arm never over his upper back, f30-f38: YES;
+f37 from in front, the end-on fist and blade one fist with the blade's tip, no checker: YES; other frames with the same
+checker: 0 found, 0 mended; all other frames pixel for pixel as b47618b33: YES; the clipping look on the changed frames: 14
+places, 14 pass.**
+
+- THE FAULT: from behind, at f34 and f35, the blade lay back across his helmet and crest (leaning 41 and 18 degrees back,
+  tip to the left), and the forearm sat over his upper back: an arm bent behind his head.
+- THE MEND (`WRIST_ADD` in gladiator_moves.ts, the stance only): at f34 the wrist rolls 40 degrees more and cocks 40 more;
+  at f35 it rolls 20 more and cocks 40 more. Nothing else changes.
+- THE BLADE'S LEAN ON THE SCREEN, degrees from upright, + = tip to the right (forward, from behind):
+  - from behind: f33 -8, f34 +7 (was -41), f35 +4 (was -18), f36 +8;
+  - from in front: f33 +1, f34 +12, f35 +3, f36 +15;
+  - its root from behind goes straight down his right side: (130,102), (130,109), (128,119), (127,129).
+- LOOKED AT 8x, each frame alone, f30-f38 both views (`standing_f30-f38_down_from_salute.png`, back above, front below):
+  - from behind: the sword upright at the right of his helmet at f33, then upright at his right with the fist coming down
+    before his shoulder (f34), then his chest (f35), then by his hip (f36). It is never across the helmet, and the forearm
+    is never over the middle of his back.
+  - from in front: the sword upright before his right shoulder, coming down to his chest. No wing.
+  - f37 from in front is the end-on fist as before: one fist with the blade's tip, no checker.
+- SMOOTHNESS, the most any part moves frame to frame f33-f36: hand 7.35, elbow 9.84, blade tip 9.95. The stance's checks
+  are unchanged.
+- CLIPPING, at 8x (`clipping_f34_f35_8x.png`): f34 and f35, both views, 13 places and the sword fist (14 places): 56 crops,
+  all pass.
+- COMPARED with b47618b33, every frame, both views, every pixel's colour and alpha:
+  - changed: the stance's f34 and f35 both views, and f37 from in front (the commit before);
+  - everything else in the stance, the run, the tap and the hold is the same.
+- REMADE: the standing film, its game-size film, and the standing every-frame sheets f0-44 (f45-89 unchanged).
+
 ## The end-on fist at f37 (18 Dec 2026, the dispatcher's note of 23:04 UTC)
 
 **STANDING F37: the end-on fist and blade draw as one fist with the blade's tip, no checker: YES; other frames with the same
