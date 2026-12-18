@@ -317,11 +317,11 @@ function tapKeys(T: Record<string, number>): Key[] {
     // foot, her lead foot's heel lifted
     // (the fist lifted out at her side first, the elbow out from her, as the censer starts back)
     { f: 5, q: { rhx: 1.0, rhy: -11.0, rhz: -1.0, elRx: -0.2, elRy: -1.6, elRz: -0.1, twist: T.twist + 6, yaw: T.yaw + 3, px: T.px - 0.5, pz: T.pz - 0.6, lfz: 1.0, lfp: 12, lk: T.lk + 3 }, e: 'io' },
-    { f: 7, q: { rhx: -1.0, rhy: -10.0, rhz: 4.5, elRx: -0.1, elRy: -1.8, elRz: 0.1, twist: T.twist + 10, yaw: T.yaw + 6, px: T.px - 0.9, pz: T.pz - 0.8, bend: T.bend - 2, lfz: 1.3, lfp: 14, lk: T.lk + 5 }, e: 'io' },
-    { f: 9, q: { rhx: -1.0, rhy: -3.5, rhz: 13.0, elRx: 0.0, elRy: -1.0, elRz: 0.0, twist: T.twist + 14, yaw: T.yaw + 8, px: T.px - 1.2, py: T.py - 0.6, pz: T.pz - 0.9, bend: T.bend - 3, faceUp: T.faceUp - 2, lfz: 1.6, lfp: 16, lk: T.lk + 6 }, e: 'io' },
-    { f: 11, q: { rhx: 0.0, rhy: -3.0, rhz: 14.0, elRx: 0.0, elRy: -1.0, elRz: 0.1, twist: T.twist + 15, yaw: T.yaw + 9, px: T.px - 1.4, py: T.py - 0.6, pz: T.pz - 1.0, bend: T.bend - 3, faceUp: T.faceUp - 2, lfx: T.lfx + 1.5, lfz: 2.2, lfp: 12, lk: T.lk + 8 }, e: 'io' },
+    { f: 7, q: { rhx: -1.0, rhy: -11.5, rhz: 4.5, elRx: -0.1, elRy: -1.8, elRz: 0.1, twist: T.twist + 10, yaw: T.yaw + 6, px: T.px - 0.9, pz: T.pz - 0.8, bend: T.bend - 2, lfz: 1.3, lfp: 14, lk: T.lk + 5 }, e: 'io' },
+    { f: 9, q: { rhx: -1.5, rhy: -12.0, rhz: 8.5, elRx: 0.0, elRy: -1.4, elRz: 0.1, twist: T.twist + 14, yaw: T.yaw + 8, px: T.px - 1.2, py: T.py - 0.6, pz: T.pz - 0.9, bend: T.bend - 3, faceUp: T.faceUp - 2, lfz: 1.6, lfp: 16, lk: T.lk + 6 }, e: 'io' },
+    { f: 11, q: { rhx: -0.5, rhy: -10.0, rhz: 12.0, elRx: 0.0, elRy: -1.3, elRz: 0.2, twist: T.twist + 15, yaw: T.yaw + 9, px: T.px - 1.4, py: T.py - 0.6, pz: T.pz - 1.0, bend: T.bend - 3, faceUp: T.faceUp - 2, lfx: T.lfx + 1.5, lfz: 2.2, lfp: 12, lk: T.lk + 8 }, e: 'io' },
     // the strike: she steps in and plants her lead foot, her hips and shoulders driving round, the fist brought over and out
-    { f: 13, q: { lhx: T.lhx - 1.5, lhy: T.lhy + 2.0, rhx: 7.0, rhy: -1.0, rhz: 7.5, elRx: -0.3, elRy: -0.8, elRz: 0.0, twist: T.twist + 2, yaw: T.yaw + 1, px: T.px + 1.6, pz: T.pz - 1.0, bend: T.bend + 3, faceUp: T.faceUp - 3, lfx: T.lfx + 5.0, lfz: 1.0, lfp: 4, lk: T.lk + 8 }, e: 'in' },
+    { f: 13, q: { lhx: T.lhx - 1.5, lhy: T.lhy + 2.0, rhx: 6.0, rhy: -11.0, rhz: 9.0, elRx: -0.2, elRy: -1.3, elRz: 0.0, twist: T.twist + 2, yaw: T.yaw + 1, px: T.px + 1.6, pz: T.pz - 1.0, bend: T.bend + 3, faceUp: T.faceUp - 3, lfx: T.lfx + 5.0, lfz: 1.0, lfp: 4, lk: T.lk + 8 }, e: 'in' },
     { f: TAP_HIT, q: { lhx: T.lhx - 3.0, lhy: T.lhy + 3.5, lhz: T.lhz + 1.0, rhx: 14.0, rhy: 3.0, rhz: 0.5, elRx: -0.2, elRy: -0.7, elRz: -0.3, twist: T.twist - 12, yaw: T.yaw - 7, px: T.px + 3.4, pz: T.pz - 1.9, bend: T.bend + 8, pitch: 4, faceUp: T.faceUp - 4, lfx: T.lfx + 6.0, lfz: 0, lfp: 0, lk: T.lk + 12, rk: T.rk + 6 }, e: 'in' },
     // the follow-through: the weight carried on down past, her body bowed after it
     { f: 18, q: { lhx: T.lhx - 3.0, lhy: T.lhy + 3.5, lhz: T.lhz + 1.0, rhx: 14.5, rhy: -1.0, rhz: -6.5, elRx: -0.3, elRy: -0.8, elRz: -0.6, twist: T.twist - 13, yaw: T.yaw - 8, px: T.px + 3.6, pz: T.pz - 2.3, bend: T.bend + 10, pitch: 4, faceUp: T.faceUp - 4, lfx: T.lfx + 6.0, lfz: 0, lfp: 0, lk: T.lk + 13, rk: T.rk + 7 }, e: 'out' },
@@ -394,11 +394,32 @@ function tapSwing(): Swing {
     const k = Math.max(0, Math.min(1, v));
     return k * k * (3 - 2 * k);
   };
+  // (up to the blow: a big swing at arm's length, out to her right and up and over, well out from her head; its ways in her
+  // own measure, ahead, to her left, up)
+  const her = (v: V3): V3 => norm(add(add(mul(F, v[0]), mul(L, v[1])), mul(U, v[2])));
+  const hitWay = add(mul(H, Math.cos(aH)), mul(U, Math.sin(aH)));
+  const WIND: [number, V3][] = [
+    [2, her([0.05, -0.08, -1])], [4, her([-0.1, -0.35, -0.93])], [5, her([-0.2, -0.55, -0.8])], [7, her([-0.35, -0.85, -0.38])],
+    [9, her([-0.3, -0.85, 0.42])], [11, her([-0.3, -0.5, 0.81])], [12, her([-0.05, -0.38, 0.92])], [13, her([0.1, -0.75, 0.66])],
+    [14, her([0.55, -0.75, 0.36])], [TAP_HIT, hitWay],
+  ];
+  const slerp = (a: V3, b: V3, k: number): V3 => {
+    const ang = Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+    if (ang < 1e-4) return a;
+    return norm(add(mul(a, Math.sin((1 - k) * ang) / Math.sin(ang)), mul(b, Math.sin(k * ang) / Math.sin(ang))));
+  };
+  const windAt = (f: number): V3 => {
+    let i = 0;
+    while (i < WIND.length - 2 && f > WIND[i + 1][0]) i++;
+    const [f1, a] = WIND[i];
+    const [f2, b] = WIND[i + 1];
+    return slerp(a, b, Math.max(0, Math.min(1, (f - f1) / (f2 - f1))));
+  };
   const dir: V3[] = [];
   const coal: V3[] = [];
   for (let f = 0; f < TAP_LONG; f++) {
     const a = (swingAngle(tapTime(f)) * Math.PI) / 180;
-    const way = add(mul(H, Math.cos(a)), mul(U, Math.sin(a)));
+    const way = f >= 2 && f < TAP_HIT ? windAt(f) : add(mul(H, Math.cos(a)), mul(U, Math.sin(a)));
     const w = Math.min(smooth(f / 3), smooth((TAP_LONG - 1 - f) / 6));
     const d = f === 0 || f === TAP_LONG - 1 ? idleDir : norm(add(mul(idleDir, 1 - w), mul(way, w)));
     dir.push(d);
@@ -861,7 +882,7 @@ export function addStraw(fig: MatronFigure, f: number): void {
 }
 const hexOf = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 /** A pixel laid where it is seen: on the empty floor, or nearer the eye than what is there; never on her hands or face. */
-function lay(d: Drawn, fig: MatronFigure, x: number, y: number, near: number, c: string): void {
+function lay(d: Drawn, fig: MatronFigure, x: number, y: number, near: number, c: string, rec?: number[]): void {
   const { w, h, d: px } = d.px;
   const xi = Math.round(x);
   const yi = Math.round(y);
@@ -869,13 +890,14 @@ function lay(d: Drawn, fig: MatronFigure, x: number, y: number, near: number, c:
   const k = yi * w + xi;
   const st = d.stuff[k];
   const M = fig.mats;
-  if (M && px[k * 4 + 3] && (st === M.skin || st === M.hand || st === M.wimple)) return;
+  if (M && px[k * 4 + 3] && (st === M.skin || st === M.hand || st === M.wimple || st === M.veil)) return;
   if (px[k * 4 + 3] && d.z[k] > near) return;
   const v = hexOf(c);
   px[k * 4] = v[0];
   px[k * 4 + 1] = v[1];
   px[k * 4 + 2] = v[2];
   px[k * 4 + 3] = 255;
+  rec?.push(k);
 }
 /** The censer's middle at a moment of her tap (between frames too), along its true path. */
 export function censerAt(t: number): V3 {
@@ -906,6 +928,8 @@ export function censerAt(t: number): V3 {
  */
 function tapSmear(d: Drawn, fig: MatronFigure, f: number): void {
   const st = d.st;
+  // (the smear's pixels kept, for the measure of its gap to her head)
+  const rec: number[] = ((d as Drawn & { smear?: number[] }).smear = []);
   const pr = (p: V3): readonly [number, number] => st.at(fig.sc.at(p));
   const n = f === TAP_HIT + 1 ? 1 : 3;
   const cols = ['#b8fff8', '#22d0e0', '#149cb0'];
@@ -923,7 +947,7 @@ function tapSmear(d: Drawn, fig: MatronFigure, f: number): void {
         if (dd > r) continue;
         // (a ring for the further ones, so they read as images of the ball moving, not as a second ball)
         if (i > 1 && dd < r - 1.2) continue;
-        lay(d, fig, x, y, near, col);
+        lay(d, fig, x, y, near, col, rec);
       }
   }
   // (speed lines: the path of the censer's middle these last two frames, behind it)
@@ -932,7 +956,7 @@ function tapSmear(d: Drawn, fig: MatronFigure, f: number): void {
       const t = f - 2 + (k / 40) * 1.7;
       const c = censerAt(t);
       const [x, y] = pr(c);
-      lay(d, fig, x, y, st.near(fig.sc.at(c)), k > 26 ? '#b8fff8' : '#22d0e0');
+      lay(d, fig, x, y, st.near(fig.sc.at(c)), k > 26 ? '#b8fff8' : '#22d0e0', rec);
     }
   }
 }

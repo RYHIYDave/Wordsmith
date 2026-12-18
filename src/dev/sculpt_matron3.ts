@@ -198,7 +198,7 @@ export interface MatronFigure {
   l: V3;
   u: V3;
   /** The materials of her skin (bare arms), her hands and the wraps at her wrists (her cuffs). */
-  mats?: { skin: number; hand: number; wrap: number; boot: number; habit: number; sleeve: number; veil: number; wimple: number };
+  mats?: { skin: number; hand: number; wrap: number; boot: number; habit: number; sleeve: number; veil: number; wimple: number; chain: number; censer: number };
 }
 
 /** THE CHAIN MATRON, sculpted in one of her takes; `turn`: truly turned, degrees to her left (90 from behind). */
@@ -836,7 +836,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const k = 1 + 0.05 * (more.wardPulse ?? 0) + 0.08 * (more.flare ?? 0);
     ward = { ...ward, n, hw: ward.hw * k, hh: ward.hh * k };
   }
-  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM, boot: bootM, habit, sleeve: sleeveM, veil, wimple } };
+  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM, boot: bootM, habit, sleeve: sleeveM, veil, wimple, chain: chainM, censer } };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1,0 +1,4 @@
+tap frame 0, front: bytes differing from standing frame 0: 0
+tap frame 39, front: bytes differing from standing frame 0: 0
+tap frame 0, behind: bytes differing from standing frame 0: 0
+tap frame 39, behind: bytes differing from standing frame 0: 0

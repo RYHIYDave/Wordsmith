@@ -1,0 +1,3 @@
+from in front: least gap 2 px (frame 14); frames under 2 px: 0
+from behind: least gap 5 px (frame 11); frames under 2 px: 0
+least gap, both views: 2 px (from in front frame 14)

@@ -1,19 +1,29 @@
 # The Templar's TAP: the censer swing. The art rulebook's checks, by her maker
 
-**TAP: every rule PASSES (one, Hits 4, not sure); nothing through anything, every frame, both views: YES; loose skin pieces of 1 or 2 px: 0; the
-blow lands on frame 15 of 40, reach 0.9 tiles; the clipping look: 640 places, 640 pass.**
+**TAP: every rule PASSES; the censer, spikes, chain and smear never drawn over her head, hood, veil or face, every frame, both
+views: YES (least gap 2 px at the game's size, frame 14 from in front); nothing through anything, every frame, both views:
+YES; the blow lands on frame 15 of 40, reach 0.9 tiles; the clipping look: 640 places, 640 pass.**
+
+The second check of 4315a231 failed her on one thing: the censer drawn over her head (from in front f13-f14, from behind
+f8-f9). Mended with a big swing at arm's length, below.
 
 ## The move
 
 40 frames at 30 a second (1.33 s): the heaviest tap of the heroes. The blow lands on frame 15 (0.5 s in).
 
 - **Ready (f0 to f2).** Her stance's first frame, exactly: compared byte for byte, 0 differ in both views. She settles.
-- **Wind-up (f2 to f11).**
-  - Her fist goes out at her side, then up and back over her right shoulder.
+- **Wind-up (f2 to f11), a big swing at arm's length.**
+  - Her fist goes out wide at her right side and up, the arm long (the fist up to 13 out to her right of her shoulder).
   - Her hips and shoulders turn back with it (up to 15 degrees). Her weight sinks back onto her right foot, and her lead
     foot's heel lifts.
-  - The censer lags her fist: it hangs on while her fist moves, then is dragged back behind her, round, and up over her
-    shoulder. The chain is drawn up above level, 172 degrees from hanging.
+  - The censer lags her fist: it hangs on while her fist moves, then swings out to her right and up at the chain's full
+    length beyond the fist, and comes over the top with her fist above and outside her head, never beside her ear. Its ways
+    are set frame by frame in her own measure (`tapSwing`, WIND), out and away from her head. The chain is drawn up
+    above level, 157 degrees from hanging.
+  - Measured on the game's own pixels in every frame of both views: the censer's ball and spikes, its chain and the smear
+    of the blow never come within 2 px of her head, hood, veil, wimple or face. Least gap 2 px (from in front, f14); from
+    behind least 5 px (f11). Was 0 (touching or over) at f12-f15 from in front and f7-f10 from behind
+    (`head_gap.txt`, tools/heroes6_templar_headgap.ts).
 - **Strike (f12 to f15).**
   - She steps in and plants her lead foot, 6 forward.
   - Her hips and shoulders drive round, and her fist is brought over and out.
@@ -55,7 +65,7 @@ blow lands on frame 15 of 40, reach 0.9 tiles; the clipping look: 640 places, 64
 | Movement 9: big wind-up, lightning strike | PASS | The strike is three frames (f12-f15), with the censer's after-images along its true path and speed lines on f14 and f15, then the impact. |
 | Movement 10: real fists and wrists | PASS | The chain is fixed in her fist (hands_8x.png, strike frames). Elbows bend their own way only (0 wrong). No bone stretches (0.000). Her ward elbow is bent 64-85 degrees. |
 | Movement 11 / his word, "weird angles": held the natural way | PASS | A real overhead swing of a weight on a chain; the ward is held before her as a guard, never turned to the eye. The ward's face is at least 42 degrees off the line to the eye from in front, and 105 from behind. |
-| Animations 1: as far as it will go | PASS | The censer goes up and over the top (172 degrees from hanging), the whole body turns and steps into it, the blow freezes, sparks burst and the straw man rocks. |
+| Animations 1: as far as it will go | PASS | The censer swings out wide at arm's length and up and over the top (157 degrees from hanging), the whole body turns and steps into it, the blow freezes, sparks burst and the straw man rocks. |
 | Animations 3/5: her own wildness; power you can see | PASS | Her element is holy light and smoke: the coals' cyan light and smoke stream after the censer, the ward flares a little at the blow, sparks of light at the target. |
 | Animations 4: the hero stays in sight | PASS | The after-images are two frames and never cover her hands or face. The sparks are mostly about the target. |
 | Animations 8 / Pixels 1: effects pixel art, crisp pixels | PASS | Whole pixels only. The only see-through pixels are the cyan edge's and the ward's: measured, every frame. |
@@ -64,10 +74,10 @@ blow lands on frame 15 of 40, reach 0.9 tiles; the clipping look: 640 places, 64
 | Colour 3 / Pillar 4: only cyan glows | PASS | 0 pink and 0 gold-glow pixels in every frame. The sparks, smear and smoke are cyan; the censer's brass is metal, not light. |
 | Heroes 1-4: her body, bold shapes, one look, built on her bones | PASS | Her own skeleton and sculpt; nothing about her look changes. |
 | Heroes 5: cloth moves | PASS | The skirt goes with her step, the hem lags her hips, the veil lags her head. |
-| **Heroes 6: clean bodies, nothing through anything** | PASS | Measured every frame (pierce.txt): 0 frames in, in every line. The censer and chain are clear of her and her arms (nearest 0.04 by skin points, 0.17 by solids); of the ward (4.76); of the straw man but at the blow; her boots never through her skirt; her upper arms clear of her robe by 0.54 / 1.41 at least. By eye, the clipping look below. |
+| **Heroes 6: clean bodies, nothing through anything** | PASS | Measured every frame (pierce.txt): 0 frames in, in every line. The censer and chain are clear of her and her arms (nearest 0.04 by skin points, 0.17 by solids); of the ward (4.76); of the straw man but at the blow; her boots never through her skirt; her upper arms clear of her robe by 0.73 / 1.41 at least. By eye, the clipping look below. |
 | Heroes 7: truly turned | PASS | Both views painted from the figure, the straw man dead ahead in each. |
 | Hits 3: every hit shows | PASS | The straw man is held through the freeze, then rocks back 22 degrees and swings and settles. |
-| Hits 4: what flies off a hit is the monster's | NOT SURE | The brief asks for the blow to burst in sparks of light at the target (her element). No straw is thrown. Said here so it can be ruled on. |
+| Hits 4: what flies off a hit is the monster's | PASS | The dispatcher's ruling on 4315a231: the sparks of light are her own power showing (Animations 5); a straw man in a film need throw nothing. |
 
 ## Her hands (hands ruling A to D)
 
@@ -107,14 +117,9 @@ places:
 Each was asked: does anything pass through anything? Does the cloth follow the body? Is there any skin or boot inside
 cloth, or any stray corner? **640 places, 640 pass.**
 
-Not sure, said so it can be ruled on:
-
-- **From in front, f13 and f14.** As the censer comes over and down at the target, it passes in front of her face and chest
-  for those two frames. It is nearer the eye, with its own outline, not through her; at the game's size it is the blur of
-  the blow.
-- **From behind, f7 to f9.** As it is swung up behind her, it passes before her back and the top of her veil (the camera
-  is behind her and to her right, where the swing goes). It is nearer the eye, with its own outline. I tried several ways
-  to lift it clear of her head; it now clears her head from f10.
+Nothing passes before her head: the censer, its chain and the smear stay at least 2 px off her head, hood, veil and face in
+every frame of both views (measured, and looked at in these crops). From behind, on the way up (f5-f7), the censer passes
+before her chest and arm on her right; the dispatcher let that pass, and it is clear of her head.
 
 ## The films
 
@@ -122,5 +127,5 @@ Not sure, said so it can be ruled on:
   faint so the blow can be seen.
 - `templar_tap_game.gif`: at the game's own size and twice as big, beside the Brawler.
 - `every_frame/`: every frame of both views at three times the game's size.
-- The measures: checks.txt, pierce.txt, tap_measures.txt, upperarm.txt, sleeve_behind.txt, skin_dots.txt,
+- The measures: head_gap.txt, checks.txt, pierce.txt, tap_measures.txt, upperarm.txt, sleeve_behind.txt, skin_dots.txt,
   loose_skin.txt, boots.txt, hands.txt, elbow.txt, pixels.txt.
