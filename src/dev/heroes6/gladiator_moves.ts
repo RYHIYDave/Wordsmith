@@ -722,7 +722,7 @@ export function moreAt(m: GMove, f: number): CrestMore {
   const dc = add(mul(sub(was3.head, now.head), 0.16), mul(sub(was6.head, was3.head), -0.05));
   const swing = cap(add(mul(sub(was3.pelvis, now.pelvis), 0.16), run ? [-0.5, 0, 0.12] : [0, 0, 0]), 0.9);
   const sway = cap(add(dc, run ? [-0.2, 0, -0.03] : [0, 0, 0]), 0.5);
-  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway, ...(m === 'tap' || m === 'hold' ? { clothShade: true } : {}) };
+  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway, ...(m === 'tap' || m === 'hold' ? { clothShade: true } : {}), ...(m === 'hold' ? { shieldBack: true } : {}) };
 }
 
 /** Him sculpted at a frame of a move, truly turned by `turn` (90: from behind). */
@@ -747,7 +747,7 @@ export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView =
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
   if (m === 'hold') {
     mendHands(d, handMarks(m, f, turn, view, straw));
-    if (f >= HOLD_HITS[0] && f <= HOLD_HITS[2] + 1) arcSmear(d, fig, f, keepOff(m, f, turn, view));
+    if (f >= HOLD_HITS[0] && f <= HOLD_HITS[2] + 3) steelRing(d, fig, f, keepOff(m, f, turn, view));
     if (straw) for (const [i, hf] of HOLD_HITS.entries()) if (f >= hf && f <= hf + 7) holdBurst(d, fig, i, f, f - hf);
   }
   if (m === 'tap') mendHands(d, handMarks(m, f, turn, view, straw));
@@ -1334,6 +1334,62 @@ function arcSmear(d: Drawn, fig: CrestFigure, f: number, keep: Uint8Array): void
     const back = (sWas - sNow) * u;
     line(d.st.at(fig.sc.at(rot(root, back))), d.st.at(fig.sc.at(rot(tip, back))), c);
     line(d.st.at(fig.sc.at(rot(add(root, mul(g.P, g.len * 0.5)), back))), d.st.at(fig.sc.at(rot(tip, back * 0.9))), c);
+  }
+}
+
+/**
+ * THE RING OF STEEL (the dispatcher's word on the hold: "a bold after-image the full width of the blade along the WHOLE path
+ * of the turn, so that across the three cut frames it draws one ring of steel round him at chest height, true to the view"):
+ * the blade, as it was in the cut, drawn at every 2.5 degrees of the turn it has swept so far, along its TRUE path, the
+ * newest third white, the one before pale cyan, the oldest cyan; then over the three frames of the freeze it fades and
+ * thins. Whole pixels. Where he is nearer the eye than the ring (its far half, behind him) he hides it; it never goes over
+ * his face, helm, crest, shield or fists.
+ */
+function steelRing(d: Drawn, fig: CrestFigure, f: number, keep: Uint8Array): void {
+  const { w, h, d: px } = d.px;
+  const g = figOf(holdAt(HOLD_HITS[0])).geo;
+  const root = g.root;
+  const tip = add(g.root, mul(g.P, g.len));
+  const sNow = holdSpin(f);
+  const sEnd = Math.max(-294, holdSpin(Math.min(f, HOLD_HITS[2])));
+  const fade = Math.max(0, f - HOLD_HITS[2]);
+  const tiers = ['#e8feff', '#b8fff8', '#22d0e0', '#0c6a80'];
+  const rot = (p: V3, deg: number): V3 => {
+    const a = (deg * Math.PI) / 180;
+    return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+  };
+  const put = (x: number, y: number, near: number, c: string): void => {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = y * w + x;
+    if (keep[i]) return;
+    if (px[i * 4 + 3] !== 0 && d.z[i] > near + 0.6) return;
+    px[i * 4] = parseInt(c.slice(1, 3), 16);
+    px[i * 4 + 1] = parseInt(c.slice(3, 5), 16);
+    px[i * 4 + 2] = parseInt(c.slice(5, 7), 16);
+    px[i * 4 + 3] = 255;
+  };
+  let k = 0;
+  for (let s = 0; s >= sEnd; s -= 2.5, k++) {
+    const back = sEnd - s; // degrees behind the newest (negative values)
+    const tier = Math.min(3, Math.floor(-back / 98) + fade);
+    if (tier >= 3 && fade < 3 && fade > 0 && k % 2) continue;
+    if (fade >= 3 && tier > 3) continue;
+    const c = tiers[Math.min(3, tier)];
+    if (fade >= 3 && -back > 98) continue;
+    // the blade at that point of its sweep, in the figure as it now stands
+    const a = rot(root, s - sNow);
+    const b = rot(tip, s - sNow);
+    const n = 14;
+    for (let i = 0; i <= n; i++) {
+      const p = add(a, mul(sub(b, a), i / n));
+      const q = fig.sc.at(p);
+      const [x, y] = d.st.at(q);
+      const near = d.st.near(q);
+      put(x, y, near, c);
+      if (tier < 2) put(x, y + 1, near, c);
+    }
   }
 }
 

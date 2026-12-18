@@ -56,7 +56,7 @@ def main():
     seen = [faint(b, w) for b, w in zip(f["tap_front_bare"], f["tap_front"])]
     front, back = pad(seen), pad(f["tap_back"])
     save_gif(big_views(front, back, tiles, period, None, n, head=head, sub=sub, front_label=FRONT_LABELS.get(move, FRONT_LABEL)), os.path.join(out, "%s_%s.gif" % (name, move)))
-    save_gif(game_views(front, f["brawler_idle"], tiles, period, None, n, head=GAME_HEADS.get(move, GAME_HEAD), sub=GAME_SUB), os.path.join(out, "%s_%s_game.gif" % (name, move)))
+    save_gif(game_views(front, f["brawler_idle"], tiles, period, None, n, head=GAME_HEADS.get(move, GAME_HEAD), sub=GAME_SUB, **({"gap": 150, "W": 330} if move == "hold" else {})), os.path.join(out, "%s_%s_game.gif" % (name, move)))
 
 
 if __name__ == "__main__":

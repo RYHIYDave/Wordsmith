@@ -184,9 +184,9 @@ def big_views(front, back, tiles, period, go, n, big=4, head="", sub="", front_l
     return out
 
 
-def game_views(mine, brawler, tiles, period, go, n, head="", sub=""):
-    """At the game's own size beside the Brawler, and the same twice as big."""
-    W, H, FY = 240, 130, 104
+def game_views(mine, brawler, tiles, period, go, n, head="", sub="", gap=58, W=240):
+    """At the game's own size beside the Brawler, and the same twice as big (`gap`: how far apart they stand)."""
+    H, FY = 130, 104
     rnd = round(n * PACE) if go else 0
     k = (rnd / (n * PACE)) if go else 1
     cw = 14 + W * 2 + 14
@@ -195,7 +195,7 @@ def game_views(mine, brawler, tiles, period, go, n, head="", sub=""):
     out = []
     sm = ImageFont.truetype(FONT, 13)
     for i in range(n):
-        p = panel([brawler[i % len(brawler)], mine[i % len(mine)]], tiles, period, W, H, FY, 58, go=go, along=PACE * k * i, round_=rnd)
+        p = panel([brawler[i % len(brawler)], mine[i % len(mine)]], tiles, period, W, H, FY, gap, go=go, along=PACE * k * i, round_=rnd)
         c = Image.new("RGBA", (cw, top + 18 + H + 10 + 18 + H * 2 + 14), PANEL + (255,))
         title(c, head, sub, cw)
         d = ImageDraw.Draw(c)
