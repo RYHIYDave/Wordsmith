@@ -1791,7 +1791,8 @@ function walkAt(t: number): Moment {
   pose.rhy = -6.4 * T;
   pose.rhz = -hang * 0.62 + 0.5 * T * Math.cos(2 * W + 1);
   pose.re = 30;
-  const ready = (side: number, k: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.9), add(mul(c.l, side > 0 ? 0.34 + 0.16 * k : 0.12 + 0.12 * k), mul(c.u, side > 0 ? -0.22 : -0.1))));
+  const ready = (side: number, k: number) => (c: Ctx): V3 => norm(add(mul(c.f, 0.9), add(mul(c.l, side > 0 ? 0.2 + 0.16 * k : 0.12 + 0.12 * k), mul(c.u, side > 0 ? -0.22 : -0.1))));
+  // (the left wrist turned a little in from what it was, so that facing you its fist shows its broad side: the ruling on hands)
   // HIS COAT FLOWS ROUND HIM: back off him as he goes, swung after his hips a beat behind, kicked out by his legs (legPush)
   const sw: V3 = [-1.8 * T - 0.6 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.4 * T * Math.cos(W - 2 * Math.PI * mid - 1.2), 0.8 * T + 0.4 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
   return {

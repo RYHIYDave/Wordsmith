@@ -88,6 +88,23 @@ Standing has the arms crossed, a pose the dispatcher said to leave as it is.
   and the butt below it: for example frames 11 (left, from behind), 13 (left, from behind) and 26 (right, from behind).
   Where the fist points at us or away, the fist hides it.
 
+## Standing, the glide and running: their hands by A to D
+
+- **The glide: PASS, mended.** Facing you, the left fist was seen whole but only 3 to 3.5 wide in frames 2, 5, 6 and 9 to
+  13. Its wrist is now turned a little in, and every frame is now 4 by 6.5 or more. The right fist is at least 4.5 by 6.5
+  facing you and 4 by 5 from behind. From behind, the left fist is hidden behind him in every frame.
+- **Running: PASS.** Every whole fist is at least 4 by 7. The left fist is part-covered:
+  - facing you, frames 1, 2 and 14, as it swings back past his hip;
+  - from behind, it is hidden or part-covered in every frame (behind his body).
+  What shows is never a dot.
+- **Standing: FAIL in 7 frames.**
+  - The arms are crossed (frames 1 to 28 and 63 to 78). The left fist is tucked under the right forearm, which is not a
+    fault; facing you, what shows is a few pixels of the fist beside the forearm.
+  - The whirl, frames 31, 32, 33, 37, 40, 43 and 47: the right fist is seen whole but end-on as the wand spins, 4 by 4 to
+    4 by 4.5, short of 5 on its long side. It reads as a block with its finger rows (`hands_8x_stand_glide_run.png`,
+    frame 32), not a ball. To mend it, the wrist would roll the fist side-on through the whirl. That changes a film he has
+    called good, so it is left for the dispatcher's word.
+
 ## How it was checked
 
 - **Looked at, every frame, from in front and from behind**, three times the game's size: `review_idle.png`,
@@ -128,7 +145,7 @@ Standing has the arms crossed, a pose the dispatcher said to leave as it is.
 | Movement 10, bones never stretch | PASS | PASS | PASS | PASS | Measured, every frame: 0 stretch in any arm or leg bone. |
 | Movement 10, joints bend the real way within real angles | PASS | PASS | PASS | PASS | Measured, every frame: elbows bend 19 to 124 degrees, knees 23 to 112; no knee ever bends backward. |
 | Movement 10, the wand fixed in the fist, turning only at the wrist | PASS | PASS | PASS | PASS | The fist is shaped round the wand's grip and is one piece with it, turned only at the wrist, capped at 62 degrees off the forearm. Measured at most: 56 standing, 44 gliding, 55 running, 62 in the tap (at the cap, the kick's top). See the note on wrists. |
-| Movement 10, a hand to the ruling of 18 Dec (as made clearer at 11:18) | not yet judged by A-D (follows; does not block the tap) | not yet judged by A-D (follows) | not yet judged by A-D (follows) | **PASS** | The tap, by the ruling's A to D: see "The tap's hands, by A to D" below. |
+| Movement 10, a hand to the ruling of 18 Dec (as made clearer at 11:18) | **FAIL** (7 frames) | PASS (mended) | PASS | **PASS** | By A to D; the tap's in "The tap's hands, by A to D". The other three films are in "Standing, the glide and running: their hands by A to D". |
 | Animations 1, as big, wild, kinetic and weighty as it will go | not an attack | not an attack | not an attack | PASS | Looked at critically. The power is in the body (sink, side-on turn, the recoil's rock and heel), in the coat and hat jolted, and in the tell, the flash, the bolt with speed lines, the burst in rays, the smoke and the rocked straw man. None of it comes from an arm wound over his head. |
 | Animations 3, wild in his own way | PASS | PASS | PASS | PASS | Looked at: a gunslinger's dance; the shot thrown like a boxer's cross. |
 | Animations 5, power you can see | PASS | PASS | PASS | PASS | Looked at: the wands' cyan runes, streams behind the muzzles as he runs, the flash and the bolt. |
@@ -139,7 +156,7 @@ Standing has the arms crossed, a pose the dispatcher said to leave as it is.
 | Approval 10, beside the Brawler at the game's size | PASS | PASS | PASS | PASS | The `_game` films. |
 | Approval 11, a real action, real target, named key poses, limits measured, looked at critically | n/a | n/a | n/a | PASS | The tap: a revolver's draw and shot, the target the straw man's chest. The key poses are READY, DRAW, STRIKE, RECOIL and RECOVER (`tap3At`), and the limits are as above. Looked at large and at the game's size. Mended on the way: the two fists bunched before his chest in the right shot (now turned side-on, 44 degrees), and a kick that came up by his face (now kicked out and back). |
 
-**TAP: every rule PASSES.** Standing, the glide and running pass every rule but the hands, which are not yet gone over by the ruling as made clearer at 11:18; they follow, and do not block the tap.
+**TAP: every rule PASSES. The glide and running: every rule PASSES.** Standing fails one: in 7 frames of the whirl its right fist, seen whole and end-on, is 4 by 4 or 4 by 4.5 game pixels, short of 5 on its long side. Standing does not block the tap.
 
 ## The second checker's faults (`review/heroes6-a`, `docs/mockups/heroes6_review/spellslinger.md`, at 4bbfe743a)
 
