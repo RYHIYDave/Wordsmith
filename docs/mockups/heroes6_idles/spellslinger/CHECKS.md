@@ -1,8 +1,62 @@
 # The Spellslinger (25-05): every film checked against the art rulebook
 
-18 Dec 2026, branch `design/heroes6-moves-spellslinger`. Films checked: **standing** (78 frames), **the glide** (walking, 30),
-**running** (14) and **the TAP** (42: one snap shot from the left wand, then one from the right). The reload, fan, roll,
-being hit and falling were taken out of the folder: one move first (How art is made and approved 11).
+18 Dec 2026, branch `design/heroes6-moves-spellslinger`. **Second pass, after the dispatcher's word of 10:57:**
+- The tap is made again as a revolver's shot.
+- The hands are made to the ruling on hands, in all four films.
+
+Films checked: **standing** (78 frames), **the glide** (walking, 30), **running** (14) and **the TAP** (47, two shots, left
+then right). The reload, fan, roll, being hit and falling stay out of the folder: one move first.
+
+## The tap, a revolver's shot (`tap3At`)
+
+- **READY:** the wands low at his hips.
+- **WIND-UP, the draw** (frames 1 to 10, 0.333 s):
+  - His weight sinks 2.6 units and his chest turns side-on, 44 degrees, behind the wand.
+  - The coat swings the other way.
+  - The hand stays at the hip for the first four tenths of the draw, then snaps up to the level, aimed at the straw man's
+    chest.
+  - From halfway, cyan is drawn in to the tip (the tell).
+- **STRIKE** (frame 11): the flash at the tip, a ring of runes, the spell-bullet away. It crosses to the straw man in two
+  frames and bursts on his chest in rays.
+- **FOLLOW-THROUGH, the recoil** (frames 11 to 20, 0.32 s):
+  - The wand kicks up and back in two frames, the elbow thrown open, the wrist at its full 62 degrees.
+  - He rocks back; his heel is driven down 0.9 units more.
+  - The hat's brim is jolted up and the coat is flung back and up.
+  - Cyan smoke curls off the tip, and the straw man rocks.
+- **RECOVER:** rolled down to the hip while the right hand is already drawing (from frame 16). The right shot strikes at
+  frame 26 and is home at the end.
+- Nothing is wound up over his head; no wand or arm passes across his face.
+
+## The hands (the ruling of 18 Dec, Movement 10)
+
+`gunHand` in `../spellslinger_idle.ts`:
+- **The fist:** a block shaped round the wand's grip, as a hand holds a revolver: the fingers down the grip, the knuckles to
+  the front. It is 6.4 by 6 by 6 units, about twice life.
+- **The front face:** lit in finger rows with dark lines between.
+- **The knuckle row:** lit along the top front edge, with a dark crease behind it.
+- **The thumb:** along the top of the grip, a tone lighter, on the side toward his middle.
+- **The wrist:** the coat's cuff round it, wider than the wrist, so the hand is seen to narrow in.
+- **The grip:** lengthened, so that it stands out of the fist above (under the cylinder) and below (the butt).
+
+Close-ups at eight times, both hands and both views: `hands_8x_tap.png` (tap frames 1, 11, 13, 26) and
+`hands_8x_stand_glide_run.png`.
+
+Measured over every frame and view, the fist's size in game pixels where it is seen. Each fist was drawn in a colour of its
+own for the count.
+
+| Film | View | Left fist | Right fist |
+| --- | --- | --- | --- |
+| Glide | facing you | 3.5-4.5 by 6.5-7; under 4 in frames 5, 6 | 4.5-5 by 6.5-7 |
+| Glide | from behind | hidden behind him | 4-4.5 by 5-6 |
+| Running | facing you | 3-5 by 6.5-7; under 4 in frames 1, 2, 14 | 4-4.5 by 6.5-7 |
+| Running | from behind | hidden in 9 frames, part-hidden in 5 | 4-5 by 5.5-6 |
+| Tap | facing you | under 4 in 9 frames (8, 26, 28-31, 38-40, his own right arm before it) | under 4 in 7 frames (5, 7, 9-11, 15, 17) |
+| Tap | from behind | hidden in 21, under 4 in 13 (behind his body, side-on) | under 4 in 12 |
+| Standing | facing you | under 4 in 47 frames | under 4 in 7 |
+| Standing | from behind | under 4 in all 63 seen | under 4 in 47 |
+
+Most of the frames under 4 are where one of his own arms, his body or his hat is in front of part of the fist.
+Standing has the arms crossed, a pose the dispatcher said to leave as it is.
 
 ## How it was checked
 
@@ -34,18 +88,18 @@ being hit and falling were taken out of the folder: one move first (How art is m
 | Heroes 5, cloth moves and settles | PASS | PASS | PASS | PASS | Looked at: the coat's tails sway with the step, stream in the run, are thrown forward by the shot and flung back by the kick. |
 | Heroes 6, clean bodies | PASS | PASS | PASS (mended) | PASS | Measured, every frame: 0 clips. Looked at. Mended: running, from behind, frames 6 to 8, the arm that swung back lay along the coat and did not read (the second checker's fault 3); it now swings back past his hip, clear of the coat. |
 | Heroes 7, truly turned | PASS | PASS | PASS | PASS | The second checker's faults 1 and 2, answered below: `turntable_stand_glide.png`. |
-| Movement 1, weight | not an attack | PASS | PASS | PASS | Looked at. The tap: the hips and chest turn 32 degrees away on the wind-up and are thrown through on the strike, his weight sinks onto the back foot and is thrown onto the front. |
-| Movement 3, wind-up and follow-through | not an attack | not an attack | not an attack | PASS | Looked at: wind-up frames 1 to 10, strike 11, follow-through 12 to 14, recover 15 to 22 (the left shot); the right's 16 to 42. |
+| Movement 1, weight | not an attack | PASS | PASS | PASS | Looked at. The tap: he sinks 2.6 units and turns side-on 44 degrees on the draw; the recoil rocks him back and drives his heel down. |
+| Movement 3, wind-up and follow-through | not an attack | not an attack | not an attack | PASS | Looked at: the draw is frames 1 to 10, the strike 11, the recoil 11 to 20 and home 20 to 30 (the left shot); the right shot draws from 16, strikes at 26 and is home at 47. |
 | Movement 4, loose things follow and settle | PASS | PASS | PASS | PASS | Looked at. |
 | Movement 5, slick, nothing jumps (in a film and where it loops) | PASS | PASS | PASS | PASS | Looked at every frame and where each loops. The tap's strike is one frame, as Movement 9 asks. |
 | Movement 6, alive when still | PASS | not still | not still | not still | Looked at: he breathes, shifts his weight, whirls a wand and blows the smoke off it. |
 | Movement 8, feet grip the floor | PASS | PASS | PASS | PASS | Measured: the most a foot slides while down is 0.023 units standing, 0.042 gliding, 0 running, 0 in the tap (a unit is about a pixel). |
-| Movement 9, big wind-up, lightning strike | not an attack | not an attack | not an attack | PASS | Wind-up 0.31 s, the strike one frame (0.03 s) smeared along its arc, the wind-down 0.35 s. |
+| Movement 9, big wind-up, lightning strike | not an attack | not an attack | not an attack | PASS | The draw takes 0.333 s, big in the body. The strike is one frame (the flash). The recoil takes 0.32 s, with the kick itself in two frames. |
 | Movement 10, bones never stretch | PASS | PASS | PASS | PASS | Measured, every frame: 0 stretch in any arm or leg bone. |
 | Movement 10, joints bend the real way within real angles | PASS | PASS | PASS | PASS | Measured, every frame: elbows bend 19 to 124 degrees, knees 23 to 112; no knee ever bends backward. |
-| Movement 10, the wand fixed in the fist, turning only at the wrist | PASS | PASS | PASS | PASS | The wand is fixed to the fist's own frame and turns only as the wrist does, capped at 62 degrees off the forearm. Measured: at most 56 standing, 44 gliding, 55 running, 54 in the tap. See the note on wrists below. |
-| Movement 10, a hand with a palm, fingers and a thumb | PASS (see note) | PASS (see note) | PASS (see note) | PASS (see note) | Each fist is sculpted as a fist with a thumb over the grip and the grip through it. At the game's size it is three or four pixels across, as the Brawler's is. |
-| Animations 1, as big, wild, kinetic and weighty as it will go | not an attack | not an attack | not an attack | PASS | Looked at critically: the whole body is thrown into each shot, with a smear, a muzzle flash, a ring of runes, a bolt with speed lines, a burst of sparks on the straw man and the straw man rocked back. |
+| Movement 10, the wand fixed in the fist, turning only at the wrist | PASS | PASS | PASS | PASS | The fist is shaped round the wand's grip and is one piece with it, turned only at the wrist, capped at 62 degrees off the forearm. Measured at most: 56 standing, 44 gliding, 55 running, 62 in the tap (at the cap, the kick's top). See the note on wrists. |
+| Movement 10, a hand to the ruling of 18 Dec (size, shape, marks, grip, wrist) | **FAIL** | **FAIL** | **FAIL** | **FAIL** | Remade to the ruling: blocky, 4 to 7 game pixels where it is seen whole, with a cuff, a lit knuckle row and a crease, and a lighter thumb. The grip is seen in and out in some frames only. It FAILS the size in the frames listed in the hands table, most of them where his own arm, body or hat is in front of part of the fist. Standing fails most, from its crossed arms. The knuckle marks and the thumb read only in some views at the game's size. |
+| Animations 1, as big, wild, kinetic and weighty as it will go | not an attack | not an attack | not an attack | PASS | Looked at critically. The power is in the body (sink, side-on turn, the recoil's rock and heel), in the coat and hat jolted, and in the tell, the flash, the bolt with speed lines, the burst in rays, the smoke and the rocked straw man. None of it comes from an arm wound over his head. |
 | Animations 3, wild in his own way | PASS | PASS | PASS | PASS | Looked at: a gunslinger's dance; the shot thrown like a boxer's cross. |
 | Animations 5, power you can see | PASS | PASS | PASS | PASS | Looked at: the wands' cyan runes, streams behind the muzzles as he runs, the flash and the bolt. |
 | Animations 8, effects are pixel art | PASS | PASS | PASS | PASS | The sparks are sculpted and lit like the rest, crisp. Each has a soft cyan halo under it, as the game's friend's glow is (`AURA`). |
@@ -53,9 +107,9 @@ being hit and falling were taken out of the folder: one move first (How art is m
 | Approval 7, the whole review, every frame, front and back | PASS | PASS | PASS | PASS | The four `review_*.png` sheets. |
 | Approval 9, real shapes | PASS | PASS | PASS | PASS | Looked at. The straw man and the bursts are shaped as the things they are: no plain balls (the first burst on the straw man read as a ball, and was mended to a point and rays). |
 | Approval 10, beside the Brawler at the game's size | PASS | PASS | PASS | PASS | The `_game` films. |
-| Approval 11, a real action, real target, named key poses, limits measured, looked at critically | n/a | n/a | n/a | PASS | The tap: a gunslinger's snap shot thrown like a boxer's cross; the target is a straw man's chest; key poses READY, WIND-UP, STRIKE, IMPACT, FOLLOW-THROUGH, RECOVER (`tap2At`); limits as above. Looked at large and at the game's size; mended on the way: a fist hidden behind the hat at the wind-up (moved out to the side), a three-frame strike (now one), a shot aimed at the straw man's knees (moved to his chest), a bullet that read as beads (now a streak). |
+| Approval 11, a real action, real target, named key poses, limits measured, looked at critically | n/a | n/a | n/a | PASS | The tap: a revolver's draw and shot, the target the straw man's chest. The key poses are READY, DRAW, STRIKE, RECOIL and RECOVER (`tap3At`), and the limits are as above. Looked at large and at the game's size. Mended on the way: the two fists bunched before his chest in the right shot (now turned side-on, 44 degrees), and a kick that came up by his face (now kicked out and back). |
 
-**No FAIL is left.** Two points are left for another pair of eyes. Neither is counted as a fail.
+**One FAIL is left: the hands, in all four films** (the ruling's size in the frames listed in the hands table, and the knuckle marks and thumb that read only in some views). Until it is mended, no film is to be shown to him. Everything else passes.
 
 ## The second checker's faults (`review/heroes6-a`, `docs/mockups/heroes6_review/spellslinger.md`, at 4bbfe743a)
 
@@ -84,5 +138,7 @@ Left as it is: cyan is the friend's colour, and the highlights are the edge of l
   fist's two cross axes. One part reaches 56 degrees standing and 50 running. I could not settle which axis is the wrist's
   bend up and down (it may go to about 70) and which its bend to the side (only to about 20 to 30). If the 56 is to the side,
   it is more than a real wrist does. A close look at the fists of standing frames 1 to 28 is asked for.
-- **Fingers.** At the game's size a fist is three or four pixels; the thumb and the grip through the fist show, the fingers
-  as separate marks do not. The Brawler's are the same.
+- **The second checker's faults 5, 6 and 7.**
+  - Fault 5, the hands: remade, and still a FAIL as above.
+  - Faults 6 and 7, from behind his wands do not read in the films he has called good: left as they are, at the
+    dispatcher's word, for when his eight sides are drawn.

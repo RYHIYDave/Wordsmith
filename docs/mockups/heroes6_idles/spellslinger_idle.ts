@@ -231,6 +231,8 @@ interface WandLook {
   ring: Ramp;
   /** How long the barrel is, past the cylinder. */
   len: number;
+  /** How long the grip is (3.6 if not given). */
+  gripLen?: number;
   /** Thicker (a staff-wand), or slim. */
   k?: number;
   /** Its magic: a glow down the top of the barrel, bands of runes round it, carved bone, or a barrel of crystal. */
@@ -285,11 +287,12 @@ function wandIn(c: Ctx, hd: Hand, aim: V3, look: WandLook = WAND, piece = 'wand'
   });
   const cry = c.sc.mat({ ramp: CRYSTAL });
   const at = hd.c;
-  c.sc.cone(g, piece, add(at, mul(grip, -0.6)), add(at, mul(grip, 3.6 * k)), 0.85 * k, 0.95 * k, 0.4, { tag: 'grip' });
+  const GL = look.gripLen ?? 3.6;
+  c.sc.cone(g, piece, add(at, mul(grip, -0.6)), add(at, mul(grip, GL * k)), 0.85 * k, 0.95 * k, 0.4, { tag: 'grip' });
   if (look.pommel === 'skull' || look.pommel === 'knuckle') {
     // a little skull of bone for the butt, its face turned back along the grip; or a knob of bone like a knuckle
     const bone = c.sc.mat({ ramp: IVORY });
-    const sk = add(at, mul(grip, 4.2 * k));
+    const sk = add(at, mul(grip, (GL + 0.6) * k));
     const r0 = look.pommel === 'skull' ? 1.35 : 1.1;
     c.sc.ell(bone, piece, sk, [mul(grip, r0 * 0.95 * k), mul(hd.x, r0 * k), mul(cross(grip, hd.x), r0 * k)], 0.2, { tag: 'pommel' });
     if (look.pommel === 'skull') {
@@ -297,7 +300,7 @@ function wandIn(c: Ctx, hd: Hand, aim: V3, look: WandLook = WAND, piece = 'wand'
       for (const sd of [1, -1]) c.sc.mark(add(sk, add(mul(back, r0 * 0.85), add(mul(hd.x, sd * 0.45), mul(grip, -0.2)))), '#1a1420', 1, 1, 0, 0, 0.9);
     }
   } else {
-    c.sc.ell(ring, piece, add(at, mul(grip, 3.9 * k)), [mul(grip, 0.5 * k), mul(hd.x, 1.0 * k), mul(cross(grip, hd.x), 1.0 * k)], 0.1, { tag: 'butt' });
+    c.sc.ell(ring, piece, add(at, mul(grip, (GL + 0.3) * k)), [mul(grip, 0.5 * k), mul(hd.x, 1.0 * k), mul(cross(grip, hd.x), 1.0 * k)], 0.1, { tag: 'butt' });
   }
   const cylC = add(at, add(mul(a, 2.3 * k), mul(dn, -0.3)));
   c.sc.cone(ring, piece, add(cylC, mul(a, -0.9 * k)), add(cylC, mul(a, 0.9 * k)), 1.2 * k, 1.2 * k, 0.2, { tag: 'cylinder' });
@@ -1291,6 +1294,64 @@ function clipsOf(c: Ctx, wands: [V3, V3][]): [string, number][] {
   return out;
 }
 
+/**
+ * A GUNSLINGER'S HAND ROUND HIS WAND (Movement 10, and the dispatcher's ruling on hands of 18 Dec: at least 5 game pixels
+ * across for a hero known by what is in his hands, blocky, a lit knuckle row and a dark crease under it, the thumb its own
+ * mark, the grip seen going in and coming out, a wrist). The fist is shaped round the wand's grip, as a hand holds a
+ * revolver: the fingers stacked down the grip, the knuckles to the front, the thumb along the top by the hammer; fist and
+ * wand are one piece, turned at the wrist. Drawn about twice life, as the heroes' hands are drawn big enough to read.
+ * Returns the wand's tip, and the fist as a Hand (its middle) for the lights.
+ */
+const FIST = { g: 3.2, a: 3.0, s: 3.0 };
+function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLook, piece: string, sleeve: number): { hd: Hand; tip: V3 } {
+  const { s } = c.w;
+  const el = side === 'L' ? s.elbowL : s.elbowR;
+  const ha = side === 'L' ? s.handL : s.handR;
+  const arm = `arm${side}`;
+  const [d, o] = limbFrame(el, ha, side === 'L' ? c.l : mul(c.l, -1));
+  const x = norm(cross(d, o));
+  const a = norm(aimIn);
+  let dn = sub(DOWN, mul(a, dot3(DOWN, a)));
+  if (Math.hypot(...dn) < 0.3) dn = mul(o, -1);
+  dn = norm(dn);
+  const g = norm(add(mul(dn, 1), mul(a, -0.45)));
+  const sx = norm(cross(g, a));
+  // (the fist sits just past the wrist, along the forearm; the wand's grip runs down through its middle)
+  const cc = add(ha, mul(d, 2.2));
+  // THE WRIST: the sleeve's cuff round the end of the forearm, wider than the wrist, so the hand is seen to narrow in
+  c.sc.cone(sleeve, arm, lerp3(el, ha, 0.7), lerp3(el, ha, 0.97), 1.9, 2.25, 0.25, { tag: 'cuff' });
+  c.sc.cone(skinM, arm, lerp3(el, ha, 0.95), add(ha, mul(d, 0.9)), 1.25, 1.4, 0.5, { tag: 'wrist' });
+  // THE FIST: blocky, flat across the knuckles; its front face lit as a row of knuckles, a dark crease behind them
+  const fm = c.sc.mat({
+    ramp: LOOK.skin,
+    paint: (h) => {
+      if (h.prim.tag !== 'fist') return null;
+      // (for measuring the fist's size in pixels only: painted a colour nothing else has)
+      if (process.env.FIST_TEST) return side === 'L' ? '#ff00ff' : '#00ff00';
+      const q = sub(h.p, cc);
+      const fa = dot3(q, a) / FIST.a;
+      const fg = dot3(q, g) / FIST.g;
+      // the front: the four fingers' middle joints, a lit row each, a dark line between them
+      if (fa > 0.7) return Math.abs(((fg + 1) * 2) % 1 - 0.5) > 0.4 ? shadeOf(LOOK.skin, h.tone - 1) : shadeOf(LOOK.skin, h.tone + 1);
+      // the knuckle row along the top-front edge, lit, and the dark crease behind it where the fingers fold
+      if (fa > 0.3 && fg < -0.35) return shadeOf(LOOK.skin, h.tone + 1);
+      if (fa > 0.12 && fa <= 0.36) return shadeOf(LOOK.skin, h.tone - 2);
+      return null;
+    },
+  });
+  void skinM;
+  c.sc.box(fm, piece, cc, [mul(a, FIST.a), mul(g, FIST.g), mul(sx, FIST.s)], 0.55, 0.5, { tag: 'fist' });
+  // THE THUMB: along the top of the grip toward the hammer, on the side toward his middle, a tone lighter, its own mark
+  const inner = dot3(sx, c.l) * (side === 'L' ? -1 : 1) > 0 ? 1 : -1;
+  const tm = c.sc.mat({ ramp: LOOK.skin, paint: (h) => shadeOf(LOOK.skin, h.tone + 1) });
+  c.sc.ell(tm, piece, add(cc, add(mul(g, -FIST.g * 0.7), add(mul(sx, inner * FIST.s * 0.95), mul(a, 0.2)))), [mul(a, 2.1), mul(g, 0.85), mul(sx, 0.85)], 0.25, { tag: 'thumb' });
+  // THE WAND, its grip through the fist: in at the top under the cylinder, out at the bottom with its butt
+  // (the grip standing out of the fist at both ends: above it under the cylinder, below it with its butt)
+  const hd: Hand = { c: add(cc, mul(g, -FIST.g - 1.3)), d, o, x };
+  const tip = wandIn(c, hd, a, { ...look, gripLen: 2 * FIST.g + 2.8 }, piece);
+  return { hd: { c: cc, d, o, x }, tip };
+}
+
 /** HIM, at one moment. */
 function duelist(m: Moment): Made {
   ANIM.orbit = m.orbit;
@@ -1313,14 +1374,15 @@ function duelist(m: Moment): Made {
   mantle(c, rampOf(LOOK.cape), 7.5, true, LOOK.capeRunes);
   amulet(c, LOOK.amuletR, 'crescent', SILVER, 3.6, 0.2);
   const skin = c.m.skin;
-  const hl = hand(c, 'L', skin);
-  gem(c, add(hl.c, mul(hl.x, -1.0)), 0.45, 'armL', false);
-  const aimL = wristCap(hl.d, m.aimL(c, hl.d), 62);
-  const tipL = wandIn(c, hl, aimL, LOOK.wand);
-  const hr = hand(c, 'R', skin);
-  gem(c, add(hr.c, mul(hr.x, -1.0)), 0.45, 'armR', false);
-  const aimR = wristCap(hr.d, m.aimR(c, hr.d), m.capR ?? 62);
-  const tipR = wandIn(c, hr, aimR, LOOK.wand, 'wand2');
+  const fore = (side: 'L' | 'R'): V3 => norm(sub(side === 'L' ? c.w.s.handL : c.w.s.handR, side === 'L' ? c.w.s.elbowL : c.w.s.elbowR));
+  const aimL = wristCap(fore('L'), m.aimL(c, fore('L')), 62);
+  const gl = gunHand(c, 'L', skin, aimL, LOOK.wand, 'wand', duster);
+  const hl = gl.hd;
+  const tipL = gl.tip;
+  const aimR = wristCap(fore('R'), m.aimR(c, fore('R')), m.capR ?? 62);
+  const gr = gunHand(c, 'R', skin, aimR, LOOK.wand, 'wand2', duster);
+  const hr = gr.hd;
+  const tipR = gr.tip;
   // (and how each turns: toward the hand's o and its x, each as a signed angle off the forearm's line)
   const parts = (hd: Hand, a: V3): number[] => [Math.atan2(dot3(a, hd.o), dot3(a, hd.d)) * 180 / Math.PI, Math.atan2(dot3(a, hd.x), dot3(a, hd.d)) * 180 / Math.PI];
   WRISTS.push([ang(hl.d, aimL), ang(hr.d, aimR), ...parts(hl, aimL), ...parts(hr, aimR)]);
@@ -2174,11 +2236,195 @@ function tap2At(t: number): Moment {
     },
   };
 }
+/**
+ * THE TAP, MADE AGAIN AS A REVOLVER'S SHOT (the dispatcher, 18 Dec, 10:57: "the wands are FIRED, levelled like revolvers,
+ * never thrown"). One tap, one shot; the film is two, left then right, rolling into each other without a dead stop: that
+ * rolling rhythm is the gunslinger's dance.
+ *   READY: the wands low at his hips, loose, thumbs on the hammers.
+ *   WIND-UP, THE DRAW (0.333 s): his weight sinks and his chest turns side-on behind the wand first, the coat swinging the
+ *   other way; then the firing hand snaps up from the hip to the level, at the straw man's chest; the thumb hauls the hammer
+ *   back and cyan gathers at the tip (the tell).
+ *   STRIKE (one frame): the flash at the tip, the spell-bullet away at the straw man's chest.
+ *   FOLLOW-THROUGH, THE RECOIL (0.32 s): the wand kicks up and back hard, the forearm thrown up from the elbow, the shoulder
+ *   rocked back, his heel driven down, the coat and the hat's brim jolted, cyan smoke curling off the tip; the straw man rocks.
+ *   RECOVER: the wand rolls down to the hip as the other hand is already drawing.
+ */
+const TK3 = { draw: 1 / 3, follow: 1 / 3 + 0.32, home: 1 / 3 + 0.32 + 0.3 };
+/** The second shot's draw starts as the first's recoil is spent. */
+const TAP3_AT = 0.5;
+const TAP3_LONG = TAP3_AT + TK3.home + 0.12;
+/** The wand levelled at the straw man, from its own shoulder: the arm all but straight, at his shoulder's height. */
+const levelH = (side: 1 | -1): V3 => [ARM_L * 0.9, (ARM_L * 0.9 * (TARGET[1] - side * 5 * T)) / TARGET[0], 1.0 * T];
+/** Kicked: up and back off the level, a little out, the elbow giving (never up before his face). */
+const kickH = (side: 1 | -1): V3 => add(levelH(side), [-4.2 * T, side * 3.4 * T, 2.8 * T]);
+type Aim3 = 'ready' | 'level' | 'kick';
+function part3(u: number): { part: 'pre' | 'draw' | 'follow' | 'home' | 'done'; k: number } {
+  if (u < 0) return { part: 'pre', k: 0 };
+  if (u < TK3.draw) return { part: 'draw', k: u / TK3.draw };
+  if (u < TK3.follow) return { part: 'follow', k: (u - TK3.draw) / (TK3.follow - TK3.draw) };
+  if (u < TK3.home) return { part: 'home', k: (u - TK3.follow) / (TK3.home - TK3.follow) };
+  return { part: 'done', k: 1 };
+}
+function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3; mix: number } {
+  const { part, k } = part3(u);
+  if (part === 'pre' || part === 'done') return { h: readyH(side), e: 30, from: 'ready', to: 'ready', mix: 0 };
+  if (part === 'draw') {
+    // the body goes first; the hand stays at the hip, then SNAPS up to the level in the last frames
+    const a = Math.pow(Math.max(0, Math.min(1, (k - 0.4) / 0.6)), 1.6);
+    const sn = a * a * (3 - 2 * a);
+    return { h: lerp3(readyH(side), levelH(side), sn), e: 30 - 18 * sn, from: 'ready', to: 'level', mix: sn };
+  }
+  if (part === 'follow') {
+    // the recoil: up and back at once (the first two frames), then held a moment and easing
+    const a = Math.min(1, k / 0.22);
+    const kick = (1 - Math.pow(1 - a, 3)) * (1 - 0.35 * ease((k - 0.3) / 0.7));
+    return { h: lerp3(levelH(side), kickH(side), kick), e: 12 + 22 * kick, from: 'level', to: 'kick', mix: kick };
+  }
+  // home: rolled down to the hip
+  const a = ease(k);
+  const from = lerp3(levelH(side), kickH(side), 0.65);
+  const mid = add(lerp3(from, readyH(side), 0.5), [1.5 * T, side * 2.5 * T, -1.0 * T]);
+  return { h: lerp3(lerp3(from, mid, a), lerp3(mid, readyH(side), a), a), e: 26 + 4 * a, from: 'kick', to: 'ready', mix: a };
+}
+function aim3(name: Aim3, side: 1 | -1, c: Ctx): V3 {
+  if (name === 'ready') return readyAim(side)(c);
+  const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
+  const at = norm(sub(TARGET, hand));
+  if (name === 'level') return at;
+  return norm(add(at, mul(c.u, 1.0)));
+}
+/** The body through one shot: side-on (0 to 1), sunk, leaning in (+) or rocked back (-), the kick's jolt. */
+function body3(u: number): { side: number; sink: number; lean: number; jolt: number } {
+  const { part, k } = part3(u);
+  if (part === 'pre' || part === 'done') return { side: 0, sink: 0, lean: 0, jolt: 0 };
+  if (part === 'draw') {
+    const a = ease(Math.min(1, k / 0.75));
+    return { side: a, sink: a, lean: 0.6 * a, jolt: 0 };
+  }
+  if (part === 'follow') {
+    const j = Math.min(1, k / 0.15) * (1 - ease((k - 0.15) / 0.85));
+    return { side: 1 - 0.15 * ease(k), sink: 1 + 0.35 * j, lean: 0.6 - 1.6 * j - 0.3 * ease(k), jolt: j };
+  }
+  const a = ease(k);
+  return { side: 0.85 * (1 - a), sink: (1 - a), lean: 0.3 * (1 - a) - 0.3 * (1 - a), jolt: 0 };
+}
+function tap3At(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  const uL = t;
+  const uR = t - TAP3_AT;
+  const bL = body3(uL);
+  const bR = body3(uR);
+  // (the body passes from the first shot to the second as the second draw begins: no dead stop between them)
+  const hand = uR > 0 ? ease(Math.min(1, uR / 0.14)) : 0;
+  const mix = (x: number, y: number): number => x * (1 - hand) + y * hand;
+  // side-on: for the left wand, his left shoulder to the straw man (twist -); for the right, his right (twist +)
+  const turn = mix(-bL.side, bR.side);
+  const sink = mix(bL.sink, bR.sink);
+  const lean = mix(bL.lean, bR.lean);
+  const jolt = Math.max(bL.jolt, bR.jolt);
+  const sideW = mix(1, -1);
+  pose.twist = 44 * turn;
+  pose.yaw = (FIGHT.yaw as number) + 10 * turn;
+  pose.side = 3 * turn;
+  pose.roll = -2.5 * turn;
+  pose.pitch = (FIGHT.pitch as number) + 7 * lean;
+  pose.px = (FIGHT.px as number) + 1.4 * T * lean;
+  pose.py = 1.1 * T * sideW * Math.abs(turn);
+  pose.pz = (FIGHT.pz as number) - 2.6 * T * sink;
+  // his eyes on the straw man over the wand; the hat's brim jolted up by the kick
+  pose.faceTurn = -2 - 30 * turn;
+  pose.faceUp = 4 + 9 * jolt;
+  const L = arm3(1, uL);
+  const R = arm3(-1, uR);
+  pose.lhIn = 1;
+  [pose.lhx, pose.lhy, pose.lhz] = L.h;
+  pose.le = L.e;
+  pose.rhIn = 1;
+  [pose.rhx, pose.rhy, pose.rhz] = R.h;
+  pose.re = R.e;
+  const aimOf = (side: 1 | -1, a: ReturnType<typeof arm3>) => (c: Ctx): V3 => slerp(aim3(a.from, side, c), aim3(a.to, side, c), a.mix);
+  // (the coat swung the other way as he turns, thrown back and jolted by each kick, settling)
+  const sw: V3 = [-1.2 * T - 2.2 * T * jolt + 0.8 * T * lean, -2.0 * T * turn, 0.6 * T + 1.4 * T * jolt];
+  return {
+    pose, aimL: aimOf(1, L), aimR: aimOf(-1, R), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    fx: (c, at) => {
+      for (const [side, u0] of [[1, uL], [-1, uR]] as [1 | -1, number][]) {
+        const tip = side > 0 ? at.tipL : at.tipR;
+        const { part, k } = part3(u0);
+        // THE TELL: cyan drawn in to the tip as the hammer comes back, a point growing there
+        if (part === 'draw' && k > 0.45) {
+          const g = (k - 0.45) / 0.55;
+          spark(c, tip, 0.35 + 0.65 * g, 2 + 3 * g, 0.5);
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * 2 * Math.PI + 4 * g + side;
+            const r = 6 * (1 - g) + 0.8;
+            spark(c, add(tip, [0, Math.cos(a) * r, Math.sin(a) * r]), 0.32, 0, 0.25);
+          }
+        }
+        const age = u0 - TK3.draw;
+        if (age < -1e-6 || age > 0.62) continue;
+        const pf = tap3At(t - age).pose;
+        const sh = solve(SS_B, { ...standing(SS_B), ...pf } as Posed);
+        const handF = side > 0 ? sh.handL : sh.handR;
+        const dir0 = norm(sub(TARGET, handF));
+        const tip0 = add(handF, mul(dir0, 12));
+        const far = Math.hypot(...sub(TARGET, tip0));
+        const dir = norm(sub(TARGET, tip0));
+        // THE FLASH, the strike's frame and two after: a white-hot point, a ring of runes blown out of the muzzle
+        if (age < 3 * FR - 1e-6) {
+          const q = age / (3 * FR);
+          spark(c, add(tip, mul(dir, 1.4)), 2.2 - 1.1 * q, 11 - 5 * q, 0.85);
+          const s2 = norm(cross(dir, [0, 0, 1]));
+          const u2 = norm(cross(s2, dir));
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * 2 * Math.PI + side;
+            const r = 2.2 + 3.6 * q;
+            spark(c, add(add(tip, mul(dir, 1.8 + 1.6 * q)), add(mul(s2, Math.cos(a) * r), mul(u2, Math.sin(a) * r))), 0.45, 0, 0.3);
+          }
+        }
+        // THE SMOKE: cyan curling up off the tip after the kick, drifting and thinning
+        if (age > FR && age < 0.6) {
+          for (let i = 0; i < 5; i++) {
+            const a2 = age - i * 0.05;
+            if (a2 < 0) continue;
+            const p = add(tip, [Math.sin(a2 * 14 + i) * 1.6, Math.cos(a2 * 11 + i) * 1.2, 2 + a2 * 22]);
+            spark(c, p, Math.max(0.25, 0.6 - a2 * 0.8), 0, 0.2);
+          }
+        }
+        // THE BULLET: a streak to the straw man's chest in two frames, then its burst there
+        const d = Math.min(far, 4 + far * (age / (2 * FR)));
+        if (d < far - 0.5) {
+          const s3 = norm(cross(dir, [0, 0, 1]));
+          for (let j = 0; j < 18; j++) {
+            const dd = d - j * 1.1;
+            if (dd < 2) continue;
+            spark(c, add(tip0, mul(dir, dd)), Math.max(0.3, 1.05 - j * 0.045), j === 0 ? 5 : 0, 0.6);
+            if (j > 3 && j % 4 === 0) for (const sd of [1, -1]) spark(c, add(add(tip0, mul(dir, dd - 1)), mul(s3, sd * 2.2)), 0.3, 0, 0.2);
+          }
+        } else {
+          const kk = Math.max(0, age - 2 * FR) / (5 * FR);
+          if (kk < 1) {
+            spark(c, sub(TARGET, mul(dir, 1.5)), 0.8 * (1 - kk) + 0.3, 5 * (1 - kk), 0.7);
+            for (let i = 0; i < 9; i++) {
+              const a = rnd(i, side) * Math.PI;
+              const out = norm(add(mul(dir, -0.6 - 0.4 * Math.abs(rnd(i, 7))), [0, Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 0.3]));
+              for (let j = 0; j < 4; j++) {
+                const r = 2 + 11 * kk - j * (1.2 + 2 * kk);
+                if (r < 1.5) continue;
+                spark(c, add(sub(TARGET, mul(dir, 1.5)), add(mul(out, r), [0, 0, -6 * kk * kk])), Math.max(0.25, 0.55 * (1 - kk) - j * 0.08), 0, 0.3);
+              }
+            }
+          }
+        }
+      }
+    },
+  };
+}
 /** How far the straw man is rocked back at `t` (0 to 1): struck at each bullet's arrival, swinging back and settling. */
 function strawRock(t: number): number {
   let r = 0;
-  for (const u0 of [t, t - TAP2_AT]) {
-    const a = u0 - TK.impact - 2 * FR;
+  for (const u0 of [t, t - TAP3_AT]) {
+    const a = u0 - TK3.draw - 2 * FR;
     if (a < 0) continue;
     r += Math.exp(-a * 7) * Math.sin(Math.min(Math.PI / 2, a * 40) + Math.max(0, a - 0.04) * 22);
   }
@@ -2867,7 +3113,7 @@ function main(): void {
   if (what.includes('run')) film('run', Math.round(RUN_LONG / FR), runAt, RUN_CARRY);
   if (what.includes('rest')) film('rest', 1, idleAt);
   // (its eight: before, each of the six as it fires, the kick of the last, settled)
-  if (what.includes('tap')) film('tap', Math.round(TAP2_LONG / FR), tap2At, 0, [0, 5, 9, 10, 11, 15, 25, 29]);
+  if (what.includes('tap')) film('tap', Math.round(TAP3_LONG / FR), tap3At, 0, [0, 6, 9, 10, 12, 16, 22, 31]);
   // (its eight: drawn in, whirling, whirling, up, the clack, the nova out, the nova wide, home)
   if (what.includes('reload')) film('reload', Math.round(RELOAD_LONG / FR), reloadAt, 0, [3, 10, 17, 26, 29, 32, 36, 47]);
   // (its eight: braced, the first fanned, the second, the third, the fourth, the fifth, the sixth, the smoke)
