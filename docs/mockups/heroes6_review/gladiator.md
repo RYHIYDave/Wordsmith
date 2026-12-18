@@ -1,3 +1,4 @@
+THE GLADIATOR PASSES EVERY RULE at 03507f3dc
 THE GLADIATOR FAILS at b47618b33: 2 faults (a second fault added after the dispatcher's note)
 
 ## b47618b33, a second fault
@@ -181,3 +182,31 @@ Nothing passes through anything but what fault 1 names; the sleeve has its own e
 
 1. Standing, from behind, f34 and f35: the sword arm crosses the upper middle of his back, the elbow by his spine, the blade laid
    over the back of his helmet: an arm bent behind his head.
+
+## 03507f3dc (standing f34 to f37 mended: the blade clear of his helmet, the fist at f37)
+
+What I cut and looked at, each frame alone, at the game's pixels:
+- standing f30 to f38 from behind at five times (gladiator/0350/0350_back_30_38.png);
+- the same frames facing you at four times (0350_front_30_38.png);
+- f36 to f38 facing you at ten times (0350_front37.png);
+- for the pixel-for-pixel claim, every frame of standing against b47618b33, and of running, the tap and the hold against
+  720ea69d6, both views.
+
+Pixel for pixel:
+- Standing differs from b47618b33 only in f34 and f35 (both views) and f37 (facing you, 28 px).
+- Running, the tap and the hold are unchanged from 720ea69d6, both views, every frame.
+
+The maker's skipped commit f903a0c9c ("STANDING F37:") was not judged, at the dispatcher's word.
+
+- **From behind, f30 to f38: PASS.**
+  - The blade stands up to the right of his helmet in every frame and never lies over it or the crest. In f33 it leans a little
+    back, still clear.
+  - The sword arm comes down at his right side, the upper arm from the shoulder and the forearm up to the fist. It never crosses
+    his upper back (f34 and f35 above all).
+  - f36 to f38: the arm down his right side as before.
+- **Facing you, f37: PASS.** One fist with its knuckles, and the blade's tip end-on as a short cyan line across it. No checker:
+  it reads as a fist holding a blade pointed at the eye.
+- **Facing you, f30 to f38: PASS.** No wing. The blade passes before his helmet's face as the sword comes down from the salute
+  (f32 to f35), as a salute does. The sweep at f37 and f38 is a flourish out and down.
+- **The clipping look on the changed frames, both views: PASS.** Nothing through anything; the sleeve has its own edge against his
+  body; the blade is clear of helmet and crest.
