@@ -1,4 +1,4 @@
-FAILS at 87077eca5: 3 faults
+FAILS at a0516d00e: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -183,3 +183,35 @@ and 25 at five times (s5_hands_no_fingers_idle-walk-run-tap.png).
 Close-up: spellslinger/hands_x8_tap1-12_front_back.png.
 
 A new tap (a revolver's shot) is expected from his maker; it will be judged in full, both views, every frame, when it comes.
+
+## a0516d00e (the maker's branch, next commit): the new tap, judged in full, and his remade hands
+
+What was checked: every frame of the new tap (47, a revolver's shot, left then right), facing you and from behind, made here by the
+branch's own spellslinger_idle.ts with the straw man, on sheets at twice the game's pixels; hands at six times in tap frames 1, 6,
+12, 14, 27 and 40, both views. Measured over every frame of all four films (idle 78, walk 30, run 14, tap 47; both views): every
+pixel whole or empty but the see-through edge; no pink or gold; feet slide at most 0.023 standing, 0.042 gliding, 0 running, 0 in
+the tap (the script's own grip measure, run here).
+
+**The tap, every rule but the hands: PASS (looked, every frame both views).**
+- Movement 1, 3, 9 and Approval 11: a real draw (he sinks and turns side-on, frames 2 to 10), one strike frame with the flash
+  and the bullet to the straw man's chest (12; the right hand's at 27), a recoil that kicks the wand up and rocks the shoulder
+  (13 to 18; 28 to 33), and the roll back to the hip while the other hand draws. Aimed level at the straw man in both views.
+- Animations 1, 3, 5, 8: the burst on the straw man and his rock back read; the flash, streak and smoke are pixel art.
+- Heroes 6: nothing seen through his body or coat; the raised arm clears the hat from behind (12 to 17).
+- Colour 3: every glow cyan.
+
+**Fault 5, his hands: STILL FAILS (remade, better, not yet to the list).**
+- Now blocky fists with a lit knuckle row and a crease, a lighter thumb along the top and the coat's cuff at the wrist (2, 3 and 5
+  pass where the fist is seen whole). Seen whole they are 4 to 7 game pixels.
+- 1, size: FAILS. By the maker's own table (CHECKS.md), the fist is under 4 pixels in many frames of every film (standing from
+  behind: in every frame the right fist is seen), mostly where his own arm, body or hat covers part of it.
+- 3, marks: FAILS. By the maker's own table, the knuckle marks and the thumb read only in some views at the game's size.
+- 4, the handle in and out: FAILS: the grip is seen going in and coming out in some frames only (the maker says so too).
+- Also: the maker writes them as "about twice life". The ruling allows "about a third bigger than life". Facing you at the hips
+  (tap 3 to 10) the two fists stand out as big pink blocks, near the size of his face. Counted under this fault, not apart.
+Close-ups: spellslinger/a051_hands_x6_tap_front.png, spellslinger/a051_hands_x6_tap_back.png; every frame:
+spellslinger/a051_tap_every_frame_front.png, spellslinger/a051_tap_every_frame_back.png.
+
+**Faults 6 and 7 (from behind the wands do not read; one wand only):** unchanged, and as ruled they do not block the tap.
+
+So at a0516d00e: the tap passes everything but his hands; his hands still fail 1, 3 and 4.
