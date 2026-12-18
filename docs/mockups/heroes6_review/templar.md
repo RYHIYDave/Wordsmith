@@ -1,3 +1,4 @@
+THE TEMPLAR'S TAP FAILS at 4315a231b: 1 fault
 THE TEMPLAR PASSES EVERY RULE at 88318d00d
 THE TEMPLAR FAILS at 863f3169a: 2 faults
 STANDING AND RUNNING FAIL at cb50135c8: 1 fault
@@ -160,3 +161,39 @@ What changed, measured against 863f3169a:
 As I passed it at 863f3169a: from in front, no wing and nothing through anything; the ward elbow from behind reads as shoulder
 and sleeve; hands by the ruling; the ward from her open hand, the chain from her fist; only cyan glows; the same woman at the
 game's size.
+
+## 4315a231b (her first move, the tap: a swing of the censer)
+
+What I cut and looked at, each view alone, from her maker's every-frame sheets brought back to the game's pixels (templar/tap_4315/):
+- every frame 0 to 39 facing you and from behind, at twice (front_0, front_20, back_0, back_20.png);
+- the strike from behind f8 to f13 at six times (back_8_13.png);
+- the strike facing you f11 to f16 at five times (front_11_16.png);
+- every piece of skin under 3 px, both views, at twelve times (loose.png).
+The game-size film was not looked at frame by frame.
+
+### The fault
+
+1. **The censer is drawn over her head in the strike.**
+   - Facing you, f13: the censer ball sits on her hood at her brow. f14: it lies across her face at the chin, the speed line over
+     her face (front_11_16.png).
+   - From behind, f8 and f9: the censer lies on the back of her veil as it is dragged up over her shoulder (back_8_13.png).
+   - In each the censer is drawn on her head with nothing to show it passes beside it. Doubtful, so counted.
+
+### The rest
+
+- **The wind-up** (f2 to f11): her fist out, then up and back over her right shoulder, the censer lagging behind on its taut
+  chain. A real wind-up, and big.
+- **The strike** (f12 to f15): it lands dead ahead at chest height on f15, with the freeze and cyan sparks.
+- **The follow-through and recovery** (f16 to f39) end in her stance.
+- **The chain:** always taut, a real chain under the weight of the censer.
+- **The swinging arm:**
+  - From behind, at twice the game's size, the arm stays one arm, the sleeve lighter than the robe as at 88318d00d. It is
+    never bent behind her back.
+  - Facing you, it comes from its sleeve at the shoulder.
+- **The ward:** kept before her in her open hand in every frame, edge-on or turned away from the player, never turned to face us.
+- **Loose skin, counted myself, both views:** 16 pieces of 1 or 2 px.
+  - All but three are her chin cut off by the line of her mouth (facing you).
+  - Facing you, f31: two pieces of her fist split by the chain she holds, one fist by ruling B.
+  - From behind, f28 and f29: a 2-px knuckle within her fist, cut off by its own crease. The fist is seen whole.
+  - PASS.
+- **Glows:** cyan only.
