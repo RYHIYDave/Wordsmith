@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**FAILS at 6d5b87e2: 1 fault** (the maker's newest, `design/heroes6-cannoneer-bigger`): 3 px of vest flecks in the run, measured, not seen. The hoist is mended. At 656e6400: 2 faults. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
+**PASSES EVERY RULE at 3adb3f5b** (the maker's newest, `design/heroes6-cannoneer-bigger`), every rule a stance, walk and run can show; attacks are not in these films. At 6d5b87e2 I counted 1 fault (3 px of vest in the run); his maker's answer is accepted below. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -136,3 +136,25 @@ He now drops into his knees over frames 34–41, heaves the gun up over 41–47,
 - **The clip tool, standing:** 0 in every count, front and back. The walk and run are unchanged from 656e6400.
 - **Still failing: the 3 px of vest flecks in the run** (frames 2, 3 and 12, from the front), as at 656e6400:
   measured, not seen by me.
+
+## f964ddbf and 3adb3f5b (the gun clear of him; the smoke; his full table)
+
+His maker found two more things at every earlier commit, which I missed:
+- **The gun touched him**, at most 0.05 standing (frame 40) and 0.06 running (frame 8), once his maker measured the
+  bronze bands rightly. Now 0.00 in every frame.
+- **The smoke's last wisps broke into specks** of two or three pixels (standing, frames 79–82, both views). Now each
+  puff goes whole before it fades.
+  Close-up: `cannoneer/3adb3f5b_smoke_last_puffs.png` (frames 77 to 84). The last puffs are small but whole shapes.
+
+**The 3 px in the run: answered, and I accept the answer.** In running frames 2, 3 and 12 from the front, one pixel of
+the vest's back shows at his outline just past his near shoulder, cut off from the rest only by the shoulder's own ink
+line. Looked at again at 8×, it is the far side of the vest seen past his neck as he leans into the run. That is drawn
+right; nothing passes through anything. His maker tried three ways to remove it, and each made something worse. I
+counted it only because the tool counts it, and the tool counts pixels set apart by ink, not things passing through.
+Every measure of passing through reads 0. Withdrawn.
+Close-up: `cannoneer/3adb3f5b_run_one_pixel_past_shoulder.png` (frames 2, 3, 12).
+
+At 3adb3f5b I painted every frame again and ran his clip tool myself: skin through the vest 0, a hole in the vest 0,
+arm into the trunk 0.00, arm into the head 0.00, the gun into him 0.00, in every frame of all six films (the vest
+"adrift" 3 px as above). His checks: feet 0.11 walking, 0.17 running; arms clear of the gun. Nothing new broke that I
+found. His own full table is `docs/mockups/heroes6_idles/cannoneer/CHECKS.md` on his branch.

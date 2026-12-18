@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**PASSES EVERY RULE at de580cd1** (and at e3c8b445; my two doubtful notes are now mended too) (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 5 faults; 1c896768, 2; 784916ef, 1 (the smoke, found by her maker later); e3c8b445, none found.
+**PASSES EVERY RULE at ba137f93** (and at de580cd1, e3c8b445; my two doubtful notes are now mended too) (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 5 faults; 1c896768, 2; 784916ef, 1 (the smoke, found by her maker later); e3c8b445, none found.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -130,3 +130,11 @@ I painted every frame again at de580cd1 and ran her maker's tools myself:
 - largest pixel step 813 against a mean of 310.
 
 **Nothing new broke** that I found.
+
+## ba137f93 (the skirt stretched across in the run's stride)
+
+My note at 1c896768 (her run's skirt reading as wide trousers) is mended. In the stride the skirt now stretches across
+between her legs as one piece of cloth (running frames 13–16 from the front).
+Close-up: `templar/ba137f93_run_skirt_across.png` (all 18 running frames, from the front).
+Painted again and measured by me: pierce, 0 frames in every line; boots through the skirt, 0 of 140 frames; her checks
+all pass. Nothing new broke that I found.
