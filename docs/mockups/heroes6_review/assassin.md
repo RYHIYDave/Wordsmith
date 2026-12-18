@@ -1,4 +1,4 @@
-FAILS at 3e875c553: 4 faults
+FAILS at 7112ba2c9: 4 faults
 
 Two sides only (facing you, and turned a quarter round, "facing away"); the other six not drawn.
 
@@ -131,3 +131,25 @@ Measured: every pixel whole or empty but the see-through edge; no pink or gold. 
 counted for size; what shows there is a block's edge, not a dot.)
 
 Close-ups: assassin/3e87_hands_x8.png; every frame facing away: assassin/3e87_idle_back_every_frame.png.
+
+## 7112ba2c9 (audit/playthrough, her maker's next report): the recheck
+
+Checked as before: the new assassin-daggers.patch applied to a scratch copy of b8d628864, her films made again (178 frames, both
+views), every frame looked at on sheets, hands at eight times (standing 0, 24, 35; running 3; both views). Crisp; no pink or gold.
+
+**Now passes:**
+- The raised fist from behind is no longer a knob on the hood: it is held out wide beside the hood on its own forearm, elbow out,
+  standing 0 to 34 and 47 to 77, and in the run (my fault 3 at 3e875c553, mended but for 35 and 36, below).
+- Both daggers blade down; sizes within the clearer ruling (most fists about 7 by 7, none a mitt).
+
+**Fails, 4 faults at 7112ba2c9** (her maker's own report fails the same four):
+1. **The marks (ruling C).** At eight times the raised fist, facing you (standing 0, 24; running 3), is still a dark green lump
+   with one light dot: the lit knuckle row is broken by the seams and does not read as a row with a darker band under it. From
+   behind, the thumb shows under 2 pixels in many frames (her maker's count: standing left 0, 30 and the cross; right 1, 2, 9, 10,
+   13, 19, 31, 62, 77; running right 1, 3 to 9).
+2. **The open hand in the flip (20 to 30)**: facing you the fingers run together and the thumb does not stand apart (ruling 6).
+3. **Standing 35 and 36 from behind, on the way into the cross:** the lead fist passes over the top of the hood (ruling B, a knob on
+   the head), and the lead blade is a thin 3 pixels at 35.
+4. **The handle in and out (ruling D):** seen on one side only, standing 35 and 38 from behind (her maker's measure).
+
+Close-ups: assassin/7112_hands_x8.png; every frame from behind: assassin/7112_idle_back_every_frame.png.
