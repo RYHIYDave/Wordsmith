@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**PASSES EVERY RULE at bb0ece6b** (and at bc07c3f3, 562933a9) that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). His fists, a third bigger at bb0ece6b, meet the dispatcher's ruling on hands (7×7 px at the smallest). At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
+**FAILS at a6f55279: 3 faults, all in his new tap** (the thrust from behind his shield, his first attack). His stance and run pass every rule they can show, as at bb0ece6b, and are unchanged byte for byte. His fists, a third bigger at bb0ece6b, meet the dispatcher's ruling on hands (7×7 px at the smallest). At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -156,3 +156,28 @@ looked at the fist at 8×.
 - **Measured again:** his checks all pass (the gladius nearest his body, helm or crest 0.53); alpha only 0, 110 and
   255; edge #22d0e0 alone; no enemy colours; the largest pixel step 1,215 against a mean of 472.
 - **Nothing new broke** that I found.
+
+## a6f55279 (his tap: the thrust from behind his shield, one move first)
+
+His first attack, 37 frames: ready (0); wind-up (1–9: the shield foot steps in, the shield punched forward); the
+strike (10, one frame), the point into a straw man; follow-through (10–15); recover (15–36). I painted all 37 frames
+from both sides, looked at every one at 3× and at frames 7–12 at 4× to 5×, and measured. His own checks pass ("tap
+ALL OK": the gladius 3.24 from his body, the shield 3.92; feet 0.32; no bone stretches). Crisp pixels (0, 110, 255
+only), the edge #22d0e0, no enemy colours: PASS. Nothing passes through him that I could see. But the move falls short
+of the attack rules, a notch too low (Animations 1), in three ways:
+
+- **1. THE STRIKE IS NOT A FLASH (Movement 9).** Frame 10 shows no smear, no after-images and no speed lines that I
+  can see from either side (his maker writes of "one cyan streak"; it does not read at the game's size). Measured,
+  the strike frame changes 1,925 px (frame 9→10). The wind-up's own steps are 1,327 and 1,512 (frames 2–4), so the
+  strike does not stand apart from the wind-up as a lightning hit should.
+  Close-ups: `gladiator/a6f55279_tap_strike_front.png` and `gladiator/a6f55279_tap_strike_back.png` (frames 7 to 12).
+- **2. NO WIND-UP OF THE SWORD ARM (Movement 3, Movement 9 "big wind-up").** From in front, the blade already points
+  at the straw man through the wind-up (frames 2–9), low by his hip; it never draws back. The thrust then only
+  straightens the arm a short way. The coil is in his legs and shield, not in the arm that strikes.
+  Close-up: `gladiator/a6f55279_tap_windup_front.png` (frames 0, 2, 4, 6, 8, 9).
+- **3. NO POWER AT THE HIT (Animations 1 and 5).** The point goes into the straw and the straw man rocks 9°. Nothing
+  flies off it (no straw, no dust, no flash), there is no shake, and nothing glows or crackles. Beside the Warrior's
+  crescent and the Wave, it is a quiet blow.
+
+Not counted: the left hand is only seen in part behind the shield's rim, as his maker says. That is right for a hand
+gripping a shield from behind.
