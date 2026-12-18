@@ -1,0 +1,45 @@
+# The Necromancer's scythe as she turns (mock-up, not in the game)
+
+His words, 18 Dec 2026: “Her scythe doesn’t look right as she turns”.
+
+## What was wrong
+
+- **She had two holds of the scythe, not one.**
+  - From in front: planted out at her right side, the blade sweeping out behind her.
+  - From behind: re-gripped in close against her, the haft leaning out, the blade turned 75° further.
+
+  Turning from the one to the other, the scythe jumped to a new place and its blade swapped from one side of her to the other. Measured in 3D, the hold from behind also ran the haft through her skirt: 2.6 units deep standing, 9.7 gliding, and 1.6 into her right leg gliding.
+- **The game mirrors a hero's two pictures for its other facings.** Mirrored, her down-left and up-left pictures put the scythe in her left hand, and the blade flips.
+- **Her habit turns the blade 22° each way in her fist.** On top of the hold from behind, this brought the blade edge-on in some sides, a 1-pixel line, for a third to a half of her idle.
+
+## What changed (src/dev/necromancer_idle.ts `ONE_HOLD`)
+
+- **One hold, the one from in front, on every side.** Right fist, haft planted at her right side (carried as she glides), the blade turned 22° in her fist (`HOLD_TURN`). A flat blade is always edge-on from two opposite ways; this turn puts those two ways between the game's eight sides, not on them.
+- **Her habit's turn of the blade cut from ±22° to ±8°** (`HABIT_KEEP`). She still turns it slowly, and the light still runs down the blade.
+- **Her halo turns with her** to face the eye from every side, as it already did from behind (45° steps in between, where before it jumped).
+
+Nothing else about her changes: her body, face, crown, gown, colours, soul flame and glide.
+
+## Measured
+
+| | Before | After |
+|---|---|---|
+| Scythe in the same hand on all 8 sides | no (mirrors: left hand) | yes (all 8 truly turned) |
+| Blade's width across the screen, worst side, over her idle (least, picture px) | 1 (down-left and up-left) | 5 (down-left); 6, 7, 8 (side-on left, up-right, side-on right); 21 to 24 on the other four |
+| Pictures of her idle (15 of 90 looked at, each side) with the blade under 5 px across | down-left 5 of 15, up-left 7 of 15 | none |
+| Scythe inside her (3D, nearest) | skirt -2.6 standing, -9.7 gliding; right leg -1.6 gliding (the hold from behind) | none: the nearest is her feather collar, 0.1 to 0.3 clear; halo 4.9, head 7.8 |
+| Glow colours in 504 pictures | — | vivid cyan 203,154 px; pink 0; gold 0 |
+
+## Pictures
+
+- `necromancer_turn_before.png`: her eight sides as she was, standing and gliding, and the game's four (two painted, two mirrored).
+- `necromancer_turn_after.png`: her eight sides, one hold.
+- `necromancer_turn_before.gif` and `necromancer_turn_after.gif`: a whole turn on the spot in 8 seconds, ×3 and on floor 1 at the game's size.
+- `necromancer_idle_frames.png`, `necromancer_walk_frames.png`, `necromancer_idle.gif`, `necromancer_walk.gif`: her standing and gliding, from in front and from behind, as before, with one hold.
+
+## Not done
+
+- **The game still mirrors.** For the scythe to stay in her right hand when the game shows her facing left, it must take her eight truly turned sides (`queenSideFrame`), as the Warrior's eight sides are made (art/warrior_up.ts `WU_SPIN`), not mirror her two. That is wiring for the main chat, not a drawing.
+- **Side-on left, standing,** the scythe is hidden behind her, because it is on her right, the far side. As she glides, only its blade shows above her shoulder. That is true to a scythe in the right hand. It is not changed.
+
+Made by `necromancer_turn.ts` (each side, the turn; `before` for her as she was) and `necromancer_turn.py` (the sheets and the turn film); `necromancer_idle.ts` and `necromancer_idle.py`, as before, for her idle and glide.

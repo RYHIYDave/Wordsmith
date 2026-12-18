@@ -188,14 +188,57 @@ export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameV
   };
 }
 
+/**
+ * ONE HOLD OF HER SCYTHE, FROM EVERY SIDE (his words, 18 Dec 2026: “Her scythe doesn’t look right as she turns”). Till now she had
+ * two: from in front, the scythe planted out at her right side, its blade sweeping out behind her; from behind, re-gripped in close,
+ * its haft leaning out and its blade turned 75 degrees more. Turning from the one to the other, the scythe jumped and its blade
+ * swapped sides; and the game, which mirrors a hero's two pictures for its other facings, put it in her left hand. Now she holds it
+ * one way, as from in front, whichever way she faces: her right fist, the haft planted at her right side (carried, gliding), and
+ * the blade turned HOLD_TURN in her fist, so that turned through the game's eight sides (necromancer_turn.ts) none sees it edge on
+ * (a blade is edge on from two opposite ways: these lie between the sides, not on them), and her habit's slow turn of it kept
+ * smaller (HABIT_KEEP), so that it does not bring the blade edge on either. Her halo is turned with her, to face the
+ * eye from every side (from behind as BACK_HALO_YAW did). `ONE_HOLD` false: as she was (her two holds), for the pictures before.
+ */
+export const HOLD_TURN = 22;
+/** (ONE_HOLD) Her habit's turn of the scythe in her fist, as much of it as is kept: ±8 degrees of its ±22. Over ±22 the blade
+ * came edge on from four of her eight sides for a third to a half of her idle (measured: the blade's width across the screen,
+ * necromancer_turn.ts); ±8 leaves it at least 5 picture pixels across from every side, 9 to 10 at rest. */
+export const HABIT_KEEP = 8 / 22;
+export let ONE_HOLD = true;
+export function setOneHold(on: boolean): void {
+  ONE_HOLD = on;
+}
+
 /** A picture of her (from in front, or from behind as the game has the heroes: the figure turned +90°). */
 function drawn(at: { pose: Posed; idle: QueenIdle }, view: GameView, look: QueenLook): Drawn {
+  if (ONE_HOLD) return sculptQueen(look, 'front', view === 'back' ? 90 : 0, at.pose, held(at.idle, view === 'back' ? 90 : 0));
   const idle = view === 'back' ? { ...at.idle, bladeTurn: (at.idle.bladeTurn ?? 0) + BACK_TURN } : at.idle;
   return sculptQueen(look, 'front', view === 'back' ? 90 : 0, at.pose, idle);
 }
+/** (ONE_HOLD) What her idle sets, her blade turned in her fist and her halo turned to the eye, for her turned `spin`. */
+function held(idle: QueenIdle, spin: number): QueenIdle {
+  return { ...idle, bladeTurn: (idle.bladeTurn ?? 0) * HABIT_KEEP + HOLD_TURN, haloYaw: -spin * (-BACK_HALO_YAW / 90) };
+}
 export function queenIdleFrame(i: number, view: GameView, look: QueenLook = QUEEN_PICK): Drawn {
-  return drawn(queenIdleAt(i / QUEEN_FPS, look, view), view, look);
+  return drawn(queenIdleAt(i / QUEEN_FPS, look, ONE_HOLD ? 'front' : view), view, look);
 }
 export function queenWalkFrame(i: number, view: GameView, look: QueenLook = QUEEN_PICK): Drawn {
-  return drawn(queenWalkAt(i / QUEEN_FPS, look, view), view, look);
+  return drawn(queenWalkAt(i / QUEEN_FPS, look, ONE_HOLD ? 'front' : view), view, look);
 }
+
+/**
+ * HER FROM ANY SIDE (docs/mockups/heroes6_idles/necromancer_turn.ts): picture `i` of her idle or her glide, her truly turned
+ * `spin` degrees to her left before the game's camera (art/warrior_up.ts WU_SPIN: 0 the game's front, 90 its back, none a
+ * mirror), her scythe held one way from every side (ONE_HOLD). With ONE_HOLD off, as she was drawn till now: two holds of her
+ * scythe, one for in front and one for behind, a side taking the hold of the nearer of the two.
+ */
+export function queenSideFrame(kind: 'idle' | 'walk', i: number, spin: number, look: QueenLook = QUEEN_PICK): Drawn {
+  const t = i / QUEEN_FPS;
+  const r = (spin * Math.PI) / 180;
+  const view: GameView = ONE_HOLD ? 'front' : Math.cos(r) >= Math.cos(r - Math.PI / 2) ? 'front' : 'back';
+  const at = kind === 'idle' ? queenIdleAt(t, look, view) : queenWalkAt(t, look, view);
+  if (ONE_HOLD) return sculptQueen(look, 'front', spin, at.pose, held(at.idle, spin));
+  const idle = view === 'back' ? { ...at.idle, bladeTurn: (at.idle.bladeTurn ?? 0) + BACK_TURN } : at.idle;
+  return sculptQueen(look, 'front', spin, at.pose, idle);
+}
+

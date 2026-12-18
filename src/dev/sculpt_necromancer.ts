@@ -24,7 +24,7 @@ import type { GameView, PaintView, Stage } from '../art/skin';
 import { add, buildOf, cross, lerp3, mul, norm, solve, standing, sub } from '../art/skeleton';
 import type { Bones, Build, Posed, Shape, V3 } from '../art/skeleton';
 import { Sculpt, draw, onBall, onCone } from './sculpt';
-import type { Box, Cone, Drawn, Ell } from './sculpt';
+import type { Box, Cone, Drawn, Ell, Prim } from './sculpt';
 import { farSide, onHead, shadeOf, tailorFor } from './sculpt_classes';
 import type { Who } from './sculpt_classes';
 import { womanBody, womanHead } from './sculpt_tinkerer';
@@ -524,6 +524,9 @@ function haftRest(look: QueenLook): { below: number; above: number } {
   const { fistC } = fistOn(s, g);
   return { below: fistC[2] / g[2] - 0.4, above: (B.tall * 1.15 - fistC[2]) / g[2] };
 }
+
+/** (for the checks) The solids of the last picture of her sculpted, in her own space (before she is turned). */
+export const QUEEN_LAST: { prims: readonly Prim[] } = { prims: [] };
 
 export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Posed, idle: QueenIdle = {}): Drawn {
   const B = queenBody(look);
@@ -1367,6 +1370,8 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
     bladeOf(low, outR, 13, 2.8, 0.5, 0.2, 0.0);
   }
 
+  // (for the checks: what she was sculpted of, as she was posed: dev/necromancer_idle.ts's turn and its measures)
+  QUEEN_LAST.prims = sc.prims;
   // DRAWN: the soul in her palm painted with her, hidden where her own fingers are nearer than it
   let soulNear = Infinity;
   return draw(sc, pv, CANVAS3.ax, CANVAS3.ay, CANVAS3, (st) => {
