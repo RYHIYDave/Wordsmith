@@ -1,3 +1,4 @@
+THE CANNONEER PASSES EVERY RULE at 12d4a63a9
 THE CANNONEER STILL FAILS at 16dba5f2d: 1 fault
 THE BUILD PASSES EVERY RULE at 75ebe865c
 THE GUN ON HIS SHOULDER FAILS at 6228096fc: 1 fault
@@ -79,3 +80,17 @@ arms bare, as "as he was" wears it; nothing weird at the shoulders, but for the 
    3, a stray mark). At eight and sixteen times: two or three dark pixels set into the top of the near shoulder, on skin, where no
    strap, seam or shadow lies (the strap is at his neck). It reads as a nick or a leftover of the old shirt, not as part of him.
    Doubtful, so counted. Close-up: cannoneer/16db_clipping/near_shoulder_mark_x16.png.
+
+## 12d4a63a9: the near shoulder mended
+
+Checked: the four figures of cannoneer_massive.png at 12d4a63a9 against 16dba5f2d, pixel for pixel; the shoulders cut by me and
+blown up eight times, before and after (cannoneer/12d4/shoulders_before_after_x8.png), and the near shoulder of both down-right
+figures at sixteen times (cannoneer/12d4/near_shoulder_x16.png).
+
+- **What changed:** only a band across the tops of his shoulders and the top of his tank top, in all four figures: 47, 48, 48 and
+  51 of the game's pixels (no gun facing you, gun facing you, no gun turned, gun turned); and the same at the game's size in the
+  picture's small row. Nothing below the shoulders changed.
+- **The near shoulder, both down-right figures: clean.** The stray dark pixel set into the skin is gone. What remains at its top is
+  the edge's short dip where the shoulder's ball meets the slope to his neck, which reads as the shape of the shoulder, not a mark.
+- **The far shoulder, and both shoulders facing you: clean**: bare skin, the top's straps by his neck, the armholes as before.
+- Everything else as passed at 16dba5f2d.
