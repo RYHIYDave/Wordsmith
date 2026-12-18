@@ -199,7 +199,7 @@ export const CANNON_HOLDS: CannonHold[] = [
     // straight and four lengths short of the loop. On his bigger body, his right fist a little in toward his middle and the gun
     // pointed a little across him and less down bring the loop to his left hand, its elbow bent in every frame of his stance;
     // the gun low before his thighs.)
-    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.5, rhy: 6.0, rhz: -20, re: 0 },
+    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.5, rhy: 6.0, rhz: -19.7, re: 0 },
     bearer: 'R', bear: { kind: 'spade' }, other: { kind: 'loop' }, aim: [0.93, 0.1, -0.18],
   },
 ];

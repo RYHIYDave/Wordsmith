@@ -6,6 +6,7 @@
 //   SHIRT ADRIFT            the pixels of the vest seen apart from the vest itself (a fleck of it on a bare shoulder): shirt
 //                           pixels not joined to its biggest patch, unless what parts them is nearer the eye (the head, an
 //                           arm, the gun in front of the vest);
+//   ARM INTO THE HEAD; GUN INTO HIM  how deep an arm's skin goes into his head, and the cannon into his trunk, hips or head;
 //   A HOLE IN THE VEST      the pixels of a patch of his bare trunk with the vest nearly all round it (nine tenths of its border);
 //   ARM INTO THE TRUNK      how deep any point of an arm's skin goes inside his trunk or his vest (a length of the figure; 0
 //                           clean), his shoulders' own joints left out (an arm grows out of its shoulder);
@@ -22,8 +23,13 @@ const FILMS = { idle: [IDLE_LONG, idleAt], walk: [WALK.long, walkAt], run: [RUN.
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
 
-/** Points over a solid's skin (a cone's along its length, round it; a ball's over it), to test for going inside another. */
+/** Points over a solid's skin (a cone's along its length, round it; a ball's over it), to test for going inside another; only
+ * those its cuts keep (a band is a longer rod cut flat at both ends: what is cut away is not there). */
 function skinPoints(p: Prim): V3[] {
+  const kept = (q: V3): boolean => !p.cuts || p.cuts.every((c) => c.n[0] * q[0] + c.n[1] * q[1] + c.n[2] * q[2] <= c.o);
+  return rawPoints(p).filter(kept);
+}
+function rawPoints(p: Prim): V3[] {
   const out: V3[] = [];
   if (p.k === 'cone') {
     const ax = sub(p.b, p.a);
@@ -87,7 +93,7 @@ export function cutOff(c: number[], own: Set<number>, z: Float32Array, W: number
   return border > 0 && nearer * 3 >= border;
 }
 
-export interface Clip { skin: number; adrift: number; deep: number; holes: number }
+export interface Clip { skin: number; adrift: number; deep: number; holes: number; armHead: number; gun: number }
 
 export function clipOf(hold: Parameters<typeof sculptBrute>[0], turn: number): Clip {
   const fig = sculptBrute(hold, turn);
@@ -155,24 +161,42 @@ export function clipOf(hold: Parameters<typeof sculptBrute>[0], turn: number): C
     }
     if (border && vest >= border * 0.9) holes += c.length;
   }
+  // (an arm's skin into his head (its neck and jaw), and the gun's iron into his trunk, hips or head: the deepest point of either)
+  const head = sc.prims.filter((p) => p.piece === 'head' && !p.carve);
+  let armHead = 0;
+  for (const p of sc.prims) {
+    if ((p.piece !== 'armL' && p.piece !== 'armR') || p.carve) continue;
+    for (const q of skinPoints(p)) {
+      if (shoulders.some((sh) => len(sub(q, sh)) < 6.5)) continue;
+      for (const t of head) armHead = Math.max(armHead, -primDist(t, q));
+    }
+  }
+  const body = sc.prims.filter((p) => (p.piece === 'torso' || p.piece === 'hips' || p.piece === 'head') && !p.carve);
+  let gun = 0;
+  for (const p of sc.prims) {
+    if (p.piece !== 'gun' || p.carve) continue;
+    for (const q of skinPoints(p)) for (const t of body) gun = Math.max(gun, -primDist(t, q));
+  }
   void H;
-  return { skin, adrift, deep, holes };
+  return { skin, adrift, deep, holes, armHead: Math.max(0, armHead), gun: Math.max(0, gun) };
 }
 
 if (process.argv[1]?.endsWith('heroes6_cannoneer_clip.ts')) {
   for (const name of films) {
     const [n, at] = FILMS[name as keyof typeof FILMS];
     for (const [view, turn] of [['front', 0], ['back', 90]] as const) {
-      const tot: Clip = { skin: 0, adrift: 0, deep: 0, holes: 0 };
-      const worst: Clip = { skin: 0, adrift: 0, deep: 0, holes: 0 };
+      const tot: Clip = { skin: 0, adrift: 0, deep: 0, holes: 0, armHead: 0, gun: 0 };
+      const worst: Clip = { skin: 0, adrift: 0, deep: 0, holes: 0, armHead: 0, gun: 0 };
+      const where: Record<string, number> = {};
       const bad = new Set<number>();
       for (let f = 0; f < n; f++) {
         const c = clipOf(at(f).hold, turn);
         for (const k of ['skin', 'adrift', 'holes'] as const) { tot[k] += c[k]; worst[k] = Math.max(worst[k], c[k]); }
         worst.deep = Math.max(worst.deep, c.deep);
-        if (c.skin || c.adrift || c.deep > 0.05 || c.holes) bad.add(f);
+        for (const k of ['armHead', 'gun'] as const) if (c[k] > worst[k]) { worst[k] = c[k]; where[k] = f; }
+        if (c.skin || c.adrift || c.deep > 0.05 || c.holes || c.armHead > 0.05 || c.gun > 0.05) bad.add(f);
       }
-      console.log(`${name} ${view} (${n} frames): skin through the shirt ${tot.skin} px (worst frame ${worst.skin}); shirt adrift ${tot.adrift} px (worst ${worst.adrift}); a hole in the vest ${tot.holes} px (worst ${worst.holes}); arm into the trunk at most ${worst.deep.toFixed(2)}; frames with any: ${bad.size}`);
+      console.log(`${name} ${view} (${n} frames): skin through the shirt ${tot.skin} px (worst frame ${worst.skin}); shirt adrift ${tot.adrift} px (worst ${worst.adrift}); a hole in the vest ${tot.holes} px (worst ${worst.holes}); arm into the trunk at most ${worst.deep.toFixed(2)}; arm into the head at most ${worst.armHead.toFixed(2)}${where.armHead !== undefined ? ` (frame ${where.armHead})` : ''}; gun into him at most ${worst.gun.toFixed(2)}${where.gun !== undefined ? ` (frame ${where.gun})` : ''}; frames with any: ${bad.size}`);
     }
   }
 }

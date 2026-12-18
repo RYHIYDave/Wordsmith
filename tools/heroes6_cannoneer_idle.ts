@@ -52,7 +52,9 @@ function clumpOf(cx: number, cy: number, r: number, gone: number, seed: number, 
   if (wisp) {
     const split = smooth(0.5, 0.92, gone);
     const one = r * (1 - brk * 0.3) * (1 - split * 0.42);
-    if (one < 1.05) return [];
+    // (gone whole before it is a speck: 1.05 and 1.4 below until 18 Dec 2026, when, drawn 1.45 times bigger, the fading puffs
+    // broke into specks of two or three pixels)
+    if (one < 1.6) return [];
     if (split <= 0) return [{ x: cx, y: cy, r: one }];
     const a = hash(seed) * Math.PI;
     const far = r * 0.6 * split;
@@ -66,7 +68,7 @@ function clumpOf(cx: number, cy: number, r: number, gone: number, seed: number, 
     const a = turn + (j / n) * Math.PI * 2 + (hash(seed + j * 13) - 0.5) * 1.1;
     const far = r * (0.42 + 0.12 * hash(seed + j * 5)) * (1 + brk * 1.1);
     const lr = r * (0.5 + 0.16 * hash(seed + j * 29)) * (1 - brk * 0.72);
-    if (lr < 1.4) continue;
+    if (lr < 2.2) continue;
     // (the screen's y runs down: a lobe drifts up, and a little the way it lies, as it breaks away)
     out.push({ x: cx + Math.cos(a) * far, y: cy + Math.sin(a) * far * 0.85 - brk * r * 0.5, r: lr });
   }

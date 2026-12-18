@@ -56,7 +56,7 @@ export const CARRY: Record<'walk' | 'run', { rhx: number; rhy: number; rhz: numb
   walk: { rhx: 8, rhy: 6, rhz: -15, re: 6, aim: [0.93, 0.15, -0.12] },
   // (re: his right elbow kept in by the carry, 18 Dec 2026: at 10 the upper arm pressed into his side as he ran, up to 1.11 into
   // the vest and 0.49 into him, in every frame; at -3 it is clear, the gun and both fists where they were: heroes6_cannoneer_clip.ts)
-  run: { rhx: 8, rhy: 4.5, rhz: -10, re: -3, aim: [0.93, 0.3, -0.22] },
+  run: { rhx: 8.3, rhy: 4.5, rhz: -10, re: -3, aim: [0.93, 0.3, -0.22] },
 };
 
 /**
