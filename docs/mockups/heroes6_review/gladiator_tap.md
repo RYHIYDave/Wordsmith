@@ -1,5 +1,11 @@
 PASSES EVERY RULE at 98006180f
-THE CLIPPING LOOK FAILS at 98006180f: 1 place
+THE CLIPPING LOOK PASSES at 98006180f (its 1 place struck by the dispatcher's ruling)
+
+Ruling recorded (the dispatcher, this afternoon): the banded brown shape across his back from behind (f0, 5, 9, 17, 21, 28, 36) is
+his sword arm in its banded guard, elbow drawn back, seen from behind and a little from his right. It is the near arm, lying in
+front of his back where a cocked arm lies, and it runs unbroken from the round shoulder guard to the hand on the hilt. In f10 to
+f12, with the arm thrust out, his back is bare. STRUCK: not a fault, and not to be counted again. My reading of it as a manica
+lying on his back was wrong.
 
 # The Gladiator's first move (TAP, a thrust from behind his shield): the second check (review/heroes6-a)
 
