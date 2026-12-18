@@ -252,13 +252,13 @@ const WAND: WandLook = { barrel: EBONY, grip: WOOD_L, ring: BRASS, len: 7 };
  * A WAND BUILT AS A SIX-SHOOTER, in a fist: its grip runs back and down out of the bottom of the fist, a brass cylinder sits
  * ahead of the knuckles with the hammer cocked behind them, a barrel runs on along `aim`, and a cyan crystal is set in its muzzle.
  */
-function wandIn(c: Ctx, hd: Hand, aim: V3, look: WandLook = WAND, piece = 'wand'): V3 {
+function wandIn(c: Ctx, hd: Hand, aim: V3, look: WandLook = WAND, piece = 'wand', dnIn?: V3): V3 {
   const a = norm(aim);
   const k = look.k ?? 1;
   // (down, as seen square to the barrel; if the barrel points up or down, the back of the hand)
   let dn = sub(DOWN, mul(a, dot3(DOWN, a)));
   if (Math.hypot(...dn) < 0.3) dn = mul(hd.o, -1);
-  dn = norm(dn);
+  dn = dnIn ?? norm(dn);
   const grip = norm(add(mul(dn, 1), mul(a, -0.45)));
   const g = c.sc.mat({
     ramp: look.grip,
@@ -1221,6 +1221,8 @@ interface Moment {
   orbit: number;
   /** How far the near wand may turn off its forearm this frame (degrees). */
   capR?: number;
+  /** The right fist rolled round its wand by the wrist (degrees), where it would else be seen end-on. */
+  rollR?: number;
   /** Lights of the moment, drawn once the figure is (with the hands and the wands' tips). */
   fx?: (c: Ctx, at: { hl: Hand; hr: Hand; tipL: V3; tipR: V3 }) => void;
 }
@@ -1303,7 +1305,7 @@ function clipsOf(c: Ctx, wands: [V3, V3][]): [string, number][] {
  * Returns the wand's tip, and the fist as a Hand (its middle) for the lights.
  */
 const FIST = { g: 3.2, a: 3.0, s: 3.0 };
-function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLook, piece: string, sleeve: number): { hd: Hand; tip: V3 } {
+function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLook, piece: string, sleeve: number, roll = 0): { hd: Hand; tip: V3 } {
   const { s } = c.w;
   const el = side === 'L' ? s.elbowL : s.elbowR;
   const ha = side === 'L' ? s.handL : s.handR;
@@ -1314,6 +1316,10 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
   let dn = sub(DOWN, mul(a, dot3(DOWN, a)));
   if (Math.hypot(...dn) < 0.3) dn = mul(o, -1);
   dn = norm(dn);
+  if (roll) {
+    const r = (roll * Math.PI) / 180;
+    dn = norm(add(mul(dn, Math.cos(r)), mul(cross(a, dn), Math.sin(r))));
+  }
   const g = norm(add(mul(dn, 1), mul(a, -0.45)));
   const sx = norm(cross(g, a));
   // (the fist sits just past the wrist, along the forearm; the wand's grip runs down through its middle)
@@ -1348,7 +1354,7 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
   // THE WAND, its grip through the fist: in at the top under the cylinder, out at the bottom with its butt
   // (the grip standing out of the fist at both ends: above it under the cylinder, below it with its butt)
   const hd: Hand = { c: add(cc, mul(g, -FIST.g - 1.3)), d, o, x };
-  const tip = wandIn(c, hd, a, { ...look, gripLen: 2 * FIST.g + 2.8 }, piece);
+  const tip = wandIn(c, hd, a, { ...look, gripLen: 2 * FIST.g + 2.8 }, piece, dn);
   return { hd: { c: cc, d, o, x }, tip };
 }
 
@@ -1380,7 +1386,7 @@ function duelist(m: Moment): Made {
   const hl = gl.hd;
   const tipL = gl.tip;
   const aimR = wristCap(fore('R'), m.aimR(c, fore('R')), m.capR ?? 62);
-  const gr = gunHand(c, 'R', skin, aimR, LOOK.wand, 'wand2', duster);
+  const gr = gunHand(c, 'R', skin, aimR, LOOK.wand, 'wand2', duster, m.rollR ?? 0);
   const hr = gr.hd;
   const tipR = gr.tip;
   // (and how each turns: toward the hand's o and its x, each as a signed angle off the forearm's line)
