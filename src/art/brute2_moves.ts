@@ -23,7 +23,7 @@
 
 import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
-import { BR_STAND, CHIEF_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
+import { BR_STAND, CHIEF_K, GUARD_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -171,6 +171,8 @@ export interface BrClip {
   slam?: number;
   /** The brutes' leader's (art/brute2_sculpt.ts BrPose.chief). */
   chief?: boolean;
+  /** The red troll's (art/brute2_sculpt.ts BrPose.guard). */
+  guard?: boolean;
 }
 function whole(keys: readonly Key[], from: BrPose = BR_STAND): { t: number; q: BrPose; e: Ease }[] {
   let q = from;
@@ -246,10 +248,10 @@ function held(q: BrPose): BrPose {
   return { ...q, club: clubFrom(f, g.p, reachA(g.A)) };
 }
 export function poseAt(c: BrClip, t: number): BrPose {
-  if (c.fn) return held(c.chief ? { ...c.fn(t), chief: true } : c.fn(t));
+  const who = (q: BrPose): BrPose => (c.guard ? { ...q, guard: true } : c.chief ? { ...q, chief: true } : q);
+  if (c.fn) return held(who(c.fn(t)));
   const q = swungBy(c, t, trembled(c, keyed(c, t), t));
-  const out = shifted(q, c.carry ? c.carry(t) : 0);
-  return c.chief ? { ...out, chief: true } : out;
+  return who(shifted(q, c.carry ? c.carry(t) : 0));
 }
 
 // =================================================================================================
@@ -443,9 +445,9 @@ export const BR_CHARGE_WIND: BrClip = {
 };
 const RUN_V = 11 * TILE3;
 const RUN_T = 0.2;
-function runPose(t: number): BrPose {
+function runPose(t: number, V = RUN_V): BrPose {
   const ph = (((t / RUN_T) % 1) + 1) % 1;
-  const reach = RUN_V * RUN_T * 0.17;
+  const reach = V * RUN_T * 0.17;
   const R = footRound(ph, -10.5, 13, reach, 0.17);
   const Lf = footRound(ph + 0.5, 11, 13, reach, 0.17);
   const c = Math.cos(2 * Math.PI * ph);
@@ -472,9 +474,10 @@ function runPose(t: number): BrPose {
   };
 }
 export const BR_CHARGE: BrClip = { long: RUN_T, frames: 6, fps: 30, loop: true, keys: [{ t: 0, p: {} }], fn: runPose, carry: (t) => RUN_V * t };
-const STOP_FAR = 1.2 * TILE3;
+/** His stop, `STOP_FAR` his own lengths on (the red troll's the same ground over his own, bigger lengths). */
+function chargeStop(STOP_FAR: number): BrClip {
 const stopCarry = (t: number): number => STOP_FAR * (1 - Math.pow(1 - Math.min(1, t / 0.4), (11 * 0.4) / 1.2));
-export const BR_CHARGE_STOP: BrClip = {
+return {
   long: 1.0,
   frames: 31,
   fps: 30,
@@ -493,6 +496,8 @@ export const BR_CHARGE_STOP: BrClip = {
     { t: 1.0, p: { lean: 18, hip: [STOP_FAR, 0, 0], headUp: 14, jaw: 0, handL: BR_STAND.handL, fist: BR_STAND.fist, footL: [STOP_FAR + 2, 12, 4], toeL: 0 } },
   ],
 };
+}
+export const BR_CHARGE_STOP: BrClip = chargeStop(1.2 * TILE3);
 
 // =================================================================================================
 // HIS DEATH (the game's `die`: 22 frames at 20 a second, held on its last). Big things die heavy (Hits 5), and never on his knees
@@ -571,3 +576,66 @@ export const CH_CLIPS: Record<string, BrClip> = {
 };
 
 export const BR_CLIPS: Record<string, BrClip> = { idle: BR_IDLE, walk: BR_WALK, attack: BR_RAMPAGE, die: BR_DIE, chargeWind: BR_CHARGE_WIND, charge: BR_CHARGE, chargeStop: BR_CHARGE_STOP };
+
+// =================================================================================================
+// THE RED TROLL (figure `guardian`: a lair's champion on floors 1 to 10; monster_moves.gd "guardian"): the same beast a third bigger
+// (GUARD_K), in iron, red. His stand and his walk at the rulebook's rates from the start (the slow-loops plan of 15 Dec: standing 10
+// pictures a second, a monster's walk 16), so he does not stutter; his blows on the game's own moments: his SWING (wind-up 0.6 s,
+// recovery 0.55 s), his SLAM (0.85 s, 0.3 s), his CHARGE's wind-up (0.9 s), its run and its stop; his death the green troll's, at
+// his size. His rules and his blows' moments do not change, only his pictures.
+
+const GD_WALK_V = (2.2 * TILE3) / GUARD_K;
+const GD_WALK_T = 0.75;
+const GD_SLAM = 0.85;
+/** A clip's keys at new moments: each `from` moment taken to its `to` (lists of the same length), between them in step. */
+function retimed(keys: readonly Key[], from: readonly number[], to: readonly number[]): Key[] {
+  const map = (t: number): number => {
+    for (let i = 1; i < from.length; i++) if (t <= from[i] + 1e-9) return to[i - 1] + ((t - from[i - 1]) / (from[i] - from[i - 1])) * (to[i] - to[i - 1]);
+    return to[to.length - 1];
+  };
+  return keys.map((k) => ({ ...k, t: map(k.t) }));
+}
+/** HIS SLAM (the game's `attack`, 35 frames at 30 a second, landing at 0.85 s: monster_moves.gd "guardian" slam): the brutes' leader's
+ *  woodsman's overhead blow, at his own moments: up in both hands, cocked back over his head with a roar, held (the warning), brought
+ *  over and down, its head driven into the floor dead ahead of him; heaved out and laid back on his shoulder by 1.15 s. */
+export const GD_SLAM_CLIP: BrClip = {
+  long: 34 / 30,
+  frames: 35,
+  fps: 30,
+  holds: [[0.36, 0.7]],
+  strikes: [[0.79, GD_SLAM]],
+  slam: GD_SLAM,
+  guard: true,
+  keys: retimed(CH_ATTACK.keys, [0, 0.2, 0.42, 0.62, 0.86, 0.96, 31 / 30, 1.1, 1.19, 1.29, 42 / 30], [0, 0.16, 0.36, 0.5, 0.7, 0.79, GD_SLAM, 0.9, 0.97, 1.05, 34 / 30]),
+};
+/** HIS SWING (the game's `swing`, 35 frames, struck at 0.6 s): the green troll's first swing of his rampage, a hammer-thrower's
+ *  turn flat across his front at what stands dead ahead (wind-up cocked behind his right shoulder, held; two frames of the strike;
+ *  round to his left), then the club swung up over him and laid back on his shoulder, his left foot stepped back under him. */
+export const GD_SWING: BrClip = {
+  long: 34 / 30,
+  frames: 35,
+  fps: 30,
+  holds: [[0.42, 0.53]],
+  strikes: [[0.53, 0.6]],
+  guard: true,
+  keys: [
+    ...BR_RAMPAGE.keys.filter((k) => k.t <= 0.72 + 1e-9),
+    // (the club swung up out of the follow-through, out at his left side first, clear of him)
+    { t: 0.78, p: { twist: 48, hipTwist: 22, lean: 20, hip: [3.5, 1, -4], handR: [18, 17, 40], club: norm([0.4, 0.7, 0.55]), headTurn: -10, jaw: 0.4 } },
+    // (then over his head)
+    { t: 0.84, p: { twist: 20, hipTwist: 8, lean: 12, hip: [2, 0, -2], handR: [6, 14, 64], club: norm([-0.25, 0.15, 0.96]), handL: [10, 16, 20], headTurn: 0, jaw: 0.3, footL: [5, 12.5, 8], toeL: 0.3 } },
+    // (laid back on his right shoulder, his left foot set back under him)
+    { t: 0.98, p: { twist: 0, hipTwist: 0, lean: 18, roll: 0, hip: [0, 0, -0.5], handR: [13, -20, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, footL: BR_STAND.footL, toeL: 0 } },
+    { t: 34 / 30, p: { hip: [0, 0, 0], handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headTurn: 0, headUp: 14 } },
+  ],
+};
+export const GD_CLIPS: Record<string, BrClip> = {
+  idle: { ...BR_IDLE, frames: 15, fps: 10, guard: true },
+  walk: { long: GD_WALK_T, frames: 12, fps: 16, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => walkPose(t, GD_WALK_T, (GD_WALK_V * GD_WALK_T) / 2), carry: (t) => GD_WALK_V * t, guard: true },
+  attack: GD_SLAM_CLIP,
+  die: { ...BR_DIE, guard: true },
+  swing: GD_SWING,
+  chargeWind: { ...BR_CHARGE_WIND, long: 0.9, frames: 28, holds: [[0.74, 0.9]], keys: BR_CHARGE_WIND.keys.map((k) => ({ ...k, t: k.t * 0.9 })), guard: true },
+  charge: { long: RUN_T, frames: 6, fps: 30, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => runPose(t, RUN_V / GUARD_K), carry: (t) => (RUN_V / GUARD_K) * t, guard: true },
+  chargeStop: { ...chargeStop((1.2 * TILE3) / GUARD_K), guard: true },
+};

@@ -4,9 +4,9 @@
 // It doesn’t work”), his feet never sliding on the floor; his four sides each truly painted.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARM_FORE, ARM_UP, GRIP_ANGLE, WRIST_COCK, WRIST_SNAP, clubInto, foreOf, gripOf, jointsOf, trunkOf } from '../src/art/brute2_sculpt';
+import { ARM_FORE, ARM_UP, GRIP_ANGLE, WRIST_COCK, WRIST_SNAP, clubInto, foreOf, gripOf, jointsOf, kiltTongues, trunkOf } from '../src/art/brute2_sculpt';
 import type { BrPose } from '../src/art/brute2_sculpt';
-import { BR_CLIPS, CH_CLIPS, poseAt } from '../src/art/brute2_moves';
+import { BR_CLIPS, CH_CLIPS, GD_CLIPS, poseAt } from '../src/art/brute2_moves';
 import type { BrClip } from '../src/art/brute2_moves';
 import { cross, norm, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
@@ -16,6 +16,8 @@ const len = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
 // (his clips, and the brutes' leader's)
 const CLIPS: Record<string, BrClip> = { ...BR_CLIPS };
 for (const [k, c] of Object.entries(CH_CLIPS)) CLIPS[`chief ${k}`] = c;
+// (and the red troll's: art/brute2_moves.ts GD_CLIPS)
+for (const [k, c] of Object.entries(GD_CLIPS)) CLIPS[`guard ${k}`] = c;
 const frames = (name: string): { i: number; q: BrPose }[] => {
   const c = CLIPS[name];
   return Array.from({ length: c.frames }, (_, i) => ({ i, q: poseAt(c, i / c.fps) }));
@@ -97,6 +99,12 @@ for (const name of Object.keys(CLIPS)) {
         }
       }
       prev = q;
+    }
+  });
+  test(`brute2 ${name}: the mended loin-hide never through his legs (every tongue clear of each thigh and shin)`, () => {
+    for (const { i, q } of frames(name)) {
+      const into = kiltTongues(q).into;
+      assert.ok(into <= 0.05, `${name} ${i}: a tongue of the hide ${into.toFixed(2)} into a leg`);
     }
   });
 }

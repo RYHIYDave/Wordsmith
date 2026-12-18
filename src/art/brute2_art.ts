@@ -12,7 +12,7 @@ import { toSprite } from './kit';
 import { BR_CANVAS, BR_EYE, clubHead, clubOf, sculptBrute } from './brute2_sculpt';
 import type { V3 } from './skeleton';
 import { add, mul } from './skeleton';
-import { BR_CLIPS, CH_CLIPS, poseAt } from './brute2_moves';
+import { BR_CLIPS, CH_CLIPS, GD_CLIPS, poseAt } from './brute2_moves';
 import type { BrClip } from './brute2_moves';
 import { MIST, burst, chips, crackRay, dust, ghost, smear, speedLines } from './f9_bosses_paint';
 
@@ -35,6 +35,14 @@ export const CH_AURA: Light = { x: BR_CANVAS.ax, y: BR_CANVAS.ay - 52, r: 66, co
 /** The leader's lists as the game has his (godot/assets/monsters/lists.json "chieftain"). */
 export const CH_LISTS: readonly { name: string; fps: number; frames: number }[] = ['idle', 'walk', 'attack', 'die', 'swing'].map((name) => ({ name, fps: CH_CLIPS[name].fps, frames: CH_CLIPS[name].frames }));
 
+/** The red troll's lists as the game has his (godot/assets/monsters/lists.json "guardian"), in that order. */
+export const GD_LISTS: readonly { name: string; fps: number; frames: number }[] = ['idle', 'walk', 'attack', 'die', 'swing', 'chargeWind', 'charge', 'chargeStop'].map((name) => ({ name, fps: GD_CLIPS[name].fps, frames: GD_CLIPS[name].frames }));
+/** His pool of light: the enemy's pink, a size up again, about his chest. */
+export const GD_AURA: Light = { x: BR_CANVAS.ax, y: BR_CANVAS.ay - 54, r: 70, color: '#ff3a78', a: 0.16 };
+/** Which troll: the green (false), his pack's leader (true), the red troll ('guard'). */
+export type Who = boolean | 'guard';
+const clipsOf = (who: Who): Record<string, BrClip> => (who === 'guard' ? GD_CLIPS : who ? CH_CLIPS : BR_CLIPS);
+
 /** Lay one picture over another where it has colour. */
 function over(dst: Px, src: Px): void {
   for (let i = 0; i < src.d.length; i += 4) {
@@ -50,8 +58,8 @@ const yawOf = (v: number): number => 45 + BR_SIDES[v].turn;
 const timeOf = (c: BrClip, i: number): number => (c.loop ? (i / c.fps) % c.long : Math.min(c.long, i / c.fps));
 
 /** One frame of him: list `which` frame `i`, from side `v` (BR_SIDES). His picture on his canvas, and its lights. */
-export function brPainted(which: string, i: number, v: number, chief = false): { px: Px; lights: Light[] } {
-  const c = (chief ? CH_CLIPS : BR_CLIPS)[which];
+export function brPainted(which: string, i: number, v: number, chief: Who = false): { px: Px; lights: Light[] } {
+  const c = clipsOf(chief)[which];
   const t = timeOf(c, i);
   const yaw = yawOf(v);
   const Q = poseAt(c, t);
@@ -150,7 +158,7 @@ function landOf(c: BrClip, t: number): V3 | null {
 }
 
 /** The same frame as the game holds a figure (cropped, its floor point kept; its pool of light behind it). */
-export function brSprite(which: string, i: number, v: number, chief = false): Sprite {
+export function brSprite(which: string, i: number, v: number, chief: Who = false): Sprite {
   const f = brPainted(which, i, v, chief);
-  return toSprite({ px: f.px, lights: f.lights }, chief ? CH_AURA : BR_AURA, BR_CANVAS.ax, BR_CANVAS.ay);
+  return toSprite({ px: f.px, lights: f.lights }, chief === 'guard' ? GD_AURA : chief ? CH_AURA : BR_AURA, BR_CANVAS.ax, BR_CANVAS.ay);
 }

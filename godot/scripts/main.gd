@@ -5548,6 +5548,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_bannerman.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE RED TROLL REDRAWN, behind act1/brute2.gd GUARDIAN_REDRAW: check_guardian2.gd)
+	if _arg("only") == "guardian2":
+		await load("res://scripts/check_guardian2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
 	if _arg("only") == "brute2":
 		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)
