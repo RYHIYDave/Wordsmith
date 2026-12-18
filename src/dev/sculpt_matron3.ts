@@ -177,6 +177,8 @@ export interface MatronMore {
   wardPulse?: number;
   flare?: number;
   smoke?: V3[];
+  /** The censer turned on its chain (radians, about the chain; its spikes go round with it). */
+  spin?: number;
   /** How far her skirt's two halves are drawn together into one bell as her legs go wide (0 to 1). */
   bell?: number;
 }
@@ -717,7 +719,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   sc.cone(censer, 'censer', add(censerC, mul(cup, 2.2 * K)), add(censerC, mul(cup, 3.0 * K)), 0.75 * K, 0.4 * K, 0.3, { tag: 'finial' });
   sc.ell(chainM, 'chain', ringAt, [mul(cx, 0.9), mul(cy, 0.3), mul(cup, 0.9)], 0, { tag: 'ring' });
   for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4 + (more?.spin ?? 0);
     const dir = add(mul(cx, Math.cos(a)), mul(cy, Math.sin(a)));
     sc.cone(censer, 'censer', add(censerC, mul(dir, 2.4 * K)), add(censerC, mul(dir, 4.4 * K)), 0.8 * K, 0.08, 0.2, { tag: 'spike' });
   }

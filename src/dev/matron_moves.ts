@@ -402,7 +402,7 @@ export function swingOf(m: MMove): Swing {
 // ---------------------------------------------------------------------------------------------
 // What follows her
 
-export function moreAt(m: MMove, f: number): MatronMore {
+function moreBase(m: MMove, f: number): MatronMore {
   const L = LONG[m];
   const at = (k: number): number => (((f - k) % L) + L) % L;
   const sw = swingOf(m);
@@ -441,6 +441,74 @@ export function moreAt(m: MMove, f: number): MatronMore {
   };
 }
 
+// THE CENSER TURNS ON ITS CHAIN (18 Dec 2026): its four spikes round it were set square to her front, and as it swung
+// against her skirt in her stance a spike's point went into it (the ball itself bumping clear: the swing found it as a
+// ball). A censer hung on a chain turns on it: so at each frame it is turned, as little as will do and never fast, to
+// bring its spikes round off her. The swing itself is left as it was.
+const spins = new Map<MMove, number[]>();
+const DEG = Math.PI / 180;
+function spinOf(m: MMove): number[] {
+  const got = spins.get(m);
+  if (got) return got;
+  const L = LONG[m];
+  const K = 1.4;
+  const frames = Array.from({ length: L }, (_, f) => {
+    const fig = sculptMatron('WB', 0, bonesAt(m, f), moreBase(m, f));
+    const ball = fig.sc.prims.find((p) => p.piece === 'censer' && p.tag === 'body') as unknown as { c: V3; axes: [V3, V3, V3] };
+    const solids = fig.sc.prims.filter((p) => !p.carve && (BODY.has(p.piece) || ((p.piece === 'armL' || p.piece === 'armR') && !HANDS.has(p.tag ?? ''))));
+    return { c: ball.c, cx: norm(ball.axes[0]), cy: norm(ball.axes[1]), solids };
+  });
+  const clear = (f: number, phi: number): number => {
+    const { c, cx, cy, solids } = frames[f];
+    let d = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4 + phi;
+      const way = add(mul(cx, Math.cos(a)), mul(cy, Math.sin(a)));
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const q = add(c, mul(way, (2.4 + 2.0 * t) * K));
+        const r = 0.8 * K * (1 - t) + 0.08 * t;
+        for (const p of solids) d = Math.min(d, primDist(p, q) - r);
+      }
+    }
+    return d;
+  };
+  // (from its first setting, frame by frame round the loop three times, each frame's turn found near the last's: as clear as
+  // it can be up to a hair more than touching, turned as little as will do; the last time round kept)
+  const STEP = 1.5 * DEG;
+  let ph = 0;
+  let out: number[] = [];
+  for (let lp = 0; lp < 3; lp++) {
+    out = [];
+    for (let f = 0; f < L; f++) {
+      let best = -Infinity;
+      let pick = ph;
+      for (let k = -6; k <= 6; k++) {
+        const phi = ph + k * STEP;
+        const home = Math.abs(((((phi / DEG) % 90) + 135) % 90) - 45);
+        const score = Math.min(clear(f, phi), 0.4) - 0.01 * Math.abs(k) - 0.0015 * home;
+        if (score > best) {
+          best = score;
+          pick = phi;
+        }
+      }
+      ph = pick;
+      out.push(ph);
+    }
+  }
+  // (the join: the turn at the loop's end brought round to its start, a quarter turn being the same censer)
+  const q = 90 * DEG;
+  const miss = ph - out[0] - Math.round((ph - out[0]) / q) * q;
+  const spin = out.map((v, f) => v - (miss * f) / L);
+  spins.set(m, spin);
+  return spin;
+}
+
+/** All that moves over her bones at a frame of a move. */
+export function moreAt(m: MMove, f: number): MatronMore {
+  const L = LONG[m];
+  return { ...moreBase(m, f), spin: spinOf(m)[(((f % L) + L) % L)] };
+}
+
 /** Her sculpted at a frame of a move, truly turned by `turn` (90: from behind). */
 export function matronAt(m: MMove, f: number, turn = 0): MatronFigure {
   return sculptMatron('WB', turn, bonesAt(m, f), moreAt(m, f));
@@ -459,6 +527,7 @@ export function clearOf(fig: MatronFigure, pts: V3[], which: (p: Prim) => boolea
   return best;
 }
 const BODY = new Set(['torso', 'hips', 'legL', 'legR', 'skirtBack', 'head', 'veil']);
+const HANDS = new Set(['fore', 'foreBulge', 'wrist', 'wrap', 'fist', 'fingers', 'knuckle', 'thumb', 'palm', 'finger']);
 
 export interface MCheck {
   move: MMove;
