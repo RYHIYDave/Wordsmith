@@ -1,4 +1,4 @@
-FAILS at 087c1117e: 3 faults
+FAILS at 48d8c54db: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -229,3 +229,34 @@ unchanged. The tap made again here and its hands looked at at six times (frames 
 
 Fault 5 still fails (1 and 4; 3 where the fist is covered). Faults 6 and 7 stand, not blocking the tap. Nothing newly broken.
 Close-up: spellslinger/087c_hands_x6_tap6-14-27.png.
+
+## 48d8c54db (the maker's branch, next commit): the tap's hands by the clearer ruling (A to D), and the films' words
+
+THE TAP DOES NOT YET PASS: its hands fail ruling A (too big: wider than his own face, and over twice life). Everything else in the
+tap passes (as at a0516d00e), and the words now pass.
+
+How checked: the tap made again here from the branch's script (47 frames, both views). Every patch of his skin colours measured by
+script in every frame (its width and height in game pixels); the face facing you measures 8 to 9 across and 5 to 6 down. Close-ups
+at eight times of tap 12, 26 and 30 facing you and 16, 22 and 35 from behind; the two tap films' words read at frame 30.
+
+**A, how big: FAIL.** The ruling: a fist up to about twice life, as the Brawler's (about 7 by 8 on a figure 66 tall), "no bigger",
+and "never read as a mitt: no wider than the hero's own face".
+- Facing you, the right fist at the level and in the kick, frames 27 to 41: 13 to 14 pixels across by 9 to 11 down, half again as
+  wide as his face (8 to 9). At eight times (tap 30) it is a broad pink mitt beside his face.
+- Facing you, the left fist at the level and in the kick, frames 12 to 24: 10 to 12 across by 8 to 11 down, wider than his face.
+- Facing you at the hips, frames 1 to 11 and 42 to 47: each fist 5 to 8 across but 12 to 14 down, near twice the Brawler's 8.
+- From behind, where seen whole: 9 to 13 across in frames 9 to 17 and 27 to 31.
+- Where he is smallest the maker's turned wrists did bring every whole fist to at least 4 by 5 (my measure agrees: the smallest
+  whole fists, from behind at the hip, are 4 by 9). So the lower bound passes; the upper does not.
+
+**B, part-covered hands: PASS** (looked): what shows of the left fist behind the right or his body is a corner or an edge, not a dot.
+**C, the marks: PASS where the fist is seen whole at eight times** (knuckle row, crease, a lighter thumb, the cuff), though on the
+broad fists facing you (tap 27 to 41) the knuckle row is faint on so much flat pink, which is part of why they read as mitts.
+**D, the handle in and out from the side: PASS** (looked: tap 16, 22, 35 from behind; tap 12 facing you).
+
+**The words: PASS.** spellslinger_tap.gif reads "The Spellslinger: TAP, a spell-shot from each wand in turn" / "one tap, one shot:
+drawn from the hip, fired, kicked back; left wand, then right"; spellslinger_tap_game.gif reads "The Spellslinger: TAP" and "the
+game's size on floor 1, shown 3x; the Brawler on the left". Nothing stale ("thrown ... like a cross" is gone), no sketch number.
+
+So at 48d8c54db: fault 5 (hands) fails only on A, in the frames above; faults 6 and 7 stand as notes for his eight sides.
+Close-ups: spellslinger/48d8_hands_x8_mitts.png; words: spellslinger/48d8_tap_films_words_f30.png.
