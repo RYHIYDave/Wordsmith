@@ -10,19 +10,49 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from heroes6_idle_film import floor_tiles, frames, big_views, game_views, save_gif  # noqa: E402
+from PIL import Image  # noqa: E402
+
+# the streak's and the straw burst's own paint: kept at full strength over the faint straw man
+FULL = {(0x22, 0xD0, 0xE0), (0xB8, 0xFF, 0xF8), (0xB4, 0x9C, 0x60), (0xD6, 0xC4, 0x8A)}
+
+
+def faint(bare, full, k=0.4):
+    """The front panel's film device: the straw man laid over him at about a third of its strength (0.4), so he, his shield and his blade
+    show through it; the streak and the straw burst at full strength. (The game draws the straw man whole: this is the film's.)"""
+    b = bare.convert("RGBA")
+    f = full.convert("RGBA")
+    out = b.copy()
+    pb, pf, po = b.load(), f.load(), out.load()
+    for y in range(b.height):
+        for x in range(b.width):
+            cb, cf = pb[x, y], pf[x, y]
+            if cb == cf:
+                continue
+            if cb[3] and cb[:3] in FULL:
+                continue
+            if cb[3] == 0:
+                po[x, y] = (cf[0], cf[1], cf[2], round(cf[3] * k))
+            else:
+                po[x, y] = tuple(round(cb[i] * (1 - k) + cf[i] * k) for i in range(3)) + (255,)
+    return out
+
+
+FRONT_LABEL = "from in front (the straw man drawn faint\nso you can see the blow)"
+GAME_HEAD = "The Gladiator: TAP"
+GAME_SUB = "the game's size on floor 1, and twice as big; the Brawler on the left"
 
 
 def main():
     src, out, name, head, sub = sys.argv[1:6]
     os.makedirs(out, exist_ok=True)
     tiles, period = floor_tiles()
-    f = {k: frames(os.path.join(src, k)) for k in ("tap_front", "tap_back", "brawler_idle")}
+    f = {k: frames(os.path.join(src, k)) for k in ("tap_front", "tap_front_bare", "tap_back", "brawler_idle")}
     n = len(f["brawler_idle"])
     pad = lambda seq: seq + [seq[0]] * (n - len(seq))
-    front, back = pad(f["tap_front"]), pad(f["tap_back"])
-    save_gif(big_views(front, back, tiles, period, None, n, head=head, sub=sub), os.path.join(out, "%s_tap.gif" % name))
-    save_gif(game_views(front, f["brawler_idle"], tiles, period, None, n, head="TAP, at the game's own size",
-                        sub="Beside the Brawler's own stance (he has no straw man), on floor 1."), os.path.join(out, "%s_tap_game.gif" % name))
+    seen = [faint(b, w) for b, w in zip(f["tap_front_bare"], f["tap_front"])]
+    front, back = pad(seen), pad(f["tap_back"])
+    save_gif(big_views(front, back, tiles, period, None, n, head=head, sub=sub, front_label=FRONT_LABEL), os.path.join(out, "%s_tap.gif" % name))
+    save_gif(game_views(front, f["brawler_idle"], tiles, period, None, n, head=GAME_HEAD, sub=GAME_SUB), os.path.join(out, "%s_tap_game.gif" % name))
 
 
 if __name__ == "__main__":

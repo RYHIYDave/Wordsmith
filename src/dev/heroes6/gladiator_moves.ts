@@ -579,7 +579,7 @@ const tapKeys = (): GKey[] => {
     // held at full reach in the straw, the body still settling forward onto the front foot
     { f: 13, q: { ...reach(1.08), pz: S.pz - 3.3 }, e: 'out' },
     // the blade ripped back out of the straw, his weight back off the front foot
-    { f: 17, q: { ...coil, ...shieldUp, lfx: S.lfx + 10 * F, lfy: S.lfy + 10 * L, lfz: 0, px: S.px + 2.4 * F, py: S.py + 2.4 * L, pz: S.pz - 1.2, wrist: -10, cock: 40, faceUp: S.faceUp + 2, hunch: 1 }, e: 'lin' },
+    { f: 17, q: { ...coil, ...shieldUp, lhz: S.lhz + 14, lhx: S.lhx + 6, le: (S.le ?? 0) - 14, lfx: S.lfx + 10 * F, lfy: S.lfy + 10 * L, lfz: 0, px: S.px + 2.4 * F, py: S.py + 2.4 * L, pz: S.pz - 1.2, wrist: -10, cock: 40, faceUp: S.faceUp + 2, hunch: 1 }, e: 'lin' },
     // the showman: the wrist rolled over and back, the chin lifted to the crowd, a light step back
     { f: 22, q: { lfx: S.lfx + 7 * F, lfy: S.lfy + 7 * L, lfz: 1.8, px: S.px + 1.2 * F, py: S.py + 1.2 * L, wrist: -60, cock: 20, faceUp: S.faceUp + 12, faceTurn: S.faceTurn - 14, rhz: S.rhz + 3, rhx: S.rhx + 2 }, e: 'io' },
     { f: 26, q: { lfx: S.lfx + 2 * F, lfy: S.lfy + 2 * L, lfz: 1.4, px: S.px + 0.3 * F, wrist: 20, cock: 10, faceUp: S.faceUp + 10, faceTurn: S.faceTurn - 10, rhz: S.rhz + 1.5 }, e: 'io' },
@@ -661,9 +661,10 @@ export function gladiatorAt(m: GMove, f: number, turn = 0): CrestFigure {
  * comes up, the light caught on the gladius's point: a glint of the friend's cyan (his rulebook's Colour 3: cyan is his side's;
  * the shield's red is paint and never glows), flashed the frame the blade stands and dying over the two after.
  */
-export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView = 'front'): Drawn {
+export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView = 'front', straw = true): Drawn {
   const fig = gladiatorAt(m, f, turn);
-  if (m === 'tap') addStrawMan(fig, f);
+  // (straw false: the tap without its straw man, for the film's front panel, where the straw man is laid over him faint)
+  if (m === 'tap' && straw) addStrawMan(fig, f);
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
   if (m === 'tap' && f === TAP_HIT) streak(d, fig);
   if (m === 'tap' && f >= TAP_HIT && f <= TAP_HIT + 7) burst(d, fig, f - TAP_HIT);

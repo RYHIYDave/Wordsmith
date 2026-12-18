@@ -38,6 +38,8 @@ for (const m of ['idle', 'run', 'tap'] as GMove[]) {
     save(`${m}_front`, `f${pad(f)}.png`, paintGladiatorAt(m, f, 0).px);
     save(`${m}_back`, `f${pad(f)}.png`, paintGladiatorAt(m, f, 90).px);
   }
+  // (the tap from in front without its straw man: the film lays the straw man over him faint, so the blow is seen)
+  if (m === 'tap') for (let f = 0; f < LONG[m]; f++) save('tap_front_bare', `f${pad(f)}.png`, paintGladiatorAt(m, f, 0, 'front', false).px);
   console.log(`${m}: ${LONG[m]} frames, both views, ${Date.now() - t0} ms`);
 }
 if (want('brawler')) {

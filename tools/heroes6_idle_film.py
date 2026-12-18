@@ -148,7 +148,7 @@ def title(c, text, sub, w):
     return y + 6
 
 
-def big_views(front, back, tiles, period, go, n, big=4, head="", sub=""):
+def big_views(front, back, tiles, period, go, n, big=4, head="", sub="", front_label="from in front"):
     """His two views side by side, each on its own floor (the floor going back under him if he runs), `big` times as big."""
     W, H, FY = 200, 150, 118
     # (the box round him over every frame, in the panel's pixels)
@@ -167,7 +167,7 @@ def big_views(front, back, tiles, period, go, n, big=4, head="", sub=""):
     top = title(probe, head, sub, cw)
     out = []
     for i in range(n):
-        c = Image.new("RGBA", (cw, top + bh * big + 26), PANEL + (255,))
+        c = Image.new("RGBA", (cw, top + bh * big + (44 if "\n" in front_label else 26)), PANEL + (255,))
         title(c, head, sub, cw)
         x = 14
         for v, (seq, bx) in enumerate(((front, boxes[0]), (back, boxes[1]))):
@@ -178,7 +178,7 @@ def big_views(front, back, tiles, period, go, n, big=4, head="", sub=""):
                 p = at(fig)
             crop = p.crop(bx)
             c.alpha_composite(crop.resize((crop.width * big, crop.height * big), Image.NEAREST), (x, top))
-            ImageDraw.Draw(c).text((x, top + bh * big + 6), "from in front" if v == 0 else "from behind", font=ImageFont.truetype(FONT, 13), fill=(150, 146, 172))
+            ImageDraw.Draw(c).text((x, top + bh * big + 6), front_label if v == 0 else "from behind", font=ImageFont.truetype(FONT, 13), fill=(150, 146, 172))
             x += bw[v] * big + 14
         out.append(c)
     return out
