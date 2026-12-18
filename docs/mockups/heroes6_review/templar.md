@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**FAILS at 90a00827: 3 faults**
+**PASSES EVERY RULE at 1c896768** (the maker's mend, `design/heroes6-templar-boots`). As last drawn, at 90a00827, she failed with 3 faults: see below. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -52,3 +52,21 @@ and 21.
 Close-up: `templar/walk_from_behind_boot_through_skirt.png` (frames 5, 21).
 
 The standing film has no boot fault: the maker measured 0 of 90, and I saw none.
+
+## 1c896768 (the maker's mend, `design/heroes6-templar-boots`)
+
+The skirt is now carried on her shin from the knee down, so it lifts and swings with each leg. I painted every frame
+again with her film tool at this commit (standing 90, walking 32, running 18, front and back) and looked at every
+frame of the walk and run from both sides at 4× to 6×.
+
+- **Fault 1 (run, from behind): mended.** The boot kicked up behind now shows only below the hem, in every frame.
+  Close-up: `templar/1c896768_run_from_behind.png` (frames 0, 2, 15, 16: the same frames as before).
+- **Fault 2 (run, from in front): mended.** In frames 7 and 8 the skirt now covers the shin, and the boot shows below it.
+  Close-up: `templar/1c896768_run_from_front.png` (frames 6, 7, 8, 14).
+- **Fault 3 (walk, from behind): mended.** No boot pixels on the back of the skirt above the hem in frames 4–6 or 20–22.
+  Close-up: `templar/1c896768_walk_from_behind.png` (frames 5, 21).
+- **Measured:** her maker's tool (`tools/heroes6_templar_clip.ts`), run by me at this commit: "idle: 0 of 90 frames a
+  boot out through the skirt … walk: 0 of 32 … run: 0 of 18 … the most -0.05".
+- **Nothing new broke** that a rule names. Her own checks (`checks.txt`) still all pass at this commit. One note, not a
+  fault: in the run from in front (frames 13–16) the skirt, now wrapped round each shin, splits into two legs and
+  reads more like wide trousers than a skirt.
