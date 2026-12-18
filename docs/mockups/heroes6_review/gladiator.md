@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**FAILS at 397768dd: 3 faults, all in his tap** (his maker fails two of them himself). His stance and run pass every rule they can show, unchanged since bb0ece6b.
+**FAILS at 2c826bce: 2 faults, both in his tap**: no smear at the strike (my judgment), and a loose pixel of his shield hand in frames 15-16 (his maker's, by the dispatcher's ruling B). His stance and run pass every rule they can show, unchanged since bb0ece6b.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -202,3 +202,18 @@ his body; shield 2.82 from it; feet 0.31). The strike frame is the only fast one
   the ruling on hands; about 30 px, seen in part on the grip). I agree from the close-up.
 Close-ups: `gladiator/397768dd_tap_front.png` and `gladiator/397768dd_tap_back.png` (frames 6, 8, 9, 10, 11, 12, 14,
 17).
+
+## 2c826bce (the dispatcher's decisions on the tap)
+
+His sculpt and moves are unchanged since 397768dd (only the film tool changed), so the frames are the same as I
+checked there.
+- **Fault 2 at 397768dd (from in front, the straw man hides the blow): SETTLED by the dispatcher's decision.** The
+  straw man is drawn faint in the films' front panel only (a film device; the game draws it whole). Through it the
+  arm at full reach, the blade in the straw chest, the streak and the burst show.
+- **Fault 3 (the shield hand from behind): MENDED by ruling B** (one joined patch of 3 px or more on the grip): from
+  behind 32, 29, 31, 30, 10 px (frames 10-14), by his maker's measure.
+- **New by ruling B, his maker's own FAIL: from in front, frames 15 and 16, the shield hand shows a loose pixel**
+  (patches 8+1 and 7+2). Counted.
+- **Fault 1 (no smear or after-images at the strike): STILL FAILS, by my eye.** The frames are unchanged. The single
+  cyan streak his maker drew does not read to me as the smear and after-images Movement 9 asks for. It is the
+  dispatcher's call whether one streak is enough.

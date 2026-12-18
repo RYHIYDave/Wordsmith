@@ -193,3 +193,8 @@ new still from behind (`docs/mockups/heroes6_idles/cannoneer/cannoneer_powerlift
 3× and 6×), **his near arm now starts at a lit shoulder at the outer edge of his back. Fault 1 reads as mended in the
 still.** His right hand from behind (fault 2) can only be judged in films. There are none for this build yet, so
 "not in this film".
+
+## cf12f801, f5425948 (the massive build: his face; stills)
+
+Stills of his new build's face, from in front and from behind. Still no films, so the moving rules are "not in this
+film". His films' verdict stays as at 502687c3, from behind; the still from behind reads right.

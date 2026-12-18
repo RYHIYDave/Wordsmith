@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**PASSES EVERY RULE at 7e6a9388** that a stance, walk and run can show (no attack yet). Her last fault, the open hand too small from in front, is mended by measure. At a768b3e2: 1 fault. Earlier faults, and the faults I missed, are below.
+**PASSES EVERY RULE at 9d198df2** (and at 7e6a9388) that a stance, walk and run can show (no attack yet). Her last fault, the open hand too small from in front, is mended by measure. At a768b3e2: 1 fault. Earlier faults, and the faults I missed, are below.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -192,3 +192,12 @@ Measured by me at this commit:
 - By eye, at 3×: every other walking frame from in front, and every running frame from behind. The ward is held at
   her side, the open hand seen, and nothing passes through. Her standing film at this commit I did not look at frame
   by frame; it passes by the measures.
+
+## 9d198df2 (her fist from behind shows its skin; the ward clear of her head from behind, measured)
+
+Measured by me at this commit with her maker's tools:
+- pierce: every line 0 frames in;
+- hands: no hand under 4×4 px in any frame of any film, from either side;
+- the new ward tool: "from behind, the ward over or behind her head or veil in 0 of 90 … 0 of 32 … 0 of 18 frames".
+Not looked at frame by frame at this commit; only the hold and paint of her hands changed since 7e6a9388, which I
+looked at.
