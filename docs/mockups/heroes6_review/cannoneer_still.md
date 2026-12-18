@@ -1,3 +1,35 @@
+THE STILL FAILS at 499b7cc31: 1 fault
+
+## 499b7cc31 (after 93b41bf2b): neck, head and arms mended; legs under him; shorter
+
+What was checked: cannoneer_massive.png (each of the six at the game's own size beside the Brawler, at four times, and on the flat
+shapes) and closeups/massive_6x.png (the six at six times), each figure looked at alone. Judged with the owner's words (“Not
+scaled bigger.  Bigger, shaped like a power lifter.” / “Like not some weird giant, but a guy that looks like he carries barrels
+of gunpowder all day” / “Like just a massive dude”; and of f54259480 “The cannoneer is closer but still looks like a freak”) and
+Movement 11, held the natural way.
+
+**Now passes** (all six figures, unless named):
+- A man's neck, his head up on it; shoulders level; not hunched, not ape-armed (my two faults at f54259480: MENDED).
+- Legs under him at about hip width, both feet on one floor line, no straddle (Movement 11).
+- Fists at about mid-thigh: hands, blocky, not mitts, about his face's width.
+- His face, facing you and turned down-right: eyes, nose, moustache, beard, as readable as the Brawler's.
+- The shirt clean over his trunk to the belt, nothing through it.
+- Both carries natural: the gun up on his shoulder held under by the hand, the barrel by his head (facing you level, turned
+  pointing up and back as it rests); the gun hanging in one hand by his side, the arm only as far out as the gun needs to clear
+  his leg. Nothing turned to the eye.
+- Pixels 1, 4, 5; Colour 3; Heroes 2, 6, 7 (the two facings the same poses turned); same grain beside the Brawler.
+
+**The fault:**
+1. **Would a stranger say "a huge strong man"? Doubtful, so NO.** He now reads as a heavy man, but more fat and stout than strong:
+   the round belly is the biggest shape on him, pushed out over the belt, and his legs are very short under it (from the belt to
+   the floor about a third of his height, the boots short), so the whole reads as a barrel on stubs, a stout toy-like sailor,
+   rather than a power lifter's thick legs and big chest and back. Plainest on the flat shapes and facing you with no gun. All six
+   figures. (His maker's own count agrees he is only about an eighth wider than "as he was", not the fifth to a quarter asked.)
+
+Close-up: cannoneer/499b_six_figures_x6.png (his maker's six at six times: facing you, then turned down-right).
+
+The check of f54259480 is below.
+
 THE STILL FAILS at f54259480: 2 faults
 
 # The Cannoneer's still, "a massive man": the second check (review/heroes6-a)
