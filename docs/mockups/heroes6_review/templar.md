@@ -1,3 +1,4 @@
+THE TEMPLAR PASSES EVERY RULE at 88318d00d
 THE TEMPLAR FAILS at 863f3169a: 2 faults
 STANDING AND RUNNING FAIL at cb50135c8: 1 fault
 STANDING AND RUNNING FAIL at 411b40b4a: 2 faults
@@ -124,3 +125,38 @@ arms and sleeves; the rest is the same.
    - the walk 16 (2 px) and running 5 and 7 (1 and 2 px), the same at the ward's edge;
    - from behind, the walk 12 and 22 (1 px beside her censer fist);
    - running 4, 7 and 8 (a 1-px skin dot on her robe below her forearm).
+
+## 88318d00d (her sleeves from behind painted lighter; the loose skin dots painted over)
+
+How I looked: every frame of standing (90), the walk (32) and running (18), each view alone, cut from the maker's every-frame
+sheets, brought back to the game's pixels, and set beside 863f3169a (templar/8831/: n2_back_x1.png at the game's own size,
+n2_back_x3.png at three times, n2_back_game1x.png and n2_back_game2x.png for 16 frames from behind, 863f3169a then 88318d00d in each
+pair).
+
+What changed, measured against 863f3169a:
+- From in front, only 9 px: standing 47 and 48 (2 each), the walk 16 (2), running 5 (1) and 7 (2). These are the loose skin
+  pieces I named.
+- From behind, her sleeves are painted lighter.
+- Nothing else.
+
+### My two faults of 863f3169a
+
+1. **From behind, her censer forearm out of the side of her robe: MENDED.**
+   - At the game's own size and at twice, the sleeve over her upper arm is now a lighter slate than the robe and parts from it.
+   - Shoulder, sleeve, cuff, bare forearm, wrist band and fist read as one arm, standing 0, 17, 38, 41, 44, 47, 50, 70, the walk
+     0, 8, 16, 24 and running 0, 4, 9, 13 (and on the sheets in every frame).
+   - At the game's own size it is small, but the sleeve's lighter block is plain above the forearm.
+   - Her ward arm's sleeve is painted the same.
+   - From in front: unchanged.
+2. **Loose skin pieces of 1 or 2 px: MENDED.** Counted myself on the finished frames, all three moves, both views:
+   - none but her face's own small pieces: her lip and chin facing you, cut off by the line of her mouth, and her cheek beside the
+     veil from behind (standing 18, 19, 43) (n2_face_dots.png);
+   - every piece I named at 863f3169a is gone;
+   - no hand, wrist or face eaten, and no lump of cloth colour where skin should show (the 9 px changed from in front are each
+     the open hand's lone bit at the ward's edge, now ward or robe).
+
+### Everything else
+
+As I passed it at 863f3169a: from in front, no wing and nothing through anything; the ward elbow from behind reads as shoulder
+and sleeve; hands by the ruling; the ward from her open hand, the chain from her fist; only cyan glows; the same woman at the
+game's size.
