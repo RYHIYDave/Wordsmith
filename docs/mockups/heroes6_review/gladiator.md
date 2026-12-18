@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**PASSES EVERY RULE at bb0ece6b** (and at bc07c3f3, 562933a9) that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). One note, not counted: his fist is about five pixels, and its fingers read as creases. At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
+**PASSES EVERY RULE at bb0ece6b** (and at bc07c3f3, 562933a9) that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). His fists, a third bigger at bb0ece6b, meet the dispatcher's ruling on hands (7×7 px at the smallest). At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
