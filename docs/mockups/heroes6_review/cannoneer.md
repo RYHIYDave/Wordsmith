@@ -1,3 +1,4 @@
+THE CANNONEER PASSES EVERY RULE at b3ca72224
 THE CANNONEER PASSES EVERY RULE at 12d4a63a9
 THE CANNONEER STILL FAILS at 16dba5f2d: 1 fault
 THE BUILD PASSES EVERY RULE at 75ebe865c
@@ -94,3 +95,38 @@ figures at sixteen times (cannoneer/12d4/near_shoulder_x16.png).
   the edge's short dip where the shoulder's ball meets the slope to his neck, which reads as the shape of the shoulder, not a mark.
 - **The far shoulder, and both shoulders facing you: clean**: bare skin, the top's straps by his neck, the armholes as before.
 - Everything else as passed at 16dba5f2d.
+
+## b3ca72224 (his lower body: two legs under a short seat)
+
+How I looked: every figure of cannoneer_massive.png, before (12d4a63a9) and now, facing you, turned and from behind, beside the
+Brawler, brought back from its four times to the game's pixels and judged on my own crops at six to ten times (cannoneer/b3ca/:
+legs.png with lines at 50, 57, 60, 62 and 70% of his height; legs10.png; back8.png).
+
+### His lower body against a man's and the Brawler's
+
+- **Where his legs part.** I measured the first row from which the floor shows between his legs in the middle of the figure, down
+  to his feet. Facing you it is now at 56% of his height (it was 65% by the same measure); turned, 56% (was 66%). Measured the
+  same way, the Brawler's legs part at 65% facing you and 68% turned. So by my measure his legs now part above the Brawler's
+  share. (The maker's measure gives 61% and 61%, against 71 and 74 before.) His legs are now a good share of his height, a big
+  man's long heavy legs.
+- **The seat:** short, over two legs. Facing you and turned there are two heavy legs, each with its own outline, a lit crease at
+  the knee and a boot (legs10.png). They read as legs, not one block. The lit knee, the maker's doubt, reads as the lit fold
+  across the trouser knee above the boot top.
+- **His backside:** turned and from behind, his back runs straight down into the backs of his thighs. Nothing stands out behind
+  that line.
+- **His height:** unchanged, 83 and 85 (counted).
+- **Above the belt:** unchanged, by eye, in every figure.
+- **From behind** (back8.png): he stands staggered, seen side-on, so one leg stands before the other. The near leg is the lighter
+  one, the far leg the darker, with two boots. They read as two legs one behind the other, as a man so placed looks, not as one
+  block. His near arm hangs over his hip.
+- **Would the owner still say what he said?** I think not: the trousers are no wider at the hip than before, the seat is short,
+  and the legs part high. That is my look, not his word.
+
+### The clipping look, three views
+
+The tank top's armholes and back, the hem over the belt, the belt, the seat, the inner thighs, the trousers into the boots, and the
+hand on the gun: PASS in each view. From behind the bandana is a red cap over his head with no knot drawn, as in his other views:
+nothing through anything.
+
+The maker's note stands: his standing, walking and running films still show the old legs. They were not made again in this commit
+and are not judged here.
