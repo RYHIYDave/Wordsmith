@@ -1,3 +1,4 @@
+THE GLADIATOR FAILS at b47618b33: 1 fault
 THE GLADIATOR FAILS at 720ea69d6: 1 fault (corrected: I first wrote PASSES)
 
 ## 720ea69d6, corrected
@@ -126,3 +127,46 @@ frames (front.png, hold_front.png). The tap's drawn-back arm in f3 to f20 is no 
 ### At the game's own size
 
 From in front and from behind, standing, running, the tap and the hold read at a glance: his back bare, the arm at his side.
+
+## b47618b33 (standing: the in-betweens down from the salute, the low rest and the rise to the guard)
+
+Judged by eye, as the dispatcher ruled; the elbow measure in the maker's first line was not used.
+
+What I cut and looked at:
+- Every standing frame, each view alone, from the maker's sheets at the game's pixels:
+  - f30 to f73 at three times, both views (b476_back_30, b476_back_52, b476_front_30, b476_front_52.png);
+  - f0 to f29 and f74 to f89, every third frame, at twice (b476_back_rest, b476_front_rest.png);
+  - close-ups at six to seven times, from behind: f33 to f38 (b476_back_down8.png; 720ea69d6 in b476_back_down_old.png) and
+    f46, 56, 58, 60, 62, 64 (b476_back_rise8.png).
+- Running, the tap and the hold, compared pixel for pixel with 720ea69d6, both views, every frame.
+
+Pixel for pixel against 720ea69d6: running, the tap and the hold are unchanged in both views (0 px in every frame). In standing,
+only f34 to f44 and f54 to f72 changed, in both views.
+
+### From behind
+
+- **f38 to f55, the low rest:** the arm hangs straight down at his side, the sleeve at the right edge of his outline, the sword hand
+  a little back by his hip and the blade out behind. It reads natural: a man resting his sword arm. PASS.
+- **f56 to f66, the rise to the guard:** the upper arm hangs down under the shoulder, and the forearm comes up and forward to the fist
+  at his right side. No V; the elbow is never over the middle of his back. PASS.
+- **f36 and f37:** the arm comes down at his right side, and the blade sweeps out low to his right. PASS.
+- **f34 and f35: FAIL** (the fault). The sword is brought down from the salute behind his head. The banded forearm crosses the
+  upper middle of his back from an elbow by his spine, at shoulder-blade height, up to the fist at his right, and the blade lies
+  across the back of his helmet and crest. It reads as an arm bent behind him. At 720ea69d6 the same frames had the arm up at his
+  right side (b476_back_down_old.png). Doubtful, so counted.
+- **The rest of the 90 frames:** as at 720ea69d6, unchanged, the guard frames passed there.
+
+### From in front
+
+- No wing in any frame. The elbow is low at his side through the rest and the rise.
+- f37 to f39 is the sweep out and down, the arm straight out low to his right on the way to the rest. It reads as a flourish.
+- f33 to f35, the blade passes before his helmet's face as the sword comes down from the salute: a salute. PASS.
+
+### The clipping look on the changed frames (f34 to f44, f54 to f72), both views
+
+Nothing passes through anything but what fault 1 names; the sleeve has its own edge against his body; the shield and helm are clear.
+
+### The fault
+
+1. Standing, from behind, f34 and f35: the sword arm crosses the upper middle of his back, the elbow by his spine, the blade laid
+   over the back of his helmet: an arm bent behind his head.
