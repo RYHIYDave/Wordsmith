@@ -7,6 +7,52 @@
 Films checked: **standing** (78 frames), **the glide** (walking, 30), **running** (14) and **the TAP** (47, two shots, left
 then right). The reload, fan, roll, being hit and falling stay out of the folder: one move first.
 
+## His word of 18 Dec on the first shot: “His arms are clipping through his smock.  Easy catch you should’ve made”
+
+**What was wrong.** Behind him at the shots (frames 11, 12, 13, 26, 27) and through each kick, the shooting arm's blue sleeve was
+drawn across the face of his pale shoulder mantle, out of the middle of the cloth. Facing you, the arm crossed the mantle's
+front edge the same way. The mantle was a stiff cone hung from his neck over his upper arms. It did not lift with an arm, so a
+lifted arm went through it.
+
+**What I did: the mantle is cut to a short YOKE** (`MANTLE_YOKE` in `spellslinger_idle.ts`: 3.6 below his neck, to the points
+of his shoulders). His arms are free below it: a lifted arm comes out from under its edge at the shoulder point and never
+crosses its face. I chose the yoke over a mantle that lifts with each arm. A stiff hung cloth over arms that fly up to shoot
+would need cloth bent round each arm in every frame, and a yoke reads clean at the game's size. His look is otherwise kept: the
+same pale cloth, its cyan hem and runes, its clasp, the bone wands and the forward rest pose.
+
+The long coat: its sleeves are his arms' covering, with the cuff at the wrist. Its front edges, skirts, belt and holsters were
+looked at against his arms, hands and wands in every frame (below).
+
+The yoke is drawn by the same `duelist` as the standing, glide and run films. Those films were not remade here (only the tap
+is in this job), so their pictures still show the long mantle.
+
+### The clipping look (`clipping_8x.png`, by eye, 8x)
+
+Crops at eight times, facing you and from behind, at frames 1 (rest), 7 (the draw), 11, 12, 13, 26, 27 (the shots), 17 and 32
+(the top of each kick) and 41 (the return). Three regions each:
+- the shoulders under the yoke, and the arms where they leave it;
+- the elbows against the coat, and the hands and wands against the coat, hat and beard;
+- the coat's front edges at his legs, and the holsters.
+
+Under each crop, the three questions: (1) does anything pass through anything? (2) does the cloth follow the body and the limb
+come out of a real opening or from under a hem? (3) is any sleeve or skin inside cloth, any cloth on a limb it does not cover,
+any stray corner?
+
+| Region | Places (10 frames × 2 views) | Pass |
+| --- | --- | --- |
+| Shoulders under the yoke; arms where they leave it | 20 | 20 |
+| Elbows against the coat; hands and wands against coat, hat, beard | 20 | 20 |
+| Coat front edges at his legs; the holsters | 20 | 20 |
+
+Then all 47 frames, both views, at 3x (`review_tap.png`), for the same three questions: I went through every one and found no
+arm, hand or wand through the yoke, the coat, the hat or the beard.
+
+Measured again on every frame: 0 half, pink, gold or black pixels; no piece of a hand under 3 joined pixels (45 loose pixels
+painted over); the rest line within 4.3 degrees.
+
+Remade: `spellslinger_tap.gif`, `spellslinger_tap_game.gif`, `spellslinger_tap_frames.png`, `review_tap.png`,
+`hands_8x_tap.png` (both fists, frames 1, 11, 13 and 26, both views, 8x) and `clipping_8x.png` (new).
+
 ## The tap, a revolver's shot (`tap3At`)
 
 - **READY:** the wands low at his hips.
@@ -150,7 +196,7 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
 | Heroes 1, a body of his own; head a third bigger | PASS | PASS | PASS | PASS | Looked at, and beside the Brawler at the game's size. |
 | Heroes 2, bold shapes | PASS | PASS | PASS | PASS | Looked at. |
 | Heroes 5, cloth moves and settles | PASS | PASS | PASS | PASS | Looked at: the coat's tails sway with the step, stream in the run, are thrown forward by the shot and flung back by the kick. |
-| Heroes 6, clean bodies | PASS | PASS | PASS (mended) | PASS | Measured, every frame: 0 clips. Looked at. Mended: running, from behind, frames 6 to 8, the arm that swung back lay along the coat and did not read (the second checker's fault 3); it now swings back past his hip, clear of the coat. |
+| Heroes 6, clean bodies | PASS | PASS | PASS (mended) | PASS (re-judged by eye, 18 Dec, after his word on the smock: the mantle cut as a yoke; see the clipping look) | Measured, every frame: 0 clips. Looked at. Mended: running, from behind, frames 6 to 8, the arm that swung back lay along the coat and did not read (the second checker's fault 3); it now swings back past his hip, clear of the coat. |
 | Heroes 7, truly turned | PASS | PASS | PASS | PASS | The second checker's faults 1 and 2, answered below: `turntable_stand_glide.png`. |
 | Movement 1, weight | not an attack | PASS | PASS | PASS | Looked at. The tap: he sinks 2.6 units and turns side-on 44 degrees on the draw; the recoil rocks him back and drives his heel down. |
 | Movement 3, wind-up and follow-through | not an attack | not an attack | not an attack | PASS | Looked at: the draw is frames 1 to 10, the strike 11, the recoil 11 to 20 and home 20 to 30 (the left shot); the right shot draws from 16, strikes at 26 and is home at 47. |
@@ -230,7 +276,7 @@ frames (12, 18, 19, 20, 25, 38, 43, 44) it is 4 by 4 or 4 by 3, short of 4 by 5.
 the line to the straw man) leaves 3 such frames; it was not done, because his ask was forward at the straw man. It is left
 for the dispatcher.
 
-## His word of 18 Dec, 13:15: “I think you put things at weird angles so that the player will be able to see them clearly but it's not natural.”
+## His word of 18 Dec, 12:51 (by an earlier note 13:15, wrong): “I think you put things at weird angles so that the player will be able to see them clearly but it's not natural.”
 
 - **Mended:** at rest (the first and last frames, and the frames easing into and out of them), both arms now hold their wands
   as a real man holds a pistol ready:

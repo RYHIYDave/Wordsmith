@@ -905,6 +905,8 @@ function floater(c: Ctx, at: V3, face: V3, up: V3, w: number, h: number, ramp: R
   c.sc.box(pm, piece, at, [mul(side, w), mul(norm(cross(face, side)), h), mul(face, 0.18)], 0.08, 0.0, { tag: kind });
 }
 
+/** THE MANTLE AS A YOKE (the gunslinger's): how far below his neck it ends, and how wide (shares of his shoulders' half). */
+const MANTLE_YOKE = { on: true, len: 3.6, reach: 1.02 };
 /** A short mantle over the shoulders (to `len` below the neck), its hem trimmed with a line of cyan light if `trim`. */
 function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open = 2.6, stars = false): void {
   const { s } = c.w;
@@ -914,12 +916,18 @@ function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open 
   const foot = add(top, mul(c.u, -len));
   const hemZ = foot[2];
   const mm = c.mat(ramp, both(
-    (h) => (trim && h.p[2] < hemZ + 1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null),
+    (h) => (trim && h.p[2] < (MANTLE_YOKE.on && len > MANTLE_YOKE.len ? add(top, mul(c.u, -MANTLE_YOKE.len))[2] : hemZ) + 1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null),
     runes > 0 ? (h) => (runeAt(h.x, h.y, runes, 3) ? CYAN[3] : null) : () => null,
     stars ? (h) => ((h.x * 7 + h.y * 11) % 23 === 0 ? CYAN[4] : (h.x * 5 + h.y * 3) % 19 === 0 ? CYAN[2] : null) : () => null,
     (h) => ((h.x + Math.floor(h.y / 2)) % 6 === 0 ? shadeOf(ramp, h.tone - 1) : null),
   ));
-  c.sc.cone(mm, 'mantle', top, foot, c.B.shoulderHalf * 0.7 + 1.4, c.B.shoulderHalf + 3.4, 1.0, { tag: 'mantle', cuts: [{ n: DOWN, o: -(hemZ + 0.3) }] });
+  // (cut as a YOKE, MANTLE_YOKE: it ends at the points of his shoulders, his arms free below it, so a lifted arm comes out from
+  // under its edge and never through its face; his word of 18 Dec: “His arms are clipping through his smock.  Easy catch you
+  // should’ve made”)
+  const yk = MANTLE_YOKE.on && len > MANTLE_YOKE.len;
+  const foot2 = yk ? add(top, mul(c.u, -MANTLE_YOKE.len)) : foot;
+  const hemZ2 = foot2[2];
+  c.sc.cone(mm, 'mantle', top, foot2, c.B.shoulderHalf * 0.7 + 1.4, yk ? c.B.shoulderHalf * MANTLE_YOKE.reach : c.B.shoulderHalf + 3.4, 1.0, { tag: 'mantle', cuts: [{ n: DOWN, o: -(hemZ2 + 0.3) }] });
   if (open > 0) {
     // open down the front from the clasp, so it reads as a mantle and not a coat
     const vAt = add(top, add(mul(c.u, -len * 0.75), mul(c.f, ribs.h[0] + 2.0)));
