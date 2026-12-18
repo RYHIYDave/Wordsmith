@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**FAILS at 502687c3: 2 faults, both from behind** (his maker's newest, which fails them himself): his arms read as coming out of his back and his head, and his right hand is hidden. From in front he passes. At 3adb3f5b I passed him, wrongly: the same fault was there, and I had first reported it and then withdrawn it. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 missed two, and the fault I then withdrew was reinstated at 502687c3).
+**FAILS at 502687c3: 2 faults, both from behind** (665c80ba, a new massive build, is one still picture, not films: see the last section) (his maker's newest, which fails them himself): his arms read as coming out of his back and his head, and his right hand is hidden. From in front he passes. At 3adb3f5b I passed him, wrongly: the same fault was there, and I had first reported it and then withdrawn it. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 missed two, and the fault I then withdrew was reinstated at 502687c3).
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -176,3 +176,11 @@ The arm is not inside the shirt by any measure, but it reads as if it were, and 
   maker's measure and by my look at the films.
 - His maker says it needs a new carry from behind ("turned 135 degrees it reads right"). The size is the owner's pick
   (A, B or C, `cannoneer_sizes.png` on his branch); the films stay at 1.45 until then.
+
+## f02e41da, 901ebb5e, 665c80ba (a power lifter's build: one still picture, no films)
+
+This is a new, massive build to the owner's reference, shown as a still from in front and from behind. There are no
+films yet ("until his yes"), so the moving rules are not in it. In the still from behind, **his near arm still comes
+out of the middle of his back** (fault 1 of 502687c3). His maker says the carry is not changed yet ("it is for the
+films").
+Close-up: `cannoneer/665c80ba_still_arm_from_behind.png`, his maker's own 6× still, front and back.

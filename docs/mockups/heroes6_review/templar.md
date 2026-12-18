@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**FAILS at e035c939: 2 faults, both her hands** (by the dispatcher's ruling on hands at a hero's size; her maker fails them herself). Every other rule passes. At ba137f93 I passed her; that was before the ruling on hands.
+**FAILS at a768b3e2: 1 fault**: her open hand, from in front, is too small to read beside the ward in the walk and the run (the dispatcher's ruling on hands). Her fist is mended, and so is the ward from behind. At e035c939: 2 faults (her hands). I also missed a fault at every earlier commit: from behind, the ward stood on her head like a fin (see the last section).
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -155,3 +155,26 @@ at 8×, and I agree.
   open hand).
 - Everything else, measured again by her maker on this commit: boots 0, every pierce line 0, pixels crisp, her checks
   pass. I did not re-run those tools at this commit, since only the hands' paint changed.
+
+## d8d2f020 and a768b3e2 (her fist a third bigger; her ward arm carried out to her side)
+
+**Another fault I missed, at every commit before a768b3e2, which the dispatcher saw:** from behind, her body and veil hid
+her ward arm and open hand. The ward rose out of the top of her head like a fin, in standing frames 0–13 and 48–89
+and every walking and running frame. I looked at her legs and censer from behind, never at the ward.
+Close-up: `templar/ba137f93_ward_on_her_head_from_behind.png` (standing from behind at ba137f93, frames 0, 6, 12, 48,
+60, 72).
+
+At a768b3e2 her open hand is held out to her left side, and from behind the ward stands beside her shoulder in her
+hand. I painted every frame again and looked at every third standing frame and every other walking frame from
+behind: the ward is held in every one.
+Close-up: `templar/a768b3e2_ward_held_from_behind.png` (the same frames at a768b3e2).
+
+Measured by me at this commit with her maker's tools:
+- pierce: every line 0 frames in;
+- boots through the skirt: 0 of 140;
+- her checks: all pass.
+- hands (`tools/heroes6_templar_hands.ts`): **her fist (fault 1 of e035c939): MENDED.** Never under 4×4 px, from in
+  front or behind, in any film; 6×9 at the smallest from behind.
+- **Her open hand from in front (fault 2): STILL FAILS.** Under 4×4 px in 18 of 32 walking frames and 10 of 18
+  running frames (3×7 at the smallest, walking frame 26). Standing passes (4×7 at the smallest). From behind it now
+  passes in every film.
