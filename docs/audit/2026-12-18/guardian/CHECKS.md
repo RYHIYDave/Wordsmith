@@ -28,14 +28,17 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
   The swing, slam and charge timings are `monster_moves.gd` "guardian". His rules and his blows' moments are not changed.
 - **Baked** by `GUARD=1 tools/godot_bake_brute2.ts` into `godot/assets/monsters/guardian4.*`: 716 frames, 3 sheets, about 1000 KB of
   PNG.
-- **The kilt mend** (`kiltTongues` in `art/brute2_sculpt.ts`) replaces the green troll's and his leader's two stiff flaps of strips
-  with twelve tongues of hide hung all round the belt. Each tongue:
-  - lies close on him;
-  - is swung after his going;
-  - is turned out of the way of a thigh or shin it would pass into, or shortened, or tucked under the belt where a thigh comes
-    right up under it.
+- **The kilt mend** (`kiltTongues` and `beltAt` in `art/brute2_sculpt.ts`) replaces the green troll's and his leader's two stiff
+  flaps of strips with a hide tied all round his waist. Mended again on 18 Dec, after the dispatcher's look from behind (the tongues
+  showed only as a cluster at one hip, the rump bare, for they hung inside his rump's bulk):
+  - the belt sits high on his hips, above the widest of his rump (higher behind, lower under his gut before), drawn tight on his
+    skin and never inside it;
+  - each of the twelve tongues hangs from the belt on the OUTSIDE of him. It is laid down him a step at a time: falling as it
+    would, swung after his going, and pushed back out onto him wherever it would go into his skin (kept half a length off it) or
+    into a leg (the legs' old measure, kept). So it lies on his rump and thighs and falls straight down where he bends away;
+  - a tongue that would stand out more than 7 lengths from where it hangs, or cannot go on without going into him, ends there.
 
-  Baked by `KILT=1` into `brute4k.*` and `chief4k.*`. The red troll always has it.
+  Baked by `KILT=1` into `brute4k.*` and `chief4k.*`. The red troll always has it. The same make on all three.
 
 ## The switches (PICTURES FIRST)
 
@@ -73,47 +76,49 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
 | How art is made 9, real shapes | PASS | One sculpted body; the plate, bands and club shaped as what they are. |
 | How art is made 10, beside the Brute at the game's size | PASS | `before_after.png`. |
 
-| Rule | The kilt mend (`brute4k`, `chief4k`) | How checked |
+| Rule | The kilt mend (`guardian4`, `brute4k`, `chief4k`) | How checked |
 | --- | --- | --- |
-| Clean bodies: no leg through the kilt, every frame of every side | PASS | Measured every frame of every list (`tests/brute2.test.ts`): every tongue clear of each thigh and shin. |
-| It hangs round his waist, read from behind | **FAIL** | Looked at (`kilt_before_after.png`): the tongues hang down and none stands out as a block, but from behind most of the ring is hidden behind his rump and thighs. What shows still gathers at one hip. Better than today, but not yet read as a skirt round the waist. |
+| Clean bodies: no leg through the kilt, every frame of every side | PASS | Measured every frame of every list (`tests/brute2.test.ts`): every tongue clear of each thigh and shin (`into` at most 0.05). |
+| From behind, the tongues hang right across his rump, hip to hip | PASS | Measured every frame of stand and walk, all three trolls (`tests/brute2.test.ts`, new): at least 5 of the 6 tongues behind him hang, as many as before him less one at most, from more than 8 lengths to his right to more than 8 to his left, each at least 8 long. Looked at (`kilt_before_after.png`, three rows of before and after, away R and away L, his stand and every fourth frame of his walk, 4x): side by side across his whole rump, drawn over it. |
+| None standing out stiff as a block | PASS | Looked at every frame of the four sides: each tongue lies on him and falls straight; none further than 7 lengths out from where it hangs (the make's own limit). |
+| From in front, as before | PASS | Looked at (`sheet_idle.png`, `sheet_walk.png`, `before_after.png`): the tongues hang under his gut as before; the belt under it. |
+| Toppled (his death) | PASS | Looked at (`sheet_die.png`): lying, the tongues lie on his back and thighs with him. |
 
 ## What ran, and what it printed
 
-- `tests/brute2.test.ts` (bundled with esbuild, run with `node --test`): `# tests 120`, `# pass 120`, `# fail 0`. That is every
-  measure, on every frame of the Brute's, his leader's and the red troll's lists, with the new kilt test.
-- `--only=guardian2` (new, `check_guardian2.gd`, floor 1): `GUARDIAN2: 9 checks, 1 wrong [8]`:
-  - ok: the switch off, 2 red trolls drawn from `guardian`;
-  - ok: the switch on, 2 drawn from `guardian4`, four sides;
-  - ok: every list as long on each side;
-  - ok: stand 10, walk 16;
-  - ok: his moves' pictures named;
-  - ok: his swing landed on its list `swing` frame 19 (his 18; the old figure's also 19);
-  - ok: his slam landed on `attack` frame 25 (his 25 to 26);
-  - ok: 0 frames without their picture;
-  - **NO: his charge was not seen** in the check's 16 seconds, in two runs. In the first the hero was far off from 4 s to 9 s;
-    in the second, four tiles dead ahead of him. Both times he walked to the hero instead. He charges only with a clear run past
-    the hero (`monster.gd _lane`), and his lair on floor 1 gives him none from where he stands: the game's own rule, not his
-    pictures. His charge's lists are made and baked (`sheet_chargeWind.png`, `sheet_charge.png`, `sheet_chargeStop.png`), but
-    their showing in the game is not checked.
-- `--only=brute2`: `BRUTE2: 10 checks, 0 wrong`. `--only=brute2 --leader=1`: `BRUTE2: 8 checks, 0 wrong`. The green troll and his
-  leader are unchanged with `KILT_MEND` off.
-- Pixels, on every baked sheet (`guardian4`, `brute4k`, `chief4k`): 0 cyan; the only partial alpha is 110, the edge of light.
+- `tests/brute2.test.ts` (bundled with esbuild, run with `node --test`): `# tests 126`, `# pass 126`, `# fail 0`. That is every
+  measure, on every frame of the Brute's, his leader's and the red troll's lists, with the kilt's two tests (no leg through it;
+  across his rump from behind, new).
+- Rebaked all three with the mended kilt: `guardian4` 716 frames (1089 KB), `brute4k` 820, `chief4k` 364; every list as long as
+  before; imported in Godot. Pixels on every sheet: 0 cyan; the only partial alpha is 110, the edge of light.
+- `--only=guardian2` (`check_guardian2.gd`): `GUARDIAN2: 10 checks, 0 wrong`:
+  - ok: the switch off, 2 red trolls on floor 1 drawn from `guardian`;
+  - ok: the switch on, 2 drawn from `guardian4`, four sides; every list as long on each side; stand 10, walk 16; his moves'
+    pictures named;
+  - ok: his swing landed on `swing` frame 19 (his 18); his slam on `attack` frame 25 (his 25 to 26);
+  - ok: **his charge wound up in `chargeWind`, then ran in `charge`** (and pulled up);
+  - ok: his death shown at the end (`die`);
+  - ok: 0 frames without their picture.
+- WHERE HIS CHARGE IS FILMED: on floor 1 itself, his own lair. The film finds, as the game's own rule asks (`monster.gd _lane`), a
+  spot 4 to 6 tiles from him with a clear straight run, tried on floors 1, 2, 7 and 10 in turn; floor 1 has one (4 tiles off).
+  The hero is put there, and put back there while the troll walks in at him (as a hero backing off would), till he charges. The
+  earlier tries had put the hero where there was no clear run, so he only walked. Nothing in the game is changed for it.
+- The film, the switch on and off, the same seconds (`film_switch_on.gif`, `film_switch_off.gif`, 18.5 s each, every second
+  frame): the hero on his four sides a second each (he turns to each), then his swing and his slam close, then far off on his clear
+  run (his charge: wind-up, run, stop), then close again, then his death. Looked at: the charge's lane drawn on the floor, his run
+  and his fall are in it.
+- `--only=brute2` and `--only=brute2 --leader=1` were not run again: nothing of the green troll's game side changed, and with
+  `KILT_MEND` off `brute4` and `chief4` are untouched.
 
 ## What was NOT run
 
 - The game with `KILT_MEND` on (`brute4k`, `chief4k` drawn in the game): baked and imported, but not played.
 - The whole suite (as the job asks: only what this changes).
-- The red troll's death in the game. The game film's shots were taken before one mend to his death: the shoulder plate's spikes
-  had been named as the club's and floated as he fell. They were mended, rebaked and looked at again (`sheet_die.png`). The film
-  has no death in it.
 
 ## What I am NOT sure of
 
-- His charge in the game (above).
-- The kilt from behind (above, FAIL).
 - His colour: a deeper, darker red than the old drawing's pink-red.
-- The game film's sides: the red troll turns to the hero, but the hero's four places are only a second each.
+- In the film the hero is moved by the check, not walked: his places jump.
 
 ## Files
 
@@ -121,6 +126,6 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
   - `before_after.png`: each side alone, old and new, beside the green troll, at the game's size and at 4x;
   - `sheet_<list>.png`: every frame of each list, four sides, at 3x;
   - `hands_8x.png`: his fists at 8x, six moments, four sides, right then left;
-  - `film_switch_on.gif`, `film_switch_off.gif`: the same 16 seconds in the game, floor 1;
-  - `kilt_before_after.png`.
+  - `film_switch_on.gif`, `film_switch_off.gif`: the same 18.5 seconds in the game, floor 1, his charge and his death in them;
+  - `kilt_before_after.png`: the three trolls from behind, before and mended, 4x.
 - Made by `make_pictures.py` and `tools/guardian_hands.ts`.

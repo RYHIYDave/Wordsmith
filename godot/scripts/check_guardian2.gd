@@ -52,23 +52,31 @@ func _floor1(on: bool, where := "floor1") -> Array:
 var lane_at := {}
 
 
+func _lane_spot(m) -> Dictionary:
+	for d in [4.0, 5.0, 6.0]:
+		for a in 16:
+			var f := Vector2.RIGHT.rotated(TAU * a / 16.0)
+			var spot: Vector2 = m.world + f * d
+			if not M._monsters.clear(spot.x, spot.y, 0.3):
+				continue
+			var was: Vector2 = h.world
+			h.world = spot
+			var ok: bool = not m._lane(d).is_empty()
+			h.world = was
+			if ok:
+				return {"spot": spot, "d": d}
+	return {}
+
+
 func _find_lane(on: bool) -> Array:
 	for where in ["floor1", "floor2", "floor7", "floor10"]:
 		var gs := await _floor1(on, where)
 		for m in gs:
-			for d in [4.0, 5.0, 6.0]:
-				for a in 16:
-					var f := Vector2.RIGHT.rotated(TAU * a / 16.0)
-					var spot: Vector2 = m.world + f * d
-					if not M._monsters.clear(spot.x, spot.y, 0.3):
-						continue
-					var was: Vector2 = h.world
-					h.world = spot
-					var ok: bool = not m._lane(d).is_empty()
-					h.world = was
-					if ok:
-						lane_at = {"where": where, "spot": spot, "d": d}
-						return [m]
+			var at := _lane_spot(m)
+			if not at.is_empty():
+				lane_at = at
+				lane_at["where"] = where
+				return [m]
 	return []
 
 
@@ -158,13 +166,23 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 				h.world = M._free_near(m.world + spots[plan])
 			elif plan == 4:
 				# (where he has a clear run at the hero, found before: _find_lane; his charge's reach is 2.5 to 9 tiles)
-				if lane_at.has("spot"):
-					h.world = lane_at["spot"] + (m.world - home)
+				var at := _lane_spot(m)
+				if not at.is_empty():
+					h.world = at["spot"]
+					print("  (%s: the hero %.0f tiles off, where he has a clear run, at %.1f s)" % [tag, at["d"], t])
 				else:
 					var f: Vector2 = m.face.normalized() if m.face.length() > 0.01 else Vector2(1, 0)
 					h.world = M._free_near(m.world + f * 4.0)
 			else:
 				h.world = M._free_near(m.world + Vector2(1.4, 0.3))
+		# (far off, and kept far off while he walks at him, till he charges: as a hero backing off would)
+		if plan == 4 and not seen.has("charge") and m.state == "chase" and (h.world - m.world).length() < 3.2:
+			var at2 := _lane_spot(m)
+			if not at2.is_empty():
+				h.world = at2["spot"]
+		if plan == 4 and k % 30 == 0:
+			var dd: float = (h.world - m.world).length()
+			print("  (%s %.1f s: %s, the hero %.1f off, a clear run %s, sees %s, waits %s)" % [tag, t, m.state, dd, not m._lane(dd).is_empty(), M._monsters.sees(m.world, h.world), str(m._move_cd)])
 		var fr := int(m._anim_t * m.art.fps(m._list)) if m.art.has(m._list) else -1
 		if t > 0.25 and m.visible and m._sprite != null and m._sprite.texture == null and not (m.art.near and not m.art.whole()):
 			seen["missing"] = int(seen["missing"]) + 1
