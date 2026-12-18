@@ -188,6 +188,7 @@ Measured by me at this commit:
 - hands: **her open hand from in front: MENDED.** "frames under 4 x 4: 0 of 90 … 0 of 32 … 0 of 18"; the smallest is
   4×7 px in every film. From behind it is 4×4 at the smallest and seen in every frame. Her fist was mended at a768b3e2.
 - pierce: every line 0 frames in.
-- Not re-run at this commit, because only her arm's hold and the censer's paint changed: the boots tool (0 of 140
-  frames at a768b3e2) and her checks. I did not look at every frame of this commit by eye, only through these
-  measures and the back views at a768b3e2. That is a sample, said plainly.
+- boots through the skirt: 0 of 140 frames; her checks: all pass (both run again at this commit).
+- By eye, at 3×: every other walking frame from in front, and every running frame from behind. The ward is held at
+  her side, the open hand seen, and nothing passes through. Her standing film at this commit I did not look at frame
+  by frame; it passes by the measures.
