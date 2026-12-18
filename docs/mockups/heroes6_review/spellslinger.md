@@ -1,4 +1,4 @@
-FAILS at fcf9de2fe: 3 faults
+THE TAP FAILS at fcf9de2fe: 1 fault (from behind, frame 3: the right fist shows as two separate pieces)
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -372,3 +372,28 @@ eight times and more (spellslinger/fcf9_tap_covered_fists_x24.png).
   fist's edge. Doubtful, so I keep the tap's B as a FAIL in those five frames; if the dispatcher's measure is as quoted, they
   pass by it and the tap passes every rule.
 - A, C, D, the words, crisp, colour, feet: PASS, as before.
+
+### fcf9de2fe judged by the dispatcher's final measure for ruling B (12:11 Eastern)
+
+The measure: where his own wand or body covers part of a fist, PASS if nothing shows or ONE joined patch of at least 3 skin
+pixels that touches the grip or the fist's own cuff; FAIL a piece of 1 or 2 pixels, a patch touching neither, or two separate
+pieces of the same fist.
+
+How checked, every frame (47), both views, both fists, not taking the maker's count: each fist's place taken from the frames made
+with the fists marked (each fist one exact colour); in the picture as drawn, the fist's own colours (four skin tones and two
+crease tones) inside that place gathered into joined pieces (touching at a side or a corner).
+
+- Pieces under 3 pixels: none, in any frame or view.
+- Two separate pieces of one fist: one frame-view only, **from behind, frame 3, the right fist**: a piece of 3 pixels at the cuff
+  and a block of 10 under it, split by a dark row (the fist marked shows the same split). By the measure, a FAIL.
+  Close-up: spellslinger/fcf9_tap_back3_fist_two_pieces_x16.png (the picture, then the fist marked; sixteen times).
+- Frames 18, 41, 43 (facing you) and 12, 13 (from behind): one joined patch of 3 to 5 pixels each, on the grip: PASS by the
+  measure, as the dispatcher ruled.
+- The 28 repainted pixels (22 frame-views, against the same frames made from b66a10db3): every one is now the colour of what lies
+  next to it (the dark seam, the coat's blue or grey, the wand); no pixel became empty (no hole). Three (from behind, frames 4,
+  41 and 42) became the see-through cyan edge of light, continuing the edge line that runs through the gap there, as the edge
+  runs in the one-pixel gaps between his parts elsewhere. Before and after: spellslinger/fcf9_repainted_before_after_x16.png.
+- A, C, D, the words, crisp pixels, colour, feet: PASS, as before.
+
+So the tap fails one point in one frame: from behind, frame 3, the right fist in two pieces. Faults 6 and 7 stay as notes for
+his eight sides; standing, glide and run keep their old too-big fists (fault 5 there), which do not block the tap.
