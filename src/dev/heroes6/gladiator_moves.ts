@@ -405,9 +405,11 @@ export function runAt(f: number): GQ {
     faceTurn: -12, faceUp: 6 - 1.0 * bob, faceTilt: 2 * Math.cos(ph),
     // the shield carried up before his chest, riding a beat behind his body's rise and fall
     lhIn: 0, lhx: S.lhx + 0.8, lhy: S.lhy - 0.4, lhz: S.lhz + 2.4 + 0.6 * Math.cos(((f - 3) / STRIDE) * Math.PI * 2), le: (S.le ?? 0) + 4,
-    // his sword hand easy at his side, out a little, swinging with his stride; the blade given a turn in his fist each stride
-    rhIn: 0, rhx: S.rhx + 0.6 - 2.8 * Math.cos(ph), rhy: S.rhy - 1.6, rhz: S.rhz + 0.6 + 1.0 * Math.sin(ph) ** 2, re: (S.re ?? 0) + 6,
-    wrist: -12 + 26 * Math.sin(((f + 2) / STRIDE) * Math.PI * 2),
+    // his sword hand easy at his side, out a little, swinging a little with his stride; the blade held steady in his fist, riding
+    // his body's rise and fall a beat behind it (18 Dec 2026, his words: "his sword waggles way too much when running": the blade
+    // was turned 26 degrees either way in his fist each stride and the hand swung 2.8 either way: now 3 and 1.2)
+    rhIn: 0, rhx: S.rhx + 0.6 - 1.2 * Math.cos(ph), rhy: S.rhy - 1.6, rhz: S.rhz + 0.6 - 0.5 * Math.cos(((f - 2) / STRIDE) * Math.PI * 2), re: (S.re ?? 0) + 6,
+    wrist: -8 + 3 * Math.sin(((f + 2) / STRIDE) * Math.PI * 2),
     lfy: 0.8, lft: 6, lk: 8, rfy: -0.8, rft: -8, rk: -8,
   };
   // each foot's ankle put where its ball must be (as a real foot: the ball stays, the heel lifts)
