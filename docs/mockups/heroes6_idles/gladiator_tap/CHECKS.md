@@ -16,7 +16,7 @@ The dispatcher's points of 12:47 and 13:22 Eastern, done:
      bursts.
    - Counted afterwards: the smear leaves each fist whole (front f10: sword fist one piece of 41, shield hand 13; f11: 43
      and 15).
-2. NATURAL (his word, 13:15 Eastern: "I think you put things at weird angles so that the player will be able to see them
+2. NATURAL (his word, 12:51 Eastern: "I think you put things at weird angles so that the player will be able to see them
    clearly but it's not natural."). Looked at every frame, both views, at the game's size and at 3-4x:
    - The sword arm, the wrist and the blade are one line into the straw at the blow (blade in line with the forearm,
      level).
