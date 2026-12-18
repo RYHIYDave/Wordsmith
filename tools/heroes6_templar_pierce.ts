@@ -54,6 +54,9 @@ export const PAIRS: Pair[] = [
 
 export function pierce(m: MMove): { name: string; deepest: number; at: number; frames: number[] }[] {
   const res = PAIRS.map((pr) => ({ name: pr.name, deepest: Infinity, at: -1, frames: [] as number[] }));
+  // (and the holy smoke's trail, a line through the air: never into her)
+  const smoke = { name: 'the holy smoke into her body, clothes or arms', deepest: Infinity, at: -1, frames: [] as number[] };
+  res.push(smoke);
   for (let f = 0; f < LONG[m]; f++) {
     const fig = matronAt(m, f);
     const all = fig.sc.prims.filter((p) => !p.carve);
@@ -66,6 +69,15 @@ export function pierce(m: MMove): { name: string; deepest: number; at: number; f
       if (worst < res[i].deepest) { res[i].deepest = worst; res[i].at = f; }
       if (worst < -IN) res[i].frames.push(f);
     });
+    const sm = fig.more?.smoke ?? [];
+    const body = all.filter((p) => BODY.has(p.piece) || p.piece === 'armL' || p.piece === 'armR');
+    let sw = Infinity;
+    for (let i = 0; i + 1 < sm.length; i++) for (let k = 0; k < 6; k++) {
+      const q = add(sm[i], mul([sm[i + 1][0] - sm[i][0], sm[i + 1][1] - sm[i][1], sm[i + 1][2] - sm[i][2]], k / 6));
+      for (const b of body) sw = Math.min(sw, primDist(b, q));
+    }
+    if (sw < smoke.deepest) { smoke.deepest = sw; smoke.at = f; }
+    if (sw < -IN) smoke.frames.push(f);
   }
   return res;
 }

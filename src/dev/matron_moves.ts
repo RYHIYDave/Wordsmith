@@ -447,17 +447,29 @@ function moreBase(m: MMove, f: number): MatronMore {
 // bring its spikes round off her. The swing itself is left as it was.
 const spins = new Map<MMove, number[]>();
 const DEG = Math.PI / 180;
+// (each frame of a move sculpted once for these: the censer's ball, and her solids that the censer's spikes and the smoke
+// must keep out of)
+interface Near { c: V3; cx: V3; cy: V3; solids: Prim[]; her: Prim[] }
+const nears = new Map<MMove, Near[]>();
+function nearOf(m: MMove): Near[] {
+  const got = nears.get(m);
+  if (got) return got;
+  const frames = Array.from({ length: LONG[m] }, (_, f) => {
+    const fig = sculptMatron('WB', 0, bonesAt(m, f), moreBase(m, f));
+    const ball = fig.sc.prims.find((p) => p.piece === 'censer' && p.tag === 'body') as unknown as { c: V3; axes: [V3, V3, V3] };
+    const solids = fig.sc.prims.filter((p) => !p.carve && (BODY.has(p.piece) || ((p.piece === 'armL' || p.piece === 'armR') && !HANDS.has(p.tag ?? ''))));
+    const her = fig.sc.prims.filter((p) => !p.carve && (BODY.has(p.piece) || p.piece === 'armL' || p.piece === 'armR'));
+    return { c: ball.c, cx: norm(ball.axes[0]), cy: norm(ball.axes[1]), solids, her };
+  });
+  nears.set(m, frames);
+  return frames;
+}
 function spinOf(m: MMove): number[] {
   const got = spins.get(m);
   if (got) return got;
   const L = LONG[m];
   const K = 1.4;
-  const frames = Array.from({ length: L }, (_, f) => {
-    const fig = sculptMatron('WB', 0, bonesAt(m, f), moreBase(m, f));
-    const ball = fig.sc.prims.find((p) => p.piece === 'censer' && p.tag === 'body') as unknown as { c: V3; axes: [V3, V3, V3] };
-    const solids = fig.sc.prims.filter((p) => !p.carve && (BODY.has(p.piece) || ((p.piece === 'armL' || p.piece === 'armR') && !HANDS.has(p.tag ?? ''))));
-    return { c: ball.c, cx: norm(ball.axes[0]), cy: norm(ball.axes[1]), solids };
-  });
+  const frames = nearOf(m);
   const clear = (f: number, phi: number): number => {
     const { c, cx, cy, solids } = frames[f];
     let d = Infinity;
@@ -503,10 +515,33 @@ function spinOf(m: MMove): number[] {
   return spin;
 }
 
+// THE SMOKE GOES ROUND HER (18 Dec 2026): risen straight up from the coals, the oldest of it went up into the fist that holds
+// the chain, in her stance. Smoke parts round what is in its way: each point of it that would be in her, or within a hair of
+// her, is carried out to her skin's side and a little off it.
+function roundHer(her: Prim[], q: V3): V3 {
+  const at = (p: V3): number => {
+    let d = Infinity;
+    for (const s of her) d = Math.min(d, primDist(s, p));
+    return d;
+  };
+  let p = q;
+  for (let it = 0; it < 8; it++) {
+    const d = at(p);
+    if (d >= 0.5) break;
+    const e = 0.2;
+    const g = norm([at(add(p, [e, 0, 0])) - at(add(p, [-e, 0, 0])), at(add(p, [0, e, 0])) - at(add(p, [0, -e, 0])), at(add(p, [0, 0, e])) - at(add(p, [0, 0, -e]))], [0, 0, 1]);
+    p = add(p, mul(g, 0.5 - d + 0.05));
+  }
+  return p;
+}
+
 /** All that moves over her bones at a frame of a move. */
 export function moreAt(m: MMove, f: number): MatronMore {
   const L = LONG[m];
-  return { ...moreBase(m, f), spin: spinOf(m)[(((f % L) + L) % L)] };
+  const i = ((f % L) + L) % L;
+  const base = moreBase(m, f);
+  const her = nearOf(m)[i].her;
+  return { ...base, smoke: base.smoke?.map((q) => roundHer(her, q)), spin: spinOf(m)[i] };
 }
 
 /** Her sculpted at a frame of a move, truly turned by `turn` (90: from behind). */
