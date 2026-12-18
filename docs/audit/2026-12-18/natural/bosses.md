@@ -59,6 +59,17 @@ is its own baked sheet), shown here in one row each.
      of the screen and so jumps from one hand to the other. Mirrored for the left-facing sides, it swaps again.
    - A real body: the same hand both ways. If it is his right hand, facing you the mace hangs at the picture's left, and from
      behind at the picture's right.
+   - Flip or painting of its own: the Warden is painted from TWO sides, each a painting of its own (no true back:
+     `warden.json` has no `trueBack`). The game shows the other two by FLIPPING them (`baked_figure.gd` side_of: a
+     two-sided figure is mirrored when it faces left). So, as the game shows him:
+     - facing you, turned right: his own front painting; the mace in his LEFT hand;
+     - from behind, turned right: his own back painting; the mace in his RIGHT hand;
+     - facing you, turned left: the front painting FLIPPED; the mace in his RIGHT hand;
+     - from behind, turned left: the back painting FLIPPED; the mace in his LEFT hand.
+
+     The fault is in the two paintings themselves (their hands differ), not in the flipping. Whichever of the two is mended,
+     the flips follow it; the flips still swap the hand between his right-facing and left-facing sides, as every two-sided
+     figure's do.
    - Pictures: `bosses/warden.png` (every move, both sides) and `bosses/warden_fault_4x.png` (standing, both sides, 4 times).
      Also `bosses/warden_swing_4x.png` (his swing's wind-up, both sides, 4 times).
 2. **The golem queen: her mirror is turned to the screen, not to her** (DOUBTFUL; SEEN IF YOU LOOK).
@@ -74,7 +85,25 @@ is its own baked sheet), shown here in one row each.
    - What: the banner's pole stands a little to the picture's left both facing you and from behind, so it is at his right
      shoulder facing you and at his left from behind. The club is right (his right hand both ways).
    - A real body: the pole stays on the one shoulder, or on his spine (then in the middle both ways).
+   - Flip or painting of its own: two sides, each a painting of its own, and the game flips them for the left-facing sides.
+     Facing you, turned right (his own front): the banner at his RIGHT shoulder. From behind, turned right (his own back): at
+     his LEFT. The flips (facing you, turned left; from behind, turned left) put it at his left and his right.
    - Pictures: `bosses/chieftain.png` and `bosses/chieftain_fault_4x.png`.
+
+## Contact sheets of every boss that holds or carries something
+
+For spot-checking the ones that pass as well: `bosses/<figure>.png`, or `<figure>_1of2.png` and `_2of2.png` where the sheet
+is wide. Each has one row per painted side; across it, the standing frame at the game's own size, then at 3 times the first
+frame of standing, the walk's first and middle frames, and of each other move its first frame, about a third in, about the
+middle, and its end.
+
+The warped runesmith (`wsboss`), the quarry boss (`qgolem`, `qgolem4`), the troll chieftain (`chief4`, `chieftain`), the war
+chief (`warchief`, `warchief8`), the prince, the golem queen (`gqueen`), the king (`gking`, `gking_1`), the Chained One
+(`chained`, `chained1`, `chained2`), the fleshmancer, the climber (`climber8`), the man in irons (`irons8`), the turnkey
+(`turnkey8`), the skeleton champion and the Warden.
+
+Those that hold nothing have no sheet here: the princess, the queen, the king's third form, the Hush horror, the moth, the
+rat king, the amalgam, the colossus.
 
 ## Not this check, seen in passing
 
