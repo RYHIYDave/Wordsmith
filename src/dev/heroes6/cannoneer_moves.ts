@@ -99,18 +99,20 @@ const D2R = Math.PI / 180;
 // THE STANCE
 
 /**
- * HIS HEFT, snapped (frames of the round): he drops into his knees 34-44; snaps the gun up 44-47; holds it 47-50; slams it down
- * 50-53; dips past, bounces and settles 53-66; cracks his neck 66-86.
+ * HIS HEFT (frames of the round): he drops into his knees 34-41; heaves the gun up 41-47; holds it 47-49; slams it down 49-53;
+ * dips past, bounces and settles 53-66; cracks his neck 66-86. (The heave was 44-47 until 18 Dec 2026: three frames from hip to
+ * chest, a jump, not a heave with weight (the second check's fault 2, the rulebook's Movement 5); six frames now, and the slam
+ * four, out of a shorter hold.)
  */
 const HEFT = {
-  pz: [[0, 0], [34, 0], [40, -1.8], [44, -2.6], [47, 1.3], [50, 1.1], [53, -2.6], [56, -0.1], [60, -0.8], [66, 0], [88, 0]] as const,
-  rhz: [[0, 0], [34, 0], [40, -0.3], [44, -0.5], [47, 6.4], [50, 6.6], [53, -0.6], [56, 0.9], [60, -0.2], [66, 0], [88, 0]] as const,
-  rhx: [[0, 0], [34, 0], [40, 0.9], [44, 1.4], [47, -1.6], [50, -1.6], [53, 0.4], [58, 0], [88, 0]] as const,
-  bend: [[0, 0], [34, 0], [40, 3.5], [44, 5.5], [47, -10], [50, -10], [53, 5], [56, -1.5], [60, 1], [66, 0], [88, 0]] as const,
-  shrug: [[0, 0], [34, 0], [44, 0], [47, 0.46], [50, 0.48], [53, 0.04], [58, 0], [88, 0]] as const,
+  pz: [[0, 0], [34, 0], [38, -1.8], [41, -2.6], [47, 1.3], [49, 1.1], [53, -2.6], [56, -0.1], [60, -0.8], [66, 0], [88, 0]] as const,
+  rhz: [[0, 0], [34, 0], [38, -0.3], [41, -0.5], [47, 6.4], [49, 6.6], [53, -0.6], [56, 0.9], [60, -0.2], [66, 0], [88, 0]] as const,
+  rhx: [[0, 0], [34, 0], [38, 0.9], [41, 1.4], [47, -1.6], [49, -1.6], [53, 0.4], [58, 0], [88, 0]] as const,
+  bend: [[0, 0], [34, 0], [38, 3.5], [41, 5.5], [47, -10], [49, -10], [53, 5], [56, -1.5], [60, 1], [66, 0], [88, 0]] as const,
+  shrug: [[0, 0], [34, 0], [41, 0], [47, 0.46], [49, 0.48], [53, 0.04], [58, 0], [88, 0]] as const,
   // (the muzzle: dips as he sinks, comes up level as it is hefted, slams down past and swings back)
-  aimZ: [[0, 0], [34, 0], [44, -0.06], [47, 0.18], [50, 0.18], [53, -0.12], [56, 0.05], [60, -0.015], [65, 0], [88, 0]] as const,
-  faceUp: [[0, 0], [34, 0], [44, -5], [47, 8], [50, 8], [53, -6], [58, 0], [88, 0]] as const,
+  aimZ: [[0, 0], [34, 0], [41, -0.06], [47, 0.18], [49, 0.18], [53, -0.12], [56, 0.05], [60, -0.015], [65, 0], [88, 0]] as const,
+  faceUp: [[0, 0], [34, 0], [41, -5], [47, 8], [49, 8], [53, -6], [58, 0], [88, 0]] as const,
   // (his neck cracked: snapped one way, held, snapped the other, held, and straight)
   faceTilt: [[0, 0], [66, 0], [69, 12], [72, 12], [75, -10], [79, -10], [85, 0]] as const,
   faceTurn: [[0, 0], [66, 0], [69, -5], [72, -5], [75, 6], [79, 6], [85, 0]] as const,

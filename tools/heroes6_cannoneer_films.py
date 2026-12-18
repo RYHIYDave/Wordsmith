@@ -248,7 +248,7 @@ rstep = info["runPace"] * TILE / 30
 bstep = info["brawlerPace"] * TILE / 30
 
 idle_big = big_film("idle", "The Cannoneer standing: 30 frames a second",
-                    "The Harbour Brute, cannon carried low (C). Breathing hard, shifting his weight foot to foot; he drops into his knees and snaps the gun up, slams it back down, cyan smoke knocked from the bore; he cracks his neck.",
+                    "The Harbour Brute, cannon carried low (C). Breathing hard, shifting his weight foot to foot; he drops into his knees and heaves the gun up, slams it back down, cyan smoke knocked from the bore; he cracks his neck.",
                     info["idle"], 0)
 save_gif(idle_big, os.path.join(out_dir, "cannoneer_idle.gif"))
 
@@ -275,7 +275,7 @@ save_gif(game_film("run", "brawler_run", info["run"], info["brawlerRun"], rstep,
 # ---------------------------------------------------------------------------------------------
 # The strip: 8 frames of his stance, both views
 
-PICK = [(0, "breathing out"), (9, "breathing in"), (43, "drops into his knees"), (48, "snaps it up"), (53, "slams it down: smoke"),
+PICK = [(0, "breathing out"), (9, "breathing in"), (40, "drops into his knees"), (48, "heaves it up"), (53, "slams it down: smoke"),
         (58, "smoke rolls up"), (70, "neck cracked"), (77, "and the other way")]
 fr = {v: load(f"idle_{v}") for v in ("front", "back")}
 cw, ch = CROP[2] - CROP[0], CROP[3] - CROP[1]
