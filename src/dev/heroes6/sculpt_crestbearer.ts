@@ -737,10 +737,17 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
 
   // ---- THE HANDS: real fists (his rulebook's Movement 10): the sword's grip passing through the right, the shield's grip in the left ----
   const F = 1.12;
+  // (HIS PICK'S FISTS, 18 Dec 2026, the review: "the fist is a tan block ... No fingers or thumb read": a dark crease where finger
+  // meets finger and the thumb meets the fist, every knuckle a tone lighter than the finger under it, the thumb a tone off the
+  // fingers; the ten looks of the sheet keep their fists)
+  const hisPick = look.id === 'gladiator';
   const fistM = sc.mat({
     ramp: SK,
+    crease: hisPick ? 0.6 : undefined,
     paint: (h) => {
       const k = dk(h.prim.piece);
+      if (hisPick && h.prim.tag === 'knuckle') return sh(SK, Math.min(4, h.tone + 1) - k);
+      if (hisPick && h.prim.tag === 'thumb') return sh(SK, Math.max(1, h.tone - 1) - k);
       if (h.prim.tag === 'knuckle' && h.tone >= 3) return sh(SK, 4);
       if (h.prim.tag === 'fingers' && (h.x + h.y) % 3 === 0) return sh(SK, h.tone - 1 - k);
       return k ? sh(SK, h.tone - 1) : null;
@@ -755,15 +762,29 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
     const inw = side === 'R' ? norm(cross(top, d)) : norm(cross(d, top));
     const piece = `arm${side}`;
     const centre = add(ha, mul(d, 1.5 * F));
+    // (his pick: the fingers drawn apart across the grip, two dark creases between three bands, measured along the grip from the
+    // fist's middle; the knuckles' row lit; the thumb a lit stroke over the grip's top)
+    const fingersM = !hisPick ? fistM : sc.mat({
+      ramp: SK,
+      paint: (h) => {
+        const k = dk(h.prim.piece);
+        const along = dot(sub(h.p, centre), top) / F;
+        const crease = Math.abs(along + 0.75) < 0.38 || Math.abs(along - 0.75) < 0.38;
+        if (h.prim.tag === 'thumb') return sh(SK, Math.min(4, h.tone + 1) - k);
+        if (crease && h.prim.tag !== 'wrist') return sh(SK, Math.max(0, Math.min(1, h.tone - 1)) - 0);
+        if (h.prim.tag === 'knuckle') return sh(SK, Math.min(4, h.tone + 1) - k);
+        return k ? sh(SK, h.tone - 1) : null;
+      },
+    });
     sc.cone(fistM, piece, lerp3(el, ha, 0.84), add(ha, mul(d, 0.6 * F)), 1.85, 2.1 * F, 0.9, { tag: 'wrist' });
-    sc.box(fistM, piece, centre, [mul(d, 1.9 * F), mul(top, 2.3 * F), mul(inw, 1.9 * F)], 1.15 * F, 1.0, { tag: 'fist' });
-    sc.cone(fistM, piece, add(ha, add(mul(d, 2.6 * F), add(mul(inw, 0.75 * F), mul(top, 1.7 * F)))), add(ha, add(mul(d, 2.6 * F), add(mul(inw, 0.75 * F), mul(top, -1.8 * F)))), 1.15 * F, 1.05 * F, 0.6, { tag: 'fingers' });
+    sc.box(fingersM, piece, centre, [mul(d, 1.9 * F), mul(top, 2.3 * F), mul(inw, 1.9 * F)], 1.15 * F, 1.0, { tag: 'fist' });
+    sc.cone(fingersM, piece, add(ha, add(mul(d, 2.6 * F), add(mul(inw, 0.75 * F), mul(top, 1.7 * F)))), add(ha, add(mul(d, 2.6 * F), add(mul(inw, 0.75 * F), mul(top, -1.8 * F)))), 1.15 * F, 1.05 * F, 0.6, { tag: 'fingers' });
     for (let i = 0; i < 4; i++) {
       const kk = 1.7 - i * 1.15;
-      sc.ell(fistM, piece, add(ha, add(mul(d, 3.15 * F), add(mul(inw, -0.5 * F), mul(top, kk * F)))), [mul(d, 0.62 * F), mul(top, 0.64 * F), mul(inw, 0.78 * F)], 0.45, { tag: 'knuckle' });
+      sc.ell(fingersM, piece, add(ha, add(mul(d, 3.15 * F), add(mul(inw, -0.5 * F), mul(top, kk * F)))), [mul(d, 0.62 * F), mul(top, 0.64 * F), mul(inw, 0.78 * F)], 0.45, { tag: 'knuckle' });
     }
     // the thumb, locked over the fingers on the grip's top
-    sc.cone(fistM, piece, add(ha, add(mul(d, 0.9 * F), add(mul(top, 2.1 * F), mul(inw, 0.7 * F)))), add(ha, add(mul(d, 2.6 * F), add(mul(top, 1.4 * F), mul(inw, 1.6 * F)))), 0.9 * F, 0.8 * F, 0.5, { tag: 'thumb' });
+    sc.cone(fingersM, piece, add(ha, add(mul(d, 0.9 * F), add(mul(top, 2.1 * F), mul(inw, 0.7 * F)))), add(ha, add(mul(d, 2.6 * F), add(mul(top, 1.4 * F), mul(inw, 1.6 * F)))), 0.9 * F, 0.8 * F, 0.5, { tag: 'thumb' });
     return { centre, d, top, inw };
   };
 
