@@ -1,3 +1,4 @@
+THE TEMPLAR FAILS at 863f3169a: 2 faults
 STANDING AND RUNNING FAIL at cb50135c8: 1 fault
 STANDING AND RUNNING FAIL at 411b40b4a: 2 faults
 
@@ -70,3 +71,56 @@ run_back_x8.png). Her maker's clipping_8x.png not relied on. My fault 1 of 1616c
    is laid across the right side of her robe's back, starting inside the robe's outline; no sleeve's end, no elbow and no upper arm
    is seen where it leaves her, though from in front the same arm has its blue sleeve to the elbow. Doubtful, so counted.
    Close-ups: templar/cb50_clipping/stand_back_x8.png, run_back_x8.png.
+
+## 863f3169a (her elbows carried out to her sides)
+
+How I looked: every frame of standing (90), the walk (32) and running (18), each view alone, cut from the maker's every-frame
+sheets (three times), brought back to the game's pixels, and the same cut from 1d97fc220 to set beside them. Close-ups at eight
+times are in templar/863f/ (q1b and q1_back_38_50: from behind, standing 38 to 50, old then new; q2b: from behind 14 to 19 and 41
+to 47; front_idle: facing you, old then new). Sheets of every sixth frame of standing, every fourth of the walk and every third
+of the run, each view: front_all.png, back_all.png. Her maker's clipping_8x.png was not relied on.
+
+What changed, measured against 1d97fc220: every frame of all three moves, in both views (about 30 to 200 px a frame), in her
+arms and sleeves; the rest is the same.
+
+### The dispatcher's six questions
+
+1. **From behind, the censer arm in the wind-back (standing 38 to 50):**
+   - At eight times: YES, one arm. The sleeve comes down from under the veil, outlined as an upper arm, to the cuff, and the
+     bare forearm goes forward from it to the wrist band and fist (q1b.png).
+   - At the game's own size: NO. The sleeve is the robe's own blue and does not part from it. The bare forearm seems to come
+     out of the side of her robe, at mid-body (back_game1x.png at the game's size, back_game2x.png at twice). It is the same in
+     every frame from behind of standing, the walk and the run (back_all.png). Fault 1.
+2. **From behind, her ward arm's elbow (standing 14 to 19, 41 to 47; the walk and the run):** it is a dark rounded bulge out to
+   her left at shoulder height, coming from under the veil's edge, a step bigger than at 1d97fc220 (q2b.png). It is her arm held
+   straight out to her side, as it is facing you (front_idle.png, 17 and 44), seen from behind as shoulder and sleeve. It reads
+   as her shoulder and arm in its sleeve, not a wedge or a wing, at eight times and at twice the game's size. In the walk and the
+   run from behind (q2_walkrun.png) it is a small step at her shoulder. PASS. Movement 11: she holds the ward out at arm's length
+   at her side, a natural hold for a ward. PASS.
+3. **From in front:** no wing on either arm. The censer elbow is out at her side, no higher than the bottom of her ribs, in every
+   frame looked at. Nothing passes through anything. The hold, the prayer, the ward, the run and the boots are as at 1d97fc220
+   apart from the elbows and upper arms (front_idle.png, front_all.png). PASS.
+4. **Loose skin:** counted myself over every frame of the three moves, both views: pieces of skin colour of 1 or 2 joined px
+   (8-joined): 61 now, against 159 at 1d97fc220. Of these:
+   - The ones in her face, standing facing you (her lip or chin cut off by the line of her mouth, 1 or 2 px), and from behind at
+     19 and 43 (her cheek beside the veil): parts of her face. Not counted.
+   - The rest are counted as fault 2 (loose_skin.png).
+   - Where the maker paints small pieces as cloth, I found no cloth-coloured lump where her hands or face should show, and no
+     hand, wrist or face eaten into (hands_8x, front_all, back_all).
+5. **Hands by the ruling:** her fists are real fists with knuckles, thumb, wrist band (A, C, D pass). The ward stands from her
+   open hand in every frame, and the censer's chain hangs from her fist. Only cyan glows (the censer's brass is metal, not light).
+   Her open hand FAILS ruling B where 1-px pieces show at the ward's edge (fault 2).
+6. **At the game's own size** (templar_idle_game.gif, templar_run_game.gif): the same woman as before, and from in front she reads
+   right at a glance. From behind, see fault 1.
+
+### The faults
+
+1. **From behind, at the game's own size, her bare censer forearm seems to come out of the side of her robe** (the clipping look,
+   question 2: a limb from a real opening). This shows in standing, the walk and the run, every frame, most plainly standing 38 to
+   50. The sleeve over her upper arm is the robe's colour and does not part from it at that size. At eight times it reads as one
+   arm. Doubtful, so counted.
+2. **Loose pieces of bare skin under 3 px** (ruling B: a piece of 1 or 2 px):
+   - facing you, standing 47 and 48 (four 1-px pieces of her open hand beside the ward's edge);
+   - the walk 16 (2 px) and running 5 and 7 (1 and 2 px), the same at the ward's edge;
+   - from behind, the walk 12 and 22 (1 px beside her censer fist);
+   - running 4, 7 and 8 (a 1-px skin dot on her robe below her forearm).
