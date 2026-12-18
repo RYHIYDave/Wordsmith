@@ -338,6 +338,8 @@ export interface CrestMore {
    * up to the sky. 0: square across, as he was drawn. A real hand gives the slant of the grip and the wrist's bend together:
    * up to about 80. */
   cock?: number;
+  /** (18 Dec 2026, his tap) the loincloth shaded as cloth when his hips tip up to the eye in a lunge: no top light, a fold, darker under. Off in his stance and run, as approved. */
+  clothShade?: boolean;
   swing?: V3;
   sway?: V3;
 }
@@ -524,6 +526,13 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
         if (b[2] < -0.82) return sh(look.cloth, h.tone - 1);
         if (Math.sin(b[1] * 5.5 + 0.4) > 0.75) return sh(look.cloth, h.tone - 1);
         if (Math.abs(b[1]) > 0.84) return sh(look.cloth, h.tone - 1);
+      }
+      if (more.clothShade && (tg === 'seat' || tg === 'flap')) {
+        // (three tones and no top light; a fold across; darker under the hips)
+        let t = Math.min(3, h.tone);
+        if (h.p[2] < pel.c[2] - 0.6) t -= 1;
+        if (Math.sin(h.p[2] * 1.7 + (h.p[0] + h.p[1]) * 0.6) > 0.55) t -= 1;
+        return sh(look.cloth, Math.max(1, t));
       }
       if (tg === 'seat' && (h.x * 3 + h.y * 2) % 7 === 0) return sh(look.cloth, h.tone - 1);
       return null;

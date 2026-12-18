@@ -1,89 +1,85 @@
 # The Gladiator's TAP: the thrust from behind his shield. The art rulebook's checks, by his maker
 
-His first fighting move, made alone by rule 11 ("one move is made and shown to you, and only on your yes are the rest
-made the same way"). His stance and run are bb0ece6b8's exactly: their frames are the same byte for byte.
+**VERDICT: FAIL.** Mended from the dispatcher's four points (on a6f55279c / 83e87c97b): the straw man now stands dead
+ahead, the lunge is full, the blade is held three frames in the straw, the straw bursts and is knocked well back, and the
+loincloth is shaded as cloth. Two rules still fail, and both are because the target is dead ahead with the eye in front:
+the blade at the blow from in front (Animations 3), and the shield's face from in front at the blow (the dispatcher's
+point 2). A third is doubtful, which counts as failed: the shield hand from behind, f10 to f13. See "What fails" at the end.
+
+His stance and run are bb0ece6b8's exactly. The one shared change, the loincloth shaded as cloth, is switched on for the
+tap only (`CrestMore.clothShade`).
 
 ## The move
 
-The thrust from behind the shield, the gladius's own blow, at a straw man set at his true reach. The straw man is to his
-sword side, so the blow reads across the picture from both views. Straight at him, it would hide him from in front.
+ONE scene, seen from two sides. The straw man stands DEAD AHEAD along the way his hips face in his guard (level,
+0.957 forward and 0.29 to his right, his measure), at his true reach. From in front it is down and right of him; from behind,
+up and right. The thrust goes straight along his facing.
 
 | Part | Frames | What he does |
 | --- | --- | --- |
-| READY | f0 | His guard, as in his stance. |
-| WIND-UP | f1–f9 | His shield foot steps in toward the straw man, lifted off the floor and set down by f8. He turns 30° toward it. The shield is punched forward and up as cover. The sword hand is drawn back low by his hip, the elbow out. His hips coil back, his head goes down behind the rim, and the crest is thrown back (it lags his head). |
-| STRIKE | f10 | One frame. The gladius is driven straight in past the shield's rim into the straw man's chest, the blade in line with his forearm. The back heel lifts on the ball of the foot (the leg drives) and his hips square, turned 65° from his guard. One cyan streak runs beside the blade. |
-| FOLLOW-THROUGH | f10–f15 | His whole body goes on along the blow's line, the blade 1.9 further in, the shoulder past the shield. The straw man is rocked back from its foot and swings and settles (to f36). |
-| RECOVER | f15–f36 | The blade is ripped back out (f15–f19). Then the showman: a roll of the wrist over and back (f19–f27), the chin lifted to the crowd and the head turned to it, a light step back into his guard on the toes (f20–f30). |
+| READY | f0 | His guard. |
+| WIND-UP | f1–f9 | The shield goes up between him and the straw man, covering his chest and chin, its rim toward it. He coils behind it, hips turned back 12°, head down. The sword hand is drawn back low by his hip. His front foot is lifted and carried forward (in the air f1–f9). |
+| STRIKE | f10 | One frame: a full lunge. The front foot comes down 10 ahead and his hips drive 6.5 forward and drop 3. The back heel is up and the back leg drives. The gladius goes in past the shield's rim, level, 3.4 to 4.3 into the straw chest. The shield is raised higher still to cover his chest as he drops. One cyan streak along the blade's path, and straw bursts from the chest. |
+| HELD | f10–f13 | Three frames at full reach in the straw, his weight still settling onto the front foot. The straw man is driven back on the blade. |
+| RECOVER | f13–f36 | The blade is ripped back out (f13–f17). The straw man, knocked back to 24°, swings and settles. Then the showman: a roll of the wrist over and back, the chin lifted to the crowd, a light step back into his guard. |
 
-**Timing, the Warrior's tap in the game on main** (`godot/assets/heroes/clips.json`, warrior list 14, the tap, s 0): 37
-frames at 30 a second, the blow landing 0.333 s in (frame 10). His tap uses the same: wind-up 10 frames (0.33 s),
-the whole blow 37 frames (1.23 s).
-
-## How it was checked
-
-- **Looked at first.** Every frame, both views, at 3× (`every_frame/tap_front.png`, `every_frame/tap_back.png`). The
-  strike and the hands at 8× (`hands_8x.png`). The films big (`gladiator_tap.gif`) and at the game's own size beside the
-  Brawler (`gladiator_tap_game.gif`; the Brawler in his stance, as he has no tap here).
-- **Then measured.**
-  - His own checks: `checks.txt`, the tap's section.
-  - The blade against the straw man and its post, in 3D, every frame.
-  - The painted pixels of every frame.
-  - The fist alone, painted in one flat colour in a scratch render and counted in every frame.
+**Timing**, as the Warrior's tap on main (`godot/assets/heroes/clips.json`, warrior list 14): 37 frames at 30 a second,
+the blow at 0.333 s (f10). The follow-through hold (f10–f13) falls inside it.
 
 ## The table
 
 | Rule | Tap | How it was checked |
 | --- | --- | --- |
-| Pixels 1: crisp pixels | PASS | Measured every frame, both views: alpha only 0, 110 (the cyan edge) and 255. |
+| Pixels 1: crisp pixels | PASS | Measured every frame, both views: alpha only 0, 110, 255. |
 | Pixels 4: light from the upper left | PASS | Looked at every frame. |
 | Pixels 5: no black outlines; cyan edge | PASS | Measured: darkest opaque pixel 16; the edge is #22d0e0 alone. |
 | Pixels 7: a soft shadow | PASS | Laid by the film, as the game lays it. |
-| Colour 3 / Pillar 4: only cyan glows | PASS | Measured: none of the enemy's pinks. The only effect, the streak, is cyan. The straw man is straw and wood paint. |
-| Heroes 1, 2, 5 | PASS | Looked at. His own body, bold shapes, the crest and loincloth carried on by the move. |
-| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body, arms, helm or crest 3.24 at the nearest; to his shield 8.17; shield to his body 3.92; sword arm to his body 3.99. |
-| Heroes 7: truly turned | PASS | Looked at: from behind, the gladius stays in his right hand and the shield on his left forearm. |
-| Movement 1: weight | PASS | The step in carries his weight onto the front foot. He sinks 1.6 into the blow, the back heel comes up and the hips drive forward. The straw man is rocked by the hit. |
-| Movement 3: wind-up | PASS | Ten frames (0.33 s) of coil, the Warrior's own length. |
-| Movement 4: loose things follow | PASS | Looked at: the crest is thrown back in the wind-up and on after the blow; the loincloth swings with his hips. |
-| Movement 5: slick | PASS, with a note | Measured. His body (checkGladiator, every joint) moves 2.64 a frame on the mean, 18.77 at the most (the strike). The blade's point moves 5.64 a frame on the mean, 20.6 in the strike's one frame (f9 to f10), as Movement 9 asks. The quick flourishes: the rip back 10–14 a frame (f14–f18), the wrist roll 16.1 (f19 to f20). NOTE: in the wind-up (f3 to f4) the point moves 19.3 in a frame as the blade is turned toward the straw man. It reads as part of the draw back at 3×, but it is a fast frame. I tried holding the blade back (15.0 then), but from in front it hid the blade behind him for six frames, so I kept this. |
-| Movement 8: feet grip the floor | PASS | Measured (checkGladiator): a foot on the floor moves at most 0.32 a frame. Nothing goes into the floor (-0.05 at the lowest). The stepping foot is in the air while it moves. |
-| Movement 9: lightning strike | PASS | One frame from coiled to the point in the straw (f9 to f10). |
-| Movement 10: hands (the ruling of 18 Dec, made clearer: whole fists at least 4 by 5, judged where seen whole) | PASS | See "His hands" below. Measured: bones stretch 0.000, 0 elbows wrong, 0 knees wrong. The blade is fixed in the fist and turns only with the wrist and the fist's set turn. |
-| Animations 1: big and weighty | PASS | Looked at: the step, the drive and the rock of the straw man, at full stretch. |
-| Animations 3: the blow reads | PASS, with a note | From behind it reads plainly: the shield up, the blade past its rim into the straw. From in front the blade points partly at the eye, so it is shorter. Its point and the streak reach the straw man. |
-| Animations 5: impact | PASS | The straw man is rocked back 9° at the most and settles by f36. The streak marks the hit. |
-| Animations 8: effects are pixel art | PASS | The streak is two crisp cyan lines beside the blade, on f10 only, drawn where neither figure is. |
+| Colour 3: only cyan glows | PASS | Measured: none of the enemy's pinks. The streak is cyan. The straw burst is straw paint and does not glow. |
+| Heroes 1, 2, 5 | PASS | Looked at: the crest whips back in the wind-up and lunge and forward on the rip back; the loincloth swings. |
+| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body 3.24, to his shield 6.69; shield to body 2.82; sword arm 4.60. |
+| Heroes 7: truly turned | PASS | One scene from two sides: the same straw man, the same blow. |
+| Movement 1: weight | PASS | A full lunge: the front foot 10 ahead, the hips 6.5 forward and 3 down, the back heel up, the straw man knocked back 24°. |
+| Movement 3: wind-up | PASS | Ten frames (0.33 s), the Warrior's own. |
+| Movement 4: loose things follow | PASS | Looked at: the crest and loincloth. |
+| Movement 5: slick | PASS | Measured, the blade's point a frame: wind-up 5.5, 6.6, 7.5, 8.1 (EASED, was 19.3); the strike 29.1 in its one frame (Movement 9); held 0.0–0.4; rip back 15.1, 8.8, 15.6; recovery at most 10.5; mean 5.24. His body, every joint: mean 2.22. |
+| Movement 8: feet grip | PASS | Measured (checkGladiator): a foot on the floor moves at most 0.31 a frame; nothing below the floor (-0.04). The stepping foot is in the air while it moves. |
+| Movement 9: lightning strike | PASS | One frame from coiled to the point in the straw. |
+| Movement 10: hands | **FAIL** | Sword hand: PASS (below). Shield hand: from behind, f10–f13, it is seen in part on the grip (about 30 game pixels) and does not read as a fist at 8× (doubtful counts as failed). |
+| Animations 1: big and weighty | PASS | Looked at: the lunge, the drive, the knock-back and the burst. |
+| Animations 3: the blow reads | **FAIL** | From behind: PASS, the blade runs long and level into the straw past his shield. From in front: FAIL. The straw man stands dead ahead, between him and the eye, and hides most of the blade at the blow. A few pixels of it show between his fist and the straw. |
+| Animations 5: impact | PASS | The straw bursts from the chest and the straw man is driven back on the blade and knocked to 24°. |
+| Animations 8: effects are pixel art | PASS | The streak (f10) and the straw bits (f10–f17) are crisp pixels, drawn only where neither figure is. |
+| The dispatcher's point 2: the shield seen | **FAIL** from in front | The shield is up, covering his chest and chin, through the wind-up and the strike (measured: its middle 32 ahead and 37 up at the strike). From in front, at the strike, the straw man stands before it and only its top rim shows. From behind, its back shows at his left shoulder. |
 | Made and approved 6, 7, 10 | PASS | The films at the game's size beside the Brawler; every frame in `every_frame/`. |
-| Made and approved 11: key poses and limits measured | PASS | The key poses are named in the table above, with their frames. The limits are measured below. |
+| Made and approved 11: key poses and limits | PASS | The key poses are named above. Measured every frame, in 3D: the point goes 3.1 to 4.3 into the straw f10–f13; the blade's nearest to the post is 4.05; nothing goes through his body or shield (Heroes 6). |
 
-**The limits measured (rule 11), every frame, in 3D:**
+## His hands (the ruling: whole fists at least 4 by 5, judged where seen whole)
 
-- **The blade meets the straw man:** its point goes 3.0 into the straw chest the frame the blow lands. It stays in through
-  f14 (1.1 to 3.0 in) and is out by f16.
-- **Never the straw man's post:** the blade's nearest to the post is 4.45, at f10.
-- **The straw man never into him:** its post and cross-bar stay 4.7 from his body and shield at the nearest (the gladius
-  apart).
-- **Nothing through his own body or his shield:** see Heroes 6 above.
+- **Sword hand: PASS.**
+  - Size: at least 6×9 at its narrowest (front f3, back f16); fewest pixels 31 (front f5) and 25 (back f21).
+  - Blocky, with a lit knuckle row over a crease.
+  - The handle in and out where it is seen side-on.
+  - The wrap's end as a wrist.
+  - The blade fixed in the fist: its turn in the fist is at most 80°, the limit a real wrist gives.
+- **Shield hand: FAIL** from behind, f10–f13, as in the table. From in front it is seen only in part behind the rim
+  (15 pixels at most).
+- Close-ups at 8×: `hands_8x.png`.
 
-## His hands
+## What fails, and why
 
-| Point | Sword hand (right) | How |
-| --- | --- | --- |
-| 1. Size, whole fists at least 4 by 5 | PASS | Measured every frame. From in front, at the smallest: 6×7 (f4), 6×9 (f3). From behind: 7×10 (f2). |
-| 2. Blocky | PASS | Looked at at 8×. |
-| 3. Marks | PASS | Lit knuckles over a crease, the tan apart from the steel. |
-| 4. The handle in and out | PASS | Blade out of the top and pommel out of the bottom, where the fist is seen side-on. At the strike from in front the fist is seen end-on, along the blade, as a fist driving a blade at us is. |
-| 5. A wrist | PASS | The leather wrap's end. |
-| 6. Open hand | not in this move | |
-| 7. Measured | PASS | Above. |
+The target dead ahead, with the eye in front of him, puts the straw man between the eye and his blade and shield at the
+moment of the blow. I made the straw man as slim as a straw man can be (a chest 10 across, the head and bar small). That
+showed the shield's rim and a few pixels of blade, but not the blade at length or the shield's face.
 
-The shield hand (left) is seen only from in front, f5–f21, and only in part, behind the shield's rim (at most 24 game
-pixels). It is never seen whole, so by the ruling it is not judged. It is shown in `hands_8x.png` all the same.
+What would mend it (a decision for the dispatcher):
+- (a) The thrust driven a little across his body toward the eye's side. Not dead ahead; the old fault.
+- (b) The target drawn behind him in the picture's order, for the front view only. Not one scene.
+- (c) The tap from in front judged by what the game shows. In the game an enemy also stands there and hides the blade
+  the same way.
 
-## Not sure
+The shield hand from behind needs its own fist work on the shield's grip.
 
-- **From in front, the blade is shorter than from behind**, as it points partly at the eye. I turned the blow between the
-  two views so that each shows it.
-- **The fast frame in the wind-up** (Movement 5's note).
-- **The straw man** is my own: a post, a cross-bar, a bound bundle of straw and a sack head, in straw and wood paint.
+## Looked at, then measured
+
+Every frame, both views, at 3× (`every_frame/`). The strike at 6×, the hands at 8×. The films big (`gladiator_tap.gif`)
+and at the game's size beside the Brawler in his stance (`gladiator_tap_game.gif`).

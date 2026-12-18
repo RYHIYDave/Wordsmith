@@ -545,33 +545,44 @@ export const TAP_HIT = 10;
 const tapKeys = (): GKey[] => {
   const S = GLAD_STANCE;
   const re = S.re ?? 0;
-  // the wind-up: coiled and covered
+  // (dead ahead: the way his hips face in his guard, level; his lunge goes that way)
+  const F = 0.957;
+  const L = -0.29;
+  // the shield up between him and the straw man, covering his chest and chin, its rim toward it
+  const shieldUp: GQ = { lhx: S.lhx + 5, lhy: S.lhy - 3.5, lhz: S.lhz + 8, le: (S.le ?? 0) - 4 };
+  // the wind-up: coiled behind the shield, the sword hand drawn back low by his hip
   const coil: GQ = {
-    px: S.px - 1.2, pz: S.pz - 1.0, yaw: S.yaw - 30, twist: S.twist + 8, bend: S.bend + 6, hunch: 3, faceUp: S.faceUp - 6, faceTurn: S.faceTurn - 6,
-    lhx: S.lhx + 6, lhy: S.lhy - 2, lhz: S.lhz + 5, le: (S.le ?? 0) - 10,
+    ...shieldUp,
+    px: S.px - 1.6 * F, py: S.py - 1.6 * L, pz: S.pz - 1.2, yaw: S.yaw + 12, twist: S.twist + 10, bend: S.bend + 8, hunch: 3,
+    faceUp: S.faceUp - 6, faceTurn: S.faceTurn - 4,
     rhx: S.rhx - 9, rhy: S.rhy - 3, rhz: S.rhz - 1, re: re + 10, wrist: 10, cock: 30,
-    rk: S.rk - 10,
+    rk: S.rk - 12,
   };
-  // the blow: everything behind it
-  const blow: GQ = {
-    px: S.px + 1.6, py: S.py - 4.0, pz: S.pz - 1.6, yaw: S.yaw - 65, twist: S.twist - 10, bend: S.bend + 10, hunch: 2, faceUp: S.faceUp - 2, faceTurn: S.faceTurn + 6,
-    lhx: S.lhx + 4, lhy: S.lhy + 1, lhz: S.lhz + 3, le: (S.le ?? 0) - 6,
-    rhx: S.rhx + 15, rhy: S.rhy + 5, rhz: S.rhz + 12, re: re - 10, wrist: -10, cock: 92,
-    lfx: S.lfx + 2.5, lfy: S.lfy - 5, rfp: 22, rfz: 2.1, rfx: S.rfx + 1.1, rfy: S.rfy - 0.7, rk: S.rk + 8,
-  };
+  // the blow: a full lunge, his whole weight behind the point, the back leg driving
+  const reach = (k: number): GQ => ({
+    ...shieldUp,
+    // (the shield higher as he drops into the lunge, so it still covers his chest and chin)
+    lhz: S.lhz + 14, lhx: S.lhx + 6,
+    px: S.px + 6.5 * F * k, py: S.py + 6.5 * L * k, pz: S.pz - 3.0, yaw: S.yaw - 8, twist: S.twist - 10, bend: S.bend + 12, hunch: 2,
+    faceUp: S.faceUp - 3, faceTurn: S.faceTurn + 4,
+    rhx: S.rhx + 17, rhy: S.rhy + 7, rhz: S.rhz + 19, re: re - 10, wrist: -10, cock: 80,
+    lfx: S.lfx + 10 * F, lfy: S.lfy + 10 * L, lk: (S.lk ?? 0) + 18,
+    rfp: 26, rfz: 2.5, rfx: S.rfx + 1.3, rfy: S.rfy - 0.8, rk: S.rk + 14,
+  });
   return [
     { f: 0, q: {} },
-    { f: 2, q: { lfz: 1.2, pz: S.pz - 0.4 }, e: 'out' },
-    { f: 5, q: { ...coil, lfx: S.lfx + 1.2, lfy: S.lfy - 2.5, lfz: 2.6 }, e: 'io' },
-    { f: 8, q: { ...coil, lfx: S.lfx + 2.5, lfy: S.lfy - 5, lfz: 0, px: S.px + 0.6, py: S.py - 0.8, pz: S.pz - 1.4 }, e: 'in' },
-    { f: 10, q: blow, e: 'in' },
-    // (the follow-through: his whole body on along the blow's own line, the blade a little further into the straw)
-    { f: 14, q: { ...blow, px: S.px + 2.6, py: S.py - 5.6, rhx: S.rhx + 15.8, twist: S.twist - 12, shrug: 0.4 }, e: 'out' },
-    // the blade ripped back out of the straw
-    { f: 19, q: { ...coil, yaw: S.yaw - 54, lfx: S.lfx + 2.5, lfy: S.lfy - 5, lfz: 0, py: S.py - 2, px: S.px + 1.5, pz: S.pz - 0.8, wrist: -10, cock: 40, faceUp: S.faceUp + 2, hunch: 1 }, e: 'io' },
+    { f: 1, q: { lfz: 0.6, pz: S.pz - 0.2 }, e: 'out' },
+    { f: 5, q: { ...coil, lfx: S.lfx + 3 * F, lfy: S.lfy + 3 * L, lfz: 3.0 }, e: 'lin' },
+    { f: 8, q: { ...coil, lfx: S.lfx + 8 * F, lfy: S.lfy + 8 * L, lfz: 1.0, pz: S.pz - 1.6 }, e: 'in' },
+    // the strike: one frame, the front foot down as the point goes in
+    { f: 10, q: reach(1), e: 'in' },
+    // held at full reach in the straw, the body still settling forward onto the front foot
+    { f: 13, q: { ...reach(1.08), pz: S.pz - 3.3 }, e: 'out' },
+    // the blade ripped back out of the straw, his weight back off the front foot
+    { f: 17, q: { ...coil, ...shieldUp, lfx: S.lfx + 10 * F, lfy: S.lfy + 10 * L, lfz: 0, px: S.px + 2.4 * F, py: S.py + 2.4 * L, pz: S.pz - 1.2, wrist: -10, cock: 40, faceUp: S.faceUp + 2, hunch: 1 }, e: 'lin' },
     // the showman: the wrist rolled over and back, the chin lifted to the crowd, a light step back
-    { f: 23, q: { yaw: S.yaw - 32, lfx: S.lfx + 3, lfy: S.lfy - 3, lfz: 1.6, px: S.px + 1.0, py: S.py - 1, wrist: -60, cock: 20, faceUp: S.faceUp + 12, faceTurn: S.faceTurn - 14, rhz: S.rhz + 3, rhx: S.rhx + 2 }, e: 'io' },
-    { f: 27, q: { yaw: S.yaw - 8, lfx: S.lfx + 1, lfy: S.lfy - 1, lfz: 1.4, px: S.px + 0.2, wrist: 20, cock: 10, faceUp: S.faceUp + 10, faceTurn: S.faceTurn - 10, rhz: S.rhz + 1.5 }, e: 'io' },
+    { f: 22, q: { lfx: S.lfx + 7 * F, lfy: S.lfy + 7 * L, lfz: 1.8, px: S.px + 1.2 * F, py: S.py + 1.2 * L, wrist: -60, cock: 20, faceUp: S.faceUp + 12, faceTurn: S.faceTurn - 14, rhz: S.rhz + 3, rhx: S.rhx + 2 }, e: 'io' },
+    { f: 26, q: { lfx: S.lfx + 2 * F, lfy: S.lfy + 2 * L, lfz: 1.4, px: S.px + 0.3 * F, wrist: 20, cock: 10, faceUp: S.faceUp + 10, faceTurn: S.faceTurn - 10, rhz: S.rhz + 1.5 }, e: 'io' },
     { f: 30, q: { lfz: 0, faceUp: S.faceUp + 4, wrist: 0 }, e: 'in' },
     { f: 36, q: {}, e: 'io' },
   ];
@@ -583,8 +594,8 @@ export function tapAt(f: number): GQ {
   return keyed((TAP ??= tapKeys()), Math.max(0, Math.min(TAP_LONG - 1, f)), S) as GQ;
 }
 /**
- * THE STRAW MAN, set at his true reach: where the blade's point is the frame the blow lands, the straw's front face 3.0 short
- * of it (so the point goes 3.0 into the straw), on the line the blade drives along; `STRAW_DIR` that line, level.
+ * THE STRAW MAN, set at his true reach: where the blade's point is the frame the blow lands, the straw's front face 5.0 short
+ * of it (so the point goes 5.0 into the straw), on the line the blade drives along; `STRAW_DIR` that line, level.
  */
 let STRAW_C: { at: V3; dir: V3 } | null = null;
 export function strawOf(): { at: V3; dir: V3 } {
@@ -592,7 +603,7 @@ export function strawOf(): { at: V3; dir: V3 } {
   const g = figOf(tapAt(TAP_HIT)).geo;
   const tip = add(g.root, mul(g.P, g.len));
   const dir = norm([g.P[0], g.P[1], 0]);
-  STRAW_C = { at: add(tip, mul(dir, STRAW_HALF - 3.0)), dir };
+  STRAW_C = { at: add(tip, mul(dir, STRAW_HALF - 5.0)), dir };
   return STRAW_C;
 }
 /** The straw chest's half-depth along the blow. */
@@ -601,7 +612,9 @@ export function strawRock(f: number): number {
   const t = f - TAP_HIT;
   if (t < 0) return 0;
   // (still the frame the blow lands; rocked back by it after, and swinging back and settling)
-  return 9 * Math.exp(-t / 7) * Math.sin(t * 0.5);
+  // (driven back by the point while it is in, faster and faster, to 24 degrees; then swinging back and settling)
+  if (t <= 8) return 24 * (t / 8) ** 2;
+  return 24 * Math.exp(-(t - 8) / 7) * Math.cos((t - 8) * 0.45);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -632,7 +645,7 @@ export function moreAt(m: GMove, f: number): CrestMore {
   const dc = add(mul(sub(was3.head, now.head), 0.16), mul(sub(was6.head, was3.head), -0.05));
   const swing = cap(add(mul(sub(was3.pelvis, now.pelvis), 0.16), run ? [-0.5, 0, 0.12] : [0, 0, 0]), 0.9);
   const sway = cap(add(dc, run ? [-0.2, 0, -0.03] : [0, 0, 0]), 0.5);
-  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway };
+  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway, ...(m === 'tap' ? { clothShade: true } : {}) };
 }
 
 /** Him sculpted at a frame of a move, truly turned by `turn` (90: from behind). */
@@ -653,6 +666,7 @@ export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView =
   if (m === 'tap') addStrawMan(fig, f);
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
   if (m === 'tap' && f === TAP_HIT) streak(d, fig);
+  if (m === 'tap' && f >= TAP_HIT && f <= TAP_HIT + 7) burst(d, fig, f - TAP_HIT);
   const age = f - SALUTE_AT[0];
   if (m === 'idle' && age >= 0 && age <= 2) {
     const g = fig.geo;
@@ -855,12 +869,12 @@ export function addStrawMan(fig: CrestFigure, f: number): void {
   };
   // (the straw chest set by its middle: at C along the floor)
   void cz;
-  const P = 4.4; // the post stands behind the straw, so the blade meets straw and never the post
-  sc.cone(pole, 'straw', at(P, 0, 0), at(P, 0, cz + 16), 1.3, 1.1, 0.2);
-  sc.cone(pole, 'straw', at(P - 0.5, -9.5, cz + 8), at(P - 0.5, 9.5, cz + 8), 1.0, 1.0, 0.2);
-  sc.ell(straw, 'straw', at(0, 0, cz), [mul(D, STRAW_HALF), mul(Sd, 7.2), [0, 0, 10.5]], 0.6);
-  sc.ell(straw, 'straw', at(0.6, 0, cz + 14), [mul(D, 3.4), mul(Sd, 3.6), [0, 0, 3.8]], 0.4);
-  for (const z of [cz - 6, cz + 6]) sc.ell(rope, 'straw', at(0, 0, z), [mul(D, 4.5), mul(Sd, 7.4), [0, 0, 0.8]], 0.2);
+  const P = 6.0; // the post stands behind the straw, so the blade meets straw and never the post
+  sc.cone(pole, 'straw', at(P, 0, 0), at(P, 0, cz + 14), 1.2, 1.0, 0.2);
+  sc.cone(pole, 'straw', at(P - 0.5, -7, cz + 7), at(P - 0.5, 7, cz + 7), 0.9, 0.9, 0.2);
+  sc.ell(straw, 'straw', at(0, 0, cz), [mul(D, STRAW_HALF), mul(Sd, 5.0), [0, 0, 9.5]], 0.6);
+  sc.ell(straw, 'straw', at(0.6, 0, cz + 12.5), [mul(D, 3.0), mul(Sd, 3.0), [0, 0, 3.2]], 0.4);
+  for (const z of [cz - 5.5, cz + 5.5]) sc.ell(rope, 'straw', at(0, 0, z), [mul(D, 4.4), mul(Sd, 5.2), [0, 0, 0.8]], 0.2);
 }
 /**
  * THE STRIKE'S STREAK: one cyan streak the frame the blow lands, a speed line drawn beside the blade along its line, from his
@@ -892,6 +906,37 @@ function streak(d: Drawn, fig: CrestFigure): void {
       px[k + 1] = parseInt(c.slice(3, 5), 16);
       px[k + 2] = parseInt(c.slice(5, 7), 16);
       px[k + 3] = 255;
+    }
+  }
+}
+
+/**
+ * THE STRAW BURST: where the point goes in, straw thrown out of the chest the frame the blow lands, the bits flying out and
+ * falling over seven frames, in the straw's own paint (nothing glows), drawn only where neither figure is.
+ */
+function burst(d: Drawn, fig: CrestFigure, age: number): void {
+  const { at: C, dir: D } = strawOf();
+  const [ex, ey] = d.st.at(fig.sc.at(add(C, mul(D, -STRAW_HALF))));
+  const { w, h, d: px } = d.px;
+  const N = 12;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 + 0.4 * Math.sin(i * 7.1);
+    const sp = 1.6 + ((i * 37) % 5) * 0.45;
+    const r = 1.5 + age * sp;
+    const x = Math.round(ex + Math.cos(a) * r);
+    const y = Math.round(ey + Math.sin(a) * r * 0.8 - 1.5 * age + 0.32 * age * age);
+    const c = STRAW[i % 3 === 0 ? 3 : 4];
+    const len = age < 4 ? 2 : 1;
+    for (let k = 0; k < len; k++) {
+      const xx = x + Math.round(Math.cos(a) * k);
+      const yy = y + Math.round(Math.sin(a) * k);
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const q = (yy * w + xx) * 4;
+      if (px[q + 3] !== 0) continue;
+      px[q] = parseInt(c.slice(1, 3), 16);
+      px[q + 1] = parseInt(c.slice(3, 5), 16);
+      px[q + 2] = parseInt(c.slice(5, 7), 16);
+      px[q + 3] = 255;
     }
   }
 }
