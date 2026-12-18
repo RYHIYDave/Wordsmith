@@ -1,0 +1,6 @@
+idle front: loose skin pieces of 1 or 2 px 4 -> 0 (in frames 47,48)
+idle behind: loose skin pieces of 1 or 2 px 0 -> 0
+walk front: loose skin pieces of 1 or 2 px 1 -> 0 (in frames 16)
+walk behind: loose skin pieces of 1 or 2 px 2 -> 0 (in frames 12,22)
+run front: loose skin pieces of 1 or 2 px 2 -> 0 (in frames 5,7)
+run behind: loose skin pieces of 1 or 2 px 3 -> 0 (in frames 4,7,8)

@@ -1,8 +1,8 @@
 idle front: half see-through pixels 27922 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 20166; pink 0, gold 0; height 63-77 px; pixels changed a frame: most 814 (frame 48 to 49), mean 310, at the loop's join 196
-idle back: half see-through pixels 23280 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 18438; pink 0, gold 0; height 61-84 px; pixels changed a frame: most 666 (frame 48 to 49), mean 217, at the loop's join 98
+idle back: half see-through pixels 23280 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 18438; pink 0, gold 0; height 61-84 px; pixels changed a frame: most 669 (frame 48 to 49), mean 217, at the loop's join 98
 walk front: half see-through pixels 9088 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 5856; pink 0, gold 0; height 57-65 px; pixels changed a frame: most 748 (frame 5 to 6), mean 546, at the loop's join 495
-walk back: half see-through pixels 8368 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 6358; pink 0, gold 0; height 60-67 px; pixels changed a frame: most 661 (frame 6 to 7), mean 437, at the loop's join 363
+walk back: half see-through pixels 8368 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 6358; pink 0, gold 0; height 60-67 px; pixels changed a frame: most 664 (frame 6 to 7), mean 436, at the loop's join 362
 run front: half see-through pixels 4438 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 2959; pink 0, gold 0; height 51-64 px; pixels changed a frame: most 1095 (frame 12 to 13), mean 858, at the loop's join 1046
-run back: half see-through pixels 4688 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 3614; pink 0, gold 0; height 58-67 px; pixels changed a frame: most 1047 (frame 3 to 4), mean 760, at the loop's join 846
+run back: half see-through pixels 4688 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 3614; pink 0, gold 0; height 58-67 px; pixels changed a frame: most 1048 (frame 3 to 4), mean 759, at the loop's join 847
 brawler_idle: height 63-70 px
 brawler_run: height 62-71 px

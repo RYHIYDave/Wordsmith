@@ -18,6 +18,7 @@
 
 import type { Ramp } from '../art/kit';
 import { FRIEND_RIM } from '../art/hero3_knight';
+import { rgba } from '../engine/px';
 import { HEAD_B } from '../art/moves3';
 import { add, buildOf, cross, dot, elbowFor, len, lerp3, mul, norm, solve, standing, sub, trunkOf } from '../art/skeleton';
 import type { Bones, Build, Posed, Skeleton, V3 } from '../art/skeleton';
@@ -197,7 +198,7 @@ export interface MatronFigure {
   l: V3;
   u: V3;
   /** The materials of her skin (bare arms), her hands and the wraps at her wrists (her cuffs). */
-  mats?: { skin: number; hand: number; wrap: number; boot: number; habit: number; sleeve: number };
+  mats?: { skin: number; hand: number; wrap: number; boot: number; habit: number; sleeve: number; veil: number; wimple: number };
 }
 
 /** THE CHAIN MATRON, sculpted in one of her takes; `turn`: truly turned, degrees to her left (90 from behind). */
@@ -336,7 +337,11 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // dispatcher's look from behind, 18 Dec 2026))
   const sleeveM = sc.mat({
     ramp: HB,
+    // (one garment with the same tones on both arms and from either side: the lit slate of her sleeves from in front, so
+    // that from behind too, at the game's own size, each sleeve stands off the robe behind it (18 Dec 2026))
     paint: (h) => {
+      if (Math.abs(turn) >= 45) return sh(HB, h.tone >= 2 ? 4 : 3);
+      // (from in front, as it was)
       const tg = h.prim.tag ?? '';
       const dk = farPiece(h.prim.piece) ? 1 : 0;
       if (tg === 'roll') return sh(HB, 4 - dk);
@@ -831,7 +836,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const k = 1 + 0.05 * (more.wardPulse ?? 0) + 0.08 * (more.flare ?? 0);
     ward = { ...ward, n, hw: ward.hw * k, hh: ward.hh * k };
   }
-  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM, boot: bootM, habit, sleeve: sleeveM } };
+  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM, boot: bootM, habit, sleeve: sleeveM, veil, wimple } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1215,12 +1220,13 @@ export function bootsInSkirt(d: Drawn, fig: MatronFigure, mend: boolean): number
  * sleeve's last two pixels round it are its pale rolled cuff, so the arm reads shoulder, sleeve, cuff, forearm and never a
  * forearm grown out of her robe.
  */
-export function sleeveCuffs(d: Drawn, fig: MatronFigure): number {
+export function sleeveCuffs(d: Drawn, fig: MatronFigure, turn = 0): number {
   if (!fig.mats) return 0;
   const { skin, sleeve } = fig.mats;
   const W = d.px.w;
   const H = d.px.h;
-  const cuff = [0x6f, 0x68, 0x80];
+  // (from behind a step paler, as the sleeve above it is lifted there to stand off her robe)
+  const cuff = Math.abs(turn) >= 45 ? [0x8e, 0x88, 0xa2] : [0x6f, 0x68, 0x80];
   const mark: number[] = [];
   for (let k = 0; k < W * H; k++) {
     if (d.stuff[k] !== sleeve) continue;
@@ -1249,6 +1255,79 @@ export function sleeveCuffs(d: Drawn, fig: MatronFigure): number {
     d.px.d[k * 4 + 2] = cuff[2];
   }
   return mark.length;
+}
+
+/**
+ * NO DOT OF SKIN IN THE FINISHED FRAME (hands ruling B; the second check of 863f3169, 18 Dec 2026): once the ward, the flame,
+ * the smoke and every glow are on her, a piece of skin colour of 1 or 2 joined pixels (8-joined) is painted as what lies round
+ * it, but in her face (her lip, her chin, her cheek beside the veil). Returns how many there were; with `mend` false it only
+ * counts.
+ */
+export function skinDots(d: Drawn, fig: MatronFigure, mend: boolean): number {
+  const W = d.px.w;
+  const H = d.px.h;
+  const N = W * H;
+  const tones = SKIN.slice(1).map((c) => rgba(c));
+  const isSkin = (k: number): boolean => {
+    if (d.px.d[k * 4 + 3] === 0) return false;
+    const r = d.px.d[k * 4];
+    const g = d.px.d[k * 4 + 1];
+    const b = d.px.d[k * 4 + 2];
+    for (const t of tones) if ((r - t[0]) ** 2 + (g - t[1]) ** 2 + (b - t[2]) ** 2 < 30 * 30) return true;
+    // (and her skin or hand where a glow has tinted it but it still reads warm)
+    const st = d.stuff[k];
+    return !!fig.mats && (st === fig.mats.skin || st === fig.mats.hand) && r > g + 12 && r >= b;
+  };
+  const face = d.st.at(fig.s.head);
+  const lab = new Uint8Array(N);
+  const bad = new Uint8Array(N);
+  let n = 0;
+  for (let k0 = 0; k0 < N; k0++) {
+    if (lab[k0] || !isSkin(k0)) continue;
+    const comp = [k0];
+    lab[k0] = 1;
+    for (let i = 0; i < comp.length && comp.length <= 3; i++) {
+      const x = comp[i] % W;
+      const y = (comp[i] / W) | 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = yy * W + xx;
+          if (!lab[j] && isSkin(j)) {
+            lab[j] = 1;
+            comp.push(j);
+          }
+        }
+    }
+    if (comp.length > 2) {
+      // (a big piece: mark the rest of it seen, so none of it is taken for a piece of its own)
+      for (let i = 0; i < comp.length; i++) {
+        const x = comp[i] % W;
+        const y = (comp[i] / W) | 0;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            const yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+            const j = yy * W + xx;
+            if (!lab[j] && isSkin(j)) {
+              lab[j] = 1;
+              comp.push(j);
+            }
+          }
+      }
+      continue;
+    }
+    const x0 = comp[0] % W;
+    const y0 = (comp[0] / W) | 0;
+    if (Math.hypot(x0 - face[0], y0 - face[1]) < 7) continue;
+    n++;
+    for (const k of comp) bad[k] = 1;
+  }
+  if (mend && n) fillFromAround(d, bad);
+  return n;
 }
 
 /** Each marked pixel takes the colour (and stuff and depth) of what lies most round it, working in from the edge. */
@@ -1292,12 +1371,12 @@ function fillFromAround(d: Drawn, bad: Uint8Array): void {
   }
 }
 
-export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number; boots: number; cuffs: number } {
+export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number; boots: number; cuffs: number; dots: number } {
   const fig = sculptMatron(take, turn, pose, more);
   const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
   const loose = looseSkin(d, fig, true);
   const boots = bootsInSkirt(d, fig, true);
-  const cuffs = sleeveCuffs(d, fig);
+  const cuffs = sleeveCuffs(d, fig, turn);
   const before = new Uint8ClampedArray(d.px.d);
   if (fig.ward) wardOfLight(d, fig);
   else palmFlame(d, fig, phase);
@@ -1309,6 +1388,7 @@ export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?
   for (let k = 0; k < covered.length; k++)
     for (let c = 0; c < 4; c++) if (d.px.d[k * 4 + c] !== before[k * 4 + c]) { covered[k] = 1; break; }
   const loose2 = looseSkin(d, fig, true, covered);
+  const dots = skinDots(d, fig, true);
   void CYAN_R;
-  return { ...d, fig, loose: loose + loose2, boots, cuffs };
+  return { ...d, fig, loose: loose + loose2, boots, cuffs, dots };
 }
