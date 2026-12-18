@@ -1,4 +1,4 @@
-FAILS at 76cd7d8cb: 3 faults
+FAILS at f95b054d7: 3 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -257,3 +257,15 @@ measure of the gap between blade and head (necromancer_gap.ts: smallest 3 pixels
    2.7 to 2.9 above the floor in every frame (the maker's own note), so the scythe no longer stands; it is held up. Real shapes
    and weight (Approval 9; Movement 1's weight). Doubtful, so counted.
 Close-up: necromancer/76cd_eight_sides_x3.png (standing above, gliding below).
+
+## f95b054d7 (the maker's branch, next commit): the scythe's foot back on the floor
+
+What changed: the haft runs on further below her fist, so standing its foot is on the floor again (0.3 to 0.6, the maker's
+measure). Nothing else drawn changes; the fist is as at 76cd7d8cb. Not made again here; read from the commit and its CHECKS.md.
+
+- Fault 6, part mended: the scythe stands on the floor again. Still doubtful, so still counted: her right arm is held out near
+  straight (the maker's measure: elbows down to 3 degrees), level at shoulder height toward you and down-left, for the whole idle.
+- Faults 3 (side-on left, her face) and 5 (her fist wider than her face; faint marks on her shaded side): unchanged, the maker
+  also lists them as FAIL or doubtful.
+
+So 3 faults at f95b054d7.
