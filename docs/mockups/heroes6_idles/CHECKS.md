@@ -17,7 +17,7 @@ Then measured, every frame, by:
 Lengths are the figure's own (a pixel is about 0.6 of one); "clear" is how far the nearest point stays out. These films
 have no attack: the rules about blows are marked so, not passed.
 
-## Every film: PASS on every rule a stance, walk and run can show. No FAIL left. Her hands are judged by the dispatcher's clearer ruling on hands (18 Dec, after 11:15): sizes counted where a hand is seen whole; the marks judged at eight times; her open hand, part covered by the ward from in front, is not a fail.
+## Every film: PASS on every rule but one: NATURAL (below) is FAIL from behind. His word of 18 Dec, “I think you put things at weird angles so that the player will be able to see them clearly but it's not natural.”
 
 | Rule | Standing | Walking | Running | How it was checked, and the numbers |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,8 @@ have no attack: the rules about blows are marked so, not passed.
 | Heroes 2: bold shapes, few small marks | PASS | PASS | PASS | Looked at at the game's size and at three times it. |
 | Heroes 5: cloth moves and settles | PASS | PASS | PASS | Looked at: her hem and veil lag her hips and head and settle; in the walk and run the skirt now lifts and swings with each leg. |
 | **Heroes 6: clean bodies, nothing through anything** | PASS | PASS | PASS | Looked at every frame, then measured (0 frames in, in every line): boots out through the skirt 0 / 0 / 0 (were 0 / 6 / 16); forearms and hands into body or clothes, clear 1.15 / 1.67 / 1.83; sleeves 1.49 / 1.60 / 1.76; arms into the veil 1.69 / 1.95 / 1.79; censer and chain into body, clothes or arms 0.38 / 0.83 / 1.53 (a spike was 1.45 in, standing 6–18 and 73–74: mended); a boot into the other leg 1.64 / 2.74 / 1.48; the smoke into her 0.15 / 1.03 / 3.73 (was 0.47 in, standing 36–38: mended); the ward clear of her 3.96 / 4.74 / 4.74. |
-| Heroes 7: truly turned | PASS | PASS | PASS | Looked at every frame from behind: the figure turned for real; the censer still in her right hand and the ward in her left; the light still from the upper left. The ward is held OUT IN FRONT OF HER (his words of 18 Dec, “The behind look is way too far out to the side of her body and not out in front of her body”): her open hand at arm's length before her chest, 21 ahead, 5 to her left, a little below the shoulder, so from behind the ward is drawn truly in depth, beyond her: her head, veil and shoulder over it, its edge and glow seen past her shoulder. From in front the ward comes before her open palm, her face clear. (The ward behind her head from behind, now as it should be, in 9 of 90 / 0 of 32 / 1 of 18 frames: `templar_ward_behind.txt`.) |
+| Heroes 7: truly turned | PASS | PASS | PASS | Looked at every frame from behind: the figure turned for real; the censer still in her right hand and the ward in her left; the light still from the upper left; the ward drawn truly in depth, beyond her. |
+| **NATURAL: everything held and carried as a real woman would; nothing turned or held out to the camera to be seen** | **FAIL** | **FAIL** | **FAIL** | By my own eye, both views, at the game's size and at 4x (`ward_hold_before_after.png`, `ward_hold_game_size.png`, every_frame/). FROM IN FRONT, PASS: a warding hand, upper arm forward and down, ELBOW BENT in every frame (52 to 104 degrees, measured, `templar_ward_elbow.txt`), the open palm about 11 ahead of her shoulder and 8 to 10 below it, before her lower chest, the ward a little off the palm; in the walk and run the arm rides her stride (a small sway, the elbow working); her face clear. FROM BEHIND, FAIL: her body now hides the ward almost wholly, and what shows is a thin cyan rim along her hood and the top of her shoulder, which reads as a glow at her head, not a ward before her body. Carried further to her left (tried: 9.5 left) the ward hides wholly and the elbow opens toward straight; not kept. Not mended in the time. |
 | Movement 1: weight (a blow plants the feet, turns the hips, carries through; a landing sinks) | PASS (no blow) | PASS (no blow) | PASS (no blow) | No attack in these films. Landings sink, measured: her hips drop 1.4 in the walk and 3.1 in the run as the foot lands (lowest at frame 1). Her stance's heave turns her hips and carries the censer through. |
 | Movement 3: every attack winds up and follows through | not in these films | not in these films | not in these films | No attack. Her stance's heave winds up (fist drawn back by her hip, shoulders turned) and follows through and settles. |
 | Movement 4: loose things follow and settle | PASS | PASS | PASS | Looked at: the hem, the veil and the censer on its chain (swung as a real weight under gravity, damped by her wrist and the air, so it lags, over-swings and settles; looked at); the smoke left in the air. |
@@ -69,8 +70,8 @@ smallest and where it is most turned: `docs/mockups/heroes6_templar/hands_8x.png
 
 - Her fist from behind: the back of the hand shows as skin (the chain wound across it and the short tail over the fingers
   left out), at the Brawler's size again; `fist_from_behind_8x.png`.
-- The ward held out in front of her, not out to her side (his word of 18 Dec): `ward_hold_before_after.png`,
-  `ward_hold_game_size.png`.
+- The ward held before her chest on a bent warding arm, not locked out straight (his word of 18 Dec on weird angles):
+  `ward_hold_before_after.png`, `ward_hold_game_size.png` (9d198df2, 9907e00f, new).
 
 - From behind the ward stood on her head (her arm and hand hidden by her body and veil): her ward arm held out to her own
   left side and a little lower (`matron_moves.ts` WARD_HAND), the palm turned more toward the eye; her hand now seen from

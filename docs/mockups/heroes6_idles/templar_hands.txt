@@ -4,9 +4,9 @@ censer fist walk front: smallest 40 px seen (7 x 7) at frame 20; frames under 4 
 censer fist walk behind: smallest 27 px seen (6 x 9) at frame 30; frames under 4 x 4: 0 of 32
 censer fist run front: smallest 40 px seen (7 x 9) at frame 2; frames under 4 x 4: 0 of 18
 censer fist run behind: smallest 29 px seen (6 x 8) at frame 0; frames under 4 x 4: 0 of 18
-open hand idle front: smallest 23 px seen (5 x 7) at frame 44; frames under 4 x 4: 0 of 90
-open hand idle behind: smallest 15 px seen (6 x 6) at frame 7; frames under 4 x 4: 0 of 90
-open hand walk front: smallest 22 px seen (5 x 7) at frame 9; frames under 4 x 4: 0 of 32
-open hand walk behind: smallest 13 px seen (5 x 6) at frame 18; frames under 4 x 4: 0 of 32
-open hand run front: smallest 21 px seen (5 x 7) at frame 10; frames under 4 x 4: 0 of 18
-open hand run behind: smallest 15 px seen (5 x 6) at frame 8; frames under 4 x 4: 0 of 18
+open hand idle front: smallest 23 px seen (6 x 7) at frame 43; frames under 4 x 4: 0 of 90
+open hand idle behind: smallest 0 px seen (0 x 0) at frame 0; frames under 4 x 4: 62 of 90
+open hand walk front: smallest 23 px seen (5 x 7) at frame 0; frames under 4 x 4: 0 of 32
+open hand walk behind: smallest 0 px seen (0 x 0) at frame 0; frames under 4 x 4: 32 of 32
+open hand run front: smallest 23 px seen (6 x 7) at frame 1; frames under 4 x 4: 0 of 18
+open hand run behind: smallest 0 px seen (0 x 0) at frame 0; frames under 4 x 4: 18 of 18
