@@ -1,3 +1,12 @@
+PASSES EVERY RULE at 9d198df25
+(a) From in front, does her ward arm held out to her side read as a woman holding a ward of light out from her open
+    hand? **YES** (looked at every other walking frame at 7e6a9388, whose arm hold 9d198df2 keeps; standing and running
+    sampled).
+(b) From in front, does her run read as a run in a long skirt, not wide trousers? **YES** (every running frame at
+    ba137f93: the skirt stretches across the stride; unchanged since).
+Her censer hand and the censer's shape, once noted as doubtful, were remade at 3a5b93d9 and judged at de580cd1; her
+fist and open hand pass the clearer ruling by her maker's hands tool, run by me at 9d198df2.
+
 # The Templar (the Chain Matron): second check
 
 **PASSES EVERY RULE at 9d198df2** (and at 7e6a9388) that a stance, walk and run can show (no attack yet). Her last fault, the open hand too small from in front, is mended by measure. At a768b3e2: 1 fault. Earlier faults, and the faults I missed, are below.

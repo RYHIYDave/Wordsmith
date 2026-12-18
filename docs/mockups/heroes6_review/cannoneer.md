@@ -1,3 +1,37 @@
+THE STILL FAILS at f54259480: 4 faults
+
+(Written at 12:46 ET, after the dispatcher's messages of 10:38 to 12:29 reached me late, at 12:44. Judged by eye on
+`cannoneer_massive.png` and `closeups/massive_6x.png` at f5425948, each of the six figures alone, at the game's size and
+at 4× to 6×. Not measured by me: there was no time to paint the figures myself.)
+
+FIVE QUESTIONS:
+1. A massive man at a glance, not a blob, a giant or merely scaled up? **YES.** A barrel trunk, a round belly over a
+   belt, thick arms hanging out from his sides, at the Brawler's height.
+2. Tall and square, head up on a thick neck? **NO.** His shoulders are level and he stands square, but his neck reads as
+   a flat square patch of skin under his beard, like a bib, in all six figures, not as a thick neck.
+3. Facing you, his face as readable as the Brawler's? **NO.** His eyes are lost under the cap's brim (a dark pixel or
+   two at 4×). The beard and moustache read; the eyes do not.
+4. His shirt covers his trunk everywhere? **YES.** Stripes from shoulder to belt in all six figures; nothing shows
+   through.
+5. Both carries read at the game's size, each hand a hand? **NO** for the gun in one hand. At the game's size the gun
+   hanging at his side reads as a grey lump against his leg, in both facings. On his shoulder it reads. His fists are
+   blocky with a knuckle row at 6× (ruling A-D: pass).
+
+THE FAULTS:
+1. The neck reads as a flat square patch (question 2), all six figures.
+2. The eyes are not seen (question 3), all three figures facing you and all three turned down-right.
+3. The one-hand carry reads as a lump at the game's size (question 5), both facings.
+4. Turned down-right with the gun on his shoulder, the gun's breech lies across the side of his face (Heroes 2; the
+   dispatcher's "does a weapon lie across the face").
+
+THE RULES A STILL CAN SHOW (by eye only): Pixels 4 (light from the upper left) PASS; Pixels 5 (the cyan edge, no black
+outline) PASS; Colour 3 (only cyan: the bore's glint) PASS; Heroes 1 (his own build; his head about the Brawler's size)
+PASS; Heroes 6 (nothing through the shirt) PASS; Heroes 7 (the two facings truly turned, the gun in the same hand)
+PASS; Movement 10 (fists, ruling A-D) PASS; Made and approved 10 (beside the Brawler: same grain) PASS. Pixels 1
+(crisp) NOT MEASURED by me.
+Close-up: `cannoneer/f5425948_massive_6x.png` (his maker's own 6× sheet, the six figures).
+
+HIS FILMS (set aside by the owner), the old verdict:
 # The Cannoneer: second check
 
 **FAILS at 502687c3 (his films): 2 faults, both from behind.** His new massive build (ae7495b3) is only stills, no films yet; in those stills the arm from behind is mended (see the last section) (his maker's newest, which fails them himself): his arms read as coming out of his back and his head, and his right hand is hidden. From in front he passes. At 3adb3f5b I passed him, wrongly: the same fault was there, and I had first reported it and then withdrawn it. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 missed two, and the fault I then withdrew was reinstated at 502687c3).

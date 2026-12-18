@@ -1,3 +1,8 @@
+THE TAP FAILS at ae5faa346: 1 fault: the strike, frame 10, from in front and from behind, shows no smear and no
+after-images (Movement 9). The single cyan streak does not read as one at the game's size or at 6×. (da651d55, which
+adds a smear, was not checked by me: time up.)
+HIS STANCE AND RUN: PASS EVERY RULE at bb0ece6b (approved by the owner).
+
 # The Gladiator: second check
 
 **FAILS at ae5faa34: 1 fault, in his tap, by my eye**: no smear or after-images at the strike (Movement 9). His maker passes it with a single cyan streak; that is the dispatcher's call. Everything else in the tap passes, and his stance and run pass every rule they can show (unchanged since bb0ece6b).
