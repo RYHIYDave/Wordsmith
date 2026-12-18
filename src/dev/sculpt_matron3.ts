@@ -21,7 +21,7 @@ import { FRIEND_RIM } from '../art/hero3_knight';
 import { HEAD_B } from '../art/moves3';
 import { add, buildOf, cross, dot, elbowFor, len, lerp3, mul, norm, solve, standing, sub, trunkOf } from '../art/skeleton';
 import type { Bones, Build, Posed, Skeleton, V3 } from '../art/skeleton';
-import { Sculpt, draw, onBall } from './sculpt';
+import { Sculpt, draw, onBall, primDist } from './sculpt';
 import type { Drawn, Ell, Hit, Prim } from './sculpt';
 import { limbFrame, tailorFor } from './sculpt_classes';
 import type { Who } from './sculpt_classes';
@@ -559,12 +559,28 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // ---- HER HANDS: bare, a leather wrap round each wrist ----
   // (the marks are this fist's own, measured from where it is; a copy of it drawn elsewhere (a close-up) is left unmarked)
   const fistPrims = new Set<Prim>();
+  const openFingers = new Map<Prim, number>();
+  // (the first joint of each finger of the fist, under the knuckles: the dark band of the curled fingers)
+  const fingerBand = new Set<Prim>();
+  const openThumb = new Set<Prim>();
   const handM = sc.mat({
     ramp: SKIN,
+    // (a fist is all creases: at a hero's size they are left light, so the hand reads as a hand, not a dark knot (18 Dec 2026))
+    crease: 0.1,
     paint: (h) => {
       const tg = h.prim.tag ?? '';
       const dk = farPiece(h.prim.piece) ? 1 : 0;
-      if (h.prim.piece === 'armR' && tg === 'thumb' && fistPrims.has(h.prim)) return sh(SKIN, Math.max(3, h.tone));
+      // (the fist at a hero's size, as the ruling on hands asks: a lit row of knuckles, the dark band of the curled fingers
+      // under it, the thumb a lit mark of its own, the back of the hand between)
+      if (fistPrims.has(h.prim)) {
+        if (tg === 'knuckle') return sh(SKIN, h.tone >= 1 ? 4 : 3);
+        if (tg === 'fingers') return fingerBand.has(h.prim) ? sh(SKIN, Math.min(1, h.tone)) : sh(SKIN, Math.max(2, Math.min(3, h.tone + 1)));
+        if (tg === 'thumb') return sh(SKIN, 4);
+        return sh(SKIN, Math.max(2, Math.min(3, h.tone)));
+      }
+      // (the open hand: the fingers told apart, lit and shadowed in turn, the thumb lit apart from them)
+      if (h.prim.piece === 'armL' && openFingers.has(h.prim)) return sh(SKIN, (openFingers.get(h.prim) ?? 0) % 2 === 0 ? 4 : 2);
+      if (h.prim.piece === 'armL' && tg === 'thumb' && openThumb.has(h.prim)) return sh(SKIN, 4);
       // (the open hand's fingers, the same)
       if (h.prim.piece === 'armL' && tg === 'finger' && h.tone <= 1) return sh(SKIN, 0);
       if (tg === 'knuckle' && h.tone >= 3) return sh(SKIN, 4);
@@ -589,8 +605,9 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // pixels, a lump; it is made as big as the heroes' fists are (the Brawler's, beside her), FH, and its fingers marked off
   // one from the next. The chain still leaves it where it did (F), so her swing is as it was)
   const FH = 1.3;
-  sc.cone(handM, 'armR', lerp3(rEl, rHa, 0.8), add(rHa, mul(rd, 0.6 * FH)), 1.4, 1.8 * FH, 0.9, { tag: 'wrist' });
-  sc.cone(wrapM, 'armR', lerp3(rEl, rHa, 0.86), add(rHa, mul(rd, 0.2)), 1.6, 1.7, 0.2, { tag: 'wrap' });
+  // (the wrist narrower than the hand, and the leather wrap round it seen: the hand's own start, as the ruling on hands asks)
+  sc.cone(handM, 'armR', lerp3(rEl, rHa, 0.8), add(rHa, mul(rd, 0.6 * FH)), 1.4, 1.8 * F, 0.9, { tag: 'wrist' });
+  sc.cone(wrapM, 'armR', lerp3(rEl, rHa, 0.86), add(rHa, mul(rd, 0.25)), 1.75, 1.85, 0.2, { tag: 'wrap' });
   // (the back of the hand and the palm, a block to the knuckles; then four fingers, each its own, folded at the knuckle into
   // the palm and at its middle joint back up it, round the chain; a crisp join between them, so they are counted)
   const onFist = (d: number, w: number, t: number): V3 => add(rHa, add(mul(rd, d * FH), add(mul(rinw, w * FH), mul(rtop, t * FH))));
@@ -599,11 +616,12 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const k = 1.55 - i * 1.07;
     const r = (i === 3 ? 0.46 : 0.55) * FH;
     sc.ell(handM, 'armR', onFist(2.95, -0.45, k), [mul(rd, 0.62 * FH), mul(rtop, 0.5 * FH), mul(rinw, 0.7 * FH)], 0.15, { tag: 'knuckle' });
-    sc.cone(handM, 'armR', onFist(3.05, -0.3, k), onFist(3.25, 0.95, k * 0.97), r, r * 0.95, 0.12, { tag: 'fingers' });
-    sc.cone(handM, 'armR', onFist(3.25, 0.95, k * 0.97), onFist(2.35, 1.5, k * 0.94), r * 0.95, r * 0.85, 0.12, { tag: 'fingers' });
+    fingerBand.add(sc.cone(handM, 'armR', onFist(3.05, -0.3, k), onFist(3.25, 0.95, k * 0.97), r, r * 0.95, 0.35, { tag: 'fingers' }));
+    sc.cone(handM, 'armR', onFist(3.25, 0.95, k * 0.97), onFist(2.35, 1.5, k * 0.94), r * 0.95, r * 0.85, 0.35, { tag: 'fingers' });
   }
-  sc.cone(handM, 'armR', add(rHa, add(mul(rd, 0.9 * FH), add(mul(rtop, 2.0 * FH), mul(rinw, 0.5 * FH)))), add(rHa, add(mul(rd, 2.6 * FH), add(mul(rtop, 1.3 * FH), mul(rinw, 1.5 * FH)))), 0.85 * FH, 0.75 * FH, 0.5, { tag: 'thumb' });
-  for (const p of sc.prims) if (p.piece === 'armR' && ['fist', 'fingers', 'knuckle', 'thumb'].includes(p.tag ?? '')) fistPrims.add(p);
+  // (the thumb a part of its own, 'armRthumb', so the style's seam rings it where it lies over the fist: a mark of its own)
+  sc.cone(handM, 'armRthumb', add(rHa, add(mul(rd, 0.9 * FH), add(mul(rtop, 2.0 * FH), mul(rinw, 0.5 * FH)))), add(rHa, add(mul(rd, 2.6 * FH), add(mul(rtop, 1.3 * FH), mul(rinw, 1.5 * FH)))), 0.85 * FH, 0.75 * FH, 0.5, { tag: 'thumb' });
+  for (const p of sc.prims) if ((p.piece === 'armR' || p.piece === 'armRthumb') && ['fist', 'fingers', 'knuckle', 'thumb'].includes(p.tag ?? '')) fistPrims.add(p);
   const fistC = add(rHa, mul(rd, 1.5 * F));
   // (where the chain runs through the grip: inside the curled fingers, along the fist from the thumb's side to the little
   // finger's)
@@ -656,14 +674,14 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const palmC = add(lHa, add(mul(fd, 1.5 * GH), mul(pn, 0.5)));
     sc.box(handM, 'armL', palmC, [mul(fd, 1.5 * GH), mul(lac, 1.45 * GH), mul(pn, 0.6)], 0.5, 0.6, { tag: 'palm' });
     for (let i = 0; i < 4; i++) {
-      const a = (-1.05 + i * 0.68) * GH;
+      const a = (-1.15 + i * 0.77) * GH;
       const root = add(palmC, add(mul(fd, 1.3 * GH), mul(lac, a)));
       const lenF = (i === 0 || i === 3 ? 1.5 : 1.9) * GH;
       const tip = add(root, add(mul(norm(add(fd, mul(lac, a * 0.14))), lenF), mul(pn, -0.3)));
-      sc.cone(handM, 'armL', root, tip, 0.47 * GH, 0.4 * GH, 0.2, { tag: 'finger' });
+      openFingers.set(sc.cone(handM, 'armL', root, tip, 0.47 * GH, 0.4 * GH, 0.12, { tag: 'finger' }), i);
     }
     const thumbIn = dot(lac, l) < 0 ? lac : mul(lac, -1);
-    sc.cone(handM, 'armL', add(palmC, add(mul(fd, -0.6 * GH), mul(thumbIn, 1.1 * GH))), add(palmC, add(mul(fd, 0.6 * GH), add(mul(thumbIn, 2.3 * GH), mul(pn, 0.4)))), 0.56 * GH, 0.45 * GH, 0.4, { tag: 'thumb' });
+    openThumb.add(sc.cone(handM, 'armL', add(palmC, add(mul(fd, -0.6 * GH), mul(thumbIn, 1.2 * GH))), add(palmC, add(mul(fd, 0.5 * GH), add(mul(thumbIn, 2.7 * GH), mul(pn, 0.4)))), 0.56 * GH, 0.45 * GH, 0.2, { tag: 'thumb' }));
     palm = add(palmC, mul(pn, 0.9));
     ward = { c: add(palmC, add(mul(pn, 4.2), mul(u, 0.6))), n: pn, up: u, hw: 5.6, hh: 11.5 };
   } else {
@@ -689,6 +707,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
 
   // ---- THE CHAIN AND THE CENSER ----
   const chainM = sc.mat({ ramp: STEEL, paint: (h) => (h.tone >= 3 ? sh(STEEL, 4) : h.tone <= 0 ? sh(STEEL, 1) : null) });
+  const inFist = (c: V3): boolean => [...fistPrims].some((p) => primDist(p, c) < 0.4);
   /** A chain of links from `a` to `b`, each link turned across the one before it. */
   const chainOf = (a: V3, b: V3, k = 1): void => {
     const d = sub(b, a);
@@ -699,14 +718,18 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const s2 = norm(cross(dn, s1));
     for (let i = 0; i < n; i++) {
       const c = lerp3(a, b, (i + 0.5) / n);
+      // (a link held inside the fist is hidden in it, as a gripped chain is: not drawn, so it is not seen through the fingers)
+      if (inFist(c)) continue;
       const side = i % 2 === 0 ? s1 : s2;
       sc.ell(chainM, 'chain', c, [mul(dn, 0.8 * k), mul(side, 0.6 * k), mul(norm(cross(dn, side)), 0.3 * k)], 0, { tag: 'link' });
     }
   };
   // (wound once round the back of her hand, over the knuckles' root, and in through the grip)
   {
-    const c0 = add(rHa, add(mul(rd, 1.2 * F), mul(rinw, -0.3)));
-    sc.cone(chainM, 'chain', add(c0, add(mul(rtop, -2.0 * F), mul(rinw, -1.85 * F))), add(c0, add(mul(rtop, 2.0 * F), mul(rinw, -1.85 * F))), 0.45, 0.45, 0.1, { tag: 'link' });
+    // (across the back of the hand as it is now made, FH, so it lies on it and is seen, not lost inside it)
+    const FH = 1.3;
+    const c0 = add(rHa, add(mul(rd, 1.5 * FH), mul(rinw, 0.1 * FH)));
+    sc.cone(chainM, 'chain', add(c0, add(mul(rtop, -2.2 * FH), mul(rinw, -1.62 * FH))), add(c0, add(mul(rtop, 2.2 * FH), mul(rinw, -1.62 * FH))), 0.5, 0.5, 0.1, { tag: 'link' });
   }
   // (its short tail out of the thumb's side of the fist, hanging; its long end out of the little finger's side, falling
   // straight down with the censer's weight)

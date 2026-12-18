@@ -17,13 +17,13 @@ Then measured, every frame, by:
 Lengths are the figure's own (a pixel is about 0.6 of one); "clear" is how far the nearest point stays out. These films
 have no attack: the rules about blows are marked so, not passed.
 
-## Every film: PASS. No FAIL left.
+## Every film: PASS on every rule but one. Movement 10 (her hands, judged by the dispatcher's ruling of 18 Dec) is FAIL: see "Her hands" below. A film with a FAIL is not shown to him.
 
 | Rule | Standing | Walking | Running | How it was checked, and the numbers |
 | --- | --- | --- | --- | --- |
 | Pixels 1: crisp pixels, no half pixels | PASS | PASS | PASS | Measured every frame: every pixel whole, but the cyan edge's (110 of 255, as the rulebook sets it) and the ward of light's own see-through glow. One smoke pixel over the edge was half see-through (standing 53, from behind): mended, smoke is drawn whole. |
 | Pixels 4: light from the upper left, its tones | PASS | PASS | PASS | Looked at every frame, front and back: lit from the upper left. Her materials are painted as the Brawler's are (the sculpt's three tones and a light and a dark beside them). |
-| Pixels 5: no black outlines; the indigo seam; the cyan edge | PASS | PASS | PASS | Measured: no pixel darker than 12 in any frame; the one-pixel edge #22d0e0 in every frame (20,702 / 6,261 / 3,309 pixels from in front). |
+| Pixels 5: no black outlines; the indigo seam; the cyan edge | PASS | PASS | PASS | Measured: no pixel darker than 12 in any frame; the one-pixel edge #22d0e0 in every frame (20,728 / 6,257 / 3,314 pixels from in front). |
 | Pixels 7: a soft shadow under her | PASS | PASS | PASS | The films at the game's size draw a soft dark oval under her feet, as under the Brawler. |
 | Colour 3 / Pillar 4: only cyan glows; no pink, no gold glow | PASS | PASS | PASS | Measured every frame: 0 pink, 0 gold-glow pixels. Her ward, the censer's windows and the smoke are cyan; the censer's bowl is dull brass (brightest #b49858), not a glow. |
 | Heroes 1: her own skeleton, bulk, stance and walk; head a third big | PASS | PASS | PASS | Her own body (`MATRON_BODY`: a broad, stocky, heavy-hipped woman), the heroes' head size (`HEAD_B`). Height 63–79 px standing, 57–65 walking, 51–64 running from in front (the Brawler 63–70 and 62–71). |
@@ -34,11 +34,11 @@ have no attack: the rules about blows are marked so, not passed.
 | Movement 1: weight (a blow plants the feet, turns the hips, carries through; a landing sinks) | PASS (no blow) | PASS (no blow) | PASS (no blow) | No attack in these films. Landings sink, measured: her hips drop 1.4 in the walk and 3.1 in the run as the foot lands (lowest at frame 1). Her stance's heave turns her hips and carries the censer through. |
 | Movement 3: every attack winds up and follows through | not in these films | not in these films | not in these films | No attack. Her stance's heave winds up (fist drawn back by her hip, shoulders turned) and follows through and settles. |
 | Movement 4: loose things follow and settle | PASS | PASS | PASS | Looked at: the hem, the veil and the censer on its chain (swung as a real weight under gravity, damped by her wrist and the air, so it lags, over-swings and settles; looked at); the smoke left in the air. |
-| Movement 5: slick, nothing jerks, the loops join | PASS | PASS | PASS | Measured the pixels that change each frame: most 813 against a mean of 312 standing (frames 41 to 42, the ward coming down, looked at: smooth); walking 732 / 545; running 1,191 / 935. At the loop's join: 196, 500 and 1,183, no more than the frames inside. Her checks: "the loop joins" in all three. |
+| Movement 5: slick, nothing jerks, the loops join | PASS | PASS | PASS | Measured the pixels that change each frame: most 825 against a mean of 312 standing (frames 41 to 42, the ward coming down, looked at: smooth); walking 726 / 544; running 1,198 / 937. At the loop's join: 193, 495 and 1,184, no more than the frames inside. Her checks: "the loop joins" in all three. |
 | Movement 6: alive when still | PASS | (not still) | (not still) | Standing: she breathes, settles her weight, and has a habit: the ward lifted in prayer, then the censer heaved round and let settle. |
 | Movement 8: feet grip the floor | PASS | PASS | PASS | Measured (her checks): a foot that is down moves at most 0.00 / 0.07 / 0.10 a frame; nothing sinks into the floor. |
 | Movement 9: big wind-up, lightning strike | not in these films | not in these films | not in these films | No attack. (Her heave's throw is quick between a big wind-up and a big settle.) |
-| **Movement 10: real fists and wrists** | PASS | PASS | PASS | Her censer hand is now a fist: the back of the hand, four fingers each its own folded round the chain, a thumb; about 7 px at the game's size, as the Brawler's (`closeup_censer_hand.png`, `closeup_game_size.png`). The chain leaves the fist at one fixed place in it and swings only as her wrist turns. Her open hand: a palm, four fingers and a thumb (`closeup_ward_hand.png`). Measured: elbows bend their own way only (0 wrong), no bone stretches (most 0.000), knees forward only. Her left wrist is bent back at most 80° (pushing the ward out from the palm), at the top of what a wrist does pushed. |
+| **Movement 10: real fists and wrists** | **FAIL** | **FAIL** | **FAIL** | Judged by the dispatcher's ruling on hands at a hero's size (18 Dec 2026, 10:54), point by point in the section below. The fist passes points 1, 2, 4, 5 and 7, but its marks (point 3) are doubtful from behind, so FAIL. The open hand's thumb and fingertips (point 6) are hidden behind the ward from in front, so FAIL. Measured, as before: elbows bend their own way only (0 wrong), no bone stretches (most 0.000), the chain fixed in the fist, her left wrist bent back at most 80°. |
 | Animations 1: as big, wild, kinetic and weighty as it will go | PASS | PASS | PASS | By eye, against her own brief ("slow, planted and sure"): the heave swings the censer up past level (97° from hanging) and lets it settle; the run is a heavy, driving charge, the hips dropping 3.1 at each landing. |
 | Animations 3: wild in her own way | PASS | PASS | PASS | Hers is holy light and the censer: the ward pulses and flares in her prayer; the censer's coals glow and smoke cyan. |
 | Animations 5: power you can see | PASS | PASS | PASS | The ward of light glowing and pulsing in her palm, flaring in prayer; the coals' light through the censer's pierced lid; the holy smoke. |
@@ -49,13 +49,31 @@ have no attack: the rules about blows are marked so, not passed.
 | Made and approved 10: beside the Brawler at the game's size | PASS | PASS | PASS | Looked at side by side in `templar_idle_game.gif` and `templar_run_game.gif`: the same grain, neither finer nor rougher. |
 | Made and approved 11: a real action, named; key poses; hard limits measured; looked at critically | PASS | PASS | PASS | Named: a crusader's prayer and the heave of a censer; a planted, heavy march; a driving charge. Key poses named in `matron_moves.ts` (the prayer, the heave's wind-up, its throw). Hard limits measured every frame (above). Looked at at large size and at the phone's size; the faults found so were mended (boots, spike, smoke, fist, censer). No blow, so no target. |
 
+## Her hands, by the ruling on hands at a hero's size (dispatcher, 18 Dec 2026, 10:54)
+
+Measured every frame of every film, both views, by `tools/heroes6_templar_hands.ts` (each hand drawn one flat colour to
+find its pixels; out: `templar_hands.txt`), and looked at at 8 times, each hand, each view, at the frames where it is
+smallest and where it is most turned: `docs/mockups/heroes6_templar/hands_8x.png`.
+
+| Point | Her fist on the censer's chain | Her open hand before the ward |
+| --- | --- | --- |
+| 1. Size, at least 4 x 4 | PASS from in front: never under 4 x 4, smallest 7 x 6 (standing 45), 6 x 8 (walking 6), 6 x 9 (running 2). From behind, under 4 x 4 in 1 frame of 90 standing, at frame 21 only 6 skin pixels (4 x 7) inside her own outline. | PASS from in front: smallest 5 x 7 (standing 43, walking 26, running 1). From behind it is hidden behind her head and the ward (0 pixels at standing 48; walking and running 0 to 2 pixels in every frame; only in her prayer, standing 13 to 46, is it seen, 5 x 6 and more). |
+| 2. Shape, blocky, never a dot or ball | PASS: a block. | PASS where seen: a palm with fingers up. |
+| 3. Marks: lit knuckles, a dark band under, a thumb of its own, its tone apart from what it holds | From in front: a lit row, the dark band of the first joints under it, the thumb lit; the steel chain across the back plainly apart. From behind: the outline and the chain take most of it, a few skin pixels inside. **Doubtful from behind: FAIL.** | (point 6) |
+| 4. The handle in on one side, out on the other | PASS: the chain across the back of the hand and down out of the fist to the censer; a short tail out of the thumb's side. | (none held) |
+| 5. A wrist | PASS: the leather wrap round a wrist narrower than the hand. | PASS: the leather wrap. |
+| 6. An open hand: the thumb apart, the fingers' ends more than one mark | (closed) | **FAIL at the game's size:** from in front the ward's bright frame and glass stand before the fingers and thumb, and only the heel of the hand and a fingertip show. Close up, drawn alone, the thumb stands apart and the four fingers are told apart (`closeup_ward_hand.png`). Mending it means moving the ward (his pick: from her open hand) or seeing through it, so it is his to say. |
+| 7. Measured: held thing fixed, wrist, no stretch, elbows | PASS: the chain leaves the fist at one fixed place in it; no bone stretches (0.000); elbows 0 wrong. | PASS: her wrist bent back at most 80° (at the top of a real wrist pushed). |
+
 ## What was mended today, and where it shows
 
 - The boots through the skirt (his “Boots clipping through the skirt”): `docs/mockups/heroes6_templar/before_boots_*.png`
   and `after_boots_*.png`.
 - A censer spike into her skirt (standing 6–18, 73–74); the smoke into her fist (standing 36–38); one half see-through
   smoke pixel (standing 53, from behind).
-- Her censer hand made a real fist, her open hand fuller, the censer made a censer: `closeup_*.png`.
+- Her censer hand made a real fist (to the ruling: a wrist narrower than the hand with its wrap seen, the chain across the
+  back and down out of the fist, a lit knuckle row with the dark band under, the thumb lit), her open hand fuller with the
+  thumb apart, the censer made a censer: `closeup_*.png`, `hands_8x.png`.
 - In the run's long stride, the skirt stretched across between the legs (the checker's "wide trousers" note).
 
 ## Not sure

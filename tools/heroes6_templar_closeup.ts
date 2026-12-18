@@ -19,7 +19,7 @@ const fig = matronAt(m, f, turn);
 const K = 5;
 const HAND = new Set(['wrist', 'wrap', 'fist', 'fingers', 'knuckle', 'thumb', 'palm', 'finger']);
 const parts: [string, (p: Prim) => boolean, string][] = [
-  ['fist', (p) => (p.piece === 'armR' && HAND.has(p.tag ?? '')) || p.piece === 'chain', 'fist'],
+  ['fist', (p) => (p.piece.startsWith('armR') && HAND.has(p.tag ?? '')) || p.piece === 'chain', 'fist'],
   ['open_hand', (p) => p.piece === 'armL' && HAND.has(p.tag ?? ''), 'palm'],
   ['censer', (p) => p.piece === 'censer' || p.piece === 'chain', 'body'],
 ];

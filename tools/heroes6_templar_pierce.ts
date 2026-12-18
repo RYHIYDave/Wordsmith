@@ -70,7 +70,7 @@ export function pierce(m: MMove): { name: string; deepest: number; at: number; f
       if (worst < -IN) res[i].frames.push(f);
     });
     const sm = fig.more?.smoke ?? [];
-    const body = all.filter((p) => BODY.has(p.piece) || p.piece === 'armL' || p.piece === 'armR');
+    const body = all.filter((p) => BODY.has(p.piece) || p.piece === 'armL' || p.piece.startsWith('armR'));
     let sw = Infinity;
     for (let i = 0; i + 1 < sm.length; i++) for (let k = 0; k < 6; k++) {
       const q = add(sm[i], mul([sm[i + 1][0] - sm[i][0], sm[i + 1][1] - sm[i][1], sm[i + 1][2] - sm[i][2]], k / 6));

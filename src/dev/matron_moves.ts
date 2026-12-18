@@ -458,7 +458,7 @@ function nearOf(m: MMove): Near[] {
     const fig = sculptMatron('WB', 0, bonesAt(m, f), moreBase(m, f));
     const ball = fig.sc.prims.find((p) => p.piece === 'censer' && p.tag === 'body') as unknown as { c: V3; axes: [V3, V3, V3] };
     const solids = fig.sc.prims.filter((p) => !p.carve && (BODY.has(p.piece) || ((p.piece === 'armL' || p.piece === 'armR') && !HANDS.has(p.tag ?? ''))));
-    const her = fig.sc.prims.filter((p) => !p.carve && (BODY.has(p.piece) || p.piece === 'armL' || p.piece === 'armR'));
+    const her = fig.sc.prims.filter((p) => !p.carve && (BODY.has(p.piece) || p.piece === 'armL' || p.piece.startsWith('armR')));
     return { c: ball.c, cx: norm(ball.axes[0]), cy: norm(ball.axes[1]), solids, her };
   });
   nears.set(m, frames);
@@ -629,7 +629,7 @@ export function checkMatron(m: MMove): MCheck {
       const side = norm(cross(w.up, w.n));
       const pts: V3[] = [];
       for (const x of [-1, -0.5, 0, 0.5, 1]) for (const y of [-1, -0.5, 0, 0.5, 1]) pts.push(add(w.c, add(mul(side, x * w.hw * 0.9), mul(w.up, y * w.hh * 0.9))));
-      wardBody = Math.min(wardBody, clearOf(fig, pts, (p) => BODY.has(p.piece) || p.piece === 'armR' || p.piece === 'censer'));
+      wardBody = Math.min(wardBody, clearOf(fig, pts, (p) => BODY.has(p.piece) || p.piece.startsWith('armR') || p.piece === 'censer'));
     }
     chainUp = Math.max(chainUp, (fig.more?.chain ?? [0, 0, -1])[2]);
   }
