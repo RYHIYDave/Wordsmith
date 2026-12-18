@@ -631,7 +631,12 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, ribs.h[0] * 0.75), mul(ru, BRUTE_KIND === 'brute' ? -0.6 : 3))), [mul(rf, 3.6), mul(rl, 3.9 * (BRUTE_KIND === 'brute' ? 1 : 0.6)), mul(ru, 3.4 * (BRUTE_KIND === 'brute' ? 1 : 0.6))], 0.6, { tag: 'scoop', carve: true });
     for (const shd of [s.shoulderL, s.shoulderR]) {
       const inw = norm(sub(s.neck, shd));
-      sc.ell(shirtM, 'torso', add(shd, add(mul(inw, -0.6), mul(ru, -1.2))), [mul(rf, 4.6), mul(inw, 3.6), mul(ru, 5.6)], 0.6, { tag: 'armhole', carve: true });
+      {
+        // (THE HEAVY BUILD'S TANK TOP: deep armholes, his whole shoulder bare; the cloth's edge from the strap down his chest's side)
+        const k = BRUTE_KIND === 'brute' ? 1 : 1.6;
+        const i0 = BRUTE_KIND === 'brute' ? -0.6 : 1.8;
+        sc.ell(shirtM, 'torso', add(shd, add(mul(inw, i0), mul(ru, -1.2))), [mul(rf, 4.6 * k), mul(inw, 3.6 * k), mul(ru, 5.6 * k)], 0.6, { tag: 'armhole', carve: true });
+      }
     }
   }
 
