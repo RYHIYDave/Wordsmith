@@ -146,7 +146,8 @@ function begin(o: {
   // FROM BEHIND, TRULY: the figure in front turned round +90 degrees, as the Brawler is (src/art/brawler_art.ts TURN; the
   // art rulebook's Heroes 7), never a picture of another side
   const back = (o.view ?? VIEW) === 'back';
-  const w: Who = { s, B, view: 'front', spin: back ? 90 : 0 };
+  // (TURNTABLE, for the review only: the figure turned round by any number of degrees, to show that both views are one figure)
+  const w: Who = { s, B, view: 'front', spin: process.env.TURN ? Number(process.env.TURN) : back ? 90 : 0 };
   const sc = new Sculpt();
   sc.spin = w.spin ?? 0;
   const [hf, hl, hu] = s.face;
@@ -1811,17 +1812,19 @@ function runAt(t: number): Moment {
   // BOTH WANDS READY, SWUNG WITH HIS STRIDE: each fist goes forward with the other leg, up before his ribs, and back to his
   // hip, his elbows close; whichever way the arm swings, the wrist keeps the muzzle on what is ahead
   const L = U + F;
-  const arm = (k: number): [number, number] => [L * (0.02 + 0.5 * ease(k)), -L * (0.74 - 0.32 * ease(k))];
+  // (back past his hip as a runner's arm goes, so that the forearm swings clear of the coat and is seen from behind)
+  const arm = (k: number): [number, number] => [L * (-0.2 + 0.72 * ease(k)), -L * (0.72 - 0.3 * ease(k))];
   const la = arm((1 - turn) / 2);
   const ra = arm((1 + turn) / 2);
   pose.lhIn = 1;
   pose.lhx = la[0];
-  pose.lhy = 5.0 * T;
+  // (out from his side as the fist swings back, so that the forearm stays outside the coat's skirt and is seen)
+  pose.lhy = 5.0 * T + 2.6 * T * (1 - ease((1 - turn) / 2));
   pose.lhz = la[1];
   pose.le = 26;
   pose.rhIn = 1;
   pose.rhx = ra[0];
-  pose.rhy = -5.0 * T;
+  pose.rhy = -5.0 * T - 2.6 * T * (1 - ease((1 + turn) / 2));
   pose.rhz = ra[1];
   pose.re = 26;
   // (the near muzzle a little in toward his middle, so that it is seen its whole length, not end-on)
@@ -2876,6 +2879,8 @@ function main(): void {
   if (what.includes('roll')) film('roll', Math.round(ROLL_LONG / FR), rollAt, 0, [2, 6, 9, 12, 16, 20, 24, 33]);
   // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
   if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));
+  // (one moment of the glide, the same way)
+  if (what.includes('wone')) film('wone', 1, () => walkAt(Number(process.env.ONE_AT ?? 0)));
   if (what.includes('brawler')) {
     // the Brawler as the game shows him: standing at ten frames a second, running at sixty (src/art/brawler_art.ts)
     const [stand, run] = brawlerMoves();
