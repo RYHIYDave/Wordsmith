@@ -1,14 +1,24 @@
 # The Gladiator's TAP: the thrust from behind his shield. The art rulebook's checks, by his maker
 
-**VERDICT: FAIL, on one point: Movement 10, the shield hand from in front at f15 and f16.** As he comes off the lunge,
-a 1- or 2-pixel bit of his left fist shows beside the main patch (8 and 7 pixels) at the shield's rim: a loose dot, by
-ruling B. I tried holding the shield and turning its elbow (-14°, -18°, -24°). -14° is the best (it was 4 frames of loose
-bits, now 2), but none of them clears it. Every other rule passes.
+**VERDICT: every rule PASSES.**
+
+The dispatcher's two points on 2c826bcec, done:
+1. THE HANDS MENDED, as the Spellslinger's maker did (ruling B). Each frame is drawn a second time with each fist in a
+   flat colour of its own (`handMarks`, `CrestMore.handMark`). Any piece of a hand under 3 joined pixels, and any second
+   piece of a fist under 5 beside its main one, is painted as what lies next to it and covers the rest: each pixel takes
+   the commonest colour of its neighbours that are not hand (`mendHands`, the tap only).
+   Counted afterwards, every frame, both views:
+   - 23 pixels mended: the shield hand from in front f15 (1) and f16 (2); the rest single pixels of the sword fist beside
+     its grip.
+   - 0 pieces under 3 joined pixels; 0 fists in two pieces (back f14's 44 + 3 is mended to one).
+   - Of the mended pixels, 0 left transparent (no hole), 0 turned to the cyan edge, and 0 in a colour not found beside it.
+2. THE FAINT STRAW MAN raised from 0.4 to 0.55, so the eye finds it at once and his shield and blade still show through.
+   The words under the panel are unchanged.
 
 The dispatcher's decisions on 397768dd2, done:
 1. FRONT VIEW, A FILM DEVICE ONLY. The scene is one scene, the straw man dead ahead, as before. In the films' "from in
-   front" panel only (big and at the game's size), the straw man is laid over him at about a third of its strength
-   (0.4), so he, his shield and his blade show through it. The streak and the straw burst are kept at full strength. The
+   front" panel only (big and at the game's size), the straw man is laid over him at a little over half its
+   strength (0.55), so he, his shield and his blade show through it. The streak and the straw burst are kept at full strength. The
    panel says so in plain words: "from in front (the straw man drawn faint so you can see the blow)". The game draws the
    straw man whole: `every_frame/tap_front.png` shows the frames as the game draws them, and
    `every_frame/tap_front_faint.png` as the film shows them. From behind is unchanged. (`tools/heroes6_tap_film.py`,
@@ -55,7 +65,7 @@ the blow at 0.333 s (f10). The follow-through hold (f10–f13) falls inside it.
 | Movement 5: slick | PASS | Measured, the blade's point a frame: wind-up 5.5–8.1 (eased, it was 19.3); the strike 29.1 in its one frame (Movement 9); held 0.0–0.4; rip back at most 15.6; mean 5.24. His body: mean 2.33. |
 | Movement 8: feet grip | PASS | Measured: a foot on the floor moves at most 0.31 a frame; nothing below the floor (-0.04). |
 | Movement 9: lightning strike | PASS | One frame from coiled to the point in the straw. |
-| Movement 10: hands | **FAIL** | Sword hand PASS: at least 6×9, blocky, knuckles over a crease, the handle in and out, the wrap's end as a wrist, the blade's turn in the fist at most 80°. Shield hand by ruling B: from behind, f10–f14, one joined patch of 32, 29, 31, 30, 10 pixels on the grip: PASS. From in front, f10–f14, one patch of 13–15 (f14: 10): PASS. **f15: 8 + 1, f16: 7 + 2: a loose bit: FAIL.** |
+| Movement 10: hands | PASS | Sword hand: at least 6×9, blocky, knuckles over a crease, the handle in and out, the wrap's end as a wrist, the blade's turn in the fist at most 80°. Shield hand by ruling B: from behind f10–f14 one piece of 32, 29, 31, 30, 10 pixels on the grip; from in front f10–f16 one piece of 7–15; else unseen. After mending: 0 pieces under 3, 0 fists in two pieces, every frame, both views. |
 | Animations 1: big and weighty | PASS | The lunge, the drive, the knock-back and the burst. |
 | Animations 3: the blow reads | PASS | From behind: the blade long and level into the straw past his shield. From in front, with the film's faint straw man: the arm at full reach, the blade going down-right into the straw's chest, the streak and the burst. The blade is shorter there, pointing partly at the eye: that is the nature of that side. |
 | Animations 5: impact | PASS | Straw bursts from the chest; the straw man is driven back on the blade and knocked to 24°. |
@@ -66,11 +76,9 @@ the blow at 0.333 s (f10). The follow-through hold (f10–f13) falls inside it.
 
 ## His hands
 
-- **Sword hand: PASS.** As in the table.
-- **Shield hand: FAIL at f15–f16 from in front** (a 1–2 pixel loose bit beside the patch).
-  - Measured: the fist alone in one flat colour in a scratch render, its joined patches counted.
-  - Every other frame it is either unseen or one joined patch of at least 3 pixels on the grip.
-- Close-ups at 8×: `hands_8x.png`, the loose one marked.
+- **Sword hand: PASS.** **Shield hand: PASS** by ruling B, after mending (point 1 above).
+- Close-ups at 8×: `hands_8x.png`. They include back f14, where the sword fist was in two pieces, and front f15–f16, where
+  the shield hand's loose bits were mended into the rim.
 
 ## Looked at, then measured
 

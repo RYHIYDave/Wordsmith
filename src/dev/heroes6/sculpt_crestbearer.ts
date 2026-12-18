@@ -340,6 +340,8 @@ export interface CrestMore {
   cock?: number;
   /** (18 Dec 2026, his tap) the loincloth shaded as cloth when his hips tip up to the eye in a lunge: no top light, a fold, darker under. Off in his stance and run, as approved. */
   clothShade?: boolean;
+  /** (18 Dec 2026, for measuring and mending only) each fist painted flat: the right #ff00ff, the left #00ff00. */
+  handMark?: boolean;
   swing?: V3;
   sway?: V3;
 }
@@ -783,6 +785,7 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
     const fingersM = !hisPick ? fistM : sc.mat({
       ramp: SK,
       paint: (h) => {
+        if (more.handMark && h.prim.tag !== 'wrist') return side === 'R' ? '#ff00ff' : '#00ff00';
         const k = dk(h.prim.piece);
         const along = dot(sub(h.p, centre), top) / F;
         const crease = Math.abs(along + 0.75) < 0.38 || Math.abs(along - 0.75) < 0.38;

@@ -16,8 +16,8 @@ from PIL import Image  # noqa: E402
 FULL = {(0x22, 0xD0, 0xE0), (0xB8, 0xFF, 0xF8), (0xB4, 0x9C, 0x60), (0xD6, 0xC4, 0x8A)}
 
 
-def faint(bare, full, k=0.4):
-    """The front panel's film device: the straw man laid over him at about a third of its strength (0.4), so he, his shield and his blade
+def faint(bare, full, k=0.55):
+    """The front panel's film device: the straw man laid over him at a little over half its strength (0.55), so he, his shield and his blade
     show through it; the streak and the straw burst at full strength. (The game draws the straw man whole: this is the film's.)"""
     b = bare.convert("RGBA")
     f = full.convert("RGBA")

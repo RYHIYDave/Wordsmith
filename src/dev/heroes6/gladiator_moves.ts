@@ -666,6 +666,7 @@ export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView =
   // (straw false: the tap without its straw man, for the film's front panel, where the straw man is laid over him faint)
   if (m === 'tap' && straw) addStrawMan(fig, f);
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
+  if (m === 'tap') mendHands(d, handMarks(m, f, turn, view, straw));
   if (m === 'tap' && f === TAP_HIT) streak(d, fig);
   if (m === 'tap' && f >= TAP_HIT && f <= TAP_HIT + 7) burst(d, fig, f - TAP_HIT);
   const age = f - SALUTE_AT[0];
@@ -938,6 +939,85 @@ function burst(d: Drawn, fig: CrestFigure, age: number): void {
       px[q + 1] = parseInt(c.slice(3, 5), 16);
       px[q + 2] = parseInt(c.slice(5, 7), 16);
       px[q + 3] = 255;
+    }
+  }
+}
+
+/** The same frame with each fist painted flat (the right #ff00ff, the left #00ff00), for finding the hands' pixels. */
+export function handMarks(m: GMove, f: number, turn: number, view: GameView, straw: boolean): Drawn {
+  const q = poseOf(m, f);
+  const { wrist: _w, cock: _c, ...bones } = q;
+  void _w;
+  void _c;
+  const fig = sculptCrestbearer(GLADIATOR, turn, { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, { ...moreAt(m, f), handMark: true });
+  if (m === 'tap' && straw) addStrawMan(fig, f);
+  return draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
+}
+/** A hand's pieces in a marked frame: its pixels in joined pieces (four ways), each a list of pixel indices. */
+export function handPieces(mk: Drawn, rgb: [number, number, number]): number[][] {
+  const { w, h, d } = mk.px;
+  const is = (i: number): boolean => d[i * 4 + 3] === 255 && d[i * 4] === rgb[0] && d[i * 4 + 1] === rgb[1] && d[i * 4 + 2] === rgb[2];
+  const seen = new Uint8Array(w * h);
+  const out: number[][] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || !is(i)) continue;
+    const piece: number[] = [];
+    const st = [i];
+    seen[i] = 1;
+    while (st.length) {
+      const j = st.pop() as number;
+      piece.push(j);
+      const x = j % w;
+      const y = (j / w) | 0;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const k = ny * w + nx;
+        if (!seen[k] && is(k)) {
+          seen[k] = 1;
+          st.push(k);
+        }
+      }
+    }
+    out.push(piece);
+  }
+  return out;
+}
+/**
+ * MENDING THE HANDS (the art rulebook's ruling B on hands): any piece of a hand under 3 joined pixels (a sliver of a fist
+ * showing past the shield's rim or the arm), and any second piece of a fist under 5 beside its main one, is painted as what lies next to it and covers the rest: each such pixel takes
+ * the commonest colour of its neighbours that are not hand.
+ */
+function mendHands(d: Drawn, mk: Drawn): void {
+  const { w, d: px } = d.px;
+  const m = mk.px.d;
+  const hand = (i: number): boolean => m[i * 4 + 3] === 255 && ((m[i * 4] === 255 && m[i * 4 + 1] === 0 && m[i * 4 + 2] === 255) || (m[i * 4] === 0 && m[i * 4 + 1] === 255 && m[i * 4 + 2] === 0));
+  for (const rgb of [[255, 0, 255], [0, 255, 0]] as [number, number, number][]) {
+    const pieces = handPieces(mk, rgb);
+    const most = Math.max(0, ...pieces.map((p) => p.length));
+    for (const piece of pieces) {
+      // (a sliver under 3 pixels; or a small second piece of a fist beside its main one, so a fist shows as one piece)
+      if (piece.length >= 3 && (piece.length === most || piece.length >= 5)) continue;
+      for (const i of piece) {
+        const x = i % w;
+        const y = (i / w) | 0;
+        const count = new Map<string, number>();
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const k = (y + dy) * w + (x + dx);
+            if (k < 0 || k >= w * mk.px.h || hand(k)) continue;
+            const key = `${px[k * 4]},${px[k * 4 + 1]},${px[k * 4 + 2]},${px[k * 4 + 3]}`;
+            count.set(key, (count.get(key) ?? 0) + 1);
+          }
+        }
+        const best = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
+        if (!best) continue;
+        const [r, g, b, a] = best[0].split(',').map(Number);
+        px[i * 4] = r;
+        px[i * 4 + 1] = g;
+        px[i * 4 + 2] = b;
+        px[i * 4 + 3] = a;
+      }
     }
   }
 }
