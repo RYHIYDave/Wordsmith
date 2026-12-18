@@ -1,9 +1,30 @@
+THE GUNSLINGER'S GAME-SIZE FILMS PASS at 49fc64c6c
 THE GUNSLINGER'S GAME-SIZE FILMS FAIL at 0c0ccf7d3: 1 fault
 THE GUNSLINGER'S RELOAD PASSES EVERY RULE at cbdd5d1d0
 THE GUNSLINGER'S STANDING, GLIDE AND RUNNING PASS EVERY RULE at aedf7e733
 THE GUNSLINGER PASSES EVERY RULE at 34b7db3dc
 THE GUNSLINGER'S SHOT FAILS at 199a68fd5: 4 faults
 THE TAP PASSES EVERY RULE at a3794d990
+
+## The game-size films at 49fc64c6c (design/heroes6-moves-spellslinger)
+
+THE GUNSLINGER'S GAME-SIZE FILMS PASS at 49fc64c6c
+
+Judged: the five animated PNGs, spellslinger_<film>_game.png, every frame. Fault 1 of 0c0ccf7d3 is mended.
+
+- His colours, every frame of all five: I drew his own frames again from the commit's code (standing 78, the glide 30, running
+  14, the tap 47, the reload 58, facing you, as the films show him) and laid each over its place in the film. Every pixel where
+  he is solid was compared: standing 272,582, the glide 96,316, running 141,618, the tap 81,268, the reload 113,907. Differing:
+  0 in all five. So the dark hat and boots and the bright cyan of his pistols and gem are his own, exactly. (They are truer than
+  the old packed gifs at cbdd5d1d0, whose skin and cyan were themselves a step off; pictures in spellslinger/films_49fc/, the
+  old gif left, the animated PNG middle, the new gif right: the glide frame 20, the tap frame 15, the reload frame 19.)
+- Today's Brawler in all five: red headband with long tails, brown vest, grey-blue trousers; his own stance in standing, the
+  tap and the reload, his own run in the glide and running (the middle frame of each, apng_middle_frames.png).
+- Every title and line inside the picture, all five.
+- No frame lost: standing 156, the glide 60, running 84, the tap 47, the reload 58, each stored at 30 ms a frame (as
+  the file gives it), looping.
+- The gifs: within 5 steps of the PNGs (the tap 6) on every pixel of every frame, measured, and on his solid pixels never more
+  than 12 off his own frames: at a glance they read the same.
 
 ## The game-size films at 0c0ccf7d3 (design/heroes6-moves-spellslinger)
 
