@@ -1,3 +1,4 @@
+THE CANNONEER STILL FAILS at 16dba5f2d: 1 fault
 THE BUILD PASSES EVERY RULE at 75ebe865c
 THE GUN ON HIS SHOULDER FAILS at 6228096fc: 1 fault
 
@@ -52,3 +53,29 @@ or shoulder (it lies against the back of his cap, not over his face). His build 
    read.
 
 Close-up: cannoneer/6228_six_figures_x6.png (the second figure facing you; the fifth turned down-right).
+
+## 16dba5f2d: a real tank top, shoulders bare (four figures: no gun and gun in one hand, facing you and turned down-right)
+
+The clipping look first, on my own crops: each figure cut from the four-times panels of cannoneer_massive.png, brought back to the
+game's pixels and blown up eight times (cannoneer/16db_clipping/you_nogun_x8.png, you_gun_x8.png, dr_nogun_x8.png, dr_gun_x8.png;
+the near shoulder at sixteen times, near_shoulder_mark_x16.png). His maker's clipping_8x.png not relied on.
+
+| Place | Facing you | Turned down-right |
+| --- | --- | --- |
+| Each shoulder (bare) | PASS | **FAIL**, the near shoulder (below) |
+| Each armhole and armpit | PASS: the top's edge runs down under each arm; the arms come out from beside it, nothing of the top on them | PASS |
+| Straps and neckline | PASS: the top rises to narrow straps either side of his neck | PASS |
+| Hem at the belt; belt and trouser top | PASS | PASS |
+| Each boot top | PASS | PASS |
+| The hand on the gun | PASS: a fist round the grip, the grip in and out | PASS |
+| The gun against his leg | PASS: it hangs clear beside the leg | PASS: clear, past the boot |
+
+At the game's own size: it reads as a tank top lying on a big man, the striped top narrow across his chest and his shoulders and
+arms bare, as "as he was" wears it; nothing weird at the shoulders, but for the mark below. The build reads as I passed it at
+75ebe865c (chest over belly, two legs, fists at the upper thigh, standing naturally).
+
+**The fault:**
+1. **Turned down-right, both figures: a small dark mark on top of the near (bare) shoulder** (the dispatcher's question; question
+   3, a stray mark). At eight and sixteen times: two or three dark pixels set into the top of the near shoulder, on skin, where no
+   strap, seam or shadow lies (the strap is at his neck). It reads as a nick or a leftover of the old shirt, not as part of him.
+   Doubtful, so counted. Close-up: cannoneer/16db_clipping/near_shoulder_mark_x16.png.
