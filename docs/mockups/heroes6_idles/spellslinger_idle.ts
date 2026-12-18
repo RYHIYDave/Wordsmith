@@ -32,6 +32,10 @@ import { CYAN } from '../../../src/art/kit';
 import { FRIEND_RIM } from '../../../src/art/hero3_knight';
 import { HEAD_B } from '../../../src/art/moves3';
 import { CANVAS3 } from '../../../src/art/skin';
+/** The canvas this run draws on: the heroes' own for every film; wider for the reload alone, so that its nova fits (its ring
+ * runs out 2.2 tiles round him). Every other film is drawn on CANVAS3 exactly as before. */
+const RELOAD_CANVAS = { w: 240, h: 208, ax: 120, ay: 144 };
+let CV: { w: number; h: number; ax: number; ay: number } = CANVAS3;
 import { add, buildOf, cross, lerp3, mul, norm, solve, standing, sub } from '../../../src/art/skeleton';
 import type { Bones, Build, Posed, Shape, V3 } from '../../../src/art/skeleton';
 import { Sculpt, draw, onBall, onCone } from '../../../src/dev/sculpt';
@@ -196,7 +200,17 @@ function begin(o: {
 const BARE: number[] = [];
 function finish(c: Ctx): { d: Drawn; glows: [number, number][] } {
   const ok = new Set<number>();
-  const W = CANVAS3.w;
+  const W = CV.w;
+  // (on a wider canvas, each paint is told where its pixel would be on the heroes' own: the patterns laid by the pixel, the
+  // stripes and flecks of his clothes, come out the same, so his figure is the same to the pixel whatever the canvas)
+  if (CV !== CANVAS3) {
+    const dx = CV.ax - CANVAS3.ax;
+    const dy = CV.ay - CANVAS3.ay;
+    c.sc.mats.forEach((m) => {
+      const was = m.paint;
+      if (was) m.paint = (h) => was({ ...h, x: h.x - dx, y: h.y - dy });
+    });
+  }
   c.sc.mats.forEach((m) => {
     const was = m.paint;
     m.paint = (h) => {
@@ -205,7 +219,7 @@ function finish(c: Ctx): { d: Drawn; glows: [number, number][] } {
       return was ? was(h) : null;
     };
   });
-  const d = draw(c.sc, c.w.view, CANVAS3.ax, CANVAS3.ay, CANVAS3, undefined, FRIEND_RIM);
+  const d = draw(c.sc, c.w.view, CV.ax, CV.ay, CV, undefined, FRIEND_RIM);
   {
     const skins = new Set([SKIN_M, SKIN_FAIR, SKIN_TAN, SKIN_BROWN, SKIN_DEEP, SKIN_RUDDY].flat().map((x) => x.toLowerCase()));
     const px = d.px.d;
@@ -1284,10 +1298,17 @@ interface Moment {
   capR?: number;
   /** The right fist rolled round its wand by the wrist (degrees), where it would else be seen end-on. */
   rollR?: number;
+  /** The left fist rolled round its wand by the wrist (degrees), the same way (the reload's alone). */
+  rollL?: number;
   /** Lights of the moment, drawn once the figure is (with the hands and the wands' tips). */
   fx?: (c: Ctx, at: { hl: Hand; hr: Hand; tipL: V3; tipR: V3 }) => void;
 }
 
+/** Each wand's way in a frame (after the wrist's cap), for the measure of where it points against the line to the eye. */
+const AIMS: V3[][] = [];
+/** The line from him to the game's eye, in his own frame, for each of the two views (art/skeleton.ts `project`: the one way
+ * that does not move on the picture, toward the viewer). */
+const TO_EYE: Record<'front' | 'back', V3> = { front: norm([1, -1, Math.sqrt(2 / 3)]), back: norm([-1, -1, Math.sqrt(2 / 3)]) };
 /** How far each wand turns off its forearm in a frame (degrees): measured, every frame. */
 const WRISTS: number[][] = [];
 /** What passes through what in a frame, measured (CLIPS): each a name and how deep (figure units). */
@@ -1471,7 +1492,7 @@ function duelist(m: Moment): Made {
   const skin = c.m.skin;
   const fore = (side: 'L' | 'R'): V3 => norm(sub(side === 'L' ? c.w.s.handL : c.w.s.handR, side === 'L' ? c.w.s.elbowL : c.w.s.elbowR));
   const aimL = wristCap(fore('L'), m.aimL(c, fore('L')), 62);
-  const gl = gunHand(c, 'L', skin, aimL, LOOK.wand, 'wand', duster);
+  const gl = gunHand(c, 'L', skin, aimL, LOOK.wand, 'wand', duster, m.rollL ?? 0);
   const hl = gl.hd;
   const tipL = gl.tip;
   const aimR = wristCap(fore('R'), m.aimR(c, fore('R')), m.capR ?? 62);
@@ -1481,6 +1502,7 @@ function duelist(m: Moment): Made {
   // (and how each turns: toward the hand's o and its x, each as a signed angle off the forearm's line)
   const parts = (hd: Hand, a: V3): number[] => [Math.atan2(dot3(a, hd.o), dot3(a, hd.d)) * 180 / Math.PI, Math.atan2(dot3(a, hd.x), dot3(a, hd.d)) * 180 / Math.PI];
   WRISTS.push([ang(hl.d, aimL), ang(hr.d, aimR), ...parts(hl, aimL), ...parts(hr, aimR)]);
+  AIMS.push([aimL, aimR]);
   CLIPS.push(clipsOf(c, [[hl.c, tipL], [hr.c, tipR]]));
   hairShort(c, LOOK.hair, 0.6);
   droopTash(c, LOOK.hair);
@@ -2591,117 +2613,198 @@ function strawMan(t: number): Drawn {
   sc.ell(straw, 'head', add(chest, [0, 0, 10]), [[2.8, 0, 0], [0, 3.0, 0], [0, 0, 3.4]], 0.6);
   sc.cone(rope, 'rope', add(chest, [0, -4.6, -3]), add(chest, [0, 4.6, -3]), 0.55, 0.55, 0.3);
   sc.cone(rope, 'rope', add(chest, [0, -4.4, 6.5]), add(chest, [0, 4.4, 6.5]), 0.5, 0.5, 0.3);
-  return draw(sc, 'front', CANVAS3.ax, CANVAS3.ay, CANVAS3);
+  return draw(sc, 'front', CV.ax, CV.ay, CV);
 }
 
 /**
- * THE RELOAD, after the sixth (his pick: "a flashy reload that sparks a nova"): both wands drawn in and whirled at his sides,
- * twice round, as he whirls the one when he stands; snapped up crossed over his hat and CLACKED; he sinks on his knees with
- * the clack and a NOVA of cyan rings out along the floor round him, twice; then the wands come down and out to his hips.
- * His fists never let go (Movement 10): each ring is made by his arm stirring a circle, the wand never far off his forearm.
+ * THE RELOAD, after the sixth shot (his pick: "Six spell-shots, then reload", a flashy reload that sparks a nova). The kit's
+ * reload is 1.5 s (heroes/spellslinger_class.gd, c0e417b9e) and its nova goes off at its END, as the wands snap full, 2.2
+ * tiles round him: so the snap is frame 46 (1.5 s), and the ring runs out along the floor to its true reach after it.
+ *   0.00-0.20  TIPPED UP: both pistols brought in before his chest, muzzles to the sky, as a man opens a revolver;
+ *   0.20-0.40  SHAKEN OUT: one hard jolt down; three spent charges drop from each, fall to the floor and die there;
+ *   0.42-1.06  SPUN: twice round on each hand, the far one a quarter turn behind, the way he whirls the one when he stands (his
+ *              arm stirs the ring, the wand never more than 45 degrees off his forearm: his fist never lets go, Movement 10);
+ *   1.06-1.34  COCKED: both drawn back high beside his shoulders, muzzles up and back, his weight coiled back and up;
+ *   1.34-1.50  SNAPPED: both thrown level at the straw man, his weight driven down through his legs; on the snap THE NOVA;
+ *   1.50-1.83  the ring runs out and dies; the kick of it settles, and he is back in his stance (the tap's first frame).
+ * It starts on the tap's last frame and ends on its first, pixel for pixel.
  */
-const RL = { in: 0.18, whirl: 0.72, up: 0.92, clack: 0.96, dip: 1.12, down: 1.45 };
-const RELOAD_LONG = 1.6;
-/** The far hand's whirl: the near one's (spinAt) seen in a mirror. */
-const mirror = (v: V3): V3 => [v[0], -v[1], v[2]];
-/** Over his hat: each fist straight up from its shoulder and a little in, the wands leaning in so that they cross above. */
-const overH = (side: 1 | -1): V3 => [1.6 * T, -side * 2.2 * T, ARM_L * 0.9];
-const overAim = (side: 1 | -1): Dir => [0.12, -side * 0.55, 1];
-function reloadAt(t: number): Moment {
+const RL2 = { up: 0.2, jolt: 0.27, shake: 0.4, spin0: 0.42, spin1: 1.06, cock: 1.34, snap: 1.5, settle: 1.83 };
+const RELOAD_LONG = 1.9;
+/** The nova's reach: the kit's 2.2 tiles, a tile being 39.19 of his units on the floor (as the films lay floor 1). */
+const NOVA_R = 2.2 * 39.19;
+/** The tap's last moment (where the reload starts) and its first (where it ends). */
+const TAP_END = (Math.round(TAP3_LONG / FR) - 1) * FR;
+/** The rest pose's chest axes, for hands placed in the chest's own way and then held along the figure's (`...In` 1). */
+const REST_CHEST: { f: V3; l: V3; u: V3 } = (() => {
+  const sk = solve(SS_B, { ...standing(SS_B), ...FIGHT } as Posed);
+  const [f, l, u] = sk.upper as unknown as [V3, V3, V3];
+  return { f, l, u };
+})();
+const chestToFig = (v: V3): V3 => add(mul(REST_CHEST.f, v[0]), add(mul(REST_CHEST.l, v[1]), mul(REST_CHEST.u, v[2])));
+/** A hand before his chest, the pistol tipped up (from its shoulder, the figure's axes). */
+const tipUpH = (side: 1 | -1): V3 => chestToFig([0.4 * ARM_L, -side * 2 * T, -0.14 * ARM_L]);
+/** Drawn back high beside his shoulder, cocked. */
+const cockH = (side: 1 | -1): V3 => chestToFig([0.32 * ARM_L, side * 1.0 * T, -0.06 * ARM_L]);
+/** The whirl's ring for either hand (the standing whirl's, `spinAt`, for his right; seen in a mirror for his left). */
+const spinH = (side: 1 | -1, phi: number): { h: V3; aim: Dir; re: number } => {
+  const q = spinAt(phi);
+  const m = (v: V3): V3 => (side < 0 ? v : [v[0], -v[1], v[2]]);
+  const a = m(q.aim);
+  return { h: chestToFig(m(q.h)), aim: [a[0], a[1], a[2]], re: q.re };
+};
+/** (a quarter turn more than two: the ring ends with the muzzle up and away, never pointed at the eye as it slows) */
+const SPIN_X = Math.PI / 2;
+const ease3 = (u: number): number => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3);
+function reload2At(t: number): Moment {
+  // (the ends ARE the tap's own frames: the last it shows, and its first; nothing of the reload's lights on them)
+  if (t <= 1e-6) return { ...tap3At(TAP_END), fx: undefined };
+  if (t >= RL2.settle - 1e-6) return { ...tap3At(0), fx: undefined };
   const pose: Partial<Bones> = { ...FIGHT };
-  // (his weight back over his rear foot as he whirls, then down on both with the clack, and up)
-  const back = rise(t, 0.05, RL.in + 0.1) * (1 - rise(t, RL.up, RL.clack));
-  const dip = rise(t, RL.clack - 0.02, RL.clack + 0.06) * (1 - rise(t, RL.dip, RL.down + 0.1));
-  pose.px = (FIGHT.px as number) - 0.8 * T * back;
-  pose.pz = (FIGHT.pz as number) - 2.6 * T * dip + 0.4 * T * rise(t, RL.whirl, RL.up) * (1 - dip);
-  pose.pitch = 4 + 7 * dip - 4 * rise(t, RL.whirl, RL.up) * (1 - dip);
-  pose.faceUp = 4 + 14 * rise(t, RL.whirl - 0.08, RL.up) * (1 - rise(t, RL.clack + 0.05, RL.dip + 0.1));
-  pose.lk = 14 + 10 * dip;
-  pose.rk = -12 - 10 * dip;
-  pose.lhIn = 0;
-  pose.rhIn = 0;
-  const s0 = spinAt(0);
-  const hand = (side: 1 | -1): { h: V3; e: number; aim: (c: Ctx) => V3; phi: number | null } => {
-    const ready = readyH(side);
-    const sp = (phi: number) => {
-      const q = spinAt(phi);
-      return side < 0 ? q : { h: mirror(q.h), aim: mirror(q.aim), re: q.re };
-    };
-    const start = sp(0);
-    if (t < RL.in) {
-      const u = ease(t / RL.in);
-      return { h: lerp3(ready, start.h, u), e: 30 + (start.re - 30) * u, aim: (c) => slerp(readyAim(side)(c), inChest(c, start.aim as unknown as Dir), u), phi: null };
+  // THE BODY: coiled back and up as he cocks, driven down and in on the snap, the kick of the nova, home
+  const jolt1 = rise(t, RL2.up, RL2.jolt) * (1 - rise(t, RL2.jolt, RL2.shake));
+  const coil = rise(t, RL2.spin1 - 0.04, RL2.cock) * (1 - rise(t, RL2.cock, RL2.snap - 0.03));
+  const drive = rise(t, RL2.cock + 0.04, RL2.snap) * (1 - rise(t, RL2.snap + 0.06, RL2.settle));
+  const kick = t >= RL2.snap ? Math.exp(-(t - RL2.snap) * 14) * Math.min(1, (t - RL2.snap) / FR + 0.5) : 0;
+  const spinU = Math.max(0, Math.min(1, (t - RL2.spin0) / (RL2.spin1 - RL2.spin0)));
+  const dance = Math.sin(spinU * Math.PI * 4) * Math.sin(spinU * Math.PI) * (t > RL2.spin0 && t < RL2.spin1 ? 1 : 0);
+  const sink = 0.55 * jolt1 + 1.1 * drive + 0.35 * kick - 0.25 * coil;
+  const lean = -0.6 * coil + 0.9 * drive - 0.5 * kick;
+  pose.twist = 9 * dance;
+  pose.yaw = (FIGHT.yaw as number) + 4 * dance;
+  pose.pitch = (FIGHT.pitch as number) + 7 * lean;
+  pose.px = (FIGHT.px as number) + 1.4 * T * lean;
+  pose.py = 0.6 * T * dance;
+  pose.pz = (FIGHT.pz as number) - 2.6 * T * sink;
+  // his eyes stay on the straw man; the hat's brim comes late: jolted by the snap a beat after it, settling
+  const late = t - 2 * FR >= RL2.snap ? Math.exp(-(t - 2 * FR - RL2.snap) * 9) : 0;
+  pose.faceTurn = -2 - 4 * dance;
+  pose.faceUp = 4 - 4 * coil + 8 * late - 3 * jolt1;
+  // THE HANDS
+  const hand = (side: 1 | -1): { h: V3; e: number; aim: (c: Ctx) => V3 } => {
+    const rest = restH(side);
+    const restAim = (c: Ctx): V3 => aim3('ready', side, c);
+    const upAim = (c: Ctx): V3 => inChest(c, [-0.45, side * 0.2, 1]);
+    const lag = side > 0 ? Math.PI / 2 : 0;
+    if (t < RL2.up) {
+      const u = ease(t / RL2.up);
+      return { h: lerp3(rest, tipUpH(side), u), e: 30 - 6 * u, aim: (c) => slerp(restAim(c), upAim(c), u) };
     }
-    if (t < RL.whirl) {
-      const u = (t - RL.in) / (RL.whirl - RL.in);
+    if (t < RL2.spin0) {
+      // (the jolt: two frames down, hard; then up again)
+      const dn = jolt1;
+      return { h: add(tipUpH(side), [0, 0, -2.6 * T * dn]), e: 24, aim: (c) => slerp(upAim(c), inChest(c, [0.15, side * 0.1, 1]), 0.4 * dn) };
+    }
+    const start = spinH(side, 0);
+    if (t < RL2.spin0 + 0.08) {
+      const u = ease((t - RL2.spin0) / 0.08);
+      return { h: lerp3(tipUpH(side), start.h, u), e: 24 + (start.re - 24) * u, aim: (c) => slerp(upAim(c), inChest(c, start.aim), u) };
+    }
+    if (t < RL2.spin1) {
+      const u = (t - RL2.spin0 - 0.08) / (RL2.spin1 - RL2.spin0 - 0.08);
       const k = 0.5 * u + 0.5 * ease(u);
-      // (the far wand a quarter turn behind the near one: the two rings go round one after the other)
-      const phi = -2 * Math.PI * 2 * k - (side > 0 ? Math.PI / 2 * Math.sin(Math.PI * u) : 0);
-      const q = sp(phi);
-      return { h: q.h, e: q.re, aim: (c) => inChest(c, q.aim as unknown as Dir), phi };
+      // (the far wand a quarter turn behind the near one, caught up by the end)
+      const phi = -(4 * Math.PI + SPIN_X) * k - lag * Math.sin(Math.PI * u);
+      const q = spinH(side, phi);
+      return { h: q.h, e: q.re, aim: (c) => inChest(c, q.aim) };
     }
-    if (t < RL.dip) {
-      const u = ease((t - RL.whirl) / (RL.up - RL.whirl));
-      const end = sp(-2 * Math.PI * 2);
-      return { h: lerp3(end.h, overH(side), u), e: end.re + (70 - end.re) * u, aim: (c) => slerp(inChest(c, end.aim as unknown as Dir), inChest(c, overAim(side)), u), phi: null };
+    const end = spinH(side, -(4 * Math.PI + SPIN_X));
+    const cockAim = (c: Ctx): V3 => inChest(c, [-0.3, side * 0.18, 1]);
+    const levelAim = (c: Ctx): V3 => aim3('level', side, c);
+    if (t < RL2.cock) {
+      const u = ease((t - RL2.spin1) / (RL2.cock - RL2.spin1));
+      // (out of the ring the muzzle is swung up first, then back: never across the line to the eye)
+      const mid = (c: Ctx): V3 => inChest(c, [0.1, side * 0.35, 1]);
+      return { h: lerp3(end.h, cockH(side), u), e: end.re + (40 - end.re) * u, aim: (c) => (u < 0.5 ? slerp(inChest(c, end.aim), mid(c), u * 2) : slerp(mid(c), cockAim(c), u * 2 - 1)) };
     }
-    const u = ease((t - RL.dip) / (RL.down - RL.dip));
-    // (down and out to his hips, round in front of him: not through his hat)
-    const ctl: V3 = [9 * T, side * 6 * T, 4 * T];
-    const h = add(add(mul(overH(side), (1 - u) * (1 - u)), mul(ctl, 2 * u * (1 - u))), mul(ready, u * u));
-    return { h, e: 70 + (30 - 70) * u, aim: (c) => slerp(inChest(c, overAim(side)), readyAim(side)(c), u), phi: null };
+    if (t < RL2.snap) {
+      // THE SNAP: slow out of the cock, then thrown, quickest at the end, stopped dead on the level
+      const u = Math.pow((t - RL2.cock) / (RL2.snap - RL2.cock), 2.2);
+      return { h: lerp3(cockH(side), levelH(side), u), e: 40 - 28 * u, aim: (c) => slerp(cockAim(c), levelAim(c), u) };
+    }
+    // the nova's kick: the fists bounced up a little and back down; then rolled down home
+    const home = rise(t, RL2.snap + 0.16, RL2.settle);
+    const up: V3 = [-0.8 * T * kick, 0, 1.6 * T * kick];
+    return { h: add(lerp3(levelH(side), rest, home), up), e: 12 + 18 * home, aim: (c) => slerp(levelAim(c), restAim(c), home) };
   };
-  void s0;
   const L = hand(1);
   const R = hand(-1);
+  pose.lhIn = 1;
   [pose.lhx, pose.lhy, pose.lhz] = L.h;
   pose.le = L.e;
+  pose.rhIn = 1;
   [pose.rhx, pose.rhy, pose.rhz] = R.h;
   pose.re = R.e;
-  const whirling = t >= RL.in && t < RL.whirl;
-  const gust = rise(t, RL.in, RL.whirl) * (1 - rise(t, RL.dip, RELOAD_LONG));
-  const blast = rise(t, RL.clack, RL.clack + 0.08) * (1 - rise(t, RL.dip, RELOAD_LONG));
+  const whirling = t >= RL2.spin0 + 0.08 && t < RL2.spin1;
+  // THE COAT AND SMOCK come late: swung round by the spin, flung back by the coil, thrown forward a beat after the snap
+  const gust = rise(t, RL2.spin0, RL2.spin1) * (1 - rise(t, RL2.spin1, RL2.cock + 0.1));
   const flut = Math.sin(t * 2 * Math.PI * 3.1) * 0.6 * gust;
-  // (the coat flung out round him by the nova, settling)
-  const sw: V3 = [(-2.2 - flut) * gust * T - 2.5 * T * blast, (1.6 + flut) * gust * T, (3.4 + flut) * gust * T + 7.5 * T * blast];
+  const fling = t - 3 * FR >= RL2.snap ? Math.exp(-(t - 3 * FR - RL2.snap) * 7) : 0;
+  const sw: V3 = [-1.2 * T - (2.2 + flut) * gust * T - 1.2 * T * coil + 1.8 * T * fling, (1.4 + flut) * gust * T * Math.sign(dance || 1), 0.6 * T + 2.4 * T * gust + 2.6 * T * fling];
+  // THE RUNES round each muzzle: on from where the tap left them, spun hard with the wands, round whole turns to where it starts
+  const o0 = tap3At(TAP_END).orbit;
+  const o1 = 2 * Math.PI * Math.ceil((o0 + 4 * Math.PI) / (2 * Math.PI));
+  const orbit = o0 + (o1 - o0) * rise(t, 0, RL2.settle);
   return {
-    pose, aimL: (c) => L.aim(c), aimR: (c) => R.aim(c), sway: sw,
-    orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4 + 2 * Math.PI * 2 * rise(t, RL.in, RL.whirl), capR: whirling ? 45 : 62,
+    pose, aimL: (c) => L.aim(c), aimR: (c) => R.aim(c), sway: sw, orbit, capR: whirling ? 45 : 62,
+    // (the left fist rolled 50 degrees on its wand as the spin ends and it is drawn back: seen from its narrow side it was only
+    // 4 by 4, ruling A)
+    rollL: -50 * rise(t, RL2.spin1 - 0.16, RL2.spin1 - 0.04) * (1 - rise(t, RL2.cock - 0.1, RL2.cock + 0.04)),
     fx: (c, at) => {
-      // THE ARCS OF LIGHT behind both whirling muzzles
+      // THE ARCS OF LIGHT behind both spinning muzzles
       if (whirling) {
-        for (let j = 1; j <= 10; j++) {
+        for (let j = 1; j <= 8; j++) {
           const tt = t - j * FR * 0.12;
-          if (tt < RL.in) break;
-          for (const side of [1, -1] as const) {
-            const q = reloadAt(tt);
-            const tip = tipOf(q.pose, side < 0, side > 0 ? q.aimL : q.aimR);
-            spark(c, tip, Math.max(0.34, 0.8 - j * 0.045), j % 3 === 1 ? 2.6 : 0, 0.32);
+          if (tt < RL2.spin0 + 0.08) break;
+          const q = reload2At(tt);
+          for (const side of [1, -1] as const) spark(c, tipOf(q.pose, side < 0, side > 0 ? q.aimL : q.aimR), Math.max(0.34, 0.75 - j * 0.05), j % 3 === 1 ? 2.4 : 0, 0.3);
+        }
+      }
+      // THE SPENT CHARGES: three from each, dropped out of the cylinder at the jolt's bottom, falling, dying on the floor
+      const out = RL2.jolt + FR;
+      if (t >= out) {
+        const q = reload2At(out);
+        const sk = solve(SS_B, { ...standing(SS_B), ...q.pose } as Posed);
+        for (const side of [1, -1] as const) {
+          const hnd = side > 0 ? sk.handL : sk.handR;
+          for (let i = 0; i < 3; i++) {
+            const dt = t - out - i * 0.025;
+            if (dt < 0) continue;
+            const p0: V3 = add(hnd, [0.6 * rnd(i, side), side * (0.8 + 0.5 * i), 2.5]);
+            // (flicked out to his side by the shake, as spent brass is: so it falls clear of his coat and lands beside his feet)
+            const v: V3 = [4 + 6 * rnd(i, side + 5), side * (16 + 6 * Math.abs(rnd(i, side + 9))), 8];
+            const g = 320 * T;
+            let z = p0[2] + v[2] * dt - 0.5 * g * dt * dt;
+            const tLand = (v[2] + Math.sqrt(v[2] * v[2] + 2 * g * (p0[2] - 0.4))) / g;
+            const td = Math.min(dt, tLand);
+            const p: V3 = [p0[0] + v[0] * td, p0[1] + v[1] * td, 0];
+            if (dt < tLand) { z = Math.max(0.4, z); spark(c, [p[0], p[1], z], 0.55, 1.8, 0.4); }
+            else {
+              const die = (dt - tLand) / 0.25;
+              if (die < 1) spark(c, [p[0], p[1], 0.4], 0.55 * (1 - 0.6 * die), 1.8 * (1 - die), 0.4 * (1 - die));
+            }
           }
         }
       }
-      // THE CLACK: a flash where the wands cross over his hat, bolts jumping off it
-      const f = Math.round(t / FR);
-      if (t >= RL.clack - 1e-6 && t < RL.clack + 4 * FR) {
-        const k = (t - RL.clack) / (4 * FR);
-        const mid = add(lerp3(at.tipL, at.tipR, 0.5), [0, 0, -2.5]);
-        spark(c, mid, 1.8 - 0.9 * k, 10 - 4 * k, 0.8);
-        for (let i = 0; i < 3; i++) bolt(c, mid, add(mid, [5 * rnd(f, i), 5 * rnd(f, i + 3), 3 + 4 * Math.abs(rnd(f, i + 6))]), f * 5 + i, 4, 0.8);
+      // THE SNAP: a short flare at each muzzle as it stops dead
+      if (t >= RL2.snap - 1e-6 && t < RL2.snap + 2 * FR) {
+        const k = (t - RL2.snap) / (2 * FR);
+        for (const tip of [at.tipL, at.tipR]) spark(c, tip, 1.3 - 0.6 * k, 7 - 3 * k, 0.7);
       }
-      // THE NOVA: two rings of cyan running out along the floor round him from his feet, thinning as they go; sparks thrown up off them
-      const { s } = c.w;
-      const ctr: V3 = [(s.ankleL[0] + s.ankleR[0]) / 2, (s.ankleL[1] + s.ankleR[1]) / 2, 0.4];
-      for (const [delay, reach] of [[0, 30], [0.1, 22]] as const) {
-        const age = t - RL.clack - delay;
-        if (age < 0 || age > 0.45) continue;
-        const k = age / 0.45;
-        const r = 3 + reach * ease(Math.min(1, k * 1.3));
-        const nN = 22;
-        for (let i = 0; i < nN; i++) {
-          const a = (i / nN) * 2 * Math.PI + delay * 7;
-          const p: V3 = [ctr[0] + Math.cos(a) * r, ctr[1] + Math.sin(a) * r, 0.4 + 0.6 * k];
-          spark(c, p, 0.75 * (1 - k) + 0.3, i % 3 === 0 && k < 0.7 ? 3.2 : 0, 0.42 * (1 - k));
-          if (i % 4 === 0 && k > 0.1) spark(c, add(p, [0, 0, 2 + 6 * k]), 0.36, 0, 0.3);
+      // THE NOVA: a ring of cyan bursting out along the floor from his feet to the kit's reach, true round on the floor,
+      // sparks thrown up off it, thinning as it goes, gone before he is home
+      const age = t - RL2.snap;
+      if (age >= -1e-6 && age < 0.3) {
+        const { s } = c.w;
+        const ctr: V3 = [(s.ankleL[0] + s.ankleR[0]) / 2, (s.ankleL[1] + s.ankleR[1]) / 2, 0.3];
+        const r = 3 + (NOVA_R - 3) * ease3(age / 0.2);
+        const fade = Math.max(0, Math.min(1, (age - 0.2) / 0.1));
+        const n = Math.max(24, Math.round((2 * Math.PI * r) / 1.6));
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * 2 * Math.PI;
+          const p: V3 = [ctr[0] + Math.cos(a) * r, ctr[1] + Math.sin(a) * r, 0.3];
+          spark(c, p, 0.8 * (1 - fade) + 0.25, i % 6 === 0 ? 3 * (1 - fade) : 0, 0.45 * (1 - fade));
+          if (i % 9 === 0 && age < 0.2) spark(c, add(p, [0, 0, 2 + 10 * (age / 0.2)]), 0.4, 0, 0.3);
         }
       }
     },
@@ -3131,8 +3234,8 @@ function noLooseFist(d: Drawn, m: Moment): void {
   FIST_MARK = true;
   const t = duelist(m);
   FIST_MARK = false;
-  const W = CANVAS3.w;
-  const H = CANVAS3.h;
+  const W = CV.w;
+  const H = CV.h;
   const a = d.px.d as unknown as Uint8ClampedArray;
   const b = t.d.px.d as unknown as Uint8ClampedArray;
   let painted = 0;
@@ -3185,7 +3288,11 @@ function main(): void {
   const out = process.argv[2];
   const what = (process.argv[3] ?? 'idle,walk,brawler').split(',');
   mkdirSync(out, { recursive: true });
-  const meta: Record<string, unknown> = { w: CANVAS3.w, h: CANVAS3.h, ax: CANVAS3.ax, ay: CANVAS3.ay, fps: 30 };
+  if (what.includes('reload')) {
+    if (what.length !== 1) throw new Error('the reload is drawn on a canvas of its own: run it alone');
+    CV = RELOAD_CANVAS;
+  }
+  const meta: Record<string, unknown> = { w: CV.w, h: CV.h, ax: CV.ax, ay: CV.ay, fps: 30 };
   const glowOf = (d: Drawn, g: [number, number][]): number[][] => [
     ...g.map(([x, y]) => [x, y, 4.5, 0.55]),
     ...FXG.filter((q) => q[1] > 0).map(([p, r, a]) => { const s = d.st.at(p); return [s[0], s[1], r, a]; }),
@@ -3303,8 +3410,12 @@ function main(): void {
         if (!process.env.FIST_TEST) noLooseFist(f.d, at(t));
         writeFileSync(`${out}/${name}_${view}_${i}.raw`, Buffer.from(f.d.px.d.buffer));
         if (name === 'tap') writeFileSync(`${out}/${name}_target_${view}_${i}.raw`, Buffer.from(strawMan(t).px.d.buffer));
+        // (the reload's straw man stands still: it is not shot at)
+        if (name === 'reload') writeFileSync(`${out}/${name}_target_${view}_${i}.raw`, Buffer.from(strawMan(-10).px.d.buffer));
         row[view] = glowOf(f.d, f.glows);
         row[`wrist_${view}`] = WRISTS[0];
+        if (AIMS.length) { row[`eye_${view}`] = AIMS[0].map((v) => +ang(v, TO_EYE[view]).toFixed(1)); row[`aim_${view}`] = AIMS[0].map((v) => v.map((x) => +x.toFixed(3))); }
+        AIMS.length = 0;
         row[`bare_${view}`] = BARE[BARE.length - 1];
         if (view === 'front') { row.clips = CLIPS[CLIPS.length - 1]; row.limits = limitsOf(at(t)); }
         CLIPS.length = 0;
@@ -3336,7 +3447,7 @@ function main(): void {
   // (its eight: before, each of the six as it fires, the kick of the last, settled)
   if (what.includes('tap')) film('tap', Math.round(TAP3_LONG / FR), tap3At, 0, [0, 6, 9, 10, 12, 16, 22, 31]);
   // (its eight: drawn in, whirling, whirling, up, the clack, the nova out, the nova wide, home)
-  if (what.includes('reload')) film('reload', Math.round(RELOAD_LONG / FR), reloadAt, 0, [3, 10, 17, 26, 29, 32, 36, 47]);
+  if (what.includes('reload')) film('reload', Math.round(RELOAD_LONG / FR) + 1, reload2At, 0, [0, 6, 8, 18, 38, 45, 49, 57]);
   // (its eight: braced, the first fanned, the second, the third, the fourth, the fifth, the sixth, the smoke)
   if (what.includes('fan')) film('fan', Math.round(FAN_LONG / FR), fanAt, 0, [6, 9, 12, 16, 19, 22, 26, 32]);
   // (its eight: the dive, over, upside down, coming round, out of it, the draw and the shots, on his knee, risen)

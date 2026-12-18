@@ -1,5 +1,73 @@
 # The Spellslinger: every film checked against the art rulebook
 
+## The reload (18 Dec, night): every rule checked for this move
+
+His pick of 18 Dec for the first shot with the smock: “Yes, make the rest (Recommended)”; the reload first, alone. The kit
+(`build/spellslinger-kit`, c0e417b9e, `heroes/spellslinger_class.gd` and its note): six shots, then a **1.5 s** reload in which
+the tap fires nothing, and **as the wands snap full, a nova 2.2 tiles round him**. Drawn to that: the snap is frame 46 (1.5 s
+at 30 frames a second), and the ring runs out along the floor to 2.2 tiles after it. The kit is not changed.
+
+**The move** (`reload2At`; 58 frames, counted from 1):
+- **1-7 tipped up:** both pistols brought in before his chest, muzzles to the sky, as a man opens a revolver.
+- **8-12 shaken out:** one hard jolt down, his knees giving with it. Three spent charges drop from each pistol. They are
+  flicked out to his sides, fall, and die on the floor beside his feet (frames 24 to 27).
+- **13-33 spun:** twice round and a quarter on each hand, the far one a quarter turn behind, then caught up. It is made the
+  way he whirls the one wand when he stands: his arm stirs the ring and the wand is never more than 45 degrees off his
+  forearm. His fist never lets go (Movement 10).
+- **34-41 cocked:** both drawn back high beside his shoulders, muzzles up and back, his weight coiled back and up.
+- **42-46 snapped:** both thrown level at the straw man, quickest at the end and stopped dead. His weight is driven down
+  through his legs and hips, and on the snap comes **the nova**.
+- **46-55:** the ring bursts out along the floor from his feet to its full reach by frame 52 and is gone by frame 55. The
+  kick of it bounces the fists up a little, and the hat's brim and the smock come a beat late. Then he settles.
+- **56-58:** his stance (the tap's first frame).
+- **Frame 1 is the tap's last frame, and frame 58 its first, pixel for pixel, in both views** (measured: 0 pixels differ).
+
+**The nova's ring at the kit's reach: YES.** Its radius is 2.2 tiles on the floor, a tile being 39.19 of his units (as the films
+lay floor 1): 86.2 units. At the game's size it measures about 200 pixels across, 4.4 tiles on floor 1's own grid
+(`spellslinger_reload_game.gif`). It is laid on the floor as sparks round a true circle, so it is true round on the floor in
+both views (an ellipse on the picture, as the floor's tiles are). Where it passes behind him, he covers it.
+
+**The canvas:** the reload is drawn on a wider canvas of its own (240 by 208, the figure where it always is), so that the ring
+fits. It is made in a run of its own (`spellslinger_reload.py`). Each paint is told where its pixel would be on the heroes'
+own canvas, so that his clothes' pixel patterns come out the same. Every other film is drawn exactly as before (measured:
+standing, the glide, running and the tap 0 bytes differ, every frame, both views).
+
+| Rule | The reload | How checked |
+| --- | --- | --- |
+| Pixels 1, crisp, no half pixels | PASS | Measured, every frame, both views: 0. |
+| Pixels 4, light from the upper left, three tones | PASS | Looked at every frame. |
+| Pixels 5, no black outlines; one-pixel cyan edge | PASS | Measured: 0 black pixels. The cyan edge all round, every frame. |
+| Pixels 7, a soft shadow under him | PASS | The films. |
+| Colour 3 and pillar 4, only cyan glows | PASS | Measured: 0 pink or gold pixels. The spent charges, the arcs, the snap's flare and the nova are all the friend's cyan. |
+| Heroes 5, cloth moves and settles | PASS | Looked at: the coat's tails swung by the spin, flung back by the coil, thrown forward a beat after the snap, settling. |
+| Heroes 6, clean bodies | PASS | Measured, every frame: 0 clips (wands against trunk, legs and coat; forearms against trunk and each other). Skin outside face, neck and hands: 0 px. Looked at, every frame, both views, at 8x: `clipping_8x_reload.png`, 116 frame-views, 232 places, 232 pass. Looked at twice: facing you, frames 41 and 42, the far wand behind his head shows its tip past his cheek under the brim, behind him, not through. From behind, frames 31 to 35, the far wand points out from behind his body, its fist hidden. |
+| Heroes 7, truly turned | PASS | Both views truly turned. |
+| Movement 1, weight | PASS | Looked at: he sinks with the jolt, coils back and up for the cock, and is driven down through his legs on the snap. |
+| Movement 3, wind-up and follow-through | PASS | Wind-up: the cock (34-41). Strike: the snap (42-46). Follow-through: the nova's kick and settle (46-55). |
+| Movement 4, loose things follow and settle | PASS | The smock, the coat's tails and the hat's brim come late, by two and three frames. |
+| Movement 5, slick, nothing jumps | PASS | Looked at every frame; the ends join the tap's own frames exactly. |
+| Movement 8, feet grip the floor | PASS | Measured: the most a foot slides while down is 0. |
+| Movement 9, big wind-up, lightning strike | PASS | The cock takes 0.28 s, the snap 0.16 s, quickest at its end. |
+| Movement 10, bones never stretch | PASS | Measured: 0 stretch. |
+| Movement 10, joints bend the real way within real angles | PASS | Measured: elbows bend 29 to 142 degrees; knees 28 to 67; no knee bends backward; no elbow points forward (at most 0.12 of its bend). The cock first closed the elbows to 150; drawn a little further out, now 142. |
+| Movement 10, the wand fixed in the fist, turning only at the wrist | PASS | One piece with the fist, turned only at the wrist, capped at 62 degrees off the forearm (45 in the spin). Reached 62 at most. |
+| Movement 10, hands to the ruling A to D | PASS | `hands_8x_reload.png`: both fists in every frame, both views, at 8x. A: every whole fist 4 by 5 to 7 by 7, none over 7. B: no fist cut into two patches; 49 loose pixels in 25 frame-views painted as what covers them (`noLooseFist`). C and D by eye. Mended on the way: the right wand cut the left fist in two before his chest (fists set apart); the left fist seen side-on at 4 by 4 at the spin's end (rolled 50 degrees on its wand there, as the right one is in the glide). |
+| Movement 11, held the natural way; nothing turned to the player | PASS | Measured: while a pistol is held still (turning under 8 degrees a frame), it never points within 35 degrees of the line to the eye (in the spin the muzzle passes nearer, moving fast; nearest 9.8 degrees). Mended on the way: the tipped-up pistols leaned toward the eye (now tipped back), the spin's end slowed pointing at the eye (it now ends a quarter turn on, muzzle up), and one settling frame (the homing begins after the kick). |
+| Animations 1, 3 and 5 | PASS | A gunslinger's flourish: the shake, the spin, the snap and a ring of power along the floor. |
+| Animations 8, effects are pixel art | PASS | The ring, the charges and the arcs are sculpted sparks, crisp, each with the friend's cyan halo. |
+| Approval 6 and 10, at the game's size beside the Brawler | PASS | `spellslinger_reload_game.gif`. |
+| Approval 7, the whole review, every frame, both views | PASS | `review_reload_front.png`, `review_reload_back.png`. |
+
+**Every rule PASSES for the reload.**
+
+**Not sure of:**
+- The spent charges are small (one or two pixels with their halo) and fall in front of his dark coat. They read best as
+  they land and die by his feet (frames 24 to 27).
+- In the spin, from behind, the far fist is hidden behind his body in many frames: only its wand's arc shows.
+- From behind, the snap levels both pistols up and to the right of the picture, where the straw man is: the game's back
+  view looks along his facing from over his shoulder.
+
+
 18 Dec 2026, branch `design/heroes6-moves-spellslinger`. **Second pass, after the dispatcher's word of 10:57:**
 - The tap is made again as a revolver's shot.
 - The hands are made to the ruling on hands, in all four films.
