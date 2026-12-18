@@ -35,6 +35,9 @@ import { MATRON_BODY, matronPose, paintMatron, sculptMatron } from './sculpt_mat
 import type { MatronFigure, MatronMore } from './sculpt_matron3';
 
 export const MFPS = 30;
+/** Where her open hand is held, before her (forward, to her left, up), in her stance. */
+export const WARD_HAND: [number, number, number] = [4.0, 18.0, -7.0];
+
 const B = MATRON_BODY;
 /** Her stance with the ward from her open hand (take WB), her elbows set. */
 export const STANCE: Bones = (() => {
@@ -42,7 +45,10 @@ export const STANCE: Bones = (() => {
   // (her free foot's toe set on the floor, not a hair under it, its heel just lifted)
   const toe = solve(B, b as Posed).toeL[2] - solve(B, { ...b, lfz: 0, lfp: 0 } as Posed).toeL[2];
   // (and the flail's fist held a little further out from her side, so the censer swings clear of her skirt)
-  return { ...b, lfz: b.lfz - toe, rhy: b.rhy - 1.6 } as Bones;
+  // (and the ward's open hand carried further out to her own left and a little lower (18 Dec 2026): held mostly ahead of her,
+  // from behind her body and veil hid her arm and hand and the ward rose out of her head; now from behind the forearm, the
+  // hand and the ward before it are seen clear of her, and from in front it is still her arm out, the ward before her palm)
+  return { ...b, lfz: b.lfz - toe, rhy: b.rhy - 1.6, lhx: WARD_HAND[0], lhy: WARD_HAND[1], lhz: WARD_HAND[2] } as Bones;
 })();
 const EL_R: V3 = [-0.3, -0.5, -0.8];
 const EL_L: V3 = [-0.2, 0.5, -0.85];
