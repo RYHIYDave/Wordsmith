@@ -1332,10 +1332,10 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
       const fa = dot3(q, a) / FIST.a;
       const fg = dot3(q, g) / FIST.g;
       // the front: the four fingers' middle joints, a lit row each, a dark line between them
-      if (fa > 0.7) return Math.abs(((fg + 1) * 2) % 1 - 0.5) > 0.4 ? shadeOf(LOOK.skin, h.tone - 1) : shadeOf(LOOK.skin, h.tone + 1);
+      if (fa > 0.7) return Math.abs(((fg + 1) * 2) % 1 - 0.5) > 0.38 ? shadeOf(LOOK.skin, h.tone - 2) : shadeOf(LOOK.skin, h.tone + 1);
       // the knuckle row along the top-front edge, lit, and the dark crease behind it where the fingers fold
       if (fa > 0.3 && fg < -0.35) return shadeOf(LOOK.skin, h.tone + 1);
-      if (fa > 0.12 && fa <= 0.36) return shadeOf(LOOK.skin, h.tone - 2);
+      if (fa > 0.1 && fa <= 0.36) return shadeOf(LOOK.skin, h.tone - 2);
       return null;
     },
   });
@@ -1343,8 +1343,8 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
   c.sc.box(fm, piece, cc, [mul(a, FIST.a), mul(g, FIST.g), mul(sx, FIST.s)], 0.55, 0.5, { tag: 'fist' });
   // THE THUMB: along the top of the grip toward the hammer, on the side toward his middle, a tone lighter, its own mark
   const inner = dot3(sx, c.l) * (side === 'L' ? -1 : 1) > 0 ? 1 : -1;
-  const tm = c.sc.mat({ ramp: LOOK.skin, paint: (h) => shadeOf(LOOK.skin, h.tone + 1) });
-  c.sc.ell(tm, piece, add(cc, add(mul(g, -FIST.g * 0.7), add(mul(sx, inner * FIST.s * 0.95), mul(a, 0.2)))), [mul(a, 2.1), mul(g, 0.85), mul(sx, 0.85)], 0.25, { tag: 'thumb' });
+  const tm = c.sc.mat({ ramp: LOOK.skin, paint: (h) => shadeOf(LOOK.skin, h.tone + 2) });
+  c.sc.ell(tm, piece, add(cc, add(mul(g, -FIST.g * 0.72), add(mul(sx, inner * FIST.s * 1.05), mul(a, 0.4)))), [mul(a, 2.3), mul(g, 1.0), mul(sx, 1.0)], 0.15, { tag: 'thumb' });
   // THE WAND, its grip through the fist: in at the top under the cylinder, out at the bottom with its butt
   // (the grip standing out of the fist at both ends: above it under the cylinder, below it with its butt)
   const hd: Hand = { c: add(cc, mul(g, -FIST.g - 1.3)), d, o, x };
