@@ -1,8 +1,46 @@
+THE GUNSLINGER'S GAME-SIZE FILMS FAIL at 0c0ccf7d3: 1 fault
 THE GUNSLINGER'S RELOAD PASSES EVERY RULE at cbdd5d1d0
 THE GUNSLINGER'S STANDING, GLIDE AND RUNNING PASS EVERY RULE at aedf7e733
 THE GUNSLINGER PASSES EVERY RULE at 34b7db3dc
 THE GUNSLINGER'S SHOT FAILS at 199a68fd5: 4 faults
 THE TAP PASSES EVERY RULE at a3794d990
+
+## The game-size films at 0c0ccf7d3 (design/heroes6-moves-spellslinger)
+
+THE GUNSLINGER'S GAME-SIZE FILMS FAIL at 0c0ccf7d3: 1 fault
+
+Looked at: all five _game.gif films (standing 156 frames, the glide 60, running 84, the tap 47, the reload 58), each one against
+the same film at cbdd5d1d0, frame by frame. Pictures in spellslinger/films_0c0c/: one frame of each new film whole, and for
+each film the gunslinger cut out, old on the left and new on the right (standing frame 52, the glide frame 18, running frame 28,
+the tap frame 15, the reload frame 19). The Brawler's own frames were drawn again from the commit's code (60 standing, 16
+running) and measured.
+
+What passes:
+- The man beside him is today's Brawler in all five: red headband with long tails, brown vest, grey-blue trousers. His own
+  stance in standing, the tap and the reload; his own run in the glide and running. The code draws him with the same painter
+  the game's sheets are baked from (src/dev/sculpt_veteran.ts and veteran_moves.ts, which tools/godot_veteran.ts bakes).
+- Feet on the floor, no seam or box round him: every one of his 76 frames lies wholly inside the piece of his canvas that is cut
+  out (widest reach 26 px left, 23 px right, 68 px up, 7 px down of his feet, against a cut of 44, 44, 96 and 8), so nothing of
+  him is cut off by a straight edge. The thin dark line down the middle of the glide is the line between the two floors, each
+  moving at its own man's pace; it was there before and is not round him.
+- Every title and line sits inside the picture, in all five (looked at, and the film maker now stops if one would run off).
+- The gunslinger's own drawing is not changed: the code diff touches only the Brawler's part, and the maker reports his frames
+  byte-identical.
+
+Fault 1. The gunslinger's colours changed in all five films, most in the reload. Each film is packed into one palette of 256
+colours; with the Brawler's browns, reds and skin added, the gunslinger's colours are packed to other, nearby colours. Measured
+on his half of the picture, every frame: standing about 61,000 pixel-times moved more than 24 steps in a channel, the glide
+about 4,300 moved more than 60, running about 44,000, the tap about 75,000, the reload about 164,000. Seen by eye at 2x:
+- the reload: his black hat and boots come out brown, his cream shirt and cape paler with a cyan cast, his skin paler;
+- the glide, running, the tap, standing: the bright cyan of the wand tips, the gem at his neck and the glints, (34,208,224),
+  comes out a duller grey-cyan, (90 to 97, 194 to 196, 207 to 210), and his skin and coat a step off.
+So the gunslinger in these films is not the gunslinger as he was; the maker's own count ("0 of 62,383,680 pixels changed") was
+taken before the colour packing, and the films as saved are not the same. Mend: give each film enough colours that his do not
+move (for example, a palette taken from his frames first and the Brawler's added after, or two palettes kept apart), then
+compare the saved gifs, not the frames before packing.
+
+Also seen, not a fault: the reload film has 58 frames, one more than before (57).
+
 
 The first shot (the tap) at a3794d990, design/heroes6-moves-spellslinger, judged with the new check, Movement 11 "Held the natural
 way" (his word, 18 Dec, 12:51 Eastern: “I think you put things at weird angles so that the player will be able to see them clearly
