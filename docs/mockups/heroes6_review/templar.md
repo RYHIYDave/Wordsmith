@@ -1,0 +1,42 @@
+STANDING AND RUNNING FAIL at 411b40b4a: 2 faults
+
+# The Templar standing and running: the second check (review/heroes6-a)
+
+Branch design/heroes6-templar-boots at 411b40b4a (her warding hand brought in before her chest). His word that raised it: “The
+behind look is way too far out to the side of her body and not out in front of her body”. Judged against Movement 11, held the
+natural way (his word of 18 Dec, 12:51 Eastern), the hands ruling, and the dispatcher's question: from in front AND from behind,
+is the ward held out before her body on a naturally bent arm, with nothing beside or above her hood outside the prayer?
+
+How checked: her maker's every-frame sheets at three times, looked at frame by frame: standing frames 0 to 49 from in front and
+from behind (sheet 1 of 2), running all 18 frames both ways; her maker's before-and-after of the hold at four times (standing 0,
+walking 8, running 5, both ways), the ward from behind at eight times (standing 0, 30, 60; walking 8, 20; running 5), and her
+hands at eight times. I did not make her frames again myself; the measured figures (elbow bend, boots, pierce, fist size,
+pixels) are her maker's and said so. Not looked at frame by frame: standing 50 to 89 (sheet 2) and the walk's sheets.
+
+## What passes
+
+- **From in front (standing, walking, running): the ward before her body on a bent arm.** It sits ahead of her chest and belly,
+  which, as she faces down-right, is to the right of and below her chest on the screen; her face is clear of it; the elbow bent
+  (her maker's measure: 42 to 108 degrees, never straight). PASS (looked).
+- **Feet grip, boots never through the skirt, clean body**: nothing seen through her skirt or body on the sheets looked at (her
+  maker's counts: boots through the skirt 0 in all three moves; nothing pierced). PASS.
+- **The fist round the censer's chain**: about 7 by 7 to 7 by 9, blocky, a knuckle row, the chain in and out; from in front and
+  from behind (her maker's 8x sheet). PASS.
+- **The hold is no longer out to her side** (his word): from behind the arm and the ward are now hidden by her body, not held out
+  wide.
+
+## The faults
+
+1. **From behind, the ward stands up beside her hood outside the prayer** (the dispatcher's test: nothing beside or above her hood
+   outside the prayer; Heroes 2). With the ward now ahead of her chest, the camera above sees its rim rise past her right side
+   from the waist up to the top of her hood: standing frames 0 to 17 and 48 to 49 (looked; the prayer runs about 18 to 47),
+   walking 8 and 20, and every running frame 0 to 17. At eight times (411b_ward_from_behind_8x_makers.png, standing 0, walking
+   8, running 5) the ward's top is level with the top of her hood, beside it. This may be no more than the true place of a ward
+   held before her chest, seen from behind and above; it is the one thing the dispatcher's test names, so it is counted, for him
+   to rule.
+2. **Her open hand on the ward does not read as a hand** (the hands ruling, 6: an open hand shows the thumb apart and the fingers'
+   ends as more than one mark). Facing you (standing 43, 32; running 11) and from behind (standing 37, 47), the palm lies behind
+   the ward's pale cyan and shows as a few warm pixels washed by it: no thumb apart, no fingers' ends (from behind, standing 47,
+   only 3 by 2 pixels of it). Doubtful, so counted. Her maker's sheet: 411b_hands_8x_makers.png.
+
+Each painted side was looked at alone (front and behind) on the sheets above.
