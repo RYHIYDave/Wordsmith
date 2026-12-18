@@ -1,5 +1,33 @@
 # The Cannoneer: every rule, every film (18 Dec 2026)
 
+## From behind, the standing picture (18 Dec, night; the dispatcher's look at 8x of `cannoneer_massive.png`, row 3)
+
+Close-ups at 8x, before and now, each with its line: `closeups/from_behind_8x.png`.
+
+- **His near arm, bent behind him (a V): MENDED.** It hangs down his side now: the elbow under the shoulder (0.5 units behind
+  it, 4 out from his side, 9.7 down), the fist carried a little ahead of the elbow. On the picture from behind the elbow is
+  1 px right of the shoulder; it was 2 px left of it, toward the middle of his back. The cause was his fist carried 4 ahead with
+  its arm too short to reach straight: the elbow was thrown 3.8 back. The fist is now 8 ahead (`HANG_R`).
+  - The two front views move only in that arm: 213 px facing you and 256 turned (the "no gun" figure). The "gun in one hand"
+    figure changes by 0, as its right arm has its own hold. His right fist is still at his upper thigh, and no wing: looked at.
+  - Measured (`tools/heroes6_cannoneer_clip.ts`) in all three views: skin through cloth, holes, arm into trunk or head, all 0.
+- **His near shoulder bare at the TOP RIGHT edge of his back: NOT MENDED, and it cannot be in this stance.**
+  - His deltoid is bare skin (with the tank top taken away, the same shape is in the same place).
+  - From the game's back view he is seen mostly along his near side, 108 degrees from his front, because he stands yawed 25
+    degrees to his right. So his near shoulder lies in the middle of his outline, below his back and traps, which are further
+    off and so higher on the picture. The stripes to its right, at shoulder height, are the front of his chest.
+  - Tried and measured:
+    - Cutting the armhole deeper behind the shoulder: 0 to 8 px change.
+    - Cutting it deeper forward and up: 12 to 21 px from behind, 25 to 54 px in the front views, and it still does not read.
+    - His stance turned square, as the films' is (yaw -8; their note says it was done for this very reason): about 1,400 px
+      in each front view, and from behind his near arm still hangs mid-outline (his chest and belly are wider than his
+      shoulders). Shown in the close-ups; not done.
+- **His legs from behind: as they were, told apart.** One before the other, a one-pixel indigo seam between them from the
+  crotch to the boots, the boots apart: PASS.
+- **The clipping look from behind** (the near shoulder and armhole, the far shoulder, the tank top's hem over the belt, the near
+  arm against his side, the legs into the boots, the hand on the gun): 6 places, 6 pass. Nothing passes through anything.
+- The films (standing, walking, running) are not made again. Their FAIL from behind, the table's below, stands as it was.
+
 ## His lower body: two heavy legs, not one block (18 Dec, evening; the owner of the massive picture: “His ass is huge”)
 
 Measured on `cannoneer_massive.png` (standing, no gun), at the game's own size, the cyan edge included:

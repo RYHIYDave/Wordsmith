@@ -265,7 +265,10 @@ const UPRIGHT: Partial<Bones> = {
 };
 /** Each hand where it hangs, from its own shoulder along the chest: out about 20 degrees, a little forward, the elbow soft. */
 const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 4.5, lhz: -22.5 * 0.72, le: 10 };
-const HANG_R = { rhIn: 0 as const, rhx: 4, rhy: -4.5, rhz: -22.5 * 0.72, re: -10 };
+// (his near arm, the right, HANGS: the elbow under his shoulder, a little out from his side, the fist carried a little ahead of
+// it. With the fist 4 ahead the elbow was thrown 3.8 back, and from behind the arm read as bent behind him, a V, its elbow
+// over the middle of his back: the dispatcher's look of 18 Dec. The fist now 8 ahead: the elbow 0.5 behind the shoulder.)
+const HANG_R = { rhIn: 0 as const, rhx: 8, rhy: -4.5, rhz: -22.5 * 0.72, re: -10 };
 export const MASSIVE_HOLDS: CannonHold[] = [
   { id: 'free', name: 'no gun', line: 'Standing square, arms hanging out from his sides.', bones: { ...UPRIGHT, ...HANG_L, ...HANG_R }, bearer: 'R', bear: { kind: 'free' }, other: { kind: 'free' }, aim: [1, 0, 0] },
   // (FORE-AND-AFT, as a man carries a log: the owner, 18 Dec 2026, 12:51 Eastern by the dispatcher's account, “I think you
