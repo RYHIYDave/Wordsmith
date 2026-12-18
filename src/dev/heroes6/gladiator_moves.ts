@@ -139,6 +139,8 @@ export const THROW_HAND: number[] = [-6.36, -3.53, 47.72, 37.25, 43.28, 65.41];
 export const OUT_HAND: number[] = [-14.01, -8.44, -3.09, -0.19, -18.69];
 /** THE SWEEP'S WAY OUT (sweepMidCost): his arm out at his right side at his chest's height, the blade level and pointing away. */
 export const SWEEP_MID: number[] = [-9.99, -13.99, -0.01, -79.79, 2.6];
+/** (18 Dec 2026) HIS ARM HANGING AT HIS SIDE on the rise from the low rest to the guard: from his stance's hand, forward, left, up, the elbow's swing. */
+export const HANG_HAND: number[] = [-6.4, -6, -5.4, -30];
 export const SAL_BODY: GQ = { bend: GLAD_STANCE.bend - 4, hunch: 0, faceUp: GLAD_STANCE.faceUp + 4, faceTurn: GLAD_STANCE.faceTurn + 4, pz: GLAD_STANCE.pz + 0.6 };
 /** The sword hand moved from its place in his stance by `v`: forward, left and up along his chest, the elbow's swing, the wrist. */
 export const handPose = (v: readonly number[]): GQ => {
@@ -162,9 +164,10 @@ const ROAR_BODY = (turn: number, k = 1): GQ => {
  */
 function habitKeys(): GKey[] {
   const S = GLAD_STANCE;
+  const SWEEP_KEY_BODY: GQ = { ...SAL_BODY, ...ROAR_BODY(S.faceTurn - 6, 0.3) };
   const up: GQ = { ...SAL_BODY, ...handPose(THROW_HAND) };
   const out: GQ = handPose(OUT_HAND);
-  return [
+  const keys: GKey[] = [
     { f: 0, q: {} },
     { f: 8, q: {} },
     // (18 Dec 2026) THE SWORD THROWN UP TO THE CROWD, big and simple: a dip to gather, one clean arc up on a long arm, the
@@ -182,6 +185,10 @@ function habitKeys(): GKey[] {
     // (out at his side at his chest's height first, the blade level and pointing away: it turns down out there, not across him)
     // (down the way it went up: out past his right shoulder first, the blade still up, so that it never comes down across his helm)
     { f: 33, q: { ...SAL_BODY, ...handPose([3.21, -5.58, 24.91, -38.65, 45.42, 20]) }, e: 'io' },
+    // (18 Dec 2026, the dispatcher's 22:40 UTC: down from the salute the arm comes down before his chest, the elbow dropped
+    // beside his ribs (ARM_LIFT.idle f34-f38), then sweeps out and down at his side to the rest, the elbow never drawn behind
+    // his back; an even pace, so that no frame jumps)
+    { f: 38, q: { ...SWEEP_KEY_BODY, ...handPose(SWEEP_MID), rhz: S.rhz + (-7) }, e: 'lin' },
     { f: 39, q: { ...out, ...ROAR_BODY(S.faceTurn - 16, 0.6) }, e: 'io' },
     { f: 42, q: { ...out, ...ROAR_BODY(S.faceTurn - 22) }, e: 'io' },
     // his head turned slowly across the crowd; a beat pumped (his chest and his arms up a little more), and held
@@ -194,6 +201,13 @@ function habitKeys(): GKey[] {
     { f: 77, q: { wrist: 0 }, e: 'io' },
     { f: IDLE_LONG, q: {} },
   ];
+  // (the rise from the low rest back into the guard: the arm hangs nearly straight down at his side as the hand comes
+  // forward past his hip, so that the elbow stays at his side and never swings behind his back on the way)
+  const at = 59.5;
+  const mid = keyed(keys, at, GLAD_STANCE as unknown as Record<string, number>) as GQ;
+  const S2 = GLAD_STANCE;
+  keys.splice(keys.findIndex((k) => k.f > at), 0, { f: at, q: { ...mid, rhx: S2.rhx + HANG_HAND[0], rhy: S2.rhy + HANG_HAND[1], rhz: S2.rhz + HANG_HAND[2], re: (S2.re ?? 0) + HANG_HAND[3] }, e: 'io' });
+  return keys;
 }
 
 /** His breath (in, 0 to 1) at a frame: two deep breaths a round, in slowly, out a little quicker. */
@@ -738,7 +752,7 @@ function guardW(m: GMove, f: number): number {
  * as an arm does, in every frame.
  */
 export const ARM_LIFT: Partial<Record<GMove, number[]>> = {
-  idle: [0, 0, 0, 0, 0, -2, -2, -2, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -4, -4, -4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2, -5, -6, -6, -6, -6, -6, -6, -3, -3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  idle: [0, 0, 0, 0, 0, -2, -2, -2, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 80, 120, 85, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   tap: [0, -10, -21, -22, -22, -19, -19, -19, -19, -19, 0, 0, 0, 0, -26, -28, -24, -20, -20, -20, -20, -20, -15, -11, -9, -3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 export const ARM_OUT: Partial<Record<GMove, number[]>> = {

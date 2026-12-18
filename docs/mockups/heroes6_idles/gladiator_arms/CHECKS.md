@@ -1,5 +1,62 @@
 # The Gladiator: the art rulebook's checks, by his maker
 
+## The stance's two in-betweens (18 Dec 2026, the dispatcher's note of 22:40 UTC)
+
+**STANDING TRANSITIONS: from behind the sleeve stays at the right edge of his back in every arm-down frame: NO; least elbow
+measure 0.52 at frame 49; running, tap and hold unchanged pixel for pixel: YES; the clipping look: 780 places, 780 pass.**
+
+The fault: two in-betweens of his standing habit still drew the elbow behind his back.
+- f36-f37, down from the salute to the low rest: a V on his back.
+- f59-f62, rising from the rest back to the guard: the sleeve across the middle of his lower back.
+
+What was done (gladiator_moves.ts, `habitKeys` and `ARM_LIFT.idle`):
+- DOWN FROM THE SALUTE (f34-f38):
+  - The arm now comes down IN FRONT of his chest with the elbow low: the elbow is swung round so that it drops beside his
+    ribs (`ARM_LIFT.idle` 40, 80, 120, 85, 20 at f34-f38).
+  - It then sweeps out and down at his side to the rest: a new key at f38 (`SWEEP_MID`, the sweep's way out, lowered 7, an
+    even pace).
+  - From in front, the elbow never lifts out at his side: no wing.
+  - The hand moves at most 7.35 a frame. checkGladiator's most in one frame is 8.41, as before (a first try jumped 17.46, and
+    was mended).
+- THE RISE TO THE GUARD (f54-f63):
+  - A new key at f59.5 (`HANG_HAND`): the arm hangs nearly straight down at his side while the hand comes forward past his
+    hip. Its body is the pose already there.
+  - The new guard eases in from f54, as before.
+  - From behind, the elbow stays at his side, and the forearm and hand travel forward, before his hip.
+- No frame's arm enters his trunk: every stance frame clears it by 0.5 or more on the sculpt (least 0.61). The small swings
+  in the guard (f5-f8) are as before.
+
+THE ELBOW FROM BEHIND, all 90 frames (0 = his trunk's left edge, 1 = its right edge):
+  - f0 0.91, f1 0.91, f2 0.91, f3 0.91, f4 0.91, f5 0.92, f6 0.92, f7 0.92, f8 0.92, f9 0.93
+  - f10 0.96, f11 0.83, f12 0.84, f13 1.16, f14 1.11, f15 1.06, f16 1.03, f17 1.09, f18 0.97, f19 0.91
+  - f20 0.89, f21 0.89, f22 0.89, f23 0.89, f24 0.88, f25 0.88, f26 0.88, f27 0.89, f28 0.89, f29 0.91
+  - f30 0.97, f31 1.09, f32 1.03, f33 1.06, f34 1.11, f35 0.99, f36 1.01, f37 0.82, f38 0.93, f39 0.68
+  - f40 0.68, f41 0.72, f42 0.73, f43 0.74, f44 0.74, f45 0.74, f46 0.74, f47 0.58, f48 0.54, f49 0.52
+  - f50 0.52, f51 0.55, f52 0.61, f53 0.67, f54 0.64, f55 0.58, f56 0.61, f57 0.69, f58 0.79, f59 0.87
+  - f60 0.90, f61 0.90, f62 0.85, f63 0.87, f64 0.90, f65 0.91, f66 0.92, f67 0.93, f68 0.93, f69 0.92
+  - f70 0.92, f71 0.92, f72 0.92, f73 0.92, f74 0.92, f75 0.92, f76 0.92, f77 0.92, f78 0.92, f79 0.91
+  - f80 0.91, f81 0.91, f82 0.91, f83 0.91, f84 0.91, f85 0.91, f86 0.91, f87 0.91, f88 0.91, f89 0.91
+- Under 0.8, every one named:
+  - f39-f57 (0.52-0.74), THE LOW REST and the pumped beat of the roar. This is the end pose the dispatcher called right; its
+    arm is as approved. Its hand is carried 8.6 behind his shoulder, with the blade swept back low, so the arm hangs a little
+    back. By eye its sleeve runs straight down the right side of his back. f54-f57 are its last frames as the rise begins:
+    they went from 0.47-0.62 up to 0.58-0.69. That is why the first line says NO: the rest itself, not an in-between, is under
+    0.8.
+  - f58 (0.79): the first frame of the rise.
+  - The salute's raised arm (f13-f35) is its own shape, as the dispatcher said.
+- The in-betweens now: f34 1.11, f35 0.99, f36 1.01, f37 0.82, f38 0.93; f58 0.79, f59 0.87, f60 0.90, f61 0.90, f62 0.85,
+  f63 0.87.
+
+WHAT CHANGED, compared pixel by pixel with 720ea69d6:
+- The run, the tap and the hold are unchanged in both views.
+- In the stance, f34-f44 and f54-f72 changed:
+  - the arm in f34-f38 and f54-f66;
+  - only the crest and loincloth, which trail the body by a few frames, in f39-f44 and f67-f72.
+
+THE CLIPPING LOOK on every changed frame (`clipping_transitions_8x.png`): 30 frames, 13 places, both views, at 8x, 780 places,
+780 pass. `clipping_8x.png`'s stance rows for f45 and f85 are unchanged frames. Its rows for f64 and f72 are as they were
+before this change, and are looked at anew in the transitions sheet.
+
 ## His guard arm, remade (18 Dec 2026, the dispatcher's correction of 22:04 UTC, after the second checker's three faults from behind)
 
 **GUARD ARM: from behind the sleeve runs down the right edge of his back, the middle of his back bare, in standing, run, tap

@@ -11,7 +11,7 @@ idle (90 frames at 30 a second): ALL OK
   ok   the sword arm never enters his trunk, legs or shield (nearest 7.76)
   ok   the crest stands tall over his head in every frame (its top at least 14.9 over his head's middle)
   ok   the loop joins: a frame past the last is the first (1.4e-15)
-  ok   the join moves no more than the frames do (last to first 0.11, mean 1.50, most 8.41)
+  ok   the join moves no more than the frames do (last to first 0.11, mean 1.57, most 8.41)
 
 run (18 frames at 30 a second): ALL OK
   ok   knees bend forward only (worst: 0.86 of the way forward, 1 straight ahead)
