@@ -7,6 +7,86 @@
 Films checked: **standing** (78 frames), **the glide** (walking, 30), **running** (14) and **the TAP** (47, two shots, left
 then right). The reload, fan, roll, being hit and falling stay out of the folder: one move first.
 
+## The smock, third pass (after the second checker failed the yoke at 199a68fd5)
+
+**The four faults of the yoke** (the second checker's, at `review/heroes6-a`, `spellslinger.md`, section "199a68fd5"):
+1. From behind, the near arm's round shoulder drawn on the yoke's face.
+2. From behind, frames 21 to 37, the yoke a flat pale square between two blue shoulder caps.
+3. Bare arm skin through his sleeve.
+4. Bare body skin at his belt.
+
+**A. No skin but face, neck and hands.** Under his clothes, his body's own surface is now painted as the cloth over it:
+- his arms as his coat's sleeves;
+- his trunk as his dark shirt;
+- his legs as his trousers.
+
+So no gap between his clothes can show bare skin. Counted over every frame of every film, both views: skin-coloured pixels
+outside his head (face, ears, neck) and his hands (wrist, fist, thumb):
+
+| Film | Before (skin painted as skin) | Now |
+| --- | --- | --- |
+| Tap (47 frames x 2 views) | 384 px, most 11 in a frame | 0 |
+| Standing (78 x 2), glide (30 x 2), running (14 x 2) | not counted | 0 |
+
+**B. The smock is the long mantle again** (its first length, `MANTLE_YOKE.on` false: the pale cloth, its cyan hem, runes and
+clasp), **worn on his shoulders, with the cloth over each arm riding with it** (`SMOCK` in `spellslinger_idle.ts`):
+- Over each upper arm a fold of the same cloth runs from over the top of the shoulder out along the arm, wider than the arm
+  and its sleeve. It is joined into the smock and ends across the arm at a cyan hem.
+- At rest it lies inside the smock's own fall, so it is not seen.
+- When an arm lifts, the cloth over it goes up with it, and the forearm comes out from under its hem.
+- It is a piece of its own, so where it lies over the rest of the smock its edge is drawn whole, as a fold line.
+
+**C. Nothing else changed:** body, hat, beard, coat, bone wands, the shot's poses and timing, the forward rest pose.
+
+### The clipping look (`clipping_8x.png`, by eye, 8x)
+
+What was looked at, facing you and from behind:
+- every one of the tap's 47 frames;
+- standing at frames 0, 10, ..., 70;
+- the glide at 0, 4, ..., 28;
+- running at 0, 2, ..., 12 and 13.
+
+Each tile runs from the hat's brim to below the holsters, and is judged in two places:
+- the shoulders under the smock, the arms where they leave its hem, its hem against chest, back, beard and hat, elbows,
+  sleeves, and hands and wands;
+- the belt, the coat's front edges and the holsters.
+
+The three questions each time: (1) does anything pass through anything? (2) does the cloth lie on the body and move with the
+limb, the limb coming out from under a hem? (3) is there skin inside cloth, cloth on a limb it does not cover, or a stray
+corner, patch or square?
+
+| Film | Frames x views | Places | Pass |
+| --- | --- | --- | --- |
+| Tap | 47 x 2 | 188 | 188 |
+| Standing | 8 x 2 | 32 | 32 |
+| The glide | 8 x 2 | 32 | 32 |
+| Running | 8 x 2 | 32 | 32 |
+
+Two things looked at twice:
+- **A pale square by his hand, from behind, tap frames 40 and 41.** Painted again with the smock's parts in flat colours: it
+  is not cloth. It is his other bone wand's butt.
+- **Single dark pixels on the smock's face, facing you, tap frames 38 and 39.** These were seam dots where the fold over the
+  near arm met the rest of the smock, both of one piece. Mended by making the fold a piece of its own: its edge is now a
+  whole fold line.
+
+**At the game's own size, from behind, tap frames 21 to 37:** the smock reads as cloth over his shoulders, the shooting arm
+coming out from under it. He is plainly the man of the first films.
+
+### Hands (`hands_8x_tap.png`, frames 1, 11, 13, 26, both views)
+
+The fists are as they were, but where the longer smock now hides more of them from behind. Against the first long mantle
+(a3794d990), ten from-behind views of his left (far) fist are a pixel smaller or hidden: tap frames 0, 1, 23, 24, 41 to 46,
+24 and 41 hidden.
+
+Remade with the new smock:
+- the tap: `spellslinger_tap.gif`, `spellslinger_tap_game.gif`, `spellslinger_tap_frames.png`, `review_tap.png`,
+  `hands_8x_tap.png`, `clipping_8x.png`;
+- standing, the glide and running: their films, game-size films, frame sheets and review sheets;
+- new: `smock_before_after_6x.png` (the first long mantle | the yoke | the new smock, tap frames 0, 12, 27, 32, both views).
+
+Measured again on every frame (`spellslinger_review.py`): 0 half, pink, gold or black pixels. The rest line is within 4.3
+degrees.
+
 ## His word of 18 Dec on the first shot: “His arms are clipping through his smock.  Easy catch you should’ve made”
 
 **What was wrong.** Behind him at the shots (frames 11, 12, 13, 26, 27) and through each kick, the shooting arm's blue sleeve was

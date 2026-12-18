@@ -189,8 +189,33 @@ function begin(o: {
   return c;
 }
 
+/**
+ * NO SKIN BUT FACE, NECK AND HANDS, COUNTED (18 Dec 2026): of each frame drawn, the pixels of a skin's colour that are not of his
+ * head (face, ears, neck) or his hands (wrist, fist, thumb). Kept here a frame at a time, for the film's report.
+ */
+const BARE: number[] = [];
 function finish(c: Ctx): { d: Drawn; glows: [number, number][] } {
+  const ok = new Set<number>();
+  const W = CANVAS3.w;
+  c.sc.mats.forEach((m) => {
+    const was = m.paint;
+    m.paint = (h) => {
+      const tg = h.prim.tag ?? '';
+      if (h.prim.piece === 'head' || tg === 'wrist' || tg === 'fist' || tg === 'thumb') ok.add(h.y * W + h.x);
+      return was ? was(h) : null;
+    };
+  });
   const d = draw(c.sc, c.w.view, CANVAS3.ax, CANVAS3.ay, CANVAS3, undefined, FRIEND_RIM);
+  {
+    const skins = new Set([SKIN_M, SKIN_FAIR, SKIN_TAN, SKIN_BROWN, SKIN_DEEP, SKIN_RUDDY].flat().map((x) => x.toLowerCase()));
+    const px = d.px.d;
+    let bare = 0;
+    for (let i = 0; i < px.length / 4; i++) {
+      if (px[i * 4 + 3] < 255 || ok.has(i)) continue;
+      if (skins.has(toHex([px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]))) bare++;
+    }
+    BARE.push(bare);
+  }
   return { d, glows: c.glows.map((p) => { const a = d.st.at(c.sc.at(p)); return [a[0], a[1]] as [number, number]; }) };
 }
 
@@ -906,7 +931,9 @@ function floater(c: Ctx, at: V3, face: V3, up: V3, w: number, h: number, ramp: R
 }
 
 /** THE MANTLE AS A YOKE (the gunslinger's): how far below his neck it ends, and how wide (shares of his shoulders' half). */
-const MANTLE_YOKE = { on: true, len: 3.6, reach: 1.02 };
+const MANTLE_YOKE = { on: false, len: 3.6, reach: 1.02 };
+/** THE SMOCK DRAPED OVER HIS ARMS (18 Dec 2026): over each upper arm the cloth rides with it (`drape`, see `mantle`). */
+const SMOCK = { r0: 4.0, r1: 3.3, reach: 0.8, up: 0.6 };
 /** A short mantle over the shoulders (to `len` below the neck), its hem trimmed with a line of cyan light if `trim`. */
 function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open = 2.6, stars = false): void {
   const { s } = c.w;
@@ -916,7 +943,16 @@ function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open 
   const foot = add(top, mul(c.u, -len));
   const hemZ = foot[2];
   const mm = c.mat(ramp, both(
-    (h) => (trim && h.p[2] < (MANTLE_YOKE.on && len > MANTLE_YOKE.len ? add(top, mul(c.u, -MANTLE_YOKE.len))[2] : hemZ) + 1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null),
+    (h) => {
+      if (!trim) return null;
+      // (the hem of the cloth over an arm: its edge across the arm, where the forearm comes out from under it)
+      if (h.prim.tag === 'drape') {
+        const dr = h.prim as Cone;
+        const ax = norm(sub(dr.b, dr.a));
+        return dot3(sub(h.p, dr.b), ax) > -1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null;
+      }
+      return h.p[2] < (MANTLE_YOKE.on && len > MANTLE_YOKE.len ? add(top, mul(c.u, -MANTLE_YOKE.len))[2] : hemZ) + 1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null;
+    },
     runes > 0 ? (h) => (runeAt(h.x, h.y, runes, 3) ? CYAN[3] : null) : () => null,
     stars ? (h) => ((h.x * 7 + h.y * 11) % 23 === 0 ? CYAN[4] : (h.x * 5 + h.y * 3) % 19 === 0 ? CYAN[2] : null) : () => null,
     (h) => ((h.x + Math.floor(h.y / 2)) % 6 === 0 ? shadeOf(ramp, h.tone - 1) : null),
@@ -928,6 +964,17 @@ function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open 
   const foot2 = yk ? add(top, mul(c.u, -MANTLE_YOKE.len)) : foot;
   const hemZ2 = foot2[2];
   c.sc.cone(mm, 'mantle', top, foot2, c.B.shoulderHalf * 0.7 + 1.4, yk ? c.B.shoulderHalf * MANTLE_YOKE.reach : c.B.shoulderHalf + 3.4, 1.0, { tag: 'mantle', cuts: [{ n: DOWN, o: -(hemZ2 + 0.3) }] });
+  // THE CLOTH OVER EACH ARM RIDES WITH IT: a fold of the same cloth from over the top of the shoulder out along the upper arm,
+  // wider than the arm and its sleeve, joined into the rest of the smock; it ends across the arm, and the forearm comes out
+  // from under its hem. At rest it lies inside the smock's own fall (unseen); lifted, the cloth goes up with the arm. (A piece of
+  // its own, so where it lies over the rest of the smock its edge is drawn whole as a fold, never as stray dots.)
+  for (const side of ['L', 'R'] as const) {
+    const sh = side === 'L' ? s.shoulderL : s.shoulderR;
+    const el = side === 'L' ? s.elbowL : s.elbowR;
+    const ud = norm(sub(el, sh));
+    const end = add(sh, mul(ud, Math.hypot(...sub(el, sh)) * SMOCK.reach));
+    c.sc.cone(mm, `drape${side}`, add(sh, mul(c.u, SMOCK.up)), end, SMOCK.r0, SMOCK.r1, 1.0, { tag: 'drape', cuts: [{ n: ud, o: dot3(ud, end) }] });
+  }
   if (open > 0) {
     // open down the front from the clasp, so it reads as a mantle and not a coat
     const vAt = add(top, add(mul(c.u, -len * 0.75), mul(c.f, ribs.h[0] + 2.0)));
@@ -1391,6 +1438,25 @@ function duelist(m: Moment): Made {
     pose: () => m.pose,
   });
   const DUSTER = rampOf(LOOK.duster);
+  // NO SKIN BUT FACE, NECK AND HANDS (18 Dec 2026): under his clothes his body's own surface is painted as the cloth over it,
+  // his arms as his coat's sleeves, his trunk as his dark shirt, his legs as his trousers, so no gap between his clothes can
+  // ever show bare skin (his word of the first shot: “His arms are clipping through his smock.  Easy catch you should’ve made”)
+  {
+    const sm = c.sc.mats[c.m.skin];
+    const was = sm.paint;
+    const SHIRT = rampOf(LOOK.shirt);
+    const TROU = rampOf(LOOK.trousers);
+    const HANDS = new Set(['wrist', 'fist', 'thumb']);
+    sm.paint = (h) => {
+      const pc = h.prim.piece;
+      const tg = h.prim.tag ?? '';
+      if (pc === 'head' || HANDS.has(tg)) return was ? was(h) : null;
+      const far = c.farArm(pc) ? 1 : 0;
+      if (pc.startsWith('arm')) return shadeOf(DUSTER, h.tone - far);
+      if (pc.startsWith('leg')) return shadeOf(TROU, h.tone);
+      return shadeOf(SHIRT, h.tone);
+    };
+  }
   upperWear(c, c.mat(rampOf(LOOK.shirt)), 0.4, 'none', 0, 0.85);
   legsAndBoots(c, rampOf(LOOK.trousers), rampOf(LOOK.boots), true, 0.7);
   spurs(c, SILVER, true);
@@ -3227,12 +3293,15 @@ function main(): void {
         if (name === 'tap') writeFileSync(`${out}/${name}_target_${view}_${i}.raw`, Buffer.from(strawMan(t).px.d.buffer));
         row[view] = glowOf(f.d, f.glows);
         row[`wrist_${view}`] = WRISTS[0];
+        row[`bare_${view}`] = BARE[BARE.length - 1];
         if (view === 'front') { row.clips = CLIPS[CLIPS.length - 1]; row.limits = limitsOf(at(t)); }
         CLIPS.length = 0;
       }
       frames.push(row);
       if (i % 10 === 0) console.log(name, i, '/', n);
     }
+    console.log(name, 'skin outside face, neck and hands, px, all frames both views:', BARE.reduce((p, q) => p + q, 0), 'most in a frame:', Math.max(...BARE));
+    BARE.length = 0;
     const grip = gripOf(n, at, carry, !picks);
     console.log(name, 'grip (most a foot slides while down, units):', grip);
     if (name === 'tap') {
