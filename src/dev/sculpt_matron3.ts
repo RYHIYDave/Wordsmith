@@ -984,6 +984,8 @@ function smokeTrail(d: Drawn, fig: MatronFigure, pts: V3[]): void {
     if (X < 0 || Y < 0 || X >= px.w || Y >= px.h) return;
     if (z[Y * px.w + X] > near + 2) return;
     blendAt(d, X, Y, hexRGB(c), 1);
+    // (a crisp pixel of smoke, whole even where it lies on her see-through cyan edge)
+    px.d[(Y * px.w + X) * 4 + 3] = 255;
   };
   for (let i = 0; i < n - 1; i++) {
     const a = scr[i];

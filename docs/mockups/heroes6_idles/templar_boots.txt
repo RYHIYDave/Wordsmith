@@ -1,0 +1,3 @@
+idle: 0 of 90 frames a boot out through the skirt (by more than 0.1); the most -0.05 (frame 9, legR)
+walk: 0 of 32 frames a boot out through the skirt (by more than 0.1); the most -0.05 (frame 29, legL)
+run: 0 of 18 frames a boot out through the skirt (by more than 0.1); the most -0.05 (frame 9, legR)
