@@ -1,5 +1,7 @@
 THE STILL FAILS at 499b7cc31: 1 fault
 
+Note: written before the dispatcher's word of 14:58 Eastern (not to judge 499b7cc31; a new commit is coming) reached me. It is left as written; it finds the same thing (the legs too short). The next commit he names will be judged afresh.
+
 ## 499b7cc31 (after 93b41bf2b): neck, head and arms mended; legs under him; shorter
 
 What was checked: cannoneer_massive.png (each of the six at the game's own size beside the Brawler, at four times, and on the flat
