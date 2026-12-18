@@ -116,7 +116,7 @@ def film(raw, dst, title):
         d.text((pad + 6, head + 6), "%3d deg   nearest side: %s" % (round(spin), near), font=font(13), fill=INK)
         cx, cy = 75, h - 30
         p = NI.floor(w, h, w // 2, cy)
-        NI.shadow(p, cx, cy, 13, 5)
+        NI.shadow(p, cx, cy + 1, 22, 8)
         NI.paste(p, f, cx - NI.ANCHOR[0], cy - NI.ANCHOR[1])
         x = pad * 2 + cw * K
         S.alpha_composite(p.resize((w * 2, h * 2), Image.NEAREST), (x, head))

@@ -109,13 +109,14 @@ def paste(p, im, x, y):
     p.alpha_composite(tmp)
 
 
-def shadow(p, x, y, rx, ry, a=110):
-    """A soft dark oval under her (the rulebook's Pixels 7: soft, never hard-edged): darkest in its middle, fading to nothing at
-    its edge, as the game's own shadow (render.ts SHADOW, a soft oval)."""
+def shadow(p, x, y, rx, ry, a=178):
+    """A soft dark oval under her (the rulebook's Pixels 7: soft, never hard-edged), as strong as the game's own (render.ts SHADOW,
+    0.7: 178 of 255): dark through its middle half, fading to nothing over its outer half. (A fade over the whole of it, 110
+    strong, could not be made out on floor 1's dark tiles: the second check, 18 Dec 2026.)"""
     w, h = p.size
     yy, xx = np.mgrid[0:h, 0:w]
     d = np.sqrt(((xx - x) / max(rx, 1)) ** 2 + ((yy - y) / max(ry, 1)) ** 2)
-    k = np.clip(1.0 - d, 0.0, 1.0)
+    k = np.clip((1.0 - d) / 0.5, 0.0, 1.0)
     al = (a * (k * k * (3 - 2 * k))).astype(np.uint8)
     s = np.zeros((h, w, 4), np.uint8)
     s[..., 3] = al
@@ -146,7 +147,7 @@ def film(raw, kind, n, title, line, path):
             im = hers(raw, kind, view, i)
             if kind == "walk":
                 # (a soft shadow on the floor under her, the floor's own line, so her hover is seen)
-                shadow(v, ANCHOR[0] - CROP[0], ANCHOR[1] - CROP[1], 12, 4, 90)
+                shadow(v, ANCHOR[0] - CROP[0], ANCHOR[1] - CROP[1] + 1, 22, 8)
             v.alpha_composite(im.crop(CROP))
             x = pad + k * (cw * Z + pad)
             S.alpha_composite(v.resize((cw * Z, ch * Z), Image.NEAREST), (x, head))
@@ -183,7 +184,7 @@ def game(raw, kind, n_her, n_gif, path, title):
             bx, by = cx + 62, cy - 4
             shadow(p, bx, by, 10, 4)
             paste(p, bim, bx - ban[0], by - ban[1])
-            shadow(p, cx, cy, 13, 5)
+            shadow(p, cx, cy + 1, 22, 8)
             paste(p, hers(raw, kind, view, i % n_her), cx - ANCHOR[0], cy - ANCHOR[1])
             x = pad + k * (w * 2 + pad)
             S.alpha_composite(p.resize((w * 2, h * 2), Image.NEAREST), (x, head))
@@ -211,7 +212,7 @@ def strip(raw, kind, n, path, title):
         for j, i in enumerate(idx):
             v = Image.new("RGBA", (cw, ch), PANEL)
             if kind == "walk":
-                shadow(v, ANCHOR[0] - CROP[0], ANCHOR[1] - CROP[1], 12, 4, 90)
+                shadow(v, ANCHOR[0] - CROP[0], ANCHOR[1] - CROP[1] + 1, 22, 8)
             v.alpha_composite(hers(raw, kind, view, i).crop(CROP))
             x = pad + j * (cw * Z + 4)
             y = head + r * (ch * Z + 22)
