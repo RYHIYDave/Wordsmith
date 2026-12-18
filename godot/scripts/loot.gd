@@ -804,7 +804,8 @@ func set_class(c: String, fresh: bool) -> void:
 		# (THE ASSASSIN, his switch on: the Brawler's wraps till his daggers are made: heroes/assassin_class.gd body)
 		# (THE CANNONEER, his switch on: the Warrior's greatsword till his cannon is made: heroes/cannoneer_class.gd body)
 		# (THE NECROMANCER, her switch on: the Mage's staff till her scythe is made: heroes/necromancer_class.gd body)
-		var st = _starters.get(preload("res://scripts/heroes/necromancer_class.gd").body(preload("res://scripts/heroes/cannoneer_class.gd").body(preload("res://scripts/heroes/assassin_class.gd").body(preload("res://scripts/heroes/spellslinger_class.gd").body(c)))))
+		# (THE GLADIATOR, his switch on: the Warrior's greatsword till his gladius is made: heroes/gladiator_class.gd body)
+		var st = _starters.get(preload("res://scripts/heroes/gladiator_class.gd").body(preload("res://scripts/heroes/necromancer_class.gd").body(preload("res://scripts/heroes/cannoneer_class.gd").body(preload("res://scripts/heroes/assassin_class.gd").body(preload("res://scripts/heroes/spellslinger_class.gd").body(c))))))
 		if st != null:
 			gear["mainhand"] = st.duplicate(true)
 	if quest_text.has("wordOf"):
