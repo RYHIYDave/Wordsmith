@@ -22,7 +22,7 @@ Movement 11, held the natural way.
 **The fault:**
 1. **Would a stranger say "a huge strong man"? Doubtful, so NO.** He now reads as a heavy man, but more fat and stout than strong:
    the round belly is the biggest shape on him, pushed out over the belt, and his legs are very short under it (from the belt to
-   the floor about a third of his height, the boots short), so the whole reads as a barrel on stubs, a stout toy-like sailor,
+   the floor about two fifths of his height at six times, facing you, no gun; the boots short), so the whole reads as a barrel on stubs, a stout toy-like sailor,
    rather than a power lifter's thick legs and big chest and back. Plainest on the flat shapes and facing you with no gun. All six
    figures. (His maker's own count agrees he is only about an eighth wider than "as he was", not the fifth to a quarter asked.)
 
