@@ -1,4 +1,5 @@
 THE BUILD PASSES EVERY RULE at 75ebe865c
+THE GUN ON HIS SHOULDER FAILS at 6228096fc: 1 fault
 
 # The Cannoneer's build: the second check (review/heroes6-a)
 
@@ -30,3 +31,24 @@ or gold glow); Heroes 1, 2, 6 PASS; Heroes 7 PASS (the same poses truly turned);
 
 Close-up: cannoneer/75eb_six_figures_x6.png (his maker's six at six times; the second and fifth, the gun on his shoulder, not
 judged here).
+
+## The gun on his shoulder at 6228096fc (that figure only, both facings)
+
+The gun re-laid fore-and-aft (his maker: 0.97 ahead, 0.00 left, 0.25 down). Judged at the game's own size first (the small row of
+cannoneer_massive.png), then at four times, the flat shapes, and six times (closeups/massive_6x.png, the second and fifth figures).
+His maker reports the other four figures pixel for pixel as at 636e74214; not judged again here.
+
+**Turned down-right: PASS.** The gun lies along his shoulder from behind his head forward and a little down, its muzzle by his jaw,
+his forearm up beside it with the hand at its front, as a man carries a pipe or a log. Nothing of the gun through his head, neck
+or shoulder (it lies against the back of his cap, not over his face). His build reads as before.
+
+**The fault:**
+1. **Facing you, it does not read as a gun carried on a shoulder** (Movement 11 asks that it read the way a man carries a log or a
+   pipe; doubtful, so counted). Pointing at the eye and a little down, the gun is seen end-on: at four and six times a grey tube
+   standing upright beside his head, the cyan muzzle at its foot by his chest; the arm that holds it is wholly hidden behind it
+   (no hand, no forearm to be seen on that side), and on the flat shape it is a block on his shoulder. At the game's size it is a
+   dark lump by his cap. The geometry may be true for a gun pointing at the eye; what it reads as is a tube on his shoulder with
+   nothing holding it. The ruling on covered hands is met (nothing of the hand shows, so nothing loose), but the carry does not
+   read.
+
+Close-up: cannoneer/6228_six_figures_x6.png (the second figure facing you; the fifth turned down-right).
