@@ -14,6 +14,14 @@ It was a look by eye, at the game as it is on main (0a446b77f). Nothing in the g
 - **Layout:** one row per painted side. Across the row: the standing frame at the game's own size, then every move's first,
   middle and last frame at 3 times the game's size.
 - **Every sheet was opened and looked at.** For the two breaks, a 4× crop is in `people/`, with the game's own size inset.
+- **The sheets are committed** for every figure that holds or carries something, followers too, for spot-checks:
+  `people/sheets/`. None is wider than 1556 pixels, so none is cut in halves.
+  - The six heroes, each in several sheets of three moves: `warrior_0` to `_2`, `ranger_0` to `_5`, `mage_0` and `_1`,
+    `warlock_0` to `_2`, `brawler_0` to `_6`, `tinkerer_0` to `_2`.
+  - The townsfolk: `townsfolk_0` to `_2`.
+  - The Foreman: `foreman_0` to `_11`.
+  - The move names on the hero sheets after the main lists (`vet-…`, `lurch`, numbered `#N`) are the bake's list numbers, named
+    from the code's order. Some of those names may be off by a list, but the frames are as baked.
 - **Side names, as the game numbers them:**
 
 | Side | Facing |
@@ -67,6 +75,12 @@ It was a look by eye, at the game as it is on main (0a446b77f). Nothing in the g
 - **How plain:** SEEN IF YOU LOOK. At the game's size the flat bow is a light line across her waist; one notices it once told.
 - **Pictures:** `people/ranger_crop_bow_flat.png` (4×, the game's size inset); `people/ranger.png` (the sheet: stand, walk,
   attack).
+- **Flip or its own painting:** no side is a flip.
+  - Each side is a painting of its own. Measured (`tools/audit/natural_flips.py`): mirrored, no side's first standing frame
+    matches another's on more than 18% of its pixels.
+  - The bow does not change hands. Judged by eye: in every side the bow is in her left hand, arm out toward the way she faces,
+    and her right hand draws the string.
+  - The fault is the bow's roll in that left hand, not a change of hand.
 
 ### 2. Foreman: the mallet held out level, facing left (f)
 
@@ -79,6 +93,12 @@ It was a look by eye, at the game as it is on main (0a446b77f). Nothing in the g
 - **How plain:** SEEN IF YOU LOOK.
 - **Pictures:** `people/foreman_crop_mallet_level.png` (4×, the game's size inset); `people/foreman.png` (the sheet: idle,
   walk, die).
+- **Flip or its own painting:** no side is a flip.
+  - Each side is a painting of its own. Measured: mirrored, no side matches another on more than 21% of its pixels. The 32% of
+    "away" against itself is the figure's own rough symmetry.
+  - The mallet does not change hands. Judged by eye: it is in his right hand in every side.
+  - Facing left (side-left), his right is his far side. That right hand holds the mallet out level across the front of his body,
+    where it shows. Facing right (side), the same hand is the near one and the mallet hangs.
 
 ## Not looked at
 
