@@ -56,7 +56,7 @@ for (let v = 0; v < 4; v++) {
         const under = at2(d, fist)[1] - FIST_R * u - chin[1];
         const g = Math.max(off, under);
         // (from frame 30 he settles into his standing carry, the fist beside his head at his shoulder: shown, not judged)
-        if (i >= 1 && i <= 28) fistGap = Math.min(fistGap, g);
+        if (i >= 1 && i <= (process.env.ALL ? 34 : 28)) fistGap = Math.min(fistGap, g);
         gaps.push(`${i + 1}:${g.toFixed(1)}`);
       }
     }

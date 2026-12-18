@@ -674,7 +674,7 @@ export const GD_SWING: BrClip = {
     { t: 0.875, p: { handR: [20, -12, 28], club: norm([0.2, -0.75, 0.2]) } },
     { t: 0.91, p: { twist: 6, hipTwist: 2, lean: 16, handR: [16, -28, 38], club: norm([-0.3, -0.55, 0.78]) } },
     // (laid back on his right shoulder, his left foot set back under him)
-    { t: 0.98, p: { twist: 0, hipTwist: 0, lean: 18, roll: 0, hip: [0, 0, -0.5], handR: [13, -20, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, footL: BR_STAND.footL, toeL: 0 } },
+    { t: 0.98, p: { twist: 0, hipTwist: 0, lean: 18, roll: 0, hip: [0, 0, -0.5], handR: [15, -24, 55], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, footL: BR_STAND.footL, toeL: 0 } },
     { t: 34 / 30, p: { hip: [0, 0, 0], handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headTurn: 0, headUp: 14 } },
   ].sort((x, y) => x.t - y.t),
 };

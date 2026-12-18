@@ -73,14 +73,18 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
        hip. Then it swings back down across his front like a weight on a rope, and is hoisted up at his right side onto his
        shoulder, his fist beside his head, never over it. From frame 30 he settles into his standing carry, kept as it is.
      - His hand still turns no more than 60 degrees a frame (tests).
-     - Measured (`tools/guardian_coil.ts`): the gap between his fist and his skull's outline, or between its top and his chin
-       where it is lower, every frame 2 to 29. Frames 30 to 35 are his standing carry, shown and not judged. The least:
-       - toward R: 7.0 px
-       - away R: 8.1 px
+     - The settle back onto his shoulder (frames 30 to 34) now closes on his standing carry steadily, never nearer his head than
+       the carry itself (the 0.98 s key brought in, closer to the carry).
+     - Measured (`tools/guardian_coil.ts`, `ALL=1` for every frame 2 to 35): the gap between his fist and his skull's outline,
+       or between its top and his chin where it is lower. The least, over every frame 2 to 35:
+       - toward R: 0.9 px
+       - away R: -0.1 px
        - toward L: 3.6 px
        - away L: 3.2 px
 
-       The skull's round is sized so that his standing carry, passed by eye, reads clear.
+       The two low ones are frame 35: his standing carry itself, the fist beside his head at his shoulder, kept unchanged as
+       asked (it reads the same at frame 1). The dispatcher passed it by eye, so on this measure the skull's round is a little
+       large for those two sides. Over frames 2 to 29, the swing itself, the least is 7.0, 8.1, 3.6 and 3.2.
      - Looked at each side alone at 5x: from toward you facing left the eye reads head, then forearm and its iron, then fist,
        then club in the wind-up. In the recovery, frames 27 and 28 have the fist under his chin on the haft; at 29 it rises
        beside his head into the carry.
@@ -157,7 +161,7 @@ Through the wind-up the club's head is out in the open beside him in every side,
   him there at once. Only if none is found does it go on to floors 1, 2 and 10 and take the brightest. This run: floor 7,
   0.377 bright (floor 1 measures about 0.17). STAGED SO HIS MOVES ARE SEEN:
   - the hero stands still beside him on the screen, at the edge of his reach (1.9 tiles), not striking, while he winds up and
-    lands a slam (at 4.0 s) and a swing (at 7.2 s) on him. Beside him on the screen: straight ahead of him the two overlap;
+    lands a swing (at 1.2 s) and a slam (at 4.0 s) on him. Beside him on the screen: straight ahead of him the two overlap;
   - then the hero is down a clear lane, 4 tiles off, for one charge: wind-up, run and stop;
   - then the hero closes and cuts him down, and steps back off him: his fall, and the club dropped behind his feet, are in
     view.
