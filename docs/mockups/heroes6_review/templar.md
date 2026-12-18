@@ -36,10 +36,10 @@ it), at 5× to 8× for the legs, the censer and the hands, and once at 1:1.
 | Movement 5: slick | PASS | Measured the pixels that change each frame (largest step 822, frames 41→42 standing, against a mean of 307) and looked at frames 39–44: the ward comes down smoothly. The loop joins smoothly in all three films. |
 | Movement 6: alive when still | PASS | Breathes, and has a habit: she lifts the ward in prayer, then heaves the censer round. |
 | Movement 8: feet grip | measured by the maker only | Her `checks.txt`: a foot down moves at most 0.00 / 0.07 / 0.10 a frame (stand / walk / run). I did not measure it myself. |
-| Movement 10: real fists and wrists | doubtful, not counted | Her censer hand is a small pink lump at this size (standing frames 0, 42, 48). The chain does leave from it, and it does not slide. |
+| Movement 10: real fists and wrists | FAIL at 90a00827 (doubtful is a fail; mended at 3a5b93d9) | Her censer hand is a small pink lump at this size (standing frames 0, 42, 48). The chain does leave from it, and it does not slide. |
 | Animations 1, 3, 5, 8 | not in this film | No attack. The ward's glow is crisp-edged. |
 | Made and approved 6: phone size | looked | At 1:1 the boots in the run show as brown flecks in the skirt. |
-| Made and approved 9: real shapes | doubtful, not counted | The censer's head reads as a plain dark ball with a few studs. |
+| Made and approved 9: real shapes | FAIL at 90a00827 (doubtful is a fail; mended at 3a5b93d9) | The censer's head reads as a plain dark ball with a few studs. |
 | Made and approved 10: beside the Brawler | PASS (by eye) | Same grain. |
 | Made and approved 11 | partly | Named action ("slow, planted and sure") and measured bones; but her checks never measured the boots against the skirt. |
 

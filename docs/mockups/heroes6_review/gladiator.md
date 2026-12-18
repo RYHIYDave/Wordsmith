@@ -71,7 +71,7 @@ steel pixels) for every frame. It goes 18.7° (frame 0), 32.7° (frame 6), 24.1�
 20.6° (frame 17). That is a 14° rock back and forth twice in every 18-frame loop, while the fist moves less. The blade
 pivots about the hand instead of riding with it. This is the owner's "waggles way too much" fault.
 On screen, the tip also runs onto the shield's lower rim in frames 3–6 and 12–15. The maker's 3D measure keeps them
-7.34 apart, so this is a read problem, not a clip, and is not counted.
+7.34 apart, so this is a read problem, not a clip (it went with fault 5, mended at b5323724).
 Close-up: `gladiator/run_sword_waggle.png` (frames 0, 3, 6, 9, 12, 15).
 
 **6. STANDING, frames 27 to 61 (front): the sword hand is a lump.** At 10×, the fist is a tan block between a white
