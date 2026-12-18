@@ -196,6 +196,8 @@ export interface MatronFigure {
   f: V3;
   l: V3;
   u: V3;
+  /** The materials of her skin (bare arms), her hands and the wraps at her wrists (her cuffs). */
+  mats?: { skin: number; hand: number; wrap: number };
 }
 
 /** THE CHAIN MATRON, sculpted in one of her takes; `turn`: truly turned, degrees to her left (90 from behind). */
@@ -807,7 +809,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const k = 1 + 0.05 * (more.wardPulse ?? 0) + 0.08 * (more.flare ?? 0);
     ward = { ...ward, n, hw: ward.hw * k, hh: ward.hh * k };
   }
-  return { sc, take, s, palm, coals, f, l, u, ward, more };
+  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1050,13 +1052,95 @@ function smokeTrail(d: Drawn, fig: MatronFigure, pts: V3[]): void {
 }
 
 /** THE CHAIN MATRON PAINTED: her sculpture drawn with the friend's cyan edge, then the flame over her palm and the holy smoke. */
-export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure } {
+/**
+ * HER HANDS SEEN WHOLE OR NOT AT ALL (hands ruling B, 18 Dec 2026): a piece of her skin of under 3 joined pixels, or a piece
+ * of a hand that touches neither her cuff nor her bare arm, is painted as what lies round it. Returns how many loose pieces
+ * there were; with `mend` false it only counts.
+ */
+export function looseSkin(d: Drawn, fig: MatronFigure, mend: boolean): number {
+  if (!fig.mats) return 0;
+  const { skin, hand, wrap } = fig.mats;
+  const W = d.px.w;
+  const H = d.px.h;
+  const N = W * H;
+  const isSkin = (k: number): boolean => d.stuff[k] === skin || d.stuff[k] === hand;
+  const lab = new Int32Array(N).fill(-1);
+  const bad = new Uint8Array(N);
+  let loose = 0;
+  for (let k0 = 0; k0 < N; k0++) {
+    if (!isSkin(k0) || lab[k0] >= 0) continue;
+    const comp: number[] = [k0];
+    lab[k0] = k0;
+    let touch = false;
+    let anyArm = false;
+    for (let i = 0; i < comp.length; i++) {
+      const k = comp[i];
+      if (d.stuff[k] === skin) anyArm = true;
+      const x = k % W;
+      const y = (k / W) | 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = yy * W + xx;
+          if (d.stuff[j] === wrap) touch = true;
+          if (isSkin(j) && lab[j] < 0) {
+            lab[j] = k0;
+            comp.push(j);
+          }
+        }
+    }
+    if (comp.length < 3 || (!anyArm && !touch)) {
+      loose++;
+      for (const k of comp) bad[k] = 1;
+    }
+  }
+  if (!mend || !loose) return loose;
+  // (each loose pixel takes the colour of what lies most round it, working in from the piece's edge)
+  for (let pass = 0; pass < 8; pass++) {
+    let left = 0;
+    const take: [number, number][] = [];
+    for (let k = 0; k < N; k++) {
+      if (!bad[k]) continue;
+      const x = k % W;
+      const y = (k / W) | 0;
+      const votes = new Map<number, number[]>();
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = yy * W + xx;
+          if (bad[j]) continue;
+          const v = votes.get(d.stuff[j]) ?? [];
+          v.push(j);
+          votes.set(d.stuff[j], v);
+        }
+      let best: number[] | null = null;
+      for (const v of votes.values()) if (!best || v.length > best.length) best = v;
+      if (best) take.push([k, best[0]]);
+      else left++;
+    }
+    for (const [k, j] of take) {
+      for (let c = 0; c < 4; c++) d.px.d[k * 4 + c] = d.px.d[j * 4 + c];
+      d.z[k] = d.z[j];
+      d.stuff[k] = d.stuff[j];
+      bad[k] = 0;
+    }
+    if (!left) break;
+  }
+  return loose;
+}
+
+export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number } {
   const fig = sculptMatron(take, turn, pose, more);
   const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
+  const loose = looseSkin(d, fig, true);
   if (fig.ward) wardOfLight(d, fig);
   else palmFlame(d, fig, phase);
   if (more?.smoke && more.smoke.length > 1) smokeTrail(d, fig, more.smoke);
   else holySmoke(d, fig, phase);
   void CYAN_R;
-  return { ...d, fig };
+  return { ...d, fig, loose };
 }
