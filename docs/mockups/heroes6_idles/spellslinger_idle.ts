@@ -1320,7 +1320,9 @@ function duelist(m: Moment): Made {
   gem(c, add(hr.c, mul(hr.x, -1.0)), 0.45, 'armR', false);
   const aimR = wristCap(hr.d, m.aimR(c, hr.d), m.capR ?? 62);
   const tipR = wandIn(c, hr, aimR, LOOK.wand, 'wand2');
-  WRISTS.push([ang(hl.d, aimL), ang(hr.d, aimR)]);
+  // (and how each turns: toward the hand's o and its x, each as a signed angle off the forearm's line)
+  const parts = (hd: Hand, a: V3): number[] => [Math.atan2(dot3(a, hd.o), dot3(a, hd.d)) * 180 / Math.PI, Math.atan2(dot3(a, hd.x), dot3(a, hd.d)) * 180 / Math.PI];
+  WRISTS.push([ang(hl.d, aimL), ang(hr.d, aimR), ...parts(hl, aimL), ...parts(hr, aimR)]);
   CLIPS.push(clipsOf(c, [[hl.c, tipL], [hr.c, tipR]]));
   hairShort(c, LOOK.hair, 0.6);
   droopTash(c, LOOK.hair);
@@ -1970,6 +1972,237 @@ function tapAt(t: number): Moment {
 }
 
 /**
+ * THE TAP, REMADE THE RULEBOOK'S WAY (How art is made and approved 11). One tap is one spell-shot; the film is two taps, his
+ * left wand and then his right.
+ *   THE REAL ACTION: a gunslinger's snap shot thrown like a boxer's cross. The wand is cocked up by his ear, his chest turned
+ *   away and his weight sunk on his back foot; then the whole of him is thrown at the mark at once, hips, chest and arm, the
+ *   arm straight out at the end like a punch, his weight onto his front foot, and the shot leaves as the arm locks; the
+ *   recoil kicks the muzzle up and rocks him back, and he rolls the wand down to his hip as the other hand cocks.
+ *   THE REAL TARGET: a straw man on a post before him (TARGET: his chest), the muzzle aimed at it at the strike, the
+ *   spell-bullet flying to it and bursting on it, the straw man rocked back by it.
+ *   THE KEY POSES, each made on its own first: READY (both wands at his hips, low on soft knees), WIND-UP (cocked by the ear,
+ *   turned away, sunk back), STRIKE (one frame: thrown out, smeared), IMPACT (the arm locked, the flash, the bullet away),
+ *   FOLLOW-THROUGH (the muzzle kicked up, rocked back), RECOVER (the wand rolled down to the hip).
+ *   HARD LIMITS: his feet do not move (they are the stance's own, in the floor's frame); his bones are measured every frame
+ *   (limitsOf); the wand is fixed in the fist and turns only as the wrist does, within its cap.
+ */
+/** The straw man's chest: before him on his line of aim, at his chest's height (figure units, from the floor under him). */
+const TARGET: V3 = [66 * T, -9.5 * T, 44 * T];
+/** When each tap's poses fall (seconds from the start of that tap). */
+const TK = { ready: 0.0, cock: 0.31, strike: 0.333, impact: 0.35, kick: 0.433, recover: 0.7 };
+/** The second tap starts as the first is rolled home. */
+const TAP2_AT = 0.5;
+const TAP2_LONG = TAP2_AT + TK.recover + 0.2;
+/** A wand cocked up by the ear: from its shoulder, up, a little back and in. */
+// (the right one higher: from behind, his right side is the far one, and the fist must show over his shoulder)
+const cockedH = (side: 1 | -1): V3 => [side > 0 ? -0.6 * T : -3.0 * T, side * (side > 0 ? 10.5 : 13.5) * T, ARM_L * (side > 0 ? 0.2 : 0.3)];
+/** The arm thrown out at the straw man, from its own shoulder (the shoulder itself carried forward by the turn). */
+const thrownH = (side: 1 | -1): V3 => [ARM_L * 0.98, (ARM_L * 0.98 * (TARGET[1] - side * 5 * T)) / TARGET[0], 0.8 * T];
+/** The muzzle kicked: up and back off the thrown arm, the elbow giving. */
+const kickedH = (side: 1 | -1): V3 => add(thrownH(side), [-4.2 * T, side * 0.4 * T, 4.6 * T]);
+/** How far along one tap is, its parts named: 'pre' before it, then each part with its own 0 to 1. */
+function tapPart(u: number): { part: 'pre' | 'cock' | 'strike' | 'kick' | 'recover' | 'done'; k: number } {
+  if (u < 0) return { part: 'pre', k: 0 };
+  if (u < TK.cock) return { part: 'cock', k: u / TK.cock };
+  if (u < TK.impact) return { part: 'strike', k: (u - TK.cock) / (TK.impact - TK.cock) };
+  if (u < TK.kick) return { part: 'kick', k: (u - TK.impact) / (TK.kick - TK.impact) };
+  if (u < TK.recover) return { part: 'recover', k: (u - TK.kick) / (TK.recover - TK.kick) };
+  return { part: 'done', k: 1 };
+}
+/** One hand through its tap: where it is (from its shoulder), its elbow's swing, and how the wand points. */
+function tapArm(side: 1 | -1, u: number): { h: V3; e: number; aim: 'ready' | 'cock' | 'target' | 'kick'; mix: number; to: 'ready' | 'cock' | 'target' | 'kick' } {
+  const { part, k } = tapPart(u);
+  switch (part) {
+    case 'pre':
+    case 'done':
+      return { h: readyH(side), e: 30, aim: 'ready', mix: 0, to: 'ready' };
+    case 'cock': {
+      // (drawn up from the hip in an arc out to the side, the elbow lifting high: a big, slow wind-up)
+      const a = ease(k);
+      const mid = add(lerp3(readyH(side), cockedH(side), 0.5), [-2.0 * T, side * 4.0 * T, 0]);
+      const h = lerp3(lerp3(readyH(side), mid, a), lerp3(mid, cockedH(side), a), a);
+      return { h, e: 30 + 45 * a, aim: 'ready', mix: a, to: 'cock' };
+    }
+    case 'strike':
+      // (one frame: thrown out)
+      return { h: lerp3(cockedH(side), thrownH(side), 0.7 + 0.3 * k), e: 18, aim: 'cock', mix: 0.85, to: 'target' };
+    case 'kick': {
+      const a = ease(k);
+      return { h: lerp3(thrownH(side), kickedH(side), a), e: 12 + 14 * a, aim: 'target', mix: a, to: 'kick' };
+    }
+    case 'recover': {
+      // (rolled down and in to the hip, slow: the wind-down as big as the wind-up)
+      const a = ease(k);
+      const mid = add(lerp3(kickedH(side), readyH(side), 0.5), [2.0 * T, side * 3.0 * T, -2.0 * T]);
+      const h = lerp3(lerp3(kickedH(side), mid, a), lerp3(mid, readyH(side), a), a);
+      return { h, e: 26 + 4 * a, aim: 'kick', mix: a, to: 'ready' };
+    }
+  }
+}
+/** The ways a wand points, given the frame of the chest and where the hand is (from tapArm's names). */
+function tapAim(name: 'ready' | 'cock' | 'target' | 'kick', side: 1 | -1, c: Ctx): V3 {
+  if (name === 'ready') return readyAim(side)(c);
+  if (name === 'cock') return norm(add(mul(c.u, 1), add(mul(c.f, -0.35), mul(c.l, side * 0.15))));
+  const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
+  const at = norm(sub(TARGET, hand));
+  if (name === 'target') return at;
+  return norm(add(at, mul(c.u, 1.05)));
+}
+/** The body through one tap of `side`: [how far turned away (+1) or thrown through (-1), sunk, thrown forward]. */
+function tapBody(u: number): { turn: number; sink: number; thrust: number } {
+  const { part, k } = tapPart(u);
+  const a = ease(k);
+  switch (part) {
+    case 'pre': case 'done': return { turn: 0, sink: 0, thrust: 0 };
+    case 'cock': return { turn: a, sink: a, thrust: -a };
+    case 'strike': return { turn: 1 - 1.9 * k, sink: 1 - k, thrust: -1 + 2 * k };
+    case 'kick': return { turn: -0.9 + 0.3 * a, sink: 0.3 * a, thrust: 1 - 0.9 * a };
+    case 'recover': return { turn: -0.6 * (1 - a), sink: 0.3 * (1 - a), thrust: 0.1 * (1 - a) };
+  }
+}
+function tap2At(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  const uL = t;
+  const uR = t - TAP2_AT;
+  // (the body follows whichever tap is further on; the second takes it over as it cocks)
+  const bL = tapBody(uL);
+  const bR = tapBody(uR);
+  const hand = uR > 0 ? Math.min(1, uR / 0.12) : 0;
+  const mixB = (x: number, y: number): number => x * (1 - hand) + y * hand;
+  // turn: for the left wand, turned away is the left shoulder back (twist +), thrown through is twist -; mirrored for the right
+  const turn = mixB(bL.turn, -bR.turn);
+  const sink = mixB(bL.sink, bR.sink);
+  const thrust = mixB(bL.thrust, bR.thrust);
+  const sideW = mixB(1, -1);
+  pose.twist = 32 * turn;
+  pose.yaw = (FIGHT.yaw as number) + 6 * turn;
+  pose.side = -4 * turn;
+  pose.roll = 3 * turn;
+  pose.pitch = (FIGHT.pitch as number) + 11 * thrust;
+  pose.px = (FIGHT.px as number) + 2.8 * T * thrust;
+  pose.py = 1.2 * T * sideW * Math.max(0, -turn) - 0.8 * T * sideW * Math.max(0, turn);
+  pose.pz = (FIGHT.pz as number) - 2.4 * T * sink - 0.6 * T * Math.max(0, thrust);
+  // (his eyes on the straw man all through: the head turned back against the chest's turn)
+  pose.faceTurn = -2 - 26 * turn;
+  pose.faceUp = 4 - 4 * thrust;
+  const L = tapArm(1, uL);
+  const R = tapArm(-1, uR);
+  pose.lhIn = 1;
+  [pose.lhx, pose.lhy, pose.lhz] = L.h;
+  pose.le = L.e;
+  pose.rhIn = 1;
+  [pose.rhx, pose.rhy, pose.rhz] = R.h;
+  pose.re = R.e;
+  const aimOf = (side: 1 | -1, a: ReturnType<typeof tapArm>) => (c: Ctx): V3 => slerp(tapAim(a.aim, side, c), tapAim(a.to, side, c), a.mix);
+  const kick = Math.max(tapPart(uL).part === 'kick' ? 1 - tapPart(uL).k : 0, tapPart(uR).part === 'kick' ? 1 - tapPart(uR).k : 0);
+  // (the coat thrown forward by the throw, flung back by the kick, then settling)
+  const sw: V3 = [-1.2 * T + 2.0 * T * thrust - 1.6 * T * kick, -1.4 * T * turn, 0.6 * T + 0.8 * T * Math.abs(thrust)];
+  return {
+    pose, aimL: aimOf(1, L), aimR: aimOf(-1, R), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    fx: (c, at) => {
+      for (const [side, u0] of [[1, uL], [-1, uR]] as [1 | -1, number][]) {
+        const { part } = tapPart(u0);
+        const tip = side > 0 ? at.tipL : at.tipR;
+        // THE STRIKE: a flash of a frame, the wand smeared along the arc it is thrown through, speed lines behind it
+        if (part === 'strike') {
+          const cocked = tipOf(tap2At(t - (u0 - TK.cock) - 0.001).pose, side < 0, (fr) => tapAim('cock', side, fr));
+          for (let j = 0; j <= 22; j++) {
+            const k = j / 22;
+            const p = lerp3(tip, cocked, k);
+            // (the arc bowed up: the wand came over the top; a smear, close-set so that it reads as one stroke)
+            const q = add(p, [0, 0, Math.sin(Math.PI * k) * 4.5 * T]);
+            spark(c, q, Math.max(0.3, 0.95 - k * 0.6), j % 6 === 0 ? 3.0 : 0, 0.45 - k * 0.3);
+          }
+        }
+        // THE SHOT: fired as the arm locks (impact), flying to the straw man in two frames
+        const age = u0 - TK.impact;
+        if (age >= -1e-6 && age < 0.2) {
+          const tf = t - age;
+          const pf = tap2At(tf).pose;
+          const sh = solve(SS_B, { ...standing(SS_B), ...pf } as Posed);
+          const handF = side > 0 ? sh.handL : sh.handR;
+          const dir0 = norm(sub(TARGET, handF));
+          const tip0 = add(add(handF, mul(norm(sub(handF, side > 0 ? sh.elbowL : sh.elbowR)), 1.2)), mul(dir0, 11.3));
+          const far = Math.hypot(...sub(TARGET, tip0));
+          const dir = norm(sub(TARGET, tip0));
+          // the flash at the muzzle, big: a burst and a ring of runes, three frames
+          if (age < 3 * FR - 1e-6) {
+            const k = age / (3 * FR);
+            spark(c, add(tip, mul(dir, 1.4)), 2.3 - 1.0 * k, 11 - 4 * k, 0.85);
+            const s2 = norm(cross(dir, [0, 0, 1]));
+            const u2 = norm(cross(s2, dir));
+            for (let i = 0; i < 8; i++) {
+              const a = (i / 8) * 2 * Math.PI + side;
+              const r = 2.0 + 3.4 * k;
+              spark(c, add(add(tip, mul(dir, 1.8 + 1.5 * k)), add(mul(s2, Math.cos(a) * r), mul(u2, Math.sin(a) * r))), 0.45, 0, 0.3);
+            }
+          }
+          // the bullet: a bolt with a long tail, crossing to the straw man in two frames (too quick to follow)
+          const d = Math.min(far, 4 + far * (age / (2 * FR)));
+          if (d < far - 0.5) {
+            // (a streak, not beads: the head a hard point, its tail thinning out behind it, and speed lines beside it)
+            const s3 = norm(cross(dir, [0, 0, 1]));
+            for (let j = 0; j < 18; j++) {
+              const dd = d - j * 1.1;
+              if (dd < 2) continue;
+              spark(c, add(tip0, mul(dir, dd)), Math.max(0.3, 1.05 - j * 0.045), j === 0 ? 5 : 0, 0.6);
+              if (j > 3 && j % 4 === 0) for (const sd of [1, -1]) spark(c, add(add(tip0, mul(dir, dd - 1)), mul(s3, sd * 2.2)), 0.3, 0, 0.2);
+            }
+          } else {
+            // ITS BURST ON THE STRAW MAN: a splash of cyan thrown out of him, falling, four frames
+            const ah = age - (2 * FR);
+            const k = Math.max(0, ah) / (5 * FR);
+            if (k < 1) {
+              // (a hard white-hot point, and rays of sparks thrown out of it, each a streak that thins as it flies and falls)
+              spark(c, sub(TARGET, mul(dir, 1.5)), 0.8 * (1 - k) + 0.3, 5 * (1 - k), 0.7);
+              for (let i = 0; i < 9; i++) {
+                const a = rnd(i, side) * Math.PI;
+                const out = norm(add(mul(dir, -0.6 - 0.4 * Math.abs(rnd(i, 7))), [0, Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 0.3]));
+                for (let j = 0; j < 4; j++) {
+                  const r = 2 + 11 * k - j * (1.2 + 2 * k);
+                  if (r < 1.5) continue;
+                  spark(c, add(sub(TARGET, mul(dir, 1.5)), add(mul(out, r), [0, 0, -6 * k * k])), Math.max(0.25, 0.55 * (1 - k) - j * 0.08), 0, 0.3);
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+  };
+}
+/** How far the straw man is rocked back at `t` (0 to 1): struck at each bullet's arrival, swinging back and settling. */
+function strawRock(t: number): number {
+  let r = 0;
+  for (const u0 of [t, t - TAP2_AT]) {
+    const a = u0 - TK.impact - 2 * FR;
+    if (a < 0) continue;
+    r += Math.exp(-a * 7) * Math.sin(Math.min(Math.PI / 2, a * 40) + Math.max(0, a - 0.04) * 22);
+  }
+  return r;
+}
+/** The straw man, a sculpt of his own (no edge of light: he is no friend's): a post, a crossbar, a sack of straw, a head. */
+function strawMan(t: number): Drawn {
+  const sc = new Sculpt();
+  sc.spin = VIEW === 'back' ? 90 : 0;
+  const wood = sc.mat({ ramp: rampOf('#6e5034') });
+  const straw = sc.mat({ ramp: rampOf('#b49a5c'), paint: (h) => ((h.x * 3 + h.y) % 5 === 0 ? '#7e6a3a' : null) });
+  const rope = sc.mat({ ramp: rampOf('#5a4630') });
+  const rock = strawRock(t);
+  const foot: V3 = [TARGET[0] + 2, TARGET[1], 0];
+  const lean: V3 = [2.4 * rock, 0, 0];
+  const top = add([TARGET[0] + 2, TARGET[1], TARGET[2] + 9], lean);
+  sc.cone(wood, 'post', foot, top, 0.9, 0.75, 0.2);
+  const chest = add(TARGET, mul(lean, 0.8));
+  sc.cone(wood, 'bar', add(chest, [0, -7, 3]), add(chest, [0, 7, 3]), 0.6, 0.6, 0.2);
+  sc.ell(straw, 'sack', chest, [[3.2, 0, 0], [0, 5.0, 0], [0, 0, 7.5]], 0.8);
+  sc.ell(straw, 'head', add(chest, [0, 0, 10]), [[2.8, 0, 0], [0, 3.0, 0], [0, 0, 3.4]], 0.6);
+  sc.cone(rope, 'rope', add(chest, [0, -4.6, -3]), add(chest, [0, 4.6, -3]), 0.55, 0.55, 0.3);
+  sc.cone(rope, 'rope', add(chest, [0, -4.4, 6.5]), add(chest, [0, 4.4, 6.5]), 0.5, 0.5, 0.3);
+  return draw(sc, 'front', CANVAS3.ax, CANVAS3.ay, CANVAS3);
+}
+
+/**
  * THE RELOAD, after the sixth (his pick: "a flashy reload that sparks a nova"): both wands drawn in and whirled at his sides,
  * twice round, as he whirls the one when he stands; snapped up crossed over his hat and CLACKED; he sinks on his knees with
  * the clack and a NOVA of cyan rings out along the floor round him, twice; then the wands come down and out to his hips.
@@ -2564,6 +2797,45 @@ function main(): void {
     }
     return +worst.toFixed(3);
   };
+  /**
+   * HARD LIMITS, MEASURED EVERY FRAME (How art is made and approved 11, Movement 10): each bone's length against its length
+   * at rest (a stretch or a shrink, units); each elbow's and knee's bend (degrees: 0 straight); an elbow that points forward
+   * (the share of its bend toward the chest's forward: a real elbow folds the forearm forward, so the elbow itself never
+   * points ahead of the arm's line) and a knee that bends backward (the share of the knee's bend toward his back).
+   */
+  const limitsOf = (m: Moment): Record<string, number> => {
+    const s = solve(SS_B, { ...standing(SS_B), ...m.pose } as Posed);
+    const L = (a: V3, b: V3): number => Math.hypot(...sub(b, a));
+    const bend = (a: V3, b: V3, c: V3): number => 180 - ang(sub(a, b), sub(c, b));
+    const fwd = norm([Math.cos((((m.pose.yaw ?? 0) + (m.pose.twist ?? 0)) * Math.PI) / 180), Math.sin((((m.pose.yaw ?? 0) + (m.pose.twist ?? 0)) * Math.PI) / 180), 0]);
+    const offLine = (a: V3, b: V3, c: V3): V3 => {
+      const ac = sub(c, a);
+      const k = dot3(sub(b, a), ac) / dot3(ac, ac);
+      return sub(b, add(a, mul(ac, k)));
+    };
+    const stretch = Math.max(
+      Math.abs(L(s.shoulderL, s.elbowL) - SS_B.upperArm), Math.abs(L(s.shoulderR, s.elbowR) - SS_B.upperArm),
+      Math.abs(L(s.elbowL, s.handL) - SS_B.foreArm), Math.abs(L(s.elbowR, s.handR) - SS_B.foreArm),
+      Math.abs(L(s.hipL, s.kneeL) - SS_B.thigh), Math.abs(L(s.hipR, s.kneeR) - SS_B.thigh),
+      Math.abs(L(s.kneeL, s.ankleL) - SS_B.shank), Math.abs(L(s.kneeR, s.ankleR) - SS_B.shank));
+    const elbowFwd = (sh: V3, el: V3, ha: V3): number => {
+      const o = offLine(sh, el, ha);
+      const n = Math.hypot(...o);
+      return n < 0.3 ? 0 : dot3(norm(o), fwd);
+    };
+    const kneeBack = (hi: V3, kn: V3, an: V3): number => {
+      const o = offLine(hi, kn, an);
+      const n = Math.hypot(...o);
+      return n < 0.3 ? 0 : -dot3(norm(o), fwd);
+    };
+    return {
+      stretch: +stretch.toFixed(3),
+      elbowL: +bend(s.shoulderL, s.elbowL, s.handL).toFixed(1), elbowR: +bend(s.shoulderR, s.elbowR, s.handR).toFixed(1),
+      kneeL: +bend(s.hipL, s.kneeL, s.ankleL).toFixed(1), kneeR: +bend(s.hipR, s.kneeR, s.ankleR).toFixed(1),
+      elbowFwdL: +elbowFwd(s.shoulderL, s.elbowL, s.handL).toFixed(2), elbowFwdR: +elbowFwd(s.shoulderR, s.elbowR, s.handR).toFixed(2),
+      kneeBackL: +kneeBack(s.hipL, s.kneeL, s.ankleL).toFixed(2), kneeBackR: +kneeBack(s.hipR, s.kneeR, s.ankleR).toFixed(2),
+    };
+  };
   const film = (name: string, n: number, at: (t: number) => Moment, carry = 0, picks: number[] | null = null): void => {
     const frames: unknown[] = [];
     for (let i = 0; i < n; i++) {
@@ -2574,9 +2846,10 @@ function main(): void {
         WRISTS.length = 0;
         const f = duelist(at(t));
         writeFileSync(`${out}/${name}_${view}_${i}.raw`, Buffer.from(f.d.px.d.buffer));
+        if (name === 'tap') writeFileSync(`${out}/${name}_target_${view}_${i}.raw`, Buffer.from(strawMan(t).px.d.buffer));
         row[view] = glowOf(f.d, f.glows);
         row[`wrist_${view}`] = WRISTS[0];
-        if (view === 'front') row.clips = CLIPS[CLIPS.length - 1];
+        if (view === 'front') { row.clips = CLIPS[CLIPS.length - 1]; row.limits = limitsOf(at(t)); }
         CLIPS.length = 0;
       }
       frames.push(row);
@@ -2591,7 +2864,7 @@ function main(): void {
   if (what.includes('run')) film('run', Math.round(RUN_LONG / FR), runAt, RUN_CARRY);
   if (what.includes('rest')) film('rest', 1, idleAt);
   // (its eight: before, each of the six as it fires, the kick of the last, settled)
-  if (what.includes('tap')) film('tap', Math.round(TAP_LONG / FR), tapAt, 0, [0, 2, 8, 14, 20, 26, 33, 41]);
+  if (what.includes('tap')) film('tap', Math.round(TAP2_LONG / FR), tap2At, 0, [0, 5, 9, 10, 11, 15, 25, 29]);
   // (its eight: drawn in, whirling, whirling, up, the clack, the nova out, the nova wide, home)
   if (what.includes('reload')) film('reload', Math.round(RELOAD_LONG / FR), reloadAt, 0, [3, 10, 17, 26, 29, 32, 36, 47]);
   // (its eight: braced, the first fanned, the second, the third, the fourth, the fifth, the sixth, the smoke)

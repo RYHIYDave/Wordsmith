@@ -144,12 +144,21 @@ def main():
 
     def fig(kind, view, i):
         f = meta[kind]["frames"][i]
-        return halos(load(out, "%s_%s_%d" % (kind, view, i), W, H), f[view])
+        made = halos(load(out, "%s_%s_%d" % (kind, view, i), W, H), f[view])
+        tgt = os.path.join(out, "%s_target_%s_%d.raw" % (kind, view, i))
+        if os.path.exists(tgt):
+            # (the straw man he shoots at, behind him and his lights)
+            under = load(out, "%s_target_%s_%d" % (kind, view, i), W, H)
+            under.alpha_composite(made)
+            made = under
+        return made
 
     box = (ax - 48, ay - 96, ax + 48, ay + 12)  # round his feet: every frame of both films fits in it
 
     # (a move's figure reaches lower and further than a stand's: rolled, crouched or lying, the coat on the floor before his feet)
     mbox = (ax - 56, ay - 96, ax + 70, ay + 30)
+    # (the tap's: wide enough for the straw man he shoots at)
+    tbox = (ax - 40, ay - 96, ax + 90, ay + 16)
 
     def views_film(kind, title, sub, box=box):
         n = meta[kind]["n"]
@@ -175,13 +184,13 @@ def main():
             frames.append(c)
         return frames
 
-    def game_film(kind, brawler_kind, title, n=None, lanes=None, sub="game size on floor 1, shown 3x; the Brawler on the left", low=0):
+    def game_film(kind, brawler_kind, title, n=None, lanes=None, sub="game size on floor 1, shown 3x; the Brawler on the left", low=0, wide=0):
         """At the game's own scale (a tile 64 by 32 picture pixels), on floor 1, beside the Brawler as the game shows him.
         `lanes`: how fast the floor goes by under each (units a second), the Brawler's and his; none, it stands still."""
         n = n or meta[kind]["n"]
         nk = meta[kind]["n"]
         b = meta["brawler"]
-        pw, ph, feet = 170, 118 + low, 102
+        pw, ph, feet = 170 + wide, 118 + low, 102
         xs = [52, 118]
         S = 3
         frames = []
@@ -206,7 +215,8 @@ def main():
                 ImageDraw.Draw(base).line([(half, 0), (half, ph)], fill=(10, 8, 14, 255), width=1)
             p = floor(tiles, pw, ph, xs, feet, base)
             for f, fx in [(bf, xs[0]), (fig(kind, "front", i % nk), xs[1])]:
-                p.alpha_composite(f.crop((ax - 44, ay - 96, ax + 44, ay + 8 + low)), (fx - 44, feet - 96))
+                right = 44 + (wide if f is not bf else 0)
+                p.alpha_composite(f.crop((ax - 44, ay - 96, ax + right, ay + 8 + low)), (fx - 44, feet - 96))
             p = p.resize((pw * S, ph * S), Image.NEAREST)
             c = Image.new("RGBA", (pw * S + 40, ph * S + 104), BG)
             d = ImageDraw.Draw(c)
@@ -270,23 +280,20 @@ def main():
     # HIS FIGHTING: each move a film facing you and from behind, a film at the game's size on floor 1 by the Brawler standing,
     # and eight of its frames
     MOVES = {
-        "tap": ("TAP: SIX SPELL-SHOTS", "left wand, right wand, six times; a fifth of a second a shot, 30 frames a second"),
-        "reload": ("THE RELOAD: THE NOVA", "after the sixth: both wands whirled, clacked over his head, a nova round him"),
-        "fan": ("HOLD: FANNING THE HAMMER", "the near wand at his hip, the far hand fanning it: a burst at all before him"),
-        "roll": ("SWIPE: THE QUICK-DRAW ROLL", "a dive and a roll, up on one knee with both wands out"),
-        "hit": ("BEING HIT", "struck from before him: thrown back onto his rear foot, and home; 0.43 s"),
-        "fall": ("FALLING", "struck, down onto his knees, and forward on his chest, the wands still in his fists; 1.4 s"),
+        "tap": ("TAP: THE SNAP SHOT", "one tap, one shot: cocked by the ear, thrown at the straw man like a cross; left, then right"),
     }
     for kind, (title, sub) in MOVES.items():
         if kind not in meta:
             continue
         n = meta[kind]["n"]
-        save_gif(views_film(kind, "SPELLSLINGER 25-05: " + title, sub, box=mbox), os.path.join(dest, "spellslinger_%s.gif" % kind))
-        save_gif(game_film(kind, "idle", "SPELLSLINGER: " + title.split(":")[0], n=n, low=18), os.path.join(dest, "spellslinger_%s_game.gif" % kind))
+        bx = tbox if kind == "tap" else mbox
+        save_gif(views_film(kind, "SPELLSLINGER 25-05: " + title, sub, box=bx), os.path.join(dest, "spellslinger_%s.gif" % kind))
+        save_gif(game_film(kind, "idle", "SPELLSLINGER: " + title.split(":")[0], n=n, low=18, wide=50 if kind == "tap" else 0),
+                 os.path.join(dest, "spellslinger_%s_game.gif" % kind))
         picks = sorted(set(int(round(x)) for x in np.linspace(0, n - 1, 8)))
         if "picks" in meta[kind]:
             picks = meta[kind]["picks"]
-        sheet(kind, "SPELLSLINGER 25-05 %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind))
+        sheet(kind, "SPELLSLINGER 25-05 %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind), box=bx)
         clips = [c for f in meta[kind]["frames"] for c in (f.get("clips") or [])]
         print(kind, "frames", n, "grip", meta[kind]["grip"], "clips", (max(clips, key=lambda c: c[1]) if clips else "none"), len(clips))
     print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler", "tap", "reload", "fan", "roll", "hit", "fall")))
