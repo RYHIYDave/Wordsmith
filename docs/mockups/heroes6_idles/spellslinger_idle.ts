@@ -2286,7 +2286,8 @@ function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3
     // the body goes first; the hand stays at the hip, then SNAPS up to the level in the last frames
     const a = Math.pow(Math.max(0, Math.min(1, (k - 0.4) / 0.6)), 1.6);
     const sn = a * a * (3 - 2 * a);
-    return { h: lerp3(readyH(side), levelH(side), sn), e: 30 - 18 * sn, from: 'ready', to: 'level', mix: sn };
+    // (the wrist begins to turn the muzzle toward the straw man from the draw's first frame, as the thumb hauls the hammer)
+    return { h: lerp3(readyH(side), levelH(side), sn), e: 30 - 18 * sn, from: 'ready', to: 'level', mix: Math.max(sn, 0.6 * ease(k / 0.4)) };
   }
   if (part === 'follow') {
     // the recoil: up and back at once (the first two frames), then held a moment and easing
