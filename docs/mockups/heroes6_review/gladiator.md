@@ -1,4 +1,15 @@
-THE GLADIATOR PASSES EVERY RULE at 720ea69d6
+THE GLADIATOR FAILS at 720ea69d6: 1 fault (corrected: I first wrote PASSES)
+
+## 720ea69d6, corrected
+
+My verdict above missed one fault, found by the dispatcher and now seen by me. I looked at standing from behind only in the
+settled guard frames (0, 8, 56, 64, 80, 88) and not in the in-betweens.
+- **The fault:** standing, from behind, f36 and f37 (the sword brought down from the salute) and f59 to f62 (rising from the low
+  rest back to the guard). The banded sleeve lies across the lower middle of his back with the elbow by his spine, as in the old
+  guard. In f37 it makes a V: shoulder right, elbow left, fist right (gladiator/720e/stand_back_between.png, f34 to f38 and f58
+  to f63).
+- The settled poses either side are right.
+- My verdict stands for the run, the tap, the hold and the guard frames.
 THE GLADIATOR FAILS at f4eab2e07: 3 faults
 
 # The Gladiator: standing, running and the hold (the second check, review/heroes6-a)
