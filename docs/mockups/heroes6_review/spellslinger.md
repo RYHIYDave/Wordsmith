@@ -1,4 +1,4 @@
-FAILS at 48d8c54db: 3 faults
+FAILS at 76cc0b739: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -260,3 +260,20 @@ game's size on floor 1, shown 3x; the Brawler on the left". Nothing stale ("thro
 
 So at 48d8c54db: fault 5 (hands) fails only on A, in the frames above; faults 6 and 7 stand as notes for his eight sides.
 Close-ups: spellslinger/48d8_hands_x8_mitts.png; words: spellslinger/48d8_tap_films_words_f30.png.
+
+## 76cc0b739 (the maker's branch, next commit): the glide's left fist; standing, glide and run by A to D
+
+What changed: the glide's left wrist turned a little in, so that fist is never under 4 by 5. The tap is unchanged (its films made
+again identical), so **the tap still fails ruling A as written for 48d8c54db** (fists wider than his face, over twice life).
+
+Measured here by script on the standing, glide and run made again from the branch (every frame, both views; patches of his skin
+colours, game pixels):
+- The lower bound: no whole fist under 4 by 5 found in the glide or run; standing, the maker lists 7 frames of the whirl (31, 32,
+  33, 37, 40, 43, 47) where the right fist is 4 by 4 to 4.5. That is a FAIL of A (his own count), in a film the owner has judged.
+- The upper bound, the same as in the tap: facing you, the fists run 13 to 14 pixels tall in the glide (every frame) and the run
+  (most frames), against the Brawler's 8; standing, facing you, the skin of the crossed fists spreads 12 to 13 across (frames 1
+  to 7 and more), wider than his face; from behind, standing, 10 to 12 across in frames 22 to 28. Not looked at frame by frame at
+  eight times; measured only. From behind in the glide and run the fists stay within 7 by 10.
+
+So fault 5 (his hands) fails A in all four films: too big in most frames facing you, too small in the 7 standing frames the maker
+lists. B, C, D pass where looked at. Faults 6 and 7 stand as notes.
