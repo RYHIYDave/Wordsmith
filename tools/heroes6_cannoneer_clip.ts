@@ -11,7 +11,7 @@
 //   ARM INTO THE TRUNK      how deep any point of an arm's skin goes inside his trunk or his vest (a length of the figure; 0
 //                           clean), his shoulders' own joints left out (an arm grows out of its shoulder);
 //   npx tsx tools/heroes6_cannoneer_clip.ts [film,...]   (each line: film view, the worst frame's numbers and the totals)
-import { BRUTE_CANVAS, sculptBrute } from '../src/dev/heroes6/sculpt_cannoneer';
+import { BRUTE_CANVAS, MU, sculptBrute } from '../src/dev/heroes6/sculpt_cannoneer';
 import { IDLE_LONG, RUN, WALK, idleAt, runAt, walkAt } from '../src/dev/heroes6/cannoneer_moves';
 import { draw, primDist } from '../src/dev/sculpt';
 import type { Hit, Prim } from '../src/dev/sculpt';
@@ -134,14 +134,15 @@ export function clipOf(hold: Parameters<typeof sculptBrute>[0], turn: number): C
   let adrift = 0;
   for (const c of comps.slice(1)) if (!cutOff(c, shirtPx, dr.z, W) || c.some(behind)) adrift += c.length;
   // (an arm's skin points inside the trunk: the trunk's solids and the vest's, all their own field, as the smooth union is never
-  // less deep than any one solid in it; the shoulder's own ball, where the arm grows out, left out)
+  // less deep than any one solid in it; the shoulder's own ball, where the arm grows out, left out: as big as his shoulder's
+  // muscle is, `MU`)
   const trunk = sc.prims.filter((p) => p.piece === 'torso' && !p.carve);
   let deep = 0;
   const shoulders = [fig.s.shoulderL, fig.s.shoulderR];
   for (const p of sc.prims) {
     if ((p.piece !== 'armL' && p.piece !== 'armR') || p.carve) continue;
     for (const q of skinPoints(p)) {
-      if (shoulders.some((sh) => len(sub(q, sh)) < 6.5)) continue;
+      if (shoulders.some((sh) => len(sub(q, sh)) < 6.5 * MU)) continue;
       let d = Infinity;
       for (const t of trunk) d = Math.min(d, primDist(t, q));
       if (d < 0) deep = Math.max(deep, -d);

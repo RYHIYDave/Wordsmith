@@ -65,14 +65,25 @@ const sh = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, k))];
 /** Floor to crown, standing straight (the frame's: his short neck and sloped shoulders bring his crown down a little). */
 export const BRUTE_TALL = 64;
 /**
- * HOW MUCH BIGGER HE IS DRAWN than he is built (`Sculpt.zoom`): the whole of him, cap, vest, cannon and all, 1.45 times, and the
- * way he moves as it was. The owner, 18 Dec 2026, asked what is off with him, tapped “Make him bigger” (“Taller and broader, the
- * biggest hero by a clear margin. As drawn now the Necromancer stands a good deal taller than he does.”). His first standing
- * frame facing you, in game pixels: 74 tall and 50 wide before, 106 and 71 now; the Necromancer 97 tall with her crown and 58
- * wide, the Gladiator 81 with his crest, the Brawler 66. At 1.4 he would top her crown by 4 only. (`BRUTE_ZOOM=1` for a run:
- * as he was drawn before.)
+ * HOW MUCH BIGGER HE IS DRAWN than he is built (`Sculpt.zoom`). 1: the game's own grain, as every hero. (On 18 Dec 2026 he was
+ * drawn 1.45 times bigger; the owner, shown it beside 1.2 and 1.3, said: “Not scaled bigger.  Bigger, shaped like a power
+ * lifter.” and “Like not some weird giant, but a guy that looks like he carries barrels of gunpowder all day”. So the zoom is
+ * off and his BUILD is made bigger instead: `BRUTE_KIND`.)
  */
-export const BRUTE_ZOOM = Number(process.env.BRUTE_ZOOM ?? 1.45);
+/** (A run's own settings, where node gives them.) */
+const ENV: Record<string, string | undefined> = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+export const BRUTE_ZOOM = Number(ENV.BRUTE_ZOOM ?? 1);
+/**
+ * A POWER LIFTER'S BUILD, not a bodybuilder's (18 Dec 2026, the owner's words above): a man who has carried powder barrels all
+ * his life. A huge thick trunk, chest and belly one barrel nearly as deep as it is wide, NO narrow waist; heavy traps sloping
+ * from a short thick neck out to wide shoulders; a broad thick back; arms like hams; thick hips and thighs, legs like pillars;
+ * planted wide. His height as before (a big man's, not a giant's); his head as before (the rulebook's third bigger than life).
+ * `heavy` (`BRUTE_KIND`); `brute`: as he was built before. Against the brute: shoulders 1.9 wide (1.5), chest 1.66 round and
+ * 1.5 deep (1.44, 1.3), the waist as big as the chest (1.68), hips 1.42, legs 0.86 long, limbs 1.85 thick (1.5), his muscles'
+ * own measures a quarter bigger (`MU`), the neck 0.66 of a man's (0.72) under traps that slope 2.7 times a man's, feet 1.3 wide.
+ * (A heavier one, 1.84 round, was tried: its left forearm went 1.3 into his chest on the way to the loop, so it is not shown.)
+ */
+export const BRUTE_KIND = (ENV.BRUTE_KIND ?? 'heavy') as 'brute' | 'heavy';
 /**
  * A HARBOUR BRUTE: a dock-hand's bulk, broad and deep through the chest and shoulders, a thick waist with a belly over his
  * belt, heavy legs, long heavy arms (a docker's, made for hauling), limbs thick with muscle; the head big enough to read.
@@ -87,11 +98,21 @@ export const BRUTE_ZOOM = Number(process.env.BRUTE_ZOOM ?? 1.45);
  * for his height as before (the rulebook's: heads a third bigger than life, and his kept as picked).
  */
 export const BRUTE_BUILD: Build = (() => {
+  if (BRUTE_KIND === 'heavy') {
+    const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.9, chest: 1.66, depth: 1.5, waist: 1.68, hips: 1.42, legs: 0.86, arms: 1.08, limbs: 1.85, trunk: 1.02, pad: 1.1 });
+    return { ...b, neck: b.neck * 0.66, shoulderDrop: b.shoulderDrop * 2.7, stance: b.stance * 1.3 };
+  }
   const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
   return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.15 };
 })();
+/** How much more muscle than the brute as first built (his arms', traps', chest's and back's own measures grow by it). */
+export const MU = BRUTE_KIND === 'heavy' ? 1.24 : 1;
+/**
+ * HOW MUCH FURTHER OUT THE GUN IS CARRIED on the thicker builds: by how much deeper his chest is than the brute's, so his arms go round his barrel of a chest to the gun, never into it.
+ */
+export const GUN_OUT = BRUTE_KIND === 'brute' ? 0 : (BRUTE_BUILD.ribDeep - 0.064 * BRUTE_TALL * 1.44 * 1.3);
 /** His hands, how big. */
-const F = 1.28;
+const F = 1.28 * (BRUTE_KIND === 'brute' ? 1 : 1.12);
 
 // ---------------------------------------------------------------------------------------------
 // The cannon, in its own measure: `s` along it from the breech's face (toward the muzzle), radii
@@ -199,7 +220,7 @@ export const CANNON_HOLDS: CannonHold[] = [
     // straight and four lengths short of the loop. On his bigger body, his right fist a little in toward his middle and the gun
     // pointed a little across him and less down bring the loop to his left hand, its elbow bent in every frame of his stance;
     // the gun low before his thighs.)
-    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.5, rhy: 6.0, rhz: -19.7, re: 0 },
+    bones: { ...STANCE, pz: -3.4, pitch: -6, bend: -6, lk: 22, rk: -28, rhIn: 0, rhx: 3.5 + GUN_OUT, rhy: 6.0, rhz: -19.7, re: 0 },
     bearer: 'R', bear: { kind: 'spade' }, other: { kind: 'loop' }, aim: [0.93, 0.1, -0.18],
   },
 ];
@@ -427,11 +448,11 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   sc.ell(skin, 'torso', add(s.neck, add(mul(u, -2.5), mul(f, -0.8))), [mul(f, ribs.h[0] * 0.7), mul(l, B.shoulderHalf * 0.86), mul(u, 3.0)], 2.2, { tag: 'yoke' });
   for (const side of [1, -1]) {
     const shd = side > 0 ? s.shoulderL : s.shoulderR;
-    sc.cone(skin, 'torso', add(s.neck, add(mul(u, 0.4), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), 2.7, 1.9, 1.8, { tag: 'trap' });
+    sc.cone(skin, 'torso', add(s.neck, add(mul(u, 0.4), mul(f, -1.0))), add(shd, add(mul(u, 0.9), mul(f, -0.6))), 2.7 * MU, 1.9 * MU, 1.8, { tag: 'trap' });
     const pc = add(ribs.c, add(mul(rf, ribs.h[0] * 0.62), add(mul(rl, side * ribs.h[1] * 0.44), mul(ru, ribs.h[2] * 0.4))));
-    sc.ell(skin, 'torso', pc, [mul(rf, 2.7), mul(rl, 4.0), mul(ru, 2.9)], 1.0, { tag: 'pec' });
+    sc.ell(skin, 'torso', pc, [mul(rf, 2.7 * MU), mul(rl, 4.0 / Math.sqrt(MU)), mul(ru, 2.9 * MU)], 1.0, { tag: 'pec' });
     const lat = add(ribs.c, add(mul(rf, -ribs.h[0] * 0.2), add(mul(rl, side * ribs.h[1] * 0.86), mul(ru, -ribs.h[2] * 0.12))));
-    sc.ell(skin, 'torso', lat, [mul(rf, 3.0), mul(rl, 2.4), mul(ru, 4.6)], 1.6, { tag: 'lat' });
+    sc.ell(skin, 'torso', lat, [mul(rf, 3.0 * MU), mul(rl, 2.4 * MU), mul(ru, 4.6 * MU)], 1.6, { tag: 'lat' });
   }
   const trunkPrims: Prim[] = sc.prims.slice(T0);
   sc.cone(skin, 'head', add(s.neck, mul(u, -1.6)), s.skull, 3.3, 2.8, 1.6, { tag: 'neck' });
@@ -439,14 +460,14 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   // THE ARMS: shoulders like cannonballs, a peaked biceps, a horseshoe of triceps, the elbow, a forearm thick below it
   for (const A of [AL, AR]) {
     const piece = A === AL ? 'armL' : 'armR';
-    sc.ell(skin, piece, add(A.shd, add(mul(u, -0.2), mul(A.uo, 1.2))), [mul(f, 3.6), mul(A.dOut, 3.4), mul(A.dUp, 3.5)], 1.2, { tag: 'delt' });
-    sc.cone(skin, piece, A.shd, A.el, 3.1, 2.35, 1.4, { tag: 'upper' });
-    sc.ell(skin, piece, add(lerp3(A.shd, A.el, 0.54), mul(A.ufr, 1.25)), [mul(A.ud, 3.5), mul(A.uo, 2.55), mul(A.ufr, 2.5)], 0.9, { tag: 'bicep' });
-    sc.ell(skin, piece, add(lerp3(A.shd, A.el, 0.42), mul(A.ufr, -1.0)), [mul(A.ud, 3.8), mul(A.uo, 2.45), mul(A.ufr, 2.35)], 0.9, { tag: 'tricep' });
+    sc.ell(skin, piece, add(A.shd, add(mul(u, -0.2), mul(A.uo, 1.2))), [mul(f, 3.6 * MU), mul(A.dOut, 3.4 * MU), mul(A.dUp, 3.5 * MU)], 1.2, { tag: 'delt' });
+    sc.cone(skin, piece, A.shd, A.el, 3.1 * MU, 2.35 * MU, 1.4, { tag: 'upper' });
+    sc.ell(skin, piece, add(lerp3(A.shd, A.el, 0.54), mul(A.ufr, 1.25 * MU)), [mul(A.ud, 3.5 * MU), mul(A.uo, 2.55 * MU), mul(A.ufr, 2.5 * MU)], 0.9, { tag: 'bicep' });
+    sc.ell(skin, piece, add(lerp3(A.shd, A.el, 0.42), mul(A.ufr, -1.0 * MU)), [mul(A.ud, 3.8 * MU), mul(A.uo, 2.45 * MU), mul(A.ufr, 2.35 * MU)], 0.9, { tag: 'tricep' });
     // the elbow's point, behind
-    sc.ell(skin, piece, add(A.el, mul(norm(sub(sub(A.el, A.shd), mul(A.fd, dot(sub(A.el, A.shd), A.fd))), A.ufr), 0.6)), [mul(A.fd, 1.7), mul(A.fo, 1.9), mul(norm(cross(A.fd, A.fo)), 1.9)], 0.9, { tag: 'elbow' });
-    sc.cone(skin, piece, A.el, A.wrist, 2.85, 1.95, 1.2, { tag: 'fore' });
-    sc.ell(skin, piece, add(lerp3(A.el, A.ha, 0.24), mul(A.fo, 0.6)), [mul(A.fd, 3.2), mul(A.fo, 2.65), mul(norm(cross(A.fd, A.fo)), 2.45)], 1.0, { tag: 'foreBulge' });
+    sc.ell(skin, piece, add(A.el, mul(norm(sub(sub(A.el, A.shd), mul(A.fd, dot(sub(A.el, A.shd), A.fd))), A.ufr), 0.6)), [mul(A.fd, 1.7 * MU), mul(A.fo, 1.9 * MU), mul(norm(cross(A.fd, A.fo)), 1.9 * MU)], 0.9, { tag: 'elbow' });
+    sc.cone(skin, piece, A.el, A.wrist, 2.85 * MU, 1.95 * Math.sqrt(MU), 1.2, { tag: 'fore' });
+    sc.ell(skin, piece, add(lerp3(A.el, A.ha, 0.24), mul(A.fo, 0.6 * MU)), [mul(A.fd, 3.2 * MU), mul(A.fo, 2.65 * MU), mul(norm(cross(A.fd, A.fo)), 2.45 * MU)], 1.0, { tag: 'foreBulge' });
   }
 
   // THE LEGS (thick; in trousers, so only their shape is laid here)
@@ -610,7 +631,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
       return null;
     },
   });
-  sc.ell(beltM, 'hips', beltC, [mul(belly.r[0], belly.h[0] * 1.0 + 1.45), mul(belly.r[1], belly.h[1] * 0.98 + 1.25), mul(belly.r[2], 1.55)], 0.3, { tag: 'belt' });
+  sc.ell(beltM, 'hips', beltC, [mul(belly.r[0], belly.h[0] * 1.0 + 1.45), mul(belly.r[1], belly.h[1] * 0.98 + 1.25), mul(belly.r[2], BRUTE_KIND === 'brute' ? 1.55 : 2.3)], 0.3, { tag: 'belt' });
   const buckleM = sc.mat({ ramp: GUN_IRON });
   sc.box(buckleM, 'hips', add(beltC, add(mul(belly.r[0], belly.h[0] * 1.0 + 2.6), mul(belly.r[1], -0.6))), [mul(belly.r[0], 0.45), mul(belly.r[1], 1.25), mul(belly.r[2], 1.15)], 0.3, 0.2, { tag: 'buckle' });
 
