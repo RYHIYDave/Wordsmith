@@ -613,9 +613,9 @@ export const GD_SLAM_CLIP: BrClip = {
  *  round to his left), then the club swung up over him and laid back on his shoulder, his left foot stepped back under him. */
 /** THE RED TROLL'S COIL (his swing's lift and wind-up, mended): the club laid back low behind his right shoulder. */
 export const GD_COIL: Record<number, Partial<BrPose>> = {
-  0.16: { club: norm([-0.8, -0.45, 0.4]) },
-  0.42: { club: norm([-0.62, -0.62, 0.48]) },
-  0.53: { club: norm([-0.6, -0.64, 0.48]) },
+  0.16: { handR: [3, -24, 50], club: norm([0.02, -0.98, 0.18]) },
+  0.42: { handR: [0, -27, 45], club: norm([-0.087, -0.992, 0.087]) },
+  0.53: { handR: [-1, -27, 46], club: norm([-0.1, -0.99, 0.08]) },
 };
 /** THE RED TROLL'S DEATH, his club let go out to his RIGHT and landing there, a club's length off, laid along him (the
  *  dispatcher's look of 18 Dec: dropped behind his back-right, from toward you facing left it showed sticking up from behind his

@@ -42,15 +42,30 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
 
 ## The second checker's two faults, mended (18 Dec, after 1d107baf)
 
-1. **The swing's wind-up from away facing right.** The club's head sat against the spiked plate on his left shoulder, and club
-   and plate read as one tangle. **The coil is now LOWER and further back, behind his RIGHT shoulder** (`GD_COIL` in
-   `art/brute2_moves.ts`: the club laid back at about 35 degrees up, turned to his right, through the lift and the held
-   wind-up). In all four sides, every frame of the wind-up, the head is plainly clear of the plate:
-   - from away facing right, his own back shows between them (about 5 game pixels and more);
-   - from the other three sides, floor or his body.
+1. **The swing's wind-up.** At 1d107baf, from away facing right, the club's head sat against the spiked plate. The first mend
+   (24c5ab1b) coiled it behind his right shoulder. That pointed it at the eye from away facing right: a brown spiked disc on his
+   back, no haft. From toward you facing left it stood bolt upright like a torch.
+   - **The rule for a held pose:** a held weapon shows its length in all four sides, never within about 35 degrees of the line
+     to the eye or of the line straight away from it.
+   - **Now he winds up OUT TO HIS RIGHT** (`GD_COIL` in `art/brute2_moves.ts`): the club held out wide to his right at about
+     shoulder height, his trunk wound round to his right, his head on the target, his weight back.
+   - The four sides' end-on lines (measured): his right-front and right-back corners about 30 degrees up, his left-front and
+     left-back corners about 30 degrees down. Pointed in them, the club would be seen end-on.
+   - So the club points straight out to his right, 5 degrees behind and 5 degrees up: more than 40 degrees from every one of
+     those lines. "A little behind and up", 12 and 15 degrees as asked, came within about 35 degrees of the away-facing-right
+     line, and that side showed the club at only half its length. I kept as much behind-and-up as the rule leaves.
+   - **Measured** (`tools/guardian_coil.ts`, frames 6 to 17): the club's drawn length from fist to the far end of its head, as a
+     share of its longest in that side's swing, is at least:
+     - toward R: 0.71
+     - away R: 0.72
+     - toward L: 0.78
+     - away L: 0.85
 
-   The roundhouse is kept: coil, round behind his head, out to his right, through dead ahead, follow-through to his left. From
-   frame 18 nothing changes, and the blow is still struck at 0.6 s (in the game it lands on frame 19, as before).
+     In those frames the club's head is never drawn over his trunk or head, and it is at least 51 game pixels from the plate.
+   - The sweep from there runs as before: out to his right, through dead ahead, the follow-through to his left. From frame 18
+     no key is changed. In the game the blow lands on frame 19, as before.
+   - From toward you facing left the club now runs up and out to the left of the picture over his shoulder, wide of his head:
+     not upright, and not the slam's club straight over his head.
 2. **The death from toward you facing left.** The dropped club showed sticking up from behind his fallen body. **It now lands
    behind his FEET, on his own line, a club's length long, a little over half a club's length behind where he stood**
    (`GD_DROP`, `GD_DIE`). It is let go at his right side, behind his shoulder, never across his front, and falls back as he
@@ -78,14 +93,13 @@ the limb? (3) any stray piece?
 | --- | --- | --- | --- |
 | Belt and kilt tongues against rump, thighs, knees | stand 1, 8; walk 1, 4, 7, 10; charge run 1, 4 | 32 | 32 |
 | The spiked plate against arm, neck, head and the club | stand 1; swing 6 to 24, every other; slam 16 to 30, every other | 76 | 76 |
-| The club and its bands against head, back, shoulders, arms | the carry (stand 1); EVERY frame of the swing 6 to 24 and the slam 16 to 30 | 140 | 140 |
+| The club and its bands against head, back, shoulders, arms | the carry (stand 1); EVERY frame of the swing 6 to 24 (the wind-up out to his right) and the slam 16 to 30 | 140 | 140 |
 | Both fists on the grip; the forearm irons | stand 1; swing 12, 18; slam 14, 25 | 20 | 20 |
 | Tusks | stand 1; swing 18; slam 25 | 12 | 12 |
 | Death: club and body, the floor and each other | every frame from 8 to 22 | 60 | 60 |
 | **All** | | **340** | **340** |
 
-From away facing right the club's head is drawn over his back through the wind-up. That is right: it is held behind him, nearer
-the eye than his back, and the haft runs down into his fist. The dispatcher's ask allows his own back between head and plate.
+Through the wind-up the club's head is out in the open beside him in every side, never over his back or head.
 
 ### For him: the big film and the game film
 
