@@ -604,7 +604,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // (18 Dec 2026, his “Check everything against the art and animation rules”: at the game's size this fist was a few pink
   // pixels, a lump; it is made as big as the heroes' fists are (the Brawler's, beside her), FH, and its fingers marked off
   // one from the next. The chain still leaves it where it did (F), so her swing is as it was)
-  const FH = 1.3;
+  const FH = 1.45;
   // (the wrist narrower than the hand, and the leather wrap round it seen: the hand's own start, as the ruling on hands asks)
   sc.cone(handM, 'armR', lerp3(rEl, rHa, 0.8), add(rHa, mul(rd, 0.6 * FH)), 1.4, 1.8 * F, 0.9, { tag: 'wrist' });
   sc.cone(wrapM, 'armR', lerp3(rEl, rHa, 0.86), add(rHa, mul(rd, 0.25)), 1.75, 1.85, 0.2, { tag: 'wrap' });
@@ -727,7 +727,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
   // (wound once round the back of her hand, over the knuckles' root, and in through the grip)
   {
     // (across the back of the hand as it is now made, FH, so it lies on it and is seen, not lost inside it)
-    const FH = 1.3;
+    const FH = 1.45;
     const c0 = add(rHa, add(mul(rd, 1.5 * FH), mul(rinw, 0.1 * FH)));
     sc.cone(chainM, 'chain', add(c0, add(mul(rtop, -2.2 * FH), mul(rinw, -1.62 * FH))), add(c0, add(mul(rtop, 2.2 * FH), mul(rinw, -1.62 * FH))), 0.5, 0.5, 0.1, { tag: 'link' });
   }

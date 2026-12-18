@@ -4,18 +4,18 @@ idle (90 frames):
   her arms into the veil: deepest 1.69 (frame 44); 0 frames in by more than 0.05
   the censer and its chain into her body, clothes or arms: deepest 0.38 (frame 72); 0 frames in by more than 0.05
   a boot into the other leg (its boot or skirt): deepest 1.64 (frame 26); 0 frames in by more than 0.05
-  the holy smoke into her body, clothes or arms: deepest 0.15 (frame 39); 0 frames in by more than 0.05
+  the holy smoke into her body, clothes or arms: deepest 0.17 (frame 37); 0 frames in by more than 0.05
 walk (32 frames):
   her forearms and hands into her body or clothes: deepest 1.67 (frame 27); 0 frames in by more than 0.05
   her sleeves' rolls into her body or clothes: deepest 1.60 (frame 28); 0 frames in by more than 0.05
   her arms into the veil: deepest 1.95 (frame 19); 0 frames in by more than 0.05
   the censer and its chain into her body, clothes or arms: deepest 0.83 (frame 18); 0 frames in by more than 0.05
   a boot into the other leg (its boot or skirt): deepest 2.74 (frame 24); 0 frames in by more than 0.05
-  the holy smoke into her body, clothes or arms: deepest 1.03 (frame 15); 0 frames in by more than 0.05
+  the holy smoke into her body, clothes or arms: deepest 0.70 (frame 15); 0 frames in by more than 0.05
 run (18 frames):
   her forearms and hands into her body or clothes: deepest 1.83 (frame 7); 0 frames in by more than 0.05
   her sleeves' rolls into her body or clothes: deepest 1.76 (frame 2); 0 frames in by more than 0.05
   her arms into the veil: deepest 1.79 (frame 1); 0 frames in by more than 0.05
   the censer and its chain into her body, clothes or arms: deepest 1.53 (frame 11); 0 frames in by more than 0.05
   a boot into the other leg (its boot or skirt): deepest 1.48 (frame 12); 0 frames in by more than 0.05
-  the holy smoke into her body, clothes or arms: deepest 3.73 (frame 9); 0 frames in by more than 0.05
+  the holy smoke into her body, clothes or arms: deepest 3.35 (frame 9); 0 frames in by more than 0.05
