@@ -1,4 +1,4 @@
-FAILS at b8d628864: 2 faults
+FAILS at 3e875c553: 4 faults
 
 Two sides only (facing you, and turned a quarter round, "facing away"); the other six not drawn.
 
@@ -100,3 +100,34 @@ Frames looked at: standing 0 and 40 (the cross), facing you and facing away.
   is seen leaving the fist on one side only (4). No cuff or narrowing between sleeve and hand (5).
 - This is fault 3 above, now said by the list's numbers. The count is unchanged.
 Close-up: assassin/hands_x8_idle0-40_front_back.png.
+
+## 3e875c553 (her maker's work, on audit/playthrough, docs/audit/2026-12-18/assassin-daggers/): the recheck
+
+Where: her maker could not push a design branch; the work is on audit/playthrough (first at 2b8c24213, then a621fcfe4, newest
+3e875c553), with assassin-daggers.patch to apply on b8d628864. Checked at 3e875c553: the patch applied to a scratch copy of
+b8d628864 (nothing of any branch changed) and her films made again from its film.ts: 178 frames, standing 78 and running 11, both
+views. Every frame looked at on sheets; hands at eight times (standing 0, 24, 38, 40, 46; running 3; facing you and facing away).
+Measured: every pixel whole or empty but the see-through edge; no pink or gold. Judged by the hands ruling as made clearer
+(11:19 Eastern: A size, B part-covered, C marks, D the handle).
+
+**Now passes:**
+- Fault 1, the upper dagger blade up: MENDED. Both daggers held blade down in every frame (the low one turns over in the air in
+  the flip, 22 to 27, as it is thrown).
+- The fists are no longer dark blobs: a lighter worn leather, a block, a dark cuff for a wrist; the low fist reads as a hand.
+- Everything else as before (her maker's table agrees: pixels, colour, shadow, feet, clean bodies, slick).
+
+**Fails, 4 faults at 3e875c553:**
+3. **Facing away, the raised fist sits on top of her hood like a knob, its arm hidden** (ruling B: what shows must not read as a
+   blob; Heroes 2). Standing frames 0 to 35 and 47 to 77; running too (running 3). A dark knob with one light dot above the hood.
+4. **Facing you, the raised fist is a near-round dark knob with one white dot** (ruling C, the marks): no lit knuckle row, no
+   darker finger band, no thumb to see at eight times. Standing 0 to 36 and 47 to 77, running every frame. The low fist has its
+   marks; the raised one does not. Her maker's own table also counts the thumb missing facing away (standing left 38 to 40, 46;
+   right 1, 2, 10, 19, 77; running right 1, 3 to 9): counted here too.
+5. **The open hand in the flip (20 to 30): fingers run together facing you** (ruling 6). Her maker writes it "NOT SURE, counted
+   FAIL"; doubtful, so a FAIL here too.
+6. **The handle in and out (ruling D): standing, facing away, left hand, frames 38 and 46** the dagger is seen on one side of the
+   fist only (her maker's measure; the fist is side-on there).
+(Her maker's size fails, standing facing away 38 and 46 (2 to 3 by 5), are where the hood covers the fist: by ruling B not
+counted for size; what shows there is a block's edge, not a dot.)
+
+Close-ups: assassin/3e87_hands_x8.png; every frame facing away: assassin/3e87_idle_back_every_frame.png.
