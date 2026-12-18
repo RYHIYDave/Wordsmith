@@ -58,35 +58,41 @@ own for the count.
 Most of the frames under 4 are where one of his own arms, his body or his hat is in front of part of the fist.
 Standing has the arms crossed, a pose the dispatcher said to leave as it is.
 
-## The tap's hands, by A to D (the ruling made clearer, 18 Dec, 11:18)
+## The tap's hands, by A to D (the ruling made clearer, 18 Dec, 11:18 and 11:37)
 
-- **A, how big.** A fist is seen whole where it shows at least 85 in 100 of the most pixels it shows in that view. Every
-  whole fist in the tap, in every frame and both views, is at least 4 by 5 game pixels. Smallest whole fists:
-  - left, facing you: 5 by 4.5 (frame 12);
-  - right, facing you: 6.5 by 4.5 (frame 27);
-  - left, from behind: 4 by 5.5 (frame 9);
-  - right, from behind: 4 by 6 (frame 3).
-  The largest is 7 by 5, so none is wider than his face.
-  - Mended to get there: before the mend, some frames had a whole fist only 3.5 across, all from behind: the right at
-    the hip (frames 5, 7, 15, 16), the right kicked (27, 42) and the left kicked (14, 15). Each is mended by turning the wrist, not by growing the hand. At the hip
-    the right wand is turned a little out and down; in the kick, each wand is rolled a little outward.
-  - Measured by drawing each fist alone in a colour of its own (`FIST_TEST`) and counting its pixels in every frame
-    (`whole.py`, scratch).
-- **B, part-covered hands.** The left fist is part-covered:
-  - facing you, frames 27 to 33, behind his right fist as it fires;
-  - from behind, frames 24 to 39, behind his body, side-on.
-  What shows is at most 6 pixels: from the front a corner under the right fist; from behind a one-pixel line of skin along
-  his edge. Neither reads as a ball or a loose dot: `hands_8x_tap_covered.png` (front 29, 31, 33; behind 30, 34, 37).
-- **C, the marks.** Looked at in the close-ups at eight times, `hands_8x_tap.png` (frames 1, 3, 9, 11, 12, 13, 26, 27, both
-  hands, both views). Each whole fist has:
-  - a lit knuckle row, or the lit finger rows on its front, with the dark crease behind them;
-  - the thumb a tone lighter along the top, where its side faces us;
+All sizes here are in the art's own pixels, as the checkers count them; his face is 7 to 8 of them across.
+
+- **A, how big.** The fist is now near a cube: half-sizes 1.45 along the grip, 1.75 front to back and 1.8 across. Before,
+  it was 3.2, 3.0 and 3.0, long and flat: broadside to the eye it was 13 to 14 across, bigger than his face, a mitt. Now no
+  turn of the wrist shows it much thinner or wider.
+  - Measured on every frame of the tap, both views. Each fist is drawn alone in a colour of its own, and the wand is left out
+    of the picture for the count (`FIST_TEST=2`, ruling B: where the wand covers part of the fist, size is not counted).
+  - A fist counts as seen whole where it shows at least 55 in 100 of the most it shows in that view (scratch script
+    `rawm.py`).
+  - Smallest whole fists:
+    - right, from behind: 4 by 5 (frame 19);
+    - right, facing you: 4 by 6 (frame 5);
+    - left, from behind: 5 by 5 (frame 10).
+  - Biggest whole fists:
+    - right, facing you: 6 by 7 (frame 41);
+    - left, from behind: 7 by 5 (frame 15);
+    - left, facing you: 5 by 7 (frame 2);
+    - right, from behind: 5 by 7 (frame 13).
+  - None is over 7, and none is wider than his face.
+  - One frame is under 4 by 5: the left fist facing you at frame 16, 4 by 4. It is pointed away from the eye in the kick,
+    and its own cuff covers its back half, so ruling B applies.
+- **B, part-covered hands.** Where his own arm, cuff, body or the wand covers part of a fist, what shows is a corner or the
+  fist round the wand's grip. None reads as a ball or a loose dot (`hands_8x_tap.png`).
+- **C, the marks**, at eight times (`hands_8x_tap.png`, frames 2, 5, 10, 12, 13, 15, 16, 19, 22, 26, 30 and 41, each with
+  both hands, the numbers being the fist alone):
+  - the lit knuckle row, or the lit finger rows on its front, and the dark crease;
+  - the thumb a tone lighter along the top;
   - skin plainly apart from the black grip and the bone barrel;
   - the coat's cuff at the wrist.
-  At the game's size the fist reads as a block, not a ball.
-- **D, the grip in and out.** Where the fist is seen from its side, the black grip shows above the fist under the cylinder,
-  and the butt below it: for example frames 11 (left, from behind), 13 (left, from behind) and 26 (right, from behind).
-  Where the fist points at us or away, the fist hides it.
+- **D, the grip in and out.** The wand's cylinder is moved up off the fist, so that the fist is not buried under it.
+  Where the fist is seen from its side, the black grip shows above it and the butt below; where it points at us or away,
+  the fist hides the grip.
+- Everything else as at 48d8c54d: the films' words, no clips (measured), the feet still, the wrist at most 62 degrees.
 
 ## Standing, the glide and running: their hands by A to D
 

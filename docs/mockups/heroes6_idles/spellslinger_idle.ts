@@ -1304,7 +1304,10 @@ function clipsOf(c: Ctx, wands: [V3, V3][]): [string, number][] {
  * wand are one piece, turned at the wrist. Drawn about twice life, as the heroes' hands are drawn big enough to read.
  * Returns the wand's tip, and the fist as a Hand (its middle) for the lights.
  */
-const FIST = { g: 3.2, a: 3.0, s: 3.0 };
+/** The fist's half-sizes along the grip, front to back and across: near a cube, so no turn of the wrist shows it far thinner or wider. */
+const FIST = { g: 1.45, a: 1.75, s: 1.8 };
+/** The rest of the hand to the fist's size. */
+const HS = FIST.g / 3.2;
 function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLook, piece: string, sleeve: number, roll = 0): { hd: Hand; tip: V3 } {
   const { s } = c.w;
   const el = side === 'L' ? s.elbowL : s.elbowR;
@@ -1323,10 +1326,10 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
   const g = norm(add(mul(dn, 1), mul(a, -0.45)));
   const sx = norm(cross(g, a));
   // (the fist sits just past the wrist, along the forearm; the wand's grip runs down through its middle)
-  const cc = add(ha, mul(d, 2.2));
+  const cc = add(ha, mul(d, 2.2 * HS + 0.3));
   // THE WRIST: the sleeve's cuff round the end of the forearm, wider than the wrist, so the hand is seen to narrow in
-  c.sc.cone(sleeve, arm, lerp3(el, ha, 0.7), lerp3(el, ha, 0.97), 1.9, 2.25, 0.25, { tag: 'cuff' });
-  c.sc.cone(skinM, arm, lerp3(el, ha, 0.95), add(ha, mul(d, 0.9)), 1.25, 1.4, 0.5, { tag: 'wrist' });
+  c.sc.cone(sleeve, arm, lerp3(el, ha, 0.72), lerp3(el, ha, 0.98), 1.55, 1.75, 0.25, { tag: 'cuff' });
+  c.sc.cone(skinM, arm, lerp3(el, ha, 0.95), add(ha, mul(d, 0.6)), 0.95, 1.05, 0.5, { tag: 'wrist' });
   // THE FIST: blocky, flat across the knuckles; its front face lit as a row of knuckles, a dark crease behind them
   const fm = c.sc.mat({
     ramp: LOOK.skin,
@@ -1350,11 +1353,15 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
   // THE THUMB: along the top of the grip toward the hammer, on the side toward his middle, a tone lighter, its own mark
   const inner = dot3(sx, c.l) * (side === 'L' ? -1 : 1) > 0 ? 1 : -1;
   const tm = c.sc.mat({ ramp: LOOK.skin, paint: (h) => shadeOf(LOOK.skin, h.tone + 2) });
-  c.sc.ell(tm, piece, add(cc, add(mul(g, -FIST.g * 0.72), add(mul(sx, inner * FIST.s * 1.05), mul(a, 0.4)))), [mul(a, 2.3), mul(g, 1.0), mul(sx, 1.0)], 0.15, { tag: 'thumb' });
+  c.sc.ell(tm, piece, add(cc, add(mul(g, -FIST.g * 0.72), add(mul(sx, inner * FIST.s * 1.05), mul(a, 0.4)))), [mul(a, 2.3 * HS + 0.2), mul(g, 1.0 * HS + 0.1), mul(sx, 1.0 * HS + 0.1)], 0.15, { tag: 'thumb' });
   // THE WAND, its grip through the fist: in at the top under the cylinder, out at the bottom with its butt
   // (the grip standing out of the fist at both ends: above it under the cylinder, below it with its butt)
-  const hd: Hand = { c: add(cc, mul(g, -FIST.g - 1.3)), d, o, x };
-  const tip = wandIn(c, hd, a, { ...look, gripLen: 2 * FIST.g + 2.8 }, piece, dn);
+  const hd: Hand = { c: add(cc, mul(g, -FIST.g - 2.0)), d, o, x };
+  // (for measuring the fist alone only: FIST_TEST=2 leaves the wand out of the picture, so that what covers a fist is only his body)
+  const keep = c.sc;
+  if (process.env.FIST_TEST === '2') (c as { sc: Sculpt }).sc = new Sculpt();
+  const tip = wandIn(c, hd, a, { ...look, gripLen: 2 * FIST.g + 3.2 }, piece, dn);
+  (c as { sc: Sculpt }).sc = keep;
   return { hd: { c: cc, d, o, x }, tip };
 }
 
