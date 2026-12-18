@@ -98,6 +98,11 @@ size); close-ups of frames 1, 11, 12 and 26 from the film (spellslinger_tap.gif)
   included.
 
 **Not judged in the tap:** Movement 8 (feet not tracked by script; they shift for the wind-up); Movement 10 (the hands are too small
-on the sheet to read fingers); Approval 6 and 10 (spellslinger_tap_game.gif, the game's size, not looked at frame by frame).
+on the sheet to read fingers).
+
+**Approval 6 and 10, the tap at the game's size beside the Brawler: PASS (sampled, frame 12 of spellslinger_tap_game.gif only).**
+The shot, the arm and the burst on the straw man read; he stands about the Brawler's height and holds up beside him. His pale cyan
+coat lights still read brighter than the Brawler (as noted for 4bbfe743a). Close-up:
+spellslinger/fd4a_tap_beside_brawler_game_size_f12.png.
 
 Newly broken in the films already checked: nothing (they are unchanged).
