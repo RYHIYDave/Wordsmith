@@ -1,4 +1,4 @@
-FAILS at 7ebcb84cc: 2 faults
+FAILS at 68bdf9c9d: 1 fault
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -116,3 +116,14 @@ What changed: the scythe swings less toward and away from the eye in the glide (
 upright and its foot shows below the hem in every glide frame facing you. Nothing newly broken seen.
 
 Still failing, unchanged: Heroes 1 (her head 1.53 times life, by the maker's measure) and Pixels 7 (no shadow that can be made out).
+
+## 68bdf9c9d (the maker's branch, next commit): the recheck
+
+**Pixels 7, soft shadow: now PASS (looked, sampled).** In the game-size films beside the Brawler, brightened and blown up (idle 0
+and 90, glide 0 and 32), a soft dark oval now shows under and beside her hem, dark in its middle and fading at its edge, as dark
+as the Brawler's. It is drawn by one step of the film script under every frame; four frames were looked at, not every one.
+Close-up: necromancer/68bd_shadow_brightened_idle0-90_glide0-32.png.
+
+**Heroes 1, her head 1.53 times life: STILL FAILS.** Not mended; the maker now writes it as a FAIL too, for the owner to settle.
+
+Nothing else changed in her drawing (the commit touches the films' shadow only). Newly broken: nothing seen.
