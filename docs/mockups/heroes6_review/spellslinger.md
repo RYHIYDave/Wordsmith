@@ -1,3 +1,4 @@
+THE GUNSLINGER'S RELOAD PASSES EVERY RULE at cbdd5d1d0
 THE GUNSLINGER'S STANDING, GLIDE AND RUNNING PASS EVERY RULE at aedf7e733
 THE GUNSLINGER PASSES EVERY RULE at 34b7db3dc
 THE GUNSLINGER'S SHOT FAILS at 199a68fd5: 4 faults
@@ -619,3 +620,35 @@ two or more pieces. A, C, D as the maker gives them and as seen at eight times.
   the frame sheet and the tap's before-and-after picture. No sketch number or working word seen. PASS.
 - **The tap:** none of its files changed in this commit (git's own list of changed files), and the maker gives its frames as
   byte-identical. I did not make the tap again here.
+
+## cbdd5d1d0 (the reload)
+
+What I cut and looked at:
+- The reload made again here from the branch's own spellslinger_idle.ts, three ways: as drawn, with the fists marked, and with
+  the fists marked and the wand left out.
+- Every one of its 58 frames, each view alone, at three times (spellslinger/reload_cbdd/: front_a, front_b, back_a, back_b.png).
+- The nova's frames 45 to 55 whole (front_ring, back_ring.png).
+- His body against the ring at six times, 49 to 53, both views (ring_body.png).
+- A frame of each film.
+
+- **The pose it starts from and ends in:** frame 1 is the tap's last frame and frame 58 its first. I checked both pixel for pixel
+  against the tap at 34b7db3dc: 0 px differ, both views. It is exactly his shooting stance, aimed dead ahead at the straw man.
+- **The move:** tipped up (1 to 7), the jolt that throws out the spent charges (8 to 12), the two spins (13 to 33), cocked high
+  (34 to 41), snapped level with the weight driven down (42 to 46), and the nova.
+  - A big wind-up and a sharp snap.
+  - The spins keep each wand in its fist.
+- **Movement 11:** no pistol held still pointing at the eye. The cock and the snap are held as a man holds pistols.
+- **The nova's ring:** a true round on the floor in both views (an even ellipse round his feet), cyan, growing out to its reach
+  by 52 and gone by 55. Its far half is hidden behind him, not drawn over him (ring_body.png). Its sparks are pixel art. PASS.
+- **The clipping look, every frame, both views:** the smock as cloth over his shoulders, lifting with the arms. The arms come from
+  under its hem, and nothing passes through anything in the spins or the cock. PASS.
+- **Skin outside face, neck and hands:** 0 in every frame (the script's own count).
+- **Hands by the ruling:** on the marked copy, every frame, both views, no piece of a fist under 3 px and no fist in two pieces.
+  The far fist from behind hides whole through much of the spin, which passes. PASS.
+- **Glows:** cyan only.
+- **The game-size film:**
+  - He reads at a glance, the ring at its true reach.
+  - The man beside him is still the old Brawler (a beard, a pale shirt, dark trousers), not today's game Brawler with the red
+    headband and brown vest.
+  - Every title sits inside the picture.
+  - The "GAME-SIZE FILMS:" commit that is to put the game's Brawler there has not landed yet.
