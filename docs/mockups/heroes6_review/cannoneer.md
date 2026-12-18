@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**FAILS at 2baeca50: 2 faults** (the maker's mend, `design/heroes6-cannoneer-bigger`: the shirt mended but for a few measured flecks; the hoist still jumps). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
+**FAILS at 656e6400: 2 faults** (the maker's newest, `design/heroes6-cannoneer-bigger`: drawn 1.45 times bigger, the shirt mended; the hoist still jumps, and 3 px of vest flecks remain in the run). At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -91,4 +91,35 @@ new frame by frame at 6×, and ran his maker's two measuring tools.
 - **"Make him bigger": not done yet at this commit.** His height is the same, 71–77 px standing.
 - **Feet grip (Movement 8), measured now:** his checks tool at this commit says "a planted foot slides at most 0.11 a
   frame" walking and 0.17 running. That is the maker's tool, run by me.
+- **Nothing new broke** that I found.
+
+## The fault I missed at 2baeca50
+
+His maker found it, and I passed over it in the back frames I looked at. With the straps added, the old scoop at the
+back of his neck became a ring: a hole in the vest, bare skin showing behind his cap in all 90 standing frames from
+behind (1,710 px by his maker's measure). So at 2baeca50 he had 3 faults, not 2.
+
+## 656e6400 (6a998b21: drawn 1.45 times bigger, the vest's back up to his neck; 4ff877b9, 656e6400: sheets and report)
+
+I painted every frame again at this commit (standing 90, walking 28, running 20, front and back), looked at the
+doubtful frames at 4× to 6×, and ran his maker's two measuring tools myself.
+
+- **Bigger: done.** Standing he is now 101–110 px tall (was 71–77; the Brawler is 65–72), all of him inside the
+  canvas in every frame. Same grain: whole pixels only (alpha 0, 110, 255).
+- **The hole in the vest behind his neck: MENDED.** The vest's back comes up to his neck, whole, in every frame from
+  behind. The clip tool: "a hole in the vest 0 px" in every film.
+  Close-up: `cannoneer/656e6400_vest_back_whole.png` (standing from behind, frames 0, 30, 60).
+- **The shirt and the arm (1a, 1b): stay mended.** Clip tool: skin through the shirt 0, arm into the trunk 0.00, in
+  every film.
+- **Vest flecks: STILL FAILS, small.** The clip tool: "run front (20 frames): … shirt adrift 3 px (worst 1) … frames
+  with any: 3 [2, 3, 12]". His maker calls it the vest's back collar seen just under his cap as he runs. 1 px a frame;
+  I could not see it as a fault by eye. **Counted, because it is measured.**
+  Close-up: `cannoneer/656e6400_run_front_measured_flecks.png` (frames 2, 3, 12).
+- **Fault 2 (the hoist jumps): STILL FAILS.** Standing, frames 45→46: in a single frame he rises out of his crouch and
+  the cannon comes up from his thigh to his belly. 3,965 pixels change, against a mean of 964, the same ratio as
+  before. A heavy gun snatched up in one frame has no weight (Movement 1, "something heavy is slow to start"; Movement
+  5, nothing jumps).
+  Close-up: `cannoneer/656e6400_hoist_jump.png` (frames 44 to 48).
+- **His checks tool:** unchanged: arms clear of the gun 0.9 at the least, a planted foot slides at most 0.11 (walk)
+  and 0.17 (run) a frame.
 - **Nothing new broke** that I found.
