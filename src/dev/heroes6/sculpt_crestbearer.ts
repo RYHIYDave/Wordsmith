@@ -741,7 +741,9 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   }
 
   // ---- THE HANDS: real fists (his rulebook's Movement 10): the sword's grip passing through the right, the shield's grip in the left ----
-  const F = 1.12;
+  // (HIS FISTS A THIRD BIGGER, the dispatcher's ruling on hands, 18 Dec 2026: at least 5 game pixels across for a hero known by
+  // what is in his hands; hands may be drawn about a third bigger than life, as heads are)
+  const F = look.id === 'gladiator' ? 1.12 * 1.33 : 1.12;
   // (HIS PICK'S FISTS, 18 Dec 2026, the review: "the fist is a tan block ... No fingers or thumb read": a dark crease where finger
   // meets finger and the thumb meets the fist, every knuckle a tone lighter than the finger under it, the thumb a tone off the
   // fingers; the ten looks of the sheet keep their fists)

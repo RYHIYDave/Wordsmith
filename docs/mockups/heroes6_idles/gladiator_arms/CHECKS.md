@@ -27,7 +27,7 @@ frames), each from in front and from behind. There is no walk for him yet (the g
 | Heroes 1: his own body; head a third big | PASS | PASS | Looked at: his own deep-chested column, not the Brawler's V. Unchanged by these mends. |
 | Heroes 2: bold shapes | PASS | PASS | Looked at 1:1 and at 3×. |
 | Heroes 5: cloth moves | PASS | PASS | Looked at: the crest and the loincloth sway and trail his head and hips. |
-| Heroes 6: clean bodies | PASS | PASS | Looked at every frame. Measured (checkGladiator, game pixels): standing, gladius to body/arms/helm/crest 0.45, gladius to shield 3.87, shield to body 2.05, sword arm to body 4.72. Running: 2.23, 8.42, 3.86, 5.20. My own measure, which the old checks never made: the left forearm stays 1.10 and the fist 1.60 behind the shield's back in every frame. |
+| Heroes 6: clean bodies | PASS | PASS | Looked at every frame. Measured (checkGladiator, game pixels): standing, gladius to body/arms/helm/crest 0.53, gladius to shield 4.14, shield to body 2.05, sword arm to body 4.72. Running: 3.24, 8.72, 3.86, 5.20. My own measure, which the old checks never made: the left forearm stays 1.10 and the fist 1.60 behind the shield's back in every frame. |
 | Heroes 7: truly turned | PASS | PASS | Looked at: from behind the gladius is in his right hand and the shield on his left forearm, lit from the upper left. |
 | Movement 1: weight | not in these films | not in these films | No blow or landing. His weight rolls foot to foot standing, and the run sinks on each landing. |
 | Movement 3 / 9: wind-up, lightning strike | not in these films | not in these films | No attack yet. |
@@ -35,7 +35,7 @@ frames), each from in front and from behind. There is no walk for him yet (the g
 | Movement 5: slick | PASS | PASS | Measured: standing, the biggest move between two frames is 8.41 against a mean of 1.45 (it was 15.52 at the start), in the throw up (f15–20), one clean arc. The biggest change in pixels is 1,191 against a mean of 460. Running: most 1.52 against a mean of 1.06. Both loops join with no jump (0.11, 1.12). Looked at: the throw up takes 10 frames (f10–20), the arm down 5 (f28–33), the sweep out 6, the return to guard 14. |
 | Movement 6: alive when still | PASS | — | Breathes, rolls his weight, and has his habit: the sword thrown straight up to the crowd, held and pumped once, brought down; then a roar, chin up, head turned across the crowd, the shield kept worn on his bent arm. |
 | Movement 8: feet grip the floor | PASS | PASS | Measured (checkGladiator): a foot down moves at most 0.00 a frame standing and 0.25 running. |
-| Movement 10: real fists and wrists | PASS, with a note | PASS | Arms: elbows bend their own way in every frame (0 wrong), bones never stretch (0.000). The elbow no longer rolls over (it went 150–160° in five frames; now at most 39° across a 6-frame swing). The wrist rolls at most 64° across the sweep down. The blade is fixed in the fist: in the run it is at most 6.8° off its mean (it was 29.6°). The fist: fingers, knuckles and a thumb are built, and now have two dark creases between three finger bands and a lit knuckle row. NOTE: at the game's size the fist is about five pixels across. At 10× the creases show (`every_frame`, f064 standing), but whether they read as fingers to him is not sure. |
+| Movement 10: real fists and wrists (the dispatcher's ruling on hands, 18 Dec) | PASS | PASS | See "His hands" below: each of the ruling's 7 points. |
 | Animations 1, 3, 5 | not in these films | not in these films | No attack or power effect yet. |
 | Animations 8: effects are pixel art | PASS | — | The glint at the raise (f20–22) is crisp pixels in cyan. |
 | Made and approved 6: phone size | PASS | PASS | Looked at the films at the game's own size. |
@@ -62,7 +62,26 @@ frames), each from in front and from behind. There is no walk for him yet (the g
 | 1. The raise small, the arm folded (f13–f28) | MENDED | The sword is thrown straight up on a long arm: f10 a small dip, f15 the fist passing his right shoulder, f20 the arm up, the blade carrying on the arm's line to the sky (blade 0.95 of straight up). Held f20–28, pumped once at f25.5, down by f33 the same way it went up. The elbow opens and closes once each way. The hold was mended so that the wrist does the rest: a new turn of the blade in the fist (`cock`, 65° at the top), so the blade lines up with the arm instead of standing square to it. LIMIT, measured: the fist reaches 13.3 over his head's middle, the crest's top stands about 15. His arm is at full stretch, so the fist is level with the crest's top and not well above it. The blade goes far above. |
 | 2. From behind, the roar's shield a brown loop over his crest (f36–58) | MENDED | The shield is no longer thrown up. It stays on his bent arm in front of his chest, so from behind it is behind his body, as in his guard, and nothing shows over his crest. Looked at every frame from behind at 3× and f36–58 again at the game's size: no loop. |
 | 3. From in front, the roar's arm straight out ending in the shield (f34–54) | MENDED | The roar now moves only his chest, chin, head and sword arm. His shield arm stays in his guard's bent elbow, lifted a little (8 up, 3 out, 2 forward): the forearm across the shield's back, the shield centred on the forearm, its rim no further out than his fist. Measured: shield to body 2.05 in every frame. The inside (strap, fist on the grip) does not show from in front at this turn. |
-| 4. f29–31, the blade along his forearm on the way down | NOT SO | Looked at f28–36 at 6×: the blade stands above the fist and the forearm runs down from below it; they meet only at the fist. At f32–35 the blade passes upright in front of his helm's right edge, in front of it and not through it (gladius to helm 0.45 at the nearest, f12). |
+| 4. f29–31, the blade along his forearm on the way down | NOT SO | Looked at f28–36 at 6×: the blade stands above the fist and the forearm runs down from below it; they meet only at the fist. At f32–35 the blade passes upright in front of his helm's right edge, in front of it and not through it (gladius to body 0.53 at the nearest). |
+
+## His hands, by the dispatcher's ruling (18 Dec, 10:54 ET)
+
+His fists are now drawn a third bigger than life, as the ruling allows (`sculpt_crestbearer.ts`, F 1.12 → 1.49, his only).
+Close-ups at 8×: `hands_8x.png`. They show each view of each film, at the frame where the fist is smallest and where it is
+most turned. The size was measured by painting the fist alone in one flat colour in a scratch render and counting its game
+pixels in every frame. The count leaves out what the grip and the arm cover.
+
+| Point | Sword hand (right) | How |
+| --- | --- | --- |
+| 1. Size, at least 5 across | PASS | Measured every frame. Smallest standing in front: 7×7 (f38). Standing from behind: 8×6 (f14), 9×6 (f13). Running in front: 9×10. Running from behind: 7×9 (f2), 6×10 (f7). Before the change it was 5×3 (f13 from behind) and 4×6 (the run from behind). |
+| 2. Blocky, never a ball | PASS | Looked at at 8×: a squared block, flat across the knuckles. |
+| 3. Marks | PASS, thumb with a note | A lit knuckle row, a dark crease under it and the hand's tan plainly apart from the steel and the pommel. The thumb is a lit stroke over the grip. It shows as its own mark where its side faces us (f19, f20 behind); elsewhere it merges with the knuckle row. |
+| 4. The handle in and out | PASS | Blade out of the top, pommel out of the bottom, in every close-up. |
+| 5. A wrist | PASS | His forearm's dark leather wrap stops at the fist: a cuff. |
+| 6. Open hand | not in these films | His hands are closed in every frame. |
+| 7. Measured | PASS | The blade is fixed in the fist and turns only with the wrist (the turn in the fist is set per pose and eased, never more than 65°). Bones stretch 0.000, 0 elbows wrong (checks.txt). |
+
+The left hand is inside the shield's grip in every frame and never seen: 0 pixels in every frame, both views, both films.
 
 ## Not sure
 
