@@ -70,12 +70,23 @@ above), and every death frame 1 to 22 in all four sides at four times (die_<side
   facing right and toward you facing left, NO: faults 1 and 2.
 - **Is the target still dead ahead?** YES, as far as the swing goes: from frame 20 on nothing changed, and at the strike (19)
   the club is out before him in every side (sw18_others.png shows 18; the sheets 19).
+- **The swing's wind-up, in one line, as the dispatcher asked (it goes back to its maker):** I see the same as the dispatcher:
+  from away facing right a spiked disc in the middle of his back with no haft, and from toward you facing left a club standing
+  bolt upright (my faults 1 and 2).
+- **The other moves, by eye, every frame, all four sides** (stand 15, walk 12, slam 35, charge wind 28, charge 6, charge stop
+  31; crops_24c5/all_<list>.png, the frames the film is made from, at the art's own size): unchanged since 1d107baf7 (0 px).
+  The four sides agree in every list: the slam lifts the club overhead, brings it down before him onto the floor with its
+  burst, and comes back the same in each side. The walk and the charge step evenly. The charge wind settles low, kicking dust,
+  in each side. No frame jumps by eye, and nothing is through anything at this size. (These are the same frames I looked at in
+  part, at eight times, at 1d107baf7.) From away facing right, the club carried in these lists shows end-on too, as a disc on
+  his back with its band. It was that way at 1d107baf7 and I passed it then as a club carried over the shoulder. I note it here
+  for the coil's redraw; it is not counted.
 - **film_moves_big.gif** (369 frames, four sides at 3x): gone through by the frames it is made from. I matched every list's
   frames side by side and measured each step from frame to frame, in all four sides, and each loop's last frame against its
   first. Stand and walk loop without a pop (stand, the last frame to the first: 121 to 249 px against a median step of 432 to
   645; walk: about one step). The swing ends where it began (0 px). No step stands out in any list but the charge stop's,
-  where his held poses change at a rush, as made. The sides disagree only in faults 1, 2 and 4. NOT DONE: the gif itself
-  watched at its own speed; judged from its frames.
+  where his held poses change at a rush, as made. The sides disagree only in faults 1, 2 and 4. Not done: the gif
+  watched at its own speed. It was judged from its frames.
 - **film_game.gif**: at the phone's size he reads at a glance: a big red brute with his dark plate and club, well over the
   hero's size (two frames looked at, 41 and 151, and the film run through by its frames).
 - **hands_8x.png (Movement 10)**: where a fist is seen, it is a real fist round the haft, with its knuckles and fingers: stand 1
