@@ -80,20 +80,20 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
   - None is over 7, and none is wider than his face.
   - One frame is under 4 by 5: the left fist facing you at frame 16, 4 by 4. It is pointed away from the eye in the kick,
     and its own cuff covers its back half, so ruling B applies.
-- **B, part-covered hands: PASS.**
+- **B, part-covered hands: PASS.** The dispatcher's measure: where something covers part of a fist, what shows is nothing or
+  one joined patch of at least 3 pixels. Counted: 0 frames with a piece of a hand (fist and thumb) under 3 joined pixels, in
+  every frame and both views.
   - The second checker's fault at 3db131d47: facing you, frames 4 to 9 and 17 to 18, the wands at his hips pointed at us,
-    covered the fists and left one or two loose skin pixels.
-  - Mended in two parts:
-    - at the hips the muzzles now point out to his sides and a little down, not at the eye;
-    - from the first frame of each draw the wrist starts to turn the muzzle toward the straw man, as the thumb hauls the
-      hammer, so that it never passes end-on to the eye.
-  - The right fist at the hip now shows whole as a block with its finger rows (`hands_8x_tap.png`, frames 5 and 9).
-  - Counted every frame, both views, with the wand in place. A fist that shows only 1 or 2 pixels is found only at single
-    crease pixels of a fist behind his other arm: facing you, the left fist at frame 29; from behind, frame 23 (the
-    checker's own reading: not a dot).
-  - Elsewhere what shows of a covered fist is a corner, an edge or the fist round the grip.
-  - Facing you at frame 7, the left fist shows 3 by 5. It is 12 of the 19 pixels it shows whole: as he turns into the draw,
-    his body covers part of it.
+    covered the fists and left loose skin pixels. Mended in three parts:
+    - at the hips the muzzles point out to his sides and a little down, not at the eye;
+    - from the first frame of each draw the wrist starts to turn the muzzle toward the straw man, so that it never passes
+      end-on to the eye (this mended frame 20);
+    - each frame of the tap is drawn a second time with each hand in a colour of its own (`noLooseFist`). Any piece of a
+      hand under 3 joined pixels (a sliver beside the grip, a lone crease pixel) is then painted as what lies next to it and
+      covers the rest: the wand, the cuff or the coat.
+  - 28 pixels in 22 of the 94 frame-views were painted over. The rest of each hand is untouched: the fists' size, marks,
+    timing and the films' words are as they were.
+  - Before and after at eight times: `hands_8x_tap_loose_mended.png` (facing you 5, 7, 8, 18; from behind 17, 28).
 - **C, the marks**, at eight times (`hands_8x_tap.png`, frames 2, 5, 10, 12, 13, 15, 16, 19, 22, 26, 30 and 41, each with
   both hands, the numbers being the fist alone):
   - the lit knuckle row, or the lit finger rows on its front, and the dark crease;

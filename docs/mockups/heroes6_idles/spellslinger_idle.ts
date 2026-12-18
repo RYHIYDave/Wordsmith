@@ -1304,6 +1304,8 @@ function clipsOf(c: Ctx, wands: [V3, V3][]): [string, number][] {
  * wand are one piece, turned at the wrist. Drawn about twice life, as the heroes' hands are drawn big enough to read.
  * Returns the wand's tip, and the fist as a Hand (its middle) for the lights.
  */
+/** Set while a frame is drawn a second time with each fist in a colour of its own, to find where the fists show. */
+let FIST_MARK = false;
 /** The fist's half-sizes along the grip, front to back and across: near a cube, so no turn of the wrist shows it far thinner or wider. */
 const FIST = { g: 1.45, a: 1.75, s: 1.8 };
 /** The rest of the hand to the fist's size. */
@@ -1336,7 +1338,7 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
     paint: (h) => {
       if (h.prim.tag !== 'fist') return null;
       // (for measuring the fist's size in pixels only: painted a colour nothing else has)
-      if (process.env.FIST_TEST) return side === 'L' ? '#ff00ff' : '#00ff00';
+      if (process.env.FIST_TEST || FIST_MARK) return side === 'L' ? '#ff00ff' : '#00ff00';
       const q = sub(h.p, cc);
       const fa = dot3(q, a) / FIST.a;
       const fg = dot3(q, g) / FIST.g;
@@ -1352,7 +1354,7 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
   c.sc.box(fm, piece, cc, [mul(a, FIST.a), mul(g, FIST.g), mul(sx, FIST.s)], 0.55, 0.5, { tag: 'fist' });
   // THE THUMB: along the top of the grip toward the hammer, on the side toward his middle, a tone lighter, its own mark
   const inner = dot3(sx, c.l) * (side === 'L' ? -1 : 1) > 0 ? 1 : -1;
-  const tm = c.sc.mat({ ramp: LOOK.skin, paint: (h) => shadeOf(LOOK.skin, h.tone + 2) });
+  const tm = c.sc.mat({ ramp: LOOK.skin, paint: (h) => (process.env.FIST_TEST || FIST_MARK ? (side === 'L' ? '#ff00ff' : '#00ff00') : shadeOf(LOOK.skin, h.tone + 2)) });
   c.sc.ell(tm, piece, add(cc, add(mul(g, -FIST.g * 0.72), add(mul(sx, inner * FIST.s * 1.05), mul(a, 0.4)))), [mul(a, 2.3 * HS + 0.2), mul(g, 1.0 * HS + 0.1), mul(sx, 1.0 * HS + 0.1)], 0.15, { tag: 'thumb' });
   // THE WAND, its grip through the fist: in at the top under the cylinder, out at the bottom with its butt
   // (the grip standing out of the fist at both ends: above it under the cylinder, below it with its butt)
@@ -2994,6 +2996,67 @@ function fallAt(t: number): Moment {
 // ---------------------------------------------------------------------------------------------
 // THE FRAMES
 
+/**
+ * NO LOOSE BITS OF A FIST (ruling B, 18 Dec): where the wand, the cuff or the coat covers part of a fist, what shows of it is
+ * one joined patch of at least 3 pixels, or nothing. The frame is drawn again with each fist in a colour of its own, to
+ * find where each fist shows. Each piece of a fist under 3 joined pixels is then painted as what lies next to it that is not
+ * fist (the wand, the cuff or the coat that covers the rest). Counted in LOOSE: what was painted over, per frame.
+ */
+const LOOSE: number[] = [];
+function noLooseFist(d: Drawn, m: Moment): void {
+  FIST_MARK = true;
+  const t = duelist(m);
+  FIST_MARK = false;
+  const W = CANVAS3.w;
+  const H = CANVAS3.h;
+  const a = d.px.d as unknown as Uint8ClampedArray;
+  const b = t.d.px.d as unknown as Uint8ClampedArray;
+  let painted = 0;
+  for (const col of [[255, 0, 255], [0, 255, 0]]) {
+    const isF = (i: number): boolean => b[i * 4 + 3] > 0 && Math.abs(b[i * 4] - col[0]) + Math.abs(b[i * 4 + 1] - col[1]) + Math.abs(b[i * 4 + 2] - col[2]) < 60;
+    const seen = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      if (seen[i] || !isF(i)) continue;
+      const piece: number[] = [];
+      const stack = [i];
+      seen[i] = 1;
+      while (stack.length) {
+        const j = stack.pop() as number;
+        piece.push(j);
+        const x = j % W;
+        const y = (j - x) / W;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const k = ny * W + nx;
+          if (!seen[k] && isF(k)) { seen[k] = 1; stack.push(k); }
+        }
+      }
+      if (piece.length >= 3) continue;
+      for (const j of piece) {
+        const x = j % W;
+        const y = (j - x) / W;
+        // (the nearest pixel beside it that is no part of either fist and is not empty)
+        let best = -1;
+        for (let r = 1; r <= 3 && best < 0; r++) {
+          for (let dy = -r; dy <= r && best < 0; dy++) for (let dx = -r; dx <= r; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            const k = ny * W + nx;
+            const bf = b[k * 4 + 3] > 0 && ((Math.abs(b[k * 4] - 255) + b[k * 4 + 1] + Math.abs(b[k * 4 + 2] - 255) < 60) || (b[k * 4] + Math.abs(b[k * 4 + 1] - 255) + b[k * 4 + 2] < 60));
+            if (!bf && a[k * 4 + 3] > 0) { best = k; break; }
+          }
+        }
+        if (best >= 0) for (let c = 0; c < 4; c++) a[j * 4 + c] = a[best * 4 + c];
+        painted++;
+      }
+    }
+  }
+  LOOSE.push(painted);
+}
+
 function main(): void {
   const out = process.argv[2];
   const what = (process.argv[3] ?? 'idle,walk,brawler').split(',');
@@ -3113,6 +3176,7 @@ function main(): void {
         VIEW = view;
         WRISTS.length = 0;
         const f = duelist(at(t));
+        if (name === 'tap' && !process.env.FIST_TEST) noLooseFist(f.d, at(t));
         writeFileSync(`${out}/${name}_${view}_${i}.raw`, Buffer.from(f.d.px.d.buffer));
         if (name === 'tap') writeFileSync(`${out}/${name}_target_${view}_${i}.raw`, Buffer.from(strawMan(t).px.d.buffer));
         row[view] = glowOf(f.d, f.glows);
@@ -3125,6 +3189,7 @@ function main(): void {
     }
     const grip = gripOf(n, at, carry, !picks);
     console.log(name, 'grip (most a foot slides while down, units):', grip);
+    if (name === 'tap') console.log(name, 'loose fist pixels painted over, frames with any:', LOOSE.filter((x) => x > 0).length, 'of', LOOSE.length, 'pixels:', LOOSE.reduce((p, q) => p + q, 0));
     meta[name] = picks ? { n, frames, carry, grip, picks } : { n, frames, carry, grip };
   };
   if (what.includes('idle')) film('idle', Math.round(IDLE_LONG / FR), idleAt);
