@@ -1,4 +1,4 @@
-FAILS at f7474f810: 3 faults
+FAILS at 76cd7d8cb: 3 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -237,3 +237,23 @@ sheet of every hand, every side, at eight times (necromancer_hands_x8.png), agai
 
 Close-ups: necromancer/f747_heads_x12.png, necromancer/f747_sides_frontL-sideL-side-front_x6.png; the maker's hand sheet,
 docs/mockups/heroes6_idles/necromancer_hands_x8.png on her branch.
+
+## 76cd7d8cb (the maker's branch, next commit): blade clear of her head; front faces alike
+
+Checked: her eight sides (necromancer_turn_after.png at 76cd7d8cb), standing and gliding, each looked at alone; the maker's new
+measure of the gap between blade and head (necromancer_gap.ts: smallest 3 pixels, front and side-on right) read, not run again.
+
+**Now passes:**
+- Side-on right (my fault 2): the blade now stands upright beside her head, clear of her crown and face (3 pixels at the least,
+  the maker's measure; looked at, standing and gliding).
+- Both front quarters (front, frontL): her face with its mask band, a lit eye and a pale cheek and jaw.
+
+**Fails, 3 faults at 76cd7d8cb:**
+3. **Side-on left, standing and gliding: her face does not show** (her maker also leaves it a FAIL: "not done in the time").
+5. **Her hands, A:** the fist 7 to 9 across (her maker's measure), wider than her face; and from up-left behind, an 8-pixel block
+   on her shaded side with its marks faint (her maker: doubtful). Doubtful, so counted.
+6. **New: the scythe held out at arm's length with its foot off the floor.** To clear her head the fist now reaches far out on a
+   near-straight arm (toward you and down-left most plainly: the arm level, straight out), and standing, the scythe's foot hangs
+   2.7 to 2.9 above the floor in every frame (the maker's own note), so the scythe no longer stands; it is held up. Real shapes
+   and weight (Approval 9; Movement 1's weight). Doubtful, so counted.
+Close-up: necromancer/76cd_eight_sides_x3.png (standing above, gliding below).
