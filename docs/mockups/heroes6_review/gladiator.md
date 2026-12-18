@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**PASSES EVERY RULE at 562933a9** that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). One note, not counted: his fist is about five pixels, and its fingers read as creases. At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
+**PASSES EVERY RULE at bc07c3f3** (and at 562933a9) that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). One note, not counted: his fist is about five pixels, and its fingers read as creases. At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -126,4 +126,21 @@ from the front at 3× and the raise, the way down and the fist at 4× to 10×, a
 - **Faults 3, 4, 5 stay mended.** The run's blade angle is the same as at b5323724 (22.6° to 30.6°). The shield is
   still worn on his forearm (nearest 1.96).
 - **Measured again:** alpha only 0, 110 and 255; the edge #22d0e0 alone; no enemy colours; all his own checks pass.
+- **Nothing new broke** that I found.
+
+## bc07c3f3 (the sword thrown up to the crowd; the shield kept worn)
+
+- **The raise: changed and clean.** The sword is now thrown straight up on a long arm (frames 13–28), the blade on the
+  arm's line to the sky, and comes down the same way by frame 33. In frames 16 and 32 the blade passes upright in front
+  of his helm and crest. His maker's check keeps it 0.45 off them ("the gladius never enters his body, arms, helm or
+  crest (nearest 0.45)"), so it passes in front, not through.
+  Close-up: `gladiator/bc07c3f3_sword_thrown_up.png` (frames 16, 18, 20, 24, 28, 30, 32).
+- **From behind, the loop over his crest: gone.** At 562933a9 his raised shield arm showed from behind as a brown
+  hook over his crest (frames 36–57). I looked at it and judged it no fault, since it was clear of the crest by his
+  maker's measure; the dispatcher counted it as one, and it reads badly. Now the shield stays behind his body from
+  behind in every frame.
+  Close-up: `gladiator/bc07c3f3_from_behind_no_loop.png` (frames 36, 42, 48, 54).
+- **Slick:** his maker's check now reads "mean 1.45, most 8.41". The pixels: largest step 1,191 (frame 12→13)
+  against a mean of 457. No spike.
+- **Measured again:** alpha only 0, 110 and 255; edge #22d0e0 alone; no enemy colours; all his checks pass.
 - **Nothing new broke** that I found.

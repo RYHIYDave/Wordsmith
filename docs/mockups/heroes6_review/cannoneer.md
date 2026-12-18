@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**FAILS at 656e6400: 2 faults** (the maker's newest, `design/heroes6-cannoneer-bigger`: drawn 1.45 times bigger, the shirt mended; the hoist still jumps, and 3 px of vest flecks remain in the run). At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
+**FAILS at 6d5b87e2: 1 fault** (the maker's newest, `design/heroes6-cannoneer-bigger`): 3 px of vest flecks in the run, measured, not seen. The hoist is mended. At 656e6400: 2 faults. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -123,3 +123,16 @@ doubtful frames at 4× to 6×, and ran his maker's two measuring tools myself.
 - **His checks tool:** unchanged: arms clear of the gun 0.9 at the least, a planted foot slides at most 0.11 (walk)
   and 0.17 (run) a frame.
 - **Nothing new broke** that I found.
+
+## 6d5b87e2 (the heave six frames, not three)
+
+He now drops into his knees over frames 34–41, heaves the gun up over 41–47, holds it to 49, and slams it down over
+49–53. I painted his standing film again at this commit and looked at frames 38 to 54 one by one.
+
+- **Fault 2 (the hoist jumps): MENDED.** The heave rises evenly over seven frames. It is no longer among the largest
+  pixel steps. The largest now are the slam down, frames 49→52 (3,336 to 3,487 against a mean of 1,002), meant to be
+  quick and the same each frame, not one leap.
+  Close-up: `cannoneer/6d5b87e2_heave_six_frames.png` (frames 40 to 47).
+- **The clip tool, standing:** 0 in every count, front and back. The walk and run are unchanged from 656e6400.
+- **Still failing: the 3 px of vest flecks in the run** (frames 2, 3 and 12, from the front), as at 656e6400:
+  measured, not seen by me.
