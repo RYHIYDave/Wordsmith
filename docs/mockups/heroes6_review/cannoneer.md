@@ -1,4 +1,18 @@
-THE STILL FAILS at f54259480: 4 faults
+THE STILL FAILS at f54259480: 5 faults
+
+THE OWNER'S WORD on this still, 18 Dec 2026, to the second checker: “The cannoneer is closer but still looks like a freak”.
+Read as: better than the power-lifter still, but the body's proportions still read as wrong. What I see that makes him a
+freak, looked at again in the six figures and in the shapes-only row of `cannoneer_massive.png`:
+- A SMALL HEAD ON A HUGE BODY. His head is about the Brawler's size, but his trunk is nearly twice the Brawler's width
+  (66 to 80 px wide against 37 to 40), so it reads as a pinhead. Heroes 1 asks for heads about a third bigger than life.
+- APE ARMS. His arms hang out and down past his crotch, and his fists reach about his knees. The forearms are as thick as
+  the upper arms, and the elbows bow out. In the shapes-only row the silhouette reads as a gorilla, not a man.
+- NO NECK. The shoulders rise to his ears, and the neck is a flat square patch under the beard (fault 1 below).
+- SHORT, SPLAYED LEGS. His legs stand in a wide A under a trunk that is taller than they are, knees in and feet far
+  apart. It reads as a squat or a sumo stance, not a big man standing tall.
+- Together: a man who carries barrels all day is broad and heavy, but his limbs and head are in proportion. Here
+  everything but the trunk is too small or too long.
+This is the fifth fault, the owner's own, and it outweighs the measured rules below.
 
 (Written at 12:46 ET, after the dispatcher's messages of 10:38 to 12:29 reached me late, at 12:44. Judged by eye on
 `cannoneer_massive.png` and `closeups/massive_6x.png` at f5425948, each of the six figures alone, at the game's size and
