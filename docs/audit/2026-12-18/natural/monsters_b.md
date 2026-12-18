@@ -74,16 +74,42 @@ toward) has changed hands.
 
 1. priest (BREAKS, seen if you look): the staff and the flame keep their screen sides in all four sides, so both change hands
    between his front and his back. A real body keeps the staff in one hand: facing up-right it would be on the screen's right.
-   Pictures: monsters_b/priest.png, priest_fault_4x.png (front down-right and back up-right, standing).
+   Pictures: monsters_b/priest_sheet.png, priest_fault_4x.png (front down-right and back up-right, standing).
 2. kknight (BREAKS, only close up): the sword changes hands between front and back; and doubtful, the banner pole beside his
-   shoulder in one back view. monsters_b/kknight.png, kknight_fault_4x.png.
-3. kknight_1 (BREAKS, only close up): the same change of hands. kknight_1.png, kknight_1_fault_4x.png.
-4. qguard (BREAKS, only close up): the sword always on the side he faces toward. qguard.png, qguard_fault_4x.png.
-5. skeleton (BREAKS, only close up): the sword changes hands between front and back. skeleton.png, skeleton_fault_4x.png.
+   shoulder in one back view. monsters_b/kknight_sheet_a.png and _b.png, kknight_fault_4x.png.
+3. kknight_1 (BREAKS, only close up): the same change of hands. kknight_1_sheet.png, kknight_1_fault_4x.png.
+4. qguard (BREAKS, only close up): the sword always on the side he faces toward. qguard_sheet.png, qguard_fault_4x.png.
+5. skeleton (BREAKS, only close up): the sword changes hands between front and back. skeleton_sheet.png, skeleton_fault_4x.png.
+
+## The breaks of hands: flip or a painting of its own, and which hand on which side
+
+Each side's standing frame was laid over the opposite side's, mirrored about the figure's own foot point (its anchor), and
+compared: a flip would match in outline and in every colour. NONE IS A FLIP: every faulty side is a painting of its own with the
+thing in the other hand. (Outline overlap, then the share of the overlap whose colour differs: priest 70% / 39% and 73% / 34%;
+skeleton 70% / 63% and 64% / 62%; qguard 82% / 62% and 85% / 53%; kknight 68% / 54% and 72% / 47%; kknight_1 88% / 54% and
+92% / 46%; for comparison two that follow, pguard 73% / 49%, watch 62% / 43%. The qguard's and kknight_1's left-facing sides
+follow the right-facing outline closely, a pose drawn as a mirror of it, but are painted afresh, their light from the same side.)
+
+Which hand holds it, side by side (a side is named by the way the figure faces on the screen):
+- priest: STAFF in the RIGHT hand facing down-right and down-left, in the LEFT hand facing up-right and up-left; the FLAME the
+  other way round (left hand on the two fronts, right hand on the two backs). The faulty sides: the two backs (or the two fronts;
+  one pair of them has to change).
+- skeleton: SWORD in the LEFT hand facing down-right and down-left; in the RIGHT hand facing up-right and up-left.
+- qguard: SWORD in the LEFT hand facing down-right and up-left; in the RIGHT hand facing up-right and down-left (always on the
+  side he faces toward).
+- kknight: SWORD in the LEFT hand facing down-right and up-left; in the RIGHT hand facing up-right and down-left.
+- kknight_1: the same as kknight.
 
 The doubtful: headsman (the axe held out sideways at rest, "away" and "backL"), lady (the mirror's glass to the eye on every
 side), order_2 (the mask's eyes seen from behind), rshade (an eye looking back from behind). Their sheets and 4x crops are in
 monsters_b/.
+
+## The contact sheets committed
+
+Every figure that holds or carries something has its contact sheet in monsters_b/, those that follow the rule too, for
+spot-checking: <figure>_sheet.png, or, where it is tall, <figure>_sheet_a.png and <figure>_sheet_b.png (cut between rows of
+sides; none is wider than 1840 pixels, so none is shown reduced). The breaking and doubtful ones also have <figure>_fault_4x.png.
+(rshade holds nothing; its sheet is there as it is doubtful.)
 
 ## Not looked at
 
