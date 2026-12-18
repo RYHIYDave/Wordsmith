@@ -521,11 +521,14 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
       if (pr.k === 'ell') {
         const ax = pr.axes.map((a) => mul(a, (len(a) + pad) / Math.max(1e-6, len(a)))) as unknown as readonly [V3, V3, V3];
         sc.ell(shirtM, 'torso', pr.c, ax, Math.max(1.6, pr.blend), { cuts, tag: 'shirt' });
-      } else if (pr.k === 'cone' && pr.tag !== 'trap') {
+      } else if (pr.k === 'cone') {
         sc.cone(shirtM, 'torso', pr.a, pr.b, pr.ra + pad, pr.rb + pad, Math.max(1.6, pr.blend), { cuts, tag: 'shirt' });
       }
     }
-    // the scoop of its neck, low in front, and its armholes cut deep (a docker's vest: his shoulders bare)
+    // the scoop of its neck, low in front, and its armholes cut deep (a docker's vest: his shoulders bare). ITS STRAPS (18 Dec
+    // 2026): it covers his trapezius too, neck to armhole, as a vest's straps do. Bare, the trap let the vest's back stand up
+    // behind it, cut off from the front: a fleck of stripes on top of his near shoulder in every frame of his walk and run, the
+    // owner's “The shire is clipping.” With its straps the vest is one piece, front and back; his deltoids stay bare.
     sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, ribs.h[0] * 0.75), mul(ru, -0.6))), [mul(rf, 3.6), mul(rl, 3.9), mul(ru, 3.4)], 0.6, { tag: 'scoop', carve: true });
     sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, -ribs.h[0] * 0.7), mul(ru, 0.6))), [mul(rf, 2.6), mul(rl, 3.4), mul(ru, 2.2)], 0.6, { tag: 'scoop', carve: true });
     for (const shd of [s.shoulderL, s.shoulderR]) {
