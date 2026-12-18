@@ -88,7 +88,7 @@ export const GLAD_STANCE: Bones = {
 
 type Ease = 'io' | 'in' | 'out' | 'lin';
 /** A pose of his: his bones (only what changes from his stance) and what moves over them (CrestMore: the wrist). */
-export type GQ = Partial<Bones> & { wrist?: number };
+export type GQ = Partial<Bones> & { wrist?: number; cock?: number };
 interface GKey {
   f: number;
   q: GQ;
@@ -121,7 +121,7 @@ function keyed(keys: GKey[], f: number, base: Record<string, number>): Record<st
 
 export const IDLE_LONG = 90;
 /** The salute held: the frames the blade stands before his face (its point catches the light the first of them). */
-export const SALUTE_AT = [19, 25];
+export const SALUTE_AT = [20, 28];
 
 /**
  * THE SALUTE: the gladius stood straight up before his face, its hilt at his chin, its flat to the crowd; his chest up.
@@ -132,6 +132,8 @@ export const SALUTE_AT = [19, 25];
 export const SALUTE_HAND: number[] = [3.21, -5.58, 24.91, -38.65, 45.42];
 /** On the way up to the salute, where the hand passes (viaCost: the blade clear of him and his shield all the way). */
 export const SALUTE_VIA: number[] = [1.09, -6.46, 6.8, -39.94, 49.92];
+/** THE SWORD THROWN UP (throwUpCost, 18 Dec 2026): forward, left and up along his chest, the elbow, the wrist, the cock. */
+export const THROW_HAND: number[] = [-6.36, -3.53, 47.72, 37.25, 43.28, 65.41];
 /** THE SWEEP: the sword swept out to his right side and down, his arm long, the blade pointing out and down (OUT_HAND: measured the same way, outCost). */
 export const OUT_HAND: number[] = [-14.01, -8.44, -3.09, -0.19, -18.69];
 /** THE SWEEP'S WAY OUT (sweepMidCost): his arm out at his right side at his chest's height, the blade level and pointing away. */
@@ -140,13 +142,13 @@ export const SAL_BODY: GQ = { bend: GLAD_STANCE.bend - 4, hunch: 0, faceUp: GLAD
 /** The sword hand moved from its place in his stance by `v`: forward, left and up along his chest, the elbow's swing, the wrist. */
 export const handPose = (v: readonly number[]): GQ => {
   const S = GLAD_STANCE;
-  return { rhx: S.rhx + v[0], rhy: S.rhy + v[1], rhz: S.rhz + v[2], re: (S.re ?? 0) + v[3], wrist: v[4] };
+  return { rhx: S.rhx + v[0], rhy: S.rhy + v[1], rhz: S.rhz + v[2], re: (S.re ?? 0) + v[3], wrist: v[4], ...(v.length > 5 ? { cock: v[5] } : {}) };
 };
-/** THE ROAR (“are you not entertained”): his shield arm thrown up high and out, his chest out, his chin up. */
+/** THE ROAR: his chest out, his chin up; the shield kept worn on his bent arm, lifted a little (never thrown out). */
 const ROAR_BODY = (turn: number, k = 1): GQ => {
   const S = GLAD_STANCE;
   return {
-    lhx: S.lhx - 9.0 * k, lhy: S.lhy + 15.0 * k, lhz: S.lhz + 13.0 * k, le: (S.le ?? 0) - 20 * k,
+    lhx: S.lhx + 2.0 * k, lhy: S.lhy + 3.0 * k, lhz: S.lhz + 8.0 * k, le: (S.le ?? 0) + 0 * k,
     bend: S.bend - 7 * k, hunch: 0, shrug: 0.35 * k, faceUp: S.faceUp + 12 * k, faceTurn: turn, pz: S.pz + 1.0 * k, twist: S.twist - 4 * k,
     pitch: S.pitch - 3 * k,
   };
@@ -159,19 +161,28 @@ const ROAR_BODY = (turn: number, k = 1): GQ => {
  */
 function habitKeys(): GKey[] {
   const S = GLAD_STANCE;
-  const sal: GQ = { ...SAL_BODY, ...handPose(SALUTE_HAND) };
+  const up: GQ = { ...SAL_BODY, ...handPose(THROW_HAND) };
   const out: GQ = handPose(OUT_HAND);
   return [
     { f: 0, q: {} },
     { f: 8, q: {} },
-    // the salute: the blade brought up before his face, and held, his chin up
-    { f: 13, q: { ...handPose(SALUTE_VIA), ...SAL_BODY }, e: 'in' },
-    { f: SALUTE_AT[0], q: sal, e: 'out' },
-    { f: SALUTE_AT[1], q: { ...sal, faceUp: (sal.faceUp as number) + 1 }, e: 'io' },
+    // (18 Dec 2026) THE SWORD THROWN UP TO THE CROWD, big and simple: a dip to gather, one clean arc up on a long arm, the
+    // elbow opening like a hinge and the wrist cocking the blade into the arm's line to the sky; held, his chin up; pumped once;
+    // then one arc down to his side
+    { f: 10, q: { rhz: S.rhz - 1.6, rhy: S.rhy - 4.5, rhx: S.rhx + 1.5, bend: S.bend + 2, pz: S.pz - 0.4 }, e: 'io' },
+    // (on the way up, the fist out at his right at his shoulder's height, the blade already up: so that it swings up with the arm
+    // and never turns over through his line)
+    { f: 15, q: { ...SAL_BODY, ...handPose([3.21, -5.58, 24.91, -38.65, 45.42, 20]) }, e: 'io' },
+    { f: SALUTE_AT[0], q: up, e: 'io' },
+    { f: 23, q: { ...up, faceUp: (up.faceUp as number) + 1 }, e: 'io' },
+    { f: 25.5, q: { ...up, rhz: (up.rhz as number) + 1.4, faceUp: (up.faceUp as number) + 3, pz: (up.pz as number) + 0.4 }, e: 'out' },
+    { f: SALUTE_AT[1], q: { ...up, faceUp: (up.faceUp as number) + 1 }, e: 'io' },
     // swept out and down to his side (quick, a flourish), as his shield arm goes up: the roar
     // (out at his side at his chest's height first, the blade level and pointing away: it turns down out there, not across him)
-    { f: 33, q: { ...out, ...ROAR_BODY(S.faceTurn - 16, 0.6) }, e: 'io' },
-    { f: 36, q: { ...out, ...ROAR_BODY(S.faceTurn - 22) }, e: 'io' },
+    // (down the way it went up: out past his right shoulder first, the blade still up, so that it never comes down across his helm)
+    { f: 33, q: { ...SAL_BODY, ...handPose([3.21, -5.58, 24.91, -38.65, 45.42, 20]) }, e: 'io' },
+    { f: 39, q: { ...out, ...ROAR_BODY(S.faceTurn - 16, 0.6) }, e: 'io' },
+    { f: 42, q: { ...out, ...ROAR_BODY(S.faceTurn - 22) }, e: 'io' },
     // his head turned slowly across the crowd; a beat pumped (his chest and his arms up a little more), and held
     { f: 46, q: { ...out, ...ROAR_BODY(S.faceTurn + 10) }, e: 'io' },
     { f: 50, q: { ...out, ...ROAR_BODY(S.faceTurn + 14, 1.12), rhz: (out.rhz as number) + 1.2 }, e: 'out' },
@@ -218,12 +229,12 @@ export function breathed(h: Record<string, number>, b: number, w: number): GQ {
 
 /** His figure in a pose of his stance (no breath), for measuring. */
 export function figOf(q: GQ): CrestFigure {
-  const { wrist, ...bones } = q;
-  return sculptCrestbearer(GLADIATOR, 0, { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, { wrist: wrist ?? 0 });
+  const { wrist, cock, ...bones } = q;
+  return sculptCrestbearer(GLADIATOR, 0, { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, { wrist: wrist ?? 0, cock: cock ?? 0 });
 }
 const notSwordHand = (p: Prim): boolean => p.piece !== 'sword' && !(p.piece === 'armR' && /wrist|fist|fingers|knuckle|thumb/.test(p.tag ?? ''));
 /** How near the blade comes to everything of him but the sword and its fist (negative: inside). */
-function bladeNear(fig: CrestFigure): number {
+export function bladeNear(fig: CrestFigure): number {
   return clearOf(fig, bladePoints(fig), notSwordHand);
 }
 /** THE SALUTE'S MEASURE (0 is perfect): the grip a hand's breadth before his face at his chin, the blade upright, its flat to the eye, clear of him. */
@@ -289,6 +300,30 @@ export function raiseCost(v: readonly number[]): number {
   const clear = bladeNear(fig);
   return 0.3 * Math.max(0, 3 - high) ** 2 + 6 * Math.max(0, 0.3 - side) ** 2 + 2 * Math.max(0, -0.05 - fwd, fwd - 0.4) ** 2 + 6 * Math.max(0, 0.75 - reach, reach - 0.95) ** 2
     + 6 * Math.max(0, 0.7 - up) ** 2 + 3 * Math.max(0, 0.0 - lean) ** 2 + 60 * Math.max(0, 1.5 - clear) ** 2;
+}
+/** THE SWORD THROWN UP TO THE CROWD (18 Dec 2026, the dispatcher's reading of his words and of Animations 1: "BIG and SIMPLE:
+ * the sword thrown straight up to the crowd on a long arm, the fist well above his crest, the blade carrying on the arm's line to
+ * the sky"): his arm long and up, a little out to his right and forward, the elbow nearly open; the wrist cocked so the blade goes
+ * on along the forearm, straight up; clear of his helm and crest. (v[5]: the cock.) */
+export function throwUpCost(v: readonly number[]): number {
+  const fig = figOf({ ...SAL_BODY, ...handPose(v) });
+  const g = fig.geo;
+  const s = fig.s;
+  const [cf, cl, cu] = s.chest;
+  const arm = GLADIATOR_BUILD.upperArm + GLADIATOR_BUILD.foreArm;
+  const reach = len(sub(s.handR, s.shoulderR)) / arm;
+  const upArm = dot(norm(sub(s.handR, s.shoulderR)), cu);
+  const side = dot(sub(s.handR, s.shoulderR), mul(cl, -1)) / arm;
+  const fwd = dot(sub(s.handR, s.shoulderR), cf) / arm;
+  const fore = norm(sub(s.handR, s.elbowR));
+  const along = dot(g.P, fore);
+  const up = dot(g.P, [0, 0, 1]);
+  const clear = bladeNear(fig);
+  // (the fist well above his crest: the crest stands about 15 over his head's middle)
+  const over = dot(sub(s.handR, s.head), cu);
+  void over;
+  return 8 * Math.max(0, 0.9 - reach) ** 2 + 8 * Math.max(0, 0.85 - upArm) ** 2 + 4 * Math.max(0, 0.15 - side, side - 0.45) ** 2 + 2 * Math.max(0, -0.1 - fwd, fwd - 0.3) ** 2
+    + 6 * Math.max(0, 0.9 - along) ** 2 + 6 * Math.max(0, 0.9 - up) ** 2 + 60 * Math.max(0, 1.5 - clear) ** 2;
 }
 /** THE REST AFTER THE SWEEP (18 Dec 2026; the review: "the arm held straight out sideways ... the wrist bent a full right angle
  * down"): his arm hanging easy at his right side, a little forward, the elbow soft; the blade forward and down at the angle a
@@ -364,12 +399,12 @@ export function fitHand(cost0: (v: readonly number[]) => number, lo: number[], h
   for (const st of starts.slice(0, 6)) {
     let cur = st.v;
     let cc = st.c;
-    const steps = [2, 2, 2, 12, 15];
+    const steps = [2, 2, 2, 12, 15, 12].slice(0, lo.length);
     for (let round = 0; round < 6; round++) {
       let moved = true;
       while (moved) {
         moved = false;
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < lo.length; i++) {
           for (const sg of [1, -1]) {
             const t = cur.slice();
             t[i] += sg * steps[i];
@@ -382,7 +417,7 @@ export function fitHand(cost0: (v: readonly number[]) => number, lo: number[], h
           }
         }
       }
-      for (let i = 0; i < 5; i++) steps[i] /= 2;
+      for (let i = 0; i < lo.length; i++) steps[i] /= 2;
     }
     if (cc < bc) {
       bc = cc;
@@ -519,13 +554,14 @@ export function moreAt(m: GMove, f: number): CrestMore {
   const dc = add(mul(sub(was3.head, now.head), 0.16), mul(sub(was6.head, was3.head), -0.05));
   const swing = cap(add(mul(sub(was3.pelvis, now.pelvis), 0.16), run ? [-0.5, 0, 0.12] : [0, 0, 0]), 0.9);
   const sway = cap(add(dc, run ? [-0.2, 0, -0.03] : [0, 0, 0]), 0.5);
-  return { wrist: poseOf(m, f).wrist ?? 0, swing, sway };
+  return { wrist: poseOf(m, f).wrist ?? 0, cock: poseOf(m, f).cock ?? 0, swing, sway };
 }
 
 /** Him sculpted at a frame of a move, truly turned by `turn` (90: from behind). */
 export function gladiatorAt(m: GMove, f: number, turn = 0): CrestFigure {
   const q = poseOf(m, f);
-  const { wrist: _w, ...bones } = q;
+  const { wrist: _w, cock: _c, ...bones } = q;
+  void _c;
   void _w;
   return sculptCrestbearer(GLADIATOR, turn, { ...GLAD_STANCE, ...bones, lhIn: 0, rhIn: 0 }, moreAt(m, f));
 }

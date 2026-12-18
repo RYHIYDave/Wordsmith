@@ -333,6 +333,11 @@ export interface CrestGeo {
  */
 export interface CrestMore {
   wrist?: number;
+  /** (18 Dec 2026) THE WRIST COCKED toward the little finger, degrees: the grip lies slanted across a real palm, so as the wrist
+   * bends that way the blade comes round from square across the fist into the forearm's line, as in a thrust or a sword thrown
+   * up to the sky. 0: square across, as he was drawn. A real hand gives the slant of the grip and the wrist's bend together:
+   * up to about 80. */
+  cock?: number;
   swing?: V3;
   sway?: V3;
 }
@@ -793,8 +798,9 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   const aim0 = norm(add(mul(norm([s.hips[0][0], s.hips[0][1], 0]), AIM[0]), add(mul(norm([s.hips[1][0], s.hips[1][1], 0]), AIM[1]), mul(UP, AIM[2]))));
   const aimW = more.wrist ? turnAbout(aim0, norm(sub(s.handR, s.elbowR)), more.wrist) : aim0;
   const RF = fist('R', aimW);
-  const P = RF.top;
-  const ACR = RF.d;
+  const cockA = ((more.cock ?? 0) * Math.PI) / 180;
+  const P = more.cock ? norm(add(mul(RF.top, Math.cos(cockA)), mul(RF.d, Math.sin(cockA)))) : RF.top;
+  const ACR = more.cock ? norm(sub(mul(RF.d, Math.cos(cockA)), mul(RF.top, Math.sin(cockA)))) : RF.d;
   const NB = RF.inw;
   const swordRoot = add(add(RF.centre, mul(RF.inw, 0.2)), mul(P, 2.3 * F + 1.3 + 0.8));
   if (look.glad) sculptGladius(sc, look.glad, add(RF.centre, mul(RF.inw, 0.2)), P, ACR, NB, eye, 2.3 * F);
