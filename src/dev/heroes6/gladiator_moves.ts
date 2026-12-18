@@ -127,9 +127,11 @@ export const SALUTE_AT = [19, 25];
  */
 export const SALUTE_HAND: number[] = [8.51, 8.9, 19.59, -79.74, -14.17];
 /** On the way up to the salute, where the hand passes (viaCost: the blade clear of him and his shield all the way). */
-export const SALUTE_VIA: number[] = [4.51, 4.44, 9.45, 69.96, -4.67];
+export const SALUTE_VIA: number[] = [6.68, 6.61, 2.59, -21, 7];
 /** THE SWEEP: the sword swept out to his right side and down, his arm long, the blade pointing out and down (OUT_HAND: measured the same way, outCost). */
-export const OUT_HAND: number[] = [-7.03, -13.04, 3.64, 79.69, -89.97];
+export const OUT_HAND: number[] = [-7.99, -15.76, 1.75, -10.35, -52.99];
+/** THE SWEEP'S WAY OUT (sweepMidCost): his arm out at his right side at his chest's height, the blade level and pointing away. */
+export const SWEEP_MID: number[] = [-9.99, -13.99, -0.01, -79.79, 2.6];
 const SAL_BODY: GQ = { bend: GLAD_STANCE.bend - 4, hunch: 0, faceUp: GLAD_STANCE.faceUp + 4, faceTurn: GLAD_STANCE.faceTurn + 4, pz: GLAD_STANCE.pz + 0.6 };
 /** The sword hand moved from its place in his stance by `v`: forward, left and up along his chest, the elbow's swing, the wrist. */
 const handPose = (v: readonly number[]): GQ => {
@@ -163,15 +165,17 @@ function habitKeys(): GKey[] {
     { f: SALUTE_AT[0], q: sal, e: 'out' },
     { f: SALUTE_AT[1], q: { ...sal, faceUp: (sal.faceUp as number) + 1 }, e: 'io' },
     // swept out and down to his side (quick, a flourish), as his shield arm goes up: the roar
-    { f: 30, q: { ...out, ...ROAR_BODY(S.faceTurn - 16, 0.6) }, e: 'out' },
+    // (out at his side at his chest's height first, the blade level and pointing away: it turns down out there, not across him)
+    { f: 28, q: { ...handPose(SWEEP_MID), ...ROAR_BODY(S.faceTurn - 10, 0.3) }, e: 'io' },
+    { f: 32, q: { ...out, ...ROAR_BODY(S.faceTurn - 16, 0.6) }, e: 'out' },
     { f: 36, q: { ...out, ...ROAR_BODY(S.faceTurn - 22) }, e: 'io' },
     // his head turned slowly across the crowd; a beat pumped (his chest and his arms up a little more), and held
     { f: 46, q: { ...out, ...ROAR_BODY(S.faceTurn + 10) }, e: 'io' },
     { f: 50, q: { ...out, ...ROAR_BODY(S.faceTurn + 14, 1.12), rhz: (out.rhz as number) + 1.2 }, e: 'out' },
     { f: 56, q: { ...out, ...ROAR_BODY(S.faceTurn + 8) }, e: 'io' },
     // back into his guard, the blade turned over in his fist on the way, and snapped back
-    { f: 64, q: { wrist: -64, re: (S.re ?? 0) + 8, rhz: S.rhz + 0.8, faceTurn: S.faceTurn + 4 }, e: 'io' },
-    { f: 69, q: { wrist: 12, rhz: S.rhz + 0.2 }, e: 'in' },
+    { f: 64, q: { wrist: -24, re: (S.re ?? 0) - 4, rhz: S.rhz + 0.8, faceTurn: S.faceTurn + 4 }, e: 'io' },
+    { f: 69, q: { wrist: 4, rhz: S.rhz + 0.2 }, e: 'in' },
     { f: 74, q: { wrist: 0 }, e: 'io' },
     { f: IDLE_LONG, q: {} },
   ];
@@ -244,6 +248,20 @@ export function outCost(v: readonly number[]): number {
   const side = dot(norm(sub(s.handR, s.shoulderR)), norm(add(mul(cl, -0.6), add(mul(cu, -0.7), mul(cf, 0.3)))));
   const clear = bladeNear(fig);
   return 6 * (1 - dot(g.P, aim)) + 4 * Math.max(0, 0.86 - reach) ** 2 + 8 * Math.max(0, 0.9 - side) ** 2 + 60 * Math.max(0, 1.0 - clear) ** 2;
+}
+/** THE SWEEP'S WAY OUT (18 Dec 2026): from the salute the arm swings out to his right side at his chest's height, the blade
+ * pointing out level, away from him, before it drops: so that the blade turns from up to down out at his side, not across him. */
+export function sweepMidCost(v: readonly number[]): number {
+  const fig = figOf(handPose(v));
+  const g = fig.geo;
+  const s = fig.s;
+  const [cf, cl, cu] = s.chest;
+  const aim = norm(add(mul(cl, -0.85), mul(cf, 0.5)));
+  const arm = sub(s.handR, s.shoulderR);
+  const reach = len(arm) / (GLADIATOR_BUILD.upperArm + GLADIATOR_BUILD.foreArm);
+  const side = dot(norm(arm), norm(add(mul(cl, -0.85), add(mul(cu, -0.25), mul(cf, 0.45)))));
+  const clear = bladeNear(fig);
+  return 6 * (1 - dot(g.P, aim)) + 4 * Math.max(0, 0.8 - reach) ** 2 + 8 * Math.max(0, 0.9 - side) ** 2 + 60 * Math.max(0, 1.5 - clear) ** 2;
 }
 /** On the way up: the blade clear of him all the way from his guard to the salute (the path measured at a dozen points). */
 export function viaCost(v: readonly number[]): number {
