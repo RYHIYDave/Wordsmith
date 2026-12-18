@@ -1,3 +1,4 @@
+THE GUNSLINGER'S STANDING, GLIDE AND RUNNING PASS EVERY RULE at aedf7e733
 THE GUNSLINGER PASSES EVERY RULE at 34b7db3dc
 THE GUNSLINGER'S SHOT FAILS at 199a68fd5: 4 faults
 THE TAP PASSES EVERY RULE at a3794d990
@@ -575,3 +576,46 @@ Looked at twice:
   was an open collar over a blue chest and blue arms; it lifts with his arms when he raises them, and from behind it is a little
   fuller than before.
 
+
+## aedf7e733 (standing, the glide and running: the fists by the ruling, the titles)
+
+How I looked: his standing (78), glide (30) and running (14) films made again here from the branch's own spellslinger_idle.ts
+at aedf7e733, both views, three ways: as drawn; with the fists marked; with the fists marked and the wand left out. Set beside
+the same films at 34b7db3dc. Judged on my own crops (spellslinger/aedf/: 34b7db3dc on the left of each pair).
+
+What changed against 34b7db3dc: the fists and wands only. About 130 to 160 px a frame, all round his hands. The smock, body and
+legs are as I passed them.
+
+### The near fist rolled round its wand (Movement 11, held the natural way)
+
+- **The glide (rolled 45) and running (rolled 60), from behind** (walk_back_fist.png, run_back_fist.png): the fist sits on top
+  and the wand's butt hangs below it, the barrel level ahead. That is how a hand holds a pistol: grip down in the palm, barrel
+  forward. It reads as a pistol carried at the ready, not a fist turned to be seen. From in front nothing shows of the roll
+  (walk_front_fist.png). PASS, every frame looked at (the glide 0 to 28 every fourth; running 0 to 13 every second).
+- **Standing, the hold by his hat (rolled 55), 50 to 60:** the wand stands up from his fist beside his hat, as a pistol is held
+  up beside the head (idle_hold_front.png, idle_hold_back.png). PASS.
+
+### Hands by the ruling
+
+Counted on the marked copy, every frame of the three films, both views: no piece of a fist under 3 joined px, and no fist seen as
+two or more pieces. A, C, D as the maker gives them and as seen at eight times.
+- **From behind in the hold (standing 50 to 60):** the right fist shows as a thin hook round the wand's base, 14 px at 50 down to
+  3 at 60 (frames counted from 0). It is one joined patch, on the grip, the rest hidden by his hat and shoulder (hold_fist16.png).
+  Ruling B: PASS.
+- **From behind, standing 31 to 34:** the left fist peeks past his body as one patch of 4 to 6 px, 2 wide (left33.png). One
+  joined patch, the rest hidden by his body. Ruling B: PASS.
+- **The whirl, standing 29 to 47, both views** (idle_whirl_front.png, idle_whirl_back.png): the fists end-on are as small as they
+  look, and each reads as a fist on its wand, not a ball or a dot. PASS.
+
+### The rest
+
+- **The clipping look** on my own crops, both views, the three films (the sheets above, every fourth frame and the changed hands
+  at eight times): the smock lies as cloth over his shoulders, the arms come from under its hem, and nothing passes through
+  anything. PASS.
+- **Skin outside face, neck and hands:** 0 in every frame of the three films (the script's own count, and the painted-by-part
+  look of 34b7db3dc holds: the body's paint is unchanged).
+- **At the game's own size:** he reads at a glance beside the Brawler (titles.png).
+- **Titles in plain words:** "The Spellslinger: standing", "the glide", "The Spellslinger beside the Brawler: standing/running",
+  the frame sheet and the tap's before-and-after picture. No sketch number or working word seen. PASS.
+- **The tap:** none of its files changed in this commit (git's own list of changed files), and the maker gives its frames as
+  byte-identical. I did not make the tap again here.
