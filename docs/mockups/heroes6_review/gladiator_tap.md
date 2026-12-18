@@ -1,4 +1,5 @@
 PASSES EVERY RULE at 98006180f
+THE CLIPPING LOOK FAILS at 98006180f: 1 place
 
 # The Gladiator's first move (TAP, a thrust from behind his shield): the second check (review/heroes6-a)
 
@@ -34,3 +35,27 @@ quick script for him here), so what is measured below is his maker's and is said
 
 Known and allowed (the dispatcher): the straw man drawn faint in the film's front panel only, said under the panel. As the game
 draws it facing you (tap_front.png), the straw man stands before him and hides most of the blow at f10 to f13.
+
+## The clipping look at 98006180f (Heroes 6, by my own eye on my own 8x crops)
+
+At the dispatcher's word of 15:29 Eastern, after the owner found clipping the makers' measures and I had passed: every place cloth
+or armour meets his body or one part crosses another, at the key frames and every frame of the strike, each painted side alone.
+Crops cut by me from the every-frame sheets (each three-times frame brought back to the game's pixels, then eight times), saved in
+gladiator_tap/clipping/: front_0.png and front_1.png (from in front, the film's faint-straw frames, f0, 5, 9, 10, 11, 12, 13, 15,
+17, 21, 28, 36), back_0.png and back_1.png (from behind, the same frames), back_torso_x14.png (his back at fourteen times, f0, 5, 28).
+
+| Place | From in front | From behind |
+| --- | --- | --- |
+| Helm and crest against head and shoulders | PASS | PASS (the crest's fan sits behind the helm, clear of the shoulders) |
+| Sword arm leaving the shoulder (manica) | PASS | **FAIL** (below) |
+| Sword hand and gladius against belly, loincloth and thighs (wind-up, wrist roll, finish) | PASS: the blade lies in front of him, not through him | PASS |
+| Sword arm and blade at the strike, f10 to f13 (the smear allowed across him) | PASS | PASS (the arm out level from the shoulder) |
+| Shield arm and shield against chest and chin | PASS: the shield before him, his arm hidden behind it | PASS: hidden by his body |
+| Belt and loincloth against the thighs; hem in the lunge | PASS | PASS |
+| Knees and greaves; feet | PASS | PASS |
+
+1. **From behind, a brown armoured shape lies across the middle of his back** (Heroes 6, questions 1 and 3). In the wind-up and
+   the finish (f0, f5, f9, f17, f21, f28, f36 looked at) a layered brown leather piece, coloured and banded like the manica on his
+   sword arm, runs from his right shoulder blade down and across his back toward his left hip, while the sword hand itself is at
+   his right side. Either his arm is drawn through his back, or armour sits on his back where nothing is worn; either way it is
+   not a body under cloth. Doubtful, so counted. Close-ups: gladiator_tap/clipping/back_torso_x14.png, back_0.png, back_1.png.
