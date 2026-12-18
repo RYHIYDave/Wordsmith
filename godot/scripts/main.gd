@@ -5765,6 +5765,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE SPELLSLINGER'S KIT: --only=spellslinger, with --spellslinger=1 --cls=spellslinger and without: check_spellslinger.gd)
+	if _arg("only") == "spellslingerpics":
+		await load("res://scripts/check_spellslinger_pics.gd").new().pics(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "spellslinger":
 		await load("res://scripts/check_spellslinger.gd").new().run(self, hero, preload("res://scripts/heroes/spellslinger_class.gd").on)
 		get_tree().quit()
