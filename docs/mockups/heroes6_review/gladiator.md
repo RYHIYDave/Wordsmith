@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**FAILS at c8e6fa51: 6 faults**
+**FAILS at b5323724: 3 faults** (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -73,3 +73,34 @@ Close-up: `gladiator/run_sword_waggle.png` (frames 0, 3, 6, 9, 12, 15).
 ball (the pommel) and the crossguard. No fingers or thumb read, at any frame where it is seen side-on. Movement 10
 asks for a palm, curled fingers and a thumb over the grip.
 Close-up: `gladiator/idle_hand_no_fingers.png` (frames 28, 57, 59).
+
+## b5323724 (the maker's mend, `design/heroes6-gladiator-arms`, steps 1–3: ae906f35, 77d64f62, b5323724)
+
+I painted every frame again with his film tool at this commit (standing 90, running 18, front and back). I looked at
+every frame of the standing film from the front at 3×, the doubtful frames at 5× to 10×, and measured the run's blade.
+
+- **Fault 3 (the arm held straight out with the sword hanging down): MENDED.** From frame 29 the arm hangs out and
+  down at his side, the blade going on along the line of the forearm. No right-angle wrist.
+  Close-up: `gladiator/b5323724_idle_arm_and_shield_mended.png` (frames 35, 45, 58).
+- **Fault 4 (the shield a disc stuck on his fist): MENDED.** The shield now turns with his forearm, seen at a slant in
+  most of the standing film, and the forearm shows behind it (same close-up). His maker's check: the shield nearest
+  him 1.96 (was 1.08).
+- **Fault 5 (the sword waggles in the run): MENDED.** Measured again the same way: the blade's angle on screen now
+  stays between 22.6° and 30.6° (it was 18.7° to 32.7°). His maker's own figure: at most 6.8° off its mean direction
+  (was 29.6°).
+  Close-up: `gladiator/b5323724_run_sword_steady.png` (frames 0, 3, 6, 9, 12, 15).
+- **Fault 2 (the arm snaps out of the salute): STILL FAILS.** Frames 25 to 28: the blade upright before his face
+  (25), then the arm flung out at his hip with the blade level (27), then fully out with the blade turned down (28).
+  It goes in three frames, still a jump. His maker's own check now reads "the join moves no more than the frames do …
+  mean 1.23, most 17.27": the largest single step is bigger than before (15.52). The pixels agree: the largest
+  frame-to-frame changes are at 26→27 (1,347) and 58→61 (1,455, 1,408, 1,351), against a mean of 435.
+  Close-up: `gladiator/b5323724_idle_snap_25_to_28.png`.
+- **Fault 1 (the salute's arm a stiff bar across his chest): STILL FAILS, on the look.** The maker mended its cause, a
+  roll of 150–160° at the shoulder, and kept the salute on purpose ("forearm across the chest"). Frames 16–25 still
+  show a straight log across his chest at shoulder height with no elbow seen (frame 25 in the same close-up). I count
+  it because it reads the same as before. If the owner approves the salute as a pose, this one falls away.
+- **Fault 6 (the sword hand a lump): STILL FAILS.** At 10×, the fist is still a tan block between the pommel's white
+  knob and the crossguard, with no fingers or thumb. In frame 28 the hand and the foreshortened blade make a pale
+  scribble.
+  Close-up: `gladiator/b5323724_idle_hand.png` (frames 28, 29, 57).
+- **Nothing new broke** that I found. All his own checks pass at this commit.
