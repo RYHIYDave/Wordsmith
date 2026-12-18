@@ -526,7 +526,7 @@ function haftRest(look: QueenLook): { below: number; above: number } {
 }
 
 /** (for the checks) The solids of the last picture of her sculpted, in her own space (before she is turned). */
-export const QUEEN_LAST: { prims: readonly Prim[] } = { prims: [] };
+export const QUEEN_LAST: { prims: readonly Prim[]; s?: ReturnType<typeof solve> } = { prims: [] };
 
 export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Posed, idle: QueenIdle = {}): Drawn {
   const B = queenBody(look);
@@ -1372,6 +1372,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
 
   // (for the checks: what she was sculpted of, as she was posed: dev/necromancer_idle.ts's turn and its measures)
   QUEEN_LAST.prims = sc.prims;
+  QUEEN_LAST.s = s;
   // DRAWN: the soul in her palm painted with her, hidden where her own fingers are nearer than it
   let soulNear = Infinity;
   return draw(sc, pv, CANVAS3.ax, CANVAS3.ay, CANVAS3, (st) => {

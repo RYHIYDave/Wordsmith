@@ -110,9 +110,16 @@ def paste(p, im, x, y):
 
 
 def shadow(p, x, y, rx, ry, a=110):
-    s = Image.new("RGBA", p.size, (0, 0, 0, 0))
-    ImageDraw.Draw(s).ellipse([x - rx, y - ry, x + rx, y + ry], fill=(0, 0, 0, a))
-    p.alpha_composite(s)
+    """A soft dark oval under her (the rulebook's Pixels 7: soft, never hard-edged): darkest in its middle, fading to nothing at
+    its edge, as the game's own shadow (render.ts SHADOW, a soft oval)."""
+    w, h = p.size
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.sqrt(((xx - x) / max(rx, 1)) ** 2 + ((yy - y) / max(ry, 1)) ** 2)
+    k = np.clip(1.0 - d, 0.0, 1.0)
+    al = (a * (k * k * (3 - 2 * k))).astype(np.uint8)
+    s = np.zeros((h, w, 4), np.uint8)
+    s[..., 3] = al
+    p.alpha_composite(Image.fromarray(s, "RGBA"))
 
 
 # ---------------------------------------------------------------------------------------------

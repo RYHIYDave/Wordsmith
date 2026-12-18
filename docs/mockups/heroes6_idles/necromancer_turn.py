@@ -7,6 +7,9 @@
 sheet: her eight sides standing and gliding, enlarged three times, in the order she turns (front, toward the camera, down-left,
        side-on left, up-left, away, up-right, side-on right), each side's name under it; and the game's own four as it shows a
        hero with two painted views (front, its mirror, back, its mirror).
+    python3 docs/mockups/heroes6_idles/necromancer_turn.py frames <raw> <name pattern, %d> <n> <out.png> "<title>"
+
+frames: every picture of a film on one sheet, x3, numbered.
 film:  <outdir>/necromancer_turn.gif, her turning slowly on the spot, enlarged three times, and beside it at the game's size on
        floor 1's tiles, doubled so it can be seen, and as it is.
 """
@@ -125,8 +128,33 @@ def film(raw, dst, title):
     print(os.path.join(dst, "necromancer_turn.gif"), len(frames))
 
 
+def frames(raw, prefix, n, dst, title, cols=10):
+    """EVERY picture of a film on one sheet, enlarged three times, each numbered (the owner's “Check everything against the art and
+    animation rules”: every frame looked at, eyes first)."""
+    cw, ch = CROP[2] - CROP[0], CROP[3] - CROP[1]
+    rows = (n + cols - 1) // cols
+    pad, head = 10, 40
+    W = pad + cols * (cw * K + pad)
+    H = head + rows * (ch * K + 22)
+    S = Image.new("RGBA", (W, H), BG)
+    d = ImageDraw.Draw(S)
+    d.text((pad, 10), title + "  (mock-up; every picture, x3)", font=font(18, True), fill=INK)
+    for i in range(n):
+        f = Image.open(os.path.join(raw, prefix % i)).convert("RGBA")
+        v = Image.new("RGBA", (cw, ch), PANEL)
+        v.alpha_composite(f.crop(CROP))
+        x = pad + (i % cols) * (cw * K + pad)
+        y = head + (i // cols) * (ch * K + 22)
+        S.alpha_composite(v.resize((cw * K, ch * K), Image.NEAREST), (x, y))
+        d.text((x + 4, y + ch * K + 3), "%d / %d" % (i + 1, n), font=font(12), fill=DIM)
+    S.convert("RGB").save(dst, optimize=True)
+    print(dst, S.size)
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "sheet":
+    if sys.argv[1] == "frames":
+        frames(sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5], sys.argv[6])
+    elif sys.argv[1] == "sheet":
         sheet(sys.argv[2], sys.argv[3], sys.argv[4], len(sys.argv) < 6 or sys.argv[5] != "nomirrors")
     else:
         film(sys.argv[2], sys.argv[3], sys.argv[4])

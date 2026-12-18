@@ -35,7 +35,8 @@ Nothing else about her changes: her body, face, crown, gown, colours, soul flame
 - `necromancer_turn_before.png`: her eight sides as she was, standing and gliding, and the game's four (two painted, two mirrored).
 - `necromancer_turn_after.png`: her eight sides, one hold.
 - `necromancer_turn_before.gif` and `necromancer_turn_after.gif`: a whole turn on the spot in 8 seconds, ×3 and on floor 1 at the game's size.
-- `necromancer_idle_frames.png`, `necromancer_walk_frames.png`, `necromancer_idle.gif`, `necromancer_walk.gif`: her standing and gliding, from in front and from behind, as before, with one hold.
+- `necromancer_idle_frames.png`, `necromancer_walk_frames.png`, `necromancer_idle.gif`, `necromancer_walk.gif`, `necromancer_idle_game.gif`, `necromancer_walk_game.gif`: her standing and gliding, from in front and from behind, as before, with one hold (the last two at the game's size beside the Brawler).
+- `CHECKS.md`: every film against the art rulebook, rule by rule; the sheets of every picture (`necromancer_every_*.png`).
 
 ## Not done
 
