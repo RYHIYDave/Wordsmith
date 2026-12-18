@@ -1,4 +1,6 @@
-THE TAP FAILS at fcf9de2fe: 1 fault (from behind, frame 3: the right fist shows as two separate pieces)
+THE TAP PASSES EVERY RULE at fcf9de2fe
+
+Ruling recorded (dispatcher, 12:12 Eastern): a fist split only by the grip of the thing it holds is ONE fist; so from behind, frame 3, the right fist (a piece above the grip, the block below it) is not a fault. Nothing else in the tap fails. Not blocking the tap, as noted below: faults 6 and 7 (from behind the wands do not read; one wand only) stay as notes for his eight sides, and standing, the glide and the run keep their old too-big fists (fault 5 there).
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -397,3 +399,9 @@ crease tones) inside that place gathered into joined pieces (touching at a side 
 
 So the tap fails one point in one frame: from behind, frame 3, the right fist in two pieces. Faults 6 and 7 stay as notes for
 his eight sides; standing, glide and run keep their old too-big fists (fault 5 there), which do not block the tap.
+
+### fcf9de2fe: the dispatcher's ruling on frame 3 from behind
+
+The dark row splitting the right fist from behind at frame 3 is the wand's own grip passing through the fist: the thumb's side of
+the hand above it, the curled fingers below it. By the dispatcher's added clause (a fist split only by the grip of the thing it
+holds is one fist), it passes. With that, nothing in the tap fails: THE TAP PASSES EVERY RULE at fcf9de2fe.
