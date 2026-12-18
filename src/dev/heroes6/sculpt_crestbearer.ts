@@ -358,6 +358,48 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   const B = buildOf(look.tall, look.head, look.shape);
   const q: Posed = { ...standing(B), ...bones } as Posed;
   const s = solve(B, q);
+  // (HIS SWORD ELBOW KEPT OUT OF HIS BACK, 18 Dec 2026, the second checker's look from behind: "Either his arm is drawn through
+  // his back, or armour sits on his back where nothing is worn". Where his right elbow lies behind him nearer his spine than
+  // his flank, the upper arm and its sleeve lay pressed into his back and showed across it. So there, the elbow is swung out
+  // about the line from shoulder to hand, to his side, as a real elbow goes: the hand, the blade and the bones' lengths are
+  // just as they were, and every pose whose elbow is already clear is untouched. His pick only.)
+  // (the fist and the blade keep their aim from the forearm's line as posed: the mend moves the arm, never the sword)
+  const elbowRAim: V3 = s.elbowR;
+  if (look.id === 'gladiator') {
+    const sp = lerp3(s.waist, s.neck, 0.5);
+    const [sf, sl] = s.upper;
+    const side = (e: V3): number => -dot(sub(e, sp), sl);
+    const behind = (e: V3): boolean => dot(sub(e, sp), sf) < 0;
+    // (the elbow brought to his flank, no further behind him than BACK, and out to his side at least FLANK)
+    const FLANK = 9.6;
+    const BACK = -1.5;
+    // (and never bent its wrong way: the forearm never folds back behind the line of the upper arm, as the film's check asks)
+    const bendsRight = (e: V3): boolean => {
+      const ua = norm(sub(e, s.shoulderR));
+      const fa = norm(sub(s.handR, e));
+      const fold = sub(fa, mul(ua, dot(fa, ua)));
+      return len(cross(ua, fa)) <= 0.08 || dot(norm(fold), s.chest[0]) >= -0.5;
+    };
+    const ok = (e: V3): boolean => dot(sub(e, sp), sf) >= BACK && side(e) >= FLANK && bendsRight(e);
+    if (behind(s.elbowR) && dot(sub(s.elbowR, sp), sf) < BACK) {
+      const k = norm(sub(s.handR, s.shoulderR));
+      const turned = (deg: number): V3 => add(s.shoulderR, turnAbout(sub(s.elbowR, s.shoulderR), k, deg));
+      let best = s.elbowR;
+      for (let d = 1; d <= 90; d++) {
+        const a = turned(d);
+        const b = turned(-d);
+        if (ok(a)) {
+          best = a;
+          break;
+        }
+        if (ok(b)) {
+          best = b;
+          break;
+        }
+      }
+      (s as { elbowR: V3 }).elbowR = best;
+    }
+  }
   const sc = new Sculpt();
   sc.spin = turn;
   const [f, l, u] = s.upper;
@@ -773,7 +815,7 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   });
   /** A fist round a grip that runs along `grip` through its middle; `d` down the hand, from the wrist to the knuckles. */
   const fist = (side: 'L' | 'R', grip: V3): { centre: V3; d: V3; top: V3; inw: V3 } => {
-    const el = side === 'L' ? s.elbowL : s.elbowR;
+    const el = side === 'L' ? s.elbowL : elbowRAim;
     const ha = side === 'L' ? s.handL : s.handR;
     const d = norm(sub(ha, el));
     const top = norm(sub(grip, mul(d, dot(grip, d))), u);
@@ -810,7 +852,7 @@ export function sculptCrestbearer(look: CrestLook, turn = 0, bones: Partial<Bone
   // ---- THE SWORD ----
   const AIM = look.glad ? GLADIUS_AIM : SWORD_AIM;
   const aim0 = norm(add(mul(norm([s.hips[0][0], s.hips[0][1], 0]), AIM[0]), add(mul(norm([s.hips[1][0], s.hips[1][1], 0]), AIM[1]), mul(UP, AIM[2]))));
-  const aimW = more.wrist ? turnAbout(aim0, norm(sub(s.handR, s.elbowR)), more.wrist) : aim0;
+  const aimW = more.wrist ? turnAbout(aim0, norm(sub(s.handR, elbowRAim)), more.wrist) : aim0;
   const RF = fist('R', aimW);
   const cockA = ((more.cock ?? 0) * Math.PI) / 180;
   const P = more.cock ? norm(add(mul(RF.top, Math.cos(cockA)), mul(RF.d, Math.sin(cockA)))) : RF.top;
