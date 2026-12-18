@@ -1711,8 +1711,14 @@ function idleAt(t: number): Moment {
   const sway: V3 = [(-4.2 - flut) * gust * T - 0.5 * T * Math.sin(W - 0.9), (2.6 + flut) * gust * T + 1.5 * T * Math.sin(W - 0.9), (6.4 + 1.4 * flut) * gust * T];
   // the runes round each muzzle wheel steadily, a fifth of a turn a breath; faster as he whirls
   const orbit = ((2 * Math.PI) / 5) * 2 * (t / IDLE_LONG) + 2 * Math.PI * 1 * rise(t, SPIN.b, SPIN.c);
+  // THE NEAR FIST ROLLED ROUND ITS WAND, 15 degrees from the draw through the whirl, then 55 the other way as the wand is
+  // snapped up by his hat (muzzle to the sky, the grip turned round the barrel), until it is laid back in the cross: seen
+  // from behind, the bone barrel no longer lies across the fist's middle (it cut the fist into two or three patches, ruling
+  // B, 18 Dec), and in the hold the fist and its thumb are no longer seen lengthways, 8 pixels long (ruling A: none over 7);
+  // the wand's own way is not changed
+  const holdRoll = 15 * (rise(t, SPIN.a, SPIN.b) - rise(t, SPIN.e, SPIN.f)) - 70 * (rise(t, SPIN.c, SPIN.d) - rise(t, SPIN.e, SPIN.f));
   return {
-    pose, aimL, aimR, sway, orbit, capR,
+    pose, aimL, aimR, sway, orbit, capR, rollR: holdRoll,
     fx: (c, at) => {
       // the arc of light behind the whirling muzzle: where its tip was over the last frame and a half
       if (spinPhi !== null) {
@@ -1890,8 +1896,10 @@ function walkAt(t: number): Moment {
   // (the left wrist turned a little in from what it was, so that facing you its fist shows its broad side: the ruling on hands)
   // HIS COAT FLOWS ROUND HIM: back off him as he goes, swung after his hips a beat behind, kicked out by his legs (legPush)
   const sw: V3 = [-1.8 * T - 0.6 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.4 * T * Math.cos(W - 2 * Math.PI * mid - 1.2), 0.8 * T + 0.4 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
+  // (the near fist rolled 45 degrees on its wand, its grip turned out: from behind, the fist is seen across its knuckles and
+  // not only along its narrow side, 4 by 5 or more in every frame, ruling A, 18 Dec)
   return {
-    pose, aimL: ready(1, sweep), aimR: ready(-1, -sweep), sway: sw, orbit: ((2 * Math.PI) / 5) * ph,
+    pose, aimL: ready(1, sweep), aimR: ready(-1, -sweep), sway: sw, orbit: ((2 * Math.PI) / 5) * ph, rollR: -45,
     fx: (c) => {
       // HIS SPURS STRIKE CYAN SPARKS as each heel is lowered onto the floor, kicked up and back off the rowel
       const { s } = c.w;
@@ -1992,8 +2000,10 @@ function runAt(t: number): Moment {
   const sw: V3 = [-7.6 * T - 0.8 * T * fl, -1.8 * T * Math.cos(W - 1.3), 3.0 * T + 0.6 * T * fl];
   const aimL = ready(1);
   const aimR = ready(-1);
+  // (the near fist rolled 60 degrees on its wand, its grip turned out: from behind, the fist is seen across its knuckles and
+  // not only along its narrow side, 4 by 5 or more in every frame, ruling A, 18 Dec)
   return {
-    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * 2 * ph,
+    pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * 2 * ph, rollR: -60,
     fx: (c) => {
       // THE MUZZLES STREAM CYAN: where each tip was a moment ago, hanging in the air he has left behind (the floor's way
       // back, as fast as he goes), thinning out
@@ -3113,6 +3123,8 @@ function fallAt(t: number): Moment {
  * one joined patch of at least 3 pixels, or nothing. The frame is drawn again with each fist in a colour of its own, to
  * find where each fist shows. Each piece of a fist under 3 joined pixels is then painted as what lies next to it that is not
  * fist (the wand, the cuff or the coat that covers the rest). Counted in LOOSE: what was painted over, per frame.
+ * Every film has it (standing, the glide and running too since 18 Dec: standing showed lone 1-2 px flecks of a fist in 35
+ * frame-views); the tap's frames are the same as before, pixel for pixel.
  */
 const LOOSE: number[] = [];
 function noLooseFist(d: Drawn, m: Moment): void {
@@ -3288,7 +3300,7 @@ function main(): void {
         VIEW = view;
         WRISTS.length = 0;
         const f = duelist(at(t));
-        if (name === 'tap' && !process.env.FIST_TEST) noLooseFist(f.d, at(t));
+        if (!process.env.FIST_TEST) noLooseFist(f.d, at(t));
         writeFileSync(`${out}/${name}_${view}_${i}.raw`, Buffer.from(f.d.px.d.buffer));
         if (name === 'tap') writeFileSync(`${out}/${name}_target_${view}_${i}.raw`, Buffer.from(strawMan(t).px.d.buffer));
         row[view] = glowOf(f.d, f.glows);
@@ -3313,7 +3325,8 @@ function main(): void {
         console.log('rest line, frame', i + 1, 'left', line(sk.handL, sk.elbowL).toFixed(1), 'right', line(sk.handR, sk.elbowR).toFixed(1), 'degrees off');
       }
     }
-    if (name === 'tap') console.log(name, 'loose fist pixels painted over, frames with any:', LOOSE.filter((x) => x > 0).length, 'of', LOOSE.length, 'pixels:', LOOSE.reduce((p, q) => p + q, 0));
+    console.log(name, 'loose fist pixels painted over, frames with any:', LOOSE.filter((x) => x > 0).length, 'of', LOOSE.length, 'pixels:', LOOSE.reduce((p, q) => p + q, 0));
+    LOOSE.length = 0;
     meta[name] = picks ? { n, frames, carry, grip, picks } : { n, frames, carry, grip };
   };
   if (what.includes('idle')) film('idle', Math.round(IDLE_LONG / FR), idleAt);

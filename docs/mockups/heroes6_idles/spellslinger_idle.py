@@ -1,4 +1,4 @@
-"""THE SPELLSLINGER STANDING, WALKING AND RUNNING (25-05): the films. PICTURES ONLY.
+"""THE SPELLSLINGER STANDING, WALKING AND RUNNING: the films. PICTURES ONLY.
 
 spellslinger_idle.ts draws every frame (front and back) and the Brawler as the game shows him; this lays them out:
     spellslinger_idle.gif        standing, facing you and from behind, four times over
@@ -227,17 +227,17 @@ def main():
         return frames
 
     if "idle" in meta:
-        fr = views_film("idle", "SPELLSLINGER 25-05: STANDING", "a dancer coiled at rest, his weight flowing; 2.6 s round, 30 frames a second")
+        fr = views_film("idle", "The Spellslinger: standing", "a dancer coiled at rest, his weight flowing; 2.6 s round, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_idle.gif"))
         # (5.2 s: the Brawler's stand once round, his twice, so that both join where the film goes round)
-        save_gif(game_film("idle", "idle", "SPELLSLINGER BY THE BRAWLER: STANDING", n=156), os.path.join(dest, "spellslinger_idle_game.gif"))
+        save_gif(game_film("idle", "idle", "The Spellslinger beside the Brawler: standing", n=156), os.path.join(dest, "spellslinger_idle_game.gif"))
         # eight frames, front over back, three times over, each with its number
         picks = [0, 20, 30, 36, 39, 48, 54, 66]
         S = 3
         bw, bh = (box[2] - box[0]) * S, (box[3] - box[1]) * S
         strip = Image.new("RGBA", (len(picks) * (bw + 8) + 12, 2 * bh + 80), BG)
         d = ImageDraw.Draw(strip)
-        d.text((12, 8), "SPELLSLINGER 25-05 STANDING: eight of its 78 frames (frame number, seconds)", font=sm, fill=TEXT)
+        d.text((12, 8), "The Spellslinger, standing: eight of its 78 frames (frame number, seconds)", font=sm, fill=TEXT)
         for k, i in enumerate(picks):
             for r, view in enumerate(["front", "back"]):
                 panel = Image.new("RGBA", (W, H), BG)
@@ -248,17 +248,17 @@ def main():
         strip.convert("RGB").save(os.path.join(dest, "spellslinger_idle_frames.png"))
     run_carry = meta["run"]["carry"] if "run" in meta else 180.2
     if "walk" in meta:
-        fr = views_film("walk", "SPELLSLINGER 25-05: THE GLIDE", "a gunslinger's glide, toe first, two steps in 1.0 s, 30 frames a second")
+        fr = views_film("walk", "The Spellslinger: the glide", "a gunslinger's glide, toe first, two steps in 1.0 s, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_walk.gif"))
         # two seconds: the Brawler's run five times round, the glide twice
-        save_gif(game_film("walk", "run", "SPELLSLINGER BY THE BRAWLER: GLIDING", n=60, lanes=(run_carry, meta["walk"]["carry"]),
+        save_gif(game_film("walk", "run", "The Spellslinger beside the Brawler: the glide", n=60, lanes=(run_carry, meta["walk"]["carry"]),
                            sub="game size, shown 3x; each floor at its own hero's pace"),
                  os.path.join(dest, "spellslinger_walk_game.gif"))
     if "run" in meta:
-        fr = views_film("run", "SPELLSLINGER 25-05: RUNNING", "skimming low, two steps in 0.47 s at 4.6 tiles a second, 30 frames a second")
+        fr = views_film("run", "The Spellslinger: running", "skimming low, two steps in 0.47 s at 4.6 tiles a second, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_run.gif"))
         # 2.8 seconds: the Brawler's run seven times round, his six
-        save_gif(game_film("run", "run", "SPELLSLINGER BY THE BRAWLER: RUNNING", n=84, lanes=(run_carry, run_carry),
+        save_gif(game_film("run", "run", "The Spellslinger beside the Brawler: running", n=84, lanes=(run_carry, run_carry),
                            sub="game size and speed (4.6 tiles/s), shown 3x"),
                  os.path.join(dest, "spellslinger_run_game.gif"))
     def sheet(kind, title, picks, path, box=mbox):
@@ -288,16 +288,16 @@ def main():
         n = meta[kind]["n"]
         bx = tbox if kind == "tap" else mbox
         # (his words, not our sketch number: he does not know it)
-        name = "The Spellslinger: TAP, a spell-shot from each wand in turn" if kind == "tap" else "SPELLSLINGER 25-05: " + title
+        name = "The Spellslinger: TAP, a spell-shot from each wand in turn" if kind == "tap" else "The Spellslinger: " + title
         save_gif(views_film(kind, name, sub, box=bx), os.path.join(dest, "spellslinger_%s.gif" % kind))
-        gname = "The Spellslinger: TAP" if kind == "tap" else "SPELLSLINGER: " + title.split(":")[0]
+        gname = "The Spellslinger: TAP" if kind == "tap" else "The Spellslinger: " + title.split(":")[0]
         gsub = "the game's size on floor 1, shown 3x; the Brawler on the left" if kind == "tap" else "game size on floor 1, shown 3x; the Brawler on the left"
         save_gif(game_film(kind, "idle", gname, n=n, low=18, wide=50 if kind == "tap" else 0, sub=gsub),
                  os.path.join(dest, "spellslinger_%s_game.gif" % kind))
         picks = sorted(set(int(round(x)) for x in np.linspace(0, n - 1, 8)))
         if "picks" in meta[kind]:
             picks = meta[kind]["picks"]
-        sheet(kind, ("The Spellslinger, TAP (the snap shot): eight of its %d frames (frame number, seconds)" % n) if kind == "tap" else "SPELLSLINGER 25-05 %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind), box=bx)
+        sheet(kind, ("The Spellslinger, TAP (the snap shot): eight of its %d frames (frame number, seconds)" % n) if kind == "tap" else "The Spellslinger, %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind), box=bx)
         clips = [c for f in meta[kind]["frames"] for c in (f.get("clips") or [])]
         print(kind, "frames", n, "grip", meta[kind]["grip"], "clips", (max(clips, key=lambda c: c[1]) if clips else "none"), len(clips))
     print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler", "tap", "reload", "fan", "roll", "hit", "fall")))

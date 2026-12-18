@@ -1,4 +1,4 @@
-# The Spellslinger (25-05): every film checked against the art rulebook
+# The Spellslinger: every film checked against the art rulebook
 
 18 Dec 2026, branch `design/heroes6-moves-spellslinger`. **Second pass, after the dispatcher's word of 10:57:**
 - The tap is made again as a revolver's shot.
@@ -6,6 +6,99 @@
 
 Films checked: **standing** (78 frames), **the glide** (walking, 30), **running** (14) and **the TAP** (47, two shots, left
 then right). The reload, fan, roll, being hit and falling stay out of the folder: one move first.
+
+## Standing, the glide and running: the hands by the ruling, the clipping look on every frame, plain titles (18 Dec, evening)
+
+**In short.** Hands by the ruling A to D: standing **PASS**, the glide **PASS**, running **PASS** (each mended today, below).
+The clipping look on every frame, both views, at 8x: 244 frame-views, 488 places, 488 pass. No sketch number or working word
+in any title he sees. The tap is unchanged, pixel for pixel. Frames here are counted from 1, as on the `review_*.png` sheets.
+
+### The hands, measured on the films as they are now
+
+How: each fist drawn alone in a colour of its own, every frame, both views; for the size, the wand left out of the picture
+(`FIST_TEST=2`, as for the tap); a fist counts as seen whole where it shows at least 55 in 100 of the most it shows in that
+view; sizes are the art's own pixels (his face is 7 to 8 across). For what shows past the wand and his body, the same with the
+wand in (`FIST_TEST=1`).
+
+| Film | View | Left fist | Right fist |
+| --- | --- | --- | --- |
+| Standing | facing you | whole in 33 of 78: smallest 4 by 5 (frame 37), biggest 7 by 5 (45); otherwise under the right forearm | whole in 75 of 78: smallest 4 by 5 (1), biggest 7 by 6 (63) |
+| Standing | from behind | never whole: behind his body, at most 6 pixels of it show | whole in 24 of 78: smallest 4 by 5 (40), biggest 7 by 7 (58) |
+| The glide | facing you | whole in all 30: smallest 4 by 6 (3), biggest 7 by 5 (30) | whole in all 30: smallest 4 by 6 (2), biggest 7 by 5 (16) |
+| The glide | from behind | hidden behind him in all 30 | whole in all 30: smallest 4 by 5 (1), biggest 6 by 5 (28) |
+| Running | facing you | whole in 9 of 14: smallest 4 by 6 (9), biggest 7 by 5 (11); otherwise part-covered as it swings past his hip | whole in all 14: smallest 4 by 5 (6), biggest 7 by 5 (5) |
+| Running | from behind | hidden in 13; in frame 2 one pixel, painted over (B) | whole in all 14: smallest 4 by 5 (5), biggest 6 by 5 (14) |
+
+- **A, how big: PASS, PASS, PASS.** Every whole fist is at least 4 by 5 and none is over 7 or wider than his face.
+  End-on fists, not counted for size, by the ruling (a fist seen end-on is as small as it truly looks): the whirl, standing
+  facing you frames 31 (5 by 3) and 32 (4 by 4), and from behind frame 45 (4 by 4). By eye at 8x each is **one joined
+  block with its lit finger rows, not a ball**.
+- **B, part-covered hands: PASS, PASS, PASS.** No piece of a fist under 3 joined pixels, and no fist seen as two or more
+  patches, in any frame or view.
+- **C, the marks: PASS, PASS, PASS**, by eye at 8x: the lit knuckle or finger rows and the dark crease, the thumb a tone
+  lighter, the skin apart from the bone grip, the coat's cuff at the wrist. Standing, frame 1, the right fist is in its own
+  shade under the far forearm: its crease and cuff still read.
+- **D, the grip in and out: PASS, PASS, PASS.** Where a fist is seen from its side, the grip shows above it and the butt
+  below.
+- Close-ups: `hands_8x_stand_glide_run.png`, 22 of them, each with the frame, the fist marked beside it, and one PASS line:
+  the smallest whole fists, the end-on whirl, the part-covered fists and the frames that were mended.
+
+**What was wrong this morning, and is mended** (the tap's frames are the same as before, pixel for pixel):
+1. **Lone flecks of a fist (B).** Standing showed one or two loose pixels of a fist in 35 frame-views (the left fist
+   tucked under the right forearm, facing you, and both fists from behind). Every film now has the tap's mend
+   (`noLooseFist`): each piece of a fist under 3 joined pixels is painted as what covers the rest. Painted over: standing 72
+   pixels in 48 of 156 frame-views, the glide 13 in 7 of 60, running 9 in 6 of 28.
+2. **The fist cut in two by the wand (B), and 8 long (A), standing.** From behind, in the whirl and the hold by his hat,
+   the bone barrel lay across the right fist and cut it into two or three patches (frames 43, 50, 55, 56, 57, 60). In the
+   hold, the fist and its thumb were seen lengthways, 8 pixels long (facing you 57 and 59, from behind 50, 55 and 56). Now
+   the fist is rolled round its wand, 15 degrees from the draw through the whirl, then 55 the other way in the hold, where
+   the muzzle points at the sky. The wand's own way is not changed. Tried and measured first: rolls from -55 to +65 in the
+   hold; this is the only one with no fist over 7, none cut in two and none hidden, in both views.
+3. **Too small from behind (A), the glide and running.** From behind, the right fist was seen along its narrow side, 3 by 5
+   or 4 by 4 in 7 frames of the glide and 8 of running. Now it is rolled on its wand, its grip turned out: 45 degrees in the
+   glide, 60 running. Turning the muzzle out instead (3 amounts tried) did not mend it.
+
+**Not sure of:**
+- **The rolls tilt the wand in his fist.** In the glide (45 degrees) and running (60) the grip is turned out, a revolver
+  canted. By my eye at 8x from behind, the butt now hangs below the fist as a pistol's grip does. Facing you, little
+  changes. Whether a cant that large is "held the natural way" (Movement 11) is for another pair of eyes:
+  `hands_8x_stand_glide_run.png`, the glide frames 1 and 6 and running frames 3 and 5 say "was".
+- **From behind, in the hold by his hat** (standing frames 50 to 60), what shows of the right fist past the wand is a thin
+  hook of 5 to 12 pixels round the wand's base. It passes the measure for B (one joined patch) but reads thin.
+- **From behind, the left fist peeks past his body** as a patch of 2 by 2 in some standing frames (frame 33). It passes the
+  measure for B (at least 3 joined pixels) but reads as a dot.
+
+### The clipping look, every frame (`clipping_8x_standing.png`, `clipping_8x_glide.png`, `clipping_8x_running.png`)
+
+Every frame, facing you and from behind, at 8x, from the hat's brim to below the holsters. Each is judged in the same two
+places as the tap, with the same three questions.
+
+| Film | Frames x views | Places | Pass |
+| --- | --- | --- | --- |
+| Standing | 78 x 2 | 312 | 312 |
+| The glide | 30 x 2 | 120 | 120 |
+| Running | 14 x 2 | 56 | 56 |
+| **All three** | **244** | **488** | **488** |
+
+- Measured as well, every frame: 0 clips; 0 skin outside face, neck and hands; 0 half, pink, gold or black pixels.
+- Looked at twice: **standing, facing you, frames 50 to 60, his raised right arm.** The upper arm lies in front of the
+  smock, the elbow toward you, the smock's edge behind it. It is the same as before today's change. From behind, the same
+  frames show the smock over that shoulder. Pass.
+- The older `clipping_8x.png` (the tap's every frame, and key frames of the other three) is made again from these films.
+  Its tap tiles are unchanged; its frames are counted from 0.
+
+### The titles he sees
+
+Every film, game-size film, frame sheet and caption was gone through: standing, the glide, running and the tap.
+- The films and game-size films of standing, the glide and running were titled "SPELLSLINGER 25-05: ...". They are now
+  "The Spellslinger: standing", "The Spellslinger: the glide" and "The Spellslinger: running", and "The Spellslinger beside
+  the Brawler: ..." at the game's size. The standing frame sheet is titled the same way.
+- One picture's title carried a commit number: `tap_before_after_forearm.png`. Retitled in plain words; the picture under
+  it is not touched.
+- The tap's films and sheet already said "The Spellslinger: TAP ...": not remade. Made again from the same frames as a test,
+  they came out byte for byte the same.
+- Remade, as their titles (and fists) changed: the gifs, game-size gifs and frame sheet of standing, and the gifs and
+  game-size gifs of the glide and running; `review_idle.png`, `review_walk.png`, `review_run.png`.
 
 ## The smock, third pass (after the second checker failed the yoke at 199a68fd5)
 
@@ -167,8 +260,8 @@ Remade: `spellslinger_tap.gif`, `spellslinger_tap_game.gif`, `spellslinger_tap_f
 Close-ups at eight times, both hands and both views: `hands_8x_tap.png` (tap frames 1, 11, 13, 26) and
 `hands_8x_stand_glide_run.png`.
 
-Measured over every frame and view, the fist's size in game pixels where it is seen. Each fist was drawn in a colour of its
-own for the count.
+(A record of the first measure, before the near-cube fist, in game pixels. It does not describe the films now: see "Standing,
+the glide and running: the hands by the ruling" at the top.)
 
 | Film | View | Left fist | Right fist |
 | --- | --- | --- | --- |
@@ -233,20 +326,9 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
 
 ## Standing, the glide and running: their hands by A to D
 
-- **The glide: PASS, mended.** Facing you, the left fist was seen whole but only 3 to 3.5 wide in frames 2, 5, 6 and 9 to
-  13. Its wrist is now turned a little in, and every frame is now 4 by 6.5 or more. The right fist is at least 4.5 by 6.5
-  facing you and 4 by 5 from behind. From behind, the left fist is hidden behind him in every frame.
-- **Running: PASS.** Every whole fist is at least 4 by 7. The left fist is part-covered:
-  - facing you, frames 1, 2 and 14, as it swings back past his hip;
-  - from behind, it is hidden or part-covered in every frame (behind his body).
-  What shows is never a dot.
-- **Standing: FAIL in 7 frames.**
-  - The arms are crossed (frames 1 to 28 and 63 to 78). The left fist is tucked under the right forearm, which is not a
-    fault; facing you, what shows is a few pixels of the fist beside the forearm.
-  - The whirl, frames 31, 32, 33, 37, 40, 43 and 47: the right fist is seen whole but end-on as the wand spins, 4 by 4 to
-    4 by 4.5, short of 5 on its long side. It reads as a block with its finger rows (`hands_8x_stand_glide_run.png`,
-    frame 32), not a ball. To mend it, the wrist would roll the fist side-on through the whirl. That changes a film he has
-    called good, so it is left for the dispatcher's word.
+Measured again on the films as they are now, and mended: see "Standing, the glide and running: the hands by the ruling" at
+the top. Standing PASS, the glide PASS, running PASS. (This morning's verdicts here, standing FAIL in 7 frames of the whirl,
+were of 4 by 4 fists seen end-on; by the ruling on end-on fists, size is not counted there.)
 
 ## How it was checked
 
@@ -288,7 +370,7 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
 | Movement 10, bones never stretch | PASS | PASS | PASS | PASS | Measured, every frame: 0 stretch in any arm or leg bone. |
 | Movement 10, joints bend the real way within real angles | PASS | PASS | PASS | PASS | Measured, every frame: elbows bend 19 to 124 degrees, knees 23 to 112; no knee ever bends backward. |
 | Movement 10, the wand fixed in the fist, turning only at the wrist | PASS | PASS | PASS | PASS | The fist is shaped round the wand's grip and is one piece with it, turned only at the wrist, capped at 62 degrees off the forearm. Measured at most: 56 standing, 44 gliding, 55 running, 62 in the tap (at the cap, the kick's top). See the note on wrists. |
-| Movement 10, a hand to the ruling of 18 Dec (as made clearer at 11:18 and 11:37) | **FAIL** | **FAIL** | **FAIL** | **PASS** | The tap's: see "The tap's hands, by A to D". The other three films still show the old fists, long and flat, up to 13 or 14 art pixels across broadside, over the upper bound of ruling A. They follow the tap's near-cube fist when they are made again. |
+| Movement 10, a hand to the ruling of 18 Dec (as made clearer at 11:18 and 11:37) | PASS (mended) | PASS (mended) | PASS (mended) | PASS | All four films have the near-cube fist. Standing, the glide and running measured and looked at on every frame, both views: see the top section. The tap's: see "The tap's hands, by A to D". |
 | Animations 1, as big, wild, kinetic and weighty as it will go | not an attack | not an attack | not an attack | PASS | Looked at critically. The power is in the body (sink, side-on turn, the recoil's rock and heel), in the coat and hat jolted, and in the tell, the flash, the bolt with speed lines, the burst in rays, the smoke and the rocked straw man. None of it comes from an arm wound over his head. |
 | Animations 3, wild in his own way | PASS | PASS | PASS | PASS | Looked at: a gunslinger's dance; the shot thrown like a boxer's cross. |
 | Animations 5, power you can see | PASS | PASS | PASS | PASS | Looked at: the wands' cyan runes, streams behind the muzzles as he runs, the flash and the bolt. |
@@ -299,7 +381,7 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
 | Approval 10, beside the Brawler at the game's size | PASS | PASS | PASS | PASS | The `_game` films. |
 | Approval 11, a real action, real target, named key poses, limits measured, looked at critically | n/a | n/a | n/a | PASS | The tap: a revolver's draw and shot, the target the straw man's chest. The key poses are READY, DRAW, STRIKE, RECOIL and RECOVER (`tap3At`), and the limits are as above. Looked at large and at the game's size. Mended on the way: the two fists bunched before his chest in the right shot (now turned side-on, 44 degrees), and a kick that came up by his face (now kicked out and back). |
 
-**TAP: every rule PASSES.** Standing, the glide and running fail one rule, the hands: their films still show the old, too-big fists. They do not block the tap. (The section below on their hands measured the old fists in game pixels; it stands only as a record.)
+**Every film: every rule PASSES.** (The hands of standing, the glide and running, which failed here this morning, are measured and mended: see the top section.)
 
 ## The second checker's faults (`review/heroes6-a`, `docs/mockups/heroes6_review/spellslinger.md`, at 4bbfe743a)
 
@@ -329,7 +411,7 @@ Left as it is: cyan is the friend's colour, and the highlights are the edge of l
   bend up and down (it may go to about 70) and which its bend to the side (only to about 20 to 30). If the 56 is to the side,
   it is more than a real wrist does. A close look at the fists of standing frames 1 to 28 is asked for.
 - **The second checker's faults 5, 6 and 7.**
-  - Fault 5, the hands: remade, and still a FAIL as above.
+  - Fault 5, the hands: remade; now PASS in all four films (the top section, and "The tap's hands, by A to D").
   - Faults 6 and 7, from behind his wands do not read in the films he has called good: left as they are, at the
     dispatcher's word, for when his eight sides are drawn.
 
@@ -351,7 +433,7 @@ Left as it is: cyan is the friend's colour, and the highlights are the edge of l
 **Checks again, every frame, both views:** crisp pixels (0 half), 0 pink or gold, 0 black, no clips, the feet still. No piece
 of a hand under 3 joined pixels: 15 loose pixels in 11 frame-views were painted as what covers them, by `noLooseFist`.
 
-**One FAIL, ruling A:** from behind, the right fist at rest is now seen end-on, as its wand points forward and away. In 8
+**One FAIL, ruling A (answered below by the ruling on end-on fists: size is not counted there):** from behind, the right fist at rest is now seen end-on, as its wand points forward and away. In 8
 frames (12, 18, 19, 20, 25, 38, 43, 44) it is 4 by 4 or 4 by 3, short of 4 by 5. Pointing the wand lower (30 degrees below
 the line to the straw man) leaves 3 such frames; it was not done, because his ask was forward at the straw man. It is left
 for the dispatcher.
