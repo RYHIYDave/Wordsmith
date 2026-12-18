@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from spellslinger_idle import BG, DIM, FONT, FONT_B, NUM, TEXT, floor, floor_tiles, halos, load, save_gif, shadow  # noqa: E402
+from spellslinger_idle import BG, DIM, FONT, FONT_B, GSUB, NUM, TEXT, fits, floor, floor_tiles, halos, load, save_gif, shadow  # noqa: E402
 
 TITLE = "The Spellslinger: the reload"
 SUB = "six shots, then: tipped up, the spent shaken out, spun, cocked, snapped level, and the nova out to 2.2 tiles; 1.5 s, 30 frames a second"
@@ -38,7 +38,9 @@ def main():
     for m in sorted(glob.glob(os.path.join(bdir, "meta_*.json"))):
         bmeta.update(json.load(open(m)))
     W, H, ax, ay = meta["w"], meta["h"], meta["ax"], meta["ay"]
-    BW, BH, bax, bay = bmeta["w"], bmeta["h"], bmeta["ax"], bmeta["ay"]
+    # (the Brawler on a canvas of his own, as the game shows him today)
+    bb = bmeta["brawler"]
+    BW, BH, bax, bay = bb.get("w", bmeta["w"]), bb.get("h", bmeta["h"]), bb.get("ax", bmeta["ax"]), bb.get("ay", bmeta["ay"])
     r = meta["reload"]
     n = r["n"]
     big = ImageFont.truetype(FONT_B, 26)
@@ -64,6 +66,8 @@ def main():
     for i in range(n):
         c = Image.new("RGBA", (cw, chh), BG)
         d = ImageDraw.Draw(c)
+        fits(d, TITLE, big, cw - 40)
+        fits(d, SUB, sm, cw - 40)
         d.text((20, 12), TITLE, font=big, fill=TEXT)
         d.text((20, 46), SUB, font=sm, fill=DIM)
         for k, view in enumerate(["front", "back"]):
@@ -95,8 +99,11 @@ def main():
         p = p.resize((pw * S, ph * S), Image.NEAREST)
         c = Image.new("RGBA", (pw * S + 40, ph * S + 104), BG)
         d = ImageDraw.Draw(c)
-        d.text((20, 14), "The Spellslinger beside the Brawler: the reload", font=ImageFont.truetype(FONT_B, 21), fill=TEXT)
-        d.text((20, 46), "the game's size on floor 1, shown 3x; the Brawler on the left; the nova's ring at its true reach, 2.2 tiles", font=sm, fill=DIM)
+        gt, gs = "Beside the Brawler: the reload", GSUB + "; the ring at its full reach"
+        fits(d, gt, ImageFont.truetype(FONT_B, 21), c.width - 40)
+        fits(d, gs, sm, c.width - 40)
+        d.text((20, 14), gt, font=ImageFont.truetype(FONT_B, 21), fill=TEXT)
+        d.text((20, 46), gs, font=sm, fill=DIM)
         c.alpha_composite(p, (20, 74))
         frames.append(c)
     save_gif(frames, os.path.join(dest, "spellslinger_reload_game.gif"))

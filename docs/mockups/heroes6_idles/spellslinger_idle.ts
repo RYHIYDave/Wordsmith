@@ -32,6 +32,8 @@ import { CYAN } from '../../../src/art/kit';
 import { FRIEND_RIM } from '../../../src/art/hero3_knight';
 import { HEAD_B } from '../../../src/art/moves3';
 import { CANVAS3 } from '../../../src/art/skin';
+import { VET_CANVAS, paintVeteran } from '../../../src/dev/sculpt_veteran';
+import { VET_BOUNCE, VET_RUN, VET_STAND, VFPS, vetAt } from '../../../src/dev/veteran_moves';
 /** The canvas this run draws on: the heroes' own for every film; wider for the reload alone, so that its nova fits (its ring
  * runs out 2.2 tiles round him). Every other film is drawn on CANVAS3 exactly as before. */
 const RELOAD_CANVAS = { w: 240, h: 208, ax: 120, ay: 144 };
@@ -43,7 +45,7 @@ import type { Cone, Drawn, Ell, Hit } from '../../../src/dev/sculpt';
 import { faceAt, faceMarks, farSide, limbFrame, manBody, manHead, onHead, sculptBrawler, shadeOf, tailorFor } from '../../../src/dev/sculpt_classes';
 import type { Who } from '../../../src/dev/sculpt_classes';
 import { womanBody, womanHead } from '../../../src/dev/sculpt_tinkerer';
-import { RUN_CARRY, RUN_ROUND, brawlerAt, brawlerMoves, drawBrawlerOf } from '../../../src/dev/brawler_moves';
+import { RUN_CARRY } from '../../../src/dev/brawler_moves';
 
 // ---------------------------------------------------------------------------------------------
 // Colours
@@ -3460,13 +3462,12 @@ function main(): void {
   // (one moment of the glide, the same way)
   if (what.includes('wone')) film('wone', 1, () => walkAt(Number(process.env.ONE_AT ?? 0)));
   if (what.includes('brawler')) {
-    // the Brawler as the game shows him: standing at ten frames a second, running at sixty (src/art/brawler_art.ts)
-    const [stand, run] = brawlerMoves();
-    const nIdle = Math.round(stand.long * 10);
-    for (let i = 0; i < nIdle; i++) writeFileSync(`${out}/brawler_idle_${i}.raw`, Buffer.from(drawBrawlerOf('front', brawlerAt(stand, i / 10), 0).px.d.buffer));
-    const nRun = Math.round(RUN_ROUND * 60);
-    for (let i = 0; i < nRun; i += 2) writeFileSync(`${out}/brawler_run_${i}.raw`, Buffer.from(drawBrawlerOf('front', brawlerAt(run, i / 60), 0).px.d.buffer));
-    meta.brawler = { idle: nIdle, idleFps: 10, run: nRun, runFps: 60 };
+    // THE BRAWLER AS THE GAME SHOWS HIM TODAY (red headband with long tails, brown vest, grey-blue trousers: the figure the game's
+    // own sheets are baked from, src/dev/sculpt_veteran.ts and veteran_moves.ts): his own standing loop and his own bounding run,
+    // facing down-right, drawn in place on his own canvas at the game's size, thirty frames a second
+    for (let i = 0; i < VET_STAND.long; i++) writeFileSync(`${out}/brawler_idle_${i}.raw`, Buffer.from(paintVeteran(vetAt(VET_STAND, i), 0).px.d.buffer));
+    for (let i = 0; i < VET_RUN.long; i++) writeFileSync(`${out}/brawler_run_${i}.raw`, Buffer.from(paintVeteran(vetAt(VET_RUN, i), 0).px.d.buffer));
+    meta.brawler = { idle: VET_STAND.long, idleFps: VFPS, run: VET_RUN.long, runFps: VFPS, runStep: 1, w: VET_CANVAS.w, h: VET_CANVAS.h, ax: VET_CANVAS.ax, ay: VET_CANVAS.ay, pace: VET_BOUNCE.pace * VFPS };
   }
   writeFileSync(`${out}/meta_${what.join('_')}.json`, JSON.stringify(meta));
 }
