@@ -1,4 +1,30 @@
+THE CANNONEER FAILS at ff016aed3: 1 fault
 THE CANNONEER FAILS at b3ca72224: 2 faults, both from behind (corrected: I first wrote PASSES; facing you and turned pass)
+
+## SQUARED at ff016aed3 (design/heroes6-cannoneer-bigger)
+
+THE CANNONEER FAILS at ff016aed3: 1 fault
+
+Looked at, from cannoneer_massive.png and closeups/from_behind_8x.png: all three views (facing you, turned, from behind),
+both figures (no gun, gun in one hand), each alone, against the figure before (b750cafbd). From behind first, at the game's
+own size and at 2x, at a glance; then at 4x and 8x. Pictures in cannoneer/ff01/.
+
+Fault 1 (from behind, both figures). At the game's size and at 2x it does not read as one arm hanging down the right edge of
+his outline. The top right of his outline is striped vest: the vest's FRONT, seen above and past his near shoulder, runs out to
+the right edge over the arm. So the round of his near shoulder and upper arm starts INSIDE the striped shape, at about the
+middle of his torso's height, and swells out of it down and to the right. At a glance that big bare round reads as an arm (or
+a bare belly) pushed out through a striped barrel. The stripes ending at the arm, measured, do not help: the eye sees stripes
+above the arm at the edge and the arm coming out from under them. The maker's unmended point is the cause, and it reads
+wrong at a glance: the shoulder has to be the top right of his outline, with nothing striped past it.
+Otherwise from behind: a huge man seen from behind and a little from his right, the back of his cap and head, his striped
+back read as a back, the far shoulder a bare round at the upper left, forearm and fist one line down to the right: YES.
+
+What passes:
+- Facing you and turned, both figures: still the same massive man as at b750cafbd (same height, 83 and 85; the build and
+  head the same; wider only by the near arm held out from his side). Clean at 4x by the clipping look: nothing through
+  anything; fists whole; the gun hangs from the fist by its loop, muzzle forward and down.
+- Square to his facing in all three views: yes; facing you he no longer stands turned off to one side.
+- Crisp pixels; only cyan glows; the cap the only red.
 
 ## b3ca72224, corrected
 
