@@ -1,5 +1,35 @@
 # The Gladiator: the art rulebook's checks, by his maker
 
+## His guard arm (18 Dec 2026, the dispatcher's messages of 21:08 and 21:09 UTC)
+
+**GUARD ARM: back bare from behind: NO; elbow down at his side from in front, no wing: YES; the clipping look: 460 places, 459 pass** (this file's films and the tap's; the one fail is the tap's f15 from behind, below).
+
+- THE FAULT: 8542544fb bared his back, but from in front it lifted the sword elbow out at chest height, like a wing.
+- WHAT WAS DONE (src/dev/heroes6/gladiator_moves.ts, `GUARD_ARM`, `ARM_LIFT`, `ARM_OUT`; the body file is as approved):
+  - In his guard (the stance's guard, the whole run, the tap's f0–f2 and f21–f36) the elbow is swung 15° out about the
+    line from shoulder to hand.
+  - The sword HAND is carried 4 out toward his right hip (the most the dispatcher allowed), with the blade's aim kept.
+  - The upper arm hangs 33° from straight down (it was 30°). The elbow is at his belt, 2.7 outside his shoulder's line and no
+    higher than it was. It is never bent the wrong way (checkGladiator: 0 arms wrong).
+- MEASURED ON THE SCULPT, every frame of the stance, the run and the tap: how far the sleeve's surface lies from the trunk's
+  surface.
+  - Below the armpit (the upper arm from 70% of the way down, and the forearm), each frame now takes the least extra swing
+    out that clears by 0.5 or more (`ARM_LIFT`: 5° at most in the guard, 19° in the stance's turn back to guard f56–f71,
+    which sank by up to 1.6 before).
+  - Least clearance: stance 0.58, run 0.63, tap 0.51.
+  - The top 30% of the sleeve meets him at the armpit, as an arm does (at most 1.2 in). That is the joint, and it is not
+    "clear along the whole length" in the strictest reading; said so plainly.
+- LOOKED AT (`guard_arm_6x.png`: tap f0 and f28, the stance's f0 and f45, the run's f0 and f9, each from in front and from
+  behind, approved | 8542544fb | new):
+  - From in front: the elbow hangs low at his side at the belt, the sleeve a little wider of him than approved, no wing.
+    **YES.**
+  - From behind: the middle of his back shows more than approved, but the sleeve still lies over the lower right of his
+    back beside the spine, from this three-quarter view. Doubtful, so **NO**. Clearing it would mean swinging the elbow
+    further out, which is the wing from in front.
+- REMADE: the stance and run films, game-size films and every-frame sheets; `checks.txt` (ALL OK); `hands_8x.png`;
+  `clipping_8x.png` (stance and run: 13 places in 20 frames, both views, 260 places, all PASS: nothing passes through
+  anything, the sleeve has its own edge line against his back in every crop).
+
 His films as they now are (branch `design/heroes6-gladiator-arms`): STANDING (90 frames, 30 a second) and RUNNING (18
 frames), each from in front and from behind. There is no walk for him yet (the game carries a hero at a run).
 
@@ -27,7 +57,7 @@ frames), each from in front and from behind. There is no walk for him yet (the g
 | Heroes 1: his own body; head a third big | PASS | PASS | Looked at: his own deep-chested column, not the Brawler's V. Unchanged by these mends. |
 | Heroes 2: bold shapes | PASS | PASS | Looked at 1:1 and at 3×. |
 | Heroes 5: cloth moves | PASS | PASS | Looked at: the crest and the loincloth sway and trail his head and hips. |
-| Heroes 6: clean bodies | PASS | PASS | Looked at every frame. Measured (checkGladiator, game pixels): standing, gladius to body/arms/helm/crest 0.53, gladius to shield 4.14, shield to body 2.05, sword arm to body 4.72. Running: 3.24, 8.72, 3.86, 5.20. My own measure, which the old checks never made: the left forearm stays 1.10 and the fist 1.60 behind the shield's back in every frame. |
+| Heroes 6: clean bodies | PASS | PASS | Looked at every frame. Measured (checkGladiator, game pixels): standing, gladius to body/arms/helm/crest 0.55, gladius to shield 3.53, shield to body 2.05, sword arm to body 6.99. Running: 3.24, 11.45, 3.86, 8.49. The sword arm's sleeve against his trunk, measured on the sculpt: see "His guard arm" above. My own measure, which the old checks never made: the left forearm stays 1.10 and the fist 1.60 behind the shield's back in every frame. |
 | Heroes 7: truly turned | PASS | PASS | Looked at: from behind the gladius is in his right hand and the shield on his left forearm, lit from the upper left. |
 | Movement 1: weight | not in these films | not in these films | No blow or landing. His weight rolls foot to foot standing, and the run sinks on each landing. |
 | Movement 3 / 9: wind-up, lightning strike | not in these films | not in these films | No attack yet. |

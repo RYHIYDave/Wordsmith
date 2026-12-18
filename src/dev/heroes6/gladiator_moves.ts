@@ -699,7 +699,54 @@ export function holdAt(f: number): GQ {
 
 export type GMove = 'idle' | 'run' | 'tap' | 'hold';
 export const LONG: Record<GMove, number> = { idle: IDLE_LONG, run: RUN_LONG, tap: TAP_LONG, hold: HOLD_LONG };
-const poseOf = (m: GMove, f: number): GQ => (m === 'idle' ? idleAt(f) : m === 'run' ? runAt(f) : m === 'tap' ? tapAt(f) : holdAt(f));
+const rawPose = (m: GMove, f: number): GQ => (m === 'idle' ? idleAt(f) : m === 'run' ? runAt(f) : m === 'tap' ? tapAt(f) : holdAt(f));
+/**
+ * HIS GUARD ARM (18 Dec 2026, the second checker's look from behind, the dispatcher's word): in his guard the sword elbow sat
+ * tucked in behind his back and the sleeve sank into it. So in his guard the elbow is swung 15 degrees out about the line from
+ * shoulder to hand, and the sword hand carried 4 out toward his right hip: the upper arm hangs 33 degrees from straight down
+ * beside his ribs (it was 30), the elbow 2.7 outside his shoulder's line and no higher than it was, and the sleeve clear of
+ * his trunk from 70 per cent of the way down (the top of the sleeve meets him at the armpit, as an arm does).
+ * Only his guard: eased in and out of it, so that the tap's wind-up and rip back (f3 to f20) and his habit's raise and
+ * roar are as approved.
+ */
+export const GUARD_ARM = { re: -15, rhy: -4 };
+function guardW(m: GMove, f: number): number {
+  const ramp = (x: number, a: number, b: number): number => Math.max(0, Math.min(1, (x - a) / (b - a)));
+  if (m === 'run') return 1;
+  if (m === 'tap') return f <= 2 ? 1 - f / 3 : f >= 20 ? ramp(f, 20, 26) : 0;
+  if (m === 'hold') return f <= 4 ? 1 - f / 4 : f >= 54 ? ramp(f, 54, 59) : 0;
+  const u = ((f % IDLE_LONG) + IDLE_LONG) % IDLE_LONG;
+  return u <= 8 ? 1 : u < 12 ? 1 - ramp(u, 8, 12) : u < 62 ? 0 : ramp(u, 62, 72);
+}
+/**
+ * HIS SWORD ARM KEPT OUT OF HIS TRUNK IN THE TAP (18 Dec 2026, the dispatcher's condition: the wind-up and rip back stay as
+ * approved, the arm outside his trunk, its surface clear of the trunk's by 0.5 or more; where it sank in, lifted out the least
+ * way that clears). Measured on the sculpt below the armpit (the upper arm from 70 per cent of the way down, and the forearm):
+ * it sank in by up to 1.9 (f3 to f9, f15 to f22) and 2.3 (the forearm at f16). ARM_LIFT: the elbow swung that many degrees
+ * out about the line from shoulder to hand (the hand and the blade stay where they were), each frame the least that clears,
+ * eased frame to frame. ARM_OUT: at the strike (f10 to f13) the arm is near straight and a swing moves nothing, so the hand is
+ * carried that far out to his right (3 at the most; the blade still goes into the straw). The same measure in his stance
+ * and run: the guard cleared by only 0.2 to 0.47 in places and the stance's turn back to guard (f56 to f71) sank by up to 1.6,
+ * so they take the least swing that clears too (5 at the most in the guard, 19 in the turn). The top of the sleeve meets him
+ * at the armpit, as an arm does, in every frame.
+ */
+export const ARM_LIFT: Partial<Record<GMove, number[]>> = {
+  idle: [0, 0, -1, -2, -2, -3, -3, -3, -1, -1, -2, -2, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -4, -4, -4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2, -10, -12, -13, -15, -17, -17, -19, -19, -19, -18, -17, -17, -15, -12, -10, -9, -8, -5, -5, -5, -5, -4, -4, -3, -4, -4, -4, -4, -2, -1, -1, -1, -1, -1, -1],
+  run: [-2, -2, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -2, -2, -2],
+  tap: [0, -17, -22, -22, -22, -19, -19, -19, -19, -19, 0, 0, 0, 0, -26, -28, -28, -28, -21, -23, -23, -23, -21, -17, -11, -9, -5, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0],
+};
+export const ARM_OUT: Partial<Record<GMove, number[]>> = {
+  tap: [0, 0, 0, 0, 0, 0, 0, 0, 0, -1.5, -3, -3, -3, -3, -1.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+};
+const poseOf = (m: GMove, f: number): GQ => {
+  const q = rawPose(m, f);
+  const w = guardW(m, f);
+  const lift = ARM_LIFT[m]?.[f] ?? 0;
+  const out = ARM_OUT[m]?.[f] ?? 0;
+  if (!w && !lift && !out) return q;
+  const S = GLAD_STANCE;
+  return { ...q, re: ((q.re as number | undefined) ?? S.re ?? 0) + GUARD_ARM.re * w + lift, rhy: ((q.rhy as number | undefined) ?? S.rhy) + GUARD_ARM.rhy * w + out };
+};
 const solved = (q: GQ): Skeleton => solve(GLADIATOR_BUILD, { ...GLAD_STANCE, ...q, lhIn: 0, rhIn: 0 } as Posed);
 
 /**

@@ -1,5 +1,30 @@
 # The Gladiator's TAP: the thrust from behind his shield. The art rulebook's checks, by his maker
 
+## His sword arm (18 Dec 2026, the dispatcher's messages of 21:08 and 21:09 UTC)
+
+**The guard (f0–f2, f21–f36)** is as in the stance's CHECKS.md ("His guard arm"): the elbow swung out, the hand 4 out
+toward his right hip, down at his side from in front with no wing. From behind, the sleeve still lies over the lower right of
+his back (NO).
+
+**The wind-up and rip back (f3–f20)** stay the approved pose. The dispatcher's two conditions were checked at 8x in every one of
+those frames (the block at the foot of `clipping_8x.png`):
+- (a) OUTSIDE HIS TRUNK, measured on the sculpt (the sleeve's surface against the trunk's surface, below the armpit).
+  - As approved it sank in by up to 1.9 (the upper arm, f3–f9 and f15–f22) and 2.3 (the forearm at f16).
+  - LIFTED OUT the least way that clears 0.5: the elbow swung out about the line from shoulder to hand, with the hand and
+    blade left where they were (`ARM_LIFT`, 19–28° in f3–f9 and f14–f20).
+  - At the strike (f10–f13) the arm is near straight, so a swing moves nothing. There the hand is carried 3 out to his right
+    (`ARM_OUT`; 1.5 at f9 and f14). The blade still goes into the straw (checks ALL OK).
+  - Clear of the trunk by: f3 0.7, f4 0.8, f5–f8 0.6, f9 0.7, f10–f13 0.5, f14 3.1, f15 0.8, f16 0.6, f17 1.6, f18 0.9,
+    f19 0.8, f20 0.7.
+  - The top of the sleeve meets him at the armpit, as in the guard.
+- (b) READS AS HIS ARM: 17 of the 18 frames PASS on the dispatcher's ground: "his sword arm drawn back, seen before his
+  back; clear of the trunk by N".
+  - **f15 FAILS:** a dark band (the arm in shadow) runs across his back above the quilted elbow, and the two do not read as
+    one arm from the shoulder guard to the fist. It was so as approved too. Doubtful, so failed.
+
+REMADE: the films, the game-size film, the three every-frame sheets, `checks.txt` (ALL OK), `hands_8x.png`,
+`clipping_8x.png` (13 places at 7 frames, both views, 182 PASS; plus the 18-frame arm block, 17 PASS, 1 FAIL).
+
 **VERDICT: every rule PASSES.** The strike's smear shows from in front and from behind.
 
 The dispatcher's points of 12:47 and 13:22 Eastern, done:
@@ -83,7 +108,7 @@ the blow at 0.333 s (f10). The follow-through hold (f10–f13) falls inside it.
 | Pixels 7: a soft shadow | PASS | Laid by the film, as the game lays it. |
 | Colour 3: only cyan glows | PASS | Measured: none of the enemy's pinks. The streak is cyan; the straw burst is straw paint. |
 | Heroes 1, 2, 5 | PASS | Looked at: the crest whips back in the lunge and forward on the rip back; the loincloth is shaded as cloth (tap only). |
-| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body 3.24, to his shield 8.10; shield to his body 2.82; sword arm 3.78. |
+| Heroes 6: clean bodies | PASS except f15 from behind (below) | Measured every frame: gladius to his body 2.75, to his shield 4.36; shield to his body 2.82; sword arm 6.16 (checkGladiator). The sleeve against his trunk on the sculpt: see "His sword arm" above. |
 | Heroes 7: truly turned | PASS | One scene from two sides. |
 | Movement 1: weight | PASS | A full lunge: front foot 10 ahead, hips 6.5 forward and 3 down, back heel up; the straw man knocked to 24°. |
 | Movement 3: wind-up | PASS | Ten frames (0.33 s), the Warrior's tap's own. |
