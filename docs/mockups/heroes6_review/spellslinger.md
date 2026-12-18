@@ -1,4 +1,10 @@
-THE TAP PASSES EVERY RULE at fcf9de2fe
+THE TAP PASSES EVERY RULE at a3794d990
+
+The first shot (the tap) at a3794d990, design/heroes6-moves-spellslinger, judged with the new check, Movement 11 "Held the natural
+way" (his word, 18 Dec, about 13:15: “I think you put things at weird angles so that the player will be able to see them clearly
+but it's not natural.”), and the dispatcher's rulings of 14:52 (an end-on fist is as small as it looks; a smear along the blade's
+true path). Not blocking the tap, as before: faults 6 and 7 (from behind the wands do not read; one wand only) are notes for his
+eight sides, and standing, the glide and the run keep their old fists. The history is below.
 
 Ruling recorded (dispatcher, 12:12 Eastern): a fist split only by the grip of the thing it holds is ONE fist; so from behind, frame 3, the right fist (a piece above the grip, the block below it) is not a fault. Nothing else in the tap fails. Not blocking the tap, as noted below: faults 6 and 7 (from behind the wands do not read; one wand only) stay as notes for his eight sides, and standing, the glide and the run keep their old too-big fists (fault 5 there).
 
@@ -405,3 +411,30 @@ his eight sides; standing, glide and run keep their old too-big fists (fault 5 t
 The dark row splitting the right fist from behind at frame 3 is the wand's own grip passing through the fist: the thumb's side of
 the hand above it, the curled fingers below it. By the dispatcher's added clause (a fist split only by the grip of the thing it
 holds is one fist), it passes. With that, nothing in the tap fails: THE TAP PASSES EVERY RULE at fcf9de2fe.
+
+## a3794d990 (after 3f53add5b): bone wands; the forearm behind each wand at the start and end
+
+His two changes of 18 Dec, 12:38: “Wands should look like bone” and “His right hand pistol sticks out to the side instead of
+forward at the beginning and end of the animation”.
+
+How checked: the tap made again here at a3794d990 (47 frames, facing you and from behind, with the straw man), every frame looked
+at on sheets at three times (a379_tap_every_frame_front.png, a379_tap_every_frame_back.png); the first and last frames, the shot
+and the kick at six times (a379_first_last_and_kick_x6.png); the game-size film beside the Brawler, frame 1 (a379_game_size_f1.png).
+Measured over every frame: the hands by the dispatcher's measure for B (each fist's place from the fists-marked frames, its own
+colours in the picture gathered into joined pieces): no piece under 3 pixels and no fist in two pieces, both views; no fist over 7
+on a side; every pixel whole or empty but the edge of light; no pink or gold.
+
+- **The wands read as bone: YES.** Pale ivory in three tones with a knuckle knob at the butt, at six times and at the game's size
+  beside the Brawler; cyan only at the tip and in the shot.
+- **First and last frames (1 and 47; and 45, 46), both views: YES.** Each forearm runs on into its wand in one line, forward at
+  the straw man's chest; the upper arm by his side, the elbow bent; no wrist cocked, no arm out to the side (looked; the maker's
+  line test, 4.3 degrees at most, agrees).
+- **Movement 11, held the natural way, every frame, both views: PASS.** The draw from the ready, the level, the shot with the arm
+  straight at the target (a pistol shot, the arm in line with the wand: aimed, not held out to show), the kick up and back, the roll
+  back to the ready. Nothing turned toward the eye; where his body hides the far wand or fist, it stays hidden.
+- **Hands (A to D, and the ruling on end-on fists): PASS.** Every fist seen whole is 4 by 5 or more and none over 7; the end-on
+  right fist at rest from behind (4 by 4 or 4 by 3) is as small as it looks, not a ball; no piece under 3 joined pixels; the grip in
+  and out where the fist is side-on.
+- **Everything judged at fcf9de2fe: PASS again**: the action and its key poses, the shot to the chest, Movement 1, 3, 9, the
+  burst on the straw man, Heroes 6, Colour 3, Pixels 1, the feet (0 slide), the films' words ("one tap, one shot: drawn from the
+  hip, fired, kicked back; left wand, then right": drawn from the ready at the hip, true).
