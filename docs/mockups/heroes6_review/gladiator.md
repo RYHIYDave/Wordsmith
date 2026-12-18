@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**FAILS at 2c826bce: 2 faults, both in his tap**: no smear at the strike (my judgment), and a loose pixel of his shield hand in frames 15-16 (his maker's, by the dispatcher's ruling B). His stance and run pass every rule they can show, unchanged since bb0ece6b.
+**FAILS at ae5faa34: 1 fault, in his tap, by my eye**: no smear or after-images at the strike (Movement 9). His maker passes it with a single cyan streak; that is the dispatcher's call. Everything else in the tap passes, and his stance and run pass every rule they can show (unchanged since bb0ece6b).
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -217,3 +217,12 @@ checked there.
 - **Fault 1 (no smear or after-images at the strike): STILL FAILS, by my eye.** The frames are unchanged. The single
   cyan streak his maker drew does not read to me as the smear and after-images Movement 9 asks for. It is the
   dispatcher's call whether one streak is enough.
+
+## ae5faa34 (the tap: hands mended to ruling B; the faint straw man 0.55)
+
+Painted again: all 37 tap frames, both sides. Frames 10, 15 and 16 looked at at 6×.
+- **The shield hand's loose pixel (frames 15-16, from in front): MENDED.** None is seen at 6×. His maker counts every
+  frame: 0 pieces of a hand under 3 px, no fist in two pieces.
+- **Fault 1 (no smear or after-images at the strike): STILL FAILS, by my eye, unchanged.** Frame 10 from in front shows
+  the blade in the straw with no smear or after-image.
+  Close-up: `gladiator/ae5faa34_tap_front_10_15_16.png`.
