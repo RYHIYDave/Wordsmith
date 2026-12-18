@@ -1,13 +1,32 @@
 # The Gladiator's TAP: the thrust from behind his shield. The art rulebook's checks, by his maker
 
-**VERDICT: FAIL, on one point: Movement 9 from in front.** On the strike frame (f10), and fading on f11, I added a smear:
-three after-images of the blade and the sword forearm along the thrust's path from where they were a frame before, each
-paler than the last (cyan-white, steel, dark steel), and four short cyan speed lines along the thrust behind the sword
-hand. They are whole pixels, drawn only where neither figure is, so never over his face or his shield's face (`smear`).
-From behind it reads at the game's size: the flash with a trail, then the straw bursts. FROM IN FRONT it does not show:
-the thrust comes toward the eye, so its whole path lies over his own body, where nothing is drawn. To mend it, the smear
-would have to be drawn over his arm and body while keeping off his face and shield (a mask of those). It was not done in
-time.
+**VERDICT: every rule PASSES.** The strike's smear shows from in front and from behind.
+
+The dispatcher's points of 12:47 and 13:22 Eastern, done:
+1. THE SMEAR FROM IN FRONT (Movement 9), strike frame f10, fading on f11 (`smear`, `keepOff` in gladiator_moves.ts):
+   - From in front it is drawn over his own sword arm and body where the thrust's path truly lies. It is masked off his
+     face, his helm and crest, the shield and his fists: those parts are drawn alone and the smear never goes on them.
+   - The after-images (three, each paler: #b8fff8, #aeacd0, #706e94) are the blade and the sword forearm at their true
+     places between the frame before and the strike, along the blade's TRUE path, never bent or lifted to show. From in
+     front they fan back up-left from the point toward his hip, as the path really runs.
+   - A bright cyan glint at the point on the strike frame.
+   - Four short cyan speed lines behind the sword hand along the thrust's true line (f11: one image, two dark-cyan lines).
+   - Whole pixels only.
+   - Judged at the game's size: from in front and from behind the strike reads as a flash with a trail, then the straw
+     bursts.
+   - Counted afterwards: the smear leaves each fist whole (front f10: sword fist one piece of 41, shield hand 13; f11: 43
+     and 15).
+2. NATURAL (his word, 13:15 Eastern: "I think you put things at weird angles so that the player will be able to see them
+   clearly but it's not natural."). Looked at every frame, both views, at the game's size and at 3-4x:
+   - The sword arm, the wrist and the blade are one line into the straw at the blow (blade in line with the forearm,
+     level).
+   - The wind-up draws the hand back low by the hip, the point toward the target, as a real thrust is cocked.
+   - The shield is carried on the forearm before his chest.
+   - MENDED, f14-f19: the shield had been held out wide and flat at shoulder height through the rip back (a hold put in
+     only to hide a sliver of his hand). It is now carried before his chest as in the rest of the move. The hand's
+     slivers are mended by the hand rule instead.
+   - Nothing is turned to the camera to be seen.
+3. The faint straw man in the film's front panel stays: a film device, said under the panel.
 
 The dispatcher's two points on 2c826bcec, done:
 1. THE HANDS MENDED, as the Spellslinger's maker did (ruling B). Each frame is drawn a second time with each fist in a
@@ -64,14 +83,15 @@ the blow at 0.333 s (f10). The follow-through hold (f10–f13) falls inside it.
 | Pixels 7: a soft shadow | PASS | Laid by the film, as the game lays it. |
 | Colour 3: only cyan glows | PASS | Measured: none of the enemy's pinks. The streak is cyan; the straw burst is straw paint. |
 | Heroes 1, 2, 5 | PASS | Looked at: the crest whips back in the lunge and forward on the rip back; the loincloth is shaded as cloth (tap only). |
-| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body 3.24, to his shield 8.10; shield to his body 2.52; sword arm 3.78. |
+| Heroes 6: clean bodies | PASS | Measured every frame: gladius to his body 3.24, to his shield 8.10; shield to his body 2.82; sword arm 3.78. |
 | Heroes 7: truly turned | PASS | One scene from two sides. |
 | Movement 1: weight | PASS | A full lunge: front foot 10 ahead, hips 6.5 forward and 3 down, back heel up; the straw man knocked to 24°. |
 | Movement 3: wind-up | PASS | Ten frames (0.33 s), the Warrior's tap's own. |
 | Movement 4: loose things follow | PASS | The crest and loincloth. |
 | Movement 5: slick | PASS | Measured, the blade's point a frame: wind-up 5.5–8.1 (eased, it was 19.3); the strike 29.1 in its one frame (Movement 9); held 0.0–0.4; rip back at most 15.6; mean 5.24. His body: mean 2.33. |
 | Movement 8: feet grip | PASS | Measured: a foot on the floor moves at most 0.31 a frame; nothing below the floor (-0.04). |
-| Movement 9: lightning strike | **FAIL** from in front, PASS from behind | One frame from coiled to the point in the straw. The smear on f10 (fading f11): three after-images of the blade and forearm, paler each, and four cyan speed lines behind the hand; whole pixels, only on clear ground. From behind they read as a flash with a trail; from in front they are hidden behind his own body. |
+| Movement 9: lightning strike | PASS | One frame from coiled to the point in the straw. On f10 (fading f11) the smear: three after-images of the blade and sword forearm along their true path, each paler; a cyan glint at the point; four speed lines behind the hand along the thrust; drawn over his arm and body but never his face, helm, shield or fists. At the game's size it reads as a flash with a trail, from in front and from behind, then the straw bursts. |
+| NATURAL: everything held, carried and aimed as a real man would; nothing turned to the camera to be seen | PASS | Looked at every frame, both views, at the game's size and at 3-4×. The shield held out flat at f14-f19 is mended (above). |
 | Movement 10: hands | PASS | Sword hand: at least 6×9, blocky, knuckles over a crease, the handle in and out, the wrap's end as a wrist, the blade's turn in the fist at most 80°. Shield hand by ruling B: from behind f10–f14 one piece of 32, 29, 31, 30, 10 pixels on the grip; from in front f10–f16 one piece of 7–15; else unseen. After mending: 0 pieces under 3, 0 fists in two pieces, every frame, both views. |
 | Animations 1: big and weighty | PASS | The lunge, the drive, the knock-back and the burst. |
 | Animations 3: the blow reads | PASS | From behind: the blade long and level into the straw past his shield. From in front, with the film's faint straw man: the arm at full reach, the blade going down-right into the straw's chest, the streak and the burst. The blade is shorter there, pointing partly at the eye: that is the nature of that side. |

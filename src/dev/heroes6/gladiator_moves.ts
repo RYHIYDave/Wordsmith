@@ -579,7 +579,7 @@ const tapKeys = (): GKey[] => {
     // held at full reach in the straw, the body still settling forward onto the front foot
     { f: 13, q: { ...reach(1.08), pz: S.pz - 3.3 }, e: 'out' },
     // the blade ripped back out of the straw, his weight back off the front foot
-    { f: 17, q: { ...coil, ...shieldUp, lhz: S.lhz + 14, lhx: S.lhx + 6, le: (S.le ?? 0) - 14, lfx: S.lfx + 10 * F, lfy: S.lfy + 10 * L, lfz: 0, px: S.px + 2.4 * F, py: S.py + 2.4 * L, pz: S.pz - 1.2, wrist: -10, cock: 40, faceUp: S.faceUp + 2, hunch: 1 }, e: 'lin' },
+    { f: 17, q: { ...coil, ...shieldUp, lfx: S.lfx + 10 * F, lfy: S.lfy + 10 * L, lfz: 0, px: S.px + 2.4 * F, py: S.py + 2.4 * L, pz: S.pz - 1.2, wrist: -10, cock: 40, faceUp: S.faceUp + 2, hunch: 1 }, e: 'lin' },
     // the showman: the wrist rolled over and back, the chin lifted to the crowd, a light step back
     { f: 22, q: { lfx: S.lfx + 7 * F, lfy: S.lfy + 7 * L, lfz: 1.8, px: S.px + 1.2 * F, py: S.py + 1.2 * L, wrist: -60, cock: 20, faceUp: S.faceUp + 12, faceTurn: S.faceTurn - 14, rhz: S.rhz + 3, rhx: S.rhx + 2 }, e: 'io' },
     { f: 26, q: { lfx: S.lfx + 2 * F, lfy: S.lfy + 2 * L, lfz: 1.4, px: S.px + 0.3 * F, wrist: 20, cock: 10, faceUp: S.faceUp + 10, faceTurn: S.faceTurn - 10, rhz: S.rhz + 1.5 }, e: 'io' },
@@ -667,7 +667,12 @@ export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView =
   if (m === 'tap' && straw) addStrawMan(fig, f);
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
   if (m === 'tap') mendHands(d, handMarks(m, f, turn, view, straw));
-  if (m === 'tap' && (f === TAP_HIT || f === TAP_HIT + 1)) smear(d, fig, gladiatorAt(m, TAP_HIT - 1, turn), f - TAP_HIT);
+  if (m === 'tap' && (f === TAP_HIT || f === TAP_HIT + 1)) {
+    // (from in front the thrust comes at the eye and its path lies over him: there the smear is drawn over his arm and body,
+    // kept off his face, his helm and crest, and the shield, found by drawing those alone)
+    const keep = turn === 0 ? keepOff(m, f, turn, view) : null;
+    smear(d, fig, gladiatorAt(m, TAP_HIT - 1, turn), f - TAP_HIT, keep);
+  }
   if (m === 'tap' && f === TAP_HIT) streak(d, fig);
   if (m === 'tap' && f >= TAP_HIT && f <= TAP_HIT + 7) burst(d, fig, f - TAP_HIT);
   const age = f - SALUTE_AT[0];
@@ -1030,14 +1035,14 @@ function mendHands(d: Drawn, mk: Drawn): void {
  * thrust behind the sword hand; on the frame after, one after-image and two lines, fading. Whole pixels only, and only where
  * neither figure is: never over his face or his shield's face.
  */
-function smear(d: Drawn, now: CrestFigure, was: CrestFigure, age: number): void {
+function smear(d: Drawn, now: CrestFigure, was: CrestFigure, age: number, keep: Uint8Array | null = null): void {
   const { w, h, d: px } = d.px;
   const put = (x: number, y: number, c: string): void => {
     x = Math.round(x);
     y = Math.round(y);
     if (x < 0 || y < 0 || x >= w || y >= h) return;
     const k = (y * w + x) * 4;
-    if (px[k + 3] !== 0) return;
+    if (keep ? keep[y * w + x] : px[k + 3] !== 0) return;
     px[k] = parseInt(c.slice(1, 3), 16);
     px[k + 1] = parseInt(c.slice(3, 5), 16);
     px[k + 2] = parseInt(c.slice(5, 7), 16);
@@ -1074,13 +1079,47 @@ function smear(d: Drawn, now: CrestFigure, was: CrestFigure, age: number): void 
   const L = Math.hypot(tip[0] - hand[0], tip[1] - hand[1]) || 1;
   const ux = (tip[0] - hand[0]) / L;
   const uy = (tip[1] - hand[1]) / L;
-  const offs = age === 0 ? [-8, -5, 5, 8] : [-6, 6];
-  for (const [k, o] of offs.entries()) {
-    const back = 1 + (k % 2) * 3;
-    const len = age === 0 ? 9 : 5;
-    const sx = hand[0] - ux * back - uy * o;
-    const sy = hand[1] - uy * back + ux * o;
-    line([sx, sy], [sx - ux * len, sy - uy * len], age === 0 ? '#22d0e0' : '#0c6a80');
+  if (keep) {
+    // from in front: short lines behind the sword hand along the thrust's true line (never bent or lifted to show)
+    const offs = age === 0 ? [-3, -1, 1, 3] : [-2, 2];
+    for (const o of offs) {
+      const len = age === 0 ? 6 : 3;
+      const sx = hand[0] - ux * 2 - uy * o;
+      const sy = hand[1] - uy * 2 + ux * o;
+      line([sx, sy], [sx - ux * len, sy - uy * len], age === 0 ? '#22d0e0' : '#0c6a80');
+    }
+    // and on the strike frame, the point flashes
+    if (age === 0) {
+      const [gx, gy] = tip;
+      for (let r = -3; r <= 3; r++) {
+        put(gx + r, gy, Math.abs(r) < 2 ? '#e8feff' : '#b8fff8');
+        put(gx, gy + r, Math.abs(r) < 2 ? '#e8feff' : '#b8fff8');
+      }
+      for (const [a2, b2] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) put(gx + a2 * 2, gy + b2 * 2, '#22d0e0');
+    }
+  } else {
+    const offs = age === 0 ? [-8, -5, 5, 8] : [-6, 6];
+    for (const [k, o] of offs.entries()) {
+      const back = 1 + (k % 2) * 3;
+      const len = age === 0 ? 9 : 5;
+      const sx = hand[0] - ux * back - uy * o;
+      const sy = hand[1] - uy * back + ux * o;
+      line([sx, sy], [sx - ux * len, sy - uy * len], age === 0 ? '#22d0e0' : '#0c6a80');
+    }
   }
+}
+
+/** Where the smear must not go, from in front: his face, his helm and crest, the shield and his fists, drawn alone (one per pixel). */
+function keepOff(m: GMove, f: number, turn: number, view: GameView): Uint8Array {
+  const fig = gladiatorAt(m, f, turn);
+  const keepPieces = new Set(['head', 'helm', 'crest', 'shield']);
+  const all = fig.sc.prims.splice(0, fig.sc.prims.length);
+  // (and his fists: the smear never cuts a hand into pieces)
+  for (const p of all) if (keepPieces.has(p.piece) || (/^arm[LR]$/.test(p.piece) && /fist|fingers|knuckle|thumb/.test(p.tag ?? ''))) fig.sc.prims.push(p);
+  const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
+  const { w, h, d: px } = d.px;
+  const out = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) if (px[i * 4 + 3]) out[i] = 1;
+  return out;
 }
 
