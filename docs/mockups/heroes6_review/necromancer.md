@@ -1,4 +1,4 @@
-FAILS at 1d5a60bb6: 3 faults
+FAILS at f7474f810: 3 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -211,3 +211,29 @@ a pale face with two lit eyes. On frontL at 1d5a60bb6: gliding, a pale face and 
 and one lit eye, the far half of her face in shadow under the crown. Judged: PASS, both (the face is there to see, with its eye).
 The dark oval with a thin rim and no eyes, as the dispatcher saw it, is not in these pictures at 1d5a60bb6; it may have been an
 earlier commit's. Not counted. Close-up: necromancer/1d5a_face_front_vs_frontL_x12.png.
+
+## f7474f810 (the maker's branch, next commit): blade lifted off her crown; hands remade
+
+Checked: her eight sides alone (necromancer_turn_after.png at f7474f810), heads cut out at twelve times; her hands on the maker's
+sheet of every hand, every side, at eight times (necromancer_hands_x8.png), against the hands ruling as made clearer (A to D).
+
+**Now passes:**
+- Her open hand (ruling 6): slim spread fingers whose ends show apart, the thumb set out, on every side.
+- The fist's handle in and out (D): the teal-wrapped grip seen going in above the fist and out below, every side.
+- Down-left (frontL), standing and gliding: a pale cheek and a lit eye, as at 1d5a60bb6.
+
+**Fails, 3 faults at f7474f810:**
+2. **Side-on right, standing and gliding: the blade still lies on her crown.** It now runs just above it, but the crown's tips
+   come up into it, so at twelve times blade and crown read as one shape on top of her head (Heroes 2, Heroes 6). Doubtful, so
+   counted. Close-up: necromancer/f747_heads_x12.png (right column).
+3. **Side-on left, standing and gliding: her face hardly shows** (her maker also leaves this a FAIL, for the dispatcher's ruling):
+   a little pale cheek and one lit pixel under the edge-on crown.
+5. **Her hands (Movement 10), two points:**
+   - A: the fist is 7 to 9 across and 8 to 10 down (her maker's measure), wider than her own face (about 6 across at twelve
+     times): by the ruling's "no wider than the hero's own face", a mitt. Doubtful, so counted.
+   - C: from side-on left and up-left behind (sideL, backL) the fist is dark and broken up on her shaded side; the knuckle ridge
+     and thumb do not read at eight times (her maker writes this one doubtful too). From the other six sides the fist reads as a
+     block, lit above and darker below.
+
+Close-ups: necromancer/f747_heads_x12.png, necromancer/f747_sides_frontL-sideL-side-front_x6.png; the maker's hand sheet,
+docs/mockups/heroes6_idles/necromancer_hands_x8.png on her branch.
