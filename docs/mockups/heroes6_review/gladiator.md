@@ -226,3 +226,8 @@ Painted again: all 37 tap frames, both sides. Frames 10, 15 and 16 looked at at 
 - **Fault 1 (no smear or after-images at the strike): STILL FAILS, by my eye, unchanged.** Frame 10 from in front shows
   the blade in the straw with no smear or after-image.
   Close-up: `gladiator/ae5faa34_tap_front_10_15_16.png`.
+
+## da651d55 (a smear at the strike): NOT CHECKED by me, time up at 12:45 ET
+
+His maker added a smear to the strike and fails it himself: "the strike's smear shows from behind but is hidden from
+in front". I did not paint or look at this commit. My verdict stays as at ae5faa34 until it is checked.
