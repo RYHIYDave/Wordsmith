@@ -58,6 +58,36 @@ own for the count.
 Most of the frames under 4 are where one of his own arms, his body or his hat is in front of part of the fist.
 Standing has the arms crossed, a pose the dispatcher said to leave as it is.
 
+## The tap's hands, by A to D (the ruling made clearer, 18 Dec, 11:18)
+
+- **A, how big.** A fist is seen whole where it shows at least 85 in 100 of the most pixels it shows in that view. Every
+  whole fist in the tap, in every frame and both views, is at least 4 by 5 game pixels. Smallest whole fists:
+  - left, facing you: 5 by 4.5 (frame 12);
+  - right, facing you: 6.5 by 4.5 (frame 27);
+  - left, from behind: 4 by 5.5 (frame 9);
+  - right, from behind: 4 by 6 (frame 3).
+  The largest is 7 by 5, so none is wider than his face.
+  - Mended to get there: before the mend, some frames had a whole fist only 3.5 across, all from behind: the right at
+    the hip (frames 5, 7, 15, 16), the right kicked (27, 42) and the left kicked (14, 15). Each is mended by turning the wrist, not by growing the hand. At the hip
+    the right wand is turned a little out and down; in the kick, each wand is rolled a little outward.
+  - Measured by drawing each fist alone in a colour of its own (`FIST_TEST`) and counting its pixels in every frame
+    (`whole.py`, scratch).
+- **B, part-covered hands.** The left fist is part-covered:
+  - facing you, frames 27 to 33, behind his right fist as it fires;
+  - from behind, frames 24 to 39, behind his body, side-on.
+  What shows is at most 6 pixels: from the front a corner under the right fist; from behind a one-pixel line of skin along
+  his edge. Neither reads as a ball or a loose dot: `hands_8x_tap_covered.png` (front 29, 31, 33; behind 30, 34, 37).
+- **C, the marks.** Looked at in the close-ups at eight times, `hands_8x_tap.png` (frames 1, 3, 9, 11, 12, 13, 26, 27, both
+  hands, both views). Each whole fist has:
+  - a lit knuckle row, or the lit finger rows on its front, with the dark crease behind them;
+  - the thumb a tone lighter along the top, where its side faces us;
+  - skin plainly apart from the black grip and the bone barrel;
+  - the coat's cuff at the wrist.
+  At the game's size the fist reads as a block, not a ball.
+- **D, the grip in and out.** Where the fist is seen from its side, the black grip shows above the fist under the cylinder,
+  and the butt below it: for example frames 11 (left, from behind), 13 (left, from behind) and 26 (right, from behind).
+  Where the fist points at us or away, the fist hides it.
+
 ## How it was checked
 
 - **Looked at, every frame, from in front and from behind**, three times the game's size: `review_idle.png`,
@@ -98,7 +128,7 @@ Standing has the arms crossed, a pose the dispatcher said to leave as it is.
 | Movement 10, bones never stretch | PASS | PASS | PASS | PASS | Measured, every frame: 0 stretch in any arm or leg bone. |
 | Movement 10, joints bend the real way within real angles | PASS | PASS | PASS | PASS | Measured, every frame: elbows bend 19 to 124 degrees, knees 23 to 112; no knee ever bends backward. |
 | Movement 10, the wand fixed in the fist, turning only at the wrist | PASS | PASS | PASS | PASS | The fist is shaped round the wand's grip and is one piece with it, turned only at the wrist, capped at 62 degrees off the forearm. Measured at most: 56 standing, 44 gliding, 55 running, 62 in the tap (at the cap, the kick's top). See the note on wrists. |
-| Movement 10, a hand to the ruling of 18 Dec (size, shape, marks, grip, wrist) | **FAIL** | **FAIL** | **FAIL** | **FAIL** | Remade to the ruling: blocky, 4 to 7 game pixels where it is seen whole, with a cuff, a lit knuckle row and a crease, and a lighter thumb. The grip is seen in and out in some frames only. It FAILS the size in the frames listed in the hands table, most of them where his own arm, body or hat is in front of part of the fist. Standing fails most, from its crossed arms. The knuckle marks and the thumb read only in some views at the game's size. |
+| Movement 10, a hand to the ruling of 18 Dec (as made clearer at 11:18) | not yet judged by A-D (follows; does not block the tap) | not yet judged by A-D (follows) | not yet judged by A-D (follows) | **PASS** | The tap, by the ruling's A to D: see "The tap's hands, by A to D" below. |
 | Animations 1, as big, wild, kinetic and weighty as it will go | not an attack | not an attack | not an attack | PASS | Looked at critically. The power is in the body (sink, side-on turn, the recoil's rock and heel), in the coat and hat jolted, and in the tell, the flash, the bolt with speed lines, the burst in rays, the smoke and the rocked straw man. None of it comes from an arm wound over his head. |
 | Animations 3, wild in his own way | PASS | PASS | PASS | PASS | Looked at: a gunslinger's dance; the shot thrown like a boxer's cross. |
 | Animations 5, power you can see | PASS | PASS | PASS | PASS | Looked at: the wands' cyan runes, streams behind the muzzles as he runs, the flash and the bolt. |
@@ -109,7 +139,7 @@ Standing has the arms crossed, a pose the dispatcher said to leave as it is.
 | Approval 10, beside the Brawler at the game's size | PASS | PASS | PASS | PASS | The `_game` films. |
 | Approval 11, a real action, real target, named key poses, limits measured, looked at critically | n/a | n/a | n/a | PASS | The tap: a revolver's draw and shot, the target the straw man's chest. The key poses are READY, DRAW, STRIKE, RECOIL and RECOVER (`tap3At`), and the limits are as above. Looked at large and at the game's size. Mended on the way: the two fists bunched before his chest in the right shot (now turned side-on, 44 degrees), and a kick that came up by his face (now kicked out and back). |
 
-**One FAIL is left: the hands, in all four films** (the ruling's size in the frames listed in the hands table, and the knuckle marks and thumb that read only in some views). Until it is mended, no film is to be shown to him. Everything else passes.
+**TAP: every rule PASSES.** Standing, the glide and running pass every rule but the hands, which are not yet gone over by the ruling as made clearer at 11:18; they follow, and do not block the tap.
 
 ## The second checker's faults (`review/heroes6-a`, `docs/mockups/heroes6_review/spellslinger.md`, at 4bbfe743a)
 

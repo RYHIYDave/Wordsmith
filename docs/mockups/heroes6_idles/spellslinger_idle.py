@@ -280,20 +280,24 @@ def main():
     # HIS FIGHTING: each move a film facing you and from behind, a film at the game's size on floor 1 by the Brawler standing,
     # and eight of its frames
     MOVES = {
-        "tap": ("TAP: THE SNAP SHOT", "one tap, one shot: cocked by the ear, thrown at the straw man like a cross; left, then right"),
+        "tap": ("TAP: THE SNAP SHOT", "one tap, one shot: drawn from the hip, fired, kicked back; left wand, then right"),
     }
     for kind, (title, sub) in MOVES.items():
         if kind not in meta:
             continue
         n = meta[kind]["n"]
         bx = tbox if kind == "tap" else mbox
-        save_gif(views_film(kind, "SPELLSLINGER 25-05: " + title, sub, box=bx), os.path.join(dest, "spellslinger_%s.gif" % kind))
-        save_gif(game_film(kind, "idle", "SPELLSLINGER: " + title.split(":")[0], n=n, low=18, wide=50 if kind == "tap" else 0),
+        # (his words, not our sketch number: he does not know it)
+        name = "The Spellslinger: TAP, a spell-shot from each wand in turn" if kind == "tap" else "SPELLSLINGER 25-05: " + title
+        save_gif(views_film(kind, name, sub, box=bx), os.path.join(dest, "spellslinger_%s.gif" % kind))
+        gname = "The Spellslinger: TAP" if kind == "tap" else "SPELLSLINGER: " + title.split(":")[0]
+        gsub = "the game's size on floor 1, shown 3x; the Brawler on the left" if kind == "tap" else "game size on floor 1, shown 3x; the Brawler on the left"
+        save_gif(game_film(kind, "idle", gname, n=n, low=18, wide=50 if kind == "tap" else 0, sub=gsub),
                  os.path.join(dest, "spellslinger_%s_game.gif" % kind))
         picks = sorted(set(int(round(x)) for x in np.linspace(0, n - 1, 8)))
         if "picks" in meta[kind]:
             picks = meta[kind]["picks"]
-        sheet(kind, "SPELLSLINGER 25-05 %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind), box=bx)
+        sheet(kind, ("The Spellslinger, TAP (the snap shot): eight of its %d frames (frame number, seconds)" % n) if kind == "tap" else "SPELLSLINGER 25-05 %s: eight of its %d frames (frame number, seconds)" % (title, n), picks, os.path.join(dest, "spellslinger_%s_frames.png" % kind), box=bx)
         clips = [c for f in meta[kind]["frames"] for c in (f.get("clips") or [])]
         print(kind, "frames", n, "grip", meta[kind]["grip"], "clips", (max(clips, key=lambda c: c[1]) if clips else "none"), len(clips))
     print("done", sorted(k for k in meta if k in ("idle", "walk", "run", "brawler", "tap", "reload", "fan", "roll", "hit", "fall")))

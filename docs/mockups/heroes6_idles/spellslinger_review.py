@@ -36,7 +36,7 @@ def main():
     big = ImageFont.truetype(FONT_B, 22)
     boxes = {"idle": (ax - 48, ay - 96, ax + 48, ay + 12), "walk": (ax - 48, ay - 96, ax + 48, ay + 12),
              "run": (ax - 48, ay - 96, ax + 48, ay + 12), "tap": (ax - 40, ay - 96, ax + 90, ay + 16)}
-    titles = {"idle": "STANDING", "walk": "THE GLIDE (walking)", "run": "RUNNING", "tap": "TAP: THE SNAP SHOT (left, then right)"}
+    titles = {"idle": "STANDING", "walk": "THE GLIDE (walking)", "run": "RUNNING", "tap": "TAP, a spell-shot from each wand in turn (left, then right)"}
     for kind, box in boxes.items():
         if kind not in meta:
             continue
@@ -47,7 +47,7 @@ def main():
         cell_h = 2 * bh + 30
         sheet = Image.new("RGBA", (COLS * (bw + 8) + 12, rows * (cell_h + 10) + 60), BG)
         d = ImageDraw.Draw(sheet)
-        d.text((12, 10), "SPELLSLINGER 25-05, %s: every one of its %d frames; each facing you above, from behind below; 3x the game's size" % (titles[kind], n), font=big, fill=TEXT)
+        d.text((12, 10), "The Spellslinger, %s: every one of its %d frames; each facing you above, from behind below; 3x the game's size" % (titles[kind], n), font=big, fill=TEXT)
         worst = {"half": 0, "enemy": 0, "black": 0}
         for i in range(n):
             col, row = i % COLS, i // COLS

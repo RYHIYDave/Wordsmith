@@ -2287,11 +2287,13 @@ function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3
   return { h: lerp3(lerp3(from, mid, a), lerp3(mid, readyH(side), a), a), e: 26 + 4 * a, from: 'kick', to: 'ready', mix: a };
 }
 function aim3(name: Aim3, side: 1 | -1, c: Ctx): V3 {
-  if (name === 'ready') return readyAim(side)(c);
+  // (at the hip, the right wrist turned a little out, so that from behind the fist shows its broad side and not its edge)
+  if (name === 'ready') return side > 0 ? readyAim(side)(c) : norm(add(mul(c.f, 0.9), add(mul(c.l, -0.16), mul(c.u, -0.22))));
   const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
   const at = norm(sub(TARGET, hand));
   if (name === 'level') return at;
-  return norm(add(at, mul(c.u, 1.0)));
+  // (kicked: up, and rolled a little out with the wrist, the fist's broad side to the eye)
+  return norm(add(at, add(mul(c.u, 1.0), mul(c.l, side < 0 ? 0.45 : -0.16))));
 }
 /** The body through one shot: side-on (0 to 1), sunk, leaning in (+) or rocked back (-), the kick's jolt. */
 function body3(u: number): { side: number; sink: number; lean: number; jolt: number } {
