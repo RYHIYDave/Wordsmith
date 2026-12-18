@@ -2,7 +2,7 @@
 ##   His switch ON (`--spellslinger=1 --cls=spellslinger`): his class and moves in the game's data with their numbers, his kit, his
 ##     stand-in body (the Ranger's pictures); on floor 11, six taps from his two wands in turn, a seventh refused while he reloads,
 ##     the reload's end (the cylinder full, the nova striking what is within 2.2 tiles of him and not what is 4 away); the hammer
-##     fanned (six bullets, its mana paid, the three enemies in front each struck once, none behind); the quick-draw roll (he rolls,
+##     fanned (six bullets, its price paid, the three enemies in front all struck, none behind; up close most strike the one in front); the quick-draw roll (he rolls,
 ##     nothing reaching him, and as he comes up a bullet goes to the nearest enemy and strikes it); a spell-shot stopped by the Muffled
 ##     Bell's tile rings it, and one stopped by a barrel's breaks it (kit.gd _step_shots, the same code as every hero's shots); and
 ##     words in his moves: FIRE in the Spell-Shot and in the roll's drawn bullet, TWIN in the Spell-Shot (a pair a tap) and in the fan.
@@ -272,14 +272,35 @@ func _fan(K, spot: Vector2) -> void:
 	var struck: Array = front.map(func(m): return m.life < 1e6 or m.dead)
 	var hb: bool = behind.life < 1e6 or behind.dead
 	_line(not struck.has(false) and not hb, "the three enemies in front at 3 tiles, -0.3, 0 and 0.3 radians: struck %s; the one behind: %s" % [struck, "struck" if hb else "untouched"])
-	# (each enemy in front struck by one bullet only: the fan's bullets keep one list of who they have hit between them)
-	var once := true
-	for m in front:
-		var dmg: float = 1e6 - m.life
-		for o in front:
-			if o != m and absf((1e6 - o.life) - dmg) > dmg * 0.6 + 1.0:
-				once = false
-	_line(once, "each of the three took about one bullet's damage: %s" % [front.map(func(m): return roundi(1e6 - m.life))])
+	# (up close, one enemy 1.2 tiles before him: most of the six strike it, each on its own)
+	_clear()
+	K.clear()
+	K.cd = [0.0, 0.0, 0.0]
+	K.charges = [1, 1, 2]
+	var one = _one(spot + way * 1.2)
+	if one == null:
+		_line(false, "could not call up the enemy for the fan up close (%s)" % kind)
+		return
+	await _run(0.1, [one])
+	K._use_skill(1, spot + way * 1.2)
+	var seen: Array = []
+	var close_n := 0
+	t = 0.0
+	while t < 1.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		_hold(one)
+		h.life = h.max_life
+		for p in K.shots:
+			if int(p["skill"]) == 1 and not seen.any(func(q): return is_same(q, p)):
+				seen.append(p)
+		for k in range(seen.size() - 1, -1, -1):
+			var p: Dictionary = seen[k]
+			if not K.shots.any(func(q): return is_same(q, p)):
+				if (p["hit"] as Array).has(one):
+					close_n += 1
+				seen.remove_at(k)
+	_line(close_n >= 4, "up close (1.2 tiles), %d of the six bullets strike the one enemy in front" % close_n)
 
 
 ## THE QUICK-DRAW ROLL

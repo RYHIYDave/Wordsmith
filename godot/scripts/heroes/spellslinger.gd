@@ -4,7 +4,8 @@
 ## stopped at a wall it still rings a bell and breaks a barrel or an urn there):
 ##   SPELL-SHOT (tap): a spell-bullet from one wand, then the other. Six, then the reload: 1.5 s with no shot, and as the wands snap
 ##     full, a nova bursts round him (2.2 tiles, 60% of the Spell-Shot, the Spell-Shot's words in it).
-##   FAN THE HAMMER (hold): six spell-bullets in a fan before him, 0.16 radians apart, as far as 6 tiles; each enemy takes one.
+##   FAN THE HAMMER (hold): six spell-bullets in a fan before him, 0.16 radians apart, as far as 6 tiles, each striking on its own:
+##     up close most of the six strike the one in front, further off they spread over everything before him.
 ##   QUICK-DRAW ROLL (swipe): the Ranger's roll, nothing reaching him; as he comes up, a spell-bullet at the nearest enemy.
 ## A STAND-IN: the Ranger's pictures, his clips, and his roll's (heroes/ranger.gd, extended for them: his volleys and traps are never
 ## made here); it never goes live.
@@ -107,11 +108,12 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 				h.sfx.play("equip", linear_to_db(0.8))
 				_say({"t": "ssReload", "x": h.world.x, "y": h.world.y})
 	elif def["kind"] == "fan":
-		# (FAN THE HAMMER: six from the wands in a fan before him, one list of who they have hit between them: each enemy takes one)
+		# (FAN THE HAMMER: six from the wands in a fan before him, each striking on its own: up close most of them strike the one in
+		# front, further off they spread over all that is before him)
 		var n: int = int(SS.TUNE["fanN"]) * int(r["count"])
 		var stp: float = float(SS.TUNE["fanStep"]) / float(r["count"])
-		var hit: Array = []
 		for k in n:
+			var hit: Array = []
 			var a := base + (k - (n - 1) / 2.0) * stp
 			wand = k % 2
 			var sd := Vector2(-way.y, way.x) * float(SS.TUNE["wandSide"]) * (1.0 if wand == 0 else -1.0)

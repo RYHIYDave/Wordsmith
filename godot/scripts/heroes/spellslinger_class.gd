@@ -27,7 +27,7 @@ const CLASS := {"name": "Spellslinger", "blurb": "Twin bone wands. Six shots, th
 ##   SPELL-SHOT (tap): the Ranger's Shot's numbers (dmg 1, range 11, radius 0.25, speed 16, wind-up 0.333, follow 0.32), from his two
 ##     wands in turn.
 ##   FAN THE HAMMER (hold): the Ranger's Volley's cost and timing (dmg 0.7, cooldown 5, mana 14, wind-up 0.4, follow 0.36); its reach
-##     the Mage's Wave's (6), each enemy in front taking one bullet (the Fan unique's rule).
+##     the Mage's Wave's (6); six bullets, each striking on its own (up close most strike the one in front, further off they spread).
 ##   QUICK-DRAW ROLL (swipe): the Ranger's Trap's roll (range 3.4, cooldown 3, two charges, nothing reaching him while he rolls, dmg
 ##     1.2 for what it fires); at its end one spell-bullet at the nearest enemy, as far as the Spell-Shot reaches.
 const SKILLS := {
@@ -36,7 +36,7 @@ const SKILLS := {
 		"desc": "Fire a spell-bullet from each wand in turn for 100% damage. After six, a reload that bursts in a nova round you for 60% damage."},
 	"fanhammer": {"id": "fanhammer", "name": "Fan the Hammer", "kind": "fan", "icon": "volley", "dmg": 0.7, "cooldown": 5, "mana": 14, "range": 6,
 		"radius": 0.25, "speed": 16, "sockets": true, "verb": "FAN THE HAMMER", "windup": 0.4, "follow": 0.36,
-		"desc": "Six spell-bullets in a fan before you, each enemy struck by one for 70% damage."},
+		"desc": "Six spell-bullets in a fan before you, each for 70% damage. Up close, most of them strike the enemy in front."},
 	"drawroll": {"id": "drawroll", "name": "Quick-Draw Roll", "kind": "roll", "icon": "trap", "dmg": 1.2, "cooldown": 3, "mana": 0, "range": 3.4,
 		"radius": 0.25, "speed": 0, "sockets": true, "verb": "ROLL AND DRAW", "windup": 0, "follow": 0,
 		"desc": "Roll up to 3.4 tiles. You cannot be hurt while rolling. As you come up, a spell-bullet at the nearest enemy for 120% damage. Holds 2 charges."},
