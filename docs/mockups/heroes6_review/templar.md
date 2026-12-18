@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**PASSES EVERY RULE at 1c896768** (the maker's mend, `design/heroes6-templar-boots`). As last drawn, at 90a00827, she failed with 3 faults: see below. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape.
+**PASSES EVERY RULE at 784916ef** (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 4 faults; 1c896768, 1 fault; 784916ef, none found.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -53,7 +53,7 @@ Close-up: `templar/walk_from_behind_boot_through_skirt.png` (frames 5, 21).
 
 The standing film has no boot fault: the maker measured 0 of 90, and I saw none.
 
-## 1c896768 (the maker's mend, `design/heroes6-templar-boots`)
+## 1c896768 (the maker's mend, `design/heroes6-templar-boots`): 1 fault, which I missed (see the next section)
 
 The skirt is now carried on her shin from the knee down, so it lifts and swings with each leg. I painted every frame
 again with her film tool at this commit (standing 90, walking 32, running 18, front and back) and looked at every
@@ -70,3 +70,28 @@ frame of the walk and run from both sides at 4× to 6×.
 - **Nothing new broke** that a rule names. Her own checks (`checks.txt`) still all pass at this commit. One note, not a
   fault: in the run from in front (frames 13–16) the skirt, now wrapped round each shin, splits into two legs and
   reads more like wide trousers than a skirt.
+
+## 784916ef (the maker's next mend: the censer's spikes)
+
+**The fault I missed, at 90a00827 and 1c896768 alike: in her stance, a spike of the censer goes into her skirt over
+her right thigh, frames 6 to 18 and 73 to 74** (deepest 1.45, frame 10, by her maker's new measure,
+`tools/heroes6_templar_pierce.ts`). The ball itself stays clear, which is all the old checks and my eyes looked at. At
+the game's size it is one or two pixels at the ball's right edge, against the skirt. I did not see it. Her maker
+found it by measuring every part. So at 90a00827 she had 4 faults, and at 1c896768, 1.
+
+At 784916ef the censer turns on its chain just enough to bring its spikes off her. The swing is left exactly as it
+was, turning at most 9° a frame, with the loop joined. I painted every frame again at this commit and ran her maker's
+two tools myself:
+- pierce, standing: "her forearms and hands … 0 frames in by more than 0.05; her sleeves' rolls … 0 frames; her arms
+  into the veil … 0 frames; the censer and its chain into her body, clothes or arms: deepest 0.38 (frame 72); 0 frames
+  in by more than 0.05; a boot into the other leg … 0 frames". Walking and running: 0 frames in every line. (Its
+  "deepest" is the nearest any point comes, kept out of her.)
+- clip, boots through the skirt: "0 of 90 … 0 of 32 … 0 of 18 frames … the most -0.05".
+- her film's own checks: all pass.
+
+By eye, the turn of the censer is not seen as a jerk: the ball is near round, and its spikes move a pixel at most from
+one frame to the next. Close-up: `templar/1c896768_vs_784916ef_censer_spikes.png`, standing frames 6, 10, 14 and 18,
+each before (1c896768, left of each pair) and after (784916ef). The difference is a pixel or two at the ball's right
+spike, which is why I rely on the measure here.
+
+**Nothing new broke** that I found.
