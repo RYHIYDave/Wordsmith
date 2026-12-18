@@ -148,6 +148,9 @@ export function matronPose(take: MatronTake = 'A', B: Build = MATRON_BODY): Bone
 }
 
 /** The canvas she is painted on: the heroes' (dev/sculpt_veteran.ts VET_CANVAS), so she stands where they do. */
+/** How far down her shin (knee 0, ankle 1) the skirt is carried on it: where its hem falls on the shin as she stands. */
+export const SKIRT_ON_SHIN = 0.75;
+
 export const MATRON_CANVAS = { w: 220, h: 196, ax: 110, ay: 160 };
 
 /** The eye of the game's camera, as the figure is built (before it is truly turned). */
@@ -378,6 +381,11 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const hemC0: V3 = [hemAt[0] * 0.6 + knee[0] * 0.4 - 0.3 + hl0[0], hemAt[1] * 0.75 + knee[1] * 0.25 + hl0[1], hemZ - 1.0];
     const hemC: V3 = [hemC0[0] + (hemMid[0] + hl0[0] - hemC0[0]) * bell * 0.55, hemC0[1] + (hemMid[1] + hl0[1] - hemC0[1]) * bell * 0.3, hemZ - 1.0];
     sc.cone(habit, piece, knee, hemC, lK + 1.1, lK + 2.5, 1.4, { tag: 'shin', cuts: [hemCut] });
+    // (and the cloth carried on the shin itself, from the knee to as low as the hem falls on it when she stands: so where the
+    // leg swings out of the plumb fall of the skirt, forward in a stride or kicked up behind in a run, the cloth goes with it
+    // and lifts off the boot, and the boot shows only below it, never through it (his word on her films, 18 Dec 2026:
+    // “Boots clipping through the skirt”))
+    sc.cone(habit, piece, knee, lerp3(knee, ankle, SKIRT_ON_SHIN), lK + 1.1, lK + 1.4, 1.4, { tag: 'shin', cuts: [hemCut] });
     const [, kf] = limbFrame(knee, hemC, f);
     legInfo.push({ side, knee, hemC, kneeFront: add(knee, mul(kf, lK + 1.3)) });
   }
