@@ -667,6 +667,7 @@ export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView =
   if (m === 'tap' && straw) addStrawMan(fig, f);
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
   if (m === 'tap') mendHands(d, handMarks(m, f, turn, view, straw));
+  if (m === 'tap' && (f === TAP_HIT || f === TAP_HIT + 1)) smear(d, fig, gladiatorAt(m, TAP_HIT - 1, turn), f - TAP_HIT);
   if (m === 'tap' && f === TAP_HIT) streak(d, fig);
   if (m === 'tap' && f >= TAP_HIT && f <= TAP_HIT + 7) burst(d, fig, f - TAP_HIT);
   const age = f - SALUTE_AT[0];
@@ -1019,6 +1020,67 @@ function mendHands(d: Drawn, mk: Drawn): void {
         px[i * 4 + 3] = a;
       }
     }
+  }
+}
+
+/**
+ * THE STRIKE'S SMEAR (his rulebook's Movement 9: "a frame or two, smeared with after-images and speed lines, then the
+ * impact"): on the strike frame, three after-images of the blade and the sword forearm along the thrust's path from where
+ * they were a frame before, each paler than the last (the steel's own blue and cyan); four short speed lines along the
+ * thrust behind the sword hand; on the frame after, one after-image and two lines, fading. Whole pixels only, and only where
+ * neither figure is: never over his face or his shield's face.
+ */
+function smear(d: Drawn, now: CrestFigure, was: CrestFigure, age: number): void {
+  const { w, h, d: px } = d.px;
+  const put = (x: number, y: number, c: string): void => {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const k = (y * w + x) * 4;
+    if (px[k + 3] !== 0) return;
+    px[k] = parseInt(c.slice(1, 3), 16);
+    px[k + 1] = parseInt(c.slice(3, 5), 16);
+    px[k + 2] = parseInt(c.slice(5, 7), 16);
+    px[k + 3] = 255;
+  };
+  const line = (a: number[], b: number[], c: string, thick = 1): void => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+    for (let i = 0; i <= n; i++) {
+      const u = i / Math.max(1, n);
+      for (let t = 0; t < thick; t++) put(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + t, c);
+    }
+  };
+  const scr = (_fig: CrestFigure, p: V3): number[] => [...d.st.at(now.sc.at(p))];
+  const parts = (fig: CrestFigure): { elbow: V3; root: V3; tip: V3 } => ({
+    elbow: (fig.s as unknown as { elbowR: V3 }).elbowR,
+    root: fig.geo.root,
+    tip: add(fig.geo.root, mul(fig.geo.P, fig.geo.len)),
+  });
+  const A = parts(was);
+  const B = parts(now);
+  const lerp = (p: V3, q: V3, u: number): V3 => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u];
+  // the after-images, nearest the blow the brightest
+  const ghosts: [number, string][] = age === 0 ? [[0.75, '#b8fff8'], [0.5, '#aeacd0'], [0.25, '#706e94']] : [[0.6, '#706e94']];
+  for (const [u, c] of ghosts) {
+    const el = lerp(A.elbow, B.elbow, u);
+    const ro = lerp(A.root, B.root, u);
+    const ti = lerp(A.tip, B.tip, u);
+    line(scr(now, el), scr(now, ro), c, 2);
+    line(scr(now, ro), scr(now, ti), c, 1);
+  }
+  // the speed lines, behind the sword hand along the thrust
+  const hand = scr(now, B.root);
+  const tip = scr(now, B.tip);
+  const L = Math.hypot(tip[0] - hand[0], tip[1] - hand[1]) || 1;
+  const ux = (tip[0] - hand[0]) / L;
+  const uy = (tip[1] - hand[1]) / L;
+  const offs = age === 0 ? [-8, -5, 5, 8] : [-6, 6];
+  for (const [k, o] of offs.entries()) {
+    const back = 1 + (k % 2) * 3;
+    const len = age === 0 ? 9 : 5;
+    const sx = hand[0] - ux * back - uy * o;
+    const sy = hand[1] - uy * back + ux * o;
+    line([sx, sy], [sx - ux * len, sy - uy * len], age === 0 ? '#22d0e0' : '#0c6a80');
   }
 }
 
