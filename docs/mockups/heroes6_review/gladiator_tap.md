@@ -4,7 +4,7 @@ PASSES EVERY RULE at 98006180f
 
 Branch design/heroes6-gladiator-arms at 98006180f, docs/mockups/heroes6_idles/gladiator_tap/. Judged against docs/art/RULEBOOK.md
 (main), the dispatcher's hands ruling (A to D, and the end-on ruling of 14:52), and the new check, Movement 11 "Held the natural
-way", from his word of 18 Dec, about 13:15: “I think you put things at weird angles so that the player will be able to see them
+way", from his word of 18 Dec, 12:51 Eastern: “I think you put things at weird angles so that the player will be able to see them
 clearly but it's not natural.”
 
 How checked: every frame (37), facing you (as the game draws it, and the film's faint-straw panel) and from behind, looked at on

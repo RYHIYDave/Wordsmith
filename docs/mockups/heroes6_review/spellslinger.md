@@ -1,7 +1,7 @@
 THE TAP PASSES EVERY RULE at a3794d990
 
 The first shot (the tap) at a3794d990, design/heroes6-moves-spellslinger, judged with the new check, Movement 11 "Held the natural
-way" (his word, 18 Dec, about 13:15: “I think you put things at weird angles so that the player will be able to see them clearly
+way" (his word, 18 Dec, 12:51 Eastern: “I think you put things at weird angles so that the player will be able to see them clearly
 but it's not natural.”), and the dispatcher's rulings of 14:52 (an end-on fist is as small as it looks; a smear along the blade's
 true path). Not blocking the tap, as before: faults 6 and 7 (from behind the wands do not read; one wand only) are notes for his
 eight sides, and standing, the glide and the run keep their old fists. The history is below.
