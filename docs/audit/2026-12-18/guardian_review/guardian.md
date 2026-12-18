@@ -1,3 +1,4 @@
+THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
 
 ## 24c5ab1b4 (the two mends: the swing's coil, the dropped club)
@@ -153,3 +154,49 @@ What I looked at, and what I did not:
 - Movement 11, held the natural way: PASS (looked): the club carried on his shoulder, swung and slammed ahead of him in each side.
 - Hits and deaths, Animations 1, 3, 5, 8: PASS on the sheets (but fault 2).
 - How art is made 6, 7, 9, 10, 11: the films not gone through frame by frame (above), so 6 and 7 are NOT JUDGED here.
+
+## a3b81a0e7 (the coil out to his right, the recovery as a heavy swing, the fall over five frames)
+
+What I cut and looked at, each painted side alone, from the game's own baked sheets at a3b81a0e7 (crops_a3b8/):
+- every frame of the swing in all four sides, 1 to 35, at twice the art (sw_<side>_<row>.png: 0 toward R, 1 away R, 2 toward L,
+  3 away L);
+- close-ups:
+  - the strike 17 to 19 from the two left-turned sides (head_2, head_3.png);
+  - the recovery 26 to 33 toward L (rec_2.png; rec30z.png, 29 to 32 at six times), away L 29 to 32 and toward R 29 to 33
+    (rec_awayL, rec_towR2.png);
+  - toward L 1 to 3 and 34 to 35 (towL_ends.png);
+- the death 3 to 16 in all four sides (die_<side>.png);
+- a frame of each film.
+
+What changed, measured against 24c5ab1b4: the swing 2 to 21 and 23 to 33, and the death 4 to 22, in all four sides. Nothing else
+(stand, walk, slam, charge wind, charge and charge stop: 0 px).
+
+### My five faults of 24c5ab1b4
+
+1. **The coiled club as a disc on his back (away R): MENDED.** From 4 to 17 the club stands out to his right at full length. In 2
+   and 3 it still shows end-on on his back, as in the carry he starts from (frame 1, as passed before).
+2. **The club out of the top of his head (toward L, the wind-up): MENDED.** From 4 to 17 the club stands out to his right, the fist
+   clear of his head with the forearm between.
+3. **The club over his face (toward R, frame 18): MENDED.** Nothing over his face, eyes or tusks in the swing in any side.
+4. **The dust at the old landing place: MENDED.** In all four sides one dust puff rises at the club's head where it lies, from 10.
+5. **The club's fall in one frame: MENDED.** It falls over 5 to 9 in every side, seen, swinging down to lie on the floor with
+   weight. Toward L it shows from 6, behind his shoulder.
+
+### The dispatcher's points
+
+- **The strike's first frame (18) from the two left-turned sides:** the fist and club are out beside his head, clear. PASS.
+- **The recovery** (the club swung down across his front like a weight on a rope, then hoisted up at his right side onto his
+  shoulder): it reads as a real heavy swing in every side. But see the fault.
+  - The club falls through low before him (21 to 25) and swings out to his right (26 to 27) in all four sides.
+  - Toward R (29 to 33), the fist comes up at his shoulder beside his face. Clear. PASS.
+  - Away L (29 to 32), the fist rests on his right shoulder. Clear of the head. PASS.
+  - Away R (29 to 33), the club comes over his shoulder to the carry. PASS.
+- **Both films:** the labels are plain words ("facing you, turned right", "from behind, turned left", "Slam"). film_game.gif reads at
+  a glance: the red troll, his club and his blows plain beside the hero.
+
+### The fault
+
+1. **Toward you facing left, the recovery 30 to 32: the fist sits on the top of his head**, above his ear, with the club standing up
+   out of it (rec30z.png). No forearm or wrist shows between head and fist. The same new rule fails, less badly, where the swing
+   starts and ends (1 to 3 and 34 to 35, the carry): the fist sits against the side of his head by the ear, with nothing between
+   (towL_ends.png). It is the fault the dispatcher named at 9a007f720, in the recovery.
