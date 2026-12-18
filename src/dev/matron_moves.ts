@@ -36,7 +36,7 @@ import type { MatronFigure, MatronMore } from './sculpt_matron3';
 
 export const MFPS = 30;
 /** Where her open hand is held, before her (forward, to her left, up), in her stance. */
-export const WARD_HAND: [number, number, number] = [4.0, 18.0, -7.0];
+export const WARD_HAND: [number, number, number] = [2.0, 19.0, -10.0];
 
 const B = MATRON_BODY;
 /** Her stance with the ward from her open hand (take WB), her elbows set. */
@@ -124,8 +124,9 @@ function idleKeys(): Key[] {
     // the ward coming down as she draws the censer back
     { f: 44, q: { lhx: 11.0, lhy: 8.4, lhz: 3.0, elLx: -0.2, elLy: 0.8, elLz: -0.6, flare: 0.5, ...WIND }, e: 'io' },
     // and the heave: swung through, quick and heavy (the strike of the swing a flash, the wind-up and wind-down big)
-    { f: 48, q: { flare: 0.35, ...WIND, rhx: 3.0, rhz: -9.0, twist: S.twist + 1, faceUp: 11 }, e: 'in' },
-    { f: 54, q: { ...THROW, flare: 0.1 }, e: 'out' },
+    // (the ward's hand carried on out to her side through the heave, not snapped there: 18 Dec 2026, the hand held further out)
+    { f: 48, q: { flare: 0.35, ...WIND, rhx: 3.0, rhz: -9.0, twist: S.twist + 1, faceUp: 11, lhx: 9.6, lhy: 10.6, lhz: 1.0 }, e: 'in' },
+    { f: 54, q: { ...THROW, flare: 0.1, lhx: 5.0, lhy: 15.6, lhz: -5.6 }, e: 'out' },
     // her arm brought down, the censer let swing; the ward back before her
     { f: 68, q: {}, e: 'io' },
     { f: IDLE_LONG, q: {} },

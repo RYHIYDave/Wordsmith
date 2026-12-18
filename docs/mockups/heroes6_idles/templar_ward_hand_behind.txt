@@ -1,0 +1,3 @@
+idle: from behind her open hand is seen (10 pixels or more, at least 4 x 4) in 90 of 90 frames; the least 11 pixels, frame 64
+walk: from behind her open hand is seen (10 pixels or more, at least 4 x 4) in 32 of 32 frames; the least 12 pixels, frame 24
+run: from behind her open hand is seen (10 pixels or more, at least 4 x 4) in 18 of 18 frames; the least 13 pixels, frame 2

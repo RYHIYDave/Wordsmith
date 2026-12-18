@@ -664,7 +664,9 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     // little spread, the thumb in toward her middle; the ward of light standing out from the palm
     // (the palm turned to face before her, the wrist bent in a little from the arm's line, as a real wrist can)
     const pn0: V3 = [ld0[0], ld0[1], 0];
-    const pn = norm(add(mul(norm(pn0, f), 0.45), mul(f, 0.75)), f);
+    // (turned toward before her more than along her forearm, so held out to her side the palm still faces the eye from in front
+    // and is not seen edge-on, 18 Dec 2026)
+    const pn = norm(add(mul(norm(pn0, f), 0.2), mul(f, 0.9)), f);
     const fd = norm(add(mul(u, 0.9), mul(pn, -0.15)));
     const lac = norm(cross(fd, pn));
     sc.cone(handM, 'armL', lerp3(lEl, lHa, 0.8), add(lHa, mul(ld0, 0.2)), 1.4, 1.45, 0.8, { tag: 'wrist' });
@@ -761,6 +763,10 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
       if (tg === 'body') {
         const b = onBall(h.prim as Ell, h.p);
         const ang = Math.atan2(b[1], b[0]);
+        // (and its underside its own as well, so bottom-on it is still plainly her censer: a steel foot ring at the bottom,
+        // and a ring of holes pierced in the bowl with the coals' light in them, as the lid's windows (18 Dec 2026))
+        if (b[2] < -0.78) return sh(STEEL, Math.max(1, Math.min(3, h.tone)));
+        if (b[2] < -0.3 && b[2] > -0.62 && Math.cos(ang * 5 + 0.3) > 0.35) return h.tone >= 2 ? GLOW.hot : GLOW.mid;
         if (b[2] < -0.05) return sh(BRASS_DULL, Math.max(1, Math.min(3, h.tone)));
         if (b[2] < 0.12) return sh(BRASS_DULL, 4);
         const win = (lo: number, hi: number, n: number, off: number): boolean => b[2] > lo && b[2] < hi && Math.cos(ang * n + off) > 0.25;
