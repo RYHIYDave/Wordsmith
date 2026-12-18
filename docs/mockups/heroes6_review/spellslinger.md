@@ -1,3 +1,4 @@
+THE GUNSLINGER PASSES EVERY RULE at 34b7db3dc
 THE GUNSLINGER'S SHOT FAILS at 199a68fd5: 4 faults
 THE TAP PASSES EVERY RULE at a3794d990
 
@@ -494,3 +495,83 @@ by part (arm orange, body yellow; skin_*.png, the right of each pair). Nothing o
 - **Forearm behind each wand at the start and the end: PASS.** The script's own measure at 199a68fd5 is unchanged: frame 47,
   4.3 degrees each side. Fists, wands and arms are pixel for pixel as at a3794d990 wherever the mantle is not.
 - **Target dead ahead, Movement 11, the fists' sizes: PASS**, unchanged from a3794d990: only the mantle's code changed.
+
+## 34b7db3dc (the smock, third pass: the long mantle back, the cloth riding each arm, no skin under the clothes)
+
+How I looked: his four films made again here from the branch's own spellslinger_idle.ts at 34b7db3dc (the shot, standing, the
+glide, running; both views), four ways: as drawn; with the fists marked; with the fists marked and the wand left out; and, in my
+scratch copy only, with his body's own surface painted by part (arm orange, leg magenta, trunk yellow) where it shows. Set beside
+them: the same frames at 199a68fd5 (the yoke) and at a3794d990 (the first long mantle). Judged on my own crops, each view alone,
+at eight times (spellslinger/34b7/: b_<frame> from behind and f_<frame> facing you, 199a68fd5 on the left, 34b7db3dc on the
+right; tap_front_a/b and tap_back_a/b, every frame of the shot). The maker's clipping_8x.png not relied on. Nothing of the
+maker's branch was changed.
+
+Looked at: every one of the shot's 47 frames in both views on the sheets, and at eight times frames 0, 5, 10, 12, 15, 18, 22, 27,
+30, 38, 41, 46 facing you and 0, 5, 10, 13, 17, 21, 24, 27, 30, 35, 41, 46 from behind. Standing 0, 10, ..., 70; the glide 0, 4,
+..., 28; running 0, 2, ..., 12 and 13; both views at four times (idle_*, walk_*, run_*.png), and close-ups of standing 40 and 50,
+the glide 0 and 12, running 6 and 8.
+
+### My four faults of 199a68fd5
+
+1. **From behind, the near shoulder on the cloth's face: MENDED.** In every frame looked at, the smock lies over both shoulders.
+   The near arm comes out from under its edge, and when it lifts, the cloth goes up over it (b_0, b_10, b_13, b_24, b_30.png).
+2. **The flat pale square between two blue shoulder caps: MENDED.** No blue cap stands outside the cloth in any frame. From
+   behind in 21 to 37 the smock runs over both shoulders and out along the lifted arm to a cyan hem (b_21, b_27, b_30, b_35.png).
+3. **Bare arm through the sleeve: MENDED.** Counted myself: skin-coloured pixels outside his head and his fists, every frame of
+   all four films, both views: none but his face and neck (every patch found starts at his chin). The painted-by-part copy shows
+   no arm surface anywhere (0 px).
+4. **Bare body at the belt: MENDED.** The painted copy shows no trunk surface (0 px). What still shows of his body is his upper
+   leg at the fork, below the belt (the shot facing you, 0 to 11, 5 to 11 px; standing facing you, about 13 px; the glide and
+   running facing you, a few frames). It is now painted as his trousers and reads as trousers (leg_tap3.png, leg_idle0.png:
+   as drawn on the left, painted copy on the right).
+
+### The clipping look
+
+| Place | Facing you | From behind |
+| --- | --- | --- |
+| Shoulders under the smock | PASS | PASS |
+| Each arm where it leaves the smock's hem | PASS: the forearm out from under the cyan hem (f_12, f_15, f_22.png) | PASS (b_24, b_30.png) |
+| The fold over the lifted arm | PASS: reads as the cape lifted with the arm, its hem across the arm | PASS: the same |
+| Hem against chest, back, beard and hat | PASS: the beard lies over it; the hat clear | PASS |
+| Elbows, sleeves, hands and wands against coat, smock, hat, beard | PASS | PASS |
+| Belt, coat's front edges, holsters | PASS | PASS |
+| Skin inside cloth | PASS: none | PASS: none |
+| Stray marks, corners, squares | PASS (below) | PASS (below) |
+
+Looked at twice:
+- **The fold's edge as a dark line facing you** (the shot 27 and 38, f_27.png and f_38.png; the glide and running): a dark line
+  runs from the shoulder to the hem where the cloth lies over the near arm hanging at his side. It follows the arm's shape and
+  reads as the edge of the cloth over the arm, not as a seam or a patch. Passed.
+- **A dark grey patch on the smock's back, 41 to 46** (b41z.png, sixteen times): the fold over the near arm in shadow, under
+  the arm. It reads as shade on cloth. Passed.
+- **From behind in the glide and running, the smock is a full, rounded pale block** from his hat to mid-back (run_b6_8.png).
+  Beside the first long mantle (run_b_old_new.png: a3794d990, then 34b7db3dc, running 6 and the glide 16), it is the same shape,
+  a little fuller. The first mantle had his near arm lying on its face; now the cloth covers the arm. It reads as a short cape
+  worn over his shoulders. Passed.
+
+### Hands, by the ruling
+
+- The marked copy flags nothing in the shot's 94 frames (no piece of 1 or 2 px, no split fist; bcheck).
+- **The far fist from behind, in the frames the maker names:** 5 px at 0 (one joined patch, on the grip), 4 at 1, 7 at 23,
+  hidden whole at 24 and 41. At 42 and 43, 2 and 4 px of it fall where the smock does not cover it, but the maker's paint-over
+  of loose fist pixels draws them as the dark outline. Nothing of the fist shows there (checked pixel by pixel). 5 px at 44 to 46.
+  Hidden whole passes, so PASS.
+- **The marks (C) and the handle in and out (D):** as at 199a68fd5: PASS. Only the mantle and the body's paint changed.
+
+### Everything judged before
+
+- **Forearm behind each wand at the start and the end:** the script's own measure at 34b7db3dc is unchanged: frames 1 and 45 to 47,
+  4.3 degrees each side. PASS.
+- **Target dead ahead, Movement 11, the fists' sizes:** unchanged. The poses and the shot's timing are not touched (the change is
+  the mantle, the fold over each arm, and the colour the body under his clothes is painted). PASS.
+- **Only cyan glows:** the fold's hem uses the same cyan as the mantle's hem. No other light was added. PASS.
+
+### Is he the same man, and how his look has changed
+
+- **The same man at the game's size: YES** (game_size.png, twice the game's pixels: a3794d990 then 34b7db3dc, the shot 0 and 30
+  in both views and running 4). Hat, beard, long blue coat, bone wands.
+- **The smock reads at a glance as a pale cloth worn over his shoulders: YES.**
+- **In one line, for the owner:** the pale mantle is now a full cape that covers his chest and upper arms, where the first one
+  was an open collar over a blue chest and blue arms; it lifts with his arms when he raises them, and from behind it is a little
+  fuller than before.
+
