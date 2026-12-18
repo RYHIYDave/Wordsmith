@@ -173,7 +173,7 @@ failing is the list's number: 1 size, 2 shape, 3 marks (knuckle row and crease, 
 Frames looked at: tap 1 (ready) and 12 (impact), facing you and from behind; and, as before, idle 0 and 40, walk 0, run 6, tap 11
 and 25 at five times (s5_hands_no_fingers_idle-walk-run-tap.png).
 
-- **Both fists, every frame looked at: FAIL 1, 2, 3.** Each is about 3 by 3 pixels of skin colour: under 5 across for a hero known
+- **Both fists, every frame looked at: FAIL 1, 2, 3, 4, 5.** Each is about 3 by 3 pixels of skin colour: under 5 across for a hero known
   by his wands (1), a lump not a flat-knuckled block (2), no lit knuckle row, no crease, no thumb mark (3). The wand is seen leaving
   the fist toward the muzzle; where it enters the fist on the other side is not seen in most frames (4: doubtful, so counted as a
   FAIL). The sleeve meets the hand with no cuff or narrowing (5: FAIL).
