@@ -1079,13 +1079,13 @@ function smokeTrail(d: Drawn, fig: MatronFigure, pts: V3[]): void {
  * of a hand that touches neither her cuff nor her bare arm, is painted as what lies round it. Returns how many loose pieces
  * there were; with `mend` false it only counts.
  */
-export function looseSkin(d: Drawn, fig: MatronFigure, mend: boolean): number {
+export function looseSkin(d: Drawn, fig: MatronFigure, mend: boolean, covered?: Uint8Array): number {
   if (!fig.mats) return 0;
   const { skin, hand, wrap } = fig.mats;
   const W = d.px.w;
   const H = d.px.h;
   const N = W * H;
-  const isSkin = (k: number): boolean => d.stuff[k] === skin || d.stuff[k] === hand;
+  const isSkin = (k: number): boolean => (d.stuff[k] === skin || d.stuff[k] === hand) && !covered?.[k];
   const lab = new Int32Array(N).fill(-1);
   const bad = new Uint8Array(N);
   let loose = 0;
@@ -1095,9 +1095,11 @@ export function looseSkin(d: Drawn, fig: MatronFigure, mend: boolean): number {
     lab[k0] = k0;
     let touch = false;
     let anyArm = false;
+    let anyHand = false;
     for (let i = 0; i < comp.length; i++) {
       const k = comp[i];
       if (d.stuff[k] === skin) anyArm = true;
+      if (d.stuff[k] === hand) anyHand = true;
       const x = k % W;
       const y = (k / W) | 0;
       for (let dy = -1; dy <= 1; dy++)
@@ -1113,7 +1115,9 @@ export function looseSkin(d: Drawn, fig: MatronFigure, mend: boolean): number {
           }
         }
     }
-    if (comp.length < 3 || (!anyArm && !touch)) {
+    // (and a little piece of bare skin with no hand or wrist band to it: her shoulder or upper arm showing past the sleeve
+    // as the arm is raised; skin is seen only at her face, her forearms and her hands (18 Dec 2026))
+    if (comp.length < 3 || (!anyArm && !touch) || (comp.length < 12 && !anyHand && !touch)) {
       loose++;
       for (const k of comp) bad[k] = 1;
     }
@@ -1140,7 +1144,9 @@ export function looseSkin(d: Drawn, fig: MatronFigure, mend: boolean): number {
           votes.set(d.stuff[j], v);
         }
       let best: number[] | null = null;
-      for (const v of votes.values()) if (!best || v.length > best.length) best = v;
+      // (her own stuff first, before the ink round her: a mended pixel is cloth, not a lump of outline)
+      for (const [st, v] of votes) if (st >= 0 && (!best || v.length > best.length)) best = v;
+      if (!best) for (const v of votes.values()) if (!best || v.length > best.length) best = v;
       if (best) take.push([k, best[0]]);
       else left++;
     }
@@ -1270,7 +1276,9 @@ function fillFromAround(d: Drawn, bad: Uint8Array): void {
           votes.set(d.stuff[j], v);
         }
       let best: number[] | null = null;
-      for (const v of votes.values()) if (!best || v.length > best.length) best = v;
+      // (her own stuff first, before the ink round her: a mended pixel is cloth, not a lump of outline)
+      for (const [st, v] of votes) if (st >= 0 && (!best || v.length > best.length)) best = v;
+      if (!best) for (const v of votes.values()) if (!best || v.length > best.length) best = v;
       if (best) take.push([k, best[0]]);
       else left++;
     }
@@ -1290,10 +1298,17 @@ export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?
   const loose = looseSkin(d, fig, true);
   const boots = bootsInSkirt(d, fig, true);
   const cuffs = sleeveCuffs(d, fig);
+  const before = new Uint8ClampedArray(d.px.d);
   if (fig.ward) wardOfLight(d, fig);
   else palmFlame(d, fig, phase);
   if (more?.smoke && more.smoke.length > 1) smokeTrail(d, fig, more.smoke);
   else holySmoke(d, fig, phase);
+  // (and again once the ward, the flame and the smoke are on her: a hand the ward hides but for a pixel or two shows no
+  // loose pixel either; what they cover counts as covered)
+  const covered = new Uint8Array(d.px.w * d.px.h);
+  for (let k = 0; k < covered.length; k++)
+    for (let c = 0; c < 4; c++) if (d.px.d[k * 4 + c] !== before[k * 4 + c]) { covered[k] = 1; break; }
+  const loose2 = looseSkin(d, fig, true, covered);
   void CYAN_R;
-  return { ...d, fig, loose, boots, cuffs };
+  return { ...d, fig, loose: loose + loose2, boots, cuffs };
 }

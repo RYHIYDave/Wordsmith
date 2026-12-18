@@ -1,0 +1,6 @@
+idle censer arm: upper arm clear of the robe at least 0.62 (frame 26); frames under 0.5: 0
+idle ward arm: upper arm clear of the robe at least 1.19 (frame 26); frames under 0.5: 0
+walk censer arm: upper arm clear of the robe at least 0.57 (frame 29); frames under 0.5: 0
+walk ward arm: upper arm clear of the robe at least 0.56 (frame 5); frames under 0.5: 0
+run censer arm: upper arm clear of the robe at least 0.90 (frame 16); frames under 0.5: 0
+run ward arm: upper arm clear of the robe at least 0.56 (frame 17); frames under 0.5: 0

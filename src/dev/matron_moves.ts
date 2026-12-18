@@ -52,17 +52,28 @@ export const STANCE: Bones = (() => {
 })();
 const EL_R: V3 = [-0.3, -0.5, -0.8];
 const EL_L: V3 = [-0.2, 0.5, -0.85];
+/** How far out to her side each elbow is turned, over what each pose asks (right, left). */
+export const ELBOW_OUT: [number, number] = [0.3, 2.0];
+export const ELBOW_DOWN: [number, number] = [0.85, 0.3];
 
 /** A pose of hers: what changes from her stance, and the ways her elbows point (in her chest's own forward, left and up). */
 export type MQ = Partial<Bones> & { elR?: V3; elL?: V3 };
 
 /** Her bones for a pose: her stance under it, each elbow turned the way it is told (as a real elbow goes). */
-function bonesOf(q: MQ): Bones {
+function bonesOf(q: MQ, plain = false): Bones {
   const { elR, elL, ...rest } = q;
   const b = { ...STANCE, ...rest } as Bones;
   const [cf, cl, cu] = solve(B, b as Posed).chest;
   const world = (v: V3): V3 => add(mul(cf, v[0]), add(mul(cl, v[1]), mul(cu, v[2])));
-  return { ...b, re: elbowFor(B, b as Posed, false, world(elR ?? EL_R), STANCE.re), le: elbowFor(B, b as Posed, true, world(elL ?? EL_L), STANCE.le) };
+  // (each elbow carried out to her side, so the upper arm in its sleeve stands clear of her robe and never sinks into it;
+  // the hand's path is the same, only the elbow turns out (the dispatcher's word, 18 Dec 2026))
+  const r = elR ?? EL_R;
+  const lw = elL ?? EL_L;
+  const oR = plain ? 0 : ELBOW_OUT[0];
+  const oL = plain ? 0 : ELBOW_OUT[1];
+  const outR: V3 = [r[0], r[1] - oR, r[2] - oR * ELBOW_DOWN[0]];
+  const outL: V3 = [lw[0], lw[1] + oL, lw[2] - oL * ELBOW_DOWN[1]];
+  return { ...b, re: elbowFor(B, b as Posed, false, world(outR), STANCE.re), le: elbowFor(B, b as Posed, true, world(outL), STANCE.le) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -281,6 +292,10 @@ export const LONG: Record<MMove, number> = { idle: IDLE_LONG, walk: WALK_LONG, r
 export const PACE: Record<MMove, number> = { idle: 0, walk: WALK_PACE, run: RUN_PACE };
 const poseOf = (m: MMove, f: number): MQ => (m === 'idle' ? idleAt(f) : m === 'walk' ? walkAt(f) : runAt(f));
 const bonesCache = new Map<string, Bones>();
+/** (for the tools that try her poses) */
+export function clearBones(): void {
+  bonesCache.clear();
+}
 export function bonesAt(m: MMove, f: number): Bones {
   const key = `${m}:${f}`;
   let b = bonesCache.get(key);
@@ -291,6 +306,15 @@ export function bonesAt(m: MMove, f: number): Bones {
   return b;
 }
 const solvedAt = (m: MMove, f: number): Skeleton => solve(B, bonesAt(m, f) as Posed);
+// (the censer is swung as it was before her elbows were carried out to her sides (18 Dec 2026): its path is kept exactly,
+// the fist's own path is the same, only the elbow turns)
+const plainCache = new Map<string, Skeleton>();
+const plainAt = (m: MMove, f: number): Skeleton => {
+  const key = `${m}:${f}`;
+  let s = plainCache.get(key);
+  if (!s) plainCache.set(key, (s = solve(B, bonesOf(poseOf(m, f), true) as Posed)));
+  return s;
+};
 
 // ---------------------------------------------------------------------------------------------
 // The censer swung for real
@@ -325,9 +349,9 @@ export function swingOf(m: MMove): Swing {
   const pace = PACE[m];
   const sub_ = 8;
   const dt = 1 / (MFPS * sub_);
-  const piv = Array.from({ length: L }, (_, f) => fistFrom(solvedAt(m, f)));
+  const piv = Array.from({ length: L }, (_, f) => fistFrom(plainAt(m, f)));
   // (her body, where the censer bumps off it and never passes in: her skirt and legs, her hips and trunk, at each frame)
-  const bodies = Array.from({ length: L }, (_, f) => sculptMatron('WB', 0, bonesAt(m, f)).sc.prims.filter((p) => !p.carve && BODY.has(p.piece)));
+  const bodies = Array.from({ length: L }, (_, f) => sculptMatron('WB', 0, bonesOf(poseOf(m, f), true)).sc.prims.filter((p) => !p.carve && BODY.has(p.piece)));
   const R = 2.7 * 1.4 + 0.5;
   const distAt = (f: number, q: V3): number => {
     let d = Infinity;
@@ -398,7 +422,7 @@ export function swingOf(m: MMove): Swing {
   const dir = outDir.map((d, f) => norm(add(d, mul(miss, f / L))));
   // (the coals: on the censer's top, toward her fist from its middle; carried in the floor's frame back to hers)
   const coal = dir.map((d, f) => {
-    const s = solvedAt(m, f);
+    const s = plainAt(m, f);
     const fr = fistFrom(s);
     return add(fr, mul(d, CHAIN - 2.6 * 1.4));
   });
