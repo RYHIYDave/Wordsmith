@@ -197,7 +197,7 @@ export interface MatronFigure {
   l: V3;
   u: V3;
   /** The materials of her skin (bare arms), her hands and the wraps at her wrists (her cuffs). */
-  mats?: { skin: number; hand: number; wrap: number };
+  mats?: { skin: number; hand: number; wrap: number; boot: number; habit: number };
 }
 
 /** THE CHAIN MATRON, sculpted in one of her takes; `turn`: truly turned, degrees to her left (90 from behind). */
@@ -432,7 +432,8 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
 
   // ---- BOOTS: stout leather to mid-shin, laced ----
   const tl = tailorFor(sc, { s, B, view: 'front', spin: turn } as Who, 1.0);
-  tl.boots(tl.bootMat(LEATHER, ROPE), true, ROPE);
+  const bootM = tl.bootMat(LEATHER, ROPE);
+  tl.boots(bootM, true, ROPE);
 
   // ---- THE APRON OF PLATE: a breastplate shaped on her body (each solid of her trunk again, bigger: her bust, her waist),
   // its neckline low enough that the slope of her shoulders shows above it in the habit's cloth; tassets hanging over the
@@ -809,7 +810,7 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const k = 1 + 0.05 * (more.wardPulse ?? 0) + 0.08 * (more.flare ?? 0);
     ward = { ...ward, n, hw: ward.hw * k, hh: ward.hh * k };
   }
-  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM } };
+  return { sc, take, s, palm, coals, f, l, u, ward, more, mats: { skin, hand: handM, wrap: wrapM, boot: bootM, habit } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1133,14 +1134,103 @@ export function looseSkin(d: Drawn, fig: MatronFigure, mend: boolean): number {
   return loose;
 }
 
-export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number } {
+/**
+ * NO BOOT SEEN THROUGH HER SKIRT (his word of 18 Dec, “Boots clipping through the skirt”, and the dispatcher's clipping look):
+ * a piece of boot with cloth under it everywhere (nowhere does her edge or the air lie straight below it) is seen through the
+ * skirt, and is painted as the cloth round it. A boot below the hem, or kicked up past it, has her edge (or the censer before
+ * it) under it and is kept.
+ * Returns how many such pieces there were; with `mend` false it only counts.
+ */
+export function bootsInSkirt(d: Drawn, fig: MatronFigure, mend: boolean): number {
+  if (!fig.mats) return 0;
+  const { boot, habit } = fig.mats;
+  const W = d.px.w;
+  const H = d.px.h;
+  const N = W * H;
+  const lab = new Uint8Array(N);
+  const bad = new Uint8Array(N);
+  let n = 0;
+  for (let k0 = 0; k0 < N; k0++) {
+    if (d.stuff[k0] !== boot || lab[k0]) continue;
+    const comp = [k0];
+    lab[k0] = 1;
+    let air = false;
+    for (let i = 0; i < comp.length; i++) {
+      const k = comp[i];
+      const x = k % W;
+      const y = (k / W) | 0;
+      // (below it anything but her habit (the air, her edge, the censer before it): the boot comes out under the hem)
+      const kb = k + W;
+      if (y + 1 >= H || (d.stuff[kb] !== habit && d.stuff[kb] !== boot)) air = true;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = yy * W + xx;
+          if (d.stuff[j] === boot && !lab[j]) {
+            lab[j] = 1;
+            comp.push(j);
+          }
+        }
+    }
+    if (!air) {
+      n++;
+      for (const k of comp) bad[k] = 1;
+    }
+  }
+  if (mend && n) fillFromAround(d, bad);
+  return n;
+}
+
+/** Each marked pixel takes the colour (and stuff and depth) of what lies most round it, working in from the edge. */
+function fillFromAround(d: Drawn, bad: Uint8Array): void {
+  const W = d.px.w;
+  const H = d.px.h;
+  const N = W * H;
+  for (let pass = 0; pass < 12; pass++) {
+    let left = 0;
+    const take: [number, number][] = [];
+    for (let k = 0; k < N; k++) {
+      if (!bad[k]) continue;
+      const x = k % W;
+      const y = (k / W) | 0;
+      const votes = new Map<number, number[]>();
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = yy * W + xx;
+          if (bad[j]) continue;
+          const v = votes.get(d.stuff[j]) ?? [];
+          v.push(j);
+          votes.set(d.stuff[j], v);
+        }
+      let best: number[] | null = null;
+      for (const v of votes.values()) if (!best || v.length > best.length) best = v;
+      if (best) take.push([k, best[0]]);
+      else left++;
+    }
+    for (const [k, j] of take) {
+      for (let c = 0; c < 4; c++) d.px.d[k * 4 + c] = d.px.d[j * 4 + c];
+      d.z[k] = d.z[j];
+      d.stuff[k] = d.stuff[j];
+      bad[k] = 0;
+    }
+    if (!left) break;
+  }
+}
+
+export function paintMatron(take: MatronTake = 'A', turn = 0, phase = 0.3, pose?: Bones, more?: MatronMore): Drawn & { fig: MatronFigure; loose: number; boots: number } {
   const fig = sculptMatron(take, turn, pose, more);
   const d = draw(fig.sc, 'front', MATRON_CANVAS.ax, MATRON_CANVAS.ay, MATRON_CANVAS, undefined, FRIEND_RIM);
   const loose = looseSkin(d, fig, true);
+  const boots = bootsInSkirt(d, fig, true);
   if (fig.ward) wardOfLight(d, fig);
   else palmFlame(d, fig, phase);
   if (more?.smoke && more.smoke.length > 1) smokeTrail(d, fig, more.smoke);
   else holySmoke(d, fig, phase);
   void CYAN_R;
-  return { ...d, fig, loose };
+  return { ...d, fig, loose, boots };
 }

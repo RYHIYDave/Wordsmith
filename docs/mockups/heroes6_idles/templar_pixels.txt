@@ -1,8 +1,8 @@
 idle front: half see-through pixels 27496 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 19651; pink 0, gold 0; height 63-77 px; pixels changed a frame: most 801 (frame 48 to 49), mean 309, at the loop's join 199
 idle back: half see-through pixels 23792 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 18780; pink 0, gold 0; height 61-85 px; pixels changed a frame: most 671 (frame 48 to 49), mean 222, at the loop's join 96
-walk front: half see-through pixels 8766 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 5578; pink 0, gold 0; height 57-65 px; pixels changed a frame: most 739 (frame 5 to 6), mean 545, at the loop's join 495
+walk front: half see-through pixels 8769 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 5581; pink 0, gold 0; height 57-65 px; pixels changed a frame: most 738 (frame 5 to 6), mean 545, at the loop's join 495
 walk back: half see-through pixels 8598 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 6488; pink 0, gold 0; height 60-67 px; pixels changed a frame: most 657 (frame 6 to 7), mean 447, at the loop's join 356
 run front: half see-through pixels 4332 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 2880; pink 0, gold 0; height 51-64 px; pixels changed a frame: most 1099 (frame 12 to 13), mean 868, at the loop's join 1061
-run back: half see-through pixels 4771 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 3645; pink 0, gold 0; height 58-67 px; pixels changed a frame: most 1065 (frame 3 to 4), mean 783, at the loop's join 858
+run back: half see-through pixels 4777 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 3651; pink 0, gold 0; height 58-67 px; pixels changed a frame: most 1065 (frame 3 to 4), mean 780, at the loop's join 847
 brawler_idle: height 63-70 px
 brawler_run: height 62-71 px

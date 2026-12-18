@@ -1,0 +1,7 @@
+Boots seen through her skirt, by the clipping look (bootsInSkirt, every frame, both views): frames that had a piece of boot with cloth under it everywhere, before -> after the mend
+standing, from in front: 0 -> 0
+standing, from behind: 0 -> 0
+walking, from in front: 3 (4, 5, 6: a 1 px sliver at the skirt's side) -> 0
+walking, from behind: 0 -> 0
+running, from in front: 1 (7: a 4 px sliver at the skirt's side) -> 0
+running, from behind: 9 (0, 1, 2, 7, 8, 9, 10, 11, 17: the boot kicked up behind seen through the back of the skirt) -> 0
