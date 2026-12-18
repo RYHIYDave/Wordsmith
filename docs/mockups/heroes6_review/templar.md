@@ -1,5 +1,7 @@
 STANDING AND RUNNING FAIL at 411b40b4a: 2 faults
 
+The dispatcher's rulings, 15:16 Eastern: fault 1 STRUCK (the true place of a ward held before her chest, seen from behind and above; not to be counted again). Fault 2 stands only in part: a palm behind the ward's glow or her own body is a covered hand (ruling B: one joined patch of 3 or more touching her cuff or sleeve, or not seen, passes); only a hand seen clear and whole must show the thumb apart and the fingers' ends. Her maker is mending the loose pieces; the open hand will be judged again, every frame, on the mended commit.
+
 # The Templar standing and running: the second check (review/heroes6-a)
 
 Branch design/heroes6-templar-boots at 411b40b4a (her warding hand brought in before her chest). His word that raised it: “The
