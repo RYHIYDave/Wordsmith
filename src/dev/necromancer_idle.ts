@@ -248,6 +248,9 @@ export function setFaceTurn(t: number): void {
 /** (ONE_HOLD) Her right fist held further out to her right (picture units, her haft's foot where it stood), so that her taller
  * haft leans out from her, its head clear of her face. */
 export let FIST_OUT = 19;
+/** (ONE_HOLD) How much longer the haft runs on below her fist, so that with her fist held out (FIST_OUT 19) its foot still
+ * stands on the floor (without it, it was held 2.7 to 2.9 off it). */
+export const HAFT_DOWN = 2.4;
 export function setFistOut(o: number): void {
   FIST_OUT = o;
 }
@@ -293,7 +296,7 @@ function held(idle: QueenIdle, spin: number, look: QueenLook = QUEEN_PICK): Quee
   const k = queenBody(look).tall / 60;
   const f = idle.haftFoot;
   const haftFoot: V3 | undefined = f ? [f[0] + (FIST_FWD * FOOT_FOLLOW - FOOT_BACK) * k, f[1] - FIST_OUT * k * FOOT_FOLLOW, f[2]] : undefined;
-  return { ...idle, haftFoot, bladeTurn: (idle.bladeTurn ?? 0) * HABIT_KEEP + HOLD_TURN, haloYaw: idle.haloYaw, haftTall: HAFT_TALL, bladeFlat: BLADE_FLAT, handGrow: HAND_GROW, handMarks: true };
+  return { ...idle, haftFoot, bladeTurn: (idle.bladeTurn ?? 0) * HABIT_KEEP + HOLD_TURN, haloYaw: idle.haloYaw, haftTall: HAFT_TALL, haftDown: HAFT_DOWN, bladeFlat: BLADE_FLAT, handGrow: HAND_GROW, handMarks: true };
 }
 /** (ONE_HOLD) Her pose as held: her face turned FACE_TURN, as little off her way forward as lets it be seen from in front, so that
  * from both side-on views she shows a profile with its lit eye. */

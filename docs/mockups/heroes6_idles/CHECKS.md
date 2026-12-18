@@ -124,14 +124,14 @@ Not seen: from away and up-right behind, her open hand is mostly behind her. Tho
 | Heroes 1, her own body; head about a third bigger | PASS (mended) | PASS (mended) | PASS (mended) | PASS (mended) | PASS (mended) | Her head is 1.34 times life (it was 1.53). Her own frame, tallest and slightest, is unchanged. |
 | Heroes 2, bold shapes | PASS | PASS | PASS | PASS | PASS | Looked at, at the game's size: a tall dark gown, the halo and the tall scythe read at a glance. |
 | Heroes 5, cloth moves | PASS | PASS | PASS | PASS | PASS | Looked at: a stir round her hem standing; the gown streaming and rippling, the hem trail and mist, the feathers blown back as she glides. |
-| Heroes 6, clean bodies | PASS | PASS | PASS | PASS | PASS | Measured in 3D, every picture: nothing of the scythe, her forearms or her hands inside her trunk, gown, collar, head or halo; no leg out through her skirt. The scythe comes nearest her feather collar: 3.6 standing, 2.5 gliding. Looked at every picture. |
+| Heroes 6, clean bodies | PASS | PASS | PASS | PASS | PASS | Measured in 3D, every picture: nothing of the scythe, her forearms or her hands inside her trunk, gown, collar, head or halo; no leg out through her skirt. The scythe comes nearest her own right arm standing (4.0) and her feather collar gliding (2.5). Looked at every picture. |
 | Heroes 7, truly turned | PASS | PASS | PASS | PASS | PASS | One hold on every side, the scythe in her right hand, the light from the upper left. The game's mirrors are a separate matter: see note 2. |
 | Movement 1, weight | — | — | PASS | PASS | — | No blow. The glide leans hard from her hips into two surges a loop. |
 | Movement 3 and 9, wind-up, follow-through, strike | — | — | — | — | — | No attack in these films. |
 | Movement 4, loose things follow and settle | PASS | PASS | PASS | PASS | PASS | Looked at: hem, feathers and halo bones trail her surges. No film of her stopping yet. |
 | Movement 5, slick (no jump, nor at the loop) | PASS | PASS | PASS | PASS | PASS | Measured, each picture's step of her blade point, haft head, hands and head. Standing: at most 0.4, the seam 0.4. Gliding: at most 1.7 (the haft's head) against a middling 1.1, the seam 1.4. Looked at on the sheets. |
 | Movement 6, alive when still | PASS | PASS | — | — | PASS | Looked at: breath, sway, the soul swelling, halo bones drifting, the scythe turned slowly in her fist (±11°), the light running down its blade. |
-| Movement 8, feet grip the floor | PASS | PASS | — (flier) | — (flier) | PASS | Measured standing: feet 0.0. The haft's foot moves 0.0, but with her arm held out it is now held a steady 2.7 to 2.9 off the floor (about 3 pixels), not planted on it: see 'Also not sure of'. Gliding she is a flier, the rule's exception. |
+| Movement 8, feet grip the floor | PASS | PASS | — (flier) | — (flier) | PASS | Measured standing: feet 0.0, the haft's foot 0.0 along the floor, its height 0.3 to 0.6 (it is longer below her fist now, `HAFT_DOWN`, so that with her arm held out it still stands on the floor). Gliding she is a flier, the rule's exception. |
 | Movement 10, real fists and wrists, and the ruling on hands | PASS (mended) | PASS (mended) | PASS (mended) | PASS (mended) | PASS (mended) | Measured: bones stretch 0.00%; elbows bent 3° to 123° (her right arm now near straight, held out; never past straight); the haft on the fist's line (0.0 off) and never sliding (0.0); wrists at most 18° standing and 17° gliding (the fist), 0° (the open hand), well within a wrist's reach. The ruling on hands: the table above. |
 | Animations 1, as big as it will go | PASS | PASS | PASS | PASS | PASS | Her habit is ±11°, half its full turn, so the blade keeps clear of her crown (it was ±22°); the scythe is taller than she is. The glide's swing toward and away from the eye is smaller than drawn at first (0.06 for 0.2, so the haft does not seem to slide). |
 | Animations 3, wild in her own way | PASS | PASS | PASS | PASS | PASS | Cold and regal: she glides, the dead stir round her (mist, soul, halo). |
@@ -151,7 +151,6 @@ Not seen: from away and up-right behind, her open hand is mostly behind her. Tho
 
 **Also not sure of:**
 - Her arm now reaches well out, near straight, to hold the scythe clear of her head; that changes her stance from the earlier pictures.
-- Standing, the scythe's foot is now held about 3 pixels off the floor, steady (it stood on it). Her own feet grip the floor (0.0). To plant it again the haft must be made longer below her fist; not done in the time.
 - Side-on, no lit eye in her profile: not done.
 - Side-on left, her face: the one FAIL left, as above.
 - The scythe is now taller than she is. That makes her picture taller beside the other heroes (her pictures still fit the game's canvas).

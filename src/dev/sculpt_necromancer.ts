@@ -466,6 +466,8 @@ export function streamMist(st: Stage, at: (p: V3) => V3, from: V3, back: V3, lef
  */
 export interface QueenIdle {
   haftFoot?: V3;
+  /** How much longer her haft runs on below her fist than as she stands drawn (her fist held further out stands it higher). */
+  haftDown?: number;
   halo?: number;
   palmRoll?: number;
   hem?: number;
@@ -1286,7 +1288,7 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
   // (moving, the haft is one stick fixed in her fist, as long under it and over it as when she stands)
   const tallK = idle.haftTall ?? 1.15;
   const moved = idle.haftFoot || idle.haftLean ? haftRest(look, tallK) : null;
-  const haftLow = moved ? add(fistC, mul(g, -moved.below)) : add(fistC, mul(g, -fistC[2] / g[2] + 0.4));
+  const haftLow = moved ? add(fistC, mul(g, -(moved.below + (idle.haftDown ?? 0)))) : add(fistC, mul(g, -fistC[2] / g[2] + 0.4));
   const haftTop = moved ? add(fistC, mul(g, moved.above)) : add(fistC, mul(g, (B.tall * tallK - fistC[2]) / g[2]));
   const haftLen = Math.hypot(...sub(haftTop, haftLow));
   const haftM = sc.mat({

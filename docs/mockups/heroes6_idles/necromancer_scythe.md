@@ -86,5 +86,5 @@ Made by `necromancer_turn.ts` (each side, the turn; `before` for her as she was)
 - **The blade on her halo:** mended. She holds the scythe further out, its blade turned further out, and her slow turn of it is half as wide (±11°).
   - Measured in every picture of every film, on all eight sides: at least 3 pixels of air between the blade and her head and crown (`CHECKS.md` has the table).
   - Her right arm now reaches well out, near straight.
-  - Standing, the scythe's foot is held about 3 pixels off the floor instead of on it.
+  - Standing, the scythe's foot still stands on the floor: its haft is a little longer below her fist.
 - **Her fist:** 7 to 9 pixels across, a lit knuckle ridge, a thumb mark, the haft in and out. From behind-left her body covers most of it.
