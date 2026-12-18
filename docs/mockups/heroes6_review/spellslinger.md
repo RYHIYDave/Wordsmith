@@ -1,6 +1,7 @@
 FAILS at 87077eca5: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
+Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
 
 Fault 5 (his hands). Faults 1, 2 and 4 withdrawn (my mistake: his "from behind" is a quarter turn); fault 3 mended. Corrected counts: at 4bbfe743a, 2 faults (3 and 5); at fd4aae186, 2 faults (3 and 5).
 
@@ -161,3 +162,24 @@ arm lie across his face?
    not read as a man with twin wands.
 With fault 5 (his hands), three faults at 87077eca5.
 Close-up: spellslinger/8707_turntable_each_side_x6.png.
+
+## Hands, by the dispatcher's list (18 Dec, 10:54 Eastern; Movement 10)
+
+Judged at eight times the game's pixels, on frames made by the maker's own script without captions (the raw frames are at the
+game's grain: the Brawler drawn by the same script measures about 7 by 8 for his fist, as the list says). A number listed as
+failing is the list's number: 1 size, 2 shape, 3 marks (knuckle row and crease, thumb, tone apart), 4 the handle through the fist,
+5 a wrist, 6 an open hand, 7 measured hold.
+
+Frames looked at: tap 1 (ready) and 12 (impact), facing you and from behind; and, as before, idle 0 and 40, walk 0, run 6, tap 11
+and 25 at five times (s5_hands_no_fingers_idle-walk-run-tap.png).
+
+- **Both fists, every frame looked at: FAIL 1, 2, 3.** Each is about 3 by 3 pixels of skin colour: under 5 across for a hero known
+  by his wands (1), a lump not a flat-knuckled block (2), no lit knuckle row, no crease, no thumb mark (3). The wand is seen leaving
+  the fist toward the muzzle; where it enters the fist on the other side is not seen in most frames (4: doubtful, so counted as a
+  FAIL). The sleeve meets the hand with no cuff or narrowing (5: FAIL).
+- 7: by the maker's measures (wand fixed in the fist; wrists at most 56 degrees off the forearm, the maker unsure whether that is to
+  the side). With a fist of 3 by 3 the wrist cannot be read in the picture.
+- This is fault 5 above, said by the list's numbers. The count is unchanged.
+Close-up: spellslinger/hands_x8_tap1-12_front_back.png.
+
+A new tap (a revolver's shot) is expected from his maker; it will be judged in full, both views, every frame, when it comes.

@@ -1,4 +1,4 @@
-FAILS at 68bdf9c9d: 4 faults
+FAILS at 68bdf9c9d: 5 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -151,3 +151,23 @@ So, with Heroes 1 above, four faults:
 4. **Down-left, standing and gliding: the blade a short end-on hook; the scythe reads as a crook** (Heroes 2). Doubtful, so counted.
 
 Close-ups: necromancer/68bd_eight_sides_standing_x12.png and necromancer/68bd_eight_sides_gliding_x12.png.
+
+## Hands, by the dispatcher's list (18 Dec, 10:54 Eastern; Movement 10)
+
+Judged at eight times the game's pixels, on frames made by the maker's own script without captions (the raw frames are at the
+game's grain: the Brawler drawn by the same script measures about 7 by 8 for his fist, as the list says). A number listed as
+failing is the list's number: 1 size, 2 shape, 3 marks (knuckle row and crease, thumb, tone apart), 4 the handle through the fist,
+5 a wrist, 6 an open hand, 7 measured hold.
+
+Frames looked at: standing 0 and 50, gliding 2 and 8, facing you and from behind (the drawing of her hands is the same at
+68bdf9c9d as at f317adeb8, from which these frames were made).
+
+- **Right fist on the haft: FAILS 3.** About 5 across and 5 to 6 tall, blocky, pale against the dark haft (1, 2 pass), the haft
+  seen above and below it (4 passes), a teal sleeve edge for a wrist (5 passes; plainest from behind). But no lit knuckle row with
+  a darker crease under it, and no thumb mark: the fist is one pale block, darker only at its lower edge.
+- **Left hand, open under the soul flame: FAILS 3 and 6.** A pale block of about 5 by 3 at the end of the sleeve, washed by the
+  flame's cyan: no thumb apart from the fingers, no fingers' ends.
+- 7: by the maker's own measures (haft never slides, 0.0; wrists within 13 to 23 degrees; bones 0.00%). Not measured again here.
+
+5. **Her hands (Movement 10): fails 3 on the fist, 3 and 6 on the open hand.**
+Close-ups: necromancer/hands_x8_idle0-50_front_back.png, necromancer/hands_x8_glide2-8_front_back.png.

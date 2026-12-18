@@ -85,3 +85,18 @@ Both painted sides (0 and 90 degrees), cut out alone at four times (assassin/a2w
 columns). Facing you: both daggers there to see, her mask there to see, nothing across it. Facing away: both daggers there to see
 (one above the hood, one at the end of her arm); nothing lies across her. No new fault. (The 45 degree column there is my own
 render, not a side of hers.)
+
+## Hands, by the dispatcher's list (18 Dec, 10:54 Eastern; Movement 10)
+
+Judged at eight times the game's pixels, on frames made by the maker's own script without captions (the raw frames are at the
+game's grain: the Brawler drawn by the same script measures about 7 by 8 for his fist, as the list says). A number listed as
+failing is the list's number: 1 size, 2 shape, 3 marks (knuckle row and crease, thumb, tone apart), 4 the handle through the fist,
+5 a wrist, 6 an open hand, 7 measured hold.
+
+Frames looked at: standing 0 and 40 (the cross), facing you and facing away.
+
+- **Both fists, every frame looked at: FAIL 1, 2, 3, 4, 5.** Each is two to four pixels of near-black green, the tone of her
+  sleeve and of the dagger's grip (3), a lump not a block (2), under 5 across (1). No knuckle row, no crease, no thumb. The dagger
+  is seen leaving the fist on one side only (4). No cuff or narrowing between sleeve and hand (5).
+- This is fault 3 above, now said by the list's numbers. The count is unchanged.
+Close-up: assassin/hands_x8_idle0-40_front_back.png.
