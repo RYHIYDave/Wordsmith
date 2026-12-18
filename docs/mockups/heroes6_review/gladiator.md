@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**FAILS at b5323724: 3 faults** (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
+**PASSES EVERY RULE at 562933a9** that a stance and a run can show (there is no walk for him yet, and no attack: those are not in these films). One note, not counted: his fist is about five pixels, and its fingers read as creases. At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -104,3 +104,26 @@ every frame of the standing film from the front at 3×, the doubtful frames at 5
   scribble.
   Close-up: `gladiator/b5323724_idle_hand.png` (frames 28, 29, 57).
 - **Nothing new broke** that I found. All his own checks pass at this commit.
+
+## 562933a9 (the maker's next mend: the salute made a raise, the fist given fingers)
+
+I painted every frame again at this commit (standing 90, running 18, front and back), looked at every standing frame
+from the front at 3× and the raise, the way down and the fist at 4× to 10×, and measured.
+
+- **Fault 1 (the salute's arm a bar across his chest): MENDED.** The salute is now a raise to the crowd. His arm is
+  bent out to his right, the blade up beside his helm (frames 12–27). No straight limb lies across his chest. The
+  blade touches the outline of his helm and crest on screen in frames 17, 23 and 26, but does not pass into them (his
+  maker's check: the gladius nearest his helm or crest 0.24).
+  Close-up: `gladiator/562933a9_raise.png` (frames 14, 17, 20, 23, 26).
+- **Fault 2 (the snap out of the salute): MENDED.** The way down now takes 8 frames (27–36) and the return to guard 14.
+  His maker's check: "most 7.81" against a mean of 1.13 (it was 17.27). The pixels: the largest frame-to-frame change
+  is now 1,167 (frame 34→35) against a mean of 448, with no spike (it was 1,455).
+  Close-up: `gladiator/562933a9_way_down_no_snap.png` (frames 27 to 36).
+- **Fault 6 (the sword hand a lump): MENDED, with a note.** At 10×, the fist shows two dark creases between finger
+  bands, a lit knuckle row and the thumb set off (clearest in frame 62, square-on). Side-on (frames 32–50) it is about
+  five pixels, and the creases are all that can show at that size.
+  Close-up: `gladiator/562933a9_fist.png` (frames 32, 40, 50, 62).
+- **Faults 3, 4, 5 stay mended.** The run's blade angle is the same as at b5323724 (22.6° to 30.6°). The shield is
+  still worn on his forearm (nearest 1.96).
+- **Measured again:** alpha only 0, 110 and 255; the edge #22d0e0 alone; no enemy colours; all his own checks pass.
+- **Nothing new broke** that I found.

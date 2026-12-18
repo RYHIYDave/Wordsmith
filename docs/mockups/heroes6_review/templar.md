@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**PASSES EVERY RULE at 784916ef** (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 4 faults; 1c896768, 1 fault; 784916ef, none found.
+**PASSES EVERY RULE at e3c8b445** (and at 784916ef) (the maker's newest mend, `design/heroes6-templar-boots`), every rule a stance, walk and run can show; attacks are not in these films. Two doubtful notes remain, not counted: her censer hand and the censer's ball shape. CORRECTION: I passed her at 1c896768, wrongly. Her maker then found a censer spike going into her skirt in that commit and the one before, which I had missed. So: 90a00827, 5 faults; 1c896768, 2; 784916ef, 1 (the smoke, found by her maker later); e3c8b445, none found.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -95,3 +95,18 @@ each before (1c896768, left of each pair) and after (784916ef). The difference i
 spike, which is why I rely on the measure here.
 
 **Nothing new broke** that I found.
+
+## ae9f359a and e3c8b445 (the holy smoke; the films remade)
+
+At ae9f359a her holy smoke parts round her fist instead of rising into it: her maker found it going into the fist that
+holds the chain, standing frames 36–38, deepest 0.47. That is another fault at every earlier commit, which I missed.
+e3c8b445 only remakes her films and adds the after sheets.
+
+I painted every frame again at e3c8b445 and ran her maker's two tools myself:
+- pierce (arms, sleeves, veil, censer and chain, boots, and now the smoke): every line "0 frames in by more than 0.05",
+  standing, walking and running;
+- clip, boots through the skirt: "0 of 90 … 0 of 32 … 0 of 18 frames";
+- her film's own checks: all pass.
+
+So, counted again: 90a00827, 5 faults (boots 3, the censer spike, the smoke into her fist); 1c896768, 2; 784916ef, 1
+(the smoke); e3c8b445, none found.
