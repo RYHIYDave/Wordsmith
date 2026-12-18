@@ -2302,7 +2302,9 @@ function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3
 }
 function aim3(name: Aim3, side: 1 | -1, c: Ctx): V3 {
   // (at the hip, the right wrist turned a little out, so that from behind the fist shows its broad side and not its edge)
-  if (name === 'ready') return side > 0 ? readyAim(side)(c) : norm(add(mul(c.f, 0.9), add(mul(c.l, -0.16), mul(c.u, -0.22))));
+  // (at the hips the muzzles point out to his sides and a little down, not at the eye: a wand pointing at the eye covers its
+  // fist and leaves loose skin pixels showing round it; the second checker's ruling-B fault, 18 Dec)
+  if (name === 'ready') return norm(add(mul(c.f, 0.55), add(mul(c.l, side > 0 ? 0.8 : -0.95), mul(c.u, side > 0 ? -0.2 : -0.1))));
   const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
   const at = norm(sub(TARGET, hand));
   if (name === 'level') return at;

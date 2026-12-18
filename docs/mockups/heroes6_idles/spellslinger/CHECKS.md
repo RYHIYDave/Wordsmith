@@ -69,20 +69,28 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
     of the picture for the count (`FIST_TEST=2`, ruling B: where the wand covers part of the fist, size is not counted).
   - A fist counts as seen whole where it shows at least 55 in 100 of the most it shows in that view (scratch script
     `rawm.py`).
-  - Smallest whole fists:
-    - right, from behind: 4 by 5 (frame 19);
-    - right, facing you: 4 by 6 (frame 5);
-    - left, from behind: 5 by 5 (frame 10).
+  - Smallest whole fists (after the mend for B below):
+    - right, facing you: 4 by 6 (frame 2);
+    - left, from behind: 4 by 5 (frame 22).
   - Biggest whole fists:
-    - right, facing you: 6 by 7 (frame 41);
+    - left, facing you: 6 by 7 (frame 6);
+    - right, facing you: 6 by 7 (frame 4);
     - left, from behind: 7 by 5 (frame 15);
-    - left, facing you: 5 by 7 (frame 2);
-    - right, from behind: 5 by 7 (frame 13).
+    - right, from behind: 5 by 7 (frame 4).
   - None is over 7, and none is wider than his face.
   - One frame is under 4 by 5: the left fist facing you at frame 16, 4 by 4. It is pointed away from the eye in the kick,
     and its own cuff covers its back half, so ruling B applies.
-- **B, part-covered hands.** Where his own arm, cuff, body or the wand covers part of a fist, what shows is a corner or the
-  fist round the wand's grip. None reads as a ball or a loose dot (`hands_8x_tap.png`).
+- **B, part-covered hands: PASS but for one frame.**
+  - The second checker's fault at 3db131d47: facing you, frames 4 to 9 and 17 to 18, the wands at his hips pointed at us,
+    covered the fists and left one or two loose skin pixels.
+  - Mended: at the hips the muzzles now point out to his sides and a little down, not at the eye. The right fist at the hip
+    now shows whole as a block with its finger rows (`hands_8x_tap.png`, frames 5 and 9).
+  - Counted every frame, both views, with the wand in place: a fist that shows only 1 or 2 pixels is now found only at:
+    - facing you, the right fist at frame 20: 2 pixels. It is the first frame of its draw, its wand turned toward the eye as
+      his body turns; without the wand it shows 21 pixels. This is the one frame left: a FAIL of B in one frame;
+    - facing you, the left fist at frames 29 and 39, and from behind at frame 23: 1 pixel, the dark crease of a fist behind
+      his other arm (the checker's own reading: not a dot).
+  - Elsewhere what shows of a covered fist is a corner, an edge or the fist round the grip.
 - **C, the marks**, at eight times (`hands_8x_tap.png`, frames 2, 5, 10, 12, 13, 15, 16, 19, 22, 26, 30 and 41, each with
   both hands, the numbers being the fist alone):
   - the lit knuckle row, or the lit finger rows on its front, and the dark crease;
@@ -151,7 +159,7 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
 | Movement 10, bones never stretch | PASS | PASS | PASS | PASS | Measured, every frame: 0 stretch in any arm or leg bone. |
 | Movement 10, joints bend the real way within real angles | PASS | PASS | PASS | PASS | Measured, every frame: elbows bend 19 to 124 degrees, knees 23 to 112; no knee ever bends backward. |
 | Movement 10, the wand fixed in the fist, turning only at the wrist | PASS | PASS | PASS | PASS | The fist is shaped round the wand's grip and is one piece with it, turned only at the wrist, capped at 62 degrees off the forearm. Measured at most: 56 standing, 44 gliding, 55 running, 62 in the tap (at the cap, the kick's top). See the note on wrists. |
-| Movement 10, a hand to the ruling of 18 Dec (as made clearer at 11:18 and 11:37) | **FAIL** | **FAIL** | **FAIL** | **PASS** | The tap's: see "The tap's hands, by A to D". The other three films still show the old fists, long and flat, up to 13 or 14 art pixels across broadside, over the upper bound of ruling A. They follow the tap's near-cube fist when they are made again. |
+| Movement 10, a hand to the ruling of 18 Dec (as made clearer at 11:18 and 11:37) | **FAIL** | **FAIL** | **FAIL** | **PASS but frame 20 (B)** | The tap's: see "The tap's hands, by A to D". The other three films still show the old fists, long and flat, up to 13 or 14 art pixels across broadside, over the upper bound of ruling A. They follow the tap's near-cube fist when they are made again. |
 | Animations 1, as big, wild, kinetic and weighty as it will go | not an attack | not an attack | not an attack | PASS | Looked at critically. The power is in the body (sink, side-on turn, the recoil's rock and heel), in the coat and hat jolted, and in the tell, the flash, the bolt with speed lines, the burst in rays, the smoke and the rocked straw man. None of it comes from an arm wound over his head. |
 | Animations 3, wild in his own way | PASS | PASS | PASS | PASS | Looked at: a gunslinger's dance; the shot thrown like a boxer's cross. |
 | Animations 5, power you can see | PASS | PASS | PASS | PASS | Looked at: the wands' cyan runes, streams behind the muzzles as he runs, the flash and the bolt. |
@@ -162,7 +170,7 @@ All sizes here are in the art's own pixels, as the checkers count them; his face
 | Approval 10, beside the Brawler at the game's size | PASS | PASS | PASS | PASS | The `_game` films. |
 | Approval 11, a real action, real target, named key poses, limits measured, looked at critically | n/a | n/a | n/a | PASS | The tap: a revolver's draw and shot, the target the straw man's chest. The key poses are READY, DRAW, STRIKE, RECOIL and RECOVER (`tap3At`), and the limits are as above. Looked at large and at the game's size. Mended on the way: the two fists bunched before his chest in the right shot (now turned side-on, 44 degrees), and a kick that came up by his face (now kicked out and back). |
 
-**TAP: every rule PASSES.** Standing, the glide and running fail one rule, the hands: their films still show the old, too-big fists. They do not block the tap. (The section below on their hands measured the old fists in game pixels; it stands only as a record.)
+**TAP: every rule PASSES but one frame of ruling B** (frame 20 facing you: the right fist shows 2 pixels round its wand, the first frame of its draw). Standing, the glide and running fail one rule, the hands: their films still show the old, too-big fists. They do not block the tap. (The section below on their hands measured the old fists in game pixels; it stands only as a record.)
 
 ## The second checker's faults (`review/heroes6-a`, `docs/mockups/heroes6_review/spellslinger.md`, at 4bbfe743a)
 
