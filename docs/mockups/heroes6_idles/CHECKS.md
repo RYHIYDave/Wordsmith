@@ -23,18 +23,18 @@ have no attack: the rules about blows are marked so, not passed.
 | --- | --- | --- | --- | --- |
 | Pixels 1: crisp pixels, no half pixels | PASS | PASS | PASS | Measured every frame: every pixel whole, but the cyan edge's (110 of 255, as the rulebook sets it) and the ward of light's own see-through glow. One smoke pixel over the edge was half see-through (standing 53, from behind): mended, smoke is drawn whole. |
 | Pixels 4: light from the upper left, its tones | PASS | PASS | PASS | Looked at every frame, front and back: lit from the upper left. Her materials are painted as the Brawler's are (the sculpt's three tones and a light and a dark beside them). |
-| Pixels 5: no black outlines; the indigo seam; the cyan edge | PASS | PASS | PASS | Measured: no pixel darker than 12 in any frame; the one-pixel edge #22d0e0 in every frame (20,702 / 6,263 / 3,322 pixels from in front). |
+| Pixels 5: no black outlines; the indigo seam; the cyan edge | PASS | PASS | PASS | Measured: no pixel darker than 12 in any frame; the one-pixel edge #22d0e0 in every frame (20,702 / 6,261 / 3,309 pixels from in front). |
 | Pixels 7: a soft shadow under her | PASS | PASS | PASS | The films at the game's size draw a soft dark oval under her feet, as under the Brawler. |
 | Colour 3 / Pillar 4: only cyan glows; no pink, no gold glow | PASS | PASS | PASS | Measured every frame: 0 pink, 0 gold-glow pixels. Her ward, the censer's windows and the smoke are cyan; the censer's bowl is dull brass (brightest #b49858), not a glow. |
 | Heroes 1: her own skeleton, bulk, stance and walk; head a third big | PASS | PASS | PASS | Her own body (`MATRON_BODY`: a broad, stocky, heavy-hipped woman), the heroes' head size (`HEAD_B`). Height 63–79 px standing, 57–65 walking, 51–64 running from in front (the Brawler 63–70 and 62–71). |
 | Heroes 2: bold shapes, few small marks | PASS | PASS | PASS | Looked at at the game's size and at three times it. |
 | Heroes 5: cloth moves and settles | PASS | PASS | PASS | Looked at: her hem and veil lag her hips and head and settle; in the walk and run the skirt now lifts and swings with each leg. |
-| **Heroes 6: clean bodies, nothing through anything** | PASS | PASS | PASS | Looked at every frame, then measured (0 frames in, in every line): boots out through the skirt 0 / 0 / 0 (were 0 / 6 / 16); forearms and hands into body or clothes, clear 1.15 / 1.67 / 1.83; sleeves 1.49 / 1.60 / 1.76; arms into the veil 1.69 / 1.95 / 1.79; censer and chain into body, clothes or arms 0.38 / 0.83 / 1.53 (a spike was 1.45 in, standing 6–18 and 73–74: mended); a boot into the other leg 1.64 / 2.74 / 1.48; the smoke into her 0.08 / 0.72 / 3.14 (was 0.47 in, standing 36–38: mended); the ward clear of her 2.64 / 5.60 / 3.47. |
+| **Heroes 6: clean bodies, nothing through anything** | PASS | PASS | PASS | Looked at every frame, then measured (0 frames in, in every line): boots out through the skirt 0 / 0 / 0 (were 0 / 6 / 16); forearms and hands into body or clothes, clear 1.15 / 1.67 / 1.83; sleeves 1.49 / 1.60 / 1.76; arms into the veil 1.69 / 1.95 / 1.79; censer and chain into body, clothes or arms 0.38 / 0.83 / 1.53 (a spike was 1.45 in, standing 6–18 and 73–74: mended); a boot into the other leg 1.64 / 2.74 / 1.48; the smoke into her 0.15 / 1.03 / 3.73 (was 0.47 in, standing 36–38: mended); the ward clear of her 2.64 / 5.60 / 3.47. |
 | Heroes 7: truly turned | PASS | PASS | PASS | Looked at every frame from behind: the figure turned for real; the censer still in her right hand and the ward in her left; the light still from the upper left. |
 | Movement 1: weight (a blow plants the feet, turns the hips, carries through; a landing sinks) | PASS (no blow) | PASS (no blow) | PASS (no blow) | No attack in these films. Landings sink, measured: her hips drop 1.4 in the walk and 3.1 in the run as the foot lands (lowest at frame 1). Her stance's heave turns her hips and carries the censer through. |
 | Movement 3: every attack winds up and follows through | not in these films | not in these films | not in these films | No attack. Her stance's heave winds up (fist drawn back by her hip, shoulders turned) and follows through and settles. |
 | Movement 4: loose things follow and settle | PASS | PASS | PASS | Looked at: the hem, the veil and the censer on its chain (swung as a real weight under gravity, damped by her wrist and the air, so it lags, over-swings and settles; looked at); the smoke left in the air. |
-| Movement 5: slick, nothing jerks, the loops join | PASS | PASS | PASS | Measured the pixels that change each frame: most 813 against a mean of 312 standing (frames 41 to 42, the ward coming down, looked at: smooth); walking 732 / 545; running 1,187 / 935. At the loop's join: 196, 519 and 1,183, no more than the frames inside. Her checks: "the loop joins" in all three. |
+| Movement 5: slick, nothing jerks, the loops join | PASS | PASS | PASS | Measured the pixels that change each frame: most 813 against a mean of 312 standing (frames 41 to 42, the ward coming down, looked at: smooth); walking 732 / 545; running 1,191 / 935. At the loop's join: 196, 500 and 1,183, no more than the frames inside. Her checks: "the loop joins" in all three. |
 | Movement 6: alive when still | PASS | (not still) | (not still) | Standing: she breathes, settles her weight, and has a habit: the ward lifted in prayer, then the censer heaved round and let settle. |
 | Movement 8: feet grip the floor | PASS | PASS | PASS | Measured (her checks): a foot that is down moves at most 0.00 / 0.07 / 0.10 a frame; nothing sinks into the floor. |
 | Movement 9: big wind-up, lightning strike | not in these films | not in these films | not in these films | No attack. (Her heave's throw is quick between a big wind-up and a big settle.) |
@@ -56,11 +56,14 @@ have no attack: the rules about blows are marked so, not passed.
 - A censer spike into her skirt (standing 6–18, 73–74); the smoke into her fist (standing 36–38); one half see-through
   smoke pixel (standing 53, from behind).
 - Her censer hand made a real fist, her open hand fuller, the censer made a censer: `closeup_*.png`.
+- In the run's long stride, the skirt stretched across between the legs (the checker's "wide trousers" note).
 
 ## Not sure
 
 - From behind in the run, the kicked-up boot is now mostly under the lifted skirt, its heel and sole showing below it.
 - The second checker's note at 1c896768, not a fault: in the run from in front (frames 13–16) the skirt, carried on each
-  shin, reads a little like wide trousers.
+  shin, read a little like wide trousers. Answered: in a long stride the skirt is now stretched across between the legs
+  as one panel (`skirt_stride.png` in `docs/mockups/heroes6_templar/`, before above, after below); whether it now reads
+  wholly as a skirt is his eye's to judge.
 - Her left wrist bent back 80° is at the top of what a real wrist can do when pushing; it is within it.
 - At the game's size her open hand is seen through the ward's glass; its fingers are counted only close up.

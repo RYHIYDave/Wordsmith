@@ -400,6 +400,19 @@ export function sculptMatron(take: MatronTake = 'A', turn = 0, pose?: Bones, mor
     const crotch = add(pel.c, add(mul(s.hips[2], -pel.h[2] * 0.8), mul(s.hips[0], 0.3)));
     sc.cone(habit, 'skirtBack', crotch, add(mid, mul(s.hips[0], 0.2)), 2.0, 3.2, 1.4, { tag: 'between', cuts: [hemCut] });
   }
+  // (in a long stride the skirt is stretched across between the legs, a panel of cloth from the forward leg to the back one,
+  // not two trouser legs (18 Dec 2026, the second check's note on her run): only when the knees are far apart, front to
+  // back, so a stance is left as it was)
+  {
+    const fwd = norm([s.hips[0][0], s.hips[0][1], 0]);
+    const sep = Math.abs(dot(sub(s.kneeL, s.kneeR), fwd));
+    const w = Math.max(0, Math.min(1, (sep - 6) / 4));
+    if (w > 0) {
+      const a = lerp3(legInfo[0].knee, legInfo[0].hemC, 0.45);
+      const b = lerp3(legInfo[1].knee, legInfo[1].hemC, 0.45);
+      sc.cone(habit, 'skirtBack', a, b, lK + 0.6 + w * 0.9, lK + 0.6 + w * 0.9, 1.6, { tag: 'skirt', cuts: [hemCut] });
+    }
+  }
   // FOLDS: from the forward knee down to the hem, two ridges of the cloth; and one down the weight leg from the hip
   for (const li of legInfo) {
     const piece = `leg${li.side}`;
