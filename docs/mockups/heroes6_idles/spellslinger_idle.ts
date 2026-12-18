@@ -2186,6 +2186,178 @@ function fanAt(t: number): Moment {
   };
 }
 
+/**
+ * SWIPE: THE QUICK-DRAW ROLL (his pick: "a quick-draw roll"). A gunslinger's dive: he drops and pitches forward over his near
+ * shoulder, tucked, the wands held in to his chest; rolls once round, low along the floor; comes up out of it on his right knee
+ * with his left foot planted before him and BOTH wands thrown out, a shot from each as they clear; then rises to his stance,
+ * ROLL_GO further on than he began. Moving as he does everywhere: smooth, no stop in it.
+ */
+const ROLL = { dive: 0.14, over: 0.5, kneel: 0.62, shot: 0.68, rise: 0.92 };
+const ROLL_LONG = 1.12;
+const ROLL_GO = 26;
+/** (the roll laid across the middle of the picture: begun half its way back, ended half its way on) */
+const ROLL_FROM = -ROLL_GO / 2;
+const PELVIS_Z = solve(SS_B, { ...standing(SS_B), ...FIGHT } as Posed).pelvis[2] - (FIGHT.pz as number);
+/** The tuck: each ankle, from the pelvis, in the body's own forward and up (it is turned with him). */
+const TUCK: V3 = [4.5 * T, 0, -5.5 * T];
+/** A foot going from `a` to `b` over k (0 to 1): lifted before it goes and set down from above, so that it never slides. */
+function stepFoot(a: V3, b: V3, k: number, lift: number): V3 {
+  const go = ease((k - 0.18) / 0.64);
+  const p = lerp3(a, b, go);
+  return [p[0], p[1], p[2] + lift * Math.sin(Math.PI * Math.max(0, Math.min(1, k)))];
+}
+function rollAt(t: number): Moment {
+  const pose: Partial<Bones> = { ...FIGHT };
+  // HOW FAR ROUND (pitch, degrees: forward), WHERE HIS PELVIS IS (forward, up) and how low
+  const dive = rise(t, 0, ROLL.dive);
+  const turn = t < ROLL.dive ? 40 * dive : t < ROLL.over ? 40 + 320 * ease((t - ROLL.dive) / (ROLL.over - ROLL.dive)) : 360;
+  // (still on his knee from the roll's end till he rises: his feet are planted and his legs reach no further)
+  const goK = t < ROLL.over ? 0.85 * ease(t / ROLL.over) : 0.85 + 0.15 * rise(t, ROLL.rise, ROLL_LONG - 0.04);
+  const x = ROLL_FROM + (FIGHT.px as number) + ROLL_GO * goK;
+  // (low through the roll: the pelvis a tuck's height off the floor; up on the knee; up to his stance)
+  const kneelZ = -0.32 * PELVIS_Z;
+  const lowZ = 7.5 * T - PELVIS_Z;
+  let z: number;
+  if (t < ROLL.dive) z = (FIGHT.pz as number) + (lowZ * 0.6 - (FIGHT.pz as number)) * dive;
+  else if (t < ROLL.over) {
+    const u = (t - ROLL.dive) / (ROLL.over - ROLL.dive);
+    z = lowZ * 0.6 + (lowZ - lowZ * 0.6) * Math.sin(Math.PI * Math.min(1, u * 1.2)) + (kneelZ - lowZ * 0.6) * ease((u - 0.7) / 0.3);
+  } else z = kneelZ + ((FIGHT.pz as number) - kneelZ) * rise(t, ROLL.rise - 0.06, ROLL_LONG);
+  pose.px = x;
+  pose.pz = z;
+  pose.pitch = (turn % 360) + (t >= ROLL.over ? 4 + 6 * (1 - rise(t, ROLL.rise - 0.06, ROLL_LONG)) : 0);
+  pose.yaw = -8;
+  pose.roll = t < ROLL.over ? 10 * Math.sin(Math.PI * Math.min(1, t / ROLL.over)) : 0;
+  pose.twist = 0;
+  pose.bend = t < ROLL.over ? 18 * Math.sin(Math.PI * Math.min(1, t / ROLL.over)) : 2;
+  pose.faceUp = t < ROLL.over ? -10 : 4;
+  // THE FEET: tucked with him as he rolls (from his pelvis, turned with him, never below the floor); planted as he comes up
+  // (left before him, flat; right behind, its knee down on the floor, the toes tucked under), where they then stay; stepped
+  // back under him as he rises. Every move of a foot that is on the floor lifts it first (stepFoot): none slides.
+  const pr = (pose.pitch as number) * D2R;
+  const rot = (v: V3): V3 => [v[0] * Math.cos(pr) + v[2] * Math.sin(pr), v[1], -v[0] * Math.sin(pr) + v[2] * Math.cos(pr)];
+  const pel: V3 = [x, 0, PELVIS_Z + z];
+  const tuck = add(pel, rot(TUCK));
+  const ank = SS_B.ankle;
+  const S0L: V3 = [ROLL_FROM + (FIGHT.lfx as number), FIGHT.lfy as number, 0];
+  const S0R: V3 = [ROLL_FROM + (FIGHT.rfx as number), FIGHT.rfy as number, 0];
+  const L1: V3 = [S0L[0] + ROLL_GO, S0L[1], 0];
+  const R1: V3 = [S0R[0] + ROLL_GO, S0R[1], 0];
+  const plantL: V3 = [ROLL_FROM + ROLL_GO * 0.85 + (FIGHT.px as number) + 7 * T, 1.8 * T, 0];
+  // (the back foot kneeling, its toes tucked under: tipped KNEEL_P, its toe on the floor, so its ankle is up off it: footAt)
+  const rk0 = footAt(-1, 'toe', flatAt(-1, 'toe', ROLL_FROM + ROLL_GO * 0.85 + (FIGHT.px as number) - 9 * T, -1.6 * T, 0), 40, 0);
+  const plantR: V3 = [rk0.x, rk0.y, rk0.z];
+  const set = (side: 1 | -1, p: V3, pitchF: number, k: number) => {
+    if (side > 0) [pose.lfx, pose.lfy, pose.lfz, pose.lfp, pose.lk] = [p[0], p[1], p[2], pitchF, k];
+    else [pose.rfx, pose.rfy, pose.rfz, pose.rfp, pose.rk] = [p[0], p[1], p[2], pitchF, k];
+  };
+  const tuckOf = (side: 1 | -1): V3 => {
+    const q = add(tuck, [0, side * 2.2 * T - side * SS_B.stance, -ank]);
+    return [q[0], q[1], Math.max(1.2 * T, q[2])];
+  };
+  if (t < ROLL.dive * 0.6) {
+    // (pushing off: both feet still where they stood)
+    set(1, S0L, 0, 14);
+    set(-1, S0R, 0, -12);
+  } else if (t < ROLL.over + 0.12) {
+    const k = rise(t, ROLL.dive * 0.6, ROLL.dive + 0.08);
+    // (off the floor into the tuck: lifted first)
+    const l = stepFoot(S0L, tuckOf(1), k, 2 * T);
+    const r = stepFoot(S0R, tuckOf(-1), k, 2 * T);
+    // (coming out of it: each foot taken over to where it is planted, then set down on it from above)
+    const out = rise(t, ROLL.over - 0.1, ROLL.over + 0.12);
+    const land = (from: V3, to: V3): V3 => {
+      const xy = ease(Math.min(1, out * 1.6));
+      const zz = from[2] * (1 - ease(Math.max(0, (out - 0.55) / 0.45)));
+      return [from[0] + (to[0] - from[0]) * xy, from[1] + (to[1] - from[1]) * xy, zz];
+    };
+    // (each foot turned with him only once it is off the floor: k, its lift)
+    const off = ease(Math.min(1, k / 0.35));
+    set(1, land(l, plantL), -(pose.pitch as number) * (1 - out) * off, (60 * (1 - out) + 30 * out) * off + 14 * (1 - off));
+    set(-1, land(r, plantR), ((-(pose.pitch as number) + 40) * (1 - out) + 40 * out) * off, (-60 * (1 - out) - 40 * out) * off - 12 * (1 - off));
+  } else if (t < ROLL.rise) {
+    set(1, plantL, 0, 30);
+    set(-1, plantR, 40, -40);
+  } else {
+    // (up: the back foot stepped up under him first, then the front one set where his stance has it)
+    const kR = rise(t, ROLL.rise, ROLL.rise + 0.12);
+    const kL = rise(t, ROLL.rise + 0.08, ROLL_LONG - 0.02);
+    set(1, stepFoot(plantL, L1, kL, 1.8 * T), 0, 30 + (14 - 30) * kL);
+    // (its toe kept where it is till the foot is lifted off it)
+    set(-1, stepFoot(plantR, R1, kR, 2.2 * T), 40 * (1 - ease((kR - 0.18) / 0.64)), -40 + (-12 + 40) * kR);
+  }
+  // THE WANDS: held in to his chest through the roll; thrown out before him as he comes up, a shot from each; home to his hips
+  const inH = (side: 1 | -1): V3 => [3.6 * T, side * 1.4 * T, -1.2 * T];
+  const outH = (side: 1 | -1): V3 => [ARM_L * 0.84, -side * 2.2 * T, 0.2 * T];
+  const k1 = rise(t, ROLL.kneel - 0.1, ROLL.kneel);
+  const k2 = rise(t, ROLL.rise, ROLL_LONG);
+  const tuckK = rise(t, 0, ROLL.dive);
+  const hand = (side: 1 | -1): V3 => {
+    const a = lerp3(readyH(side), inH(side), tuckK);
+    const b = lerp3(a, outH(side), k1);
+    return lerp3(b, readyH(side), k2);
+  };
+  pose.lhIn = t < ROLL.kneel - 0.1 ? 0 : 1;
+  pose.rhIn = pose.lhIn;
+  [pose.lhx, pose.lhy, pose.lhz] = hand(1);
+  [pose.rhx, pose.rhy, pose.rhz] = hand(-1);
+  pose.le = 30 - 20 * k1 * (1 - k2);
+  pose.re = pose.le;
+  // (held in, the muzzles down and out along his thighs: clear of his head and his hat's brim as he goes over)
+  const held = (side: 1 | -1) => (c: Ctx): V3 => norm(add(mul(c.f, 0.45), add(mul(c.l, side * 0.45), mul(c.u, -1))));
+  const kick = Math.max(0, Math.sin(Math.PI * Math.min(1, (t - ROLL.shot) / 0.12))) * (t > ROLL.shot ? 1 : 0);
+  const aimOf = (side: 1 | -1) => (c: Ctx): V3 => {
+    const tucked = slerp(readyAim(side)(c), held(side)(c), tuckK);
+    const out = slerp(tucked, shotAim(side, kick)(c), k1);
+    return slerp(out, readyAim(side)(c), k2);
+  };
+  const sw: V3 = [-3.0 * T * (1 - k1) - 1.2 * T, 0, 2.0 * T + 3 * T * Math.sin(Math.PI * Math.min(1, t / ROLL.over))];
+  return {
+    pose, aimL: aimOf(1), aimR: aimOf(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62,
+    fx: (c, at) => {
+      // A TRAIL OF CYAN where the muzzles went round with him, thinning
+      if (t > ROLL.dive && t < ROLL.over + 0.1) {
+        for (let j = 1; j <= 8; j++) {
+          const tt = t - j * FR * 0.25;
+          if (tt < ROLL.dive) break;
+          const q = rollAt(tt);
+          for (const side of [1, -1] as const) {
+            const tip = tipOf(q.pose, side < 0, side > 0 ? q.aimL : q.aimR);
+            spark(c, tip, Math.max(0.34, 0.7 - j * 0.05), j % 3 === 1 ? 2.4 : 0, 0.3);
+          }
+        }
+      }
+      // THE QUICK DRAW: a shot from each as they clear, a burst and a bolt
+      const age = t - ROLL.shot;
+      if (age >= -1e-6 && age < 0.12) {
+        const sh = solve(SS_B, { ...standing(SS_B), ...rollAt(ROLL.shot).pose } as Posed);
+        const fr = { f: sh.chest[0], l: sh.chest[1], u: sh.chest[2] } as unknown as Ctx;
+        for (const side of [1, -1] as const) {
+          const dir = shotAim(side, 0)(fr);
+          const tip = side > 0 ? at.tipL : at.tipR;
+          if (age < 2 * FR - 1e-6) spark(c, add(tip, mul(dir, 1.2)), 1.4, 7, 0.7);
+          const d = 3 + BULLET_SPEED * age;
+          for (let q = 0; q < 5; q++) {
+            if (d - q * 2.6 < 2) continue;
+            spark(c, add(tip, mul(dir, d - q * 2.6)), 0.9 - q * 0.12, q === 0 ? 4 : 0, 0.55);
+          }
+        }
+      }
+      // DUST of cyan sparks off the floor where his shoulder meets it, and where his knee comes down
+      const { s } = c.w;
+      for (const [t0, at0] of [[ROLL.dive + 0.06, s.shoulderR], [ROLL.kneel - 0.02, s.kneeR]] as const) {
+        const a = t - t0;
+        if (a < 0 || a > 0.25) continue;
+        const kk = a / 0.25;
+        for (let i = 0; i < 6; i++) {
+          const v: V3 = [rnd(i, 51) * 3, rnd(i, 52) * 3, 2 + 2 * Math.abs(rnd(i, 53))];
+          spark(c, add([at0[0], at0[1], 0.4], add(mul(v, 0.3 + kk), [0, 0, -2 * kk * kk])), 0.4 - 0.15 * kk, i === 0 && kk < 0.5 ? 2.2 : 0, 0.3);
+        }
+      }
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // THE FRAMES
 
@@ -2203,9 +2375,31 @@ function main(): void {
    * is on the floor (within a twentieth of a unit of it), where it is on the floor itself (the floor going back under him at
    * `carry`) must not change. The most any one slides while it is down, figure units.
    */
-  const gripOf = (n: number, at: (t: number) => Moment, carry: number): number => {
+  const gripOf = (n: number, at: (t: number) => Moment, carry: number, loop = true): number => {
     const N = n * 10;
     let worst = 0;
+    if (!loop) {
+      // (a move played once, not round: each run of samples on the floor from its first frame to its last, not joined end to start)
+      for (const k of ['toeL', 'heelL', 'toeR', 'heelR'] as const) {
+        let run: V3[] = [];
+        for (let i = 0; i <= N; i++) {
+          const t = Math.min((i * n * FR) / N, (n - 1) * FR);
+          const p = i < N ? solve(SS_B, { ...standing(SS_B), ...at(t).pose } as Posed)[k] : null;
+          if (p && p[2] < 0.05) run.push([p[0] + carry * t, p[1], p[2]]);
+          else {
+            if (run.length > 1) {
+              const xs = run.map((r) => r[0]);
+              const ys = run.map((r) => r[1]);
+              const sl = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+              if (process.env.GRIP_DBG && sl > 0.1) console.log('slide', k, 'to', ((i * n * FR) / N).toFixed(3), 'samples', run.length, sl.toFixed(2));
+              worst = Math.max(worst, sl);
+            }
+            run = [];
+          }
+        }
+      }
+      return +worst.toFixed(3);
+    }
     for (const k of ['toeL', 'heelL', 'toeR', 'heelR'] as const) {
       const pts: (V3 | null)[] = [];
       for (let i = 0; i < N; i++) {
@@ -2256,7 +2450,7 @@ function main(): void {
       frames.push(row);
       if (i % 10 === 0) console.log(name, i, '/', n);
     }
-    const grip = gripOf(n, at, carry);
+    const grip = gripOf(n, at, carry, !picks);
     console.log(name, 'grip (most a foot slides while down, units):', grip);
     meta[name] = picks ? { n, frames, carry, grip, picks } : { n, frames, carry, grip };
   };
@@ -2270,6 +2464,8 @@ function main(): void {
   if (what.includes('reload')) film('reload', Math.round(RELOAD_LONG / FR), reloadAt, 0, [3, 10, 17, 26, 29, 32, 36, 47]);
   // (its eight: braced, the first fanned, the second, the third, the fourth, the fifth, the sixth, the smoke)
   if (what.includes('fan')) film('fan', Math.round(FAN_LONG / FR), fanAt, 0, [6, 9, 12, 16, 19, 22, 26, 32]);
+  // (its eight: the dive, over, upside down, coming round, out of it, the draw and the shots, on his knee, risen)
+  if (what.includes('roll')) film('roll', Math.round(ROLL_LONG / FR), rollAt, 0, [2, 6, 9, 12, 16, 20, 24, 33]);
   // (one moment of the standing film, for looking at while it is made: ONE_AT seconds)
   if (what.includes('one')) film('one', 1, () => idleAt(Number(process.env.ONE_AT ?? 0)));
   if (what.includes('brawler')) {

@@ -148,7 +148,10 @@ def main():
 
     box = (ax - 48, ay - 96, ax + 48, ay + 12)  # round his feet: every frame of both films fits in it
 
-    def views_film(kind, title, sub):
+    # (a move's figure reaches lower than a stand's: rolled or crouched, the coat on the floor before his feet)
+    mbox = (ax - 48, ay - 96, ax + 48, ay + 30)
+
+    def views_film(kind, title, sub, box=box):
         n = meta[kind]["n"]
         frames = []
         S = 4
@@ -172,13 +175,13 @@ def main():
             frames.append(c)
         return frames
 
-    def game_film(kind, brawler_kind, title, n=None, lanes=None, sub="game size on floor 1, shown 3x; the Brawler on the left"):
+    def game_film(kind, brawler_kind, title, n=None, lanes=None, sub="game size on floor 1, shown 3x; the Brawler on the left", low=0):
         """At the game's own scale (a tile 64 by 32 picture pixels), on floor 1, beside the Brawler as the game shows him.
         `lanes`: how fast the floor goes by under each (units a second), the Brawler's and his; none, it stands still."""
         n = n or meta[kind]["n"]
         nk = meta[kind]["n"]
         b = meta["brawler"]
-        pw, ph, feet = 170, 118, 102
+        pw, ph, feet = 170, 118 + low, 102
         xs = [52, 118]
         S = 3
         frames = []
@@ -203,7 +206,7 @@ def main():
                 ImageDraw.Draw(base).line([(half, 0), (half, ph)], fill=(10, 8, 14, 255), width=1)
             p = floor(tiles, pw, ph, xs, feet, base)
             for f, fx in [(bf, xs[0]), (fig(kind, "front", i % nk), xs[1])]:
-                p.alpha_composite(f.crop((ax - 44, ay - 96, ax + 44, ay + 8)), (fx - 44, feet - 96))
+                p.alpha_composite(f.crop((ax - 44, ay - 96, ax + 44, ay + 8 + low)), (fx - 44, feet - 96))
             p = p.resize((pw * S, ph * S), Image.NEAREST)
             c = Image.new("RGBA", (pw * S + 40, ph * S + 104), BG)
             d = ImageDraw.Draw(c)
@@ -248,7 +251,7 @@ def main():
         save_gif(game_film("run", "run", "SPELLSLINGER BY THE BRAWLER: RUNNING", n=84, lanes=(run_carry, run_carry),
                            sub="game size and speed (4.6 tiles/s), shown 3x"),
                  os.path.join(dest, "spellslinger_run_game.gif"))
-    def sheet(kind, title, picks, path):
+    def sheet(kind, title, picks, path, box=mbox):
         """Eight frames of a move, facing you above and from behind below, each with its number and its moment."""
         S = 3
         bw, bh = (box[2] - box[0]) * S, (box[3] - box[1]) * S
@@ -276,8 +279,8 @@ def main():
         if kind not in meta:
             continue
         n = meta[kind]["n"]
-        save_gif(views_film(kind, "SPELLSLINGER 25-05: " + title, sub), os.path.join(dest, "spellslinger_%s.gif" % kind))
-        save_gif(game_film(kind, "idle", "SPELLSLINGER: " + title.split(":")[0], n=n), os.path.join(dest, "spellslinger_%s_game.gif" % kind))
+        save_gif(views_film(kind, "SPELLSLINGER 25-05: " + title, sub, box=mbox), os.path.join(dest, "spellslinger_%s.gif" % kind))
+        save_gif(game_film(kind, "idle", "SPELLSLINGER: " + title.split(":")[0], n=n, low=18), os.path.join(dest, "spellslinger_%s_game.gif" % kind))
         picks = sorted(set(int(round(x)) for x in np.linspace(0, n - 1, 8)))
         if "picks" in meta[kind]:
             picks = meta[kind]["picks"]
