@@ -613,9 +613,9 @@ export const GD_SLAM_CLIP: BrClip = {
  *  round to his left), then the club swung up over him and laid back on his shoulder, his left foot stepped back under him. */
 /** THE RED TROLL'S COIL (his swing's lift and wind-up, mended): the club laid back low behind his right shoulder. */
 export const GD_COIL: Record<number, Partial<BrPose>> = {
-  0.16: { handR: [3, -24, 50], club: norm([0.02, -0.98, 0.18]) },
-  0.42: { handR: [0, -27, 45], club: norm([-0.087, -0.992, 0.087]) },
-  0.53: { handR: [-1, -27, 46], club: norm([-0.1, -0.99, 0.08]) },
+  0.16: { handR: [6, -38, 48], club: norm([0.02, -0.98, 0.18]) },
+  0.42: { handR: [-1, -45, 47], club: norm([-0.087, -0.992, 0.087]) },
+  0.53: { handR: [-2, -45, 48], club: norm([-0.1, -0.99, 0.08]) },
 };
 /** THE RED TROLL'S DEATH, his club let go and lying behind his feet on his own line (the dispatcher's look of 18 Dec: dropped
  *  behind his back-right, from toward you facing left it showed sticking up from behind his fallen body; out to his right it lay
@@ -658,9 +658,11 @@ export const GD_SWING: BrClip = {
   strikes: [[0.53, 0.6]],
   guard: true,
   keys: [
-    // (his wind-up coiled lower and further back, behind his RIGHT shoulder, its head kept clear of the spiked plate on his left:
-    // the dispatcher's look of 18 Dec, the club's head read lying on the plate's spikes from away facing right; GD_COIL)
+    // (his wind-up coiled OUT TO HIS RIGHT, the club held wide of him at his shoulder's height, its head clear of the spiked plate
+    // and his fist clear of his head; GD_COIL. Laid in time order below)
     ...BR_RAMPAGE.keys.filter((k) => k.t <= 0.72 + 1e-9).map((k) => (GD_COIL[k.t] ? { ...k, p: { ...k.p, ...GD_COIL[k.t] } } : k)),
+    // (the lift begins at once, his fist out from his jaw before it rises: never on his head)
+    { t: 1 / 30, p: { handR: [17, -26, 49] } },
     // (the club swung up out of the follow-through, out at his left side first, clear of him and wide of his face)
     { t: 0.75, p: { handR: [16, 19, 33], club: norm([0.1, 0.97, 0.1]) } },
     { t: 0.78, p: { twist: 48, hipTwist: 22, lean: 20, hip: [3.5, 1, -4], handR: [14, 20, 41], club: norm([0.1, 0.85, 0.5]), headTurn: -10, jaw: 0.4 } },
@@ -669,7 +671,7 @@ export const GD_SWING: BrClip = {
     // (laid back on his right shoulder, his left foot set back under him)
     { t: 0.98, p: { twist: 0, hipTwist: 0, lean: 18, roll: 0, hip: [0, 0, -0.5], handR: [13, -20, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, footL: BR_STAND.footL, toeL: 0 } },
     { t: 34 / 30, p: { hip: [0, 0, 0], handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headTurn: 0, headUp: 14 } },
-  ],
+  ].sort((x, y) => x.t - y.t),
 };
 export const GD_CLIPS: Record<string, BrClip> = {
   idle: { ...BR_IDLE, frames: 15, fps: 10, guard: true },

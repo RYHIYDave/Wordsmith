@@ -58,10 +58,23 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
      share of its longest in that side's swing, is at least:
      - toward R: 0.71
      - away R: 0.71
-     - toward L: 0.78
+     - toward L: 0.74
      - away L: 0.85
 
-     In those frames the club's head is never drawn over his trunk or head, and it is at least 51 game pixels from the plate.
+     In those frames the club's head is never drawn over his trunk or head, and it is well clear of the plate (more than 50
+     game pixels).
+   - **His fist clear of his head** (the dispatcher's look at 9a007f72: from toward you facing left his fist sat on his brow like
+     a cap, the club running out of his head, no arm between). Now his hand goes farther out to his right at about his
+     shoulder's height (`GD_COIL`: 38, then 45 lengths out), and the lift begins at once, his fist out from his jaw by frame 2.
+     Measured (`tools/guardian_coil.ts`, frames 2 to 17, the gap between his fist and his skull's outline), at least:
+     - toward R: 8.9 px
+     - away R: 6.7 px
+     - toward L: 5.2 px
+     - away L: 9.9 px
+
+     Looked at each side alone at 6x: from toward you facing left the eye now reads head, then the forearm and its iron band
+     (about 13 game pixels of it), then fist, then club. It is still a body winding up a sideways sweep, its trunk wound round
+     to its right; nothing is turned just so it shows.
    - The sweep from there runs as before: out to his right, through dead ahead, the follow-through to his left. From frame 18
      no key is changed. In the game the blow lands on frame 19, as before.
    - From toward you facing left the club now runs up and out to the left of the picture over his shoulder, wide of his head:
@@ -73,8 +86,8 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
      crossed: the recovery, frames 24 and 25 from toward you facing left, where the club rose up past his face. It now rises out
      to his left side first, wide of his face (a new key at 0.75 s, and the 0.78 s key moved out). His wrist still turns no more
      than 60 degrees a frame.
-   - **Which frames of the swing changed:** since 24c5ab1b, frames 2 to 19 (the coil) and 23 to 27 (the recovery); frames 1, 20 to
-     22 and 28 to 35 are pixel for pixel the same. Since 9a007f72, only 23 to 27.
+   - **Which frames of the swing changed:** since 24c5ab1b, frames 2 to 19 (the coil, and now the fist out from his head) and 23 to
+     27 (the recovery); frames 1, 20 to 22 and 28 to 35 are pixel for pixel the same.
 2. **The death.**
    - **Where the club lies** (from toward you facing left it showed sticking up from behind his fallen body): behind his FEET, on
      his own line, its head furthest (`GD_DROP`). The four sides look along his corners, never along his line, so from every side
@@ -128,9 +141,9 @@ Through the wind-up the club's head is out in the open beside him in every side,
 - `film_game.gif`: the game at the full 1266x585, the switch on, on floor 7 (the Queen's Eyrie, out of doors). The check tries
   floor 7 first, four times over (its lairs are laid anew each time it is entered), for a red troll with a clear run, and films
   him there at once. Only if none is found does it go on to floors 1, 2 and 10 and take the brightest. This run: floor 7,
-  0.385 bright (floor 1 measures about 0.17). STAGED SO HIS MOVES ARE SEEN:
+  0.377 bright (floor 1 measures about 0.17). STAGED SO HIS MOVES ARE SEEN:
   - the hero stands still beside him on the screen, at the edge of his reach (1.9 tiles), not striking, while he winds up and
-    lands a swing (at 1.0 s) and a slam (at 3.8 s) on him. Beside him on the screen: straight ahead of him the two overlap;
+    lands a swing (at 0.9 s) and a slam (at 3.7 s) on him. Beside him on the screen: straight ahead of him the two overlap;
   - then the hero is down a clear lane, 4 tiles off, for one charge: wind-up, run and stop;
   - then the hero closes and cuts him down, and steps back off him: his fall, and the club dropped behind his feet, are in
     view.
