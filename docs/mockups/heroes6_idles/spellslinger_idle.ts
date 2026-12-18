@@ -2287,15 +2287,40 @@ function part3(u: number): { part: 'pre' | 'draw' | 'follow' | 'home' | 'done'; 
   if (u < TK3.home) return { part: 'home', k: (u - TK3.follow) / (TK3.home - TK3.follow) };
   return { part: 'done', k: 1 };
 }
+/**
+ * AT REST, AS A REAL MAN HOLDS A PISTOL READY (his word of 18 Dec: "I think you put things at weird angles so that the player
+ * will be able to see them clearly but it's not natural"): the upper arm hangs by his side, the elbow bent, and the forearm
+ * and the wand one straight line at the straw man; the wrist straight. From its own shoulder (the stance's): the elbow straight
+ * down a little forward of the shoulder, the fist a forearm's length from it along the line to the straw man's chest.
+ */
+const REST_CACHE: Record<number, V3> = {};
+function restH(side: 1 | -1): V3 {
+  if (REST_CACHE[side]) return REST_CACHE[side];
+  const sk = solve(SS_B, { ...standing(SS_B), ...FIGHT } as Posed);
+  const sh = side > 0 ? sk.shoulderL : sk.shoulderR;
+  const el = add(sh, [0.12 * SS_B.upperArm, side * 0.1 * SS_B.upperArm, -0.98 * SS_B.upperArm]);
+  let h = sub(add(el, mul(norm(sub(TARGET, el)), SS_B.foreArm)), sh);
+  // (worked to the elbow the body itself solves: the fist set a forearm's length from that elbow along the line to the mark)
+  for (let it = 0; it < 12; it++) {
+    const q: Partial<Bones> = { ...FIGHT };
+    if (side > 0) { q.lhIn = 1; [q.lhx, q.lhy, q.lhz] = h; q.le = 30; } else { q.rhIn = 1; [q.rhx, q.rhy, q.rhz] = h; q.re = 30; }
+    const k2 = solve(SS_B, { ...standing(SS_B), ...q } as Posed);
+    const e2 = side > 0 ? k2.elbowL : k2.elbowR;
+    const s2 = side > 0 ? k2.shoulderL : k2.shoulderR;
+    const want = sub(add(e2, mul(norm(sub(TARGET, e2)), SS_B.foreArm)), s2);
+    h = lerp3(h, want, 0.6);
+  }
+  return (REST_CACHE[side] = h);
+}
 function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3; mix: number } {
   const { part, k } = part3(u);
-  if (part === 'pre' || part === 'done') return { h: readyH(side), e: 30, from: 'ready', to: 'ready', mix: 0 };
+  if (part === 'pre' || part === 'done') return { h: restH(side), e: 30, from: 'ready', to: 'ready', mix: 0 };
   if (part === 'draw') {
     // the body goes first; the hand stays at the hip, then SNAPS up to the level in the last frames
     const a = Math.pow(Math.max(0, Math.min(1, (k - 0.4) / 0.6)), 1.6);
     const sn = a * a * (3 - 2 * a);
     // (the wrist begins to turn the muzzle toward the straw man from the draw's first frame, as the thumb hauls the hammer)
-    return { h: lerp3(readyH(side), levelH(side), sn), e: 30 - 18 * sn, from: 'ready', to: 'level', mix: Math.max(sn, 0.6 * ease(k / 0.4)) };
+    return { h: lerp3(restH(side), levelH(side), sn), e: 30 - 18 * sn, from: 'ready', to: 'level', mix: Math.max(sn, 0.6 * ease(k / 0.4)) };
   }
   if (part === 'follow') {
     // the recoil: up and back at once (the first two frames), then held a moment and easing
@@ -2306,8 +2331,8 @@ function arm3(side: 1 | -1, u: number): { h: V3; e: number; from: Aim3; to: Aim3
   // home: rolled down to the hip
   const a = ease(k);
   const from = lerp3(levelH(side), kickH(side), 0.65);
-  const mid = add(lerp3(from, readyH(side), 0.5), [1.5 * T, side * 2.5 * T, -1.0 * T]);
-  return { h: lerp3(lerp3(from, mid, a), lerp3(mid, readyH(side), a), a), e: 26 + 4 * a, from: 'kick', to: 'ready', mix: a };
+  const mid = add(lerp3(from, restH(side), 0.5), [1.5 * T, side * 2.5 * T, -1.0 * T]);
+  return { h: lerp3(lerp3(from, mid, a), lerp3(mid, restH(side), a), a), e: 26 + 4 * a, from: 'kick', to: 'ready', mix: a };
 }
 function aim3(name: Aim3, side: 1 | -1, c: Ctx): V3 {
   // (at the hip, the right wrist turned a little out, so that from behind the fist shows its broad side and not its edge)
@@ -2315,9 +2340,11 @@ function aim3(name: Aim3, side: 1 | -1, c: Ctx): V3 {
   // fist and leaves loose skin pixels showing round it; the second checker's ruling-B fault, 18 Dec)
   // (his word of 18 Dec: "His right hand pistol sticks out to the side instead of forward at the beginning and end of the
   // animation": at rest both wands are levelled forward at the straw man he faces, a little low; never out to his side)
+  // (at rest the wrist is straight: the wand runs on along the forearm, which itself points at the straw man)
   if (name === 'ready') {
     const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
-    return norm(add(norm(sub(TARGET, hand)), mul(c.u, -0.25)));
+    const elbow = side > 0 ? c.w.s.elbowL : c.w.s.elbowR;
+    return norm(sub(hand, elbow));
   }
   const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
   const at = norm(sub(TARGET, hand));
@@ -3200,6 +3227,15 @@ function main(): void {
     }
     const grip = gripOf(n, at, carry, !picks);
     console.log(name, 'grip (most a foot slides while down, units):', grip);
+    if (name === 'tap') {
+      // THE LINE TEST: at rest (the first and last frames), elbow to fist runs on along the wand to the straw man's chest
+      for (const i of [0, 1, 2, n - 3, n - 2, n - 1]) {
+        const mo = at(i * FR);
+        const sk = solve(SS_B, { ...standing(SS_B), ...mo.pose } as Posed);
+        const line = (h: V3, e: V3): number => ang(sub(h, e), sub(TARGET, h));
+        console.log('rest line, frame', i + 1, 'left', line(sk.handL, sk.elbowL).toFixed(1), 'right', line(sk.handR, sk.elbowR).toFixed(1), 'degrees off');
+      }
+    }
     if (name === 'tap') console.log(name, 'loose fist pixels painted over, frames with any:', LOOSE.filter((x) => x > 0).length, 'of', LOOSE.length, 'pixels:', LOOSE.reduce((p, q) => p + q, 0));
     meta[name] = picks ? { n, frames, carry, grip, picks } : { n, frames, carry, grip };
   };

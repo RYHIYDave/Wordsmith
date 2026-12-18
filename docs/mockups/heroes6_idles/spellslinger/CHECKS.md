@@ -229,3 +229,22 @@ of a hand under 3 joined pixels: 15 loose pixels in 11 frame-views were painted 
 frames (12, 18, 19, 20, 25, 38, 43, 44) it is 4 by 4 or 4 by 3, short of 4 by 5. Pointing the wand lower (30 degrees below
 the line to the straw man) leaves 3 such frames; it was not done, because his ask was forward at the straw man. It is left
 for the dispatcher.
+
+## His word of 18 Dec, 13:15: “I think you put things at weird angles so that the player will be able to see them clearly but it's not natural.”
+
+- **Mended:** at rest (the first and last frames, and the frames easing into and out of them), both arms now hold their wands
+  as a real man holds a pistol ready:
+  - the upper arm hangs by his side and the elbow is bent;
+  - the forearm and the wand are one straight line at the straw man's chest, with the wrist straight (`restH`; the wand at
+    rest runs on along the forearm).
+  - Before, the arm went out to the side and the wrist was cocked 30 to 50 degrees to turn the wand onto the target.
+- **The line test, measured:** elbow to fist runs on along the wand to the straw man's chest within 4.3 degrees, both arms, in
+  frames 1 and 45 to 47. In frames 2 and 3 the left draw has begun and his body turns, so the right wand is carried with it,
+  still along its forearm, not yet levelled.
+- **The ruling on end-on fists:** a fist seen end-on is as small as it truly looks; size is not counted there. Counted again:
+  no piece of a hand under 3 joined pixels (40 loose pixels painted as what covers them). No half, pink, gold or black pixels;
+  the feet still.
+- **NATURAL** (everything held, carried and aimed as a real man would; nothing turned to the camera to be seen), judged by my
+  own eye in both views at the game's size and at x4: **PASS.** The far wand and fist are covered where his body covers them.
+- Before and after of the first frame, both views, at the game's size and at x4: `tap_before_after_forearm.png`.
+- Not touched: the standing film; and in the tap, the draw, the shot, the kick, the bolt and the bone wands.
