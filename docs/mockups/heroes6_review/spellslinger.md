@@ -1,4 +1,4 @@
-FAILS at 76cc0b739: 3 faults
+FAILS at 53c3a29ba: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -277,3 +277,11 @@ colours, game pixels):
 
 So fault 5 (his hands) fails A in all four films: too big in most frames facing you, too small in the 7 standing frames the maker
 lists. B, C, D pass where looked at. Faults 6 and 7 stand as notes.
+
+## 53c3a29ba (the maker's branch, next commit): a wrist roll made ready, not used
+
+Nothing drawn changes (the maker: a standing frame made again is the same to the byte; the script's only change is a roll left at
+zero, read here in the diff). Not made again here. Everything above stands: the tap fails ruling A (fists wider than his face,
+frames 12 to 41 facing you; over twice life tall at the hips), though the maker's commit says "TAP: every rule PASSES". The two
+of us measure the same fists; the maker's table checks the lower bound (4 by 5) only, not "no bigger than about twice life" and
+"no wider than the hero's own face".
