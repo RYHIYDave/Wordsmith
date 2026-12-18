@@ -1,6 +1,14 @@
 # The Gladiator's TAP: the thrust from behind his shield. The art rulebook's checks, by his maker
 
-**VERDICT: every rule PASSES.** The strike's smear shows from in front and from behind.
+**VERDICT, 18 Dec after the second checker's look: FAIL on Heroes 6 from behind** (it passed before; the look
+was missed):
+- His sword arm's sleeve lies over his back in the wind-up and the rip back (f3-f20). Mended in his guard frames (f0-f2,
+  f21-f36) in commit 8542544fb.
+- See docs/mockups/heroes6_idles/gladiator_hold/CHECKS.md, "His back", and `back_before_after_6x.png`.
+
+The rest of this report is as it was when he approved the move:
+
+**VERDICT then: every rule PASSES.** The strike's smear shows from in front and from behind.
 
 The dispatcher's points of 12:47 and 13:22 Eastern, done:
 1. THE SMEAR FROM IN FRONT (Movement 9), strike frame f10, fading on f11 (`smear`, `keepOff` in gladiator_moves.ts):

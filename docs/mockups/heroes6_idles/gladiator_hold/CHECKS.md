@@ -1,11 +1,24 @@
 # The Gladiator's HOLD: the crowd's finisher. The art rulebook's checks, by his maker
 
-**VERDICT: FAIL, on the clipping look only.** 4 of its 288 crops fail: the shield, seen edge-on during the turn, reads
-as an empty ring round his forearm (from in front at f15, from behind at f16; in each, the shield crop and the left-arm
-crop). Every other rule passes.
+**VERDICT: FAIL, on the clipping look only (Heroes 6 by eye).** 4 of the hold's 182 crops fail: the shield, seen edge-on
+during the turn, reads as an empty ring round his forearm (from in front at f15, from behind at f16; in each, the shield
+crop and the left-arm crop). Every other rule passes.
 
-**The tap's clipping look** (the move he approved, unchanged): 120 crops, all pass. The smear's lines that cross his arm
-and body on the strike frame are the effect, drawn there on purpose, not a piece passing through him.
+**The TAP's clipping look**, run again with a 13th place, his back where his sword arm passes behind it: 6 of 182 crops
+fail, all from behind. At the wind-up (f6) and the rip back (f16), and doubtful at the strike and the hold (f10, f12), his
+sword arm's sleeve lies over the middle of his back. See "His back" below.
+
+## His back (the second checker's find on the tap)
+
+What it is: his own sword arm and its sleeve, the manica. Proven by drawing him from behind with that arm taken away:
+the band goes with it.
+- Commit 8542544fb mended it where his hand is at his hip in guard (the tap's f0-f2, f21-f36; the stance and the run).
+  There the elbow is swung forward to his flank, so the sleeve hangs at his side and the middle of his back shows bare.
+- NOT MENDED in the tap's wind-up and rip back (f3-f20). There his hand is drawn back by his hip, so his elbow is truly
+  behind him. Seen from behind and to his right, the arm then lies over his back. Swinging the elbow out wide of his flank
+  (tried, not kept) still left it over his back and undid the guard frames' mend. The mend for these frames would be to
+  the pose (the hand drawn back less far, or the arm drawn back along his side), which changes the approved wind-up.
+  That needs the dispatcher's word.
 
 ## The move
 
@@ -35,16 +48,17 @@ crosses another:
 - each greave and knee, each sandal.
 
 They are taken at the wind-up, at each frame of the cut, at the freeze, at the wind-down and at the finish (the hold), and
-at the wind-up, strike, held, rip back and finish (the tap). Under each crop: PASS or FAIL. Each crop was asked three
+at the guard, wind-up, strike, held, rip back, finish and back to guard (the tap). There are 13 places, the 13th his back
+where the sword arm passes behind it. Under each crop: PASS or FAIL. Each crop was asked three
 questions: does anything pass through anything; does each piece follow the body under it; is there any skin inside cloth
 or armour, any piece standing off him, any stray corner. Doubtful counted as failed.
 
 | | Crops | Pass | Fail |
 | --- | --- | --- | --- |
-| HOLD, from in front | 84 | 82 | 2: f15 shield, f15 left arm (the shield's empty ring round his forearm) |
-| HOLD, from behind | 84 | 82 | 2: f16 shield, f16 left arm (the same) |
-| TAP, from in front | 60 | 60 | 0 |
-| TAP, from behind | 60 | 60 | 0 |
+| HOLD, from in front | 91 | 89 | 2: f15 shield, f15 left arm (the shield's empty ring round his forearm) |
+| HOLD, from behind | 91 | 89 | 2: f16 shield, f16 left arm (the same) |
+| TAP, from in front | 91 | 91 | 0 |
+| TAP, from behind | 91 | 85 | 6: f6 and f16 his back and right arm (the sleeve on his back); f10 and f12 his back (doubtful) |
 
 The fault and what I tried: as he spins, the shield turns edge-on to the eye for a frame. Its dished back then shows as a
 brown ring with his forearm in its hollow. That is how a worn shield looks from its edge, but it reads as an arm through a
@@ -84,5 +98,5 @@ ring. Drawing the shield in flat to his chest through the turn made the ring sma
 - `gladiator_hold_game.gif`: at the game's size beside the Brawler, and twice as big.
 - `every_frame/hold_front.png`, `every_frame/hold_front_faint.png`, `every_frame/hold_back.png`: every frame at 3×.
 - `hands_8x.png`.
-- `clipping_8x.png` (the hold and the tap).
+- `clipping_8x.png` (the hold and the tap; 364 crops, at 7× to fit the page).
 - `checks.txt`.
