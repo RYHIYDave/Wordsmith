@@ -1,4 +1,4 @@
-PASSES EVERY RULE at f317adeb8 (the maker's branch design/heroes6-necromancer-scythe), in what these films show. Earlier, at b69576970: FAILS, 2 faults (a third withdrawn, below).
+FAILS at 43b48f1ae: 1 fault (Heroes 1, her head's size, by the maker's own measure); one rule not confirmed (Pixels 7). At f317adeb8 every rule judged passed; at b69576970, 2 faults.
 
 # The Necromancer: the second check (review/heroes6-a)
 
@@ -84,3 +84,25 @@ her left hand. The maker says so in necromancer_scythe.md ("Not done"): it is wi
 
 **Not judged, as before:** Pixels 7 (no shadow in the frames the script makes); Approval 10 (no film beside the Brawler).
 Approval 6 now has a film at the game's size: one frame looked at, the scythe and flame read; sampled, not every frame.
+
+## 43b48f1ae (the maker's branch, next commit): the recheck
+
+What changed: no new drawing of her. The films now carry a shadow (said to be soft), and there are new films at the game's size
+beside the Brawler (necromancer_idle_game.gif, 180 frames; necromancer_walk_game.gif, 64), and the maker's own table, CHECKS.md.
+The script her frames come from changed only in a line for the checks, so the 244 frames looked at for f317adeb8 stand.
+
+**Heroes 1, a body each: FAIL, by the maker's own measure (not measured again here).** The rule: "Heads are about a third bigger
+than life". The maker measured her head at 1.53 times life, half again bigger, and left it so, because her face was made so on
+10 Dec at the owner's word and in her approved drawing. That is his to settle; by the rule as written it fails. (At b69576970 and
+f317adeb8 this rule was marked PASS by eye; the eye did not measure it.)
+
+**Pixels 7, soft shadow: NOT CONFIRMED.** Under her, in the films at the game's size, brightened and blown up (idle 0 and 90,
+glide 0 and 32): only a faint darkening beside her hem shows; no oval under her could be made out against the floor's dark lines.
+It may be there and too faint to read on floor 1. Close-up: necromancer/43b4_shadow_brightened_idle0-90_glide0-32.png.
+
+**Approval 10, beside the Brawler at the game's size: PASS (sampled: frame 0 of the idle film looked at, facing you and facing
+away).** She reads as a hero of her own beside him: scythe, crown and flame clear at the game's size. Not every frame looked at.
+Close-up: necromancer/43b4_beside_brawler_game_size_f0.png.
+
+Still open and not a drawing: the game mirrors her left-facing sides (the maker's note 2).
+Newly broken: nothing seen.
