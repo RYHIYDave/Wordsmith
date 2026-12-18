@@ -1,0 +1,67 @@
+FAILS at b8d628864: 3 faults
+
+# The Assassin: the second check (review/heroes6-a)
+
+What was checked:
+- Branch design/heroes6-idle-assassin at b8d628864: docs/mockups/heroes6_idles/assassin/assassin_idle.gif (78 frames, standing
+  ready) and assassin_walk.gif (11 frames, running), each facing you and facing away. There is no walking film on the branch, only
+  the run.
+- Every frame of both films was pulled out of the gifs and looked at on sheets of all 78 and all 11, at the gif's own size: the
+  gif is the art at 2×, which is 3× the game's size on the phone's 1.5× grain.
+- Then close-ups at 6× of anything doubtful.
+- Measured by script over every frame: pink and gold pixels; the cape's change from frame to frame in the run.
+
+The owner's words on her: “Both daggers should be held blade down”. Found: the upper dagger (fault 1).
+
+## The rules
+
+| Rule | Result | How checked |
+| --- | --- | --- |
+| Pixels 1, crisp pixels | NOT FULLY JUDGED | Looked crisp in every close-up. A script over whole frames could not separate the figure from the gif's smoothed caption text, so no measured result. |
+| Pixels 4, light from the upper left, three tones | PASS (looked) | Hood, sleeves and trousers lit from the upper left in every frame of both sheets. |
+| Pixels 5, no black outline, indigo seam, cyan edge | PASS (looked) | One-pixel cyan edge round the whole figure in all 89 frames; seams indigo. |
+| Pixels 7, soft shadow | PASS (looked) | A soft dark oval under her in every idle and run frame, front and back. |
+| Colour 3 / pillar 4, only cyan glows | PASS (measured, every frame) | No pink or gold pixel in any of the 89 frames. Her eyes and blade glints are cyan. |
+| Heroes 1, a body of her own, head a third big | PASS (looked) | Crouched, light, a hood and a big head. Not compared bone by bone with the other heroes. |
+| Heroes 2, bold shapes | PASS (looked) | |
+| Heroes 5, cloth moves | PASS (measured in the run, looked in the idle) | Back view: 23 to 35% of the cape changes from frame to frame in the run. In the idle the cape stirs little; it is a standing film. |
+| Heroes 6, clean bodies | PASS (looked, every frame on sheets; close-ups at the cross 38 to 44) | Nothing seen passing through her body or cape. At the cross the hands are not readable (fault 3), so a clip there could hide in them. |
+| Heroes 7, truly turned | **FAIL** | Fault 2. |
+| Movement 1, 3, 9 (weight; wind-up and follow-through; big wind-up, lightning strike) | not in this film | No attack in these films. The idle's flip, catch, cross and scrape are moves of the hands, not blows. |
+| Movement 4, loose things follow | PASS (looked) | Cape strands trail in the run. |
+| Movement 5, slick | PASS (looked at the sheets) | No jump between frames seen, nor at the loop (frame 77 to 0, frame 10 to 0). Not played back at speed frame against frame by script. |
+| Movement 6, alive when still | PASS (looked) | The idle breathes and plays with the daggers (the flip, the catch, the cross, the scrape). |
+| Movement 8, feet grip the floor | NOT MEASURED | In the idle the feet stand still on every sheet frame. In the run the figure runs on the spot, and no foot was tracked by script. |
+| Movement 10, real fists and wrists | **FAIL** | Faults 1 and 3. |
+| Animations 1, 3, 5 (as wild as it will go; her own way; power you can see) | not in this film | Standing and running only. The idle's dagger play is lively. |
+| Animations 8, effects are pixel art | not in this film | No effects. |
+| Approval 6, at the phone's size | NOT JUDGED | No film at the game's size on this branch. The 2× gif was looked at. |
+| Approval 9, real shapes | PASS (looked) | One body; the hood and limbs grow into each other. |
+| Approval 10, beside the Brawler at the game's size | not in this film | No film beside the Brawler on this branch. |
+| Approval 11, a real action, named key poses | not in this film | No attack yet. |
+
+## The faults
+
+1. **The upper dagger is held blade UP (the owner's words: both daggers blade down).**
+   - Standing ready, frames 0 to 36 and 47 to 77, and every frame of the run (0 to 10), front and back.
+   - Her left hand holds the dagger by her face with the blade pointing up and out, above the hood.
+   - The lower dagger, in her right hand, is held blade down, as asked.
+   - Close-up: assassin/a1_upper_dagger_blade_up_f00.png (frame 0, facing you, then facing away, 6×).
+2. **Facing you and facing away are not the same pose turned round (Heroes 7).**
+   - Facing you, her right hand hangs low by her right hip, its dagger pointing down and out (frames 0 to 19, 47 to 77), and comes
+     only to the waist for the flip and catch (20 to 30).
+   - Facing away, the same right arm is held out straight in front of her at chest height in every frame (0 to 36, 47 to 77), with
+     the dagger at the end of it.
+   - Turned round for real, a hand low at the hip stays low at the hip.
+   - Close-up: assassin/a2_front_back_not_the_same_pose_f20.png (frame 20, facing you on the left, facing away on the right, 4×).
+3. **Her hands are dark blobs, not hands (Movement 10: a palm, fingers round the grip, a thumb over it).**
+   - Round the upper dagger's grip in every frame, and both hands in the cross (frames 37 to 46), are a few pixels of near-black
+     with no fingers, thumb or knuckles to read.
+   - At the cross the two blades and both fists become one tangle of dark and cyan pixels across her chest.
+   - Close-ups: assassin/a1_upper_dagger_blade_up_f00.png (the left hand) and assassin/a3_hands_blobs_at_the_cross_f38-44.png
+     (frames 38, 40, 42, 44, facing you, 6×).
+
+## Seen, not counted as faults (for her maker to judge)
+
+- In the run, her raised arm barely moves: it shifts a pixel or two, frame to frame, by her face for the whole stride. A ready guard
+  may be meant; a running arm usually pumps.
