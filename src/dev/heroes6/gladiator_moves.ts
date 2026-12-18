@@ -812,6 +812,7 @@ export function paintGladiatorAt(m: GMove, f: number, turn = 0, view: GameView =
   if (m === 'tap' && straw) addStrawMan(fig, f);
   if (m === 'hold' && straw) addHoldStraw(fig, f);
   const d = draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]);
+  if (endOnAngle(m, f, turn, fig) <= END_ON) endOnFist(d, m, f, turn, view, straw);
   if (m === 'hold') {
     mendHands(d, handMarks(m, f, turn, view, straw));
     if (f >= HOLD_HITS[0] && f <= HOLD_HITS[2] + 3) steelRing(d, fig, f, keepOff(m, f, turn, view));
@@ -1097,6 +1098,60 @@ function burst(d: Drawn, fig: CrestFigure, age: number): void {
       px[q + 2] = parseInt(c.slice(5, 7), 16);
       px[q + 3] = 255;
     }
+  }
+}
+
+/**
+ * THE SWORD FIST WITH ITS BLADE END-ON (18 Dec 2026, the dispatcher's note of 23:04 UTC). Where the blade points at the eye or
+ * straight away from it, the fist and the blade lie at one depth and were drawn interleaved, pixel by pixel: a checkered patch
+ * that read as noise (his stance's f37 from in front). There the fist is drawn as one fist, a solid block of its own paint,
+ * and the blade, where it points at the eye, as its true small shape in front of it (drawn alone, so nothing of it is
+ * interleaved); where it points away, the fist hides it. Only within END_ON degrees of the eye.
+ */
+export const END_ON = 15;
+export function endOnAngle(m: GMove, f: number, turn: number, fig: CrestFigure): number {
+  const t = ((turn + (m === 'hold' ? holdSpin(f) : 0)) * -Math.PI) / 180;
+  const e0 = norm([0.612, -0.612, 0.5]);
+  const eye: V3 = [e0[0] * Math.cos(t) - e0[1] * Math.sin(t), e0[0] * Math.sin(t) + e0[1] * Math.cos(t), e0[2]];
+  const c = dot(fig.geo.P, eye);
+  return (Math.acos(Math.min(1, Math.abs(c))) * 180) / Math.PI;
+}
+function endOnFist(d: Drawn, m: GMove, f: number, turn: number, view: GameView, _straw: boolean): void {
+  const { w, h, d: px } = d.px;
+  const t = ((turn + (m === 'hold' ? holdSpin(f) : 0)) * -Math.PI) / 180;
+  const e0 = norm([0.612, -0.612, 0.5]);
+  const eye: V3 = [e0[0] * Math.cos(t) - e0[1] * Math.sin(t), e0[0] * Math.sin(t) + e0[1] * Math.cos(t), e0[2]];
+  /** These parts drawn alone (nothing else in the scene to tie with). */
+  const alone = (piece: string, tags: string[]): Uint8ClampedArray | Uint8Array => {
+    const fig = gladiatorAt(m, f, turn);
+    for (let i = fig.sc.prims.length - 1; i >= 0; i--) {
+      const p = fig.sc.prims[i];
+      if (p.piece !== piece || !tags.includes(p.tag ?? '')) fig.sc.prims.splice(i, 1);
+    }
+    return draw(fig.sc, view, CREST_CANVAS.ax, CREST_CANVAS.ay, CREST_CANVAS, undefined, CYAN[2]).px.d;
+  };
+  const toward = dot(gladiatorAt(m, f, turn).geo.P, eye) > 0;
+  // (back to front: pointing at the eye, the fist, then the blade before it; pointing away, the blade behind the fist. The
+  // guard and the grip, end-on, lie within the fist's own outline and are left to it: drawn, they speckled it)
+  const fist = alone('armR', ['fist', 'fingers', 'knuckle', 'thumb']);
+  const blade = alone('sword', ['blade', 'rib']);
+  const layers = toward ? [fist, blade] : [blade, fist];
+  // (only where the fist is: the knot of fist and hilt, and a pixel round it)
+  const near = new Uint8Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    let any = false;
+    for (let dy = -1; dy <= 1 && !any; dy++) for (let dx = -1; dx <= 1; dx++) if (fist[((y + dy) * w + x + dx) * 4 + 3] === 255) { any = true; break; }
+    if (any) near[y * w + x] = 1;
+  }
+  // (the back layer whole, with its own seam; the ones before it by their insides only, so that their seams do not black out
+  // the fist under them)
+  const inside = (L: Uint8ClampedArray | Uint8Array, i: number): boolean =>
+    L[i * 4 + 3] === 255 && [i - 1, i + 1, i - w, i + w].every((k) => L[k * 4 + 3] === 255);
+  for (let i = w; i < w * h - w; i++) {
+    if (!near[i]) continue;
+    layers.forEach((L, n) => {
+      if (n === 0 ? L[i * 4 + 3] === 255 : inside(L, i)) for (let c = 0; c < 4; c++) px[i * 4 + c] = L[i * 4 + c];
+    });
   }
 }
 

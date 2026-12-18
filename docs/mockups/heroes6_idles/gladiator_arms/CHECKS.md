@@ -1,5 +1,35 @@
 # The Gladiator: the art rulebook's checks, by his maker
 
+## The end-on fist at f37 (18 Dec 2026, the dispatcher's note of 23:04 UTC)
+
+**STANDING F37: the end-on fist and blade draw as one fist with the blade's tip, no checker: YES; other frames with the same
+checker: 0 found, 0 mended; all other frames pixel for pixel as b47618b33: YES; the clipping look on the changed frames: 14
+places, 14 pass.**
+
+- THE CAUSE: at f37 from in front the blade points at the eye (10.5 degrees off it). The hilt's own parts (blade, guard, grip
+  and pommel) and the fist round them then lie at one depth, and were drawn interleaved pixel by pixel: a checkered patch.
+- THE MEND (`endOnFist` in gladiator_moves.ts, used wherever the blade is within 15 degrees of the eye):
+  - The fist is drawn alone and laid whole, a solid block of its own paint and knuckles.
+  - The blade, drawn alone, is laid in front of it by its inside only: where it points at the eye it is a short bright edge
+    at the fist. Pointing away, the fist would hide it.
+  - Nothing is interleaved.
+  - Looked at 2x and 14x: a fist with the blade's bright tip at it (`clipping_f37_8x.png`, 13 places plus the fist itself).
+- THE SEARCH, every frame of all his moves, both views, for a blade within 25 degrees of the eye or straight away from it:
+  - the stance's f37 from in front (10.5 degrees);
+  - the hold's f27 and f28 from in front (21 and 23 degrees).
+  - None in the run or the tap, and none from behind.
+  - Looked at 12x, the hold's two draw the blade as a solid foreshortened wedge beside the fist, with no checker. They are
+    left as they were: the mend acts within 15 degrees only, so it does not touch them.
+- COMPARED with b47618b33, every frame, both views, every pixel's colour and alpha:
+  - only the stance's f37 from in front changed (28 pixels);
+  - everything else in the stance, the run, the tap and the hold is the same.
+  - checks.txt is unchanged.
+- A NOTE ON EARLIER CLAIMS: the comparisons in my earlier commits used a check that, as I found now, looks only at the
+  pixels' alpha. Redone on colour and alpha, each still holds:
+  - cf90a4dbb: only the tap's f15-f22 changed;
+  - f4eab2e07: only the hold's f0-f3 and f55-f59;
+  - b47618b33: only the stance's f34-f44 and f54-f72; the run, the tap and the hold unchanged.
+
 ## The stance's two in-betweens (18 Dec 2026, the dispatcher's note of 22:40 UTC)
 
 **STANDING TRANSITIONS: from behind the sleeve stays at the right edge of his back in every arm-down frame: NO; least elbow
