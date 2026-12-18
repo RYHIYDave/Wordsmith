@@ -167,7 +167,7 @@ export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameV
     idle: {
       // (the scythe's head leaning back over her shoulder with her speed, swinging back and forward with each surge, a beat
       // behind her; seen from behind leaning out from her too, so its blade stands clear)
-      haftLean: view === 'back' ? [0.08 - 0.16 * lag, -0.14 + 0.06 * late, 1] : [-0.16 - (ONE_HOLD ? GLIDE_SWAY : 0.2) * lag, 0.1 + 0.08 * late, 1],
+      haftLean: view === 'back' ? [0.08 - 0.16 * lag, -0.14 + 0.06 * late, 1] : ONE_HOLD ? [GLIDE_LEAN - GLIDE_SWAY * lag, -0.08 + 0.08 * late, 1] : [-0.16 - 0.2 * lag, 0.1 + 0.08 * late, 1],
       bladeGrow: BLADE_GROW,
       // (the bones of her halo blown back and drifting, settling after each surge)
       halo: (2 * p) % 1,
@@ -194,22 +194,46 @@ export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameV
  * its haft leaning out and its blade turned 75 degrees more. Turning from the one to the other, the scythe jumped and its blade
  * swapped sides; and the game, which mirrors a hero's two pictures for its other facings, put it in her left hand. Now she holds it
  * one way, as from in front, whichever way she faces: her right fist, the haft planted at her right side (carried, gliding), and
- * the blade turned HOLD_TURN in her fist, so that turned through the game's eight sides (necromancer_turn.ts) none sees it edge on
- * (a blade is edge on from two opposite ways: these lie between the sides, not on them), and her habit's slow turn of it kept
- * smaller (HABIT_KEEP), so that it does not bring the blade edge on either. Her halo is turned with her, to face the
- * eye from every side (from behind as BACK_HALO_YAW did). `ONE_HOLD` false: as she was (her two holds), for the pictures before.
+ * her blade turned HOLD_TURN in her fist. (18 Dec, the dispatcher's eye on each side alone at 12 times: from side-on right the
+ * blade lay across her face, and from side-on left there was no scythe and no face. So: the scythe TALLER THAN SHE IS (HAFT_TALL),
+ * its blade laid nearly flat (BLADE_FLAT), turned back behind her (HOLD_TURN -60: measured, of -80 to +40, the turn that keeps it
+ * furthest off her head from all eight sides), her fist held a little out (FIST_OUT) so the haft leans out past her face, and her
+ * face turned less toward the eye (FACE_TURN), lit from the upper left whichever way she faces (sculpt_necromancer.ts `faceFlip`).)
+ * Her halo stays on her head as she turns, as all of her does. `ONE_HOLD` false: as she was (her two holds), for the pictures before.
  */
-export const HOLD_TURN = 22;
+export let HOLD_TURN = -60;
+/** (for the measures) Her blade's turn in her fist as held. */
+export function setHold(turn: number): void {
+  HOLD_TURN = turn;
+}
+/** (ONE_HOLD) Her habit's turn of the scythe in her fist, as much of it as is kept: all of it (her blade lies flat now, and is
+ * never edge on, whatever way it is turned). */
+export const HABIT_KEEP = 1;
 /** (ONE_HOLD) How far the scythe swings back and forward in her fist as she glides (its lean's change along her way, a beat behind
- * each surge): 0.06, of the 0.2 drawn till now. The haft is one stick in her fist (it never slides: 42.9 under the fist in every
- * picture), but a swing toward and away from the eye lengthens and shortens it on the screen: at 0.2 by 15% (42.6 to 49.1 px),
- * which the second check read as the haft sliding through her hand; and from behind, seen side on, it swung 25 degrees. At 0.06
- * it changes 6% (45.2 to 48.0 px), the rest of her body's own lean and rise. */
+ * each surge): 0.06, of the 0.2 drawn till now. The haft is one stick in her fist (it never slides), but a swing toward and away
+ * from the eye lengthens and shortens it on the screen: at 0.2 by 15%, which the second check first read as the haft sliding. */
 export const GLIDE_SWAY = 0.06;
-/** (ONE_HOLD) Her habit's turn of the scythe in her fist, as much of it as is kept: ±8 degrees of its ±22. Over ±22 the blade
- * came edge on from four of her eight sides for a third to a half of her idle (measured: the blade's width across the screen,
- * necromancer_turn.ts); ±8 leaves it at least 5 picture pixels across from every side, 9 to 10 at rest. */
-export const HABIT_KEEP = 8 / 22;
+/** (ONE_HOLD) Gliding, her scythe carried leaning a little forward, into where she goes (it leaned back over her shoulder, -0.16, and
+ * so, seen side on and taller, across her head). */
+export const GLIDE_LEAN = 0.06;
+/** (ONE_HOLD) Her scythe TALLER THAN SHE IS (a reaper's scythe stands taller than its bearer): its head over the floor, times her
+ * height (1.15 as drawn till now, at her cheek): over her crown and her halo, so that its blade rides clear over her head and
+ * shoulders and is seen whole from every side, never across her face. */
+export const HAFT_TALL = 1.5;
+/** (ONE_HOLD) Her blade laid flatter (0 on edge, as drawn; 1 flat): the eye looks down on her, so a blade lying level is never
+ * seen edge on, from any side. */
+export const BLADE_FLAT = 0.85;
+/** (ONE_HOLD) Her face's turn off her way forward, degrees: -14 (standing she had -32, toward the eye from in front, which turned it
+ * away into the picture seen side-on from her left; gliding -16). Of -14, -4 and +6 looked at side by side, -14 shows her face
+ * best from in front, and from both side-on views a pale profile as well as the others (her face lit from the upper left on every
+ * side now, sculpt_necromancer.ts `faceFlip`). */
+export const FACE_TURN = -14;
+/** (ONE_HOLD) Her right fist held further out to her right (picture units, her haft's foot where it stood), so that her taller
+ * haft leans out from her, its head clear of her face. */
+export const FIST_OUT = 8;
+/** (ONE_HOLD) Her right fist held further forward (picture units), so that seen side-on from her right the haft stands before her
+ * face, not across it. */
+export const FIST_FWD = 3;
 export let ONE_HOLD = true;
 export function setOneHold(on: boolean): void {
   ONE_HOLD = on;
@@ -217,13 +241,19 @@ export function setOneHold(on: boolean): void {
 
 /** A picture of her (from in front, or from behind as the game has the heroes: the figure turned +90°). */
 function drawn(at: { pose: Posed; idle: QueenIdle }, view: GameView, look: QueenLook): Drawn {
-  if (ONE_HOLD) return sculptQueen(look, 'front', view === 'back' ? 90 : 0, at.pose, held(at.idle, view === 'back' ? 90 : 0));
+  if (ONE_HOLD) return sculptQueen(look, 'front', view === 'back' ? 90 : 0, posed(at.pose), held(at.idle, view === 'back' ? 90 : 0));
   const idle = view === 'back' ? { ...at.idle, bladeTurn: (at.idle.bladeTurn ?? 0) + BACK_TURN } : at.idle;
   return sculptQueen(look, 'front', view === 'back' ? 90 : 0, at.pose, idle);
 }
 /** (ONE_HOLD) What her idle sets, her blade turned in her fist and her halo turned to the eye, for her turned `spin`. */
 function held(idle: QueenIdle, spin: number): QueenIdle {
-  return { ...idle, bladeTurn: (idle.bladeTurn ?? 0) * HABIT_KEEP + HOLD_TURN, haloYaw: -spin * (-BACK_HALO_YAW / 90) };
+  return { ...idle, bladeTurn: (idle.bladeTurn ?? 0) * HABIT_KEEP + HOLD_TURN, haloYaw: idle.haloYaw, haftTall: HAFT_TALL, bladeFlat: BLADE_FLAT };
+}
+/** (ONE_HOLD) Her pose as held: her face turned FACE_TURN, as little off her way forward as lets it be seen from in front, so that
+ * from both side-on views she shows a profile with its lit eye. */
+function posed(pose: Posed, look: QueenLook = QUEEN_PICK): Posed {
+  const k = queenBody(look).tall / 60;
+  return { ...pose, faceTurn: FACE_TURN, rhy: pose.rhy - FIST_OUT * k, rhx: pose.rhx + FIST_FWD * k };
 }
 export function queenIdleFrame(i: number, view: GameView, look: QueenLook = QUEEN_PICK): Drawn {
   return drawn(queenIdleAt(i / QUEEN_FPS, look, ONE_HOLD ? 'front' : view), view, look);
@@ -243,7 +273,7 @@ export function queenSideFrame(kind: 'idle' | 'walk', i: number, spin: number, l
   const r = (spin * Math.PI) / 180;
   const view: GameView = ONE_HOLD ? 'front' : Math.cos(r) >= Math.cos(r - Math.PI / 2) ? 'front' : 'back';
   const at = kind === 'idle' ? queenIdleAt(t, look, view) : queenWalkAt(t, look, view);
-  if (ONE_HOLD) return sculptQueen(look, 'front', spin, at.pose, held(at.idle, spin));
+  if (ONE_HOLD) return sculptQueen(look, 'front', spin, posed(at.pose), held(at.idle, spin));
   const idle = view === 'back' ? { ...at.idle, bladeTurn: (at.idle.bladeTurn ?? 0) + BACK_TURN } : at.idle;
   return sculptQueen(look, 'front', spin, at.pose, idle);
 }

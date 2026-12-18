@@ -9,7 +9,10 @@ sheet: her eight sides standing and gliding, enlarged three times, in the order 
        hero with two painted views (front, its mirror, back, its mirror).
     python3 docs/mockups/heroes6_idles/necromancer_turn.py frames <raw> <name pattern, %d> <n> <out.png> "<title>"
 
+    python3 docs/mockups/heroes6_idles/necromancer_turn.py x6 <raw> <out.png> "<title>"
+
 frames: every picture of a film on one sheet, x3, numbered.
+x6:    her eight sides standing and her eight gliding, each alone at six times.
 film:  <outdir>/necromancer_turn.gif, her turning slowly on the spot, enlarged three times, and beside it at the game's size on
        floor 1's tiles, doubled so it can be seen, and as it is.
 """
@@ -26,7 +29,7 @@ BG = (24, 22, 32, 255)
 PANEL = (34, 31, 46, 255)
 INK = (232, 228, 240)
 DIM = (150, 146, 170)
-CROP = (26, 20, 146, 150)
+CROP = (8, 0, 168, 150)
 SIDES = [("front", "front (down-right)"), ("toward", "toward you"), ("frontL", "down-left"), ("sideL", "side-on left"),
          ("backL", "up-left, behind"), ("away", "away"), ("back", "up-right, behind"), ("side", "side-on right")]
 K = 3
@@ -85,6 +88,32 @@ def sheet(raw, dst, title, mirrors=True):
         out.alpha_composite(r, (20, y + 30))
         y += r.height + 40
     out.convert("RGB").save(dst)
+
+
+def x6(raw, dst, title, z=6):
+    """HER EIGHT SIDES, EACH ALONE, SIX TIMES (the dispatcher's eye, 18 Dec 2026): standing, then gliding, so that each can be judged
+    by itself: the blade reads as a blade, nothing of the scythe over her face, her face seen, the scythe told from every side."""
+    c = (8, 0, 168, 140)
+    cw, ch = c[2] - c[0], c[3] - c[1]
+    pad, head = 12, 50
+    W = pad + 4 * (cw * z + pad)
+    H = head + 4 * (ch * z + 34)
+    S = Image.new("RGBA", (W, H), BG)
+    d = ImageDraw.Draw(S)
+    d.text((pad, 12), title + "  (mock-up; each side x%d)" % z, font=font(20, True), fill=INK)
+    k = 0
+    for kind, what in (("idle", "standing"), ("walk", "gliding")):
+        for j, (s, t) in enumerate(SIDES):
+            f = Image.open(os.path.join(raw, "side_%s_%s.png" % (kind, s))).convert("RGBA")
+            v = Image.new("RGBA", (cw, ch), PANEL)
+            v.alpha_composite(f.crop(c))
+            x = pad + (k % 4) * (cw * z + pad)
+            y = head + (k // 4) * (ch * z + 34)
+            S.alpha_composite(v.resize((cw * z, ch * z), Image.NEAREST), (x, y))
+            d.text((x + 6, y + ch * z + 6), "%s, %s (%s)" % (s, t, what), font=font(16, True), fill=INK)
+            k += 1
+    S.convert("RGB").save(dst, optimize=True)
+    print(dst, S.size)
 
 
 def film(raw, dst, title):
@@ -152,7 +181,9 @@ def frames(raw, prefix, n, dst, title, cols=10):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "frames":
+    if sys.argv[1] == "x6":
+        x6(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif sys.argv[1] == "frames":
         frames(sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5], sys.argv[6])
     elif sys.argv[1] == "sheet":
         sheet(sys.argv[2], sys.argv[3], sys.argv[4], len(sys.argv) < 6 or sys.argv[5] != "nomirrors")

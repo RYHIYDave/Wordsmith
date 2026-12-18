@@ -249,10 +249,10 @@ export const QUEEN_PICK: QueenLook = {
 export const QUEEN_HAND = 1.42;
 /**
  * How big her head is, times the heroes' (art/moves3.ts HEAD_B, the rulebook's “a third bigger than life, so faces and helms
- * read”): 1.18, as the Tinkerer's 1.16 and a little over (she is taller), so her face reads beside the Brawler's at the
- * game's size (it was 1.1, and her face under her hair and crown was a smear: his “Why doesn’t she have a face?”, 10 Dec 2026).
+ * read”): 1.03, her head 1.34 times life, within the rule (1.3 to 1.35; the dispatcher, 18 Dec 2026: it was 1.18, her head
+ * 1.53 times life, set at his “Why doesn’t she have a face?” of 10 Dec, but he has said yes to no drawing of her, so the rule stands).
  */
-export const QUEEN_HEAD = 1.18;
+export const QUEEN_HEAD = 1.03;
 /** The soul in her palm: its size (art: dev/sculpt_warlock.ts handFire). */
 export const QUEEN_SOUL = { size: 2.0, t: 0.3 };
 
@@ -488,6 +488,11 @@ export interface QueenIdle {
   glint?: number;
   /** Her blade drawn longer and broader than as standing (1 as drawn). */
   bladeGrow?: number;
+  /** How tall her scythe stands, its head over the floor, times her height (1.15 as drawn). */
+  haftTall?: number;
+  /** How flat her blade lies (0, as drawn: on edge, its breadth upright; 1: flat, its breadth level, curving round in the level),
+   * so that the eye, which looks down on her, sees its breadth from every side. */
+  bladeFlat?: number;
   /** Her halo turned about the upright behind her head, degrees (toward her left), so that seen from behind it faces the eye. */
   haloYaw?: number;
   /** Her feather collar blown back as she goes (picture units at the feathers' tips). */
@@ -517,12 +522,12 @@ export function queenHaftFoot(look: QueenLook): V3 {
   return add(fistC, mul(g, -fistC[2] / g[2] + 0.4));
 }
 /** Her haft's length under her fist and over it, as she is drawn standing: in her moves it is one stick, fixed in her fist. */
-function haftRest(look: QueenLook): { below: number; above: number } {
+function haftRest(look: QueenLook, tall = 1.15): { below: number; above: number } {
   const B = queenBody(look);
   const s = solve(B, queenStance(B) as Posed);
   const g = haftLean(s);
   const { fistC } = fistOn(s, g);
-  return { below: fistC[2] / g[2] - 0.4, above: (B.tall * 1.15 - fistC[2]) / g[2] };
+  return { below: fistC[2] / g[2] - 0.4, above: (B.tall * tall - fistC[2]) / g[2] };
 }
 
 /** (for the checks) The solids of the last picture of her sculpted, in her own space (before she is turned). */
@@ -547,11 +552,24 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
   // from the upper left: her brow and the cheek toward the light light, the far cheek and under her cheekbones in shadow,
   // under her jaw darkest; the light's catch on the ridge of her nose and her near cheekbone
   const FS = look.face.skin;
+  // (which way the light falls across her face as she is turned: from in front her left cheek is the one away from it)
+  const lightAt = (spin: number): number => {
+    const { back } = viewOf(pv);
+    const Lv: V3 = [-0.52, -0.62, 0.59];
+    const wl: V3 = [dot(back[0] as unknown as V3, Lv), dot(back[1] as unknown as V3, Lv), dot(back[2] as unknown as V3, Lv)];
+    const r = (-spin * Math.PI) / 180;
+    const bl: V3 = [wl[0] * Math.cos(r) - wl[1] * Math.sin(r), wl[0] * Math.sin(r) + wl[1] * Math.cos(r), wl[2]];
+    return dot(s.face[1], bl);
+  };
+  const faceFlip = Math.sign(lightAt(turn) || 1) === Math.sign(lightAt(0) || 1) ? 1 : -1;
   const skin = sc.mat({
     ramp: look.skinRamp ?? FS,
     paint: (h) => {
       if (h.prim.piece === 'head' && h.prim.tag !== 'neck') {
-        const [a, b, c] = onHead(w, h.p);
+        const [a, b0, c] = onHead(w, h.p);
+        // (TRULY TURNED, the light still from the upper left: the cheek away from the light in shadow, whichever side of her it
+        // is as she is turned; drawn as she always was from in front)
+        const b = faceFlip * b0;
         if (a < 0.15) return shadeOf(FS, Math.min(2, h.tone));
         let k = Math.max(1, Math.min(3, h.tone));
         // (her left, away from the light: in shadow)
@@ -1236,9 +1254,10 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
   // THE SCYTHE: its haft of bone through her fist, planted at her foot; its blade from the top, out to her right and back,
   // curving down, its inner edge burning cyan
   // (moving, the haft is one stick fixed in her fist, as long under it and over it as when she stands)
-  const moved = idle.haftFoot || idle.haftLean ? haftRest(look) : null;
+  const tallK = idle.haftTall ?? 1.15;
+  const moved = idle.haftFoot || idle.haftLean ? haftRest(look, tallK) : null;
   const haftLow = moved ? add(fistC, mul(g, -moved.below)) : add(fistC, mul(g, -fistC[2] / g[2] + 0.4));
-  const haftTop = moved ? add(fistC, mul(g, moved.above)) : add(fistC, mul(g, (B.tall * 1.15 - fistC[2]) / g[2]));
+  const haftTop = moved ? add(fistC, mul(g, moved.above)) : add(fistC, mul(g, (B.tall * tallK - fistC[2]) / g[2]));
   const haftLen = Math.hypot(...sub(haftTop, haftLow));
   const haftM = sc.mat({
     ramp: BONE_Q,
@@ -1313,9 +1332,13 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
     const W = W0 * (idle.bladeGrow ?? 1);
     const segs: V3[] = [];
     bladeSegs.push(segs);
+    const flatK = idle.bladeFlat ?? 0;
+    // (flat: its curve turned from downward to round, toward the side its edge is on)
+    const round = norm(cross(Z, out));
     const spine = (k: number): V3 => {
       // (out, rising a little, then curving down; `hook` turns its point back in toward the haft)
-      return add(root, add(mul(out, L * k * (1 - hook * 0.35 * k * k)), mul(Z, L * (rise * k - bow * k * k))));
+      const drop = L * (rise * k - bow * k * k);
+      return add(root, add(mul(out, L * k * (1 - hook * 0.35 * k * k)), add(mul(Z, drop * (1 - flatK) + L * rise * k * flatK * 0.3), mul(round, -L * bow * k * k * flatK))));
     };
     for (let i = 0; i < N; i++) {
       const k0 = i / N;
@@ -1323,7 +1346,10 @@ export function sculptQueen(look: QueenLook, view: GameView, turn = 0, pose?: Po
       const p0 = spine(k0);
       const p1 = spine(k1);
       const a = norm(sub(p1, p0));
-      const wd = norm(sub(Z, mul(a, dot(Z, a))));
+      const wdUp = norm(sub(Z, mul(a, dot(Z, a))));
+      // (flat: its breadth level, on the inside of its curve)
+      const wdLevel = norm(cross(a, Z));
+      const wd = flatK > 0 ? norm(add(mul(wdUp, 1 - flatK), mul(wdLevel, flatK))) : wdUp;
       const nbb = norm(cross(a, wd));
       const km = (k0 + k1) / 2;
       const wid = W * Math.pow(1 - km, 0.75) + 0.35;

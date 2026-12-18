@@ -45,3 +45,19 @@ Nothing else about her changes: her body, face, crown, gown, colours, soul flame
 - **Side-on left, standing,** the scythe is hidden behind her, because it is on her right, the far side. As she glides, only its blade shows above her shoulder. That is true to a scythe in the right hand. It is not changed.
 
 Made by `necromancer_turn.ts` (each side, the turn; `before` for her as she was) and `necromancer_turn.py` (the sheets and the turn film); `necromancer_idle.ts` and `necromancer_idle.py`, as before, for her idle and glide.
+
+## Second round, the same day (the dispatcher's look at each side alone)
+
+- **Side-on right, the blade lay across her face; side-on left, no scythe and no face.** Mended:
+  - the scythe now stands taller than she is (1.5 times her height), its blade laid nearly flat and turned back behind her;
+  - her fist is held a little out and forward, so the haft stands clear of her face;
+  - her face is now lit from the upper left on every side (it was always dark seen from her left);
+  - her halo stays on her head as she turns.
+- **Her head brought to the rule:** 1.34 times life, from 1.53.
+- **Her habit back to its full turn (±22°):** a flat blade cannot go edge-on.
+- **Pictures:**
+  - `necromancer_eight_sides_x6.png`: each side alone, standing and gliding;
+  - `necromancer_face_game_size.png`: her face at the game's size beside the Brawler;
+  - `necromancer_shadow_closeup.png`: her shadow, close up;
+  - every film and sheet made again;
+  - `CHECKS.md`: the whole table.

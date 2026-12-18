@@ -26,7 +26,7 @@ PANEL = (34, 31, 46, 255)
 INK = (232, 228, 240)
 DIM = (150, 146, 170)
 # (her canvas, 176 x 176, her floor point at (84, 132): the part of it she stands in, the scythe's blade and her halo included)
-CROP = (26, 28, 136, 146)
+CROP = (8, 0, 168, 146)
 ANCHOR = (84, 132)
 # (a GIF counts in hundredths of a second: thirty a second as 3, 3 and 4 hundredths in turn)
 def durations(n):
@@ -163,7 +163,7 @@ def game(raw, kind, n_her, n_gif, path, title):
     doubled so it can be seen, and as it is under that."""
     br = Brawler()
     lst = 0 if kind == "idle" else 2
-    w, h = 150, 116
+    w, h = 150, 150
     # (walking, the floor goes by a whole ten tiles, its pattern's length, over the film: a hero's 4.6 tiles a second, to a
     # hair; from in front she goes down and to the right on the screen, from behind up and to the right)
     tiles_over = 10.0 if kind == "walk" else 0.0
