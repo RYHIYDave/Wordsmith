@@ -7,8 +7,9 @@ before_after.png        the old red troll (`guardian`, two sides, the others its
                         (`guardian4`, four true sides), each side alone, beside the green troll (`brute4`) for size; at the
                         game's own size and at 4x
 sheet_<list>.png        every frame of each of the new red troll's lists, his four sides one under another, at 3x
-kilt_before_after.png   the green troll and his pack leader from behind, the loin-hide as today (brute4, chief4) and mended
-                        (brute4k, chief4k), at 4x, every fourth frame of their walk
+kilt_before_after.png   the green troll, his pack leader and the red troll from behind, the loin-hide before (brute4, chief4;
+                        the red troll's as at 1a8b01e7) and mended (brute4k, chief4k, guardian4), at 4x, his stand's first
+                        frame and every fourth frame of his walk
 """
 import json
 import os
@@ -24,13 +25,19 @@ SIDES = ["toward you, facing right", "away, facing right", "toward you, facing l
 _cache = {}
 
 
+# (the red troll's loin-hide before its mend of 18 Dec: his figure as at commit 1a8b01e7, put aside in OLD by the run below)
+OLD = os.environ.get("GUARD_OLD", "")  # (a folder holding guardian4.json and its sheets from 1a8b01e7: git show 1a8b01e7:<file>)
+
+
 def fig(name):
     if name not in _cache:
-        d = json.load(open(os.path.join(MON, name + ".json")))
-        d["_img"] = [Image.open(os.path.join(MON, s)).convert("RGBA") for s in d["sheets"]]
-        d["_lists"] = [l["name"] for l in json.load(open(os.path.join(MON, name + "_lists.json")))["lists"]] if os.path.exists(os.path.join(MON, name + "_lists.json")) else None
+        at = OLD if name.endswith("@old") else MON
+        name0 = name.split("@")[0]
+        d = json.load(open(os.path.join(at, name0 + ".json")))
+        d["_img"] = [Image.open(os.path.join(at, s)).convert("RGBA") for s in d["sheets"]]
+        d["_lists"] = [l["name"] for l in json.load(open(os.path.join(MON, name0 + "_lists.json")))["lists"]] if os.path.exists(os.path.join(MON, name0 + "_lists.json")) else None
         if d["_lists"] is None:
-            d["_lists"] = [l["name"] for l in json.load(open(os.path.join(MON, "lists.json")))[name]["lists"]]
+            d["_lists"] = [l["name"] for l in json.load(open(os.path.join(MON, "lists.json")))[name0]["lists"]]
         d["_sides"] = len(d["lens"])
         _cache[name] = d
     return _cache[name]
@@ -115,10 +122,14 @@ def sheets():
 
 def kilt():
     rows, titles = [], []
-    for old, new, who in (("brute4", "brute4k", "the green troll"), ("chief4", "chief4k", "his pack leader")):
-        for name, lab in ((old, "as today"), (new, "mended")):
+    trios = [("brute4", "brute4k", "the green troll"), ("chief4", "chief4k", "his pack leader")]
+    if os.path.exists(os.path.join(OLD, "guardian4.json")):
+        trios.append(("guardian4@old", "guardian4", "the red troll"))
+    for old, new, who in trios:
+        for name, lab in ((old, "as before (the red troll: as at 1a8b01e7)" if old.endswith("@old") else "as today"), (new, "mended")):
             n = count(name, "walk")
-            items = [(*frame(name, s, "walk", i), "%s %d" % (["", "away R", "", "away L"][s], i + 1)) for s in (1, 3) for i in range(0, n, 4)]
+            items = [(*frame(name, s, "idle", 0), "%s stand" % ["", "away R", "", "away L"][s]) for s in (1, 3)]
+            items += [(*frame(name, s, "walk", i), "%s %d" % (["", "away R", "", "away L"][s], i + 1)) for s in (1, 3) for i in range(0, n, 4)]
             rows.append(row(items, 4, gap=6, foot=22))
             titles.append("%s from behind, walking, his loin-hide %s (%s, 4x)" % (who, lab, name))
     stack(rows, titles).convert("RGB").save(os.path.join(OUT, "kilt_before_after.png"), optimize=True)

@@ -38,13 +38,38 @@ func _guardians() -> Array:
 	return out
 
 
-func _floor1(on: bool) -> Array:
+func _floor1(on: bool, where := "floor1") -> Array:
 	Brute2.GUARDIAN_REDRAW = on
 	await M.go_to("town", "down")
 	await M._wait(0.5)
-	await M.go_to("floor1", "down")
+	await M.go_to(where, "down")
 	await M._wait(1.0)
 	return _guardians()
+
+
+## (for his charge: where a red troll has a clear run at the hero as the game itself asks it, monster.gd _lane: of his floors, the
+## first red troll with a straight run of 4 to 6 tiles from where he stands; the floor, and the hero's spot)
+var lane_at := {}
+
+
+func _find_lane(on: bool) -> Array:
+	for where in ["floor1", "floor2", "floor7", "floor10"]:
+		var gs := await _floor1(on, where)
+		for m in gs:
+			for d in [4.0, 5.0, 6.0]:
+				for a in 16:
+					var f := Vector2.RIGHT.rotated(TAU * a / 16.0)
+					var spot: Vector2 = m.world + f * d
+					if not M._monsters.clear(spot.x, spot.y, 0.3):
+						continue
+					var was: Vector2 = h.world
+					h.world = spot
+					var ok: bool = not m._lane(d).is_empty()
+					h.world = was
+					if ok:
+						lane_at = {"where": where, "spot": spot, "d": d}
+						return [m]
+	return []
 
 
 func run(main, hero, dir: String) -> void:
@@ -55,6 +80,8 @@ func run(main, hero, dir: String) -> void:
 	h.walked = 999.0
 	var gs := await _floor1(false)
 	_line(not gs.is_empty() and gs.all(func(m): return m.art.name == "guardian"), "the switch off: %d red trolls on floor 1, drawn from the game's own figure (%s)" % [gs.size(), gs[0].art.name if not gs.is_empty() else "-"])
+	gs = await _find_lane(false)
+	print("  (his charge's run: %s, the hero %.0f tiles from him)" % [lane_at.get("where", "none found"), lane_at.get("d", 0.0)])
 	if not gs.is_empty():
 		await _fight(gs[0], dir, "off")
 	gs = await _floor1(true)
@@ -76,10 +103,14 @@ func run(main, hero, dir: String) -> void:
 	_line(art.fps("idle") == 10.0 and art.fps("walk") == 16.0, "his stand at %d pictures a second, his walk at %d (the rulebook's 10 and 16)" % [art.fps("idle"), art.fps("walk")])
 	var MMs = load("res://scripts/monster_moves.gd")
 	_line(MMs.picture_of(Brute2.GUARD, "swing") == "swing" and MMs.picture_of(Brute2.GUARD, "slam") == "attack" and MMs.picture_of(Brute2.GUARD, "charge") == "chargeWind", "his swing shown as `swing`, his slam as `attack`, his charge's wind-up as `chargeWind` (monster_moves.gd PICTURE)")
+	gs = await _find_lane(true)
+	if gs.is_empty():
+		gs = await _floor1(true)
 	var seen: Dictionary = await _fight(gs[0], dir, "on")
 	_line(seen.has("swing") and abs(int(seen["swing"]) - 18) <= 1, "his swing landed (the game's moment) on its blow's frame: %s (his 18)" % str(seen.get("swing", "-")))
 	_line(seen.has("slam") and int(seen["slam"]) >= 24 and int(seen["slam"]) <= 26, "his slam landed on its blow's frame: %s (his 25 to 26)" % str(seen.get("slam", "-")))
 	_line(seen.has("charge"), "his charge wound up, ran and stopped: %s" % str(seen.get("charge", "-")))
+	_line(bool(seen.get("died", false)), "his death shown at the end of the film (`die`)")
 	_line(int(seen.get("missing", 1)) == 0, "no frame of him shown without its picture (%s missing)" % str(seen.get("missing", "-")))
 	_finish()
 
@@ -105,13 +136,20 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 	var was_wind := ""
 	var wind_list := ""
 	var plan := 0
-	while t < 16.0:
+	var killed := false
+	while t < 18.5:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		k += 1
 		if not is_instance_valid(m):
 			break
+		# (at the end, his death: struck down where he stands, his fall shown)
+		if t > 15.5 and not killed:
+			killed = true
+			m.life = 1.0
+			m.hurt(1000.0)
+			seen["died"] = m.dead
 		# (the hero set about him: his four sides in turn, a second each; then far off; then close)
 		var want := 0 if t < 1.0 else (1 if t < 2.0 else (2 if t < 3.0 else (3 if t < 4.0 else (4 if t < 9.0 else 5))))
 		if want != plan:
@@ -119,9 +157,12 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 			if plan < 4:
 				h.world = M._free_near(m.world + spots[plan])
 			elif plan == 4:
-				# (four tiles dead ahead of him, the way he faces: his charge's reach is 2.5 to 9 tiles)
-				var f: Vector2 = m.face.normalized() if m.face.length() > 0.01 else Vector2(1, 0)
-				h.world = M._free_near(m.world + f * 4.0)
+				# (where he has a clear run at the hero, found before: _find_lane; his charge's reach is 2.5 to 9 tiles)
+				if lane_at.has("spot"):
+					h.world = lane_at["spot"] + (m.world - home)
+				else:
+					var f: Vector2 = m.face.normalized() if m.face.length() > 0.01 else Vector2(1, 0)
+					h.world = M._free_near(m.world + f * 4.0)
 			else:
 				h.world = M._free_near(m.world + Vector2(1.4, 0.3))
 		var fr := int(m._anim_t * m.art.fps(m._list)) if m.art.has(m._list) else -1

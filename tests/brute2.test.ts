@@ -107,4 +107,18 @@ for (const name of Object.keys(CLIPS)) {
       assert.ok(into <= 0.05, `${name} ${i}: a tongue of the hide ${into.toFixed(2)} into a leg`);
     }
   });
+  // (the dispatcher's look of 18 Dec 2026 from behind: the tongues only at one hip, the rump bare. A hide round his waist goes all
+  // the way round: at stand and walk, tongues hang right across his rump from hip to hip, as many as across his front, on him)
+  if (/(^|\s)(idle|walk)$/.test(name)) test(`brute2 ${name}: the mended hide hangs right across his rump, hip to hip`, () => {
+    for (const { i, q } of frames(name)) {
+      const t = kiltTongues(q).tongues;
+      // (the twelve round him: 3 to 8 behind him, the rest before)
+      const back = t.filter((g) => g.k >= 3 && g.k <= 8);
+      const front = t.filter((g) => g.k < 3 || g.k > 8);
+      assert.ok(back.length >= 5 && back.length >= front.length - 1, `${name} ${i}: ${back.length} tongues behind, ${front.length} before`);
+      const ys = back.map((g) => g.top[1]);
+      assert.ok(Math.min(...ys) < -8 && Math.max(...ys) > 8, `${name} ${i}: behind only from ${Math.min(...ys).toFixed(1)} to ${Math.max(...ys).toFixed(1)} across`);
+      for (const g of back) assert.ok(g.long >= 8, `${name} ${i}: tongue ${g.k} behind only ${g.long.toFixed(1)} long`);
+    }
+  });
 }
