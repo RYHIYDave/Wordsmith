@@ -1,0 +1,68 @@
+FAILS at 4bbfe743a: 3 faults
+
+# The Spellslinger: the second check (review/heroes6-a)
+
+What was checked:
+- Branch design/heroes6-idle-spellslinger at 4bbfe743a: docs/mockups/heroes6_idles/spellslinger/ spellslinger_idle.gif (78
+  frames), spellslinger_walk.gif (30) and spellslinger_run.gif (14), each facing you and from behind. Also the three _game.gif
+  films (156, 60 and 84 frames), at the game's size beside the Brawler, shown 3×.
+- Every frame of the idle, walk and run was pulled out and looked at on sheets of every frame, front and back, then close-ups at
+  twice the gif of anything doubtful. The gif shows the art's own pixels each doubled (measured).
+- The _game films were sampled (frames 0, 10 and 20), then shrunk to the game's own pixels for the phone-size look.
+- Measured by script over every frame of all six gifs: pink and gold pixels.
+
+The owner's words on him: “The gunslinger is good.” He named no fault. Three were found.
+
+## The rules
+
+| Rule | Result | How checked |
+| --- | --- | --- |
+| Pixels 1, crisp pixels | NOT FULLY JUDGED | Crisp in every close-up. No measured result: the frames carry smoothed caption text the script could not separate from the figure. |
+| Pixels 4, light from the upper left, three tones | PASS (looked) | Coat, hat and cape lit from the upper left in every frame of the sheets. |
+| Pixels 5, indigo seam, cyan edge | PASS (looked) | One-pixel cyan edge round him in every frame. The coat's hem and folds also carry pale cyan highlights (see the notes). |
+| Pixels 7, soft shadow | PASS (looked) | A soft oval under him in every frame, front and back. |
+| Colour 3 / pillar 4, only cyan glows | PASS (measured, every frame of all six gifs) | No pink or gold pixel. |
+| Heroes 1, a body of his own | PASS (looked) | Long-coated, hat, a dancer's stance; his own build beside the Brawler. Not measured bone by bone. |
+| Heroes 2, bold shapes | PASS (looked) | Hat, mantle, long coat. |
+| Heroes 5, cloth moves | PASS (looked) | The coat's skirt swings in the walk and run and stirs in the idle. |
+| Heroes 6, clean bodies | **FAIL** | Fault 3. |
+| Heroes 7, truly turned | **FAIL** | Faults 1 and 2. |
+| Movement 1, 3, 9 | not in this film | No attack in these films. His tap shot is being drawn on design/heroes6-moves-spellslinger, which is not on the remote yet. |
+| Movement 4, loose things follow | PASS (looked) | Coat tails trail the step. |
+| Movement 5, slick | PASS (looked at the sheets) | No jump seen between frames or at the loops. Not played back frame against frame by script. |
+| Movement 6, alive when still | PASS (looked) | The idle breathes and plays the pistols: down to the hip (frames 29 to 47), up by the hat (48 to 60). |
+| Movement 8, feet grip the floor | NOT MEASURED | No foot tracked by script. |
+| Movement 10, real fists and wrists | NOT FULLY JUDGED | The pistol hands are small pink fists round the grips. At the gif's size, fingers and a thumb do not read as separate. Not counted as a fault; for his maker to look at closely. |
+| Animations 1, 3, 5, 8 | not in this film | No attack or effect. |
+| Approval 6, at the phone's size | PASS (looked, sampled) | spellslinger/s4_phone_size_beside_brawler.png: idle, walk and run at the game's own pixels beside the Brawler. He reads at a glance. |
+| Approval 9, real shapes | PASS (looked) | |
+| Approval 10, beside the Brawler at the game's size | PASS (looked, sampled frames 0, 10, 20 of each _game film) | The same grain and size as the Brawler. |
+| Approval 11, a real action | not in this film | |
+
+## The faults
+
+1. **Standing: facing you and from behind are not the same pose (Heroes 7).**
+   - Frames 0 to 27 and 63 to 77 of the idle, facing you: arms crossed over his chest, a pistol in each hand, one pointing out
+     to either side.
+   - The same frames from behind: his right arm is raised with its pistol up by his hat, and his left hand's pistol is nowhere
+     to be seen.
+   - (Frames 29 to 60 agree: his right hand drops to the hip, then comes up by the hat, on his right side from both views.)
+   - Close-up: spellslinger/s1_idle_not_turned_f00.png (frame 0, facing you on the left, from behind on the right, the gif ×3).
+2. **Walking and running: the pistol that leads changes hands between the two views (Heroes 7).**
+   - Facing you, his LEFT arm (the far shoulder) is stretched forward with its pistol, and his right hand holds the second
+     pistol low by his hip.
+   - From behind, his RIGHT arm (the near shoulder) is the one stretched forward, and the second pistol does not show.
+   - Every frame of the walk (0 to 29) and of the run (0 to 13).
+   - Close-up: spellslinger/s2_walk_lead_hand_switches_f00.png (walk frame 0, facing you on the left, from behind on the right,
+     the gif ×2).
+3. **Running, from behind: his hand and pistol are drawn over the back of his coat with no arm to them (Heroes 6, clean bodies).**
+   - Run frames 6 and 7, from behind: the pink hand sits inside the coat's outline at the hip, the pistol sticking out to the
+     side. The forearm that should lead to it is not there.
+   - The arm passes inside the coat while the hand is drawn on the outside of it.
+   - (Frames 10 and 12 show the whole arm, as it should be.)
+   - Close-up: spellslinger/s3_run_hand_through_coat_f06-07.png (run frames 6, 7, 10, 12 from behind, the gif ×2).
+
+## Seen, not counted as faults (for his maker to judge)
+
+- His coat's hem and folds carry many pale cyan highlights besides the one-pixel edge. At the phone's size he reads lighter and
+  brighter than the Brawler beside him, almost as if his coat glows. Cyan is the friend's colour, so it breaks no rule as such.
