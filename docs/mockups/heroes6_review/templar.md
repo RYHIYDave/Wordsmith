@@ -1,3 +1,4 @@
+STANDING AND RUNNING FAIL at cb50135c8: 1 fault
 STANDING AND RUNNING FAIL at 411b40b4a: 2 faults
 
 The dispatcher's rulings, 15:16 Eastern: fault 1 STRUCK (the true place of a ward held before her chest, seen from behind and above; not to be counted again). Fault 2 stands only in part: a palm behind the ward's glow or her own body is a covered hand (ruling B: one joined patch of 3 or more touching her cuff or sleeve, or not seen, passes); only a hand seen clear and whole must show the thumb apart and the fingers' ends. Her maker is mending the loose pieces; the open hand will be judged again, every frame, on the mended commit.
@@ -42,3 +43,30 @@ pixels) are her maker's and said so. Not looked at frame by frame: standing 50 t
    only 3 by 2 pixels of it). Doubtful, so counted. Her maker's sheet: 411b_hands_8x_makers.png.
 
 Each painted side was looked at alone (front and behind) on the sheets above.
+
+## cb50135c8 (her open hand mended; the clipping look)
+
+The clipping look first, on my own crops: each frame cut from her maker's every-frame sheets (three times), brought back to the
+game's pixels and blown up eight times; standing frames 0, 10, 17, 25, 33, 40, 47, 49, 55, 65, 75, 85 and every running frame 0 to
+17, from in front and from behind, each side alone (templar/cb50_clipping/stand_front_x8.png, stand_back_x8.png, run_front_x8.png,
+run_back_x8.png). Her maker's clipping_8x.png not relied on. My fault 1 of 1616cf847 is struck by the dispatcher's ruling.
+
+| Place | From in front | From behind |
+| --- | --- | --- |
+| Hood and veil against her shoulders | PASS | PASS |
+| The ward arm where it leaves its sleeve (bare forearm, cuff) | PASS | PASS (hidden by her body but in the prayer, where it rises from her shoulder) |
+| The censer arm where it leaves its sleeve | PASS: blue sleeve to the elbow, the bare forearm and cuff below it | **FAIL** (below) |
+| The censer's chain and the flail against robe and arm | PASS | PASS |
+| The open ward hand and its glow (ruling B) | PASS: one patch behind the ward's glass, at her cuff | PASS: hidden |
+| Hem against boots, every running frame | PASS: the boots show under the hem, never through it | PASS |
+| Belt | PASS | PASS |
+
+**Her open hand (ruling B): PASS**, every frame looked at: behind the ward's glow one patch at her cuff, or not seen.
+**Movement 11:** the ward held before her body on a bent arm; the censer carried at her side. PASS.
+
+**The fault:**
+1. **From behind, her censer forearm comes out of the back of her robe, not out of a sleeve** (the clipping look, question 2: the
+   limb coming out of a real opening). In every standing frame looked at and every running frame, the bare forearm with its cuff
+   is laid across the right side of her robe's back, starting inside the robe's outline; no sleeve's end, no elbow and no upper arm
+   is seen where it leaves her, though from in front the same arm has its blue sleeve to the elbow. Doubtful, so counted.
+   Close-ups: templar/cb50_clipping/stand_back_x8.png, run_back_x8.png.
