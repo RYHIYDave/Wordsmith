@@ -6,6 +6,7 @@
 //   SHIRT ADRIFT            the pixels of the vest seen apart from the vest itself (a fleck of it on a bare shoulder): shirt
 //                           pixels not joined to its biggest patch, unless what parts them is nearer the eye (the head, an
 //                           arm, the gun in front of the vest);
+//   A HOLE IN THE VEST      the pixels of a patch of his bare trunk with the vest nearly all round it (nine tenths of its border);
 //   ARM INTO THE TRUNK      how deep any point of an arm's skin goes inside his trunk or his vest (a length of the figure; 0
 //                           clean), his shoulders' own joints left out (an arm grows out of its shoulder);
 //   npx tsx tools/heroes6_cannoneer_clip.ts [film,...]   (each line: film view, the worst frame's numbers and the totals)
@@ -86,7 +87,7 @@ export function cutOff(c: number[], own: Set<number>, z: Float32Array, W: number
   return border > 0 && nearer * 3 >= border;
 }
 
-export interface Clip { skin: number; adrift: number; deep: number }
+export interface Clip { skin: number; adrift: number; deep: number; holes: number }
 
 export function clipOf(hold: Parameters<typeof sculptBrute>[0], turn: number): Clip {
   const fig = sculptBrute(hold, turn);
@@ -140,24 +141,38 @@ export function clipOf(hold: Parameters<typeof sculptBrute>[0], turn: number): C
       if (d < 0) deep = Math.max(deep, -d);
     }
   }
+  // (a patch of his trunk's bare skin seen with the vest round it, nine tenths of its border the vest's: a hole in it)
+  const bare = new Set<number>();
+  for (const [i, s] of seen) if (s.skin && s.piece === 'torso') bare.add(i);
+  let holes = 0;
+  for (const c of patches(bare, W)) {
+    let border = 0;
+    let vest = 0;
+    for (const i of c) for (const j of [i - 1, i + 1, i - W, i + W]) {
+      if (bare.has(j)) continue;
+      border++;
+      if (shirtPx.has(j) || (seen.get(j) === undefined && dr.z[j] > -Infinity && dr.stuff[j] === shirtMat)) vest++;
+    }
+    if (border && vest >= border * 0.9) holes += c.length;
+  }
   void H;
-  return { skin, adrift, deep };
+  return { skin, adrift, deep, holes };
 }
 
 if (process.argv[1]?.endsWith('heroes6_cannoneer_clip.ts')) {
   for (const name of films) {
     const [n, at] = FILMS[name as keyof typeof FILMS];
     for (const [view, turn] of [['front', 0], ['back', 90]] as const) {
-      const tot: Clip = { skin: 0, adrift: 0, deep: 0 };
-      const worst: Clip = { skin: 0, adrift: 0, deep: 0 };
+      const tot: Clip = { skin: 0, adrift: 0, deep: 0, holes: 0 };
+      const worst: Clip = { skin: 0, adrift: 0, deep: 0, holes: 0 };
       const bad = new Set<number>();
       for (let f = 0; f < n; f++) {
         const c = clipOf(at(f).hold, turn);
-        for (const k of ['skin', 'adrift'] as const) { tot[k] += c[k]; worst[k] = Math.max(worst[k], c[k]); }
+        for (const k of ['skin', 'adrift', 'holes'] as const) { tot[k] += c[k]; worst[k] = Math.max(worst[k], c[k]); }
         worst.deep = Math.max(worst.deep, c.deep);
-        if (c.skin || c.adrift || c.deep > 0.05) bad.add(f);
+        if (c.skin || c.adrift || c.deep > 0.05 || c.holes) bad.add(f);
       }
-      console.log(`${name} ${view} (${n} frames): skin through the shirt ${tot.skin} px (worst frame ${worst.skin}); shirt adrift ${tot.adrift} px (worst ${worst.adrift}); arm into the trunk at most ${worst.deep.toFixed(2)}; frames with any: ${bad.size}`);
+      console.log(`${name} ${view} (${n} frames): skin through the shirt ${tot.skin} px (worst frame ${worst.skin}); shirt adrift ${tot.adrift} px (worst ${worst.adrift}); a hole in the vest ${tot.holes} px (worst ${worst.holes}); arm into the trunk at most ${worst.deep.toFixed(2)}; frames with any: ${bad.size}`);
     }
   }
 }

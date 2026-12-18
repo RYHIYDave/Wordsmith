@@ -65,6 +65,15 @@ const sh = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, k))];
 /** Floor to crown, standing straight (the frame's: his short neck and sloped shoulders bring his crown down a little). */
 export const BRUTE_TALL = 64;
 /**
+ * HOW MUCH BIGGER HE IS DRAWN than he is built (`Sculpt.zoom`): the whole of him, cap, vest, cannon and all, 1.45 times, and the
+ * way he moves as it was. The owner, 18 Dec 2026, asked what is off with him, tapped “Make him bigger” (“Taller and broader, the
+ * biggest hero by a clear margin. As drawn now the Necromancer stands a good deal taller than he does.”). His first standing
+ * frame facing you, in game pixels: 74 tall and 50 wide before, 106 and 71 now; the Necromancer 97 tall with her crown and 58
+ * wide, the Gladiator 81 with his crest, the Brawler 66. At 1.4 he would top her crown by 4 only. (`BRUTE_ZOOM=1` for a run:
+ * as he was drawn before.)
+ */
+export const BRUTE_ZOOM = Number(process.env.BRUTE_ZOOM ?? 1.45);
+/**
  * A HARBOUR BRUTE: a dock-hand's bulk, broad and deep through the chest and shoulders, a thick waist with a belly over his
  * belt, heavy legs, long heavy arms (a docker's, made for hauling), limbs thick with muscle; the head big enough to read.
  *
@@ -326,6 +335,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   void q;
   const sc = new Sculpt();
   sc.spin = turn;
+  sc.zoom = BRUTE_ZOOM;
   const [f, l, u] = s.upper;
   const [ribs, belly, pel] = trunkOf(B, s);
   const [rf, rl, ru] = ribs.r;
@@ -525,12 +535,13 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
         sc.cone(shirtM, 'torso', pr.a, pr.b, pr.ra + pad, pr.rb + pad, Math.max(1.6, pr.blend), { cuts, tag: 'shirt' });
       }
     }
-    // the scoop of its neck, low in front, and its armholes cut deep (a docker's vest: his shoulders bare). ITS STRAPS (18 Dec
-    // 2026): it covers his trapezius too, neck to armhole, as a vest's straps do. Bare, the trap let the vest's back stand up
-    // behind it, cut off from the front: a fleck of stripes on top of his near shoulder in every frame of his walk and run, the
-    // owner's “The shire is clipping.” With its straps the vest is one piece, front and back; his deltoids stay bare.
+    // the scoop of its neck, low in front, and its armholes cut deep (a docker's vest: his shoulders bare). ITS STRAPS AND ITS
+    // HIGH BACK (18 Dec 2026): it covers his trapezius too, neck to armhole, as a vest's straps do, and its back comes up to his
+    // neck (no scoop behind). Bare, the trap let the vest's back stand up behind it, cut off from the front: a fleck of stripes
+    // on top of his near shoulder in every frame of his walk and run, the owner's “The shire is clipping.” With its straps the
+    // vest is one piece, front and back; his deltoids stay bare. (With straps, a scoop behind is ringed by them: from behind,
+    // past his cap, a hole in the vest.)
     sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, ribs.h[0] * 0.75), mul(ru, -0.6))), [mul(rf, 3.6), mul(rl, 3.9), mul(ru, 3.4)], 0.6, { tag: 'scoop', carve: true });
-    sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, -ribs.h[0] * 0.7), mul(ru, 0.6))), [mul(rf, 2.6), mul(rl, 3.4), mul(ru, 2.2)], 0.6, { tag: 'scoop', carve: true });
     for (const shd of [s.shoulderL, s.shoulderR]) {
       const inw = norm(sub(s.neck, shd));
       sc.ell(shirtM, 'torso', add(shd, add(mul(inw, -0.6), mul(ru, -1.2))), [mul(rf, 4.6), mul(inw, 3.6), mul(ru, 5.6)], 0.6, { tag: 'armhole', carve: true });

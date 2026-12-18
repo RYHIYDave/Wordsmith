@@ -178,7 +178,7 @@ def save_gif(frames, path):
 # Both views, big
 
 BIG = 4
-CROP = (62, 80, 178, 178)  # (on the Brawler's canvas: round him and the gun's reach, and the smoke over it)
+CROP = (48, 36, 192, 182)  # (on the Brawler's canvas: round him and the gun's reach, and the smoke over it; widened 18 Dec 2026, he is drawn 1.45 times bigger)
 
 
 def shift_of(view, dist):

@@ -124,12 +124,19 @@ export class Sculpt {
    * (for what is drawn beside it: a flame in its hand, its smoke).
    */
   spin = 0;
+  /**
+   * DRAWN BIGGER (18 Dec 2026, the Cannoneer made bigger): the whole figure grown this many times about the floor point under
+   * it as it is drawn, every solid, blend and cut with it; its painters still told each point as it was built, so its stripes,
+   * seams and marks keep their places on him. 1 (as every figure but his): as built.
+   */
+  zoom = 1;
   at(p: V3): V3 {
-    if (!this.spin) return p;
+    const z = this.zoom;
+    if (!this.spin) return z === 1 ? p : [p[0] * z, p[1] * z, p[2] * z];
     const a = (this.spin * Math.PI) / 180;
     const c = Math.cos(a);
     const s = Math.sin(a);
-    return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]];
+    return [(p[0] * c - p[1] * s) * z, (p[0] * s + p[1] * c) * z, p[2] * z];
   }
   /** A material; returns its number. */
   mat(m: Mat): number {
@@ -2237,27 +2244,40 @@ export function draw(sc0: Sculpt, view: PaintView, ax: number, ay: number, size:
 
 /** A figure as its `spin` turns it: every solid, cut and mark turned round the floor point under it. */
 function spun(sc: Sculpt): Sculpt {
-  if (!sc.spin) return sc;
+  const z = sc.zoom;
+  if (!sc.spin && z === 1) return sc;
   const t = (p: V3): V3 => sc.at(p);
+  // (a way, turned but not grown: a cut's facing)
+  const tn = (v: V3): V3 => {
+    const w = sc.at(v);
+    return [w[0] / z, w[1] / z, w[2] / z];
+  };
   const out = new Sculpt();
   out.mats.push(...sc.mats);
   for (const p of sc.prims) {
-    const cuts = p.cuts?.map((c) => ({ n: t(c.n), o: c.o }));
-    if (p.k === 'cone') out.prims.push({ ...p, a: t(p.a), b: t(p.b), cuts });
-    else if (p.k === 'tri') out.prims.push({ ...p, a: t(p.a), b: t(p.b), c: t(p.c), cuts });
-    else out.prims.push({ ...p, c: t(p.c), axes: [t(p.axes[0]), t(p.axes[1]), t(p.axes[2])], cuts } as Prim);
+    const cuts = p.cuts?.map((c) => ({ n: tn(c.n), o: c.o * z }));
+    const grown = { blend: p.blend * z, cuts };
+    if (p.k === 'cone') out.prims.push({ ...p, ...grown, a: t(p.a), b: t(p.b), ra: p.ra * z, rb: p.rb * z });
+    else if (p.k === 'tri') out.prims.push({ ...p, ...grown, a: t(p.a), b: t(p.b), c: t(p.c), thick: p.thick * z });
+    else if (p.k === 'box') out.prims.push({ ...p, ...grown, c: t(p.c), axes: [tn(p.axes[0]), tn(p.axes[1]), tn(p.axes[2])].map((v) => [v[0] * z, v[1] * z, v[2] * z]) as unknown as readonly [V3, V3, V3], round: p.round * z });
+    else out.prims.push({ ...p, ...grown, c: t(p.c), axes: [tn(p.axes[0]), tn(p.axes[1]), tn(p.axes[2])].map((v) => [v[0] * z, v[1] * z, v[2] * z]) as unknown as readonly [V3, V3, V3] } as Prim);
   }
-  for (const m of sc.marks) out.marks.push({ ...m, p: t(m.p) });
-  // (a material's painter is told where on the figure a point is as it was built, so its stripes and seams turn with it)
+  for (const m of sc.marks) out.marks.push({ ...m, p: t(m.p), through: m.through * z });
+  // (a material's painter is told where on the figure a point is as it was built, so its stripes and seams turn with it, and
+  // keep their places on a figure drawn bigger)
   const back = (p: V3): V3 => {
     const a = (-sc.spin * Math.PI) / 180;
-    return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+    return [(p[0] * Math.cos(a) - p[1] * Math.sin(a)) / z, (p[0] * Math.sin(a) + p[1] * Math.cos(a)) / z, p[2] / z];
+  };
+  const backN = (n: V3): V3 => {
+    const a = (-sc.spin * Math.PI) / 180;
+    return [n[0] * Math.cos(a) - n[1] * Math.sin(a), n[0] * Math.sin(a) + n[1] * Math.cos(a), n[2]];
   };
   const was = new Map<Prim, Prim>();
   out.prims.forEach((p, i) => was.set(p, sc.prims[i]));
   out.mats.length = 0;
   for (const m of sc.mats) {
-    out.mats.push(!m.paint ? m : { ...m, paint: (h) => (m.paint as (h: Hit) => string | null)({ ...h, p: back(h.p), n: back(h.n), prim: was.get(h.prim) ?? h.prim }) });
+    out.mats.push(!m.paint ? m : { ...m, paint: (h) => (m.paint as (h: Hit) => string | null)({ ...h, p: back(h.p), n: backN(h.n), prim: was.get(h.prim) ?? h.prim }) });
   }
   return out;
 }

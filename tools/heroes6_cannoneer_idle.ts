@@ -148,7 +148,8 @@ function brute(dir: string, n: number, frame: (f: number) => ReturnType<typeof i
     for (let f = 0; f < n; f++) {
       const fig = sculptBrute(frame(f).hold, turn);
       const dr = draw(fig.sc, 'front', BRUTE_CANVAS.ax, BRUTE_CANVAS.ay, BRUTE_CANVAS, undefined, CYAN[2]);
-      if (smoke) smokeInto(dr, (p) => fig.sc.at(p), smoke(f));
+      // (the smoke grown with him: its puffs where they were on him, each as much bigger)
+      if (smoke) smokeInto(dr, (p) => fig.sc.at(p), smoke(f).map((pf) => ({ ...pf, r: pf.r * fig.sc.zoom })));
       save(`${dir}_${view}`, f, dr.px);
     }
     console.log(`${dir} ${view}: ${n} frames, ${Date.now() - t0} ms`);
