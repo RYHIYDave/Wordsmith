@@ -801,7 +801,8 @@ func set_class(c: String, fresh: bool) -> void:
 		for k in ["str", "dex", "int"]:
 			attrs[k] = float(C["attrs"][k])
 		# (THE SPELLSLINGER, his switch on: the Ranger's bow till his own weapons are made: heroes/spellslinger_class.gd body)
-		var st = _starters.get(preload("res://scripts/heroes/spellslinger_class.gd").body(c))
+		# (THE ASSASSIN, his switch on: the Brawler's wraps till his daggers are made: heroes/assassin_class.gd body)
+		var st = _starters.get(preload("res://scripts/heroes/assassin_class.gd").body(preload("res://scripts/heroes/spellslinger_class.gd").body(c)))
 		if st != null:
 			gear["mainhand"] = st.duplicate(true)
 	if quest_text.has("wordOf"):

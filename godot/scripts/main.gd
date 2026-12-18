@@ -1418,6 +1418,10 @@ func _ready() -> void:
 	if _arg("spellslinger") != "":
 		preload("res://scripts/heroes/spellslinger_class.gd").on = _arg("spellslinger") == "1"
 		preload("res://scripts/heroes/spellslinger_class.gd").add_to(Words.data())
+	# (THE ASSASSIN, heroes/assassin_class.gd: OFF; `--assassin=1` puts him in the game's classes for a run)
+	if _arg("assassin") != "":
+		preload("res://scripts/heroes/assassin_class.gd").on = _arg("assassin") == "1"
+		preload("res://scripts/heroes/assassin_class.gd").add_to(Words.data())
 	# (THE BRAWLER'S BUILDS, heroes/brawler3.gd: `--bbuilds=1` on for a run, his tree made again)
 	if _arg("bbuilds") != "":
 		preload("res://scripts/heroes/brawler3.gd").on = _arg("bbuilds") == "1"
@@ -2311,7 +2315,8 @@ func set_class(c: String, fresh: bool) -> void:
 	# (in his town, the camp and the rim, his weapon on his back: render.ts, the heroes' art `town: game.level.town`; the bake's
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
 	# (THE SPELLSLINGER, his switch on: the Ranger's pictures, a stand-in: heroes/spellslinger_class.gd BODY; any other hero his own)
-	var body: String = preload("res://scripts/heroes/spellslinger_class.gd").body(c)
+	# (THE ASSASSIN, his switch on: the Brawler's pictures, a stand-in: heroes/assassin_class.gd BODY)
+	var body: String = preload("res://scripts/heroes/assassin_class.gd").body(preload("res://scripts/heroes/spellslinger_class.gd").body(c))
 	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, body), "town": BakedHero.new(HERO_DIR, body, "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
@@ -5765,6 +5770,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE SPELLSLINGER'S KIT: --only=spellslinger, with --spellslinger=1 --cls=spellslinger and without: check_spellslinger.gd)
+	# (THE ASSASSIN'S KIT: --only=assassin, with --assassin=1 --cls=assassin and without: check_assassin.gd; its pictures)
+	if _arg("only") == "assassin":
+		await load("res://scripts/check_assassin.gd").new().run(self, hero, preload("res://scripts/heroes/assassin_class.gd").on)
+		get_tree().quit()
+		return
+	if _arg("only") == "assassinpics":
+		await load("res://scripts/check_assassin_pics.gd").new().pics(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "spellslingerpics":
 		await load("res://scripts/check_spellslinger_pics.gd").new().pics(self, hero, dir)
 		get_tree().quit()
