@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**FAILS at 15980b8a: 2 faults**
+**FAILS at 2baeca50: 2 faults** (the maker's mend, `design/heroes6-cannoneer-bigger`: the shirt mended but for a few measured flecks; the hoist still jumps). As last drawn, at 15980b8a: 4 faults, corrected below.
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -34,9 +34,31 @@ frames in full), at 5× to 10× on his shirt, arms and the hoist, and once at 1:
 | Made and approved 10: beside the Brawler | PASS (by eye) | Same grain. Height 71–77 px standing (the Brawler is 65–72); the owner has asked for him bigger. |
 | Made and approved 11 | not judged | |
 
+## CORRECTION to my first pass (made after the maker's report, 2baeca50)
+
+My fault 1 below was wrong in what it pointed at. Looked at again at 10×, the bare tan shape down his back is his near
+upper arm, hanging at his side as seen from behind at three-quarters. Its forearm is hidden behind his body, not
+passing through it. That is drawn right, and it is struck out.
+
+The real shirt faults at 15980b8a, which I missed and the maker found, are:
+- **1a. The vest's back stood up through his bare shoulders.** From the front, a fleck of white and blue stripe sits on
+  top of his near shoulder in every walking and running frame. From behind, the vest's front pokes past the
+  shoulder's outline.
+- **1b. His right upper arm goes into his side in the run**, in all 20 frames.
+
+Measured with the maker's tool (`tools/heroes6_cannoneer_clip.ts`, from `design/heroes6-cannoneer-bigger`), run by me
+on 15980b8a: "shirt adrift" (vest pixels cut off from the vest) 978 px from behind standing, 265 px walking from the
+front, 477 px running from the front; "arm into the trunk at most 1.11" running, in every frame. (Its "skin through the
+shirt" counts on this commit, 630 to 4,392 px, are inflated: they count his trapezius as skin the vest should cover,
+which the old vest left bare on purpose.)
+Seen: `cannoneer/15980b8a_vs_2baeca50_walk_shoulder.png`, walking from the front. Frames 0, 10 and 20 are the old
+version, with the fleck on the near shoulder; frames 1, 11 and 21 are the same moments mended.
+
+So at 15980b8a: **4 faults** (1a, 1b, and 2 below, counted as one shirt fault and one arm fault; plus the hoist).
+
 ## The faults
 
-**1. FROM BEHIND, EVERY FRAME OF STANDING, WALKING AND RUNNING: his arm comes out through the back of his shirt.** Seen
+**1. (STRUCK OUT: see the correction above.) FROM BEHIND, EVERY FRAME OF STANDING, WALKING AND RUNNING: his arm comes out through the back of his shirt.** Seen
 from behind, his near arm starts in the middle of his back, beside his neck, with striped shirt showing on both sides
 of where it starts. It runs down his back to an elbow behind his waist, and the forearm must then pass through his
 body to reach the cannon in front. The shoulder is inside the shirt, not at its armhole. This is the owner's
@@ -49,3 +71,24 @@ Close-ups: `cannoneer/from_behind_arm_through_shirt_standing.png` (frames 0, 30,
 in three frames. Frame 45→46 changes 1,930 pixels, the most in the film against a mean of 447. It reads as a jump,
 not a heave with weight.
 Close-up: `cannoneer/standing_hoist_jump.png` (frames 44 to 48).
+
+## 2baeca50 (the maker's mend, `design/heroes6-cannoneer-bigger`)
+
+The vest now covers his trapezius, neck to armhole, as straps. In the run his right elbow is kept in. I painted every
+frame again with his film tool at this commit (standing 90, walking 28, running 20, front and back), compared old and
+new frame by frame at 6×, and ran his maker's two measuring tools.
+
+- **The shirt (1a): MENDED, but for a few measured flecks.** No stripe fleck on the shoulder in any walking or running
+  frame I looked at. Close-up: `cannoneer/15980b8a_vs_2baeca50_walk_shoulder.png`.
+  The maker's clip tool still counts vest pixels cut off from the vest, 1 to 3 px a frame: standing frame 48 (1 px),
+  walking from behind frame 8 (2 px), running from the front frames 0, 2, 3, 7, 8, 9, 10 and 18 (11 px in all). At 8×
+  I could not pick these out by eye; they lie by the far strap beside his neck. **Counted as a fault, because it is
+  measured**: `cannoneer/2baeca50_run_front_measured_flecks.png` (frames 0, 3, 9, 18).
+- **The arm into his side in the run (1b): MENDED.** The clip tool: "arm into the trunk at most 0.00" in every film
+  (was 1.11). His checks tool: arms clear of the gun by 0.9 at the least in the run.
+- **Fault 2 (the hoist jumps, standing frames 45–48): STILL FAILS.** Unchanged: 45→46 changes 1,932 pixels against a
+  mean of 448.
+- **"Make him bigger": not done yet at this commit.** His height is the same, 71–77 px standing.
+- **Feet grip (Movement 8), measured now:** his checks tool at this commit says "a planted foot slides at most 0.11 a
+  frame" walking and 0.17 running. That is the maker's tool, run by me.
+- **Nothing new broke** that I found.
