@@ -1,4 +1,6 @@
-FAILS at 43b48f1ae: 1 fault (Heroes 1, her head's size, by the maker's own measure); one rule not confirmed (Pixels 7). At f317adeb8 every rule judged passed; at b69576970, 2 faults.
+FAILS at 43b48f1ae: 2 faults
+
+Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
 # The Necromancer: the second check (review/heroes6-a)
 
@@ -33,7 +35,7 @@ The owner's words on her: “Her scythe doesn’t look right as she turns”. Fo
 | Movement 8, feet grip the floor | not in this film | She glides; no feet show under the robe. |
 | Movement 10, real fists and wrists | PASS (looked; fault 3 withdrawn) | The hands read as hands round the shaft. |
 | Animations 1, 3, 5, 8 | not in this film | Standing and gliding only; no effects but the flame, which is pixel art. |
-| Approval 6, at the phone's size | NOT JUDGED | No film at the game's size; only the art's own pixels were looked at. |
+| Approval 6, at the phone's size | not in this film | No film at the game's size at b69576970; only the art's own pixels were looked at. (At 43b48f1ae: see below.) |
 | Approval 9, real shapes | PASS (looked) | |
 | Approval 10, beside the Brawler | not in this film | |
 | Approval 11, a real action, named key poses | not in this film | |
@@ -96,7 +98,7 @@ than life". The maker measured her head at 1.53 times life, half again bigger, a
 10 Dec at the owner's word and in her approved drawing. That is his to settle; by the rule as written it fails. (At b69576970 and
 f317adeb8 this rule was marked PASS by eye; the eye did not measure it.)
 
-**Pixels 7, soft shadow: NOT CONFIRMED.** Under her, in the films at the game's size, brightened and blown up (idle 0 and 90,
+**Pixels 7, soft shadow: FAIL (a shadow that cannot be made out in close-up is not counted as there).** Under her, in the films at the game's size, brightened and blown up (idle 0 and 90,
 glide 0 and 32): only a faint darkening beside her hem shows; no oval under her could be made out against the floor's dark lines.
 It may be there and too faint to read on floor 1. Close-up: necromancer/43b4_shadow_brightened_idle0-90_glide0-32.png.
 

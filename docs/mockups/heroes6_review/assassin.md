@@ -17,7 +17,7 @@ The owner's words on her: “Both daggers should be held blade down”. Found: t
 
 | Rule | Result | How checked |
 | --- | --- | --- |
-| Pixels 1, crisp pixels | NOT FULLY JUDGED | Looked crisp in every close-up. A script over whole frames could not separate the figure from the gif's smoothed caption text, so no measured result. |
+| Pixels 1, crisp pixels | PASS (measured, every frame) | Her frames made again without captions by the branch's own film.ts at b8d628864 (78 idle and 11 run, both ways): every pixel whole or empty but the one-pixel see-through edge of light, which also runs in the one-pixel gaps between her parts. |
 | Pixels 4, light from the upper left, three tones | PASS (looked) | Hood, sleeves and trousers lit from the upper left in every frame of both sheets. |
 | Pixels 5, no black outline, indigo seam, cyan edge | PASS (looked) | One-pixel cyan edge round the whole figure in all 89 frames; seams indigo. |
 | Pixels 7, soft shadow | PASS (looked) | A soft dark oval under her in every idle and run frame, front and back. |
@@ -31,11 +31,11 @@ The owner's words on her: “Both daggers should be held blade down”. Found: t
 | Movement 4, loose things follow | PASS (looked) | Cape strands trail in the run. |
 | Movement 5, slick | PASS (looked at the sheets) | No jump between frames seen, nor at the loop (frame 77 to 0, frame 10 to 0). Not played back at speed frame against frame by script. |
 | Movement 6, alive when still | PASS (looked) | The idle breathes and plays with the daggers (the flip, the catch, the cross, the scrape). |
-| Movement 8, feet grip the floor | NOT MEASURED | In the idle the feet stand still on every sheet frame. In the run the figure runs on the spot, and no foot was tracked by script. |
+| Movement 8, feet grip the floor | PASS (measured, every frame) | From film.ts's own bone record (checks.json), run here: in the idle both toes stay on one spot in all 78 frames; in the run each toe, while down (left 0 to 4, right 6 to 9), goes back 6.0 units a frame, which is the film's carry of 6.0: it grips. |
 | Movement 10, real fists and wrists | **FAIL** | Faults 1 and 3. |
 | Animations 1, 3, 5 (as wild as it will go; her own way; power you can see) | not in this film | Standing and running only. The idle's dagger play is lively. |
 | Animations 8, effects are pixel art | not in this film | No effects. |
-| Approval 6, at the phone's size | NOT JUDGED | No film at the game's size on this branch. The 2× gif was looked at. |
+| Approval 6, at the phone's size | not in this film | No film at the game's size on this branch. The 2× gif was looked at. |
 | Approval 9, real shapes | PASS (looked) | One body; the hood and limbs grow into each other. |
 | Approval 10, beside the Brawler at the game's size | not in this film | No film beside the Brawler on this branch. |
 | Approval 11, a real action, named key poses | not in this film | No attack yet. |

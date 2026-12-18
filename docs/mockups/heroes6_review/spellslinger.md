@@ -1,4 +1,6 @@
-FAILS at fd4aae186 (the maker's branch design/heroes6-moves-spellslinger): 4 faults (the 3 below, still there, and 1 in the new tap). At 4bbfe743a: 3 faults.
+FAILS at fd4aae186: 5 faults
+
+The 4 found at 4bbfe743a below (faults 1 to 3, and fault 5, his hands), all still there, and fault 4, new in the tap. At 4bbfe743a: 4 faults.
 
 # The Spellslinger: the second check (review/heroes6-a)
 
@@ -17,7 +19,7 @@ The owner's words on him: “The gunslinger is good.” He named no fault. Three
 
 | Rule | Result | How checked |
 | --- | --- | --- |
-| Pixels 1, crisp pixels | NOT FULLY JUDGED | Crisp in every close-up. No measured result: the frames carry smoothed caption text the script could not separate from the figure. |
+| Pixels 1, crisp pixels | PASS (measured, every frame) | His frames made again without captions by the branch's own spellslinger_idle.ts (at fd4aae186; the idle, walk and run are unchanged from 4bbfe743a): 412 frames, idle, walk, run and tap, both ways. Every pixel whole or empty but the one-pixel see-through edge of light, which also runs in the one-pixel gaps between his parts. |
 | Pixels 4, light from the upper left, three tones | PASS (looked) | Coat, hat and cape lit from the upper left in every frame of the sheets. |
 | Pixels 5, indigo seam, cyan edge | PASS (looked) | One-pixel cyan edge round him in every frame. The coat's hem and folds also carry pale cyan highlights (see the notes). |
 | Pixels 7, soft shadow | PASS (looked) | A soft oval under him in every frame, front and back. |
@@ -31,8 +33,8 @@ The owner's words on him: “The gunslinger is good.” He named no fault. Three
 | Movement 4, loose things follow | PASS (looked) | Coat tails trail the step. |
 | Movement 5, slick | PASS (looked at the sheets) | No jump seen between frames or at the loops. Not played back frame against frame by script. |
 | Movement 6, alive when still | PASS (looked) | The idle breathes and plays the pistols: down to the hip (frames 29 to 47), up by the hat (48 to 60). |
-| Movement 8, feet grip the floor | NOT MEASURED | No foot tracked by script. |
-| Movement 10, real fists and wrists | NOT FULLY JUDGED | The pistol hands are small pink fists round the grips. At the gif's size, fingers and a thumb do not read as separate. Not counted as a fault; for his maker to look at closely. |
+| Movement 8, feet grip the floor | PASS (measured) | The script's own grip measure, run here at fd4aae186: the most any toe or heel slides while down is 0.042 units in the walk, 0 in the run and 0 in the tap. |
+| Movement 10, real fists and wrists | **FAIL** | Fault 5. |
 | Animations 1, 3, 5, 8 | not in this film | No attack or effect. |
 | Approval 6, at the phone's size | PASS (looked, sampled) | spellslinger/s4_phone_size_beside_brawler.png: idle, walk and run at the game's own pixels beside the Brawler. He reads at a glance. |
 | Approval 9, real shapes | PASS (looked) | |
@@ -97,8 +99,16 @@ size); close-ups of frames 1, 11, 12 and 26 from the film (spellslinger_tap.gif)
 - Heroes 6: nothing seen passing through his body or coat in the tap, the right arm's cross in front of the chest (frame 26)
   included.
 
-**Not judged in the tap:** Movement 8 (feet not tracked by script; they shift for the wind-up); Movement 10 (the hands are too small
-on the sheet to read fingers).
+**Movement 8 in the tap: PASS (measured):** the script's grip measure gives 0 slide for every foot while down.
+**Movement 10 in the tap: FAIL**, fault 5 (below).
+
+5. **His hands are blobs, not hands (Movement 10), in every film, both ways (found at 4bbfe743a, still at fd4aae186).**
+   - In close-up at five times the art's own pixels (the frames without captions), each hand round a pistol grip is two to four
+     pixels of skin colour: no fingers round the grip, no thumb over it, no knuckles, no wrist to read. Facing you in the idle the
+     two crossed hands are lost in the pistols; from behind the hand is a dot at the end of the sleeve.
+   - The owner's words of 8 Dec, on a hand like this: “You’re just giving his a circle as a hand”.
+   - Close-up: spellslinger/s5_hands_no_fingers_idle-walk-run-tap.png (idle 0 and 40, walk 0, run 6, tap 11 and 25; facing you
+     above, from behind below; the art ×5).
 
 **Approval 6 and 10, the tap at the game's size beside the Brawler: PASS (sampled, frame 12 of spellslinger_tap_game.gif only).**
 The shot, the arm and the burst on the straw man read; he stands about the Brawler's height and holds up beside him. His pale cyan
