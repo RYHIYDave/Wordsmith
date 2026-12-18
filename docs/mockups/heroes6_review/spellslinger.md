@@ -21,8 +21,8 @@ Judged: the five animated PNGs, spellslinger_<film>_game.png, every frame. Fault
 - Today's Brawler in all five: red headband with long tails, brown vest, grey-blue trousers; his own stance in standing, the
   tap and the reload, his own run in the glide and running (the middle frame of each, apng_middle_frames.png).
 - Every title and line inside the picture, all five.
-- No frame lost: standing 156, the glide 60, running 84, the tap 47, the reload 58, each stored at 30 ms a frame (as
-  the file gives it), looping.
+- No frame lost: standing 156, the glide 60, running 84, the tap 47, the reload 58, stored as 30, 30 and 40 ms in
+  turn (5.2, 2.0, 2.8, 1.57 and 1.93 s round: 30 frames a second exactly), looping.
 - The gifs: within 5 steps of the PNGs (the tap 6) on every pixel of every frame, measured, and on his solid pixels never more
   than 12 off his own frames: at a glance they read the same.
 
