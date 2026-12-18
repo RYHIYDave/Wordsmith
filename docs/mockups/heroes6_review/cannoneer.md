@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**FAILS at 502687c3: 2 faults, both from behind** (665c80ba, a new massive build, is one still picture, not films: see the last section) (his maker's newest, which fails them himself): his arms read as coming out of his back and his head, and his right hand is hidden. From in front he passes. At 3adb3f5b I passed him, wrongly: the same fault was there, and I had first reported it and then withdrawn it. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 missed two, and the fault I then withdrew was reinstated at 502687c3).
+**FAILS at 502687c3 (his films): 2 faults, both from behind.** His new massive build (ae7495b3) is only stills, no films yet; in those stills the arm from behind is mended (see the last section) (his maker's newest, which fails them himself): his arms read as coming out of his back and his head, and his right hand is hidden. From in front he passes. At 3adb3f5b I passed him, wrongly: the same fault was there, and I had first reported it and then withdrawn it. At 2baeca50: 3 faults (one of them, a hole in the vest behind his neck, I missed and his maker found). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 missed two, and the fault I then withdrew was reinstated at 502687c3).
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -184,3 +184,12 @@ films yet ("until his yes"), so the moving rules are not in it. In the still fro
 out of the middle of his back** (fault 1 of 502687c3). His maker says the carry is not changed yet ("it is for the
 films").
 Close-up: `cannoneer/665c80ba_still_arm_from_behind.png`, his maker's own 6× still, front and back.
+
+## 205e8a82, 4bb72f4c, ae7495b3 (the massive build from behind: stills)
+
+His maker found the cause of fault 1: he stood turned 22° to his right, so from behind his right shoulder fell inside
+the outline of his back. He now stands squarer (8°), with a round ball of shoulder muscle behind each joint. In the
+new still from behind (`docs/mockups/heroes6_idles/cannoneer/cannoneer_powerlifter_behind.png` on his branch, at 1×,
+3× and 6×), **his near arm now starts at a lit shoulder at the outer edge of his back. Fault 1 reads as mended in the
+still.** His right hand from behind (fault 2) can only be judged in films. There are none for this build yet, so
+"not in this film".

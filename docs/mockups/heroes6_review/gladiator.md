@@ -1,6 +1,6 @@
 # The Gladiator: second check
 
-**FAILS at a6f55279: 3 faults, all in his new tap** (the thrust from behind his shield, his first attack). His stance and run pass every rule they can show, as at bb0ece6b, and are unchanged byte for byte. His fists, a third bigger at bb0ece6b, meet the dispatcher's ruling on hands (7×7 px at the smallest). At b5323724: 3 faults (the maker's mend, `design/heroes6-gladiator-arms`; it mends 3 of the 6 found at c8e6fa51: see the last section). As last drawn, at c8e6fa51: 6 faults.
+**FAILS at 397768dd: 3 faults, all in his tap** (his maker fails two of them himself). His stance and run pass every rule they can show, unchanged since bb0ece6b.
 
 Checked: branch `design/heroes6-idle-gladiator` at c8e6fa51, the films as last drawn: standing (90 frames) and running
 (18 frames), each from in front and from behind. There is no walk on this branch. Every frame was painted by his own
@@ -181,3 +181,24 @@ of the attack rules, a notch too low (Animations 1), in three ways:
 
 Not counted: the left hand is only seen in part behind the shield's rim, as his maker says. That is right for a hand
 gripping a shield from behind.
+
+## 83e87c97 and 397768dd (the tap: a full lunge, dead ahead, the straw bursting)
+
+Painted again: all 37 frames from both sides, and frames 6–17 looked at at 4×. His checks: tap ALL OK (gladius 3.24 from
+his body; shield 2.82 from it; feet 0.31). The strike frame is the only fast one (his maker's numbers: the point moves
+5.5–8.1 a frame in the wind-up, 29.1 in the strike).
+
+- **My fault 2 (no wind-up of the sword arm): MENDED.** He drops into a full lunge, the fist held back at his hip
+  through the wind-up, and the thrust drives the blade long and level into the straw (from behind, frames 10–12).
+- **My fault 3 (no power at the hit): MENDED, mostly.** Straw bursts from the straw man's chest (frames 10–17), and it
+  is driven back on the blade and knocked over to 24°. The burst is a scatter of small single pixels. It reads, but it
+  is light.
+- **1. STILL FAILS: no smear or after-images at the strike (Movement 9).** Frame 10, from either side, shows the blade
+  at full reach with no smear or after-image I can see. His maker's "one cyan streak" does not read at this size.
+- **2. FAILS (his maker's own): from in front, the straw man hides the blade and the shield at the blow** (frames
+  10–14). Only a few pixels of blade show between his fist and the straw, and only the shield's top rim. The blow
+  does not read from the front (Animations 3). His maker offers three ways to mend it, for the dispatcher to choose.
+- **3. FAILS (his maker's own): his shield hand from behind, frames 10–13, is not readable as a fist** (Movement 10,
+  the ruling on hands; about 30 px, seen in part on the grip). I agree from the close-up.
+Close-ups: `gladiator/397768dd_tap_front.png` and `gladiator/397768dd_tap_back.png` (frames 6, 8, 9, 10, 11, 12, 14,
+17).

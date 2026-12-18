@@ -1,6 +1,6 @@
 # The Templar (the Chain Matron): second check
 
-**FAILS at a768b3e2: 1 fault**: her open hand, from in front, is too small to read beside the ward in the walk and the run (the dispatcher's ruling on hands). Her fist is mended, and so is the ward from behind. At e035c939: 2 faults (her hands). I also missed a fault at every earlier commit: from behind, the ward stood on her head like a fin (see the last section).
+**PASSES EVERY RULE at 7e6a9388** that a stance, walk and run can show (no attack yet). Her last fault, the open hand too small from in front, is mended by measure. At a768b3e2: 1 fault. Earlier faults, and the faults I missed, are below.
 
 Checked: branch `design/heroes6-art-e` at 90a00827, the films as last drawn: standing (90 frames), walking (32) and
 running (18), each from in front and from behind. Every frame was painted by her own film tool
@@ -178,3 +178,16 @@ Measured by me at this commit with her maker's tools:
 - **Her open hand from in front (fault 2): STILL FAILS.** Under 4×4 px in 18 of 32 walking frames and 10 of 18
   running frames (3×7 at the smallest, walking frame 26). Standing passes (4×7 at the smallest). From behind it now
   passes in every film.
+
+## 7e6a9388 (the ward held at her side; the censer's underside its own)
+
+Her open hand is held out further to her left and lower, its palm turned more toward the eye. The censer's underside,
+seen bottom-on, now has a ring of holes lit by the coals and a steel foot, instead of a plain brown ball.
+
+Measured by me at this commit:
+- hands: **her open hand from in front: MENDED.** "frames under 4 x 4: 0 of 90 … 0 of 32 … 0 of 18"; the smallest is
+  4×7 px in every film. From behind it is 4×4 at the smallest and seen in every frame. Her fist was mended at a768b3e2.
+- pierce: every line 0 frames in.
+- Not re-run at this commit, because only her arm's hold and the censer's paint changed: the boots tool (0 of 140
+  frames at a768b3e2) and her checks. I did not look at every frame of this commit by eye, only through these
+  measures and the back views at a768b3e2. That is a sample, said plainly.
