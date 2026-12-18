@@ -1105,6 +1105,12 @@ const allMarks = (...ms: (FaceMark | undefined)[]): FaceMark => (on, h) => {
 // The bone wands, carved four ways
 
 const BONE_RINGS: WandLook = { barrel: IVORY, grip: EBONY, ring: SILVER, len: 7, magic: 'bone', orbit: 5 };
+/**
+ * THE TWIN BONE WANDS, plainly bone (his word of 18 Dec, "Wands should look like bone"): pale ivory all through, three tones
+ * lit from the upper left, no steel; the grip a bent knuckle-joint of the same bone, a knuckle knob at its butt, the cylinder
+ * a smaller knuckle part-way along; longer and thicker, to read against his dark coat; the cyan glow only at the tip.
+ */
+const BONE_WAND: WandLook = { barrel: IVORY, grip: rampOf('#c8bc98'), ring: rampOf('#d2c6a4'), len: 9, k: 1.2, pommel: 'knuckle', orbit: 5 };
 const BONE_SKULL: WandLook = { barrel: IVORY, grip: EBONY, ring: SILVER, len: 7, magic: 'bone', orbit: 5, pommel: 'skull' };
 const BONE_SPINE: WandLook = { barrel: IVORY, grip: WOOD, ring: SILVER, len: 7, orbit: 6, carve: 'vertebra', pommel: 'knuckle' };
 const HORN: Ramp = ['#2a1e18', '#4e3a2a', '#8a7454', '#c8b48c', '#efe2c0'];
@@ -1176,7 +1182,7 @@ const WHITE = rampOf('#d8d4cc');
 const LOOK = {
   skin: SKIN_FAIR, duster: '#4a5e94', cape: '#cbc2a8', shirt: '#2a2830', trousers: '#2a2a36', boots: '#1e1a20',
   hat: { ramp: rampOf('#1e1a22'), band: rampOf('#a0a4b4'), brim: 2.3, curl: 0.4, crown: 1.3, kind: 'cattleman', pin: -1, tilt: 12 } as HatLook,
-  hair: WHITE, face: scar(-1), amuletR: 2.0, wand: BONE_RINGS, capeRunes: 0.3,
+  hair: WHITE, face: scar(-1), amuletR: 2.0, wand: BONE_WAND, capeRunes: 0.3,
 };
 
 /** A direction given in the chest's own forward, left and up. */
@@ -2307,7 +2313,12 @@ function aim3(name: Aim3, side: 1 | -1, c: Ctx): V3 {
   // (at the hip, the right wrist turned a little out, so that from behind the fist shows its broad side and not its edge)
   // (at the hips the muzzles point out to his sides and a little down, not at the eye: a wand pointing at the eye covers its
   // fist and leaves loose skin pixels showing round it; the second checker's ruling-B fault, 18 Dec)
-  if (name === 'ready') return norm(add(mul(c.f, 0.55), add(mul(c.l, side > 0 ? 0.8 : -0.95), mul(c.u, side > 0 ? -0.2 : -0.1))));
+  // (his word of 18 Dec: "His right hand pistol sticks out to the side instead of forward at the beginning and end of the
+  // animation": at rest both wands are levelled forward at the straw man he faces, a little low; never out to his side)
+  if (name === 'ready') {
+    const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
+    return norm(add(norm(sub(TARGET, hand)), mul(c.u, -0.25)));
+  }
   const hand = side > 0 ? c.w.s.handL : c.w.s.handR;
   const at = norm(sub(TARGET, hand));
   if (name === 'level') return at;

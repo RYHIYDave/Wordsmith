@@ -206,3 +206,26 @@ Left as it is: cyan is the friend's colour, and the highlights are the edge of l
   - Fault 5, the hands: remade, and still a FAIL as above.
   - Faults 6 and 7, from behind his wands do not read in the films he has called good: left as they are, at the
     dispatcher's word, for when his eight sides are drawn.
+
+## His two changes of 18 Dec, 12:42 ("Close, small changes")
+
+1. **"Wands should look like bone": done.** Both wands are now plainly bone (`BONE_WAND`):
+   - pale ivory all through, three tones lit from the upper left, no grey steel;
+   - the grip a knuckle-joint of the same bone, with a knuckle knob at its butt and a smaller knuckle part-way along;
+   - longer and thicker, about 2 pixels thick and about 10 beyond the fist;
+   - the cyan only at the tip and in the shot.
+   By my own eye at the game size: **YES, they read as bone**, from in front and from behind
+   (`tap_before_after_bone_forward.png`).
+2. **"His right hand pistol sticks out to the side instead of forward at the beginning and end": done.** At rest, both wands
+   are levelled forward at the straw man, a little low. Wherever a wand is levelled in the tap, it is levelled at the straw
+   man's chest: the aim is worked out from the hand to the straw man in every frame. By my own eye at the game size:
+   **YES, at the start and the end his right wand points forward at the straw man, in both views.**
+   - The standing film has the same pose, its right wand out to the side: left for later, as asked; not remade now.
+
+**Checks again, every frame, both views:** crisp pixels (0 half), 0 pink or gold, 0 black, no clips, the feet still. No piece
+of a hand under 3 joined pixels: 15 loose pixels in 11 frame-views were painted as what covers them, by `noLooseFist`.
+
+**One FAIL, ruling A:** from behind, the right fist at rest is now seen end-on, as its wand points forward and away. In 8
+frames (12, 18, 19, 20, 25, 38, 43, 44) it is 4 by 4 or 4 by 3, short of 4 by 5. Pointing the wand lower (30 degrees below
+the line to the straw man) leaves 3 such frames; it was not done, because his ask was forward at the straw man. It is left
+for the dispatcher.
