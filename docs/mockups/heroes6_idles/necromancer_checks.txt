@@ -11,15 +11,15 @@ FILM idle, behind, 90 pictures
   slick: blade point step most 0.2 (picture 46) middling 0.2, seam 0.2; haft head step most 0.0 (picture 80) middling 0.0, seam 0.0; left hand step most 0.1 (picture 66) middling 0.1, seam 0.0; right hand step most 0.0 (picture 75) middling 0.0, seam 0.0; head step most 0.0 (picture 29) middling 0.0, seam 0.0
   pixels: 236973 painted; neither whole nor empty (not the edge) 0; black 0; vivid pink 0; vivid gold 0
 FILM glide, in front, 32 pictures
-  clean bodies: nothing inside anything; the scythe nearest scythe in feathers 0.5
-  arms: bones stretch at most 0.00%; elbows bent 103.6 to 123.9 degrees; fist off the haft's line at most 0.0; haft slid through the fist at most 0.0; wrists bent at most 29.9 (right, the fist) and 0.0 (left, the open hand) degrees
-  slick: blade point step most 1.9 (picture 22) middling 1.5, seam 1.0; haft head step most 2.1 (picture 22) middling 1.6, seam 1.1; left hand step most 0.9 (picture 3) middling 0.8, seam 0.6; right hand step most 0.4 (picture 17) middling 0.3, seam 0.4; head step most 0.7 (picture 12) middling 0.6, seam 0.4
-  pixels: 83040 painted; neither whole nor empty (not the edge) 0; black 0; vivid pink 0; vivid gold 0
+  clean bodies: nothing inside anything; the scythe nearest scythe in feathers 0.7
+  arms: bones stretch at most 0.00%; elbows bent 103.6 to 123.9 degrees; fist off the haft's line at most 0.0; haft slid through the fist at most 0.0; wrists bent at most 23.4 (right, the fist) and 0.0 (left, the open hand) degrees
+  slick: blade point step most 1.0 (picture 8) middling 0.7, seam 0.9; haft head step most 1.1 (picture 8) middling 0.7, seam 0.9; left hand step most 0.9 (picture 3) middling 0.8, seam 0.6; right hand step most 0.4 (picture 17) middling 0.3, seam 0.4; head step most 0.7 (picture 12) middling 0.6, seam 0.4
+  pixels: 83106 painted; neither whole nor empty (not the edge) 0; black 0; vivid pink 0; vivid gold 0
 FILM glide, behind, 32 pictures
-  clean bodies: nothing inside anything; the scythe nearest scythe in feathers 0.5
-  arms: bones stretch at most 0.00%; elbows bent 103.6 to 123.9 degrees; fist off the haft's line at most 0.0; haft slid through the fist at most 0.0; wrists bent at most 29.9 (right, the fist) and 0.0 (left, the open hand) degrees
-  slick: blade point step most 1.9 (picture 22) middling 1.5, seam 1.0; haft head step most 2.1 (picture 22) middling 1.6, seam 1.1; left hand step most 0.9 (picture 3) middling 0.8, seam 0.6; right hand step most 0.4 (picture 17) middling 0.3, seam 0.4; head step most 0.7 (picture 12) middling 0.6, seam 0.4
-  pixels: 93656 painted; neither whole nor empty (not the edge) 0; black 0; vivid pink 0; vivid gold 0
+  clean bodies: nothing inside anything; the scythe nearest scythe in feathers 0.7
+  arms: bones stretch at most 0.00%; elbows bent 103.6 to 123.9 degrees; fist off the haft's line at most 0.0; haft slid through the fist at most 0.0; wrists bent at most 23.4 (right, the fist) and 0.0 (left, the open hand) degrees
+  slick: blade point step most 1.0 (picture 8) middling 0.7, seam 0.9; haft head step most 1.1 (picture 8) middling 0.7, seam 0.9; left hand step most 0.9 (picture 3) middling 0.8, seam 0.6; right hand step most 0.4 (picture 17) middling 0.3, seam 0.4; head step most 0.7 (picture 12) middling 0.6, seam 0.4
+  pixels: 94446 painted; neither whole nor empty (not the edge) 0; black 0; vivid pink 0; vivid gold 0
 FILM the turn, 240 pictures
   clean bodies: nothing inside anything; the scythe nearest scythe in feathers 0.7
   arms: bones stretch at most 0.00%; elbows bent 102.1 to 122.6 degrees; fist off the haft's line at most 0.0; haft slid through the fist at most 0.0; wrists bent at most 12.8 (right, the fist) and 0.0 (left, the open hand) degrees

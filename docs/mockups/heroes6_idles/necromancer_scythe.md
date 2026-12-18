@@ -16,6 +16,7 @@ His words, 18 Dec 2026: “Her scythe doesn’t look right as she turns”.
 
 - **One hold, the one from in front, on every side.** Right fist, haft planted at her right side (carried as she glides), the blade turned 22° in her fist (`HOLD_TURN`). A flat blade is always edge-on from two opposite ways; this turn puts those two ways between the game's eight sides, not on them.
 - **Her habit's turn of the blade cut from ±22° to ±8°** (`HABIT_KEEP`). She still turns it slowly, and the light still runs down the blade.
+- **Gliding, the scythe swings less toward and away from the eye** (`GLIDE_SWAY`), so its haft no longer seems to slide through her fist.
 - **Her halo turns with her** to face the eye from every side, as it already did from behind (45° steps in between, where before it jumped).
 
 Nothing else about her changes: her body, face, crown, gown, colours, soul flame and glide.

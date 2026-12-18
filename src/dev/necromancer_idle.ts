@@ -167,7 +167,7 @@ export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameV
     idle: {
       // (the scythe's head leaning back over her shoulder with her speed, swinging back and forward with each surge, a beat
       // behind her; seen from behind leaning out from her too, so its blade stands clear)
-      haftLean: view === 'back' ? [0.08 - 0.16 * lag, -0.14 + 0.06 * late, 1] : [-0.16 - 0.2 * lag, 0.1 + 0.08 * late, 1],
+      haftLean: view === 'back' ? [0.08 - 0.16 * lag, -0.14 + 0.06 * late, 1] : [-0.16 - (ONE_HOLD ? GLIDE_SWAY : 0.2) * lag, 0.1 + 0.08 * late, 1],
       bladeGrow: BLADE_GROW,
       // (the bones of her halo blown back and drifting, settling after each surge)
       halo: (2 * p) % 1,
@@ -200,6 +200,12 @@ export function queenWalkAt(t: number, look: QueenLook = QUEEN_PICK, view: GameV
  * eye from every side (from behind as BACK_HALO_YAW did). `ONE_HOLD` false: as she was (her two holds), for the pictures before.
  */
 export const HOLD_TURN = 22;
+/** (ONE_HOLD) How far the scythe swings back and forward in her fist as she glides (its lean's change along her way, a beat behind
+ * each surge): 0.06, of the 0.2 drawn till now. The haft is one stick in her fist (it never slides: 42.9 under the fist in every
+ * picture), but a swing toward and away from the eye lengthens and shortens it on the screen: at 0.2 by 15% (42.6 to 49.1 px),
+ * which the second check read as the haft sliding through her hand; and from behind, seen side on, it swung 25 degrees. At 0.06
+ * it changes 6% (45.2 to 48.0 px), the rest of her body's own lean and rise. */
+export const GLIDE_SWAY = 0.06;
 /** (ONE_HOLD) Her habit's turn of the scythe in her fist, as much of it as is kept: ±8 degrees of its ±22. Over ±22 the blade
  * came edge on from four of her eight sides for a third to a half of her idle (measured: the blade's width across the screen,
  * necromancer_turn.ts); ±8 leaves it at least 5 picture pixels across from every side, 9 to 10 at rest. */
