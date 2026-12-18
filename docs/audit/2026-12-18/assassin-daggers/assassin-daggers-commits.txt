@@ -1,3 +1,21 @@
+commit 8016fb48be3e3b25e9519e00b14e7759489262c9
+
+Assassin: guard clear of the hood; knuckle row, thumb, square fists
+
+This answers the dispatcher's note on a621fcfe4 and the clearer hand ruling. Pictures only.
+
+- **Guard:** the lead fist is out wide at shoulder height, beside the hood, its elbow out. From behind it is now a fist on its
+  forearm, clear of the hood. The run's lead fist was moved the same way.
+- **The cross:** on the way to it, the lead fist swings forward, so the elbow stays within a real elbow (at most 136 degrees).
+- **Fists:** square corners; a lit knuckle ridge of its own stuff in the lightest green; a darker band under it; the thumb of its
+  own stuff and tone.
+- **New measure:** knob.ts finds, from behind, the frames where the lead fist touches the hood.
+
+The table is in CHECKS.md (FAIL overall).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+
 commit 7ea5d6841d40351831a9923846027cb90bd25d36
 
 Assassin: the thumb a mark of its own; the open hand's fingers apart

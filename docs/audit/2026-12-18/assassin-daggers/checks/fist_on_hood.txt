@@ -1,0 +1,3 @@
+stand, from behind: the lead fist touches the hood in frames 36,37,38,39,40,41,42,46
+run, from behind: the lead fist touches the hood in frames none
+FRAMES WITH THE FIST ON THE HOOD 8 (each looked at: does it read as a fist on its forearm?)

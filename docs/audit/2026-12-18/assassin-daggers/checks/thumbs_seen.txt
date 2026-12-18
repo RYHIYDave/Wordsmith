@@ -1,8 +1,8 @@
-stand front L: thumb pixels min 2 median 3; frames under 2: 
-stand front R: thumb pixels min 2 median 3; frames under 2: 
-stand back L: thumb pixels min 0 median 6; frames under 2: 38,39,40,46
-stand back R: thumb pixels min 0 median 3; frames under 2: 1,2,10,19,77
-run front L: thumb pixels min 4 median 5; frames under 2: 
+stand front L: thumb pixels min 2 median 7; frames under 2: 
+stand front R: thumb pixels min 2 median 4; frames under 2: 
+stand back L: thumb pixels min 0 median 4; frames under 2: 0,30,37,38,39,40,46
+stand back R: thumb pixels min 0 median 2; frames under 2: 1,2,9,10,13,19,31,62,77
+run front L: thumb pixels min 3 median 4; frames under 2: 
 run front R: thumb pixels min 3 median 4; frames under 2: 
-run back L: thumb pixels min 6 median 6; frames under 2: 
+run back L: thumb pixels min 5 median 7; frames under 2: 
 run back R: thumb pixels min 0 median 1; frames under 2: 1,3,4,5,6,7,8,9
