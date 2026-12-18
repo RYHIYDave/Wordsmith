@@ -1,6 +1,6 @@
 # The Cannoneer: second check
 
-**FAILS at 2baeca50: 2 faults** (the maker's mend, `design/heroes6-cannoneer-bigger`: the shirt mended but for a few measured flecks; the hoist still jumps). As last drawn, at 15980b8a: 4 faults, corrected below.
+**FAILS at 2baeca50: 2 faults** (the maker's mend, `design/heroes6-cannoneer-bigger`: the shirt mended but for a few measured flecks; the hoist still jumps). As last drawn, at 15980b8a: 3 faults (corrected below; my first count of 2 had one wrong and missed two).
 
 Checked: branch `design/heroes6-idle-cannoneer` at 15980b8a, the films as last drawn: standing (90 frames), walking
 (28) and running (20), each from in front and from behind. Every frame was painted by his own film tool
@@ -20,16 +20,16 @@ frames in full), at 5× to 10× on his shirt, arms and the hoist, and once at 1:
 | Heroes 1: his own body; head a third big | PASS (by eye) | A broad, hunched dock-hand build, not the Brawler's. |
 | Heroes 2: bold shapes | PASS | Looked at 1:1. |
 | Heroes 5: cloth moves | not in this film | His clothes are a tight shirt and trousers; nothing loose to move. |
-| Heroes 6: clean bodies | FAIL | Fault 1. |
+| Heroes 6: clean bodies | FAIL | Faults 1a and 1b (see the correction; my fault 1 is struck out). |
 | Heroes 7: truly turned | PASS (by eye) | From behind, the cannon is still held in front of him in the same hands. |
 | Movement 1, 3, 9: weight, wind-up, strike | not in this film | No attack. |
 | Movement 4: loose things follow | PASS (by eye) | The smoke trails and settles. |
 | Movement 5: slick | FAIL | Fault 2. |
 | Movement 6: alive when still | PASS | Breathes, shifts his weight, and has a habit: he hoists the cannon and blows smoke out of it. |
-| Movement 8: feet grip | not measured by me | His checks tool (`tools/heroes6_cannoneer_checks.ts`) was not run in this pass. |
+| Movement 8: feet grip | not measured by me in this pass | His checks tool was run later, at 2baeca50: see the last section. |
 | Movement 10: real fists and wrists | PASS (by eye) | At 6× his fists show knuckles round the cannon, and it does not slide. |
 | Animations 1, 3, 5, 8 | not in this film | No attack. The smoke is crisp pixel art. |
-| Made and approved 6: phone size | looked | Fault 1 reads at 1:1 as a bare stripe down his striped back. |
+| Made and approved 6: phone size | looked | |
 | Made and approved 9: real shapes | PASS (by eye) | |
 | Made and approved 10: beside the Brawler | PASS (by eye) | Same grain. Height 71–77 px standing (the Brawler is 65–72); the owner has asked for him bigger. |
 | Made and approved 11 | not judged | |
@@ -54,7 +54,7 @@ which the old vest left bare on purpose.)
 Seen: `cannoneer/15980b8a_vs_2baeca50_walk_shoulder.png`, walking from the front. Frames 0, 10 and 20 are the old
 version, with the fleck on the near shoulder; frames 1, 11 and 21 are the same moments mended.
 
-So at 15980b8a: **4 faults** (1a, 1b, and 2 below, counted as one shirt fault and one arm fault; plus the hoist).
+So at 15980b8a: **3 faults**: 1a (the shirt), 1b (the arm in the run) and 2 (the hoist).
 
 ## The faults
 
