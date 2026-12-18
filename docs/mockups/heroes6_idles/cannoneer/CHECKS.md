@@ -1,5 +1,31 @@
 # The Cannoneer: every rule, every film (18 Dec 2026)
 
+## His lower body: two heavy legs, not one block (18 Dec, evening; the owner of the massive picture: “His ass is huge”)
+
+Measured on `cannoneer_massive.png` (standing, no gun), at the game's own size, the cyan edge included:
+
+| View | Tall | Legs part (from the top) | Seat, belt (row 42) to where the legs part | Before |
+| --- | --- | --- | --- | --- |
+| Facing you | 83 | row 51, 61 in 100 | 9 px | row 59, 71 in 100; 17 px |
+| Turned (down-right) | 85 | row 52, 61 in 100 | 10 px | row 63, 74 in 100; 21 px |
+| From behind (up-right) | 83 | row 73, 88 in 100 | hidden | row 72, 87 in 100 |
+
+- **What changed** (`sculpt_cannoneer.ts`, `LEGS`, the heavy build only): his hip joints set 1.5 times wider apart; his thighs
+  0.95 as thick, tapering to 0.9 at the knee (the bare legs under the trousers with them); the seat 0.6 as deep; a knee that
+  reads (a lit cap over a dark crease). Thighs now 14 to 15 px wide at the top, 11 at the knee. The belt, his height (83, 85),
+  his feet, the gun and how he holds it as they were.
+- **From behind** his legs still overlap, one before the other, down to the boots: from that side the game's back view looks
+  along his staggered stance (left foot forward, right back), and his near arm hangs over his hip. His back runs straight
+  down into the backs of his thighs, no bulge, the seat no wider than his trunk at the belt.
+- **Above the belt**: of all the pixels that changed, the ones on his upper body, arms, hands or gun (in either picture) are
+  3 a figure facing you, 8 turned and 0 from behind (22 in all over the six figures): the inner edge of his hanging left
+  forearm, a tone darker where his wider hip now passes just behind it, and one hem pixel where the tank top meets the
+  trousers. Everything else above the belt: pixel for pixel.
+- **The clipping look at 8x** (`closeups/clipping_8x_three_views.png`): armholes, the hem over the belt, the belt, the crotch
+  and inner thighs, trouser legs into boots, the hand on the gun, in each of the three views: 15 places, 15 pass.
+- **Not made again**: the films (standing, walking, running). They use the same build, so they would change too; they were
+  not part of this ask and still show the old legs.
+
 The films checked: his **standing** (90 frames), **walking** (28) and **running** (20), each **facing you** and **facing
 away**, as drawn now, 1.45 times bigger (branch `design/heroes6-cannoneer-bigger`). Every frame was painted by his own film
 tool (`tools/heroes6_cannoneer_idle.ts`) and every one was **looked at** on sheets at three times the game's size

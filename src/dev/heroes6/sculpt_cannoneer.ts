@@ -104,10 +104,18 @@ const HEAVY_TALL = 67;
  * hauling arms (1.14); limbs 1.5 thick; his feet set wide (1.15). HIS WEIGHT SITS LOW, in his belly and hips. The head as big
  * for his height as before (the rulebook's: heads a third bigger than life, and his kept as picked).
  */
+/**
+ * HIS LEGS, TWO HEAVY LEGS AND NOT A BLOCK (the owner, 18 Dec 2026, of the massive picture: “His ass is huge”): the trousers
+ * were one undivided block from his belt to 71 in 100 of his height, his legs stubs under it. His hip joints are set wider
+ * (`hips`, 1.5 times), his thighs a little slimmer (`thigh`) and tapering more to the knee (`knee`), the seat shallower
+ * (`seat`): his legs now part at about 61 in 100, under a seat 9 to 10 pixels tall; the belt, his height, his feet and
+ * everything above the belt as they were. A knee that reads: a lit cap over a dark crease.
+ */
+const LEGS = BRUTE_KIND === 'heavy' ? { hips: 1.5, thigh: 0.95, knee: 0.9, seat: 0.6, kneeMark: true } : { hips: 1, thigh: 1, knee: 1, seat: 1, kneeMark: false };
 export const BRUTE_BUILD: Build = (() => {
   if (BRUTE_KIND === 'heavy') {
     const b = buildOf(HEAVY_TALL, ((1.6 * BRUTE_TALL) / HEAVY_TALL) * 1.18, { shoulders: 1.65, chest: 1.9, depth: 1.5, waist: 1.45, hips: 1.25, legs: 1.0, arms: 0.84, limbs: 1.85, trunk: 0.9, pad: 1.1 });
-    return { ...b, neck: b.neck * 1.5, shoulderDrop: b.shoulderDrop * 5, stance: b.stance * 1.3, legR: [b.legR[0] * 0.76, b.legR[1] * 0.55, b.legR[2] * 0.55] as unknown as Build['legR'] };
+    return { ...b, hipHalf: b.hipHalf * LEGS.hips, neck: b.neck * 1.5, shoulderDrop: b.shoulderDrop * 5, stance: b.stance * 1.3, legR: [b.legR[0] * 0.76, b.legR[1] * 0.55, b.legR[2] * 0.55] as unknown as Build['legR'] };
   }
   const b = buildOf(BRUTE_TALL, 1.6, { shoulders: 1.5, chest: 1.44, depth: 1.3, waist: 1.36, hips: 1.2, legs: 0.9, arms: 1.14, limbs: 1.5, trunk: 1.04, pad: 1.1 });
   return { ...b, neck: b.neck * 0.72, shoulderDrop: b.shoulderDrop * 2.2, stance: b.stance * 1.15 };
@@ -540,7 +548,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     const ankle = side === 'L' ? s.ankleL : s.ankleR;
     const piece = `leg${side}`;
     const [lH, lK, lA] = B.legR;
-    sc.cone(skin, piece, hip, knee, lH * 1.08, lK * 1.02, 1.5, { tag: 'thigh' });
+    sc.cone(skin, piece, hip, knee, lH * 1.08 * LEGS.thigh, lK * 1.02 * LEGS.knee, 1.5, { tag: 'thigh' });
     sc.cone(skin, piece, knee, ankle, lK * 0.98, lA * 0.95, 1.2, { tag: 'shin' });
   }
 
@@ -664,6 +672,14 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
           if (w > 0.62) return sh(TROUSERS, h.tone - 1);
           if (w < -0.85) return sh(TROUSERS, h.tone + 1);
         }
+        if (LEGS.kneeMark && (tg === 'leg' || tg === 'kneeBag' || tg === 'shank')) {
+          // THE KNEE: a lit cap over a dark crease across the front of the leg, just below the joint
+          const along = dot(v, lg.td);
+          const fr = sub(f, mul(lg.td, dot(f, lg.td)));
+          const front = dot(v, fr) / Math.max(0.01, len(fr));
+          if (front > 0.4 && along > 0.2 && along < 1.1) return sh(TROUSERS, h.tone - 1);
+          if (front > 0.4 && along > -1.4 && along <= 0.2 && h.tone >= 1) return sh(TROUSERS, h.tone + 1);
+        }
         if (h.prim.k === 'cone' && tg === 'leg') {
           const { t, around } = onCone(h.prim as Cone, h.p, f);
           const c = Math.sin(around * 3 + t * 2.6);
@@ -674,7 +690,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
       return farPiece(h.prim.piece) ? sh(TROUSERS, h.tone - 1) : null;
     },
   });
-  sc.ell(clothM, 'hips', pel.c, [mul(pel.r[0], pel.h[0] + 1.0), mul(pel.r[1], pel.h[1] + 0.9), mul(pel.r[2], pel.h[2] + 0.5)], 1.6, { tag: 'seat' });
+  sc.ell(clothM, 'hips', pel.c, [mul(pel.r[0], pel.h[0] + 1.0), mul(pel.r[1], pel.h[1] + 0.9), mul(pel.r[2], (pel.h[2] + 0.5) * LEGS.seat)], 1.6, { tag: 'seat' });
   sc.ell(clothM, 'hips', add(belly.c, mul(belly.r[2], -belly.h[2] * 0.6)), [mul(belly.r[0], belly.h[0] * 1.0 + 0.9), mul(belly.r[1], belly.h[1] * 0.98 + 0.7), mul(belly.r[2], belly.h[2] * 0.45)], 1.2, { tag: 'seat' });
   const bootTop: Record<'L' | 'R', V3> = { L: [0, 0, 0], R: [0, 0, 0] };
   for (const side of ['L', 'R'] as const) {
@@ -683,9 +699,10 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     const [lH, lK] = B.legR;
     const top = add(hip, mul(s.hips[2], 1.0));
     const atKnee = keepBelow(td, knee);
-    sc.cone(clothM, piece, top, knee, lH * 1.08 + 1.0, lK * 1.02 + 1.1, 1.4, { tag: 'leg', cuts: [atKnee] });
-    sc.cone(clothM, piece, hip, knee, lH * 1.08 + 1.0, lK * 1.02 + 1.1, 1.4, { tag: 'leg', cuts: [atKnee] });
-    const kneeR = lK * 1.06 + 1.3;
+    const TK = LEGS.thigh, KK = LEGS.knee;
+    sc.cone(clothM, piece, top, knee, (lH * 1.08 + 1.0) * TK, (lK * 1.02 + 1.1) * KK, 1.4, { tag: 'leg', cuts: [atKnee] });
+    sc.cone(clothM, piece, hip, knee, (lH * 1.08 + 1.0) * TK, (lK * 1.02 + 1.1) * KK, 1.4, { tag: 'leg', cuts: [atKnee] });
+    const kneeR = (lK * 1.06 + 1.3) * KK;
     const k2 = norm(sub(d, mul(td, dot(d, td))), norm(sub(f, mul(td, dot(f, td))), [1, 0, 0]));
     const k3 = norm(cross(td, k2), l);
     sc.ell(clothM, piece, knee, [mul(td, kneeR), mul(k2, kneeR), mul(k3, kneeR * 0.96)], 1.2, { tag: 'kneeBag' });
