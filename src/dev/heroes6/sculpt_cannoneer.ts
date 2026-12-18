@@ -260,10 +260,13 @@ const HANG_L = { lhIn: 0 as const, lhx: 4, lhy: 4.5, lhz: -22.5 * 0.72, le: 10 }
 const HANG_R = { rhIn: 0 as const, rhx: 4, rhy: -4.5, rhz: -22.5 * 0.72, re: -10 };
 export const MASSIVE_HOLDS: CannonHold[] = [
   { id: 'free', name: 'no gun', line: 'Standing square, arms hanging out from his sides.', bones: { ...UPRIGHT, ...HANG_L, ...HANG_R }, bearer: 'R', bear: { kind: 'free' }, other: { kind: 'free' }, aim: [1, 0, 0] },
+  // (FORE-AND-AFT, as a man carries a log: the owner, 18 Dec 2026, 12:51 Eastern by the dispatcher's account, “I think you
+  // put things at weird angles so that the player will be able to see them clearly but it's not natural.” Laid along his
+  // shoulder line it stuck out sideways for its length to show; now facing you it is seen nearly end-on, and short.)
   {
-    id: 'log', name: 'the gun on his shoulder', line: 'Carried on his left shoulder like a log, rolled over (its spade grip up), his left hand cupped under it, his right arm hanging.',
-    bones: { ...UPRIGHT, ...HANG_R, lhIn: 0, lhx: 6, lhy: 2, lhz: 4, le: 60 },
-    bearer: 'L', bear: { kind: 'cradle', s: 12.0 }, other: { kind: 'free' }, aim: [-0.25, 0.95, 0.12], shoulder: true, roll: 180,
+    id: 'log', name: 'the gun on his shoulder', line: 'Carried fore-and-aft on his left shoulder as a man carries a log, its muzzle ahead and a little down, its breech behind and higher, his left hand cupped under its chase before his shoulder, the elbow forward and down; his right arm hanging.',
+    bones: { ...UPRIGHT, ...HANG_R, lhIn: 0, lhx: 6, lhy: 2, lhz: 4, le: 120 },
+    bearer: 'L', bear: { kind: 'cradle', s: 12.0 }, other: { kind: 'free' }, aim: [0.87, -0.41, -0.25], shoulder: true,
   },
   {
     id: 'hang', name: 'the gun hanging in one hand', line: 'Hung from his right fist by its loop, muzzle forward and down, his left arm free.',
@@ -337,8 +340,8 @@ export function holdOf(h: CannonHold, B: Build = BRUTE_BUILD): { q: Posed; s: Sk
       // laid on the top of the bearing hand's shoulder: its underside on the cap of it, that hand under its chase ahead
       const sh0 = h.bearer === 'L' ? s.shoulderL : s.shoulderR;
       const sh1 = h.bearer === 'L' ? s.shoulderR : s.shoulderL;
-      // (on the heavy build it sits on the top of his great trap, out from his neck: higher, and set out, not in)
-      const top = add(sh0, add(mul(UP, (BRUTE_KIND === 'brute' ? 3.5 : 7) + gunR(3)), mul(norm(sub(sh1, sh0)), BRUTE_KIND === 'brute' ? 1.2 : -4)));
+      // (on the heavy build it sits higher, on the top of his great trap beside his neck)
+      const top = add(sh0, add(mul(UP, (BRUTE_KIND === 'brute' ? 3.5 : 9) + gunR(3)), mul(norm(sub(sh1, sh0)), BRUTE_KIND === 'brute' ? 1.2 : 1)));
       // (along the gun, the shoulder is under s = 3.6: behind the trunnions, under the heavy breech)
       gun = { c: sub(top, mul(P, 3.6)), P, V };
       return;
