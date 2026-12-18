@@ -1,3 +1,4 @@
+THE GLADIATOR PASSES EVERY RULE at 720ea69d6
 THE GLADIATOR FAILS at f4eab2e07: 3 faults
 
 # The Gladiator: standing, running and the hold (the second check, review/heroes6-a)
@@ -64,3 +65,53 @@ back shows as a dark band on his back (faults 1 to 3).
    side.
 2. The hold, wind-up f1 to f7, from behind: the sword arm laid across the middle of his back.
 3. The hold, wind-down f30 to f36, from behind: the same as fault 1.
+
+## 720ea69d6 (the guard arm carried down his side, the hold's wind-up coiled round his front)
+
+How I looked: every frame of standing (90), running (18), the tap (37) and the hold (60), each view alone, cut from the
+maker's every-frame sheets at the game's pixels. Set beside f4eab2e07 (standing, running, the hold) and 81f585aa6 (the tap).
+Crops in gladiator/720e/ (f4eab2e07 on the left of each pair).
+
+### My three faults of f4eab2e07
+
+1. **Standing and running, from behind: MENDED.**
+   - The sleeve hangs down the right edge of his back from the shoulder guard.
+   - The forearm and fist go forward past his outline.
+   - The middle of his back is bare skin and strap in every guard frame looked at (standing 0, 8, 64, 80, 88; running 0 to 16,
+     every fourth: stand_back.png, run_back.png).
+   - It reads as an arm hanging at his side.
+2. **The hold's wind-up f1 to f7, from behind: MENDED.** The sword arm goes round his front and is hidden from behind. His back is
+   bare (hold_back.png, 1, 4, 7).
+3. **The hold's wind-down f30 to f36, from behind: MENDED.** The sleeve runs down the right edge of his back (30, 33, 36).
+
+### From in front
+
+The elbow is at his belt and the fist before his right hip, with no wing, standing, running and in the tap's and the hold's guard
+frames (front.png, hold_front.png). The tap's drawn-back arm in f3 to f20 is no wing: the elbow is low at his side.
+
+### The tap
+
+- **f14 to f16 from behind** (tap_back_14_16.png, f13 to f17 at seven times): f15 reads as one arm, the shoulder guard, then the
+  sleeve, the elbow and the forearm to the fist on the hilt. It is cocked back after the thrust, the near arm lying before his
+  back as the dispatcher ruled. There is no dark strap across his back. The lace at the top of the sleeve eases in over f14 to
+  f16, and nothing flickers frame to frame.
+- **The blade's drawn length f16 to f21 from behind**, measured on the painted frames against 81f585aa6 (the longest span of the
+  blade's steel pixels): 0.86, 0.91, 0.91, 0.82, 0.92 and 1.33 of the approved length. Every one is at least 80%. Facing you,
+  0.92 to 1.08. PASS.
+- **The rest by eye, every frame both views** (tap_back_all.png, tap_front_all.png): the guard and the thrust read as before,
+  aimed dead ahead at the straw man.
+  - The tap differs from 81f585aa6 in every frame, 250 to 680 px, by the guard arm and the lifted arm, so it was judged by eye
+    and not compared pixel for pixel.
+  - Nothing passes through anything.
+
+### The hold
+
+- The cut f10 to f14 and the turn f15 to f34 are as I passed them.
+- The shield is a solid disc, the ring reads big, and the Brawler stands clear.
+- The maker's own measure still finds the upper arm meeting his chest where it crosses before him in the wind-up (f4 to f7).
+  By eye on my own crops it shows in neither painted side: no cut-off limb, no merged outline, and nothing on his body that is
+  not his arm. That is contact, by the dispatcher's ruling. PASS.
+
+### At the game's own size
+
+From in front and from behind, standing, running, the tap and the hold read at a glance: his back bare, the arm at his side.
