@@ -1,4 +1,4 @@
-FAILS at b69576970: 3 faults
+PASSES EVERY RULE at f317adeb8 (the maker's branch design/heroes6-necromancer-scythe), in what these films show. Earlier, at b69576970: FAILS, 2 faults (a third withdrawn, below).
 
 # The Necromancer: the second check (review/heroes6-a)
 
@@ -31,7 +31,7 @@ The owner's words on her: “Her scythe doesn’t look right as she turns”. Fo
 | Movement 5, slick | PASS (looked at the sheets) | No jump seen between frames or at the loop. Not played at speed frame against frame by script. |
 | Movement 6, alive when still | PASS (looked) | The flame flickers, the robe breathes, the scythe sways (from behind). |
 | Movement 8, feet grip the floor | not in this film | She glides; no feet show under the robe. |
-| Movement 10, real fists and wrists | **FAIL** | Fault 3 (the shaft slides in her hand). The hands themselves read as hands round the shaft. |
+| Movement 10, real fists and wrists | PASS (looked; fault 3 withdrawn) | The hands read as hands round the shaft. |
 | Animations 1, 3, 5, 8 | not in this film | Standing and gliding only; no effects but the flame, which is pixel art. |
 | Approval 6, at the phone's size | NOT JUDGED | No film at the game's size; only the art's own pixels were looked at. |
 | Approval 9, real shapes | PASS (looked) | |
@@ -53,8 +53,34 @@ The owner's words on her: “Her scythe doesn’t look right as she turns”. Fo
      without reaching the floor. She holds it in front of her, so from behind her body should hide it, or it should stand clear
      beside her as it does from the front.
    - Same close-up as fault 1 (bottom row).
-3. **In the glide the shaft slides up and down in her hand (Movement 10).**
+3. **WITHDRAWN on a closer look (see the f317adeb8 section).** First written as: in the glide the shaft slides up and down in her hand (Movement 10).
    - Facing you, the shaft's foot ends inside the robe at the hem in some frames and reaches well below the hem to its spike in
      others (below the hem in frames 5 to 12; inside it in the rest). Facing away, the same: below the hem in 7 to 11 and 24 to 27.
    - The hand stays where it is, so the shaft is moving through her grip.
    - Close-up: necromancer/n3_walk_shaft_slides_f02-f08.png (glide frames 2 and 8, facing you and facing away; the art ×4).
+
+## f317adeb8 (the maker's branch design/heroes6-necromancer-scythe): the recheck
+
+What was checked: her frames made again from the branch's own necromancer_idle.ts at f317adeb8, all 90 standing and all 32 gliding,
+facing you and facing away, every one looked at on sheets, close-ups at four times the art; 16 frames of the turn film
+(necromancer_turn_after.gif, one every 15 of its 240) looked at, and one frame of it at the game's size on floor 1. Measured over all
+244 frames again: no pink or gold pixel; every pixel whole or empty but the see-through edge of light.
+
+**Now passes:**
+- **Heroes 7 (fault 1, the owner's fault).** One hold on every side. Through the whole turn the scythe stays in her right fist,
+  planted at her right side, and the blade turns with her a step at a time; nothing jumps between sides. Facing away, the scythe
+  stands at her right with the blade above it, as a scythe held the same way and seen from behind should.
+  Close-ups: necromancer/f317_turn_16_sides.png (the turn, every 22.5 degrees) and necromancer/f317_idle0-50_walk2-8_front_back.png.
+- **Heroes 6 (fault 2).** From behind, the shaft now stands clear beside her, outside the robe, its foot on the floor, in every
+  standing frame. Nothing seen passing through her in the glide (the maker's own 3D measure: nearest is her collar, just clear).
+- **Fault 3 withdrawn (it was not a fault at b69576970 either).** Measured on the close-ups, facing you, glide frames 2 and 8:
+  the hand sits at the same place along the shaft (about two fifths of the way down from the top in both). The shaft looks longer
+  or shorter because it leans toward or away from the eye as it is carried, not because it slides through her grip.
+
+**Still open, and not in this film:** the game still mirrors her two pictures for the left-facing sides, which would put the scythe in
+her left hand. The maker says so in necromancer_scythe.md ("Not done"): it is wiring for the main chat, not a drawing.
+
+**Newly broken:** nothing seen.
+
+**Not judged, as before:** Pixels 7 (no shadow in the frames the script makes); Approval 10 (no film beside the Brawler).
+Approval 6 now has a film at the game's size: one frame looked at, the scythe and flame read; sampled, not every frame.
