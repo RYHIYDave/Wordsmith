@@ -1,4 +1,15 @@
-THE GLADIATOR FAILS at b47618b33: 1 fault
+THE GLADIATOR FAILS at b47618b33: 2 faults (a second fault added after the dispatcher's note)
+
+## b47618b33, a second fault
+
+2. **Standing, facing you, f37 (the sweep after the salute):** at the end of his sword arm, the fist and the blade (pointing at the
+   eye in that frame) draw as a checkered patch. Light and dark pixels alternate, about 5 by 6 at the game's size, with a thin cyan
+   line through it. It reads as neither a fist nor a blade (gladiator/b476/b476_front37.png at ten times, with f36 and f38 beside
+   it). I passed f37 from in front as "a flourish" at three times and did not see it; the dispatcher did, and I confirm it.
+   - I searched every frame of standing, running, the tap and the hold, both views, by measure, for blocks of light and dark
+     pixels alternating, then looked at each hit at ten times (checker_others.png).
+   - No other fist or blade draws so. The hits were the cyan edge of a blade (tap facing you, f24), the hold's ring of steel,
+     which is dithered light on purpose (f17 to f19, both views), and edge pixels round the shield and straw men (hold f21 and f26).
 THE GLADIATOR FAILS at 720ea69d6: 1 fault (corrected: I first wrote PASSES)
 
 ## 720ea69d6, corrected
