@@ -141,6 +141,18 @@ def save_gif(frames, path):
     ps[0].save(path, save_all=True, append_images=ps[1:], duration=[DUR[i % 3] for i in range(len(ps))], loop=0, disposal=1, optimize=False)
 
 
+def save_game(frames, path):
+    """A game-size film saved true. Its frames hold some 3,000 colours each (the floor, the glows), more than a gif's 256, so
+    the film is saved twice: as an animated png beside the gif (`.png`), every pixel exact; and as the gif, each frame with a
+    palette of its own, spread to cover every colour in it (not one shared with the Brawler, which pushed the gunslinger's own
+    colours off: his hat and boots came out brown); in the gif no pixel is more than a few steps off its colour."""
+    rgb = [f.convert("RGB") for f in frames]
+    dur = [DUR[i % 3] for i in range(len(rgb))]
+    rgb[0].save(path[:-4] + ".png", save_all=True, append_images=rgb[1:], duration=dur, loop=0, disposal=0, blend=0)
+    ps = [f.quantize(colors=256, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE) for f in rgb]
+    ps[0].save(path, save_all=True, append_images=ps[1:], duration=dur, loop=0, disposal=1, optimize=False)
+
+
 def main():
     out, dest = sys.argv[1], sys.argv[2]
     os.makedirs(dest, exist_ok=True)
@@ -244,7 +256,7 @@ def main():
         fr = views_film("idle", "The Spellslinger: standing", "a dancer coiled at rest, his weight flowing; 2.6 s round, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_idle.gif"))
         # (5.2 s: the Brawler's stand once round, his twice, so that both join where the film goes round)
-        save_gif(game_film("idle", "idle", "Beside the Brawler: standing", n=156, sub=GSUB), os.path.join(dest, "spellslinger_idle_game.gif"))
+        save_game(game_film("idle", "idle", "Beside the Brawler: standing", n=156, sub=GSUB), os.path.join(dest, "spellslinger_idle_game.gif"))
         # eight frames, front over back, three times over, each with its number
         picks = [0, 20, 30, 36, 39, 48, 54, 66]
         S = 3
@@ -267,14 +279,14 @@ def main():
         fr = views_film("walk", "The Spellslinger: the glide", "a gunslinger's glide, toe first, two steps in 1.0 s, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_walk.gif"))
         # two seconds: the Brawler's run five times round, the glide twice
-        save_gif(game_film("walk", "run", "Beside the Brawler: the glide", n=60, lanes=(b_pace, meta["walk"]["carry"]),
+        save_game(game_film("walk", "run", "Beside the Brawler: the glide", n=60, lanes=(b_pace, meta["walk"]["carry"]),
                            sub="his game size, shown bigger; each floor at its own man's pace"),
                  os.path.join(dest, "spellslinger_walk_game.gif"))
     if "run" in meta:
         fr = views_film("run", "The Spellslinger: running", "skimming low, two steps in 0.47 s at 4.6 tiles a second, 30 frames a second")
         save_gif(fr, os.path.join(dest, "spellslinger_run.gif"))
         # 2.8 seconds: the Brawler's run seven times round, his six
-        save_gif(game_film("run", "run", "Beside the Brawler: running", n=84, lanes=(b_pace, run_carry),
+        save_game(game_film("run", "run", "Beside the Brawler: running", n=84, lanes=(b_pace, run_carry),
                            sub="his game size and speed, shown bigger; each floor at his own pace"),
                  os.path.join(dest, "spellslinger_run_game.gif"))
     def sheet(kind, title, picks, path, box=mbox):
@@ -308,7 +320,7 @@ def main():
         save_gif(views_film(kind, name, sub, box=bx), os.path.join(dest, "spellslinger_%s.gif" % kind))
         gname = "Beside the Brawler: the tap" if kind == "tap" else "Beside the Brawler: " + title.split(":")[0].lower()
         gsub = GSUB
-        save_gif(game_film(kind, "idle", gname, n=n, low=18, wide=50 if kind == "tap" else 0, sub=gsub),
+        save_game(game_film(kind, "idle", gname, n=n, low=18, wide=50 if kind == "tap" else 0, sub=gsub),
                  os.path.join(dest, "spellslinger_%s_game.gif" % kind))
         picks = sorted(set(int(round(x)) for x in np.linspace(0, n - 1, 8)))
         if "picks" in meta[kind]:

@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from spellslinger_idle import BG, DIM, FONT, FONT_B, GSUB, NUM, TEXT, fits, floor, floor_tiles, halos, load, save_gif, shadow  # noqa: E402
+from spellslinger_idle import BG, DIM, FONT, FONT_B, GSUB, NUM, TEXT, fits, floor, floor_tiles, halos, load, save_game, save_gif, shadow  # noqa: E402
 
 TITLE = "The Spellslinger: the reload"
 SUB = "six shots, then: tipped up, the spent shaken out, spun, cocked, snapped level, and the nova out to 2.2 tiles; 1.5 s, 30 frames a second"
@@ -106,7 +106,7 @@ def main():
         d.text((20, 46), gs, font=sm, fill=DIM)
         c.alpha_composite(p, (20, 74))
         frames.append(c)
-    save_gif(frames, os.path.join(dest, "spellslinger_reload_game.gif"))
+    save_game(frames, os.path.join(dest, "spellslinger_reload_game.gif"))
 
     # EIGHT OF ITS FRAMES, facing you above and from behind below
     picks = r.get("picks") or [int(round(x)) for x in np.linspace(0, n - 1, 8)]
