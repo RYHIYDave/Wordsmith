@@ -289,7 +289,7 @@ of us measure the same fists; the maker's table checks the lower bound (4 by 5) 
 ## 74cc27834 and 3db131d47 (the maker's "TAP:" commits): the tap's fists remade near a cube
 
 THE TAP DOES NOT YET PASS, on one point only: ruling B. Facing you at his hips, where the wands cover the fists, what shows of them
-is one or two loose skin pixels: frames 3 to 9 and 17 to 18. Everything else in the tap passes, the size included.
+is one or two loose skin pixels: frames 4 to 9 and 17 to 18. Everything else in the tap passes, the size included.
 
 How checked: the tap made again here at 3db131d47 three ways, all from the branch's own script: as drawn; with each fist painted
 one flat colour (FIST_TEST=1, the wand in place), so the fist's seen pixels can be counted; and the same with the wand left out
@@ -299,7 +299,7 @@ the biggest, the smallest and the doubtful looked at at eight times.
 - **A, size: PASS.** Seen whole (nothing of him over it), no fist in any frame is more than 7 on its long side or 6 on its short
   (biggest: 7 by 4, facing you, the right fist at the level, 27 to 38). With the wand left out, every fist not covered by his body
   is at least 4 by 5. No mitts: none wider than his face (8 to 9).
-- **B, part-covered: FAIL in frames 3 to 9 and 17 to 18, facing you.** The wands at his hips point at us and cover the fists:
+- **B, part-covered: FAIL in frames 4 to 9 and 17 to 18, facing you.** The wands at his hips point at us and cover the fists:
   what shows is one or two separate skin pixels (the right fist, frames 4, 5, 6, 17, 18: two pixels five rows apart, or one; the
   left, frames 6 to 9: one to four). At eight times they read as loose pink dots among the coat's lights
   (3db1_tap_hips_loose_dots_f4-5-7-17_x8.png). Elsewhere what shows of a covered fist is a block's edge or a strip over the cuff
@@ -310,7 +310,7 @@ the biggest, the smallest and the doubtful looked at at eight times.
 - **D, the handle in and out: PASS** where the fist is side-on (from behind, 13 to 19; facing you, 27 to 38).
 - Measured: every pixel whole or empty but the see-through edge; no pink or gold; feet do not slide (0).
 
-So at 3db131d47: fault 5 (hands) fails in the tap only on B, frames 3 to 9 and 17 to 18 facing you. Standing, the glide and the
+So at 3db131d47: fault 5 (hands) fails in the tap only on B, frames 4 to 9 and 17 to 18 facing you. Standing, the glide and the
 run keep their old, too-big fists (the maker's own CHECKS.md marks them FAIL): fault 5 there as before. Faults 6 and 7 stand as
 notes for his eight sides.
 Close-ups: 3db1_tap_hips_loose_dots_f4-5-7-17_x8.png, 3db1_tap_whole_fists_x24.png, 3db1_tap_part_covered_fists_x8.png.
