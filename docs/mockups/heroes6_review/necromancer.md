@@ -203,3 +203,11 @@ side (my fault 4); the shadow (as at 68bdf9c9d).
    the open hand still washed by the flame, no thumb apart and no fingers' ends (3, 6).
 Close-ups: necromancer/1d5a_eight_sides_standing_x6.png, necromancer/1d5a_eight_sides_gliding_x6.png,
 necromancer/1d5a_hands_x8.png.
+
+### 1d5a60bb6: her face on the down-left front quarter (frontL), at the dispatcher's word
+
+Front and frontL side by side at twelve times (necromancer_turn_after.png at 1d5a60bb6, standing and gliding). Facing front she has
+a pale face with two lit eyes. On frontL at 1d5a60bb6: gliding, a pale face and two lit eyes, as in front; standing, a pale cheek
+and one lit eye, the far half of her face in shadow under the crown. Judged: PASS, both (the face is there to see, with its eye).
+The dark oval with a thin rim and no eyes, as the dispatcher saw it, is not in these pictures at 1d5a60bb6; it may have been an
+earlier commit's. Not counted. Close-up: necromancer/1d5a_face_front_vs_frontL_x12.png.
