@@ -1,4 +1,4 @@
-FAILS at f95b054d7: 3 faults
+FAILS at b8c21fac4: 3 faults
 
 Heroes 1 (her head's size, by the maker's own measure) and Pixels 7 (no shadow that can be made out). At f317adeb8 every rule then judged passed; at b69576970, 2 faults.
 
@@ -269,3 +269,11 @@ measure). Nothing else drawn changes; the fist is as at 76cd7d8cb. Not made agai
   also lists them as FAIL or doubtful.
 
 So 3 faults at f95b054d7.
+
+## b8c21fac4 (the maker's branch, last commit before the stop): a note only
+
+Nothing drawn changes (only CHECKS.md). Her maker writes FAIL for: side-on left her face; no lit eye side-on; the fist on her
+shaded side. On my fault 5A (the fist wider than her face) the maker reads the 11:21 ruling's "up to about twice life, as the
+Brawler's 7 by 8" as allowing it. The same ruling also says "never read as a mitt: no wider than the hero's own face"; by that
+clause her 7 to 9 fist is wider than her face, so I keep it, for the dispatcher to settle. Her right arm held out near straight
+(fault 6) stands as at f95b054d7. 3 faults at b8c21fac4.
