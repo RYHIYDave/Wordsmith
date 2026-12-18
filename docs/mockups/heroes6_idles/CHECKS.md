@@ -16,6 +16,21 @@ Branch `design/heroes6-necromancer-scythe`. Every film she has:
 
 **Measured** on every picture by `necromancer_checks.ts`; its output is in `necromancer_checks.txt`. Distances are in her own units, about one picture pixel.
 
+## FAIL as it stands at the end of 18 Dec's work: what is open, and the answers to the checker and the dispatcher
+
+**The dispatcher's ruling on side-on left (on f7474f81):** her face comes first; the crown may be redrawn (the fan set further back, or cut lower and narrower at the sides) so that side-on, left and right, its edge stands behind her face.
+- **NOT DONE (FAIL).** The ruling reached me about 15 minutes before the stop time. Redrawing the crown, then making all eight sides again, judging the face on each (YES/NO) and making a before/after of the crown from four sides, would not fit in that time and be looked at properly. It is the next piece of work, with the side-on lit eye (also NOT DONE).
+- The crown is drawn in `src/dev/sculpt_necromancer.ts`, in the halo section (`haloYaw`, the fan of bones behind her head).
+
+**The fist from side-on left and up-left behind, on her shaded side (doubtful, so a FAIL by the dispatcher's word):** NOT MENDED. The cure named (a lit knuckle edge, and a tone apart from the haft there) is not yet done. As at 76cd7d8c, with her arm held out, the fist is seen whole from both sides, so ruling B (covered by her body) does not excuse it.
+
+**Checker A at f7474f81 (`review/heroes6-a` at 70a9a2fd), 3 faults:**
+2. **Side-on right, the crown's tips come up into the blade:** MENDED at 76cd7d8c (after the commit it checked). Measured in every picture of every film, the blade now stands at least 3 game pixels clear of her head and crown on that side, and on every side (`necromancer_gap.txt`).
+3. **Side-on left, her face hardly shows:** a FAIL, as above. The dispatcher has ruled the crown may be redrawn; not yet done.
+5. **Her hands:**
+   - **A, the fist wider than her face (a mitt):** answered, not changed. At 7 to 9 pixels across it is within the dispatcher's ruling of 11:21 Eastern: "at least 4 game pixels on its shorter side and 5 on its longer, up to about twice life (as the Brawler's are)". The Brawler's fist is about 7 × 8. If the "no wider than her face" reading stands over that ruling, `HAND_GROW` (now 1.6) is the one number to bring down.
+   - **C, the fist on her shaded side:** a FAIL, as above.
+
 ## The dispatcher's look at 1d5a60bb6 (11:21 Eastern), answered
 
 1. **Her face on the down-left front quarter was a black oval.**
