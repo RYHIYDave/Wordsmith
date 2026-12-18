@@ -1,0 +1,158 @@
+commit 2104b522e9e1ca943723624aa30d4ce732cc07f8
+
+Assassin: hands at the game's true scale (1.4x), sheets at 4x
+
+The scale is corrected. The second checker was right: `film.py` lays the pictures on the floor unscaled, so one picture pixel is
+one game pixel.
+- At 88b3fbaef's 1.7x, the fists were about 10 game pixels across, bigger than the Brawler's 7 by 8.
+- Now they are 1.4x their first size, about a third bigger, as the ruling allows. Most are about 6 by 6 game pixels of leather.
+
+The measures and sheets were changed to match:
+- hands.ts counts one picture pixel to one game pixel, and only the hand's own leather (not the seam round it).
+- The every-frame sheets are now truly four times the game's size, and the close-ups eight times.
+
+Measured, every frame, both sides:
+- **Clipping:** none.
+- **Blades:** both seen in every frame, at least 12 pixels; none points up but the flip.
+- **The other rule checks:** pass as before.
+- **The hand ruling:**
+  - Size: 353 of 356 hand-frames are at least 5 by 4. The fails are standing 38 and 46 facing away (left hand, behind the hood) and
+    37 facing you (right).
+  - The handle is seen on one side only at 38.
+  - The thumb is rarely a mark of its own.
+  - The open hand in the flip shows no separate thumb or fingertips.
+
+These are all written FAIL in CHECKS.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+
+commit 88b3fbaef6ea222d0d2e7283c17edd72ca2cda03
+
+Assassin: hands mended to the ruling on hands at a hero's size
+
+The ruling is the dispatcher's, 18 Dec, 10:54 Eastern. Pictures only: nothing of the game is touched.
+
+What changed:
+- **The fists:** 1.7 times their first size, made blocky. They are painted in a worn, lighter tone of the gloves' own green leather
+  (`WORNGREENLEATHER`), with a lit row of knuckles along the top, a dark band of curled fingers under it, and the thumb in the
+  lightest tone.
+- **The cuff:** it keeps its first size and dark tone, so it reads as a wrist.
+- **The grip:** longer, so the dagger shows on both sides of the fist.
+- **The cross:** on its way to the cross, the lead blade swings forward and the lead fist lifts higher over the hood, so the bigger
+  fist does not hide the blade.
+
+The table is in CHECKS.md, number by number. Hand-frames are counted per hand per frame: 356 in all.
+- Size: 354 of the 356 hand-frames are at least 5 across and 4 down, in game pixels.
+- Fails: frames 38 and 46, standing, facing away, left hand, which is 3 across behind his hood. Frame 38 also shows the dagger on
+  one side of the fist only.
+- Clipping: no blade, hand, thumb or forearm passes into him in any frame.
+- Blades: both are seen in every frame, at least 10 pixels.
+- The other rule checks pass as before. Their numbers are in CHECKS.md.
+
+New files:
+- hands.ts: the hand measure.
+- hand_closeups.ts and hand_closeups.py: the close-ups.
+- checks/hands_closeups.png: each hand, each view, at 8x, where smallest and where most tilted.
+
+The films and the every-frame sheets were made again.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+
+commit 26c32ec7899c42dfc8382608bda45ca7e5cf3a47
+
+Assassin: checked against the art rulebook, every frame, both sides
+
+The table is in docs/mockups/heroes6_idles/assassin/CHECKS.md. It has one line for each rule, for each film.
+
+Added:
+- sheets of every frame (checks/, four times the game's size);
+- rule_checks.py, which measures crisp pixels, glow colours, bone lengths, joints, feet grip and change from frame to frame;
+- turn_proof.ts, which shows where the lower fist sits from each side;
+- every_frame.py, which makes the sheets.
+
+Results:
+- Fails, not mended: Movement 10 and How art is made 11, both because the hands read as dark blobs. A mend needs lighter gloves
+  or bigger fists, and this job barred colour and body changes.
+- Second check's fault 2 (Heroes 7): answered with measures, and it passes. It is the same pose truly turned. The fist is at hip
+  height from both sides.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+
+commit 5c0dac958a4a60430d7cd2a41c3dd8240fbc13b6
+
+Assassin: both daggers held blade down, in every frame (mock-up only, nothing wired into the game)
+
+His words, 18 Dec 2026: “Both daggers should be held blade down”. Read as a reverse grip on both, the
+blades pointing down from the fists, standing, in his habit and running, from in front and from behind.
+
+WHAT CHANGED
+- The Grin in black-green and jade (04C): the low hand's grip reversed too (gripR 'reverse'), so the
+  blade comes out below the little finger, as the lead hand's already did. Look, colours, body, mask,
+  hood and clothes are as they were.
+- His guard (assassin_moves.ts GUARD, HIGH_WAY, LOW_WAY): the lead blade now points down and out,
+  not up over his shoulder.
+  - A blade hanging from a fist by his temple hid behind his hood from behind, so the lead fist is
+    raised higher: up beside and over his hood, elbow high, the blade hanging down and out past it.
+    It is seen from in front, and from behind beside his hood.
+  - The low hand is a little further out to his right (rhy 2.5 of his measure; elbow 40), its blade
+    down and out.
+- His habit:
+  - The flip: the low stiletto still leaves his open hand blade down, turns once end over end in the
+    air (12 frames; for 6 of them, 22 to 27, its point is up, as a turning blade's must be), and is
+    caught blade down.
+  - The cross: both blades now cross pointing down by his right cheek (CROSS_WAY_R turned down).
+  - The scrape is as it was. On its way to the cross, the lead hand is carried up over the top of
+    his hood so its blade stays seen from behind.
+- His run: the lead fist is kept up and out (lhy 7.5, lhz 1.0, elbow 110), its blade down and forward
+  past it. The low hand is where it was; only its blade is turned down and out.
+- Measuring only (sculpt_assassin.ts BLADE_MEASURE): a dagger can be left out of a drawing to count
+  what of it is seen, and the last figure's solids are kept. Left as it is, he is drawn exactly as
+  before.
+
+MEASURED, EVERY FRAME OF BOTH FILMS, FROM IN FRONT AND FROM BEHIND
+docs/mockups/heroes6_idles/assassin/measure.ts. Every frame is in daggers/measure_after.json; the
+same measure of b8d628864 is in daggers/measure_before.json.
+- Blade direction: standing, 78 frames. Lead blade: up in 0 (before 68). Low blade: up in 6 (before
+  15); those 6 are the flip in the air, frames 22 to 27. Running, 11 frames: up in 0 (before: lead
+  11). At most, the lead blade is 50.8 degrees from straight down standing and 34.3 running; the low
+  blade 53.5 outside the flip.
+- Both daggers seen in every frame. Fewest pixels of each:
+  - standing, from in front: lead 10, low 11 (before 13, 11);
+  - standing, from behind: lead 9, low 9 (before 20, 40);
+  - running, from in front: lead 24, low 18 (before 51, 18);
+  - running, from behind: lead 30, low 13 (before 30, 12).
+- Clipping. Each blade's steel and guard was sampled along its length, and each hand and forearm
+  (fore, cuff, fist, knuckle, thumb), against every other solid of him. The holding hand and the
+  other dagger were not asked. A point more than 0.3 of his measure inside counts.
+  - Blades passing into him: 0 frames, in every film, from both sides (before, 0).
+  - Hands or forearms passing into his head, hood, mask, body, legs, cape, skirts or the other arm:
+    0 frames (before, 0).
+  - The measure checks itself on frame 0: each grip is inside its own fist by 1.09, and a point
+    above his head is inside nothing.
+- Glows: unchanged, the cyan blade edges and mask only; nothing pink, nothing gold.
+
+PICTURES (looked at)
+- Before: daggers/before_idle_frames.png and before_walk_frames.png (b8d628864).
+- After: assassin_idle_frames.png and assassin_walk_frames.png; assassin_idle.gif and
+  assassin_walk.gif (four times the grain, both views). assassin_idle_game.gif and
+  assassin_walk_game.gif are at the game's size on floor 1 beside the Brawler, as film.py makes them.
+  They are newly committed (8.6 MB for the run).
+
+NOT DONE
+- The other three sides (the eight ways) were not looked at, as none of his films have them yet.
+- Nothing is wired into the game.
+
+NOT SURE OF
+- The lead arm is held higher than before (fist up beside and over the hood, not by the temple).
+  That was the only place I found where a downward blade shows from behind. It changes his
+  silhouette a little; he may prefer the fist by his temple and the blade hidden from behind.
+- The 6 flip frames where the spinning blade points up.
+- From behind, both blades are thinnest (9 pixels) as the hands go to the cross (frames 37 and 40
+  to 43).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JYSqoTuScoanyHSkMng6WC
+
