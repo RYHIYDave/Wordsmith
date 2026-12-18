@@ -1418,6 +1418,10 @@ func _ready() -> void:
 	if _arg("spellslinger") != "":
 		preload("res://scripts/heroes/spellslinger_class.gd").on = _arg("spellslinger") == "1"
 		preload("res://scripts/heroes/spellslinger_class.gd").add_to(Words.data())
+	# (THE CANNONEER, heroes/cannoneer_class.gd: OFF; `--cannoneer=1` puts him in the game's classes for a run)
+	if _arg("cannoneer") != "":
+		preload("res://scripts/heroes/cannoneer_class.gd").on = _arg("cannoneer") == "1"
+		preload("res://scripts/heroes/cannoneer_class.gd").add_to(Words.data())
 	# (THE ASSASSIN, heroes/assassin_class.gd: OFF; `--assassin=1` puts him in the game's classes for a run)
 	if _arg("assassin") != "":
 		preload("res://scripts/heroes/assassin_class.gd").on = _arg("assassin") == "1"
@@ -2316,7 +2320,8 @@ func set_class(c: String, fresh: bool) -> void:
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
 	# (THE SPELLSLINGER, his switch on: the Ranger's pictures, a stand-in: heroes/spellslinger_class.gd BODY; any other hero his own)
 	# (THE ASSASSIN, his switch on: the Brawler's pictures, a stand-in: heroes/assassin_class.gd BODY)
-	var body: String = preload("res://scripts/heroes/assassin_class.gd").body(preload("res://scripts/heroes/spellslinger_class.gd").body(c))
+	# (THE CANNONEER, his switch on: the Warrior's pictures, a stand-in: heroes/cannoneer_class.gd BODY)
+	var body: String = preload("res://scripts/heroes/cannoneer_class.gd").body(preload("res://scripts/heroes/assassin_class.gd").body(preload("res://scripts/heroes/spellslinger_class.gd").body(c)))
 	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, body), "town": BakedHero.new(HERO_DIR, body, "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
@@ -5770,6 +5775,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE SPELLSLINGER'S KIT: --only=spellslinger, with --spellslinger=1 --cls=spellslinger and without: check_spellslinger.gd)
+	# (THE CANNONEER'S KIT: --only=cannoneer, with --cannoneer=1 --cls=cannoneer and without: check_cannoneer.gd; its pictures)
+	if _arg("only") == "cannoneer":
+		await load("res://scripts/check_cannoneer.gd").new().run(self, hero, preload("res://scripts/heroes/cannoneer_class.gd").on)
+		get_tree().quit()
+		return
+	if _arg("only") == "cannoneerpics":
+		await load("res://scripts/check_cannoneer_pics.gd").new().pics(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE ASSASSIN'S KIT: --only=assassin, with --assassin=1 --cls=assassin and without: check_assassin.gd; its pictures)
 	if _arg("only") == "assassin":
 		await load("res://scripts/check_assassin.gd").new().run(self, hero, preload("res://scripts/heroes/assassin_class.gd").on)
