@@ -119,7 +119,9 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 			if plan < 4:
 				h.world = M._free_near(m.world + spots[plan])
 			elif plan == 4:
-				h.world = M._free_near(m.world + Vector2(5.5, 1.0))
+				# (four tiles dead ahead of him, the way he faces: his charge's reach is 2.5 to 9 tiles)
+				var f: Vector2 = m.face.normalized() if m.face.length() > 0.01 else Vector2(1, 0)
+				h.world = M._free_near(m.world + f * 4.0)
 			else:
 				h.world = M._free_near(m.world + Vector2(1.4, 0.3))
 		var fr := int(m._anim_t * m.art.fps(m._list)) if m.art.has(m._list) else -1

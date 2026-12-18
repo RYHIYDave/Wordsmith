@@ -91,9 +91,11 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
   - ok: his swing landed on its list `swing` frame 19 (his 18; the old figure's also 19);
   - ok: his slam landed on `attack` frame 25 (his 25 to 26);
   - ok: 0 frames without their picture;
-  - **NO: his charge was not seen** in the check's 16 seconds (the hero far off from 4 s to 9 s; he walked to him instead). His
-    charge's lists are made and baked (`sheet_chargeWind.png`, `sheet_charge.png`, `sheet_chargeStop.png`), but its landing in the
-    game is not checked.
+  - **NO: his charge was not seen** in the check's 16 seconds, in two runs. In the first the hero was far off from 4 s to 9 s;
+    in the second, four tiles dead ahead of him. Both times he walked to the hero instead. He charges only with a clear run past
+    the hero (`monster.gd _lane`), and his lair on floor 1 gives him none from where he stands: the game's own rule, not his
+    pictures. His charge's lists are made and baked (`sheet_chargeWind.png`, `sheet_charge.png`, `sheet_chargeStop.png`), but
+    their showing in the game is not checked.
 - `--only=brute2`: `BRUTE2: 10 checks, 0 wrong`. `--only=brute2 --leader=1`: `BRUTE2: 8 checks, 0 wrong`. The green troll and his
   leader are unchanged with `KILT_MEND` off.
 - Pixels, on every baked sheet (`guardian4`, `brute4k`, `chief4k`): 0 cyan; the only partial alpha is 110, the edge of light.
