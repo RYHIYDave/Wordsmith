@@ -1,6 +1,46 @@
+THE TEMPLAR'S TAP FAILS at 9f85c028c: 1 fault
 THE TEMPLAR'S TAP FAILS at 4315a231b: 1 fault
 THE TEMPLAR PASSES EVERY RULE at 88318d00d
 THE TEMPLAR FAILS at 863f3169a: 2 faults
+
+## The tap at 9f85c028c (design/heroes6-templar-boots)
+
+THE TEMPLAR'S TAP FAILS at 9f85c028c: 1 fault
+
+Frame numbers here are the sheet's own, 0 to 39. (The file names of my crops in templar/tap_9f85/ count from 1: their f15 is
+the sheet's frame 14.) Looked at: every frame of the 40, from in front and from behind, each view alone, cut from the maker's
+every-frame sheets and brought down to the game's own pixels; all 40 of each view at 4x; from in front frames 10 to 15 at 8x
+round her head; frames 13 and 14 from in front at 16x; from behind frames 5 to 9 at 8x.
+
+Fault 1 (from in front, frame 14, the frame before the blow). Her censer arm is not seen at all. The censer sits over her
+right shoulder, its outline joined to hers. Below and beside it there is nothing of the arm: no fist, no forearm, no upper
+arm, no sleeve. Looked for at 16x, not one skin or sleeve pixel there. In frame 13 the fist, forearm and upper arm are all
+plain, and in frame 15 the arm is plain again, straight out ahead. So for this one frame the censer seems to swing on its
+own from her shoulder. The maker's hands count says the fist is "seen" at 14 px in this frame, but by eye it cannot be
+found. Not one whole arm from shoulder to fist: doubtful, so FAIL. Mend: let the fist, or the forearm going into it, show
+at the censer's edge, as at frames 13 and 15.
+
+What passes:
+- The censer, its spikes, chain and smear are never drawn over her head, hood, veil or face, in any frame of either view.
+  Closest from in front: frames 12 to 14, about 2 to 3 px of clear ground at the game's size. From behind they are always
+  well clear.
+- The bigger swing reads as a real swing at arm's length. From in front, frames 5 to 9 go out wide to her right and up, the
+  arm long. Frames 10 to 13 go over the top, the fist up and outside her head, the censer above it. Frames 13 to 15 come
+  down on the slant onto the straw man dead ahead. From behind, the same path: out, up over her right shoulder (frames 10
+  to 12), then forward onto him (frame 14).
+- Her censer arm is never bent behind her back or head, in either view.
+- Nothing passes through anything at 4x and 8x: not the chain through her arm, sleeve or ward, nor the censer through her
+  robe. From behind, frames 5 to 7: the censer passes before her chest and arm on her right. That is allowed, and it reads
+  right: it is in front, not through.
+- The blow still lands dead ahead with the chain taut. From in front it lands at frame 15 and is held to frame 17; from
+  behind at frames 14 to 16.
+- First and last frames: her body, arm and censer in frame 39 are the same as in frame 0, in both views. Only the ward's
+  glow and the straw man's sway differ (241 px from in front, 293 from behind, all in those two).
+- Hits 4: by the dispatcher's ruling, PASS.
+
+Seen, not counted: from in front, frames 14 and 15 carry a long 1 px cyan line, the smear along the censer's way down
+(straight up from the censer at 14, slanting at 15). It follows the true path, as ruled. At a glance at frame 14 it is a
+thin straight stick above the censer.
 STANDING AND RUNNING FAIL at cb50135c8: 1 fault
 STANDING AND RUNNING FAIL at 411b40b4a: 2 faults
 
