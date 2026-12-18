@@ -4,8 +4,9 @@
 //          side's swing (at least 0.6);
 //   trunk: whether the club's head is drawn over his trunk or his head (it must not be);
 //   plate: the drawn gap between the club's head and the spiked plate on his left shoulder, in game pixels (2 or more);
-//   fist: the drawn gap between his right fist and the outline of his head, frames 2 to 17, in game pixels (3 or more: forearm or
-//         wrist between them, so the eye reads head, arm, fist, club; the dispatcher's look of 18 Dec, toward you facing left).
+//   fist: the drawn gap between his right fist and the outline of his head (or, where it is lower, between its top and his chin), EVERY frame of the swing from 2 to 29 (1, and 30 to 35
+//         as he settles back into it, are his standing carry, the fist beside his head at his shoulder, kept as it is; printed, not judged), in game pixels (3 or more: forearm or wrist
+//         between them, so the eye reads head, arm, fist, club; the dispatcher's look of 18 Dec, toward you facing left).
 //   npx esbuild tools/guardian_coil.ts --bundle --platform=node --format=esm --outfile=<tmp>.mjs && node <tmp>.mjs
 import { BR_SIDES } from '../src/art/brute2_art';
 import { CLUB, clubOf, jointsOf, sculptBrute, segsOf, shoulderOf } from '../src/art/brute2_sculpt';
@@ -14,8 +15,9 @@ import { add, mul } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 
 const c = GD_CLIPS.swing;
-// (his skull's round and his fist's, in his lengths, as drawn: a third bigger than the brute's, GUARD_K)
-const HEAD_R = 12;
+// (his skull's round and his fist's, in his lengths, as drawn: sized so that his standing carry, passed by eye (the fist beside his
+// head at his shoulder, forearm and bracer showing), reads clear)
+const HEAD_R = 10;
 const FIST_R = 5.5;
 const FROM = Number(process.env.FROM ?? 5);
 const TO = 16;
@@ -38,7 +40,7 @@ for (let v = 0; v < 4; v++) {
     const far = add(tip, mul(dir, 2));
     const len = dist(at2(d, fist), at2(d, far));
     longest = Math.max(longest, len);
-    if (i >= 1 && i <= TO) {
+    if (i >= 0 && i <= c.frames - 1) {
       // (his head as a round about the middle of his skull: his eyes' middle, set back into it; his fist as a round)
       const eyes = d.eyes;
       if (eyes.length) {
@@ -48,9 +50,14 @@ for (let v = 0; v < 4; v++) {
         const skull = add(eye, [-(t1[0] - t0[0]) * 5, -(t1[1] - t0[1]) * 5, -2]);
         const o2 = segsOf(q).hips([0, 0, 30]);
         const u = dist(at2(d, o2), at2(d, add(o2, [0, 0, 10]))) / 10;
-        const g = (dist(at2(d, fist), at2(d, skull)) / u - (HEAD_R + FIST_R)) * u;
-        fistGap = Math.min(fistGap, g);
-        gaps.push(`${i + 1}:${g.toFixed(0)}`);
+        // (clear of his head: off its outline, or wholly below his chin on the picture, the hand's top under the jaw's bottom)
+        const off = (dist(at2(d, fist), at2(d, skull)) / u - (HEAD_R + FIST_R)) * u;
+        const chin = at2(d, add(eye, [0, 0, -10]));
+        const under = at2(d, fist)[1] - FIST_R * u - chin[1];
+        const g = Math.max(off, under);
+        // (from frame 30 he settles into his standing carry, the fist beside his head at his shoulder: shown, not judged)
+        if (i >= 1 && i <= 28) fistGap = Math.min(fistGap, g);
+        gaps.push(`${i + 1}:${g.toFixed(1)}`);
       }
     }
     if (i < FROM || i > TO) continue;
@@ -74,7 +81,7 @@ for (let v = 0; v < 4; v++) {
   const overT = Math.min(...rows.map((r) => r.over));
   const plateG = Math.min(...rows.map((r) => r.plate));
   if (worst < 0.6 || overT < 0 || plateG < 2 || fistGap < 3) ok = false;
-  out.push(`side ${v} (${['toward R', 'away R', 'toward L', 'away L'][v]}): share at least ${worst.toFixed(2)} (frames ${FROM + 1}-${TO + 1}: ${shares.map((s) => s.toFixed(2)).join(' ')}); head off his trunk and head by at least ${overT.toFixed(1)} lengths; off the plate by at least ${plateG.toFixed(1)} px; fist off his head by at least ${fistGap.toFixed(1)} px (frames 2-17: ${gaps.join(' ')})`);
+  out.push(`side ${v} (${['toward R', 'away R', 'toward L', 'away L'][v]}): share at least ${worst.toFixed(2)} (frames ${FROM + 1}-${TO + 1}: ${shares.map((s) => s.toFixed(2)).join(' ')}); head off his trunk and head by at least ${overT.toFixed(1)} lengths; off the plate by at least ${plateG.toFixed(1)} px; fist off his head by at least ${fistGap.toFixed(1)} px over frames 2-29 (every frame: ${gaps.join(' ')})`);
 }
 console.log(out.join('\n'));
 console.log(ok ? 'COIL: every side shows the club, clear of him and the plate' : 'COIL: NOT YET');

@@ -661,13 +661,18 @@ export const GD_SWING: BrClip = {
     // (his wind-up coiled OUT TO HIS RIGHT, the club held wide of him at his shoulder's height, its head clear of the spiked plate
     // and his fist clear of his head; GD_COIL. Laid in time order below)
     ...BR_RAMPAGE.keys.filter((k) => k.t <= 0.72 + 1e-9).map((k) => (GD_COIL[k.t] ? { ...k, p: { ...k.p, ...GD_COIL[k.t] } } : k)),
+    // (the sweep's first frame: his fist comes round low, under his chin, not past his face)
+    { t: 0.565, p: { handR: [24, -24, 26] } },
     // (the lift begins at once, his fist out from his jaw before it rises: never on his head)
     { t: 1 / 30, p: { handR: [17, -26, 49] } },
     // (the club swung up out of the follow-through, out at his left side first, clear of him and wide of his face)
-    { t: 0.75, p: { handR: [16, 19, 33], club: norm([0.1, 0.97, 0.1]) } },
-    { t: 0.78, p: { twist: 48, hipTwist: 22, lean: 20, hip: [3.5, 1, -4], handR: [14, 20, 41], club: norm([0.1, 0.85, 0.5]), headTurn: -10, jaw: 0.4 } },
-    // (then over his head)
-    { t: 0.84, p: { twist: 20, hipTwist: 8, lean: 12, hip: [2, 0, -2], handR: [6, 14, 64], club: norm([-0.25, 0.15, 0.96]), handL: [10, 16, 20], headTurn: 0, jaw: 0.3, footL: [5, 12.5, 8], toeL: 0.3 } },
+    { t: 0.75, p: { handR: [17, 20, 26], club: norm([0.05, 0.95, -0.3]) } },
+    { t: 0.78, p: { twist: 48, hipTwist: 22, lean: 20, hip: [3.5, 1, -4], handR: [18, 22, 24], club: norm([0.1, 0.95, -0.1]), headTurn: -10, jaw: 0.4 } },
+    // (then not over his head: the club let swing down low across his front, a weight on a rope, and hoisted up at his right side
+    // onto his shoulder, his fist beside his head, never over it: the dispatcher's look of 18 Dec, toward you facing left)
+    { t: 0.84, p: { twist: 20, hipTwist: 8, lean: 16, hip: [2, 0, -2], handR: [20, 2, 30], club: norm([0.7, -0.05, -0.45]), handL: [10, 16, 20], headTurn: 0, jaw: 0.3, footL: [5, 12.5, 8], toeL: 0.3 } },
+    { t: 0.875, p: { handR: [20, -12, 28], club: norm([0.2, -0.75, 0.2]) } },
+    { t: 0.91, p: { twist: 6, hipTwist: 2, lean: 16, handR: [16, -28, 38], club: norm([-0.3, -0.55, 0.78]) } },
     // (laid back on his right shoulder, his left foot set back under him)
     { t: 0.98, p: { twist: 0, hipTwist: 0, lean: 18, roll: 0, hip: [0, 0, -0.5], handR: [13, -20, 57], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, footL: BR_STAND.footL, toeL: 0 } },
     { t: 34 / 30, p: { hip: [0, 0, 0], handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headTurn: 0, headUp: 14 } },

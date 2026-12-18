@@ -22,7 +22,10 @@ MON = os.path.join(ROOT, "godot", "assets", "monsters")
 OUT = os.path.dirname(os.path.abspath(__file__))
 BG = (30, 27, 38, 255)
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
+SMALL = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12)
 SIDES = ["toward you, facing right", "away, facing right", "toward you, facing left", "away, facing left"]
+# (each list by its plain name)
+PLAIN = {"idle": "standing", "walk": "walking", "attack": "slam", "die": "death", "swing": "swing", "chargeWind": "charge, the wind-up", "charge": "charge, the run", "chargeStop": "charge, the stop"}
 _cache = {}
 
 
@@ -107,10 +110,10 @@ def before_after():
     rows, titles = [], []
     for S in (1, 4):
         items = [(*frame("brute4", 0, "idle", 0), "green troll (size)")]
-        items += [(*frame("guardian", s, "idle", 0), "old: " + ["toward R", "away R", "toward L (mirror)", "away L (mirror)"][s]) for s in range(4)]
-        items += [(*frame("guardian4", s, "idle", 0), "new: " + ["toward R", "away R", "toward L", "away L"][s]) for s in range(4)]
+        items += [(*frame("guardian", s, "idle", 0), "old: " + ["facing you, right", "behind, right", "facing you, left (mirrored)", "behind, left (mirrored)"][s]) for s in range(4)]
+        items += [(*frame("guardian4", s, "idle", 0), "new: " + ["facing you, right", "behind, right", "facing you, left", "behind, left"][s]) for s in range(4)]
         rows.append(row(items, S))
-        titles.append("THE RED TROLL, OLD AND NEW, EACH SIDE ALONE, BESIDE THE GREEN TROLL" + (" (the game's own size)" if S == 1 else " (4x)"))
+        titles.append("THE RED TROLL, OLD AND NEW, EACH SIDE ALONE, BESIDE THE GREEN TROLL" + (" (the game's own size)" if S == 1 else " (4 times the game's size)"))
     stack(rows, titles).convert("RGB").save(os.path.join(OUT, "before_after.png"), optimize=True)
 
 
@@ -118,7 +121,7 @@ def sheets():
     for lst in fig("guardian4")["_lists"]:
         n = count("guardian4", lst)
         rows = [row([(*frame("guardian4", s, lst, i), str(i + 1)) for i in range(n)], 3, gap=4, foot=22) for s in range(4)]
-        stack(rows, ["the red troll, `%s`, %d frames, from %s (3x)" % (lst, n, SIDES[s]) for s in range(4)]).convert("RGB").save(os.path.join(OUT, "sheet_%s.png" % lst), optimize=True)
+        stack(rows, ["the red troll, %s, %d frames, %s (3 times the game's size)" % (PLAIN.get(lst, lst), n, SIDES[s]) for s in range(4)]).convert("RGB").save(os.path.join(OUT, "sheet_%s.png" % lst), optimize=True)
 
 
 def kilt():
@@ -127,19 +130,20 @@ def kilt():
     if os.path.exists(os.path.join(OLD, "guardian4.json")):
         trios.append(("guardian4@old", "guardian4", "the red troll"))
     for old, new, who in trios:
-        for name, lab in ((old, "as before (the red troll: as at 1a8b01e7)" if old.endswith("@old") else "as today"), (new, "mended")):
+        for name, lab in ((old, "as before" if old.endswith("@old") else "as today"), (new, "mended")):
             n = count(name, "walk")
-            items = [(*frame(name, s, "idle", 0), "%s stand" % ["", "away R", "", "away L"][s]) for s in (1, 3)]
-            items += [(*frame(name, s, "walk", i), "%s %d" % (["", "away R", "", "away L"][s], i + 1)) for s in (1, 3) for i in range(0, n, 4)]
+            items = [(*frame(name, s, "idle", 0), "%s stand" % ["", "from behind, right", "", "from behind, left"][s]) for s in (1, 3)]
+            items += [(*frame(name, s, "walk", i), "%s %d" % (["", "from behind, right", "", "from behind, left"][s], i + 1)) for s in (1, 3) for i in range(0, n, 4)]
             rows.append(row(items, 4, gap=6, foot=22))
-            titles.append("%s from behind, walking, his loin-hide %s (%s, 4x)" % (who, lab, name))
+            titles.append("%s from behind, standing and walking, his loin-hide %s (4 times the game's size)" % (who, lab))
     stack(rows, titles).convert("RGB").save(os.path.join(OUT, "kilt_before_after.png"), optimize=True)
 
 
 # (tools/guardian_hands.ts's picks, in its order: each row one pick, the four sides, each the right fist then the left)
 HAND_PICKS = [("idle", 0), ("swing", 12), ("swing", 18), ("attack", 14), ("attack", 25), ("chargeWind", 20)]
-HAND_SIDES = ["toward R", "away R", "toward L", "away L"]
-MOVE_NAME = {"idle": "stand", "swing": "swing", "attack": "slam", "chargeWind": "charge wind"}
+# (in plain words: whoever sees a picture reads them, the owner among them)
+HAND_SIDES = ["facing you, turned right", "from behind, turned right", "facing you, turned left", "from behind, turned left"]
+MOVE_NAME = {"idle": "stand", "swing": "swing", "attack": "slam", "chargeWind": "charge"}
 
 
 def hands_labelled():
@@ -154,8 +158,8 @@ def hands_labelled():
         out.paste(im.crop((0, r * T, im.width, (r + 1) * T)), (0, r * (T + band) + band))
         for c in range(8):
             side, fist = HAND_SIDES[c // 2], ["right fist", "left fist"][c % 2]
-            d.text((c * T + 4, r * (T + band) + 2), "%s, frame %d" % (MOVE_NAME[lst], i + 1), font=FONT, fill=(240, 236, 226))
-            d.text((c * T + 4, r * (T + band) + 21), "%s, %s" % (side, fist), font=FONT, fill=(200, 196, 210))
+            d.text((c * T + 4, r * (T + band) + 2), "%s %d, %s" % (MOVE_NAME[lst], i + 1, fist), font=SMALL, fill=(240, 236, 226))
+            d.text((c * T + 4, r * (T + band) + 21), side, font=SMALL, fill=(200, 196, 210))
     out.save(path, optimize=True)
 
 
@@ -244,7 +248,7 @@ def clipping_8x(folder):
             bad = CLIP_FAILS.get(fid)
             n += 1
             ok += 0 if bad else 1
-            d.text((4, im.height + 3), "%s %d, %s (%dx)" % (LIST_NAME.get(t["list"], t["list"]), t["frame"], HAND_SIDES[t["side"]], t["scale"]), font=small, fill=(236, 232, 222))
+            d.text((4, im.height + 3), "%s %d, %s (%d times)" % (LIST_NAME.get(t["list"], t["list"]), t["frame"], HAND_SIDES[t["side"]], t["scale"]), font=small, fill=(236, 232, 222))
             d.text((4, im.height + 21), ("FAIL: " + bad) if bad else "1 PASS  2 PASS  3 PASS", font=small, fill=(255, 120, 110) if bad else (150, 236, 150))
             row.append(c)
         rw = sum(c.width + 4 for c in row) + 6
