@@ -1,4 +1,4 @@
-FAILS at a0516d00e: 3 faults
+FAILS at 087c1117e: 3 faults
 
 Two sides only (facing you, and turned a quarter round, "from behind"); the other six not drawn.
 Faults 6 and 7 are for his films the owner has already judged (“The gunslinger is good.”): to be mended when his eight sides are drawn; by the dispatcher's ruling they do not block the tap. What blocks the tap is fault 5, his hands.
@@ -215,3 +215,17 @@ spellslinger/a051_tap_every_frame_front.png, spellslinger/a051_tap_every_frame_b
 **Faults 6 and 7 (from behind the wands do not read; one wand only):** unchanged, and as ruled they do not block the tap.
 
 So at a0516d00e: the tap passes everything but his hands; his hands still fail 1, 3 and 4.
+
+## 087c1117e (the maker's branch, next commit): the hands' marks darker and lighter
+
+What changed: tones only. The thumb two tones lighter, the finger rows and crease a tone darker; the fists' size and place are
+unchanged. The tap made again here and its hands looked at at six times (frames 6, 14, 27, both views).
+
+- 3, marks: better. Where the fist is seen whole the thumb now shows as a light row along its top and the knuckle crease reads
+  (tap 14 facing you, tap 27 from behind). Where it is partly covered (tap 6 from behind) the marks are still not there to see.
+- 1, size, and 4, the grip in and out: unchanged, still FAIL (by the maker's own table, which he says stands as at a0516d00e; and
+  tap 6 from behind shows the grip leaving the fist on one side only).
+- The fists facing you at his hips (tap 3 to 10) still stand out as large pink blocks, now ridged with dark rows.
+
+Fault 5 still fails (1 and 4; 3 where the fist is covered). Faults 6 and 7 stand, not blocking the tap. Nothing newly broken.
+Close-up: spellslinger/087c_hands_x6_tap6-14-27.png.
