@@ -51,8 +51,10 @@ So he bumped into open ground beside the walls, and, sliding along a wall with t
 |---|---|---|---|---|
 | floor8v3 | 678 | 1411 → 1 | 416 → 0 | 24928 of 56555 (44%) → 1 of 48024 |
 | floor7v3 | 606 | 1135 → 7 | 434 → 0 | 25922 of 52035 (50%) → 8 of 44976 |
-| floor8v3_n1 | N1RUNS | N1BEFORE | N1DEADB | N1SLOWB |
+| floor8v3_n1 | 678 | 1382 → 0 | 502 → 0 | 29114 of 57586 (51%) → 0 of 48596 |
+| all three | 1962 | 3928 → 8 | 1352 → 0 | |
 
+- **Where the snags were:** `snags_floor8v3_before_after.png` and `snags_floor7v3_before_after.png` show the whole floor from above, every snag marked (pink a dead stop, yellow a stutter), before and after. Every snag's place and frames are in `snags_<laying>_<before|after>.json`.
 - **What is left after:** floor7v3's 7 snags are 1- and 2-frame stutters at two places: (230.3, 69.8), and (391.2, 131.7) at the floor's far edge.
 - **The film:** `film_floor8v3_slide_before_after.gif` is the hero near where he arrives on floor 8 (from 242.7, 222.1), the stick held 45 degrees into the wall, at the phone's own size.
   - Before: 55 of 91 frames held, ending in a dead stop at (245.6, 224.3).
@@ -85,7 +87,18 @@ It is switched on only on floors 7 and 8: `floor_map.gd` `ROUND_ROCK`, on; `roun
 
 ## 3. Other levels
 
-Nothing changes off floors 7 and 8: the mend is behind `round_rock`. As asked, 1b was still run on floor 9 (FLOOR9) and on floor 1 (FLOOR1), before and after.
+Nothing changes off floors 7 and 8: the mend is behind `round_rock`. As asked, 1b was still run, before and after, on 30 places of each:
+
+| Floor | Runs | Snags: before / after | Dead stops: before / after | Frames: before / after |
+|---|---|---|---|---|
+| floor 9 (outdoor) | 180 | 301 / 301 | 114 / 114 | 15139 / 15139 |
+| floor 1 (indoor, floor1v4) | 180 | 272 / 272 | 73 / 73 | 14448 / 14448 |
+
+The same to the frame. Both floors have snags of their own: the square body at the tiles' corners is everywhere. They are not touched here, as they were not asked about.
+
+**The level's own checks of walls:**
+- **Run:** the shots over the gaps (`--only=shootover --cls=ranger`, which plays floor 7 and floor 10: rolls over the drop, arrows over the drop and over a real wall of rock), with the mend on: SHOOTOVER DONE 35/35.
+- **Not run:** floor 10's walkways check (`f10walk`). Floor 10 is not touched.
 
 ## Still not right
 
