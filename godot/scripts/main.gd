@@ -2047,7 +2047,10 @@ func _screen_start() -> void:
 	if _arg("phone") != "":
 		var wh := _arg("phone").split("x")
 		if wh.size() == 2:
-			DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
+			# (set on the root window itself: under the checks' X server, with no window manager, a window sized by the display server
+			# alone left the root window believing it was still 960 by 540, and everything sized from it (the splash's pictures,
+			# the stretch, a finger's place on the screen) was worked out for a window that was not there)
+			get_tree().root.size = Vector2i(int(wh[0]), int(wh[1]))
 	_turn()
 	get_tree().root.size_changed.connect(fit_screen)
 	get_tree().process_frame.connect(_watch_window)

@@ -130,12 +130,7 @@ func run(main, hero, d: String) -> void:
 	await _snap("options")
 	# (the page as its switches have it: AUDIO in place of SOUND (audio_opts.gd AUDIO_OPTIONS), VIBRATION, ABOUT (about_page.gd))
 	var AO := preload("res://scripts/audio_opts.gd")
-	# (and as tonight's game has it: MOVE (aim) and the sides' row with a finger only; LEVEL SELECT not offered once hidden at launch,
-	# his pick of 15 Dec 2026, title.gd LEVEL_SELECT_HIDDEN)
-	var finger: bool = ts._finger()
-	var want_ids: Array = ["audio" if AO.AUDIO_OPTIONS else "mute", "vibrate"] + (["aim"] if finger else []) + (["sides"] if finger and M._touch.sides_on() else []) \
-		+ ["guide", "practice"] + ([] if ts.level_select_hidden(M) else ["floors"]) + (["about"] if preload("res://scripts/about_page.gd").on() else []) \
-		+ (["turn"] if finger and M.UPRIGHT_ON else []) + ["back"]
+	var want_ids: Array = _want_options(ts)
 	_line(ts.page == "options" and _ids(ts) == want_ids, "OPTIONS: %s" % ", ".join(ts._items().map(func(m): return m[1])))
 	var taught0: bool = loot.taught
 	await _press(ts, "guide")
@@ -362,6 +357,18 @@ func trial_run(main, hero, d: String) -> void:
 			M.get_tree().quit()
 
 
+## The OPTIONS page's rows as the game's switches have them: AUDIO in place of SOUND (audio_opts.gd AUDIO_OPTIONS), VIBRATION,
+## MOVE (aim) and the sides' row with a finger only, LEVEL SELECT not offered once hidden at launch (his pick of 15 Dec 2026,
+## title.gd LEVEL_SELECT_HIDDEN), ABOUT (about_page.gd), PLAY UPRIGHT with a finger once on. The title's and the practice room's
+## checks hold the page to it.
+func _want_options(ts) -> Array:
+	var AO := preload("res://scripts/audio_opts.gd")
+	var finger: bool = ts._finger()
+	return ["audio" if AO.AUDIO_OPTIONS else "mute", "vibrate"] + (["aim"] if finger else []) + (["sides"] if finger and M._touch.sides_on() else []) \
+		+ ["guide", "practice"] + ([] if ts.level_select_hidden(M) else ["floors"]) + (["about"] if preload("res://scripts/about_page.gd").on() else []) \
+		+ (["turn"] if finger and M.UPRIGHT_ON else []) + ["back"]
+
+
 ## THE PRACTICE ROOM, as it is played: the game begun again between the steps.
 func practice_check(main, hero, d: String) -> void:
 	M = main
@@ -377,7 +384,7 @@ func practice_check(main, hero, d: String) -> void:
 			await _frames(3)
 			await _press(ts, "options")
 			await _snap("options_all")
-			_line(ts._items().map(func(m): return m[0]) == ["mute", "guide", "practice", "floors", "back"], "OPTIONS: %s" % ", ".join(ts._items().map(func(m): return m[1])))
+			_line(ts.page == "options" and _ids(ts) == _want_options(ts), "OPTIONS: %s" % ", ".join(ts._items().map(func(m): return m[1])))
 			await _press(ts, "practice")
 			await M._wait(0.3)
 			var cc = ts.cards
