@@ -494,6 +494,12 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
         const fluke = Math.abs(x) > 1.2 && Math.abs(x) < 1.75 && y > 0.4 && y < 1.4;
         if ((ring > 0.38 && ring < 0.85) || shank || stock || crown || fluke) return h.tone >= 3 ? TATTOO : TATTOO_DK;
       }
+      if (BRUTE_KIND !== 'brute' && h.prim.piece.startsWith('arm') && tg === 'delt') {
+        // THE CAP PARTED FROM THE ARM (19 Dec 2026): a shade along the bottom of each shoulder's round, so that from behind the
+        // cap reads as a shoulder with the upper arm hanging from it, not one bare ball
+        const pb = onBall(h.prim as Ell, h.p);
+        if (pb[2] < -0.5) return sh(SKIN, h.tone - 1 - k);
+      }
       if (h.prim.piece === 'torso' && tg === 'pec') {
         const pb = onBall(h.prim as Ell, h.p);
         if (pb[2] < -0.68 && pb[0] > 0.15) return sh(SKIN, h.tone - 1 - k);
@@ -546,14 +552,15 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   // THE ARMS: shoulders like cannonballs, a peaked biceps, a horseshoe of triceps, the elbow, a forearm thick below it
   for (const A of [AL, AR]) {
     const piece = A === AL ? 'armL' : 'armR';
-    // (the heavy build: the round of each shoulder 1.1 times as big, 1.2 higher and 2 further forward, lapping over the top of his
-    // chest, as a heavy man's shoulder does: 19 Dec 2026)
-    const DK = BRUTE_KIND === 'brute' ? { up: 0, fw: 0, k: 1 } : { up: 1.2, fw: 2, k: 1.1 };
+    // (THE SHOULDER'S CAP, the heavy build, 19 Dec 2026: the owner, of the shoulders grown bigger and higher, “No why is there
+    // a giant lump on the back of his shoulders?” From behind, cap and upper arm ran together into one bare ball across his back.
+    // Each cap is now 0.9 as big and 0.4 lower than it had been, a rounded cap at the corner of his back with the upper arm
+    // hanging below it, taller than wide)
+    const DK = BRUTE_KIND === 'brute' ? { up: 0, fw: 0, k: 1 } : { up: -0.4, fw: 0, k: 0.9 };
     sc.ell(skin, piece, add(A.shd, add(mul(u, -0.2 + DK.up), add(mul(A.uo, 1.2), mul(f, DK.fw)))), [mul(f, 3.6 * MU * DK.k), mul(A.dOut, 3.4 * MU * DK.k), mul(A.dUp, 3.5 * MU * DK.k)], 1.2, { tag: 'delt' });
     if (BRUTE_KIND !== 'brute') {
-      // THE BACK OF HIS SHOULDER (the heavy build, 18 Dec 2026): a strongman's shoulder is as deep as his trunk, so from behind
-      // it stands as a round ball of muscle at the top of his arm, not lost in his back
-      sc.ell(skin, piece, add(A.shd, add(mul(f, -5), add(mul(u, 0.2), mul(A.uo, 0.6)))), [mul(f, 3.6 * MU), mul(A.dOut, 3.2 * MU), mul(A.dUp, 3.4 * MU)], 1.2, { tag: 'delt' });
+      // (THE BACK OF HIS SHOULDER, a second round ball behind the cap (18 Dec), is gone: from behind it was the lump on his
+      // back, 19 Dec 2026)
     }
     sc.cone(skin, piece, A.shd, A.el, 3.1 * MU, 2.35 * MU, 1.4, { tag: 'upper' });
     sc.ell(skin, piece, add(lerp3(A.shd, A.el, 0.54), mul(A.ufr, 1.25 * MU)), [mul(A.ud, 3.5 * MU), mul(A.uo, 2.55 * MU), mul(A.ufr, 2.5 * MU)], 0.9, { tag: 'bicep' });
@@ -666,15 +673,23 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
         // (THE HEAVY BUILD'S TANK TOP: deep armholes, his whole shoulder bare; the cloth's edge from the strap down his chest's side)
         const k = BRUTE_KIND === 'brute' ? 1 : 1.6;
         const i0 = BRUTE_KIND === 'brute' ? -0.6 : 1.8;
-        sc.ell(shirtM, 'torso', add(shd, add(mul(inw, i0), mul(ru, -1.2))), [mul(rf, 4.6 * k), mul(inw, 3.6 * k), mul(ru, 5.6 * k)], 0.6, { tag: 'armhole', carve: true });
+        // (behind, the armhole reaches 0.6 as far back (19 Dec 2026): the vest's back covers his shoulder blade, one broad striped
+        // back out to the shoulder's cap; in front it is cut as before)
+        const AB = BRUTE_KIND === 'brute' ? 1 : 0.6;
+        if (AB === 1) sc.ell(shirtM, 'torso', add(shd, add(mul(inw, i0), mul(ru, -1.2))), [mul(rf, 4.6 * k), mul(inw, 3.6 * k), mul(ru, 5.6 * k)], 0.6, { tag: 'armhole', carve: true });
+        else {
+          sc.ell(shirtM, 'torso', add(shd, add(mul(inw, i0), mul(ru, -1.2))), [mul(rf, 4.6 * k), mul(inw, 3.6 * k), mul(ru, 5.6 * k)], 0.6, { tag: 'armhole', carve: true, cuts: [{ n: mul(rf, -1), o: -dot(shd, rf) }] });
+          sc.ell(shirtM, 'torso', add(shd, add(mul(inw, i0), mul(ru, -1.2))), [mul(rf, 4.6 * k * AB), mul(inw, 3.6 * k), mul(ru, 5.6 * k)], 0.6, { tag: 'armhole', carve: true, cuts: [{ n: rf, o: dot(shd, rf) }] });
+        }
       }
       if (BRUTE_KIND !== 'brute') {
         // ITS BACK CUT AWAY ROUND THE SHOULDER (the dispatcher's look from behind, 18 Dec 2026): behind, the vest is a strap
         // over the muscle between his neck and his shoulder, and the back of his shoulder and the outer part of his shoulder
         // blade are bare, the cloth's edge a curve well inside the shoulder; so from behind there is skin round the top of his
         // arm. Only behind the line through his shoulders: the vest's front is as it was.
-        const bc = add(shd, add(mul(inw, 1.5), add(mul(rf, -5.5), mul(ru, 2.5))));
-        sc.ell(shirtM, 'torso', bc, [mul(inw, 4.5), mul(rf, 7), mul(ru, 6)], 0.6, { tag: 'backcut', carve: true, cuts: [{ n: rf, o: dot(shd, rf) }] });
+        // (19 Dec 2026: smaller and higher, baring only the top of the shoulder, not his shoulder blade)
+        const bc = add(shd, add(mul(inw, -1), add(mul(rf, -3), mul(ru, 3))));
+        sc.ell(shirtM, 'torso', bc, [mul(inw, 4), mul(rf, 5), mul(ru, 4)], 0.6, { tag: 'backcut', carve: true, cuts: [{ n: rf, o: dot(shd, rf) }] });
       }
     }
   }

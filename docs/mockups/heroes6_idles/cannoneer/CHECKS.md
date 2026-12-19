@@ -1,5 +1,52 @@
 # The Cannoneer: every rule, every film (18 Dec 2026)
 
+## His shoulders and back: no lump (19 Dec; the owner of c46d6954f: “No why is there a giant lump on the back of his shoulders?”)
+
+At c46d6954f, from behind, his near shoulder's cap (made bigger, higher and further forward that day) and his upper arm ran
+together into one bare ball lying across the right half of his back, with a second round ball behind the shoulder and the
+vest cut away over his shoulder blade; the far shoulder stood off by his ear. What changed (`sculpt_cannoneer.ts`, heavy build):
+- **Each shoulder's cap** 0.9 as big and 0.4 lower than at ff016aed3 (c46d6954f had 1.1, 1.2 higher, 2 further forward), with a
+  shade along its bottom so it reads apart from the upper arm. The second round ball behind each shoulder is gone.
+- **The vest's back** covers his shoulder blades: behind, the armhole reaches 0.6 as far back, and the cut over the shoulder is
+  smaller and higher, baring only the top of the shoulder. Its front is cut as at ff016aed3.
+- The top of his chest still slopes back to his collarbones (c46d6954f). The arms' hold, the stance, size, legs and seat, head
+  and the gun as they were.
+
+Measured at the game's size, from behind (both figures the same):
+
+| | c46d6954f | now |
+| --- | --- | --- |
+| His head (cap and head) | 18 x 16 | 18 x 16 |
+| Near shoulder's cap | 17 x 13 | 10 x 9 |
+| Near upper arm, seen below the cap | 10 x 9 (wider than tall) | 13 x 16 (taller than wide) |
+| Cap and upper arm together | 17 x 18 | 13 x 16 |
+| Far shoulder's cap | 14 x 14 | 4 x 6 |
+| Biggest bare patch of back, shoulders or neck that is not a cap | 11 x 10 (39 px) | 8 x 10 (37 px), taller than wide |
+| Next: the back of his neck under his cap | 10 x 4 (28 px) | 10 x 4 (28 px); his fist is 10 x 7 (52 px) |
+| Stripe px above or right of the near shoulder | 1 | 2 (the top of the strap at the corner) |
+
+Facing you and turned against ff016aed3, above the belt: 344 / 342 px facing you and 327 turned (the caps smaller and lower;
+the top of the chest sloping back, so the stripes lie a little differently; 59 and 53 px of the vest's front became skin, under
+the beard and where the caps lap the armholes). His outline: 83 x 62 facing you, 85 x 56 turned, as before; from behind
+83 x 49 (was 50) and 83 x 56 with the gun (was 57). Not back to ff016aed3's caps exactly: at that size, from behind, the cap
+hid the top of the upper arm and the arm showed 10 x 8, wider than tall.
+
+Looked at, each view and figure alone, at the game's size and 4x (`closeups/shoulders_4x.png`), before any close-up: from
+behind, one broad striped back, wide across the shoulders and narrowing to his belt, a rounded cap at each top corner, the
+near arm hanging from its cap down the right edge, the far cap seen past the left edge and joined to it; no lump. Facing you
+and turned: a massive man in a striped tank top, both shoulders bare caps, none standing up as a ball by his ear.
+
+| Rule | Facing you | Turned | From behind | How |
+| --- | --- | --- | --- | --- |
+| Heroes 6 (the clipping look at 8x) | PASS | PASS | PASS | 15 places, 15 pass, the verdicts printed on the sheet; measured: skin through the vest, vest adrift, holes, arm into trunk or head, gun into him: all 0. |
+| Heroes 7 | PASS | PASS | PASS | One body for all three views. |
+| Movement 10 | PASS | PASS | PASS | Arms as before: elbows 3.5 and 70.9 degrees, no limb stretched. |
+| Movement 11 | PASS | PASS | PASS | The bore 62, 70 and 135 degrees off the eye line. |
+| The look | PASS | PASS | PASS | As above. |
+| Pixels 1; Colour 3 | PASS | PASS | PASS | Alpha only 0, 110, 255; the only bright red his cap. |
+
+No films.
+
 ## The front kept, the body under it reshaped (19 Dec; the second checker's FAIL of 8b9a017ea's front)
 
 8b9a017ea's deep front armholes read, facing you and turned, as a bare bar across his chest (an arm laid across it). The
