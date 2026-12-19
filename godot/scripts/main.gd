@@ -4181,7 +4181,13 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 		await _snap(dir + "/w23_the_boss_fallen_his_word.png")
 		if not lying_b.is_empty():
 			h.world = lying_b[0][1]
-		await _wait(1.4)
+		# (BOSS_DEATHS, 3 since his yes: a boss's word is laid round him and held back unseen till his death has played (monster.gd,
+		# loot.gd boss_drops), then stands its moment: so it is his once that is over, not 1.4 s on)
+		var hold_b: float = 0.0
+		for d in loot._drops:
+			if d["kind"] == "word" and d.has("held"):
+				hold_b = maxf(hold_b, -float(d["age"]))
+		await _wait(hold_b + 1.4)
 		_wu(boss.dead and not bw.is_empty() and lying_b.size() == bw.size() and lying_b[0][0] == bw[0] and int(loot.words.get(bw[0], 0)) == had_b + 1, "%s (he carries %s) struck dead: lying %s; taken, %s x%d" % [boss.title, bw, lying_b, bw[0] if not bw.is_empty() else "-", int(loot.words.get(bw[0], 0)) if not bw.is_empty() else 0])
 
 	# --- floor 3's furnace: the Stoker's gear, the crank, the furnace out; the quest told
@@ -4225,14 +4231,26 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 				m.hurt(1e9)
 		h.world = _free_near(mid + away * 2.5)
 		await _wait(0.7)
-		await _snap(dir + "/w25_a_sealed_door_wants_flame.png")
-		_wu(wd.get("word", "") == "fire" and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. It wants FLAME.", "floor 3's sealed door (its word '%s'): %s" % [wd.get("word", ""), _wu_said("A sealed door.")])
-		_doors.unseal({"front": ["power"], "behind": ["poison", null]}, mid, 0.9)
+		await _snap(dir + "/w25_a_sealed_door_wants_its_word.png")
+		# (its word is the floor's own, rolled from the words of its depth as it is laid (traps.ts sealed: rng.pick(wordsAt)): FLAME on
+		# the floor 3 of before, FROST on floor 3 opened up (assets/floor3v4, OPEN_ROOMS). Held to the layout's word, one of floors 1
+		# to 5's, and to its name said in full)
+		var sw: String = str(wd.get("word", ""))
+		var sw_name: String = _doors._word_name(sw).to_upper()
+		var laid_w: String = ""
+		for d0 in JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % files_of(place))).get("doors", []):
+			if str(d0.get("kind", "")) == "worddoor":
+				laid_w = str(d0.get("word", ""))
+		_wu(sw != "" and sw == laid_w and sw in ["power", "poison", "frost", "fire", "lightning", "swift"] and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. It wants %s." % sw_name, "floor 3's sealed door (its word '%s', laid '%s'): %s" % [sw, laid_w, _wu_said("A sealed door.")])
+		# (a hit carrying two words, neither its own: sealed still; one carrying another in front and its own behind: open)
+		var others: Array = ["power", "poison", "lightning", "fire", "frost"].filter(func(x): return x != sw)
+		_doors.unseal({"front": [others[0]], "behind": [others[1], null]}, mid, 0.9)
 		var still := int(wd["want"])
-		_doors.unseal({"front": ["lightning", null], "behind": ["fire"]}, mid, 0.9)
+		_doors.unseal({"front": [others[2], null], "behind": [sw]}, mid, 0.9)
 		await _wait(0.6)
-		await _snap(dir + "/w26_the_flame_seal_breaks.png")
-		_wu(still == 0 and int(wd["want"]) == 1 and map.walk[int(wd["way"][0])] == 1 and map.shut[int(wd["way"][0])] == 0 and _wu_said("The FLAME seal") == "The FLAME seal breaks.", "a hit carrying POWER and VENOM: sealed still (want %d); one carrying LIGHTNING in front and FLAME behind: want %d walk %d shut %d; %s" % [still, int(wd["want"]), map.walk[int(wd["way"][0])], map.shut[int(wd["way"][0])], _wu_said("The FLAME seal")])
+		await _snap(dir + "/w26_the_seal_breaks.png")
+		var broke: String = "The %s seal breaks." % sw_name
+		_wu(still == 0 and int(wd["want"]) == 1 and map.walk[int(wd["way"][0])] == 1 and map.shut[int(wd["way"][0])] == 0 and _wu_said("The %s seal" % sw_name) == broke, "a hit carrying %s and %s: sealed still (want %d); one carrying %s in front and %s behind: want %d walk %d shut %d; %s" % [others[0].to_upper(), others[1].to_upper(), still, others[2].to_upper(), sw_name, int(wd["want"]), map.walk[int(wd["way"][0])], map.shut[int(wd["way"][0])], _wu_said("The %s seal" % sw_name)])
 	else:
 		_wu(false, "floor 3 has no sealed door")
 
