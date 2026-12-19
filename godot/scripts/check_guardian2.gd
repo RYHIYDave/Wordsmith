@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Brute2 := preload("res://scripts/act1/brute2.gd")
+const Iso := preload("res://scripts/iso.gd")
 
 var M
 var h
@@ -149,6 +150,23 @@ func run(main, hero, dir: String) -> void:
 	gs = await _find_lane(true)
 	if gs.is_empty():
 		gs = await _floor1(true)
+	# (FORCE: the swing's answer at its three strengths, from the game's own call (Brute2.landed), the hero stood free: held, kicked,
+	# the knock asked of him)
+	var hs: Array = []
+	for k in [1, 2, 3]:
+		Brute2.SWING_STRENGTH = k
+		h._kick = 0.0
+		h._knock = Vector2.ZERO
+		Brute2.landed(gs[0], h, "swing", Vector2.RIGHT)
+		var fxs = gs[0].mgr.fx
+		var held_s: float = float(fxs.freeze) if fxs != null else 0.0
+		hs.append(snappedf((h._knock as Vector2).length() * 20.0, 0.1))
+		print("  (FORCE swing at strength %d, from the game: held %s s, kicked %s, the hero knocked %s game px)" % [k, str(snappedf(held_s, 0.001)), str(h._kick), str(hs[-1])])
+		await M.get_tree().create_timer(0.5, true, false, true).timeout
+	Brute2.SWING_STRENGTH = 1
+	var hs_line: bool = hs.size() == 3 and hs[1] >= hs[0] * 1.2 - 0.05 and hs[2] >= hs[1] * 1.2 - 0.05
+	Brute2.force_n = 0
+	Brute2.last_force = {}
 	var seen: Dictionary = await _fight(gs[0], dir, "on")
 	_line(seen.has("swing") and abs(int(seen["swing"]) - 18) <= 1, "his swing landed (the game's moment) on its blow's frame: %s (his 18)" % str(seen.get("swing", "-")))
 	_line(seen.has("slam") and int(seen["slam"]) >= 24 and int(seen["slam"]) <= 26, "his slam landed on its blow's frame: %s (his 25 to 26)" % str(seen.get("slam", "-")))
@@ -162,6 +180,7 @@ func run(main, hero, dir: String) -> void:
 		var want: Dictionary = Brute2.FORCE[b]
 		_line(not f.is_empty() and f["hold"] >= float(want["hold"]) - 0.001 and f["kick"] >= float(want["kick"]) - 0.01 and f["px"] >= float(want["throw"]) * 20.0 - 2.0,
 			"FORCE %s on the hero: held %s s, kicked %s, knocked %s game px, went %s (wanted %.2f s, %.0f, %.0f px)" % [b, str(f.get("hold", "-")), str(f.get("kick", "-")), str(f.get("px", "-")), str(f.get("went", "-")), want["hold"], want["kick"], float(want["throw"]) * 20.0])
+	_line(hs_line, "FORCE swing's throw at strengths 1, 2, 3: %s game px (each a fifth further at least)" % str(hs))
 	_line(int(off_seen.get("forced", 0)) == 0, "with the switch off, none of his blows answered so (FORCE landed %d times)" % int(off_seen.get("forced", 0)))
 	_finish()
 
@@ -202,6 +221,7 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 	var since := 0.0
 	var killed := false
 	var forced := Brute2.force_n
+	var where: Array = []
 	var thrown := {}
 	seen["force"] = {}
 	seen["forced"] = 0
@@ -292,13 +312,24 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 				seen["charge"] = "wound up in `%s`, then `%s`" % [wind_list, m._list]
 			elif not seen.has(was_wind):
 				seen[was_wind] = fr
-				print("  (%s: %s landed on its list `%s` frame %d, %.2f s in)" % [tag, was_wind, m._list, fr, t])
+				print("  (%s: %s landed on its list `%s` frame %d, %.2f s in, film frame %d)" % [tag, was_wind, m._list, fr, t, k])
 				# (what the game does to the hero as it lands, today and with the switch: his flash, the screen's kick, the hold)
 				var fxh = m.mgr.fx
 				print("  (%s: %s on the hero: his flash %.2f s, the screen kicked %.2f, the game held %.3f s)" % [tag, was_wind, float(h._flash), float(h._kick), float(fxh.freeze) if fxh != null else 0.0])
 			was_wind = ""
-		if k % 2 == 0 and dir != "":
-			await _shot("%s/film_%s_%04d.png" % [dir, tag, k / 2])
+		# (every frame of the film with the switch on, for the full films of his attacks: docs/art/attacks/guardian)
+		if dir != "" and (tag == "on" or k % 2 == 0):
+			await _shot("%s/film_%s_%04d.png" % [dir, tag, k if tag == "on" else k / 2])
+			if tag == "on":
+				# (where he and the hero stand on the screen in each frame, and the canvas's zoom: to cut the films round them)
+				var xf: Transform2D = M.get_viewport().get_canvas_transform()
+				var ms: Vector2 = xf * Iso.to_screen(m.world.x, m.world.y)
+				var hsn: Vector2 = xf * Iso.to_screen(h.world.x, h.world.y)
+				where.append({"k": k, "troll": [ms.x, ms.y], "hero": [hsn.x, hsn.y], "zoom": xf.x.x, "list": m._list, "freeze": float(m.mgr.fx.freeze) if m.mgr.fx != null else 0.0})
+	if dir != "" and tag == "on":
+		var fw := FileAccess.open("%s/film_on.json" % dir, FileAccess.WRITE)
+		fw.store_string(JSON.stringify(where))
+		fw.close()
 	return seen
 
 

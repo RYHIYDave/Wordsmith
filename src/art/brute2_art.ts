@@ -20,6 +20,9 @@ import { FLAME } from './mkit';
 /** The bare test's switch: on, his pictures with every effect left out (no arc, smear, after-image, speed lines, flash, dust,
  *  crack); for its films only, never baked. */
 export const BR_BARE = { on: false };
+/** FOR THE FORCE CARD'S MEASURES ONLY (tools/guardian_force_points.ts): one effect of the red troll's swing left out, so that its
+ *  own pixels are told from the rest by the difference ('smear': his club's glowing sweep; 'burst': the flash where it lands). */
+export const BR_FX_OFF = { kind: '' };
 
 /** His sides, as Godot numbers a figure baked from four (scripts/baked_figure.gd frame): 0 toward the eye facing right, 1 away facing
  *  right, 2 toward the eye facing left, 3 away facing left. `turn`: degrees to his left from the first. */
@@ -121,7 +124,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
   // THE RED TROLL'S BLOWS GLOW (FORCE, the dispatcher's of 19 Dec 2026: “an arc that GLOWS in his club's pink-to-gold for the whole
   // sweep”, as the old red troll's does): the whole sweep from where it began, his club's colours from pink at its tail to gold at its
   // head, held a frame after the blow
-  if (chief === 'guard') for (const [a, b] of c.strikes ?? []) {
+  if (chief === 'guard' && !(which === 'swing' && BR_FX_OFF.kind === 'smear')) for (const [a, b] of c.strikes ?? []) {
     if (t < a + 0.01 || t > b + (which === 'swing' ? 0.04 * K : 0.001)) continue;
     const head: (readonly number[])[] = [];
     const mid: (readonly number[])[] = [];
@@ -129,7 +132,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
     for (let s = 0; s <= 16; s++) {
       const q = poseAt(c, a + ((to - a) * s) / 16);
       const { end, dir } = clubOf(q);
-      head.push(pr(...(add(end, mul(dir, 48 + 10 * (K - 1))) as unknown as [number, number, number])));
+      head.push(pr(...(add(end, mul(dir, 48 + 34 * (K - 1) + 10 * (K - 1) * (K - 2))) as unknown as [number, number, number])));
       mid.push(pr(...(add(end, mul(dir, Math.max(2, 18 - 8 * (K - 1)))) as unknown as [number, number, number])));
     }
     const fade = t > b ? 0.5 : 1;
@@ -202,7 +205,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
   }
   // WHERE THE RED TROLL'S SWING LANDS (FORCE): a flash and a shock arc about 60 across where his club's head meets what stands before
   // him, held three frames, drawn over him so that it is seen from every side, from behind too
-  if (chief === 'guard' && which === 'swing') {
+  if (chief === 'guard' && which === 'swing' && BR_FX_OFF.kind !== 'burst') {
     const [, b] = (c.strikes ?? [[0, 0]])[0];
     const after = t - b;
     // (held three frames at 1, four at 2, five at 3; the flash and its ring half as big again at 2, twice at 3, sparks and cracks too)
@@ -210,7 +213,8 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
     if (after > -1e-6 && after < held) {
       const h = pr(...(clubHead(poseAt(c, b)) as unknown as [number, number, number]));
       const k = Math.min(0.95, after / held);
-      const big = 1 + 0.5 * (K - 1);
+      // (the attack standard of 19 Dec 2026: wider across than half as much again as he is tall at 1, a fifth wider at each step)
+      const big = 1.62 * 1.22 ** (K - 1);
       bigBurst(out, h[0], h[1], 0.15 + k * 0.7, 12 * big, 91);
       if (K >= 2) radial(out, h[0], h[1], 0.15 + k * 0.6, 8 + 6 * K, 20, 34 * big, 95, '#fffaf0');
       if (K >= 3) {

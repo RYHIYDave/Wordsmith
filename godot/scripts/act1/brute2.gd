@@ -33,6 +33,10 @@ const FORCE := {
 	"slam": {"hold": 0.1, "kick": 5.0, "throw": 0.6},
 	"charge": {"hold": 0.1, "kick": 5.0, "throw": 1.0},
 }
+## HIS SWING AT ITS THREE STRENGTHS (docs/art/ATTACK_STANDARD.md 4.6; art/brute2_moves.ts gdSwing): the hero thrown a fifth further at
+## each step; held and kicked as at 1. 1 is the one drawn into the game until the owner picks; the check sets it to read the others.
+static var SWING_STRENGTH := 1
+const SWING_THROW := [0.6, 0.72, 0.87]
 ## (the last of them landed, for the checks: which blow, how long held, how hard kicked, how far knocked, tiles)
 static var last_force := {}
 static var force_n := 0
@@ -45,7 +49,9 @@ static func forceful(m) -> bool:
 
 ## One of his blows has landed on the hero: held, the screen kicked, the hero knocked `way` (FORCE).
 static func landed(m, hero, blow: String, way: Vector2) -> void:
-	var F: Dictionary = FORCE[blow]
+	var F: Dictionary = FORCE[blow].duplicate()
+	if blow == "swing":
+		F["throw"] = SWING_THROW[clampi(SWING_STRENGTH, 1, 3) - 1]
 	hero.kick(float(F["kick"]))
 	if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
 		m.mgr.fx.hold_for(float(F["hold"]))
