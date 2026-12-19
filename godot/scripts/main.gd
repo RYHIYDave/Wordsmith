@@ -5030,6 +5030,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FAST_DOORS's proof: every ask of shut_in answered both ways across floors 3, 4, 5 and 16: --only=shutsame, check_floor_cost.gd)
+	if _arg("only") == "shutsame":
+		await preload("res://scripts/check_floor_cost.gd").new().shutsame(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "smooth":
 		await preload("res://scripts/check_glows.gd").new().smooth(self, hero, dir)
 		get_tree().quit()

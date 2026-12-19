@@ -200,3 +200,53 @@ func _shots(dir: String) -> void:
 			h.world = next
 	h.unhurt = false
 	print("COST SHOTS DONE")
+
+
+## SHUT_SAME (--only=shutsame): FAST_DOORS's proof kept as a check. Floors 3, 4 and 5 and floor 16 (no doors), one after another in
+## one run (WS_SHUTSAME for others), the hero walked toward each room's middle in turn for 600 frames on each; every ask of
+## monsters.gd shut_in answered both ways side by side (the switch's way answered). Its last line: "SHUTSAME: <calls> calls, <n>
+## different", wanted 0. Written to <shots>/shutsame.txt.
+func shutsame(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	h.unhurt = true
+	var Mons := preload("res://scripts/monsters.gd")
+	Mons.shut_same = true
+	Mons.shut_same_calls = 0
+	Mons.shut_same_diff = 0
+	Mons.shut_same_yes = 0
+	var places: Array = ["floor3", "floor4", "floor5", "floor16"]
+	if OS.has_environment("WS_SHUTSAME"):
+		places = Array(OS.get_environment("WS_SHUTSAME").split(" ", false))
+	for place in places:
+		var c0: int = Mons.shut_same_calls
+		var d0: int = Mons.shut_same_diff
+		var y0: int = Mons.shut_same_yes
+		M.go_to(place, "start")
+		var route: Array = []
+		for r in (M.map.rooms if M.map != null else []):
+			route.append(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
+		if route.is_empty():
+			route.append(h.world + Vector2(6.0, 0.0))
+		var k := 0
+		for f in 600:
+			await M.get_tree().process_frame
+			var target: Vector2 = route[k % route.size()]
+			var way: Vector2 = target - h.world
+			if way.length() < 0.6:
+				k += 1
+				continue
+			var next: Vector2 = h.world + way.normalized() * minf(way.length(), h.SPEED / 30.0)
+			if M.map != null and not M.map.walkable(floori(next.x), floori(next.y)):
+				next = M._free_near(next)
+			h.world = next
+		_put("SHUTSAME %s: %d calls, %d shut in, %d different, %d doors" % [place, Mons.shut_same_calls - c0, Mons.shut_same_yes - y0,
+			Mons.shut_same_diff - d0, M.map.doors.size() if M.map != null else 0])
+	Mons.shut_same = false
+	h.unhurt = false
+	var last := "SHUTSAME: %d calls, %d different" % [Mons.shut_same_calls, Mons.shut_same_diff]
+	lines.append(last)
+	print(last)
+	var f := FileAccess.open(dir + "/shutsame.txt", FileAccess.WRITE)
+	f.store_string("\n".join(lines) + "\n")
+	f.close()
