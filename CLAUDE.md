@@ -60,7 +60,9 @@ directs and playtests, and Claude writes and tests everything.
   3. The body first, bare, every effect off (no glow, smear, flash, dust, hold or kick): `node
      tools/force_card.mjs --body <force.json>` must say PASS before an effect is drawn or a seam is mended. The
      script does the arithmetic from the figure's points, frame by frame. Nobody's opinion counts as force.
-  4. New work clears its bar by a notch (15%). It never sits on it.
+  4. New work clears its bar by a notch (15%). It never sits on it. The bars are the five strongest blows' own
+     numbers, measured from their sculpts (`docs/art/measure/cards/`), and `node tools/force_card.mjs --selftest`
+     proves each time that those five pass and that the swing he turned down fails.
   5. The effects and the game's answer (the hold, the kick, the throw, the flash) come second and have bars of
      their own. They go on top of a motion that already hits; they never carry one that does not.
   6. A fix for clipping or anything else never makes a move smaller.
