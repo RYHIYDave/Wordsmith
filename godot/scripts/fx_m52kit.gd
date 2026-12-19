@@ -270,6 +270,13 @@ func _per60(p: float) -> bool:
 	return randf() < p * 60.0 * _frame_dt
 
 
+## As _per60, for a chance high enough that a slower frame owes more than one: how many this frame (at 60, 0 or 1 by the same draw).
+func _n60(p: float) -> int:
+	var k := p * 60.0 * _frame_dt
+	var whole := floori(k)
+	return whole + (1 if randf() < k - whole else 0)
+
+
 func update(dt: float) -> void:
 	t += dt
 	_frame_dt = dt
