@@ -373,6 +373,32 @@ def faces(folder, sides=(0, 2), first=1, last=25):
     return out
 
 
+def hands(folder, frames=(6, 8, 11, 16, 23, 24, 25)):
+    """HIS HANDS ON THE HAFT (the main chat's fault C, 19 Dec 2026): frames 6, 8, 11, 16, 23, 24 and 25 from each of his four sides,
+    one sheet a side, cut round his two fists at four times the game's size (twice the sheet's), bare, a frame number only."""
+    meta = json.load(open(os.path.join(folder, "meta.json")))
+    out = []
+    R = 52
+    for v in range(4):
+        cw = 2 * R * 2
+        c = Image.new("RGBA", (len(frames) * (cw + 6) + 6, 40 + cw), BG)
+        d = ImageDraw.Draw(c)
+        d.text((8, 8), "%s: his hands, %s, bare, 4x the game" % (TITLE, SIDES[v]), font=FONT, fill=(255, 236, 200))
+        for k, i in enumerate(frames):
+            (rx, ry), (lx, ly) = meta["fists"][v][i]
+            mx, my = int(round((rx + lx) / 2)), int(round((ry + ly) / 2))
+            cell = Image.new("RGBA", (2 * R, 2 * R), (58, 55, 68, 255))
+            cell.alpha_composite(img(folder, v, i).crop((mx - R, my - R, mx + R, my + R)))
+            c.alpha_composite(cell.resize((cw, cw), Image.NEAREST), (6 + k * (cw + 6), 34))
+            d.text((10 + k * (cw + 6), 36), str(i), font=FONT, fill=(255, 236, 120))
+        name = "hands_side%d.png" % v
+        c.save(os.path.join(OUT, name))
+        out.append(name)
+    return out
+
+
+if "--hands" in sys.argv:
+    print("hands", hands(sys.argv[sys.argv.index("--hands") + 1]))
 if "--faces" in sys.argv:
     print("faces", faces(sys.argv[sys.argv.index("--faces") + 1]))
 if "--sheets" in sys.argv:

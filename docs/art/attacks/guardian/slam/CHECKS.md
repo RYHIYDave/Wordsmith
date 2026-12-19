@@ -9,24 +9,24 @@ class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figu
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 23 (the frame the strike sets off from); CONTACT is frame 25; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               2.33  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               1.72  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS               11.5  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
-  PASS               2.42  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
-  PASS               1.77  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS               2.33  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               1.48  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
   PASS               0.49  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
-  PASS               0.06  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS               0.03  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  5  >= 5     buried: frames the weapon stays where it landed (within a tenth of its height) [standard]
-  PASS               0.33  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS               0.34  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                  9  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
-  told, not judged: at TOP the weapon is 1.13 of its height behind his chest (away from the target); it is held at TOP 12 frames; in the strike the chest goes 0.48 toward the target; the wind-up is 23 frames
+  told, not judged: at TOP the weapon is 0.92 of its height behind his chest (away from the target); it is held at TOP 12 frames; in the strike the chest goes 0.48 toward the target; the wind-up is 23 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               2.56  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.37  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               2.02  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                  5  >= 5     the screen's kick [game]
@@ -88,6 +88,32 @@ in the same view: each effect's own pixels are those that change when it alone i
 the burst: the cracks, the shock ring and its plume, the flash, the dust and the chips where it lands); the widest span across them.
 The game's answer from the game's check log (`game.json`): held 0.1 s, kicked 5, thrown 12 game px, the hero flashes 0.12 s.
 
+## His hands on the haft (fault C, the main chat's look of 37a86b07, 19 Dec 2026)
+
+The fault: his left hand held nothing (it hung off the haft, where his arm could not bring it), and his right fist was asked
+beyond his reach (asked at 94 up, his arm holding it at 77): the club was drawn from where his fist was asked, not where it was.
+
+The cure: every fist asked within his reach. The club gripped 11.5 from its end (was 9 at the lift), so that his left fist sits
+on the haft 3.5 above its end; both fists on his middle line above and behind the crown of his head at TOP (right fist asked
+at 68.5 to 71 up, 19.5 to 22.3 back: where his arm can hold it), his left elbow up and wide (`elbowL`); his left hand brought up
+his left side, coming to the haft by degrees (frames 5 to 10), so it never crosses his face; the strike's
+first frame (24) given its own left elbow (`elbowL` (-0.04, 0.82, -0.57)), so his left wrist cocks 28 degrees there (a real
+wrist's 35 + 1 at most; it was 57); the heave re-keyed so nothing after the hit is faster than the live slam's (0.34).
+
+Proved: `tests/guardian_grip.test.ts` (new; every Guardian clip that holds the club in both hands, every frame with twoHand at
+0.99 or more, the contact and buried frames among them): the left fist within 0.5 of where it is asked, within 0.5 of the haft's
+line, its middle 3.3 or more above the haft's end; the slam's right fist within 1.0 of where it is asked through the lift and the
+hold (frames 1 to 23), within 4.4 anywhere. The bar is the brute's and the chieftain's own (in the test's header):
+
+| | two-handed frames | left fist short of its place | off the haft's line | above the haft's end | right fist short |
+|---|---|---|---|---|---|
+| the brute's attack | 30 of 94 | 0.38 | 0.33 | 3.32 | 4.41 |
+| the chieftain's attack | 22 of 43 | 0.00 | 0.05 | 3.32 | 3.53 |
+| the Guardian's slam, now | 20 of 35 (11 to 30) | 0.00 | 0.03 | 3.50 | 0.0 in 1 to 24; 1.19 at most (buried, 26 to 30) |
+
+11 of 11 pass. Looked at: `hands_side0.png` to `hands_side3.png` (frames 6, 8, 11, 16, 23, 24, 25 from all four sides, 4x the
+game): both fists on the haft from 11 on, from every side; his right hand alone on it at 6 and 8 (the left coming up his side).
+
 ## His face (the second checker's FAIL of the slam of bbe99dd95, and the main chat's look, 19 Dec 2026)
 
 The fault: from both front sides his arms hid his face through the lift and the hold (his head thrown back to look up at the club,
@@ -116,17 +142,25 @@ clear from both front sides from frame 1 to 23; his arms above and behind his he
 Not done (noted by the main chat, not a fault): his right hand's roll about the forearm (the checker's +142 to +147 at frames 3 to
 6) is not steered with `elbowR`; the turn test passes (58 at most).
 
-| | today's live slam | at bbe99dd95 | now |
+What this section says of where his fists were asked (94 up, 16 to 17 back) and of the club's tilt at TOP is of 37a86b07; the hands'
+mend above re-asked them within his reach, and the tool's count below is of this commit.
+
+The sizes, against today's live slam only (the main chat's ruling after 37a86b07: the numbers of bbe99dd95 and 37a86b07 no longer
+bind; the BOSS bars with the notch, and none smaller than today's):
+
+| | today's live slam | now | |
 |---|---|---|---|
-| the strike's path | 2.05 | 2.30 | 2.42 |
-| its fastest step | 0.86 | 1.69 | 1.77 |
-| the body | 0.34 | 0.45 | 0.49 |
-| the wind-up's path | 1.6 | 2.03 | 2.33 |
-| buried, frames | 4 | 5 | 5 |
-| after the hit, of the strike's fastest | 0.34 | 0.34 | 0.33 |
-| the strike, frames | 3 | 2 | 2 |
-| smear / burst, game px | 0 / 0 | 120.2 / 99.0 | 125.2 / 99.0 |
-| his longest leg (of 24.5) | | 21.0 | 23.9 (frame 23) |
+| the strike's path | 2.05 | 2.33 | not smaller |
+| its fastest step | 0.86 | 1.48 | not smaller |
+| the body | 0.34 | 0.49 | not smaller |
+| the wind-up's path | 1.6 | 1.72 | not smaller |
+| buried, frames | 4 | 5 | not smaller |
+| held short of the top | 0 | 0 | the same |
+| after the hit, of the strike's fastest (less is calmer) | 0.34 | 0.34 (0.335) | not more |
+| smear / burst, of his height | 0 / 0 | 2.37 / 2.02 (116.3 / 99.0 game px) | not smaller |
+| hold / kick / thrown | 0 / 5 / 0 | 0.1 / 5 / 12 | not smaller |
+| the strike, frames | 3 | 2 | a timing, left out of `replaces` |
+| his longest leg (of 24.5) | | 23.9 (frame 23) | |
 
 ## The three mends of the main chat's ruling 4 (19 Dec 2026), its sizes kept
 
@@ -148,13 +182,16 @@ Not done (noted by the main chat, not a fault): his right hand's roll about the 
 
 ## Every other rule, on this commit's bake
 
-- `tests/brute2.test.ts`: 145 of 146; the slam's own tests all pass (his wrist turns the club no more than 60 degrees a frame); the
-  one failure is the swing's (its CHECKS.md).
-- `tests/guardian_legs.test.ts` (new, the main chat's facts 3 and 4: every Guardian clip, every frame; no leg longer than 24.5 from
-  hip to ankle; no toe lower than it stands on a flat foot): 16 pass. 4 marked todo, not mended, the lists nobody handed back: his
-  walk (toes under on frames 0, 5, 6 and 11, by up to 5.1: the shared walkPose); the charge, parked (its wind-up's toes under on
-  frames 6 to 27, up to 9.6; its run's on 0, 1, 3, 4, up to 6.6; its stop's leg 34.2 long at frame 3).
-- The game's check (`--only=guardian2`): 15 checks, 0 wrong; the slam lands on frame 25 (his 25 to 26); FORCE slam held 0.1 s,
-  kicked 5, knocked 12 game px (he went 9.3, as far as the floor let him).
-- The clipping look (`tools/guardian_clipping.ts`, the slam's frames 16 to 30 from each side, by eye): no piece through another.
-- The films: `strip_bare.png`, `bare.gif`, `full.gif` (shot in the game, the switch on, film frame 76 the hit), `beside_measure.gif`.
+- `tests/brute2.test.ts`: 145 of 146; the slam's own tests all pass (his wrist turns the club no more than 60 degrees a frame, the
+  most 58 at frame 34; his wrists cock and snap no further than a real wrist, the left at frame 24 now 28 of 36); the one failure
+  is the swing's (its CHECKS.md; the swing is the main chat's to re-pose and is not touched here).
+- `tests/guardian_grip.test.ts`: 11 of 11 (above).
+- `tests/guardian_legs.test.ts`: 16 pass, 4 todo (his walk; the charge, parked, its wind-up, run and stop). The slam: longest leg
+  23.93 of 24.5 (frame 23), toes under the floor on 0 frames.
+- `tests/guardian_swing_port.test.ts` (run from the repository's root): 3 of 3.
+- His face, `tools/guardian_head_clear.ts attack 1 1-23`: covered on 0 frames from the front-right, 0 from the front-left.
+- The game's check (`--only=guardian2`): 15 checks, 0 wrong; the slam lands on frame 25 (his 25 to 26), film frame 99; FORCE slam
+  held 0.1 s, kicked 5, knocked 12 game px (he went 10.9, as far as the floor let him).
+- The clipping crops (`tools/guardian_clipping.ts`) were remade on this bake (380); not looked at again for this mend.
+- The films: `strip_bare.png`, `bare.gif`, `full.gif` (shot in the game, the switch on, film frame 99 the hit), `beside_measure.gif`;
+  `face_side0.png`, `face_side2.png` and their game-size sheets; `hands_side0.png` to `hands_side3.png`.

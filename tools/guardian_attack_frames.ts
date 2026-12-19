@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { BR_BARE, brPainted } from '../src/art/brute2_art';
 import { GD_CLIPS, GD_STRENGTH, gdSwing, poseAt } from '../src/art/brute2_moves';
 import { BR_SIDES } from '../src/art/brute2_art';
-import { sculptBrute } from '../src/art/brute2_sculpt';
+import { jointsOf, sculptBrute } from '../src/art/brute2_sculpt';
 import { encodePng } from './png.mjs';
 
 const list = process.argv[2];
@@ -22,14 +22,20 @@ for (let v = 0; v < 4; v++) for (let i = 0; i < n; i++) {
   fs.writeFileSync(`${dir}/s${v}_${String(i).padStart(2, '0')}.png`, encodePng(px.w, px.h, Buffer.from(px.d.buffer)));
 }
 // (where the middle of his eyes is drawn, each frame and side: for the sheets of his face)
+// (and where each fist is drawn: for the sheets of his hands)
 const eyes: number[][][] = [];
+const fists: number[][][][] = [];
 for (let v = 0; v < 4; v++) {
   eyes.push([]);
+  fists.push([]);
   for (let i = 0; i < n; i++) {
-    const d = sculptBrute('front', poseAt(c, (c.loop ? (i / c.fps) % c.long : Math.min(c.long, i / c.fps))), 45 + BR_SIDES[v].turn);
+    const q = poseAt(c, c.loop ? (i / c.fps) % c.long : Math.min(c.long, i / c.fps));
+    const d = sculptBrute('front', q, 45 + BR_SIDES[v].turn);
     const e = d.eyes.map((x) => d.at(x));
     eyes[v].push([(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2]);
+    const J = jointsOf(q);
+    fists[v].push([d.at(J.arm[-1].fist), d.at(J.arm[1].fist)]);
   }
 }
-fs.writeFileSync(`${dir}/meta.json`, JSON.stringify({ list, frames: n, fps: c.fps, strength: GD_STRENGTH.k, bare: BR_BARE.on, canvas: [380, 330], floor: [190, 230], eyes }));
+fs.writeFileSync(`${dir}/meta.json`, JSON.stringify({ list, frames: n, fps: c.fps, strength: GD_STRENGTH.k, bare: BR_BARE.on, canvas: [380, 330], floor: [190, 230], eyes, fists }));
 console.log(list, n, 'frames, strength', GD_STRENGTH.k, BR_BARE.on ? 'bare' : 'full');
