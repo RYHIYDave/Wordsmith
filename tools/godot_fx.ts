@@ -1207,6 +1207,8 @@ const sheets: { h: number; set: string; at: { i: number; x: number; y: number }[
 const sets: Record<string, number[]> = {};
 for (const set of setNames) {
   const order = pics.map((_, i) => i).filter((i) => picSet[i] === set).sort((a, b) => pics[b].h - pics[a].h || pics[b].w - pics[a].w);
+  // (a full sheet as tall as its lowest picture's foot: it was the next row's top, one dot more, and fx-qn-0 came out 4097 tall)
+  const bottom = (c: { at: { i: number; y: number }[] }) => Math.max(0, ...c.at.map((q) => q.y + pics[q.i].h));
   let cur = { h: 0, set, at: [] as { i: number; x: number; y: number }[] };
   let cx = 0;
   let cy = 0;
@@ -1215,7 +1217,7 @@ for (const set of setNames) {
   for (const i of order) {
     const p = pics[i];
     if (cx + p.w > SHEET_W) { cx = 0; cy += rowH + 1; rowH = 0; }
-    if (cy + p.h > SHEET_MAX) { cur.h = cy; sets[set].push(sheets.length); sheets.push(cur); cur = { h: 0, set, at: [] }; cx = 0; cy = 0; rowH = 0; }
+    if (cy + p.h > SHEET_MAX) { cur.h = bottom(cur); sets[set].push(sheets.length); sheets.push(cur); cur = { h: 0, set, at: [] }; cx = 0; cy = 0; rowH = 0; }
     cur.at.push({ i, x: cx, y: cy });
     placed[i] = [sheets.length, cx, cy, p.w, p.h, p.ox, p.oy];
     cx += p.w + 1;
