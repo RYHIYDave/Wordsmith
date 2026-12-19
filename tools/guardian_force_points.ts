@@ -95,7 +95,9 @@ function fxSpan(list: string, kind: string, n: number): { size: number; frame: n
 function live(move: string): Record<string, number> {
   const out = execFileSync('node', ['tools/force_card.mjs', '--numbers', `docs/art/attacks/guardian/${move}/live_force.json`], { encoding: 'utf8' });
   const n = JSON.parse(out.trim().split('\n').pop() as string);
-  const keep = ['windupPath', 'strikePath', 'strikePeak', 'bodyRange', 'followPath', 'buried', 'holdShort', 'afterCalm', 'smear', 'burst', 'hold', 'kick', 'thrownPx'];
+  // (the swing: its carry after the hit left out too, by the main chat's ruling 2 of 19 Dec 2026: the live swing's 1.19 is one
+  // strike-speed step after a hit frame laid in the middle of its arc; docs/art/attacks/guardian/swing/main_chat/README.md)
+  const keep = ['windupPath', 'strikePath', 'strikePeak', 'bodyRange', ...(move === 'swing' ? [] : ['followPath']), 'buried', 'holdShort', 'afterCalm', 'smear', 'burst', 'hold', 'kick', 'thrownPx'];
   return Object.fromEntries(keep.filter((k) => typeof n[k] === 'number').map((k) => [k, n[k]]));
 }
 
@@ -139,6 +141,14 @@ if (which.includes('swing')) {
     const c = gdSwing(k);
     const hit = 18;
     const { W, C, target } = points(c, hit);
+    // (the true carry: the weapon's path from CONTACT to its slowest frame before it turns back)
+    const step = (i: number): number => Math.hypot(W[i + 1][0] - W[i][0], W[i + 1][1] - W[i][1]);
+    let slow = hit + 1;
+    for (let i = hit + 1; i < c.frames - 1 && i <= hit + 8; i++) if (step(i) < step(slow)) slow = i;
+    // (its slowest step is from frame `slow` to the next: the carry runs to that next frame, where it is slowest)
+    let path = 0;
+    for (let i = hit; i <= slow; i++) path += step(i);
+    const carry = { at: slow + 1, v: r2(path / H) };
     const sm = fxSpan('swing', 'smear', c.frames);
     const bu = fxSpan('swing', 'burst', c.frames);
     const g = k === 1 ? GAME : GAME.strengths[String(k)];
@@ -146,7 +156,13 @@ if (which.includes('swing')) {
       move: `the Guardian (the red troll, redrawn), his swing, strength ${k}`,
       ...base('swing', hit, 'through', c, W, C, target),
       fx: { smear: sm.size, burst: bu.size, hold: g.hold, kick: g.kick, thrown: g.thrown, flash: g.flash },
-      notes: { fx: `smear on frame ${sm.frame}, burst on frame ${bu.frame}; the game's: ${GAME.from}`, H: 'see the script\'s head', target: `a hero ${STRUCK} game px tall dead ahead at the club's reach at the hit` },
+      notes: {
+        fx: `smear on frame ${sm.frame}, burst on frame ${bu.frame}; the game's: ${GAME.from}`,
+        H: 'see the script\'s head',
+        target: `a hero ${STRUCK} game px tall dead ahead at the club's reach at the hit`,
+        replaces: "the live swing's numbers (live_force.json, --numbers): its sizes, holdShort and afterCalm. Left out by the main chat's rulings 1 and 2 of 19 Dec 2026 (main_chat/README.md): the strike's frame count, the reach, and the carry after the hit (followPath: the live swing's 1.19 is one strike-speed step after a hit frame laid in the middle of its arc; this swing lands at the end of its strike and is calm after)",
+        carry: `the tool's count of the carry (followPath) runs on into the walk back on this swing (the main chat's fact 8); the true carry, to its slowest frame (${carry.at}): ${carry.v} of his height (the bar 0.59)`,
+      },
     };
     fs.writeFileSync(`docs/art/attacks/guardian/swing/force_${k}.json`, JSON.stringify(a, null, 1));
   }

@@ -25,6 +25,7 @@ import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
 import { BR_STAND, CHIEF_K, GUARD_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
+import { guardSwingKeys } from './guardian_swing_keys';
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 const lerp3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
@@ -599,6 +600,13 @@ function retimed(keys: readonly Key[], from: readonly number[], to: readonly num
 /** HIS SLAM (the game's `attack`, 35 frames at 30 a second, landing at 0.85 s: monster_moves.gd "guardian" slam): the brutes' leader's
  *  woodsman's overhead blow, at his own moments: up in both hands, cocked back over his head with a roar, held (the warning), brought
  *  over and down, its head driven into the floor dead ahead of him; heaved out and laid back on his shoulder by 1.15 s. */
+/** A foot rocked onto its toes by `toe` (0 to 1, 50 degrees at 1): its ankle raised and moved forward so that its toes stay where they
+ *  stood with the foot flat and its ankle at `a0` (the main chat's `onToes`, 19 Dec 2026: else the toes go under the floor). */
+const onToes = (a0: V3, toe: number): V3 => {
+  const p = toe * 50 * (Math.PI / 180);
+  return [a0[0] + 15.04 * (1 - Math.cos(p)) + 0.2 * Math.sin(p), a0[1], 3.8 + 15.04 * Math.sin(p) + 0.2 * Math.cos(p)];
+};
+const toes = (t: number): Partial<BrPose> => ({ toeL: t, toeR: t, footL: onToes(BR_STAND.footL, t), footR: onToes(BR_STAND.footR, t) });
 export const GD_SLAM_CLIP: BrClip = {
   long: 34 / 30,
   frames: 35,
@@ -614,45 +622,34 @@ export const GD_SLAM_CLIP: BrClip = {
   // his shoulder)
   keys: [
     { t: 0, p: {} },
-    // (hoisted up before him, both hands going to the haft)
-    { t: 0.1, p: { twist: -6, lean: 10, handR: [18, -16, 58], club: norm([0.55, -0.1, 0.83]), twoHand: 0.6, grip: 9, handL: [14, -6, 46], headUp: 18, jaw: 0.3 } },
+    // (the club's head tipped off his shoulder out at his right side, wide of his head from behind)
+    { t: 1 / 30, p: { handR: [17, -23, 53], club: norm([-0.55, -0.75, 0.35]) } },
+    // (hoisted up at his right side, both hands going to the haft, its head wide of his face)
+    { t: 0.1, p: { twist: -6, lean: 10, handR: [16, -30, 54], club: norm([0.3, -0.8, 0.5]), twoHand: 0.6, grip: 9, handL: [14, -6, 46], headUp: 18, jaw: 0.3 } },
     { t: 0.2, p: { twist: 0, lean: 2, hip: [-1, 0, 2], handR: [12, -14, 80], club: norm([0.25, 0, 0.97]), twoHand: 1, grip: 5, headUp: 28, jaw: 0.6 } },
     // (over his head and cocked back behind it, up on his toes)
-    { t: 0.3, p: { lean: -14, hip: [-2, 0, 5], toeL: 0.4, toeR: 0.4, handR: [2, -14, 90], club: norm([-0.15, 0.06, 0.99]), grip: 2, headUp: 38, jaw: 0.9, fist: 1 } },
-    { t: 0.37, p: { lean: -26, hip: [-3, 0, 7], toeL: 0.6, toeR: 0.6, handR: [-7, -14, 92], club: norm([-0.28, 0.08, 0.96]), grip: 1, headUp: 44, jaw: 1 } },
+    { t: 0.3, p: { lean: -14, hip: [-2, 0, 5], ...toes(0.4), handR: [2, -14, 90], club: norm([-0.15, 0.06, 0.99]), grip: 2, headUp: 38, jaw: 0.9, fist: 1 } },
+    { t: 0.37, p: { lean: -26, hip: [-3, 0, 7], ...toes(0.6), handR: [-7, -14, 92], club: norm([-0.28, 0.08, 0.96]), grip: 1, headUp: 44, jaw: 1 } },
     // (HELD, straining: he trembles, the club cocked behind his head)
     { t: 0.52, p: { lean: -27, headUp: 45, hip: [-3.3, 0, 7.4], handR: [-7.6, -14.4, 92.6] } },
     { t: 0.6, p: { lean: -26, headUp: 43, hip: [-3, 0, 6.8], handR: [-7, -13.6, 91.8] } },
     { t: 0.68, p: { lean: -27.5, headUp: 44, jaw: 0.9, hip: [-3.4, 0, 7.2], handR: [-7.8, -14, 92.5] } },
-    { t: 0.767, p: { lean: -28, headUp: 44, jaw: 1, hip: [-3.5, 0, 7.2], handR: [-8, -14, 92.5], club: norm([-0.3, 0.08, 0.95]), toeL: 0.5, toeR: 0.5 } },
+    { t: 0.767, p: { lean: -28, headUp: 44, jaw: 1, hip: [-3.5, 0, 7.2], handR: [-8, -14, 92.5], club: norm([-0.3, 0.08, 0.95]), ...toes(0.5) } },
     // STRIKE: two frames. Over his head ...
-    { t: 0.8, e: 'lin', p: { lean: 8, headUp: 20, hip: [0.5, 0, 0], toeL: 0, toeR: 0, grip: 4, handR: [17.5, -16, 80], club: norm([0.06, -0.29, 0.95]) } },
+    { t: 0.8, e: 'lin', p: { lean: 8, headUp: 20, hip: [0.5, 0, 0], ...toes(0), grip: 4, handR: [17.5, -16, 80], club: norm([0.06, -0.29, 0.95]) } },
     // ... and its head driven onto the floor dead ahead of him, his weight down into his knees, his head up on what he struck
     { t: GD_SLAM, e: 'lin', p: { hip: [4, 0, -12], lean: 38, headUp: 22, jaw: 1, grip: 7, handR: [33, -1, 25], club: norm([0.975, 0, -0.2]) } },
     // (BURIED, held: it lies crushed into the stone; he leans his weight on it, glaring)
     { t: 0.9, e: 'out', p: { hip: [4, 0, -12.6], lean: 39, headUp: 26, handR: [32.6, -1, 23.4] } },
     { t: 0.967, p: { hip: [4, 0, -12.8], lean: 39.5, headUp: 28, jaw: 0.9, handR: [32.4, -1, 23.2] } },
     { t: 1.0, p: { hip: [3.8, 0, -12.6], lean: 39, headUp: 27, jaw: 1, handR: [32.5, -1, 23.4] } },
-    // (HEAVED free: wrenched up out of the stone over three frames, swung up and back onto his shoulder)
-    { t: 1.033, p: { hip: [3.4, 0, -11], lean: 36, headUp: 20, jaw: 0.8, handR: [31, -3, 31], club: norm([0.75, -0.05, 0.5]), twoHand: 0.8, handL: [20, 6, 22] } },
-    { t: 1.067, p: { hip: [2.4, 0, -8], lean: 30, headUp: 16, jaw: 0.6, handR: [25, -9, 42], club: norm([0.45, -0.1, 0.88]), twoHand: 0.5, handL: [16, 10, 24] } },
-    { t: 1.1, p: { hip: [1, 0, -3.5], lean: 22, twoHand: 0, grip: GRIP0, handR: [18, -18, 52], club: norm([-0.25, -0.15, 0.95]), handL: [8, 19, -5], fist: 0.4, jaw: 0.2, headUp: 14 } },
+    // (HEAVED free: wrenched up out of the stone over three frames and swung up at his right side, wide of his head, back onto his
+    // shoulder)
+    { t: 1.033, p: { hip: [3.4, 0, -11], lean: 36, headUp: 20, jaw: 0.8, handR: [30, -12, 30], club: norm([0.7, -0.45, 0.45]), twoHand: 0.4, handL: [20, 6, 22] } },
+    { t: 1.067, p: { hip: [2.4, 0, -8], lean: 30, headUp: 16, jaw: 0.6, handR: [22, -24, 40], club: norm([0.2, -0.75, 0.6]), twoHand: 0, handL: [14, 14, 16] } },
+    { t: 1.1, p: { hip: [1, 0, -3.5], lean: 22, twoHand: 0, grip: GRIP0, handR: [16, -26, 50], club: norm([-0.5, -0.7, 0.45]), handL: [8, 19, -5], fist: 0.4, jaw: 0.2, headUp: 14 } },
     { t: 34 / 30, p: { hip: [0, 0, 0], lean: 18, twoHand: 0, grip: GRIP0, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headUp: 14 } },
   ],
-};
-/** HIS SWING (the game's `swing`, 35 frames, struck at 0.6 s): the green troll's first swing of his rampage, a hammer-thrower's
- *  turn flat across his front at what stands dead ahead (wind-up cocked behind his right shoulder, held; two frames of the strike;
- *  round to his left), then the club swung up over him and laid back on his shoulder, his left foot stepped back under him. */
-/** THE RED TROLL'S COIL (his swing's lift and wind-up; the attack standard of 19 Dec 2026, docs/art/ATTACK_STANDARD.md): a
- *  woodcutter's wind-up, the club taken up and back over his right shoulder until it is laid out behind him, high, held at the very
- *  end of its haft; his hips and shoulders turned away from what he strikes, his weight sat back onto his back (right) foot, his
- *  trunk arched back: one bow from his back foot to the club's head. Its head clear of him from every side (far behind him, high). */
-export const GD_COIL: Record<number, Partial<BrPose>> = {
-  0.16: { handR: [2, -30, 62], club: norm([-0.55, -0.25, 0.8]), twist: -30, hipTwist: -12, hip: [-4, -2, 0.5], lean: 8, grip: 4 },
-  0.42: { handR: [-34, -11, 73], club: norm([-0.8, -0.1, 1]), twist: -68, hipTwist: -34, hip: [-12.4, -6.6, 2.8], lean: -12, roll: -6, grip: 1 },
-  0.53: { handR: [-36, -12, 74], club: norm([-0.8, -0.1, 1]), twist: -72, hipTwist: -36, hip: [-13, -7, 3], lean: -14, roll: -7, grip: 1 },
-  // (THE BARE TEST: the whole trunk driving through, his weight thrown from the back foot onto the front, a deep lunge)
-  0.6: { hip: [7, 0.5, -7.5], lean: 30, twist: 42, hipTwist: 24 },
 };
 /** THE RED TROLL'S DEATH, his club let go and lying behind his feet on his own line (the dispatcher's look of 18 Dec: dropped
  *  behind his back-right, from toward you facing left it showed sticking up from behind his fallen body; out to his right it lay
@@ -692,44 +689,15 @@ export const GD_DIE: BrClip = {
     .concat([{ t: 1.0, e: 'out', p: { fall: 80 } }, { t: 1.03, e: 'in', p: { fall: 85 } }] as Key[])
     .sort((x, y) => x.t - y.t),
 };
-export const GD_SWING: BrClip = {
-  long: 34 / 30,
-  frames: 35,
-  fps: 30,
-  holds: [[0.42, 0.53]],
-  strikes: [[0.53, 0.6]],
-  guard: true,
-  keys: [
-    // (his wind-up coiled OUT TO HIS RIGHT, the club held wide of him at his shoulder's height, its head clear of the spiked plate
-    // and his fist clear of his head; GD_COIL. Laid in time order below)
-    ...BR_RAMPAGE.keys.filter((k) => k.t < 0.72 - 1e-9).map((k) => (GD_COIL[k.t] ? { ...k, p: { ...k.p, ...GD_COIL[k.t] } } : k)),
-    // (halfway up: the club going back over his shoulder, his trunk turning away, his weight going back)
-    { t: 0.3, p: { handR: [-20, -18, 69], club: norm([-0.78, -0.2, 0.9]), twist: -52, hipTwist: -25, hip: [-8.5, -4, 2], lean: -3, roll: -4, grip: 2, headUp: 18, jaw: 0.4 } },
-    // (FORCE: held at the top, fully wound, straining: the club trembles in his fists and his shoulders shake)
-    { t: 0.45, p: { handR: [-35, -11.4, 74.6], headUp: 20, jaw: 0.6 } },
-    { t: 0.48, p: { handR: [-36.4, -12.8, 73.2], headUp: 17, jaw: 0.5 } },
-    { t: 0.51, p: { handR: [-35.4, -11.2, 74.8], headUp: 20, jaw: 0.65 } },
-    // (the strike's first frame: the club brought over his right shoulder and round, his fist out past his ear)
-    { t: 0.565, p: { handR: [10, -34, 58], club: norm([0.45, -0.55, 0.7]) } },
-    // (THE BARE TEST: a held beat at contact, his weight sunk into the blow, before it carries him round)
-    { t: 0.633, e: 'lin', p: { hip: [7.4, 0.8, -7.8], lean: 31, twist: 46, hipTwist: 26, handR: [19, -9, 32] } },
-    // (FOLLOW-THROUGH: flung on round to his left and up, wrapping over his left shoulder, dragging his shoulders and hips round)
-    { t: 0.7, e: 'out', p: { twist: 66, hipTwist: 34, lean: 24, roll: 7, hip: [5, 2, -5.5], handR: [20, 18, 36], club: norm([0.45, 0.8, 0.4]), headTurn: -16, jaw: 0.7 } },
-    { t: 0.75, p: { twist: 72, hipTwist: 38, lean: 20, roll: 8, hip: [4.5, 2.5, -5], handR: [16, 22, 48], club: norm([0.69, -0.27, 0.68]), headTurn: -14 } },
-    { t: 0.775, p: { club: norm([0.62, -0.42, 0.66]) } },
-    { t: 0.8, p: { twist: 76, hipTwist: 41, lean: 17, roll: 8, hip: [4, 2.5, -4.5], handR: [6, 22, 64], club: norm([-0.17, -0.04, 0.99]), headTurn: -10, jaw: 0.5 } },
-    // (the lift begins at once, his fist out from his jaw before it rises: never on his head)
-    { t: 1 / 30, p: { handR: [17, -26, 52] } },
-    // (RECOVERY: slow; the club laid back over his head from his left shoulder onto his right, his fist before his chin, his trunk
-    // turning back, his left foot set back under him, his weight settling)
-    { t: 0.88, p: { twist: 56, hipTwist: 28, lean: 17, roll: 5, hip: [3, 1.5, -3], handR: [14, 14, 60], club: norm([0.3, -0.26, 0.92]), headTurn: -6, jaw: 0.3, grip: 2.5 } },
-    { t: 0.96, p: { twist: 32, hipTwist: 14, lean: 17, roll: 2, hip: [1.5, 0.5, -2], handR: [14, -22, 54], club: norm([-0.1, -0.97, 0.22]), headTurn: 0, jaw: 0.2, grip: 4, footL: [5, 12.5, 8], toeL: 0.3 } },
-    // (the club taken out at his right side as it goes back, its head wide of his face)
-    { t: 1.0, p: { handR: [13, -25, 52], club: norm([-0.2, -0.93, 0.3]) } },
-    { t: 1.04, p: { twist: 12, hipTwist: 5, lean: 18, roll: 0, hip: [0.5, 0, -1], handR: [15, -18, 54], club: norm([-0.72, -0.55, 0.35]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, grip: 5.5, footL: BR_STAND.footL, toeL: 0 } },
-    { t: 34 / 30, p: { twist: 0, hipTwist: 0, roll: 0, lean: 18, hip: [0, 0, 0], grip: GRIP0, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headTurn: 0, headUp: 14 } },
-  ].map((k) => k as unknown as Key).sort((x, y) => x.t - y.t),
+/** HIS SWING (the game's `swing`, 35 frames, struck on frame 18 at 0.6 s): the main chat's key poses of 19 Dec 2026 (his rear up
+ *  tall on his back leg, the club laid out behind him and held; two frames of stride and round-house onto a hero's chest dead ahead;
+ *  carried on round to his left, level, sinking; swung back low across his front and hoisted onto his shoulder), ported as they are
+ *  in art/guardian_swing_keys.ts; strength 1 is the one baked. */
+const GD_SWING_AT = (k: number): BrClip => {
+  const s = guardSwingKeys(k, BR_STAND);
+  return { long: 34 / 30, frames: 35, fps: 30, holds: s.holds, strikes: s.strikes, guard: true, keys: s.keys };
 };
+export const GD_SWING: BrClip = GD_SWING_AT(1);
 /** HIS RUN (FORCE, the dispatcher's of 19 Dec 2026: “the run leans a quarter to a third of his height, legs pumping wide”): the
  *  green troll's run, flung far further forward over his feet, his strides long and wide, bounding. */
 function guardRun(t: number): BrPose {
@@ -747,43 +715,13 @@ function guardStop(far: number): BrClip {
   const first = (k: Key): Key => (k.t === 0 ? { ...k, p: { ...k.p, handR: [15, -24, 49], club: norm([-0.9, -0.2, 0.3]) } } : k);
   return { ...c, guard: true, keys: c.keys.map(back).map(first).map((k) => ({ ...k, p: Object.fromEntries(Object.entries(k.p).filter(([, v]) => v !== undefined)) as Key['p'] })) };
 }
-/** THE SWING AT THREE STRENGTHS (the dispatcher's of 19 Dec 2026: “so he picks instead of sending back”): 1 is GD_SWING, the one
- *  baked; 2 plainly bigger again, about half as much again in all that shows; 3 as far as it goes without breaking a rule. Only for
- *  the film of the three (not baked): its pictures at `GD_STRENGTH.k`. The same list's length, the blow on the same frame. */
+/** THE SWING AT THREE STRENGTHS (the attack standard 4.6): 1 is GD_SWING, the one baked; 2 and 3 the main chat's keys at those
+ *  strengths, for the films and the cards (not baked): its pictures at `GD_STRENGTH.k`. The same list's length, the blow on the same
+ *  frame. */
 export const GD_STRENGTH = { k: 1 };
-const WIND_T = [0.16, 0.3, 0.42, 0.45, 0.48, 0.51, 0.53];
-const FOLLOW_T = [0.7, 0.75, 0.8];
+const GD_SWINGS: BrClip[] = [GD_SWING, GD_SWING_AT(2), GD_SWING_AT(3)];
 export function gdSwing(k: number): BrClip {
-  if (k <= 1) return GD_SWING;
-  const s = k - 1;
-  const keys = GD_SWING.keys.map((key): Key => {
-    const p = { ...key.p };
-    // (what a key leaves out it takes from the pose it is laid on: the swing at 1 at that moment)
-    const at = poseAt(GD_SWING, key.t);
-    if (WIND_T.includes(key.t) && key.t > 0.2) {
-      // (his arm and the club's haft are already at their full reach at 1 (the club at the very end of its haft, his arm straight):
-      // what grows is his body's turn: hips and shoulders wound further away, his trunk arched further back, his weight sat further
-      // back and up onto the ball of his back foot, more strain)
-      p.twist = (p.twist ?? at.twist) - 12 * s;
-      p.hipTwist = (p.hipTwist ?? at.hipTwist ?? 0) - 6 * s;
-      p.lean = (p.lean ?? at.lean) - 4 * s;
-      p.hip = [(p.hip ?? at.hip)[0] - 2 * s, (p.hip ?? at.hip)[1] - 1 * s, (p.hip ?? at.hip)[2] + 1.5 * s];
-      p.toeR = 0.25 * s;
-      p.headUp = (p.headUp ?? at.headUp) + 6 * s;
-      p.jaw = 1;
-    }
-    if (FOLLOW_T.includes(key.t)) {
-      // (the follow-through drags him further round, nearly spinning him at the most)
-      p.twist = (p.twist ?? at.twist) + 24 * s;
-      p.hipTwist = (p.hipTwist ?? at.hipTwist ?? 0) + 14 * s;
-      p.roll = (p.roll ?? at.roll) + 3 * s;
-      p.hip = [(p.hip ?? at.hip)[0] + 2 * s, (p.hip ?? at.hip)[1] + 2 * s, (p.hip ?? at.hip)[2] - 1.5 * s];
-      if (p.handR) p.handR = [p.handR[0], p.handR[1] + 3 * s, p.handR[2]];
-      p.headTurn = (p.headTurn ?? at.headTurn) - 8 * s;
-    }
-    return { ...key, p };
-  });
-  return { ...GD_SWING, keys };
+  return GD_SWINGS[Math.max(1, Math.min(3, Math.round(k))) - 1];
 }
 export const GD_CLIPS: Record<string, BrClip> = {
   idle: { ...BR_IDLE, frames: 15, fps: 10, guard: true },

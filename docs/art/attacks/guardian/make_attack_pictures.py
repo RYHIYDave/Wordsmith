@@ -31,6 +31,7 @@ TITLE = {"swing": "The Guardian's swing", "slam": "The Guardian's slam"}[MOVE]
 BG = (30, 27, 38, 255)
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
 BOLD = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 20)
+SMALL = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
 SIDES = ["facing you, turned right", "from behind, turned right", "facing you, turned left", "from behind, turned left"]
 FEET = 247  # (the lowest pixel of his feet in his stand, on his canvas: tools/guardian_force_points.ts prints it)
 FLOOR = (190, 230)  # (his floor point on his canvas; the canvas is 2 sheet px a game px)
@@ -256,3 +257,77 @@ if __name__ == "__main__":
         print("three_strengths.gif frames", three(av[av.index("--three") + 1]))
     if "--three-bare" in av:
         print("three_strengths_bare.gif frames", three(av[av.index("--three-bare") + 1], bare=True))
+
+
+def side_sheets(folders):
+    """FOR THE MAIN CHAT'S LOOK (its message of 19 Dec 2026): every frame of each strength from each of his four sides, each side on
+    its own sheet: 35 frames at twice the sheet's size (four times the game's), in rows of seven, nothing drawn over the figure but
+    a small frame number in the corner. `folders`: the bare frames of strengths 1, 2, 3 (tools/guardian_attack_frames.ts)."""
+    out = []
+    for k, folder in enumerate(folders, 1):
+        n = len([f for f in os.listdir(folder) if f.startswith("s0_")])
+        for v in range(4):
+            box = union_box(folder, [v], n)
+            w, h = (box[2] - box[0]) * 2, (box[3] - box[1]) * 2
+            cols = 7
+            rows = (n + cols - 1) // cols
+            c = Image.new("RGBA", (cols * (w + 4) + 4, 30 + rows * (h + 4)), BG)
+            d = ImageDraw.Draw(c)
+            d.text((6, 6), "%s, strength %d, %s, bare, every frame, 2x the sheet (4x the game)" % (TITLE, k, SIDES[v]), font=FONT, fill=(255, 236, 200))
+            for i in range(n):
+                r, q = divmod(i, cols)
+                x0, y0 = 4 + q * (w + 4), 30 + r * (h + 4)
+                cell = Image.new("RGBA", (w, h), (58, 55, 68, 255))
+                cell.alpha_composite(img(folder, v, i).crop(box).resize((w, h), Image.NEAREST))
+                c.alpha_composite(cell, (x0, y0))
+                d.text((x0 + 3, y0 + 2), str(i), font=SMALL, fill=(230, 226, 236))
+            name = "sheet_strength%d_side%d.png" % (k, v)
+            c.save(os.path.join(OUT, name))
+            out.append(name)
+    return out
+
+
+def strengths_bare_game(folders):
+    """The three strengths bare, side by side, at the game's own size (and below at twice it), his four sides in rows, in step."""
+    n = len([f for f in os.listdir(folders[0]) if f.startswith("s0_")])
+    boxes = []
+    for v in range(4):
+        b = [10 ** 9, 10 ** 9, -1, -1]
+        for f in folders:
+            bb = union_box(f, [v], n)
+            b = [min(b[0], bb[0]), min(b[1], bb[1]), max(b[2], bb[2]), max(b[3], bb[3])]
+        boxes.append(b)
+    frames = []
+    for i in range(n + 15):
+        j = min(i, n - 1)
+        cw = [((b[2] - b[0]) // 2, (b[3] - b[1]) // 2) for b in boxes]
+        W = 10 + 3 * (max(c[0] for c in cw) + 10) + 3 * (max(c[0] for c in cw) * 2 + 10)
+        H = 40 + sum(max(c[1], 0) * 2 + 10 for c in cw)
+        c = Image.new("RGBA", (W, H), BG)
+        d = ImageDraw.Draw(c)
+        d.text((10, 8), "%s, bare: strengths 1, 2, 3 at the game's size, then at 2x; frame %d" % (TITLE, j), font=FONT, fill=(255, 236, 200))
+        y = 36
+        for v in range(4):
+            x = 10
+            for k, f in enumerate(folders):
+                im = img(f, v, j).crop(boxes[v])
+                c.alpha_composite(im.resize(cw[v], Image.BOX), (x, y))
+                d.text((x, y), str(k + 1), font=SMALL, fill=(255, 236, 120))
+                x += max(cc[0] for cc in cw) + 10
+            for k, f in enumerate(folders):
+                im = img(f, v, j).crop(boxes[v])
+                c.alpha_composite(im, (x, y))
+                d.text((x, y), str(k + 1), font=SMALL, fill=(255, 236, 120))
+                x += max(cc[0] for cc in cw) * 2 + 10
+            y += cw[v][1] * 2 + 10
+        frames.append(c)
+    save_gif(frames, os.path.join(OUT, "three_strengths_bare_game_size.gif"))
+    return len(frames)
+
+
+if "--sheets" in sys.argv:
+    i = sys.argv.index("--sheets")
+    print("side sheets", side_sheets(sys.argv[i + 1:i + 4]))
+if "--strengths-game" in sys.argv:
+    i = sys.argv.index("--strengths-game")
+    print("three_strengths_bare_game_size.gif frames", strengths_bare_game(sys.argv[i + 1:i + 4]))

@@ -215,7 +215,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
       const h = pr(...(clubHead(poseAt(c, b)) as unknown as [number, number, number]));
       const k = Math.min(0.95, after / held);
       // (the attack standard of 19 Dec 2026: wider across than half as much again as he is tall at 1, a fifth wider at each step)
-      const big = 1.62 * 1.22 ** (K - 1);
+      const big = 1.62 * 1.24 ** (K - 1);
       bigBurst(out, h[0], h[1], 0.15 + k * 0.7, 12 * big, 91);
       if (K >= 2) radial(out, h[0], h[1], 0.15 + k * 0.6, 8 + 6 * K, 20, 34 * big, 95, '#fffaf0');
       if (K >= 3) {
