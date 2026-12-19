@@ -938,6 +938,15 @@ func shut_in(m) -> bool:
 		return true
 	if map == null or map.doors.is_empty() or hero == null:
 		return false
+	# (FAST_DOORS: the same doors asked in the same order, each one's room found once for the floor, not for every call)
+	if fast_doors():
+		for e in _shut_doors():
+			if int(e[0]["want"]) != 0:
+				continue
+			var fr: Dictionary = e[1]
+			if FloorMap.in_room(fr, m.world) and not FloorMap.in_room(fr, hero.world):
+				return true
+		return false
 	for d in map.doors:
 		# (a door that is shut; THE MIX: a lever's gate that is down; a sealed door. Not the boss's gate, nor a locking room's:
 		# when those are down the hero is inside)
@@ -947,6 +956,50 @@ func shut_in(m) -> bool:
 		if FloorMap.in_room(r, m.world) and not FloorMap.in_room(r, hero.world):
 			return true
 	return false
+
+
+## FAST_DOORS (the launch audit: floor 5's frames the slowest of all, 3.3 times the town's). Whether a monster is shut in
+## (shut_in) is asked for every monster many times a frame (by the words' rules on him, melds52_rules.gd and last_words.gd, each
+## asking it of every monster), and each time it went through the floor's doors and, for each shut one, through every room of the
+## floor to find that door's room: on floor 5 (14 doors, 22 rooms, 278 monsters) about 1300 asks a frame at near 30 microseconds
+## each, near forty milliseconds of a frame of eighty; floor 4 the same; a floor with no doors nothing. With it on, the doors of the
+## three kinds that shut one in are found once for the floor, each with its room, and each ask goes through those only: the same
+## answer every time (1.38 million asks on floors 1 to 5 answered both ways: none differed), about seven milliseconds a frame.
+## Nothing is drawn by it; OFF only because the game's frames are not the same from run to run, so the drawing could not be
+## compared dot for dot. `--fastdoors=0/1`.
+const FAST_DOORS := false
+static var _fast_arg := -1
+
+
+static func fast_doors() -> bool:
+	if _fast_arg < 0:
+		_fast_arg = 2
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--fastdoors="):
+				_fast_arg = int(a.substr(12))
+	return FAST_DOORS if _fast_arg == 2 else _fast_arg == 1
+
+
+## (FAST_DOORS: the floor's doors of the kinds that shut one in, in their order, each with its room, [door, room]; found again
+## whenever the floor's list of doors or of rooms is another, or has changed its length)
+var _shut_list: Array = []
+var _shut_of = null
+var _shut_rooms = null
+var _shut_n := -1
+var _shut_rn := -1
+
+
+func _shut_doors() -> Array:
+	if not is_same(_shut_of, map.doors) or not is_same(_shut_rooms, map.rooms) or _shut_n != map.doors.size() or _shut_rn != map.rooms.size():
+		_shut_of = map.doors
+		_shut_rooms = map.rooms
+		_shut_n = map.doors.size()
+		_shut_rn = map.rooms.size()
+		_shut_list = []
+		for d in map.doors:
+			if d["kind"] in ["door", "gate", "worddoor"]:
+				_shut_list.append([d, map.room(int(d["room"]))])
+	return _shut_list
 
 
 ## The way down a flow field from where a body stands (nav.ts flowDir): toward the middle of the neighbouring tile that gives
