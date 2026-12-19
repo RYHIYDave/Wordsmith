@@ -68,8 +68,9 @@ directs and playtests, and Claude writes and tests everything.
   6. A fix for clipping or anything else never makes a move smaller.
   7. A checker who did not draw it runs the script again, measures by hand, and looks at the bare film first,
      arguing that it is weak. The maker never writes that its own attack hits hard.
-  8. He sees it beside its measure, right above its question; a figure's first attack at THREE STRENGTHS in one
-     film, so that he picks instead of sending back.
+  8. He sees it beside its measure, right above its question, in ONE VERSION made as hard as it goes; he says yes
+     or no. (THREE STRENGTHS ARE NO LONGER MADE: his pick, 19 Dec 2026, “One version only (Recommended)”, after the
+     Guardian's three: “There's is basically no discernible different between the three.”)
   9. A FAIL is never sent on as "close": not to the checker, not to the main chat, not to him.
   His words, 18 Dec 2026, of a hero's first move that had passed every other check: “Where’s the action?
   Where’s the weight and force?”; then: “Do not sweep this animation stuff under the rug.  I need a fix, a way to
