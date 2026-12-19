@@ -4,6 +4,16 @@ How every attack in Wordsmith is drawn, measured and checked. It is rule 9 of "A
 (`docs/art/RULEBOOK.md`) and binds every chat and every helper. Read all of it before you draw, mend, check or send an
 attack. Follow it in order. Where it says STOP, stop.
 
+> **CHANGED BY THE OWNER, 19 Dec 2026: ONE VERSION ONLY.** The Guardian's swing was made at three strengths, each a
+> fifth bigger than the one before, and shown to him in one film. His words: “There's is basically no discernible
+> different between the three.” Asked whether the rule should change, his pick: “One version only (Recommended)”.
+> So: **every attack is made ONCE, as far as the body and the screen will go (what this page called strength 3), and
+> he says yes or no.** Nothing is made at three strengths any more: three cost three times the work and gave him no
+> real choice. Wherever this page still speaks of three strengths, of strengths 1 and 2, of `--strengths`, of
+> `force_1.json` to `force_3.json` or of `three_strengths*.gif`, read it as struck out: there is one `force.json`, one
+> card, one bare film. A `NEW` kind's bar is set by the one version he says yes to. In a report's first line write
+> `three strengths: no longer made`.
+
 An **attack** is any move in which a figure strikes, shoots or casts at a target: a hero's tap, hold and swipe moves and
 each hit of a combo, a monster's attack, a boss's blows, a charge or a leap that hits.
 
@@ -28,8 +38,8 @@ have to have this conversation again.  Then put it in the rules. Fool proof rule
 6. **A fix never makes a move smaller.** Not for clipping, not for a grip, not for anything (2.5).
 7. **Nobody marks their own work.** A checker who did not draw it runs the numbers again and looks at the bare film
    first, arguing that it is weak (sections 5, 7).
-8. **He sees it beside its measure.** A figure's first attack comes to him at three strengths in one film, so he picks
-   instead of sending it back (4.6, section 8).
+8. **He sees it beside its measure.** In ONE version, made as far as it will go; he says yes or no (4.6, section 8;
+   three strengths are no longer made: his pick of 19 Dec 2026, at the top of this page).
 9. **A FAIL is never sent on as "close".** Not to the checker, not to the main chat, not to him.
 
 ## 1. Why this exists
@@ -80,8 +90,8 @@ The bars are the measures' own numbers, taken from their sculpts by the tool (4.
 | `BOSS` | any blow of a boss, a guardian or a named one-of-a-kind enemy | the Foreman's roughing-out smash, third sweep |
 | `NEW` | a kind with no measure yet: a thrust (punch, kick, stab, lunge), a shot (bow, gun, cannon, thrown thing), a common monster's light hit, shot or spell | none yet |
 
-A `NEW` kind has no bar, so its first attack sets one. It is drawn at three strengths (4.6) under every other rule
-here, the third as far as the body will go; the owner picks one; the picked one's numbers become that kind's bar in
+A `NEW` kind has no bar, so its first attack sets one. It is drawn ONCE (4.6), as far as the body will go, under every
+other rule here; when the owner says yes to it, its numbers become that kind's bar in
 `tools/force_card.mjs` and in the table of 4.2, in the commit that brings the attack in. Never card a thrust or a shot
 as `QUICK` to get it through, and never pick a lighter class than the attack is.
 
@@ -296,7 +306,11 @@ second. Shortened here; six whole ones are in `docs/art/measure/cards/`:
   off until the owner's yes, and their numbers are read from the game: the line of code or the line of the check's log
   that shows them is named in `CHECKS.md`. A number that is only intended counts as 0.
 
-**4.6 Three strengths.** A figure's first attack, and the first attack of a `NEW` kind, is made at three strengths.
+**4.6 One version (it was: three strengths).** CHANGED BY THE OWNER, 19 Dec 2026 (the top of this page): a figure's
+first attack, and the first attack of a `NEW` kind, is made ONCE, at the size this section called strength 3: as far
+as the body and the screen will go, so that it looks like too much. It passes the whole card, the notch included.
+Where a hard limit of the body stops it (How art is made 11), the report names the limit before drawing, as an
+exception (2.4). The bullets below are the OLD rule, kept only so that older reports can be read. They bind nobody.
 
 - The frames, the beats and the hit's frame are the same in all three. What grows is size.
 - **Strength 1** passes the whole card, the notch included. **Strength 2:** the strike's path and the body's travel

@@ -27,6 +27,9 @@ directs and playtests, and Claude writes and tests everything.
 - `docs/DESIGN_NOTES.md`: every version: what he said about it in his own words, what is in it,
   how it was tested. Its section 7 is the code map and its section 8 the working method.
 - `docs/NEXT_VERSION.md`: the running record, newest at the end.
+- `docs/art/ATTACK_STANDARD.md`: how any attack is drawn, measured and checked, step by step (the art
+  rulebook's Animations 9, his, 18 Dec 2026). Read it before touching an attack. `tools/force_card.mjs`
+  measures one.
 - `docs/gameplay/RULEBOOK.md`, `docs/art/RULEBOOK.md` and `docs/sound/RULEBOOK.md`: the game's
   three rulebooks, his. Gameplay follows the first, art the second, sound and music the third;
   each changes only with his yes. The first two were approved 8 Oct 2026; the third 9 Oct 2026
@@ -44,6 +47,46 @@ directs and playtests, and Claude writes and tests everything.
   words always possible; news and finished work go as plain messages. His words, 8 Oct 2026: "I
   love the way you send the questions and it pops up and give me options to pick.  Can we do that
   kind of format for everything?"
+- A QUESTION ABOUT A PICTURE OR A FILM CARRIES IT. The picture or film is sent right above its own
+  question, one question at a time, and one file holds everything that question asks about (a hero's
+  films joined into one). Never ask about something sent earlier without sending it again. His words,
+  18 Dec 2026: “I need you to embed the picture or video into the questions you ask me.  This chat moves
+  too fast to dig back and find what you're asking about”.
+- ANY ATTACK: READ `docs/art/ATTACK_STANDARD.md` FIRST AND FOLLOW IT STEP BY STEP (the art rulebook's Animations
+  9). It binds every chat and every helper that draws, mends, checks or sends an attack. Its short form:
+  1. The move is his pick. Nothing of a move is drawn before he has picked it.
+  2. Before drawing: the real action, the real target, the attack's class, its measure (the strongest blow of
+     its kind already in the game: `docs/art/THE_MEASURE.md`, made on `rules/force-measure`), what it replaces.
+  3. The body first, bare, every effect off (no glow, smear, flash, dust, hold or kick): `node
+     tools/force_card.mjs --body <force.json>` must say PASS before an effect is drawn or a seam is mended. The
+     script does the arithmetic from the figure's points, frame by frame. Nobody's opinion counts as force.
+  4. New work clears its bar by a notch (15%). It never sits on it. The bars are the five strongest blows' own
+     numbers, measured from their sculpts (`docs/art/measure/cards/`), and `node tools/force_card.mjs --selftest`
+     proves each time that those five pass and that the swing he turned down fails.
+  5. The effects and the game's answer (the hold, the kick, the throw, the flash) come second and have bars of
+     their own. They go on top of a motion that already hits; they never carry one that does not.
+  6. A fix for clipping or anything else never makes a move smaller.
+  7. A checker who did not draw it runs the script again, measures by hand, and looks at the bare film first,
+     arguing that it is weak. The maker never writes that its own attack hits hard.
+  8. He sees it beside its measure, right above its question, in ONE VERSION made as hard as it goes; he says yes
+     or no. (THREE STRENGTHS ARE NO LONGER MADE: his pick, 19 Dec 2026, “One version only (Recommended)”, after the
+     Guardian's three: “There's is basically no discernible different between the three.”)
+  9. A FAIL is never sent on as "close": not to the checker, not to the main chat, not to him.
+  His words, 18 Dec 2026, of a hero's first move that had passed every other check: “Where’s the action?
+  Where’s the weight and force?”; then: “Do not sweep this animation stuff under the rug.  I need a fix, a way to
+  get my point across when I want something exciting and flashy without having to send these back time after
+  time after time”; told that the game's freeze, kick and flash were missing on some hits, he answered that
+  with them added the swing would still look bad (“If you added a freeze and a kick and a flash”: the drawn
+  motion itself must hit); and of the standard: “So put that in terms that a Claude agent will understand and do
+  the work correctly so I don't have to have this conversation again.  Then put it in the rules. Fool proof
+  rules.” His standing word (art rulebook, 10 Oct 2026): animations “as big and wild and kinetic and weighty as
+  possible”.
+- A HERO'S MOVES ARE HIS TO PICK. What a hero's tap, hold and swipe are is put to him first; nothing of a
+  move is drawn before he has picked it. (18 Dec 2026: the Templar's first move was decided and drawn
+  without asking him.)
+- THE SIX NEW HEROES ARE PARKED, and come back ONE AT A TIME, each with its moves put to him before
+  anything is drawn. His pick, 18 Dec 2026, after a day of five heroes in flight at once: “Park heroes,
+  Guardian next (Recommended)”.
 - Acknowledge every idea he sends, and say how it was read.
 - PICTURES FIRST: nothing that changes how the game looks goes live until he has seen a picture
   of it and said yes. Until then it may be in the code only behind a switch that is off.
