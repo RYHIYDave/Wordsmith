@@ -3273,11 +3273,46 @@ func _slide(step: Vector2) -> void:
 	if map.walkways != null:
 		world = map.walkways.guide(was, world, step, RADIUS)
 	_into_door(step, was)
+	# (THE CANYON WALLS ROUND, floors 6 to 10: a step the rock held short is taken along it instead: _round_rock)
+	if map.round_rock:
+		_round_rock(step, was)
 	# (THE SHAFT'S RIM: a step one of its round things refused, the pit's brink, a standing stone, a fire, is taken round it: game/rim.ts)
 	if world == was and map.rounder.is_valid():
 		var to = map.rounder.call(world, RADIUS, step)
 		if to != null and map.fits(to.x, to.y, RADIUS):
 			world = to
+
+
+## THE CANYON WALLS ROUND (floor_map.gd ROUND_ROCK; his words, 18 Dec 2026: “The collision on canyon walls is bad”): on the floors whose
+## rock is painted round, a step the rock held to less than ROUND_SLIDE of itself the way he goes is tried turned toward the rock's line
+## (ROUND_TURNS degrees either way, shortened by the turn's cosine as a step along a wall is), and the one that takes him furthest the
+## way he goes is taken: he slides on along the rock at the pace the stick asks along it, and never stops dead at a corner of it while
+## there is ground ahead.
+const ROUND_SLIDE := 0.7
+const ROUND_TURNS := [20.0, 40.0, 60.0, 80.0]
+
+
+func _round_rock(step: Vector2, was: Vector2) -> void:
+	var len := step.length()
+	if len < 1e-6:
+		return
+	var way := step / len
+	var got := (world - was).dot(way)
+	if got >= len * ROUND_SLIDE:
+		return
+	var best := world
+	var most := got
+	for deg in ROUND_TURNS:
+		for sgn in [1.0, -1.0]:
+			var a: float = deg_to_rad(deg) * sgn
+			var s := step.rotated(a) * cos(a)
+			# (the turned step whole where his body fits at its end, as a body goes; else slid as the game slides one)
+			var to: Vector2 = was + s if map.fits(was.x + s.x, was.y + s.y, RADIUS) else map.slide(was, RADIUS, s)
+			var on := (to - was).dot(way)
+			if on > most + 1e-5:
+				most = on
+				best = to
+	world = best
 
 
 ## DOORS (game.ts intoDoor): a door is one tile wide in a hallway of three, and no direction he walks in runs along a hallway:

@@ -1364,6 +1364,9 @@ func _ready() -> void:
 	open_rooms_arg = _arg("openrooms") == "1"
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
+	# (THE CANYON WALLS ROUND, floors 6 to 10: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
+	if _arg("canyonwalls") != "":
+		FloorMap.ROUND_ROCK = _arg("canyonwalls") == "1"
 	# (THE CANTOR'S CHOIR, boss_shapes.gd: `--shape_cantor=0/1`, its switch off or on for a run)
 	preload("res://scripts/boss_shapes.gd").read_args(_arg)
 	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
@@ -5711,6 +5714,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 10'S WAY IN TO ITS BOSS: check_f10gate.gd)
 	if _arg("only") == "f10gate":
 		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CANYON WALLS, RUN ALONG: check_canyon_walls.gd, `--lay=<laying> --starts=<file>`)
+	if _arg("only") == "canyonwalls":
+		await load("res://scripts/check_canyon_walls.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
