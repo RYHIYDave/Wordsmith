@@ -3657,7 +3657,7 @@ func talpage(main, hero, dir: String) -> void:
 
 
 ## THE PICTURES AUDIT'S BIG PICTURES (fix/audit-pictures; `--only=bigpics --shots=<dir>`): a phone whose graphics take at most
-## 4096 dots a side shows nothing of a picture bigger. On each floor (WS_BIG_FLOORS="1 2": only those; else 1 to 20), once he has
+## 4096 dots a side shows nothing of a picture bigger. On each floor (WS_BIG_FLOORS="1 2 camp rim endless": only those; else 1 to 20), once he has
 ## walked its rooms, every picture the game holds then, loaded or made as it runs (the look's sheets and blocks and made pictures,
 ## the moves' films, the figures', the hero's, the stairwell's film, every node's own and its shader's, every off-screen surface),
 ## and the screen itself: those over 4096 on a side listed, with where they were found. <dir>/bigpics.txt.
@@ -3730,15 +3730,26 @@ func bigpics(main, hero, dir: String) -> void:
 	await M._wait(1.0)
 	scan.call("town")
 	var floors: Array = Array(OS.get_environment("WS_BIG_FLOORS").split(" ", false)).map(func(x): return int(x)) if OS.has_environment("WS_BIG_FLOORS") else range(1, 21)
+	# (WS_BIG_FLOORS may name places too: camp, rim (the Shaft's Rim, endless opened), endless (the endless level reached))
+	floors = Array(OS.get_environment("WS_BIG_FLOORS").split(" ", false)).map(func(x): return int(x) if x.is_valid_int() else x) if OS.has_environment("WS_BIG_FLOORS") else floors
 	for k in floors:
-		M.go_to("floor%d" % k, "start")
+		if str(k) == "camp":
+			M.go_to("camp", "start")
+		elif str(k) == "rim":
+			M.open_endless(20)
+			M.go_to("rim", "start")
+		elif str(k) == "endless":
+			M.open_endless(20)
+			M.go_endless()
+		else:
+			M.go_to("floor%d" % k, "start")
 		await M._wait(3.0)
 		var rooms: Array = M.map.rooms if M.map != null else []
 		for r in rooms:
 			h.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
 			await M._wait(0.4)
 		await M._wait(1.0)
-		scan.call("floor %d" % k)
+		scan.call(("floor %d" % k) if k is int else "%s (%s)" % [k, M.place])
 	var f := FileAccess.open(dir + "/bigpics.txt", FileAccess.WRITE)
 	f.store_string("\n".join(out) + "\n")
 	f.close()
