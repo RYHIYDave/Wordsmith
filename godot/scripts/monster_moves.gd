@@ -75,6 +75,9 @@ const PICTURE := {
 	"brute": {"rampage": "attack", "charge": "chargeWind"},
 	# (the brute redrawn, behind act1/brute2.gd BRUTE_REDRAW: his pictures named as the brute's)
 	"brute4": {"rampage": "attack", "charge": "chargeWind"},
+	# (the red troll redrawn, behind act1/brute2.gd GUARDIAN_REDRAW; the green troll with his loin-hide mended, behind KILT_MEND)
+	"guardian4": {"swing": "swing", "slam": "attack", "charge": "chargeWind"},
+	"brute4k": {"rampage": "attack", "charge": "chargeWind"},
 	"boneward": {"swing": "attack", "bash": "bash", "throw": "throw"},
 	"priest": {"shoot": "attack", "censer": "censer"},
 	"dagger": {"frenzy": "attack"},

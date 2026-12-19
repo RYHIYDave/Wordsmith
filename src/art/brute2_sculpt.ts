@@ -42,6 +42,9 @@ const hash = (a: number, b: number, s: number): number => {
 
 /** His canvas: room for the club raised over his head as he leaps, and swung wide round him. */
 export const BR_CANVAS = { w: 280, h: 250, ax: 140, ay: 190 } as const;
+/** THE RED TROLL'S CANVAS, bigger (FORCE, 19 Dec 2026: his slam's club raised higher than the old canvas's top, its burst wider than
+ *  its sides): used for him wherever his pose is sculpted without a canvas of its own. */
+export const GD_CANVAS = { w: 380, h: 330, ax: 190, ay: 230 } as const;
 /** Lengths to a tile (art/foreman_sculpt.ts TILE3: a figure's own lengths, the picture's pixels, to a tile). */
 export const TILE3 = 39.191835884530846;
 
@@ -54,6 +57,10 @@ const BELLY: Ramp = ['#1c2140', '#323c66', '#4e5d8e', '#7487b4', '#9db0d8'];
 const MOTTLE: Ramp = ['#12152c', '#1f2748', '#323f6c', '#4b5e92', '#6d84b8'];
 /** His tusks, his claws: old yellowed bone. */
 const TUSK: Ramp = ['#4a3a3a', '#7a6458', '#b09c7e', '#d8c8a2', '#f2e6c4'];
+/** THE RED TROLL'S HIDE: flushed red, dark in the shade (no glow: his eyes and his club's burning bands are his only fire). */
+const RED_SKIN: Ramp = ['#24090e', '#441218', '#6c201e', '#94362a', '#ba553c'];
+const RED_BELLY: Ramp = ['#2a0e10', '#4e1a1a', '#7a2e26', '#a24a36', '#c66c4c'];
+const RED_MOTTLE: Ramp = ['#1c070b', '#340d12', '#561818', '#7a2a22', '#9c4030'];
 /** The hide round his loins: plum-brown, worn (the old brute's PLUM). */
 const LOIN: Ramp = ['#1c120e', '#30201a', '#4a3426', '#664a36', '#86644a'];
 /** Its fur trim, and his rope belt. */
@@ -154,6 +161,18 @@ export interface BrPose {
   /** THE BRUTES' LEADER (figure `chieftain`, a pack's leader on floors 3 and 4): the same troll, bigger, an antlered crown of bone,
    *  his war-banner on a pole strapped to his back, a string of skulls' teeth round his neck, his face and chest striped in red. */
   chief?: boolean;
+  /** THE RED TROLL (figure `guardian`, a lair's champion, floors 1 to 10): the same beast a third bigger, flushed red, in iron (a
+   *  great spiked plate on his left shoulder, iron on his forearms), his club bound in iron whose edges burn, a tusk broken off,
+   *  a scar across his chest (art/monster_brute.ts, the old drawing's own make). */
+  guard?: boolean;
+  /** HIS HIDE ROUND HIS LOINS MENDED (the clip sweep of 15 Dec 2026, rows 3 and 4: from behind a rigid block out from one hip, his
+   *  legs through it): tongues of hide all round his waist, lying on him, kept off his legs. Always so for the red troll. */
+  kilt2?: boolean;
+  /** HIS HIDE LAID ALONG THE FLOOR (the main chat's mend of 19 Dec 2026, his charge's gather only: crouched so low that a tongue's
+   *  end met the floor, it ended there, and in a frame it went from 9.5 long to 5.0): a tongue that meets the floor goes on lying
+   *  along it, out from him or round to either side, wherever it lies clear of him, as cloth does, rather than end there. The cloth
+   *  only: nothing of his body changes. */
+  kiltOnFloor?: boolean;
   /** HIM TOPPLED (his death): pitched forward this many degrees about the floor under his toes (`fallAt` forward of his floor point). */
   fall?: number;
   fallAt?: number;
@@ -290,6 +309,18 @@ export interface BrJoints {
   arm: Record<1 | -1, { top: V3; elbow: V3; wrist: V3; fist: V3 }>;
   leg: Record<1 | -1, { hip: V3; knee: V3; ankle: V3 }>;
 }
+/** Which way an elbow is told to bend at a pose, in his chest's own frame: its own way if the pose gives one, else the way he bends it
+ *  of himself (as jointsOf takes it). A clip that gives an elbow its way at one key gives it at every key: this, where it would not
+ *  change him. */
+export function elbowHint(Q: BrPose, s: 1 | -1): V3 {
+  const own = s > 0 ? Q.elbowL : Q.elbowR;
+  if (own) return own;
+  const C = axesOf(segsOf(Q).chest);
+  const top = shoulderOf(Q, s);
+  const want = s > 0 ? leftFist(Q) : Q.handR;
+  const fist = add(inReach(Q, s, want), Q.hip);
+  return elbowWay(norm(sub(C.back(fist), C.back(top)), [0, 0, -1]), s);
+}
 export function jointsOf(Q: BrPose): BrJoints {
   const segs = segsOf(Q);
   const C = axesOf(segs.chest);
@@ -390,10 +421,13 @@ export function frameOf(yaw: number): { F: V3; L: V3; P: (f: number, l: number, 
 // =================================================================================================
 // HIM, SCULPTED
 
+/** FOR THE FACE CHECK ONLY (tools/guardian_head_clear.ts): when set, sculptBrute draws only the parts it keeps (by piece and tag). */
+export const BR_ONLY: { keep: ((piece: string, tag?: string) => boolean) | null } = { keep: null };
 /** THE BRUTE at `pose`, turned `yaw` degrees to his left of facing the eye's lower right; on his canvas. Also where a point of him
  *  falls on the picture (`at`), for what is drawn beside him. */
 export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = BR_CANVAS): Drawn & { at: (p: V3) => [number, number]; eyes: V3[] } {
   const Q: BrPose = { ...BR_STAND, ...pose };
+  if (Q.guard && size === BR_CANVAS) size = GD_CANVAS;
   const sc = new Sculpt();
   const { F, L, P } = frameOf(yaw + (Q.turn ?? 0));
   let eyes: V3[];
@@ -458,7 +492,7 @@ export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0
     club(sc, Q, yaw);
   }
   // THE BRUTES' LEADER: all of him a size up, about the floor under him
-  const K = Q.chief ? CHIEF_K : 1;
+  const K = Q.guard ? GUARD_K : Q.chief ? CHIEF_K : 1;
   if (K !== 1) {
     for (const p of sc.prims as unknown as Record<string, unknown>[]) {
       for (const k of ['a', 'b', 'c']) if (p[k]) p[k] = mul(p[k] as V3, K);
@@ -470,6 +504,12 @@ export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0
     }
     for (const m of sc.marks) m.p = mul(m.p, K);
   }
+  // (FOR THE FACE CHECK ONLY, tools/guardian_head_clear.ts: only the parts asked for are drawn, each where it is)
+  if (BR_ONLY.keep) {
+    const keep = BR_ONLY.keep;
+    const kept = sc.prims.filter((p) => keep(p.piece, p.tag));
+    sc.prims.splice(0, sc.prims.length, ...kept);
+  }
   const d = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless ? null : ENEMY_RIM);
   const at = (p: V3): [number, number] => {
     const q = d.st.at(mul(P(p[0], p[1], p[2]), K));
@@ -480,6 +520,10 @@ export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0
 }
 /** How much bigger the brutes' leader is than his trolls (art/monster_brute.ts CHIEF's own, near enough: he was 1.45 their size). */
 export const CHIEF_K = 1.3;
+/** How much bigger the red troll is than the green (art/monster_brute.ts GUARDIAN: a third). */
+export const GUARD_K = 1.33;
+/** THE KILT MENDED for the green troll and his leader too (the bake's KILT=1; their switch in the game, act1/brute2.gd KILT_MEND). */
+export const KILT_MEND = { on: false };
 
 /** HIS BODY sculpted into `sc` at pose `Q` (all but the club); the middles of his eyes (his own lengths), for their light. */
 function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
@@ -549,8 +593,11 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
   // HIS HIDE: mottled darker over his back and shoulders, paler on his belly; the strap across his chest; old scars
   const STRAP_A: readonly [number, number] = [15, 52];
   const STRAP_N = norm([0, 26, -27]);
+  const SKN = Q.guard ? RED_SKIN : HIDE_SKIN;
+  const BEL = Q.guard ? RED_BELLY : BELLY;
+  const MOT = Q.guard ? RED_MOTTLE : MOTTLE;
   const skin = sc.mat({
-    ramp: HIDE_SKIN,
+    ramp: SKN,
     paint: (h) => {
       const tag = h.prim.tag ?? '';
       const [f, l, u] = onBody(h);
@@ -566,20 +613,25 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
       // (old scars across his chest and his left arm: a pale seam)
       if (tag === 'pec' && f > 3) {
         const sk = Math.abs((u - 45) + (l - 4) * 0.55);
-        if (sk < 0.5 && l > -2 && l < 9) return shadeOf(BELLY, h.tone + 1);
+        if (sk < 0.5 && l > -2 && l < 9) return shadeOf(BEL, h.tone + 1);
+      }
+      // (the red troll's great scar: a pale seam right across his chest, from his left shoulder down to his right ribs)
+      if (Q.guard && (tag === 'pec' || tag === 'chest') && f > 2) {
+        const sk = Math.abs((u - 44) - (l - 0) * 0.62);
+        if (sk < 0.7 && l > -14 && l < 14) return shadeOf(BEL, h.tone + 2);
       }
       // (his belly, the insides of his arms: paler)
       if (tag === 'belly' && f > 2) {
         const n = hash(Math.floor(l / 2), Math.floor(u / 2), 5);
-        return shadeOf(BELLY, h.tone - (n < 0.08 ? 1 : 0));
+        return shadeOf(BEL, h.tone - (n < 0.08 ? 1 : 0));
       }
       // (the mottling over his back and his shoulders: a few broad blots of a darker blue, by where they are on him)
       if ((tag === 'hump' || tag === 'back') && h.tone >= 1) {
         const n = hash(Math.floor((f + 40) / 5), Math.floor((l + 40) / 5) + Math.floor((u + 40) / 5) * 13, 7);
-        if (n < 0.2) return shadeOf(MOTTLE, h.tone);
+        if (n < 0.2) return shadeOf(MOT, h.tone);
       }
       // (a darker knuckle-line, a crease, where the light is on his hands)
-      if (tag === 'knuckle' && h.tone >= 2) return HIDE_SKIN[4];
+      if (tag === 'knuckle' && h.tone >= 2) return SKN[4];
       // (the leader's war paint: three red stripes across his chest, two down his face)
       if (Q.chief && (tag === 'pec' || tag === 'chest') && f > 4) {
         const k = (u + l * 0.35 + 200) % 5;
@@ -666,16 +718,43 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
   // (a few warts over his hump and his back)
   for (const [f, l, u] of [[-8, 6, 53], [-10, -4, 49], [-7, -10, 52], [-11, 2, 44]] as const) sc.ell(skin, 'body', TP(f, l, u + b), TX(1.1, 1.1, 1.1), 0.5, more({ tag: 'hump' }));
   // (the rope belt under his gut, its knot at his left hip)
+  const mended = Q.guard || Q.kilt2 || KILT_MEND.on;
+  // (mended: the skin he has here, for the belt and the hide to lie on; the kilt's own measure, kiltTongues)
+  const skinHere = sc.prims.filter((p) => KILT_ON(p.piece) && !p.carve);
+  const skinD = (q: V3): number => {
+    const w = W(q);
+    let d = Infinity;
+    for (const p of skinHere) d = Math.min(d, primDistOf(p, w));
+    return d;
+  };
   for (let i = 0; i < 16; i++) {
     const a0 = (i / 16) * Math.PI * 2;
     const a1 = ((i + 1) / 16) * Math.PI * 2;
-    const ring = (a: number): V3 => [Math.cos(a) * 9.6 + 1.2, Math.sin(a) * 11.6, 25.5 + (Math.cos(a) > 0 ? -1.2 * Math.cos(a) : 0)];
-    sc.cone(fur, 'belt', W(segs.hips(ring(a0))), W(segs.hips(ring(a1))), 1.25, 1.25, 0.4, more({ seg: 'hips' }));
+    const ring = (a: number): V3 => (mended ? beltAt(a, segs, skinD) : segs.hips([Math.cos(a) * 9.6 + 1.2, Math.sin(a) * 11.6, 25.5 + (Math.cos(a) > 0 ? -1.2 * Math.cos(a) : 0)]));
+    sc.cone(fur, 'belt', W(ring(a0)), W(ring(a1)), 1.25, 1.25, 0.4, more({ seg: 'hips' }));
   }
   sc.ell(fur, 'belt', PP(4.5, 9.5, 24.5), PX(1.8, 1.6, 1.6), 0.4, more({ seg: 'hips' }));
   sc.cone(fur, 'belt', PP(5, 9.8, 23.5), PP(6, 10.6, 18), 0.9, 0.7, 0.3, more({ seg: 'hips' }));
+  // THE HIDE ROUND HIS LOINS MENDED: tongues of hide all round his waist, lying on him, kept off his legs (kiltTongues)
+  if (mended && !KILT_PROBE.on) {
+    for (const g of kiltTongues(Q, segs, J, skinD).tongues) {
+      // (a tongue in a few flat pieces, each from one bend of it to the next: over his rump or a thigh, then straight down)
+      for (let n = 0; n + 1 < g.path.length; n++) {
+        const a = g.path[n];
+        const z = g.path[n + 1];
+        const d = norm(sub(z, a));
+        const acr = norm(cross(d, g.out), g.acr);
+        const out = norm(cross(acr, d), g.out);
+        const piece = len3(sub(z, a));
+        sc.box(loin, 'loin' + (g.k % 2), W(mul(add(a, z), 0.5)), [mul(W(out), KILT2.thick), mul(W(acr), g.wide / 2), mul(W(d), piece / 2 + 0.35)], 0.45, 0.3, more());
+      }
+      // (its tip torn: a notch carved out of one corner of its hem)
+      const tip = g.path[g.path.length - 1];
+      sc.ell(loin, 'loin', W(add(add(tip, mul(g.hang, 0.4)), mul(g.acr, (hash(g.k, 2, 9) - 0.5) * g.wide * 0.7))), [mul(W(g.out), 1.2), mul(W(g.acr), 1.1), mul(W(g.hang), 1.8)], 0.3, more({ carve: true }));
+    }
+    for (const l of [-9, -6, -3, 0, 3, 6, 9]) sc.ell(fur, 'belt', PP(9.4 - Math.abs(l) * 0.12, l, 24.6 + hash(l, 1, 3) * 0.8), PX(1.6, 1.9, 1.7), 0.6, more({ seg: 'hips' }));
+  } else {
   // THE HIDE ROUND HIS LOINS: a flap before and one behind, hanging from the belt and swinging as he goes, their hems ragged
-  {
     const sw = Q.swing;
     const hl0 = sub(segs.hips([0, 1, 0]), segs.hips([0, 0, 0]));
     const hl = norm([hl0[0], hl0[1], 0], [0, 1, 0]);
@@ -796,6 +875,27 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
     }
   }
 
+  // THE RED TROLL'S IRON: a great plate over his left shoulder, its lip along its lower edge and three spikes up off it; two bands of
+  // iron round each forearm (art/monster_brute.ts pauldron, the old drawing's own)
+  if (Q.guard) {
+    const iron = sc.mat({ ramp: IRON, paint: (h) => (h.prim.tag === 'lip' && h.tone >= 2 ? shadeOf(IRON, h.tone - 1) : null) });
+    const top = J.arm[1].top;
+    const C = axesOf(T);
+    const o = (f: number, l: number, u: number): V3 => add(top, C.way([f, l, u]));
+    const ax = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => [W(C.way([rf, 0, 0])), W(C.way([0, rl, 0])), W(C.way([0, 0, ru]))];
+    sc.ell(iron, 'plate', W(o(-0.5, 1.2, 2.6)), ax(8.2, 7.4, 5.6), 0.6, more({ tag: 'plate' }));
+    sc.cone(iron, 'plate', W(o(-0.5, 5.0, -1.6)), W(o(-0.5, 7.6, -3.8)), 6.6, 4.2, 0.4, more({ tag: 'lip' }));
+    for (const [f, l, u] of [[-5.5, 0, 6.0], [0.5, 1.6, 7.4], [5.5, 0.4, 5.6]] as const) {
+      const root = o(f, l, u);
+      const tip = add(root, C.way(norm([f * 0.08, 0.35, 1])).map((v) => v * 7.0) as unknown as V3);
+      sc.cone(iron, 'plate', W(root), W(tip), 1.8, 0.3, 0.2, more({ tag: 'spike' }));
+    }
+    for (const sd of [1, -1] as const) {
+      const { elbow, wrist } = J.arm[sd];
+      for (const [a, b] of [[0.3, 0.44], [0.62, 0.76]] as const) sc.cone(iron, 'fore' + (sd > 0 ? 'L' : 'R'), W(add(elbow, mul(sub(wrist, elbow), a))), W(add(elbow, mul(sub(wrist, elbow), b))), 5.4, 5.0, 0.3, more({ tag: 'bracer' }));
+    }
+  }
+
   // HIS NECK AND HEAD: thrust forward and low under his hump; a heavy brow, a flat nose, an underbite and two tusks, small ears laid back
   sc.cone(skin, 'body', TP(1, 0, 48 + b), HP(9.5, 0, 51), 6.6, 5.6, 2.8, more({ tag: 'hump' }));
   // (his skull, low and broad, long from his brow back)
@@ -815,7 +915,8 @@ function body(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): V3[] {
   sc.box(skin, 'jaw', JP(15.4, 0, 46.4), JX(4.4, 6.4, 2.8), 2.2, 1.2, more({ tag: 'head' }));
   sc.ell(skin, 'jaw', JP(13.8, 0, 45.2), JX(4.0, 5.6, 2.6), 1.6, more({ tag: 'head' }));
   // (two tusks up out of his jaw, past his lip, yellowed; a row of small teeth between)
-  for (const s of [1, -1]) sc.cone(tusk, 'tusk', JP(18.0, s * 4.1, 47.8), JP(19.4, s * 4.9, 53.2), 1.4, 0.4, 0.2, more());
+  // (the red troll's right tusk broken off short, its end jagged)
+  for (const s of [1, -1]) sc.cone(tusk, 'tusk', JP(18.0, s * 4.1, 47.8), Q.guard && s < 0 ? JP(18.6, s * 4.4, 50.2) : JP(19.4, s * 4.9, 53.2), 1.4, Q.guard && s < 0 ? 0.9 : 0.4, 0.2, more());
   if (Q.jaw > 0.25) for (const l of [-1.8, 0, 1.8]) sc.cone(tusk, 'teeth', JP(17.8, l, 48.4), JP(18.0, l, 49.6), 0.6, 0.3, 0.1, more());
   // (his ears: small, pointed, laid back along his skull)
   for (const s of [1, -1]) {
@@ -933,11 +1034,262 @@ function club(sc: Sculpt, Q: BrPose, yaw: number, noFloor = false): void {
     const out = norm(sub(at(k, a, r + 1), at(k, a, 0)));
     sc.cone(iron, 'spike', W(root), W(add(root, add(mul(out, 4.4), mul(dir, 0.6)))), 1.25, 0.25, 0.2, fl);
   }
+  // (the red troll's: his club bound in two more bands of iron round its head, each a thin ring proud of the wood, its two faces'
+  // edges burning with the enemy's fire)
+  if (Q.guard) {
+    const wd = norm(sub(W(dir), W([0, 0, 0])));
+    for (const k of [34.5, 40.0]) {
+      const c0 = W(add(end, mul(dir, k)));
+      const band = sc.mat({
+        ramp: IRON,
+        paint: (h) => (Math.abs(dot3(sub(h.p, c0), wd)) > 0.55 ? FLAME[Math.min(4, Math.max(2, h.tone + 1))] : null),
+      });
+      const r = (k < CLUB - 5 ? 5.0 + ((k - (HEAD_FROM - 1)) / (CLUB - 5 - (HEAD_FROM - 1))) * 2.4 : 7.4) + 0.9;
+      sc.ell(band, 'band', c0, [W(mul(dir, 1.1)).map((v, i) => v - W([0, 0, 0])[i]) as unknown as V3, sub(W(mul(s1, r)), W([0, 0, 0])), sub(W(mul(s2, r)), W([0, 0, 0]))], 0.2, fl);
+    }
+  }
   // (a spike driven through its end)
   sc.cone(iron, 'spike', W(add(end, mul(dir, CLUB - 1.2))), W(add(end, mul(dir, CLUB + 3.4))), 1.3, 0.3, 0.2, fl);
 }
 
 export { EYE as BR_EYE };
+
+/**
+ * THE KILT MENDED, LAID (the clip sweep of 15 Dec 2026, rows 3 and 4; mended again 18 Dec 2026, the dispatcher's look from behind:
+ * the tongues showed only as a cluster at one hip, the rump bare, for they hung inside his rump's bulk): a hide tied round his waist
+ * goes all the way round him. Its belt sits high on his hips, above the widest of his rump (beltAt); each of its twelve tongues hangs
+ * from the belt on the OUTSIDE of him, lying on his rump and thighs a little off their skin and falling straight down where he bends
+ * away from it, swung after his going (LOOSE THINGS FOLLOW); a leg that comes forward lifts the tongues before it, and none goes
+ * through (the legs' measure kept: a tongue is kept KILT2.clear off each leg's rod).
+ * `into`: how far the worst point of any tongue is still inside a leg after (lengths; 0 or less: clear), for the checks.
+ */
+export const KILT2 = { thick: 0.45, clear: 0.6, n: 12, lie: 0.5, pull: 0.8, ends: 0.6, corner: 2, ease: 3, fall: 0.92, thigh: [7.9, 7.0] as readonly [number, number] } as const;
+/** A tongue of the mended kilt (his own lengths): its path down him (from the belt to its hem), which way out from him at the belt,
+ *  across it, down it at its hem; how long and wide. */
+export interface KiltTongue {
+  k: number;
+  c: V3;
+  top: V3;
+  path: V3[];
+  out: V3;
+  acr: V3;
+  hang: V3;
+  long: number;
+  wide: number;
+  /** (why it ends where it does: its full length, or blocked, or stood out, for the checks) */
+  why?: string;
+}
+/** (the pieces of his skin a hide round his waist lies on: his trunk and his legs) */
+const KILT_ON = (piece: string): boolean => piece === 'body' || piece === 'legL' || piece === 'legR';
+export const KILT_PROBE = { on: false };
+/** (his skin's distance at a pose, sculpted bare for the measure: for the checks, which call kiltTongues with the pose alone) */
+export function skinOf(Q: BrPose): (q: V3) => number {
+  const sc = new Sculpt();
+  KILT_PROBE.on = true;
+  try {
+    body(sc, Q, 45);
+  } finally {
+    KILT_PROBE.on = false;
+  }
+  const { P } = frameOf(45 + (Q.turn ?? 0));
+  const ps = sc.prims.filter((p) => KILT_ON(p.piece) && !p.carve);
+  return (q) => {
+    const w = P(q[0], q[1], q[2]);
+    let d = Infinity;
+    for (const p of ps) d = Math.min(d, primDistOf(p, w));
+    return d;
+  };
+}
+/** THE MENDED BELT at angle `a` round him (0 before him, a quarter his left): high on his lower back behind, above the widest of his
+ *  rump, under his gut before; drawn tight, sunk a little into his skin, never inside it. */
+export function beltAt(a: number, segs: { hips: Seg }, skinD: (q: V3) => number): V3 {
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  const z = 25.5 + (ca > 0 ? -1.2 * ca : -2.2 * ca);
+  let p = segs.hips([1.2 + ca * 9.6, sa * 11.6, z]);
+  const c = segs.hips([1.2, 0, z]);
+  const out = norm([p[0] - c[0], p[1] - c[1], 0], [1, 0, 0]);
+  for (let it = 0; it < 40 && skinD(p) < 0.6; it++) p = add(p, mul(out, 0.3));
+  return p;
+}
+export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD: (q: V3) => number = skinOf(Q)): { tongues: KiltTongue[]; into: number } {
+  const sw = Q.swing;
+  const N = KILT2.n;
+  const legs = [J.leg[1], J.leg[-1]];
+  const near = (q: V3, a: V3, b: V3): { d: number; c: V3; t: number } => {
+    const ab = sub(b, a);
+    const t = Math.max(0, Math.min(1, dot3(sub(q, a), ab) / Math.max(1e-6, dot3(ab, ab))));
+    const c = add(a, mul(ab, t));
+    return { d: len3(sub(q, c)), c, t };
+  };
+  // (each leg as its skin is seen: the thigh's round and the swell its blend puts on it, the shin's; the thigh from a third of the
+  // way down it: above that it is grown into his hips, under the belt the kilt hangs from)
+  // (the thigh tapers to the knee as its cone does, so that an end tongue can lie on the side of it and not stand off it in the air:
+  // the dispatcher's look at 0db5fea1)
+  const rods = legs.flatMap((L) => [[add(L.hip, mul(sub(L.knee, L.hip), 0.33)), L.knee, KILT2.thigh[0], KILT2.thigh[1]] as const, [L.knee, L.ankle, 6.8, 6.8] as const]);
+  const legPen = (q: V3): number => {
+    let pen = -Infinity;
+    for (const [a0, b0, r0, r1] of rods) {
+      const n = near(q, a0, b0);
+      pen = Math.max(pen, r0 + (r1 - r0) * n.t + KILT2.thick + KILT2.clear - n.d);
+    }
+    return pen;
+  };
+  // (how far a point of the hide is inside what it must lie on: his skin, a little off it; his legs, clear of them)
+  // (just under the belt, where his thigh grows into his hips, the thigh's rod stands wider than his skin: there the hide is let lie
+  // on his skin itself, so that an end tongue hangs from the belt and not from a point out beside it; the dispatcher's look at
+  // 0db5fea1. His skin, his legs' skin among it, still keeps it out of him)
+  let beltZ = -Infinity;
+  const ease = (q: V3): number => KILT2.ease * Math.max(0, Math.min(1, (q[2] - (beltZ - 5)) / 4));
+  const field = (q: V3): number => Math.max(KILT2.thick + KILT2.lie - skinD(q), legPen(q) - ease(q));
+  const away = (q: V3): V3 => {
+    const h = 0.3;
+    const g = [0, 0, 0];
+    for (let i = 0; i < 3; i++) {
+      const a = [q[0], q[1], q[2]];
+      const b = [q[0], q[1], q[2]];
+      a[i] += h;
+      b[i] -= h;
+      g[i] = field(b as unknown as V3) - field(a as unknown as V3);
+    }
+    return g as unknown as V3;
+  };
+  const free = norm([Math.tanh(sw[0] * 0.15) * 0.6, Math.tanh(sw[1] * 0.15) * 0.5, -1]);
+  const tongues: KiltTongue[] = [];
+  let into = -Infinity;
+  for (let k = 0; k < N; k++) {
+    const a = ((k + 0.5) / N) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const belt = beltAt(a, segs, skinD);
+    const c0 = segs.hips([1.2, 0, belt[2]]);
+    const out = norm([belt[0] - c0[0], belt[1] - c0[1], 0], [1, 0, 0]);
+    // (hung from under the belt, on the outside of him)
+    beltZ = belt[2];
+    let top = add(belt, [0, 0, -1.0]);
+    for (let it = 0; it < 30 && field(top) > 0; it++) top = add(top, mul(out, 0.3));
+    // (a thigh flung up under the belt as he runs: hung from the belt on his skin there all the same, and laid down off the thigh
+    // below, so that no tongue vanishes for a frame)
+    if (field(top) > 0 && Q.guard) {
+      top = add(belt, [0, 0, -1.0]);
+      for (let it = 0; it < 60 && KILT2.thick + KILT2.lie - skinD(top) > 0; it++) top = add(top, mul(out, 0.3));
+    }
+    if (Q.guard ? KILT2.thick + KILT2.lie - skinD(top) > 0 : field(top) > 0) continue;
+    const behind = ca < 0;
+    const long = (behind ? 14 : 11) + (hash(k, 3, 7) - 0.5) * 3 - (Math.abs(sa) > 0.8 ? 2.5 : 0);
+    const wide = ((2 * Math.PI * 10.5) / N) * 0.74;
+    // (laid down him a step at a time: falling as it would, pushed back out onto him where it would go into him or a leg)
+    const acr0 = norm(cross([0, 0, -1], out), [0, 1, 0]);
+    // (the end ones, at his hips' sides, where a leg swings away from under them)
+    const endOne = Math.abs(sa) > KILT2.ends;
+    // (at the corners of his rump, only a little: drawn in further they slide round under his rump toward his middle)
+    const pullMost = Math.abs(sa) > 0.85 ? 6 : KILT2.corner;
+    const pts: V3[] = [top];
+    let p = top;
+    let gone = 0;
+    let why = 'long';
+    // (how far it has fallen, not how far it has gone: drawn in, pushed round him, it hangs as low in every frame, so that its hem
+    // never jumps up or down from one frame to the next)
+    for (let steps = 0; gone < long * KILT2.fall && steps < 80; steps++) {
+      let q = add(p, free);
+      let ok = false;
+      // (it hangs: never rises back up toward the belt. Caught, between a thigh and his rump, it is let ride over what caught it,
+      // as a leg coming forward lifts the hide before it, rather than end short there for a frame: no tongue pops shorter)
+      for (const [rise, its] of [[-0.25, 30], [0.4, 60]] as const) {
+        q = add(p, free);
+        for (let it = 0; it < its; it++) {
+          const f = field(q);
+          if (f <= 0) {
+            ok = true;
+            break;
+          }
+          const g = away(q);
+          q = add(q, mul(norm(g, out), Math.min(0.6, f + 0.05)));
+          if (q[2] > p[2] + rise) q = [q[0], q[1], p[2] + rise];
+        }
+        if (ok) break;
+      }
+      // (LYING ON HIM, the dispatcher's look at 0db5fea1: an end tongue left in the air as a leg swings away read as a loose strip
+      // beside him. Where it has fallen off his skin it is drawn back in onto it, along its own way in and out and down, never
+      // sideways (so that it cannot jump from one leg to the other), and never into him or a leg)
+      const q0 = q;
+      if (ok && endOne) for (let it = 0; it < 14; it++) {
+        const gap = skinD(q) - KILT2.thick - KILT2.lie;
+        if (gap <= KILT2.pull) break;
+        const h = 0.3;
+        const g = [0, 0, 0];
+        for (let i = 0; i < 3; i++) {
+          const a = [q[0], q[1], q[2]];
+          const b = [q[0], q[1], q[2]];
+          a[i] += h;
+          b[i] -= h;
+          g[i] = skinD(b as unknown as V3) - skinD(a as unknown as V3);
+        }
+        const gv = g as unknown as V3;
+        const gs0 = sub(gv, mul(acr0, dot3(gv, acr0)));
+        // (at the corners only across him, toward his middle: drawn forward too they tuck under his rump and hang short)
+        const gs: V3 = Math.abs(sa) > 0.85 ? [gs0[0], gs0[1], 0] : [0, g[1], 0];
+        if (len3(gs) < 1e-4) break;
+        let n2 = add(q, mul(norm(gs), Math.min(0.8, gap - KILT2.pull + 0.1)));
+        if (n2[2] > p[2] - 0.25) n2 = [n2[0], n2[1], p[2] - 0.25];
+        if (field(n2) > 0 || skinD(n2) >= skinD(q) || len3(sub(n2, q0)) > pullMost) break;
+        q = n2;
+      }
+      // (one that cannot go on without going into him, or that would stand out from his hips: ends here)
+      let offTop = Math.hypot(q[0] - top[0], q[1] - top[1]);
+      // (gone too far out from under its top, round him: held there, straight under where it got to, if it lies clear so, rather
+      // than ending short for a frame)
+      if (ok && offTop > 7) {
+        const k7 = 6.9 / offTop;
+        const q2: V3 = [top[0] + (q[0] - top[0]) * k7, top[1] + (q[1] - top[1]) * k7, q[2]];
+        if (field(q2) <= 0) {
+          q = q2;
+          offTop = 6.9;
+        }
+      }
+      // (a step pushed or drawn far is drawn as one straight piece, not the end of it: no tongue pops short for a frame)
+      // (the red troll crouched so low that it meets the floor: it lies along the floor out from him, as long as it is, rather than
+      // ending there at once)
+      let onFloor = false;
+      if (ok && Q.guard && !Q.fall && q[2] < 1.4) {
+        // (out from him; and, laid along the floor, round to either side of that where out is not clear)
+        for (const turn of Q.kiltOnFloor ? [0, 45, -45, 90, -90] : [0]) {
+          const c0 = Math.cos(turn * D);
+          const s0 = Math.sin(turn * D);
+          const w: V3 = [out[0] * c0 - out[1] * s0, out[0] * s0 + out[1] * c0, 0];
+          const q2: V3 = [q[0] + w[0] * 0.9, q[1] + w[1] * 0.9, 1.4];
+          if (field(q2) <= 0) {
+            q = q2;
+            onFloor = true;
+            break;
+          }
+        }
+      }
+      if (!ok || offTop > 18 || (q[2] < 1.4 && !Q.fall)) {
+        why = !ok ? 'blocked' : offTop > 18 ? 'out' : 'floor';
+        break;
+      }
+      gone += onFloor ? len3(sub(q, p)) : Math.max(0.02, p[2] - q[2]);
+      pts.push(q);
+      p = q;
+    }
+    if (gone < 3) continue;
+    // (its bends: where it turns, a new flat piece)
+    const path: V3[] = [pts[0]];
+    for (let n = 1; n < pts.length - 1; n++) {
+      const a0 = path[path.length - 1];
+      const d0 = norm(sub(pts[n], a0));
+      const d1 = norm(sub(pts[n + 1], pts[n]));
+      if (dot3(d0, d1) < Math.cos(10 * D)) path.push(pts[n]);
+    }
+    path.push(pts[pts.length - 1]);
+    for (let n = 0; n + 1 < path.length; n++) for (let t = 0; t <= 1; t += 0.2) into = Math.max(into, legPen(add(path[n], mul(sub(path[n + 1], path[n]), t))) - ease(add(path[n], mul(sub(path[n + 1], path[n]), t))) - KILT2.clear);
+    const hang = norm(sub(path[path.length - 1], path[path.length - 2]), [0, 0, -1]);
+    const acr = norm(cross(hang, out), [0, 1, 0]);
+    tongues.push({ k, top, path, c: pts[Math.floor(pts.length / 2)], out, acr, hang, long: gone, wide, why });
+  }
+  return { tongues, into };
+}
 
 /**
  * HIS RIGHT WRIST AT A POSE, MEASURED (his words, 11 Dec 2026, of the club dragged behind him and swung: “to attack he has to rotate
