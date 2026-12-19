@@ -5936,6 +5936,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_float_numbers.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE LAUNCH AUDIT'S FOUR LOOKS, 19 Dec 2026: check_audit_looks.gd, WS_AUDIT=corpse|shadow|names|screens)
+	if _arg("only") == "auditlooks":
+		await preload("res://scripts/check_audit_looks.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (RUNE NAMES THAT FIT THEIR TILE: check_rune_names.gd)
 	if _arg("only") == "runenames":
 		await preload("res://scripts/check_rune_names.gd").new().run(self, hero, dir)

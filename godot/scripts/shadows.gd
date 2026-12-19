@@ -30,6 +30,68 @@ var hero
 var monsters
 var _t := 0.0
 
+## SHADOWS THAT FIT THE BIG ONES (the launch audit of 19 Dec 2026: a shadow is sized by the monster's body, m.r, not its picture, so
+## under the Moth and the Carrion Queen it is about a fifth of their width, under a Skeleton three fifths). ON: a monster's shadow is
+## at least FIT_SHARE of its figure's drawn width at its feet (the widest row of the lowest third of its standing picture, read once a
+## figure); one whose body's shadow is already as wide (the Skeleton and the ordinary monsters) keeps it. OFF until his yes to the
+## pictures (docs/audit/2026-12-19/looks/): as before. `--shadowfit=1` turns it on for a run.
+static var SHADOW_FIT := false
+## (how wide its shadow is, of its figure's width at its feet: about the Skeleton's own share, measured by check_audit_looks.gd)
+const FIT_SHARE := 0.55
+## (picture pixels across of a shadow `r` tiles round, as far as it is plainly seen: its inner half, _shadow)
+const SEEN_W := 22.6 * 2.0 * 2.0
+## (each figure's width at its feet, picture pixels at the figure's own scale, by its name: read once)
+static var _feet := {}
+
+
+static func _static_init() -> void:
+	for a in preload("res://scripts/test_switches.gd").args():
+		if a.begins_with("--shadowfit="):
+			SHADOW_FIT = a == "--shadowfit=1"
+
+
+## How far round a monster's shadow is, tiles: its body's (m.r x 0.75), or (SHADOW_FIT) at least FIT_SHARE of its figure's width.
+func shadow_r(m) -> float:
+	var base: float = m.r * 0.75
+	if not SHADOW_FIT:
+		return base
+	var fw := feet_w(m)
+	return maxf(base, FIT_SHARE * fw / SEEN_W) if fw > 0.0 else base
+
+
+## (SHADOW_FIT) Its figure's width at its feet, picture pixels as drawn: the widest row of the lowest third of what is solid in its
+## picture, read from the first picture it is seen in and kept for its figure; 0 if it cannot be read.
+static func feet_w(m) -> float:
+	var key: String = (m.art.name if m.art != null else str(m.kind)) + ("@%.2f" % m.look)
+	if _feet.has(key):
+		return _feet[key]
+	var s: Sprite2D = m._sprite
+	if s == null or s.texture == null:
+		return 0.0
+	var img: Image = s.texture.get_image()
+	if img == null:
+		return 0.0
+	if img.is_compressed():
+		img.decompress()
+	var used := img.get_used_rect()
+	if used.size.y <= 0:
+		_feet[key] = 0.0
+		return 0.0
+	var best := 0
+	for y in range(used.end.y - 1, used.end.y - 1 - maxi(1, used.size.y / 3), -1):
+		var l := -1
+		var r := -1
+		for x in range(used.position.x, used.end.x):
+			if img.get_pixel(x, y).a > 0.5:
+				if l < 0:
+					l = x
+				r = x
+		if l >= 0:
+			best = maxi(best, r - l + 1)
+	var w: float = best * absf(s.scale.x)
+	_feet[key] = w
+	return w
+
 
 func _process(dt: float) -> void:
 	_t += dt
@@ -51,7 +113,7 @@ func _draw() -> void:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
 				_ring_dots(m.world, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
-			_shadow(tex, m.world, m.r * 0.75, SHADOW)
+			_shadow(tex, m.world, shadow_r(m), SHADOW)
 	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()

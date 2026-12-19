@@ -155,6 +155,21 @@ const RECOVER := 0.3
 ## (the last boss's death is played before he falls: 3 is 2). ON AT 3, his pick (pop-up, 14 Dec 2026): “Held back, then a ring
 ## (Recommended)”. --bossdeaths=0 is today's way, for a run.
 static var BOSS_DEATHS := 3
+
+## ELITES' NAMES MAKE ROOM FOR EACH OTHER (the launch audit of 19 Dec 2026: four Guardians shoulder to shoulder on The Queen's Eyrie,
+## their names drawn over one another and none to be read). ON: each frame the names of the named in sight (an elite's, a yellow
+## pack's leader's, a blue pack's one name) are set out from the one nearest the eye (the lowest on the screen) up, each lifted with
+## the rune it carries until it is clear of those set already, a game pixel between, as a stronghold's waves' are (_altar_layout).
+## OFF until his yes to the pictures: as before. `--namesroom=1` turns it on for a run.
+static var NAMES_ROOM := false
+
+
+static func _static_init() -> void:
+	for a in preload("res://scripts/test_switches.gd").args():
+		if a.begins_with("--namesroom="):
+			NAMES_ROOM = a == "--namesroom=1"
+
+
 ## (the kinds left as today under it: the Drowned Eye's death is drawn by his fight on its mark, 12.5 s, not by his own pictures,
 ## which have no "die": held for 0 s, his drops were laid round him at once, seen all through his death. Remove a kind to give it way 3.)
 const BOSS_DEATHS_NOT := ["eye"]
@@ -2815,7 +2830,7 @@ func _draw_over(c: CanvasItem) -> void:
 			# (one of a stronghold's waves, its name set apart from the rest of the wave's: _altar_layout)
 			if altar_word != "":
 				_altar_layout()
-			PF.draw(c, title, 0.0, y - 8.0 - name_lift() - (_alift if altar_word != "" else 0.0), hue, {"align": "center", "font": "small", "shadow": INK})
+			PF.draw(c, title, 0.0, y - 8.0 - name_lift() - (_alift if altar_word != "" else 0.0) - _room_lift(), hue, {"align": "center", "font": "small", "shadow": INK})
 	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: one of a stronghold's waves, its name over it, in its first burned word's colour)
 	if altar_named():
 		_altar_layout()
@@ -2830,7 +2845,7 @@ func _draw_over(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly + 7.0, lw + 6.0, 1.0), CHAIN_EDGE)
 		PF.draw(c, label, 0.0, ly, CHAIN_TEXT, {"align": "center", "font": "small"})
 	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null:
-		var top := roundf(-_head() - (6.0 if boss else 15.0) - lift)
+		var top := roundf(-_head() - (6.0 if boss else 15.0) - lift) - _room_lift()
 		var bob := roundf(sin(Time.get_ticks_msec() / 1000.0 * 3.0 + id) * 1.5)
 		# (only the words that have their rune stones here, which are all that its death leaves here (loot.gd _word): a word of the
 		# floors past the fifth has none yet, and was drawn as an empty dark square, two of them a dark bar over the Carrion Queen)
@@ -2849,7 +2864,7 @@ func _draw_over(c: CanvasItem) -> void:
 	# one pixel: render.ts, render/royal_cards.ts drawRoyalCrest)
 	if _crest() and CREST_FEW == 0:
 		var words: bool = (elite or boss) and not carries.is_empty()
-		var top := roundf(-_head() - lift) - ((6.0 if boss else 15.0) + 16.0 if words else 5.0)
+		var top := roundf(-_head() - lift) - ((6.0 if boss else 15.0) + 16.0 if words else 5.0) - _room_lift()
 		var bob := roundf(sin(Time.get_ticks_msec() / 1000.0 * 2.4 + id * 1.7))
 		var cp: Dictionary = mgr.loot.pics["crest:" + royal]
 		# (its picture in our pixels, two to a game pixel; its anchor its foot)
@@ -2874,10 +2889,10 @@ func _draw_crest(c: CanvasItem, lift: float, y: float) -> void:
 	if not crest_full and CREST_FEW == 2:
 		return
 	var words: bool = (elite or boss) and not carries.is_empty()
-	var top := roundf(-_head() - lift) - ((6.0 if boss else 15.0) + 16.0 if words else 5.0)
+	var top := roundf(-_head() - lift) - ((6.0 if boss else 15.0) + 16.0 if words else 5.0) - _room_lift()
 	# (over its name and its bar, not on them)
 	if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self):
-		top = minf(top, y - 8.0 - name_lift() - 2.0)
+		top = minf(top, y - 8.0 - name_lift() - _room_lift() - 2.0)
 	elif not boss and (_bar > 0.0 or named()):
 		top = minf(top, y - 3.0)
 	var k := 1.0 if crest_full else 0.4
@@ -2968,7 +2983,64 @@ func name_lift() -> float:
 
 ## Its name's box as drawn, the screen's pixels (empty, no name drawn).
 func name_view_box() -> Rect2:
-	return _to_view() * _name_box(name_lift()) if name_shown() else Rect2()
+	return _to_view() * _name_box(name_lift() + _room_lift()) if name_shown() else Rect2()
+
+
+## NAMES_ROOM: how far its name (and the rune it carries over it) is lifted to clear the names nearer the eye, game pixels; nothing
+## with the switch off, for a stronghold's wave (its own: _altar_layout), for one of two met together (name_lift) and for a boss.
+var _nlift := 0.0
+static var _nl_frame := -1
+
+
+func _room_lift() -> float:
+	if not NAMES_ROOM or altar_word != "" or pair != null or boss:
+		return 0.0
+	_names_layout()
+	return _nlift
+
+
+## (NAMES_ROOM) Its name's box and its rune's over it, the screen's pixels, `lift` game pixels over their place.
+func _room_box(lift: float) -> Rect2:
+	var box := _name_box(lift)
+	if elite and not carries.is_empty() and mgr.loot != null:
+		var n := carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w))).size()
+		if n > 0:
+			var top := roundf(-_head() - 15.0 - _lift / 2.0) - lift
+			var wd := n * 14.0 - 2.0
+			box = box.merge(Rect2(-floorf(wd / 2.0) - 1.0, top - 16.0, wd + 2.0, 17.0))
+	return _to_view() * box
+
+
+## (NAMES_ROOM) Each frame, once: the names of the named in sight set out from the one nearest the eye (the lowest on the screen)
+## up, each (with its rune) lifted until it is clear of those set already, a game pixel between.
+func _names_layout() -> void:
+	var f := Engine.get_process_frames()
+	if _nl_frame == f:
+		return
+	_nl_frame = f
+	var placed: Array = []
+	var movers: Array = []
+	for o in mgr.list:
+		if not is_instance_valid(o) or o.dead or not o._shows_over() or not o.name_shown():
+			continue
+		if o.altar_word == "" and o.pair == null and not o.boss:
+			movers.append(o)
+	movers.sort_custom(func(a, b): return a._to_view().origin.y > b._to_view().origin.y)
+	for o in movers:
+		var k: float = o._to_view().get_scale().y
+		var lift := 0.0
+		var box: Rect2 = o._room_box(0.0)
+		var clear := false
+		while not clear and lift < 80.0:
+			clear = true
+			for b in placed:
+				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
+					clear = false
+					lift += ceilf((box.end.y - b.position.y) / k) + 1.0
+					box = o._room_box(lift)
+					break
+		o._nlift = lift
+		placed.append(box)
 
 
 ## Whether its line is up, drawn over all (one of two met together).

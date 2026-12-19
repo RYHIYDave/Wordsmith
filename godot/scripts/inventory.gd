@@ -3394,6 +3394,19 @@ var altar := -1
 var altar_holds = null
 
 
+## THE ALTAR'S BUTTON READ BEFORE A WORD IS LAID (the launch audit of 19 Dec 2026: on the phone OPEN THE DOOR looked blank until a word
+## was laid, its words and its border in the panel's faintest colour on the dark). ON: before a word is laid its border a dim pink and
+## its words the panel's dim lilac, plainly there and plainly not ready; once one is laid, as ever. OFF until his yes to the pictures
+## (docs/audit/2026-12-19/looks/): as before. `--altarbutton=1` turns it on for a run.
+static var ALTAR_BUTTON_READS := false
+
+
+static func _static_init() -> void:
+	for a in preload("res://scripts/test_switches.gd").args():
+		if a.begins_with("--altarbutton="):
+			ALTAR_BUTTON_READS = a == "--altarbutton=1"
+
+
 func open_altar(n: int, h) -> void:
 	shop = ""
 	if not visible:
@@ -3488,8 +3501,13 @@ func _altar_side(blink: bool) -> void:
 	var bw := _width(label, NORMAL) + 48.0
 	var br := Rect2(x0 + w - bw, _vh() - 52.0, bw, 30.0)
 	var can := not laid.is_empty()
-	_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if can else 0.06), PRESS if can else FAINT)
-	_mid(br, label, NORMAL, Color.WHITE if can else FAINT)
+	# (ALTAR_BUTTON_READS: before a word is laid, its border and its words plain enough to read, still dim: not yet to be pressed)
+	if not can and ALTAR_BUTTON_READS:
+		_gbox(br, Color(PRESS, 0.1), Color(PRESS, 0.55))
+		_mid(br, label, NORMAL, DIM)
+	else:
+		_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if can else 0.06), PRESS if can else FAINT)
+		_mid(br, label, NORMAL, Color.WHITE if can else FAINT)
 	_hits.append([br, "altar_open", null, null])
 	# (THE MUSTER ROLL, the altar's teaching: a word laid, OPEN THE DOOR pointed at, and over it in cyan what more words do)
 	if _altar_teach.get("point", "") == "open":
