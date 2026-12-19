@@ -25,7 +25,7 @@ frames, biggest turn in a frame 58
 - FAULT 3, his right hand turned past what a forearm does: frames 1 to 24 and 33 (27 frames). It reaches +142 to +147
   degrees at 3 to 6 and about +99 through the held top, against a real forearm's -85 to +90. My convention: 0 is a
   handshake (thumb toward the bend of the elbow); +90 is the palm toward the bend; the thumb's side is where the haft leaves
-  the fist (gripOf). Script and output: my_sculpt_check.ts, my_sculpt_check_output.txt, run on the sculpt at this commit. The
+  the fist (gripOf). Script and output: my_sculpt_check.ts.txt, my_sculpt_check_output.txt, run on the sculpt at this commit. The
   test's turn of the back of his hand in one frame is at most 58 (frame 34; 57 at 25), under its 60.
 - FAULT 4, the bare film's title runs off the right edge of the picture ("…, frame" cut). Picture: bare_0.png.
 
