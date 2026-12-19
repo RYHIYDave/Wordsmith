@@ -1,0 +1,293 @@
+{
+ "move": "the Brawler's hook (the Veteran: dev/veteran_moves.ts HOOK), the live one, measured for the calibration",
+ "class": "QUICK",
+ "made": "mend",
+ "replaces": {},
+ "view": "facing the right of the screen, due east (his side `side`, art/sides_more.ts MORE_TURN 45)",
+ "points": "from the sculpt: tools/force_points2.ts",
+ "H": 30.62,
+ "struckH": 35,
+ "gameHitFrame": 15,
+ "beats": {
+  "start": 0,
+  "top": 13,
+  "contact": 15,
+  "followEnd": 16,
+  "end": 31
+ },
+ "endsOn": "through",
+ "weapon": [
+  [
+   8.84,
+   -25.41
+  ],
+  [
+   6.08,
+   -26.79
+  ],
+  [
+   3.23,
+   -26.98
+  ],
+  [
+   1.63,
+   -26.77
+  ],
+  [
+   0.49,
+   -27.06
+  ],
+  [
+   -0.7,
+   -27.39
+  ],
+  [
+   -1.65,
+   -27.58
+  ],
+  [
+   -2.27,
+   -27.67
+  ],
+  [
+   -2.59,
+   -27.71
+  ],
+  [
+   -2.71,
+   -27.72
+  ],
+  [
+   -2.73,
+   -27.72
+  ],
+  [
+   -3.25,
+   -27.66
+  ],
+  [
+   -4.19,
+   -27.5
+  ],
+  [
+   -4.69,
+   -27.4
+  ],
+  [
+   3.51,
+   -30.38
+  ],
+  [
+   20.29,
+   -26.93
+  ],
+  [
+   17.56,
+   -20.23
+  ],
+  [
+   17.57,
+   -20.35
+  ],
+  [
+   17.57,
+   -20.36
+  ],
+  [
+   6.51,
+   -20.5
+  ],
+  [
+   3.99,
+   -22.37
+  ],
+  [
+   0.57,
+   -22.96
+  ],
+  [
+   -0.82,
+   -22.8
+  ],
+  [
+   -1,
+   -22.76
+  ],
+  [
+   -0.84,
+   -22.55
+  ],
+  [
+   -0.22,
+   -22.02
+  ],
+  [
+   0.89,
+   -21.47
+  ],
+  [
+   2.31,
+   -21.28
+  ],
+  [
+   4.44,
+   -21.72
+  ],
+  [
+   6.55,
+   -22.69
+  ],
+  [
+   7.99,
+   -23.93
+  ],
+  [
+   8.67,
+   -24.98
+  ]
+ ],
+ "chest": [
+  [
+   0.63,
+   -19.02
+  ],
+  [
+   0.67,
+   -18.63
+  ],
+  [
+   0.7,
+   -18.31
+  ],
+  [
+   0.72,
+   -18.06
+  ],
+  [
+   0.73,
+   -17.87
+  ],
+  [
+   0.74,
+   -17.74
+  ],
+  [
+   0.74,
+   -17.65
+  ],
+  [
+   0.75,
+   -17.59
+  ],
+  [
+   0.75,
+   -17.56
+  ],
+  [
+   0.75,
+   -17.55
+  ],
+  [
+   0.75,
+   -17.55
+  ],
+  [
+   0.7,
+   -17.48
+  ],
+  [
+   0.62,
+   -17.35
+  ],
+  [
+   0.57,
+   -17.28
+  ],
+  [
+   2.62,
+   -17.37
+  ],
+  [
+   4.57,
+   -17.43
+  ],
+  [
+   4.65,
+   -17.43
+  ],
+  [
+   4.65,
+   -17.39
+  ],
+  [
+   4.65,
+   -17.38
+  ],
+  [
+   3.96,
+   -17.73
+  ],
+  [
+   3.54,
+   -17.94
+  ],
+  [
+   3.32,
+   -18.04
+  ],
+  [
+   3.25,
+   -18.08
+  ],
+  [
+   3.23,
+   -18.09
+  ],
+  [
+   3.15,
+   -18.12
+  ],
+  [
+   2.91,
+   -18.2
+  ],
+  [
+   2.57,
+   -18.32
+  ],
+  [
+   2.16,
+   -18.47
+  ],
+  [
+   1.73,
+   -18.62
+  ],
+  [
+   1.32,
+   -18.77
+  ],
+  [
+   0.97,
+   -18.9
+  ],
+  [
+   0.72,
+   -18.99
+  ]
+ ],
+ "target": [
+  31.68,
+  -26.93
+ ],
+ "notes": {
+  "start": "frame 0: the game starts the punch at its own frame 0 (godot/scripts/heroes/brawler.gd _play: mv.f from 0 at 30 a second); each punch is its own move of 32 frames",
+  "gameHitFrame": "the strike's `at`, frame 15 (dev/veteran_moves.ts HOOK strikes; the game lands it when its frame reaches it: godot/scripts/heroes/brawler.gd:961, f >= strike.at)",
+  "target": "a skeleton 35 game px tall standing 1.4 tiles dead ahead (the film's place, film_measure.gd punch3), the point of its upright middle nearest the knuckles at the hit",
+  "weapon": "the knuckles of the lead (left) fist: the middle of the grip carried 3.3 fist-lengths (x 1.4) down the hand along the forearm, where the sculpt lays its knuckle ridge (dev/sculpt_veteran.ts)",
+  "swingStep": "THE GAME'S OWN STEP, LEFT OUT OF THE POINTS: his stamping step (the art's carry, slid along the floor by the game: brawler.gd _carry_at and _play), 16.91 game px forward in all, most of it on frames 13 to 15, the rest a slide over frames 15 to 31 (each step, game px: f13-14 13.28, f14-15 1.9, f17-18 0.09, f18-19 0.15, f19-20 0.18, f20-21 0.1, f23-24 0.05, f24-25 0.1, f25-26 0.15, f26-27 0.18, f27-28 0.19, f28-29 0.18, f29-30 0.15, f30-31 0.1)",
+  "beats": "as tools/force_points.ts",
+  "H": "his standing list (VET_STAND) frame 0, the floor under his soles to the top of his skull (his head bone and his build's headR)",
+  "furthest": "the frame before CONTACT at which the weapon is furthest from the target (the standard's words for TOP, read literally): 13"
+ }
+}

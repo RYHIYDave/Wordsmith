@@ -1,0 +1,261 @@
+{
+ "move": "the Brawler's jab (the Veteran: dev/veteran_moves.ts JAB), the live one, measured for the calibration",
+ "class": "QUICK",
+ "made": "mend",
+ "replaces": {},
+ "view": "facing the right of the screen, due east (his side `side`, art/sides_more.ts MORE_TURN 45)",
+ "points": "from the sculpt: tools/force_points2.ts",
+ "H": 30.62,
+ "struckH": 35,
+ "gameHitFrame": 12,
+ "beats": {
+  "start": 0,
+  "top": 11,
+  "contact": 12,
+  "followEnd": 12,
+  "end": 27
+ },
+ "endsOn": "through",
+ "weapon": [
+  [
+   8.84,
+   -25.41
+  ],
+  [
+   5.52,
+   -26.08
+  ],
+  [
+   2.72,
+   -26.23
+  ],
+  [
+   0.59,
+   -26.12
+  ],
+  [
+   -0.89,
+   -25.94
+  ],
+  [
+   -1.81,
+   -25.77
+  ],
+  [
+   -2.28,
+   -25.99
+  ],
+  [
+   -2.47,
+   -25.9
+  ],
+  [
+   -2.5,
+   -25.89
+  ],
+  [
+   -2.86,
+   -25.61
+  ],
+  [
+   -3.47,
+   -25.13
+  ],
+  [
+   -3.8,
+   -24.95
+  ],
+  [
+   20.44,
+   -27.38
+  ],
+  [
+   20.32,
+   -27.36
+  ],
+  [
+   20.31,
+   -27.36
+  ],
+  [
+   14.96,
+   -25.4
+  ],
+  [
+   13.21,
+   -24.35
+  ],
+  [
+   12.85,
+   -23.67
+  ],
+  [
+   12.96,
+   -23.58
+  ],
+  [
+   12.92,
+   -23.51
+  ],
+  [
+   11.76,
+   -24.03
+  ],
+  [
+   9.84,
+   -24.81
+  ],
+  [
+   8.87,
+   -25.1
+  ],
+  [
+   8.98,
+   -25.65
+  ],
+  [
+   9.09,
+   -26.19
+  ],
+  [
+   9.05,
+   -26.06
+  ],
+  [
+   8.95,
+   -25.79
+  ],
+  [
+   8.85,
+   -25.51
+  ]
+ ],
+ "chest": [
+  [
+   0.63,
+   -19.02
+  ],
+  [
+   -0.46,
+   -18.49
+  ],
+  [
+   -1.28,
+   -18.08
+  ],
+  [
+   -1.87,
+   -17.78
+  ],
+  [
+   -2.27,
+   -17.58
+  ],
+  [
+   -2.51,
+   -17.46
+  ],
+  [
+   -2.63,
+   -17.39
+  ],
+  [
+   -2.68,
+   -17.37
+  ],
+  [
+   -2.68,
+   -17.37
+  ],
+  [
+   -2.81,
+   -17.29
+  ],
+  [
+   -3.05,
+   -17.14
+  ],
+  [
+   -3.18,
+   -17.06
+  ],
+  [
+   7.81,
+   -17.39
+  ],
+  [
+   8.19,
+   -17.24
+  ],
+  [
+   8.24,
+   -17.22
+  ],
+  [
+   5.94,
+   -17.85
+  ],
+  [
+   4.53,
+   -18.21
+  ],
+  [
+   3.81,
+   -18.38
+  ],
+  [
+   3.54,
+   -18.45
+  ],
+  [
+   3.5,
+   -18.46
+  ],
+  [
+   3.06,
+   -18.69
+  ],
+  [
+   2.23,
+   -19.1
+  ],
+  [
+   1.78,
+   -19.32
+  ],
+  [
+   1.35,
+   -19.57
+  ],
+  [
+   0.92,
+   -19.82
+  ],
+  [
+   0.87,
+   -19.69
+  ],
+  [
+   0.77,
+   -19.42
+  ],
+  [
+   0.67,
+   -19.14
+  ]
+ ],
+ "target": [
+  31.68,
+  -27.38
+ ],
+ "notes": {
+  "start": "frame 0: the game starts the punch at its own frame 0 (godot/scripts/heroes/brawler.gd _play: mv.f from 0 at 30 a second); each punch is its own move of 28 frames",
+  "gameHitFrame": "the strike's `at`, frame 12 (dev/veteran_moves.ts JAB strikes; the game lands it when its frame reaches it: godot/scripts/heroes/brawler.gd:961, f >= strike.at)",
+  "target": "a skeleton 35 game px tall standing 1.4 tiles dead ahead (the film's place, film_measure.gd punch3), the point of its upright middle nearest the knuckles at the hit",
+  "weapon": "the knuckles of the lead (left) fist: the middle of the grip carried 3.3 fist-lengths (x 1.4) down the hand along the forearm, where the sculpt lays its knuckle ridge (dev/sculpt_veteran.ts)",
+  "swingStep": "THE GAME'S OWN STEP, LEFT OUT OF THE POINTS: his stamping step (the art's carry, slid along the floor by the game: brawler.gd _carry_at and _play), 16.87 game px forward in all, most of it on frames 11 to 13, the rest a slide over frames 13 to 27 (each step, game px: f11-12 14.03, f19-20 0.14, f20-21 0.19, f21-22 0.46, f22-23 0.68, f23-24 0.66, f24-25 0.39, f25-26 0.13, f26-27 0.13)",
+  "beats": "as tools/force_points.ts",
+  "H": "his standing list (VET_STAND) frame 0, the floor under his soles to the top of his skull (his head bone and his build's headR)",
+  "furthest": "the frame before CONTACT at which the weapon is furthest from the target (the standard's words for TOP, read literally): 11"
+ }
+}
