@@ -14,9 +14,9 @@ another way, in brackets where they differ.
 | Measure | Today's Guardian | The live brute | 0db5fea1 | Now |
 | --- | --- | --- | --- | --- |
 | His standing height (px) | 77 (85) | 68 (81) | 95 (112) | 95 |
-| Swing: the club's head over his head in the wind-up (px) | 21 | (22, his rampage's first swing) | 0 | **34** |
-| Swing: the arc it sweeps, glowing pink to gold (px) | (a glowing arc) | (a white arc) | (a white smear) | **214, glowing the whole sweep** |
-| Swing: where it lands, a flash and shock arc past him (px), held (frames) | none | none | none | **50 px, 3 frames, drawn over him: seen from all 4 sides** |
+| Swing: the club's head over his head in the wind-up (px) | 21 | (22, his rampage's first swing) | 0 | **35** |
+| Swing: the arc it sweeps, glowing pink to gold (px) | (a glowing arc) | (a white arc) | (a white smear) | **216, glowing the whole sweep** |
+| Swing: where it lands, a flash and shock arc past him (px), held (frames) | none | none | none | **52 px, 3 frames, drawn over him: seen from all 4 sides** |
 | Slam: wind-up, the club's rise over his standing top (share) | 0.86 | 0.72 (0.59) | 0.61 (0.5) | **0.89** |
 | Slam: its burst past his own width (share) | 0.49 | 0.68 (0.78) | 0.64 (0.6) | **1.14** |
 | Slam: held low after it lands (frames) | 0 | 7 | 1 (3) | **7** (the club buried 6, then heaved out) |
@@ -51,14 +51,31 @@ Where a rule and the size of a move pulled against each other, I kept the size:
 
 | | Today (switch off) | Redrawn (GUARDIAN_REDRAW on) |
 | --- | --- | --- |
-| Swing lands on the hero | his flash 0.15 s, the screen kicked 5.0 (his hurt's kick, at most 5: hero.gd hurt_by), no hold, not thrown | held 0.1 s, kicked 5, thrown 12.0 game px, flashing |
-| Slam lands on the hero | his flash, kicked 4.27, no hold, not thrown | held 0.1 s, kicked 5, thrown 12.0 game px; the ring and cracks left on the floor (perils.gd `ring`, MM.RING: 1.6 s) |
-| Charge hits the hero | knocked aside by the charge's own knock | held 0.1 s, kicked 5, thrown 48.7 game px (the charge's own knock and FORCE's tile with it) |
+| Swing lands on the hero | his flash 0.15 s, the screen kicked 5.0 (his hurt's kick, at most 5: hero.gd hurt_by), no hold, not thrown | held 0.1 s, kicked 5, knocked 12 game px (went 12.0), flashing |
+| Slam lands on the hero | his flash, kicked 4.27, no hold, not thrown | held 0.1 s, kicked 5, knocked 12 game px away from him (went 10.3: a wall stopped him); the ring and cracks left on the floor (perils.gd `ring`, MM.RING: 1.6 s) |
+| Charge hits the hero | knocked aside by the charge's own knock | held 0.1 s, kicked 5, knocked 20 game px (went 21.3) |
 
 The same calls the Foreman's third sweep uses (foreman.gd BLOWS "sweep3": held 0.1 s, kicked 5, knocked 0.6 tile = 12 game px):
 `brute2.gd` FORCE and `landed`, called from `monster.gd` (the swing, the charge) and `perils.gd` (the slam's circle), only when
 `forceful(m)`: GUARDIAN_REDRAW on and the troll drawn from `guardian4`. With the switch off, none of his blows answered so (the
 check: landed 0 times).
+
+### The bare test (every effect out: `swing_three_strengths_bare.gif`, `film_moves_bare.gif`)
+
+The owner's word of 19 Dec: “If you added a freeze and a kick and a flash the censor swing would still look like shit”. So each blow
+was looked at with every effect left out (`BR_BARE`: no arc, smear, after-image, speed lines, flash, shock arc, sparks, dust, crack;
+in the swing's film no hold, kick or flash either; his club's burning bands kept, and the Brawler struck and thrown).
+
+- **Swing**, mended for it: his weight now goes from far back in the wind-up (his hips 7 behind) to a deep lunge onto his front
+  foot at the strike (7 before, sunk 7.5, his trunk driving through, turned 42 the other way), a held beat as it lands (0.633 s),
+  then the follow-through dragging him round and the heave back. Bare, it reads as a blow from the body: cocked high, the whole
+  trunk swinging through, the body carried after it. YES, at 1, 2 and 3.
+- **Slam**: up on his toes, arched back, the club high behind him; his whole weight dropped into the blow; the club buried and held;
+  heaved out. YES.
+- **Charge**: the run leaning a third of his height, his strides long; the stop a skid, his body thrown back over his heels. YES.
+- **Death**: the fall, full length, and the chest's bounce. YES; the bounce is the smallest of these to see bare.
+- Today's Guardian in the films is as the game has him baked: his old drawing's own arc is part of his picture and cannot be taken
+  out.
 
 ### The swing at three strengths (`swing_three_strengths.gif`)
 
@@ -67,9 +84,9 @@ facing you and from behind, turned right:
 
 | | 1 | 2 | 3 |
 | --- | --- | --- | --- |
-| The club's head over his head (px) | 34 | 49 | 62 |
-| The glowing arc (px long) | 214 | 236 (and thicker) | 258 (thicker again) |
-| The flash past him (px) | 50 | 80 | 110 (sparks, the floor cracked) |
+| The club's head over his head (px) | 35 | 50 | 62 |
+| The glowing arc (px long) | 216 | 241 (and thicker) | 263 (thicker again) |
+| The flash past him (px) | 52 | 82 | 113 (sparks, the floor cracked) |
 | The hit held (frames) | 3 | 5 | 6 |
 | On the hero: thrown, kicked, held | 12 game px, 5, 0.1 s | 18, 6, 0.1 s | 24, 7, 0.1 s |
 
@@ -327,6 +344,7 @@ hide every frame (832); his leader every frame (544).
 
 ## What ran, and what it printed
 
+- After the bare test (19 Dec): the same, and `--only=guardian2` 14 checks, 0 wrong (the knock the game asks for read from the hero, and how far he went beside it: walls stop him).
 - After FORCE (19 Dec): `tests/brute2.test.ts` 146 of 146; rebaked `guardian4` 716 frames, 4 sheets; `tools/guardian_face.ts` 0; the clipping look 380 places, 380 pass; `--only=guardian2` 14 checks, 0 wrong (with the FORCE readings above); the green troll and his leader with the mended hide baked again and pixel for pixel as before.
 
 - After the hide's end tongues mended (19 Dec): `tests/brute2.test.ts` 146 of 146 (with the new test, no tongue pops or jumps);
@@ -385,7 +403,8 @@ hide every frame (832); his leader every frame (544).
   - `clipping_8x.png`: the clipping look;
   - `kilt_before_after.png`: the three trolls from behind, the hide as at 0db5fea1 and mended now, 4x;
   - `force_side_by_side.gif`: today's Guardian and the redrawn one, each blow in step, at the game's size and 2x;
-  - `swing_three_strengths.gif`: the swing today, at 1, 2 and 3, landing on the Brawler, at 2x;
+  - `swing_three_strengths.gif`: the swing today, at 1, 2 and 3, landing on the Brawler, at 2x; `swing_three_strengths_bare.gif` the same with every effect out;
+  - `film_moves_bare.gif`: the slam, the charge and its stop, and the death, every effect out, four sides;
   - `kilt_walk_8x.png`: the red troll's and his leader's hips in every walk frame from behind, both turns, at the game's size, 2x
     and 8x.
 - Made by `make_pictures.py` and `tools/guardian_hands.ts`.

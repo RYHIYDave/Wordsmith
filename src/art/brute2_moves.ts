@@ -637,8 +637,10 @@ export const GD_SLAM_CLIP: BrClip = {
 /** THE RED TROLL'S COIL (his swing's lift and wind-up, mended): the club laid back low behind his right shoulder. */
 export const GD_COIL: Record<number, Partial<BrPose>> = {
   0.16: { handR: [4, -34, 56], club: norm([-0.1, -0.15, 0.98]), twist: -30, hip: [-1.5, -1, -2] },
-  0.42: { handR: [-5, -39, 64], club: norm([-0.15, 0.02, 0.99]), twist: -55, hipTwist: -25, hip: [-3, -1.5, -3] },
-  0.53: { handR: [-8, -40, 65], club: norm([-0.24, 0.03, 0.97]), twist: -60, hipTwist: -28, hip: [-3.6, -1.8, -3.6] },
+  0.42: { handR: [-5, -39, 64], club: norm([-0.15, 0.02, 0.99]), twist: -55, hipTwist: -25, hip: [-6, -2, -3], lean: 4 },
+  0.53: { handR: [-8, -40, 65], club: norm([-0.24, 0.03, 0.97]), twist: -62, hipTwist: -30, hip: [-7, -2.2, -3.6], lean: 2 },
+  // (THE BARE TEST: the whole trunk driving through, his weight thrown from the back foot onto the front, a deep lunge)
+  0.6: { hip: [7, 0.5, -7.5], lean: 30, twist: 42, hipTwist: 24 },
 };
 /** THE RED TROLL'S DEATH, his club let go and lying behind his feet on his own line (the dispatcher's look of 18 Dec: dropped
  *  behind his back-right, from toward you facing left it showed sticking up from behind his fallen body; out to his right it lay
@@ -695,6 +697,8 @@ export const GD_SWING: BrClip = {
     { t: 0.51, p: { handR: [-7.6, -40.6, 66.2], headUp: 20, jaw: 0.65 } },
     // (the sweep's first frame: his fist comes round low, under his chin, not past his face)
     { t: 0.565, p: { handR: [22, -28, 30], club: norm([0.25, -0.88, 0.4]) } },
+    // (THE BARE TEST: a held beat at contact, his weight sunk into the blow, before it carries him round)
+    { t: 0.633, e: 'lin', p: { hip: [7.4, 0.8, -7.8], lean: 31, twist: 46, hipTwist: 26, handR: [19, -9, 32] } },
     // (FORCE, the dispatcher's of 19 Dec: the follow-through flung wide and high out at his left, so that it shows from behind too,
     // dragging him round)
     { t: 0.72, e: 'out', p: { twist: 66, hipTwist: 34, lean: 24, roll: 7, hip: [5, 2, -5.5], handR: [18, 18, 33], club: norm([0.45, 0.85, 0.28]), headTurn: -16, jaw: 0.7 } },

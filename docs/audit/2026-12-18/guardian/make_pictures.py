@@ -367,7 +367,7 @@ def force_side_by_side():
     return len(q)
 
 
-def three_strengths(folder):
+def three_strengths(folder, bare=False):
     """THE GUARDIAN'S SWING AT THREE STRENGTHS (the dispatcher's of 19 Dec 2026): four rows in step, today's swing as the game has it,
     then 1, 2 and 3 (tools/guardian_strengths.ts painted them into `folder`); in each, facing you on the left and from behind on the
     right; at twice the game's own size; the blow landing on the game's Brawler standing dead ahead, and what the game does as it
@@ -391,6 +391,9 @@ def three_strengths(folder):
         return bsh[f[0]].crop((f[1], f[2], f[1] + f[3], f[2] + f[4])), p["ax"] * p["density"], p["ay"] * p["density"]
     # (each strength's numbers; today's: no hold, not thrown)
     rows = [("Today", None, {"hold": 0, "kick": 5.0, "throw": 0}), ("1", 1, {"hold": 3, "kick": 5.0, "throw": 12}), ("2", 2, {"hold": 3, "kick": 6.0, "throw": 18}), ("3", 3, {"hold": 3, "kick": 7.0, "throw": 24})]
+    if bare:
+        # (THE BARE FILM: every effect out, the game's too: no hold, no kick, no flash; only the figures moving and the hero thrown)
+        rows = [(lab, K, {"hold": 0, "kick": 0.0, "throw": A["throw"], "noflash": True}) for lab, K, A in rows]
     FX, FY = meta["floor"]
     # (the cell: wide enough for the whole sweep and its burst, the same for every row)
     CL, CT, CR, CB = 30, 40, 370, 300
@@ -433,7 +436,7 @@ def three_strengths(folder):
                 L = max(1.0, (dx * dx + dy * dy) ** 0.5)
                 thrown = 0.0 if since < 0 else 2.0 * A["throw"] * min(1.0, since / 3.6)
                 bim, bax, bay = brawler(hero_side[v], k)
-                if 0 <= since < 4.5:
+                if 0 <= since < 4.5 and not A.get("noflash"):
                     px = bim.load()
                     bim = bim.copy()
                     p2 = bim.load()
@@ -461,7 +464,37 @@ def three_strengths(folder):
     pal = frames[HIT + 2].quantize(200)
     q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
     durs = [67] * (len(q) - 1) + [1000]
-    q[0].save(os.path.join(OUT, "swing_three_strengths.gif"), save_all=True, append_images=q[1:], duration=durs, loop=0, optimize=True)
+    q[0].save(os.path.join(OUT, "swing_three_strengths_bare.gif" if bare else "swing_three_strengths.gif"), save_all=True, append_images=q[1:], duration=durs, loop=0, optimize=True)
+    return len(q)
+
+
+def bare_moves(folder):
+    """THE BARE TEST's other film: his slam, his charge with its stop and his death, every effect out, his four sides side by side,
+    twice the game's own size (tools/guardian_bare.ts painted them into `folder`)."""
+    meta = json.load(open(os.path.join(folder, "meta.json")))
+    BIG = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+    BLOWS = [("attack", "The slam", 1), ("chargeWind", "The charge: the wind-up", 1), ("charge", "The charge: the run", 3), ("chargeStop", "The charge: the stop", 1), ("die", "The death", 1)]
+    # (the cell about his floor point (190, 230 on his canvas): wide enough for each move from every side)
+    CL, CT, CR, CB = 20, 20, 360, 310
+    cw, ch = CR - CL, CB - CT
+    out = []
+    for lst, title, times in BLOWS:
+        n = meta[lst]
+        for k in range(n * times + (6 if lst != "charge" else 0)):
+            i = min(k % n if lst == "charge" else k, n - 1)
+            c = Image.new("RGBA", (4 * cw + 50, ch + 50), BG)
+            d = ImageDraw.Draw(c)
+            d.text((c.width // 2 - d.textlength(title, font=BIG) // 2, 8), title, font=BIG, fill=(255, 236, 200))
+            for v in range(4):
+                cell = Image.new("RGBA", (cw, ch), (58, 55, 68, 255))
+                im = Image.open(os.path.join(folder, "%s_s%d_%02d.png" % (lst, v, i))).convert("RGBA")
+                cell.alpha_composite(im.crop((CL, CT, CR, CB)))
+                c.alpha_composite(cell, (10 + v * (cw + 10), 42))
+            out.append(c.convert("RGB"))
+    out = [f.resize((f.width, f.height), Image.NEAREST) for f in out]
+    pal = out[len(out) // 4].quantize(160)
+    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in out]
+    q[0].save(os.path.join(OUT, "film_moves_bare.gif"), save_all=True, append_images=q[1:], duration=67, loop=0, optimize=True)
     return len(q)
 
 
@@ -480,6 +513,10 @@ if __name__ == "__main__":
         print("force_side_by_side frames", force_side_by_side())
     if "--three" in sys.argv:
         print("swing_three_strengths frames", three_strengths(sys.argv[sys.argv.index("--three") + 1]))
+    if "--three-bare" in sys.argv:
+        print("swing_three_strengths_bare frames", three_strengths(sys.argv[sys.argv.index("--three-bare") + 1], bare=True))
+    if "--bare-moves" in sys.argv:
+        print("film_moves_bare frames", bare_moves(sys.argv[sys.argv.index("--bare-moves") + 1]))
     if "--kwalk" in sys.argv:
         print("kilt_walk_8x tiles", kilt_walk_8x())
     print("pictures made in", OUT)

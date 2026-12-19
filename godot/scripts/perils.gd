@@ -876,10 +876,10 @@ func _process(dt: float) -> void:
 						hero.shake()
 						if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= p["r"] + 0.1:
 							_hurt(p, p["dmg"])
-							# (FORCE: the red troll redrawn's slam answered by the game: held, kicked, the hero thrown out from where it
-							# came down: brute2.gd landed)
+							# (FORCE: the red troll redrawn's slam answered by the game: held, kicked, the hero thrown away from him (the
+							# circle comes down where the hero stood, so its middle gives no way out): brute2.gd landed)
 							if _Brute2F.forceful(p.get("src")):
-								_Brute2F.landed(p["src"], hero, "slam", hero.world - Vector2(p["x"], p["y"]))
+								_Brute2F.landed(p["src"], hero, "slam", hero.world - p["src"].world)
 						# (game.ts updateZones: what comes down is the game's own burst, its `blast`, of the blow's element: fx.ts)
 						var by: Dictionary = p.get("by", {})
 						if hero.fx != null and is_instance_valid(hero.fx):

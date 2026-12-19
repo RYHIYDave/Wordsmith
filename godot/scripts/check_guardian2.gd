@@ -161,7 +161,7 @@ func run(main, hero, dir: String) -> void:
 		var f: Dictionary = F.get(b, {})
 		var want: Dictionary = Brute2.FORCE[b]
 		_line(not f.is_empty() and f["hold"] >= float(want["hold"]) - 0.001 and f["kick"] >= float(want["kick"]) - 0.01 and f["px"] >= float(want["throw"]) * 20.0 - 2.0,
-			"FORCE %s on the hero: held %s s, kicked %s, thrown %s game px (wanted %.2f s, %.0f, %.0f px)" % [b, str(f.get("hold", "-")), str(f.get("kick", "-")), str(f.get("px", "-")), want["hold"], want["kick"], float(want["throw"]) * 20.0])
+			"FORCE %s on the hero: held %s s, kicked %s, knocked %s game px, went %s (wanted %.2f s, %.0f, %.0f px)" % [b, str(f.get("hold", "-")), str(f.get("kick", "-")), str(f.get("px", "-")), str(f.get("went", "-")), want["hold"], want["kick"], float(want["throw"]) * 20.0])
 	_line(int(off_seen.get("forced", 0)) == 0, "with the switch off, none of his blows answered so (FORCE landed %d times)" % int(off_seen.get("forced", 0)))
 	_finish()
 
@@ -249,14 +249,14 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 			var fxn = m.mgr.fx
 			# (what was asked of the game, read where the game took it: its hold still running, the hero's kick still on the screen)
 			var held: bool = fxn != null and (float(fxn.freeze) > 0.0 or bool(fxn.get("_held")))
-			thrown = {"blow": L["blow"], "from": L["from"], "t": 0.0, "hold": float(L["hold"]) if held else 0.0, "kick": float(L["kick"]) if float(h._kick) > 0.0 else 0.0}
+			thrown = {"blow": L["blow"], "from": L["from"], "t": 0.0, "hold": float(L["hold"]) if held else 0.0, "kick": float(L["kick"]) if float(h._kick) > 0.0 else 0.0, "knock": snappedf((h._knock as Vector2).length() * 20.0, 0.1)}
 		if not thrown.is_empty():
 			thrown["t"] = float(thrown["t"]) + dt
 			if float(thrown["t"]) >= 0.3:
 				var px := snappedf((h.world - Vector2(thrown["from"])).length() * 20.0, 0.1)
 				if not (seen["force"] as Dictionary).has(thrown["blow"]):
-					seen["force"][thrown["blow"]] = {"hold": thrown["hold"], "kick": thrown["kick"], "px": px}
-					print("  (%s: FORCE %s: held %s s, kicked %s, the hero thrown %s game px)" % [tag, thrown["blow"], thrown["hold"], thrown["kick"], px])
+					seen["force"][thrown["blow"]] = {"hold": thrown["hold"], "kick": thrown["kick"], "px": thrown["knock"], "went": px}
+					print("  (%s: FORCE %s: held %s s, kicked %s, the hero knocked %s game px; he went %s, as far as the floor let him)" % [tag, thrown["blow"], thrown["hold"], thrown["kick"], thrown["knock"], px])
 				ahead = h.world
 				thrown = {}
 		# (still where he was set, while the blows come; let go while a blow throws him)

@@ -17,6 +17,10 @@ import type { BrClip } from './brute2_moves';
 import { MIST, bigBurst, bigShock, burst, chips, crackRay, dust, ghost, line, plume, radial, smear, speedLines } from './f9_bosses_paint';
 import { FLAME } from './mkit';
 
+/** The bare test's switch: on, his pictures with every effect left out (no arc, smear, after-image, speed lines, flash, dust,
+ *  crack); for its films only, never baked. */
+export const BR_BARE = { on: false };
+
 /** His sides, as Godot numbers a figure baked from four (scripts/baked_figure.gd frame): 0 toward the eye facing right, 1 away facing
  *  right, 2 toward the eye facing left, 3 away facing left. `turn`: degrees to his left from the first. */
 export const BR_SIDES: readonly { name: string; turn: number }[] = [
@@ -71,6 +75,9 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
   const out = new Px(d.px.w, d.px.h);
   const lights: Light[] = [];
   if (Q.eyes > 0.3) for (const e of d.eyes) lights.push({ ...xy(d.at(e)), r: 3, color: BR_EYE[2], a: 0.35 });
+  // (THE BARE TEST, the dispatcher's of 19 Dec 2026: “Effects cannot carry a weak motion. The body has to hit.”: him alone, every
+  // effect out, his club's own burning bands kept, for the bare films)
+  if (BR_BARE.on) return { px: d.px, lights };
 
   // THE FLOOR CRACKED where his slam lands (under him), from the club's head out
   const T3 = c.slam ?? 0;

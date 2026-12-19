@@ -4,12 +4,14 @@
 // high his club rises over his standing top in the wind-up, how long the arc it sweeps, how wide the flash where it lands and how
 // many frames it is held. Written to a folder with meta.json, for make_pictures.py --three.
 import fs from 'node:fs';
-import { brPainted } from '../src/art/brute2_art';
+import { BR_BARE, brPainted } from '../src/art/brute2_art';
 import { GD_STRENGTH, gdSwing, poseAt } from '../src/art/brute2_moves';
 import { clubHead, sculptBrute } from '../src/art/brute2_sculpt';
 import { encodePng } from './png.mjs';
 
 const dir = process.argv[2];
+// (BARE=1: every effect left out, for the bare film: the dispatcher's bare test)
+BR_BARE.on = process.env.BARE === '1';
 fs.mkdirSync(dir, { recursive: true });
 const SIDES = [0, 1];
 const meta: Record<string, unknown> = { canvas: [380, 330], floor: [190, 230], sides: SIDES, strengths: {} };
