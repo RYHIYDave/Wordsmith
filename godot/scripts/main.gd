@@ -5171,6 +5171,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/film_class_words.gd").new().run_hex(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "measurefilm" and _arg("part") in ["carve", "rough", "brute"]:
+		await load("res://scripts/film_measure.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "measurefilm": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "classwordsfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE CLASS MELDS: the films for him, on the words check's pack: film_class_melds.gd)
 	if _arg("only") == "classmeldsfilm": await _words_shots(hero, dir); get_tree().quit(); return
@@ -6680,6 +6685,10 @@ func _words_shots(h: Hero, dir: String) -> void:
 	_w_frame = frames / 30.0
 	if _arg("only") == "onrushbehind":
 		await preload("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
+		return
+	# (THE MEASURE FOR ATTACKS: the approved blows filmed, film_measure.gd)
+	if _arg("only") == "measurefilm":
+		await load("res://scripts/film_measure.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "attackspeed":
 		await preload("res://scripts/check_attack_speed.gd").new().run(self, h, dir)
