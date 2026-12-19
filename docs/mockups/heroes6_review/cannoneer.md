@@ -1,5 +1,41 @@
+THE CANNONEER FAILS at 8b9a017ea: 2 faults
 THE CANNONEER FAILS at ff016aed3: 1 fault
 THE CANNONEER FAILS at b3ca72224: 2 faults, both from behind (corrected: I first wrote PASSES; facing you and turned pass)
+
+## BEHIND at 8b9a017ea (design/heroes6-cannoneer-bigger)
+
+THE CANNONEER FAILS at 8b9a017ea: 2 faults
+- Facing you, both figures, his near (picture-left) armhole: it is cut so deep that his bare chest makes one long skin bar from
+  the shoulder down to the middle of his chest. At the game's size and 2x it reads as an arm laid across his chest, and the vest
+  is left as a striped band below it (a bandeau or bib, not a tank top).
+- Turned, both figures, the same: a big bare bar from the near shoulder across his chest to its middle, read as an arm folded
+  across him, the striped vest shrunk to a panel below it.
+
+Cut and looked at, from cannoneer_massive.png and closeups/from_behind_8x.png, each view and each figure alone, against
+"before" (ff016aed3); pictures in cannoneer/8b9a/:
+- from behind: no gun and gun in hand, at the game's size and 2x first, then at 4x, then the near shoulder at 8x;
+- facing you and turned: both figures at the game's size and 2x, at 4x, and the chest and both armholes at 8x (before
+  beside now).
+
+From behind (question 1): PASS now. The bare round of his near shoulder is the top right corner of his trunk, with skin up to
+the top of the corner; the stripes end inside it. At the game's size and 2x he reads as a huge man seen from behind with one
+arm down his right edge, not as an arm pushed out of a striped shape. The sliver of the near strap (6 px) is not seen at the
+game's size; at 2x and 8x it is a strap's edge at the corner, by his neck, not stripes past his shoulder. Both figures alike.
+
+Facing you and turned (question 2): FAIL, the two faults above. At the game's size and 2x the striped top that read as a tank
+top (up to his neck, two straps, bare shoulders) now reads as a striped band round his belly under a bare chest. At 8x the far
+strap still runs to his far shoulder and the scooped neck is a clean opening from the beard down. But on the near side the
+strap is a thin striped line above the deep armhole, and the bare skin under it is wider than his upper arm, lying diagonally
+across his chest. Both shoulders are bare; no strap floats off him; he is still the same massive man in size and build.
+
+The clipping look at 8x (question 3), on my own crops: the new armhole edges (both sides, all three views), the straps where
+they cross the shoulders, the arms against the trunk, the gun against him. Nothing passes through anything, and the gun hangs
+clear by its loop. The far armhole and the scooped neck: cloth follows the body, the limb comes from a real opening, no skin
+inside cloth, no stray corner. The near armhole facing you and turned: the opening is real, but it is cut so deep that it
+makes the faults above.
+
+Every other rule for a still figure (question 4), every view: Heroes 6 and 7, Movement 10 (fists whole), Movement 11 (the gun
+hangs muzzle forward and down from the loop), crisp pixels, only cyan glows, titles inside and plain: PASS.
 
 ## SQUARED at ff016aed3 (design/heroes6-cannoneer-bigger)
 
