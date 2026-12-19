@@ -58,8 +58,8 @@ c. The hit: sparks at 27, then a dust ring with rays to about 70 px across at 30
 d. After: the club comes off the floor at once and goes back up, 30 to 32; he does not have to haul it out.
 e. At the game's size it reads as a slam, a real blow.
 f. Against today's Guardian: BIGGER (today's has no burst at all, only the club laid along the floor for 5 frames). Against
-   the live brute's slam: SMALLER for his size. The brute raises his club 0.87 of his height to the new one's 0.5; the brute's
-   burst is about 63 px across (0.9 of his height) to the new one's 0.6; the brute holds low about 7 frames (73 to 79) to the
+   the live brute's slam: SMALLER for his size. The brute raises his club 48 px above his own top (0.59 of his height) to the new
+   one's 0.5; the brute's burst is about 63 px across (0.78 of his height) to the new one's 0.6; the brute holds low about 7 frames (73 to 79) to the
    new one's 3. He is the bigger troll and should hit at least as hard, not less.
 g. One notch too high: a wind-up that arches him back (the club's head behind his head, not over it), 2 frames down, a
    burst and crack wider than he is tall, a freeze of 4 or 5 frames with the club buried, and a heave to pull it out.
