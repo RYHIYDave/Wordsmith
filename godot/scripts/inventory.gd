@@ -4503,6 +4503,9 @@ func _gate_help(blink: bool, x0: float, w: float) -> void:
 	var y := 44.0
 	_text(Vector2(x0, y), "THE WORDSMITH:", 9, DIM)
 	y += 16.0
+	# (GATE_HELP_PLAIN: the larger letters' tops kept as far under the label as his sayings are apart)
+	if GATE_HELP_PLAIN:
+		y += 10.0
 	var says: Array = [
 		"\"Every level past this gate is a dungeon of its own, and each goes deeper than the last. Its boss waits at the end.\"",
 		"\"Before you go in, burn up to three spare words into it. They are used up. Every monster inside carries them: harder fights, and better finds. More items, more words, more magic find, and each rune you burn drops more often.\"",

@@ -993,7 +993,11 @@ func _draw() -> void:
 		if r.size.x > 0.0 and r.position.x < 10.0:
 			log_end = maxf(log_end, r.end.y)
 	if main != null and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
-		log_end = _quest_log(4.0, log_end + 6.0, minf(130.0, floorf(W * 0.34)), ink)
+		var qw := minf(130.0, floorf(W * 0.34))
+		# (QUEST_LOG_PLAIN: as wide as its longest line needs, up to the width of what has just happened under it)
+		if QUEST_LOG_PLAIN:
+			qw = _quest_w(qw, maxf(120.0, floorf(W / 2.0) - 62))
+		log_end = _quest_log(4.0, log_end + 6.0, qw, ink)
 
 	# ---- what has just happened ----
 	if loot != null and _touching():
@@ -1050,7 +1054,7 @@ func _draw() -> void:
 ## cyan bar at their left: where it ends, for what is drawn under it.
 ## QUEST LOG IN THE GAME'S OWN LETTER (the launch audit of 19 Dec 2026: on the phone the quests under way were in the game's smallest
 ## letters, hard to read). ON: each quest's name and its line in the game's plain letter (the size of the screen's other words), a
-## line of 11 game pixels, in the same width. OFF until his yes to the pictures (docs/audit/2026-12-19/looks/): as before.
+## line of 11 game pixels, the log as wide as its longest line needs, up to the width of what has just happened under it. OFF until his yes to the pictures (docs/audit/2026-12-19/looks/): as before.
 ## `--questlog=1` turns it on for a run.
 static var QUEST_LOG_PLAIN := false
 
@@ -1061,6 +1065,16 @@ static func _static_init() -> void:
 			QUEST_LOG_PLAIN = a == "--questlog=1"
 		if a.begins_with("--endlesscard="):
 			ENDLESS_CARD_SLIP = a == "--endlesscard=1"
+
+
+## (QUEST_LOG_PLAIN) The log's width: its longest name or line in the plain letter (and the bar's 5 at its left), no less than `least`,
+## no more than `most`.
+func _quest_w(least: float, most: float) -> float:
+	var need := least
+	for q in main.guide.quest_log():
+		for t in [str(q[0]), str(q[1])]:
+			need = maxf(need, PF.width(t, "normal") + 6.0)
+	return minf(need, most)
 
 
 func _quest_log(x: float, y: float, w: float, ink: Color) -> float:
