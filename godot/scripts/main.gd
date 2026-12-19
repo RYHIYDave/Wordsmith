@@ -6031,6 +6031,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_pillar_shots.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (A MONSTER CARRYING FROST: check_frost_carrier.gd)
+	if _arg("only") == "frostcarrier":
+		await load("res://scripts/check_frost_carrier.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "plaincall":
 		await load("res://scripts/check_plain_call.gd").new().run(self, hero, dir)
 		get_tree().quit()

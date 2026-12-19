@@ -48,6 +48,8 @@ var point := -1
 ## (the quest's line: who it names, how long it has yet to be seen, whether it says "Return to"; who had something for him
 ## a moment ago, whom he was bringing something back for, and the place he was in)
 var _speak := {}
+## (the armourer's line held aside while floor 3's furnace steps show: _banner_now)
+var _speak_held := {}
 var _givers: Array = []
 var _back := ""
 var _place := ""
@@ -366,8 +368,18 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	# them, the furnace's own steps say what to do, not "Return to the ARMOURER": furnace.gd)
 	var f = main.get("furnace")
 	if f != null and is_instance_valid(f):
+		# (HELD ASIDE, NOT LOST (the launch audit): the armourer's line comes the moment the furnace is out, while the furnace's own
+		# step still shows; it was thrown away then, and nothing brought it back on the floor, so once the steps were over (the
+		# hall's boss fallen) nothing at the top said where to go. Now it waits while a step shows and is told, its time whole,
+		# once they are over, if he still has the armourer's reward to fetch.)
 		if f.floor_step() != "" and _speak.get("who", "") == "armourer":
+			_speak_held = _speak.duplicate()
 			_speak = {}
+		elif f.floor_step() == "" and not _speak_held.is_empty():
+			if _back_now() == "armourer" and _speak.is_empty():
+				_speak = _speak_held
+				_speak["t"] = float(main.loot.quest_text["speakSecs"])
+			_speak_held = {}
 		var fb: Dictionary = f.banner(seen and not main.get_tree().paused, dt)
 		if not fb.is_empty():
 			return fb
@@ -690,6 +702,7 @@ func _speak_step() -> void:
 	var back := _back_now()
 	var secs: float = main.loot.quest_text["speakSecs"]
 	if _place != main.place:
+		_speak_held = {}
 		var who: String = back if back != "" else (due[0] if main.is_home(main.place) and not due.is_empty() else "")
 		if who != "":
 			_speak = {"who": who, "t": secs, "back": who == back}
