@@ -112,6 +112,9 @@ func _find_lane(on: bool) -> Array:
 	return []
 
 
+var off_seen := {}
+
+
 func run(main, hero, dir: String) -> void:
 	M = main
 	h = hero
@@ -123,7 +126,7 @@ func run(main, hero, dir: String) -> void:
 	gs = await _find_lane(false)
 	print("  (his charge's run, the brightest found: %s, the hero %.0f tiles from him, %.3f bright)" % [lane_at.get("where", "none found"), lane_at.get("d", 0.0), lane_at.get("bright", 0.0)])
 	if not gs.is_empty():
-		await _fight(gs[0], dir, "off")
+		off_seen = await _fight(gs[0], dir, "off")
 	gs = await _floor1(true)
 	_line(not gs.is_empty() and gs.all(func(m): return m.art.name == Brute2.GUARD and m.art.sides == 4), "the switch on: %d of them, drawn from the redrawn figure (%s), painted from four sides" % [gs.size(), gs[0].art.name if not gs.is_empty() else "-"])
 	print("  (of the old guardian's lists, not made yet: %s; ready %s)" % [Brute2.missing(Brute2.GUARD), Brute2.ready(Brute2.GUARD)])
@@ -152,6 +155,14 @@ func run(main, hero, dir: String) -> void:
 	_line(seen.has("charge"), "his charge wound up, ran and stopped: %s" % str(seen.get("charge", "-")))
 	_line(bool(seen.get("died", false)), "his death shown at the end of the film (`die`)")
 	_line(int(seen.get("missing", 1)) == 0, "no frame of him shown without its picture (%s missing)" % str(seen.get("missing", "-")))
+	# (FORCE: his blows answered by the game, from what the game did: held, kicked, the hero knocked; 20 game px a tile)
+	var F: Dictionary = seen.get("force", {})
+	for b in ["swing", "slam", "charge"]:
+		var f: Dictionary = F.get(b, {})
+		var want: Dictionary = Brute2.FORCE[b]
+		_line(not f.is_empty() and f["hold"] >= float(want["hold"]) - 0.001 and f["kick"] >= float(want["kick"]) - 0.01 and f["px"] >= float(want["throw"]) * 20.0 - 2.0,
+			"FORCE %s on the hero: held %s s, kicked %s, thrown %s game px (wanted %.2f s, %.0f, %.0f px)" % [b, str(f.get("hold", "-")), str(f.get("kick", "-")), str(f.get("px", "-")), want["hold"], want["kick"], float(want["throw"]) * 20.0])
+	_line(int(off_seen.get("forced", 0)) == 0, "with the switch off, none of his blows answered so (FORCE landed %d times)" % int(off_seen.get("forced", 0)))
 	_finish()
 
 
@@ -190,6 +201,10 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 	var plan := 4
 	var since := 0.0
 	var killed := false
+	var forced := Brute2.force_n
+	var thrown := {}
+	seen["force"] = {}
+	seen["forced"] = 0
 	print("  (%s: the hero still, %.1f tiles off him, beside him on the screen, from the start)" % [tag, near])
 	while t < 34.0:
 		await M.get_tree().process_frame
@@ -226,8 +241,26 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 			else:
 				h.world = M._free_near(m.world + side * 1.1)
 				print("  (%s: the hero closes and cuts him down, at %.1f s)" % [tag, t])
-		# (still where he was set, while the blows come)
-		if plan == 4:
+		# (FORCE: a blow answered: what the game held and kicked, and how far the hero went from where he stood when it landed)
+		if Brute2.force_n != forced:
+			forced = Brute2.force_n
+			seen["forced"] = int(seen["forced"]) + 1
+			var L: Dictionary = Brute2.last_force
+			var fxn = m.mgr.fx
+			# (what was asked of the game, read where the game took it: its hold still running, the hero's kick still on the screen)
+			var held: bool = fxn != null and (float(fxn.freeze) > 0.0 or bool(fxn.get("_held")))
+			thrown = {"blow": L["blow"], "from": L["from"], "t": 0.0, "hold": float(L["hold"]) if held else 0.0, "kick": float(L["kick"]) if float(h._kick) > 0.0 else 0.0}
+		if not thrown.is_empty():
+			thrown["t"] = float(thrown["t"]) + dt
+			if float(thrown["t"]) >= 0.3:
+				var px := snappedf((h.world - Vector2(thrown["from"])).length() * 20.0, 0.1)
+				if not (seen["force"] as Dictionary).has(thrown["blow"]):
+					seen["force"][thrown["blow"]] = {"hold": thrown["hold"], "kick": thrown["kick"], "px": px}
+					print("  (%s: FORCE %s: held %s s, kicked %s, the hero thrown %s game px)" % [tag, thrown["blow"], thrown["hold"], thrown["kick"], px])
+				ahead = h.world
+				thrown = {}
+		# (still where he was set, while the blows come; let go while a blow throws him)
+		if plan == 4 and thrown.is_empty():
 			h.world = ahead
 		# (far off, and kept far off while he walks at him, till he charges: as a hero backing off would)
 		if plan == 5 and not seen.has("charge") and m.state == "chase" and (h.world - m.world).length() < 3.2:
@@ -260,6 +293,9 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 			elif not seen.has(was_wind):
 				seen[was_wind] = fr
 				print("  (%s: %s landed on its list `%s` frame %d, %.2f s in)" % [tag, was_wind, m._list, fr, t])
+				# (what the game does to the hero as it lands, today and with the switch: his flash, the screen's kick, the hold)
+				var fxh = m.mgr.fx
+				print("  (%s: %s on the hero: his flash %.2f s, the screen kicked %.2f, the game held %.3f s)" % [tag, was_wind, float(h._flash), float(h._kick), float(fxh.freeze) if fxh != null else 0.0])
 			was_wind = ""
 		if k % 2 == 0 and dir != "":
 			await _shot("%s/film_%s_%04d.png" % [dir, tag, k / 2])

@@ -42,6 +42,9 @@ const hash = (a: number, b: number, s: number): number => {
 
 /** His canvas: room for the club raised over his head as he leaps, and swung wide round him. */
 export const BR_CANVAS = { w: 280, h: 250, ax: 140, ay: 190 } as const;
+/** THE RED TROLL'S CANVAS, bigger (FORCE, 19 Dec 2026: his slam's club raised higher than the old canvas's top, its burst wider than
+ *  its sides): used for him wherever his pose is sculpted without a canvas of its own. */
+export const GD_CANVAS = { w: 380, h: 330, ax: 190, ay: 230 } as const;
 /** Lengths to a tile (art/foreman_sculpt.ts TILE3: a figure's own lengths, the picture's pixels, to a tile). */
 export const TILE3 = 39.191835884530846;
 
@@ -405,6 +408,7 @@ export function frameOf(yaw: number): { F: V3; L: V3; P: (f: number, l: number, 
  *  falls on the picture (`at`), for what is drawn beside him. */
 export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = BR_CANVAS): Drawn & { at: (p: V3) => [number, number]; eyes: V3[] } {
   const Q: BrPose = { ...BR_STAND, ...pose };
+  if (Q.guard && size === BR_CANVAS) size = GD_CANVAS;
   const sc = new Sculpt();
   const { F, L, P } = frameOf(yaw + (Q.turn ?? 0));
   let eyes: V3[];
@@ -1139,7 +1143,13 @@ export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD:
     beltZ = belt[2];
     let top = add(belt, [0, 0, -1.0]);
     for (let it = 0; it < 30 && field(top) > 0; it++) top = add(top, mul(out, 0.3));
-    if (field(top) > 0) continue;
+    // (a thigh flung up under the belt as he runs: hung from the belt on his skin there all the same, and laid down off the thigh
+    // below, so that no tongue vanishes for a frame)
+    if (field(top) > 0 && Q.guard) {
+      top = add(belt, [0, 0, -1.0]);
+      for (let it = 0; it < 60 && KILT2.thick + KILT2.lie - skinD(top) > 0; it++) top = add(top, mul(out, 0.3));
+    }
+    if (Q.guard ? KILT2.thick + KILT2.lie - skinD(top) > 0 : field(top) > 0) continue;
     const behind = ca < 0;
     const long = (behind ? 14 : 11) + (hash(k, 3, 7) - 0.5) * 3 - (Math.abs(sa) > 0.8 ? 2.5 : 0);
     const wide = ((2 * Math.PI * 10.5) / N) * 0.74;
@@ -1213,11 +1223,21 @@ export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD:
         }
       }
       // (a step pushed or drawn far is drawn as one straight piece, not the end of it: no tongue pops short for a frame)
+      // (the red troll crouched so low that it meets the floor: it lies along the floor out from him, as long as it is, rather than
+      // ending there at once)
+      let onFloor = false;
+      if (ok && Q.guard && !Q.fall && q[2] < 1.4) {
+        const q2: V3 = [q[0] + out[0] * 0.9, q[1] + out[1] * 0.9, 1.4];
+        if (field(q2) <= 0) {
+          q = q2;
+          onFloor = true;
+        }
+      }
       if (!ok || offTop > 18 || (q[2] < 1.4 && !Q.fall)) {
         why = !ok ? 'blocked' : offTop > 18 ? 'out' : 'floor';
         break;
       }
-      gone += Math.max(0.02, p[2] - q[2]);
+      gone += onFloor ? len3(sub(q, p)) : Math.max(0.02, p[2] - q[2]);
       pts.push(q);
       p = q;
     }

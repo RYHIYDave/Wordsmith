@@ -315,6 +315,156 @@ def kilt_walk_8x():
     return len(tiles)
 
 
+def force_side_by_side():
+    """TODAY'S red troll (`guardian`, as the game has him) on the left and the REDRAWN one (`guardian4`) on the right, each blow in
+    step, facing you turned right: at the game's own size above, at twice it below."""
+    BLOWS = [("swing", "The swing"), ("attack", "The slam"), ("chargeWind", "The charge: the wind-up"), ("charge", "The charge: the run"), ("chargeStop", "The charge: the stop"), ("die", "The death")]
+    BIG = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+    frames_out = []
+    for lst, title in BLOWS:
+        figs = []
+        for name in ("guardian", "guardian4"):
+            d = fig(name)
+            fps = [l["fps"] for l in json.load(open(os.path.join(MON, "lists.json")))["guardian"]["lists"] if l["name"] == lst][0] if name == "guardian" else [l["fps"] for l in json.load(open(os.path.join(MON, "guardian4_lists.json")))["lists"] if l["name"] == lst][0]
+            figs.append((name, count(name, lst), fps))
+        # (the run loops: shown three times over)
+        long = max(n / f for _, n, f in figs) * (3 if lst == "charge" else 1) + 0.5
+        # (each figure's box about its floor point over the whole blow, so that nothing is cut)
+        box = [0, 0, 0, 0]
+        for name, n, f in figs:
+            for i in range(n):
+                im, ax, ay = frame(name, 0, lst, i)
+                box = [min(box[0], -ax), min(box[1], -ay), max(box[2], im.width - ax), max(box[3], im.height - ay)]
+        bw, bh = int(box[2] - box[0]) + 8, int(box[3] - box[1]) + 8
+        for k in range(int(long * 15)):
+            t = k / 15
+            W = 2 * (2 * bw + 20) + 20
+            H = 40 + bh + 36 + bh * 2 + 20
+            c = Image.new("RGBA", (W, H), BG)
+            dr = ImageDraw.Draw(c)
+            dr.text((W // 2 - dr.textlength(title, font=BIG) // 2, 6), title, font=BIG, fill=(255, 236, 200))
+            for col, (name, n, f) in enumerate(figs):
+                i = min(n - 1, int(t * f)) if lst != "charge" else int(t * f) % n
+                im, ax, ay = frame(name, 0, lst, i)
+                lab = "Today" if col == 0 else "Redrawn"
+                # (the game's own size, above; twice it, below)
+                x1 = 20 + col * (2 * bw + 20)
+                c.alpha_composite(im, (int(x1 + bw // 2 - box[0] - ax), int(40 + -box[1] - ay)))
+                im2 = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
+                c.alpha_composite(im2, (int(x1 + 2 * (-box[0] - ax)), int(76 + bh + 2 * (-box[1] - ay))))
+                dr.text((x1 + 4, 40 + bh + 6), lab, font=FONT, fill=(240, 236, 226))
+            frames_out.append(c.convert("RGB"))
+    W = max(f.width for f in frames_out)
+    H = max(f.height for f in frames_out)
+    out = []
+    for f in frames_out:
+        g = Image.new("RGB", (W, H), BG[:3])
+        g.paste(f, ((W - f.width) // 2, 0))
+        out.append(g)
+    pal = out[len(out) // 3].quantize(160)
+    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in out]
+    q[0].save(os.path.join(OUT, "force_side_by_side.gif"), save_all=True, append_images=q[1:], duration=67, loop=0, optimize=True)
+    return len(q)
+
+
+def three_strengths(folder):
+    """THE GUARDIAN'S SWING AT THREE STRENGTHS (the dispatcher's of 19 Dec 2026): four rows in step, today's swing as the game has it,
+    then 1, 2 and 3 (tools/guardian_strengths.ts painted them into `folder`); in each, facing you on the left and from behind on the
+    right; at twice the game's own size; the blow landing on the game's Brawler standing dead ahead, and what the game does as it
+    lands, at the game's own numbers: today his flash (0.15 s) and the screen's kick (5, falling off 22 a second: hero.gd hurt_by,
+    kick); with the switch on, the hold (0.1 s, the game slowed to 0.06 of its pace: fx.gd hold_for), the kick 5, the hero knocked
+    12 game px over 0.12 s (brute2.gd FORCE, as the Foreman's third sweep); at 2 and 3 the throw and the kick raised with the
+    drawing (18 and 24 game px, kick 6 and 7)."""
+    import random
+    meta = json.load(open(os.path.join(folder, "meta.json")))
+    BIG = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 26)
+    LAB = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+    # (the Brawler standing, as the game has him: his baked figure, standing, the side that faces the troll)
+    bd = json.load(open(os.path.join(ROOT, "godot", "assets", "heroes", "brawler.json")))
+    bsh = [Image.open(os.path.join(ROOT, "godot", "assets", "heroes", x)).convert("RGBA") for x in bd["sheets"]]
+    bat = bd["keys"][0]["at"]
+    bidx = {(bat[i], bat[i + 1], bat[i + 2]): bat[i + 3] for i in range(0, len(bat), 4)}
+
+    def brawler(v, i):
+        f = bd["frames"][bidx[(v, 0, i % 60)]]
+        p = bd["parts"][f[5]]
+        return bsh[f[0]].crop((f[1], f[2], f[1] + f[3], f[2] + f[4])), p["ax"] * p["density"], p["ay"] * p["density"]
+    # (each strength's numbers; today's: no hold, not thrown)
+    rows = [("Today", None, {"hold": 0, "kick": 5.0, "throw": 0}), ("1", 1, {"hold": 3, "kick": 5.0, "throw": 12}), ("2", 2, {"hold": 3, "kick": 6.0, "throw": 18}), ("3", 3, {"hold": 3, "kick": 7.0, "throw": 24})]
+    FX, FY = meta["floor"]
+    # (the cell: wide enough for the whole sweep and its burst, the same for every row)
+    CL, CT, CR, CB = 30, 40, 370, 300
+    cw, ch = CR - CL, CB - CT
+    HIT = 18
+    N = 35 + 3 + 30
+    head = 56
+    W = 2 * cw + 30
+    H = head + 4 * (ch + 40) + 10
+    hero_side = {0: 5, 1: 3}
+    frames = []
+    for k in range(N):
+        canvas = Image.new("RGBA", (W, H), BG)
+        dr = ImageDraw.Draw(canvas)
+        t = "The Guardian's swing"
+        dr.text((W // 2 - dr.textlength(t, font=BIG) // 2, 12), t, font=BIG, fill=(255, 236, 200))
+        for r, (lab, K, A) in enumerate(rows):
+            # (the game's moment k of the row: held still for `hold` frames from the blow)
+            if A["hold"] and HIT < k <= HIT + A["hold"]:
+                i = HIT
+            else:
+                i = k if (not A["hold"] or k <= HIT) else k - A["hold"]
+            since = (i - HIT) if k >= HIT else -1
+            y0 = head + r * (ch + 40)
+            dr.text((12, y0 + 4), lab, font=LAB, fill=(255, 236, 200))
+            for col, v in enumerate((0, 1)):
+                # (the floor under them, the whole ground the cell shows, so that dust and cracks read on it)
+                cell = Image.new("RGBA", (cw, ch), (58, 55, 68, 255))
+                if K is None:
+                    n = count("guardian", "swing")
+                    im, ax, ay = frame("guardian", v, "swing", min(i, n - 1))
+                    gim, gx, gy = im, FX - ax, FY - ay
+                    fa = meta["strengths"]["1"]["floorAt"][str(v)]
+                else:
+                    gim = Image.open(os.path.join(folder, "k%d_s%d_%02d.png" % (K, v, min(i, 34)))).convert("RGBA")
+                    gx, gy = 0, 0
+                    fa = meta["strengths"][str(K)]["floorAt"][str(v)]
+                # (the hero: dead ahead where the blow lands, knocked away along it over 0.12 s, flashing 0.15 s)
+                dx, dy = fa[0] - FX, fa[1] - FY
+                L = max(1.0, (dx * dx + dy * dy) ** 0.5)
+                thrown = 0.0 if since < 0 else 2.0 * A["throw"] * min(1.0, since / 3.6)
+                bim, bax, bay = brawler(hero_side[v], k)
+                if 0 <= since < 4.5:
+                    px = bim.load()
+                    bim = bim.copy()
+                    p2 = bim.load()
+                    for yy in range(bim.height):
+                        for xx in range(bim.width):
+                            c = p2[xx, yy]
+                            if c[3]:
+                                p2[xx, yy] = (min(255, c[0] * 2), int(c[1] * 0.7), int(c[2] * 0.7), c[3])
+                hx = fa[0] + dx / L * thrown - bax
+                hy = fa[1] + dy / L * thrown - bay
+                # (drawn in the order the game draws them: the nearer last)
+                behind = fa[1] < FY
+                if behind:
+                    cell.alpha_composite(bim, (int(hx - CL), int(hy - CT)))
+                cell.alpha_composite(gim, (int(gx - CL), int(gy - CT)))
+                if not behind:
+                    cell.alpha_composite(bim, (int(hx - CL), int(hy - CT)))
+                # (the screen's kick: the picture jolted so many game pixels, twice at this size, falling off 22 a second)
+                kick = 0.0 if since < 0 else max(0.0, A["kick"] - (since if K is None else max(0, k - HIT - A["hold"])) / 30.0 * 22.0)
+                random.seed(k * 7 + r)
+                ox = round(random.uniform(-kick, kick)) * 2 if kick > 0.3 else 0
+                oy = round(random.uniform(-kick, kick) * 0.6) * 2 if kick > 0.3 else 0
+                canvas.alpha_composite(cell, (10 + col * (cw + 10) + ox, y0 + 34 + oy))
+        frames.append(canvas.convert("RGB"))
+    pal = frames[HIT + 2].quantize(200)
+    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    durs = [67] * (len(q) - 1) + [1000]
+    q[0].save(os.path.join(OUT, "swing_three_strengths.gif"), save_all=True, append_images=q[1:], duration=durs, loop=0, optimize=True)
+    return len(q)
+
+
 if __name__ == "__main__":
     before_after()
     sheets()
@@ -326,6 +476,10 @@ if __name__ == "__main__":
         print("clipping look: %d places, %d pass" % clipping_8x(sys.argv[sys.argv.index("--clip") + 1]))
     if "--hands" in sys.argv:
         hands_labelled()
+    if "--force" in sys.argv:
+        print("force_side_by_side frames", force_side_by_side())
+    if "--three" in sys.argv:
+        print("swing_three_strengths frames", three_strengths(sys.argv[sys.argv.index("--three") + 1]))
     if "--kwalk" in sys.argv:
         print("kilt_walk_8x tiles", kilt_walk_8x())
     print("pictures made in", OUT)

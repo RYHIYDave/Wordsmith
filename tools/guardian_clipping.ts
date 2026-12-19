@@ -50,7 +50,7 @@ for (const P of PLACES) for (const [lst, frs] of P.at) {
     const p = P.c(q);
     // (his tusks: about his face, under his eyes; his death: the floor round where he falls)
     const eye = d.eyes.length ? d.eyes.map((e) => d.at(e)).reduce((a, b) => [a[0] + b[0] / d.eyes.length, a[1] + b[1] / d.eyes.length], [0, 0]) : [140, 120];
-    const [cx, cy] = p ? d.at(p).map(Math.round) : P.key === 'tusks' ? [Math.round(eye[0]), Math.round(eye[1]) + 5] : [138, 160];
+    const [cx, cy] = p ? d.at(p).map(Math.round) : P.key === 'tusks' ? [Math.round(eye[0]), Math.round(eye[1]) + 5] : d.px.w > 300 ? [188, 200] : [138, 160];
     const side = 2 * P.R * P.S;
     const t = new Uint8ClampedArray(side * side * 4);
     for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {

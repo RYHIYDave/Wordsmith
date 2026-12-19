@@ -10,6 +10,7 @@
 ##         of a row is struck, a cell is safe; then the bars stand 1.5 s as a cage the hero cannot walk through.
 extends Node2D
 
+const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const MM := preload("res://scripts/monster_moves.gd")
@@ -875,12 +876,20 @@ func _process(dt: float) -> void:
 						hero.shake()
 						if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= p["r"] + 0.1:
 							_hurt(p, p["dmg"])
+							# (FORCE: the red troll redrawn's slam answered by the game: held, kicked, the hero thrown out from where it
+							# came down: brute2.gd landed)
+							if _Brute2F.forceful(p.get("src")):
+								_Brute2F.landed(p["src"], hero, "slam", hero.world - Vector2(p["x"], p["y"]))
 						# (game.ts updateZones: what comes down is the game's own burst, its `blast`, of the blow's element: fx.ts)
 						var by: Dictionary = p.get("by", {})
 						if hero.fx != null and is_instance_valid(hero.fx):
 							hero.fx.event({"t": "burst", "x": p["x"], "y": p["y"], "r": p["r"], "el": str(by.get("el", "phys")), "style": "blast"})
 						else:
 							keep.append({"kind": "blast", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
+						# (FORCE: the red troll redrawn's slam leaves its ring and cracks on the floor a while, as the green troll's
+						# rampage does: MM.RING)
+						if _Brute2F.forceful(p.get("src")):
+							keep.append({"kind": "ring", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
 					stays = false
 				elif p.get("mark", false) and (not is_instance_valid(p["src"]) or p["src"].dead):
 					stays = false

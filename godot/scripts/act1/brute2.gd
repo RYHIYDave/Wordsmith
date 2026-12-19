@@ -24,6 +24,35 @@ static var LEADER_REDRAW := true
 ## "guardian"). PICTURES FIRST: OFF until his yes; off, the red troll is drawn exactly as he was. Drawn so only once he has every
 ## list the old guardian has (`ready`).
 static var GUARDIAN_REDRAW := false
+## FORCE (the dispatcher's of 19 Dec 2026, after the measure, docs/art/THE_MEASURE.md on rules/force-measure: the live brute's slam
+## lands soft on the hero, no hold, no throw; the Foreman's third sweep is the full set): THE RED TROLL REDRAWN'S BLOWS ANSWERED BY THE
+## GAME, with the same calls the Foreman's third sweep uses (foreman.gd BLOWS "sweep3": held 0.1 s, kicked 5, knocked a heavy step,
+## 0.6 tile, 12 game px), his charge bowling the hero back a tile (20 game px). Only with GUARDIAN_REDRAW on; off, the game is as it was.
+const FORCE := {
+	"swing": {"hold": 0.1, "kick": 5.0, "throw": 0.6},
+	"slam": {"hold": 0.1, "kick": 5.0, "throw": 0.6},
+	"charge": {"hold": 0.1, "kick": 5.0, "throw": 1.0},
+}
+## (the last of them landed, for the checks: which blow, how long held, how hard kicked, how far knocked, tiles)
+static var last_force := {}
+static var force_n := 0
+
+
+## Whether this monster is the red troll redrawn, his blows answered (FORCE).
+static func forceful(m) -> bool:
+	return GUARDIAN_REDRAW and m != null and is_instance_valid(m) and m.get("art") != null and m.art.name == GUARD
+
+
+## One of his blows has landed on the hero: held, the screen kicked, the hero knocked `way` (FORCE).
+static func landed(m, hero, blow: String, way: Vector2) -> void:
+	var F: Dictionary = FORCE[blow]
+	hero.kick(float(F["kick"]))
+	if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
+		m.mgr.fx.hold_for(float(F["hold"]))
+	var w: Vector2 = way.normalized() if way.length() > 0.01 else -hero.face
+	hero.knock(w, float(F["throw"]))
+	last_force = {"blow": blow, "hold": float(F["hold"]), "kick": float(F["kick"]), "throw": float(F["throw"]), "from": hero.world}
+	force_n += 1
 ## THE GREEN TROLL'S AND HIS LEADER'S LOIN-HIDE MENDED (the clip sweep of 15 Dec 2026, rows 3 and 4: from behind a rigid block out
 ## from one hip, his legs through it): tongues of hide all round the waist, kept off the legs (art/brute2_sculpt.ts kiltTongues;
 ## baked by KILT=1 into brute4k.*, chief4k.*). OFF until his yes: it can be told apart from today at the game's size, from behind.

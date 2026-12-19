@@ -111,7 +111,7 @@ for (const name of Object.keys(CLIPS)) {
   test(`brute2 ${name}: the mended hide's tongues never pop in or out or jump from frame to frame`, () => {
     let prev: Map<number, number> | null = null;
     for (const { i, q } of frames(name)) {
-      const now = new Map(kiltTongues(q).tongues.map((g) => [g.k, g.top[2] - g.path[g.path.length - 1][2]] as [number, number]));
+      const now = new Map(kiltTongues(q).tongues.map((g) => [g.k, g.long] as [number, number]));
       if (prev) for (const k of new Set([...prev.keys(), ...now.keys()])) {
         const a = prev.get(k);
         const b = now.get(k);

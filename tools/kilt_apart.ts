@@ -35,8 +35,8 @@ for (const [who, clips] of Object.entries(WHO)) {
         worst = Math.max(worst, gap);
         if (gap > GAP || topOff > 2.5) bad.push(`k${g.k} gap ${gap.toFixed(1)} top ${topOff.toFixed(1)}`);
       }
-      // (its drop: from its top to its hem, as it is seen hanging)
-      const now = new Map(tongues.map((g) => [g.k, g.top[2] - g.path[g.path.length - 1][2]] as [number, number]));
+      // (its length: how far it falls from the belt, and along the floor where it lies on it)
+      const now = new Map(tongues.map((g) => [g.k, g.long] as [number, number]));
       const jumps: string[] = [];
       if (prev) for (const k of new Set([...prev.keys(), ...now.keys()])) {
         const a = prev.get(k), b = now.get(k);
