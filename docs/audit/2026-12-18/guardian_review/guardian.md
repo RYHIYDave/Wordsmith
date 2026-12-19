@@ -1,5 +1,41 @@
+THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## RECOVERY at 0db5fea15 (fix/guardian-redraw)
+
+THE GUARDIAN PASSES EVERY RULE at 0db5fea15
+
+Read from the game's own baked sheets (godot/assets/monsters/guardian4.json and -0/1/2.png), frame by frame. Frame numbers count
+from 1 (the swing has 35). Cut and looked at, each side alone, in crops_0db5/:
+- swing 22 to 35, all four sides (facing you turned right, from behind turned right, facing you turned left, from behind
+  turned left), at 2x;
+- facing you turned left: 28 to 34 at 4x, and 32 to 35 at 6x, beside the same frames at a3b81a0e7;
+- 33 to 35 at 6x, round the head, in the other three sides.
+
+The claim, checked on every frame of every list (idle, walk, attack, die, swing, chargeWind, charge, chargeStop), all four
+sides, against the a3b81a0e7 bake: only swing 28 to 34 differ, in all four sides. Every other frame is the same pixel for
+pixel, the wind-up and the blow (2 to 21) among them, which I passed before. TRUE.
+
+- His fist on top of his head, or across his eyes, snout or tusks: never, in any of frames 22 to 35, in any side.
+  - Facing you turned left (the fault at a3b81a0e7, 30 to 32): the fist is low and out at his side, at his chest, in 28 to
+    31. It rises beside his cheek in 32 and 33, clear of his eye, with the cuff at the edge of his face. It is beside his brow
+    in 34, and in the carry in 35.
+  - Facing you turned right: the fist is low at his waist, 28 to 33, and at his chest in 34. In 35 it is beside his jaw,
+    the club's butt by his cheek: beside, not across.
+  - From behind, turned left: in 34 and 35 the fist rests on the hump of his right shoulder, his head well to the left.
+  - From behind, turned right: the fist is out and low at his side, 28 to 33; then the club comes over his shoulder.
+- An upright club standing over a fist at the top of his head: never. Facing you turned left, 29 to 31, the club stands up
+  beside his head, but its fist is down at his chest.
+- The club goes onto his shoulder head first, the fist out at his side and low until the club leans back: YES in all four.
+  The fist comes in only at 34, the carry at 35.
+- One whole arm in every frame, 22 to 35, every side: no forearm missing between fist and elbow. Facing you turned left,
+  32 and 33, the forearm runs toward the eye, short behind the fist, as it did before.
+- The standing carry itself: in no side is the fist on top of his head or across his face (frame 35, all four sides; it is
+  unchanged since a3b81a0e7). Beside his head is allowed by the ruling.
+- The clipping look on 28 to 34, four sides: nothing through anything.
+- Both films (film_moves_big.gif: the title and the four side labels; film_game.gif: the game's own picture): plain and
+  inside the picture.
 
 ## 24c5ab1b4 (the two mends: the swing's coil, the dropped club)
 
