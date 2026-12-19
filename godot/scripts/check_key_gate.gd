@@ -34,6 +34,8 @@ const Keybearers := preload("res://scripts/keybearers.gd")
 const KeyGate := preload("res://scripts/key_gate.gd")
 const Temple := preload("res://scripts/temple.gd")
 const Iso := preload("res://scripts/iso.gd")
+## (a floor laid new on each visit has its files zipped (assets/floor5v4_nN/*.json.gz, new_floor.gd): read as the game reads them)
+const Packed := preload("res://scripts/packed.gd")
 
 var M
 var h
@@ -104,7 +106,7 @@ func _p(x: float, y: float) -> Vector2:
 ## before room 10 and its packs (on today's floor: (66.5, 139.5), (120.5, 117.5), room 16 and pack 27, room 9 and packs 17 to 19).
 func _rooms() -> void:
 	var map = M.map
-	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % M.files_of("floor5")))
+	var J: Dictionary = JSON.parse_string(Packed.text("res://assets/%s/monsters.json" % M.files_of("floor5")))
 	for o in J["monsters"]:
 		if str(o["kind"]) == "keyblade":
 			knife_at = Vector2(float(o["x"]), float(o["y"]))
@@ -164,7 +166,7 @@ func _msgs() -> Array:
 
 ## The floor's monsters as monsters.json has them, by pack.
 func _json_packs(ids: Array) -> Array:
-	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % M.files_of("floor5")))
+	var J: Dictionary = JSON.parse_string(Packed.text("res://assets/%s/monsters.json" % M.files_of("floor5")))
 	return J["monsters"].filter(func(o): return ids.has(int(o["packId"])))
 
 
@@ -374,6 +376,9 @@ func _on(words: bool) -> void:
 	# A FRESH FLOOR 5: THE DOOR'S FIRST LINE, AND THE FLAME KILLED FIRST
 	await _go("town")
 	await _go("floor5")
+	# (a floor laid new on each visit (new_floor.gd): back on floor 5 it is another laying, never the last one while there is
+	# another, its door and the keybearers' spots elsewhere: the floor's own read again)
+	_rooms()
 	G = M.key_gate
 	kn = _kind("keyblade")
 	fl = _kind("keyflame")

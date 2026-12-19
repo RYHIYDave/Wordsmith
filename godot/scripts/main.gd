@@ -4154,9 +4154,13 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _snap(dir + "/w20_floor3_where_he_would_lie.png")
 
 	# --- a carrier struck dead: its word lying, and taken up
+	# (one the check's blow can kill: not the chained rare in his cell (in chains a blow does nothing to him, monster.gd hurt; and he
+	# is shut in behind his door, monsters.gd shut_in), nor a Boneward with its shield up, which glances a blow (monster.gd glances).
+	# Either, picked now and then as the first carrier, left nothing and the line failed with the game right)
 	var carrier: Monster = null
 	for m in _monsters.list:
-		if is_instance_valid(m) and not m.dead and not m.boss and not m.carries.is_empty() and carrier == null:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.carries.is_empty() and carrier == null \
+				and int(m.get("chained")) != 1 and not _monsters.shut_in(m) and not m.wall_up():
 			carrier = m
 	if carrier != null:
 		var w: String = carrier.carries[0]
