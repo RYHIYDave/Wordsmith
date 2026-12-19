@@ -2667,12 +2667,17 @@ func endless(main, hero, dir: String) -> void:
 	M.next_endless()
 	await M._wait(2.5)
 	var f2: int = M.endless_floor
-	_line(M.endless == 2 and f2 != f1 and M.place == "floor%d" % f2 and M.in_endless and absf(M.endless_tough() - 1.1) < 0.001 and M._hud.floor_card.get("level", "") == "Endless 2" and _said("Endless 1 cleared") != "", "the way on: Endless 2, floor %d (not %d), 10%% harder (x%.2f); said '%s'" % [f2, f1, M.endless_tough(), _said("Endless 1 cleared")])
+	# (DELVE DEEPER, on since it was made (main.gd DELVE): how hard a level is goes by his depth, not the level, a third more on each
+	# depth before; at depth 1 the second level is as hard as the first. Off, each level 10% harder than the one before)
+	var tough2: float = pow(float(M.DELVE["tough"]), maxi(1, M.delve) - 1) if M.delve_on() else 1.1
+	_line(M.endless == 2 and f2 != f1 and M.place == "floor%d" % f2 and M.in_endless and absf(M.endless_tough() - tough2) < 0.001 and M._hud.floor_card.get("level", "") == "Endless 2" and _said("Endless 1 cleared") != "", "the way on: Endless 2, floor %d (not %d), as hard as %s (x%.2f, wanted x%.2f); said '%s'" % [f2, f1, "its depth, %d" % M.delve if M.delve_on() else "10% more", M.endless_tough(), tough2, _said("Endless 1 cleared")])
 	# FLOOR 5 AS AN ENDLESS LEVEL: its temple open, no key-bearers
 	M.endless_floor = 5
 	M.go_to("town", "start")
 	await M._wait(2.0)
-	_line(not M.in_endless and M.place == "town" and M.loot.power() == 22, "home: on no endless level (finds in town as deep as %d)" % M.loot.power())
+	# (DELVE DEEPER: his finds as deep as his depth makes them, each depth as three levels deeper (main.gd endless_power), not the level)
+	var power_home: int = M.last_built() + 1 + int(M.DELVE["power"]) * (maxi(1, M.delve) - 1) if M.delve_on() else M.last_built() + 2
+	_line(not M.in_endless and M.place == "town" and M.loot.power() == power_home, "home: on no endless level (finds in town as deep as %d, wanted %d)" % [M.loot.power(), power_home])
 	var run: Dictionary = Save.run_of(M)
 	_line(int(run.get("endless", 0)) == 2 and int(run.get("endlessFloor", 0)) == 5 and int(run.get("seed", 0)) == M.run_seed, "the save holds Endless %s on floor %s" % [run.get("endless"), run.get("endlessFloor")])
 	M.go_endless()
