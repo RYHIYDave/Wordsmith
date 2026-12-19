@@ -104,3 +104,56 @@ inkling's sliding ink) does not wait out the breather. The check shows this as i
 
 **The card.** The breather keeps the card's words true as they are ("enemies outside it cannot target you"). No word of the card
 would need to change.
+
+## The second round: setting the breather's number (added 19 Dec 2026)
+
+Three runs a case, the dice another each run (`seed(4242 + floor + 1000 x run)`); the mean, and the spread (lowest to highest)
+in brackets. Harm against the mean of the same floor's no-word fights (100). The whole table, with "longest unbroken" and harm
+by kind, is `smoke_round2_table.md`; the rows are `smoke_round2.tsv` (made by `smoke_table.py`).
+
+**Mended first.**
+- **The measure.** A word picked up in a fight queued the gear screen that offers it, and the open screen held the game still: the
+  floor 8 run that "hung" was this. The measure now lets go of that offer every frame (and would shut the screen and count it if it
+  opened all the same: it never had to). Floor 8's old hanging case (switch off, cloud at her feet, third dice) now runs to the end.
+- **The breather leaked for every kind with rules of its own** (floors 6 to 20: `act1.gd`'s walk). A lost monster whose way was
+  "stand and look" still set off each frame and slid a step along its facing, toward her, at about two thirds of its pace. Now it
+  stands. The floor 15 inkling's sliding ink (`inkling.gd` tick) asks the same way. Both only with SMOKE_FAIR on. The check's line 8
+  is now OK: "lost 3.0 tiles off, after 2.2 s 3.0 (it looked), after 4.5 s 1.5 (it came in)"; 9 checks, 0 wrong.
+- **Floor 15** now fights its hardest pack near the stairs (6 bookwardens) instead of the nearest (inklings, which died in 7 s).
+
+**The cloud at her feet** (the case the target is about):
+
+| Floor | Today | SMOKE_FAIR alone | + breather 1.5 s | + breather 2.5 s | + breather 4 s |
+|---|---|---|---|---|---|
+| 3 untargetable | 38% (35-41) | 13% (2-29) | **33% (28-40)** | 48% (44-51) | 69% (66-73) |
+| 3 harm | 70 | 64 | 50 | 52 | 55 |
+| 8 untargetable | 35% (5-93) | 0% | 2% (0-3) | 6% (0-18) | 17% (0-33) |
+| 8 harm | 59 | **149** | **112** (71-170) | 55 (16-107) | 76 (43-132) |
+| 15 untargetable | 0% | 16% (0-25) | 21% (0-39) | 21% (0-39) | 21% (0-39) |
+| 15 harm | 60 | 66 | 65 | 65 | 73 |
+| 19 untargetable | 0% | 18% (13-28) | 16% (16-17) | 18% (14-23) | 16% (11-23) |
+| 19 harm | 92 | 81 | 97 (62-118) | 85 (52-105) | 98 (89-106) |
+| 19 longest unbroken | 0 | 6.9 s | 7.3 s | 8.3 s | 7.3 s |
+
+**In front** the breather changes little: untargetable stays 0 to 22% on every floor, and the harm is 97 to 113 on floor 19 (no word
+there itself runs 84 to 124), 79 to 102 on floors 3 and 8, 70 to 92 on floor 15.
+
+**What it says.**
+- **No single number meets the target on every case.** The breather moves the archers of floor 3 a great deal (they walk in, so
+  every second they wait counts), the daggers of floor 8 a little (they rush in and are soon inside the cloud, where the card lets
+  them see her), and floor 19 not at all (the crossbowmen keep their walls whatever the number; the share there, about 17%, is
+  theirs). Floor 3 asks for about 1.5 s; floor 8 for 4 s or more; floor 15 and 19 do not answer to it.
+- **The nearest is 2.5 s**: harm under 100 on average in every case but floor 19 in front (107, inside that floor's own wobble),
+  never the 98% of today, but untargetable 48% on floor 3 (more than a third) and 6 to 21% on floors 8, 15 and 19 (less than a
+  quarter). 1.5 s fits floor 3 exactly (33%) but leaves floor 8 at 112 harm.
+- **The change that would meet it** (not built; a design question): the other form of breather, **a monster that comes inside the
+  cloud takes a moment to find her**. The melee kinds (floors 8 and 15) are the ones short of the target, and they lose her only
+  on the walk in; a moment inside would lift them without lifting the archers of floor 3, who stay outside. Put with about 1.5 s of
+  the present breather. It would need the card's words changed ("enemies outside it cannot target you"). Floor 19's long stretches
+  (7 to 8 s unbroken, longer than one cloud, because she keeps throwing new ones) come from the crossbowmen holding their walls:
+  a cap on how long a post-keeper stays lost would shorten them.
+- **So the number is not set** (0 in `class_words.json`, as before). SMOKE_FAIR stays off.
+
+**Not sure of.** Three runs is still few where the spread is wide: floor 8's harm runs from 16 to 170 between dice; floor 19's
+no-word harm runs 84 to 124. Floor 15's "behind" columns came out the same at 1.5 and 2.5 s (the bookwardens were inside the cloud
+before either ran out). The "today" column on floors 3 and 8 behind was measured in a later run than the rest, the same way.

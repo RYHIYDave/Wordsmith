@@ -290,7 +290,7 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 	var by_kind := {}
 	var shut := 0
 	while t < 45.0:
-		if Time.get_ticks_msec() - wall0 > 120000:
+		if Time.get_ticks_msec() - wall0 > (int(M._arg("guard")) if M._arg("guard") != "" else 120) * 1000:
 			stuck = true
 			break
 		# (A WORD PICKED UP IN THE FIGHT: the gear screen that offers it holds the game still, and the fight never went on: the
