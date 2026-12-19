@@ -1,9 +1,94 @@
+bare: the body alone hits hard: swing NO, slam NO, charge YES, death YES. THE GUARDIAN FAILS at b0ad15bc6: force: swing and slam TOO WEAK; rules: 1 fault. three strengths: 1 is at the measure YES; steps plain at a glance YES; 2 and 3 clean at the key frames NO. the hit in the game: at the Foreman's measure YES; seen YES
 THE HIDE PASSES ON ALL THREE TROLLS at b55e0abbe (the Guardian's force is not passed: TOO WEAK, as at 0db5fea15)
 THE GUARDIAN'S FORCE at 0db5fea15: swing TOO WEAK; slam TOO WEAK; charge TOO WEAK; death TOO WEAK
 THE KILT MEND FAILS at 0db5fea15: 1 fault
 THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## FORCE at b0ad15bc6 (fix/guardian-redraw)
+
+bare: the body alone hits hard: swing NO, slam NO, charge YES, death YES. THE GUARDIAN FAILS at b0ad15bc6: force: swing and
+slam TOO WEAK; rules: 1 fault. three strengths: 1 is at the measure YES; steps plain at a glance YES; 2 and 3 clean at the key
+frames NO. the hit in the game: at the Foreman's measure YES; seen YES
+
+THE BARE FILMS ARE NOT IN THIS COMMIT (swing_three_strengths_bare.gif and film_moves_bare.gif). It was made at 02:19, seven
+minutes after the order for them. So I judged the body alone from the baked sheets: every frame of each list, stepped through in
+order at the game's own size, looking at the body and the club and past the glows, smears, bursts and dust drawn in.
+
+What I cut (pictures in force_b0ad/):
+- every frame, facing you turned right: swing (35), slam (35), charge wind-up (every other of 28), run (6), stop (every other
+  of 31), death (22);
+- the other three sides: swing frames 1, 8, 17 to 20, 22, 26, 27 and 30; slam frames 8, 12, 20, 24, 26, 27, 30, 33 and 34;
+  from behind turned right, swing 4 to 18 at 2x and 12, 14 and 17 at 4x;
+- film_game.gif: every third frame, then the swing's landing (13 to 22) and the slam's (56 to 65) whole;
+- swing_three_strengths.gif at 15 (the wind-up) and 19 (the hit); force_side_by_side.gif.
+Measures are in the sheets' own pixels (his standing height 112).
+
+### 1. The bare test (the body alone)
+
+THE SWING: NO.
+- The wind-up does not take the club far the opposite way. From the carry the arm lifts the club to stand upright at his far
+  side (4 to 5), its head 34 px over his head (0.30 of his height). Then it is held: 12 to 17 nearly the same pose.
+- The body hardly coils: his chest moves 10 px back and 5 up over the whole wind-up. The feet do not move, and his hips and
+  shoulders do not turn until the strike. It is an arm raising a club while the body stands. Against the measure's own
+  drawings, the Warrior winds his blade back 0.85 of his height.
+- The strike is good: 2 frames (18, 19). His trunk turns so his back shows, and his chest drives about 32 px forward. The
+  contact holds for 3 frames, 20 to 22.
+- The follow-through does not carry him round. The club ends level out before him at waist height (21 to 25). Then, at 26
+  and 27, it sinks to the floor at his feet, as at 0db5fea15, before coming back low across his front (28 to 33). It is
+  never flung high, and the recovery is not heavy.
+
+THE SLAM: NO, on one point.
+- The blow itself hits hard. The arch back: up on his toes, the club behind and over his head, its top 83 px above his
+  standing top (0.74 of his height), his chest 14 px back. The drop: his chest falls 67 px (0.6 of his height) and drives
+  forward, with the club down by 27. The club stays down, his body hunched over it, from 27 to 33 (7 frames).
+- THE HEAVE IS MISSING. From buried (33) to the club raised over his head (34) is ONE frame, in every side. He pops up
+  rather than hauling a buried club out of the floor.
+- The fall is 3 to 4 frames from the top (23 to 27), not 2.
+
+THE CHARGE: YES.
+- The run leans hard: his chest is 17 to 22 px ahead of his feet (twice what it was at 0db5fea15), in a long low lunge.
+- The stop throws him back over his heels: his chest goes from 8 px ahead to 8 px behind.
+
+THE DEATH: YES.
+- The club is flung away at 4 to 7.
+- He stands 3 more frames, sags, then falls full length in 4 frames (13 to 17).
+- His chest bounces up 11 px at 18 and 19 and drops back.
+
+### 2. The game's moments
+Every list is as long as at 0db5fea15 (15, 12, 35, 22, 35, 28, 6, 31). The swing lands on 19 and the slam on 27, as before.
+
+### 3. Rules on the changed frames (each side alone)
+FAULT 1. From behind turned right, the swing's wind-up, frames 5 to 17 (13 frames): the club's head stands right where his
+head is. Its round wooden head with spikes is drawn over the back of his head and takes its place. At the game's size he reads
+as a troll with a spiked wooden ball for a head. The same is seen in swing_three_strengths.gif from behind, at all three
+strengths. (The maker's fist-gap measure flags these frames for his fist; by eye the fist is beside his head and passes. The
+club's head is the fault.)
+Otherwise nothing passes through anything at the key frames in each side, and nothing reads as a lump or knob. The hide holds,
+lying on the floor in the slam's crouch.
+
+### 4. The films
+- force_side_by_side.gif: the title ("The slam") and the labels ("Today", "Redrawn") are plain and inside the picture, and
+  the two play in step.
+- swing_three_strengths.gif: the title ("The Guardian's swing") and the rows ("Today", "1", "2", "3"), nothing else.
+
+THREE STRENGTHS.
+(1) "1" is at the measure: YES by its numbers. The club's head is 34 px over his head, against today's 21 and the brute's 22.
+    The arc is long, and a flash shows at the hit. But by the bare test above, the body under it does not hit hard.
+(2) Each step is plainly bigger at the game's size at a glance: YES at the hit (the arc, the flash and the throw grow plainly
+    from 1 to 3) and at the wind-up's top (the club higher, the lean deeper). A stranger would rank them.
+(3) 2 and 3 clean at the key frames: NO. From behind, the club's head is on his head in the wind-up in all three (fault 1).
+(4) The hit on the Brawler: as the maker says, it is the Brawler's standing frames with the flash, kick, throw and hold laid on
+    them, not shot from the game. A mime of what the game does, not the game.
+
+THE HIT IN THE GAME (film_game.gif and the game's log in the commit): at the Foreman's measure YES; seen YES.
+- The swing lands on the hero at 16 to 18 and the slam at 59 to 61. Each has a flash at the hero, the hero flashing red,
+  the knock and the screen's kick, and the landing is seen (the flash is drawn between them, not hidden behind his body).
+- The log gives held 0.1 s, kicked 5, thrown 12 game px for both, the Foreman's third sweep's numbers exactly. The charge's
+  throw (48.7 px) is in the log only: the film does not show the charge landing on the hero.
+- Beside the Foreman's third sweep (rough_2x.gif): the hit's numbers stand up to it; the Guardian's swing and slam bodies do
+  not yet, for the reasons in 1.
 
 ## KILT at b55e0abbe (fix/guardian-redraw): the hide on the three trolls, item 3c
 
