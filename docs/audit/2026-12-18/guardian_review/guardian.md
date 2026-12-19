@@ -1,6 +1,40 @@
+THE KILT MEND FAILS at 0db5fea15: 1 fault
 THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## The kilt mend on the two other trolls at 0db5fea15 (fix/guardian-redraw)
+
+THE KILT MEND FAILS at 0db5fea15: 1 fault
+- The chief (pack leader with the banner), from behind, both sides, walking: the end tongue of the hide stands apart beside his
+  hip, a strip with background between it and him, not hanging from the belt (from behind turned right, walk 1, 2 and 13; from
+  behind turned left, walk 9). At 2x it reads as a strip floating off him, flared out.
+
+Read from the baked sheets themselves (brute4 / brute4k, chief4 / chief4k), each painted side alone (facing you turned right,
+from behind turned right, facing you turned left, from behind turned left). Frames count from 1. Pictures in kilt_0db5/:
+- standing frame 1 and every frame of the walk (brute 12, chief 16), today above, mended below, every side, at 2x;
+- the mended hips of every other walk frame, at 5x, every side;
+- the floating tongue at 8x (chief from behind, walk 1 and 13 on the right, 9 and 11 on the left, beside today), and at 2x;
+- from behind at 3x, every walk frame of the brute;
+- key frames of every other list, every side, at the game's size: attack, chargeWind, charge and chargeStop (the brute);
+  attack and swing (the chief); die (both). Each list at its first frame, a quarter, the half, three quarters and its last:
+  the wind-ups, the blows, the ends, the charge and the death.
+
+1. Legs through hide, belt on his skin: no leg, rump or knee passes through a tongue, nor a tongue through a leg. Where a
+   striding leg comes forward it is drawn before the tongues, and they show again behind it. The belt sits on his skin all
+   round, never sunk into it nor floating off it.
+2. The tongues hang from the belt on the outside of him and move with his legs, but for the fault above: there the chief's end
+   tongue is not joined to the belt and stands out from him. The brute's end tongues from behind (walk 1 to 3 on the right,
+   5 and 7 on the left) hang beside his legs, joined to the end of the belt: these pass.
+3. No gap in the belt, no bare rump where hide should be. The loose single pixels that come and go in some frames (the brute's
+   death 17 and 18, its charge wind-up and stop; the chief's attack and swing near the blow, its death 17 and 18) are the dust
+   and swing smear, which today's frames have too; none is hide. From in front each troll is as good as today or better: a belt
+   and tongues all round in place of the single front flap.
+4. Anything else different: across every frame of every list, all four sides, the changed pixels lie only round his hips and
+   upper legs (from 69 px above the floor point to 35 below it in the brute, 126 above it in the chief's death from behind,
+   where he lies along the floor). Nothing else of either troll changed.
+5. From behind at the game's size: BETTER. Today his rump is bare below the back of the belt, with hide only at one side; the
+   mend covers him with a belt and a full ring of tongues.
 
 ## RECOVERY at 0db5fea15 (fix/guardian-redraw)
 
