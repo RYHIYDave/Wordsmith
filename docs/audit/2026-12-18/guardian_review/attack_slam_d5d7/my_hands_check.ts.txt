@@ -1,0 +1,31 @@
+import { jointsOf, leftFist, clubOf, THIGH, SHIN } from '/tmp/claude-0/s/798812822521/scratchpad/src_g6/src/art/brute2_sculpt';
+import { GD_CLIPS, poseAt } from '/tmp/claude-0/s/798812822521/scratchpad/src_g6/src/art/brute2_moves';
+type V3 = [number, number, number];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+const c = GD_CLIPS.attack;
+let w = { lAsk: 0, lLine: 0, rAsk: 0, leg: 0 };
+for (let i = 0; i < c.frames; i++) {
+  const q: any = poseAt(c, i / c.fps);
+  const J = jointsOf(q);
+  const cl = clubOf(q);
+  const R = J.arm[-1].fist, L = J.arm[1].fist;
+  const rAsk = len(sub(R, add(q.handR, q.hip)));
+  const along = (p: V3) => dot(sub(p, cl.end), cl.dir);
+  const off = (p: V3) => { const t = along(p); return len(sub(p, add(cl.end, mul(cl.dir, t)))); };
+  const two = (q.twoHand ?? 0) >= 0.5;
+  let s = `${i}\ttwoHand ${(q.twoHand ?? 0).toFixed(2)}\tR asked-got ${rAsk.toFixed(2)}\tR along ${along(R).toFixed(1)} off ${off(R).toFixed(2)}`;
+  if (two) {
+    const lAsk = len(sub(L, add(leftFist(q), q.hip)));
+    s += `\tL asked-got ${lAsk.toFixed(2)}\tL along ${along(L).toFixed(1)} off-line ${off(L).toFixed(2)}`;
+    w.lAsk = Math.max(w.lAsk, lAsk); w.lLine = Math.max(w.lLine, off(L));
+  }
+  w.rAsk = Math.max(w.rAsk, rAsk);
+  const legs = [1, -1].map((k) => len(sub(J.leg[k as 1 | -1].ankle, J.leg[k as 1 | -1].hip)));
+  w.leg = Math.max(w.leg, ...legs);
+  console.log(s);
+}
+console.log('WORST', JSON.stringify(w), 'leg limit', THIGH + SHIN);

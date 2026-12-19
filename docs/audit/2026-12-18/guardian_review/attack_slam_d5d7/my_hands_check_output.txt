@@ -1,0 +1,36 @@
+0	twoHand 0.00	R asked-got 0.00	R along 7.0 off 0.00
+1	twoHand 0.00	R asked-got 0.00	R along 7.0 off 0.00
+2	twoHand 0.00	R asked-got 0.00	R along 8.0 off 0.00
+3	twoHand 0.00	R asked-got 0.00	R along 9.0 off 0.00
+4	twoHand 0.15	R asked-got 0.00	R along 10.2 off 0.00
+5	twoHand 0.30	R asked-got 0.00	R along 11.5 off 0.00
+6	twoHand 0.15	R asked-got 0.00	R along 11.5 off 0.00
+7	twoHand 0.26	R asked-got 0.00	R along 11.5 off 0.00
+8	twoHand 0.38	R asked-got 0.00	R along 11.5 off 0.00
+9	twoHand 0.60	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 4.0 off-line 9.90
+10	twoHand 0.90	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.9 off-line 1.61
+11	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.03
+12	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+13	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+14	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+15	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+16	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+17	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+18	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+19	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+20	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+21	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+22	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+23	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+24	twoHand 1.00	R asked-got 0.00	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+25	twoHand 1.00	R asked-got 0.64	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+26	twoHand 1.00	R asked-got 1.12	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+27	twoHand 1.00	R asked-got 1.19	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+28	twoHand 1.00	R asked-got 1.14	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+29	twoHand 1.00	R asked-got 1.09	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+30	twoHand 1.00	R asked-got 1.14	R along 11.5 off 0.00	L asked-got 0.00	L along 3.5 off-line 0.00
+31	twoHand 0.40	R asked-got 0.00	R along 11.5 off 0.00
+32	twoHand 0.00	R asked-got 0.00	R along 11.5 off 0.00
+33	twoHand 0.00	R asked-got 0.00	R along 7.0 off 0.00
+34	twoHand 0.00	R asked-got 0.00	R along 7.0 off 0.00
+WORST {"lAsk":0,"lLine":9.898278439271131,"rAsk":1.1875828150791132,"leg":23.92570310104782} leg limit 24.5

@@ -1,3 +1,4 @@
+ATTACK CHECK: the Guardian, slam at d5d73a5fa: bare, the body alone hits hard YES; card run again PASS; my hand measures within a tenth YES; eye lines 9 of 10 YES (NO on: 8); three strengths not a first attack; other rules 1 fault; both hands on the haft NO; his face clear from both front sides YES; verdict: FAILS
 ATTACK CHECK: the Guardian, slam: FAILS; card PASS (20 of 20, run by me) but VOID (his height 49 is more than a tenth off: 42.5 by 4.4); legs longest 21.0; toes under 0 frames (by eye); at his face 19 frames; hand outside a real forearm's turn 27 frames, biggest turn in a frame 58
 bare: the body alone hits hard: swing NO, slam NO. THE GUARDIAN FAILS at 533e3ecab: force: swing and slam TOO WEAK (short verdict; to be redone under the attack standard)
 bare: the body alone hits hard: swing NO, slam NO, charge YES, death YES. THE GUARDIAN FAILS at b0ad15bc6: force: swing and slam TOO WEAK; rules: 1 fault. three strengths: 1 is at the measure YES; steps plain at a glance YES; 2 and 3 clean at the key frames NO. the hit in the game: at the Foreman's measure YES; seen YES
@@ -7,6 +8,58 @@ THE KILT MEND FAILS at 0db5fea15: 1 fault
 THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## ATTACK: the slam at d5d73a5fa (fix/guardian-redraw), by ATTACK_STANDARD.md at 6551f6414 and the main chat's rulings
+
+ATTACK CHECK: the Guardian, slam at d5d73a5fa: bare, the body alone hits hard YES; card run again PASS; my hand measures within a
+tenth YES; eye lines 9 of 10 YES (NO on: 8); three strengths not a first attack; other rules 1 fault; both hands on the haft NO;
+his face clear from both front sides YES; verdict: FAILS
+- FAULT 1, both hands on the haft, frame 9 (the first frame the sculpt counts him two-handed, twoHand 0.6): his left fist is
+  9.9 off the haft's line (bar 0.3). Frame 10 (twoHand 0.9) is 1.6 off. From the front-right at frame 9 the closed fist hangs
+  beside the haft, not on it. From 11 to 30 both hands are true: the left fist 3.5 from the haft's end, 0.00 to 0.03 off its
+  line, 0.00 from where the pose asks; the right fist 11.5 from the end, on the line. Pictures: hands9_11_s0s2.png,
+  hands9_11_s1s3.png; my measure: my_hands_check.ts.txt and my_hands_check_output.txt.
+- FAULT 2, beside_measure.gif: the right panel's label ("its measure: the Foreman's thir…") runs off the right edge of the
+  picture in every frame. Picture: beside_60_84.png.
+- Seen, not counted: his right fist falls 1.1 to 1.2 short of where the pose asks on the buried frames 26 to 30 (0.64 at 25):
+  the sculpt clamps his arm at full reach. The club stays in both fists and nothing shows a gap, but the pose asks for more
+  reach than the arm has. Pictures: buried_8x.png.
+
+a. BARE FIRST (bare.gif at the game's size, every frame; bare_game_strip.png): the body alone hits hard, YES.
+   - He hoists the club over 0 to 11, both hands meeting at 10 and 11, into a full arch with the club cocked behind his head,
+     and holds it from 11 to 23.
+   - Down in 2 frames, his chest driving 0.49 of his height, the club on the floor dead ahead for 5 frames.
+   - Heaved over 31 to 33, laid back on his shoulder at 34.
+   - Beside today's live slam: bigger in every number and at a glance. Beside the Foreman's third sweep in the game
+     (beside_measure.gif): his landing burst and ring are as big, though his body stands over the hero at the hit. Not
+     weaker at a glance.
+b. THE CARD, run by me (tools/force_card.mjs at 6551f6414, --selftest PASS): PASS, 20 of 20, the body alone PASS, word for
+   word as CARD.txt (card_run_by_me.txt).
+   - The notch is cleared: strike path 2.33 (bar 1.34), fastest step 1.48 (0.46), body 0.49 (0.24).
+   - None is smaller than today's live slam (1.72/1.6, 2.33/2.05, 1.48/0.86, 0.49/0.34, buried 5/4, after the hit 0.34/0.34).
+   - By hand from strip_bare.png's marks (4 times the game's size): the strike's steps are 41.9 and 72.5 game px, so its path
+     is 2.33 and its fastest step 1.48 of 49. The chest's range is 0.49. The height lines are 49.0 apart (to the top of his
+     standing figure, as ruled). All within a tenth.
+   - The file is honest: class BOSS; facing you turned right (side 0); the middle of the club's head; contact 25 is the game's
+     hit frame; `replaces` holds the live numbers.
+c. EVERY FRAME, each side alone (slam_s0..s3_2x.png), and THE CLIPPING LOOK at 8x:
+   - his left arm coming up past the pauldron at 5 to 8 (s0_arm_8x.png): the fist passes in front of it, not through it;
+   - the raised arms and bracers at the hold (s0_hold_8x.png, s2_face_8x.png, s1_hold_8x.png, s3_hold_8x.png);
+   - the fists on the haft (fault 1 apart);
+   - the strike's two frames and the buried crouch (buried_8x.png): his head down between his shoulders, his arms forward.
+   Nothing passes through anything. (The smear and the speed lines cross him only as effects on the strike's frames.)
+d. BOTH HANDS: by my own measure on the sculpt and by eye from each side: fault 1.
+e. FROM BEHIND:
+   (i) The held club reads as a spiked head on a short stick just above his fists, much as the live brute's held raise does.
+       It reads as a club held up, not as a ball on his head.
+   (ii) No lump: beside his raised arms the bare mass is his head, a tusk showing, and his back reads as a back.
+f. HIS FACE, frames 1 to 23, from both front sides: clear (s0_hold_8x.png, s2_face_8x.png). His fists and bracers are
+   beside his head and above it, never over his eyes, snout or tusks.
+g. EYE LINES:
+   1 YES; 2 the coil YES (arched, club behind his head); 3 builds and holds only at TOP, fully wound YES; 4 the body throws it
+   YES; 5 lands dead ahead YES; 6 seen from every side YES; 7 buried, then heaved over 3 frames YES; 8 hands and feet NO
+   (fault 1); 9 beside its measure, not weaker YES; 10 wild in his own way, the glow pink and gold, the hero in sight YES.
+   Legs: hip to ankle 23.9 at most (limit 24.5).
 
 ## ATTACK: the slam at bbe99dd95 (fix/guardian-redraw), by ATTACK_STANDARD.md at 6551f6414
 
