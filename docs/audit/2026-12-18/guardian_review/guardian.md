@@ -1,7 +1,87 @@
+THE GUARDIAN'S FORCE at 0db5fea15: swing TOO WEAK; slam TOO WEAK; charge TOO WEAK; death TOO WEAK
 THE KILT MEND FAILS at 0db5fea15: 1 fault
 THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## FORCE at 0db5fea15 (fix/guardian-redraw), judged first, argued against
+
+THE GUARDIAN'S FORCE at 0db5fea15: swing TOO WEAK; slam TOO WEAK; charge TOO WEAK; death TOO WEAK
+
+The owner's standing word, 10 Oct: “Put in the ruleset that I want animations as big and wild and kinetic and weighty as
+possible.  I’d rather it be a notch too high than a notch too low.” Judged against that, arguing that each move is too weak;
+doubtful is TOO WEAK.
+
+What I cut, from the baked sheets, in the order they play, at the game's own size (frame strips in force_0db5/):
+- the new Guardian (guardian4 at 0db5fea15): swing (35 frames), slam (`attack`, 35), charge wind-up (28), run (6), stop (31),
+  death (22), facing you turned right, every frame; swing and slam also from behind turned right, facing you turned left and
+  from behind turned left, at frames 1, 10, 17 to 20, 22, 25 and 27 (swing) and 1, 10, 23 to 28 and 30 (slam);
+- today's Guardian (`guardian`, as on main; two painted sides, the other two its mirror): the same lists, facing you turned
+  right;
+- the live brute (`brute4`): its rampage (`attack`, 94: two swings and a slam), charge and death, facing you turned right.
+Measures are in the sheets' own pixels (the art is baked at density 2). Standing heights to set them against: the new Guardian
+112 px, today's 85, the brute 81. I stepped through the strips frame by frame; I did not watch them as a moving film.
+
+### The swing: TOO WEAK
+a. Wind-up, frames 1 to 17. The club does not go back and up: it is lowered from his shoulder and held out level at his far
+   side at waist height. Its head moves 47 px out, and his whole figure sinks 16 px (top from 95 to 79 above the floor). The body
+   hardly coils: his chest moves 8 px back and 7 px down. Frames 10 to 17 are nearly still (8 frames).
+b. Strike, frames 18 to 20: two frames. The club's head sweeps about 190 px, from 100 px left of him to 88 px right. There is a
+   white smear at 18 and 19 and speed lines at 20. His chest drives 31 px into it (0.28 of his height), and his back turns to
+   the eye: good.
+c. The hit: nothing shows where it lands. No flash, no shock arc, no dust. Frames 20 to 24 hold the club out level, a pose
+   after the swing, not a freeze on contact. From behind turned right the club is hidden behind his body from 20 to 25, so the
+   blow lands unseen in that side.
+d. After: it carries through and then sags. At 26 and 27 the club drops to the floor at his feet as if let go; he hauls it
+   back from 28 to 35.
+e. At the game's size: a wide sweep, but out of a low sideways wind-up and with no contact, so it reads as a turn of the body
+   with a club, not a blow that flattens a man.
+f. Against today's Guardian, it is SMALLER in the wind-up. Today's raises the club 21 px above his head (0.25 of his height),
+   holds it there and brings it down across him in a big glowing arc; the new one never lifts it above his shoulder. Against the
+   brute's first swing it is also smaller in the wind-up (the brute's club goes 22 px over his head, 0.27 of his height); the
+   strike is the same 2 frames, the chest drive the same share. Today's change (the recovery, frames 28 to 34) did not shrink
+   it: frames 2 to 21 are pixel for pixel as at a3b81a0e7. The earlier mends that kept his fist off his head (the wind-up, 2
+   to 19, since 24c5ab1b4) are what took the club down to his side.
+g. One notch too high: the club cocked up and back over his right shoulder, its head 30 px or more above his head, his trunk
+   turned away and his weight on his back foot. Whip it through in 2 frames along a smear the length of the sweep, with a flash
+   and shock arc about 60 px across at contact and 3 frames held there. Let the follow-through drag him round, with a foot
+   sliding in dust, and the club still in his hands, never dropped.
+
+### The slam: TOO WEAK (the strongest of the four, but smaller for his size than the live brute's)
+a. Wind-up, frames 1 to 23: the club goes straight up over his head by 4 and is held there, still, from 5 to 23 (19 frames).
+   Its top rises 56 px (0.5 of his height). His body does not coil: he stands up straight, his chest rising 13 px, with no
+   lean back and no arch.
+b. Strike, 24 to 27: three frames. The club's head comes down about 190 px to the floor before him along a white smear. His
+   chest drops 42 px and drives 32 px forward.
+c. The hit: sparks at 27, then a dust ring with rays to about 70 px across at 30 (0.6 of his height), fading by 33 (7 frames).
+   He holds low for about 3 frames (27 to 29) and is rising from 30.
+d. After: the club comes off the floor at once and goes back up, 30 to 32; he does not have to haul it out.
+e. At the game's size it reads as a slam, a real blow.
+f. Against today's Guardian: BIGGER (today's has no burst at all, only the club laid along the floor for 5 frames). Against
+   the live brute's slam: SMALLER for his size. The brute raises his club 0.87 of his height to the new one's 0.5; the brute's
+   burst is about 63 px across (0.9 of his height) to the new one's 0.6; the brute holds low about 7 frames (73 to 79) to the
+   new one's 3. He is the bigger troll and should hit at least as hard, not less.
+g. One notch too high: a wind-up that arches him back (the club's head behind his head, not over it), 2 frames down, a
+   burst and crack wider than he is tall, a freeze of 4 or 5 frames with the club buried, and a heave to pull it out.
+
+### The charge: TOO WEAK
+a. Wind-up, 28 frames: he crouches 16 px and paws, with small puffs of dust behind him from 17; his chest moves 3 px.
+b. Run, a 6-frame loop: he leans 6 to 9 px forward (0.07 of his height) and bobs 4 to 9 px. No dust trail, no speed lines.
+c. No hit is drawn. The stop (31 frames) rocks him 10 px back (0.09 of his height), with a little dust at his feet.
+d. Settles in about 10 frames.
+e. At the game's size, a lean and a shuffle, not a troll's run that would knock a man flat.
+f. It is the brute's charge, drawn larger: the same shares (the brute leans 0.07 and rocks back 0.09). Against today's
+   Guardian it is SMALLER: today's leans 10 px (0.12 of his height), bobs 13 px, and rocks back 17 px in the stop (0.2).
+g. One notch too high: a run leaning a third of his height forward, legs pumping wide, dust kicked up at every step, speed
+   lines; at the stop a skid with a spray of dust longer than he is, his body thrown back over his heels.
+
+### The death: TOO WEAK
+a to d. The club is flung about 100 px behind him (5 to 9). He stands, then topples forward full length in about 4 frames
+   (13 to 17), and lands with a few specks of dust under 30 px across. No bounce, no shake, no cloud.
+e. At the game's size a big fall, but it lands with no weight.
+f. Against today's Guardian (a slow slump over 25 frames): BIGGER. It is the brute's death, drawn larger: the same.
+g. One notch too high: a heavy fall in 3 frames, a bounce of his chest off the floor, a dust cloud wider than he is long, and
+   the club landing and bouncing behind him.
 
 ## The kilt mend on the two other trolls at 0db5fea15 (fix/guardian-redraw)
 
