@@ -27,6 +27,9 @@ directs and playtests, and Claude writes and tests everything.
 - `docs/DESIGN_NOTES.md`: every version: what he said about it in his own words, what is in it,
   how it was tested. Its section 7 is the code map and its section 8 the working method.
 - `docs/NEXT_VERSION.md`: the running record, newest at the end.
+- `docs/art/ATTACK_STANDARD.md`: how any attack is drawn, measured and checked, step by step (the art
+  rulebook's Animations 9, his, 18 Dec 2026). Read it before touching an attack. `tools/force_card.mjs`
+  measures one.
 - `docs/gameplay/RULEBOOK.md`, `docs/art/RULEBOOK.md` and `docs/sound/RULEBOOK.md`: the game's
   three rulebooks, his. Gameplay follows the first, art the second, sound and music the third;
   each changes only with his yes. The first two were approved 8 Oct 2026; the third 9 Oct 2026
@@ -49,36 +52,32 @@ directs and playtests, and Claude writes and tests everything.
   films joined into one). Never ask about something sent earlier without sending it again. His words,
   18 Dec 2026: “I need you to embed the picture or video into the questions you ask me.  This chat moves
   too fast to dig back and find what you're asking about”.
-- FORCE FIRST. An attack is judged for size, weight and force before any other check, and is made a
-  notch too high on purpose; a weak hit goes back without the other checks and never reaches him. One
-  checker's whole job on an attack is to argue that it is too weak. A fix for clipping or the like may
-  not make a move smaller. His standing word (art rulebook, 10 Oct 2026) is that animations be “as big
-  and wild and kinetic and weighty as possible”; on 18 Dec 2026 a hero's first move that had passed
-  every other check reached him, and he asked: “Where’s the action?  Where’s the weight and force?”
-- AN ATTACK IS SHOWN AND MEASURED BESIDE THE BLOWS HE HAS ALREADY APPROVED. He got his point across long
-  ago: the art rulebook has had the measure since 8 Oct 2026 (Animations 2, the mage's Wave: "Just right
-  (Recommended)"; How art is made 11, the Foreman's carver's blow: “It's so good”), and until 18 Dec 2026
-  no new attack was ever put beside it: its maker wrote PASS. So, for every attack:
-  1. Its film, for the checks and for him, carries the approved blow of its kind beside it at the game's
-     own size (the films and their numbers: `docs/art/THE_MEASURE.md`, made on `rules/force-measure`).
-  2. The numbers (how far it winds up, how fast it lands, how big the burst is, how long the hit holds,
-     how far the struck figure is thrown, how far the screen kicks) are taken by a checker who did not
-     draw it. Below the measure, it never reaches him. Nobody marks their own work on force.
-  3. The film shows the hit as the game plays it (the hold, the kick, the flash, the knock-back, what
-     flies off), landing on a real target. A figure swinging at nothing is a mime and reads weak.
-  4. A figure's first move comes to him at THREE STRENGTHS in one film, the lowest already at the measure,
-     so that he picks instead of sending back; the figure's other moves are made at the strength he
-     picked. (The main chat's method, told to him 18 Dec 2026; first used on the Guardian's swing.)
-  5. When he asks for something “exciting” or “flashy”, it must beat the measure, not match it.
-  6. THE BARE TEST COMES FIRST. An attack is judged first with every effect taken out (no glow, smear,
-     flash, dust, hold or kick): the figure alone must read as a hard blow, from how far the weapon winds
-     back, the turn of hips and shoulders, the weight going through and the follow-through. Effects go on
-     top of a motion that already hits; they never carry one that does not. His words, 18 Dec 2026, of
-     the hero's swing he turned down: “If you added a freeze and a kick and a flash the censor swing
-     would still look like shit”.
-  His words, 18 Dec 2026: “Do not sweep this animation stuff under the rug.  I need a fix, a way to get my
-  point across when I want something exciting and flashy without having to send these back time after
-  time after time”.
+- ANY ATTACK: READ `docs/art/ATTACK_STANDARD.md` FIRST AND FOLLOW IT STEP BY STEP (the art rulebook's Animations
+  9). It binds every chat and every helper that draws, mends, checks or sends an attack. Its short form:
+  1. The move is his pick. Nothing of a move is drawn before he has picked it.
+  2. Before drawing: the real action, the real target, the attack's class, its measure (the strongest blow of
+     its kind already in the game: `docs/art/THE_MEASURE.md`, made on `rules/force-measure`), what it replaces.
+  3. The body first, bare, every effect off (no glow, smear, flash, dust, hold or kick): `node
+     tools/force_card.mjs --body <force.json>` must say PASS before an effect is drawn or a seam is mended. The
+     script does the arithmetic from the figure's points, frame by frame. Nobody's opinion counts as force.
+  4. New work clears its bar by a notch (15%). It never sits on it.
+  5. The effects and the game's answer (the hold, the kick, the throw, the flash) come second and have bars of
+     their own. They go on top of a motion that already hits; they never carry one that does not.
+  6. A fix for clipping or anything else never makes a move smaller.
+  7. A checker who did not draw it runs the script again, measures by hand, and looks at the bare film first,
+     arguing that it is weak. The maker never writes that its own attack hits hard.
+  8. He sees it beside its measure, right above its question; a figure's first attack at THREE STRENGTHS in one
+     film, so that he picks instead of sending back.
+  9. A FAIL is never sent on as "close": not to the checker, not to the main chat, not to him.
+  His words, 18 Dec 2026, of a hero's first move that had passed every other check: “Where’s the action?
+  Where’s the weight and force?”; then: “Do not sweep this animation stuff under the rug.  I need a fix, a way to
+  get my point across when I want something exciting and flashy without having to send these back time after
+  time after time”; told that the game's freeze, kick and flash were missing on some hits, he answered that
+  with them added the swing would still look bad (“If you added a freeze and a kick and a flash”: the drawn
+  motion itself must hit); and of the standard: “So put that in terms that a Claude agent will understand and do
+  the work correctly so I don't have to have this conversation again.  Then put it in the rules. Fool proof
+  rules.” His standing word (art rulebook, 10 Oct 2026): animations “as big and wild and kinetic and weighty as
+  possible”.
 - A HERO'S MOVES ARE HIS TO PICK. What a hero's tap, hold and swipe are is put to him first; nothing of a
   move is drawn before he has picked it. (18 Dec 2026: the Templar's first move was decided and drawn
   without asking him.)
