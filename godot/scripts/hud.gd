@@ -1048,17 +1048,34 @@ func _draw() -> void:
 
 ## (QUEST TALK) The quests under way, one under the other from (x, y), each its name in the friend's cyan over its short line, a
 ## cyan bar at their left: where it ends, for what is drawn under it.
+## QUEST LOG IN THE GAME'S OWN LETTER (the launch audit of 19 Dec 2026: on the phone the quests under way were in the game's smallest
+## letters, hard to read). ON: each quest's name and its line in the game's plain letter (the size of the screen's other words), a
+## line of 11 game pixels, in the same width. OFF until his yes to the pictures (docs/audit/2026-12-19/looks/): as before.
+## `--questlog=1` turns it on for a run.
+static var QUEST_LOG_PLAIN := false
+
+
+static func _static_init() -> void:
+	for a in preload("res://scripts/test_switches.gd").args():
+		if a.begins_with("--questlog="):
+			QUEST_LOG_PLAIN = a == "--questlog=1"
+		if a.begins_with("--endlesscard="):
+			ENDLESS_CARD_SLIP = a == "--endlesscard=1"
+
+
 func _quest_log(x: float, y: float, w: float, ink: Color) -> float:
 	var quests: Array = main.guide.quest_log()
 	if quests.is_empty():
 		return y - 6.0
 	var top := y
+	var font := "normal" if QUEST_LOG_PLAIN else "small"
+	var step := 11 if QUEST_LOG_PLAIN else 8
 	for q in quests:
-		_text(str(q[0]), x + 5, y, T["accent"], {"font": "small", "shadow": ink})
-		y += 8
-		for part in PF.wrap(str(q[1]), w - 5, "small"):
-			_text(part, x + 5, y, T["text"], {"font": "small", "shadow": ink})
-			y += 8
+		_text(str(q[0]), x + 5, y, T["accent"], {"font": font, "shadow": ink})
+		y += step
+		for part in PF.wrap(str(q[1]), w - 5, font):
+			_text(part, x + 5, y, T["text"], {"font": font, "shadow": ink})
+			y += step
 		y += 4
 	_rect(x, top - 1, 2, y - top - 3, Color(T["accent"], 0.8))
 	return y - 4
@@ -1876,6 +1893,13 @@ const STONE_SMALL := Color("#a3abd8")
 const STONE_INK := Color("#07050a")
 
 
+## THE ENDLESS LEVEL'S CARD READ OVER THE FLOOR (the launch audit of 19 Dec 2026: on coming into the first endless level, the lines
+## under its name, ENDLESS 1, the hero's level and HARDCORE, lay bare on the floor's busy stone and the light round him, the boss's ring
+## running through them). ON: on an endless level's card a dark slip lies under those lines, fading in and out with them. OFF until his
+## yes to the pictures (docs/audit/2026-12-19/looks/): as before. `--endlesscard=1` turns it on for a run.
+static var ENDLESS_CARD_SLIP := false
+
+
 func _floor_card(W: float, H: float) -> void:
 	var name: String = str(floor_card["name"]).to_upper()
 	var scale := 2
@@ -1911,6 +1935,16 @@ func _floor_card(W: float, H: float) -> void:
 	lw += gap * (level.length() - 1)
 	var x := cx - roundf(lw / 2.0)
 	var ly := y + h + 5.0
+	# (ENDLESS_CARD_SLIP: a dark slip under the lines below the name, so that they read over the floor and what lies on it)
+	if ENDLESS_CARD_SLIP and floor_card.has("warn"):
+		var sw := lw + 56.0
+		var sh := (0.0 if no_level else 12.0) + 10.0
+		if floor_card.has("hero"):
+			var hl: String = str(floor_card["hero"])
+			sw = maxf(sw, PF.width(hl.to_upper(), "small") + gap * hl.length() + 12.0)
+			sh += 12.0
+		sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
+		_rect(roundf(cx - sw / 2.0), ly - 4.0, roundf(sw), sh + 4.0, Color(STONE_INK, 0.72 * a))
 	for i in level.length():
 		var ch := level[i]
 		if ch != " ":

@@ -70,18 +70,6 @@ static var HEROES_WORD := true
 ## whether to switch it on in the next update, his pick: “Yes, switch it on (Recommended)”. `--levelselecthidden=1` (or `0`) for a
 ## run, through main.gd _arg.
 static var LEVEL_SELECT_HIDDEN := true
-## LEVEL SELECT'S FLOOR BUTTONS BIG ENOUGH FOR A THUMB (the launch audit of 19 Dec 2026: on the phone each floor's button was about
-## 50 by 18 points, its four rows of five stacked down the page). ON: on a screen wide enough (380 game pixels or more) two of its
-## rows side by side, the Prison's beside the mountain's, the two cities' under them, so that each button is as tall as the page has
-## room for (up to 40) and wider (up to 64). OFF until his yes to the pictures (docs/audit/2026-12-19/looks/): as before.
-## `--floorbuttons=1` turns it on for a run.
-static var FLOOR_BUTTONS_BIG := false
-
-
-static func _static_init() -> void:
-	for a in preload("res://scripts/test_switches.gd").args():
-		if a.begins_with("--floorbuttons="):
-			FLOOR_BUTTONS_BIG = a == "--floorbuttons=1"
 
 
 static func level_select_hidden(m) -> bool:
@@ -834,8 +822,6 @@ func _floors_layout() -> Dictionary:
 	var row_gap := 7.0
 	var S := _safe()
 	var room: float = Hh - 28.0 - float(S["b"]) - y
-	if FLOOR_BUTTONS_BIG and W >= 380.0:
-		return _floors_big(L0(big, pitch, head_y, lines, lines_y), rows, last, y, room, per, gap, head_h, row_gap, S)
 	var bh := maxf(16.0, minf(32.0, floorf((room - rows.size() * head_h - (rows.size() - 1) * row_gap) / rows.size())))
 	var bw := maxf(18.0, minf(52.0, floorf((W - 16.0 - (per - 1) * gap) / per)))
 	var x0 := floorf((W - per * bw - (per - 1) * gap) / 2.0)
@@ -850,37 +836,6 @@ func _floors_layout() -> Dictionary:
 		y += bh + row_gap
 	return {"big": big, "pitch": pitch, "headY": head_y, "lines": lines, "linesY": lines_y, "heads": heads, "floors": floors,
 		"back": Rect2(4.0 + float(S["l"]), Hh - 22.0 - float(S["b"]), PF.width("BACK") + 20.0, 18)}
-
-
-static func L0(big: int, pitch: String, head_y: float, lines: Array, lines_y: float) -> Dictionary:
-	return {"big": big, "pitch": pitch, "headY": head_y, "lines": lines, "linesY": lines_y}
-
-
-## (FLOOR_BUTTONS_BIG) The floors' rows two side by side, each button as big as the page has room for.
-func _floors_big(L: Dictionary, rows: Array, last: int, y: float, room: float, per: int, gap: float, head_h: float, row_gap: float, S: Dictionary) -> Dictionary:
-	var W := _W()
-	var Hh := _H()
-	var cols := 2
-	var col_gap := 16.0
-	var lines_n := int(ceil(rows.size() / float(cols)))
-	var bh := maxf(16.0, minf(40.0, floorf((room - lines_n * head_h - (lines_n - 1) * row_gap) / lines_n)))
-	var bw := maxf(18.0, minf(64.0, floorf((W - 16.0 - col_gap * (cols - 1) - cols * (per - 1) * gap) / (cols * per))))
-	var col_w := per * bw + (per - 1) * gap
-	var x0 := floorf((W - cols * col_w - (cols - 1) * col_gap) / 2.0)
-	y += maxf(0.0, floorf((room - lines_n * (head_h + bh) - (lines_n - 1) * row_gap) / 2.0))
-	var heads: Array = []
-	var floors: Array = []
-	for i in rows.size():
-		var r: Array = rows[i]
-		var cx := x0 + (i % cols) * (col_w + col_gap)
-		var ry := y + floorf(i / float(cols)) * (head_h + bh + row_gap)
-		heads.append(["%s  %d-%d" % [r[0], r[1], mini(int(r[2]), last)], ry, cx + floorf(col_w / 2.0)])
-		for d in range(int(r[1]), mini(int(r[2]), last) + 1):
-			floors.append([d, Rect2(cx + (d - int(r[1])) * (bw + gap), ry + head_h, bw, bh)])
-	L["heads"] = heads
-	L["floors"] = floors
-	L["back"] = Rect2(4.0 + float(S["l"]), Hh - 22.0 - float(S["b"]), PF.width("BACK") + 20.0, 18)
-	return L
 
 
 func _floors_press(p: Vector2) -> void:
@@ -911,7 +866,7 @@ func _draw_floors() -> void:
 		_text(ci, line, floorf(W / 2.0), y, T["dim"], {"align": "center", "font": "small"})
 		y += 7.0
 	for h in L["heads"]:
-		_text(ci, h[0], float(h[2]) if h.size() > 2 else floorf(W / 2.0), h[1], T["text"], {"align": "center", "font": "small"})
+		_text(ci, h[0], floorf(W / 2.0), h[1], T["text"], {"align": "center", "font": "small"})
 	for f in L["floors"]:
 		_button(ci, f[1], str(f[0]))
 	_button(ci, L["back"], "BACK")

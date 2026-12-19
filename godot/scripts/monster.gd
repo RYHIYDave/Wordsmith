@@ -2999,41 +2999,99 @@ func _room_lift() -> float:
 	return _nlift
 
 
-## (NAMES_ROOM) Its name's box and its rune's over it, the screen's pixels, `lift` game pixels over their place.
+## (NAMES_ROOM) Its name's box, the rune it carries over it and its crest over that, the screen's pixels, `lift` game pixels over
+## their place.
 func _room_box(lift: float) -> Rect2:
 	var box := _name_box(lift)
-	if elite and not carries.is_empty() and mgr.loot != null:
-		var n := carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w))).size()
-		if n > 0:
-			var top := roundf(-_head() - 15.0 - _lift / 2.0) - lift
-			var wd := n * 14.0 - 2.0
-			box = box.merge(Rect2(-floorf(wd / 2.0) - 1.0, top - 16.0, wd + 2.0, 17.0))
+	var rb := _rune_box(lift)
+	if rb.has_area():
+		box = box.merge(rb)
+	var cb := _crest_box(lift)
+	if cb.has_area():
+		box = box.merge(cb)
 	return _to_view() * box
 
 
+## (NAMES_ROOM) The rune of the word it carries, game pixels from its floor point, `lift` over its place (_draw_over); none if none.
+func _rune_box(lift: float) -> Rect2:
+	if not (elite or boss) or carries.is_empty() or mgr.loot == null or mgr.loot.sheet == null:
+		return Rect2()
+	var n := carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w))).size()
+	if n == 0:
+		return Rect2()
+	var top := roundf(-_head() - (6.0 if boss else 15.0) - _lift / 2.0) - lift
+	var wd := n * 14.0 - 2.0
+	return Rect2(-floorf(wd / 2.0) - 1.0, top - 16.0, wd + 2.0, 19.0)
+
+
+## (NAMES_ROOM) Its crest, game pixels from its floor point, `lift` over its place, as _draw_over and _draw_crest draw it; none if none
+## is drawn over its head.
+func _crest_box(lift: float) -> Rect2:
+	if not _crest() or CREST_FEW == 3 or (CREST_FEW == 2 and not crest_full):
+		return Rect2()
+	var cp: Dictionary = mgr.loot.pics["crest:" + royal]
+	var a: Vector2 = cp["anchor"] / 2.0
+	var size: Vector2 = cp["rect"].size / 2.0
+	var hl := _lift / 2.0
+	var y := roundf(-_head() - 5.0 - hl)
+	var words: bool = (elite or boss) and not carries.is_empty()
+	var top := roundf(-_head() - hl) - ((6.0 if boss else 15.0) + 16.0 if words else 5.0) - lift
+	if CREST_FEW != 0 and named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self):
+		top = minf(top, y - 8.0 - name_lift() - lift - 2.0)
+	var k := 1.0 if (CREST_FEW == 0 or crest_full) else 0.4
+	return Rect2(roundf(-a.x * k), top - a.y * k - 2.0, size.x * k, size.y * k + 4.0)
+
+
+## (NAMES_ROOM) Its life bar over its head, the screen's pixels (as _draw_over draws it); none if none is drawn.
+func _bar_view_box() -> Rect2:
+	if boss or not (_bar > 0.0 or named()):
+		return Rect2()
+	if named() and not elite and life >= max_life and _bar <= 0.0:
+		return Rect2()
+	var w := 34.0 if champion else (24.0 if named() else 16.0)
+	var y := roundf(-_head() - 5.0 - _lift / 2.0)
+	return _to_view() * Rect2(-w / 2.0 - 1.0, y - 1.0, w + 2.0, 4.0)
+
+
 ## (NAMES_ROOM) Each frame, once: the names of the named in sight set out from the one nearest the eye (the lowest on the screen)
-## up, each (with its rune) lifted until it is clear of those set already, a game pixel between.
+## up, each with its rune and its crest lifted until it is clear of every life bar drawn, of every other crest and rune that stays
+## where it is, and of the names set already, a game pixel between: nothing lies over a letter.
 func _names_layout() -> void:
 	var f := Engine.get_process_frames()
 	if _nl_frame == f:
 		return
 	_nl_frame = f
 	var placed: Array = []
+	var bars := {}
 	var movers: Array = []
 	for o in mgr.list:
-		if not is_instance_valid(o) or o.dead or not o._shows_over() or not o.name_shown():
+		if not is_instance_valid(o) or o.dead or not o._shows_over():
 			continue
-		if o.altar_word == "" and o.pair == null and not o.boss:
+		var moves: bool = o.name_shown() and o.altar_word == "" and o.pair == null and not o.boss
+		if moves:
 			movers.append(o)
+		var bb: Rect2 = o._bar_view_box()
+		if bb.has_area():
+			placed.append(bb)
+			bars[o] = bb
+		if not moves:
+			for r in [o._rune_box(0.0), o._crest_box(0.0)]:
+				if (r as Rect2).has_area():
+					placed.append(o._to_view() * r)
+			if o.name_shown():
+				placed.append(o.name_view_box())
 	movers.sort_custom(func(a, b): return a._to_view().origin.y > b._to_view().origin.y)
 	for o in movers:
 		var k: float = o._to_view().get_scale().y
 		var lift := 0.0
 		var box: Rect2 = o._room_box(0.0)
+		var own: Rect2 = bars.get(o, Rect2())
 		var clear := false
-		while not clear and lift < 80.0:
+		while not clear and lift < 120.0:
 			clear = true
 			for b in placed:
+				if b == own:
+					continue
 				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
 					clear = false
 					lift += ceilf((box.end.y - b.position.y) / k) + 1.0

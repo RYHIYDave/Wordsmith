@@ -1,16 +1,16 @@
 ## THE LAUNCH AUDIT'S LOOKS (19 Dec 2026), ITS CHECK: each mend behind its own switch, OFF as the game starts; the game as it is
 ## pictured beside the mend, the same moment in both.
-##   --only=auditlooks --shots=<ABS dir> --phone=1266x585 --touch=1, with WS_AUDIT=<which> (shadow, names, screens):
-##     shadow  (shadows.gd SHADOW_FIT)    the Moth, the Carrion Queen and a Skeleton
+##   --only=auditlooks --shots=<ABS dir> --phone=1266x585 --touch=1, with WS_AUDIT=<which> (names, screens, endless, gate):
 ##     names   (monster.gd NAMES_ROOM)    four elites shoulder to shoulder
-##     screens (inventory.gd ALTAR_BUTTON_READS, title.gd FLOOR_BUTTONS_BIG) the altar with no word laid; level select's floors
+##     screens (inventory.gd ALTAR_BUTTON_READS) the altar with no word laid
+##     endless (hud.gd ENDLESS_CARD_SLIP)  the first endless level's card
+##     gate    (inventory.gd GATE_HELP_PLAIN, hud.gd QUEST_LOG_PLAIN) the Rim's gate explained; two quests under way
 ## A line a thing, OK or WRONG, then AUDITLOOKS: n lines, n WRONG. The pictures' halves are written as <name>_off.png and
 ## <name>_on.png (the screen's own pixels, cut round the moment), and put side by side by tools/audit_looks_pair.py.
 extends RefCounted
 
 const Profile := preload("res://scripts/check_boss_profile.gd")
 const Monster := preload("res://scripts/monster.gd")
-const Shadows := preload("res://scripts/shadows.gd")
 
 var M
 var h
@@ -45,73 +45,16 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	var which := OS.get_environment("WS_AUDIT")
 	match which:
-		"shadow":
-			await _shadow()
 		"names":
 			await _names()
+		"endless":
+			await _endless()
+		"gate":
+			await _gate()
+			await _quests()
 		"screens":
 			await _altar()
-			await _floors()
 	print("AUDITLOOKS: %d lines, %d WRONG" % [n, bad])
-
-
-# --- 2: TINY SHADOWS UNDER THE BIGGEST MONSTERS ---
-
-func _shadow() -> void:
-	_line(Shadows.SHADOW_FIT == false, "the switch SHADOW_FIT is there, OFF as the game starts")
-	for kind in ["moth", "queen", "skeleton"]:
-		var b = null
-		if kind == "skeleton":
-			M.set_class("warrior", true)
-			await M.go_to("floor1", "down")
-			await M._wait(1.5)
-			b = M._nearest_kind(h.world, "skeleton", 0.0)
-		else:
-			var P = Profile.new()
-			P.M = M
-			P.h = h
-			P.dir = dir
-			P.kind = kind
-			await P._trial("warrior", int(P.FLOOR_OF[kind]))
-			b = P._boss_of()
-		if M.sight != null:
-			M.sight.see_all()
-		if b == null:
-			_line(false, "no %s found" % kind)
-			continue
-		for m in M._monsters.list:
-			if is_instance_valid(m) and m != b:
-				m.queue_free()
-		h.unhurt = true
-		h.world = M._free_near(b.world + Vector2(3.5, 3.5))
-		await M._wait(1.2)
-		var shadows = _shadows_node()
-		var base: float = b.r * 0.75
-		var fw: float = Shadows.feet_w(b)
-		var seen_base: float = base * Shadows.SEEN_W
-		print("AUDITLOOKS shadow %s (figure %s): body r %.2f, shadow %.2f tiles = %.0f px seen; figure %.0f px at its feet: share %.2f" % [kind, b.art.name, b.r, base, seen_base, fw, seen_base / maxf(1.0, fw)])
-		var vp := Vector2i(_vp(b))
-		var r := Rect2i(vp - Vector2i(300, 470), Vector2i(600, 560)) if kind == "moth" else (Rect2i(vp - Vector2i(260, 330), Vector2i(520, 400)) if kind != "skeleton" else Rect2i(vp - Vector2i(110, 120), Vector2i(220, 160)))
-		Shadows.SHADOW_FIT = false
-		await M.get_tree().process_frame
-		await _cut(r, "%s/shadow_%s_off.png" % [dir, kind])
-		Shadows.SHADOW_FIT = true
-		await M.get_tree().process_frame
-		await _cut(r, "%s/shadow_%s_on.png" % [dir, kind])
-		var on_r: float = shadows.shadow_r(b) if shadows != null else -1.0
-		Shadows.SHADOW_FIT = false
-		var share_on: float = on_r * Shadows.SEEN_W / maxf(1.0, fw)
-		if kind == "skeleton":
-			_line(absf(on_r - base) * Shadows.SEEN_W / 2.0 <= 4.0, "the Skeleton's shadow kept (%.0f px seen, was %.0f): no more than a dot or two" % [on_r * Shadows.SEEN_W, seen_base])
-		else:
-			_line(share_on >= Shadows.FIT_SHARE - 0.01, "the %s's shadow %.0f px seen on, was %.0f: %.2f of her width at her feet, was %.2f" % [kind, on_r * Shadows.SEEN_W, seen_base, share_on, seen_base / maxf(1.0, fw)])
-
-
-func _shadows_node():
-	for c in M.find_children("*", "Node2D", true, false):
-		if c.get_script() == Shadows:
-			return c
-	return null
 
 
 # --- 3: ELITES' NAMES PILE UP ---
@@ -119,6 +62,7 @@ func _shadows_node():
 func _names() -> void:
 	_line(Monster.NAMES_ROOM == false, "the switch NAMES_ROOM is there, OFF as the game starts")
 	var f := int(OS.get_environment("WS_AUDIT_FLOOR")) if OS.has_environment("WS_AUDIT_FLOOR") else 18
+	seed(int(OS.get_environment("WS_AUDIT_SEED")) if OS.has_environment("WS_AUDIT_SEED") else 7)
 	var P = Profile.new()
 	P.M = M
 	P.h = h
@@ -138,35 +82,76 @@ func _names() -> void:
 		if is_instance_valid(m) and not four.has(m):
 			m.queue_free()
 	h.unhurt = true
+	# (no HOW TO PLAY over the pictures, as the films have it)
+	M.loot.taught = true
+	h.walked = 1e6
 	var at: Vector2 = M._free_near(h.world + Vector2(4.0, 4.0))
-	var names: Array = []
-	var k := 0
-	for m in four:
-		names.append(m.title)
-		# (shoulder to shoulder across the screen: along (1, -1), a body's width apart)
-		m.world = at + Vector2(1, -1) * (k - 1.5) * 0.55
-		m.state = "sleep"
-		m._place()
-		k += 1
-	h.world = at + Vector2(-5.0, -5.0) if M._monsters.map.walkable(int(at.x - 5.0), int(at.y - 5.0)) else at + Vector2(3.0, 3.0)
+	print("AUDITLOOKS names: %s" % [four.map(func(m): return m.title)])
+	# (shoulder to shoulder across the screen, a body's width apart; then two by two, the back two half a tile behind: their bars
+	# at the height of the front two's names)
+	await _names_scene(four, at, "names", func(i: int) -> Vector2: return Vector2(1, -1) * (i - 1.5) * 0.55)
+	await _names_scene(four, at, "names_bars", func(i: int) -> Vector2: return Vector2(1, -1) * ((i % 2) - 0.5) * 0.9 + (Vector2(-0.5, -0.5) if i >= 2 else Vector2.ZERO) + Vector2(1, -1) * (0.3 if i >= 2 else 0.0))
+
+
+func _names_scene(four: Array, at: Vector2, tag: String, place: Callable) -> void:
+	for i in four.size():
+		four[i].world = at + place.call(i)
+		four[i].state = "sleep"
+		four[i]._place()
+	# (he stands in front of them, lower on the screen: their names rise into the room over them; his figure is drawn over the names
+	# where it stands among them, the game's way, which these switches leave as it is)
+	h.world = M._free_near(at + Vector2(3.0, 3.0))
 	await M._wait(0.3)
-	for m in four:
-		m.world = at + Vector2(1, -1) * (four.find(m) - 1.5) * 0.55
-		m._place()
-	print("AUDITLOOKS names: %s" % [names])
+	# (a room's name come up across the screen as he walks into it: gone before the pictures)
+	var held := 0.0
+	while held < 10.0 and not M._hud.floor_card.is_empty():
+		for i in four.size():
+			four[i].world = at + place.call(i)
+			four[i].state = "sleep"
+		await M.get_tree().process_frame
+		held += M.get_process_delta_time()
+	for i in four.size():
+		four[i].world = at + place.call(i)
+		four[i]._place()
 	var c := Vector2i(_vp(four[1]).lerp(_vp(four[2]), 0.5))
-	var r := Rect2i(c - Vector2i(210, 270), Vector2i(420, 320))
+	var r := Rect2i(c - Vector2i(210, 290), Vector2i(420, 340))
 	Monster.NAMES_ROOM = false
 	await M.get_tree().process_frame
-	await _cut(r, "%s/names_off.png" % dir)
-	var off_boxes: Array = four.map(func(m): return m.name_view_box())
+	await _cut(r, "%s/%s_off.png" % [dir, tag])
+	var off_hits := _letters_hit(four)
 	Monster.NAMES_ROOM = true
 	await M.get_tree().process_frame
-	await _cut(r, "%s/names_on.png" % dir)
-	var on_boxes: Array = four.map(func(m): return m.name_view_box())
+	await _cut(r, "%s/%s_on.png" % [dir, tag])
+	var on_hits := _letters_hit(four)
 	Monster.NAMES_ROOM = false
-	_line(_overlaps(off_boxes) > 0, "OFF: %d of their names' boxes run into one another" % _overlaps(off_boxes))
-	_line(_overlaps(on_boxes) == 0, "ON: %d of their names' boxes run into one another" % _overlaps(on_boxes))
+	_line(off_hits > 0, "%s OFF: %d times a name, bar, rune or crest lies over a name's letters" % [tag, off_hits])
+	_line(on_hits == 0, "%s ON: %d times a name, bar, rune or crest lies over a name's letters" % [tag, on_hits])
+
+
+## How many times anything over a head (another's name, any bar, rune or crest) lies over a name's letters, as drawn now.
+func _letters_hit(four: Array) -> int:
+	var out := 0
+	var things: Array = []
+	for o in four:
+		var k: float = o._to_view().get_scale().y
+		var lift: float = o._room_lift()
+		things.append([o, "bar", o._bar_view_box()])
+		for r in [o._rune_box(lift), o._crest_box(lift)]:
+			if (r as Rect2).has_area():
+				things.append([o, "pic", o._to_view() * r])
+		things.append([o, "name", o.name_view_box()])
+	for o in four:
+		var nb: Rect2 = o.name_view_box()
+		if not nb.has_area():
+			continue
+		for t in things:
+			if t[0] == o and t[1] != "pic":
+				continue
+			if t[0] == o and t[1] == "pic":
+				continue
+			if (t[2] as Rect2).has_area() and nb.intersects(t[2]):
+				out += 1
+	return out
 
 
 func _overlaps(boxes: Array) -> int:
@@ -222,29 +207,93 @@ func _altar() -> void:
 	await M._wait(0.3)
 
 
-func _floors() -> void:
-	var Title := preload("res://scripts/title.gd")
-	_line(Title.FLOOR_BUTTONS_BIG == false, "the switch FLOOR_BUTTONS_BIG is there, OFF as the game starts")
-	var t = M.title_up(M.place)
-	t.page = "floors"
+# --- 4a: THE FIRST ENDLESS LEVEL'S TEXT UNDER ITS BANNER ---
+
+func _endless() -> void:
+	var Hud := preload("res://scripts/hud.gd")
+	_line(Hud.ENDLESS_CARD_SLIP == false, "the switch ENDLESS_CARD_SLIP is there, OFF as the game starts")
+	var P = Profile.new()
+	P.M = M
+	P.h = h
+	P.dir = dir
+	P.kind = "wsboss"
+	await P._trial("warrior", 20)
+	# (the card up, a second in, where the boss's ring runs through its lines)
+	var hud = M._hud
+	var held := 0.0
+	while held < 3.0 and (hud.floor_card.is_empty() or float(hud.floor_card["t"]) < 0.9):
+		await M.get_tree().process_frame
+		held += M.get_process_delta_time()
+	_line(not hud.floor_card.is_empty() and hud.floor_card.has("warn"), "the first endless level's card is up: %s, %s" % [hud.floor_card.get("name", ""), hud.floor_card.get("level", "")])
+	var was: bool = M.get_tree().paused
+	M.get_tree().paused = true
+	var r := Rect2i(Vector2i(320, 70), Vector2i(626, 200))
+	Hud.ENDLESS_CARD_SLIP = false
+	hud.queue_redraw()
+	await M.get_tree().process_frame
+	await _cut(r, "%s/endless_off.png" % dir)
+	Hud.ENDLESS_CARD_SLIP = true
+	hud.queue_redraw()
+	await M.get_tree().process_frame
+	await _cut(r, "%s/endless_on.png" % dir)
+	Hud.ENDLESS_CARD_SLIP = false
+	M.get_tree().paused = was
+
+
+# --- 4c: THE RIM'S GATE EXPLAINED, AND THE QUEST LOG, IN THE SMALLEST LETTERS ---
+
+func _gate() -> void:
+	var Inv := preload("res://scripts/inventory.gd")
+	_line(Inv.GATE_HELP_PLAIN == false, "the switch GATE_HELP_PLAIN is there, OFF as the game starts")
+	await M.go_to("town", "gate")
 	await M._wait(0.8)
+	var inv = M._inv
+	inv.open_service("gate")
+	inv.gate_help = true
+	await M._wait(0.5)
 	var vs: Vector2i = M.get_viewport().get_texture().get_size()
-	var r := Rect2i(Vector2i.ZERO, vs)
-	Title.FLOOR_BUTTONS_BIG = false
-	t.queue_redraw()
-	await M._wait(0.2)
-	await _cut(r, "%s/floors_off.png" % dir)
-	var off: Array = t._floors_layout()["floors"]
-	Title.FLOOR_BUTTONS_BIG = true
-	t.queue_redraw()
-	await M._wait(0.2)
-	await _cut(r, "%s/floors_on.png" % dir)
-	var on: Array = t._floors_layout()["floors"]
-	Title.FLOOR_BUTTONS_BIG = false
-	print("AUDITLOOKS floors: screen %.0f x %.0f game px; OFF a button %s, ON %s" % [t._W(), t._H(), (off[0][1] as Rect2).size, (on[0][1] as Rect2).size])
-	var clash := 0
-	for i in on.size():
-		for j in range(i + 1, on.size()):
-			if (on[i][1] as Rect2).intersects(on[j][1]):
-				clash += 1
-	_line(on.size() == off.size() and clash == 0 and (on[0][1] as Rect2).size.y > (off[0][1] as Rect2).size.y, "ON: %d floors, none overlapping (%d), each taller than before" % [on.size(), clash])
+	var r := Rect2i(Vector2i.ZERO, Vector2i(vs.x / 2, vs.y))
+	Inv.GATE_HELP_PLAIN = false
+	inv.queue_redraw()
+	await M.get_tree().process_frame
+	await _cut(r, "%s/gate_off.png" % dir)
+	Inv.GATE_HELP_PLAIN = true
+	var pages := 0
+	for i in 4:
+		inv.gate_page = i
+		inv.queue_redraw()
+		await M.get_tree().process_frame
+		if inv.gate_page != i:
+			break
+		await _cut(r, "%s/gate_on_%d.png" % [dir, i])
+		pages += 1
+	Inv.GATE_HELP_PLAIN = false
+	inv.gate_page = 0
+	_line(pages >= 1, "ON: his sayings on %d page(s) in the plain letter" % pages)
+	inv.toggle()
+	await M._wait(0.3)
+
+
+func _quests() -> void:
+	var Hud := preload("res://scripts/hud.gd")
+	_line(Hud.QUEST_LOG_PLAIN == false, "the switch QUEST_LOG_PLAIN is there, OFF as the game starts")
+	await M.go_to("town", "gate")
+	await M._wait(0.8)
+	M.loot.quest_given = true
+	M.loot.ring_lit = false
+	M.loot.quest = ""
+	M.loot.furnace = "asked"
+	await M._wait(0.5)
+	var q: Array = M.guide.quest_log()
+	_line(q.size() >= 2 and M.quest_talk_on(), "two quests under way: %s" % [q.map(func(x): return x[0])])
+	var r := Rect2i(Vector2i(0, 0), Vector2i(420, 300))
+	var hud = M._hud
+	Hud.QUEST_LOG_PLAIN = false
+	hud.queue_redraw()
+	await M.get_tree().process_frame
+	await _cut(r, "%s/quests_off.png" % dir)
+	Hud.QUEST_LOG_PLAIN = true
+	hud.queue_redraw()
+	await M.get_tree().process_frame
+	await _cut(r, "%s/quests_on.png" % dir)
+	Hud.QUEST_LOG_PLAIN = false

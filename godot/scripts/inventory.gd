@@ -840,7 +840,7 @@ func _press(action: String, arg) -> void:
 			toggle()
 		"altar_put", "altar_take", "altar_open":
 			_altar_press(action, arg)
-		"gate_put", "gate_take", "gate_enter", "gate_delve", "gate_help", "gate_help_done":
+		"gate_put", "gate_take", "gate_enter", "gate_delve", "gate_help", "gate_help_done", "gate_help_next":
 			_gate_press(action, arg)
 		"ws_tab", "ws_hollow", "ws_meld", "ws_to_meld", "ws_cell", "ws_buy", "ws_sell":
 			_ws_press(action, arg)
@@ -3395,8 +3395,9 @@ var altar_holds = null
 
 
 ## THE ALTAR'S BUTTON READ BEFORE A WORD IS LAID (the launch audit of 19 Dec 2026: on the phone OPEN THE DOOR looked blank until a word
-## was laid, its words and its border in the panel's faintest colour on the dark). ON: before a word is laid its border a dim pink and
-## its words the panel's dim lilac, plainly there and plainly not ready; once one is laid, as ever. OFF until his yes to the pictures
+## was laid: the game's look for a button not yet to be pressed (the meld's, every service's) is a box of the faint lilac with its words
+## in the same faint lilac, so they cannot be seen on it). ON: the same box, its words in the panel's dark ink, read on it; once a
+## word is laid, as ever. OFF until his yes to the pictures
 ## (docs/audit/2026-12-19/looks/): as before. `--altarbutton=1` turns it on for a run.
 static var ALTAR_BUTTON_READS := false
 
@@ -3405,6 +3406,8 @@ static func _static_init() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--altarbutton="):
 			ALTAR_BUTTON_READS = a == "--altarbutton=1"
+		if a.begins_with("--gatehelp="):
+			GATE_HELP_PLAIN = a == "--gatehelp=1"
 
 
 func open_altar(n: int, h) -> void:
@@ -3501,13 +3504,10 @@ func _altar_side(blink: bool) -> void:
 	var bw := _width(label, NORMAL) + 48.0
 	var br := Rect2(x0 + w - bw, _vh() - 52.0, bw, 30.0)
 	var can := not laid.is_empty()
-	# (ALTAR_BUTTON_READS: before a word is laid, its border and its words plain enough to read, still dim: not yet to be pressed)
-	if not can and ALTAR_BUTTON_READS:
-		_gbox(br, Color(PRESS, 0.1), Color(PRESS, 0.55))
-		_mid(br, label, NORMAL, DIM)
-	else:
-		_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if can else 0.06), PRESS if can else FAINT)
-		_mid(br, label, NORMAL, Color.WHITE if can else FAINT)
+	_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if can else 0.06), PRESS if can else FAINT)
+	# (ALTAR_BUTTON_READS: not yet to be pressed, the game's own look for that (the meld's and every service's button), its words in the
+	# panel's ink so that they read on its faint ground)
+	_mid(br, label, NORMAL, Color.WHITE if can else (INK if ALTAR_BUTTON_READS else FAINT))
 	_hits.append([br, "altar_open", null, null])
 	# (THE MUSTER ROLL, the altar's teaching: a word laid, OPEN THE DOOR pointed at, and over it in cyan what more words do)
 	if _altar_teach.get("point", "") == "open":
@@ -4484,8 +4484,11 @@ func _gate_press(action: String, arg) -> void:
 			main.delve_deeper()
 		"gate_help":
 			gate_help = true
+		"gate_help_next":
+			gate_page += 1
 		"gate_help_done":
 			gate_help = false
+			gate_page = 0
 			if not main.gate_taught:
 				main.gate_taught = true
 				if main.saving:
@@ -4508,12 +4511,56 @@ func _gate_help(blink: bool, x0: float, w: float) -> void:
 	if main.delve_on():
 		says.append("\"DELVE DEEPER takes you a depth down, and there is no coming back up. Each depth, the monsters are a third stronger, and the finds richer. Stay at a depth as long as you like.\"")
 		says.append("\"The record stone keeps your deepest with each of your heroes.\"")
+	if GATE_HELP_PLAIN:
+		_gate_help_pages(says, blink, x0, w, y)
+		return
 	for p in says:
 		for l in _wrap(p, w, 10):
 			_text(Vector2(x0, y), l, 10, TEXT)
 			y += 13.0
 		y += 8.0
 	_svc_button("GOT IT", x0, w, "gate_help_done", true, blink)
+
+
+## THE RIM'S GATE EXPLAINED IN THE GAME'S OWN LETTER (the launch audit of 19 Dec 2026: endless mode was explained in about fifteen lines
+## of the game's smallest letters). ON: the wordsmith's words in the game's plain letter (12, the size of a word's name on these pages),
+## as many of his sayings as the page holds, then NEXT to the rest, and GOT IT on the last. OFF until his yes to the pictures
+## (docs/audit/2026-12-19/looks/): as before. `--gatehelp=1` turns it on for a run.
+static var GATE_HELP_PLAIN := false
+## (GATE_HELP_PLAIN: the page of his sayings shown)
+var gate_page := 0
+
+
+## (GATE_HELP_PLAIN) His sayings set out on pages that fit over the button; `gate_page` the one shown.
+func _gate_pages(says: Array, w: float, y0: float) -> Array:
+	var pages: Array = [[]]
+	var y := y0
+	var room := _vh() - 64.0
+	for p in says:
+		var ls: Array = _wrap(p, w, 12)
+		var h := ls.size() * 17.0 + 10.0
+		if y + h > room and not (pages[-1] as Array).is_empty():
+			pages.append([])
+			y = y0
+		(pages[-1] as Array).append(ls)
+		y += h
+	return pages
+
+
+func _gate_help_pages(says: Array, blink: bool, x0: float, w: float, y: float) -> void:
+	var pages := _gate_pages(says, w, y)
+	gate_page = clampi(gate_page, 0, pages.size() - 1)
+	for ls in pages[gate_page]:
+		for l in ls:
+			_text(Vector2(x0, y), l, 12, TEXT)
+			y += 17.0
+		y += 10.0
+	if pages.size() > 1:
+		_text(Vector2(x0, _vh() - 30.0), "%d / %d" % [gate_page + 1, pages.size()], 10, DIM)
+	if gate_page < pages.size() - 1:
+		_svc_button("NEXT", x0, w, "gate_help_next", true, blink)
+	else:
+		_svc_button("GOT IT", x0, w, "gate_help_done", true, blink)
 
 
 ## (DELVE DEEPER) The gate's depth: the hero's DEPTH, what it does, and DELVE DEEPER, at the foot of the page to the left of the way in,
