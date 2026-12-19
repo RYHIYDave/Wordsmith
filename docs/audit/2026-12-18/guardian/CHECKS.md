@@ -59,7 +59,7 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
      - toward R: 0.71
      - away R: 0.70
      - toward L: 0.74
-     - away L: 0.86
+     - away L: 0.85
 
      In those frames the club's head is never drawn over his trunk or head, and it is well clear of the plate (more than 50
      game pixels).
@@ -73,8 +73,18 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
        hip. Then it swings back down across his front like a weight on a rope, and is hoisted up at his right side onto his
        shoulder, his fist beside his head, never over it. From frame 30 he settles into his standing carry, kept as it is.
      - His hand still turns no more than 60 degrees a frame (tests).
-     - The settle back onto his shoulder (frames 30 to 34) now closes on his standing carry steadily, never nearer his head than
-       the carry itself (the 0.98 s key brought in, closer to the carry).
+     - **The club goes onto his shoulder HEAD FIRST** (the dispatcher's look at a3b81a0e: from toward you facing left, frames 30
+       to 32, his fist sat on top of his head at its upper left, above his ear, with the club standing straight up out of it).
+       Now, as the fist comes up at his right side (28, 29), it stays out at his side and low, at his chest, well out from his
+       head (`GD_SWING` keys 0.91 and 0.98 s), while the club's head falls back over his shoulder. Only when the club already
+       leans back as in the carry (key 1.06 s) does the fist come in to the carry's place. The carry itself (frame 35, his
+       standing and walking) is unchanged.
+       - Judged by eye on each side's picture at 4x to 6x (`sheet_swing.png`; the clipping look's new place, below), frames 25
+         to 35, all four sides: in no frame an upright club over a fist that touches or covers the top of his head, and the
+         fist never across his eyes, snout or tusks. From toward you facing left: 29 to 31 the fist is low and out at his
+         side, level with his chest; 32 and 33 it rises out beside his head, clear of it, the club leaning back over his
+         shoulder; 34 it comes in beside his head as in the carry; 35 is the carry.
+       - No measure was resized to pass this: the fist gap below is the same tool, same skull, as at a3b81a0e.
      - Measured (`tools/guardian_coil.ts`, `ALL=1` for every frame 2 to 35): the gap between his fist and his skull's outline,
        or between its top and his chin where it is lower. The least, over every frame 2 to 35:
        - toward R: 0.9 px
@@ -86,8 +96,8 @@ picks “Yes, both (Recommended)” (15 Dec) and “The Guardian, as planned (Re
        asked (it reads the same at frame 1). The dispatcher passed it by eye, so on this measure the skull's round is a little
        large for those two sides. Over frames 2 to 29, the swing itself, the least is 7.0, 8.1, 3.6 and 3.2.
      - Looked at each side alone at 5x: from toward you facing left the eye reads head, then forearm and its iron, then fist,
-       then club in the wind-up. In the recovery, frames 27 and 28 have the fist under his chin on the haft; at 29 it rises
-       beside his head into the carry.
+       then club in the wind-up. In the recovery the fist stays low and out at his side to frame 31, then rises beside his head
+       into the carry.
 
    - The sweep from there runs as before: out to his right, through dead ahead, the follow-through to his left. From frame 18
      no key is changed. In the game the blow lands on frame 19, as before.
@@ -147,7 +157,8 @@ the limb? (3) any stray piece?
 | Both fists on the grip; the forearm irons | stand 1; swing 12, 18; slam 14, 25 | 20 | 20 |
 | Tusks | stand 1; swing 18; slam 25 | 12 | 12 |
 | Death: club and body, the floor and each other | every frame from 8 to 22 | 60 | 60 |
-| **All** | | **340** | **340** |
+| The recovery: club and fist against his head, eyes, snout, tusks (at six times, round his right fist) | EVERY frame of the swing 25 to 34 | 40 | 40 |
+| **All** | | **380** | **380** |
 
 Through the wind-up the club's head is out in the open beside him in every side, never over his back or head.
 
@@ -214,7 +225,8 @@ Through the wind-up the club's head is out in the open beside him in every side,
 
 ## What ran, and what it printed
 
-- After the coil out to his right, the face rule, the club's fall and its dust (this commit): `tests/brute2.test.ts` 126 of 126; `--only=guardian2` 10 checks, 0 wrong, on floor 7, both halves.
+- After the club onto his shoulder head first (this commit): `tests/brute2.test.ts` 126 of 126 (his hand turns at most 60 degrees a frame); `--only=guardian2` 10 checks, 0 wrong, on floor 7, both halves; `tools/guardian_face.ts` 0 frame-sides; rebaked `guardian4` 716 frames; against the a3b81a0e bake, frame by frame on its pixels, only the swing's frames 28 to 34 differ, on all four sides (28 of 736); every other frame of every list is the same pixel for pixel.
+- After the coil out to his right, the face rule, the club's fall and its dust: `tests/brute2.test.ts` 126 of 126; `--only=guardian2` 10 checks, 0 wrong, on floor 7, both halves.
 - After the mends of the coil and the drop: `tests/brute2.test.ts`, `# tests 126`, `# pass 126`, `# fail 0`; `--only=guardian2`, `GUARDIAN2: 10 checks, 0 wrong` (the swing on frame 19, the slam on 25, the charge wound up in `chargeWind` then `charge`, his death shown, 0 frames without a picture), on floor 7.
 - `tests/brute2.test.ts` (bundled with esbuild, run with `node --test`): `# tests 126`, `# pass 126`, `# fail 0`. That is every
   measure, on every frame of the Brute's, his leader's and the red troll's lists, with the kilt's two tests (no leg through it;

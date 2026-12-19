@@ -672,9 +672,11 @@ export const GD_SWING: BrClip = {
     // onto his shoulder, his fist beside his head, never over it: the dispatcher's look of 18 Dec, toward you facing left)
     { t: 0.84, p: { twist: 20, hipTwist: 8, lean: 16, hip: [2, 0, -2], handR: [20, 2, 30], club: norm([0.7, -0.05, -0.45]), handL: [10, 16, 20], headTurn: 0, jaw: 0.3, footL: [5, 12.5, 8], toeL: 0.3 } },
     { t: 0.875, p: { handR: [20, -12, 28], club: norm([0.2, -0.75, 0.2]) } },
-    { t: 0.91, p: { twist: 6, hipTwist: 2, lean: 16, handR: [16, -28, 38], club: norm([-0.3, -0.55, 0.78]) } },
-    // (laid back on his right shoulder, his left foot set back under him)
-    { t: 0.98, p: { twist: 0, hipTwist: 0, lean: 18, roll: 0, hip: [0, 0, -0.5], handR: [15, -24, 55], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, footL: BR_STAND.footL, toeL: 0 } },
+    { t: 0.91, p: { twist: 6, hipTwist: 2, lean: 16, handR: [14, -34, 20], club: norm([-0.3, -0.75, 0.55]) } },
+    // (the club's head laid back over his right shoulder, the fist low and out at his side; his left foot set back under him)
+    { t: 0.98, p: { twist: 0, hipTwist: 0, lean: 18, roll: 0, hip: [0, 0, -0.5], handR: [12, -34, 24], club: norm([-0.8, -0.45, 0.3]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14, footL: BR_STAND.footL, toeL: 0 } },
+    // (the club's head falls back over his shoulder first, the fist out at his side at his chest; only then the fist comes in)
+    { t: 1.06, p: { handR: [14, -28, 36], club: norm([-0.95, -0.12, 0.16]) } },
     { t: 34 / 30, p: { hip: [0, 0, 0], handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headTurn: 0, headUp: 14 } },
   ].sort((x, y) => x.t - y.t),
 };
