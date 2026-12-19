@@ -163,7 +163,7 @@ func run(main, hero, dir: String) -> void:
 		hs.append(snappedf((h._knock as Vector2).length() * 20.0, 0.1))
 		print("  (FORCE swing at strength %d, from the game: held %s s, kicked %s, the hero knocked %s game px)" % [k, str(snappedf(held_s, 0.001)), str(h._kick), str(hs[-1])])
 		await M.get_tree().create_timer(0.5, true, false, true).timeout
-	Brute2.SWING_STRENGTH = 1
+	Brute2.SWING_STRENGTH = 3
 	var hs_line: bool = hs.size() == 3 and hs[1] >= hs[0] * 1.2 - 0.05 and hs[2] >= hs[1] * 1.2 - 0.05
 	Brute2.force_n = 0
 	Brute2.last_force = {}

@@ -35,52 +35,52 @@
    8.97
   ],
   [
-   -41.52,
-   -2.33
+   -43.21,
+   -3.2
   ],
   [
-   -49.79,
-   -16.85
+   -52.6,
+   -18.97
   ],
   [
-   -51.57,
-   -32.24
+   -54.43,
+   -35.96
   ],
   [
-   -48.69,
-   -43.83
+   -50.56,
+   -48.99
   ],
   [
-   -48.77,
-   -43.64
+   -50.65,
+   -48.8
   ],
   [
-   -48.48,
-   -44.53
+   -50.37,
+   -49.69
   ],
   [
-   -49.41,
-   -44.53
+   -51.31,
+   -49.69
   ],
   [
-   -49.84,
-   -45.08
+   -51.74,
+   -50.24
   ],
   [
-   -49.45,
-   -45.44
+   -51.34,
+   -50.6
   ],
   [
-   -50.36,
-   -44.64
+   -52.24,
+   -49.8
   ],
   [
-   -49.65,
-   -45.13
+   -51.52,
+   -50.28
   ],
   [
-   -50.59,
-   -45.24
+   -52.46,
+   -50.39
   ],
   [
    -32.23,
@@ -96,27 +96,27 @@
   ],
   [
    48.67,
-   -18.04
+   -16.44
   ],
   [
    43.36,
-   -22.3
+   -18.57
   ],
   [
    40.63,
-   -21.28
+   -18.36
   ],
   [
    39.33,
-   -22.75
+   -19.16
   ],
   [
    39.79,
-   -21.31
+   -18.32
   ],
   [
    43.99,
-   -15.58
+   -13.92
   ],
   [
    46.78,
@@ -238,55 +238,55 @@
   ],
   [
    6.7,
-   -18.48
+   -18.56
   ],
   [
-   7.02,
-   -18.8
+   6.85,
+   -19.05
   ],
   [
-   7.18,
-   -19.09
+   6.87,
+   -19.39
   ],
   [
-   7.07,
-   -19.19
+   6.74,
+   -19.51
   ],
   [
-   6.62,
-   -19.25
+   6.33,
+   -19.56
   ],
   [
-   6.24,
-   -19.19
+   6.04,
+   -19.47
   ],
   [
-   5.85,
-   -19.2
+   5.76,
+   -19.45
   ],
   [
    5.39,
-   -19.57
+   -19.77
   ],
   [
-   4.84,
-   -20.2
+   4.9,
+   -20.35
   ],
   [
-   4.23,
-   -21.01
+   4.31,
+   -21.1
   ],
   [
-   3.6,
-   -21.99
+   3.66,
+   -22.04
   ],
   [
-   3.01,
-   -23.04
+   3.04,
+   -23.06
   ],
   [
-   2.53,
-   -24.01
+   2.54,
+   -24.02
   ],
   [
    2.15,
@@ -316,7 +316,7 @@
   "thrownPx": 0
  },
  "fx": {
-  "smear": 159.15,
+  "smear": 160.91,
   "burst": 112.54,
   "hold": 0.1,
   "kick": 5,
@@ -328,6 +328,6 @@
   "H": "H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.",
   "target": "a hero 31 game px tall dead ahead at the club's reach at the hit",
   "replaces": "the live swing's numbers (live_force.json, --numbers): its sizes, holdShort and afterCalm. Left out by the main chat's rulings 1 and 2 of 19 Dec 2026 (main_chat/README.md): the strike's frame count, the reach, and the carry after the hit (followPath: the live swing's 1.19 is one strike-speed step after a hit frame laid in the middle of its arc; this swing lands at the end of its strike and is calm after)",
-  "carry": "the tool's count of the carry (followPath) runs on into the walk back on this swing (the main chat's fact 8); the true carry, to its slowest frame (24): 0.82 of his height (the bar 0.59)"
+  "carry": "the tool's count of the carry (followPath) runs on into the walk back on this swing (the main chat's fact 8); the true carry, to its slowest frame (24): 0.74 of his height (the bar 0.59)"
  }
 }

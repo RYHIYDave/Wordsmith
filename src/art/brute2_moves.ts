@@ -705,12 +705,12 @@ export const GD_DIE: BrClip = {
 /** HIS SWING (the game's `swing`, 35 frames, struck on frame 18 at 0.6 s): the main chat's key poses of 19 Dec 2026 (his rear up
  *  tall on his back leg, the club laid out behind him and held; two frames of stride and round-house onto a hero's chest dead ahead;
  *  carried on round to his left, level, sinking; swung back low across his front and hoisted onto his shoulder), ported as they are
- *  in art/guardian_swing_keys.ts; strength 1 is the one baked. */
+ *  in art/guardian_swing_keys.ts; strength 3 is the one baked (the owner's pick of 19 Dec 2026). */
 const GD_SWING_AT = (k: number): BrClip => {
   const s = guardSwingKeys(k, BR_STAND);
   return { long: 34 / 30, frames: 35, fps: 30, holds: s.holds, strikes: s.strikes, guard: true, keys: s.keys };
 };
-export const GD_SWING: BrClip = GD_SWING_AT(1);
+export const GD_SWING: BrClip = GD_SWING_AT(3);
 /** HIS RUN (FORCE, the dispatcher's of 19 Dec 2026: “the run leans a quarter to a third of his height, legs pumping wide”): the
  *  green troll's run, flung far further forward over his feet, his strides long and wide, bounding. */
 function guardRun(t: number): BrPose {
@@ -728,11 +728,11 @@ function guardStop(far: number): BrClip {
   const first = (k: Key): Key => (k.t === 0 ? { ...k, p: { ...k.p, handR: [15, -24, 49], club: norm([-0.9, -0.2, 0.3]) } } : k);
   return { ...c, guard: true, keys: c.keys.map(back).map(first).map((k) => ({ ...k, p: Object.fromEntries(Object.entries(k.p).filter(([, v]) => v !== undefined)) as Key['p'] })) };
 }
-/** THE SWING AT THREE STRENGTHS (the attack standard 4.6): 1 is GD_SWING, the one baked; 2 and 3 the main chat's keys at those
- *  strengths, for the films and the cards (not baked): its pictures at `GD_STRENGTH.k`. The same list's length, the blow on the same
- *  frame. */
-export const GD_STRENGTH = { k: 1 };
-const GD_SWINGS: BrClip[] = [GD_SWING, GD_SWING_AT(2), GD_SWING_AT(3)];
+/** THE SWING AT THREE STRENGTHS (the attack standard 4.6): 3 is GD_SWING, the one baked (the owner's pick of 19 Dec 2026); 1 and 2
+ *  the main chat's keys at those strengths, kept for the port's test and the cards (not baked): its pictures at `GD_STRENGTH.k`. The
+ *  same list's length, the blow on the same frame. */
+export const GD_STRENGTH = { k: 3 };
+const GD_SWINGS: BrClip[] = [GD_SWING_AT(1), GD_SWING_AT(2), GD_SWING];
 export function gdSwing(k: number): BrClip {
   return GD_SWINGS[Math.max(1, Math.min(3, Math.round(k))) - 1];
 }

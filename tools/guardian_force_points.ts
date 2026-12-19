@@ -168,7 +168,7 @@ if (which.includes('swing')) {
     };
     fs.writeFileSync(`docs/art/attacks/guardian/swing/force_${k}.json`, JSON.stringify(a, null, 1));
   }
-  GD_STRENGTH.k = 1;
+  GD_STRENGTH.k = 3;
   console.log('wrote swing force_1..3.json');
 }
 if (which.includes('slam')) {

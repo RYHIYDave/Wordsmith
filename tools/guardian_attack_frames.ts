@@ -13,7 +13,7 @@ import { encodePng } from './png.mjs';
 const list = process.argv[2];
 const dir = process.argv[3];
 BR_BARE.on = process.env.BARE === '1';
-GD_STRENGTH.k = Number(process.env.STRENGTH ?? '1');
+GD_STRENGTH.k = Number(process.env.STRENGTH ?? '3');
 fs.mkdirSync(dir, { recursive: true });
 const c = list === 'swing' ? gdSwing(GD_STRENGTH.k) : GD_CLIPS[list];
 const n = c.loop ? Math.round(c.long * c.fps) : c.frames;

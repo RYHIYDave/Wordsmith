@@ -34,8 +34,9 @@ const FORCE := {
 	"charge": {"hold": 0.1, "kick": 5.0, "throw": 1.0},
 }
 ## HIS SWING AT ITS THREE STRENGTHS (docs/art/ATTACK_STANDARD.md 4.6; art/brute2_moves.ts gdSwing): the hero thrown a fifth further at
-## each step; held and kicked as at 1. 1 is the one drawn into the game until the owner picks; the check sets it to read the others.
-static var SWING_STRENGTH := 1
+## each step; held and kicked as at 1. 3 is the one drawn into the game (the owner's pick of 19 Dec 2026); the check sets it to read
+## the others.
+static var SWING_STRENGTH := 3
 const SWING_THROW := [0.6, 0.72, 0.87]
 ## (the last of them landed, for the checks: which blow, how long held, how hard kicked, how far knocked, tiles)
 static var last_force := {}

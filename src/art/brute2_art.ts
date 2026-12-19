@@ -68,9 +68,9 @@ const timeOf = (c: BrClip, i: number): number => (c.loop ? (i / c.fps) % c.long 
 
 /** One frame of him: list `which` frame `i`, from side `v` (BR_SIDES). His picture on his canvas, and its lights. */
 export function brPainted(which: string, i: number, v: number, chief: Who = false): { px: Px; lights: Light[] } {
-  // (the red troll's swing at the film's strength, 2 or 3: GD_STRENGTH; 1, the one baked, else)
+  // (the red troll's swing at the film's strength: GD_STRENGTH, 3 the one baked)
   const K = chief === 'guard' && which === 'swing' ? GD_STRENGTH.k : 1;
-  const c = K > 1 ? gdSwing(K) : clipsOf(chief)[which];
+  const c = chief === 'guard' && which === 'swing' ? gdSwing(K) : clipsOf(chief)[which];
   const t = timeOf(c, i);
   const yaw = yawOf(v);
   const Q = poseAt(c, t);
