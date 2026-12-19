@@ -269,6 +269,11 @@ func _piece(c: Dictionary) -> void:
 			dropped = _lying(id).size()
 		ok["b"] = back and lies == 0 and c["his"].call()
 		notes.append("(b) back down %s: lying %d; its foe felled again: %s" % [back, lies, "none back" if dropped < 0 else "%d dropped" % dropped])
+		# (NO SPARE: a piece already his drops no second one, and the way on does not wait for one)
+		if c.has("no_spare"):
+			var spare: Array = c["no_spare"].call()
+			ok["b"] = ok["b"] and dropped <= 0 and not G.refuse() and spare[0]
+			notes.append("(no spare: dropped %d, the way on held %s; %s)" % [dropped, G.refuse(), spare[1]])
 		if dropped > 0:
 			await _take(id)
 			notes.append("(walked over: %d left, still his %s, the way on held %s)" % [_lying(id).size(), c["his"].call(), G.refuse()])
@@ -336,7 +341,8 @@ func run(main, hero, out: String) -> void:
 		{"tag": "f03_crank_gear", "fl": 3, "keep": ["stoker"], "id": "gear", "again": ["stoker"], "relay": none, "start": false,
 			"born": "dropped by the Stoker as he falls (not the floor's boss)", "before": "YES: the way on opens at the Chained's fall",
 			"lay": func() -> void: await _fell(["stoker"]),
-			"his": func() -> bool: return loot.furnace == "gear", "saved": func(r: Dictionary) -> bool: return str(r.get("furnace")) == "gear"},
+			"his": func() -> bool: return loot.furnace == "gear", "saved": func(r: Dictionary) -> bool: return str(r.get("furnace")) == "gear",
+			"no_spare": func() -> Array: return [M.furnace != null and M.furnace.step == "gear", "the furnace's step '%s'" % (M.furnace.step if M.furnace != null else "none")]},
 		{"tag": "f05_temple_key", "fl": 5, "keep": ["keyblade", "keyflame"], "id": "key:", "again": ["keyblade", "keyflame"], "relay": none, "start": false, "per_visit": true,
 			"born": "dropped by each keybearer as he falls", "before": "no: the shaft opens at the Fleshmancer's fall, behind the door the keys open",
 			"lay": func() -> void: await _fell(["keyblade", "keyflame"]),

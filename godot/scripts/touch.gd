@@ -54,6 +54,13 @@ const KEEP := "user://touch.cfg"
 ## into that evening's update, his pick: “Yes, tonight (Recommended)”. The game still begins with MOVE: LEFT THUMB.
 ## `--swapsides=0/1` turns the switch for a run, `--movethumb=right/left` the option itself (both through main._arg).
 static var SWAP_SIDES := true
+## THE AIM CHANGES AT ONCE (the launch audit): with a monster walking up beside him, the aim help kept on the farther one it was locked
+## onto until the new one was LOCK.switchBy (1.5) tiles nearer, so the Ranger and the Warlock shot the farther one for a shot or two
+## more; and the Tinkerer's vial went where the volley's lead would put it, which could land on no monster. The rulebook says nothing of
+## who is aimed at, so this is behind a switch, OFF (`--aimreach=1` sets it on for a run): on, a monster that has come into striking
+## reach of him (its own reach and a little: REACH_MORE) is taken at once, and a vial is thrown at the one locked onto, where it stands.
+static var AIM_REACH := false
+const REACH_MORE := 0.3
 const SIDES_LABEL := {false: "MOVE: LEFT THUMB", true: "MOVE: RIGHT THUMB"}
 ## (the option, kept: whether the right thumb moves him)
 var right_move := false
@@ -569,7 +576,9 @@ func _lock_update(dt: float):
 			continue
 		bd = d
 		best = m
-	if best != null and best != cur and (cur == null or bd < h.world.distance_to(cur.world) - LOCK["switchBy"]):
+	var at_him: bool = AIM_REACH and best != null and cur != null and bd < h.world.distance_to(cur.world) \
+		and bd <= float(best.def.get("range", 1.0)) + float(best.r) + REACH_MORE
+	if best != null and best != cur and (cur == null or at_him or bd < h.world.distance_to(cur.world) - LOCK["switchBy"]):
 		cur = best
 		_lost = 0.0
 	lock = cur
@@ -589,7 +598,7 @@ func _skill(i: int) -> Dictionary:
 func _placed(m, i: int) -> Vector2:
 	var h = _hero()
 	var k := str(_skill(i)["kind"])
-	if h.kit != null and (k == "volley" or k == "vialtoss"):
+	if h.kit != null and (k == "volley" or (k == "vialtoss" and not AIM_REACH)):
 		return h.kit._aim(99.0, k, -2)
 	return m.world
 

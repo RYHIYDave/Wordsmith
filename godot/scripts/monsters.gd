@@ -336,6 +336,13 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			t.erase("royal")
 			t["carries"] = []
 			_plain[m["kind"]] = t
+			# (the floor's own measure, from a plain one: its life and its blows over its kind's: fresh_plain)
+			if _measure.is_empty() and data["defs"].has(m["kind"]):
+				var D0: Dictionary = data["defs"][m["kind"]]
+				if float(D0.get("life", 0)) > 0.0 and float(D0.get("dmgMin", 0)) > 0.0:
+					_measure = {"life": float(m["maxLife"]) / float(D0["life"]), "dmg": float(m["dmgMin"]) / float(D0["dmgMin"])}
+		if not m["boss"] and not _any.has(m["kind"]):
+			_any[m["kind"]] = m.duplicate(true)
 		var mon := Monster.new()
 		mon.mgr = self
 		mon.setup(m, data["defs"][m["kind"]], _figures[figure])
@@ -1095,9 +1102,39 @@ func _lay_spear(a: Dictionary) -> void:
 ## (hushed.ts: Monster.form = id % 3). null where the floor has no plain one of the kind.
 var _plain := {}
 var _called := 0
+## (A PLAIN ONE MADE FRESH: on a visit where every one of a kind rolled words or a rank there is no plain one to copy (floor 12's
+## Hushed, all of them blue in its file; the Glass Queen's reflections, the Physician's patients on a visit of bad luck), and the
+## boss's call made nothing. `_any`: the first of each kind laid, whatever its rank; `_measure`: the floor's life and blows over a
+## kind's own, read from a plain one of any kind: fresh_plain)
+var _any := {}
+var _measure := {}
+## CRIER_CALLS, OFF (`--criercalls=1` on for a run): a plain one made fresh also where the floor's FILE lays no plain one of the kind
+## at all (floor 12: every Hushed in it is blue, so the Crier's call there has never made anything; made, his fight is harder, and a
+## boss fight changes only with the owner's yes). Off, such a call makes nothing, as before; where the file lays plain ones and this
+## visit's rolls took them all, the call is mended whatever this switch. `file_plain`: the kinds the file lays a plain one of
+## (main.gd, before the visit's rolls); null: not known, taken as laid.
+static var CRIER_CALLS := false
+var file_plain = null
+
+
+## The kinds of which `mdata` (a floor's file) lays a plain one: no boss, no rank, no words, no rarity.
+static func plain_kinds(mdata: Dictionary) -> Dictionary:
+	var out := {}
+	for m in mdata.get("monsters", []):
+		if m is Dictionary and not m.get("boss", false) and not m.get("elite", false) and not m.get("champion", false) \
+			and (m.get("words", []) as Array).is_empty() and m.get("rarity") == null:
+			out[str(m.get("kind", ""))] = true
+	return out
+
+
 func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> Monster:
 	if not _plain.has(kind):
-		return null
+		if not CRIER_CALLS and file_plain is Dictionary and not (file_plain as Dictionary).has(kind):
+			return null
+		var fresh := fresh_plain(kind)
+		if fresh.is_empty():
+			return null
+		_plain[kind] = fresh
 	var d: Dictionary = _plain[kind].duplicate(true)
 	# (`a1`: what its kind's rules keep about it as it comes: one laid in a ward bed, lying there: act2/physician.gd rounds)
 	d["a1"] = a1 if not a1.is_empty() else null
@@ -1106,6 +1143,42 @@ func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> M
 		var form := (_called + 1) % 3
 		d["figure"] = "hushed" if form == 0 else "hushed_%d" % form
 	return call_up_as(d, at, pack, face)
+
+
+## A plain one of `kind` made fresh, as the floor would have laid it with no words and no rank: one laid of the kind (else a plain
+## one of any kind, drawn as `kind`) with its words, its rank, its rarity, its crest and what it carries taken off, and its life,
+## blows, pace and size its kind's own by the floor's measure. {} where the floor knows nothing to make it from.
+func fresh_plain(kind: String) -> Dictionary:
+	if not _defs.has(kind) or _measure.is_empty():
+		return {}
+	var t: Dictionary = {}
+	if _any.has(kind):
+		t = (_any[kind] as Dictionary).duplicate(true)
+	elif not _plain.is_empty():
+		t = (_plain.values()[0] as Dictionary).duplicate(true)
+		t["kind"] = kind
+		t["figure"] = kind
+		t["a1"] = null
+	else:
+		return {}
+	var D: Dictionary = _defs[kind]
+	t.erase("royal")
+	t.erase("rarity")
+	t["carries"] = []
+	t["words"] = []
+	t["half"] = []
+	t["elite"] = false
+	t["champion"] = false
+	t["boss"] = false
+	t["name"] = str(D.get("name", t.get("name", kind)))
+	t["maxLife"] = maxf(1.0, roundf(float(D["life"]) * float(_measure["life"])))
+	t["life"] = t["maxLife"]
+	t["dmgMin"] = float(D["dmgMin"]) * float(_measure["dmg"])
+	t["dmgMax"] = float(D["dmgMax"]) * float(_measure["dmg"])
+	t["speed"] = float(D["speed"])
+	t["r"] = float(D.get("radius", t.get("r", 0.3)))
+	t["shield"] = 0
+	return t
 
 
 ## A baked figure by its name (loaded the first time it is wanted), or null: the King's Hush at his side, drawn by its mark.

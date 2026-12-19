@@ -81,6 +81,26 @@ func _ready() -> void:
 	for p in map.props:
 		if int(p["i"]) == int(F.get("crank", -1)):
 			_crank = p
+	# (THE GEAR ALREADY HIS: the floor laid again after a trip home and back starts where his quest stands: the gear held, set in the
+	# crank as he comes to it; the crank already turned, the furnace out and its fire gone. No second gear falls: stoker.gd died)
+	var held := ""
+	if main != null and main.loot != null:
+		held = str(main.loot.furnace)
+	if held == "gear":
+		step = "gear"
+		if look != null:
+			look.show_variant("crank_set", 1.0)
+	elif held == "out" or held == "done":
+		step = "out"
+		turned = TURN + maxf(FURNACE_OUT, FIRE_OUT) + FIRE_GONE
+		gone = true
+		told = true
+		told_crank = true
+		if not _crank.is_empty():
+			_crank["state"] = 1
+		if monsters != null:
+			monsters.quest_item.connect(_taken)
+		return
 	_bar(true)
 	if monsters != null:
 		monsters.quest_item.connect(_taken)

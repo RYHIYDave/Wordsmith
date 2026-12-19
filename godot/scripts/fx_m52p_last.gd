@@ -349,7 +349,7 @@ func _coals(x: float, y: float, r: float, fade: float, sd: int) -> void:
 			_fs(FIRE[4])
 			_fill(_ri(cx), _ri(cy), 1, 1)
 	_glow(_wx(x, y), _wy(x, y), r * 22.0, FIRE[2], 0.5 * fade)
-	if randf() < 0.15 * fade:
+	if _per60(0.15 * fade):
 		bits.append({"x": x + (randf() - 0.5) * r, "y": y + (randf() - 0.5) * r, "z": 2.0, "vx": 0.0, "vy": 0.0, "vz": 14.0, "fall": 0.0, "t": 0.0, "life": 1.0,
 			"ramp": PackedColorArray([Color("#3a3438"), Color("#5a5458"), Color("#8a8488")]), "kind": "puff", "size": 2.0})
 	_ga(1.0)
