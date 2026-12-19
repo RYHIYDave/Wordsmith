@@ -49,7 +49,7 @@ frames, biggest turn in a frame 58
 5. WHAT THE TESTS DO NOT CATCH:
    - legs: hip to ankle 21.01 at most (frame 6), under 24.5. Squatting at the hit (25 to 30) the legs fold to 7, a full squat,
      not a stretch.
-   - toes: by eye no toe or claw cut flat at the floor in any side; my own rough model of the foot cannot settle it either way.
+   - toes: by eye no toe or claw cut flat at the floor in any side. My own rough model of the foot (in my_sculpt_check_output.txt, "toes-under frames 15") puts the claws up to 0.4 lower in 9 to 23 than when he stands, but it reads them 0.4 under the floor standing too, so it cannot settle it either way.
    - at his face: fault 2. From the front-right the club's head at 4 sits beside his brow, not across it, and passes.
    - lumps: none from behind.
    - clipping: nothing through anything at 4x on the key frames of each side.
