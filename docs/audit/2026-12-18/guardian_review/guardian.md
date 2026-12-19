@@ -1,3 +1,4 @@
+bare: the body alone hits hard: swing NO, slam NO. THE GUARDIAN FAILS at 533e3ecab: force: swing and slam TOO WEAK (short verdict; to be redone under the attack standard)
 bare: the body alone hits hard: swing NO, slam NO, charge YES, death YES. THE GUARDIAN FAILS at b0ad15bc6: force: swing and slam TOO WEAK; rules: 1 fault. three strengths: 1 is at the measure YES; steps plain at a glance YES; 2 and 3 clean at the key frames NO. the hit in the game: at the Foreman's measure YES; seen YES
 THE HIDE PASSES ON ALL THREE TROLLS at b55e0abbe (the Guardian's force is not passed: TOO WEAK, as at 0db5fea15)
 THE GUARDIAN'S FORCE at 0db5fea15: swing TOO WEAK; slam TOO WEAK; charge TOO WEAK; death TOO WEAK
@@ -5,6 +6,29 @@ THE KILT MEND FAILS at 0db5fea15: 1 fault
 THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## 533e3ecab (fix/guardian-redraw): a short verdict, bare first
+
+bare: the body alone hits hard: swing NO, slam NO. THE GUARDIAN FAILS at 533e3ecab: force: swing and slam TOO WEAK (short
+verdict; to be redone under the attack standard)
+
+This commit has no force cards. By the main chat's word it gets a short verdict in the old form, key findings only. I looked at
+the bare films first: swing_three_strengths_bare.gif, rows "1" both views, every frame; then the slam's frames 26 to 35 in the
+new bake, facing you turned right. Pictures in force_533e/.
+
+- THE SWING (bare, strength 1): NO.
+  - The wind-up still lifts the club upright at his side (frames 4 to 5) and holds it there, 5 to 17. That is exactly what
+    the attack standard (section 3) names a weak pose held short of TOP.
+  - The strike is now a deep lunge onto the front foot, a real gain.
+  - After the hit the club still sinks to his feet (27), then comes back low.
+  - From behind, the club's head still sits over his head through the wind-up (5 to 17).
+- THE SLAM (bare): NO. Still no heave: the club goes from buried (33) to raised over his head (34) in one frame. The standard
+  asks for a heave over several frames.
+- Charge and death: not looked at again here (both read at b0ad15bc6).
+- HIS HEIGHT by the standard's 4.4: standing frame 1, facing you turned right, from the lowest pixel of his feet (17 below the
+  floor point) to the top of his skull (68 above it), leaving out the spiked plate and the club. That is 85 px in the sheet's
+  own pixels. (My 112 at 0db5fea15 ran to the plate's spike; the maker's 95 ran from the floor point to the plate.) I have not
+  measured the game's draw scale here, so the game-px height is not given.
 
 ## FORCE at b0ad15bc6 (fix/guardian-redraw)
 
