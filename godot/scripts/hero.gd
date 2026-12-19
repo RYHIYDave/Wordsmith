@@ -1623,6 +1623,13 @@ const BELL_WALL := 0.6
 func bells_at_wall(at: Vector2, rad: float) -> void:
 	if bells != null and is_instance_valid(bells) and bells.on():
 		bells.struck(at, maxf(rad, BELL_WALL))
+	# (THE PILLARS TOO (the launch audit): two of floor 10's three obelisks stand where no shot may fly, so a thin shot (the Mage's
+	# Spear, the Ranger's arrow: 0.25) aimed at one is stopped 1.0 to 1.35 tiles from its foot, past its reach (0.25 + 0.8), and
+	# struck nothing: 67 of 69 tried fell short (check_pillar_shots.gd). Where a shot is stopped, they are struck as the bells are,
+	# by a blow at least PILLAR_WALL wide (0.6 + their own 0.8 reaches 1.4). No switch: a bug mended; nothing looks new)
+	if pillars != null and is_instance_valid(pillars):
+		pillars.struck(at, maxf(rad, PILLAR_WALL))
+const PILLAR_WALL := 0.6
 
 
 ## WHAT MOVE `i` LEAVES where it struck (game.ts wake, leavePatches): the ground of an element behind it, no smaller than a

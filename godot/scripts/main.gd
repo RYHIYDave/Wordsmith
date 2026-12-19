@@ -6026,6 +6026,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_meld_rate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE PILLARS AND A THIN SHOT: act1/pillars.gd struck)
+	if _arg("only") == "pillarshots":
+		await load("res://scripts/check_pillar_shots.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "plaincall":
 		await load("res://scripts/check_plain_call.gd").new().run(self, hero, dir)
 		get_tree().quit()
