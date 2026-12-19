@@ -9,7 +9,7 @@ class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figu
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 18; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               1.92  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               1.94  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  8  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
@@ -21,13 +21,13 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the fr
   PASS               0.19  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
-  PASS               3.16  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  PASS               3.18  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
   PASS               0.37  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                 16  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 0.59 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes 0.3 toward the target; the wind-up is 16 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               1.72  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS                1.8  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               1.85  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                  5  >= 5     the screen's kick [game]
@@ -41,7 +41,7 @@ class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figu
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 18; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               2.41  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               2.43  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  8  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
@@ -56,10 +56,10 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the fr
   PASS               3.18  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
   PASS               0.27  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                 16  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
-  told, not judged: at TOP the weapon is 0.87 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes 0.36 toward the target; the wind-up is 16 frames
+  told, not judged: at TOP the weapon is 0.86 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes 0.36 toward the target; the wind-up is 16 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               3.36  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               3.25  >= 0.75  smear or trail along the strike, of its height [film]
   PASS                2.3  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                  5  >= 5     the screen's kick [game]
@@ -73,7 +73,7 @@ class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figu
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 18; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               3.02  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               3.04  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  8  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
@@ -91,7 +91,7 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the fr
   told, not judged: at TOP the weapon is 1.2 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes 0.44 toward the target; the wind-up is 16 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               4.65  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               4.79  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               2.76  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                  5  >= 5     the screen's kick [game]
@@ -107,7 +107,7 @@ THREE STRENGTHS: the Guardian (the red troll, redrawn), his swing, strength 1
   strength 1 by itself: PASS (21 of 21)
   PASS  strikePath: 1.93 -> 2.36 -> 2.86 (each at least 1.2 times the one before)
   PASS  bodyRange: 0.3 -> 0.37 -> 0.45 (each at least 1.2 times the one before)
-  PASS  smear: 1.72 -> 3.36 -> 4.65 (each at least 1.2 times the one before)
+  PASS  smear: 1.8 -> 3.25 -> 4.79 (each at least 1.2 times the one before)
   PASS  burst: 1.85 -> 2.3 -> 2.76 (each at least 1.2 times the one before)
   PASS  thrownPx: 12 -> 14.4 -> 17.4 (each at least 1.2 times the one before)
   strength 2 by itself: PASS (21 of 21)
@@ -119,46 +119,77 @@ THREE STRENGTHS: the Guardian (the red troll, redrawn), his swing, strength 1: P
 
 H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.
 
-## Where it stands: ATTACK STOPPED at step 2 (one of my own tests fails on the main chat's poses)
+## The second poses (the main chat's ruling on my stop at bbe99dd95, 19 Dec 2026)
 
-The main chat's key poses of 19 Dec 2026 (`main_chat/`, from claude/happy-shannon-jfjx0w 680e2e53a) are ported as they are
-(`src/art/guardian_swing_keys.ts`; `gdSwing`). The port is proved by `tests/guardian_swing_port.test.ts`: poseAt on each of the 35
-frames at each strength gives the pose in `main_chat/poses_strength_<k>.json` to three decimals, with his right fist and elbow, the
-club's head and both legs (3 of 3 PASS). No pose is changed from the main chat's: NONE.
+My stop at bbe99dd95 (the back of his hand turned 144 to 156 degrees in a frame at the hit) was upheld: the test stands (it carries
+the owner's word of 11 Dec), the poses changed. The main chat's second poses (`main_chat/`, from claude/happy-shannon-jfjx0w
+148bcc3a1; its README says what changed: the club trails his forearm from the strike through the carry and the swing back, his fist
+carried low past his left hip, strength 1's chest turned on through 88 degrees) are ported as they are
+(`src/art/guardian_swing_keys.ts`, only types added; `gdSwing`). No pose is changed from the main chat's: NONE.
 
-The test that fails: `tests/brute2.test.ts`, "brute2 guard swing: the club never turned in his fist on its own (the back of his hand
-turns no more than 60 degrees a frame)". The back of his right hand (the normal of the plane of his forearm and the club, in his
-trunk's frame) turns, frame to frame, at every strength (all turns over 45 degrees):
+- The port, `tests/guardian_swing_port.test.ts` against the three new pose files: 3 of 3 (every frame, every strength, to three
+  decimals, with his right fist and elbow, the club's head and both legs).
+- `tests/brute2.test.ts`: 146 of 146. The hand's biggest turn in a frame (the back of his right hand, the normal of the plane of his
+  forearm and the club, in his trunk's frame), by my measure: 54.0 / 54.5 / 55.0, all on frame 3 (the club tipping off his
+  shoulder); on the strike's two frames (17, 18) 32.4 and 31.8 / 16.9 and 20.3 / 11.4 and 12.1, as the main chat's.
+- The whole card at each strength: PASS (21 of 21), the body alone PASS (15 of 15), `--strengths` PASS. Unrounded: the strike's
+  path 1.932 -> 2.357 -> 2.857; the body 0.303 -> 0.369 -> 0.448 (1.218 and 1.212 times).
+- The show sized per strength: the smear 1.80 / 3.25 / 4.79 of his height; the burst 1.85 / 2.30 / 2.76; the game's answer held
+  0.1 s, kicked 5, thrown 12 / 14.4 / 17.4 game px, the hero flashes (the game's check log).
+- `replaces` by the main chat's rulings 1 and 2, H 49: the live swing's wind-up path 1.40, strike path 0.85, fastest step 0.85,
+  body 0.15, held short 3, after the hit 0.95, and the show's: none smaller at any strength. LEFT OUT the strike's frame count, the
+  reach, and the carry after the hit (`followPath`). The tool's count of the carry (3.18 / 3.18 / 3.19) runs on into the walk back;
+  the true carry, to its slowest frame (24): 0.82 of his height at each strength (the bar 0.59). Both in force_<k>.json's notes.
+- Legs: the longest 22.11 / 22.93 / 24.26 of 24.5 (frame 16); no toe under the floor. `tests/guardian_legs.test.ts` 16 pass,
+  4 todo (his walk and the parked charge, not this swing).
+- `tests/guardian_grip.test.ts` 11 of 11 (the swing has no two-handed frame). `tsc --noEmit`: nothing in src.
+- The game's check (`--only=guardian2`): 15 checks, 0 wrong; the swing lands on its frame (19 as the check counts, his 18), film
+  frame 190; FORCE swing held 0.1 s, kicked 5, knocked 12 game px (14.4 and 17.4 at strengths 2 and 3).
 
-| | frame 3 | frame 4 | frame 17 | frame 18 (CONTACT) | frame 22 |
-|---|---|---|---|---|---|
-| strength 1 | 60.9 | 54.3 | 50.7 | 152.6 | 50.4 |
-| strength 2 | 61.0 | 54.7 | | 155.8 | 46.0 |
-| strength 3 | 61.2 | 55.3 | | 144.2 | |
+### For the main chat's eye: `tools/guardian_head_clear.ts swing <k> 1-34`
 
-Frame 3 is 1 degree over, and a change of a degree or so in the fall's key would cure it. Frame 18 is not a small change: between
-the strike's first frame and contact the club goes round from out at his right (and up) to dead ahead while his forearm comes
-forward, so the back of his hand turns over by 144 to 156 degrees in one frame (the club rolled over in his fist). The main chat's
-fact 5 says the club lies where its key asks on every frame (the wrist's 29 to 105 degrees off the forearm is kept); this test asks
-something more: that the hand does not turn over in a frame. A cure would change the strike's club or fist (the strike's path and
-its fastest step ride on them, with margins of 1.212 to 1.220 between strengths), which is more than "the smallest amount". So, as
-the brief says: stopped here; nothing worked round.
+Each fist, each forearm with its wrap and bracer, the club's shaft and its head, drawn alone against his face (brow to chin), over =
+overlapping and nearer the eye by 3 px or more. The same at every strength:
+- from the front-right (side 0): his face covered on frame 19 (his right forearm, as the blow carries on past his face);
+- from the front-left (side 2): 0 frames;
+- from behind (sides 1 and 3, his face turned away; the count there is of what is nearer the eye than the back of his head):
+  behind-right frames 1, 2, 33 and 34 (the club on his shoulder at the start and the end, his stand's own), behind-left 0.
 
-Everything else was carried on so that the main chat has the whole picture:
-- The whole card at each strength: PASS (21 of 21), and `--strengths`: PASS. Unrounded: the strike's path 1.932 -> 2.357 -> 2.858
-  (1.220 and 1.212 times); the body 0.303 -> 0.369 -> 0.448 (1.218 and 1.212 times), as the main chat's.
-- The show sized per strength: the smear 1.72 / 3.36 / 4.65 of his height; the burst 1.85 / 2.30 / 2.76 (the flash's and the
-  shock ring's size now 1.24 times at each step, was 1.22: strength 3's step was 1.194); the game's answer held 0.1 s, kicked 5,
-  thrown 12 / 14.4 / 17.4 game px, the hero flashes (the game's check log, `game.json`).
-- `replaces` by the main chat's rulings 1 and 2: the live swing's wind-up path 1.40, strike path 0.85, fastest step 0.85, body 0.15,
-  held short 3, after the hit 0.95, and the show's; LEFT OUT the strike's frame count, the reach, and the carry after the hit
-  (`followPath`). The tool's count of the carry (3.16 / 3.18 / 3.19) runs on into the walk back (fact 8); the true carry, to its
-  slowest frame (24): 0.80 / 0.82 / 0.82 of his height (the bar 0.59). Both in force_<k>.json's notes.
-- Legs (the new test, every Guardian clip): the longest 22.1 / 22.9 / 24.3 of 24.5 (frame 16); no toe under the floor.
-- The club's head and his head (`tools/guardian_head_clear.ts`: closer than 22 sheet px to the middle of his eyes, any side), for
-  the main chat's eye, on its poses, unchanged: strength 1, frames 1, 19, 26, 33 from behind-right and 28, 29 from behind-left;
-  strengths 2 and 3 also frame 5 from the FRONT-LEFT (9 and 17 px: the club's head beside his face as it is lifted into the coil)
-  and frame 20 from behind-right. From behind "near his eyes" is the club's head behind or beside the back of his head.
+### The two things the main chat is not sure of, as they read to me (poses not changed)
+
+1. **The held coil from the front-left, strengths 1 and 2** (`coil_front_left.png`, frame 12). At strength 1 his right arm is hidden
+   behind his head and shoulders: his fist sits on the crown of his head and the club rises out of it up and to his right. At
+   strength 2 the same, the club rising to the other side. At 4x it reads as a club held up over his head, the fist resting on his
+   crown, not as a club cocked back behind him: nothing of his arm shows. At the game's size it reads as a club raised over his
+   head. At strength 3 his arm shows raised behind him and the club reads as cocked back.
+2. **The carry from the front-right** (`carry_front_right.png`, frames 19 to 24). At 19 and 20 his arm and the club are long ahead
+   of him and read plainly. From 21 to 24 his forearm is hidden behind his turned body and only the fist shows, tucked against the
+   underside of his jaw, the club running out from it: at 4x it reads more as a fist held up to his mouth than as an arm reaching
+   across under a turned head; at strength 1 and 3 on frame 21 the tip of his tusk touches the top of the fist. At the game's size
+   the fist and his jaw are one dark lump with the club coming out of it.
+
+### The clipping look for the swing, by eye, each side alone (8x the sheet, round his right fist: `clip_strength<k>_side<v>.png`, shown at half)
+
+Strength 3, frames 4, 8, 12, 17, 18, 19, 20, 21, 22, 24, 27, 30, all four sides; strengths 1 and 2, frames 17 to 24, the two front
+sides. What I saw:
+- Front-right, strength 3: 4, 8, 12, 17, 18, 19, 20 clean (the fist round the grip, the bracer on the forearm, nothing through
+  anything). 21, 22, 24: the fist tucked under his jaw, the tusk's tip against the fist's top at 21; nothing shows through, but the
+  tusk and the fist touch: DOUBTFUL, so FAIL by the rule. 27 clean. 30: the club's head passes in front of his chest beside his
+  chin, nearer than he is: clean.
+- Behind-right, strength 3: 4 to 18 clean. 19 and 20: the club's head over the hump of his left shoulder, beyond him: clean. 21 to
+  24: the club's shaft and bands pass behind his left pauldron (the pauldron nearer, drawn over it), his fist under it: by depth
+  right, nothing through. 27, 30 clean.
+- Front-left, strength 3: 4: the club's head beside his left cheek, not over it (the face tool counts 0): clean. 8, 12, 17, 18, 19
+  clean. 20 to 24: his forearm across his belly, the fist at his groin, the club running out over his front thigh to the right
+  (nearer than the leg): clean. 27, 30 clean.
+- Behind-left, strength 3: 4 to 18 clean. 19 to 24: the fist held right before his mouth, the club running out to the left; at 20
+  his tusk is drawn over the edge of the fist: DOUBTFUL, so FAIL by the rule. 27: clean. 30: clean.
+- Strengths 1 and 2, front-right, 17 to 24: as strength 3 (17 to 20 clean; 21 to 24 the fist under his jaw, at strength 1 frame 21
+  the tusk's tip on the fist: DOUBTFUL, FAIL). Front-left, 17 to 24: 17 his forearm over the top of his head as the blow comes
+  round (in front, clean); 18 clean; 19 and 20 the club's head drawn over his front foot (in front of it, at hip height: clean);
+  21 to 24 as strength 3: clean.
+So: clean everywhere but the fist against his jaw and tusk in the carry (frames 20 to 24, front-right and behind-left), which is the
+main chat's second doubt seen from two sides.
 
 ## 2.1 to 2.5, the plan
 
@@ -183,18 +214,18 @@ change when it alone is left out, `BR_FX_OFF`; the widest span; its biggest fram
 ## The films and sheets
 
 - `strip_bare.png`, `bare.gif` (strength 1, bare, four sides, 1x and 4x).
-- `full.gif` (shot in the game, the switch on, at phone size; the hit on film frame 197) and `beside_measure.gif` (beside
+- `full.gif` (shot in the game, the switch on, at phone size; the hit on film frame 190) and `beside_measure.gif` (beside
   `docs/art/measure/rough_1x.gif`, the hits on one frame).
-- `three_strengths.gif` and `three_strengths_bare.gif` (rows Today, 1, 2, 3); `three_strengths_bare_game_size.gif` (the three side by
-  side, bare, at the game's size and at 2x, his four sides in rows).
+- `three_strengths.gif` and `three_strengths_bare.gif` (rows Today, 1, 2, 3; facing you and from behind, turned right);
+  `three_strengths_bare_side1.gif`, `_side2.gif`, `_side3.gif` (the same bare film from each other side alone, the same canvas and
+  pace); `three_strengths_bare_game_size.gif` (the three side by side, bare, at the game's size and at 2x, his four sides in rows).
 - For the main chat's look: `sheet_strength<k>_side<v>.png`, every frame of each strength from each side, bare, 2x, a small frame
-  number only (12 sheets).
+  number only (12 sheets); `coil_front_left.png` (frame 12, each strength, from the front-left, at 4x and at the game's size);
+  `carry_front_right.png` (frames 19 to 24, each strength, from the front-right, at 4x and at the game's size).
 
 ## Every other rule, on this commit's bake
 
-- `tests/brute2.test.ts`: 145 of 146 (the one above). `tests/guardian_legs.test.ts`: 16 pass, 4 todo (not this swing: see the
-  slam's CHECKS.md). `tests/guardian_swing_port.test.ts`: 3 of 3.
-- The game's check (`--only=guardian2`): 15 checks, 0 wrong; the swing lands on its frame (19 as the check counts, his 18).
-- The clipping look (`tools/guardian_clipping.ts`, the swing's frames 6 to 24 from each side): crops made with this bake; judged by
-  the eye of the checker (the main chat painted these poses and looked at every frame from all four sides).
-- Switches stay off.
+- `tests/brute2.test.ts`: 146 of 146. `tests/guardian_legs.test.ts`: 16 pass, 4 todo. `tests/guardian_swing_port.test.ts`: 3 of 3.
+  `tests/guardian_grip.test.ts`: 11 of 11.
+- The game's check (`--only=guardian2`): 15 checks, 0 wrong.
+- Switches stay off. The slam and the charge are not touched in this commit (the bake carries the slam as committed).

@@ -221,7 +221,7 @@ def beside(shots, hit):
 MEAS_HIT = int(os.environ.get("MEAS_HIT", "68"))  # (the rough film's third sweep lands on its frame 68: the cracks and the number appear, the hero flashes)
 
 
-def three(folder, bare=False):
+def three(folder, bare=False, sides=(0, 1), name=None):
     """THE SWING AT THREE STRENGTHS (4.6), the rows marked 1, 2, 3 with today's above them: as make_pictures.three_strengths, with
     the game's answer as the game gives it now (act1/brute2.gd FORCE, SWING_THROW: held 0.1 s, kicked 5, the hero thrown 12, 14.4
     and 17.4 game px; the check's log)."""
@@ -233,9 +233,19 @@ def three(folder, bare=False):
     body = text[a:b]
     assert rows_old in body
     body = body.replace(rows_old, '("1", 1, {"hold": 3, "kick": 5.0, "throw": 12}), ("2", 2, {"hold": 3, "kick": 5.0, "throw": 14.4}), ("3", 3, {"hold": 3, "kick": 5.0, "throw": 17.4})')
-    body = body.replace('"swing_three_strengths_bare.gif" if bare else "swing_three_strengths.gif"', '"three_strengths_bare.gif" if bare else "three_strengths.gif"')
+    body = body.replace('"swing_three_strengths_bare.gif" if bare else "swing_three_strengths.gif"', 'NAME or ("three_strengths_bare.gif" if bare else "three_strengths.gif")')
+    # (one side alone, for the films from each other side: the main chat's of 19 Dec 2026; the same canvas and pace, the side's
+    #  column in the middle, the hero standing where the blow lands, facing him from that side)
+    for a_, b_ in [("for col, v in enumerate((0, 1)):", "for col, v in enumerate(SIDESEL):"), ("hero_side = {0: 5, 1: 3}", "hero_side = {0: 5, 1: 3, 2: 7, 3: 1}"),
+                   ("canvas.alpha_composite(cell, (10 + col * (cw + 10) + ox", "canvas.alpha_composite(cell, ((10 if len(SIDESEL) > 1 else (W - cw) // 2) + col * (cw + 10) + ox"),
+                   ('t = "The Guardian\'s swing"', 't = "The Guardian\'s swing" + SUFFIX')]:
+        assert a_ in body, a_
+        body = body.replace(a_, b_)
     env = dict(vars(mp))
     env["OUT"] = OUT
+    env["SIDESEL"] = tuple(sides)
+    env["NAME"] = name
+    env["SUFFIX"] = "" if len(sides) > 1 else ", " + SIDES[sides[0]]
     del src
     exec(body, env)
     return env["three_strengths"](folder, bare=bare)
@@ -397,8 +407,87 @@ def hands(folder, frames=(6, 8, 11, 16, 23, 24, 25)):
     return out
 
 
+def poses_sheet(folders, v, frames, name, what):
+    """FOR THE CHECKER TO JUDGE (the main chat's of 19 Dec 2026): `frames` of each strength (a row each) from side `v`, bare, at four
+    times the game's size (twice the sheet's), and beneath the same at the game's own size. `folders`: strengths 1, 2, 3."""
+    n = len([f for f in os.listdir(folders[0]) if f.startswith("s0_")])
+    box = [10 ** 9, 10 ** 9, -1, -1]
+    for f in folders:
+        b = union_box(f, [v], n)
+        box = [min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3])]
+    w, h = box[2] - box[0], box[3] - box[1]
+    W4, H4, Wg, Hg = w * 2, h * 2, w // 2, h // 2
+    c = Image.new("RGBA", (60 + len(frames) * (W4 + 6), 40 + 3 * (H4 + 24) + 30 + 3 * (Hg + 20)), BG)
+    d = ImageDraw.Draw(c)
+    d.text((8, 8), "%s: %s, %s, bare, strengths 1 to 3: 4x the game, then at the game's size" % (TITLE, what, SIDES[v]), font=FONT, fill=(255, 236, 200))
+    y = 36
+    for k, f in enumerate(folders):
+        d.text((10, y + 4), str(k + 1), font=BOLD, fill=(255, 236, 200))
+        for j, i in enumerate(frames):
+            cell = Image.new("RGBA", (W4, H4), (58, 55, 68, 255))
+            cell.alpha_composite(img(f, v, i).crop(box).resize((W4, H4), Image.NEAREST))
+            c.alpha_composite(cell, (60 + j * (W4 + 6), y + 20))
+            d.text((64 + j * (W4 + 6), y + 2), "frame %d" % i, font=FONT, fill=(255, 236, 120))
+        y += H4 + 24
+    y += 10
+    for k, f in enumerate(folders):
+        d.text((10, y + 2), str(k + 1), font=FONT, fill=(255, 236, 200))
+        for j, i in enumerate(frames):
+            cell = Image.new("RGBA", (Wg, Hg), (58, 55, 68, 255))
+            cell.alpha_composite(img(f, v, i).crop(box).resize((Wg, Hg), Image.BOX))
+            c.alpha_composite(cell, (60 + j * (W4 + 6), y))
+        y += Hg + 20
+    c.save(os.path.join(OUT, name))
+    return name
+
+
+def clip_crops(folder, k, sides, frames, R=40, S=8):
+    """THE CLIPPING LOOK FOR THE SWING (the main chat's of 19 Dec 2026), by eye, each side alone: `frames` of strength `k` cut round
+    his right fist (the hand, the club's grip and what lies near them: his head, chest, plate and the other arm) at eight times the
+    sheet's size, one sheet a side, bare, a frame number only. Written to the scratch `folder`'s look/ (for the maker's eye, not kept)."""
+    meta = json.load(open(os.path.join(folder, "meta.json")))
+    out = []
+    for v in sides:
+        cw = 2 * R * S // 2
+        cols = 6
+        rows = (len(frames) + cols - 1) // cols
+        c = Image.new("RGBA", (cols * (cw + 6) + 6, 34 + rows * (cw + 6)), BG)
+        d = ImageDraw.Draw(c)
+        d.text((8, 8), "%s, strength %d, %s: round his right fist, bare, 8x the sheet (shown at half)" % (TITLE, k, SIDES[v]), font=FONT, fill=(255, 236, 200))
+        for j, i in enumerate(frames):
+            (rx, ry), _ = meta["fists"][v][i]
+            rx, ry = int(round(rx)), int(round(ry))
+            cell = Image.new("RGBA", (2 * R, 2 * R), (58, 55, 68, 255))
+            cell.alpha_composite(img(folder, v, i).crop((rx - R, ry - R, rx + R, ry + R)))
+            big = cell.resize((2 * R * S, 2 * R * S), Image.NEAREST)
+            os.makedirs(os.path.join(folder, "look"), exist_ok=True)
+            big.save(os.path.join(folder, "look", "k%d_s%d_%02d.png" % (k, v, i)))
+            r, q = divmod(j, cols)
+            c.alpha_composite(big.resize((cw, cw), Image.NEAREST), (6 + q * (cw + 6), 34 + r * (cw + 6)))
+            d.text((10 + q * (cw + 6), 36 + r * (cw + 6)), str(i), font=FONT, fill=(255, 236, 120))
+        name = os.path.join(folder, "look", "clip_k%d_side%d.png" % (k, v))
+        c.save(name)
+        out.append(name)
+    return out
+
+
 if "--hands" in sys.argv:
     print("hands", hands(sys.argv[sys.argv.index("--hands") + 1]))
+if "--coil-carry" in sys.argv:
+    i = sys.argv.index("--coil-carry")
+    fs_ = sys.argv[i + 1:i + 4]
+    print(poses_sheet(fs_, 2, [12], "coil_front_left.png", "the held coil, frame 12"))
+    print(poses_sheet(fs_, 0, [19, 20, 21, 22, 23, 24], "carry_front_right.png", "the carry, frames 19 to 24"))
+if "--clip-look" in sys.argv:
+    i = sys.argv.index("--clip-look")
+    fs_ = sys.argv[i + 1:i + 4]
+    print(clip_crops(fs_[2], 3, range(4), [4, 8, 12, 17, 18, 19, 20, 21, 22, 24, 27, 30]))
+    for k in (1, 2):
+        print(clip_crops(fs_[k - 1], k, (0, 2), list(range(17, 25))))
+if "--three-sides" in sys.argv:
+    i = sys.argv.index("--three-sides")
+    for v in (1, 2, 3):
+        print("three_strengths_bare_side%d.gif frames" % v, three(sys.argv[i + v], bare=True, sides=(v,), name="three_strengths_bare_side%d.gif" % v))
 if "--faces" in sys.argv:
     print("faces", faces(sys.argv[sys.argv.index("--faces") + 1]))
 if "--sheets" in sys.argv:

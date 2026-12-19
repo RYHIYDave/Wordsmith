@@ -19,16 +19,16 @@
    -36.81
   ],
   [
-   -22.37,
-   -36.01
+   -21.75,
+   -35.75
   ],
   [
    -27.02,
    -30.01
   ],
   [
-   -29.62,
-   -7.83
+   -32.54,
+   -7.43
   ],
   [
    -28.21,
@@ -91,16 +91,16 @@
    3.46
   ],
   [
-   48.43,
-   -8.41
+   49.08,
+   -8.06
   ],
   [
-   47.74,
-   -18.34
+   48.4,
+   -18.17
   ],
   [
-   43,
-   -22.44
+   43.09,
+   -22.43
   ],
   [
    40.36,
@@ -147,8 +147,8 @@
    -27.68
   ],
   [
-   -22.02,
-   -33.16
+   -22.05,
+   -33.09
   ],
   [
    -18.67,
@@ -233,60 +233,60 @@
    -17.88
   ],
   [
-   5.91,
-   -18.2
+   5.93,
+   -18.25
   ],
   [
-   6.44,
-   -18.53
+   6.43,
+   -18.62
   ],
   [
-   6.82,
-   -18.81
+   6.75,
+   -18.94
   ],
   [
-   7.03,
-   -19.08
+   6.91,
+   -19.22
   ],
   [
-   6.96,
-   -19.17
+   6.8,
+   -19.32
   ],
   [
-   6.49,
-   -19.18
+   6.38,
+   -19.37
   ],
   [
-   6.1,
-   -19.12
+   6.03,
+   -19.29
   ],
   [
-   5.69,
-   -19.14
+   5.67,
+   -19.29
   ],
   [
-   5.21,
-   -19.53
+   5.24,
+   -19.64
   ],
   [
-   4.67,
-   -20.18
+   4.72,
+   -20.26
   ],
   [
-   4.09,
-   -21
+   4.14,
+   -21.05
   ],
   [
-   3.49,
-   -22
+   3.52,
+   -22.03
   ],
   [
-   2.94,
-   -23.05
+   2.96,
+   -23.06
   ],
   [
-   2.49,
-   -24.02
+   2.5,
+   -24.03
   ],
   [
    2.13,
@@ -316,7 +316,7 @@
   "thrownPx": 0
  },
  "fx": {
-  "smear": 84.45,
+  "smear": 88.31,
   "burst": 90.5,
   "hold": 0.1,
   "kick": 5,
@@ -328,6 +328,6 @@
   "H": "H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.",
   "target": "a hero 31 game px tall dead ahead at the club's reach at the hit",
   "replaces": "the live swing's numbers (live_force.json, --numbers): its sizes, holdShort and afterCalm. Left out by the main chat's rulings 1 and 2 of 19 Dec 2026 (main_chat/README.md): the strike's frame count, the reach, and the carry after the hit (followPath: the live swing's 1.19 is one strike-speed step after a hit frame laid in the middle of its arc; this swing lands at the end of its strike and is calm after)",
-  "carry": "the tool's count of the carry (followPath) runs on into the walk back on this swing (the main chat's fact 8); the true carry, to its slowest frame (24): 0.8 of his height (the bar 0.59)"
+  "carry": "the tool's count of the carry (followPath) runs on into the walk back on this swing (the main chat's fact 8); the true carry, to its slowest frame (24): 0.82 of his height (the bar 0.59)"
  }
 }

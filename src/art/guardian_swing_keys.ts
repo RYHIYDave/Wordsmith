@@ -1,8 +1,9 @@
-// THE GUARDIAN'S SWING: THE MAIN CHAT'S KEY POSES (19 Dec 2026), PORTED AS THEY ARE from
-// docs/art/attacks/guardian/swing/main_chat/guardian_swing_keys.mjs (branch claude/happy-shannon-jfjx0w, 680e2e53a): only types added.
-// tests/guardian_swing_port.test.ts proves the port: poseAt on each of the 35 frames at each strength gives the poses in that folder's
-// poses_strength_<k>.json to three decimals. Read that folder's README for what each beat must read as. Lengths are his own (the
-// sculpt's); x ahead, y to his left, z up; keys carry forward; 'lin' passed through without a stop.
+// THE GUARDIAN'S SWING: THE MAIN CHAT'S KEY POSES (19 Dec 2026, the second poses), PORTED AS THEY ARE from
+// docs/art/attacks/guardian/swing/main_chat/guardian_swing_keys.mjs (branch claude/happy-shannon-jfjx0w, 148bcc3a1): only types
+// added (and the clip's name left out, as in the first port). tests/guardian_swing_port.test.ts proves the port: poseAt on each of the
+// 35 frames at each strength gives the poses in that folder's poses_strength_<k>.json to three decimals. Read that folder's README
+// for what changed from the first poses and what each beat must read as. Lengths are his own (the sculpt's); x ahead, y to his left,
+// z up; keys carry forward; 'lin' passed through without a stop.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { V3 } from './skeleton';
 import type { BrPose } from './brute2_sculpt';
@@ -30,10 +31,35 @@ const T: Record<string, (number | number[])[]> = {
   lunge: [3.5, 4, 4.6],   // his hips ahead at the hit
   mid:              [[16, -34, 35],     [15, -37, 36],    [12, -41, 39]],   // his fist on the strike's first frame
   midUp: [5, 12, 22],    // the club's head still raised then (degrees)
-  after: [80,                88,               96],    // how far his chest turns on through
+  after: [88,                88,               96],    // how far his chest turns on through
 };
 export function guardSwingKeys(K: number, STAND: BrPose): { keys: Key[]; holds: [number, number][]; strikes: [number, number][]; contact: number; endsOn: string } {
   const k = K - 1; const g = (n: string): any => T[n][k];
+  // RE-AIMED: on these frames the club's HEAD stays where the pose puts it and the club is turned about its head to lie as given
+  // here [degrees round him, degrees raised] (one pair, or one for each strength), his fist going with it: so his hand turns
+  // evenly from frame to frame and never rolls over in a frame (the maker's test: no more than 60 degrees a frame).
+  const RE: Record<number, any[]> = {
+    2: [224, 43],
+    17: [[298, 2], null, null],
+    19: [[39, 4], [39, 4], [36, 4]],
+    20: [[65, 7], [65, 7], [62, 7]],
+    21: [[82, 4], [82, 4], [82, 4]],
+    22: [[90, 1], [90, 1], [87, -2]],
+    23: [[92, 1], [92, 1], [92, -2]],
+    24: [[90, -2], [90, -2], [87, -5]],
+    25: [[75, -5], [75, -5], [69, -8]],
+    26: [[42, -8], [42, -8], [36, -11]],
+    27: [[5, -11], [5, -11], [-1, -14]],
+    28: [[335, -2], [335, -2], [329, -5]],
+    29: [[305, 13], [305, 13], [302, 10]],
+    30: [[282, 31], [282, 31], [282, 31]],
+    31: [[258, 40], [258, 40], [258, 40]],
+    32: [[236, 40], [236, 40], [236, 40]],
+    33: [[219, 28], [219, 28], [219, 28]],
+  };
+  const reAim = (frame: number, p: any): any => { const r0 = RE[frame]; if (!r0 || !p.handR || !p.club) return p;
+    const r = Array.isArray(r0[0]) ? r0[k] : r0; if (!r) return p; const c0 = norm(p.club), c = aim(r[0], r[1]);
+    return { ...p, handR: [p.handR[0] + 31 * (c0[0] - c[0]), p.handR[1] + 31 * (c0[1] - c[1]), p.handR[2] + 31 * (c0[2] - c[2])], club: c }; };
   const f = (n: number): number => n / 30;
   const W = g('W'), sweep = 33 + 360 - W, hW = g('handW'), back = g('back'), rise = g('rise'), coil = g('coil'), lunge = g('lunge'), step = g('step'), leanC = g('leanC');
   const fL0 = STAND.footL, fR0 = STAND.footR, fRb = [g('bx'), -14, 4], fLf = [2 + step, 12, 4];
@@ -47,11 +73,11 @@ export function guardSwingKeys(K: number, STAND: BrPose): { keys: Key[]; holds: 
     const a = a0 + (a1 - a0) * u, r = r0 + (Math.hypot(hW[0], hW[1]) - r0) * u; return [r * Math.cos(a), r * Math.sin(a), P4[2] + (hW[2] - P4[2]) * u]; };
   const wind = (u: number, extra: Record<string, unknown>): Record<string, unknown> => ({ hip: [-back * (0.25 + 0.75 * u), -1 - 2 * u, -3 + (rise + 3) * u], twist: -coil * (0.3 + 0.7 * u), hipTwist: -10 - (16 + 6 * k) * u, lean: 23 + (leanC - 23) * u, roll: -4 * u, handR: round(u),
     club: aim(LOWC[0] + (W - LOWC[0]) * u, LOWC[1] + (g('elev') - LOWC[1]) * u), ...extra });
-  // AFTER THE HIT the blow carries on round to his LEFT, LEVEL: his arm stays long through the first frames so the club's head rides
-  // a wide arc, then his fist comes in across his body as his chest turns on through, and the club's head SINKS as it slows (a heavy
-  // head; and the wrist's rule: never within 29 degrees of his forearm's line). His fist stays under his chin's height and the club
-  // out at his left side: never raised beside his head (from the front-left that puts the club's head at his face), never wrapped
-  // behind his head (two of the four sides lose it).
+  // AFTER THE HIT the blow carries on round to his LEFT, LEVEL, the club's head on a wide arc, SINKING as it slows (a heavy head).
+  // The six tables below (TH, PH, UPT, HZ, HRT, with CY and CU) now say only WHERE THE CLUB'S HEAD IS on frames 18 to 23 (HD, the
+  // same places as in the first poses); how the club LIES there, and so where his fist is, is given by RE above (the club is
+  // turned about its head). The club is never raised beside his head (from the front-left that puts it at his face) and never
+  // wrapped behind his head (two of the four sides lose it).
   const TH = [33, 69, 95, 112, 112, 110];             // the club's way, frames 18 to 23 (degrees round him)
   const PH = [-20, 4, 26, 42, 52, 58];                // his fist round him
   const UPT = [-2, -2, -3, -10, -20, -20];            // the club's head: level, then sinking (degrees)
@@ -61,9 +87,15 @@ export function guardSwingKeys(K: number, STAND: BrPose): { keys: Key[]; holds: 
   const LEANT = [22, 23, 24, 25, 26, 26];             // his lean, following the blow
   const HIPZ = [-10, -10, -10, -10, -10, -10];        // he stays down in the lunge
   const TW = [0, 0.34, 0.6, 0.8, 0.93, 1].map((u) => T0 + (g('after') - T0) * u);
+  // where the club's HEAD is on frames 18 to 23 (from his hips): the same places as before
+  const HD = [[65.1, -1.71, 33.09], ...[1, 2, 3, 4, 5].map((i) => { const c = aim(TH[i], UPT[i]); return [HRT[i] * Math.cos(PH[i] * D) + 31 * c[0], HRT[i] * Math.sin(PH[i] * D) + 31 * c[1], HZ[i] + 31 * c[2]]; })];
+  // which way the club lies then: it TRAILS his forearm all the way round (his hand never rolls over; his own word of 11 Dec)
+  const CY = [2, 36, 59, 79, 90, 95];
+  const CU = [3, -2, -4, -10, -16, -18];
+  const fistAt = (i: number): V3 => { const c = aim(CY[i], CU[i]); return [HD[i][0] - 31 * c[0], HD[i][1] - 31 * c[1], HD[i][2] - 31 * c[2]]; };
   const through = [1, 2, 3, 4, 5].map((i) => ({ t: f(18 + i), e: 'lin', p: {
     hip: [lunge + Math.min(0.6, i * 0.2), 1 + Math.min(1.2, i * 0.3), HIPZ[i]], twist: TW[i], hipTwist: 30 + Math.min(14, i * 3.5), lean: LEANT[i],
-    handR: [HRT[i] * Math.cos(PH[i] * D), HRT[i] * Math.sin(PH[i] * D), HZ[i]], club: aim(TH[i], UPT[i]),
+    handR: fistAt(i), club: aim(CY[i], CU[i]),
     headTurn: -25 - Math.min(25, i * 6), jaw: i > 4 ? 0.6 : 1, footR: pushed(Math.min(0.8, g('toe') + i * 0.03)), toeR: Math.min(0.8, g('toe') + i * 0.03) } }));
   // BACK (frames 24 to 33, then the stand on 34): the club's head, low at his left, swings back low across his front ahead of his
   // fist like a pendulum, and is hoisted over at his right onto his shoulder. His back foot is drawn up under him first, then his
@@ -105,10 +137,11 @@ export function guardSwingKeys(K: number, STAND: BrPose): { keys: Key[]; holds: 
     // THE STRIKE (two frames): his front foot strides, his hips drop and drive, the club comes round level
     { t: f(17), e: 'lin', p: { hip: [(lunge - back) / 2 - 1, -1, -6], twist: -5 - 3.5 * k, hipTwist: 20, lean: 24, roll: 0, handR: g('mid'), club: aim(W + [0.3, 0.4, 0.42][k] * sweep, g('midUp')), headTurn: 10, headUp: 14, handL: [4, 24, 30], footL: [2 + step * 0.55, 12.5, 8], toeL: 0, footR: pushed(g('toe') * 0.5), toeR: g('toe') * 0.5 } },
     // CONTACT (frame 18): dead ahead at a hero's chest, his arm straight, his weight over his front foot, his back heel up
-    { t: f(18), e: 'lin', p: { hip: [lunge, 1, -10], twist: T0, hipTwist: 30, lean: 22, roll: 4, handR: [44, -19, 32], club: aim(33, -2), headTurn: -25, handL: [-8, 26, 28], footL: fLf, footR: pushed(g('toe')), toeR: g('toe') } },
+    { t: f(18), e: 'lin', p: { hip: [lunge, 1, -10], twist: T0, hipTwist: 30, lean: 22, roll: 4, handR: fistAt(0), club: aim(CY[0], CU[0]), headTurn: -25, handL: [-8, 26, 28], footL: fLf, footR: pushed(g('toe')), toeR: g('toe') } },
     ...through,
     ...backKeys,
     { t: f(34), e: 'lin', p: { hip: [0, 0, 0], twist: 0, hipTwist: 0, lean: 18, roll: 0, handR: STAND.handR, club: STAND.club, handL: STAND.handL, fist: STAND.fist, jaw: 0, headTurn: 0, headUp: 14, footR: fR0, footL: fL0, toeR: 0, toeL: 0 } },
   ];
+  for (const key of keys) { const fr = Math.round(key.t * 30); key.p = reAim(fr, key.p); }
   return { keys: keys as unknown as Key[], holds: [[0.3, 0.52]], strikes: [[0.533, 0.6]], contact: 18, endsOn: 'through' };
 }
