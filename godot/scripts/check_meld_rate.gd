@@ -19,7 +19,7 @@ func run(_main, _hero, _out: String) -> void:
 		var line := ""
 		var ok := true
 		for fps in [60, 30, 20]:
-			kit._step = 1.0 / float(fps)
+			kit._frame_dt = 1.0 / float(fps)
 			var k := 0
 			for i in 600 * fps:
 				if kit._per60(float(c[2])):
