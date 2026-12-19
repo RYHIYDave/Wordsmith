@@ -179,17 +179,27 @@ func _measure() -> void:
 	var runs: int = maxi(1, int(M._arg("runs"))) if M._arg("runs") != "" else 1
 	var look_was: float = float(CW.S().get("look", 0.0))
 	var modes: Array = [["off", false, look_was], ["fair", true, 0.0]]
-	if M._arg("look") != "":
-		modes.append(["fair+look%s" % M._arg("look"), true, float(M._arg("look"))])
-	# (`--lookonly=1`: that third column alone, and no word beside it)
-	if M._arg("lookonly") == "1" and modes.size() > 2:
-		modes = [modes[2]]
-	rows.append("floor\tswitch\tword\trun\tuntargetable_pct\tlongest_s\tharm\tharm_pct_of_nothing\tblows\tcleared_s\tpack")
+	# (`--look=1.5,2.5,4`: a column for each, fair with the breather at that number)
+	var looks: Array = []
+	for lk in M._arg("look").split(",", false):
+		looks.append(["fair+look%s" % lk, true, float(lk)])
+	modes.append_array(looks)
+	# (`--lookonly=1`: those columns alone; `--modes=off,fair`: those of the first two alone)
+	if M._arg("lookonly") == "1" and not looks.is_empty():
+		modes = looks
+	elif M._arg("modes") != "":
+		var keep: Array = Array(M._arg("modes").split(",", false))
+		modes = modes.filter(func(md): return keep.has(str(md[0])))
+	# (`--nothing=0`: no fight without the word; the no-word fights are the same with the switch off or on, and measured once)
+	var no_nothing: bool = M._arg("nothing") == "0"
+	rows.append("floor\tswitch\tword\trun\tuntargetable_pct\tlongest_s\tharm\tharm_pct_of_nothing\tblows\tcleared_s\tpack\tharm_by_kind\tgear_screen_shut")
 	for f in floors:
 		for md in modes:
 			var base := -1.0
 			for how in ["nothing", "front", "behind_self"]:
 				if not only.is_empty() and how != "nothing" and not only.has("%d:%s" % [f, how]):
+					continue
+				if how == "nothing" and no_nothing:
 					continue
 				for k in runs:
 					CW.S()["look"] = float(md[2])
@@ -197,13 +207,13 @@ func _measure() -> void:
 					if how == "nothing" and k == 0:
 						base = float(r["harm"])
 					var pc := 100.0 * float(r["harm"]) / maxf(1.0, base)
-					var row := "%d\t%s\t%s\t%d\t%.0f\t%.1f\t%.0f\t%.0f\t%d\t%s\t%s" % [f, md[0], how, k + 1, r["untarget"], r["longest"], r["harm"], pc, r["blows"], ("%.1f" % r["cleared"]) if float(r["cleared"]) >= 0.0 else ">45", r["pack"]]
+					var row := "%d\t%s\t%s\t%d\t%.0f\t%.1f\t%.0f\t%.0f\t%d\t%s\t%s\t%s\t%d" % [f, md[0], how, k + 1, r["untarget"], r["longest"], r["harm"], pc, r["blows"], ("%.1f" % r["cleared"]) if float(r["cleared"]) >= 0.0 else ">45", r["pack"], r["by_kind"], r["shut"]]
 					rows.append(row)
 					print("SMOKEMEASURE " + row)
 				if how == "nothing" and runs > 1:
 					pass
 	CW.S()["look"] = look_was
-	var fa := FileAccess.open("%s/smoke_measure.tsv" % dir, FileAccess.WRITE)
+	var fa := FileAccess.open("%s/smoke_measure%s.tsv" % [dir, M._arg("tag")], FileAccess.WRITE)
 	if fa != null:
 		fa.store_string("\n".join(rows) + "\n")
 		fa.close()
@@ -241,8 +251,22 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 			if dd < bd:
 				bd = dd
 				best = m
+	# (`--big=15`: on those floors, THE HARDEST PACK in reach of the stairs instead of the nearest: the awake-able one whose
+	# fellows within 7 tiles have the most life between them, within 40 tiles of where she came in)
+	if Array(M._arg("big").split(",", false)).has(str(f)):
+		var bs := -1.0
+		for c in M._monsters.list:
+			if not is_instance_valid(c) or c.dead or c.boss or c.summoned or c.world.distance_to(h.world) > 40.0:
+				continue
+			var sc := 0.0
+			for o in M._monsters.list:
+				if is_instance_valid(o) and not o.dead and not o.boss and o.world.distance_to(c.world) < 7.0:
+					sc += float(o.max_life)
+			if sc > bs:
+				bs = sc
+				best = c
 	if best == null:
-		return {"untarget": 0.0, "longest": 0.0, "harm": 0.0, "blows": 0, "cleared": -1.0, "pack": "none"}
+		return {"untarget": 0.0, "longest": 0.0, "harm": 0.0, "blows": 0, "cleared": -1.0, "pack": "none", "by_kind": "", "shut": 0}
 	h.world = M._free_near(best.world + Vector2(4.5, 0.0))
 	h._place()
 	var near: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and m.world.distance_to(best.world) < 7.0)
@@ -263,10 +287,21 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 	# (a guard against a fight that will not go on: two minutes by the clock at most, the fight then marked)
 	var wall0 := Time.get_ticks_msec()
 	var stuck := false
+	var by_kind := {}
+	var shut := 0
 	while t < 45.0:
 		if Time.get_ticks_msec() - wall0 > 120000:
 			stuck = true
 			break
+		# (A WORD PICKED UP IN THE FIGHT: the gear screen that offers it holds the game still, and the fight never went on: the
+		# offer let go of each frame, and the screen shut if it opened all the same; counted)
+		M.loot.offer = ""
+		if M._inv.visible:
+			M._inv.toggle()
+			shut += 1
+		if M.get_tree().paused:
+			M.get_tree().paused = false
+			shut += 1
 		# (her aim: at her own feet for the cloud on herself; else at the nearest of the pack)
 		var tgt = null
 		var td := INF
@@ -291,6 +326,9 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 				continue
 			harm += float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))
 			blows += 1
+			var by = lb.get("by")
+			var bk: String = str(by.get("kind")) if by != null and is_instance_valid(by) else "?"
+			by_kind[bk] = float(by_kind.get(bk, 0.0)) + float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))
 		h.blow_log.clear()
 		# (none in its sight of her could target her: of the awake near her that see her plainly, every one has lost her to smoke)
 		var plain := 0
@@ -312,4 +350,4 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 	for m in near:
 		if is_instance_valid(m) and not m.dead:
 			m.life = 0.0
-	return {"untarget": 100.0 * un / maxf(0.01, t), "longest": longest, "harm": harm, "blows": blows, "cleared": cleared, "pack": str(kinds).replace(" ", "") + (" STUCK at %.1f s" % t if stuck else "")}
+	return {"untarget": 100.0 * un / maxf(0.01, t), "longest": longest, "harm": harm, "blows": blows, "cleared": cleared, "pack": str(kinds).replace(" ", "") + (" STUCK at %.1f s" % t if stuck else ""), "by_kind": ",".join(by_kind.keys().map(func(k): return "%s:%.0f" % [k, by_kind[k]])), "shut": shut}

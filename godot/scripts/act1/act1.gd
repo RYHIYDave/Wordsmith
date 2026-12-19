@@ -22,6 +22,7 @@
 ## (`a1`: "qgolem:boulder"), stepped and drawn by marks.gd as the game's act1 rules and render/act1_fx have it.
 extends RefCounted
 
+const CWF := preload("res://scripts/class_words.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Chained := preload("res://scripts/chained.gd")
 ## (defs.ts TUNE.heroRadius; HEAVY.knock: tiles a heavy blow's step knocks him; TUNE.poisonTime)
@@ -189,7 +190,10 @@ func step(m, dt: float, hero) -> void:
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
 	# (it sets off after a hero who is further off than it likes, or out of its sight)
 	# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall never sets off: act1/quarry_carvers.gd)
-	var go: bool = hero.alive and f < 0 and want < 0 and m.carvers != "held" and (dist > float(G["stopAt"]) + float(G["slack"]) or (not los and dist > 1.2))
+	# (SMOKE FAIR, class_words.gd: lost to his smoke and its way nowhere yet (the breather, or there where it last saw him), it
+	# stands looking: it does not set off, nor creep on along its facing: monster.gd lost_way)
+	var held: bool = not los and m.cw_lost and CWF.smoke_fair_on() and m.lost_way() == Vector2.ZERO
+	var go: bool = hero.alive and f < 0 and want < 0 and m.carvers != "held" and not held and (dist > float(G["stopAt"]) + float(G["slack"]) or (not los and dist > 1.2))
 	if not moving:
 		gt += dt
 		if dist > 0.01:
@@ -212,7 +216,8 @@ func step(m, dt: float, hero) -> void:
 			v = m.lost_way()
 	if mode != "halt" and v != Vector2.ZERO:
 		m.face = v
-	slide(m, m.face * sp * dt)
+	if not held:
+		slide(m, m.face * sp * dt)
 	var before := gt
 	gt += dt * sp / float(G["pace"])
 	# (it means to stop where its walk next comes round to its first frame: an act is ready and the hero in its reach, or

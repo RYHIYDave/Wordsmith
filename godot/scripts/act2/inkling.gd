@@ -98,6 +98,10 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	m.state = "chase"
 	var los: bool = dist < 2.5 and m.sees_hero(hero)
 	var v: Vector2 = (hero.world - m.world) / maxf(dist, 1e-6) if los else m.mgr.flow_dir(m.world)
+	# (SMOKE FAIR, class_words.gd: lost to his smoke, the pool goes as act1.gd's walk does, to where it last saw him once the
+	# breather is out: monster.gd lost_way. Held there, it rises, as when held up)
+	if not los and m.cw_lost and CWF.smoke_fair_on():
+		v = m.lost_way()
 	var sp: float = float(POOL["speed"]) * m.slow()
 	var x0: Vector2 = m.world
 	if dist > float(POOL["near"]) and v != Vector2.ZERO:
