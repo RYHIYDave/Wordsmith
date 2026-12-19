@@ -1,5 +1,45 @@
 # The Cannoneer: every rule, every film (18 Dec 2026)
 
+## From behind: the near shoulder the top right corner of his trunk (19 Dec; the second checker's FAIL of ff016aed3)
+
+The fault: from behind, the tank top's FRONT showed above and past his near shoulder, out to the right edge of his outline, so
+his bare shoulder seemed to swell out of a striped barrel. His chest is deeper than his shoulders, so its front rises past
+them on the picture (it lies further from the eye). The dispatcher lifted "its front stays as it is" for this.
+
+What changed (`sculpt_cannoneer.ts`, the heavy build only; `brute` is as it was):
+- **The vest's front**: its armholes cut deep in front, both sides the same (only ahead of a line half a unit behind his
+  shoulders, where they meet the back's cut), and its neck scooped deeper and wider: two straps by his neck over a striped
+  body, the front of each shoulder and the outer top of his chest bare.
+- **The top of his chest brought in a little**: the upper chest 0.75 as deep forward (it was 0.86), the pecs set a little lower
+  and further back.
+- The back's cut a little wider (5 across, it was 4.5), so that its edge meets the front's over the shoulder: without it, one
+  loose pixel of strap in the turned view.
+- Kept: his size (83 / 85 / 83 tall), legs and seat, head, the square stance, both arms, the gun's hold (its direction the
+  same). Pixels changed against ff016aed3: 270 facing you, 271 turned, 133 and 132 from behind.
+
+Measured, from behind: stripe pixels right of the middle of his near deltoid, from the top of the picture to his elbow (above
+the shoulder or right of it): **6 and 6** (no gun; the gun in one hand); they were 47 and 47. What is left is the top of the
+near strap, a sliver along the corner. Every cut that took it away also took the straps away from the front (a bandeau, or a
+bib, or a strap left floating over his shoulder): so the nearest that is still a tank top with two straps. **Not 0: NO.**
+
+Looked at, each view alone, at the game's size and twice, before any close-up:
+- From behind: a man seen from behind, his bare near shoulder the top right corner of his trunk, one arm from it down the
+  right edge of his outline; the far shoulder a bare round at the upper left. The sliver at the corner is one pixel deep.
+- Facing you and turned: the same massive man in a striped tank top, two straps by his neck, a deep scooped neck, the
+  striped body, both shoulders bare; nothing reads as a bib or an apron.
+
+| Rule | Facing you | Turned | From behind | How |
+| --- | --- | --- | --- | --- |
+| Heroes 6, clean bodies (the clipping look at 8x) | PASS | PASS | PASS | Looked at 15 places, the new armhole edges above all; measured (`tools/heroes6_cannoneer_clip.ts`): skin through the vest 0, vest adrift 0, holes 0, arm into trunk or head 0, gun into him 0. |
+| Heroes 7, truly turned | PASS | PASS | PASS | One figure turned for real, the gun in the same right hand, the light from the upper left. |
+| Movement 10, real fists and wrists | PASS | PASS | PASS | As before: elbows bent 3.5 and 70.9 degrees, the real way; no limb stretched (10.47, 10.75). |
+| Movement 11, held the natural way | PASS | PASS | PASS | The gun's bore 62, 70 and 135 degrees off the line to the eye, as before. |
+| The look (the same massive man, no wing, no arm behind him, both shoulders bare; a striped tank top from the front) | PASS | PASS | PASS | Looked at. |
+| Pixels 1, crisp | PASS | PASS | PASS | Alpha only 0, 110 and 255. |
+| Colour 3, only cyan glows | PASS | PASS | PASS | The only bright red is his cap. |
+
+The clipping look: 15 places, 15 pass (`closeups/clipping_8x_three_views.png`). No films.
+
 ## Squared, and from behind again (18 Dec, late night; the dispatcher's YES to the square stance)
 
 Pictures: `cannoneer_massive.png` (the same rows, columns, places and sizes as before; "before" is the last look),

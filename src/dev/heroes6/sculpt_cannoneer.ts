@@ -514,14 +514,17 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
   // THE TRUNK: a docker's barrel of a chest, broad shoulders, a thick waist and a little belly
   const T0 = sc.prims.length;
   sc.ell(skin, 'torso', ribs.c, [mul(rf, ribs.h[0] * 0.95), mul(rl, ribs.h[1] * 0.98), mul(ru, ribs.h[2] * 1.0)], 2.2, { tag: 'ribs' });
-  sc.ell(skin, 'torso', add(ribs.c, mul(ru, ribs.h[2] * 0.42)), [mul(rf, ribs.h[0] * 0.86), mul(rl, ribs.h[1] * 1.08), mul(ru, ribs.h[2] * 0.55)], 2.2, { tag: 'ribs' });
+  // (THE TOP OF HIS CHEST BROUGHT IN, the heavy build, 19 Dec 2026: from behind its front rose past his near shoulder, the
+  // vest's front striped above and right of it; the upper chest 0.75 as deep forward, the pecs lower and a little further back)
+  const CHEST_IN = BRUTE_KIND !== 'brute';
+  sc.ell(skin, 'torso', add(ribs.c, mul(ru, ribs.h[2] * 0.42)), [mul(rf, ribs.h[0] * (CHEST_IN ? 0.75 : 0.86)), mul(rl, ribs.h[1] * 1.08), mul(ru, ribs.h[2] * 0.55)], 2.2, { tag: 'ribs' });
   sc.ell(skin, 'torso', add(belly.c, mul(belly.r[0], 0.5)), [mul(belly.r[0], belly.h[0] * 1.05), mul(belly.r[1], belly.h[1] * 1.0), mul(belly.r[2], belly.h[2] * 1.05)], 2.2, { tag: 'belly' });
   sc.ell(skin, 'torso', add(belly.c, add(mul(belly.r[0], belly.h[0] * (BRUTE_KIND === 'brute' ? 0.5 : 0.6)), mul(belly.r[2], -0.6))), [mul(belly.r[0], BRUTE_KIND === 'brute' ? 2.6 : 2.6), mul(belly.r[1], belly.h[1] * (BRUTE_KIND === 'brute' ? 0.8 : 0.8)), mul(belly.r[2], belly.h[2] * 0.85)], 1.8, { tag: 'paunch' });
   sc.ell(skin, 'torso', add(s.neck, add(mul(u, -2.5), mul(f, -0.8))), [mul(f, ribs.h[0] * 0.7), mul(l, B.shoulderHalf * 0.86), mul(u, 3.0)], 2.2, { tag: 'yoke' });
   for (const side of [1, -1]) {
     const shd = side > 0 ? s.shoulderL : s.shoulderR;
     sc.cone(skin, 'torso', add(s.neck, add(mul(u, BRUTE_KIND === 'brute' ? 0.4 : 0.4), mul(f, -1.0))), add(BRUTE_KIND === 'brute' ? shd : lerp3(s.neck, shd, 0.75), add(mul(u, 0.9), mul(f, -0.6))), BRUTE_KIND === 'brute' ? 2.7 : 3.6, 1.9 * MU * (BRUTE_KIND === 'brute' ? 1 : 1.7), 1.8, { tag: 'trap' });
-    const pc = add(ribs.c, add(mul(rf, ribs.h[0] * 0.62), add(mul(rl, side * ribs.h[1] * 0.44), mul(ru, ribs.h[2] * 0.4))));
+    const pc = add(ribs.c, add(mul(rf, ribs.h[0] * (CHEST_IN ? 0.55 : 0.62)), add(mul(rl, side * ribs.h[1] * 0.44), mul(ru, ribs.h[2] * (CHEST_IN ? 0.2 : 0.4)))));
     sc.ell(skin, 'torso', pc, [mul(rf, 2.7 * MU), mul(rl, 4.0 / Math.sqrt(MU)), mul(ru, 2.9 * MU)], 1.0, { tag: 'pec' });
     const lat = add(ribs.c, add(mul(rf, -ribs.h[0] * 0.2), add(mul(rl, side * ribs.h[1] * 0.86), mul(ru, -ribs.h[2] * 0.12))));
     sc.ell(skin, 'torso', lat, [mul(rf, 3.0 * MU), mul(rl, 2.4 * MU), mul(ru, 4.6 * MU)], 1.6, { tag: 'lat' });
@@ -642,7 +645,7 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
     // on top of his near shoulder in every frame of his walk and run, the owner's “The shire is clipping.” With its straps the
     // vest is one piece, front and back; his deltoids stay bare. (With straps, a scoop behind is ringed by them: from behind,
     // past his cap, a hole in the vest.)
-    sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, ribs.h[0] * 0.75), mul(ru, BRUTE_KIND === 'brute' ? -0.6 : 3))), [mul(rf, 3.6), mul(rl, 3.9 * (BRUTE_KIND === 'brute' ? 1 : 0.6)), mul(ru, 3.4 * (BRUTE_KIND === 'brute' ? 1 : 0.6))], 0.6, { tag: 'scoop', carve: true });
+    sc.ell(shirtM, 'torso', add(s.neck, add(mul(rf, ribs.h[0] * 0.75), mul(ru, BRUTE_KIND === 'brute' ? -0.6 : 1.5))), [mul(rf, 3.6 * (BRUTE_KIND === 'brute' ? 1 : 1.6)), mul(rl, 3.9 * (BRUTE_KIND === 'brute' ? 1 : 0.92)), mul(ru, 3.4 * (BRUTE_KIND === 'brute' ? 1 : 1.1))], 0.6, { tag: 'scoop', carve: true });
     for (const shd of [s.shoulderL, s.shoulderR]) {
       const inw = norm(sub(s.neck, shd));
       {
@@ -657,7 +660,16 @@ export function sculptBrute(hold: CannonHold, turn = 0): BruteFigure {
         // blade are bare, the cloth's edge a curve well inside the shoulder; so from behind there is skin round the top of his
         // arm. Only behind the line through his shoulders: the vest's front is as it was.
         const bc = add(shd, add(mul(inw, 1.5), add(mul(rf, -5.5), mul(ru, 2.5))));
-        sc.ell(shirtM, 'torso', bc, [mul(inw, 4.5), mul(rf, 7), mul(ru, 6)], 0.6, { tag: 'backcut', carve: true, cuts: [{ n: rf, o: dot(shd, rf) }] });
+        sc.ell(shirtM, 'torso', bc, [mul(inw, 5), mul(rf, 7), mul(ru, 6)], 0.6, { tag: 'backcut', carve: true, cuts: [{ n: rf, o: dot(shd, rf) }] });
+      }
+      if (BRUTE_KIND !== 'brute') {
+        // ITS FRONT CUT AWAY TOO (19 Dec 2026, the dispatcher lifting "its front as it is"): from behind, the top of his deep
+        // chest rose past his near shoulder, and the vest's front showed striped above and right of it, his bare shoulder
+        // swelling out of a striped barrel. So the armholes are cut deep in front as well, both sides the same, the front of
+        // each shoulder and the outer top of his chest bare, and its neck scooped deep (above): two straps by his neck over a
+        // striped body. Only in front of a line half a unit behind his shoulders (there it meets the back's cut).
+        const fc = add(shd, add(mul(inw, 2.5), add(mul(rf, 10), mul(ru, 3.5))));
+        sc.ell(shirtM, 'torso', fc, [mul(inw, 7), mul(rf, 12), mul(ru, 8)], 0.6, { tag: 'armhole', carve: true, cuts: [{ n: mul(rf, -1), o: -dot(shd, rf) + 0.5 }] });
       }
     }
   }
