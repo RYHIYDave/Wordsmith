@@ -1302,6 +1302,9 @@ func _say_not_imported() -> void:
 func _ready() -> void:
 	# (THE FRAME CAP, on at 60 on Android since 17 Dec 2026 (an iPhone, a computer, a --touch=1 check: none): frame_cap.gd)
 	preload("res://scripts/frame_cap.gd").apply(self)
+	# (THE HIT KIT, hit_kit.gd ON, off: `--hitkit=1` for a run)
+	if _arg("hitkit") != "":
+		preload("res://scripts/hit_kit.gd").ON = _arg("hitkit") == "1"
 	# (THE CRESTS THAT READ, monster.gd CREST_FEW, on at 2: `--crestfew=0` for today's way, `1` or `3` for the others)
 	if _arg("crestfew") != "":
 		preload("res://scripts/monster.gd").CREST_FEW = int(_arg("crestfew"))
@@ -5171,11 +5174,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/film_class_words.gd").new().run_hex(self, hero, dir)
 		get_tree().quit()
 		return
-	if _arg("only") == "measurefilm" and _arg("part") in ["carve", "rough", "brute"]:
+	if (_arg("only") == "measurefilm" or _arg("only") == "hitkit") and _arg("part") in ["carve", "rough", "brute"]:
 		await load("res://scripts/film_measure.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	if _arg("only") == "measurefilm": await _words_shots(hero, dir); get_tree().quit(); return
+	if _arg("only") == "measurefilm" or _arg("only") == "hitkit": await _words_shots(hero, dir); get_tree().quit(); return
 	if _arg("only") == "classwordsfilm": await _words_shots(hero, dir); get_tree().quit(); return
 	# (THE CLASS MELDS: the films for him, on the words check's pack: film_class_melds.gd)
 	if _arg("only") == "classmeldsfilm": await _words_shots(hero, dir); get_tree().quit(); return
@@ -6687,7 +6690,7 @@ func _words_shots(h: Hero, dir: String) -> void:
 		await preload("res://scripts/check_onrush_behind.gd").new().run(self, h, dir)
 		return
 	# (THE MEASURE FOR ATTACKS: the approved blows filmed, film_measure.gd)
-	if _arg("only") == "measurefilm":
+	if _arg("only") == "measurefilm" or _arg("only") == "hitkit":
 		await load("res://scripts/film_measure.gd").new().run(self, h, dir)
 		return
 	if _arg("only") == "attackspeed":

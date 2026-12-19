@@ -1751,6 +1751,8 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 	for o in arc:
 		if is_instance_valid(o) and not o.dead:
 			hit_monster(o, i, frac, true)
+	# (THE HIT KIT, behind its switch: the Warrior's tap rocks what it strikes: hit_kit.gd)
+	preload("res://scripts/hit_kit.gd").tap(self, i, sid, [best] + arc, way)
 	if sid == "smash":
 		for o in [best] + arc:
 			if is_instance_valid(o) and not o.dead:

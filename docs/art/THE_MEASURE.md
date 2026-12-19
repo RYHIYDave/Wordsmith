@@ -77,3 +77,27 @@ hold half as long, so the third is felt as the heaviest. *Weak:* none.
   kick, sparks off one point. Not the brute's slam, which today has no hold and no throw.
 - **A boss's blow:** the Foreman's roughing-out smash, third sweep. A warning ring, a tall arc, a 0.1 s hold, a kick of 5, the
   hero thrown a third of his height and flashing, the ground cracking.
+
+## The hit kit (behind a switch, off)
+
+`godot/scripts/hit_kit.gd`, `ON` false; `--hitkit=1` turns it on for a run. Off, the game is as on main: the films of all four
+blows made off and on main show the same holds, game pace, hit frames and movement, frame for frame. The brute's hurt kicks differ
+by the damage roll, as two runs of main differ. The numbers below are the game's own log, read by the check
+(`--only=hitkit --part=<wave|strike|punch3|brute> --hitkit=0|1`). The films are in `docs/art/measure/`: `kit_wave.gif`,
+`kit_tap.gif`, `kit_punches.gif` and `kit_slam.gif` show the same start twice, "Today" above and "With the fix" below, at twice
+the game's size. `kit_*_strip.png` shows the frames round each hit, off above on.
+
+| Blow | Today: hold / kick / struck figure | With the fix: hold / kick / struck figure |
+|---|---|---|
+| Mage's Wave | none / none at the hit (1.8 at the cast) / not moved | 0.045 s / 2.2 at its first strike / rocked 3 px and back in 0.12 s |
+| Warrior's tap | 0.045 s / 2.2 / not moved | 0.045 s / 2.2 / rocked 3 px and back in 0.12 s |
+| Brawler's jab and cross | none / 1.8 or less / thrown 13 px | 0.045 s / 2.2 / thrown 13 px and rocked 3 px |
+| Brawler's hook | none / 1.8 / thrown 13 px | 0.1 s / 3.6 / thrown 14 px, flashing white |
+| Troll brute's slam on the hero | none / 3.8 (the hurt kick) / not thrown | 0.1 s / 4.6 (4, or the hurt kick if bigger) / thrown 7 px along it |
+
+With it on, no hold begins within 0.3 s of the last, whatever lands, so quick taps and many targets cannot chain into a stutter.
+
+**What feels worse with it on:** the holds cost a little time. The Brawler's row comes 1 and 2 frames later (its hits at frames
+15, 45 and 74 instead of 15, 44 and 72), so a fight with many holds plays a touch slower. At the phone's own size the 3 px rock
+is small and reads mostly as a jolt, not a push. Nothing is hidden by it. The slam's hold falls just as the hero turns red, so
+the hit is easier to see, not harder. A Finisher burst was not filmed; its repeats are kept from holding by the 0.3 s rule only.

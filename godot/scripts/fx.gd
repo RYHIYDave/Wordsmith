@@ -58,6 +58,7 @@ const PF := preload("res://scripts/pixel_font.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Wild := preload("res://scripts/fx_wild.gd")
 const WildMage := preload("res://scripts/fx_wild_mage.gd")
+const HitKit := preload("res://scripts/hit_kit.gd")
 const WildRanger := preload("res://scripts/fx_wild_ranger.gd")
 const Words3 := preload("res://scripts/fx_words3.gd")
 const Wakes := preload("res://scripts/fx_wakes.gd")
@@ -638,14 +639,23 @@ func room() -> float:
 
 ## Ask for the game to hold still for a moment, at most a few times a second (fx.ts hold).
 func hold(sec: float) -> void:
-	if _since_hold < 0.2:
+	if _since_hold < (HitKit.NO_CHAIN if HitKit.ON else 0.2):
 		return
 	_since_hold = 0.0
-	hold_for(sec)
+	_hold_now(sec)
 
 
-## The game holds still so long, whatever was asked before (wild.ts: `fx.freeze = Math.max(fx.freeze, 0.1)`).
+## The game holds still so long, whatever was asked before (wild.ts: `fx.freeze = Math.max(fx.freeze, 0.1)`). (THE HIT KIT, behind
+## its switch: holds never chain, none within hit_kit.gd NO_CHAIN of the last, whatever lands.)
 func hold_for(sec: float) -> void:
+	if HitKit.ON:
+		if _since_hold < HitKit.NO_CHAIN:
+			return
+		_since_hold = 0.0
+	_hold_now(sec)
+
+
+func _hold_now(sec: float) -> void:
 	freeze = maxf(freeze, sec)
 	if holds and freeze > 0.0:
 		_hold_on()

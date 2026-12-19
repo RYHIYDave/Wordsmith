@@ -324,6 +324,10 @@ var rally_t := 0.0
 ## other. `tug`: how far his picture is pulled as he heaves at them, picture pixels.
 var chained := 0
 var tug := Vector2.ZERO
+## (THE HIT KIT, behind its switch: how far its picture is rocked by a quick hit, picture pixels, and how long yet it springs back:
+## hit_kit.gd rock)
+var rock_v := Vector2.ZERO
+var rock_t := 0.0
 ## (its number among the floor's monsters, the game's `id`: what a telling of a stun or a stagger names it by. One made here,
 ## the Warden's dead or a boss's brood, has its own.)
 var id := -1
@@ -615,6 +619,9 @@ func step(dt: float, hero) -> void:
 		mgr.main._foe.tick(self, real, world.distance_to(hero.world))
 	_anim_t += dt
 	_flash = maxf(0.0, _flash - real)
+	if rock_t > 0.0:
+		rock_t = maxf(0.0, rock_t - real)
+		_place()
 	_bar = maxf(0.0, _bar - dt)
 	_said_t = maxf(0.0, _said_t - dt)
 	_not_yet = maxf(0.0, _not_yet - dt)
@@ -984,6 +991,8 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			var rg: Vector2 = _carry["ring"] if _carry.get("marked", false) else world + face * MM.RING["ahead"]
 			if hero.alive and hero.world.distance_to(rg) <= MM.RING["radius"] * mgr.perils.wide(self):
 				harm_hero(hero, _roll() * mv["dmg"] * MM.RAMPAGE["slam"])
+				# (THE HIT KIT, behind its switch: held, kicked, the hero thrown along it: hit_kit.gd)
+				preload("res://scripts/hit_kit.gd").slam(self, hero, world)
 			mgr.perils.drop(self, ["warn"])
 			mgr.perils.ring(rg.x, rg.y, MM.RING["radius"])
 			hero.kick(3.0)
@@ -2516,6 +2525,8 @@ func _place() -> void:
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
 		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug
+		if rock_t > 0.0:
+			_sprite.position += preload("res://scripts/hit_kit.gd").rock_of(self)
 
 
 func _show() -> void:

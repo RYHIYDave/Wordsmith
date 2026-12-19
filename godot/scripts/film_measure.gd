@@ -32,7 +32,15 @@ func _cap(d: String, k: int, centre: Vector2, target) -> void:
 	var ts: Vector2 = (xf * Iso.to_screen(target.world.x, target.world.y) - Vector2(r.position)) if target != null and is_instance_valid(target) else Vector2(-1, -1)
 	log.append({"k": k, "freeze": M.fx.freeze if M.fx != null else 0.0, "kick": h.get("_kick"), "zoom": xf.x.x, "hero": [hs.x, hs.y],
 		"target": [ts.x, ts.y], "tlife": target.life if target != null and is_instance_valid(target) else 0.0, "hlog": (h.blow_log as Array).size() if h.blow_log is Array else 0,
-		"hlife": h.life, "time_scale": Engine.time_scale})
+		"hlife": h.life, "time_scale": Engine.time_scale,
+		"trock": _rock_of(target), "tflash": float(target.get("_flash")) if target != null and is_instance_valid(target) else 0.0})
+
+
+## (THE HIT KIT: how far the target's picture is rocked from its place this frame, game px; 0 where the kit is not)
+func _rock_of(target) -> float:
+	if target == null or not is_instance_valid(target) or target.get("rock_t") == null or float(target.rock_t) <= 0.0:
+		return 0.0
+	return (load("res://scripts/hit_kit.gd").rock_of(target) as Vector2).length() / 2.0
 
 
 func _film(part: String, secs: float, target, start: Callable, between := Callable()) -> void:
@@ -55,6 +63,8 @@ func _film(part: String, secs: float, target, start: Callable, between := Callab
 	var f := FileAccess.open(d + "/log.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"part": part, "frames": log}))
 	print("MEASUREFILM %s: %d frames" % [part, n])
+	if M._arg("only") == "hitkit":
+		_verdict(part)
 
 
 func _hold(m) -> void:
@@ -116,7 +126,8 @@ func run(main, hero, out_dir: String) -> void:
 			foe.world = M._w_home + face * 3.0
 			_hold(foe)
 			await M._wait(0.4)
-			await _film(part, 2.0, foe, func() -> void: h.auto_attack = true)
+			# (her tap aimed at it, as the kit aims a tap at the nearest: kit.gd _use_basic; a phone's aim help can put it elsewhere)
+			await _film(part, 2.0, foe, func() -> void: h.kit._use_basic(foe.world))
 		"strike":
 			foe.world = M._w_home + face * 1.4
 			_hold(foe)
@@ -163,10 +174,14 @@ func _brute() -> void:
 			o.speed = 0.0
 			o._cd = 1e9
 			o._place()
-	# (open floor round it: the first way with 3 tiles clear)
-	var way := Vector2(1, 0)
+	# (open floor round it, the hero before it on the screen so its landing is seen, not hidden behind it: the first way with 3
+	# tiles clear, the nearest the screen's straight down first)
+	var way := Vector2(1, 1).normalized()
+	var ways: Array = []
 	for k in 16:
-		var d := Vector2.RIGHT.rotated(TAU * k / 16.0)
+		ways.append(Vector2.RIGHT.rotated(TAU * k / 16.0))
+	ways.sort_custom(func(a, b): return a.distance_to(Vector2(1, 1).normalized()) < b.distance_to(Vector2(1, 1).normalized()))
+	for d in ways:
 		var ok := true
 		for j in range(1, 7):
 			var q: Vector2 = b.world + d * (j * 0.5)
@@ -226,3 +241,91 @@ func _foreman(part: String) -> void:
 	var fm = C.fm
 	await _film(part, 2.0 if part == "carve" else 3.4, fm, func() -> void: fm.h2.start_act(fm, fm.h2.acts(), C._act_i(part), h), func(_k: int) -> void:
 		h.life = h.max_life)
+
+
+# --- THE HIT KIT'S CHECK (`--only=hitkit --part=<wave|strike|punch3|brute> --hitkit=0|1`): its numbers read from the film's own log ---
+
+var lines := 0
+var bad := 0
+
+
+func _line(ok: bool, what: String) -> void:
+	lines += 1
+	if not ok:
+		bad += 1
+	print("HITKIT %s: %s" % ["ok" if ok else "FAIL", what])
+
+
+## The frames a blow lands in: the target's life falling (a hero's blow), or the hero struck (a monster's).
+func _hits(part: String) -> Array:
+	var out: Array = []
+	for k in range(1, log.size()):
+		var f: Dictionary = log[k]
+		var e: Dictionary = log[k - 1]
+		if (part == "brute" and int(f["hlog"]) > int(e["hlog"])) or (part != "brute" and float(f["tlife"]) < float(e["tlife"])):
+			out.append(k)
+	return out
+
+
+func _at(k: int, key: String, span: int, most := true) -> float:
+	var v := 0.0
+	for j in range(k, mini(k + span, log.size())):
+		var x := float(log[j][key]) if log[j][key] != null else 0.0
+		v = maxf(v, x) if most else x
+	return v
+
+
+func _moved(k: int, who: String, span: int) -> float:
+	var a: Array = log[k - 1][who]
+	var b: Array = log[mini(k + span, log.size() - 1)][who]
+	return Vector2(b[0] - a[0], b[1] - a[1]).length() / 2.0
+
+
+func _verdict(part: String) -> void:
+	var K = load("res://scripts/hit_kit.gd")
+	var on: bool = K.ON
+	var hits := _hits(part)
+	var said: Array = []
+	for k in hits:
+		said.append("frame %d: hold %.3f kick %.1f rock %.1f px thrown %.1f px flash %.2f" % [k, _at(k, "freeze", 2), _at(k, "kick", 2), _at(k, "trock", 4),
+			_moved(k, "hero" if part == "brute" else "target", 10), _at(k, "tflash", 2)])
+	print("HITKIT %s switch %s: %d hits; %s" % [part, "ON" if on else "OFF", hits.size(), "; ".join(said)])
+	# (holds never chain: the frames each hold begins, none within 0.3 s, 9 frames, of the last)
+	var starts: Array = []
+	for k in range(1, log.size()):
+		if float(log[k]["freeze"]) > 0.0 and float(log[k - 1]["freeze"]) <= 0.0:
+			starts.append(k)
+	var chained := false
+	for j in range(1, starts.size()):
+		if int(starts[j]) - int(starts[j - 1]) < 9:
+			chained = true
+	_line(not hits.is_empty(), "%s: the blow lands (%d hits)" % [part, hits.size()])
+	if on:
+		_line(not chained, "%s: holds never chain (holds begin at frames %s)" % [part, str(starts)])
+	if hits.is_empty():
+		return
+	var k0: int = hits[0]
+	match part:
+		"wave":
+			_line(on == is_equal_approx(_at(k0, "freeze", 2), 0.045), "the Wave's strike held 0.045 s with the switch on, none off (%.3f)" % _at(k0, "freeze", 2))
+			_line(on == (_at(k0, "kick", 2) >= 2.2 - 0.01), "the Wave's strike kicked 2.2 on, less off (%.1f)" % _at(k0, "kick", 2))
+			_line(on == (_at(k0, "trock", 4) >= 2.5), "the struck one rocked about 3 px on, not off (%.1f)" % _at(k0, "trock", 4))
+		"strike":
+			_line(on == (_at(k0, "trock", 4) >= 2.5), "the tap's struck one rocked about 3 px on, not off (%.1f)" % _at(k0, "trock", 4))
+			_line(is_equal_approx(_at(k0, "freeze", 2), 0.045) and _at(k0, "kick", 2) >= 2.2 - 0.01, "the tap's own hold 0.045 s and kick 2.2 either way (%.3f, %.1f)" % [_at(k0, "freeze", 2), _at(k0, "kick", 2)])
+		"punch3":
+			_line(hits.size() >= 3, "three punches land (%d)" % hits.size())
+			if hits.size() >= 3:
+				for j in 2:
+					var k: int = hits[j]
+					_line(on == (is_equal_approx(_at(k, "freeze", 2), 0.045) and _at(k, "kick", 2) >= 2.2 - 0.01 and _at(k, "trock", 4) >= 2.5),
+						"punch %d held 0.045 s, kicked 2.2, rocked, on; none of it off (%.3f, %.1f, %.1f)" % [j + 1, _at(k, "freeze", 2), _at(k, "kick", 2), _at(k, "trock", 4)])
+				var k3: int = hits[2]
+				_line(on == (is_equal_approx(_at(k3, "freeze", 2), 0.1) and _at(k3, "kick", 2) >= 3.6 - 0.01), "the hook held 0.1 s and kicked 3.6 on, not off (%.3f, %.1f)" % [_at(k3, "freeze", 2), _at(k3, "kick", 2)])
+				_line(_moved(k3, "target", 10) > 5.0, "the hook throws the struck one either way (%.1f px)" % _moved(k3, "target", 10))
+				_line(not on or _at(k3, "tflash", 2) >= 0.15, "the hook's struck one flashes white on (%.2f)" % _at(k3, "tflash", 2))
+		"brute":
+			var ks: int = hits[hits.size() - 1]
+			_line(on == (is_equal_approx(_at(ks, "freeze", 2), 0.1) and _at(ks, "kick", 2) >= 4.0 - 0.01), "the slam held 0.1 s and kicked 4 on, not off (%.3f, %.1f)" % [_at(ks, "freeze", 2), _at(ks, "kick", 2)])
+			_line(on == (_moved(ks, "hero", 10) >= 6.0), "the hero thrown about 8 px on, not off (%.1f px)" % _moved(ks, "hero", 10))
+	print("HITKIT DONE %s switch %s: %d lines, %d failed" % [part, "ON" if on else "OFF", lines, bad])

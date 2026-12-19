@@ -1144,6 +1144,8 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	if twice > 1:
 		share *= float(tw["count_dmg"])
 	h.hit_monster(o, i, share, n >= 3)
+	# (THE HIT KIT, behind its switch: his jab and cross held and kicked as a quick hit, his hook as a heavy one: hit_kit.gd)
+	preload("res://scripts/hit_kit.gd").punch(h, o, id, _origin())
 	# (TWIN behind, of Echoes: each blow of the move landing again a moment later, weaker, as every hero's move is made again
 	# (hero.gd _echo_of); his never were: the bug hunt's third round)
 	var ek: float = float(tw.get("echo", 0.0))

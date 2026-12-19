@@ -745,6 +745,8 @@ func _shot_hit(p: Dictionary, m) -> void:
 	striking = p
 	h.hit_monster(m, i, float(p["dmg"]) * bk, false, far)
 	striking = {}
+	# (THE HIT KIT, behind its switch: the Wave's first strike held and kicked, each it strikes rocked: hit_kit.gd)
+	preload("res://scripts/hit_kit.gd").wave(h, p, m)
 	# (THE LAST WORDS: PIERCING in front, its line on through the first a shot strikes, as a blow's (hero.gd _strike), its melds'
 	# twists with it; what the line struck, the shot passes by. A shot never reached it, and the 25 Piercing melds did nothing on the
 	# Ranger's, the Mage's, the Warlock's and the Tinkerer's: the bug hunt's sixth round, 25 Nov 2026)
