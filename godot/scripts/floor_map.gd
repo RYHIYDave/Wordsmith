@@ -76,6 +76,16 @@ var land = null
 var fence = null
 ## (THE SHAFT'S RIM: a step one of its round things refused, taken round it: rim.gd round_step; hero.gd _slide)
 var rounder := Callable()
+## THE CANYON WALLS ROUND (his words, 18 Dec 2026, from play: “The collision on canyon walls is bad”): on the two floors whose rock is
+## painted round and ragged over the tiles (art/terrain.ts: floor 7, the Ledge Road; floor 8, Echo Canyon), what holds a body off is
+## the rock's own shape as the painter rounds it, not the square of tiles the body spans: a body is a disc; a tile of rock (or of the
+## drop) holds it off where the disc meets the tile, and each corner of the rock that stands out into the floor (a whole tile's, and
+## each tooth of a run of half tiles cut corner to corner) is rounded ROUND_ROCK_R across. Measured (tools/canyon_walls.ts: the floor
+## as painted against `fits`, a tenth of a tile apart, every laying of the two floors), and run along the walls by the phone's stick
+## (check_canyon_walls.gd). Blocking only: nothing painted changes. `--canyonwalls=0` for a run without it.
+static var ROUND_ROCK := true
+const ROUND_ROCK_R := 0.5
+var round_rock := false
 ## (floor 10, THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd, its switch on: the walkways' ground, what his step along them goes
 ## by (hero.gd _slide); and the tiles the monsters' flow goes over (monsters.gd _pass), all walkable ground where it is empty)
 var walkways = null
@@ -110,6 +120,8 @@ func _init(path: String) -> void:
 	# (the town's layout keeps its stairs down under `stair`, a place, not a grid: only a grid is taken here)
 	if data.get("cut") is Array:
 		cut = _bytes(data["cut"])
+	# (THE CANYON WALLS ROUND: the Ledge Road and Echo Canyon, their rock painted round over the tiles)
+	round_rock = ROUND_ROCK and (int(data["depth"]) == 7 or int(data["depth"]) == 8) and not cut.is_empty() and data.get("height") == null
 	if data.get("height") is Array:
 		height.resize(data["height"].size())
 		for i in data["height"].size():
@@ -538,6 +550,118 @@ func may_overlap(hx: int, hy: int, tx: int, ty: int) -> bool:
 	return step[i] & bx != 0 and step[i + dx] & by != 0 and step[i] & by != 0 and step[i + dy * w] & bx != 0
 
 
+## THE CANYON WALLS ROUND: is world (x, y) rock, by the tiles (a tile no one stands on that is not floor, the wall half of a cut tile)?
+func _rock_at(x: float, y: float) -> bool:
+	var tx := floori(x)
+	var ty := floori(y)
+	if tx < 0 or ty < 0 or tx >= w or ty >= h:
+		return true
+	var i := ty * w + tx
+	var c := int(cut[i]) if i < cut.size() else 0
+	if c != 0:
+		return into_wall(c, x - tx, y - ty) > 0.0
+	return tiles[i] != FLOOR
+
+
+const _RING := 0.22
+
+
+## Does the rock's corner at (px, py) stand out into the floor: less than half of a little ring round it rock?
+func _stands_out(px: float, py: float) -> bool:
+	var n := 0
+	for k in 16:
+		var a := (k + 0.5) / 16.0 * TAU
+		if _rock_at(px + cos(a) * _RING, py + sin(a) * _RING):
+			n += 1
+	return n < 8
+
+
+## How far (x, y) is from a convex shape of rock (its corners in order round it), each corner of it that stands out into the floor
+## rounded ROUND_ROCK_R across; 0 inside it.
+func _to_shape(poly: PackedVector2Array, x: float, y: float) -> float:
+	var n := poly.size()
+	var c := Vector2(x, y)
+	var inside := true
+	var sgn := 0.0
+	for k in n:
+		var a := poly[k]
+		var b := poly[(k + 1) % n]
+		var cr := (b - a).cross(c - a)
+		if cr != 0.0:
+			if sgn == 0.0:
+				sgn = signf(cr)
+			elif signf(cr) != sgn:
+				inside = false
+	var trim := PackedFloat32Array()
+	trim.resize(n)
+	var mids := PackedVector2Array()
+	mids.resize(n)
+	var radii := PackedFloat32Array()
+	radii.resize(n)
+	for k in n:
+		var p := poly[k]
+		var u := poly[(k + n - 1) % n] - p
+		var v := poly[(k + 1) % n] - p
+		if not _stands_out(p.x, p.y):
+			trim[k] = 0.0
+			radii[k] = -1.0
+			continue
+		var th := u.angle_to(v)
+		th = absf(th)
+		var t := minf(ROUND_ROCK_R / tan(th / 2.0), minf(u.length(), v.length()) * 0.5)
+		var rr := t * tan(th / 2.0)
+		var bis := (u.normalized() + v.normalized()).normalized()
+		trim[k] = t
+		radii[k] = rr
+		mids[k] = p + bis * (rr / sin(th / 2.0))
+	var best := INF
+	for k in n:
+		var a := poly[k]
+		var b := poly[(k + 1) % n]
+		var L := a.distance_to(b)
+		var d := (b - a) / L
+		var s := clampf((c - a).dot(d), trim[k], L - trim[(k + 1) % n])
+		best = minf(best, c.distance_to(a + d * s))
+	var in_arc := false
+	for k in n:
+		if radii[k] < 0.0:
+			continue
+		var p := poly[k]
+		var t1 := p + (poly[(k + n - 1) % n] - p).normalized() * trim[k]
+		var t2 := p + (poly[(k + 1) % n] - p).normalized() * trim[k]
+		var m := mids[k]
+		var wv := c - m
+		var c1 := (t1 - m).cross(wv)
+		var c2 := wv.cross(t2 - m)
+		var c3 := (t1 - m).cross(t2 - m)
+		if signf(c1) == signf(c3) and signf(c2) == signf(c3):
+			var dd := wv.length() - radii[k]
+			best = minf(best, absf(dd))
+			if inside and dd > 0.0:
+				in_arc = true
+	if inside and not in_arc:
+		return 0.0
+	return best
+
+
+const _TRI := {1: [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1)], 2: [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], 3: [Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)], 4: [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)]}
+
+
+## Does a disc r round at (x, y) meet the rock tile (tx, ty), its corners that stand out rounded?
+func _touches_rock(tx: int, ty: int, x: float, y: float, r: float) -> bool:
+	var o := Vector2(tx, ty)
+	return _to_shape(PackedVector2Array([o, o + Vector2(1, 0), o + Vector2(1, 1), o + Vector2(0, 1)]), x, y) < r
+
+
+## Does a disc r round at (x, y) meet the wall half of the tile (tx, ty) cut `c`, its corners that stand out rounded?
+func _touches_cut(c: int, tx: int, ty: int, x: float, y: float, r: float) -> bool:
+	var o := Vector2(tx, ty)
+	var poly := PackedVector2Array()
+	for q in _TRI[cut_half(c)]:
+		poly.append(o + q)
+	return _to_shape(poly, x, y) < r
+
+
 ## Does a body of radius r fit at (x, y) (game.ts free, on the walk grid)? Every tile under it must be one a body may stand
 ## on; on a floor with heights it lies over ground of one height only (a ledge is as solid as a wall, a flight of stairs is
 ## entered at its ends); the floor half of a tile cut corner to corner may be stood on, its wall half holds a body off.
@@ -562,7 +686,7 @@ func fits(x: float, y: float, r: float, flat := false, held := false) -> bool:
 				continue
 			var c := int(cut[i]) if i < cut.size() else 0
 			if c != 0:
-				if body_in_wall(c, tx, ty, x, y, r):
+				if (_touches_cut(c, tx, ty, x, y, r) if round_rock else body_in_wall(c, tx, ty, x, y, r)):
 					return false
 				if tiles[i] != FLOOR:
 					# (a cut WALL tile is nothing in its other half: nobody's middle is ever in one; its shape alone holds a body off)
@@ -570,6 +694,9 @@ func fits(x: float, y: float, r: float, flat := false, held := false) -> bool:
 						return false
 					continue
 			elif walk[i] == 0:
+				# (THE CANYON WALLS ROUND: a tile of rock or of the drop holds the disc off by its own rounded shape)
+				if round_rock and tiles[i] != FLOOR and not (tx == hx and ty == hy) and not _touches_rock(tx, ty, x, y, r):
+					continue
 				return false
 			if stepped and not may_overlap(hx, hy, tx, ty):
 				if not (big and tx != hx and ty != hy and (pier[hy * w + tx] == 1 or pier[ty * w + hx] == 1)):
