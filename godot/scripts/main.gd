@@ -1364,7 +1364,7 @@ func _ready() -> void:
 	open_rooms_arg = _arg("openrooms") == "1"
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
-	# (THE CANYON WALLS ROUND, floors 7 and 8: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
+	# (THE CANYON WALLS ROUND, floors 6 to 10: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
 	if _arg("canyonwalls") != "":
 		FloorMap.ROUND_ROCK = _arg("canyonwalls") == "1"
 	# (THE CANTOR'S CHOIR, boss_shapes.gd: `--shape_cantor=0/1`, its switch off or on for a run)

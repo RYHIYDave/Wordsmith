@@ -76,8 +76,8 @@ var land = null
 var fence = null
 ## (THE SHAFT'S RIM: a step one of its round things refused, taken round it: rim.gd round_step; hero.gd _slide)
 var rounder := Callable()
-## THE CANYON WALLS ROUND (his words, 18 Dec 2026, from play: “The collision on canyon walls is bad”): on the two floors whose rock is
-## painted round and ragged over the tiles (art/terrain.ts: floor 7, the Ledge Road; floor 8, Echo Canyon), what holds a body off is
+## THE CANYON WALLS ROUND (his words, 18 Dec 2026, from play: “The collision on canyon walls is bad”): on the floors whose rock is
+## painted round and ragged over the tiles (art/terrain.ts: floors 6 to 10, ROUND_ROCK_FLOORS), what holds a body off is
 ## the rock's own shape as the painter rounds it, not the square of tiles the body spans: a body is a disc; a tile of rock (or of the
 ## drop) holds it off where the disc meets the tile, and each corner of the rock that stands out into the floor (a whole tile's, and
 ## each tooth of a run of half tiles cut corner to corner) is rounded ROUND_ROCK_R across. Measured (tools/canyon_walls.ts: the floor
@@ -85,7 +85,25 @@ var rounder := Callable()
 ## (check_canyon_walls.gd). Blocking only: nothing painted changes. `--canyonwalls=0` for a run without it.
 static var ROUND_ROCK := true
 const ROUND_ROCK_R := 0.5
+## (the floors of the descent's open ground, all painted by that painter: 6 the Quarry, 7 the Ledge Road, 8 Echo Canyon, 9 the
+## Pinewood, 10 the Sunken Fen)
+const ROUND_ROCK_FLOORS := [6, 7, 8, 9, 10]
 var round_rock := false
+## THE LONE HALF TILES (his “bad collision”: an invisible bump in open ground): a tile cut corner to corner standing alone in open
+## floor, with no rock round it, is painted as the painter's field makes it (tools/canyon_walls.ts, each looked at in the game):
+## as NOTHING (`clear`: it is floor, and blocks nothing), or as a small round HOLE (`holes`: [the tiles, the hole's middle and
+## radius]: it blocks as that disc). Those the painter joins to a wall are left to the wall's own rounding. By laying.
+const LONE := {
+	"floor7v3": {"clear": [[179, 115], [158, 127]], "holes": [[[231, 85], [232, 85], 232.0, 85.65, 0.34], [[185, 110], [185, 111], 185.43, 111.05, 0.28]]},
+	"floor7v3_n1": {"clear": [[60, 274]], "holes": []},
+	"floor7v3_n2": {"clear": [[269, 45], [84, 187]], "holes": []},
+	"floor7v3_n3": {"clear": [[263, 73], [263, 74]], "holes": [[[172, 126], [172, 127], 172.81, 127.23, 0.55]]},
+	"floor9": {"clear": [[38, 82]], "holes": []},
+	"floor9_n3": {"clear": [[36, 91], [36, 92]], "holes": []},
+}
+## (by tile: 1 a lone half tile painted as nothing; 2 + k one of hole k's; 0 any other)
+var lone := PackedByteArray()
+var _holes: Array = []
 ## (floor 10, THE FEN'S WALKWAYS REMADE, act1/f10_walkways.gd, its switch on: the walkways' ground, what his step along them goes
 ## by (hero.gd _slide); and the tiles the monsters' flow goes over (monsters.gd _pass), all walkable ground where it is empty)
 var walkways = null
@@ -121,7 +139,18 @@ func _init(path: String) -> void:
 	if data.get("cut") is Array:
 		cut = _bytes(data["cut"])
 	# (THE CANYON WALLS ROUND: the Ledge Road and Echo Canyon, their rock painted round over the tiles)
-	round_rock = ROUND_ROCK and (int(data["depth"]) == 7 or int(data["depth"]) == 8) and not cut.is_empty() and data.get("height") == null
+	round_rock = ROUND_ROCK and ROUND_ROCK_FLOORS.has(int(data["depth"])) and not cut.is_empty() and not _stepped(data.get("height"))
+	var lay := path.get_base_dir().get_file()
+	if round_rock and LONE.has(lay):
+		lone.resize(int(data["w"]) * int(data["h"]))
+		lone.fill(0)
+		for t in LONE[lay]["clear"]:
+			lone[int(t[1]) * int(data["w"]) + int(t[0])] = 1
+		for k in (LONE[lay]["holes"] as Array).size():
+			var hl: Array = LONE[lay]["holes"][k]
+			_holes.append([Vector2(float(hl[2]), float(hl[3])), float(hl[4])])
+			for t in [hl[0], hl[1]]:
+				lone[int(t[1]) * int(data["w"]) + int(t[0])] = 2 + k
 	if data.get("height") is Array:
 		height.resize(data["height"].size())
 		for i in data["height"].size():
@@ -550,6 +579,16 @@ func may_overlap(hx: int, hy: int, tx: int, ty: int) -> bool:
 	return step[i] & bx != 0 and step[i + dx] & by != 0 and step[i] & by != 0 and step[i + dy * w] & bx != 0
 
 
+## (a floor with heights: its ledges block by its rules of height, not by this)
+static func _stepped(hgt) -> bool:
+	if not (hgt is Array):
+		return false
+	for v in hgt:
+		if int(v) != 0:
+			return true
+	return false
+
+
 ## THE CANYON WALLS ROUND: is world (x, y) rock, by the tiles (a tile no one stands on that is not floor, the wall half of a cut tile)?
 func _rock_at(x: float, y: float) -> bool:
 	var tx := floori(x)
@@ -685,6 +724,13 @@ func fits(x: float, y: float, r: float, flat := false, held := false) -> bool:
 			if big and pier[i] == 1 and (tx < floori(x - PIER_HOLD) or tx > floori(x + PIER_HOLD) or ty < floori(y - PIER_HOLD) or ty > floori(y + PIER_HOLD)):
 				continue
 			var c := int(cut[i]) if i < cut.size() else 0
+			if c != 0 and not lone.is_empty() and lone[i] != 0:
+				# (THE LONE HALF TILES: painted as nothing, floor; painted as a small hole, that disc)
+				if lone[i] >= 2:
+					var hole: Array = _holes[lone[i] - 2]
+					if Vector2(x, y).distance_to(hole[0]) < r + float(hole[1]):
+						return false
+				continue
 			if c != 0:
 				if (_touches_cut(c, tx, ty, x, y, r) if round_rock else body_in_wall(c, tx, ty, x, y, r)):
 					return false

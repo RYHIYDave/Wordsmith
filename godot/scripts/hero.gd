@@ -3273,7 +3273,7 @@ func _slide(step: Vector2) -> void:
 	if map.walkways != null:
 		world = map.walkways.guide(was, world, step, RADIUS)
 	_into_door(step, was)
-	# (THE CANYON WALLS ROUND, floors 7 and 8: a step the rock held short is taken along it instead: _round_rock)
+	# (THE CANYON WALLS ROUND, floors 6 to 10: a step the rock held short is taken along it instead: _round_rock)
 	if map.round_rock:
 		_round_rock(step, was)
 	# (THE SHAFT'S RIM: a step one of its round things refused, the pit's brink, a standing stone, a fire, is taken round it: game/rim.ts)

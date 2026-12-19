@@ -47,13 +47,22 @@ const cut: number[] = L.cut ?? [];
 const pier: number[] = L.pier ?? [];
 const floor = { w: W, h: H, tiles, cut, depth: L.depth } as unknown as Floor;
 const holds = (J('holds.json')?.holds ?? []) as { gx: number; gy: number }[];
-const kind = lay.startsWith('floor8') ? 'canyon' : 'ledge';
+const kind = lay.startsWith('floor8') ? 'canyon' : lay.startsWith('floor6') ? 'quarry' : lay.startsWith('floor9') ? 'pine' : lay.startsWith('floor10') ? 'fen' : 'ledge';
+// (the painted floor's edge asks only a look's round, rag, fine and seed (art/terrain.ts ground): the Quarry's, the Pinewood's and
+// the Fen's, from art/quarry.ts, art/pinewood.ts and art/fen.ts, laid over the canyon's for the rest, which the edge does not ask)
+const EDGE: Record<string, { round: number; rag: number; fine: number; seed: number }> = {
+  quarry: { round: 0.5, rag: 0.32, fine: 0.06, seed: 61 },
+  pine: { round: 0.5, rag: 0.36, fine: 0.07, seed: 91 },
+  fen: { round: 0.5, rag: 0.4, fine: 0.09, seed: 101 },
+};
 const look =
   kind === 'canyon'
     ? holds.length
       ? { ...CANYON_LOOK, cutIn: holds.map((q) => ({ x0: q.gx - 3.3, x1: q.gx + 3.3, y: q.gy, apron: [q.gx - 3, q.gy, q.gx + 3, q.gy + 3] as const })) }
       : CANYON_LOOK
-    : ledgeLook((tx, ty) => tiles[Math.max(0, Math.min(H - 1, ty)) * W + Math.max(0, Math.min(W - 1, tx))] === 3);
+    : EDGE[kind]
+      ? { ...CANYON_LOOK, ...EDGE[kind], cutIn: undefined }
+      : ledgeLook((tx, ty) => tiles[Math.max(0, Math.min(H - 1, ty)) * W + Math.max(0, Math.min(W - 1, tx))] === 3);
 const T = terrainOf(floor, look);
 
 // ---- THE BLOCKING: floor_map.gd fits, body_in_wall, into_wall (cut.ts) ----
@@ -91,6 +100,24 @@ const bodyInWall = (c: number, tx: number, ty: number, x: number, y: number, r: 
   return fromStretch(u, v, k[0], k[1], k[2], k[3]) < near || fromStretch(u, v, k[2], k[3], k[4], k[5]) < near || fromStretch(u, v, k[4], k[5], k[0], k[1]) < near;
 };
 const PIER_HOLD = 0.4;
+// THE LONE HALF TILES (floor_map.gd LONE, the same table)
+const LONE: Record<string, { clear: number[][]; holes: [number[], number[], number, number, number][] }> = {
+  floor7v3: { clear: [[179, 115], [158, 127]], holes: [[[231, 85], [232, 85], 232.0, 85.65, 0.34], [[185, 110], [185, 111], 185.43, 111.05, 0.28]] },
+  floor7v3_n1: { clear: [[60, 274]], holes: [] },
+  floor7v3_n2: { clear: [[269, 45], [84, 187]], holes: [] },
+  floor7v3_n3: { clear: [[263, 73], [263, 74]], holes: [[[172, 126], [172, 127], 172.81, 127.23, 0.55]] },
+  floor9: { clear: [[38, 82]], holes: [] },
+  floor9_n3: { clear: [[36, 91], [36, 92]], holes: [] },
+};
+const LONE_AT = new Uint8Array(W * H);
+const HOLES: [number, number, number][] = [];
+if (LONE[lay]) {
+  for (const [x, y] of LONE[lay].clear) LONE_AT[y * W + x] = 1;
+  LONE[lay].holes.forEach((hl, k) => {
+    HOLES.push([hl[2], hl[3], hl[4]]);
+    for (const [x, y] of [hl[0], hl[1]]) LONE_AT[y * W + x] = 2 + k;
+  });
+}
 export const fits = (x: number, y: number, r: number): boolean => {
   const hx = Math.floor(x);
   const hy = Math.floor(y);
@@ -101,6 +128,13 @@ export const fits = (x: number, y: number, r: number): boolean => {
       const i = ty * W + tx;
       if (big && pier[i] === 1 && (tx < Math.floor(x - PIER_HOLD) || tx > Math.floor(x + PIER_HOLD) || ty < Math.floor(y - PIER_HOLD) || ty > Math.floor(y + PIER_HOLD))) continue;
       const c = cut[i] ?? 0;
+      if (c !== 0 && MEND && LONE_AT[i]) {
+        if (LONE_AT[i] >= 2) {
+          const [hx2, hy2, hr] = HOLES[LONE_AT[i] - 2];
+          if (Math.hypot(x - hx2, y - hy2) < r + hr) return false;
+        }
+        continue;
+      }
       if (c !== 0) {
         if (MEND ? touchesCut(c, tx, ty, x, y, r) : bodyInWall(c, tx, ty, x, y, r)) return false;
         if (tiles[i] !== 1) {
