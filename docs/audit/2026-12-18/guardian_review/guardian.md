@@ -1,3 +1,4 @@
+ATTACK CHECK: the Guardian, slam: FAILS; card PASS (20 of 20, run by me) but VOID (his height 49 is more than a tenth off: 42.5 by 4.4); legs longest 21.0; toes under 0 frames (by eye); at his face 19 frames; hand outside a real forearm's turn 27 frames, biggest turn in a frame 58
 bare: the body alone hits hard: swing NO, slam NO. THE GUARDIAN FAILS at 533e3ecab: force: swing and slam TOO WEAK (short verdict; to be redone under the attack standard)
 bare: the body alone hits hard: swing NO, slam NO, charge YES, death YES. THE GUARDIAN FAILS at b0ad15bc6: force: swing and slam TOO WEAK; rules: 1 fault. three strengths: 1 is at the measure YES; steps plain at a glance YES; 2 and 3 clean at the key frames NO. the hit in the game: at the Foreman's measure YES; seen YES
 THE HIDE PASSES ON ALL THREE TROLLS at b55e0abbe (the Guardian's force is not passed: TOO WEAK, as at 0db5fea15)
@@ -6,6 +7,53 @@ THE KILT MEND FAILS at 0db5fea15: 1 fault
 THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## ATTACK: the slam at bbe99dd95 (fix/guardian-redraw), by ATTACK_STANDARD.md at 6551f6414
+
+ATTACK CHECK: the Guardian, slam: FAILS; card PASS (20 of 20, run by me) but VOID (his height 49 is more than a tenth off:
+42.5 by 4.4); legs longest 21.0; toes under 0 frames (by eye); at his face 19 frames; hand outside a real forearm's turn 27
+frames, biggest turn in a frame 58
+- FAULT 1, the card is void (standard 7.3). H 49 is measured to the top of the hump over his shoulders, not to his skull. On
+  strip_bare.png, frame 0, the white top line sits on the hump. His skull is lower and forward (brow just over his eyes): 68 sheet
+  px above the floor point against the hump's 80, feet 17 below. That gives 85 against 97 sheet px, at twice the game's size:
+  42.5 game px against 49, 15% off. (Measured again with H 42.5, every share is 1.15 times larger, so the card would still
+  pass: the error makes him look weaker, not stronger. But by the standard's own rule a card more than a tenth off is void.)
+- FAULT 2, his face, facing you turned left (side 2), frames 5 to 23 (19 frames): his left forearm, its bracer and his fist
+  lie on top of his head and over his brow as he holds the club up. From 12 the bracer sits across his eye. (The maker's
+  check counts the club only; the old ruling allows a fist beside the head, not on top of it or across the eyes.) Pictures:
+  face_s2_4x.png, face_s2_8x.png.
+- FAULT 3, his right hand turned past what a forearm does: frames 1 to 24 and 33 (27 frames). It reaches +142 to +147
+  degrees at 3 to 6 and about +99 through the held top, against a real forearm's -85 to +90. My convention: 0 is a
+  handshake (thumb toward the bend of the elbow); +90 is the palm toward the bend; the thumb's side is where the haft leaves
+  the fist (gripOf). Script and output: my_sculpt_check.ts, my_sculpt_check_output.txt, run on the sculpt at this commit. The
+  test's turn of the back of his hand in one frame is at most 58 (frame 34; 57 at 25), under its 60.
+- FAULT 4, the bare film's title runs off the right edge of the picture ("…, frame" cut). Picture: bare_0.png.
+
+1. THE BARE LOOK, before reading anything (bare.gif, then every frame of the baked slam, all four sides, at the game's size;
+   pictures slam_s0..s3_1x.png): the body alone hits hard, YES.
+   - Hoisted over 0 to 11 into a full arch, up on his toes, the club behind his head: the fullest pose of the move, and it is
+     the pose held (11 to 23). It reads as a threat about to fall, though it holds still rather than straining.
+   - Down in 2 frames (23 to 25), his weight dropping into his knees, his chest driving forward.
+   - The club stays on the floor dead ahead (25 to 30). The heave takes 31 to 33 and is laid on his shoulder at 34.
+   - Beside today's slam (no burst, no buried beat, a smaller arch): bigger at a glance.
+2. THE CARD, run by me (tools/force_card.mjs at 6551f6414; --selftest PASS): PASS, 20 of 20, the body alone PASS, word for word
+   as CARD.txt (card_run_by_me.txt). Buried sits exactly on its bar (5); nothing else is near a line.
+3. BY HAND on strip_bare.png: the yellow and cyan marks sit on the middle of the club's head and on his chest at TOP (23), the
+   strike (24) and CONTACT (25) (strip_top_strike_contact.png). From those marks, in strip pixels (4 times the game's): strike
+   23 to 25, steps 119 and 332, path 451 = 112.8 game px; fastest 83 game px. Of the card's H 49 these are 2.30 and 1.69, as
+   the card says. But his height by 4.4 is 42.5, not 49 (fault 1).
+4. HONESTY: class BOSS; view facing you turned right (side 0); the point is the middle of the club's head (clubHead in the
+   sculpt); contact 25 is the game's hit frame; `replaces` holds every live number given (wind-up 1.6, strike 2.05, fastest 0.86,
+   body 0.34, buried 4, after the hit 0.34). None is smaller in the new: 2.03, 2.3, 1.69, 0.45, 5, 0.34. The game's hold, kick
+   and throw are named in its log (game.json).
+5. WHAT THE TESTS DO NOT CATCH:
+   - legs: hip to ankle 21.01 at most (frame 6), under 24.5. Squatting at the hit (25 to 30) the legs fold to 7, a full squat,
+     not a stretch.
+   - toes: by eye no toe or claw cut flat at the floor in any side; my own rough model of the foot cannot settle it either way.
+   - at his face: fault 2. From the front-right the club's head at 4 sits beside his brow, not across it, and passes.
+   - lumps: none from behind.
+   - clipping: nothing through anything at 4x on the key frames of each side.
+   - his hand: fault 3.
 
 ## 533e3ecab (fix/guardian-redraw): a short verdict, bare first
 
