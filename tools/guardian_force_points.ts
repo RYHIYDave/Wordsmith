@@ -34,6 +34,8 @@ const r2 = (v: number): number => Math.round(v * 100) / 100;
 const game = (p: readonly number[]): P2 => [r2((p[0] - FX) / 2), r2((p[1] - FY) / 2)];
 const STRUCK = 31;
 const H = 49;
+/** The main chat's ruling on his height, written into every card's notes (19 Dec 2026). */
+const H_RULING = "H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.";
 const which = (process.argv[2] ?? 'swing,slam').split(',');
 // ('body': the points alone, the effects not measured: for the body's card while the motion is made)
 const BODY = process.argv[3] === 'body';
@@ -158,7 +160,7 @@ if (which.includes('swing')) {
       fx: { smear: sm.size, burst: bu.size, hold: g.hold, kick: g.kick, thrown: g.thrown, flash: g.flash },
       notes: {
         fx: `smear on frame ${sm.frame}, burst on frame ${bu.frame}; the game's: ${GAME.from}`,
-        H: 'see the script\'s head',
+        H: H_RULING,
         target: `a hero ${STRUCK} game px tall dead ahead at the club's reach at the hit`,
         replaces: "the live swing's numbers (live_force.json, --numbers): its sizes, holdShort and afterCalm. Left out by the main chat's rulings 1 and 2 of 19 Dec 2026 (main_chat/README.md): the strike's frame count, the reach, and the carry after the hit (followPath: the live swing's 1.19 is one strike-speed step after a hit frame laid in the middle of its arc; this swing lands at the end of its strike and is calm after)",
         carry: `the tool's count of the carry (followPath) runs on into the walk back on this swing (the main chat's fact 8); the true carry, to its slowest frame (${carry.at}): ${carry.v} of his height (the bar 0.59)`,
@@ -181,7 +183,7 @@ if (which.includes('slam')) {
     move: 'the Guardian (the red troll, redrawn), his slam',
     ...base('slam', hit, 'buried', c, W, C, target),
     fx: { smear: sm.size, burst: bu.size, hold: g.hold, kick: g.kick, thrown: g.thrown, flash: g.flash },
-    notes: { fx: `smear on frame ${sm.frame}, burst on frame ${bu.frame}; the game's: ${g.from ?? 'none yet'}`, target: `a hero ${STRUCK} game px tall dead ahead at the club's reach at the hit` },
+    notes: { H: H_RULING, fx: `smear on frame ${sm.frame}, burst on frame ${bu.frame}; the game's: ${g.from ?? 'none yet'}`, target: `a hero ${STRUCK} game px tall dead ahead at the club's reach at the hit` },
   };
   fs.writeFileSync('docs/art/attacks/guardian/slam/force.json', JSON.stringify(a, null, 1));
   console.log('wrote slam force.json');

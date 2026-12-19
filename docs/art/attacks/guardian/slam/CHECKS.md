@@ -9,24 +9,24 @@ class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figu
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 23 (the frame the strike sets off from); CONTACT is frame 25; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               2.03  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               2.33  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS               11.5  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
   PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
-  PASS                2.3  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
-  PASS               1.69  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS               2.42  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               1.77  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
-  PASS               0.45  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               0.49  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
   PASS               0.06  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  5  >= 5     buried: frames the weapon stays where it landed (within a tenth of its height) [standard]
-  PASS               0.34  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS               0.33  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                  9  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
-  told, not judged: at TOP the weapon is 1.02 of its height behind his chest (away from the target); it is held at TOP 12 frames; in the strike the chest goes 0.44 toward the target; the wind-up is 23 frames
+  told, not judged: at TOP the weapon is 1.13 of its height behind his chest (away from the target); it is held at TOP 12 frames; in the strike the chest goes 0.48 toward the target; the wind-up is 23 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               2.45  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.56  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               2.02  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                  5  >= 5     the screen's kick [game]
@@ -38,6 +38,10 @@ This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belon
 FORCE CARDS: 1 of 1 pass
 ```
 
+## His height (the main chat's ruling 2 of 19 Dec 2026)
+
+H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.
+
 ## 2.1 to 2.5, the plan
 
 **2.1 The move.** The slam is the live Guardian's own move in the game (`slam`, shown as his list `attack`:
@@ -45,14 +49,17 @@ FORCE CARDS: 1 of 1 pass
 game's and unchanged.
 
 **2.2 The real action and the target.** A woodsman's two-handed overhead blow, splitting a log at his feet: the club hoisted up
-before him in both hands, over his head and cocked back behind it, he up on his toes and arched back, roaring; held, straining;
+his right side in both hands and cocked back above and behind the crown of his head, elbows up and wide, he up on his toes and
+arched back, his head down, glaring from under his raised arms at the one he will strike; held, straining;
 brought over and down in two frames; its head driven onto the floor dead ahead of him, where it lies crushed into the stone while
 his weight goes onto it; then heaved free and laid back on his shoulder. The target: a hero 31 game px tall standing dead ahead
 (along his facing) where the club's head lands; the point, his upright middle nearest the club's head (on the floor).
 - READY (0): his stand, the club on his right shoulder.
-- WIND-UP (1 to 11): hoisted up before him, both hands going to the haft (frames 3 to 6), over his head and cocked back behind it,
-  up on his toes, arching back.
-- TOP (23, the tool's): the club cocked behind his head, his trunk arched back, on his toes; held from 11, straining.
+- WIND-UP (1 to 11): the club tipped off his shoulder at his right and hoisted up his right side, outside his shoulder (1 to 8),
+  his left hand coming to the haft low across his chest (5); cocked back above and behind his head, up on his toes, arching back,
+  his head down.
+- TOP (23, the tool's): the club cocked back above and behind his head, elbows up and wide, his trunk arched back, on his toes, his
+  face forward of his arms, glaring at the one he will strike; held from 11, straining.
 - STRIKE (23 to 25, two frames): over his head (24), then down onto the floor (25), his weight dropped into his knees.
 - CONTACT (25): the club's head on the floor dead ahead, the game's hit frame.
 - BURIED (25 to 30): it lies there, its head on the stone, five frames after the hit within a tenth of his height of where it
@@ -81,6 +88,46 @@ in the same view: each effect's own pixels are those that change when it alone i
 the burst: the cracks, the shock ring and its plume, the flash, the dust and the chips where it lands); the widest span across them.
 The game's answer from the game's check log (`game.json`): held 0.1 s, kicked 5, thrown 12 game px, the hero flashes 0.12 s.
 
+## His face (the second checker's FAIL of the slam of bbe99dd95, and the main chat's look, 19 Dec 2026)
+
+The fault: from both front sides his arms hid his face through the lift and the hold (his head thrown back to look up at the club,
+his face going up into his raised arms; the club lifted through the space in front of his face).
+
+The cure (the main chat's aim): his head DOWN and forward, glaring from under his raised arms at the one he will strike (headUp 2 to
+-7 through the lift and hold, was 18 to 45); his fists higher and further back, above and behind the crown of his head (his right
+fist asked at 94 up, 16 to 17 back, 24 to his right; his arm's reach holds it at 77 up), his left elbow up and wide (`elbowL`, the
+same way in every key of the lift and the hold; in every other key the way he bends it of himself, `elbowHint`, so nothing else of
+him moved); the club lifted up his right side, outside his right shoulder (frames 3 to 8), his left hand coming to the haft low,
+across his chest, under his chin (frame 5); the club tilted further back at TOP (its way (-0.5, 0.05, 0.86), was (-0.3, 0.08, 0.95))
+with his hips 3.3 higher on his toes, so that its head is as high as before (119.5 of his lengths up, was 119.4) and further back;
+the strike's first frame re-keyed and two club keys added to the lift (frames 7.5 and 10) so that his wrist turns the club no more
+than 60 degrees a frame (the most now 58, frame 34).
+
+Proved: `tools/guardian_head_clear.ts attack 1 1-25` (each fist, each forearm with its wrap and bracer, the club's shaft and its
+head, drawn alone with the eye's depth, against his face from brow to chin drawn alone; over = overlapping and nearer the eye):
+- from the front-right (side 0): his face covered on 0 frames of 1 to 23; on 24 and 25 (the strike's two smeared frames: his left
+  fist and forearm, his right forearm as he brings the club down);
+- from the front-left (side 2): 0 frames of 1 to 23; 24 and 25 likewise.
+(From behind, sides 1 and 3, his face is turned away: the tool's count there is of arms nearer the eye than the back of his face.)
+Looked at: `face_side0.png` and `face_side2.png` (his head at 8x the sheet, every frame 1 to 25) and `face_side0_game_size.png`,
+`face_side2_game_size.png` (the same frames, the whole of him, at the game's size): his brow, both eyes, his nose, mouth and tusks
+clear from both front sides from frame 1 to 23; his arms above and behind his head, or beside it.
+
+Not done (noted by the main chat, not a fault): his right hand's roll about the forearm (the checker's +142 to +147 at frames 3 to
+6) is not steered with `elbowR`; the turn test passes (58 at most).
+
+| | today's live slam | at bbe99dd95 | now |
+|---|---|---|---|
+| the strike's path | 2.05 | 2.30 | 2.42 |
+| its fastest step | 0.86 | 1.69 | 1.77 |
+| the body | 0.34 | 0.45 | 0.49 |
+| the wind-up's path | 1.6 | 2.03 | 2.33 |
+| buried, frames | 4 | 5 | 5 |
+| after the hit, of the strike's fastest | 0.34 | 0.34 | 0.33 |
+| the strike, frames | 3 | 2 | 2 |
+| smear / burst, game px | 0 / 0 | 120.2 / 99.0 | 125.2 / 99.0 |
+| his longest leg (of 24.5) | | 21.0 | 23.9 (frame 23) |
+
 ## The three mends of the main chat's ruling 4 (19 Dec 2026), its sizes kept
 
 | | at 468834653 | now |
@@ -108,6 +155,6 @@ The game's answer from the game's check log (`game.json`): held 0.1 s, kicked 5,
   walk (toes under on frames 0, 5, 6 and 11, by up to 5.1: the shared walkPose); the charge, parked (its wind-up's toes under on
   frames 6 to 27, up to 9.6; its run's on 0, 1, 3, 4, up to 6.6; its stop's leg 34.2 long at frame 3).
 - The game's check (`--only=guardian2`): 15 checks, 0 wrong; the slam lands on frame 25 (his 25 to 26); FORCE slam held 0.1 s,
-  kicked 5, knocked 12 game px.
+  kicked 5, knocked 12 game px (he went 9.3, as far as the floor let him).
 - The clipping look (`tools/guardian_clipping.ts`, the slam's frames 16 to 30 from each side, by eye): no piece through another.
-- The films: `strip_bare.png`, `bare.gif`, `full.gif` (shot in the game, the switch on, film frame 99 the hit), `beside_measure.gif`.
+- The films: `strip_bare.png`, `bare.gif`, `full.gif` (shot in the game, the switch on, film frame 76 the hit), `beside_measure.gif`.

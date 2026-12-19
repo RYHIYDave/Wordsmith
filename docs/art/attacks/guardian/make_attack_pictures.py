@@ -115,7 +115,8 @@ def bare_film(folder):
     boxes = [union_box(folder, [v], n) for v in range(4)]
     big = [((b[2] - b[0]) * 2, (b[3] - b[1]) * 2) for b in boxes]
     small = [((b[2] - b[0]) // 2, (b[3] - b[1]) // 2) for b in boxes]
-    W = max(sum(s[0] for s in small) + 50, sum(b[0] for b in big[:2]) + 30)
+    title = TITLE + ", BARE (no effect, no hold, no kick), frame %d" % (n - 1)
+    W = max(sum(s[0] for s in small) + 50, sum(b[0] for b in big[:2]) + 30, int(ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(title, font=BOLD)) + 30)
     H = 40 + max(s[1] for s in small) + 30 + 2 * (max(b[1] for b in big) + 26) + 10
     frames = []
     for i in range(n + 15):
@@ -325,6 +326,55 @@ def strengths_bare_game(folders):
     return len(frames)
 
 
+def faces(folder, sides=(0, 2), first=1, last=25):
+    """HIS FACE, FRAME BY FRAME (the main chat's look at the slam, 19 Dec 2026): from each front side, on a sheet of its own, his head
+    cut out round the middle of his eyes at eight times the sheet's size (sixteen times the game's), frames `first` to `last`, a
+    frame number only; and the same frames of the whole figure at the game's own size, on a sheet beside."""
+    meta = json.load(open(os.path.join(folder, "meta.json")))
+    out = []
+    R = 26
+    for v in sides:
+        S8 = 8
+        cols = 5
+        fr = list(range(first, last + 1))
+        rows = (len(fr) + cols - 1) // cols
+        cw = 2 * R * S8
+        c = Image.new("RGBA", (cols * (cw + 6) + 6, 34 + rows * (cw + 6)), BG)
+        d = ImageDraw.Draw(c)
+        d.text((8, 8), "%s: his face, %s, bare, frames %d to %d, 8x the sheet" % (TITLE, SIDES[v], first, last), font=FONT, fill=(255, 236, 200))
+        for k, i in enumerate(fr):
+            ex, ey = meta["eyes"][v][i]
+            box = (int(round(ex)) - R, int(round(ey)) - R, int(round(ex)) + R, int(round(ey)) + R)
+            cell = Image.new("RGBA", (2 * R, 2 * R), (58, 55, 68, 255))
+            cell.alpha_composite(img(folder, v, i).crop(box))
+            r, q = divmod(k, cols)
+            c.alpha_composite(cell.resize((cw, cw), Image.NEAREST), (6 + q * (cw + 6), 34 + r * (cw + 6)))
+            d.text((10 + q * (cw + 6), 36 + r * (cw + 6)), str(i), font=FONT, fill=(255, 236, 120))
+        name = "face_side%d.png" % v
+        c.save(os.path.join(OUT, name))
+        out.append(name)
+        # (the same frames, the whole of him, at the game's own size)
+        box = union_box(folder, [v], meta["frames"])
+        gw, gh = (box[2] - box[0]) // 2, (box[3] - box[1]) // 2
+        cols = 9
+        rows = (len(fr) + cols - 1) // cols
+        g = Image.new("RGBA", (cols * (gw + 4) + 4, 30 + rows * (gh + 14)), BG)
+        gd = ImageDraw.Draw(g)
+        gd.text((6, 6), "%s, %s, bare, frames %d to %d, at the game's size" % (TITLE, SIDES[v], first, last), font=SMALL, fill=(255, 236, 200))
+        for k, i in enumerate(fr):
+            r, q = divmod(k, cols)
+            cell = Image.new("RGBA", (gw, gh), (58, 55, 68, 255))
+            cell.alpha_composite(img(folder, v, i).crop(box).resize((gw, gh), Image.BOX))
+            g.alpha_composite(cell, (4 + q * (gw + 4), 30 + r * (gh + 14)))
+            gd.text((4 + q * (gw + 4), 30 + r * (gh + 14) + gh), str(i), font=SMALL, fill=(230, 226, 236))
+        name = "face_side%d_game_size.png" % v
+        g.save(os.path.join(OUT, name))
+        out.append(name)
+    return out
+
+
+if "--faces" in sys.argv:
+    print("faces", faces(sys.argv[sys.argv.index("--faces") + 1]))
 if "--sheets" in sys.argv:
     i = sys.argv.index("--sheets")
     print("side sheets", side_sheets(sys.argv[i + 1:i + 4]))

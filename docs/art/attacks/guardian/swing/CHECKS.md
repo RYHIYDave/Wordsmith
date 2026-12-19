@@ -115,6 +115,10 @@ THREE STRENGTHS: the Guardian (the red troll, redrawn), his swing, strength 1
 THREE STRENGTHS: the Guardian (the red troll, redrawn), his swing, strength 1: PASS
 ```
 
+## His height (the main chat's ruling 2 of 19 Dec 2026)
+
+H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.
+
 ## Where it stands: ATTACK STOPPED at step 2 (one of my own tests fails on the main chat's poses)
 
 The main chat's key poses of 19 Dec 2026 (`main_chat/`, from claude/happy-shannon-jfjx0w 680e2e53a) are ported as they are

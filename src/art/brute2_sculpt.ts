@@ -304,6 +304,18 @@ export interface BrJoints {
   arm: Record<1 | -1, { top: V3; elbow: V3; wrist: V3; fist: V3 }>;
   leg: Record<1 | -1, { hip: V3; knee: V3; ankle: V3 }>;
 }
+/** Which way an elbow is told to bend at a pose, in his chest's own frame: its own way if the pose gives one, else the way he bends it
+ *  of himself (as jointsOf takes it). A clip that gives an elbow its way at one key gives it at every key: this, where it would not
+ *  change him. */
+export function elbowHint(Q: BrPose, s: 1 | -1): V3 {
+  const own = s > 0 ? Q.elbowL : Q.elbowR;
+  if (own) return own;
+  const C = axesOf(segsOf(Q).chest);
+  const top = shoulderOf(Q, s);
+  const want = s > 0 ? leftFist(Q) : Q.handR;
+  const fist = add(inReach(Q, s, want), Q.hip);
+  return elbowWay(norm(sub(C.back(fist), C.back(top)), [0, 0, -1]), s);
+}
 export function jointsOf(Q: BrPose): BrJoints {
   const segs = segsOf(Q);
   const C = axesOf(segs.chest);
@@ -404,6 +416,8 @@ export function frameOf(yaw: number): { F: V3; L: V3; P: (f: number, l: number, 
 // =================================================================================================
 // HIM, SCULPTED
 
+/** FOR THE FACE CHECK ONLY (tools/guardian_head_clear.ts): when set, sculptBrute draws only the parts it keeps (by piece and tag). */
+export const BR_ONLY: { keep: ((piece: string, tag?: string) => boolean) | null } = { keep: null };
 /** THE BRUTE at `pose`, turned `yaw` degrees to his left of facing the eye's lower right; on his canvas. Also where a point of him
  *  falls on the picture (`at`), for what is drawn beside him. */
 export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = BR_CANVAS): Drawn & { at: (p: V3) => [number, number]; eyes: V3[] } {
@@ -484,6 +498,12 @@ export function sculptBrute(view: PaintView, pose: Partial<BrPose> = {}, yaw = 0
       p.inv = was ? (v: V3): V3 => was(mul(v, 1 / K)) : (v: V3): V3 => mul(v, 1 / K);
     }
     for (const m of sc.marks) m.p = mul(m.p, K);
+  }
+  // (FOR THE FACE CHECK ONLY, tools/guardian_head_clear.ts: only the parts asked for are drawn, each where it is)
+  if (BR_ONLY.keep) {
+    const keep = BR_ONLY.keep;
+    const kept = sc.prims.filter((p) => keep(p.piece, p.tag));
+    sc.prims.splice(0, sc.prims.length, ...kept);
   }
   const d = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless ? null : ENEMY_RIM);
   const at = (p: V3): [number, number] => {

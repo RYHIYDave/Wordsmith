@@ -23,7 +23,7 @@
 
 import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
-import { BR_STAND, CHIEF_K, GUARD_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
+import { BR_STAND, elbowHint, CHIEF_K, GUARD_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
 import { guardSwingKeys } from './guardian_swing_keys';
 
@@ -607,7 +607,7 @@ const onToes = (a0: V3, toe: number): V3 => {
   return [a0[0] + 15.04 * (1 - Math.cos(p)) + 0.2 * Math.sin(p), a0[1], 3.8 + 15.04 * Math.sin(p) + 0.2 * Math.cos(p)];
 };
 const toes = (t: number): Partial<BrPose> => ({ toeL: t, toeR: t, footL: onToes(BR_STAND.footL, t), footR: onToes(BR_STAND.footR, t) });
-export const GD_SLAM_CLIP: BrClip = {
+const GD_SLAM_RAW: BrClip = {
   long: 34 / 30,
   frames: 35,
   fps: 30,
@@ -625,18 +625,24 @@ export const GD_SLAM_CLIP: BrClip = {
     // (the club's head tipped off his shoulder out at his right side, wide of his head from behind)
     { t: 1 / 30, p: { handR: [17, -23, 53], club: norm([-0.55, -0.75, 0.35]) } },
     // (hoisted up at his right side, both hands going to the haft, its head wide of his face)
-    { t: 0.1, p: { twist: -6, lean: 10, handR: [16, -30, 54], club: norm([0.3, -0.8, 0.5]), twoHand: 0.6, grip: 9, handL: [14, -6, 46], headUp: 18, jaw: 0.3 } },
-    { t: 0.2, p: { twist: 0, lean: 2, hip: [-1, 0, 2], handR: [12, -14, 80], club: norm([0.25, 0, 0.97]), twoHand: 1, grip: 5, headUp: 28, jaw: 0.6 } },
-    // (over his head and cocked back behind it, up on his toes)
-    { t: 0.3, p: { lean: -14, hip: [-2, 0, 5], ...toes(0.4), handR: [2, -14, 90], club: norm([-0.15, 0.06, 0.99]), grip: 2, headUp: 38, jaw: 0.9, fist: 1 } },
-    { t: 0.37, p: { lean: -26, hip: [-3, 0, 7], ...toes(0.6), handR: [-7, -14, 92], club: norm([-0.28, 0.08, 0.96]), grip: 1, headUp: 44, jaw: 1 } },
+    { t: 0.1, p: { twist: -6, lean: 10, handR: [16, -30, 54], club: norm([0.3, -0.8, 0.5]), twoHand: 0, grip: 9, handL: [10, 16, 20], headUp: 8, jaw: 0.3 } },
+    // (his left hand comes to the haft low, across his chest, under his chin)
+    { t: 0.167, p: { twist: -3, lean: 6, handR: [14, -32, 50], club: norm([0.1, -0.35, 0.93]), twoHand: 1, grip: 16, headUp: 4, jaw: 0.45 } },
+    { t: 0.2, p: { twist: 0, lean: 2, hip: [-1, 0, 2], handR: [8, -26, 82], club: norm([-0.03, -0.015, 0.999]), twoHand: 1, grip: 5, headUp: 2, jaw: 0.6, elbowL: [-0.5, 1, 0.9] } },
+    // (the club turned back over his right shoulder as it rises: his wrist turns it no more than 60 degrees a frame)
+    { t: 0.25, p: { club: norm([-0.475, -0.258, 0.841]), elbowL: [-0.5, 1, 0.9] } },
+    // (up his right side, outside his right shoulder, and cocked back above and behind the crown of his head, elbows up and wide, up on
+    // his toes; his head DOWN and forward, glaring from under his raised arms at the one he will strike)
+    { t: 0.3, p: { lean: -14, hip: [-2, 0, 7], ...toes(0.4), handR: [-6, -24, 92], club: norm([-0.673, -0.003, 0.739]), grip: 2, headUp: -2, jaw: 0.9, fist: 1, elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.333, p: { club: norm([-0.421, 0.167, 0.892]), elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.37, p: { lean: -26, hip: [-3, 0, 10.3], ...toes(0.6), handR: [-16, -24, 94], club: norm([-0.5, 0.05, 0.86]), grip: 1, headUp: -6, jaw: 1, elbowL: [-0.5, 1, 0.9] } },
     // (HELD, straining: he trembles, the club cocked behind his head)
-    { t: 0.52, p: { lean: -27, headUp: 45, hip: [-3.3, 0, 7.4], handR: [-7.6, -14.4, 92.6] } },
-    { t: 0.6, p: { lean: -26, headUp: 43, hip: [-3, 0, 6.8], handR: [-7, -13.6, 91.8] } },
-    { t: 0.68, p: { lean: -27.5, headUp: 44, jaw: 0.9, hip: [-3.4, 0, 7.2], handR: [-7.8, -14, 92.5] } },
-    { t: 0.767, p: { lean: -28, headUp: 44, jaw: 1, hip: [-3.5, 0, 7.2], handR: [-8, -14, 92.5], club: norm([-0.3, 0.08, 0.95]), ...toes(0.5) } },
+    { t: 0.52, p: { lean: -27, headUp: -5, hip: [-3.3, 0, 10.7], handR: [-16.6, -24.4, 94.6], elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.6, p: { lean: -26, headUp: -7, hip: [-3, 0, 10.1], handR: [-16, -23.6, 93.8], elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.68, p: { lean: -27.5, headUp: -6, jaw: 0.9, hip: [-3.4, 0, 10.5], handR: [-16.8, -24, 94.5], elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.767, p: { lean: -28, headUp: -6, jaw: 1, hip: [-3.5, 0, 10.5], handR: [-17, -24, 94.5], club: norm([-0.5, 0.05, 0.86]), ...toes(0.5), elbowL: [-0.5, 1, 0.9] } },
     // STRIKE: two frames. Over his head ...
-    { t: 0.8, e: 'lin', p: { lean: 8, headUp: 20, hip: [0.5, 0, 0], ...toes(0), grip: 4, handR: [17.5, -16, 80], club: norm([0.06, -0.29, 0.95]) } },
+    { t: 0.8, e: 'lin', p: { lean: 8, headUp: 20, hip: [0.5, 0, 0], ...toes(0), grip: 4, handR: [14.2, -23.7, 76.1], club: norm([-0.28, -0.62, 0.73]) } },
     // ... and its head driven onto the floor dead ahead of him, his weight down into his knees, his head up on what he struck
     { t: GD_SLAM, e: 'lin', p: { hip: [4, 0, -12], lean: 38, headUp: 22, jaw: 1, grip: 7, handR: [33, -1, 25], club: norm([0.975, 0, -0.2]) } },
     // (BURIED, held: it lies crushed into the stone; he leans his weight on it, glaring)
@@ -651,6 +657,13 @@ export const GD_SLAM_CLIP: BrClip = {
     { t: 34 / 30, p: { hip: [0, 0, 0], lean: 18, twoHand: 0, grip: GRIP0, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headUp: 14 } },
   ],
 };
+/** HIS SLAM, every key telling his left elbow its way (the main chat's rule of 19 Dec 2026: if a key gives an elbow its way, every key
+ *  does, the stand's included): out and up wide through the lift and the hold, where the keys give it; elsewhere the way he bends it
+ *  of himself at that key (elbowHint), so that nothing else of him changes. */
+export const GD_SLAM_CLIP: BrClip = (() => {
+  const bare: BrClip = { ...GD_SLAM_RAW, keys: GD_SLAM_RAW.keys.map((k) => ({ ...k, p: { ...k.p, elbowL: undefined } })) };
+  return { ...GD_SLAM_RAW, keys: GD_SLAM_RAW.keys.map((k) => (k.p.elbowL ? k : { ...k, p: { ...k.p, elbowL: elbowHint(poseAt(bare, k.t), 1) } })) };
+})();
 /** THE RED TROLL'S DEATH, his club let go and lying behind his feet on his own line (the dispatcher's look of 18 Dec: dropped
  *  behind his back-right, from toward you facing left it showed sticking up from behind his fallen body; out to his right it lay
  *  behind him from that side; on his own line, the four sides all look along his corners, and floor shows between club and body
