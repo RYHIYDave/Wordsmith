@@ -1,7 +1,40 @@
+THE CANNONEER PASSES FROM ALL THREE SIDES, NO LUMP, at b9fd5be05
 THE CANNONEER FAILS at c46d6954f: 1 fault (corrected: I first wrote PASSES EVERY RULE IN ALL THREE VIEWS; the owner saw a lump)
 THE CANNONEER FAILS at 8b9a017ea: 2 faults
 THE CANNONEER FAILS at ff016aed3: 1 fault
 THE CANNONEER FAILS at b3ca72224: 2 faults, both from behind (corrected: I first wrote PASSES; facing you and turned pass)
+
+## BACK at b9fd5be05 (design/heroes6-cannoneer-bigger)
+
+THE CANNONEER PASSES FROM ALL THREE SIDES, NO LUMP, at b9fd5be05
+
+Cut and looked at, from cannoneer_massive.png, each view and each figure alone (no gun, gun in hand). From behind: the game's
+size, 2x and 5x (8b9a017ea, c46d6954f and now side by side), then the sheet's 4x beside c46d6954f's. Facing you and turned: the
+game's size and 2x, then 4x beside c46d6954f's; turned, the far shoulder at 8x (ff016aed3, c46d6954f, now). After the rules,
+at each size and each view: does any part read as a lump, a ball or a knob that a real body standing so would not show? No.
+Pictures in cannoneer/b9fd/.
+
+1. From behind, at a glance, a massive man's back: one broad striped back, wide at the shoulders, narrowing to his belt. YES.
+2. Each shoulder is a rounded cap at a top corner of the back on the shoulder line, smaller than his head; the near one is not
+   a ball lying on his back. YES. The ball across the right half of his back at c46d6954f is gone.
+3. The near arm hangs from its cap down the right edge of his back: cap, upper arm below it (taller than wide, narrower than
+   the cap's round), elbow, forearm, fist; a shade parts cap from upper arm. YES.
+4. No bare patch on his back, shoulders or neck that reads as a lump; the back of his neck is a small bare band under the cap,
+   smaller than his fist. YES.
+5. The far shoulder from behind is a cap joined to the back's left edge, the far arm below it, not a knob by his ear. YES.
+6. Nothing striped above or right of the near shoulder from behind, but for the strap's top at the corner (2 px); not seen at
+   the game's size, a strap's edge at 2x. Both shoulders bare in every view; nothing through anything; square to his facing.
+   YES.
+7. Facing you and turned: the vest's front as before (a full striped chest, two straps, a scooped neck). No shoulder stands up
+   as a ball by his ear; turned, the far shoulder is a dark slope from his neck, as at ff016aed3, not the ball of c46d6954f.
+   What differs from c46d6954f: both caps smaller and lower in every view, the top of the chest as it was.
+Every rule, all three views, both figures (Heroes 6 and 7, Movement 10 and 11, crisp pixels, only cyan glows, titles inside and
+plain) and the clipping look at 4x on my own crops (vest edges, both shoulders and armholes, the straps, the arms against the
+trunk, the gun against him): PASS.
+
+A note on my own work: my first 4x crops of this commit came from boxes cut for an earlier sheet, and one of them showed a
+bulge that is not in this commit's figure. I cut every crop again from this commit's sheet before judging. The game-size
+figure and the sheet's own "now" panels agree.
 
 ## FRONT at c46d6954f (design/heroes6-cannoneer-bigger)
 
