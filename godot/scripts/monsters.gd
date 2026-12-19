@@ -1108,8 +1108,29 @@ var _called := 0
 ## kind's own, read from a plain one of any kind: fresh_plain)
 var _any := {}
 var _measure := {}
+## CRIER_CALLS, OFF (`--criercalls=1` on for a run): a plain one made fresh also where the floor's FILE lays no plain one of the kind
+## at all (floor 12: every Hushed in it is blue, so the Crier's call there has never made anything; made, his fight is harder, and a
+## boss fight changes only with the owner's yes). Off, such a call makes nothing, as before; where the file lays plain ones and this
+## visit's rolls took them all, the call is mended whatever this switch. `file_plain`: the kinds the file lays a plain one of
+## (main.gd, before the visit's rolls); null: not known, taken as laid.
+static var CRIER_CALLS := false
+var file_plain = null
+
+
+## The kinds of which `mdata` (a floor's file) lays a plain one: no boss, no rank, no words, no rarity.
+static func plain_kinds(mdata: Dictionary) -> Dictionary:
+	var out := {}
+	for m in mdata.get("monsters", []):
+		if m is Dictionary and not m.get("boss", false) and not m.get("elite", false) and not m.get("champion", false) \
+			and (m.get("words", []) as Array).is_empty() and m.get("rarity") == null:
+			out[str(m.get("kind", ""))] = true
+	return out
+
+
 func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> Monster:
 	if not _plain.has(kind):
+		if not CRIER_CALLS and file_plain is Dictionary and not (file_plain as Dictionary).has(kind):
+			return null
 		var fresh := fresh_plain(kind)
 		if fresh.is_empty():
 			return null

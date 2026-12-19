@@ -47,8 +47,11 @@ func run(main, hero, _out: String) -> void:
 		var at: Vector2 = M._spot_near(h.world, 4.0, h.world)
 		var o = Ms.call_up(kind, at, -1, h.world - at)
 		var made: bool = o != null
-		var ok := made
-		var line := "made %s" % made
+		# (CRIER_CALLS off: where the file lays no plain one of the kind, nothing, as on main; the rare case mended whatever the switch)
+		var in_file: bool = Ms.file_plain == null or (Ms.file_plain as Dictionary).has(kind)
+		var want: bool = in_file or Ms.CRIER_CALLS
+		var ok := made == want
+		var line := "the file lays a plain one %s; made %s, wanted %s" % [in_file, made, want]
 		if made:
 			var plain: bool = (o.words as Array).is_empty() and not o.elite and not o.champion and not o.boss
 			ok = ok and plain
@@ -62,4 +65,4 @@ func run(main, hero, _out: String) -> void:
 		if not ok:
 			wrong += 1
 		print("PLAINCALL %s (floor %d, a plain one laid: %s): %s: %s" % [kind, fl, had, line, "OK" if ok else "WRONG"])
-	print("PLAINCALL DONE: %d, %d WRONG" % [n, wrong])
+	print("PLAINCALL DONE (CRIER_CALLS %s): %d, %d WRONG" % ["on" if M._monsters.CRIER_CALLS else "off", n, wrong])

@@ -1497,6 +1497,9 @@ func _ready() -> void:
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
 		preload("res://scripts/quest_guard.gd").PIECES_COME = _arg("piecescome") == "1"
+	# (A CALL ON A FLOOR WHOSE FILE LAYS NO PLAIN ONE, off: `--criercalls=1` sets it on for a run: monsters.gd CRIER_CALLS)
+	if _arg("criercalls") != "":
+		preload("res://scripts/monsters.gd").CRIER_CALLS = _arg("criercalls") == "1"
 	# (THE AIM CHANGES AT ONCE, off: `--aimreach=1` sets it on for a run: touch.gd AIM_REACH)
 	if _arg("aimreach") != "":
 		preload("res://scripts/touch.gd").AIM_REACH = _arg("aimreach") == "1"
@@ -2642,6 +2645,8 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
+		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
+		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
 			visit_seed = _visit_early if _visit_early >= 0 else _visit_seed_for(where)
