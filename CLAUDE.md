@@ -44,6 +44,23 @@ directs and playtests, and Claude writes and tests everything.
   words always possible; news and finished work go as plain messages. His words, 8 Oct 2026: "I
   love the way you send the questions and it pops up and give me options to pick.  Can we do that
   kind of format for everything?"
+- A QUESTION ABOUT A PICTURE OR A FILM CARRIES IT. The picture or film is sent right above its own
+  question, one question at a time, and one file holds everything that question asks about (a hero's
+  films joined into one). Never ask about something sent earlier without sending it again. His words,
+  18 Dec 2026: “I need you to embed the picture or video into the questions you ask me.  This chat moves
+  too fast to dig back and find what you're asking about”.
+- FORCE FIRST. An attack is judged for size, weight and force before any other check, and is made a
+  notch too high on purpose; a weak hit goes back without the other checks and never reaches him. One
+  checker's whole job on an attack is to argue that it is too weak. A fix for clipping or the like may
+  not make a move smaller. His standing word (art rulebook, 10 Oct 2026) is that animations be “as big
+  and wild and kinetic and weighty as possible”; on 18 Dec 2026 a hero's first move that had passed
+  every other check reached him, and he asked: “Where’s the action?  Where’s the weight and force?”
+- A HERO'S MOVES ARE HIS TO PICK. What a hero's tap, hold and swipe are is put to him first; nothing of a
+  move is drawn before he has picked it. (18 Dec 2026: the Templar's first move was decided and drawn
+  without asking him.)
+- THE SIX NEW HEROES ARE PARKED, and come back ONE AT A TIME, each with its moves put to him before
+  anything is drawn. His pick, 18 Dec 2026, after a day of five heroes in flight at once: “Park heroes,
+  Guardian next (Recommended)”.
 - Acknowledge every idea he sends, and say how it was read.
 - PICTURES FIRST: nothing that changes how the game looks goes live until he has seen a picture
   of it and said yes. Until then it may be in the code only behind a switch that is off.
