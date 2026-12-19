@@ -15,7 +15,7 @@ owner's to rule on, from `for_owner.mp4`. Why it stopped before: `STOPPED.md`.
 | the same, in game px | 37.55 | 18.94 | |
 | a stop part-way in the gather, frames (told, not judged; in `replaces`) | 4 | 3 | `replaces` FAIL: the coil eases in over its last frames |
 | the strike's path | 1.70 | 1.68 | |
-| going through, carried on | 0.81 | 0.55 | |
+| going through, carried on | 1.34 | 0.55 | (0.81 before the stop's entry was eased) |
 | the smear (the run's dust and speed lines) / the burst (the stop's spray), of his height | 1.67 / 1.62 | 0 / 0 | |
 | the game's answer | held 0.1 s, kicked 5, thrown 20 game px | kicked 5 | |
 | the nearest case, the hero 2.5 tiles off (beside it, not failed) | the strike's path 1.13, the body 1.19, the strike 6 frames | | |
@@ -37,3 +37,23 @@ down, rocked back onto his back foot as his right forefoot scrapes twice, then t
   them; three times at the game's speed, then once at a third of it.
 - `../whole_for_owner.mp4`: every list the game needs of him, as the game shows it (his baked pictures), from the four sides in a
   2 x 2 grid, a caption naming the move, at the game's speed, each move twice (the run, a loop of 0.2 s, three rounds each time).
+
+## The stop's entry (the second look's doubt, mended 19 Dec 2026)
+
+From the run's last frame to the stop's frame 0 he went from the run's low forward lean to upright and leaning back in one frame. Now
+the stop starts as the run leaves him (lean 64, his head low, the club on his shoulder), his feet shoot forward under him first
+(frame 2), his chest and head come up and back after them (frame 4), and the skid's pose arrives on frame 6 (it was 3.6); the
+stop's carry, its length and its keys from 0.42 s on as they were (`guardStop`, art/brute2_moves.ts).
+
+The game leaves the run's loop when its round of six comes to frame 3, 4, 5 or 0 (godot/scripts/monster.gd, RUSH `end_on`): the
+entry is measured from each. The run's own biggest single step (his chest, segsOf chest([0, 0, 40]); his head, the middle of his
+eyes; side 0, game px, carried as the game carries him): chest 8.61, head 8.66, so the bar 12.92 and 12.99.
+
+| | before | now |
+|---|---|---|
+| his chest's step into the stop's frame 0, from run frame 3 / 4 / 5 / 0 | 6.84 / 5.54 / 5.56 / 6.86 | 1.3 / 2.1 / 2.2 / 1.2 |
+| his chest's biggest step, the join and the stop's first 10 frames | 6.86 | 3.47 |
+| his head's biggest step, the same | 13.37 (stop 0 to 1: over the bar) | 8.26 |
+
+`stop_entry.png`: the run's last frame and the stop's frames 0 to 6, from the four sides, each side on one ground line, 3 times the
+sheet's pixels; three to a row, three rows a side (at 3 times, eight frames do not go into two rows within 1500 px).

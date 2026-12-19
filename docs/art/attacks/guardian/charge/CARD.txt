@@ -21,8 +21,8 @@ EXCEPTIONS (each must have been agreed by the main chat BEFORE anything was draw
   PASS               0.27  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
-  PASS               0.81  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
-  EXCEPTION          0.47  0.5      nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS               1.34  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  EXCEPTION          0.43  0.5      nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
   PASS                 34  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is -0.13 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes 1.57 toward the target; the wind-up is 26 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 4 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)

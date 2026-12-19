@@ -737,7 +737,23 @@ function guardStop(far: number): BrClip {
   const c = chargeStop(far);
   const back = (k: Key): Key => (k.t > 0 && k.t < 0.42 ? { ...k, p: { ...k.p, lean: -42, headUp: 0, hip: [(k.p.hip ?? [0, 0, 0])[0] - 9, 0, -9], footL: k.p.footL ? [k.p.footL[0] + 8, 13, 4] : undefined, footR: k.p.footR ? [k.p.footR[0] + 6, -12, 4] : undefined, handR: [12, -30, 44], club: norm([-0.85, -0.3, 0.42]), handL: [20, 24, 30] } } : k);
   const first = (k: Key): Key => (k.t === 0 ? { ...k, p: { ...k.p, handR: [15, -24, 49], club: norm([-0.9, -0.2, 0.3]) } } : k);
-  return { ...c, guard: true, keys: c.keys.map(back).map(first).map((k) => ({ ...k, p: Object.fromEntries(Object.entries(k.p).filter(([, v]) => v !== undefined)) as Key['p'] })) };
+  const keys = c.keys.map(back).map(first).map((k) => ({ ...k, p: Object.fromEntries(Object.entries(k.p).filter(([, v]) => v !== undefined)) as Key['p'] }));
+  // (HIS STOP'S ENTRY, the main chat's mend of 19 Dec 2026: from the run he went upright and leaning back in one frame. Now the stop
+  //  starts as the run leaves him, low and forward, the club on his shoulder; his feet shoot forward under him first (frame 2), his
+  //  chest and head come up and back after them (frame 4), and the skid's pose arrives on frame 6, not 3.6. Its carry, its length and
+  //  its keys from 0.42 s on as they were.)
+  const carried = (t: number): number => far * (1 - Math.pow(1 - Math.min(1, t / 0.4), (11 * 0.4) / 1.2));
+  const skid = keys.find((k) => k.t === 0.12) as Key;
+  const SK = 0.2;
+  const shift = carried(SK) - carried(0.12);
+  const moved: Key = { ...skid, t: SK, e: 'lin', p: { ...skid.p, hip: [(skid.p.hip as V3)[0] + shift, 0, (skid.p.hip as V3)[2]], footL: [(skid.p.footL as V3)[0] + shift, 13, 4], footR: [(skid.p.footR as V3)[0] + shift, -12, 4] } };
+  const RUN_CLUB = norm([-0.972, -0.105, 0.209]);
+  const k0: Key = { ...keys[0], p: { ...keys[0].p, lean: 64, hip: [9, 0, -3], headUp: 46, jaw: 0.8, handR: [20, -19, 52], club: RUN_CLUB, handL: [18, 19, 10] } };
+  const f2 = 2 / 30;
+  const f4 = 4 / 30;
+  const k2: Key = { t: f2, e: 'lin', p: { lean: 40, hip: [carried(f2) + 5, 0, -6], headUp: 36, footL: [carried(f2) + 18, 13, 4], footR: [carried(f2) + 8, -12, 4], handR: [20, -20, 51], club: RUN_CLUB } };
+  const k4: Key = { t: f4, e: 'lin', p: { lean: -10, hip: [carried(f4) - 7, 0, -8.5], headUp: 8, footL: [carried(f4) + 20, 13, 4], footR: [carried(f4) + 8, -12, 4], handR: [16, -25, 48], club: norm([-0.91, -0.2, 0.32]), handL: [20, 22, 24] } };
+  return { ...c, guard: true, keys: [k0, k2, k4, moved, ...keys.filter((k) => k.t > 0.12)] };
 }
 /** HIS WALK (the main chat's mend of 19 Dec 2026: the shared walkPose rocks a foot onto its toes, as it leaves the floor and as it
  *  is set down, without raising its ankle, so that its toes went under the floor on four frames): the brutes' walk, his stride as it
