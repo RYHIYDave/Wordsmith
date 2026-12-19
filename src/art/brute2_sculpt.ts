@@ -1034,7 +1034,7 @@ export { EYE as BR_EYE };
  * through (the legs' measure kept: a tongue is kept KILT2.clear off each leg's rod).
  * `into`: how far the worst point of any tongue is still inside a leg after (lengths; 0 or less: clear), for the checks.
  */
-export const KILT2 = { thick: 0.45, clear: 0.6, n: 12, lie: 0.5 } as const;
+export const KILT2 = { thick: 0.45, clear: 0.6, n: 12, lie: 0.5, pull: 0.8, ends: 0.6, corner: 2, ease: 3, fall: 0.92, thigh: [7.9, 7.0] as readonly [number, number] } as const;
 /** A tongue of the mended kilt (his own lengths): its path down him (from the belt to its hem), which way out from him at the belt,
  *  across it, down it at its hem; how long and wide. */
 export interface KiltTongue {
@@ -1047,12 +1047,14 @@ export interface KiltTongue {
   hang: V3;
   long: number;
   wide: number;
+  /** (why it ends where it does: its full length, or blocked, or stood out, for the checks) */
+  why?: string;
 }
 /** (the pieces of his skin a hide round his waist lies on: his trunk and his legs) */
 const KILT_ON = (piece: string): boolean => piece === 'body' || piece === 'legL' || piece === 'legR';
-const KILT_PROBE = { on: false };
+export const KILT_PROBE = { on: false };
 /** (his skin's distance at a pose, sculpted bare for the measure: for the checks, which call kiltTongues with the pose alone) */
-function skinOf(Q: BrPose): (q: V3) => number {
+export function skinOf(Q: BrPose): (q: V3) => number {
   const sc = new Sculpt();
   KILT_PROBE.on = true;
   try {
@@ -1085,33 +1087,43 @@ export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD:
   const sw = Q.swing;
   const N = KILT2.n;
   const legs = [J.leg[1], J.leg[-1]];
-  const near = (q: V3, a: V3, b: V3): { d: number; c: V3 } => {
+  const near = (q: V3, a: V3, b: V3): { d: number; c: V3; t: number } => {
     const ab = sub(b, a);
     const t = Math.max(0, Math.min(1, dot3(sub(q, a), ab) / Math.max(1e-6, dot3(ab, ab))));
     const c = add(a, mul(ab, t));
-    return { d: len3(sub(q, c)), c };
+    return { d: len3(sub(q, c)), c, t };
   };
   // (each leg as its skin is seen: the thigh's round and the swell its blend puts on it, the shin's; the thigh from a third of the
   // way down it: above that it is grown into his hips, under the belt the kilt hangs from)
-  const rods = legs.flatMap((L) => [[add(L.hip, mul(sub(L.knee, L.hip), 0.33)), L.knee, 8.6] as const, [L.knee, L.ankle, 6.8] as const]);
+  // (the thigh tapers to the knee as its cone does, so that an end tongue can lie on the side of it and not stand off it in the air:
+  // the dispatcher's look at 0db5fea1)
+  const rods = legs.flatMap((L) => [[add(L.hip, mul(sub(L.knee, L.hip), 0.33)), L.knee, KILT2.thigh[0], KILT2.thigh[1]] as const, [L.knee, L.ankle, 6.8, 6.8] as const]);
   const legPen = (q: V3): number => {
     let pen = -Infinity;
-    for (const [a0, b0, r] of rods) pen = Math.max(pen, r + KILT2.thick + KILT2.clear - near(q, a0, b0).d);
+    for (const [a0, b0, r0, r1] of rods) {
+      const n = near(q, a0, b0);
+      pen = Math.max(pen, r0 + (r1 - r0) * n.t + KILT2.thick + KILT2.clear - n.d);
+    }
     return pen;
   };
   // (how far a point of the hide is inside what it must lie on: his skin, a little off it; his legs, clear of them)
-  const field = (q: V3): number => Math.max(KILT2.thick + KILT2.lie - skinD(q), legPen(q));
+  // (just under the belt, where his thigh grows into his hips, the thigh's rod stands wider than his skin: there the hide is let lie
+  // on his skin itself, so that an end tongue hangs from the belt and not from a point out beside it; the dispatcher's look at
+  // 0db5fea1. His skin, his legs' skin among it, still keeps it out of him)
+  let beltZ = -Infinity;
+  const ease = (q: V3): number => KILT2.ease * Math.max(0, Math.min(1, (q[2] - (beltZ - 5)) / 4));
+  const field = (q: V3): number => Math.max(KILT2.thick + KILT2.lie - skinD(q), legPen(q) - ease(q));
   const away = (q: V3): V3 => {
     const h = 0.3;
-    const g: V3 = [0, 0, 0];
+    const g = [0, 0, 0];
     for (let i = 0; i < 3; i++) {
-      const a: V3 = [q[0], q[1], q[2]];
-      const b: V3 = [q[0], q[1], q[2]];
+      const a = [q[0], q[1], q[2]];
+      const b = [q[0], q[1], q[2]];
       a[i] += h;
       b[i] -= h;
-      g[i] = field(b) - field(a);
+      g[i] = field(b as unknown as V3) - field(a as unknown as V3);
     }
-    return g;
+    return g as unknown as V3;
   };
   const free = norm([Math.tanh(sw[0] * 0.15) * 0.6, Math.tanh(sw[1] * 0.15) * 0.5, -1]);
   const tongues: KiltTongue[] = [];
@@ -1124,6 +1136,7 @@ export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD:
     const c0 = segs.hips([1.2, 0, belt[2]]);
     const out = norm([belt[0] - c0[0], belt[1] - c0[1], 0], [1, 0, 0]);
     // (hung from under the belt, on the outside of him)
+    beltZ = belt[2];
     let top = add(belt, [0, 0, -1.0]);
     for (let it = 0; it < 30 && field(top) > 0; it++) top = add(top, mul(out, 0.3));
     if (field(top) > 0) continue;
@@ -1131,28 +1144,80 @@ export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD:
     const long = (behind ? 14 : 11) + (hash(k, 3, 7) - 0.5) * 3 - (Math.abs(sa) > 0.8 ? 2.5 : 0);
     const wide = ((2 * Math.PI * 10.5) / N) * 0.74;
     // (laid down him a step at a time: falling as it would, pushed back out onto him where it would go into him or a leg)
+    const acr0 = norm(cross([0, 0, -1], out), [0, 1, 0]);
+    // (the end ones, at his hips' sides, where a leg swings away from under them)
+    const endOne = Math.abs(sa) > KILT2.ends;
+    // (at the corners of his rump, only a little: drawn in further they slide round under his rump toward his middle)
+    const pullMost = Math.abs(sa) > 0.85 ? 6 : KILT2.corner;
     const pts: V3[] = [top];
     let p = top;
     let gone = 0;
-    while (gone < long) {
+    let why = 'long';
+    // (how far it has fallen, not how far it has gone: drawn in, pushed round him, it hangs as low in every frame, so that its hem
+    // never jumps up or down from one frame to the next)
+    for (let steps = 0; gone < long * KILT2.fall && steps < 80; steps++) {
       let q = add(p, free);
       let ok = false;
-      for (let it = 0; it < 30; it++) {
-        const f = field(q);
-        if (f <= 0) {
-          ok = true;
-          break;
+      // (it hangs: never rises back up toward the belt. Caught, between a thigh and his rump, it is let ride over what caught it,
+      // as a leg coming forward lifts the hide before it, rather than end short there for a frame: no tongue pops shorter)
+      for (const [rise, its] of [[-0.25, 30], [0.4, 60]] as const) {
+        q = add(p, free);
+        for (let it = 0; it < its; it++) {
+          const f = field(q);
+          if (f <= 0) {
+            ok = true;
+            break;
+          }
+          const g = away(q);
+          q = add(q, mul(norm(g, out), Math.min(0.6, f + 0.05)));
+          if (q[2] > p[2] + rise) q = [q[0], q[1], p[2] + rise];
         }
-        const g = away(q);
-        q = add(q, mul(norm(g, out), Math.min(0.6, f + 0.05)));
-        // (it hangs: never rises back up toward the belt)
-        if (q[2] > p[2] - 0.25) q = [q[0], q[1], p[2] - 0.25];
+        if (ok) break;
+      }
+      // (LYING ON HIM, the dispatcher's look at 0db5fea1: an end tongue left in the air as a leg swings away read as a loose strip
+      // beside him. Where it has fallen off his skin it is drawn back in onto it, along its own way in and out and down, never
+      // sideways (so that it cannot jump from one leg to the other), and never into him or a leg)
+      const q0 = q;
+      if (ok && endOne) for (let it = 0; it < 14; it++) {
+        const gap = skinD(q) - KILT2.thick - KILT2.lie;
+        if (gap <= KILT2.pull) break;
+        const h = 0.3;
+        const g = [0, 0, 0];
+        for (let i = 0; i < 3; i++) {
+          const a = [q[0], q[1], q[2]];
+          const b = [q[0], q[1], q[2]];
+          a[i] += h;
+          b[i] -= h;
+          g[i] = skinD(b as unknown as V3) - skinD(a as unknown as V3);
+        }
+        const gv = g as unknown as V3;
+        const gs0 = sub(gv, mul(acr0, dot3(gv, acr0)));
+        // (at the corners only across him, toward his middle: drawn forward too they tuck under his rump and hang short)
+        const gs: V3 = Math.abs(sa) > 0.85 ? [gs0[0], gs0[1], 0] : [0, g[1], 0];
+        if (len3(gs) < 1e-4) break;
+        let n2 = add(q, mul(norm(gs), Math.min(0.8, gap - KILT2.pull + 0.1)));
+        if (n2[2] > p[2] - 0.25) n2 = [n2[0], n2[1], p[2] - 0.25];
+        if (field(n2) > 0 || skinD(n2) >= skinD(q) || len3(sub(n2, q0)) > pullMost) break;
+        q = n2;
       }
       // (one that cannot go on without going into him, or that would stand out from his hips: ends here)
-      const st = len3(sub(q, p));
-      const offTop = Math.hypot(q[0] - top[0], q[1] - top[1]);
-      if (!ok || offTop > 7 || st > 2.5 || (q[2] < 1.4 && !Q.fall)) break;
-      gone += st;
+      let offTop = Math.hypot(q[0] - top[0], q[1] - top[1]);
+      // (gone too far out from under its top, round him: held there, straight under where it got to, if it lies clear so, rather
+      // than ending short for a frame)
+      if (ok && offTop > 7) {
+        const k7 = 6.9 / offTop;
+        const q2: V3 = [top[0] + (q[0] - top[0]) * k7, top[1] + (q[1] - top[1]) * k7, q[2]];
+        if (field(q2) <= 0) {
+          q = q2;
+          offTop = 6.9;
+        }
+      }
+      // (a step pushed or drawn far is drawn as one straight piece, not the end of it: no tongue pops short for a frame)
+      if (!ok || offTop > 18 || (q[2] < 1.4 && !Q.fall)) {
+        why = !ok ? 'blocked' : offTop > 18 ? 'out' : 'floor';
+        break;
+      }
+      gone += Math.max(0.02, p[2] - q[2]);
       pts.push(q);
       p = q;
     }
@@ -1166,10 +1231,10 @@ export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD:
       if (dot3(d0, d1) < Math.cos(10 * D)) path.push(pts[n]);
     }
     path.push(pts[pts.length - 1]);
-    for (let n = 0; n + 1 < path.length; n++) for (let t = 0; t <= 1; t += 0.2) into = Math.max(into, legPen(add(path[n], mul(sub(path[n + 1], path[n]), t))) - KILT2.clear);
+    for (let n = 0; n + 1 < path.length; n++) for (let t = 0; t <= 1; t += 0.2) into = Math.max(into, legPen(add(path[n], mul(sub(path[n + 1], path[n]), t))) - ease(add(path[n], mul(sub(path[n + 1], path[n]), t))) - KILT2.clear);
     const hang = norm(sub(path[path.length - 1], path[path.length - 2]), [0, 0, -1]);
     const acr = norm(cross(hang, out), [0, 1, 0]);
-    tongues.push({ k, top, path, c: pts[Math.floor(pts.length / 2)], out, acr, hang, long: gone, wide });
+    tongues.push({ k, top, path, c: pts[Math.floor(pts.length / 2)], out, acr, hang, long: gone, wide, why });
   }
   return { tongues, into };
 }

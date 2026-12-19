@@ -9,7 +9,9 @@ before_after.png        the old red troll (`guardian`, two sides, the others its
 sheet_<list>.png        every frame of each of the new red troll's lists, his four sides one under another, at 3x
 kilt_before_after.png   the green troll, his pack leader and the red troll from behind, the loin-hide before (brute4, chief4;
                         the red troll's as at 1a8b01e7) and mended (brute4k, chief4k, guardian4), at 4x, his stand's first
-                        frame and every fourth frame of his walk
+                        frame and every fourth frame of his walk (KILT_OLD: before is the three as at 0db5fea1)
+kilt_walk_8x.png        (--kwalk) the red troll's and his pack leader's hips in every walk frame from behind, both turns, at
+                        the game's size, 2x and 8x
 """
 import json
 import os
@@ -31,11 +33,13 @@ _cache = {}
 
 # (the red troll's loin-hide before its mend of 18 Dec: his figure as at commit 1a8b01e7, put aside in OLD by the run below)
 OLD = os.environ.get("GUARD_OLD", "")  # (a folder holding guardian4.json and its sheets from 1a8b01e7: git show 1a8b01e7:<file>)
+# (the three trolls' figures as the second checker saw them, at 0db5fea1, for the hide's before and after: git show 0db5fea1:<file>)
+KOLD = os.environ.get("KILT_OLD", "")
 
 
 def fig(name):
     if name not in _cache:
-        at = OLD if name.endswith("@old") else MON
+        at = OLD if name.endswith("@old") else KOLD if name.endswith("@kold") else MON
         name0 = name.split("@")[0]
         d = json.load(open(os.path.join(at, name0 + ".json")))
         d["_img"] = [Image.open(os.path.join(at, s)).convert("RGBA") for s in d["sheets"]]
@@ -126,11 +130,16 @@ def sheets():
 
 def kilt():
     rows, titles = [], []
-    trios = [("brute4", "brute4k", "the green troll"), ("chief4", "chief4k", "his pack leader")]
-    if os.path.exists(os.path.join(OLD, "guardian4.json")):
-        trios.append(("guardian4@old", "guardian4", "the red troll"))
+    # (the hide as the second checker saw it, KILT_OLD: the three figures at 0db5fea1; else the green troll's and his leader's
+    # hide as the game has it today, unmended)
+    if KOLD:
+        trios = [("brute4k@kold", "brute4k", "the green troll"), ("chief4k@kold", "chief4k", "his pack leader"), ("guardian4@kold", "guardian4", "the red troll")]
+    else:
+        trios = [("brute4", "brute4k", "the green troll"), ("chief4", "chief4k", "his pack leader")]
+        if os.path.exists(os.path.join(OLD, "guardian4.json")):
+            trios.append(("guardian4@old", "guardian4", "the red troll"))
     for old, new, who in trios:
-        for name, lab in ((old, "as before" if old.endswith("@old") else "as today"), (new, "mended")):
+        for name, lab in ((old, "before this mend" if "@" in old else "as today"), (new, "mended")):
             n = count(name, "walk")
             items = [(*frame(name, s, "idle", 0), "%s stand" % ["", "from behind, right", "", "from behind, left"][s]) for s in (1, 3)]
             items += [(*frame(name, s, "walk", i), "%s %d" % (["", "from behind, right", "", "from behind, left"][s], i + 1)) for s in (1, 3) for i in range(0, n, 4)]
@@ -271,6 +280,41 @@ def clipping_8x(folder):
     return n, ok
 
 
+def kilt_walk_8x():
+    """The red troll's and the pack leader's hips in every frame of the walk from behind, both turns: at the game's own size,
+    at 2x and at 8x, side by side."""
+    tiles = []
+    for name, who in (("guardian4", "the red troll"), ("chief4k", "his pack leader")):
+        n = count(name, "walk")
+        for s in (1, 3):
+            for i in range(n):
+                im, ax, ay = frame(name, s, "walk", i)
+                ax, ay = int(round(ax)), int(round(ay))
+                box = (ax - 58, ay - 50, ax + 58, ay + 10)
+                c = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), BG)
+                c.alpha_composite(im, (-box[0], -box[1]))
+                w, h = c.size
+                t = Image.new("RGBA", (w + 2 * w + w * 8 + 40, h * 8 + 28), BG)
+                t.alpha_composite(c, (6, 28))
+                t.alpha_composite(c.resize((w * 2, h * 2), Image.NEAREST), (w + 14, 28))
+                t.alpha_composite(c.resize((w * 8, h * 8), Image.NEAREST), (3 * w + 26, 28))
+                ImageDraw.Draw(t).text((6, 5), "%s, from behind, %s, walking %d of %d" % (who, ["", "turned right", "", "turned left"][s], i + 1, n), font=FONT, fill=(240, 236, 226))
+                tiles.append(t)
+    per = 3
+    tw, th = tiles[0].size
+    W = per * (tw + 10) + 10
+    rows = (len(tiles) + per - 1) // per
+    head = 60
+    c = Image.new("RGBA", (W, head + rows * (th + 10)), BG)
+    d = ImageDraw.Draw(c)
+    d.text((10, 8), "THE LOIN-HIDE IN EVERY FRAME OF THE WALK, FROM BEHIND, BOTH TURNS: the red troll, then his pack leader.", font=FONT, fill=(255, 236, 200))
+    d.text((10, 30), "In each: the game's own size, twice it, and 8 times it. Each tongue should hang from the belt and lie on him.", font=FONT, fill=(255, 236, 200))
+    for k, t in enumerate(tiles):
+        c.alpha_composite(t, (10 + (k % per) * (tw + 10), head + (k // per) * (th + 10)))
+    c.convert("RGB").save(os.path.join(OUT, "kilt_walk_8x.png"), optimize=True)
+    return len(tiles)
+
+
 if __name__ == "__main__":
     before_after()
     sheets()
@@ -282,4 +326,6 @@ if __name__ == "__main__":
         print("clipping look: %d places, %d pass" % clipping_8x(sys.argv[sys.argv.index("--clip") + 1]))
     if "--hands" in sys.argv:
         hands_labelled()
+    if "--kwalk" in sys.argv:
+        print("kilt_walk_8x tiles", kilt_walk_8x())
     print("pictures made in", OUT)

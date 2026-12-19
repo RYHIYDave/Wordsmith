@@ -215,6 +215,35 @@ Through the wind-up the club's head is out in the open beside him in every side,
 | How art is made 9, real shapes | PASS | One sculpted body; the plate, bands and club shaped as what they are. |
 | How art is made 10, beside the Brute at the game's size | PASS | `before_after.png`. |
 
+## The hide's end tongues standing apart, mended (19 Dec, after 0db5fea1)
+
+The second checker, on the pack leader with the mended hide, from behind (turned right walk 1, 2 and 13; turned left walk 9): the
+end tongue stood apart beside his hip, background between it and him, not hanging from the belt. The dispatcher found the same on
+the red troll's walk from behind (turned left 5 and 6, near it in 7 and 8; turned right 1 and 2, its top free of the belt's end).
+
+Why: the thigh was kept off by a rod wider than his skin, the same width from the hip to the knee; an end tongue hung straight down
+from wherever that rod pushed its top, and as the leg swung away under it, it was left in the air beside him. The mend
+(`kiltTongues`, `art/brute2_sculpt.ts`; nothing else of him changed):
+- the thigh's rod tapers to the knee as its cone does (`KILT2.thigh`, 7.9 to 7.0 lengths, from 8.6 all the way);
+- just under the belt, where the thigh grows into his hips, the hide may lie on his skin itself (`KILT2.ease`), so each tongue
+  hangs from the belt, not from a point out beside it; his skin, his legs' skin among it, still keeps it out of him;
+- the end tongues at his hips' sides, where it has fallen off his skin, are drawn back in onto it (`KILT2.pull`), never sideways;
+  the ones at the corners of his rump only across him and only a little (`KILT2.corner`, 2 lengths), for drawn forward they tuck
+  under his rump and hang short;
+- a tongue hangs as low in every frame (its length counted as its fall), and is not ended short for a frame where a leg pushes it
+  far: no tongue pops in or out or jumps between frames.
+
+| Rule (the dispatcher's, 19 Dec) | Guardian | Brute (mended hide) | Leader (mended hide) | How checked |
+| --- | --- | --- | --- | --- |
+| 1. Every tongue's top on the belt | PASS | PASS | PASS | Looked at (`kilt_walk_8x.png`, `kilt_before_after.png`, every walk frame from behind at 8x): each tongue starts under the belt. |
+| 2. No tongue standing apart from him | FAIL, fewer: 127 frame-sides flagged (392 at 0db5fea1) | FAIL, fewer: 84 (262) | FAIL, fewer: 50 (201) | `tools/kilt_screen.ts`, every frame of every list, each side alone: a tongue's own pixels (painted with and without the tongues) with background on both sides of it in a row and his body on one side or none, over 2 rows or more. The walks' end strips beside his hip, the faults named, are gone (`kilt_walk_8x.png`). What it still flags, looked at: mostly tongue tips hanging below his rump between his legs, or to the floor in the crouch of the charge's stop, beside a foot. I count those as hanging from the belt and touching him along their length, but by the rule's letter (no background between a tongue and him) they are not clean, so FAIL. |
+| 3. No tongue pops in or out, jumps or changes length sharply | PASS | PASS | PASS | `tests/brute2.test.ts` (new test, every list of all three): every tongue there in every frame, its hang changing by 2.5 lengths at most from one frame to the next. At 0db5fea1: 9, 14 and 0 frames jumped. |
+| 4. Everything already won stays | PASS | PASS | PASS | `tests/brute2.test.ts`: no tongue in a leg (`into` at most 0.05); across his rump from behind (5 of 6 tongues behind, hip to hip, each 8 long or more). The clipping look on the hide: 32 places, 32 pass. |
+| Everything else pixel for pixel as 0db5fea1 | YES | YES | YES | Every frame of every list, four sides, painted with the hide's tongues left out, at 0db5fea1 and now: 736, 832 and 544 frame-sides, 0 differ. |
+
+Frames changed (the hide is in every frame): the red troll every frame of every list (736 frame-sides); the brute with the mended
+hide every frame (832); his leader every frame (544).
+
 | Rule | The kilt mend (`guardian4`, `brute4k`, `chief4k`) | How checked |
 | --- | --- | --- |
 | Clean bodies: no leg through the kilt, every frame of every side | PASS | Measured every frame of every list (`tests/brute2.test.ts`): every tongue clear of each thigh and shin (`into` at most 0.05). |
@@ -224,6 +253,10 @@ Through the wind-up the club's head is out in the open beside him in every side,
 | Toppled (his death) | PASS | Looked at (`sheet_die.png`): lying, the tongues lie on his back and thighs with him. |
 
 ## What ran, and what it printed
+
+- After the hide's end tongues mended (19 Dec): `tests/brute2.test.ts` 146 of 146 (with the new test, no tongue pops or jumps);
+  rebaked `guardian4` 716 frames, `brute4k` 820, `chief4k` 364, every list as long; `--only=guardian2` 10 checks, 0 wrong;
+  `tools/kilt_screen.ts` and `tools/kilt_apart.ts` as in the table above.
 
 - After the club onto his shoulder head first (this commit): `tests/brute2.test.ts` 126 of 126 (his hand turns at most 60 degrees a frame); `--only=guardian2` 10 checks, 0 wrong, on floor 7, both halves; `tools/guardian_face.ts` 0 frame-sides; rebaked `guardian4` 716 frames; against the a3b81a0e bake, frame by frame on its pixels, only the swing's frames 28 to 34 differ, on all four sides (28 of 736); every other frame of every list is the same pixel for pixel.
 - After the coil out to his right, the face rule, the club's fall and its dust: `tests/brute2.test.ts` 126 of 126; `--only=guardian2` 10 checks, 0 wrong, on floor 7, both halves.
@@ -259,6 +292,9 @@ Through the wind-up the club's head is out in the open beside him in every side,
 
 ## What I am NOT sure of
 
+- The hide: the tongue tips the picture measure still flags, hanging below his rump between his legs or to the floor beside a foot
+  in a crouch. I judge them hanging from him; a stricter eye may call them apart.
+
 - His colour: a deeper, darker red than the old drawing's pink-red.
 - In the film the hero is moved by the check, not walked: his places jump.
 
@@ -270,5 +306,7 @@ Through the wind-up the club's head is out in the open beside him in every side,
   - `hands_8x.png`: his fists at 8x, six moments, four sides, right then left;
   - `film_game.gif`: the game at 1266x585, floor 7, the switch on; `film_moves_big.gif`: his moves alone, four sides, 3x;
   - `clipping_8x.png`: the clipping look;
-  - `kilt_before_after.png`: the three trolls from behind, before and mended, 4x.
+  - `kilt_before_after.png`: the three trolls from behind, the hide as at 0db5fea1 and mended now, 4x;
+  - `kilt_walk_8x.png`: the red troll's and his leader's hips in every walk frame from behind, both turns, at the game's size, 2x
+    and 8x.
 - Made by `make_pictures.py` and `tools/guardian_hands.ts`.

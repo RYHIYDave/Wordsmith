@@ -678,7 +678,7 @@ export const GD_SWING: BrClip = {
     // (the club's head falls back over his shoulder first, the fist out at his side at his chest; only then the fist comes in)
     { t: 1.06, p: { handR: [14, -28, 36], club: norm([-0.95, -0.12, 0.16]) } },
     { t: 34 / 30, p: { hip: [0, 0, 0], handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headTurn: 0, headUp: 14 } },
-  ].sort((x, y) => x.t - y.t),
+  ].map((k) => k as unknown as Key).sort((x, y) => x.t - y.t),
 };
 export const GD_CLIPS: Record<string, BrClip> = {
   idle: { ...BR_IDLE, frames: 15, fps: 10, guard: true },

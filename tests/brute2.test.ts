@@ -107,6 +107,20 @@ for (const name of Object.keys(CLIPS)) {
       assert.ok(into <= 0.05, `${name} ${i}: a tongue of the hide ${into.toFixed(2)} into a leg`);
     }
   });
+  // (the dispatcher's look at 0db5fea1: no tongue pops in or out, jumps, or changes length sharply from one frame to the next)
+  test(`brute2 ${name}: the mended hide's tongues never pop in or out or jump from frame to frame`, () => {
+    let prev: Map<number, number> | null = null;
+    for (const { i, q } of frames(name)) {
+      const now = new Map(kiltTongues(q).tongues.map((g) => [g.k, g.top[2] - g.path[g.path.length - 1][2]] as [number, number]));
+      if (prev) for (const k of new Set([...prev.keys(), ...now.keys()])) {
+        const a = prev.get(k);
+        const b = now.get(k);
+        assert.ok(a !== undefined && b !== undefined, `${name} ${i}: tongue ${k} ${a === undefined ? 'popped in' : 'popped out'}`);
+        assert.ok(Math.abs(a - b) <= 2.5, `${name} ${i}: tongue ${k} hangs ${a.toFixed(1)} then ${b.toFixed(1)}`);
+      }
+      prev = now;
+    }
+  });
   // (the dispatcher's look of 18 Dec 2026 from behind: the tongues only at one hip, the rump bare. A hide round his waist goes all
   // the way round: at stand and walk, tongues hang right across his rump from hip to hip, as many as across his front, on him)
   if (/(^|\s)(idle|walk)$/.test(name)) test(`brute2 ${name}: the mended hide hangs right across his rump, hip to hip`, () => {
