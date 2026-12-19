@@ -35,13 +35,8 @@ function lowestClaw(Q: BrPose, s: 1 | -1, ankle: V3): number {
   }
   return low;
 }
-// KNOWN, NOT YET MENDED (19 Dec 2026): his charge, parked by the main chat's ruling of 19 Dec, stretches a leg in its stop and lays toes
-// under the floor in its wind-up and its run. Reported (todo), not failed, until it is taken up. (His walk, mended 19 Dec: tested.)
-const KNOWN: Record<string, { legs?: string; toes?: string }> = {
-  chargeWind: { toes: 'the charge (parked, the main chat 19 Dec): toes under the floor in its wind-up' },
-  charge: { toes: 'the charge (parked, the main chat 19 Dec): toes under the floor in its run' },
-  chargeStop: { legs: 'the charge (parked, the main chat 19 Dec): a leg longer than a leg in its stop' },
-};
+// KNOWN, NOT YET MENDED: none. (His walk, and his charge's wind-up, run and stop, mended 19 Dec 2026: tested like every other list.)
+const KNOWN: Record<string, { legs?: string; toes?: string }> = {};
 const CLIPS: [string, BrClip][] = [...Object.entries(GD_CLIPS), ['swing at strength 2', gdSwing(2)], ['swing at strength 3', gdSwing(3)]];
 
 for (const [name, c] of CLIPS) {

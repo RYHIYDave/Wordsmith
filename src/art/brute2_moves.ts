@@ -23,7 +23,7 @@
 
 import type { V3 } from './skeleton';
 import { add, cross, mul, norm, sub } from './skeleton';
-import { BR_STAND, elbowHint, CHIEF_K, GUARD_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, trunkOf } from './brute2_sculpt';
+import { BR_STAND, elbowHint, CHIEF_K, GUARD_K, GRIP0, GRIP_ANGLE, TILE3, WRIST_COCK, WRIST_SNAP, carried, clubFrom, clubHead, clubOf, foreOf, gripOf, jointsOf, trunkOf } from './brute2_sculpt';
 import type { BrPose } from './brute2_sculpt';
 import { guardSwingKeys } from './guardian_swing_keys';
 
@@ -170,6 +170,9 @@ export interface BrClip {
   skids?: readonly (readonly [number, number])[];
   /** When its slam lands (its club's head driven into the floor), seconds in. */
   slam?: number;
+  /** A last mend of each pose as it comes out (the red troll's feet and legs: his toes kept on the floor, his legs no longer than a
+   *  leg). */
+  fix?: (q: BrPose) => BrPose;
   /** The brutes' leader's (art/brute2_sculpt.ts BrPose.chief). */
   chief?: boolean;
   /** The red troll's (art/brute2_sculpt.ts BrPose.guard). */
@@ -250,9 +253,10 @@ function held(q: BrPose): BrPose {
 }
 export function poseAt(c: BrClip, t: number): BrPose {
   const who = (q: BrPose): BrPose => (c.guard ? { ...q, guard: true } : c.chief ? { ...q, chief: true } : q);
-  if (c.fn) return held(who(c.fn(t)));
+  const fix = c.fix ?? ((q: BrPose): BrPose => q);
+  if (c.fn) return fix(held(who(c.fn(t))));
   const q = swungBy(c, t, trembled(c, keyed(c, t), t));
-  return who(shifted(q, c.carry ? c.carry(t) : 0));
+  return fix(who(shifted(q, c.carry ? c.carry(t) : 0)));
 }
 
 // =================================================================================================
@@ -725,7 +729,7 @@ function guardRun(t: number): BrPose {
   const ph = (((t / RUN_T) % 1) + 1) % 1;
   const fly = Math.abs(Math.sin(2 * Math.PI * ph));
   const wide = (f: V3, s: number): V3 => [f[0] * 1.45 + 4, f[1] + s * 3.5, f[2] * 1.4];
-  return { ...q, lean: 64, hip: [9, 0, -5 + fly * 6], headUp: 46, footR: wide(q.footR, -1), footL: wide(q.footL, 1), handL: [18 + 16 * Math.cos(2 * Math.PI * ph), 19, 6 + 10 * fly], swing: [-18, 0, fly * 3] };
+  return toesUp({ ...q, lean: 64, hip: [9, 0, -5 + fly * 6], headUp: 46, footR: wide(q.footR, -1), footL: wide(q.footL, 1), handL: [18 + 16 * Math.cos(2 * Math.PI * ph), 19, 6 + 10 * fly], swing: [-18, 0, fly * 3] });
 }
 /** HIS STOP (FORCE: “a skid with a spray of dust longer than he is, his body thrown back over his heels”): the green troll's, his feet
  *  thrust further out before him and his body flung back over them. */
@@ -740,13 +744,33 @@ function guardStop(far: number): BrClip {
  *  was, each foot that is on its toes raised and brought forward as `onToes` raises it (its toes where they would be flat, its ankle
  *  over them), whatever its own lift. */
 function guardWalk(t: number): BrPose {
-  const q = walkPose(t, GD_WALK_T, (GD_WALK_V * GD_WALK_T) / 2);
+  return toesUp(walkPose(t, GD_WALK_T, (GD_WALK_V * GD_WALK_T) / 2));
+}
+/** Each foot that is on its toes raised and brought forward as `onToes` raises it (its toes where they would stand flat, its ankle
+ *  over them), on top of whatever lift it has: so that no toe goes under the floor (his walk, and his charge's wind-up and run). */
+function toesUp(q: BrPose): BrPose {
   const lift = (a: V3, toe: number): V3 => {
     if (toe <= 0) return a;
     const o = onToes([a[0], a[1], 4], toe);
     return [o[0], a[1], o[2] + (a[2] - 4)];
   };
   return { ...q, footL: lift(q.footL, q.toeL), footR: lift(q.footR, q.toeR) };
+}
+/** HIS STOP'S LEGS (the main chat's of 19 Dec 2026: a leg drawn 34 long, where a leg is 24.5, as his feet are flung out before him):
+ *  a foot flung further than his leg reaches is set at the full stretch of his leg, straight, on the floor where it was (as far
+ *  out as a leg can fling it, no further); his hips and his skid as they were. */
+function legsReach(q: BrPose): BrPose {
+  const J = jointsOf(q);
+  const reach = (s: 1 | -1, a: V3): V3 => {
+    const h = J.leg[s].hip;
+    const far = 24.4;
+    const dy = a[1] - h[1];
+    const dz = a[2] - h[2];
+    if (Math.hypot(a[0] - h[0], dy, dz) <= far) return a;
+    const dx = Math.sqrt(Math.max(0, far * far - dy * dy - dz * dz));
+    return [h[0] + Math.sign(a[0] - h[0] || 1) * dx, a[1], a[2]];
+  };
+  return { ...q, footL: reach(1, q.footL), footR: reach(-1, q.footR) };
 }
 /** THE SWING AT THREE STRENGTHS (the attack standard 4.6): 3 is GD_SWING, the one baked (the owner's pick of 19 Dec 2026); 1 and 2
  *  the main chat's keys at those strengths, kept for the port's test and the cards (not baked): its pictures at `GD_STRENGTH.k`. The
@@ -762,7 +786,7 @@ export const GD_CLIPS: Record<string, BrClip> = {
   attack: GD_SLAM_CLIP,
   die: GD_DIE,
   swing: GD_SWING,
-  chargeWind: { ...BR_CHARGE_WIND, long: 0.9, frames: 28, holds: [[0.74, 0.9]], keys: BR_CHARGE_WIND.keys.map((k) => ({ ...k, t: k.t * 0.9 })), guard: true },
+  chargeWind: { ...BR_CHARGE_WIND, long: 0.9, frames: 28, holds: [[0.74, 0.9]], keys: BR_CHARGE_WIND.keys.map((k) => ({ ...k, t: k.t * 0.9 })), guard: true, fix: toesUp },
   charge: { long: RUN_T, frames: 6, fps: 30, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => guardRun(t), carry: (t) => (RUN_V / GUARD_K) * t, guard: true },
-  chargeStop: guardStop((1.2 * TILE3) / GUARD_K),
+  chargeStop: { ...guardStop((1.2 * TILE3) / GUARD_K), fix: (q: BrPose): BrPose => legsReach(toesUp(q)) },
 };
