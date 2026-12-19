@@ -221,7 +221,9 @@ const a = {
     H: "H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.",
     fx: `the trail along the strike: the dust kicked up at each step of his run and the speed lines off him, their widest span on the run's frames (frame ${run.frame}); the burst, his charge's: the spray of dust thrown ahead of his feet as he skids, its widest span on the stop's frames (frame ${stop.frame}); the game's answer from the check's log (check_guardian2.gd, the switch on): 'FORCE charge on the hero: held 0.1 s, kicked 5.0, knocked 20.0 game px' (act1/brute2.gd FORCE "charge": a tile)`,
     replaces: "today's charge carded the same way (live_force.json); the excepted rows left out of it, as the ruling sets them by the game's run",
+    ownerRuling: "`replaces` let go for this charge on its two rows (bodyRange 1.72 against 2.01; holdShort 4 against 3): the owner's word, 19 Dec 2026: “Yes, the charge is right (Recommended)”, asked with the numbers (84 against 87 game px on screen; 1.72 against 2.01 of his height). The card's arithmetic is not changed: it still prints the two lines; CARD.txt marks them let go by the owner's word.",
   },
+  ownerRuling: { on: ['bodyRange', 'holdShort'], word: "the owner's word, 19 Dec 2026: “Yes, the charge is right (Recommended)”, asked with the numbers" },
 };
 fs.writeFileSync('docs/art/attacks/guardian/charge/force.json', JSON.stringify(a, null, 1));
 const n = measure(a as never) as Record<string, number>;

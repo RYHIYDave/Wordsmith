@@ -57,3 +57,14 @@ eyes; side 0, game px, carried as the game carries him): chest 8.61, head 8.66, 
 
 `stop_entry.png`: the run's last frame and the stop's frames 0 to 6, from the four sides, each side on one ground line, 3 times the
 sheet's pixels; three to a row, three rows a side (at 3 times, eight frames do not go into two rows within 1500 px).
+
+## The owner's ruling, and the last mends before shipping (19 Dec 2026)
+
+- The owner, asked with the numbers (84 against 87 game px on screen; 1.72 against 2.01 of his height): “Yes, the charge is
+  right (Recommended)”. `replaces` let go for this charge on its two rows (bodyRange, holdShort): in force.json (`ownerRuling`)
+  and at the top of CARD.txt, its two lines marked LET GO BY THE OWNER'S WORD (the card's arithmetic unchanged).
+- The gather's hide (its tongue went 9.5 to 5.0 on frame 24, where his crouch brought its end to the floor) mended in the cloth: in
+  the gather only (`kiltOnFloor`, set by its `fix`), a tongue that meets the floor goes on lying along it, out from him or round to
+  either side where that lies clear, rather than ending there. His poses unchanged; of every list's frames only the gather's 23 to
+  27 change (their hide). The charge's own tests 21 of 21.
+- The game's check stands the hero on the charge's lane, and once he runs, just inside his reach: three runs, 15 of 15 each.

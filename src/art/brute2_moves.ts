@@ -826,7 +826,7 @@ export const GD_CLIPS: Record<string, BrClip> = {
   attack: GD_SLAM_CLIP,
   die: GD_DIE,
   swing: GD_SWING,
-  chargeWind: { ...GD_CHARGE_WIND, guard: true, fix: toesUp },
+  chargeWind: { ...GD_CHARGE_WIND, guard: true, fix: (q: BrPose): BrPose => ({ ...toesUp(q), kiltOnFloor: true }) },
   charge: { long: RUN_T, frames: 6, fps: 30, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => guardRun(t), carry: (t) => (RUN_V / GUARD_K) * t, guard: true },
   chargeStop: { ...guardStop((1.2 * TILE3) / GUARD_K), fix: (q: BrPose): BrPose => legsReach(toesUp(q)) },
 };

@@ -287,6 +287,24 @@ func _fight(m, dir: String, tag: String) -> Dictionary:
 			var at2 := _lane_spot(m)
 			if not at2.is_empty():
 				h.world = at2["spot"]
+		# (his charge set off down its lane: the hero stood ON it, where the run reaches him, until it has struck; the main chat's of 19
+		# Dec 2026: a first run missed twice, the hero beside the lane where he happened to stand. The game is not touched: only where
+		# the check stands its hero)
+		if plan == 5 and thrown.is_empty():
+			var ch = m.get("_charge")
+			if ch is Dictionary and not (ch as Dictionary).is_empty() and not bool(ch.get("hit", false)):
+				var a0: Vector2 = ch["a"]
+				var b0: Vector2 = ch["b"]
+				var ab := b0 - a0
+				if ab.length() > 0.01:
+					var u := clampf((h.world - a0).dot(ab) / ab.length_squared(), 0.0, 1.0)
+					h.world = a0 + ab * u
+					# (once he runs: the hero just inside his reach along his run (monster.gd: struck within r + HERO_R + 0.15), so that a
+					# run cut short, by a step the floor refuses or its time, still strikes; the second of today's misses was so)
+					if m.state == "charge":
+						var f := ab / ab.length()
+						if (h.world - m.world).dot(f) > float(m.r) + 0.3:
+							h.world = m.world + f * (float(m.r) + 0.3)
 		# (cut down: struck till he falls; if the hero's blows have not felled him in two seconds, felled where he stands)
 		if plan == 6 and not killed:
 			h.auto_attack = true

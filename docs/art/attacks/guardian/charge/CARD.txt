@@ -1,3 +1,4 @@
+THE OWNER'S RULING ON `replaces` (the owner's word, 19 Dec 2026: “Yes, the charge is right (Recommended)”, asked with the numbers): let go for this charge on its two rows, bodyRange, holdShort. The tool's arithmetic is not changed: it prints them below as it finds them, marked LET GO BY THE OWNER'S WORD.
 
 THE FORCE CARD: the Guardian (the red troll, redrawn), his charge
 class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 49; the struck one 31; read in the view: facing you, turned right (his painted side 0, yaw 45)
@@ -33,11 +34,11 @@ EXCEPTIONS (each must have been agreed by the main chat BEFORE anything was draw
   PASS                  5  >= 5     the screen's kick [game]
   PASS                 20  >= 12    the struck one thrown, game px [game]
   PASS                yes  yes      the struck one flashes [standard]
-  FAIL            SMALLER THAN THE ATTACK IT REPLACES: bodyRange: 1.72, it was 2.01
-  FAIL            SMALLER THAN THE ATTACK IT REPLACES: holdShort: 4, it was 3
+  LET GO BY THE OWNER'S WORD, FAIL SMALLER THAN THE ATTACK IT REPLACES: bodyRange: 1.72, it was 2.01
+  LET GO BY THE OWNER'S WORD, FAIL SMALLER THAN THE ATTACK IT REPLACES: holdShort: 4, it was 3
 FORCE CARD: the Guardian (the red troll, redrawn), his charge: BOSS: FAIL (21 of 23); the body alone: FAIL; at the line: 0; exceptions: 4
 
 FORCE CARDS: 0 of 1 pass
-
+WITH THE OWNER'S RULING: the two `replaces` lines let go; every other row PASS, 4 excepted by the main chat's ruling.
 IN GAME PX, for the owner's ruling (the main chat's of 19 Dec 2026): the body's travel 84.19 game px, today's 86.56 (in body heights 1.72 against 2.01: the redrawn is 49 tall, today's 43); the gather's path 37.55 game px, today's 18.94 (in body heights 0.77 against 0.44, the bar 0.575)
 the redrawn, the nearest (2.5 tiles), beside it, not failed: strikePath 1.13, bodyRange 1.19, strikeFrames 6

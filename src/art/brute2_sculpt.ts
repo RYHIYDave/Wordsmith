@@ -168,6 +168,11 @@ export interface BrPose {
   /** HIS HIDE ROUND HIS LOINS MENDED (the clip sweep of 15 Dec 2026, rows 3 and 4: from behind a rigid block out from one hip, his
    *  legs through it): tongues of hide all round his waist, lying on him, kept off his legs. Always so for the red troll. */
   kilt2?: boolean;
+  /** HIS HIDE LAID ALONG THE FLOOR (the main chat's mend of 19 Dec 2026, his charge's gather only: crouched so low that a tongue's
+   *  end met the floor, it ended there, and in a frame it went from 9.5 long to 5.0): a tongue that meets the floor goes on lying
+   *  along it, out from him or round to either side, wherever it lies clear of him, as cloth does, rather than end there. The cloth
+   *  only: nothing of his body changes. */
+  kiltOnFloor?: boolean;
   /** HIM TOPPLED (his death): pitched forward this many degrees about the floor under his toes (`fallAt` forward of his floor point). */
   fall?: number;
   fallAt?: number;
@@ -1247,10 +1252,17 @@ export function kiltTongues(Q: BrPose, segs = segsOf(Q), J = jointsOf(Q), skinD:
       // ending there at once)
       let onFloor = false;
       if (ok && Q.guard && !Q.fall && q[2] < 1.4) {
-        const q2: V3 = [q[0] + out[0] * 0.9, q[1] + out[1] * 0.9, 1.4];
-        if (field(q2) <= 0) {
-          q = q2;
-          onFloor = true;
+        // (out from him; and, laid along the floor, round to either side of that where out is not clear)
+        for (const turn of Q.kiltOnFloor ? [0, 45, -45, 90, -90] : [0]) {
+          const c0 = Math.cos(turn * D);
+          const s0 = Math.sin(turn * D);
+          const w: V3 = [out[0] * c0 - out[1] * s0, out[0] * s0 + out[1] * c0, 0];
+          const q2: V3 = [q[0] + w[0] * 0.9, q[1] + w[1] * 0.9, 1.4];
+          if (field(q2) <= 0) {
+            q = q2;
+            onFloor = true;
+            break;
+          }
         }
       }
       if (!ok || offTop > 18 || (q[2] < 1.4 && !Q.fall)) {
