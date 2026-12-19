@@ -10,7 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';
-import { BR_LISTS, BR_SIDES, CH_LISTS, brSprite } from '../src/art/brute2_art';
+import { BR_LISTS, BR_SIDES, CH_LISTS, GD_LISTS, brSprite } from '../src/art/brute2_art';
+import { KILT_MEND } from '../src/art/brute2_sculpt';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
@@ -20,8 +21,13 @@ import { encodePng } from './png.mjs';
 const dir = path.resolve(process.argv[2] ?? 'godot/assets/monsters');
 // (CHIEF=1: the brutes' pack leader, figure `chieftain`, redrawn from the same troll: chief4; act1/brute2.gd LEADER_REDRAW)
 const CHIEF = process.env.CHIEF === '1';
-const name = CHIEF ? 'chief4' : 'brute4';
-const LISTS = CHIEF ? CH_LISTS : BR_LISTS;
+// (GUARD=1: the red troll, figure `guardian`, redrawn from the same troll: guardian4; act1/brute2.gd GUARDIAN_REDRAW. KILT=1: the
+// green troll or his leader with his loin-hide mended: brute4k, chief4k; act1/brute2.gd KILT_MEND)
+const GUARD = process.env.GUARD === '1';
+KILT_MEND.on = process.env.KILT === '1';
+const name = GUARD ? 'guardian4' : (CHIEF ? 'chief4' : 'brute4') + (KILT_MEND.on ? 'k' : '');
+const LISTS = GUARD ? GD_LISTS : CHIEF ? CH_LISTS : BR_LISTS;
+const WHO = GUARD ? 'guard' : CHIEF;
 const SHEET = 2048;
 const t0 = Date.now();
 const parts: Record<string, unknown>[] = [];
@@ -66,7 +72,7 @@ const hashOf = (d: Uint8ClampedArray, other: string): string => {
 };
 /** A frame laid on the sheet (the same picture twice laid once), its index. */
 const take = (which: string, i: number, v: number): number => {
-  const s = brSprite(which, i, v, CHIEF);
+  const s = brSprite(which, i, v, WHO);
   const img = s.img as unknown as Px;
   const { img: _img, ...rest } = s;
   const pj = JSON.stringify(rest);

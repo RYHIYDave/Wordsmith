@@ -1,0 +1,2 @@
+{"hold": 0.1, "kick": 5, "thrown": 12, "flash": true,
+ "from": "godot/scripts/check_guardian2.gd, its log with the switch on (GUARDIAN_REDRAW): 'FORCE slam on the hero: held 0.1 s, kicked 5.0, knocked 12.0 game px, went 12.0'; the code: act1/brute2.gd FORCE \"slam\", landed() (called from perils.gd as the slam's warning lands); the flash: hero.gd hurt_by"}

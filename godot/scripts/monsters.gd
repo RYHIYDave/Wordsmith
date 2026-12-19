@@ -48,7 +48,13 @@ const FLOW_EVERY := 0.25
 const ARROW_R := 0.2
 const HERO_R := 0.3
 
-var map: FloorMap
+var map: FloorMap:
+	set(v):
+		map = v
+		# (FAST_DOORS: a floor laid, or its map set again: the doors found for the last one thrown away)
+		_shut_of = null
+		_shut_rooms = null
+		_shut_list = []
 var sfx: Sfx
 var hero  # hero.gd
 var stands: Node2D
@@ -945,6 +951,38 @@ func shut_in(m) -> bool:
 		return true
 	if map == null or map.doors.is_empty() or hero == null:
 		return false
+	# (FAST_DOORS: the same doors asked in the same order, each one's room found once for the floor, not for every call; with
+	# SHUT_SAME on, for its check, both ways each time, the switch's own answered and any difference counted)
+	if shut_same:
+		var fast := _shut_fast(m)
+		var slow := _shut_slow(m)
+		shut_same_calls += 1
+		if fast != slow:
+			shut_same_diff += 1
+		if slow:
+			shut_same_yes += 1
+		return fast if fast_doors() else slow
+	return _shut_fast(m) if fast_doors() else _shut_slow(m)
+
+
+## (SHUT_SAME, for --only=shutsame: every ask of shut_in answered both ways, counted)
+static var shut_same := false
+static var shut_same_calls := 0
+static var shut_same_diff := 0
+static var shut_same_yes := 0
+
+
+func _shut_fast(m) -> bool:
+	for e in _shut_doors():
+		if int(e[0]["want"]) != 0:
+			continue
+		var fr: Dictionary = e[1]
+		if FloorMap.in_room(fr, m.world) and not FloorMap.in_room(fr, hero.world):
+			return true
+	return false
+
+
+func _shut_slow(m) -> bool:
 	for d in map.doors:
 		# (a door that is shut; THE MIX: a lever's gate that is down; a sealed door. Not the boss's gate, nor a locking room's:
 		# when those are down the hero is inside)
@@ -954,6 +992,52 @@ func shut_in(m) -> bool:
 		if FloorMap.in_room(r, m.world) and not FloorMap.in_room(r, hero.world):
 			return true
 	return false
+
+
+## FAST_DOORS (the launch audit: floor 5's frames the slowest of all, 3.3 times the town's). Whether a monster is shut in
+## (shut_in) is asked for every monster many times a frame (by the words' rules on him, melds52_rules.gd and last_words.gd, each
+## asking it of every monster), and each time it went through the floor's doors and, for each shut one, through every room of the
+## floor to find that door's room: on floor 5 (14 doors, 22 rooms, 278 monsters) about 1300 asks a frame at near 30 microseconds
+## each, near forty milliseconds of a frame of eighty; floor 4 the same; a floor with no doors nothing. With it on, the doors of the
+## three kinds that shut one in are found once for the floor, each with its room, and each ask goes through those only: the same
+## answer every time (1.38 million asks on floors 1 to 5 answered both ways: none differed), about seven milliseconds a frame.
+## Nothing is drawn by it. ON (the main chat's ruling, 19 Dec 2026: it draws nothing and its answers were proven the same call for
+## call; the game's frames are not the same from run to run, so the drawing could not be compared dot for dot). The doors found
+## are thrown away whenever the map is set (a floor laid: main.gd makes the floor's monsters and sets it). `--fastdoors=0` for the
+## old way, to compare; `--only=shutsame` (check_floor_cost.gd) answers every ask both ways across floors 3, 4, 5 and 16.
+const FAST_DOORS := true
+static var _fast_arg := -1
+
+
+static func fast_doors() -> bool:
+	if _fast_arg < 0:
+		_fast_arg = 2
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--fastdoors="):
+				_fast_arg = int(a.substr(12))
+	return FAST_DOORS if _fast_arg == 2 else _fast_arg == 1
+
+
+## (FAST_DOORS: the floor's doors of the kinds that shut one in, in their order, each with its room, [door, room]; found again
+## whenever the floor's list of doors or of rooms is another, or has changed its length)
+var _shut_list: Array = []
+var _shut_of = null
+var _shut_rooms = null
+var _shut_n := -1
+var _shut_rn := -1
+
+
+func _shut_doors() -> Array:
+	if not is_same(_shut_of, map.doors) or not is_same(_shut_rooms, map.rooms) or _shut_n != map.doors.size() or _shut_rn != map.rooms.size():
+		_shut_of = map.doors
+		_shut_rooms = map.rooms
+		_shut_n = map.doors.size()
+		_shut_rn = map.rooms.size()
+		_shut_list = []
+		for d in map.doors:
+			if d["kind"] in ["door", "gate", "worddoor"]:
+				_shut_list.append([d, map.room(int(d["room"]))])
+	return _shut_list
 
 
 ## The way down a flow field from where a body stands (nav.ts flowDir): toward the middle of the neighbouring tile that gives

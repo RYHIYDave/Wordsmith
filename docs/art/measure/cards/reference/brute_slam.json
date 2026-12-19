@@ -1,0 +1,28 @@
+{
+  "move": "the troll brute's slam, the end of his rampage (art/brute2_moves.ts BR_RAMPAGE from 1.4 s), the live one, measured for the calibration",
+  "class": "MONSTER",
+  "made": "mend",
+  "replaces": {},
+  "view": "facing you, turned right (his side 0, `front`: art/brute2_art.ts BR_SIDES, four sides)",
+  "points": "from the sculpt: tools/force_points2.ts",
+  "H": 41,
+  "struckH": 38,
+  "gameHitFrame": 71,
+  "beats": {"start": 42, "contact": 71, "end": 93},
+  "endsOn": "buried",
+  "weapon": [[-14.04, -27.68], [-14.13, -28.55], [-14.25, -30.47], [-14.23, -32.61], [-14.05, -34.27], [-13.95, -34.78], [-13.79, -34.92], [-13.48, -35.2], [-13.1, -35.57], [-12.72, -35.98], [-12.5, -36.39], [-12.54, -36.72], [-12.69, -36.93], [-12.33, -37.61], [-12.9, -37.13], [-12.37, -37.75], [-12.87, -37.03], [3.45, -23.45], [21.33, -9.94], [26.79, -6.71], [27.18, -9.35], [27.18, -10.53], [27.59, -10.62], [30.48, -11.26], [32.57, -12.48], [33.2, -12.61], [34.73, -12.73], [35, -13.21], [36.64, -14.46], [36.03, -21.31], [31.35, -26.28], [31.47, -26.05], [31.45, -26.22], [31.34, -26.94], [36.02, -8.41], [19.95, -0.32], [-2.57, 10.23], [-13.11, 7.4], [-14.3, 7.07], [1.35, -5.06], [9.83, -16.37], [17.1, -17.82], [25.76, -23.21], [25.75, -26.76], [21.13, -36.74], [13.06, -43.06], [11.04, -43.75], [11.04, -43.81], [11.04, -43.9], [11.04, -43.97], [11.04, -43.99], [11.07, -43.68], [11.11, -43.07], [11.18, -42.44], [11.24, -42.15], [10.58, -41.74], [9.34, -40.77], [8.43, -39.75], [7.84, -39.22], [8.65, -39.22], [7.77, -39.36], [7.96, -39.33], [8.47, -39.15], [11.75, -43.21], [16.41, -47.53], [18.06, -47.79], [23.45, -44.44], [31.4, -38.3], [37.86, -32.38], [45.59, -24.23], [57.49, 1.92], [51.81, 27.99], [51.63, 28.75], [51.54, 29.13], [51.5, 29.27], [51.5, 29.29], [51.88, 28.4], [52.7, 26], [53.44, 22.47], [53.62, 17.14], [52.67, 11.67], [51.64, 8.32], [51.19, 7.13], [48.54, 1.69], [43.28, -6.83], [36.91, -14.59], [29.61, -19.35], [24.2, -20.96], [23.03, -21.02], [21.4, -20.06], [19.15, -18.32], [17.78, -15.79], [17.72, -13.01], [17.96, -11.68]],
+  "chest": [[1.4, -19.06], [1.32, -19.08], [1.12, -19.12], [0.9, -19.18], [0.74, -19.23], [0.69, -19.25], [0.67, -19.2], [0.65, -19.1], [0.63, -18.97], [0.62, -18.82], [0.62, -18.68], [0.64, -18.55], [0.65, -18.47], [0.66, -18.83], [0.49, -18.57], [1.03, -18.34], [0.62, -18.12], [1.77, -17.1], [3.43, -16.3], [4.54, -16.21], [5.03, -16.18], [5.17, -16.18], [5.27, -16.2], [5.94, -16.41], [6.57, -16.6], [6.95, -16.32], [8.13, -15.31], [9.26, -14.33], [9.35, -14.13], [8.14, -14.26], [7.39, -14.54], [7.26, -14.26], [7.21, -14.15], [6.82, -14.1], [8.6, -13.26], [9.39, -12.09], [8.92, -11.48], [8.72, -11.26], [8.68, -11.23], [8.97, -11.63], [9.22, -11.96], [10.4, -12.76], [11.45, -13.51], [11.87, -13.46], [12.96, -12.99], [13.9, -12.41], [14.09, -12.27], [14.05, -12.35], [13.99, -12.47], [13.94, -12.57], [13.93, -12.59], [14.16, -12.14], [14.57, -11.31], [14.95, -10.47], [15.13, -10.08], [15.26, -9.61], [15.54, -8.58], [15.81, -7.56], [15.76, -7.15], [15.91, -7.21], [15.65, -6.77], [15.93, -6.83], [16.3, -6.82], [17.97, -10.61], [20.03, -15.19], [20.69, -15.81], [22.51, -14.47], [25.04, -12.58], [27.1, -11.02], [28.56, -8.77], [31.6, -2.52], [34.58, 3.89], [34.64, 4.43], [34.66, 4.7], [34.67, 4.81], [34.67, 4.82], [34.62, 4.51], [34.47, 3.71], [34.26, 2.65], [34.03, 1.54], [33.82, 0.6], [33.69, 0], [33.66, -0.14], [33.62, -0.45], [33.55, -0.97], [33.46, -1.57], [33.39, -2.12], [33.34, -2.48], [33.33, -2.55], [33.33, -2.63], [33.33, -2.75], [33.33, -2.89], [33.33, -3], [33.33, -3.04]],
+  "target": [25.6, 12.8],
+  "notes": {
+    "start": "frame 42: the game begins the slam at 1.4 s, `raise` (godot/scripts/monster_moves.gd RAMPAGE, line 112: \"as his club goes up over his head (raise) the ring is marked\"); before it, frames 0 to 38 are the two club swings (hits at 0.6 and 1.167 s) and their follow-throughs, 39 to 41 the club swung up out of the second",
+    "gameHitFrame": "godot/scripts/monster_moves.gd:38, rampage windup 71 / 30 s (the slam is the move's wind-up's end), frame 71",
+    "target": "a hero 38 game px tall standing 1.6 tiles dead ahead (the film's place, film_measure.gd _brute), the point of his upright middle nearest the club's head at the hit; the brute's leap carries him 1.1 tiles of the way, so the club lands past where the hero stood",
+    "weapon": "the club's head, its middle (art/brute2_sculpt.ts clubHead)",
+    "chest": "the middle of his chest on his spine, half way from his waist to his neck (brute2_sculpt.ts segsOf chest [0, 0, 40])",
+    "carry": "the game carries him on as the rampage goes (monster_moves.gd RAMPAGE_CARRIED, his art's rampageCarry): every point is where it is on the floor, from where he stood at frame 0",
+    "beats": "as tools/force_points.ts: top, the frame the strike sets off from; followEnd, the last frame the head is still where it landed (buried) or before it comes to rest or turns back",
+    "H": "his standing list (idle) frame 0 as painted, its lowest pixel to its highest (his head: he wears nothing on it; his club lies on the floor)",
+    "furthest": "the frame before CONTACT at which the weapon is furthest from the target (the standard's words for TOP, read literally): 65"
+  },
+  "exceptions": {"strikeFrames": "a leap that hits: its strike is as long as the leap (ATTACK_STANDARD.md section 10); measured for reference, 19 Dec 2026", "contactReach": "the film's hero stands 1.6 tiles off and the leap carries him 2.0: the film's set-up, not the blow"}
+}

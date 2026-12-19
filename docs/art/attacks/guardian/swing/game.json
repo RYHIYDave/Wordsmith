@@ -1,0 +1,3 @@
+{"hold": 0.1, "kick": 5, "thrown": 12, "flash": true,
+ "from": "godot/scripts/check_guardian2.gd, its log with the switch on (GUARDIAN_REDRAW): 'FORCE swing on the hero: held 0.1 s, kicked 5.0, knocked 12.0 game px, went 10.9' (as far as the floor let him); and 'FORCE swing at strength 2/3, from the game: ... knocked 14.4 / 17.4 game px'; the code: act1/brute2.gd FORCE, SWING_THROW, landed(); the flash: hero.gd hurt_by",
+ "strengths": {"2": {"hold": 0.1, "kick": 5, "thrown": 14.4, "flash": true}, "3": {"hold": 0.1, "kick": 5, "thrown": 17.4, "flash": true}}}

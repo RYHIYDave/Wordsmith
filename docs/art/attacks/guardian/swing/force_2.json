@@ -1,0 +1,333 @@
+{
+ "move": "the Guardian (the red troll, redrawn), his swing, strength 2",
+ "class": "BOSS",
+ "made": "redrawn",
+ "view": "facing you, turned right (his painted side 0, yaw 45)",
+ "points": "from the sculpt: tools/guardian_force_points.ts",
+ "H": 49,
+ "struckH": 31,
+ "gameHitFrame": 18,
+ "beats": {
+  "start": 0,
+  "contact": 18,
+  "end": 34
+ },
+ "endsOn": "through",
+ "weapon": [
+  [
+   -18.67,
+   -36.81
+  ],
+  [
+   -21.65,
+   -35.89
+  ],
+  [
+   -27.02,
+   -30.01
+  ],
+  [
+   -32.93,
+   -7.7
+  ],
+  [
+   -28.72,
+   8.97
+  ],
+  [
+   -43.21,
+   -3.2
+  ],
+  [
+   -52.6,
+   -18.97
+  ],
+  [
+   -54.43,
+   -35.96
+  ],
+  [
+   -50.56,
+   -48.99
+  ],
+  [
+   -50.65,
+   -48.8
+  ],
+  [
+   -50.37,
+   -49.69
+  ],
+  [
+   -51.31,
+   -49.69
+  ],
+  [
+   -51.74,
+   -50.24
+  ],
+  [
+   -51.34,
+   -50.6
+  ],
+  [
+   -52.24,
+   -49.8
+  ],
+  [
+   -51.52,
+   -50.28
+  ],
+  [
+   -52.46,
+   -50.39
+  ],
+  [
+   -32.23,
+   -3.31
+  ],
+  [
+   37.13,
+   3.6
+  ],
+  [
+   49.35,
+   -7.92
+  ],
+  [
+   48.67,
+   -16.44
+  ],
+  [
+   43.36,
+   -18.57
+  ],
+  [
+   40.63,
+   -18.36
+  ],
+  [
+   39.33,
+   -19.16
+  ],
+  [
+   39.79,
+   -18.32
+  ],
+  [
+   43.99,
+   -13.92
+  ],
+  [
+   46.78,
+   -4.8
+  ],
+  [
+   41.34,
+   5.41
+  ],
+  [
+   30.01,
+   8.64
+  ],
+  [
+   14.85,
+   4.17
+  ],
+  [
+   -1.37,
+   -5.84
+  ],
+  [
+   -12.95,
+   -17.79
+  ],
+  [
+   -19.26,
+   -27.66
+  ],
+  [
+   -22.04,
+   -33.09
+  ],
+  [
+   -18.67,
+   -36.81
+  ]
+ ],
+ "chest": [
+  [
+   1.87,
+   -25.35
+  ],
+  [
+   1.93,
+   -24.54
+  ],
+  [
+   1.96,
+   -23.73
+  ],
+  [
+   0.91,
+   -23.36
+  ],
+  [
+   -0.18,
+   -22.99
+  ],
+  [
+   -2.06,
+   -24.69
+  ],
+  [
+   -3.76,
+   -26.41
+  ],
+  [
+   -5.21,
+   -28.05
+  ],
+  [
+   -6.21,
+   -29.29
+  ],
+  [
+   -5.88,
+   -28.95
+  ],
+  [
+   -6.32,
+   -29.51
+  ],
+  [
+   -6.69,
+   -29.23
+  ],
+  [
+   -6.68,
+   -30.21
+  ],
+  [
+   -6.68,
+   -30.34
+  ],
+  [
+   -6.94,
+   -30.19
+  ],
+  [
+   -6.19,
+   -30.07
+  ],
+  [
+   -7.11,
+   -30.37
+  ],
+  [
+   0.04,
+   -21.67
+  ],
+  [
+   5.38,
+   -17.74
+  ],
+  [
+   6.21,
+   -18.11
+  ],
+  [
+   6.7,
+   -18.56
+  ],
+  [
+   6.85,
+   -19.05
+  ],
+  [
+   6.87,
+   -19.39
+  ],
+  [
+   6.74,
+   -19.51
+  ],
+  [
+   6.33,
+   -19.56
+  ],
+  [
+   6.04,
+   -19.47
+  ],
+  [
+   5.76,
+   -19.45
+  ],
+  [
+   5.39,
+   -19.77
+  ],
+  [
+   4.9,
+   -20.35
+  ],
+  [
+   4.31,
+   -21.1
+  ],
+  [
+   3.66,
+   -22.04
+  ],
+  [
+   3.04,
+   -23.06
+  ],
+  [
+   2.54,
+   -24.02
+  ],
+  [
+   2.15,
+   -24.82
+  ],
+  [
+   1.87,
+   -25.35
+  ]
+ ],
+ "target": [
+  31.14,
+  3.6
+ ],
+ "replaces": {
+  "windupPath": 1.4,
+  "strikePath": 0.85,
+  "strikePeak": 0.85,
+  "bodyRange": 0.15,
+  "buried": 0,
+  "holdShort": 3,
+  "afterCalm": 0.95,
+  "smear": 0,
+  "burst": 0,
+  "hold": 0,
+  "kick": 5,
+  "thrownPx": 0
+ },
+ "fx": {
+  "smear": 160.91,
+  "burst": 112.54,
+  "hold": 0.1,
+  "kick": 5,
+  "thrown": 14.4,
+  "flash": true
+ },
+ "notes": {
+  "fx": "smear on frame 18, burst on frame 22; the game's: godot/scripts/check_guardian2.gd, its log with the switch on (GUARDIAN_REDRAW): 'FORCE swing on the hero: held 0.1 s, kicked 5.0, knocked 12.0 game px, went 10.9' (as far as the floor let him); and 'FORCE swing at strength 2/3, from the game: ... knocked 14.4 / 17.4 game px'; the code: act1/brute2.gd FORCE, SWING_THROW, landed(); the flash: hero.gd hurt_by",
+  "H": "H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.",
+  "target": "a hero 31 game px tall dead ahead at the club's reach at the hit",
+  "replaces": "the live swing's numbers (live_force.json, --numbers): its sizes, holdShort and afterCalm. Left out by the main chat's rulings 1 and 2 of 19 Dec 2026 (main_chat/README.md): the strike's frame count, the reach, and the carry after the hit (followPath: the live swing's 1.19 is one strike-speed step after a hit frame laid in the middle of its arc; this swing lands at the end of its strike and is calm after)",
+  "carry": "the tool's count of the carry (followPath) runs on into the walk back on this swing (the main chat's fact 8); the true carry, to its slowest frame (24): 0.74 of his height (the bar 0.59)"
+ }
+}

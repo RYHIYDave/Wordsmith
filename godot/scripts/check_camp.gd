@@ -48,16 +48,24 @@ func run(main, hero, dir: String) -> void:
 	await M._wait(1.3)
 	# (his fight is the Colossus's own check's, --only=boss --floor=10; here the Fen's boss fallen, its way on wakes: ways.gd _open)
 	var boss = M._d_boss()
+	# (his town as he fights the Fen's boss: taken before it falls, for the game makes floor 11 his, and so the camp his town, the
+	# moment the boss is dead, not only once the way on is walked into: ways.gd _next_is_his, his words of 4 Dec 2026)
+	var before: String = M.home_place()
 	for m in M._monsters.list:
 		if is_instance_valid(m) and m.boss:
 			m.dead = true
 	await M._w_until(func(): return M.ways != null and M.ways.state == "open", 10.0)
 	var takes: Array = M.ways.onward_tiles("takes") if M.ways != null else []
-	var before: String = M.home_place()
 	if not takes.is_empty():
 		var i0: int = takes[takes.size() / 2]
 		h.world = Vector2(i0 % M.map.w + 0.5, i0 / M.map.w + 0.5)
 	await M._w_until(func(): return M.place != "floor10" and not M._going, 4.0)
+	# (THE GATE DROPS BEHIND HIM, his first time in (city_gate.gd MOMENT 1, CITY_MOMENTS_GATE, on at his yes of 5 Dec 2026): set down
+	# at the arch's mouth, he is walked in to WALK_TO, his hands off him, before it falls; off, he stands at the mouth, the
+	# layout's start)
+	var CG := preload("res://scripts/city_gate.gd")
+	var walked_in: bool = CG.CITY_MOMENTS_GATE
+	await M._w_until(func(): return not walked_in or (h.world.x >= CG.WALK_TO and h.auto_dir == Vector2.ZERO), 4.0)
 	await M._wait(1.2)
 	_line(before == "town" and M.place == "camp" and M.way_depth >= 11,
 		"the Fen's boss fallen (%s), its way on open and taken: his town was %s, now %s (way depth %d)" % [boss.title if boss != null else "-", before, M.place, M.way_depth])
@@ -65,8 +73,10 @@ func run(main, hero, dir: String) -> void:
 	var bk: Vector2i = look.blocks_in() if look != null and look.has_method("blocks_in") else Vector2i(-1, -1)
 	var blocks: int = bk.x
 	await M._snap(dir + "/c01_in_through_the_gate.png")
-	_line(M.place == "camp" and M.home_place() == "camp" and h.world.distance_to(Vector2(13.6, 22.5)) < 0.05 and look != null and blocks > 0,
-		"in from the Fen: the camp (%s), his town now; at the gate's mouth (%.1f, %.1f); its look the game's, %d of its ground's %d blocks loaded near him" % [M.place, h.world.x, h.world.y, blocks, bk.y])
+	var stood: bool = (h.world.x >= CG.WALK_TO and h.world.x < CG.WALK_TO + 0.25 and absf(h.world.y - 22.5) < 0.05 and loot.gate_dropped) if walked_in \
+		else h.world.distance_to(Vector2(13.6, 22.5)) < 0.05
+	_line(M.place == "camp" and M.home_place() == "camp" and stood and look != null and blocks > 0,
+		"in from the Fen: the camp (%s), his town now; %s (%.2f, %.2f); its look the game's, %d of its ground's %d blocks loaded near him" % [M.place, "walked in from the gate's mouth to %.1f, the gate dropped behind him (%s)" % [CG.WALK_TO, loot.gate_dropped] if walked_in else "at the gate's mouth", h.world.x, h.world.y, blocks, bk.y])
 	# --- its services
 	var at := {}
 	for s in M.town.data["stations"]:
@@ -127,12 +137,15 @@ func run(main, hero, dir: String) -> void:
 		h.world = wy.at
 		await M._wait(0.5)
 	var wp: String = M.prompt()[0]
-	_line(wy != null and wy.awake and wp == "E: Waypoint: to dungeon 11", "its waypoint, awake: '%s' (on into the city, floor 11)" % wp)
+	# (the line names floor 11 as its card does, phone_words.gd A PLACE BY ITS OWN NAME, on since 15 Dec 2026)
+	var wp_want: String = preload("res://scripts/phone_words.gd").f("E: Waypoint: to dungeon %d", [11])
+	_line(wy != null and wy.awake and wy.target() == 11 and wp == wp_want, "its waypoint, awake: '%s' (on into the city, floor 11: '%s')" % [wp, wp_want])
 	# --- its way on into the city
 	var o = M.town.data.get("onward")
 	h.world = Vector2(o["x"], o["y"]) if o != null else h.world
 	await M._wait(0.5)
 	await M._snap(dir + "/c06_the_way_on.png")
-	await M._w_until(func(): return M.place == "floor11" and not M._going, 4.0)
+	# (the way on taken after a pause of its own, its going begun about 3.6 s after he is set on it: 8 s to be down it)
+	await M._w_until(func(): return M.place == "floor11" and not M._going, 8.0)
 	_line(M.place == "floor11", "its way on into the city, the barricaded street (%.1f, %.1f): down it, into %s" % [o["x"] if o != null else 0.0, o["y"] if o != null else 0.0, M.place_title()])
 	print("CAMP: %d steps of the camp inside Vellum's gate, %d as the game's%s" % [n, n - bad.size(), "" if bad.is_empty() else "; NOT: " + str(bad)])
