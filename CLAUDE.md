@@ -55,6 +55,24 @@ directs and playtests, and Claude writes and tests everything.
   not make a move smaller. His standing word (art rulebook, 10 Oct 2026) is that animations be “as big
   and wild and kinetic and weighty as possible”; on 18 Dec 2026 a hero's first move that had passed
   every other check reached him, and he asked: “Where’s the action?  Where’s the weight and force?”
+- AN ATTACK IS SHOWN AND MEASURED BESIDE THE BLOWS HE HAS ALREADY APPROVED. He got his point across long
+  ago: the art rulebook has had the measure since 8 Oct 2026 (Animations 2, the mage's Wave: "Just right
+  (Recommended)"; How art is made 11, the Foreman's carver's blow: “It's so good”), and until 18 Dec 2026
+  no new attack was ever put beside it: its maker wrote PASS. So, for every attack:
+  1. Its film, for the checks and for him, carries the approved blow of its kind beside it at the game's
+     own size (the films and their numbers: `docs/art/THE_MEASURE.md`, made on `rules/force-measure`).
+  2. The numbers (how far it winds up, how fast it lands, how big the burst is, how long the hit holds,
+     how far the struck figure is thrown, how far the screen kicks) are taken by a checker who did not
+     draw it. Below the measure, it never reaches him. Nobody marks their own work on force.
+  3. The film shows the hit as the game plays it (the hold, the kick, the flash, the knock-back, what
+     flies off), landing on a real target. A figure swinging at nothing is a mime and reads weak.
+  4. A figure's first move comes to him at THREE STRENGTHS in one film, the lowest already at the measure,
+     so that he picks instead of sending back; the figure's other moves are made at the strength he
+     picked. (The main chat's method, told to him 18 Dec 2026; first used on the Guardian's swing.)
+  5. When he asks for something “exciting” or “flashy”, it must beat the measure, not match it.
+  His words, 18 Dec 2026: “Do not sweep this animation stuff under the rug.  I need a fix, a way to get my
+  point across when I want something exciting and flashy without having to send these back time after
+  time after time”.
 - A HERO'S MOVES ARE HIS TO PICK. What a hero's tap, hold and swipe are is put to him first; nothing of a
   move is drawn before he has picked it. (18 Dec 2026: the Templar's first move was decided and drawn
   without asking him.)
