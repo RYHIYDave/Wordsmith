@@ -1,5 +1,41 @@
 # The Cannoneer: every rule, every film (18 Dec 2026)
 
+## The front kept, the body under it reshaped (19 Dec; the second checker's FAIL of 8b9a017ea's front)
+
+8b9a017ea's deep front armholes read, facing you and turned, as a bare bar across his chest (an arm laid across it). The
+vest is cut again exactly as at ff016aed3 (a full striped chest from armpit to armpit, two straps, a scooped neck), and the
+fault from behind is mended in the BODY under it (`sculpt_cannoneer.ts`, the heavy build only):
+- **The top of his chest slopes back to his collarbones**: the chest's barrel (its ribs, upper chest, yoke and pecs) is cut by
+  three planes sloping back, one across his breastbone and one over each upper outer corner; the vest, laid over the chest,
+  follows them. His chest is still deepest lower down, at his nipples.
+- **His shoulders lap over it**: the round of each shoulder 1.1 times as big, 1.2 higher and 2 further forward.
+- His outline: 83 tall and 62 wide facing you, 85 and 56 turned, 83 and 50 from behind: all as before (the gun figure 67, 66,
+  57 wide: as before). Pixels changed against ff016aed3: 382 / 381 facing you, 407 turned, 175 / 170 from behind.
+- Inside the vest's front, against ff016aed3: 244 px differ facing you, 236 turned (the stripes lie a little differently on
+  the reshaped chest; 57 and 53 of the vest's pixels are now skin: the neckline under his beard sits a little lower with the
+  top of his chest, and at its sides his bigger shoulders lap over the armholes). Nothing became cloth that was skin.
+- Kept: size, legs and seat, head, the square stance, both arms, the gun's hold (the bore's direction the same).
+
+Measured from behind, stripe pixels right of the middle of his near deltoid down to his elbow: **1 and 1** (were 47, and 6 at
+8b9a017ea): the top of the strap where it lies over the muscle between his neck and shoulder, beside the shoulder's round,
+one pixel. Nothing of the vest's chest shows past the shoulder.
+
+Looked at, each view and each figure alone, at the game's size and twice, before any close-up: a massive man in a striped
+tank top from all three sides. Facing you and turned: a full striped chest from armpit to armpit, two straps, both shoulders
+bare and round, no bare bar, nothing like an arm across his chest. From behind: his bare near shoulder is the top right
+corner of his trunk, one arm down the right edge of his outline, the far shoulder a bare round at the upper left.
+
+| Rule | Facing you | Turned | From behind | How |
+| --- | --- | --- | --- | --- |
+| Heroes 6, clean bodies (the clipping look at 8x) | PASS | PASS | PASS | Looked at 15 places, every edge of the vest and both shoulders; measured: skin through the vest 0, vest adrift 0, holes 0, arm into trunk or head 0 (the bigger shoulders included), gun into him 0. |
+| Heroes 7, truly turned | PASS | PASS | PASS | One body for all three views, turned for real. |
+| Movement 10 | PASS | PASS | PASS | As before (elbows 3.5 and 70.9 degrees; no limb stretched). |
+| Movement 11 | PASS | PASS | PASS | The bore 62, 70 and 135 degrees off the eye line, as before. |
+| The look | PASS | PASS | PASS | Looked at, as above. |
+| Pixels 1; Colour 3 | PASS | PASS | PASS | Alpha only 0, 110, 255; the only bright red is his cap. |
+
+The clipping look: 15 places, 15 pass. No films.
+
 ## From behind: the near shoulder the top right corner of his trunk (19 Dec; the second checker's FAIL of ff016aed3)
 
 The fault: from behind, the tank top's FRONT showed above and past his near shoulder, out to the right edge of his outline, so
