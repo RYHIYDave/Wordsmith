@@ -1,0 +1,23 @@
+
+THE FORCE CARD: the Templar's censer swing (her tap), as filmed for the owner at eb99ae8d
+class QUICK; its measure: the Warrior's tap swing; his height 58.9 game px; the struck one 35; read in the view: facing due east: her painted side at turn 45 (her facing goes to the right of the screen)
+the points: from the sculpt: tools/heroes6_templar_force.ts; made: new
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  FAIL               0.77  >= 0.85  wind-up travel: the weapon from READY to TOP, of his height [measure]
+  PASS                yes  yes      the wind-up goes away from the target, not toward it [standard]
+  FAIL                  4  <= 2     the strike: frames from TOP to CONTACT [measure]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike (the beats are honest) [standard]
+  FAIL               2.75  >= 3     the wind-up is this many times as long as the strike [standard]
+  UNDER THE NOTCH    0.94  >= 0.85  strike travel: the weapon's path from TOP to CONTACT, of his height [standard]
+  PASS               0.12  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  FAIL               0.72  >= 0.9   follow-through: the weapon's path after CONTACT, of his height [measure]
+  FAIL                 no  yes      the follow-through carries on the strike's way, not straight back [standard]
+  PASS                 15  >= 6     recovery: frames after the follow-through [standard]
+  PASS               0.07  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                  1  <= 2     held pose: the longest run of wind-up frames in which weapon and chest go nowhere (a tremble is not movement) [standard]
+  INFO               0.12           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+FORCE CARD, THE BODY ALONE: the Templar's censer swing (her tap), as filmed for the owner at eb99ae8d: QUICK: FAIL (7 of 13); at the line: 0; exceptions: 0
+STOP. Do not draw an effect, do not touch the game's answer, do not mend anything else: make the body's motion bigger first.
+
+FORCE CARDS, THE BODY ALONE: 0 of 1 pass
