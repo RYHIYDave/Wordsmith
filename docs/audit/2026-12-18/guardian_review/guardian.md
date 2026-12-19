@@ -1,8 +1,41 @@
+THE HIDE PASSES ON ALL THREE TROLLS at b55e0abbe (the Guardian's force is not passed: TOO WEAK, as at 0db5fea15)
 THE GUARDIAN'S FORCE at 0db5fea15: swing TOO WEAK; slam TOO WEAK; charge TOO WEAK; death TOO WEAK
 THE KILT MEND FAILS at 0db5fea15: 1 fault
 THE GUARDIAN PASSES EVERY RULE at 0db5fea15
 THE GUARDIAN FAILS at a3b81a0e7: 1 fault
 THE GUARDIAN FAILS at 24c5ab1b4: 5 faults
+
+## KILT at b55e0abbe (fix/guardian-redraw): the hide on the three trolls, item 3c
+
+THE HIDE PASSES ON ALL THREE TROLLS at b55e0abbe (the Guardian's force is not passed: TOO WEAK, as at 0db5fea15)
+
+This commit changes only the hide, so it does not touch the force verdict at 0db5fea15 (swing, slam, charge and death all TOO
+WEAK); that waits for the "FORCE:" commit. The maker's own first answer is NO, because the measure still flags 127, 84 and 50
+frame-sides. I judged by eye.
+
+Read from the baked sheets at b55e0abbe against 0db5fea15 (guardian4, brute4k, chief4k), each of the four painted sides alone.
+Pictures in kilt_b55e/:
+- every walk frame (Guardian 12, brute 12, leader 16), all four sides, the hips at 3x;
+- the places of the old faults at 8x: the Guardian from behind turned left walk 9 to 11 and turned right walk 2 to 4. The
+  leader's from behind turned right, walk 1, 2 and 13, and turned left, walk 9, are in the 3x walk sheets;
+- key frames of the other lists at 2x, all four sides: the charge's stop 1, 3, 5 and 8 (the crouch the measure flags) and the
+  slam 27, 29 and 31 (Guardian); the stop and the rampage 19, 37, 73 and 77 (brute); the attack 11, 22, 33 and 36 (leader);
+- the Guardian facing you turned right, walk 1, 3 and 12, at 8x, now beside 0db5fea15.
+
+1. Every tongue's top lies on the belt, and none stands apart from him with background or an outline line between: YES, in
+   every frame I cut. The end tongues that stood beside the Guardian's and the leader's hips from behind now lie on the hip or
+   on the striding leg and hang from the belt's end. The frames the maker's measure still flags are tongue tips hanging below
+   his rump between his legs, and the tips touching the floor in the charge's stop. Looked at, each hangs from the belt and
+   against him: none reads as a loose strip at the game's size or at 2x.
+2. No tongue pops in or out, jumps, or changes length sharply: YES, stepping through every walk in order, all sides, all
+   three.
+3. Still true: no leg through a tongue; the belt on his skin; the tongues across his rump from behind; the front as good as
+   today's or better: YES.
+4. Everything else as at 0db5fea15: every list as long, on all three. In standing and walking, every changed pixel lies round
+   the hips (from 49 px above the floor point to 23 below it). Seen, not counted: facing you turned right, walk 3, one cream
+   pixel of his far hand's claw now shows where a tongue moved off it; it is his claw, not hide.
+5. The films and pictures remade (film_moves_big.gif, film_game.gif, kilt_before_after.png, kilt_walk_8x.png): not
+   re-judged here beyond the hide; I judge them with the "FORCE:" commit.
 
 ## FORCE at 0db5fea15 (fix/guardian-redraw), judged first, argued against
 
