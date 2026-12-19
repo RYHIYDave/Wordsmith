@@ -1,7 +1,7 @@
 ## A BOSS'S CALL THAT MADE NOTHING: THE PROOF (monsters.gd call_up, fresh_plain). The Glass Queen's reflections (floor 18), the
 ## Physician's patients (floor 14) and the Crier's hushed (floor 12) are each made as a copy of a plain one of that kind on the floor;
 ## on a visit where every one of the kind rolled words or a rank there was none to copy, and the call made nothing. Floor 12's file
-## lays no plain Hushed at all. `--only=plaincall --shots=<dir> --phone=1266x585`.
+## lays no plain Hushed at all, but no one calls them there: the Crier is fought on floor 11, whose file lays 34. `--only=plaincall --shots=<dir> --phone=1266x585`.
 ##   For each: the floor come into; whether a plain one was laid; the call made with none to copy (the floor's own plain one, where
 ##   there is one, put aside for the try): something made, no words, no rank, and its life, blows and pace those of the floor's own
 ##   plain one (where there is one) within a point of life.
@@ -29,7 +29,8 @@ func run(main, hero, _out: String) -> void:
 	M.loot.derive()
 	var n := 0
 	var wrong := 0
-	for c in [["hushed", 12], ["patient", 14], ["reflection", 18]]:
+	# (floor 11: the Crier's own, his call there; floor 12: the Rat King's, whose file lays no plain Hushed and where no one calls them)
+	for c in [["hushed", 11], ["hushed", 12], ["patient", 14], ["reflection", 18]]:
 		var kind: String = c[0]
 		var fl: int = c[1]
 		M.way_depth = fl
