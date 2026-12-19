@@ -1497,6 +1497,9 @@ func _ready() -> void:
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
 		preload("res://scripts/quest_guard.gd").PIECES_COME = _arg("piecescome") == "1"
+	# (THE AIM CHANGES AT ONCE, off: `--aimreach=1` sets it on for a run: touch.gd AIM_REACH)
+	if _arg("aimreach") != "":
+		preload("res://scripts/touch.gd").AIM_REACH = _arg("aimreach") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
@@ -6005,6 +6008,21 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# 0 or 1)
 	if _arg("only") == "wayopen":
 		await load("res://scripts/check_way_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A BOSS'S CALL THAT MADE NOTHING, a plain one made fresh where none was laid to copy: monsters.gd fresh_plain)
+	# (THE AIM CHANGES AT ONCE, behind its switch: touch.gd AIM_REACH)
+	if _arg("only") == "aimreach":
+		await load("res://scripts/check_aim_reach.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (the melds' bits the same at every rate: fx_m52kit.gd _per60)
+	if _arg("only") == "meldrate":
+		await load("res://scripts/check_meld_rate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "plaincall":
+		await load("res://scripts/check_plain_call.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhomeopen=0 or 1)

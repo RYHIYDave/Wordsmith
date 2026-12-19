@@ -1572,7 +1572,7 @@ func paint_floor_more() -> void:
 							_fs(FIRE[4] if on else R[4])
 							_fill(_ri(cx + cos(a) * d * 22.6), _ri(cy + sin(a) * d * 11.3), 1, 1)
 					"carapace":
-						if randf() < 0.2:
+						if _per60(0.2):
 							var a := randf() * TAU
 							bits.append({"x": x + cos(a) * r * 0.6, "y": y + sin(a) * r * 0.6, "z": 0.0, "vx": 0.0, "vy": 0.0, "vz": 14.0, "fall": 0.0, "t": 0.0,
 								"life": 0.8, "ramp": PackedColorArray([R[3], R[4], R[5]]), "kind": "dot", "size": 1.0})

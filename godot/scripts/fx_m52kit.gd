@@ -263,8 +263,16 @@ func handle(e: Dictionary) -> void:
 		beats.append(b)
 
 
+## THE SAME AT EVERY RATE (the launch audit): a chance a frame drawn, `p` as it is at 60 frames a second (a phone's), made the same
+## count a second at any rate: at 30 frames a second, twice the chance a frame. `_step`: this frame's time.
+var _step := 1.0 / 60.0
+func _per60(p: float) -> bool:
+	return randf() < p * 60.0 * _step
+
+
 func update(dt: float) -> void:
 	t += dt
+	_step = dt
 	var h = fx.hero()
 	for b: Dictionary in beats:
 		b["t"] = float(b["t"]) + dt

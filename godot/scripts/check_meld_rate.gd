@@ -1,0 +1,34 @@
+## THE MELDS' BITS THE SAME AT EVERY RATE: THE PROOF (fx_m52kit.gd _per60; Hemlock's bubbles, fx_m52p_guard.gd; Carapace's motes,
+## fx_m52p_last110.gd). `--only=meldrate --shots=<dir>`. Hemlock's chance a frame (0.3) and Carapace's (0.2), as they are drawn, counted
+## over 600 seconds at 60, 30 and 20 frames a second: the count a second the same at each, the 60-a-second one (18 and 12) kept,
+## within 4%. Before the mend a 30-a-second frame threw at the 60's chance: half the count.
+## The last line MELDRATE DONE: n, m WRONG.
+extends RefCounted
+
+const Guard := preload("res://scripts/fx_m52p_guard.gd")
+const Last := preload("res://scripts/fx_m52p_last110.gd")
+
+
+func run(_main, _hero, _out: String) -> void:
+	var n := 0
+	var wrong := 0
+	seed(52)
+	for c in [["hemlock", Guard.new(), 0.3], ["carapace", Last.new(), 0.2]]:
+		var kit = c[1]
+		var want: float = float(c[2]) * 60.0
+		var line := ""
+		var ok := true
+		for fps in [60, 30, 20]:
+			kit._step = 1.0 / float(fps)
+			var k := 0
+			for i in 600 * fps:
+				if kit._per60(float(c[2])):
+					k += 1
+			var a_sec: float = k / 600.0
+			ok = ok and absf(a_sec - want) <= want * 0.04
+			line += " at %d: %.2f a second;" % [fps, a_sec]
+		n += 1
+		if not ok:
+			wrong += 1
+		print("MELDRATE %s (wanted %.1f a second, the 60's):%s %s" % [c[0], want, line, "OK" if ok else "WRONG"])
+	print("MELDRATE DONE: %d, %d WRONG" % [n, wrong])

@@ -280,7 +280,7 @@ func paint_floor_more() -> void:
 				for j in range(-rows, rows + 1, 2):
 					var w := r * 22.6 * sqrt(maxf(0.0, 1.0 - pow(float(j) / maxf(1.0, rows), 2.0)))
 					_fill(_ri(_wx(x, y) - w), _ri(_wy(x, y) + j), _ri(w * 2.0), 1)
-				if randf() < 0.3:
+				if _per60(0.3):
 					var a := randf() * TAU
 					var d := sqrt(randf()) * r
 					bits.append({"x": x + cos(a) * d, "y": y + sin(a) * d, "z": 0.0, "vx": 0.0, "vy": 0.0, "vz": 8.0, "fall": 0.0, "t": 0.0, "life": 0.6,
