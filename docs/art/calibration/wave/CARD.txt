@@ -1,0 +1,19 @@
+
+THE FORCE CARD: the Mage's Wave, her tap cast (art/mage_up_moves.ts MU_MOVES.wave), the live one, measured for the calibration
+class CAST; its measure: the Mage's Wave; his height 29.07 game px; the struck one 35; read in the view: facing the right of the screen, due east (her side `side`)
+the points: from the sculpt: tools/force_points.ts; made: mend
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  AT THE LINE        1.48  >= 1.3   wind-up travel: the weapon from READY to TOP, of his height [measure]
+  PASS                yes  yes      the wind-up goes away from the target, not toward it [standard]
+  PASS                  1  <= 2     the strike: frames from TOP to CONTACT [measure]
+  PASS                  4  >= 3     the wind-up is this many times as long as the strike [standard]
+  FAIL               0.26  >= 0.5   follow-through: the weapon's path after CONTACT, of his height [standard]
+  PASS                yes  yes      the follow-through carries on the strike's way, not straight back [standard]
+  PASS                  8  >= 6     recovery: frames after the follow-through [standard]
+  PASS               0.34  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                  0  <= 2     held pose: the longest run of wind-up frames in which weapon and chest go nowhere (a tremble is not movement) [standard]
+  INFO                0.2           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+FORCE CARD, THE BODY ALONE: the Mage's Wave, her tap cast (art/mage_up_moves.ts MU_MOVES.wave), the live one, measured for the calibration: CAST: FAIL (8 of 9); at the line: 1; exceptions: 0
+STOP. Do not draw an effect, do not touch the game's answer, do not mend anything else: make the body's motion bigger first.
+
+FORCE CARDS, THE BODY ALONE: 0 of 1 pass

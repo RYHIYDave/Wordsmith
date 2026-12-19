@@ -1,0 +1,154 @@
+{
+ "move": "the Mage's Wave, her tap cast (art/mage_up_moves.ts MU_MOVES.wave), the live one, measured for the calibration",
+ "class": "CAST",
+ "made": "mend",
+ "replaces": {},
+ "view": "facing the right of the screen, due east (her side `side`)",
+ "points": "from the sculpt: tools/force_points.ts",
+ "H": 29.07,
+ "struckH": 35,
+ "gameHitFrame": 5,
+ "beats": {
+  "start": 0,
+  "top": 4,
+  "contact": 5,
+  "followEnd": 6,
+  "end": 14
+ },
+ "endsOn": "through",
+ "weapon": [
+  [
+   18.06,
+   -15.9
+  ],
+  [
+   -2.3,
+   -37.78
+  ],
+  [
+   -14.29,
+   -41.26
+  ],
+  [
+   -22.67,
+   -41.73
+  ],
+  [
+   -15.44,
+   -42.95
+  ],
+  [
+   32,
+   -11.44
+  ],
+  [
+   30.11,
+   -4.06
+  ],
+  [
+   27.04,
+   -23.25
+  ],
+  [
+   25.72,
+   -23.74
+  ],
+  [
+   25.21,
+   -16.7
+  ],
+  [
+   25,
+   -16.86
+  ],
+  [
+   25.09,
+   -16.74
+  ],
+  [
+   24.6,
+   -15.48
+  ],
+  [
+   20.4,
+   -15.65
+  ],
+  [
+   18.06,
+   -15.9
+  ]
+ ],
+ "chest": [
+  [
+   0.87,
+   -19.4
+  ],
+  [
+   -0.39,
+   -19.67
+  ],
+  [
+   -1.31,
+   -19.82
+  ],
+  [
+   -2.18,
+   -19.94
+  ],
+  [
+   -1.29,
+   -19.75
+  ],
+  [
+   4.26,
+   -18.16
+  ],
+  [
+   4.49,
+   -17.89
+  ],
+  [
+   1.54,
+   -18.76
+  ],
+  [
+   1.43,
+   -18.79
+  ],
+  [
+   2.55,
+   -18.54
+  ],
+  [
+   2.81,
+   -18.47
+  ],
+  [
+   2.81,
+   -18.47
+  ],
+  [
+   2.61,
+   -18.57
+  ],
+  [
+   1.56,
+   -19.08
+  ],
+  [
+   0.87,
+   -19.4
+  ]
+ ],
+ "target": [
+  67.88,
+  -17.5
+ ],
+ "notes": {
+  "gameHitFrame": "not judged for a CAST; given as the frame the Wave is let go: godot/assets/words/words.json:978, wave windup 0.16 s (x 30 = frame 4.8, the picture at frame 5), godot/scripts/heroes/kit.gd:273",
+  "target": "a skeleton 35 game px tall 3 tiles dead ahead (the film's place), the middle of its height: the crystal never reaches it, the wave does",
+  "H": "her standing list (mstand) frame 0, the floor under her soles to the top of her skull (her hat left out)",
+  "beats": "start 0; top: the frame the throw sets off from (as the tap's); contact: the let-go frame; followEnd: the last frame before the crystal comes to rest or turns back; end: the move's last frame",
+  "furthest": "the frame before CONTACT at which the weapon is furthest from the target (the standard's words for TOP, read literally): 3"
+ }
+}

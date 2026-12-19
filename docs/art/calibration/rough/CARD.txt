@@ -1,0 +1,22 @@
+
+THE FORCE CARD: the Foreman's roughing-out smash, the third sweep (art/foreman_moves.ts ROUGH, from 1.42 s), the live one, measured for the calibration
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; his height 68 game px; the struck one 38; read in the view: facing you, turned right (his side `front`: his moves are painted from four sides only, art/foreman_art.ts FM_SIDES)
+the points: from the sculpt: tools/force_points.ts; made: mend
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  FAIL               0.13  >= 0.6   wind-up travel: the weapon from READY to TOP, of his height [measure]
+  PASS                yes  yes      the wind-up goes away from the target, not toward it [standard]
+  FAIL                  4  <= 2     the strike: frames from TOP to CONTACT [measure]
+  FAIL                 no  yes      the weapon's fastest step of the whole move is inside the strike (the beats are honest) [standard]
+  PASS                  4  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS               1.35  >= 0.6   strike travel: the weapon's path from TOP to CONTACT, of his height [standard]
+  PASS               0.47  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                  9  >= 5     buried: frames the weapon stays where it landed [standard]
+  PASS                 18  >= 6     recovery: frames after the follow-through [standard]
+  PASS                0.1  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                  2  <= 2     held pose short of TOP (the warning pose is held at TOP only): the longest run of wind-up frames going nowhere [standard]
+  INFO               0.23           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+FORCE CARD, THE BODY ALONE: the Foreman's roughing-out smash, the third sweep (art/foreman_moves.ts ROUGH, from 1.42 s), the live one, measured for the calibration: BOSS: FAIL (9 of 12); at the line: 0; exceptions: 0
+STOP. Do not draw an effect, do not touch the game's answer, do not mend anything else: make the body's motion bigger first.
+
+FORCE CARDS, THE BODY ALONE: 0 of 1 pass

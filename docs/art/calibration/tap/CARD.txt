@@ -1,0 +1,23 @@
+
+THE FORCE CARD: the Warrior's tap swing (Strike, the rising cut: art/warrior_up_moves.ts WU_STRIKE3), the live one, measured for the calibration
+class QUICK; its measure: the Warrior's tap swing; his height 30.89 game px; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/force_points.ts; made: mend
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  FAIL               0.74  >= 0.85  wind-up travel: the weapon from READY to TOP, of his height [measure]
+  FAIL                 no  yes      the wind-up goes away from the target, not toward it [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [measure]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike (the beats are honest) [standard]
+  PASS                  4  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS               2.25  >= 0.85  strike travel: the weapon's path from TOP to CONTACT, of his height [standard]
+  PASS               0.03  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                1.1  >= 0.9   follow-through: the weapon's path after CONTACT, of his height [measure]
+  PASS                yes  yes      the follow-through carries on the strike's way, not straight back [standard]
+  PASS                 18  >= 6     recovery: frames after the follow-through [standard]
+  PASS               0.16  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                  2  <= 2     held pose: the longest run of wind-up frames in which weapon and chest go nowhere (a tremble is not movement) [standard]
+  INFO               0.17           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+FORCE CARD, THE BODY ALONE: the Warrior's tap swing (Strike, the rising cut: art/warrior_up_moves.ts WU_STRIKE3), the live one, measured for the calibration: QUICK: FAIL (11 of 13); at the line: 0; exceptions: 0
+STOP. Do not draw an effect, do not touch the game's answer, do not mend anything else: make the body's motion bigger first.
+
+FORCE CARDS, THE BODY ALONE: 0 of 1 pass

@@ -1,0 +1,22 @@
+
+THE FORCE CARD: the Foreman's carver's blow, mallet on the chisel (art/foreman_moves.ts CARVE), the live one, measured for the calibration
+class MONSTER; its measure: the Foreman's carver's blow; his height 68 game px; the struck one 38; read in the view: facing you, turned right (his side `front`: his moves are painted from four sides only, art/foreman_art.ts FM_SIDES)
+the points: from the sculpt: tools/force_points.ts; made: mend
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  PASS               0.69  >= 0.6   wind-up travel: the weapon from READY to TOP, of his height [measure]
+  PASS                yes  yes      the wind-up goes away from the target, not toward it [standard]
+  PASS                  1  <= 2     the strike: frames from TOP to CONTACT [measure]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike (the beats are honest) [standard]
+  PASS                 23  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS               0.69  >= 0.6   strike travel: the weapon's path from TOP to CONTACT, of his height [standard]
+  PASS               0.17  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  FAIL                  1  >= 4     buried: frames the weapon stays where it landed [standard]
+  PASS                 19  >= 6     recovery: frames after the follow-through [standard]
+  PASS               0.31  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  FAIL                  7  <= 2     held pose short of TOP (the warning pose is held at TOP only): the longest run of wind-up frames going nowhere [standard]
+  INFO               0.03           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+FORCE CARD, THE BODY ALONE: the Foreman's carver's blow, mallet on the chisel (art/foreman_moves.ts CARVE), the live one, measured for the calibration: MONSTER: FAIL (10 of 12); at the line: 0; exceptions: 0
+STOP. Do not draw an effect, do not touch the game's answer, do not mend anything else: make the body's motion bigger first.
+
+FORCE CARDS, THE BODY ALONE: 0 of 1 pass
