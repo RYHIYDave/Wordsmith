@@ -23,7 +23,7 @@ static var LEADER_REDRAW := true
 ## assets/monsters/guardian4.*), his stand and walk at the rulebook's rates, his blows on the game's own moments (monster_moves.gd
 ## "guardian"). PICTURES FIRST: OFF until his yes; off, the red troll is drawn exactly as he was. Drawn so only once he has every
 ## list the old guardian has (`ready`).
-static var GUARDIAN_REDRAW := false
+static var GUARDIAN_REDRAW := true
 ## FORCE (the dispatcher's of 19 Dec 2026, after the measure, docs/art/THE_MEASURE.md on rules/force-measure: the live brute's slam
 ## lands soft on the hero, no hold, no throw; the Foreman's third sweep is the full set): THE RED TROLL REDRAWN'S BLOWS ANSWERED BY THE
 ## GAME, with the same calls the Foreman's third sweep uses (foreman.gd BLOWS "sweep3": held 0.1 s, kicked 5, knocked a heavy step,
