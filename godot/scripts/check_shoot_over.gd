@@ -381,10 +381,22 @@ func _across_test(what: String, p: Array, on: bool, see: bool, hit: bool, hurt: 
 	_hold(m)
 	_stand(a, b - a)
 	var hl: float = h.life
+	# (his dodge and his block out of it for this one shot: the line asks whether the arrow flies over the gap to him, and a dodge
+	# rolled as it reached him (the Ranger's own, hero.gd hurt_by) made it miss about one run in five with the gap's rule right)
+	var keep_dodge: float = float(h.stats.get("dodge", 0.0))
+	var keep_block: float = float(h.stats.get("block_chance", 0.0))
+	h.stats["dodge"] = 0.0
+	h.stats["block_chance"] = 0.0
+	h.haste_t = 0.0
+	var no_dodge: bool = h.dodge_chance() == 0.0
 	M._monsters.shoot(m, (a - b).normalized(), 9.0, 14.0, 4.0)
 	var hurt_now := func() -> bool: return h.life < hl or M._monsters._arrows.is_empty()
 	await _run(1.8, name + "_back" if on and name != "" else "", hurt_now)
 	var took: bool = h.life < hl
+	h.stats["dodge"] = keep_dodge
+	h.stats["block_chance"] = keep_block
+	if not no_dodge:
+		print("SHOOTOVER   (his dodge could not be taken out of it: %.3f)" % h.dodge_chance())
 	_line(took == hurt, "%s: the enemy's arrow over it hits him %s (wanted %s)" % [tag, took, hurt])
 	_gone(m)
 	_look_back()
