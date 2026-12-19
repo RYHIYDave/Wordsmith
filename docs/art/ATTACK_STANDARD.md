@@ -305,8 +305,9 @@ Do these in order. Do not start a step before the one above it is done.
 ATTACK: <figure>, <move>: class <CLASS>; card <PASS|FAIL> (<n> of <m>), the body alone <PASS|FAIL>, at the line <k>, exceptions <e>; replaces: none smaller <YES|NO|a new attack>; bare film <YES|NO>; beside its measure <YES|NO>; three strengths <YES|not a first attack>; full film <shot in the game|laid in>; other rules <PASS|n faults>
 ```
 
-A card that says FAIL is not handed over as finished. If you are stopped, the first line begins `ATTACK STOPPED:` and
-says at which step and why.
+One attack has one folder and one such line. A commit that carries several attacks has one line for each: the first
+is the commit's first line, the others stand right under it. A card that says FAIL is not handed over as finished. If
+you are stopped, the line begins `ATTACK STOPPED:` and says at which step and why.
 
 ## 7. The checker's work
 
