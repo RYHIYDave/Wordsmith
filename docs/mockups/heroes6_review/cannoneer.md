@@ -1,6 +1,36 @@
+THE CANNONEER PASSES EVERY RULE IN ALL THREE VIEWS at c46d6954f
 THE CANNONEER FAILS at 8b9a017ea: 2 faults
 THE CANNONEER FAILS at ff016aed3: 1 fault
 THE CANNONEER FAILS at b3ca72224: 2 faults, both from behind (corrected: I first wrote PASSES; facing you and turned pass)
+
+## FRONT at c46d6954f (design/heroes6-cannoneer-bigger)
+
+THE CANNONEER PASSES EVERY RULE IN ALL THREE VIEWS at c46d6954f
+
+Cut and looked at, from cannoneer_massive.png and closeups/from_behind_8x.png. Each view (facing you, turned, from behind) and
+each figure (no gun, gun in hand) alone: at the game's size and 2x first, then 4x. At 8x: the chest, both shoulders and both
+armholes, before (ff016aed3) beside now, facing you and turned; the near shoulder from behind; and the new crease at each near
+shoulder. Pictures in cannoneer/c46d/.
+
+1. Facing you and turned, both figures: at a glance a massive man in a striped tank top again. A full striped chest from
+   armpit to armpit, two straps, a scooped neck, both shoulders bare. No bare bar, nothing that reads as an arm across his
+   chest (the faults at 8b9a017ea are gone). The bigger shoulders read as a man's shoulders: round deltoids lapping over the
+   chest along a crease, not shrugged to his ears, not pads stuck on, no notch or step where they meet chest or neck. Turned,
+   the far shoulder rises beside his jaw as it did before; it reads as the far shoulder beyond his head. Against ff016aed3's
+   front nothing is worse: the same build and size, broader and rounder at the shoulder.
+2. From behind, both figures: the bare round of his near shoulder is the top right corner of his trunk, with nothing striped
+   above or right of it. The one pixel of the strap's top by his neck is not seen at the game's size, and at 2x it reads as a
+   strap. He reads as a huge man seen from behind with one arm down his right edge. The bigger shoulder makes this plainer, not
+   worse; the far shoulder is a bare round at the upper left.
+3. The clipping look at 8x, on my own crops: every edge of the vest, both shoulders where they lap over the chest, the
+   armholes, the straps where they cross the shoulders, the arms against the trunk, the gun against him, all three views.
+   Nothing passes through anything. The cloth follows the body, and each arm comes from a real opening. No skin inside cloth,
+   no cloth on a limb, no stray corner or pad. Seen, not counted: at the inner end of each new shoulder crease there is one
+   dark pixel; from behind it sits alone in the skin, one pixel below where the crease line ends, facing you and turned it
+   touches the crease. At the game's size it reads as the end of the crease, not a mark.
+4. Every other rule for a still figure, all three views: Heroes 6 and 7 (truly turned, the gun in the same hand), Movement 10
+   (fists whole) and 11 (the gun hangs muzzle forward and down from its loop), crisp pixels, only cyan glows (the cap the only
+   red), titles inside and in plain words: PASS.
 
 ## BEHIND at 8b9a017ea (design/heroes6-cannoneer-bigger)
 
