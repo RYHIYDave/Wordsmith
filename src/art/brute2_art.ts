@@ -23,6 +23,7 @@ export const BR_BARE = { on: false };
 /** FOR THE FORCE CARD'S MEASURES ONLY (tools/guardian_force_points.ts): one effect of the red troll's swing left out, so that its
  *  own pixels are told from the rest by the difference ('smear': his club's glowing sweep; 'burst': the flash where it lands). */
 export const BR_FX_OFF = { kind: '' };
+// (the slam's burst: the floor cracked, the shock ring and its plume, the flash, the dust and the chips where it lands)
 
 /** His sides, as Godot numbers a figure baked from four (scripts/baked_figure.gd frame): 0 toward the eye facing right, 1 away facing
  *  right, 2 toward the eye facing left, 3 away facing left. `turn`: degrees to his left from the first. */
@@ -85,7 +86,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
   // THE FLOOR CRACKED where his slam lands (under him), from the club's head out
   const T3 = c.slam ?? 0;
   const at3 = c.slam !== undefined ? landOf(c, t) : null;
-  if (at3 && t >= T3) {
+  if (at3 && t >= T3 && BR_FX_OFF.kind !== 'burst') {
     const after = t - T3;
     const k = Math.min(1, after / 0.12);
     const cr = new Px(out.w, out.h);
@@ -124,7 +125,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
   // THE RED TROLL'S BLOWS GLOW (FORCE, the dispatcher's of 19 Dec 2026: “an arc that GLOWS in his club's pink-to-gold for the whole
   // sweep”, as the old red troll's does): the whole sweep from where it began, his club's colours from pink at its tail to gold at its
   // head, held a frame after the blow
-  if (chief === 'guard' && !(which === 'swing' && BR_FX_OFF.kind === 'smear')) for (const [a, b] of c.strikes ?? []) {
+  if (chief === 'guard' && BR_FX_OFF.kind !== 'smear') for (const [a, b] of c.strikes ?? []) {
     if (t < a + 0.01 || t > b + (which === 'swing' ? 0.04 * K : 0.001)) continue;
     const head: (readonly number[])[] = [];
     const mid: (readonly number[])[] = [];
@@ -178,7 +179,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
   }
   // (FORCE, the dispatcher's of 19 Dec 2026: the red troll's slam bursts wider than he is tall, a ring of shock and dust out along the
   // floor and the stone thrown up, under him)
-  if (chief === 'guard' && at3 && t >= T3 - 1e-6) {
+  if (chief === 'guard' && at3 && t >= T3 - 1e-6 && BR_FX_OFF.kind !== 'burst') {
     bigShock(out, pr, at3[0], at3[1], 48, (t - T3) / 0.27, 6, 77);
     plume(out, pr, at3[0], at3[1], (t - T3) / 0.27, 24, 83, 12, 12);
   }
@@ -234,7 +235,7 @@ export function brPainted(which: string, i: number, v: number, chief: Who = fals
     }
   }
   // THE SLAM: its flash, the dust thrown up, the chips of stone flung up and falling back; dust off his feet as he lands
-  if (at3 && t >= T3 - 1e-6) {
+  if (at3 && t >= T3 - 1e-6 && BR_FX_OFF.kind !== 'burst') {
     const after = t - T3;
     const p = pr(at3[0], at3[1], 2);
     burst(out, p[0], p[1], after / 0.2, 16, 9);

@@ -586,7 +586,8 @@ export const BR_CLIPS: Record<string, BrClip> = { idle: BR_IDLE, walk: BR_WALK, 
 
 const GD_WALK_V = (2.2 * TILE3) / GUARD_K;
 const GD_WALK_T = 0.75;
-const GD_SLAM = 0.85;
+/** His slam lands on frame 25 of its list (the game's: monster_moves.gd "guardian" slam windup 0.85 s, shown on frame 25). */
+const GD_SLAM = 25 / 30;
 /** A clip's keys at new moments: each `from` moment taken to its `to` (lists of the same length), between them in step. */
 function retimed(keys: readonly Key[], from: readonly number[], to: readonly number[]): Key[] {
   const map = (t: number): number => {
@@ -602,32 +603,40 @@ export const GD_SLAM_CLIP: BrClip = {
   long: 34 / 30,
   frames: 35,
   fps: 30,
-  holds: [[0.36, 0.7]],
-  strikes: [[0.79, GD_SLAM]],
+  holds: [[0.37, 0.767]],
+  strikes: [[0.767, GD_SLAM]],
   slam: GD_SLAM,
   guard: true,
-  // (FORCE, the dispatcher's of 19 Dec 2026: he arches back, the club's head behind his head and high over it, straining; down in two
-  // frames; the club buried and held, his weight in it; then a heave to pull it out. Its moments as before: struck at GD_SLAM)
+  // (THE ATTACK STANDARD, the card of 6551f6414 and the main chat's brief of 19 Dec 2026: the club hoisted up before him in both
+  // hands and over his head, and cocked back behind it, he up on his toes, arched back, roaring, held and straining till the last;
+  // then down in two frames, its head driven onto the floor dead ahead of him, where it lies crushed into the stone five frames and
+  // more with his weight on it, his head up and his eyes on what he struck; then heaved free over the last frames and laid back on
+  // his shoulder)
   keys: [
     { t: 0, p: {} },
-    { t: 0.16, p: { twist: -14, lean: 6, handR: [8, -26, 62], club: norm([0.15, -0.1, 0.98]), twoHand: 0.6, grip: 11.5, handL: [8, -14, 50], headUp: 20, jaw: 0.3 } },
-    { t: 0.36, p: { twist: 0, lean: -20, hip: [-2, 0, 6], toeL: 0.6, toeR: 0.6, handR: [-4, -14, 92], club: norm([-0.2, 0.08, 0.98]), twoHand: 1, grip: 1, headUp: 40, jaw: 1, fist: 1 } },
-    { t: 0.5, p: { lean: -26, headUp: 44, hip: [-3, 0, 7], handR: [-7, -14, 92], club: norm([-0.26, 0.08, 0.96]) } },
-    { t: 0.58, p: { lean: -27, headUp: 45, hip: [-3.3, 0, 7.4], handR: [-7.6, -14.4, 92.6] } },
-    { t: 0.64, p: { lean: -26, headUp: 43, hip: [-3, 0, 6.8], handR: [-7, -13.6, 91.8] } },
-    { t: 0.7, p: { lean: -28, headUp: 44, jaw: 0.9, hip: [-3.5, 0, 7.2], handR: [-8, -14, 92.5], club: norm([-0.3, 0.08, 0.95]), toeL: 0.5, toeR: 0.5 } },
-    // (brought over his head)
-    { t: 0.79, p: { lean: 12, headUp: 16, hip: [0, 0, -2], toeL: 0, toeR: 0, grip: 7, handR: [17, -1, 74], club: norm([0.64, 0, 0.77]) } },
-    // SLAM: the club's head driven into the floor before him, his weight down into his knees
-    { t: GD_SLAM, e: 'lin', p: { hip: [4, 0, -13.5], lean: 50, headUp: 2, jaw: 1, handR: [32, -1, 17], club: norm([0.84, 0, -0.55]) } },
-    { t: 0.9, e: 'out', p: { hip: [4, 0, -13.5], lean: 50, handR: [31.5, -1, 15] } },
-    // (buried, held: he leans his weight on it)
-    { t: 0.97, p: { hip: [4, 0, -13], lean: 49, handR: [31.6, -1, 15.5], jaw: 0.9 } },
-    { t: 1.02, p: { hip: [3.5, 0, -12], lean: 46, handR: [31.2, -1, 16.5], jaw: 1 } },
-    // (heaved out, swung up and back onto his shoulder, his body still low)
-    { t: 1.035, p: { hip: [3, 0, -11.5], lean: 44, headUp: 8, jaw: 0.7, handR: [30, -5, 22], club: norm([0.94, -0.05, 0.2]), twoHand: 0.8, handL: [18, 6, 18] } },
-    { t: 1.067, p: { hip: [2.5, 0, -11.5], lean: 42, headUp: 10, jaw: 0.5, handR: [26, -10, 32], club: norm([0.62, -0.1, 0.78]), twoHand: 0.5, handL: [14, 10, 22] } },
-    { t: 1.1, p: { hip: [1.5, 0, -6], lean: 28, twoHand: 0, grip: GRIP0, handR: [14, -20, 50], club: norm([-0.35, -0.12, 0.93]), handL: [8, 19, -5], fist: 0.4, jaw: 0.1, headUp: 14 } },
+    // (hoisted up before him, both hands going to the haft)
+    { t: 0.1, p: { twist: -6, lean: 10, handR: [18, -16, 58], club: norm([0.55, -0.1, 0.83]), twoHand: 0.6, grip: 9, handL: [14, -6, 46], headUp: 18, jaw: 0.3 } },
+    { t: 0.2, p: { twist: 0, lean: 2, hip: [-1, 0, 2], handR: [12, -14, 80], club: norm([0.25, 0, 0.97]), twoHand: 1, grip: 5, headUp: 28, jaw: 0.6 } },
+    // (over his head and cocked back behind it, up on his toes)
+    { t: 0.3, p: { lean: -14, hip: [-2, 0, 5], toeL: 0.4, toeR: 0.4, handR: [2, -14, 90], club: norm([-0.15, 0.06, 0.99]), grip: 2, headUp: 38, jaw: 0.9, fist: 1 } },
+    { t: 0.37, p: { lean: -26, hip: [-3, 0, 7], toeL: 0.6, toeR: 0.6, handR: [-7, -14, 92], club: norm([-0.28, 0.08, 0.96]), grip: 1, headUp: 44, jaw: 1 } },
+    // (HELD, straining: he trembles, the club cocked behind his head)
+    { t: 0.52, p: { lean: -27, headUp: 45, hip: [-3.3, 0, 7.4], handR: [-7.6, -14.4, 92.6] } },
+    { t: 0.6, p: { lean: -26, headUp: 43, hip: [-3, 0, 6.8], handR: [-7, -13.6, 91.8] } },
+    { t: 0.68, p: { lean: -27.5, headUp: 44, jaw: 0.9, hip: [-3.4, 0, 7.2], handR: [-7.8, -14, 92.5] } },
+    { t: 0.767, p: { lean: -28, headUp: 44, jaw: 1, hip: [-3.5, 0, 7.2], handR: [-8, -14, 92.5], club: norm([-0.3, 0.08, 0.95]), toeL: 0.5, toeR: 0.5 } },
+    // STRIKE: two frames. Over his head ...
+    { t: 0.8, e: 'lin', p: { lean: 8, headUp: 20, hip: [0.5, 0, 0], toeL: 0, toeR: 0, grip: 4, handR: [17.5, -16, 80], club: norm([0.06, -0.29, 0.95]) } },
+    // ... and its head driven onto the floor dead ahead of him, his weight down into his knees, his head up on what he struck
+    { t: GD_SLAM, e: 'lin', p: { hip: [4, 0, -12], lean: 38, headUp: 22, jaw: 1, grip: 7, handR: [33, -1, 25], club: norm([0.975, 0, -0.2]) } },
+    // (BURIED, held: it lies crushed into the stone; he leans his weight on it, glaring)
+    { t: 0.9, e: 'out', p: { hip: [4, 0, -12.6], lean: 39, headUp: 26, handR: [32.6, -1, 23.4] } },
+    { t: 0.967, p: { hip: [4, 0, -12.8], lean: 39.5, headUp: 28, jaw: 0.9, handR: [32.4, -1, 23.2] } },
+    { t: 1.0, p: { hip: [3.8, 0, -12.6], lean: 39, headUp: 27, jaw: 1, handR: [32.5, -1, 23.4] } },
+    // (HEAVED free: wrenched up out of the stone over three frames, swung up and back onto his shoulder)
+    { t: 1.033, p: { hip: [3.4, 0, -11], lean: 36, headUp: 20, jaw: 0.8, handR: [31, -3, 31], club: norm([0.75, -0.05, 0.5]), twoHand: 0.8, handL: [20, 6, 22] } },
+    { t: 1.067, p: { hip: [2.4, 0, -8], lean: 30, headUp: 16, jaw: 0.6, handR: [25, -9, 42], club: norm([0.45, -0.1, 0.88]), twoHand: 0.5, handL: [16, 10, 24] } },
+    { t: 1.1, p: { hip: [1, 0, -3.5], lean: 22, twoHand: 0, grip: GRIP0, handR: [18, -18, 52], club: norm([-0.25, -0.15, 0.95]), handL: [8, 19, -5], fist: 0.4, jaw: 0.2, headUp: 14 } },
     { t: 34 / 30, p: { hip: [0, 0, 0], lean: 18, twoHand: 0, grip: GRIP0, handR: BR_STAND.handR, club: BR_STAND.club, handL: BR_STAND.handL, fist: BR_STAND.fist, jaw: 0, headUp: 14 } },
   ],
 };

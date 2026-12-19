@@ -1,0 +1,24 @@
+{
+  "move": "the Foreman's carver's blow, mallet on the chisel (art/foreman_moves.ts CARVE), the live one, measured for the calibration",
+  "class": "MONSTER",
+  "made": "mend",
+  "replaces": {},
+  "view": "facing you, turned right (his side `front`: his moves are painted from four sides only, art/foreman_art.ts FM_SIDES)",
+  "points": "from the sculpt: tools/force_points.ts",
+  "H": 68,
+  "struckH": 38,
+  "gameHitFrame": 24,
+  "beats": {"start": 0, "contact": 24, "end": 44},
+  "endsOn": "buried",
+  "weapon": [[2.05, -2.61], [2.06, -2.55], [2.07, -2.39], [2.08, -2.17], [2.1, -1.91], [2.1, -1.63], [2.09, -1.36], [2.08, -1.14], [2.08, -0.99], [3.66, -1.94], [10.38, -9.57], [14.91, -24.73], [15.53, -38.56], [15.87, -42.49], [15.58, -46.2], [10.88, -53.42], [3.15, -57.08], [-2.24, -56.08], [-6.2, -54.13], [-8.71, -50.08], [-9.17, -48.7], [-9.42, -48.7], [-10.02, -48.26], [-10.45, -48.01], [26.23, -18.59], [26.39, -17.28], [26.42, -17.07], [28.01, -19.19], [29, -23.93], [28.45, -30.31], [26.38, -35.94], [23.32, -39.61], [20.74, -40.84], [19.73, -40.23], [19.4, -39.61], [18.66, -32.82], [15.62, -18.41], [10.14, -5.87], [4.19, 0.27], [3.42, 1.11], [3.42, 0.93], [3.39, 0.24], [3.35, -0.72], [2.08, -1.55], [2.06, -2.31]],
+  "chest": [[0.52, -41.42], [0.56, -41.36], [0.62, -41.22], [0.7, -41.02], [0.8, -40.78], [0.9, -40.54], [0.98, -40.31], [1.05, -40.12], [1.09, -39.99], [1.1, -39.94], [1.44, -39.72], [1.72, -38.61], [3.2, -37.61], [5.01, -36.29], [6.88, -34.71], [8.53, -33.07], [9.73, -31.69], [10.3, -30.98], [10.03, -31.33], [9.86, -31.62], [9.79, -31.79], [9.72, -32], [9.28, -31.86], [8.98, -31.89], [10.78, -30.61], [11.39, -29.64], [11.43, -29.32], [11.3, -29.26], [11.09, -29.39], [10.89, -29.59], [10.82, -29.69], [10.09, -30.39], [8.31, -31.85], [6.5, -33.07], [5.8, -33.57], [4.92, -34.36], [3.67, -35.42], [4.11, -37.24], [2.88, -37.67], [2.31, -37.8], [2.18, -38.08], [2.04, -38.83], [1.94, -39.79], [0.66, -40.31], [0.72, -41.01]],
+  "target": [27.04, -12],
+  "notes": {
+    "gameHitFrame": "godot/scripts/act1/foreman.gd:86, foreman:carve hit 0.8 s (x 30 = frame 24)",
+    "target": "the butt of his chisel at the hit frame (art/foreman_sculpt.ts chiselButt), where the mallet lands",
+    "H": "his standing list (idle, his first phase: the second's has embers over his head) frame 0 as painted, its lowest pixel to its highest (the top of his skull: he wears no hat)",
+    "carry": "the game carries him on as the move goes (art/foreman_moves.ts fmCarry, his own lengths along his facing): every point here is where it is on the floor, from where he stood at frame 0",
+    "beats": "start 0; top: the frame the strike sets off from (as the tap's); contact: the game's hit frame; followEnd: the last frame the head is still where it landed; end: the move's last frame",
+    "furthest": "the frame before CONTACT at which the weapon is furthest from the target (the standard's words for TOP, read literally): 18"
+  }
+}

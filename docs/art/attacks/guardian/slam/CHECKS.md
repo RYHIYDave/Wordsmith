@@ -1,0 +1,91 @@
+# The Guardian (the red troll, redrawn), his slam: CHECKS
+
+## The force card (`node tools/force_card.mjs docs/art/attacks/guardian/slam/force.json`, the whole output, unedited; also `CARD.txt`)
+
+```
+
+THE FORCE CARD: the Guardian (the red troll, redrawn), his slam
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 49; the struck one 31; read in the view: facing you, turned right (his painted side 0, yaw 45)
+the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 23 (the frame the strike sets off from); CONTACT is frame 25; the move ends at frame 34
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  PASS               1.93  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               11.5  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
+  PASS                2.3  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               1.69  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.45  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               0.06  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                  5  >= 5     buried: frames the weapon stays where it landed (within a tenth of its height) [standard]
+  PASS               0.33  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                  9  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 1.02 of its height behind his chest (away from the target); it is held at TOP 12 frames; in the strike the chest goes 0.44 toward the target; the wind-up is 23 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  PASS               2.45  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.02  >= 1.55  burst where it lands, of its height [film]
+  PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
+  PASS                  5  >= 5     the screen's kick [game]
+  PASS                 12  >= 12    the struck one thrown, game px [game]
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: the Guardian (the red troll, redrawn), his slam: BOSS: PASS (20 of 20); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+FORCE CARDS: 1 of 1 pass
+```
+
+## 2.1 to 2.5, the plan
+
+**2.1 The move.** The slam is the live Guardian's own move in the game (`slam`, shown as his list `attack`:
+`godot/scripts/monster_moves.gd`): a redraw, not a new move. Its list (35 frames) and its hit (frame 25; windup 0.85 s) are the
+game's and unchanged.
+
+**2.2 The real action and the target.** A woodsman's two-handed overhead blow, splitting a log at his feet: the club hoisted up
+before him in both hands, over his head and cocked back behind it, he up on his toes and arched back, roaring; held, straining;
+brought over and down in two frames; its head driven onto the floor dead ahead of him, where it lies crushed into the stone while
+his weight goes onto it; then heaved free and laid back on his shoulder. The target: a hero 31 game px tall standing dead ahead
+(along his facing) where the club's head lands; the point, his upright middle nearest the club's head (on the floor).
+- READY (0): his stand, the club on his right shoulder.
+- WIND-UP (1 to 11): hoisted up before him, both hands going to the haft (frames 3 to 6), over his head and cocked back behind it,
+  up on his toes, arching back.
+- TOP (23, the tool's): the club cocked behind his head, his trunk arched back, on his toes; held from 11, straining.
+- STRIKE (23 to 25, two frames): over his head (24), then down onto the floor (25), his weight dropped into his knees.
+- CONTACT (25): the club's head on the floor dead ahead, the game's hit frame.
+- BURIED (25 to 30): it lies there, its head on the stone, five frames after the hit within a tenth of his height of where it
+  landed; he leans his weight on it, his head up and his eyes on what he struck.
+- HEAVE and RECOVERY (31 to 34): wrenched up out of the stone and swung back onto his shoulder over four frames, no step of it
+  more than a third of the strike's fastest.
+
+**2.3 Its class and its measure.** `BOSS`: the Foreman's roughing-out smash, third sweep (`docs/art/measure/cards/rough3.json`).
+
+**2.4 Exceptions.** None. (The `ATTACK STOPPED` of ac8171c3 was against the first card's rows; under the card of 6551f6414 a
+buried boss blow needs 5 buried frames and 8 after the hit, which its list holds.)
+
+**2.5 What it replaces.** The live Guardian's slam (`live_force.json`, from the code that paints him: `tools/guardian_live_points.ts`;
+`node tools/force_card.mjs --numbers live_force.json`): wind-up path 1.6, strike path 2.05, fastest step 0.86, body 0.34, buried 4,
+held short of the top 0, after the hit 0.34 of the strike's fastest. In `replaces`: those, and smear, burst, hold, kick and throw.
+Left out of `replaces`, for the main chat's ruling: the live strike's frame count (3; a timing, the bar allows 4) and its reach (0:
+the live card's target is laid on the club's head).
+
+## How the points are taken (4.4)
+
+`tools/guardian_force_points.ts` (from the sculpt, the projection that paints him, his painted side 0, yaw 45, game px, (0, 0) his
+floor point at frame 0; no carry). H = 49 game px, the main chat's (his skin's top to his soles, the plate left out); this script
+reads 48 without the one row of outline over his back, 48.5 with it: within a tenth. The weapon: the middle of the club's head; the
+chest: segsOf(Q).chest([0, 0, 40]). The smear (120.2 game px, frame 25) and the burst (99.0, frame 32) measured on the drawn frames
+in the same view: each effect's own pixels are those that change when it alone is left out (`BR_FX_OFF`, for this measure only;
+the burst: the cracks, the shock ring and its plume, the flash, the dust and the chips where it lands); the widest span across them.
+The game's answer from the game's check log (`game.json`): held 0.1 s, kicked 5, thrown 12 game px, the hero flashes 0.12 s.
+
+## Every other rule, on this commit's bake
+
+- `tests/brute2.test.ts`: 146 of 146 (his wrist turns the club no more than 60 degrees a frame: the strike's second frame 57).
+- The game's check (`--only=guardian2`): 15 checks, 0 wrong; the slam lands on frame 25 (his 25 to 26).
+- The clipping look (`tools/guardian_clipping.ts`, the slam's frames 16 to 30 from each side, by eye): no piece through another.
+- Seen and left: facing you turned right, frame 32 of the heave, the club's head passes before his face for that one frame on its way
+  up to his shoulder.
+- The films: `strip_bare.png`, `bare.gif`, `full.gif` (shot in the game, the switch on, film frame 95 the hit), `beside_measure.gif`.

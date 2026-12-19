@@ -25,7 +25,9 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "docs", "audit", "2026-12-18", "guardian"))
 import make_pictures as mp  # noqa: E402  (today's figure from the game's own files: fig, frame, count)
 
-OUT = os.path.join(HERE, "swing")
+MOVE = os.environ.get("MOVE", "swing")  # (swing or slam)
+OUT = os.path.join(HERE, MOVE)
+TITLE = {"swing": "The Guardian's swing", "slam": "The Guardian's slam"}[MOVE]
 BG = (30, 27, 38, 255)
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
 BOLD = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 20)
@@ -35,7 +37,9 @@ FLOOR = (190, 230)  # (his floor point on his canvas; the canvas is 2 sheet px a
 
 
 def force():
-    return json.load(open(os.path.join(OUT, "force.json")))[0]
+    f = os.path.join(OUT, "force_1.json" if MOVE == "swing" else "force.json")
+    a = json.load(open(f))
+    return a[0] if isinstance(a, list) else a
 
 
 def img(folder, v, i):
@@ -64,8 +68,8 @@ def strip(folder):
     card reads them (force.json); the floor point and his standing height's line."""
     a = force()
     n = len(a["weapon"])
-    beats = {a["beats"]["start"]: "READY", a["beats"]["top"]: "TOP", a["beats"]["contact"]: "CONTACT (the game's hit)",
-             a["beats"]["followEnd"]: "FOLLOW-THROUGH ends", a["beats"]["end"]: "END (back to READY)"}
+    top = json.loads(subprocess.check_output(["node", "tools/force_card.mjs", "--numbers", os.path.join(OUT, "force_1.json" if MOVE == "swing" else "force.json")], cwd=ROOT).decode().strip().splitlines()[-1])["top"]
+    beats = {a["beats"]["start"]: "READY", top: "TOP (the tool's)", a["beats"]["contact"]: "CONTACT (the game's hit)", a["beats"]["end"]: "END (back to READY)"}
     box = union_box(folder, [0], n)
     S = 2
     w, h = (box[2] - box[0]) * S, (box[3] - box[1]) * S
@@ -74,7 +78,7 @@ def strip(folder):
     head = 70
     c = Image.new("RGBA", (cols * (w + 8) + 8, head + rows * (h + 34)), BG)
     d = ImageDraw.Draw(c)
-    d.text((10, 8), "The Guardian's swing, strength 1, BARE: every frame, facing you turned right, at 4x the game's size", font=BOLD, fill=(255, 236, 200))
+    d.text((10, 8), TITLE + (", strength 1" if MOVE == "swing" else "") + ", BARE: every frame, facing you turned right, at 4x the game's size", font=BOLD, fill=(255, 236, 200))
     d.text((10, 36), "yellow: the club's head (the card's weapon point); cyan: his chest; white lines: his height (H %.1f game px) from his feet up; red cross: the target" % a["H"], font=FONT, fill=(220, 216, 226))
     for i in range(n):
         r, k = divmod(i, cols)
@@ -117,7 +121,7 @@ def bare_film(folder):
         j = min(i, n - 1)
         c = Image.new("RGBA", (W, H), BG)
         d = ImageDraw.Draw(c)
-        d.text((10, 8), "The Guardian's swing, BARE (no effect, no hold, no kick), frame %d" % j, font=BOLD, fill=(255, 236, 200))
+        d.text((10, 8), TITLE + ", BARE (no effect, no hold, no kick), frame %d" % j, font=BOLD, fill=(255, 236, 200))
         x = 10
         y0 = 40
         for v in range(4):
@@ -164,7 +168,7 @@ def full_film(shots, hit):
     for k, im, w in fr:
         c = Image.new("RGBA", (230 * 3 + 30, 170 * 2 + 60), BG)
         d = ImageDraw.Draw(c)
-        d.text((10, 6), "The Guardian's swing, everything on, shot in the game (the switch on), 1x and 2x", font=FONT, fill=(255, 236, 200))
+        d.text((10, 6), TITLE + ", everything on, shot in the game (the switch on), 1x and 2x", font=FONT, fill=(255, 236, 200))
         d.text((10, 24), "film frame %d%s" % (k, "  HIT" if k == hit else ("  held %.2f s" % w["freeze"] if w["freeze"] > 0 else "")), font=FONT, fill=(220, 216, 226))
         c.alpha_composite(im, (10, 50 + 85))
         c.alpha_composite(im.resize((460, 340), Image.NEAREST), (250, 50))
@@ -195,7 +199,7 @@ def beside(shots, hit):
     for i in range(n):
         c = Image.new("RGBA", (230 * 2 + 30, 170 + 50), BG)
         d = ImageDraw.Draw(c)
-        d.text((10, 6), "The Guardian's swing", font=FONT, fill=(255, 236, 200))
+        d.text((10, 6), TITLE, font=FONT, fill=(255, 236, 200))
         d.text((250, 6), "its measure: the Foreman's third sweep", font=FONT, fill=(255, 236, 200))
         a = i - lead + oh
         b = i - lead + MEAS_HIT

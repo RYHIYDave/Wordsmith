@@ -1,95 +1,131 @@
 # The Guardian (the red troll, redrawn), his swing: CHECKS
 
-## The force card (`node tools/force_card.mjs docs/art/attacks/guardian/swing/force.json`, the whole output, unedited; also `CARD.txt`)
+## The force card (`node tools/force_card.mjs force_1.json force_2.json force_3.json` and `--strengths`, unedited; also `CARD.txt`)
 
 ```
 
 THE FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 1
-class BOSS; its measure: the Foreman's roughing-out smash, third sweep; his height 56.5 game px; the struck one 38; read in the view: facing you, turned right
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 49; the struck one 31; read in the view: facing you, turned right (his painted side 0, yaw 45)
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 18; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               0.98  >= 0.6   wind-up travel: the weapon from READY to TOP, of his height [measure]
-  PASS                yes  yes      the wind-up goes away from the target, not toward it [standard]
-  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [measure]
-  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike (the beats are honest) [standard]
+  PASS               1.27  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  8  >= 3     the wind-up is this many times as long as the strike [standard]
-  PASS               2.07  >= 0.6   strike travel: the weapon's path from TOP to CONTACT, of his height [standard]
-  PASS               0.24  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
+  PASS               2.38  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               1.35  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.45  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               0.37  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
-  PASS               1.48  >= 0.5   follow-through: the weapon's path after CONTACT, of his height [standard]
-  PASS                yes  yes      the follow-through carries on the strike's way, not straight back [standard]
-  PASS                 10  >= 6     recovery: frames after the follow-through [standard]
-  PASS               0.48  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
-  PASS                  0  <= 2     held pose short of TOP (the warning pose is held at TOP only): the longest run of wind-up frames going nowhere [standard]
-  INFO               0.47           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+  PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
+  PASS               3.55  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  FAIL               0.53  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 16  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 1.25 of its height behind his chest (away from the target); it is held at TOP 4 frames; in the strike the chest goes 0.44 toward the target; the wind-up is 16 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               2.08  >= 0.75  smear or trail along the strike, of his height [measure]
-  AT THE LINE         1.6  >= 1.5   burst where it lands, of his height [measure]
-  AT THE LINE         0.1  >= 0.1   the hold at the hit, seconds [measure]
-  AT THE LINE           5  >= 5     the screen's kick, game px [measure]
-  AT THE LINE        0.32  >= 0.3   the struck one thrown, of its height [measure]
+  PASS                2.4  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               1.85  >= 1.55  burst where it lands, of its height [film]
+  PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
+  PASS                  5  >= 5     the screen's kick [game]
+  PASS                 12  >= 12    the struck one thrown, game px [game]
   PASS                yes  yes      the struck one flashes [standard]
-FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 1: BOSS: PASS (19 of 19); the body alone: PASS; at the line: 4; exceptions: 0
-This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+  FAIL            SMALLER THAN THE ATTACK IT REPLACES: windupPath: 1.27, it was 1.4
+FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 1: BOSS: FAIL (20 of 22); the body alone: FAIL; at the line: 0; exceptions: 0
 
 THE FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 2
-class BOSS; its measure: the Foreman's roughing-out smash, third sweep; his height 56.5 game px; the struck one 38; read in the view: facing you, turned right
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 49; the struck one 31; read in the view: facing you, turned right (his painted side 0, yaw 45)
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 18; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               0.98  >= 0.6   wind-up travel: the weapon from READY to TOP, of his height [measure]
-  PASS                yes  yes      the wind-up goes away from the target, not toward it [standard]
-  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [measure]
-  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike (the beats are honest) [standard]
+  PASS               1.35  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  8  >= 3     the wind-up is this many times as long as the strike [standard]
-  PASS               2.05  >= 0.6   strike travel: the weapon's path from TOP to CONTACT, of his height [standard]
-  PASS               0.24  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
+  PASS               2.37  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               1.38  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.49  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               0.37  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
-  PASS               1.53  >= 0.5   follow-through: the weapon's path after CONTACT, of his height [standard]
-  PASS                yes  yes      the follow-through carries on the strike's way, not straight back [standard]
-  PASS                 10  >= 6     recovery: frames after the follow-through [standard]
-  PASS               0.47  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
-  PASS                  0  <= 2     held pose short of TOP (the warning pose is held at TOP only): the longest run of wind-up frames going nowhere [standard]
-  INFO               0.51           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+  PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
+  PASS               3.62  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  FAIL               0.54  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 16  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 1.22 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes 0.47 toward the target; the wind-up is 16 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               2.94  >= 0.75  smear or trail along the strike, of his height [measure]
-  PASS               1.96  >= 1.5   burst where it lands, of his height [measure]
-  AT THE LINE         0.1  >= 0.1   the hold at the hit, seconds [measure]
-  AT THE LINE           5  >= 5     the screen's kick, game px [measure]
-  PASS               0.38  >= 0.3   the struck one thrown, of its height [measure]
+  PASS               3.39  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.26  >= 1.55  burst where it lands, of its height [film]
+  PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
+  PASS                  5  >= 5     the screen's kick [game]
+  PASS               14.4  >= 12    the struck one thrown, game px [game]
   PASS                yes  yes      the struck one flashes [standard]
-FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 2: BOSS: PASS (19 of 19); the body alone: PASS; at the line: 2; exceptions: 0
-This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+  FAIL            SMALLER THAN THE ATTACK IT REPLACES: windupPath: 1.35, it was 1.4
+FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 2: BOSS: FAIL (20 of 22); the body alone: FAIL; at the line: 0; exceptions: 0
 
 THE FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 3
-class BOSS; its measure: the Foreman's roughing-out smash, third sweep; his height 56.5 game px; the struck one 38; read in the view: facing you, turned right
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 49; the struck one 31; read in the view: facing you, turned right (his painted side 0, yaw 45)
 the points: from the sculpt: tools/guardian_force_points.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 18; the move ends at frame 34
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               0.98  >= 0.6   wind-up travel: the weapon from READY to TOP, of his height [measure]
-  PASS                yes  yes      the wind-up goes away from the target, not toward it [standard]
-  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [measure]
-  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike (the beats are honest) [standard]
+  PASS               1.36  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  8  >= 3     the wind-up is this many times as long as the strike [standard]
-  PASS               2.05  >= 0.6   strike travel: the weapon's path from TOP to CONTACT, of his height [standard]
-  PASS               0.24  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 4     the strike: frames from TOP to CONTACT [measure]
+  PASS               2.36  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               1.36  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.53  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               0.37  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
-  PASS               1.54  >= 0.5   follow-through: the weapon's path after CONTACT, of his height [standard]
-  PASS                yes  yes      the follow-through carries on the strike's way, not straight back [standard]
-  PASS                 10  >= 6     recovery: frames after the follow-through [standard]
-  PASS               0.47  <= 0.5   the way back is slow: its fastest step, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
-  PASS                  0  <= 2     held pose short of TOP (the warning pose is held at TOP only): the longest run of wind-up frames going nowhere [standard]
-  INFO               0.54           body drive: the chest from TOP to CONTACT, of his height (no bar yet: the checker judges the body)
+  PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
+  PASS               3.67  >= 0.44  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  PASS                0.5  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 16  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 1.19 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes 0.51 toward the target; the wind-up is 16 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               3.48  >= 0.75  smear or trail along the strike, of his height [measure]
-  PASS               2.38  >= 1.5   burst where it lands, of his height [measure]
-  AT THE LINE         0.1  >= 0.1   the hold at the hit, seconds [measure]
-  AT THE LINE           5  >= 5     the screen's kick, game px [measure]
-  PASS               0.46  >= 0.3   the struck one thrown, of its height [measure]
+  PASS               4.01  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.75  >= 1.55  burst where it lands, of its height [film]
+  PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
+  PASS                  5  >= 5     the screen's kick [game]
+  PASS               17.4  >= 12    the struck one thrown, game px [game]
   PASS                yes  yes      the struck one flashes [standard]
-FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 3: BOSS: PASS (19 of 19); the body alone: PASS; at the line: 2; exceptions: 0
-This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+  FAIL            SMALLER THAN THE ATTACK IT REPLACES: windupPath: 1.36, it was 1.4
+FORCE CARD: the Guardian (the red troll, redrawn), his swing, strength 3: BOSS: FAIL (21 of 22); the body alone: FAIL; at the line: 0; exceptions: 0
 
-FORCE CARDS: 3 of 3 pass
+FORCE CARDS: 0 of 3 pass
+
+
+THREE STRENGTHS: the Guardian (the red troll, redrawn), his swing, strength 1
+  strength 1 by itself: FAIL (20 of 22)
+  FAIL  strikePath: 2.38 -> 2.37 -> 2.36 (each at least 1.2 times the one before)
+  FAIL  bodyRange: 0.45 -> 0.49 -> 0.53 (each at least 1.2 times the one before)
+  FAIL  smear: 2.4 -> 3.39 -> 4.01 (each at least 1.2 times the one before)
+  PASS  burst: 1.85 -> 2.26 -> 2.75 (each at least 1.2 times the one before)
+  PASS  thrownPx: 12 -> 14.4 -> 17.4 (each at least 1.2 times the one before)
+  strength 2 by itself: FAIL (20 of 22)
+  strength 3 by itself: FAIL (21 of 22)
+THREE STRENGTHS: the Guardian (the red troll, redrawn), his swing, strength 1: FAIL
 ```
+
+## Where it stands (the card of 6551f6414)
+
+NOT HANDED OVER AS FINISHED: the card says FAIL. The swing's poses here are those of ac8171c3, drawn under the first card before
+the main chat's messages of 19 Dec reached this session (they reached it only after ac8171c3 was pushed). The main chat is working
+out the swing's key poses on this sculpt and will send them; until they come the swing is not redrawn again. Carded now against
+the new card, with the live Guardian's numbers in `replaces` (`live_force.json`):
+- Every size is over the bar and its notch at all three strengths: the strike's path 2.38 / 2.37 / 2.36 (bar 1.34, notch 1.541),
+  its fastest step over 0.529, the body 0.45 / 0.49 / 0.53 (notch 0.276).
+- It fails: after the hit his fastest step is 0.53 / 0.54 of the strike's fastest (bar 0.5; the recovery's hoist to his shoulder);
+  its wind-up path 1.27 / 1.35 / 1.36 is smaller than the live swing's 1.40; and the three strengths do not step up a fifth in
+  the strike's path and the body (2.38 -> 2.37 -> 2.36; 0.45 -> 0.49 -> 0.53), nor the smear from 2 to 3.
 
 ## 2.1 to 2.5, the plan
 
@@ -123,33 +159,20 @@ The seven poses:
 
 **2.4 Exceptions.** None.
 
-**2.5 What it replaces.** Today's live Guardian's swing (`guardian`, `godot/assets/monsters/guardian.json`), carded the same way
-(facing you, turned right; the middle of the club's head; game px). That figure has no sculpt (his old drawing is flat), so its
-points were taken BY HAND FROM THE FRAMES, in sheet px about his floor point: READY frame 0 (-8, -22); TOP frame 17 (35, -81);
-CONTACT frame 18 (42, -8); then 19 (-29, -12), 20 (-41, -32), 22 (-45, -42); his height about 75 sheet px, 37.5 game px; the
-smear on its longest frame about 44 game px; no burst, no hold, kick 5 (the hero's hurt), not thrown. Its numbers, in `replaces`:
-wind-up travel 0.97, strike travel 0.98, follow-through 1.41, smear 1.17, burst 0, hold 0, kick 5, thrown 0.
-No number of the new one is smaller (the card checks it: no SMALLER line at any strength).
+**2.5 What it replaces.** The live Guardian's swing (`live_force.json`, from the code that paints him:
+`tools/guardian_live_points.ts`; `node tools/force_card.mjs --numbers live_force.json`): wind-up path 1.40, strike path 0.85,
+fastest step 0.85, body 0.15, carries on 1.19, held short of the top 3, after the hit 0.95 of the strike's fastest. In
+`replaces`: those, and smear, burst, hold, kick and throw. Left out, for the main chat's ruling: the live strike's frame count (1;
+a timing, the bar allows 4) and its reach (0: the live card's target is laid on the club's head).
 
 ## How the points are taken (4.4)
 
-`tools/guardian_force_points.ts` writes `force.json` from the sculpt's own joints through the projection that paints him
-(`sculptBrute`'s `at`), in the card's view (side 0, facing you turned right), sheet px halved to game px.
-- H: his stand's first frame, painted bare with the club let go far off; the lowest pixel of his feet (247 on his canvas) to the
-  top of his skull read in the columns of his eyes (135), so that the spiked plate on his shoulder is left out: 112 sheet px,
-  **H = 56.5 game px**.
-- The weapon point: the middle of the club's head (`clubHead`). The chest point: his chest's middle (44 up his trunk, 4 before his
-  spine). The target: as 2.2.
-- The beats: start 0, top 16, contact 18 (the strike's end, 0.6 s, the game's hit), followEnd 24, end 34.
-- The smear and the burst, measured on the drawn frames (4.5): the frames painted with everything on, and again with the one
-  effect left out (`BR_FX_OFF`, for this measure only); the effect's pixels are those that differ; its size is the widest span
-  across them (the farthest two), on its biggest frame, halved to game px. Strength 1: smear 117.8 game px (frame 18), burst
-  90.5 (frame 21).
-- The game's answer (4.5), read from the game: `godot/scripts/check_guardian2.gd`, run with the switch on (GUARDIAN_REDRAW), its
-  log: "FORCE swing on the hero: held 0.1 s, kicked 5.0, knocked 12.0 game px, went 10.9" (as far as the floor let him) and "(on: swing on the hero: his flash
-  0.15 s, the screen kicked 5.00, the game held 0.100 s)"; at strengths 2 and 3 "(FORCE swing at strength 2/3, from the game:
-  held 0.1 s, kicked 5.0, the hero knocked 14.4 / 17.4 game px)". The code: `godot/scripts/act1/brute2.gd` FORCE, SWING_THROW,
-  landed(); the flash: `hero.gd` hurt_by. Kept in `game.json`.
+`tools/guardian_force_points.ts` writes `force_1.json`, `force_2.json` and `force_3.json` from the sculpt (the projection that paints
+him, his painted side 0, yaw 45, game px, (0, 0) his floor point at frame 0; no carry). H = 49 game px, the main chat's figure (his
+skin's top to his soles, the plate left out; this script reads 48 without the one row of outline over his back, 48.5 with it: within
+a tenth; the 56.5 of ac8171c3 was read to the spikes of his plate, wrongly). Weapon: the middle of the club's head; chest:
+segsOf(Q).chest([0, 0, 40]); target: a hero 31 game px tall dead ahead at the club's reach at the hit. The smear and the burst
+measured on the drawn frames (BR_FX_OFF, their widest span); the game's answer from the check's log (`game.json`).
 
 ## Three strengths (4.6)
 
