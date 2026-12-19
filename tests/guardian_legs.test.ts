@@ -35,11 +35,9 @@ function lowestClaw(Q: BrPose, s: 1 | -1, ankle: V3): number {
   }
   return low;
 }
-// KNOWN, NOT YET MENDED (19 Dec 2026): the lists the main chat did not hand back for mending. His walk (the brutes' shared walkPose)
-// lays a lifted foot's toes under the floor; his charge, parked by the main chat's ruling of 19 Dec, stretches a leg in its stop and
-// lays toes under the floor in its wind-up and its run. Reported (todo), not failed, until they are taken up.
+// KNOWN, NOT YET MENDED (19 Dec 2026): his charge, parked by the main chat's ruling of 19 Dec, stretches a leg in its stop and lays toes
+// under the floor in its wind-up and its run. Reported (todo), not failed, until it is taken up. (His walk, mended 19 Dec: tested.)
 const KNOWN: Record<string, { legs?: string; toes?: string }> = {
-  walk: { toes: 'his walk: the toes of a lifted foot under the floor (the shared walkPose), not yet mended' },
   chargeWind: { toes: 'the charge (parked, the main chat 19 Dec): toes under the floor in its wind-up' },
   charge: { toes: 'the charge (parked, the main chat 19 Dec): toes under the floor in its run' },
   chargeStop: { legs: 'the charge (parked, the main chat 19 Dec): a leg longer than a leg in its stop' },

@@ -195,3 +195,22 @@ bind; the BOSS bars with the notch, and none smaller than today's):
 - The clipping crops (`tools/guardian_clipping.ts`) were remade on this bake (380); not looked at again for this mend.
 - The films: `strip_bare.png`, `bare.gif`, `full.gif` (shot in the game, the switch on, film frame 99 the hit), `beside_measure.gif`;
   `face_side0.png`, `face_side2.png` and their game-size sheets; `hands_side0.png` to `hands_side3.png`.
+
+## His left hand joining the club (the main chat's mend of 19 Dec 2026, from the second checker's look at d5d73a5fa)
+
+The fault: on frame 9 (twoHand 0.60) his closed left fist hung 9.9 off the haft's line (frame 10: 1.6 at 0.90), beside the haft
+for a frame; and twoHand stepped back on frame 6 (0.30 -> 0.15). The mend: from his side (frame 3) his hand comes across his chest
+and slides up the haft's line to its grip (frame 11), twoHand rising 0, 0.05, 0.15, 0.30, 0.45, 0.55, 0.70, 0.90, 1 on frames 3 to
+11; frame 4 keyed with the pose the keys give there but for his left hand (nothing else of him moves); his left elbow on frame 6 the
+way he bends it of himself (raised there, his forearm crossed his face from the front-right). Off the haft's line, frames 3 to 11:
+12.39, 7.37, 6.54, 1.05, 0.94, 0.20, 0.00, 0.00, 0.01 (at frame 5 the line lies past his left arm's reach: 6.5 is as near as it
+comes). The bar, the live trolls' own joining frames: 6.7 at twoHand 0.45 or more, 2.0 at 0.75, 0.3 at 0.94
+(`tests/guardian_grip.test.ts`, which also asks the one steady motion: 12 of 12). His face from both front sides: 0 frames of 1 to
+23 (`tools/guardian_head_clear.ts`). Looked at, frames 4 to 11 from each front side at 8x: from the front-right his open hand reaches
+across his chest (5, 6) and closes on the haft (8 to 11); from the front-left it comes onto the haft over his head (7) and holds; no
+frame shows a closed fist beside the haft. Every frame from 11 on as it was; the club's head and his chest unchanged on every frame,
+so the card's numbers are unchanged (the card above). `hands_side*.png` and the face sheets show the hand before this mend.
+
+`beside_measure.gif` remade (its labels kept inside their panels: the game's hit on film frame 98). `for_owner.mp4`: the owner's film
+(today's slam, the new slam bare, the new slam as the game shows it: front-right, one scale, three times at the game's speed, then
+once at a third of it).

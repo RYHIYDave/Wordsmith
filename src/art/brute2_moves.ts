@@ -628,13 +628,13 @@ const GD_SLAM_RAW: BrClip = {
     { t: 0.1, p: { twist: -6, lean: 10, handR: [16, -30, 54], club: norm([0.3, -0.8, 0.5]), twoHand: 0, grip: 9, handL: [10, 16, 20], headUp: 8, jaw: 0.3 } },
     // (up his right side, outside his shoulder, his left hand coming up his left side, outside his shoulder, to the haft behind his
     // head: both hands on it only once the club is over his middle line, where both his arms reach it; held as the brutes hold theirs, the right fist a hand and a half up the haft)
-    { t: 0.167, p: { twist: -3, lean: 6, handR: [14, -28, 60], club: norm([0.1, -0.4, 0.91]), twoHand: 0.3, grip: 11.5, headUp: 4, jaw: 0.45, handL: [12, 14, 34] } },
-    { t: 0.2, p: { twist: 0, lean: 2, hip: [-1, 0, 2], handR: [6, -20, 68], club: norm([-0.1, -0.25, 0.96]), twoHand: 0.15, handL: [6, 22, 44], headUp: 2, jaw: 0.6, elbowL: [-0.5, 1, 0.9] } },
-    { t: 0.25, p: { lean: -6, hip: [-1.5, 0, 4], handR: [-6, -12, 71], club: norm([-0.35, -0.12, 0.93]), twoHand: 0.3, handL: [-4, 24, 58], elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.167, p: { twist: -3, lean: 6, handR: [14, -28, 60], club: norm([0.1, -0.4, 0.91]), twoHand: 0.15, grip: 11.5, headUp: 4, jaw: 0.45, handL: [11, -15.99, 32.67] } },
+    { t: 0.2, p: { twist: 0, lean: 2, hip: [-1, 0, 2], handR: [6, -20, 68], club: norm([-0.1, -0.25, 0.96]), twoHand: 0.3, handL: [9.41, -11.47, 35.26], headUp: 2, jaw: 0.6 } },
+    { t: 0.25, p: { lean: -6, hip: [-1.5, 0, 4], handR: [-6, -12, 71], club: norm([-0.35, -0.12, 0.93]), twoHand: 0.5, handL: [-1.1, -10.32, 57.99], elbowL: [-0.5, 1, 0.9] } },
     // (cocked back above and behind the crown of his head, both fists on his middle line, elbows up and wide, up on his toes; his head
     // DOWN and forward, glaring from under his raised arms at the one he will strike)
-    { t: 0.3, p: { lean: -14, hip: [-2, 0, 7], ...toes(0.4), handR: [-15, -5, 71], club: norm([-0.5, -0.04, 0.86]), twoHand: 0.6, handL: [-12, 20, 66], headUp: -2, jaw: 0.9, fist: 1, elbowL: [-0.5, 1, 0.9] } },
-    { t: 0.333, p: { lean: -20, hip: [-2.5, 0, 8.5], handR: [-19.5, -2, 70.5], club: norm([-0.56, 0, 0.83]), twoHand: 0.9, handL: [-16, 14, 68], elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.3, p: { lean: -14, hip: [-2, 0, 7], ...toes(0.4), handR: [-15, -5, 71], club: norm([-0.5, -0.04, 0.86]), twoHand: 0.7, handL: [-9.98, -4.6, 62.36], headUp: -2, jaw: 0.9, fist: 1, elbowL: [-0.5, 1, 0.9] } },
+    { t: 0.333, p: { lean: -20, hip: [-2.5, 0, 8.5], handR: [-19.5, -2, 70.5], club: norm([-0.56, 0, 0.83]), twoHand: 0.9, handL: [-14.75, -2, 63.45], elbowL: [-0.5, 1, 0.9] } },
     { t: 0.37, p: { lean: -26, hip: [-3, 0, 10.3], ...toes(0.6), handR: [-21.5, 0, 68.5], club: norm([-0.6, 0, 0.8]), twoHand: 1, headUp: -6, jaw: 1, elbowL: [-0.5, 1, 0.9] } },
     // (HELD, straining: he trembles, the club cocked behind his head)
     { t: 0.52, p: { lean: -27, headUp: -5, hip: [-3.3, 0, 10.7], handR: [-22, 0.4, 68.9], elbowL: [-0.5, 1, 0.9] } },
@@ -661,8 +661,15 @@ const GD_SLAM_RAW: BrClip = {
  *  does, the stand's included): out and up wide through the lift and the hold, where the keys give it; elsewhere the way he bends it
  *  of himself at that key (elbowHint), so that nothing else of him changes. */
 export const GD_SLAM_CLIP: BrClip = (() => {
-  const bare: BrClip = { ...GD_SLAM_RAW, keys: GD_SLAM_RAW.keys.map((k) => ({ ...k, p: { ...k.p, elbowL: undefined } })) };
-  return { ...GD_SLAM_RAW, keys: GD_SLAM_RAW.keys.map((k) => (k.p.elbowL ? k : { ...k, p: { ...k.p, elbowL: elbowHint(poseAt(bare, k.t), 1) } })) };
+  // (HIS LEFT HAND JOINING THE CLUB, the main chat's mend of 19 Dec 2026: from his side, frame 3, to the haft, frame 11, in one steady
+  //  motion, never further off the haft's line than the frame before, his grip closing as it comes (twoHand rising). Frame 4 is keyed
+  //  so: the pose the keys give there, all but his left hand, so that nothing else of him moves.)
+  const k4 = 4 / 30;
+  const keys = [...GD_SLAM_RAW.keys];
+  keys.splice(keys.findIndex((k) => k.t > k4), 0, { t: k4, p: { ...keyed(GD_SLAM_RAW, k4), elbowL: undefined, handL: [10.35, 4.8, 24.43], twoHand: 0.052 } });
+  const raw: BrClip = { ...GD_SLAM_RAW, keys };
+  const bare: BrClip = { ...raw, keys: raw.keys.map((k) => ({ ...k, p: { ...k.p, elbowL: undefined } })) };
+  return { ...raw, keys: raw.keys.map((k) => (k.p.elbowL ? k : { ...k, p: { ...k.p, elbowL: elbowHint(poseAt(bare, k.t), 1) } })) };
 })();
 /** THE RED TROLL'S DEATH, his club let go and lying behind his feet on his own line (the dispatcher's look of 18 Dec: dropped
  *  behind his back-right, from toward you facing left it showed sticking up from behind his fallen body; out to his right it lay
@@ -728,6 +735,19 @@ function guardStop(far: number): BrClip {
   const first = (k: Key): Key => (k.t === 0 ? { ...k, p: { ...k.p, handR: [15, -24, 49], club: norm([-0.9, -0.2, 0.3]) } } : k);
   return { ...c, guard: true, keys: c.keys.map(back).map(first).map((k) => ({ ...k, p: Object.fromEntries(Object.entries(k.p).filter(([, v]) => v !== undefined)) as Key['p'] })) };
 }
+/** HIS WALK (the main chat's mend of 19 Dec 2026: the shared walkPose rocks a foot onto its toes, as it leaves the floor and as it
+ *  is set down, without raising its ankle, so that its toes went under the floor on four frames): the brutes' walk, his stride as it
+ *  was, each foot that is on its toes raised and brought forward as `onToes` raises it (its toes where they would be flat, its ankle
+ *  over them), whatever its own lift. */
+function guardWalk(t: number): BrPose {
+  const q = walkPose(t, GD_WALK_T, (GD_WALK_V * GD_WALK_T) / 2);
+  const lift = (a: V3, toe: number): V3 => {
+    if (toe <= 0) return a;
+    const o = onToes([a[0], a[1], 4], toe);
+    return [o[0], a[1], o[2] + (a[2] - 4)];
+  };
+  return { ...q, footL: lift(q.footL, q.toeL), footR: lift(q.footR, q.toeR) };
+}
 /** THE SWING AT THREE STRENGTHS (the attack standard 4.6): 3 is GD_SWING, the one baked (the owner's pick of 19 Dec 2026); 1 and 2
  *  the main chat's keys at those strengths, kept for the port's test and the cards (not baked): its pictures at `GD_STRENGTH.k`. The
  *  same list's length, the blow on the same frame. */
@@ -738,7 +758,7 @@ export function gdSwing(k: number): BrClip {
 }
 export const GD_CLIPS: Record<string, BrClip> = {
   idle: { ...BR_IDLE, frames: 15, fps: 10, guard: true },
-  walk: { long: GD_WALK_T, frames: 12, fps: 16, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => walkPose(t, GD_WALK_T, (GD_WALK_V * GD_WALK_T) / 2), carry: (t) => GD_WALK_V * t, guard: true },
+  walk: { long: GD_WALK_T, frames: 12, fps: 16, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => guardWalk(t), carry: (t) => GD_WALK_V * t, guard: true },
   attack: GD_SLAM_CLIP,
   die: GD_DIE,
   swing: GD_SWING,

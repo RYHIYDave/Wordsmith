@@ -179,6 +179,24 @@ def full_film(shots, hit):
     return len(frames)
 
 
+def label(d, xy, text, width, size=15):
+    """A label kept inside its panel (the main chat's of 19 Dec 2026: the right panel's ran off the picture): on one line if it fits
+    at `size`, else on two, the font made smaller until each line fits `width`."""
+    words = text.split()
+    for sz in range(size, 8, -1):
+        f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", sz)
+        if d.textlength(text, font=f) <= width:
+            d.text(xy, text, font=f, fill=(255, 236, 200))
+            return
+        for k in range(len(words) - 1, 0, -1):
+            a, b = " ".join(words[:k]), " ".join(words[k:])
+            if d.textlength(a, font=f) <= width and d.textlength(b, font=f) <= width:
+                d.text(xy, a, font=f, fill=(255, 236, 200))
+                d.text((xy[0], xy[1] + sz + 2), b, font=f, fill=(255, 236, 200))
+                return
+    d.text(xy, text, font=f, fill=(255, 236, 200))
+
+
 def beside(shots, hit):
     """The full film beside its measure's (the Foreman's roughing-out smash, third sweep: docs/art/measure/rough_1x.gif on the branch
     rules/force-measure), both at the game's own size, their hits on the same frame."""
@@ -201,8 +219,8 @@ def beside(shots, hit):
     for i in range(n):
         c = Image.new("RGBA", (230 * 2 + 30, 170 + 50), BG)
         d = ImageDraw.Draw(c)
-        d.text((10, 6), TITLE, font=FONT, fill=(255, 236, 200))
-        d.text((250, 6), "its measure: the Foreman's third sweep", font=FONT, fill=(255, 236, 200))
+        label(d, (10, 4), TITLE, 230)
+        label(d, (250, 4), "its measure: the Foreman's third sweep", 230)
         a = i - lead + oh
         b = i - lead + MEAS_HIT
         if 0 <= a < len(ours):

@@ -52,3 +52,37 @@ test("the red troll's slam: his right fist where it is asked (1.0 or less throug
     assert.ok(short <= most, `slam frame ${i}: his right fist ${short.toFixed(2)} short of where it is asked (${most} at most)`);
   }
 });
+
+// HIS LEFT HAND JOINING THE CLUB IN THE SLAM (the main chat's of 19 Dec 2026, from the second checker's look at d5d73a5fa: on frame 9
+// his closed fist hung 9.9 off the haft's line at twoHand 0.60). THE BAR, the live trolls' own joining frames measured the same way:
+// the brute's attack twoHand 0.48 -> 6.7 off, 0.56 -> 5.5, 0.76 -> 2.0, 0.96 -> 0.3, 1.00 -> 0.0; the chieftain's 0.44 -> 1.9,
+// 0.56 -> 4.1, 0.60 -> 5.0, 0.69 -> 3.1, 0.77 -> 1.8, 0.86 -> 0.9, 0.94 -> 0.3. So: at twoHand 0.45 or more his left fist is 6.7 or
+// less off the haft's line; 0.75 or more, 2.0 or less; 0.94 or more, 0.3 or less. And it comes in ONE steady motion: from the last
+// frame his hand is at his side (twoHand 0) to the first it grips (0.99), twoHand never falls and the fist never gets further off the
+// haft's line than the frame before (a hundredth's slack for the sum).
+test("the red troll's slam: his left hand comes to the haft in one steady motion, never a closed fist hanging beside it", () => {
+  const c = GD_CLIPS.attack;
+  const at = (i: number): { th: number; off: number } => {
+    const q = poseAt(c, i / c.fps);
+    const C = clubOf(q);
+    const v = sub(jointsOf(q).arm[1].fist, C.end);
+    const along = dot(v, C.dir);
+    return { th: q.twoHand, off: len(sub(v, C.dir.map((x) => x * along))) };
+  };
+  let side = -1;
+  let grip = -1;
+  for (let i = 0; i < c.frames; i++) {
+    const { th, off } = at(i);
+    if (grip < 0 && th <= 0) side = i;
+    if (grip < 0 && th >= 0.99) grip = i;
+    const most = th >= 0.94 ? 0.3 : th >= 0.75 ? 2.0 : th >= 0.45 ? 6.7 : Infinity;
+    assert.ok(off <= most, `slam frame ${i}: his left fist ${off.toFixed(2)} off the haft's line at twoHand ${th.toFixed(2)} (${most} at most)`);
+  }
+  assert.ok(side >= 0 && grip > side, `slam: his hand leaves his side (frame ${side}) before it grips (frame ${grip})`);
+  for (let i = side + 1; i <= grip; i++) {
+    const a = at(i - 1);
+    const b = at(i);
+    assert.ok(b.th >= a.th - 1e-9, `slam frame ${i}: twoHand steps back, ${a.th.toFixed(2)} -> ${b.th.toFixed(2)}`);
+    assert.ok(b.off <= a.off + 0.01, `slam frame ${i}: his left fist further off the haft's line, ${a.off.toFixed(2)} -> ${b.off.toFixed(2)}`);
+  }
+});
