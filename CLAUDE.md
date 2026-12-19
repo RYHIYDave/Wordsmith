@@ -70,6 +70,12 @@ directs and playtests, and Claude writes and tests everything.
      so that he picks instead of sending back; the figure's other moves are made at the strength he
      picked. (The main chat's method, told to him 18 Dec 2026; first used on the Guardian's swing.)
   5. When he asks for something “exciting” or “flashy”, it must beat the measure, not match it.
+  6. THE BARE TEST COMES FIRST. An attack is judged first with every effect taken out (no glow, smear,
+     flash, dust, hold or kick): the figure alone must read as a hard blow, from how far the weapon winds
+     back, the turn of hips and shoulders, the weight going through and the follow-through. Effects go on
+     top of a motion that already hits; they never carry one that does not. His words, 18 Dec 2026, of
+     the hero's swing he turned down: “If you added a freeze and a kick and a flash the censor swing
+     would still look like shit”.
   His words, 18 Dec 2026: “Do not sweep this animation stuff under the rug.  I need a fix, a way to get my
   point across when I want something exciting and flashy without having to send these back time after
   time after time”.
