@@ -1,7 +1,33 @@
+THE TEMPLAR'S TAP PASSES EVERY RULE at eb99ae8df
 THE TEMPLAR'S TAP FAILS at 9f85c028c: 1 fault
 THE TEMPLAR'S TAP FAILS at 4315a231b: 1 fault
 THE TEMPLAR PASSES EVERY RULE at 88318d00d
 THE TEMPLAR FAILS at 863f3169a: 2 faults
+
+## The tap at eb99ae8df (design/heroes6-templar-boots)
+
+THE TEMPLAR'S TAP PASSES EVERY RULE at eb99ae8df
+
+Frame numbers are the sheet's own, 0 to 39 (my crops in templar/tap_eb99/ use the same count). Looked at: every frame of the
+40, from in front and from behind, each view alone, cut from the maker's every-frame sheets and brought down to the game's own
+pixels, all at 4x. From in front, frames 11 to 16 at 8x. Both films at their frame 15.
+
+(a) Her censer arm seen whole from shoulder to fist wherever her body does not hide it: YES, both views, every frame. The
+    fault at 9f85c028c is mended. From in front, frame 13: the fist is at her chest, the forearm behind the chain's cyan line.
+    Frame 14: the sleeve, the forearm (partly behind the trailing censer) and the fist ahead at her chest. Frame 15: the whole
+    forearm level to the fist. From behind the arm is plain in every frame.
+(b) The fist leads the censer down: YES. From in front, 12 to 15: the censer above the fist at 12, then trailing behind it at
+    her right side on the chain at 13 and 14. From behind, 12 to 14: the fist forward, the censer after it.
+(c) The censer, spikes, chain and smear never over her head, hood, veil or face: YES. Closest from in front at 11 and 12, above
+    and beside her hood with clear ground between. From behind always well clear.
+(d) The blow: dead ahead onto the straw man at frame 15 from in front and 14 from behind, the chain taut, held to 17 and 16.
+    The smear is an arc down the slant onto him at 15, along the censer's true path.
+(e) The clipping look at 8x (skirt, boots, sleeves, veil, the ward hand): nothing through anything. The chain passes in front
+    of her forearm at 13 from in front (frames 6 to 8 from behind, before her fist); it does not go through it.
+(f) Only cyan glows on her: YES.
+(g) Titles inside and in plain words, in both films. In the game-size film the Brawler is today's: red headband with long
+    tails, brown vest, grey-blue trousers. Her colours are as on her sheets.
+First and last frames: her stance, as before.
 
 ## The tap at 9f85c028c (design/heroes6-templar-boots)
 
