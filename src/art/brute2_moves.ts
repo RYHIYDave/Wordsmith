@@ -772,6 +772,30 @@ function legsReach(q: BrPose): BrPose {
   };
   return { ...q, footL: reach(1, q.footL), footR: reach(-1, q.footR) };
 }
+/** HIS CHARGE'S GATHER (the main chat's ruling of 19 Dec 2026: the gather is the charge's wind-up, and must move 0.575 of his height:
+ *  “A bull about to charge: he drops low, his head and leading shoulder driven down and BACK, his weight rocked onto the back foot, a
+ *  forefoot scraping; coiled and held at the end, then he explodes out of it”). His own, the brutes' left as they are: 28 frames at
+ *  30 a second (the game's windup 0.9 s), the coil held from 0.74. */
+const GD_COIL: Partial<BrPose> = { lean: 62, headUp: 44, jaw: 0.8, hip: [-16, 0, -14], roll: -6, handL: [10, 18, 6], fist: 1 };
+const GD_CHARGE_WIND: BrClip = {
+  long: 0.9,
+  frames: 28,
+  fps: 30,
+  holds: [[0.74, 0.9]],
+  keys: [
+    { t: 0, p: {} },
+    // (down: his head and shoulder dropped, his free fist before him)
+    { t: 0.14, p: { lean: 40, headUp: 32, jaw: 0.5, hip: [1, 0, -7], handL: [16, 15, 8], fist: 0.9 } },
+    // (rocked back onto his back foot as his right forefoot scrapes back: lifted, dragged back, lifted again, dragged again)
+    { t: 0.26, p: { hip: [-7, 0, -10], lean: 50, footR: [-6, -11.5, 9], toeR: 0.5 } },
+    { t: 0.36, e: 'in', p: { hip: [0, 0, -8], lean: 42, footR: [-13, -11.5, 4], toeR: 0.3 } },
+    { t: 0.48, p: { hip: [-9, 0, -12], lean: 54, footR: [-6, -11.5, 8], toeR: 0.5 } },
+    { t: 0.6, e: 'in', p: { hip: [-2, 0, -9], lean: 46, footR: [-14, -11.5, 4], toeR: 0.4, jaw: 1, headUp: 36 } },
+    // (THE COIL: driven down and back over his back foot, his head low and his eyes on the one he will hit; held, then out of it)
+    { t: 0.74, p: { ...GD_COIL } },
+    { t: 0.9, p: { ...GD_COIL, hip: [-17, 0, -14.5], toeR: 0.6 } },
+  ],
+};
 /** THE SWING AT THREE STRENGTHS (the attack standard 4.6): 3 is GD_SWING, the one baked (the owner's pick of 19 Dec 2026); 1 and 2
  *  the main chat's keys at those strengths, kept for the port's test and the cards (not baked): its pictures at `GD_STRENGTH.k`. The
  *  same list's length, the blow on the same frame. */
@@ -786,7 +810,7 @@ export const GD_CLIPS: Record<string, BrClip> = {
   attack: GD_SLAM_CLIP,
   die: GD_DIE,
   swing: GD_SWING,
-  chargeWind: { ...BR_CHARGE_WIND, long: 0.9, frames: 28, holds: [[0.74, 0.9]], keys: BR_CHARGE_WIND.keys.map((k) => ({ ...k, t: k.t * 0.9 })), guard: true, fix: toesUp },
+  chargeWind: { ...GD_CHARGE_WIND, guard: true, fix: toesUp },
   charge: { long: RUN_T, frames: 6, fps: 30, loop: true, keys: [{ t: 0, p: {} }], fn: (t) => guardRun(t), carry: (t) => (RUN_V / GUARD_K) * t, guard: true },
   chargeStop: { ...guardStop((1.2 * TILE3) / GUARD_K), fix: (q: BrPose): BrPose => legsReach(toesUp(q)) },
 };
