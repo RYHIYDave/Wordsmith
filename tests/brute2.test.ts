@@ -116,6 +116,8 @@ for (const name of Object.keys(CLIPS)) {
         const a = prev.get(k);
         const b = now.get(k);
         assert.ok(a !== undefined && b !== undefined, `${name} ${i}: tongue ${k} ${a === undefined ? 'popped in' : 'popped out'}`);
+        // (a guard for the type checker only: the assert above has already stopped the test where either is missing)
+        if (a === undefined || b === undefined) continue;
         assert.ok(Math.abs(a - b) <= 2.5, `${name} ${i}: tongue ${k} hangs ${a.toFixed(1)} then ${b.toFixed(1)}`);
       }
       prev = now;

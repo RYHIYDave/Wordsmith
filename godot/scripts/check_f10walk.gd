@@ -77,6 +77,10 @@ func run(main, hero, d: String) -> void:
 	M.loot.taught = true
 	M.loot.ring_lit = true
 	M.visit_roll = false
+	# (he is steered by h.auto_dir; with `--touch=1` the touch layer writes over that every frame, and he never moved: touch off for
+	# the run, as check_canyon_walls.gd does)
+	if M._touch != null:
+		M._touch.on = false
 	# (`--f10laying=floor10v3_n1`: one of floor 10's other layings (A FLOOR LAID NEW ON EACH VISIT, new_floor.gd), its own walkways)
 	if M._arg("f10laying") != "":
 		laying = M._arg("f10laying")
