@@ -1,2 +1,2 @@
 tap front: loose skin pieces of 1 or 2 px 2 -> 0 (in frames 5,7)
-tap behind: loose skin pieces of 1 or 2 px 8 -> 0 (in frames 9,15,16,17,27,28,29)
+tap behind: loose skin pieces of 1 or 2 px 7 -> 0 (in frames 15,16,17,27,28,29)

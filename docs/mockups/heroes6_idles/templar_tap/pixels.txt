@@ -1,4 +1,4 @@
-tap front: half see-through pixels 12721 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 11575; pink 0, gold 0; height 76-86 px; pixels changed a frame: most 1549 (frame 12 to 13), mean 738, at the loop's join 247
-tap back: half see-through pixels 13587 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 12022; pink 0, gold 0; height 65-68 px; pixels changed a frame: most 1189 (frame 25 to 26), mean 659, at the loop's join 293
+tap front: half see-through pixels 12650 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 11504; pink 0, gold 0; height 76-86 px; pixels changed a frame: most 1570 (frame 12 to 13), mean 747, at the loop's join 247
+tap back: half see-through pixels 13629 (all the cyan edge's or the ward's: yes); darker than 12: 0; cyan edge pixels 12066; pink 0, gold 0; height 65-68 px; pixels changed a frame: most 1197 (frame 12 to 13), mean 671, at the loop's join 293
 brawler_idle: height 63-70 px
 brawler_run: height 62-71 px

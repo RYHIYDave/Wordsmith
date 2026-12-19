@@ -321,7 +321,9 @@ function tapKeys(T: Record<string, number>): Key[] {
     { f: 9, q: { rhx: -1.5, rhy: -12.0, rhz: 8.5, elRx: 0.0, elRy: -1.4, elRz: 0.1, twist: T.twist + 14, yaw: T.yaw + 8, px: T.px - 1.2, py: T.py - 0.6, pz: T.pz - 0.9, bend: T.bend - 3, faceUp: T.faceUp - 2, lfz: 1.6, lfp: 16, lk: T.lk + 6 }, e: 'io' },
     { f: 11, q: { rhx: -0.5, rhy: -10.0, rhz: 12.0, elRx: 0.0, elRy: -1.3, elRz: 0.2, twist: T.twist + 15, yaw: T.yaw + 9, px: T.px - 1.4, py: T.py - 0.6, pz: T.pz - 1.0, bend: T.bend - 3, faceUp: T.faceUp - 2, lfx: T.lfx + 1.5, lfz: 2.2, lfp: 12, lk: T.lk + 8 }, e: 'io' },
     // the strike: she steps in and plants her lead foot, her hips and shoulders driving round, the fist brought over and out
-    { f: 13, q: { lhx: T.lhx - 1.5, lhy: T.lhy + 2.0, rhx: 6.0, rhy: -11.0, rhz: 9.0, elRx: -0.2, elRy: -1.3, elRz: 0.0, twist: T.twist + 2, yaw: T.yaw + 1, px: T.px + 1.6, pz: T.pz - 1.0, bend: T.bend + 3, faceUp: T.faceUp - 3, lfx: T.lfx + 5.0, lfz: 1.0, lfp: 4, lk: T.lk + 8 }, e: 'in' },
+    { f: 13, q: { lhx: T.lhx - 1.5, lhy: T.lhy + 2.0, rhx: 10.0, rhy: -8.0, rhz: 6.5, elRx: -0.2, elRy: -0.9, elRz: -0.2, twist: T.twist + 2, yaw: T.yaw + 1, px: T.px + 1.6, pz: T.pz - 1.0, bend: T.bend + 3, faceUp: T.faceUp - 3, lfx: T.lfx + 5.0, lfz: 1.0, lfp: 4, lk: T.lk + 8 }, e: 'in' },
+    // (the fist leads the censer down: low and forward, the arm long, the censer still high behind it on the taut chain)
+    { f: 14, q: { lhx: T.lhx - 2.5, lhy: T.lhy + 3.0, lhz: T.lhz + 0.5, rhx: 14.5, rhy: -5.0, rhz: 1.0, elRx: -0.2, elRy: -0.9, elRz: -0.3, twist: T.twist - 6, yaw: T.yaw - 3, px: T.px + 2.6, pz: T.pz - 1.5, bend: T.bend + 6, pitch: 2, faceUp: T.faceUp - 4, lfx: T.lfx + 5.8, lfz: 1.2, lfp: 2, lk: T.lk + 10, rk: T.rk + 3 }, e: 'in' },
     { f: TAP_HIT, q: { lhx: T.lhx - 3.0, lhy: T.lhy + 3.5, lhz: T.lhz + 1.0, rhx: 14.0, rhy: 3.0, rhz: 0.5, elRx: -0.2, elRy: -0.7, elRz: -0.3, twist: T.twist - 12, yaw: T.yaw - 7, px: T.px + 3.4, pz: T.pz - 1.9, bend: T.bend + 8, pitch: 4, faceUp: T.faceUp - 4, lfx: T.lfx + 6.0, lfz: 0, lfp: 0, lk: T.lk + 12, rk: T.rk + 6 }, e: 'in' },
     // the follow-through: the weight carried on down past, her body bowed after it
     { f: 18, q: { lhx: T.lhx - 3.0, lhy: T.lhy + 3.5, lhz: T.lhz + 1.0, rhx: 14.5, rhy: -1.0, rhz: -6.5, elRx: -0.3, elRy: -0.8, elRz: -0.6, twist: T.twist - 13, yaw: T.yaw - 8, px: T.px + 3.6, pz: T.pz - 2.3, bend: T.bend + 10, pitch: 4, faceUp: T.faceUp - 4, lfx: T.lfx + 6.0, lfz: 0, lfp: 0, lk: T.lk + 13, rk: T.rk + 7 }, e: 'out' },
@@ -399,9 +401,9 @@ function tapSwing(): Swing {
   const her = (v: V3): V3 => norm(add(add(mul(F, v[0]), mul(L, v[1])), mul(U, v[2])));
   const hitWay = add(mul(H, Math.cos(aH)), mul(U, Math.sin(aH)));
   const WIND: [number, V3][] = [
-    [2, her([0.05, -0.08, -1])], [4, her([-0.1, -0.35, -0.93])], [5, her([-0.2, -0.55, -0.8])], [7, her([-0.35, -0.85, -0.38])],
-    [9, her([-0.3, -0.85, 0.42])], [11, her([-0.3, -0.5, 0.81])], [12, her([-0.05, -0.38, 0.92])], [13, her([0.1, -0.75, 0.66])],
-    [14, her([0.55, -0.75, 0.36])], [TAP_HIT, hitWay],
+    [2, her([0.05, -0.08, -1])], [4, her([-0.1, -0.35, -0.93])], [5, her([-0.2, -0.55, -0.8])], [7, her([0.0, -0.9, -0.42])],
+    [9, her([0.0, -0.85, 0.5])], [11, her([-0.3, -0.5, 0.81])], [12, her([-0.05, -0.38, 0.92])], [13, her([-0.3, -0.92, -0.2])],
+    [14, her([-0.1, -0.95, 0.3])], [TAP_HIT, hitWay],
   ];
   const slerp = (a: V3, b: V3, k: number): V3 => {
     const ang = Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
@@ -890,7 +892,7 @@ function lay(d: Drawn, fig: MatronFigure, x: number, y: number, near: number, c:
   const k = yi * w + xi;
   const st = d.stuff[k];
   const M = fig.mats;
-  if (M && px[k * 4 + 3] && (st === M.skin || st === M.hand || st === M.wimple || st === M.veil)) return;
+  if (M && px[k * 4 + 3] && (st === M.skin || st === M.hand || st === M.wimple || st === M.veil || st === M.sleeve || st === M.wrap)) return;
   if (px[k * 4 + 3] && d.z[k] > near) return;
   const v = hexOf(c);
   px[k * 4] = v[0];
@@ -950,10 +952,10 @@ function tapSmear(d: Drawn, fig: MatronFigure, f: number): void {
         lay(d, fig, x, y, near, col, rec);
       }
   }
-  // (speed lines: the path of the censer's middle these last two frames, behind it)
+  // (speed lines: the path of the censer's middle over the last frame, behind it)
   if (f <= TAP_HIT) {
     for (let k = 0; k <= 40; k++) {
-      const t = f - 2 + (k / 40) * 1.7;
+      const t = f - 1.0 + (k / 40) * 0.75;
       const c = censerAt(t);
       const [x, y] = pr(c);
       lay(d, fig, x, y, st.near(fig.sc.at(c)), k > 26 ? '#b8fff8' : '#22d0e0', rec);

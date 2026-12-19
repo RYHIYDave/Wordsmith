@@ -9,4 +9,4 @@ tap (40 frames at 30 a second): ALL OK
   ok   the ward never passes into her, her flail arm or the censer (nearest 1.42)
        the censer's highest swing: its chain above level (157 degrees from hanging)
   ok   the loop joins: a frame past the last is the first (0.0e+0)
-  ok   the join moves no more than the frames do (last to first 0.00, mean 2.60, most 15.00)
+  ok   the join moves no more than the frames do (last to first 0.00, mean 3.05, most 19.95)
