@@ -1,11 +1,24 @@
-THE CANNONEER PASSES EVERY RULE IN ALL THREE VIEWS at c46d6954f
+THE CANNONEER FAILS at c46d6954f: 1 fault (corrected: I first wrote PASSES EVERY RULE IN ALL THREE VIEWS; the owner saw a lump)
 THE CANNONEER FAILS at 8b9a017ea: 2 faults
 THE CANNONEER FAILS at ff016aed3: 1 fault
 THE CANNONEER FAILS at b3ca72224: 2 faults, both from behind (corrected: I first wrote PASSES; facing you and turned pass)
 
 ## FRONT at c46d6954f (design/heroes6-cannoneer-bigger)
 
-THE CANNONEER PASSES EVERY RULE IN ALL THREE VIEWS at c46d6954f
+THE CANNONEER FAILS at c46d6954f: 1 fault (corrected: I first wrote PASSES EVERY RULE IN ALL THREE VIEWS)
+
+CORRECTION. The owner saw these pictures and answered, in his words: “No why is there a giant lump on the back of his
+shoulders?” He is right, and I missed it. From behind, his near shoulder and upper arm run together into one bare ball, wider
+than tall (about 16 x 10 px at the game's size, wider than his head), lying across the right half of his back at mid-back
+height; his far shoulder is a second knob standing off the left of the vest by his ear. Turned, the far shoulder stands up as
+a ball beside his ear. I read the bigger shoulders as "a man's shoulders" and asked only whether they broke the rules; I did not
+ask whether any part reads as a lump that a real body standing so would not show. From now on I ask that, on every figure,
+at the game's size and at 4x, each view alone; doubtful is a fail.
+
+Fault 1. From behind, both figures: the near shoulder and upper arm read as one bare lump lying across the right half of his
+back, with the far shoulder a knob by his ear; turned, the far shoulder a ball beside his ear.
+
+What I wrote then (kept as written):
 
 Cut and looked at, from cannoneer_massive.png and closeups/from_behind_8x.png. Each view (facing you, turned, from behind) and
 each figure (no gun, gun in hand) alone: at the game's size and 2x first, then 4x. At 8x: the chest, both shoulders and both
