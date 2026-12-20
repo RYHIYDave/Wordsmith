@@ -65,9 +65,9 @@ const PATH_ROWS := {"shaft": ARROW, "traps": JAWS, "arrows": SPLIT, "technique":
 ## THE UNDO ASKS (the owner's word on the undo's first picture, 20 Dec 2026: “I hate that it says 300 gold on the talent card.  Have
 ## the undo be greyed out in the dungeon, then it’s lit normally in town.  When tapped, you’ll get an are you sure? Message comes up
 ## and the cost”). With the switch on, a taken talent's card shows TAKEN (or YOURS) and a button that reads only UNDO, never a price:
-## out of town greyed (the cannot-be-pressed look, its word in dark ink; a tap says "Undo talents in town." and does nothing else);
-## in town lit, and a tap brings up ARE YOU SURE? over the page (draw_ask): what undoing it costs, UNDO and KEEP; with too little
-## gold, how much he has, and its UNDO greyed. One that others stand on (Talents.unlearn_problem): as before. BEHIND ITS SWITCH,
+## out of town greyed (a tap says "Talents can only be undone in town." in the page's red note and does nothing else); in town lit,
+## and a tap brings up ARE YOU SURE? over the page (draw_ask): its price ("300 gold"), UNDO and KEEP; with too little gold, how much
+## he has ("300 gold. You have 120."), and its UNDO greyed. One that others stand on (Talents.unlearn_problem): as before. BEHIND ITS SWITCH,
 ## OFF till his yes to its pictures (`--undoasks=1` for a run; main.gd; docs/audit/2026-12-20/undo-asks/, check_undo_asks.gd).
 static var UNDO_ASKS := false
 ## (UNDO_ASKS) The talent whose undoing is being asked about ("" for none); while it is, nothing else on the page is pressed.
@@ -831,9 +831,11 @@ func draw_ask(h, gold: int, W: float, H: float, price_level: int) -> Array:
 		return []
 	var price := Talents.unlearn_price(price_level)
 	var short := gold < price
-	var said := "Undoing %s costs %d gold." % [str(Talents.of(h.cls, ask)["name"]).to_upper(), price]
+	# (the price alone: the owner's word of 20 Dec 2026, “Undoing beam costs 300 gold change to "300 gold"”; with too little gold,
+	# what he has after it)
+	var said := "%d gold" % price
 	if short:
-		said += " You have %d." % gold
+		said += ". You have %d." % gold
 	var bw := minf(W - 16.0, 170.0)
 	var ls := _wrap(said, bw - 12.0)
 	var bh := 13.0
@@ -845,7 +847,8 @@ func draw_ask(h, gold: int, W: float, H: float, price_level: int) -> Array:
 	_text(r.position.x + floorf((r.size.x - _w("ARE YOU SURE?")) / 2.0), y, "ARE YOU SURE?", WHITE)
 	y += 14.0
 	for l in ls:
-		_text(r.position.x + 6.0, y, l, T["text"])
+		# (centred under ARE YOU SURE?, as it is)
+		_text(r.position.x + floorf((r.size.x - _w(l)) / 2.0), y, l, T["text"])
 		y += 10.0
 	y += 6.0
 	var pw := floorf((r.size.x - 12.0 - 4.0) / 2.0)
