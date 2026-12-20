@@ -117,11 +117,13 @@ func run(main, hero, d: String) -> void:
 		await _frames(20)
 	var price: int = Talents.unlearn_price(L.level)
 	L.gold = 100000
-	_ok(TP.UNDO_ASKS == false, "the switch UNDO_ASKS is there, OFF as the game starts; the undo's price at level %d: %d" % [L.level, price])
+	# (ON since the update of 20 Dec 2026)
+	_ok(TP.UNDO_ASKS == true, "the switch UNDO_ASKS is there, ON as the game starts; the undo's price at level %d: %d" % [L.level, price])
 	I.open_on(0)
 	await _frames(6)
 	await _tab("talents")
-	# --- OFF: as today
+	# --- OFF: as before the update of 20 Dec 2026 (the switch set off here; put back on below)
+	TP.UNDO_ASKS = false
 	await _take("charged")
 	await _take("beam")
 	await _frames(3)
@@ -207,6 +209,8 @@ func run(main, hero, d: String) -> void:
 	TP.UNDO_ASKS = false
 	await _frames(3)
 	_ok(I._tal.foot == "TAKEN UNDONE IN TOWN ONLY" and _btn("tal_undo_town") == null and _btn("tal_ask") == null, "OFF, on floor 1: the card's foot '%s', as today" % I._tal.foot)
+	# (put back as the game starts: ON)
+	TP.UNDO_ASKS = true
 	# --- the owner's sheet
 	var w := 0
 	var hh := 0

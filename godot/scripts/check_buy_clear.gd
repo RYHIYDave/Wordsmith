@@ -64,7 +64,8 @@ func run(main, hero, dir: String) -> void:
 	L.gold = 99999
 	await M.go_to("town", "gate")
 	await M._wait(0.8)
-	_ok(Inv.BUY_CLEAR_OF_LESSON == false, "the switch BUY_CLEAR_OF_LESSON is there, OFF as the game starts")
+	# (ON since the update of 20 Dec 2026)
+	_ok(Inv.BUY_CLEAR_OF_LESSON == true, "the switch BUY_CLEAR_OF_LESSON is there, ON as the game starts")
 	_ok(L.first_meld_due(), "the first meld still to make (its lesson due): %s" % L.first_meld_due())
 	I.open_wordsmith()
 	L.word_stock = ["smoking", "charging", "hexing"]
@@ -77,7 +78,8 @@ func run(main, hero, dir: String) -> void:
 	Inv.BUY_CLEAR_OF_LESSON = true
 	var on: Array = await _state("ON")
 	_ok(on[0] and on[1] and I._fm.get("step", 0) == 2, "ON: the BUY button wholly over the line's band")
-	Inv.BUY_CLEAR_OF_LESSON = false
+	# (put back as the game starts: ON)
+	Inv.BUY_CLEAR_OF_LESSON = true
 	var a: Image = off[2]
 	var b: Image = on[2]
 	var lab_h := 60

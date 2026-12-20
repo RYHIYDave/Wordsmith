@@ -1508,17 +1508,17 @@ func _ready() -> void:
 	# (A KEYBEARER'S NAME CLEAR OF THE OTHER'S LINE, off: `--keynameclear=1` sets it on for a run: monster.gd KEY_NAME_CLEAR)
 	if _arg("keynameclear") != "":
 		preload("res://scripts/monster.gd").KEY_NAME_CLEAR = _arg("keynameclear") == "1"
-	# ("A THIRD", "A QUARTER" AS PERCENTAGES, off: `--percentwords=1` sets it on for a run (read before this too, as the game
+	# ("A THIRD", "A QUARTER" AS PERCENTAGES, on since the update of 20 Dec 2026: `--percentwords=0` sets it off for a run (read before this too, as the game
 	# starts: percent_words.gd _static_init))
 	if _arg("percentwords") != "":
 		preload("res://scripts/percent_words.gd").PERCENT_WORDS = _arg("percentwords") == "1"
-	# (THE UNDO ASKS, off: `--undoasks=1` sets it on for a run: talents_page.gd UNDO_ASKS)
+	# (THE UNDO ASKS, on since the update of 20 Dec 2026: `--undoasks=0` sets it off for a run: talents_page.gd UNDO_ASKS)
 	if _arg("undoasks") != "":
 		preload("res://scripts/talents_page.gd").UNDO_ASKS = _arg("undoasks") == "1"
-	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, off: `--buyclear=1` sets it on for a run: inventory.gd BUY_CLEAR_OF_LESSON)
+	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, on since the update of 20 Dec 2026: `--buyclear=0` sets it off for a run: inventory.gd BUY_CLEAR_OF_LESSON)
 	if _arg("buyclear") != "":
 		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
-	# (MORE TOPS, off: `--moretops=1` sets it on for a run: bars_by_figure.gd MORE_TOPS)
+	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
 	if _arg("wayhomeopen") != "":
@@ -1528,7 +1528,7 @@ func _ready() -> void:
 	# (A CALL ON A FLOOR WHOSE FILE LAYS NO PLAIN ONE, off: `--criercalls=1` sets it on for a run: monsters.gd CRIER_CALLS)
 	if _arg("criercalls") != "":
 		preload("res://scripts/monsters.gd").CRIER_CALLS = _arg("criercalls") == "1"
-	# (THE AIM CHANGES AT ONCE, off: `--aimreach=1` sets it on for a run: touch.gd AIM_REACH)
+	# (THE AIM CHANGES AT ONCE, on since the update of 20 Dec 2026: `--aimreach=0` sets it off for a run: touch.gd AIM_REACH)
 	if _arg("aimreach") != "":
 		preload("res://scripts/touch.gd").AIM_REACH = _arg("aimreach") == "1"
 	# (THE VIAL AT THE LOCK, off: `--vialatlock=1` sets it on for a run: touch.gd VIAL_AT_LOCK)

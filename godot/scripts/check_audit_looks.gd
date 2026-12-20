@@ -336,7 +336,8 @@ func _tap(inv, p: Vector2) -> void:
 
 func _quests() -> void:
 	var Hud := preload("res://scripts/hud.gd")
-	_line(Hud.QUEST_LOG_PLAIN == false, "the switch QUEST_LOG_PLAIN is there, OFF as the game starts")
+	# (ON since the update of 20 Dec 2026)
+	_line(Hud.QUEST_LOG_PLAIN == true, "the switch QUEST_LOG_PLAIN is there, ON as the game starts")
 	await M.go_to("town", "gate")
 	await M._wait(0.8)
 	M.loot.quest_given = true
@@ -356,7 +357,8 @@ func _quests() -> void:
 	hud.queue_redraw()
 	await M.get_tree().process_frame
 	await _cut(r, "%s/quests_on.png" % dir)
-	Hud.QUEST_LOG_PLAIN = false
+	# (put back as the game starts: ON)
+	Hud.QUEST_LOG_PLAIN = true
 
 
 # --- THE BUTTONS THAT LOOK BLANK WHILE THEY CANNOT BE PRESSED (inventory.gd ALTAR_BUTTON_READS, every one of them) ---
