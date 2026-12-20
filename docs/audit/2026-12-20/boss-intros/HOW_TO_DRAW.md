@@ -1,0 +1,152 @@
+# How to draw a boss a move of his own for his entrance
+
+The stage for entrances is in `HOW_TO_ADD.md` (this folder). This page is the other half: how to draw a NEW move for a boss, seen
+only in his entrance, and get it into the Godot game. The worked example is the Headsman's whetstone (`whet`), made on the branch
+`feat/boss-entrances-art` as a proof of the path. Its owner's want: each boss's entrance is "a scene made for him, with new
+drawing", not one of his fight's moves under black bars (his words: "Are you actually crafting entrances for these bosses or just
+playing one of their attack animations with a couple black bars?").
+
+**The switch stays off.** `BOSS_INTROS` (`godot/scripts/boss_cine.gd`) is off; nothing here is seen in the game until he has seen
+the film and said yes.
+
+## 1. Where a boss and his moves are painted
+
+- **The TypeScript in `src/` is the art tool.** Godot has no painter: every boss is painted by code in `src/art/` and baked into
+  pictures. The Headsman is `src/art/headsman2.ts` (his look) and `src/art/headsman2_moves.ts` (his moves). The Unfinished is
+  `src/art/unfinished2_sculpt.ts` and `src/art/unfinished2_moves.ts` (`UF2_LISTS`, his `tearFree` among them).
+- **A boss is a `Mob`** (`src/art/new_mobs3.ts`): a skeleton (`Build`, here `H2_BODY`), a `rest` pose, moves (`stand`, `walk`,
+  `attack`, `reel`, `dying`, and `more: { name: MobMove }`), and `bits(st, m)`, which turns a posed skeleton into solids (rods,
+  balls, cloth, panels, motes, glows). The painter lights them from the upper left, seams them in indigo and puts his pink edge
+  round him (`paintMob`, `paintMobOn`).
+- **A move is a `Motion`:** `keys: [{ at: seconds, pose: Partial<Bones>, ease }]`. A pose says the body (`px py pz yaw pitch twist
+  bend faceTurn faceUp ...`), the hands and the weapon. Hands (`src/art/skeleton.ts` `HandIn`): `rhIn: 2` puts the right hand at a
+  point on the floor's axes (x forward, y to his left, z up), `lhIn: 3` puts the left hand on the weapon, `lhIn: 2` puts it at a
+  point of its own. The axe is said by `axeWay(haft way, edge way)` and `draw` (how far up the haft his hand is); `axe2Of(skeleton,
+  pose)` gives back its butt, eye, edge, horns and spike. `footwork(...)` keeps his feet planted where they stand (a move with no
+  `feet` lets them slide with his body). A move that carries him ends where `H2_SHIFT` says.
+- **Proportions, colours, outline, shading** all come from his own files: the build (`H2_BODY`), the ramps at the top of
+  `headsman2.ts` (`BLOOD`, `LEATHER`, `COAT`, `HAFT`, `BLACK_STEEL`; `FLAME` in `mkit.ts` for the enemy's fire), the rim
+  (`ENEMY_RIM`), the canvas (`H2_CANVAS`, 480 x 450, his feet at 200, 316). A new move made on his `Mob` gets all of it for nothing.
+  Something new he holds (the whetstone) is one more solid put in `bits`, with a ramp of its own.
+- **Facings.** A boss is baked from all eight sides (`front, back, toward, frontL, sideL, backL, away, side`: the order is
+  `godot/scripts/baked_figure.gd` EIGHT_ORDER), each truly turned (`src/art/mob_turned.ts` `sideStage`). **A move seen from one side
+  only is painted for that side alone**: the game shows a side's own pictures of a list if it has them, and the front's
+  (side 0) if it has none (`baked_figure.gd`, the loop after `_names`). So a one-facing move is laid in side 0, and every facing
+  shows that one painting. Choose the side by painting a strip from several (`peek`, below) and looking. For the whetstone the
+  front was clearest: from the side the stroke ran behind his hood.
+- **How to start a new move for an entrance** (`src/art/headsman2_whet.ts` is the pattern): a file of its own that nothing of the
+  game imports; a `MobMove` for the new move; and `HEADSMAN_ENTRANCE = { ...HEADSMAN_2, more: { ...HEADSMAN_2.more, whet }, bits }`,
+  his `Mob` with the move beside his own. His fight's `Mob` is not touched, so his release bake and his fight do not change.
+  Measure, don't guess: `tools/whet_grip_probe.ts` found by arithmetic a grip where the haft clears both legs and both hands are within
+  reach (his arm is 46 long), before anything was drawn.
+
+## 2. From painted frames to what Godot loads
+
+- **What Godot loads** (`godot/assets/monsters/`): `<figure>.json` (sheets, `frames` [sheet, x, y, w, h, part], `parts` {w, h,
+  ax, ay, density 2, lights, aura}, `lens[side][list]`, `at` [side, list, frame, frame index]), the sheets `<figure>-<n>.png`, and
+  `lists.json`, which names each figure's lists in order with their frames a second. `baked_figure.gd` reads them; a list is found
+  by its name in `lists.json`, so `_set_list("whet")` works only once it is named there.
+- **A boss's whole bake**: `node tools/bake_monsters.mjs --only headsman` (the release's bake, in a browser page: Chromium is
+  installed) or `node tools/godot_bake_figures.mjs <figure>` (straight into `godot/assets/monsters`), then
+  `npx tsx tools/godot_monster_lists.ts` for `lists.json`. The Unfinished has his own: `sh tools/unfinished2_bake.sh [lists]`
+  (`tools/unfinished2_film.ts` paints a list from one side to PNGs, `tools/godot_bake_unfinished2.py` lays them on sheets; his
+  `tearFree` is painted from the front only). The Headsman is 3,267 frames over 18 sheets; his whole bake was not run here (not
+  needed, and not timed).
+- **An entrance's own move (new, made for this)**: `tools/godot_bake_entrance_move.ts`.
+  - `npx tsx tools/godot_bake_entrance_move.ts headsman whet peek <dir> front side back toward` paints a strip of the move from
+    each side named, to choose from. About 1 to 2 seconds for four sides.
+  - `npx tsx tools/godot_bake_entrance_move.ts headsman whet front` paints it from that side and lays it beside his bake: a sheet
+    of its own (`headsman-whet.png`, 1,822 x 166, 18 KB), its frames and parts added to `headsman.json` (marked under `entrance`),
+    in side 0 (and its own side, if not the front), and `whet` named after his lists in `lists.json`. Under 2 seconds. Run again,
+    it takes out what it laid before and lays it again (the same bytes). His other pictures are not painted again.
+  - A new boss's moves go in its `ENTRANCES` table (one line), from his own `src/art/<boss>_<move>.ts`.
+  - `tools/godot_monster_lists.ts` now keeps an entrance's lists when it writes `lists.json`. **Careful: that tool, run on its own,
+    already drops entries other bake tools added (the `unfinished2` entry, 53 lines): it was so before this work. Do not run it
+    and commit its `lists.json` without looking at the diff.**
+- **Godot must import a new sheet**: `godot --headless --path godot --import`. On a fresh checkout this imports the whole project
+  (over 10,000 files) and is the slowest step by far (see the timings in the report, the last commit); once imported, a new sheet
+  alone takes seconds. Commit the sheet's `.png.import` beside it, as his other sheets have.
+- **Limits**: no picture over 4,096 dots a side (`--only=bigpics` checks a floor's); the entrance tool keeps a move to one sheet
+  of at most 2,048 a side and refuses more. A figure whose file has `groups` has its sheets taken in a move at a time
+  (`baked_figure.gd` `lazy`); the Headsman's has none, so `headsman-whet.png` is taken in as his other sheets are.
+
+## 3. How a drawn move plays in an entrance
+
+- **The Unfinished** (`godot/scripts/act1/unfinished.gd`): his opening is one of his fight's own acts. `cine_intro(m)` (asked by
+  `doors.gd` `_intro`) marks him called; `forced()` then gives the last of his `ACTS_2`, `{"id": "unfinished:tear", "clip":
+  "tearFree", "long": 5.7, ...}`, which plays his list `tearFree` (front only) while his rules (`_tearing`, `UF_2["tear"]`) shake
+  the screen and throw the slabs. `act1/unfinished_cine.gd` only frames it: camera, bars, his name.
+- **Any other boss** (`godot/scripts/boss_cine.gd`, his file `boss_cines/<kind>.gd`): a `clip` beat plays any list he has by its
+  name: `{"t": 0.0, "do": "clip", "clip": "whet", "face": true}`. It needs only that the list is in `lists.json` for his figure
+  and in his `<figure>.json` side 0. It is not one of the fight's moves and needs nothing in his rules: `monster.gd` `_set_list`
+  plays it from its first frame (or `from` seconds in) and holds its last. His sounds go in `sound` beats; what only he does
+  (a mark, a prop) in an `own` beat, a static function of his file.
+- **Timing**: a list of n frames at 30 a second lasts n / 30. The whetstone is 13 frames (0.43 s), so the Headsman's file adds
+  `WHET` to every time after it (`boss_cines/headsman.gd`).
+
+## 4. Scenery and props
+
+- **The Headsman's yard** (floor 2, laid by `src/game/yard.ts` and `src/game/first5.ts`, drawn by `src/art/yard.ts` and
+  `src/render/yard.ts`, recorded for Godot in `godot/assets/looks/floor2v3.json`; tiles from its far corner at 112, 90, 13 each
+  way): the scaffold, draped, in the middle (about 118.5, 95.4: the floor's own block and basket on it; he waits at the foot of
+  its steps), the long gallows against the far wall (122.5, 91), the grindstone (123.9, 93.9), the great bell (113.6, 92.8), the
+  stocks (114, 99), the gibbet (113.1, 101.4), a brazier of irons (115.5, 98.5), the yard's torch, a barrel and a pail by the
+  arch, puddles, and the gate (arch, portcullis) he came through. In the round-three film he vaults over the yard's low wall.
+  The grindstone is already there: a natural partner for a whetting scene.
+- **How a place is drawn in Godot** (`godot/scripts/look.gd`): every item is a picture with its anchor on a screen point
+  (x = (wx - wy) * 16, y = (wx + wy) * 8, game pixels), on a layer; what stands among the figures goes in `look.stands`
+  (`stands.gd`, sorted by depth). The scaffold and gallows are cut in strips and seen through while the hero is behind them.
+- **A new prop for an entrance**: an `own` beat in his file makes a `Sprite2D` (its picture a new file in `godot/assets/`, baked
+  as the gate's are), sets its position from the world point, and adds it as a child of the entrance node (`c`, the boss_cine
+  instance) or of `look.stands` so that it sorts among the figures. A child of the entrance node is freed with it when the fight
+  begins; one added to `stands` must be freed by a later `own` beat. With the switch off his file is never loaded, so nothing of
+  it exists.
+- **Moving or changing a prop**: `look.hide_stands_at(point)` hides what stands at an anchor (show it again by making those
+  nodes visible), `look.play_variant(name)` plays a recorded state of a place (a door, the warp), and the yard's own gate has
+  its own beat (`look.yard_gate_fall`). A prop an entrance moves must be back as it was, or harmless, when the fight begins.
+  The fight must begin exactly as today: his floor's own check, with the switch off and on.
+
+## 5. Sounds he and his yard already have (nothing may be generated or bought)
+
+Files in `godot/assets/sound/` as `<name>_1.mp3`, `_2.mp3` (played by name: `sfx.play(name, db)`, a `sound` beat). His fight
+plays `boss_roar`, `swing`, `slam`, `hit`, `explode`. Steel and scraping: `atkSteel` (the knights' and footmen's blows; the
+whetstone's scrape in the proof), `anvil`. The yard's: `f2_bell`, `bell_ring`, `f2_gibbet`, `f2_ravens`, `gate_fall`,
+`portcullis`, `fire`. His three spoken lines are `godot/assets/voices/headsman_<line>_<take>.ogg` (doors.gd `LINES`: "Kneel.",
+"The block is waiting.", "Your name is on my list."). Another boss's own sounds (`scraper_claw`, `colossus_tentacle_scrape`) are
+his, not the Headsman's.
+
+## 6. What the art rules demand of a new move before the owner sees it
+
+From `docs/art/RULEBOOK.md` and `docs/art/ATTACK_STANDARD.md`:
+
+- **Attack or not.** A move that strikes has a force card: `node tools/force_card.mjs --body <force.json>` must say PASS with
+  every effect off, by a notch (15%) over its measure, before any effect is drawn (ATTACK_STANDARD 3, 4; `--selftest` proves the
+  script). A move that does not strike (a whetstone, a taunt) has no card (ATTACK_STANDARD 10), but every movement rule holds.
+- **Real hands and wrists** (Movement 10, 11): the weapon fixed in the fist, never sliding; arms never stretched; a tool held as
+  its trade holds it; nothing turned to the player just so it shows.
+- **Nothing through anything** (How art is made 7): his arms, his coat, his axe, anything new he holds.
+- **Weight** (Movement 1, Animations 1): his body goes with what he does; as big and wild as it will go.
+- **Feet grip the floor** (Movement 8); nothing jerks or jumps inside a move (Movement 5).
+- **Colours**: only the enemy's pink burning to gold glows on him; never cyan (Pillar 4, Colour 3). Sparks gold and white-hot.
+- **Crisp pixels, his pink edge, real shapes** (Pixels 1, 5; How art is made 9).
+- **Readable at phone size** (How art is made 6, 10): his silhouette and the action read at the game's own size, beside the
+  Brawler.
+- **The body first, bare** (ATTACK_STANDARD 3): the effects are drawn only with `m.bare` false, so the move is checked without them.
+- **Checked by someone who did not draw it** (ATTACK_STANDARD 7), and **one version** shown to him beside its measure.
+
+**The tools that check them:**
+- `src/art/boss_checks.ts` `checkBoss(mob, shape, ['<move>'])`: every frame, front and back: nothing through his body or coat,
+  feet that grip, nothing in the floor, no jerks. The whetstone's own test runs it: `npx tsx --test tests/headsman2_whet.test.ts`
+  (2 seconds). That test adds what the boss checks cannot see: the axe fixed in his hand, his arm never stretched, the stone on the
+  edge as drawn (it is bowed: a straight line between the horns runs 4.5 inside the steel) and never through it, nothing cyan,
+  his pink edge, nothing cut off, no sparks with the effects off.
+- `tests/headsman2.test.ts`, his fight's own (unchanged).
+- `tools/force_card.mjs` for a move that strikes.
+- The film: `tools/boss_intro_film.sh headsman <out dir>` (the switch on for the film only), then every frame of
+  `headsman_dense.png` looked at, at full size.
+
+## What the checks caught in the proof (so the next helper does not repeat them)
+
+The first painting had his left hand inside the blade (an offset the wrong way along `out`), the haft passing through his right
+leg, his upper arm through the blade as the stone came off, the stone inside the bowed edge mid-stroke, and a frame counted as
+on the edge after the stone had left it (a key between frames). All five were found by the checks above, not by eye.
