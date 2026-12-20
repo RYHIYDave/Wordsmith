@@ -169,6 +169,8 @@ func _headsman(on: bool) -> void:
 	var mid := Vector2(g["middle"]["x"], g["middle"]["y"])
 	var inside: Vector2 = mid + (mid - out).normalized() * 4.0
 	var fell := func() -> bool: return int(g["want"]) == 0
+	# (his line's frame as he walks in, before the gate falls: with the switch off it is said on the very frame it falls)
+	var said_before: int = boss._said_frame
 	var walked: bool = await _walk(inside, 8.0, fell)
 	var f0: int = Engine.get_frames_drawn()
 	print("BOSSINTRO FRAME %s %d (the gate fell; the hero %.2f tiles from him)" % [tag, f0, h.world.distance_to(boss.world)])
@@ -176,7 +178,7 @@ func _headsman(on: bool) -> void:
 	var life_h: float = h.life
 	var life_b: float = boss.life
 	# (what is seen as it goes: kept in one dictionary, a lambda's own locals being copies)
-	var W := {"said": 0, "said_frame": boss._said_frame, "held": false, "bars": false, "card": false, "struck": false, "acted": false, "t_act": -1.0}
+	var W := {"said": 1 if boss._said_frame != said_before else 0, "said_frame": boss._said_frame, "held": false, "bars": false, "card": false, "struck": false, "acted": false, "t_act": -1.0}
 	var cine_k := Cine._on != null
 	var started := Engine.get_frames_drawn()
 	var long: float = M._doors.intro_t
