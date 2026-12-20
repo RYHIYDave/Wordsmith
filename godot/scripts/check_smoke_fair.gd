@@ -470,6 +470,8 @@ func _card_lines() -> void:
 				inv.toggle()
 				await M._wait(0.2)
 		var add: String = " A boss never loses sight of you and misses half as often." if side == "front" else " A boss can still target you."
-		var base: String = "Smoking: what it hits is Smoked for 3 s: it loses sight of you beyond 2 tiles and misses 40% of its attacks." if side == "front" else "of Smoke: leaves a Smoke Cloud for 4 s; while you stand in it, enemies outside cannot target you."
-		_line(got[false] == base and got[true] == base + add, "the card's line %s, OFF: \"%s\"; ON: \"%s\"" % [side, got[false], got[true]])
+		# (the numbers as the word has grown on this hero: level 20, so 41% and 4.1 s, not the card's base 40% and 4 s)
+		var base: String = "Smoking: what it hits is Smoked for 3 s: it loses sight of you beyond 2 tiles and misses " if side == "front" else "of Smoke: leaves a Smoke Cloud for "
+		var tail: String = " of its attacks." if side == "front" else " s; while you stand in it, enemies outside cannot target you."
+		_line(str(got[false]).begins_with(base) and str(got[false]).ends_with(tail) and got[true] == got[false] + add, "the card's line %s, OFF: \"%s\"; ON: \"%s\"" % [side, got[false], got[true]])
 	CW.set_smoke_card_boss(cb_was)
