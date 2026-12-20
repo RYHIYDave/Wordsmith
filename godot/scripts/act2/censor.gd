@@ -573,7 +573,7 @@ func forced(m) -> int:
 	# (Strike-Through in a row: the next straight after, while the hero is in its reach and his sight)
 	if int(a1.get("sn", 0)) > 0:
 		var hero = m.mgr.hero
-		if m.world.distance_to(hero.world) <= float(ACTS[I_STRIKE]["far"]) and m.mgr.sees(m.world, hero.world):
+		if m.world.distance_to(hero.world) <= float(ACTS[I_STRIKE]["far"]) and m.sees_hero(hero):
 			return I_STRIKE
 		a1["sn"] = 0
 	return -1

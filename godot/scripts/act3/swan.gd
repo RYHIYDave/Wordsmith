@@ -63,7 +63,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		if float(a1["ch"]) > 0.0:
 			_settle(m)
 		return false
-	var sees: bool = m.mgr.sees(m.world, hero.world)
+	var sees: bool = m.sees_hero(hero)
 	if float(a1["ch"]) > 0.0:
 		a1["ch"] = float(a1["ch"]) - dt
 		if float(a1["ch"]) <= 0.0 or dist > float(CHARGE["from"]) + 1.0 or not sees:

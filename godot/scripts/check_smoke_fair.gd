@@ -1,0 +1,353 @@
+## CHECKS: SMOKE FAIR (class_words.gd SMOKE_FAIR; monster.gd sees_hero, lost_way; docs/audit/2026-12-15/smoke/), `--only=smokefair
+## --shots=<dir>`: a line a step (OK or WRONG), then SMOKEFAIR. The switch thrown here, both ways, and put back.
+##   On floor 3 an old kind (rules of the game's own), on floor 15 one with rules of its own, each awake, him 4 tiles off in its
+##   sight, a Smoke Cloud of his laid on him: OFF, today's way (the old kind loses him and holds where it is; the own-rules kind does
+##   not ask and sees him); ON, both lose him, each goes to where it last saw him, and once inside the cloud each sees him; a boss
+##   never loses him; played 3 s, the lost one comes in.
+## `--measure=1`: THE MEASURE (the launch audit's way, audit_smoke): floors 3, 8, 15, 19, the level select's Tinkerer, a 45 s fight
+##   against the nearest pack (her life put back each frame, every blow counted), with nothing, Smoking in front (aimed at the
+##   nearest), Smoking behind aimed at her own feet; the switch off and on: the share of the fight no awake monster in its sight of
+##   her could target her, the harm she took, the time to clear the pack. Lines SMOKEMEASURE, and <shots>/smoke_measure.tsv.
+extends "res://scripts/check_boss_profile.gd"
+
+const CW := preload("res://scripts/class_words.gd")
+
+var n := 0
+var bad: Array = []
+var rows: Array = []
+
+
+func _line(ok: bool, s: String) -> void:
+	n += 1
+	if not ok:
+		bad.append(n)
+	print("SMOKEFAIR %02d %s: %s" % [n, "OK" if ok else "WRONG", s])
+
+
+func _lay_cloud(cw) -> void:
+	cw.clouds = [{"x": h.world.x, "y": h.world.y, "r": float(CW.S()["cloudR"]), "t": 0.0, "dur": 999.0}]
+
+
+## An awake one near him: own rules or not (`own`), not a boss, not called up.
+func _one_of(own: bool):
+	var best = null
+	var bd := INF
+	for m in M._monsters.list:
+		if not is_instance_valid(m) or m.dead or m.boss or m.summoned or (m.h2 != null) != own:
+			continue
+		var d: float = m.world.distance_to(h.world)
+		if d < bd:
+			bd = d
+			best = m
+	return best
+
+
+func _case(f: int, own: bool) -> void:
+	kind = ""
+	CW.set_smoke_fair(false)
+	await _trial("tinkerer", f)
+	var m = _one_of(own)
+	var what := "an own-rules kind" if own else "an old kind"
+	if m == null:
+		_line(false, "floor %d: no %s near" % [f, what])
+		return
+	m.wake_up()
+	# (him 4 tiles off, in its sight)
+	var spot := Vector2.INF
+	for a in 16:
+		var p: Vector2 = M._free_near(m.world + Vector2(4.0, 0.0).rotated(a * TAU / 16.0))
+		if M._monsters.sees(m.world, p) and p.distance_to(m.world) > 3.0:
+			spot = p
+			break
+	if spot == Vector2.INF:
+		_line(false, "floor %d: no open spot in sight of the %s" % [f, m.kind])
+		return
+	h.world = spot
+	h._place()
+	h.unhurt = true
+	var cw = h.get("_cw")
+	cw.clouds = []
+	cw.smoked = {}
+	# (OFF, today's way)
+	var off_sees: bool = m.sees_hero(h)
+	_lay_cloud(cw)
+	var off_after: bool = m.sees_hero(h)
+	var off_asks: bool = CW.cannot_target(m, h)
+	# (ON: first seen, then the cloud)
+	CW.set_smoke_fair(true)
+	cw.clouds = []
+	var on_sees: bool = m.sees_hero(h)
+	var seen_at: Vector2 = m.cw_seen
+	_lay_cloud(cw)
+	var on_after: bool = m.sees_hero(h)
+	var lost_now: bool = m.cw_lost
+	var way: Vector2 = m.lost_way()
+	# (inside the cloud, it sees him)
+	var was: Vector2 = m.world
+	m.world = h.world + Vector2(0.6, 0.0)
+	var inside: bool = m.sees_hero(h)
+	m.world = was
+	# (OFF the one question is the plain line of sight for every kind, as today; the old kinds' own step asks the smoke itself)
+	_line(off_sees and off_after and off_asks and on_sees and not on_after and lost_now and seen_at.distance_to(h.world) < 0.01 and way != Vector2.ZERO and inside,
+		"floor %d, %s (%s): OFF, the one question sees him %s, in his cloud %s (%s); ON, sees him %s, in his cloud %s (lost: %s), its way to where it saw him %s, inside the cloud it sees him %s" %
+		[f, what, m.kind, off_sees, off_after, "today it does not ask" if own else "today only its old step asks, and it holds still", on_sees, on_after, lost_now, way.snapped(Vector2(0.01, 0.01)), inside])
+	# (played 3 s, the switch OFF, him in his cloud: the old kind holds where it is, today's way)
+	if not own:
+		CW.set_smoke_fair(false)
+		var o0: float = m.world.distance_to(h.world)
+		var ot := 0.0
+		while ot < 3.0:
+			h.auto_attack = false
+			_lay_cloud(cw)
+			await M.get_tree().process_frame
+			ot += M.get_process_delta_time()
+			h.life = h.max_life
+		var o1: float = m.world.distance_to(h.world)
+		_line(absf(o1 - o0) < 0.5, "floor %d, %s (%s), OFF, 3 s with him in his cloud: %.1f tiles off, then %.1f (today's: it holds where it is)" % [f, what, m.kind, o0, o1])
+		CW.set_smoke_fair(true)
+	# (played 3 s, the switch on, him standing in his cloud: the lost one comes in)
+	var d0: float = m.world.distance_to(h.world)
+	var t := 0.0
+	var came := false
+	while t < 3.0:
+		h.auto_attack = false
+		_lay_cloud(cw)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.life = h.max_life
+		if m.world.distance_to(h.world) <= float(CW.S()["cloudR"]):
+			came = true
+	var d1: float = m.world.distance_to(h.world) if is_instance_valid(m) else -1.0
+	_line(came or d1 < d0 - 1.0, "floor %d, %s (%s), ON, 3 s with him in his cloud: %.1f tiles off, then %.1f%s" % [f, what, m.kind, d0, d1, " (it came into the cloud)" if came else ""])
+	# (THE BREATHER, class_words.json smoke.look, given 2.5 s here: lost anew, it looks about where it is 2.5 s, then walks in)
+	if is_instance_valid(m) and not m.dead:
+		var look_was: float = float(CW.S().get("look", 0.0))
+		CW.S()["look"] = 2.5
+		m.world = h.world + (m.world - h.world).normalized() * 4.0 if m.world.distance_to(h.world) > 0.1 else h.world + Vector2(4.0, 0.0)
+		m.world = M._free_near(m.world)
+		m.cw_seen = h.world
+		m.cw_lost_t = 0.0
+		var b0: float = m.world.distance_to(h.world)
+		var bt := 0.0
+		var held_still := true
+		var b2 := 0.0
+		while bt < 4.5:
+			h.auto_attack = false
+			_lay_cloud(cw)
+			await M.get_tree().process_frame
+			bt += M.get_process_delta_time()
+			h.life = h.max_life
+			if bt < 2.2 and m.world.distance_to(h.world) < b0 - 0.3:
+				held_still = false
+			if bt <= 2.2:
+				b2 = m.world.distance_to(h.world)
+		var b1: float = m.world.distance_to(h.world)
+		CW.S()["look"] = look_was
+		_line(held_still and b1 < b2 - 0.5, "floor %d, %s (%s), ON, the breather at 2.5 s: lost %.1f tiles off, after 2.2 s %.1f (it looked), after 4.5 s %.1f (it came in)" % [f, what, m.kind, b0, b2, b1])
+	# (a boss never loses him)
+	var boss = M._d_boss() if M.has_method("_d_boss") else null
+	if boss != null and is_instance_valid(boss):
+		_line(not CW.cannot_target(boss, h), "floor %d, its boss (%s), he in his cloud and it outside: it does not lose him" % [f, boss.kind])
+	CW.set_smoke_fair(false)
+	cw.clouds = []
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	var was: bool = CW.smoke_fair_on()
+	if M._arg("measure") == "1":
+		await _measure()
+		CW.set_smoke_fair(was)
+		return
+	await _case(3, false)
+	await _case(15, true)
+	CW.set_smoke_fair(was)
+	print("SMOKEFAIR: %d checks, %d wrong %s" % [n, bad.size(), bad])
+
+
+# --- THE MEASURE ---
+
+func _measure() -> void:
+	var floors: Array = [3, 8, 15, 19]
+	if M._arg("floors") != "":
+		floors = Array(M._arg("floors").split(",")).map(func(x): return int(x))
+	# (`--cases=3:front,8:behind_self`: those alone; `--runs=3`: each so many times, the dice another each run; `--look=2.5`: the
+	# breather, class_words.json smoke.look, for a third column, fair with it)
+	var only: Array = Array(M._arg("cases").split(",", false)) if M._arg("cases") != "" else []
+	var runs: int = maxi(1, int(M._arg("runs"))) if M._arg("runs") != "" else 1
+	var look_was: float = float(CW.S().get("look", 0.0))
+	var modes: Array = [["off", false, look_was], ["fair", true, 0.0]]
+	# (`--look=1.5,2.5,4`: a column for each, fair with the breather at that number)
+	var looks: Array = []
+	for lk in M._arg("look").split(",", false):
+		looks.append(["fair+look%s" % lk, true, float(lk)])
+	modes.append_array(looks)
+	# (`--lookonly=1`: those columns alone; `--modes=off,fair`: those of the first two alone)
+	if M._arg("lookonly") == "1" and not looks.is_empty():
+		modes = looks
+	elif M._arg("modes") != "":
+		var keep: Array = Array(M._arg("modes").split(",", false))
+		modes = modes.filter(func(md): return keep.has(str(md[0])))
+	# (`--nothing=0`: no fight without the word; the no-word fights are the same with the switch off or on, and measured once)
+	var no_nothing: bool = M._arg("nothing") == "0"
+	rows.append("floor\tswitch\tword\trun\tuntargetable_pct\tlongest_s\tharm\tharm_pct_of_nothing\tblows\tcleared_s\tpack\tharm_by_kind\tgear_screen_shut")
+	for f in floors:
+		for md in modes:
+			var base := -1.0
+			for how in ["nothing", "front", "behind_self"]:
+				if not only.is_empty() and how != "nothing" and not only.has("%d:%s" % [f, how]):
+					continue
+				if how == "nothing" and no_nothing:
+					continue
+				for k in runs:
+					CW.S()["look"] = float(md[2])
+					var r: Dictionary = await _sf_fight(f, bool(md[1]), how, k)
+					if how == "nothing" and k == 0:
+						base = float(r["harm"])
+					var pc := 100.0 * float(r["harm"]) / maxf(1.0, base)
+					var row := "%d\t%s\t%s\t%d\t%.0f\t%.1f\t%.0f\t%.0f\t%d\t%s\t%s\t%s\t%d" % [f, md[0], how, k + 1, r["untarget"], r["longest"], r["harm"], pc, r["blows"], ("%.1f" % r["cleared"]) if float(r["cleared"]) >= 0.0 else ">45", r["pack"], r["by_kind"], r["shut"]]
+					rows.append(row)
+					print("SMOKEMEASURE " + row)
+				if how == "nothing" and runs > 1:
+					pass
+	CW.S()["look"] = look_was
+	var fa := FileAccess.open("%s/smoke_measure%s.tsv" % [dir, M._arg("tag")], FileAccess.WRITE)
+	if fa != null:
+		fa.store_string("\n".join(rows) + "\n")
+		fa.close()
+
+
+func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
+	kind = ""
+	CW.set_smoke_fair(fair)
+	# (the same visit of the floor, its laying and its packs, for every fight of it, so that each is fought against the same pack:
+	# as a saved game brought back onto it, main.gd visit_keep)
+	seed(4242 + f + 1000 * run)
+	M.set_class("tinkerer", true)
+	Save.restore_run(M, M.trial_run("tinkerer", f))
+	M.visit_keep = {"place": "floor%d" % f, "seed": 90000 + f, "layout": M._files_today("floor%d" % f)}
+	M.loot.derive()
+	await M.go_to("floor%d" % f, "down")
+	await M._wait(1.5)
+	M.loot.derive()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	for side in ["front", "behind"]:
+		for k in range(4):
+			h.loadout.take(0, side, k)
+	if how == "front":
+		h.loadout.put(0, "front", "smoking")
+	elif how == "behind_self":
+		h.loadout.put(0, "behind", "smoking")
+	h.loadout.refresh()
+	M.loot.derive()
+	var best = null
+	var bd := INF
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss and not m.summoned:
+			var dd: float = m.world.distance_to(h.world)
+			if dd < bd:
+				bd = dd
+				best = m
+	# (`--big=15`: on those floors, THE HARDEST PACK in reach of the stairs instead of the nearest: the awake-able one whose
+	# fellows within 7 tiles have the most life between them, within 40 tiles of where she came in)
+	if Array(M._arg("big").split(",", false)).has(str(f)):
+		var bs := -1.0
+		for c in M._monsters.list:
+			if not is_instance_valid(c) or c.dead or c.boss or c.summoned or c.world.distance_to(h.world) > 40.0:
+				continue
+			var sc := 0.0
+			for o in M._monsters.list:
+				if is_instance_valid(o) and not o.dead and not o.boss and o.world.distance_to(c.world) < 7.0:
+					sc += float(o.max_life)
+			if sc > bs:
+				bs = sc
+				best = c
+	if best == null:
+		return {"untarget": 0.0, "longest": 0.0, "harm": 0.0, "blows": 0, "cleared": -1.0, "pack": "none", "by_kind": "", "shut": 0}
+	h.world = M._free_near(best.world + Vector2(4.5, 0.0))
+	h._place()
+	var near: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and m.world.distance_to(best.world) < 7.0)
+	for m in near:
+		m.wake_up()
+	var kinds := {}
+	for m in near:
+		kinds[str(m.kind)] = int(kinds.get(str(m.kind), 0)) + 1
+	h.unhurt = false
+	h.blow_log = []
+	var t := 0.0
+	var un := 0.0
+	var run_un := 0.0
+	var longest := 0.0
+	var harm := 0.0
+	var blows := 0
+	var cleared := -1.0
+	# (a guard against a fight that will not go on: two minutes by the clock at most, the fight then marked)
+	var wall0 := Time.get_ticks_msec()
+	var stuck := false
+	var by_kind := {}
+	var shut := 0
+	while t < 45.0:
+		if Time.get_ticks_msec() - wall0 > (int(M._arg("guard")) if M._arg("guard") != "" else 120) * 1000:
+			stuck = true
+			break
+		# (A WORD PICKED UP IN THE FIGHT: the gear screen that offers it holds the game still, and the fight never went on: the
+		# offer let go of each frame, and the screen shut if it opened all the same; counted)
+		M.loot.offer = ""
+		if M._inv.visible:
+			M._inv.toggle()
+			shut += 1
+		if M.get_tree().paused:
+			M.get_tree().paused = false
+			shut += 1
+		# (her aim: at her own feet for the cloud on herself; else at the nearest of the pack)
+		var tgt = null
+		var td := INF
+		for m in near:
+			if is_instance_valid(m) and not m.dead:
+				var dd: float = m.world.distance_to(h.world)
+				if dd < td:
+					td = dd
+					tgt = m
+		if tgt == null:
+			cleared = t
+			break
+		h.touch_aim[0] = h.world + Vector2(0.15, 0.1) if how == "behind_self" else tgt.world
+		h.auto_attack = true
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		h.life = h.max_life
+		h.alive = true
+		for lb in h.blow_log:
+			if lb.get("dodged", false) or lb.get("blocked", false):
+				continue
+			harm += float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))
+			blows += 1
+			var by = lb.get("by")
+			var bk: String = str(by.get("kind")) if by != null and is_instance_valid(by) else "?"
+			by_kind[bk] = float(by_kind.get(bk, 0.0)) + float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))
+		h.blow_log.clear()
+		# (none in its sight of her could target her: of the awake near her that see her plainly, every one has lost her to smoke)
+		var plain := 0
+		var can := 0
+		for m in near:
+			if is_instance_valid(m) and not m.dead and not str(m.state) in ["sleep", "rise"] and m.world.distance_to(h.world) <= 15.0 and M._monsters.sees(m.world, h.world):
+				plain += 1
+				var lost: bool = CW.cannot_target(m, h) if (fair or m.h2 == null) else false
+				if not lost:
+					can += 1
+		if plain > 0 and can == 0:
+			un += dt
+			run_un += dt
+			longest = maxf(longest, run_un)
+		else:
+			run_un = 0.0
+	h.touch_aim.erase(0)
+	h.auto_attack = false
+	for m in near:
+		if is_instance_valid(m) and not m.dead:
+			m.life = 0.0
+	return {"untarget": 100.0 * un / maxf(0.01, t), "longest": longest, "harm": harm, "blows": blows, "cleared": cleared, "pack": str(kinds).replace(" ", "") + (" STUCK at %.1f s" % t if stuck else ""), "by_kind": ",".join(by_kind.keys().map(func(k): return "%s:%.0f" % [k, by_kind[k]])), "shut": shut}

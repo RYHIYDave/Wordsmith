@@ -22,6 +22,7 @@
 ## (`a1`: "qgolem:boulder"), stepped and drawn by marks.gd as the game's act1 rules and render/act1_fx have it.
 extends RefCounted
 
+const CWF := preload("res://scripts/class_words.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Chained := preload("res://scripts/chained.gd")
 ## (defs.ts TUNE.heroRadius; HEAVY.knock: tiles a heavy blow's step knocks him; TUNE.poisonTime)
@@ -183,13 +184,16 @@ func step(m, dt: float, hero) -> void:
 		_step_act(m, A, dt, hero)
 		return
 	m.state = "chase"
-	var los: bool = hero.alive and dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	var f := forced(m)
 	var want := f if f >= 0 else (_pick(m, A, dist, los) if m._cd <= 0.0 and hero.alive else -1)
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
 	# (it sets off after a hero who is further off than it likes, or out of its sight)
 	# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall never sets off: act1/quarry_carvers.gd)
-	var go: bool = hero.alive and f < 0 and want < 0 and m.carvers != "held" and (dist > float(G["stopAt"]) + float(G["slack"]) or (not los and dist > 1.2))
+	# (SMOKE FAIR, class_words.gd: lost to his smoke and its way nowhere yet (the breather, or there where it last saw him), it
+	# stands looking: it does not set off, nor creep on along its facing: monster.gd lost_way)
+	var held: bool = not los and m.cw_lost and CWF.smoke_fair_on() and m.lost_way() == Vector2.ZERO
+	var go: bool = hero.alive and f < 0 and want < 0 and m.carvers != "held" and not held and (dist > float(G["stopAt"]) + float(G["slack"]) or (not los and dist > 1.2))
 	if not moving:
 		gt += dt
 		if dist > 0.01:
@@ -207,9 +211,13 @@ func step(m, dt: float, hero) -> void:
 	var v := Vector2.ZERO
 	if dist > 0.01:
 		v = to / dist if dist < 2.5 and los else m.mgr.flow_dir(m.world)
+		# (SMOKE FAIR, class_words.gd: lost to his smoke, it goes to where it last saw him, and waits there: monster.gd lost_way)
+		if not los and m.cw_lost:
+			v = m.lost_way()
 	if mode != "halt" and v != Vector2.ZERO:
 		m.face = v
-	slide(m, m.face * sp * dt)
+	if not held:
+		slide(m, m.face * sp * dt)
 	var before := gt
 	gt += dt * sp / float(G["pace"])
 	# (it means to stop where its walk next comes round to its first frame: an act is ready and the hero in its reach, or
@@ -324,7 +332,7 @@ func _end(m, a: Dictionary, hero) -> void:
 		if fear_id(A[j]) != ch or cds[j] > 0.0:
 			continue
 		var dist: float = hero.world.distance_to(m.world)
-		if dist < float(fear_a(m, A[j], "near")) or dist > float(fear_a(m, A[j], "far")) or not m.mgr.sees(m.world, hero.world):
+		if dist < float(fear_a(m, A[j], "near")) or dist > float(fear_a(m, A[j], "far")) or not m.sees_hero(hero):
 			return
 		if can(m, A[j], dist, true):
 			start_act(m, A, j, hero)
