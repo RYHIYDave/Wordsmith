@@ -23,12 +23,13 @@ in, in the HUD's accent colour; they show plainly when the ring is nearly full (
 ## Smoke's bosses (20 Dec 2026)
 
 The Troll Chieftain, the Mist Wolf, the two Keybearers and the Stoker never lose her to smoke (class_words.gd SMOKE_BOSSES, his
-“Yes”). They stay elites in the floor files. Smoke's miss on a hit is not halved for them, so they miss at the full rate (40%).
+“Yes”). They stay elites in the floor files. Smoked, they miss half as often, as a boss does (20%: his second “Yes”, the same day).
 
-## The card's boss line (20 Dec 2026, SMOKE_CARD_BOSS, off)
+## The boss sentences (20 Dec 2026, SMOKE_CARD_BOSS, off)
 
-`card_boss_line.png`: the gear screen's ATTACKS page, the Tinkerer's Bomb Toss, at the phone's size (1266x585, drawn 2x), as it
-is and with the switch on, in front and behind. BEHIND fits: "...cannot target you. A boss can still target you." on its second
-line. IN FRONT DOES NOT SHOW: the card writes only whole sentences that fit above YOUR WORDS (inventory.gd, `_sentences_in`), and
-"A boss never loses sight of you and misses half as often." would be a third line with no room, so it is left out silently. Both
-pictures of the front are the same.
+First built on the attack's card, where the front sentence found no room (the card writes only whole sentences that fit, and
+dropped it). Moved the same day onto Smoking's OWN texts (frontText, behindText, as class_words.gd reads its table; the JSON file
+unchanged), which show on the word's own page (gear screen and town Lexicon, inventory.gd _ws_page), the start screen's Lexicon
+(title.gd) and the first word's lesson (guide.gd). The attack's card is as before. `word_card_boss.png`: the word's own page and
+the start screen's Lexicon, as it is and with the switch on, at the phone's size. Every word of both sentences shows. Nothing is cut,
+dropped or overlapping, and ON GEAR and ON A DUNGEON still follow.
