@@ -970,7 +970,9 @@ func _target(at: Vector2, seek := -1.0):
 ## step, act1.gd's step and pick, every own-rules kind's own sight of him, the bosses' and their minions' scripts); and a monster
 ## that has lost him to smoke does not stand still: it goes to where it last saw him (monster.gd lost_way), and once inside his
 ## cloud it sees him, as the card says ("enemies outside it"). OFF: today's (only the old kinds ask, and stand still); `--smokefair=1`.
-static var SMOKE_FAIR := false
+## ON, with the breather (`look` in class_words.json, smoke) at 2.5 s, at his yes of 20 Dec 2026, asked "Should the fair version go
+## in? (Not tonight: it touches every monster, so it gets its own checks and goes out tomorrow.)": “Yes, fair version (Recommended)”.
+static var SMOKE_FAIR := true
 static var _smoke_fair = null
 
 
