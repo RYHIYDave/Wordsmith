@@ -1499,6 +1499,9 @@ func _ready() -> void:
 	# (THE NEW GUARDIAN'S OWN TOP, off: `--guardiantop=1` sets it on for a run: bars_by_figure.gd GUARDIAN_TOP)
 	if _arg("guardiantop") != "":
 		preload("res://scripts/bars_by_figure.gd").GUARDIAN_TOP = _arg("guardiantop") == "1"
+	# (MORE TOPS, off: `--moretops=1` sets it on for a run: bars_by_figure.gd MORE_TOPS)
+	if _arg("moretops") != "":
+		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -6097,6 +6100,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE NEW GUARDIAN'S OWN TOP, its pictures: check_guardian_top.gd)
 	if _arg("only") == "guardiantop":
 		await load("res://scripts/check_guardian_top.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (MORE TOPS, its pictures: check_more_tops.gd)
+	if _arg("only") == "moretops":
+		await load("res://scripts/check_more_tops.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "plaincall":

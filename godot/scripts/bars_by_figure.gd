@@ -23,6 +23,16 @@ static var _arg := -1
 static var GUARDIAN_TOP := false
 const GUARDIAN := {"guardian4": 47.5}
 
+## MORE TOPS (the launch audit, round seven): the figures whose bar stood 6 game pixels or more off their own head, taking their kind's
+## top. Each the top of its HEAD read from its standing picture (tools/audit/monster_heads.py --sheet; helm, horns, crown or hat
+## counted; a held weapon, a banner pole, a raised arm or what stands on its back not): the Unfinished made again, his spiked crown
+## (114.5; the stone on his back reaches 127); a reflection's second look, her hat (35.5). Not the Troll Chieftain made again
+## (warchief8): his antlers' tips reach 102 in his standing picture, but as the game draws him his name and bar at today's 86 already
+## stand at their tips, over his crown of skulls, and at 102 they floated over him (docs/audit/2026-12-19/more-tops/
+## left_out_troll_chieftain.png). BEHIND ITS SWITCH, OFF (`--moretops=1` sets it on for a run; main.gd): off, exactly as tonight.
+static var MORE_TOPS := false
+const MORE := {"unfinished2": 114.5, "reflection_2": 35.5}
+
 
 static func on() -> bool:
 	if _arg < 0:
@@ -37,4 +47,6 @@ static func on() -> bool:
 static func top_of(figure: String) -> float:
 	if GUARDIAN_TOP and GUARDIAN.has(figure):
 		return float(GUARDIAN[figure])
+	if MORE_TOPS and MORE.has(figure):
+		return float(MORE[figure])
 	return float(TOPS[figure]) if on() and TOPS.has(figure) else -1.0
