@@ -415,6 +415,8 @@ var seen := true
 ## (BOSS_INTRO: doors.gd) the boss waits: he stands looking at the hero and nothing harms him, until his gate has fallen and his
 ## line is said. `title` his name as the game gives it; what he says over his head, and for how long.
 var waits := false
+## (BOSS INTROS, boss_cine.gd: his entrance, while it poses him as he waits; null, none, as before)
+var cine = null
 var title := ""
 var _said := ""
 var _said_t := 0.0
@@ -664,6 +666,12 @@ func step(dt: float, hero) -> void:
 		return
 	# (BOSS_INTRO: until his gate has fallen and his line is said, the boss stands and looks at the hero)
 	if waits:
+		# (BOSS INTROS, boss_cine.gd: his entrance has him: its own pictures and facing)
+		if cine != null and is_instance_valid(cine) and cine.pose(self, dt):
+			_place()
+			_show()
+			queue_redraw()
+			return
 		var d0: float = hero.world.distance_to(world)
 		# (one held where it stands, its own rules say, is not turned to him: floor 6's Unfinished asleep in the wall, made again)
 		var still: bool = h2 != null and h2.has_method("held_still") and h2.held_still(self)

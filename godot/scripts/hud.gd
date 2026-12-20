@@ -52,6 +52,8 @@ var words := ""
 var words_frame := 0
 ## THE BOSS'S NAME ACROSS THE SCREEN (ui/cards.ts drawBossCard): {name, t, secs}, empty when none.
 var card := {}
+## (BOSS INTROS, boss_cine.gd: while a boss's entrance holds the screen, the screen's writing put away but for his name; off, as before)
+var card_only := false
 ## THE FLOOR'S NAME ACROSS THE SCREEN (ui/cards.ts drawFloorCard): {name, level, t, secs}, empty when none.
 var floor_card := {}
 
@@ -552,6 +554,10 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
+	if card_only:
+		if not card.is_empty():
+			_boss_card(W, H)
+		return
 	var pulse := int(floorf(_t * 3.0)) % 2 == 0
 	var ink: Color = P["ink"]
 

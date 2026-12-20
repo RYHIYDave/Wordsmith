@@ -73,6 +73,7 @@ const LINES := {
 const MEET_INSIDE := 0.8
 const MEET_NEAR := 6.0
 const BossGround := preload("res://scripts/act1/boss_ground.gd")
+const BossCine := preload("res://scripts/boss_cine.gd")
 ## (ACT 1: out on the open ground, whether the hero has come into the boss's ground on this floor yet)
 var _met := false
 
@@ -496,6 +497,11 @@ func _intro(boss) -> void:
 	# line; his roar and his name as he rises: act1/unfinished.gd cine_intro)
 	if boss.h2 != null and boss.h2.has_method("cine_intro") and boss.h2.cine_intro(boss):
 		intro_t = 0.0
+		return
+	# (BOSS INTROS, boss_cine.gd, its switch on and his kind in its table: his entrance, in place of the wait and the line (his line
+	# said in it); his fight begins as it ends)
+	if BossCine.takes(boss) and _partner(boss) == null:
+		intro_t = BossCine.begin(boss, hero, main)
 		return
 	intro_t = INTRO
 	var lines: Array = LINES.get(boss.kind, [])
