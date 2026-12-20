@@ -1,0 +1,134 @@
+RELEASE 20 DEC: NOT CLEAN: three checks fail twice on their own lines that still expect tonight's switches OFF (undoasks 01 and 02, auditlooks 14, buyclear 01); every line about what the switches do passes, and so does everything else
+
+This is the release helper's report on release/20-dec. It is also in docs/release/2026-12-20/REPORT.txt.
+
+THE VERDICT IN SHORT
+- No check failed because of the game. Three checks failed twice each (run once, then once more on its own, no third run). Every wrong line is one that checks the switch is OFF when the game starts, and the switches went on tonight. These lines are out of date, and fixing them is not my job tonight: nothing was changed in the game or in the checks beyond step 2b.
+- unit: 23 of 24. The one fail is first5_bosses test 10, which is known and fails on main too.
+- tsc: 0 TS18048. brute2: 146 of 146.
+- npm ci could not run because the repository has no package-lock.json. I installed with `npm install --no-package-lock` instead and committed no lock file.
+
+1. MERGE
+`git fetch origin fix/audit-20dec`: FETCH_HEAD is 909cef24d5841cc4bb256cc1adb4246d4391ce86. main (a1b56f9c) is its ancestor, and the branch is 29 commits ahead with 76 files changed. The merge was a fast-forward to 909cef24.
+
+2. SWITCHES (my one commit for 2b is 656a4dea: `:= false` to `:= true`, with one "## ON since 20 Dec 2026: ..." comment line over each)
+ a. Already ON:
+  godot/scripts/act1/brute2.gd:26:static var GUARDIAN_REDRAW := true
+  godot/scripts/bars_by_figure.gd:10:static var BARS_BY_FIGURE := true
+  godot/scripts/bars_by_figure.gd:24:static var GUARDIAN_TOP := true
+  godot/scripts/hero.gd:4111:static var MOVE_ON_LEARN := true
+  godot/scripts/hud.gd:1916:static var ENDLESS_CARD_SLIP := true
+  godot/scripts/inventory.gd:2841:static var CHANGE_READS := true
+  godot/scripts/inventory.gd:3444:static var ALTAR_BUTTON_READS := true
+  godot/scripts/inventory.gd:4578:static var GATE_HELP_PLAIN := true
+  godot/scripts/monster.gd:166:static var NAMES_ROOM := true
+ b. Switched ON tonight:
+  godot/scripts/bars_by_figure.gd:35:static var MORE_TOPS := true
+  godot/scripts/inventory.gd:2848:static var BUY_CLEAR_OF_LESSON := true
+  godot/scripts/percent_words.gd:12:static var PERCENT_WORDS := true
+  godot/scripts/hud.gd:1060:static var QUEST_LOG_PLAIN := true
+  godot/scripts/talents_page.gd:73:static var UNDO_ASKS := true
+  godot/scripts/touch.gd:63:static var AIM_REACH := true
+ c. Stay OFF:
+  godot/scripts/monster.gd:2956:static var KEY_NAME_CLEAR := false
+  godot/scripts/touch.gd:67:static var VIAL_AT_LOCK := false
+  godot/scripts/act1/brute2.gd:66:static var KILT_MEND := false
+  godot/scripts/monsters.gd:1200:static var CRIER_CALLS := false
+  godot/scripts/ad_revive.gd:28:static var AD_REVIVE := false
+  godot/scripts/shop.gd:34:static var IOS_SHOP := false
+ Every switch starts as its line says. main.gd and the _static_init readers change one only when its flag is given on the command line.
+ Left as found:
+ - The comments in main.gd over the flags for tonight's six still say "off" (main.gd, about lines 1513 to 1532).
+ - hero.gd:118 has an unrelated `const AIM_REACH := 2.4` with the same name as the switch.
+
+3. IMPORT
+`godot --headless --path godot --import` ran once and exited 0. Its log has 0 SCRIPT ERROR and 0 Parse Error lines; the only other noise is 8 "Unicode parsing error" lines.
+The import also wrote 5 .uid files that the branch never committed, for check_beam_learn.gd, check_guardian_top.gd, check_more_tops.gd, check_move_on_learn.gd and check_prince_line.gd. Their scripts are there. I did not commit them, so they are left untracked.
+
+4. CHECKS (each at --phone=1266x585 --touch=1; the last line of each, word for word; all lines are in docs/release/2026-12-20/checks.txt)
+ moveonlearn --cls=mage   MOVEONLEARN DONE: 16, 0 WRONG
+ beamlearn --cls=mage     BEAMLEARN DONE
+ undoasks --cls=mage      UNDOASKS DONE: 14, 2 WRONG   (run 2 alone: UNDOASKS DONE: 14, 2 WRONG. STOPPED)
+     01 WRONG: the switch UNDO_ASKS is there, OFF as the game starts; the undo's price at level 30: 300
+     02 WRONG: OFF, in town: BEAM's card's foot 'TAKEN UNDO', its UNDO the old one
+     The check is out of date. Line 02 tests "OFF" without first setting the switch off (check_undo_asks.gd 119 to 128), so it now sees the new button. Lines 03 to 14, the switch's own behaviour, are OK.
+ auditlooks               AUDITLOOKS: 21 lines, 1 WRONG   (run 2 alone: AUDITLOOKS: 21 lines, 1 WRONG. STOPPED)
+     14 WRONG: the switch QUEST_LOG_PLAIN is there, OFF as the game starts   (check_audit_looks.gd 339; out of date)
+ barsbyfigure             BARS BY FIGURE: right 16 / wrong 0
+ guardiantop              GUARDIANTOP DONE
+ moretops                 MORETOPS DONE: 3 of 3
+     But its own on_reflection_2.png / off_reflection_2.png show no reflection at all: she stands asleep and is not drawn, so that picture shows an empty hall. This is the check's fault: it counts the pictures, not what is in them.
+ buyclear                 BUYCLEAR DONE: 5, 1 WRONG   (run 2 alone: BUYCLEAR DONE: 5, 1 WRONG. STOPPED)
+     01 WRONG: the switch BUY_CLEAR_OF_LESSON is there, OFF as the game starts   (check_buy_clear.gd 67; out of date; 04 "ON: the BUY button wholly over the line's band" OK)
+ percentwords             PERCENTWORDS DONE: 9, 0 WRONG
+ aimreach                 AIMREACH DONE (switch on): 3, 0 WRONG
+ princeline               PRINCELINE DONE: 5, 0 WRONG
+ city --floor=17 --kind=prince   CITY: floor 17, 8 steps, 8 as the game's
+ voices                   VOICES: 16 checks, 0 wrong
+ keygate                  KEYGATE: 22 of 22 as they should be   (the log does not name the laying)
+ frostcarrier             FROSTCARRIER DONE: 12, 0 WRONG
+ f10walk --phase=after    F10WALK: 39 of 39 OK
+ wordsui (timeout 600)    WORDSUI: 62 lines, 0 wrong   (line 54 OK this time, and the run did not hang)
+ tsc: `npx tsc --noEmit -p tsconfig.json | grep -c TS18048` gives 0. All 30 lines are old: 29 TS2591 and tests/eyespawn2.test.ts(53) TS4104, as on the branch before.
+ `node_modules/.bin/tsx --test tests/brute2.test.ts`: "# tests 146", "# pass 146", "# fail 0".
+ unit --changed --since a1b56f9c9: "UNIT DONE 656a4deacd: 24 files, 23 passed, 1 failed (0 passed alone)". The fail is first5_bosses.test.ts 10, "their sizes, as the game goes by them, held against their pictures", which is known.
+
+5. PICTURES (docs/release/2026-12-20/*.png; each is the whole screen as the game saves it, main.gd _snap, at 2532x1168)
+Eight come from the checks' own whole-screen saves: attacks_button, beam_card_dungeon, beam_card_town, undo_sure, undo_gold_short, gate_help, prince_line, and unfinished_top from moretops.
+The rest I made with a small driver that stays outside the game: drive.gd, audit_whole.gd and buy_whole.gd, copied beside the pictures. It starts the game's own scene and reuses the checks' own scenes; audit_whole and buy_whole save the whole screen where the checks cut a part. Taps are real finger touches where noted. Where a page is opened by the game's own call and not by a tap, it says so below.
+
+ guardian_name.png: floor 1, The Warden's Tomb, a level 1 Warrior. One finger tap on the Guardian (life 245 to 227), the hero stepped back, shot 0.9 s later.
+   On screen: the red chevron rune, then GUARDIAN in orange, then the orange bar over his head, with the "18" damage number on him. All of it sits clear and above him.
+   Also on screen: the QUEST banner "Speak to the ARMOURER. / Take the waypoint back to town." at the top, which comes from the state I set (ring lit); the lesson line "Guardian carries a WORD. Kill it and the word is yours."; TAP STRIKE, HOLD WHIRL, SWIPE.
+   A short dark-red bar floats at the screen's middle, over the hero's head. It is there in every fight picture at the same place, so it is the hero's own bar.
+   He carries "power" because I set it, as check_guardian_top does.
+ pack_names.png: floor 18, The Mirror Hall, four elites.
+   Three names each sit on a row of their own: SPLITTING POISON YOUR REFLECTION, SPLITTING GUARDING YOUR REFLECTION, ...ING PIERCING LADY-IN-WAITING. Each has its rune or crest over it.
+   SEEN WRONG 1: the fourth name, LEECHING HEAVY PIERCING GUARDIAN, the top row, is hidden under the QUEST banner "Speak to the MYSTIC. Take the waypoint back to town." Only its rune peeks out under the banner.
+   SEEN WRONG 2: the arrival story on the left ("You guarded a caravan up the mountain, on the trail of a wordsmith who went on ahead. Cultists fell on you on the road. You took shelter in the old prison, and barred the doors just in time.") runs across the lowest name. "Cultists" lies over "LIGHTNING", which is why it reads "...ING".
+   Neither overlap is tonight's work; both are the game as it draws.
+ altar_button.png: the altar page with no word laid. OPEN THE DOOR is readable (dark letters on a lilac button, bottom right of the left half).
+   Text: "ALTAR OF THE WORDS", "THE DOOR OPENS ONLY TO WORDS GIVEN TO IT. LAY UP TO THREE SPARE WORDS IN THE ALTAR: THEY ARE BURNED. EACH PAST THE FIRST MAKES THE CULT WITHIN HARDER, AND ITS RUNEDUST RICHER.", "GIVEN TO THE DOOR", "TAP ONE OF YOUR WORDS, THEN HERE. OR DRAG IT HERE.". The right half is GEAR with "NO WORD SLOTS UNTIL THE WORDSMITH'S RING IS LIT."
+   Opened by the game's own call with a stand-in altar (check_audit_looks's way), not by walking to one.
+ endless_card.png: Endless 1. "THE BOTTOM OF THE SHAFT" in large letters; on the dark slip, "ENDLESS 1", "HERO LEVEL 25", "HARDCORE" (pink). All of it is readable.
+   The boss's pink ring lines show faintly through the slip behind HARDCORE. The boss figure stands over the title, and his dotted ring crosses behind its letters. The story text is on the left.
+ attacks_button.png: ATTACKS page, HOLD (BEAM) picked. "CHANGE TO WAVE" (cyan button) is readable. Also: "FLAME BEAM OF AGES", "5 TO 8 FIRE DAMAGE A HIT, ONCE EVERY 3.8 SECONDS.", "HOLD: A BEAM TOWARD YOUR FINGER FOR 2 SECONDS, HITTING EVERY ENEMY IN ITS LINE EVERY 0.2 SECONDS FOR 50% DAMAGE." Nothing overlaps.
+ beam_card_dungeon.png: TALENTS on floor 1. The BEAM card reads "BEAM / LIGHTNING TALENT / Learn Beam, for HOLD: a beam toward your finger for 2 seconds, hitting every enemy in its line every 0.2 seconds for 50% damage." It has the cyan lines "BEAM is on HOLD now. Change it on the ATTACKS page.", then TAKEN and UNDO greyed, with no price.
+   BEAM was taken in town just before; the check then went down. The card covers part of the game view on the left, as the page always does.
+ beam_card_town.png: the same card in town, with UNDO lit and no price.
+ undo_sure.png: "ARE YOU SURE? / Undoing BEAM costs 300 gold." with UNDO and KEEP. The box covers the talent tree's middle, the lightning row, as meant.
+ undo_gold_short.png: "Undoing BEAM costs 300 gold. You have 120." with UNDO greyed and KEEP lit.
+ gate_help.png: "THE GATE / THE WORDSMITH:" and his five sayings, whole, with GOT IT. Nothing is cut off.
+   The sayings: "Past this gate the shaft goes on down. No two descents are alike, and the worst thing in each waits at the end." / "The gate takes words. Burn up to three you can spare, and they are gone for good. Everything that lives below will carry them. That makes the fighting harder and what you bring home richer. A word burned here turns up more often down there." / "Some words are for the gate alone. Chains, Siege, Toll and Crown change the place itself." / "You can delve deeper, too, and there is no coming back up from that. The deeper you go, the stronger the things that live there, and the richer what they guard. Stay at a depth as long as you like." / "The record stone remembers how deep each of you has gone."
+ gate_delve.png: "GATE: ENDLESS 1", "DEPTH 1", "DEPTH 1: THE ENDLESS LEVELS AS THEY COME." then, dimmer, "DEEPER, DEPTH 2: MONSTERS 33% STRONGER AGAIN, BETTER FINDS. IT CAN'T BE UNDONE.", then "ITS BOSS WAITS AT THE END. HARDCORE." in red, then DELVE DEEPER and ENTER ENDLESS 1.
+   The two depth lines sit tight together (13 game pixels apart) but read. The dim lilac delve line is the faintest text on the page.
+   Opened by the game's call, open_service("gate").
+ meld_note.png: the wordsmith's shelf, the meld ONSLAUGHT picked by a finger tap from BUY BACK (I put it there as sold and marked its uses known).
+   ON GEAR ends "...ONE PROPERTY OF EACH, EACH 25% WEAKER THAN ALONE. TWO OF A KIND NEVER PAIR." Also: "Twin and Power, melded. Twin's second blow, made heavy.", "YOU HAVE 0" in red, "BUY BACK: 75 GOLD". Readable.
+   Melds are on neither Lexicon (the game's or the start screen's), so this shelf page is where a player meets the note.
+ quest_log_town.png: town. "THE MASTER RUNE-STONE / Find the fallen wordsmith." and "THE FURNACE / Shut down the furnace." in the large plain letters with the cyan bar, under INVENTORY.
+   Below it, the arrival story in cyan. Above it, HOW TO PLAY "LEFT THUMB to MOVE". The stick's ghost ring is lower left, clear of the log. A "Stash" button is bottom centre.
+ quest_log_full.png: floor 7, The Queen's Eyrie, with vultures and Cliff Crawlers round the hero. FIVE quests, which is all the game's states allow at once on that floor: THE MASTER RUNE-STONE, THE FURNACE, THE MELDSTONE "Take the cult's Meldstone.", THE QUEEN'S FEATHER "Defeat the Queen vulture.", THE CRIER'S VOICE "Find a Silent Order jar.".
+   The log runs from under NEW TALENT down to about 77% of the screen's height. It lies over the vultures and a crawler, which is the game world and is fine.
+   FROM THE CODE (hud.gd 985 to 1001, 1080 to 1096; touch.gd 953 to 990), what can stand near the log:
+   - A lesson's line and a boss's bar: both are at the top centre, above where the log starts, so they do not meet it.
+   - The potion: top left, above the log.
+   - A level's name card: the log is not drawn at all while the card is up.
+   - The joystick and its ghost: the stick comes up wherever the left thumb goes down. Its lesson ghost sits at 17% across and 62% down, a ring 18 game pixels round. A log of four or five quests reaches over that spot, so the larger log CAN lie under the stick or its ghost.
+   - "What has just happened": these lines are written under the log, so with a full log up to four messages could run to the screen's foot and across the TAP button's left edge.
+   The log has no limit on how many quests it shows. The "HOW TO PLAY" banner is up in this shot. The ghost ring is not drawn in this shot.
+ buy_clear.png: the wordsmith's shelf during the first meld's lesson. "BUY: 300 GOLD" sits wholly above the line "PRESS MELD AT THE TOP." and the arrow points up at MELD.
+   Also: SMOKING "The word of the blast's black breath. What cannot see you cannot strike you.", and all uses UNDISCOVERED.
+   Opened by the game's own calls, check_buy_clear's way.
+ unfinished_top.png: this is moretops' own on_unfinished2.png. "The Guarding Twin Unfinished" is standing, with the boss's name and red bar at the top of the screen. His two runes (II and the flame) sit in a box over his spiked crown, under a thin red bar, all clear of the crown.
+   NOT "just after one blow": in my own scene, every time a blow landed (life 4320 to 4308) he was drawn as the lying rubble blocks with no figure. I could not get him standing after a blow, so I used the check's picture of him standing.
+   In it, the hero stands hidden behind him, and the HOLD label is half covered by a hammer lying on the ground, which looks like the world drawn over the button's label.
+ reflection_top.png: floor 18, a Mage. One tap, then 0.9 s later: her small red bar sits clear above her hat's tip, and her rune (the white-bird shield) is above the bar. She is dark, with a pink glow, enemy colours. The hero (Mage) stands up the screen with her own bar. The QUEST banner is at the top.
+ prince_line.png: floor 17, The Black Room. "No mask? Then wear mine." is over the Prince in a dim gold; it reads, but it is low against the dark floor. His three runes and a three-coloured line are over him. The boss name and bar are not at the screen's top in this moment.
+ In every picture the HUD's own labels read. INVENTORY, NEW TALENT, the potion's 3, the level, LV, TAP, HOLD, SWIPE and the mini-map look as normal. TAP and HOLD look partly covered where world objects lie under them (unfinished_top, quest_log_full).
+
+6. FILES
+ `git diff --stat a1b56f9c9..HEAD -- godot/export_presets.cfg godot/project.godot .github`: empty.
+ No package-lock.json is committed (git ls-files: 0).
+ No .uid file is committed without its script (632 checked).
+ No helper agents were used. No paid generation.
