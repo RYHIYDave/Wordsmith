@@ -15,8 +15,8 @@ godlike by the end. This rulebook sets how it plays: the loop, how a hero grows,
 feel. It changes only with your yes.
 
 A hero goes down floor by floor, ten to fifteen minutes each, with a boss on every floor. The floors
-come in sets of five, each themed to its bosses with a lair boss on the fifth, and they go on down
-without end: the point is to get as far down as possible. The big jumps in power come from
+come in sets of five, each themed to its bosses with a lair boss on the fifth, twenty to the story's end and endless
+levels below it: the point is to get as far down as possible. The big jumps in power come from
 wordsmithing: words won from elites and bosses, set into attacks, forged into stronger ranks.
 
 You asked for it on 8 Oct 2026: “I want to create a ruleset creating the gameplay loop,
@@ -79,10 +79,9 @@ town, at floor 1.
 
 (The doc's picture, "Five floors to a set, a lair boss on every fifth, and no last floor", in words:)
 
-- The Crypt, floors 1 to 5; set 2, floors 6 to 10; set 3, 11 to 15; set 4, 16 to 20; set 5, 21 to
-  25; and on down, with no last floor. Each set of five has bosses, monsters and a theme of its own;
-  the Crypt is the first.
-- A boss on every floor; a lair boss on every fifth (5, 10, 15, 20, 25 and on).
+- The story is twenty floors in four sets of five: the Prison, floors 1 to 5; Down the Mountain, 6 to 10; the City of Vellum, 11 to 15; the High City, 16 to 20. Each set has bosses, monsters and a theme of its own.
+- A boss on every floor; a lair boss on every fifth. The Moth, at the top of the tower on floor 20, is the last boss of the story, and its fall ends it.
+- Below the town the shaft goes on down: endless mode, with no last level, and at its bottom the Warped Wordsmith, who can be fought again and again.
 
 The floors come five in a row, each set of five themed to its bosses: a boss on every floor, the
 floor themed after it, and a lair boss on the fifth. In your words of 10 Oct, 07:21: “We’re going to
@@ -90,7 +89,7 @@ make a ton of bosses and mobs.  Then theme those floors to the bosses.  5 in a r
 5.” (The art rulebook says it too, in Places 7: each floor themed after its boss.) A floor is what
 the rest of this book calls a dungeon: one long level of rooms, ending in its boss.
 
-There is no last floor. Past the fifth, the hero goes on down into the next five, with bosses and a
+Past the fifth, the hero goes on down into the next five, with bosses and a
 theme of their own, and on again: “once we get to 5, we just keep delving and fighting bosses.” The
 point is to get as far down as possible. Each set of five tells a story as a theme its floors share,
 not as a story told in order: “I’d like maybe every 5 to tell a story but just as a collective theme
@@ -238,7 +237,9 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   slot is not shown until it opens. In the practice room every slot is open, whatever the level.
   Very late, a third in front and a third behind (an idea of the first game's, switched off and
   not in the game: its levels to be set again, past level 30).
-- **Forging:** three of the same word forge into one stronger word at the wordsmith, up to rank V.
+- **Forging:** in the game, two of the same word and a meld's runedust, at the wordsmith's melding page,
+  make that word at rank II, the top: the five damage words and twenty-one shaping words (all but
+  Plundering, Mirroring, Smoking and Finisher). Higher ranks are an idea kept for later.
   **Rank II (since Version 23.7):** two of the same damage word and a meld's runedust, at the
   wordsmith's melding page, make that word at rank II (Power II, Flame II, Frost II, Lightning II,
   Poison II), half as strong again, its attribute adding on top; on attacks, and since Version 25.2.7
@@ -263,20 +264,17 @@ without the master rune-stone finds the fallen wordsmith again in the next.
   piece gives a property of each of its two words at once, each three quarters of what that word gives
   alone (two for the room of one); a ranked word gives what its word gives, half as strong again. Neither
   is laid on the gate or kept in the Lexicon.
-- **Words laid on the gate go for now,** to come back later as endgame (your words of 9 Oct, 22:50:
-  “Let’s have the door words go for now.  I think that’ll be endgame stuff”); then they make the
-  next floor harder and richer.
-- **Eighteen words today, of two kinds (since Version 19.3; the city's four since Version 23.8,
-  Binding since 23.9; Hexing the Warlock's own since 14 Dec 2026):**
-  damage words add damage of a kind (Power, Flame, Frost, Lightning, Poison); shaping words change
-  what the attack does (Swift, Twin, Leech, Volatile, Heavy, Precise, Frenzied, Guarding, and from
-  floor 11 down Pulling, Splitting and Stilling, as your doc "Wordsmith: The New Words" has
-  them, with Hexing, the Warlock's own word since 14 Dec 2026, found only by a player who has bought
-  him: Pulling drags in what it hits, and leaves a vortex; Splitting breaks into three copies that
-  fly on, and leaves shards; Hexing curses what it hits, and leaves a hex circle that weakens what
-  stands in it; Stilling slows what it hits in time, and leaves a bubble where enemies crawl; and
-  Binding, by Strength, holds what it hits in place, leaves a snare that holds the next enemy to
-  cross it, and on a monster roots you; your “Yes, put it live (Recommended)” of 21 Oct to its video). An
+- **Words laid on the gate, the endgame (since Nov 2026).** At the gate at the Shaft's Rim, up to
+  three spare words are burned into the next endless level: every monster there carries them, and
+  each word gives 30% more items, 25 more rarity and 10% more experience. (Your words of 9 Oct,
+  22:50: “Let’s have the door words go for now.  I think that’ll be endgame stuff”.)
+- **Thirty words today, of two kinds.** Damage words add damage of a kind (Power, Flame, Frost,
+  Lightning, Poison). Shaping words change what the attack does: Swift, Twin, Leech, Volatile, Heavy,
+  Precise, Frenzied, Guarding, Lasting, Fleeting and Vast; from floor 11 down, the city's words,
+  Pulling, Splitting, Stilling and Binding; from floor 16 down, Piercing, Bleeding, Reaping, Culling
+  and Surging; and two found only on endless levels: Plundering, and Mirroring, which only the Glass
+  Queen gives there. Three are the paid heroes' own: Hexing (the Warlock), Smoking (the Tinkerer) and
+  Finisher (the Brawler). An
   attack takes one damage word on each side. Still to come, in the plan you said yes to on 8 Oct:
   Mystical, which does for spells what Power does for attacks (its stack shows as ARCANA), with
   Power for attacks only and Volatile's hidden bomb. Mystified comes later.
@@ -393,8 +391,8 @@ the class cards, in the game since Version 19.1. A hero saved before there were 
   Lexicon’s words, the stash’s gear, and unlocks.
 - **Unlocks are new words and places,** opened by what earlier heroes did. Which ones, and for what
   deeds, is still open.
-- **Three classes: Warrior, Ranger and Mage.** Four more come later, as releases sold in the shop:
-  Monk, Necromancer, Warlock and Druid.
+- **Six classes.** The Warrior, the Ranger and the Mage are free; the Warlock, the Tinkerer and the
+  Brawler are sold in the shop, each with a word of their own. More may come later.
 
 ## Inside a dungeon
 
@@ -515,6 +513,14 @@ take quests.
   armourer’s, to slay the Warden.
 - **The story is light, told through quests from people in town.** A quest sends the hero into a
   dungeon, often one already beaten, for something new there.
+- **The world's people speak as people of it (since 20 Dec 2026).** Anyone who lives in the game's
+  world (the wordsmith, the armorer, a boss) speaks as someone of that world, never in game rules:
+  no levels, bosses, monsters, drops, percentages or buttons. The game's rules are said by the
+  screen's own text, and that text gives amounts as percentages, never 'a third' or 'a quarter'.
+  Your words of 19 Dec 2026, of the gate's text: “A third is phrasing we don’t use.  It’s the
+  wordsmith telling you these things so it needs to not be so game mechanic heavy.  He’s part of the
+  game universe, not aware of the game rules”. Asked whether it should go into this rulebook, your
+  pick of 20 Dec 2026: “Yes, add it (Recommended)”.
 - **A quest item is handed in by using the one it is for**, not by walking past him. Beside him
   with it, his prompt says so (“Give the rune-stone”), and the use button, or a tap on him, hands it
   over. This holds for every quest, now and later. Your words, 13 Oct 2026, 14:25: “I’d like the
@@ -543,8 +549,8 @@ take quests.
 
 ## The shop, and what money never buys
 
-The game is free, with a shop. The shop sells three things: the four new classes when they come,
-hero looks, and more storage (stash and Lexicon space).
+The game is free, with a shop. The shop sells three heroes: the Warlock, the Tinkerer and the
+Brawler, each with a word of their own. Hero looks may come later.
 
 Money never buys:
 
@@ -560,24 +566,27 @@ Money never buys:
 - **Waiting:** no timers or energy to pay past. Play as long as you like.
 
 **One rule added by the director, approved with the draft on 8 Oct:** the free stash and Lexicon
-are enough to play the whole game well. Bought space is for keeping more, never for being stronger.
+are enough to play the whole game well.
 
 ## As far down as you can go, and friends
 
-There is no final boss and no last floor: the hero goes on down, five floors to a set, and the test
-is how far (your words of 10 Oct, 07:21: “The point is to get as far down as possible.”).
+The story ends at the Moth, on floor 20. After it the test is how far down the hero can go: endless
+mode has no last level (your words of 10 Oct, 07:21: “The point is to get as far down as possible.”).
 
-- **The deep floors reward rare words** found nowhere else, and **a board** that ranks best depths
-  against other players.
+- **The deep floors reward rare words** found nowhere else. The record stone at the Shaft's Rim keeps
+  each of your heroes' deepest; a board against other players comes later, online.
 - **Endless mode, past the last floor built** (since Version 23.3). Your words of 20 Oct 2026, 14:18: “I’d like once you
   beat whatever the last level we have built, it picks a random leveled scaled up so you can go in an endless mode of
   harder and harder levels until you want to stop.  Or until you die?  We’ll call it endless mode and if you die it’s
   over.” With your picks: the last floor built beaten, home as before, and from then the town's waypoint leads into it;
   each endless level is one of the floors built, at random, never the one before it (“All 15 floors”: the first too, with
-  its boss but without the lesson); the first as strong as one floor past the last built, and each after it 10% more
-  life and damage than the one before (“10% more each level (Recommended)”), what drops growing on as the depth would;
+  its boss but without the lesson); the first as strong as one floor past the last built, what drops growing on as the depth would;
   the waypoint to town and back to the endless level reached (“Pick up where you left off (Recommended)”); a death there
-  the hero's end (“The hero too”). Each endless level's card says which it is, and HARDCORE. As new floors are built,
+  the hero's end (“The hero too”). **Delve Deeper (since 26 Nov 2026):** an endless level is no harder than the one
+  before it; how hard is the hero's depth, raised only at the gate at the Shaft's Rim, pressed twice, and never lowered.
+  Each depth: its monsters 33% stronger, its finds as good as three levels deeper, and 15 more magic find. Your words of
+  25 Nov 2026: “It can't be reverted, so going to a harder difficulty is permanent.  You can stay on one difficulty as long
+  as you want, but the deeper you go, the better the loot.” Each endless level's card says which it is, and HARDCORE. As new floors are built,
   endless mode begins after the last of them.
 - **Friends:** the game is built for one player first. Co-op comes after release.
 
@@ -618,7 +627,7 @@ changes one only with your yes.
 | Leech on a monster | heals what its blow takes (a minion half) | `game.ts` `hurtHero` |
 | The moves open | tap at level 1, tap and hold at 2, the swipe at 5 | `MOVE_OPENS` |
 | The first dungeon | a budget of 60 monsters (120 before), packs half the size, 1 room of elites, every blow at half | `FIRST_DUNGEON`, `GUIDE.softDmg` |
-| Endless mode | an endless level as strong as one floor past the last built and one more for each after it, and 10% more life and damage on each level after the first (level 10 about 2.4 times level 1) | `game/endless.ts` `ENDLESS.grow`, `endlessPower`, `endlessTough` |
+| Endless mode | the first as strong as one floor past the last built; each no harder than the one before it; each depth (Delve Deeper) its monsters 33% stronger | `game/endless.ts` `ENDLESS.grow`, `endlessPower`, `endlessTough` |
 | Pack sizes | tiny 6 to 10, small 4 to 7, medium 3 to 5, large 1 to 2, the boss alone; in the first dungeon tiny 3 to 5, small 2 to 4, medium 2 to 3, large 1 | `PACK_BY_SIZE`, `FIRST_PACK_BY_SIZE` |
 | Twin at the gate | 50% increased pack size | `GATE_TWIN_PACKS` |
 | Packs grow with the levels | 5% bigger for each level past the first, floors and endless levels, held at double (floor 15 about 70% bigger; double by Endless 6) | `PACK_GROWTH`, `packGrowth` |
@@ -641,7 +650,6 @@ changes one only with your yes.
 | The first pack | 3 slow skeletons: speed 2 (3 for the rest), a quarter of a blow, the life of one and a half bare taps | `FIRST_DUNGEON.softball` |
 | The third slot (an idea, not in the game) | its levels to be set again, past level 30 | the note on `SLOT_OPENS` (the first game's) |
 | Words a boss gives | 1, and a chance of a second: 6% for each dungeon past the first, 25% more for each gate word | `TUNE.bossExtraPerDepth`, `bossExtraPerWord` |
-| The Greater boss | every fifth dungeon, with twice the life | `game.ts` |
 | Words on the gate | up to 3 | `TUNE.planMax` |
 | Strike’s second swing | if the next tap comes within 0.5 s | `TUNE.comboWindow` |
 | Each swing’s step | a third of a tile, over 0.12 s | `TUNE.swingStep`, `swingStepTime` |
@@ -658,9 +666,9 @@ it goes in.
 | Normal and Hardcore | Both, since Version 19.1 | Done |
 | Endless mode, past the last floor built | Since Version 23.3 | Done |
 | The first levels | Since Version 19.5 | Done: the ring dark until the master rune-stone goes in, then powering up, since Version 19.6; the first word once it has powered up, and the slots at 4, 15 and 20, since Version 20.0; at 4, 20 and 30 since 2 Dec 2026 |
-| The new words | Thirteen since Version 19.3: Heavy, Precise, Frenzied and Guarding; seventeen since Version 23.8: Pulling, Splitting, Hexing and Stilling, from floor 11 down; eighteen since 23.9: Binding; and Volatile's five melds; since 14 Dec 2026 Hexing is the Warlock's own, no longer one of the words found from floor 11 down | Mystical, Power for attacks only, Volatile's bomb |
-| Sets of five floors, each themed to its bosses, on down without end | One dungeon after another, with no end | Each set its own bosses, monsters and look, with the art chat: the Crypt first |
-| A boss of its own on every floor; a lair boss on every fifth | The Warden ends every dungeon; a Greater Warden, with twice the life, every fifth | The Crypt’s: the Headsman, the Chained One and the amalgamation (the art chat’s, with your yes), and the fleshmancer, not yet drawn |
+| The new words | Thirty words today: the five damage words and twenty-five shaping words, three of them the paid heroes' own; and Volatile's five melds | Mystical, Power for attacks only, Volatile's bomb |
+| Sets of five floors, each themed to its bosses, twenty to the story's end | Floors 1 to 20 in four sets, endless levels below | Each set its own bosses, monsters and look, with the art chat: the Crypt first |
+| A boss of its own on every floor; a lair boss on every fifth | A boss of its own on every floor, 1 to 20 | Done |
 | Monster sizes, blue and yellow packs | Since Version 19.7; the new leaders and the rings since Version 19.9 | Done |
 | Monsters’ attacks by size | Since Version 19.8; the new monsters’ and the leaders’ since Version 19.9 | Done |
 | The ways between the floors | Since Version 24.1: a new game in town, stairs down to floor 1; stairwells on floors 1 to 3, floor 4's cave, the cage up from floor 5, the town's gate out to the Quarry; floors 6 to 10's own ways on, to the camp from 10; a waypoint at the start of every floor from the second | Floors 11 to 15's own ways, with the art chat |
@@ -669,11 +677,11 @@ it goes in.
 | Controller support | Since Version 20.1: two sticks, the right one aiming; the buttons named on the screen | Done |
 | Forging three words into one | Not built | The table of ranks you were sent on 5 Oct, still waiting on your say |
 | A third slot a side | Built, switch off | Tests and balance for six words on one attack |
-| Words on the gate, as endgame | Gate words on any dungeon | Taken out for now (your words of 9 Oct, 22:50) |
+| Words on the gate, as endgame | Up to three spare words burned into the next endless level, at the Shaft's Rim | Done |
 | Traps, puzzles, events, secrets | The mix (Version 18.9) and the traps (Version 19.0) | Puzzles beyond the word door, events and secrets |
 | Quests from townsfolk | The wordsmith’s, since Version 19.5: the master rune-stone | The armourer’s, to slay the Warden; more after it, and what they give |
-| A free game with a shop | Played free as a web page | A store on phone and PC; the four classes later |
-| A board of best depths | None | The game online |
+| A free game with a shop | Played free as a web page | A store on phone and PC; the Warlock, the Tinkerer and the Brawler sold in it |
+| A board of best depths | The record stone at the Shaft's Rim keeps each hero's deepest | A board against other players, online |
 | Co-op | None | After release |
 
 The order, as you set it on 8 Oct: after the traps, Normal mode, since it is small and changes every

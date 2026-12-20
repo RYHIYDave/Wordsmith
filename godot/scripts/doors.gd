@@ -64,6 +64,8 @@ const LINES := {
 	# (ACT 3, THE HIGH CITY: the Glass Queen asks her looking-glass; the King calls for his music)
 	"gqueen": ["Looking-glass, Looking-glass, on the wall, who in this land is the fairest of all?"],
 	"gking": ["Music! Music!"],
+	# (floor 17's Prince, as his fight begins: the owner's pick of 20 Dec 2026, “No mask? Then wear mine. (Recommended)”)
+	"prince": ["No mask? Then wear mine."],
 }
 ## (ACT 1, game.ts meetOutdoorBoss: out on the open ground there is no gate to fall behind the hero: the boss waits until he
 ## comes into his ground, well inside its area (blobDist under 0.8) or within 6 tiles of him; then he is woken and says his
