@@ -56,10 +56,14 @@ const KEEP := "user://touch.cfg"
 static var SWAP_SIDES := true
 ## THE AIM CHANGES AT ONCE (the launch audit): with a monster walking up beside him, the aim help kept on the farther one it was locked
 ## onto until the new one was LOCK.switchBy (1.5) tiles nearer, so the Ranger and the Warlock shot the farther one for a shot or two
-## more; and the Tinkerer's vial went where the volley's lead would put it, which could land on no monster. The rulebook says nothing of
-## who is aimed at, so this is behind a switch, OFF (`--aimreach=1` sets it on for a run): on, a monster that has come into striking
-## reach of him (its own reach and a little: REACH_MORE) is taken at once, and a vial is thrown at the one locked onto, where it stands.
+## more. The rulebook says nothing of who is aimed at, so this is behind a switch, OFF (`--aimreach=1` sets it on for a run): on, a
+## monster that has come into striking reach of him (its own reach and a little: REACH_MORE) is taken at once. Only the lock changes:
+## where each attack is put at the one locked onto (_placed) is as before.
 static var AIM_REACH := false
+## THE VIAL AT THE LOCK (the launch audit): the Tinkerer's vial goes where the volley's lead would put it (kit _aim), which can land on
+## no monster. With this on it is thrown at the one locked onto, where it stands (_placed). Never reproduced in a run nor put to him:
+## its own switch, OFF, apart from AIM_REACH (`--vialatlock=1` sets it on for a run; main.gd).
+static var VIAL_AT_LOCK := false
 const REACH_MORE := 0.3
 const SIDES_LABEL := {false: "MOVE: LEFT THUMB", true: "MOVE: RIGHT THUMB"}
 ## (the option, kept: whether the right thumb moves him)
@@ -598,7 +602,7 @@ func _skill(i: int) -> Dictionary:
 func _placed(m, i: int) -> Vector2:
 	var h = _hero()
 	var k := str(_skill(i)["kind"])
-	if h.kit != null and (k == "volley" or (k == "vialtoss" and not AIM_REACH)):
+	if h.kit != null and (k == "volley" or (k == "vialtoss" and not VIAL_AT_LOCK)):
 		return h.kit._aim(99.0, k, -2)
 	return m.world
 

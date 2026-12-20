@@ -1531,6 +1531,9 @@ func _ready() -> void:
 	# (THE AIM CHANGES AT ONCE, off: `--aimreach=1` sets it on for a run: touch.gd AIM_REACH)
 	if _arg("aimreach") != "":
 		preload("res://scripts/touch.gd").AIM_REACH = _arg("aimreach") == "1"
+	# (THE VIAL AT THE LOCK, off: `--vialatlock=1` sets it on for a run: touch.gd VIAL_AT_LOCK)
+	if _arg("vialatlock") != "":
+		preload("res://scripts/touch.gd").VIAL_AT_LOCK = _arg("vialatlock") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
