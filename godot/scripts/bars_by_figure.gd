@@ -19,8 +19,9 @@ static var _arg := -1
 ## THE NEW GUARDIAN'S OWN TOP (the release of 19 Dec 2026: guardian4, act1/brute2.gd GUARDIAN_REDRAW, a third bigger than the old
 ## guardian). Not in TOPS, he took his kind's: FIGURE_SIZE "brute", 28 (monster.gd _head: his kind is "brute"), and his bar, name and
 ## lock sign sat across his head and shoulders. His own, measured as TOPS' are (the front's first frame, game pixels over his
-## floor point): 47.5. BEHIND ITS SWITCH, OFF (`--guardiantop=1` sets it on for a run; main.gd): off, exactly as tonight.
-static var GUARDIAN_TOP := false
+## floor point): 47.5. ON at the owner's yes to its picture (docs/audit/2026-12-19/guardian-top/before_after.png), passed on by the
+## main chat, 20 Dec 2026; `--guardiantop=0` sets it off for a run (main.gd): off, as the release of 19 Dec.
+static var GUARDIAN_TOP := true
 const GUARDIAN := {"guardian4": 47.5}
 
 ## MORE TOPS (the launch audit, round seven): the figures whose bar stood 6 game pixels or more off their own head, taking their kind's
