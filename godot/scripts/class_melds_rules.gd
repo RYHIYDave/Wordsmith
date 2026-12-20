@@ -157,7 +157,8 @@ func smoke(m, secs: float, i: int, id := "") -> void:
 	if not ok(m):
 		return
 	var S: Dictionary = cw.S()
-	var k: float = float(S["miss"]) * (float(S["boss"]) if m.boss else 1.0)
+	# (a boss, or one of Smoke's five named fights, misses half as often: class_words.gd SMOKE_BOSSES)
+	var k: float = float(S["miss"]) * (float(S["boss"]) if cw.smoke_boss(m) else 1.0)
 	var key: int = m.get_instance_id()
 	var was = cw.smoked.get(key)
 	if was != null:
@@ -173,9 +174,9 @@ func smoked(m) -> bool:
 	return ok(m) and cw.smoked.has(m.get_instance_id())
 
 
-## Has `m` lost sight of him (Smoked, he beyond its sight; never a boss)?
+## Has `m` lost sight of him (Smoked, he beyond its sight; never a boss, nor one of Smoke's five: class_words.gd SMOKE_BOSSES)?
 func lost(m) -> bool:
-	return smoked(m) and not m.boss and m.world.distance_to(hero.world) > float(cw.S()["sight"])
+	return smoked(m) and not cw.smoke_boss(m) and m.world.distance_to(hero.world) > float(cw.S()["sight"])
 
 
 func in_cloud(p: Vector2, c: Dictionary) -> bool:

@@ -65,7 +65,22 @@ static func T() -> Dictionary:
 		else:
 			for k in ["words", "page", "imbueLike", "color", "ramp", "glyph", "hud", "quips"]:
 				(_t[k] as Dictionary).erase("finisher")
+		_smoke_texts()
 	return _t
+
+
+## (SMOKE CARD BOSS) Smoking's own texts as the table is read (the word's own card, the Lexicon, the first word's lesson): with the
+## switch on, its frontText and behindText each told what a boss does; off, as in class_words.json (the file itself unchanged).
+static func _smoke_texts() -> void:
+	if not _t.has("words") or not (_t["words"] as Dictionary).has("smoking"):
+		return
+	var w: Dictionary = _t["words"]["smoking"]
+	if not w.has("_frontText"):
+		w["_frontText"] = str(w["frontText"])
+		w["_behindText"] = str(w["behindText"])
+	var on := smoke_card_boss_on()
+	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses half as often." if on else "")
+	w["behindText"] = str(w["_behindText"]) + (" A boss can still target you." if on else "")
 
 
 ## (THE BRAWLER'S COMBOS: Finisher's switch)
@@ -644,13 +659,13 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	var C: Dictionary = T()["charge"]
 	if has.call(front, "smoking"):
 		r["smoke"] = minf(float(S["missMost"]), float(S["miss"]) + 0.001 * grows_by.call(front, "smoking"))
-		lines.append("Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])] + (" A boss never loses sight of you and misses half as often." if smoke_card_boss_on() else ""))
+		lines.append("Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
 	if has.call(front, "charging"):
 		r["charge"] = minf(float(C["moreMost"]), float(C["more"]) + 0.001 * grows_by.call(front, "charging"))
 		lines.append("Charging: lunges you up to %s tiles at the enemy first; after a lunge of %s tiles or more it hits %s harder." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
 	if has.call(behind, "smoking"):
 		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
-		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)) + (" A boss can still target you." if smoke_card_boss_on() else ""))
+		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
 	# (FINISHER, with the Brawler's combos on: in front, every third use lands again; behind, every third use the harder)
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
@@ -825,7 +840,7 @@ func sure(m, i: int) -> bool:
 func struck(m, i: int, r: Dictionary) -> void:
 	var was: bool = smoked.has(m.get_instance_id())
 	if float(r.get("smoke", 0.0)) > 0.0:
-		var k: float = float(r["smoke"]) * (float(S()["boss"]) if m.boss else 1.0)
+		var k: float = float(r["smoke"]) * (float(S()["boss"]) if smoke_boss(m) else 1.0)
 		var fresh: bool = not smoked.has(m.get_instance_id())
 		smoked[m.get_instance_id()] = {"m": m, "t": float(S()["secs"]) * float(r.get("last", 1.0)), "k": k}
 		# (THE CLASS MELDS: which move Smoked it, and when, for their twists)
@@ -978,8 +993,10 @@ static var SMOKE_FAIR := true
 ## and checks as they are), counted as bosses for Smoking's losing alone (hidden_from): they never lose him to his smoke. Asked on
 ## 20 Dec 2026, "Smoking's card says a boss never loses you in the smoke. Five named fights are not bosses in the game's code, so with
 ## the fair version they could lose her: the Troll Chieftain, the Mist Wolf, the two Keybearers and the Stoker. Should they count as
-## bosses for Smoking, and never lose her?", his answer: “Yes”. (Smoke's "a boss misses half as often", struck, was not asked: these
-## five miss as any monster does.)
+## bosses for Smoking, and never lose her?", his answer: “Yes”. And Smoked, they miss half as often, as a boss does (struck): asked the
+## same day, "One more for Smoking. In her smoke a monster misses 40% of its attacks; a boss misses half as often, 20%. You said the
+## Troll Chieftain, the Mist Wolf, the two Keybearers and the Stoker never lose her, like bosses. Should they also miss only 20%, like
+## bosses?", he typed: “Yes”. (The class melds' own "not on bosses" are not part of this.)
 const SMOKE_BOSSES := {
 	"warchief": "the Troll Chieftain (floor 9)",
 	"mistwolf": "the Mist Wolf (floor 9)",
@@ -987,6 +1004,12 @@ const SMOKE_BOSSES := {
 	"keyflame": "the Keybearer of the Flame (floor 5)",
 	"stoker": "the Stoker (floor 3)",
 }
+
+
+## (SMOKE_BOSSES) Whether `m` counts as a boss for Smoking: a boss, or one of the five. Never loses him (hidden_from, the class melds'
+## lost), and Smoked misses half as often (struck, the class melds' smoke).
+static func smoke_boss(m) -> bool:
+	return m != null and (bool(m.boss) or SMOKE_BOSSES.has(str(m.kind)))
 static var _smoke_fair = null
 
 
@@ -1004,10 +1027,12 @@ static func set_smoke_fair(v: bool) -> void:
 	_smoke_fair = v
 
 
-## SMOKE CARD BOSS: the attack card's two lines of Smoking (resolve) told what a boss does: in front, "A boss never loses sight of you
-## and misses half as often." (hidden_from: a boss never loses him; struck: its miss halved, smoke.boss); behind, "A boss can still
-## target you." (hidden_from answers "not lost" for a boss before it looks at his clouds: monster.gd sees_hero and step go through it).
-## The words his to approve. OFF until his yes: the lines as they were. `--smokecardboss=1` (or `0`) for a run.
+## SMOKE CARD BOSS: Smoking's own texts (class_words.json frontText and behindText, as the table is read: _smoke_texts; the word's own
+## card, the Lexicon, the first word's lesson) told what a boss does: in front, "A boss never loses sight of you and misses half as
+## often." (hidden_from: a boss never loses him; struck: its miss halved, smoke.boss); behind, "A boss can still target you."
+## (hidden_from answers "not lost" for a boss before it looks at his clouds: monster.gd sees_hero and step go through it). The attack's
+## card (resolve) as it was: there the front sentence found no room. The words his to approve. OFF until his yes: the texts as they
+## were. `--smokecardboss=1` (or `0`) for a run.
 static var SMOKE_CARD_BOSS := false
 static var _smoke_card_boss = null
 
@@ -1023,6 +1048,7 @@ static func smoke_card_boss_on() -> bool:
 
 static func set_smoke_card_boss(v: bool) -> void:
 	_smoke_card_boss = v
+	_smoke_texts()
 
 
 ## THE ONE QUESTION (SMOKE FAIR): may `m` not target him just now, for his Smoking (smoked and beyond its sight, or he in a Smoke
@@ -1035,7 +1061,7 @@ static func cannot_target(m, hero) -> bool:
 ## it cannot target him. A boss never loses him to either.
 func hidden_from(m) -> bool:
 	# (a boss never loses him, to either: its fight is not to be stood out of; nor do the named fights of SMOKE_BOSSES)
-	if m.boss or SMOKE_BOSSES.has(str(m.kind)):
+	if smoke_boss(m):
 		return false
 	if smoked.has(m.get_instance_id()) and m.world.distance_to(hero.world) > float(S()["sight"]):
 		return true

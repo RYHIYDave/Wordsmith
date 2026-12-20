@@ -11,6 +11,7 @@
 extends "res://scripts/check_boss_profile.gd"
 
 const CW := preload("res://scripts/class_words.gd")
+const Words := preload("res://scripts/words.gd")
 
 var n := 0
 var bad: Array = []
@@ -417,15 +418,35 @@ func _side_bosses() -> void:
 			if CW.SMOKE_BOSSES.has(k) and not found.has(k):
 				found[k] = true
 				_line(_loses(m, cw) == 0, "floor %d, %s (%s, elite %s, boss %s): he in his cloud 4 tiles off and it outside: it does not lose him" % [f, CW.SMOKE_BOSSES[k], k, m.elite, m.boss])
+				var mk: Array = _miss_k(m, cw)
+				_line(absf(mk[0] - 0.2) < 0.001 and absf(mk[1] - 0.2) < 0.001, "floor %d, %s, Smoked: its miss share %.2f (by Smoking in front), %.2f (by a class meld's Smoke): half a plain one's 0.40" % [f, CW.SMOKE_BOSSES[k], mk[0], mk[1]])
 			elif plain == null and m.elite and not m.summoned and not CW.SMOKE_BOSSES.has(k):
 				plain = m
 		if plain != null:
 			_line(_loses(plain, cw) == 1, "floor %d, a plain elite (%s), he in his cloud 4 tiles off and it outside: it loses him" % [f, plain.kind])
+			var pk: Array = _miss_k(plain, cw)
+			_line(absf(pk[0] - 0.4) < 0.001 and absf(pk[1] - 0.4) < 0.001, "floor %d, a plain elite (%s), Smoked: its miss share %.2f, %.2f: the whole 0.40" % [f, plain.kind, pk[0], pk[1]])
 		cw.clouds = []
 	for k in CW.SMOKE_BOSSES:
 		if not found.has(k):
 			_line(false, "%s (%s): not found on its floor" % [CW.SMOKE_BOSSES[k], k])
 	CW.set_smoke_fair(false)
+
+
+## Its miss share Smoked at the card's base 40%: by Smoking in front (class_words.gd struck), and by a class meld's Smoke
+## (class_melds_rules.gd smoke, when the melds are on; -1 if not); its smoke taken off again after each.
+func _miss_k(m, cw) -> Array:
+	var id: int = m.get_instance_id()
+	cw.smoked.erase(id)
+	cw.struck(m, 0, {"smoke": 0.4})
+	var a: float = float(cw.smoked[id]["k"]) if cw.smoked.has(id) else -1.0
+	cw.smoked.erase(id)
+	var b := -1.0
+	if cw.cm != null:
+		cw.cm.smoke(m, 3.0, 0)
+		b = float(cw.smoked[id]["k"]) if cw.smoked.has(id) else -1.0
+		cw.smoked.erase(id)
+	return [a, b]
 
 
 ## 1 it loses him (he in his cloud, it outside), 0 it does not, -1 no spot for him in its sight.
@@ -443,35 +464,70 @@ func _loses(m, cw) -> int:
 
 
 
-## SMOKE CARD BOSS (class_words.gd SMOKE_CARD_BOSS, off): the attack card's lines of Smoking, in front and behind, the switch off and
-## on, each read out whole; and with <shots>, the gear screen's ATTACKS page with each, off and on (card_<side>_<off|on>.png).
+## SMOKE CARD BOSS (class_words.gd SMOKE_CARD_BOSS, off): the boss sentences on Smoking's OWN texts (frontText, behindText, as the
+## table is read), not on the attack's card. The switch off and on: the word's own two texts, each read out whole; the attack card's
+## two lines, the same both ways. With <shots>: the word's own page on the gear screen (the town's Lexicon, inventory.gd _ws_page) and
+## the start screen's Lexicon entry (title.gd), off and on (word_<gear|lex>_<off|on>.png).
 func _card_lines() -> void:
 	var cb_was: bool = CW.smoke_card_boss_on()
 	kind = ""
 	await _trial("tinkerer", 3)
-	for side in ["front", "behind"]:
-		M._w_put(h, 0, side, ["smoking"])
-		var got := {}
-		for on in [false, true]:
-			CW.set_smoke_card_boss(on)
+	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CW.FILE))["words"]["smoking"]
+	var adds := {"frontText": " A boss never loses sight of you and misses half as often.", "behindText": " A boss can still target you."}
+	var texts := {}
+	var cards := {}
+	for on in [false, true]:
+		CW.set_smoke_card_boss(on)
+		texts[on] = {"frontText": str(Words.word("smoking")["frontText"]), "behindText": str(Words.word("smoking")["behindText"])}
+		cards[on] = {}
+		for side in ["front", "behind"]:
+			M._w_put(h, 0, side, ["smoking"])
 			h.loadout.refresh()
 			M.loot.derive()
 			var ls: Array = h.loadout.r(0)["lines"].filter(func(l): return str(l).begins_with("Smoking:" if side == "front" else "of Smoke:"))
-			got[on] = str(ls[0]) if not ls.is_empty() else ""
-			print("SMOKECARD %s %s: %s" % [side, "on" if on else "off", got[on]])
-			if dir != "":
-				var inv = M._inv
-				if not inv.visible:
-					inv.toggle()
-				inv._press("tab", "attacks")
-				inv._focus = 0
-				await M._wait(0.4)
-				await M._snap("%s/card_%s_%s.png" % [dir, side, "on" if on else "off"])
+			cards[on][side] = str(ls[0]) if not ls.is_empty() else ""
+		for t in ["frontText", "behindText"]:
+			print("SMOKECARD %s %s: %s" % [t, "on" if on else "off", texts[on][t]])
+	for t in ["frontText", "behindText"]:
+		_line(texts[false][t] == str(base[t]) and texts[true][t] == str(base[t]) + adds[t], "the word's own %s, OFF: \"%s\"; ON: \"%s\"" % [t, texts[false][t], texts[true][t]])
+	for side in ["front", "behind"]:
+		_line(cards[false][side] != "" and cards[true][side] == cards[false][side], "the attack's card, %s, the same OFF and ON: \"%s\"" % [side, cards[true][side]])
+	if dir != "":
+		var L = M.loot
+		CW.bought = {"tinkerer": true}
+		L._know("smoking")["found"] = true
+		L._know("smoking")["front"] = true
+		L._know("smoking")["behind"] = true
+		var inv = M._inv
+		for on in [false, true]:
+			CW.set_smoke_card_boss(on)
+			if inv.visible:
 				inv.toggle()
 				await M._wait(0.2)
-		var add: String = " A boss never loses sight of you and misses half as often." if side == "front" else " A boss can still target you."
-		# (the numbers as the word has grown on this hero: level 20, so 41% and 4.1 s, not the card's base 40% and 4 s)
-		var base: String = "Smoking: what it hits is Smoked for 3 s: it loses sight of you beyond 2 tiles and misses " if side == "front" else "of Smoke: leaves a Smoke Cloud for "
-		var tail: String = " of its attacks." if side == "front" else " s; while you stand in it, enemies outside cannot target you."
-		_line(str(got[false]).begins_with(base) and str(got[false]).ends_with(tail) and got[true] == got[false] + add, "the card's line %s, OFF: \"%s\"; ON: \"%s\"" % [side, got[false], got[true]])
+			inv.open_service("lexicon")
+			var pages: Array = inv._lx_pages()
+			for pi in pages.size():
+				if (pages[pi]["words"] as Array).has("smoking"):
+					inv.lx_tab = pi
+			inv.lx_sel = "smoking"
+			await M._wait(0.4)
+			await M._snap("%s/word_gear_%s.png" % [dir, "on" if on else "off"])
+		if inv.visible:
+			inv.toggle()
+			await M._wait(0.2)
+		var ts = M.title_up(M.place)
+		ts.pointer = Vector2(-50, -50)
+		for on in [false, true]:
+			CW.set_smoke_card_boss(on)
+			ts.open_lexicon()
+			var LT: Dictionary = ts._lex_layout()
+			for pi in (LT["pages"] as Array).size():
+				if (LT["pages"][pi]["words"] as Array).has("smoking"):
+					ts.lx_tab = pi
+			ts.lx_sel = "smoking"
+			for k in 8:
+				ts._lex.queue_redraw()
+				await M.get_tree().process_frame
+			await M._snap("%s/word_lex_%s.png" % [dir, "on" if on else "off"])
+		ts.lex_open = false
 	CW.set_smoke_card_boss(cb_was)
