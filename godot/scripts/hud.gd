@@ -993,7 +993,11 @@ func _draw() -> void:
 		if r.size.x > 0.0 and r.position.x < 10.0:
 			log_end = maxf(log_end, r.end.y)
 	if main != null and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
-		log_end = _quest_log(4.0, log_end + 6.0, minf(130.0, floorf(W * 0.34)), ink)
+		var qw := minf(130.0, floorf(W * 0.34))
+		# (QUEST_LOG_PLAIN: as wide as its longest line needs, up to the width of what has just happened under it)
+		if QUEST_LOG_PLAIN:
+			qw = _quest_w(qw, maxf(120.0, floorf(W / 2.0) - 62))
+		log_end = _quest_log(4.0, log_end + 6.0, qw, ink)
 
 	# ---- what has just happened ----
 	if loot != null and _touching():
@@ -1048,17 +1052,44 @@ func _draw() -> void:
 
 ## (QUEST TALK) The quests under way, one under the other from (x, y), each its name in the friend's cyan over its short line, a
 ## cyan bar at their left: where it ends, for what is drawn under it.
+## QUEST LOG IN THE GAME'S OWN LETTER (the launch audit of 19 Dec 2026: on the phone the quests under way were in the game's smallest
+## letters, hard to read). ON: each quest's name and its line in the game's plain letter (the size of the screen's other words), a
+## line of 11 game pixels, the log as wide as its longest line needs, up to the width of what has just happened under it. OFF until his yes to the pictures (docs/audit/2026-12-19/looks/): as before.
+## `--questlog=1` turns it on for a run.
+static var QUEST_LOG_PLAIN := false
+
+
+static func _static_init() -> void:
+	for a in preload("res://scripts/test_switches.gd").args():
+		if a.begins_with("--questlog="):
+			QUEST_LOG_PLAIN = a == "--questlog=1"
+		if a.begins_with("--endlesscard="):
+			ENDLESS_CARD_SLIP = a != "--endlesscard=0"
+
+
+## (QUEST_LOG_PLAIN) The log's width: its longest name or line in the plain letter (and the bar's 5 at its left), no less than `least`,
+## no more than `most`.
+func _quest_w(least: float, most: float) -> float:
+	var need := least
+	for q in main.guide.quest_log():
+		for t in [str(q[0]), str(q[1])]:
+			need = maxf(need, PF.width(t, "normal") + 6.0)
+	return minf(need, most)
+
+
 func _quest_log(x: float, y: float, w: float, ink: Color) -> float:
 	var quests: Array = main.guide.quest_log()
 	if quests.is_empty():
 		return y - 6.0
 	var top := y
+	var font := "normal" if QUEST_LOG_PLAIN else "small"
+	var step := 11 if QUEST_LOG_PLAIN else 8
 	for q in quests:
-		_text(str(q[0]), x + 5, y, T["accent"], {"font": "small", "shadow": ink})
-		y += 8
-		for part in PF.wrap(str(q[1]), w - 5, "small"):
-			_text(part, x + 5, y, T["text"], {"font": "small", "shadow": ink})
-			y += 8
+		_text(str(q[0]), x + 5, y, T["accent"], {"font": font, "shadow": ink})
+		y += step
+		for part in PF.wrap(str(q[1]), w - 5, font):
+			_text(part, x + 5, y, T["text"], {"font": font, "shadow": ink})
+			y += step
 		y += 4
 	_rect(x, top - 1, 2, y - top - 3, Color(T["accent"], 0.8))
 	return y - 4
@@ -1876,6 +1907,14 @@ const STONE_SMALL := Color("#a3abd8")
 const STONE_INK := Color("#07050a")
 
 
+## THE ENDLESS LEVEL'S CARD READ OVER THE FLOOR (the launch audit of 19 Dec 2026: on coming into the first endless level, the lines
+## under its name, ENDLESS 1, the hero's level and HARDCORE, lay bare on the floor's busy stone and the light round him, the boss's ring
+## running through them). ON: on an endless level's card a dark slip lies under those lines, fading in and out with them. ON since his
+## yes to the pictures (docs/audit/2026-12-19/looks/endless_card_slip.png), by pop-up, 19 Dec 2026: “Yes, tomorrow (Recommended)”.
+## `--endlesscard=0` for a run as before.
+static var ENDLESS_CARD_SLIP := true
+
+
 func _floor_card(W: float, H: float) -> void:
 	var name: String = str(floor_card["name"]).to_upper()
 	var scale := 2
@@ -1911,6 +1950,16 @@ func _floor_card(W: float, H: float) -> void:
 	lw += gap * (level.length() - 1)
 	var x := cx - roundf(lw / 2.0)
 	var ly := y + h + 5.0
+	# (ENDLESS_CARD_SLIP: a dark slip under the lines below the name, so that they read over the floor and what lies on it)
+	if ENDLESS_CARD_SLIP and floor_card.has("warn"):
+		var sw := lw + 56.0
+		var sh := (0.0 if no_level else 12.0) + 10.0
+		if floor_card.has("hero"):
+			var hl: String = str(floor_card["hero"])
+			sw = maxf(sw, PF.width(hl.to_upper(), "small") + gap * hl.length() + 12.0)
+			sh += 12.0
+		sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
+		_rect(roundf(cx - sw / 2.0), ly - 4.0, roundf(sw), sh + 4.0, Color(STONE_INK, 0.72 * a))
 	for i in level.length():
 		var ch := level[i]
 		if ch != " ":
