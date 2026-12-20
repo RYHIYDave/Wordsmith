@@ -8,3 +8,19 @@ not, its state.
 
 The fair version draws nothing new: no mark, no pose. A monster that has lost her stays where it is (its state still `chase`, no new pose)
 for the breather, then walks in. Only what monsters do changes.
+
+## The white square on the sheet (asked 20 Dec 2026)
+
+In five of the six frames a soft white square with a ring of dots sits near the top of the cloud. It is the first dungeon's
+TUTORIAL GHOST, not a vial and not a fault. The fight lesson's prompt was still up ("TAP + HOLD to WHISTLE", top of each frame),
+because the level select's trial Tinkerer had not yet finished it. With touch on, the lesson draws a ghost of the gesture it asks
+for: guide.gd `_on_monster("hold")` places it 10 game pixels above the nearest seen monster, and touch.gd `_ghost` "hold" draws it.
+The white square is the ghost thumb, two crossed white rectangles. The dots are 20 of them on a ring 11 game pixels out, closing
+in, in the HUD's accent colour; they show plainly when the ring is nearly full (4.2 s). Each frame was looked at full size
+(f0021). A player sees the same on a phone while that lesson's line asks for a hold. It goes once a word has been set in a move
+(guide.gd, the first word's prompts).
+
+## Smoke's bosses (20 Dec 2026)
+
+The Troll Chieftain, the Mist Wolf, the two Keybearers and the Stoker never lose her to smoke (class_words.gd SMOKE_BOSSES, his
+“Yes”). They stay elites in the floor files. Smoke's miss on a hit is not halved for them, so they miss at the full rate (40%).
