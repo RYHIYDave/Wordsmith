@@ -36,6 +36,8 @@ var bad := 0
 var film := false
 ## (the film's own frames: every frame from `_rolling` on, the game's picture doubled to the phone's size, named by the frame drawn)
 var _rolling := false
+## (the last walk given up, hemmed in where he was set down: _walk)
+var _stuck := false
 
 
 func _roll() -> void:
@@ -105,7 +107,17 @@ func _onto(f: int) -> void:
 ## His walk toward world point `to`, by the stick (`auto_dir`, a screen direction), till `until` says so or `secs` have gone.
 func _walk(to: Vector2, secs: float, until: Callable) -> bool:
 	var t := 0.0
+	_stuck = false
+	var mark: Vector2 = h.world
+	var mark_t := 0.0
 	while t < secs:
+		# (not a step taken in a second and a half: hemmed in where he was set down; the walk given up, `_stuck`)
+		if t - mark_t >= 1.5:
+			if h.world.distance_to(mark) < 0.3:
+				_stuck = true
+				break
+			mark = h.world
+			mark_t = t
 		if until.call():
 			_stick(Vector2.ZERO)
 			return true
@@ -181,15 +193,23 @@ func run(main, hero, d: String) -> void:
 
 ## Where his fight begins: {gate} behind one, else {} out on his ground.
 func _way_in(boss) -> Dictionary:
+	return _ways_in(boss)[0]
+
+
+## Every way in, the best first: behind a gate, the one; out on open ground, each spot well back from his ground with a clear
+## way to him (as many as 8), so that one hemmed in where he is set down can be left for the next (floor 8's gorge).
+func _ways_in(boss) -> Array:
 	var g := _gate()
 	if not g.is_empty():
 		var out: Vector2 = M._doors._outside(g)
 		var mid := Vector2(g["middle"]["x"], g["middle"]["y"])
-		return {"gate": g, "from": out, "to": mid + (mid - out).normalized() * 4.0}
+		return [{"gate": g, "from": out, "to": mid + (mid - out).normalized() * 4.0}]
 	# (out on open ground: a spot well back from his ground, the way from it to him clear, the nearest such)
-	for r in [14.0, 16.0, 12.0, 18.0, 20.0, 10.0, 24.0]:
-		for k in 32:
-			var a := TAU * k / 32.0
+	var all: Array = []
+	# (nearer spots last, and more ways round: a narrow gorge (floor 8) may have none so far back)
+	for r in [14.0, 16.0, 12.0, 18.0, 20.0, 10.0, 24.0, 9.0, 8.0, 7.0]:
+		for k in 64:
+			var a := TAU * k / 64.0
 			var p: Vector2 = boss.world + Vector2(cos(a), sin(a)) * r
 			if not h._clear(p.x, p.y) or M._doors.in_ground(p):
 				continue
@@ -203,8 +223,11 @@ func _way_in(boss) -> Dictionary:
 					ok = false
 					break
 			if ok:
-				return {"from": p, "to": boss.world}
-	return {"from": M._free_near(boss.world + boss.face * 14.0), "to": boss.world}
+				all.append({"from": p, "to": boss.world})
+				if all.size() >= 8:
+					return all
+	all.append({"from": M._free_near(boss.world + boss.face * 14.0), "to": boss.world})
+	return all
 
 
 ## The fight begun: behind his gate, it has fallen; out on his ground, the ground is met.
@@ -222,17 +245,27 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
 		return {}
-	var w := _way_in(boss)
-	h.world = w["from"]
-	h.face = (boss.world - h.world).normalized()
-	h.unhurt = false
-	if film:
-		_roll()
-	await _secs(2.0)
-	if not film:
-		await M._snap(dir.path_join("bossintro_%s_%s_outside.png" % [kind, tag]))
-	w["said_before"] = boss._said_frame
-	var walked: bool = await _walk(w["to"], 12.0, func() -> bool: return _begun(w))
+	var ways := _ways_in(boss)
+	var w: Dictionary = ways[0]
+	var walked := false
+	for i in ways.size():
+		w = ways[i]
+		h.world = w["from"]
+		h.face = (boss.world - h.world).normalized()
+		h.unhurt = false
+		if i == 0:
+			if film:
+				_roll()
+			await _secs(2.0)
+			if not film:
+				await M._snap(dir.path_join("bossintro_%s_%s_outside.png" % [kind, tag]))
+		else:
+			print("BOSSINTRO %s: hemmed in where he was set down; set down at the next spot back from his ground, %s" % [tag, w["from"]])
+			await _secs(0.5)
+		w["said_before"] = boss._said_frame
+		walked = await _walk(w["to"], 12.0, func() -> bool: return _begun(w))
+		if walked or not _stuck:
+			break
 	w["walked"] = walked
 	w["boss"] = boss
 	return w
@@ -323,6 +356,17 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 	else:
 		again["to"] = boss.world
 	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
+	# from his ground with a clear way to him, as _go_in, the next if hemmed in there)
+	if not again["walked"] and not w.has("gate"):
+		for wi in _ways_in(boss):
+			print("BOSSINTRO retry: no straight way from where he woke; set down at a spot back from his ground, %s" % [wi["from"]])
+			h.world = wi["from"]
+			h.face = (boss.world - h.world).normalized()
+			await _secs(0.5)
+			again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+			if again["walked"] or not _stuck:
+				break
 	return again
 
 
