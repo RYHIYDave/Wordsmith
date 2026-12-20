@@ -1064,7 +1064,7 @@ static func _static_init() -> void:
 		if a.begins_with("--questlog="):
 			QUEST_LOG_PLAIN = a == "--questlog=1"
 		if a.begins_with("--endlesscard="):
-			ENDLESS_CARD_SLIP = a == "--endlesscard=1"
+			ENDLESS_CARD_SLIP = a != "--endlesscard=0"
 
 
 ## (QUEST_LOG_PLAIN) The log's width: its longest name or line in the plain letter (and the bar's 5 at its left), no less than `least`,
@@ -1909,9 +1909,10 @@ const STONE_INK := Color("#07050a")
 
 ## THE ENDLESS LEVEL'S CARD READ OVER THE FLOOR (the launch audit of 19 Dec 2026: on coming into the first endless level, the lines
 ## under its name, ENDLESS 1, the hero's level and HARDCORE, lay bare on the floor's busy stone and the light round him, the boss's ring
-## running through them). ON: on an endless level's card a dark slip lies under those lines, fading in and out with them. OFF until his
-## yes to the pictures (docs/audit/2026-12-19/looks/): as before. `--endlesscard=1` turns it on for a run.
-static var ENDLESS_CARD_SLIP := false
+## running through them). ON: on an endless level's card a dark slip lies under those lines, fading in and out with them. ON since his
+## yes to the pictures (docs/audit/2026-12-19/looks/endless_card_slip.png), by pop-up, 19 Dec 2026: “Yes, tomorrow (Recommended)”.
+## `--endlesscard=0` for a run as before.
+static var ENDLESS_CARD_SLIP := true
 
 
 func _floor_card(W: float, H: float) -> void:

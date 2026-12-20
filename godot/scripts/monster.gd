@@ -161,14 +161,15 @@ static var BOSS_DEATHS := 3
 ## their names drawn over one another and none to be read). ON: each frame the names of the named in sight (an elite's, a yellow
 ## pack's leader's, a blue pack's one name) are set out from the one nearest the eye (the lowest on the screen) up, each lifted with
 ## the rune it carries until it is clear of those set already, a game pixel between, as a stronghold's waves' are (_altar_layout).
-## OFF until his yes to the pictures: as before. `--namesroom=1` turns it on for a run.
-static var NAMES_ROOM := false
+## ON since his yes to the pictures (docs/audit/2026-12-19/looks/names_room.png), by pop-up, 19 Dec 2026: “Yes, tomorrow
+## (Recommended)”. `--namesroom=0` for a run as before.
+static var NAMES_ROOM := true
 
 
 static func _static_init() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--namesroom="):
-			NAMES_ROOM = a == "--namesroom=1"
+			NAMES_ROOM = a != "--namesroom=0"
 
 
 ## (the kinds left as today under it: the Drowned Eye's death is drawn by his fight on its mark, 12.5 s, not by his own pictures,

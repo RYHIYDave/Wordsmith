@@ -11,6 +11,7 @@ extends RefCounted
 
 const Profile := preload("res://scripts/check_boss_profile.gd")
 const Monster := preload("res://scripts/monster.gd")
+const RoyalCards := preload("res://scripts/act3/royal_cards.gd")
 
 var M
 var h
@@ -44,23 +45,35 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	var which := OS.get_environment("WS_AUDIT")
+	# (none given: every one, in turn)
+	if which == "":
+		for w in ["names", "screens", "endless", "gate", "blank"]:
+			await _one(w)
+		print("AUDITLOOKS: %d lines, %d WRONG" % [n, bad])
+		return
+	await _one(which)
+	print("AUDITLOOKS: %d lines, %d WRONG" % [n, bad])
+
+
+func _one(which: String) -> void:
 	match which:
 		"names":
 			await _names()
 		"endless":
 			await _endless()
+		"blank":
+			await _blank()
 		"gate":
 			await _gate()
 			await _quests()
 		"screens":
 			await _altar()
-	print("AUDITLOOKS: %d lines, %d WRONG" % [n, bad])
 
 
 # --- 3: ELITES' NAMES PILE UP ---
 
 func _names() -> void:
-	_line(Monster.NAMES_ROOM == false, "the switch NAMES_ROOM is there, OFF as the game starts")
+	_line(Monster.NAMES_ROOM == true, "the switch NAMES_ROOM is there, ON as the game starts")
 	var f := int(OS.get_environment("WS_AUDIT_FLOOR")) if OS.has_environment("WS_AUDIT_FLOOR") else 18
 	seed(int(OS.get_environment("WS_AUDIT_SEED")) if OS.has_environment("WS_AUDIT_SEED") else 7)
 	var P = Profile.new()
@@ -123,7 +136,7 @@ func _names_scene(four: Array, at: Vector2, tag: String, place: Callable) -> voi
 	await M.get_tree().process_frame
 	await _cut(r, "%s/%s_on.png" % [dir, tag])
 	var on_hits := _letters_hit(four)
-	Monster.NAMES_ROOM = false
+	Monster.NAMES_ROOM = true
 	_line(off_hits > 0, "%s OFF: %d times a name, bar, rune or crest lies over a name's letters" % [tag, off_hits])
 	_line(on_hits == 0, "%s ON: %d times a name, bar, rune or crest lies over a name's letters" % [tag, on_hits])
 
@@ -184,7 +197,7 @@ class Holds:
 
 func _altar() -> void:
 	var Inv := preload("res://scripts/inventory.gd")
-	_line(Inv.ALTAR_BUTTON_READS == false, "the switch ALTAR_BUTTON_READS is there, OFF as the game starts")
+	_line(Inv.ALTAR_BUTTON_READS == true, "the switch ALTAR_BUTTON_READS is there, ON as the game starts")
 	await M.go_to("town", "gate")
 	await M._wait(0.8)
 	var inv = M._inv
@@ -201,7 +214,7 @@ func _altar() -> void:
 	inv.queue_redraw()
 	await M.get_tree().process_frame
 	await _cut(r, "%s/altar_on.png" % dir)
-	Inv.ALTAR_BUTTON_READS = false
+	Inv.ALTAR_BUTTON_READS = true
 	_line(true, "the altar with no word laid, pictured OFF and ON")
 	inv.toggle()
 	await M._wait(0.3)
@@ -211,7 +224,7 @@ func _altar() -> void:
 
 func _endless() -> void:
 	var Hud := preload("res://scripts/hud.gd")
-	_line(Hud.ENDLESS_CARD_SLIP == false, "the switch ENDLESS_CARD_SLIP is there, OFF as the game starts")
+	_line(Hud.ENDLESS_CARD_SLIP == true, "the switch ENDLESS_CARD_SLIP is there, ON as the game starts")
 	var P = Profile.new()
 	P.M = M
 	P.h = h
@@ -236,7 +249,7 @@ func _endless() -> void:
 	hud.queue_redraw()
 	await M.get_tree().process_frame
 	await _cut(r, "%s/endless_on.png" % dir)
-	Hud.ENDLESS_CARD_SLIP = false
+	Hud.ENDLESS_CARD_SLIP = true
 	M.get_tree().paused = was
 
 
@@ -297,3 +310,66 @@ func _quests() -> void:
 	await M.get_tree().process_frame
 	await _cut(r, "%s/quests_on.png" % dir)
 	Hud.QUEST_LOG_PLAIN = false
+
+
+# --- THE BUTTONS THAT LOOK BLANK WHILE THEY CANNOT BE PRESSED (inventory.gd ALTAR_BUTTON_READS, every one of them) ---
+
+## Each such button's screen, its foot cut OFF then ON: blank_<name>_off.png, blank_<name>_on.png.
+func _blank() -> void:
+	var Inv := preload("res://scripts/inventory.gd")
+	_line(Inv.ALTAR_BUTTON_READS == true, "the switch ALTAR_BUTTON_READS is there, ON as the game starts")
+	await M.go_to("town", "gate")
+	await M._wait(0.8)
+	var inv = M._inv
+	var loot = M.loot
+	loot.ring_lit = true
+	loot.meld = "open"
+	loot.gold = 0
+	var vs: Vector2i = M.get_viewport().get_texture().get_size()
+	var r := Rect2i(Vector2i(0, vs.y * 6 / 10), Vector2i(vs.x / 2, vs.y - vs.y * 6 / 10))
+	# the altar, no word laid
+	inv.open_altar(0, Holds.new())
+	await _blank_pair(inv, r, "altar")
+	inv.toggle()
+	await M._wait(0.3)
+	# the wordsmith's bench, nothing laid: MELD
+	inv.open_wordsmith()
+	inv.wsmith = "meld"
+	inv.meld_in = [null, null]
+	await _blank_pair(inv, r, "meld")
+	# the wordsmith's shelf, a word picked he has not the gold for: its buy button
+	loot.word_stock = ["smoking", "charging", "hexing"]
+	inv.wsmith = "trade"
+	inv.ws_pick = "word:0"
+	await _blank_pair(inv, r, "buy")
+	inv.toggle()
+	await M._wait(0.3)
+	# the stranger, no gold: THROW
+	inv.open_service("stranger")
+	inv.gm_pick = 0
+	await _blank_pair(inv, r, "throw")
+	# the stranger's cards, a pair picked and his bag full: HAND IN
+	loot.cards = {"princess": 2}
+	while loot.bag.size() < loot.BAG:
+		loot.bag.append((loot.bag[0] if not loot.bag.is_empty() else loot.gear.values().filter(func(x): return x != null)[0]).duplicate())
+	inv.gm_cards = true
+	var hs: Array = loot.hands()
+	inv.cd_pick = RoyalCards.key_of(hs[0]) if not hs.is_empty() else ""
+	await _blank_pair(inv, r, "handin")
+	inv.toggle()
+	Inv.ALTAR_BUTTON_READS = true
+
+
+func _blank_pair(inv, r: Rect2i, name: String) -> void:
+	var Inv := preload("res://scripts/inventory.gd")
+	await M._wait(0.5)
+	Inv.ALTAR_BUTTON_READS = false
+	inv.queue_redraw()
+	await M.get_tree().process_frame
+	await _cut(r, "%s/blank_%s_off.png" % [dir, name])
+	await _cut(Rect2i(Vector2i.ZERO, M.get_viewport().get_texture().get_size()), "%s/whole_%s_off.png" % [dir, name])
+	Inv.ALTAR_BUTTON_READS = true
+	inv.queue_redraw()
+	await M.get_tree().process_frame
+	await _cut(r, "%s/blank_%s_on.png" % [dir, name])
+	_line(true, "%s: pictured OFF and ON" % name)

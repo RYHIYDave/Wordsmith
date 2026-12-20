@@ -3397,15 +3397,17 @@ var altar_holds = null
 ## THE ALTAR'S BUTTON READ BEFORE A WORD IS LAID (the launch audit of 19 Dec 2026: on the phone OPEN THE DOOR looked blank until a word
 ## was laid: the game's look for a button not yet to be pressed (the meld's, every service's) is a box of the faint lilac with its words
 ## in the same faint lilac, so they cannot be seen on it). ON: the same box, its words in the panel's dark ink, read on it; once a
-## word is laid, as ever. OFF until his yes to the pictures
-## (docs/audit/2026-12-19/looks/): as before. `--altarbutton=1` turns it on for a run.
-static var ALTAR_BUTTON_READS := false
+## word is laid, as ever. The same for every button of these pages drawn so while it cannot be pressed: the wordsmith's MELD and his
+## buy button (gold short), the stranger's THROW, the cards' HAND IN, every service's (_svc_button). ON since his yes to the pictures,
+## by pop-up, 19 Dec 2026 (docs/audit/2026-12-19/looks/, blank-buttons/), asked with the other blank buttons: “All of them
+## (Recommended)”. `--altarbutton=0` for a run as before.
+static var ALTAR_BUTTON_READS := true
 
 
 static func _static_init() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--altarbutton="):
-			ALTAR_BUTTON_READS = a == "--altarbutton=1"
+			ALTAR_BUTTON_READS = a != "--altarbutton=0"
 		if a.begins_with("--gatehelp="):
 			GATE_HELP_PLAIN = a == "--gatehelp=1"
 
@@ -4022,7 +4024,7 @@ func _ws_side(blink: bool) -> void:
 		_text(Vector2(br.position.x - 8.0 - _width(why, 10), br.position.y + 19), why, 10, BAD)
 	var can := why == ""
 	_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if can else 0.06), PRESS if can else FAINT)
-	_mid(br, label2, NORMAL, Color.WHITE if can else FAINT)
+	_mid(br, label2, NORMAL, Color.WHITE if can else (INK if ALTAR_BUTTON_READS else FAINT))
 	_hits.append([br, "ws_meld", null, null])
 
 
@@ -4131,7 +4133,7 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 			var yh := "YOU HAVE %d" % loot.gold
 			_text(Vector2(br.position.x - 8.0 - _width(yh, 10), br.position.y + 19), yh, 10, BAD)
 		_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if not poor else 0.06), PRESS if not poor else FAINT)
-		_mid(br, o["label"], NORMAL, Color.WHITE if not poor else FAINT)
+		_mid(br, o["label"], NORMAL, Color.WHITE if not poor else (INK if ALTAR_BUTTON_READS else FAINT))
 		_hits.append([br, "ws_buy", null, null])
 		return
 	# nothing of his picked: how the trade is done
@@ -4654,7 +4656,7 @@ func _svc_button(label: String, x0: float, w: float, action: String, can: bool, 
 	var bwid := _width(label, NORMAL) + 32.0
 	var br := Rect2(x0 + w - bwid, _vh() - 52.0, bwid, 30.0)
 	_gbox(br, Color(PRESS, (0.35 if blink else 0.18) if can else 0.06), PRESS if can else FAINT)
-	_mid(br, label, NORMAL, Color.WHITE if can else FAINT)
+	_mid(br, label, NORMAL, Color.WHITE if can else (INK if ALTAR_BUTTON_READS else FAINT))
 	_hits.append([br, action, null, null])
 	return br
 
