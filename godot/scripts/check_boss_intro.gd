@@ -63,10 +63,35 @@ func _boss(kind := ""):
 
 
 func _gate() -> Dictionary:
+	_fire_out()
+	# (the gate of the boss's own hall, as the game drops it behind the hero: doors.gd _well_inside, his room; the first if none holds him)
+	var boss = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss and not m.dead:
+			boss = m
+	var first := {}
 	for d in M._doors.map.doors:
-		if d["kind"] == "bossgate":
+		if d["kind"] != "bossgate":
+			continue
+		if first.is_empty():
+			first = d
+		if boss != null and M._doors.FloorMap.in_room(M._doors.map.room(int(d["room"])), boss.world):
 			return d
-	return {}
+	return first
+
+
+## FLOOR 3: the Chained One's gateway is barred by the furnace's fire (walk 0 on its tiles, furnace.gd _bar) till the Stoker has
+## fallen and the forge crank is turned; a hero walks in only after that. So the fire is put out as the crank puts it out: the
+## hero's record of the quest (loot.gd furnace_out, so the floor laid again for a retry starts with it out, furnace.gd _ready), and
+## the furnace's own state, turned long enough ago that its next step opens the way (furnace.gd _process: `gone`, _bar(false)).
+func _fire_out() -> void:
+	var F = M.furnace
+	if M.loot != null:
+		M.loot.furnace_out()
+	if F == null or not is_instance_valid(F) or F.gone:
+		return
+	F.step = "out"
+	F.turned = F.FIRE_GONE
 
 
 func _frames(k: int) -> void:
