@@ -657,7 +657,8 @@ func voices(main, hero, dir: String) -> void:
 				var st = load("res://assets/voices/" + str(f))
 				if not (st is AudioStream) or st.get_length() <= 0.2:
 					bad_files.append(f)
-	_line(files == 88 + 36 + 38 and bad_files.is_empty(), "%d voices, %d takes of their lines, each a sound to play (%s)" % [V["voices"].size(), files, "all" if bad_files.is_empty() else str(bad_files)])
+	# (+ 1: the Prince's line as his fight begins, "No mask? Then wear mine.", his pick of 20 Dec 2026: real/prince_m0_1.ogg)
+	_line(files == 88 + 36 + 38 + 1 and bad_files.is_empty(), "%d voices, %d takes of their lines, each a sound to play (%s)" % [V["voices"].size(), files, "all" if bad_files.is_empty() else str(bad_files)])
 	# (THE TALKING BOSSES IN REAL VOICES, his word: every line of the thirteen a real voice's two takes, tools/godot_boss_voices.sh;
 	# the Warped Wordsmith's his own, wsboss/)
 	var mumbled: Array = []

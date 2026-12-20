@@ -6104,6 +6104,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (A BOSS'S CALL THAT MADE NOTHING, a plain one made fresh where none was laid to copy: monsters.gd fresh_plain)
+	# (THE PRINCE'S OPENING LINE: check_prince_line.gd)
+	if _arg("only") == "princeline":
+		await load("res://scripts/check_prince_line.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE AIM CHANGES AT ONCE, behind its switch: touch.gd AIM_REACH)
 	if _arg("only") == "aimreach":
 		await load("res://scripts/check_aim_reach.gd").new().run(self, hero, dir)
