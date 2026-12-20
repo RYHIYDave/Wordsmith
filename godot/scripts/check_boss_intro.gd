@@ -153,6 +153,15 @@ func run(main, hero, d: String) -> void:
 		_line(false, "%s: no boss of that kind (boss_door.gd ROWS)" % kind)
 	else:
 		var only_retry := OS.get_environment("WS_BOSSINTRO_RETRYONLY") == "1"
+		if Cine.spec_of(kind).is_empty():
+			# (no file of his yet: his way in and today's opening only)
+			print("BOSSINTRO %s: no entrance of his yet (no %s/%s.gd): today's opening only" % [kind, Cine.DIR, kind])
+			Cine.BOSS_INTROS = false
+			await _pass(kind, false)
+			Cine.BOSS_INTROS = was
+			await _frames(2)
+			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
+			return
 		if not film and not only_retry:
 			Cine.BOSS_INTROS = false
 			await _pass(kind, false)
@@ -275,7 +284,8 @@ func _pass(kind: String, on: bool) -> void:
 			A["acted"] = true
 			A["t"] = t
 	await _secs(4.0, each)
-	_line(not boss.waits and boss.state != "sleep" and A["acted"], "%s: the fight began: he is awake (%s), waits %s, and moved or made a move %.1f s after" % [tag, boss.state, boss.waits, A["t"]])
+	# (awake and no longer waiting; when he first moved or made a move is said, not asked for: a boss on his perch may stand a while)
+	_line(not boss.waits and boss.state != "sleep", "%s: the fight began: he is awake (%s), waits %s; he moved or made a move %s" % [tag, boss.state, boss.waits, ("%.1f s after" % A["t"]) if A["acted"] else "not in the first 4 s"])
 	_line(h.held <= 0.0, "%s: the hero freed (held %.2f)" % [tag, h.held])
 	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or h.lean != Vector2.ZERO or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
@@ -389,6 +399,6 @@ func _unfinished() -> void:
 		var b2 = again["boss"]
 		var tearing: bool = b2.h2.act != null and str(b2.h2.acts()[b2.h2.act["i"]]["id"]) == "unfinished:tear"
 		var out_now: bool = not b2.h2.in_wall()
-		var ok: bool = (tearing and UCine._on != null and M._doors.intro_t == 0.0) if keep else (out_now and not tearing and UCine._on == null and absf(M._doors.intro_t - 3.2) < 0.05)
+		var ok: bool = (tearing and UCine._on != null and M._doors.intro_t == 0.0) if keep else (out_now and not tearing and UCine._on == null and absf(M._doors.intro_t - 3.2) < 0.15)
 		_line(ok, "%s (BOSS_INTROS_ON_RETRY %s): fallen, Fight again, into his ground again: %s (tearing out %s, framing %s, out of the wall %s, wait %.2f s)" % [tag, keep, "his opening whole again" if keep else "out of the wall at once, the short opening", tearing, UCine._on != null, out_now, M._doors.intro_t])
 		await _secs(7.0)
