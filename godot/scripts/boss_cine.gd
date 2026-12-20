@@ -1,13 +1,13 @@
 ## A BOSS'S ENTRANCE (BOSS INTROS), made from the Unfinished's opening (act1/unfinished_cine.gd) so that any boss can have one. His
 ## words, 20 Dec 2026: “I'd like intros like the unfinished gets for all the bosses when you enter the arenas”.
 ## As the boss's fight begins (doors.gd _intro: his gate fallen behind the hero, or out on his ground the hero come into it), for a
-## kind in TABLE: the camera drawn over to him (the hero's own, its look leaned his way and closed in a little), black bars across
+## kind with a file of its own: the camera drawn over to him (the hero's own, its look leaned his way and closed in a little), black bars across
 ## the top and the bottom of the screen, the screen's writing put away but for his name; the hero held where he stands; the boss
 ## waiting all through it as a boss waits today (monster.gd `waits`: nothing reaches him, "Not yet", and he strikes nothing), but
 ## moving as his entrance has him (`pose`: his own drawn moves, his facing, where he ends up); his line said in his own voice as
 ## today, his name across the screen; then the fight begins as it does today, and the framing is eased back to the hero.
 ## OFF until his yes to its film (PICTURES FIRST): `static var BOSS_INTROS`, `--bossintros=1` for a run (main.gd). With it off, and
-## for every kind not in TABLE, nothing of this is made and the game is as it was. The Unfinished keeps his own opening
+## for every kind with no file of its own (below), nothing of this is made and the game is as it was. The Unfinished keeps his own opening
 ## (act1/unfinished.gd cine_intro, which doors.gd asks first).
 extends Node
 
@@ -25,54 +25,77 @@ const ZOOM := 1.06
 const UP := 40.0
 const TOWARD := 0.9
 
-## EACH BOSS'S ENTRANCE, made only of what is drawn for him: `long`, seconds till his fight begins (the framing eased back from
-## then); `beats`, what happens when, seconds from the start:
-##   line   his line (doors.gd LINES, one at random), over him and in his own voice, `secs` up (doors.gd SAY_FOR)
+## EACH BOSS'S ENTRANCE IS A FILE OF ITS OWN, scripts/boss_cines/<kind>.gd (boss_cines/headsman.gd is the pattern; HOW TO ADD ONE:
+## docs/audit/2026-12-20/boss-intros/HOW_TO_ADD.md). Nothing here names a boss: a kind has an entrance if its file is there. Its
+## `ENTRANCE`, made only of what is drawn for him: `long`, seconds till his fight begins (the framing eased back from then);
+## `beats`, what happens when, seconds from the start:
+##   line   his line (doors.gd LINES, one at random), over him and in his own voice, `secs` up (doors.gd SAY_FOR); drawn over where
+##          he is drawn (his move carrying him: `follow`), not where he stood
 ##   face   turned to the hero
-##   clip   his drawn move `clip` played from its first frame (held on its last); `face` true: turned to the hero as it begins
+##   clip   his drawn move `clip` played from its first frame (or `from` seconds into it; held on its last); `face` true: turned to
+##          the hero as it begins
 ##   idle   back to his stand
 ##   sound  the game's sound `name` at `db`
 ##   kick   the screen kicked `n`
 ##   hold   the game held `secs` (fx.gd hold_for: the art rulebook's Movement 7)
 ##   slam   the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
-##   name   his name across the screen, `secs` (main.gd boss_card: it comes up 1 s in, hud.gd NAME_AT)
+##   name   his name across the screen, `secs` (main.gd boss_card: it comes up 1 s in, hud.gd NAME_AT), low (`at`, 0.8 of the
+##          screen down) so that its band is clear of him
 ##   move   he is where his move has carried him: `fwd`, `left` tiles (headsman.gd SHIFT), if he may stand there
-## THE CAMERA, where his own: `ease` (how quickly the framing comes in and goes, else EASE); `zoom` (a whole number keeps his pixels whole: no blur, no shimmer), `toward` (how far of the way from the
-## hero to him it looks), `up` (game pixels up from his feet); `follow` {from, to, fwd, left}: his move carries him so far on in his
-## pictures between those seconds (his place moves only as the move ends), and the camera and his light go with him; `both`
-## {from, to}: between those seconds the camera eases to look between him and the hero, so that both are in the frame.
+##   own    a static function of his own file, `fn`, called with (this entrance, the beat): anything his alone (a mark of his own,
+##          a sound of his own), without touching this file
+## THE CAMERA, where his own: `ease` (how quickly the framing comes in and goes, else EASE); `zoom` (a whole number keeps his
+## pixels whole: no blur, no shimmer), `toward` (how far of the way from the hero to him it looks), `up` (game pixels up from his
+## feet); `follow` {from, to, fwd, left}: his move carries him so far on in his pictures between those seconds (his place moves
+## only as the move ends), and the camera, his light and his line go with him; `both` {from, to}: between those seconds the camera
+## eases to look between him and the hero, so that both are in the frame.
 ## HIS LIGHT, where his own (`light`): a hole cut in the place's dark round him (look.gd spot: what the game's torches and his own
 ## lights do), `r` game pixels, `a` strong, `up` from his feet; and a pool on the floor under him in the enemy's colours (`pool`,
-## `pool_a`; never cyan), for the entrance's length.
-const TABLE := {
-	## THE HEADSMAN (floor 2): the hero comes into the yard and the gate drops behind him. The camera is on the executioner, close, as
-	## he is already going down into his crouch; he vaults over the yard's low wall on his axe and brings it down on the flags between
-	## them, the yard shaken; his name as he rises over the cracked stone; he names what he wants ("Kneel.") as he swings the axe round
-	## low before him; he comes on. (His line is said once the vault has set him down where it carried him, so that it stands over him.) His vault and his swing as the game draws them (headsman.gd ACTS "vault": 2.5 s, the slam at 1.44 s,
-	## VAULT, SHIFT; "lunge", list `attack`, 1.53 s), their own sounds, and his line.
-	"headsman": {
-		"long": 4.4,
-		"zoom": 2.0, "toward": 0.97, "up": 34.0, "ease": 10.0,
-		"follow": {"from": 0.85, "to": 1.35, "fwd": 3.061862178478973, "left": 0.0},
-		"both": {"from": 0.95, "to": 1.44},
-		"light": {"r": 52.0, "a": 0.95, "up": 30.0, "pool": "#ffd27a", "pool_a": 0.35, "pool_r": 46.0},
-		"beats": [
-			{"t": 0.0, "do": "clip", "clip": "vault", "face": true},
-			{"t": 0.0, "do": "sound", "name": "boss_roar", "db": -6.0},
-			{"t": 1.44, "do": "slam", "fwd": 6.121, "left": -0.102},
-			{"t": 1.44, "do": "kick", "n": 7.0},
-			{"t": 1.44, "do": "hold", "secs": 0.1},
-			{"t": 1.44, "do": "sound", "name": "slam", "db": 0.0},
-			{"t": 1.44, "do": "sound", "name": "explode", "db": -4.0},
-			{"t": 2.0, "do": "name", "secs": 3.6},
-			{"t": 2.5, "do": "line", "secs": 2.0},
-			{"t": 2.5, "do": "move", "fwd": 3.061862178478973, "left": 0.0},
-			{"t": 2.5, "do": "clip", "clip": "attack", "face": true},
-			{"t": 2.5, "do": "sound", "name": "swing", "db": -2.0},
-			{"t": 4.03, "do": "idle"},
-		],
-	},
-}
+## `pool_a`, `pool_r`; never cyan), from `pool_from` seconds (fading in over `pool_in`), so that it is never laid on a wall he
+## stands behind.
+const DIR := "res://scripts/boss_cines"
+
+## AN ENTRANCE ON A RETRY (main.gd BOSS_RETRY: the hero fallen in a boss's fight and woken outside his hall). TRUE, as today: every
+## entrance, the Unfinished's own opening too, plays in full each time. FALSE: on the game's own retry of that boss, the short
+## opening of before (his line and his name over the 3.2 s wait, nobody held) in place of the entrance; the Unfinished out of his
+## wall at once (act1/unfinished.gd cine_intro). `--bossintrosretry=0/1` for a run (main.gd).
+static var BOSS_INTROS_ON_RETRY := true
+## (the kinds the game has woken the hero outside of, fallen in their fight, on this floor: main.gd _retry_wake; let go of as the
+## floor is laid again, doors.gd _ready)
+static var again := {}
+
+
+## Whether this boss's fight now is the game's own retry of it, and the short opening is to play.
+static func short_now(boss) -> bool:
+	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(str(boss.kind))
+
+
+## His entrance, from his own file; {} for a kind with none.
+static func spec_of(kind: String) -> Dictionary:
+	var path := "%s/%s.gd" % [DIR, kind]
+	if not ResourceLoader.exists(path):
+		return {}
+	var sc = load(path)
+	if sc == null:
+		return {}
+	var e = sc.get("ENTRANCE")
+	return e if e is Dictionary else {}
+
+
+## The kinds with an entrance: the files in the folder (for the checks and the films).
+static func kinds() -> Array:
+	var out: Array = []
+	for f in DirAccess.get_files_at(DIR):
+		var n := f.trim_suffix(".remap")
+		if n.ends_with(".gd"):
+			out.append(n.trim_suffix(".gd"))
+	out.sort()
+	return out
+
+
+## (for the checks and the films: the frames drawn as the last entrance began and as its framing was gone)
+static var frame_on := -1
+static var frame_off := -1
 
 static var _on: Node = null
 
@@ -93,11 +116,13 @@ var _hand := 1
 var _from := Vector2.ZERO
 var _moved := false
 var _pool: Node2D
+## (his own file, for `own` beats)
+var own = null
 
 
-## Whether this boss has an entrance now: the switch on and his kind in the table.
+## Whether this boss has an entrance now: the switch on, a file of his kind's, and not the short opening of a retry.
 static func takes(boss) -> bool:
-	return BOSS_INTROS and boss != null and not boss.dead and TABLE.has(str(boss.kind))
+	return BOSS_INTROS and boss != null and not boss.dead and not short_now(boss) and not spec_of(str(boss.kind)).is_empty()
 
 
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
@@ -108,8 +133,11 @@ static func begin(boss, h, mn) -> float:
 	c.m = boss
 	c.hero = h
 	c.main = mn
-	c.spec = TABLE[str(boss.kind)]
+	c.spec = spec_of(str(boss.kind))
+	c.own = load("%s/%s.gd" % [DIR, str(boss.kind)])
 	c.long = float(c.spec["long"])
+	frame_on = Engine.get_frames_drawn()
+	frame_off = -1
 	boss.cine = c
 	boss.mgr.add_child(c)
 	_on = c
@@ -145,6 +173,7 @@ func _beat(b: Dictionary) -> void:
 				_face_hero()
 			_hand = -1 if m.face.x - m.face.y < 0.0 else 1
 			m._set_list(str(b["clip"]), true)
+			m._anim_t = float(b.get("from", 0.0))
 		"idle":
 			m._set_list("idle", true)
 		"sound":
@@ -168,6 +197,10 @@ func _beat(b: Dictionary) -> void:
 			if m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42)):
 				m.world = to
 			_moved = true
+			m.say_off = Vector2.ZERO
+		"own":
+			if own != null and own.has_method(str(b["fn"])):
+				own.call(str(b["fn"]), self, b)
 
 
 func _face_hero() -> void:
@@ -219,6 +252,9 @@ func _process(dt: float) -> void:
 				aim = aim.lerp((him + hero.position + Vector2(0, -24)) / 2.0, k)
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 	_pool_at()
+	# (his line over where he is drawn, his move carrying him: monster.gd say_off)
+	if is_instance_valid(m) and not _out and spec.has("follow") and not _moved:
+		m.say_off = (_drawn_at() - m.position) / 2.0
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
 	if main != null:
@@ -242,6 +278,9 @@ func _process(dt: float) -> void:
 				main._mini.visible = bool(_hud_was[1])
 		if _pool != null and is_instance_valid(_pool):
 			_pool.queue_free()
+		if is_instance_valid(m):
+			m.say_off = Vector2.ZERO
+		frame_off = Engine.get_frames_drawn()
 		if _on == self:
 			_on = null
 		queue_free()
@@ -286,7 +325,8 @@ func _pool_at() -> void:
 		_pool.draw.connect(func() -> void:
 			var r: float = float(L["pool_r"]) * 2.0
 			var c := Color(str(L["pool"]))
-			c.a = float(L["pool_a"]) * _k
+			var pin := clampf((t - float(L.get("pool_from", 0.0))) / maxf(0.01, float(L.get("pool_in", 0.01))), 0.0, 1.0)
+			c.a = float(L["pool_a"]) * _k * pin
 			_pool.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c))
 		m.get_parent().add_child(_pool)
 	_pool.position = _drawn_at()

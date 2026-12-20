@@ -1524,6 +1524,9 @@ func _ready() -> void:
 	# (THE UNFINISHED'S OPENING MENDED, off till his yes to its film: `--unfintro=1` sets it on for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
+	# (BOSS INTROS ON A RETRY, on as today: `--bossintrosretry=0` gives the short opening on the game's own retry: boss_cine.gd)
+	if _arg("bossintrosretry") != "":
+		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
 	# (BOSS INTROS, off till his yes to its film: `--bossintros=1` sets it on for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -11226,6 +11229,9 @@ func _retry_wake() -> void:
 			_monsters.take_off(m)
 	for rec in _monsters.boss_recs:
 		_monsters.remake(rec)
+	# (BOSS INTROS ON A RETRY, boss_cine.gd BOSS_INTROS_ON_RETRY: the kinds of this fight noted, for the short opening when it is off)
+	for rec in _monsters.boss_recs:
+		preload("res://scripts/boss_cine.gd").again[str(rec["m"]["kind"])] = true
 	# (the Hollow Stag's wood closed in round his clearing: let go, as his fall lets it go; only the boss taken off could open it:
 	# act1/stag.gd died, _wall_kept)
 	if stag:

@@ -420,6 +420,9 @@ var cine = null
 ## (THE UNFINISHED'S OPENING MENDED, act1/unfinished.gd UNF_INTRO_MENDS: his line drawn over his own figure, not under it; false,
 ## as before: drawn with him, under his picture)
 var say_over := false
+## (BOSS INTROS, boss_cine.gd: his line drawn this far, game pixels, from where he stands: over where his move has carried him in
+## his pictures; zero, as before)
+var say_off := Vector2.ZERO
 var _say_node: Node2D = null
 var title := ""
 var _said := ""
@@ -2365,7 +2368,7 @@ func _say_over_node() -> void:
 ## His line on a dark slip over his head, a little tail pointing down at him (render/fx.ts, bossSay), in game pixels.
 func _say_slip() -> void:
 	var t := _said_secs - _said_t
-	_say_slip_at(self, 0.0, -_said_lift - roundf(minf(1.0, t / 0.12) * 4.0))
+	_say_slip_at(self, say_off.x, say_off.y - _said_lift - roundf(minf(1.0, t / 0.12) * 4.0))
 
 
 ## (the slip drawn on `c`, its middle at `x`, its letters' top at `y`, game pixels)

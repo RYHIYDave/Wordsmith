@@ -94,6 +94,8 @@ const AGGRO := 9.0
 
 
 func _ready() -> void:
+	# (BOSS INTROS ON A RETRY: a floor laid anew, no fight of it fallen in yet)
+	BossCine.again.clear()
 	for i in map.doors.size():
 		_show(i)
 		# (a sealed door's tile: wall to whatever walks, flies, is shot or looks, until its seal breaks)

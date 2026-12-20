@@ -232,6 +232,11 @@ func forced(m) -> int:
 func cine_intro(m) -> bool:
 	if not UF2 or not in_wall() or m.dead:
 		return false
+	# (BOSS INTROS ON A RETRY off, boss_cine.gd BOSS_INTROS_ON_RETRY, and this the game's own retry of him: out of the wall at once,
+	# where his tearing out would have set him, and the short opening of a boss (his line, his name, the wait), nobody held)
+	if load("res://scripts/boss_cine.gd").short_now(m):
+		_torn_out(m, m.mgr.hero)
+		return false
 	a1["called"] = true
 	return true
 
