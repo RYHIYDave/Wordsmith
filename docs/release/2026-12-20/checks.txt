@@ -1,0 +1,64 @@
+Checks of release/20-dec at 656a4dea (the six switches on), each run once at --phone=1266x585 --touch=1; a fail run once more alone.
+
+== moveonlearn
+MOVEONLEARN DONE: 16, 0 WRONG
+== beamlearn
+BEAMLEARN DONE
+== undoasks
+UNDOASKS 01 WRONG: the switch UNDO_ASKS is there, OFF as the game starts; the undo's price at level 30: 300
+UNDOASKS 02 WRONG: OFF, in town: BEAM's card's foot 'TAKEN UNDO', its UNDO the old one
+UNDOASKS 13 OK: OFF, on floor 1: the card's foot 'TAKEN UNDONE IN TOWN ONLY', as today
+UNDOASKS DONE: 14, 2 WRONG
+== undoasks2
+UNDOASKS 01 WRONG: the switch UNDO_ASKS is there, OFF as the game starts; the undo's price at level 30: 300
+UNDOASKS 02 WRONG: OFF, in town: BEAM's card's foot 'TAKEN UNDO', its UNDO the old one
+UNDOASKS 13 OK: OFF, on floor 1: the card's foot 'TAKEN UNDONE IN TOWN ONLY', as today
+UNDOASKS DONE: 14, 2 WRONG
+== auditlooks
+AUDITLOOKS 14 WRONG: the switch QUEST_LOG_PLAIN is there, OFF as the game starts
+AUDITLOOKS: 21 lines, 1 WRONG
+== auditlooks2
+AUDITLOOKS 14 WRONG: the switch QUEST_LOG_PLAIN is there, OFF as the game starts
+AUDITLOOKS: 21 lines, 1 WRONG
+== barsbyfigure
+BARS BY FIGURE: right 16 / wrong 0
+== guardiantop
+GUARDIANTOP DONE
+== moretops
+MORETOPS DONE: 3 of 3
+== buyclear
+BUYCLEAR 01 WRONG: the switch BUY_CLEAR_OF_LESSON is there, OFF as the game starts
+BUYCLEAR DONE: 5, 1 WRONG
+== buyclear2
+BUYCLEAR 01 WRONG: the switch BUY_CLEAR_OF_LESSON is there, OFF as the game starts
+BUYCLEAR DONE: 5, 1 WRONG
+== percentwords
+PERCENTWORDS DONE: 9, 0 WRONG
+== aimreach
+AIMREACH DONE (switch on): 3, 0 WRONG
+== princeline
+PRINCELINE DONE: 5, 0 WRONG
+== city17
+CITY: floor 17, 8 steps, 8 as the game's
+== voices
+VOICES: 16 checks, 0 wrong
+== keygate
+KEYGATE: 22 of 22 as they should be
+== frostcarrier
+FROSTCARRIER DONE: 12, 0 WRONG
+== f10walk
+F10WALK: 39 of 39 OK
+== wordsui
+WORDSUI: 62 lines, 0 wrong
+
+== tsc (npm ci refused: no package-lock.json in the repository; npm install --no-package-lock instead)
+TS18048 lines: 0 of 30
+== brute2.test.ts
+# tests 146
+# pass 146
+# fail 0
+== unit --changed --since a1b56f9c9
+  failed: first5_bosses.test.ts 10. their sizes, as the game goes by them, held against their pictures
+  first5_bosses.test.ts run again alone: FAILED again
+  first5_bosses.test.ts: 10. their sizes, as the game goes by them, held against their pictures  (log: .unit/656a4deacd/logs/first5_bosses.test.ts.log)
+UNIT DONE 656a4deacd: 24 files, 23 passed, 1 failed (0 passed alone)
