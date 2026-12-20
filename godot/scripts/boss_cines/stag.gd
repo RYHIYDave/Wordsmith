@@ -21,7 +21,7 @@ const BELLOW := 79.0 / 30.0 - BFROM
 const ENTRANCE := {
 	"long": OVER + BELLOW + 0.2,
 	"zoom": 2.0, "toward": 0.97, "up": 76.0, "ease": 10.0,
-	"both": {"from": OVER - 0.4, "to": OVER + 0.8},
+	"both": {"from": DOWN + 0.1, "to": DOWN + 1.0},
 	"light": {"r": 66.0, "a": 0.95, "up": 38.0, "pool": "#ffd27a", "pool_a": 0.0, "pool_r": 48.0, "pool_from": 0.0, "pool_in": 0.3},
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "close", "face": true, "from": FROM},

@@ -8,7 +8,8 @@
 ## going up from the first frame; her own sounds, and her line. Only her pictures: nobody is shoved, no flock comes.
 ## WHY NOT HER DIVE (tried first, 20 Dec 2026): its pictures carry her up out of the frame for a whole second (0.47 to 1.53 s),
 ## an empty perch on the screen. WHY THE CAMERA DOES NOT COME CLOSE: she is the biggest figure on her floor, and at zoom 2 her
-## head and raised wings are cut off by the top of the screen; at 1 (a whole number still) all of her is in the frame.
+## head and raised wings are cut off by the top of the screen; at 1 (a whole number still) all of her is in the frame. Her line
+## goes beside her (`line_at`): over her, at zoom 1, it lay small across her own picture.
 extends RefCounted
 
 ## (how far into her gust's pictures it is begun; and so when its clap falls, and when it is over)
@@ -19,7 +20,7 @@ const CALL := 52.0 / 30.0
 
 const ENTRANCE := {
 	"long": OVER + CALL + 0.35,
-	"zoom": 1.0, "toward": 0.97, "up": 120.0, "ease": 10.0,
+	"zoom": 1.0, "toward": 0.97, "up": 120.0, "ease": 10.0, "line_at": "beside",
 	"both": {"from": OVER - 0.2, "to": OVER + 1.0},
 	"light": {"r": 90.0, "a": 0.95, "up": 60.0, "pool": "#ff4f8a", "pool_a": 0.3, "pool_r": 50.0, "pool_from": 0.0, "pool_in": 0.3},
 	"beats": [
