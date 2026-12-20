@@ -268,7 +268,8 @@ func delve_deeper() -> String:
 		return ""
 	if delve_ask <= 0.0:
 		delve_ask = float(DELVE["confirm"])
-		var line := "Delve deeper, to Depth %d? Monsters a third stronger, better finds. It can't be undone. Press again to delve." % (delve + 1)
+		# (PERCENT_WORDS: percent_words.gd)
+		var line := preload("res://scripts/percent_words.gd").say("Delve deeper, to Depth %d? Monsters a third stronger, better finds. It can't be undone. Press again to delve." % (delve + 1))
 		loot.say(line, Color("#7af8f0"))
 		sfx.play("click")
 		return line
@@ -1507,6 +1508,10 @@ func _ready() -> void:
 	# (A KEYBEARER'S NAME CLEAR OF THE OTHER'S LINE, off: `--keynameclear=1` sets it on for a run: monster.gd KEY_NAME_CLEAR)
 	if _arg("keynameclear") != "":
 		preload("res://scripts/monster.gd").KEY_NAME_CLEAR = _arg("keynameclear") == "1"
+	# ("A THIRD", "A QUARTER" AS PERCENTAGES, off: `--percentwords=1` sets it on for a run (read before this too, as the game
+	# starts: percent_words.gd _static_init))
+	if _arg("percentwords") != "":
+		preload("res://scripts/percent_words.gd").PERCENT_WORDS = _arg("percentwords") == "1"
 	# (THE UNDO ASKS, off: `--undoasks=1` sets it on for a run: talents_page.gd UNDO_ASKS)
 	if _arg("undoasks") != "":
 		preload("res://scripts/talents_page.gd").UNDO_ASKS = _arg("undoasks") == "1"
@@ -6134,6 +6139,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (MOVE ON LEARN, its proof and pictures: check_move_on_learn.gd)
 	if _arg("only") == "moveonlearn":
 		await load("res://scripts/check_move_on_learn.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# ("A THIRD", "A QUARTER" AS PERCENTAGES, its proof: check_percent_words.gd)
+	if _arg("only") == "percentwords":
+		await load("res://scripts/check_percent_words.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE UNDO ASKS, its proof and pictures: check_undo_asks.gd)

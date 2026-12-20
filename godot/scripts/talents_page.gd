@@ -811,11 +811,13 @@ func _button(r: Rect2, label: String, lit: bool, primary: bool) -> void:
 	_text(r.position.x + floorf((r.size.x - w) / 2.0), r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, label, c)
 
 
-## (UNDO_ASKS) A button that cannot be pressed: the faint box, its word in dark ink (inventory.gd ALTAR_BUTTON_READS' look).
+## (UNDO_ASKS) A button that cannot be pressed, greyed out: the lit one's own plain dark box, its rim and its word dimmed (the
+## theme's quiet rim, `edge`, and its dim letters, `dim`: the faintest the page already asks him to read, as NEXT POINT AT LEVEL
+## and TALENTS are), so that beside a lit one it reads at once as the dead one.
 func _grey(r: Rect2, label: String) -> void:
-	_box(r.position.x, r.position.y, r.size.x, r.size.y, inv.FAINT, inv.FAINT)
+	_box(r.position.x, r.position.y, r.size.x, r.size.y, T["bg2"], T["edge"])
 	var w := _w(label)
-	_text(r.position.x + floorf((r.size.x - w) / 2.0), r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, label, inv.INK)
+	_text(r.position.x + floorf((r.size.x - w) / 2.0), r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, label, T["dim"])
 
 
 ## (UNDO_ASKS) ARE YOU SURE?, over the TALENTS page, centred on the page's half (`W` its width, `H` the screen's height, game

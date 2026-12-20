@@ -42,7 +42,8 @@ static func set_on(v: bool) -> void:
 
 static func T() -> Dictionary:
 	if _t.is_empty():
-		_t = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		# (PERCENT_WORDS: its texts' fraction words as percentages, the switch on: percent_words.gd)
+		_t = preload("res://scripts/percent_words.gd").all(JSON.parse_string(FileAccess.get_file_as_string(FILE)))
 	return _t
 
 

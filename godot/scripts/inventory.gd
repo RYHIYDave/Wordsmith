@@ -4629,7 +4629,8 @@ func _gate_depth(blink: bool, x0: float, w: float, y: float) -> float:
 		_text(Vector2(x0, y), l, 10, TEXT)
 		y += 13.0
 	var asking: bool = main.delve_ask > 0.0
-	var next := "Deeper, Depth %d: monsters a third stronger again, better finds. It can't be undone." % (d + 1)
+	# (PERCENT_WORDS: percent_words.gd)
+	var next := preload("res://scripts/percent_words.gd").say("Deeper, Depth %d: monsters a third stronger again, better finds. It can't be undone." % (d + 1))
 	for l in _wrap(next, w, 10):
 		_text(Vector2(x0, y), l, 10, BAD if asking else DIM)
 		y += 13.0
