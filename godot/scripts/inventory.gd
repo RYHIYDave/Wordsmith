@@ -865,10 +865,9 @@ func _tal_press(action: String, arg) -> void:
 			hero.talents.append(arg)
 			hero.talents_changed()
 			# (MOVE ON LEARN, its switch on: the move goes into its place, and the page says so: hero.gd move_learned)
-			var put: String = hero.move_learned(str(arg))
-			if put != "":
-				_say(put)
-				_note_t = LEARN_NOTE
+			# (no note at the page's foot any more: the talent's own card says where the move is, in cyan: talents_page.gd _lines,
+			# hero.gd learn_lines; his yes of 19 Dec 2026)
+			hero.move_learned(str(arg))
 			# (the game waits under the page: his picture made again at once, the new weapon in his hands beside it)
 			if out != "" and hero.has_method("_show"):
 				hero._show()
@@ -2814,10 +2813,8 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 
 ## THE CHANGE BUTTON'S WORDS (the launch audit, 20 Dec 2026): its box comes out solid in its colour (_gbox paints the inside in the
 ## edge's colour under the see-through fill), and its label was written in that same colour, so "CHANGE TO BEAM" could not be read.
-## With the switch on, the label in INK on it. BEHIND ITS SWITCH, OFF (`--changereads=1` for a run; main.gd).
-static var CHANGE_READS := false
-## (how long MOVE ON LEARN's line stays on the page, seconds)
-const LEARN_NOTE := 5.0
+## With the switch on, the label in INK on it. ON at his yes of 19 Dec 2026 (`--changereads=0` for a run gives the old label; main.gd).
+static var CHANGE_READS := true
 func _button(r: Rect2, label: String, action: String, arg, color: Color) -> void:
 	_gbox(r, Color(color, 0.18), color)
 	_text(r.position + Vector2(6, r.size.y - 6), label, 10, INK if CHANGE_READS else color)
@@ -3421,7 +3418,7 @@ static func _static_init() -> void:
 		if a.begins_with("--altarbutton="):
 			ALTAR_BUTTON_READS = a != "--altarbutton=0"
 		if a.begins_with("--gatehelp="):
-			GATE_HELP_PLAIN = a == "--gatehelp=1"
+			GATE_HELP_PLAIN = a != "--gatehelp=0"
 
 
 func open_altar(n: int, h) -> void:
@@ -4520,14 +4517,15 @@ func _gate_help(blink: bool, x0: float, w: float) -> void:
 	# (GATE_HELP_PLAIN: the larger letters' tops kept as far under the label as his sayings are apart)
 	if GATE_HELP_PLAIN:
 		y += 10.0
+	# (the wordsmith is a man of the game's world: his words, not the game's rules; the owner's yes of 19 Dec 2026)
 	var says: Array = [
-		"\"Every level past this gate is a dungeon of its own, and each goes deeper than the last. Its boss waits at the end.\"",
-		"\"Before you go in, burn up to three spare words into it. They are used up. Every monster inside carries them: harder fights, and better finds. More items, more words, more magic find, and each rune you burn drops more often.\"",
-		"\"Some words are only for the gate. Chains, Siege, Toll and Crown change the dungeon itself.\"",
+		"\"Past this gate the shaft goes on down. No two descents are alike, and the worst thing in each waits at the end.\"",
+		"\"The gate takes words. Burn up to three you can spare, and they are gone for good. Everything that lives below will carry them. That makes the fighting harder and what you bring home richer. A word burned here turns up more often down there.\"",
+		"\"Some words are for the gate alone. Chains, Siege, Toll and Crown change the place itself.\"",
 	]
 	if main.delve_on():
-		says.append("\"DELVE DEEPER takes you a depth down, and there is no coming back up. Each depth, the monsters are a third stronger, and the finds richer. Stay at a depth as long as you like.\"")
-		says.append("\"The record stone keeps your deepest with each of your heroes.\"")
+		says.append("\"You can delve deeper, too, and there is no coming back up from that. The deeper you go, the stronger the things that live there, and the richer what they guard. Stay at a depth as long as you like.\"")
+		says.append("\"The record stone remembers how deep each of you has gone.\"")
 	if GATE_HELP_PLAIN:
 		_gate_help_pages(says, blink, x0, w, y)
 		return
@@ -4542,8 +4540,8 @@ func _gate_help(blink: bool, x0: float, w: float) -> void:
 ## THE RIM'S GATE EXPLAINED IN THE GAME'S OWN LETTER (the launch audit of 19 Dec 2026: endless mode was explained in about fifteen lines
 ## of the game's smallest letters). ON: the wordsmith's words in the game's plain letter (12, the size of a word's name on these pages),
 ## as many of his sayings as the page holds, then NEXT to the rest, and GOT IT on the last. OFF until his yes to the pictures
-## (docs/audit/2026-12-19/looks/): as before. `--gatehelp=1` turns it on for a run.
-static var GATE_HELP_PLAIN := false
+## (docs/audit/2026-12-19/looks/): as before. ON at his yes of 19 Dec 2026; `--gatehelp=0` gives the old letters for a run.
+static var GATE_HELP_PLAIN := true
 ## (GATE_HELP_PLAIN: the page of his sayings shown)
 var gate_page := 0
 

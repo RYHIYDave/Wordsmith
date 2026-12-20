@@ -659,6 +659,11 @@ func _lines(t: Dictionary, tree: Dictionary, cls: String) -> Array:
 		var wd: Dictionary = Talents.D["words"].get(str(t["word"]), {})
 		var name: String = inv._hud["words"].get(str(t["word"]), {}).get("name", str(t["word"]))
 		out.append({"text": "WORKS WITH %s" % name.to_upper(), "color": Color(wd.get("color", "#ffffff")), "small": true})
+	# (MOVE ON LEARN: a Mage's BEAM, BALL or SPEAR, taken: where the move is now, in the friend's cyan, as long as the card shows)
+	if inv.hero.has_method("learn_lines"):
+		for said in inv.hero.learn_lines(str(t["id"])):
+			for l in _wrap(str(said), CARD - 10.0):
+				out.append({"text": l, "color": inv.PICK, "small": false})
 	if pet != "":
 		var info: Dictionary = C.D["info"][pet]
 		for l in _wrap("%s: %s" % [str(info["name"]).to_upper(), info["short"]], CARD - 10.0):

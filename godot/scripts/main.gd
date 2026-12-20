@@ -1499,7 +1499,7 @@ func _ready() -> void:
 	# (THE NEW GUARDIAN'S OWN TOP, off: `--guardiantop=1` sets it on for a run: bars_by_figure.gd GUARDIAN_TOP)
 	if _arg("guardiantop") != "":
 		preload("res://scripts/bars_by_figure.gd").GUARDIAN_TOP = _arg("guardiantop") == "1"
-	# (MOVE ON LEARN, off: `--moveonlearn=1`: hero.gd MOVE_ON_LEARN; the CHANGE button's words, off: `--changereads=1`: inventory.gd)
+	# (MOVE ON LEARN, on: `--moveonlearn=0` for the game as before: hero.gd MOVE_ON_LEARN; the CHANGE button's words, on: `--changereads=0`: inventory.gd)
 	if _arg("moveonlearn") != "":
 		preload("res://scripts/hero.gd").MOVE_ON_LEARN = _arg("moveonlearn") == "1"
 	if _arg("changereads") != "":

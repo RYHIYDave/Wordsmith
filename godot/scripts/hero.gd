@@ -4106,8 +4106,9 @@ func change_move(slot: int) -> bool:
 ## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (BEAM on HOLD, BALL and SPEAR on
 ## TAP), the words in that place staying there as a CHANGE on the ATTACKS page leaves them, and the line LEARN_SAYS tells her so; the
 ## move it took the place of is kept (picks "@was:<id>") and put back if the talent is undone. She may still set tap and hold
-## herself. BEHIND ITS SWITCH, OFF (`--moveonlearn=1` sets it on for a run; main.gd): off, as today.
-static var MOVE_ON_LEARN := false
+## herself. ON at his yes of 19 Dec 2026 (`--moveonlearn=0` gives the game as before for a run; main.gd). Where the move is, the
+## talent's own card says (learn_lines), as long as it shows.
+static var MOVE_ON_LEARN := true
 const LEARN_PUTS := {"beam": 1, "ball": 0, "spear": 0}
 const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."
 const PLACE_NAME := ["TAP", "HOLD"]
@@ -4124,6 +4125,18 @@ func move_learned(id: String) -> String:
 	picks[MOVE_PICK[slot]] = id
 	swap()
 	return LEARN_SAYS % [str(Words.skill(id)["name"]).to_upper(), PLACE_NAME[slot]]
+
+
+## (MOVE ON LEARN, on) The two lines the talent `id`'s card says, read from where its move is now: on TAP or HOLD, or on neither.
+## Empty for any other talent, one not taken, or the switch off.
+func learn_lines(id: String) -> Array:
+	if not MOVE_ON_LEARN or cls != "mage" or not LEARN_PUTS.has(id) or not talents.has(id):
+		return []
+	var name := str(Words.skill(id)["name"]).to_upper()
+	for slot in PLACE_NAME.size():
+		if loadout.id(slot) == id:
+			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change it on the ATTACKS page."]
+	return ["%s is not on an attack." % name, "Put it on at the ATTACKS page."]
 
 
 ## Move `id`'s talent undone: the move it took the place of, put back (only where it was put by move_learned and is still there).

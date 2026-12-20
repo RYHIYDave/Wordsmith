@@ -257,7 +257,7 @@ func _endless() -> void:
 
 func _gate() -> void:
 	var Inv := preload("res://scripts/inventory.gd")
-	_line(Inv.GATE_HELP_PLAIN == false, "the switch GATE_HELP_PLAIN is there, OFF as the game starts")
+	_line(Inv.GATE_HELP_PLAIN == true, "the switch GATE_HELP_PLAIN is there, ON as the game starts (his yes of 19 Dec 2026)")
 	await M.go_to("town", "gate")
 	await M._wait(0.8)
 	var inv = M._inv
@@ -280,11 +280,58 @@ func _gate() -> void:
 			break
 		await _cut(r, "%s/gate_on_%d.png" % [dir, i])
 		pages += 1
-	Inv.GATE_HELP_PLAIN = false
 	inv.gate_page = 0
 	_line(pages >= 1, "ON: his sayings on %d page(s) in the plain letter" % pages)
 	inv.toggle()
 	await M._wait(0.3)
+	# (as the player meets it: the gate's page open, its ? pressed by a finger's tap, each page of his words pictured whole as the
+	# screen is, NEXT tapped between them: gate_help.png, gate_help_2.png, ...)
+	M.gate_taught = true
+	inv.open_service("gate")
+	await M._wait(0.5)
+	var q = null
+	for x in inv._hits:
+		if x[1] == "gate_help":
+			q = x
+	_line(q != null, "the gate's page has its ? to press")
+	if q != null:
+		await _tap(inv, (q[0] as Rect2).get_center())
+		await M._wait(0.3)
+		var shown := 0
+		for i in 4:
+			await M._snap("%s/gate_help%s.png" % [dir, "" if i == 0 else "_%d" % (i + 1)])
+			shown += 1
+			var nx = null
+			for x in inv._hits:
+				if x[1] == "gate_help_next":
+					nx = x
+			print("AUDITLOOKS gate help page %d: the wordsmith's page shown %s, page %d" % [i + 1, inv.gate_help, inv.gate_page + 1])
+			if nx == null:
+				break
+			await _tap(inv, (nx[0] as Rect2).get_center())
+			await M._wait(0.3)
+		_line(inv.gate_help and shown >= 1, "by taps: his new words on %d page(s), the last with GOT IT" % shown)
+	inv.toggle()
+	await M._wait(0.3)
+
+
+## A finger's tap at `p`, the inventory panel's own pixels, pushed into the viewport (as check_beam_learn.gd _tap).
+func _tap(inv, p: Vector2) -> void:
+	var at: Vector2 = inv.get_global_transform_with_canvas() * inv._to_screen(p)
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.position = at
+	e.pressed = true
+	M.get_viewport().push_input(e, true)
+	for i in 3:
+		await M.get_tree().process_frame
+	var u := InputEventScreenTouch.new()
+	u.index = 0
+	u.position = at
+	u.pressed = false
+	M.get_viewport().push_input(u, true)
+	for i in 4:
+		await M.get_tree().process_frame
 
 
 func _quests() -> void:
