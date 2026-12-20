@@ -176,6 +176,7 @@ func run(main, hero, d: String) -> void:
 		return
 	await _case(3, false)
 	await _case(15, true)
+	await _side_bosses()
 	CW.set_smoke_fair(was)
 	print("SMOKEFAIR: %d checks, %d wrong %s" % [n, bad.size(), bad])
 
@@ -396,3 +397,45 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0, film_dir := "") -> Dic
 		if is_instance_valid(m) and not m.dead:
 			m.life = 0.0
 	return {"untarget": 100.0 * un / maxf(0.01, t), "longest": longest, "harm": harm, "blows": blows, "cleared": cleared, "pack": str(kinds).replace(" ", "") + (" STUCK at %.1f s" % t if stuck else ""), "by_kind": ",".join(by_kind.keys().map(func(k): return "%s:%.0f" % [k, by_kind[k]])), "shut": shut}
+
+
+## SMOKE'S BOSSES (class_words.gd SMOKE_BOSSES, his “Yes” of 20 Dec 2026): on its own floor, each of the five, awake, him 4 tiles off
+## in his cloud and it outside: it does not lose him; a plain elite of the same floor (not one of them) still does.
+func _side_bosses() -> void:
+	CW.set_smoke_fair(true)
+	var found := {}
+	for f in [3, 5, 9]:
+		kind = ""
+		await _trial("tinkerer", f)
+		var cw = h.get("_cw")
+		var plain = null
+		for m in M._monsters.list:
+			if not is_instance_valid(m) or m.dead or m.boss:
+				continue
+			var k := str(m.kind)
+			if CW.SMOKE_BOSSES.has(k) and not found.has(k):
+				found[k] = true
+				_line(_loses(m, cw) == 0, "floor %d, %s (%s, elite %s, boss %s): he in his cloud 4 tiles off and it outside: it does not lose him" % [f, CW.SMOKE_BOSSES[k], k, m.elite, m.boss])
+			elif plain == null and m.elite and not m.summoned and not CW.SMOKE_BOSSES.has(k):
+				plain = m
+		if plain != null:
+			_line(_loses(plain, cw) == 1, "floor %d, a plain elite (%s), he in his cloud 4 tiles off and it outside: it loses him" % [f, plain.kind])
+		cw.clouds = []
+	for k in CW.SMOKE_BOSSES:
+		if not found.has(k):
+			_line(false, "%s (%s): not found on its floor" % [CW.SMOKE_BOSSES[k], k])
+	CW.set_smoke_fair(false)
+
+
+## 1 it loses him (he in his cloud, it outside), 0 it does not, -1 no spot for him in its sight.
+func _loses(m, cw) -> int:
+	m.wake_up()
+	for a in 16:
+		var p: Vector2 = M._free_near(m.world + Vector2(4.0, 0.0).rotated(a * TAU / 16.0))
+		if M._monsters.sees(m.world, p) and p.distance_to(m.world) > float(CW.S()["cloudR"]) + 0.5:
+			h.world = p
+			h._place()
+			cw.smoked = {}
+			_lay_cloud(cw)
+			return 1 if CW.cannot_target(m, h) else 0
+	return -1

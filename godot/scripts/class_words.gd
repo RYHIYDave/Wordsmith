@@ -973,6 +973,20 @@ func _target(at: Vector2, seek := -1.0):
 ## ON, with the breather (`look` in class_words.json, smoke) at 2.5 s, at his yes of 20 Dec 2026, asked "Should the fair version go
 ## in? (Not tonight: it touches every monster, so it gets its own checks and goes out tomorrow.)": “Yes, fair version (Recommended)”.
 static var SMOKE_FAIR := true
+
+## SMOKE'S BOSSES: named fights that are not bosses in the floor files (elites there, and they stay so: their loot, bars, names, music
+## and checks as they are), counted as bosses for Smoking's losing alone (hidden_from): they never lose him to his smoke. Asked on
+## 20 Dec 2026, "Smoking's card says a boss never loses you in the smoke. Five named fights are not bosses in the game's code, so with
+## the fair version they could lose her: the Troll Chieftain, the Mist Wolf, the two Keybearers and the Stoker. Should they count as
+## bosses for Smoking, and never lose her?", his answer: “Yes”. (Smoke's "a boss misses half as often", struck, was not asked: these
+## five miss as any monster does.)
+const SMOKE_BOSSES := {
+	"warchief": "the Troll Chieftain (floor 9)",
+	"mistwolf": "the Mist Wolf (floor 9)",
+	"keyblade": "the Keybearer of the Knife (floor 5)",
+	"keyflame": "the Keybearer of the Flame (floor 5)",
+	"stoker": "the Stoker (floor 3)",
+}
 static var _smoke_fair = null
 
 
@@ -999,8 +1013,8 @@ static func cannot_target(m, hero) -> bool:
 ## (monster.gd: whether `m` sees him to attack) Smoked, it has lost him beyond SMOKE.sight tiles; he in a Smoke Cloud, it outside
 ## it cannot target him. A boss never loses him to either.
 func hidden_from(m) -> bool:
-	# (a boss never loses him, to either: its fight is not to be stood out of)
-	if m.boss:
+	# (a boss never loses him, to either: its fight is not to be stood out of; nor do the named fights of SMOKE_BOSSES)
+	if m.boss or SMOKE_BOSSES.has(str(m.kind)):
 		return false
 	if smoked.has(m.get_instance_id()) and m.world.distance_to(hero.world) > float(S()["sight"]):
 		return true
