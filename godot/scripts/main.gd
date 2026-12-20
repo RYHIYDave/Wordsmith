@@ -6107,6 +6107,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_more_tops.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE MAGE'S BEAM TALENT, what the game does: check_beam_learn.gd)
+	if _arg("only") == "beamlearn":
+		await load("res://scripts/check_beam_learn.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "plaincall":
 		await load("res://scripts/check_plain_call.gd").new().run(self, hero, dir)
 		get_tree().quit()
