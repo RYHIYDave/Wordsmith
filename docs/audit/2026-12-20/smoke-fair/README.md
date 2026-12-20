@@ -33,3 +33,6 @@ unchanged), which show on the word's own page (gear screen and town Lexicon, inv
 (title.gd) and the first word's lesson (guide.gd). The attack's card is as before. `word_card_boss.png`: the word's own page and
 the start screen's Lexicon, as it is and with the switch on, at the phone's size. Every word of both sentences shows. Nothing is cut,
 dropped or overlapping, and ON GEAR and ON A DUNGEON still follow.
+`word_card_boss_more.png`: the two other places, the slot preview while Smoking is held over the tap (in front, behind) and the
+first word's lesson banner (in front, behind), as it is and with the switch on. Every word shows; the preview box grows to fit, and
+the banner keeps its size and wraps the text inside it.
