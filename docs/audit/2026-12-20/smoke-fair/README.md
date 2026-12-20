@@ -24,3 +24,11 @@ in, in the HUD's accent colour; they show plainly when the ring is nearly full (
 
 The Troll Chieftain, the Mist Wolf, the two Keybearers and the Stoker never lose her to smoke (class_words.gd SMOKE_BOSSES, his
 “Yes”). They stay elites in the floor files. Smoke's miss on a hit is not halved for them, so they miss at the full rate (40%).
+
+## The card's boss line (20 Dec 2026, SMOKE_CARD_BOSS, off)
+
+`card_boss_line.png`: the gear screen's ATTACKS page, the Tinkerer's Bomb Toss, at the phone's size (1266x585, drawn 2x), as it
+is and with the switch on, in front and behind. BEHIND fits: "...cannot target you. A boss can still target you." on its second
+line. IN FRONT DOES NOT SHOW: the card writes only whole sentences that fit above YOUR WORDS (inventory.gd, `_sentences_in`), and
+"A boss never loses sight of you and misses half as often." would be a third line with no room, so it is left out silently. Both
+pictures of the front are the same.
