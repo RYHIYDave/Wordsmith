@@ -33,7 +33,7 @@ func _roll() -> void:
 	DirAccess.make_dir_recursive_absolute(fd)
 	while _rolling:
 		await RenderingServer.frame_post_draw
-		var img := M.get_viewport().get_texture().get_image()
+		var img: Image = M.get_viewport().get_texture().get_image()
 		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
 		img.save_png(fd.path_join("f%06d.png" % Engine.get_frames_drawn()))
 
