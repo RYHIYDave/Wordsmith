@@ -8,7 +8,8 @@
 ## starts, before any table is: _static_init; main.gd reads it too).
 extends RefCounted
 
-static var PERCENT_WORDS := false
+## ON since 20 Dec 2026: shown the picture, his pick: “Yes, tonight (Recommended)”
+static var PERCENT_WORDS := true
 
 ## [as today, with the switch on]
 const SAYS := [

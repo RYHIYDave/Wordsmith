@@ -31,7 +31,8 @@ const GUARDIAN := {"guardian4": 47.5}
 ## (warchief8): his antlers' tips reach 102 in his standing picture, but as the game draws him his name and bar at today's 86 already
 ## stand at their tips, over his crown of skulls, and at 102 they floated over him (docs/audit/2026-12-19/more-tops/
 ## left_out_troll_chieftain.png). BEHIND ITS SWITCH, OFF (`--moretops=1` sets it on for a run; main.gd): off, exactly as tonight.
-static var MORE_TOPS := false
+## ON since 20 Dec 2026: shown the picture, his pick: “Yes, tonight (Recommended)”
+static var MORE_TOPS := true
 const MORE := {"unfinished2": 114.5, "reflection_2": 35.5}
 
 

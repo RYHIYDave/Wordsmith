@@ -1056,7 +1056,8 @@ func _draw() -> void:
 ## letters, hard to read). ON: each quest's name and its line in the game's plain letter (the size of the screen's other words), a
 ## line of 11 game pixels, the log as wide as its longest line needs, up to the width of what has just happened under it. OFF until his yes to the pictures (docs/audit/2026-12-19/looks/): as before.
 ## `--questlog=1` turns it on for a run.
-static var QUEST_LOG_PLAIN := false
+## ON since 20 Dec 2026: shown the picture and asked whether the log should be in larger plain letters, he typed: “Yes”
+static var QUEST_LOG_PLAIN := true
 
 
 static func _static_init() -> void:

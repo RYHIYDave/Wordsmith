@@ -59,7 +59,8 @@ static var SWAP_SIDES := true
 ## more. The rulebook says nothing of who is aimed at, so this is behind a switch, OFF (`--aimreach=1` sets it on for a run): on, a
 ## monster that has come into striking reach of him (its own reach and a little: REACH_MORE) is taken at once. Only the lock changes:
 ## where each attack is put at the one locked onto (_placed) is as before.
-static var AIM_REACH := false
+## ON since 20 Dec 2026: his pick: “Yes, tonight (Recommended)”; asked whether it should go in for all six heroes, he typed: “Yes”
+static var AIM_REACH := true
 ## THE VIAL AT THE LOCK (the launch audit): the Tinkerer's vial goes where the volley's lead would put it (kit _aim), which can land on
 ## no monster. With this on it is thrown at the one locked onto, where it stands (_placed). Never reproduced in a run nor put to him:
 ## its own switch, OFF, apart from AIM_REACH (`--vialatlock=1` sets it on for a run; main.gd).

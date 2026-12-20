@@ -2844,7 +2844,8 @@ static var CHANGE_READS := true
 ## foot. With the switch on, the button (and "YOU HAVE n" and the word's page above it, which follow it) sits over the band while
 ## the line shows. BEHIND ITS SWITCH, OFF till his yes to its picture (`--buyclear=1` for a run; main.gd;
 ## docs/audit/2026-12-20/buy-clear/before_after.png, check_buy_clear.gd).
-static var BUY_CLEAR_OF_LESSON := false
+## ON since 20 Dec 2026: shown the picture, his pick: “Yes, tonight (Recommended)”
+static var BUY_CLEAR_OF_LESSON := true
 func _button(r: Rect2, label: String, action: String, arg, color: Color) -> void:
 	_gbox(r, Color(color, 0.18), color)
 	_text(r.position + Vector2(6, r.size.y - 6), label, 10, INK if CHANGE_READS else color)

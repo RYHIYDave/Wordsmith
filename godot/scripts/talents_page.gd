@@ -69,7 +69,8 @@ const PATH_ROWS := {"shaft": ARROW, "traps": JAWS, "arrows": SPLIT, "technique":
 ## in town lit, and a tap brings up ARE YOU SURE? over the page (draw_ask): what undoing it costs, UNDO and KEEP; with too little
 ## gold, how much he has, and its UNDO greyed. One that others stand on (Talents.unlearn_problem): as before. BEHIND ITS SWITCH,
 ## OFF till his yes to its pictures (`--undoasks=1` for a run; main.gd; docs/audit/2026-12-20/undo-asks/, check_undo_asks.gd).
-static var UNDO_ASKS := false
+## ON since 20 Dec 2026: shown the picture of it built his way and asked whether it should go in, he typed: “Yes”
+static var UNDO_ASKS := true
 ## (UNDO_ASKS) The talent whose undoing is being asked about ("" for none); while it is, nothing else on the page is pressed.
 var ask := ""
 ## (what the card's foot says, as last drawn; ARE YOU SURE?'s line and its greyed UNDO (screen), as last drawn: read by the checks)
