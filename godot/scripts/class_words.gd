@@ -644,13 +644,13 @@ static func resolve(r: Dictionary, front: Array, behind: Array, lines: Array, ha
 	var C: Dictionary = T()["charge"]
 	if has.call(front, "smoking"):
 		r["smoke"] = minf(float(S["missMost"]), float(S["miss"]) + 0.001 * grows_by.call(front, "smoking"))
-		lines.append("Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])])
+		lines.append("Smoking: what it hits is Smoked for %s s: it loses sight of you beyond %s tiles and misses %s of its attacks." % [_n(S["secs"]), _n(S["sight"]), _p(r["smoke"])] + (" A boss never loses sight of you and misses half as often." if smoke_card_boss_on() else ""))
 	if has.call(front, "charging"):
 		r["charge"] = minf(float(C["moreMost"]), float(C["more"]) + 0.001 * grows_by.call(front, "charging"))
 		lines.append("Charging: lunges you up to %s tiles at the enemy first; after a lunge of %s tiles or more it hits %s harder." % [_n(C["far"]), _n(C["min"]), _p(r["charge"])])
 	if has.call(behind, "smoking"):
 		r["smoke_cloud"] = minf(float(S["cloudMost"]), float(S["cloud"]) + float(S["cloudGrow"]) * grows_by.call(behind, "smoking"))
-		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)))
+		lines.append("of Smoke: leaves a Smoke Cloud for %s s; while you stand in it, enemies outside cannot target you." % _n(snappedf(r["smoke_cloud"], 0.1)) + (" A boss can still target you." if smoke_card_boss_on() else ""))
 	# (FINISHER, with the Brawler's combos on: in front, every third use lands again; behind, every third use the harder)
 	if B5.on() and has.call(front, "finisher"):
 		var Fn: Dictionary = T()["finish"]
@@ -1002,6 +1002,27 @@ static func smoke_fair_on() -> bool:
 ## (the checks: the switch thrown while the game runs)
 static func set_smoke_fair(v: bool) -> void:
 	_smoke_fair = v
+
+
+## SMOKE CARD BOSS: the attack card's two lines of Smoking (resolve) told what a boss does: in front, "A boss never loses sight of you
+## and misses half as often." (hidden_from: a boss never loses him; struck: its miss halved, smoke.boss); behind, "A boss can still
+## target you." (hidden_from answers "not lost" for a boss before it looks at his clouds: monster.gd sees_hero and step go through it).
+## The words his to approve. OFF until his yes: the lines as they were. `--smokecardboss=1` (or `0`) for a run.
+static var SMOKE_CARD_BOSS := false
+static var _smoke_card_boss = null
+
+
+static func smoke_card_boss_on() -> bool:
+	if _smoke_card_boss == null:
+		_smoke_card_boss = SMOKE_CARD_BOSS
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--smokecardboss="):
+				_smoke_card_boss = a.split("=", true, 1)[1] == "1"
+	return bool(_smoke_card_boss)
+
+
+static func set_smoke_card_boss(v: bool) -> void:
+	_smoke_card_boss = v
 
 
 ## THE ONE QUESTION (SMOKE FAIR): may `m` not target him just now, for his Smoking (smoked and beyond its sight, or he in a Smoke

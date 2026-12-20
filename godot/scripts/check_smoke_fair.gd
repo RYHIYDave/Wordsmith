@@ -177,6 +177,7 @@ func run(main, hero, d: String) -> void:
 	await _case(3, false)
 	await _case(15, true)
 	await _side_bosses()
+	await _card_lines()
 	CW.set_smoke_fair(was)
 	print("SMOKEFAIR: %d checks, %d wrong %s" % [n, bad.size(), bad])
 
@@ -439,3 +440,36 @@ func _loses(m, cw) -> int:
 			_lay_cloud(cw)
 			return 1 if CW.cannot_target(m, h) else 0
 	return -1
+
+
+
+## SMOKE CARD BOSS (class_words.gd SMOKE_CARD_BOSS, off): the attack card's lines of Smoking, in front and behind, the switch off and
+## on, each read out whole; and with <shots>, the gear screen's ATTACKS page with each, off and on (card_<side>_<off|on>.png).
+func _card_lines() -> void:
+	var cb_was: bool = CW.smoke_card_boss_on()
+	kind = ""
+	await _trial("tinkerer", 3)
+	for side in ["front", "behind"]:
+		M._w_put(h, 0, side, ["smoking"])
+		var got := {}
+		for on in [false, true]:
+			CW.set_smoke_card_boss(on)
+			h.loadout.refresh()
+			M.loot.derive()
+			var ls: Array = h.loadout.r(0)["lines"].filter(func(l): return str(l).begins_with("Smoking:" if side == "front" else "of Smoke:"))
+			got[on] = str(ls[0]) if not ls.is_empty() else ""
+			print("SMOKECARD %s %s: %s" % [side, "on" if on else "off", got[on]])
+			if dir != "":
+				var inv = M._inv
+				if not inv.visible:
+					inv.toggle()
+				inv._press("tab", "attacks")
+				inv._focus = 0
+				await M._wait(0.4)
+				await M._snap("%s/card_%s_%s.png" % [dir, side, "on" if on else "off"])
+				inv.toggle()
+				await M._wait(0.2)
+		var add: String = " A boss never loses sight of you and misses half as often." if side == "front" else " A boss can still target you."
+		var base: String = "Smoking: what it hits is Smoked for 3 s: it loses sight of you beyond 2 tiles and misses 40% of its attacks." if side == "front" else "of Smoke: leaves a Smoke Cloud for 4 s; while you stand in it, enemies outside cannot target you."
+		_line(got[false] == base and got[true] == base + add, "the card's line %s, OFF: \"%s\"; ON: \"%s\"" % [side, got[false], got[true]])
+	CW.set_smoke_card_boss(cb_was)
