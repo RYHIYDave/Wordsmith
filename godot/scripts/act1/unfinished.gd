@@ -46,6 +46,12 @@ const BG := preload("res://scripts/act1/boss_ground.gd")
 ## old four made a giant's (UF_2, ACTS_2): every one wound up big and struck in a flash, each landing for crushing harm; his
 ## boulders come in more lanes, so that the blocks he throws are where to stand.
 static var UF2 := true
+## HIS OPENING MENDED (two faults found in the films of 20 Dec 2026, docs/audit/2026-12-20/boss-intros/): his line was drawn behind
+## his own figure, and his name, called while the screen's writing is put away, did not show until his opening was over. With
+## `UNF_INTRO_MENDS` on: his line drawn over his figure (monster.gd say_over) and above his head, clear of his body; his name across
+## the screen as he roars (unfinished_cine.gd, the screen's writing put away but for it: hud.gd card_only). OFF until his yes to its
+## film (`--unfintro=1` for a run). Nothing else of his changes.
+static var UNF_INTRO_MENDS := false
 ## (each wave of the rockslide its own number: a boulder of it that strikes the hero is the wave's one blow on him)
 static var _wave_n := 0
 const REDRAWN := "unfinished2"
@@ -458,15 +464,24 @@ func _tearing(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		var lines: Array = preload("res://scripts/doors.gd").LINES.get("unfinished", [])
 		if not lines.is_empty():
 			m.call_line(lines.pick_random(), 1.9)
+			# (MENDED: over his figure, and above the top of his picture as it is now)
+			if UNF_INTRO_MENDS:
+				m.say_over = true
+				var top: float = m._sprite.position.y + m._sprite.offset.y * m._sprite.scale.y
+				m._said_lift = maxf(m.SAY_LIFT, -top / 2.0 + 6.0)
 	if crossed(t0, t1, float(T["lands"])):
 		var at: Vector2 = m.world + m.face * float(T["step"])
 		if hero.world.distance_to(at) <= float(T["r"]):
 			knock(hero, at, 1.0)
 		m._tell({"t": "burst", "x": at.x, "y": at.y, "r": T["r"], "el": "phys", "style": "shock"})
 		sound(m, "explode", 0.9)
+	# (MENDED: his name called a second sooner, so that it comes up (hud.gd NAME_AT, 1 s) as he roars, and is up 3 s as before)
+	if UNF_INTRO_MENDS and crossed(t0, t1, 3.85):
+		CINE.name_card(m, 4.0)
 	if crossed(t0, t1, 4.85):
 		sound(m, "boss_roar", 1.0)
-		CINE.name_card(m, 3.0)
+		if not UNF_INTRO_MENDS:
+			CINE.name_card(m, 3.0)
 	var _a := a
 
 
@@ -478,6 +493,9 @@ func _torn_out(m, hero) -> void:
 	m.world += f * float(T["step"])
 	a1["form"] = 1
 	a1.erase("called")
+	# (MENDED: his lines from here on as they always were)
+	if UNF_INTRO_MENDS:
+		m.say_over = false
 	var side := Vector2(-f.y, f.x)
 	for s in T["slabs"]:
 		var to: Vector2 = m.world + f * (float(s[0]) - float(T["step"])) + side * float(s[1])

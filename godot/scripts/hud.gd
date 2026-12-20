@@ -1873,7 +1873,8 @@ func _boss_card(W: float, H: float) -> void:
 	var ease := func(v: float) -> float: return 1.0 - (1.0 - v) * (1.0 - v)
 	var cx := roundf(W / 2.0)
 	var drop := roundf((1.0 - ease.call(clampf(t / 0.15, 0.0, 1.0))) * -8.0)
-	var y := roundf(H * 0.62) + drop
+	# (BOSS INTROS, boss_cine.gd: `at`, its height on the screen, set lower by a boss's entrance; else as before)
+	var y := roundf(H * float(card.get("at", 0.62))) + drop
 	# a band of dark behind it, so that it reads over anything
 	_rect(0, y - roundf(h * 0.45), W, roundf(h + h * 0.9), Color(ENEMY_INK, a * 0.55))
 	# the rules run out to either side from the name's ends

@@ -417,6 +417,10 @@ var seen := true
 var waits := false
 ## (BOSS INTROS, boss_cine.gd: his entrance, while it poses him as he waits; null, none, as before)
 var cine = null
+## (THE UNFINISHED'S OPENING MENDED, act1/unfinished.gd UNF_INTRO_MENDS: his line drawn over his own figure, not under it; false,
+## as before: drawn with him, under his picture)
+var say_over := false
+var _say_node: Node2D = null
 var title := ""
 var _said := ""
 var _said_t := 0.0
@@ -2344,6 +2348,20 @@ const SAY_INK := Color("#120d18")
 const SAY_LIFT := 84.0
 
 
+## (say_over) His line drawn by a node of its own, made once, after his picture and so over it.
+func _say_over_node() -> void:
+	if _say_node == null:
+		_say_node = Node2D.new()
+		_say_node.draw.connect(func() -> void:
+			if _said_t <= 0.0 or dead:
+				return
+			_say_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+			var t := _said_secs - _said_t
+			_say_slip_at(_say_node, 0.0, -_said_lift - roundf(minf(1.0, t / 0.12) * 4.0)))
+		add_child(_say_node)
+	_say_node.queue_redraw()
+
+
 ## His line on a dark slip over his head, a little tail pointing down at him (render/fx.ts, bossSay), in game pixels.
 func _say_slip() -> void:
 	var t := _said_secs - _said_t
@@ -2658,6 +2676,9 @@ func _draw_lights() -> void:
 ## What of it lights the floor round it (render.ts light, MONSTER_LIGHT_MIN): a light of its picture 7 or more across cuts a pool in
 ## the dark, 2.6 times its reach, a little stronger, a little below it: the floor round a cultist's flame, the Warden's maul.
 func cut_lights(dark) -> void:
+	# (BOSS INTROS, boss_cine.gd: his light for his entrance)
+	if cine != null and is_instance_valid(cine):
+		cine.cut(self, dark)
 	var ls: Array = _lit_f.get("lights", [])
 	if ls.is_empty() or dark == null or dead or frozen_t > 0.0 or not visible or not _sprite.visible:
 		return
@@ -2673,13 +2694,21 @@ var _bar_drawn := false
 
 ## Its life over its head for a while after it is struck (game.ts barT).
 func _draw() -> void:
+	# (say_over: its node drawn again each time he is, so that his line goes when it is over)
+	if _say_node != null:
+		_say_node.queue_redraw()
 	var top := _sprite.offset.y * _sprite.scale.y - 10.0 - _lift
 	if (_said_t > 0.0 or _not_yet > 0.0) and (not dead or _said_fallen):
 		# (in the game's letters, in game pixels: render/fx.ts)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 		# (one of two met together: its line is drawn over all, kept on the screen: key_gate.gd _Lines, slip_box)
 		if _said_t > 0.0 and pair == null:
-			_say_slip()
+			# (THE UNFINISHED'S OPENING MENDED, act1/unfinished.gd UNF_INTRO_MENDS: his line drawn over his own figure, by a node of its
+			# own after his picture: _say_over_draw)
+			if say_over:
+				_say_over_node()
+			else:
+				_say_slip()
 		if _not_yet > 0.0:
 			var rise := roundf((0.9 - _not_yet) * 12.0)
 			PF.draw(self, "Not yet", 0, top / 2.0 - 4 - rise, Color(SAY_GOLD, clampf(_not_yet / 0.3, 0.0, 1.0)), {"align": "center", "shadow": Color(SAY_INK, clampf(_not_yet / 0.3, 0.0, 1.0))})

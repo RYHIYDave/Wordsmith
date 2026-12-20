@@ -1521,6 +1521,9 @@ func _ready() -> void:
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
+	# (THE UNFINISHED'S OPENING MENDED, off till his yes to its film: `--unfintro=1` sets it on for a run: act1/unfinished.gd UNF_INTRO_MENDS)
+	if _arg("unfintro") != "":
+		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
 	# (BOSS INTROS, off till his yes to its film: `--bossintros=1` sets it on for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
