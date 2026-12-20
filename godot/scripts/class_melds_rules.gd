@@ -170,6 +170,12 @@ func smoke(m, secs: float, i: int, id := "") -> void:
 		tell(id, "smoke", m.world)
 
 
+## HAZE (its Shroud, its Witchsmoke): whether `o`, outside the cloud at `mid` (`R` round), is one it has hidden him from, searching
+## for him: he in it, `o` near. Never a boss, nor one of Smoke's five named fights: they never lose him (class_words.gd SMOKE_BOSSES).
+func hidden_from_out(o, hero_in: bool, mid: Vector2, R: float) -> bool:
+	return hero_in and o.world.distance_to(mid) <= R + 3.2 and not cw.smoke_boss(o)
+
+
 func smoked(m) -> bool:
 	return ok(m) and cw.smoked.has(m.get_instance_id())
 
@@ -777,13 +783,19 @@ func shrugged() -> void:
 		sound("frost", -6.0, 0.3)
 
 
+## WISP's sharp first second for `src`: halved for a boss, and for one of Smoke's five named fights (class_words.gd SMOKE_BOSSES:
+## Smoking's own missing, his “Yes” of 20 Dec 2026).
+func wisp_sharp(src) -> float:
+	return n("wisp", "sharp", 0.7) * (0.5 if cw.smoke_boss(src) else 1.0)
+
+
 ## (class_words.gd misses) How often a blow of `src`, Smoked (`s` its smoke), misses.
 func miss_k(src, s: Dictionary) -> float:
 	var k: float = float(s["k"])
 	var i: int = int(s.get("i", -1))
 	var F := fs(i)
 	if F.has("wisp") and clock - float(s.get("born", -9.0)) <= n("wisp", "first", 1.0):
-		k = maxf(k, n("wisp", "sharp", 0.7) * (0.5 if src.boss else 1.0))
+		k = maxf(k, wisp_sharp(src))
 	if F.has("blackout"):
 		k += n("blackout", "more", 0.2) * (1.0 - clampf(hero.life / maxf(1.0, hero.max_life), 0.0, 1.0))
 	return minf(0.9, k)
@@ -1301,7 +1313,7 @@ func _step_clouds(dt: float) -> void:
 						tell("rasp", "bleed", o.world)
 			else:
 				# (searching for him outside it: those it has hidden him from)
-				if hero_in and o.world.distance_to(mid) <= R + 3.2 and not o.boss:
+				if hidden_from_out(o, hero_in, mid, R):
 					if not (info["lost"] as Dictionary).has(oid) and o.state != "sleep":
 						info["lost"][oid] = true
 						if ids.has("shroud"):

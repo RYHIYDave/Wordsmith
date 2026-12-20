@@ -419,11 +419,19 @@ func _side_bosses() -> void:
 				found[k] = true
 				_line(_loses(m, cw) == 0, "floor %d, %s (%s, elite %s, boss %s): he in his cloud 4 tiles off and it outside: it does not lose him" % [f, CW.SMOKE_BOSSES[k], k, m.elite, m.boss])
 				var mk: Array = _miss_k(m, cw)
+				if cw.cm != null:
+					var ws: float = cw.cm.wisp_sharp(m)
+					var hz: bool = cw.cm.hidden_from_out(m, true, m.world, 1.0)
+					_line(absf(ws - cw.cm.n("wisp", "sharp", 0.7) * 0.5) < 0.001 and not hz, "floor %d, %s: Wisp's sharp first second %.2f (half), and Haze does not count it among those it hid him from (%s)" % [f, CW.SMOKE_BOSSES[k], ws, hz])
 				_line(absf(mk[0] - 0.2) < 0.001 and absf(mk[1] - 0.2) < 0.001, "floor %d, %s, Smoked: its miss share %.2f (by Smoking in front), %.2f (by a class meld's Smoke): half a plain one's 0.40" % [f, CW.SMOKE_BOSSES[k], mk[0], mk[1]])
 			elif plain == null and m.elite and not m.summoned and not CW.SMOKE_BOSSES.has(k):
 				plain = m
 		if plain != null:
 			_line(_loses(plain, cw) == 1, "floor %d, a plain elite (%s), he in his cloud 4 tiles off and it outside: it loses him" % [f, plain.kind])
+			if cw.cm != null:
+				var pws: float = cw.cm.wisp_sharp(plain)
+				var phz: bool = cw.cm.hidden_from_out(plain, true, plain.world, 1.0)
+				_line(absf(pws - cw.cm.n("wisp", "sharp", 0.7)) < 0.001 and phz, "floor %d, a plain elite (%s): Wisp's sharp first second %.2f (whole), and Haze counts it among those it hid him from (%s)" % [f, plain.kind, pws, phz])
 			var pk: Array = _miss_k(plain, cw)
 			_line(absf(pk[0] - 0.4) < 0.001 and absf(pk[1] - 0.4) < 0.001, "floor %d, a plain elite (%s), Smoked: its miss share %.2f, %.2f: the whole 0.40" % [f, plain.kind, pk[0], pk[1]])
 		cw.clouds = []
@@ -530,4 +538,57 @@ func _card_lines() -> void:
 				await M.get_tree().process_frame
 			await M._snap("%s/word_lex_%s.png" % [dir, "on" if on else "off"])
 		ts.lex_open = false
+		ts.get_parent().queue_free() if ts.get_parent() is CanvasLayer else ts.queue_free()
+		await M._wait(0.2)
+		await _slot_and_lesson()
 	CW.set_smoke_card_boss(cb_was)
+
+
+## (with <shots>) THE SLOT PREVIEW, Smoking held over the tap's first slot in front and behind (slot_<side>_<off|on>.png); and THE
+## FIRST WORD'S LESSON, the banner's sub-line under WORDSMITHING with Smoking set in front, then behind (lesson_<side>_<off|on>.png):
+## staged on this test hero (a test hero has no lessons: `trial` 0 for the pictures, put back after).
+func _slot_and_lesson() -> void:
+	var inv = M._inv
+	var L = M.loot
+	for side in ["front", "behind"]:
+		for on in [false, true]:
+			CW.set_smoke_card_boss(on)
+			M._w_put(h, 0, "front", [])
+			L.words["smoking"] = 1
+			h.loadout.refresh()
+			L.derive()
+			if not inv.visible:
+				inv.toggle()
+			inv._press("tab", "attacks")
+			await M._wait(0.3)
+			inv._word = "smoking"
+			for c in inv._slots:
+				if int(c["i"]) == 0 and str(c["side"]) == side and int(c["k"]) == 0:
+					inv._mouse = (c["r"] as Rect2).get_center()
+			for k in 6:
+				inv.queue_redraw()
+				await M.get_tree().process_frame
+			await M._snap("%s/slot_%s_%s.png" % [dir, side, "on" if on else "off"])
+			inv._word = ""
+			inv._mouse = Vector2(-1000, -1000)
+			inv.toggle()
+			await M._wait(0.2)
+	var tr: int = M.trial
+	var tw: bool = L.word_tried
+	var tt: bool = L.taught
+	M.trial = 0
+	L.word_tried = false
+	M.guide.at = 0
+	for side in ["front", "behind"]:
+		for on in [false, true]:
+			CW.set_smoke_card_boss(on)
+			M._w_put(h, 0, side, ["smoking"])
+			h.loadout.refresh()
+			L.derive()
+			await M._wait(0.8)
+			await M._snap("%s/lesson_%s_%s.png" % [dir, side, "on" if on else "off"])
+			var b: Dictionary = M.guide._lesson()
+			print("SMOKELESSON %s %s: %s / %s" % [side, "on" if on else "off", b.get("text", ""), b.get("sub", "")])
+	M.trial = tr
+	L.word_tried = tw
+	L.taught = tt
