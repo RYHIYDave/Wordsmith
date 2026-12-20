@@ -197,6 +197,8 @@ var _over := {}
 var _card_buttons: Array = []  # [Rect2, id]
 var _tal  # talents_page.gd
 var _tal_buttons: Array = []  # [Rect2, action, arg]
+## (talents_page.gd UNDO_ASKS: ARE YOU SURE?'s buttons, while it is up; the box itself last)
+var _tal_ask_buttons: Array = []
 var _dt := 0.0
 var _page_y := 0.0
 var _page_h := 0.0
@@ -345,6 +347,8 @@ func open_level() -> void:
 
 
 func open_on(i: int) -> void:
+	if _tal != null:
+		_tal.ask = ""
 	if not visible:
 		toggle()
 	_page = "attacks"
@@ -413,6 +417,14 @@ func _gui_input(ev: InputEvent) -> void:
 # --- presses, the top-most first (ui/inventory.ts) ---
 
 func _pressed(at: Vector2) -> void:
+	# (talents_page.gd UNDO_ASKS: ARE YOU SURE? up, nothing else is pressed; a press outside it is KEEP)
+	if _page == "talents" and _tal.ask != "":
+		for b in _tal_ask_buttons:
+			if b[0].has_point(at):
+				_tal_press(b[1], b[2])
+				return
+		_tal.ask = ""
+		return
 	for b in _card_buttons:
 		# (a button that lies across the seam of the screen's two halves: its other part too, _gb_hit)
 		if b[0].has_point(at) or (b.size() > 2 and (b[2] as Rect2).has_point(at)):
@@ -875,7 +887,17 @@ func _tal_press(action: String, arg) -> void:
 			# (the armour's clunk till the new sound batch, sfx.gd NEW_SOUNDS: a stone set into the tree)
 			if loot.sfx != null:
 				loot.sfx.play_new("talent_take", -2.0, "equip")
+		"tal_ask":
+			# (UNDO_ASKS, in town: ARE YOU SURE? comes up: talents_page.gd draw_ask)
+			_tal.ask = str(arg)
+		"tal_undo_town":
+			_say("Undo talents in town.")
+		"tal_keep":
+			_tal.ask = ""
+		"tal_ask_box":
+			pass
 		"tal_undo":
+			_tal.ask = ""
 			var why := Talents.unlearn_problem(hero.cls, hero.talents, arg)
 			if why == "" and not main.is_home(main.place):
 				why = "Undone in town only"
@@ -1431,6 +1453,8 @@ func _draw() -> void:
 			var nr := Rect2(floorf((W - nw) / 2.0), _strip_y - 16.0 * K, nw, 11.0 * K)
 			draw_rect(nr, Color.BLACK)
 			_mid(nr, _note, NORMAL, BAD)
+		# (talents_page.gd UNDO_ASKS: ARE YOU SURE?, over all of the page)
+		_tal_ask_buttons = _tal.draw_ask(hero, loot.gold, W / K, _vh() / K, loot.level) if _page == "talents" else []
 	# (THE SERVICES, on the left half: ui/inventory.ts gameRect; laid out from W)
 	_half(-1)
 	# (UPRIGHT: the part above the panel is a game pixel or so taller than a half is laid out: a service's ground reaches down to it)

@@ -62,11 +62,20 @@ const PATH_ROWS := {"shaft": ARROW, "traps": JAWS, "arrows": SPLIT, "technique":
 	"join": JOIN_STAR, "man": SIGIL, "demon": HORNS, "pact": CLAW, "vials": VIAL, "golem": GOLEM, "works": GEAR, "gold": COIN,
 	"speed": QUICK, "power": IMPACT, "counter": KNUCKLE, "punch": FIST, "kick": KICK, "jump": LEAP, "aura": RING}
 
-## THE UNDO'S PRICE WHEN GOLD IS SHORT (the launch audit, 20 Dec 2026): a talent taken, with too little gold to undo it, read
-## "TAKEN   NEEDS 300 GOLD", which can be read as the talent needing gold. With the switch on: "UNDO NEEDS 300 GOLD", in the same
-## place and letters. BEHIND ITS SWITCH, OFF till his yes to its picture (`--undoneeds=1` for a run; main.gd;
-## docs/audit/2026-12-20/undo-needs/before_after.png, check_undo_needs.gd).
-static var UNDO_NEEDS_READS := false
+## THE UNDO ASKS (the owner's word on the undo's first picture, 20 Dec 2026: “I hate that it says 300 gold on the talent card.  Have
+## the undo be greyed out in the dungeon, then it’s lit normally in town.  When tapped, you’ll get an are you sure? Message comes up
+## and the cost”). With the switch on, a taken talent's card shows TAKEN (or YOURS) and a button that reads only UNDO, never a price:
+## out of town greyed (the cannot-be-pressed look, its word in dark ink; a tap says "Undo talents in town." and does nothing else);
+## in town lit, and a tap brings up ARE YOU SURE? over the page (draw_ask): what undoing it costs, UNDO and KEEP; with too little
+## gold, how much he has, and its UNDO greyed. One that others stand on (Talents.unlearn_problem): as before. BEHIND ITS SWITCH,
+## OFF till his yes to its pictures (`--undoasks=1` for a run; main.gd; docs/audit/2026-12-20/undo-asks/, check_undo_asks.gd).
+static var UNDO_ASKS := false
+## (UNDO_ASKS) The talent whose undoing is being asked about ("" for none); while it is, nothing else on the page is pressed.
+var ask := ""
+## (what the card's foot says, as last drawn; ARE YOU SURE?'s line and its greyed UNDO (screen), as last drawn: read by the checks)
+var foot := ""
+var ask_said := ""
+var ask_grey := Rect2()
 
 var inv  # the inventory (inventory.gd): it draws, and its letters
 var T := {}  # ui/ui.ts THEME
@@ -700,6 +709,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 	# (the price of undoing one by his own level, whatever level his points are counted by: game.ts unlearnPrice)
 	var own := level if price_level < 0 else price_level
 	card = {}
+	foot = ""
 	var buttons: Array = []
 	if sel == "" or not lay["at"].has(sel):
 		return buttons
@@ -752,16 +762,29 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 		_text(cr.position.x + 5.0, by + floorf((bh - 8.0) / 2.0) + 1.0, took_word, T["good"])
 		var tw := _w(took_word) + 10.0
 		var no := Talents.unlearn_problem(h.cls, h.talents, d["id"])
-		if no == "" and not in_town:
-			no = "Undone in town only"
-		elif no == "" and gold < Talents.unlearn_price(own):
-			no = ("Undo needs %d gold" if UNDO_NEEDS_READS else "Needs %d gold") % Talents.unlearn_price(own)
-		if no == "":
-			var ur := Rect2(cr.position.x + 5.0 + tw, by, cr.size.x - 10.0 - tw, bh)
-			_button(ur, "UNDO  %d GOLD" % Talents.unlearn_price(own), false, false)
-			buttons.append([_screen(ur), "tal_undo", d["id"]])
+		if UNDO_ASKS and no == "":
+			# (UNDO_ASKS: UNDO only, lit in town (a tap asks), greyed out of it (a tap says where it is done))
+			var ar := Rect2(cr.position.x + 5.0 + tw, by, cr.size.x - 10.0 - tw, bh)
+			foot = took_word + " UNDO"
+			if in_town:
+				_button(ar, "UNDO", false, false)
+				buttons.append([_screen(ar), "tal_ask", d["id"]])
+			else:
+				_grey(ar, "UNDO")
+				buttons.append([_screen(ar), "tal_undo_town", d["id"]])
 		else:
-			_text(cr.position.x + 5.0 + tw, by + floorf((bh - 6.0) / 2.0) + 1.0, no.to_upper(), T["dim"], true)
+			if no == "" and not in_town:
+				no = "Undone in town only"
+			elif no == "" and gold < Talents.unlearn_price(own):
+				no = "Needs %d gold" % Talents.unlearn_price(own)
+			if no == "":
+				var ur := Rect2(cr.position.x + 5.0 + tw, by, cr.size.x - 10.0 - tw, bh)
+				_button(ur, "UNDO  %d GOLD" % Talents.unlearn_price(own), false, false)
+				buttons.append([_screen(ur), "tal_undo", d["id"]])
+				foot = took_word + " UNDO  %d GOLD" % Talents.unlearn_price(own)
+			else:
+				_text(cr.position.x + 5.0 + tw, by + floorf((bh - 6.0) / 2.0) + 1.0, no.to_upper(), T["dim"], true)
+				foot = took_word + " " + no.to_upper()
 	elif why == "":
 		var tr := Rect2(cr.position.x + 5.0, by, cr.size.x - 10.0, bh)
 		_button(tr, "SWAP TO IT  (NO POINT)" if Talents.is_weapon(h.cls, d["id"]) else "TAKE  (1 POINT)", false, true)
@@ -786,6 +809,58 @@ func _button(r: Rect2, label: String, lit: bool, primary: bool) -> void:
 	var c: Color = WHITE if primary else T["text"]
 	var w := _w(label)
 	_text(r.position.x + floorf((r.size.x - w) / 2.0), r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, label, c)
+
+
+## (UNDO_ASKS) A button that cannot be pressed: the faint box, its word in dark ink (inventory.gd ALTAR_BUTTON_READS' look).
+func _grey(r: Rect2, label: String) -> void:
+	_box(r.position.x, r.position.y, r.size.x, r.size.y, inv.FAINT, inv.FAINT)
+	var w := _w(label)
+	_text(r.position.x + floorf((r.size.x - w) / 2.0), r.position.y + floorf((r.size.y - 8.0) / 2.0) + 1.0, label, inv.INK)
+
+
+## (UNDO_ASKS) ARE YOU SURE?, over the TALENTS page, centred on the page's half (`W` its width, `H` the screen's height, game
+## pixels, drawn in that half's own place): what undoing `ask` costs, UNDO and KEEP; with too little gold, what he has, and UNDO
+## greyed. Returns its buttons [Rect2 (screen), action, arg], the box itself last (a press on it that is no button does nothing).
+func draw_ask(h, gold: int, W: float, H: float, price_level: int) -> Array:
+	if not UNDO_ASKS or ask == "":
+		return []
+	if not h.talents.has(ask) or Talents.unlearn_problem(h.cls, h.talents, ask) != "":
+		ask = ""
+		return []
+	var price := Talents.unlearn_price(price_level)
+	var short := gold < price
+	var said := "Undoing %s costs %d gold." % [str(Talents.of(h.cls, ask)["name"]).to_upper(), price]
+	if short:
+		said += " You have %d." % gold
+	var bw := minf(W - 16.0, 170.0)
+	var ls := _wrap(said, bw - 12.0)
+	var bh := 13.0
+	var hgt := 6.0 + 10.0 + 4.0 + ls.size() * 10.0 + 6.0 + bh + 6.0
+	var r := Rect2(floorf((W - bw) / 2.0), floorf((H - hgt) / 2.0), bw, hgt)
+	_box(r.position.x, r.position.y, r.size.x, r.size.y, T["bg"], T["edgeHi"])
+	_rect(r.position.x + 1, r.position.y + 1, r.size.x - 2, 0.5, T["accentLo"])
+	var y := r.position.y + 6.0
+	_text(r.position.x + floorf((r.size.x - _w("ARE YOU SURE?")) / 2.0), y, "ARE YOU SURE?", WHITE)
+	y += 14.0
+	for l in ls:
+		_text(r.position.x + 6.0, y, l, T["text"])
+		y += 10.0
+	y += 6.0
+	var pw := floorf((r.size.x - 12.0 - 4.0) / 2.0)
+	var ur := Rect2(r.position.x + 6.0, y, pw, bh)
+	var kr := Rect2(r.end.x - 6.0 - pw, y, pw, bh)
+	var out: Array = []
+	ask_said = said
+	ask_grey = _screen(ur) if short else Rect2()
+	if short:
+		_grey(ur, "UNDO")
+	else:
+		_button(ur, "UNDO", false, false)
+		out.append([_screen(ur), "tal_undo", ask])
+	_button(kr, "KEEP", false, false)
+	out.append([_screen(kr), "tal_keep", null])
+	out.append([_screen(r), "tal_ask_box", null])
+	return out
 
 
 ## The pick made on a talent with a pick of two: its first till another is picked (game.ts pickOf).
