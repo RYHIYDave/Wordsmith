@@ -62,6 +62,12 @@ const PATH_ROWS := {"shaft": ARROW, "traps": JAWS, "arrows": SPLIT, "technique":
 	"join": JOIN_STAR, "man": SIGIL, "demon": HORNS, "pact": CLAW, "vials": VIAL, "golem": GOLEM, "works": GEAR, "gold": COIN,
 	"speed": QUICK, "power": IMPACT, "counter": KNUCKLE, "punch": FIST, "kick": KICK, "jump": LEAP, "aura": RING}
 
+## THE UNDO'S PRICE WHEN GOLD IS SHORT (the launch audit, 20 Dec 2026): a talent taken, with too little gold to undo it, read
+## "TAKEN   NEEDS 300 GOLD", which can be read as the talent needing gold. With the switch on: "UNDO NEEDS 300 GOLD", in the same
+## place and letters. BEHIND ITS SWITCH, OFF till his yes to its picture (`--undoneeds=1` for a run; main.gd;
+## docs/audit/2026-12-20/undo-needs/before_after.png, check_undo_needs.gd).
+static var UNDO_NEEDS_READS := false
+
 var inv  # the inventory (inventory.gd): it draws, and its letters
 var T := {}  # ui/ui.ts THEME
 var WHITE := Color.WHITE
@@ -661,9 +667,12 @@ func _lines(t: Dictionary, tree: Dictionary, cls: String) -> Array:
 		out.append({"text": "WORKS WITH %s" % name.to_upper(), "color": Color(wd.get("color", "#ffffff")), "small": true})
 	# (MOVE ON LEARN: a Mage's BEAM, BALL or SPEAR, taken: where the move is now, in the friend's cyan, as long as the card shows)
 	if inv.hero.has_method("learn_lines"):
+		var gap := 5.0
 		for said in inv.hero.learn_lines(str(t["id"])):
 			for l in _wrap(str(said), CARD - 10.0):
-				out.append({"text": l, "color": inv.PICK, "small": false})
+				# (the first of them half a line below the card's own words)
+				out.append({"text": l, "color": inv.PICK, "small": false, "gap": gap})
+				gap = 0.0
 	if pet != "":
 		var info: Dictionary = C.D["info"][pet]
 		for l in _wrap("%s: %s" % [str(info["name"]).to_upper(), info["short"]], CARD - 10.0):
@@ -703,7 +712,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 	var bh := 13.0
 	var text_h := 0.0
 	for l in lines:
-		text_h += (6.0 if l["small"] else 9.0) + (2.0 if l["small"] else 1.0)
+		text_h += (6.0 if l["small"] else 9.0) + (2.0 if l["small"] else 1.0) + float(l.get("gap", 0.0))
 	var pick_row := bh + 3.0 if took and d["pick"] != null else 0.0
 	# (THE RANGER'S COMPANIONS, taken: a row of its three to pick from; out of town a tap says where)
 	var pet_group: String = _pet_group(d["id"]) if _pets() != null and took else ""
@@ -716,6 +725,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 	_rect(cr.position.x + 1, cr.position.y + 1, cr.size.x - 2, 0.5, T["accentLo"])
 	var ly := cr.position.y + 5.0
 	for l in lines:
+		ly += float(l.get("gap", 0.0))
 		_text(cr.position.x + 5.0, ly, l["text"], l["color"], l["small"])
 		ly += (6.0 if l["small"] else 9.0) + (2.0 if l["small"] else 1.0)
 	var by := cr.position.y + cr.size.y - 5.0 - bh
@@ -745,7 +755,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 		if no == "" and not in_town:
 			no = "Undone in town only"
 		elif no == "" and gold < Talents.unlearn_price(own):
-			no = "Needs %d gold" % Talents.unlearn_price(own)
+			no = ("Undo needs %d gold" if UNDO_NEEDS_READS else "Needs %d gold") % Talents.unlearn_price(own)
 		if no == "":
 			var ur := Rect2(cr.position.x + 5.0 + tw, by, cr.size.x - 10.0 - tw, bh)
 			_button(ur, "UNDO  %d GOLD" % Talents.unlearn_price(own), false, false)

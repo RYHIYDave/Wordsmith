@@ -4127,7 +4127,8 @@ func move_learned(id: String) -> String:
 	return LEARN_SAYS % [str(Words.skill(id)["name"]).to_upper(), PLACE_NAME[slot]]
 
 
-## (MOVE ON LEARN, on) The two lines the talent `id`'s card says, read from where its move is now: on TAP or HOLD, or on neither.
+## (MOVE ON LEARN, on) The lines the talent `id`'s card says, read from where its move is now: on TAP or HOLD, or on neither; the
+## second sentence broken by hand, the same way in both cases.
 ## Empty for any other talent, one not taken, or the switch off.
 func learn_lines(id: String) -> Array:
 	if not MOVE_ON_LEARN or cls != "mage" or not LEARN_PUTS.has(id) or not talents.has(id):
@@ -4135,8 +4136,8 @@ func learn_lines(id: String) -> Array:
 	var name := str(Words.skill(id)["name"]).to_upper()
 	for slot in PLACE_NAME.size():
 		if loadout.id(slot) == id:
-			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change it on the ATTACKS page."]
-	return ["%s is not on an attack." % name, "Put it on at the ATTACKS page."]
+			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change it on the", "ATTACKS page."]
+	return ["%s is not on an attack." % name, "Put it on at the", "ATTACKS page."]
 
 
 ## Move `id`'s talent undone: the move it took the place of, put back (only where it was put by move_learned and is still there).

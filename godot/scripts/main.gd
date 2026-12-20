@@ -1504,6 +1504,9 @@ func _ready() -> void:
 		preload("res://scripts/hero.gd").MOVE_ON_LEARN = _arg("moveonlearn") == "1"
 	if _arg("changereads") != "":
 		preload("res://scripts/inventory.gd").CHANGE_READS = _arg("changereads") == "1"
+	# (THE UNDO'S PRICE WHEN GOLD IS SHORT, off: `--undoneeds=1` sets it on for a run: talents_page.gd UNDO_NEEDS_READS)
+	if _arg("undoneeds") != "":
+		preload("res://scripts/talents_page.gd").UNDO_NEEDS_READS = _arg("undoneeds") == "1"
 	# (MORE TOPS, off: `--moretops=1` sets it on for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
@@ -6125,6 +6128,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (MOVE ON LEARN, its proof and pictures: check_move_on_learn.gd)
 	if _arg("only") == "moveonlearn":
 		await load("res://scripts/check_move_on_learn.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE UNDO'S PRICE WHEN GOLD IS SHORT, its picture: check_undo_needs.gd)
+	if _arg("only") == "undoneeds":
+		await load("res://scripts/check_undo_needs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "plaincall":
