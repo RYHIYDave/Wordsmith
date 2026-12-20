@@ -43,6 +43,15 @@ func _one_of(own: bool):
 
 
 func _case(f: int, own: bool) -> void:
+	# (the fair rule alone first, the breather 0, as the check was made; the breather's own line gives it 2.5 s itself; the game's
+	# number put back at the end)
+	var game_look: float = float(CW.S().get("look", 0.0))
+	CW.S()["look"] = 0.0
+	await _case_at(f, own)
+	CW.S()["look"] = game_look
+
+
+func _case_at(f: int, own: bool) -> void:
 	kind = ""
 	CW.set_smoke_fair(false)
 	await _trial("tinkerer", f)
@@ -157,6 +166,10 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	var was: bool = CW.smoke_fair_on()
+	if M._arg("film") != "":
+		await _film(int(M._arg("film")))
+		CW.set_smoke_fair(was)
+		return
 	if M._arg("measure") == "1":
 		await _measure()
 		CW.set_smoke_fair(was)
@@ -219,7 +232,14 @@ func _measure() -> void:
 		fa.close()
 
 
-func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
+## `--film=8`: THE FILM, for a look: one fight on that floor as the game has it (the switch and the breather as they are), her
+## cloud at her own feet, a frame each 0.2 s into <shots>/film/, and film.tsv: each frame's second and, for each of the pack, how
+## far off, lost or not, how long lost, inside her cloud or not, and its state.
+func _film(f: int) -> void:
+	await _sf_fight(f, CW.smoke_fair_on(), "behind_self", 0, "%s/film" % dir)
+
+
+func _sf_fight(f: int, fair: bool, how: String, run := 0, film_dir := "") -> Dictionary:
 	kind = ""
 	CW.set_smoke_fair(fair)
 	# (the same visit of the floor, its laying and its packs, for every fight of it, so that each is fought against the same pack:
@@ -289,7 +309,12 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 	var stuck := false
 	var by_kind := {}
 	var shut := 0
-	while t < 45.0:
+	var film_rows: Array = ["frame\tt\tmonsters (kind:dist:lost:lost_t:in_cloud:state)"]
+	var film_next := 0.0
+	var film_i := 0
+	if film_dir != "":
+		DirAccess.make_dir_recursive_absolute(film_dir)
+	while t < (12.0 if film_dir != "" else 45.0):
 		if Time.get_ticks_msec() - wall0 > (int(M._arg("guard")) if M._arg("guard") != "" else 120) * 1000:
 			stuck = true
 			break
@@ -339,12 +364,32 @@ func _sf_fight(f: int, fair: bool, how: String, run := 0) -> Dictionary:
 				var lost: bool = CW.cannot_target(m, h) if (fair or m.h2 == null) else false
 				if not lost:
 					can += 1
+		if film_dir != "" and t >= film_next:
+			film_next += 0.2
+			var cl: Array = h._cw.clouds
+			var cs: Array = []
+			for m in near:
+				if is_instance_valid(m) and not m.dead:
+					var inc := false
+					for c in cl:
+						if m.world.distance_to(Vector2(c["x"], c["y"])) <= float(c["r"]):
+							inc = true
+					cs.append("%s:%.1f:%s:%.1f:%s:%s" % [m.kind, m.world.distance_to(h.world), m.cw_lost, m.cw_lost_t, inc, m.state])
+			film_rows.append("%04d\t%.2f\t%s" % [film_i, t, " ".join(cs)])
+			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [film_dir, film_i])
+			film_i += 1
 		if plain > 0 and can == 0:
 			un += dt
 			run_un += dt
 			longest = maxf(longest, run_un)
 		else:
 			run_un = 0.0
+	if film_dir != "":
+		var ff := FileAccess.open("%s/film.tsv" % film_dir, FileAccess.WRITE)
+		if ff != null:
+			ff.store_string("\n".join(film_rows) + "\n")
+			ff.close()
+		print("SMOKEFILM %d frames, untargetable %.0f%%, cleared %s" % [film_i, 100.0 * un / maxf(0.01, t), cleared])
 	h.touch_aim.erase(0)
 	h.auto_attack = false
 	for m in near:

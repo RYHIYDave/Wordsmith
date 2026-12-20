@@ -157,3 +157,10 @@ there itself runs 84 to 124), 79 to 102 on floors 3 and 8, 70 to 92 on floor 15.
 **Not sure of.** Three runs is still few where the spread is wide: floor 8's harm runs from 16 to 170 between dice; floor 19's
 no-word harm runs 84 to 124. Floor 15's "behind" columns came out the same at 1.5 and 2.5 s (the bookwardens were inside the cloud
 before either ran out). The "today" column on floors 3 and 8 behind was measured in a later run than the rest, the same way.
+
+## Switched on (20 Dec 2026)
+
+Asked "Should the fair version go in? (Not tonight: it touches every monster, so it gets its own checks and goes out tomorrow.)",
+his pick: “Yes, fair version (Recommended)”. So `SMOKE_FAIR` is ON and the breather (`look`) is 2.5 s, as he was shown it. The
+check's first lines now hold the breather at 0 themselves (they test the fair rule alone, as they were made); its breather lines
+give it 2.5 s as before. The checks and the pictures of that day: `docs/audit/2026-12-20/smoke-fair/`.
