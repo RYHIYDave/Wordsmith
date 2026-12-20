@@ -1,9 +1,9 @@
-RELEASE 20 DEC: NOT CLEAN: three checks fail on their own lines that still expect tonight's switches OFF (undoasks 01 and 02, auditlooks 14, buyclear 01); every line about what the switches do passes, and so does everything else
+RELEASE 20 DEC: CLEAN
 
 This is the release helper's report on release/20-dec. It is also in docs/release/2026-12-20/REPORT.txt.
 
 THE VERDICT IN SHORT
-- No check failed because of the game. Three checks failed twice each (run once, then once more on its own, no third run). Every wrong line is one that checks the switch is OFF when the game starts, and the switches went on tonight. These lines are out of date, and fixing them is not my job tonight: nothing was changed in the game or in the checks beyond step 2b.
+- CLEAN, after the main chat's follow-up 3 (section 7 below). Before it, three checks failed twice each, only on their lines that still expected tonight's switches OFF as the game starts. Those lines are now mended in the checks alone, as follow-up 3 asked (no game file changed but main.gd's comments). Each mended check was run once and passes with 0 wrong.
 - unit: 23 of 24. The one fail is first5_bosses test 10, which is known and fails on main too.
 - tsc: 0 TS18048. brute2: 146 of 146.
 - npm ci could not run because the repository has no package-lock.json. I installed with `npm install --no-package-lock` instead and committed no lock file.
@@ -137,3 +137,50 @@ The rest I made with a small driver that stays outside the game: drive.gd, audit
  No package-lock.json is committed (git ls-files: 0).
  No .uid file is committed without its script (632 checked).
  No helper agents were used. No paid generation.
+
+7. FOLLOW-UP 3 (from the main chat, 20 Dec 2026)
+ A. THE THREE CHECKS' OUT-OF-DATE LINES (commit b8812985; the checks and main.gd's comments only)
+  - check_undo_asks.gd
+    - Line 01 now asserts `TP.UNDO_ASKS == true`, "the switch UNDO_ASKS is there, ON as the game starts", with the comment "(ON since the update of 20 Dec 2026)".
+    - Line 02 (the OFF look, the old card) now sets `TP.UNDO_ASKS = false` itself first; line 03 puts it back on, as before.
+    - After its last OFF line (13) the check puts the switch back ON.
+  - check_audit_looks.gd line 14 now asserts `Hud.QUEST_LOG_PLAIN == true`, "... ON as the game starts", with the same comment. After its OFF/ON pictures the check now leaves the switch ON, not OFF.
+  - check_buy_clear.gd line 01 now asserts `Inv.BUY_CLEAR_OF_LESSON == true`, "... ON as the game starts", with the same comment. After its OFF/ON states the check leaves it ON.
+  - Nothing removed, nothing weakened.
+  - The other checks I ran about tonight's six:
+    - aimreach and percentwords read the switch as it is and test accordingly ("AIMREACH DONE (switch on)", "the melds' tables as read this run (switch true)").
+    - moretops sets MORE_TOPS itself for each picture.
+    - None of them asserts "OFF as the game starts", so none needed mending.
+  - main.gd: the comments over the five flags it reads (--percentwords, --undoasks, --buyclear, --moretops, --aimreach) now say "on since the update of 20 Dec 2026" and that `=0` sets each off for a run. Comment text only.
+    QUEST_LOG_PLAIN's flag (--questlog) is read in hud.gd, not main.gd, so main.gd has no comment over it. The comment over the switch itself in hud.gd (and those over the other five switches in their own files) still says "OFF until his yes"; I left those, since they are game files.
+    The GUARDIAN_TOP comment in main.gd also still says "off"; I left it, since it is not one of the six.
+  - The runs, once each:
+    undoasks --cls=mage: UNDOASKS DONE: 14, 0 WRONG   (01 OK: "the switch UNDO_ASKS is there, ON as the game starts; the undo's price at level 30: 300"; 02 OK: "OFF, in town: BEAM's card's foot 'TAKEN UNDO  300 GOLD', its UNDO the old one")
+    auditlooks:          AUDITLOOKS: 21 lines, 0 WRONG   (14 OK: "the switch QUEST_LOG_PLAIN is there, ON as the game starts")
+    buyclear:            BUYCLEAR DONE: 5, 0 WRONG       (01 OK: "the switch BUY_CLEAR_OF_LESSON is there, ON as the game starts")
+
+ B. THREE ANSWERS FROM THE CODE
+  1. The arrival story ("You guarded a caravan up the mountain ... barred the doors just in time.")
+     - Where it comes from: story_lines.gd says it with say_once(loot, "opening"), called from main.gd _arrived (line 3515), and only when place == "town", it is not a trial or the practice room, and not loot.quest_given.
+     - How often: say_once() marks loot.story_said["opening"], so a hero gets it once. A loaded old save with the quest already given is marked as having heard it (story_lines.gd said_before, from save.gd 485).
+     - Where and how long: it is an ordinary message line (loot.say, loot.gd 3174), shown at the left under the log. It lasts max(5, 2.5 + 0.08 a letter) seconds, about 18 s for these 196 letters.
+     - So a player sees it only in his first ~18 s in the prison town with a new hero, before the wordsmith's errand. If he left town inside those seconds it would follow him, but no player is on floor 18 or Endless 1 in his first 18 s.
+     - In pack_names.png and endless_card.png it is there only because my scene began with a new hero in town, went through the town scenes, and then jumped him to the floor and the endless level within those seconds. It is the scene's doing, not the game's.
+  2. The Unfinished drawn as lying blocks with no figure (act1/unfinished.gd, UF2 on)
+     - Asleep in the wall: he is drawn fused into the quarry wall in his "fusedStand" pictures (shown(), line 510), and does nothing.
+     - The tearing out: when the hero comes into his ground, doors.gd 497 calls cine_intro(), and the tear-out plays. The camera moves to him, black bars come in, his name runs across the screen (unfinished_cine.gd), and he tears out (_torn_out, line 475). He then stands 1.5 tiles out, with two slabs of the cliff lying beside him as cover for 30 s.
+     - The square blocks in my pictures are those slabs: they lie only after he is out. The big pink "THE POWER POISON UNFINISHED" in one of my tries was his name card from the tear-out.
+     - Why his figure was missing after that in my scene, I cannot say from the code. My scene did not take the game's way in: it woke him by hand, held his speed at 0 and his attacks off every frame, and moved the hero by setting his place.
+     - The header says "untouchable till he is out", but I did not find where that is enforced in the time. My blows did land while no figure was drawn (life 4320 to 4308).
+     - What a player sees in real play, by the code: the wall figure, the tear-out with his name, then the standing giant and the two slabs. He would not see a figure missing unless the same thing happens in real play, and only a run through the game's own way in (main.gd's floor 6 boss check, around lines 10650 to 10802) would show that.
+     - I did not run it: one short look would not settle it, and it is not tonight's work. It needs a look by whoever owns the boss.
+  3. The small TAP and HOLD labels
+     - Nothing of the world is drawn over them. The HUD (hud.gd) is a child of a CanvasLayer (main.gd 1588 to 1601), and that layer is drawn over the whole game world.
+     - The labels are drawn at hud.gd line 1510, `_text(... ["TAP", "HOLD"][s], r.position.x + 1, r.position.y - 6, T["dim"], {"font": "small", "shadow": ink})`.
+     - The colour is the theme's "dim", #9c96dc (assets/hud/hud.json theme), a pale lilac, in the small font. The only backing is a one-pixel shadow down and right (pixel_font.gd 75 to 78) in the palette's ink, #120d18 (hud.gd 556, ink = P["ink"]). There is no box behind them.
+     - Over light stone (the Quarry's pale terrace, the Eyrie's grey cliff) the pale lilac letters almost vanish. Only their dark shadow pixels show, which makes them look cut or "covered". The hammer under HOLD in unfinished_top.png is world drawn under the label, not over it.
+
+ C. THE VERDICT: RELEASE 20 DEC: CLEAN.
+  - The three mended checks now pass: undoasks 14, 0 WRONG; auditlooks 21 lines, 0 WRONG; buyclear 5, 0 WRONG.
+  - Nothing else changed beyond what follow-up 3 asked: the three checks and main.gd's comments.
+  - The head of fix/audit-20dec merged is b6774938cd925a9bc210aaf70bbaba987e513000.

@@ -67,3 +67,8 @@ UNIT DONE 656a4deacd: 24 files, 23 passed, 1 failed (0 passed alone)
 UNDOASKS 01 WRONG: the switch UNDO_ASKS is there, OFF as the game starts; the undo's price at level 30: 300
 UNDOASKS 02 WRONG: OFF, in town: BEAM's card's foot 'TAKEN UNDO', its UNDO the old one
 UNDOASKS DONE: 14, 2 WRONG
+
+== follow-up 3: the three mended checks, once each (b8812985)
+UNDOASKS DONE: 14, 0 WRONG
+AUDITLOOKS: 21 lines, 0 WRONG
+BUYCLEAR DONE: 5, 0 WRONG
