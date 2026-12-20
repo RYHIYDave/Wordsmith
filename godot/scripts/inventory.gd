@@ -864,6 +864,11 @@ func _tal_press(action: String, arg) -> void:
 				hero.talents.erase(out)
 			hero.talents.append(arg)
 			hero.talents_changed()
+			# (MOVE ON LEARN, its switch on: the move goes into its place, and the page says so: hero.gd move_learned)
+			var put: String = hero.move_learned(str(arg))
+			if put != "":
+				_say(put)
+				_note_t = LEARN_NOTE
 			# (the game waits under the page: his picture made again at once, the new weapon in his hands beside it)
 			if out != "" and hero.has_method("_show"):
 				hero._show()
@@ -882,6 +887,7 @@ func _tal_press(action: String, arg) -> void:
 				return
 			loot.gold -= Talents.unlearn_price(loot.level)
 			hero.talents.erase(arg)
+			hero.move_unlearned(str(arg))
 			var d := Talents.of(hero.cls, arg)
 			if d.get("pick") != null and d["pick"].get("lock", false):
 				hero.picks.erase(arg)
@@ -2806,9 +2812,15 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 
 # --- the plain drawing kit ---
 
+## THE CHANGE BUTTON'S WORDS (the launch audit, 20 Dec 2026): its box comes out solid in its colour (_gbox paints the inside in the
+## edge's colour under the see-through fill), and its label was written in that same colour, so "CHANGE TO BEAM" could not be read.
+## With the switch on, the label in INK on it. BEHIND ITS SWITCH, OFF (`--changereads=1` for a run; main.gd).
+static var CHANGE_READS := false
+## (how long MOVE ON LEARN's line stays on the page, seconds)
+const LEARN_NOTE := 5.0
 func _button(r: Rect2, label: String, action: String, arg, color: Color) -> void:
 	_gbox(r, Color(color, 0.18), color)
-	_text(r.position + Vector2(6, r.size.y - 6), label, 10, color)
+	_text(r.position + Vector2(6, r.size.y - 6), label, 10, INK if CHANGE_READS else color)
 	_hits.append([r, action, arg, null])
 
 

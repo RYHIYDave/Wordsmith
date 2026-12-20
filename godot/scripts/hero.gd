@@ -4101,6 +4101,45 @@ func change_move(slot: int) -> bool:
 	return true
 
 
+## MOVE ON LEARN (his report of 19 Dec 2026, “Allocating the talent to gain BEAM does change orb”, and “Actually pretty mad about
+## that”): a Mage who took BEAM kept her Orb on HOLD and nothing said where the Beam was; it waited behind the ATTACKS page's CHANGE.
+## With the switch on, the moment she takes one of LEARN_PUTS' moves it goes into its place at once (BEAM on HOLD, BALL and SPEAR on
+## TAP), the words in that place staying there as a CHANGE on the ATTACKS page leaves them, and the line LEARN_SAYS tells her so; the
+## move it took the place of is kept (picks "@was:<id>") and put back if the talent is undone. She may still set tap and hold
+## herself. BEHIND ITS SWITCH, OFF (`--moveonlearn=1` sets it on for a run; main.gd): off, as today.
+static var MOVE_ON_LEARN := false
+const LEARN_PUTS := {"beam": 1, "ball": 0, "spear": 0}
+const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."
+const PLACE_NAME := ["TAP", "HOLD"]
+
+
+## Move `id` just learned: put into its place, with the switch on: the line to say, or "".
+func move_learned(id: String) -> String:
+	if not MOVE_ON_LEARN or cls != "mage" or not LEARN_PUTS.has(id):
+		return ""
+	var slot: int = LEARN_PUTS[id]
+	if not swap_moves_for(slot).has(id) or loadout.id(slot) == id:
+		return ""
+	picks["@was:" + id] = loadout.id(slot)
+	picks[MOVE_PICK[slot]] = id
+	swap()
+	return LEARN_SAYS % [str(Words.skill(id)["name"]).to_upper(), PLACE_NAME[slot]]
+
+
+## Move `id`'s talent undone: the move it took the place of, put back (only where it was put by move_learned and is still there).
+func move_unlearned(id: String) -> void:
+	if not LEARN_PUTS.has(id):
+		return
+	var was = picks.get("@was:" + id)
+	picks.erase("@was:" + id)
+	if was == null:
+		return
+	var slot: int = LEARN_PUTS[id]
+	if str(picks.get(MOVE_PICK[slot], "")) == id:
+		picks[MOVE_PICK[slot]] = was
+	swap()
+
+
 ## (THE WARRIOR'S WARHAMMER, game.ts smashed) What a Smash struck: pushed a little back from him along the blow, where there is
 ## floor, and dazed toward a stun, its daze fading meanwhile (WARRIOR_TUNE.smash; his words of 11 Nov 2026, 09:41: “Tap should have
 ## a small knockback and high stun buildup/chance”).

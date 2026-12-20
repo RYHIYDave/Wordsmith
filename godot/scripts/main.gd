@@ -1499,6 +1499,11 @@ func _ready() -> void:
 	# (THE NEW GUARDIAN'S OWN TOP, off: `--guardiantop=1` sets it on for a run: bars_by_figure.gd GUARDIAN_TOP)
 	if _arg("guardiantop") != "":
 		preload("res://scripts/bars_by_figure.gd").GUARDIAN_TOP = _arg("guardiantop") == "1"
+	# (MOVE ON LEARN, off: `--moveonlearn=1`: hero.gd MOVE_ON_LEARN; the CHANGE button's words, off: `--changereads=1`: inventory.gd)
+	if _arg("moveonlearn") != "":
+		preload("res://scripts/hero.gd").MOVE_ON_LEARN = _arg("moveonlearn") == "1"
+	if _arg("changereads") != "":
+		preload("res://scripts/inventory.gd").CHANGE_READS = _arg("changereads") == "1"
 	# (MORE TOPS, off: `--moretops=1` sets it on for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
@@ -6110,6 +6115,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE MAGE'S BEAM TALENT, what the game does: check_beam_learn.gd)
 	if _arg("only") == "beamlearn":
 		await load("res://scripts/check_beam_learn.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (MOVE ON LEARN, its proof and pictures: check_move_on_learn.gd)
+	if _arg("only") == "moveonlearn":
+		await load("res://scripts/check_move_on_learn.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "plaincall":
