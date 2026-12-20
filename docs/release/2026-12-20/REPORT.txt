@@ -1,4 +1,4 @@
-RELEASE 20 DEC: NOT CLEAN: three checks fail twice on their own lines that still expect tonight's switches OFF (undoasks 01 and 02, auditlooks 14, buyclear 01); every line about what the switches do passes, and so does everything else
+RELEASE 20 DEC: NOT CLEAN: three checks fail on their own lines that still expect tonight's switches OFF (undoasks 01 and 02, auditlooks 14, buyclear 01); every line about what the switches do passes, and so does everything else
 
 This is the release helper's report on release/20-dec. It is also in docs/release/2026-12-20/REPORT.txt.
 
@@ -10,6 +10,7 @@ THE VERDICT IN SHORT
 
 1. MERGE
 `git fetch origin fix/audit-20dec`: FETCH_HEAD is 909cef24d5841cc4bb256cc1adb4246d4391ce86. main (a1b56f9c) is its ancestor, and the branch is 29 commits ahead with 76 files changed. The merge was a fast-forward to 909cef24.
+SECOND MERGE (the main chat's follow-up of 20 Dec): fix/audit-20dec's merged head is b6774938cd925a9bc210aaf70bbaba987e513000, one commit on 909cef24 (the undo's two text changes). It went in as a true merge, 1311607f, with no conflict. Every switch still stands as set in step 2; the grep lines below are taken after that merge.
 
 2. SWITCHES (my one commit for 2b is 656a4dea: `:= false` to `:= true`, with one "## ON since 20 Dec 2026: ..." comment line over each)
  a. Already ON:
@@ -18,13 +19,13 @@ THE VERDICT IN SHORT
   godot/scripts/bars_by_figure.gd:24:static var GUARDIAN_TOP := true
   godot/scripts/hero.gd:4111:static var MOVE_ON_LEARN := true
   godot/scripts/hud.gd:1916:static var ENDLESS_CARD_SLIP := true
-  godot/scripts/inventory.gd:2841:static var CHANGE_READS := true
-  godot/scripts/inventory.gd:3444:static var ALTAR_BUTTON_READS := true
-  godot/scripts/inventory.gd:4578:static var GATE_HELP_PLAIN := true
+  godot/scripts/inventory.gd:2843:static var CHANGE_READS := true
+  godot/scripts/inventory.gd:3446:static var ALTAR_BUTTON_READS := true
+  godot/scripts/inventory.gd:4580:static var GATE_HELP_PLAIN := true
   godot/scripts/monster.gd:166:static var NAMES_ROOM := true
  b. Switched ON tonight:
   godot/scripts/bars_by_figure.gd:35:static var MORE_TOPS := true
-  godot/scripts/inventory.gd:2848:static var BUY_CLEAR_OF_LESSON := true
+  godot/scripts/inventory.gd:2850:static var BUY_CLEAR_OF_LESSON := true
   godot/scripts/percent_words.gd:12:static var PERCENT_WORDS := true
   godot/scripts/hud.gd:1060:static var QUEST_LOG_PLAIN := true
   godot/scripts/talents_page.gd:73:static var UNDO_ASKS := true
@@ -49,6 +50,8 @@ The import also wrote 5 .uid files that the branch never committed, for check_be
  moveonlearn --cls=mage   MOVEONLEARN DONE: 16, 0 WRONG
  beamlearn --cls=mage     BEAMLEARN DONE
  undoasks --cls=mage      UNDOASKS DONE: 14, 2 WRONG   (run 2 alone: UNDOASKS DONE: 14, 2 WRONG. STOPPED)
+     After the second merge, run once on the merged tree as the main chat asked: UNDOASKS DONE: 14, 2 WRONG, with the same two lines, 01 and 02.
+     Its new lines are OK: 04 "its line '300 gold'", 08 "'300 gold. You have 120.'; its UNDO greyed true", 12 "the page says 'Talents can only be undone in town.'".
      01 WRONG: the switch UNDO_ASKS is there, OFF as the game starts; the undo's price at level 30: 300
      02 WRONG: OFF, in town: BEAM's card's foot 'TAKEN UNDO', its UNDO the old one
      The check is out of date. Line 02 tests "OFF" without first setting the switch off (check_undo_asks.gd 119 to 128), so it now sees the new button. Lines 03 to 14, the switch's own behaviour, are OK.
@@ -93,11 +96,13 @@ The rest I made with a small driver that stays outside the game: drive.gd, audit
  endless_card.png: Endless 1. "THE BOTTOM OF THE SHAFT" in large letters; on the dark slip, "ENDLESS 1", "HERO LEVEL 25", "HARDCORE" (pink). All of it is readable.
    The boss's pink ring lines show faintly through the slip behind HARDCORE. The boss figure stands over the title, and his dotted ring crosses behind its letters. The story text is on the left.
  attacks_button.png: ATTACKS page, HOLD (BEAM) picked. "CHANGE TO WAVE" (cyan button) is readable. Also: "FLAME BEAM OF AGES", "5 TO 8 FIRE DAMAGE A HIT, ONCE EVERY 3.8 SECONDS.", "HOLD: A BEAM TOWARD YOUR FINGER FOR 2 SECONDS, HITTING EVERY ENEMY IN ITS LINE EVERY 0.2 SECONDS FOR 50% DAMAGE." Nothing overlaps.
+ (The five undo pictures below are from the run on the merged tree, 1311607f.)
  beam_card_dungeon.png: TALENTS on floor 1. The BEAM card reads "BEAM / LIGHTNING TALENT / Learn Beam, for HOLD: a beam toward your finger for 2 seconds, hitting every enemy in its line every 0.2 seconds for 50% damage." It has the cyan lines "BEAM is on HOLD now. Change it on the ATTACKS page.", then TAKEN and UNDO greyed, with no price.
    BEAM was taken in town just before; the check then went down. The card covers part of the game view on the left, as the page always does.
  beam_card_town.png: the same card in town, with UNDO lit and no price.
- undo_sure.png: "ARE YOU SURE? / Undoing BEAM costs 300 gold." with UNDO and KEEP. The box covers the talent tree's middle, the lightning row, as meant.
- undo_gold_short.png: "Undoing BEAM costs 300 gold. You have 120." with UNDO greyed and KEEP lit.
+ undo_sure.png: "ARE YOU SURE?" and under it, centred, only "300 gold", with UNDO and KEEP. The box covers the talent tree's middle, the lightning row, as meant.
+ undo_gold_short.png: "ARE YOU SURE?" and under it "300 gold. You have 120.", with UNDO greyed and KEEP lit.
+ undo_dungeon_tapped.png: floor 1, the BEAM card with UNDO greyed, just tapped. At the TALENTS page's foot, the red note "Talents can only be undone in town." on a dark band. It reads well, but the band covers the two lowest FROST nodes of the tree (the pair at the bottom), about half of each.
  gate_help.png: "THE GATE / THE WORDSMITH:" and his five sayings, whole, with GOT IT. Nothing is cut off.
    The sayings: "Past this gate the shaft goes on down. No two descents are alike, and the worst thing in each waits at the end." / "The gate takes words. Burn up to three you can spare, and they are gone for good. Everything that lives below will carry them. That makes the fighting harder and what you bring home richer. A word burned here turns up more often down there." / "Some words are for the gate alone. Chains, Siege, Toll and Crown change the place itself." / "You can delve deeper, too, and there is no coming back up from that. The deeper you go, the stronger the things that live there, and the richer what they guard. Stay at a depth as long as you like." / "The record stone remembers how deep each of you has gone."
  gate_delve.png: "GATE: ENDLESS 1", "DEPTH 1", "DEPTH 1: THE ENDLESS LEVELS AS THEY COME." then, dimmer, "DEEPER, DEPTH 2: MONSTERS 33% STRONGER AGAIN, BETTER FINDS. IT CAN'T BE UNDONE.", then "ITS BOSS WAITS AT THE END. HARDCORE." in red, then DELVE DEEPER and ENTER ENDLESS 1.
