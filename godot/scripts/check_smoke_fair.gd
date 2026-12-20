@@ -538,7 +538,10 @@ func _card_lines() -> void:
 				await M.get_tree().process_frame
 			await M._snap("%s/word_lex_%s.png" % [dir, "on" if on else "off"])
 		ts.lex_open = false
-		ts.get_parent().queue_free() if ts.get_parent() is CanvasLayer else ts.queue_free()
+		if ts.get_parent() is CanvasLayer:
+			ts.get_parent().queue_free()
+		else:
+			ts.queue_free()
 		await M._wait(0.2)
 		await _slot_and_lesson()
 	CW.set_smoke_card_boss(cb_was)
