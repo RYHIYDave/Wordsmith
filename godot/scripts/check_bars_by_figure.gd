@@ -9,7 +9,7 @@ const Monster := preload("res://scripts/monster.gd")
 ## (each redrawn figure and the kind it is drawn for)
 const FIGS := {"bat4": "bat", "brute4": "brute", "chief4": "chieftain", "qgolem4": "qgolem", "wolf4": "wolf", "rubbling4": "rubbling",
 	"leech4": "leech", "devil4": "devil", "spawn4": "spawn", "inkling4": "inkling", "climber8": "climber", "irons8": "skeleton",
-	"turnkey8": "champion", "breachgolem": "golem", "breachdead": "skeleton"}
+	"turnkey8": "champion", "breachgolem": "golem", "breachdead": "skeleton", "guardian4": "brute"}
 
 
 ## Its standing picture's top over its floor point, game pixels (the front's first frame; its opaque pixels).

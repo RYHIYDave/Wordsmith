@@ -1496,6 +1496,9 @@ func _ready() -> void:
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = _arg("questguard") == "1"
 	# (THE WAYPOINT HOME IS NEVER HELD, quest_guard.gd WAYHOME_OPEN, on at his word: `--wayhomeopen=0` sets it off for a run; and
 	# A FOUND PIECE COMES WITH HIM, PIECES_COME, on at his pick of 13 Dec 2026: `--piecescome=0` sets it off for a run)
+	# (THE NEW GUARDIAN'S OWN TOP, off: `--guardiantop=1` sets it on for a run: bars_by_figure.gd GUARDIAN_TOP)
+	if _arg("guardiantop") != "":
+		preload("res://scripts/bars_by_figure.gd").GUARDIAN_TOP = _arg("guardiantop") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -6089,6 +6092,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A MONSTER CARRYING FROST: check_frost_carrier.gd)
 	if _arg("only") == "frostcarrier":
 		await load("res://scripts/check_frost_carrier.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE NEW GUARDIAN'S OWN TOP, its pictures: check_guardian_top.gd)
+	if _arg("only") == "guardiantop":
+		await load("res://scripts/check_guardian_top.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "plaincall":
