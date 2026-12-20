@@ -7,7 +7,7 @@
 ## Its floor arms as the game draws them (amalgam.gd "floorArms": 2.83 s, the slam at 1.33 s, ARMS_HIT), begun 0.2 s into its
 ## pictures (already rearing as the camera comes to it); the ring and the arms the game's own (perils.gd am_ring, am_arm, with
 ## amalgam.gd's own numbers), laid HARMLESS here: no blow in them, and none of the holes within reach of the hero; their own
-## sounds, and its line.
+## sounds, and its line. Swept off the floor as the entrance ends, on time or cut short (Sweep): nothing of it left for the fight.
 extends RefCounted
 
 const Am := preload("res://scripts/amalgam.gd")
@@ -36,6 +36,48 @@ const ENTRANCE := {
 	],
 }
 
+## NOTHING LEFT BEHIND: what the entrance laid, each tagged with its own Mark, taken off the floor the moment the entrance is over, on
+## time or cut short (the hero fallen, the boss struck down, the floor left): perils.gd drop, which frees their pictures too.
+class Mark:
+	extends RefCounted
+	var dead := false
+
+
+class Sweep:
+	extends Node
+	var cine
+	var perils
+	var mark
+	var kinds: Array = []
+
+	func _process(_dt: float) -> void:
+		if not is_instance_valid(cine) or bool(cine._out):
+			if is_instance_valid(perils):
+				var was := _left()
+				perils.drop(mark, kinds)
+				# (for the checks: what of it was still on the floor as the entrance ended, and what is after)
+				print("BOSSCINE SWEEP %s at %.2f s of %.2f: %d of its marks on the floor, %d after" % [kinds, float(cine.t) if is_instance_valid(cine) else -1.0, float(cine.long) if is_instance_valid(cine) else -1.0, was, _left()])
+			queue_free()
+
+	func _left() -> int:
+		var n := 0
+		for p in perils.list:
+			if p.get("src") == mark and p["kind"] in kinds:
+				n += 1
+		return n
+
+
+static func _sweep(c, P, kinds: Array) -> Mark:
+	var k := Mark.new()
+	var s := Sweep.new()
+	s.cine = c
+	s.perils = P
+	s.mark = k
+	s.kinds = kinds
+	P.add_child(s)
+	return k
+
+
 ## (how near the hero no hole of arms comes up: well outside the reach of one, amalgam.gd ARMS "r")
 const CLEAR := 1.8
 
@@ -47,9 +89,11 @@ static func arms(c, _b: Dictionary) -> void:
 	if m == null or not is_instance_valid(m) or m.mgr == null or m.mgr.perils == null:
 		return
 	var P = m.mgr.perils
+	var mk := _sweep(c, P, ["am_ring", "am_arm"])
 	var f: Vector2 = m.face
 	var ring: Vector2 = m.world + f * float(Am.SLAM_RING["ahead"])
 	P.am_ring(ring.x, ring.y, float(Am.SLAM_RING["arms"]), Am.SLAM_RING)
+	P.list.back()["src"] = mk
 	var h: Vector2 = c.hero.world if is_instance_valid(c.hero) else m.world + f * 6.0
 	var spots: Array[Vector2] = []
 	# (round it, from in front of it round to its sides, and on the way to the hero; a fixed pattern, so the film is the game's)
@@ -65,3 +109,4 @@ static func arms(c, _b: Dictionary) -> void:
 	for k in spots.size():
 		var hit: float = first * 0.6 + (last - first) * 0.8 * k / maxf(1.0, spots.size() - 1.0)
 		P.am_arm(spots[k].x, spots[k].y, hit, 0.0, Am.ARMS, null)
+		P.list.back()["src"] = mk

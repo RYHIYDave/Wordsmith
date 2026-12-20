@@ -61,8 +61,18 @@ class Sweep:
 	func _process(_dt: float) -> void:
 		if not is_instance_valid(cine) or bool(cine._out):
 			if is_instance_valid(perils):
+				var was := _left()
 				perils.drop(mark, kinds)
+				# (for the checks: what of it was still on the floor as the entrance ended, and what is after)
+				print("BOSSCINE SWEEP %s at %.2f s of %.2f: %d of its marks on the floor, %d after" % [kinds, float(cine.t) if is_instance_valid(cine) else -1.0, float(cine.long) if is_instance_valid(cine) else -1.0, was, _left()])
 			queue_free()
+
+	func _left() -> int:
+		var n := 0
+		for p in perils.list:
+			if p.get("src") == mark and p["kind"] in kinds:
+				n += 1
+		return n
 
 
 ## The ring of his whirl's slam going out round him (drawn only: perils.gd co_ring strikes nobody; 1.6 s, gone before his fight;

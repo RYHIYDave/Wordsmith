@@ -40,25 +40,56 @@ const ENTRANCE := {
 
 
 ## (what the Lockdown's bars ask of the one who casts them while they wait to fall: perils.gd "bars" lets them stand only while
-## he winds up. Him it is not: he is posed by his entrance, and his fight's state is left as it is)
+## he winds up. Him it is not: he is posed by his entrance, and his fight's state, his clocks and his Lockdown's wait, are left as
+## they are. It is also the bars' own mark, by which they are taken away)
 class Caster:
 	extends RefCounted
 	var dead := false
 	var state := "windup"
 
 
-static var _caster: Caster = null
+## NOTHING LEFT BEHIND: what the entrance laid (marked with its own Caster) taken off the floor the moment the entrance is over, on
+## time or cut short (the hero fallen, the boss struck down, the floor left): perils.gd drop, which frees their pictures too.
+class Sweep:
+	extends Node
+	var cine
+	var perils
+	var mark
+	var kinds: Array = []
+
+	func _process(_dt: float) -> void:
+		if not is_instance_valid(cine) or bool(cine._out):
+			if is_instance_valid(perils):
+				var was := _left()
+				perils.drop(mark, kinds)
+				# (for the checks: what of it was still on the floor as the entrance ended, and what is after)
+				print("BOSSCINE SWEEP %s at %.2f s of %.2f: %d of its marks on the floor, %d after" % [kinds, float(cine.t) if is_instance_valid(cine) else -1.0, float(cine.long) if is_instance_valid(cine) else -1.0, was, _left()])
+			queue_free()
+
+	func _left() -> int:
+		var n := 0
+		for p in perils.list:
+			if p.get("src") == mark and p["kind"] in kinds:
+				n += 1
+		return n
 
 
 ## THE LOCKDOWN, laid harmless: the game's own bars across his hall, their shadows darkening till the crash, then standing and
 ## sinking away. Struck already (`done`), so the crash hurts nobody; its sound, its kick and its hold are the entrance's own beats.
+## (They stand 1.5 s and sink in 0.4 after the crash, gone 2.8 s in, before his fight at 3.7 s; swept off at its end whatever.)
 static func bars(c, _b: Dictionary) -> void:
 	var m = c.m
 	if m == null or not is_instance_valid(m) or m.mgr == null or m.mgr.perils == null:
 		return
-	_caster = Caster.new()
+	var caster := Caster.new()
 	var P = m.mgr.perils
 	var n: int = P.list.size()
-	P.bars(_caster, m.world.x, m.world.y, 0.0, CRASH)
+	P.bars(caster, m.world.x, m.world.y, 0.0, CRASH)
 	if P.list.size() > n:
 		P.list.back()["done"] = true
+	var s := Sweep.new()
+	s.cine = c
+	s.perils = P
+	s.mark = caster
+	s.kinds = ["bars"]
+	P.add_child(s)

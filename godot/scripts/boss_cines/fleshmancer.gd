@@ -7,7 +7,7 @@
 ## His teleport as the game draws it (fleshmancer.gd "blink": "sink", 1.03 s, gone at 1.0 s; 0.4 s nowhere; "rise", 1.43 s, his
 ## eruption 0.67 s into it, FM2), but he comes up where he went down: his place, his facing and his fight as today. The pit and the
 ## eruption the game's own (perils.gd fm_pit, fm_rise), laid HARMLESS here (no blow in the eruption, and the hero far from it);
-## their own sounds, and his line.
+## their own sounds, and his line. Swept off the floor as the entrance ends, on time or cut short (Sweep): nothing left for the fight.
 extends RefCounted
 
 const FM := preload("res://scripts/fleshmancer.gd")
@@ -42,12 +42,57 @@ const ENTRANCE := {
 }
 
 
+## NOTHING LEFT BEHIND: what the entrance laid, each tagged with its own Mark, taken off the floor the moment the entrance is over, on
+## time or cut short (the hero fallen, the boss struck down, the floor left): perils.gd drop, which frees their pictures too.
+class Mark:
+	extends RefCounted
+	var dead := false
+
+
+class Sweep:
+	extends Node
+	var cine
+	var perils
+	var mark
+	var kinds: Array = []
+
+	func _process(_dt: float) -> void:
+		if not is_instance_valid(cine) or bool(cine._out):
+			if is_instance_valid(perils):
+				var was := _left()
+				perils.drop(mark, kinds)
+				# (for the checks: what of it was still on the floor as the entrance ended, and what is after)
+				print("BOSSCINE SWEEP %s at %.2f s of %.2f: %d of its marks on the floor, %d after" % [kinds, float(cine.t) if is_instance_valid(cine) else -1.0, float(cine.long) if is_instance_valid(cine) else -1.0, was, _left()])
+			queue_free()
+
+	func _left() -> int:
+		var n := 0
+		for p in perils.list:
+			if p.get("src") == mark and p["kind"] in kinds:
+				n += 1
+		return n
+
+
+static func _sweep(c, P, kinds: Array) -> Mark:
+	var k := Mark.new()
+	var s := Sweep.new()
+	s.cine = c
+	s.perils = P
+	s.mark = k
+	s.kinds = kinds
+	P.add_child(s)
+	return k
+
+
 ## The pit his dead drag him down into (fleshmancer.gd blink, as it begins).
 static func pit(c, _b: Dictionary) -> void:
 	var m = c.m
 	if m == null or not is_instance_valid(m) or m.mgr.perils == null:
 		return
-	m.mgr.perils.fm_pit(m.world)
+	var P = m.mgr.perils
+	var mk := _sweep(c, P, ["fm_pit"])
+	P.fm_pit(m.world)
+	P.list.back()["src"] = mk
 
 
 ## Gone: where he will come up marked, and his eruption there (fleshmancer.gd blink, as he is gone), in his own place, no blow in it.
@@ -55,4 +100,9 @@ static func rise(c, _b: Dictionary) -> void:
 	var m = c.m
 	if m == null or not is_instance_valid(m) or m.mgr.perils == null:
 		return
-	m.mgr.perils.fm_rise(m.world, ERUPT - GONE, 0.0, null)
+	var P = m.mgr.perils
+	var mk := _sweep(c, P, ["fm_rise"])
+	P.fm_rise(m.world, ERUPT - GONE, 0.0, null)
+	# (struck already: its eruption knocks and kicks nobody; the kick, the hold and the sounds are the entrance's own beats)
+	P.list.back()["done"] = true
+	P.list.back()["src"] = mk
