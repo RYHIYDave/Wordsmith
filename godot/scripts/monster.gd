@@ -2948,6 +2948,12 @@ class _Over extends Node2D:
 ##     is read where he is; and, both up and meeting, the later said set over the earlier (at the screen's top, under it), and
 ##     kept there while it is up.
 var pair = null
+## A KEYBEARER'S NAME CLEAR OF THE OTHER'S LINE (the launch audit, 20 Dec 2026: on a floor 5 whose temple door faces north the two
+## stand one above the other on the screen, and the higher one's name lay over the lower one's line, "The door stays shut."):
+## with the switch on, a name that would lie over its pair's line is lifted on over it (name_lift), a game pixel clear, while the
+## line is up; the line stays over its speaker, the name over its owner, nothing lifted off the screen's top. BEHIND ITS SWITCH, OFF
+## till his yes to its picture (`--keynameclear=1` for a run; main.gd; docs/audit/2026-12-20/key-name/before_after.png).
+static var KEY_NAME_CLEAR := false
 ## (the frame its line was said; how far its line has been set up over the other's, game pixels, while it is up)
 var _said_frame := 0
 var _slip_up := 0.0
@@ -2972,8 +2978,27 @@ func _name_box(lift: float) -> Rect2:
 	return Rect2(roundf(-w / 2.0), y - 8.0 - lift, w + 1.0, 6.0)
 
 
-## How far its name is lifted over its place, game pixels: the nearer of two met together, while the two names would overlap.
+## How far its name is lifted over its place, game pixels: the nearer of two met together, while the two names would overlap; and,
+## KEY_NAME_CLEAR on, either, while its name would lie over its pair's line.
 func name_lift() -> float:
+	var lift := _names_lift()
+	if not KEY_NAME_CLEAR or pair == null or not is_instance_valid(pair) or not name_shown() or not pair.says_over():
+		return lift
+	var me := _to_view()
+	var k := me.get_scale().y
+	var line: Rect2 = pair.slip_box()
+	var a: Rect2 = me * _name_box(lift)
+	if not a.intersects(line):
+		return lift
+	var up := lift + ceilf((a.end.y - line.position.y) / k) + 1.0
+	# (nothing lifted off the screen's top: there, it stays where it was)
+	if (me * _name_box(up)).position.y < _over.get_viewport_rect().position.y + SLIP_EDGE * k:
+		return lift
+	return up
+
+
+## (name_lift) The lift of the nearer of two met together's name over the other's.
+func _names_lift() -> float:
 	if pair == null or not is_instance_valid(pair) or not name_shown() or not pair.name_shown():
 		return 0.0
 	var me := _to_view()

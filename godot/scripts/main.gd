@@ -1504,6 +1504,12 @@ func _ready() -> void:
 		preload("res://scripts/hero.gd").MOVE_ON_LEARN = _arg("moveonlearn") == "1"
 	if _arg("changereads") != "":
 		preload("res://scripts/inventory.gd").CHANGE_READS = _arg("changereads") == "1"
+	# (A KEYBEARER'S NAME CLEAR OF THE OTHER'S LINE, off: `--keynameclear=1` sets it on for a run: monster.gd KEY_NAME_CLEAR)
+	if _arg("keynameclear") != "":
+		preload("res://scripts/monster.gd").KEY_NAME_CLEAR = _arg("keynameclear") == "1"
+	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, off: `--buyclear=1` sets it on for a run: inventory.gd BUY_CLEAR_OF_LESSON)
+	if _arg("buyclear") != "":
+		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
 	# (THE UNDO'S PRICE WHEN GOLD IS SHORT, off: `--undoneeds=1` sets it on for a run: talents_page.gd UNDO_NEEDS_READS)
 	if _arg("undoneeds") != "":
 		preload("res://scripts/talents_page.gd").UNDO_NEEDS_READS = _arg("undoneeds") == "1"
@@ -6128,6 +6134,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (MOVE ON LEARN, its proof and pictures: check_move_on_learn.gd)
 	if _arg("only") == "moveonlearn":
 		await load("res://scripts/check_move_on_learn.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, its proof and picture: check_buy_clear.gd)
+	if _arg("only") == "buyclear":
+		await load("res://scripts/check_buy_clear.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE UNDO'S PRICE WHEN GOLD IS SHORT, its picture: check_undo_needs.gd)

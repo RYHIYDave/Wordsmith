@@ -212,7 +212,14 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	# (WS_LAYING=<name>, e.g. floor5v4_n1: floor 5 laid so on the first visit, as a game brought back onto it would be: main.gd
+	# visit_keep; the laying then picked printed)
+	var lay := OS.get_environment("WS_LAYING")
+	if lay != "":
+		M.visit_keep = {"place": "floor5", "layout": lay}
 	await _go("floor5")
+	if lay != "":
+		print("KEYGATE laying asked %s, laid %s" % [lay, preload("res://scripts/new_floor.gd").pick.get("floor5", "")])
 	_rooms()
 	var on: bool = M.key_holders_on()
 	var words: bool = M.key_holder_lines_on()
@@ -318,6 +325,10 @@ func _on(words: bool) -> void:
 	_line(apart2[0], "he at 117.5, both in sight (drawn %s, %s): their names apart: %s" % [kn.visible, fl.visible, apart2[1]])
 	if dir != "":
 		await _still("keygate_names_apart" if words else "keygate_names_apart_words_off")
+	# (WS_KEYNAME_PAIR=<ABS dir>: the same moment drawn with monster.gd KEY_NAME_CLEAR off, then on, cut round the two names and
+	# lines at the game's 2x, stacked: <dir>/before_after.png; the switch then put back as the run had it)
+	if words and OS.get_environment("WS_KEYNAME_PAIR") != "":
+		await _name_pair(kn, fl, OS.get_environment("WS_KEYNAME_PAIR"))
 	_line(kn.life == l0 and fl.life == l1 and not_yet, "a blow on each in the wait: life %d and %d as before (%d, %d), 'Not yet' over them %s" % [kn.life, fl.life, l0, l1, not_yet])
 	if words:
 		var lk := _frame_of(G, "line keyblade")
@@ -634,3 +645,73 @@ func film(main, hero, d: String) -> void:
 	f.store_string("\n".join(_caps) + "\n")
 	f.close()
 	print("KEYGATEFILM: %d frames, keys held %d, the door open %s" % [_fi, M.temple.keys, M.temple.open])
+
+
+## (WS_KEYNAME_PAIR) The two keybearers as the line shows, KEY_NAME_CLEAR off above and on below, each cut round their names and
+## lines (both states' boxes, a margin round them) and doubled as the game's own pictures are, under "AS IT IS" and "MENDED".
+func _name_pair(kn, fl, out_dir: String) -> void:
+	const Mon := preload("res://scripts/monster.gd")
+	var was: bool = Mon.KEY_NAME_CLEAR
+	var shots := []
+	var area := Rect2()
+	for on in [false, true]:
+		Mon.KEY_NAME_CLEAR = on
+		kn.queue_redraw()
+		fl.queue_redraw()
+		for i in 3:
+			await M.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var ap := _apart(kn, fl)
+		print("KEYGATE the name pair, KEY_NAME_CLEAR %s: apart %s: %s" % [on, ap[0], ap[1]])
+		for m in [kn, fl]:
+			for b in [m.name_view_box(), m.slip_box() if m.says_over() else Rect2()]:
+				if (b as Rect2).has_area():
+					area = b if not area.has_area() else area.merge(b)
+		shots.append(M.get_viewport().get_texture().get_image())
+	Mon.KEY_NAME_CLEAR = was
+	var img0: Image = shots[0]
+	var cut := Rect2i(area.grow(40.0)).intersection(Rect2i(Vector2i.ZERO, img0.get_size()))
+	var parts := []
+	for im in shots:
+		var part: Image = (im as Image).get_region(cut)
+		part.resize(part.get_width() * 2, part.get_height() * 2, Image.INTERPOLATE_NEAREST)
+		part.convert(Image.FORMAT_RGBA8)
+		parts.append(part)
+	var lab_h := 60
+	var w: int = parts[0].get_width() + 32
+	var out := Image.create(w, lab_h * 2 + parts[0].get_height() * 2 + 40, false, Image.FORMAT_RGBA8)
+	out.fill(Color(1, 1, 1))
+	var y := 0
+	for k in 2:
+		var t: Image = await _label(["AS IT IS", "MENDED"][k], w, lab_h)
+		out.blit_rect(t, Rect2i(Vector2i.ZERO, t.get_size()), Vector2i(0, y))
+		y += lab_h
+		out.blit_rect(parts[k], Rect2i(Vector2i.ZERO, parts[k].get_size()), Vector2i(16, y))
+		y += parts[k].get_height() + 24
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	out.save_png(out_dir + "/before_after.png")
+	print("KEYGATE the name pair written: %s/before_after.png, cut %s of the screen" % [out_dir, cut])
+
+
+## A plain label, black on white, in Godot's own default font, drawn in a small viewport of its own.
+func _label(s: String, w: int, hgt: int) -> Image:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(w, hgt)
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var bg := ColorRect.new()
+	bg.color = Color(1, 1, 1)
+	bg.size = Vector2(w, hgt)
+	vp.add_child(bg)
+	var l := Label.new()
+	l.text = s
+	l.position = Vector2(16, 6)
+	l.add_theme_color_override("font_color", Color(0, 0, 0))
+	l.add_theme_font_size_override("font_size", 40)
+	vp.add_child(l)
+	M.add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img: Image = vp.get_texture().get_image()
+	vp.queue_free()
+	img.convert(Image.FORMAT_RGBA8)
+	return img

@@ -2815,6 +2815,12 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 ## edge's colour under the see-through fill), and its label was written in that same colour, so "CHANGE TO BEAM" could not be read.
 ## With the switch on, the label in INK on it. ON at his yes of 19 Dec 2026 (`--changereads=0` for a run gives the old label; main.gd).
 static var CHANGE_READS := true
+## THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE (the launch audit, 20 Dec 2026): on the wordsmith's shelf with a word picked,
+## during the first meld's step 2, its line "PRESS MELD AT THE TOP." and the dark band under it (_ws_side) lay over the BUY button's
+## foot. With the switch on, the button (and "YOU HAVE n" and the word's page above it, which follow it) sits over the band while
+## the line shows. BEHIND ITS SWITCH, OFF till his yes to its picture (`--buyclear=1` for a run; main.gd;
+## docs/audit/2026-12-20/buy-clear/before_after.png, check_buy_clear.gd).
+static var BUY_CLEAR_OF_LESSON := false
 func _button(r: Rect2, label: String, action: String, arg, color: Color) -> void:
 	_gbox(r, Color(color, 0.18), color)
 	_text(r.position + Vector2(6, r.size.y - 6), label, 10, INK if CHANGE_READS else color)
@@ -4136,6 +4142,9 @@ func _ws_trade(blink: bool, x0: float, w: float) -> void:
 		var o := _ws_offer(ws_pick)
 		var bwid := _width(o["label"], NORMAL) + 32.0
 		var br := Rect2(x0 + w - bwid, _vh() - 52.0, bwid, 30.0)
+		# (BUY_CLEAR_OF_LESSON: while the first meld's line is at the foot (_ws_side, step 2), the button over its band)
+		if BUY_CLEAR_OF_LESSON and _fm.get("step", 0) == 2 and loot.meld == "open":
+			br.position.y = _vh() - 30.0 - 6.0 - br.size.y
 		var poor: bool = loot.gold < int(o["cost"])
 		_ws_page(_ws_cell_word(ws_pick), x0, page_y, w, br.position.y - 6.0)
 		if poor:
