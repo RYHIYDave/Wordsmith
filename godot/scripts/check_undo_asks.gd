@@ -4,8 +4,9 @@
 ## foot (card_town.png); UNDO tapped: ARE YOU SURE? with the price (sure.png); KEEP: nothing undone, the gold the same; UNDO again
 ## and the message's UNDO: undone, the gold less by the price, the point back. BEAM taken again, gold short: the message's UNDO greyed
 ## (sure_gold_short.png), a tap on it undoes nothing; KEEP. On floor 1: the card's UNDO greyed (card_dungeon.png), a tap opens no
-## message and undoes nothing, the page saying "Undo talents in town."; the switch OFF there: the card as today. Then
-## for_owner.png: the four cut to the card or the message at the game's 2x, stacked, each under its label.
+## message and undoes nothing, the page's red note saying "Talents can only be undone in town." (card_dungeon_tapped.png, the
+## screen as the note stands); the switch OFF there: the card as today. Then for_owner.png: the five cut to the card, the note
+## or the message at the game's 2x, stacked, each under its label.
 ## Lines UNDOASKS ...; the last UNDOASKS DONE: n, m WRONG.
 extends "res://scripts/check_beam_learn.gd"
 
@@ -136,7 +137,7 @@ func run(main, hero, d: String) -> void:
 	var s0 := _spent()
 	await _tap((_btn("tal_ask")[0] as Rect2).get_center())
 	await _frames(3)
-	_ok(I._tal.ask == "beam" and I._tal.ask_said == "Undoing BEAM costs %d gold." % price and _ask_btn("tal_undo") != null and _ask_btn("tal_keep") != null,
+	_ok(I._tal.ask == "beam" and I._tal.ask_said == "%d gold" % price and _ask_btn("tal_undo") != null and _ask_btn("tal_keep") != null,
 		"UNDO tapped: the message up for '%s', its line '%s'" % [I._tal.ask, I._tal.ask_said])
 	await _shot("sure.png", _ask_r(), "TAPPED IN TOWN")
 	# (while it is up, a tap on the tabs does nothing but close it)
@@ -164,7 +165,7 @@ func run(main, hero, d: String) -> void:
 	await _frames(3)
 	await _tap((_btn("tal_ask")[0] as Rect2).get_center())
 	await _frames(3)
-	_ok(I._tal.ask == "beam" and I._tal.ask_said == "Undoing BEAM costs %d gold. You have 120." % price and _ask_btn("tal_undo") == null and I._tal.ask_grey.has_area(),
+	_ok(I._tal.ask == "beam" and I._tal.ask_said == "%d gold. You have 120." % price and _ask_btn("tal_undo") == null and I._tal.ask_grey.has_area(),
 		"gold 120: the message's line '%s'; its UNDO greyed %s" % [I._tal.ask_said, _ask_btn("tal_undo") == null])
 	await _shot("sure_gold_short.png", _ask_r(), "TOO LITTLE GOLD")
 	await _tap(I._tal.ask_grey.get_center())
@@ -194,7 +195,15 @@ func run(main, hero, d: String) -> void:
 	I._note = ""
 	await _tap((_btn("tal_undo_town")[0] as Rect2).get_center())
 	await _frames(3)
-	_ok(I._tal.ask == "" and h.talents.has("beam") and L.gold == g1 and I._note == "Undo talents in town.", "the greyed UNDO tapped: no message %s, BEAM kept %s, the page says '%s'" % [I._tal.ask == "", h.talents.has("beam"), I._note])
+	# (the red note as the page draws it: inventory.gd, the note's box, panel pixels, in the page's half)
+	var W: float = I._hw()
+	var nw: float = minf(W - 8.0, I._width(I._note, I.NORMAL) + 16.0)
+	var nr := Rect2(floorf((W - nw) / 2.0), I._strip_y - 16.0 * I.K, nw, 11.0 * I.K)
+	print("UNDOASKS the red note '%s' at %s (panel pixels; the page's half %.0f wide, the screen %.0f high), still up %s" % [I._note, nr, W, I._vh(), I._note_t > 0.0])
+	var around := Rect2(Vector2(maxf(0.0, nr.position.x - 40.0), maxf(0.0, nr.position.y - 60.0)), Vector2.ZERO)
+	around.end = Vector2(minf(W - 1.0, nr.end.x + 40.0), minf(I._vh() - 1.0, nr.end.y + 40.0))
+	await _shot("card_dungeon_tapped.png", around, "TAPPED IN A DUNGEON")
+	_ok(I._tal.ask == "" and h.talents.has("beam") and L.gold == g1 and I._note == "Talents can only be undone in town." and I._note_t > 0.0, "the greyed UNDO tapped: no message %s, BEAM kept %s, the page says '%s'" % [I._tal.ask == "", h.talents.has("beam"), I._note])
 	TP.UNDO_ASKS = false
 	await _frames(3)
 	_ok(I._tal.foot == "TAKEN UNDONE IN TOWN ONLY" and _btn("tal_undo_town") == null and _btn("tal_ask") == null, "OFF, on floor 1: the card's foot '%s', as today" % I._tal.foot)
@@ -208,14 +217,14 @@ func run(main, hero, d: String) -> void:
 	var out := Image.create(w, hh, false, Image.FORMAT_RGBA8)
 	out.fill(Color(1, 1, 1))
 	var y := 0
-	for c in [cuts[0], cuts[3], cuts[1], cuts[2]]:
+	for c in [cuts[0], cuts[3], cuts[4], cuts[1], cuts[2]]:
 		var lab: Image = await _label(str(c[0]), w, lab_h)
 		out.blit_rect(lab, Rect2i(Vector2i.ZERO, lab.get_size()), Vector2i(0, y))
 		y += lab_h
 		out.blit_rect(c[1], Rect2i(Vector2i.ZERO, (c[1] as Image).get_size()), Vector2i(16, y))
 		y += (c[1] as Image).get_height() + 24
 	out.save_png(dir + "/for_owner.png")
-	_ok(cuts.size() == 4 and FileAccess.file_exists(dir + "/for_owner.png"), "for_owner.png: %d cuts, %d by %d" % [cuts.size(), w, hh])
+	_ok(cuts.size() == 5 and FileAccess.file_exists(dir + "/for_owner.png"), "for_owner.png: %d cuts, %d by %d" % [cuts.size(), w, hh])
 	print("UNDOASKS DONE: %d, %d WRONG" % [n, wrong])
 
 

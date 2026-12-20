@@ -891,7 +891,9 @@ func _tal_press(action: String, arg) -> void:
 			# (UNDO_ASKS, in town: ARE YOU SURE? comes up: talents_page.gd draw_ask)
 			_tal.ask = str(arg)
 		"tal_undo_town":
-			_say("Undo talents in town.")
+			# (the owner's word of 20 Dec 2026: “And if you tap in the dungeon you get a red message saying something about only being
+			# able to refund talents in town”: the page's own red note)
+			_say("Talents can only be undone in town.")
 		"tal_keep":
 			_tal.ask = ""
 		"tal_ask_box":
