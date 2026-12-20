@@ -224,8 +224,15 @@ func _ways_in(boss) -> Array:
 					break
 			if ok:
 				all.append({"from": p, "to": boss.world})
-				if all.size() >= 8:
-					return all
+	# (`--bossfrom=above` or `below`: the spots on that side of him on the screen first, so that he is met from there)
+	var want: String = M._arg("bossfrom")
+	if want == "above" or want == "below":
+		var sy: float = Iso.to_screen(boss.world.x, boss.world.y).y
+		var on_side := func(q: Dictionary) -> bool:
+			var y: float = Iso.to_screen(q["from"].x, q["from"].y).y
+			return y < sy if want == "above" else y > sy
+		all = all.filter(on_side) + all.filter(func(q: Dictionary) -> bool: return not on_side.call(q))
+	all = all.slice(0, 8)
 	all.append({"from": M._free_near(boss.world + boss.face * 14.0), "to": boss.world})
 	return all
 
@@ -283,7 +290,8 @@ func _pass(kind: String, on: bool) -> void:
 	var life_h: float = h.life
 	var life_b: float = boss.life
 	# (what is seen as it goes: kept in one dictionary, a lambda's own locals being copies)
-	var W := {"said": 1 if boss._said_frame != int(w["said_before"]) else 0, "said_frame": boss._said_frame, "held": false, "bars": false, "card": false, "struck": false}
+	var W := {"said": 1 if boss._said_frame != int(w["said_before"]) else 0, "said_frame": boss._said_frame, "held": false, "bars": false, "card": false, "struck": false,
+		"framed": 0, "out": 0, "worst": ""}
 	var cine_k := Cine._on != null
 	var long: float = M._doors.intro_t
 	print("BOSSINTRO LONG %.3f" % long)
@@ -296,6 +304,34 @@ func _pass(kind: String, on: bool) -> void:
 			if Cine._on != null and is_instance_valid(Cine._on) and not Cine._on._rects.is_empty():
 				W["bars"] = bool(W["bars"]) or (Cine._on._rects[0] as ColorRect).visible
 			W["card"] = bool(W["card"]) or M._hud.card_only
+		# (SAFE FRAMING, boss_cine.gd: once the framing is in, his picture as it is drawn and his line's box inside the band between
+		# the bars, every frame till the fight; the band from where the camera is set, the screen's kick left out)
+		if on and Cine._on != null and is_instance_valid(Cine._on) and float(Cine._on._k) >= 0.95 and t < long - 0.05 and Cine.band.size != Vector2.ZERO:
+			var sp: Sprite2D = boss._sprite
+			if sp != null and sp.visible and sp.texture != null:
+				var sz: Vector2 = (sp.region_rect.size if sp.region_enabled else sp.texture.get_size()) * sp.scale
+				var pic := Rect2(boss.position + sp.position + sp.offset * sp.scale, sz)
+				var lb: Rect2 = Cine.line_box(boss)
+				W["framed"] = int(W["framed"]) + 1
+				var bad := ""
+				var B1: Rect2 = Cine.band.grow(1.0)
+				# (a picture of his taller than the band itself (the Headsman's leap at its top, at zoom 2) cannot be inside it: then
+				# his top is kept in, and it is counted apart, said in the line)
+				var feet_in: bool = str(Cine._on.spec.get("tall", "top")) == "feet"
+				if pic.size.y > Cine.band.size.y - 2.0 * Cine.band_in and (pic.end.y <= B1.end.y if feet_in else pic.position.y >= B1.position.y) and pic.position.x >= B1.position.x and pic.end.x <= B1.end.x:
+					W["tall"] = int(W.get("tall", 0)) + 1
+				elif not B1.encloses(pic):
+					bad = "his picture %s" % pic
+				elif lb.size != Vector2.ZERO and not Cine.band.grow(1.0).encloses(lb):
+					bad = "his line %s" % lb
+				if OS.get_environment("WS_BOSSINTRO_DBG") == "1" and int(W["framed"]) % 10 == 1:
+					var Vv: Vector2 = M.get_viewport().get_visible_rect().size
+					var ct: Vector2 = M.get_viewport().get_canvas_transform().affine_inverse() * (Vv / 2.0)
+					print("BOSSINTRO DBG frame t %.2f pic %s line %s band %s cam centre %s V %s box %s zoom %s k %.2f" % [t, pic, lb, Cine.band, ct, Vv, Cine._on._box, h._cam.zoom, Cine._on._k])
+				if bad != "":
+					W["out"] = int(W["out"]) + 1
+					if W["worst"] == "":
+						W["worst"] = "%.2f s: %s outside the band %s" % [t, bad, Cine.band]
 		# (a blow on him as the entrance goes: "Not yet", his life as it was)
 		if on and not film and not W["struck"] and t >= 1.5:
 			W["struck"] = true
@@ -305,6 +341,7 @@ func _pass(kind: String, on: bool) -> void:
 	if on:
 		_line(cine_k and absf(long - float(Cine.spec_of(kind).get("long", -1.0))) < 0.05, "ON: his entrance began as his fight did (%.2f s till the fight)" % long)
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
+		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
 		_line(not cine_k and absf(long - 3.2) < 0.05 and boss.cine == null, "OFF: today's wait (%.2f s), no entrance" % long)
 	await _secs(0.3, watch)
