@@ -188,7 +188,9 @@ func _rung() -> void:
 				break
 		var was := 0.0
 		if near != null and i < nb - 1:
-			near.world = M._spot_near(at, 1.5, near.world)
+			# (set where the ring's shove has room: 1.5 tiles from the bell, the way out from it clear of walls for the whole shove. Set
+			# anywhere, a wall at its back held it where it stood about one run in three, and the line failed with the game right)
+			near.world = _room_to_knock(at, near, M._spot_near(at, 1.5, near.world))
 			was = near.world.distance_to(at)
 		var ids0: int = B.ids.filter(func(m): return is_instance_valid(m)).size()
 		B.ids = B.ids.filter(func(m): return is_instance_valid(m))
@@ -197,6 +199,8 @@ func _rung() -> void:
 		if i == nb - 1:
 			raised = B.ids.filter(func(m): return is_instance_valid(m) and not m.dead)
 		B.struck(at, 1.0)
+		# (the shove is made as the bell rings (bells.gd ring, melds.gd _slide): measured then, before it can walk back at him)
+		var now_d: float = near.world.distance_to(at) if near != null and is_instance_valid(near) else 0.0
 		await _run(0.2)
 		# (the moment it is won, before he picks anything up: the clapper lying, the line said)
 		if i == nb - 1:
@@ -204,7 +208,7 @@ func _rung() -> void:
 			clap = M.quest1115._things.filter(func(t): return t["what"] == "clapper").size()
 			lying = M.loot._drops.size()
 		if near != null and i < nb - 1 and is_instance_valid(near) and not near.dead:
-			knocked = knocked and near.world.distance_to(at) > was + 0.5
+			knocked = knocked and now_d > was + 0.5
 		if i < nb - 1:
 			var lead = B.ids[ids0] if B.ids.size() > ids0 else null
 			tough_ok = tough_ok and lead != null and str(lead.rarity) == "leader" and absf(lead.max_life - float(B.D["tough"][i][0]["maxLife"])) < 1.0
@@ -251,3 +255,23 @@ func _again_lost() -> void:
 	for i in B.states.size():
 		still = still and (B.states[i] == 2 if i == 0 else B.states[i] == 0)
 	_line(B.phase == "lost" and still and _said("The Hush lifts. The bells fall silent.") != "", "come again, the clock run out: the Hush lifts (%s), the bells not rung silent again (%s); '%s'" % [B.phase, B.states, _said("The Hush lifts")])
+
+
+## A spot 1.5 tiles from the bell whose way out from it is clear for the ring's whole shove (bells.gd U knock), for monster `m`;
+## `fallback` if none is found round it.
+func _room_to_knock(at: Vector2, m, fallback: Vector2) -> Vector2:
+	var U: Dictionary = B.U
+	var push: float = float(U["knock"])
+	var rr: float = minf(m.r, 0.42)
+	for k in 16:
+		var a := TAU * float(k) / 16.0
+		var u := Vector2(cos(a), sin(a))
+		var ok := true
+		var t := 1.5
+		while t <= 1.5 + push + 0.01 and ok:
+			var p: Vector2 = at + u * t
+			ok = M._monsters.clear(p.x, p.y, rr, m.kind == "bat")
+			t += 0.25
+		if ok:
+			return at + u * 1.5
+	return fallback

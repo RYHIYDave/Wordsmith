@@ -263,8 +263,23 @@ func handle(e: Dictionary) -> void:
 		beats.append(b)
 
 
+## THE SAME AT EVERY RATE (the launch audit): a chance a frame drawn, `p` as it is at 60 frames a second (a phone's), made the same
+## count a second at any rate: at 30 frames a second, twice the chance a frame. `_frame_dt`: this frame's time.
+var _frame_dt := 1.0 / 60.0
+func _per60(p: float) -> bool:
+	return randf() < p * 60.0 * _frame_dt
+
+
+## As _per60, for a chance high enough that a slower frame owes more than one: how many this frame (at 60, 0 or 1 by the same draw).
+func _n60(p: float) -> int:
+	var k := p * 60.0 * _frame_dt
+	var whole := floori(k)
+	return whole + (1 if randf() < k - whole else 0)
+
+
 func update(dt: float) -> void:
 	t += dt
+	_frame_dt = dt
 	var h = fx.hero()
 	for b: Dictionary in beats:
 		b["t"] = float(b["t"]) + dt

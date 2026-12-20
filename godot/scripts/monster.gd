@@ -36,6 +36,7 @@
 ##     it carries over an elite's or a boss's head, bobbing: what its death will leave (`_Over`).
 extends Node2D
 
+const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
@@ -968,7 +969,9 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 	match mv["id"]:
 		"swing":
 			# (VAST, on it: a move's swing reaches further too, as its one blow does: TO_LOOK_AT 27, his go-ahead of 22 Nov 2026)
-			_blow(hero, dist, _far(), mv["dmg"])
+			# (FORCE: the red troll redrawn's swing answered by the game: held, kicked, the hero knocked along it: brute2.gd landed)
+			if _blow(hero, dist, _far(), mv["dmg"]) and _Brute2F.forceful(self):
+				_Brute2F.landed(self, hero, "swing", hero.world - world)
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= _far() + 0.45 + HERO_R, mv["dmg"])
 		"bash":
 			# (the Boneward's shield, while its spear is gone, shoves the hero back too)
@@ -1334,6 +1337,9 @@ func _run_charge(dt: float, hero) -> void:
 		hero.knock(Vector2(-f.y, f.x) * side, P["knock"])
 		hero.shake()
 		mgr.sfx.play("slam")
+		# (FORCE: the red troll redrawn's charge bowls the hero back further, held and kicked: brute2.gd landed)
+		if _Brute2F.forceful(self):
+			_Brute2F.landed(self, hero, "charge", Vector2(-f.y, f.x) * side + f)
 	# (the green troll's run ends at its own end, as its round comes to a frame his stop can take him from; then his stop
 	# carries him on: action_f3.ts rushMayEnd, game.ts endCharge)
 	var run: float = _charge.get("run", len)

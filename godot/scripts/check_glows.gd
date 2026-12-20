@@ -2667,12 +2667,17 @@ func endless(main, hero, dir: String) -> void:
 	M.next_endless()
 	await M._wait(2.5)
 	var f2: int = M.endless_floor
-	_line(M.endless == 2 and f2 != f1 and M.place == "floor%d" % f2 and M.in_endless and absf(M.endless_tough() - 1.1) < 0.001 and M._hud.floor_card.get("level", "") == "Endless 2" and _said("Endless 1 cleared") != "", "the way on: Endless 2, floor %d (not %d), 10%% harder (x%.2f); said '%s'" % [f2, f1, M.endless_tough(), _said("Endless 1 cleared")])
+	# (DELVE DEEPER, on since it was made (main.gd DELVE): how hard a level is goes by his depth, not the level, a third more on each
+	# depth before; at depth 1 the second level is as hard as the first. Off, each level 10% harder than the one before)
+	var tough2: float = pow(float(M.DELVE["tough"]), maxi(1, M.delve) - 1) if M.delve_on() else 1.1
+	_line(M.endless == 2 and f2 != f1 and M.place == "floor%d" % f2 and M.in_endless and absf(M.endless_tough() - tough2) < 0.001 and M._hud.floor_card.get("level", "") == "Endless 2" and _said("Endless 1 cleared") != "", "the way on: Endless 2, floor %d (not %d), as hard as %s (x%.2f, wanted x%.2f); said '%s'" % [f2, f1, "its depth, %d" % M.delve if M.delve_on() else "10% more", M.endless_tough(), tough2, _said("Endless 1 cleared")])
 	# FLOOR 5 AS AN ENDLESS LEVEL: its temple open, no key-bearers
 	M.endless_floor = 5
 	M.go_to("town", "start")
 	await M._wait(2.0)
-	_line(not M.in_endless and M.place == "town" and M.loot.power() == 22, "home: on no endless level (finds in town as deep as %d)" % M.loot.power())
+	# (DELVE DEEPER: his finds as deep as his depth makes them, each depth as three levels deeper (main.gd endless_power), not the level)
+	var power_home: int = M.last_built() + 1 + int(M.DELVE["power"]) * (maxi(1, M.delve) - 1) if M.delve_on() else M.last_built() + 2
+	_line(not M.in_endless and M.place == "town" and M.loot.power() == power_home, "home: on no endless level (finds in town as deep as %d, wanted %d)" % [M.loot.power(), power_home])
 	var run: Dictionary = Save.run_of(M)
 	_line(int(run.get("endless", 0)) == 2 and int(run.get("endlessFloor", 0)) == 5 and int(run.get("seed", 0)) == M.run_seed, "the save holds Endless %s on floor %s" % [run.get("endless"), run.get("endlessFloor")])
 	M.go_endless()
@@ -3654,3 +3659,103 @@ func talpage(main, hero, dir: String) -> void:
 	await M._wait(0.5)
 	await M._snap(dir + "/talpage_hammer_closed.png")
 	print("TALPAGE done")
+
+
+## THE PICTURES AUDIT'S BIG PICTURES (fix/audit-pictures; `--only=bigpics --shots=<dir>`): a phone whose graphics take at most
+## 4096 dots a side shows nothing of a picture bigger. On each floor (WS_BIG_FLOORS="1 2 camp rim endless": only those; else 1 to 20), once he has
+## walked its rooms, every picture the game holds then, loaded or made as it runs (the look's sheets and blocks and made pictures,
+## the moves' films, the figures', the hero's, the stairwell's film, every node's own and its shader's, every off-screen surface),
+## and the screen itself: those over 4096 on a side listed, with where they were found. <dir>/bigpics.txt.
+func bigpics(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	h.unhurt = true
+	var out: Array = []
+	var scan := func(label: String) -> void:
+		var found := {}
+		var seen := {}
+		var all := [0]
+		var add := func(key: String, t) -> void:
+			if not (t is Texture2D) or seen.has(t.get_rid()):
+				return
+			seen[t.get_rid()] = true
+			all[0] += 1
+			var tx := t as Texture2D
+			if maxi(tx.get_width(), tx.get_height()) > 4096:
+				found["%s %s %dx%d" % [key, tx.resource_path, tx.get_width(), tx.get_height()]] = true
+		if M._monsters != null:
+			for nm in M._monsters._figures:
+				for t in M._monsters._figures[nm].sheets:
+					add.call("figure " + str(nm), t)
+		if M.look != null:
+			add.call("look sheet", M.look._sheet)
+			for t in M.look._sheets:
+				add.call("look sheets", t)
+			for b in M.look._blocks:
+				add.call("look blocks", b.get("tex"))
+			for key in M.look._pics:
+				var v = M.look._pics[key]
+				add.call("look made " + str(key), v.get("tex") if v is Dictionary else v)
+		for t in preload("res://scripts/perils.gd")._fx_sheets:
+			add.call("films (assets/fx)", t)
+		if M.get("_stairs") != null:
+			add.call("stairwell film", M._stairs.get("_film_sheet"))
+		for key in h.arts:
+			var ha = h.arts[key]
+			if ha != null:
+				for t in ha.sheets:
+					add.call("hero " + str(key), t)
+				for q in ha._ptex:
+					add.call("hero packs " + str(key), ha._ptex[q])
+		var vps := 0
+		var stack: Array = [M.get_tree().root]
+		while not stack.is_empty():
+			var node: Node = stack.pop_back()
+			stack.append_array(node.get_children())
+			if node is Viewport:
+				vps += 1
+				var vs: Vector2i = (node as Viewport).get_visible_rect().size
+				if maxi(vs.x, vs.y) > 4096:
+					found["viewport %s %dx%d" % [node.get_path(), vs.x, vs.y]] = true
+			for p in node.get_property_list():
+				if int(p["type"]) != TYPE_OBJECT:
+					continue
+				var v = node.get(p["name"])
+				if v is Texture2D:
+					add.call("%s.%s" % [node.get_path(), p["name"]], v)
+				elif v is ShaderMaterial and (v as ShaderMaterial).shader != null:
+					for u in (v as ShaderMaterial).shader.get_shader_uniform_list():
+						add.call("%s shader %s" % [node.get_path(), u["name"]], (v as ShaderMaterial).get_shader_parameter(u["name"]))
+		var line := "%-14s %d pictures and %d viewports looked at, %d over 4096 a side" % [label, all[0], vps, found.size()]
+		print("BIGPICS ", line)
+		out.append(line)
+		for k in found:
+			print("BIGPICS   ", k)
+			out.append("    " + str(k))
+	await M._wait(1.0)
+	scan.call("town")
+	var floors: Array = Array(OS.get_environment("WS_BIG_FLOORS").split(" ", false)).map(func(x): return int(x)) if OS.has_environment("WS_BIG_FLOORS") else range(1, 21)
+	# (WS_BIG_FLOORS may name places too: camp, rim (the Shaft's Rim, endless opened), endless (the endless level reached))
+	floors = Array(OS.get_environment("WS_BIG_FLOORS").split(" ", false)).map(func(x): return int(x) if x.is_valid_int() else x) if OS.has_environment("WS_BIG_FLOORS") else floors
+	for k in floors:
+		if str(k) == "camp":
+			M.go_to("camp", "start")
+		elif str(k) == "rim":
+			M.open_endless(20)
+			M.go_to("rim", "start")
+		elif str(k) == "endless":
+			M.open_endless(20)
+			M.go_endless()
+		else:
+			M.go_to("floor%d" % k, "start")
+		await M._wait(3.0)
+		var rooms: Array = M.map.rooms if M.map != null else []
+		for r in rooms:
+			h.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
+			await M._wait(0.4)
+		await M._wait(1.0)
+		scan.call(("floor %d" % k) if k is int else "%s (%s)" % [k, M.place])
+	var f := FileAccess.open(dir + "/bigpics.txt", FileAccess.WRITE)
+	f.store_string("\n".join(out) + "\n")
+	f.close()
+	h.unhurt = false

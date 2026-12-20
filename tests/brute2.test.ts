@@ -4,9 +4,9 @@
 // It doesn’t work”), his feet never sliding on the floor; his four sides each truly painted.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARM_FORE, ARM_UP, GRIP_ANGLE, WRIST_COCK, WRIST_SNAP, clubInto, foreOf, gripOf, jointsOf, trunkOf } from '../src/art/brute2_sculpt';
+import { ARM_FORE, ARM_UP, GRIP_ANGLE, WRIST_COCK, WRIST_SNAP, clubInto, foreOf, gripOf, jointsOf, kiltTongues, trunkOf } from '../src/art/brute2_sculpt';
 import type { BrPose } from '../src/art/brute2_sculpt';
-import { BR_CLIPS, CH_CLIPS, poseAt } from '../src/art/brute2_moves';
+import { BR_CLIPS, CH_CLIPS, GD_CLIPS, poseAt } from '../src/art/brute2_moves';
 import type { BrClip } from '../src/art/brute2_moves';
 import { cross, norm, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
@@ -16,6 +16,8 @@ const len = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
 // (his clips, and the brutes' leader's)
 const CLIPS: Record<string, BrClip> = { ...BR_CLIPS };
 for (const [k, c] of Object.entries(CH_CLIPS)) CLIPS[`chief ${k}`] = c;
+// (and the red troll's: art/brute2_moves.ts GD_CLIPS)
+for (const [k, c] of Object.entries(GD_CLIPS)) CLIPS[`guard ${k}`] = c;
 const frames = (name: string): { i: number; q: BrPose }[] => {
   const c = CLIPS[name];
   return Array.from({ length: c.frames }, (_, i) => ({ i, q: poseAt(c, i / c.fps) }));
@@ -97,6 +99,40 @@ for (const name of Object.keys(CLIPS)) {
         }
       }
       prev = q;
+    }
+  });
+  test(`brute2 ${name}: the mended loin-hide never through his legs (every tongue clear of each thigh and shin)`, () => {
+    for (const { i, q } of frames(name)) {
+      const into = kiltTongues(q).into;
+      assert.ok(into <= 0.05, `${name} ${i}: a tongue of the hide ${into.toFixed(2)} into a leg`);
+    }
+  });
+  // (the dispatcher's look at 0db5fea1: no tongue pops in or out, jumps, or changes length sharply from one frame to the next)
+  test(`brute2 ${name}: the mended hide's tongues never pop in or out or jump from frame to frame`, () => {
+    let prev: Map<number, number> | null = null;
+    for (const { i, q } of frames(name)) {
+      const now = new Map(kiltTongues(q).tongues.map((g) => [g.k, g.long] as [number, number]));
+      if (prev) for (const k of new Set([...prev.keys(), ...now.keys()])) {
+        const a = prev.get(k);
+        const b = now.get(k);
+        assert.ok(a !== undefined && b !== undefined, `${name} ${i}: tongue ${k} ${a === undefined ? 'popped in' : 'popped out'}`);
+        assert.ok(Math.abs(a - b) <= 2.5, `${name} ${i}: tongue ${k} hangs ${a.toFixed(1)} then ${b.toFixed(1)}`);
+      }
+      prev = now;
+    }
+  });
+  // (the dispatcher's look of 18 Dec 2026 from behind: the tongues only at one hip, the rump bare. A hide round his waist goes all
+  // the way round: at stand and walk, tongues hang right across his rump from hip to hip, as many as across his front, on him)
+  if (/(^|\s)(idle|walk)$/.test(name)) test(`brute2 ${name}: the mended hide hangs right across his rump, hip to hip`, () => {
+    for (const { i, q } of frames(name)) {
+      const t = kiltTongues(q).tongues;
+      // (the twelve round him: 3 to 8 behind him, the rest before)
+      const back = t.filter((g) => g.k >= 3 && g.k <= 8);
+      const front = t.filter((g) => g.k < 3 || g.k > 8);
+      assert.ok(back.length >= 5 && back.length >= front.length - 1, `${name} ${i}: ${back.length} tongues behind, ${front.length} before`);
+      const ys = back.map((g) => g.top[1]);
+      assert.ok(Math.min(...ys) < -8 && Math.max(...ys) > 8, `${name} ${i}: behind only from ${Math.min(...ys).toFixed(1)} to ${Math.max(...ys).toFixed(1)} across`);
+      for (const g of back) assert.ok(g.long >= 8, `${name} ${i}: tongue ${g.k} behind only ${g.long.toFixed(1)} long`);
     }
   });
 }

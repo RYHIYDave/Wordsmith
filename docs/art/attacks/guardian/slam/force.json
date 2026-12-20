@@ -1,0 +1,332 @@
+{
+ "move": "the Guardian (the red troll, redrawn), his slam",
+ "class": "BOSS",
+ "made": "redrawn",
+ "view": "facing you, turned right (his painted side 0, yaw 45)",
+ "points": "from the sculpt: tools/guardian_force_points.ts",
+ "H": 49,
+ "struckH": 31,
+ "gameHitFrame": 25,
+ "beats": {
+  "start": 0,
+  "contact": 25,
+  "end": 34
+ },
+ "endsOn": "buried",
+ "weapon": [
+  [
+   -18.67,
+   -36.81
+  ],
+  [
+   -24.84,
+   -30.94
+  ],
+  [
+   -20.73,
+   -29.81
+  ],
+  [
+   -15.55,
+   -24.41
+  ],
+  [
+   -13.59,
+   -33.27
+  ],
+  [
+   -11.92,
+   -40.95
+  ],
+  [
+   -13.2,
+   -55.65
+  ],
+  [
+   -16.37,
+   -64.26
+  ],
+  [
+   -17.99,
+   -68.75
+  ],
+  [
+   -19.75,
+   -73.67
+  ],
+  [
+   -21.08,
+   -76.6
+  ],
+  [
+   -21.92,
+   -77.45
+  ],
+  [
+   -22.12,
+   -78.21
+  ],
+  [
+   -21.48,
+   -78.6
+  ],
+  [
+   -22.23,
+   -77.93
+  ],
+  [
+   -21.47,
+   -78.57
+  ],
+  [
+   -22.06,
+   -78.09
+  ],
+  [
+   -22.02,
+   -77.52
+  ],
+  [
+   -22.76,
+   -76.89
+  ],
+  [
+   -21.63,
+   -77.47
+  ],
+  [
+   -22.07,
+   -77.89
+  ],
+  [
+   -21.98,
+   -78.09
+  ],
+  [
+   -22.39,
+   -78.37
+  ],
+  [
+   -22.72,
+   -78.23
+  ],
+  [
+   13.9,
+   -57.73
+  ],
+  [
+   30.44,
+   12.77
+  ],
+  [
+   30.12,
+   13.68
+  ],
+  [
+   29.94,
+   13.78
+  ],
+  [
+   29.92,
+   13.91
+  ],
+  [
+   29.89,
+   14.04
+  ],
+  [
+   29.81,
+   13.72
+  ],
+  [
+   15.42,
+   0.05
+  ],
+  [
+   -6.29,
+   -10.82
+  ],
+  [
+   -22.66,
+   -27.45
+  ],
+  [
+   -18.67,
+   -36.81
+  ]
+ ],
+ "chest": [
+  [
+   1.87,
+   -25.35
+  ],
+  [
+   1.87,
+   -25.35
+  ],
+  [
+   1.4,
+   -25.65
+  ],
+  [
+   0.96,
+   -25.94
+  ],
+  [
+   0.79,
+   -26.09
+  ],
+  [
+   0.61,
+   -26.24
+  ],
+  [
+   -0.33,
+   -28.09
+  ],
+  [
+   -1.16,
+   -29.48
+  ],
+  [
+   -1.73,
+   -30.58
+  ],
+  [
+   -2.55,
+   -32.34
+  ],
+  [
+   -3.43,
+   -33.58
+  ],
+  [
+   -4.27,
+   -34.91
+  ],
+  [
+   -4.41,
+   -35.5
+  ],
+  [
+   -4.37,
+   -35.59
+  ],
+  [
+   -4.63,
+   -35.46
+  ],
+  [
+   -3.91,
+   -35.38
+  ],
+  [
+   -4.23,
+   -34.89
+  ],
+  [
+   -4.42,
+   -35.11
+  ],
+  [
+   -4.76,
+   -34.67
+  ],
+  [
+   -4.26,
+   -34.86
+  ],
+  [
+   -4.9,
+   -35.15
+  ],
+  [
+   -4.09,
+   -35.41
+  ],
+  [
+   -4.85,
+   -35.13
+  ],
+  [
+   -5.43,
+   -35.01
+  ],
+  [
+   1.11,
+   -25.98
+  ],
+  [
+   5.93,
+   -14.29
+  ],
+  [
+   6.01,
+   -13.85
+  ],
+  [
+   6.02,
+   -13.78
+  ],
+  [
+   6.04,
+   -13.69
+  ],
+  [
+   6.06,
+   -13.59
+  ],
+  [
+   5.91,
+   -13.84
+  ],
+  [
+   5.43,
+   -15.35
+  ],
+  [
+   4.34,
+   -18.25
+  ],
+  [
+   2.81,
+   -22.4
+  ],
+  [
+   1.87,
+   -25.35
+  ]
+ ],
+ "target": [
+  29.46,
+  12.77
+ ],
+ "replaces": {
+  "windupPath": 1.6,
+  "strikePath": 2.05,
+  "strikePeak": 0.86,
+  "bodyRange": 0.34,
+  "followPath": 0,
+  "buried": 4,
+  "holdShort": 0,
+  "afterCalm": 0.34,
+  "smear": 0,
+  "burst": 0,
+  "hold": 0,
+  "kick": 5,
+  "thrownPx": 0
+ },
+ "fx": {
+  "smear": 116.25,
+  "burst": 98.99,
+  "hold": 0.1,
+  "kick": 5,
+  "thrown": 12,
+  "flash": true
+ },
+ "notes": {
+  "H": "H stays 49 for every card of the redrawn Guardian (the main chat's ruling of 19 Dec 2026). It is taken to the top of his standing figure (the hump of his shoulders stands above his skull, which is at 42.5), and it is the HARDER number: every size comes out smaller with 49 than with 42.5, so a card that passes at 49 passes at 42.5.",
+  "fx": "smear on frame 25, burst on frame 32; the game's: godot/scripts/check_guardian2.gd, its log with the switch on (GUARDIAN_REDRAW): 'FORCE slam on the hero: held 0.1 s, kicked 5.0, knocked 12.0 game px, went 12.0'; the code: act1/brute2.gd FORCE \"slam\", landed() (called from perils.gd as the slam's warning lands); the flash: hero.gd hurt_by",
+  "target": "a hero 31 game px tall dead ahead at the club's reach at the hit"
+ }
+}

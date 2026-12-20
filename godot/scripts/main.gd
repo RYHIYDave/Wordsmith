@@ -1364,6 +1364,9 @@ func _ready() -> void:
 	open_rooms_arg = _arg("openrooms") == "1"
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
+	# (THE CANYON WALLS ROUND, floors 6 to 10: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
+	if _arg("canyonwalls") != "":
+		FloorMap.ROUND_ROCK = _arg("canyonwalls") == "1"
 	# (THE CANTOR'S CHOIR, boss_shapes.gd: `--shape_cantor=0/1`, its switch off or on for a run)
 	preload("res://scripts/boss_shapes.gd").read_args(_arg)
 	# (THE QUARRY'S FOREMAN: `--foreman=1` his switch on for a run, act1/foreman.gd FOREMAN; on the carvers' floor, him himself)
@@ -1497,6 +1500,12 @@ func _ready() -> void:
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
 		preload("res://scripts/quest_guard.gd").PIECES_COME = _arg("piecescome") == "1"
+	# (A CALL ON A FLOOR WHOSE FILE LAYS NO PLAIN ONE, off: `--criercalls=1` sets it on for a run: monsters.gd CRIER_CALLS)
+	if _arg("criercalls") != "":
+		preload("res://scripts/monsters.gd").CRIER_CALLS = _arg("criercalls") == "1"
+	# (THE AIM CHANGES AT ONCE, off: `--aimreach=1` sets it on for a run: touch.gd AIM_REACH)
+	if _arg("aimreach") != "":
+		preload("res://scripts/touch.gd").AIM_REACH = _arg("aimreach") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
@@ -1652,7 +1661,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
@@ -2047,7 +2056,10 @@ func _screen_start() -> void:
 	if _arg("phone") != "":
 		var wh := _arg("phone").split("x")
 		if wh.size() == 2:
-			DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
+			# (set on the root window itself: under the checks' X server, with no window manager, a window sized by the display server
+			# alone left the root window believing it was still 960 by 540, and everything sized from it (the splash's pictures,
+			# the stretch, a finger's place on the screen) was worked out for a window that was not there)
+			get_tree().root.size = Vector2i(int(wh[0]), int(wh[1]))
 	_turn()
 	get_tree().root.size_changed.connect(fit_screen)
 	get_tree().process_frame.connect(_watch_window)
@@ -2639,6 +2651,8 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
+		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
+		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
 			visit_seed = _visit_early if _visit_early >= 0 else _visit_seed_for(where)
@@ -4178,7 +4192,13 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 		await _snap(dir + "/w23_the_boss_fallen_his_word.png")
 		if not lying_b.is_empty():
 			h.world = lying_b[0][1]
-		await _wait(1.4)
+		# (BOSS_DEATHS, 3 since his yes: a boss's word is laid round him and held back unseen till his death has played (monster.gd,
+		# loot.gd boss_drops), then stands its moment: so it is his once that is over, not 1.4 s on)
+		var hold_b: float = 0.0
+		for d in loot._drops:
+			if d["kind"] == "word" and d.has("held"):
+				hold_b = maxf(hold_b, -float(d["age"]))
+		await _wait(hold_b + 1.4)
 		_wu(boss.dead and not bw.is_empty() and lying_b.size() == bw.size() and lying_b[0][0] == bw[0] and int(loot.words.get(bw[0], 0)) == had_b + 1, "%s (he carries %s) struck dead: lying %s; taken, %s x%d" % [boss.title, bw, lying_b, bw[0] if not bw.is_empty() else "-", int(loot.words.get(bw[0], 0)) if not bw.is_empty() else 0])
 
 	# --- floor 3's furnace: the Stoker's gear, the crank, the furnace out; the quest told
@@ -4222,14 +4242,22 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 				m.hurt(1e9)
 		h.world = _free_near(mid + away * 2.5)
 		await _wait(0.7)
-		await _snap(dir + "/w25_a_sealed_door_wants_flame.png")
-		_wu(wd.get("word", "") == "fire" and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. It wants FLAME.", "floor 3's sealed door (its word '%s'): %s" % [wd.get("word", ""), _wu_said("A sealed door.")])
-		_doors.unseal({"front": ["power"], "behind": ["poison", null]}, mid, 0.9)
+		await _snap(dir + "/w25_a_sealed_door_wants_its_word.png")
+		# (its word is the floor's own, rolled from the words of its depth as it is laid (traps.ts sealed: rng.pick(wordsAt)): FLAME on
+		# the floor 3 of before, FROST on floor 3 opened up (assets/floor3v4, OPEN_ROOMS), and a floor laid new on each visit
+		# (new_floor.gd) its own. Held to one of floors 1 to 5's words and to its name said in full)
+		var sw: String = str(wd.get("word", ""))
+		var sw_name: String = _doors._word_name(sw).to_upper()
+		_wu(sw in ["power", "poison", "frost", "fire", "lightning", "swift"] and wd.get("told", false) and _wu_said("A sealed door.") == "A sealed door. It wants %s." % sw_name, "floor 3's sealed door (its word '%s', on %s): %s" % [sw, files_of(place), _wu_said("A sealed door.")])
+		# (a hit carrying two words, neither its own: sealed still; one carrying another in front and its own behind: open)
+		var others: Array = ["power", "poison", "lightning", "fire", "frost"].filter(func(x): return x != sw)
+		_doors.unseal({"front": [others[0]], "behind": [others[1], null]}, mid, 0.9)
 		var still := int(wd["want"])
-		_doors.unseal({"front": ["lightning", null], "behind": ["fire"]}, mid, 0.9)
+		_doors.unseal({"front": [others[2], null], "behind": [sw]}, mid, 0.9)
 		await _wait(0.6)
-		await _snap(dir + "/w26_the_flame_seal_breaks.png")
-		_wu(still == 0 and int(wd["want"]) == 1 and map.walk[int(wd["way"][0])] == 1 and map.shut[int(wd["way"][0])] == 0 and _wu_said("The FLAME seal") == "The FLAME seal breaks.", "a hit carrying POWER and VENOM: sealed still (want %d); one carrying LIGHTNING in front and FLAME behind: want %d walk %d shut %d; %s" % [still, int(wd["want"]), map.walk[int(wd["way"][0])], map.shut[int(wd["way"][0])], _wu_said("The FLAME seal")])
+		await _snap(dir + "/w26_the_seal_breaks.png")
+		var broke: String = "The %s seal breaks." % sw_name
+		_wu(still == 0 and int(wd["want"]) == 1 and map.walk[int(wd["way"][0])] == 1 and map.shut[int(wd["way"][0])] == 0 and _wu_said("The %s seal" % sw_name) == broke, "a hit carrying %s and %s: sealed still (want %d); one carrying %s in front and %s behind: want %d walk %d shut %d; %s" % [others[0].to_upper(), others[1].to_upper(), still, others[2].to_upper(), sw_name, int(wd["want"]), map.walk[int(wd["way"][0])], map.shut[int(wd["way"][0])], _wu_said("The %s seal" % sw_name)])
 	else:
 		_wu(false, "floor 3 has no sealed door")
 
@@ -4287,32 +4315,38 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	await _wait(0.4)
 	var give_prompt: Array = town.prompt.duplicate()
 	var held_before: int = loot.spare()
+	# (how many of the armourer's word and of POWER he holds already: floor 3's carriers and its boss leave words of their own roll,
+	# the reward word or POWER among them now and then, so each count is held to what he had, one more or one less)
+	var rw_had: int = int(loot.words.get(rw, 0))
 	town._do(town.prompt[1])
 	await _wait(0.4)
 	await _snap(dir + "/w27_heavy_given.png")
-	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and give_prompt == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(rw, 0)) == 1 and loot.spare() == held_before + 1 and _quest_said(loot.quest_text["reward"]) and loot.toast.get("word", "") == rw, "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get(rw, 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
+	_wu(line.get("text", "") == "Speak to the ARMOURER." and line.get("sub", "") == "" and give_prompt == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(rw, 0)) == rw_had + 1 and loot.spare() == held_before + 1 and _quest_said(loot.quest_text["reward"]) and loot.toast.get("word", "") == rw, "in town the line at the top '%s' / '%s'; his prompt %s; used: the quest '%s', HEAVY x%d, WORD FOUND %s; he says: %s" % [line.get("text", ""), line.get("sub", ""), give_prompt, loot.furnace, int(loot.words.get(rw, 0)), str(_hud._data["words"].get(loot.toast.get("word", ""), {}).get("name", "-")).to_upper(), _wu_said("The armourer: \"The forge")])
 	await _wait(0.2)
 	var after_prompt: Array = town.prompt.duplicate()
 	var again: bool = loot.armourer_hand_in()
 	town._do(town.prompt[1])
 	await _wait(0.3)
 	await _snap(dir + "/w28_his_shelves_again.png")
-	_wu(after_prompt == ["E: Armourer", "armourer"] and not again and _inv.visible and _inv.shop == "armourer" and int(loot.words.get(rw, 0)) == 1, "rewarded, his prompt is %s; asked again he has nothing (%s); used, his shelves open (%s, '%s'); %s x%d" % [after_prompt, again, _inv.visible, _inv.shop, rw.to_upper(), int(loot.words.get(rw, 0))])
+	_wu(after_prompt == ["E: Armourer", "armourer"] and not again and _inv.visible and _inv.shop == "armourer" and int(loot.words.get(rw, 0)) == rw_had + 1, "rewarded, his prompt is %s; asked again he has nothing (%s); used, his shelves open (%s, '%s'); %s x%d" % [after_prompt, again, _inv.visible, _inv.shop, rw.to_upper(), int(loot.words.get(rw, 0))])
 	_inv.toggle()
 	# (HEAVY set where POWER was: POWER goes back to his words)
 	_inv.open_on(0)
+	var power_had: int = int(loot.words.get("power", 0))
 	_inv._press("word", rw)
 	_inv._press("slot", [0, "front", 0])
 	await _wait(1.4)
 	await _snap(dir + "/w29_heavy_strike.png")
-	_wu(names.call()[0] == "%s Strike of Venom" % rw_front and int(loot.words.get(rw, 0)) == 0 and int(loot.words["power"]) == 2, "HEAVY set in front of Strike where POWER was: '%s'; POWER back among his words x%d; its lines: %s" % [names.call()[0], int(loot.words["power"]), L.r(0)["lines"]])
+	_wu(names.call()[0] == "%s Strike of Venom" % rw_front and int(loot.words.get(rw, 0)) == rw_had and int(loot.words["power"]) == power_had + 1, "HEAVY set in front of Strike where POWER was: '%s'; POWER back among his words x%d; its lines: %s" % [names.call()[0], int(loot.words["power"]), L.r(0)["lines"]])
 
 	# --- at the second in front's level (15; 20 with words.gd SLOTS_LATER on; not come to on floors 1 to 5; set here to show the
 	# rule): a second slot in front, one damage word a side
 	var second_front: int = int(Words.slot_opens()["front"][1])
 	loot.level = second_front
 	loot.derive()
-	loot.words["frost"] = int(loot.words.get("frost", 0)) + 1
+	# (FROST given him for this, held to what he had and one more: floor 3's words may have brought him one of his own)
+	var frost_given: int = int(loot.words.get("frost", 0)) + 1
+	loot.words["frost"] = frost_given
 	_inv._press("word", "power")
 	_inv._press("slot", [0, "front", 1])
 	await _wait(1.3)
@@ -4320,7 +4354,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 1])
 	await _wait(0.2)
 	await _snap(dir + "/w30_one_damage_word_per_side.png")
-	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == 1, "level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [second_front, sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
+	_wu(sizes.call(L.front) == [2, 2, 2] and sizes.call(L.behind) == [1, 1, 1] and names.call()[0] == "%s Power Strike of Venom" % rw_front and _inv._note == "One damage word per side" and L.front[1] == ["fire", null] and int(loot.words["frost"]) == frost_given, "level %d: slots in front %s, behind %s; POWER beside HEAVY: '%s'; FROST into the Whirlwind's second slot beside FLAME: it says '%s', the Whirlwind still %s, FROST still held x%d" % [second_front, sizes.call(L.front), sizes.call(L.behind), names.call()[0], _inv._note, L.front[1], int(loot.words["frost"])])
 	_inv.toggle()
 	await _wait(0.3)
 	await _snap(dir + "/w31_two_slots_in_front_at_the_bottom.png")
@@ -4340,6 +4374,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	var swapped: Array = L.front[1].duplicate()
 	var fire_back: int = int(loot.words.get("fire", 0))
 	_inv._note = ""
+	var power_held: int = int(loot.words.get("power", 0))
 	_inv._press("word", "power")
 	_inv._press("slot", [1, "front", 0])
 	var beside: String = _inv._note
@@ -4350,7 +4385,7 @@ func _wordsui_shots(h: Hero, dir: String) -> void:
 	_inv._press("slot", [1, "front", 0])
 	await _wait(1.4)
 	await _snap(dir + "/w31b_into_the_exact_slot.png")
-	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAME", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "One damage word per side" and kept == [null, "lightning"] and power_kept == 1 and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
+	_wu(in_second == [null, "fire"] and in_second_reads == ["[+]", "FLAME", "WHIRLWIND", "[+]"] and swapped == [null, "lightning"] and fire_back == fire_held and beside == "One damage word per side" and kept == [null, "lightning"] and power_kept == power_held and L.front[1] == ["swift", "lightning"] and names.call()[1] == "Swift Lightning Whirlwind" and _wu_reads(1) == ["SWIFT", "LIGHTNING", "WHIRLWIND", "[+]"], "into the exact slot pressed: FLAME taken out of the Whirlwind, its two slots in front empty; FLAME pressed onto the second: %s, at the bottom of the screen %s; LIGHTNING pressed onto it: %s, FLAME back among his words (x%d of %d); POWER pressed onto the first: it says '%s', the Whirlwind still %s, POWER still held x%d; SWIFT, taken from behind the Lunge, pressed onto the first: %s, '%s', at the bottom of the screen %s" % [in_second, in_second_reads, swapped, fire_back, fire_held, beside, kept, power_kept, L.front[1], names.call()[1], _wu_reads(1)])
 	_inv.toggle()
 
 	# --- the fallen wordsmith's satchel for a hero whose ring was lit before he searched one, and who has no word yet (a hero
@@ -5025,6 +5060,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_barrierlook.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (WHAT A FLOOR'S FRAME COSTS, PART BY PART: --only=floorcost, check_floor_cost.gd)
+	if _arg("only") == "floorcost":
+		await preload("res://scripts/check_floor_cost.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FAST_DOORS's proof: every ask of shut_in answered both ways across floors 3, 4, 5 and 16: --only=shutsame, check_floor_cost.gd)
+	if _arg("only") == "shutsame":
+		await preload("res://scripts/check_floor_cost.gd").new().shutsame(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "smooth":
 		await preload("res://scripts/check_glows.gd").new().smooth(self, hero, dir)
 		get_tree().quit()
@@ -5302,6 +5347,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_glows.gd").new().memfloors(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "bigpics":
+		await preload("res://scripts/check_glows.gd").new().bigpics(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "pad":
 		await preload("res://scripts/check_glows.gd").new().pad(self, hero, dir)
 		get_tree().quit()
@@ -5548,6 +5597,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_bannerman.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE RED TROLL REDRAWN, behind act1/brute2.gd GUARDIAN_REDRAW: check_guardian2.gd)
+	if _arg("only") == "guardian2":
+		await load("res://scripts/check_guardian2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
 	if _arg("only") == "brute2":
 		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)
@@ -5711,6 +5765,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 10'S WAY IN TO ITS BOSS: check_f10gate.gd)
 	if _arg("only") == "f10gate":
 		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE CANYON WALLS, RUN ALONG: check_canyon_walls.gd, `--lay=<laying> --starts=<file>`)
+	if _arg("only") == "canyonwalls":
+		await load("res://scripts/check_canyon_walls.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FEN'S WALKWAYS REMADE, floor 10: check_f10walk.gd)
@@ -6010,6 +6069,26 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# 0 or 1)
 	if _arg("only") == "wayopen":
 		await load("res://scripts/check_way_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A BOSS'S CALL THAT MADE NOTHING, a plain one made fresh where none was laid to copy: monsters.gd fresh_plain)
+	# (THE AIM CHANGES AT ONCE, behind its switch: touch.gd AIM_REACH)
+	if _arg("only") == "aimreach":
+		await load("res://scripts/check_aim_reach.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (the melds' bits the same at every rate: fx_m52kit.gd _per60)
+	if _arg("only") == "meldrate":
+		await load("res://scripts/check_meld_rate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PILLARS AND A THIN SHOT: act1/pillars.gd struck)
+	if _arg("only") == "pillarshots":
+		await load("res://scripts/check_pillar_shots.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "plaincall":
+		await load("res://scripts/check_plain_call.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 9'S WAYPOINT, his report of 13 Dec 2026: check_way9.gd, with --wayhomeopen=0 or 1)

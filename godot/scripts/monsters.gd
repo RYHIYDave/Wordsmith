@@ -48,7 +48,13 @@ const FLOW_EVERY := 0.25
 const ARROW_R := 0.2
 const HERO_R := 0.3
 
-var map: FloorMap
+var map: FloorMap:
+	set(v):
+		map = v
+		# (FAST_DOORS: a floor laid, or its map set again: the doors found for the last one thrown away)
+		_shut_of = null
+		_shut_rooms = null
+		_shut_list = []
 var sfx: Sfx
 var hero  # hero.gd
 var stands: Node2D
@@ -336,6 +342,13 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			t.erase("royal")
 			t["carries"] = []
 			_plain[m["kind"]] = t
+			# (the floor's own measure, from a plain one: its life and its blows over its kind's: fresh_plain)
+			if _measure.is_empty() and data["defs"].has(m["kind"]):
+				var D0: Dictionary = data["defs"][m["kind"]]
+				if float(D0.get("life", 0)) > 0.0 and float(D0.get("dmgMin", 0)) > 0.0:
+					_measure = {"life": float(m["maxLife"]) / float(D0["life"]), "dmg": float(m["dmgMin"]) / float(D0["dmgMin"])}
+		if not m["boss"] and not _any.has(m["kind"]):
+			_any[m["kind"]] = m.duplicate(true)
 		var mon := Monster.new()
 		mon.mgr = self
 		mon.setup(m, data["defs"][m["kind"]], _figures[figure])
@@ -938,6 +951,38 @@ func shut_in(m) -> bool:
 		return true
 	if map == null or map.doors.is_empty() or hero == null:
 		return false
+	# (FAST_DOORS: the same doors asked in the same order, each one's room found once for the floor, not for every call; with
+	# SHUT_SAME on, for its check, both ways each time, the switch's own answered and any difference counted)
+	if shut_same:
+		var fast := _shut_fast(m)
+		var slow := _shut_slow(m)
+		shut_same_calls += 1
+		if fast != slow:
+			shut_same_diff += 1
+		if slow:
+			shut_same_yes += 1
+		return fast if fast_doors() else slow
+	return _shut_fast(m) if fast_doors() else _shut_slow(m)
+
+
+## (SHUT_SAME, for --only=shutsame: every ask of shut_in answered both ways, counted)
+static var shut_same := false
+static var shut_same_calls := 0
+static var shut_same_diff := 0
+static var shut_same_yes := 0
+
+
+func _shut_fast(m) -> bool:
+	for e in _shut_doors():
+		if int(e[0]["want"]) != 0:
+			continue
+		var fr: Dictionary = e[1]
+		if FloorMap.in_room(fr, m.world) and not FloorMap.in_room(fr, hero.world):
+			return true
+	return false
+
+
+func _shut_slow(m) -> bool:
 	for d in map.doors:
 		# (a door that is shut; THE MIX: a lever's gate that is down; a sealed door. Not the boss's gate, nor a locking room's:
 		# when those are down the hero is inside)
@@ -947,6 +992,52 @@ func shut_in(m) -> bool:
 		if FloorMap.in_room(r, m.world) and not FloorMap.in_room(r, hero.world):
 			return true
 	return false
+
+
+## FAST_DOORS (the launch audit: floor 5's frames the slowest of all, 3.3 times the town's). Whether a monster is shut in
+## (shut_in) is asked for every monster many times a frame (by the words' rules on him, melds52_rules.gd and last_words.gd, each
+## asking it of every monster), and each time it went through the floor's doors and, for each shut one, through every room of the
+## floor to find that door's room: on floor 5 (14 doors, 22 rooms, 278 monsters) about 1300 asks a frame at near 30 microseconds
+## each, near forty milliseconds of a frame of eighty; floor 4 the same; a floor with no doors nothing. With it on, the doors of the
+## three kinds that shut one in are found once for the floor, each with its room, and each ask goes through those only: the same
+## answer every time (1.38 million asks on floors 1 to 5 answered both ways: none differed), about seven milliseconds a frame.
+## Nothing is drawn by it. ON (the main chat's ruling, 19 Dec 2026: it draws nothing and its answers were proven the same call for
+## call; the game's frames are not the same from run to run, so the drawing could not be compared dot for dot). The doors found
+## are thrown away whenever the map is set (a floor laid: main.gd makes the floor's monsters and sets it). `--fastdoors=0` for the
+## old way, to compare; `--only=shutsame` (check_floor_cost.gd) answers every ask both ways across floors 3, 4, 5 and 16.
+const FAST_DOORS := true
+static var _fast_arg := -1
+
+
+static func fast_doors() -> bool:
+	if _fast_arg < 0:
+		_fast_arg = 2
+		for a in preload("res://scripts/test_switches.gd").args():
+			if a.begins_with("--fastdoors="):
+				_fast_arg = int(a.substr(12))
+	return FAST_DOORS if _fast_arg == 2 else _fast_arg == 1
+
+
+## (FAST_DOORS: the floor's doors of the kinds that shut one in, in their order, each with its room, [door, room]; found again
+## whenever the floor's list of doors or of rooms is another, or has changed its length)
+var _shut_list: Array = []
+var _shut_of = null
+var _shut_rooms = null
+var _shut_n := -1
+var _shut_rn := -1
+
+
+func _shut_doors() -> Array:
+	if not is_same(_shut_of, map.doors) or not is_same(_shut_rooms, map.rooms) or _shut_n != map.doors.size() or _shut_rn != map.rooms.size():
+		_shut_of = map.doors
+		_shut_rooms = map.rooms
+		_shut_n = map.doors.size()
+		_shut_rn = map.rooms.size()
+		_shut_list = []
+		for d in map.doors:
+			if d["kind"] in ["door", "gate", "worddoor"]:
+				_shut_list.append([d, map.room(int(d["room"]))])
+	return _shut_list
 
 
 ## The way down a flow field from where a body stands (nav.ts flowDir): toward the middle of the neighbouring tile that gives
@@ -1095,9 +1186,39 @@ func _lay_spear(a: Dictionary) -> void:
 ## (hushed.ts: Monster.form = id % 3). null where the floor has no plain one of the kind.
 var _plain := {}
 var _called := 0
+## (A PLAIN ONE MADE FRESH: on a visit where every one of a kind rolled words or a rank there is no plain one to copy (floor 12's
+## Hushed, all of them blue in its file; the Glass Queen's reflections, the Physician's patients on a visit of bad luck), and the
+## boss's call made nothing. `_any`: the first of each kind laid, whatever its rank; `_measure`: the floor's life and blows over a
+## kind's own, read from a plain one of any kind: fresh_plain)
+var _any := {}
+var _measure := {}
+## CRIER_CALLS, OFF (`--criercalls=1` on for a run): a plain one made fresh also where the floor's FILE lays no plain one of the kind
+## at all (floor 12: every Hushed in it is blue, so the Crier's call there has never made anything; made, his fight is harder, and a
+## boss fight changes only with the owner's yes). Off, such a call makes nothing, as before; where the file lays plain ones and this
+## visit's rolls took them all, the call is mended whatever this switch. `file_plain`: the kinds the file lays a plain one of
+## (main.gd, before the visit's rolls); null: not known, taken as laid.
+static var CRIER_CALLS := false
+var file_plain = null
+
+
+## The kinds of which `mdata` (a floor's file) lays a plain one: no boss, no rank, no words, no rarity.
+static func plain_kinds(mdata: Dictionary) -> Dictionary:
+	var out := {}
+	for m in mdata.get("monsters", []):
+		if m is Dictionary and not m.get("boss", false) and not m.get("elite", false) and not m.get("champion", false) \
+			and (m.get("words", []) as Array).is_empty() and m.get("rarity") == null:
+			out[str(m.get("kind", ""))] = true
+	return out
+
+
 func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> Monster:
 	if not _plain.has(kind):
-		return null
+		if not CRIER_CALLS and file_plain is Dictionary and not (file_plain as Dictionary).has(kind):
+			return null
+		var fresh := fresh_plain(kind)
+		if fresh.is_empty():
+			return null
+		_plain[kind] = fresh
 	var d: Dictionary = _plain[kind].duplicate(true)
 	# (`a1`: what its kind's rules keep about it as it comes: one laid in a ward bed, lying there: act2/physician.gd rounds)
 	d["a1"] = a1 if not a1.is_empty() else null
@@ -1106,6 +1227,42 @@ func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> M
 		var form := (_called + 1) % 3
 		d["figure"] = "hushed" if form == 0 else "hushed_%d" % form
 	return call_up_as(d, at, pack, face)
+
+
+## A plain one of `kind` made fresh, as the floor would have laid it with no words and no rank: one laid of the kind (else a plain
+## one of any kind, drawn as `kind`) with its words, its rank, its rarity, its crest and what it carries taken off, and its life,
+## blows, pace and size its kind's own by the floor's measure. {} where the floor knows nothing to make it from.
+func fresh_plain(kind: String) -> Dictionary:
+	if not _defs.has(kind) or _measure.is_empty():
+		return {}
+	var t: Dictionary = {}
+	if _any.has(kind):
+		t = (_any[kind] as Dictionary).duplicate(true)
+	elif not _plain.is_empty():
+		t = (_plain.values()[0] as Dictionary).duplicate(true)
+		t["kind"] = kind
+		t["figure"] = kind
+		t["a1"] = null
+	else:
+		return {}
+	var D: Dictionary = _defs[kind]
+	t.erase("royal")
+	t.erase("rarity")
+	t["carries"] = []
+	t["words"] = []
+	t["half"] = []
+	t["elite"] = false
+	t["champion"] = false
+	t["boss"] = false
+	t["name"] = str(D.get("name", t.get("name", kind)))
+	t["maxLife"] = maxf(1.0, roundf(float(D["life"]) * float(_measure["life"])))
+	t["life"] = t["maxLife"]
+	t["dmgMin"] = float(D["dmgMin"]) * float(_measure["dmg"])
+	t["dmgMax"] = float(D["dmgMax"]) * float(_measure["dmg"])
+	t["speed"] = float(D["speed"])
+	t["r"] = float(D.get("radius", t.get("r", 0.3)))
+	t["shield"] = 0
+	return t
 
 
 ## A baked figure by its name (loaded the first time it is wanted), or null: the King's Hush at his side, drawn by its mark.
