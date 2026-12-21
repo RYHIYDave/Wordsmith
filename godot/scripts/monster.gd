@@ -2360,36 +2360,70 @@ const SAY_LIFT := 84.0
 
 ## (THE UNFINISHED'S OPENING MENDED, act1/unfinished.gd UNF_INTRO_MENDS: the words he carries, the badges over his head, not drawn
 ## while his opening's black bars are on (act1/unfinished_cine.gd, till they begin to go as the fight begins), where they hung in
-## the air over his old place in the wall while he tore out of it; off, as before)
+## the air over his old place in the wall while he tore out of it; nor while a line of his stands in their place; off, as before)
 func _badges_hidden() -> bool:
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
 		return false
-	var c = load("res://scripts/act1/unfinished_cine.gd")._on
-	return c != null and is_instance_valid(c) and not c._out
+	# (and while a line of his is up out of his opening: it stands in their place, _say_place)
+	return _in_opening() or (_say_clear and _said_t > 0.0)
 
 
 ## (THE UNFINISHED'S LINE MENDED, act1/unfinished.gd UNF_INTRO_MENDS: set by `say` for his lines while the switch is on)
 var _say_clear := false
 
 
-## How high his line is drawn, game pixels over where he stands: as said (`_said_lift`: in the fight the game's own height, drawn
-## over his body by say_over; in his opening, over his picture, act1/unfinished.gd), and with `_say_clear`, where it would meet the
-## words he carries over his head while they are shown (_draw_over: 14 px squares, their top a bob of 1.5 over `_head() + 6`), over
-## them, two game pixels clear, so the slip and its tail never touch them. (Not over `_head`, nor over his pictures' frames in the
-## fight: both stand far over him there, and a line over them went to the screen's top, over his name.)
-func _say_clear_lift() -> float:
-	if not _say_clear:
-		return _said_lift
-	var L := _said_lift
-	if not carries.is_empty() and not _badges_hidden():
-		# (the slip from 7 px over the letters' top, rising 4, to its tail's tip 13 px under it; the words' squares from 15.5 px over
-		# their row, 6 px over his head, to 2.5 px under it: where the two would meet, the line goes over the words, 2 px clear)
-		var row := _head() + 6.0 + _lift / 2.0
-		if L - 13.0 < row + 15.5 + 2.0 and L + 7.0 > row - 2.5 - 2.0:
-			L = row + 15.5 + 13.0 + 2.0
-	return L
+## (THE UNFINISHED'S LINE MENDED, out of his opening: the top band of the screen kept clear for its writing, his name and life bar
+## (hud.gd, drawn at twice its size: the bar's foot 21 of its pixels down, 42 of the screen's), the screen's pixels)
+const SAY_TOP_BAND := 48.0
+## (beside his head: the line's near edge this far from his middle, game pixels: his head and crown as he turns side-on, swung out of
+## his middle, and room; 20 lay on his face, round four)
+const SAY_BESIDE := 44.0
+
+
+## Where his line is drawn, game pixels from where he stands: {x: its middle, y: its letters' top, tail: whether its little tail
+## points down at him}. As said (`_said_lift`) in his opening (act1/unfinished.gd sets it over his picture there) and for any line
+## not his. With `_say_clear` out of his opening (the fight, the retry's short opening): JUST OVER HIS HEAD, in the place of the words
+## he carries (_draw_over: their row 6 px over `_head()`; those are not drawn while it is up: _badges_hidden), its tail's tip 4 px
+## over his head; `_head()` is his own head's height, his spiked crown in his standing picture (bars_by_figure.gd MORE, 114.5 game
+## px), not his picture's frame (round two: off the screen) nor the game's 84 (his chest). Where that would leave the screen or lie in
+## the band of writing at its top (SAY_TOP_BAND), beside his head on the side with room (lower down his side, to his middle, as far as
+## the screen's top asks), no tail; else under his feet.
+func _say_place() -> Dictionary:
+	if not _say_clear or _in_opening():
+		return {"x": say_off.x, "y": say_off.y - _said_lift, "tail": true}
+	var w := PF.width(_said) + 10.0
+	var head := _head() + _lift / 2.0
+	var xf := _to_view()
+	var view := _over.get_viewport_rect()
+	var k := xf.get_scale().y
+	var edge := SLIP_EDGE * k
+	# (the slip and all it may cover: from 7 px over its letters' top, rising 4, to 14 px under it, its tail's tip 13)
+	var fits := func(x: float, y: float) -> bool:
+		var r: Rect2 = xf * Rect2(x - w / 2.0, y - 7.0, w, 21.0)
+		return r.position.y >= view.position.y + maxf(edge, SAY_TOP_BAND) and r.end.y <= view.end.y - edge \
+			and r.position.x >= view.position.x + edge and r.end.x <= view.end.x - edge
+	var over := -(head + 4.0 + 13.0)
+	if fits.call(0.0, over):
+		return {"x": 0.0, "y": over, "tail": true}
+	# (beside his head: the slip's middle at his head's top; where the screen's top or its band of writing cuts that off, as near it
+	# as fits, down his side as far as the middle of him)
+	var right: bool = (xf * Vector2.ZERO).x < view.get_center().x
+	var side_y := -head - 4.0
+	while side_y <= -head / 2.0:
+		for s in ([1.0, -1.0] if right else [-1.0, 1.0]):
+			var x: float = float(s) * (SAY_BESIDE + w / 2.0)
+			if fits.call(x, side_y):
+				return {"x": x, "y": side_y, "tail": false}
+		side_y += 2.0
+	return {"x": 0.0, "y": 6.0, "tail": false}
+
+
+## (his opening holds the screen: act1/unfinished_cine.gd, till its bars begin to go)
+func _in_opening() -> bool:
+	var c = load("res://scripts/act1/unfinished_cine.gd")._on
+	return c != null and is_instance_valid(c) and not c._out
 
 
 ## (say_over) His line drawn by a node of its own, made once, after his picture and so over it.
@@ -2401,7 +2435,8 @@ func _say_over_node() -> void:
 				return
 			_say_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 			var t := _said_secs - _said_t
-			_say_slip_at(_say_node, 0.0, -_say_clear_lift() - roundf(minf(1.0, t / 0.12) * 4.0)))
+			var at := _say_place()
+			_say_slip_at(_say_node, float(at["x"]), float(at["y"]) - roundf(minf(1.0, t / 0.12) * 4.0), bool(at["tail"])))
 		add_child(_say_node)
 	_say_node.queue_redraw()
 
@@ -2429,16 +2464,17 @@ func _say_slip() -> void:
 
 
 ## (the slip drawn on `c`, its middle at `x`, its letters' top at `y`, game pixels)
-func _say_slip_at(c: CanvasItem, x: float, y: float) -> void:
+func _say_slip_at(c: CanvasItem, x: float, y: float, tail := true) -> void:
 	var t := _said_secs - _said_t
 	var a := minf(1.0, t / 0.15) if t < _said_secs - 0.4 else maxf(0.0, (_said_secs - t) / 0.4)
 	var w := PF.width(_said) + 10.0
 	var foot := y + 1.0 + 10.0
 	var ink := Color(SAY_INK, 0.8 * a)
 	c.draw_rect(Rect2(x - floorf(w / 2.0), y - 3.0, w, 14.0), ink)
-	c.draw_rect(Rect2(x - 2, foot, 5, 1), ink)
-	c.draw_rect(Rect2(x - 1, foot + 1, 3, 1), ink)
-	c.draw_rect(Rect2(x, foot + 2, 1, 1), ink)
+	if tail:
+		c.draw_rect(Rect2(x - 2, foot, 5, 1), ink)
+		c.draw_rect(Rect2(x - 1, foot + 1, 3, 1), ink)
+		c.draw_rect(Rect2(x, foot + 2, 1, 1), ink)
 	PF.draw(c, _said, x, y, Color(SAY_GOLD, a), {"align": "center", "shadow": Color(SAY_INK, a)})
 
 
@@ -2479,7 +2515,7 @@ func call_out(move: String, basic := false) -> void:
 
 func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	# (THE UNFINISHED'S LINE MENDED, act1/unfinished.gd UNF_INTRO_MENDS: every line of his, in his opening, the retry's short opening
-	# and the fight, drawn over his figure (say_over), above his picture and the words he carries (_say_clear_lift); off, as before)
+	# and the fight, drawn over his figure (say_over), clear of his body and the words he carries (_say_place); off, as before)
 	_say_clear = kind == "unfinished" and boss and load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS
 	if _say_clear:
 		say_over = true
