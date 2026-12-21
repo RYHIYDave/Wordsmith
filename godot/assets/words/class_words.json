@@ -187,6 +187,7 @@
   "cloudR": 1.6,
   "cloudRMost": 2.6,
   "blind": 1.5,
+  "look": 2.5,
   "blindAgain": 0.5
  },
  "charge": {

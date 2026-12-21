@@ -473,6 +473,11 @@ var _sprite: Sprite2D
 var _lift := 0.0
 ## (THE HEADSMAN MADE NEW: his prowl and his acts are his own: headsman.gd)
 var h2 = null
+## (SMOKE FAIR, class_words.gd: where it last saw him, and whether it has lost him to his smoke just now)
+var cw_seen := Vector2.INF
+var cw_lost := false
+## (SMOKE FAIR's breather: how long it has been lost to his smoke, for class_words.json smoke.look)
+var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
@@ -698,6 +703,8 @@ func step(dt: float, hero) -> void:
 		_show()
 		queue_redraw()
 		return
+	# (SMOKE FAIR: how long it has been lost to his smoke, the breather's clock: lost_way)
+	cw_lost_t = cw_lost_t + dt if cw_lost else 0.0
 	# (the Headsman, awake: his own prowl and acts)
 	if h2 != null and state != "sleep" and state != "rise":
 		h2.step(self, dt, hero)
@@ -716,9 +723,13 @@ func step(dt: float, hero) -> void:
 	var los: bool = sees and not mgr.hero_hidden()
 	# (SMOKING, his: smoked, it has lost him beyond a little way; he in a Smoke Cloud and it outside, it cannot target him: class_words.gd)
 	var lost := false
-	if los and hero.get("_cw") != null and hero._cw.hidden_from(self):
+	if los and ClassWords.cannot_target(self, hero):
 		los = false
 		lost = true
+	# (SMOKE FAIR: where it last saw him, for when it loses him)
+	cw_lost = lost
+	if los:
+		cw_seen = hero.world
 	if cw_again > 0.0:
 		cw_again = maxf(0.0, cw_again - dt)
 	var reach := _reach()
@@ -756,9 +767,13 @@ func step(dt: float, hero) -> void:
 		"chase":
 			if not hero.alive:
 				pass
-			# (SMOKING, his: it has lost him: it holds where it is, looking, till it sees him again: class_words.gd)
+			# (SMOKING, his: it has lost him: it holds where it is, looking, till it sees him again: class_words.gd. SMOKE FAIR: it goes to
+			# where it last saw him, a shooter too, its shot held, and waits there, looking; inside his cloud it sees him)
 			elif lost:
-				pass
+				if ClassWords.smoke_fair_on():
+					var lw := lost_way()
+					if lw != Vector2.ZERO:
+						moved = _go(dt, lw, 1.0, false, true)
 			# (CHARGING, on it: it lunges at him before its blow: class_words.gd)
 			elif (not cw_lunge.is_empty() or word_share("charging") > 0.0) and ClassWords.monster_lunge(self, dt, dist, reach, los):
 				moved = true
@@ -1412,8 +1427,9 @@ func _aim_end(f: Vector2) -> Vector2:
 # --- moving ---
 
 ## A step toward him: straight when it sees him close, else down the flow field; a bat weaves as it flies.
-func _go(dt: float, to: Vector2, dist: float, sees: bool) -> bool:
-	var way: Vector2 = to / dist if sees and dist < 2.5 else mgr.flow_dir(world)
+func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> bool:
+	# (`given`: the way is `to` itself, a unit step: SMOKE FAIR's way to where it last saw him, lost_way)
+	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else mgr.flow_dir(world))
 	if way == Vector2.ZERO:
 		return false
 	if kind == "bat":
@@ -1434,6 +1450,36 @@ func _go(dt: float, to: Vector2, dist: float, sees: bool) -> bool:
 	if mgr.clear(world.x, world.y + step.y, rr, fly):
 		world.y += step.y
 	return true
+
+
+## THE ONE QUESTION (SMOKE FAIR, class_words.gd): does it see him to target him or aim at him? Every kind asks it here (`from`: as
+## from its own place). OFF: the plain line of sight, as today. ON: and not lost to his smoke (a boss never is).
+func sees_hero(hero, from := Vector2.INF) -> bool:
+	var at: Vector2 = world if from == Vector2.INF else from
+	if hero == null or not mgr.sees(at, hero.world):
+		return false
+	if from == Vector2.INF and ClassWords.smoke_fair_on():
+		cw_lost = ClassWords.cannot_target(self, hero)
+		if cw_lost:
+			return false
+		cw_seen = hero.world
+	return true
+
+
+## (SMOKE FAIR) The way to where it last saw him, a unit step; ZERO once there (it waits, looking). Straight there where it can
+## see the spot, else by the floor's flow toward him.
+func lost_way() -> Vector2:
+	# (THE BREATHER, class_words.json smoke.look: one that has lost him looks about where it is so long before it walks in; 0, at once)
+	if cw_lost_t < float(ClassWords.S().get("look", 0.0)):
+		return Vector2.ZERO
+	if cw_seen == Vector2.INF:
+		return mgr.flow_dir(world)
+	var d := cw_seen - world
+	if d.length() < 0.4:
+		return Vector2.ZERO
+	if mgr.sees(world, cw_seen):
+		return d.normalized()
+	return mgr.flow_dir(world)
 
 
 func _turn_to(to: Vector2, dist: float) -> void:
@@ -2442,8 +2488,9 @@ func _in_opening() -> bool:
 func _say_over_node() -> void:
 	if _say_node == null:
 		_say_node = Node2D.new()
-		# (drawn over the place's scenery, its walls and its gate, and over its dark)
-		_say_node.z_index = 52
+		# (BOSS INTROS: a line said in his entrance drawn over the place's scenery, its walls and its gate, and over its dark; any other
+		# as before: say() sets it as each line is said)
+		_say_node.z_index = 52 if _in_entrance() else 0
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
 				return
@@ -2524,6 +2571,8 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 		say_over = true
 	elif boss and kind != "unfinished":
 		say_over = false
+	if _say_node != null:
+		_say_node.z_index = 52 if in_cine else 0
 	_said_frame = Engine.get_process_frames()
 	_slip_up = 0.0
 	_said = text

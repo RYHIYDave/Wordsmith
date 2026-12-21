@@ -1521,10 +1521,10 @@ func _ready() -> void:
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
-	# (THE UNFINISHED'S OPENING MENDED, off till his yes to its film: `--unfintro=1` sets it on for a run: act1/unfinished.gd UNF_INTRO_MENDS)
+	# (THE UNFINISHED'S OPENING MENDED, on since 21 Dec 2026 at his yes to its film: `--unfintro=0` sets it off for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
-	# (THE UNFINISHED'S OPENING NOT PLAYED AGAIN ON A RETRY, off as today: `--unfnoreplay=1` sets it on for a run: act1/unfinished.gd UNF_NO_REPLAY)
+	# (THE UNFINISHED'S OPENING NOT PLAYED AGAIN ON A RETRY, on since 21 Dec 2026 at his yes to its film: `--unfnoreplay=0` sets it off for a run: act1/unfinished.gd UNF_NO_REPLAY)
 	if _arg("unfnoreplay") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_NO_REPLAY = _arg("unfnoreplay") == "1"
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
@@ -5988,6 +5988,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (GOLD SINKS: check_gold_sinks.gd; gold_sinks.gd, both switches thrown in the check)
 	if _arg("only") == "goldsinks":
 		await preload("res://scripts/check_gold_sinks.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (SMOKE FAIR: check_smoke_fair.gd; class_words.gd SMOKE_FAIR, thrown in the check; `--measure=1` the before-and-after)
+	if _arg("only") == "smokefair":
+		await preload("res://scripts/check_smoke_fair.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RARE RUNES: check_rare_runes.gd)

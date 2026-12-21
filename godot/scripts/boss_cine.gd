@@ -77,7 +77,7 @@ const DIR := "res://scripts/boss_cines"
 ## 2026), of a boss's entrance when you walk back in after dying to him: “No his entrance should not play again”. So on the game's
 ## own retry of that boss, the opening of before (his line and his name over the 3.2 s wait, nobody held) in place of his entrance.
 ## TRUE: his entrance plays in full each time. `--bossintrosretry=0/1` for a run (main.gd). THE UNFINISHED IS NOT TIED TO THIS: his
-## own opening plays again on a retry as it does today until his own switch is on (act1/unfinished.gd UNF_NO_REPLAY).
+## own retry is his own switch's (act1/unfinished.gd UNF_NO_REPLAY, on since 21 Dec 2026: out of the wall at once, the short opening).
 static var BOSS_INTROS_ON_RETRY := false
 ## (the kinds the game has woken the hero outside of, fallen in their fight, on this floor: main.gd _retry_wake; let go of as the
 ## floor is laid again, doors.gd _ready)

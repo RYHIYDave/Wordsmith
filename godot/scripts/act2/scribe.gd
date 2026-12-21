@@ -55,7 +55,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if not a1.has("back"):
 		a1 = {"back": 0.0, "rest": 0.0}
 	a1["rest"] = maxf(0.0, float(a1["rest"]) - dt)
-	if not hero.alive or float(a1["rest"]) > 0.0 or dist >= KEEP["near"] or dist < 0.01 or not m.mgr.sees(m.world, hero.world):
+	if not hero.alive or float(a1["rest"]) > 0.0 or dist >= KEEP["near"] or dist < 0.01 or not m.sees_hero(hero):
 		return _done()
 	a1["back"] = float(a1["back"]) + dt
 	if float(a1["back"]) > KEEP["most"]:

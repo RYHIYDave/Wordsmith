@@ -49,15 +49,15 @@ static var UF2 := true
 ## HIS OPENING MENDED (two faults found in the films of 20 Dec 2026, docs/audit/2026-12-20/boss-intros/): his line was drawn behind
 ## his own figure, and his name, called while the screen's writing is put away, did not show until his opening was over. With
 ## `UNF_INTRO_MENDS` on: his line drawn over his figure (monster.gd say_over) and above his head, clear of his body; his name across
-## the screen as he roars (unfinished_cine.gd, the screen's writing put away but for it: hud.gd card_only). OFF until his yes to its
-## film (`--unfintro=1` for a run). Nothing else of his changes.
-static var UNF_INTRO_MENDS := false
-## HIS OPENING NOT PLAYED AGAIN ON A RETRY. Today (and with this off) his whole opening, his tearing out of the wall, plays again
+## the screen as he roars (unfinished_cine.gd, the screen's writing put away but for it: hud.gd card_only). ON since 21 Dec 2026,
+## at his yes to its film (`--unfintro=0` for a run with his opening as it was). Nothing else of his changes.
+static var UNF_INTRO_MENDS := true
+## HIS OPENING NOT PLAYED AGAIN ON A RETRY. With this off (as on main till 21 Dec 2026) his whole opening, his tearing out of the wall, plays again
 ## each time the hero walks back in after falling to him; the shared retry switch of the other bosses (boss_cine.gd
 ## BOSS_INTROS_ON_RETRY) does not touch him. With `UNF_NO_REPLAY` on: on the game's own retry of him (main.gd _retry_wake, boss_cine.gd
 ## `again`) he is out of the wall at once, where his tearing out would have set him, and the short opening of a boss plays (his
-## line, his name, the wait), nobody held. OFF until his yes (`--unfnoreplay=1` for a run).
-static var UNF_NO_REPLAY := false
+## line, his name, the wait), nobody held. ON since 21 Dec 2026, at his yes to its film (`--unfnoreplay=0` for a run without it).
+static var UNF_NO_REPLAY := true
 ## (each wave of the rockslide its own number: a boulder of it that strikes the hero is the wave's one blow on him)
 static var _wave_n := 0
 const REDRAWN := "unfinished2"
@@ -276,7 +276,7 @@ func _any_ready(m, dist: float, hero) -> bool:
 		return false
 	if m._cd > 0.0 or cds.size() != ACTS.size() or not hero.alive:
 		return false
-	var los: bool = dist < 16.0 and m.mgr.sees(m.world, hero.world)
+	var los: bool = dist < 16.0 and m.sees_hero(hero)
 	for i in ACTS.size():
 		var a: Dictionary = ACTS[i]
 		if not a.get("forced", false) and cds[i] <= 0.0 and dist >= float(a["near"]) and dist <= float(a["far"]) and can(m, a, dist, los) and los:

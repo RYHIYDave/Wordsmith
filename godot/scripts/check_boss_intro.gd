@@ -13,8 +13,8 @@
 ##   fight, "Fight again", walks in again: ON_RETRY true, the entrance whole again; false, the short opening (no entrance, 3.2 s).
 ##   A KIND WITH NO FILE: today's opening and today's retry, whatever BOSS_INTROS says (`--bossintros=1` to prove it).
 ##   THE UNFINISHED (`--bosskind=unfinished`): his own opening as the game plays it (with `--unfintro=1`, mended): every frame of
-##   it, whether his figure is drawn and his life; then his retry, as his own switch has it (act1/unfinished.gd UNF_NO_REPLAY, off:
-##   his whole opening again, as on main) and then the other way (on: out of the wall at once, the short opening).
+##   it, whether his figure is drawn and his life; then his retry, as his own switch has it (act1/unfinished.gd UNF_NO_REPLAY, on
+##   since 21 Dec 2026: out of the wall at once, the short opening; off: his whole opening again) and then the other way.
 ##   NOT WALKED HERE (each has a way in of its own: left to its own helper): the Drowned Eye (the stone's rule, floor 10), the Moth
 ##   (her tower, floor 20), the Warped Wordsmith (the shaft's bottom), the pairs (the Scraper and the Quill; the Keybearers), floor
 ##   9's side bosses (no fight's opening today), the Stoker (no opening today).
@@ -672,6 +672,63 @@ func _wall_watch(old) -> void:
 						_wall_seen["first"] = int(_wall_seen["frames"])
 
 
+## THE UNFINISHED'S RETRY, FILMED (WS_BOSSINTRO_FILM=1 and WS_BOSSINTRO_UFRETRY=1; tools/boss_intro_film.sh --retry): after his first
+## opening, the hero falls, "Fight again", and walks into his ground again, as his switch UNF_NO_REPLAY has it (as the run set it).
+## The frames kept from the fall on. BOSSINTRO LONG is the wait till the fight; BOSSINTRO BARS the frame he stepped into his ground
+## and the frame the fight began (no bars on a retry: the film runs from 1.2 s before he steps in to 1.5 s after the fight begins).
+func _uf_retry_film() -> void:
+	_rolling = false
+	var again := await _fall_and_again("unfinished", {"film": true})
+	if again.is_empty() or not again["walked"]:
+		_line(false, "UF RETRY FILM: he fell, Fight again, and walked into his ground again (%s)" % [again])
+		return
+	var f_in: int = int(again.get("f_in", Engine.get_frames_drawn()))
+	await _frames(2)
+	var b2 = again["boss"]
+	var tearing: bool = b2.h2.act != null and str(b2.h2.acts()[b2.h2.act["i"]]["id"]) == "unfinished:tear"
+	# (the frame the fight begins, read off the game: his tearing out's time left, else the wait's (doors.gd intro_t, a countdown from
+	# INTRO set as he steps into the ground); the frame he stepped in, that less the whole of it)
+	var long: float = float(b2.h2.acts()[b2.h2.act["i"]]["long"]) if tearing else M._doors.INTRO
+	var left: float = (long - float(b2.h2.act.get("t", 0.0))) if tearing else M._doors.intro_t
+	var f_fight: int = Engine.get_frames_drawn() + roundi(left * 30.0)
+	f_in = f_fight - roundi(long * 30.0)
+	print("BOSSINTRO LONG %.3f" % long)
+	print("BOSSINTRO FRAME UF RETRY %d (he stepped into his ground again; UNF_NO_REPLAY %s, tearing out %s, out of the wall %s)" % [f_in, UF.UNF_NO_REPLAY, tearing, not b2.h2.in_wall()])
+	print("BOSSINTRO BARS %d %d (the frames he stepped in on and the fight began)" % [f_in, f_fight])
+	_line(true, "UF RETRY FILM (UNF_NO_REPLAY %s): fallen, Fight again, into his ground again (tearing out %s, out of the wall %s, wait %.2f s)" % [UF.UNF_NO_REPLAY, tearing, not b2.h2.in_wall(), M._doors.intro_t])
+	await _secs(long + 2.5)
+	_rolling = false
+
+
+## (UNF_NO_REPLAY: the frames, from "Fight again" till the fight, in which the Unfinished laid again for the retry is drawn, and those
+## of them in which he is in his wall; read by _wall_watch while `_watching`)
+var _watching := false
+var _wall_seen := {"frames": 0, "in_wall": 0, "first": -1}
+## (the wait till the fight as it stood the first frame the hero met him again (doors.gd `_met`), -1 not met: read there, not after
+## the walk, since a hero set down past a hemmed-in way (_fall_and_again) can meet him before the walk begins)
+var _met_wait := -1.0
+
+
+func _wall_watch(old) -> void:
+	_wall_seen = {"frames": 0, "in_wall": 0, "first": -1}
+	_met_wait = -1.0
+	var pressed := false
+	while _watching:
+		await RenderingServer.frame_post_draw
+		pressed = pressed or M._mini.open == "death"
+		if pressed and _met_wait < 0.0 and M._mini.open != "death" and M._doors._met and M._doors.intro_t > 0.0:
+			_met_wait = M._doors.intro_t
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.boss and str(m.kind) == "unfinished" and m != old and not m.dead:
+				if not (m._sprite.visible and m.is_visible_in_tree()):
+					continue
+				_wall_seen["frames"] = int(_wall_seen["frames"]) + 1
+				if m.h2.in_wall():
+					_wall_seen["in_wall"] = int(_wall_seen["in_wall"]) + 1
+					if int(_wall_seen["first"]) < 0:
+						_wall_seen["first"] = int(_wall_seen["frames"])
+
+
 func _unfinished() -> void:
 	# (`--ufseed=N`: the floor laid, and the game's chance rolled, from N, so that two runs lay floor 6 alike: main.gd visit_next)
 	if M._arg("ufseed") != "":
@@ -739,7 +796,7 @@ func _unfinished() -> void:
 	if film:
 		return
 	# THE RETRY, each way: he falls in the fight, Fight again, walks into his ground again. His own switch (UNF_NO_REPLAY) decides it,
-	# not the shared retry switch: first as the run set his switch (off: his whole opening again, as on main), then the other way
+	# not the shared retry switch: first as the run set his switch (on as the game ships; off: his whole opening again), then the other way
 	var uf_was: bool = UF.UNF_NO_REPLAY
 	for no_replay in [uf_was, not uf_was]:
 		UF.UNF_NO_REPLAY = no_replay
