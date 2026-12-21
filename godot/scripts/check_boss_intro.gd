@@ -631,6 +631,16 @@ func _unfinished() -> void:
 	_line(unseen.is_empty(), "his figure drawn every frame of the opening and 3 s after (%d frames; not drawn at %s)" % [K["k"], unseen.slice(0, 12)])
 	_line(lost.is_empty(), "his life the same all through (%.0f; lost at %s)" % [life0, lost.slice(0, 12)])
 	print("BOSSINTRO UF: out of the wall %s; the hero held %.2f" % [not AI.in_wall(), h.held])
+	# (WS_BOSSINTRO_UFFIGHT=1, film mode: the film runs on 14 s into his fight, the hero standing unhurt, and each line he says is
+	# printed with the frame it came up on: BOSSINTRO SAID <frame> <line>; for the pictures of his lines in the fight)
+	if film and OS.get_environment("WS_BOSSINTRO_UFFIGHT") == "1":
+		var S := {"f": boss._said_frame}
+		await _secs(14.0, func(_t: float) -> void:
+			if boss._said_frame != int(S["f"]):
+				S["f"] = boss._said_frame
+				print("BOSSINTRO SAID %d %s" % [Engine.get_frames_drawn(), boss._said]))
+		_rolling = false
+		return
 	if film and OS.get_environment("WS_BOSSINTRO_UFRETRY") == "1":
 		await _uf_retry_film()
 		return
