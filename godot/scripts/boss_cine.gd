@@ -228,6 +228,15 @@ var _slam_at := Vector2.INF
 var _zoom := -1.0
 var _zoom_now := -1.0
 var thrown_from := Vector2.INF
+## (THE CAMERA, SHOT BY SHOT: the shot now (`shot` beats; empty, the framing as before); where the camera looked and its zoom last frame;
+## when the dust of the hero's landing is due)
+var _shot := {}
+var _last_aim := Vector2.INF
+var _last_zoom := -1.0
+var _dust_at := -1.0
+## (his list as it was when the camera was last set: SAFE FRAMING, the frame a beat changes it)
+var _prev_list := ""
+var _list_changed := false
 ## (for the check: the last entrance's lead, seconds)
 static var last_lead := 0.0
 
@@ -356,19 +365,38 @@ func _beat(b: Dictionary) -> void:
 			_slam_at = p
 			m.mgr.perils.vault_slam(p.x, p.y)
 		"throw":
-			# (the hero thrown back from him, by the game's own knock, as his slam throws him in
-			# the fight (headsman.gd: hero.knock): no blow, so no harm; the game's knock, so every hero as it takes one, walls stopping him)
+			# THE THROW MADE FOR AN ENTRANCE (`to`: a static function of his file giving where the hero is flung to; `secs`, how long the
+			# flight): the hero flung back there by the game's own knock (hero.knock: so every hero as the game knocks it, its own
+			# exceptions kept, walls stopping him), drawn out over the longer way and the given time; no blow, so no harm; dust where
+			# he lands. Without `to`: the fight's knock, `by` tiles, away from him.
 			if is_instance_valid(hero) and hero.alive:
-				# (away from HIM, where his move lands him (`follow`), toward where the hero came in: never toward him, even where his blow
-				# comes down beyond the hero)
 				var him: Vector2 = m.world
 				if spec.has("follow") and not _moved:
 					him = _beside(float(spec["follow"]["fwd"]), float(spec["follow"]["left"]))
-				var way: Vector2 = hero.world - him
-				hero.knock(way.normalized() if way.length() > 0.01 else -hero.face, float(b["by"]))
 				thrown_from = hero.world
-		"zoom":
-			_zoom = float(b["to"])
+				var target: Vector2 = Vector2.INF
+				if b.has("to") and own != null and own.has_method(str(b["to"])):
+					target = own.call(str(b["to"]), self, hero.world, him)
+				if target != Vector2.INF and target.distance_to(hero.world) > 0.05:
+					var way: Vector2 = target - hero.world
+					var secs := float(b.get("secs", 0.33))
+					hero.knock(way.normalized(), way.length())
+					if float(hero._knock_t) > 0.0:
+						# (the game's knock carries him its length over 0.12 s: the same way and length, over `secs`)
+						hero._knock = way.normalized() * way.length() * 0.12 / secs
+						hero._knock_t = secs
+					_dust_at = t + secs
+				else:
+					var away: Vector2 = hero.world - him
+					hero.knock(away.normalized() if away.length() > 0.01 else -hero.face, float(b.get("by", 1.32)))
+					_dust_at = t + 0.12
+		"shot":
+			# THE CAMERA, SHOT BY SHOT (`kind`: "two", him on one third of the screen, the hero on the far side, both whole; "both", the
+			# two of them (with `bite`, his blow's bite and where the hero is flung too), as close as holds them; `zoom`: a number, or
+			# "fit": the closest, at most `most`, that holds what the shot holds; `secs`: eased to it from where the camera is)
+			_shot = {"kind": str(b.get("kind", "both")), "t0": t, "secs": float(b.get("secs", 0.5)), "fromA": _last_aim, "fromZ": _last_zoom,
+				"zoom": b.get("zoom", 2.0), "most": float(b.get("most", 2.0)), "bite": bool(b.get("bite", false)), "list": str(b.get("list", m._list))}
+			_shot["Z"] = _shot_fit(get_viewport().get_visible_rect().size) if str(_shot["zoom"]) == "fit" else float(_shot["zoom"])
 		"name":
 			if main != null:
 				main.boss_card(m.title, float(b["secs"]))
@@ -421,6 +449,12 @@ func _process(dt: float) -> void:
 			if not _done.has(i) and float(b["t"]) <= t:
 				_done[i] = true
 				_beat(b)
+		# (the dust where the hero lands from his throw)
+		if _dust_at > 0.0 and t >= _dust_at and is_instance_valid(hero) and is_instance_valid(m) and m.mgr.fx != null:
+			_dust_at = -1.0
+			var FL = load("res://scripts/fx_looks.gd")
+			m.mgr.fx.spray(hero.world.x, hero.world.y, 16, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 1.8, 40.0, 1.0)
+			m.mgr.fx.smoke(hero.world.x, hero.world.y, 0.45, 6)
 		if is_instance_valid(hero) and hero.alive and t < long:
 			hero.held = maxf(hero.held, 0.25)
 			# (the hero turned to face him, and held so)
@@ -446,8 +480,10 @@ func _process(dt: float) -> void:
 		_zoom_now = zt if _zoom_now < 0.0 else lerpf(_zoom_now, zt, 1.0 - exp(-dt * 8.0))
 		if absf(_zoom_now - zt) < 0.01:
 			_zoom_now = zt
-		var z := lerpf(1.0, _zoom_now, _k)
-		cam.zoom = Vector2(z, z)
+		var V0: Vector2 = get_viewport().get_visible_rect().size
+		_list_changed = is_instance_valid(m) and str(m._list) != _prev_list
+		if is_instance_valid(m):
+			_prev_list = str(m._list)
 		var aim: Vector2 = hero.position
 		if is_instance_valid(m):
 			var him := _drawn_at() + Vector2(0, -float(spec.get("up", UP)))
@@ -456,11 +492,24 @@ func _process(dt: float) -> void:
 				var B: Dictionary = spec["both"]
 				var k := _ease(clampf((t - float(B["from"])) / maxf(0.01, float(B["to"]) - float(B["from"])), 0.0, 1.0))
 				aim = aim.lerp((him + hero.position + Vector2(0, -24)) / 2.0, k)
-		var V0: Vector2 = get_viewport().get_visible_rect().size
+			# (THE CAMERA, SHOT BY SHOT: eased from where it was to the shot's own aim and zoom)
+			if not _shot.is_empty() and not _out:
+				var ks := _ease(clampf((t - float(_shot["t0"])) / maxf(0.01, float(_shot["secs"])), 0.0, 1.0))
+				var tz := float(_shot["Z"])
+				var ta := _shot_aim(V0, tz)
+				var fa: Vector2 = _shot["fromA"] if _shot["fromA"] != Vector2.INF else aim
+				var fz: float = float(_shot["fromZ"]) if float(_shot["fromZ"]) > 0.0 else _zoom_now
+				aim = fa.lerp(ta, ks)
+				_zoom_now = lerpf(fz, tz, ks)
+		var z := lerpf(1.0, _zoom_now, _k)
+		cam.zoom = Vector2(z, z)
 		var Z := _zoom_now
 		var hb := roundf(V0.y * BARS * _k)
 		if is_instance_valid(m) and not _out:
 			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
+			aim = _hero_whole_or_out(aim, V0, Z, roundf(V0.y * BARS))
+			_last_aim = aim
+			_last_zoom = Z
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 		var c: Vector2 = hero.position + Vector2(0, -24) + hero.lean
 		# (and where the camera is now, at the zoom and the bars it has now, as the framing comes in: kept whole from then on)
@@ -473,6 +522,8 @@ func _process(dt: float) -> void:
 	_pool_at()
 	# (his line over where he is drawn, his move carrying him: monster.gd say_off; or, no room over him, beside or under him)
 	if is_instance_valid(m) and not _out:
+		# (a line beside his head begins so far from his middle (`line_beside`, game pixels): close by his hood)
+		m.say_beside = float(spec.get("line_beside", m.SAY_BESIDE))
 		var base := Vector2.ZERO
 		if spec.has("follow") and not _moved:
 			base = (_drawn_at() - m.position) / 2.0
@@ -502,6 +553,7 @@ func _process(dt: float) -> void:
 			_pool.queue_free()
 		if is_instance_valid(m):
 			m.say_off = Vector2.ZERO
+			m.say_beside = m.SAY_BESIDE
 		frame_off = Engine.get_frames_drawn()
 		band = Rect2()
 		if _on == self:
@@ -527,6 +579,11 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 	var B := Rect2(lb.position + m.position, lb.size)
 	if lb.size == Vector2.ZERO or lb.size.x > 2.0 * half.x or lb.size.y > 2.0 * half.y:
 		B = _now_box()
+	# (on the frame a beat changes his list his sprite still has the picture before, and that is what is drawn: framed alone)
+	if _list_changed and m._sprite != null and m._sprite.texture != null:
+		var sp0: Sprite2D = m._sprite
+		var sz0: Vector2 = (sp0.region_rect.size if sp0.region_enabled else sp0.texture.get_size()) * sp0.scale
+		B = Rect2(m.position + sp0.position + sp0.offset * sp0.scale, sz0)
 	var U := B
 	# (a line that stands by his head (monster.gd _say_place: it keeps itself on the screen) is not framed here)
 	if _line_at != null and not bool(m._say_clear):
@@ -555,10 +612,13 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 		if lw > 0.0 and (float(m._said_t) > 0.0 or _says_now()):
 			var hd: float = float(m._head()) + float(m._lift) / 2.0
 			# (over his head; else beside it, its near edge SAY_BESIDE from his middle, on his left then his right: as _say_place tries)
-			var near: float = float(m.SAY_BESIDE)
-			for r in [Rect2(m.position + 2.0 * Vector2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0), 2.0 * Vector2(lw, 25.0)),
-					Rect2(m.position + 2.0 * Vector2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0)),
-					Rect2(m.position + 2.0 * Vector2(near, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))]:
+			var near: float = float(spec.get("line_beside", m.SAY_BESIDE))
+			# (as monster.gd _say_place tries a line in an entrance: beside his head on the hero's side, the other side, over his head)
+			var over_r := Rect2(m.position + 2.0 * Vector2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0), 2.0 * Vector2(lw, 25.0))
+			var left_r := Rect2(m.position + 2.0 * Vector2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
+			var right_r := Rect2(m.position + 2.0 * Vector2(near, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
+			var hero_right: bool = is_instance_valid(hero) and hero.position.x >= m.position.x
+			for r in ([right_r, left_r, over_r] if hero_right else [left_r, right_r, over_r]):
 				# (kept as far from the screen's edges and the bars as the line itself keeps: monster.gd SLIP_EDGE, game pixels)
 				var U4 := U.merge(r.grow(2.0 * float(m.SLIP_EDGE)))
 				if U4.size.x <= 2.0 * half.x and U4.size.y <= 2.0 * half.y:
@@ -585,6 +645,76 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 		else:
 			out[ax] = U.get_center()[ax]
 	return out
+
+
+## (the hero's picture as it is drawn now, world units)
+func _hero_box() -> Rect2:
+	var hs: Sprite2D = hero._sprite
+	if hs == null or hs.texture == null:
+		return Rect2(hero.position + Vector2(-24, -72), Vector2(48, 76))
+	return Rect2(hero.position + hs.position + (hs.offset - (hs.texture.get_size() / 2.0 if hs.centered else Vector2.ZERO)) * hs.scale, hs.texture.get_size() * hs.scale)
+
+
+## (what a `both` shot holds: his picture now (for a fit, his move's whole too), the hero's, and, `bite`, where his blow comes down
+## and where the hero is flung to)
+func _shot_box(whole: bool) -> Rect2:
+	var B := _now_box()
+	if whole:
+		var lb := _list_box(str(_shot.get("list", m._list)))
+		if lb.size != Vector2.ZERO:
+			B = B.merge(Rect2(lb.position + m.position, lb.size))
+	B = B.merge(_hero_box())
+	if bool(_shot.get("bite", false)):
+		var bite: Vector2 = _beside(6.121, -0.102) if _slam_at == Vector2.INF else _slam_at
+		var bs: Vector2 = Iso.to_screen(bite.x, bite.y) + (m.position - Iso.to_screen(m.world.x, m.world.y))
+		B = B.merge(Rect2(bs - Vector2(80, 60), Vector2(160, 100)))
+		if own != null and own.has_method("throw_to"):
+			var to: Vector2 = own.call("throw_to", self, hero.world, m.world)
+			if to != Vector2.INF:
+				var ts: Vector2 = Iso.to_screen(to.x, to.y) + (hero.position - Iso.to_screen(hero.world.x, hero.world.y))
+				B = B.merge(Rect2(ts - Vector2(30, 80), Vector2(60, 84)))
+	return B
+
+
+## (the closest zoom, at most the shot's `most`, that holds what it holds between the bars, SAFE in; to a tenth)
+func _shot_fit(V: Vector2) -> float:
+	var U := _shot_box(true)
+	var room := Vector2(V.x - 2.0 * SAFE - 8.0, V.y - 2.0 * roundf(V.y * BARS) - 2.0 * SAFE - 8.0)
+	var z := minf(room.x / maxf(1.0, U.size.x), room.y / maxf(1.0, U.size.y))
+	return clampf(floorf(z * 10.0) / 10.0, 1.0, float(_shot.get("most", 2.0)))
+
+
+## (where a shot looks, world units)
+func _shot_aim(V: Vector2, Z: float) -> Vector2:
+	if str(_shot["kind"]) == "two":
+		# (him on one third of the screen, on the side away from the hero; up and down, between his top and the hero's feet)
+		var side := 1.0 if hero.position.x >= m.position.x else -1.0
+		var B := _now_box().merge(_hero_box())
+		return Vector2(m.position.x + side * V.x / 6.0 / Z, B.get_center().y)
+	return _shot_box(false).get_center()
+
+
+## IN NO FRAME IS THE HERO HALF CUT: where the frame would cut his picture at its side, it is moved, the least it can be, to take him
+## in whole or to leave him out whole; never so as to cut the boss (SAFE FRAMING).
+func _hero_whole_or_out(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
+	if not is_instance_valid(hero):
+		return aim
+	var H := _hero_box()
+	var half := Vector2(V.x / 2.0, V.y / 2.0 - hb) / Z
+	var view := Rect2(aim - half, half * 2.0)
+	if view.encloses(H) or not view.intersects(H):
+		return aim
+	var nb := _now_box()
+	var best := aim
+	var cost := INF
+	for d in [Vector2(H.end.x - view.end.x, 0), Vector2(H.position.x - view.position.x, 0), Vector2(H.position.x - view.end.x - 1.0, 0),
+			Vector2(H.end.x - view.position.x + 1.0, 0), Vector2(0, H.end.y - view.end.y), Vector2(0, H.position.y - view.position.y)]:
+		var a2: Vector2 = aim + d
+		var v2 := Rect2(a2 - half, half * 2.0)
+		if (v2.encloses(H) or not v2.intersects(H)) and v2.grow(-SAFE / Z).encloses(nb) and d.length() < cost:
+			best = a2
+			cost = d.length()
+	return best
 
 
 ## (a beat that says his line (`says`: true) is due within a tenth of a second, or its line is up)
@@ -662,8 +792,30 @@ func _list_box(list: String) -> Rect2:
 	return out
 
 
-## The picture he is drawn with now, world units.
+## The picture he is drawn with now, world units: the one his list and its clock give (a beat that changed his list this frame has
+## not yet changed his sprite), else his sprite's.
 func _now_box() -> Rect2:
+	var art = m.art
+	if art != null and art.has(str(m._list)) and m._sprite != null:
+		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+		var n: int = art.count(0, str(m._list))
+		if n > 0:
+			var i := int(float(m._anim_t) * art.fps(str(m._list)))
+			i = i % n if str(m._list) in ["idle", "walk"] or str(m._list) == str(m.loop_list) else mini(i, n - 1)
+			# (this frame's picture and the next's: he is drawn after or before the camera is set, his clock a frame on or not)
+			var out := Rect2()
+			for j in 2:
+				var ij: int = (i + j) % n if str(m._list) in ["idle", "walk"] or str(m._list) == str(m.loop_list) else mini(i + j, n - 1)
+				var f: Dictionary = art.frame(m.face.x, m.face.y, str(m._list), ij, eight)
+				var sc: float = float(f["scale"]) * float(m.look)
+				var r := Rect2(m.position + m._sprite.position + (f["offset"] as Vector2) * sc, (f["tex"] as Texture2D).get_size() * sc)
+				out = r if j == 0 else out.merge(r)
+			# (and the picture his sprite has now: on the frame a beat changes his list it is still the one before)
+			var sp0: Sprite2D = m._sprite
+			if sp0.texture != null:
+				var sz0: Vector2 = (sp0.region_rect.size if sp0.region_enabled else sp0.texture.get_size()) * sp0.scale
+				out = out.merge(Rect2(m.position + sp0.position + sp0.offset * sp0.scale, sz0))
+			return out
 	var sp: Sprite2D = m._sprite
 	if sp == null or sp.texture == null:
 		return Rect2(m.position + _box.position, _box.size)

@@ -45,28 +45,37 @@ const ENTRANCE := {
 	"wait": {"at": "work_at", "clip": "whet", "min_lead": 0.35},
 	"long": OVER + 1.53 + 0.37,
 	"zoom": 2.0, "toward": 0.97, "up": 34.0, "ease": 10.0,
+	## (his line, beside his head, begins this far from his middle, game pixels: close by his hood)
+	"line_beside": 14.0,
 	"follow": {"from": T_VAULT + 0.85 - FROM, "to": T_VAULT + 1.35 - FROM, "fwd": 3.061862178478973, "left": 0.0},
 	"both": {"from": T_VAULT + 0.95 - FROM, "to": SLAM},
 	## (his light: on him at his work and with him over to where he lands; a warm pool under him on open floor)
 	"light": {"r": 60.0, "a": 0.95, "up": 34.0, "pool": "#ffb45a", "pool_a": 0.4, "pool_r": 48.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "list", "face": true},
+		## THE CAMERA, SHOT BY SHOT. While he sights down his edge, eased to a two-shot: him on the left third, the hero whole on the
+		## right, room between them for his line (on the side he faces, close by his hood: `line_beside`); no move as he speaks.
+		{"t": 0.15, "do": "shot", "kind": "two", "zoom": 1.7, "secs": 0.9},
 		{"t": T_TURN, "do": "clip", "clip": "turn"},
 		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": 1.4, "says": true},
-		## (pulled back as he whips round, so that his leap, the slam and the hero thrown are whole between the bars: 1, a whole number)
-		{"t": T_TURN + WHIP, "do": "zoom", "to": 1.0},
+		## (as he whips round: the leap, at the closest zoom that holds his whole leap and the hero)
+		{"t": T_TURN + WHIP, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "list": "vault", "secs": 0.45},
 		{"t": T_VAULT, "do": "own", "fn": "lay_list"},
 		{"t": T_VAULT, "do": "clip", "clip": "vault", "from": FROM},
 		{"t": T_VAULT, "do": "sound", "name": "boss_roar", "db": -6.0},
+		## (pushed in hard as the axe comes down, on its bite and the hero and where he is flung, him whole too; held through the throw)
+		{"t": SLAM - 0.15, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "bite": true, "secs": 0.15},
 		{"t": SLAM, "do": "slam", "fwd": 6.121, "left": -0.102},
-		## (the hero thrown back from it toward the gate, as his slam throws him in the fight: the game's own knock, headsman.gd
-		## HEAVY_KNOCK * VAULT knock, 0.6 * 2.2 tiles; no blow, no harm)
-		{"t": SLAM, "do": "throw", "by": 0.6 * 2.2},
+		## (the hero flung back to the foot of the gate, well clear of the blast, in a third of a second; dust where he lands; no harm)
+		{"t": SLAM, "do": "throw", "to": "throw_to", "secs": 0.33},
 		{"t": SLAM, "do": "kick", "n": 7.0},
+		## (the hit-stop: three frames)
 		{"t": SLAM, "do": "hold", "secs": 0.1},
 		{"t": SLAM, "do": "sound", "name": "slam", "db": 0.0},
 		{"t": SLAM, "do": "sound", "name": "explode", "db": -4.0},
 		{"t": OVER - 0.5, "do": "name", "secs": 3.4},
+		## (eased out to the game's own zoom only as his name comes up)
+		{"t": OVER - 0.5, "do": "shot", "kind": "both", "zoom": 1.0, "secs": 0.8},
 		{"t": OVER, "do": "move", "fwd": 3.061862178478973, "left": 0.0},
 		{"t": OVER, "do": "clip", "clip": "attack", "face": true},
 		{"t": OVER, "do": "sound", "name": "swing", "db": -2.0},
@@ -142,3 +151,28 @@ static func work_at(m) -> Dictionary:
 
 static func _look(c):
 	return c.m.mgr.main.look if c.m.mgr != null and c.m.mgr.main != null else null
+
+
+
+## WHERE THE HERO IS FLUNG (boss_cine.gd `throw`): back to the foot of his gate, along the way from him through the hero, as far as
+## the gate's foot (its inside, half a tile and more in from it), not past the gate's own width; where that is not clear, as near it
+## as is, back toward where the hero stood.
+static func throw_to(c, hero_at: Vector2, him: Vector2) -> Vector2:
+	var look = _look(c)
+	if look == null:
+		return Vector2.INF
+	var gate := _piece(look, "boss gate arch")
+	if gate == Vector2.INF:
+		return Vector2.INF
+	var foot_y := gate.y + 0.75
+	var dir := (hero_at - him).normalized()
+	var p := Vector2(gate.x, foot_y)
+	if dir.y < -0.2:
+		p = hero_at + dir * ((foot_y - hero_at.y) / dir.y)
+	p.x = clampf(p.x, gate.x - 1.3, gate.x + 1.3)
+	var h = c.hero
+	for i in 21:
+		var q: Vector2 = p.lerp(hero_at, float(i) / 20.0)
+		if h._clear(q.x, q.y):
+			return q
+	return Vector2.INF

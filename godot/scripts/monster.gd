@@ -486,6 +486,11 @@ var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
 ## "", none, as before)
 var loop_list := ""
+## (BOSS INTROS, boss_cine.gd `line_beside`: how far from his middle a line beside his head begins, game pixels, while his entrance
+## holds the screen; SAY_BESIDE, as before, else)
+var say_beside := 44.0
+## (BOSS INTROS: where his line said in his entrance stands, kept for as long as it is up: {frame: _said_frame, at})
+var _say_kept := {}
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
 var carvers := ""
@@ -2456,18 +2461,33 @@ func _say_place() -> Dictionary:
 		return r.position.y >= view.position.y + (bar + edge if bar > 0.0 else maxf(edge, SAY_TOP_BAND)) and r.end.y <= view.end.y - edge - bar \
 			and r.position.x >= view.position.x + edge and r.end.x <= view.end.x - edge
 	var over := -(head + 4.0 + 13.0)
-	if fits.call(0.0, over):
+	# (BOSS INTROS: a line said in his entrance stands where it began for as long as it is up; beside his head on the side he faces
+	# first, between him and the hero, then over it)
+	var cine := _in_entrance()
+	if cine and _say_kept.get("frame", -1) == _said_frame:
+		return _say_kept["at"]
+	if not cine and fits.call(0.0, over):
 		return {"x": 0.0, "y": over, "tail": true}
 	# (beside his head: the slip's middle at his head's top; where the screen's top or its band of writing cuts that off, as near it
 	# as fits, down his side as far as the middle of him)
 	var right: bool = (xf * Vector2.ZERO).x < view.get_center().x
+	# (in his entrance: the side he faces, toward the hero)
+	if cine and mgr != null and mgr.hero != null:
+		right = (mgr.hero.position.x >= position.x)
 	var side_y := -head - 4.0
 	while side_y <= -head / 2.0:
 		for s in ([1.0, -1.0] if right else [-1.0, 1.0]):
-			var x: float = float(s) * (SAY_BESIDE + w / 2.0)
+			var x: float = float(s) * (say_beside + w / 2.0)
 			if fits.call(x, side_y):
+				if cine:
+					_say_kept = {"frame": _said_frame, "at": {"x": x, "y": side_y, "tail": false}}
 				return {"x": x, "y": side_y, "tail": false}
 		side_y += 2.0
+	if cine and fits.call(0.0, over):
+		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": over, "tail": true}}
+		return _say_kept["at"]
+	if cine:
+		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false}}
 	return {"x": 0.0, "y": 6.0, "tail": false}
 
 

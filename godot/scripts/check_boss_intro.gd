@@ -427,27 +427,33 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 					X["line_out"] = int(X["line_out"]) + 1
 					if X["line_worst"] == "":
 						X["line_worst"] = "%.2f s: %s on a screen %s, bars %.0f" % [t, r, Vs, bar_h]
-			# (THE LEAP AND AFTER, from his `zoom` beat on, the framing in: his picture and the hero's both whole between the bars)
-			# (from when his pull-back has come to its zoom (before he leaves the ground) to the fight)
-			if C._zoom > 0.0 and absf(float(C._zoom_now) - float(C._zoom)) < 0.001 and float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
+			# (FROM THE TWO-SHOT ON (his entrance's first `shot`), the framing in: the hero never cut by the screen's edge or a bar (whole, or
+			# not in the shot at all); and his line's slip by his hood while it is up)
+			if not C._shot.is_empty() and float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
 				if float(X.get("leap_from", -1.0)) < 0.0:
 					X["leap_from"] = t
-				var sp2: Sprite2D = boss._sprite
 				var hs: Sprite2D = h._sprite
-				if sp2 != null and sp2.texture != null and hs != null and hs.texture != null:
+				if hs != null and hs.texture != null:
 					X["leap"] = int(X["leap"]) + 1
-					var pr: Rect2 = xf * Rect2(boss.position + sp2.position + sp2.offset * sp2.scale, (sp2.region_rect.size if sp2.region_enabled else sp2.texture.get_size()) * sp2.scale)
 					var hr: Rect2 = xf * Rect2(h.position + hs.position + (hs.offset - (hs.texture.get_size() / 2.0 if hs.centered else Vector2.ZERO)) * hs.scale, hs.texture.get_size() * hs.scale)
-					var inside := func(q: Rect2) -> bool:
-						return q.position.x >= -1.0 and q.end.x <= Vs.x + 1.0 and q.position.y >= bar_h - 1.0 and q.end.y <= Vs.y - bar_h + 1.0
-					if not inside.call(pr) or not inside.call(hr):
+					var scr := Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h).grow(1.0)
+					if not scr.encloses(hr) and scr.intersects(hr):
 						X["leap_out"] = int(X["leap_out"]) + 1
 						if X["leap_worst"] == "":
-							X["leap_worst"] = "%.2f s: his %s, the hero's %s" % [t, pr, hr]
+							X["leap_worst"] = "%.2f s: the hero's %s, the screen between the bars %s" % [t, hr, scr]
+			if lb2.size != Vector2.ZERO and bar_h > 0.0:
+				# (his hood: the top of his head, as the game has it (monster.gd _head), 8 game px either side of his middle and 20 down)
+				var k2: float = xf.get_scale().x * 2.0
+				var hood: Rect2 = Rect2(xf * (boss.position + Vector2(0.0, -2.0 * float(boss._head()))) - Vector2(8.0 * k2, 0.0), Vector2(16.0 * k2, 20.0 * k2))
+				var r2: Rect2 = xf * lb2
+				var gx := maxf(0.0, maxf(hood.position.x - r2.end.x, r2.position.x - hood.end.x))
+				var gy := maxf(0.0, maxf(hood.position.y - r2.end.y, r2.position.y - hood.end.y))
+				X["hood_gap"] = maxf(float(X.get("hood_gap", 0.0)), sqrt(gx * gx + gy * gy))
 			if not bool(X["thrown"]) and C.thrown_from != Vector2.INF:
 				X["thrown"] = true
 				X["throw_t"] = t
 				X["from"] = C.thrown_from
+				X["bite"] = C._slam_at
 		# (a blow on him as the entrance goes: "Not yet", his life as it was)
 		if on and not film and not W["struck"] and t >= 1.5:
 			W["struck"] = true
@@ -466,14 +472,23 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		_line(h.life >= life_h - 0.01 and h.barrier >= barrier_h - 0.01, "ON: the hero lost no life and no barrier in his entrance (life %.0f to %.0f, barrier %.0f to %.0f: none lost; a barrier fills again by itself)" % [life_h, h.life, barrier_h, h.barrier])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "throw"):
 			var from: Vector2 = X.get("from", Vector2.INF)
+			var bite: Vector2 = X.get("bite", Vector2.INF)
 			var gate_tiles: Array = w["gate"]["tiles"] if w.has("gate") else []
 			var in_gate: bool = gate_tiles.has(floori(h.world.y) * M._doors.map.w + floori(h.world.x))
-			_line(bool(X["thrown"]) and from != Vector2.INF and h._clear(h.world.x, h.world.y) and not in_gate and M._doors.map.walkable(floori(h.world.x), floori(h.world.y)),
-				"ON: the hero thrown back from his blow (%.2f s in): %.2f tiles, from %s to %s, onto clear floor inside his ground (laying %s): clear %s, in the gate %s; then %.2f tiles from him" % [float(X["throw_t"]), h.world.distance_to(from) if from != Vector2.INF else -1.0, from, h.world, lay, h._clear(h.world.x, h.world.y), in_gate, h.world.distance_to(boss.world)])
-		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else ""])
+			var gmid := Vector2(w["gate"]["middle"]["x"], w["gate"]["middle"]["y"]) if w.has("gate") else Vector2.INF
+			var to_gate: float = h.world.distance_to(gmid) if gmid != Vector2.INF else -1.0
+			var ring: float = float(load("res://scripts/headsman.gd").VAULT["reach"]) if kind == "headsman" else 2.5
+			var clear: bool = h._clear(h.world.x, h.world.y) and not in_gate and M._doors.map.walkable(floori(h.world.x), floori(h.world.y))
+			_line(bool(X["thrown"]) and from != Vector2.INF and bite != Vector2.INF and clear and to_gate <= 1.6 and h.world.distance_to(bite) > ring,
+				"ON: the hero flung back to the gate's foot (laying %s, %.2f s in): %.2f tiles, from %s to %s, %.2f tiles from the gate's middle, on clear floor %s; %.2f tiles from his blow's bite, its ring %.1f: %s" % [lay, float(X["throw_t"]), h.world.distance_to(from) if from != Vector2.INF else -1.0, from, h.world, to_gate, clear, h.world.distance_to(bite) if bite != Vector2.INF else -1.0, ring, "outside it" if bite != Vector2.INF and h.world.distance_to(bite) > ring else "INSIDE it"])
+			# (HIS BLOW BITES SHORT OF THE HERO: the bite nearer him (where he sprang from) than the hero was, along the way between them)
+			var sprang: Vector2 = P["was"]
+			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
+			_line(short_by > 0.0, "ON: his blow bites short of the hero (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
+		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
-		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "zoom"):
-			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: framed through the leap, the slam and the throw: in %d frames from his pull-back done (%.2f s in) to the fight, his picture and the hero's both whole between the bars in all but %d%s" % [int(X["leap"]), float(X.get("leap_from", -1.0)), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
+		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
+			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
 		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
