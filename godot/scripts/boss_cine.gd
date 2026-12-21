@@ -547,6 +547,23 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 					break
 		if U.size.x > 2.0 * half.x or U.size.y > 2.0 * half.y:
 			U = B
+	# (a line that stands by his head (monster.gd _say_place): room framed for it over his head while it is up, and from the beat
+	# that says it (`says`), where that fits; else it finds its own place, beside his head or under his feet)
+	if bool(m._say_clear) or _says_now():
+		var PFn = load("res://scripts/pixel_font.gd")
+		var lw: float = PFn.width(str(m._said)) + 10.0 if float(m._said_t) > 0.0 else _line_w
+		if lw > 0.0 and (float(m._said_t) > 0.0 or _says_now()):
+			var hd: float = float(m._head()) + float(m._lift) / 2.0
+			# (over his head; else beside it, its near edge SAY_BESIDE from his middle, on his left then his right: as _say_place tries)
+			var near: float = float(m.SAY_BESIDE)
+			for r in [Rect2(m.position + 2.0 * Vector2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0), 2.0 * Vector2(lw, 25.0)),
+					Rect2(m.position + 2.0 * Vector2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0)),
+					Rect2(m.position + 2.0 * Vector2(near, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))]:
+				# (kept as far from the screen's edges and the bars as the line itself keeps: monster.gd SLIP_EDGE, game pixels)
+				var U4 := U.merge(r.grow(2.0 * float(m.SLIP_EDGE)))
+				if U4.size.x <= 2.0 * half.x and U4.size.y <= 2.0 * half.y:
+					U = U4
+					break
 	# (`both`: the hero kept whole in the frame with him, where both fit; where they do not, he wins)
 	if spec.has("both") and t >= float(spec["both"]["from"]) and is_instance_valid(hero) and hero._sprite != null and hero._sprite.texture != null:
 		var hs: Sprite2D = hero._sprite
@@ -568,6 +585,14 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 		else:
 			out[ax] = U.get_center()[ax]
 	return out
+
+
+## (a beat that says his line (`says`: true) is due within a tenth of a second, or its line is up)
+func _says_now() -> bool:
+	for b in spec["beats"]:
+		if b.get("says", false) and t >= float(b["t"]) - 0.1 and t <= float(b["t"]) + float(b.get("secs", 2.0)) + 0.2:
+			return true
+	return false
 
 
 ## (worked out once, as his entrance begins) The box all his entrance's pictures take round his feet, and where his line goes.

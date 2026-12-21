@@ -52,7 +52,7 @@ const ENTRANCE := {
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "list", "face": true},
 		{"t": T_TURN, "do": "clip", "clip": "turn"},
-		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": 1.4},
+		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": 1.4, "says": true},
 		## (pulled back as he whips round, so that his leap, the slam and the hero thrown are whole between the bars: 1, a whole number)
 		{"t": T_TURN + WHIP, "do": "zoom", "to": 1.0},
 		{"t": T_VAULT, "do": "own", "fn": "lay_list"},
