@@ -52,6 +52,8 @@ var words := ""
 var words_frame := 0
 ## THE BOSS'S NAME ACROSS THE SCREEN (ui/cards.ts drawBossCard): {name, t, secs}, empty when none.
 var card := {}
+## (BOSS INTROS, boss_cine.gd: while a boss's entrance holds the screen, the screen's writing put away but for his name; off, as before)
+var card_only := false
 ## THE FLOOR'S NAME ACROSS THE SCREEN (ui/cards.ts drawFloorCard): {name, level, t, secs}, empty when none.
 var floor_card := {}
 
@@ -552,6 +554,10 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
+	if card_only:
+		if not card.is_empty():
+			_boss_card(W, H)
+		return
 	var pulse := int(floorf(_t * 3.0)) % 2 == 0
 	var ink: Color = P["ink"]
 
@@ -1867,7 +1873,8 @@ func _boss_card(W: float, H: float) -> void:
 	var ease := func(v: float) -> float: return 1.0 - (1.0 - v) * (1.0 - v)
 	var cx := roundf(W / 2.0)
 	var drop := roundf((1.0 - ease.call(clampf(t / 0.15, 0.0, 1.0))) * -8.0)
-	var y := roundf(H * 0.62) + drop
+	# (BOSS INTROS, boss_cine.gd: `at`, its height on the screen, set lower by a boss's entrance; else as before)
+	var y := roundf(H * float(card.get("at", 0.62))) + drop
 	# a band of dark behind it, so that it reads over anything
 	_rect(0, y - roundf(h * 0.45), W, roundf(h + h * 0.9), Color(ENEMY_INK, a * 0.55))
 	# the rules run out to either side from the name's ends

@@ -1521,6 +1521,18 @@ func _ready() -> void:
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
+	# (THE UNFINISHED'S OPENING MENDED, off till his yes to its film: `--unfintro=1` sets it on for a run: act1/unfinished.gd UNF_INTRO_MENDS)
+	if _arg("unfintro") != "":
+		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
+	# (THE UNFINISHED'S OPENING NOT PLAYED AGAIN ON A RETRY, off as today: `--unfnoreplay=1` sets it on for a run: act1/unfinished.gd UNF_NO_REPLAY)
+	if _arg("unfnoreplay") != "":
+		preload("res://scripts/act1/unfinished.gd").UNF_NO_REPLAY = _arg("unfnoreplay") == "1"
+	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
+	if _arg("bossintrosretry") != "":
+		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
+	# (BOSS INTROS, off till his yes to its film: `--bossintros=1` sets it on for a run: boss_cine.gd BOSS_INTROS)
+	if _arg("bossintros") != "":
+		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -5750,6 +5762,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
+	if _arg("only") == "bossintro":
+		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
@@ -11215,6 +11232,9 @@ func _retry_wake() -> void:
 			_monsters.take_off(m)
 	for rec in _monsters.boss_recs:
 		_monsters.remake(rec)
+	# (BOSS INTROS ON A RETRY, boss_cine.gd BOSS_INTROS_ON_RETRY: the kinds of this fight noted, for the short opening when it is off)
+	for rec in _monsters.boss_recs:
+		preload("res://scripts/boss_cine.gd").again[str(rec["m"]["kind"])] = true
 	# (the Hollow Stag's wood closed in round his clearing: let go, as his fall lets it go; only the boss taken off could open it:
 	# act1/stag.gd died, _wall_kept)
 	if stag:
