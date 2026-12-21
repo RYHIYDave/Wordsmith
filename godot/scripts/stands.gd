@@ -54,6 +54,12 @@ const SIDE_UNREAD := 255
 const FRONT_CORNER := true
 static var front_corner := FRONT_CORNER
 
+## A FIGURE AN ENTRANCE SHOWS WHOLE THROUGH THE WALL BEFORE HIM (boss_cines/<kind>.gd, by its own beats; BOSS INTROS, off): each
+## [the figure, how far round him (picture px), how faint, the entrance (let go of when it is gone), how far up him (picture px) the
+## walls are judged from: a tall figure's head is higher than the hero's, and the wall's tops over it are seen through too]. Every wall between the eye and him fades round him as it does round the hero,
+## wider and fainter, while he is in it. Empty (as it always is with the entrances off): nothing is changed.
+static var through: Array = []
+
 
 ## A wall face drawn by the place's look: faded round the hero as the others are. `top`: its tile's top corner on the
 ## screen (picture px).
@@ -197,7 +203,7 @@ func _stand(p: Dictionary, tx: int, ty: int, side: int) -> void:
 ## by half a tile), not looking at it as a back wall, and near it on the screen (from 30 game pixels below its foot to 72 above
 ## its top, and within `half` either side counted from 16 beyond its middle): then faint wholly within `full` of `half`, fading
 ## back to whole at `half`. (FRONT_CORNER: or a face turned away from him, wall `wi`, as the rest of its wall.)
-func _want(top: Vector2, bk: Vector3i, depth: float, fp: Vector2, d: float, w: Vector2, half: float, full: float, wi := -1) -> float:
+func _want(top: Vector2, bk: Vector3i, depth: float, fp: Vector2, d: float, w: Vector2, half: float, full: float, wi := -1, faint := FAINT) -> float:
 	if d >= depth - 0.5 and not away(wi, w):
 		return 1.0
 	if (bk.z & FACE_LEFT and w.y >= bk.y + 1) or (bk.z & FACE_RIGHT and w.x >= bk.x + 1):
@@ -208,8 +214,8 @@ func _want(top: Vector2, bk: Vector3i, depth: float, fp: Vector2, d: float, w: V
 	if off >= half:
 		return 1.0
 	if off <= half * full:
-		return FAINT
-	return FAINT + (1.0 - FAINT) * (off - half * full) / (half * (1.0 - full))
+		return faint
+	return faint + (1.0 - faint) * (off - half * full) / (half * (1.0 - full))
 
 
 ## render.ts wallVeil, for the hero: a wall he is behind (his depth short of its own by half a tile) and near on the screen is
@@ -231,6 +237,9 @@ func _process(dt: float) -> void:
 		var top := _tops[i]
 		var bk := _backs[i]
 		var want := _want(top, bk, _depths[i], hp, hd, hero.world, ACROSS, 0.6, i)
+		for e in through:
+			if is_instance_valid(e[0]) and (e.size() < 4 or is_instance_valid(e[3])):
+				want = minf(want, _want(top, bk, _depths[i], e[0].position - Vector2(0, float(e[4]) if e.size() > 4 else 0.0), e[0].world.x + e[0].world.y, e[0].world, float(e[1]), 0.6, i, float(e[2])))
 		if want > FAINT:
 			for f in them:
 				want = minf(want, _want(top, bk, _depths[i], f[0], f[1], f[2], FOE_ACROSS, 0.5, i))

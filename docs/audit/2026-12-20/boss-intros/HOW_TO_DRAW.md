@@ -172,3 +172,51 @@ on the edge after the stone had left it (a key between frames). All five were fo
   stroke his hood flares for 0.2 s. Fine in the enemy's colour, but know it is there.
 - **The path itself held:** painted, baked and played with no error; his entrance's check (17 checks, 0 wrong) and his floor's
   boss check, the switch off and on, as before.
+
+## Round two: the Headsman's real entrance (on `feat/boss-entrances-art`, NOT passed: see its report)
+
+What was made, so that the next helper starts from it:
+
+- **One move to a file, one frame for all of them.** `src/art/headsman2_scene.ts` (what the moves share), `headsman2_whet.ts`
+  (1.0 s), `headsman2_list.ts` (1.0 s), `headsman2_turn.ts` (0.4 s), `headsman2_entrance.ts` (his Mob with them beside his own). The
+  tool now bakes several lists and an entrance's props in one run: `npx tsx tools/godot_bake_entrance_move.ts headsman
+  whet,list,turn back` (2.5 s; run again, the same bytes; it takes out everything an entrance laid before). His file plays each list
+  in its own `clip` beat (`godot/scripts/boss_cines/headsman.gd`).
+- **Every pose said facing the hero, his body turned round at his work** (`turned`): so the game's facing never changes in the scene,
+  and the last frame of the last new move IS the first frame the fight's move is played from (here his vault at 0.24 s, its crouch).
+  The test proves it joint for joint (`tests/headsman2_entrance.test.ts` 4). No pop into the fight's move.
+- **Which way to turn him** is found by looking, not by reasoning: `peek` from the side the game shows him (the hero to the north:
+  his true back's side, painted as `rear`, which is not the other sides' turned stage). From there, turned 180 or 135 his work was
+  hidden by his own body or seen edge on; turned -90 (to his right) the blade was broadside and the sparks clear. What faces the
+  camera on a stage can be read from it: `stage(...).seen(v)` of ways round him (the widest across the screen is the way a flat
+  thing must run to face the camera square).
+- **Measure, then pose.** `tools/whet_grip_probe.ts` (grips by arithmetic: haft clear of the legs, both hands in reach) and a grid
+  search scored by `checkBoss` itself (the list's swing up: 135 grips tried in a minute, the clear ones taken).
+- **One smooth curve through the keys** (`smoothed` in the scene file: a key every frame, Hermite through the keys, at rest at both
+  ends). Eased keys start and stop at every key, and the boss checks' jerk tests (a step 2.2 times its neighbours' "leaps"; a turn of
+  more than 120 degrees at speed "turns straight back") catch it. Every hand of a smoothed move said on the floor's axes (`rhIn`/`lhIn`
+  2); a key that changes how a hand is measured mid-move makes it leap (his stand holds the axe on his chest: `onFloor` solves it).
+- **A held thing never slides**: `draw` (where his hand is on the haft) never changes inside a move; a swing that would put the haft
+  through his leg is moved, not shortened.
+- **Real props in his frames**: the stone (a rod in his fingers, on the edge AS DRAWN: the edge bows 4.5 out past the line between
+  its horns), the list (panels with a skin: names row on row, the one he stops on in the enemy's gold; pale parchment lit from
+  either side, so its back reads too). A prop that must stay after his own moves end is a picture of its own laid in the world
+  (the list on the floor: `LIST_LYING`, `headsman-listLying.png`, laid on `look.flat_layer` by an `own` beat, under every figure).
+
+What stopped it (read before staging any boss near a wall):
+
+- **His spot.** On floor 2's yards the Headsman waits a tile and a half inside the yard's wall nearest the camera. That wall's face
+  covers him to the shoulders. Its faces can be faded round him (`stands.gd` `through`, added for this: as walls fade round the hero,
+  wider and fainter, judged from his chest), and they are; but **a block of the wall's top stays drawn over his hood, his axe head
+  and his stone hand**, through the whetstone and the list. Neither the place's second window (`look.gd` `spot_window`, which opens
+  walls that stand whole) nor judging the fade from higher up him reached it, and what draws it was not found (it is not a picture
+  under `look`; the walls are under `stands`). The same thing failed twice, so it is reported, not tried a third time.
+- **The list's run on the floor goes toward the camera**: from his feet it runs on through the yard's wall and lies out over the drop
+  beyond it (in the turn and as the prop). A prop must be held to his own ground: measure where the wall is before laying anything
+  long on the floor.
+- **His spot changes with each laying of the floor** (`floor2v3_n1` and the others): in one run he stood at 124.5, 109.5, in another at
+  117.5, 101.5. Read where he and the walls are in the game itself (an `own` beat that prints the map round him) before choosing what
+  he does and where.
+
+For the next boss: find his spot and what stands between it and the camera FIRST (an hour saved); stage the scene where nothing
+stands in front of him, or ask the main chat to move his spot; then draw.

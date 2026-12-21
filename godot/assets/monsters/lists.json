@@ -471,6 +471,14 @@
    {
     "name": "whet",
     "fps": 30
+   },
+   {
+    "name": "list",
+    "fps": 30
+   },
+   {
+    "name": "turn",
+    "fps": 30
    }
   ]
  },
