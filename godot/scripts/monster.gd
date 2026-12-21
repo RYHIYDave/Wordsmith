@@ -478,6 +478,9 @@ var h2 = null
 var held_in := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
+## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
+## "", none, as before)
+var loop_list := ""
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
 var carvers := ""
@@ -2601,7 +2604,7 @@ func _show() -> void:
 		return
 	var i := int(_anim_t * art.fps(list))
 	# (standing, walking and running go round; a blow, a fall, a call play once and hold their last frame)
-	i = i % n if list in ["idle", "walk", "charge", "standBare", "walkBare"] else mini(i, n - 1)
+	i = i % n if list in ["idle", "walk", "charge", "standBare", "walkBare"] or (list == loop_list and loop_list != "") else mini(i, n - 1)
 	if held:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)

@@ -201,6 +201,9 @@ func _process(dt: float) -> void:
 	if main != null and boss != null and alive and hero.alive and map.stone == null and not _met and not _has_gate() and not _open_ground() \
 			and map.land == null and main.retry.is_empty() and boss.state != "sleep" and boss.world.distance_to(hero.world) <= ARENA_NEAR:
 		main.boss_fight_begun(_back_from(boss))
+	# (BOSS INTROS, boss_cine.gd `wait`: with its switch on, a boss whose entrance has him at his work is at it while he waits)
+	if gate_up and alive and BossCine.BOSS_INTROS:
+		BossCine.wait(boss, hero, main)
 	if intro_t > 0.0:
 		intro_t = maxf(0.0, intro_t - dt)
 	if boss != null:

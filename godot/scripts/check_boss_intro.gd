@@ -315,6 +315,9 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		h.world = w["from"]
 		h.face = (boss.world - h.world).normalized()
 		h.unhurt = false
+		# (where he is as the hero is set down outside, and whether he is at his work already: boss_cine.gd `wait`)
+		w["boss_at"] = boss.world
+		w["working"] = boss.cine != null and is_instance_valid(boss.cine) and bool(boss.cine.waiting)
 		if i == 0:
 			if film:
 				_roll()
@@ -344,6 +347,10 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	_line(w["walked"], "%s: he walked in on his own feet and %s" % [tag, "the gate fell behind him" if w.has("gate") else "came into his ground"])
 	var life_h: float = h.life
 	var life_b: float = boss.life
+	# (HE IS NEVER SEEN TO CHANGE PLACE: where he was as the hero was set down outside, and where he is as his fight begins; then,
+	# every frame of his entrance, where he is drawn (boss_cine.gd _drawn_at: his place, or as far on as his vault has carried him in
+	# its pictures), its biggest step from one frame to the next, and how many times his place on the floor itself changed)
+	var P := {"was": boss.world, "drawn": Vector2.INF, "step": 0.0, "step_t": -1.0, "moved": 0, "moved_by": 0.0, "world": boss.world}
 	# (what is seen as it goes: kept in one dictionary, a lambda's own locals being copies)
 	var W := {"said": 1 if boss._said_frame != int(w["said_before"]) else 0, "said_frame": boss._said_frame, "held": false, "bars": false, "card": false, "struck": false,
 		"framed": 0, "out": 0, "worst": ""}
@@ -351,6 +358,16 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	var long: float = M._doors.intro_t
 	print("BOSSINTRO LONG %.3f" % long)
 	var watch := func(t: float) -> void:
+		if on and Cine._on != null and is_instance_valid(Cine._on) and Cine._on.m == boss and not Cine._on._out:
+			var dp: Vector2 = Cine._on._drawn_at()
+			if P["drawn"] != Vector2.INF and (dp - P["drawn"]).length() > float(P["step"]):
+				P["step"] = (dp - P["drawn"]).length()
+				P["step_t"] = t
+			P["drawn"] = dp
+			if boss.world.distance_to(P["world"]) > 0.001:
+				P["moved"] = int(P["moved"]) + 1
+				P["moved_by"] = boss.world.distance_to(P["world"])
+				P["world"] = boss.world
 		if boss._said_frame != int(W["said_frame"]):
 			W["said_frame"] = boss._said_frame
 			W["said"] = int(W["said"]) + 1
@@ -394,7 +411,12 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	await _secs(maxf(long, 0.1) - 0.05, watch)
 	_line(absf(h.life - life_h) < 0.01 and absf(boss.life - life_b) < 0.01, "%s: through the wait (%.1f s) nobody's life changed (the hero %.0f, %s %.0f%s)" % [tag, long, h.life, boss.title, boss.life, ", a blow of 40 on him during it: Not yet" if W["struck"] else ""])
 	if on:
-		_line(cine_k and absf(long - float(Cine.spec_of(kind).get("long", -1.0))) < 0.05, "ON: his entrance began as his fight did (%.2f s till the fight)" % long)
+		# (an entrance that has him at his work (boss_cine.gd `wait`) begins as his work comes round: its `lead` added)
+		_line(cine_k and absf(long - (float(Cine.spec_of(kind).get("long", -1.0)) + Cine.last_lead)) < 0.05, "ON: his entrance began as his fight did (%.2f s till the fight: his entrance's %.2f, and %.2f of his work coming round first)" % [long, float(Cine.spec_of(kind).get("long", -1.0)), Cine.last_lead])
+		if Cine.spec_of(kind).has("wait"):
+			# (one tile on the screen is 32 across: a step of more than 24 in one frame would be a jump from one place to another)
+			_line(bool(w.get("working", false)) and Vector2(w["boss_at"]).distance_to(P["was"]) < 0.001 and int(P["moved"]) <= 1 and float(P["step"]) <= 24.0,
+				"ON: he is never seen to change place: at his work already as the hero was set down outside (%s), still there as the gate fell (%s); through his entrance his place on the floor changed %d time(s) (%.2f tiles: his vault's own carry, as its pictures carried him), the most he was drawn moved in one frame %.1f px (at %.2f s)" % [w.get("boss_at"), P["was"], int(P["moved"]), float(P["moved_by"]), float(P["step"]), float(P["step_t"])])
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
 		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:

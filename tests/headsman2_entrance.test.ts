@@ -1,0 +1,154 @@
+// THE HEADSMAN'S ENTRANCE SCENE (src/art/headsman2_scene.ts): his whetstone, his list, his turn on you; moves seen only in his
+// entrance (docs/audit/2026-12-20/boss-intros/HOW_TO_DRAW.md). None strikes, so none has a force card (docs/art/ATTACK_STANDARD.md
+// 10); every movement rule holds. Two seconds:
+//   1. nothing of the game imports them (they reach the game only as baked pictures, behind BOSS_INTROS);
+//   2. EVERY BOSS CHECK (src/art/boss_checks.ts) on each, every frame, from in front and from behind: nothing through him or his coat,
+//      feet that grip, nothing in the floor, nothing jerky;
+//   3. REAL HANDS (Movement 10): his right hand never off the haft (the axe's butt where his hand and its draw put it); neither arm
+//      stretched; in the whetstone the stone on the edge as drawn (bowed) and outside it all through each stroke, never in the steel;
+//   4. ONE MOVE INTO THE NEXT WITH NO JUMP: the whetstone goes round (its last frame its first: his work while he waits), its first
+//      frame is the list's first, the list's last the turn's first, and the
+//      turn's last his vault's frame at VAULT_FROM, pose for pose;
+//   5. from the side it is baked from (`side`: the hero to his right on the screen, as he stands in the yard's south-west): nothing cyan, his pink edge, every pixel whole or empty
+//      but the edge, nothing cut off; the sparks only with the effects on (the body first, bare: ATTACK_STANDARD 3).
+//   run: npx tsx --test tests/headsman2_entrance.test.ts
+
+// @ts-ignore
+import nodeTest from 'node:test';
+// @ts-ignore
+import nodeAssert from 'node:assert/strict';
+// @ts-ignore
+import * as nodeFs from 'node:fs';
+// @ts-ignore
+import * as nodePath from 'node:path';
+import { checkBoss, findingsSaid, framesOf } from '../src/art/boss_checks';
+import { AXE2_HOLD, H2_BODY, H2_CANVAS, axe2Of } from '../src/art/headsman2';
+import { HEADSMAN_2, H2_SHAPE } from '../src/art/headsman2_moves';
+import { ENTRANCE_MOVES, HEADSMAN_ENTRANCE } from '../src/art/headsman2_entrance';
+import { A0, HAND_OFF, STONE_R, edgeOf, stoneAt, stoneOn } from '../src/art/headsman2_whet';
+import { VAULT_FROM } from '../src/art/headsman2_turn';
+import { RIM_ALPHA } from '../src/art/kit';
+import { ENEMY_RIM } from '../src/art/mkit';
+import { momentOf, paintMobOn, posedOfMob, skeletonAt } from '../src/art/new_mobs3';
+import { sideStage } from '../src/art/mob_turned';
+import type { Bit } from '../src/art/new_mobs3';
+import { add, dot, len, mul, sub } from '../src/art/skeleton';
+import type { V3 } from '../src/art/skeleton';
+import { rgba } from '../src/engine/px';
+
+interface Assert {
+  ok(value: unknown, message?: string): void;
+  equal(actual: unknown, expected: unknown, message?: string): void;
+}
+const test: (name: string, fn: () => void) => void = nodeTest;
+const assert: Assert = nodeAssert;
+const fs = nodeFs as { readdirSync(p: string, o: { recursive: boolean }): string[]; readFileSync(p: string, e: string): string };
+const path = nodePath as { join(...p: string[]): string };
+const MOB = HEADSMAN_ENTRANCE;
+const MOVES = [...ENTRANCE_MOVES];
+
+test('1. nothing of the game imports them', () => {
+  const users: string[] = [];
+  for (const f of fs.readdirSync('src', { recursive: true })) {
+    if (!f.endsWith('.ts')) continue;
+    if (/from ['"][^'"]*headsman2_(whet|list|turn|scene|entrance)['"]/.test(fs.readFileSync(path.join('src', f), 'utf8')) && !/headsman2_(whet|list|turn|scene|entrance)\.ts$/.test(f)) users.push(f);
+  }
+  assert.equal(users.join(' '), '', 'game files that import them');
+  assert.equal(MOVES.join(','), 'whet,list,turn');
+});
+
+test('2. every boss check on each, every frame, from in front and from behind', () => {
+  const found = checkBoss(MOB, H2_SHAPE, MOVES);
+  assert.equal(found.length, 0, findingsSaid(found).slice(0, 14).join('; '));
+});
+
+test('3. real hands: the axe in his right hand, neither arm stretched, the stone on the edge and outside it', () => {
+  const B = H2_BODY;
+  const reach = B.upperArm + B.foreArm;
+  const faults: string[] = [];
+  for (const mv of MOVES) {
+    for (const t of framesOf(MOB, mv)) {
+      const s = skeletonAt(MOB, mv, t);
+      const q = posedOfMob(MOB, mv, t);
+      const a = axe2Of(s, q);
+      // (the haft's foot as far from his right hand as his hold on it says: the haft in his fist)
+      const held = len(sub(s.handR, a.butt));
+      if (Math.abs(held - AXE2_HOLD(q.draw)) > 0.05) faults.push(`${mv} @${t.toFixed(2)}: the haft ${held.toFixed(1)} from his hand, his hold ${AXE2_HOLD(q.draw).toFixed(1)}`);
+      for (const [hand, sh] of [[s.handL, s.shoulderL], [s.handR, s.shoulderR]] as const) {
+        const arm = len(sub(hand, sh));
+        if (arm > reach + 0.01) faults.push(`${mv} @${t.toFixed(2)}: an arm stretched to ${arm.toFixed(1)} (it is ${reach.toFixed(1)} long)`);
+      }
+      if (mv === 'whet' && stoneOn(t)) {
+        const p: V3 = add(stoneAt(t), mul(A0.out, STONE_R));
+        let best = Infinity;
+        let bk = 0;
+        for (let i = -10; i <= 110; i++) {
+          const d = len(sub(p, edgeOf(A0, i / 100)));
+          if (d < best) [best, bk] = [d, i / 100];
+        }
+        const outside = dot(sub(p, edgeOf(A0, bk)), A0.out) > 0;
+        if (!outside || Math.abs(best - STONE_R) > 1.5 || bk < -0.05 || bk > 1.05) faults.push(`whet @${t.toFixed(2)}: the stone ${best.toFixed(1)} from the edge (${outside ? 'outside' : 'INSIDE'}), ${bk.toFixed(2)} along it`);
+        void HAND_OFF;
+      }
+    }
+  }
+  assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});
+
+test('4. one move into the next with no jump, the last into his vault', () => {
+  // (where his joints and his axe are, frame against frame: the same to a hair, however each pose says its hands)
+  const where = (mob: typeof MOB, mv: string, t: number): Record<string, V3> => {
+    const s = skeletonAt(mob, mv, t);
+    const a = axe2Of(s, posedOfMob(mob, mv, t));
+    return { pelvis: s.pelvis, head: (s as unknown as { head: V3 }).head, handL: s.handL, handR: s.handR, toeL: s.toeL, toeR: s.toeR, kneeL: s.kneeL, kneeR: s.kneeR, eye: a.eye, edge: a.edge, butt: a.butt };
+  };
+  const faults: string[] = [];
+  const same = (a: Record<string, V3>, b: Record<string, V3>, tag: string): void => {
+    for (const k of Object.keys(b)) if (len(sub(a[k], b[k])) > 0.05) faults.push(`${tag}: ${k} ${len(sub(a[k], b[k])).toFixed(2)} apart`);
+  };
+  const last = (mv: string): number => (framesOf(MOB, mv).slice(-1)[0] as number);
+  same(where(MOB, 'whet', last('whet')), where(MOB, 'whet', 0), 'the whetstone round into itself');
+  same(where(MOB, 'whet', 0), where(MOB, 'list', 0), 'whet into list');
+  same(where(MOB, 'list', last('list')), where(MOB, 'turn', 0), 'list into turn');
+  same(where(MOB, 'turn', last('turn')), where(HEADSMAN_2, 'vault', VAULT_FROM), 'turn into the vault');
+  assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});
+
+test('5. painted from the side baked: nothing cyan, his pink edge, every pixel whole or empty, nothing cut off; sparks only with the effects on', () => {
+  const [pr, pg, pb] = rgba(ENEMY_RIM);
+  const faults: string[] = [];
+  for (const mv of MOVES) {
+    for (const t of framesOf(MOB, mv)) {
+      const p = paintMobOn(MOB, mv, t, sideStage(MOB, 'side'));
+      const { w, h, d } = p.px;
+      let rim = 0;
+      let odd = 0;
+      let x0 = w;
+      let y0 = h;
+      let x1 = -1;
+      let y1 = -1;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        if (d[i + 3] !== 255 && d[i + 3] !== RIM_ALPHA) odd++;
+        if (d[i + 2] > d[i] + 60 && d[i + 1] > d[i] + 40) faults.push(`${mv} @${t.toFixed(2)}: cyan`);
+        if (d[i + 3] === RIM_ALPHA && d[i] === pr && d[i + 1] === pg && d[i + 2] === pb) rim++;
+        const x = (i / 4) % w;
+        const y = Math.floor(i / 4 / w);
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+      if (odd || rim < 60) faults.push(`${mv} @${t.toFixed(2)}: ${odd} pixels neither whole nor empty, ${rim} of his edge`);
+      const room = Math.min(x0, y0, w - 1 - x1, h - 1 - y1);
+      if (room < 4) faults.push(`${mv} @${t.toFixed(2)}: ${room} pixels from the picture's edge`);
+      void H2_CANVAS;
+      const st = sideStage(MOB, 'side');
+      const move = MOB.more![mv];
+      const sparksOf = (bare: boolean): number => MOB.bits(st, { ...momentOf(MOB, move, t), bare }).filter((b: Bit) => b.part === 'sparks').length;
+      if (sparksOf(true) !== 0) faults.push(`${mv} @${t.toFixed(2)}: sparks with the effects off`);
+      if (mv === 'whet' && stoneOn(t) && t > 0.02 && sparksOf(false) === 0) faults.push(`whet @${t.toFixed(2)}: no sparks as the stone runs`);
+    }
+  }
+  assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});

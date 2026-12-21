@@ -50,6 +50,8 @@ const TOWARD := 0.9
 ## feet); `follow` {from, to, fwd, left}: his move carries him so far on in his pictures between those seconds (his place moves
 ## only as the move ends), and the camera, his light and his line go with him; `both` {from, to}: between those seconds the camera
 ## eases to look between him and the hero, so that both are in the frame.
+## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
+## entrance goes on out of it (`wait`, `begin`, below).
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -211,8 +213,81 @@ static func takes(boss) -> bool:
 	return BOSS_INTROS and boss != null and not boss.dead and not short_now(boss) and not spec_of(str(boss.kind)).is_empty()
 
 
+## HIS WAIT, AT HIS WORK (his file's `wait`: {"at": a static function of his file, "clip": a list of his}). With the switch on, from
+## the moment his floor is laid till his fight begins (doors.gd, while his gate is up: `wait`), he is at a place of his own that
+## his file gives (`at`(boss): {"at": the floor's point, "face": the way he faces}, worked out from his ground's own pieces; {} to
+## wait where and as today), at his work, his list `clip` going round (monster.gd loop_list), not turned to the hero, lit by his
+## entrance's light. As his fight begins, this same entrance goes on from there (begin): its beats wait till his work has come
+## round to its start (`lead`, less than one round of it), so that the scene goes on out of it with no jump, and the fight begins
+## that much later. With the switch off, or a kind whose file has no `wait`, none of this is made: he waits as he does today.
+var waiting := false
+var lead := 0.0
+## (for the check: the last entrance's lead, seconds)
+static var last_lead := 0.0
+
+
+static func wait(boss, h, mn) -> void:
+	if not BOSS_INTROS or boss == null or not is_instance_valid(boss) or boss.dead or boss.cine != null or short_now(boss):
+		return
+	if boss.has_meta("cine_wait"):
+		return
+	boss.set_meta("cine_wait", true)
+	var spec := spec_of(str(boss.kind))
+	if not spec.has("wait"):
+		return
+	var W: Dictionary = spec["wait"]
+	var sc = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not boss.art.has(str(W["clip"])):
+		return
+	var at: Dictionary = sc.call(str(W["at"]), boss)
+	if at.is_empty():
+		return
+	if _on != null and is_instance_valid(_on):
+		_on.queue_free()
+	var c = load("res://scripts/boss_cine.gd").new()
+	c.m = boss
+	c.hero = h
+	c.main = mn
+	c.spec = spec
+	c.own = sc
+	c.long = float(spec["long"])
+	c.waiting = true
+	boss.world = at["at"]
+	if at.has("face"):
+		boss.face = (at["face"] as Vector2).normalized()
+	boss.loop_list = str(W["clip"])
+	boss._set_list(str(W["clip"]), true)
+	boss.cine = c
+	boss.mgr.add_child(c)
+	_on = c
+
+
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
 static func begin(boss, h, mn) -> float:
+	# (at his work already (wait): the same entrance goes on, from when his work comes round to its start)
+	if _on != null and is_instance_valid(_on) and _on.m == boss and _on.waiting:
+		var w = _on
+		w.waiting = false
+		w.hero = h
+		w.main = mn
+		w._ready()
+		var L: float = boss.art.length(str(w.spec["wait"]["clip"]))
+		w.lead = 0.0
+		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0:
+			w.lead = L - fmod(float(boss._anim_t), L)
+			if w.lead >= L - 0.001:
+				w.lead = 0.0
+			# (`min_lead`: at least so much of his work seen once the camera has come to him: one more round of it if this one is
+			# nearly done)
+			if w.lead < float(w.spec["wait"].get("min_lead", 0.0)):
+				w.lead += L
+		w.t = -w.lead
+		last_lead = w.lead
+		frame_on = Engine.get_frames_drawn()
+		frame_off = -1
+		last_sweep = {}
+		return w.long + w.lead
+	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
 		_on.queue_free()
 	var c = load("res://scripts/boss_cine.gd").new()
@@ -283,6 +358,9 @@ func _beat(b: Dictionary) -> void:
 			var to := _beside(float(b["fwd"]), float(b["left"]))
 			if m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42)):
 				m.world = to
+				# (placed on the screen at once, not on his own next step: the camera, his light and his line, which go by where he is
+				# drawn, would else see him back where he was for a frame)
+				m._place()
 			_moved = true
 			m.say_off = Vector2.ZERO
 		"own":
@@ -303,6 +381,18 @@ func _beside(fwd: float, left: float) -> Vector2:
 
 
 func _process(dt: float) -> void:
+	# (at his work, his fight not begun: nothing of the entrance yet but his place, his work going round and his light)
+	if waiting:
+		if not is_instance_valid(m) or m.dead:
+			waiting = false
+			_out = true
+			if is_instance_valid(m):
+				m.cine = null
+				m.loop_list = ""
+			queue_free()
+			return
+		_pool_at()
+		return
 	t += dt
 	if not _out:
 		for i in (spec["beats"] as Array).size():
@@ -320,6 +410,7 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long:
 		if not _out and is_instance_valid(m):
 			m.cine = null
+			m.loop_list = ""
 		if not _out:
 			_sweep("at its end" if t >= long else ("the hero fallen" if not is_instance_valid(hero) or not hero.alive else "the boss fallen"))
 		_out = true
@@ -557,11 +648,17 @@ static func _ease(v: float) -> float:
 ## (monsters.gd, each frame, as his own lights cut the dark: monster.gd cut_lights) His light for the entrance: a hole in the dark
 ## round where he is drawn, as strong as the framing is in.
 func cut(boss, dark) -> void:
-	if boss != m or dark == null or not spec.has("light") or _k <= 0.01:
+	if boss != m or dark == null or not spec.has("light") or _lit() <= 0.01:
 		return
 	var L: Dictionary = spec["light"]
 	var at: Vector2 = _drawn_at() / 2.0 + Vector2(0, -float(L["up"]))
-	dark.spot(at, float(L["r"]), float(L["a"]) * _k)
+	dark.spot(at, float(L["r"]), float(L["a"]) * _lit())
+
+
+## (how strong his light is now: as the framing is in; one who waits at his work (`wait`) lit at his work too, and so through his
+## entrance, fading only as the framing goes)
+func _lit() -> float:
+	return 1.0 if spec.has("wait") and not _out else _k
 
 
 ## The pool on the floor under him, in the enemy's colour, laid on ADDED over the dark (figure_glow.gd), as strong as the framing.
@@ -577,7 +674,7 @@ func _pool_at() -> void:
 			var r: float = float(L["pool_r"]) * 2.0
 			var c := Color(str(L["pool"]))
 			var pin := clampf((t - float(L.get("pool_from", 0.0))) / maxf(0.01, float(L.get("pool_in", 0.01))), 0.0, 1.0)
-			c.a = float(L["pool_a"]) * _k * pin
+			c.a = float(L["pool_a"]) * _lit() * pin
 			_pool.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c))
 		m.get_parent().add_child(_pool)
 	_pool.position = _drawn_at()
