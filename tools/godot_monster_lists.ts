@@ -65,7 +65,7 @@ for (const figure of [...baked, ...act1Looks().filter((f) => !baked.includes(f a
   const lists = sets.map(listsOf);
   // (AN ENTRANCE'S OWN MOVES, laid after his own lists by tools/godot_bake_entrance_move.ts: not the bestiary's, so left out of
   // the comparing and named again after his own, at 30 frames a second, in the order they were laid)
-  const extra = Object.entries(baked.entrance ?? {}).sort((a, b) => a[1].index - b[1].index);
+  const extra = Object.entries(baked.entrance ?? {}).filter(([k]) => k !== "props").sort((a, b) => a[1].index - b[1].index);
   const lens = extra.length ? baked.lens.map((l) => l.slice(0, extra[0][1].index)) : baked.lens;
   const same = lens.length === lists.length && lens.every((l, v) => l.length === lists[v].length && l.every((n, i) => n === lists[v][i].n));
   if (same) ok++;
