@@ -49,6 +49,9 @@ static func name_card(boss, secs: float) -> void:
 	var mn = boss.mgr.main if boss.mgr != null else null
 	if mn != null:
 		mn.boss_card(boss.title, secs)
+		# (MENDED, act1/unfinished.gd UNF_INTRO_MENDS: low on the screen, just over the bottom bar, its band clear of him: hud.gd `at`)
+		if load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS and mn._hud != null:
+			mn._hud.card["at"] = 0.8
 
 
 ## He is out: the framing held on him a moment more, then eased away (as `HOLD` says).
@@ -80,7 +83,13 @@ func _process(dt: float) -> void:
 	_bars_at(roundf(V.y * BARS * _k), V)
 	if main != null:
 		if main._hud != null:
-			main._hud.visible = _k < 0.05 and bool(_hud_was[0])
+			# (MENDED, act1/unfinished.gd UNF_INTRO_MENDS: the screen's writing put away but for his name, hud.gd card_only)
+			if load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
+				main._hud.card_only = _k >= 0.05
+				main._hud.visible = bool(_hud_was[0])
+				main._hud.queue_redraw()
+			else:
+				main._hud.visible = _k < 0.05 and bool(_hud_was[0])
 		if main._mini != null:
 			main._mini.visible = _k < 0.05 and bool(_hud_was[1])
 	if _out and _k <= 0.0:
@@ -90,6 +99,8 @@ func _process(dt: float) -> void:
 				hero._cam.zoom = Vector2.ONE
 		if main != null:
 			if main._hud != null:
+				if load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
+					main._hud.card_only = false
 				main._hud.visible = bool(_hud_was[0])
 			if main._mini != null:
 				main._mini.visible = bool(_hud_was[1])
