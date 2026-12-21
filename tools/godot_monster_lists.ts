@@ -60,13 +60,17 @@ for (const figure of [...baked, ...act1Looks().filter((f) => !baked.includes(f a
   const name = bakeName(figure);
   const file = `${dir}/${name}.json`;
   if (!existsSync(file)) continue;
-  const baked = JSON.parse(readFileSync(file, 'utf8')) as { lens: number[][] };
+  const baked = JSON.parse(readFileSync(file, 'utf8')) as { lens: number[][]; entrance?: Record<string, { index: number }> };
   const sets = heroSides(bestiary.of(figure));
   const lists = sets.map(listsOf);
-  const same = baked.lens.length === lists.length && baked.lens.every((l, v) => l.length === lists[v].length && l.every((n, i) => n === lists[v][i].n));
+  // (AN ENTRANCE'S OWN MOVES, laid after his own lists by tools/godot_bake_entrance_move.ts: not the bestiary's, so left out of
+  // the comparing and named again after his own, at 30 frames a second, in the order they were laid)
+  const extra = Object.entries(baked.entrance ?? {}).sort((a, b) => a[1].index - b[1].index);
+  const lens = extra.length ? baked.lens.map((l) => l.slice(0, extra[0][1].index)) : baked.lens;
+  const same = lens.length === lists.length && lens.every((l, v) => l.length === lists[v].length && l.every((n, i) => n === lists[v][i].n));
   if (same) ok++;
-  else wrong.push(`${name}: baked ${JSON.stringify(baked.lens[0])}, now ${JSON.stringify(lists[0].map((l) => l.n))}`);
-  all[name] = { sides: lists.length, lists: lists[0].map((l) => ({ name: l.name, fps: l.fps })) };
+  else wrong.push(`${name}: baked ${JSON.stringify(lens[0])}, now ${JSON.stringify(lists[0].map((l) => l.n))}`);
+  all[name] = { sides: lists.length, lists: [...lists[0].map((l) => ({ name: l.name, fps: l.fps })), ...extra.map(([n]) => ({ name: n, fps: 30 }))] };
 }
 writeFileSync(`${dir}/lists.json`, JSON.stringify(all, null, 1));
 console.log(`${ok} figures' lists named and matching their bake; ${wrong.length} not:`);

@@ -31,7 +31,14 @@ is gone: on the stage a mark is handed over with `c.hand(...)` (below).
    - His row in `SURVEY.md` (this folder) says how his fight starts today.
 2. **The scene is drawn for him.** What he does in his entrance, in his own arena, is new drawing, made as the art rulebook
    (`docs/art/RULEBOOK.md`) and, for anything with a blow in it, `docs/art/ATTACK_STANDARD.md` say. Pictures first: nothing of it goes
-   live before his yes to its film.
+   live before his yes to its film. **How a move made for an entrance alone is painted, baked and played: `HOW_TO_DRAW.md` (this
+   folder)**, with its worked example, the Headsman's whetstone (`src/art/headsman2_whet.ts`, its test
+   `tests/headsman2_whet.test.ts`, about 2 s; the bake `tools/godot_bake_entrance_move.ts`; the grip probe `tools/whet_grip_probe.ts`).
+   The whetstone itself is not played on the stage.
+
+   **WARNING, `tools/godot_monster_lists.ts`:** run on its own, it rewrites `godot/assets/monsters/lists.json` and already DROPS
+   entries other bake tools added (the `unfinished2` entry, 53 lines); that was so before the entrance work, and it is not mended
+   here. Do not run it and commit its `lists.json` without looking at the diff: the Unfinished's lists must stay.
 3. **Make `godot/scripts/boss_cines/<kind>.gd`**, named exactly for his kind (`queen.gd`, `cantor.gd`, ...). It holds one
    `const ENTRANCE := {...}` and, for `own` beats, static functions of its own. What each key does is written at the top of
    `godot/scripts/boss_cine.gd`:
