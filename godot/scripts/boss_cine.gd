@@ -43,23 +43,40 @@ const TOWARD := 0.9
 ##          screen down) so that its band is clear of him
 ##   move   he is where his move has carried him: `fwd`, `left` tiles (headsman.gd SHIFT), if he may stand there
 ##   own    a static function of his own file, `fn`, called with (this entrance, the beat): anything his alone (a mark of his own,
-##          a sound of his own), without touching this file
+##          a sound of his own), without touching this file. A mark it lays on the floor it hands to the stage as it lays it
+##          (`c.hand(P.list.back())`): swept off as the entrance ends (NOTHING LEFT BEHIND, below)
 ## THE CAMERA, where his own: `ease` (how quickly the framing comes in and goes, else EASE); `zoom` (a whole number keeps his
 ## pixels whole: no blur, no shimmer), `toward` (how far of the way from the hero to him it looks), `up` (game pixels up from his
 ## feet); `follow` {from, to, fwd, left}: his move carries him so far on in his pictures between those seconds (his place moves
 ## only as the move ends), and the camera, his light and his line go with him; `both` {from, to}: between those seconds the camera
 ## eases to look between him and the hero, so that both are in the frame.
+## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
+## top inside it; "feet" his feet, and as much over them as there is room for.
+## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
 ## HIS LIGHT, where his own (`light`): a hole cut in the place's dark round him (look.gd spot: what the game's torches and his own
 ## lights do), `r` game pixels, `a` strong, `up` from his feet; and a pool on the floor under him in the enemy's colours (`pool`,
 ## `pool_a`, `pool_r`; never cyan), from `pool_from` seconds (fading in over `pool_in`), so that it is never laid on a wall he
 ## stands behind.
+## SAFE FRAMING (every boss): while his entrance holds the screen, his whole drawn picture, at its tallest in all the moves his entrance
+## plays (raised wings, antlers, bell, staff, trumpet), and his line over him stay inside the clear band between the two black bars,
+## SAFE px of the screen in from its edges, wherever the hero stands and whichever side he came from. The camera's place is worked
+## out from his pictures' own bounds and the bars; `up`, `toward` and `both` only choose within what keeps him whole, and where he
+## and the hero cannot both be in the frame at his zoom he wins. His line goes over him where there is room in the band, else beside
+## him, else under him. `band` and `line_box` are for the check (check_boss_intro.gd).
+const SAFE := 6.0
+## (the band the framing keeps him in now, world units: from where the camera is set, without the screen's kick; empty when none)
+static var band := Rect2()
+## (how far inside the band, world units, the framing keeps him: SAFE px at the zoom now)
+static var band_in := 0.0
+
 const DIR := "res://scripts/boss_cines"
 
-## AN ENTRANCE ON A RETRY (main.gd BOSS_RETRY: the hero fallen in a boss's fight and woken outside his hall). TRUE, as today: every
-## entrance, the Unfinished's own opening too, plays in full each time. FALSE: on the game's own retry of that boss, the short
-## opening of before (his line and his name over the 3.2 s wait, nobody held) in place of the entrance; the Unfinished out of his
-## wall at once (act1/unfinished.gd cine_intro). `--bossintrosretry=0/1` for a run (main.gd).
-static var BOSS_INTROS_ON_RETRY := true
+## AN ENTRANCE ON A RETRY (main.gd BOSS_RETRY: the hero fallen in a boss's fight and woken outside his hall). FALSE, his word (20 Dec
+## 2026), of a boss's entrance when you walk back in after dying to him: “No his entrance should not play again”. So on the game's
+## own retry of that boss, the opening of before (his line and his name over the 3.2 s wait, nobody held) in place of his entrance.
+## TRUE: his entrance plays in full each time. `--bossintrosretry=0/1` for a run (main.gd). THE UNFINISHED IS NOT TIED TO THIS: his
+## own opening plays again on a retry as it does today until his own switch is on (act1/unfinished.gd UNF_NO_REPLAY).
+static var BOSS_INTROS_ON_RETRY := false
 ## (the kinds the game has woken the hero outside of, fallen in their fight, on this floor: main.gd _retry_wake; let go of as the
 ## floor is laid again, doors.gd _ready)
 static var again := {}
@@ -84,13 +101,76 @@ static func spec_of(kind: String) -> Dictionary:
 
 ## The kinds with an entrance: the files in the folder (for the checks and the films).
 static func kinds() -> Array:
+	# (not how the game finds a kind's file: spec_of asks for its path, ResourceLoader.exists, which holds in an exported game too,
+	# where the scripts are packed and a folder's listing gives `<kind>.gd.remap` and the like, not plain names)
 	var out: Array = []
 	for f in DirAccess.get_files_at(DIR):
 		var n := f.trim_suffix(".remap")
-		if n.ends_with(".gd"):
+		if n.ends_with(".gd") and not out.has(n.trim_suffix(".gd")):
 			out.append(n.trim_suffix(".gd"))
 	out.sort()
 	return out
+
+
+## NOTHING LEFT BEHIND (every boss): each harmless mark an entrance's own beats lay on the floor (perils.gd: a ring, arms of the
+## dead, bars) is handed to the stage as it is laid (`hand`, from an `own` beat: `c.hand(P.list.back())`), tagged as the entrance's
+## (its `src` this entrance's Mark), and the stage takes them all off the floor (perils.gd drop, which frees their pictures too) the
+## moment the entrance is over: at its end, or cut short (the boss or the hero fallen, the floor gone). Nothing of it is left for
+## the fight. `SWEEP_LOG` (the check's runs only, check_boss_intro.gd) prints how many of them were on the floor then and after.
+class Mark:
+	extends RefCounted
+	var dead := false
+
+
+static var SWEEP_LOG := false
+## (for the check: the last sweep, {kinds, handed, before, after, t, long, why}; empty before any)
+static var last_sweep := {}
+
+## (the marks handed over: this entrance's own tag, the kinds of them, how many, and the floor they lie on; swept once)
+var _mark := Mark.new()
+var _kinds: Array = []
+var _handed := 0
+var _perils = null
+var _swept := false
+
+
+## An own beat's mark (one of perils.gd `list`, just laid) handed to the stage, to be taken off the floor as the entrance ends.
+func hand(p: Dictionary) -> void:
+	p["src"] = _mark
+	if not _kinds.has(str(p["kind"])):
+		_kinds.append(str(p["kind"]))
+	_handed += 1
+	if _perils == null and is_instance_valid(m) and m.mgr != null:
+		_perils = m.mgr.perils
+
+
+## (how many of the marks handed over are on the floor now)
+func _left() -> int:
+	if _perils == null or not is_instance_valid(_perils):
+		return 0
+	var k := 0
+	for p in _perils.list:
+		if p.get("src") == _mark:
+			k += 1
+	return k
+
+
+## The entrance over (on time or cut short): every mark handed over taken off the floor.
+func _sweep(why: String) -> void:
+	if _swept:
+		return
+	_swept = true
+	var was := _left()
+	if _perils != null and is_instance_valid(_perils) and not _kinds.is_empty():
+		_perils.drop(_mark, _kinds)
+	last_sweep = {"kinds": _kinds.duplicate(), "handed": _handed, "before": was, "after": _left(), "t": t, "long": long, "why": why}
+	if SWEEP_LOG:
+		print("BOSSCINE SWEEP %s (%s) at %.2f s of %.2f: %d handed, %d of its marks on the floor, %d after" % [_kinds, why, t, long, _handed, was, int(last_sweep["after"])])
+
+
+func _exit_tree() -> void:
+	# (the floor gone with the entrance still on: its marks swept as it goes)
+	_sweep("the floor gone")
 
 
 ## (for the checks and the films: the frames drawn as the last entrance began and as its framing was gone)
@@ -118,6 +198,12 @@ var _moved := false
 var _pool: Node2D
 ## (his own file, for `own` beats)
 var own = null
+## (SAFE FRAMING: the box all his entrance's pictures take, round his feet, world units; where his line goes over him, game pixels
+## from his feet, worked out once; the longest of his lines' widths)
+var _box := Rect2()
+var _boxes := {}
+var _line_at = null
+var _line_w := 0.0
 
 
 ## Whether this boss has an entrance now: the switch on, a file of his kind's, and not the short opening of a retry.
@@ -138,6 +224,7 @@ static func begin(boss, h, mn) -> float:
 	c.long = float(c.spec["long"])
 	frame_on = Engine.get_frames_drawn()
 	frame_off = -1
+	last_sweep = {}
 	boss.cine = c
 	boss.mgr.add_child(c)
 	_on = c
@@ -233,6 +320,8 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long:
 		if not _out and is_instance_valid(m):
 			m.cine = null
+		if not _out:
+			_sweep("at its end" if t >= long else ("the hero fallen" if not is_instance_valid(hero) or not hero.alive else "the boss fallen"))
 		_out = true
 	var want := 0.0 if _out else 1.0
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
@@ -250,11 +339,27 @@ func _process(dt: float) -> void:
 				var B: Dictionary = spec["both"]
 				var k := _ease(clampf((t - float(B["from"])) / maxf(0.01, float(B["to"]) - float(B["from"])), 0.0, 1.0))
 				aim = aim.lerp((him + hero.position + Vector2(0, -24)) / 2.0, k)
+		var V0: Vector2 = get_viewport().get_visible_rect().size
+		var Z := float(spec.get("zoom", ZOOM))
+		var hb := roundf(V0.y * BARS * _k)
+		if is_instance_valid(m) and not _out:
+			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
+		var c: Vector2 = hero.position + Vector2(0, -24) + hero.lean
+		# (and where the camera is now, at the zoom and the bars it has now, as the framing comes in: kept whole from then on)
+		if is_instance_valid(m) and not _out:
+			c = c.lerp(_safe(c, V0, z, hb), clampf((_k - 0.6) / 0.35, 0.0, 1.0))
+			hero.lean = c - hero.position - Vector2(0, -24)
+		# (the band he is kept in now, from where the camera is set: for the check)
+		band_in = SAFE / z
+		band = Rect2(c - Vector2(V0.x / 2.0, V0.y / 2.0 - hb) / z, Vector2(V0.x, V0.y - 2.0 * hb) / z) if not _out else Rect2()
 	_pool_at()
-	# (his line over where he is drawn, his move carrying him: monster.gd say_off)
-	if is_instance_valid(m) and not _out and spec.has("follow") and not _moved:
-		m.say_off = (_drawn_at() - m.position) / 2.0
+	# (his line over where he is drawn, his move carrying him: monster.gd say_off; or, no room over him, beside or under him)
+	if is_instance_valid(m) and not _out:
+		var base := Vector2.ZERO
+		if spec.has("follow") and not _moved:
+			base = (_drawn_at() - m.position) / 2.0
+		m.say_off = base + (_line_at if _line_at != null else Vector2.ZERO)
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
 	if main != null:
@@ -281,9 +386,155 @@ func _process(dt: float) -> void:
 		if is_instance_valid(m):
 			m.say_off = Vector2.ZERO
 		frame_off = Engine.get_frames_drawn()
+		band = Rect2()
 		if _on == self:
 			_on = null
 		queue_free()
+
+
+## SAFE FRAMING: the camera's aim moved, if it must be, so that all of his pictures in this entrance and his line are inside the band
+## between the bars at his zoom, SAFE px in. Where they cannot all be, his picture wins: its top kept in, and its middle.
+func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
+	if _box.size == Vector2.ZERO:
+		_plan(V)
+	var half := Vector2(V.x / 2.0 - SAFE, V.y / 2.0 - hb - SAFE) / Z
+	# (the box of the move he is playing, all its frames (a move that carries him (`follow`) carries him in its pictures: its box has
+	# it already); a move whose pictures together are bigger than the band (the Headsman's vault, its leap's top and its crouch):
+	# the picture he is drawn with now)
+	# (by the move and the way he faces: a move played turned another way is another box)
+	var key := "%s %s" % [m._list, m.face.snapped(Vector2(0.01, 0.01))]
+	var lb: Rect2 = _boxes.get(key, Rect2())
+	if not _boxes.has(key):
+		lb = _list_box(str(m._list))
+		_boxes[key] = lb
+	var B := Rect2(lb.position + m.position, lb.size)
+	if lb.size == Vector2.ZERO or lb.size.x > 2.0 * half.x or lb.size.y > 2.0 * half.y:
+		B = _now_box()
+	var U := B
+	if _line_at != null:
+		var feet: Vector2 = m.position + (_drawn_at() - m.position if spec.has("follow") and not _moved else Vector2.ZERO)
+		U = U.merge(_line_rect(feet, _line_at))
+		# (his line up and no room for it where it was planned, with the picture he has now: over him, beside him, under him,
+		# whichever has room)
+		if (U.size.x > 2.0 * half.x or U.size.y > 2.0 * half.y) and float(m._said_t) > 0.0:
+			var lift: float = float(m.SAY_LIFT)
+			var Bl := Rect2(B.position - feet, B.size)
+			for at in [Vector2.ZERO, Vector2(Bl.end.x / 2.0 + 4.0 + _line_w / 2.0, Bl.position.y / 2.0 + 10.0 + lift + 7.0),
+					Vector2(Bl.position.x / 2.0 - 4.0 - _line_w / 2.0, Bl.position.y / 2.0 + 10.0 + lift + 7.0),
+					Vector2(0.0, Bl.end.y / 2.0 + 4.0 + lift + 7.0), Vector2(0.0, Bl.position.y / 2.0 + 30.0 + lift + 7.0)]:
+				var U2 := B.merge(_line_rect(feet, at))
+				if U2.size.x <= 2.0 * half.x and U2.size.y <= 2.0 * half.y:
+					_line_at = at
+					U = U2
+					break
+		if U.size.x > 2.0 * half.x or U.size.y > 2.0 * half.y:
+			U = B
+	var out := aim
+	for ax in 2:
+		var lo: float = U.end[ax] - half[ax]
+		var hi: float = U.position[ax] + half[ax]
+		if lo <= hi:
+			out[ax] = clampf(aim[ax], lo, hi)
+		elif ax == 1:
+			# (taller than the band: his top kept in; or, `tall` "feet", his feet, and as much over them as there is room for (the
+			# Cantor's rockfall, whose pictures carry its rocks from far over him))
+			out[ax] = U.end[ax] - half[ax] if str(spec.get("tall", "top")) == "feet" else U.position[ax] + half[ax]
+		else:
+			out[ax] = U.get_center()[ax]
+	return out
+
+
+## (worked out once, as his entrance begins) The box all his entrance's pictures take round his feet, and where his line goes.
+func _plan(V: Vector2) -> void:
+	var lists: Array = [m._list]
+	for b in spec["beats"]:
+		if str(b["do"]) == "clip" and not lists.has(str(b["clip"])):
+			lists.append(str(b["clip"]))
+	if not lists.has("idle"):
+		lists.append("idle")
+	var Z0 := float(spec.get("zoom", ZOOM))
+	var band0 := Vector2(V.x - 2.0 * SAFE, V.y - 2.0 * roundf(V.y * BARS) - 2.0 * SAFE) / Z0
+	var B := Rect2()
+	var first := true
+	for L in lists:
+		var r := _list_box(str(L))
+		_boxes[L] = r
+		# (a move bigger than the band is framed a picture at a time: its box not counted for where his line goes)
+		if r.size == Vector2.ZERO or r.size.x > band0.x or r.size.y > band0.y:
+			continue
+		B = r if first else B.merge(r)
+		first = false
+	if first:
+		B = Rect2(Vector2(-40, -160), Vector2(80, 160))
+	_box = B
+	# (his line: the longest of his own, over him where the band has room; else beside him; else under him)
+	var D = load("res://scripts/doors.gd")
+	var PF = load("res://scripts/pixel_font.gd")
+	for l in D.LINES.get(str(m.kind), []):
+		_line_w = maxf(_line_w, PF.width(str(l)) + 10.0)
+	if _line_w <= 0.0:
+		return
+	var Z := float(spec.get("zoom", ZOOM))
+	var room := Vector2(V.x - 2.0 * SAFE, V.y - 2.0 * roundf(V.y * BARS) - 2.0 * SAFE) / Z
+	var lift: float = float(m.SAY_LIFT)
+	var tries: Array = [Vector2.ZERO]
+	# (beside him, its top a little below his top: on his right, then his left; then under his feet)
+	var top_g: float = B.position.y / 2.0 + 10.0
+	tries.append(Vector2(B.end.x / 2.0 + 4.0 + _line_w / 2.0, top_g + lift + 7.0))
+	tries.append(Vector2(B.position.x / 2.0 - 4.0 - _line_w / 2.0, top_g + lift + 7.0))
+	tries.append(Vector2(0.0, B.end.y / 2.0 + 4.0 + lift + 7.0))
+	# (`line_at` "beside": beside him first, where over him it would lie across his own picture (the Carrion Queen, at zoom 1))
+	if str(spec.get("line_at", "")) == "beside":
+		tries.push_back(tries.pop_front())
+	for at in tries:
+		var U := B.merge(_line_rect(Vector2.ZERO, at))
+		if U.size.x <= room.x and U.size.y <= room.y:
+			_line_at = at
+			return
+	_line_at = Vector2.ZERO
+
+
+## The box one of his lists' pictures take round his feet (all its frames, as he faces now), world units.
+func _list_box(list: String) -> Rect2:
+	var art = m.art
+	if art == null or not art.has(list):
+		return Rect2()
+	var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+	var n: int = art.count(0, list)
+	var sp: Vector2 = m._sprite.position if m._sprite != null else Vector2.ZERO
+	var out := Rect2()
+	for i in n:
+		var f: Dictionary = art.frame(m.face.x, m.face.y, list, i, eight)
+		var sc: float = float(f["scale"]) * float(m.look)
+		var r := Rect2(sp + (f["offset"] as Vector2) * sc, (f["tex"] as Texture2D).get_size() * sc)
+		out = r if i == 0 else out.merge(r)
+	return out
+
+
+## The picture he is drawn with now, world units.
+func _now_box() -> Rect2:
+	var sp: Sprite2D = m._sprite
+	if sp == null or sp.texture == null:
+		return Rect2(m.position + _box.position, _box.size)
+	var sz: Vector2 = (sp.region_rect.size if sp.region_enabled else sp.texture.get_size()) * sp.scale
+	return Rect2(m.position + sp.position + sp.offset * sp.scale, sz)
+
+
+## His line's box (its slip and its tail, at its highest as it rises), world units, its place `at` game pixels from `feet`.
+func _line_rect(feet: Vector2, at: Vector2) -> Rect2:
+	var lift: float = float(m.SAY_LIFT)
+	return Rect2(feet + 2.0 * Vector2(at.x - floorf(_line_w / 2.0), at.y - lift - 7.0), 2.0 * Vector2(_line_w, 21.0))
+
+
+## (for the check) His line's box as it is drawn now (monster.gd _say_slip), world units; empty when he says nothing.
+static func line_box(boss) -> Rect2:
+	if boss == null or not is_instance_valid(boss) or float(boss._said_t) <= 0.0:
+		return Rect2()
+	var PF = load("res://scripts/pixel_font.gd")
+	var w: float = PF.width(str(boss._said)) + 10.0
+	var t: float = float(boss._said_secs) - float(boss._said_t)
+	var y: float = float(boss.say_off.y) - float(boss._said_lift) - roundf(minf(1.0, t / 0.12) * 4.0)
+	return Rect2(boss.position + 2.0 * Vector2(float(boss.say_off.x) - floorf(w / 2.0), y - 3.0), 2.0 * Vector2(w, 17.0))
 
 
 ## Where he is drawn now, screen units: his place, or (his move carrying him, `follow`) as far on as it has carried him.

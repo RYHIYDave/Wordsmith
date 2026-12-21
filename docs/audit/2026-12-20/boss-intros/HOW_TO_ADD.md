@@ -1,50 +1,125 @@
 # How to add a boss's entrance
 
+**AN ENTRANCE IS MADE FOR THE BOSS, WITH NEW DRAWING: a scene of his own, in his own arena, as the Unfinished's tearing out of his
+wall was made for him. Playing one of his attack moves under black bars is NOT an entrance. His words, 20 Dec 2026: “Are you
+actually crafting entrances for these bosses or just playing one of their attack animations with a couple black bars?”; asked
+whether each boss should get an entrance made specially for him: “Yes.  Once again we've taken the easiest route to least favorable
+outcome”. If a cheaper route ever seems worth it, STOP and say so in your report: the main chat asks him BEFORE anything is built
+that way. A boss's entrance file goes into the game only after his yes to its film.**
+
 A boss's entrance plays as his fight begins (his gate falls behind the hero, or the hero comes into his ground). The camera goes to
-him, black bars come in, the hero is held facing him, the boss does one big move of his own, says his line and shows his name, then
+him, black bars come in, the hero is held facing him, the boss plays the scene made for him, says his line and shows his name, then
 the fight begins exactly as it does without the entrance. Everything stays behind the switch `BOSS_INTROS` (off) until the owner has
 seen the boss's own film and said yes.
 
-The Headsman's is the pattern: `godot/scripts/boss_cines/headsman.gd`.
+The shared part (the stage) is `godot/scripts/boss_cine.gd`. The Headsman's file, `godot/scripts/boss_cines/headsman.gd`, shows the
+shape of a file (the keys, the beats). It is the only boss file on the stage.
+
+**The eight older files are NOT on the stage**: the Warden, the Ossuary Amalgamation, the Fleshmancer and the Chained One
+(`feat/boss-intros-a`, commit `19f0df2de`, `godot/scripts/boss_cines/`), and the Carrion Queen, the Cantor, the Hollow Stag and the
+Crier (`feat/boss-intros-b`, commit `6376bf1f0`, same folder). They are of the attack-move kind and are being replaced by entrances
+made for each boss. Read them for beats and timing only (where a move lands, how long the line wants). Their own per-file `Sweep`
+is gone: on the stage a mark is handed over with `c.hand(...)` (below).
 
 ## The steps
 
 1. **Read his code and his drawings first.**
    - His rules script, the one named for his kind in `godot/scripts` or its `act1`, `act2` and `act3` folders.
-   - His drawn moves: the `lists` of his figure in `godot/assets/monsters/lists.json`.
+   - His figure and drawn moves: the `lists` of his figure in `godot/assets/monsters/lists.json`.
+   - His arena: his floor, his room or his open ground, what stands in it.
    - His line: `godot/scripts/doors.gd` `LINES`.
-   - His row in `SURVEY.md` (this folder) says how his fight starts today and proposes an entrance.
-   - Look at the frames of the move you want (the vault strip in the round-one report shows how to cut one out of his sheets).
-   - Find where in the move he leaves the floor, lands and strikes, in seconds.
-2. **Make `godot/scripts/boss_cines/<kind>.gd`**, named exactly for his kind (`queen.gd`, `cantor.gd`, ...). It holds one
-   `const ENTRANCE := {...}`. Copy the Headsman's file and change the numbers. What each key does is written at the top of
+   - His row in `SURVEY.md` (this folder) says how his fight starts today.
+2. **The scene is drawn for him.** What he does in his entrance, in his own arena, is new drawing, made as the art rulebook
+   (`docs/art/RULEBOOK.md`) and, for anything with a blow in it, `docs/art/ATTACK_STANDARD.md` say. Pictures first: nothing of it goes
+   live before his yes to its film. **How a move made for an entrance alone is painted, baked and played: `HOW_TO_DRAW.md` (this
+   folder)**, with its worked example, the Headsman's whetstone (`src/art/headsman2_whet.ts`, its test
+   `tests/headsman2_whet.test.ts`, about 2 s; the bake `tools/godot_bake_entrance_move.ts`; the grip probe `tools/whet_grip_probe.ts`).
+   The whetstone itself is not played on the stage.
+
+   **WARNING, `tools/godot_monster_lists.ts`:** run on its own, it rewrites `godot/assets/monsters/lists.json` and already DROPS
+   entries other bake tools added (the `unfinished2` entry, 53 lines); that was so before the entrance work, and it is not mended
+   here. Do not run it and commit its `lists.json` without looking at the diff: the Unfinished's lists must stay.
+3. **Make `godot/scripts/boss_cines/<kind>.gd`**, named exactly for his kind (`queen.gd`, `cantor.gd`, ...). It holds one
+   `const ENTRANCE := {...}` and, for `own` beats, static functions of its own. What each key does is written at the top of
    `godot/scripts/boss_cine.gd`:
-   - **`beats`:** `clip` (play his drawn move, optionally `from` seconds into it), `line`, `name`, `slam`, `kick`, `hold`, `sound`,
-     `move`, `idle`, `face`, and `own`. With `own`, a static function in his own file does anything only he needs.
+   - **`beats`:** `clip` (play a drawn list of his, optionally `from` seconds into it), `line`, `name`, `slam`, `kick`, `hold`,
+     `sound`, `move`, `idle`, `face`, and `own`. With `own`, a static function `fn(c, beat)` in his own file does anything only he
+     needs (`c` is the entrance: `c.m` the boss, `c.hero`, `c.t`).
    - **Camera:** `zoom` (keep it a whole number, 2), `toward`, `up`, `ease`, `follow`, `both`.
-   - **Light:** `light`, a hole cut in the dark round him, plus a pool under him in gold or pink.
+   - **`tall`:** `"top"` (the default) or `"feet"`. Where one picture of his is taller than the band between the bars, which end is
+     kept in. `"feet"` is for pictures that carry something far above him.
+   - **`line_at`:** `"beside"` tries his line beside him before over him (for a boss whose line would lie across his own picture).
+   - **Light:** `light`, a hole cut in the dark round him, plus a pool under him in gold or pink (`pool_from`, `pool_in`).
    - **`long`:** seconds until the fight begins.
 
    **Do not edit any shared file** (`boss_cine.gd`, `doors.gd`, `main.gd`, the check). The game finds his file by his kind's name.
-3. **Check it:**
+4. **Check it** (import the project once first: `godot --headless --path godot --import`):
    ```
-   cd godot
-   timeout 900 xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 -- --only=bossintro --bosskind=<kind> --shots=<ABS dir> --phone=1266x585 --touch=1
+   timeout 900 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --only=bossintro --bosskind=<kind> --bossfrom=above --shots=<ABS dir> --phone=1266x585 --touch=1
    ```
-   It walks the hero in the game's own way: through his gate, or onto his open ground. It runs with the switch OFF (today's opening)
-   and ON (his entrance), then the retry both ways. Its last line must be `BOSSINTRO: N checks, 0 wrong`. Then run his floor's own
-   boss check with the switch off and on (for floor 2: `--only=boss --floor=2 --bossintros=0`, and `=1`).
-4. **Film it:** `tools/boss_intro_film.sh <kind> <out dir>`. It makes:
-   - `<kind>_intro.mp4`: 2 s before the entrance to 4 s into the fight;
-   - `<kind>_for_him.mp4`: 1.2 s before the bars come on to 1.5 s after they go, with sound. This is the one the owner sees.
-   - `<kind>_sheet.png`: 12 frames through the entrance;
-   - `<kind>_dense.png`: ten frames a second for the first 2 s, then five a second to half a second past the end, each marked with
-     the time since the bars came on.
-
-   The project must be imported once first (`godot --headless --path godot --import`).
-5. **Look at every frame of the dense sheet at full size, against the rules below.** Mend what fails and film again. If one thing
+   and once more with `--bossfrom=below` (the hero meets him from the other side of the screen). It walks the hero in the game's own
+   way: through his gate, or onto his open ground. It runs with the switch OFF (today's opening) and ON (his entrance), then, if his
+   entrance laid marks, once CUT short, then the retry both ways. Its last line must be `BOSSINTRO: N checks, 0 wrong`. Then run his
+   floor's own boss check with the switch off and on (for floor 2: `--only=boss --floor=2 --bossintros=0`, and `=1`).
+5. **Film it:** `tools/boss_intro_film.sh <kind> <out dir>`. It makes `<kind>_intro.mp4`, `<kind>_for_him.mp4` (the one the owner
+   sees: 1.2 s before the bars to 1.5 s after they go, with sound), `<kind>_sheet.png` and `<kind>_dense.png`. **Films and sheets
+   never go to `main`**: keep them on your own branch, or outside the repository.
+6. **Look at every frame of the dense sheet at full size, against the rules below.** Mend what fails and film again. If one thing
    fails twice, stop and say what is in the way.
-6. **Report:** what he does second by second, the checks' last lines word for word, and what you are not sure of.
+7. **Report:** what he does second by second, the checks' last lines word for word, and what you are not sure of.
+
+## What the stage does for every boss
+
+- **SAFE FRAMING.** While his entrance holds the screen, his whole drawn picture (at its tallest in every move his entrance plays)
+  and his line stay inside the clear band between the two black bars, 6 screen px in (`SAFE`), wherever the hero stands and from
+  whichever side he came. `up`, `toward` and `both` only choose a place within that; where he and the hero cannot both be in the
+  frame, he wins. A move whose pictures together are bigger than the band is framed a picture at a time. His line goes over him
+  where there is room, else beside him, else under him. The check's line **"ON: framed safe"** reads every frame from the framing in
+  to the fight: his picture as it is actually drawn and his line's box inside the band (the screen's kick left out). Frames where
+  one picture alone is taller than the band are counted and named in that line.
+- **`--bossfrom=above|below`** puts the hero on that side of the boss on the screen first. Run both.
+- **NOTHING LEFT BEHIND (the shared sweep).** Every mark an entrance's own beat lays on the floor (perils.gd: a ring, arms, bars, a
+  pit) must be harmless (no blow, or laid already struck, and never within reach of the hero), and is handed to the stage as it is
+  laid:
+  ```
+  static func arms(c, _b: Dictionary) -> void:
+      var P = c.m.mgr.perils
+      P.am_ring(x, y, r, n)
+      c.hand(P.list.back())
+  ```
+  The stage takes every mark handed to it off the floor (perils.gd `drop`, which frees its pictures) the moment the entrance is over:
+  at its end, or cut short (the boss or the hero falls, the floor goes). Its log line, `BOSSCINE SWEEP ... N handed, B of its marks
+  on the floor, A after`, is printed in the check's runs only (`boss_cine.gd SWEEP_LOG`), never in the game. The check reads the
+  floor itself too: **"ON: nothing of his entrance left on the floor"**, and, for an entrance that handed marks over, **"CUT: the
+  hero fallen ... into his entrance"**. The stage's own `slam` beat (the Headsman's) lays the game's vault slam, which ends by
+  itself; it is not handed over.
+- **Floor 3's fire.** The Chained One's gateway is barred by the furnace's fire until the Stoker falls and the crank is turned. The
+  check puts it out the game's own way (`check_boss_intro.gd _fire_out`) before it walks through any gate. Anything else that walks
+  into his hall must do the same.
+
+## Retries: his entrance does not play again
+
+His word, 20 Dec 2026, about a boss's entrance when you walk back in after dying to him: “No his entrance should not play again”.
+So `BOSS_INTROS_ON_RETRY` (`boss_cine.gd`) is **false**: on the game's own retry (fallen in his fight, "Fight again") a boss opens
+with his line and his name over the 3.2 s wait, nobody held, as bosses open today. The check proves the switch is false as the game
+has it, and runs the retry both ways.
+
+## The Unfinished
+
+He keeps his own opening (`act1/unfinished.gd` `cine_intro`, `act1/unfinished_cine.gd`), which is live. The stage never takes him
+(he has no file), and the shared retry switch does not touch him: his whole opening plays again on a retry, as on `main`, until his
+own switch is on. His switches, both off:
+
+- `UNF_NO_REPLAY` (`act1/unfinished.gd`), `--unfnoreplay=0/1`: on, he comes out of his wall at once on the game's own retry, and the
+  short opening plays.
+- `UNF_INTRO_MENDS` (`act1/unfinished.gd`), `--unfintro=0/1`: his line over his figure and his name during his opening.
+
+His check: `--only=bossintro --bosskind=unfinished --bossintros=1` (no `--touch`).
+
+## A boss with no file
+
+He opens exactly as today, whatever `BOSS_INTROS` says, and his retry too. The check proves it: `--bosskind=<kind> --bossintros=1`
+for a kind with no file runs today's opening and today's retry (lines "NO FILE ...").
 
 **Not walked by the check** (their way in is their own; each needs its own helper and its own way in):
 - the Drowned Eye (floor 10, the stone's rule);
@@ -53,23 +128,26 @@ The Headsman's is the pattern: `godot/scripts/boss_cines/headsman.gd`.
 - the pairs: the Scraper and the Quill, and the Keybearers;
 - floor 9's side bosses and the Stoker (no opening today).
 
-**The Unfinished keeps his own opening** (`act1/unfinished.gd`).
+## Finding a boss's file in the exported game
+
+On a phone the scripts are packed. The game never lists the folder to find a boss's file: `spec_of` asks
+`ResourceLoader.exists("res://scripts/boss_cines/<kind>.gd")` and then `load`s it. `kinds()` (a listing of the folder) is for the
+check and the tools only; it takes a trailing `.remap` off each name.
 
 ## The rules of an entrance
 
-- **Only what exists:** his own drawings, moves and sounds. Nothing new drawn, nothing generated or bought. A boss with no line today
-  gets none. You may propose one in the report, but a line needs the owner's yes, and it must sound like someone in the game's world
-  speaking, never like game rules.
+- **Made for him, with new drawing** (the rule at the top). His own figure, his own arena; sounds the game has or that the sound
+  rules allow. A boss with no line today gets none. You may propose one in the report, but a line needs the owner's yes, and it must
+  sound like someone in the game's world speaking, never like game rules.
 - **He is plain to see from the first frame the camera shows him:** whole, lit and readable at phone size. Not hidden behind a wall or
   anything else, not dark on dark. No light or glow lies on a wall or shows through anything.
-- **Action within the first half second.** One big move of his own with weight in it: a held frame, a kick of the screen, a burst, a
-  mark left on the ground. No lull anywhere: in every half second something moves or is said.
-- **The camera** goes to him fast and stays close, at a whole-number zoom so his pixels stay sharp. Then it eases out to take in him
-  and the hero before the fight. The hero is held and faces him.
-- **Line, then name.** His line comes after his big move, over him and readable. His name comes after the line, low on the screen and
-  clear of him.
+- **Action within the first half second.** Weight in it: a held frame, a kick of the screen, a burst. No lull anywhere: in every half
+  second something moves or is said.
+- **The camera** goes to him fast and stays close, at a whole-number zoom so his pixels stay sharp. The hero is held and faces him.
+- **Line, then name.** His line comes after his big moment, readable. His name comes after the line, low on the screen and clear of
+  him.
 - **About 4 to 5 seconds to the fight.** Then the fight begins exactly as today: his place, his first move, his life unchanged. His
-  own floor's check passes with the switch off and on.
+  own floor's check passes with the switch off and on. Nothing of the entrance is left on the floor.
 - **Colours:** gold and pink are the enemy's. Cyan is never his.
 - **Before filming,** hold it against `docs/art/RULEBOOK.md` and `docs/art/ATTACK_STANDARD.md`: big, kinetic, weighty. A small or limp
   entrance is worse than none.
@@ -77,7 +155,8 @@ The Headsman's is the pattern: `godot/scripts/boss_cines/headsman.gd`.
 ## Switches and flags
 
 - `BOSS_INTROS` (`boss_cine.gd`), `--bossintros=0/1`: off until the owner says yes.
-- `BOSS_INTROS_ON_RETRY` (`boss_cine.gd`), `--bossintrosretry=0/1`: true, as today, means the whole entrance plays again after a death
-  and "Fight again". False gives the short opening of before on the game's own retry (the line, the name and the 3.2 s wait, nobody
-  held); the Unfinished comes straight out of his wall.
-- `UNF_INTRO_MENDS` (`act1/unfinished.gd`), `--unfintro=0/1`: the Unfinished's line over him and his name during his opening.
+- `BOSS_INTROS_ON_RETRY` (`boss_cine.gd`), `--bossintrosretry=0/1`: **false** (his word, above). True plays the whole entrance again
+  after a death and "Fight again".
+- `UNF_NO_REPLAY` (`act1/unfinished.gd`), `--unfnoreplay=0/1`: off. The Unfinished's retry, above.
+- `UNF_INTRO_MENDS` (`act1/unfinished.gd`), `--unfintro=0/1`: off. The Unfinished's two mends, above.
+- `--bossfrom=above|below`, `--bosskind=<kind>`: the check's own.

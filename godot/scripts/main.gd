@@ -1524,7 +1524,10 @@ func _ready() -> void:
 	# (THE UNFINISHED'S OPENING MENDED, off till his yes to its film: `--unfintro=1` sets it on for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
-	# (BOSS INTROS ON A RETRY, on as today: `--bossintrosretry=0` gives the short opening on the game's own retry: boss_cine.gd)
+	# (THE UNFINISHED'S OPENING NOT PLAYED AGAIN ON A RETRY, off as today: `--unfnoreplay=1` sets it on for a run: act1/unfinished.gd UNF_NO_REPLAY)
+	if _arg("unfnoreplay") != "":
+		preload("res://scripts/act1/unfinished.gd").UNF_NO_REPLAY = _arg("unfnoreplay") == "1"
+	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
 	# (BOSS INTROS, off till his yes to its film: `--bossintros=1` sets it on for a run: boss_cine.gd BOSS_INTROS)

@@ -6,6 +6,12 @@ only in his entrance, and get it into the Godot game. The worked example is the 
 drawing", not one of his fight's moves under black bars (his words: "Are you actually crafting entrances for these bosses or just
 playing one of their attack animations with a couple black bars?").
 
+**On the stage (`feat/boss-stage`) the whetstone is NOT played and NOT baked.** Its scene did not read, and the Headsman's real
+entrance is being made. The stage carries the tools, this page and the worked example's source and test only: no baked picture,
+no `whet` in `lists.json`, no `entrance` frames in `headsman.json`, and `boss_cines/headsman.gd` as it was (no `WHET`). Where this
+page says the proof's film or the Headsman's file plays the whetstone, that was on `feat/boss-entrances-art`. The bake tool makes the
+outputs again in about 2 seconds when an entrance wants them.
+
 **The switch stays off.** `BOSS_INTROS` (`godot/scripts/boss_cine.gd`) is off; nothing here is seen in the game until he has seen
 the film and said yes.
 

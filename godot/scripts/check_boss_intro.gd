@@ -7,10 +7,14 @@
 ##   A KIND WITH AN ENTRANCE (a file in boss_cines/; headsman by default): the switch OFF then ON. OFF: today's wait and line (no
 ##   entrance, no bars). ON: the fight begins; his entrance; the hero held in it; his line said once; a blow on the boss during it
 ##   is "Not yet" (his life unchanged), and the hero's life unchanged; then the fight begins (he is awake and moves or acts), the
-##   hero freed, and nothing of it left on the screen. Then THE RETRY, each way (BOSS_INTROS_ON_RETRY): he falls in the fight,
-##   "Fight again", walks in again: ON_RETRY true, the entrance whole again; false, the short opening (no entrance, the 3.2 s wait).
+##   hero freed, and nothing of it left on the screen, nor on the floor (NOTHING LEFT BEHIND: the stage's sweep, boss_cine.gd hand,
+##   and the floor's own marks read). An entrance that laid marks of its own: once more, CUT short, the hero fallen in the middle of
+##   it, the floor read again. Then THE RETRY, each way (BOSS_INTROS_ON_RETRY, false as the game has it, his word): he falls in the
+##   fight, "Fight again", walks in again: ON_RETRY true, the entrance whole again; false, the short opening (no entrance, 3.2 s).
+##   A KIND WITH NO FILE: today's opening and today's retry, whatever BOSS_INTROS says (`--bossintros=1` to prove it).
 ##   THE UNFINISHED (`--bosskind=unfinished`): his own opening as the game plays it (with `--unfintro=1`, mended): every frame of
-##   it, whether his figure is drawn and his life; then his retry, each way (false: out of the wall at once, the short opening).
+##   it, whether his figure is drawn and his life; then his retry, as his own switch has it (act1/unfinished.gd UNF_NO_REPLAY, off:
+##   his whole opening again, as on main) and then the other way (on: out of the wall at once, the short opening).
 ##   NOT WALKED HERE (each has a way in of its own: left to its own helper): the Drowned Eye (the stone's rule, floor 10), the Moth
 ##   (her tower, floor 20), the Warped Wordsmith (the shaft's bottom), the pairs (the Scraper and the Quill; the Keybearers), floor
 ##   9's side bosses (no fight's opening today), the Stoker (no opening today).
@@ -24,6 +28,7 @@ const Cine := preload("res://scripts/boss_cine.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Door := preload("res://scripts/boss_door.gd")
 const UCine := preload("res://scripts/act1/unfinished_cine.gd")
+const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
 const OWN_WAY := ["eye", "moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
@@ -36,6 +41,22 @@ var bad := 0
 var film := false
 ## (the film's own frames: every frame from `_rolling` on, the game's picture doubled to the phone's size, named by the frame drawn)
 var _rolling := false
+## (the last walk given up, hemmed in where he was set down: _walk)
+var _stuck := false
+## (how many marks of its own the ON pass's entrance handed to the stage: boss_cine.gd hand)
+var _handed_on := 0
+
+
+## The marks on the floor now that are an entrance's (their `src` an entrance's Mark: boss_cine.gd hand), read off the floor itself.
+func _floor_marks(boss) -> int:
+	var P = boss.mgr.perils if boss != null and is_instance_valid(boss) and boss.mgr != null else M._monsters.perils
+	if P == null or not is_instance_valid(P):
+		return 0
+	var k := 0
+	for p in P.list:
+		if p.get("src") is Cine.Mark:
+			k += 1
+	return k
 
 
 func _roll() -> void:
@@ -63,10 +84,35 @@ func _boss(kind := ""):
 
 
 func _gate() -> Dictionary:
+	_fire_out()
+	# (the gate of the boss's own hall, as the game drops it behind the hero: doors.gd _well_inside, his room; the first if none holds him)
+	var boss = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss and not m.dead:
+			boss = m
+	var first := {}
 	for d in M._doors.map.doors:
-		if d["kind"] == "bossgate":
+		if d["kind"] != "bossgate":
+			continue
+		if first.is_empty():
+			first = d
+		if boss != null and M._doors.FloorMap.in_room(M._doors.map.room(int(d["room"])), boss.world):
 			return d
-	return {}
+	return first
+
+
+## FLOOR 3: the Chained One's gateway is barred by the furnace's fire (walk 0 on its tiles, furnace.gd _bar) till the Stoker has
+## fallen and the forge crank is turned; a hero walks in only after that. So the fire is put out as the crank puts it out: the
+## hero's record of the quest (loot.gd furnace_out, so the floor laid again for a retry starts with it out, furnace.gd _ready), and
+## the furnace's own state, turned long enough ago that its next step opens the way (furnace.gd _process: `gone`, _bar(false)).
+func _fire_out() -> void:
+	var F = M.furnace
+	if M.loot != null:
+		M.loot.furnace_out()
+	if F == null or not is_instance_valid(F) or F.gone:
+		return
+	F.step = "out"
+	F.turned = F.FIRE_GONE
 
 
 func _frames(k: int) -> void:
@@ -105,7 +151,17 @@ func _onto(f: int) -> void:
 ## His walk toward world point `to`, by the stick (`auto_dir`, a screen direction), till `until` says so or `secs` have gone.
 func _walk(to: Vector2, secs: float, until: Callable) -> bool:
 	var t := 0.0
+	_stuck = false
+	var mark: Vector2 = h.world
+	var mark_t := 0.0
 	while t < secs:
+		# (not a step taken in a second and a half: hemmed in where he was set down; the walk given up, `_stuck`)
+		if t - mark_t >= 1.5:
+			if h.world.distance_to(mark) < 0.3:
+				_stuck = true
+				break
+			mark = h.world
+			mark_t = t
 		if until.call():
 			_stick(Vector2.ZERO)
 			return true
@@ -144,7 +200,13 @@ func run(main, hero, d: String) -> void:
 	var kind: String = M._arg("bosskind") if M._arg("bosskind") != "" else "headsman"
 	var was: bool = Cine.BOSS_INTROS
 	var was_r: bool = Cine.BOSS_INTROS_ON_RETRY
+	# (NOTHING LEFT BEHIND: the stage's sweep says in the log what it took, in this check's runs only)
+	Cine.SWEEP_LOG = true
 	print("BOSSINTRO kinds with an entrance: %s" % [Cine.kinds()])
+	print("BOSSINTRO switches as the run began: BOSS_INTROS %s, BOSS_INTROS_ON_RETRY %s, UNF_NO_REPLAY %s, UNF_INTRO_MENDS %s" % [was, was_r, UF.UNF_NO_REPLAY, UF.UNF_INTRO_MENDS])
+	# (HIS WORD, 20 Dec 2026: “No his entrance should not play again”: the retry switch false as the game has it, unless the run set it)
+	if M._arg("bossintrosretry") == "":
+		_line(not was_r, "the retry switch as the game has it: BOSS_INTROS_ON_RETRY %s (false: no entrance again on the game's own retry)" % was_r)
 	if kind in OWN_WAY:
 		_line(false, "%s: his way in is his own; not walked by this check" % kind)
 	elif kind == "unfinished":
@@ -154,11 +216,12 @@ func run(main, hero, d: String) -> void:
 	else:
 		var only_retry := OS.get_environment("WS_BOSSINTRO_RETRYONLY") == "1"
 		if Cine.spec_of(kind).is_empty():
-			# (no file of his yet: his way in and today's opening only)
-			print("BOSSINTRO %s: no entrance of his yet (no %s/%s.gd): today's opening only" % [kind, Cine.DIR, kind])
-			Cine.BOSS_INTROS = false
-			await _pass(kind, false)
-			Cine.BOSS_INTROS = was
+			# (no file of his: today's opening, whatever the switch says (it is left as the run set it), and on the game's own retry
+			# of him today's opening again)
+			print("BOSSINTRO %s: no entrance of his (no %s/%s.gd): today's opening only, BOSS_INTROS %s" % [kind, Cine.DIR, kind, Cine.BOSS_INTROS])
+			await _pass(kind, false, "NO FILE (BOSS_INTROS %s)" % Cine.BOSS_INTROS)
+			await _retry(kind, false, "NO FILE RETRY (BOSS_INTROS %s)" % Cine.BOSS_INTROS)
+			Cine.SWEEP_LOG = false
 			await _frames(2)
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
@@ -168,12 +231,16 @@ func run(main, hero, d: String) -> void:
 		Cine.BOSS_INTROS = true
 		if not only_retry:
 			await _pass(kind, true)
+		# (NOTHING LEFT BEHIND, cut short: an entrance that lays marks of its own, the hero fallen in the middle of it)
+		if not film and _handed_on > 0:
+			await _cut(kind)
 		if not film:
 			for keep in [true, false]:
 				Cine.BOSS_INTROS_ON_RETRY = keep
 				await _retry(kind, keep)
 	Cine.BOSS_INTROS = was
 	Cine.BOSS_INTROS_ON_RETRY = was_r
+	Cine.SWEEP_LOG = false
 	_rolling = false
 	await _frames(2)
 	print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
@@ -181,15 +248,23 @@ func run(main, hero, d: String) -> void:
 
 ## Where his fight begins: {gate} behind one, else {} out on his ground.
 func _way_in(boss) -> Dictionary:
+	return _ways_in(boss)[0]
+
+
+## Every way in, the best first: behind a gate, the one; out on open ground, each spot well back from his ground with a clear
+## way to him (as many as 8), so that one hemmed in where he is set down can be left for the next (floor 8's gorge).
+func _ways_in(boss) -> Array:
 	var g := _gate()
 	if not g.is_empty():
 		var out: Vector2 = M._doors._outside(g)
 		var mid := Vector2(g["middle"]["x"], g["middle"]["y"])
-		return {"gate": g, "from": out, "to": mid + (mid - out).normalized() * 4.0}
+		return [{"gate": g, "from": out, "to": mid + (mid - out).normalized() * 4.0}]
 	# (out on open ground: a spot well back from his ground, the way from it to him clear, the nearest such)
-	for r in [14.0, 16.0, 12.0, 18.0, 20.0, 10.0, 24.0]:
-		for k in 32:
-			var a := TAU * k / 32.0
+	var all: Array = []
+	# (nearer spots last, and more ways round: a narrow gorge (floor 8) may have none so far back)
+	for r in [14.0, 16.0, 12.0, 18.0, 20.0, 10.0, 24.0, 9.0, 8.0, 7.0]:
+		for k in 64:
+			var a := TAU * k / 64.0
 			var p: Vector2 = boss.world + Vector2(cos(a), sin(a)) * r
 			if not h._clear(p.x, p.y) or M._doors.in_ground(p):
 				continue
@@ -203,8 +278,18 @@ func _way_in(boss) -> Dictionary:
 					ok = false
 					break
 			if ok:
-				return {"from": p, "to": boss.world}
-	return {"from": M._free_near(boss.world + boss.face * 14.0), "to": boss.world}
+				all.append({"from": p, "to": boss.world})
+	# (`--bossfrom=above` or `below`: the spots on that side of him on the screen first, so that he is met from there)
+	var want: String = M._arg("bossfrom")
+	if want == "above" or want == "below":
+		var sy: float = Iso.to_screen(boss.world.x, boss.world.y).y
+		var on_side := func(q: Dictionary) -> bool:
+			var y: float = Iso.to_screen(q["from"].x, q["from"].y).y
+			return y < sy if want == "above" else y > sy
+		all = all.filter(on_side) + all.filter(func(q: Dictionary) -> bool: return not on_side.call(q))
+	all = all.slice(0, 8)
+	all.append({"from": M._free_near(boss.world + boss.face * 14.0), "to": boss.world})
+	return all
 
 
 ## The fight begun: behind his gate, it has fallen; out on his ground, the ground is met.
@@ -222,24 +307,34 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
 		return {}
-	var w := _way_in(boss)
-	h.world = w["from"]
-	h.face = (boss.world - h.world).normalized()
-	h.unhurt = false
-	if film:
-		_roll()
-	await _secs(2.0)
-	if not film:
-		await M._snap(dir.path_join("bossintro_%s_%s_outside.png" % [kind, tag]))
-	w["said_before"] = boss._said_frame
-	var walked: bool = await _walk(w["to"], 12.0, func() -> bool: return _begun(w))
+	var ways := _ways_in(boss)
+	var w: Dictionary = ways[0]
+	var walked := false
+	for i in ways.size():
+		w = ways[i]
+		h.world = w["from"]
+		h.face = (boss.world - h.world).normalized()
+		h.unhurt = false
+		if i == 0:
+			if film:
+				_roll()
+			await _secs(2.0)
+			if not film:
+				await M._snap(dir.path_join("bossintro_%s_%s_outside.png" % [kind, tag]))
+		else:
+			print("BOSSINTRO %s: hemmed in where he was set down; set down at the next spot back from his ground, %s" % [tag, w["from"]])
+			await _secs(0.5)
+		w["said_before"] = boss._said_frame
+		walked = await _walk(w["to"], 12.0, func() -> bool: return _begun(w))
+		if walked or not _stuck:
+			break
 	w["walked"] = walked
 	w["boss"] = boss
 	return w
 
 
-func _pass(kind: String, on: bool) -> void:
-	var tag := "ON" if on else "OFF"
+func _pass(kind: String, on: bool, tag0 := "") -> void:
+	var tag := tag0 if tag0 != "" else ("ON" if on else "OFF")
 	var w := await _go_in(kind, tag)
 	if w.is_empty():
 		return
@@ -250,7 +345,8 @@ func _pass(kind: String, on: bool) -> void:
 	var life_h: float = h.life
 	var life_b: float = boss.life
 	# (what is seen as it goes: kept in one dictionary, a lambda's own locals being copies)
-	var W := {"said": 1 if boss._said_frame != int(w["said_before"]) else 0, "said_frame": boss._said_frame, "held": false, "bars": false, "card": false, "struck": false}
+	var W := {"said": 1 if boss._said_frame != int(w["said_before"]) else 0, "said_frame": boss._said_frame, "held": false, "bars": false, "card": false, "struck": false,
+		"framed": 0, "out": 0, "worst": ""}
 	var cine_k := Cine._on != null
 	var long: float = M._doors.intro_t
 	print("BOSSINTRO LONG %.3f" % long)
@@ -263,6 +359,34 @@ func _pass(kind: String, on: bool) -> void:
 			if Cine._on != null and is_instance_valid(Cine._on) and not Cine._on._rects.is_empty():
 				W["bars"] = bool(W["bars"]) or (Cine._on._rects[0] as ColorRect).visible
 			W["card"] = bool(W["card"]) or M._hud.card_only
+		# (SAFE FRAMING, boss_cine.gd: once the framing is in, his picture as it is drawn and his line's box inside the band between
+		# the bars, every frame till the fight; the band from where the camera is set, the screen's kick left out)
+		if on and Cine._on != null and is_instance_valid(Cine._on) and float(Cine._on._k) >= 0.95 and t < long - 0.05 and Cine.band.size != Vector2.ZERO:
+			var sp: Sprite2D = boss._sprite
+			if sp != null and sp.visible and sp.texture != null:
+				var sz: Vector2 = (sp.region_rect.size if sp.region_enabled else sp.texture.get_size()) * sp.scale
+				var pic := Rect2(boss.position + sp.position + sp.offset * sp.scale, sz)
+				var lb: Rect2 = Cine.line_box(boss)
+				W["framed"] = int(W["framed"]) + 1
+				var bad := ""
+				var B1: Rect2 = Cine.band.grow(1.0)
+				# (a picture of his taller than the band itself (the Headsman's leap at its top, at zoom 2) cannot be inside it: then
+				# his top is kept in, and it is counted apart, said in the line)
+				var feet_in: bool = str(Cine._on.spec.get("tall", "top")) == "feet"
+				if pic.size.y > Cine.band.size.y - 2.0 * Cine.band_in and (pic.end.y <= B1.end.y if feet_in else pic.position.y >= B1.position.y) and pic.position.x >= B1.position.x and pic.end.x <= B1.end.x:
+					W["tall"] = int(W.get("tall", 0)) + 1
+				elif not B1.encloses(pic):
+					bad = "his picture %s" % pic
+				elif lb.size != Vector2.ZERO and not Cine.band.grow(1.0).encloses(lb):
+					bad = "his line %s" % lb
+				if OS.get_environment("WS_BOSSINTRO_DBG") == "1" and int(W["framed"]) % 10 == 1:
+					var Vv: Vector2 = M.get_viewport().get_visible_rect().size
+					var ct: Vector2 = M.get_viewport().get_canvas_transform().affine_inverse() * (Vv / 2.0)
+					print("BOSSINTRO DBG frame t %.2f pic %s line %s band %s cam centre %s V %s box %s zoom %s k %.2f" % [t, pic, lb, Cine.band, ct, Vv, Cine._on._box, h._cam.zoom, Cine._on._k])
+				if bad != "":
+					W["out"] = int(W["out"]) + 1
+					if W["worst"] == "":
+						W["worst"] = "%.2f s: %s outside the band %s" % [t, bad, Cine.band]
 		# (a blow on him as the entrance goes: "Not yet", his life as it was)
 		if on and not film and not W["struck"] and t >= 1.5:
 			W["struck"] = true
@@ -272,9 +396,16 @@ func _pass(kind: String, on: bool) -> void:
 	if on:
 		_line(cine_k and absf(long - float(Cine.spec_of(kind).get("long", -1.0))) < 0.05, "ON: his entrance began as his fight did (%.2f s till the fight)" % long)
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
+		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
-		_line(not cine_k and absf(long - 3.2) < 0.05 and boss.cine == null, "OFF: today's wait (%.2f s), no entrance" % long)
+		_line(not cine_k and absf(long - 3.2) < 0.05 and boss.cine == null, "%s: today's wait (%.2f s), no entrance" % [tag, long])
 	await _secs(0.3, watch)
+	if on:
+		# (NOTHING LEFT BEHIND: what the stage swept as the entrance ended, and what of the entrance's is on the floor itself now)
+		var S: Dictionary = Cine.last_sweep
+		var fl := _floor_marks(boss)
+		_handed_on = int(S.get("handed", 0))
+		_line(not S.is_empty() and int(S["after"]) == 0 and fl == 0, "ON: nothing of his entrance left on the floor: swept %s (%.2f s of %.2f), %d marks of its own handed to the stage %s, %d on the floor as it ended, %d after; on the floor now, the entrance's marks: %d" % [S.get("why", "never"), float(S.get("t", -1.0)), float(S.get("long", -1.0)), int(S.get("handed", 0)), S.get("kinds", []), int(S.get("before", 0)), int(S.get("after", 0)), fl])
 	_line(int(W["said"]) == (1 if not load("res://scripts/doors.gd").LINES.get(kind, []).is_empty() else 0), "%s: his line said once (%d), \"%s\"" % [tag, W["said"], boss._said])
 	# the fight begins
 	var at0: Vector2 = boss.world
@@ -323,11 +454,56 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 	else:
 		again["to"] = boss.world
 	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
+	# from his ground with a clear way to him, as _go_in, the next if hemmed in there)
+	if not again["walked"] and not w.has("gate"):
+		for wi in _ways_in(boss):
+			print("BOSSINTRO retry: no straight way from where he woke; set down at a spot back from his ground, %s" % [wi["from"]])
+			h.world = wi["from"]
+			h.face = (boss.world - h.world).normalized()
+			await _secs(0.5)
+			again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+			if again["walked"] or not _stuck:
+				break
 	return again
 
 
-func _retry(kind: String, keep: bool) -> void:
-	var tag := "RETRY %s" % ("whole" if keep else "short")
+## NOTHING LEFT BEHIND, CUT SHORT: in again, his entrance on; once marks of its own are on the floor, the hero falls in the middle of
+## it; the stage's sweep then, and the floor itself, read. Then the death screen's "Fight again", as the game has it.
+func _cut(kind: String) -> void:
+	var tag := "CUT"
+	var w := await _go_in(kind, tag)
+	if w.is_empty():
+		return
+	var boss = w["boss"]
+	var t := 0.0
+	var on_floor := 0
+	while t < M._doors.intro_t and Cine._on != null and is_instance_valid(Cine._on):
+		on_floor = _floor_marks(boss)
+		if on_floor > 0 and t > 0.2:
+			break
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	h.stays_down = true
+	h.unhurt = false
+	h._invuln = 0.0
+	h.life = 0.0
+	h._fall()
+	await _frames(3)
+	var S: Dictionary = Cine.last_sweep
+	var fl := _floor_marks(boss)
+	_line(on_floor > 0 and str(S.get("why", "")) == "the hero fallen" and int(S.get("before", 0)) > 0 and int(S["after"]) == 0 and fl == 0, "CUT: the hero fallen %.2f s into his entrance with %d of its marks on the floor: swept (%s) at %.2f s, %d before, %d after; on the floor now, the entrance's marks: %d" % [t, on_floor, S.get("why", "never"), float(S.get("t", -1.0)), int(S.get("before", 0)), int(S.get("after", -1)), fl])
+	var k := 0.0
+	while k < 5.0 and M._mini.open != "death":
+		await M.get_tree().process_frame
+		k += M.get_process_delta_time()
+	if M._mini.open == "death":
+		M._mini._press("death")
+	await _secs(1.5)
+
+
+func _retry(kind: String, keep: bool, tag0 := "") -> void:
+	var tag := tag0 if tag0 != "" else "RETRY %s" % ("whole" if keep else "short")
 	var w := await _go_in(kind, tag)
 	if w.is_empty():
 		return
@@ -338,7 +514,7 @@ func _retry(kind: String, keep: bool) -> void:
 		return
 	var long: float = M._doors.intro_t
 	var whole: bool = Cine._on != null
-	var want_long: float = float(Cine.spec_of(kind)["long"]) if keep else 3.2
+	var want_long: float = float(Cine.spec_of(kind).get("long", 3.2)) if keep else 3.2
 	_line(whole == keep and absf(long - want_long) < 0.05, "%s (BOSS_INTROS_ON_RETRY %s): fallen, Fight again, in again: %s (entrance %s, %.2f s till the fight)" % [tag, keep, "his entrance whole again" if keep else "the short opening, no entrance", whole, long])
 	await _secs(long + 1.5)
 
@@ -364,6 +540,8 @@ func _unfinished() -> void:
 	print("BOSSINTRO LONG %.3f" % float(AI.acts()[AI.act["i"]]["long"]))
 	print("BOSSINTRO FRAME UF %d (his opening began; the hero %.2f tiles from him)" % [f_on, h.world.distance_to(boss.world)])
 	_line(walked, "the hero walked into his ground on his own feet and the Unfinished's opening began")
+	# (his own opening, as on main, whatever BOSS_INTROS says: his tearing out and his own framing, not the shared stage)
+	_line(UCine._on != null and Cine._on == null and boss.cine == null and M._doors.intro_t == 0.0, "his own opening as on main (BOSS_INTROS %s, BOSS_INTROS_ON_RETRY %s, UNF_NO_REPLAY %s, UNF_INTRO_MENDS %s): his framing %s, the shared stage %s, wait %.2f s" % [Cine.BOSS_INTROS, Cine.BOSS_INTROS_ON_RETRY, UF.UNF_NO_REPLAY, UF.UNF_INTRO_MENDS, UCine._on != null, Cine._on != null, M._doors.intro_t])
 	var life0: float = boss.life
 	var unseen: Array = []
 	var lost: Array = []
@@ -387,9 +565,12 @@ func _unfinished() -> void:
 	print("BOSSINTRO UF: out of the wall %s; the hero held %.2f" % [not AI.in_wall(), h.held])
 	if film:
 		return
-	# THE RETRY, each way: he falls in the fight, Fight again, walks into his ground again
-	for keep in [true, false]:
-		Cine.BOSS_INTROS_ON_RETRY = keep
+	# THE RETRY, each way: he falls in the fight, Fight again, walks into his ground again. His own switch (UNF_NO_REPLAY) decides it,
+	# not the shared retry switch: first as the run set his switch (off: his whole opening again, as on main), then the other way
+	var uf_was: bool = UF.UNF_NO_REPLAY
+	for no_replay in [uf_was, not uf_was]:
+		UF.UNF_NO_REPLAY = no_replay
+		var keep: bool = not no_replay
 		var tag := "UF RETRY %s" % ("whole" if keep else "short")
 		var again := await _fall_and_again("unfinished", {})
 		if again.is_empty() or not again["walked"]:
@@ -400,5 +581,6 @@ func _unfinished() -> void:
 		var tearing: bool = b2.h2.act != null and str(b2.h2.acts()[b2.h2.act["i"]]["id"]) == "unfinished:tear"
 		var out_now: bool = not b2.h2.in_wall()
 		var ok: bool = (tearing and UCine._on != null and M._doors.intro_t == 0.0) if keep else (out_now and not tearing and UCine._on == null and absf(M._doors.intro_t - 3.2) < 0.15)
-		_line(ok, "%s (BOSS_INTROS_ON_RETRY %s): fallen, Fight again, into his ground again: %s (tearing out %s, framing %s, out of the wall %s, wait %.2f s)" % [tag, keep, "his opening whole again" if keep else "out of the wall at once, the short opening", tearing, UCine._on != null, out_now, M._doors.intro_t])
+		_line(ok, "%s (UNF_NO_REPLAY %s, BOSS_INTROS %s, BOSS_INTROS_ON_RETRY %s): fallen, Fight again, into his ground again: %s (tearing out %s, framing %s, out of the wall %s, wait %.2f s)" % [tag, no_replay, Cine.BOSS_INTROS, Cine.BOSS_INTROS_ON_RETRY, "his opening whole again, as on main" if keep else "out of the wall at once, the short opening", tearing, UCine._on != null, out_now, M._doors.intro_t])
 		await _secs(7.0)
+	UF.UNF_NO_REPLAY = uf_was
