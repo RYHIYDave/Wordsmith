@@ -467,6 +467,10 @@
    {
     "name": "dashR",
     "fps": 30
+   },
+   {
+    "name": "whet",
+    "fps": 30
    }
   ]
  },
