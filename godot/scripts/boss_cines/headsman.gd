@@ -4,8 +4,8 @@
 ## THE SCENE MADE FOR HIM (docs/audit/2026-12-20/boss-intros/HOW_TO_DRAW.md; his own moves for it: src/art/headsman2_scene.ts, baked by
 ## tools/godot_bake_entrance_move.ts, from the side the camera sees him from there, `side`).
 ## HE IS AT HIS WORK BEFORE YOU COME IN (`wait`, boss_cine.gd): from the moment the floor is laid, in his yard's south-west corner,
-## on open floor (work_at: six tiles west of his scaffold's middle and two towards the eye, as the yard is laid round it in every
-## laying of floor 2), his back to the gate, honing his axe: a whetstone run up its edge, twice a second, sparks spraying off it
+## on open floor (work_at: six tiles west of his scaffold's middle and half a tile towards the eye, as the yard is laid round it in
+## every laying of floor 2; or the next such place where his vault lands clear), his back to the gate, honing his axe: a whetstone run up its edge, twice a second, sparks spraying off it
 ## (list `whet`, going round). Nothing stands between him and the eye there; his light is on him all through.
 ## The hero comes in, the gate drops behind him; the camera comes to him as he finishes the stroke he is on (boss_cine.gd `lead`);
 ## then, out of his work with no jump: he lifts the axe before his face and sights down the edge (a glint runs down it), shoulders
@@ -30,8 +30,10 @@ const SLAM := T_VAULT + 1.44 - FROM
 const OVER := T_VAULT + 2.5 - FROM
 ## (his line, said as his hood comes round to you: one of his three, voiced)
 const LINE := "Your name is on my list."
-## (where he works: tiles from his scaffold's middle, along the floor's x and y)
-const WORK := Vector2(-6.0, 0.5)
+## (where he works: tiles from his scaffold's middle, along the floor's x and y; the first of these whose floor is clear and from which
+## his vault lands on clear floor, as it lands toward the gate's inside (where the hero is when the gate drops). His vault's carry.)
+const WORK := [Vector2(-6.0, 0.5), Vector2(-5.5, 0.2), Vector2(-6.0, -0.2), Vector2(-5.0, 0.6)]
+const CARRY := 3.061862178478973
 
 const ENTRANCE := {
 	## (at least so much of his work seen close once the camera has come to him: the stroke he is on, and another if it is nearly done)
@@ -117,10 +119,16 @@ static func work_at(m) -> Dictionary:
 	var gate := _piece(look, "boss gate arch")
 	if sc == Vector2.INF or gate == Vector2.INF:
 		return {}
-	var at := sc + WORK
-	if not m.mgr.map.walkable(floori(at.x), floori(at.y)) or not m.mgr.clear(at.x, at.y, minf(m.r, 0.42)):
-		return {}
-	return {"at": at, "face": (gate + Vector2(0, 1.5) - at).normalized()}
+	# (the gate's inside: where the hero stands as it drops behind him, about two and a half tiles in)
+	var hero_at := gate + Vector2(0, 2.4)
+	var rr := minf(m.r, 0.42)
+	for off in WORK:
+		var at: Vector2 = sc + off
+		var land: Vector2 = at + (hero_at - at).normalized() * CARRY
+		if m.mgr.map.walkable(floori(at.x), floori(at.y)) and m.mgr.clear(at.x, at.y, rr) \
+				and m.mgr.map.walkable(floori(land.x), floori(land.y)) and m.mgr.clear(land.x, land.y, rr):
+			return {"at": at, "face": (gate + Vector2(0, 1.5) - at).normalized()}
+	return {}
 
 static func _look(c):
 	return c.m.mgr.main.look if c.m.mgr != null and c.m.mgr.main != null else null

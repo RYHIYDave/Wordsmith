@@ -536,7 +536,8 @@ func _retry(kind: String, keep: bool, tag0 := "") -> void:
 		return
 	var long: float = M._doors.intro_t
 	var whole: bool = Cine._on != null
-	var want_long: float = float(Cine.spec_of(kind).get("long", 3.2)) if keep else 3.2
+	# (an entrance that has him at his work: its lead, his work coming round first, added: boss_cine.gd `wait`)
+	var want_long: float = float(Cine.spec_of(kind).get("long", 3.2)) + Cine.last_lead if keep else 3.2
 	_line(whole == keep and absf(long - want_long) < 0.05, "%s (BOSS_INTROS_ON_RETRY %s): fallen, Fight again, in again: %s (entrance %s, %.2f s till the fight)" % [tag, keep, "his entrance whole again" if keep else "the short opening, no entrance", whole, long])
 	await _secs(long + 1.5)
 
