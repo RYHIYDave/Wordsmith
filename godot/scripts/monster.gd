@@ -2358,21 +2358,37 @@ const SAY_INK := Color("#120d18")
 const SAY_LIFT := 84.0
 
 
+## (THE UNFINISHED'S OPENING MENDED, act1/unfinished.gd UNF_INTRO_MENDS: the words he carries, the badges over his head, not drawn
+## while his opening's black bars are on (act1/unfinished_cine.gd, till they begin to go as the fight begins), where they hung in
+## the air over his old place in the wall while he tore out of it; off, as before)
+func _badges_hidden() -> bool:
+	if kind != "unfinished" or not boss:
+		return false
+	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
+		return false
+	var c = load("res://scripts/act1/unfinished_cine.gd")._on
+	return c != null and is_instance_valid(c) and not c._out
+
+
 ## (THE UNFINISHED'S LINE MENDED, act1/unfinished.gd UNF_INTRO_MENDS: set by `say` for his lines while the switch is on)
 var _say_clear := false
 
 
-## How high his line is drawn, game pixels over where he stands: as said (`_said_lift`, which `say` sets clear above his picture as
-## it was when he spoke, so that it does not bob with his swings); with `_say_clear`, also above the words he carries over his head
-## (_draw_over: 14 px squares, their top a bob of 1.5 over `_head() + 6`), two game pixels between, so the slip and its tail never
-## touch them.
+## How high his line is drawn, game pixels over where he stands: as said (`_said_lift`: in the fight the game's own height, drawn
+## over his body by say_over; in his opening, over his picture, act1/unfinished.gd), and with `_say_clear`, where it would meet the
+## words he carries over his head while they are shown (_draw_over: 14 px squares, their top a bob of 1.5 over `_head() + 6`), over
+## them, two game pixels clear, so the slip and its tail never touch them. (Not over `_head`, nor over his pictures' frames in the
+## fight: both stand far over him there, and a line over them went to the screen's top, over his name.)
 func _say_clear_lift() -> float:
 	if not _say_clear:
 		return _said_lift
 	var L := _said_lift
-	if not carries.is_empty():
-		# (the slip's foot, its tail's tip, is 13 px under the letters' top; the words' top is 15.5 px over their row)
-		L = maxf(L, _head() + 6.0 + _lift / 2.0 + 15.5 + 13.0 + 2.0)
+	if not carries.is_empty() and not _badges_hidden():
+		# (the slip from 7 px over the letters' top, rising 4, to its tail's tip 13 px under it; the words' squares from 15.5 px over
+		# their row, 6 px over his head, to 2.5 px under it: where the two would meet, the line goes over the words, 2 px clear)
+		var row := _head() + 6.0 + _lift / 2.0
+		if L - 13.0 < row + 15.5 + 2.0 and L + 7.0 > row - 2.5 - 2.0:
+			L = row + 15.5 + 13.0 + 2.0
 	return L
 
 
@@ -2467,7 +2483,6 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	_say_clear = kind == "unfinished" and boss and load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS
 	if _say_clear:
 		say_over = true
-		lift = maxf(lift, -(_sprite.position.y + _sprite.offset.y * _sprite.scale.y) / 2.0 + 6.0)
 	_said_frame = Engine.get_process_frames()
 	_slip_up = 0.0
 	_said = text
@@ -2942,7 +2957,7 @@ func _draw_over(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly - 2.0, lw + 6.0, 9.0), INK)
 		c.draw_rect(Rect2(-floorf(lw / 2.0) - 3.0, ly + 7.0, lw + 6.0, 1.0), CHAIN_EDGE)
 		PF.draw(c, label, 0.0, ly, CHAIN_TEXT, {"align": "center", "font": "small"})
-	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null:
+	if (elite or boss) and not carries.is_empty() and mgr.loot != null and mgr.loot.sheet != null and not _badges_hidden():
 		var top := roundf(-_head() - (6.0 if boss else 15.0) - lift) - _room_lift()
 		var bob := roundf(sin(Time.get_ticks_msec() / 1000.0 * 3.0 + id) * 1.5)
 		# (only the words that have their rune stones here, which are all that its death leaves here (loot.gd _word): a word of the
