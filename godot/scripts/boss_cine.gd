@@ -678,6 +678,15 @@ func _shot_box(whole: bool) -> Rect2:
 
 ## (the closest zoom, at most the shot's `most`, that holds what it holds between the bars, SAFE in; to a tenth)
 func _shot_fit(V: Vector2) -> float:
+	if str(_shot["kind"]) == "two":
+		# (him on a third, the hero whole on the far side: the hero's far edge within the screen, SAFE in, and both within the bars)
+		var H := _hero_box()
+		var Bm := _now_box()
+		var far: float = absf((H.end.x if H.get_center().x >= m.position.x else H.position.x) - m.position.x)
+		var zx: float = (V.x * 2.0 / 3.0 - SAFE - 8.0) / maxf(1.0, far)
+		var Uy := Bm.merge(H)
+		var zy: float = (V.y - 2.0 * roundf(V.y * BARS) - 2.0 * SAFE - 8.0) / maxf(1.0, Uy.size.y)
+		return clampf(floorf(minf(zx, zy) * 10.0) / 10.0, 1.0, float(_shot.get("most", 2.0)))
 	var U := _shot_box(true)
 	var room := Vector2(V.x - 2.0 * SAFE - 8.0, V.y - 2.0 * roundf(V.y * BARS) - 2.0 * SAFE - 8.0)
 	var z := minf(room.x / maxf(1.0, U.size.x), room.y / maxf(1.0, U.size.y))
@@ -699,7 +708,10 @@ func _shot_aim(V: Vector2, Z: float) -> Vector2:
 func _hero_whole_or_out(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 	if not is_instance_valid(hero):
 		return aim
-	var H := _hero_box()
+	# (the camera follows the stage a frame late (hero.gd sets it from the lean it had): the hero's picture is held whole, or out,
+	# by as much again as the camera moves in a frame, and a little)
+	var lag: float = 3.0 + (aim.distance_to(_last_aim) if _last_aim != Vector2.INF else 0.0)
+	var H := _hero_box().grow(lag)
 	var half := Vector2(V.x / 2.0, V.y / 2.0 - hb) / Z
 	var view := Rect2(aim - half, half * 2.0)
 	if view.encloses(H) or not view.intersects(H):

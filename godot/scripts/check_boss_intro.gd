@@ -475,12 +475,16 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var bite: Vector2 = X.get("bite", Vector2.INF)
 			var gate_tiles: Array = w["gate"]["tiles"] if w.has("gate") else []
 			var in_gate: bool = gate_tiles.has(floori(h.world.y) * M._doors.map.w + floori(h.world.x))
-			var gmid := Vector2(w["gate"]["middle"]["x"], w["gate"]["middle"]["y"]) if w.has("gate") else Vector2.INF
-			var to_gate: float = h.world.distance_to(gmid) if gmid != Vector2.INF else -1.0
+			# (at the gate's foot: so near the nearest of its own tiles (the gate is as wide as its tiles, not a point at its middle))
+			var to_gate: float = -1.0
+			for gt in gate_tiles:
+				var gp := Vector2(int(gt) % M._doors.map.w + 0.5, int(gt) / M._doors.map.w + 0.5)
+				var dd: float = h.world.distance_to(gp)
+				to_gate = dd if to_gate < 0.0 else minf(to_gate, dd)
 			var ring: float = float(load("res://scripts/headsman.gd").VAULT["reach"]) if kind == "headsman" else 2.5
 			var clear: bool = h._clear(h.world.x, h.world.y) and not in_gate and M._doors.map.walkable(floori(h.world.x), floori(h.world.y))
 			_line(bool(X["thrown"]) and from != Vector2.INF and bite != Vector2.INF and clear and to_gate <= 1.6 and h.world.distance_to(bite) > ring,
-				"ON: the hero flung back to the gate's foot (laying %s, %.2f s in): %.2f tiles, from %s to %s, %.2f tiles from the gate's middle, on clear floor %s; %.2f tiles from his blow's bite, its ring %.1f: %s" % [lay, float(X["throw_t"]), h.world.distance_to(from) if from != Vector2.INF else -1.0, from, h.world, to_gate, clear, h.world.distance_to(bite) if bite != Vector2.INF else -1.0, ring, "outside it" if bite != Vector2.INF and h.world.distance_to(bite) > ring else "INSIDE it"])
+				"ON: the hero flung back to the gate's foot (laying %s, %.2f s in): %.2f tiles, from %s to %s, %.2f tiles from the nearest of the gate's tiles, on clear floor %s; %.2f tiles from his blow's bite, its ring %.1f: %s" % [lay, float(X["throw_t"]), h.world.distance_to(from) if from != Vector2.INF else -1.0, from, h.world, to_gate, clear, h.world.distance_to(bite) if bite != Vector2.INF else -1.0, ring, "outside it" if bite != Vector2.INF and h.world.distance_to(bite) > ring else "INSIDE it"])
 			# (HIS BLOW BITES SHORT OF THE HERO: the bite nearer him (where he sprang from) than the hero was, along the way between them)
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0

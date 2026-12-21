@@ -55,7 +55,7 @@ const ENTRANCE := {
 		{"t": 0.0, "do": "clip", "clip": "list", "face": true},
 		## THE CAMERA, SHOT BY SHOT. While he sights down his edge, eased to a two-shot: him on the left third, the hero whole on the
 		## right, room between them for his line (on the side he faces, close by his hood: `line_beside`); no move as he speaks.
-		{"t": 0.15, "do": "shot", "kind": "two", "zoom": 1.7, "secs": 0.9},
+		{"t": 0.15, "do": "shot", "kind": "two", "zoom": "fit", "most": 1.7, "secs": 0.9},
 		{"t": T_TURN, "do": "clip", "clip": "turn"},
 		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": 1.4, "says": true},
 		## (as he whips round: the leap, at the closest zoom that holds his whole leap and the hero)
