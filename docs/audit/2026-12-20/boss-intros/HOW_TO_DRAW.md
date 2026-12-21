@@ -150,3 +150,19 @@ From `docs/art/RULEBOOK.md` and `docs/art/ATTACK_STANDARD.md`:
 The first painting had his left hand inside the blade (an offset the wrong way along `out`), the haft passing through his right
 leg, his upper arm through the blade as the stone came off, the stone inside the bowed edge mid-stroke, and a frame counted as
 on the edge after the stone had left it (a key between frames). All five were found by the checks above, not by eye.
+
+## What the proof's film showed (read this before placing a new move in an entrance)
+
+`tools/boss_intro_film.sh headsman` with the whetstone first (`headsman_whet_for_him.mp4`, `headsman_whet_dense.png`):
+- **The camera reaches him about 0.1 s in.** The first three frames of a move begun at the entrance's first beat are never seen.
+  Begin a short move a little later, or have the camera on him first.
+- **He stands behind the yard's low wall**, and its merlons hide the blade's head and his stone hand: on the phone the stroke reads
+  as a few gold sparks at the top of the wall, not as a man whetting his axe. Look at where he stands in the round-three film
+  before choosing what he does and from which side it is painted; a move at the height of his chest or head is half behind it.
+- **A move cut straight into another pops.** The whetstone ends in his rest pose facing the front; the vault begins 0.6 s into its
+  own pictures, crouched and facing the hero. End an entrance move where the next one begins (its first frame), or play the next
+  from its own start.
+- **His glint also lights his hood.** `m.glint` (headsman2Bits) brightens the pink in his hood as well as the edge: after the
+  stroke his hood flares for 0.2 s. Fine in the enemy's colour, but know it is there.
+- **The path itself held:** painted, baked and played with no error; his entrance's check (17 checks, 0 wrong) and his floor's
+  boss check, the switch off and on, as before.
