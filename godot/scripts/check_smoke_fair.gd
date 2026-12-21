@@ -472,7 +472,7 @@ func _loses(m, cw) -> int:
 
 
 
-## SMOKE CARD BOSS (class_words.gd SMOKE_CARD_BOSS, off): the boss sentences on Smoking's OWN texts (frontText, behindText, as the
+## SMOKE CARD BOSS (class_words.gd SMOKE_CARD_BOSS, on since 21 Dec 2026): the boss sentences on Smoking's OWN texts (frontText, behindText, as the
 ## table is read), not on the attack's card. The switch off and on: the word's own two texts, each read out whole; the attack card's
 ## two lines, the same both ways. With <shots>: the word's own page on the gear screen (the town's Lexicon, inventory.gd _ws_page) and
 ## the start screen's Lexicon entry (title.gd), off and on (word_<gear|lex>_<off|on>.png).
@@ -481,7 +481,7 @@ func _card_lines() -> void:
 	kind = ""
 	await _trial("tinkerer", 3)
 	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CW.FILE))["words"]["smoking"]
-	var adds := {"frontText": " A boss never loses sight of you and misses half as often.", "behindText": " A boss can still target you."}
+	var adds := {"frontText": " A boss never loses sight of you and misses 20% of its attacks.", "behindText": " A boss can still target you."}
 	var texts := {}
 	var cards := {}
 	for on in [false, true]:

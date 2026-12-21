@@ -79,7 +79,7 @@ static func _smoke_texts() -> void:
 		w["_frontText"] = str(w["frontText"])
 		w["_behindText"] = str(w["behindText"])
 	var on := smoke_card_boss_on()
-	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses half as often." if on else "")
+	w["frontText"] = str(w["_frontText"]) + (" A boss never loses sight of you and misses 20% of its attacks." if on else "")
 	w["behindText"] = str(w["_behindText"]) + (" A boss can still target you." if on else "")
 
 
@@ -1028,12 +1028,13 @@ static func set_smoke_fair(v: bool) -> void:
 
 
 ## SMOKE CARD BOSS: Smoking's own texts (class_words.json frontText and behindText, as the table is read: _smoke_texts; the word's own
-## card, the Lexicon, the first word's lesson) told what a boss does: in front, "A boss never loses sight of you and misses half as
-## often." (hidden_from: a boss never loses him; struck: its miss halved, smoke.boss); behind, "A boss can still target you."
+## card, the Lexicon, the first word's lesson) told what a boss does: in front, "A boss never loses sight of you and misses 20% of its
+## attacks." (hidden_from: a boss never loses him; struck: its miss halved, smoke.boss: 0.4 x 0.5 under plain Smoke; the words in
+## percent as cards speak since 20 Dec 2026, at his word of 21 Dec 2026); behind, "A boss can still target you."
 ## (hidden_from answers "not lost" for a boss before it looks at his clouds: monster.gd sees_hero and step go through it). The attack's
-## card (resolve) as it was: there the front sentence found no room. The words his to approve. OFF until his yes: the texts as they
-## were. `--smokecardboss=1` (or `0`) for a run.
-static var SMOKE_CARD_BOSS := false
+## card (resolve) as it was: there the front sentence found no room. ON since 21 Dec 2026, at his yes to its picture (off: the texts
+## as they were). `--smokecardboss=0` (or `1`) for a run.
+static var SMOKE_CARD_BOSS := true
 static var _smoke_card_boss = null
 
 
