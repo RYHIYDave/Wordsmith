@@ -428,7 +428,10 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 					if X["line_worst"] == "":
 						X["line_worst"] = "%.2f s: %s on a screen %s, bars %.0f" % [t, r, Vs, bar_h]
 			# (THE LEAP AND AFTER, from his `zoom` beat on, the framing in: his picture and the hero's both whole between the bars)
-			if C._zoom > 0.0 and float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
+			# (from when his pull-back has come to its zoom (before he leaves the ground) to the fight)
+			if C._zoom > 0.0 and absf(float(C._zoom_now) - float(C._zoom)) < 0.001 and float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
+				if float(X.get("leap_from", -1.0)) < 0.0:
+					X["leap_from"] = t
 				var sp2: Sprite2D = boss._sprite
 				var hs: Sprite2D = h._sprite
 				if sp2 != null and sp2.texture != null and hs != null and hs.texture != null:
@@ -470,7 +473,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else ""])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "zoom"):
-			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: framed through the leap, the slam and the throw: in %d frames from his pull-back to the fight, his picture and the hero's both whole between the bars in all but %d%s" % [int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
+			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: framed through the leap, the slam and the throw: in %d frames from his pull-back done (%.2f s in) to the fight, his picture and the hero's both whole between the bars in all but %d%s" % [int(X["leap"]), float(X.get("leap_from", -1.0)), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
 		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
