@@ -447,6 +447,8 @@ func _process(dt: float) -> void:
 	_pool_at()
 	# (his line over where he is drawn, his move carrying him: monster.gd say_off; or, no room over him, beside or under him)
 	if is_instance_valid(m) and not _out:
+		# (drawn over the place's scenery while his entrance holds the screen: never hidden behind a wall or a gate it lies across)
+		m.say_top = true
 		var base := Vector2.ZERO
 		if spec.has("follow") and not _moved:
 			base = (_drawn_at() - m.position) / 2.0
@@ -476,6 +478,7 @@ func _process(dt: float) -> void:
 			_pool.queue_free()
 		if is_instance_valid(m):
 			m.say_off = Vector2.ZERO
+			m.say_top = false
 		frame_off = Engine.get_frames_drawn()
 		band = Rect2()
 		if _on == self:

@@ -39,7 +39,7 @@ const ENTRANCE := {
 	## (at least so much of his work seen close once the camera has come to him: the stroke he is on, and another if it is nearly done)
 	"wait": {"at": "work_at", "clip": "whet", "min_lead": 0.35},
 	"long": OVER + 1.53 + 0.37,
-	"zoom": 2.0, "toward": 0.9, "up": 34.0, "ease": 10.0,
+	"zoom": 2.0, "toward": 0.97, "up": 34.0, "ease": 10.0,
 	"follow": {"from": T_VAULT + 0.85 - FROM, "to": T_VAULT + 1.35 - FROM, "fwd": 3.061862178478973, "left": 0.0},
 	"both": {"from": T_VAULT + 0.95 - FROM, "to": SLAM},
 	## (his light: on him at his work and with him over to where he lands; a warm pool under him on open floor)
