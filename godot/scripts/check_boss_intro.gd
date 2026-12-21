@@ -13,8 +13,8 @@
 ##   fight, "Fight again", walks in again: ON_RETRY true, the entrance whole again; false, the short opening (no entrance, 3.2 s).
 ##   A KIND WITH NO FILE: today's opening and today's retry, whatever BOSS_INTROS says (`--bossintros=1` to prove it).
 ##   THE UNFINISHED (`--bosskind=unfinished`): his own opening as the game plays it (with `--unfintro=1`, mended): every frame of
-##   it, whether his figure is drawn and his life; then his retry, as his own switch has it (act1/unfinished.gd UNF_NO_REPLAY, off:
-##   his whole opening again, as on main) and then the other way (on: out of the wall at once, the short opening).
+##   it, whether his figure is drawn and his life; then his retry, as his own switch has it (act1/unfinished.gd UNF_NO_REPLAY, on
+##   since 21 Dec 2026: out of the wall at once, the short opening; off: his whole opening again) and then the other way.
 ##   NOT WALKED HERE (each has a way in of its own: left to its own helper): the Drowned Eye (the stone's rule, floor 10), the Moth
 ##   (her tower, floor 20), the Warped Wordsmith (the shaft's bottom), the pairs (the Scraper and the Quill; the Keybearers), floor
 ##   9's side bosses (no fight's opening today), the Stoker (no opening today).
@@ -647,7 +647,7 @@ func _unfinished() -> void:
 	if film:
 		return
 	# THE RETRY, each way: he falls in the fight, Fight again, walks into his ground again. His own switch (UNF_NO_REPLAY) decides it,
-	# not the shared retry switch: first as the run set his switch (off: his whole opening again, as on main), then the other way
+	# not the shared retry switch: first as the run set his switch (on as the game ships; off: his whole opening again), then the other way
 	var uf_was: bool = UF.UNF_NO_REPLAY
 	for no_replay in [uf_was, not uf_was]:
 		UF.UNF_NO_REPLAY = no_replay

@@ -52,12 +52,12 @@ static var UF2 := true
 ## the screen as he roars (unfinished_cine.gd, the screen's writing put away but for it: hud.gd card_only). ON since 21 Dec 2026,
 ## at his yes to its film (`--unfintro=0` for a run with his opening as it was). Nothing else of his changes.
 static var UNF_INTRO_MENDS := true
-## HIS OPENING NOT PLAYED AGAIN ON A RETRY. Today (and with this off) his whole opening, his tearing out of the wall, plays again
+## HIS OPENING NOT PLAYED AGAIN ON A RETRY. With this off (as on main till 21 Dec 2026) his whole opening, his tearing out of the wall, plays again
 ## each time the hero walks back in after falling to him; the shared retry switch of the other bosses (boss_cine.gd
 ## BOSS_INTROS_ON_RETRY) does not touch him. With `UNF_NO_REPLAY` on: on the game's own retry of him (main.gd _retry_wake, boss_cine.gd
 ## `again`) he is out of the wall at once, where his tearing out would have set him, and the short opening of a boss plays (his
-## line, his name, the wait), nobody held. OFF until his yes (`--unfnoreplay=1` for a run).
-static var UNF_NO_REPLAY := false
+## line, his name, the wait), nobody held. ON since 21 Dec 2026, at his yes to its film (`--unfnoreplay=0` for a run without it).
+static var UNF_NO_REPLAY := true
 ## (each wave of the rockslide its own number: a boulder of it that strikes the hero is the wave's one blow on him)
 static var _wave_n := 0
 const REDRAWN := "unfinished2"
