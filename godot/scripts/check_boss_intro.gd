@@ -442,6 +442,9 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		print("BOSSINTRO fall: no death screen (open '%s', alive %s, retry %s, fall_retry %s, mode %s, paused %s)" % [M._mini.open, h.alive, M.retry, M.fall_retry, M.hero_mode, M.get_tree().paused])
 		return {}
 	M._mini._press("death")
+	# (the Unfinished's retry filmed: the frames kept from "Fight again" on)
+	if film and w.has("film"):
+		_roll()
 	await _secs(1.5)
 	var boss = _boss(kind)
 	if boss == null:
@@ -454,6 +457,7 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 	else:
 		again["to"] = boss.world
 	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+	again["f_in"] = Engine.get_frames_drawn()
 	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
 	# from his ground with a clear way to him, as _go_in, the next if hemmed in there)
 	if not again["walked"] and not w.has("gate"):
@@ -519,6 +523,34 @@ func _retry(kind: String, keep: bool, tag0 := "") -> void:
 	await _secs(long + 1.5)
 
 
+## THE UNFINISHED'S RETRY, FILMED (WS_BOSSINTRO_FILM=1 and WS_BOSSINTRO_UFRETRY=1; tools/boss_intro_film.sh --retry): after his first
+## opening, the hero falls, "Fight again", and walks into his ground again, as his switch UNF_NO_REPLAY has it (as the run set it).
+## The frames kept from the fall on. BOSSINTRO LONG is the wait till the fight; BOSSINTRO BARS the frame he stepped into his ground
+## and the frame the fight began (no bars on a retry: the film runs from 1.2 s before he steps in to 1.5 s after the fight begins).
+func _uf_retry_film() -> void:
+	_rolling = false
+	var again := await _fall_and_again("unfinished", {"film": true})
+	if again.is_empty() or not again["walked"]:
+		_line(false, "UF RETRY FILM: he fell, Fight again, and walked into his ground again (%s)" % [again])
+		return
+	var f_in: int = int(again.get("f_in", Engine.get_frames_drawn()))
+	await _frames(2)
+	var b2 = again["boss"]
+	var tearing: bool = b2.h2.act != null and str(b2.h2.acts()[b2.h2.act["i"]]["id"]) == "unfinished:tear"
+	# (the frame the fight begins, read off the game: his tearing out's time left, else the wait's (doors.gd intro_t, a countdown from
+	# INTRO set as he steps into the ground); the frame he stepped in, that less the whole of it)
+	var long: float = float(b2.h2.acts()[b2.h2.act["i"]]["long"]) if tearing else M._doors.INTRO
+	var left: float = (long - float(b2.h2.act.get("t", 0.0))) if tearing else M._doors.intro_t
+	var f_fight: int = Engine.get_frames_drawn() + roundi(left * 30.0)
+	f_in = f_fight - roundi(long * 30.0)
+	print("BOSSINTRO LONG %.3f" % long)
+	print("BOSSINTRO FRAME UF RETRY %d (he stepped into his ground again; UNF_NO_REPLAY %s, tearing out %s, out of the wall %s)" % [f_in, UF.UNF_NO_REPLAY, tearing, not b2.h2.in_wall()])
+	print("BOSSINTRO BARS %d %d (the frames he stepped in on and the fight began)" % [f_in, f_fight])
+	_line(true, "UF RETRY FILM (UNF_NO_REPLAY %s): fallen, Fight again, into his ground again (tearing out %s, out of the wall %s, wait %.2f s)" % [UF.UNF_NO_REPLAY, tearing, not b2.h2.in_wall(), M._doors.intro_t])
+	await _secs(long + 2.5)
+	_rolling = false
+
+
 func _unfinished() -> void:
 	await _onto(6)
 	var boss = _boss()
@@ -531,7 +563,7 @@ func _unfinished() -> void:
 	h.world = start
 	h.face = -base
 	h.unhurt = true
-	if film:
+	if film and OS.get_environment("WS_BOSSINTRO_UFRETRY") != "1":
 		_roll()
 	await _secs(2.0)
 	var began := func() -> bool: return AI.act != null and str(AI.acts()[AI.act["i"]]["id"]) == "unfinished:tear"
@@ -563,6 +595,9 @@ func _unfinished() -> void:
 	_line(unseen.is_empty(), "his figure drawn every frame of the opening and 3 s after (%d frames; not drawn at %s)" % [K["k"], unseen.slice(0, 12)])
 	_line(lost.is_empty(), "his life the same all through (%.0f; lost at %s)" % [life0, lost.slice(0, 12)])
 	print("BOSSINTRO UF: out of the wall %s; the hero held %.2f" % [not AI.in_wall(), h.held])
+	if film and OS.get_environment("WS_BOSSINTRO_UFRETRY") == "1":
+		await _uf_retry_film()
+		return
 	if film:
 		return
 	# THE RETRY, each way: he falls in the fight, Fight again, walks into his ground again. His own switch (UNF_NO_REPLAY) decides it,
