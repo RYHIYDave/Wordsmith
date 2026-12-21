@@ -574,7 +574,43 @@ func _uf_retry_film() -> void:
 	_rolling = false
 
 
+## (UNF_NO_REPLAY: the frames, from "Fight again" till the fight, in which the Unfinished laid again for the retry is drawn, and those
+## of them in which he is in his wall; read by _wall_watch while `_watching`)
+var _watching := false
+var _wall_seen := {"frames": 0, "in_wall": 0, "first": -1}
+## (the wait till the fight as it stood the first frame the hero met him again (doors.gd `_met`), -1 not met: read there, not after
+## the walk, since a hero set down past a hemmed-in way (_fall_and_again) can meet him before the walk begins)
+var _met_wait := -1.0
+
+
+func _wall_watch(old) -> void:
+	_wall_seen = {"frames": 0, "in_wall": 0, "first": -1}
+	_met_wait = -1.0
+	var pressed := false
+	while _watching:
+		await RenderingServer.frame_post_draw
+		pressed = pressed or M._mini.open == "death"
+		if pressed and _met_wait < 0.0 and M._mini.open != "death" and M._doors._met and M._doors.intro_t > 0.0:
+			_met_wait = M._doors.intro_t
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.boss and str(m.kind) == "unfinished" and m != old and not m.dead:
+				if not (m._sprite.visible and m.is_visible_in_tree()):
+					continue
+				_wall_seen["frames"] = int(_wall_seen["frames"]) + 1
+				if m.h2.in_wall():
+					_wall_seen["in_wall"] = int(_wall_seen["in_wall"]) + 1
+					if int(_wall_seen["first"]) < 0:
+						_wall_seen["first"] = int(_wall_seen["frames"])
+
+
 func _unfinished() -> void:
+	# (`--ufseed=N`: the floor laid, and the game's chance rolled, from N, so that two runs lay floor 6 alike: main.gd visit_next)
+	if M._arg("ufseed") != "":
+		seed(int(M._arg("ufseed")))
+		M.visit_next = int(M._arg("ufseed"))
+	# (the films: no HOW TO PLAY over them; the check's hero is a new one who has not struck yet, unlike a player on floor 6)
+	if film:
+		M.loot.taught = true
 	await _onto(6)
 	var boss = _boss()
 	if boss == null or boss.kind != "unfinished":
@@ -630,6 +666,8 @@ func _unfinished() -> void:
 		UF.UNF_NO_REPLAY = no_replay
 		var keep: bool = not no_replay
 		var tag := "UF RETRY %s" % ("whole" if keep else "short")
+		_watching = true
+		_wall_watch.call(_boss("unfinished"))
 		var again := await _fall_and_again("unfinished", {})
 		if again.is_empty() or not again["walked"]:
 			_line(false, "%s: he fell, Fight again, and walked into his ground again (%s)" % [tag, again])
@@ -638,7 +676,13 @@ func _unfinished() -> void:
 		var b2 = again["boss"]
 		var tearing: bool = b2.h2.act != null and str(b2.h2.acts()[b2.h2.act["i"]]["id"]) == "unfinished:tear"
 		var out_now: bool = not b2.h2.in_wall()
-		var ok: bool = (tearing and UCine._on != null and M._doors.intro_t == 0.0) if keep else (out_now and not tearing and UCine._on == null and absf(M._doors.intro_t - 3.2) < 0.15)
-		_line(ok, "%s (UNF_NO_REPLAY %s, BOSS_INTROS %s, BOSS_INTROS_ON_RETRY %s): fallen, Fight again, into his ground again: %s (tearing out %s, framing %s, out of the wall %s, wait %.2f s)" % [tag, no_replay, Cine.BOSS_INTROS, Cine.BOSS_INTROS_ON_RETRY, "his opening whole again, as on main" if keep else "out of the wall at once, the short opening", tearing, UCine._on != null, out_now, M._doors.intro_t])
+		var wait: float = _met_wait if _met_wait >= 0.0 else M._doors.intro_t
+		var ok: bool = (tearing and UCine._on != null and M._doors.intro_t == 0.0) if keep else (out_now and not tearing and UCine._on == null and absf(wait - 3.2) < 0.15)
+		_line(ok, "%s (UNF_NO_REPLAY %s, BOSS_INTROS %s, BOSS_INTROS_ON_RETRY %s): fallen, Fight again, into his ground again: %s (tearing out %s, framing %s, out of the wall %s, wait %.2f s as he was met, %.2f s left now)" % [tag, no_replay, Cine.BOSS_INTROS, Cine.BOSS_INTROS_ON_RETRY, "his opening whole again, as on main" if keep else "out of the wall at once, the short opening", tearing, UCine._on != null, out_now, wait, M._doors.intro_t])
+		_watching = false
+		await _frames(2)
+		# (UNF_NO_REPLAY on: from the moment he is laid again for the retry, never a frame of him in the wall)
+		if no_replay:
+			_line(int(_wall_seen["frames"]) > 0 and int(_wall_seen["in_wall"]) == 0, "%s: laid again for the retry, he is drawn %d frames till he is met, %d of them in his wall%s" % [tag, int(_wall_seen["frames"]), int(_wall_seen["in_wall"]), (" (the first at his %d th frame)" % int(_wall_seen["first"])) if int(_wall_seen["in_wall"]) > 0 else ""])
 		await _secs(7.0)
 	UF.UNF_NO_REPLAY = uf_was
