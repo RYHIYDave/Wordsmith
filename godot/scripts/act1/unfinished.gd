@@ -247,6 +247,14 @@ func cine_intro(m) -> bool:
 	return true
 
 
+## (UNF_NO_REPLAY on: main.gd _retry_wake) Laid again for the game's own retry of him: out of the wall at once, where his tearing out
+## set him, as `_torn_out` leaves him (his two slabs by his feet), so that he is never seen in the wall and then out of it.
+func retry_out(m) -> void:
+	if not UF2 or not UNF_NO_REPLAY or not in_wall() or m.dead:
+		return
+	_torn_out(m, m.mgr.hero)
+
+
 ## (MADE AGAIN) Held still where the wall holds him, facing as he was carved, while he sleeps: not turned to the hero (monster.gd's
 ## wait), so that his picture in the wall is never turned or flipped.
 func held_still(_m) -> bool:

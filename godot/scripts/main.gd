@@ -11289,6 +11289,13 @@ func _retry_wake() -> void:
 	hero.revive(0.0)
 	hero._back()
 	hero.home = home_was
+	# (THE UNFINISHED NOT TORN OUT AGAIN, act1/unfinished.gd UNF_NO_REPLAY: laid again already out of his wall, where his tearing out
+	# set him, his two slabs by his feet, before a frame of him is drawn; here, after the hero's waking (hero.gd _back), which clears
+	# the floor's perils and would take his slabs with them. Off, as before: back in the wall, his opening whole again)
+	if preload("res://scripts/act1/unfinished.gd").UNF_NO_REPLAY:
+		for m in _monsters.list:
+			if is_instance_valid(m) and m.boss and not m.dead and str(m.kind) == "unfinished" and m.h2 != null and m.h2.has_method("retry_out"):
+				m.h2.retry_out(m)
 	loot.potions = loot.POTIONS
 	retry = {}
 	fall_retry = false

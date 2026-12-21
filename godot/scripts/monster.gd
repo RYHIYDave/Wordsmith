@@ -2397,6 +2397,24 @@ const SAY_INK := Color("#120d18")
 const SAY_LIFT := 84.0
 
 
+## (THE UNFINISHED'S LINE MENDED, act1/unfinished.gd UNF_INTRO_MENDS: set by `say` for his lines while the switch is on)
+var _say_clear := false
+
+
+## How high his line is drawn, game pixels over where he stands: as said (`_said_lift`, which `say` sets clear above his picture as
+## it was when he spoke, so that it does not bob with his swings); with `_say_clear`, also above the words he carries over his head
+## (_draw_over: 14 px squares, their top a bob of 1.5 over `_head() + 6`), two game pixels between, so the slip and its tail never
+## touch them.
+func _say_clear_lift() -> float:
+	if not _say_clear:
+		return _said_lift
+	var L := _said_lift
+	if not carries.is_empty():
+		# (the slip's foot, its tail's tip, is 13 px under the letters' top; the words' top is 15.5 px over their row)
+		L = maxf(L, _head() + 6.0 + _lift / 2.0 + 15.5 + 13.0 + 2.0)
+	return L
+
+
 ## (say_over) His line drawn by a node of its own, made once, after his picture and so over it.
 func _say_over_node() -> void:
 	if _say_node == null:
@@ -2406,7 +2424,7 @@ func _say_over_node() -> void:
 				return
 			_say_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 			var t := _said_secs - _said_t
-			_say_slip_at(_say_node, 0.0, -_said_lift - roundf(minf(1.0, t / 0.12) * 4.0)))
+			_say_slip_at(_say_node, 0.0, -_say_clear_lift() - roundf(minf(1.0, t / 0.12) * 4.0)))
 		add_child(_say_node)
 	_say_node.queue_redraw()
 
@@ -2467,6 +2485,12 @@ func call_out(move: String, basic := false) -> void:
 
 
 func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
+	# (THE UNFINISHED'S LINE MENDED, act1/unfinished.gd UNF_INTRO_MENDS: every line of his, in his opening, the retry's short opening
+	# and the fight, drawn over his figure (say_over), above his picture and the words he carries (_say_clear_lift); off, as before)
+	_say_clear = kind == "unfinished" and boss and load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS
+	if _say_clear:
+		say_over = true
+		lift = maxf(lift, -(_sprite.position.y + _sprite.offset.y * _sprite.scale.y) / 2.0 + 6.0)
 	_said_frame = Engine.get_process_frames()
 	_slip_up = 0.0
 	_said = text
