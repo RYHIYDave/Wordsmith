@@ -7,7 +7,8 @@
 // springs from. ITS LAST FRAME IS HIS VAULT'S FRAME AT VAULT_FROM (art/headsman2_moves.ts h2Vault: the crouch behind the planted
 // haft), pose for pose and foot for foot, so that the vault, begun there, goes on from it with no jump.
 //
-// Its frames (30 a second; 13 frames, 0.4 s): 0 still; 2 the hood snapped round; 3 the list let go; 3 to 12 the whip round and down.
+// Its frames (30 a second; 55 frames, 1.8 s): 0 still; 2 the hood snapped round; 2 to 44 held, his line said (SAY_HOLD); 45 the list
+// let go; 45 to 54 the whip round and down.
 
 import { footwork, plantOf } from './bosses3';
 import { axe2Of, axed, headsman2Bits } from './headsman2';
@@ -23,13 +24,18 @@ import { gripOf, heading, posedAt, smoothed } from './headsman2_scene';
 import { PLANTS } from './headsman2_whet';
 
 export const TURN_NAME = 'He turns on you';
-export const TURN_LONG = 12 / 30;
+/** HE SAYS HIS LINE STANDING: after the hood snaps round, he holds, the list alight in his hand, for the length of his voiced line
+ * ("Your name is on my list.", 1.43 s), and only then lets the list go and whips round. */
+export const SAY_HOLD = 42 / 30;
+export const TURN_LONG = 12 / 30 + SAY_HOLD;
 /** Where in his vault the turn ends and the vault takes over (seconds into its pictures: the crouch, the spike planted). */
 export const VAULT_FROM = 0.24;
 /** When he lets the list go. */
-export const LET_GO = 3 / 30;
+export const LET_GO = 3 / 30 + SAY_HOLD;
 
 const f = (n: number): number => n / 30;
+/** A frame of the whip round, after the hold. */
+const fh = (n: number): number => n / 30 + SAY_HOLD;
 /** His vault's pose there, all of it but his feet (the footwork's). */
 const VAULT: P = (() => {
   const q = posedOfMob(HEADSMAN_2, 'vault', VAULT_FROM) as unknown as Record<string, unknown>;
@@ -105,25 +111,27 @@ export const TURN_MOTION: Motion = smoothed(
       // (the first stir: the hood lifts a hair off the list, then snaps round)
       { at: f(1), pose: { ...END, faceTurn: (END.faceTurn as number) + 4, faceUp: (END.faceUp as number) + 8 }, ease: 'in' },
       { at: f(2), pose: SNAP, ease: 'out' },
+      // (held while he says it, hood on you: only a breath in it, the hood lifting a little)
+      { at: f(2) + SAY_HOLD, pose: { ...SNAP, faceUp: (SNAP.faceUp as number) + 3, pz: (SNAP.pz as number) + 0.6 }, ease: 'io' },
       // (the axe already coming off his shoulder as he lets the list go)
-      { at: f(3), pose: round(0.06, ...gripAt(0.15), END_LEFT, { faceTurn: (SNAP.faceTurn as number) + 4, faceUp: SNAP.faceUp as number }, true), ease: 'in' },
+      { at: fh(3), pose: round(0.06, ...gripAt(0.15), END_LEFT, { faceTurn: (SNAP.faceTurn as number) + 4, faceUp: SNAP.faceUp as number }, true), ease: 'in' },
       // (thrown round: the axe brought off his shoulder and stood up before his right side, his left arm flung out to balance him)
-      { at: f(4), pose: round(0.14, ...gripAt(0.45), END_LEFT.map((v, i) => v + (onBody([-8, 14, 84], 0.25)[i] - v) * 0.4) as unknown as V3, { faceTurn: (R.faceTurn as number) + 62, faceUp: (R.faceUp as number) + 12 }, true), ease: 'lin' },
-      { at: f(5), pose: round(0.25, [4, -22, 90], heading(160, 76), heading(-110, 0), [-8, 14, 84], { faceTurn: (R.faceTurn as number) + 50, faceUp: (R.faceUp as number) + 12 }), ease: 'in' },
-      { at: f(7), pose: round(0.62, [22, -26, 82], heading(-170, 74), heading(-80, 0), [8, 20, 78], { faceTurn: (R.faceTurn as number) + 24, faceUp: (R.faceUp as number) + 14 }), ease: 'lin' },
-      { at: f(9), pose: round(0.9, [30, -20, 66], heading(-178, 74), heading(-88, 0), [24, -10, 70], { pz: (VAULT.pz as number) - 1 }), ease: 'out' },
-      { at: f(11), pose: { ...half(1), pz: (VAULT.pz as number) - 0.5 }, ease: 'out' },
+      { at: fh(4), pose: round(0.14, ...gripAt(0.45), END_LEFT.map((v, i) => v + (onBody([-8, 14, 84], 0.25)[i] - v) * 0.4) as unknown as V3, { faceTurn: (R.faceTurn as number) + 62, faceUp: (R.faceUp as number) + 12 }, true), ease: 'lin' },
+      { at: fh(5), pose: round(0.25, [4, -22, 90], heading(160, 76), heading(-110, 0), [-8, 14, 84], { faceTurn: (R.faceTurn as number) + 50, faceUp: (R.faceUp as number) + 12 }), ease: 'in' },
+      { at: fh(7), pose: round(0.62, [22, -26, 82], heading(-170, 74), heading(-80, 0), [8, 20, 78], { faceTurn: (R.faceTurn as number) + 24, faceUp: (R.faceUp as number) + 14 }), ease: 'lin' },
+      { at: fh(9), pose: round(0.9, [30, -20, 66], heading(-178, 74), heading(-88, 0), [24, -10, 70], { pz: (VAULT.pz as number) - 1 }), ease: 'out' },
+      { at: fh(11), pose: { ...half(1), pz: (VAULT.pz as number) - 0.5 }, ease: 'out' },
       { at: TURN_LONG, pose: VAULT, ease: 'out' },
     ],
   },
   R,
   ),
-  f(11),
+  fh(11),
 );
 /** His feet: from where they stood at his list, round on the spot to where his vault's crouch has them. */
 export const TURN_FEET = footwork(B, {
-  L: { start: PLANTS.L, moves: [{ t0: f(4), t1: f(9), to: VL, lift: 6 }] },
-  R: { start: PLANTS.R, moves: [{ t0: f(5), t1: f(10), to: VR, lift: 6 }] },
+  L: { start: PLANTS.L, moves: [{ t0: fh(4), t1: fh(9), to: VL, lift: 6 }] },
+  R: { start: PLANTS.R, moves: [{ t0: fh(5), t1: fh(10), to: VR, lift: 6 }] },
 });
 void LIST_FEET;
 

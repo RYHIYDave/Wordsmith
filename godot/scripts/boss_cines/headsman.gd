@@ -11,17 +11,22 @@
 ## then, out of his work with no jump: he lifts the axe before his face and sights down the edge (a glint runs down it), shoulders
 ## it, pulls his list from his sash and shakes it open: old parchment, it slaps the stones and bounces, its curled end rolling on
 ## before him; he reads down it in jerks and stops, a name on it alight in the enemy's gold (`list`); his hood snaps round to you,
-## "Your name is on my list.", the list let fall, and he whips round on his feet into the crouch behind his planted axe (`turn`),
+## "Your name is on my list.", said standing, the list alight in his hand; said, he lets it fall and whips round on his feet into the
+## crouch behind his planted axe (`turn`; the camera pulls back to take in the leap),
 ## which is the first frame of his vault: from there the vault, and the axe down before you, as in the film of it that was liked
-## (headsman.gd ACTS "vault"), then his name, his swing, the fight. The list he let fall lies on the stones where it fell (its
+## (headsman.gd ACTS "vault"); its blast throws the hero back toward the gate (the game's own knock, no harm); then his name, his swing,
+## the fight. The list he let fall lies on the stones where it fell (its
 ## picture, `headsman-listLying.png`) through the fight, flat and harmless.
 ## Each move a list of its own, each beat its own line here: a beat moved or taken out changes no other file.
 extends RefCounted
 
-## (his moves' lengths, as baked: the list 37 frames, the turn 13, at 30 a second; each ends on the first frame of the next. His
+## (his moves' lengths, as baked: the list 37 frames, the turn 55 (its hold while he says his line: art/headsman2_turn.ts SAY_HOLD), at 30 a second; each ends on the first frame of the next. His
 ## work, `whet` (31 frames, its last its first), goes round before the scene: its time is the stage's `lead`, not counted here)
 const LIST := 36.0 / 30.0
-const TURN := 12.0 / 30.0
+const TURN := 54.0 / 30.0
+## (in the turn: his hood round to you at its 2nd frame, his line said then; the whip round from its 45th, as his line is done)
+const SAY := 2.0 / 30.0
+const WHIP := 45.0 / 30.0
 const T_TURN := LIST
 const T_VAULT := T_TURN + TURN
 ## (where in his vault's pictures it takes over: the crouch his turn ends in, art/headsman2_turn.ts VAULT_FROM; and so its slam and its end)
@@ -47,11 +52,16 @@ const ENTRANCE := {
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "list", "face": true},
 		{"t": T_TURN, "do": "clip", "clip": "turn"},
-		{"t": T_TURN + 2.0 / 30.0, "do": "own", "fn": "his_line", "secs": 2.4},
+		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": 1.4},
+		## (pulled back as he whips round, so that his leap, the slam and the hero thrown are whole between the bars: 1, a whole number)
+		{"t": T_TURN + WHIP, "do": "zoom", "to": 1.0},
 		{"t": T_VAULT, "do": "own", "fn": "lay_list"},
 		{"t": T_VAULT, "do": "clip", "clip": "vault", "from": FROM},
 		{"t": T_VAULT, "do": "sound", "name": "boss_roar", "db": -6.0},
 		{"t": SLAM, "do": "slam", "fwd": 6.121, "left": -0.102},
+		## (the hero thrown back from it toward the gate, as his slam throws him in the fight: the game's own knock, headsman.gd
+		## HEAVY_KNOCK * VAULT knock, 0.6 * 2.2 tiles; no blow, no harm)
+		{"t": SLAM, "do": "throw", "by": 0.6 * 2.2},
 		{"t": SLAM, "do": "kick", "n": 7.0},
 		{"t": SLAM, "do": "hold", "secs": 0.1},
 		{"t": SLAM, "do": "sound", "name": "slam", "db": 0.0},

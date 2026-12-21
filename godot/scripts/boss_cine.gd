@@ -222,6 +222,12 @@ static func takes(boss) -> bool:
 ## that much later. With the switch off, or a kind whose file has no `wait`, none of this is made: he waits as he does today.
 var waiting := false
 var lead := 0.0
+## (`slam`: where his blow came down, for `throw`; `zoom`: the zoom the camera goes to now, eased (-1: the spec's own); for the check:
+## where the hero stood as he was thrown)
+var _slam_at := Vector2.INF
+var _zoom := -1.0
+var _zoom_now := -1.0
+var thrown_from := Vector2.INF
 ## (for the check: the last entrance's lead, seconds)
 static var last_lead := 0.0
 
@@ -347,7 +353,22 @@ func _beat(b: Dictionary) -> void:
 				m.mgr.fx.hold_for(float(b["secs"]))
 		"slam":
 			var p := _beside(float(b["fwd"]), float(b["left"]))
+			_slam_at = p
 			m.mgr.perils.vault_slam(p.x, p.y)
+		"throw":
+			# (the hero thrown back from him, by the game's own knock, as his slam throws him in
+			# the fight (headsman.gd: hero.knock): no blow, so no harm; the game's knock, so every hero as it takes one, walls stopping him)
+			if is_instance_valid(hero) and hero.alive:
+				# (away from HIM, where his move lands him (`follow`), toward where the hero came in: never toward him, even where his blow
+				# comes down beyond the hero)
+				var him: Vector2 = m.world
+				if spec.has("follow") and not _moved:
+					him = _beside(float(spec["follow"]["fwd"]), float(spec["follow"]["left"]))
+				var way: Vector2 = hero.world - him
+				hero.knock(way.normalized() if way.length() > 0.01 else -hero.face, float(b["by"]))
+				thrown_from = hero.world
+		"zoom":
+			_zoom = float(b["to"])
 		"name":
 			if main != null:
 				main.boss_card(m.title, float(b["secs"]))
@@ -420,7 +441,12 @@ func _process(dt: float) -> void:
 		_k = 0.0
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
 	if cam != null:
-		var z := lerpf(1.0, float(spec.get("zoom", ZOOM)), _k)
+		# (ZOOM, a beat's own (`zoom`): eased to it, as the framing comes in and goes)
+		var zt: float = _zoom if _zoom > 0.0 else float(spec.get("zoom", ZOOM))
+		_zoom_now = zt if _zoom_now < 0.0 else lerpf(_zoom_now, zt, 1.0 - exp(-dt * 8.0))
+		if absf(_zoom_now - zt) < 0.01:
+			_zoom_now = zt
+		var z := lerpf(1.0, _zoom_now, _k)
 		cam.zoom = Vector2(z, z)
 		var aim: Vector2 = hero.position
 		if is_instance_valid(m):
@@ -431,7 +457,7 @@ func _process(dt: float) -> void:
 				var k := _ease(clampf((t - float(B["from"])) / maxf(0.01, float(B["to"]) - float(B["from"])), 0.0, 1.0))
 				aim = aim.lerp((him + hero.position + Vector2(0, -24)) / 2.0, k)
 		var V0: Vector2 = get_viewport().get_visible_rect().size
-		var Z := float(spec.get("zoom", ZOOM))
+		var Z := _zoom_now
 		var hb := roundf(V0.y * BARS * _k)
 		if is_instance_valid(m) and not _out:
 			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
@@ -447,8 +473,6 @@ func _process(dt: float) -> void:
 	_pool_at()
 	# (his line over where he is drawn, his move carrying him: monster.gd say_off; or, no room over him, beside or under him)
 	if is_instance_valid(m) and not _out:
-		# (drawn over the place's scenery while his entrance holds the screen: never hidden behind a wall or a gate it lies across)
-		m.say_top = true
 		var base := Vector2.ZERO
 		if spec.has("follow") and not _moved:
 			base = (_drawn_at() - m.position) / 2.0
@@ -478,7 +502,6 @@ func _process(dt: float) -> void:
 			_pool.queue_free()
 		if is_instance_valid(m):
 			m.say_off = Vector2.ZERO
-			m.say_top = false
 		frame_off = Engine.get_frames_drawn()
 		band = Rect2()
 		if _on == self:
@@ -505,7 +528,8 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 	if lb.size == Vector2.ZERO or lb.size.x > 2.0 * half.x or lb.size.y > 2.0 * half.y:
 		B = _now_box()
 	var U := B
-	if _line_at != null:
+	# (a line that stands by his head (monster.gd _say_place: it keeps itself on the screen) is not framed here)
+	if _line_at != null and not bool(m._say_clear):
 		var feet: Vector2 = m.position + (_drawn_at() - m.position if spec.has("follow") and not _moved else Vector2.ZERO)
 		U = U.merge(_line_rect(feet, _line_at))
 		# (his line up and no room for it where it was planned, with the picture he has now: over him, beside him, under him,
@@ -523,6 +547,14 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 					break
 		if U.size.x > 2.0 * half.x or U.size.y > 2.0 * half.y:
 			U = B
+	# (`both`: the hero kept whole in the frame with him, where both fit; where they do not, he wins)
+	if spec.has("both") and t >= float(spec["both"]["from"]) and is_instance_valid(hero) and hero._sprite != null and hero._sprite.texture != null:
+		var hs: Sprite2D = hero._sprite
+		var hsz: Vector2 = hs.texture.get_size() * hs.scale
+		var hp: Vector2 = hero.position + hs.position + (hs.offset - (hs.texture.get_size() / 2.0 if hs.centered else Vector2.ZERO)) * hs.scale
+		var U3 := U.merge(Rect2(hp, hsz))
+		if U3.size.x <= 2.0 * half.x and U3.size.y <= 2.0 * half.y:
+			U = U3
 	var out := aim
 	for ax in 2:
 		var lo: float = U.end[ax] - half[ax]
@@ -627,7 +659,12 @@ static func line_box(boss) -> Rect2:
 	var PF = load("res://scripts/pixel_font.gd")
 	var w: float = PF.width(str(boss._said)) + 10.0
 	var t: float = float(boss._said_secs) - float(boss._said_t)
-	var y: float = float(boss.say_off.y) - float(boss._said_lift) - roundf(minf(1.0, t / 0.12) * 4.0)
+	var rise := roundf(minf(1.0, t / 0.12) * 4.0)
+	# (a line that stands by his head (monster.gd _say_place, every boss's entrance): its slip where it is drawn)
+	if bool(boss._say_clear) and boss.say_over:
+		var at: Dictionary = boss._say_place()
+		return Rect2(boss.position + 2.0 * Vector2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0), 2.0 * Vector2(w, 17.0))
+	var y: float = float(boss.say_off.y) - float(boss._said_lift) - rise
 	return Rect2(boss.position + 2.0 * Vector2(float(boss.say_off.x) - floorf(w / 2.0), y - 3.0), 2.0 * Vector2(w, 17.0))
 
 

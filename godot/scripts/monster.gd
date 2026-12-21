@@ -420,10 +420,6 @@ var cine = null
 ## (THE UNFINISHED'S OPENING MENDED, act1/unfinished.gd UNF_INTRO_MENDS: his line drawn over his own figure, not under it; false,
 ## as before: drawn with him, under his picture)
 var say_over := false
-## (BOSS INTROS, boss_cine.gd: while his entrance holds the screen, his line drawn by a node of its own over the place's scenery (its
-## walls, its gate), where its place (say_off) puts it; false, as before: drawn with him, among what stands)
-var say_top := false
-var _say_top: Node2D = null
 ## (BOSS INTROS, boss_cine.gd: his line drawn this far, game pixels, from where he stands: over where his move has carried him in
 ## his pictures; zero, as before)
 var say_off := Vector2.ZERO
@@ -2362,6 +2358,9 @@ const SAY_LIFT := 84.0
 ## while his opening's black bars are on (act1/unfinished_cine.gd, till they begin to go as the fight begins), where they hung in
 ## the air over his old place in the wall while he tore out of it; nor while a line of his stands in their place; off, as before)
 func _badges_hidden() -> bool:
+	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
+	if boss and _in_entrance():
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2400,9 +2399,15 @@ func _say_place() -> Dictionary:
 	var k := xf.get_scale().y
 	var edge := SLIP_EDGE * k
 	# (the slip and all it may cover: from 7 px over its letters' top, rising 4, to 14 px under it, its tail's tip 13)
+	# (BOSS INTROS: in a boss's entrance the black bars take the screen's top and foot (boss_cine.gd): his line kept clear of both)
+	var bar := 0.0
+	if _in_entrance():
+		var C = load("res://scripts/boss_cine.gd")._on
+		if not C._rects.is_empty() and (C._rects[0] as ColorRect).visible:
+			bar = (C._rects[0] as ColorRect).size.y
 	var fits := func(x: float, y: float) -> bool:
 		var r: Rect2 = xf * Rect2(x - w / 2.0, y - 7.0, w, 21.0)
-		return r.position.y >= view.position.y + maxf(edge, SAY_TOP_BAND) and r.end.y <= view.end.y - edge \
+		return r.position.y >= view.position.y + (bar + edge if bar > 0.0 else maxf(edge, SAY_TOP_BAND)) and r.end.y <= view.end.y - edge - bar \
 			and r.position.x >= view.position.x + edge and r.end.x <= view.end.x - edge
 	var over := -(head + 4.0 + 13.0)
 	if fits.call(0.0, over):
@@ -2420,6 +2425,13 @@ func _say_place() -> Dictionary:
 	return {"x": 0.0, "y": 6.0, "tail": false}
 
 
+## (BOSS INTROS: his entrance has its bars on (boss_cine.gd: from his fight's beginning till its framing is gone; not while he only
+## waits at his work before it))
+func _in_entrance() -> bool:
+	var c = load("res://scripts/boss_cine.gd")._on
+	return c != null and is_instance_valid(c) and c.m == self and not c.waiting
+
+
 ## (his opening holds the screen: act1/unfinished_cine.gd, till its bars begin to go)
 func _in_opening() -> bool:
 	var c = load("res://scripts/act1/unfinished_cine.gd")._on
@@ -2430,6 +2442,8 @@ func _in_opening() -> bool:
 func _say_over_node() -> void:
 	if _say_node == null:
 		_say_node = Node2D.new()
+		# (drawn over the place's scenery, its walls and its gate, and over its dark)
+		_say_node.z_index = 52
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
 				return
@@ -2439,22 +2453,6 @@ func _say_over_node() -> void:
 			_say_slip_at(_say_node, float(at["x"]), float(at["y"]) - roundf(minf(1.0, t / 0.12) * 4.0), bool(at["tail"])))
 		add_child(_say_node)
 	_say_node.queue_redraw()
-
-
-## (say_top) His line drawn by a node of its own over the scenery (z 52: over what stands and over the place's dark, as the stage's
-## pool is), where say_off puts it; made once.
-func _say_top_node() -> void:
-	if _say_top == null:
-		_say_top = Node2D.new()
-		_say_top.z_index = 52
-		_say_top.draw.connect(func() -> void:
-			if _said_t <= 0.0 or dead or not say_top:
-				return
-			_say_top.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-			var t := _said_secs - _said_t
-			_say_slip_at(_say_top, say_off.x, say_off.y - _said_lift - roundf(minf(1.0, t / 0.12) * 4.0)))
-		add_child(_say_top)
-	_say_top.queue_redraw()
 
 
 ## His line on a dark slip over his head, a little tail pointing down at him (render/fx.ts, bossSay), in game pixels.
@@ -2517,8 +2515,15 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	# (THE UNFINISHED'S LINE MENDED, act1/unfinished.gd UNF_INTRO_MENDS: every line of his, in his opening, the retry's short opening
 	# and the fight, drawn over his figure (say_over), clear of his body and the words he carries (_say_place); off, as before)
 	_say_clear = kind == "unfinished" and boss and load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS
+	# (BOSS INTROS: every line a boss says in his entrance (boss_cine.gd) stands as the Unfinished's does: over his head in his badges'
+	# place, else beside his head, else under his feet (_say_place), drawn over the scenery; a line of his after it, as before)
+	var in_cine := boss and kind != "unfinished" and _in_entrance()
+	if in_cine:
+		_say_clear = true
 	if _say_clear:
 		say_over = true
+	elif boss and kind != "unfinished":
+		say_over = false
 	_said_frame = Engine.get_process_frames()
 	_slip_up = 0.0
 	_said = text
@@ -2798,8 +2803,6 @@ func _draw() -> void:
 	# (say_over: its node drawn again each time he is, so that his line goes when it is over)
 	if _say_node != null:
 		_say_node.queue_redraw()
-	if _say_top != null:
-		_say_top.queue_redraw()
 	var top := _sprite.offset.y * _sprite.scale.y - 10.0 - _lift
 	if (_said_t > 0.0 or _not_yet > 0.0) and (not dead or _said_fallen):
 		# (in the game's letters, in game pixels: render/fx.ts)
@@ -2810,8 +2813,6 @@ func _draw() -> void:
 			# own after his picture: _say_over_draw)
 			if say_over:
 				_say_over_node()
-			elif say_top:
-				_say_top_node()
 			else:
 				_say_slip()
 		if _not_yet > 0.0:
