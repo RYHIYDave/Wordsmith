@@ -1,0 +1,35 @@
+frame	t	monsters (kind:dist:lost:lost_t:in_cloud:state)
+0000	0.03	minifm:5.1:false:0.0:false:chase dagger:5.0:false:0.0:false:chase dagger:6.1:false:0.0:false:chase dagger:4.1:false:0.0:false:chase dagger:6.3:false:0.0:false:chase dagger:4.5:false:0.0:false:chase dagger:5.4:false:0.0:false:chase dagger:4.0:false:0.0:false:chase dagger:6.0:false:0.0:false:chase dagger:6.7:false:0.0:false:chase
+0001	0.23	minifm:4.8:false:0.0:false:chase dagger:4.5:false:0.0:false:chase dagger:5.6:false:0.0:false:chase dagger:3.7:false:0.0:false:chase dagger:5.8:false:0.0:false:chase dagger:4.3:false:0.0:false:chase dagger:4.9:false:0.0:false:chase dagger:3.5:false:0.0:false:chase dagger:5.5:false:0.0:false:chase dagger:6.2:false:0.0:false:chase
+0002	0.43	minifm:4.5:false:0.0:false:chase dagger:4.0:false:0.0:false:chase dagger:5.1:false:0.0:false:chase dagger:3.3:false:0.0:false:chase dagger:5.3:false:0.0:false:chase dagger:3.9:false:0.0:false:chase dagger:4.5:false:0.0:false:chase dagger:2.9:false:0.0:false:chase dagger:5.0:false:0.0:false:chase dagger:5.7:false:0.0:false:chase
+0003	0.63	minifm:4.1:false:0.0:false:chase dagger:3.4:false:0.0:false:chase dagger:4.7:false:0.0:false:chase dagger:2.9:false:0.0:false:chase dagger:4.8:false:0.0:false:chase dagger:3.5:false:0.0:false:chase dagger:4.1:false:0.0:false:chase dagger:2.4:false:0.0:false:chase dagger:4.5:false:0.0:false:chase dagger:5.3:false:0.0:false:chase
+0004	0.83	minifm:3.8:false:0.0:false:chase dagger:3.2:false:0.0:false:chase dagger:4.3:false:0.0:false:chase dagger:2.8:false:0.0:false:chase dagger:4.4:false:0.0:false:chase dagger:3.2:false:0.0:false:chase dagger:3.7:false:0.0:false:chase dagger:2.3:false:0.0:false:windup dagger:4.1:false:0.0:false:chase dagger:4.9:false:0.0:false:chase
+0005	1.03	minifm:3.3:false:0.0:true:chase dagger:2.9:false:0.0:true:chase dagger:4.0:false:0.0:false:chase dagger:2.5:false:0.0:true:chase dagger:3.9:false:0.0:false:chase dagger:3.3:false:0.0:true:chase dagger:2.3:false:0.0:true:windup dagger:3.8:false:0.0:false:chase dagger:4.5:false:0.0:false:chase
+0006	1.20	minifm:3.0:false:0.0:true:chase dagger:2.6:false:0.0:true:chase dagger:3.7:false:0.0:false:chase dagger:2.3:false:0.0:true:windup dagger:3.5:false:0.0:false:chase dagger:2.9:false:0.0:true:chase dagger:2.0:false:0.0:true:windup dagger:3.5:false:0.0:false:chase dagger:4.1:false:0.0:false:chase
+0007	1.40	minifm:2.6:false:0.0:true:chase dagger:2.3:false:0.0:true:windup dagger:3.3:false:0.0:true:chase dagger:2.3:false:0.0:true:windup dagger:3.0:false:0.0:true:chase dagger:2.6:false:0.0:true:chase dagger:1.7:false:0.0:true:windup dagger:3.1:false:0.0:true:chase dagger:3.6:false:0.0:false:chase
+0008	1.60	minifm:2.3:false:0.0:true:chase dagger:2.4:false:0.0:true:windup dagger:3.0:false:0.0:true:chase dagger:2.3:false:0.0:true:windup dagger:2.8:false:0.0:true:chase dagger:2.3:false:0.0:true:windup dagger:1.7:false:0.0:true:windup dagger:2.9:false:0.0:true:chase dagger:3.3:false:0.0:false:chase
+0009	1.80	minifm:2.1:false:0.0:true:chase dagger:2.5:false:0.0:true:windup dagger:3.0:true:0.2:true:chase dagger:2.0:false:0.0:true:windup dagger:2.9:true:0.2:true:chase dagger:2.4:true:0.2:true:windup dagger:3.0:true:0.2:true:chase dagger:3.4:true:0.2:false:chase
+0010	2.00	minifm:2.3:false:0.0:true:act dagger:2.0:false:0.0:true:windup dagger:3.0:true:0.4:true:chase dagger:1.7:false:0.0:true:windup dagger:2.9:true:0.4:true:chase dagger:2.4:true:0.4:true:windup dagger:3.0:true:0.4:true:chase dagger:3.4:true:0.4:false:chase
+0011	2.20	minifm:2.3:false:0.0:true:act dagger:1.7:false:0.0:true:windup dagger:3.0:true:0.6:true:chase dagger:1.4:false:0.0:true:windup dagger:2.9:true:0.6:true:chase dagger:2.1:false:0.0:true:windup dagger:3.0:true:0.6:true:chase dagger:3.4:true:0.6:false:chase
+0012	2.40	minifm:2.3:false:0.0:true:act dagger:3.0:true:0.8:true:chase dagger:2.9:true:0.8:true:chase dagger:1.8:false:0.0:true:windup dagger:3.0:true:0.8:true:chase dagger:3.4:true:0.8:false:chase
+0013	2.60	minifm:2.3:false:0.0:true:act dagger:3.0:true:1.0:true:chase dagger:2.9:true:1.0:true:chase dagger:1.4:false:0.0:true:windup dagger:3.0:true:1.0:true:chase dagger:3.4:true:1.0:false:chase
+0014	2.83	minifm:2.3:false:0.0:true:act dagger:3.0:true:1.2:true:chase dagger:2.9:true:1.2:true:chase dagger:1.1:false:0.0:true:recover dagger:3.0:true:1.2:true:chase dagger:3.4:true:1.2:false:chase
+0015	3.03	minifm:2.3:false:0.0:true:act dagger:3.0:true:1.4:true:chase dagger:2.9:true:1.4:true:chase dagger:1.1:false:0.0:true:recover dagger:3.0:true:1.4:true:chase dagger:3.4:true:1.4:false:chase
+0016	3.23	dagger:3.0:true:1.6:true:chase dagger:2.9:true:1.6:true:chase dagger:3.0:true:1.6:true:chase dagger:3.4:true:1.6:false:chase
+0017	3.43	dagger:3.0:true:1.8:true:chase dagger:2.9:true:1.8:true:chase dagger:3.0:true:1.8:true:chase dagger:3.4:true:1.8:false:chase
+0018	3.63	dagger:3.0:true:2.0:true:chase dagger:2.9:true:2.0:true:chase dagger:3.0:true:2.0:true:chase dagger:3.4:true:2.0:false:chase
+0019	3.83	dagger:3.0:true:2.2:true:chase dagger:2.9:true:2.2:true:chase dagger:3.0:true:2.2:true:chase dagger:3.4:true:2.2:false:chase
+0020	4.03	dagger:3.0:true:2.4:true:chase dagger:2.9:true:2.4:true:chase dagger:3.0:true:2.4:true:chase dagger:3.4:true:2.4:false:chase
+0021	4.23	dagger:2.6:true:2.6:true:chase dagger:2.6:true:2.6:true:chase dagger:2.7:true:2.6:true:chase dagger:3.1:true:2.6:true:chase
+0022	4.43	dagger:2.4:false:0.0:true:windup dagger:2.2:false:0.0:true:windup dagger:2.3:false:0.0:true:windup dagger:2.7:true:2.8:true:chase
+0023	4.63	dagger:2.4:false:0.0:true:windup dagger:2.3:false:0.0:true:windup dagger:2.4:false:0.0:true:windup dagger:2.7:true:3.0:true:chase
+0024	4.83	dagger:2.4:false:0.0:true:windup dagger:2.3:false:0.0:true:windup dagger:2.4:false:0.0:true:windup dagger:2.7:true:3.2:true:chase
+0025	5.03	dagger:2.1:false:0.0:true:windup dagger:1.9:false:0.0:true:windup dagger:2.1:false:0.0:true:windup dagger:2.5:true:3.4:true:chase
+0026	5.23	dagger:1.8:false:0.0:true:windup dagger:1.7:false:0.0:true:windup dagger:1.7:false:0.0:true:windup dagger:2.3:false:0.0:true:windup
+0027	5.43	dagger:1.5:false:0.0:true:windup dagger:2.4:false:0.0:true:windup
+0028	5.63	dagger:1.1:false:0.0:true:recover dagger:2.0:false:0.0:true:windup
+0029	5.83	dagger:1.1:false:0.0:true:recover dagger:2.1:false:0.0:true:windup
+0030	6.03	dagger:1.8:false:0.0:true:windup
+0031	6.23	dagger:1.5:false:0.0:true:windup
+0032	6.43	dagger:1.1:false:0.0:true:recover
+0033	6.63	dagger:1.1:false:0.0:true:recover

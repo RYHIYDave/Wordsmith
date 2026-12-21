@@ -110,7 +110,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	# ITS DIVE, when it has circled long enough, is up at its height, and he is in its sight; its flock take turns
 	a1["next"] = float(a1["next"]) - dt
 	if float(a1["next"]) <= 0.0 and float(a1["k"]) >= 1.0 and hero.alive:
-		var ok: bool = dist >= float(DIVE["near"]) and dist <= float(DIVE["far"]) and m.mgr.sees(m.world, hero.world) and not _flock_diving(m)
+		var ok: bool = dist >= float(DIVE["near"]) and dist <= float(DIVE["far"]) and m.sees_hero(hero) and not _flock_diving(m)
 		# (where its floor point will be at the strike must be floor to come down on: the road, not the drop)
 		var u: Vector2 = (hero.world - m.world) / (dist if dist > 0.0 else 1.0)
 		var down: Vector2 = hero.world - u * float(DIVE["reach"])

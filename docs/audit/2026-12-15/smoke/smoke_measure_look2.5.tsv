@@ -1,0 +1,13 @@
+floor	switch	word	run	untargetable_pct	longest_s	harm	harm_pct_of_nothing	blows	cleared_s	pack
+3	fair+look2.5	nothing	1	0	0.0	121	100	22	11.2	{"archer":9}
+3	fair+look2.5	front	1	12	1.5	110	91	20	12.6	{"archer":9}
+3	fair+look2.5	behind_self	1	48	2.0	49	40	9	7.5	{"archer":9}
+8	fair+look2.5	nothing	1	0	0.0	64	100	9	4.6	{"minifm":1,"dagger":9}
+8	fair+look2.5	front	1	0	0.0	53	83	6	5.3	{"minifm":1,"dagger":9}
+8	fair+look2.5	behind_self	1	18	1.2	53	83	7	6.8	{"minifm":1,"dagger":9}
+15	fair+look2.5	nothing	1	0	0.0	0	0	0	7.2	{"inkling":11}
+15	fair+look2.5	front	1	0	0.0	17	1700	1	7.2	{"inkling":11}
+15	fair+look2.5	behind_self	1	46	1.4	0	0	0	7.2	{"inkling":11}
+19	fair+look2.5	nothing	1	0	0.0	928	100	15	>45	{"xbow":10,"kknight":2}
+19	fair+look2.5	front	1	0	0.0	876	94	17	>45	{"xbow":10,"kknight":2}
+19	fair+look2.5	behind_self	1	14	6.4	1324	143	20	>45	{"xbow":10,"kknight":2}

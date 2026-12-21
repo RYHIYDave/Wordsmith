@@ -78,7 +78,7 @@ func forced(m) -> int:
 	# (farther off than they like, and seen: into the glass, no oftener than every 6 s)
 	var h = m.mgr.hero
 	var d: float = h.world.distance_to(m.world)
-	if d > float(TUNE["step"]) and d < 14.0 and float(a1.get("clock", 0.0)) >= float(a1.get("next", 0.0)) and m.mgr.sees(m.world, h.world) and beside_hero(m) != Vector2.INF:
+	if d > float(TUNE["step"]) and d < 14.0 and float(a1.get("clock", 0.0)) >= float(a1.get("next", 0.0)) and m.sees_hero(h) and beside_hero(m) != Vector2.INF:
 		return STEP_IN
 	return -1
 
