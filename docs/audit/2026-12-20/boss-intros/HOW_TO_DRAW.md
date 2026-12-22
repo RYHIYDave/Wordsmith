@@ -150,6 +150,8 @@ From `docs/art/RULEBOOK.md` and `docs/art/ATTACK_STANDARD.md`:
 - **Crisp pixels, his pink edge, real shapes** (Pixels 1, 5; How art is made 9).
 - **Readable at phone size** (How art is made 6, 10): his silhouette and the action read at the game's own size, beside the
   Brawler.
+- **An entrance strikes the hero only where that is its idea; no two in a row alike.** The owner's words, 22 Dec 2026: “It doesn't
+  always need to hit the character.  It's fine if that's the idea, but let's not fall into a pattern”.
 - **The body first, bare** (ATTACK_STANDARD 3): the effects are drawn only with `m.bare` false, so the move is checked without them.
 - **Checked by someone who did not draw it** (ATTACK_STANDARD 7), and **one version** shown to him beside its measure.
 
