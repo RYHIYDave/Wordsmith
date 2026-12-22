@@ -2,42 +2,45 @@
 // it is painted only by tools/godot_bake_entrance_move.ts (list `turn`).
 //
 // THE REAL ACTION: a man who has heard someone beside him. Tall in the light, his eyes along his edge, then all at once: his hood snaps round
-// to you, and his left hand opens: the whetstone drops, knocks on the floor, hops once, knocks again and lies. He says his line, dead
+// to you, on the very knock of the whetstone he let go of (headsman2_light.ts); it hops once, knocks again and lies. He says his line, dead
 // still, the axe upright beside him; said, he whips round on the balls of his feet toward you, falling into his crouch as he goes,
 // the axe caught up off its foot and swung across before him, upright, its broad side to the eye all the way, and its spike driven into the
 // floor before him; and he is down in the crouch his vault springs from. ITS LAST FRAME IS HIS VAULT'S FRAME AT VAULT_FROM
 // (art/headsman2_moves.ts h2Vault: the crouch behind the planted haft), pose for pose and foot for foot, so that the vault, begun there, goes
 // on from it with no jump.
 //
-// Its frames (30 a second): 0 still; 1 the stone let go; 2 the hood snapped round; 13 the stone's first knock, 19 its second, and it lies;
-// still from 2 on, his line said (SAY_HOLD); then in 12 frames the whip round and down.
+// Its frames (30 a second): 0 still; 1 to 2 the hood snapped round, the stone's first knock on the 1st; 5 its second, and it lies; still
+// from 2 on; 7 his line begun (SAY), said (SAY_HOLD); then in 10 frames the whip round and down.
 
 import { footwork, plantOf } from './bosses3';
 import { headsman2Bits } from './headsman2';
 import type { P } from './headsman2';
 import { HEADSMAN_2 } from './headsman2_moves';
-import type { Ramp } from './kit';
 import type { Bit, Mob, MobMove } from './new_mobs3';
 import { posedOfMob } from './new_mobs3';
-import { add, cross, heading, mul, norm, solve, sub } from './skeleton';
+import { heading, solve } from './skeleton';
 import type { Key3, Motion, Posed, V3 } from './skeleton';
 import { axeWay } from './headsman2';
 import { B, FPS, LOOK_HERO, LOOK_LIGHT, R, along1, bonesOf, hoodLag, lookAt, posedAt } from './headsman2_scene';
 import type { Look } from './headsman2_scene';
-import { LIGHT_FEET, LIGHT_LONG, LIGHT_MOTION, LIGHT_STAND, lightHead, stoneHeld } from './headsman2_light';
-import { PLANTS, STAND_FEET, STONE_R, stoneRod } from './headsman2_whet';
+import { LIGHT_FEET, LIGHT_LONG, LIGHT_MOTION, LIES, LIGHT_STAND, STONE_DOWN, STONE_REST, WHET_OUT, fingersBits, lightHead, stoneAtLight } from './headsman2_light';
+import { PLANTS, STAND_FEET, stoneRod } from './headsman2_whet';
 
 export const TURN_NAME = 'He turns on you';
 const f = (n: number): number => n / 30;
-/** HIS LINE'S LENGTH, voiced ("Sharp enough to take your head.": godot/assets/voices/real/headsman_m3_1.ogg), seconds; and HE SAYS IT
- * STANDING: after the hood snaps round he holds for the whole of it and a tenth of a second more, and only then whips round. */
+/** HIS LINE'S LENGTH, voiced ("Sharp enough to take your head.": godot/assets/voices/real/headsman_m3_1.ogg), seconds. SAID HERE AND NOWHERE
+ * ELSE: the bake writes it, and every time that hangs on it, for the stage (STAGE_TIMES, below). A new recording: this number, the bake,
+ * tests/headsman2_entrance.test.ts. */
 export const VOICE = 2.0;
+/** When he begins it: a breath (0.2 s) after his hood has snapped round (the 1st frame) and the stone knocked, the stone lying still by then. */
+export const SAY = f(7);
+/** HE SAYS IT STANDING: from there he holds for the whole of it and a tenth of a second more, and only then whips round. */
 export const SAY_HOLD = f(Math.ceil((VOICE + 0.1) * 30 - 1e-6));
-export const TURN_LONG = f(12) + SAY_HOLD;
+export const TURN_LONG = SAY + SAY_HOLD + f(10);
 /** Where in his vault the turn ends and the vault takes over (seconds into its pictures: the crouch, the spike planted). */
 export const VAULT_FROM = 0.24;
-/** A frame of the whip round, after the hold. */
-const fh = (n: number): number => f(n) + SAY_HOLD;
+/** A frame of the whip round, after the hold (its 2nd the first he moves from). */
+const fh = (n: number): number => f(n - 2) + SAY + SAY_HOLD;
 
 /** His vault's pose there, all of it but his feet (the footwork's), and not what the painter keeps of how it was mixed. */
 const VAULT_POSED = posedOfMob(HEADSMAN_2, 'vault', VAULT_FROM);
@@ -103,49 +106,13 @@ export const TURN_MOTION: Motion = {
 /** Where his head is at `t` of it (before it, at the end of the light). */
 const turnHead = (t: number): V3 => (t < 0 ? lightHead(LIGHT_LONG + t) : solve(B, posedAt(TURN_MOTION.keys, TURN_FEET, t)).head);
 
-/**
- * THE STONE LET GO: it falls out of his opened hand under its own weight (FALL seconds), knocks on the floor on its one end, hops once
- * (HOP seconds) on away from him (onto the dry stones of his yard, clear of its puddle and its brazier in every laying), knocks again, softer, and lies flat where it is. Its two knocks are heard at STONE_DOWN and STONE_REST
- * (boss_cines/headsman.gd). Where it lies nothing of him comes: not his feet nor his axe's foot as he whips round.
- */
-const DROP = f(1);
-const FALL = f(12);
-const HOP = f(6);
-export const STONE_DOWN = DROP + FALL;
-export const STONE_REST = STONE_DOWN + HOP;
-const HELD = stoneHeld(LIGHT_LONG, S_LIGHT.handL);
-const KNOCK = { c: [39, -4, STONE_R + 8 * 0.44] as V3, along: norm([0.85, -0.3, -0.44]) };
-export const LIES = { c: [44, 10, STONE_R] as V3, along: norm([0.95, 0.3, 0]) };
-const WEIGHT = (HELD.c[2] - KNOCK.c[2]) / (FALL * FALL);
-const mix = (a: V3, b: V3, k: number): V3 => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k) as unknown as V3;
-/** The stone's middle and the way it lies, at `t` of the turn (his left hand at `hand` then). */
-export function stoneFalling(t: number, hand: V3): { c: V3; along: V3 } {
-  if (t <= DROP + 1e-9) return stoneHeld(LIGHT_LONG, hand);
-  if (t < STONE_DOWN) {
-    const s = t - DROP;
-    const c = mix(HELD.c, KNOCK.c, s / FALL);
-    return { c: [c[0], c[1], HELD.c[2] - WEIGHT * s * s], along: norm(mix(HELD.along, KNOCK.along, s / FALL)) };
-  }
-  const s = Math.min(HOP, t - STONE_DOWN);
-  const c = mix(KNOCK.c, LIES.c, s / HOP);
-  return { c: [c[0], c[1], c[2] + WEIGHT * s * (HOP - s)], along: norm(mix(KNOCK.along, LIES.along, s / HOP)) };
-}
-
-/** His gloves' black leather (as art/headsman2.ts paints his fists). */
-const GLOVE: Ramp = ['#0b0812', '#0b0812', '#1a1426', '#2e2640', '#2e2640'];
-/** HIS BITS AS HE TURNS: his own (his hood's point at rest as soon as the snap is done, and still till he whips round); the stone in his hand till he lets it go, then falling, then lying. */
+/** HIS BITS AS HE TURNS: his own (his hood's point at rest as soon as the snap is done, and still till he whips round); the stone falling, then lying. */
 export function turnBits(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
   const bits = headsman2Bits(st, m, { hoodLag: m.t > f(1.5) && m.t < fh(2) ? [0, 0, 0] : hoodLag(m.s.head, turnHead(m.t - 1 / FPS)), lead: 1, lit: true });
-  const s = stoneFalling(m.t, m.s.handL);
+  const s = stoneAtLight(LIGHT_LONG + m.t, m.s.handL);
   stoneRod((part, piece, shape) => bits.push({ part, piece, shape }), s.c, s.along);
-  // (his hand opened as it lets go: his fingers out of the fist, till he moves again)
-  const open = Math.min(1, Math.max(0, (m.t - f(0)) / f(2))) * (1 - Math.min(1, Math.max(0, (m.t - fh(2)) / f(3))));
-  if (open > 0.05) {
-    const fore = norm(sub(m.s.handL, m.s.elbowL));
-    const side = norm(cross(fore, [0, 0, 1]), [1, 0, 0]);
-    const palm = add(m.s.handL, mul(fore, 3.4));
-    for (const spread of [-1, 0, 1]) bits.push({ part: 'foreL', piece: 'fingersL', shape: { k: 'rod', a: add(palm, mul(side, spread * 1.6)), b: add(palm, add(mul(side, spread * 3.2 * open), mul(fore, (spread === 0 ? 4.6 : 3.8) * open))), ra: 1, rb: 0.7, ramp: GLOVE } });
-  }
+  // (his hand open since he let it go, till he moves again)
+  fingersBits((part, piece, shape) => bits.push({ part, piece, shape }), m.s.elbowL, m.s.handL, 1 - Math.min(1, Math.max(0, (m.t - fh(2)) / f(3))));
   return bits;
 }
 
@@ -165,4 +132,18 @@ export const STONE_LYING: Mob = {
     stoneRod((part, piece, shape) => bits.push({ part, piece, shape }), LIES.c, LIES.along);
     return bits;
   },
+};
+
+/** THE SCENE'S TIMES FOR THE STAGE (seconds): written by the bake into godot/scripts/headsman_entrance_times.gd, which boss_cines/headsman.gd reads. */
+export const STAGE_TIMES: Readonly<Record<string, readonly [number, string]>> = {
+  OUT: [WHET_OUT, 'how far round his work the scene takes over: the end of the flick'],
+  LIGHT: [LIGHT_LONG, 'the light, to the first frame of the turn'],
+  TURN: [TURN_LONG, 'the turn, to the vault taking over'],
+  SNAP: [f(1), 'in the turn: his hood snapping round'],
+  STONE_DOWN: [STONE_DOWN - LIGHT_LONG, 'in the turn: the first knock of the stone he let go of'],
+  STONE_REST: [STONE_REST - LIGHT_LONG, 'in the turn: its second, softer'],
+  SAY: [SAY, 'in the turn: his line begun'],
+  VOICE: [VOICE, 'how long his line is, voiced'],
+  WHIP: [SAY + SAY_HOLD - f(1), 'in the turn: his line done, the whip round'],
+  FROM: [VAULT_FROM, "where in his vault's pictures it takes over"],
 };

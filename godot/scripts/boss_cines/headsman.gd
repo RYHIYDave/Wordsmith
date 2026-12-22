@@ -10,8 +10,8 @@
 ## light (list `whet`, going round, 1.9 s, its scrape with it). His hips and feet are still. His light is on him all through.
 ## The hero comes in, the gate drops behind him; the camera comes to him and sees one whole stroke close (`min_lead`, boss_cine.gd
 ## `lead`); then, straight out of the flick that ends it (`out`), with no jump: he lifts the axe off his shoulder and stands it up beside
-## him, tall, his eyes along its edge, a glint running horn to horn (`light`). His hood snaps round to you in two frames and the stone
-## drops out of his hand: a knock, a small hop, a softer knock, and it lies; "Sharp enough to take your head.", dead still for the whole
+## him, tall, his eyes along its edge, a glint running horn to horn, and lets the stone go (`light`). His hood snaps round to you in two
+## frames on the very knock of it on the floor; a small hop, a softer knock, and it lies; "Sharp enough to take your head.", dead still for the whole
 ## of it; said, he whips round on his feet into the crouch behind his planted axe (`turn`; the camera pulls back to take in the leap),
 ## which is the first frame of his vault: from there the vault; landed, the axe raised over him and HELD, a glint over it (RAISED: here
 ## only, not in his fight), and down before you as quick as ever; the fire bursts up behind the blade, which stands bitten in the floor;
@@ -20,31 +20,22 @@
 ## Each move a list of its own, each beat its own line here: a beat moved or taken out changes no other file.
 extends RefCounted
 
-## (his moves' times, as drawn and baked (tests/headsman2_entrance.test.ts holds these to them): his work, `whet`, goes round before
-## the scene, its time the stage's `lead`, not counted here; OUT, how far round it the scene takes over: the end of the flick. The light,
-## 28 frames at 30 a second; the turn, his hold while he says his line, and the whip round. Each ends on the first frame of the next)
-const OUT := 36.0 / 30.0
-const LIGHT := 27.0 / 30.0
-## (his line's length, voiced; and how long he holds for it, a tenth of a second more, in whole frames: art/headsman2_turn.ts SAY_HOLD)
-const VOICE := 2.0
-const SAY_HOLD := 63.0 / 30.0
-const TURN := SAY_HOLD + 12.0 / 30.0
-## (in the turn: his hood round to you at its 2nd frame, his line said then; the whip round as his line is done; the stone's two knocks)
-const SAY := 2.0 / 30.0
-const WHIP := SAY_HOLD + 1.0 / 30.0
-const STONE_DOWN := 13.0 / 30.0
-const STONE_REST := 19.0 / 30.0
+## (his moves' times, as drawn: written by the bake from src/art/headsman2_turn.ts STAGE_TIMES, the length of his voiced line with them, and
+## said nowhere else. His work, `whet`, goes round before the scene, its time the stage's `lead`, not counted here. Each move ends on the
+## first frame of the next)
+const Times := preload("res://scripts/headsman_entrance_times.gd")
+const LIGHT := Times.LIGHT
 const T_TURN := LIGHT
-const T_VAULT := T_TURN + TURN
+const T_VAULT := T_TURN + Times.TURN
 ## (where in his vault's pictures it takes over: the crouch his turn ends in, art/headsman2_turn.ts VAULT_FROM; the axe raised over him,
 ## its time in them, and how long it is held there; and so its slam and its end)
-const FROM := 0.24
+const FROM := Times.FROM
 const RAISED_AT := 1.24
 const RAISED := 0.25
 const T_RAISED := T_VAULT + RAISED_AT - FROM
 const SLAM := T_VAULT + 1.44 - FROM + RAISED
 const OVER := T_VAULT + 2.5 - FROM + RAISED
-## (his line, said as his hood comes round to you: his entrance's own, voiced; his three in
+## (his line, said a breath after his hood has come round to you: his entrance's own, voiced; his three in
 ## doors.gd are for a retry, when no entrance plays)
 const LINE := "Sharp enough to take your head."
 ## (where he works: tiles from his scaffold's middle, along the floor's x and y; the first of these whose floor is clear and from which
@@ -60,7 +51,7 @@ const CARRY := 3.061862178478973
 const ENTRANCE := {
 	## (at least so much of his work seen close once the camera has come to him: the whole of the last stroke, to its flick; the scrape
 	## of it, as long as the stroke, its ring on the flick, begun with each round, heard as near as he is)
-	"wait": {"at": "work_at", "clip": "whet", "out": OUT, "min_lead": 1.4, "sound": "headsman_hone", "db": -4.0, "near": 7.0, "far": 14.0},
+	"wait": {"at": "work_at", "clip": "whet", "out": Times.OUT, "min_lead": 1.4, "sound": "headsman_hone", "db": -4.0, "near": 7.0, "far": 14.0},
 	"long": OVER + 1.53 + 0.37,
 	## (with none, a Swift one of him 5.3 tiles off landed his first blow 1.2 s after the player had the hero)
 	"breath": 1.4,
@@ -77,12 +68,12 @@ const ENTRANCE := {
 		## right, room between them for his line (on the side he faces, close by his hood: `line_beside`); at rest before he speaks.
 		{"t": 0.05, "do": "shot", "kind": "two", "zoom": "fit", "most": 1.7, "secs": LIGHT - 0.1},
 		{"t": T_TURN, "do": "clip", "clip": "turn"},
-		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": VOICE, "says": true},
-		## (the stone on the floor: a small knock, and a softer one)
-		{"t": T_TURN + STONE_DOWN, "do": "sound", "name": "step_stone", "db": -8.0},
-		{"t": T_TURN + STONE_REST, "do": "sound", "name": "step_stone", "db": -15.0},
+		## (the stone on the floor: its knock on the very snap of his hood, and a softer one; nothing sounds under his line)
+		{"t": T_TURN + Times.STONE_DOWN, "do": "sound", "name": "step_stone", "db": 1.5},
+		{"t": T_TURN + Times.STONE_REST, "do": "sound", "name": "step_stone", "db": -7.0},
+		{"t": T_TURN + Times.SAY, "do": "own", "fn": "his_line", "secs": Times.VOICE, "says": true},
 		## (as he whips round: the leap, at the closest zoom that holds his whole leap and the hero)
-		{"t": T_TURN + WHIP, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "list": "vault", "secs": 0.45},
+		{"t": T_TURN + Times.WHIP, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "list": "vault", "secs": 0.45},
 		{"t": T_VAULT, "do": "own", "fn": "lay_stone"},
 		{"t": T_VAULT, "do": "clip", "clip": "vault", "from": FROM},
 		{"t": T_VAULT, "do": "sound", "name": "boss_roar", "db": -6.0},
@@ -111,7 +102,7 @@ const ENTRANCE := {
 	],
 }
 
-## His line, his own (LINE, voiced): said as his hood comes round.
+## His line, his own (LINE, voiced): said a breath after his hood has come round.
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b.get("secs", 2.4)))
 

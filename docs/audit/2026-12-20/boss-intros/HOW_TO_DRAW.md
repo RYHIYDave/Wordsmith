@@ -212,7 +212,7 @@ What was made, so that the next helper starts from it:
 - **A held thing never slides**: `draw` (where his hand is on the haft) never changes inside a move; a swing that would put the haft
   through his leg is moved, not shortened.
 - **Real props in his frames**: the stone (a rod in his fingers, on the edge AS DRAWN: the edge bows 4.5 out past the line between
-  its horns), dropped out of his opened hand as he turns on you. A prop that must stay after his own moves end is a picture of its own
+  its horns), dropped out of his opened hand, its knock on the snap of his head. A prop that must stay after his own moves end is a picture of its own
   laid in the world (the stone on the floor: `STONE_LYING`, `headsman-stoneLying.png`, laid on `look.flat_layer` by an `own` beat, under every figure).
 
 What stopped it (read before staging any boss near a wall):

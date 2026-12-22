@@ -4,15 +4,17 @@
 // THE REAL ACTION: a headsman done honing, who looks at what he has made. Straight out of the flick that ends his last stroke
 // (headsman2_whet.ts FLICK, its spray still falling), with no rest: the axe lifted off his shoulder and stood up beside him on its foot,
 // he straightens to his full height, his eyes along its edge, a glint running from horn to horn. His left arm goes on out of the flick,
-// over and down, and hangs out at his side, the stone in his fist: well clear of his body, never before his belt or his hips.
+// over and down, and hangs out at his side, the stone in his fist: well clear of his body, never before his belt or his hips. Then, his
+// eyes still on the edge, the hand opens and the stone falls.
 //
 // Its frames (30 a second; 28 frames, 0.9 s): 0 the flick's last; 11 the axe stood up, his arm down; to 27 held, still (the glint running
-// 9 to 14). The axe stands where he stood it, its broad side to the eye, till he whips round (headsman2_turn.ts).
+// 9 to 14); 16 the stone let go, still falling at the end. The axe stands where he stood it, its broad side to the eye, till he whips round (headsman2_turn.ts).
 
 import { footwork } from './bosses3';
 import { headsman2Bits } from './headsman2';
+import type { Ramp } from './kit';
 import type { Bit, Mob, MobMove } from './new_mobs3';
-import { add, mul, norm, solve, sub } from './skeleton';
+import { add, cross, mul, norm, solve, sub } from './skeleton';
 import type { Motion, V3 } from './skeleton';
 import { B, FPS, LOOK_EDGE, LOOK_LIGHT, R, ROUND, acted, hoodLag, lookAt, posedAt } from './headsman2_scene';
 import type { Act, Look, Stand } from './headsman2_scene';
@@ -63,14 +65,55 @@ export function stoneHeld(t: number, hand: V3): { c: V3; along: V3 } {
   return { c: add(hand, add(mul(HONED.out, -(STONE_R + 1.2) * (1 - k)), mul(HUNG_ALONG, 4 * k))), along };
 }
 
-/** HIS BITS IN THE LIGHT: his own; the stone in his left hand; the last sparks of the flick falling. */
+/**
+ * THE STONE LET GO, while he still looks along his blade: it falls out of his opened hand under its own weight (FALL seconds), knocks on
+ * the floor on its one end ON THE FRAME HIS HOOD SNAPS ROUND (headsman2_turn.ts, its 1st), hops once (HOP seconds) on away from him (onto
+ * the dry stones of his yard, clear of its puddle and its brazier in every laying), knocks again, softer, and lies flat where it is: all
+ * before he says a word. Its two knocks are heard at STONE_DOWN and STONE_REST (boss_cines/headsman.gd). Where it lies nothing of him
+ * comes: not his feet nor his axe's foot as he whips round. (Times here by the light's clock, running on through the turn.)
+ */
+const FALL = f(12);
+const HOP = f(4);
+export const STONE_DOWN = LIGHT_LONG + f(1);
+export const STONE_REST = STONE_DOWN + HOP;
+export const STONE_GO = STONE_DOWN - FALL;
+const HELD = stoneHeld(LIGHT_LONG, solve(B, posedAt(LIGHT_MOTION.keys, LIGHT_FEET, LIGHT_LONG)).handL);
+const KNOCK = { c: [39, -4, STONE_R + 8 * 0.44] as V3, along: norm([0.85, -0.3, -0.44]) };
+export const LIES = { c: [44, 10, STONE_R] as V3, along: norm([0.95, 0.3, 0]) };
+const WEIGHT = (HELD.c[2] - KNOCK.c[2]) / (FALL * FALL);
+const mix = (a: V3, b: V3, k: number): V3 => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k) as unknown as V3;
+/** The stone's middle and the way it lies, `t` seconds from the light's start, on through the turn (his left hand at `hand` then). */
+export function stoneAtLight(t: number, hand: V3): { c: V3; along: V3 } {
+  if (t <= STONE_GO + 1e-9) return stoneHeld(t, hand);
+  if (t < STONE_DOWN - 1e-9) {
+    const s = t - STONE_GO;
+    const c = mix(HELD.c, KNOCK.c, s / FALL);
+    return { c: [c[0], c[1], HELD.c[2] - WEIGHT * s * s], along: norm(mix(HELD.along, KNOCK.along, s / FALL)) };
+  }
+  const s = Math.min(HOP, Math.max(0, t - STONE_DOWN));
+  const c = mix(KNOCK.c, LIES.c, s / HOP);
+  return { c: [c[0], c[1], c[2] + WEIGHT * s * (HOP - s)], along: norm(mix(KNOCK.along, LIES.along, s / HOP)) };
+}
+/** His gloves' black leather (as art/headsman2.ts paints his fists). */
+const GLOVE: Ramp = ['#0b0812', '#0b0812', '#1a1426', '#2e2640', '#2e2640'];
+/** HIS LEFT HAND OPEN, `open` of the way: his fingers out of the fist. */
+export function fingersBits(put: (part: string, piece: string, shape: Bit['shape']) => void, elbow: V3, hand: V3, open: number): void {
+  if (open <= 0.05) return;
+  const fore = norm(sub(hand, elbow));
+  const side = norm(cross(fore, [0, 0, 1]), [1, 0, 0]);
+  const palm = add(hand, mul(fore, 3.4));
+  for (const spread of [-1, 0, 1]) put('foreL', 'fingersL', { k: 'rod', a: add(palm, mul(side, spread * 1.6)), b: add(palm, add(mul(side, spread * 3.2 * open), mul(fore, (spread === 0 ? 4.6 : 3.8) * open))), ra: 1, rb: 0.7, ramp: GLOVE });
+}
+
+/** HIS BITS IN THE LIGHT: his own; the stone in his left hand till he lets it go, then falling; the last sparks of the flick falling. */
 export function lightBits(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
   const bits = headsman2Bits(st, m, { hoodLag: hoodLag(m.s.head, lightHead(m.t - 1 / FPS)), lit: true });
   const put = (part: string, piece: string, shape: Bit['shape']): void => {
     bits.push({ part, piece, shape });
   };
-  const s = stoneHeld(m.t, m.s.handL);
+  const s = stoneAtLight(m.t, m.s.handL);
   stoneRod(put, s.c, s.along);
+  fingersBits(put, m.s.elbowL, m.s.handL, Math.min(1, Math.max(0, (m.t - STONE_GO + f(1)) / f(2))));
   if (!m.bare) sparks(WHET_OUT + m.t, put);
   return bits;
 }

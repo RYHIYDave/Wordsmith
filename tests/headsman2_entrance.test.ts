@@ -19,7 +19,7 @@
 //      side to the eye from the light to the bite, never turning over; the vault of his fight too, from its two sides;
 //   9. THE STONE: out at his side, then dropped: never nearer the front of his hips than a hand's breadth, falling to the floor, still
 //      where it lies, and nothing of him or his axe coming on it;
-//   10. the stage's own times (godot/scripts/boss_cines/headsman.gd) are these moves'.
+//   10. the stage's own times (godot/scripts/headsman_entrance_times.gd, written by the bake) are these moves', the knock on the snap.
 //   run: npx tsx --test tests/headsman2_entrance.test.ts
 
 // @ts-ignore
@@ -35,8 +35,8 @@ import { AXE2_HOLD, H2_BODY, H2_CANVAS, axe2Of } from '../src/art/headsman2';
 import { HEADSMAN_2, H2_SHAPE } from '../src/art/headsman2_moves';
 import { ENTRANCE_MOVES, HEADSMAN_ENTRANCE } from '../src/art/headsman2_entrance';
 import { FLICK, HAND_OFF, PLANTS, STONE_R, STROKES, WHET_LONG, axeOf, edgeOf, stoneAt, stoneOn } from '../src/art/headsman2_whet';
-import { LIGHT_AT, LIGHT_LONG, WHET_OUT, stoneHeld } from '../src/art/headsman2_light';
-import { LIES, SAY_HOLD, STONE_DOWN, STONE_REST, TURN_LONG, VAULT_FROM, VOICE, stoneFalling } from '../src/art/headsman2_turn';
+import { LIES, LIGHT_AT, LIGHT_LONG, STONE_DOWN, STONE_GO, STONE_REST, WHET_OUT, stoneAtLight } from '../src/art/headsman2_light';
+import { SAY, SAY_HOLD, STAGE_TIMES, TURN_LONG, VAULT_FROM, VOICE } from '../src/art/headsman2_turn';
 import { HOOD_LAG_MOST } from '../src/art/headsman2_scene';
 import { RIM_ALPHA } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
@@ -205,10 +205,10 @@ test('6. his head still over his work: one look for each beat, one clean move be
   };
   held('the edge', frames('whet', 0, WHET_LONG * 30), 19, 30);
   held('the light', frames('light', LIGHT_AT.up * 30, LIGHT_AT.till * 30), -10, 12);
-  held('the hero', frames('turn', 2, 2 + SAY_HOLD * 30), -6, 14, 1);
+  held('the hero', frames('turn', 2, (SAY + SAY_HOLD) * 30), -6, 14, 1);
   // (dead still through his whole line: his head itself, not only its look)
   const at0 = skeletonAt(MOB, 'turn', 2 / 30).head;
-  for (const { t } of frames('turn', 2, 2 + SAY_HOLD * 30)) if (len(sub(skeletonAt(MOB, 'turn', t).head, at0)) > 0.01) faults.push(`turn @${t.toFixed(2)}: his head moves as he speaks`);
+  for (const { t } of frames('turn', 2, (SAY + SAY_HOLD) * 30)) if (len(sub(skeletonAt(MOB, 'turn', t).head, at0)) > 0.01) faults.push(`turn @${t.toFixed(2)}: his head moves as he speaks`);
   for (const mv of MOVES) {
     // (no turning back by more than 3 degrees in the whole of a move, one look into the next)
     let ext = NaN;
@@ -304,7 +304,8 @@ test('9. the stone: out at his side, dropped, lying: never before his hips, neve
     for (const t of framesOf(MOB, mv)) {
       const s = skeletonAt(MOB, mv, t);
       const a = axe2Of(s, posedOfMob(MOB, mv, t));
-      const stone = mv === 'light' ? stoneHeld(t, s.handL) : stoneFalling(t, s.handL);
+      const at = mv === 'light' ? t : LIGHT_LONG + t;
+      const stone = stoneAtLight(at, s.handL);
       const ends = [-8, -4, 0, 4, 8].map((k) => add(stone.c, mul(stone.along, k)));
       // (how far each point of it, and his hand while it holds it, is from the front of his hips: a face as wide as they are, from their foot to his belt)
       const front = (p: V3): number => {
@@ -313,15 +314,15 @@ test('9. the stone: out at his side, dropped, lying: never before his hips, neve
         const fwd = dot(d, s.hips[0]);
         return Math.hypot(over(dot(d, s.hips[1]), H2_BODY.pelvisHalf), over(d[2], HAND), fwd < H2_BODY.pelvisDeep ? H2_BODY.pelvisDeep - fwd : fwd - H2_BODY.pelvisDeep);
       };
-      const speaking = mv === 'light' || t <= 2 / 30 + SAY_HOLD;
+      const speaking = mv === 'light' || t <= SAY + SAY_HOLD;
       for (const p of speaking ? [...ends, s.handL] : ends) if (front(p) - STONE_R < HAND) faults.push(`${mv} @${t.toFixed(2)}: ${(front(p) - STONE_R).toFixed(1)} from the front of his hips`);
       if (ends.some((p) => p[2] < STONE_R - 0.05)) faults.push(`${mv} @${t.toFixed(2)}: the stone in the floor`);
-      if (mv === 'turn') {
+      if (at > STONE_GO) {
         // (down all the way to its first knock, and never higher after it than a hand)
-        if (t <= STONE_DOWN + 1e-6 && stone.c[2] > high + 1e-6) faults.push(`turn @${t.toFixed(2)}: it rises as it falls`);
-        if (t > STONE_DOWN && stone.c[2] > HAND) faults.push(`turn @${t.toFixed(2)}: it hops ${stone.c[2].toFixed(1)} high`);
+        if (at <= STONE_DOWN + 1e-6 && stone.c[2] > high + 1e-6) faults.push(`turn @${t.toFixed(2)}: it rises as it falls`);
+        if (at > STONE_DOWN && stone.c[2] > HAND) faults.push(`turn @${t.toFixed(2)}: it hops ${stone.c[2].toFixed(1)} high`);
         high = stone.c[2];
-        if (t >= STONE_REST - 1e-6) {
+        if (at >= STONE_REST - 1e-6) {
           if (len(sub(stone.c, LIES.c)) > 1e-6) faults.push(`turn @${t.toFixed(2)}: it moves where it lies`);
           for (const p of ends) for (const [n, q] of [['left toe', s.toeL], ['right toe', s.toeR], ['left heel', s.heelL], ['right heel', s.heelR], ["axe's foot", a.butt]] as const) if (len(sub(p, q)) < 6) faults.push(`turn @${t.toFixed(2)}: his ${n} on the stone`);
         }
@@ -331,17 +332,15 @@ test('9. the stone: out at his side, dropped, lying: never before his hips, neve
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
 });
 
-test("10. the stage's times are these moves' own", () => {
-  const gd = fs.readFileSync('godot/scripts/boss_cines/headsman.gd', 'utf8');
-  // (a constant of his file: its frames, or its seconds)
-  const of = (name: string): number => {
-    const m = new RegExp(`^const ${name} := ([0-9.]+)(?: / 30\\.0)?$`, 'm').exec(gd);
-    if (!m) return NaN;
-    return m[0].endsWith('/ 30.0') ? Number(m[1]) / 30 : Number(m[1]);
-  };
-  for (const [name, is] of [['OUT', WHET_OUT], ['LIGHT', LIGHT_LONG], ['VOICE', VOICE], ['SAY_HOLD', SAY_HOLD], ['STONE_DOWN', STONE_DOWN], ['STONE_REST', STONE_REST], ['FROM', VAULT_FROM]] as const) {
-    assert.ok(Math.abs(of(name) - is) < 1e-6, `${name}: ${of(name)} in his file, ${is} as drawn`);
+test("10. the stage's times are these moves' own, and the knock, the snap and the line in their order", () => {
+  const gd = fs.readFileSync('godot/scripts/headsman_entrance_times.gd', 'utf8');
+  for (const [name, [is]] of Object.entries(STAGE_TIMES)) {
+    const m = new RegExp(`^const ${name} := ([0-9.]+)$`, 'm').exec(gd);
+    assert.ok(m && Math.abs(Number(m[1]) - is) < 1e-9, `${name}: ${m ? m[1] : 'not there'} for the stage, ${is} as drawn: bake again (tools/godot_bake_entrance_move.ts)`);
   }
-  assert.ok(Math.abs(TURN_LONG - (SAY_HOLD + 12 / 30)) < 1e-6, 'the turn: his line, and twelve frames of the whip round');
+  assert.ok(STONE_GO > LIGHT_AT.up && STONE_GO < LIGHT_LONG, 'he lets the stone go while he looks along the blade');
+  assert.ok(Math.abs(STAGE_TIMES.STONE_DOWN[0] - STAGE_TIMES.SNAP[0]) < 1e-9, 'its first knock on the frame his hood snaps round');
+  assert.ok(STONE_REST - LIGHT_LONG < SAY && Math.abs(SAY - STAGE_TIMES.SNAP[0] - 0.2) < 1e-6, 'its second before his line, which begins 0.2 s after the snap');
   assert.ok(SAY_HOLD >= VOICE + 0.1 - 1e-6 && SAY_HOLD < VOICE + 0.1 + 1 / 30, 'he holds for his line and a tenth of a second more');
+  assert.ok(Math.abs(TURN_LONG - (SAY + SAY_HOLD + 10 / 30)) < 1e-6, 'and then the whip round');
 });

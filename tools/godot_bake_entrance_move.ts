@@ -18,7 +18,7 @@ import type { Mob } from '../src/art/new_mobs3';
 import { sideCanvas, sideStage } from '../src/art/mob_turned';
 import type { WuSide } from '../src/art/warrior_up';
 import { HEADSMAN_ENTRANCE, ENTRANCE_MOVES as HEADSMAN_MOVES } from '../src/art/headsman2_entrance';
-import { STONE_LYING, TURN_LONG } from '../src/art/headsman2_turn';
+import { STAGE_TIMES, STONE_LYING, TURN_LONG } from '../src/art/headsman2_turn';
 import { encodePng } from './png.mjs';
 
 declare const process: { argv: string[]; exit(n: number): never };
@@ -27,8 +27,8 @@ declare const process: { argv: string[]; exit(n: number): never };
 };
 
 /** Each figure's entrance: the Mob with its moves, the lists it bakes, and its props (a Mob painting only the prop, its move, when). */
-const ENTRANCES: Record<string, { mob: Mob; lists: readonly string[]; props?: Record<string, { mob: Mob; move: string; t: number }> }> = {
-  headsman: { mob: HEADSMAN_ENTRANCE, lists: HEADSMAN_MOVES, props: { stoneLying: { mob: STONE_LYING, move: 'turn', t: TURN_LONG } } },
+const ENTRANCES: Record<string, { mob: Mob; lists: readonly string[]; props?: Record<string, { mob: Mob; move: string; t: number }>; times?: Readonly<Record<string, readonly [number, string]>> }> = {
+  headsman: { mob: HEADSMAN_ENTRANCE, lists: HEADSMAN_MOVES, props: { stoneLying: { mob: STONE_LYING, move: 'turn', t: TURN_LONG } }, times: STAGE_TIMES },
 };
 const EIGHT = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 const FPS = 30;
@@ -179,6 +179,11 @@ entrance.props = props;
 // (and the props alone in a small file of their own, for the game to read as it lays one: boss_cines/<kind>.gd)
 writeFileSync(`${dir}/${figure}-entrance.json`, JSON.stringify({ props }, null, 1));
 baked.entrance = entrance;
+// (and the scene's times for the stage: a script of nothing but numbers, scripts/<figure>_entrance_times.gd)
+if (E.times && dir === 'godot/assets/monsters') {
+  const said = Object.entries(E.times).map(([k, [s, what]]) => `## ${what}\nconst ${k} := ${Number.isInteger(s) ? s.toFixed(1) : String(s)}\n`);
+  writeFileSync(`godot/scripts/${figure}_entrance_times.gd`, `## WRITTEN BY tools/godot_bake_entrance_move.ts, never by hand: the times of ${figure}'s entrance as drawn, seconds (src/art).\nextends RefCounted\n\n${said.join('')}`);
+}
 writeFileSync(jsonPath, JSON.stringify(baked));
 writeFileSync(listsPath, JSON.stringify(allLists, null, 1));
 console.log(`laid in ${Date.now() - t0} ms`);
