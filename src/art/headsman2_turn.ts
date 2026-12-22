@@ -31,7 +31,7 @@ const f = (n: number): number => n / 30;
 /** HIS LINE'S LENGTH, voiced ("Sharp enough to take your head.": godot/assets/voices/real/headsman_m3_1.ogg), seconds. SAID HERE AND NOWHERE
  * ELSE: the bake writes it, and every time that hangs on it, for the stage (STAGE_TIMES, below). A new recording: this number, the bake,
  * tests/headsman2_entrance.test.ts. */
-export const VOICE = 2.0;
+export const VOICE = 2.018707;
 /** When he begins it: a breath (0.2 s) after his hood has snapped round (the 1st frame) and the stone knocked, the stone lying still by then. */
 export const SAY = f(7);
 /** HE SAYS IT STANDING: from there he holds for the whole of it and a tenth of a second more, and only then whips round. */
