@@ -13,6 +13,10 @@
 //      but the edge, nothing cut off; the sparks only with the effects on (the body first, bare: ATTACK_STANDARD 3).
 //   6. HIS HEAD STILL OVER HIS WORK (the owner of the film before: "His head is kinda wonky", "Kinda noodles around"): one look for each
 //      beat, held to 3 degrees, one clean move between two; the hood's lean never turning back inside a move; its point never far behind.
+//   7. THE HONING (the owner, 22 Dec 2026: "It looks like he's humping the axe", "The sharpening animation as a whole is too fast"): one
+//      slow stroke along the whole edge, hips and feet still, the haft, the hands and the stone never before the front of his hips;
+//   8. THE AXE SEEN ("Why does the turn his axe exactly at the camera to slam it down so the head is almost gone?"): from the side its broad
+//      side to the eye from the light to the bite, never turning over; the vault of his fight too, from its two sides.
 //   run: npx tsx --test tests/headsman2_entrance.test.ts
 
 // @ts-ignore
@@ -27,7 +31,8 @@ import { checkBoss, findingsSaid, framesOf } from '../src/art/boss_checks';
 import { AXE2_HOLD, H2_BODY, H2_CANVAS, axe2Of } from '../src/art/headsman2';
 import { HEADSMAN_2, H2_SHAPE } from '../src/art/headsman2_moves';
 import { ENTRANCE_MOVES, HEADSMAN_ENTRANCE } from '../src/art/headsman2_entrance';
-import { A0, HAND_OFF, STONE_R, edgeOf, stoneAt, stoneOn } from '../src/art/headsman2_whet';
+import { HAND_OFF, PLANTS, STONE_R, STROKES, WHET_LONG, axeOf, edgeOf, stoneAt, stoneOn } from '../src/art/headsman2_whet';
+import { LIGHT_AT, LIST_AT } from '../src/art/headsman2_list';
 import { SAY_HOLD, VAULT_FROM } from '../src/art/headsman2_turn';
 import { HOOD_LAG_MOST } from '../src/art/headsman2_scene';
 import { RIM_ALPHA } from '../src/art/kit';
@@ -82,14 +87,15 @@ test('3. real hands: the axe in his right hand, neither arm stretched, the stone
         if (arm > reach + 0.01) faults.push(`${mv} @${t.toFixed(2)}: an arm stretched to ${arm.toFixed(1)} (it is ${reach.toFixed(1)} long)`);
       }
       if (mv === 'whet' && stoneOn(t)) {
-        const p: V3 = add(stoneAt(t), mul(A0.out, STONE_R));
+        const A = axeOf(t);
+        const p: V3 = add(stoneAt(t), mul(A.out, STONE_R));
         let best = Infinity;
         let bk = 0;
         for (let i = -10; i <= 110; i++) {
-          const d = len(sub(p, edgeOf(A0, i / 100)));
+          const d = len(sub(p, edgeOf(A, i / 100)));
           if (d < best) [best, bk] = [d, i / 100];
         }
-        const outside = dot(sub(p, edgeOf(A0, bk)), A0.out) > 0;
+        const outside = dot(sub(p, edgeOf(A, bk)), A.out) > 0;
         if (!outside || Math.abs(best - STONE_R) > 1.5 || bk < -0.05 || bk > 1.05) faults.push(`whet @${t.toFixed(2)}: the stone ${best.toFixed(1)} from the edge (${outside ? 'outside' : 'INSIDE'}), ${bk.toFixed(2)} along it`);
         void HAND_OFF;
       }
@@ -182,11 +188,11 @@ test('6. his head still over his work: one look for each beat, one clean move be
     if (spread(h.map((x) => x.az)) > 3 || spread(h.map((x) => x.up)) > 3) faults.push(`${name}: his face goes ${spread(h.map((x) => x.az)).toFixed(1)} round and ${spread(h.map((x) => x.up)).toFixed(1)} up`);
     for (const x of h) if (x.lean < least || x.lean > most) faults.push(`${name} @${x.t.toFixed(2)}: a lean of ${x.lean.toFixed(1)}`);
   };
-  held('the edge', frames('whet', 0, 30), -30, -25);
-  held('the light', frames('list', 5, 17), -10, 10);
-  held('the list', frames('list', 23, 36), 22, 32, 5);
-  held('the name', frames('list', 31, 36), 26, 32, 1.5);
-  held('the hero', frames('turn', 2, 2 + SAY_HOLD * 30), 9, 15, 1);
+  held('the edge', frames('whet', 0, WHET_LONG * 30), 19, 30);
+  held('the light', frames('list', LIGHT_AT.up * 30, LIGHT_AT.till * 30), -10, 12);
+  held('the list', frames('list', 43, 77), 24, 32, 4);
+  held('the name', frames('list', LIST_AT.found * 30, 77), 26, 32, 1.5);
+  held('the hero', frames('turn', 2, 2 + SAY_HOLD * 30), -6, 14, 1);
   for (const mv of MOVES) {
     // (no turning back by more than 3 degrees in the whole of a move, but the one end of it where a look changes for the next)
     let ext = NaN;
@@ -205,7 +211,72 @@ test('6. his head still over his work: one look for each beat, one clean move be
         back++;
       }
     }
-    if (back > 0) faults.push(`${mv}: his hood turns back ${back} times`);
+    // (but once in the list: up to the light, and down again to the list)
+    if (back > (mv === 'list' ? 1 : 0)) faults.push(`${mv}: his hood turns back ${back} times`);
   }
+  assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});
+
+test('7. the honing: one slow stroke along the whole edge; his hips and feet still; nothing near the front of his hips', () => {
+  const faults: string[] = [];
+  const [[from, to]] = STROKES;
+  if (to - from < 1.05 || to - from > 1.2 || Math.abs(WHET_LONG - 1.9) > 0.05) faults.push(`a stroke of ${(to - from).toFixed(2)} s in ${WHET_LONG.toFixed(2)}`);
+  const first = skeletonAt(MOB, 'whet', 0);
+  const HAND = 9; // (a hand's breadth, his own lengths)
+  let near = 1;
+  let far = 0;
+  for (const t of framesOf(MOB, 'whet')) {
+    const s = skeletonAt(MOB, 'whet', t);
+    const a = axeOf(t);
+    for (const j of ['pelvis', 'hipL', 'hipR', 'toeL', 'toeR', 'heelL', 'heelR'] as const) if (len(sub(s[j], first[j])) > 1) faults.push(`@${t.toFixed(2)}: ${j} moved ${len(sub(s[j], first[j])).toFixed(1)}`);
+    // (the front of his hips: a box before them, as wide as they are, from a hand under them to a hand over them; the haft, both hands and the stone out of it)
+    const f = s.hips[0];
+    const l = s.hips[1];
+    const inHips = (p: V3): boolean => {
+      const d = sub(p, s.pelvis);
+      return Math.abs(d[2]) < HAND && Math.abs(dot(d, l)) < H2_BODY.pelvisHalf + 1 && dot(d, f) > 0 && dot(d, f) < H2_BODY.pelvisDeep + HAND * 2;
+    };
+    for (let k = 0; k <= 40; k++) if (inHips(add(a.butt, mul(sub(a.eye, a.butt), k / 40)))) faults.push(`@${t.toFixed(2)}: the haft before his hips`);
+    for (const [n, p] of [['left hand', s.handL], ['right hand', s.handR], ['stone', stoneAt(t)]] as const) if (inHips(p)) faults.push(`@${t.toFixed(2)}: his ${n} before his hips`);
+    if (stoneOn(t)) {
+      const p: V3 = add(stoneAt(t), mul(a.out, STONE_R));
+      let best = Infinity;
+      let bk = 0;
+      for (let i = 0; i <= 100; i++) if (len(sub(p, edgeOf(a, i / 100))) < best) [best, bk] = [len(sub(p, edgeOf(a, i / 100))), i / 100];
+      near = Math.min(near, bk);
+      far = Math.max(far, bk);
+    }
+  }
+  if (near > 0.12 || far < 0.9) faults.push(`the stone goes from ${far} to ${near} of the edge`);
+  void PLANTS;
+  assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});
+
+test('8. the axe seen from the side: its broad side to the eye from the list to the bite, turning over in no frame, its face lit', () => {
+  const faults: string[] = [];
+  const bladeOf = (mob: typeof MOB, mv: string, t: number, side: 'side' | 'sideL'): { broad: number; out: V3; pt: V3 } => {
+    const st = sideStage(mob, side);
+    const mm = (mob.more as Record<string, Parameters<typeof momentOf>[1]>)[mv];
+    const blade = mob.bits(st, momentOf(mob, mm, t)).find((b: Bit) => b.part === 'blade' && b.shape.k === 'panel')!.shape as unknown as { u: V3; v: V3 };
+    const unit = (v: V3): V3 => mul(v, 1 / len(v));
+    const [u, v] = [unit(blade.u), unit(blade.v)];
+    const n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    return { broad: Math.abs(dot(n, st.eye)), out: u, pt: v };
+  };
+  const look = (mob: typeof MOB, mv: string, from: number, to: number, side: 'side' | 'sideL', least: number): void => {
+    let was: { out: V3; pt: V3 } | null = null;
+    for (const t of framesOf(mob, mv)) {
+      if (t < from - 1e-6 || t > to + 1e-6) continue;
+      const b = bladeOf(mob, mv, t, side);
+      if (b.broad < least) faults.push(`${mv} ${side} @${t.toFixed(2)}: ${(b.broad * 100).toFixed(0)} percent of its broad side to the eye`);
+      // (turned over: the edge gone to the haft's other side, the haft's own swing left out)
+      if (was && dot(b.out, was.out) < 0 && dot(b.pt, was.pt) > 0.5) faults.push(`${mv} ${side} @${t.toFixed(2)}: it turns over`);
+      was = b;
+    }
+  };
+  look(MOB, 'whet', 0, 9, 'side', 0.8);
+  look(MOB, 'list', LIGHT_AT.up, 9, 'side', 0.8);
+  look(MOB, 'turn', 0, 9, 'side', 0.6);
+  for (const side of ['side', 'sideL'] as const) look(HEADSMAN_2, 'vault', VAULT_FROM, 1.7, side, 0.6);
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
 });

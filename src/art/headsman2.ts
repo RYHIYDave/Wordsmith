@@ -88,8 +88,10 @@ export const BLADE_TALL = 48;
 export const HAFT_TOP = 8.5;
 /** How far the butt's spike runs out below the haft's foot. */
 export const SPIKE = 9;
-/** Where his right hand holds it, from the butt: `draw` 0 at its very foot (to swing it at full reach, his left hand at the end below it), 1 at its middle (to spin it, to carry it). */
-export const AXE2_HOLD = (draw: number): number => 6 + 44 * clamp01(draw);
+/** Where his right hand holds it, from the butt: `draw` 0 at its very foot (to swing it at full reach, his left hand at the end below it), 1 at its middle (to spin it, to carry it); over 1.1, on up toward its head (at his work in his entrance; his vault passes 1 by a hair and stays at the middle). */
+export const AXE2_HOLD = (draw: number): number => 6 + 44 * (clamp01(draw) + Math.max(0, Math.min(1, draw - 1.1)));
+/** The `draw` that puts his hand so far up it. */
+export const drawFor = (hold: number): number => (hold <= 50 ? (hold - 6) / 44 : 1.1 + (hold - 50) / 44);
 
 /** The way the haft runs, and the way its edge faces (as `bosses3.ts` has it: `pAz`, `pEl`, made into the bones' roll by `resolveAxe2`). */
 export function axeWay(pt: V3, edge: V3, over = false): P {
@@ -207,9 +209,9 @@ export function resolvedRest(b: Bones): Bones {
 export const axed = (m: Motion, rest: Bones): Motion => ({ ...m, keys: resolveAxe2(m.keys, rest) });
 
 /** WHERE HIS AXE IS: its butt (the haft's foot), the eye of its head, the middle of its edge and the edge's two horns, the way the edge faces, and the spike's point. */
-export function axe2Of(s: Skeleton, q: AxeQ): { butt: V3; eye: V3; edge: V3; horns: readonly [V3, V3]; out: V3; spike: V3 } {
+export function axe2Of(s: Skeleton, q: AxeQ, lead = 0): { butt: V3; eye: V3; edge: V3; horns: readonly [V3, V3]; out: V3; spike: V3 } {
   const pt = s.point;
-  const out = axe2EdgeOf(s, q);
+  const out = towardLead(axe2EdgeOf(s, q), pt, lead);
   const draw = q.draw;
   const butt = add(s.handR, mul(pt, -AXE2_HOLD(draw)));
   const eye = add(butt, mul(pt, AXE2_LEN));
@@ -241,8 +243,34 @@ const bladeSkin: PanelSkin = (a0, b, front, tone) => {
   return BLACK_STEEL[t];
 };
 
+/**
+ * THE EDGE LEADS (the owner, 22 Dec 2026, of his leap seen from the side: "Why does the turn his axe exactly at the camera to slam it down
+ * so the head is almost gone?"). In the vault the blade is turned out to his right until he lands: from his two sides that is straight at
+ * the eye, a thin line. Seen from there the edge is painted leading the way the haft swings over, its broad side to the eye, as it is from
+ * his landing to the bite anyway: the way square to the haft in the upright plane he leaps in.
+ */
+export const leadingEdge = (pt: V3): V3 => norm(cross([0, 1, 0], pt), [1, 0, 0]);
+/** Whether the eye looks on from one of his two sides. */
+export const fromHisSide = (st: Stage): boolean => Math.abs(st.eye[1]) > 0.8 && Math.abs(st.eye[0]) < 0.15;
+/** `out` turned about the haft `pt` toward the leading edge, `w` of the way. */
+function towardLead(out: V3, pt: V3, w: number): V3 {
+  if (w <= 0) return out;
+  const to = leadingEdge(pt);
+  if (w >= 1) return to;
+  return norm(about(out, pt, (Math.atan2(dot(cross(out, to), pt), dot(out, to)) / D) * w));
+}
+/** What an entrance's painter says of the picture itself: how far his hood's point trails, how far the edge is turned to lead, whether the blade's face is kept lit. */
+export interface Painted2 { hoodLag?: V3; lead?: number; lit?: boolean }
+/** The vault's own, in his fight: the edge led in over its first fifth of a second, till it leads of itself; its face lit from there to the blade in the floor. */
+export const VAULT_NAME = 'The vault';
+const vaultPainted = (st: Stage, m: Moment): Painted2 => {
+  if (m.move !== VAULT_NAME || !fromHisSide(st)) return {};
+  const k = clamp01(m.t / 0.2);
+  return { lead: m.t < 1.4 ? k * k * (3 - 2 * k) : 0, lit: m.t > 0.1 && m.t < 1.9 };
+};
+
 /** HIS AXE AS SOLIDS, from its butt along `pt`, its blade out along `out`: the haft bound in iron, the spike at its foot, the iron collar of the head, the blade, the poll; a blood-red tassel under the head. */
-function axe2Solids(put: Put, butt: V3, pt: V3, out: V3, tassel?: { lag: V3; wave: number }, seen?: V3): void {
+function axe2Solids(put: Put, butt: V3, pt: V3, out: V3, tassel?: { lag: V3; wave: number }, seen?: V3, litFace = false): void {
   const eye = add(butt, mul(pt, AXE2_LEN));
   const top = add(eye, mul(pt, HAFT_TOP));
   put('haft', 'axe', { k: 'rod', a: butt, b: top, ra: 1.55, rb: 1.45, ramp: HAFT });
@@ -250,7 +278,7 @@ function axe2Solids(put: Put, butt: V3, pt: V3, out: V3, tassel?: { lag: V3; wav
   for (const k of [0.14, 0.4, 0.62, 0.84]) bandOn(put, 'haft', 'axe', butt, eye, k, 1.9, 1);
   put('haft', 'axe', { k: 'ball', c: top, ax: sphere(2.0), skin: IRON });
   put('head', 'axe', { k: 'rod', a: add(eye, mul(pt, -5)), b: add(eye, mul(pt, 6)), ra: 2.8, rb: 2.8, ramp: IRON });
-  put('blade', 'axe', { k: 'panel', c: add(eye, add(mul(out, BLADE_OUT / 2 + 1.5), mul(pt, 1.5))), u: mul(out, BLADE_OUT / 2), v: mul(pt, BLADE_TALL / 2), skin: bladeSkin });
+  put('blade', 'axe', { k: 'panel', c: add(eye, add(mul(out, BLADE_OUT / 2 + 1.5), mul(pt, 1.5))), u: mul(out, BLADE_OUT / 2), v: mul(pt, BLADE_TALL / 2), skin: litFace ? (a, b, front, tone) => bladeSkin(a, b, true, Math.max(3, front ? tone : tone - 1)) : bladeSkin });
   put('head', 'axe', { k: 'ball', c: add(eye, mul(out, -3.4)), ax: [mul(out, 2.3), mul(norm(cross(pt, out), [0, 0, 1]), 2.4), mul(pt, 4.0)], skin: IRON });
   // (its edge, honed bright, as a thin line of steel of its own: so that seen edge on, when the flat of the blade is a line and paints nothing, the blade is still there, a bright sliver)
   const edgeAt = (yy: number): V3 => add(eye, add(mul(out, 1.5 + BLADE_OUT - 5 * yy * yy - 1.2), mul(pt, 1.5 + yy * (BLADE_TALL / 2))));
@@ -324,8 +352,9 @@ export function coatSkirts(s: Skeleton, lag: V3 = [0, 0, 0], wind = 0, gale = 0)
 }
 
 /** THE HEADSMAN, MADE NEW, AS SOLIDS: boots, tight leathers, straps and belt, the sash, bracers and gloves, the hood and its short cape (empty), the long axe. */
-/** (`hoodLag`: how far his hood's point trails, where a move says it itself: his entrance's, art/headsman2_scene.ts; else by his body's way, as in his fight.) */
-export function headsman2Bits(st: Stage, m: Moment, hoodLag?: V3): Bit[] {
+/** (`own`: what his entrance's moves say of their own pictures, art/headsman2_scene.ts; else as in his fight.) */
+export function headsman2Bits(st: Stage, m: Moment, own?: Painted2): Bit[] {
+  const { hoodLag, lead = 0, lit: litFace = false } = own ?? vaultPainted(st, m);
   const { s, q } = m;
   const B = B2;
   const bits: Bit[] = [];
@@ -503,8 +532,8 @@ export function headsman2Bits(st: Stage, m: Moment, hoodLag?: V3): Bit[] {
 
   // --- HIS LONG AXE ---
   if (!m.bare) {
-    const a = axe2Of(s, q);
-    axe2Solids(put, a.butt, s.point, a.out, { lag, wave }, st.eye);
+    const a = axe2Of(s, q, lead);
+    axe2Solids(put, a.butt, s.point, a.out, { lag, wave }, st.eye, litFace);
     if (m.glint > 0.05 && lit > 0.1) {
       const g = m.glint;
       for (let i = 0; i <= 10; i++) {
@@ -521,6 +550,15 @@ export function headsman2Bits(st: Stage, m: Moment, hoodLag?: V3): Bit[] {
     const edgeT = smoothed(m.trails[1]);
     const eyeT = smoothed(m.trails[3]);
     const n = edgeT.length - 1;
+    // (seen from his side the fire is behind the blade, never across it)
+    const ax = axe2Of(s, q, lead);
+    const over = (p: V3): boolean => {
+      if (!litFace) return false;
+      const d = sub(p, ax.eye);
+      const o = dot(d, ax.out);
+      const b = dot(d, s.point) - 1.5;
+      return o > -2 && o < BLADE_OUT + 2 && Math.abs(b) < BLADE_TALL / 2 + 1;
+    };
     for (let i = 1; i <= n; i++) {
       const age0 = (i - 1) / n;
       const age1 = i / n;
@@ -539,6 +577,7 @@ export function headsman2Bits(st: Stage, m: Moment, hoodLag?: V3): Bit[] {
         const across = Math.max(1, Math.ceil(Math.hypot(...(st.at(lerp3(e, y, w)).map((v, k) => v - st.at(e)[k]) as [number, number])) / 1.2));
         for (let k = 0; k <= across; k++) {
           const u = (k / across) * w;
+          if (over(lerp3(e, y, u))) continue;
           if (age > 0.45 && hash(i * 97 + j, k, 79) < (age - 0.45) * 1.6) continue;
           const c = u < 0.05 ? (age < 0.3 ? FLAME[4] : FLAME[3]) : age < 0.22 ? FLAME[3] : age < 0.5 ? FLAME[2] : FLAME[1];
           // (where it breaks up as it fades, flecks a game pixel big: never a picture pixel alone, which his pink edge would make a cross)

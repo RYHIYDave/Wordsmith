@@ -2,8 +2,8 @@
 // it: his entrance's moves are painted from it and baked by tools/godot_bake_entrance_move.ts, played by his entrance only
 // (godot/scripts/boss_cines/headsman.gd), behind BOSS_INTROS (off).
 //
-// THE SCENE, in his yard: at his work, his back to you (a whetstone run up his axe's edge, twice, sparks spraying: headsman2_whet.ts);
-// his list, shaken open to the floor, read down, a name found (headsman2_list.ts); his head snaps up and round, and he whips about
+// THE SCENE, in his yard: at his work, the haft back over his shoulder (a whetstone drawn slowly out along his axe's edge, sparks: headsman2_whet.ts);
+// the axe stood up to the light; his list, shaken open to the floor, read down, a name found (headsman2_list.ts); his head snaps up and round, and he whips about
 // into the crouch his vault begins from (headsman2_turn.ts); then his vault, as the game draws it, from that crouch on.
 //
 // ONE FRAME FOR ALL OF IT: every pose is said in his vault's own frame, facing the hero (the game turns him to the hero as each move
@@ -13,25 +13,24 @@
 
 import { footOn } from './bosses3';
 import type { Plant } from './bosses3';
-import { H2_BODY, axe2Of, axeWay } from './headsman2';
+import { drawFor, AXE2_LEN, H2_BODY, axe2Of, axeWay } from './headsman2';
 import type { P } from './headsman2';
 import { H2_READY } from './headsman2_moves';
-import { bonesAt, elbowFor, heading, norm, solve } from './skeleton';
-import type { Bones, Key3, Motion, Posed, V3 } from './skeleton';
+import { add, bonesAt, elbowFor, heading, mul, norm, solve } from './skeleton';
+import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
 
 export const B = H2_BODY;
 export const R = H2_READY;
 export const FPS = 30;
 
 /**
- * HOW FAR HE IS TURNED ROUND AT HIS WORK (degrees, to his left, from facing the hero): his back to the gate the hero comes in by,
- * 45 degrees off it, facing along his yard's west wall onto the open floor before him (boss_cines/headsman.gd work_at: he works in
- * the yard's south-west, clear of every wall between him and the eye). Seen from the side the camera sees him from there (the hero
- * to his front's right on the screen: the side the game draws as `side`), he is three-quarters toward the eye, his work before his
- * chest, the stone and the edge and the sparks against his coat; his list falls onto the open floor before him. Turned the whole
- * way round he would face the wall half a tile off, his axe and his list into it.
+ * HOW HE STANDS AT HIS WORK (degrees, to his left, from facing the hero): nearly to the eye that looks on from his yard's south (the side
+ * the game draws as `side`; boss_cines/headsman.gd work_at), his back to the wall, the hero away to his left. Turned the more round (135, as
+ * he first was) his haft ran from the floor to his middle and his near arm lay across the blade; so, the haft goes off to his right, the
+ * blade lies flat to the eye, and an arm comes to it from each side (the owner's first note, 22 Dec 2026; his pose: B of the three shown in
+ * docs/audit/2026-12-22/headsman/honing_poses.png).
  */
-export const ROUND = -135;
+export const ROUND = -95;
 const rot = (x: number, y: number, deg: number): [number, number] => {
   const c = Math.cos((deg * Math.PI) / 180);
   const s = Math.sin((deg * Math.PI) / 180);
@@ -88,30 +87,29 @@ export { heading };
 // ---------------------------------------------------------------------------------------------
 // WHERE HE LOOKS (22 Dec 2026, after the owner's word on his head in the film: "kinda wonky", "Kinda noodles around"). THE HEAD IS
 // THE STILLEST PART OF A MAN AT WORK: his eyes hold what they look at, the neck gives, and his back and shoulders work UNDER it. A pose's
-// `faceTurn` and `faceUp` are ways in the world, not on his chest (art/skeleton.ts solve), and his work's poses are turned ROUND but
-// their looks were not: he was asked to look nearly straight behind him, his neck stopped at its end, and as his chest turned with each
-// stroke his head was thrown from the one end to the other. So his looks are said here, in the world, one for each beat, each within
-// his neck's reach in every frame it holds, and laid over the moves at every frame (`looking`): one clean move between two of them.
+// `faceTurn` and `faceUp` are ways in the world, not on his chest (art/skeleton.ts solve): each look is said so, one for each beat, within
+// his neck's reach in every frame it holds, and laid over the moves at every frame: one clean move between two of them.
 /** A look: the way of his face (degrees to his left of the way to the hero, and up), and his head's tip to its right. */
 export interface Look { az: number; up: number; tilt: number }
-/** THE EDGE, down at the stone, his hood leaning toward it: all through his honing. */
-export const LOOK_EDGE: Look = { az: -120, up: -41, tilt: 9 };
-/** THE AXE HELD TO THE LIGHT: his hood come upright. */
-export const LOOK_LIGHT: Look = { az: -120, up: 0, tilt: 4 };
-/** THE LIST: bent over it, the way it runs out; and sunk a little further by the time he is on the name. */
-export const LOOK_LIST: Look = { az: -108, up: -25, tilt: -23 };
-export const LOOK_NAME: Look = { az: -108, up: -25, tilt: -26 };
-/** THE HERO: as far round over his left shoulder as his neck goes, his back still to you, the eyes on you. */
-export const LOOK_HERO: Look = { az: -74, up: 12, tilt: -23 };
+/** THE EDGE, down along it at the stone, his hood leaning toward it: all through his honing. */
+export const LOOK_EDGE: Look = { az: -40, up: -30, tilt: -23 };
+/** THE AXE HELD TO THE LIGHT: his hood come upright, his eyes up along its edge, stood beside him; not at the eye. */
+export const LOOK_LIGHT: Look = { az: -155, up: 5, tilt: 27 };
+/** THE LIST: bent over it; and sunk a little further by the time he is on the name. */
+export const LOOK_LIST: Look = { az: -66, up: -38, tilt: -13 };
+export const LOOK_NAME: Look = { az: -66, up: -40, tilt: -14 };
+/** THE HERO: straight at you over his left shoulder. */
+export const LOOK_HERO: Look = { az: -14, up: -15, tilt: -16 };
 
-/** His look at `t`: held at each of `looks`, one eased move from one to the next between `from` and `to` (seconds). */
-export function lookAt(looks: ReadonlyArray<{ look: Look; from: number; to: number; ease?: (k: number) => number }>, start: Look, t: number): Look {
+/** His look at `t`: held at each of `looks`, one eased move from one to the next between `from` and `to` (seconds); `lean`, its tip's own
+ * ease, so that his hood's point goes one way on the screen as his face comes round. */
+export function lookAt(looks: ReadonlyArray<{ look: Look; from: number; to: number; ease?: (k: number) => number; lean?: (k: number) => number }>, start: Look, t: number): Look {
   let now = start;
   for (const l of looks) {
     if (t <= l.from) return now;
     const k0 = Math.min(1, (t - l.from) / Math.max(1e-9, l.to - l.from));
     const k = l.ease ? l.ease(k0) : k0 * k0 * (3 - 2 * k0);
-    if (k0 < 1) return { az: now.az + (l.look.az - now.az) * k, up: now.up + (l.look.up - now.up) * k, tilt: now.tilt + (l.look.tilt - now.tilt) * k };
+    if (k0 < 1) return { az: now.az + (l.look.az - now.az) * k, up: now.up + (l.look.up - now.up) * k, tilt: now.tilt + (l.look.tilt - now.tilt) * (l.lean ? l.lean(k0) : k) };
     now = l.look;
   }
   return now;
@@ -132,6 +130,78 @@ export function hoodLag(now: V3, before: V3): V3 {
   return [d[0] * k, d[1] * k, d[2] * k];
 }
 export const HOOD_LAG_MOST = 1.4;
+
+// ---------------------------------------------------------------------------------------------
+// HOW A POSE OF THE SCENE IS SAID: his body as a man stands (the way he faces, how far he bows and toward where), his axe as a thing in
+// the world (where its eye is, the way the haft runs, the way its edge faces, how far up it his right hand holds it), his left hand as a
+// place. Then every frame is worked out from those, along one smooth curve through the keys with no swing past any of them (`acted`).
+export interface Stand {
+  az: number; twist: number; px: number; py: number; pz: number;
+  /** How far he bows (from the hips; and more from the waist up), toward the way he faces; and the curl of his upper back. */
+  lean: number; bend: number; hunch: number;
+  /** The axe: its eye, the haft's way, its edge's way, his right hand's hold on it from its foot. */
+  eye: V3; pt: V3; out: V3; hold: number;
+  /** His left hand; the ways his elbows point. */
+  lh: V3; le: V3; re: V3;
+}
+export interface Act extends Stand { at: number }
+/** His axe as such a pose has it. */
+export function standAxe(p: Stand): ReturnType<typeof axe2Of> {
+  const pt = norm(p.pt);
+  const handR = add(p.eye, mul(pt, p.hold - AXE2_LEN));
+  return axe2Of({ point: pt, handR } as unknown as Skeleton, { ...axeWay(pt, p.out), draw: drawFor(p.hold) } as unknown as Posed);
+}
+/** The bones' pose of it (his feet are the footwork's: `feet`, for his elbows to be found by). */
+export function bonesOf(p: Stand, feet: P): P {
+  const c = Math.cos((p.az * Math.PI) / 180);
+  const s = Math.sin((p.az * Math.PI) / 180);
+  const pt = norm(p.pt);
+  const rh = add(p.eye, mul(pt, p.hold - AXE2_LEN));
+  // (a bow is said in the world, `pitch` toward the hero and `roll` to his right of that way: so a man turned round bows toward what is before HIM)
+  const q: P = {
+    yaw: p.az, twist: p.twist, px: p.px, py: p.py, pz: p.pz, pitch: p.lean * c, roll: -p.lean * s, bend: p.bend * c, side: -p.bend * s, hunch: p.hunch, shrug: 0,
+    lk: -76, rk: -120, lkUp: 0, rkUp: 0, rhIn: 2, rhx: rh[0], rhy: rh[1], rhz: rh[2], ...axeWay(pt, p.out), draw: drawFor(p.hold), lhIn: 2, lhx: p.lh[0], lhy: p.lh[1], lhz: p.lh[2],
+  };
+  const whole = { ...R, ...q, ...feet } as Posed;
+  return { ...q, le: elbowFor(B, whole, true, norm(p.le)), re: elbowFor(B, whole, false, norm(p.re)) };
+}
+/** A number along keys at `t`: one curve through them, level at a key it turns at or rests on, so that it never swings past one. */
+export function along1(at: readonly number[], v: readonly number[], t: number): number {
+  const n = at.length;
+  if (t <= at[0]) return v[0];
+  if (t >= at[n - 1]) return v[n - 1];
+  let i = 0;
+  while (i < n - 2 && t > at[i + 1]) i++;
+  const slope = (j: number): number => {
+    if (j === 0 || j === n - 1) return 0;
+    const a = (v[j] - v[j - 1]) / (at[j] - at[j - 1]);
+    const b = (v[j + 1] - v[j]) / (at[j + 1] - at[j]);
+    if (a * b <= 0) return 0;
+    return (2 * a * b) / (a + b);
+  };
+  const T = at[i + 1] - at[i];
+  const u = (t - at[i]) / T;
+  const u2 = u * u;
+  const u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * v[i] + (u3 - 2 * u2 + u) * slope(i) * T + (-2 * u3 + 3 * u2) * v[i + 1] + (u3 - u2) * slope(i + 1) * T;
+}
+/** Such a pose at `t` along its keys. */
+export function standAt(keys: readonly Act[], t: number): Stand {
+  const at = keys.map((k) => k.at);
+  const n1 = (f: 'az' | 'twist' | 'px' | 'py' | 'pz' | 'lean' | 'bend' | 'hunch' | 'hold'): number => along1(at, keys.map((k) => k[f]), t);
+  const v3 = (f: 'eye' | 'pt' | 'out' | 'lh' | 'le' | 're'): V3 => [0, 1, 2].map((j) => along1(at, keys.map((k) => k[f][j]), t)) as unknown as V3;
+  return { az: n1('az'), twist: n1('twist'), px: n1('px'), py: n1('py'), pz: n1('pz'), lean: n1('lean'), bend: n1('bend'), hunch: n1('hunch'), hold: n1('hold'), eye: v3('eye'), pt: norm(v3('pt')), out: norm(v3('out')), lh: v3('lh'), le: norm(v3('le')), re: norm(v3('re')) };
+}
+/** A move of the scene: a key at every frame, his looks laid over it. */
+export function acted(keys: readonly Act[], feet: P, look: (t: number) => Look, last = keys[keys.length - 1].at): Key3[] {
+  const out: Key3[] = [];
+  for (let fr = 0; fr <= Math.round(last * FPS); fr++) {
+    const t = fr / FPS;
+    const l = look(t);
+    out.push({ at: t, pose: { ...bonesOf(standAt(keys, t), feet), faceTurn: l.az, faceUp: l.up, faceTilt: l.tilt }, ease: 'lin' });
+  }
+  return out;
+}
 
 /**
  * A MOVE MADE SMOOTH: a key at every frame (thirty a second) from the first key to the last of `upTo`, every number of the pose along

@@ -1,122 +1,81 @@
-// THE HEADSMAN'S ENTRANCE, MOVE 2: HIS LIST (src/art/headsman2_scene.ts says the scene and why every pose is turned round). Nothing of
-// the game's art imports it; it is painted only by tools/godot_bake_entrance_move.ts (list `list`).
+// THE HEADSMAN'S ENTRANCE, MOVE 2: THE LIGHT AND HIS LIST (src/art/headsman2_scene.ts says the scene and how its poses are said). Nothing
+// of the game's art imports it; it is painted only by tools/godot_bake_entrance_move.ts (list `list`).
 //
-// THE REAL ACTION: a headsman done honing, then a clerk shaking open a long roll. Out of his work (the whetstone's first frame, where
-// it goes round): the axe lifted high before his face and turned, he sights down the edge (a glint runs down it); the stone into his
-// sash and the axe swung up onto his shoulder; the roll pulled from his sash and shaken down once, hard: old parchment, it unrolls
-// under its own weight, slaps the stones and bounces, its curled end rolling on along the floor before him, the hanging length
-// swaying and settling. He bends his hood to it and reads down it in jerks, line by line, down to the floor; STOPS: his hand
-// closes on the roll, a name on it alight in the enemy's gold, and he is still.
+// THE REAL ACTION: a headsman done honing, then a clerk shaking open a long roll. Out of his work (the whetstone's first frame, where it goes
+// round): the axe lifted off his shoulder and stood up beside him on its foot, he straightens to his full height and looks up along its edge
+// (a glint runs from horn to horn); the stone put away, the roll pulled from inside his coat and shaken down once, hard: old parchment, it
+// unrolls under its own weight, slaps the stones and bounces, its curled end rolling on along the floor, the hanging length swaying and
+// settling. He bows to it and reads; STOPS: his hand closes on the roll, a name on it alight in the enemy's gold, and he is still.
 //
-// Its frames (30 a second; 37 frames, 1.2 s): 0 out of the whetstone; 5 to 10 the axe up before his face, sighted down (the glint
-// running); 13 the stone to his sash, the axe on his shoulder by 15; 17 the roll out and up; 19 shaken down, 19 to 24 unrolling to
-// the floor, bouncing and swaying till 30; 22 to 31 read down; 31 STOPPED, the name alight; 31 to 36 still.
+// Its frames (30 a second; 78 frames, 2.6 s): 0 out of the whetstone; 12 the axe stood up; to 30 held to the light (the glint running 10 to
+// 30); 33 the stone away; 36 the roll out; 39 shaken down, 39 to 44 unrolling to the floor, bouncing and swaying till 50; 43 to 70 read;
+// 70 STOPPED, the name alight; to 77 still. The axe stands where he stood it all through, its broad side to the eye.
 
 import { footwork } from './bosses3';
-import { H2_GUARD, axeWay, axed, headsman2Bits } from './headsman2';
-import type { P } from './headsman2';
+import { headsman2Bits } from './headsman2';
 import { FLAME } from './mkit';
 import { hash } from './kit';
 import type { Ramp } from './kit';
 import type { Bit, Mob, MobMove } from './new_mobs3';
-import { add, heading, mul, norm, solve, sub } from './skeleton';
-import type { Motion, Posed, V3 } from './skeleton';
-import { B, FPS, LOOK_EDGE, LOOK_LIGHT, LOOK_LIST, LOOK_NAME, R, ROUND, hoodLag, leftElbow, lookAt, looking, posedAt, rightElbow, smoothed, turned, turnedV } from './headsman2_scene';
-import type { Look } from './headsman2_scene';
-import { AXE_UP, PLANTS, WHET_END, WHET_LONG, sparks, stoneBits, whetHead } from './headsman2_whet';
+import { add, mul, norm, solve, sub } from './skeleton';
+import type { Motion, V3 } from './skeleton';
+import { B, FPS, LOOK_EDGE, LOOK_LIGHT, LOOK_LIST, LOOK_NAME, R, ROUND, acted, hoodLag, lookAt, posedAt } from './headsman2_scene';
+import type { Act, Look, Stand } from './headsman2_scene';
+import { PLANTS, STAND_FEET, WHET_LONG, WHET_START, sparks, stoneBits, whetHead } from './headsman2_whet';
 
 export const LIST_NAME = 'His list';
-export const LIST_LONG = 36 / 30;
-/** The roll shaken open (s), when it is all the way out, when he stops on the name. */
-export const LIST_AT = { shake: 19 / 30, out: 24 / 30, found: 31 / 30 };
-/** The list: its width, its whole length, the roll's radius rolled up, and how far down it the name is (a share of its length). */
+const f = (n: number): number => n / 30;
+export const LIST_LONG = f(77);
+/** The axe stood up to the light, till when; the roll shaken open (s), when it is all the way out, when he stops on the name. */
+export const LIGHT_AT = { up: f(12), till: f(30) };
+export const LIST_AT = { shake: f(39), out: f(44), found: f(70) };
 /** How fast he casts the list down as he lets it go (his lengths a second). */
 export const CAST = 260;
-/** The way the list runs out along the floor from his hand (facing ahead): to his left (and a little back), onto the open stones of his yard,
- * away from its near wall (in his corner of the yard, before him and to his left is under that wall's top as the eye sees it). */
-export const LIE: V3 = norm([-0.3, 1, 0]);
+/** The way the list runs out along the floor from his hand: out before him and to his left, onto the open stones of his yard. */
+export const LIE: V3 = norm([Math.cos((-38 * Math.PI) / 180), Math.sin((-38 * Math.PI) / 180), 0]);
+/** The list: its width, its whole length, the roll's radius rolled up, and how far down it the name is (a share of its length). */
 export const ROLL = { wide: 18, long: 150, r: 4, name: 0.78 };
 
-// (said facing ahead, as every move of his is; then turned round)
-const f = (n: number): number => n / 30;
-const AHEAD = (v: V3): V3 => turnedV(v, ROUND);
-/** His sash, where the stone goes and the roll comes from (facing ahead). */
-const SASH: V3 = [10, 10, 60];
-/** Where he holds the roll's top to read it: before him and a little to his left, at his chest (the list runs out to his left). */
-const HOLD: V3 = [27, 14, 78];
-/** The axe on his shoulder as he stands in his guard. */
-// (as his stand has it: his right hand on his chest's own axes, so that the axe goes where his chest goes, not left behind as he turns)
-const GUARD: P = { rhIn: R.rhIn, rhx: R.rhx, rhy: R.rhy, rhz: R.rhz, wAz: R.wAz, wEl: R.wEl, wRoll: R.wRoll, pAz: R.pAz, pEl: R.pEl, draw: R.draw, re: R.re };
-void H2_GUARD;
-
-/** The axe on its way up from before him to his shoulder: straight up beside his right shoulder, the edge out to his right. */
-export const SWING_UP: P = { rhIn: 2, rhx: 14, rhy: -18, rhz: 82, ...axeWay(norm(heading(-150, 70)), [0.3, -1, 0]), draw: 1 };
-void AXE_UP;
-/** The axe lifted before his face to sight down its edge: his right hand at his chin, the haft nearly upright and a little forward,
- * the head over his hood's brow, the edge turned away from him. */
-export const AXE_SIGHT: P = { rhIn: 2, rhx: 26, rhy: -8, rhz: 94, ...axeWay(norm(heading(8, 80)), [1, 0, -0.2]), draw: 1 };
-const SIGHT: P = { yaw: R.yaw - 6, twist: R.twist - 4, faceTurn: R.faceTurn - 6, faceUp: R.faceUp + 14, pitch: R.pitch - 3, pz: R.pz + 1 };
-const STAND: P = { yaw: R.yaw + 6, twist: R.twist + 4, faceTurn: R.faceTurn + 8, faceUp: R.faceUp - 6, pitch: R.pitch + 1 };
-const PULL: P = { yaw: R.yaw + 10, twist: R.twist + 8, faceTurn: R.faceTurn + 14, faceUp: R.faceUp - 16, pitch: R.pitch + 4, bend: R.bend + 2, pz: R.pz - 1 };
-const SHAKE: P = { px: R.px + 1.5, yaw: R.yaw + 4, twist: R.twist + 2, faceTurn: R.faceTurn + 10, faceUp: R.faceUp - 24, pitch: R.pitch + 8, bend: R.bend + 5, pz: R.pz - 3 };
-/** Reading: his hood bent to the line he is on, `k` of the way down the roll (0 its top). */
-const READ = (k: number): P => ({ px: R.px + 1, yaw: R.yaw - 8, twist: R.twist - 6, faceTurn: R.faceTurn - 12, faceUp: R.faceUp - 18 - 22 * k, pitch: R.pitch + 6 + 8 * k, bend: R.bend + 4 + 8 * k, pz: R.pz - 2 - 2 * k });
-
-/** A key: his body, the axe (in his guard but at first), his left hand at `h` (facing ahead), elbows; turned round. */
-const at = (h: V3, body: P, axe: P = GUARD, wantL: V3 = [0.1, 0.7, -0.6]): P => onFloor(turned(leftElbow({ ...body, ...axe, lhIn: 2, lhx: h[0], lhy: h[1], lhz: h[2] }, wantL)));
-/** A pose with his right hand said as a point on the floor's axes, where it is (his guard holds it on his chest: the same place). */
-function onFloor(p: P): P {
-  if (p.rhIn === 2) return p;
-  const s = solve(B, { ...R, ...p } as Posed);
-  return { ...p, rhIn: 2, rhx: s.handR[0], rhy: s.handR[1], rhz: s.handR[2] };
-}
-void rightElbow;
-/** The whetstone's last pose said facing ahead again (its keys are turned round). */
-const fromWhet = (): P => WHET_END;
-
-/** The list's keys, the axe swung up by way of `swing` (tools/whet_grip_probe.ts `--list` searched for it). */
-export function listMotion(swing: P): Motion {
-  return smoothed(axed(
-  {
-    keys: [
-      { at: 0, pose: fromWhet() },
-      // (the axe up before his face and turned to the light, his hood tipped to sight down the edge: the stone hand out of the way)
-      { at: f(5), pose: at([6, 24, 66], SIGHT, AXE_SIGHT, [0.1, 0.8, -0.5]), ease: 'out' },
-      { at: f(10), pose: at([6, 25, 64], { ...SIGHT, faceUp: (SIGHT.faceUp as number) - 4 }, AXE_SIGHT, [0.1, 0.8, -0.5]), ease: 'io' },
-      { at: f(13), pose: at(add(SASH, [6, 4, 8]), STAND, swing), ease: 'in' },
-      { at: f(15), pose: at(SASH, STAND), ease: 'out' },
-      { at: f(17), pose: at(add(HOLD, [-9, 0, 6]), PULL), ease: 'io' },
-      // (shaken open: flung on and down, slowing at the bottom, and drawn back up as it runs out)
-      { at: f(19), pose: at(add(HOLD, [-1, 0, 0]), SHAKE), ease: 'out' },
-      { at: f(22), pose: at(HOLD, READ(0)), ease: 'io' },
-      { at: f(24), pose: at(HOLD, READ(0.15)), ease: 'io' },
-      // (read down in jerks: a line, held, the next; down to the floor)
-      { at: f(26), pose: at(HOLD, READ(0.4)), ease: 'out' },
-      { at: f(27), pose: at(HOLD, READ(0.42)), ease: 'hold' },
-      { at: f(29), pose: at(HOLD, READ(0.62)), ease: 'out' },
-      { at: f(30), pose: at(HOLD, READ(0.64)), ease: 'hold' },
-      // (STOPPED on the name: the hand closes and jerks the roll taut; the body still)
-      { at: f(31), pose: at(add(HOLD, [0, 0, 2]), READ(0.8)), ease: 'out' },
-      { at: LIST_LONG, pose: at(add(HOLD, [0, 0, 2]), { ...READ(0.8), faceUp: (READ(0.8).faceUp as number) - 2 }), ease: 'hold' },
-    ],
-  },
-  R,
-  ));
-}
+/** THE AXE STOOD UP BESIDE HIM: on its foot at his right, its head over his shoulder's height, its broad side to the eye, its edge toward him. */
+export const STOOD: Pick<Stand, 'eye' | 'pt' | 'out' | 'hold'> = { eye: [-52, -26, 109], pt: [-0.1, 0, 1], out: [1, 0, 0.1], hold: 68 };
+const TALL: Omit<Stand, 'lh' | 'eye' | 'pt' | 'out' | 'hold'> = { az: ROUND, twist: 0, px: 0, py: 0, pz: -2, lean: 1, bend: 0, hunch: 4, le: [0.8, 0.2, -0.6], re: [-0.8, 0.3, -0.5] };
+/** Bowed to the list, `k` of the way to where he stops. */
+const READ = (k: number): typeof TALL => ({ ...TALL, twist: 10, pz: -4 - k, lean: 9 + 3 * k, bend: 11 + 4 * k, hunch: 16 + 4 * k });
+/** Inside his coat, at his left breast, where the stone goes and the roll comes from. */
+const COAT_IN: V3 = [12, -20, 74];
+/** Where he holds the roll's top to read it: before him, at his chest. */
+const HOLD: V3 = [21, -33, 80];
+const key = (n: number, body: typeof TALL, lh: V3, axe: typeof STOOD = STOOD): Act => ({ ...body, ...axe, at: f(n), lh });
+const KEYS: Act[] = [
+  { ...WHET_START, at: 0 },
+  // (the axe off his shoulder and up, its foot swung down past his right side; he straightens)
+  { ...WHET_START, ...TALL, twist: -10, lean: 7, bend: 5, hunch: 10, at: f(4), lh: [22, -28, 92], eye: [4, -50, 93], pt: [0.72, -0.2, 0.35], out: [0.3, 0.75, 0.6], hold: 72 },
+  { ...WHET_START, ...TALL, twist: -4, lean: 3, bend: 2, hunch: 6, at: f(8), lh: [20, -26, 84], eye: [-31, -42, 112], pt: [0.2, -0.1, 0.95], out: [0.95, 0.2, -0.05], hold: 69 },
+  key(12, TALL, [18, -24, 78]),
+  key(30, { ...TALL, pz: -1.5 }, [18, -24, 77]),
+  key(33, { ...TALL, twist: 4, lean: 3, bend: 4, hunch: 8 }, COAT_IN),
+  key(36, { ...TALL, twist: 2, lean: 3, bend: 5, hunch: 9 }, add(HOLD, [-2, 2, 10])),
+  // (shaken open: flung on and down, slowing at the bottom, and drawn back up as it runs out)
+  key(39, { ...READ(0), pz: -6, lean: 10 }, add(HOLD, [3, -4, -7])),
+  key(43, READ(0), HOLD),
+  key(66, READ(0.9), HOLD),
+  // (STOPPED on the name: the hand closes and jerks the roll taut; the body still)
+  key(70, READ(1), add(HOLD, [0, 0, 1.5])),
+  key(77, READ(1), add(HOLD, [0, 0, 1.5])),
+];
 /** WHERE HE LOOKS: up off the edge to the axe in the light, held; down onto the list as it drops open; one slow sinking as he reads; dead still on the name. */
 const listLook = (t: number): Look =>
   lookAt([
-    { look: LOOK_LIGHT, from: 0, to: f(5) },
-    { look: LOOK_LIST, from: f(17), to: f(23) },
-    { look: LOOK_NAME, from: f(23), to: LIST_AT.found, ease: (k) => k * (2 - k) },
+    { look: LOOK_LIGHT, from: f(1), to: f(10), lean: (k) => k ** 2.5 },
+    { look: LOOK_LIST, from: f(35), to: f(42), lean: (k) => k * (2 - k) },
+    { look: LOOK_NAME, from: f(42), to: LIST_AT.found, ease: (k) => k * (2 - k) },
   ], LOOK_EDGE, t);
-export const LIST_MOTION: Motion = looking(listMotion(SWING_UP), listLook);
+export const LIST_MOTION: Motion = { keys: acted(KEYS, STAND_FEET, listLook) };
+/** How he stands at the end of it, the name found: where the turn begins. */
+export const LIST_STAND: Act = KEYS[KEYS.length - 1];
+export const LIST_FEET = footwork(B, { L: { start: PLANTS.L, moves: [] }, R: { start: PLANTS.R, moves: [] } });
 /** Where his head is at `t` of it (before it, at the end of his honing's round). */
 export const listHead = (t: number): V3 => (t < 0 ? whetHead(t) : solve(B, posedAt(LIST_MOTION.keys, LIST_FEET, t)).head);
-void smoothed;
-/** The pose it ends in (turned round, as the keys are): where the turn begins. */
-export const LIST_END: P = LIST_MOTION.keys[LIST_MOTION.keys.length - 1].pose as P;
-export const LIST_FEET = footwork(B, { L: { start: PLANTS.L, moves: [] }, R: { start: PLANTS.R, moves: [] } });
 
 // --- THE LIST ITSELF ---
 
@@ -185,8 +144,8 @@ function names(from: number, dir: number, lit: number) {
  * face toward him (so its names are up where it lies). Where the name is, a glow when it is alight.
  */
 export function listBits(put: (part: string, piece: string, shape: Bit['shape']) => void, hand: V3, k: number, lit: number, drop = -1, since = -1): void {
-  const along = AHEAD(LIE);
-  const across = AHEAD(norm([-LIE[1], LIE[0], 0]));
+  const along = LIE;
+  const across = norm([-LIE[1], LIE[0], 0]);
   // (cast down: its top thrown at the floor, `CAST` a second, and falling on under its weight, till it lies)
   const top: V3 = [hand[0] + along[0] * 2.5, hand[1] + along[1] * 2.5, Math.max(0.9, hand[2] - 1 - (drop > 0 ? CAST * drop + 300 * drop * drop : 0))];
   const out = ROLL.long * k;
@@ -239,18 +198,18 @@ export function handAt(t: number): V3 {
   return solve(B, posedAt(LIST_MOTION.keys, LIST_FEET, t)).handL;
 }
 
-/** HIS BITS IN HIS LIST: his own; the stone till it is in his sash; the list from the moment it is out of it; the whetstone's last sparks falling. */
+/** HIS BITS IN HIS LIST: his own; the stone till it is in his coat; the list from the moment it is out of it; the whetstone's last sparks falling. */
 export function listBits2(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
-  const bits = headsman2Bits(st, m, hoodLag(m.s.head, listHead(m.t - 1 / FPS)));
+  const bits = headsman2Bits(st, m, { hoodLag: hoodLag(m.s.head, listHead(m.t - 1 / FPS)), lit: true });
   const put = (part: string, piece: string, shape: Bit['shape']): void => {
     bits.push({ part, piece, shape });
   };
-  if (m.t < f(14)) stoneBits(put, m.s.handL);
-  if (m.t >= f(16)) listBits(put, m.s.handL, outAt(m.t), alightAt(m.t), -1, m.t >= LIST_AT.out ? m.t - LIST_AT.out : -1);
+  if (m.t < f(31)) stoneBits(put, m.s.handL);
+  if (m.t >= f(33)) listBits(put, m.s.handL, outAt(m.t), alightAt(m.t), -1, m.t >= LIST_AT.out ? m.t - LIST_AT.out : -1);
   if (!m.bare) sparks(WHET_LONG + m.t, put);
   return bits;
 }
 
-/** The glint running down the edge as he sights along it. */
-const sightGlint = (t: number): number => (t < f(5) ? Math.max(0, (t - f(3)) / f(2)) : t < f(10) ? 1 : Math.max(0, 1 - (t - f(10)) / f(3)));
+/** The glint running along the edge as he looks up it. */
+const sightGlint = (t: number): number => (t < f(10) ? 0 : t < f(15) ? (t - f(10)) / f(5) : t < f(26) ? 1 : Math.max(0, 1 - (t - f(26)) / f(4)));
 export const LIST_MOVE: MobMove = { name: LIST_NAME, motion: LIST_MOTION, rest: R, feet: LIST_FEET, glint: sightGlint };
