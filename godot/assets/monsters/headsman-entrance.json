@@ -1,0 +1,20 @@
+{
+ "props": {
+  "listLying": {
+   "file": "headsman-listLying.png",
+   "w": 85,
+   "h": 28,
+   "ax": 7,
+   "ay": -5,
+   "density": 2,
+   "lights": [],
+   "aura": {
+    "x": 6,
+    "y": -33,
+    "r": 42,
+    "color": "#ff3a78",
+    "a": 0.15
+   }
+  }
+ }
+}

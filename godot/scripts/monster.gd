@@ -483,6 +483,14 @@ var cw_lost_t := 0.0
 var held_in := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
+## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
+## "", none, as before)
+var loop_list := ""
+## (BOSS INTROS, boss_cine.gd `line_beside`: how far from his middle a line beside his head begins, game pixels, while his entrance
+## holds the screen; SAY_BESIDE, as before, else)
+var say_beside := 44.0
+## (BOSS INTROS: where his line said in his entrance stands, kept for as long as it is up: {frame: _said_frame, at})
+var _say_kept := {}
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: "loose" or "held" for a half-cut golem (held: stuck in the wall, no pace, till torn free),
 ## "foreman" for the foreman, "bed" for the rubblings at the cutting bed's foot: act1/quarry_carvers.gd; "" elsewhere)
 var carvers := ""
@@ -2401,6 +2409,9 @@ const SAY_LIFT := 84.0
 ## while his opening's black bars are on (act1/unfinished_cine.gd, till they begin to go as the fight begins), where they hung in
 ## the air over his old place in the wall while he tore out of it; nor while a line of his stands in their place; off, as before)
 func _badges_hidden() -> bool:
+	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
+	if boss and _in_entrance():
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2439,24 +2450,52 @@ func _say_place() -> Dictionary:
 	var k := xf.get_scale().y
 	var edge := SLIP_EDGE * k
 	# (the slip and all it may cover: from 7 px over its letters' top, rising 4, to 14 px under it, its tail's tip 13)
+	# (BOSS INTROS: in a boss's entrance the black bars take the screen's top and foot (boss_cine.gd): his line kept clear of both)
+	var bar := 0.0
+	if _in_entrance():
+		var C = load("res://scripts/boss_cine.gd")._on
+		if not C._rects.is_empty() and (C._rects[0] as ColorRect).visible:
+			bar = (C._rects[0] as ColorRect).size.y
 	var fits := func(x: float, y: float) -> bool:
 		var r: Rect2 = xf * Rect2(x - w / 2.0, y - 7.0, w, 21.0)
-		return r.position.y >= view.position.y + maxf(edge, SAY_TOP_BAND) and r.end.y <= view.end.y - edge \
+		return r.position.y >= view.position.y + (bar + edge if bar > 0.0 else maxf(edge, SAY_TOP_BAND)) and r.end.y <= view.end.y - edge - bar \
 			and r.position.x >= view.position.x + edge and r.end.x <= view.end.x - edge
 	var over := -(head + 4.0 + 13.0)
-	if fits.call(0.0, over):
+	# (BOSS INTROS: a line said in his entrance stands where it began for as long as it is up; beside his head on the side he faces
+	# first, between him and the hero, then over it)
+	var cine := _in_entrance()
+	if cine and _say_kept.get("frame", -1) == _said_frame:
+		return _say_kept["at"]
+	if not cine and fits.call(0.0, over):
 		return {"x": 0.0, "y": over, "tail": true}
 	# (beside his head: the slip's middle at his head's top; where the screen's top or its band of writing cuts that off, as near it
 	# as fits, down his side as far as the middle of him)
 	var right: bool = (xf * Vector2.ZERO).x < view.get_center().x
+	# (in his entrance: the side he faces, toward the hero)
+	if cine and mgr != null and mgr.hero != null:
+		right = (mgr.hero.position.x >= position.x)
 	var side_y := -head - 4.0
 	while side_y <= -head / 2.0:
 		for s in ([1.0, -1.0] if right else [-1.0, 1.0]):
-			var x: float = float(s) * (SAY_BESIDE + w / 2.0)
+			var x: float = float(s) * (say_beside + w / 2.0)
 			if fits.call(x, side_y):
+				if cine:
+					_say_kept = {"frame": _said_frame, "at": {"x": x, "y": side_y, "tail": false}}
 				return {"x": x, "y": side_y, "tail": false}
 		side_y += 2.0
+	if cine and fits.call(0.0, over):
+		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": over, "tail": true}}
+		return _say_kept["at"]
+	if cine:
+		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false}}
 	return {"x": 0.0, "y": 6.0, "tail": false}
+
+
+## (BOSS INTROS: his entrance has its bars on (boss_cine.gd: from his fight's beginning till its framing is gone; not while he only
+## waits at his work before it))
+func _in_entrance() -> bool:
+	var c = load("res://scripts/boss_cine.gd")._on
+	return c != null and is_instance_valid(c) and c.m == self and not c.waiting
 
 
 ## (his opening holds the screen: act1/unfinished_cine.gd, till its bars begin to go)
@@ -2469,6 +2508,9 @@ func _in_opening() -> bool:
 func _say_over_node() -> void:
 	if _say_node == null:
 		_say_node = Node2D.new()
+		# (BOSS INTROS: a line said in his entrance drawn over the place's scenery, its walls and its gate, and over its dark; any other
+		# as before: say() sets it as each line is said)
+		_say_node.z_index = 52 if _in_entrance() else 0
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
 				return
@@ -2540,8 +2582,17 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	# (THE UNFINISHED'S LINE MENDED, act1/unfinished.gd UNF_INTRO_MENDS: every line of his, in his opening, the retry's short opening
 	# and the fight, drawn over his figure (say_over), clear of his body and the words he carries (_say_place); off, as before)
 	_say_clear = kind == "unfinished" and boss and load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS
+	# (BOSS INTROS: every line a boss says in his entrance (boss_cine.gd) stands as the Unfinished's does: over his head in his badges'
+	# place, else beside his head, else under his feet (_say_place), drawn over the scenery; a line of his after it, as before)
+	var in_cine := boss and kind != "unfinished" and _in_entrance()
+	if in_cine:
+		_say_clear = true
 	if _say_clear:
 		say_over = true
+	elif boss and kind != "unfinished":
+		say_over = false
+	if _say_node != null:
+		_say_node.z_index = 52 if in_cine else 0
 	_said_frame = Engine.get_process_frames()
 	_slip_up = 0.0
 	_said = text
@@ -2722,7 +2773,7 @@ func _show() -> void:
 		return
 	var i := int(_anim_t * art.fps(list))
 	# (standing, walking and running go round; a blow, a fall, a call play once and hold their last frame)
-	i = i % n if list in ["idle", "walk", "charge", "standBare", "walkBare"] else mini(i, n - 1)
+	i = i % n if list in ["idle", "walk", "charge", "standBare", "walkBare"] or (list == loop_list and loop_list != "") else mini(i, n - 1)
 	if held:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
