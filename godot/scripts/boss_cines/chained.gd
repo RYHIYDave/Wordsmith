@@ -56,7 +56,7 @@ const ENTRANCE := {
 		{"t": CRASH - 0.14, "do": "sound", "name": "slam", "db": -7.0},
 		{"t": CRASH, "do": "sound", "name": "slam", "db": 3.0},
 		{"t": CRASH, "do": "sound", "name": "explode", "db": 1.0},
-		{"t": CRASH, "do": "kick", "n": 6.5},
+		{"t": CRASH, "do": "kick", "n": 6.0},
 		{"t": CRASH, "do": "hold", "secs": 0.09},
 		{"t": CRASH, "do": "own", "fn": "floor_dust"},
 		## (the great pose: his roar, over the crash; the last of the stones off his shoulders as he lets it down)
@@ -357,8 +357,8 @@ const FOOT := 23.0 / 39.19
 ## chains. In the hall whose gate is in the nearer wall (_N): between its great fire grate and the small ones,
 ## none of them under him.)
 const FAR := [9.6, 9.3, 9.0, 8.7, 8.4, 8.1]
-const OFF_N := [21.0, 24.0, 18.0, 30.0]
-const FAR_N := [9.6, 9.4, 9.8, 9.0]
+const OFF_N := [23.0, 21.0, 24.0, 18.0, 30.0]
+const FAR_N := [9.8, 9.6, 9.4, 9.0]
 const OFF := [36.0, 40.0, 30.0, 24.0, 10.0]
 const OFF_L := [45.0, 42.0, 48.0, 36.0, 30.0]
 
