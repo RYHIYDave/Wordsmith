@@ -70,17 +70,17 @@ the film and said yes.
     already drops entries other bake tools added (the `unfinished2` entry, 53 lines): it was so before this work. Do not run it
     and commit its `lists.json` without looking at the diff.**
 - **HIS ORDINARY BAKE WIPES THE ENTRANCE'S FRAMES. Put them back after it, every time.** `node tools/godot_bake_figures.mjs
-  headsman` writes `headsman.json` again from his fight's moves alone: no `entrance`, so `whet`, `list` and `turn` are gone from it
+  headsman` writes `headsman.json` again from his fight's moves alone: no `entrance`, so `whet`, `light` and `turn` are gone from it
   (and `tools/godot_monster_lists.ts` then drops them from `lists.json`, since it keeps an entrance's lists only when the json has
   `entrance`). The entrance's own sheets (`headsman-whet.png` and the rest) stay on disk but nothing names them. Nothing errors: the
   entrance's `clip` beats simply play nothing (`monster.gd` `_set_list` asks `art.has`). After ANY bake of his, run, in this order:
   ```
   node tools/godot_bake_figures.mjs headsman            # (his ordinary bake, if it was wanted)
-  npx tsx tools/godot_bake_entrance_move.ts headsman whet,list,turn side    # puts the entrance back (about 2.5 s)
+  npx tsx tools/godot_bake_entrance_move.ts headsman whet,light,turn side   # puts the entrance back (all three: what is not named is taken out)
   godot --headless --path godot --import                # the new sheets taken in
   ```
-  and check: `headsman.json` has an `entrance` key naming `whet`, `list`, `turn` and `props`, and `lists.json`'s `headsman` ends
-  with `whet`, `list`, `turn`. The side is `side` since round three (it was `back` before).
+  and check: `headsman.json` has an `entrance` key naming `whet`, `light`, `turn` and `props`, and `lists.json`'s `headsman` ends
+  with `whet`, `light`, `turn`. The side is `side` since round three (it was `back` before).
 - **Godot must import a new sheet**: `godot --headless --path godot --import`. On a fresh checkout this imports the whole project
   (over 10,000 files) and is the slowest step by far (see the timings in the report, the last commit); once imported, a new sheet
   alone takes seconds. Commit the sheet's `.png.import` beside it, as his other sheets have.
@@ -130,7 +130,8 @@ Files in `godot/assets/sound/` as `<name>_1.mp3`, `_2.mp3` (played by name: `sfx
 plays `boss_roar`, `swing`, `slam`, `hit`, `explode`. Steel and scraping: `atkSteel` (the knights' and footmen's blows; the
 whetstone's scrape in the proof), `anvil`. The yard's: `f2_bell`, `bell_ring`, `f2_gibbet`, `f2_ravens`, `gate_fall`,
 `portcullis`, `fire`. His three spoken lines are `godot/assets/voices/headsman_<line>_<take>.ogg` (doors.gd `LINES`: "Kneel.",
-"The block is waiting.", "Your name is on my list."). Another boss's own sounds (`scraper_claw`, `colossus_tentacle_scrape`) are
+"The block is waiting.", "Your name is on my list."), said on a retry; his entrance's own is "Sharp enough to take your head."
+(`voices/real/headsman_m3_1.ogg`, `boss_cines/headsman.gd` LINE). Another boss's own sounds (`scraper_claw`, `colossus_tentacle_scrape`) are
 his, not the Headsman's.
 
 ## 6. What the art rules demand of a new move before the owner sees it
@@ -190,9 +191,9 @@ on the edge after the stone had left it (a key between frames). All five were fo
 What was made, so that the next helper starts from it:
 
 - **One move to a file, one frame for all of them.** `src/art/headsman2_scene.ts` (what the moves share), `headsman2_whet.ts`
-  (1.0 s), `headsman2_list.ts` (1.0 s), `headsman2_turn.ts` (0.4 s), `headsman2_entrance.ts` (his Mob with them beside his own). The
+  (1.9 s a round), `headsman2_light.ts` (0.9 s), `headsman2_turn.ts` (2.5 s, his line in it), `headsman2_entrance.ts` (his Mob with them beside his own). The
   tool now bakes several lists and an entrance's props in one run: `npx tsx tools/godot_bake_entrance_move.ts headsman
-  whet,list,turn back` (2.5 s; run again, the same bytes; it takes out everything an entrance laid before). His file plays each list
+  whet,light,turn side` (run again, the same bytes; it takes out everything an entrance laid before). His file plays each list
   in its own `clip` beat (`godot/scripts/boss_cines/headsman.gd`).
 - **Every pose said facing the hero, his body turned round at his work** (`turned`): so the game's facing never changes in the scene,
   and the last frame of the last new move IS the first frame the fight's move is played from (here his vault at 0.24 s, its crouch).
@@ -203,7 +204,7 @@ What was made, so that the next helper starts from it:
   camera on a stage can be read from it: `stage(...).seen(v)` of ways round him (the widest across the screen is the way a flat
   thing must run to face the camera square).
 - **Measure, then pose.** `tools/whet_grip_probe.ts` (grips by arithmetic: haft clear of the legs, both hands in reach) and a grid
-  search scored by `checkBoss` itself (the list's swing up: 135 grips tried in a minute, the clear ones taken).
+  search scored by `checkBoss` itself (135 grips tried in a minute, the clear ones taken).
 - **One smooth curve through the keys** (`smoothed` in the scene file: a key every frame, Hermite through the keys, at rest at both
   ends). Eased keys start and stop at every key, and the boss checks' jerk tests (a step 2.2 times its neighbours' "leaps"; a turn of
   more than 120 degrees at speed "turns straight back") catch it. Every hand of a smoothed move said on the floor's axes (`rhIn`/`lhIn`
@@ -211,21 +212,18 @@ What was made, so that the next helper starts from it:
 - **A held thing never slides**: `draw` (where his hand is on the haft) never changes inside a move; a swing that would put the haft
   through his leg is moved, not shortened.
 - **Real props in his frames**: the stone (a rod in his fingers, on the edge AS DRAWN: the edge bows 4.5 out past the line between
-  its horns), the list (panels with a skin: names row on row, the one he stops on in the enemy's gold; pale parchment lit from
-  either side, so its back reads too). A prop that must stay after his own moves end is a picture of its own laid in the world
-  (the list on the floor: `LIST_LYING`, `headsman-listLying.png`, laid on `look.flat_layer` by an `own` beat, under every figure).
+  its horns), dropped out of his opened hand as he turns on you. A prop that must stay after his own moves end is a picture of its own
+  laid in the world (the stone on the floor: `STONE_LYING`, `headsman-stoneLying.png`, laid on `look.flat_layer` by an `own` beat, under every figure).
 
 What stopped it (read before staging any boss near a wall):
 
 - **His spot.** On floor 2's yards the Headsman waits a tile and a half inside the yard's wall nearest the camera. That wall's face
   covers him to the shoulders. Its faces can be faded round him (`stands.gd` `through`, added for this: as walls fade round the hero,
   wider and fainter, judged from his chest), and they are; but **a block of the wall's top stays drawn over his hood, his axe head
-  and his stone hand**, through the whetstone and the list. Neither the place's second window (`look.gd` `spot_window`, which opens
+  and his stone hand**, all through his work. Neither the place's second window (`look.gd` `spot_window`, which opens
   walls that stand whole) nor judging the fade from higher up him reached it, and what draws it was not found (it is not a picture
   under `look`; the walls are under `stands`). The same thing failed twice, so it is reported, not tried a third time.
-- **The list's run on the floor goes toward the camera**: from his feet it runs on through the yard's wall and lies out over the drop
-  beyond it (in the turn and as the prop). A prop must be held to his own ground: measure where the wall is before laying anything
-  long on the floor.
+- **A prop must be held to his own ground**: measure where the wall is before laying anything long on the floor.
 - **His spot changes with each laying of the floor** (`floor2v3_n1` and the others): in one run he stood at 124.5, 109.5, in another at
   117.5, 101.5. Read where he and the walls are in the game itself (an `own` beat that prints the map round him) before choosing what
   he does and where.
@@ -257,13 +255,13 @@ The second try at his scene, built on the first try's moves (round two, above). 
   from where he works: from the yard's west edge, `side` (the hero to his front's right on the screen). His entrance's pictures are
   said facing the hero (`face` beats), his body turned round (`ROUND`, here -135: his back to the gate, facing open floor; turned 180
   he would face the yard's west wall half a tile away).
-- **A loop of his work.** `whet` goes round (its last frame its first: the test proves it); the list begins from its first frame;
-  the stage begins the scene when his work comes round to that frame (`lead`, at least `min_lead`: the camera reaches him first and
+- **A loop of his work.** `whet` goes round (its last frame its first: the test proves it); the light begins at the end of the flick;
+  the stage begins the scene when his work comes round to that frame (`out`; `lead`, at least `min_lead`: the camera reaches him first and
   sees a stroke). The fight then begins that much later: the check's "began as his fight did" line counts it.
 - **Things the checks caught this time, not by eye:** a bigger body swing with the axe held at a fixed point puts his own arm through
   the blade (move the body by sinking and rising, `pz`, not by bowing into the steel); a hand stalls at the end of a stroke unless the
   stroke runs on off the tip before the flick; a bowed head turned even a little swings far (lift it before turning it); and a stage
   bug: the `move` beat changed his place without placing him on the screen, so for one frame the camera, his light and his line went
   back three tiles (mended: `m._place()`; the check's new line "he is never seen to change place" measures it).
-- **A prop on the floor must be held to open floor as the eye sees it**: the list first ran into the near wall's top, then across the
-  yard's brazier; it now runs out to his left. Look at the frame, full size, where it lies.
+- **A prop on the floor must be held to open floor as the eye sees it**, clear of the near wall's top and of the yard's
+  brazier. Look at the frame, full size, where it lies.

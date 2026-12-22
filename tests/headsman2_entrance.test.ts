@@ -1,4 +1,4 @@
-// THE HEADSMAN'S ENTRANCE SCENE (src/art/headsman2_scene.ts): his whetstone, his list, his turn on you; moves seen only in his
+// THE HEADSMAN'S ENTRANCE SCENE (src/art/headsman2_scene.ts): his whetstone, the light, his turn on you; moves seen only in his
 // entrance (docs/audit/2026-12-20/boss-intros/HOW_TO_DRAW.md). None strikes, so none has a force card (docs/art/ATTACK_STANDARD.md
 // 10); every movement rule holds. Two seconds:
 //   1. nothing of the game imports them (they reach the game only as baked pictures, behind BOSS_INTROS);
@@ -6,8 +6,8 @@
 //      feet that grip, nothing in the floor, nothing jerky;
 //   3. REAL HANDS (Movement 10): his right hand never off the haft (the axe's butt where his hand and its draw put it); neither arm
 //      stretched; in the whetstone the stone on the edge as drawn (bowed) and outside it all through each stroke, never in the steel;
-//   4. ONE MOVE INTO THE NEXT WITH NO JUMP: the whetstone goes round (its last frame its first: his work while he waits), its first
-//      frame is the list's first, the list's last the turn's first, and the
+//   4. ONE MOVE INTO THE NEXT WITH NO JUMP: the whetstone goes round (its last frame its first: his work while he waits), the
+//      light begins on the flick's last frame, picture for picture, the light's last is the turn's first, and the
 //      turn's last his vault's frame at VAULT_FROM, pose for pose;
 //   5. from the side it is baked from (`side`: the hero to his right on the screen, as he stands in the yard's south-west): nothing cyan, his pink edge, every pixel whole or empty
 //      but the edge, nothing cut off; the sparks only with the effects on (the body first, bare: ATTACK_STANDARD 3).
@@ -16,7 +16,10 @@
 //   7. THE HONING (the owner, 22 Dec 2026: "It looks like he's humping the axe", "The sharpening animation as a whole is too fast"): one
 //      slow stroke along the whole edge, hips and feet still, the haft, the hands and the stone never before the front of his hips;
 //   8. THE AXE SEEN ("Why does the turn his axe exactly at the camera to slam it down so the head is almost gone?"): from the side its broad
-//      side to the eye from the light to the bite, never turning over; the vault of his fight too, from its two sides.
+//      side to the eye from the light to the bite, never turning over; the vault of his fight too, from its two sides;
+//   9. THE STONE: out at his side, then dropped: never nearer the front of his hips than a hand's breadth, falling to the floor, still
+//      where it lies, and nothing of him or his axe coming on it;
+//   10. the stage's own times (godot/scripts/boss_cines/headsman.gd) are these moves'.
 //   run: npx tsx --test tests/headsman2_entrance.test.ts
 
 // @ts-ignore
@@ -31,9 +34,9 @@ import { checkBoss, findingsSaid, framesOf } from '../src/art/boss_checks';
 import { AXE2_HOLD, H2_BODY, H2_CANVAS, axe2Of } from '../src/art/headsman2';
 import { HEADSMAN_2, H2_SHAPE } from '../src/art/headsman2_moves';
 import { ENTRANCE_MOVES, HEADSMAN_ENTRANCE } from '../src/art/headsman2_entrance';
-import { HAND_OFF, PLANTS, STONE_R, STROKES, WHET_LONG, axeOf, edgeOf, stoneAt, stoneOn } from '../src/art/headsman2_whet';
-import { LIGHT_AT, LIST_AT } from '../src/art/headsman2_list';
-import { SAY_HOLD, VAULT_FROM } from '../src/art/headsman2_turn';
+import { FLICK, HAND_OFF, PLANTS, STONE_R, STROKES, WHET_LONG, axeOf, edgeOf, stoneAt, stoneOn } from '../src/art/headsman2_whet';
+import { LIGHT_AT, LIGHT_LONG, WHET_OUT, stoneHeld } from '../src/art/headsman2_light';
+import { LIES, SAY_HOLD, STONE_DOWN, STONE_REST, TURN_LONG, VAULT_FROM, VOICE, stoneFalling } from '../src/art/headsman2_turn';
 import { HOOD_LAG_MOST } from '../src/art/headsman2_scene';
 import { RIM_ALPHA } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
@@ -59,10 +62,10 @@ test('1. nothing of the game imports them', () => {
   const users: string[] = [];
   for (const f of fs.readdirSync('src', { recursive: true })) {
     if (!f.endsWith('.ts')) continue;
-    if (/from ['"][^'"]*headsman2_(whet|list|turn|scene|entrance)['"]/.test(fs.readFileSync(path.join('src', f), 'utf8')) && !/headsman2_(whet|list|turn|scene|entrance)\.ts$/.test(f)) users.push(f);
+    if (/from ['"][^'"]*headsman2_(whet|light|turn|scene|entrance)['"]/.test(fs.readFileSync(path.join('src', f), 'utf8')) && !/headsman2_(whet|light|turn|scene|entrance)\.ts$/.test(f)) users.push(f);
   }
   assert.equal(users.join(' '), '', 'game files that import them');
-  assert.equal(MOVES.join(','), 'whet,list,turn');
+  assert.equal(MOVES.join(','), 'whet,light,turn');
 });
 
 test('2. every boss check on each, every frame, from in front and from behind', () => {
@@ -117,8 +120,20 @@ test('4. one move into the next with no jump, the last into his vault', () => {
   };
   const last = (mv: string): number => (framesOf(MOB, mv).slice(-1)[0] as number);
   same(where(MOB, 'whet', last('whet')), where(MOB, 'whet', 0), 'the whetstone round into itself');
-  same(where(MOB, 'whet', 0), where(MOB, 'list', 0), 'whet into list');
-  same(where(MOB, 'list', last('list')), where(MOB, 'turn', 0), 'list into turn');
+  assert.equal(WHET_OUT, FLICK[1], 'the light takes over at the end of the flick');
+  same(where(MOB, 'whet', WHET_OUT), where(MOB, 'light', 0), 'the flick into the light');
+  same(where(MOB, 'light', last('light')), where(MOB, 'turn', 0), 'the light into the turn');
+  // (and over the join no joint goes farther in a frame than the flick's own hand did just before it)
+  const step = (a: Record<string, V3>, b: Record<string, V3>): number => Math.max(...Object.keys(a).map((k) => len(sub(a[k], b[k]))));
+  const was = step(where(MOB, 'whet', WHET_OUT - 1 / 30), where(MOB, 'whet', WHET_OUT));
+  const now = step(where(MOB, 'light', 0), where(MOB, 'light', 1 / 30));
+  if (now > was) faults.push(`the first frame of the light goes ${now.toFixed(1)}, the flick's last ${was.toFixed(1)}`);
+  // (and its picture is the flick's own, the sparks with it, but for a pixel or two that glimmer by each move's own clock)
+  const px = (mv: string, t: number) => paintMobOn(MOB, mv, t, sideStage(MOB, 'side')).px.d;
+  const [flick, light] = [px('whet', WHET_OUT), px('light', 0)];
+  let other = 0;
+  for (let i = 0; i < flick.length; i += 4) if ([0, 1, 2, 3].some((j) => flick[i + j] !== light[i + j])) other++;
+  if (other > 4) faults.push(`the first picture of the light is ${other} pixels off the last of the flick`);
   same(where(MOB, 'turn', last('turn')), where(HEADSMAN_2, 'vault', VAULT_FROM), 'turn into the vault');
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
 });
@@ -189,12 +204,13 @@ test('6. his head still over his work: one look for each beat, one clean move be
     for (const x of h) if (x.lean < least || x.lean > most) faults.push(`${name} @${x.t.toFixed(2)}: a lean of ${x.lean.toFixed(1)}`);
   };
   held('the edge', frames('whet', 0, WHET_LONG * 30), 19, 30);
-  held('the light', frames('list', LIGHT_AT.up * 30, LIGHT_AT.till * 30), -10, 12);
-  held('the list', frames('list', 43, 77), 24, 32, 4);
-  held('the name', frames('list', LIST_AT.found * 30, 77), 26, 32, 1.5);
+  held('the light', frames('light', LIGHT_AT.up * 30, LIGHT_AT.till * 30), -10, 12);
   held('the hero', frames('turn', 2, 2 + SAY_HOLD * 30), -6, 14, 1);
+  // (dead still through his whole line: his head itself, not only its look)
+  const at0 = skeletonAt(MOB, 'turn', 2 / 30).head;
+  for (const { t } of frames('turn', 2, 2 + SAY_HOLD * 30)) if (len(sub(skeletonAt(MOB, 'turn', t).head, at0)) > 0.01) faults.push(`turn @${t.toFixed(2)}: his head moves as he speaks`);
   for (const mv of MOVES) {
-    // (no turning back by more than 3 degrees in the whole of a move, but the one end of it where a look changes for the next)
+    // (no turning back by more than 3 degrees in the whole of a move, one look into the next)
     let ext = NaN;
     let way = 0;
     let back = 0;
@@ -211,8 +227,7 @@ test('6. his head still over his work: one look for each beat, one clean move be
         back++;
       }
     }
-    // (but once in the list: up to the light, and down again to the list)
-    if (back > (mv === 'list' ? 1 : 0)) faults.push(`${mv}: his hood turns back ${back} times`);
+    if (back > 0) faults.push(`${mv}: his hood turns back ${back} times`);
   }
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
 });
@@ -252,7 +267,7 @@ test('7. the honing: one slow stroke along the whole edge; his hips and feet sti
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
 });
 
-test('8. the axe seen from the side: its broad side to the eye from the list to the bite, turning over in no frame, its face lit', () => {
+test('8. the axe seen from the side: its broad side to the eye from the light to the bite, turning over in no frame, its face lit', () => {
   const faults: string[] = [];
   const bladeOf = (mob: typeof MOB, mv: string, t: number, side: 'side' | 'sideL'): { broad: number; out: V3; pt: V3 } => {
     const st = sideStage(mob, side);
@@ -275,8 +290,58 @@ test('8. the axe seen from the side: its broad side to the eye from the list to 
     }
   };
   look(MOB, 'whet', 0, 9, 'side', 0.8);
-  look(MOB, 'list', LIGHT_AT.up, 9, 'side', 0.8);
+  look(MOB, 'light', LIGHT_AT.up, 9, 'side', 0.8);
   look(MOB, 'turn', 0, 9, 'side', 0.6);
   for (const side of ['side', 'sideL'] as const) look(HEADSMAN_2, 'vault', VAULT_FROM, 1.7, side, 0.6);
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});
+
+test('9. the stone: out at his side, dropped, lying: never before his hips, never in the floor, nothing of him on it', () => {
+  const faults: string[] = [];
+  const HAND = 9; // (a hand's breadth, his own lengths)
+  let high = Infinity;
+  for (const mv of ['light', 'turn']) {
+    for (const t of framesOf(MOB, mv)) {
+      const s = skeletonAt(MOB, mv, t);
+      const a = axe2Of(s, posedOfMob(MOB, mv, t));
+      const stone = mv === 'light' ? stoneHeld(t, s.handL) : stoneFalling(t, s.handL);
+      const ends = [-8, -4, 0, 4, 8].map((k) => add(stone.c, mul(stone.along, k)));
+      // (how far each point of it, and his hand while it holds it, is from the front of his hips: a face as wide as they are, from their foot to his belt)
+      const front = (p: V3): number => {
+        const d = sub(p, s.pelvis);
+        const over = (v: number, half: number): number => Math.max(0, Math.abs(v) - half);
+        const fwd = dot(d, s.hips[0]);
+        return Math.hypot(over(dot(d, s.hips[1]), H2_BODY.pelvisHalf), over(d[2], HAND), fwd < H2_BODY.pelvisDeep ? H2_BODY.pelvisDeep - fwd : fwd - H2_BODY.pelvisDeep);
+      };
+      const speaking = mv === 'light' || t <= 2 / 30 + SAY_HOLD;
+      for (const p of speaking ? [...ends, s.handL] : ends) if (front(p) - STONE_R < HAND) faults.push(`${mv} @${t.toFixed(2)}: ${(front(p) - STONE_R).toFixed(1)} from the front of his hips`);
+      if (ends.some((p) => p[2] < STONE_R - 0.05)) faults.push(`${mv} @${t.toFixed(2)}: the stone in the floor`);
+      if (mv === 'turn') {
+        // (down all the way to its first knock, and never higher after it than a hand)
+        if (t <= STONE_DOWN + 1e-6 && stone.c[2] > high + 1e-6) faults.push(`turn @${t.toFixed(2)}: it rises as it falls`);
+        if (t > STONE_DOWN && stone.c[2] > HAND) faults.push(`turn @${t.toFixed(2)}: it hops ${stone.c[2].toFixed(1)} high`);
+        high = stone.c[2];
+        if (t >= STONE_REST - 1e-6) {
+          if (len(sub(stone.c, LIES.c)) > 1e-6) faults.push(`turn @${t.toFixed(2)}: it moves where it lies`);
+          for (const p of ends) for (const [n, q] of [['left toe', s.toeL], ['right toe', s.toeR], ['left heel', s.heelL], ['right heel', s.heelR], ["axe's foot", a.butt]] as const) if (len(sub(p, q)) < 6) faults.push(`turn @${t.toFixed(2)}: his ${n} on the stone`);
+        }
+      }
+    }
+  }
+  assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});
+
+test("10. the stage's times are these moves' own", () => {
+  const gd = fs.readFileSync('godot/scripts/boss_cines/headsman.gd', 'utf8');
+  // (a constant of his file: its frames, or its seconds)
+  const of = (name: string): number => {
+    const m = new RegExp(`^const ${name} := ([0-9.]+)(?: / 30\\.0)?$`, 'm').exec(gd);
+    if (!m) return NaN;
+    return m[0].endsWith('/ 30.0') ? Number(m[1]) / 30 : Number(m[1]);
+  };
+  for (const [name, is] of [['OUT', WHET_OUT], ['LIGHT', LIGHT_LONG], ['VOICE', VOICE], ['SAY_HOLD', SAY_HOLD], ['STONE_DOWN', STONE_DOWN], ['STONE_REST', STONE_REST], ['FROM', VAULT_FROM]] as const) {
+    assert.ok(Math.abs(of(name) - is) < 1e-6, `${name}: ${of(name)} in his file, ${is} as drawn`);
+  }
+  assert.ok(Math.abs(TURN_LONG - (SAY_HOLD + 12 / 30)) < 1e-6, 'the turn: his line, and twelve frames of the whip round');
+  assert.ok(SAY_HOLD >= VOICE + 0.1 - 1e-6 && SAY_HOLD < VOICE + 0.1 + 1 / 30, 'he holds for his line and a tenth of a second more');
 });

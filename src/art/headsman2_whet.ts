@@ -8,8 +8,8 @@
 // LITTLE OF HIS UPPER BACK WORK: his hips and his feet stand still, and nothing is near them (the owner of how he honed before, 22 Dec 2026:
 // "It looks like he's humping the axe", "The sharpening animation as a whole is too fast").
 //
-// IT GOES ROUND: it is his work while he waits (boss_cine.gd `wait`) and the first thing seen of him close; its last frame is its first, and
-// the list begins from it. Its frames (30 a second; 58 frames, 1.9 s, the 58th the 1st again): 0 the stone set; 0 to 33 THE STROKE, 1.1 s,
+// IT GOES ROUND: it is his work while he waits (boss_cine.gd `wait`) and the first thing seen of him close; its last frame is its first. The
+// scene goes on out of it at the end of a flick (headsman2_light.ts WHET_OUT). Its frames (30 a second; 58 frames, 1.9 s, the 58th the 1st again): 0 the stone set; 0 to 33 THE STROKE, 1.1 s,
 // a thin run of sparks growing as it goes, falling to the stones; 33 to 36 THE FLICK, the big spray thrown out on past the far horn; to 48
 // his arm swung back clear; to 57 the rest, and the stone set again.
 
@@ -23,7 +23,7 @@ import type { Ramp } from './kit';
 import type { Bit, Mob, MobMove } from './new_mobs3';
 import { add, mul, norm, solve, sub } from './skeleton';
 import type { Motion, V3 } from './skeleton';
-import { B, FPS, LOOK_EDGE, R, ROUND, acted, feetOf, hoodLag, posedAt, standAxe } from './headsman2_scene';
+import { B, FPS, LOOK_EDGE, R, ROUND, acted, feetOf, hoodLag, posedAt, standAt, standAxe } from './headsman2_scene';
 import type { Act, Stand } from './headsman2_scene';
 
 /** The move's name (its MobMove's: the painter knows it by this). */
@@ -49,7 +49,7 @@ export function edgeOf(A: Axe, k: number): V3 {
   return add(A.eye, add(mul(A.out, 1.5 + BLADE_OUT - 5 * (b / half) ** 2), mul(pt, 1.5 + b)));
 }
 
-/** HIS FEET, planted where they stand through all of his work and his list. */
+/** HIS FEET, planted where they stand through all of his work and the light. */
 export const PLANTS: Record<'L' | 'R', Plant> = { L: { at: [13, -8], turn: -70 }, R: { at: [-12, 4], turn: -125 } };
 export const WHET_FEET = footwork(B, { L: { start: PLANTS.L, moves: [] }, R: { start: PLANTS.R, moves: [] } });
 export const STAND_FEET: P = feetOf(PLANTS);
@@ -90,8 +90,8 @@ const KEYS: Act[] = [
 export const WHET_MOTION: Motion = { keys: acted(KEYS, STAND_FEET, () => LOOK_EDGE) };
 /** Where his head is at `t` of it (it goes round). */
 export const whetHead = (t: number): V3 => solve(B, posedAt(WHET_MOTION.keys, WHET_FEET, t < 0 ? t + WHET_LONG : t)).head;
-/** As he stands to it when the stone is set: where the list begins. */
-export const WHET_START: Act = KEYS[0];
+/** As he stands to it at `t` of it: at the flick's end, where the light begins. */
+export const whetStand = (t: number): Stand => standAt(KEYS, t);
 /** The axe as held at `t` of it. */
 export function axeOf(t: number): Axe {
   const q = posedAt(WHET_MOTION.keys, WHET_FEET, t);
@@ -113,13 +113,16 @@ const STONE: Ramp = ['#24223a', '#24223a', '#5e5b7c', '#9a97b8', '#9a97b8'];
 /** The stone in his left hand: along the edge in his fingers, its face toward the steel (`out`: the way the edge faces). */
 export function stoneBits(put: (part: string, piece: string, shape: Bit['shape']) => void, hand: V3, A: Axe = A0): void {
   const along = norm(sub(A.horns[0], A.horns[1]));
-  const c = add(hand, mul(A.out, -(STONE_R + 1.2)));
+  stoneRod(put, add(hand, mul(A.out, -(STONE_R + 1.2))), along);
+}
+/** The stone itself, its middle at `c`, lying `along`. */
+export function stoneRod(put: (part: string, piece: string, shape: Bit['shape']) => void, c: V3, along: V3): void {
   put('stone', 'stone', { k: 'rod', a: add(c, mul(along, 8)), b: add(c, mul(along, -8)), ra: STONE_R, rb: STONE_R, ramp: STONE });
 }
 
 /**
  * THE SPARKS, by the scene's clock (`t`: seconds since the whetstone began, on through the moves after it, so that the last of them fall
- * on into the list): a thin run of them where the stone is, growing as the stroke goes, thrown on along it and falling a long way to the
+ * on into the light): a thin run of them where the stone is, growing as the stroke goes, thrown on along it and falling a long way to the
  * stones; and off its end, with the flick, the big spray, out past the far horn.
  */
 const FROM = Array.from({ length: Math.round((FLICK[1] + 1e-9) * 60) + 1 }, (_, i) => stoneAt(Math.min(i / 60, STROKES[0][1])));

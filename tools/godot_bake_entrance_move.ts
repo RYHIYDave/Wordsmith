@@ -1,10 +1,10 @@
 // AN ENTRANCE'S OWN MOVES, BAKED FOR GODOT (boss intros: docs/audit/2026-12-20/boss-intros/HOW_TO_DRAW.md). Moves made for a boss's
-// entrance only (src/art/headsman2_scene.ts: the Headsman's whetstone, list and turn) are painted for ONE facing and laid beside his
+// entrance only (src/art/headsman2_scene.ts: the Headsman's whetstone, light and turn) are painted for ONE facing and laid beside his
 // baked pictures in godot/assets/monsters: each a sheet of its own (<figure>-<list>.png), its frames and parts added to <figure>.json
 // (marked under `entrance`), its name at the end of his lists in lists.json. Its frames are put in the front's place (side 0) and in
 // the place of the side they are painted from: every other side has none of that list, and the game shows the front's for it
 // (godot/scripts/baked_figure.gd), so whichever way he faces as it plays, this one painting is what is seen. And an entrance's PROPS,
-// pictures of their own laid in the world (the Headsman's list lying where he dropped it): <figure>-<prop>.png, their size and anchor
+// pictures of their own laid in the world (the Headsman's whetstone lying where he dropped it): <figure>-<prop>.png, their size and anchor
 // under `entrance.props`. Nothing else of his is painted again, nor changed.
 //   npx tsx tools/godot_bake_entrance_move.ts <figure> <list,list,...> <side> [folder]   bake them (what was laid before taken out first)
 //   npx tsx tools/godot_bake_entrance_move.ts <figure> <move> peek <dir> [sides...]       a strip of a move's frames from each side
@@ -18,7 +18,7 @@ import type { Mob } from '../src/art/new_mobs3';
 import { sideCanvas, sideStage } from '../src/art/mob_turned';
 import type { WuSide } from '../src/art/warrior_up';
 import { HEADSMAN_ENTRANCE, ENTRANCE_MOVES as HEADSMAN_MOVES } from '../src/art/headsman2_entrance';
-import { LIST_LYING, TURN_LONG } from '../src/art/headsman2_turn';
+import { STONE_LYING, TURN_LONG } from '../src/art/headsman2_turn';
 import { encodePng } from './png.mjs';
 
 declare const process: { argv: string[]; exit(n: number): never };
@@ -28,7 +28,7 @@ declare const process: { argv: string[]; exit(n: number): never };
 
 /** Each figure's entrance: the Mob with its moves, the lists it bakes, and its props (a Mob painting only the prop, its move, when). */
 const ENTRANCES: Record<string, { mob: Mob; lists: readonly string[]; props?: Record<string, { mob: Mob; move: string; t: number }> }> = {
-  headsman: { mob: HEADSMAN_ENTRANCE, lists: HEADSMAN_MOVES, props: { listLying: { mob: LIST_LYING, move: 'turn', t: TURN_LONG } } },
+  headsman: { mob: HEADSMAN_ENTRANCE, lists: HEADSMAN_MOVES, props: { stoneLying: { mob: STONE_LYING, move: 'turn', t: TURN_LONG } } },
 };
 const EIGHT = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 const FPS = 30;

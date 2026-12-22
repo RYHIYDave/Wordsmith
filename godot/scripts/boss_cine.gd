@@ -223,7 +223,7 @@ static func takes(boss) -> bool:
 ## his file gives (`at`(boss): {"at": the floor's point, "face": the way he faces}, worked out from his ground's own pieces; {} to
 ## wait where and as today), at his work, his list `clip` going round (monster.gd loop_list), not turned to the hero, lit by his
 ## entrance's light. As his fight begins, this same entrance goes on from there (begin): its beats wait till his work has come
-## round to its start (`lead`, less than one round of it), so that the scene goes on out of it with no jump, and the fight begins
+## round to its start (`lead`, less than one round of it, but for `min_lead`), or to `out`, so many seconds round it, so that the scene goes on out of it with no jump, and the fight begins
 ## that much later. With the switch off, or a kind whose file has no `wait`, none of this is made: he waits as he does today.
 var waiting := false
 var lead := 0.0
@@ -293,7 +293,7 @@ static func wait(boss, h, mn) -> void:
 
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
 static func begin(boss, h, mn) -> float:
-	# (at his work already (wait): the same entrance goes on, from when his work comes round to its start)
+	# (at his work already (wait): the same entrance goes on, from when his work comes round to its start, or to its `out`)
 	if _on != null and is_instance_valid(_on) and _on.m == boss and _on.waiting:
 		var w = _on
 		w.waiting = false
@@ -301,9 +301,11 @@ static func begin(boss, h, mn) -> float:
 		w.main = mn
 		w._ready()
 		var L: float = boss.art.length(str(w.spec["wait"]["clip"]))
+		# (`out`: how far round his work, seconds, the scene takes over; without it, at the round's end)
+		var out_at: float = float(w.spec["wait"].get("out", L))
 		w.lead = 0.0
 		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0:
-			w.lead = L - fmod(float(boss._anim_t), L)
+			w.lead = fposmod(out_at - fmod(float(boss._anim_t), L), L)
 			if w.lead >= L - 0.001:
 				w.lead = 0.0
 			# (`min_lead`: at least so much of his work seen once the camera has come to him: one more round of it if this one is

@@ -33,7 +33,7 @@ is gone: on the stage a mark is handed over with `c.hand(...)` (below).
    (`docs/art/RULEBOOK.md`) and, for anything with a blow in it, `docs/art/ATTACK_STANDARD.md` say. Pictures first: nothing of it goes
    live before his yes to its film. **How a move made for an entrance alone is painted, baked and played: `HOW_TO_DRAW.md` (this
    folder)**, with its worked example, the Headsman's whetstone (`src/art/headsman2_whet.ts`, its test
-   `tests/headsman2_entrance.test.ts` (the whetstone, the list and the turn together), about 4 s; the bake `tools/godot_bake_entrance_move.ts`; the grip probe `tools/whet_grip_probe.ts`).
+   `tests/headsman2_entrance.test.ts` (the whetstone, the light and the turn together), about 4 s; the bake `tools/godot_bake_entrance_move.ts`; the grip probe `tools/whet_grip_probe.ts`).
    The whetstone itself is not played on the stage.
 
    **WARNING, `tools/godot_monster_lists.ts`:** run on its own, it rewrites `godot/assets/monsters/lists.json` and already DROPS
@@ -51,10 +51,10 @@ is gone: on the stage a mark is handed over with `c.hand(...)` (below).
    - **`line_at`:** `"beside"` tries his line beside him before over him (for a boss whose line would lie across his own picture).
    - **Light:** `light`, a hole cut in the dark round him, plus a pool under him in gold or pink (`pool_from`, `pool_in`).
    - **`long`:** seconds until the fight begins.
-   - **`wait`:** `{"at": fn, "clip": list, "min_lead": s}`: with the switch on, he waits from the moment his floor is laid at a place
+   - **`wait`:** `{"at": fn, "clip": list, "out": s, "min_lead": s}`: with the switch on, he waits from the moment his floor is laid at a place
      his file's static `fn(boss)` works out from his ground's own pieces (`{"at": point, "face": way}`, or `{}` to wait as today),
      his list `clip` going round; the entrance goes on from it when his fight begins (its beats wait for his work to come round to
-     its first frame, at least `min_lead` seconds). The Headsman's file is the example (`work_at`).
+     its first frame, or to `out` seconds round it, at least `min_lead` seconds). The Headsman's file is the example (`work_at`).
 
    **Do not edit any shared file** (`boss_cine.gd`, `doors.gd`, `main.gd`, the check). The game finds his file by his kind's name.
 4. **Check it** (import the project once first: `godot --headless --path godot --import`):

@@ -1,16 +1,16 @@
 {
  "props": {
-  "listLying": {
-   "file": "headsman-listLying.png",
-   "w": 79,
-   "h": 34,
-   "ax": -9,
-   "ay": -6,
+  "stoneLying": {
+   "file": "headsman-stoneLying.png",
+   "w": 14,
+   "h": 6,
+   "ax": -30,
+   "ay": -3,
    "density": 2,
    "lights": [],
    "aura": {
-    "x": -10,
-    "y": -34,
+    "x": -31,
+    "y": -31,
     "r": 42,
     "color": "#ff3a78",
     "a": 0.15

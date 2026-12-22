@@ -3,8 +3,8 @@
 // (godot/scripts/boss_cines/headsman.gd), behind BOSS_INTROS (off).
 //
 // THE SCENE, in his yard: at his work, the haft back over his shoulder (a whetstone drawn slowly out along his axe's edge, sparks: headsman2_whet.ts);
-// the axe stood up to the light; his list, shaken open to the floor, read down, a name found (headsman2_list.ts); his head snaps up and round, and he whips about
-// into the crouch his vault begins from (headsman2_turn.ts); then his vault, as the game draws it, from that crouch on.
+// the axe stood up to the light, he at his full height, his eyes along its edge (headsman2_light.ts); his head snaps round, the stone dropped, his line said;
+// and he whips about into the crouch his vault begins from (headsman2_turn.ts); then his vault, as the game draws it, from that crouch on.
 //
 // ONE FRAME FOR ALL OF IT: every pose is said in his vault's own frame, facing the hero (the game turns him to the hero as each move
 // begins: boss_cine.gd `face`), so that the last frame of the turn IS the vault's crouch, and the vault takes over with no jump. At
@@ -95,9 +95,6 @@ export interface Look { az: number; up: number; tilt: number }
 export const LOOK_EDGE: Look = { az: -40, up: -30, tilt: -23 };
 /** THE AXE HELD TO THE LIGHT: his hood come upright, his eyes up along its edge, stood beside him; not at the eye. */
 export const LOOK_LIGHT: Look = { az: -155, up: 5, tilt: 27 };
-/** THE LIST: bent over it; and sunk a little further by the time he is on the name. */
-export const LOOK_LIST: Look = { az: -66, up: -38, tilt: -13 };
-export const LOOK_NAME: Look = { az: -66, up: -40, tilt: -14 };
 /** THE HERO: straight at you over his left shoulder. */
 export const LOOK_HERO: Look = { az: -14, up: -15, tilt: -16 };
 

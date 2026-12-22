@@ -9,27 +9,32 @@
 ## sparks growing and falling a long way to the stones; a hard flick off the far horn; the arm swings back; a rest, the edge catching the
 ## light (list `whet`, going round, 1.9 s, its scrape with it). His hips and feet are still. His light is on him all through.
 ## The hero comes in, the gate drops behind him; the camera comes to him and sees one whole stroke close (`min_lead`, boss_cine.gd
-## `lead`); then, out of his work with no jump: he lifts the axe off his shoulder and stands it up before him, his eyes along its edge, a
-## glint running horn to horn; pulls his list and shakes it open: old parchment, it slaps the stones and bounces; reads down it, bowed to
-## it, and stops dead, a name on it alight in the enemy's gold (`list`). His hood snaps round to you in two frames, "Your name is on my
-## list.", stone still for the whole of it, the list alight in his hand; said, he lets it fall and whips round on his feet into the crouch
-## behind his planted axe (`turn`; the camera pulls back to take in the leap),
+## `lead`); then, straight out of the flick that ends it (`out`), with no jump: he lifts the axe off his shoulder and stands it up beside
+## him, tall, his eyes along its edge, a glint running horn to horn (`light`). His hood snaps round to you in two frames and the stone
+## drops out of his hand: a knock, a small hop, a softer knock, and it lies; "Sharp enough to take your head.", dead still for the whole
+## of it; said, he whips round on his feet into the crouch behind his planted axe (`turn`; the camera pulls back to take in the leap),
 ## which is the first frame of his vault: from there the vault; landed, the axe raised over him and HELD, a glint over it (RAISED: here
 ## only, not in his fight), and down before you as quick as ever; the fire bursts up behind the blade, which stands bitten in the floor;
-## its blast throws the hero back toward the gate (the game's own knock, no harm); then his name, his swing, the fight. The list he let
-## fall lies on the stones where it fell (its picture, `headsman-listLying.png`) through the fight, flat and harmless.
+## its blast throws the hero back toward the gate (the game's own knock, no harm); then his name, his swing, the fight. The stone he
+## dropped lies where it fell (its picture, `headsman-stoneLying.png`) through the fight, flat and harmless.
 ## Each move a list of its own, each beat its own line here: a beat moved or taken out changes no other file.
 extends RefCounted
 
-## (his moves' lengths, as baked: the list 78 frames, the turn 80 (its hold while he says his line: art/headsman2_turn.ts SAY_HOLD), at
-## 30 a second; each ends on the first frame of the next. His work, `whet` (58 frames, its last its first), goes round before the scene:
-## its time is the stage's `lead`, not counted here)
-const LIST := 77.0 / 30.0
-const TURN := 79.0 / 30.0
-## (in the turn: his hood round to you at its 2nd frame, his line said then; the whip round from its 68th, as his line is done)
+## (his moves' times, as drawn and baked (tests/headsman2_entrance.test.ts holds these to them): his work, `whet`, goes round before
+## the scene, its time the stage's `lead`, not counted here; OUT, how far round it the scene takes over: the end of the flick. The light,
+## 28 frames at 30 a second; the turn, his hold while he says his line, and the whip round. Each ends on the first frame of the next)
+const OUT := 36.0 / 30.0
+const LIGHT := 27.0 / 30.0
+## (his line's length, voiced; and how long he holds for it, a tenth of a second more, in whole frames: art/headsman2_turn.ts SAY_HOLD)
+const VOICE := 2.0
+const SAY_HOLD := 63.0 / 30.0
+const TURN := SAY_HOLD + 12.0 / 30.0
+## (in the turn: his hood round to you at its 2nd frame, his line said then; the whip round as his line is done; the stone's two knocks)
 const SAY := 2.0 / 30.0
-const WHIP := 68.0 / 30.0
-const T_TURN := LIST
+const WHIP := SAY_HOLD + 1.0 / 30.0
+const STONE_DOWN := 13.0 / 30.0
+const STONE_REST := 19.0 / 30.0
+const T_TURN := LIGHT
 const T_VAULT := T_TURN + TURN
 ## (where in his vault's pictures it takes over: the crouch his turn ends in, art/headsman2_turn.ts VAULT_FROM; the axe raised over him,
 ## its time in them, and how long it is held there; and so its slam and its end)
@@ -39,22 +44,23 @@ const RAISED := 0.25
 const T_RAISED := T_VAULT + RAISED_AT - FROM
 const SLAM := T_VAULT + 1.44 - FROM + RAISED
 const OVER := T_VAULT + 2.5 - FROM + RAISED
-## (his line, said as his hood comes round to you: one of his three, voiced)
-const LINE := "Your name is on my list."
+## (his line, said as his hood comes round to you: his entrance's own, voiced; his three in
+## doors.gd are for a retry, when no entrance plays)
+const LINE := "Sharp enough to take your head."
 ## (where he works: tiles from his scaffold's middle, along the floor's x and y; the first of these whose floor is clear and from which
 ## his vault lands on clear floor, as it lands toward the gate's inside (where the hero is when the gate drops). His vault's carry.)
 const WORK := [Vector2(-5.5, 1.2), Vector2(-5.3, 2.925)]
-## (Up the yard from the brazier by its front wall, whose light is at his feet: his list falls and runs out clear of its fire and of the
+## (Up the yard from the brazier by its front wall, whose light is at his feet: clear of its fire and of the
 ## wall. And never nearer the hero than his blow carries, headsman.gd VAULT "spot": it bites at the hero or short, never beyond. So in the
 ## laying whose gate stands two tiles nearer that corner (floor2v3_n3) he works at the second of these: the great bell stands
-## where he would come down from farther up; so there the front wall hides the list's end on the floor, his axe whole.)
+## where he would come down from farther up; his axe whole over the front wall.)
 const REACH := 6.121
 const CARRY := 3.061862178478973
 
 const ENTRANCE := {
-	## (at least so much of his work seen close once the camera has come to him: the whole of the last stroke, and its rest; the scrape
+	## (at least so much of his work seen close once the camera has come to him: the whole of the last stroke, to its flick; the scrape
 	## of it, as long as the stroke, its ring on the flick, begun with each round, heard as near as he is)
-	"wait": {"at": "work_at", "clip": "whet", "min_lead": 2.1, "sound": "headsman_hone", "db": -4.0, "near": 7.0, "far": 14.0},
+	"wait": {"at": "work_at", "clip": "whet", "out": OUT, "min_lead": 1.4, "sound": "headsman_hone", "db": -4.0, "near": 7.0, "far": 14.0},
 	"long": OVER + 1.53 + 0.37,
 	## (with none, a Swift one of him 5.3 tiles off landed his first blow 1.2 s after the player had the hero)
 	"breath": 1.4,
@@ -66,15 +72,18 @@ const ENTRANCE := {
 	## (his light: on him at his work and with him over to where he lands; a warm pool under him on open floor)
 	"light": {"r": 60.0, "a": 0.95, "up": 34.0, "pool": "#ffb45a", "pool_a": 0.4, "pool_r": 48.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
-		{"t": 0.0, "do": "clip", "clip": "list", "face": true},
+		{"t": 0.0, "do": "clip", "clip": "light", "face": true},
 		## THE CAMERA, SHOT BY SHOT. While he sights down his edge, eased to a two-shot: him on the left third, the hero whole on the
-		## right, room between them for his line (on the side he faces, close by his hood: `line_beside`); no move as he speaks.
-		{"t": 0.15, "do": "shot", "kind": "two", "zoom": "fit", "most": 1.7, "secs": 0.9},
+		## right, room between them for his line (on the side he faces, close by his hood: `line_beside`); at rest before he speaks.
+		{"t": 0.05, "do": "shot", "kind": "two", "zoom": "fit", "most": 1.7, "secs": LIGHT - 0.1},
 		{"t": T_TURN, "do": "clip", "clip": "turn"},
-		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": 2.14, "says": true},
+		{"t": T_TURN + SAY, "do": "own", "fn": "his_line", "secs": VOICE, "says": true},
+		## (the stone on the floor: a small knock, and a softer one)
+		{"t": T_TURN + STONE_DOWN, "do": "sound", "name": "step_stone", "db": -8.0},
+		{"t": T_TURN + STONE_REST, "do": "sound", "name": "step_stone", "db": -15.0},
 		## (as he whips round: the leap, at the closest zoom that holds his whole leap and the hero)
 		{"t": T_TURN + WHIP, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "list": "vault", "secs": 0.45},
-		{"t": T_VAULT, "do": "own", "fn": "lay_list"},
+		{"t": T_VAULT, "do": "own", "fn": "lay_stone"},
 		{"t": T_VAULT, "do": "clip", "clip": "vault", "from": FROM},
 		{"t": T_VAULT, "do": "sound", "name": "boss_roar", "db": -6.0},
 		## (landed, the axe up over him: held, and a glint across its edge)
@@ -102,7 +111,7 @@ const ENTRANCE := {
 	],
 }
 
-## His line, his own (doors.gd LINES has it, voiced): said as his hood comes round.
+## His line, his own (LINE, voiced): said as his hood comes round.
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b.get("secs", 2.4)))
 
@@ -145,21 +154,21 @@ static func glint(c, b) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
 	var g := Glint.new()
 	g.secs = float(b["secs"])
-	g.by = m._sprite.scale * float(data.get("props", {}).get("listLying", {}).get("density", 1))
+	g.by = m._sprite.scale * float(data.get("props", {}).get("stoneLying", {}).get("density", 1))
 	g.position = m._sprite.position
 	g.z_index = 45
 	m.add_child(g)
 
 
-## The list he let fall, laid on the stones where it fell, as his turn's last frame drew it (the vault's pictures have it not): a
+## The stone he dropped, laid on the floor where it lies, as his turn's last frame drew it (the vault's pictures have it not): a
 ## picture on the floor's own layer (look.gd flat_layer), under every figure, hung from his feet as his own pictures are.
-static func lay_list(c, _b) -> void:
+static func lay_stone(c, _b) -> void:
 	var m = c.m
 	var look = _look(c)
 	if look == null or look.flat_layer == null:
 		return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
-	var p: Dictionary = data.get("props", {}).get("listLying", {})
+	var p: Dictionary = data.get("props", {}).get("stoneLying", {})
 	if p.is_empty():
 		return
 	var d := float(p.get("density", 1))
@@ -169,7 +178,7 @@ static func lay_list(c, _b) -> void:
 	s.offset = -Vector2(float(p["ax"]), float(p["ay"])) * d
 	s.scale = m._sprite.scale
 	s.position = m.position + m._sprite.position
-	s.name = "headsman_list_lying"
+	s.name = "headsman_stone_lying"
 	look.flat_layer.add_child(s)
 
 
