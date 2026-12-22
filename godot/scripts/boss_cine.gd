@@ -6,12 +6,12 @@
 ## waiting all through it as a boss waits today (monster.gd `waits`: nothing reaches him, "Not yet", and he strikes nothing), but
 ## moving as his entrance has him (`pose`: his own drawn moves, his facing, where he ends up); his line said in his own voice as
 ## today, his name across the screen; then the fight begins as it does today, and the framing is eased back to the hero.
-## OFF until his yes to its film (PICTURES FIRST): `static var BOSS_INTROS`, `--bossintros=1` for a run (main.gd). With it off, and
+## ON since 22 Dec 2026, his yes to the Headsman's film: `static var BOSS_INTROS`, `--bossintros=0` for a run without (main.gd). With it off, and
 ## for every kind with no file of its own (below), nothing of this is made and the game is as it was. The Unfinished keeps his own opening
 ## (act1/unfinished.gd cine_intro, which doors.gd asks first).
 extends Node
 
-static var BOSS_INTROS := false
+static var BOSS_INTROS := true
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
