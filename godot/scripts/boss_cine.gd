@@ -38,7 +38,8 @@ const TOWARD := 0.9
 ##   sound  the game's sound `name` at `db`
 ##   kick   the screen kicked `n`
 ##   hold   the game held `secs` (fx.gd hold_for: the art rulebook's Movement 7)
-##   slam   the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
+##   still  the picture he is in held `secs` (the beats after it are told their times with it in)
+##   slam   (`behind`: its fire behind him, not over him) the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
 ##   name   his name across the screen, `secs` (main.gd boss_card: it comes up 1 s in, hud.gd NAME_AT), low (`at`, 0.8 of the
 ##          screen down) so that its band is clear of him
 ##   move   he is where his move has carried him: `fwd`, `left` tiles (headsman.gd SHIFT), if he may stand there
@@ -238,6 +239,10 @@ var _shot := {}
 var _last_aim := Vector2.INF
 var _last_zoom := -1.0
 var _dust_at := -1.0
+## (his picture held now (`still`): the time of his move it is held at, and till when; empty when not)
+var _still := {}
+## (the sound of his work (`wait` `sound`): how far round it he was last frame)
+var _round := INF
 ## (the hero flung off the floor now (`throw` with `up`): when, how long, how high, to where; empty when not)
 var _fling := {}
 ## (`breath` still to be given; whether the camera has the hero in the frame (1) or left out of it (0): -1, not settled)
@@ -372,7 +377,10 @@ func _beat(b: Dictionary) -> void:
 		"slam":
 			var p := _beside(float(b["fwd"]), float(b["left"]))
 			_slam_at = p
-			m.mgr.perils.vault_slam(p.x, p.y)
+			m.mgr.perils.vault_slam(p.x, p.y, bool(b.get("behind", false)))
+		"still":
+			# (the picture he is in now held `secs`, and his move gone on with from it: the beats after it are told their times with it in)
+			_still = {"at": float(m._anim_t), "to": float(b["t"]) + float(b["secs"])}
 		"throw":
 			# THE THROW MADE FOR AN ENTRANCE (`to`: a static function of his file giving where the hero is flung to; `secs`, how long the
 			# flight): the hero flung back there by the game's own knock (hero.knock: so every hero as the game knocks it, its own
@@ -442,6 +450,22 @@ func _beat(b: Dictionary) -> void:
 				own.call(str(b["fn"]), self, b)
 
 
+## HIS WORK HEARD (`wait` `sound`: one of the game's sounds, begun each time his work comes round to its start; `db`; at full within
+## `near` tiles of the hero, nothing past `far`).
+func _work_heard() -> void:
+	var W: Dictionary = spec["wait"]
+	if not W.has("sound") or str(m._list) != str(W["clip"]) or not is_instance_valid(hero):
+		return
+	var L: float = m.art.length(str(W["clip"]))
+	var at := fmod(float(m._anim_t), L) if L > 0.0 else 0.0
+	if at < _round:
+		var sfx = m.mgr.sfx
+		var v: float = sfx.by_nearness(m.world.distance_to(hero.world), float(W.get("near", 7.0)), float(W.get("far", 14.0)))
+		if v > 0.02:
+			sfx.play(str(W["sound"]), float(W.get("db", 0.0)) + linear_to_db(v))
+	_round = at
+
+
 func _face_hero() -> void:
 	var d: Vector2 = hero.world - m.world
 	if d.length() > 0.01:
@@ -466,8 +490,11 @@ func _process(dt: float) -> void:
 			queue_free()
 			return
 		_pool_at()
+		_work_heard()
 		return
 	t += dt
+	if t < 0.0:
+		_work_heard()
 	if not _out:
 		for i in (spec["beats"] as Array).size():
 			var b: Dictionary = spec["beats"][i]
@@ -475,6 +502,10 @@ func _process(dt: float) -> void:
 				_done[i] = true
 				_beat(b)
 		_fling_step(dt)
+		if not _still.is_empty() and is_instance_valid(m):
+			m._anim_t = float(_still["at"]) + maxf(0.0, t - float(_still["to"]))
+			if t >= float(_still["to"]):
+				_still = {}
 		# (the dust where the hero lands from his throw)
 		if _dust_at > 0.0 and t >= _dust_at and is_instance_valid(hero) and is_instance_valid(m) and m.mgr.fx != null:
 			_dust_at = -1.0
