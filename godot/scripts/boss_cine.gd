@@ -53,6 +53,7 @@ const TOWARD := 0.9
 ## eases to look between him and the hero, so that both are in the frame.
 ## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
 ## entrance goes on out of it (`wait`, `begin`, below).
+## NO RING (`no_ring`: true): the dotted ring of his words is not drawn under him while he waits and through his entrance (shadows.gd).
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
