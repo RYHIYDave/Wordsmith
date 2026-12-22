@@ -402,7 +402,12 @@ test('7. THE HEADSMAN’S MEND: as he was with it off; untouched moves the same;
     wasMob = headsman2Mob();
     wasArt = { front: mobSet(wasMob, 'front', wasMob.pace), back: mobSet(wasMob, 'back', wasMob.pace) };
     // (every frame of him as he was before it: tools/action_f2_hash.ts, on 3c7ec44)
-    assert.equal(hashOf(wasArt), '0793fd1d4dd562fb', 'with AXE_HELD off he is every frame as he was');
+    // (painted on the canvas he had then: widened since, 22 Dec 2026, so that his axe is whole from all eight sides, art/headsman2.ts
+    // H2_CANVAS; what is hashed holds the canvas's own size and his place on it)
+    const then = { w: 480, h: 450, ax: 200, ay: 316 };
+    const onThen: Mob = { ...wasMob, canvas: then, aura: { ...wasMob.aura, x: then.ax - 2, y: then.ay - 56 } };
+    const thenArt: ActorArt = { front: mobSet(onThen, 'front', onThen.pace), back: mobSet(onThen, 'back', onThen.pace) };
+    assert.equal(hashOf(thenArt), '0793fd1d4dd562fb', 'with AXE_HELD off he is every frame as he was');
   } finally {
     AXE_HELD.on = true;
   }
