@@ -272,9 +272,13 @@ The second try at his scene, built on the first try's moves (round two, above). 
 
 - **A figure of its own, not lists beside his fight's.** `tools/bake_chained_entrance.ts` bakes each front as `chained_entrance_<front>`; `boss_cines/chained.gd`
   puts it on him as he is hung up (`work_at`, `hang_up`) and takes it off as his fight begins. His fight's files are never opened, his ordinary bake
-  wipes nothing, and only the front his hall shows is read (about 35 MB raw). Its waiting list is named `idle`, a name his fight's figure has too, so
+  wipes nothing, and only the front his hall shows is read (about 41 MB raw). Its waiting list is named `idle`, a name his fight's figure has too, so
   that the stage's `wait` finds it.
 - **Big props are pictures of their own** (the pillars, the dust, the rubble: `pics` in the same file), each hung from its own point on the floor and played by the scene's clock.
 - **His place moves on at the end of his stride** (list `rise`, hung from there), so his light, his ring and his line are with him from then.
 - **The camera went to and fro** while the hero was half in the close frame's corner: stand him far enough off, or far enough round, that the hero is wholly in or out.
 - **Look at what burns near his place**, on the floor and behind him: fires are drawn over whoever stands there.
+- **A lean must be seen from the side.** Turned toward the eye his haul read as a squat; seen from his front as the game has it, the same lean is a slant. Turn the scene, not the pose.
+- **If his reach stops the pose, let the thing that holds him give**: his chains run out through the rings (`linkAt`), so he can lean.
+- **The hall can give him the light** (`chained.gd` `_hall`, `_light`): its floor grates sink to a third while he has the scene, its hanging chains fade where they cross him; all of it back as the fight begins.
+- **`no_ring`** in an `ENTRANCE`: the dotted ring of his words is not drawn under him (`shadows.gd`).
