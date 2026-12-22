@@ -278,7 +278,7 @@ The second try at his scene, built on the first try's moves (round two, above). 
 - **His place moves on at the end of his stride** (list `rise`, hung from there), so his light, his ring and his line are with him from then.
 - **The camera went to and fro** while the hero was half in the close frame's corner: stand him far enough off, or far enough round, that the hero is wholly in or out.
 - **Look at what burns near his place**, on the floor and behind him: fires are drawn over whoever stands there.
-- **A lean must be seen from the side.** Turned toward the eye his haul read as a squat; seen from his front as the game has it, the same lean is a slant. Turn the scene, not the pose.
-- **If his reach stops the pose, let the thing that holds him give**: his chains run out through the rings (`linkAt`), so he can lean.
+- **Seen from the front, a lean folds him up, whatever its angle.** What pulls hard and still stands tall pulls DOWN: feet wide, legs nearly straight, chest out, the fists dragged to the shoulders and the chest, the elbows wide.
+- **If his reach stops the pose, let the thing that holds him give**: his chains run out through the rings at each heave (`letOut`), and each heave shows on the stone (`leanAt`, a pillar at a time).
 - **The hall can give him the light** (`chained.gd` `_hall`, `_light`): its floor grates sink to a third while he has the scene, its hanging chains fade where they cross him; all of it back as the fight begins.
 - **`no_ring`** in an `ENTRANCE`: the dotted ring of his words is not drawn under him (`shadows.gd`).
