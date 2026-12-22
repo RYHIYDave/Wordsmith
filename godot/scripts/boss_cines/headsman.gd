@@ -1,4 +1,4 @@
-## THE HEADSMAN'S ENTRANCE (floor 2), for boss_cine.gd (BOSS INTROS, off till his yes to its film). The pattern for every boss: one
+## THE HEADSMAN'S ENTRANCE (floor 2), for boss_cine.gd (BOSS INTROS, on since 22 Dec 2026). The pattern for every boss: one
 ## file per kind, named for it, holding `ENTRANCE` (what boss_cine.gd's header says it may hold) and, if its beats need one, static
 ## functions of its own for `"do": "own"` beats.
 ## THE SCENE MADE FOR HIM (docs/audit/2026-12-20/boss-intros/HOW_TO_DRAW.md; his own moves for it: src/art/headsman2_scene.ts, baked by
