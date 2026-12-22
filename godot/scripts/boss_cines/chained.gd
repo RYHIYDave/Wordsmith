@@ -15,10 +15,11 @@ const FOOT := 23.0 / 39.19
 ## (where the hero is from where he hangs: how far, tiles, and how many degrees from the way his fight faces him, to the side away from the
 ## eye; the first with clear floor under him and both his pillars. Off that side, he stands out in the hall, clear of the torches and hanging
 ## fires of its far walls, which are drawn over whoever stands before them, and nearer the middle of the picture as the hero comes in)
-const FAR := [6.2, 6.0, 6.4, 5.8]
+const FAR := [6.8, 6.5, 6.2, 6.0, 6.4, 5.8]
 ## (in the hall seen from his other front a corner post stands behind him: further off that side, it is behind his far pillar)
 const OFF_L := [36.0, 33.0, 30.0, 27.0, 24.0, 12.0, 0.0]
-const OFF := [24.0, 27.0, 21.0, 18.0, 30.0, 12.0, 6.0, 0.0]
+## (15 first: in floor3v4 it keeps his nearer pillar off the great fire grate)
+const OFF := [15.0, 24.0, 27.0, 21.0, 18.0, 30.0, 12.0, 6.0, 0.0]
 
 
 ## The way he faces in his scene, on the floor, and which of his two fronts it is painted from: "front" (toward +x) or "frontL" (toward +y).
@@ -56,7 +57,7 @@ static func work_at(m) -> Dictionary:
 		var mid := float(d["a"]) + (d["tiles"] as Array).size() / 2.0
 		var gate := Vector2(mid, float(d["plane"])) if d["alongX"] else Vector2(float(d["plane"]), mid)
 		var hero_at := gate + (Vector2(0, inn) if d["alongX"] else Vector2(inn, 0)) * HERO_IN
-		# (a gate in the far wall along y (inn > 0, not alongX): he is up the hall's side from it, the hero down to the left; every other: to the right)
+		# (which of his two fronts the eye sees: his other one where the gate is in the far wall along y)
 		var view := "frontL" if not d["alongX"] and inn > 0.0 else "front"
 		var offs: Array = OFF if view == "front" else OFF_L
 		for k in offs.size() * FAR.size():
