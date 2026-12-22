@@ -310,6 +310,14 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		_line(false, "%s: floor %d has him" % [tag, f])
 		return {}
 	var ways := _ways_in(boss)
+	# (`--bossside=left` or `right`: in through his gate hugging that side of it, as the screen has it, not by its middle)
+	var side: String = M._arg("bossside")
+	if ways[0].has("gate") and side in ["left", "right"]:
+		var along: Vector2 = (Vector2(ways[0]["to"]) - Vector2(ways[0]["from"])).normalized().orthogonal()
+		if (Iso.to_screen(along.x, along.y).x < 0.0) != (side == "left"):
+			along = -along
+		for k in ["from", "to"]:
+			ways[0][k] = Vector2(ways[0][k]) + along * 1.1
 	var w: Dictionary = ways[0]
 	var walked := false
 	for i in ways.size():
@@ -321,6 +329,9 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		w["boss_at"] = boss.world
 		w["working"] = boss.cine != null and is_instance_valid(boss.cine) and bool(boss.cine.waiting)
 		if i == 0:
+			# (`--companion=1` with `--cls=tinkerer`: her Golem out beside her before she goes in)
+			if M._arg("companion") == "1" and h.kit != null and h.kit.has_method("_whistle"):
+				h.kit._whistle(1, h.world, 0.01, 1)
 			if film:
 				_roll()
 			await _secs(2.0)
