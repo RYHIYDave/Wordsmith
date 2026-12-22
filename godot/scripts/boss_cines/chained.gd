@@ -26,31 +26,36 @@ const ENTRANCE := {
 	"wait": {"at": "work_at", "clip": "idle", "min_lead": 0.4, "sound": "f3_chains", "db": -9.0, "near": 6.0, "far": 13.0},
 	"long": OVER + 0.1,
 	"breath": 1.4,
-	"zoom": 1.8, "toward": 1.0, "up": 112.0, "ease": 10.0,
+	## (the dotted ring of his words is not drawn under him while it plays: shadows.gd)
+	"no_ring": true,
+	"zoom": 1.7, "toward": 1.0, "up": 112.0, "ease": 10.0,
 	"line_beside": 16.0,
 	## (one stride out of it: his pictures carry him so far; his place goes on by it as his fight takes him up)
-	"follow": {"from": GO, "to": GO + 0.22, "fwd": FWD, "left": 0.0},
-	"both": {"from": GO + 0.1, "to": GO + 0.3},
+	"follow": {"from": GO - 0.04, "to": GO + 0.23, "fwd": FWD, "left": 0.0},
+	"both": {"from": GO - 0.1, "to": GO + 0.2},
 	"light": {"r": 104.0, "a": 1.0, "up": 44.0, "pool": "#ff7a4a", "pool_a": 0.22, "pool_r": 52.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
 		{"t": 0.0, "do": "own", "fn": "his_way"},
 		{"t": 0.0, "do": "clip", "clip": "scene"},
 		{"t": 0.02, "do": "sound", "name": "fire", "db": -8.0},
-		{"t": Times.FEET, "do": "sound", "name": "f3_chains", "db": -3.0},
+		{"t": Times.FEET, "do": "sound", "name": "f3_chains", "db": -13.0},
 		## (the growl under the haul: his own roar, slowed and low, rising with it)
 		{"t": Times.HAUL, "do": "own", "fn": "growl"},
-		{"t": Times.HAUL + 0.14, "do": "sound", "name": "ledge_crumble", "db": -11.0},
-		{"t": Times.HAUL + 0.14, "do": "kick", "n": 1.0},
-		{"t": Times.HAUL + 0.46, "do": "sound", "name": "ledge_crumble", "db": -7.0},
-		{"t": Times.HAUL + 0.46, "do": "kick", "n": 1.6},
-		{"t": Times.HAUL + 0.8, "do": "sound", "name": "ledge_crumble", "db": -4.0},
-		{"t": Times.HAUL + 0.8, "do": "kick", "n": 2.2},
+		## (each jerk: the chains run out through the rings; at the third they catch, and the stone goes)
+		{"t": Times.JERK_1, "do": "sound", "name": "chain_snap", "db": -19.0},
+		{"t": Times.JERK_1, "do": "kick", "n": 1.0},
+		{"t": Times.JERK_2, "do": "sound", "name": "chain_snap", "db": -17.0},
+		{"t": Times.JERK_2, "do": "kick", "n": 1.6},
+		{"t": Times.JERK_3, "do": "sound", "name": "chain_snap", "db": -15.0},
+		{"t": Times.JERK_3, "do": "kick", "n": 2.4},
+		{"t": Times.CAUGHT, "do": "sound", "name": "ledge_crumble", "db": -14.0},
+		{"t": Times.CAUGHT, "do": "kick", "n": 2.6},
 		## (a little wider just before they go: him, the hero, and the whole of the fall behind him)
-		{"t": GO - 0.3, "do": "shot", "kind": "both", "zoom": 1.5, "secs": 0.35},
-		{"t": GO, "do": "sound", "name": "chain_snap", "db": 0.0},
+		{"t": GO - 0.1, "do": "shot", "kind": "both", "zoom": 1.3, "secs": 0.3},
+		{"t": GO, "do": "sound", "name": "chain_snap", "db": -4.0},
 		{"t": CRASH - 0.14, "do": "sound", "name": "slam", "db": -7.0},
-		{"t": CRASH, "do": "sound", "name": "slam", "db": 0.0},
-		{"t": CRASH, "do": "sound", "name": "explode", "db": -3.0},
+		{"t": CRASH, "do": "sound", "name": "slam", "db": 3.0},
+		{"t": CRASH, "do": "sound", "name": "explode", "db": 1.0},
 		{"t": CRASH, "do": "kick", "n": 9.0},
 		{"t": CRASH, "do": "hold", "secs": 0.09},
 		{"t": CRASH, "do": "own", "fn": "floor_dust"},
@@ -71,7 +76,7 @@ const ENTRANCE := {
 	],
 }
 ## (how far on his fight takes him up, tiles, from where he hung: written with his pictures, `shift`; the middle of the two fronts' for the camera)
-const FWD := 2.625
+const FWD := 3.0
 
 ## (his stride's way is a little to one side or the other of his facing, by which front he is seen from: the stage told of it)
 static func his_way(c, _b) -> void:
@@ -87,7 +92,7 @@ static func his_line(c, b) -> void:
 
 static func growl(c, _b) -> void:
 	var sfx = c.m.mgr.sfx
-	sfx.play("chained_roar", -7.0)
+	sfx.play("chained_roar", -17.0)
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = 0.62
 
@@ -143,7 +148,48 @@ class Pillars extends Node:
 	var spr := {}
 	var laid := false
 	var done := false
-	var after := 0.0
+	## THE HALL GIVES HIM THE LIGHT: the fire grates of its floor sunk to a third as his cage flares, and back as his fight begins (each a dark laid
+	## over the grate itself, under every figure, and its glow taken down: [the dark, the glow, the glow's own strength]); and its hanging
+	## chains that cross him or his pillars faded out from the gate's fall till then.
+	var grates: Array = []
+	var hung: Array = []
+	var dim := 0.0
+	var gone := 0.0
+	const DIM := 0.67
+
+	func _hall() -> void:
+		var glows: Array = look.data.get("glows", [])
+		for i in mini(glows.size(), look._glow_at.size()):
+			var r := float(glows[i][3])
+			var n = look._glow_at[i]
+			# (a floor grate's glow is 60 across, the great one's 168; a wall's torch 56, a basket 29)
+			if n == null or r < 59.0:
+				continue
+			var at: Vector2 = Vector2(float(glows[i][1]), float(glows[i][2])) * 2.0
+			if at.distance_to(base) > 900.0:
+				continue
+			var half := 2.0 if r > 100.0 else 0.5
+			var p := Polygon2D.new()
+			p.polygon = PackedVector2Array([Iso.to_screen(-half, -half), Iso.to_screen(half, -half), Iso.to_screen(half, half), Iso.to_screen(-half, half)])
+			p.position = at
+			p.color = Color(0.03, 0.02, 0.05, 0.0)
+			look.flat_layer.add_child(p)
+			grates.append([p, n, n.modulate.a])
+		var over := Rect2(base + Vector2(-230, -330), Vector2(460, 420))
+		for s in look.stands.get_children():
+			if s is Sprite2D and s.region_enabled and s.region_rect.size == Vector2(32, 238) and over.intersects(Rect2(s.position + s.offset, s.region_rect.size)):
+				hung.append(s)
+
+	func _light(dt: float, on: bool, seen: bool) -> void:
+		dim = move_toward(dim, 1.0 if on else 0.0, dt / 0.3)
+		gone = move_toward(gone, 1.0 if seen else 0.0, dt / 0.35)
+		for g in grates:
+			if is_instance_valid(g[0]) and is_instance_valid(g[1]):
+				g[0].color.a = DIM * dim
+				g[1].modulate.a = float(g[2]) * (1.0 - DIM * dim)
+		for s in hung:
+			if is_instance_valid(s):
+				s.modulate.a = 1.0 - gone
 
 	func _pic(key: String, at: Vector2, before: float) -> Sprite2D:
 		var s := Sprite2D.new()
@@ -178,7 +224,6 @@ class Pillars extends Node:
 			give_back()
 		var t := 0.0
 		if done:
-			after += dt
 			t = 99.0
 		elif str(m._list) == "scene":
 			t = float(m._anim_t)
@@ -215,7 +260,8 @@ class Pillars extends Node:
 				_show(k, nm + k, mini(int((t - float(P["from"])) * float(P["fps"])) if nm != "stand" else 0, (P["frames"] as Array).size() - 1))
 		for k in ["dust", "dustNear"]:
 			_show(k, k, int(floorf((t - float(pics[k]["from"])) * float(pics[k]["fps"]))) if t >= float(pics[k]["from"]) else -1)
-		if done:
+		_light(dt, not done and t > 0.0, not done and c != null and not c.waiting)
+		if done and dim <= 0.0 and gone <= 0.0:
 			_clear()
 
 	var own_art
@@ -232,6 +278,14 @@ class Pillars extends Node:
 		m._show()
 
 	func _clear() -> void:
+		dim = 0.0
+		gone = 0.0
+		_light(0.0, false, false)
+		for g in grates:
+			if is_instance_valid(g[0]):
+				g[0].queue_free()
+		grates = []
+		hung = []
 		for k in spr:
 			if is_instance_valid(spr[k]):
 				spr[k].queue_free()
@@ -281,15 +335,16 @@ static func hang_up(m, at: Vector2, view: String) -> bool:
 	p._pic("dustNear", Vector2.ZERO, -4.0)
 	m.art = p.art
 	m.set_meta("pillars", p)
+	p._hall()
 	m.mgr.add_child(p)
 	return true
 
 
 ## (how far in from the gate's line the hero stands as it falls behind him, tiles)
 const HERO_IN := 2.4
-## (how his scene is turned more toward the eye than his facing: src/art/chained_pillars.ts SCENE_TURN, degrees; and where his pillars
+## (how his scene is turned more toward the eye than his facing, 0 not at all: src/art/chained_pillars.ts SCENE_TURN, degrees; and where his pillars
 ## stand from him, PILLAR_AT, tiles: behind him, and to each side)
-const TURN := 30.0
+const TURN := 0.0
 const BACK := 64.0 / 39.19
 const SIDE := 47.0 / 39.19
 ## (half a pillar's foot, tiles)
@@ -300,9 +355,9 @@ const FOOT := 23.0 / 39.19
 ## up, a stride nearer, no first blow of his is on the hero but his hook. Clear of the torches of the hall's far walls and of its hanging
 ## chains. In the hall whose gate is in the nearer wall (_N): between its great fire grate and the small ones,
 ## none of them under him.)
-const FAR := [9.0, 8.7, 9.3, 8.4, 8.1, 7.5]
-const OFF_N := [24.0, 30.0, 18.0, 15.0]
-const FAR_N := [9.0, 8.8, 9.2, 9.4]
+const FAR := [9.6, 9.3, 9.0, 8.7, 8.4, 8.1]
+const OFF_N := [21.0, 24.0, 18.0, 30.0]
+const FAR_N := [9.6, 9.4, 9.8, 9.0]
 const OFF := [36.0, 40.0, 30.0, 24.0, 10.0]
 const OFF_L := [45.0, 42.0, 48.0, 36.0, 30.0]
 

@@ -5,12 +5,20 @@ extends RefCounted
 const FEET := 0.65
 ## the haul begins
 const HAUL := 0.9
+## the chains run out through the rings
+const JERK_1 := 0.98
+## and again
+const JERK_2 := 1.24
+## and again
+const JERK_3 := 1.5
+## and catch: the stone begins to go
+const CAUGHT := 1.6
 ## the pillars go
 const GO := 1.9
 ## they strike
 const CRASH := 2.34
 ## both fists flung up and wide, held
-const ROAR := 2.42
+const ROAR := 2.31
 ## and let down
 const ROAR_END := 2.78
 ## his stride done: his place gone on to where he stands
