@@ -37,15 +37,18 @@ const OVER := T_VAULT + 2.5 - FROM
 const LINE := "Your name is on my list."
 ## (where he works: tiles from his scaffold's middle, along the floor's x and y; the first of these whose floor is clear and from which
 ## his vault lands on clear floor, as it lands toward the gate's inside (where the hero is when the gate drops). His vault's carry.)
-const WORK := [Vector2(-6.0, 0.5), Vector2(-5.5, 0.2), Vector2(-6.0, -0.2), Vector2(-5.0, 0.6)]
+const WORK := [Vector2(-6.0, 0.5), Vector2(-5.5, 0.2), Vector2(-6.0, -0.2), Vector2(-5.0, 0.6), Vector2(-5.6, 2.925)]
+## (and never nearer the hero than his blow carries, headsman.gd VAULT "spot": it bites at the hero or short, never beyond. So in the
+## laying whose gate stands two tiles nearer that corner (floor2v3_n3) he works at the last of these, farther along the yard's west, clear of its front wall.)
+const REACH := 6.121
 const CARRY := 3.061862178478973
 
 const ENTRANCE := {
-	## (in this laying his first blow came 0.93 s after the player had the hero again, too soon to be fair: there his opening of today)
-	"not_in": ["floor2v3_n3"],
 	## (at least so much of his work seen close once the camera has come to him: the stroke he is on, and another if it is nearly done)
 	"wait": {"at": "work_at", "clip": "whet", "min_lead": 0.35},
 	"long": OVER + 1.53 + 0.37,
+	## (with none, a Swift one of him 5.3 tiles off landed his first blow 1.2 s after the player had the hero)
+	"breath": 1.4,
 	"zoom": 2.0, "toward": 0.97, "up": 34.0, "ease": 10.0,
 	## (his line, beside his head, begins this far from his middle, game pixels: close by his hood)
 	"line_beside": 14.0,
@@ -147,7 +150,7 @@ static func work_at(m) -> Dictionary:
 	for off in WORK:
 		var at: Vector2 = sc + off
 		var land: Vector2 = at + (hero_at - at).normalized() * CARRY
-		if m.mgr.map.walkable(floori(at.x), floori(at.y)) and m.mgr.clear(at.x, at.y, rr) \
+		if at.distance_to(hero_at) >= REACH and m.mgr.map.walkable(floori(at.x), floori(at.y)) and m.mgr.clear(at.x, at.y, rr) \
 				and m.mgr.map.walkable(floori(land.x), floori(land.y)) and m.mgr.clear(land.x, land.y, rr):
 			return {"at": at, "face": (gate + Vector2(0, 1.5) - at).normalized()}
 	return {}

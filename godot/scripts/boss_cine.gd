@@ -240,6 +240,9 @@ var _last_zoom := -1.0
 var _dust_at := -1.0
 ## (the hero flung off the floor now (`throw` with `up`): when, how long, how high, to where; empty when not)
 var _fling := {}
+## (`breath` still to be given; whether the camera has the hero in the frame (1) or left out of it (0): -1, not settled)
+var _breath_due := false
+var _hero_in := -1
 ## (his list as it was when the camera was last set: SAFE FRAMING, the frame a beat changes it)
 var _prev_list := ""
 var _list_changed := false
@@ -417,6 +420,16 @@ func _beat(b: Dictionary) -> void:
 					main._hud.card["at"] = float(b.get("at", 0.8))
 		"move":
 			var to := _beside(float(b["fwd"]), float(b["left"]))
+			# (where his move leaves him brushing a thing by a little, the hero having come in at one side of the gate: the nearest
+			# clear place, at most 0.6 of a tile off, so that he is never put back where he sprang from)
+			var by := 0.0
+			var want := to
+			while by < 0.6 and not (m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42))):
+				by += 0.1
+				for k in 16:
+					to = want + Vector2.from_angle(TAU * k / 16.0) * by
+					if m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42)):
+						break
 			if m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42)):
 				m.world = to
 				# (placed on the screen at once, not on his own next step: the camera, his light and his line, which go by where he is
@@ -481,8 +494,15 @@ func _process(dt: float) -> void:
 			m.loop_list = ""
 		if not _out:
 			_fling_off()
+			# (`breath`: his first move of the fight begun no sooner than so many seconds after his entrance: a fair start, whichever
+			# move he rolls and however near his entrance leaves him; he comes on meanwhile)
+			_breath_due = t >= long and spec.has("breath")
 			_sweep("at its end" if t >= long else ("the hero fallen" if not is_instance_valid(hero) or not hero.alive else "the boss fallen"))
 		_out = true
+	# (once he is awake: waking sets his first wait itself, monster.gd wake_up)
+	if _breath_due and is_instance_valid(m) and m.state != "sleep":
+		_breath_due = false
+		m._cd = maxf(float(m._cd), float(spec["breath"]))
 	var want := 0.0 if _out else 1.0
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
@@ -802,21 +822,57 @@ func _hero_whole_or_out(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector
 	if not is_instance_valid(hero):
 		return aim
 	# (the camera follows the stage a frame late (hero.gd sets it from the lean it had): the hero's picture is held whole, or out,
-	# by as much again as the camera moves in a frame, and a little)
-	var lag: float = 3.0 + (aim.distance_to(_last_aim) if _last_aim != Vector2.INF else 0.0)
-	var H := _hero_box().grow(lag)
+	# by as much again as the camera moves in a frame, and a little; no more than a little for a jump, or one jump would ask for another)
+	var step: float = aim.distance_to(_last_aim) if _last_aim != Vector2.INF else 0.0
 	var half := Vector2(V.x / 2.0, V.y / 2.0 - hb) / Z
+	# SETTLED ONCE, AND KEPT (`_hero_in`): his pictures change size as he works, and settled afresh each frame the camera could go to
+	# and fro. Before the first shot, by the whole of his work's pictures: the hero in the frame where both fit, or fit with the
+	# camera back by at most a fifth (then it is); else out of it, till a shot takes the hero in.
+	if _hero_in < 0 and _shot.is_empty():
+		var U := _list_box(str(m._list))
+		# (and the moves he goes on to before the first shot has the frame: the axe lifted, the list pulled out)
+		var till := 0.0
+		for b in spec["beats"]:
+			if str(b["do"]) == "shot":
+				till = float(b["t"]) + float(b.get("secs", 0.5))
+				break
+		for b in spec["beats"]:
+			if str(b["do"]) == "clip" and float(b["t"]) < till:
+				U = U.merge(_list_box(str(b["clip"])))
+		U = Rect2(U.position + m.position, U.size).merge(_hero_box().grow(8.0))
+		var room := V - Vector2(2.0 * SAFE, 2.0 * hb + 2.0 * SAFE)
+		var fit := minf(room.x / U.size.x, room.y / U.size.y)
+		_hero_in = 1 if fit >= Z * 0.8 else 0
+		if _hero_in == 1 and fit < Z:
+			_zoom = floorf(fit * 20.0) / 20.0
+		if SWEEP_LOG:
+			print("BOSSCINE FRAMING: him at his work and the hero fit at zoom %.2f of %.2f: the hero %s" % [fit, Z, "in the frame, the camera at %.2f" % (_zoom if _zoom > 0.0 else Z) if _hero_in == 1 else "left out till the first shot"])
+	var H := _hero_box().grow(3.0 + minf(step, 8.0))
 	var view := Rect2(aim - half, half * 2.0)
-	if view.encloses(H) or not view.intersects(H):
+	if view.encloses(H) and (_hero_in != 0 or not _shot.is_empty()):
+		_hero_in = 1
+		return aim
+	if not view.intersects(H) and _hero_in != 1:
 		return aim
 	var nb := _now_box()
+	if _hero_in == 1:
+		# (in, and kept in: the least that takes the hero in whole, while his own picture stays whole)
+		var a1 := aim
+		for ax in 2:
+			var lo: float = H.end[ax] - half[ax]
+			var hi: float = H.position[ax] + half[ax]
+			if lo <= hi:
+				a1[ax] = clampf(aim[ax], lo, hi)
+		var v1 := Rect2(a1 - half, half * 2.0)
+		if v1.encloses(H) and v1.encloses(nb):
+			return a1
 	var best := aim
 	var cost := INF
 	for d in [Vector2(H.end.x - view.end.x, 0), Vector2(H.position.x - view.position.x, 0), Vector2(H.position.x - view.end.x - 1.0, 0),
 			Vector2(H.end.x - view.position.x + 1.0, 0), Vector2(0, H.end.y - view.end.y), Vector2(0, H.position.y - view.position.y)]:
 		var a2: Vector2 = aim + d
 		var v2 := Rect2(a2 - half, half * 2.0)
-		if (v2.encloses(H) or not v2.intersects(H)) and v2.grow(-SAFE / Z).encloses(nb) and d.length() < cost:
+		if (v2.encloses(H) and _hero_in != 0 or not v2.intersects(H)) and v2.grow(-SAFE / Z).encloses(nb) and d.length() < cost:
 			best = a2
 			cost = d.length()
 	return best
