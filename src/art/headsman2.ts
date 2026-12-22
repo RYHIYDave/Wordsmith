@@ -324,7 +324,8 @@ export function coatSkirts(s: Skeleton, lag: V3 = [0, 0, 0], wind = 0, gale = 0)
 }
 
 /** THE HEADSMAN, MADE NEW, AS SOLIDS: boots, tight leathers, straps and belt, the sash, bracers and gloves, the hood and its short cape (empty), the long axe. */
-export function headsman2Bits(st: Stage, m: Moment): Bit[] {
+/** (`hoodLag`: how far his hood's point trails, where a move says it itself: his entrance's, art/headsman2_scene.ts; else by his body's way, as in his fight.) */
+export function headsman2Bits(st: Stage, m: Moment, hoodLag?: V3): Bit[] {
   const { s, q } = m;
   const B = B2;
   const bits: Bit[] = [];
@@ -482,7 +483,7 @@ export function headsman2Bits(st: Stage, m: Moment): Bit[] {
   put('hood', 'hood', { k: 'ball', c: ic, ax: [mul(od, hr[0] - 1.5), mul(os, hr[1] - 1.1), mul(fu, hr[2] - 1.3)], skin: (u) => (u[0] < -0.1 ? null : INK) });
   // its point: tall, swept back like a flame, lagging after him as he darts
   const p1 = add(hc, add(mul(fu, hr[2] + 4), mul(ff, -2.6)));
-  const tip = add(add(hc, mul(fu, hr[2] + 18)), add(mul(ff, -9.5), mul(lag, 1.5)));
+  const tip = add(add(hc, mul(fu, hr[2] + 18)), add(mul(ff, -9.5), hoodLag ?? mul(lag, 1.5)));
   put('hood', 'hood', { k: 'rod', a: add(hc, mul(fu, hr[2] * 0.3)), b: p1, ra: hr[1] * 0.97, rb: hr[1] * 0.62, ramp: BLOOD });
   put('hood', 'hood', { k: 'rod', a: add(p1, mul(fu, -0.5)), b: tip, ra: hr[1] * 0.64, rb: 0.9, ramp: BLOOD });
   // the pink burning in the dark where a face would be: two points of it, and its light

@@ -85,6 +85,54 @@ export const feetOf = (plants: Record<'L' | 'R', Plant>): P => ({ ...footOn(B, '
 
 export { heading };
 
+// ---------------------------------------------------------------------------------------------
+// WHERE HE LOOKS (22 Dec 2026, after the owner's word on his head in the film: "kinda wonky", "Kinda noodles around"). THE HEAD IS
+// THE STILLEST PART OF A MAN AT WORK: his eyes hold what they look at, the neck gives, and his back and shoulders work UNDER it. A pose's
+// `faceTurn` and `faceUp` are ways in the world, not on his chest (art/skeleton.ts solve), and his work's poses are turned ROUND but
+// their looks were not: he was asked to look nearly straight behind him, his neck stopped at its end, and as his chest turned with each
+// stroke his head was thrown from the one end to the other. So his looks are said here, in the world, one for each beat, each within
+// his neck's reach in every frame it holds, and laid over the moves at every frame (`looking`): one clean move between two of them.
+/** A look: the way of his face (degrees to his left of the way to the hero, and up), and his head's tip to its right. */
+export interface Look { az: number; up: number; tilt: number }
+/** THE EDGE, down at the stone, his hood leaning toward it: all through his honing. */
+export const LOOK_EDGE: Look = { az: -120, up: -41, tilt: 9 };
+/** THE AXE HELD TO THE LIGHT: his hood come upright. */
+export const LOOK_LIGHT: Look = { az: -120, up: 0, tilt: 4 };
+/** THE LIST: bent over it, the way it runs out; and sunk a little further by the time he is on the name. */
+export const LOOK_LIST: Look = { az: -108, up: -25, tilt: -23 };
+export const LOOK_NAME: Look = { az: -108, up: -25, tilt: -26 };
+/** THE HERO: as far round over his left shoulder as his neck goes, his back still to you, the eyes on you. */
+export const LOOK_HERO: Look = { az: -74, up: 12, tilt: -23 };
+
+/** His look at `t`: held at each of `looks`, one eased move from one to the next between `from` and `to` (seconds). */
+export function lookAt(looks: ReadonlyArray<{ look: Look; from: number; to: number; ease?: (k: number) => number }>, start: Look, t: number): Look {
+  let now = start;
+  for (const l of looks) {
+    if (t <= l.from) return now;
+    const k0 = Math.min(1, (t - l.from) / Math.max(1e-9, l.to - l.from));
+    const k = l.ease ? l.ease(k0) : k0 * k0 * (3 - 2 * k0);
+    if (k0 < 1) return { az: now.az + (l.look.az - now.az) * k, up: now.up + (l.look.up - now.up) * k, tilt: now.tilt + (l.look.tilt - now.tilt) * k };
+    now = l.look;
+  }
+  return now;
+}
+/** A move with his looks laid over it: at every key (a smoothed move has one at every frame) his face as `look` says; nothing else of it changed. */
+export const looking = (m: Motion, look: (t: number) => Look): Motion => ({
+  ...m,
+  keys: m.keys.map((k) => {
+    const l = look(k.at);
+    return { ...k, pose: { ...k.pose, faceTurn: l.az, faceUp: l.up, faceTilt: l.tilt } };
+  }),
+});
+/** How far his hood's point is left behind: by what his HEAD has come since the frame before (not his body), a little, and at rest with it. */
+export function hoodLag(now: V3, before: V3): V3 {
+  const d: V3 = [(before[0] - now[0]) * 0.35, (before[1] - now[1]) * 0.35, (before[2] - now[2]) * 0.35];
+  const l = Math.hypot(d[0], d[1], d[2]);
+  const k = l > HOOD_LAG_MOST ? HOOD_LAG_MOST / l : 1;
+  return [d[0] * k, d[1] * k, d[2] * k];
+}
+export const HOOD_LAG_MOST = 1.4;
+
 /**
  * A MOVE MADE SMOOTH: a key at every frame (thirty a second) from the first key to the last of `upTo`, every number of the pose along
  * one smooth curve through the keys (each key's slope the line from the key before it to the key after; at rest at the first and the

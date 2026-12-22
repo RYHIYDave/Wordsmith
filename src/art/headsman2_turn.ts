@@ -18,8 +18,9 @@ import type { Bit, Mob, MobMove } from './new_mobs3';
 import { posedOfMob } from './new_mobs3';
 import { norm, solve, sub } from './skeleton';
 import type { Motion, Posed, V3 } from './skeleton';
-import { B, R, ROUND, turnedV } from './headsman2_scene';
-import { LIST_AT, LIST_END, LIST_FEET, LIST_LONG, LIST_MOTION, handAt, listBits } from './headsman2_list';
+import { B, FPS, LOOK_HERO, LOOK_NAME, R, ROUND, hoodLag, lookAt, looking, turnedV } from './headsman2_scene';
+import type { Look } from './headsman2_scene';
+import { LIST_AT, LIST_END, LIST_FEET, LIST_LONG, LIST_MOTION, handAt, listBits, listHead } from './headsman2_list';
 import { gripOf, heading, posedAt, smoothed } from './headsman2_scene';
 import { PLANTS } from './headsman2_whet';
 
@@ -103,7 +104,19 @@ const round = (k: number, rh: V3, pt: V3, out: V3, lh: V3, more: P = {}, fixed =
   return { ...half(k), ...gripOf(r, w, o, 1), lhIn: 2, lhx: l[0], lhy: l[1], lhz: l[2], ...more };
 };
 
-export const TURN_MOTION: Motion = smoothed(
+/**
+ * WHERE HE LOOKS: the snap up and round to you in two frames, no swing past it; then dead still on you through his whole line; and still
+ * on you while his body turns and gathers under it, his face coming round square to you as his neck lets it, into the vault's own look.
+ */
+const VAULT_LOOK: Look = { az: VAULT.faceTurn as number, up: VAULT.faceUp as number, tilt: VAULT.faceTilt as number };
+const turnLook = (t: number): Look =>
+  lookAt([
+    { look: LOOK_HERO, from: 0, to: f(2), ease: (k) => k ** 1.5 },
+    { look: VAULT_LOOK, from: fh(3), to: fh(9) },
+  ], LOOK_NAME, t);
+/** Where his head is at `t` of it (before it, at the end of his list). */
+const turnHead = (t: number): V3 => (t < 0 ? listHead(LIST_LONG + t) : solve(B, posedAt(TURN_MOTION.keys, TURN_FEET, t)).head);
+export const TURN_MOTION: Motion = looking(smoothed(
   axed(
   {
     keys: [
@@ -127,7 +140,7 @@ export const TURN_MOTION: Motion = smoothed(
   R,
   ),
   fh(11),
-);
+), turnLook);
 /** His feet: from where they stood at his list, round on the spot to where his vault's crouch has them. */
 export const TURN_FEET = footwork(B, {
   L: { start: PLANTS.L, moves: [{ t0: fh(4), t1: fh(9), to: VL, lift: 6 }] },
@@ -140,7 +153,7 @@ const LET_GO_HAND: V3 = handAt(LIST_LONG);
 
 /** HIS BITS AS HE TURNS: his own; the list in his hand till he lets it go, then falling down onto itself. */
 export function turnBits(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
-  const bits = headsman2Bits(st, m);
+  const bits = headsman2Bits(st, m, hoodLag(m.s.head, turnHead(m.t - 1 / FPS)));
   const put = (part: string, piece: string, shape: Bit['shape']): void => {
     bits.push({ part, piece, shape });
   };

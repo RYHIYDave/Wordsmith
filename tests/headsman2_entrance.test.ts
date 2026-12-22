@@ -11,6 +11,8 @@
 //      turn's last his vault's frame at VAULT_FROM, pose for pose;
 //   5. from the side it is baked from (`side`: the hero to his right on the screen, as he stands in the yard's south-west): nothing cyan, his pink edge, every pixel whole or empty
 //      but the edge, nothing cut off; the sparks only with the effects on (the body first, bare: ATTACK_STANDARD 3).
+//   6. HIS HEAD STILL OVER HIS WORK (the owner of the film before: "His head is kinda wonky", "Kinda noodles around"): one look for each
+//      beat, held to 3 degrees, one clean move between two; the hood's lean never turning back inside a move; its point never far behind.
 //   run: npx tsx --test tests/headsman2_entrance.test.ts
 
 // @ts-ignore
@@ -26,7 +28,8 @@ import { AXE2_HOLD, H2_BODY, H2_CANVAS, axe2Of } from '../src/art/headsman2';
 import { HEADSMAN_2, H2_SHAPE } from '../src/art/headsman2_moves';
 import { ENTRANCE_MOVES, HEADSMAN_ENTRANCE } from '../src/art/headsman2_entrance';
 import { A0, HAND_OFF, STONE_R, edgeOf, stoneAt, stoneOn } from '../src/art/headsman2_whet';
-import { VAULT_FROM } from '../src/art/headsman2_turn';
+import { SAY_HOLD, VAULT_FROM } from '../src/art/headsman2_turn';
+import { HOOD_LAG_MOST } from '../src/art/headsman2_scene';
 import { RIM_ALPHA } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
 import { momentOf, paintMobOn, posedOfMob, skeletonAt } from '../src/art/new_mobs3';
@@ -149,6 +152,60 @@ test('5. painted from the side baked: nothing cyan, his pink edge, every pixel w
       if (sparksOf(true) !== 0) faults.push(`${mv} @${t.toFixed(2)}: sparks with the effects off`);
       if (mv === 'whet' && stoneOn(t) && t > 0.02 && sparksOf(false) === 0) faults.push(`whet @${t.toFixed(2)}: no sparks as the stone runs`);
     }
+  }
+  assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
+});
+
+/** His hood as drawn at `t`: its lean from upright on the screen (to the right, from the side baked), the way of his face, and how far its point is left behind. */
+function hoodAt(mv: string, t: number): { lean: number; az: number; up: number; behind: number } {
+  const st = sideStage(MOB, 'side');
+  const m = momentOf(MOB, MOB.more![mv], t);
+  const hood = MOB.bits(st, { ...m, bare: true }).filter((b: Bit) => b.piece === 'hood');
+  const ball = hood.find((b: Bit) => b.shape.k === 'ball')!.shape as unknown as { c: V3; ax: [V3, V3, V3] };
+  const point = hood.filter((b: Bit) => b.shape.k === 'rod')[1].shape as unknown as { b: V3 };
+  const a = st.at(ball.c);
+  const b = st.at(point.b);
+  const deg = 180 / Math.PI;
+  const f = m.s.face[0];
+  // (where its point is with nothing left behind: art/headsman2.ts, from the hood's own axes)
+  const unit = (v: V3): V3 => mul(v, 1 / len(v));
+  const rest = add(ball.c, add(mul(unit(ball.ax[2]), len(ball.ax[2]) + 18), mul(unit(ball.ax[0]), -9.5)));
+  return { lean: Math.atan2(b[0] - a[0], a[1] - b[1]) * deg, az: Math.atan2(f[1], f[0]) * deg, up: Math.asin(f[2]) * deg, behind: len(sub(point.b, rest)) };
+}
+
+test('6. his head still over his work: one look for each beat, one clean move between two, never to and fro', () => {
+  const faults: string[] = [];
+  const frames = (mv: string, from: number, to: number) => framesOf(MOB, mv).filter((t) => t * 30 >= from - 0.01 && t * 30 <= to + 0.01).map((t) => ({ t, ...hoodAt(mv, t) }));
+  const spread = (v: number[]): number => Math.max(...v) - Math.min(...v);
+  const held = (name: string, h: ReturnType<typeof frames>, least: number, most: number, by = 3): void => {
+    if (spread(h.map((x) => x.lean)) > by) faults.push(`${name}: its lean goes ${spread(h.map((x) => x.lean)).toFixed(1)} degrees`);
+    if (spread(h.map((x) => x.az)) > 3 || spread(h.map((x) => x.up)) > 3) faults.push(`${name}: his face goes ${spread(h.map((x) => x.az)).toFixed(1)} round and ${spread(h.map((x) => x.up)).toFixed(1)} up`);
+    for (const x of h) if (x.lean < least || x.lean > most) faults.push(`${name} @${x.t.toFixed(2)}: a lean of ${x.lean.toFixed(1)}`);
+  };
+  held('the edge', frames('whet', 0, 30), -30, -25);
+  held('the light', frames('list', 5, 17), -10, 10);
+  held('the list', frames('list', 23, 36), 22, 32, 5);
+  held('the name', frames('list', 31, 36), 26, 32, 1.5);
+  held('the hero', frames('turn', 2, 2 + SAY_HOLD * 30), 9, 15, 1);
+  for (const mv of MOVES) {
+    // (no turning back by more than 3 degrees in the whole of a move, but the one end of it where a look changes for the next)
+    let ext = NaN;
+    let way = 0;
+    let back = 0;
+    for (const x of frames(mv, 0, 999)) {
+      if (x.behind > HOOD_LAG_MOST + 0.01) faults.push(`${mv} @${x.t.toFixed(2)}: the hood's point ${x.behind.toFixed(1)} behind`);
+      if (Number.isNaN(ext)) ext = x.lean;
+      const d = x.lean - ext;
+      if (way === 0 ? Math.abs(d) > 3 : Math.sign(d) === way) {
+        way = Math.sign(d);
+        ext = x.lean;
+      } else if (way !== 0 && Math.abs(d) > 3) {
+        way = -way;
+        ext = x.lean;
+        back++;
+      }
+    }
+    if (back > 0) faults.push(`${mv}: his hood turns back ${back} times`);
   }
   assert.equal(faults.length, 0, faults.slice(0, 12).join('; '));
 });

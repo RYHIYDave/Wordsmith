@@ -24,7 +24,7 @@ import type { Ramp } from './kit';
 import type { Bit, Mob, MobMove } from './new_mobs3';
 import { about, add, cross, heading, mul, norm, solve, sub } from './skeleton';
 import type { Motion, Posed, V3 } from './skeleton';
-import { B, R, ROUND, gripOf, leftElbow, posedAt, smoothed, turned, turnedPlant, turnedV } from './headsman2_scene';
+import { B, FPS, LOOK_EDGE, R, ROUND, gripOf, hoodLag, leftElbow, looking, posedAt, smoothed, turned, turnedPlant, turnedV } from './headsman2_scene';
 
 /** The move's name (its MobMove's: the painter knows it by this). */
 export const WHET_NAME = 'The whetstone';
@@ -141,7 +141,10 @@ const A_REST = ((): Axe => {
 })();
 /** The axe as held through the strokes (turned round with him): its edge, its horns, the way it faces. */
 export const A0: Axe = heldAxe(heldAxe(A_REST));
-export const WHET_MOTION: Motion = smoothed(axed(keysOf(A0), R));
+// (his eyes on the edge all through it, both strokes and the way back: art/headsman2_scene.ts LOOK_EDGE)
+export const WHET_MOTION: Motion = looking(smoothed(axed(keysOf(A0), R)), () => LOOK_EDGE);
+/** Where his head is at `t` of it (it goes round). */
+export const whetHead = (t: number): V3 => solve(B, posedAt(WHET_MOTION.keys, WHET_FEET, t < 0 ? t + WHET_LONG : t)).head;
 /** The pose it ends in (said turned round, as the keys are): where the list begins. */
 export const WHET_END: P = WHET_MOTION.keys[WHET_MOTION.keys.length - 1].pose as P;
 
@@ -198,7 +201,7 @@ export function sparks(t: number, put: (part: string, piece: string, shape: Bit[
 
 /** HIS BITS IN THE WHETSTONE: his own, the stone in his left hand, and (with the effects on) the sparks. */
 export function whetBits(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
-  const bits = headsman2Bits(st, m);
+  const bits = headsman2Bits(st, m, hoodLag(m.s.head, whetHead(m.t < 1 / FPS ? m.t + WHET_LONG - 1 / FPS : m.t - 1 / FPS)));
   const put = (part: string, piece: string, shape: Bit['shape']): void => {
     bits.push({ part, piece, shape });
   };

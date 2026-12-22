@@ -21,8 +21,9 @@ import type { Ramp } from './kit';
 import type { Bit, Mob, MobMove } from './new_mobs3';
 import { add, heading, mul, norm, solve, sub } from './skeleton';
 import type { Motion, Posed, V3 } from './skeleton';
-import { B, R, ROUND, leftElbow, posedAt, rightElbow, smoothed, turned, turnedV } from './headsman2_scene';
-import { AXE_UP, PLANTS, WHET_END, WHET_LONG, sparks, stoneBits } from './headsman2_whet';
+import { B, FPS, LOOK_EDGE, LOOK_LIGHT, LOOK_LIST, LOOK_NAME, R, ROUND, hoodLag, leftElbow, lookAt, looking, posedAt, rightElbow, smoothed, turned, turnedV } from './headsman2_scene';
+import type { Look } from './headsman2_scene';
+import { AXE_UP, PLANTS, WHET_END, WHET_LONG, sparks, stoneBits, whetHead } from './headsman2_whet';
 
 export const LIST_NAME = 'His list';
 export const LIST_LONG = 36 / 30;
@@ -102,7 +103,16 @@ export function listMotion(swing: P): Motion {
   R,
   ));
 }
-export const LIST_MOTION: Motion = listMotion(SWING_UP);
+/** WHERE HE LOOKS: up off the edge to the axe in the light, held; down onto the list as it drops open; one slow sinking as he reads; dead still on the name. */
+const listLook = (t: number): Look =>
+  lookAt([
+    { look: LOOK_LIGHT, from: 0, to: f(5) },
+    { look: LOOK_LIST, from: f(17), to: f(23) },
+    { look: LOOK_NAME, from: f(23), to: LIST_AT.found, ease: (k) => k * (2 - k) },
+  ], LOOK_EDGE, t);
+export const LIST_MOTION: Motion = looking(listMotion(SWING_UP), listLook);
+/** Where his head is at `t` of it (before it, at the end of his honing's round). */
+export const listHead = (t: number): V3 => (t < 0 ? whetHead(t) : solve(B, posedAt(LIST_MOTION.keys, LIST_FEET, t)).head);
 void smoothed;
 /** The pose it ends in (turned round, as the keys are): where the turn begins. */
 export const LIST_END: P = LIST_MOTION.keys[LIST_MOTION.keys.length - 1].pose as P;
@@ -231,7 +241,7 @@ export function handAt(t: number): V3 {
 
 /** HIS BITS IN HIS LIST: his own; the stone till it is in his sash; the list from the moment it is out of it; the whetstone's last sparks falling. */
 export function listBits2(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
-  const bits = headsman2Bits(st, m);
+  const bits = headsman2Bits(st, m, hoodLag(m.s.head, listHead(m.t - 1 / FPS)));
   const put = (part: string, piece: string, shape: Bit['shape']): void => {
     bits.push({ part, piece, shape });
   };
