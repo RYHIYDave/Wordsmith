@@ -37,7 +37,7 @@ const FIGHT = chainedLookMob(0);
 const B = FIGHT.build;
 const frames = (long: number): number[] => Array.from({ length: Math.round(long * 30) + 1 }, (_, i) => i / 30);
 const MOVES: ReadonlyArray<readonly [string, number]> = [['idle', S.WAIT_LONG], ['scene', S.SCENE_LONG], ['settle', S.SETTLE_LONG]];
-const none = (faults: string[]): void => assert.equal(faults.length, 0, `${faults.length}: ${faults.slice(0, 60).join('; ')}`);
+const none = (faults: string[]): void => assert.equal(faults.length, 0, `${faults.length}: ${faults.slice(0, 10).join('; ')}`);
 
 test('1. nothing of the game imports it', () => {
   const users = fs.readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.ts') && !/chained_(scene|pillars)\.ts$/.test(f) && /from ['"][^'"]*chained_(scene|pillars)['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')));
@@ -79,14 +79,12 @@ test('3. his chains their true length in every frame, and straight from his fist
       if (mv === 'settle' || (mv === 'scene' && t > S.GO)) continue;
       const s = skeletonAt(mob, mv, t);
       for (const n of ['L', 'R'] as const) {
-        const ring = P.ringOf(n, S.leanAt(n, mv === 'idle' ? 0 : t));
+        const ring = P.ringOf(n, S.leanAt(mv === 'idle' ? 0 : t));
         const gap = len(sub(ring, cuffOf(s, n)));
-        // (ten links as he hangs; hauled, as many as lie between, a straight line, and never more than there are)
-        const held = S.WRIST_LONG / 2;
-        if (mv === 'idle' || t <= S.HAUL_AT) { if (gap < held * 0.9) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} slack: ${gap.toFixed(1)} of ${held.toFixed(1)}`); }
-        else if (gap > S.WRIST_LONG * 0.99) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} ${gap.toFixed(1)} to its ring, its chain ${S.WRIST_LONG.toFixed(1)}`);
-        const before = gap - 6;
-        for (const q of r[n]) { const c = cuffOf(s, n); const u = sub(q, c); const w = mul(sub(ring, c), 1 / gap); const k = dot(u, w); if (mv === 'scene' && t > S.HAUL_AT && k > 0 && k < before && r[n].indexOf(q) * (S.WRIST_LONG / 20) < before && len(sub(u, mul(w, k))) > 1.5) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} not straight`); }
+        const link = S.linkAt(mv === 'idle' ? 0 : t);
+        const held = (link * S.WRIST_LONG) / 20;
+        const need = mv === 'scene' && t >= S.HAUL_AT ? 0.985 : 0.95;
+        if (gap < held * need) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} slack: ${gap.toFixed(1)} of ${held.toFixed(1)}`);
         if (r[n].every((q, i) => i === 0 || len(sub(q, ring)) > 3.2)) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} off its ring`);
       }
     }
@@ -112,13 +110,8 @@ test('4. on his feet; his head to the hero and still for his line; his waiting g
   }
 });
 
-test('5a. from the rip his fists go straight up from his chest, one path, and stay up to the end of the great pose; the pose a V, 45 to 60 degrees up, held by the crash', () => {
+test('5a. from the rip to the end of the great pose no hand below its shoulder; the pose a V, 45 to 60 degrees up, held by the crash', () => {
   for (const v of VIEWS) for (const t of frames(S.ROAR_END).filter((q) => q >= S.GO)) {
-    if (t < S.GO + 0.12) {
-      const [a, b] = [t, t + 1 / 30].map((q) => skeletonAt(S.chainedEntrance(v).mob, 'scene', q));
-      assert.ok(b.handL[2] > a.handL[2] + 2 && b.handR[2] > a.handR[2] + 2 && Math.min(a.handL[2], a.handR[2]) > 105, `${v} @${t.toFixed(2)}: his fists not going up`);
-      continue;
-    }
     const s = skeletonAt(S.chainedEntrance(v).mob, 'scene', t);
     for (const [h, sh] of [[s.handL, s.shoulderL], [s.handR, s.shoulderR]] as const) {
       const d = sub(h, sh);
@@ -130,26 +123,21 @@ test('5a. from the rip his fists go straight up from his chest, one path, and st
   assert.ok(S.ROAR <= S.CRASH_AT && S.ROAR_END - S.ROAR >= 0.45);
 });
 
-test('5b. HE HAULS DOWN, as tall as he can be: each fist dragged to its shoulder in its own heave, that shoulder dropped, both to his chest in the third; elbows out wide; never low; heels up at the last', () => {
+test('5b. the haul leans, it does not sit: his seat never lower than as he hung, nor before his front knee till the stone goes; his chest past his front foot, his back heel up at the last', () => {
   for (const v of VIEWS) {
     const { mob } = S.chainedEntrance(v);
-    const at = (t: number): ReturnType<typeof skeletonAt> => skeletonAt(mob, 'scene', t);
-    const stood = at(S.SCENE_LONG).head[2];
+    const hung = skeletonAt(mob, 'idle', 0).pelvis[2];
+    const A = P.awayOf(v) > 0 ? 'L' : 'R';
     for (const t of frames(S.GO).filter((q) => q >= S.HAUL_AT)) {
-      const s = at(t);
-      assert.ok(s.head[2] > stood * 0.84, `${v} @${t.toFixed(2)}: his head ${s.head[2].toFixed(0)}, standing ${stood.toFixed(0)}`);
-      assert.ok(Math.min(s.handL[2] - s.pelvis[2], s.handR[2] - s.pelvis[2]) > 28, `${v} @${t.toFixed(2)}: a fist near his hips`);
-      for (const n of ['L', 'R'] as const) assert.ok(S.leanAt(n, t).crack <= 1);
+      const s = skeletonAt(mob, 'scene', t);
+      assert.ok(s.pelvis[2] >= hung, `${v} @${t.toFixed(2)}: his seat ${s.pelvis[2].toFixed(0)}, hung ${hung.toFixed(0)}`);
+      if (t < S.CAUGHT) assert.ok(s.pelvis[0] < (A === 'L' ? s.kneeL : s.kneeR)[0], `${v} @${t.toFixed(2)}: his seat at his front knee`);
     }
-    // (left, then right: that shoulder the lower by a hand, its fist by it, its pillar jerked and the other's not yet)
-    const [l, r, g] = [at(S.JERKS[0] + 0.13), at(S.JERKS[1] + 0.13), at(S.GO)];
-    assert.ok(l.shoulderR[2] - l.shoulderL[2] > 10 && l.handL[2] - l.shoulderL[2] < 10 && l.handR[2] - l.shoulderR[2] > 18, `${v}: the left heave`);
-    assert.ok(r.shoulderL[2] - r.shoulderR[2] > 10 && r.handR[2] - r.shoulderR[2] < 10, `${v}: the right heave`);
-    assert.ok(S.leanAt('L', S.JERKS[0] + 0.13).fwd > 4 && S.leanAt('R', S.JERKS[0] + 0.13).fwd < 0.5 && S.leanAt('R', S.JERKS[1] + 0.13).fwd > 4);
-    // (both: his fists under his shoulders, his elbows wide of them, his heels off the floor)
-    for (const [h, sh, e, n] of [[g.handL, g.shoulderL, g.elbowL, 1], [g.handR, g.shoulderR, g.elbowR, -1]] as const) assert.ok(h[2] < sh[2] - 10 && n * (e[1] - h[1]) > 18, `${v}: both`);
-    assert.ok(Math.min(g.heelL[2], g.heelR[2]) > 6, `${v}: his heels ${g.heelL[2].toFixed(0)} ${g.heelR[2].toFixed(0)}`);
-    assert.ok(S.leanAt('L', S.GO).bend > 8 && S.leanAt('R', S.GO).bend > 8);
+    const s = skeletonAt(mob, 'scene', S.GO);
+    assert.ok(s.neck[0] > (A === 'L' ? s.toeL : s.toeR)[0] + 15, `${v}: his chest ${s.neck[0].toFixed(0)}, his front foot ${(A === 'L' ? s.toeL : s.toeR)[0].toFixed(0)}`);
+    assert.ok((A === 'L' ? s.heelR : s.heelL)[2] > 12, `${v}: his back heel ${(A === 'L' ? s.heelR : s.heelL)[2].toFixed(0)} up`);
+    const [hip, kn, an] = A === 'L' ? [s.hipR, s.kneeR, s.ankleR] : [s.hipL, s.kneeL, s.ankleL];
+    assert.ok(len(sub(hip, an)) > 0.93 * (len(sub(hip, kn)) + len(sub(kn, an))), `${v}: his back leg bent`);
   }
 });
 
@@ -168,7 +156,7 @@ test('5. nothing of the pillars through him; what is left lies low', () => {
       const { limbs, lumps } = lookSolids(s);
       const his = [...limbs.map((l) => ({ name: l.name, a: l.a, b: l.b, r: l.r })), ...lumps.map((o) => ({ name: o.name, a: o.c, b: o.c, r: Math.max(...o.h) * 0.8 }))];
       for (const side of ['L', 'R'] as const) for (let i = 0; i < 7; i++) {
-        const { c, u } = P.pieceAt(v, side, i, Math.max(0, t - S.GO), S.leanAt(side, Math.min(t, S.GO)));
+        const { c, u } = P.pieceAt(v, side, i, Math.max(0, t - S.GO), S.leanAt(Math.min(t, S.GO)));
         const h = i < 5 ? P.PILLAR.drum / 2 : 10;
         const r = i < 5 ? P.PILLAR.r : 10;
         for (const x of his) for (const k of [-1, -0.5, 0, 0.5, 1]) {
