@@ -105,7 +105,7 @@ const turnHead = (t: number): V3 => (t < 0 ? lightHead(LIGHT_LONG + t) : solve(B
 
 /**
  * THE STONE LET GO: it falls out of his opened hand under its own weight (FALL seconds), knocks on the floor on its one end, hops once
- * (HOP seconds) on away from him, knocks again, softer, and lies flat where it is. Its two knocks are heard at STONE_DOWN and STONE_REST
+ * (HOP seconds) on away from him (onto the dry stones of his yard, clear of its puddle and its brazier in every laying), knocks again, softer, and lies flat where it is. Its two knocks are heard at STONE_DOWN and STONE_REST
  * (boss_cines/headsman.gd). Where it lies nothing of him comes: not his feet nor his axe's foot as he whips round.
  */
 const DROP = f(1);
@@ -114,8 +114,8 @@ const HOP = f(6);
 export const STONE_DOWN = DROP + FALL;
 export const STONE_REST = STONE_DOWN + HOP;
 const HELD = stoneHeld(LIGHT_LONG, S_LIGHT.handL);
-const KNOCK = { c: [44, -20, STONE_R + 8 * 0.44] as V3, along: norm([0.85, -0.3, -0.44]) };
-export const LIES = { c: [64, -24, STONE_R] as V3, along: norm([0.95, 0.3, 0]) };
+const KNOCK = { c: [39, -4, STONE_R + 8 * 0.44] as V3, along: norm([0.85, -0.3, -0.44]) };
+export const LIES = { c: [44, 10, STONE_R] as V3, along: norm([0.95, 0.3, 0]) };
 const WEIGHT = (HELD.c[2] - KNOCK.c[2]) / (FALL * FALL);
 const mix = (a: V3, b: V3, k: number): V3 => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k) as unknown as V3;
 /** The stone's middle and the way it lies, at `t` of the turn (his left hand at `hand` then). */
