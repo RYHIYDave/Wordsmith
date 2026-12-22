@@ -131,8 +131,10 @@ func _secs(s: float, each := Callable()) -> void:
 
 ## Onto floor f as a Warrior made for it.
 func _onto(f: int) -> void:
-	M.set_class("warrior", true)
-	Save.restore_run(M, M.trial_run("warrior", f))
+	# (`--cls=mage`: another hero walks in)
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	M.set_class(cls, true)
+	Save.restore_run(M, M.trial_run(cls, f))
 	M.loot.derive()
 	M.hero_mode = "normal"
 	M.in_endless = false
@@ -218,7 +220,7 @@ func run(main, hero, d: String) -> void:
 		if Cine.spec_of(kind).is_empty():
 			# (no file of his: today's opening, whatever the switch says (it is left as the run set it), and on the game's own retry
 			# of him today's opening again)
-			print("BOSSINTRO %s: no entrance of his (no %s/%s.gd): today's opening only, BOSS_INTROS %s" % [kind, Cine.DIR, kind, Cine.BOSS_INTROS])
+			print("BOSSINTRO %s: no entrance of his here (no %s/%s.gd, or not in this laying): today's opening only, BOSS_INTROS %s" % [kind, Cine.DIR, kind, Cine.BOSS_INTROS])
 			await _pass(kind, false, "NO FILE (BOSS_INTROS %s)" % Cine.BOSS_INTROS)
 			await _retry(kind, false, "NO FILE RETRY (BOSS_INTROS %s)" % Cine.BOSS_INTROS)
 			Cine.SWEEP_LOG = false
@@ -483,12 +485,13 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 				to_gate = dd if to_gate < 0.0 else minf(to_gate, dd)
 			var ring: float = float(load("res://scripts/headsman.gd").VAULT["reach"]) if kind == "headsman" else 2.5
 			var clear: bool = h._clear(h.world.x, h.world.y) and not in_gate and M._doors.map.walkable(floori(h.world.x), floori(h.world.y))
-			_line(bool(X["thrown"]) and from != Vector2.INF and bite != Vector2.INF and clear and to_gate <= 1.6 and h.world.distance_to(bite) > ring,
-				"ON: the hero flung back to the gate's foot (laying %s, %.2f s in): %.2f tiles, from %s to %s, %.2f tiles from the nearest of the gate's tiles, on clear floor %s; %.2f tiles from his blow's bite, its ring %.1f: %s" % [lay, float(X["throw_t"]), h.world.distance_to(from) if from != Vector2.INF else -1.0, from, h.world, to_gate, clear, h.world.distance_to(bite) if bite != Vector2.INF else -1.0, ring, "outside it" if bite != Vector2.INF and h.world.distance_to(bite) > ring else "INSIDE it"])
-			# (HIS BLOW BITES SHORT OF THE HERO: the bite nearer him (where he sprang from) than the hero was, along the way between them)
+			_line(bool(X["thrown"]) and from != Vector2.INF and bite != Vector2.INF and clear and to_gate <= 1.6 and h.world.distance_to(bite) >= 2.0,
+				"ON: the hero flung back to the gate's foot (laying %s, %.2f s in): %.2f tiles, from %s to %s, %.2f tiles from the nearest of the gate's tiles, on clear floor %s; %.2f tiles from his blow's bite (at least 2 asked; its ring %.1f)" % [lay, float(X["throw_t"]), h.world.distance_to(from) if from != Vector2.INF else -1.0, from, h.world, to_gate, clear, h.world.distance_to(bite) if bite != Vector2.INF else -1.0, ring])
+			# (HIS BLOW BITES AT THE HERO OR SHORT OF THE HERO, never beyond: the bite no farther from where he sprang than the hero was,
+			# to a twentieth of a tile. The blast then throws the hero back: the owner's pick)
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
-			_line(short_by > 0.0, "ON: his blow bites short of the hero (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
+			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
 		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):

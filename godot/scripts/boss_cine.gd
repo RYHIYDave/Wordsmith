@@ -98,6 +98,9 @@ static func spec_of(kind: String) -> Dictionary:
 	if sc == null:
 		return {}
 	var e = sc.get("ENTRANCE")
+	# (`not_in`: the layings of his floor it does not play in, his opening there as it is today)
+	if e is Dictionary and (e.get("not_in", []) as Array).any(func(l): return load("res://scripts/new_floor.gd").pick.values().has(l)):
+		return {}
 	return e if e is Dictionary else {}
 
 
@@ -171,6 +174,7 @@ func _sweep(why: String) -> void:
 
 
 func _exit_tree() -> void:
+	_fling_off()
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -234,6 +238,8 @@ var _shot := {}
 var _last_aim := Vector2.INF
 var _last_zoom := -1.0
 var _dust_at := -1.0
+## (the hero flung off the floor now (`throw` with `up`): when, how long, how high, to where; empty when not)
+var _fling := {}
 ## (his list as it was when the camera was last set: SAFE FRAMING, the frame a beat changes it)
 var _prev_list := ""
 var _list_changed := false
@@ -368,7 +374,8 @@ func _beat(b: Dictionary) -> void:
 			# THE THROW MADE FOR AN ENTRANCE (`to`: a static function of his file giving where the hero is flung to; `secs`, how long the
 			# flight): the hero flung back there by the game's own knock (hero.knock: so every hero as the game knocks it, its own
 			# exceptions kept, walls stopping him), drawn out over the longer way and the given time; no blow, so no harm; dust where
-			# he lands. Without `to`: the fight's knock, `by` tiles, away from him.
+			# he lands. `up` (world units): FLUNG OFF THE FLOOR, an arc so high at its top, then down hard, a skid of the way's last
+			# `skid` tiles, and up on his feet again (_fling_step). Without `to`: the fight's knock, `by` tiles, away from him.
 			if is_instance_valid(hero) and hero.alive:
 				var him: Vector2 = m.world
 				if spec.has("follow") and not _moved:
@@ -385,7 +392,12 @@ func _beat(b: Dictionary) -> void:
 						# (the game's knock carries him its length over 0.12 s: the same way and length, over `secs`)
 						hero._knock = way.normalized() * way.length() * 0.12 / secs
 						hero._knock_t = secs
-					_dust_at = t + secs
+						if b.has("up"):
+							var skid := minf(float(b.get("skid", 0.3)), way.length() * 0.3)
+							hero._knock *= (way.length() - skid) / way.length()
+							_fling = {"t0": t, "secs": secs, "up": float(b["up"]), "to": target, "kick": float(b.get("kick", 5.0)), "down": false}
+					if _fling.is_empty():
+						_dust_at = t + secs
 				else:
 					var away: Vector2 = hero.world - him
 					hero.knock(away.normalized() if away.length() > 0.01 else -hero.face, float(b.get("by", 1.32)))
@@ -449,6 +461,7 @@ func _process(dt: float) -> void:
 			if not _done.has(i) and float(b["t"]) <= t:
 				_done[i] = true
 				_beat(b)
+		_fling_step(dt)
 		# (the dust where the hero lands from his throw)
 		if _dust_at > 0.0 and t >= _dust_at and is_instance_valid(hero) and is_instance_valid(m) and m.mgr.fx != null:
 			_dust_at = -1.0
@@ -467,6 +480,7 @@ func _process(dt: float) -> void:
 			m.cine = null
 			m.loop_list = ""
 		if not _out:
+			_fling_off()
 			_sweep("at its end" if t >= long else ("the hero fallen" if not is_instance_valid(hero) or not hero.alive else "the boss fallen"))
 		_out = true
 	var want := 0.0 if _out else 1.0
@@ -647,6 +661,76 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 	return out
 
 
+## THE HERO FLUNG OFF THE FLOOR (`throw` with `up`), any hero: up at once as the blast goes off under them, an arc `up` high, the
+## legs flung out and the weapon still in hand (the hero's own reel, over the whole flight), only the picture lifted (hero.gd
+## fling_lift: scarf, lights and glow with it, the shadow on the floor below); then down hard at `to`: a second, smaller shake, a
+## ring of dust and stone thrown out, a thud, down on a knee (the hero's own fall, held where they are down) as they skid the last
+## of the way; and up on their feet again (that fall run back). The hero is moved by the game's own knock all through.
+const REEL := 46
+const FALL := 57
+const DOWN_AT := 0.62
+const SKID_FOR := 0.22
+const RISE_FOR := 0.26
+
+
+func _fling_step(dt: float) -> void:
+	if _fling.is_empty():
+		return
+	if not is_instance_valid(hero) or not hero.alive:
+		_fling_off()
+		return
+	var k: float = (t - float(_fling["t0"])) / float(_fling["secs"])
+	if k < 1.0:
+		var a := pow(clampf(k, 0.0, 1.0), 0.85)
+		hero.fling_lift = 4.0 * float(_fling["up"]) * a * (1.0 - a)
+		hero.fling_pic = [REEL, k]
+		return
+	hero.fling_lift = 0.0
+	if not bool(_fling["down"]):
+		_fling["down"] = true
+		_fling["t1"] = t
+		hero.kick(float(_fling["kick"]))
+		_landed_dust()
+	var on: float = t - float(_fling["t1"])
+	if on < SKID_FOR:
+		hero.fling_pic = [FALL, DOWN_AT]
+		if dt > 0.0:
+			# (the last of the way, slowing: so much of what is left of it this frame, by the game's knock)
+			hero._knock = (Vector2(_fling["to"]) - hero.world) * (1.0 - exp(-dt * 11.0)) * 0.12 / dt
+			hero._knock_t = dt
+	elif on < SKID_FOR + RISE_FOR:
+		hero.fling_pic = [FALL, DOWN_AT * (1.0 - (on - SKID_FOR) / RISE_FOR)]
+	else:
+		_fling_off()
+
+
+func _fling_off() -> void:
+	if _fling.is_empty():
+		return
+	_fling = {}
+	if is_instance_valid(hero):
+		hero.fling_lift = 0.0
+		hero.fling_pic = []
+
+
+## The dust where the hero comes down: big enough to be seen on the phone. Puffs thrown out low over the floor all round, stone
+## chips up out of it, a ring going out, and dust hanging after.
+func _landed_dust() -> void:
+	if m.mgr.fx == null:
+		return
+	var FL = load("res://scripts/fx_looks.gd")
+	var fx = m.mgr.fx
+	var at: Vector2 = hero.world
+	for i in 44:
+		var a := TAU * i / 44.0 + randf_range(-0.1, 0.1)
+		var s := randf_range(1.8, 4.6)
+		fx.add(at.x + cos(a) * 0.3, at.y + sin(a) * 0.3, randf_range(1.0, 6.0), cos(a) * s, sin(a) * s, randf_range(8.0, 34.0), randf_range(0.4, 0.75), FL.P["st6"] if i % 2 else FL.P["st5"], 5.0 if i % 3 else 4.0, 24.0)
+	fx.spray(at.x, at.y, 26, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), 3.0, 95.0, 2.0)
+	fx.ring(at.x, at.y, 1.9, 0.34, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), false, {"heavy": true})
+	fx.smoke(at.x, at.y, 1.0, 16)
+	m.mgr.sfx.play("slam", -9.0)
+
+
 ## (the hero's picture as it is drawn now, world units)
 func _hero_box() -> Rect2:
 	var hs: Sprite2D = hero._sprite
@@ -673,6 +757,15 @@ func _shot_box(whole: bool) -> Rect2:
 			if to != Vector2.INF:
 				var ts: Vector2 = Iso.to_screen(to.x, to.y) + (hero.position - Iso.to_screen(hero.world.x, hero.world.y))
 				B = B.merge(Rect2(ts - Vector2(30, 80), Vector2(60, 84)))
+				# (flung off the floor: the top of the arc, halfway there, the hero whole at it)
+				var up := 0.0
+				for b in spec["beats"]:
+					if str(b["do"]) == "throw":
+						up = float(b.get("up", 0.0))
+				if up > 0.0:
+					var w0: Vector2 = thrown_from if thrown_from != Vector2.INF else hero.world
+					var fs: Vector2 = Iso.to_screen(w0.x, w0.y) + (hero.position - Iso.to_screen(hero.world.x, hero.world.y))
+					B = B.merge(Rect2((fs + ts) / 2.0 - Vector2(30, 80 + up), Vector2(60, 84)))
 	return B
 
 

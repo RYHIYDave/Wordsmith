@@ -94,6 +94,8 @@ test('1. his switch goes with his fight\'s (game/bosses.ts HEADSMAN2_FIGHT); the
   const users: string[] = [];
   for (const f of fs.readdirSync('src', { recursive: true }).map((x) => x.replace(/\\/g, '/'))) {
     if (!f.endsWith('.ts') || f.startsWith('dev') || f === 'art/headsman2.ts' || f === 'art/headsman2_moves.ts') continue;
+    // (his entrance's own moves, baked by tools/godot_bake_entrance_move.ts; that nothing of the game imports THEM is tests/headsman2_entrance.test.ts 1)
+    if (/^art\/headsman2_(whet|list|turn|scene|entrance)\.ts$/.test(f)) continue;
     if (/from ['"][^'"]*headsman2(_moves)?['"]/.test(fs.readFileSync(path.join('src', f), 'utf8'))) users.push(f);
   }
   assert.equal(users.join(' '), 'art/bestiary.ts', 'game files that import him');

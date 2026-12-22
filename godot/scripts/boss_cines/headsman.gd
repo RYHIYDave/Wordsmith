@@ -41,6 +41,8 @@ const WORK := [Vector2(-6.0, 0.5), Vector2(-5.5, 0.2), Vector2(-6.0, -0.2), Vect
 const CARRY := 3.061862178478973
 
 const ENTRANCE := {
+	## (in this laying his first blow came 0.93 s after the player had the hero again, too soon to be fair: there his opening of today)
+	"not_in": ["floor2v3_n3"],
 	## (at least so much of his work seen close once the camera has come to him: the stroke he is on, and another if it is nearly done)
 	"wait": {"at": "work_at", "clip": "whet", "min_lead": 0.35},
 	"long": OVER + 1.53 + 0.37,
@@ -66,8 +68,9 @@ const ENTRANCE := {
 		## (pushed in hard as the axe comes down, on its bite and the hero and where he is flung, him whole too; held through the throw)
 		{"t": SLAM - 0.15, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "bite": true, "secs": 0.15},
 		{"t": SLAM, "do": "slam", "fwd": 6.121, "left": -0.102},
-		## (the hero flung back to the foot of the gate, well clear of the blast, in a third of a second; dust where he lands; no harm)
-		{"t": SLAM, "do": "throw", "to": "throw_to", "secs": 0.33},
+		## (the hero flung off the floor and back to the foot of the gate, well clear of the blast: as high as the hero is tall, 0.48 s in
+		## the air, down hard there, a second smaller shake, a short skid; no harm)
+		{"t": SLAM, "do": "throw", "to": "throw_to", "secs": 0.48, "up": 78.0, "skid": 0.35, "kick": 5.0},
 		{"t": SLAM, "do": "kick", "n": 7.0},
 		## (the hit-stop: three frames)
 		{"t": SLAM, "do": "hold", "secs": 0.1},
