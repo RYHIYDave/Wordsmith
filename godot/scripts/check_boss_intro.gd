@@ -343,6 +343,11 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	var w := await _go_in(kind, tag)
 	if w.is_empty():
 		return
+	# (A LAYING HIS ENTRANCE DOES NOT PLAY IN (his file's `not_in`), known once the floor is laid: today's opening is what is right there)
+	if on and Cine.spec_of(kind).is_empty():
+		print("BOSSINTRO %s: the switch on, but no entrance of his in this laying (%s): today's opening looked for" % [tag, load("res://scripts/new_floor.gd").pick])
+		on = false
+		tag = "ON BUT NOT IN THIS LAYING"
 	var boss = w["boss"]
 	var f0: int = Engine.get_frames_drawn()
 	print("BOSSINTRO FRAME %s %d (his fight began; the hero %.2f tiles from him)" % [tag, f0, h.world.distance_to(boss.world)])
@@ -625,6 +630,10 @@ func _retry(kind: String, keep: bool, tag0 := "") -> void:
 		return
 	var long: float = M._doors.intro_t
 	var whole: bool = Cine._on != null
+	# (dealt a laying his entrance does not play in (`not_in`): the short opening there, whatever the retry switch says)
+	if keep and Cine.spec_of(kind).is_empty():
+		print("BOSSINTRO %s: no entrance of his in this laying (%s)" % [tag, load("res://scripts/new_floor.gd").pick])
+		keep = false
 	# (an entrance that has him at his work: its lead, his work coming round first, added: boss_cine.gd `wait`)
 	var want_long: float = float(Cine.spec_of(kind).get("long", 3.2)) + Cine.last_lead if keep else 3.2
 	_line(whole == keep and absf(long - want_long) < 0.05, "%s (BOSS_INTROS_ON_RETRY %s): fallen, Fight again, in again: %s (entrance %s, %.2f s till the fight)" % [tag, keep, "his entrance whole again" if keep else "the short opening, no entrance", whole, long])
