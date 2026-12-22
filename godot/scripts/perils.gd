@@ -222,8 +222,9 @@ func vault_mark(x: float, y: float, dur: float, src: Object) -> void:
 	list.append({"kind": "vault_mark", "x": x, "y": y, "t": 0.0, "dur": dur, "src": src})
 
 
-func vault_slam(x: float, y: float) -> void:
-	list.append({"kind": "vault_slam", "x": x, "y": y, "t": 0.0})
+func vault_slam(x: float, y: float, behind := false) -> void:
+	# (`behind`, his entrance's alone: the fire up out of the floor drawn under him, so that his blade is seen before it)
+	list.append({"kind": "vault_slam", "x": x, "y": y, "t": 0.0, "behind": behind})
 
 
 ## (the game's FloorAt: where a point of the floor is on the screen, in the game's pixels, lifted with the ground there)
@@ -670,6 +671,8 @@ func _draw_air(c: CanvasItem) -> void:
 			continue
 		if p["kind"] == "vault_slam":
 			# (what flies from his slam and burns up out of the floor: drawVaultSlamOver)
+			if not bool(p.get("behind", false)):
+				VaultFx.fire(c, _floor_px, p["x"], p["y"], p["t"])
 			VaultFx.over(c, _floor_px, p["x"], p["y"], p["t"])
 			continue
 		if p["kind"] == "st_coals" and has_film("st_lump_0"):
@@ -1417,6 +1420,8 @@ func _draw() -> void:
 				VaultFx.mark(self, _floor_px, p["x"], p["y"], clampf(float(p["t"]) / maxf(0.01, float(p["dur"])), 0.0, 1.0), _clock)
 			"vault_slam":
 				VaultFx.slam(self, _floor_px, p["x"], p["y"], p["t"])
+				if bool(p.get("behind", false)):
+					VaultFx.fire(self, _floor_px, p["x"], p["y"], p["t"])
 			"fm_shards", "fm_rings", "fm_fire", "fm_heap", "fm_pit", "fm_rise", "fm_glow":
 				# (THE FLESHMANCER'S: its own block below)
 				_draw_fm(p)

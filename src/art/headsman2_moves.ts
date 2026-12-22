@@ -26,7 +26,7 @@
 import { between, footwork, kneelHips, kneelSettle, plantBy, plantOf } from './bosses3';
 import type { FootTrack, Plant } from './bosses3';
 import type { BossShape, CheckLimb, CheckLump, CheckThing, Handover } from './boss_checks';
-import { AXE2_HOLD, AXE2_LEN, AXE_HELD, BLADE_OUT, BLADE_TALL, D, H2_AXE_GOES, WHEEL_NAME, H2_BASE, H2_HANG, H2_HOOD_GOES, H2_BODY, H2_CANVAS, FLURRY_NAME, H2_FLURRY_HITS, H2_GUARD, HAFT_TOP, SPIKE, axe2Of, axeWay, axed, carried, clamp01, edgeAlong, coatSkirts, headsman2Bits, resolvedRest } from './headsman2';
+import { VAULT_NAME, AXE2_HOLD, AXE2_LEN, AXE_HELD, BLADE_OUT, BLADE_TALL, D, H2_AXE_GOES, WHEEL_NAME, H2_BASE, H2_HANG, H2_HOOD_GOES, H2_BODY, H2_CANVAS, FLURRY_NAME, H2_FLURRY_HITS, H2_GUARD, HAFT_TOP, SPIKE, axe2Of, axeWay, axed, carried, clamp01, edgeAlong, coatSkirts, headsman2Bits, resolvedRest } from './headsman2';
 import type { P } from './headsman2';
 import type { ActorArt } from './actor_types';
 import { TILE3, mobSet, posedOfMob } from './new_mobs3';
@@ -981,7 +981,7 @@ export function headsman2Mob(): Mob {
     halt: mv('The Headsman stops', h2Halt(), { ground: H2_GROUND, feet: h2HaltFeet() }),
     flurry: mv(FLURRY_NAME, h2Flurry(), { feet: h2FlurryFeet(), glint: heldGlint(0.22, 0.36, H2_FLURRY_HITS[0]), trail: trailOf, trailSpan: 4, trailOver: (t) => H2_FLURRY_HITS.some((h) => t > h - 0.07 && t < h + 0.1) }),
     wheel: mv(WHEEL_NAME, h2Wheel(), { feet: h2WheelFeet(), glint: heldGlint(H2_WHEEL.warnFrom, 0.42, H2_WHEEL.hit), trail: trailOf, trailSpan: 6, trailOver: (t) => t > H2_WHEEL.full - 0.05 && t < H2_WHEEL.slow + 0.1 }),
-    vault: mv('The vault', h2Vault(), { feet: h2VaultFeet(), glint: heldGlint(H2_VAULT.warnFrom, 0.4, H2_VAULT.hit), trail: trailOf, trailSpan: 4, trailOver: (t) => t > H2_VAULT.hit - 0.12 && t < H2_VAULT.hit + 0.06 }),
+    vault: mv(VAULT_NAME, h2Vault(), { feet: h2VaultFeet(), glint: heldGlint(H2_VAULT.warnFrom, 0.4, H2_VAULT.hit), trail: trailOf, trailSpan: 4, trailOver: (t) => t > H2_VAULT.hit - 0.12 && t < H2_VAULT.hit + 0.06 }),
     dashL: mv('The Headsman dashes to his left', h2Dash(true), { feet: h2DashFeet(true) }),
     dashR: mv('The Headsman dashes to his right', h2Dash(false), { feet: h2DashFeet(false) }),
   },

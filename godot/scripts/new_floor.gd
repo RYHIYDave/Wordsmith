@@ -67,6 +67,9 @@ static func base_of(name: String) -> String:
 ## last while there is another.
 static func choose(where: String, base: String, seed: int, kept: String = "") -> String:
 	var all := layings(base)
+	# (for the checks and films only: `WS_LAYING=<name>` lays that one where it is one of this floor's)
+	if OS.has_environment("WS_LAYING") and all.has(OS.get_environment("WS_LAYING")):
+		return OS.get_environment("WS_LAYING")
 	if kept != "" and all.has(kept):
 		return kept
 	# (none held back dealt anew: HELD_BACK)

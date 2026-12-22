@@ -469,6 +469,11 @@ var _lift := 0.0
 ## what of him is under the floor is not drawn (`ride`'s blocks, hide_clip.gd). 0 and nothing hidden but while he rides.
 var ride_lift := 0.0
 var _riding := false
+## FLUNG OFF THE FLOOR IN A BOSS'S ENTRANCE (boss_cine.gd `throw`, which alone sets these two, and lets go of them): how high the
+## throw has him over the floor, picture pixels (0 at every other time); the screen does not follow him up, his shadow stays on the
+## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
+var fling_lift := 0.0
+var fling_pic: Array = []
 ## (while he rides, the way he walks, the world's: none as he stands in the cage; out of its gate as its film has him step out,
 ## at scene_pace of his pace. No stick, key or pad moves him then)
 var ride_way := Vector2.ZERO
@@ -1887,7 +1892,7 @@ func _process(dt: float) -> void:
 	last.step(dt)
 	if cw != null:
 		cw.step(dt)
-	_cam.offset = Vector2(0, -24 - (_lift - ride_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	if _kick > 0.3:
 		_cam.offset += Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 	if not alive:
@@ -3407,7 +3412,7 @@ func ride_end() -> void:
 
 func _place() -> void:
 	position = Iso.to_screen(world.x, world.y)
-	_lift = (map.lift_at(world.x, world.y) if map != null else 0.0) + ride_lift
+	_lift = (map.lift_at(world.x, world.y) if map != null else 0.0) + ride_lift + fling_lift
 	if _sprite != null:
 		_sprite.position.y = -_lift
 	# (WHAT STANDS BEHIND RAISED GROUND, CUT OFF BY IT: render.ts `if (relief && !h.move) this.hide(h.x, h.y, heroLift)`; his
@@ -3419,7 +3424,7 @@ func _place() -> void:
 			if c != null:
 				c.use_parent_material = _relief
 	if _relief:
-		HideClip.apply(self, PackedVector2Array() if _act == "leap" else HideClip.blocks(map, world.x, world.y, _lift))
+		HideClip.apply(self, PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
 
 
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
@@ -3470,6 +3475,9 @@ func _show() -> void:
 	_flip = false
 	# (THE PLAIN ROLL, and what a talent turns it into: its own pictures, roll.gd look)
 	if roll != null and roll.active() and _show_roll(side):
+		return
+	# (flung in a boss's entrance: boss_cine.gd)
+	if not fling_pic.is_empty() and _show_fling(side):
 		return
 	# (any other class: his kit picks his look (the Warlock: his arm blazing, the demon) and the picture, as the game's figure.ts does)
 	if kit != null:
@@ -3545,6 +3553,25 @@ func _show_roll(side: int) -> bool:
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
 	_sprite.self_modulate = Color(1, 1, 1, float(lk[4]))
+	_with(g, side)
+	return true
+
+
+## (flung in a boss's entrance: boss_cine.gd) Him with the picture the throw gives him, any hero's. False where his look has no
+## such list: his own.
+func _show_fling(side: int) -> bool:
+	if art.sides() == 2:
+		side = 1 if face.x + face.y < -0.2 else 0
+		_flip = face.x - face.y < 0.0
+	var shown: BakedHero = _town_moves(side, int(fling_pic[0]))
+	var n := shown.count(side, int(fling_pic[0]))
+	if n == 0:
+		return false
+	var g := shown.frame(side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
+	_sprite.texture = g["tex"]
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
+	_sprite.self_modulate = Color.WHITE
 	_with(g, side)
 	return true
 

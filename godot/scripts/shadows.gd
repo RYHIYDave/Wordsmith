@@ -60,6 +60,9 @@ func _draw() -> void:
 
 ## How far up in the air the hero is, 0 to 1 (render.ts: `up`).
 func hero_up() -> float:
+	# (flung in a boss's entrance: hero.gd fling_lift, picture pixels, two to a game pixel)
+	if hero.fling_lift > 0.0:
+		return minf(1.0, hero.fling_lift / 2.0 / LEAP_LIFT)
 	var kit = hero.kit
 	if kit != null and kit.has_method("lift_now"):
 		var v: float = kit.lift_now()

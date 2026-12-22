@@ -1,0 +1,20 @@
+{
+ "props": {
+  "stoneLying": {
+   "file": "headsman-stoneLying.png",
+   "w": 14,
+   "h": 6,
+   "ax": -18,
+   "ay": 7,
+   "density": 2,
+   "lights": [],
+   "aura": {
+    "x": -19,
+    "y": -21,
+    "r": 42,
+    "color": "#ff3a78",
+    "a": 0.15
+   }
+  }
+ }
+}
