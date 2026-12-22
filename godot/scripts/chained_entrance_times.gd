@@ -9,6 +9,10 @@ const HAUL := 0.9
 const GO := 1.9
 ## they strike
 const CRASH := 2.34
+## both fists flung up and wide, held
+const ROAR := 2.42
+## and let down
+const ROAR_END := 2.78
 ## his stride done: his place gone on to where he stands
 const STRODE := 2.133333
 ## at his full height

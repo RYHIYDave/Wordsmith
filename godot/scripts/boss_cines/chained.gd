@@ -3,8 +3,8 @@
 ## HE HANGS BEFORE YOU COME IN (`wait`): from the moment the floor is laid, by the wrists, before two pillars of his hall's own stone
 ## (work_at: his place, and the pillars stood behind him), one slow breath round and round, his chains creaking.
 ## The gate drops: his cage flares and his head comes up to the hero, held dead still; his feet are dragged under him; THE HAUL, a strain
-## that grows, the pillars bending over him, splitting; they go, he is flung one stride out of it and they come down BEHIND him; he draws
-## himself up through the dust, "Mmmph... FREE...", dead still for the whole of it; then into his fight's own stand, his name, the fight.
+## that grows, the pillars bending over him, splitting; they go, he is flung one stride out of it and they come down BEHIND him; he throws
+## both fists up and wide, roaring, his chains flying over him; draws himself up through the dust, "Mmmph... FREE...", dead still for the whole of it; then into his fight's own stand, his name, the fight.
 ## IT DOES NOT TOUCH THE HERO (the owner, 22 Dec 2026: "It doesn't always need to hit the character.  It's fine if that's the idea, but let's
 ## not fall into a pattern"): thin dust along the floor past the hero's feet, no more. What is left of the pillars lies flat, walked over.
 ## HIS PICTURES HERE ARE A FIGURE OF THEIR OWN (chained_entrance_front, _frontL), put on him as he is hung up and taken off as his fight
@@ -48,13 +48,15 @@ const ENTRANCE := {
 		## (a little wider just before they go: him, the hero, and the whole of the fall behind him)
 		{"t": GO - 0.3, "do": "shot", "kind": "both", "zoom": 1.5, "secs": 0.35},
 		{"t": GO, "do": "sound", "name": "chain_snap", "db": 0.0},
-		{"t": GO, "do": "sound", "name": "chained_roar", "db": -2.0},
 		{"t": CRASH - 0.14, "do": "sound", "name": "slam", "db": -7.0},
 		{"t": CRASH, "do": "sound", "name": "slam", "db": 0.0},
 		{"t": CRASH, "do": "sound", "name": "explode", "db": -3.0},
 		{"t": CRASH, "do": "kick", "n": 9.0},
 		{"t": CRASH, "do": "hold", "secs": 0.09},
 		{"t": CRASH, "do": "own", "fn": "floor_dust"},
+		## (the great pose: his roar, over the crash; the last of the stones off his shoulders as he lets it down)
+		{"t": Times.ROAR - 0.06, "do": "sound", "name": "chained_roar", "db": 1.0},
+		{"t": Times.ROAR_END, "do": "own", "fn": "shed"},
 		{"t": CRASH + 0.1, "do": "sound", "name": "ledge_crumble", "db": -1.0},
 		{"t": CRASH + 0.45, "do": "sound", "name": "ledge_crumble", "db": -9.0},
 		{"t": Times.RISEN - 0.4, "do": "sound", "name": "f3_chains", "db": -8.0},
@@ -88,6 +90,12 @@ static func growl(c, _b) -> void:
 	sfx.play("chained_roar", -7.0)
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = 0.62
+
+static func shed(c, _b) -> void:
+	if c.m.mgr.fx == null:
+		return
+	var FL = load("res://scripts/fx_looks.gd")
+	c.m.mgr.fx.spray(c.m.world.x, c.m.world.y, 10, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 0.8, 30.0, 52.0)
 
 ## Thin dust along the floor past the hero's feet, from him outward: nothing in it strikes.
 static func floor_dust(c, _b) -> void:
