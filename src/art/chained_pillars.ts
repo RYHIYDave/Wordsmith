@@ -443,7 +443,7 @@ export function paintRubble(side: 'L' | 'R', view: SceneView, can: Can = PILLAR_
 }
 
 /** Round his place on the floor: what the dust is painted on. */
-export const DUST_CANVAS = { w: 640, h: 330, ax: 320, ay: 245 } as const;
+export const DUST_CANVAS = { w: 800, h: 380, ax: 400, ay: 290 } as const;
 /** Dust, as stone gives it off: from its dark foot to where the light is on it; and its under side where the hall's fires light it. */
 const DUST = ['#2b2732', '#403a46', '#5a525d', '#777077', '#968c8f'] as const;
 const WARM = ['#3a2a2c', '#4d363a', '#6d4a40', '#8f6246', '#b07f55'] as const;
