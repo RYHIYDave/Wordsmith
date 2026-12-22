@@ -267,3 +267,14 @@ The second try at his scene, built on the first try's moves (round two, above). 
   back three tiles (mended: `m._place()`; the check's new line "he is never seen to change place" measures it).
 - **A prop on the floor must be held to open floor as the eye sees it**, clear of the near wall's top and of the yard's
   brazier. Look at the frame, full size, where it lies.
+
+## The Chained One's (`feat/entrance-chained`): what is new in how it is made
+
+- **A figure of its own, not lists beside his fight's.** `tools/bake_chained_entrance.ts` bakes each front as `chained_entrance_<front>`; `boss_cines/chained.gd`
+  puts it on him as he is hung up (`work_at`, `hang_up`) and takes it off as his fight begins. His fight's files are never opened, his ordinary bake
+  wipes nothing, and only the front his hall shows is read (about 35 MB raw). Its waiting list is named `idle`, a name his fight's figure has too, so
+  that the stage's `wait` finds it.
+- **Big props are pictures of their own** (the pillars, the dust, the rubble: `pics` in the same file), each hung from its own point on the floor and played by the scene's clock.
+- **His place moves on at the end of his stride** (list `rise`, hung from there), so his light, his ring and his line are with him from then.
+- **The camera went to and fro** while the hero was half in the close frame's corner: stand him far enough off, or far enough round, that the hero is wholly in or out.
+- **Look at what burns near his place**, on the floor and behind him: fires are drawn over whoever stands there.
