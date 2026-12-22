@@ -137,6 +137,6 @@ for (const view of (process.argv[2] ? [process.argv[2]] : ['front', 'frontL']) a
 }
 const T: [string, number, string][] = [
   ['FEET', S.FEET, 'his feet dragged under him'], ['HAUL', S.HAUL_AT, 'the haul begins'], ['GO', S.GO, 'the pillars go'], ['CRASH', S.CRASH_AT, 'they strike'],
-  ['STRODE', S.STRODE, 'his stride done: his place gone on to where he stands'], ['RISEN', S.RISEN, 'at his full height'], ['SCENE', S.SCENE_LONG, 'his line begun; still through it'], ['VOICE', S.VOICE, 'how long his line is, voiced'], ['SETTLE', S.SETTLE_LONG, "into his fight's own stand"],
+  ['ROAR', S.ROAR, 'both fists flung up and wide, held'], ['ROAR_END', S.ROAR_END, 'and let down'], ['STRODE', S.STRODE, 'his stride done: his place gone on to where he stands'], ['RISEN', S.RISEN, 'at his full height'], ['SCENE', S.SCENE_LONG, 'his line begun; still through it'], ['VOICE', S.VOICE, 'how long his line is, voiced'], ['SETTLE', S.SETTLE_LONG, "into his fight's own stand"],
 ];
 writeFileSync('godot/scripts/chained_entrance_times.gd', `## WRITTEN BY tools/bake_chained_entrance.ts, never by hand: the times of the Chained One's entrance as drawn, seconds (src/art/chained_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number.isInteger(v) ? v.toFixed(1) : +v.toFixed(6)}\n`).join('')}`);

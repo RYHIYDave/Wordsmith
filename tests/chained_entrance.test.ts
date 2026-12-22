@@ -109,6 +109,13 @@ test('4. on his feet; his head to the hero and still for his line; his waiting g
   }
 });
 
+test('5a. the great pose: both fists far over his shoulders and wide, held, from the front of the crash to his rising', () => {
+  for (const v of VIEWS) for (const t of frames(S.ROAR_END).filter((q) => q >= S.ROAR + 0.02)) {
+    const s = skeletonAt(S.chainedEntrance(v).mob, 'scene', t);
+    for (const [h, sh] of [[s.handL, s.shoulderL], [s.handR, s.shoulderR]] as const) assert.ok(h[2] - sh[2] > 38 && Math.abs(h[1]) - Math.abs(sh[1]) > 38, `${v} @${t.toFixed(2)}: a fist ${(h[2] - sh[2]).toFixed(0)} over, ${(Math.abs(h[1]) - Math.abs(sh[1])).toFixed(0)} out`);
+  }
+});
+
 test('5. nothing of the pillars through him; what is left lies low', () => {
   const faults: string[] = [];
   const near = (p: V3, a: V3, b: V3): number => {
@@ -178,7 +185,7 @@ test('7. nothing cyan, nothing cut off; the baked files and the times are these'
     assert.ok(Math.abs(J.shift.fwd - shift.fwd) + Math.abs(J.shift.left - shift.left) < 1e-6, 'baked shift');
   }
   const gd = fs.readFileSync('godot/scripts/chained_entrance_times.gd', 'utf8');
-  for (const [k, n] of [['FEET', S.FEET], ['HAUL', S.HAUL_AT], ['GO', S.GO], ['CRASH', S.CRASH_AT], ['STRODE', S.STRODE], ['RISEN', S.RISEN], ['SCENE', S.SCENE_LONG], ['VOICE', S.VOICE], ['SETTLE', S.SETTLE_LONG]] as const) {
+  for (const [k, n] of [['FEET', S.FEET], ['HAUL', S.HAUL_AT], ['GO', S.GO], ['CRASH', S.CRASH_AT], ['STRODE', S.STRODE], ['ROAR', S.ROAR], ['ROAR_END', S.ROAR_END], ['RISEN', S.RISEN], ['SCENE', S.SCENE_LONG], ['VOICE', S.VOICE], ['SETTLE', S.SETTLE_LONG]] as const) {
     const m = new RegExp(`const ${k} := ([\\d.]+)`).exec(gd);
     assert.ok(m && Math.abs(Number(m[1]) - n) < 1e-5, `times: ${k}`);
   }

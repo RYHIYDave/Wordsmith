@@ -5,7 +5,7 @@
 // THE SCENE, in his hall: HUNG by the wrists before two pillars, his arms dragged up to their rings (`idle`: he waits so, one slow breath
 // round and round). The gate falls: his cage flares and his head comes up; his feet are dragged under him; THE HAUL, a strain that grows,
 // an inch, a shudder, an inch more, both pillars bending over him; they go, and he is flung one long stride forward out of it as they come
-// down BEHIND him; he draws himself up through the dust, says his line dead still, and comes into his fight's own stand (`scene`, `settle`).
+// down BEHIND him; he throws both fists up and wide, roaring, his chains flying over him; he draws himself up through the dust, says his line dead still, and comes into his fight's own stand (`scene`, `settle`).
 // NOTHING OF IT TOUCHES THE HERO. The pillars are pictures of their own (art/chained_pillars.ts).
 //
 // HIS CHAINS ARE HIS FIGHT'S, link for link and worked out as his fight's are (art/boss_chains.ts): each wrist's runs up through a ring and
@@ -18,13 +18,14 @@ import { CO_KIT, footOn, footwork, leaning, plantOf } from './bosses3';
 import type { CoRope, FootMove, Plant } from './bosses3';
 import { Chain, SIM_KEEP, SIM_STEP, closeLoop, stepChain } from './boss_chains';
 import type { ChainHold, ChainSpec } from './boss_chains';
-import { LOOK_K, chainedLookMob, collarOf, cuffOf, lookSolids } from './chained_look';
+import { GAUNT, LOOK_K, chainedLookMob, collarOf, cuffOf, lookSolids } from './chained_look';
 import { SCENE_TURN, awayOf, ringOf, sceneStage } from './chained_pillars';
 import type { Lean, SceneView } from './chained_pillars';
 import { along1 } from './headsman2_scene';
+import { farSide, sphere } from './new_mobs3';
 import type { Bit, Mob, MobMove, Moment, Ropes } from './new_mobs3';
 import { FLAME } from './mkit';
-import { add, elbowFor, len, mul, norm, solve, sub } from './skeleton';
+import { add, cross, dot, elbowFor, len, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Build, Key3, Posed, Skeleton, V3 } from './skeleton';
 
 type P = Partial<Bones>;
@@ -48,8 +49,11 @@ export const GO = 1.9;
 export const CRASH_AT = GO + 0.44;
 /** His stride done, his place goes on to where he stands: his pictures are hung from there, from this frame on. */
 export const STRODE = 64 / 30;
-export const RISE = 2.6;
+export const RISE = 2.78;
 export const RISEN = 3.3;
+/** THE GREAT POSE, held between these: both fists flung up and wide, his head back, as the dust climbs behind him. */
+export const ROAR = 2.42;
+export const ROAR_END = 2.78;
 /** (`scene`'s last frame: he stands so while he speaks) */
 export const SCENE_LONG = 3.4;
 export const SETTLE_LONG = 0.6;
@@ -63,7 +67,7 @@ const shake = (t: number): number => (t < HAUL_AT || t > GO ? 0 : Math.sin(t * 9
 export const leanAt = (t: number): Lean => {
   const s = strain(t);
   const q = shake(t) * 0.22;
-  return { fwd: 16 * s * s + q, inw: 0.6 * q, crack: clamp01((s - 0.12) * 1.2), bend: 18 * Math.max(0, s - 0.35) * 1.54 - q };
+  return { fwd: 21 * s * s + q, inw: 0.6 * q, crack: clamp01((s - 0.12) * 1.2), bend: 22 * Math.max(0, s - 0.35) * 1.54 - q };
 };
 export const STANDING: Lean = leanAt(0);
 export const HAULED: Lean = leanAt(GO);
@@ -88,14 +92,14 @@ const BODY: ReadonlyArray<readonly [number, Body]> = [
   [0.1, [-1, -31, 5, 10, 16, 0.95, -34, 12]],
   [LOOK_UP, [-1, -31, 5, 7, 9, 0.95, 6, 0]],
   [FEET, [-1, -31.5, 5, 7, 9, 0.95, 6, 0]],
-  [HAUL_AT, [12, -22, 12, 6, 6, 0.8, 0, 0]],
-  // (the haul between these two goes by the strain, not the clock)
-  [GO, [60, -24, 42, 6, 0, 0.35, 4, 0]],
-  [GO + 0.1, [80, -14, 24, 8, 0, 0.2, 6, 0]],
-  [GO + 0.22, [112, -15, 10, 4, 0, 0, 5, 0]],
-  [CRASH_AT, [118, -19, 8, 3, 0, 0, 2, 0]],
-  [CRASH_AT + 0.14, [118, -24, 11, 8, 3, 0.2, -4, 0]],
-  [RISE, [117, -20, 10, 8, 3, 0.1, -3, 0]],
+  [HAUL_AT, [8, -16, 12, 2, 2, 0.6, 0, 0]],
+  // (the haul between these two goes by the strain, not the clock: at the last, one bow from his heels to his cage)
+  [GO, [50, -7, 46, -12, 0, 0.1, 12, 0]],
+  [GO + 0.1, [84, -12, 26, 2, 0, 0.1, 8, 0]],
+  [GO + 0.22, [112, -17, 12, 4, 0, 0, 4, 0]],
+  // (THE GREAT POSE: chest out, head back, held, a breath's movement in it)
+  [ROAR, [117, -13, -2, -12, 0, 0.1, 26, 0]],
+  [ROAR_END, [118, -11, -4, -14, 0, 0.1, 29, 0]],
   [RISEN, [118, -3, 0, -4, 0, 0, 0, 0]],
 ];
 const bodyAt = (t: number, i: number): number => {
@@ -112,12 +116,13 @@ const bodyAt = (t: number, i: number): number => {
 /** Where his hands go once the rings have let go: over his head, flung forward and down, then to his sides as he rises (forward, out, up). */
 const HANDS: ReadonlyArray<readonly [number, V3]> = [
   [GO + 0.1, [112, 38, 184]],
-  [GO + 0.18, [172, 42, 146]],
-  [GO + 0.26, [188, 44, 86]],
-  [CRASH_AT, [164, 78, 78]],
-  [CRASH_AT + 0.16, [126, 90, 82]],
-  [RISE + 0.1, [120, 88, 80]],
-  [RISEN - 0.15, [138, 53, 62]],
+  [GO + 0.17, [172, 42, 146]],
+  [GO + 0.25, [178, 56, 100]],
+  [GO + 0.35, [150, 88, 122]],
+  [ROAR, [104, 74, 172]],
+  [ROAR_END, [100, 73, 175]],
+  [ROAR_END + 0.22, [112, 90, 104]],
+  [RISEN - 0.04, [136, 54, 64]],
   [RISEN, [136, 52, 62]],
 ];
 /** The breath as he waits: 0 at its foot. */
@@ -159,8 +164,8 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
   const track = (side: 'L' | 'R'): { start: Plant; moves: FootMove[] } => {
     const s = s0(side);
     return side === A
-      ? { start: at(-18, s * 11, s * 10, 58), moves: [{ t0: FEET, t1: HAUL_AT - 0.03, to: at(76, s * 24, s * 14), lift: 5 }, { t0: GO + 0.04, t1: GO + 0.2, to: at(76, s * 24, s * 14, 26) }, { t0: RISE + 0.1, t1: RISE + 0.42, to: free(side), lift: 7 }] }
-      : { start: at(-36, s * 12, s * 10, 66), moves: [{ t0: FEET + 0.03, t1: HAUL_AT, to: at(4, s * 28, s * 24, 8), lift: 4 }, { t0: GO, t1: GO + 0.2, to: at(154, s * 25, s * 12), lift: 12 }, { t0: RISE + 0.36, t1: RISE + 0.66, to: free(side), lift: 7 }] };
+      ? { start: at(-18, s * 11, s * 10, 58), moves: [{ t0: FEET, t1: HAUL_AT - 0.03, to: at(34, s * 25, s * 14), lift: 5 }, { t0: GO - 0.28, t1: GO, to: at(34, s * 25, s * 14, 30) }, { t0: GO + 0.04, t1: GO + 0.2, to: at(34, s * 25, s * 14, 44) }, { t0: GO + 0.22, t1: GO + 0.4, to: at(84, s * 27, s * 20, 10), lift: 6 }, { t0: RISE + 0.03, t1: RISE + 0.27, to: free(side), lift: 7 }] }
+      : { start: at(-36, s * 12, s * 10, 66), moves: [{ t0: FEET + 0.03, t1: HAUL_AT, to: at(-20, s * 27, s * 24, 8), lift: 4 }, { t0: GO - 0.4, t1: GO - 0.02, to: at(-20, s * 27, s * 24, 36) }, { t0: GO, t1: GO + 0.2, to: at(154, s * 25, s * 12), lift: 12 }, { t0: RISE + 0.26, t1: RISE + 0.5, to: free(side), lift: 7 }] };
   };
   const feet = footwork(B, { L: track('L'), R: track('R') });
   const feetSettle = footwork(B, {
@@ -180,7 +185,7 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
       faceTurn: 3 * g + (g * 40 - 3 * g) * smooth((t - 0.08) / (LOOK_UP - 0.08)) * (1 - 0.7 * smooth((t - FEET) / 0.3) + 0.9 * smooth((t - RISE) / (RISEN - RISE - 0.05))),
       faceUp: bodyAt(t, 6), faceTilt: bodyAt(t, 7) * g,
       lk: yaw + 16 + 10 * smooth((t - FEET) / 0.25), rk: yaw - 16 - 10 * smooth((t - FEET) / 0.25), lkUp: 0, rkUp: 0,
-      out: 1 - smooth(t / 0.1), pt: Math.max(0.9 * smooth((t - 1.0) / 0.5) * (1 - smooth((t - RISE) / 0.4)), 0), gale: 0, draw: 0, prop: 0,
+      out: 1 - smooth(t / 0.1), pt: Math.max(0.9 * smooth((t - 1.0) / 0.5) * (1 - smooth((t - ROAR_END) / 0.3)), 0) + 0.1 * smooth((t - GO) / 0.3) * (1 - smooth((t - ROAR_END) / 0.2)), gale: 0, draw: 0, prop: 0,
     };
     const l = leanAt(t);
     let s = solve(B, { ...REST, ...body, ...foot } as Posed);
@@ -262,11 +267,14 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
   const ballEnd = goal.ball[goal.ball.length - 1];
   const ballStart: V3 = [-20, -g * 42, BALL_Z];
   const ballFree: V3 = [58, -g * 30, BALL_Z];
+  /** (dragged a little after him as he leans out: his collar has all of its chain) */
+  const i0 = (t: number): number => 38 * strain(t);
   const ballPos = (T0: number): V3 => {
     const t = T0;
     const k1 = smooth((t - (GO + 0.06)) / 0.3);
     const k2 = smooth((t - SCENE_LONG - 0.08) / (SETTLE_LONG - 0.2));
-    return [0, 1, 2].map((i) => ballStart[i] + (ballFree[i] - ballStart[i]) * k1 + (ballEnd[i] - ballFree[i]) * k2 * (k1 >= 1 ? 1 : 0)) as unknown as V3;
+    const k0 = i0(t);
+    return [0, 1, 2].map((i) => ballStart[i] + (i === 0 ? k0 * (1 - k1) : 0) + (ballFree[i] - ballStart[i]) * k1 + (ballEnd[i] - ballFree[i]) * k2 * (k1 >= 1 ? 1 : 0)) as unknown as V3;
   };
   const SPEC: Record<CoRope, ChainSpec> = { L: big(CO_KIT.spec.L), R: big(CO_KIT.spec.R), ball: big(CO_KIT.spec.ball) };
   type Kept = Record<CoRope, V3[][]>;
@@ -340,15 +348,16 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
             }
             // (his wrists' chains come to hang plumb by the time he speaks, and are still while he does)
             if (n !== 'ball' && u > RISEN - 0.45 && u <= SCENE_LONG) {
-              const w = 0.03 * smooth((u - RISEN + 0.45) / 0.3);
+              const w = 0.05 * smooth((u - RISEN + 0.45) / 0.35);
               const top = c.x[0];
-              for (let i = 1; i < c.x.length; i++) for (let d = 0; d < 2; d++) {
-                const dv = (top[d] - c.x[i][d]) * w;
+              for (let i = 1; i < c.x.length; i++) for (let d = 0; d < 3; d++) {
+                const want = d < 2 ? top[d] : Math.max(1.5, top[2] - i * c.seg);
+                const dv = (want - c.x[i][d]) * w;
                 c.x[i][d] += dv;
                 c.p[i][d] += dv;
               }
             }
-            stepChain(c, { from: mixV(h0.from as V3, h1.from as V3), held }, limbs, body.lumps, 0, SIM_STEP, u < 0 ? 0.996 : u > CRASH_AT + 0.25 ? 0.9962 : u > CRASH_AT - 0.1 ? 0.9975 : CO_KIT.spec[n].air);
+            stepChain(c, { from: mixV(h0.from as V3, h1.from as V3), held }, limbs, body.lumps, 0, SIM_STEP, u < 0 ? 0.996 : u > ROAR_END + 0.06 ? 0.9955 : CO_KIT.spec[n].air);
           }
         }
       }
@@ -436,19 +445,33 @@ function sceneBits(st: Parameters<Mob['bits']>[0], m: Moment): Bit[] {
     const p = add(m.s.head, add(mul(f[0], B.headR[0] * 0.95), mul(f[2], -B.headR[2] * 0.3)));
     out.push({ part: 'head', piece: 'head', shape: { k: 'dot', p, c: FLAME[2], facing: f[0], c2: FLAME[1] } }, { part: 'head', piece: 'head', shape: { k: 'glow', p, c: FLAME[2], r: 8, a: 0.45 } });
   }
-  if (m.move === 'entrance: scene' && m.t > CRASH_AT && m.t < RISEN + 0.05) {
-    // (the stones that have come down on his shoulders, sliding off them as he draws himself up)
-    for (let i = 0; i < 14; i++) {
-      const born = CRASH_AT + 0.1 + (i / 14) * 0.62;
-      const a = m.t - born;
-      if (a < 0 || a > 0.42) continue;
-      const sh = i % 2 ? m.s.shoulderL : m.s.shoulderR;
-      const n = i % 2 ? 1 : -1;
-      const p: V3 = [sh[0] - 4 + (i % 5) * 2, sh[1] + n * (4 + 26 * a), sh[2] + 5 - 12 * a - 330 * a * a];
-      if (p[2] > 2) out.push({ part: 'stones', piece: 'stones', shape: { k: 'mote', p, c: i % 3 ? '#7d7687' : '#a89c9c', size: i % 4 ? 2 : 3 } });
-    }
-  }
+  if (m.move === 'entrance: scene' && m.t > FEET + 0.05 && m.t < RISEN - 0.12) fists(st, m, out);
   return out;
+}
+
+/** HIS FISTS SHUT, from the moment he takes the strain till he stands free: his own hands' fingers folded into the palm, the thumb over them. */
+function fists(st: Parameters<Mob['bits']>[0], m: Moment, out: Bit[]): void {
+  for (const side of ['L', 'R'] as const) {
+    const part = `hand${side}`;
+    for (let i = out.length - 1; i >= 0; i--) if (out[i].part === part && out[i].shape.k !== 'cloth') out.splice(i, 1);
+    const [hand, el] = side === 'L' ? [m.s.handL, m.s.elbowL] : [m.s.handR, m.s.elbowR];
+    const fore = norm(sub(hand, el), [0, 0, -1]);
+    const cf = m.s.chest[0];
+    const up = norm(sub(cf, mul(fore, dot(cf, fore))), m.s.chest[2]);
+    const across = norm(cross(fore, up), m.s.chest[1]);
+    const ramp = farSide(st, m.s.pelvis, GAUNT, hand);
+    const at = (f: number, a: number, u: number): V3 => add(hand, add(mul(fore, f), add(mul(across, a), mul(up, u))));
+    const put = (shape: Bit['shape']): number => out.push({ part, piece: part, shape });
+    for (let i = 0; i < 4; i++) {
+      const a = (i - 1.5) * 2.35;
+      put({ k: 'ball', c: at(7.2, a, 0.4), ax: sphere(1.95), skin: ramp });
+      put({ k: 'rod', a: at(7.4, a, 0.2), b: at(6.9, a, -3.4), ra: 1.55, rb: 1.5, ramp });
+      put({ k: 'rod', a: at(6.9, a, -3.4), b: at(3.4, a, -3.7), ra: 1.5, rb: 1.35, ramp });
+    }
+    const n = side === 'L' ? 1 : -1;
+    put({ k: 'rod', a: at(2.0, n * -4.2, -0.6), b: at(5.4, n * -4.0, -4.0), ra: 1.6, rb: 1.4, ramp });
+    put({ k: 'rod', a: at(5.4, n * -4.0, -4.0), b: at(5.6, n * -0.4, -5.2), ra: 1.35, rb: 1.05, ramp });
+  }
 }
 
 /** Each of his two fronts, worked out once. */
