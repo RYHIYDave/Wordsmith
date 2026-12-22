@@ -34,7 +34,7 @@ const ENTRANCE := {
 	"line_beside": 16.0,
 	## (one stride out of it: his pictures carry him so far; his place goes on by it as his fight takes him up)
 	"follow": {"from": GO - 0.04, "to": GO + 0.23, "fwd": FWD, "left": 0.0},
-	"both": {"from": GO - 0.1, "to": GO + 0.2},
+	"both": {"from": GO, "to": GO + 0.2},
 	"light": {"r": 104.0, "a": 1.0, "up": 44.0, "pool": "#ff7a4a", "pool_a": 0.22, "pool_r": 52.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
 		{"t": 0.0, "do": "own", "fn": "his_way"},
@@ -54,8 +54,8 @@ const ENTRANCE := {
 		{"t": Times.JERK_3, "do": "kick", "n": 2.4},
 		{"t": Times.CAUGHT, "do": "sound", "name": "ledge_crumble", "db": -14.0},
 		{"t": Times.CAUGHT, "do": "kick", "n": 2.6},
-		## (a quick pull back just as they go, him, the hero and the whole of the fall behind him: so quick that the hero is never seen cut by the edge)
-		{"t": GO - 0.1, "do": "shot", "kind": "both", "zoom": 1.3, "secs": 0.1},
+		## (close on him till the stone goes; then a quick pull back: him, the hero and the whole of the fall behind him: so quick that the hero is never seen cut by the edge)
+		{"t": GO, "do": "shot", "kind": "both", "zoom": 1.3, "secs": 0.1},
 		{"t": GO, "do": "sound", "name": "chain_snap", "db": -4.0},
 		{"t": CRASH - 0.14, "do": "sound", "name": "slam", "db": -7.0},
 		{"t": CRASH, "do": "sound", "name": "slam", "db": 3.0},
