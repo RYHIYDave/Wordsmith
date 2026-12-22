@@ -1,0 +1,21 @@
+## WRITTEN BY tools/bake_chained_entrance.ts, never by hand: the times of the Chained One's entrance as drawn, seconds (src/art/chained_scene.ts).
+extends RefCounted
+
+## his feet dragged under him
+const FEET := 0.65
+## the haul begins
+const HAUL := 0.9
+## the pillars go
+const GO := 1.9
+## they strike
+const CRASH := 2.34
+## his stride done: his place gone on to where he stands
+const STRODE := 2.133333
+## at his full height
+const RISEN := 3.3
+## his line begun; still through it
+const SCENE := 3.4
+## how long his line is, voiced
+const VOICE := 2.28
+## into his fight's own stand
+const SETTLE := 0.6
