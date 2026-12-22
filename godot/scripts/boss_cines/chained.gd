@@ -8,8 +8,8 @@ const HERO_IN := 2.4
 ## (how his scene is turned more toward the eye than his facing: src/art/chained_pillars.ts SCENE_TURN, degrees; and where his pillars
 ## stand from him, PILLAR_AT, tiles: behind him, and to each side)
 const TURN := 30.0
-const BACK := 30.0 / 39.19
-const SIDE := 146.0 / 39.19
+const BACK := 64.0 / 39.19
+const SIDE := 47.0 / 39.19
 ## (half a pillar's foot, tiles)
 const FOOT := 23.0 / 39.19
 ## (where the hero is from where he hangs: how far, tiles, and how many degrees from the way his fight faces him, to the side away from the
@@ -18,8 +18,9 @@ const FOOT := 23.0 / 39.19
 const FAR := [6.8, 6.5, 6.2, 6.0, 6.4, 5.8]
 ## (in the hall seen from his other front a corner post stands behind him: further off that side, it is behind his far pillar)
 const OFF_L := [36.0, 33.0, 30.0, 27.0, 24.0, 12.0, 0.0]
-## (15 first: in floor3v4 it keeps his nearer pillar off the great fire grate)
-const OFF := [15.0, 24.0, 27.0, 21.0, 18.0, 30.0, 12.0, 6.0, 0.0]
+## (his gate in the hall's nearer wall: nearer square to it, clear of the great fire grate, his pillars clear of the hall's hanging chains)
+const OFF_N := [10.0, 15.0, 24.0, 0.0]
+const OFF := [24.0, 15.0, 27.0, 21.0, 18.0, 30.0, 12.0, 6.0, 0.0]
 
 
 ## The way he faces in his scene, on the floor, and which of his two fronts it is painted from: "front" (toward +x) or "frontL" (toward +y).
@@ -59,7 +60,7 @@ static func work_at(m) -> Dictionary:
 		var hero_at := gate + (Vector2(0, inn) if d["alongX"] else Vector2(inn, 0)) * HERO_IN
 		# (which of his two fronts the eye sees: his other one where the gate is in the far wall along y)
 		var view := "frontL" if not d["alongX"] and inn > 0.0 else "front"
-		var offs: Array = OFF if view == "front" else OFF_L
+		var offs: Array = OFF_L if view == "frontL" else (OFF if d["alongX"] else OFF_N)
 		for k in offs.size() * FAR.size():
 			var a := deg_to_rad(float(offs[k / FAR.size()]))
 			var way := Vector2(cos(a), -sin(a)) if view == "front" else Vector2(-sin(a), cos(a))
