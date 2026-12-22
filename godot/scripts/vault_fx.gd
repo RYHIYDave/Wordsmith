@@ -173,8 +173,8 @@ static func slam(c: CanvasItem, at: Callable, x: float, y: float, t: float) -> v
 					_dot(c, sx, sy, FLAME[4] if k2 < 0.4 else FLAME[3], f * (1.0 - k2 * 0.7), 2, 2))
 
 
-## (drawVaultSlamOver) What flies from the slam and burns up out of the floor, over everything, `t` seconds after the blow.
-static func over(c: CanvasItem, at: Callable, x: float, y: float, t: float) -> void:
+## (drawVaultSlamOver) What burns up out of the floor, `t` seconds after the blow: over everything, but in his entrance under him.
+static func fire(c: CanvasItem, at: Callable, x: float, y: float, t: float) -> void:
 	if t < 0.0 or t >= OVER_FOR:
 		return
 	# fire bursting up out of the crater, a column of it, and up out of the cracks as they split, dying down
@@ -201,6 +201,12 @@ static func over(c: CanvasItem, at: Callable, x: float, y: float, t: float) -> v
 				var f := j / maxf(1.0, tall)
 				_dot(c, p.x, p.y - j, FLAME[3] if f < 0.4 else FLAME[2], k * (1.0 - f * 0.6), 2, 2)
 				j += 2.0
+
+
+## (drawVaultSlamOver) What flies from the slam, over everything, `t` seconds after the blow.
+static func over(c: CanvasItem, at: Callable, x: float, y: float, t: float) -> void:
+	if t < 0.0 or t >= OVER_FOR:
+		return
 	# chunks of the floor: each out along its own way, up and down again, a bounce, and lying; stone lit on top and dark under
 	for i in 40:
 		var a := float(i) / 40.0 * TAU + _h(i, 1, 101) * 0.3

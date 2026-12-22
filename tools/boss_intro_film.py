@@ -4,7 +4,9 @@ python3 tools/boss_intro_film.py <run dir> <name> <first frame> <framing gone fr
   --write-movie, if there is one). Frames are the game's frames drawn (Engine.get_frames_drawn), 30 a second.
 Makes in <out dir>:
   <name>_intro.mp4    2 s before the entrance to 4 s into the fight
-  <name>_for_him.mp4  1.2 s before the bars come on to 1.5 s after they go
+  <name>_for_him.mp4  1.2 s before the bars come on to 1.5 s after they go (WS_FILM_LEAD=<s>: that many seconds before them
+                      instead, for a boss seen at his work as the hero walks up; WS_FILM_TO=fight: to 1.5 s after the fight begins;
+                      WS_FILM_AFTER=<s>: so many seconds after instead of 1.5)
   <name>_sheet.png    12 frames evenly through the entrance, 2 across, each 633x292, its time on it
   <name>_dense.png    ten frames a second for the entrance's first 2 s, then five a second to its end and half a second past it,
                       4 across, each 422 wide, the time since the bars came on on each ("+0.3 s")
@@ -61,7 +63,10 @@ def sheet(ns, cols, w, label, path):
 
 
 r = film(a - 60, fight + 120, os.path.join(out, name + '_intro.mp4'))
-film(a - 36, off + 45, os.path.join(out, name + '_for_him.mp4'))
+lead = float(os.environ.get('WS_FILM_LEAD', '1.2'))
+end = fight if os.environ.get('WS_FILM_TO') == 'fight' else off
+after = float(os.environ.get('WS_FILM_AFTER', '1.5'))
+film(a - round(lead * 30), end + round(after * 30), os.path.join(out, name + '_for_him.mp4'))
 sheet([a + round(i * (fight - a) / 11) for i in range(12)], 2, 633, lambda n: '%.2f s' % ((n - a) / 30), os.path.join(out, name + '_sheet.png'))
 dense = [a + k * 3 for k in range(21)] + list(range(a + 66, fight + 16, 6))
 sheet(dense, 4, 422, lambda n: '+%.1f s' % ((n - a) / 30), os.path.join(out, name + '_dense.png'))

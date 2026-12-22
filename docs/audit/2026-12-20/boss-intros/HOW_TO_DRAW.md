@@ -69,6 +69,18 @@ the film and said yes.
   - `tools/godot_monster_lists.ts` now keeps an entrance's lists when it writes `lists.json`. **Careful: that tool, run on its own,
     already drops entries other bake tools added (the `unfinished2` entry, 53 lines): it was so before this work. Do not run it
     and commit its `lists.json` without looking at the diff.**
+- **HIS ORDINARY BAKE WIPES THE ENTRANCE'S FRAMES. Put them back after it, every time.** `node tools/godot_bake_figures.mjs
+  headsman` writes `headsman.json` again from his fight's moves alone: no `entrance`, so `whet`, `list` and `turn` are gone from it
+  (and `tools/godot_monster_lists.ts` then drops them from `lists.json`, since it keeps an entrance's lists only when the json has
+  `entrance`). The entrance's own sheets (`headsman-whet.png` and the rest) stay on disk but nothing names them. Nothing errors: the
+  entrance's `clip` beats simply play nothing (`monster.gd` `_set_list` asks `art.has`). After ANY bake of his, run, in this order:
+  ```
+  node tools/godot_bake_figures.mjs headsman            # (his ordinary bake, if it was wanted)
+  npx tsx tools/godot_bake_entrance_move.ts headsman whet,list,turn side    # puts the entrance back (about 2.5 s)
+  godot --headless --path godot --import                # the new sheets taken in
+  ```
+  and check: `headsman.json` has an `entrance` key naming `whet`, `list`, `turn` and `props`, and `lists.json`'s `headsman` ends
+  with `whet`, `list`, `turn`. The side is `side` since round three (it was `back` before).
 - **Godot must import a new sheet**: `godot --headless --path godot --import`. On a fresh checkout this imports the whole project
   (over 10,000 files) and is the slowest step by far (see the timings in the report, the last commit); once imported, a new sheet
   alone takes seconds. Commit the sheet's `.png.import` beside it, as his other sheets have.
@@ -142,7 +154,7 @@ From `docs/art/RULEBOOK.md` and `docs/art/ATTACK_STANDARD.md`:
 
 **The tools that check them:**
 - `src/art/boss_checks.ts` `checkBoss(mob, shape, ['<move>'])`: every frame, front and back: nothing through his body or coat,
-  feet that grip, nothing in the floor, no jerks. The whetstone's own test runs it: `npx tsx --test tests/headsman2_whet.test.ts`
+  feet that grip, nothing in the floor, no jerks. The entrance moves' own test runs it: `npx tsx --test tests/headsman2_entrance.test.ts`
   (2 seconds). That test adds what the boss checks cannot see: the axe fixed in his hand, his arm never stretched, the stone on the
   edge as drawn (it is bowed: a straight line between the horns runs 4.5 inside the steel) and never through it, nothing cyan,
   his pink edge, nothing cut off, no sparks with the effects off.
@@ -172,3 +184,86 @@ on the edge after the stone had left it (a key between frames). All five were fo
   stroke his hood flares for 0.2 s. Fine in the enemy's colour, but know it is there.
 - **The path itself held:** painted, baked and played with no error; his entrance's check (17 checks, 0 wrong) and his floor's
   boss check, the switch off and on, as before.
+
+## Round two: the Headsman's real entrance (on `feat/boss-entrances-art`, NOT passed: see its report)
+
+What was made, so that the next helper starts from it:
+
+- **One move to a file, one frame for all of them.** `src/art/headsman2_scene.ts` (what the moves share), `headsman2_whet.ts`
+  (1.0 s), `headsman2_list.ts` (1.0 s), `headsman2_turn.ts` (0.4 s), `headsman2_entrance.ts` (his Mob with them beside his own). The
+  tool now bakes several lists and an entrance's props in one run: `npx tsx tools/godot_bake_entrance_move.ts headsman
+  whet,list,turn back` (2.5 s; run again, the same bytes; it takes out everything an entrance laid before). His file plays each list
+  in its own `clip` beat (`godot/scripts/boss_cines/headsman.gd`).
+- **Every pose said facing the hero, his body turned round at his work** (`turned`): so the game's facing never changes in the scene,
+  and the last frame of the last new move IS the first frame the fight's move is played from (here his vault at 0.24 s, its crouch).
+  The test proves it joint for joint (`tests/headsman2_entrance.test.ts` 4). No pop into the fight's move.
+- **Which way to turn him** is found by looking, not by reasoning: `peek` from the side the game shows him (the hero to the north:
+  his true back's side, painted as `rear`, which is not the other sides' turned stage). From there, turned 180 or 135 his work was
+  hidden by his own body or seen edge on; turned -90 (to his right) the blade was broadside and the sparks clear. What faces the
+  camera on a stage can be read from it: `stage(...).seen(v)` of ways round him (the widest across the screen is the way a flat
+  thing must run to face the camera square).
+- **Measure, then pose.** `tools/whet_grip_probe.ts` (grips by arithmetic: haft clear of the legs, both hands in reach) and a grid
+  search scored by `checkBoss` itself (the list's swing up: 135 grips tried in a minute, the clear ones taken).
+- **One smooth curve through the keys** (`smoothed` in the scene file: a key every frame, Hermite through the keys, at rest at both
+  ends). Eased keys start and stop at every key, and the boss checks' jerk tests (a step 2.2 times its neighbours' "leaps"; a turn of
+  more than 120 degrees at speed "turns straight back") catch it. Every hand of a smoothed move said on the floor's axes (`rhIn`/`lhIn`
+  2); a key that changes how a hand is measured mid-move makes it leap (his stand holds the axe on his chest: `onFloor` solves it).
+- **A held thing never slides**: `draw` (where his hand is on the haft) never changes inside a move; a swing that would put the haft
+  through his leg is moved, not shortened.
+- **Real props in his frames**: the stone (a rod in his fingers, on the edge AS DRAWN: the edge bows 4.5 out past the line between
+  its horns), the list (panels with a skin: names row on row, the one he stops on in the enemy's gold; pale parchment lit from
+  either side, so its back reads too). A prop that must stay after his own moves end is a picture of its own laid in the world
+  (the list on the floor: `LIST_LYING`, `headsman-listLying.png`, laid on `look.flat_layer` by an `own` beat, under every figure).
+
+What stopped it (read before staging any boss near a wall):
+
+- **His spot.** On floor 2's yards the Headsman waits a tile and a half inside the yard's wall nearest the camera. That wall's face
+  covers him to the shoulders. Its faces can be faded round him (`stands.gd` `through`, added for this: as walls fade round the hero,
+  wider and fainter, judged from his chest), and they are; but **a block of the wall's top stays drawn over his hood, his axe head
+  and his stone hand**, through the whetstone and the list. Neither the place's second window (`look.gd` `spot_window`, which opens
+  walls that stand whole) nor judging the fade from higher up him reached it, and what draws it was not found (it is not a picture
+  under `look`; the walls are under `stands`). The same thing failed twice, so it is reported, not tried a third time.
+- **The list's run on the floor goes toward the camera**: from his feet it runs on through the yard's wall and lies out over the drop
+  beyond it (in the turn and as the prop). A prop must be held to his own ground: measure where the wall is before laying anything
+  long on the floor.
+- **His spot changes with each laying of the floor** (`floor2v3_n1` and the others): in one run he stood at 124.5, 109.5, in another at
+  117.5, 101.5. Read where he and the walls are in the game itself (an `own` beat that prints the map round him) before choosing what
+  he does and where.
+
+For the next boss: find his spot and what stands between it and the camera FIRST (an hour saved); stage the scene where nothing
+stands in front of him, or ask the main chat to move his spot; then draw.
+
+## Round three: the Headsman's entrance staged for him (`feat/entrance-headsman`)
+
+The second try at his scene, built on the first try's moves (round two, above). What changed, and why, for the next boss's helper:
+
+- **STAGE FIRST, THEN DRAW.** The stage now lets a boss wait somewhere of his own, at work, from the moment his floor is laid
+  (`boss_cine.gd` `wait`; his file's `wait: {"at": <a static function of his file>, "clip": <a list>, "min_lead": s}`). His
+  function works the place out from his ground's own pieces (the Headsman's `work_at`: from his scaffold, which the yard is laid round
+  in every laying, and facing his gate). Take stills of two or three places at the phone's size with the entrance's own camera
+  (`WS_BOSSINTRO_FILM=1`, `--shots`, every frame kept) BEFORE drawing, and look at them FULL SIZE: half-size sheets hid a near wall's
+  merlons crossing his legs at the third place tried.
+- **How the floor's camera-side walls cover a figure.** Every wall nearer the eye than him (on floor 2's yard: the south wall, along
+  y, and the east wall, along x) is drawn over whatever lies above its top on the screen. A tile further from such a wall lifts him 32
+  world px clear of its top line; the yard's are about six tiles' worth tall. In the yard, the only open floor clear of them is the half
+  away from the eye, and that is where the hero comes in.
+- **WHAT STANDS IN THE WAY (the Headsman):** his vault, as the owner liked it, bites about six tiles ahead of where it springs from,
+  its blast ring 2.5 tiles wide (`headsman.gd` VAULT `spot` 6.121). The hero is held where his gate drops him, two and a half tiles
+  inside the yard's far wall. Every place six and a half tiles or more from there is against the yard's near walls; every place
+  clear of them is about six tiles or less from the hero. So in this yard he cannot both work in the clear and bring the axe down
+  BETWEEN you: he works in the clear (the yard's west edge, six tiles west of his scaffold and half a tile toward the eye) and the
+  vault's axe comes down at the hero's feet, the blast round him. That is the main chat's to put to the owner.
+- **The view the game shows.** A move painted for one facing is baked from the side the game draws him from when he faces the hero
+  from where he works: from the yard's west edge, `side` (the hero to his front's right on the screen). His entrance's pictures are
+  said facing the hero (`face` beats), his body turned round (`ROUND`, here -135: his back to the gate, facing open floor; turned 180
+  he would face the yard's west wall half a tile away).
+- **A loop of his work.** `whet` goes round (its last frame its first: the test proves it); the list begins from its first frame;
+  the stage begins the scene when his work comes round to that frame (`lead`, at least `min_lead`: the camera reaches him first and
+  sees a stroke). The fight then begins that much later: the check's "began as his fight did" line counts it.
+- **Things the checks caught this time, not by eye:** a bigger body swing with the axe held at a fixed point puts his own arm through
+  the blade (move the body by sinking and rising, `pz`, not by bowing into the steel); a hand stalls at the end of a stroke unless the
+  stroke runs on off the tip before the flick; a bowed head turned even a little swings far (lift it before turning it); and a stage
+  bug: the `move` beat changed his place without placing him on the screen, so for one frame the camera, his light and his line went
+  back three tiles (mended: `m._place()`; the check's new line "he is never seen to change place" measures it).
+- **A prop on the floor must be held to open floor as the eye sees it**: the list first ran into the near wall's top, then across the
+  yard's brazier; it now runs out to his left. Look at the frame, full size, where it lies.

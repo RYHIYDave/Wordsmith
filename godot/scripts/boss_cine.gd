@@ -38,7 +38,8 @@ const TOWARD := 0.9
 ##   sound  the game's sound `name` at `db`
 ##   kick   the screen kicked `n`
 ##   hold   the game held `secs` (fx.gd hold_for: the art rulebook's Movement 7)
-##   slam   the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
+##   still  the picture he is in held `secs` (the beats after it are told their times with it in)
+##   slam   (`behind`: its fire behind him, not over him) the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
 ##   name   his name across the screen, `secs` (main.gd boss_card: it comes up 1 s in, hud.gd NAME_AT), low (`at`, 0.8 of the
 ##          screen down) so that its band is clear of him
 ##   move   he is where his move has carried him: `fwd`, `left` tiles (headsman.gd SHIFT), if he may stand there
@@ -50,6 +51,8 @@ const TOWARD := 0.9
 ## feet); `follow` {from, to, fwd, left}: his move carries him so far on in his pictures between those seconds (his place moves
 ## only as the move ends), and the camera, his light and his line go with him; `both` {from, to}: between those seconds the camera
 ## eases to look between him and the hero, so that both are in the frame.
+## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
+## entrance goes on out of it (`wait`, `begin`, below).
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -96,6 +99,9 @@ static func spec_of(kind: String) -> Dictionary:
 	if sc == null:
 		return {}
 	var e = sc.get("ENTRANCE")
+	# (`not_in`: the layings of his floor it does not play in, his opening there as it is today)
+	if e is Dictionary and (e.get("not_in", []) as Array).any(func(l): return load("res://scripts/new_floor.gd").pick.values().has(l)):
+		return {}
 	return e if e is Dictionary else {}
 
 
@@ -169,6 +175,7 @@ func _sweep(why: String) -> void:
 
 
 func _exit_tree() -> void:
+	_fling_off()
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -211,8 +218,105 @@ static func takes(boss) -> bool:
 	return BOSS_INTROS and boss != null and not boss.dead and not short_now(boss) and not spec_of(str(boss.kind)).is_empty()
 
 
+## HIS WAIT, AT HIS WORK (his file's `wait`: {"at": a static function of his file, "clip": a list of his}). With the switch on, from
+## the moment his floor is laid till his fight begins (doors.gd, while his gate is up: `wait`), he is at a place of his own that
+## his file gives (`at`(boss): {"at": the floor's point, "face": the way he faces}, worked out from his ground's own pieces; {} to
+## wait where and as today), at his work, his list `clip` going round (monster.gd loop_list), not turned to the hero, lit by his
+## entrance's light. As his fight begins, this same entrance goes on from there (begin): its beats wait till his work has come
+## round to its start (`lead`, less than one round of it), so that the scene goes on out of it with no jump, and the fight begins
+## that much later. With the switch off, or a kind whose file has no `wait`, none of this is made: he waits as he does today.
+var waiting := false
+var lead := 0.0
+## (`slam`: where his blow came down, for `throw`; `zoom`: the zoom the camera goes to now, eased (-1: the spec's own); for the check:
+## where the hero stood as he was thrown)
+var _slam_at := Vector2.INF
+var _zoom := -1.0
+var _zoom_now := -1.0
+var thrown_from := Vector2.INF
+## (THE CAMERA, SHOT BY SHOT: the shot now (`shot` beats; empty, the framing as before); where the camera looked and its zoom last frame;
+## when the dust of the hero's landing is due)
+var _shot := {}
+var _last_aim := Vector2.INF
+var _last_zoom := -1.0
+var _dust_at := -1.0
+## (his picture held now (`still`): the time of his move it is held at, and till when; empty when not)
+var _still := {}
+## (the sound of his work (`wait` `sound`): how far round it he was last frame)
+var _round := INF
+## (the hero flung off the floor now (`throw` with `up`): when, how long, how high, to where; empty when not)
+var _fling := {}
+## (`breath` still to be given; whether the camera has the hero in the frame (1) or left out of it (0): -1, not settled)
+var _breath_due := false
+var _hero_in := -1
+## (his list as it was when the camera was last set: SAFE FRAMING, the frame a beat changes it)
+var _prev_list := ""
+var _list_changed := false
+## (for the check: the last entrance's lead, seconds)
+static var last_lead := 0.0
+
+
+static func wait(boss, h, mn) -> void:
+	if not BOSS_INTROS or boss == null or not is_instance_valid(boss) or boss.dead or boss.cine != null or short_now(boss):
+		return
+	if boss.has_meta("cine_wait"):
+		return
+	boss.set_meta("cine_wait", true)
+	var spec := spec_of(str(boss.kind))
+	if not spec.has("wait"):
+		return
+	var W: Dictionary = spec["wait"]
+	var sc = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not boss.art.has(str(W["clip"])):
+		return
+	var at: Dictionary = sc.call(str(W["at"]), boss)
+	if at.is_empty():
+		return
+	if _on != null and is_instance_valid(_on):
+		_on.queue_free()
+	var c = load("res://scripts/boss_cine.gd").new()
+	c.m = boss
+	c.hero = h
+	c.main = mn
+	c.spec = spec
+	c.own = sc
+	c.long = float(spec["long"])
+	c.waiting = true
+	boss.world = at["at"]
+	if at.has("face"):
+		boss.face = (at["face"] as Vector2).normalized()
+	boss.loop_list = str(W["clip"])
+	boss._set_list(str(W["clip"]), true)
+	boss.cine = c
+	boss.mgr.add_child(c)
+	_on = c
+
+
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
 static func begin(boss, h, mn) -> float:
+	# (at his work already (wait): the same entrance goes on, from when his work comes round to its start)
+	if _on != null and is_instance_valid(_on) and _on.m == boss and _on.waiting:
+		var w = _on
+		w.waiting = false
+		w.hero = h
+		w.main = mn
+		w._ready()
+		var L: float = boss.art.length(str(w.spec["wait"]["clip"]))
+		w.lead = 0.0
+		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0:
+			w.lead = L - fmod(float(boss._anim_t), L)
+			if w.lead >= L - 0.001:
+				w.lead = 0.0
+			# (`min_lead`: at least so much of his work seen once the camera has come to him: one more round of it if this one is
+			# nearly done)
+			if w.lead < float(w.spec["wait"].get("min_lead", 0.0)):
+				w.lead += L
+		w.t = -w.lead
+		last_lead = w.lead
+		frame_on = Engine.get_frames_drawn()
+		frame_off = -1
+		last_sweep = {}
+		return w.long + w.lead
+	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
 		_on.queue_free()
 	var c = load("res://scripts/boss_cine.gd").new()
@@ -272,7 +376,50 @@ func _beat(b: Dictionary) -> void:
 				m.mgr.fx.hold_for(float(b["secs"]))
 		"slam":
 			var p := _beside(float(b["fwd"]), float(b["left"]))
-			m.mgr.perils.vault_slam(p.x, p.y)
+			_slam_at = p
+			m.mgr.perils.vault_slam(p.x, p.y, bool(b.get("behind", false)))
+		"still":
+			# (the picture he is in now held `secs`, and his move gone on with from it: the beats after it are told their times with it in)
+			_still = {"at": float(m._anim_t), "to": float(b["t"]) + float(b["secs"])}
+		"throw":
+			# THE THROW MADE FOR AN ENTRANCE (`to`: a static function of his file giving where the hero is flung to; `secs`, how long the
+			# flight): the hero flung back there by the game's own knock (hero.knock: so every hero as the game knocks it, its own
+			# exceptions kept, walls stopping him), drawn out over the longer way and the given time; no blow, so no harm; dust where
+			# he lands. `up` (world units): FLUNG OFF THE FLOOR, an arc so high at its top, then down hard, a skid of the way's last
+			# `skid` tiles, and up on his feet again (_fling_step). Without `to`: the fight's knock, `by` tiles, away from him.
+			if is_instance_valid(hero) and hero.alive:
+				var him: Vector2 = m.world
+				if spec.has("follow") and not _moved:
+					him = _beside(float(spec["follow"]["fwd"]), float(spec["follow"]["left"]))
+				thrown_from = hero.world
+				var target: Vector2 = Vector2.INF
+				if b.has("to") and own != null and own.has_method(str(b["to"])):
+					target = own.call(str(b["to"]), self, hero.world, him)
+				if target != Vector2.INF and target.distance_to(hero.world) > 0.05:
+					var way: Vector2 = target - hero.world
+					var secs := float(b.get("secs", 0.33))
+					hero.knock(way.normalized(), way.length())
+					if float(hero._knock_t) > 0.0:
+						# (the game's knock carries him its length over 0.12 s: the same way and length, over `secs`)
+						hero._knock = way.normalized() * way.length() * 0.12 / secs
+						hero._knock_t = secs
+						if b.has("up"):
+							var skid := minf(float(b.get("skid", 0.3)), way.length() * 0.3)
+							hero._knock *= (way.length() - skid) / way.length()
+							_fling = {"t0": t, "secs": secs, "up": float(b["up"]), "to": target, "kick": float(b.get("kick", 5.0)), "down": false}
+					if _fling.is_empty():
+						_dust_at = t + secs
+				else:
+					var away: Vector2 = hero.world - him
+					hero.knock(away.normalized() if away.length() > 0.01 else -hero.face, float(b.get("by", 1.32)))
+					_dust_at = t + 0.12
+		"shot":
+			# THE CAMERA, SHOT BY SHOT (`kind`: "two", him on one third of the screen, the hero on the far side, both whole; "both", the
+			# two of them (with `bite`, his blow's bite and where the hero is flung too), as close as holds them; `zoom`: a number, or
+			# "fit": the closest, at most `most`, that holds what the shot holds; `secs`: eased to it from where the camera is)
+			_shot = {"kind": str(b.get("kind", "both")), "t0": t, "secs": float(b.get("secs", 0.5)), "fromA": _last_aim, "fromZ": _last_zoom,
+				"zoom": b.get("zoom", 2.0), "most": float(b.get("most", 2.0)), "bite": bool(b.get("bite", false)), "list": str(b.get("list", m._list))}
+			_shot["Z"] = _shot_fit(get_viewport().get_visible_rect().size) if str(_shot["zoom"]) == "fit" else float(_shot["zoom"])
 		"name":
 			if main != null:
 				main.boss_card(m.title, float(b["secs"]))
@@ -281,13 +428,42 @@ func _beat(b: Dictionary) -> void:
 					main._hud.card["at"] = float(b.get("at", 0.8))
 		"move":
 			var to := _beside(float(b["fwd"]), float(b["left"]))
+			# (where his move leaves him brushing a thing by a little, the hero having come in at one side of the gate: the nearest
+			# clear place, at most 0.6 of a tile off, so that he is never put back where he sprang from)
+			var by := 0.0
+			var want := to
+			while by < 0.6 and not (m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42))):
+				by += 0.1
+				for k in 16:
+					to = want + Vector2.from_angle(TAU * k / 16.0) * by
+					if m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42)):
+						break
 			if m.mgr.map.walkable(floori(to.x), floori(to.y)) and m.mgr.clear(to.x, to.y, minf(m.r, 0.42)):
 				m.world = to
+				# (placed on the screen at once, not on his own next step: the camera, his light and his line, which go by where he is
+				# drawn, would else see him back where he was for a frame)
+				m._place()
 			_moved = true
 			m.say_off = Vector2.ZERO
 		"own":
 			if own != null and own.has_method(str(b["fn"])):
 				own.call(str(b["fn"]), self, b)
+
+
+## HIS WORK HEARD (`wait` `sound`: one of the game's sounds, begun each time his work comes round to its start; `db`; at full within
+## `near` tiles of the hero, nothing past `far`).
+func _work_heard() -> void:
+	var W: Dictionary = spec["wait"]
+	if not W.has("sound") or str(m._list) != str(W["clip"]) or not is_instance_valid(hero):
+		return
+	var L: float = m.art.length(str(W["clip"]))
+	var at := fmod(float(m._anim_t), L) if L > 0.0 else 0.0
+	if at < _round:
+		var sfx = m.mgr.sfx
+		var v: float = sfx.by_nearness(m.world.distance_to(hero.world), float(W.get("near", 7.0)), float(W.get("far", 14.0)))
+		if v > 0.02:
+			sfx.play(str(W["sound"]), float(W.get("db", 0.0)) + linear_to_db(v))
+	_round = at
 
 
 func _face_hero() -> void:
@@ -303,13 +479,39 @@ func _beside(fwd: float, left: float) -> Vector2:
 
 
 func _process(dt: float) -> void:
+	# (at his work, his fight not begun: nothing of the entrance yet but his place, his work going round and his light)
+	if waiting:
+		if not is_instance_valid(m) or m.dead:
+			waiting = false
+			_out = true
+			if is_instance_valid(m):
+				m.cine = null
+				m.loop_list = ""
+			queue_free()
+			return
+		_pool_at()
+		_work_heard()
+		return
 	t += dt
+	if t < 0.0:
+		_work_heard()
 	if not _out:
 		for i in (spec["beats"] as Array).size():
 			var b: Dictionary = spec["beats"][i]
 			if not _done.has(i) and float(b["t"]) <= t:
 				_done[i] = true
 				_beat(b)
+		_fling_step(dt)
+		if not _still.is_empty() and is_instance_valid(m):
+			m._anim_t = float(_still["at"]) + maxf(0.0, t - float(_still["to"]))
+			if t >= float(_still["to"]):
+				_still = {}
+		# (the dust where the hero lands from his throw)
+		if _dust_at > 0.0 and t >= _dust_at and is_instance_valid(hero) and is_instance_valid(m) and m.mgr.fx != null:
+			_dust_at = -1.0
+			var FL = load("res://scripts/fx_looks.gd")
+			m.mgr.fx.spray(hero.world.x, hero.world.y, 16, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 1.8, 40.0, 1.0)
+			m.mgr.fx.smoke(hero.world.x, hero.world.y, 0.45, 6)
 		if is_instance_valid(hero) and hero.alive and t < long:
 			hero.held = maxf(hero.held, 0.25)
 			# (the hero turned to face him, and held so)
@@ -320,17 +522,33 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long:
 		if not _out and is_instance_valid(m):
 			m.cine = null
+			m.loop_list = ""
 		if not _out:
+			_fling_off()
+			# (`breath`: his first move of the fight begun no sooner than so many seconds after his entrance: a fair start, whichever
+			# move he rolls and however near his entrance leaves him; he comes on meanwhile)
+			_breath_due = t >= long and spec.has("breath")
 			_sweep("at its end" if t >= long else ("the hero fallen" if not is_instance_valid(hero) or not hero.alive else "the boss fallen"))
 		_out = true
+	# (once he is awake: waking sets his first wait itself, monster.gd wake_up)
+	if _breath_due and is_instance_valid(m) and m.state != "sleep":
+		_breath_due = false
+		m._cd = maxf(float(m._cd), float(spec["breath"]))
 	var want := 0.0 if _out else 1.0
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
 		_k = 0.0
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
 	if cam != null:
-		var z := lerpf(1.0, float(spec.get("zoom", ZOOM)), _k)
-		cam.zoom = Vector2(z, z)
+		# (ZOOM, a beat's own (`zoom`): eased to it, as the framing comes in and goes)
+		var zt: float = _zoom if _zoom > 0.0 else float(spec.get("zoom", ZOOM))
+		_zoom_now = zt if _zoom_now < 0.0 else lerpf(_zoom_now, zt, 1.0 - exp(-dt * 8.0))
+		if absf(_zoom_now - zt) < 0.01:
+			_zoom_now = zt
+		var V0: Vector2 = get_viewport().get_visible_rect().size
+		_list_changed = is_instance_valid(m) and str(m._list) != _prev_list
+		if is_instance_valid(m):
+			_prev_list = str(m._list)
 		var aim: Vector2 = hero.position
 		if is_instance_valid(m):
 			var him := _drawn_at() + Vector2(0, -float(spec.get("up", UP)))
@@ -339,11 +557,24 @@ func _process(dt: float) -> void:
 				var B: Dictionary = spec["both"]
 				var k := _ease(clampf((t - float(B["from"])) / maxf(0.01, float(B["to"]) - float(B["from"])), 0.0, 1.0))
 				aim = aim.lerp((him + hero.position + Vector2(0, -24)) / 2.0, k)
-		var V0: Vector2 = get_viewport().get_visible_rect().size
-		var Z := float(spec.get("zoom", ZOOM))
+			# (THE CAMERA, SHOT BY SHOT: eased from where it was to the shot's own aim and zoom)
+			if not _shot.is_empty() and not _out:
+				var ks := _ease(clampf((t - float(_shot["t0"])) / maxf(0.01, float(_shot["secs"])), 0.0, 1.0))
+				var tz := float(_shot["Z"])
+				var ta := _shot_aim(V0, tz)
+				var fa: Vector2 = _shot["fromA"] if _shot["fromA"] != Vector2.INF else aim
+				var fz: float = float(_shot["fromZ"]) if float(_shot["fromZ"]) > 0.0 else _zoom_now
+				aim = fa.lerp(ta, ks)
+				_zoom_now = lerpf(fz, tz, ks)
+		var z := lerpf(1.0, _zoom_now, _k)
+		cam.zoom = Vector2(z, z)
+		var Z := _zoom_now
 		var hb := roundf(V0.y * BARS * _k)
 		if is_instance_valid(m) and not _out:
 			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
+			aim = _hero_whole_or_out(aim, V0, Z, roundf(V0.y * BARS))
+			_last_aim = aim
+			_last_zoom = Z
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 		var c: Vector2 = hero.position + Vector2(0, -24) + hero.lean
 		# (and where the camera is now, at the zoom and the bars it has now, as the framing comes in: kept whole from then on)
@@ -356,6 +587,8 @@ func _process(dt: float) -> void:
 	_pool_at()
 	# (his line over where he is drawn, his move carrying him: monster.gd say_off; or, no room over him, beside or under him)
 	if is_instance_valid(m) and not _out:
+		# (a line beside his head begins so far from his middle (`line_beside`, game pixels): close by his hood)
+		m.say_beside = float(spec.get("line_beside", m.SAY_BESIDE))
 		var base := Vector2.ZERO
 		if spec.has("follow") and not _moved:
 			base = (_drawn_at() - m.position) / 2.0
@@ -385,6 +618,7 @@ func _process(dt: float) -> void:
 			_pool.queue_free()
 		if is_instance_valid(m):
 			m.say_off = Vector2.ZERO
+			m.say_beside = m.SAY_BESIDE
 		frame_off = Engine.get_frames_drawn()
 		band = Rect2()
 		if _on == self:
@@ -410,8 +644,14 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 	var B := Rect2(lb.position + m.position, lb.size)
 	if lb.size == Vector2.ZERO or lb.size.x > 2.0 * half.x or lb.size.y > 2.0 * half.y:
 		B = _now_box()
+	# (on the frame a beat changes his list his sprite still has the picture before, and that is what is drawn: framed alone)
+	if _list_changed and m._sprite != null and m._sprite.texture != null:
+		var sp0: Sprite2D = m._sprite
+		var sz0: Vector2 = (sp0.region_rect.size if sp0.region_enabled else sp0.texture.get_size()) * sp0.scale
+		B = Rect2(m.position + sp0.position + sp0.offset * sp0.scale, sz0)
 	var U := B
-	if _line_at != null:
+	# (a line that stands by his head (monster.gd _say_place: it keeps itself on the screen) is not framed here)
+	if _line_at != null and not bool(m._say_clear):
 		var feet: Vector2 = m.position + (_drawn_at() - m.position if spec.has("follow") and not _moved else Vector2.ZERO)
 		U = U.merge(_line_rect(feet, _line_at))
 		# (his line up and no room for it where it was planned, with the picture he has now: over him, beside him, under him,
@@ -429,6 +669,34 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 					break
 		if U.size.x > 2.0 * half.x or U.size.y > 2.0 * half.y:
 			U = B
+	# (a line that stands by his head (monster.gd _say_place): room framed for it over his head while it is up, and from the beat
+	# that says it (`says`), where that fits; else it finds its own place, beside his head or under his feet)
+	if bool(m._say_clear) or _says_now():
+		var PFn = load("res://scripts/pixel_font.gd")
+		var lw: float = PFn.width(str(m._said)) + 10.0 if float(m._said_t) > 0.0 else _line_w
+		if lw > 0.0 and (float(m._said_t) > 0.0 or _says_now()):
+			var hd: float = float(m._head()) + float(m._lift) / 2.0
+			# (over his head; else beside it, its near edge SAY_BESIDE from his middle, on his left then his right: as _say_place tries)
+			var near: float = float(spec.get("line_beside", m.SAY_BESIDE))
+			# (as monster.gd _say_place tries a line in an entrance: beside his head on the hero's side, the other side, over his head)
+			var over_r := Rect2(m.position + 2.0 * Vector2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0), 2.0 * Vector2(lw, 25.0))
+			var left_r := Rect2(m.position + 2.0 * Vector2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
+			var right_r := Rect2(m.position + 2.0 * Vector2(near, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
+			var hero_right: bool = is_instance_valid(hero) and hero.position.x >= m.position.x
+			for r in ([right_r, left_r, over_r] if hero_right else [left_r, right_r, over_r]):
+				# (kept as far from the screen's edges and the bars as the line itself keeps: monster.gd SLIP_EDGE, game pixels)
+				var U4 := U.merge(r.grow(2.0 * float(m.SLIP_EDGE)))
+				if U4.size.x <= 2.0 * half.x and U4.size.y <= 2.0 * half.y:
+					U = U4
+					break
+	# (`both`: the hero kept whole in the frame with him, where both fit; where they do not, he wins)
+	if spec.has("both") and t >= float(spec["both"]["from"]) and is_instance_valid(hero) and hero._sprite != null and hero._sprite.texture != null:
+		var hs: Sprite2D = hero._sprite
+		var hsz: Vector2 = hs.texture.get_size() * hs.scale
+		var hp: Vector2 = hero.position + hs.position + (hs.offset - (hs.texture.get_size() / 2.0 if hs.centered else Vector2.ZERO)) * hs.scale
+		var U3 := U.merge(Rect2(hp, hsz))
+		if U3.size.x <= 2.0 * half.x and U3.size.y <= 2.0 * half.y:
+			U = U3
 	var out := aim
 	for ax in 2:
 		var lo: float = U.end[ax] - half[ax]
@@ -442,6 +710,211 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 		else:
 			out[ax] = U.get_center()[ax]
 	return out
+
+
+## THE HERO FLUNG OFF THE FLOOR (`throw` with `up`), any hero: up at once as the blast goes off under them, an arc `up` high, the
+## legs flung out and the weapon still in hand (the hero's own reel, over the whole flight), only the picture lifted (hero.gd
+## fling_lift: scarf, lights and glow with it, the shadow on the floor below); then down hard at `to`: a second, smaller shake, a
+## ring of dust and stone thrown out, a thud, down on a knee (the hero's own fall, held where they are down) as they skid the last
+## of the way; and up on their feet again (that fall run back). The hero is moved by the game's own knock all through.
+const REEL := 46
+const FALL := 57
+const DOWN_AT := 0.62
+const SKID_FOR := 0.22
+const RISE_FOR := 0.26
+
+
+func _fling_step(dt: float) -> void:
+	if _fling.is_empty():
+		return
+	if not is_instance_valid(hero) or not hero.alive:
+		_fling_off()
+		return
+	var k: float = (t - float(_fling["t0"])) / float(_fling["secs"])
+	if k < 1.0:
+		var a := pow(clampf(k, 0.0, 1.0), 0.85)
+		hero.fling_lift = 4.0 * float(_fling["up"]) * a * (1.0 - a)
+		hero.fling_pic = [REEL, k]
+		return
+	hero.fling_lift = 0.0
+	if not bool(_fling["down"]):
+		_fling["down"] = true
+		_fling["t1"] = t
+		hero.kick(float(_fling["kick"]))
+		_landed_dust()
+	var on: float = t - float(_fling["t1"])
+	if on < SKID_FOR:
+		hero.fling_pic = [FALL, DOWN_AT]
+		if dt > 0.0:
+			# (the last of the way, slowing: so much of what is left of it this frame, by the game's knock)
+			hero._knock = (Vector2(_fling["to"]) - hero.world) * (1.0 - exp(-dt * 11.0)) * 0.12 / dt
+			hero._knock_t = dt
+	elif on < SKID_FOR + RISE_FOR:
+		hero.fling_pic = [FALL, DOWN_AT * (1.0 - (on - SKID_FOR) / RISE_FOR)]
+	else:
+		_fling_off()
+
+
+func _fling_off() -> void:
+	if _fling.is_empty():
+		return
+	_fling = {}
+	if is_instance_valid(hero):
+		hero.fling_lift = 0.0
+		hero.fling_pic = []
+
+
+## The dust where the hero comes down: big enough to be seen on the phone. Puffs thrown out low over the floor all round, stone
+## chips up out of it, a ring going out, and dust hanging after.
+func _landed_dust() -> void:
+	if m.mgr.fx == null:
+		return
+	var FL = load("res://scripts/fx_looks.gd")
+	var fx = m.mgr.fx
+	var at: Vector2 = hero.world
+	for i in 44:
+		var a := TAU * i / 44.0 + randf_range(-0.1, 0.1)
+		var s := randf_range(1.8, 4.6)
+		fx.add(at.x + cos(a) * 0.3, at.y + sin(a) * 0.3, randf_range(1.0, 6.0), cos(a) * s, sin(a) * s, randf_range(8.0, 34.0), randf_range(0.4, 0.75), FL.P["st6"] if i % 2 else FL.P["st5"], 5.0 if i % 3 else 4.0, 24.0)
+	fx.spray(at.x, at.y, 26, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), 3.0, 95.0, 2.0)
+	fx.ring(at.x, at.y, 1.9, 0.34, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), false, {"heavy": true})
+	fx.smoke(at.x, at.y, 1.0, 16)
+	m.mgr.sfx.play("slam", -9.0)
+
+
+## (the hero's picture as it is drawn now, world units)
+func _hero_box() -> Rect2:
+	var hs: Sprite2D = hero._sprite
+	if hs == null or hs.texture == null:
+		return Rect2(hero.position + Vector2(-24, -72), Vector2(48, 76))
+	return Rect2(hero.position + hs.position + (hs.offset - (hs.texture.get_size() / 2.0 if hs.centered else Vector2.ZERO)) * hs.scale, hs.texture.get_size() * hs.scale)
+
+
+## (what a `both` shot holds: his picture now (for a fit, his move's whole too), the hero's, and, `bite`, where his blow comes down
+## and where the hero is flung to)
+func _shot_box(whole: bool) -> Rect2:
+	var B := _now_box()
+	if whole:
+		var lb := _list_box(str(_shot.get("list", m._list)))
+		if lb.size != Vector2.ZERO:
+			B = B.merge(Rect2(lb.position + m.position, lb.size))
+	B = B.merge(_hero_box())
+	if bool(_shot.get("bite", false)):
+		var bite: Vector2 = _beside(6.121, -0.102) if _slam_at == Vector2.INF else _slam_at
+		var bs: Vector2 = Iso.to_screen(bite.x, bite.y) + (m.position - Iso.to_screen(m.world.x, m.world.y))
+		B = B.merge(Rect2(bs - Vector2(80, 60), Vector2(160, 100)))
+		if own != null and own.has_method("throw_to"):
+			var to: Vector2 = own.call("throw_to", self, hero.world, m.world)
+			if to != Vector2.INF:
+				var ts: Vector2 = Iso.to_screen(to.x, to.y) + (hero.position - Iso.to_screen(hero.world.x, hero.world.y))
+				B = B.merge(Rect2(ts - Vector2(30, 80), Vector2(60, 84)))
+				# (flung off the floor: the top of the arc, halfway there, the hero whole at it)
+				var up := 0.0
+				for b in spec["beats"]:
+					if str(b["do"]) == "throw":
+						up = float(b.get("up", 0.0))
+				if up > 0.0:
+					var w0: Vector2 = thrown_from if thrown_from != Vector2.INF else hero.world
+					var fs: Vector2 = Iso.to_screen(w0.x, w0.y) + (hero.position - Iso.to_screen(hero.world.x, hero.world.y))
+					B = B.merge(Rect2((fs + ts) / 2.0 - Vector2(30, 80 + up), Vector2(60, 84)))
+	return B
+
+
+## (the closest zoom, at most the shot's `most`, that holds what it holds between the bars, SAFE in; to a tenth)
+func _shot_fit(V: Vector2) -> float:
+	if str(_shot["kind"]) == "two":
+		# (him on a third, the hero whole on the far side: the hero's far edge within the screen, SAFE in, and both within the bars)
+		var H := _hero_box()
+		var Bm := _now_box()
+		var far: float = absf((H.end.x if H.get_center().x >= m.position.x else H.position.x) - m.position.x)
+		var zx: float = (V.x * 2.0 / 3.0 - SAFE - 8.0) / maxf(1.0, far)
+		var Uy := Bm.merge(H)
+		var zy: float = (V.y - 2.0 * roundf(V.y * BARS) - 2.0 * SAFE - 8.0) / maxf(1.0, Uy.size.y)
+		return clampf(floorf(minf(zx, zy) * 10.0) / 10.0, 1.0, float(_shot.get("most", 2.0)))
+	var U := _shot_box(true)
+	var room := Vector2(V.x - 2.0 * SAFE - 8.0, V.y - 2.0 * roundf(V.y * BARS) - 2.0 * SAFE - 8.0)
+	var z := minf(room.x / maxf(1.0, U.size.x), room.y / maxf(1.0, U.size.y))
+	return clampf(floorf(z * 10.0) / 10.0, 1.0, float(_shot.get("most", 2.0)))
+
+
+## (where a shot looks, world units)
+func _shot_aim(V: Vector2, Z: float) -> Vector2:
+	if str(_shot["kind"]) == "two":
+		# (him on one third of the screen, on the side away from the hero; up and down, between his top and the hero's feet)
+		var side := 1.0 if hero.position.x >= m.position.x else -1.0
+		var B := _now_box().merge(_hero_box())
+		return Vector2(m.position.x + side * V.x / 6.0 / Z, B.get_center().y)
+	return _shot_box(false).get_center()
+
+
+## IN NO FRAME IS THE HERO HALF CUT: where the frame would cut his picture at its side, it is moved, the least it can be, to take him
+## in whole or to leave him out whole; never so as to cut the boss (SAFE FRAMING).
+func _hero_whole_or_out(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
+	if not is_instance_valid(hero):
+		return aim
+	# (the camera follows the stage a frame late (hero.gd sets it from the lean it had): the hero's picture is held whole, or out,
+	# by as much again as the camera moves in a frame, and a little; no more than a little for a jump, or one jump would ask for another)
+	var step: float = aim.distance_to(_last_aim) if _last_aim != Vector2.INF else 0.0
+	var half := Vector2(V.x / 2.0, V.y / 2.0 - hb) / Z
+	# SETTLED ONCE, AND KEPT (`_hero_in`): his pictures change size as he works, and settled afresh each frame the camera could go to
+	# and fro. Before the first shot, by the whole of his work's pictures: the hero in the frame where both fit, or fit with the
+	# camera back by at most a fifth (then it is); else out of it, till a shot takes the hero in.
+	if _hero_in < 0 and _shot.is_empty():
+		var U := _list_box(str(m._list))
+		# (and the moves he goes on to before the first shot has the frame: the axe lifted, the list pulled out)
+		var till := 0.0
+		for b in spec["beats"]:
+			if str(b["do"]) == "shot":
+				till = float(b["t"]) + float(b.get("secs", 0.5))
+				break
+		for b in spec["beats"]:
+			if str(b["do"]) == "clip" and float(b["t"]) < till:
+				U = U.merge(_list_box(str(b["clip"])))
+		U = Rect2(U.position + m.position, U.size).merge(_hero_box().grow(8.0))
+		var room := V - Vector2(2.0 * SAFE, 2.0 * hb + 2.0 * SAFE)
+		var fit := minf(room.x / U.size.x, room.y / U.size.y)
+		_hero_in = 1 if fit >= Z * 0.8 else 0
+		if _hero_in == 1 and fit < Z:
+			_zoom = floorf(fit * 20.0) / 20.0
+		if SWEEP_LOG:
+			print("BOSSCINE FRAMING: him at his work and the hero fit at zoom %.2f of %.2f: the hero %s" % [fit, Z, "in the frame, the camera at %.2f" % (_zoom if _zoom > 0.0 else Z) if _hero_in == 1 else "left out till the first shot"])
+	var H := _hero_box().grow(3.0 + minf(step, 8.0))
+	var view := Rect2(aim - half, half * 2.0)
+	if view.encloses(H) and (_hero_in != 0 or not _shot.is_empty()):
+		_hero_in = 1
+		return aim
+	if not view.intersects(H) and _hero_in != 1:
+		return aim
+	var nb := _now_box()
+	if _hero_in == 1:
+		# (in, and kept in: the least that takes the hero in whole, while his own picture stays whole)
+		var a1 := aim
+		for ax in 2:
+			var lo: float = H.end[ax] - half[ax]
+			var hi: float = H.position[ax] + half[ax]
+			if lo <= hi:
+				a1[ax] = clampf(aim[ax], lo, hi)
+		var v1 := Rect2(a1 - half, half * 2.0)
+		if v1.encloses(H) and v1.encloses(nb):
+			return a1
+	var best := aim
+	var cost := INF
+	for d in [Vector2(H.end.x - view.end.x, 0), Vector2(H.position.x - view.position.x, 0), Vector2(H.position.x - view.end.x - 1.0, 0),
+			Vector2(H.end.x - view.position.x + 1.0, 0), Vector2(0, H.end.y - view.end.y), Vector2(0, H.position.y - view.position.y)]:
+		var a2: Vector2 = aim + d
+		var v2 := Rect2(a2 - half, half * 2.0)
+		if (v2.encloses(H) and _hero_in != 0 or not v2.intersects(H)) and v2.grow(-SAFE / Z).encloses(nb) and d.length() < cost:
+			best = a2
+			cost = d.length()
+	return best
+
+
+## (a beat that says his line (`says`: true) is due within a tenth of a second, or its line is up)
+func _says_now() -> bool:
+	for b in spec["beats"]:
+		if b.get("says", false) and t >= float(b["t"]) - 0.1 and t <= float(b["t"]) + float(b.get("secs", 2.0)) + 0.2:
+			return true
+	return false
 
 
 ## (worked out once, as his entrance begins) The box all his entrance's pictures take round his feet, and where his line goes.
@@ -511,8 +984,30 @@ func _list_box(list: String) -> Rect2:
 	return out
 
 
-## The picture he is drawn with now, world units.
+## The picture he is drawn with now, world units: the one his list and its clock give (a beat that changed his list this frame has
+## not yet changed his sprite), else his sprite's.
 func _now_box() -> Rect2:
+	var art = m.art
+	if art != null and art.has(str(m._list)) and m._sprite != null:
+		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+		var n: int = art.count(0, str(m._list))
+		if n > 0:
+			var i := int(float(m._anim_t) * art.fps(str(m._list)))
+			i = i % n if str(m._list) in ["idle", "walk"] or str(m._list) == str(m.loop_list) else mini(i, n - 1)
+			# (this frame's picture and the next's: he is drawn after or before the camera is set, his clock a frame on or not)
+			var out := Rect2()
+			for j in 2:
+				var ij: int = (i + j) % n if str(m._list) in ["idle", "walk"] or str(m._list) == str(m.loop_list) else mini(i + j, n - 1)
+				var f: Dictionary = art.frame(m.face.x, m.face.y, str(m._list), ij, eight)
+				var sc: float = float(f["scale"]) * float(m.look)
+				var r := Rect2(m.position + m._sprite.position + (f["offset"] as Vector2) * sc, (f["tex"] as Texture2D).get_size() * sc)
+				out = r if j == 0 else out.merge(r)
+			# (and the picture his sprite has now: on the frame a beat changes his list it is still the one before)
+			var sp0: Sprite2D = m._sprite
+			if sp0.texture != null:
+				var sz0: Vector2 = (sp0.region_rect.size if sp0.region_enabled else sp0.texture.get_size()) * sp0.scale
+				out = out.merge(Rect2(m.position + sp0.position + sp0.offset * sp0.scale, sz0))
+			return out
 	var sp: Sprite2D = m._sprite
 	if sp == null or sp.texture == null:
 		return Rect2(m.position + _box.position, _box.size)
@@ -533,7 +1028,12 @@ static func line_box(boss) -> Rect2:
 	var PF = load("res://scripts/pixel_font.gd")
 	var w: float = PF.width(str(boss._said)) + 10.0
 	var t: float = float(boss._said_secs) - float(boss._said_t)
-	var y: float = float(boss.say_off.y) - float(boss._said_lift) - roundf(minf(1.0, t / 0.12) * 4.0)
+	var rise := roundf(minf(1.0, t / 0.12) * 4.0)
+	# (a line that stands by his head (monster.gd _say_place, every boss's entrance): its slip where it is drawn)
+	if bool(boss._say_clear) and boss.say_over:
+		var at: Dictionary = boss._say_place()
+		return Rect2(boss.position + 2.0 * Vector2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0), 2.0 * Vector2(w, 17.0))
+	var y: float = float(boss.say_off.y) - float(boss._said_lift) - rise
 	return Rect2(boss.position + 2.0 * Vector2(float(boss.say_off.x) - floorf(w / 2.0), y - 3.0), 2.0 * Vector2(w, 17.0))
 
 
@@ -557,11 +1057,17 @@ static func _ease(v: float) -> float:
 ## (monsters.gd, each frame, as his own lights cut the dark: monster.gd cut_lights) His light for the entrance: a hole in the dark
 ## round where he is drawn, as strong as the framing is in.
 func cut(boss, dark) -> void:
-	if boss != m or dark == null or not spec.has("light") or _k <= 0.01:
+	if boss != m or dark == null or not spec.has("light") or _lit() <= 0.01:
 		return
 	var L: Dictionary = spec["light"]
 	var at: Vector2 = _drawn_at() / 2.0 + Vector2(0, -float(L["up"]))
-	dark.spot(at, float(L["r"]), float(L["a"]) * _k)
+	dark.spot(at, float(L["r"]), float(L["a"]) * _lit())
+
+
+## (how strong his light is now: as the framing is in; one who waits at his work (`wait`) lit at his work too, and so through his
+## entrance, fading only as the framing goes)
+func _lit() -> float:
+	return 1.0 if spec.has("wait") and not _out else _k
 
 
 ## The pool on the floor under him, in the enemy's colour, laid on ADDED over the dark (figure_glow.gd), as strong as the framing.
@@ -577,7 +1083,7 @@ func _pool_at() -> void:
 			var r: float = float(L["pool_r"]) * 2.0
 			var c := Color(str(L["pool"]))
 			var pin := clampf((t - float(L.get("pool_from", 0.0))) / maxf(0.01, float(L.get("pool_in", 0.01))), 0.0, 1.0)
-			c.a = float(L["pool_a"]) * _k * pin
+			c.a = float(L["pool_a"]) * _lit() * pin
 			_pool.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c))
 		m.get_parent().add_child(_pool)
 	_pool.position = _drawn_at()

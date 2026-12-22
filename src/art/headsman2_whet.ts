@@ -1,64 +1,46 @@
-// THE HEADSMAN'S WHETSTONE: A MOVE SEEN ONLY IN HIS ENTRANCE (boss intros, docs/audit/2026-12-20/boss-intros/HOW_TO_DRAW.md).
-// A PROOF OF THE PATH, NOT A MOVE OF HIS FIGHT: nothing of the game's art imports this file; it is painted for one facing only by
-// tools/godot_bake_entrance_move.ts and laid beside his baked pictures as the list `whet`, which only his entrance plays
-// (godot/scripts/boss_cines/headsman.gd), behind BOSS_INTROS (off).
+// THE HEADSMAN'S ENTRANCE, MOVE 1: THE WHETSTONE (src/art/headsman2_scene.ts says the scene and how its poses are said).
+// Nothing of the game's art imports it; it is painted only by tools/godot_bake_entrance_move.ts (list `whet`).
 //
-// THE REAL ACTION: a mower whetting his scythe. The snath held slanting across the body in the right hand, its foot back and low,
-// the blade up before him with its edge turned toward him; the stone in the left hand laid on the edge at the blade's near horn
-// and driven up it in one quick stroke to the far horn and off, the stone flicked away at the end. THE TARGET: the edge, from
-// its near horn to its far one (axe2Of horns), the stone on it every frame of the stroke. Sparks come off where stone meets steel,
-// thrown on up the stroke, away from him and toward whoever he faces.
-// He is the lean, quick Headsman (art/headsman2.ts): one fast, sure stroke, his body going with it, not a slow scrape.
+// THE REAL ACTION: a man who works on a long blade held up before him. The haft lies back over his right shoulder, his right hand on it at
+// his chest; the axe's head is out beside him, its edge up, its broad side to the eye; the stone is set on the edge by his cheek and DRAWN
+// OUT along the whole of it, away from him, slowly, bearing down, the steel giving a little under it; at the far horn it is flicked off
+// hard; his arm swings back clear of the blade, and he rests a moment, the edge catching the light. ONLY HIS ARM, HIS SHOULDER AND A
+// LITTLE OF HIS UPPER BACK WORK: his hips and his feet stand still, and nothing is near them (the owner of how he honed before, 22 Dec 2026:
+// "It looks like he's humping the axe", "The sharpening animation as a whole is too fast").
 //
-// Named poses (frames at 30 a second): SET 0 (the stone on the near horn, his hood bent to the edge), PRESS 2 (the stone drawn
-// back and pressed on, a dip), STROKE 3 to 7 (up the edge, the body driving into it), OFF 8 (the stone flicked off past the far
-// horn), SETTLE 12 (the stone hand back and low, his hood up to the hero, the honed edge glinting). 13 frames at 30 a second.
+// IT GOES ROUND: it is his work while he waits (boss_cine.gd `wait`) and the first thing seen of him close; its last frame is its first, and
+// the list begins from it. Its frames (30 a second; 58 frames, 1.9 s, the 58th the 1st again): 0 the stone set; 0 to 33 THE STROKE, 1.1 s,
+// a thin run of sparks growing as it goes, falling to the stones; 33 to 36 THE FLICK, the big spray thrown out on past the far horn; to 48
+// his arm swung back clear; to 57 the rest, and the stone set again.
 
-import { footwork, plantOf } from './bosses3';
-import { BLADE_OUT, BLADE_TALL, H2_BODY, axe2Of, axeWay, axed, headsman2Bits } from './headsman2';
+import { footwork } from './bosses3';
+import type { Plant } from './bosses3';
+import { BLADE_OUT, BLADE_TALL, axe2Of, headsman2Bits } from './headsman2';
 import type { P } from './headsman2';
 import { FLAME } from './mkit';
 import { hash } from './kit';
 import type { Ramp } from './kit';
-import { HEADSMAN_2, H2_READY } from './headsman2_moves';
 import type { Bit, Mob, MobMove } from './new_mobs3';
-import { about, add, bonesAt, cross, elbowFor, heading, mul, norm, solve, sub } from './skeleton';
-import type { Motion, Posed, V3 } from './skeleton';
-
-const B = H2_BODY;
-const R = H2_READY;
+import { add, mul, norm, solve, sub } from './skeleton';
+import type { Motion, V3 } from './skeleton';
+import { B, FPS, LOOK_EDGE, R, ROUND, acted, feetOf, hoodLag, posedAt, standAxe } from './headsman2_scene';
+import type { Act, Stand } from './headsman2_scene';
 
 /** The move's name (its MobMove's: the painter knows it by this). */
 export const WHET_NAME = 'The whetstone';
-/** When the stone is on the edge (seconds): laid on, the stroke's start and its end, off. */
-export const WHET = { from: 3 / 30, mid: 5 / 30, to: 7 / 30, off: 8 / 30, end: 12 / 30 };
+const f = (n: number): number => n / 30;
+/** Its length, and its stroke (seconds): when the stone is on the steel; and the flick off its end. */
+export const WHET_LONG = f(57);
+export const STROKES: ReadonlyArray<readonly [number, number]> = [[f(0), f(33)]];
+export const FLICK: readonly [number, number] = [f(33), f(36)];
 
-// HOW THE AXE IS HELD all through (found so that the haft is clear of both legs, both horns are within his left arm's reach and his
-// right hand within his right's, 46: tools/whet_grip_probe.ts did the sums): his right hand low before him and out to his right, on
-// the floor's axes, the haft running forward, to his left and up at 40 degrees, the blade's edge turned back toward his left hand.
-const HAND: V3 = [16, -24, 52];
-const PT = heading(40, 40);
-const SIDE = norm(cross(PT, [0, 0, 1]));
-const OUT = about(SIDE, PT, 180);
-const AXE: P = { rhIn: 2, rhx: HAND[0], rhy: HAND[1], rhz: HAND[2], ...axeWay(PT, OUT), draw: 1 };
-/** At the end the axe turned a little in his grip, the honed edge brought round to the light. */
-const OUT_END = about(SIDE, PT, 205);
-const AXE_END: P = { ...AXE, ...axeWay(PT, OUT_END) };
-/** The stone's half-thickness. */
-export const STONE_R = 2.1;
+/** The stone's half-thickness; how far out from its face his hand is. */
+export const STONE_R = 2.2;
+export const HAND_OFF = STONE_R * 2 + 1.2;
 type Axe = ReturnType<typeof axe2Of>;
-
-// (his body through it: bent to the edge, then up to the hero; his weight dropping into the stroke)
-const SET_BODY: P = { yaw: R.yaw + 14, twist: R.twist + 10, faceTurn: R.faceTurn + 22, faceUp: R.faceUp - 14, pitch: R.pitch + 3 };
-const PRESS_BODY: P = { ...SET_BODY, pz: R.pz - 1.2, bend: R.bend + 2 };
-const STROKE_BODY: P = { px: R.px + 2.5, yaw: R.yaw + 6, twist: R.twist + 2, faceTurn: R.faceTurn + 16, faceUp: R.faceUp - 18, pitch: R.pitch + 7, bend: R.bend + 5, pz: R.pz - 3.2 };
-const OFF_BODY: P = { px: R.px + 1.5, yaw: R.yaw + 2, twist: R.twist - 4, faceTurn: R.faceTurn + 8, faceUp: R.faceUp - 10, pitch: R.pitch + 6, bend: R.bend + 4, pz: R.pz - 2.6 };
-const SETTLE_BODY: P = { yaw: R.yaw + 4, twist: R.twist - 2, faceTurn: R.faceTurn, faceUp: R.faceUp - 2, pitch: R.pitch + 2, bend: R.bend + 1, pz: R.pz - 0.8 };
-
 /**
  * The stone's place on the edge of the axe `A`, `k` of the way from the far horn (0) to the near one (1): ON THE EDGE AS IT IS
- * DRAWN, bowed out in its middle (art/headsman2.ts bladeSkin: BLADE_OUT less 5 for the square of how far along from the middle),
- * not on the straight line between the horns, which runs 4.5 inside the steel at the middle.
+ * DRAWN, bowed out in its middle (art/headsman2.ts bladeSkin: BLADE_OUT less 5 for the square of how far along from the middle).
  */
 export function edgeOf(A: Axe, k: number): V3 {
   const half = BLADE_TALL / 2;
@@ -66,109 +48,126 @@ export function edgeOf(A: Axe, k: number): V3 {
   const pt = norm(sub(A.horns[0], A.horns[1]));
   return add(A.eye, add(mul(A.out, 1.5 + BLADE_OUT - 5 * (b / half) ** 2), mul(pt, 1.5 + b)));
 }
-/** Where his left hand is for the stone at `p` on the edge: the stone outside the edge (the edge faces him: out along `out`), his hand outside the stone. */
-const handOf = (A: Axe, p: V3, lift = 0): V3 => add(p, mul(A.out, STONE_R * 2 + 1.2 + lift));
-/** The left hand on the floor's axes, its elbow pointed as near `want` as the arm lets it. */
-function leftAt(h: V3, want: V3, more: P = {}): P {
-  const pose: P = { ...AXE, ...more, lhIn: 2, lhx: h[0], lhy: h[1], lhz: h[2] };
-  const q = { ...R, ...pose } as Posed;
-  return { ...pose, le: elbowFor(B, q, true, norm(want)) };
-}
 
-function whetMotion(A: Axe): Motion {
-  const on = (k: number, lift = 0): V3 => handOf(A, edgeOf(A, k), lift);
-  return {
-    keys: [
-      { at: 0, pose: { ...SET_BODY, ...leftAt(on(1, 1.5), [-0.2, 0.7, -0.6]) } },
-      { at: 2 / 30, pose: { ...PRESS_BODY, ...leftAt(on(1.06), [-0.2, 0.7, -0.65]) }, ease: 'io' },
-      { at: WHET.from, pose: { ...PRESS_BODY, ...leftAt(on(1), [-0.1, 0.75, -0.6]) }, ease: 'io' },
-      { at: WHET.mid, pose: { ...STROKE_BODY, ...leftAt(on(0.55), [0.0, 0.8, -0.5]) }, ease: 'in' },
-      // (to just short of the far horn's tip: at the tip itself his arm is at its full reach and the stone would fall short of it)
-      { at: WHET.to, pose: { ...STROKE_BODY, ...leftAt(on(0.07), [0.1, 0.8, -0.4]) }, ease: 'lin' },
-      // (past the far horn, off the edge: the stone flicked on up along the stroke and off the steel)
-      { at: WHET.off, pose: { ...OFF_BODY, ...leftAt(add(on(-0.1, 10), [0, 0, 8]), [0.2, 0.8, -0.5]) }, ease: 'out' },
-      // (the stone hand out clear of the steel first, toward him, and only then down: his arm never back across the blade)
-      { at: 10 / 30, pose: { ...OFF_BODY, ...leftAt(add(on(0, 18), [0, 0, 3]), [0.1, 0.7, -0.6]) }, ease: 'io' },
-      // (and back down to his side, easing in: the hand slows as it comes, no snap back)
-      { at: WHET.end, pose: { ...SETTLE_BODY, ...leftAt(add(on(-0.05, 16), [-2, 4, -10]), [0.1, 0.6, -0.8], AXE_END) }, ease: 'io' },
-    ],
-  };
-}
+/** HIS FEET, planted where they stand through all of his work and his list. */
+export const PLANTS: Record<'L' | 'R', Plant> = { L: { at: [13, -8], turn: -70 }, R: { at: [-12, 4], turn: -125 } };
+export const WHET_FEET = footwork(B, { L: { start: PLANTS.L, moves: [] }, R: { start: PLANTS.R, moves: [] } });
+export const STAND_FEET: P = feetOf(PLANTS);
 
-const L0 = plantOf(B, 'L', {}, R);
-const R0 = plantOf(B, 'R', {}, R);
-const FEET = footwork(B, { L: { start: L0, moves: [] }, R: { start: R0, moves: [] } });
-/** THE AXE AS HE HOLDS IT IN THE MOVE, measured from him posed (the stroke's start), not from his rest: the stone's path is laid on this. */
-function heldAxe(A: Axe): Axe {
-  const m = axed(whetMotion(A), R);
-  const q = { ...bonesAt(m.keys, R, WHET.from), ...FEET(WHET.from) } as Posed;
+/** HOW HE STANDS TO IT: bowed a little over the stone, the haft back over his right shoulder, the head held out beside him. */
+export const HONE: Stand = {
+  az: ROUND, twist: -18, px: 0, py: 0, pz: -4, lean: 10, bend: 9, hunch: 16,
+  eye: [18, -36, 74], pt: [0.86, -0.27, -0.42], out: [0.4, 0.28, 0.85], hold: 74,
+  lh: [0, 0, 0], le: [0.7, 0.3, -0.5], re: [-0.8, 0.2, -0.5],
+};
+/** Where along the edge the stone is set, and where it leaves it (its horns: 1 the near, 0 the far). */
+const SET = 0.95;
+const OFF = 0.07;
+/** A key of it: the stone (or his hand) at `k` along the edge, `lift` off it, `more`; his shoulder and upper back `work` into the stroke (0 set, 1 at its end); the steel giving `dip`. */
+const honing = (n: number, k: number, lift: number, work: number, dip: number, more: V3 = [0, 0, 0]): Act => {
+  const p: Stand = { ...HONE, twist: HONE.twist + 7 - 14 * work, bend: HONE.bend - 1 + 3 * work, hunch: HONE.hunch - 2 + 5 * work, eye: add(HONE.eye, [0, 0, -dip]) };
+  const A = standAxe(p);
+  return { ...p, at: f(n), lh: add(add(edgeOf(A, k), mul(A.out, HAND_OFF + lift)), more) };
+};
+/** How far along the stroke he is, `u` of its time: set down, then drawn on evenly, slowing a hair as it nears the end. */
+const drawn = (u: number): number => (u < 0.12 ? (u * u) / 0.24 : (u - 0.06)) / 0.94;
+const KEYS: Act[] = [
+  // (a key at every third frame of the stroke, so that the stone keeps to the edge as it bows)
+  ...Array.from({ length: 12 }, (_, i): Act => {
+    const u = drawn(i / 11);
+    return honing(i * 3, SET + (OFF - SET) * u, 0, u, 1.4 * Math.sin(Math.PI * Math.min(1, u * 0.62)));
+  }),
+  // (THE FLICK: off the far horn, up and out)
+  honing(35, 0.17, 6, 1.02, 0, [0, 0, 2]),
+  honing(37, 0.34, 11, 0.95, 0, [0, 1, 3]),
+  // (back over it, well clear of the steel)
+  honing(43, 0.62, 17, 0.45, 0, [0, 3, 0]),
+  honing(48, 0.98, 11, 0.06, 0),
+  // (the rest: the stone held over the edge; and set)
+  honing(53, SET, 8, 0, 0),
+  honing(57, SET, 0, 0, 0),
+];
+export const WHET_MOTION: Motion = { keys: acted(KEYS, STAND_FEET, () => LOOK_EDGE) };
+/** Where his head is at `t` of it (it goes round). */
+export const whetHead = (t: number): V3 => solve(B, posedAt(WHET_MOTION.keys, WHET_FEET, t < 0 ? t + WHET_LONG : t)).head;
+/** As he stands to it when the stone is set: where the list begins. */
+export const WHET_START: Act = KEYS[0];
+/** The axe as held at `t` of it. */
+export function axeOf(t: number): Axe {
+  const q = posedAt(WHET_MOTION.keys, WHET_FEET, t);
   return axe2Of(solve(B, q), q);
 }
-const A_REST = ((): Axe => {
-  const q = { ...R, ...AXE } as Posed;
-  return axe2Of(solve(B, q), q);
-})();
-/** The axe as held (its edge, its horns, the way it faces). */
-export const A0: Axe = heldAxe(heldAxe(A_REST));
+/** The axe as he holds it as the stone is set. */
+export const A0: Axe = axeOf(0);
 
-/** Whether the stone is on the steel at `t` (the stroke). */
-export const stoneOn = (t: number): boolean => t >= WHET.from - 1e-6 && t <= WHET.to + 1e-6;
-/** Where the stone touches the edge at `t`: from his left hand as he is posed then (the stone is in it), on in toward the edge. */
+/** Whether the stone is on the steel at `t` of the whetstone. */
+export const stoneOn = (t: number): boolean => STROKES.some(([a, b]) => t >= a - 1e-6 && t <= b + 1e-6);
+/** Where the stone touches the edge at `t` of the whetstone: from his left hand as he is posed then, on in toward the edge. */
 export function stoneAt(t: number): V3 {
-  const q = { ...bonesAt(WHET_MOVE.motion.keys, R, t), ...FEET(t) } as Posed;
-  return add(solve(B, q).handL, mul(A0.out, -(STONE_R * 2 + 1.2)));
+  const q = posedAt(WHET_MOTION.keys, WHET_FEET, t);
+  return add(solve(B, q).handL, mul(axe2Of(solve(B, q), q).out, -HAND_OFF));
 }
 
 /** THE WHETSTONE: a stick of grey stone, quieter than his steel (a place's grey, not a glow). */
 const STONE: Ramp = ['#24223a', '#24223a', '#5e5b7c', '#9a97b8', '#9a97b8'];
-
-/** The sparks off the edge as the stone runs down it: each born where the stone is, thrown out along the stroke and off the edge, falling. */
-function sparks(t: number, put: (b: Bit['part'], piece: string, shape: Bit['shape']) => void): void {
-  const step = 1 / 90;
-  for (let ts = WHET.from; ts <= WHET.to + 1e-6; ts += step) {
-    if (!stoneOn(ts)) continue;
-    const age = t - ts;
-    const n = Math.round(ts / step);
-    for (let j = 0; j < 3; j++) {
-      const life = 0.09 + 0.12 * hash(n, j, 71);
-      if (age < 0 || age > life) continue;
-      const at = stoneAt(ts);
-      // (thrown on up the stroke, off the edge, and up a little; a spread of each)
-      const fast = 260 + 260 * hash(n, j, 72);
-      const way = norm(add(add(mul(norm(add(A0.horns[0], mul(A0.horns[1], -1))), 0.9), mul(A0.out, 0.15 + 0.3 * hash(n, j, 73))), [0.5 * (hash(n, j, 74) - 0.3), 0.5 * (hash(n, j, 75) - 0.5), 0.5 * hash(n, j, 76)]));
-      const p = add(add(at, mul(way, fast * age)), [0, 0, -260 * age * age]);
-      if (p[2] < 1) continue;
-      const hot = 1 - age / life;
-      put('sparks', 'sparks', { k: 'mote', p, c: hot > 0.6 ? FLAME[4] : hot > 0.3 ? FLAME[3] : FLAME[2], size: hot > 0.5 ? 2 : 1 });
-      // (its streak: where it was a moment before)
-      if (hot > 0.35) put('sparks', 'sparks', { k: 'mote', p: add(at, mul(way, fast * Math.max(0, age - 0.012))), c: FLAME[3], size: 1 });
-    }
-  }
-  if (stoneOn(t)) put('sparks', 'sparks', { k: 'glow', p: stoneAt(t), c: FLAME[3], r: 10, a: 0.55 });
+/** The stone in his left hand: along the edge in his fingers, its face toward the steel (`out`: the way the edge faces). */
+export function stoneBits(put: (part: string, piece: string, shape: Bit['shape']) => void, hand: V3, A: Axe = A0): void {
+  const along = norm(sub(A.horns[0], A.horns[1]));
+  const c = add(hand, mul(A.out, -(STONE_R + 1.2)));
+  put('stone', 'stone', { k: 'rod', a: add(c, mul(along, 8)), b: add(c, mul(along, -8)), ra: STONE_R, rb: STONE_R, ramp: STONE });
 }
 
-/** HIS BITS, AND IN THIS MOVE THE STONE IN HIS LEFT HAND (and, with the effects on, the sparks). */
-function whetBits(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
-  const bits = headsman2Bits(st, m);
-  if (m.move !== WHET_NAME) return bits;
+/**
+ * THE SPARKS, by the scene's clock (`t`: seconds since the whetstone began, on through the moves after it, so that the last of them fall
+ * on into the list): a thin run of them where the stone is, growing as the stroke goes, thrown on along it and falling a long way to the
+ * stones; and off its end, with the flick, the big spray, out past the far horn.
+ */
+const FROM = Array.from({ length: Math.round((FLICK[1] + 1e-9) * 60) + 1 }, (_, i) => stoneAt(Math.min(i / 60, STROKES[0][1])));
+export function sparks(t: number, put: (part: string, piece: string, shape: Bit['shape']) => void): void {
+  const [S0, S1] = STROKES[0];
+  const on = norm(sub(A0.horns[0], A0.horns[1]));
+  for (const round of [-WHET_LONG, 0]) {
+    for (let i = 0; i < FROM.length; i++) {
+      const born = i / 60;
+      const age = t - (born + round);
+      if (age < 0 || age > 0.95) continue;
+      const flick = born >= S1 - 0.02;
+      const grown = Math.min(1, (born - S0) / (S1 - S0));
+      const many = flick ? 16 : 0.6 + 2.2 * grown;
+      for (let j = 0; j < many; j++) {
+        if (j + 1 > many && hash(i, j, 70) > many - j) continue;
+        const life = (flick ? 0.35 : 0.3) + (flick ? 0.55 : 0.4) * hash(i, j, 71);
+        if (age > life) continue;
+        const fast = flick ? 110 + 190 * hash(i, j, 72) : 35 + 55 * hash(i, j, 72);
+        const wild = flick ? 0.75 : 0.5;
+        const way = norm(add(mul(on, 1), [wild * (hash(i, j, 74) - 0.3), wild * (hash(i, j, 75) - 0.6), 0.55 + (flick ? 0.7 : 0.4) * hash(i, j, 76)]));
+        const at = (a: number): V3 => add(add(FROM[i], mul(way, fast * a)), [0, 0, -190 * a * a]);
+        const p = at(age);
+        if (p[2] < 0.8) continue;
+        const hot = 1 - age / life;
+        put('sparks', 'sparks', { k: 'mote', p, c: hot > 0.62 ? FLAME[4] : hot > 0.28 ? FLAME[3] : FLAME[2], size: flick && hot > 0.5 ? 2 : 1 });
+        // (its streak: where it was a moment before)
+        const was = at(Math.max(0, age - 0.018));
+        if (hot > 0.3 && was[2] > 1) put('sparks', 'sparks', { k: 'mote', p: was, c: FLAME[3], size: 1 });
+      }
+    }
+    const s = t - round;
+    if (s >= S0 && s <= S1 + 0.05) put('sparks', 'sparks', { k: 'glow', p: FROM[Math.min(FROM.length - 1, Math.round(s * 60))], c: FLAME[3], r: s >= S1 - 0.02 ? 17 : 5 + 5 * ((s - S0) / (S1 - S0)), a: s >= S1 - 0.02 ? 0.7 : 0.45 });
+  }
+}
+
+/** HIS BITS IN THE WHETSTONE: his own, the stone in his left hand, and (with the effects on) the sparks. */
+export function whetBits(st: Parameters<Mob['bits']>[0], m: Parameters<Mob['bits']>[1]): Bit[] {
+  const bits = headsman2Bits(st, m, { hoodLag: hoodLag(m.s.head, whetHead(m.t < 1 / FPS ? m.t + WHET_LONG - 1 / FPS : m.t - 1 / FPS)), lit: true });
   const put = (part: string, piece: string, shape: Bit['shape']): void => {
     bits.push({ part, piece, shape });
   };
-  // (the stone lies along the edge in his fingers, its face on the steel: from his hand out toward the edge, as long as his palm and more)
-  const hand = m.s.handL;
-  const along = norm(add(A0.horns[0], mul(A0.horns[1], -1)));
-  const c = add(hand, mul(A0.out, -(STONE_R + 1.2)));
-  put('stone', 'stone', { k: 'rod', a: add(c, mul(along, 7.5)), b: add(c, mul(along, -7.5)), ra: STONE_R, rb: STONE_R, ramp: STONE });
+  stoneBits(put, m.s.handL, axe2Of(m.s, m.q));
   if (!m.bare) sparks(m.t, put);
   return bits;
 }
 
-/** The glint along the edge as it comes off the stone, honed (0 to 1): the painter's own (headsman2Bits `m.glint`). */
-const whetGlint = (t: number): number => (t < WHET.to ? 0 : t < WHET.off + 0.03 ? (t - WHET.to) / (WHET.off + 0.03 - WHET.to) : Math.max(0, 1 - (t - WHET.off - 0.03) / 0.1));
+/** The edge catching the light as he rests (the painter's own: headsman2Bits `m.glint`). */
+const whetGlint = (t: number): number => (t < f(46) ? 0 : Math.sin(Math.PI * Math.min(1, (t - f(46)) / f(10))));
 
-const WHET_MOVE: MobMove = { name: WHET_NAME, motion: axed(whetMotion(A0), R), rest: R, feet: FEET, glint: whetGlint };
-
-/** HIM, WITH HIS ENTRANCE'S MOVE: the game's Headsman as he is, and `whet` beside his moves, painted only by the entrance's bake. */
-export const HEADSMAN_ENTRANCE: Mob = { ...HEADSMAN_2, more: { ...HEADSMAN_2.more, whet: WHET_MOVE }, bits: whetBits };
-/** The entrance's own moves (not his fight's): the bake paints these and nothing else. */
-export const ENTRANCE_MOVES = ['whet'] as const;
+export const WHET_MOVE: MobMove = { name: WHET_NAME, motion: WHET_MOTION, rest: R, feet: WHET_FEET, glint: whetGlint };
