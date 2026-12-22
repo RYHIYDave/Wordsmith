@@ -107,6 +107,8 @@ for (const [name, was] of laid) {
   const k = L.findIndex((l) => l.name === name);
   if (k >= 0) L.splice(k, 1);
 }
+// (just after his ordinary bake: his json holds nothing of the entrance, but lists.json still names its lists: those names taken out)
+if (!baked.entrance) for (const name of E.lists) for (let k = L.length - 1; k >= 0; k--) if (L[k].name === name) L.splice(k, 1);
 for (const p of Object.keys((baked.entrance?.props ?? {}) as Record<string, unknown>)) if (existsSync(`${dir}/${figure}-${p}.png`)) unlinkSync(`${dir}/${figure}-${p}.png`);
 const entrance: Record<string, unknown> = {};
 

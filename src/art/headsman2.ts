@@ -66,10 +66,12 @@ export const H2_HOOD_GOES = 1.32;
 /**
  * His canvas: room for his long axe held high over his hood, spun round him, and flung out at full reach, and
  * for the ground his flurry and his vault carry him over before the game moves him, and his feet up on top of the
- * haft in the vault (in every frame of every move both ways round he reaches at most 156 to the left of where he
- * stands, 299 up, 262 to the right and 118 down: tests/headsman2.test.ts keeps a margin round him).
+ * haft in the vault. Measured from ALL EIGHT sides, every frame of every move (a side facing left on the canvas
+ * mirrored: art/mob_turned.ts sideCanvas): at most 173 behind where he stands (the flurry, toward), 337 up (the
+ * vault, away), 325 ahead (the vault, side and sideL) and 162 down (the vault, toward); tests/headsman2.test.ts
+ * keeps a margin of 8 round him from every side.
  */
-export const H2_CANVAS: MobCanvas = { w: 480, h: 450, ax: 200, ay: 316 };
+export const H2_CANVAS: MobCanvas = { w: 560, h: 528, ax: 200, ay: 348 };
 
 // ---------------------------------------------------------------------------------------------
 // HIS LONG AXE. A haft as long as he is tall, of dark wood bound in iron, an iron spike at its foot; at

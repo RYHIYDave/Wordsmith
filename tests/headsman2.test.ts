@@ -15,8 +15,8 @@
 //      puts him: H2_SHIFT), blows drawn back, held and carried through, hips first, alive when still;
 //   3. every frame of every move paints both ways round: nothing cyan, his pink edge while he lives and
 //      none as he dies, every pixel whole or empty but the edge, no pixel alone;
-//   4. NOTHING CUT OFF: in every frame of every move, both ways round, he is inside his picture with room
-//      to spare;
+//   4. NOTHING CUT OFF: in every frame of every move, both ways round, and his widest moves (the vault, the flurry,
+//      the wheel, the attack) from all eight sides, he is inside his picture with room to spare;
 //   5. NOTHING OF HIM IN THE FLOOR, beyond what the checks see (all he wears and carries: his coat, his
 //      sash, his hood, his axe): but his blade's edge where it bites the floor, a little way in, in the
 //      vault and the flurry's third cut, and the spike of his axe while it is driven in for the vault;
@@ -42,7 +42,9 @@ import { BLADE, CYAN, GLINT, RIM_ALPHA, SPARK } from '../src/art/kit';
 import type { Painted } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
 import type { Bit, Mob, Shape } from '../src/art/new_mobs3';
-import { canvasOf, deathOfMob, dyingMoment, momentOf, paintMob, paintViewOf, posedOfMob, skeletonAt } from '../src/art/new_mobs3';
+import { canvasOf, deathOfMob, dyingMoment, momentOf, paintMob, paintMobOn, paintViewOf, posedOfMob, skeletonAt } from '../src/art/new_mobs3';
+import { sideStage } from '../src/art/mob_turned';
+import { EIGHT_ORDER } from '../src/art/sides';
 import { stage } from '../src/art/skin';
 import { len, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
@@ -139,11 +141,14 @@ test('3. every frame paints both ways round: nothing cyan, his pink edge while h
   assert.equal(faults.length, 0, faults.slice(0, 10).join('; '));
 });
 
-test('4. NOTHING CUT OFF: in every frame, both ways round, he is inside his picture with room to spare', () => {
+/** The moves that carry his axe farthest, measured from all eight sides (the front and the back above have every move of his). */
+const FAR_MOVES = ['vault', 'flurry', 'wheel', 'attack'] as const;
+
+test('4. NOTHING CUT OFF: in every frame, both ways round, and his widest moves from ALL EIGHT sides, he is inside his picture with room to spare', () => {
   const ROOM = 8;
   let least = Infinity;
   const faults: string[] = [];
-  for (const { move, view, t, p } of PAINTED) {
+  const measure = (p: Painted, what: string): void => {
     const { w, h, d } = p.px;
     assert.equal(`${w}x${h}`, `${H2_CANVAS.w}x${H2_CANVAS.h}`);
     let x0 = w;
@@ -161,9 +166,19 @@ test('4. NOTHING CUT OFF: in every frame, both ways round, he is inside his pict
     }
     const room = Math.min(x0, y0, w - 1 - x1, h - 1 - y1);
     least = Math.min(least, room);
-    if (room < ROOM) faults.push(`${move} ${view} @${t.toFixed(2)}: ${room} pixels from the edge`);
+    if (room < ROOM) faults.push(`${what}: ${room} pixels from the edge`);
+  };
+  for (const { move, view, t, p } of PAINTED) measure(p, `${move} ${view} @${t.toFixed(2)}`);
+  // (as the game's bake paints each side: art/mob_turned.ts turnedSet; every second frame)
+  for (const side of EIGHT_ORDER) {
+    if (side === 'front' || side === 'back') continue;
+    for (const move of FAR_MOVES) {
+      framesOf(MOB, move).forEach((t, i) => {
+        if (i % 2 === 0) measure(paintMobOn(MOB, move, t, sideStage(MOB, side)), `${move} ${side} @${t.toFixed(2)}`);
+      });
+    }
   }
-  assert.equal(faults.length, 0, faults.slice(0, 10).join('; '));
+  assert.equal(faults.length, 0, `${faults.length} frames: ${faults.slice(0, 10).join('; ')}`);
   assert.ok(least >= ROOM, `the nearest he comes to the edge: ${least}`);
 });
 
