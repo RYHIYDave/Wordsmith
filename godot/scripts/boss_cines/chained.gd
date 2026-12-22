@@ -2,8 +2,8 @@
 ## chained_pillars.ts, baked by tools/bake_chained_entrance.ts; how such a scene is made: docs/audit/2026-12-20/boss-intros).
 ## HE HANGS BEFORE YOU COME IN (`wait`): from the moment the floor is laid, by the wrists, before two pillars of his hall's own stone
 ## (work_at: his place, and the pillars stood behind him), one slow breath round and round, his chains creaking.
-## The gate drops: his cage flares and his head comes up to the hero, held dead still; his feet are dragged under him; THE HAUL, a strain
-## that grows, the pillars bending over him, splitting; they go, he is flung one stride out of it and they come down BEHIND him; he throws
+## The gate drops: his cage flares and his head comes up to the hero, held dead still; his feet are dragged under him; THE HAUL, down,
+## as tall as he can be: his left fist dragged to its shoulder, his right, then both to his chest, the pillars bent in over him, splitting; they go, he is flung one stride out of it and they come down BEHIND him; he throws
 ## both fists up and wide, roaring, his chains flying over him; draws himself up through the dust, "Mmmph... FREE...", dead still for the whole of it; then into his fight's own stand, his name, the fight.
 ## IT DOES NOT TOUCH THE HERO (the owner, 22 Dec 2026: "It doesn't always need to hit the character.  It's fine if that's the idea, but let's
 ## not fall into a pattern"): thin dust along the floor past the hero's feet, no more. What is left of the pillars lies flat, walked over.
@@ -28,7 +28,9 @@ const ENTRANCE := {
 	"breath": 1.4,
 	## (the dotted ring of his words is not drawn under him while it plays: shadows.gd)
 	"no_ring": true,
-	"zoom": 1.7, "toward": 1.0, "up": 112.0, "ease": 10.0,
+	## (the hero out of the close frame while he hauls, wholly: boss_cine.gd)
+	"hero_out": true,
+	"zoom": 1.7, "toward": 1.17, "up": 112.0, "ease": 10.0,
 	"line_beside": 16.0,
 	## (one stride out of it: his pictures carry him so far; his place goes on by it as his fight takes him up)
 	"follow": {"from": GO - 0.04, "to": GO + 0.23, "fwd": FWD, "left": 0.0},
@@ -41,17 +43,19 @@ const ENTRANCE := {
 		{"t": Times.FEET, "do": "sound", "name": "f3_chains", "db": -13.0},
 		## (the growl under the haul: his own roar, slowed and low, rising with it)
 		{"t": Times.HAUL, "do": "own", "fn": "growl"},
-		## (each jerk: the chains run out through the rings; at the third they catch, and the stone goes)
+		## (three heaves, left, right and both: the chains run out through the rings, stones shed; at the third they catch, and the stone goes)
 		{"t": Times.JERK_1, "do": "sound", "name": "chain_snap", "db": -19.0},
 		{"t": Times.JERK_1, "do": "kick", "n": 1.0},
+		{"t": Times.JERK_1 + 0.08, "do": "sound", "name": "ledge_crumble", "db": -22.0},
 		{"t": Times.JERK_2, "do": "sound", "name": "chain_snap", "db": -17.0},
-		{"t": Times.JERK_2, "do": "kick", "n": 1.6},
+		{"t": Times.JERK_2, "do": "kick", "n": 1.2},
+		{"t": Times.JERK_2 + 0.08, "do": "sound", "name": "ledge_crumble", "db": -20.0},
 		{"t": Times.JERK_3, "do": "sound", "name": "chain_snap", "db": -15.0},
 		{"t": Times.JERK_3, "do": "kick", "n": 2.4},
 		{"t": Times.CAUGHT, "do": "sound", "name": "ledge_crumble", "db": -14.0},
 		{"t": Times.CAUGHT, "do": "kick", "n": 2.6},
-		## (a little wider just before they go: him, the hero, and the whole of the fall behind him)
-		{"t": GO - 0.1, "do": "shot", "kind": "both", "zoom": 1.3, "secs": 0.3},
+		## (a quick pull back just as they go, him, the hero and the whole of the fall behind him: so quick that the hero is never seen cut by the edge)
+		{"t": GO - 0.1, "do": "shot", "kind": "both", "zoom": 1.3, "secs": 0.1},
 		{"t": GO, "do": "sound", "name": "chain_snap", "db": -4.0},
 		{"t": CRASH - 0.14, "do": "sound", "name": "slam", "db": -7.0},
 		{"t": CRASH, "do": "sound", "name": "slam", "db": 3.0},

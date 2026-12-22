@@ -195,8 +195,8 @@ const blockTex = (seed: number, half: readonly number[]): ((a: number, b: number
 };
 
 /** How a pillar stands: leaned `fwd` degrees toward the gate and `inw` toward him, about its foot; `crack` 0..1 broken at the foot; `bend`
- * degrees more forward from its middle up, split there too. */
-export interface Lean { fwd: number; inw: number; crack: number; bend: number }
+ * degrees more forward from its middle up, split there too; `slip`, how far its upper band has been dragged down it; `t`, a clock for what it sheds. */
+export interface Lean { fwd: number; inw: number; crack: number; bend: number; slip: number; t: number }
 /** Where it is split in its middle. */
 const MID = PILLAR.foot + PILLAR.drum * 3;
 /** A point of a pillar as it leans (from his place on the floor). */
@@ -219,7 +219,7 @@ export function leant(side: 'L' | 'R', l: Lean, p: V3): V3 {
   return [at[0] + x1, at[1] + y * ci + z1 * si, z0 + -y * si + z1 * ci];
 }
 /** Where a pillar's ring is, as it leans: what his chain runs through. */
-export const ringOf = (side: 'L' | 'R', l: Lean): V3 => leant(side, l, add([0, 0, RING_UP], mul(RING_WAY[side], PILLAR.r + 4.5)));
+export const ringOf = (side: 'L' | 'R', l: Lean): V3 => leant(side, l, add([0, 0, RING_UP - l.slip], mul(RING_WAY[side], PILLAR.r + 4.5)));
 
 /**
  * WHAT THE EYE SEES THE SCENE FROM: his front, the game's own side of him as he faces the gate (his lean out from the pillars is seen as a lean
@@ -244,11 +244,11 @@ const stageOf = sceneStage;
 export const awayOf = (view: SceneView): 1 | -1 => (view === 'front' ? 1 : -1);
 
 /** The stone a pillar throws off as it goes: bits falling from its top, dust in the air by them. */
-function grit(st: Stage, from: V3, n: number, seed: number, fall: number, wide: number): void {
+function grit(st: Stage, from: V3, n: number, seed: number, fall: number, wide: number, t: number): void {
   for (let i = 0; i < n; i++) {
     const h1 = hash(i, seed, 1);
     const h2 = hash(i, seed, 2);
-    const h3 = hash(i, seed, 3);
+    const h3 = (hash(i, seed, 3) + t * 1.7) % 1;
     const p: V3 = [from[0] + (h1 - 0.5) * wide, from[1] + (h2 - 0.5) * wide, Math.max(1, from[2] - h3 * h3 * fall)];
     const [x, y] = st.at(p);
     const s = h1 > 0.86 ? 4 : h1 > 0.6 ? 3 : 2;
@@ -276,9 +276,9 @@ export function paintPillar(side: 'L' | 'R', l: Lean, view: SceneView, can: Can 
     const h = PILLAR.drum / 2;
     const c = here([0, 0, PILLAR.foot + h + i * PILLAR.drum + (l.crack && i > 0 ? l.crack * 1.2 : 0)]);
     const [up, ex] = ways(PILLAR.foot + h + i * PILLAR.drum);
-    drum(st.part(c), st, can, c, up, r - (i % 2) * 0.5, h, drumTex(h, r, seed + 7 * i, i === 0 || i === 3 ? l.crack : i === 1 || i === 2 ? Math.max(0, l.crack - 0.4) * 0.8 : 0), ex);
+    drum(st.part(c), st, can, c, up, r - (i % 2) * 0.5, h, drumTex(h, r, seed + 7 * i, Math.max(0, Math.min(1, l.crack * 1.7 - i * 0.22)) * (i === 0 || i === 3 ? 1 : 0.7)), ex);
   }
-  for (const z of [PILLAR.foot + PILLAR.drum * 1.0, RING_UP]) {
+  for (const z of [PILLAR.foot + PILLAR.drum * 1.0, RING_UP - l.slip]) {
     const c = here([0, 0, z]);
     const [up, ex] = ways(z);
     drum(st.part(c), st, can, c, up, r + 1.8, 4.2, bandTex(r), ex);
@@ -291,9 +291,9 @@ export function paintPillar(side: 'L' | 'R', l: Lean, view: SceneView, can: Can 
   {
     const ring = ringOf(side, l);
     const c: V3 = [ring[0] - at[0], ring[1] - at[1], ring[2]];
-    const w = norm(sub(c, here([0, 0, RING_UP])));
+    const w = norm(sub(c, here([0, 0, RING_UP - l.slip])));
     const sh = st.part(add(c, mul(st.eye, 3)));
-    const bolt = here(add([0, 0, RING_UP], mul(RING_WAY[side], r + 1.5)));
+    const bolt = here(add([0, 0, RING_UP - l.slip], mul(RING_WAY[side], r + 1.5)));
     drum(sh, st, can, bolt, w, 3.4, 1.8, bandTex(4), ex);
     const across = norm(cross(w, st.eye));
     const updown = norm(cross(across, st.eye));
@@ -305,9 +305,9 @@ export function paintPillar(side: 'L' | 'R', l: Lean, view: SceneView, can: Can 
     }
   }
   if (l.crack > 0) {
-    grit(st, here([4, 0, PILLAR.tall]), Math.round(46 * l.crack), seed, 150, 62);
-    grit(st, here([12, 0, MID]), Math.round(26 * l.crack), seed + 3, 90, 40);
-    grit(st, here([8, 0, PILLAR.foot + 16]), Math.round(34 * l.crack), seed + 5, 26, 74);
+    grit(st, here([4, 0, PILLAR.tall]), Math.round(46 * l.crack), seed, 150, 62, l.t);
+    grit(st, here([12, 0, MID]), Math.round(26 * l.crack), seed + 3, 90, 40, l.t);
+    grit(st, here([8, 0, PILLAR.foot + 16]), Math.round(34 * l.crack), seed + 5, 26, 74, l.t);
   }
   return st.whole(null);
 }
@@ -399,7 +399,7 @@ export function paintFall(side: 'L' | 'R', t: number, from: Lean, view: SceneVie
     if (i < 5) {
       const h = PILLAR.drum / 2;
       drum(st.part(c), st, can, c, p.u, r - (i % 2) * 0.5, h, drumTex(h, r, seed + 7 * i, t > L.t ? 0.75 : i === 0 || i === 3 ? 1 : 0.4, true), [0, 0.2, 1]);
-      if (i === 1 || i === 4) drum(st.part(c), st, can, add(c, mul(p.u, i === 1 ? -h + 5 : h - 10)), p.u, r + 1.8, 4.2, bandTex(r), [0, 0.2, 1]);
+      if (i === 1 || i === 4) drum(st.part(c), st, can, add(c, mul(p.u, i === 1 ? -h + 5 : h - 6 - from.slip)), p.u, r + 1.8, 4.2, bandTex(r), [0, 0.2, 1]);
     } else {
       const e = norm(cross(p.u, [0.2, 0.1, 1]));
       block(st.part(c), st, can, c, [mul(p.u, PILLAR.cap / 2), mul(e, PILLAR.capHalf * 0.9), mul(cross(p.u, e), 10)], blockTex(seed + i, [PILLAR.cap / 2, PILLAR.capHalf * 0.9, 10]));

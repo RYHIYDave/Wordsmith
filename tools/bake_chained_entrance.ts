@@ -117,8 +117,8 @@ for (const view of (process.argv[2] ? [process.argv[2]] : ['front', 'frontL']) a
     const at = [...P.PILLAR_AT[side]];
     const pic = (px: Px): number => all.add(picOf(px, C.ax, C.ay));
     pics[`stand${side}`] = { from: 0, fps: 1, at, frames: [pic(P.paintPillar(side, S.STANDING, view, C))] };
-    pics[`haul${side}`] = { from: S.HAUL_AT, fps: 15, at, frames: run(Math.round((S.GO - S.HAUL_AT) * 15), (i) => pic(P.paintPillar(side, S.leanAt(S.HAUL_AT + (i + 0.5) / 15), view, C))) };
-    pics[`fall${side}`] = { from: S.GO, fps: 30, at, frames: run(Math.round(P.BROKEN * 30), (i) => pic(P.paintFall(side, i / 30, S.HAULED, view, C))) };
+    pics[`haul${side}`] = { from: S.HAUL_AT, fps: 30, at, frames: run(Math.round((S.GO - S.HAUL_AT) * 30), (i) => pic(P.paintPillar(side, S.leanAt(side, S.HAUL_AT + i / 30), view, C))) };
+    pics[`fall${side}`] = { from: S.GO, fps: 30, at, frames: run(Math.round(P.BROKEN * 30), (i) => pic(P.paintFall(side, i / 30, S.hauled(side), view, C))) };
     pics[`left${side}`] = { from: S.GO + P.BROKEN, fps: 1, at, frames: [pic(P.paintRubble(side, view, C))] };
   }
   for (const near of [false, true]) {

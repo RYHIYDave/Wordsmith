@@ -3,8 +3,8 @@
 // (art/chained_look.ts) is as it was.
 //
 // THE SCENE, in his hall: HUNG by the wrists before two pillars, his arms dragged up to their rings (`idle`: he waits so, one slow breath
-// round and round). The gate falls: his cage flares and his head comes up; his feet are dragged under him; THE HAUL, a strain that grows,
-// an inch, a shudder, an inch more, both pillars bending over him; they go, and he is flung one long stride forward out of it as they come
+// round and round). The gate falls: his cage flares and his head comes up; his feet are dragged under him; THE HAUL, down, as tall as he can
+// be: his left fist dragged to its shoulder, his right, then both to his chest, and both pillars bent in over him; they go, and he is flung one long stride forward out of it as they come
 // down BEHIND him; he throws both fists up and wide, roaring, his chains flying over him; he draws himself up through the dust, says his line dead still, and comes into his fight's own stand (`scene`, `settle`).
 // NOTHING OF IT TOUCHES THE HERO. The pillars are pictures of their own (art/chained_pillars.ts).
 //
@@ -61,27 +61,27 @@ export const SETTLE_LONG = 0.6;
 export const VOICE = 2.28;
 
 /**
- * THE STRAIN: three jerks, and at each the chains run out through the rings, link by link, and give him more lean; at the third they catch (his
- * hook in the one ring, a knot of links in the other), and what gives then is the stone.
+ * THE HAUL: HE HAULS DOWN, and stays as tall as he can be. Three heaves: his left fist dragged down to its shoulder, that shoulder dropping;
+ * the right the same, his whole trunk swinging over with it; then a short sink of his knees to take the weight, and both. At each the chain
+ * runs out through its ring, link by link; at the third they catch, and what gives then is the stone.
  */
-export const JERKS = [0.98, 1.24, 1.5] as const;
-export const CAUGHT = 1.6;
-/** Which link of each wrist's chain is in its ring: how much of it is between his fist and the ring. */
-export const linkAt = (t: number): number => along1([JERKS[0], JERKS[0] + 0.1, JERKS[1], JERKS[1] + 0.1, JERKS[2], CAUGHT], [10, 12.6, 12.6, 15.2, 15.2, 18], t);
-/** The stone giving, 0 to 1. */
-const gives = (t: number): number => along1([CAUGHT, CAUGHT + 0.1, CAUGHT + 0.15, GO], [0, 0.3, 0.27, 1], t);
-/** How far he is into it, 0 to 1: the chains' run and the stone's. */
-export const strain = (t: number): number => (0.72 * (linkAt(t) - 10)) / 8 + 0.28 * gives(t);
-const shake = (t: number): number => (t < HAUL_AT || t > GO ? 0 : Math.sin(t * 95) * (0.4 + 0.9 * strain(t)));
-/** How the pillars stand at `t`: a start at each jerk, cracks running; bent over him as the stone goes. */
-export const leanAt = (t: number): Lean => {
-  const s = strain(t);
-  const g = gives(t);
-  const q = shake(t) * 0.22;
-  return { fwd: 1.6 * s + 8 * g * g + q, inw: 0.6 * q, crack: clamp01(s * 1.1), bend: 11 * g - q };
+export const JERKS = [0.98, 1.22, 1.53] as const;
+export const CAUGHT = 1.72;
+/** How long a heave is, from its start to his fist at its shoulder. */
+const HEAVE = 0.13;
+/** How far he is into it, 0 to 1. */
+export const strain = (t: number): number => along1([JERKS[0], JERKS[0] + HEAVE, JERKS[1], JERKS[1] + HEAVE, JERKS[2], CAUGHT, GO], [0, 0.25, 0.25, 0.5, 0.5, 0.85, 1], t);
+const shake = (t: number): number => (t < HAUL_AT || t > GO ? 0 : Math.sin(t * 95) * (0.3 + 0.9 * strain(t)));
+/** How each pillar stands at `t`: a start over toward him at its own heave, cracked and shedding; both bent in over him, split from the foot up, as the stone goes. */
+export const leanAt = (side: 'L' | 'R', t: number): Lean => {
+  const j = side === 'L' ? JERKS[0] : JERKS[1];
+  const h = along1([j + 0.02, j + HEAVE, j + HEAVE + 0.07], [0, 1.2, 1], t);
+  const b = along1([JERKS[2] + 0.03, CAUGHT, CAUGHT + 0.05, GO], [0, 0.6, 0.56, 1], t);
+  const q = shake(t) * 0.3 * Math.min(1, h);
+  return { fwd: 4.5 * h + 3 * b + q, inw: 3.4 * h + 2 * b + q * 0.6, crack: clamp01(0.42 * h + 0.6 * b), bend: 11 * b - q, slip: 5 * h, t: h > 0 ? t : 0 };
 };
-export const STANDING: Lean = leanAt(0);
-export const HAULED: Lean = leanAt(GO);
+export const STANDING: Lean = leanAt('L', 0);
+export const hauled = (side: 'L' | 'R'): Lean => leanAt(side, GO);
 
 // ---------------------------------------------------------------------------------------------
 // HOW HE STANDS AT EACH MOMENT
@@ -89,7 +89,8 @@ export const HAULED: Lean = leanAt(GO);
 const WRIST: ChainSpec = big(CO_KIT.spec.L);
 export const WRIST_LONG = WRIST.long;
 /** From his hand to the ring, his arm and his chain one line. */
-const toRing = (t: number): number => (WRIST.long / WRIST.n) * linkAt(t) - 3.6 * K - 0.25;
+const HUNG_LINK = 10;
+const toRing = (): number => (WRIST.long / WRIST.n) * HUNG_LINK - 3.6 * K - 0.25;
 function big(s: ChainSpec): ChainSpec {
   return { ...s, long: s.long * K, r: s.r * K, endR: s.endR * K, ...(s.endPad !== undefined ? { endPad: s.endPad * K } : {}) };
 }
@@ -101,11 +102,18 @@ const BODY: ReadonlyArray<readonly [number, Body]> = [
   [0.1, [-1, -31, 5, 10, 16, 0.95, -34, 12]],
   [LOOK_UP, [-1, -31, 5, 7, 9, 0.95, 6, 0]],
   [FEET, [-1, -31.5, 5, 7, 9, 0.95, 6, 0]],
-  [HAUL_AT, [4, -14, 12, 2, 2, 0.6, 0, 0]],
-  // (the haul between these two goes by the strain, not the clock: at the last, one long slant from his back heel to his cage)
-  [GO, [42, -5, 62, -8, 0, 0.1, 22, 0]],
-  [GO + 0.1, [84, -12, 26, 2, 0, 0.1, 8, 0]],
-  [GO + 0.22, [112, -17, 12, 4, 0, 0, 4, 0]],
+  [HAUL_AT, [-10, -5, 0, 2, 0, 0.6, 4, 0]],
+  // THE HAUL: tall, his chest out and his cage up; `SWING` lays his trunk over to the side that pulls
+  [JERKS[0], [-11, -3, 0, 0, 0, 0.5, 6, 0]],
+  [JERKS[0] + HEAVE, [-12, -7, -2, -5, 0, 0, 10, 0]],
+  [JERKS[1], [-12, -5, -2, -5, 0, 0, 8, 0]],
+  [JERKS[1] + HEAVE, [-12, -7, -2, -5, 0, 0, 10, 0]],
+  [JERKS[2] - 0.13, [-12, -6, -2, -5, 0, 0, 8, 0]],
+  [JERKS[2] - 0.02, [-13, -17, 4, 0, 0, 0.2, 2, 0]],
+  [CAUGHT, [-6, -4, -5, -8, 0, 0, 14, 0]],
+  [GO, [-2, 1, -7, -13, 0, 0, 24, 0]],
+  [GO + 0.12, [62, -14, 20, 0, 0, 0.1, 8, 0]],
+  [GO + 0.26, [110, -17, 12, 2, 0, 0, 6, 0]],
   // (THE GREAT POSE: chest out, head back, held, a breath's movement in it)
   [ROAR, [117, -13, -2, -12, 0, 0.1, 26, 0]],
   [ROAR_END, [118, -11, -4, -14, 0, 0.1, 29, 0]],
@@ -113,20 +121,24 @@ const BODY: ReadonlyArray<readonly [number, Body]> = [
 ];
 const bodyAt = (t: number, i: number): number => {
   const ts = BODY.map((k) => k[0]);
-  if (t > HAUL_AT && t < GO) {
-    const k = strain(t);
-    const a = BODY[4][1][i];
-    return a + (BODY[5][1][i] - a) * k + (i === 1 ? shake(t) * 0.5 : i === 0 ? shake(t) * 0.4 : i === 6 ? shake(t) : 0);
-  }
-  if (t >= GO) return along1(ts.slice(5), BODY.slice(5).map((k) => k[1][i]), t);
-  return along1(ts.slice(0, 5), BODY.slice(0, 5).map((k) => k[1][i]), t);
+  return along1(ts, BODY.map((k) => k[1][i]), t) + (i === 1 ? shake(t) * 0.35 : i === 6 ? shake(t) : 0);
+};
+/** His trunk laid over (degrees, to his left), his hips with it, his shoulders round: to the left, to the right, straight for both. */
+const SWING: ReadonlyArray<readonly [number, readonly [over: number, hips: number, round: number]]> = [
+  [HAUL_AT, [0, 0, 0]], [JERKS[0], [-6, -2, -4]], [JERKS[0] + HEAVE, [17, 6, 12]], [JERKS[1] - 0.02, [15, 5, 10]], [JERKS[1] + HEAVE, [-19, -7, -13]], [JERKS[2] - 0.13, [-16, -6, -11]], [JERKS[2], [0, 0, 0]],
+];
+const swing = (t: number, i: number): number => along1(SWING.map((k) => k[0]), SWING.map((k) => k[1][i]), t);
+/** Where each fist is dragged to (forward, out, up), and when: to its shoulder in its own heave, to his chest in the third. */
+const DRAG = (side: 'L' | 'R'): readonly [readonly number[], readonly V3[]] => {
+  const j = side === 'L' ? JERKS[0] : JERKS[1];
+  return [[j, j + HEAVE, JERKS[2], CAUGHT, GO], [[-20, 36, 152], [-6, 38, 120], [-7, 36, 122], [4, 27, 118], [12, 24, 117]]];
 };
 
 /** Where his hands go once the rings have let go: over his head, flung forward and down, then to his sides as he rises (forward, out, up). */
 const HANDS: ReadonlyArray<readonly [number, V3]> = [
   // (never below his shoulders till the great pose is done: up and forward over his head, and there they stop)
-  [GO + 0.12, [118, 44, 184]],
-  [GO + 0.24, [140, 62, 172]],
+  [GO + 0.12, [80, 42, 180]],
+  [GO + 0.26, [134, 62, 174]],
   [ROAR, [106, 70, 176]],
   [ROAR_END, [103, 69, 178]],
   [ROAR_END + 0.22, [112, 90, 104]],
@@ -175,8 +187,8 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
   const track = (side: 'L' | 'R'): { start: Plant; moves: FootMove[] } => {
     const s = s0(side);
     return side === A
-      ? { start: at(-18, s * 11, s * 10, 58), moves: [{ t0: FEET, t1: HAUL_AT - 0.03, to: at(56, s * 23, s * 14), lift: 5 }, { t0: GO - 0.28, t1: GO, to: at(56, s * 23, s * 14, 6) }, { t0: GO + 0.04, t1: GO + 0.2, to: at(56, s * 23, s * 14, 40) }, { t0: GO + 0.22, t1: GO + 0.4, to: at(84, s * 27, s * 20, 10), lift: 6 }, { t0: RISE + 0.03, t1: RISE + 0.27, to: free(side), lift: 7 }] }
-      : { start: at(-36, s * 12, s * 10, 66), moves: [{ t0: FEET + 0.03, t1: HAUL_AT, to: at(-26, s * 20, s * 12, 14), lift: 4 }, { t0: GO - 0.7, t1: CAUGHT, to: at(-26, s * 20, s * 12, 34) }, { t0: CAUGHT, t1: GO - 0.02, to: at(-2, s * 20, s * 12, 52) }, { t0: GO, t1: GO + 0.2, to: at(152, s * 27, s * 12 + BROAD * 0.7), lift: 12 }, { t0: RISE + 0.26, t1: RISE + 0.5, to: free(side), lift: 7 }] };
+      ? { start: at(-18, s * 11, s * 10, 58), moves: [{ t0: FEET, t1: HAUL_AT - 0.03, to: at(-2, s * 25, s * 26), lift: 6 }, { t0: JERKS[2], t1: GO - 0.02, to: at(-2, s * 25, s * 26, 34) }, { t0: GO + 0.02, t1: GO + 0.1, to: at(-2, s * 25, s * 26, 58) }, { t0: GO + 0.1, t1: GO + 0.36, to: at(84, s * 27, s * 20, 10), lift: 6 }, { t0: RISE + 0.03, t1: RISE + 0.27, to: free(side), lift: 7 }] }
+      : { start: at(-36, s * 12, s * 10, 66), moves: [{ t0: FEET + 0.03, t1: HAUL_AT, to: at(-10, s * 25, s * 26), lift: 6 }, { t0: JERKS[2], t1: GO - 0.02, to: at(-10, s * 25, s * 26, 34) }, { t0: GO, t1: GO + 0.2, to: at(152, s * 27, s * 12 + BROAD * 0.7), lift: 12 }, { t0: RISE + 0.26, t1: RISE + 0.5, to: free(side), lift: 7 }] };
   };
   const feet = footwork(B, { L: track('L'), R: track('R') });
   const feetSettle = footwork(B, {
@@ -185,40 +197,54 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
   } as Parameters<typeof footwork>[1]);
 
   // --- his bones ---
+  /** How far from its ring his fist is, all of it told by where he drags it to: never less than it has been. */
+  const letOut = (side: 'L' | 'R', t: number): number => {
+    const [ts, ps] = DRAG(side);
+    const far: number[] = [];
+    ts.forEach((u, i) => far.push(Math.max(far[i - 1] ?? 0, Math.min(WRIST.long - 3.6 * K - 1.2, len(sub([ps[i][0], ps[i][1] * s0(side), ps[i][2]], ringOf(side, leanAt(side, u))))))));
+    return along1(ts, far, t);
+  };
   /** How far round toward his fight's facing he is. */
-  const round = (t: number): number => BROAD * smooth((t - GO) / 0.3) * (1 - smooth((t - ROAR_END) / 0.4)) + turn * smooth((t - RISE) / (RISEN - RISE - 0.05));
+  const round = (t: number): number => BROAD * (0.6 * smooth((t - FEET) / (HAUL_AT - FEET)) + 0.4 * smooth((t - GO) / 0.3)) * (1 - smooth((t - ROAR_END) / 0.4)) + turn * smooth((t - RISE) / (RISEN - RISE - 0.05));
   const poseOf = (t: number, br: number, foot: P): P => {
     const yaw = round(t);
     const lean = bodyAt(t, 2) + br * -1.5;
     const body: P = {
-      px: bodyAt(t, 0), py: 0, pz: bodyAt(t, 1) + br * 1.1, yaw, twist: 0, ...leaning(yaw, lean, bodyAt(t, 3) - br * 3), hunch: bodyAt(t, 4) - br * 2, shrug: bodyAt(t, 5),
+      px: bodyAt(t, 0), py: swing(t, 1), pz: bodyAt(t, 1) + br * 1.1, yaw, twist: -swing(t, 2), ...leaning(yaw, lean, bodyAt(t, 3) - br * 3, -swing(t, 2), -swing(t, 0)), hunch: bodyAt(t, 4) - br * 2, shrug: bodyAt(t, 5),
       // (his eyes on the hero from the moment his head comes up: round to them, as the hero stands off to that side)
       faceTurn: 3 * g + (g * 40 - 3 * g) * smooth((t - 0.08) / (LOOK_UP - 0.08)) * (1 - 0.7 * smooth((t - FEET) / 0.3) + 0.9 * smooth((t - RISE) / (RISEN - RISE - 0.05))),
       faceUp: bodyAt(t, 6), faceTilt: bodyAt(t, 7) * g,
       lk: yaw + 16 + 10 * smooth((t - FEET) / 0.25), rk: yaw - 16 - 10 * smooth((t - FEET) / 0.25), lkUp: 0, rkUp: 0,
       out: 1 - smooth(t / 0.1), pt: Math.max(0.9 * smooth((t - 1.0) / 0.5) * (1 - smooth((t - ROAR_END) / 0.3)), 0) + 0.1 * smooth((t - GO) / 0.3) * (1 - smooth((t - ROAR_END) / 0.2)), gale: 0, draw: 0, prop: 0,
     };
-    const l = leanAt(t);
+    const l = { L: leanAt('L', t), R: leanAt('R', t) };
     let s = solve(B, { ...REST, ...body, ...foot } as Posed);
-    if (t <= GO) {
-      // (HE LEANS OUT AS FAR AS HIS ARMS AND HIS CHAINS LET HIM: his hips are where the line from shoulder to ring is drawn out to its whole length)
-      const far = (): number => len(sub(ringOf('L', l), s.shoulderL)) - (B.upperArm + B.foreArm - 0.4 + toRing(t));
-      const k = smooth((t - FEET) / (HAUL_AT - FEET));
+    if (t <= HAUL_AT) {
+      // (no further from the rings than his arms and his chains let him)
+      const far = (): number => len(sub(ringOf('L', l.L), s.shoulderL)) - (B.upperArm + B.foreArm - 0.4 + toRing());
       for (let i = 0; i < 12; i++) {
         const e = far();
         if (Math.abs(e) < 0.02) break;
-        body.px = (body.px as number) - e * 0.9 * (e > 0 ? 1 : k);
+        body.px = (body.px as number) - e * 0.9 * (e > 0 ? 1 : 0);
         s = solve(B, { ...REST, ...body, ...foot } as Posed);
       }
     }
     const hand = (side: 'L' | 'R'): V3 => {
       const sh = side === 'L' ? s.shoulderL : s.shoulderR;
-      const ring = ringOf(side, l);
+      const ring = ringOf(side, l[side]);
       const d = sub(ring, sh);
       const L = len(d);
       const arm = B.upperArm + B.foreArm - 0.4;
       // (his arm and his chain one straight line to the ring; nearer than that, his elbow gives, the chain straight still)
-      return add(ring, mul(d, -Math.max(toRing(t), L - arm) / L));
+      return add(ring, mul(d, -Math.max(toRing(), L - arm) / L));
+    };
+    /** THE HAUL: his fist where its chain, a straight line, lets it be toward where he drags it: so much let out at each heave, none of it back. */
+    const dragged = (side: 'L' | 'R', u: number): V3 => {
+      const [ts, ps] = DRAG(side);
+      const p = [0, 1, 2].map((i) => along1(ts, ps.map((q) => q[i]), u) * (i === 1 ? s0(side) : 1)) as unknown as V3;
+      const ring = ringOf(side, leanAt(side, u));
+      const d = sub(p, ring);
+      return add(ring, mul(d, letOut(side, u) / len(d)));
     };
     const freeHand = (side: 'L' | 'R'): V3 => {
       const n = s0(side);
@@ -228,10 +254,17 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
       return [118 + q[0], q[1], p[2] + (side === 'R' ? 3 : 0)];
     };
     const mix = (side: 'L' | 'R'): V3 => {
-      if (t <= GO) return hand(side);
-      const k = smooth((t - GO) / 0.1);
+      if (t <= HAUL_AT) return hand(side);
+      if (t <= GO) {
+        const k = smooth((t - HAUL_AT) / (JERKS[0] - HAUL_AT));
+        const b = dragged(side, t);
+        if (k >= 1) return b;
+        return add(mul(hand(side), 1 - k), mul(b, k));
+      }
+      // (one path, from his chest straight up)
+      const k = smooth((t - GO) / 0.12);
       if (k >= 1) return freeHand(side);
-      const a = hand(side);
+      const a = add(side === 'L' ? s.shoulderL : s.shoulderR, rot([4, s0(side) * 4, -9], round(t)));
       const b = freeHand(side);
       return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
     };
@@ -239,7 +272,10 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
     const q: P = { ...body, lhIn: 2, lhx: hands.L[0], lhy: hands.L[1], lhz: hands.L[2], rhIn: 2, rhx: hands.R[0], rhy: hands.R[1], rhz: hands.R[2] };
     const whole = { ...REST, ...q, ...foot } as Posed;
     const down = smooth((t - GO - 0.12) / 0.2);
-    const pole = (n: number): V3 => norm(rot([-0.5 - 0.3 * down, n * (0.5 + 0.2 * down), -0.6 + 0.3 * down], round(t)));
+    const wide = smooth((t - HAUL_AT + 0.12) / 0.14) * (1 - down);
+    // (his left elbow, as his trunk swings to his right, kept before the pillar and not carried back into it)
+    const back = 1.5 * smooth((t - JERKS[1] + 0.1) / 0.1) * (1 - smooth((t - JERKS[2] + 0.06) / 0.1));
+    const pole = (n: number): V3 => norm(rot([(-0.5 - 0.3 * down) * (1 - 1.3 * wide) + (n > 0 ? back : 0), n * (0.5 + 0.2 * down + 0.6 * wide) - (n > 0 ? 0.5 * back : 0), -0.6 + 0.3 * down + 0.1 * wide + (n > 0 ? 0.1 * back : 0)], round(t)));
     return { ...q, le: elbowFor(B, whole, true, pole(1)), re: elbowFor(B, whole, false, pole(-1)) };
   };
   /** His fight's stand, as it begins, where his fight takes him up. */
@@ -279,7 +315,7 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
   const ballStart: V3 = [-20, -g * 42, BALL_Z];
   const ballFree: V3 = [58, -g * 30, BALL_Z];
   /** (dragged a little after him as he leans out: his collar has all of its chain) */
-  const i0 = (t: number): number => 38 * strain(t);
+  const i0 = (t: number): number => 6 * strain(t);
   const ballPos = (T0: number): V3 => {
     const t = T0;
     const k1 = smooth((t - (GO + 0.06)) / 0.3);
@@ -303,9 +339,12 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
       out.push([n + 1, add(ring, [1.2, 0, -(n + 1 - link) * (WRIST.long / WRIST.n)])]);
       return out;
     };
+    /** Which link of it is in the ring: ten as he hangs; hauled, as many as lie between his wrist and the ring. */
+    const linkOf = (n: 'L' | 'R', s: Skeleton, u: number): number => (u <= HAUL_AT ? HUNG_LINK : Math.min(WRIST.n - 0.5, len(sub(ringOf(n, leanAt(n, u)), cuffOf(s, n))) / (WRIST.long / WRIST.n)));
     const holdOf = (n: CoRope, s: Skeleton, u: number): ChainHold => {
       if (n === 'ball') return { from: collarOf(s), held: [[SPEC.ball.n, ballPos(u)]] };
-      return { from: cuffOf(s, n), held: u < LETS ? inRing(cuffOf(s, n), ringOf(n, leanAt(Math.max(0, u))), linkAt(u)) : [] };
+      if (u >= LETS) return { from: cuffOf(s, n), held: [] };
+      return { from: cuffOf(s, n), held: inRing(cuffOf(s, n), ringOf(n, leanAt(n, Math.max(0, u))), linkOf(n, s, u)) };
     };
     const s00 = posed(-WAIT_LONG * 3);
     const chains = {} as Record<CoRope, Chain>;
@@ -371,6 +410,16 @@ export function sceneOf(view: SceneView): { mob: Mob; ropesAt: (move: string, t:
               for (let i = 1; i < c.x.length; i++) for (let d = 0; d < 3; d++) {
                 const want = d < 2 ? top[d] : Math.max(1.5, top[2] - i * c.seg);
                 const dv = (want - c.x[i][d]) * w;
+                c.x[i][d] += dv;
+                c.p[i][d] += dv;
+              }
+            }
+            // (its loose end hangs plumb from its ring while it is hauled through it)
+            if (n !== 'ball' && u > HAUL_AT && u < LETS) {
+              const ring = ringOf(n, leanAt(n, u));
+              const i0 = Math.floor(linkOf(n, sB, u)) + 2;
+              for (let i = i0; i < c.x.length; i++) for (let d = 0; d < 3; d++) {
+                const dv = ((d < 2 ? ring[d] + (d ? 0 : 1.2) : ring[2] - (i - i0 + 1.5) * c.seg) - c.x[i][d]) * 0.03;
                 c.x[i][d] += dv;
                 c.p[i][d] += dv;
               }
