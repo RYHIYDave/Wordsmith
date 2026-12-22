@@ -136,7 +136,7 @@ for (const view of (process.argv[2] ? [process.argv[2]] : ['front', 'frontL']) a
   console.log(`${name}: ${all.frames.length} pictures on ${sheets.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw, ${Date.now() - t0} ms; he ends ${shift.fwd.toFixed(3)}, ${shift.left.toFixed(3)} tiles on`);
 }
 const T: [string, number, string][] = [
-  ['FEET', S.FEET, 'his feet dragged under him'], ['HAUL', S.HAUL_AT, 'the haul begins'], ['GO', S.GO, 'the pillars go'], ['CRASH', S.CRASH_AT, 'they strike'],
+  ['FEET', S.FEET, 'his feet dragged under him'], ['HAUL', S.HAUL_AT, 'the haul begins'], ['JERK_1', S.JERKS[0], 'the chains run out through the rings'], ['JERK_2', S.JERKS[1], 'and again'], ['JERK_3', S.JERKS[2], 'and again'], ['CAUGHT', S.CAUGHT, 'and catch: the stone begins to go'], ['GO', S.GO, 'the pillars go'], ['CRASH', S.CRASH_AT, 'they strike'],
   ['ROAR', S.ROAR, 'both fists flung up and wide, held'], ['ROAR_END', S.ROAR_END, 'and let down'], ['STRODE', S.STRODE, 'his stride done: his place gone on to where he stands'], ['RISEN', S.RISEN, 'at his full height'], ['SCENE', S.SCENE_LONG, 'his line begun; still through it'], ['VOICE', S.VOICE, 'how long his line is, voiced'], ['SETTLE', S.SETTLE_LONG, "into his fight's own stand"],
 ];
 writeFileSync('godot/scripts/chained_entrance_times.gd', `## WRITTEN BY tools/bake_chained_entrance.ts, never by hand: the times of the Chained One's entrance as drawn, seconds (src/art/chained_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number.isInteger(v) ? v.toFixed(1) : +v.toFixed(6)}\n`).join('')}`);

@@ -81,10 +81,11 @@ test('3. his chains their true length in every frame, and straight from his fist
       for (const n of ['L', 'R'] as const) {
         const ring = P.ringOf(n, S.leanAt(mv === 'idle' ? 0 : t));
         const gap = len(sub(ring, cuffOf(s, n)));
-        const held = line(r[n], S.RING_LINK);
+        const link = S.linkAt(mv === 'idle' ? 0 : t);
+        const held = (link * S.WRIST_LONG) / 20;
         const need = mv === 'scene' && t >= S.HAUL_AT ? 0.985 : 0.95;
         if (gap < held * need) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} slack: ${gap.toFixed(1)} of ${held.toFixed(1)}`);
-        if (len(sub(r[n][S.RING_LINK], ring)) > 0.6) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} off its ring`);
+        if (r[n].every((q, i) => i === 0 || len(sub(q, ring)) > 3.2)) faults.push(`${v} ${mv} @${t.toFixed(2)}: ${n} off its ring`);
       }
     }
   }
@@ -109,10 +110,34 @@ test('4. on his feet; his head to the hero and still for his line; his waiting g
   }
 });
 
-test('5a. the great pose: both fists far over his shoulders and wide, held, from the front of the crash to his rising', () => {
-  for (const v of VIEWS) for (const t of frames(S.ROAR_END).filter((q) => q >= S.ROAR + 0.02)) {
+test('5a. from the rip to the end of the great pose no hand below its shoulder; the pose a V, 45 to 60 degrees up, held by the crash', () => {
+  for (const v of VIEWS) for (const t of frames(S.ROAR_END).filter((q) => q >= S.GO)) {
     const s = skeletonAt(S.chainedEntrance(v).mob, 'scene', t);
-    for (const [h, sh] of [[s.handL, s.shoulderL], [s.handR, s.shoulderR]] as const) assert.ok(h[2] - sh[2] > 38 && Math.abs(h[1]) - Math.abs(sh[1]) > 38, `${v} @${t.toFixed(2)}: a fist ${(h[2] - sh[2]).toFixed(0)} over, ${(Math.abs(h[1]) - Math.abs(sh[1])).toFixed(0)} out`);
+    for (const [h, sh] of [[s.handL, s.shoulderL], [s.handR, s.shoulderR]] as const) {
+      const d = sub(h, sh);
+      const up = (Math.asin(d[2] / len(d)) * 180) / Math.PI;
+      assert.ok(d[2] > 20, `${v} @${t.toFixed(2)}: a hand ${d[2].toFixed(0)} over its shoulder`);
+      if (t >= S.ROAR + 0.01) assert.ok(up >= 45 && up <= 60, `${v} @${t.toFixed(2)}: a fist ${up.toFixed(0)} degrees up`);
+    }
+  }
+  assert.ok(S.ROAR <= S.CRASH_AT && S.ROAR_END - S.ROAR >= 0.45);
+});
+
+test('5b. the haul leans, it does not sit: his seat never lower than as he hung, nor before his front knee till the stone goes; his chest past his front foot, his back heel up at the last', () => {
+  for (const v of VIEWS) {
+    const { mob } = S.chainedEntrance(v);
+    const hung = skeletonAt(mob, 'idle', 0).pelvis[2];
+    const A = P.awayOf(v) > 0 ? 'L' : 'R';
+    for (const t of frames(S.GO).filter((q) => q >= S.HAUL_AT)) {
+      const s = skeletonAt(mob, 'scene', t);
+      assert.ok(s.pelvis[2] >= hung, `${v} @${t.toFixed(2)}: his seat ${s.pelvis[2].toFixed(0)}, hung ${hung.toFixed(0)}`);
+      if (t < S.CAUGHT) assert.ok(s.pelvis[0] < (A === 'L' ? s.kneeL : s.kneeR)[0], `${v} @${t.toFixed(2)}: his seat at his front knee`);
+    }
+    const s = skeletonAt(mob, 'scene', S.GO);
+    assert.ok(s.neck[0] > (A === 'L' ? s.toeL : s.toeR)[0] + 15, `${v}: his chest ${s.neck[0].toFixed(0)}, his front foot ${(A === 'L' ? s.toeL : s.toeR)[0].toFixed(0)}`);
+    assert.ok((A === 'L' ? s.heelR : s.heelL)[2] > 12, `${v}: his back heel ${(A === 'L' ? s.heelR : s.heelL)[2].toFixed(0)} up`);
+    const [hip, kn, an] = A === 'L' ? [s.hipR, s.kneeR, s.ankleR] : [s.hipL, s.kneeL, s.ankleL];
+    assert.ok(len(sub(hip, an)) > 0.93 * (len(sub(hip, kn)) + len(sub(kn, an))), `${v}: his back leg bent`);
   }
 });
 
@@ -131,7 +156,7 @@ test('5. nothing of the pillars through him; what is left lies low', () => {
       const { limbs, lumps } = lookSolids(s);
       const his = [...limbs.map((l) => ({ name: l.name, a: l.a, b: l.b, r: l.r })), ...lumps.map((o) => ({ name: o.name, a: o.c, b: o.c, r: Math.max(...o.h) * 0.8 }))];
       for (const side of ['L', 'R'] as const) for (let i = 0; i < 7; i++) {
-        const { c, u } = P.pieceAt(side, i, Math.max(0, t - S.GO), S.leanAt(Math.min(t, S.GO)));
+        const { c, u } = P.pieceAt(v, side, i, Math.max(0, t - S.GO), S.leanAt(Math.min(t, S.GO)));
         const h = i < 5 ? P.PILLAR.drum / 2 : 10;
         const r = i < 5 ? P.PILLAR.r : 10;
         for (const x of his) for (const k of [-1, -0.5, 0, 0.5, 1]) {

@@ -222,11 +222,11 @@ export function leant(side: 'L' | 'R', l: Lean, p: V3): V3 {
 export const ringOf = (side: 'L' | 'R', l: Lean): V3 => leant(side, l, add([0, 0, RING_UP], mul(RING_WAY[side], PILLAR.r + 4.5)));
 
 /**
- * WHAT THE EYE SEES THE SCENE FROM: his front (the game's own side of him as he faces the gate), the whole of it, him and his pillars, turned
- * SCENE_TURN degrees more toward the eye, so that the two pillars stand apart across the screen with him between them and not one up behind the
- * other. `mirror`: the hall whose gate is to the left of the screen (floor3v4_n2): the same from his other front.
+ * WHAT THE EYE SEES THE SCENE FROM: his front, the game's own side of him as he faces the gate (his lean out from the pillars is seen as a lean
+ * so: turned SCENE_TURN degrees more toward the eye, as it once was, it was seen end on). `frontL`: the hall whose gate is to the left of the
+ * screen (floor3v4_n2): the same from his other front.
  */
-export const SCENE_TURN = 30;
+export const SCENE_TURN = 0;
 export type SceneView = 'front' | 'frontL';
 type Can0 = { w: number; h: number; ax: number; ay: number };
 export function sceneStage(view: SceneView, can: Can0): Stage {
@@ -353,8 +353,13 @@ const LANDS: ReadonlyArray<{ at: readonly [number, number]; turn: number; t: num
 export const CRASH = 0.44;
 const HOP = 0.24;
 const smooth = (u: number): number => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
+/** Where each lies, by its pillar: the one on the side away from the eye falls further on, behind him as he stands after his stride; the nearer one stays back, so that nothing of it crosses him. */
+const landOf = (view: SceneView, side: 'L' | 'R', i: number): readonly [number, number] => {
+  const [x, y] = LANDS[i].at;
+  return (side === 'L') === (awayOf(view) === 1) ? [x + 14 + 15 * i, y + 6] : [x - 4, y];
+};
 /** Where piece `i` is, and the way its length runs, `t` seconds after they go. */
-export function pieceAt(side: 'L' | 'R', i: number, t: number, from: Lean): { c: V3; u: V3 } {
+export function pieceAt(view: SceneView, side: 'L' | 'R', i: number, t: number, from: Lean): { c: V3; u: V3 } {
   const at = PILLAR_AT[side];
   const out = side === 'L' ? 1 : -1;
   const h0 = i < 5 ? PILLAR.foot + PILLAR.drum * (i + 0.5) : PILLAR.tall - PILLAR.cap / 2;
@@ -362,7 +367,8 @@ export function pieceAt(side: 'L' | 'R', i: number, t: number, from: Lean): { c:
   const u0 = norm(sub(leant(side, from, [0, 0, h0 + 2]), leant(side, from, [0, 0, h0])));
   const L = LANDS[i];
   const z1 = i < 5 ? PILLAR.r : 9;
-  const c1: V3 = [at[0] + L.at[0], at[1] + out * L.at[1], z1];
+  const to = landOf(view, side, i);
+  const c1: V3 = [at[0] + to[0], at[1] + out * to[1], z1];
   const D = Math.PI / 180;
   const u1: V3 = [Math.cos(L.turn * D), out * Math.sin(L.turn * D), 0];
   const k = Math.max(0, Math.min(1, t / L.t));
@@ -388,7 +394,7 @@ export function paintFall(side: 'L' | 'R', t: number, from: Lean, view: SceneVie
   const { r } = PILLAR;
   block(st.part([0, 0, 0]), st, can, [0, 0, PILLAR.foot / 2], [[F, 0, 0], [0, F, 0], [0, 0, PILLAR.foot / 2]], blockTex(seed + 1, [F, F, PILLAR.foot / 2]));
   LANDS.forEach((L, i) => {
-    const p = pieceAt(side, i, t, from);
+    const p = pieceAt(view, side, i, t, from);
     const c: V3 = [p.c[0] - at[0], p.c[1] - at[1], p.c[2]];
     if (i < 5) {
       const h = PILLAR.drum / 2;
@@ -427,7 +433,7 @@ export function paintRubble(side: 'L' | 'R', view: SceneView, can: Can = PILLAR_
     const h2 = hash(i, seed, 82);
     const h3 = hash(i, seed, 83);
     const big = i < 17;
-    const L = LANDS[i % 7].at;
+    const L = landOf(view, side, i % 7);
     const c: V3 = [L[0] + (h1 - 0.5) * (big ? 26 : 74), out * (L[1] + (h2 - 0.5) * (big ? 26 : 84)), 0];
     const s = big ? 7 + 7 * h3 : 1.6 + 4 * h3 * h3;
     const n = 5 + Math.floor(hash(i, seed, 84) * 3);
@@ -443,7 +449,7 @@ export function paintRubble(side: 'L' | 'R', view: SceneView, can: Can = PILLAR_
 }
 
 /** Round his place on the floor: what the dust is painted on. */
-export const DUST_CANVAS = { w: 800, h: 380, ax: 400, ay: 290 } as const;
+export const DUST_CANVAS = { w: 860, h: 440, ax: 430, ay: 320 } as const;
 /** Dust, as stone gives it off: from its dark foot to where the light is on it; and its under side where the hall's fires light it. */
 const DUST = ['#2b2732', '#403a46', '#5a525d', '#777077', '#968c8f'] as const;
 const WARM = ['#3a2a2c', '#4d363a', '#6d4a40', '#8f6246', '#b07f55'] as const;
@@ -462,7 +468,8 @@ export function paintDust(t: number, view: SceneView, near: boolean, can: Can = 
       const h2 = hash(i, 7, 92);
       const h3 = hash(i, 7, 93);
       const side = i % 2 ? 'L' : 'R';
-      const L = LANDS[(i >> 1) % 7];
+      const n = (i >> 1) % 7;
+      const L = { t: LANDS[n].t, at: landOf(view, side, n) };
       const a = t - L.t - 0.12 * h3;
       if (a <= 0) continue;
       const up = 1 - Math.exp(-a * 4.5);
@@ -480,7 +487,11 @@ export function paintDust(t: number, view: SceneView, near: boolean, can: Can = 
     const a = t - born;
     if (a <= 0) continue;
     const up = 1 - Math.exp(-a * 6.5);
-    const p: V3 = [-88 + 34 * h2 - 16 * up, wide * (120 + 65 * up), 5 + h3 * 122 * up * (1 - 0.25 * Math.abs(wide)) + 10 * a];
+    // (a wall across the picture, behind the pillars and behind where he comes to stand: along it, and back from the eye)
+    const g = awayOf(view);
+    const along = wide * (125 + 85 * up);
+    const deep = 14 + 34 * (1 - h2) + 14 * up;
+    const p: V3 = [14 + 0.707 * along - 0.707 * deep, g * (18 + 0.707 * along + 0.707 * deep), 5 + h3 * 122 * up * (1 - 0.25 * Math.abs(wide)) + 10 * a];
     const r = (9 + 15 * up + 7 * h2) * (1 - 0.3 * h3);
     const [x, y] = st.at(p);
     all.push({ x, y, r, base: st.at([p[0], p[1], 0])[1] });
