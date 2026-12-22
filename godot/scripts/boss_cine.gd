@@ -876,7 +876,8 @@ func _hero_whole_or_out(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector
 		U = Rect2(U.position + m.position, U.size).merge(_hero_box().grow(8.0))
 		var room := V - Vector2(2.0 * SAFE, 2.0 * hb + 2.0 * SAFE)
 		var fit := minf(room.x / U.size.x, room.y / U.size.y)
-		_hero_in = 1 if fit >= Z * 0.8 else 0
+		# (`hero_out`: an entrance may say it itself: out of the frame till its first shot, and he as big as its `zoom` has him)
+		_hero_in = 1 if fit >= Z * 0.8 and not spec.get("hero_out", false) else 0
 		if _hero_in == 1 and fit < Z:
 			_zoom = floorf(fit * 20.0) / 20.0
 		if SWEEP_LOG:

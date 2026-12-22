@@ -28,11 +28,13 @@ const ENTRANCE := {
 	"breath": 1.4,
 	## (the dotted ring of his words is not drawn under him while it plays: shadows.gd)
 	"no_ring": true,
-	"zoom": 1.7, "toward": 1.0, "up": 112.0, "ease": 10.0,
+	## (close on him from the gate to the end of the great pose, the hero out of the frame: boss_cine.gd; one move in, one move out)
+	"hero_out": true,
+	"zoom": 1.7, "toward": 1.35, "up": 112.0, "ease": 10.0,
 	"line_beside": 16.0,
 	## (one stride out of it: his pictures carry him so far; his place goes on by it as his fight takes him up)
 	"follow": {"from": GO - 0.04, "to": GO + 0.23, "fwd": FWD, "left": 0.0},
-	"both": {"from": GO - 0.1, "to": GO + 0.2},
+	"both": {"from": Times.ROAR_END, "to": Times.ROAR_END + 0.5},
 	"light": {"r": 104.0, "a": 1.0, "up": 44.0, "pool": "#ff7a4a", "pool_a": 0.22, "pool_r": 52.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
 		{"t": 0.0, "do": "own", "fn": "his_way"},
@@ -50,13 +52,11 @@ const ENTRANCE := {
 		{"t": Times.JERK_3, "do": "kick", "n": 2.4},
 		{"t": Times.CAUGHT, "do": "sound", "name": "ledge_crumble", "db": -14.0},
 		{"t": Times.CAUGHT, "do": "kick", "n": 2.6},
-		## (a little wider just before they go: him, the hero, and the whole of the fall behind him)
-		{"t": GO - 0.1, "do": "shot", "kind": "both", "zoom": 1.3, "secs": 0.3},
 		{"t": GO, "do": "sound", "name": "chain_snap", "db": -4.0},
 		{"t": CRASH - 0.14, "do": "sound", "name": "slam", "db": -7.0},
 		{"t": CRASH, "do": "sound", "name": "slam", "db": 3.0},
 		{"t": CRASH, "do": "sound", "name": "explode", "db": 1.0},
-		{"t": CRASH, "do": "kick", "n": 9.0},
+		{"t": CRASH, "do": "kick", "n": 6.5},
 		{"t": CRASH, "do": "hold", "secs": 0.09},
 		{"t": CRASH, "do": "own", "fn": "floor_dust"},
 		## (the great pose: his roar, over the crash; the last of the stones off his shoulders as he lets it down)
@@ -66,7 +66,8 @@ const ENTRANCE := {
 		{"t": CRASH + 0.45, "do": "sound", "name": "ledge_crumble", "db": -9.0},
 		{"t": Times.RISEN - 0.4, "do": "sound", "name": "f3_chains", "db": -8.0},
 		{"t": Times.STRODE, "do": "own", "fn": "stride"},
-		{"t": SAY - 0.5, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.8, "secs": 0.45},
+		## (as his arms come down and he draws himself up, the camera eases back to both of them, there before his line)
+		{"t": Times.ROAR_END + 0.05, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.8, "secs": 0.3},
 		{"t": SAY, "do": "own", "fn": "his_line", "secs": Times.VOICE, "says": true},
 		{"t": T_SETTLE, "do": "clip", "clip": "settle"},
 		{"t": T_SETTLE + 0.1, "do": "sound", "name": "f3_chains", "db": -10.0},
