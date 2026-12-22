@@ -441,26 +441,28 @@ export function paintCracks(view: SceneView, can: Can = FLOOR_CANVAS): Px {
 
 /** Dust, as stone gives it off: its five tones from its dark foot to where the light is on it. */
 const DUST = ['#2b2732', '#403a46', '#5a525d', '#777077', '#968c8f'] as const;
-/** THE WALL OF DUST thrown up along the line they burst on: puffs piled on puffs, each lit from the upper left; `front`, what of it is nearer the eye than he is. */
+/** THE DUST: a wall of it behind him, and what rolls out low from the pillars; one cloud lit from the upper left; never over him; `front`, what of it is nearer the eye than he is. */
 export function paintDust(view: SceneView, front: boolean, can: Can = FLOOR_CANVAS): Px {
   const st = stageOf(view, can);
   const out = st.over;
   const all: { x: number; y: number; r: number; n: number }[] = [];
-  for (let i = 0; i < 52; i++) {
+  const puff = (p: V3, r: number): void => {
+    const [x, y] = st.at(p);
+    all.push({ x, y, r, n: st.near([p[0], p[1], 0]) });
+  };
+  for (let i = 0; i < 84; i++) {
     const h1 = hash(i, 5, 91);
     const h2 = hash(i, 5, 92);
     const h3 = hash(i, 5, 93);
-    // (from under each pillar's head as it comes down, out and on toward the gate: highest at the heads, thinning away from them)
     const which = i % 2 ? 'L' : 'R';
     const foot = PILLAR_AT[which];
-    const w = (h1 - 0.5) * 2.9;
-    const out0 = 30 + 44 * h2;
-    const head = add([foot[0], foot[1], 0], roundTo(view, add([158 + skidOf(view, which), 0, 0], [Math.cos(w) * out0, Math.sin(w) * out0 * 1.5, 0])));
-    const p: V3 = [head[0], head[1], 4 + h3 * (10 + 54 * (1 - h2))];
-    const [x, y] = st.at(p);
-    all.push({ x, y, r: 17 - 9 * h3 + 5 * h2, n: st.near([p[0], p[1], 0]) });
+    const out0 = which === 'L' ? 1 : -1;
+    // (A WALL OF IT BEHIND HIM, from the one pillar's foot round to the other's, so that he stands out against it)
+    if (i < 48) puff([-78 - 30 * h2 + 0.0016 * ((h1 - 0.5) * 330) ** 2, (h1 - 0.5) * 330, 4 + h3 * 62], 18 - 6 * h3 + 5 * h2);
+    // (and low along the outside of each as it lies, rolling out and away from him)
+    else puff(add([foot[0], foot[1], 0], roundTo(view, [10 + (150 + skidOf(view, which)) * h1, out0 * (30 + 30 * h2), 3 + 11 * h3])), 11 + 5 * h2);
   }
-  const his = st.near([60, 0, 0]) - 12;
+  const his = st.near([0, 0, 0]);
   const some = all.filter((q) => (q.n > his) === front);
   if (!some.length) return st.whole(null);
   // (one cloud, not a heap of balls: how far it stands out toward the eye at each pixel, all its puffs run together, and lit by that)

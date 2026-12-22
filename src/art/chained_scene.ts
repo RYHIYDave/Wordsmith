@@ -2,8 +2,8 @@
 // this file: his entrance's pictures are painted from it alone, and his fight's Mob (art/chained_look.ts) is as it was.
 //
 // THE SCENE, in his hall, facing the gate you come in by: HUNG between two pillars by the chains of his wrists (`hung`); THE HAUL, his
-// feet dragged under him and planted, his whole body leaned out against the chains (`haul`); THE BLOW, thrown forward by it as they go,
-// both pillars bursting on the floor before him (`blow`); FREE, at his full height among what is left (`free`).
+// feet dragged under him and planted, his whole body leaned out against the chains (`haul`); THE FALL, loose, both pillars bursting on the
+// floor one on each side of him, nothing of them near the hero (`fall`); FREE, at his full height among what is left (`free`).
 // The pillars are pictures of their own (art/chained_pillars.ts).
 //
 // HIS CHAINS ARE HIS FIGHT'S: as long, from the same cuffs; each runs up through a ring and hangs its end back down from it (the right
@@ -31,7 +31,7 @@ const K = LOOK_K;
 export const WRIST_LONG = CO_KIT.spec.L.long * K;
 /** (NOT straight behind him, where it lies in his fight: from here it would hang between his legs. Off to his right and back, plain on the
  * floor; the last of his rising drags it round to where his fight has it.) */
-const BALL_BY: Readonly<Record<string, V3>> = { hung: [-66, -26, CO_KIT.ballR * K], haul: [-66, -26, CO_KIT.ballR * K], blow: [-26, -58, CO_KIT.ballR * K], free: [-31, -45, CO_KIT.ballR * K] };
+const BALL_BY: Readonly<Record<string, V3>> = { hung: [-66, -26, CO_KIT.ballR * K], haul: [-42, -30, CO_KIT.ballR * K], fall: [-50, -40, CO_KIT.ballR * K], free: [-31, -45, CO_KIT.ballR * K] };
 
 /** How the pillars stand in each pose. */
 export const STANDING: Lean = { fwd: 0, inw: 0, crack: 0 };
@@ -131,12 +131,13 @@ const HAUL_BODY: P = { px: 40, py: 0, pz: -21, yaw: 0, pitch: 34, roll: 0, twist
 const HAUL_FEET: Pose['feet'] = { L: { at: [88, 20], turn: 14 }, R: { at: [-6, -25], turn: -26, pitch: 16 } };
 export const HAUL: Pose = { body: HAUL_BODY, feet: HAUL_FEET, hands: strung(HAUL_BODY, HAUL_FEET, HAULED, 1.5), elbows: { L: [-0.2, 0.2, -1], R: [-0.2, -0.2, -1] } };
 
-/** 3. THE BLOW: thrown forward by it, his arms whipped over and down before him, deep over his front knee. */
-export const BLOW: Pose = {
-  body: { px: 48, py: 0, pz: -25, yaw: 0, pitch: 32, roll: 0, twist: 0, bend: 24, side: 0, hunch: 4, shrug: 0.3, faceTurn: 0, faceUp: 12, faceTilt: 0, lk: 20, rk: -22, lkUp: 0, rkUp: 0, out: 0, pt: 1 },
-  feet: { L: { at: [92, 20], turn: 10 }, R: { at: [-6, -30], turn: -24, pitch: 42 } },
-  hands: { L: [134, 36, 44], R: [124, -76, 60] },
-  elbows: { L: [-0.2, 0.7, 0.8], R: [-0.2, -0.7, 0.8] },
+/** 3. THE FALL: loose. Both pillars go down round him and he stands braced in the middle of it, chest out, head back, his arms flung up and
+ * wide with the chains whipping from them, broad to the eye (he comes round to the way his fight faces as he rises after it). It is him getting loose, not a blow: nothing of it touches the hero. */
+export const FALL: Pose = {
+  body: { px: 20, py: 0, pz: -14, yaw: 0, pitch: 8, roll: 0, twist: 0, bend: -6, side: 0, hunch: 0, shrug: 0.2, faceTurn: 0, faceUp: 22, faceTilt: 0, lk: 34, rk: -36, lkUp: 0, rkUp: 0, out: 0, pt: 1 },
+  feet: { L: { at: [54, 30], turn: 24 }, R: { at: [0, -34], turn: -34 } },
+  hands: { L: [30, 88, 136], R: [30, -86, 156] },
+  elbows: { L: [-0.6, 0.2, -0.6], R: [-0.6, -0.2, -0.6] },
 };
 
 /** 4. FREE: risen to his full height, his chest out, his arms held off his sides, his chains swinging from his wrists. */
@@ -182,7 +183,7 @@ const whipped = (s: Skeleton, side: 'L' | 'R'): V3[] => {
   const c = cuffOf(s, side);
   const g = side === 'L' ? 1 : -1;
   const o = (x: number, y: number, z: number): V3 => add(c, flat(s, [x, y * g, z]));
-  return cut(curve([c, o(10, 5, 14), o(28, 11, 14), o(46, 14, -8), o(60, 12, -34), o(84, 9, -36)]), WRIST_LONG);
+  return cut(curve([c, o(4, 12, 12), o(10, 26, 16), o(18, 42, 8), o(26, 54, -8), o(34, 62, -26)]), WRIST_LONG);
 };
 const swinging = (s: Skeleton, side: 'L' | 'R'): V3[] => {
   const c = cuffOf(s, side);
@@ -194,7 +195,7 @@ const swinging = (s: Skeleton, side: 'L' | 'R'): V3[] => {
 export const scenePoses = (view: SceneView): Readonly<Record<string, MobMove>> => ({
   hung: still(view, 'hung', HUNG, (s, side) => held(s, side, STANDING), 0),
   haul: still(view, 'haul', HAUL, (s, side) => held(s, side, HAULED), 1),
-  blow: still(view, 'blow', round(BLOW, view), whipped, 1),
+  fall: still(view, 'fall', FALL, whipped, 1),
   free: still(view, 'free', round(FREE, view), swinging, 1),
 });
 
