@@ -1,5 +1,6 @@
 // THE FOUR STILLS of the king's tomb anew: where each stands on floor 1's own map, and the light its room is given by hand.
 import fs from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import * as T from '../src/art/king_tomb';
 import * as Y from '../src/art/yard_anew';
 
@@ -39,19 +40,24 @@ const LIGHT: Record<string, () => void> = {
   },
 };
 
+/** A file, or the same packed (the layings made after the first are). */
+const read = (f: string): string => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(`${f}.gz`)).toString('utf8'));
 /** What stands on a floor today and where, from its look: each once. */
 function thingsOf(look: string): T.Thing[] {
   const seen = new Set<string>(), out: T.Thing[] = [];
-  for (const i of JSON.parse(fs.readFileSync(look, 'utf8')).items as { kind: string; what?: string; x: number; y: number }[]) {
+  for (const i of JSON.parse(read(look)).items as { kind: string; what?: string; x: number; y: number }[]) {
     if (!['prop', 'wallpiece', 'other'].includes(i.kind) || !i.what) continue;
     const a = i.x / 16, b = i.y / 8, x = (a + b) / 2, y = (b - a) / 2, k = `${i.what} ${x.toFixed(2)} ${y.toFixed(2)}`;
     if (!seen.has(k)) (seen.add(k), out.push({ what: i.what, x, y }));
   }
   return out;
 }
-function layYard(name: string): void {
-  const v = VIEWS[name], L = JSON.parse(fs.readFileSync('godot/assets/floor2v3/layout.json', 'utf8')) as T.Layout;
+/** One of floor 2's layings, whole (floor2v3, floor2v3_n1, ...). */
+export function layFloor2(laying: string): T.Layout {
+  const L = JSON.parse(read(`godot/assets/${laying}/layout.json`)) as T.Layout;
   Y.begin();
   T.clearHoles();
-  T.lay(L, thingsOf('godot/assets/looks/floor2v3.json').filter((t) => Math.abs(t.x - v.x) < 30 && Math.abs(t.y - v.y) < 30), {});
+  T.lay(L, thingsOf(`godot/assets/looks/${laying}.json`), {});
+  return L;
 }
+function layYard(_name: string): void { layFloor2('floor2v3'); }
