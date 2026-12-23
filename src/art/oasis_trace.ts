@@ -51,6 +51,8 @@ export class World {
   sky = 1;
   /** the moon's place in the water: x - y, and -(x + y) */
   moon: [number, number] = [-99, 0];
+  /** what x - y and -(x + y) are counted from, in the water */
+  pond: [number, number] = [0, 0];
   id = 0;
   private cells = new Map<number, Solid[]>();
   private roofs = new Map<number, Solid[]>();
@@ -166,7 +168,7 @@ function lit(W: World, s: Solid | null, x: number, y: number, z: number, out: Do
       lit(W, V.s, V.x, V.y, V.z, q, deep + 1);
       out.r = q.r * 0.62 + c[0] * 0.3; out.g = q.g * 0.66 + c[1] * 0.3; out.b = q.b * 0.72 + c[2] * 0.34;
     } else {
-      const D = -(x + y), A = x - y;
+      const D = -(x + y) - W.pond[1], A = x - y - W.pond[0];
       const up = Math.floor(clamp(D * 0.052 + 0.1 + rip * 1.6 + 0.12 * (vn(A * 0.5, D * 1.6, 8) - 0.5), 0, 0.99) * 6);
       let k = ['#101c50', '#16286a', '#203c86', '#3056a0', '#5078b8', '#a08cb4'].map(hex)[up];
       // (the young moon lying in it, and the first stars)
@@ -240,6 +242,14 @@ export function look(W: World, sx: number, sy: number, which: number, out: Dot):
   const g = (sy + 0.5) / 16;
   out.d = g; out.t = HIGH * 2; out.id = 0;
   lit(W, null, (g + e) / 2, (g - e) / 2, 0, out, 0);
+  return true;
+}
+
+/** The bare ground at the picture's dot, whatever stands before it; false where `on` says there is none to see. */
+export function under(W: World, sx: number, sy: number, on: (x: number, y: number) => boolean, out: Dot): boolean {
+  const g = (sy + 0.5) / 16, e = (sx + 0.5) / 32, x = (g + e) / 2, y = (g - e) / 2;
+  if (!on(x, y)) return false;
+  lit(W, null, x, y, 0, out, 0);
   return true;
 }
 

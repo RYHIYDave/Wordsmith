@@ -115,7 +115,7 @@ export function string(W: World, a: RGB, b: RGB, sag: number, n: number, seed: n
 // --- the houses ---
 
 /** What is let into a wall: on the face to +y (screen-left) or +x, its middle, its foot, how wide and high. */
-export interface Hole { f: 'x' | 'y'; at: number; z: number; w: number; h: number; k: 'door' | 'win' | 'dark' | 'arch' }
+export interface Hole { f: 'x' | 'y'; at: number; z: number; w: number; h: number; k: 'door' | 'win' | 'dark' | 'arch' | 'through' }
 const inArch = (u: number, z: number, w: number, h: number, foot = 0): number => {
   const shoulder = h - w * 0.62;
   if (z > shoulder) { const t = (z - shoulder) / (w * 0.62); return Math.max(Math.abs(u) - (w / 2) * Math.sqrt(Math.max(0, 1 - t ** 1.6)), z - h); }
@@ -136,7 +136,7 @@ export function house(W: World, H: House): void {
     d = Math.min(d, rim);
     if (d < 0.3) for (const o of holes) {
       const u = o.f === 'y' ? x - o.at : y - o.at, q = o.f === 'y' ? y1 - y : x1 - x;
-      const deep = o.k === 'door' ? 0.2 : o.k === 'arch' ? 1.6 : 0.15;
+      const deep = o.k === 'door' ? 0.2 : o.k === 'arch' ? 1.6 : o.k === 'through' ? 9 : 0.15;
       if (q < deep + 0.3 && q > -0.4) d = Math.max(d, -Math.max(inArch(u, z - o.z, o.w, o.h, o.z === 0 ? 0.4 : 0) * 0.7, q - deep));
     }
     return d * 0.92;
@@ -144,11 +144,11 @@ export function house(W: World, H: House): void {
     if (nz > 0.7 && z > h - 0.1) { o.c = z > h + 0.12 ? mul(lime, 1.04) : vn(x * 2, y * 2, seed) < 0.4 ? [0.86, 0.7, 0.62] : [0.95, 0.8, 0.7]; return; }
     const side = ny > nx ? 'y' : 'x';
     for (const p of holes) {
-      if (p.f !== side && !(p.k === 'arch')) continue;
+      if (p.f !== side && p.k !== 'arch' && p.k !== 'through') continue;
       const u = p.f === 'y' ? x - p.at : y - p.at, q = p.f === 'y' ? y1 - y : x1 - x, v = z - p.z;
       const a = inArch(u, v, p.w, p.h, p.z === 0 ? 0.4 : 0);
-      if (q > 0.09 && q < 2 && a < 0.05) {
-        if (p.k === 'arch') { o.c = q > 1.4 ? [0.3, 0.26, 0.42] : mul(lime, 0.8); return; }
+      if (q > 0.09 && (q < 2 || p.k === 'through') && a < 0.05) {
+        if (p.k === 'arch' || p.k === 'through') { o.c = q > 1.4 && p.k === 'arch' ? [0.3, 0.26, 0.42] : mul(lime, 0.8); return; }
         if (p.k === 'door') { o.c = Math.abs(u) < 0.02 || Math.abs((u * 5 + 20) % 1) < 0.12 ? mul(C('#2c4a5c'), 0.6) : Math.abs(v % 0.5 - 0.25) < 0.04 && Math.abs(u * 5 % 1) > 0.4 ? C('#c89040') : C('#3c6478'); return; }
         const lattice = Math.abs(((u + v) * 5.4 + 40) % 1 - 0.5) > 0.36 || Math.abs(((u - v) * 5.4 + 40) % 1 - 0.5) > 0.36;
         if (lattice || q < 0.12) { o.c = DARKWOOD; return; }
@@ -211,17 +211,20 @@ export function balcony(W: World, x: number, y: number, z: number, w: number, h:
 }
 
 /** A flat roof lived on: a carpet or two, spice drying, a hatch with the light of the house under it, washing. */
-export function lived(W: World, x0: number, y0: number, x1: number, y1: number, h: number, seed: number, all = true): void {
+export function lived(W: World, x0: number, y0: number, x1: number, y1: number, h: number, seed: number, all = true, vary = -1): void {
+  const some = (k: number, p: number): boolean => vary < 0 || rnd(vary, k, 140) < p;
   const X = (t: number): number => x0 + (x1 - x0) * t, Y = (t: number): number => y0 + (y1 - y0) * t;
   const flat = (cx: number, cy: number, w: number, l: number, s: number): void => { W.next().add([cx - w / 2, cy - l / 2, h, cx + w / 2, cy + l / 2, h + 0.09], (x, y, z) => box(x - cx, y - cy, z - h - 0.03, w / 2, l / 2, 0.035) * 0.8, (o, x, y) => { o.c = carpet(x - cx + w / 2, y - cy + l / 2, w, l, s); o.lift = 0.06; }); };
-  flat(X(0.3), Y(0.24), 2.5, 1.5, seed);
-  flat(X(0.62), Y(0.62), 1.4, 2.3, seed + 3);
+  if (some(1, 0.6)) flat(X(0.3), Y(0.24), 2.5, 1.5, seed);
+  if (some(2, 0.5)) flat(X(0.62), Y(0.62), 1.4, 2.3, seed + 3);
   const hx = X(0.8), hy = Y(0.2);
+  if (some(3, 0.55)) {
   W.next().add([hx - 0.75, hy - 0.75, h, hx + 0.75, hy + 0.75, h + 0.5], (x, y, z) => Math.max(box(x - hx, y - hy, z - h, 0.65, 0.65, 0.34, 0.04), -box(x - hx, y - hy, z - h - 0.3, 0.45, 0.45, 0.24)), (o, x, y, z) => { if (z < h + 0.12 && Math.abs(x - hx) < 0.47 && Math.abs(y - hy) < 0.47) { o.e = Math.abs(((x - hx) * 4 + 9) % 1 - 0.5) < 0.12 || Math.abs(((y - hy) * 4 + 9) % 1 - 0.5) < 0.12 ? DARKWOOD : C('#ffb048'); return; } o.c = LIME[seed % 5]; });
   W.lamp(hx, hy, h + 1.0, 3.6, 0.95);
-  if (all) for (let i = 0; i < 4; i++) spice(W, X(0.1 + 0.1 * i), Y(0.52 + 0.1 * (i % 2)), h, 0.38, i + seed, i % 2 === 0);
-  jar(W, X(0.52), Y(0.13), 0.42, seed, h); jar(W, X(0.58), Y(0.15), 0.34, seed + 1, h);
-  lantern(W, X(0.45), Y(0.12), h + 0.32, 1.2, 1, seed);
+  }
+  if (all && some(4, 0.5)) for (let i = 0; i < 4; i++) spice(W, X(0.1 + 0.1 * i), Y(0.52 + 0.1 * (i % 2)), h, 0.38, i + seed, i % 2 === 0);
+  if (some(5, 0.6)) { jar(W, X(0.52), Y(0.13), 0.42, seed, h); jar(W, X(0.58), Y(0.15), 0.34, seed + 1, h); }
+  if (some(6, 0.55)) lantern(W, X(0.45), Y(0.12), h + 0.32, 1.2, 1, seed);
 }
 
 // --- the cloth roofs ---
