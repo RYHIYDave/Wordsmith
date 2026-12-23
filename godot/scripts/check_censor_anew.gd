@@ -179,9 +179,13 @@ func _fight() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.life = h.max_life
 	h.barrier = h.max_barrier
-	M.loot.potions = M.loot.POTIONS
+	M.loot.potions = int(M._arg("flasks")) if M._arg("flasks") != "" else M.loot.POTIONS
 	h.unhurt = false
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	# (`--share=`: for the film, so much of his life, that it is over before its length is: his bar is whole)
+	if M._arg("share") != "":
+		boss.max_life *= float(M._arg("share"))
+		boss.life = boss.max_life
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
 	M._monsters.used = {}
@@ -230,6 +234,10 @@ func _fight() -> void:
 	var u := 0.0
 	var fell: Vector2 = boss.world
 	while u < 5.0:
+		# (what he drops held back out of the picture, for the film: it would lie over his death)
+		for d in M.loot._drops:
+			if d.get("node") != null and is_instance_valid(d["node"]):
+				d["node"].visible = false
 		# (he steps back from what comes up, to the side he is on)
 		var off: Vector2 = h.world - fell
 		_go((Vector2(1, -1) if off.x - off.y >= 0.0 else Vector2(-1, 1)) + off.normalized() * 0.4 if absf(off.x - off.y) < 3.6 and u < 1.2 else Vector2.ZERO)
@@ -259,7 +267,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 	for q in M._monsters.perils.list:
 		match str(q.get("a1", "")):
 			"censor:bars":
-				if (int(q["done"]) == 0 and float(q["t"]) > -soon) or (int(q.get("lasting", 0)) == 1 and float(q["dry"]) < 0.0):
+				if (int(q["done"]) == 0 and float(q["t"]) > -minf(soon, 0.5)) or (int(q.get("lasting", 0)) == 1 and float(q["dry"]) < 0.0 and h.life < h.max_life * 0.5):
 					for b in q["bars"]:
 						if CE.under_bar(b, p.x, p.y, 0.72):
 							return true
@@ -267,7 +275,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 				if int(q["done"]) == 0:
 					var r := Vector2(p.x - float(q["x"]), p.y - float(q["y"]))
 					var f := Vector2(q["fx"], q["fy"])
-					if r.dot(f) > -0.4 and r.dot(f) < float(q["a"]) + 0.4 and absf(r.dot(f.orthogonal())) < 0.85 and float(q["t"]) > -soon:
+					if r.dot(f) > -0.4 and r.dot(f) < float(q["a"]) + 0.4 and absf(r.dot(f.orthogonal())) < 0.85 and float(q["t"]) > -minf(soon, 0.6):
 						return true
 	if boss.h2.act == null or boss.state != "act":
 		return false
@@ -277,13 +285,14 @@ func _hot(p: Vector2, soon: float) -> bool:
 	var r := Vector2(d.dot(f), d.dot(Vector2(f.y, -f.x)))
 	match str(CE.ACTS[boss.h2.act["i"]]["id"]):
 		"censor:slash":
-			return t < 0.83 and t > 0.8 - soon * 1.5 and d.length() < 2.95 and r.x > -0.1 and absf(rad_to_deg(atan2(r.y, r.x))) < 58.0
+			return t < 0.83 and t > 0.8 - soon * 1.5 and d.length() < 3.05 and r.x > -0.1 and absf(rad_to_deg(atan2(r.y, r.x))) < 58.0
 		"censor:strike":
-			return t < 1.0 and t > 0.9 - soon * 1.5 and r.x > -0.2 and absf(r.y) < 0.95
+			return t < 1.0 and t > 0.9 - soon * 1.5 and r.x > -0.2 and absf(r.y) < 1.1
 	return false
 
 
 var _n := 0
+var _up := false
 
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
@@ -291,7 +300,7 @@ func _play() -> void:
 	var p: Vector2 = h.world
 	# (a player with his wits about him, not a machine: he sees it late as often as not)
 	_n += 1
-	if _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+	if _hot(p, 0.85 if posmod(_n / 80, 6) > 0 else 0.3):
 		var best := Vector2.ZERO
 		var best_d := INF
 		for i in 16:
@@ -300,9 +309,11 @@ func _play() -> void:
 				var q := p + w * 0.3 * k
 				if not M.map.walkable(floori(q.x), floori(q.y)):
 					break
-				if not _hot(q, 0.5):
-					if 0.3 * k < best_d:
-						best_d = 0.3 * k
+				if not _hot(q, 0.7):
+					# (the shortest way out, but round him and not away from him)
+					var cost := 0.3 * k + 0.55 * q.distance_to(boss.world)
+					if cost < best_d:
+						best_d = cost
 						best = w
 					break
 		if best != Vector2.ZERO:
@@ -312,12 +323,25 @@ func _play() -> void:
 	# he strikes in passing)
 	var way := Vector2(1.0, 0.25).normalized() if posmod(_n / 330, 2) == 0 else Vector2(0.25, 1.0).normalized()
 	var spot: Vector2 = boss.world + way * 1.35
+	# (he does not let himself be led into a corner: he falls back to the middle of the hall, and is followed there)
+	for r0 in M.map.rooms:
+		if r0["kind"] == "boss":
+			var mid := Vector2(float(r0["x"]) + float(r0["w"]) / 2.0, float(r0["y"]) + float(r0["h"]) / 2.0) 
+			# (down the screen as far as the near wall lets them; then up the hall again with him after, and round below him once more)
+			var low: float = (boss.world - mid).dot(Vector2(1, 1).normalized())
+			_up = low > (0.5 if _up else 3.0)
+			if _up:
+				spot = boss.world - Vector2(1, 1).normalized() * 3.0
 	if not M.map.walkable(floori(spot.x), floori(spot.y)):
 		spot = boss.world + Vector2(1, 1).normalized() * 1.35
 	if boss.waits:
 		return
 	h._turn((boss.world - p).normalized())
-	if p.distance_to(spot) > 0.55 and not _hot(spot, 0.35):
+	# (what is coming down on his way back is waited out where he stands)
+	if p.distance_to(spot) > 0.55 and p.distance_to(boss.world) < 2.4 and _hot(spot, 0.6):
+		h.auto_attack = p.distance_to(boss.world) < 1.7
+		return
+	if p.distance_to(spot) > 0.55:
 		# (round him, not through him)
 		var to: Vector2 = spot - p
 		var off: Vector2 = p - boss.world

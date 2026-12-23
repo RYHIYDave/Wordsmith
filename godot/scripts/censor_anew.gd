@@ -16,7 +16,7 @@ static var CENSOR_ANEW := false
 const TOP := 73.0
 const HIGH := {"attack": 3.0, "redact": 16.0, "hush": 6.0, "strike": -4.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 2500
+const KEEP_MS := 1300
 static var _lists = null
 static var _inks := {}
 
@@ -60,8 +60,11 @@ static func hold(m) -> void:
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	m.art.want("idle", here)
 	if m.h2 != null and m.h2.act == null:
-		for l in ["attack", "strike", "redact", "hush"]:
-			m.art.want(l, here)
+		# (his cut always; of the others those he may begin within a moment)
+		m.art.want("attack", here)
+		for i in [1, 2, 3]:
+			if m.h2.cds.size() > i and float(m.h2.cds[i]) < 1.8:
+				m.art.want(["", "strike", "redact", "hush"][i], here)
 		for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 			var f: Vector2 = m.face.rotated(turn)
 			m.art.want("idle", m.art.side_of(f.x, f.y)[0])
