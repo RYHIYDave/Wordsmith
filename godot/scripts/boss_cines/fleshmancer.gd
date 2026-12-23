@@ -21,7 +21,16 @@ const Anew := preload("res://scripts/fleshmancer_anew.gd")
 const ANEW_FIGURE := "fleshmancer_anew_entrance"
 ## (HIS THREE THE PRISON'S NEW DEAD, off: act1/dead2.gd; the bones that hang, drop and turn a figure of their own too, tools/fleshmancer_dead_anew_bake.ts)
 const Dead2 := preload("res://scripts/act1/dead2.gd")
-const DEAD_FIGURE := "fleshmancer_dead_anew"
+## (and as they lie before it, in their robes, out of the cult painted anew, off: cult_anew.gd)
+const CultAnew := preload("res://scripts/cult_anew.gd")
+
+
+## Whose pictures his three are by the two switches: "" the scene's own.
+static func dead_figure() -> String:
+	if Dead2.DEAD_ANEW:
+		return "fleshmancer_dead_both" if CultAnew.CULT_ANEW else "fleshmancer_dead_anew"
+	return "fleshmancer_dead_cult" if CultAnew.CULT_ANEW else ""
+
 const T := preload("res://scripts/fleshmancer_entrance_times.gd")
 const LINE := "Your bones will serve."
 
@@ -143,8 +152,9 @@ static func place_at(m) -> Dictionary:
 	b.at = P["at"]
 	b.side = P["side"]
 	b.look = look
+	b.fig = dead_figure()
 	# (the scene's own sheets are held only while something of them is shown)
-	if not (Anew.FLESH_ANEW and Dead2.DEAD_ANEW):
+	if not (Anew.FLESH_ANEW and dead_figure() != ""):
 		b.art = BakedFigure.new(DIR, FIGURE, data["info"])
 	b.his = b.art
 	b.streams = b.art
@@ -154,14 +164,15 @@ static func place_at(m) -> Dictionary:
 		b.streams = b.his
 		data["stream"] = own["stream"]
 		data["stream_from"] = own["stream_from"]
-	if Dead2.DEAD_ANEW:
-		var theirs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, DEAD_FIGURE]))
-		b.art = BakedFigure.new(DIR, DEAD_FIGURE, theirs["info"])
+	if dead_figure() != "":
+		var theirs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, dead_figure()]))
+		b.art = BakedFigure.new(DIR, dead_figure(), theirs["info"])
 		data["dead"] = theirs["dead"]
 		data["blades"] = theirs["blades"]
-		for n in theirs["looks"]:
-			b.bones.append(Dead2.figure(m.mgr, BakedFigure, "skeleton", int(n)))
-	else:
+		if Dead2.DEAD_ANEW:
+			for n in theirs["looks"]:
+				b.bones.append(Dead2.figure(m.mgr, BakedFigure, "skeleton", int(n)))
+	if b.bones.is_empty():
 		b.bone = BakedFigure.new(DIR, "skeleton_bones", {"skeleton_bones": m.mgr._info["skeleton"]})
 	b.own_art = m.art
 	m.art = b.his
@@ -227,6 +238,7 @@ class Bones extends Node:
 	var streams
 	var bone
 	var bones: Array = []
+	var fig := ""
 	var own_art
 	var at: Vector2
 	var side := ""
@@ -255,8 +267,8 @@ class Bones extends Node:
 			look.flat_layer.add_child(b)
 			blades.append(b)
 			spr.append(_stand(w))
-			if not bones.is_empty():
-				b.material = Anew.ink("%s/%s_ink.png" % [DIR, DEAD_FIGURE])
+			if fig != "":
+				b.material = Anew.ink("%s/%s_ink.png" % [DIR, fig])
 				spr[i].material = b.material
 			_put(b, int(data["blades"][i]))
 		# (what is torn off them goes behind them all: sorted a hair behind the farthest of them, its place on the screen his)
@@ -335,6 +347,8 @@ class Bones extends Node:
 			if not bones.is_empty():
 				s.material = Dead2.ink("pal_robe")
 				on *= STEPS if list == "walk" else 1.0
+			else:
+				s.material = null
 			var p: Dictionary = it.frame(to.x, to.y, list, int(on * it.fps(list)) % it.count(0, list))
 			s.texture = p["tex"]
 			s.scale = Vector2.ONE * float(p["scale"])

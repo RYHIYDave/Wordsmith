@@ -3,12 +3,14 @@
 // picture of the new skeleton's own stand. Under their robes they are as they were (`paintDead`). Baked by tools/fleshmancer_dead_anew_bake.ts.
 import { Px } from '../engine/px';
 import type { Light } from '../engine/px';
+import { CULT_CANVAS, REST_OF, paintCult } from './cult_anew';
+import type { CuPose } from './cult_anew';
 import { HOW, LONG, STAND, build, flat, solve } from './dead_bones';
 import type { Look, Pose } from './dead_bones';
 import { CLIPS } from './dead_moves';
 import { D, M, PALETTE, RAMPS, Solid, add, clamp, mix3, mul, norm, paint, sub } from './dead_solid';
 import type { V3 } from './dead_solid';
-import { DEAD_CANVAS, DROP, GRABS, LAST_RAG, QUIET, STANDS_DEG, TORN, TURNS, TURN_GAP, UP, bonesNow } from './fleshmancer_bones';
+import { DEAD_CANVAS, DROP, GRABS, LAST_RAG, QUIET, STANDS_DEG, TORN, TURNS, TURN_GAP, UP, bonesNow, robedNow } from './fleshmancer_bones';
 import type { Skeleton } from './skeleton';
 
 /** Which of the skeleton's looks each is: none with the helm, that no hood would have hidden. */
@@ -78,6 +80,26 @@ export function poseNow(i: number, t: number, to: number): { P: Pose; deg: numbe
   P.glow *= smooth(lin(t, UP - 0.25 + 0.08 * i, UP + 0.1 + 0.08 * i));
   P.wind = add(add([0, 0, 0], [-0.9, 0.2, 0.5], torn), [0, 0, 0.5], land);
   return { P, deg };
+}
+/** THEM IN THEIR ROBES, out of the cult painted anew (art/cult_anew.ts; behind CULT_ANEW): a woman, an old man whose cowl has fallen from his head, a
+ * huge one; as `robedNow` has each lie, be dragged up, hang and be torn at. */
+export function paintRobed(i: number, t: number): { px: Px } {
+  const at = (u: number): ReturnType<typeof robedNow> => robedNow(i, Math.max(0, u)), r = at(t), was = at(t - 1 / 30), s = r.s, k = 25 / 23.6;
+  const hips = s.hips as unknown as Rot, chest = s.chest as unknown as Rot, face = s.face as unknown as Rot, p = (v: V3): V3 => mul(v, k);
+  const mid = (a: V3, b: V3, c: V3, or: V3): V3 => norm(sub(b, mul(add(a, c), 0.5)), or);
+  const go = mul(sub(s.pelvis, was.s.pelvis), 30 * 0.035), rest = REST_OF.cultist, down = leans(hips, chest);
+  const Q: CuPose = {
+    ...rest, hip: sub(p(s.pelvis), [0, 0, 25]), hips: leans(ID, hips), chest: down, head: add(leans(chest, face), [-6, 0, 0]),
+    handR: p(s.handR), handL: p(s.handL), footR: p(s.ankleR), footL: p(s.ankleL), toeR: 30, toeL: 30,
+    elbowR: mid(s.shoulderR, s.elbowR, s.handR, [-0.6, -0.6, -0.7]), elbowL: mid(s.shoulderL, s.elbowL, s.handL, [-0.6, 0.6, -0.7]), kneeR: mid(s.hipR, s.kneeR, s.ankleR, [1, -0.3, 0]), kneeL: mid(s.hipL, s.kneeL, s.ankleL, [1, 0.3, 0]),
+    fire: 0, eyes: 0, palmL: 0.8, palmR: 0.8, cowl: i === 1 ? 1 : 0, trail: [clamp(-go[0], -9, 9), clamp(-go[1], -9, 9), 0], lift: clamp(-go[2], 0, 6), dead: 1,
+  };
+  const C = CULT_CANVAS, d = paintCult('cultist', i, 45 + r.deg, Q, C).px, { w, h, ax, ay } = DEAD_CANVAS, px = new Px(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = x - ax + C.ax, Y = y - ay + C.ay;
+    if (X >= 0 && Y >= 0 && X < C.w && Y < C.h) px.d.set(d.d.subarray((Y * C.w + X) * 4, (Y * C.w + X) * 4 + 4), (y * w + x) * 4);
+  }
+  return { px };
 }
 /** The whole turned on the floor. */
 function about(o: Solid, deg: number): Solid {

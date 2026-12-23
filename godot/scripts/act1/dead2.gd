@@ -8,9 +8,12 @@ extends RefCounted
 
 static var DEAD_ANEW := false
 const DIR := "res://assets/dead"
-const KINDS := ["skeleton", "archer", "champion", "boneward", "marksman"]
+const KINDS := ["skeleton", "archer", "champion", "boneward", "marksman", "shade", "golem", "bat"]
 ## (the champion, the boneward and the marksman: a sixth taller, each one look, and not so easily moved)
-const BIG := ["champion", "boneward", "marksman"]
+const BIG := ["champion", "boneward", "marksman", "golem"]
+## How many looks each has (one, if it is not here): the shade tall, noosed, crawling (src/art/dead_shade.ts); the golem with one arm heavy or the
+## other (dead_golem.ts). The bat (dead_bat.ts) has its own moves frame for frame and only a new skin.
+const LOOKS := {"skeleton": 3, "archer": 3, "shade": 3, "golem": 2}
 const FPS := 30.0
 const COLOURS := """
 shader_type canvas_item;
@@ -71,8 +74,8 @@ static func inked(c: CanvasItem) -> bool:
 
 
 ## The pictures of the kind `name` in its look `n`, kept by the floor's monsters.
-static func figure(mgr, baked: Script, name: String, n: int):
-	var key := "dead_%s_%d" % [name, n]
+static func figure(mgr, baked: Script, name: String, n: int, who := ""):
+	var key := "dead_%s_%d" % [who if who != "" else name, n]
 	if not mgr._figures.has(key):
 		if _info == null:
 			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
@@ -86,9 +89,13 @@ static func figure(mgr, baked: Script, name: String, n: int):
 ## One just made (monster.gd setup): its pictures the new ones, one of three looks by its number. The figure keeps the old one's NAME, so
 ## that whatever asks a monster's figure by name (its size, its moves' pictures) has the answer it always had.
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("dead2") or not str(m.art.name) in KINDS or not str(m.kind) in KINDS:
+	if m.art == null or m.mgr == null or m.art.has_meta("dead2"):
 		return
-	m.art = figure(m.mgr, m.art.get_script(), m.art.name, 0 if m.kind in BIG else absi(hash(m.id)) % 3)
+	# (the bat's figure is bat4 since it was redrawn: act1/bat2.gd)
+	var who := "bat" if str(m.art.name) == "bat4" else str(m.art.name)
+	if not who in KINDS or not str(m.kind) in KINDS:
+		return
+	m.art = figure(m.mgr, m.art.get_script(), m.art.name, absi(hash(m.id)) % int(LOOKS.get(who, 1)), who)
 	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 or m.kind in BIG else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}
 
 
@@ -104,6 +111,11 @@ static func shown(m) -> Dictionary:
 	var d: Dictionary = m.dead2
 	var list: String = m._list
 	var t: float = m._anim_t
+	# (the bat: the game's own lists, as they are)
+	if m.kind == "bat":
+		return {}
+	if m.dead and m.kind == "shade":
+		return {"list": d["die"], "i": int(t * FPS)}
 	if m.dead:
 		# (once the light in the skull has gone, the bones go dull: what lies is never taken for what stands)
 		m._sprite.modulate = Color.WHITE.lerp(Color(0.62, 0.62, 0.7), clampf((t - 1.7) / 0.8, 0.0, 1.0))
@@ -132,7 +144,7 @@ static func shown(m) -> Dictionary:
 		if m.state == "windup" and t < float(d["was"]):
 			d["blow"] = int(d["blow"]) + 1
 		d["was"] = t
-		if m.kind == "skeleton" and (int(d["n"]) + int(d["blow"])) % 2 == 1:
+		if m.kind in ["skeleton", "shade"] and (int(d["n"]) + int(d["blow"])) % 2 == 1:
 			return {"list": "sweep", "i": int(t * FPS)}
 		return {}
 	d["was"] = 1e9
@@ -166,8 +178,11 @@ static func rising(m, list: String) -> void:
 		var by := ty - (1 if k == 1 else 0)
 		if not _wall(m.mgr.map, bx, by):
 			continue
-		m.dead2["niche"] = k
 		m.face = Vector2(1, 0) if k == 0 else Vector2(0, 1)
+		# (the shade breaks no wall: it runs out of its foot, along the floor)
+		if not m.art.has("niche"):
+			return
+		m.dead2["niche"] = k
 		# (laid once it stands in the world: _ready)
 		return
 

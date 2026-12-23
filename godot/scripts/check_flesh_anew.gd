@@ -136,14 +136,15 @@ func _poses() -> void:
 	if M._arg("pose") != "" and M._arg("pose") != "die":
 		return
 	boss.world = home
-	h.world = home + Vector2(3.6, 1.6)
+	# (`--from=<degrees>`: where the hero stands as he strikes him down; -135, up the screen: he dies with his back to the eye)
+	h.world = home + (Vector2.from_angle(deg_to_rad(float(M._arg("from")))) * 3.2 if M._arg("from") != "" else Vector2(3.6, 1.6))
 	h._place()
 	await _wait_calm(0.9)
 	# (no word of the hero's over the picture)
 	M._speech = null
 	boss.hurt(1e9)
 	var t := 0.0
-	for T in [0.4, 0.62, 1.02, 1.45, 1.8, 2.15, 2.9, 4.2]:
+	for T in [0.02, 0.05, 0.08, 0.13, 0.4, 0.62, 1.02, 1.45, 1.8, 2.15, 2.9, 4.2]:
 		while t < T:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()

@@ -1,7 +1,7 @@
 // THE FLESHMANCER'S APPRENTICE PAINTED ANEW (the mini fleshmancer of floors 4 and 5, kind `minifm`), behind FLESH_ANEW, off, as his master is
 // (art/fleshmancer_anew.ts: the same cloth, the same two lights). NOT A SMALL TWIN: a boy, narrow in the shoulder, in a robe cut for a man: it lies in
 // a heap about him and trails after him; a hood that has slid down over his eyes, its long end hanging down his back, knotted; no ribs, no mantle. His
-// staff is a crooked bough with a kid goat's skull tied on it. His right hand is still a hand. HIS LEFT IS BONE ALREADY: he hides it in his sleeve, and
+// staff is a crooked bough with a crow's skull tied on it. His right hand is still a hand. HIS LEFT IS BONE ALREADY: he hides it in his sleeve, and
 // it comes out when he casts. How he moves: art/fleshmancer_boy_moves.ts.
 import { Px } from '../engine/px';
 import { edge, hash } from './kit';
@@ -21,6 +21,8 @@ export const BOY_CANVAS = { w: 220, h: 190, ax: 110, ay: 130 };
 const WOOL = ramp7('#120d2c', '#221846', '#38265e', '#543a76', '#785490', '#a67ca6', '#d8b0c0');
 const SKIN = ramp7('#2c1c3e', '#4c3050', '#7a5062', '#a87a7a', '#d0a493', '#ecccb2', '#fff0da');
 const BOUGH = ramp7('#160f22', '#2a1c30', '#46303c', '#684a4a', '#8e6a58', '#b48e70', '#dcbc98');
+/** Old horn. */
+const BEAK = ramp7('#1c1430', '#3a2a44', '#64485a', '#94705e', '#c09a72', '#e2c896', '#fbf0d0');
 export const BOY_STAFF = 53, BOY_GRIP = 24;
 export function boyStaff(s: Skeleton, x?: FaFrame['x']): { foot: V3; way: V3; fwd: V3; left: V3; top: V3; skull: V3 } {
   const way = x?.staff ? norm(x.staff.way) : s.point, foot = x?.staff ? x.staff.foot : add(s.handR, mul(way, -BOY_GRIP));
@@ -29,23 +31,25 @@ export function boyStaff(s: Skeleton, x?: FaFrame['x']): { foot: V3; way: V3; fw
   return { foot, way, fwd, left, top, skull: at3(top, way, 2.6, fwd, 1.6) };
 }
 
-/** A kid goat's skull: long in the face, two short horns going back; where fire stands on it, and its eyes. */
-function kidSkull(b: Solid7, m: { bone: number; horn: number; black: number; fire: number }, c: V3, f: V3, l: V3, u: V3, heat: number, k: number): V3 {
+/** A crow's skull: a round brain-pan, all socket, and a beak as long again; where fire stands on it. */
+function crowSkull(b: Solid7, m: { bone: number; beak: number; black: number; fire: number }, c: V3, f: V3, l: V3, u: V3, heat: number, k: number): V3 {
   const P = (x: number, y: number, z: number): V3 => at3(c, f, x * k, l, y * k, u, z * k);
-  const R = (x: number, w: number, hi: number, lo: number, z: number): V3[] => [[0, 1], [0.8, 0.55], [1, -0.1], [0.6, -0.9], [-0.6, -0.9], [-1, -0.1], [-0.8, 0.55]].map(([a, e]) => P(x, a * w, z + (e > 0 ? e * hi : e * lo)));
-  b.loft('kid', m.bone, [R(-4.6, 1.6, 1.4, 1.4, 0.4), R(-3.0, 3.5, 3.2, 2.6, 0.4), R(0, 4.1, 3.7, 3.0, 0.4), R(2.6, 3.7, 2.9, 2.8, 0)], { cap: [true, true] });
-  b.loft('kidface', m.bone, [R(2.0, 3.2, 2.6, 2.6, 0), R(5.4, 2.0, 1.8, 2.0, -0.9), R(9.2, 1.6, 1.1, 1.3, -2.2), R(11.2, 1.0, 0.7, 0.7, -2.9)], { cap: [true, true] });
+  const R = (x: number, w: number, hi: number, lo: number, z: number): V3[] => [[0, 1], [0.75, 0.62], [1, -0.05], [0.62, -0.85], [-0.62, -0.85], [-1, -0.05], [-0.75, 0.62]].map(([a, e]) => P(x, a * w, z + (e > 0 ? e * hi : e * lo)));
+  b.loft('crow', m.bone, [R(-5.6, 1.8, 1.8, 1.6, 0.4), R(-4.0, 4.1, 4.2, 3.2, 0.5), R(-0.8, 4.9, 5.0, 3.6, 0.6), R(2.0, 4.0, 4.2, 3.2, 0.2), R(3.6, 2.7, 2.7, 2.4, -0.4)], { cap: [true, true] });
+  // the beak: the upper half hooked over the lower, a dark gape between them
+  b.loft('crowbeak', m.beak, [[3.0, 2.5, 2.3, 1.0, 0], [6.4, 1.9, 1.9, 0.8, -0.3], [10.4, 1.3, 1.3, 0.7, -1.0], [13.6, 0.7, 0.8, 0.7, -2.2], [15.0, 0.25, 0.3, 0.4, -3.8]].map(([x, w, hi, lo, z]) => R(x, w, hi, lo, z)), { cap: [true, true] });
+  b.loft('crowjaw', m.beak, [[1.0, 2.2, 0.5, 0.7, -3.2], [6.0, 1.5, 0.45, 0.6, -3.5], [11.6, 0.4, 0.3, 0.4, -4.2]].map(([x, w, hi, lo, z]) => R(x, w, hi, lo, z)), { cap: [true, true] });
   for (const s of [1, -1]) {
-    // the socket, far round to the side, and the brow over it
-    const S: V3[] = [[3.7, 1.7], [3.4, 3.0], [1.8, 3.3], [0.6, 2.0], [1.2, 0.2], [2.8, 0]].map(([x, z]) => P(x, s * (4.35 - 0.12 * (x - 1) ** 2 + (x > 3 ? -0.2 : 0)), z - 0.4));
-    for (let i = 1; i < 5; i++) b.tri('kideye', m.black, S[0], S[i], S[i + 1]);
-    if (heat > 0.05) { const e = P(2.3, s * 4.55, 1.1), g = 0.95 * k; b.quad('kidember', m.fire, at3(e, f, -g), at3(e, u, -g), at3(e, f, g), at3(e, u, g), 0, -1, [heat > 1.2 ? 5 : 4, 0, heat > 1.2 ? 5 : 4, 0]); }
-    b.tri('kideye', m.black, P(9.6, s * 0.3, -1.6), P(10.9, s * 0.8, -2.5), P(8.9, s * 1.3, -2.4));
-    // the horn: up, back and out, ridged
-    const H: V3[] = [P(-0.6, s * 2.1, 3.2), P(-1.8, s * 2.9, 6.6), P(-4.4, s * 4.0, 9.4), P(-7.8, s * 5.6, 10.4), P(-10.4, s * 7.2, 9.6)];
-    b.loft(`horn${s}`, m.horn, along(H.map((p, i) => ({ p, x: [1.5, 1.35, 1.1, 0.8, 0.25][i] * k, y: [1.3, 1.15, 0.95, 0.7, 0.25][i] * k })), f, 5), { cap: [true, true], dk: (i) => (i % 2 ? -0.08 : 0.05) });
+    // the socket takes up the half of it
+    const S: V3[] = [[3.7, 0.6], [3.0, 3.0], [1.0, 3.9], [-1.2, 2.8], [-1.4, 0.4], [0.6, -1.2], [2.8, -0.9]].map(([x, z]) => P(x, s * (5.25 - (x > 1.4 ? (x - 1.4) * 0.62 : 0) - (z > 2.4 ? (z - 2.4) * 0.5 : 0)), z + 0.4));
+    for (let i = 1; i < 6; i++) b.tri('croweye', m.black, S[0], S[i], S[i + 1]);
+    if (heat > 0.05) { const e = P(1.0, s * 5.45, 1.8), g = 1.05 * k; b.quad('crowember', m.fire, at3(e, f, -g), at3(e, u, -g), at3(e, f, g), at3(e, u, g), 0, -1, [heat > 1.2 ? 5 : 4, 0, heat > 1.2 ? 5 : 4, 0]); }
+    b.tri('croweye', m.black, P(5.6, s * 2.1, -0.1), P(8.0, s * 1.7, -0.5), P(6.0, s * 2.0, 0.7));
+    // (two feathers left on it, tied in with the cord)
+    const F: V3[] = [P(-4.6, s * 2.4, -2.6), P(-6.6, s * 4.6, -6.6), P(-6.8, s * 5.8, -11.5)];
+    b.loft(`feather${s}`, m.black, along(F.map((p, i) => ({ p, x: [0.5, 1.5, 0.3][i] * k, y: [0.4, 0.5, 0.2][i] * k })), f, 4, 45), { cap: [true, true] });
   }
-  return P(-1.4, 0, 4);
+  return P(-1.2, 0, 5.4);
 }
 
 /** HE, one moment, from one side. */
@@ -58,7 +62,7 @@ export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay
   const hood = b.stuff({ ramp: HOOD, gain: 1.4, lift: 0.07, edge: true, whole: 4 });
   const lining = b.stuff({ ramp: LINING, gain: 1.1, lift: -0.1, whole: 4 });
   const bone = b.stuff({ ramp: BONE, gain: 1.4, lift: 0.1, edge: true, bold: 1.4, whole: 2 });
-  const horn = b.stuff({ ramp: BOUGH, gain: 1.4, lift: 0.04, edge: true, bold: 1.5 });
+  const horn = b.stuff({ ramp: BEAK, gain: 1.4, lift: 0.08, edge: true, bold: 1.5 }), plume = b.stuff({ ramp: BLACK, takes: 0, bold: 1.4 });
   const hand = b.stuff({ ramp: HAND, gain: 1.3, lift: 0.16, bold: 1.8, takes: 0.7 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.2, lift: 0.12, bold: 1.6 });
   const trim = b.stuff({ ramp: TRIM, gain: 1.2, lift: -0.04 });
@@ -140,14 +144,14 @@ export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay
     b.loft('knot', trim, along([{ p: lerp3(T[3], T[2], 0.3), x: 2.2, y: 2.2 }, { p: lerp3(T[3], T[4], 0.1), x: 2.1, y: 2.1 }], fl, 6), { cap: [true, true] });
   }
 
-  // --- HIS STAFF: a crooked bough, a kid's skull tied to the head of it with red cord ------------------------------------------------------------------
+  // --- HIS STAFF: a crooked bough, a crow's skull tied to the head of it with red cord ------------------------------------------------------------------
   const sf = boyStaff(s, x);
   const on = (h: number, a = 0, o = 0): V3 => at3(sf.foot, sf.way, h, sf.left, a, sf.fwd, o);
   b.loft('bough', bough, along([[0, 0, 0, 0.7], [10, 0.9, 0.3, 1.1], [21, -0.9, 0.2, 1.25], [30, 0.4, -0.5, 1.3], [40, 1.3, 0.2, 1.35], [48, -0.4, 0.4, 1.5], [BOY_STAFF + 1, 0, 0.4, 1.2]].map(([h, a, o, r]) => ({ p: on(h, a, o), x: r, y: r })), sf.fwd, 5), { cap: [true, true] });
   b.loft('twig', bough, along([{ p: on(40, 1.2), x: 0.9, y: 0.9 }, { p: on(44, 4, -0.6), x: 0.7, y: 0.7 }, { p: on(48.5, 4.8, -1), x: 0.3, y: 0.3 }], sf.fwd, 4, 45), { cap: [true, true] });
   b.loft('tie', trim, along([{ p: on(47.6, -0.2, 0.4), x: 2.1, y: 2.1 }, { p: on(51, 0, 0.4), x: 2.3, y: 2.3 }], sf.fwd, 6), { cap: [true, true] });
   const ku = norm(at3(sf.way, sf.fwd, 0.3)), kf = sq(sf.fwd, ku), kl = cross(ku, kf);
-  const crown = kidSkull(b, { bone, horn, black, fire }, sf.skull, kf, kl, ku, heat, 1.02);
+  const crown = crowSkull(b, { bone, beak: horn, black: plume, fire }, sf.skull, kf, kl, ku, heat, 0.98);
   if (heat > 0.05) b.glows.push({ a: at3(crown, ku, 1), b: at3(crown, ku, 6), r: 10 + 6 * heat, k: 0.55 + 0.4 * Math.min(1.6, heat) });
 
   // --- HIS ARMS -----------------------------------------------------------------------------------------------------------------------------------------
@@ -185,7 +189,7 @@ export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay
   // --- SEEN ---------------------------------------------------------------------------------------------------------------------------------------------
   const dr = paint7(b, st, [], W, H, null), out = dr.px, P = (p: V3): [number, number] => st.at(p) as [number, number];
   const keep = new Set<number>();
-  for (let k = 0; k < W * H; k++) if (dr.stuff[k] >= 0) { const nm = dr.names[dr.piece[k]] ?? ''; if (nm.startsWith('kid') || nm.startsWith('horn') || nm.startsWith('handL')) keep.add(k); }
+  for (let k = 0; k < W * H; k++) if (dr.stuff[k] >= 0) { const nm = dr.names[dr.piece[k]] ?? ''; if (nm.startsWith('crow') || nm.startsWith('handL')) keep.add(k); }
   const vv = st.seen(fr.skullV), bl = (q: number): number => clamp(-q * 0.045, -16, 16);
   if (heat > 0.05) {
     const f1 = new Flames(W, H), [cx, cy] = P(at3(crown, [0, 0, 1], 1));

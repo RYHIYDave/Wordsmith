@@ -323,8 +323,8 @@ const bareBy = (line: readonly (readonly [number, number])[], off: number) => (x
   const mid = a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (y - a[1]) / Math.max(1, b[1] - a[1])));
   return x < mid + off + (hash(Math.floor(y / 3), 4, 91) - 0.5) * 7 + 3 * Math.sin(y * 0.3);
 };
-/** One of his dead, `t` seconds in; `to` as in `bonesNow`. `other`: its bones painted by another hand (art/fleshmancer_dead_anew.ts), with or without the edge of light. */
-export function paintDead(i: number, t: number, to: number, other?: (i: number, t: number, to: number, rim: boolean) => { px: Px; lights: Light[] }): Pic {
+/** One of his dead, `t` seconds in; `to` as in `bonesNow`. `other`: its bones painted by another hand (art/fleshmancer_dead_anew.ts), with or without the edge of light; `robed`: itself in its robe too. */
+export function paintDead(i: number, t: number, to: number, other?: (i: number, t: number, to: number, rim: boolean) => { px: Px; lights: Light[] }, robed?: (i: number, t: number) => { px: Px }): Pic {
   const c = DEAD_CANVAS;
   const st = (deg: number): Stage => faced(deg, c);
   const lights: Light[] = [];
@@ -333,7 +333,7 @@ export function paintDead(i: number, t: number, to: number, other?: (i: number, 
   let at: readonly [number, number, number?];
   if (t < TEAR || peel < 46) {
     const r = robedAt(i, t, st);
-    px = r.px;
+    px = robed ? robed(i, t).px : r.px;
     at = r.st.at(r.s.ribs);
     if (t >= TEAR) {
       const bone = other ? other(i, t, to, false).px : bonedAt(i, t, to, st).px;

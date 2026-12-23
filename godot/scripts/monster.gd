@@ -40,6 +40,7 @@ const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -2855,7 +2856,7 @@ func _place() -> void:
 		# (the dagger cultist's frenzy: his pictures carry him along the way they face, and the rules the way he truly faces, so
 		# his picture is drawn back by what it carries him: action_f4.ts frenzyShift)
 		var shift := Vector2.ZERO
-		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy":
+		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy" and not CultAnew.on(self):
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
@@ -2904,7 +2905,17 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
+	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
+	if dead and art.name == FleshAnew.DRAWN:
+		FleshAnew.fallen(self, _dead_for)
+	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	if anew and f.is_empty():
+		if _sprite.texture != null:
+			_sprite.texture = null
+			_lit_f = {}
+			_lights.queue_redraw()
+		return
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
@@ -2913,6 +2924,8 @@ func _show() -> void:
 		FleshAnew.dress(_sprite, art, _list)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
+	if FleshAnew.anew(art):
+		FleshAnew.part(self, mgr.hero if mgr != null else null)
 	if dead and kind == "fleshmancer":
 		_sprite.offset.y -= FleshAnew.still_up(self, _dead_for)
 	_sprite.flip_h = f["flip"]
@@ -3201,9 +3214,14 @@ func _draw_over(c: CanvasItem) -> void:
 		# floors past the fifth has none yet, and was drawn as an empty dark square, two of them a dark bar over the Carrion Queen)
 		var shown: Array = carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w)))
 		var n := shown.size()
+		var by := 0.0
+		if FleshAnew.anew(art):
+			var to := FleshAnew.aside(self, top, n * 14.0)
+			by = roundf(to.x)
+			top = roundf(to.y)
 		for i in n:
 			var w: String = shown[i]
-			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0
+			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0 + by
 			var iy := top - 13.0 + bob
 			c.draw_rect(Rect2(x - 1.0, iy - 1.0, 14.0, 14.0), INK)
 			c.draw_rect(Rect2(x - 1.0, iy + 13.0, 14.0, 1.0), Looks.WORD.get(w, FR4))
