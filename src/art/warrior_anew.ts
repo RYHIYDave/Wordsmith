@@ -12,8 +12,8 @@ import type { Light, Px } from '../engine/px';
 import type { TailDef, TailRoot } from '../engine/tails';
 import { Sculpt } from '../dev/sculpt';
 import { ghostOf, marched, seven } from './anew_marched';
-import { Solid7, paint7, ramp7, ring } from './anew_solid';
-import type { RGB } from './anew_solid';
+import { Solid7, paint7, ramp7, ring, steady } from './anew_solid';
+import type { Drawn7, RGB } from './anew_solid';
 import { onBack } from './carried';
 import { WARRIOR_TAILS } from './hero_warrior';
 import { BLADE, GLINT, hash } from './kit';
@@ -28,7 +28,7 @@ import type { WuAround, WuFrame, WuSide } from './warrior_up';
 
 /** THE SWITCH: OFF. On, every list of his is painted through this file (art/warrior_up_art.ts, art/warrior_up_weapons.ts). */
 /** (`still`: his light from a held pose, `stillPose`; off only to measure it) */
-export const WARRIOR_ANEW = { on: false, still: true };
+export const WARRIOR_ANEW = { on: false, still: true, calm: true };
 
 // --- HIS COLOURS: today's own families, seven tones each, the light warm and pale, the dark going to indigo
 const STEEL = ramp7('#17123a', '#2f2864', '#4a4390', '#7d76c4', '#aca6e2', '#dcd8f8', '#fffdf2');
@@ -98,6 +98,38 @@ export function stillPose<T extends { s: Skeleton }>(list: Map<object, T[]>, mov
     known.push(gone(now.s, was.s) > 4 ? now : was);
   }
   return i > 0 && known[i] === known[i - 1] ? known[i] : undefined;
+}
+
+/** The pictures painted last, by move, side and time: a list is painted in its order, and each picture looks at those beside it. */
+const RAW = new Map<string, WuFrame>(), NUMBER = new WeakMap<object, number>();
+let numbers = 0;
+/**
+ * HIS TONES HELD STILL (art/anew_solid.ts steady) against the pictures beside this one: up to four to each side while he has hardly left this pose (four
+ * dots), so that no plane blinks between two tones as he breathes; one to each side while he moves; none where he is flung. `from`: where a loop begins.
+ */
+export function calmed<F extends WuFrame>(move: object, tag: string, t: number, end: number, from: number | undefined, pose: (t: number) => Skeleton, paint: (t: number) => F): F {
+  if (!WARRIOR_ANEW.calm) return paint(t);
+  let id = NUMBER.get(move);
+  if (id === undefined) NUMBER.set(move, (id = numbers++));
+  const FR = 1 / 30, long = from === undefined ? 0 : end - from;
+  const at = (u: number): number => (from !== undefined && long > 0 && t >= from - 1e-6 ? from + ((((u - from) % long) + long) % long) : clamp(u, 0, end));
+  const raw = (u: number): F => {
+    const key = `${id}|${tag}|${Math.round(u * 3000)}`;
+    let f = RAW.get(key) as F | undefined;
+    if (!f) {
+      RAW.set(key, (f = paint(u)));
+      if (RAW.size > 16) RAW.delete(RAW.keys().next().value as string);
+    }
+    return f;
+  };
+  const here = pose(at(t)), far = (k: number): number => Math.max(gone(here, pose(at(t - k * FR))), gone(here, pose(at(t + k * FR))));
+  let wide = far(1) < 9 ? 1 : 0;
+  while (wide && wide < 4 && far(wide + 1) < 4) wide++;
+  const own = raw(at(t));
+  if (!wide) return { ...own, lights: own.lights.map((l) => ({ ...l })) };
+  const near = Array.from({ length: 2 * wide + 1 }, (_, i) => (i === wide ? own : raw(at(t + (i - wide) * FR))).drawn as unknown as Drawn7);
+  const px = steady(near, wide, wide);
+  return { ...own, lights: own.lights.map((l) => ({ ...l })), px, drawn: { ...own.drawn, px } };
 }
 
 interface Assembled { b: Solid7; st: Stage; sheets: Sheet[]; lights: Light[]; tails: TailRoot[]; sc: Sculpt; spin: number; ax: number; blade: WuFrame['blade'] }

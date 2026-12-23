@@ -22,7 +22,7 @@
 // points down or toward the mark, never at his own head; both hands on the grip wherever the move has two on it; nothing of the
 // axe through him.
 
-import { WARRIOR_ANEW, paintTakeAnew, stillPose } from './warrior_anew';
+import { WARRIOR_ANEW, calmed, paintTakeAnew, stillPose } from './warrior_anew';
 import type { Light, Px, Sprite } from '../engine/px';
 import type { AnimSet, Clip } from './actor_types';
 import { lazyFrames, toSprite } from './kit';
@@ -230,6 +230,11 @@ function windOf(m: AxeMove, t: number): number {
 /** (the poses his light is taken from, by move: art/warrior_anew.ts stillPose) */
 const STILL = new Map<object, AxePosed[]>();
 export function paintAxe(m: AxeMove, t: number, side: WuSide, rim: string | null | undefined = undefined, skin?: WeaponTake): ArmedFrame {
+  // (THE WARRIOR PAINTED ANEW, art/warrior_anew.ts: his tones held still against the pictures beside this one)
+  if (!WARRIOR_ANEW.on) return axeFrameAt(m, t, side, rim, skin);
+  return calmed(m, `${side}|${skin?.id ?? ''}|${rim}`, t, m.keys[m.keys.length - 1].at, m.loop, (u) => axePosed(m, u).s, (u) => axeFrameAt(m, u, side, rim, skin));
+}
+function axeFrameAt(m: AxeMove, t: number, side: WuSide, rim: string | null | undefined, skin?: WeaponTake): ArmedFrame {
   const p = axePosed(m, t);
   // (the figure a frame and three frames before: where the game carries him, that much further back along his aim)
   const earlier = (back: number): Skeleton => {

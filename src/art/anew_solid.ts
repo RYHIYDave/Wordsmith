@@ -476,4 +476,27 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   if (rim) edge(out, rim);
   return { px: out, z: zb, stuff, st, piece, tone, names: b.partNames() };
 }
+/**
+ * A TONE STANDS STILL: a frame with those just before and after it (`near`, in their order, itself among them): a dot that belongs to one
+ * and the same part in all of them takes the one of their colours whose brightness is the middle one, so that a plane that lies just at
+ * the edge of two tones does not blink between them. Nothing moves, nothing trails: only dots of a part that is there all the while. `wide`: how
+ * many frames to each side while they agree (else one).
+ */
+export function steady(near: readonly Drawn7[], self: number, wide: number): Px {
+  const me = near[self], out = new Px(me.px.w, me.px.h);
+  out.d.set(me.px.d);
+  const lum = (d: ArrayLike<number>, i: number): number => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  for (let k = 0; k < me.piece.length; k++) {
+    const g = me.piece[k];
+    if (g < 0 || g >= 100000) continue;
+    for (let w = wide; w > 0; w--) {
+      const fs = near.slice(Math.max(0, self - w), self + w + 1);
+      if (fs.length < 2 * w + 1 || !fs.every((f) => f.piece[k] === g)) continue;
+      const by = fs.map((f) => [lum(f.px.d, k * 4), f] as const).sort((a, b) => a[0] - b[0])[w][1];
+      for (let c = 0; c < 3; c++) out.d[k * 4 + c] = by.px.d[k * 4 + c];
+      break;
+    }
+  }
+  return out;
+}
 export { lerp3 };

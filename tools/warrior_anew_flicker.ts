@@ -3,7 +3,7 @@
 // brightness has changed (of 255: what the eye sees of a tone that jumps). A FLICKER: a part of 12 dots or more, gone less than a dot, its size changed less
 // than a fifth, and 14 or more brighter or darker. Counted over the pictures in which HE hardly moves (no joint of him gone 0.6 of a dot since the picture
 // before, nor turned as much ten dots out: `gone`), and over all.
-//   npx tsx tools/warrior_anew_flicker.ts <sword|axe|hammer> [side,side,...] [nostill]     (nostill: his light from each picture's own pose, to compare)
+//   npx tsx tools/warrior_anew_flicker.ts <sword|axe|hammer> [side,side,...] [nostill|nocalm]     (to compare: his light from each picture's own pose; his tones not held)
 import { paintWithoutCanvas } from '../tests/helpers';
 import { WARRIOR_ANEW, gone } from '../src/art/warrior_anew';
 import { paintWu } from '../src/art/warrior_up_art';
@@ -17,7 +17,8 @@ declare const process: { argv: string[] };
 paintWithoutCanvas();
 WARRIOR_ANEW.on = true;
 const [arm = 'sword', which = 'front,sideL,back', how] = process.argv.slice(2);
-if (how === 'nostill') WARRIOR_ANEW.still = false;
+if (how === 'nostill') WARRIOR_ANEW.still = WARRIOR_ANEW.calm = false;
+if (how === 'nocalm') WARRIOR_ANEW.calm = false;
 type List = { name: string; end: number; from: number; loops: boolean; at: (t: number, side: WuSide) => WuFrame };
 const lists: List[] = arm === 'sword'
   ? Object.entries(WU_MOVES).map(([name, m]) => ({ name, end: m.motion.keys[m.motion.keys.length - 1].at, from: m.motion.loop ?? 0, loops: m.motion.loop !== undefined, at: (t, side) => paintWu(m, t, side) }))

@@ -156,16 +156,22 @@ func _film() -> void:
 		h.walked = 9999.0
 		if M.sight != null:
 			M.sight.see_all()
-		# (a fight in which he is seen: the great golems, the named and their men away, and of every pack no more than six)
+		# (a fight in which he is seen: the great golems, the named and their men, the burning pots and
+		# the chanters' pillars away, and of every pack no more than three: more stand over him)
 		var packs := {}
 		for o in M._monsters.list.duplicate():
 			if not is_instance_valid(o) or o.boss:
 				continue
 			var n: int = packs.get(o.pack_id, 0) + 1
 			packs[o.pack_id] = n
-			if n > 6 or bool(o.elite) or bool(o.champion) or str(o.kind).contains("golem"):
+			if n > 3 or bool(o.elite) or bool(o.champion) or not o.words.is_empty() or str(o.kind).contains("golem") or str(o.kind) in ["firepot", "chanter", "unfinished"]:
 				M._monsters.list.erase(o)
 				o.queue_free()
+		var kinds := {}
+		for o in M._monsters.list:
+			if is_instance_valid(o):
+				kinds[o.kind] = int(kinds.get(o.kind, 0)) + 1
+		print("FILM %s: %s" % [part[0], str(kinds)])
 		for w in part[1]:
 			h.talents = [w[0]] if w[0] != "" else ["gswhirlwind"]
 			h.arm()
@@ -197,7 +203,7 @@ func _to_crowd() -> void:
 	var c := Vector2.ZERO
 	for m in best:
 		c += m.world / best.size()
-	h.world = M._free_near(c + Iso.screen_dir_to_world(Vector2(-1, -0.5)).normalized() * 3.6)
+	h.world = M._free_near(c + Iso.screen_dir_to_world(Vector2(-1, 0.15)).normalized() * 3.6)
 	h._place()
 	h._turn((c - h.world).normalized())
 
@@ -217,7 +223,7 @@ func _fight(secs: float) -> void:
 		h.auto_whirl = hold > 0.0
 		for o in M._monsters.list:
 			if is_instance_valid(o) and not o.boss:
-				o.life = minf(o.life, 40.0)
+				o.life = minf(o.life, 26.0)
 		var near := _foes()
 		if near.is_empty() or near[0].world.distance_to(h.world) > 9.0:
 			h.auto_dir = Vector2.ZERO
@@ -256,20 +262,30 @@ func _fight(secs: float) -> void:
 
 ## One moment held still: as he is drawn today at the left, painted anew at the right, three times as big, four and a half seconds.
 func _beside() -> void:
-	# (his strike, seen from in front, as the blade comes round)
+	# (his strike, seen from in front, the blade drawn back, nothing flashing over him)
 	var S: Array = Hero.BakedHero.SIDES
+	# (one of them left, down and to the right of him, that nobody stands before him)
+	_to_crowd()
+	var one = _foes()[0]
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != one and not o.boss:
+			M._monsters.list.erase(o)
+			o.queue_free()
+	for k in 60:
+		await M.get_tree().process_frame
+		one.life = one.max_life
 	for k in 240:
 		await M.get_tree().process_frame
 		h.life = h.max_life
+		one.life = one.max_life
 		var near := _foes()
 		if near.is_empty() or near[0].world.distance_to(h.world) > 1.6:
-			_to_crowd()
 			if not near.is_empty():
-				h.world = M._free_near(near[0].world + Iso.screen_dir_to_world(Vector2(-1, -0.4)).normalized() * 1.2)
+				h.world = M._free_near(near[0].world + Iso.screen_dir_to_world(Vector2(-1, -0.55)).normalized() * 1.5)
 				h._place()
 		if not near.is_empty():
 			h._turn((near[0].world - h.world).normalized())
-		if S[h._side] in ["front", "toward", "frontL", "side"] and h._list == Hero.BakedHero.ATTACK and h._t * 30.0 >= 10.0 and h._t * 30.0 < 13.0:
+		if S[h._side] in ["front", "frontL", "side", "toward"] and h._list == Hero.BakedHero.ATTACK and h._t * 30.0 >= 4.0 and h._t * 30.0 < 8.0:
 			break
 		h.auto_attack = true
 	M.get_tree().paused = true
