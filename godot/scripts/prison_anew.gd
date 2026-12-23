@@ -34,6 +34,15 @@ func _process(dt: float) -> void:
 	var near: bool = hero.world.distance_squared_to(_swing) < 700.0
 	_chain.visible = near
 	_chain_shade.visible = near
+	# (nothing hangs through whoever is as tall as he: it fades while the Warden stands under it)
+	var under := false
+	if near and monsters != null:
+		for m in monsters.list:
+			if is_instance_valid(m) and m.boss and m.world.distance_squared_to(_swing) < 7.0:
+				under = true
+				break
+	_chain.modulate.a = move_toward(_chain.modulate.a, 0.0 if under else 1.0, dt / 0.4)
+	_chain_shade.modulate.a = _chain.modulate.a
 	if near:
 		_chain.queue_redraw()
 		_chain_shade.queue_redraw()

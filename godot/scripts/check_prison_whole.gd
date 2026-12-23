@@ -82,7 +82,15 @@ func run(M, hero, dir: String) -> void:
 		# (he waits there from the first, his scene's clock at nothing: it has begun once that runs)
 		if not _plays():
 			await _to(at, false, 5.0)
+	# (and on toward him till his scene begins)
 	var t := 0.0
+	var him = _m._monsters.list.filter(func(m): return m.boss)[0]
+	while not _plays() and t < 8.0 and is_instance_valid(him) and _h.world.distance_to(him.world) > 2.0:
+		var way := _way(_h.world, him.world)
+		_go(_screen((way[mini(2, way.size() - 1)] if not way.is_empty() else him.world) - _h.world))
+		t += await _frame()
+	_go(Vector2.ZERO)
+	t = 0.0
 	while t < 16.0:
 		t += await _frame()
 		if _plays() and Engine.get_frames_drawn() % 15 == 0:
