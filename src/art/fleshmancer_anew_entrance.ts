@@ -17,7 +17,7 @@ const LARGER = 58 / 55;
 
 function sceneAt(t: number): Stood {
   const h = himNow(Math.min(t, QUIET - 0.1)), q0 = h.q as unknown as Record<string, number>;
-  let q = { ...q0, lhIn: 2, rhIn: 2, lhx: q0.lhx * LARGER, lhy: q0.lhy * LARGER, lhz: q0.lhz * LARGER, rhx: q0.rhx * LARGER, rhy: q0.rhy * LARGER, rhz: q0.rhz * LARGER } as Record<string, number>;
+  let q = { ...q0, lhIn: 2, rhIn: 2, lhx: q0.lhx * LARGER, lhy: q0.lhy * LARGER, lhz: q0.lhz * LARGER, rhx: q0.rhx * LARGER, rhy: q0.rhy * LARGER, rhz: q0.rhz * LARGER - 6 } as Record<string, number>;
   let s = solve(FA_BODY, q as unknown as Posed);
   const c = smooth((t - (QUIET - 0.1)) / (STOOD - QUIET + 0.1));
   const now = himNow(t);
@@ -34,7 +34,7 @@ function sceneAt(t: number): Stood {
   return {
     s: turned(s, now.deg), spin: now.deg, yaw: 0,
     x: {
-      jaw: 0.12 + 0.88 * fire, heat: REST.heat + 1.5 * fire, curl: clamp(shut + (1 - shut) * (0.5 + (REST.curl - 0.5) * open)), wrist: REST.wrist * (1 - 0.8 * shut) * (0.4 + 0.6 * open), roll: REST.turnh,
+      jaw: 0.12 + 0.88 * fire, heat: REST.heat + 0.75 * fire, curl: clamp(shut + (1 - shut) * (0.5 + (REST.curl - 0.5) * open)), wrist: REST.wrist * (1 - 0.8 * shut) * (0.4 + 0.6 * open), roll: REST.turnh,
       palm: (0.5 + 1.2 * now.glow) * (1 - 0.35 * shut), eyes: 1 + now.glow, onStaff: null, staff: null,
     },
   };

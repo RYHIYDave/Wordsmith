@@ -11,7 +11,31 @@ static var FLESH_ANEW := false
 
 ## The top of him as he stands, game pixels from the floor: over it go the runes of what he carries (monster.gd _head).
 const TOP := 51.0
-const HIGH := {"rings": 28.0, "rise": 20.0, "raise": 9.0, "sink": 6.0, "attack": 5.0}
+const HIGH := {"rings": 28.0, "rise": 20.0, "raise": 18.0, "sink": 6.0, "attack": 8.0}
+
+
+## (how long after his fall the hero's word on it waits, seconds)
+const QUIET := 3.1
+
+
+## Struck dead in the air, he comes down before he goes down: how far up he was, by the move he was in, dots; and what is left of it `t` seconds on.
+static func high_of(act) -> float:
+	if act == null:
+		return 0.0
+	var t: float = act["t"]
+	match int(act["i"]):
+		1:
+			return 44.0 if (t > 0.4 and t < 1.17) or (t > 1.6 and t < 1.97) else 0.0
+		3:
+			return 14.0 if t > 1.36 and t < 2.0 else 0.0
+		5:
+			return 28.0 if t > 0.65 and t < 1.0 else 0.0
+	return 0.0
+
+
+static func still_up(m, t: float) -> float:
+	var up: float = m.get_meta("up", 0.0)
+	return roundf(up * (1.0 - pow(t / 0.17, 2.0))) if up > 0.0 and t < 0.17 else 0.0
 
 
 static func top(sprite: CanvasItem) -> float:

@@ -1,7 +1,8 @@
 ## THE FLESHMANCER PAINTED ANEW, IN THE RUNNING GAME (`--only=fleshanew --fleshanew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 5, his hall.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death
 ##   `--what=look`   him and the hero side by side, standing (with `--fleshanew=0` for today's)
-##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints FLESHFIGHT lines. For a film: --write-movie
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints FLESHFIGHT lines. For a film:
+##     `--frames=<dir>` keeps every picture as the phone shows it from the frame FLESHFIGHT FROM says, the sound from --write-movie
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -182,7 +183,7 @@ func _fight() -> void:
 	var last_life: float = h.life
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		var a := Time.get_ticks_usec()
-		await M.get_tree().process_frame
+		await _frame()
 		slow = maxf(slow, (Time.get_ticks_usec() - a) / 1000.0)
 		t += M.get_process_delta_time()
 		var now := 0
@@ -207,10 +208,26 @@ func _fight() -> void:
 	h.auto_attack = false
 	print("FLESHFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
-	while u < 6.5:
-		await M.get_tree().process_frame
+	var fell: Vector2 = boss.world
+	while u < 5.0:
+		# (he steps back from what comes up, to the side he is on)
+		var off: Vector2 = h.world - fell
+		_go((Vector2(1, -1) if off.x - off.y >= 0.0 else Vector2(-1, 1)) + off.normalized() * 0.4 if absf(off.x - off.y) < 3.6 and u < 1.2 else Vector2.ZERO)
+		if h.auto_dir == Vector2.ZERO and is_instance_valid(boss):
+			h._turn((boss.world - h.world).normalized())
+		await _frame()
 		u += M.get_process_delta_time()
 	await _snap("after")
+
+
+var _shot := 0
+
+func _frame() -> void:
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+		_shot += 1
 
 
 func _go(way: Vector2) -> void:
@@ -293,8 +310,14 @@ func _play() -> void:
 		return
 	var to: Vector2 = foe.world - p
 	h._turn(to.normalized())
-	if to.length() > 1.25:
+	# (not on top of him: a blade's length off, and rather below him on the screen or beside him than before his face)
+	if foe == boss and to.length() < 1.0:
+		_go(-to if to.length() > 0.1 else Vector2(1, 0.2))
+		h.auto_attack = true
+		return
+	if to.length() > 1.45:
 		if not _hot(p + to.normalized() * 0.6, 0.35):
-			_go(to)
+			var side := Vector2(1.0, -0.25) if p.x - p.y > foe.world.x - foe.world.y else Vector2(-0.25, 1.0)
+			_go(foe.world + side * 1.3 - p if foe == boss and to.length() < 5.0 else to)
 		return
 	h.auto_attack = true

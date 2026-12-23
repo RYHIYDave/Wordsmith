@@ -436,6 +436,8 @@ func reachable(_m) -> bool:
 ## game/bosses.ts died): nothing of his harms the hero once he is dead, and his death is drawn (perils.gd fm_died). And THE
 ## MELDSTONE (game.ts dropLoot, STONE_RISE): it bursts up out of his pit, just where he went down (loot.gd).
 func died(m) -> void:
+	if FleshAnew.FLESH_ANEW:
+		m.set_meta("up", FleshAnew.high_of(act))
 	m.modulate.a = 1.0
 	_coming.clear()
 	fall_with(m)

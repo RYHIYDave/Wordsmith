@@ -169,6 +169,9 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	# (close, three dots of the screen to one of theirs, while the hero is in it so; back to two as he comes round behind them)
 	var k: float = c._ease(clampf((c.t - T.STOOD + 0.2) / 0.7, 0.0, 1.0))
 	var x := (minf(-190.0, h.x - 30.0) + maxf(48.0, h.x + 32.0)) / 2.0
+	# (painted anew he stands higher, the fire on his staff higher still: the picture let up a little)
+	if b.his != b.art:
+		return {"at": home + Vector2(x, lerpf(-47.0, -50.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 	return {"at": home + Vector2(x, lerpf(-34.0, -44.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 
 
@@ -314,7 +317,7 @@ class Bones extends Node:
 				_lit.append({"at": s.position + Vector2(float(l["dx"]), float(l["dy"])) * 2.0, "r": float(l["r"]) * 2.0, "c": Glow.tint(l)})
 		if given:
 			# (his hood lit from below)
-			_lit.append({"at": m.position + Vector2(0, -34), "r": 34.0, "c": Color(1.0, 0.31, 0.54, 0.3)})
+			_lit.append({"at": m.position + Vector2(0, -34), "r": 34.0, "c": Color(1.0, 0.31, 0.54, 0.3 if his == art else 0.1)})
 		var g := f - int(data["stream_from"])
 		stream.visible = g >= 0 and g < data["stream"].size() and int(data["stream"][g]) >= 0
 		if stream.visible:
