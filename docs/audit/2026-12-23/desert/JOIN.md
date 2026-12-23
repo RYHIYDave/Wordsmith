@@ -10,7 +10,7 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | 65 |
 | 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | 114 to 116 |
 | 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | in | 292 | 119 to 129 |
-| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian), the town's guards dead longer; its ground a painted river (`pyramid_river.gd`) | The Pharaoh (`pharaoh2`) | in (`pharaoh2intro`) | 360, five flasks | 98 to 104 |
+| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian), the town's guards dead longer; its ground a painted river (`pyramid_river.gd`) | The Pharaoh (`pharaoh2`) | in (`pharaoh2intro`) | 257, 258, 222 (its three layings), no flask | 98 to 104 |
 | 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant, the pyramid's scarabs and jackal priests with salt on them | The Thirst (`saltworm`) | in | he comes as the hero walks in | 73 to 116; the hero won three fights of four when last weighed |
 
 "To the boss" is the first laying walked and fought by the level select's Warrior of that floor on the autopilot; "he lives" a careful Warrior.
@@ -20,8 +20,8 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | 21 dunes | 156 | 13.0, the king 47.6, his entrance 2.8 |
 | 22 canyon | 153 | 28.0, the flood spirit 1.6 |
 | 23 town | 134 | 19.2, the djinn 7.0 |
-| 24 pyramid | 190 | 18.7, the pharaoh 14.7 |
-| 25 salt flat | 146 | 10.7, the worm in it |
+| 24 pyramid | 156 | 16.2, the pharaoh 14.7 |
+| 25 salt flat | 150 | 10.7, the worm in it |
 
 (From the practice room's door, the check's own print. A boss's pictures come in as he is met: the king at most 46 MB, the worm 41, the djinn 43.)
 

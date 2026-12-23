@@ -215,7 +215,7 @@ func _again() -> void:
 		var kings: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind == "pharaoh2" and not m.is_queued_for_deletion())
 		var Q = P.king2
 		_is(h.alive and not Q.come_in(h) and h.world.distance_to(g) > 9.0, "time %d: he is up, %.0f tiles from the throne" % [n + 1, h.world.distance_to(g)])
-		_is(kings.size() == 1 and Q != K and Q.boss == kings[0] and kings[0].life == float(K.LIFE) and kings[0].state == "sleep" and not Q.awake, "time %d: one king, his whole life (%d), waiting" % [n + 1, int(kings[0].life) if not kings.is_empty() else -1])
+		_is(kings.size() == 1 and Q != K and Q.boss == kings[0] and kings[0].life == float(Q.LIFE) and kings[0].state == "sleep" and not Q.awake, "time %d: one king, his whole life (%d), waiting" % [n + 1, int(kings[0].life) if not kings.is_empty() else -1])
 		_is(Q.coffins.size() == 20 and Q.coffins.all(func(c): return c["is"] == "shut") and Q.risen.is_empty() and Q._bars.is_empty() and M.map.fence == null, "time %d: his hall as it was: twenty coffins shut, none risen, the way in open" % (n + 1))
 		_is(M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.pack_id == 7007 and not m.is_queued_for_deletion()).is_empty(), "time %d: none of his dead left" % (n + 1))
 		_is(P.stands.get_child_count() <= stands, "time %d: nothing of the first fight left standing (%d things, %d in the fight)" % [n + 1, P.stands.get_child_count(), stands])
