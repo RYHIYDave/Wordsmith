@@ -31,7 +31,7 @@ const UCine := preload("res://scripts/act1/unfinished_cine.gd")
 const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
-const OWN_WAY := ["eye", "moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
+const OWN_WAY := ["eye", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
 
 var M
 var h
@@ -213,7 +213,7 @@ func run(main, hero, d: String) -> void:
 		_line(false, "%s: his way in is his own; not walked by this check" % kind)
 	elif kind == "unfinished":
 		await _unfinished()
-	elif Door.entry(kind).is_empty():
+	elif Door.entry(kind).is_empty() and kind != "saltworm":
 		_line(false, "%s: no boss of that kind (boss_door.gd ROWS)" % kind)
 	else:
 		var only_retry := OS.get_environment("WS_BOSSINTRO_RETRYONLY") == "1"
@@ -301,14 +301,60 @@ func _begun(w: Dictionary) -> bool:
 	return M._doors._met
 
 
+## THE SALT FLAT (`--bosskind=saltworm --saltintro=1`; no floor's number of its own yet: the place "salt"), and the hero well to one side
+## of him (`--walkin=2`: the other). His opening without his entrance is no wait at all (salt_boss.gd cine_intro).
+func _onto_salt() -> void:
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	M.set_class(cls, true)
+	Save.restore_run(M, M.trial_run(cls, 20))
+	M.loot.derive()
+	M.hero_mode = "normal"
+	M.in_endless = false
+	await M.go_to("salt", "start")
+	await M._wait(1.0)
+	h = M.hero
+	M.loot.derive()
+	h.life = h.max_life
+
+
+func _short(kind: String) -> float:
+	return 0.0 if kind == "saltworm" else 3.2
+
+
 ## Onto his floor, set down where his way in begins; walked in. The way in (as _way_in), or {} if it was not walked.
 func _go_in(kind: String, tag: String) -> Dictionary:
+	if kind == "saltworm":
+		await _onto_salt()
+		var worm = _boss(kind)
+		if worm == null:
+			_line(false, "%s: the salt flat has him" % tag)
+			return {}
+		h.world = load("res://scripts/salt_worm.gd").off(worm.world, 13.0 if M._arg("walkin") == "2" else -13.0, 1.0)
+		h.face = (worm.world - h.world).normalized()
+		h._place()
+		h.unhurt = false
+		var q := {"boss": worm, "boss_at": worm.world, "working": false, "from": h.world, "to": worm.world}
+		if film:
+			_roll()
+		await _secs(1.0)
+		q["said_before"] = worm._said_frame
+		q["walked"] = await _walk(worm.world, 12.0, func() -> bool: return _begun(q))
+		return q
 	var f: int = int(Door.entry(kind)[1])
 	await _onto(f)
 	var boss = _boss(kind)
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
 		return {}
+	# (THE MOTH, floor 20: up her tower's own stair, by which she is met: act3/tower.gd)
+	if kind == "moth":
+		var up := {"boss": boss, "boss_at": boss.world, "working": false}
+		h.unhurt = false
+		if film:
+			_roll()
+		up["walked"] = await _up_tower()
+		up["said_before"] = boss._said_frame
+		return up
 	var ways := _ways_in(boss)
 	# (`--bossside=left` or `right`: in through his gate hugging that side of it, as the screen has it, not by its middle)
 	var side: String = M._arg("bossside")
@@ -347,6 +393,22 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	w["walked"] = walked
 	w["boss"] = boss
 	return w
+
+
+## From before the Quiet Tower's stair, up it on his own feet, till she is met on the top.
+func _up_tower() -> bool:
+	var S: Dictionary = M.tower.plan["stair"]
+	var stair := Vector2(S["x"], S["y"])
+	var back := Vector2(S["back"]["x"], S["back"]["y"])
+	h.world = M._free_near(stair + (back - stair).normalized() * 4.0)
+	h.face = (stair - h.world).normalized()
+	await _secs(1.0)
+	await _walk(stair, 8.0, func() -> bool: return M.tower._going)
+	var t := 0.0
+	while t < 8.0 and not M._doors._met:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	return M._doors._met
 
 
 func _pass(kind: String, on: bool, tag0 := "") -> void:
@@ -429,6 +491,27 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 					W["out"] = int(W["out"]) + 1
 					if W["worst"] == "":
 						W["worst"] = "%.2f s: %s outside the band %s" % [t, bad, Cine.band]
+		# (the salt worm: drawn by the flat, not by his own small picture; hanging over the hero, open, what is drawn of him is read, and it is
+		# all inside the picture between the bars, his foot in the water with it, till the camera goes back to the fight)
+		if on and kind == "saltworm" and Cine._on != null and is_instance_valid(Cine._on) and not Cine._on._rects.is_empty():
+			var E: GDScript = load("res://scripts/boss_cines/saltworm.gd")
+			if t >= E.HUNG and t < E.OVER - 0.35:
+				var vs: Vector2 = M.get_viewport().get_visible_rect().size
+				var bh: float = (Cine._on._rects[0] as ColorRect).size.y
+				var at: Transform2D = M.get_viewport().get_canvas_transform()
+				var all := Rect2()
+				for mv in M.salt.worm.moves:
+					if mv["kind"] == "over":
+						for p in mv["fig"]["parts"]:
+							for i in range(0, p.f.size(), 6):
+								var r := Rect2(p.position + Vector2(p.f[i + 4], p.f[i + 5] - p.up), Vector2(p.f[i + 2], p.f[i + 3]))
+								all = r if all.size == Vector2.ZERO else all.merge(r)
+				var on_it: Rect2 = at * all
+				W["framed"] = int(W["framed"]) + 1
+				if all.size == Vector2.ZERO or not Rect2(0.0, bh, vs.x, vs.y - 2.0 * bh).grow(1.0).encloses(on_it):
+					W["out"] = int(W["out"]) + 1
+					if W["worst"] == "":
+						W["worst"] = "%.2f s: what is drawn of him %s, the screen %s, bars %.0f" % [t, on_it, vs, bh]
 		if on and Cine._on != null and is_instance_valid(Cine._on) and Cine._on.m == boss and not Cine._on._rects.is_empty():
 			var C = Cine._on
 			var Vs: Vector2 = M.get_viewport().get_visible_rect().size
@@ -496,7 +579,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			_line(bool(w.get("working", false)) and Vector2(w["boss_at"]).distance_to(P["was"]) < 0.001 and int(P["moved"]) <= 1 and float(P["step"]) <= 24.0,
 				"ON: he is never seen to change place: at his work already as the hero was set down outside (%s), still there as the gate fell (%s); through his entrance his place on the floor changed %d time(s) (%.2f tiles: his vault's own carry, as its pictures carried him), the most he was drawn moved in one frame %.1f px (at %.2f s)" % [w.get("boss_at"), P["was"], int(P["moved"]), float(P["moved_by"]), float(P["step"]), float(P["step_t"])])
 		# (NO HARM TO THE HERO in it: no life, no barrier lost; THE THROW: how far, and onto clear floor, in this laying)
-		var lay: String = str(load("res://scripts/new_floor.gd").pick.get("floor%d" % int(Door.entry(kind)[1]), "as today"))
+		var lay: String = str(load("res://scripts/new_floor.gd").pick.get("floor%d" % int(Door.entry(kind)[1]) if not Door.entry(kind).is_empty() else "salt", "as today"))
 		_line(h.life >= life_h - 0.01 and h.barrier >= barrier_h - 0.01, "ON: the hero lost no life and no barrier in his entrance (life %.0f to %.0f, barrier %.0f to %.0f: none lost; a barrier fills again by itself)" % [life_h, h.life, barrier_h, h.barrier])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "throw"):
 			var from: Vector2 = X.get("from", Vector2.INF)
@@ -518,7 +601,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
 			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
-		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
+		# (one with no line in doors.gd says none: the Moth)
+		var mute: bool = load("res://scripts/doors.gd").LINES.get(kind, []).is_empty() and Cine.spec_of(kind).has("quiet")
+		_line(int(X["line"]) == 0 if mute else int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
@@ -528,7 +613,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
 		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
-		_line(not cine_k and absf(long - 3.2) < 0.05 and boss.cine == null, "%s: today's wait (%.2f s), no entrance" % [tag, long])
+		_line(not cine_k and absf(long - _short(kind)) < 0.05 and boss.cine == null, "%s: today's wait (%.2f s), no entrance" % [tag, long])
 	await _secs(0.3, watch)
 	if on:
 		# (NOTHING LEFT BEHIND: what the stage swept as the entrance ended, and what of the entrance's is on the floor itself now)
@@ -554,7 +639,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	# (awake and no longer waiting; when he first moved or made a move is said, not asked for: a boss on his perch may stand a while)
 	_line(not boss.waits and boss.state != "sleep", "%s: the fight began: he is awake (%s), waits %s; he moved or made a move %s" % [tag, boss.state, boss.waits, ("%.1f s after" % A["t"]) if A["acted"] else "not in the first 4 s"])
 	_line(h.held <= 0.0, "%s: the hero freed (held %.2f)" % [tag, h.held])
-	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or h.lean != Vector2.ZERO or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
+	# (the salt worm's own fight leans the picture up toward him while he stands: salt_boss.gd _look_up)
+	var own_lean: bool = kind == "saltworm" and bool(boss.h2._lean)
+	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or (h.lean != Vector2.ZERO and not own_lean) or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
 	if on:
 		print("BOSSINTRO BARS %d %d (the frames its entrance began on and its framing was gone)" % [Cine.frame_on, Cine.frame_off])
@@ -592,7 +679,7 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		again["to"] = mid + (mid - h.world).normalized() * 4.0
 	else:
 		again["to"] = boss.world
-	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again)) if kind != "moth" else await _up_tower()
 	again["f_in"] = Engine.get_frames_drawn()
 	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
 	# from his ground with a clear way to him, as _go_in, the next if hemmed in there)
@@ -659,7 +746,7 @@ func _retry(kind: String, keep: bool, tag0 := "") -> void:
 		print("BOSSINTRO %s: no entrance of his in this laying (%s)" % [tag, load("res://scripts/new_floor.gd").pick])
 		keep = false
 	# (an entrance that has him at his work: its lead, his work coming round first, added: boss_cine.gd `wait`)
-	var want_long: float = float(Cine.spec_of(kind).get("long", 3.2)) + Cine.last_lead if keep else 3.2
+	var want_long: float = float(Cine.spec_of(kind).get("long", 3.2)) + Cine.last_lead if keep else _short(kind)
 	_line(whole == keep and absf(long - want_long) < 0.05, "%s (BOSS_INTROS_ON_RETRY %s): fallen, Fight again, in again: %s (entrance %s, %.2f s till the fight)" % [tag, keep, "his entrance whole again" if keep else "the short opening, no entrance", whole, long])
 	# (what is seen as he walks back in: a still 1.2 s after his gate fell, and where he is and what he shows)
 	await _secs(1.2)

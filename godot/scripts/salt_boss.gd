@@ -16,11 +16,13 @@
 extends "res://scripts/act1/act1.gd"
 
 const Worm := preload("res://scripts/salt_worm.gd")
+const Cine := preload("res://scripts/boss_cine.gd")
+const Scene := preload("res://scripts/boss_cines/saltworm.gd")
 const Ink := preload("res://scripts/salt_ink.gd")
 
 ## ALL HIS NUMBERS.
 const N := {
-	"name": "The Salt Worm",
+	"name": "The Thirst",
 	# (as the boss of a floor 25. The game's floors past 20 are its depths: life and blows as at Endless 1 (21), a third more each depth,
 	# a depth for every three floors: main.gd DELVE, endless_strength)
 	"power": 21.0, "tough": 1.4675,
@@ -51,7 +53,7 @@ const N := {
 	"stand": [3.0, 2.8, 1.7], "slabs": [[0.3, 1.3, 2.3], [0.2, 0.95, 1.7, 2.4], [0.15, 0.8, 1.45]],
 	# (how long a wake hunts at most; how long he swims between moves)
 	"hunt": 4.6, "swim": 0.95,
-	"first": 1.0,
+	"first": 1.0, "scene_fall": 1.7,
 }
 
 var S = null
@@ -138,8 +140,9 @@ func hittable(_m) -> bool:
 
 
 ## (doors.gd _intro) Met: no wait and no card over an empty flat; his name comes with him, as he first comes up.
-func cine_intro(_m) -> bool:
-	return true
+## (With his entrance in the game, boss_cine.gd plays it: boss_cines/saltworm.gd; on the game's own retry, neither.)
+func cine_intro(mon) -> bool:
+	return not Cine.takes(mon)
 
 
 func hurt_voice(mon, dmg: float, crit: bool) -> void:
@@ -160,8 +163,12 @@ func tick(mon, dt: float, _dist: float, h) -> bool:
 			W.struck.disconnect(c["callable"])
 		W.struck.connect(_struck_by)
 		W.ready_for(FIRST)
+		# (those of his later moves: read beside the game, no frame waits for them)
+		for g in SOON:
+			Ink.fetch("worm_" + g)
+		_then(2.5, func(): W.ready_for(SOON))
 		_life = m.life
-		_then(float(N["first"]), _enter)
+		_then(float(N["first"]) if S.scene_done == Vector2.INF else 0.0, _enter)
 	m._bar = 0.0
 	# (his time: slowed as every boss's is, by Stilling and by a chill)
 	S.pace = m._tk * m.wind_chill()
@@ -190,7 +197,8 @@ func _of(k: String) -> float:
 
 # --- his pictures held: no more than 45 MB of him at any moment ---
 
-const FIRST := ["rise", "broken", "breath", "sway", "over1", "over2", "gate1", "gate2", "felled1", "felled2"]
+const FIRST := ["rise", "broken", "breath", "sway", "over1", "over2", "gate1", "felled1"]
+const SOON := ["gate2", "felled2"]
 var _held := 0
 
 func _sheets() -> void:
@@ -383,6 +391,10 @@ func _salt(n: int) -> void:
 
 func _enter() -> void:
 	_begun = true
+	S.alone = Scene.SALT_INTRO
+	if S.scene_done != Vector2.INF:
+		_from_scene()
+		return
 	_salt(3)
 	if m.mgr.main != null:
 		m.mgr.main.boss_card(m.title, 2.6)
@@ -390,6 +402,22 @@ func _enter() -> void:
 	S.deep.from(W.off(hero.world, 12.0, 6.0))
 	S.deep.swim(hero.world, p if p != Vector2.INF else hero.world, 1.5)
 	_then(1.3, func(): _come_up(p if p != Vector2.INF else hero.world, _of("stand") * 0.7))
+
+
+## The fight goes on out of his entrance's last picture: he hangs over the hero; the place under him is told; he falls.
+func _from_scene() -> void:
+	var spot: Vector2 = S.scene_done
+	S.scene_done = Vector2.INF
+	last = "fall"
+	made.append([clock, "fall"])
+	_salt(3)
+	var tellt: float = N["scene_fall"]
+	S.tell(spot, 2.6, tellt)
+	S.deep.want = 0.0
+	_then(tellt - 0.225 - (Worm.HANG - 0.34), func():
+		for q in W.moves:
+			q.erase("wait"))
+	_then(tellt + 0.08, func(): _fallen(spot))
 
 
 func _next() -> void:

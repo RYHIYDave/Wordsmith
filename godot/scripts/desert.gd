@@ -41,6 +41,8 @@ const HANGS := {
 	"ownfolk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis.gd", "OASIS"],
 	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
 	"flood": ["flood_spirit.gd", "FLOOD"],
+	# (the bosses' entrances, boss_cines/)
+	"saltintro": ["boss_cines/saltworm.gd", "SALT_INTRO"],
 	# (THE DJINN, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
 }
 ## (the place that is there only while its own switch is on)
@@ -63,7 +65,7 @@ static func hang(arg: Callable) -> void:
 	if arg.call("desert") != "":
 		DESERT = arg.call("desert") == "1"
 	# (floor 25's boss asked for by his number)
-	if arg.call("only") == "saltfight" or (arg.call("only") == "boss" and arg.call("floor") == str(FIRST_FLOOR + 4)):
+	if arg.call("only") == "saltfight" or arg.call("bosskind") == "saltworm" or (arg.call("only") == "boss" and arg.call("floor") == str(FIRST_FLOOR + 4)):
 		DESERT = true
 	for k in HANGS:
 		var v: String = arg.call(k)

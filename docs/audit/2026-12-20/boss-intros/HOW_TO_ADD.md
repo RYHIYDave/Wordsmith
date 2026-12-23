@@ -97,6 +97,10 @@ is gone: on the stage a mark is handed over with `c.hand(...)` (below).
   floor itself too: **"ON: nothing of his entrance left on the floor"**, and, for an entrance that handed marks over, **"CUT: the
   hero fallen ... into his entrance"**. The stage's own `slam` beat (the Headsman's) lays the game's vault slam, which ends by
   itself; it is not handed over.
+- **NOBODY TOUCHES HIM (`godot/scripts/scene_safe.gd`).** From the moment an entrance holds the hero till 0.6 s after it lets him go,
+  nothing hurts him; the other monsters give way and look on; his own friends hold their fire; what is on any of them stands still.
+  A boss's file says nothing for it. A blow of the entrance's own does no harm either: move him with `throw`. The check:
+  `--only=scenesafe --bosskind=<kind>`.
 - **Floor 3's fire.** The Chained One's gateway is barred by the furnace's fire until the Stoker falls and the crank is turned. The
   check puts it out the game's own way (`check_boss_intro.gd _fire_out`) before it walks through any gate. Anything else that walks
   into his hall must do the same.

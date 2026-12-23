@@ -63,4 +63,8 @@ static func held(starts := "worm_") -> int:
 
 ## Let go of all of them (the place left).
 static func drop_all() -> void:
+	# (what is still being read is waited for first: a reader is never left behind)
+	for k in _coming:
+		WorkerThreadPool.wait_for_task_completion(_coming[k]["task"])
+	_coming.clear()
 	_kept.clear()
