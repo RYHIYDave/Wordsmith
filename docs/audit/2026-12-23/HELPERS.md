@@ -167,3 +167,14 @@ differ, the brief wins.
 - An army that reads as soldiers of a real people (tall felt caps, spiked helms and curved sabres together): nobody's real army is the enemy.
 - Steam or smoke cut from the same sharp tongues as fire: it reads as ice. Rolling, soft-edged heaps, lighter at the top, gone upward.
 - Men behind one slab of ice with a flat top read as men in a crate: each shield its own edge and boss, legs under it.
+
+## 9. THE BAR HAS MOVED (23 Dec): the salt worm
+
+The owner has seen the salt worm, the last boss of the desert, and says it looks so good that it makes the rest of the game look bad. From now on every NEW figure, boss, monster or great thing is held against him.
+Look at him before you paint: c8690076324a48ac28a3dad2145983b95cf01262:docs/audit/2026-12-23/salt/open.png and burst.png; src/art/salt_worm.ts there says how he is painted; briefs/hero-anew.md beside this
+page, "The bar", says in seven points what makes him good. In one breath: ONE light, and it is obeyed (a third of the figure is really dark); he throws sharp shadows on himself; seven tones a material, and the COLOUR
+turns as it darkens; every material answers light in its own way; flat pieces with edges, no balloons and no tubes; hardly any ink; big shapes first.
+A figure that is flat, plastic, tube-limbed, ringed in dark ink, or a thin jointed puppet does not pass, however well it moves.
+
+And from his newest answers: a boss must be a BODY that does things itself (a small sitting figure with things waving round it: “Nope that’s bad”); wall pictures repeated over and over, all doing the same, are “Very repetitive”;
+no paper, pages, books, letters or library anywhere in the look of things; a weapon that jumps from one way of being held to another without the movement between is seen at once.
