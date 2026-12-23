@@ -105,7 +105,7 @@ const CHESTS: readonly (readonly [number, number, number])[] = [[4, -11.0, 1.6],
 /** WHO LIVES HERE, one word a kind (art/herd_folk.ts paints them, godot/scripts/jungle/folk_<word>.gd is what they do): [name, life, blow least
  *  and most, how broad, what it is worth]. The vine spirits come from the logging camp's painter: their places are left empty. */
 const WHO: Record<string, readonly [string, number, number, number, number, number]> = {
-  louse: ['Small Louse', 18, 4, 6, 0.2, 2], hornet: ['Hide Hornet', 40, 8, 12, 0.3, 9], crab: ['Moss Crab', 60, 12, 17, 0.42, 12], herder: ['Herder', 120, 14, 20, 0.34, 16], calf: ['The Young Beast', 1500, 44, 56, 1.1, 160],
+  louse: ['Small Louse', 18, 5, 7, 0.2, 2], hornet: ['Hide Hornet', 40, 12, 17, 0.3, 9], crab: ['Moss Crab', 60, 17, 24, 0.42, 12], herder: ['Herder', 120, 19, 27, 0.34, 16], calf: ['The Young Beast', 1500, 62, 78, 1.1, 160],
 };
 /** One of a pack: where, how it is found, the way it looks (from its head's way, turned to its left, degrees), the rib it is tied to. */
 interface One { f: number; l: number; post?: string; look?: number; tie?: readonly [number, number] }

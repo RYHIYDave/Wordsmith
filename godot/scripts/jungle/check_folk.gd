@@ -146,8 +146,9 @@ func _film(store: Array) -> void:
 	W.call_cd = 99.0
 	W.u = float(M._arg("u")) if M._arg("u") != "" else 0.0
 	h.world = W.now_at(b, 0.0, 1.0)
-	for i in 20:
+	for i in 190:
 		await M.get_tree().process_frame
+	h.life = h.max_life
 	print("FOLKFILM %s from frame %d" % [scene, Engine.get_process_frames()])
 	match scene:
 		"lice":

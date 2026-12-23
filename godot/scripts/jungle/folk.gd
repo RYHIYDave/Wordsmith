@@ -95,6 +95,10 @@ func head() -> float:
 	return 34.0
 
 
+func flash() -> float:
+	return 2.4
+
+
 func held_still(_m) -> bool:
 	return false
 
@@ -250,7 +254,7 @@ func shown(m) -> Dictionary:
 		_shade = info(kind)["at"]["shade_0_%d" % (side % 4)]
 		node.queue_redraw()
 	node.position = ghost.round()
-	node.self_modulate = Color(2.4, 2.4, 2.4, seen) if m._flash > 0.0 else (Color(0.62, 0.9, 1.25, seen) if held else (Color(1, 1, 1, seen).lerp(Color(0.6, 0.58, 0.74, seen), clampf(m._dead_for - 0.5, 0.0, 1.0)) if m.dead else Color(1, 1, 1, seen)))
+	node.self_modulate = Color(flash(), flash(), flash(), seen) if m._flash > 0.0 else (Color(0.62, 0.9, 1.25, seen) if held else (Color(1, 1, 1, seen).lerp(Color(0.6, 0.58, 0.74, seen), clampf(m._dead_for - 0.5, 0.0, 1.0)) if m.dead else Color(1, 1, 1, seen)))
 	return {"hide": true}
 
 

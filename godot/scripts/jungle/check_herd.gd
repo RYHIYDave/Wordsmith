@@ -2,6 +2,8 @@
 ## what is on the screen: he goes to the ledge, waits for the backs to touch, crosses, fights what comes.
 ##   `--way=short|long` which way he takes at the forks; `--player=late` one who waits badly (he comes to the ledge as it closes, dawdles, turns
 ##   back once); `--from=N --to=N` only those backs; `--secs=`; `--cls=`; `--stills=3,9.5` (herd_<n>.png); `--seed=`; `--calm=1` nobody there.
+##   `--player=good` one who fights well: he steps out of what he sees coming, whirls in a crowd, leaps in, drinks.
+##   `--do=folkstill|folkposes|folkfilm`: who lives there, shown (check_folk.gd).
 ##   `--do=carry`: every hero with every move on a back that then goes away: is anything left hanging where it was?
 ## Headless it plays without pictures, faster than life. `HERD DONE` is its last word.
 extends RefCounted
@@ -18,6 +20,7 @@ var jump := 0.0
 var stood := 0
 var waits: Array = []
 var late := false
+var good := false
 var short := true
 
 
@@ -40,6 +43,7 @@ func run(main, _hero, dir: String) -> void:
 	await _enter(cls)
 	short = main._arg("way") != "long"
 	late = main._arg("player") == "late"
+	good = main._arg("player") == "good"
 	var first := int(main._arg("from")) if main._arg("from") != "" else 0
 	var last := int(main._arg("to")) if main._arg("to") != "" else 9
 	# (for a film's cut: the place's name come and gone first; `--clear=1`: the back he begins on fought through already)
@@ -82,6 +86,7 @@ func run(main, _hero, dir: String) -> void:
 	var halted := 0
 	var clock_was := -1.0
 	print("HERD FROM %d" % Engine.get_process_frames())
+	h.blow_log = []
 	while t < secs and not W.done:
 		var a := Time.get_ticks_usec()
 		_play()
@@ -143,7 +148,18 @@ func run(main, _hero, dir: String) -> void:
 		pr.append("%s %.2f" % [k, W.prof[k] / 1000.0 / maxi(1, frames)])
 	print("HERD TIME, ms a frame: ", ", ".join(pr), "; cells ", W.cargo._cells.size(), " hot ", W.cargo._hot.size(), "; process ", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	print("HERD HOT: ", W.cargo._hot.filter(func(q): return q[0] != null and is_instance_valid(q[0])).map(func(q): return [q[2], q[0].get(q[1]).size() if not q[0].get(q[1]) is Vector2 else 0]), " mon ", W.cargo._mon_keys)
-	print("HERD DONE: %s, %s way, %s player: %.0f s; %s; %d crossings; %d down, %d stand; he lost %.0f of %d, made whole %d times, netted %d" % [cls, "short" if short else "long", "late" if late else "plain", t, "the end reached" if W.done else "stopped on " + str(W.P["backs"][W.on]["id"]), W.crossings, _all - _left(), _left(), lost, h.max_life, saved, W.netted])
+	# (whose blows reached him, how hard the hardest was, how many he dodged)
+	var by := {}
+	for b in h.blow_log:
+		var k: String = str(b["by"].kind).trim_prefix("herd_") if b.get("by") != null and is_instance_valid(b["by"]) else "?"
+		var q: Array = by.get(k, [0, 0, 0.0, 0.0])
+		q[0] += 1
+		q[1] += 1 if b.get("dodged", false) or b.get("blocked", false) else 0
+		q[2] += (float(b.get("dmg", 0.0)) + float(b.get("barrier", 0.0)))
+		q[3] = maxf(q[3], (float(b.get("dmg", 0.0)) + float(b.get("barrier", 0.0))))
+		by[k] = q
+	print("HERD BLOWS at him: %d; by whom [all, dodged, harm with what his barrier took, the hardest]: %s; barrier %.0f" % [h.blow_log.size(), by, h.max_barrier if h.get("max_barrier") != null else -1.0])
+	print("HERD DONE: %s, %s way, %s player: %.0f s; %s; %d crossings; %d down, %d stand; he lost %.0f of %d, made whole %d times, netted %d" % [cls, "short" if short else "long", "late" if late else "good" if good else "plain", t, "the end reached" if W.done else "stopped on " + str(W.P["backs"][W.on]["id"]), W.crossings, _all - _left(), _left(), lost, h.max_life, saved, W.netted])
 
 
 func _enter(cls: String) -> void:
@@ -268,8 +284,56 @@ func _go(to: Vector2, near := 0.4) -> bool:
 	return false
 
 
+## What a good hand sees coming, and where it goes: [the way out, how sudden], or nothing.
+func _sees() -> Array:
+	for m in M._monsters.list:
+		if not is_instance_valid(m) or m.dead or m.h2 == null or m.h2.act == "":
+			continue
+		var f = m.h2
+		var d: Vector2 = h.world - m.world
+		var a := d.normalized()
+		var s: float = 1.0 if f.way.orthogonal().dot(d) >= 0.0 else -1.0
+		match [f.kind, f.act]:
+			["herder", "goad"]:
+				if f.at > 0.3 and f.at < f.LANDS and d.length() < 3.1:
+					return [(f.way.orthogonal() * s + a * 0.3).normalized(), f.at > 0.5]
+			["crab", "strike"]:
+				if f.at > 0.1 and f.at < f.FALLS and d.length() < 2.0:
+					return [a, false]
+			["hornet", "wind"]:
+				if f.at > f.LOCK and d.length() < 4.6:
+					return [f.line.orthogonal() * s, true]
+			["calf", "sign"], ["calf", "charge"]:
+				if (f.act == "charge" or f.at > 0.5) and absf(d.dot(f.line.orthogonal())) < 1.8 and d.dot(f.line) > -1.0:
+					return [f.line.orthogonal() * s, f.act == "charge"]
+	return []
+
+
+var _again := 0.0
+
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
+	h.auto_whirl = false
+	_again -= 1.0 / 30.0
+	if good and _over < 0:
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and _again <= 0.0:
+			_again = 1.5
+			M.loot.drink()
+		var out := _sees()
+		if not out.is_empty():
+			var w: Vector2 = out[0]
+			if not W.holds(W.on, h.world + w * 1.6, 0.3):
+				w = -w
+			h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
+			if out[1]:
+				h.auto_roll = h.world + w * 2.6
+			return
+		var near := 0
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and not W._waiting.has(m) and m.state != "sleep" and m.world.distance_to(h.world) < 1.9:
+				near += 1
+		if near >= 3 and h.mana > 12.0:
+			h.auto_whirl = true
 	var i: int = W.on
 	var foe = null
 	var best := 4.6

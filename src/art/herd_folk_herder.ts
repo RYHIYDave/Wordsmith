@@ -2,6 +2,7 @@
 // shell on shoulder and shin, a great ragged hat of dried leaves, goggles of horn; a long goad with a hook, a rope on everything. They stand
 // slanted into the walk, as sailors do. (herd_folk_kit.ts says how all of them are made.) Measures: picture dots; he is as tall as a hero.
 import { Solid7, along, ramp7, ring } from './anew_solid';
+import type { Lay } from './anew_solid';
 import { add, cross, dot, len, lerp3, mul, norm, reach, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { NAIL, limb } from './herd_folk_small';
@@ -37,7 +38,7 @@ export function herder(q: HerderPose): Solid7 {
   const lens = b.stuff({ ramp: LENS, lift: 0.34 }), hollow = b.stuff({ ramp: DEEP, lift: -0.3 });
   const cw = Math.cos(q.roll * D), sw = Math.sin(q.roll * D);
   const W = (p: V3): V3 => [p[0] * cw + p[2] * sw, p[1], -p[0] * sw + p[2] * cw];
-  const loft = (n: string, m: number, rs: readonly (readonly V3[])[], o = {}): void => b.loft(n, m, rs.map((r) => r.map(W)), o);
+  const loft = (n: string, m: number, rs: readonly (readonly V3[])[], o: Lay = {}): void => b.loft(n, m, rs.map((r) => r.map(W)), o);
   const line = (n: string, m: number, ps: readonly V3[], r: readonly number[], k = 4, ref: V3 = [0, 0, 1]): void => limb(b, n, m, ps.map(W), r, k, ref);
 
   // THE TRUNK: its up (leaning, tipped), its front (turned)

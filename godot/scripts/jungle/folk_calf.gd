@@ -10,6 +10,12 @@ const FAST := 9.2
 const HALF := 1.12
 const NOSE := 2.7
 const TAIL := 2.5
+const SIDE := 1.25
+
+## (so large a thing does not go white from end to end)
+func flash() -> float:
+	return 1.35
+
 
 var line := Vector2.RIGHT
 var v := 0.0
@@ -200,9 +206,9 @@ func _body(m, hero) -> void:
 	var h: Vector2 = hero.world - m.world
 	var f: float = h.dot(way)
 	var l: float = h.dot(way.orthogonal())
-	if f < -TAIL or f > NOSE - 0.2 or absf(l) >= 0.95 or m.get_meta("b", -1) != S.on:
+	if f < -TAIL or f > NOSE - 0.2 or absf(l) >= SIDE or m.get_meta("b", -1) != S.on:
 		return
-	var out: Vector2 = way.orthogonal() * (signf(l) if l != 0.0 else 1.0) * (0.95 - absf(l))
+	var out: Vector2 = way.orthogonal() * (signf(l) if l != 0.0 else 1.0) * (SIDE - absf(l))
 	hero.world = m.mgr.map.slide(hero.world, 0.25, out)
 
 
