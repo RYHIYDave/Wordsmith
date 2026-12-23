@@ -758,7 +758,9 @@ function wayIn(q: Stretch): void {
   const face = q.alongX ? 'y' : 'x', p = q.plane, T = A.onFace(face, p), c = q.a + 1.5, r = 1.12, sp = 0.84;
   const B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1);
   A.carve(T((u, w, z) => mx(lowArch(u - c, z, r, sp), -w - 1.4)), B(c - 1.2, -1.4, 0, c + 1.2, 0.2, 2.4));
-  A.add({ f: T((u, w, z) => mx(ab(u - c) - r, w + 0.02, -w - 4, z - mx(0, Math.floor((-0.02 - w) / 0.2) + 1) * 0.145) * 0.4), m: (x, y) => ((q.alongX ? y : x) < p - 1.1 ? IRON : WALL), box: B(c - r, -4, 0, c + r, 0, 3.2) });
+  // (each step a block of its own, so that its edge is clean; its front in the dark, its edge worn light)
+  const TR = 0.2, RI = 0.145, stair = (w: number, z: number): number => { const k = mx(0, Math.floor((-0.02 - w) / TR)); return mn(mx(w + 0.02 + k * TR, z - (k + 1) * RI), mx(w + 0.02 + (k + 1) * TR, z - (k + 2) * RI)); };
+  A.add({ f: T((u, w, z) => mx(ab(u - c) - r, -w - 4, stair(w, z)) * 0.95), m: (x, y) => ((q.alongX ? y : x) < p - 1.1 ? IRON : WALL), v: (x, y, z) => { const w = (q.alongX ? y : x) - p, b = frac((-0.02 - w) / TR + 1e-4), h = frac(z / RI + 0.02); return h > 0.06 ? -1.0 : b < 0.2 ? 0.6 : 0; }, box: B(c - r, -4, 0, c + r, 0, 3.2) });
   // (its arch in stones, each as long as a hand and an arm; a moulding round it)
   const ring = (u: number, z: number): number => (z < sp ? z / 0.25 : sp / 0.25 + (Math.atan2(z - sp, ab(u) + r * LOW) * r * (1 + LOW)) / 0.3);
   A.add({ f: T((u, w, z) => mx(ab(lowArch(u - c, z, r + 0.1, sp)) - 0.1, w - 0.12, -w - 0.12)), m: WALL, v: (x, y, z) => (frac(ring((q.alongX ? x : y) - c, z)) < 0.09 ? -1 : 0), box: B(c - 1.35, -0.1, 0, c + 1.35, 0.13, 2.6) });
