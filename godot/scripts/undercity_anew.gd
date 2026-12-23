@@ -289,7 +289,7 @@ func _draw_flood() -> void:
 	var his := Vector3.ZERO
 	if _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss._sprite.visible:
 		his = Vector3(_boss.world.x, _boss.world.y, 1.5 if _giant else 0.9)
-	m.set_shader_parameter("stands", PackedVector3Array([Vector3(hero.world.x, hero.world.y, 0.34), his, Vector3(x0 + 16.6, float(C["y"]) - float(C["across"]) / 2.0 + 3.5, 0.86)]))
+	m.set_shader_parameter("stands", PackedVector3Array([Vector3(hero.world.x, hero.world.y, 0.34), his, Vector3(x0 + 16.6, float(C["y"]) - float(C["across"]) / 2.0 + 3.5, 0.6)]))
 
 
 ## Spray where it strikes what stands in it.
@@ -995,7 +995,7 @@ func _draw_air() -> void:
 				if _turned.has(j[0]):
 					var g: float = _turned[j[0]]
 					_air.draw_rect(Rect2(j[0] - Vector2(6, 9), Vector2(12, 16)), Color(1.0, 0.74, 0.34, 0.34 * g))
-					_air.draw_rect(Rect2(j[0] - Vector2(4, 7), Vector2(8, 13)), Color(1.0, 0.93, 0.66, 0.62 * g))
+					_air.draw_rect(Rect2(j[0] - Vector2(3, 6), Vector2(6, 11)), Color(1.0, 0.93, 0.66, 0.62 * g))
 				var r: float = j[1]
 				var dim: float = 1.0 - 0.85 * _hush if j[2] == 1 else 1.0
 				var u := _t * (0.9 + 0.8 * r) + r * 50.0

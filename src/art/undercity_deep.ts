@@ -14,7 +14,10 @@ function arcade(u: number, w: number, z: number, s: number): number {
   d = mn(d, mx(ab(ab(g) - 2) - 0.75, ab(w) - 0.95, z - 0.6), mx(ab(w) - 0.82, ab(z - 4.3) - 0.14, (z - h) * 0.5));
   return d;
 }
-function near(x: number, y: number, z: number, far: boolean): number {
+/** (all of it at half the size it is drawn at below, and so four times as many: his size is the measure, and it lies far down) */
+const HALF = 2;
+function near(x: number, y: number, z: number, far: boolean): number { return shape(wrap(x * HALF), wrap(y * HALF), z * HALF, far) / HALF; }
+function shape(x: number, y: number, z: number, far: boolean): number {
   let d = arcade(x, y - 2.2, z, 4);
   if (far) return mn(d, arcade(y, x - 14, z, 6));
   for (const [a, b, r, top] of P) {
@@ -25,8 +28,9 @@ function near(x: number, y: number, z: number, far: boolean): number {
   return d * 0.7;
 }
 export const CISTERN_DEEP: Deep = {
-  top: 7.4, moon: null, shafts: [], near,
-  glow: (x, y, z) => {
+  top: 7.4, moon: null, shafts: [], near, course: [0.32, 0.8],
+  glow: (x0, y0, z0) => {
+    const x = wrap(x0 * HALF), y = wrap(y0 * HALF), z = z0 * HALF;
     for (const [a, b, r, , on] of P) {
       if (!on) continue;
       const u = about(x, a), w = about(y, b), q = Math.hypot(u, w);
