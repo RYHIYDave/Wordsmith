@@ -457,7 +457,7 @@ const paleAt = (r: readonly string[]): boolean => ramp7(r[3])[0][1] > 150;
 /** The stuffs of a weapon laid into a sculpture from its material `n0` on (the first of each four is its iron: art/warrior_up_weapons.ts buildTake), and its
  * skin marched into `b`; the middle of what glows on it, if anything does. */
 function heldStuffs(b: Solid7, sc: Sculpt, n0: number, view: PaintView, st: Stage, ax: number, ay: number, size: { w: number; h: number }): V3 | null {
-  const of = sc.mats.slice(n0).map((m, i) => (i % 4 ? b.stuff({ ramp: seven(m.ramp), seam: 0.4, lift: 0.05, whole: 6, steps: [1, 1, 2, 3, 4, 4, 5] }) : b.stuff({ ramp: seven(m.ramp), gain: 1.35, lift: paleAt(m.ramp) ? -0.1 : -0.03, steps: [1, 2, 3, 3, 4, 5, 5], seam: 0.4, whole: 5, spark: 24 })));
+  const of = sc.mats.slice(n0).map((m, i) => (i % 4 ? b.stuff({ ramp: seven(m.ramp), seam: 0.4, lift: 0.05, whole: 6, steps: [1, 1, 2, 3, 4, 4, 5] }) : b.stuff({ ramp: seven(m.ramp), gain: 1.1, lift: paleAt(m.ramp) ? -0.1 : -0.06, steps: [1, 2, 3, 3, 4, 5, 5], seam: 0.4, whole: 5, spark: 24 })));
   const glow = b.stuff({ ramp: LIGHT, takes: 0, glows: true });
   const bright: V3[] = [], fires = new Map<string, number>();
   marched(b, sc, view, st, ax, ay, size, 'held', (d, hit, i, own) => {

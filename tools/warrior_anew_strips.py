@@ -21,8 +21,8 @@ what, out = sys.argv[1:3]
 if what == 'strips':
     W, H, C, k = 132, 122, 15, 2
     rows = [('warrior-anew', 'STANDING', 0, range(0, 60, 4)), ('warrior-anew', 'RUN', 2, range(15)), ('warrior-anew', 'STRIKE', 14, range(5, 35, 2)), ('warrior-anew', 'SECOND', 19, range(0, 28, 2)),
-            ('warrior-anew', 'SLAM', 20, range(4, 34, 2)), ('warrior-anew', 'WHIRL', 39, range(15)), ('warrior-anew', 'STRUCK', 44, range(13)), ('warrior-anew', 'FALL', 57, range(0, 45, 3)),
-            ('warrior-axe-anew', 'CLEAVE', 14, range(4, 34, 2)), ('warrior-axe-anew', 'THROW', 41, range(0, 30, 2)), ('warrior-hammer-anew', 'SMASH', 14, range(5, 35, 2)), ('warrior-hammer-anew', 'QUAKE', 20, range(4, 34, 2))]
+            ('warrior-anew', 'SLAM', 20, range(4, 34, 2)), ('warrior-anew', 'LEAP', 39, range(15)), ('warrior-anew', 'WHIRL', 44, range(13)), ('warrior-anew', 'LANDS', 45, range(15)), ('warrior-anew', 'STRUCK', 46, range(8)), ('warrior-anew', 'FALL', 57, range(0, 45, 3)),
+            ('warrior-axe-anew', 'CLEAVE', 14, range(4, 34, 2)), ('warrior-axe-anew', 'THROW', 20, range(4, 19)), ('warrior-hammer-anew', 'SMASH', 14, range(5, 35, 2)), ('warrior-hammer-anew', 'QUAKE', 20, range(4, 34, 2))]
     o = Image.new('RGBA', (W * k * C, H * k * len(rows)), BG); d = ImageDraw.Draw(o); G = {}
     for r, (g, name, l, ns) in enumerate(rows):
         gr = G.setdefault(g, Group(g) if g not in G else None)

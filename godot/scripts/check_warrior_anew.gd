@@ -213,6 +213,8 @@ func _fight(secs: float) -> void:
 	var next := {"hold": 1.6, "leap": 3.6, "roll": 5.6}
 	var hold := 0.0
 	var away := 0.0
+	var spot: Vector2 = h.world
+	var stuck := 0.0
 	while t < secs:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
@@ -225,6 +227,15 @@ func _fight(secs: float) -> void:
 			if is_instance_valid(o) and not o.boss:
 				o.life = minf(o.life, 26.0)
 		var near := _foes()
+		# (a wall between them, or one that cannot be come to: on to others)
+		stuck = stuck + dt if h.world.distance_to(spot) < 0.25 and h._act == "" else 0.0
+		if stuck == 0.0:
+			spot = h.world
+		if stuck > 0.7 and not near.is_empty():
+			M._monsters.list.erase(near[0])
+			near[0].queue_free()
+			near = []
+			stuck = 0.0
 		if near.is_empty() or near[0].world.distance_to(h.world) > 9.0:
 			h.auto_dir = Vector2.ZERO
 			h.auto_whirl = false
