@@ -1,0 +1,101 @@
+## WHO LIVES ON FLOORS 6 TO 20 (docs/audit/2026-12-23/floors-6-to-20/folk.png). Pictures only; wired in as check_floors620.gd says,
+## --only=folk620, WS_F="6 7". One of each kind a floor has, stood in turn in the same open place of that floor, asleep to every rule,
+## the hero's own picture first; each cut 260 x 300 dots round his feet, no bars or names over them.
+extends RefCounted
+
+var M
+var h
+
+
+func _cut(path: String, at: Vector2) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = M.get_viewport().get_texture().get_image()
+	img.get_region(Rect2i(Vector2i(at) - Vector2i(130, 250), Vector2i(260, 300))).save_png(path)
+
+
+func run(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	for f in OS.get_environment("WS_F").split(" ", false):
+		var n := int(f)
+		await M.go_to("floor%d" % n, "down")
+		await M._wait(1.2)
+		h.unhurt = true
+		M.loot.taught = true
+		h.walked = 999.0
+		var one := {}
+		for m in M._monsters.list.duplicate():
+			if not is_instance_valid(m):
+				continue
+			if not one.has(m.kind) and not m.boss and not m.elite and not str(m.title).contains("Captain"):
+				one[m.kind] = m
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not one.values().has(m):
+				if m.kind in one or m.boss:
+					m.queue_free()
+				else:
+					one[m.kind] = m
+		await M.get_tree().process_frame
+		M._monsters.list.clear()
+		M.sight.see_all()
+		for k in one:
+			one[k].set_process(false)
+			one[k].visible = false
+			# (none of its own rules hide it, a crawler under the lip, a drowned man under the water; no name over it)
+			one[k].h2 = null
+			one[k].elite = false
+			one[k].words = []
+		var p := _open(h.world)
+		h.world = p
+		h.face = Vector2(0.7071, 0.7071)
+		var w := 0.0
+		while w < 2.0 or (w < 12.0 and not M._hud.floor_card.is_empty()):
+			await M.get_tree().process_frame
+			h.world = p
+			w += M.get_process_delta_time()
+		M._hud.visible = false
+		await M._wait(0.2)
+		await _cut("%s/k%02d_hero.png" % [dir, n], h.get_global_transform_with_canvas().origin)
+		# (he steps out of the picture; the camera goes with him, so he is only hidden)
+		h.visible = false
+		for k in one:
+			var m = one[k]
+			# (its pictures are taken in only near him, and come in over some frames)
+			if m.art.deferred and not m.art.fetched:
+				m.art.fetch()
+			for i in 240:
+				if i > 6 and m._sprite.texture != null:
+					break
+				m.world = p
+				m.visible = true
+				m.modulate.a = 1.0
+				m.seen = true
+				m.state = "sleep"
+				m.face = Vector2(1, 0)
+				m._list = "idle"
+				m._anim_t = 0.2
+				m._place()
+				m._show()
+				await M.get_tree().process_frame
+			await _cut("%s/k%02d_%s.png" % [dir, n, k], m.get_global_transform_with_canvas().origin)
+			print("FOLK %d %s %s" % [n, k, m.title])
+			m.visible = false
+		h.visible = true
+		M._hud.visible = true
+	print("FOLK620: done")
+
+
+## The most open place near `from`.
+func _open(from: Vector2) -> Vector2:
+	for r in range(11, 70, 2):
+		for k in 24:
+			var p: Vector2 = from + Vector2.from_angle(TAU * k / 24.0) * r
+			var ok := true
+			for x in range(-3, 6):
+				for y in range(-3, 6):
+					ok = ok and h._clear(p.x + x, p.y + y)
+				if not ok:
+					break
+			if ok:
+				return p
+	return from

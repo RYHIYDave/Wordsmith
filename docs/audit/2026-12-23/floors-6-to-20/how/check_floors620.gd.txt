@@ -1,0 +1,185 @@
+## FLOORS 6 TO 20 AS A PHONE SHOWS THEM (docs/audit/2026-12-23/floors-6-to-20/). Pictures only; nothing of the game is changed.
+## Not wired into the game: copy it to godot/scripts/ and add to main.gd, beside "cutpictures":
+##   if _arg("only") == "floors620": await preload("res://scripts/check_floors620.gd").new().run(self, hero, dir); get_tree().quit(); return
+##   --only=floors620 --shots=<ABS dir> --phone=1266x585 --touch=1
+##   WS_F="6 7": which floors.  WS_AT="6:a:71.5,100.5 6:b:x,y 6:c:boss": places by name; none given: a walk over the floor, 16 places.
+## Every monster is taken off; the boss alone is left, held still, in the pictures of his hall. Each place twice: as the phone shows
+## it, and without the bars and buttons (<name>_bare.png, for the numbers). A line a picture: PLACE <floor> <name> <x,y> draws <n>.
+extends RefCounted
+
+const Mem := preload("res://scripts/check_memory.gd")
+## (a beginner's lessons and quest banners over the top of the picture: none, so that the place is seen)
+class NoBanner extends "res://scripts/guide.gd":
+	func banner(_quests := true) -> Dictionary:
+		return {}
+
+
+var M
+var h
+var mem
+
+
+func _pic(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png(path)
+
+
+func run(main, hero, dir: String) -> void:
+	M = main
+	h = hero
+	mem = Mem.new()
+	mem._list("res://assets")
+	var at := {}
+	for q in OS.get_environment("WS_AT").split(" ", false):
+		var s := q.split(":")
+		if not at.has(int(s[0])):
+			at[int(s[0])] = []
+		at[int(s[0])].append([s[1], s[2]])
+	for f in OS.get_environment("WS_F").split(" ", false):
+		await _floor(int(f), dir, at.get(int(f), []))
+	print("FLOORS620: done")
+
+
+## The tiles to be reached from `from`, how far each is, and from where.
+func _reach(from: Vector2i) -> Array:
+	var W: int = M.map.w
+	var dist := PackedInt32Array()
+	dist.resize(W * M.map.h)
+	dist.fill(-1)
+	var prev := dist.duplicate()
+	var q := PackedInt32Array([from.y * W + from.x])
+	dist[q[0]] = 0
+	var i := 0
+	while i < q.size():
+		var c := q[i]
+		i += 1
+		for d in [1, -1, W, -W]:
+			var j: int = c + d
+			if j >= 0 and j < dist.size() and dist[j] < 0 and M.map.walk[j] != 0:
+				dist[j] = dist[c] + 1
+				prev[j] = c
+				q.append(j)
+	return [dist, prev, q]
+
+
+func _floor(n: int, dir: String, given: Array) -> void:
+	await M.go_to("floor%d" % n, "down")
+	await M._wait(1.5)
+	h.unhurt = true
+	M.loot.taught = true
+	h.walked = 999.0
+	var nb := NoBanner.new()
+	nb.main = M
+	M.guide = nb
+	var base: Dictionary = mem.held()
+	var boss = null
+	var spots := {}
+	for m in M._monsters.list.duplicate():
+		if not is_instance_valid(m):
+			continue
+		if m.boss and boss == null:
+			boss = m
+		else:
+			m.queue_free()
+	await M.get_tree().process_frame
+	M._monsters.list.clear()
+	if boss != null:
+		boss.set_process(false)
+		boss.set_physics_process(false)
+		if boss.kind != "eye":
+			boss.h2 = null
+		print("BOSS ", boss.kind, " state ", boss.state, " lists ", boss.art.lists.keys() if "lists" in boss.art else "")
+	var W: int = M.map.w
+	var s := Vector2i(floori(h.world.x), floori(h.world.y))
+	if given.is_empty():
+		var R := _reach(s)
+		var dist: PackedInt32Array = R[0]
+		var hr := _hall()
+		var bt := Vector2i(floori(hr.x), floori(hr.y))
+		var bi := bt.y * W + bt.x
+		var end := -1
+		for j in R[2]:
+			if end < 0 or Vector2i(j % W, j / W).distance_squared_to(bt) < Vector2i(end % W, end / W).distance_squared_to(bt):
+				end = j
+		var way: Array = []
+		var c := end
+		while c >= 0:
+			way.push_front(c)
+			c = R[1][c]
+		print("WAY floor %d: %d steps, %d tiles to be reached, boss %s, nearest %d,%d" % [n, way.size(), R[2].size(), bt, end % W, end / W])
+		var got: Array = []
+		for k in 9:
+			got.append(way[int((way.size() - 1) * (0.03 + k * 0.115))])
+		# (then the seven places furthest from all of those)
+		for k in 7:
+			var best := -1
+			var bd := -1.0
+			for x in range(0, R[2].size(), 7):
+				var j: int = R[2][x]
+				var d := 1e9
+				for g in got:
+					d = minf(d, Vector2(j % W, j / W).distance_squared_to(Vector2(g % W, g / W)))
+				if d > bd:
+					bd = d
+					best = j
+			got.append(best)
+		for k in got.size():
+			given.append(["s%02d" % k, "%.1f,%.1f" % [got[k] % W + 0.5, got[k] / W + 0.5]])
+		given.append(["hall", "boss"])
+	for g in given:
+		var p: Vector2
+		var hall: bool = str(g[1]).begins_with("boss")
+		if hall:
+			var off := Vector2(3.2, 1.2)
+			if str(g[1]).contains("+"):
+				var t := str(g[1]).split("+")[1].split(",")
+				off = Vector2(float(t[0]), float(t[1]))
+			var bw: Vector2 = boss.world if boss != null else _hall()
+			p = M._free_near(bw + off)
+		else:
+			var t := str(g[1]).split(",")
+			p = M._free_near(Vector2(float(t[0]), float(t[1])))
+		h.world = p
+		h.face = Vector2(0, 1) if not hall else (boss.world - p).normalized() if boss != null else Vector2(0, 1)
+		var w := 0.0
+		while w < 3.2 or (w < 12.0 and not M._hud.floor_card.is_empty()) or (hall and w < 40.0 and boss != null and boss._sprite.texture == null):
+			if boss != null:
+				boss.visible = hall
+				if hall:
+					boss.seen = true
+					boss.modulate.a = 1.0
+					boss._sprite.modulate.a = 1.0
+					boss._list = "idle"
+					boss._anim_t = fmod(w, 2.0)
+					boss.face = (p - boss.world).normalized()
+					boss._place()
+					boss._show()
+			await M.get_tree().process_frame
+			h.world = p
+			w += M.get_process_delta_time()
+		var dr := 0.0
+		for i in 12:
+			await RenderingServer.frame_post_draw
+			dr += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		await _pic("%s/f%02d_%s.png" % [dir, n, g[0]])
+		var was: bool = M._hud.visible
+		M._hud.visible = false
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await _pic("%s/f%02d_%s_bare.png" % [dir, n, g[0]])
+		M._hud.visible = was
+		print("PLACE %d %s %.1f,%.1f draws %d" % [n, g[0], p.x, p.y, int(dr / 12.0)])
+	var by := {}
+	for k in mem.held():
+		var fam: String = Mem.family(k)
+		if fam.begins_with("looks") or fam.begins_with("floor") or fam.begins_with("props"):
+			by[fam] = by.get(fam, 0.0) + mem.size_of[k] / 1048576.0
+	print("HOLDS floor %d: %s" % [n, by])
+
+
+## The middle of the boss's hall.
+func _hall() -> Vector2:
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			return Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+	return h.world
