@@ -1,5 +1,5 @@
 ## THE OASIS TOWN'S PICTURES (`--only=oasis --oasis=1 --place=oasis --shots=<dir> --phone=1266x585 --touch=1`): the hero and the game's
-## own monsters, standing in for the horde, in each of its places as the phone shows them: street, pool, bazaar, square, djinn.
+## own monsters, standing in for the horde, in each of its places as the phone shows them: street, pool, bazaar, square.
 extends RefCounted
 
 

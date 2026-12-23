@@ -5,7 +5,6 @@ import { World, box, clamp, hex, rnd, step, vn } from './oasis_trace';
 import type { RGB } from './oasis_trace';
 import { SANDY, SPICE, blaze, blend, brass, balcony, cage, cloth, goods, heap, house, hungCarpet, jar, lantern, lived, melon, onCarpet, palm, planks, pole, puff, rolled, set, spice, stall, string, ware, well } from './oasis_pieces';
 import type { Hole, House, Laid } from './oasis_pieces';
-import { djinn } from './djinn';
 
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 const FLAG = ['#c8ac94', '#b89a88', '#d4bca0', '#a88c84'].map(hex);
@@ -286,7 +285,6 @@ function square(name: string, cx: number, cy: number, lost: boolean): Place {
     ([[-330, -90, 4.6, 0], [-372, -140, 5.4, 1], [-290, -58, 4.0, 2], [-150, -98, 5.0, 3], [-58, -168, 6.0, 4], [-345, -205, 6.0, 5]] as const).forEach(([sx, sy, z, k]) => { const q = at(sx, sy, z); if (k < 3) melon(W, q[0], q[1], q[2], 0.26, k + 2, k === 1); else ware(W, [1, 0, 3][k - 3], q[0], q[1], q[2], 0.42, k, 0.8 + k * 0.3); });
     puff(W, ...at(-290, -105, 5.0), 0.55, 5, 3); puff(W, ...at(-238, -82, 4.6), 0.42, 0, 6);
     for (const [x, y, z, r, k] of [[-11.0, -13.2, 4.6, 1.2, 21], [-5.6, -12.8, 4.6, 0.9, 22], [6.4, -13.4, 4.3, 1.3, 23], [11.2, -13.0, 3.7, 1.0, 24], [-15.2, -6.6, 4.4, 1.2, 25], [-15.4, 5.6, 3.9, 1.1, 26]]) blaze(W, X(x), Y(y), z, r, k);
-    djinn(W, cx, cy);
     foes = FOES([['skeleton', -3.2, 1.4], ['skeleton', -4.4, 0.2], ['cultist', -4.8, 2.6], ['skeleton', -1.6, 4.6], ['scorpion', 0.8, 5.0], ['skeleton', -3.0, 4.0], ['archer', -6.4, 1.6], ['brute', -6.0, 4.6], ['skeleton', 1.6, 6.4], ['skeleton', 0.2, 7.4], ['archer', -1.6, 7.2], ['scorpion', -5.4, -3.4], ['skeleton', -4.6, -2.2], ['cultist', -7.6, 3.6], ['skeleton', 2.8, 8.6], ['skeleton', -7.4, -0.6], ['brute', 3.4, -6.4], ['skeleton', 1.8, -6.0], ['archer', 5.4, -7.0], ['skeleton', -0.6, -4.6]]);
   }
   W.ground = groundOf(G);
@@ -296,7 +294,6 @@ function square(name: string, cx: number, cy: number, lost: boolean): Place {
 export const PLACES: Record<string, () => Place> = {
   street, pool, bazaar,
   square: () => square('square', 0.6, -4.2, false),
-  djinn: () => square('djinn', 9.3, 1.5, true),
 };
 export { blend, step };
 
