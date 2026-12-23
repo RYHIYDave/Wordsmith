@@ -487,8 +487,16 @@ void fragment() {
 			var o: Vector2 = f["offset"]
 			_card.draw_set_transform(Vector2(V.x / 2.0, mid) + J, 0.0, Vector2(2, 2) * g)
 			var w := clampf((end - V.x / 2.0) / (2.0 * g) - o.x, 0.0, R.size.x)
-			if w >= 1.0:
-				_card.draw_texture_rect_region(f["tex"], Rect2(o, Vector2(w, R.size.y)), Rect2(R.position, Vector2(w, R.size.y)))
+			# (its end is hair by hair, none further than the brush has been)
+			var y0 := 0.0
+			var n := 0
+			while y0 < R.size.y:
+				var high := minf(2.0 + floorf(4.0 * _h(n, 7)), R.size.y - y0)
+				var long := roundf(w - 34.0 * _h(n, 8) * _h(n, 9)) if w < R.size.x else w
+				if long >= 1.0:
+					_card.draw_texture_rect_region(f["tex"], Rect2(o + Vector2(0, y0), Vector2(long, high)), Rect2(R.position + Vector2(0, y0), Vector2(long, high)))
+				y0 += high
+				n += 1
 			_runs(s - T.OUT, V, g)
 		if over:
 			_thrown(s, at_him)
@@ -530,18 +538,18 @@ void fragment() {
 	## THE INK THROWN OFF THE BRISTLES, the way the stroke went: let go of along the letters, most of it as the brush leaves the last; it falls.
 	func _thrown(s: float, him: Transform2D) -> void:
 		_card.draw_set_transform_matrix(him)
-		for k in 34:
+		for k in 44:
 			var a := _h(k, 1)
 			# (when it is let go of, and where the hair is then)
-			var born := T.OUT + T.ACROSS * (0.35 + 0.75 * sqrt(a))
+			var born := T.OUT + T.ACROSS * (0.6 + 0.6 * sqrt(a))
 			var u := s - born
 			if u <= 0.0 or u > 1.1:
 				continue
 			var from := Vector2(float(ink[clampi(int(born * 60.0), 0, ink.size() - 1)]), -25.0 + 40.0 * (_h(k, 2) - 0.5))
-			var v := Vector2(150.0 + 330.0 * _h(k, 3), -170.0 + 190.0 * _h(k, 4))
+			var v := Vector2(130.0 + 330.0 * _h(k, 3), -390.0 + 370.0 * _h(k, 4))
 			var p := (from + v * u + Vector2(0, 330.0 * u * u)).round()
 			var w := (v + Vector2(0, 660.0 * u)).normalized()
-			var r := 1.0 + floorf(3.2 * pow(_h(k, 5), 2.0))
+			var r := 1.0 + roundf(4.4 * pow(_h(k, 5), 1.6))
 			# (a drop, and its tail behind it, thinner)
 			for j in 4:
 				var q := (p - w * float(j) * r * 1.3).round()
