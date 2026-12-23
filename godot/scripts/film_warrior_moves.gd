@@ -42,7 +42,7 @@ func run(main, hero) -> void:
 	for o in six.slice(2):
 		M._monsters.list.erase(o)
 		o.get_parent().remove_child(o)
-	await _kept("TODAY", 12.0)
+	await _kept("TODAY", 13.0)
 	var room: Node = six[0].get_parent() if is_instance_valid(six[0]) else M._monsters
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o):
@@ -64,14 +64,13 @@ func run(main, hero) -> void:
 		o._place()
 	seed(11)
 	await M._wait(0.2)
-	await _kept("NEW", 12.0)
+	await _kept("NEW", 13.0)
+	await _alone_with_one()
 	await _to("floor6", true)
 	await _ring(10)
 	life = 3.0
 	await _kept("A WHOLE ROOM", 8.0)
-	await _big()
 	await _boss()
-	await _slow()
 	print("FILM done")
 
 
@@ -137,8 +136,9 @@ func _kept(what: String, secs: float, only = null) -> void:
 var life := 10.0
 func _play(secs: float, only = null) -> void:
 	var t := 0.0
-	var hold_at := [5.2, 10.6, 16.0]
-	var leap_at := [0.2, 9.2, 15.0, 20.0]
+	var hold_at := [6.0, 9.6]
+	var holds := 0
+	var leap_at := [0.0, 12.0]
 	var hold := 0.0
 	var full := {}
 	while t < secs:
@@ -157,7 +157,7 @@ func _play(secs: float, only = null) -> void:
 				o.life = o.max_life
 		var near: Array = P._foes() if only == null else ([only] if is_instance_valid(only) and not only.dead else [])
 		if near.is_empty() or near[0].world.distance_to(h.world) > 12.0:
-			h.auto_dir = Vector2.ZERO
+			_walk(Vector2.ZERO)
 			if only == null and not near.is_empty():
 				P._to_crowd()
 			continue
@@ -165,24 +165,36 @@ func _play(secs: float, only = null) -> void:
 		var far := to.length() - (float(near[0].r) - 0.3 if only != null else 0.0)
 		var scr: Vector2 = Iso.to_screen(to.x, to.y).normalized()
 		if hold > 0.0:
-			h.auto_dir = scr if far > 0.9 else Vector2.ZERO
+			_walk(scr if far > 0.9 else Vector2.ZERO)
 		elif not hold_at.is_empty() and t > hold_at[0] and far < 2.2:
 			hold_at.pop_front()
 			h._whirl_cd = 0.0
-			hold = 1.9
+			# (the Whirl first, then the Whirlwind)
+			h.talents = ["gswhirlwind"] if holds > 0 else []
+			h.arm()
+			hold = 1.9 if holds > 0 else 0.1
+			holds += 1
 		elif not leap_at.is_empty() and t > leap_at[0] and far > 2.4:
-			h.auto_dir = Vector2.ZERO
+			_walk(Vector2.ZERO)
 			leap_at.pop_front()
 			h._lunge_cd = 0.0
 			h.auto_lunge = near[0].world - to.normalized() * 0.9
 		elif far > 1.4:
-			h.auto_dir = scr
+			_walk(scr)
 		else:
-			h.auto_dir = Vector2.ZERO
+			_walk(Vector2.ZERO)
 			h._turn(to.normalized())
 			h.auto_attack = true
 	h.auto_whirl = false
-	h.auto_dir = Vector2.ZERO
+	_walk(Vector2.ZERO)
+
+
+## His way, as the thumb holds it (the phone's stick writes over it each frame).
+func _walk(way: Vector2) -> void:
+	h.auto_dir = way
+	var T = M.get("_touch")
+	if T != null and is_instance_valid(T):
+		T.stick = {"active": way != Vector2.ZERO, "id": 99, "ox": 200.0, "oy": 400.0, "dx": way.x, "dy": way.y, "t0": 0, "moved": 40.0}
 
 
 func _alone(m) -> void:
@@ -190,22 +202,6 @@ func _alone(m) -> void:
 		if is_instance_valid(o) and o != m:
 			M._monsters.list.erase(o)
 			o.queue_free()
-
-
-func _big() -> void:
-	await _to("floor6", true)
-	var best = null
-	for o in M._monsters.list:
-		if is_instance_valid(o) and not o.boss and str(o.kind).contains("golem") and (best == null or float(o.r) > float(best.r)):
-			best = o
-	if best == null:
-		best = P._foes()[0]
-	_alone(best)
-	h.world = M._free_near(best.world + Iso.screen_dir_to_world(Vector2(-1, 0.3)).normalized() * 4.0)
-	h._place()
-	await M._wait(0.3)
-	print("FILM the big one: ", best.kind, " ", best.r)
-	await _kept("A BIG ONE", 6.0, best)
 
 
 func _boss() -> void:
@@ -223,33 +219,79 @@ func _boss() -> void:
 	M._monsters.wake(b)
 	await M._wait(7.0)
 	print("FILM the boss: ", b.kind)
-	await _kept("A BOSS", 19.0, b)
+	await _kept("A BOSS", 9.0, b)
 
 
-func _slow() -> void:
+## One foe that does nothing: he runs up, is struck from in front and from behind, rests; then four blows slow; then his fall.
+func _alone_with_one() -> void:
 	await _to("floor6", true)
-	await _ring(1)
-	var one = P._foes()[0]
+	var one = (await _ring(1, ["dagger"]))[0]
 	one.max_life = 99999.0
 	one.life = 99999.0
-	h.world = M._free_near(one.world + Iso.screen_dir_to_world(Vector2(-1, 0.15)).normalized() * 4.0)
-	h._place()
-	await M._wait(0.4)
 	one.stun_t = 99.0
-	words.text = "AT A THIRD OF THE SPEED"
 	var a := Engine.get_process_frames()
+	words.text = "HIS RUN, AS IT WAS"
+	var far: Vector2 = h.world + Iso.screen_dir_to_world(Vector2(1, 0.1)).normalized() * 7.0
+	one.world = M._free_near(far)
+	one._place()
+	var t := 0.0
+	while h.world.distance_to(one.world) > 1.5 and t < 2.5:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		one.stun_t = 99.0
+		var to: Vector2 = one.world - h.world
+		_walk(Iso.to_screen(to.x, to.y).normalized())
+	_walk(Vector2.ZERO)
+	words.text = "STRUCK, FROM IN FRONT"
+	for n in 2:
+		h.life = h.max_life
+		h._turn((one.world - h.world).normalized())
+		await M._wait(0.25)
+		h.hurt_by(3.0, "phys", [], {}, one)
+		print("FILM struck: ", h.moves._struck)
+		await M._wait(0.6)
+	words.text = "STRUCK, FROM BEHIND"
+	h._turn((h.world - one.world).normalized())
+	await M._wait(0.25)
+	for n in 2:
+		h.life = h.max_life
+		h.hurt_by(3.0, "phys", [], {}, one)
+		print("FILM struck: ", h.moves._struck)
+		await M._wait(0.8)
+	# (at rest: nobody near)
+	var home: Node = one.get_parent()
+	M._monsters.list.erase(one)
+	home.remove_child(one)
+	h._turn(Vector2(1, 0))
+	words.text = "AT REST, NOW AND THEN"
+	h.moves._still = 99.0
+	h.moves._was_rest = 2
+	await M._wait(4.2)
+	print("KEEP %d %d alone" % [a, Engine.get_process_frames()])
+	home.add_child(one)
+	M._monsters.list.append(one)
+	one.world = M._free_near(h.world + Iso.screen_dir_to_world(Vector2(1, 0.15)).normalized() * 3.6)
+	one._place()
+	one.stun_t = 99.0
+	h._turn((one.world - h.world).normalized())
+	await M._wait(0.4)
+	# (four of the blows at a third of the speed: the three cuts, and the Whirl)
+	words.text = "AT A THIRD OF THE SPEED"
+	h.talents = []
+	h.arm()
+	h.world = one.world + (h.world - one.world).normalized() * 1.4
+	h._place()
+	await M._wait(0.3)
+	a = Engine.get_process_frames()
 	Engine.time_scale = 1.0 / 3.0
-	h._lunge_cd = 0.0
-	h.auto_lunge = h.world + (one.world - h.world) * 0.72
-	await _beat(0.8, one, false)
-	await _beat(2.35, one, true)
+	await _beat(2.55, one, true)
 	h._whirl_cd = 0.0
 	h.auto_whirl = true
-	await _beat(1.0, one, false)
+	await _beat(0.1, one, false)
 	h.auto_whirl = false
-	await _beat(0.7, one, false)
-	words.text = "HIS FALL, AT HALF THE SPEED"
-	Engine.time_scale = 0.5
+	await _beat(0.95, one, false)
+	Engine.time_scale = 1.0
+	words.text = "HIS FALL"
 	h.unhurt = false
 	h.stays_down = true
 	_alone(null)
@@ -257,6 +299,12 @@ func _slow() -> void:
 	while h._down_for < 1.97:
 		await M.get_tree().process_frame
 	print("KEEP %d %d slow and fall" % [a, Engine.get_process_frames()])
+	h.unhurt = true
+	h.stays_down = false
+	h.revive(1.0)
+	h.talents = ["gswhirlwind"]
+	h.arm()
+	await M._wait(0.5)
 
 
 func _beat(secs: float, one, taps: bool) -> void:
@@ -271,10 +319,10 @@ func _beat(secs: float, one, taps: bool) -> void:
 			if taps:
 				var to: Vector2 = one.world - h.world
 				if to.length() > 1.5 and h._act == "":
-					h.auto_dir = Iso.to_screen(to.x, to.y).normalized()
+					_walk(Iso.to_screen(to.x, to.y).normalized())
 				else:
-					h.auto_dir = Vector2.ZERO
+					_walk(Vector2.ZERO)
 					h._turn(to.normalized())
 					h.auto_attack = true
 			else:
-				h.auto_dir = Vector2.ZERO
+				_walk(Vector2.ZERO)

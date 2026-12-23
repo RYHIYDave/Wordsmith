@@ -39,5 +39,5 @@ for (const [id, m, name, cls, live, was, hit, tiles, ends, wasEnds] of [
   fs.mkdirSync(dir, { recursive: true });
   const lf = `${dir}/live_force.json`, f = `${dir}/force.json`;
   fs.writeFileSync(lf, JSON.stringify(points(live, was, cls, 'new', hit, tiles, wasEnds)));
-  fs.writeFileSync(f, JSON.stringify(points(m, name, cls, 'redrawn', hit, tiles, ends, { replaces: numbers(lf) })));
+  fs.writeFileSync(f, JSON.stringify(points(m, name, cls, 'redrawn', hit, tiles, ends, { replaces: numbers(lf), ...(id === 'whirl' ? { exceptions: { windupToStrike: "the game's blow stays at 0.2 s, so four pictures of wind-up and two of strike; given by the main chat, 23 Dec 2026, on the poses" } } : {}) })));
 }

@@ -63,17 +63,22 @@ function ball(left: boolean, x: number, y: number, z: number, toes: number, turn
 export const WM_HIT = 10 * FR;
 const GUARD: P = { rhIn: 2, rhx: R.rhx, rhy: R.rhy, rhz: R.rhz };
 
+/** OVER THE TOP: a blade that goes over his head is told as pointing the way he faces and past upright (`el` over 90), so that from key to key it goes over him and never round his front. */
+const over = (x: number, y: number, z: number, az: number, el: number): P => hold(x, y, z, az, el);
+/** (his guard, its blade told so) */
+const GUARD_OVER: P = { ...GUARD, wAz: 18, wEl: 220 };
+
 function cutOne(): Motion {
   // (drawn up behind his right shoulder, all of him turned from the mark and sunk on the back leg, the front foot only resting)
-  const coil: P = { ...L(9, 1, 0, 26, 2, 12), ...B(-19, -3, 0, 0, -62, -40), px: -10, py: -2, pz: -10, yaw: -58, twist: -46, pitch: -7, bend: -6, side: 5, faceTurn: 2, faceUp: 0, ...hold(-16, -15, 49, 184, 12) };
+  const coil: P = { ...L(9, 1, 0, 26, 2, 12), ...B(-19, -3, 0, 0, -62, -40), px: -10, py: -2, pz: -10, yaw: -58, twist: -46, pitch: -7, bend: -6, side: 5, faceTurn: 2, faceUp: 0, ...over(-16, -15, 49, 4, 168) };
   const low: P = { ...L(31, 1, 0, 0, 8, 6), ...B(-13, -3, 0, 52, -8, -8), px: 15, py: 4, pz: -13, faceUp: 2 };
   return flow([
-    at(0, GUARD),
-    at(2, { ...L(13, 1, 2.6, 0, 3, 8), ...B(-20, -2, 1.6, 0, -58, -40), px: -3, pz: -4, yaw: -48, twist: -38, pitch: 0, bend: 2 }, hold(-9, -16, 32, -166, -14)),
+    at(0, GUARD_OVER),
+    at(2, { ...L(13, 1, 2.6, 0, 3, 8), ...B(-20, -2, 1.6, 0, -58, -40), px: -3, pz: -4, yaw: -48, twist: -38, pitch: 0, bend: 2 }, over(-9, -17, 32, 12, 196)),
     at(6, coil),
-    at(8, coil, { px: -11, pz: -10.8, yaw: -61, twist: -49, bend: -8 }, hold(-17, -15, 50, 185, 7)),
+    at(8, coil, { px: -11, pz: -10.8, yaw: -61, twist: -49, bend: -8 }, over(-17, -15, 50, 5, 173)),
     // THE STRIKE: the hips first, the front foot in the air, the blade still behind him ...
-    at(9, { ...L(23, 1, 4.5, -8, 4, 8), ...B(-18, -3, 0.9, 34, -34, -20), px: 3, pz: -6, yaw: -14, twist: -48, pitch: 6, bend: 2, side: 2 }, hold(1, -11, 61, 186, 52)),
+    at(9, { ...L(23, 1, 4.5, -8, 4, 8), ...B(-18, -3, 0.9, 34, -34, -20), px: 3, pz: -6, yaw: -14, twist: -48, pitch: 6, bend: 2, side: 2 }, over(1, -11, 61, 6, 128)),
     // ... and down across him, the foot stamped, his whole length behind it
     at(10, low, { yaw: 30, twist: 14, pitch: 17, bend: 24, side: -4 }, hold(38, -5, 25, 11, -28)),
     at(11, low, { px: 16, pz: -14, yaw: 38, twist: 22, pitch: 16, bend: 25, side: -6 }, hold(36, 3, 23, 25, -26)),
@@ -86,8 +91,8 @@ function cutOne(): Motion {
     at(29, low, { px: 13, pz: -12.4, yaw: 68, twist: 47, pitch: 8, bend: 17, side: -4 }, hold(6, 20, 25, 156, -18)),
     // (nothing follows: the blade is lifted before him, over, and laid back into his guard)
     at(32, { ...L(29, 1, 0, 0, 7, 6), ...B(-13, -2, 0, 46, -12, -12), px: 11, pz: -8, yaw: 42, twist: 30, pitch: 5, bend: 9 }, hold(19, 14, 33, 152, 34)),
-    at(34.5, { ...L(27, 1, 1.4, 0, 7, 6), ...B(-13, -2, 0, 30, -26, -20), px: 8, pz: -4.5, yaw: 12, twist: 10, pitch: 3, bend: 3 }, hold(23, 0, 38, 168, 76)),
-    at(38, { ...L(21, 1, 1, 0, 6, 5), ...B(-15, -2, 0.9, 10, -44, -34), px: 3, pz: -3.6, yaw: -22, twist: -16, pitch: 3, bend: 3 }, hold(8, -13, 34, 192, 32)),
+    at(34.5, { ...L(27, 1, 1.4, 0, 7, 6), ...B(-13, -2, 0, 30, -26, -20), px: 8, pz: -4.5, yaw: 12, twist: 10, pitch: 3, bend: 3 }, hold(24, -2, 38, 170, 80)),
+    at(38, { ...L(21, 1, 1, 0, 6, 5), ...B(-15, -2, 0.9, 10, -44, -34), px: 3, pz: -3.6, yaw: -22, twist: -16, pitch: 3, bend: 3 }, hold(9, -15, 34, 194, 34)),
     at(42, GUARD, { wAz: 198 }),
   ], { hit: WM_HIT });
 }
@@ -125,15 +130,15 @@ const END2 = poseAt(TWO, R, 29 * FR);
 
 function cutThree(): Motion {
   // (up on his toes, his back a bow, the blade hung down behind it: there he hangs)
-  const hang: P = { ...L(12, 1, 0, 40, 2, 4), ...B(-9, -2, 0, 44, -14, -8), px: 0, pz: 5.5, yaw: -10, twist: -4, pitch: -9, bend: -22, faceUp: 4, ...hold(-6, -2, 70, 183, -22) };
+  const hang: P = { ...L(12, 1, 0, 40, 2, 4), ...B(-9, -2, 0, 44, -14, -8), px: 0, pz: 5.5, yaw: -10, twist: -4, pitch: -9, bend: -22, faceUp: 4, ...over(-7, -2, 70, 3, 209) };
   const down: P = { ...L(29, 1, 0, 0, 4, 10), ...B(-13, -2, 0, 58, -6, -4), px: 13, pz: -15.5, yaw: 4, twist: 2, pitch: 18, bend: 28, faceUp: -10, ...hold(37, -6, 21, 10, -34) };
   return flow([
-    at(0, END2),
-    at(2, hang, { ...L(15, 1, 2.2, 8, 2, 4), ...B(-10, -3, 2, 24, -20, -12), px: 2, pz: 0.5, yaw: -32, twist: -24, bend: -13, pitch: -6 }, hold(4, -10, 69, 194, 26)),
+    at(0, { ...END2, wAz: (END2.wAz as number) + 180, wEl: 180 - (END2.wEl as number) }),
+    at(2, hang, { ...L(15, 1, 2.2, 8, 2, 4), ...B(-10, -3, 2, 24, -20, -12), px: 2, pz: 0.5, yaw: -32, twist: -24, bend: -13, pitch: -6 }, over(4, -10, 69, 14, 154)),
     at(6, hang),
-    at(8, hang, { pz: 6, bend: -25, px: -1 }, hold(-8, -2, 70, 182, -30)),
+    at(8, hang, { pz: 6, bend: -25, px: -1 }, over(-9, -2, 71, 2, 221)),
     // THE STRIKE: he tips off his toes, the blade over his head ...
-    at(9, { ...L(22, 1, 5, 10, 3, 12), ...B(-11, -2, 0, 52, -10, -6), px: 9, pz: -1, yaw: 2, twist: 0, pitch: 12, bend: -6, faceUp: 0 }, hold(13, -1, 74, 176, 74)),
+    at(9, { ...L(22, 1, 5, 10, 3, 12), ...B(-11, -2, 0, 52, -10, -6), px: 9, pz: -1, yaw: 2, twist: 0, pitch: 12, bend: -6, faceUp: 0 }, over(13, -1, 74, 4, 106)),
     // ... and all of him goes down behind the point
     at(10, down),
     at(12, down, { pz: -18.5, bend: 33, px: 14 }, hold(37, -6, 19, 10, -31)),
@@ -264,7 +269,8 @@ function fall(): Motion {
   const both: P = { ...hold(gx, gy, gz, 0, -90), wAz: -180 };
   // (his feet once he has turned: he faces back the way he came from)
   const F = (lx: number, ly: number, rx: number, ry: number, turn: number, lz = 0, rz = 0): P => ({ lfx: lx, lfy: ly - 3.8, lfz: lz, lfp: 0, lft: turn + 12, lk: turn + 12, rfx: rx, rfy: ry + 3.8, rfz: rz, rfp: 0, rft: turn - 12, rk: turn - 12 });
-  const hang: P = { ...F(-4, -9, 2, 7, -184), px: -4, pz: -9, yaw: -180, twist: 0, pitch: -14, bend: -26, faceTurn: -180, faceUp: -30, ...both };
+  // (hung on it upright, close behind it: from here his hips only go down)
+  const hang: P = { ...F(-11, -9, -5, 8, -184), px: -10.5, pz: -9, yaw: -180, twist: 0, pitch: -3, bend: -11, faceTurn: -180, faceUp: -26, ...both };
   const free = (l: V3, r: V3): P => ({ lhIn: 2, lhx: l[0], lhy: l[1], lhz: l[2], rhIn: 2, rhx: r[0], rhy: r[1], rhz: r[2], wAz: -180, wEl: -90 });
   const sat: P = { ...F(17, 8, 20, -7, -360), lk: -350, rk: -374, lft: -346, rft: -378, px: -12.5, pz: -25, yaw: -360, twist: 0, pitch: -14, bend: 4, faceTurn: -360 };
   return flow([
@@ -272,18 +278,18 @@ function fall(): Motion {
     at(2, { px: -6, pz: -5, yaw: -58, twist: -46, pitch: -10, bend: -20, side: 8, faceUp: 26, ...B(-22, -3, 3, 0, -60, -50) }, hold(-8, -12, 32, -170, -24)),
     // (it spins him: the left foot is carried across)
     at(6, { px: -8, pz: -8, yaw: -100, twist: -40, pitch: -4, bend: -6, side: 6, faceTurn: -80, faceUp: 6, ...L(8, 4, 3, 0, -70, -70), ...B(-16, 3, 1.5, 0, -110, -104) }, hold(-16, -14, 40, -190, 30)),
-    at(10, { ...F(-5, -9.5, -5, 9, -172, 0.8, 2.4), px: -5, pz: -2, yaw: -160, twist: -12, pitch: 6, bend: 10, faceTurn: -165, faceUp: 0 }, hold(-20, -1, 58, -186, 74)),
-    at(13, { ...F(-4, -9, 2, 7, -184), px: -3, pz: -1, yaw: -178, twist: 0, pitch: 4, bend: 8, faceTurn: -180, faceUp: -20 }, hold(gx + 1, 0, gz + 16, -180, -84)),
-    // (driven in)
-    at(15, hang, { pz: -7 }),
-    at(18, hang, { pz: -12, bend: -34, faceUp: -44 }),
-    at(24, hang, { pz: -10, bend: -28, faceUp: -10, side: 4 }),
-    at(29, hang, { pz: -12, bend: -34, faceUp: -36 }),
-    // (the right hand slips, then the left; he turns as he sinks)
-    at(33, hang, { pz: -15, bend: -34, side: -8, yaw: -196, faceTurn: -190, faceUp: -38 }, free([gx + 1, 1, gz - 4], [gx + 3, 3, 21])),
-    at(37, { ...F(-1, -9, 6, 6, -230, 1.4, 0), px: -5, pz: -18, yaw: -240, twist: 20, pitch: -8, bend: -14, faceTurn: -230, faceUp: -24 }, free([gx + 3, -3, 20], [gx + 14, 15, 18])),
-    at(41, { ...F(9, -2, 9, 0, -300, 2, 2.6), px: -9, pz: -21.5, yaw: -305, twist: 6, pitch: -8, bend: 2, faceTurn: -300, faceUp: -10 }, free([gx + 8, -13, 14], [gx + 18, 13, 12])),
-    at(46, sat, { pz: -25.6, faceUp: 6 }, free([-4, 14, 4.5], [-5, -14, 4.5])),
+    at(10, { ...F(-12, -9.5, -9, 9, -172, 0.8, 2.4), px: -10, pz: -3, yaw: -160, twist: -12, pitch: 4, bend: 6, faceTurn: -165, faceUp: 0 }, hold(-22, -1, 58, -186, 74)),
+    at(13, { ...F(-11, -9, -5, 8, -184), px: -10.5, pz: -3.5, yaw: -178, twist: 0, pitch: 2, bend: 5, faceTurn: -180, faceUp: -12 }, hold(gx + 1, 0, gz + 14, -180, -84)),
+    // (driven in; and from here down and never up: he hangs, sinking)
+    at(15, hang, { pz: -6 }),
+    at(18, hang, { pz: -8.5, bend: -14 }),
+    at(24, hang, { pz: -10, bend: -13, faceUp: -12, side: 3 }),
+    at(29, hang, { pz: -11.5, bend: -14, faceUp: -32 }),
+    // (the right hand slips, then the left; he turns as he sinks, straight down and a little back)
+    at(33, hang, { pz: -14, bend: -12, side: -5, yaw: -198, faceTurn: -194, faceUp: -34 }, free([gx + 1, 1, gz - 4], [gx + 4, 4, 21])),
+    at(37, { ...F(-7, -9, -4, 6, -232, 1.4, 0), px: -11, pz: -17.5, yaw: -244, twist: 16, pitch: -4, bend: -6, faceTurn: -234, faceUp: -22 }, free([gx + 5, -5, 21], [gx + 14, 14, 17])),
+    at(41, { ...F(6, -2, 6, 1, -302, 2, 2.6), px: -11.5, pz: -21.5, yaw: -308, twist: 6, pitch: -8, bend: 2, faceTurn: -302, faceUp: -10 }, free([gx + 9, -14, 14], [gx + 19, 13, 12])),
+    at(46, sat, { faceUp: 6 }, free([-4, 14, 4.5], [-5, -14, 4.5])),
     at(52, sat, { faceUp: 12, faceTurn: -354 }, free([-3, 14, 4], [-4, -14, 4])),
     at(62, sat, { bend: 12, faceUp: -30, faceTilt: 8, out: 0.25 }, free([-1, 14, 3.6], [-2, -14, 3.6])),
     at(74, sat, { bend: 14, faceUp: -36, faceTilt: 10, out: 1 }, free([-1, 14, 3.4], [-2, -14, 3.4])),
@@ -294,16 +300,13 @@ function fall(): Motion {
 // AT REST, now and then: his stance unchanged, his feet where they are.
 function restShoulder(): Motion {
   const on: P = { yaw: -26, twist: -8, pz: -3, bend: 2, pitch: 2, ...hold(13, 11.5, 45, 171, 21) };
+  // (the point stays behind him: the hands rise to the chest, the blade rises behind his right shoulder, passes over behind his head and lies down on the left; and back)
+  const rise: P = { yaw: -38, twist: -24, bend: 4, ...hold(4, -13, 34, 198, 12) };
+  const past: P = { yaw: -32, twist: -14, bend: 1, pz: -2, ...hold(16, -5, 46, 192, 70) }, by: P = { yaw: -28, twist: -9, bend: 1, pz: -2, ...hold(17, 7, 47, 174, 62) };
   return flow([
-    at(0, GUARD),
-    at(7, { yaw: -36, twist: -24, bend: 4 }, hold(8, -14, 33, 206, 34)),
-    at(12, { yaw: -34, twist: -16, bend: 2, pz: -2.4 }, hold(19, -5, 39, 200, 80)),
-    at(16, { yaw: -32, twist: -12, bend: 1, pz: -2 }, hold(19, 6, 44, 176, 74)),
-    at(21, on, { pz: -4.4 }), at(26, on), at(36, on, { pz: -3.8, bend: 5, faceTurn: -12 }), at(44, on),
-    at(49, { yaw: -32, twist: -12, bend: 1, pz: -2 }, hold(19, 6, 44, 176, 74)),
-    at(53, { yaw: -34, twist: -16, bend: 2, pz: -2.4 }, hold(19, -5, 39, 200, 80)),
-    at(58, { yaw: -36, twist: -24, bend: 4 }, hold(8, -14, 33, 206, 34)),
-    at(65, GUARD, { wAz: 198 }),
+    at(0, GUARD, { wAz: 198 }),
+    at(8, rise), at(14, past), at(18, by), at(23, on, { pz: -4.2 }), at(28, on), at(36, on, { pz: -3.8, bend: 4, faceTurn: -12 }), at(44, on),
+    at(49, by), at(53, past), at(59, rise), at(66, GUARD, { wAz: 198 }),
   ]);
 }
 function restNeck(): Motion {
