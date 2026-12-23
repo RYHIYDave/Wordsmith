@@ -1418,7 +1418,11 @@ static func _plume(g: Cx, S: Vector2, s: float, t: float) -> void:
 			var q := i / 12.0
 			pts.append(Vector2(mp.x - wide * 0.55 + wide * 1.1 * q, top + (1.0 - sin(PI * q)) * hi * UP * 0.8 + (n1(q * 6 + t * 3, 67) - 0.5) * 8))
 		pts.append(Vector2(mp.x + wide * 0.55, mp.y))
-		g.poly_grad(pts, top, mp.y, [[0.0, Color8(200, 214, 204, 0)], [0.35, Color(200 / 255.0, 214 / 255.0, 204 / 255.0, 0.35 * fall)], [1.0, Color(150 / 255.0, 170 / 255.0, 160 / 255.0, 0.55 * fall)]])
+		if Anew.EYE_ANEW:
+			# (black water heaved up, the gold under it standing through its foot)
+			g.poly_grad(pts, top, mp.y, [[0.0, Color(C_WAVE, 0.0)], [0.4, Color(C_WAVE, 0.62 * fall)], [0.8, Color(C_LIT, 0.72 * fall)], [1.0, Color(C_FOAM[2], 0.6 * fall)]])
+		else:
+			g.poly_grad(pts, top, mp.y, [[0.0, Color8(200, 214, 204, 0)], [0.35, Color(200 / 255.0, 214 / 255.0, 204 / 255.0, 0.35 * fall)], [1.0, Color(150 / 255.0, 170 / 255.0, 160 / 255.0, 0.55 * fall)]])
 		# (water thrown up in it: drops and strings, rising then falling back)
 		for i in 170:
 			var q := h(i, 61)

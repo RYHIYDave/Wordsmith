@@ -279,7 +279,6 @@ func _film() -> void:
 		h.auto_whirl = false
 	h.auto_attack = false
 	_go(Vector2.ZERO)
-	M.loot.set_process(false)
 	print("FILM DIES %d" % Engine.get_frames_drawn())
 	await _secs(11.5)
 	print("FILM TO %d; his moves %s" % [Engine.get_frames_drawn(), str(M._monsters.used)])
@@ -314,6 +313,11 @@ func _direct(t: float, done: Dictionary) -> void:
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and not m.boss and m.life > m.max_life * share:
 				m.life = m.max_life * share
+	# (no level gained in the middle of it, no button for one over the picture; his drops held back)
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.xp = 0.0
+			m.summoned = true
 	if f.mode != "fight":
 		return
 	if f.ph == 1:
@@ -339,10 +343,21 @@ func _direct(t: float, done: Dictionary) -> void:
 		if done.has("shovel") and f.shovel == null:
 			f.shovel_in = INF
 			low.call(0.02)
+			# (the first struck down by him; the others with it, or he walks after each of them)
+			if not done.has("since"):
+				done["since"] = t
+			var down := 0
+			for a in f.arms:
+				if a.state == "dying" or a.state == "dead":
+					down += 1
+			if down > 0 and t - float(done["since"]) > 1.0 and f.body2 == null:
+				for m in M._monsters.list.duplicate():
+					if is_instance_valid(m) and not m.dead and not m.boss:
+						m.hurt(m.life + 1.0)
 	elif f.ph == 3:
 		if not done.has("p3"):
 			done["p3"] = true
 			f.eye_in = 0.4
-			_out()
-		if t > 9.0 and f.eye == null and b.life > b.max_life * 0.02:
+		_out()
+		if t > 7.5 and f.eye == null and b.life > b.max_life * 0.02:
 			b.life = b.max_life * 0.02
