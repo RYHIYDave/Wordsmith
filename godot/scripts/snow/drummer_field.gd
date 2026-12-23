@@ -10,8 +10,12 @@ const PX := 2.05
 const RUNS := 620.0
 const FAR := 900.0
 const STRIDE := 0.5
+## (all his noises are so much under what is written at each: together they stay under the top)
+const LOUD := -5.0
 
 var snow = null
+## (his fight, when he fights: drummer_fight.gd; null while he only shows his moves)
+var mind = null
 var main = null
 var hero = null
 var monsters = null
@@ -182,7 +186,7 @@ func _process(dt: float) -> void:
 
 
 func say(n: String, db := 0.0, pitch := 1.0) -> void:
-	main.sfx.play(n, db)
+	main.sfx.play(n, db + LOUD)
 	if main.sfx.last_player != null and pitch != 1.0:
 		main.sfx.last_player.pitch_scale = pitch
 
@@ -320,7 +324,10 @@ func _run_rings(dt: float) -> void:
 			var d := Iso.to_screen(m.world.x, m.world.y) - (q["p"] as Vector2)
 			if Vector2(d.x, d.y * 2.0).length() < r:
 				q["met"][m] = true
-				wake(m)
+				if mind != null:
+					mind.wake(m)
+				else:
+					wake(m)
 		if r > FAR:
 			n.queue_free()
 	_rings = _rings.filter(func(q): return q["r"] <= FAR)
@@ -431,6 +438,8 @@ func _fly(dt: float) -> void:
 				q["a"] = PI / 2.0 * (1.0 if fposmod(q["a"], TAU) < PI else -1.0)
 				snow.grains(q["p"], 12, 120.0, 6.0)
 				say("atkBones", -9.0)
+				if mind != null and q.get("at_him", false):
+					mind.man_lands(q["p"])
 		elif q["t"] < 0.35:
 			q["p"] += q["v"] * dt * (0.35 - q["t"])
 		q["n"].position = q["p"]
@@ -447,6 +456,10 @@ func _fly(dt: float) -> void:
 		_held["n"].position = D.under(g) + Vector2(0, -3)
 		_held["s"].position = Vector2(0, -float(g[2]) * PX + 3.0)
 		_held["s"].rotation = snappedf(sin(_t * 23.0) * 0.35 + 0.5, 0.2)
+
+
+func flies(m) -> bool:
+	return _flying.any(func(q): return is_same(q["m"], m)) or (_held != null and is_same(_held["m"], m))
 
 
 ## Whoever stands within `rad` picture pixels of a place (across; half that down).
@@ -586,7 +599,19 @@ func beat_of(D, m: String, f: int) -> void:
 				pieces(c, c.y, 9, "ice", 230.0)
 				say("mirror_crack", -5.0, 0.7)
 		"lift":
-			if f == 15 and _held == null:
+			var c: Vector2 = D.under(D.part("club"))
+			if f == 9:
+				say("swing", -4.0, 0.6)
+			# (the club rammed into the snow and let go; and taken up again)
+			if f == 11:
+				burst(c, 0.7, true)
+				crack(c, 2, 9.0)
+				hero.kick(2.4)
+				say("slam", -3.0, 0.7)
+			if f == 82:
+				burst(c, 0.45)
+				say("step_gravel", -5.0, 0.6)
+			if f == 29 and _held == null and (mind == null or not mind._took):
 				var g: Vector2 = D.under(D.part("hold"))
 				var by: Array = near(g, 90.0)
 				if not by.is_empty():
@@ -597,18 +622,27 @@ func beat_of(D, m: String, f: int) -> void:
 					_take(by[0])
 					say("watch_hurt", 0.0)
 					pieces(g - Vector2(0, 40), g.y, 8, "ice", 170.0, 0.8)
-			if f == 26:
+			if f == 34:
 				say("chained_roar", -8.0, 0.6)
-			if f == 36:
+			if f == 50:
 				say("swing", 1.0, 0.55)
-			if f == 38 and _held != null:
+			if f == 52 and _held != null:
 				var g: Array = D.part("hold")
+				var o: Vector2 = D.under(g)
 				var v := Iso.to_screen(D.way(1, 0).x, D.way(1, 0).y).normalized() * 620.0
-				var pic := {"n": _held["n"], "s": _held["s"]}
+				# (in his fight he throws the man at the hero, if he is anywhere before him)
+				if mind != null:
+					var h0 := float(g[2]) * PX
+					var long := (190.0 + sqrt(190.0 * 190.0 + 2.0 * 780.0 * h0)) / 780.0
+					var to: Vector2 = hero.position - o
+					if to.normalized().dot(v.normalized()) > 0.3:
+						v = to / long
+				var pic := {"n": _held["n"], "s": _held["s"], "at_him": mind != null}
 				var who = _held["m"]
 				_held = null
-				who.visible = true
-				throw_man(who, v, 190.0, float(g[2]) * PX, D.under(g), pic)
+				if is_instance_valid(who):
+					who.visible = true
+					throw_man(who, v, 190.0, float(g[2]) * PX, o, pic)
 				hero.kick(3.0)
 				say("watch_death", 0.0)
 		"gather":
@@ -669,6 +703,14 @@ func beat_of(D, m: String, f: int) -> void:
 				slabs(c, 0, 30.0)
 				burst(c, 1.3, true)
 				ring((c + foot) / 2.0, 24.0)
+				# (each blow on the ground cracks the field a little further)
+				if mind != null:
+					var n := int(mind.told.get("cracks", 0)) + 1
+					mind.told["cracks"] = n
+					for k in mini(3, n):
+						var a := n * 2.4 + k * 2.1
+						crack(foot + Vector2(cos(a) * 2.0, sin(a)) * (90.0 + 34.0 * n), k % 2, 60.0)
+					mind.fill()
 				say("thunder", -3.0, 0.7)
 		"shake":
 			if f in [12, 20, 28, 36]:
@@ -714,8 +756,28 @@ func _dust_off(D) -> void:
 		snow.grains(D.on(D.part("club")) + Vector2(randf_range(-26, 26), randf_range(-10, 30)), 5, 26.0)
 
 
+## THE DRUM STRUCK by the hero: it rings, and the frost jumps on its skin; `fresh`: it can still spoil a beat.
+func rings(D, fresh: bool) -> void:
+	var skin: Vector2 = D.on(D.part("drum"))
+	for i in 9:
+		var a := TAU * i / 9.0
+		var o: Vector2 = D.way(cos(a) * 22.0, sin(a) * 26.0)
+		snow.grains(skin + Iso.to_screen(o.x, o.y), 2, 70.0 if fresh else 40.0, 6.0)
+	say("shock_beat", -9.0 if fresh else -14.0, 1.3)
+
+
 ## THE BLOW ON THE DRUM: frost leaps off its skin on every side, the ring leaves it.
 func _boom(D, skin: Vector2, breaks: bool) -> void:
+	# (its skin was struck: it only thuds, and no ring leaves it)
+	if mind != null and mind.beat_is_dead():
+		snow.grains(skin, 26, 110.0, 6.0)
+		pieces(skin, D.under(D.part("drum")).y, 7, "skin", 150.0, 0.5)
+		hero.kick(1.5)
+		D.hold(0.05)
+		say("bell_muffled", -8.0, 0.4)
+		say("slam", -9.0, 0.8)
+		say("break_wood", -9.0, 0.7)
+		return
 	for i in 22:
 		var a := TAU * i / 22.0
 		var o: Vector2 = D.way(cos(a) * 26.0, sin(a) * 30.0)

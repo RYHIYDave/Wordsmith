@@ -31,6 +31,9 @@ var calm := 0.0
 ## (stopped by HALT: seconds it still holds him, whatever is warm)
 var halted := 0.0
 var charge := {}
+## (on the Drummer's field he goes where drummer_fight.gd says; and once the Drummer has fallen he is snow for good)
+var led = null
+var for_good := false
 var pose := "p0"
 var _froze := ["", 0]
 var _shown_ice := -1
@@ -93,7 +96,7 @@ static func near(m) -> bool:
 
 
 func thaw(m, by_blow := false) -> void:
-	if not frozen or m.dead:
+	if not frozen or m.dead or for_good:
 		return
 	angry = angry or by_blow
 	calm = 0.0
@@ -136,6 +139,8 @@ func step(m, dt: float, hero) -> void:
 	# (woken by a blow, not by battle.gd: his ice breaks at once, and theirs beside him)
 	if frozen:
 		m.state = "sleep"
+		if for_good:
+			return
 		var B = m.mgr.main.snow if m.mgr.main != null else null
 		if B != null:
 			B.struck_ice(m)
@@ -152,6 +157,8 @@ func step(m, dt: float, hero) -> void:
 	if ice > 0.0:
 		ice = maxf(0.0, ice - dt * 1.6)
 		_wear(m)
+	if led != null and is_instance_valid(led) and led.lead(self, m, dt):
+		return
 	if not charge.is_empty():
 		_charging(m, dt, hero)
 		return
@@ -217,7 +224,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if crossed(t0, t1, float(a["hit"])):
 		var r := rel(m, hero)
 		var far := 2.0 if _officer else 2.65
-		if open_to(hero) and r.x > -0.1 and r.x < far and absf(r.y) < (1.0 if _officer else 0.5):
+		if open_to(hero) and r.x > -0.1 and r.x < far and absf(r.y) < (1.0 if _officer else 0.5) and (led == null or led.may_strike(m)):
 			sound(m, "atkSpear", 0.6)
 			blow(m, hero, float(a["dmg"]))
 			hero.knock(m.face, 0.45)

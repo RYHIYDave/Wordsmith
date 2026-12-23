@@ -58,7 +58,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // THE BEAT. A second to see it: down first, then up and back with all of him; held, straining; and three pictures to the drum
   beat: {
-    frames: 72, hit: 37, looks: [1, 2], picks: [0, 7, 13, 18, 28, 34, 35, 36, 37, 43, 52, 61],
+    frames: 72, hit: 37, looks: [1, 2], picks: [3, 5, 8, 10, 13, 15, 18, 20, 23, 25, 28, 30, 33, 35, 36, 37, 40, 46, 60],
     pose: move(72, [
       [0, {}],
       [7, { lean: 6, by: [5, 0, -5], head: [16, 0, 0], ears: [0.15, 0.15], trunk: T([-14, 0], [-56, 0], [-80, 0], [-20, 0], [30, 0]) }],
@@ -77,7 +77,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // THE SWEEP. The club dragged round behind his left shoulder, neck and head after it; then the whole front of him thrown across
   sweep: {
-    frames: 70, hit: 32, looks: [1, 2, 3], picks: [0, 14, 21, 28, 30, 31, 32, 35, 41],
+    frames: 70, hit: 32, looks: [1, 2, 3], picks: [3, 5, 8, 10, 13, 15, 18, 20, 23, 25, 28, 30, 31, 32, 35, 41, 48, 57],
     pose: move(70, [
       [0, {}],
       [9, { roll: -4, twist: 5, head: [10, 0, 16], trunk: T([-10, 26], [-46, 40], [-60, 62], [-14, 90], [4, 116]) }],
@@ -93,7 +93,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // THE CLUB STRAIGHT DOWN: over his own head and into the ice before him; it sticks, he hauls at it, and that is the hero's chance
   slam: {
-    frames: 84, hit: 34, looks: [1, 2], picks: [0, 7, 20, 28, 31, 32, 33, 34, 50, 70],
+    frames: 84, hit: 34, looks: [1, 2], picks: [3, 5, 8, 10, 13, 15, 18, 20, 23, 25, 28, 30, 31, 32, 33, 34, 46, 63],
     pose: move(84, [
       [0, {}],
       [8, { lean: 5, by: [3, 0, -4], head: [12, 0, 0], trunk: T([-10, 0], [-50, 0], [-84, 0], [-24, 0], [24, 0]) }],
@@ -112,25 +112,34 @@ export const MOVES: Readonly<Record<string, Move>> = {
       [83, { ...STAND, feet: undefined as never }],
     ], [step(0, [30, 34, [50, 23, 0], 8], [66, 78, HOME[0], 6]), step(1, [10, 20, [16, -21, 0], 5], [70, 82, HOME[1], 5]), step(2, [8, 18, [-34, 19, 0], 4], [60, 72, HOME[2], 4]), step(3, [4, 14, [-60, -18, 0], 5], [56, 66, HOME[3], 5])]),
   },
-  // THE LIFT: the trunk goes out low, round whoever stands there, up over his brow with him, and flings him
+  // THE LIFT: he rams the club into the snow beside him and lets it go; the bare trunk goes out low, round whoever stands there, up over his
+  // brow with him, and flings him; and then he takes his club again
   lift: {
-    frames: 66, hit: 38, looks: [1, 2], picks: [0, 7, 13, 18, 24, 30, 37, 38, 40, 56],
-    pose: move(66, [
-      [0, {}],
-      [9, { lean: 7, by: [7, 0, -6], head: [15, 0, 5], trunk: T([-16, 10], [-40, 14], [-22, 22], [4, 40], [6, 54]) }],
-      [14, { lean: 9, by: [9, 0, -7], head: [16, 0, 0], trunk: T([-16, 14], [-34, 20], [-12, 10], [6, -70], [6, -150]) }],
-      [19, { head: [14, 0, -2], trunk: T([-14, 14], [-30, 20], [0, -30], [4, -165], [4, -300]) }],
-      [30, { lean: -11, by: [-6, 0, -8], head: [-24, 0, 0], ears: [0.8, 0.8], mouth: 0.8, swing: 8, trunk: T([42, 6], [80, 8], [46, -30], [0, -165], [-4, -300]) }, smooth],
-      [36, { lean: -14, by: [-9, 0, -9], head: [-28, 0, 0], trunk: T([48, 6], [94, 8], [60, -30], [6, -165], [0, -300]) }],
-      [37, { lean: -5, by: [-2, 0, -9], head: [-18, 0, 0], trunk: T([44, 3], [64, 3], [54, -6], [34, -70], [24, -130]) }, linear],
-      [38, { lean: 10, by: [12, 0, -9], head: [6, 0, 0], drag: 40, trunk: T([20, 0], [24, 0], [16, 0], [10, 0], [14, 0]) }, linear],
-      [47, { lean: 12, by: [12, 0, -9], head: [12, 0, 0], ears: [0.8, 0.8], drag: -14, trunk: T([2, 0], [-8, 0], [-26, 0], [-30, 0], [-16, 0]) }, smooth],
-      [65, { ...STAND, feet: undefined as never }],
-    ], [step(0, [2, 10, [42, 21, 0], 6], [50, 62, HOME[0], 5]), step(1, [22, 32, [16, -20, 0], 5], [35, 38, [34, -22, 0], 5], [44, 56, HOME[1], 5]), step(2, [20, 30, [-34, 18, 0], 4], [54, 64, HOME[2], 3]), step(3, [16, 26, [-58, -17, 0], 5], [56, 65, HOME[3], 4])]),
+    frames: 98, hit: 52, looks: [1, 2], picks: [3, 6, 9, 10, 11, 14, 17, 19, 22, 24, 27, 29, 32, 35, 38, 41, 45, 49, 50, 51, 52, 55, 63, 71, 79, 83, 90],
+    pose: (() => {
+      const m = move(98, [
+        [0, {}],
+        [7, { lean: -7, by: [-5, 0, -4], roll: 3, head: [-12, 0, 10], ears: [0.6, 0.6], trunk: T([20, 14], [24, 26], [-34, 34], [-62, 34], [-80, 30]) }, easeOut],
+        [11, { lean: 9, by: [8, 0, -9], roll: 5, head: [14, 0, 14], drag: 0, trunk: T([-6, 24], [-20, 30], [-40, 34], [-70, 34], [-80, 30]) }, easeIn],
+        [17, { lean: 7, by: [7, 0, -8], roll: 2, head: [12, 0, 8], ears: [0.8, 0.8], drag: 20, trunk: T([2, 20], [-24, 26], [-50, 20], [-30, 6], [20, -10]) }],
+        [23, { lean: 9, by: [9, 0, -8], roll: 0, head: [16, 0, -2], trunk: T([-16, -4], [-40, -10], [-26, 0], [2, 20], [6, 40]) }],
+        [29, { lean: 9, by: [10, 0, -8], head: [15, 0, -2], trunk: T([-16, -4], [-36, -8], [-6, 20], [6, 190], [6, 420]) }],
+        [42, { lean: -13, by: [-6, 0, -9], head: [-26, 0, 0], ears: [0.8, 0.8], mouth: 0.8, swing: 8, trunk: T([44, 0], [86, 0], [60, 20], [0, 190], [0, 420]) }, smooth],
+        [50, { lean: -17, by: [-10, 0, -10], head: [-31, 0, 0], trunk: T([50, 0], [102, 0], [84, 20], [8, 190], [4, 420]) }],
+        [51, { lean: -6, by: [-1, 0, -10], head: [-18, 0, 0], drag: 44, trunk: T([44, 0], [66, 0], [62, 10], [36, 90], [24, 200]) }, linear],
+        [52, { lean: 11, by: [13, 0, -10], head: [6, 0, 0], drag: 46, trunk: T([20, 0], [24, 0], [16, 0], [12, 10], [16, 24]) }, linear],
+        [60, { lean: 12, by: [12, 0, -9], head: [12, 0, 2], ears: [0.8, 0.8], drag: -14, mouth: 0.2, trunk: T([0, 0], [-16, 2], [-30, 6], [-14, 10], [10, 14]) }],
+        [71, { lean: 8, by: [8, 0, -8], roll: 3, head: [12, 0, 12], ears: [0.4, 0.4], mouth: 0, trunk: T([-2, 22], [-24, 28], [-50, 26], [-40, 0], [10, -30]) }],
+        [80, { lean: 5, by: [3, 0, -8], roll: 3, head: [8, 0, 10], drag: 20, trunk: T([4, 20], [-22, 26], [-60, 30], [-76, 30], [-80, 30]) }],
+        [97, { ...STAND, feet: undefined as never }],
+      ], [step(0, [3, 10, [40, 24, 0], 7], [78, 92, HOME[0], 5]), step(1, [30, 40, [16, -20, 0], 5], [49, 52, [36, -22, 0], 5], [68, 80, HOME[1], 5]), step(2, [26, 36, [-34, 18, 0], 4], [82, 92, HOME[2], 3]), step(3, [20, 32, [-58, -17, 0], 5], [84, 95, HOME[3], 4])]);
+      const kept = keyed({ stuck: 0, grip: 1 }, [[0, {}], [5, {}], [11, { stuck: 1 }, easeIn], [12, {}], [19, { grip: 0 }], [68, {}], [79, { grip: 1 }], [80, {}], [88, { stuck: 0 }]]);
+      return (f: number): BeastPose => ({ ...m(f), stuck: [[100, 38, 9], [0.12, 0.16, -1], kept(f).stuck], grip: kept(f).grip });
+    })(),
   },
   // THE CHARGE: he gathers (head drawn down and back, a foot raking the ice) ...
   gather: {
-    frames: 36, looks: [1, 2, 3], picks: [0, 8, 16, 22, 30],
+    frames: 36, looks: [1, 2, 3], picks: [8, 16, 22, 30],
     pose: move(36, [
       [0, {}],
       [12, { lean: -5, by: [-9, 0, -7], head: [26, 0, 0], ears: [0.9, 0.9], drag: 24, swing: -6, trunk: T([-20, 0], [-50, 0], [-90, 0], [-120, 0], [-150, 0]) }],
@@ -150,7 +159,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // ... and cannot stop: the forelegs braced before him, the haunches down, sliding on the ice, his head dragged round
   slide: {
-    frames: 54, looks: [1, 2, 3], picks: [0, 3, 7, 13, 21, 41], carry: (f) => 128 * (1 - (1 - Math.min(1, f / 30)) ** 2.4),
+    frames: 54, looks: [1, 2, 3], picks: [0, 3, 7, 21, 41], carry: (f) => 128 * (1 - (1 - Math.min(1, f / 30)) ** 2.4),
     pose: move(54, [
       [0, { lean: 8, by: [8, 0, 2], roll: 2, head: [10, 0, 4], ears: [0.2, 0.2], mouth: 0.9, sway: 60, swing: 8, trunk: T([14, 4], [54, 8], [102, 10], [158, 8], [200, 0]) }],
       [6, { lean: -8, by: [-14, 0, -12], roll: 6, head: [-10, 0, -4], ears: [1, 1], drag: -20, sway: 20, swing: 34, trunk: T([30, 0], [50, 0], [44, 0], [20, 0], [0, 0]) }, easeOut],
@@ -161,7 +170,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // THE STAMP, on whoever is under his belly: first the belly comes down; then up off both forefeet, and down on them
   stamp: {
-    frames: 62, hit: 34, looks: [1, 2], picks: [0, 14, 21, 27, 32, 33, 34, 44, 53],
+    frames: 62, hit: 34, looks: [1, 2], picks: [4, 8, 12, 16, 19, 22, 25, 28, 32, 33, 34, 44, 53],
     pose: move(62, [
       [0, {}],
       [13, { lean: 7, by: [0, 0, -21], head: [8, 0, 0], ears: [0.7, 0.7], drag: 26, trunk: T([-4, 0], [-10, 0], [-40, 0], [-20, 0], [10, 0]) }],
@@ -177,7 +186,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // AT TWO THIRDS: he shakes himself like a wet dog as big as a house; the ice goes, and the tower with it
   shake: {
-    frames: 60, looks: [1], picks: [0, 8, 14, 17, 20, 23, 26, 29, 32, 35, 41, 50],
+    frames: 60, looks: [1], picks: [0, 8, 14, 17, 20, 23, 26, 29, 32, 35, 50],
     pose: (f) => {
       const k = Math.min(1, f / 14) * Math.min(1, Math.max(0, (48 - f) / 14)), w = Math.sin((f / 30) * TAU * 3.75), v = Math.sin((f / 30) * TAU * 3.75 - 1.1), u = smooth(Math.min(1, f / 14)) * smooth(Math.min(1, Math.max(0, (56 - f) / 12)));
       return { ...STAND, lean: 1 + u * 3, by: [0, w * 4 * k, -9 * u], roll: w * 13 * k, twist: v * 7 * k, head: [2 + u * 14, v * 20 * k, v * 24 * k], ears: [0.4 + 0.6 * k * (0.5 + 0.5 * v), 0.4 + 0.6 * k * (0.5 - 0.5 * v)], drag: 14 + v * 44 * k, wave: [0.22 + k * 0.7, f * 0.9], mouth: u * 0.7, sway: -w * 22 * k, swing: 6 * u,
@@ -186,7 +195,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // AT ONE THIRD: he breaks it. Reared higher than for any beat, and through it
   smash: {
-    frames: 72, hit: 38, looks: [2], picks: [0, 15, 21, 28, 36, 37, 38, 39, 47, 55, 64],
+    frames: 72, hit: 38, looks: [2], picks: [4, 8, 12, 15, 18, 21, 24, 28, 32, 36, 37, 38, 39, 47, 55, 64],
     pose: move(72, [
       [0, {}],
       [10, { lean: 7, by: [2, 0, -10], head: [24, 0, 0], ears: [0.9, 0.9], mouth: 0.6, trunk: T([-14, 0], [-60, 0], [-100, 0], [-60, 0], [0, 0]) }],
@@ -203,7 +212,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // FROM THEN ON he beats the ground itself: up on his hind legs, both forefeet and the club, and all of it at once
   pound: {
-    frames: 82, hit: 40, looks: [3], picks: [0, 15, 21, 29, 37, 38, 39, 40, 50, 60, 70],
+    frames: 82, hit: 40, looks: [3], picks: [4, 8, 12, 15, 18, 21, 24, 28, 32, 37, 38, 39, 40, 50, 60, 70],
     pose: move(82, [
       [0, {}],
       [10, { lean: 9, by: [2, 0, -15], head: [22, 0, 0], ears: [0.6, 0.6], drag: 26, trunk: T([-14, 0], [-56, 0], [-90, 0], [-40, 0], [10, 0]) }],
@@ -221,7 +230,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   },
   // HIS FALL: the hind legs first, slowly; then the fore; the trunk comes up once more over the drum's place, and does not come down
   fall: {
-    frames: 126, looks: [3], picks: [0, 10, 20, 30, 39, 47, 56, 71, 84, 97, 112],
+    frames: 126, looks: [3], picks: [0, 6, 12, 19, 26, 32, 38, 47, 56, 71, 84, 92, 100, 112],
     pose: move(126, [
       [0, { mouth: 0.5 }],
       [12, { lean: -4, by: [-7, 5, -8], roll: 7, head: [-14, 8, 8], ears: [0.8, 0.8], mouth: 0.9, trunk: T([26, 10], [30, 18], [-20, 26], [-60, 34], [-40, 40]) }],

@@ -78,6 +78,7 @@ const Turnkey := preload("res://scripts/turnkey.gd")
 const BOSS_AI := {
 	# (THE FROZEN ARMY, the snow's first floor, behind its switch, off: snow/soldier.gd)
 	"snow_spear": preload("res://scripts/snow/soldier.gd"), "snow_officer": preload("res://scripts/snow/soldier.gd"),
+	"drummer": preload("res://scripts/snow/drummer_boss.gd"),
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
 	"chained": Chained,

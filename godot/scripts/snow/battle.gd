@@ -37,6 +37,9 @@ var land := {}
 var ring := Vector2.ZERO
 var broken := 0
 var stats := {"thawed": 0, "froze": 0, "struck": 0, "flown": 0, "hit_him": 0, "hit_men": 0, "awake_most": 0}
+## THE DRUMMER'S FIGHT on this floor's last field (drummer_fight.gd); while it has the field, this round stands still.
+const DrummerFight := preload("res://scripts/snow/drummer_fight.gd")
+var fight = null
 var _hist: Array = []
 var _hist_t := 0.0
 var _t := 100.0
@@ -167,6 +170,9 @@ func begin() -> void:
 		_hist.append(ring)
 	_stream(true)
 	_place_back()
+	fight = DrummerFight.new()
+	add_child(fight)
+	fight.lay(self)
 	var loot = main.loot
 	var pool: Array = loot.drops_at(loot.power()).filter(func(w): return loot.pics.has("word:" + str(w)))
 	if not pool.is_empty():
@@ -174,6 +180,8 @@ func begin() -> void:
 
 
 func _process(dt: float) -> void:
+	if fight != null and fight.on:
+		return
 	_t += dt
 	_grain_mat.set_shader_parameter("now", _t)
 	if hero == null or not is_instance_valid(hero) or monsters == null or _hist.is_empty():
@@ -214,7 +222,7 @@ func _warm(dt: float) -> void:
 		var s = m.h2
 		var d2: float = m.world.distance_squared_to(ring)
 		if s.frozen:
-			if s.halted <= 0.0 and hero.alive and d2 < RING * RING:
+			if s.halted <= 0.0 and not s.for_good and hero.alive and d2 < RING * RING:
 				s.thaw(m)
 				stats["thawed"] += 1
 			continue
@@ -236,6 +244,10 @@ func _warm(dt: float) -> void:
 ## A man struck in his ice (soldier.gd step): he and those right beside him are out of it, and come.
 func struck_ice(m) -> void:
 	stats["struck"] += 1
+	# (on the Drummer's field nobody moves but at his beat)
+	if fight != null and fight.on:
+		m.state = "sleep"
+		return
 	for o in monsters.list:
 		if is_instance_valid(o) and not o.dead and o.kind.begins_with("snow_") and o.h2.frozen and o.world.distance_squared_to(m.world) < 1.9 * 1.9:
 			o.h2.halted = 0.0

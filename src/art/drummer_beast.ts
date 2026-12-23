@@ -3,6 +3,7 @@
 // whose end is shod in iron. In its own lengths: 100 to the shoulder; `f` forward, `l` to its left, `u` up; `k` makes it the picture's size.
 import type { Ramp } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
+const RIM = [1, 3, 5].map((i) => parseInt(ENEMY_RIM.slice(i, i + 2), 16)) as unknown as readonly [number, number, number];
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { draw } from '../dev/sculpt';
@@ -10,6 +11,8 @@ import type { Drawn, Hit } from '../dev/sculpt';
 import { D, Fig, TAU, bend, clamp01, crack, dot3, hash, len3, lerp, lerp3, mod, reach, seg, shadeOf } from './snow_kit';
 import type { Canvas, Seg } from './snow_kit';
 import { HIDE, ICE, LYING, WOOD, vnoise } from './snow_army';
+import { Light } from './drummer_light';
+import type { Stuff, Told } from './drummer_light';
 
 export const BEAST_CANVAS: Canvas = { w: 1000, h: 780, ax: 500, ay: 560 };
 const SKIN: Ramp = ['#1a1630', '#312a48', '#54485f', '#80707a', '#b6a29c'];
@@ -37,6 +40,8 @@ export interface BeastPose {
   onto?: number;
   /** How the ears hang after themselves: their hem dragged behind (degrees), and the wave in them (how much, where). */
   drag?: number; wave?: readonly [number, number];
+  /** HE HOLDS THE CLUB: 1 the trunk's end wound round its handle, 0 let go; and where it stands when it is let go (its head's middle, the way it points). */
+  grip?: number; stuck?: readonly [at: V3, way: V3, k: number];
   mouth?: number;
   drum?: 'hung' | 'broken';
   /** How far the drum swings out from its breast (degrees), and how far its skin is driven in. */
@@ -52,21 +57,19 @@ export interface BeastPose {
 /** ONE LENGTH OF TRUNK, whatever it does. */
 export const LONG = 138;
 const EYE: V3 = [0.6124, -0.6124, 0.5];
-/** FROST AS IT LIES: snow on what looks up, rime along the edges and in the folds, bare stuff between; never in patches. */
-function rime(ramp: Ramp, ice: number, own?: (h: Hit) => string | null, much = 1): (h: Hit) => string | null {
+/** FROST AS IT LIES: snow on what looks up, rime along the edges and in the folds, bare stuff between; never in patches. `own`: a painter's word on
+ *  the stuff itself, how many tones up or down. */
+function rime(ice: number, own?: (h: Hit) => number, much = 1): (h: Hit) => Told | number {
   return (h) => {
-    const n = ice >= 1 ? vnoise(h.p, 5, 71) * 0.55 + vnoise(h.p, 1.7, 72) * 0.45 : vnoise(h.p, 8 * 1.64, 71), up = h.n[2];
-    if (up + (n - 0.5) * 0.5 > 1.18 - 0.34 * Math.min(1, ice) * much) return shadeOf(LYING, h.tone + (n > 0.55 ? 0.6 : 0));
-    const c = own ? own(h) : null, edge = dot3(h.n, EYE);
-    if (ice >= 0.6 && edge < 0.1 + 0.2 * ice && up > -0.15 && n > 0.62 - 0.2 * ice) return shadeOf(ICE, h.tone + 1);
-    if (ice <= 1) return c;
-    // (frozen through: paler, the folds white with it)
-    if (c && n > 0.42) return shadeOf(ICE, h.tone + 1);
-    const a = c ?? ramp[h.tone], b = ICE[Math.min(4, h.tone + 1)];
-    return '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * 0.62 + parseInt(b.slice(i, i + 2), 16) * 0.38).toString(16).padStart(2, '0')).join('');
+    const n = ice >= 1 ? vnoise(h.p, 5, 71) * 0.55 + vnoise(h.p, 1.7, 72) * 0.45 : vnoise(h.p, 13, 71), up = h.n[2];
+    if (up + (n - 0.5) * 0.5 > 1.18 - 0.34 * Math.min(1, ice) * much) return { stuff: 'snow', word: 0.4 };
+    const w = own ? own(h) : 0, edge = dot3(h.n, EYE);
+    if (ice >= 0.6 && edge < 0.1 + 0.2 * ice && up > -0.15 && n > 0.62 - 0.2 * ice) return { stuff: 'ice', word: 0.6 };
+    if (ice >= 1 && w < -1 && n > 0.42) return { stuff: 'ice', word: 0.6 };
+    return w;
   };
 }
-export interface Beast { d: Drawn; g: Fig; club: V3; root: V3; trunk: V3[]; drum: V3; rim: (out: number, a: number, r: number) => V3; long: number; off: number; chest: V3 }
+export interface Beast { d: Drawn; g: Fig; club: V3; root: V3; trunk: V3[]; hold: V3; drum: V3; rim: (out: number, a: number, r: number) => V3; long: number; off: number; chest: V3 }
 
 /** The chain: from `root`, 28 joints, each as long as the last, the way it runs eased from place to place; then drawn to where it must be. */
 export const JOINTS = 28;
@@ -111,39 +114,73 @@ export function beast(yaw: number, k: number, P: BeastPose, C: Canvas = BEAST_CA
   const B = seg([-42, 0, 60], P.lean ?? 0, P.roll ?? 0, P.twist ?? 0, P.by ?? [0, 0, 0]);
   const HD = P.head ?? [6, 0, 0];
   const H = seg([44, 0, 86], HD[0], HD[1], HD[2], [0, 0, 0], B);
-  const M = (r: Ramp, own?: (h: Hit) => string | null, crust = 1, more = {}): number => g.sc.mat({ ramp: r, paint: rime(r, ice, own, crust), ...more });
+  const L = new Light(C.w, C.h);
+  const M = (stuff: Stuff, r: Ramp, own?: (h: Hit) => number, crust = 1, more = {}): number => L.mat(g.sc, stuff, r, rime(ice, own, crust), more);
   const knees: V3[] = [];
-  const skin = M(SKIN, (h) => {
+  const folds: { bend: V3; way: V3; under: V3 }[] = [];
+  /** THE TRUNK'S SKIN: folds of unlike depth at unlike distance, close and deep on the inside of a bend, drawn flat on its outside, few of them
+   *  going all the way round; its underside paler, flat, finely lined. */
+  const places: number[] = [0.4];
+  while (places[places.length - 1] < 46) { const p0 = places[places.length - 1]; places.push(p0 + (0.55 + 1.25 * hash(places.length, 7, 41)) * (1.15 - 0.5 * Math.min(1, p0 / 30))); }
+  const trunkSkin = (h: Hit, i: number, _w: V3): Told | number => {
+    if (h.prim.k !== 'cone') return 0;
+    const a = h.prim.a, v = sub(h.prim.b, a), t = clamp01(dot3(sub(h.p, a), v) / Math.max(1e-6, dot3(v, v))), f = folds[Math.min(i, folds.length - 1)];
+    if (!f) return 0;
+    const n: V3 = [dot3(h.n, g.F), dot3(h.n, g.L), h.n[2]], side = cross(f.way, f.under), un = dot3(n, f.under), ar = Math.atan2(dot3(n, side), un);
+    const bent = Math.min(1, len3(f.bend) * 2.6), inside = bent > 0.05 ? dot3(n, norm(f.bend)) * bent : 0;
+    const frost = rime(ice, undefined, 0.7)(h);
+    if (typeof frost === 'object') return frost;
+    const under = un > 0.62, s = i + t + 0.3 * Math.sin(ar * 2 + i * 0.7) + 0.16 * Math.sin(ar * 5 + 1.3);
+    let word = under ? 0.2 : 0;
+    for (let j = 0; j < places.length; j++) {
+      const d = (s - places[j]) * (i < 22 ? 4.45 : 4.05);
+      if (d < -3.2 || d > 2.4) continue;
+      const deep = 0.38 + 0.62 * hash(j, 1, 43) + inside * 0.7 - (under ? 0.4 : 0), round = Math.sin(ar * 0.5 + hash(j, 2, 43) * 6.28) * 0.5 + 0.5;
+      // (it thins out toward its two ends, and is gone: no fold stops square)
+      const taper = clamp01((round - 0.1 - (1 - Math.min(1, deep)) * 0.3) * 3.2), w = (0.45 + 1.9 * Math.min(1.15, deep) * Math.min(1, 1.3 - i / 60)) * taper;
+      if (w < 0.4) continue;
+      if (d > -w && d <= 0) { word = Math.min(word, -2.6 * Math.min(1, 0.5 + deep * 0.5)); continue; }
+      if (d <= -w && d > -w - 0.9) word = Math.min(word, -0.9);
+      if (d > 0 && d < 0.8 + deep * 0.9 * taper && word >= 0) word = Math.max(word, 0.95);
+    }
+    return { stuff: under ? 'pale' : 'hide', word };
+  };
+  const skin = L.mat(g.sc, 'hide', SKIN, (h) => {
     const w = g.own(h), tag = h.prim.tag ?? '';
-    if (tag.startsWith('trunk') && h.prim.k === 'cone') {
-      // (ringed all the way down, the rings nearer to each other toward the end; between them lit and dull by turns)
-      const i = Number(tag.slice(5)), a = h.prim.a, v = sub(h.prim.b, a), t = dot3(sub(h.p, a), v) / Math.max(1e-6, dot3(v, v));
-      const s = (i + t) * 1.18 + hash(Math.floor(i / 2), 4, 4) * 0.25, q = mod(s * 0.8, 1);
-      return q < 0.26 ? shadeOf(SKIN, h.tone - 1.6) : null;
-    }
-    if (tag.startsWith('leg')) {
-      const kn = knees[Number(tag[3])], u = w[2] - kn[2];
-      // (slack skin folded over the joint)
-      if (Math.abs(u) < 7.5 && mod(u + Math.sin(w[1] * 0.4 + w[0] * 0.3) * 0.9, 3.1) < 0.9) return shadeOf(SKIN, h.tone - 1.4);
-      return null;
-    }
-    const q = B.back(w);
-    // (the folds behind the shoulder and before the thigh, hanging)
-    for (const [f0, u0, u1] of [[9, 52, 84], [4, 50, 74], [-24, 48, 72], [-29, 52, 80]] as const) if (q[2] > u0 && q[2] < u1 && Math.abs(q[0] - f0 - (q[2] - u0) * 0.12 - Math.sin(q[2] * 0.3) * 1.1) < 0.65) return shadeOf(SKIN, h.tone - 1.6);
-    return h.n[2] < 0.7 && crack([q[0], q[1], q[2] * 1.3], 19) < 0.4 ? shadeOf(SKIN, h.tone - 1) : null;
-  }, 0.8, { crease: 0.42 });
-  const ear = M(SKIN, (h) => { const q = H.back(g.own(h)); const v = Math.atan2(q[2] - 90, Math.hypot(q[0] - 52, q[1] - Math.sign(q[1]) * 16)); return mod(v * 5.2 + Math.sin(q[2] * 0.2) * 0.2, 1) < 0.1 ? shadeOf(SKIN, h.tone - 1) : null; }, 0.8);
-  const iron = M(IRON, (h) => { const q = B.back(g.own(h)); return mod(q[0] + 1, 7) < 1.3 && mod(q[2], 7) < 1.3 ? shadeOf(IRON, h.tone + 1.4) : null; }, 0.75);
-  const chainM = M(IRON, undefined, 0.6, { crease: 0 });
-  const clubM = g.sc.mat({ ramp: IRON, crease: 0.2 });
-  const tusk = M(TUSK, undefined, 0.4);
-  const wood = M(BLACKWOOD, (h) => { const q = B.back(g.own(h)); return mod(q[1] * 0.7 + q[0] * 0.7, 6.5) < 0.8 ? shadeOf(BLACKWOOD, h.tone - 1) : null; }, 1);
-  const beam = M(WOOD, undefined, 1);
-  const rope = M(ROPE, (h) => (mod(h.p[2] / k * 1.6 + h.p[0] / k, 2.4) < 0.8 ? shadeOf(ROPE, h.tone - 1) : null), 0.6);
-  const hide = M(HIDE, undefined, 1.05);
-  const clear = g.sc.mat({ ramp: ICE, crease: 0.1, paint: (h) => (h.n[2] > 0.75 ? shadeOf(LYING, h.tone) : null) });
+    if (tag.startsWith('trunk') && h.prim.k === 'cone') return trunkSkin(h, Number(tag.slice(5)), w);
+    return rime(ice, (q) => {
+      if (tag.startsWith('leg')) {
+        // (slack skin hung over the joint: two or three deep folds, each with a lit lip under its shadow, none all the way round)
+        const kn = knees[Number(tag[3])], u = w[2] - kn[2] + Math.sin(w[1] * 0.35 + w[0] * 0.25) * 1.6, a = Math.atan2(w[1] - kn[1], w[0] - kn[0]);
+        for (const [c, d, ph] of [[7, 2.1, 0.4], [1.2, 2.6, 2.1], [-5.5, 1.8, 3.9], [-13, 1.3, 1.2]] as const) { const v = u - c - Math.sin(a + ph) * 2.4, on = 0.5 + 0.5 * Math.sin(a * 1.0 + ph); if (on > 0.24) { if (v > -d * on && v < 0) return -2.6; if (v >= 0 && v < 2.0) return 1; } }
+        return w[2] < 11 && vnoise(w, 3, 9) > 0.62 ? -0.8 : 0;
+      }
+      const q2 = B.back(w), s = Math.sign(q2[1]);
+      if (tag === 'body' || h.prim.piece === 'body') {
+        // THE GREAT FOLDS: behind the shoulder, before the thigh, along the belly: each a dark cut and the skin rolling out bright below it
+        for (const [f0, u0, u1, lean, d] of [[7, 46, 92, 0.16, 2.2], [0, 44, 80, 0.3, 1.7], [-24, 46, 78, -0.2, 2.0], [-31, 50, 88, -0.1, 1.5]] as const) if (q2[2] > u0 && q2[2] < u1) { const e = Math.min(1, (q2[2] - u0) / 9, (u1 - q2[2]) / 13), v = q2[0] - f0 - (q2[2] - u0) * lean - Math.sin(q2[2] * 0.16 + f0) * 2.4; if (v > -d * e && v < 0.25) return -2.6; if (v >= 0.25 && v < 2.4 * e) return 0.9; }
+        for (const [u, d] of [[53, 1.8], [46, 1.5]] as const) { const v = q2[2] - u - Math.sin(q2[0] * 0.11 + u) * 2.6 - Math.abs(q2[0] + 6) * 0.09; if (q2[0] > -26 && q2[0] < 12 && v > -d && v < 0.2) return -2.4; if (q2[0] > -26 && q2[0] < 12 && v >= 0.2 && v < 2) return 0.8; }
+        return h.n[2] < 0.8 && crack([q2[0], q2[1] + s, q2[2] * 1.3], 17) < 0.42 ? -1.2 : 0;
+      }
+      // (the head: hollows at the temple and over the eye, wrinkles where the jaw begins)
+      const e = H.back(w);
+      if (Math.abs(e[1]) > 9 && Math.hypot(e[0] - 60, (e[2] - 97) * 0.8) < 5.5) return -1.6;
+      if (e[2] < 84 && e[2] > 70 && mod(e[2] + Math.sin(e[0] * 0.4) * 1.5, 4.6) < 1.1 && Math.abs(e[1]) > 6) return -1.8;
+      return crack([e[0], e[1], e[2]], 14) < 0.4 ? -1 : 0;
+    }, 0.8)(h);
+  }, { crease: 0.42 });
+  const ear = L.mat(g.sc, 'hide', SKIN, rime(ice, (h) => { const q = H.back(g.own(h)), v = Math.atan2(q[2] - 96, Math.hypot(q[0] - 51, q[1] - Math.sign(q[1]) * 15)), far = Math.hypot(q[0] - 51, q[1] - Math.sign(q[1]) * 15); const m = mod(v * 3.6 + Math.sin(far * 0.12) * 0.3, 1); return far > 8 && m < 0.09 ? -1.5 : far > 8 && m < 0.2 ? 0.7 : 0; }, 0.8));
+  const iron = M('iron', IRON, (h) => { const q = B.back(g.own(h)); return mod(q[0] + 1, 7) < 1.3 && mod(q[2], 7) < 1.3 ? 1.6 : vnoise(q, 4, 3) > 0.72 ? -1 : 0; }, 0.75);
+  const chainM = M('iron', IRON, undefined, 0.6, { crease: 0 });
+  const clubM = L.mat(g.sc, 'iron', IRON, (h) => (vnoise(g.own(h), 3.2, 4) > 0.7 ? -1.1 : 0), { crease: 0.2 });
+  const tusk = M('tusk', TUSK, (h) => (vnoise([g.own(h)[0] * 0.3, g.own(h)[1], g.own(h)[2]], 4, 5) > 0.68 ? -0.9 : 0), 0.4);
+  const wood = M('dark', BLACKWOOD, (h) => { const q = B.back(g.own(h)); return mod(q[1] * 0.7 + q[0] * 0.7, 6.5) < 0.8 ? -1.4 : 0; }, 1);
+  const beam = M('wood', WOOD, (h) => (vnoise([h.p[0] / k, h.p[1] / k, (h.p[2] / k) * 0.25], 2.2, 6) > 0.66 ? -1 : 0), 1);
+  const rope = M('rope', ROPE, (h) => (mod(h.p[2] / k * 1.6 + h.p[0] / k, 2.4) < 0.8 ? -1.4 : 0), 0.6);
+  const hide = M('cloth', HIDE, undefined, 1.05);
+  const clear = L.mat(g.sc, 'ice', ICE, (h) => (h.n[2] > 0.75 ? { stuff: 'snow', word: 0.3 } : 0), { crease: 0.1 });
   const burn = g.sc.mat({ ramp: FLAME, crease: 0, paint: () => FLAME[3] });
-  const maw = g.sc.mat({ ramp: MAW, crease: 0.3 });
+  const maw = L.mat(g.sc, 'maw', MAW, undefined, { crease: 0.3 });
   const dark = g.sc.mat({ ramp: ['#0e0818', '#0e0818', '#1a1026', '#241630', '#301e3a'], crease: 0 });
   /** A band round something: `n` short rods in a ring, so that it lies flat (a rod's own ends are round). */
   const band = (m: number, piece: string, c: V3, way: V3, r: number, w: number, n = 14): void => {
@@ -248,14 +285,14 @@ export function beast(yaw: number, k: number, P: BeastPose, C: Canvas = BEAST_CA
   const ax = DS.way(norm([1, 0, 0.8])), y = DS.way([0, 1, 0]), z = norm(cross(ax, y));
   const R = 29;
   const at = (u: number, a: number, r: number): V3 => add(add(dc, mul(ax, u)), add(mul(y, Math.cos(a) * r), mul(z, Math.sin(a) * r)));
-  const stave = M(BLACKWOOD, (h) => { const q = sub(g.own(h), dc); const a = Math.atan2(dot3(q, z), dot3(q, y)); return mod(a * 5.7, 1) < 0.13 ? BLACKWOOD[0] : null; }, 0.7);
-  const head = g.sc.mat({ ramp: DRUM, crease: 0.1, paint: (h) => {
+  const stave = M('dark', BLACKWOOD, (h) => { const q = sub(g.own(h), dc); const a = Math.atan2(dot3(q, z), dot3(q, y)); return mod(a * 5.7, 1) < 0.13 ? -3 : 0; }, 0.7);
+  const head = L.mat(g.sc, 'drum', DRUM, (h) => {
     const q = sub(g.own(h), dc), a = dot3(q, y), b = dot3(q, z), r = Math.hypot(a, b);
     // (worn dark and broad where it has been struck ten thousand times, stained toward the hoop; no sign on it)
     const n = vnoise([a, b, 3], 7, 8), m = vnoise([a, b, 9], 2.4, 8);
-    if (Math.hypot(a + 3, b - 2) < 9 + n * 7) return shadeOf(DRUM, h.tone - (m > 0.55 ? 1.4 : 0.8));
-    return r > 20 + n * 4 ? shadeOf(DRUM, h.tone - 1.1) : null;
-  } });
+    if (Math.hypot(a + 3, b - 2) < 9 + n * 7) return m > 0.55 ? -1.5 : -0.9;
+    return r > 20 + n * 4 ? -1.2 : 0.3;
+  }, { crease: 0.1 });
   const N = 26, beat = P.beat ?? 0;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * TAU;
@@ -303,19 +340,55 @@ export function beast(yaw: number, k: number, P: BeastPose, C: Canvas = BEAST_CA
     C0 = chain(root, P.trunk, long, q);
   }
   const { P: J, off } = C0;
-  g.cone(skin, 'head', H.to([68, 0, 86]), J[1], 12.5, 11, 4, 'trunk0');
-  const rad = (i: number): number => 11.2 - 4.6 * (i / JOINTS) ** 0.8;
-  for (let i = 0; i < JOINTS - 2; i++) g.cone(skin, 'trunk' + Math.floor(i / 7), J[i], J[i + 1], rad(i), rad(i + 1), 2.4, 'trunk' + i);
-  for (const i of [7, 13, 18]) band(iron, 'tring' + i, J[i], norm(sub(J[i + 1], J[i - 1])), rad(i) + 0.3, 1.7);
-  const q0 = J[JOINTS - 4], q1 = J[JOINTS], cw = norm(sub(q1, q0));
+  // THE CLUB: a young tree's trunk, its head shod with iron; one length, whatever is done with it. `q1` the middle of its head, `cw` its way
+  const own = norm(sub(J[JOINTS], J[JOINTS - 4])), kS = P.stuck?.[2] ?? 0, q1 = P.stuck ? lerp3(J[JOINTS], P.stuck[0], kS) : J[JOINTS], cw = P.stuck ? norm(lerp3(own, P.stuck[1], kS)) : own, GRIP = 43;
+  const G0 = add(q1, mul(cw, -GRIP));
+  // THE TRUNK: ARM joints from his brow to the handle, COIL more wound one and a half times round it, the tip standing off
+  const ARM = 22, COIL = 20, armL = 98 / ARM, coilL = 4.05;
+  const TR = (i: number): number => (15.4 - 10.6 * Math.min(1, i / ARM) ** 0.72 - 2.3 * Math.max(0, (i - ARM) / COIL)) * (1 + 0.07 * (hash(i, 3, 17) - 0.5) * (i < ARM ? 1 : 0.4));
+  const along = (Q: readonly V3[], d: number): V3 => { for (let i = 0; i + 1 < Q.length; i++) { const l = len3(sub(Q[i + 1], Q[i])); if (d <= l) return lerp3(Q[i], Q[i + 1], d / l); d -= l; } return add(Q[Q.length - 1], mul(norm(sub(Q[Q.length - 1], Q[Q.length - 2])), d)); };
+  const grip = P.grip ?? 1;
+  const pull = (Q: V3[], end: V3, L1: number): V3[] => { for (let n = 0; n < 60; n++) { Q[Q.length - 1] = end; for (let i = Q.length - 2; i >= 0; i--) Q[i] = add(Q[i + 1], mul(norm(sub(Q[i], Q[i + 1])), L1)); Q[0] = root; for (let i = 1; i < Q.length; i++) Q[i] = add(Q[i - 1], mul(norm(sub(Q[i], Q[i - 1])), L1)); } for (let n = 0; n < 2; n++) Q = Q.map((p, i) => (i === 0 || i === Q.length - 1 ? p : add(mul(p, 0.5), mul(add(Q[i - 1], Q[i + 1]), 0.25)))); return Q; };
+  let W1: V3[] = Array.from({ length: ARM + 1 }, (_, i) => along(J, i * armL));
+  {
+    const from = sub(W1[ARM - 3], G0), e1 = norm(sub(from, mul(cw, dot3(from, cw))), Math.abs(cw[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]), e2 = cross(cw, e1);
+    const wind = (i: number): V3 => { const u = i / COIL, a = u * 3.25 * Math.PI, R2 = 4.3 + TR(ARM + i) + (u > 0.88 ? (u - 0.88) * 42 : 0); return add(add(G0, mul(cw, -9 + 19 * u)), add(mul(e1, Math.cos(a) * R2), mul(e2, Math.sin(a) * R2))); };
+    W1 = pull(W1, wind(0), armL);
+    for (let i = 1; i <= COIL; i++) W1.push(wind(i));
+  }
+  if (grip < 1) {
+    // (let go: the whole of it runs as it is told, and between the two it unwinds)
+    const free = chain(root, P.trunk, ARM * armL + COIL * coilL).P, F1 = Array.from({ length: ARM + COIL + 1 }, (_, i) => along(free, i < ARM ? i * armL : ARM * armL + (i - ARM) * coilL));
+    W1 = W1.map((p, i) => lerp3(F1[i], p, grip));
+    for (let i = 1; i < W1.length; i++) W1[i] = add(W1[i - 1], mul(norm(sub(W1[i], W1[i - 1])), i <= ARM ? armL : coilL));
+  }
+  // (which way each joint bends, and where its underside is: its folds go by that)
+  let lat: V3 = H.way([0, 1, 0]);
+  for (let i = 0; i < W1.length - 1; i++) {
+    const way = norm(sub(W1[i + 1], W1[i])), was = i ? norm(sub(W1[i], W1[i - 1])) : way, next = i + 2 < W1.length ? norm(sub(W1[i + 2], W1[i + 1])) : way;
+    lat = norm(sub(lat, mul(way, dot3(lat, way))), [0, 1, 0]);
+    folds.push({ way, bend: sub(next, was), under: mul(cross(way, lat), -1) });
+  }
+  g.cone(skin, 'head', H.to([66, 0, 87]), W1[1], 15.5, TR(1), 5, 'trunk0');
+  for (let i = 0; i < W1.length - 1; i++) g.cone(skin, i < ARM ? 'trunk' + Math.floor(i / 8) : 'coil' + Math.floor((i - ARM) / 5), W1[i], W1[i + 1], TR(i), TR(i + 1), 2.2, 'trunk' + i);
+  // (its tip: a lip above and one below; and a few stiff hairs along its back)
+  { const e = W1[W1.length - 1], f = folds[folds.length - 1]; g.cone(skin, 'tip', e, add(e, add(mul(f.way, 3.4), mul(f.under, -1.6))), 2.2, 1.0, 0.8, 'trunk' + (W1.length - 2)); g.cone(skin, 'tip', e, add(e, add(mul(f.way, 2.4), mul(f.under, 1.6))), 2.0, 0.9, 0.8, 'trunk' + (W1.length - 2)); }
+  for (let i = 3; i < ARM + 6; i += 2) { const f = folds[i], a = (hash(i, 1, 23) - 0.5) * 2.2, o = norm(add(mul(f.under, -Math.cos(a)), mul(cross(f.way, f.under), Math.sin(a)))), p = add(W1[i], mul(o, TR(i) - 0.4)); g.cone(dark, 'hair' + i, p, add(p, add(mul(o, 2.6 + hash(i, 2, 23) * 2), mul(f.way, 1.6))), 0.42, 0.2, 0); }
   const cs = norm(cross(cw, Math.abs(cw[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), ct = cross(cw, cs);
-  const on = (u: number, a: number, r: number): V3 => add(add(q1, mul(cw, u)), add(mul(cs, Math.cos(a) * r), mul(ct, Math.sin(a) * r)));
-  // (a boot of plates, wider to its sole, the sole flat: it is made to beat with)
-  g.cone(clubM, 'club', on(-24, 0, 0), on(-10, 0, 0), 8.6, 11.4, 0.8);
-  g.boxOn(clubM, 'club', on(0, 0, 0), mul(cw, 14), mul(cs, 14.6), mul(ct, 14.6), 12, 2);
-  for (const [u, r, w] of [[-26, 8.4, 2.4], [-9, 13, 2.4], [7, 13.6, 2.4]] as const) band(iron, 'band' + u, on(u, 0, 0), cw, r, w, 16);
-  for (let i = 0; i < 9; i++) g.ell(iron, 'stud' + i, on(-1, ((i + 0.5) / 9) * TAU, 14.2), [2.4, 2.4, 2.4], 0.2);
-  if (ice > 1) for (let i = 2; i < JOINTS - 2; i += 2) drip(add(J[i], [0, 0, -rad(i) + 1]), 5 + hash(i, 3, 12) * 15, 1.7);
+  const on = (u: number, a: number, r2: number): V3 => add(add(q1, mul(cw, u)), add(mul(cs, Math.cos(a) * r2), mul(ct, Math.sin(a) * r2)));
+  // (the handle, seen before and behind the grip, bark worn off it, a branch's stump on it; it thickens into the head)
+  g.cone(beam, 'haft', on(-GRIP - 27, 0.6, 0.8), on(-GRIP, 0, 0), 4.7, 4.0, 0.6);
+  g.cone(beam, 'haft', on(-GRIP, 0, 0), on(-20, 2.2, 0.8), 4.0, 5.6, 1);
+  g.cone(beam, 'haft', on(-20, 2.2, 0.8), on(-9, 0, 0), 5.6, 10.6, 1.5);
+  g.cone(beam, 'haft', on(-9, 0, 0), on(3, 0, 0), 10.8, 11.6, 1);
+  g.cone(beam, 'stump1', on(-26, 1.1, 3), on(-23, 1.1, 10), 2.3, 1.7, 0.6);
+  g.cone(beam, 'stump2', on(-GRIP - 20, 3.6, 3), on(-GRIP - 22, 3.6, 7.6), 1.9, 1.4, 0.6);
+  band(rope, 'cord', on(-GRIP - 23.5, 0, 0), cw, 4.6, 1.1, 10); band(rope, 'cord', on(-GRIP - 21, 0, 0), cw, 4.5, 1.1, 10);
+  g.boxOn(clubM, 'club', on(6, 0, 0), mul(cw, 8.6), mul(cs, 13.6), mul(ct, 13.6), 11, 1.2);
+  for (const [u, r2, w] of [[-8, 11.2, 2.0], [13, 12.0, 2.2]] as const) band(iron, 'band' + u, on(u, 0, 0), cw, r2, w, 16);
+  for (let i = 0; i < 4; i++) { const a = ((i + 0.5) / 4) * TAU; g.cone(clubM, 'strap' + i, on(-8, a, 11), on(4, a, 13.2), 1.7, 1.7, 0.4); }
+  for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * TAU; g.cone(clubM, 'stud' + i, on(5, a, 12.8), on(5, a, 17.4), 2.7, 1.2, 0.3); }
+  if (ice > 1) for (let i = 2; i < ARM; i += 2) drip(add(W1[i], [0, 0, -TR(i) + 1]), 5 + hash(i, 3, 12) * 15, 1.7);
   if (ice > 1) for (let i = 0; i < 6; i++) drip(add(q1, [(i - 2.5) * 4, (i % 2) * 6 - 3, -9]), 7 + hash(i, 4, 12) * 13, 1.8);
   if (ice > 1) for (let i = 0; i < 6; i++) drip(H.to([84 + i * 7, -14 - i * 2, 62]), 5 + hash(i, 5, 12) * 12, 1.4);
 
@@ -356,8 +429,9 @@ export function beast(yaw: number, k: number, P: BeastPose, C: Canvas = BEAST_CA
   }
   for (const s of [1, -1]) for (const f of [6, -28]) g.rod(rope, 'girth' + f, [T.to([f, s * 19, 99]), B.to([f, s * 28.4, 80]), B.to([f, s * 25, 58]), B.to([f, s * 14, 40]), B.to([f, 0, 34])], [1.6, 1.6, 1.6, 1.6, 1.6], 0.3);
   // (`bare`: only where its parts are, nothing painted)
-  const d = bare ? (null as unknown as Drawn) : draw(g.sc, 'front', C.ax, C.ay, C, undefined, P.awake ? ENEMY_RIM : null);
-  return { d, g, club: q1, root, trunk: J, drum: skinMid, rim: at, long, off, chest: B.to([20, 0, 72]) };
+  const d = bare ? (null as unknown as Drawn) : draw(g.sc, 'front', C.ax, C.ay, C, undefined, null);
+  if (!bare) L.paint(d, P.awake ? RIM : null);
+  return { d, g, club: q1, root, trunk: W1, hold: mul([0, 1, 2].map((q) => W1.slice(ARM + 1).reduce((t, p) => t + p[q], 0)) as unknown as V3, 1 / COIL), drum: skinMid, rim: at, long, off, chest: B.to([20, 0, 72]) };
 }
 
 /** ITS POSES (the first sheet's, STEP 1). */
@@ -396,7 +470,7 @@ export function slabs(k: number, seed: number, n: number, near: number, far: num
 /** WHAT LIES OF THE DRUM (and of the tower) when it has broken them: half its hoop on edge, staves every way, its skin on the snow. */
 export function wreck(k: number, what: 'drum' | 'tower', C: Canvas = { w: 420, h: 260, ax: 210, ay: 170 }): Drawn {
   const g = new Fig(what === 'drum' ? 30 : -50, undefined, k);
-  const M = (r: Ramp): number => g.sc.mat({ ramp: r, paint: rime(r, 0.6) });
+  const M = (r: Ramp): number => g.sc.mat({ ramp: r, paint: (h) => (h.n[2] + (vnoise(h.p, 8, 71) - 0.5) * 0.5 > 0.98 ? shadeOf(LYING, h.tone) : null) });
   const w = M(BLACKWOOD), b = M(WOOD), fe = M(IRON), sk = g.sc.mat({ ramp: DRUM });
   if (what === 'drum') {
     const R = 27;

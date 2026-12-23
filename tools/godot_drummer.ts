@@ -13,9 +13,10 @@ import { encodePng } from './png.mjs';
 const OUT = 'godot/assets/drummer', K = 2.05 * 0.8;
 const [, , job, CACHE, ...rest] = process.argv;
 /** The moves he turns with to whoever he means are painted from eight sides. Those that mean the whole field are done with his face to the
- *  camera (left, down left, down right, right): so his drum, and his rearing, are never lost behind him. The lift from the four corners. */
+ *  camera (left, down left, down right, right): so his drum, and his rearing, are never lost behind him. The lift and the sweep, which
+ *  reaches far to either side of where he looks, from the four corners. */
 const FACED = ['beat', 'stamp', 'shake', 'smash', 'pound', 'fall', 'frozen'];
-const YAWS = (m: string): number[] => (FACED.includes(m) ? [-45, 270, 45, 90] : m === 'lift' ? [-45, 45, 135, 225] : [-45, 0, 45, 90, 135, 180, 225, 270]);
+const YAWS = (m: string): number[] => (FACED.includes(m) ? [-45, 270, 45, 90] : ['lift', 'sweep'].includes(m) ? [-45, 45, 135, 225] : [-45, 0, 45, 90, 135, 180, 225, 270]);
 const looksOf = (m: string): readonly (1 | 2 | 3)[] => (m === 'frozen' ? [1] : MOVES[m].looks);
 const picksOf = (m: string): readonly number[] => (m === 'frozen' ? [0] : MOVES[m].picks);
 const CAN = { w: 1120, h: 860, ax: 560, ay: 500 };
@@ -49,7 +50,7 @@ if (job === 'paint') {
       const z = zlib.deflateSync(d, { level: 3 });
       if (x0 === 0 || y0 === 0 || x1 === px.w - 1) console.log('CUT OFF', m, yaw, f);
       // (where things are, his own lengths: the club, the middle of what the trunk holds, the drum's skin, the trunk's root)
-      const r = (v: readonly number[]): number[] => v.map((q) => Math.round(q * 10) / 10), J = b.trunk, mid = [0, 1, 2].map((i) => J.slice(17, 28).reduce((s, p) => s + p[i], 0) / 11);
+      const r = (v: readonly number[]): number[] => v.map((q) => Math.round(q * 10) / 10), mid = b.hold;
       out.push({ f, l, w, h, x: x0 - CAN.ax, y: y0 - CAN.ay, at, n: z.length, club: r(b.club), hold: r(mid), drum: r(b.drum), root: r(b.root) });
       blobs.push(z); at += z.length;
      }

@@ -1,5 +1,5 @@
 ## THE DRUMMER, the boss of the snow's first floor (src/art/drummer_moves.ts, baked by tools/godot_drummer.ts: assets/drummer/). Behind
-## battle.gd SNOW, off. HERE HE ONLY MOVES (no life, no harm, no mind of his own yet): `play` a move, a side, a pace; what a move does to the
+## battle.gd SNOW, off. HERE HE ONLY MOVES (his life, his harm and his mind are drummer_fight.gd's): `play` a move, a side, a pace; what a move does to the
 ## snow, the ice and his own men it does by itself (`_beat_of`), through drummer_field.gd.
 ##   His pictures are held at one byte a dot, the list of colours in the shader, cut in strips: what is the same in all his looks
 ##   once, and over it his back and the drum as they are in this one (1 the tower and the ice, 2 those gone, 3 the drum broken).
@@ -61,6 +61,10 @@ var after := "idle"
 ## (a round that goes on: how many more times before he goes over to `after`; 0: for ever)
 var rounds := 0
 var stopped := false
+## (his own mind, told of each picture as it comes: drummer_fight.gd; he walks where he stands; and how far off his own way he runs, radians)
+var mind = null
+var still := false
+var veer := 0.0
 var _was := -1.0
 var _pick := -1
 var _gone := 0.0
@@ -78,71 +82,117 @@ static func info(m: String) -> Dictionary:
 	return _moves[m]
 
 
-## A move's pictures, laid out in their sheets, each strip on its side (a head: how long all of it is, the list of strips, how tall each sheet; the list; the dots).
-static func unpack(m: String, lk: int) -> Array:
+## What is needed of a move in a look: what is the same in all, his back, the drum.
+static func _want_of(lk: int) -> Array:
+	return ["same", "back1" if lk == 1 else "back2", "drum3" if lk == 3 else "drum1"]
+
+
+## A move's pictures of the kinds `want`, laid out in their sheets, each strip on its side: {sheet: image} (a head: how long all of it is, the
+## list of strips, how tall each sheet; the list; the dots).
+static func unpack(m: String, want: Array) -> Dictionary:
+	var out := {}
 	var b := FileAccess.get_file_as_bytes(DIR + m + ".bin")
 	if b.is_empty():
 		push_error("no " + m + ".bin")
-		return []
+		return out
 	var size := b.decode_u32(0)
 	var n := b.decode_u32(4)
 	var dz := b.decode_u32(8)
 	var count := b.decode_u32(12)
 	var at := 16 + count * 8
 	var G: Array = info(m)["groups"]
-	var want := ["same", "back1" if lk == 1 else "back2", "drum3" if lk == 3 else "drum1"]
+	for k in count:
+		if G[k] in want:
+			out[k] = Image.create_empty(b.decode_u32(16 + k * 8), b.decode_u32(20 + k * 8), false, Image.FORMAT_L8)
+	if out.is_empty():
+		return out
 	var of := b.slice(at, at + dz).decompress(n * 2, FileAccess.COMPRESSION_BROTLI)
 	var all := b.slice(at + dz).decompress(size, FileAccess.COMPRESSION_BROTLI)
-	var out: Array = []
-	for k in count:
-		out.append(Image.create_empty(b.decode_u32(16 + k * 8), b.decode_u32(20 + k * 8), false, Image.FORMAT_L8) if G[k] in want else null)
 	var o := 0
 	for i in range(0, n, 5):
 		var w := of.decode_u16(i * 2 + 6)
 		var h := of.decode_u16(i * 2 + 8)
-		var im: Image = out[of.decode_u16(i * 2)]
+		var im = out.get(of.decode_u16(i * 2))
 		if im != null:
 			im.blit_rect(Image.create_from_data(h, w, false, Image.FORMAT_L8, all.slice(o, o + w * h)), Rect2i(0, 0, h, w), Vector2i(of.decode_u16(i * 2 + 2), of.decode_u16(i * 2 + 4)))
 		o += w * h
 	return out
 
 
+## Which moves he has in each look.
+const IN_LOOK := {1: ["frozen", "idle", "walk", "beat", "sweep", "slam", "lift", "gather", "charge", "slide", "stamp", "shake"],
+	2: ["idle", "walk", "beat", "sweep", "slam", "lift", "gather", "charge", "slide", "stamp", "smash"],
+	3: ["idle", "walk", "sweep", "gather", "charge", "slide", "pound", "fall"]}
+
+
+## (what a look needs and is not held yet)
+static func _lacks(m: String, lk: int) -> Array:
+	var G: Array = info(m)["groups"]
+	var have: Dictionary = _sheets.get(m, {})
+	return _want_of(lk).filter(func(g): return g in G and not have.has(G.find(g)))
+
+
 ## Its sheets as textures, those of one look: laid out beforehand on another thread (`ready_up`), else now.
-static func sheets(m: String, lk: int) -> Array:
-	var key := "%s/%d" % [m, lk]
-	if not _sheets.has(key):
-		var im: Array
-		if _coming.has(key):
-			WorkerThreadPool.wait_for_task_completion(_coming[key][0])
-			im = _coming[key][1]
-			_coming.erase(key)
-		else:
-			im = unpack(m, lk)
-		_sheets[key] = im.map(func(i): return ImageTexture.create_from_image(i) if i != null else null)
-	return _sheets[key]
+static func sheets(m: String, lk: int) -> Dictionary:
+	if not _lacks(m, lk).is_empty():
+		if _coming.has(m):
+			WorkerThreadPool.wait_for_task_completion(_coming[m][0])
+			_put(m, _coming[m][1])
+			_coming.erase(m)
+		var still := _lacks(m, lk)
+		if not still.is_empty():
+			_put(m, unpack(m, still))
+	return _sheets[m]
+
+
+static func _put(m: String, im: Dictionary) -> void:
+	if not _sheets.has(m):
+		_sheets[m] = {}
+	for k in im:
+		_sheets[m][k] = ImageTexture.create_from_image(im[k])
 
 
 static func ready_up(m: String, lk: int) -> void:
-	var key := "%s/%d" % [m, lk]
-	if _sheets.has(key) or _coming.has(key):
+	if _coming.has(m):
 		return
-	info(m)
-	var box := []
-	_coming[key] = [WorkerThreadPool.add_task(func(): box.append_array(unpack(m, lk))), box]
+	var lack := _lacks(m, lk)
+	if lack.is_empty():
+		return
+	var box := {}
+	_coming[m] = [WorkerThreadPool.add_task(func(): box.merge(unpack(m, lack))), box]
 
 
-## Let go of a look's pictures, or of one move's, or of all.
-static func let_go(what := "") -> void:
-	for k in _sheets.keys():
-		if what == "" or k.begins_with(what + "/") or k.ends_with("/" + what):
-			_sheets.erase(k)
+## (what has come in on the other threads, one move a frame, so that no frame waits for many)
+static func take_in() -> void:
+	for m in _coming:
+		if WorkerThreadPool.is_task_completed(_coming[m][0]):
+			WorkerThreadPool.wait_for_task_completion(_coming[m][0])
+			_put(m, _coming[m][1])
+			_coming.erase(m)
+			return
+
+
+## Only what look `lk` needs is kept (or of it only the moves `only`).
+static func keep(lk: int, only: Array = []) -> void:
+	for m in _sheets.keys():
+		if not m in (IN_LOOK[lk] if only.is_empty() else only):
+			_sheets.erase(m)
+			continue
+		var G: Array = info(m)["groups"]
+		for k in _sheets[m].keys():
+			if not G[k] in _want_of(lk):
+				_sheets[m].erase(k)
+
+
+static func let_go() -> void:
+	_sheets.clear()
 
 
 static func bytes_held() -> int:
 	var n := 0
 	for a in _sheets.values():
-		for s in a:
-			n += 0 if s == null else int(s.get_width() * s.get_height())
+		for s in a.values():
+			n += int(s.get_width() * s.get_height())
 	return n
 
 
@@ -175,7 +225,11 @@ func _exit_tree() -> void:
 
 ## A way of his own (forward, to his left) over the floor, in tiles.
 func way(f: float, l: float) -> Vector2:
-	var a := deg_to_rad(side)
+	return way_of(side, f, l)
+
+
+static func way_of(yaw: int, f: float, l: float) -> Vector2:
+	var a := deg_to_rad(yaw)
 	var c := cos(a)
 	var s := sin(a)
 	return Vector2(f * (c + s) + l * (c - s), f * (c - s) - l * (s + c)) * (0.70711 / TILE)
@@ -236,7 +290,25 @@ func play(m: String, to = null, then := "idle") -> void:
 	_show()
 
 
+## Another side, in the same picture of the same round.
+func turn(to: int) -> void:
+	if info(move)["sides"].has(str(to)):
+		side = to
+		_show(true)
+
+
+## Where a part of him is at picture `f` of a move, seen from side `s`.
+static func at_frame(m: String, s: int, f: int, what: String) -> Array:
+	var j := info(m)
+	var F: Array = j["sides"].get(str(s), j["sides"].values()[0])
+	var i := 0
+	while i + 1 < F.size() and int(j["picks"][i + 1]) <= f:
+		i += 1
+	return F[i][what]
+
+
 func _process(dt: float) -> void:
+	take_in()
 	_flash = maxf(0.0, _flash - dt * 7.0)
 	_mat.set_shader_parameter("flash", _flash)
 	if stopped:
@@ -270,12 +342,17 @@ func _process(dt: float) -> void:
 				return
 	_carry(j, t)
 	_show()
+	var now := move
 	for f in range(int(floorf(_was)) + 1, int(floorf(t)) + 1):
+		if move != now:
+			return
 		if j["change"] != null and f == int(j["change"][0]):
 			look = int(j["change"][1])
 			_show(true)
 		if field != null:
 			field.beat_of(self, move, f)
+		if mind != null:
+			mind.at_picture(move, f)
 	_was = t
 
 
@@ -285,8 +362,11 @@ func _carry(j: Dictionary, f: float) -> void:
 	var C: Array = j["carry"]
 	var i := clampi(int(f), 0, C.size() - 2)
 	var c := lerpf(C[i], C[i + 1], clampf(f - i, 0.0, 1.0))
-	world += way(c - _gone, 0.0)
+	var go := way(c - _gone, 0.0).rotated(veer)
 	_gone = c
+	if still or (mind != null and not mind._room(world + go * 1.0)):
+		return
+	world += go
 	_place()
 
 
