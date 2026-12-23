@@ -489,8 +489,8 @@ func eruption_hit(x: float, y: float, r: float, big: bool) -> void:
 	fx.hold(0.09 if big else 0.06)
 	_kick(6.5 if big else 4.2)
 	# (FIRE_ANEW, attack_kit.gd: the floor cracks along the cut, heaves and bursts)
-	if fx.kit.ON:
-		fx.kit.erupt(x, y, r if big else 1.2, false)
+	if fx.kit.draws("fire"):
+		fx.kit.pile("fire").erupt(x, y, r if big else 1.2, false)
 		return
 	_flash(x, y, 4.0 if big else 10.0, minf(1.6, r * 0.55) if big else 0.6, 0.12, _cs([C[5], C[4], C[3]]))
 	_ring(x, y, r if big else 1.0, 0.3, _cs([C[5], C[4], C[3], C[2]]), {"heavy": true, "fill": big})
@@ -875,8 +875,8 @@ func eruption_blast(x: float, y: float, r: float) -> void:
 	var C: PackedColorArray = RAMP["eruption"]
 	fx.hold(0.12)
 	_kick(8.0)
-	if fx.kit.ON:
-		fx.kit.erupt(x, y, r, true)
+	if fx.kit.draws("fire"):
+		fx.kit.pile("fire").erupt(x, y, r, true)
 		return
 	_screen_flash(C[4], 0.16, 0.07)
 	_flash(x, y, 4.0, 1.6, 0.16, _cs([C[5], C[5], C[4], C[3]]))
@@ -1290,8 +1290,8 @@ func draw_floor(c) -> void:
 		var spots: PackedFloat64Array = s["spots"]
 		var small := zr < 1.2
 		var RR := zr * (0.7 + 0.3 * minf(1.0, zt / 0.25))
-		if look == "molten" and fx.kit.ON:
-			fx.kit.pool(Vector2(zx, zy), zr, clampf(zt / maxf(0.1, float(z["dur"])), 0.0, 1.0))
+		if look == "molten" and fx.kit.draws("fire"):
+			fx.kit.pile("fire").pool(Vector2(zx, zy), zr, clampf(zt / maxf(0.1, float(z["dur"])), 0.0, 1.0))
 		elif look == "molten":
 			# a pool of lava: bright and moving at its heart, a black crust broken into plates floating on it, glowing seams
 			# between them, a cooled rim; bubbles that swell and burst

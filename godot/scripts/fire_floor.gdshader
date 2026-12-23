@@ -4,6 +4,12 @@ render_mode unshaded;
 // BY DAY (pale stone under it, looked at round the fire's middle) fire hardly lights the floor: a fifth of that at most, in two steps, and by whole slabs: its edge is their joints.
 // UV: from the fire's middle, 1 its reach. COLOR.r how strong, COLOR.g a number of its own (its rim is torn). The picture is copied for it once a frame, only while it burns.
 uniform sampler2D floor_seen : hint_screen_texture, filter_nearest, repeat_disable;
+// (its own colours: attack_materials.gd `light`)
+uniform vec3 by_dark = vec3(2.5, 1.35, 0.62);
+uniform vec3 by_pale = vec3(1.22, 0.86, 0.5);
+uniform vec3 by_add = vec3(0.07, 0.025, 0.0);
+uniform vec3 by_edge = vec3(1.0, 0.66, 0.24);
+uniform vec3 by_day = vec3(1.22, 0.9, 0.58);
 varying vec2 at;
 
 void vertex() {
@@ -38,7 +44,7 @@ void fragment() {
 			discard;
 		}
 		vec3 stone = texture(floor_seen, SCREEN_UV).rgb;
-		COLOR = vec4(mix(stone, stone * vec3(1.22, 0.9, 0.58), e < 0.45 ? 0.2 : 0.1), 1.0);
+		COLOR = vec4(mix(stone, stone * by_day, e < 0.45 ? 0.2 : 0.1), 1.0);
 	} else {
 	float a = atan(uv.y, uv.x), s = COLOR.g * 40.0;
 	float d = length(uv) * (1.0 + 0.13 * sin(a * 3.0 + s) + 0.08 * sin(a * 7.0 + s * 1.7)) / max(COLOR.r, 0.01);
@@ -51,14 +57,14 @@ void fragment() {
 	vec2 to = -normalize(uv * vec2(1.0, 0.5) + 0.0001);
 	float l = lum(c);
 	float near = min(lum(texture(floor_seen, SCREEN_UV + to * SCREEN_PIXEL_SIZE * abs(px) * 2.0).rgb), lum(texture(floor_seen, SCREEN_UV + to * SCREEN_PIXEL_SIZE * abs(px) * 3.5).rgb));
-	vec3 warm = c * mix(vec3(2.5, 1.35, 0.62), vec3(1.22, 0.86, 0.5), smoothstep(0.15, 0.6, l)) + vec3(0.07, 0.025, 0.0) * smoothstep(0.004, 0.03, l);
+	vec3 warm = c * mix(by_dark, by_pale, smoothstep(0.15, 0.6, l)) + by_add * smoothstep(0.004, 0.03, l);
 	vec3 lit = mix(c, warm, k);
 	// (past the floor's end there is nothing to light)
 	if (l < 0.004) {
 		discard;
 	}
 	if (l - near > 0.035) {
-		lit = mix(lit, vec3(1.0, 0.66, 0.24), k * (l < 0.45 ? 0.8 : 0.4));
+		lit = mix(lit, by_edge, k * (l < 0.45 ? 0.8 : 0.4));
 	}
 	COLOR = vec4(lit, 1.0);
 	}

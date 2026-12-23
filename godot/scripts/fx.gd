@@ -761,9 +761,9 @@ func streaks(x: float, y: float, n: int, colors: PackedColorArray, speed: float,
 ## Flames: they rise, cool from white through orange to red, and end as a wisp of smoke (fx.ts flames).
 func flames(x: float, y: float, r: float, n: int, up := 1.0) -> void:
 	# (FIRE_ANEW: an ember in place of squares of flame: attack_kit.gd)
-	if Kit.ON and kit.his():
+	if kit.his():
 		if randf() < n * 0.3:
-			kit.ember(Vector2(gx(x, y), gy(x, y)) * 2.0 + Vector2(randf_range(-12.0, 12.0), randf_range(-24.0, 0.0)), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(60.0, 170.0))
+			kit.pile(kit.of_his()).ember(Vector2(gx(x, y), gy(x, y)) * 2.0 + Vector2(randf_range(-12.0, 12.0), randf_range(-24.0, 0.0)), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(60.0, 170.0))
 		return
 	for i in n:
 		var a := randf() * TAU
@@ -780,8 +780,8 @@ func smoke(x: float, y: float, r: float, n: int) -> void:
 
 ## Fire lands: a flash, flames over the whole area, embers, smoke, and the floor is left scorched (fx.ts fireball).
 func fireball(x: float, y: float, r: float, big: bool) -> void:
-	if Kit.ON and not demon_fire():
-		kit.blast(x, y, r, big)
+	if Kit.draws("fire") and not demon_fire():
+		kit.pile("fire").blast(x, y, r, big)
 		return
 	flash(x, y, 6.0, minf(1.5, r * 0.5), 0.12, PackedColorArray([L.P["white"], L.P["fr6"], L.P["fr5"]]))
 	# (a wide blast needs more fire to look as fierce as a small one)
@@ -1292,7 +1292,7 @@ func _hit(e: Dictionary) -> void:
 			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
 		if of_poison:
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
-	if on_hero or el != "fire" or not kit.his():
+	if on_hero or not Kit.draws(el) or not kit.his():
 		spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
 	# (m3: a melded word's own look stands in for its two words' marks, and for Power's weight: fx.ts meldLookWords)
 	var w = Melds3.look_words(e.get("words"))
@@ -1316,8 +1316,8 @@ func _hit(e: Dictionary) -> void:
 	if not on_hero and _has(w, "precise") and not w610.spent_here(x, y):
 		var hh: Vector2 = hero_at()
 		w610.precise_hit(x, y, x - hh.x, y - hh.y)
-	if _has(w, "fire") and Kit.ON and not demon_fire():
-		kit.struck(x, y, wild.monster_at(x, y))
+	if _has(w, "fire") and Kit.draws("fire") and not demon_fire():
+		kit.pile("fire").struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
 		streaks(x, y, 3, L.EMBER, 3.5, 2.0, {"up": 70.0, "grav": 180.0, "life": 0.4})
@@ -1426,7 +1426,7 @@ func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String,
 		var px := x + way[i].x
 		var py := y + way[i].y
 		var on: Vector2 = (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]).normalized()
-		if el == "fire" and Kit.ON:
+		if Kit.draws(el):
 			pass
 		elif el == "fire":
 			flames(px, py, 0.1, 1)
@@ -1519,9 +1519,9 @@ func _burst(e: Dictionary) -> void:
 			var a := a0 + float(i) / bits * TAU
 			var bx := x + cos(a) * r * 0.85
 			var by := y + sin(a) * r * 0.85
-			if el == "fire" and Kit.ON and not demon_fire():
+			if Kit.draws(el) and not demon_fire():
 				if i == 0:
-					kit.ring(x, y, r, true)
+					kit.pile(el).ring(x, y, r, true)
 			elif el == "fire":
 				flames(bx, by, 0.2, 1)
 			elif el == "frost":
@@ -1556,7 +1556,7 @@ func _burst(e: Dictionary) -> void:
 	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
 	if turn and (echo or second):
 		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
-	if area and not turn and not (el == "fire" and Kit.ON) and not (style == "land" and Swipe.covers(hero())):
+	if area and not turn and not Kit.draws(el) and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does
@@ -1570,8 +1570,8 @@ func _burst(e: Dictionary) -> void:
 			mote(x, y, PackedColorArray([P["tl5"], P["tl4"], P["white"]]))
 		return
 	# the element's body
-	if el == "fire" and turn and Kit.ON:
-		kit.ring(x, y, r, false)
+	if turn and Kit.draws(el):
+		kit.pile(el).ring(x, y, r, false)
 	elif el == "fire":
 		fireball(x, y, r, r > 1.7)
 	elif el == "frost":
@@ -1737,8 +1737,8 @@ func ambient(list: Array, dt: float) -> void:
 		# on fire: flames off it, and its light
 		if burning:
 			# (THE DEMON's fire is cyan, his own look's: heroes/demon_look.gd)
-			if Kit.ON and not demon_fire():
-				kit.body(m)
+			if Kit.draws("fire") and not demon_fire():
+				kit.pile("fire").body(m)
 			elif randf() < 0.55 * amb and not demon_fire():
 				flames(at.x, at.y, 0.22, 1, 0.9)
 			if lit:

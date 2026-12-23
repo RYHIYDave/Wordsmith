@@ -17,6 +17,7 @@ const L := preload("res://scripts/fx_looks.gd")
 const Moves := preload("res://scripts/warrior_moves.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Kit := preload("res://scripts/attack_kit.gd")
+const Materials := preload("res://scripts/attack_materials.gd")
 
 static var ON := false
 
@@ -42,6 +43,8 @@ const RING := 0.12
 const WHO := ["warrior", "brawler", "demon", "mage", "tinkerer"]
 const CUTS := ["warrior", "demon"]
 const KINDS := 4
+## (rows of colours, at most)
+const ROWS := 64.0
 ## How many dots of the way the burn map is long.
 const LONG := 230.0
 ## Pieces out along the blade (each is before him or behind him by itself).
@@ -80,8 +83,9 @@ class Stroke:
 	var over := false
 	## (a lunge, the blade going along its own length: the wake of its point, a cone that opens behind it along his flight; `at` where he was at each place)
 	var thrust := false
-	## (a sheet of fire: it hangs longer, rises, rolls over and goes out as soot)
-	var fire := false
+	## (a sheet of a material, attack_materials.gd: its name and its row; "" the blade's own light)
+	var of := ""
+	var T := {}
 	var life := LIFE
 	## (which strip of the burn map; laid along its own way, so many dots to either side; a ring along the floor)
 	var kind := 0
@@ -117,9 +121,8 @@ var _pic := [-1, 0, 0]
 var _list := -1
 var _back: Node2D
 var _front: Node2D
-## (the same two for a sheet of fire: attack_kit.gd)
-var _fire_back: Node2D
-var _fire_front: Node2D
+## (the same two for each material: {name: [behind him, before him]})
+var _made := {}
 ## (for the check: the front edge as it was last drawn, on the screen)
 var edge := []
 var edges := {}
@@ -130,7 +133,7 @@ var at_now := []
 static func ready_up() -> void:
 	if _mat != null:
 		return
-	var img := Image.create(8, 16, false, Image.FORMAT_RGBA8)
+	var img := Image.create(8, int(ROWS), false, Image.FORMAT_RGBA8)
 	for y in NAMES.size():
 		for x in 8:
 			img.set_pixel(x, y, Color(TONES[NAMES[y]][x]))
@@ -175,13 +178,23 @@ func _init() -> void:
 	_front = Node2D.new()
 	_front.z_as_relative = false
 	_front.z_index = Z_FRONT
-	_fire_back = Node2D.new()
-	_fire_front = Node2D.new()
-	_fire_front.z_as_relative = false
-	_fire_front.z_index = Z_FRONT
-	for n in [_back, _fire_back, _fire_front, _front]:
-		n.material = Kit.material() if n == _fire_back or n == _fire_front else _mat
+	for n in [_back, _front]:
+		n.material = _mat
 		add_child(n)
+
+
+## The two a material's sheets are drawn on, made when they are first wanted; the plain ones lie over them.
+func _made_of(name: String) -> Array:
+	if not _made.has(name):
+		var two := [Node2D.new(), Node2D.new()]
+		two[1].z_as_relative = false
+		two[1].z_index = Z_FRONT
+		for n in two:
+			n.material = Materials.material(name)
+			add_child(n)
+		move_child(_front, -1)
+		_made[name] = two
+	return _made[name]
 
 
 ## Whether this hero's swipe is his blade's own: what fx.gd asks before it leaves the old one out.
@@ -241,10 +254,11 @@ func _stroke(clip, side: int, row: int, reach: float) -> Stroke:
 	s.seed_u = randf()
 	s.kind = clip.kind
 	s.half = clip.half
-	s.fire = Kit.ON and NAMES[row] == "fire" and str(h.cls) == "warrior"
-	if s.fire:
-		s.row = NAMES.find("sail")
-		s.life = Kit.SAIL
+	if Kit.draws(NAMES[row]) and str(h.cls) == "warrior":
+		s.of = Materials.OF[NAMES[row]]
+		s.T = Materials.TABLE[s.of]
+		s.row = NAMES.find(s.T["rows"]["sheet"])
+		s.life = s.T["hang"]
 	# (how much longer than the painted blade the blow is: measured where it is furthest out)
 	var far := 0.0
 	for k in clip.places():
@@ -286,7 +300,7 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 		var on := (t - s.t[n - 1]).normalized()
 		var thick := line.cross(on)
 		# (a blade of fire throws it wider: a cut seen edge on is as big a fire as any)
-		var thin := 46.0 if s.fire else (6.0 if s.kind == 3 else THIN)
+		var thin: float = s.T["thin"] if s.of != "" else (6.0 if s.kind == 3 else THIN)
 		if absf(thick) < thin:
 			# (to the side it leans to already, or up)
 			var up := Vector2(-on.y, on.x) if thick < -0.5 or (absf(thick) <= 0.5 and on.x < 0.0) else Vector2(on.y, -on.x)
@@ -299,11 +313,12 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 	if n > 0:
 		var secs := maxf(when - s.born[n - 1], 0.001)
 		var quick := gone / secs
-		if s.fire:
-			if quick > 700.0 and k % 2 == 0 and h.fx != null and is_instance_valid(h.fx) and when <= clock + 0.001:
-				h.fx.kit.swept(s.r[n].lerp(t, randf_range(0.5, 1.05)), (t - s.t[n - 1]).normalized(), at_floor(s, t3, feet))
+		if s.of != "":
+			var P = h.fx.kit.pile(s.of) if h.fx != null and is_instance_valid(h.fx) else null
+			if quick > 700.0 and k % 2 == 0 and P != null and when <= clock + 0.001:
+				P.swept(s.r[n].lerp(t, randf_range(0.5, 1.05)), (t - s.t[n - 1]).normalized(), at_floor(s, t3, feet))
 				if k % 6 == 0:
-					h.fx.kit.lick(t, (t - s.t[n - 1]).normalized(), h.fx.kit.clock)
+					P.lick(t, (t - s.t[n - 1]).normalized(), P.clock)
 		elif quick > 1100.0 and k % 3 == 0:
 			_wind(s, n, (t - s.t[n - 1]).normalized(), when)
 		if t3.z < 14.0 and quick > 700.0 and h.fx != null and is_instance_valid(h.fx):
@@ -456,7 +471,7 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 			# (one turn given over to the whirlwind: the same blade goes on, it does not begin again)
 			_now = _stroke(clip, side, row_of(m), _reach(m))
 			_now.thrust = lunging
-			if not _now.fire:
+			if _now.of == "":
 				_now.life = WAKE_LIFE if lunging else LIFE
 			_now.last = maxi(i - 1, clip.from - 1) if clip.loop >= 0 or lunging else clip.from - 1
 			strokes.append(_now)
@@ -473,8 +488,8 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 			# (the point goes on with him between two pictures)
 			_put(_now, clip.place(i), _feet(), clock)
 			_now.feet = _feet()
-		if lunging and _now.fire and h.fx != null and is_instance_valid(h.fx) and list == 39:
-			h.fx.kit.trail(h.world)
+		if lunging and _now.of != "" and h.fx != null and is_instance_valid(h.fx) and list == 39:
+			h.fx.kit.pile(_now.of).trail(h.world)
 		if i != _now.last:
 			var ks := []
 			if turned:
@@ -566,23 +581,29 @@ func _draw_all() -> void:
 				strokes.remove_at(i)
 	winds = winds.filter(func(w): return clock - w["born"] < w["life"])
 	RenderingServer.canvas_item_clear(_back.get_canvas_item())
-	for q in [_front, _fire_back, _fire_front]:
-		RenderingServer.canvas_item_clear(q.get_canvas_item())
+	RenderingServer.canvas_item_clear(_front.get_canvas_item())
+	for two in _made.values():
+		for q in two:
+			RenderingServer.canvas_item_clear(q.get_canvas_item())
 	if strokes.is_empty() and winds.is_empty():
 		return
 	var m := [Mesh7.new(), Mesh7.new()]
-	var hot := [Mesh7.new(), Mesh7.new()]
+	var made := {}
 	for s in strokes:
-		_lay(s, hot if s.fire else m)
+		if s.of != "" and not made.has(s.of):
+			made[s.of] = [Mesh7.new(), Mesh7.new()]
+		_lay(s, made[s.of] if s.of != "" else m)
 	for w: Dictionary in winds:
 		_lay_wind(w, m[1])
-	# (a blade of fire stays his: its own edge, cyan, over the sheet)
-	if _now != null and _now.fire and not _now.over and not _now.t.is_empty():
+	# (a blade of whatever stays his: its own edge, cyan, over the sheet)
+	if _now != null and _now.of != "" and not _now.over and not _now.t.is_empty():
 		var e := _now.t.size() - 1
 		_edge(_now, e, m[1 if _now.nt[e] >= 0.0 else 0])
 	for q in 2:
 		m[q].draw_on([_back, _front][q])
-		hot[q].draw_on([_fire_back, _fire_front][q])
+	for name in made:
+		for q in 2:
+			made[name][q].draw_on(_made_of(name)[q])
 
 
 ## The corners of one layer.
@@ -598,7 +619,7 @@ class Mesh7:
 
 
 func _lay(s: Stroke, m: Array) -> void:
-	var row := (s.row + 0.5) / 16.0
+	var row := (s.row + 0.5) / ROWS
 	var first := 0
 	var n := s.born.size()
 	while first < n and clock - s.born[first] > s.life:
@@ -629,18 +650,19 @@ func _lay(s: Stroke, m: Array) -> void:
 			var line := tip - s.r[i]
 			var root := s.r[i]
 			var top := 1.03
-			if s.fire:
+			if s.of != "":
+				var W: Dictionary = s.T["sheet"]
 				# (it goes on a little the way the blade went, rises, and its outer edge falls behind: it rolls over)
 				var a2 := age * age
 				var on := (s.t[mini(i + 1, n - 1)] - s.t[maxi(i - 1, 0)]).normalized()
 				# (and each piece curls its own way)
 				var curl := sin(s.u[i] * TAU * 4.0 + 0.8) * a2
-				root += on * 9.0 * a2 + Vector2(0.0, -17.0 * a2) - on * curl * 10.0
-				line = line.rotated(curl * 0.34) + on * -15.0 * a2 + Vector2(0.0, -10.0 * a2)
-				if lay == 0 and age > 0.4 and age < 0.95 and randf() < 0.035 and h.fx != null and is_instance_valid(h.fx):
-					h.fx.kit.ember(root + line * randf_range(0.6, 1.1), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(30.0, 120.0))
-				top = 1.42
-				inner = 0.1 + 0.4 * clampf(age, 0.0, 1.0)
+				root += on * W["on"] * a2 + Vector2(0.0, -W["rise"] * a2) - on * curl * W["curl"]
+				line = line.rotated(curl * W["turn"]) + on * -W["back"] * a2 + Vector2(0.0, -W["lift"] * a2)
+				if lay == 0 and age > 0.4 and age < 0.95 and randf() < W["sheds"][0] and h.fx != null and is_instance_valid(h.fx):
+					h.fx.kit.pile(s.of).ember(root + line * randf_range(0.6, 1.1), Vector2.from_angle(randf_range(W["sheds"][3], W["sheds"][4])), randf_range(W["sheds"][1], W["sheds"][2]))
+				top = W["top"]
+				inner = W["inner"][0] + W["inner"][1] * clampf(age, 0.0, 1.0)
 			elif s.ring:
 				var open := clampf((clock - s.born[i]) / RING, 0.0, 1.0)
 				# (an arc's two ends run out thin)
@@ -701,7 +723,7 @@ func _edge(s: Stroke, e: int, q: Mesh7) -> void:
 		var side := along.orthogonal().normalized() * (3.0 if lay == 0 else 1.3)
 		q.pts.append_array([s.t[e] + side, s.t[e] - side, s.r[e] + side, s.r[e] - side])
 		q.uvs.append_array([Vector2(0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1)])
-		var a := Color((3.5 if lay == 0 else 0.5) / 8.0, 0.5 / 16.0, 1.0, 0.0)
+		var a := Color((3.5 if lay == 0 else 0.5) / 8.0, 0.5 / ROWS, 1.0, 0.0)
 		q.cols.append_array([a, a, a, a])
 		var b := base + lay * 4
 		q.ids.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
@@ -717,7 +739,7 @@ func _lay_wind(w: Dictionary, q: Mesh7) -> void:
 	var at: Vector2 = w["at"] + way * t
 	var long: float = float(w["long"]) * (1.0 - k * k)
 	var side := dir.orthogonal() * float(w["broad"]) * (1.0 - 0.6 * k)
-	var row: float = (w["row"] + 0.5) / 16.0
+	var row: float = (w["row"] + 0.5) / ROWS
 	var base := q.pts.size()
 	q.pts.append_array([at + dir * long * 0.35 + side, at + dir * long * 0.35 - side, at - dir * long * 0.65 + side, at - dir * long * 0.65 - side])
 	q.uvs.append_array([Vector2(0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1)])

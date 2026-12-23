@@ -53,6 +53,11 @@ func run(main, hero, to: String) -> void:
 
 ## An empty piece of floor, nothing of the screen's own on it.
 func _place_him(zoom: float, keep := 0) -> void:
+	# (--same=1: the same floor, the same men, the same dice, each run: so that stills of before and after can be held against each other dot for dot)
+	var dice := func() -> void: seed(5)
+	if M._arg("same") == "1":
+		seed(5)
+		M.get_tree().process_frame.connect(dice)
 	M.go_to("floor6" if M._arg("floor") == "" else M._arg("floor"), "start")
 	await M._wait(4.0)
 	# (hooded men with daggers first, then whoever else of the plain ones is there)
@@ -62,6 +67,9 @@ func _place_him(zoom: float, keep := 0) -> void:
 			var plain: bool = str(o.kind) == "dagger" if first == 0 else (first == 2 or not (str(o.kind).contains("knight") or str(o.kind).contains("guard") or str(o.kind).contains("shield") or str(o.kind).contains("captain") or str(o.kind).contains("golem") or float(o.r) > 0.42))
 			if pack.size() < keep and is_instance_valid(o) and not pack.has(o) and plain and not o.boss and not o.dead and not o.elite and not o.champion and o.words.is_empty():
 				pack.append(o)
+	if M.get_tree().process_frame.is_connected(dice):
+		M.get_tree().process_frame.disconnect(dice)
+		seed(5)
 	print("PACK ", pack.map(func(o): return o.kind))
 	empty()
 	var finder = preload("res://scripts/check_ranger_run.gd").new()
@@ -255,7 +263,7 @@ func _fire(cases: PackedStringArray) -> void:
 	h.fx.holds = false
 	h.fx.timing = true
 	var blows := {}
-	for on in [false, true]:
+	for on in ([false, true] if M._arg("both") != "0" else [true]):
 		Swipe.ON = on
 		Kit.ON = on
 		for c in cases:
@@ -278,6 +286,8 @@ func _fire(cases: PackedStringArray) -> void:
 				h.world = spot - way * 1.4
 				h._place()
 				h.auto_lunge = h.world + way * 2.8
+			if M._arg("same") == "1":
+				seed(9)
 			var was := false
 			var hits := []
 			var worst := 0
@@ -285,6 +295,8 @@ func _fire(cases: PackedStringArray) -> void:
 			var some := 0
 			var most := 0
 			for k in {"cuts": 92, "whirl": 44, "lunge": 44, "erupt": 64, "crowd": 40}[c]:
+				if M._arg("same") == "1":
+					seed(900 + k)
 				h.auto_attack = (c == "cuts" and k < 64) or (c == "erupt" and k < 4)
 				h.auto_whirl = (c == "whirl" or c == "crowd") and k < 3
 				await RenderingServer.frame_post_draw

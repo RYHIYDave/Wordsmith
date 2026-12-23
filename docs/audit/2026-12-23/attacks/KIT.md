@@ -17,18 +17,21 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
 |---|---|
 | `tools/fire_paint.py` | paints `fire.png` + `fire.json` and `sail.png` (one second). Copy it for the next word |
 | `tools/attack_sheets.ts` | paints `swipe.png`, the plain blade's burn map |
-| `godot/scripts/swipe_true.gd` | the sheet; `TONES` and `NAMES`: the rows of colours (16 at most, 14 used) |
-| `godot/scripts/attack_kit.gd` | the parts, the ways to lay them, and what fire makes of them |
+| `godot/scripts/swipe_true.gd` | the sheet; `TONES` and `NAMES`: the rows of colours (64 at most) |
+| `godot/scripts/attack_materials.gd` | THE TABLE: one row to a material, all that is its own (its head says what each entry is) |
+| `godot/scripts/attack_pile.gd` | the parts and the ways to lay them, the same for every material |
+| `godot/scripts/attack_kit.gd` | which material a blow is of, and a pile for each that is seen |
+| `godot/scripts/bench_attacks.gd`, `tools/bench_sheet.py` | the bench: sheet and kit alone, pale floor and dark, the same dots every run (15 seconds) |
 | `godot/scripts/sheet.gdshader` | one shader for all: corner colour r age or tone, g row, b which kind (0 sheet, 0.2 picture, 0.4 flat piece, 1 splinter), a inner edge |
 | `godot/scripts/fire_lit.gdshader` | a fire's light on one side of a figure |
 | `godot/scripts/fire_floor.gdshader` | its light on the floor: in the dark in three steps, on pale stone a fifth as strong, two steps, by whole slabs |
 | `godot/scripts/fire_shadow.gdshader` | the shadow of whoever it lights, away from it, on pale stone only |
 
-## 3. The ways to lay a part (`fx.kit`)
+## 3. The ways to lay a part (`fx.kit.pile(<kind of damage or material>)`)
 
 | way | what it does | fire uses it for |
 |---|---|---|
-| the sheet (`Stroke.fire`) | along the blade's path; it hangs `SAIL` seconds, rises, rolls over | the sail of flame |
+| the sheet (`Stroke.of`) | along the blade's path; it hangs `hang` seconds and moves as `sheet` says: fire's rises and rolls over | the sail of flame |
 | `once(name, at, size, shear, wait)` | a picture played once, its top leaning by `shear` | the burst, the column |
 | `stand(at, size, dur, wait)` | a loop that stands on the floor, up at once and sinking at its end | the Whirl's ring, behind the lunge |
 | `body(m)` | on whoever is in the state, told each frame: two flames, one where more than six burn | what burns |
@@ -46,11 +49,11 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
    straight splinters that stay and break; lightning forks and is gone in two pictures; venom hangs in threads and drips; blood is thrown and falls; stone heaves and lies;
    steel is thin and bright; smoke rolls, soft-edged, lighter at its top.
 2. Give it rows in `TONES`/`NAMES`: one for its sheet, one for its pictures. The blade's own cyan edge is laid over by itself (`_edge`).
-3. **What is still fire's alone and must be opened first**: `attack_kit.gd` holds one atlas and one `material()`, `Stroke.fire` is yes or no, `row_blaze` is the only row of
-   pictures, and `his()` asks for fire. Make each of them a word's own entry (atlas, burn map, rows, how long it hangs) before the second word is begun, so that ten helpers
-   do not each do it their own way.
-4. In `fx.gd` take the word's old squares, rings and flashes out where the kit draws (search for `Kit.ON`).
-5. Look: `check_swipe_true.gd --film=fire --cases=cuts,whirl,lunge,erupt,crowd`, then `tools/fire_stills.py`.
+3. Give it a row in `TABLE` (`attack_materials.gd`) and, if it is a kind of damage, a line in `OF`. That is all: the sheet, the parts, the light on the floor and on the figures,
+   the shadow, what is left on the floor and what is seen on whoever it holds all come from the row. In `fx.gd` the word's old squares, rings and flashes go by themselves where
+   `Kit.draws(<kind of damage>)` is asked.
+4. Look at it on the bench first (`bench_attacks.gd --of=<kind>`), then in the game: `check_swipe_true.gd --film=fire --cases=cuts,whirl,lunge,erupt,crowd`.
+5. Whatever is changed in the parts all share: fire on the bench before and after must be the same to the dot (`--step=1`, 346 pictures).
 
 ## 5. The rules it keeps
 
