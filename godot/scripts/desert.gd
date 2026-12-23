@@ -28,6 +28,8 @@ const GRAINS := 900
 ## (a step along the shadows on the screen: the light goes along (0.965, -0.262), 25 degrees over the sand: art/dunes.ts SUN)
 const LIGHT := Vector2(0.965, -0.262)
 const AWAKE_MOST := 50
+## (one he walks right into may wake past that, never past this)
+const AWAKE_CEILING := 62
 const GIVE_UP := 22.0
 const WAKE := {"open": 13.0, "over": 14.0, "under": 3.6}
 const SOFT_PACE := 0.42
@@ -652,8 +654,9 @@ func _wait_and_wake(dt: float) -> void:
 			continue
 		var how: String = P["how"]
 		if how == "under":
-			if d < float(WAKE["under"]):
+			if d < float(WAKE["under"]) and awake + P["all"].size() <= AWAKE_CEILING:
 				_erupt(P)
+				awake += P["all"].size()
 			continue
 		var near := 99.0
 		for m in P["all"]:
@@ -664,7 +667,7 @@ func _wait_and_wake(dt: float) -> void:
 		# (more than a phone should move at once: those furthest from him rest first; none far enough, these wait)
 		if awake + P["all"].size() > AWAKE_MOST:
 			awake -= _rest_far(h, awake + P["all"].size() - AWAKE_MOST)
-			if awake + P["all"].size() > AWAKE_MOST and near > 4.0:
+			if awake + P["all"].size() > (AWAKE_MOST if near > 4.0 else AWAKE_CEILING):
 				continue
 		P["out"] = true
 		awake += P["all"].size()

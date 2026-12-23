@@ -238,6 +238,8 @@ func _go(film: bool) -> void:
 	var s := 1.0
 	var t := 0.0
 	var worst := 0
+	var drawn_most := 0
+	var held_most := 0.0
 	var falls := 0
 	var pots := 0
 	var shown := 0.0
@@ -250,7 +252,7 @@ func _go(film: bool) -> void:
 		M.loot.msgs.clear()
 		M._hud.floor_card_for("dunes")
 		await M._wait(1.5)
-	while t < (75.0 if film else 900.0):
+	while t < (100.0 if film else 900.0):
 		await M.get_tree().process_frame
 		if M._inv != null and M._inv.visible:
 			M._inv.toggle()
@@ -266,12 +268,17 @@ func _go(film: bool) -> void:
 		var best := (2.6 if film else 9.0)
 		var awake := 0
 		var seen := 0
+		var drawn := 0
+		var him: Vector2 = D.on_screen(h.world)
 		for m in M._monsters.list:
 			if not is_instance_valid(m) or m.dead:
 				continue
 			var d: float = m.world.distance_to(h.world)
 			if m.visible and d < 19.0:
 				seen += 1
+				var o: Vector2 = (D.on_screen(m.world) - him).abs()
+				if o.x < 650.0 and o.y < 330.0:
+					drawn += 1
 			if m.held_in or m.state == "sleep":
 				continue
 			if not m.boss:
@@ -280,6 +287,8 @@ func _go(film: bool) -> void:
 				best = d
 				target = m
 		worst = maxi(worst, awake)
+		drawn_most = maxi(drawn_most, drawn)
+		held_most = maxf(held_most, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
 		if seen > 0:
 			shown += dt
 		else:
@@ -298,7 +307,7 @@ func _go(film: bool) -> void:
 			go = Vector2.ZERO if close else target.world - h.world
 			if close:
 				h._turn((target.world - h.world).normalized())
-		elif film and close and fmod(t, 4.0) < 1.5:
+		elif film and close and fmod(t, 4.0) < 1.0:
 			go = Vector2.ZERO
 			h._turn((target.world - h.world).normalized())
 		# (round what stands before him: a letter)
@@ -329,7 +338,7 @@ func _go(film: bool) -> void:
 	for m in L:
 		if not is_instance_valid(m) or m.dead:
 			dead += 1
-	print("DUNES walked to the bowl in %d s (%s); %d of %d fallen; %d awake at once at most; a monster in sight %d%% of the time; flasks %d, lowest life %d%%" % [int(t), ", ".join(marks), dead, all, worst, int(100.0 * shown / maxf(0.1, shown + no_one)), pots, int(lowest * 100)])
+	print("DUNES walked to the bowl in %d s (%s); %d of %d fallen; %d awake at once at most, %d living on his screen at most; %d MB of pictures held at most; a monster in sight %d%% of the time; flasks %d, lowest life %d%%" % [int(t), ", ".join(marks), dead, all, worst, drawn_most, int(held_most), int(100.0 * shown / maxf(0.1, shown + no_one)), pots, int(lowest * 100)])
 	if film:
 		await M._wait(2.5)
 

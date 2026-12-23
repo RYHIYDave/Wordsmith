@@ -36,9 +36,10 @@ static func info() -> Dictionary:
 	return _info
 
 
-## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only.
+## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only (each laying:
+## dunes, dunes_n1, ...).
 static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
-	if not ON or not path.contains("/dunes/") or not STANDS_IN.has(m["kind"]):
+	if not ON or not (path.contains("/dunes/") or path.contains("/dunes_n")) or not STANDS_IN.has(m["kind"]):
 		return m
 	return as_one(m, STANDS_IN[m["kind"]], defs)
 
