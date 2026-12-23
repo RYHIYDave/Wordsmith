@@ -174,7 +174,8 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean } = {}): QaDrawn {
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number } = {}): QaDrawn {
+  // (`cells`, `bright`: the great train of her drawn fight, tools/gqueen_fight_drawn.ts: larger pieces, more of them blazing, its hem broken)
   const { w: W, h: H, ax, ay } = QA_CANVAS;
   const st = qaStage(view);
   const { s, x, cloth } = fr;
@@ -197,7 +198,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   // --- THE MIRRORS: cells of broken pieces, by how far down her and how far across (dots) ---
   const cell = (down: number, over: number, k: number, u: number, seed: number): readonly [number, number] => {
     // (which piece this is: the nearest of a scatter of middles, no two pieces of one shape)
-    const S = 5.0, r0 = Math.floor(down / S), c0 = Math.floor(over / S);
+    const S = o.cells ?? 5.0, r0 = Math.floor(down / S), c0 = Math.floor(over / S);
     let d1 = 1e9, d2 = 1e9, id = 0, mx = 0;
     for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
       const q = hash(r, c, seed), w = hash(c, r, seed + 40), dy = down - (r + 0.12 + 0.76 * q) * S, dx = over - (c + 0.12 + 0.76 * w) * S, d = Math.hypot(dx, dy * 0.9);
@@ -207,7 +208,8 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     if (d2 - d1 < 0.85) return [gown, 0];
     const off = Math.abs(u - x.flash);
     if (off < 0.05 + 0.09 * id) return [mirror, off < 0.05 && mx < 0 ? 6 : 5];
-    if (id > 0.87) return [mirror, mx < 0 ? 6 : 5];
+    if (id > (o.bright ?? 0.87)) return [mirror, mx < 0 ? 6 : 5];
+    if (o.cells && id > 0.42) return [mirror, id > 0.6 && mx < 0 ? 4 : 3];
     return [mirror, id < 0.4 ? 0 : mx < -1 ? 2 : 1];
   };
   const mirror = b.stuff({ ramp: MIRROR });
@@ -278,10 +280,10 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
       R.push({ m: p, l: norm(add(mul(l0, 0.9), mul(l1, dot(l0, l1) < 0 ? -1 : 1)), l0), w: cloth.wide[i], n: [0, 0, 1] });
     });
     for (let i = 1; i < R.length; i++) dn.push((L += len(sub(R[i].m, R[i - 1].m))));
-    const COLS = 6;
+    const COLS = o.cells ? 10 : 6;
     const sheet = R.map((r, i) => Array.from({ length: COLS + 1 }, (_, j): V3 => {
       const k = 1 - (j / COLS) * 2, wrap = i < R.length - cloth.train.length ? (1 - k * k) : 0.35 + 0.65 * (j & 1);
-      const end = i === R.length - 1 ? (j & 1 ? 4 : 0.5) * (0.7 + 0.6 * hash(j, 4, 4)) : 0;
+      const end = i === R.length - 1 ? (j & 1 ? 4 : 0.5) * (0.7 + 0.6 * hash(j, 4, 4)) * (o.cells ? 4.2 : 1) : 0;
       const back = i ? norm(sub(r.m, R[i - 1].m)) : r.n;
       const p = at3(at3(r.m, r.l, k * r.w, r.n, (wrap - 0.6) * (i < R.length - cloth.train.length ? 3.2 : 2.2)), back, end);
       return [p[0], p[1], Math.max(0.5, p[2])];
@@ -291,7 +293,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
       if (Math.abs(v - 0.5) * 2 * w > w - 1.2) return [silver, 4] as const;
       return cell(far, over + 100, 0, far / L, 5);
     } });
-    b.loft('mantle', m, sheet, { open: true, back: lining });
+    b.loft('mantle', m, sheet, { open: true, back: o.cells ? m : lining });
   }
 
   // --- HER ARMS: tight sleeves of the gown, open from the elbow into long hanging points; a band of silver at the shoulder ---------------------------
