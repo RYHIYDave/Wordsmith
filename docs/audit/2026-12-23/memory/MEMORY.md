@@ -130,9 +130,13 @@ Cost: a material a figure can split what is now drawn together, and each dot tak
 6. **The effects of kinds on the floor** are all taken in as it begins: 298 MB on floor 9.
 7. On disk only: 212 pictures lie twice (mostly in looks).
 
+**Mended since (commit 9be2e687, "THE LEAK"):** 1, 2 and 3. The cause of 3: sheets asked for and let go of before they came were never taken, and Godot's loader
+holds what is asked for and not taken. The same habit found and mended: the Unfinished's sheet of pieces (23 MB) and the Warped Wordsmith's (22 MB), each in a static
+var. Left as it is: the King's three forms, all held to the end of his fight (592 MB), gone with his floor.
+
 ## The plan for step 2
 
-1. The two leaks (e1, e2) in commits of their own: small, no change to look at.
+1. (done) The two leaks (e1, e2), in a commit of their own.
 2. `ink.gd`, the packing tool, the switch `PICTURE_LISTS` (`--picturelists=1`), the Chained One's figures and the Warrior with one look.
 3. Dot for dot: every sheet offline, then whole frames of the running game, the same seed, on and off: struck, chilled, burning, cut in two, reflected,
    behind raised ground, warped in, on the cards, on the gear screen.
