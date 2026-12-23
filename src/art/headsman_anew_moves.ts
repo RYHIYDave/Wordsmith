@@ -234,6 +234,10 @@ function lightsOf(g: Built, st: Stage, lamp: number): HaLight[] {
   return g.eyes.filter((e) => st.near(e) > st.near(g.b.glows[0].a) - 30).map((e) => { const [X, Y] = st.at(e); return { x: Math.round(X * 50) / 100, y: Math.round(Y * 50) / 100, r: 2.2 + 1.2 * Math.max(0, lamp - 1), color: '#ff4f8a', a: Math.min(0.5, 0.26 * lamp) }; });
 }
 
+// (how the scene poses a stand's bones, for his fight's painter: art/headsman_anew_fight.ts)
+export { bonesOf } from './headsman2_scene';
+export type { Stand } from './headsman2_scene';
+
 // --- HIS ENTRANCE (art/headsman2_scene.ts): the same scene, poses and times; he is painted anew in it, his stone and his sparks are the scene's own ----------
 const E = HEADSMAN_ENTRANCE, EM = E.more as Readonly<Record<string, MobMove>>;
 export const SCENE_MOVES: Readonly<Record<string, { mv: MobMove; n: number }>> = Object.fromEntries((['whet', 'light', 'turn'] as const).map((l) => { const k = EM[l].motion.keys; return [l, { mv: EM[l], n: Math.round(k[k.length - 1].at * 30) + 1 }]; }));

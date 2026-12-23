@@ -246,6 +246,12 @@ func _play_as(who: String) -> void:
 		_seen = a
 		_seen_t = 0.0
 	_seen_t += dt
+	# (a film: he knows the great gallows, and leads him before it)
+	if M._arg("what") == "film" and boss.life < boss.max_life * 0.54 and boss.life > boss.max_life * 0.12 and not H.fallen and H.fx.has_gallows and not H.dark and (H.act == null or a in ["stroke", "dashL", "dashR"]) and H._ready_for("neck", 0.0) and not H._by_gallows(boss.world):
+		var there := Vector2(rm.position.x + 1.2, H.fx.gallows_y)
+		if p.distance_to(there) > 0.5:
+			_go(M._monsters.flow_dir(p, M._monsters.flow_to(H._floor_near(boss, there))))
+			return
 	if who == "good" and _seen_t > 0.25 and _good(H, a, p, to):
 		return
 	# (a head near: strike it, toward him if it may be)
@@ -449,6 +455,9 @@ func _edge() -> void:
 	await _until(func(): return false, 1.5, "good")
 
 
+var _most := 0
+var _last_a := ""
+var _told := []
 func _whole() -> void:
 	var t := 0.0
 	var most := float(M._arg("secs")) if M._arg("secs") != "" else 80.0
@@ -458,8 +467,19 @@ func _whole() -> void:
 		_play_as("good")
 		await _frame()
 		t += M.get_process_delta_time()
+		# (how much of his pictures is held, a byte a dot; what he began, and when)
+		var now := 0
+		for q in boss.art.sheets:
+			if q != null:
+				now += q.get_width() * q.get_height()
+		_most = maxi(_most, now)
+		var a: String = boss.h2.act["id"] if boss.h2.act != null else "-"
+		if a != _last_a:
+			_last_a = a
+			_told.append("%.1f %s" % [t, a])
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	print("HFIGHT FILM %.1f s, %s; his life %d%%; flasks %d; of his pictures held at the most %.1f MB; %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), 3 - M.loot.potions, _most / 1e6, ", ".join(_told)])
 	for i in 105:
 		await _frame()
 

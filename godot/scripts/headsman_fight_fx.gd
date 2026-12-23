@@ -414,7 +414,7 @@ func _draw() -> void:
 
 ## `p` kept on the yard's floor: no mark of his lies over a wall.
 func _in(p: Vector2) -> Vector2:
-	return p.clamp(room.position + Vector2(0.15, 0.15), room.end - Vector2(0.35, 0.35))
+	return p.clamp(room.position + Vector2(0.15, 0.15), room.end - Vector2(0.85, 0.85))
 
 
 func _draw_line_at(c: CanvasItem, z: float, o: Vector2) -> void:

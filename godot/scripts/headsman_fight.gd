@@ -1,6 +1,6 @@
 ## THE HEADSMAN'S FIGHT, NEW (floor 2's boss), behind HEADSMAN_FIGHT, off; `--headsmanfight=1` turns it on for a run, and it needs him painted anew
 ## (headsman_anew.gd HEADSMAN_ANEW). Off, nothing here is ever made and he fights as headsman.gd has him. Drawn first and passed by the owner:
-## docs/audit/2026-12-23/headsman-fight/. His pictures: src/art/headsman_fight.ts (tools/headsman_fight_bake.ts); what lies, flies and
+## docs/audit/2026-12-23/headsman-fight/. His pictures: src/art/headsman_anew_fight.ts (tools/headsman_fight_bake.ts); what lies, flies and
 ## shines about him: headsman_fight_fx.gd.
 ## THE EDGE IS EVERYTHING: a thin white line on a headsman's axe, eight pieces of it (`shine`). WHITE he is quick, reaches far and lights the yard.
 ##   Stone breaks it (a stroke or a leap that ends in the floor, at the soonest BREAK_EVERY after the last time): DARK, he reaches half as far, is
@@ -34,7 +34,7 @@ const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.42, "slam": 0.66, 
 const HONE := {"full": 5.0, "most": 8.0, "back": 0.6}
 const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.5, "every": 17.0, "chase": 5.0, "claw": 0.24, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
 const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.6, "far": 10.0, "every": 15.0}
-const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 4.4, "half": 4.0}
+const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 5.0, "half": 4.0}
 const BIT := 1.5
 const BREAK_EVERY := 20.0
 ## (no great move again within this; and at least so many strokes between two great ones, so that the stroke is half of all he does)
@@ -850,7 +850,7 @@ func _on_home(m, dt: float, t: float, _at: Callable, _hero) -> void:
 
 # --- AT THE HEIGHT OF YOUR NECK ----------------------------------------------------------------------------------------------------------------------------------------
 
-func _on_neck(m, _dt: float, t: float, at: Callable, hero) -> void:
+func _on_neck(m, dt: float, t: float, at: Callable, hero) -> void:
 	if t < NECK["lock"]:
 		_look(m, hero.world - m.world)
 	fx.thread(clampf(t / float(NECK["from"]), 0.0, 1.0) if t < NECK["to"] else 0.0)
@@ -874,6 +874,11 @@ func _on_neck(m, _dt: float, t: float, at: Callable, hero) -> void:
 			fallen = true
 			fx.fell_gallows()
 			act["gallows"] = true
+	# (his own swing carries him round, in under it)
+	if act.has("gallows") and m.world.x > room.position.x + 3.8:
+		var p := Vector2(maxf(room.position.x + 3.8, m.world.x - 2.6 * dt), m.world.y)
+		if _walkable(m, p):
+			m.world = p
 	if act.has("gallows") and t >= 1.08 + 0.52:
 		used["gallows"] = 1
 		fx.gallows_down()

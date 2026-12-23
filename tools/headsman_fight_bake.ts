@@ -1,4 +1,4 @@
-// THE HEADSMAN'S FIGHT, BAKED FOR GODOT (src/art/headsman_fight.ts), as he was painted anew (tools/headsman_anew_bake.ts):
+// THE HEADSMAN'S FIGHT, BAKED FOR GODOT (src/art/headsman_anew_fight.ts), as he was painted anew (tools/headsman_anew_bake.ts):
 //   npx tsx tools/headsman_fight_bake.ts [lists=a,b]     (a part: painted again, the rest from the last bake's cache in node_modules/.cache/hf)
 // Makes godot/assets/monsters/headsman_fight.json and its sheets, ONE BYTE A DOT, his colours in headsman_fight_ink.png (256 by 1; places 1 to 8 are the
 // eight pieces of his edge, from the beard up: headsman_fight.gd paints them white or dead); where his edge and his left hand are in each
@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import path from 'node:path';
 import { Px } from '../src/engine/px';
 import { Solid7 } from '../src/art/anew_solid';
-import { EDGE, EDGE_COLOURS, HF_CANVAS, HF_LISTS, HF_MOVES, axeAlone, axeSpun, basket, paintHfAt, paintThing, skull } from '../src/art/headsman_fight';
+import { EDGE, EDGE_COLOURS, HF_CANVAS, HF_LISTS, HF_MOVES, axeAlone, axeSpun, basket, paintHfAt, paintThing, skull } from '../src/art/headsman_anew_fight';
 import { norm } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
