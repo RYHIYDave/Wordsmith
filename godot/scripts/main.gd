@@ -1560,6 +1560,12 @@ func _ready() -> void:
 	# (THE QUEEN OF THE HIGH CITY'S ENTRANCE, off till his yes: `--gqueenintro=1`: boss_cines/gqueen.gd)
 	if _arg("gqueenintro") != "":
 		load("res://scripts/boss_cines/gqueen.gd").GQUEEN_INTRO = _arg("gqueenintro") == "1"
+	# (THE HOLLOW STAG'S ENTRANCE, off till the owner has seen it: `--stagintro=1`: boss_cines/stag.gd ON)
+	if _arg("stagintro") != "":
+		load("res://scripts/boss_cines/stag.gd").ON = _arg("stagintro") == "1"
+	# (and his rear painted anew, off: `--stagrear=1`: boss_cines/stag.gd REAR)
+	if _arg("stagrear") != "":
+		load("res://scripts/boss_cines/stag.gd").REAR = _arg("stagrear") == "1"
 	# (THE KING'S ENTRANCE, off till his yes: `--gkingintro=1`: boss_cines/gking.gd)
 	if _arg("gkingintro") != "":
 		load("res://scripts/boss_cines/gking.gd").GKING_INTRO = _arg("gkingintro") == "1"

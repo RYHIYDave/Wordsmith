@@ -440,6 +440,8 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		else:
 			print("BOSSINTRO %s: hemmed in where he was set down; set down at the next spot back from his ground, %s" % [tag, w["from"]])
 			await _secs(0.5)
+		if OS.get_environment("WS_BOSSINTRO_DBG") == "1":
+			print("BOSSINTRO DBG way %d of %d from %s to %s; the hero at %s, met %s" % [i, ways.size(), w["from"], w["to"], h.world, M._doors._met])
 		w["said_before"] = boss._said_frame
 		walked = await _walk(w["to"], 12.0, func() -> bool: return _begun(w))
 		if walked or not _stuck:
@@ -762,6 +764,16 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	if on:
 		print("BOSSINTRO BARS %d %d (the frames its entrance began on and its framing was gone)" % [Cine.frame_on, Cine.frame_off])
 	print("BOSSINTRO %s: %s now %.2f tiles from the hero" % [tag, boss.title, boss.world.distance_to(h.world)])
+	# (THE HERO SAFE BETWEEN ONE PASS AND THE NEXT: left standing by him, a hard-hitting roll of his words could fell the hero, whom the game then
+	# stands up again at the floor's start, in the middle of the next pass's walk in: "the hero 70 tiles from him". One who has fallen is waited for)
+	h.unhurt = true
+	var up := 0.0
+	while not h.alive and up < 12.0:
+		await M.get_tree().process_frame
+		up += M.get_process_delta_time()
+	if up > 0.0:
+		print("BOSSINTRO %s: the hero had fallen to him; up again after %.1f s" % [tag, up])
+		await _secs(1.0)
 
 
 ## CUT SHORT `at` seconds in, the hero fallen: the scene's own things (its `<kind>_scene`, kept on him) gone within three frames, his fight's own
