@@ -119,7 +119,17 @@ func pieces() -> Array:
 					"THE WARD-STONE" if piece else "THE MUSTER ROLL", t["at"], q6.PULL, _bring_thing.bind(t), float(t["age"]) >= 0.0))
 		# (floor 9: a piece still carried by a foe alive on the floor: the Mist Wolf, the Troll Chieftain, a lair's guardian)
 		if main._monsters != null and int(main.map.depth) == 9:
-			for m in main._monsters.list:
+			# (in the order they have among the floor's monsters, as before)
+			var by := {}
+			for m in q6.bearers:
+				if is_instance_valid(m):
+					var k: int = main._monsters.list.find(m)
+					if k >= 0:
+						by[k] = m
+			var ks := by.keys()
+			ks.sort()
+			for k in ks:
+				var m = by[k]
 				if is_instance_valid(m) and not m.dead and m.has_meta("piece") and q6.wants_piece(int(m.get_meta("piece"))):
 					var who := "a foe"
 					for b in q6.Q["pieces"]:
@@ -398,7 +408,9 @@ func _process(_dt: float) -> void:
 		for p in pieces():
 			if p["carrier"] == "":
 				_entry_ids[p["id"]] = true
-	for p in pieces():
+	# (asked for once: nothing here changes them till those that come to him, below)
+	var ps := pieces()
+	for p in ps:
 		if p["carrier"] == "" and not _seen.has(p["id"]):
 			var at0: Vector2 = p["at"]
 			var near0: Vector2 = at0 + (h.world - at0).normalized() * minf(0.8, at0.distance_to(h.world))
@@ -409,7 +421,8 @@ func _process(_dt: float) -> void:
 		for p in pieces():
 			if p["carrier"] == "":
 				_come(p)
-	for p in pieces():
+		ps = pieces()
+	for p in ps:
 		if p["carrier"] != "" or not p["lying"] or p["own_banner"] or _told.has(p["id"]) or _queue.has(p["id"]):
 			continue
 		var at: Vector2 = p["at"]
