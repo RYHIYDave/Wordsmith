@@ -10,7 +10,7 @@ import { GB_CANVAS, GB_CLIPS, gbChest, gbJaws, grub } from './desert_grub';
 import type { GbPose } from './desert_grub';
 import { DD_CANVAS, DD_CLIPS, ddFront, ddHeart, dustDevil } from './desert_devil';
 import type { DdPose } from './desert_devil';
-import { AH_CLIPS, RD_CANVAS, RD_CLIPS, ahChest, ahFeet, ahNock, ahSkull, archer, raider, rdChest, rdFeet, rdPoint, rdSkull } from './desert_raider';
+import { AH_CLIPS, RD_CANVAS, RD_CLIPS, RD_MORE, ahChest, ahFeet, ahNock, ahSkull, archer, raider, rdChest, rdFeet, rdPoint, rdSkull } from './desert_raider';
 import type { AhPose, RdPose } from './desert_raider';
 import { GS_CANVAS, GS_CLIPS, gsChest, gsFeet, gsHead, gsJoints, gsSkull, sandGiant } from './desert_giant';
 import type { GsPose } from './desert_giant';
@@ -23,6 +23,8 @@ export interface Kind<P> {
   /** The four ways it is painted: down right, up right, down left, up left. */
   yaws: readonly [number, number, number, number];
   clips: Record<Move, Clip<P>>;
+  /** Moves only it has. */
+  more?: Record<string, Clip<P>>;
   paint: (yaw: number, pose: P) => Px;
   /** What it strikes with, and the middle of its chest. */
   weapon: (pose: P) => V3;
@@ -39,16 +41,17 @@ export const DESERT: Record<string, Kind<never>> = {
   jackal: kind<JkPose>({ C: JK_CANVAS, yaws: [52, 114, -52, 246], clips: JK_CLIPS, paint: (y, p) => jackal(y, p).px, weapon: jkJaws, chest: jkChest, tall: () => 34, feet: (p) => ({ at: jkLegs(p).map((l) => l.to), down: 1.1 }) }),
   grub: kind<GbPose>({ C: GB_CANVAS, yaws: SIDES, clips: GB_CLIPS, paint: (y, p) => grub(y, p).px, weapon: gbJaws, chest: gbChest, tall: () => 28 }),
   devil: kind<DdPose>({ C: DD_CANVAS, yaws: SIDES, clips: DD_CLIPS, paint: (y, p) => dustDevil(y, p).px, weapon: ddFront, chest: ddHeart, tall: (p) => p.high }),
-  raider: kind<RdPose>({ C: RD_CANVAS, yaws: SIDES, clips: RD_CLIPS, paint: (y, p) => raider(y, p).px, weapon: rdPoint, chest: rdChest, tall: rdSkull, feet: (p) => ({ at: rdFeet(p), down: 2.6 }) }),
+  raider: kind<RdPose>({ C: RD_CANVAS, yaws: SIDES, clips: RD_CLIPS, more: RD_MORE, paint: (y, p) => raider(y, p).px, weapon: rdPoint, chest: rdChest, tall: rdSkull, feet: (p) => ({ at: rdFeet(p), down: 2.6 }) }),
   // (from behind, a few degrees round, so that the bow's bend shows past him)
   archer: kind<AhPose>({ C: RD_CANVAS, yaws: [45, 106, -45, 254], clips: AH_CLIPS, paint: (y, p) => archer(y, p).px, weapon: ahNock, chest: ahChest, tall: ahSkull, feet: (p) => ({ at: ahFeet(p), down: 2.6 }) }),
   giant: kind<GsPose>({ C: GS_CANVAS, yaws: SIDES, clips: GS_CLIPS, paint: (y, p) => sandGiant(y, p).px, weapon: gsHead, chest: gsChest, tall: gsSkull, feet: (p) => ({ at: gsFeet(p), down: 9 }) }),
 };
 
 /** ONE FRAME OF ONE OF THEM as it is seen: its body, and the path of its blow behind it. */
-export function desertFrame(name: string, move: Move, f: number, side: number, bare = false): Px {
+export function desertFrame(name: string, move: string, f: number, side: number, bare = false): Px {
   const K = DESERT[name] as unknown as Kind<unknown>;
-  const c = K.clips[move];
+  const c = K.clips[move as Move] ?? K.more?.[move];
+  if (!c) throw new Error(`${name} has no ${move}`);
   const px = K.paint(K.yaws[side], c.pose(f));
   if (bare || move !== 'attack') return px;
   const yaw = K.yaws[side];

@@ -1555,6 +1555,9 @@ func _ready() -> void:
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
+	# (THE DESERT, off till the yes: `--desert=1` turns it on for a run; here, its first floor's own monsters: dunefolk/folk.gd)
+	if _arg("desert") != "":
+		preload("res://scripts/dunefolk/folk.gd").ON = _arg("desert") == "1"
 	# (THE PHONE'S WORDS, phone_words.gd PHONE_WORDS, off till his yes: `--phonewords=1` turns them on for a run)
 	if _arg("phonewords") != "":
 		preload("res://scripts/phone_words.gd").PHONE_WORDS = _arg("phonewords") == "1"
@@ -5767,6 +5770,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE OPEN DUNES' SIX, their rules, pictures and film: check_dunefolk.gd, with --desert=1)
+	if _arg("only") == "dunefolk":
+		await load("res://scripts/check_dunefolk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)

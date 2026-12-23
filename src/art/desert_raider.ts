@@ -516,6 +516,36 @@ const RDIE: Clip<RdPose> = {
     [17, { chest: [14, -6, 0] }], [25, { fall: [86, -12], hip: [0, 0, -4], hips: [0, 0, 0], chest: [2, 4, 0], head: [-6, 0, 50], footR: [-1, -7, 2.6], footL: [1, 6, 2.6], toeR: 50, toeL: 50, handR: [9, -24, 52], handL: [6, 15, 24], sword: norm([0.1, -0.55, 0.83]), edge: norm([0, 0.83, 0.55]), wind: [-0.3, 0.2, 0.4] }, easeIn], [27, { fall: [80, -12] }], [30, { fall: [87, -12] }], [44, { dead: 1, wind: [-0.5, 0, 0] }],
   ])),
 };
+/** HE COMES IN, 14 frames a round: low, quick, on the balls of his feet, the sword trailed out behind him. */
+export const RD_RUN_PACE = 3.3 * 39.19 / 30;
+const RRUN: Clip<RdPose> = {
+  frames: 14, loop: true,
+  carry: (f) => [f * RD_RUN_PACE, 0],
+  pose: (f) => {
+    const p = f / 14;
+    const [r, ru, rd] = stride(p, 0.34, RD_RUN_PACE * 14, 9, 4);
+    const [l, lu, ld] = stride(p + 0.5, 0.34, RD_RUN_PACE * 14, 9, 4);
+    const s = Math.sin((p - 0.1) * TAU);
+    return {
+      ...RD_STAND, hip: [0, 0, -6.5 - Math.cos((p - 0.15) * TAU * 2) * 1.4], hips: [14, 0, s * 10], chest: [22, 0, -s * 16 - 8], head: [-26, 0, s * 6 + 6],
+      footR: [r - 1, -4, 2.6 + ru], footL: [l - 1, 4, 2.6 + lu], toeR: rd ? 0 : 42, toeL: ld ? 0 : 42, outR: -6, outL: 6,
+      handR: [-9 - s * 3, -20, 29 + s * 2], handL: [15 + s * 7, 9, 38], sword: norm([-0.78, -0.56, -0.14]), edge: norm([0.1, 0.1, -0.98]), wind: [-1.15, 0, 0.3], flap: p * 2,
+    };
+  },
+};
+/** AND STEPS BACK, 14 frames: one spring off both feet, back out of reach, his sword kept between you. */
+const RBACK: Clip<RdPose> = {
+  frames: 14,
+  carry: (f) => [-52 * smooth((f - 3) / 7), 0],
+  pose: (() => {
+    // (from where his cut has left him, stretched out over his front foot: gathered, and off both feet at once)
+    const Z = CUT.pose(34);
+    const b = keyed<RdPose>(Z, [[0, {}], [3, { hip: [3, 0, -12], hips: [12, 0, -18], chest: [20, 0, -10] }], [6, { hip: [-3, 0, 5], hips: [2, 0, -18], chest: [4, 0, -10], handR: [16, -15, 36], sword: norm([0.86, -0.3, 0.1]), edge: norm([0.2, 0, -0.98]), handL: [8, 16, 44], wind: [0.9, 0, 0.35] }], [10, { hip: [-2, 0, -9], hips: [12, 0, -18], chest: [18, 0, -10] }], [14, { ...RD_STAND }]]);
+    // (in the air both feet go with him: they leave the sand together and come down together)
+    return (f) => { const up = f > 3 && f < 10 ? Math.sin(((f - 3) / 7) * Math.PI) * 9 : 0; const k = smooth((f - 3) / 7); return { ...b(f), footR: add(lerp3(Z.footR, RD_STAND.footR, k), [0, 0, up]), footL: add(lerp3(Z.footL, RD_STAND.footL, k), [0, 0, up]), toeR: up * 3, toeL: up * 3, flap: f / 16 }; };
+  })(),
+};
+export const RD_MORE = { run: RRUN, back: RBACK };
 export const RD_CLIPS = { stand: RSTAND, walk: CIRCLE, attack: CUT, hurt: RHURT, die: RDIE };
 
 const ASTAND: Clip<AhPose> = {

@@ -11,7 +11,7 @@ import type { Drawn } from '../dev/sculpt';
 import { D, Fig, SAND, TAU, clamp01, dot3, easeIn, easeOut, hash, keyed, lerp, linear, shadeOf, smooth } from './desert_kit';
 import type { Canvas, Clip } from './desert_kit';
 
-export const GB_CANVAS: Canvas = { w: 240, h: 210, ax: 110, ay: 150 };
+export const GB_CANVAS: Canvas = { w: 340, h: 300, ax: 160, ay: 210 };
 const FAT: Ramp = ['#66507a', '#a48eb0', '#d9cbd0', '#f6eee0', '#ffffff'];
 const SHELL: Ramp = ['#08060e', '#140e1c', '#261a2c', '#4a3444', '#a88a94'];
 
