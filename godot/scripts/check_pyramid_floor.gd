@@ -249,7 +249,7 @@ func _rules() -> void:
 	h.life = h.max_life
 	var one = null
 	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.dead and m.kind == "skeleton" and m.world.distance_to(h.world) > 24.0:
+		if is_instance_valid(m) and not m.dead and m.kind in ["skeleton", "tomb_mummy"] and m.world.distance_to(h.world) > 24.0:
 			one = m
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead and m != one and m.world.distance_to(h.world) < 22.0:
@@ -320,7 +320,7 @@ func _rules() -> void:
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 24.0:
 				m.damage(99999.0)
-		var K: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "pharaoh_glass"])
+		var K: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab", "pharaoh_glass"])
 		var q = K[-1]
 		q.held_in = false
 		q.set_meta("row_hidden", false)
@@ -406,9 +406,9 @@ func _rules_pit() -> void:
 	var q: Dictionary = P.land["pits"][0]
 	var edge := Vector2(q["x"] - 0.9, q["y"] + q["h"] / 2.0)
 	await _at(edge - Vector2(2.4, 0), 0.4)
-	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and m.kind != "qgolem")
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab"])
 	var a = L[-1]
-	var g = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "qgolem")[0]
+	var g = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind in ["qgolem", "tomb_guardian"])[0]
 	for m in [a, g]:
 		m.held_in = false
 		m.set_meta("row_hidden", false)

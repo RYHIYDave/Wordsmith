@@ -167,6 +167,10 @@ const BOSS_AI := {
 	"salt_cultist": preload("res://scripts/saltfolk/cultist.gd"),
 	# (THE DESERT'S FOURTH FLOOR, behind its switch, off: the Pharaoh, laid down in his room by pharaoh.gd)
 	"pharaoh": preload("res://scripts/pharaoh_boss.gd"), "pharaoh_glass": preload("res://scripts/pharaoh_glass.gd"),
+	# (the pyramid's five: tombfolk/)
+	"tomb_mummy": preload("res://scripts/tombfolk/mummy.gd"), "tomb_scarab": preload("res://scripts/tombfolk/scarab.gd"),
+	"tomb_cobra": preload("res://scripts/tombfolk/cobra.gd"), "tomb_priest": preload("res://scripts/tombfolk/priest.gd"),
+	"tomb_guardian": preload("res://scripts/tombfolk/guardian.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -229,6 +233,7 @@ const VOICE := {
 	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
 	"town_imp": "devil", "town_lizard": "bug", "town_guard": "watch", "town_camel": "troll", "town_rider": "watch",
 	"salt_worm": "leech", "salt_crab": "bug", "salt_cultist": "cult",
+	"tomb_mummy": "hushed", "tomb_scarab": "bug", "tomb_cobra": "bug", "tomb_priest": "spirit", "tomb_guardian": "stone",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",

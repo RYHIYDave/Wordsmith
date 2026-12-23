@@ -8,6 +8,7 @@ shader_type canvas_item;
 uniform sampler2D pal : filter_nearest;
 uniform vec4 tint = vec4(0.0);
 uniform float sunk = 0.0;
+uniform float burns = 0.0;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 sand[4];
 uniform int n = 0;
@@ -32,6 +33,8 @@ void fragment() {
 	vec3 c = ink.rgb;
 	// (a sheet of one byte a dot, the salt flat's, has its clearness in its list of colours; the others' are all whole there)
 	float a = t.a * ink.a;
+	// (in the pyramid's beam: white and gold by its own light and dark)
+	if (burns > 0.0) c = mix(vec3(0.98, 0.62, 0.16), vec3(1.0, 0.99, 0.90), smoothstep(0.05, 0.42, dot(c, vec3(0.4, 0.45, 0.15)) + 0.06 * sin(TIME * 40.0 + UV.y * 300.0)));
 	if (sunk > 0.0) {
 		vec2 p = floor(UV / TEXTURE_PIXEL_SIZE) - part.xy;
 		float up = 1.0 - p.y / part.w;
@@ -94,5 +97,6 @@ static func in_colour(img: Image, M: ShaderMaterial) -> Image:
 		for x in img.get_width():
 			var q := img.get_pixel(x, y)
 			if q.a > 0.0:
-				out.set_pixel(x, y, Color(pal.get_pixel(q.r8, 0), q.a))
+				var c := pal.get_pixel(q.r8, 0)
+				out.set_pixel(x, y, Color(c, q.a * c.a))
 	return out

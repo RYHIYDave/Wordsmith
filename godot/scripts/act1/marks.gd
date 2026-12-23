@@ -82,7 +82,9 @@ const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "
 	# (the slot canyon's: canyonfolk/canyon_marks.gd)
 	"canyon": preload("res://scripts/canyonfolk/canyon_marks.gd"),
 	# (the oasis town's: townfolk/town_marks.gd)
-	"town": preload("res://scripts/townfolk/town_marks.gd")}
+	"town": preload("res://scripts/townfolk/town_marks.gd"),
+	# (the pyramid's: tombfolk/tomb_marks.gd)
+	"tomb": preload("res://scripts/tombfolk/tomb_marks.gd")}
 
 
 static func _own(p: Dictionary):

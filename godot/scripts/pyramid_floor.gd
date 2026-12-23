@@ -831,7 +831,7 @@ func _glint(k: int) -> void:
 ## It dies where it left the floor, so what it drops lies beside the pit. Never a boss, nor the great guardian: too heavy.
 var _falling: Array = []
 func over_edge(m, step: Vector2) -> bool:
-	if land["pits"].is_empty() or m.dead or m.boss or m.kind == "qgolem" or step.length() < 0.001:
+	if land["pits"].is_empty() or m.dead or m.boss or m.kind in GREAT or step.length() < 0.001:
 		return false
 	var p: Vector2 = m.world + step + step.normalized() * (minf(m.r, 0.42) + 0.05)
 	if map.tile(floori(p.x), floori(p.y)) != 3:
@@ -846,7 +846,9 @@ func over_edge(m, step: Vector2) -> bool:
 	var pic: Sprite2D = null
 	if m._sprite != null and m._sprite.texture != null:
 		pic = m._sprite.duplicate(0)
-		pic.material = null
+		# (the pyramid's own, whose pictures are numbers, keep the ink that gives them their colours: dunefolk/ink.gd)
+		if pic.material == null or not pic.material.has_meta("figure"):
+			pic.material = null
 		stands.add_child(pic)
 		pic.global_position = m._sprite.global_position
 	# (well in, whatever threw it)
@@ -898,6 +900,9 @@ func _plunge(dt: float) -> void:
 
 
 const TICK := 0.2
+const GREAT := ["qgolem", "tomb_guardian"]
+## ITS OWN MONSTERS (tombfolk/in_pyramid.gd), where they are on.
+var _tomb = null
 ## WHAT STANDS IN IT BURNS, white and gold: monsters only, a tenth of its life each fifth of a second; the great ones a hundredth.
 func _burn(dt: float) -> void:
 	_burn_in -= dt
@@ -921,7 +926,7 @@ func _burn(dt: float) -> void:
 				_say("the first burned as they waited")
 			if fmod(_t, 0.6) < 0.25:
 				main.sfx.play("seal_burn", -12.0)
-		m.damage(maxf(1.0, m.max_life * (0.012 if m.boss or m.kind == "qgolem" else 0.1)), "fire", false, false, [], false, true)
+		m.damage(maxf(1.0, m.max_life * (0.012 if m.boss or m.kind in GREAT else 0.1)), "fire", false, false, [], false, true)
 		burst(m.world, 2, 40.0, "#fff0b0", 34.0)
 	for m in _burning:
 		if is_instance_valid(m) and not now.has(m) and m._sprite != null and m._sprite.material == _burn_mat:
@@ -1033,7 +1038,7 @@ func _watch_hall() -> void:
 		return
 	for id in _packs:
 		var P: Dictionary = _packs[id]
-		if str(P["name"]).begins_with("hall3") or P["name"] == "guardian":
+		if str(P["name"]).begins_with("hall3") or (P["name"] == "guardian" and (_tomb == null or _tomb.row.is_empty() or _tomb.row["q"]["name"] == "hall3")):
 			for m in P["all"]:
 				if is_instance_valid(m) and not m.dead:
 					return
@@ -1078,7 +1083,7 @@ func _in_way(p: Vector2) -> bool:
 
 
 func _harm(m, share: float) -> void:
-	m.damage(maxf(1.0, roundf(m.max_life * (share * 0.12 if m.boss or m.kind == "qgolem" else share))))
+	m.damage(maxf(1.0, roundf(m.max_life * (share * 0.12 if m.boss or m.kind in GREAT else share))))
 	_say("traps on them")
 
 
@@ -1252,10 +1257,17 @@ func begin() -> void:
 		m.held_in = true
 		if _packs[id]["how"] in ["under", "wall", "rank"]:
 			m.set_meta("row_hidden", true)
+	if load("res://scripts/dunefolk/folk.gd").ON and monsters.list.any(func(m): return is_instance_valid(m) and str(m.kind).begins_with("tomb_")):
+		_tomb = load("res://scripts/tombfolk/in_pyramid.gd").new(self)
 	_stream(true)
 	_light()
 	if king != null:
 		king.begun_in(monsters)
+
+
+func _exit_tree() -> void:
+	if _tomb != null:
+		_tomb.gone()
 
 
 func _wait_and_wake(dt: float) -> void:
@@ -1301,11 +1313,15 @@ func _wait_and_wake(dt: float) -> void:
 					P["met"] = true
 				# (or when he is leaned on, or nobody else of the hall is left to stand before him)
 				go = P.has("met") and (near > 8.0 or near < 2.2 or h.y < float(land["front"]["y"]) + 1.0 or _alone(P))
+				if _tomb != null:
+					go = _tomb.passed(P, near, h)
 		if not go or (awake + P["all"].size() > AWAKE_MOST and near > 3.5 and P["how"] != "guard"):
 			continue
 		P["out"] = true
 		awake += P["all"].size()
 		_say("pack " + str(P["how"]))
+		if _tomb != null and _tomb.gets_up(P):
+			continue
 		if P["how"] in ["under", "wall", "rank"]:
 			_begin_coming(P)
 			continue
@@ -1341,6 +1357,8 @@ func _alone(P: Dictionary) -> bool:
 
 ## A pack gives him up: held again where its own stand, in plain sight.
 func _rest(P: Dictionary) -> void:
+	if _tomb != null and _tomb.rests(P):
+		return
 	P["out"] = false
 	P["how"] = "stand"
 	var c := Vector2.ZERO
@@ -1352,6 +1370,9 @@ func _rest(P: Dictionary) -> void:
 
 
 func _begin_coming(P: Dictionary) -> void:
+	if _tomb != null:
+		_tomb.begin_coming(P)
+		return
 	P["coming"] = 0.0
 	var h: Vector2 = hero.world
 	var L: Array = P["all"].filter(func(m): return is_instance_valid(m))
@@ -1372,6 +1393,10 @@ func _begin_coming(P: Dictionary) -> void:
 
 const STEP := 0.72
 func _come(P: Dictionary, dt: float) -> void:
+	if _tomb != null:
+		if not _tomb.come(P, dt):
+			P.erase("coming")
+		return
 	P["coming"] = float(P["coming"]) + dt
 	var done := true
 	for q in P["line"]:
@@ -1475,5 +1500,7 @@ func _process(dt: float) -> void:
 	_cut(dt)
 	_shoot(dt)
 	_wait_and_wake(dt)
+	if _tomb != null:
+		_tomb.step(dt)
 	_watch_hall()
 	_fall(dt)
