@@ -98,7 +98,7 @@ for (const side of (process.argv[2] ? [process.argv[2]] : ['r', 'l']) as M.Side[
   };
   const run = (n: number, f: (i: number) => number): number[] => Array.from({ length: n }, (_, i) => f(i));
   // (the last of all is his fight's stand's own first picture)
-  const stood = (): number => { const p = stagPainted('stand', 0, side === 'r' ? 'side' : 'sideL'); return all.add(picOf(p.px, STAG_CANVAS.ax, STAG_CANVAS.ay, p.lights)); };
+  const stood = (): number => { const p = stagPainted('stand', 0, side === 'r' ? 'sideR' : 'sideL'); return all.add(picOf(p.px, STAG_CANVAS.ax, STAG_CANVAS.ay, p.lights)); };
   const last = Math.round((T.end - T.out) * 30);
   const lists: [string, number, number[]][] = [
     ['idle', 10, [him(0, false)]],

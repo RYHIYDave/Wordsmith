@@ -58,7 +58,7 @@ const ENTRANCE := {
 		{"t": T.HIT, "do": "kick", "n": 8.0},
 		{"t": T.HIT, "do": "hold", "secs": 0.1},
 		{"t": T.HIT, "do": "own", "fn": "struck"},
-		{"t": T.LOW - 0.1, "do": "name", "secs": 3.2},
+		{"t": T.DOWN - 0.2, "do": "name", "secs": 3.2},
 		{"t": T.LOW, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.4, "secs": 0.36},
 		{"t": T.END, "do": "own", "fn": "his_own"},
 	],
@@ -68,7 +68,7 @@ const LINE := "HRRAAAWWNN!"
 ## WHERE HE WAITS in each laying, and the side of the screen the hero comes from: at the rim of the clearing by the way down, nothing between
 ## him and the eye there or where he comes to stand (looked at in the game, each: docs/audit/2026-12-23/stag). A laying not here: his opening as it is today.
 const AT := {
-	"floor9": [Vector2(17.5, 94.7), "r"],
+	"floor9": [Vector2(18.8, 94.6), "r"],
 	"floor9_n1": [Vector2(18.6, 91.2), "r"],
 	"floor9_n2": [Vector2(110.9, 16.6), "l"],
 	"floor9_n3": [Vector2(102.2, 23.0), "l"],
