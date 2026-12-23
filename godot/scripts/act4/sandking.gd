@@ -24,6 +24,7 @@ static var SANDKING_ON := false
 
 const FX := preload("res://scripts/act4/sandking_fx.gd")
 const MK := preload("res://scripts/act4/sandking_marks.gd")
+const Eye := preload("res://scripts/act4/sandking_eye.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (his own lengths to a tile)
 const U := 39.191835884530846
@@ -124,6 +125,11 @@ static func lay(main, at: Vector2, face := Vector2(1, 0)):
 	m.setup(d, DEF, _art)
 	ms.stands.add_child(m)
 	ms.list.append(m)
+	var eye := Eye.new()
+	eye.name = "SandkingEye"
+	eye.m = m
+	eye.hero = main.hero
+	ms.add_child(eye)
 	return m
 
 
