@@ -192,7 +192,7 @@ function data(): void {
   const monsters: Mon[] = men.map((m, i) => {
     const [x, y] = toTile(m.X, m.Y);
     const fig = m.officer ? 'snow_o' : `snow_${'abcd'[Math.floor(hash(i, 1, 21) * 4)]}`;
-    const life = m.officer ? 300 : 96, dmg = m.officer ? 52 : 36, turn = (hash(i, 2, 21) - 0.5) * 0.5;
+    const life = m.officer ? 310 : 104, dmg = m.officer ? 42 : 29, turn = (hash(i, 2, 21) - 0.5) * 0.5;
     const fx = (charge[0] * Math.cos(turn) - charge[1] * Math.sin(turn)) / l, fy = (charge[0] * Math.sin(turn) + charge[1] * Math.cos(turn)) / l;
     return { ...model, id: i + 1, kind: m.officer ? 'snow_officer' : 'snow_spear', figure: fig, name: m.officer ? 'Frozen Officer' : 'Frozen Spearman', x, y, r: 0.3, fx, fy, packId: m.pack, life, maxLife: life, dmgMin: dmg * 0.8, dmgMax: dmg * 1.2, speed: m.officer ? 3.0 : 3.5, xp: m.officer ? 60 : 20, seed: hash(i, 3, 21), animT: 0, state: 'sleep' };
   });
