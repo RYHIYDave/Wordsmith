@@ -370,7 +370,7 @@ func _draw_wall_of_fire() -> void:
 	var c := _wall_of_fire
 	for deep in 3:
 		var col: Color = [Color("#8e2430"), Color("#e0561e"), Color("#ffb648")][deep]
-		var tall: float = [102.0, 77.0, 47.0][deep] * (1.0 - dead) * (1.0 - 0.3 * dead)
+		var tall: float = [90.0, 68.0, 42.0][deep] * (1.0 - dead) * (1.0 - 0.3 * dead)
 		for i in 33:
 			var u := (i - 16) / 16.0 * 1.42
 			var n := _rand(i * 5 + deep * 71, beat) * 0.45 + _rand(i / 3 + deep * 13, beat / 2) * 0.55
