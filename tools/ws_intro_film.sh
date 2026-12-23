@@ -5,7 +5,7 @@ set -e
 OUT=$(realpath -m "$1"); shift
 cd "$(dirname "$0")/../godot"
 RUN=$(mktemp -d); mkdir -p "$RUN/p" "$RUN/s"
-go() { local d=$1; shift; timeout 110 xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 "$@" --phone=1266x585 --touch=1 --only=wsintro --wsintro=1 --wsrun=film --shots="$d" > "$d/log" 2>&1 || true; }
+go() { local d=$1; shift; timeout 110 xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 "$@" --phone=1266x585 --touch=1 --only=wsintro --wsintro=1 --herobaroff=1 --wsrun=film --shots="$d" > "$d/log" 2>&1 || true; }
 go "$RUN/p" -- --wsframes=1 "$@" &
 go "$RUN/s" --write-movie "$RUN/f.avi" -- "$@" &
 wait

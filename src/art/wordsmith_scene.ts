@@ -35,6 +35,7 @@ function mixed(a: Any, b: Any, k: number): Any {
   }
   return k < 1 ? a : b;
 }
+const D = Math.PI / 180;
 export const mix = (a: Work, b: Work, k: number): Work => mixed(a, b, k) as Work;
 const smooth = (v: number): number => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
 /** A key: when, the pose, and how it is come to: `s` eased both ways, `in` faster and faster (a blow), `out` fast and dying away. */
@@ -64,12 +65,12 @@ function tap(k: number, breath = 0.4): Work {
     boar,
     eyes: [0, 0],
     up: [0, 0.5 + 1.5 * k],
-    him: { pitch: 12 - 7 * k, bend: 20 - 9 * k, twist: 10 - 16 * k, hunch: 22 - 4 * k, faceTurn: 0, faceUp: -26 + 4 * k, faceTilt: 0, re: -45, le: -40 },
+    him: { pitch: 12 - 7 * k, bend: 20 - 9 * k, twist: 10 - 16 * k, hunch: 22 - 4 * k, faceTurn: 0, faceUp: -26 + 4 * k, faceTilt: 0, re: -45, le: 14 },
     fist: add(a.at, [-10 - 6 * k, -13 - 4 * k, 9 + 22 * k]),
     haft: [9 - 6 * k, 10 - 6 * k, 1 + 14 * k],
     face: [0.4 * k, 0.3 * k, -1],
-    tongs: [12, 15, 71],
-    jaws: add(a.at, [-1, 2, 1.5]),
+    tongs: [13, 24, 62], reins: 15,
+    jaws: add(a.at, [-3, 9, 1.5]),
     open: 0,
   };
 }
@@ -194,33 +195,77 @@ export function brandAt(t: number): Work {
 }
 
 // =============================================================================================
-// THE STAMP: his staff in his hand again; ends as the fight's own stand
+// THE REAR AND THE STAMP: his staff in his hand again; ends as the fight's own stand
 
-export const STAMP = { hit: STOMP.hit - 0.3, settle: 0.42, long: 1.66 } as const;
-const stood = (): Work => ({ boar: { ...boarPoseAt('stand', 0), feet: [0, 1, 2, 3].map((i) => plantOf(i)) }, him: {}, armed: true, t: 0 });
-/** (its hooves where it stands, as places: so that they go down on to them) */
-const plantOf = (i: number): readonly [number, number, number, number] => { const s = boarSoles(BOAR_STAND_LIFT)[i]; return [s[0], s[1], 0, 0]; };
+/** When it is up; how long it stands there; when its forefeet are down; the whole of it. */
+export const STAMP = { round: 0.3, up: 0.62, hold: 1.03, hit: 1.13, long: 2.03 } as const;
 const BOAR_STAND_LIFT: BoarPose = { ...BOAR_STAND, lift: [0, 0, 0, 0] };
+type Foot = readonly [number, number, number, number];
+/** (its hooves where it stands, as places: so that they go down on to them) */
+const PLANTED: readonly Foot[] = boarSoles(BOAR_STAND_LIFT).map((s) => [s[0], s[1], 0, 0]);
+const RIDE = { lean: 0, brace: 0, still: true, cast: { raise: 0, hammer: 0, write: 0, stroke: 0, lead: 0 } };
+const stood = (): Work => ({ boar: { ...boarPoseAt('stand', 0), feet: PLANTED, ride: RIDE }, him: {}, armed: true, staff: 0, t: 0 });
+/** Gathered on its haunches as it comes round, its head down, before it goes up. */
+function gathered(): Work {
+  return { boar: { ...BOAR_STAND, z: -5, x: -3, pitch: 4, low: 24, flap: 0.6, pulse: 0.7, breath: 1, feet: PLANTED, ride: RIDE }, him: { bend: 14 }, armed: true, staff: -30, t: 0 };
+}
+/** REARED, `p` degrees: up on its hind legs, planted; both forelegs thrown open in the air, one high and one low; its head held in and down so that brow and
+ *  tusks stand out against the dark; he is thrown back in the saddle, holding on by his knees, the staff trailing behind him and the tongs flung high. `beat`: the
+ *  forelegs beating. */
+function reared(p: number, beat: number): Work {
+  // (it turns about the tops of its hind legs, its haunches let down a little)
+  const HA = 1.5;
+  const c = Math.cos(p * D), sn = Math.sin(p * D);
+  const [hx, hz] = [-14 * HA, (22.8 - 24) * HA];
+  const boar: BoarPose = {
+    ...BOAR_STAND, x: hx - (hx * c - hz * sn) - 2, z: hz - (hx * sn + hz * c) - 1, pitch: p, low: 12 + 5 * beat, look: 0, flap: -0.8, breath: 1, pulse: 1, ride: RIDE, feet: [null, null, null, null],
+  };
+  // (a point beside its chest, as it is reared: forward of its breast and up along it)
+  const local = (f: number, l: number, u: number): V3 => {
+    const x = f * HA, z = (u - 24) * HA;
+    return [x * c - z * sn + boar.x, l * HA, x * sn + z * c + 24 * HA + boar.z];
+  };
+  const foot = (f: number, l: number, u: number, fold: number): Foot => { const q = local(f, l, u); return [q[0], q[1], q[2] - 2.7, fold]; };
+  const seat = local(1, 0, 37.2);
+  const k = p / 50;
+  return {
+    boar: { ...boar, feet: [foot(27 + beat, 8, 4 + 4 * beat, 15), foot(14 - beat, -8, -3 - 3 * beat, 70), [PLANTED[2][0] + 7, PLANTED[2][1], 0, 0], [PLANTED[3][0] - 5, PLANTED[3][1], 0, 0]] },
+    him: { pitch: 4 - 24 * k, bend: -14 * k, twist: 12, hunch: 2, faceUp: 14, faceTurn: 0, re: -20, le: 20 },
+    armed: true, waved: true, staff: -62, t: 0,
+    fist: [seat[0] - 15, -15, seat[2] + 27],
+    tongs: [seat[0] - 9, 12, seat[2] + 42], jaws: [seat[0] + 2, 18, seat[2] + 63], open: 1,
+  };
+}
 /** Its forefeet just down: the whole weight of it thrown on to them, its haunches up behind, its head driven down; he is thrown forward on it, his staff struck down with it. */
 function crashed(): Work {
   const P = stompPoseAt(STOMP.hit);
   const feet = (P.feet ?? []).map((f, i) => (f && i < 2 ? ([f[0] + 7, f[1] * 1.35, 0, 0] as const) : f));
   return {
     boar: { ...P, x: P.x + 3, z: P.z - 1.5, pitch: -15, low: 6, feet, flap: 1, pulse: 1, ride: { lean: 30, brace: 0, still: true, cast: { raise: 1, hammer: 0.75, write: 0, stroke: 0, lead: 1 } } },
-    him: { faceUp: 6 }, armed: true, t: 0,
+    him: { faceUp: 6 }, armed: true, staff: 48, t: 0,
   };
 }
 export function stampAt(t: number): Work {
-  if (t < STAMP.hit - 0.034) {
-    const P = stompPoseAt(t + 0.3);
-    // (his staff flung up as it rears)
-    const up = smooth(t / 0.4);
-    return { boar: { ...P, ride: { ...P.ride!, cast: { raise: up, hammer: 0, write: 0, stroke: 0, lead: 0 } } }, him: {}, armed: true, t: 0 };
+  const beat = Math.sin((t - STAMP.up) * 17);
+  if (t < STAMP.up) {
+    const w = t < STAMP.round ? along([[0, stood()], [STAMP.round, gathered()]], t) : along([[STAMP.round, gathered()], [STAMP.up, reared(52, 0), 'out']], t);
+    // (the tongs come up with him as he goes up)
+    if (t <= STAMP.round) return w;
+    const u = (t - STAMP.round) / (STAMP.up - STAMP.round), r = reared(52, 0), z = 24 * (1 - u) ** 2;
+    const less = (v: V3): V3 => [v[0] + 8 * (1 - u), v[1], v[2] - z];
+    return { ...w, waved: true, open: 1, fist: less(r.fist!), tongs: less(r.tongs!), jaws: less(r.jaws!) };
   }
-  return along([[STAMP.hit, crashed()], [STAMP.hit + 0.16, crashed()], [STAMP.hit + STAMP.settle + 0.3, stood()]], t);
+  if (t < STAMP.hold) return reared(52 + 2.5 * Math.sin((t - STAMP.up) * 6), beat);
+  if (t < STAMP.hit - 0.001) {
+    const u = (t - STAMP.hold) / (STAMP.hit - STAMP.hold);
+    const w = mix({ ...reared(52 * (1 - u * u), 0.3), waved: false, fist: undefined, tongs: undefined, jaws: undefined, open: 0 }, crashed(), u * u);
+    return { ...w, armed: true, waved: false };
+  }
+  return along([[STAMP.hit, crashed()], [STAMP.hit + 0.2, crashed()], [STAMP.long - 0.14, stood()]], t);
 }
-/** Which side of them the eye is on: broadside as it comes down, and round to the fight's own side as it settles. */
-export const stampView = (t: number): number => -125 + 35 * smooth((t - STAMP.hit - 0.18) / 0.45);
+/** Which side of them the eye is on: it wheels from the side of the brand, past the eye, to its broad side, rears and comes down so; and settles round to the side
+ *  his fight's first picture has, his face to the hero. */
+export const stampView = (t: number): number => -90 + 135 * smooth(t / STAMP.round) - 45 * smooth((t - STAMP.hit - 0.22) / 0.45);
 
 // =============================================================================================
 // WHAT IS PAINTED
@@ -243,5 +288,5 @@ export const CLIPS: Record<string, Clip> = {
   reach: { at: [...span(0, REACH.out, 16), ...span(REACH.out, REACH.snap - 0.06, 7), ...span(REACH.snap - 0.06, REACH.snap + 0.18, 24), REACH.snap + 0.3], long: REACH.long, K: 1, reach: 30, near: true, lit: true, pose: reachAt, view: () => BACK, word: (w) => ({ at: add(w.jaws!, [-1, 2, 0]), across: X, up: UP }) },
   blow1: blow(0), blow2: blow(1), blow3: blow(2),
   brand: { at: [...span(0, BRAND.on, 20), ...span(BRAND.on, BRAND.eye2 + 0.05, 14), BRAND.long - 0.1], long: BRAND.long, K: 2, reach: 26, near: true, lit: true, pose: brandAt, view: () => -90, word: (w) => { const b = browOf(w.boar); return { at: w.jaws!, across: b.left, up: mul(b.down, -1) }; } },
-  stamp: { at: [...span(0, STAMP.hit - 0.07, 16), STAMP.hit - 0.066, STAMP.hit - 0.033, STAMP.hit, ...span(STAMP.hit + 0.16, STAMP.long - 0.5, 20), STAMP.long - 0.02], long: STAMP.long, K: 1, reach: 40, pose: stampAt, view: stampView, word: (w) => { const b = browOf(w.boar); return { at: b.at, across: b.left, up: mul(b.down, -1) }; } },
+  stamp: { at: [...span(0, STAMP.up, 24), ...span(STAMP.up, STAMP.hold, 12), STAMP.hold + 0.033, STAMP.hold + 0.067, STAMP.hit, ...span(STAMP.hit + 0.2, STAMP.long - 0.14, 16), STAMP.long - 0.14], long: STAMP.long, K: 1, reach: 40, pose: stampAt, view: stampView, word: (w) => { const b = browOf(w.boar); return { at: b.at, across: b.left, up: mul(b.down, -1) }; } },
 };

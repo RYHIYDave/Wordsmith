@@ -19,16 +19,18 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/ws_entrance/"
 
 ## (THE TIMES, seconds from the first picture; what is inside a clip is as src/art/wordsmith_scene.ts has it)
-const OUT := 1.1
-const TEAR := 1.62
-const SLIP := 2.45
-const SNAP := 3.8
-const B0 := 4.08
+const OUT := 1.0
+const TEAR := 1.46
+const SLIP := 2.24
+const SNAP := 3.47
+const B0 := 3.72
 const EACH := 1.1
 const HIT := 0.44
 const PRESS := B0 + 3.0 * EACH
-const REAR := PRESS + 0.93
-const DOWN := REAR + 0.767
+const REAR := PRESS + 0.86
+## (it wheels to its broad side, rears, stands there, and comes down)
+const UP := REAR + 0.62
+const DOWN := REAR + 1.13
 const LONG := 10.0
 ## (seconds after he has come down that it begins: his name for the place is up meanwhile, the hero standing in the light)
 const AFTER := 1.2
@@ -58,10 +60,11 @@ const ENTRANCE := {
 		{"t": PRESS + 0.24, "do": "own", "fn": "low", "name": "seal_burn", "db": 3.0, "pitch": 1.25},
 		{"t": PRESS + 0.24, "do": "kick", "n": 2.5},
 		{"t": PRESS + 0.62, "do": "own", "fn": "low", "name": "smoke_puff", "db": 4.0, "pitch": 0.55},
-		{"t": REAR + 0.1, "do": "own", "fn": "low", "name": "smoke_puff", "db": 5.0, "pitch": 0.45},
-		{"t": REAR + 0.2, "do": "own", "fn": "low", "name": "boss_roar", "db": -5.0, "pitch": 1.1},
+		{"t": REAR + 0.22, "do": "own", "fn": "low", "name": "smoke_puff", "db": 5.0, "pitch": 0.45},
+		{"t": REAR + 0.34, "do": "own", "fn": "low", "name": "boss_roar", "db": -5.0, "pitch": 1.1},
 		## (hud.gd NAME_AT: it comes up a second after it is asked for)
-		{"t": DOWN - 0.6, "do": "name", "secs": 2.3, "at": 0.53},
+		## (low, as every boss's)
+		{"t": DOWN - 0.6, "do": "name", "secs": 2.3, "at": 0.8},
 		{"t": DOWN, "do": "own", "fn": "low", "name": "slam", "db": 2.0, "pitch": 0.75},
 		{"t": DOWN + 0.01, "do": "own", "fn": "low", "name": "explode", "db": -5.0, "pitch": 0.8},
 		{"t": DOWN, "do": "kick", "n": 11.0},
@@ -118,6 +121,11 @@ static func cut_to(boss, hero) -> void:
 	hero.lean = Vector2(F["at"]) - hero.position - Vector2(0, -24)
 	hero._cam.offset = Vector2(0, -24) + hero.lean
 	hero._cam.zoom = Vector2.ONE * float(F["zoom"])
+	if boss.mgr.main._hud != null:
+		boss.mgr.main._hud.card_only = true
+		boss.mgr.main._hud.queue_redraw()
+	if boss.mgr.main._mini != null:
+		boss.mgr.main._mini.visible = false
 
 
 ## The first word set on the hero's Tap or Hold ("" for none).
@@ -212,6 +220,7 @@ void fragment() {
 	var _stones: Array = []
 	var _hero_z := 0
 	var _posed := false
+	var _lean := Vector2.ZERO
 	var _glow_list: Array = []
 
 	func _ready() -> void:
@@ -311,7 +320,12 @@ void fragment() {
 			_hero_z = hero.z_index
 			# (a cut: no easing in)
 			c._k = 1.0
+			_lean = hero.lean
 		_t = c.t
+		# (the hero's camera goes by the lean it had a frame ago: hero.gd; brought up to now)
+		if hero._cam != null:
+			hero._cam.offset += hero.lean - _lean
+			_lean = hero.lean
 		if _t >= LONG:
 			_give_back()
 			_clear()
@@ -430,8 +444,19 @@ void fragment() {
 
 	# --- the hero: his weapon's light, and the word torn off it ---
 
+	## Where each hero's weapon is, from the hero's feet, seen from behind as here: standing; and with the arm drawn out after the word.
+	const WEAPON := {
+		"warrior": [Vector2(18, -14), Vector2(-11, -60)],
+		"ranger": [Vector2(3, -49), Vector2(4, -68)],
+		"mage": [Vector2(8, -55), Vector2(18, -86)],
+		"warlock": [Vector2(-16, -54), Vector2(-14, -65)],
+		"tinkerer": [Vector2(-1, -41), Vector2(-2, -60)],
+		"brawler": [Vector2(-14, -40), Vector2(-9, -60)],
+	}
+
 	func _hand() -> Vector2:
-		return hero.position + Vector2(20, -30)
+		var w: Array = WEAPON.get(str(hero.get("cls")), WEAPON["warrior"])
+		return hero.position + (w[0] as Vector2).lerp(w[1], e(TEAR, TEAR + 0.3, _t) * (1.0 - e(SLIP, SLIP + 0.2, _t)))
 
 	func _weapon_light(_time: float, a: float) -> void:
 		_glow_list.append([_hand(), 26.0, CYAN, a * 0.6])
@@ -452,7 +477,7 @@ void fragment() {
 	## Where the word is, from when it stirs on the weapon to the tongs.
 	func _path(t: float) -> Vector2:
 		var hand := _hand()
-		var held: Vector2 = hero.position + Vector2(-14, -92)
+		var held: Vector2 = hero.position + Vector2(-14, -104)
 		if t < SLIP:
 			var u := (t - TEAR) / (SLIP - TEAR)
 			var pull := e(0.05, 0.6, u)
@@ -481,7 +506,7 @@ void fragment() {
 		# (its light on the stones under it, as low as it flies)
 		var under := p + Vector2(0, lerpf(74.0, 96.0, went))
 		var flick := 1.0 + 0.1 * sin(t * 31.0)
-		_light(CYAN, (0.35 + 1.7 * near) * flick, under, 150.0 + 30.0 * went, (lerpf(0.45, 0.85, e(SLIP, SLIP + 0.5, t)) if not shut else 0.85) * flick * e(TEAR, TEAR + 0.3, t), Vector2(52, 22))
+		_light(CYAN, (0.35 + 1.7 * near) * flick, under, 150.0 + 30.0 * went, (lerpf(0.4, 0.7, e(SLIP, SLIP + 0.5, t)) if not shut else 0.85) * flick * e(TEAR, TEAR + 0.3, t), Vector2(52, 22))
 		_pool_at(_pool, p + Vector2(0, -2), 74.0 * maxf(k, 0.5), CYAN, lerpf(0.26, 0.5, went) * e(TEAR, TEAR + 0.25, t))
 		var lean := 0.0
 		if t >= SLIP and not shut:
@@ -563,15 +588,17 @@ void fragment() {
 		var up := _way(4)
 		up = up.normalized() if up.length() > 0.2 else Vector2(0, -1)
 		up = (up + Vector2(0, -0.5)).normalized()
-		_put_word("brow", _pt(0) - up * 9.0, 0.9, Vector2(-up.y, up.x), up)
+		# (seen from the side it stands off the brow, narrow, as a crest does: tusks and snout clear of it)
+		var broad := clampf(_way(2).length() * 1.1, 0.5, 1.0)
+		_put_word("brow", _pt(0) - up * lerpf(1.0, 9.0, (broad - 0.5) * 2.0), 0.9, Vector2(-up.y, up.x) * broad, up)
 		_word.modulate = Color(1, 1, 1, 1.0 - bright)
 		_pool_at(_pool, _pt(0), 44.0, PINK, 0.42 * burn)
 		_glow_list.append([_pt(10), 13.0, PINK, 0.85 * burn])
 		if s >= 0.0:
-			var k := s / 0.85
+			var k := sqrt(s / 0.8)
 			if k < 1.0:
-				_fx(_dust, "dustFar", int(k * 7.0), feet, 0.8, Color(1, 1, 1, minf(1.0, (1.0 - k) * 3.0)))
-				_fx(_dust2, "dustNear", int(k * 7.0), feet + Vector2(0, 16), 0.55, Color(1, 1, 1, minf(1.0, (1.0 - k) * 3.0)))
+				_fx(_dust, "dustFar", int(k * 7.0), feet, 1.0, Color(1, 1, 1, minf(1.0, (1.0 - k) * 3.0)))
+				_fx(_dust2, "dustNear", int(k * 7.0), feet + Vector2(0, 14), 1.0, Color(1, 1, 1, minf(1.0, (1.0 - k) * 3.0)))
 			if s < 0.1:
 				_fx(_back, "burst2", int(s / 0.05), feet + Vector2(0, 6), 0.75)
 			_pool_at(_pool2, feet, 190.0, PINK.lerp(GOLD, 0.4), 0.55 * flash, 0.5)
@@ -584,7 +611,7 @@ void fragment() {
 			_glow_list.append([_hand(), 20.0, Color("#f2ffff"), 0.9 * a])
 		# (handed over: his fight's own picture comes up under this one, the same stand from the same side)
 		if t > LONG - 0.22:
-			m.face = Vector2(0, 1)
+			m.face = (hero.world - m.world).normalized()
 			m._sprite.visible = true
 			_body.modulate.a = 1.0 - e(LONG - 0.2, LONG - 0.03, t)
 
@@ -670,6 +697,18 @@ void fragment() {
 			var v := 0.85 + 0.5 * minf(1.0, up / 40.0)
 			_jump.draw_colored_polygon(top, Color(v * 1.08, v * 0.88, v), q["uv"], tex)
 
+	## His tongs, let go of as it comes down.
+	func _draw_tongs(t: float) -> void:
+		var s := t - (REAR + 1.06)
+		if s < 0.0 or s > 0.8:
+			return
+		var P: Array = D["clips"]["stamp"]["points"][19]
+		var p := at + Vector2(P[14], P[15]) + Vector2(-150.0 * s, -190.0 * s + 560.0 * s * s)
+		if p.y > at.y - 6.0:
+			return
+		var q: Array = D["fx"]["tongs"][int(s * 22.0) % 8]
+		_air.draw_texture_rect_region(sheets["fx"], Rect2((p + Vector2(q[4], q[5])).round(), Vector2(q[2], q[3])), Rect2(q[0], q[1], q[2], q[3]), Color(0.9, 0.8, 1.0))
+
 	func _draw_rock(s: float) -> void:
 		var feet := _pt(12)
 		var list: Array = D["fx"]["stone"]
@@ -747,6 +786,8 @@ void fragment() {
 			var w := t - PRESS - float(D["times"]["BRAND"]["on"])
 			if t < REAR:
 				_sparks(44, _pt(0), 130.0, w, FIRE, 71, Rect2(at + Vector2(-60, -190), Vector2(110, 90)))
+		if t >= REAR:
+			_draw_tongs(t)
 		if t >= DOWN:
 			var s := t - DOWN
 			_sparks(60, _pt(12), 240.0, s, FIRE, 33, Rect2(), 0.6)
@@ -832,20 +873,23 @@ void fragment() {
 
 	# --- the camera ---
 
-	func cam(_c, V: Vector2) -> Dictionary:
+	func cam(c, V: Vector2) -> Dictionary:
+		# (by the stage's clock now, not by the frame before: a cut's picture and its camera come in the same frame)
+		if c != null:
+			_t = c.t
 		# (a screen of another shape: as close as this one's 1266 by 585 has it)
 		var k := minf(V.x / 1266.0, V.y / 585.0)
-		var t := _t if _began else 0.0
+		var t := maxf(0.0, _t)
 		var him: Vector2 = hero.position
-		var both := Vector2(at.x, (at.y - 142.0 + him.y + 12.0) / 2.0)
-		var wide := 1.36
+		var both := Vector2(at.x, (at.y - 142.0 + him.y + 26.0) / 2.0)
+		var wide := 1.24
 		var p := at + Vector2(0, -92)
 		var z := 5.5 - 0.45 * e(0.0, OUT, t)
-		var b := e(OUT, OUT + 0.62, t)
+		var b := e(OUT, OUT + 0.44, t)
 		p = p.lerp(both, b)
 		z = exp(lerpf(log(z), log(wide), b))
 		# (in on the hero as it is torn from him; then along with it, all the way to the tongs)
-		b = e(TEAR - 0.1, TEAR + 0.4, t)
+		b = e(TEAR, TEAR + 0.45, t)
 		p = p.lerp(him + Vector2(-4, -58), b)
 		z = lerpf(z, 2.0, b)
 		if t > SLIP - 0.05:
@@ -869,10 +913,12 @@ void fragment() {
 			p = at + Vector2(-14, -92)
 			z = lerpf(1.86, 1.95, e(0.2, 0.9, t - PRESS))
 		if t >= REAR:
-			# (close as it goes up and comes down; then back along the wave to the hero, and there before it is)
+			# (close as it wheels, rears and comes down; then back along the wave to the hero, and there before it is: the two of them whole, over his name)
 			b = e(DOWN + 0.02, DOWN + 0.4, t)
-			p = (at + Vector2(-8, -78)).lerp(both, b)
-			z = exp(lerpf(log(2.9), log(wide), b))
+			var low := 1.08
+			var end := Vector2(at.x, (at.y - 118.0 + him.y + 8.0) / 2.0 + 50.0 / low)
+			p = (at + Vector2(lerpf(-8.0, 4.0, e(REAR, REAR + 0.3, t)), -73)).lerp(end, b)
+			z = exp(lerpf(log(2.8), log(low), b))
 		return {"at": p, "zoom": z * k}
 
 	# --- over ---

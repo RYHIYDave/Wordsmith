@@ -1,6 +1,6 @@
 ## THE WARPED WORDSMITH'S ENTRANCE, CHECKED (boss_cines/wsboss.gd, final_arena.gd). He is not come to through a door, so check_boss_intro.gd does not walk him.
-##   --only=wsintro --wsintro=1 --shots=<dir> --phone=1266x585 --touch=1 [--wsword=power|none] [--cls=ranger] [--wsrun=look|cut|film]
-## `look`: only a picture every so often (--wsat=1.2,3.4: at those moments); `cut`: the hero falls in the middle of it; `film`: the scene alone, 1.5 s of the fight.
+##   --only=wsintro --wsintro=1 --shots=<dir> --phone=1266x585 --touch=1 [--wsword=power|none] [--cls=ranger] [--wsrun=look|cut|film|fight]
+## `fight`: the first half minute after it. `look`: only a picture every so often (--wsat=1.2,3.4: at those moments); `cut`: the hero falls in the middle of it; `film`: the scene alone, 1.5 s of the fight.
 extends RefCounted
 
 const W := preload("res://scripts/boss_cines/wsboss.gd")
@@ -93,6 +93,7 @@ func run(main, hero, dir: String) -> void:
 			while (times.is_empty() and c.t >= step) or (not times.is_empty() and c.t >= float(times[0])):
 				await RenderingServer.frame_post_draw
 				main.get_viewport().get_texture().get_image().save_png("%s/wi_%05.2f.png" % [dir, c.t])
+				print("WSINTRO AT %.2f hero %s" % [c.t, (hero.get_global_transform_with_canvas().origin * main.get_viewport().get_visible_rect().size.x / 1266.0).round()])
 				if times.is_empty():
 					step += 0.25
 				else:
@@ -130,6 +131,28 @@ func run(main, hero, dir: String) -> void:
 		if p.ends_with(".png") and ResourceLoader.has_cached(p):
 			held_still += 1
 	_line(held_still == 0, "let go of as the fight begins (%d still held)" % held_still)
+	if how == "fight":
+		# HIS FIGHT'S FIRST HALF MINUTE: the hero stood before him, nothing hurting; what he does, move by move
+		hero.unhurt = true
+		var seen := {}
+		var gone := 0.0
+		var first := -1.0
+		while gone < 30.0:
+			await tree.process_frame
+			gone += main.get_process_delta_time()
+			if hero.world.distance_to(b.world) > 9.0:
+				hero.world = main._free_near(b.world + Vector2(4.0, 2.0))
+			if b.h2.act != null:
+				var id: String = str(b.h2._id())
+				if first < 0.0:
+					first = gone
+				if not seen.has(id):
+					seen[id] = snappedf(gone, 0.1)
+		print("WSINTRO FIGHT %s" % seen)
+		_line(seen.size() >= 3 and first >= 0.3, "his fight's first half minute: %d of his moves seen, the first %.1f s in" % [seen.size(), first])
+		_line(b._sprite.visible and b.modulate.a == 1.0 and not b.dead and hero.visible and not hero.held > 1.0 and b.h2.in_saddle(), "he is whole and in the saddle, the hero free")
+		_end()
+		return
 	await main._wait(1.2)
 	if how == "film":
 		_end()

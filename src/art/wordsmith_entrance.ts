@@ -44,10 +44,15 @@ export interface Work {
   jaws?: V3;
   /** How wide the tongs stand open (0 shut on it ... 1). */
   open?: number;
+  /** How far the tongs' reins run on behind his fist (6 unless said). */
+  reins?: number;
   /** Its eyes, its right and its left: 0 dark (before the word is burnt into it) ... 1 as they burn in the fight. */
   eyes?: readonly [number, number];
   /** His staff in his hand again (else in its loop), his hammer hung away. */
   armed?: boolean;
+  /** ... and its tilt forward (degrees; behind him if negative); his tongs still in his left hand, held to `jaws`. */
+  staff?: number;
+  waved?: boolean;
   /** His anvil folded away (1), as he goes down over the boar's brow. */
   folded?: number;
   /** Both his hands on the tongs (1), the hammer laid by: `fist` is where his right hand holds them. */
@@ -113,7 +118,7 @@ function hammer(put: Put, g: V3, haft: V3, face: V3): void {
 
 /** THE TONGS: two reins out of his fist, crossing at their rivet, their jaws shut on what lies between. The near jaw is `tongsNear`: it is
  * before the word, the rest behind it. */
-function tongs(put: Put, g: V3, j: V3, eye: V3, open = 0): void {
+export function tongs(put: Put, g: V3, j: V3, eye: V3, open = 0, tail = 6): void {
   const d = norm(sub(j, g));
   const s = norm(cross(d, eye));
   const n = norm(cross(s, d));
@@ -121,7 +126,7 @@ function tongs(put: Put, g: V3, j: V3, eye: V3, open = 0): void {
   const P = (along: number, side: number, near: number): V3 => add(g, add(mul(d, along), add(mul(s, side), mul(n, near))));
   for (const k of [-1, 1]) {
     const part = k > 0 ? 'tongsNear' : 'tongs';
-    put('tongs', 'rein', { k: 'rod', a: P(-6, k * 1.5, 0), b: P(0, k * 0.55, 0), ra: 0.7, rb: 0.75, ramp: STEEL });
+    put('tongs', 'rein', { k: 'rod', a: P(-tail, k * (1.1 + tail * 0.1), 0), b: P(0, k * 0.55, 0), ra: 0.7, rb: 0.75, ramp: STEEL });
     put('tongs', 'rein', { k: 'rod', a: P(0, k * 0.55, 0), b: P(L - 5.6, -k * 0.3, 0), ra: 0.8, rb: 1.0, ramp: STEEL });
     put(part, 'jaw', { k: 'rod', a: P(L - 5.6, -k * 0.3, 0), b: P(L - 2.4, -k * (0.6 + 4.6 * open), k * 2.1 * (1 - open)), ra: 1.1, rb: 1.05, ramp: STEEL });
     put(part, 'jaw', { k: 'rod', a: P(L - 2.4, -k * (0.6 + 4.6 * open), k * 2.1 * (1 - open)), b: P(L + 3.2, -k * (0.2 + 3.4 * open), k * 1.5 * (1 - open)), ra: 1.05, rb: 0.9, ramp: STEEL });
@@ -153,8 +158,8 @@ export function bonesOf(w: Work): Skeleton {
   q.px += uf * Math.cos(y);
   q.py += uf * Math.sin(y);
   q.pz += uu;
-  if (w.fist && !w.armed) [q.rhIn, q.rhx, q.rhy, q.rhz] = [2, ...w.fist];
-  if (w.tongs && !w.armed) [q.lhIn, q.lhx, q.lhy, q.lhz] = [2, ...w.tongs];
+  if (w.fist && (!w.armed || w.waved)) [q.rhIn, q.rhx, q.rhy, q.rhz] = [2, ...w.fist];
+  if (w.tongs && (!w.armed || w.waved)) [q.lhIn, q.lhx, q.lhy, q.lhz] = [2, ...w.tongs];
   return solve(WS_BODY, q as never);
 }
 
@@ -178,12 +183,19 @@ export function workBits(st: Stage, w: Work): Bit[] {
   put('neck', 'neck', { k: 'rod', a: lerp3(s.ribs, s.neck, 0.5), b: lerp3(s.neck, s.head, 0.5), ra: 1.6, rb: 1.3, ramp: ASH });
   wsHead(put, st, s, t, 0);
   if (w.armed) {
-    const cast = P.ride?.cast?.hammer ?? 0;
-    wsArm(put, s, 'L', s.chest[2], 0.32, 1.25);
+    const tilt = w.staff ?? 64 * (P.ride?.cast?.hammer ?? 0);
+    if (w.waved) {
+      const tw = norm(sub(w.jaws!, s.handL));
+      const mine: Bit[] = [];
+      wsArm((p, q, sh) => mine.push({ part: p, piece: q, shape: sh }), s, 'L', s.chest[2], 0.32, 1.25);
+      for (const b of mine) if (b.part !== 'handL') bits.push(b);
+      wsGripHand(put, 'L', s.handL, tw, norm(sub(s.handL, s.elbowL)));
+      tongs(put, s.handL, w.jaws!, st.eye, w.open);
+    } else wsArm(put, s, 'L', s.chest[2], 0.32, 1.25);
     // (his own staff, in his right hand, as his fight has it)
     const up = norm([0.08 * Math.cos(a) + 0.12 * Math.sin(a), 0.08 * Math.sin(a) - 0.12 * Math.cos(a), 1]);
     wsArm(put, s, 'R', s.chest[2], 1, 0, up);
-    wsStaff(put, s, t, 64 * cast);
+    wsStaff(put, s, t, tilt);
   } else {
     if (!w.folded) anvil(put, P);
     const jaws = w.jaws ?? anvilOf(P).at;
@@ -196,7 +208,7 @@ export function workBits(st: Stage, w: Work): Bit[] {
     for (const b of mine) if (b.part !== 'handL') bits.push(b);
     wsGripHand(put, 'L', s.handL, tw, norm(sub(s.handL, s.elbowL)));
     if (!w.both) hammer(put, add(s.handR, add(mul(s.chest[0], -0.4), mul(s.chest[1], 0.2))), hw, w.face ?? [0, 0, -1]);
-    tongs(put, s.handL, jaws, st.eye, w.open);
+    tongs(put, s.handL, jaws, st.eye, w.open, w.reins ?? 6);
     // (his staff, in its iron loop behind him)
     const sd = saddleOf(P);
     // (leaning well back over the boar's haunch: out of the way of his arm, and its burning head low enough to be seen)

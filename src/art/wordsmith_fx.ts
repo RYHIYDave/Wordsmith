@@ -62,29 +62,35 @@ export function smoke(k: number): Held {
 }
 
 const DUST = ['#2c2434', '#46394e', '#66546a', '#8d7282', '#c0889a'] as const;
-/** DUST driven out low from under the stamp, `k` (0 to 1): billows, thick at their heads, coming apart. `near`: what is before them, else behind. */
+/** DUST driven out low from under the stamp, `k` (0 to 1) through its going: torn jets of it, lying along the way they are thrown, no higher than the boar's knee,
+ *  thick at first by the hooves, then drawn out in rags with the floor seen between them. `near`: what is before them, else behind. */
 export function dust(near: boolean, k: number): Held {
-  const W = 420, H = 190;
+  const W = 470, H = 230;
   const px = new Px(W, H);
   const cx = W / 2, cy = 120;
-  const far = 60 + 115 * Math.sqrt(k);
-  const puffs: { x: number; y: number; r: number; u: number; n: number }[] = [];
-  for (let i = 0; i < 22; i++) {
-    const a = (near ? 0 : Math.PI) + (Math.PI * (i + hash(i, 1, 71))) / 22;
-    if (near && Math.abs(a - Math.PI / 2) < 0.55) continue;
-    const L = far * (0.6 + 0.55 * hash(i, 2, 71));
-    for (let j = 0; j < 6; j++) {
-      const u = 0.35 + (0.65 * j) / 5, n = i * 9 + j;
-      if (hash(n, 3, 71) < 0.2 + 0.55 * k * k) continue;
-      puffs.push({ x: cx + Math.cos(a) * L * u, y: cy + Math.sin(a) * 0.5 * L * u - 24 * u * u * (0.5 + hash(i, 4, 71)) * (0.6 + 0.5 * k), r: (5 + 14 * u * u) * (0.6 + 0.6 * hash(n, 5, 71)) * (0.75 + 0.45 * k), u, n });
-    }
-  }
-  puffs.sort((p, q) => p.y + p.r - q.y - q.r);
-  for (const p of puffs) for (let y = Math.floor(-p.r); y < p.r; y++) for (let x = Math.floor(-p.r * 1.4); x < p.r * 1.4; x++) {
-    const nx = x / 1.4 / p.r, ny = y / p.r;
-    if (Math.hypot(nx, ny) + 0.42 * (lumps((x + p.r) / 5, (y + p.r) / 4, p.n) - 0.4) + 0.5 * k * k * lumps(x / 3 + 40, y / 3 + 40, p.n + 5) > 0.92) continue;
-    const lit = 2.1 - 2 * (nx * 0.5 + ny) + 0.9 * (lumps((x + p.r) / 4, (y + p.r) / 3, p.n + 9) - 0.5) + (1 - p.u) * 0.9 - 0.7 * k;
-    px.set(Math.round(p.x + x), Math.round(p.y + y), DUST[Math.max(0, Math.min(4, Math.floor(lit)))]);
+  const front = 70 + 150 * Math.sqrt(k), back = 24 + 105 * k;
+  const depth = new Float32Array(W * H).fill(-1e9);
+  // (thrown up by layers: each a little further on and thinner than the one under it)
+  for (let layer = 0; layer < 15; layer++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const lift = layer * 1.7 * (0.55 + 0.9 * k);
+    const gx = x - cx, gy = (y + lift - cy) * 2;
+    if ((gy > 0) !== near) continue;
+    const r = Math.hypot(gx, gy), a = Math.atan2(gy, gx);
+    if (r < back * 0.6 || r > front * 1.15) continue;
+    // (which way the jets go: many, of every breadth, some missing)
+    const jet = fbm(a * 3.1 + 20, 3.3, 81) * 0.6 + fbm(a * 11 + 60, r / 40, 83) * 0.4;
+    const reach = back + (front - back) * (0.15 + 1.5 * Math.max(0, jet - 0.25));
+    if (r > reach) continue;
+    const u = (r - back * 0.6) / (reach - back * 0.6);
+    const grain = 0.6 * fbm(gx / 23 + 40 - Math.cos(a) * k * 3, gy / 19 + 40 - Math.sin(a) * k * 3, 87) + 0.4 * fbm(a * 9 + layer * 0.2 + 40, r / 15 - k * 4, 88);
+    // (highest just behind its head, low where it came from)
+    const high = 15 * (0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) ** 0.7) * (0.5 + jet) * (1 - 0.35 * k);
+    if (layer > high * (0.45 + 1.1 * grain) || grain < 0.3 + 0.27 * k + 0.1 * (layer / 15)) continue;
+    const at = y * W + x, d = gy + layer * 0.01;
+    if (d < depth[at]) continue;
+    depth[at] = d;
+    const lit = 0.5 + 2.6 * (layer / 15) + 4.2 * (grain - 0.45) + 0.9 * (1 - u) * (1 - k) - 0.5 * k;
+    px.set(x, y, DUST[Math.max(0, Math.min(4, Math.floor(lit)))]);
   }
   return { px, ax: cx, ay: cy };
 }

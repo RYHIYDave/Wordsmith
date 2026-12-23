@@ -7,7 +7,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
-import { headOfHammer, paintWork } from '../src/art/wordsmith_entrance';
+import { headOfHammer, paintWork, tongs } from '../src/art/wordsmith_entrance';
+import { paintBits } from '../src/art/new_mobs3';
+import type { Bit } from '../src/art/new_mobs3';
+import { stage } from '../src/art/skin';
 import { BLOW, BRAND, CLIPS, REACH, STAMP, TAP_AT, WORK_LONG, eyeOf, forefeet } from '../src/art/wordsmith_scene';
 import { burst, dust, smoke } from '../src/art/wordsmith_fx';
 import { add } from '../src/art/skeleton';
@@ -90,7 +93,7 @@ for (const [name, c] of Object.entries(CLIPS)) {
     cuts.push(cut(p.px, c.lit ? p.glow : undefined), c.near ? cut(p.near) : null);
     const spot = (v: V3): number[] => { const q = p.at(v); return [q[0] - can.ax, q[1] - can.ay]; };
     const o = p.at(wd.at), ac = p.at(add(wd.at, wd.across)), up = p.at(add(wd.at, wd.up));
-    points.push(r2([...spot(wd.at), ac[0] - o[0], ac[1] - o[1], up[0] - o[0], up[1] - o[1], ...spot(w.armed || w.both ? wd.at : headOfHammer(w)), ...spot(eyeOf(w.boar, -1)), ...spot(eyeOf(w.boar, 1)), ...spot(forefeet(w.boar))]));
+    points.push(r2([...spot(wd.at), ac[0] - o[0], ac[1] - o[1], up[0] - o[0], up[1] - o[1], ...spot(w.armed || w.both ? wd.at : headOfHammer(w)), ...spot(eyeOf(w.boar, -1)), ...spot(eyeOf(w.boar, 1)), ...spot(forefeet(w.boar)), ...spot(w.waved ? w.jaws! : forefeet(w.boar))]));
   }
   const at = lay(name, cuts, !!c.lit);
   const box = (i: number): number[] => { const q = cuts[i]; return q ? [...at[i], q.w, q.h, q.x - can.ax, q.y - can.ay] : []; };
@@ -107,6 +110,18 @@ for (let i = 0; i < 7; i++) things.push(['dustNear', dust(true, (i + 0.4) / 7)])
   for (let i = 0; i < c.px.d.length; i += 4) { c.px.d[i] *= 0.62; c.px.d[i + 1] *= 0.58; c.px.d[i + 2] *= 0.72; }
   things.push(['stone', c]);
 });
+// (his tongs, let go of as the boar comes down: turning over in the air)
+for (let i = 0; i < 8; i++) {
+  const st = stage('front', 40, 40, { w: 80, h: 80 });
+  const bits: Bit[] = [];
+  const a = (i / 8) * Math.PI * 2;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  // (flat to the eye: along the screen is (1, 1, 0), up it is z)
+  const way = (r: number): V3 => [0.61 * c * r, 0.61 * c * r, s * r];
+  tongs((part, piece, shape) => bits.push({ part, piece, shape }), way(-11), way(11), st.eye, 0.7, 9);
+  paintBits(st, bits, [0, 0, 0]);
+  things.push(['tongs', { px: st.whole(null), ax: 40, ay: 40 }]);
+}
 const pad = (q: Px): Px => { const o = new Px(q.w + 2, q.h + 2); for (let y = 0; y < q.h; y++) o.d.set(q.d.subarray(y * q.w * 4, (y + 1) * q.w * 4), ((y + 1) * o.w + 1) * 4); return o; };
 const fc = things.map(([, h]) => cut(pad(h.px)));
 const fa = lay('fx', fc, false);
