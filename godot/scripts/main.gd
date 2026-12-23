@@ -5769,6 +5769,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FLESHMANCER'S ENTRANCE, its moments looked at in his hall: check_fleshmancer_poses.gd)
+	if _arg("only") == "fmposes":
+		await load("res://scripts/check_fleshmancer_poses.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)

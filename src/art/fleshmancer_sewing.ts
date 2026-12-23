@@ -50,7 +50,7 @@ export function sewStage(v: SewView): Stage {
 // ---------------------------------------------------------------------------------------------
 // THE SLAB: a block of the hall's stone, a lip round its top; as high as the dead man on it is at his chest
 
-export const SLAB = { x0: 13, x1: 130, half: 20, top: 28, lip: 4 } as const;
+export const SLAB = { x0: 13, x1: 130, half: 20, top: 32, lip: 4 } as const;
 const STONE: Ramp = ['#17131f', '#241d30', '#3d3350', '#5d5074', '#83749a'];
 function slabBits(put: Put, n: number): void {
   const { x0, x1, half, top, lip } = SLAB;
@@ -81,6 +81,8 @@ function slabBits(put: Put, n: number): void {
 const SKIN: Ramp = ['#2a2c38', '#3e4450', '#74807e', '#aab6a4', '#d2dac2'];
 const SKIN_B: Ramp = ['#2e2432', '#4a3a4c', '#82697e', '#b494a6', '#d6bcc6'];
 const SKIN_C: Ramp = ['#332a2a', '#54463e', '#948066', '#c4ae88', '#e2d2ae'];
+/** The finger that points: the palest of him, so that it is seen from tip to root. */
+const SKIN_LIT: Ramp = ['#3e4450', '#74807e', '#aab6a4', '#d2dac2', '#eef2dc'];
 const LINEN: Ramp = ['#262236', '#3a3450', '#645e80', '#9690ae', '#c4c0d4'];
 const THREAD_DARK = '#1c1226';
 
@@ -124,7 +126,7 @@ function deadBits(st: Stage, put: Put, d: Dead, n: number): void {
   // --- his legs under the sheet, his bare feet out of its end ---
   const zt = SLAB.top;
   const sheet: Ring[] = [
-    { c: [HIP[0] - 8, 0, zt + 7], u: [0, 14.5, 0], v: [0, 0, 9] },
+    { c: [HIP[0] - 8, 0, zt + 8], u: [0, 15, 0], v: [0, 0, 9.8] },
     { c: [HIP[0] + 1, 0, zt + 8], u: [0, 15, 0], v: [0, 0, 9.8] },
     { c: [HIP[0] + 12, 0, zt + 6.5], u: [0, 14.5, 0], v: [0, 0, 7.5] },
     { c: [HIP[0] + 24, 0, zt + 7], u: [0, 12.5, 0], v: [0, 0, 7.5] },
@@ -132,7 +134,7 @@ function deadBits(st: Stage, put: Put, d: Dead, n: number): void {
     { c: [HIP[0] + 42, 0, zt + 4.5], u: [0, 11.5, 0], v: [0, 0, 5] },
   ];
   // (laid over him: a little nearer the eye than it lies, so that nothing under it shows through)
-  put('sheet', 'sheet', { k: 'cloth', rings: sheet.map((q) => ({ ...q, c: add(q.c, mul(st.eye, 11)) })), ramp: LINEN, look: { folds: [], lift: 0.1 } });
+  put('sheet', 'sheet', { k: 'cloth', rings: sheet.map((q) => ({ ...q, c: add(q.c, mul(st.eye, 17)) })), ramp: LINEN, look: { folds: [], lift: 0.1 } });
   // (hung down over the slab's edge, its end torn)
   put('drape', 'sheet', {
     k: 'panel', c: [HIP[0] + 20, n * (SLAB.half + 0.6), zt - 6], u: [21, 0, 0], v: [0, 0, 8], skin: (a, b) => {
@@ -150,7 +152,7 @@ function deadBits(st: Stage, put: Put, d: Dead, n: number): void {
   }
   // --- his trunk ---
   const lump = (u: number, w: number, y: number, ax: V3, skin: Ramp = SKIN): void => put('trunk', 'trunk', { k: 'ball', c: T.at(u, w, y), ax: [mul(T.s, ax[0]), mul(T.f, ax[1]), [0, ax[2], 0]], skin });
-  lump(4, -0.5, 0, [8, 7, 10.5]);
+  lump(7, -0.5, 0, [7, 7, 11]);
   lump(14, 0.6, 0, [12, 10, 12.6]);
   lump(26, 0.4, 0, [13, 11.4, 16.8]);
   lump(37, -1, 0, [6.5, 6.6, 12]);
@@ -184,12 +186,12 @@ function deadBits(st: Stage, put: Put, d: Dead, n: number): void {
     if (near) {
       const k = d.point;
       // (hung over the edge; brought up straight before him, the finger out)
-      const elHang: V3 = add(sh, [11, n * 4.5, -7 - 8]);
+      const elHang: V3 = add(sh, [16, n * 7, -7]);
       const uH = norm(sub(elHang, sh));
       const uP = norm([1, n * 0.06, 0.02]);
       const u = norm(lerp3(uH, uP, k));
       el = add(sh, mul(u, U));
-      const v = norm(lerp3(norm([0.12, n * 0.05, -1]), norm([1, -n * 0.02, 0.05]), k));
+      const v = norm(lerp3(norm([0.3, n * 0.06, -1]), norm([1, -n * 0.02, 0.05]), k));
       ha = add(el, mul(v, F));
       way = v;
     } else {
@@ -212,17 +214,25 @@ function deadBits(st: Stage, put: Put, d: Dead, n: number): void {
     const up: V3 = near && d.point > 0.5 ? [0, 0, 1] : norm(cross(way, [0, y, 0]), [1, 0, 0]);
     const side: V3 = near && d.point > 0.5 ? [0, 1, 0] : [0, 1, 0];
     const palm = add(ha, mul(way, 3.4));
-    put(`${a}h`, a, { k: 'ball', c: palm, ax: [mul(way, 5), mul(up, 3.8), mul(side, 2.6)], skin: SKIN });
-    const kn = add(ha, mul(way, 7));
+    const big = near ? 1 + 0.3 * d.point : 1;
+    put(`${a}h`, a, { k: 'ball', c: palm, ax: [mul(way, 5 * big), mul(up, 3.8 * big), mul(side, 2.6 * big)], skin: SKIN });
+    const kn = add(ha, mul(way, 7 * big));
     for (let i = 0; i < 4; i++) {
-      const base = add(kn, mul(up, 2.7 - i * 1.8));
+      const base = add(kn, mul(up, (2.7 - i * 1.8) * big));
       if (near && d.point > 0.5) {
         if (i === 0) {
           // (THE FINGER: long, out straight, its tip lit)
-          const m1 = add(base, mul(way, 7));
-          const tip = add(m1, add(mul(way, 9), [0, 0, 0.4]));
-          put(`${a}p`, a, { k: 'rod', a: base, b: m1, ra: 2.3, rb: 1.9, ramp: SKIN });
-          put(`${a}p`, a, { k: 'rod', a: m1, b: tip, ra: 2.1, rb: 1.1, ramp: SKIN });
+          const J: V3[] = [base, add(base, add(mul(way, 8), [0, 0, 1.1])), add(base, add(mul(way, 14.5), [0, 0, 0.9])), add(base, add(mul(way, 20), [0, 0, -0.4]))];
+          const R0 = [2.3, 1.7, 1.5, 0.9];
+          for (let j = 0; j < 3; j++) {
+            // (three bones and their knuckles: a finger, not a blade)
+            const mid = lerp3(J[j], J[j + 1], 0.5);
+            put(`${a}p`, a, { k: 'rod', a: J[j], b: mid, ra: R0[j] + 0.5, rb: R0[j] - 0.1, ramp: j ? SKIN_LIT : SKIN });
+            put(`${a}p`, a, { k: 'rod', a: mid, b: J[j + 1], ra: R0[j] - 0.1, rb: j < 2 ? R0[j + 1] + 0.5 : 0.8, ramp: j ? SKIN_LIT : SKIN });
+            if (j) for (const o of [-0.9, 0, 0.9]) put(`${a}p`, a, { k: 'dot', p: add(J[j], mul(up, o * 1.6)), c: SKIN[1], facing: st.eye });
+          }
+          // (his thumb, laid along the side of his fist)
+          put(`${a}t`, a, { k: 'rod', a: add(ha, add(mul(way, 3), [0, n * 3, 1])), b: add(ha, add(mul(way, 10), [0, n * 4.2, -1.6])), ra: 1.8, rb: 1.3, ramp: SKIN });
         } else {
           const m1 = add(base, add(mul(way, 3.6), [0, 0, -0.6]));
           const tip = add(m1, add(mul(way, -3.4), [0, n * 1.6, -2]));
@@ -272,7 +282,7 @@ function deadBits(st: Stage, put: Put, d: Dead, n: number): void {
       const q = lerp3(a, b, j / 14);
       put('trunk', 'trunk', { k: 'dot', p: q, c, facing: st.eye, ...(along ? { c2: hot > 0.6 ? FLAME[2] : FLAME[1] } : {}) });
     }
-    put('glow', 'glow', { k: 'glow', p: seamAt(d, n, k), c: SOCKET, r: 5, a: 0.25 + 0.2 * hot });
+    put('glow', 'glow', { k: 'glow', p: seamAt(d, n, k), c: SOCKET, r: 5, a: (0.16 + 0.16 * hot) * (d.sit > 45 ? 0.3 : 1) });
   }
   // --- his eyes: shut, a dark line; open, hot pink, burning in the dark under his brow (the one toward the eye: his face is seen from its side) ---
   {
@@ -287,7 +297,7 @@ function deadBits(st: Stage, put: Put, d: Dead, n: number): void {
       else for (let i = -1; i <= 2; i++) at(i, 0, '#241c2e');
     } else {
       for (const [dx, dy, c] of [[-2, -1, INK], [-1, -1, INK], [0, -1, INK], [1, -1, INK], [2, -1, INK], [-2, 0, INK], [-1, 0, FLAME[2]], [0, 0, FLAME[4]], [1, 0, FLAME[4]], [2, 0, FLAME[2]], [-1, 1, FLAME[1]], [0, 1, FLAME[3]], [1, 1, FLAME[2]], [0, 2, FLAME[1]]] as const) at(dx, dy, c);
-      put('glow', 'glow', { k: 'glow', p: e, c: SOCKET, r: 13 * d.eyes, a: 0.75 * d.eyes });
+      put('glow', 'glow', { k: 'glow', p: e, c: SOCKET, r: 7 * d.eyes, a: 0.5 * d.eyes });
     }
   }
 }
@@ -357,6 +367,8 @@ function himBits(st: Stage, h: Him, n: number, t: number): { bits: Bit[]; s: Ske
   const m = { s, q, t, come: [0, 0, 0], wind: 0, blur: false, glint: 0, bare: false, skull: false } as unknown as Moment;
   const mine = n > 0 ? 'handL' : 'handR';
   const bits = withFmLook(BARE, () => fleshmancerBits(st, m)).filter((b) => !(h.needle && b.part === mine));
+  // (his light on the floor under him: none once the slab stands between it and the eye)
+  if (n * s.pelvis[1] < -20) for (let i = bits.length - 1; i >= 0; i--) { const g = bits[i].shape; if (g.k === 'glow' && g.p[2] < 5) bits.splice(i, 1); }
   if (h.needle) {
     const put: Put = (part, piece, shape) => bits.push({ part, piece, shape });
     const at = pinchOf(s, n);
@@ -504,13 +516,13 @@ export function sewingShot(view: SewView, t = 0): Shot {
   const n = nearOf(view);
   const dead: Dead = { sit: 0, point: 0, eyes: 0, sewn: 0.86 };
   const from = seamAt(dead, n, 0.86);
-  const handN: V3 = [-8, n * 2, 92];
+  const handN: V3 = [-8, n * 2, 95];
   return {
     dead, staff: [STAFF_AT[0], STAFF_AT[1] * -n, 0], flare: 0.15, t, thread: 0.86,
     him: {
-      pose: { px: 0, py: 0, pz: FM_REST.pz + 8, yaw: n * 18, pitch: 13, roll: n * 17, bend: 14, twist: n * 14, side: n * 17, hunch: 34, faceTurn: n * 26, faceUp: -42, faceTilt: 0, draw: 0.3, gale: 0.2, pt: 0 },
+      pose: { px: 0, py: 0, pz: FM_REST.pz + 11, yaw: n * 18, pitch: 13, roll: n * 17, bend: 14, twist: n * 14, side: n * 17, hunch: 34, faceTurn: n * 26, faceUp: -42, faceTilt: 0, draw: 0.3, gale: 0.2, pt: 0 },
       handN, elbowN: [-0.8, n * 0.6, 0.1],
-      handF: [31, -n * 4, 48], elbowF: [-0.2, -n * 0.8, -0.5],
+      handF: [31, -n * 4, 53], elbowF: [-0.2, -n * 0.8, -0.5],
       needle: norm(sub(handN, from)),
     },
   };
@@ -522,9 +534,9 @@ export function pointShot(view: SewView, t = 0): Shot {
   return {
     dead: { sit: 84, point: 1, eyes: 1, jaw: 0.6, sewn: 1 }, staff: [STAFF_AT[0], STAFF_AT[1] * -n, 0], flare: 0.4, t,
     him: {
-      pose: { px: x, py: -n * y, pz: FM_REST.pz + 8, yaw: n * 26, pitch: 8, roll: 0, bend: 12, twist: 0, side: 0, faceTurn: n * 22, faceUp: -2, faceTilt: 0, draw: 0.3, gale: 0.1, pt: 0.5 },
-      handN: [x + 15, -n * 14, 54], elbowN: [-0.5, n * 0.5, -0.8],
-      handF: [x + 14, -n * (y + 14), 52], elbowF: [-0.3, -n * 0.6, -0.6],
+      pose: { px: x, py: -n * y, pz: FM_REST.pz + 12, yaw: n * 26, pitch: 8, roll: 0, bend: 12, twist: 0, side: 0, faceTurn: n * 22, faceUp: -2, faceTilt: 0, draw: 0.3, gale: 0.1, pt: 0.5 },
+      handN: [x + 15, -n * 14, 58], elbowN: [-0.5, n * 0.5, -0.8],
+      handF: [x + 14, -n * (y + 14), 56], elbowF: [-0.3, -n * 0.6, -0.6],
       needle: null,
     },
   };
@@ -536,9 +548,9 @@ export function turnShot(view: SewView, t = 0): Shot {
   return {
     dead: { sit: 0, point: 0, eyes: 0, sewn: 1 }, staff: [STAFF_AT[0], STAFF_AT[1] * -n, 0], flare: 0.8, t,
     him: {
-      pose: { px: x, py: -n * y, pz: FM_REST.pz + 13, yaw: n * 50, pitch: -4, roll: 0, bend: -5, twist: 0, side: 0, faceTurn: n * 46, faceUp: -6, faceTilt: 0, draw: 0.15, gale: 0.5, pt: 0.9 },
-      handN: [x - 19, -n * (y - 13), 60], elbowN: [-0.6, -n * 0.1, -0.9],
-      handF: [x + 20, -n * (y - 6), 70], elbowF: [0.6, -n * 0.3, -0.9],
+      pose: { px: x, py: -n * y, pz: FM_REST.pz + 18, yaw: n * 50, pitch: -4, roll: 0, bend: -5, twist: 0, side: 0, faceTurn: n * 46, faceUp: -6, faceTilt: 0, draw: 0.15, gale: 0.5, pt: 0.9 },
+      handN: [x - 19, -n * (y - 13), 65], elbowN: [-0.6, -n * 0.1, -0.9],
+      handF: [x + 20, -n * (y - 6), 76], elbowF: [0.6, -n * 0.3, -0.9],
       needle: null,
     },
   };
