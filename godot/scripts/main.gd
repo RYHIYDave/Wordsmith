@@ -1554,6 +1554,9 @@ func _ready() -> void:
 	# (THE PHYSICIAN'S ENTRANCE, off till his yes: `--physicianintro=1`: boss_cines/physician.gd)
 	if _arg("physicianintro") != "":
 		load("res://scripts/boss_cines/physician.gd").PHYSICIAN_INTRO = _arg("physicianintro") == "1"
+	# (THE CANTOR PAINTED AGAIN, off till his yes: `--cantoranew=1`: act1/cantor_anew.gd)
+	if _arg("cantoranew") != "":
+		preload("res://scripts/act1/cantor_anew.gd").CANTOR_ANEW = _arg("cantoranew") == "1"
 	# (THE CANTOR'S, off till his yes: `--cantorintro=1`: boss_cines/cantor.gd)
 	if _arg("cantorintro") != "":
 		load("res://scripts/boss_cines/cantor.gd").CANTOR_INTRO = _arg("cantorintro") == "1"
@@ -5204,6 +5207,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (BOSSES BY THEIR PROFILES, boss_fear.gd BOSS_FEAR: --only=bossprofile --boss=<kind>, the profile fight run; bossprofilefilm, the film)
+	# (THE CANTOR PAINTED AGAIN, pictured: --only=cantoranew; check_cantor_anew.gd)
+	if _arg("only") == "cantoranew":
+		await preload("res://scripts/check_cantor_anew.gd").new().run(self, hero, dir, "")
+		get_tree().quit()
+		return
 	# (THE CANTOR'S CHOIR, boss_shapes.gd: --only=shape_cantor; check_boss_shapes.gd)
 	if _arg("only").begins_with("shape_"):
 		await preload("res://scripts/check_boss_shapes.gd").new().run(self, hero, dir, _arg("only").substr(6))

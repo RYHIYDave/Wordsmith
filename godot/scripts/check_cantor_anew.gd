@@ -1,0 +1,111 @@
+## THE CANTOR PAINTED AGAIN, PICTURED (act1/cantor_anew.gd): `--only=cantoranew --cantoranew=1` (or 0: him as he is today): on floor 8, the
+## floor's test Warrior before him, the rest of the floor gone: each of his moves at its moments, from the running game, in <shots>/.
+## `--at=<name,name>`: only those. A line a picture; then CANTORANEW DONE.
+extends "res://scripts/check_boss_shapes.gd"
+
+## name: [act (-1 none, 9 walk, 8 struck, 7 dead), the way he faces (screen, x right, y down), how far the hero stands, the moment]
+const R := Vector2(1, 0)
+const DR := Vector2(1, 0.5)
+const DL := Vector2(-1, 0.5)
+const LOOK := {
+	"stand": [-1, DL, 2.2, 0.6], "walk": [9, DR, 7.0, 1.12], "strike_held": [0, R, 2.6, 0.86], "strike_blow": [0, R, 2.6, 1.05], "strike_dl": [0, DL, 2.4, 1.05], "strike_echo": [0, R, 3.4, 1.5],
+	"shout_breath": [1, DR, 3.6, 0.88], "shout_let": [1, DR, 3.6, 1.07], "shout_out": [1, DR, 4.2, 1.2], "shout_wall": [1, R, 4.2, 1.42], "shout_back": [1, DR, 3.0, 1.66],
+	"copies_ring": [2, Vector2(0, 1), 3.4, 0.8], "copies_torn": [2, Vector2(0, 1), 3.4, 1.05], "rock_ram": [3, DR, 3.4, 0.44], "rock_sing": [3, DR, 3.4, 1.2], "rock_fall": [3, Vector2(0, 1), 3.4, 1.72],
+	"struck": [8, DR, 1.6, 0.1], "death_note": [7, DR, 3.6, 0.75], "death_torn": [7, DR, 3.6, 1.26], "death_gone": [7, DR, 3.6, 1.5], "death_bell": [7, DR, 3.6, 2.4],
+}
+
+
+func run(main, hero, d: String, _w: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	which = "cantor"
+	HeroS.BOSS_HIT_HARDER = false
+	Shapes.CANTOR = false
+	M.loot.taught = true
+	await _setup(8)
+	_shown()
+	boss.life = boss.max_life
+	var only: String = M._arg("at")
+	var home: Vector2 = hold
+	var dead := false
+	for name in LOOK:
+		if only != "" and not only.split(",").has(name):
+			continue
+		var q: Array = LOOK[name]
+		if q[0] == 7 and dead:
+			# (a new one for each moment of his death)
+			await _setup(8)
+			_shown()
+			home = hold
+		var way: Vector2 = Iso.to_world(q[1]).normalized()
+		boss.world = home
+		h.world = M._free_near(home + way * float(q[2]))
+		h._place()
+		boss.h2.act = null
+		boss.state = "chase"
+		boss.face = way
+		for i in 14:
+			_hush()
+			await M.get_tree().process_frame
+		var A: Array = boss.h2.acts()
+		if int(q[0]) in [0, 1, 2, 3]:
+			boss.h2.start_act(boss, A, int(q[0]), h)
+		elif q[0] == 8:
+			boss.struck_t = 0.0
+			boss.life -= boss.max_life * 0.06
+		elif q[0] == 7:
+			dead = true
+			boss.hurt(1e9)
+		var w := 0.0
+		while w < 6.0:
+			if q[0] < 4 and q[0] >= 0:
+				if boss.h2.act == null or float(boss.h2.act["t"]) >= float(q[3]) - 0.07:
+					break
+			elif q[0] == 9:
+				if boss.h2.mode == "walk" and fposmod(float(boss.h2.gt), 1.5) >= float(q[3]) or w > 4.0:
+					break
+			elif w >= float(q[3]):
+				break
+			if q[0] != 9:
+				_hush()
+			else:
+				for k in boss.h2.cds.size():
+					boss.h2.cds[k] = 9.0
+				boss._cd = 9.0
+			h.life = h.max_life
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
+		await M._snap("%s/%s.png" % [dir, name])
+		print("CANTORANEW %s at %.2f, facing %s" % [name, float(boss.h2.act["t"]) if boss.h2.act != null else w, boss.face])
+		if q[0] == 8:
+			boss.h2.a1.erase("split")
+			boss.h2.a1.erase("life")
+			boss.life = boss.max_life
+	print("CANTORANEW DONE: him %.1f MB in memory" % (_held() / 1e6))
+
+
+func _hush() -> void:
+	boss._cd = 9.0
+	for k in boss.h2.cds.size():
+		boss.h2.cds[k] = 9.0
+
+
+## What his pictures hold now, bytes (one a dot, or four).
+func _held() -> int:
+	var n := 0
+	for s in boss.art.sheets:
+		if s != null:
+			n += s.get_width() * s.get_height() * (1 if s.get_image().get_format() == Image.FORMAT_L8 else 4)
+	return n
+
+
+const Iso := preload("res://scripts/iso.gd")
+
+
+## (as the phone shows it to one who has played: the thumb's marks on, no lesson, no talent waiting)
+func _shown() -> void:
+	if M._touch != null:
+		M._touch.on = true
+	M.loot.taught = true
+	M.loot.level = 4
