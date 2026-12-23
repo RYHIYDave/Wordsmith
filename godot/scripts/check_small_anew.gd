@@ -8,6 +8,7 @@ extends RefCounted
 const Small := preload("res://scripts/act1/small_anew.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Packed := preload("res://scripts/packed.gd")
 const WHERE := {"rubbling": "floor6", "vulture": "floor7", "devil": "floor8", "wolf": "floor9", "leech": "floor10"}
 var M
 var h
@@ -45,7 +46,11 @@ func run(main, hero, dir: String) -> void:
 	if some.is_empty():
 		some = WHERE.keys()
 	for who in some:
-		var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % WHERE[who]))["defs"]
+		# (the floor as it is laid today: the ones before it are not in an exported pack)
+		var path := "res://assets/%sv3/monsters.json" % WHERE[who]
+		if not Packed.has(path):
+			path = "res://assets/%s/monsters.json" % WHERE[who]
+		var defs: Dictionary = JSON.parse_string(Packed.text(path))["defs"]
 		C._d1.merge(defs)
 	for who in some:
 		match M._arg("part"):
