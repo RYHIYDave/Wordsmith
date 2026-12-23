@@ -4,7 +4,7 @@ import type { Px } from '../engine/px';
 import type { V3 } from './skeleton';
 import { DESERT_SIDES } from './desert_kit';
 import type { Canvas, Clip } from './desert_kit';
-import { JK_CANVAS, JK_CLIPS, jackal, jkChest, jkJaws, jkLegs } from './desert_jackal';
+import { JK_CANVAS, JK_CLIPS, jackal, jkChest, jkJaws, jkPaws } from './desert_jackal';
 import type { JkPose } from './desert_jackal';
 import { GB_CANVAS, GB_CLIPS, gbChest, gbJaws, grub } from './desert_grub';
 import type { GbPose } from './desert_grub';
@@ -38,7 +38,7 @@ const SIDES = DESERT_SIDES.map((s) => s.yaw) as unknown as readonly [number, num
 const kind = <P>(k: Kind<P>): Kind<never> => k as unknown as Kind<never>;
 export const DESERT: Record<string, Kind<never>> = {
   // (from behind, a few degrees more side-on: seen dead along its back from above, it looked to be climbing)
-  jackal: kind<JkPose>({ C: JK_CANVAS, yaws: [52, 114, -52, 246], clips: JK_CLIPS, paint: (y, p) => jackal(y, p).px, weapon: jkJaws, chest: jkChest, tall: () => 34, feet: (p) => ({ at: jkLegs(p).map((l) => l.to), down: 1.1 }) }),
+  jackal: kind<JkPose>({ C: JK_CANVAS, yaws: [52, 114, -52, 246], clips: JK_CLIPS, paint: (y, p) => jackal(y, p).px, weapon: jkJaws, chest: jkChest, tall: () => 34, feet: (p) => ({ at: jkPaws(p), down: 1.1 }) }),
   grub: kind<GbPose>({ C: GB_CANVAS, yaws: SIDES, clips: GB_CLIPS, paint: (y, p) => grub(y, p).px, weapon: gbJaws, chest: gbChest, tall: () => 28 }),
   devil: kind<DdPose>({ C: DD_CANVAS, yaws: SIDES, clips: DD_CLIPS, paint: (y, p) => dustDevil(y, p).px, weapon: ddFront, chest: ddHeart, tall: (p) => p.high }),
   raider: kind<RdPose>({ C: RD_CANVAS, yaws: SIDES, clips: RD_CLIPS, more: RD_MORE, paint: (y, p) => raider(y, p).px, weapon: rdPoint, chest: rdChest, tall: rdSkull, feet: (p) => ({ at: rdFeet(p), down: 2.6 }) }),

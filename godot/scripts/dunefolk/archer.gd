@@ -50,7 +50,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if los and dist < NEAR and (dist < TOO_NEAR or m._cd > 0.35):
 		_off(m, hero, randf_range(0.6, 0.9))
 		return true
-	if los and m._cd <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 4, 0.35):
+	if los and m._cd <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 4, 0.55):
 		start_act(m, ACTS, 0, hero)
 		return true
 	return false

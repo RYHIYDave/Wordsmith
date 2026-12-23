@@ -42,6 +42,9 @@ func reachable(m) -> bool:
 
 ## (asleep, and held where its pack waits: a heap in the sand, its rings turning over slowly)
 func shown(m) -> Dictionary:
+	var its := super.shown(m)
+	if not its.is_empty():
+		return its
 	if m.held_in and m.pop < 0.0:
 		# (its pack bursting up round him, desert.gd _rise: it comes up whole, and stays up a while)
 		a1["up"] = 1.2 + m.own_seed
@@ -74,7 +77,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	# WHERE HE WILL BE, by the time it is there and up
 	var v := going(hero)
 	var spot: Vector2 = hero.world + v * clampf(dist / m.speed * 0.5 + 0.55, 0.55, 1.3) + a1["off"] * clampf(dist * 0.3, 0.0, 1.0)
-	if los and m._cd <= 0.0 and m.world.distance_to(spot) <= float(ACTS[0]["far"]) and dist <= 3.2 and my_turn(m, 5, 0.16):
+	if los and m._cd <= 0.0 and m.world.distance_to(spot) <= float(ACTS[0]["far"]) and dist <= 3.2 and my_turn(m, 2, 0.45, 1.05):
 		start_act(m, ACTS, 0, hero)
 		var to: Vector2 = hero.world + v * 0.8 - m.world
 		if to.length() > 0.05:
@@ -114,6 +117,7 @@ func broken(_m, a: Dictionary, _hero) -> void:
 
 ## TRODDEN FLAT: that has to feel good.
 func died(m) -> void:
+	super.died(m)
 	puff(m, m.world, 30.0)
 	sound(m, "leech_death", 0.8)
 	if m.mgr.hero != null:
