@@ -178,3 +178,11 @@ A figure that is flat, plastic, tube-limbed, ringed in dark ink, or a thin joint
 
 And from his newest answers: a boss must be a BODY that does things itself (a small sitting figure with things waving round it: “Nope that’s bad”); wall pictures repeated over and over, all doing the same, are “Very repetitive”;
 no paper, pages, books, letters or library anywhere in the look of things; a weapon that jumps from one way of being held to another without the movement between is seen at once.
+
+SENT BACK IN THE NIGHT TO 23 DEC, so that it is not made again:
+- A cowl, hood or cap that STANDS UP IN A POINT over a robe reads as a real hate group's hood, or as a gnome's or a witch's hat. Never, in no frame: the point is short, heavy cloth and always hangs (tools/cult_peak.ts on art/prison-cult looks through every frame).
+- A smooth, long, white mask with holes is a film's ghost; a small white thing at the feet is a trinket; a half-round shield with hoops is a barrel; a wing or a far limb seen on its edge is a pole growing out of the head; a trunk, neck or tail with even rings is a hose.
+- What is held must be SEEN to be held: the handle on both sides of the grip, the hand closed round it.
+- At one times the FACE is read first: eyes and teeth large and whole, the brow cut back in the views the player mostly sees, the darkest place of the figure round them.
+- In a place: green brass lying in a floor is a rug; a heap of broken white blocks under chains is no tomb; far buildings that dissolve into single dots are noise; shadows at even distances are a printed pattern. No two floors have the same light: their light is what they are known by.
+- Captions in a film stand at the TOP, off the game's buttons.
