@@ -138,7 +138,9 @@ const TRUE_ALREADY := ["centipede",
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem",
 	# (the oasis town's: townfolk/)
-	"town_imp", "town_lizard", "town_guard", "town_camel", "town_rider"]
+	"town_imp", "town_lizard", "town_guard", "town_camel", "town_rider",
+	# (the salt flat's three: saltfolk/)
+	"salt_worm", "salt_crab", "salt_cultist"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].

@@ -1,12 +1,12 @@
 // THE SALT FLAT baked for Godot (art/salt_flat.ts, art/salt_worm.ts; read by godot/scripts/salt.gd): godot/assets/salt/
-//   layout.json, monsters.json   the floor's walk grid and what stands on it, as every floor's
+//   layout.json   the floor's walk grid (what stands on it, monsters.json: tools/godot_salt_packs.ts)
 //   sky.bin, sky_inks.png, salt_<n>.png, pyramid.png, land.json   the sky, the patches of bare salt, the pyramid far off; where they lie
 //   worm_<group>.bin, worm_<group>.json, worm_inks.png   the worm's frames and what the water shows of each (at half the grain)
 //   worm_deep.bin   him under the mirror, straight, his head to the left
 //   npx tsx tools/godot_salt.ts [--sky] [--salt] [--data] [--worm [group]] [--deep]   (nothing given: all of it)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { SKY, paintPyramid, paintSalt, paintSky, vn } from '../src/art/salt_flat';
+import { SKY, paintPyramid, paintSalt, paintSky } from '../src/art/salt_flat';
 import { GROUPS, deep, frames } from '../src/art/salt_moves';
 import { INKS, PXZ, RIM_A, Solid, paint } from '../src/art/salt_worm';
 import { encodePng } from './png.mjs';
@@ -139,32 +139,7 @@ if (has('--data')) {
     stair: null, step: null, open: walk, start: { x: SPOTS.flat[0], y: SPOTS.flat[1], fx: 0.7071, fy: 0.7071 }, boss: { x: SPOTS.open[0], y: SPOTS.open[1] },
     rooms: [{ id: 0, x: 2, y: 2, w: LAND - 4, h: LAND - 4, kind: 'start', path: 0 }], props: [], doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: [], arena: null,
   }));
-  fs.writeFileSync(`${OUT}/land.json`, JSON.stringify({ far: FAR * 16, spots: SPOTS, patches: PATCHES, sizes: SIZES }));
-  // (the game's own monsters standing in for the desert's: as they are laid on their own floors, set round each spot)
-  const from = (f: string, k: string): Record<string, unknown> => {
-    const list: Record<string, unknown>[] = JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).monsters.filter((m: Record<string, unknown>) => m.kind === k);
-    const m = list.find((e) => !e.elite && !e.champion) ?? list[0];
-    if (!m) throw new Error(`no ${k} on ${f}`);
-    return { ...m, elite: false, champion: false, rarity: undefined };
-  };
-  const defs = Object.assign({}, ...['floor1', 'floor2', 'floor7', 'floor8', 'floor10'].map((f) => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).defs));
-  const KIND: Record<string, Record<string, unknown>> = { skeleton: from('floor1', 'skeleton'), archer: from('floor1', 'archer'), brute: from('floor1', 'brute'), scorpion: from('floor8', 'scorpion'), vulture: from('floor7', 'vulture'), dagger: from('floor10', 'dagger') };
-  const PACK = ['skeleton', 'skeleton', 'brute', 'skeleton', 'dagger', 'scorpion', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'scorpion', 'brute', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'brute', 'dagger'];
-  // (how many at each spot, and round which way on the screen, degrees from the right going down: from, to; how near and far, tiles)
-  const COME: Record<string, [number, number, number, number, number]> = {
-    flat: [20, -8, 62, 5.5, 12], horde: [20, 0, 360, 3.6, 9.5], warning: [20, 100, 330, 4.6, 10.5], burst: [12, 95, 215, 4.5, 11], open: [10, 30, 150, 6, 11],
-  };
-  const monsters: unknown[] = [];
-  for (const [k, [n, a0, a1, near, far]] of Object.entries(COME)) {
-    const [cx, cy] = SPOTS[k];
-    for (let i = 0; i < n; i++) {
-      const t = ((a0 + (a1 - a0) * ((i * 0.618 + 0.1) % 1)) * Math.PI) / 180;
-      const r = near + (far - near) * ((i * 0.37 + 0.2 * vn(i, 0.5, 5)) % 1);
-      // (across the screen and down it, to the floor's own x and y)
-      const a = Math.cos(t) * r, b = Math.sin(t) * r * 1.25;
-      const x = cx + (a + b) / Math.SQRT2, y = cy + (b - a) / Math.SQRT2;
-      monsters.push({ ...KIND[PACK[i]], id: monsters.length + 1, x, y, packId: monsters.length + 1, state: 'chase', words: [], carries: [], half: [] });
-    }
-  }
-  fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: { x: SPOTS.flat[0], y: SPOTS.flat[1] }, monsters, defs }));
+  // (its packs are laid by tools/godot_salt_packs.ts: run it after this; how each waits is kept in this file)
+  const waits = fs.existsSync(`${OUT}/land.json`) ? JSON.parse(fs.readFileSync(`${OUT}/land.json`, 'utf8')).waits : undefined;
+  fs.writeFileSync(`${OUT}/land.json`, JSON.stringify({ far: FAR * 16, spots: SPOTS, patches: PATCHES, sizes: SIZES, waits }));
 }

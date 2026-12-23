@@ -86,7 +86,10 @@ var made: Array = []
 const Visit := preload("res://scripts/shuffle_visit.gd")
 const WORDS := 3
 
-static func lay(map, data: Dictionary, pool: Array = [], only: Array = []) -> void:
+## (how near him the floor's own packs may lie: his ground is his)
+const CLEAR := 17.0
+
+static func lay(map, data: Dictionary, pool: Array = [], only: Array = [], alone := true) -> void:
 	map.depth = 20
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -98,7 +101,8 @@ static func lay(map, data: Dictionary, pool: Array = [], only: Array = []) -> vo
 		"range": 3.0, "windup": 0.8, "cooldown": 2.0, "xp": N["xp"], "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 	var at: Dictionary = {"x": 65.0, "y": 65.0}
 	# (his figure is never shown: the flat draws him; a small one of the game's stands in for it)
-	data["monsters"] = [{"id": 1, "kind": "saltworm", "name": N["name"], "x": at["x"], "y": at["y"], "r": N["r"], "fx": 0.7071, "fy": 0.7071, "life": life, "maxLife": life,
+	var others: Array = [] if alone else (data["monsters"] as Array).filter(func(o): return Vector2(o["x"], o["y"]).distance_to(Vector2(at["x"], at["y"])) > CLEAR)
+	data["monsters"] = [{"id": 1 if alone else 99999, "kind": "saltworm", "name": N["name"], "x": at["x"], "y": at["y"], "r": N["r"], "fx": 0.7071, "fy": 0.7071, "life": life, "maxLife": life,
 		"dmgMin": float(N["dmgMin"]) * hit, "dmgMax": float(N["dmgMax"]) * hit, "speed": 0.0, "elite": false, "champion": false, "boss": true, "packId": -1, "xp": roundf(float(N["xp"]) * 6.0),
 		"seed": 0.5, "figure": "skeleton", "words": ws, "half": [], "carries": ws.slice(0, 1)}]
 	var W0: Dictionary = data["monsters"][0]
@@ -108,6 +112,7 @@ static func lay(map, data: Dictionary, pool: Array = [], only: Array = []) -> vo
 	for k in ["life", "maxLife", "dmgMin", "dmgMax"]:
 		W0[k] = roundf(float(W0[k]) * float(made[k]) / float(bare[k]))
 	W0["shield"] = roundf(float(W0["life"]) * float(made["shield"]) / float(made["life"]))
+	data["monsters"].append_array(others)
 
 
 func gait() -> Dictionary:
@@ -277,32 +282,27 @@ func _young() -> void:
 		_then(0.3 * i, func(): _one_young(at))
 
 
-## (His own young are not painted yet: the game's bog leeches, white as he is, stand in.)
-const WHITE := """
-shader_type canvas_item;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float k = dot(c.rgb, vec3(0.35, 0.45, 0.2));
-	vec3 lo = vec3(0.24, 0.17, 0.36), mid = vec3(0.70, 0.63, 0.75), hi = vec3(1.0, 0.97, 0.93);
-	vec3 w = k < 0.16 ? mix(lo, mid, k / 0.16) : mix(mid, hi, clamp((k - 0.16) / 0.2, 0.0, 1.0));
-	COLOR = vec4(mix(w, vec3(1.0, 0.31, 0.54), 0.75 * step(0.22, c.r - max(c.g, c.b))), c.a);
-}
-"""
+## (His own young: saltfolk/young.gd, the same that swim in packs on the flat; with the desert's own monsters off, `--ownfolk=0`, bog leeches.)
+const Folk := preload("res://scripts/dunefolk/folk.gd")
 
 func _one_young(at: Vector2) -> void:
 	if m.dead or not is_instance_valid(m):
 		return
-	var o = m.mgr.call_up_as({"kind": "leech", "name": "Young", "r": 0.35, "life": roundf(m.max_life * float(N["young_life"])), "maxLife": roundf(m.max_life * float(N["young_life"])),
+	var d := {"kind": "leech", "name": "Young", "r": 0.35, "life": roundf(m.max_life * float(N["young_life"])), "maxLife": roundf(m.max_life * float(N["young_life"])),
 		"dmgMin": m.dmg_min * float(N["young_hit"]), "dmgMax": m.dmg_max * float(N["young_hit"]), "speed": 2.6, "elite": false, "champion": false, "boss": false, "figure": "leech",
-		"words": [], "half": [], "carries": []}, at, 77, hero.world - at)
+		"words": [], "half": [], "carries": []}
+	if Folk.ON:
+		d = Folk.as_one(d, "salt_worm", m.mgr._defs)
+		d["name"] = "Young"
+		if not m.mgr._figures.has("salt_worm"):
+			m.mgr._info.merge(Folk.info())
+			m.mgr._figures["salt_worm"] = load("res://scripts/baked_figure.gd").new(Folk.SALT_DIR, "salt_worm", m.mgr._info)
+	var o = m.mgr.call_up_as(d, at, 77, hero.world - at)
 	if o == null:
 		return
 	o.set_meta("young", true)
-	o.look = 1.5
-	var w := ShaderMaterial.new()
-	w.shader = Shader.new()
-	w.shader.code = WHITE
-	o._sprite.material = w
+	if not Folk.ON:
+		o.look = 1.5
 	W._spray(at, 26, 5.0, Color("#fff6f0"), 0.7)
 	W.throw_slabs(at, 4, 4.0, 0.3)
 	S.ring(at, 60.0)
