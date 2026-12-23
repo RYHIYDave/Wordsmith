@@ -1,5 +1,7 @@
 // THE HOLLOW STAG'S ENTRANCE (src/art/stag_scene_move.ts): what can be measured of it. npx tsx --test tests/stag_entrance.test.ts
+// @ts-ignore
 import test from 'node:test';
+// @ts-ignore
 import assert from 'node:assert/strict';
 import { STAND0, stagPainted } from '../src/art/hollow_stag';
 import { END, REAR_UP, T, himPainted, measured, poseAt, rootOf } from '../src/art/stag_scene_move';
