@@ -265,7 +265,17 @@ func _fight(_home: Vector2) -> void:
 		h.auto_attack = true
 
 
+## (each frame as the phone shows it, by its number among those drawn: Godot's own film is made at the project's size, and gives the sound)
+var _dir := ""
+func _keep() -> void:
+	M.get_viewport().get_texture().get_image().save_jpg("%s/f%05d.jpg" % [_dir, Engine.get_frames_drawn()], 0.95)
+
+
 func _film() -> void:
+	_dir = "%s/cultfilm" % _arg("shots", "/tmp")
+	DirAccess.make_dir_recursive_absolute(_dir)
+	await M._wait(1.6)
+	RenderingServer.frame_post_draw.connect(_keep)
 	var c := _open()
 	_empty()
 	h.world = c
@@ -317,3 +327,4 @@ func _film() -> void:
 	_go(Vector2.ZERO)
 	h.auto_attack = false
 	await M._wait(0.6)
+	RenderingServer.frame_post_draw.disconnect(_keep)
