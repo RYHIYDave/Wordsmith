@@ -1417,6 +1417,7 @@ func _ready() -> void:
 	# (THE TINKERER A TURRET HERO, heroes/tinkerer_turrets.gd: `--tinkturrets=1` on for a run)
 	if _arg("tinkturrets") != "":
 		preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = _arg("tinkturrets") == "1"
+		preload("res://scripts/talents.gd").D = {}
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"

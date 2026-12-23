@@ -3819,7 +3819,7 @@ func arm() -> void:
 		if has("gunarm"):
 			grows[1] = "int"
 		if has("contraptions"):
-			grows[0] = "int" if str(picks.get("contraptions", "")) == "energy" else "dex"
+			grows[0] = "int" if preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS or str(picks.get("contraptions", "")) == "energy" else "dex"
 	if grows != loadout.grows:
 		loadout.grows = grows
 		loadout.refresh()

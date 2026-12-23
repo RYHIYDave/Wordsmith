@@ -52,6 +52,23 @@ static func ready_up() -> void:
 		_wbuilds()
 		_tbuilds()
 		_rolls()
+		_turrets()
+
+
+## THE TINKERER A TURRET HERO (heroes/tinkerer_turrets.gd, off): her tree's stones the same, by the same ids in the same places, their
+## names, cards and path its own. (A saved Tinkerer's list is of ids: what was bought is still bought, and is the one now in its place.)
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+static func _turrets() -> void:
+	if not TK.TINK_TURRETS or not D["trees"].has("tinkerer"):
+		return
+	var tree: Dictionary = D["trees"]["tinkerer"]
+	for t in tree["talents"]:
+		t["name"] = TK.NAMES.get(t["id"], t["name"])
+		t["text"] = TK.TEXT.get(t["id"], t["text"])
+		if t["id"] == "contraptions":
+			t["pick"] = null
+	for p in tree["paths"]:
+		p["name"] = TK.PATH.get(p["id"], p["name"])
 
 
 ## DEFENCE IN EVERY TREE (his ask, 27 Nov 2026, 10:02: “Can you look at the classes we have, find the ones that don’t have any
@@ -471,7 +488,7 @@ const B5 := preload("res://scripts/heroes/brawler5.gd")
 ## (THE BRAWLER REMADE) Whether the other side of his fork is taken: only one of Quick Hands and Heavy Hands.
 static func _fork_other(cls: String, id: String, taken: Array) -> bool:
 	# (THE TINKERER'S BUILDS: Contraption or Coin Toss, her tap's, only one)
-	if cls == "tinkerer" and TB.on and TB.ONE_TAP.has(id):
+	if cls == "tinkerer" and TB.on and TB.ONE_TAP.has(id) and not TK.TINK_TURRETS:
 		for o in TB.ONE_TAP:
 			if o != id and taken.has(o):
 				return true

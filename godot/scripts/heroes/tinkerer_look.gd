@@ -809,7 +809,8 @@ func _draw() -> void:
 ## beating.
 func _draw_next(c: Dictionary) -> void:
 	var r: float = float(TK.BLOW["r"]) * float(kit.h.loadout.r(int(c["skill"]))["size"])
-	var beat := 0.5 + 0.5 * sin(_t * 9.0)
+	# (nobody by it: it will only fold up; its ring faint)
+	var beat := (0.5 + 0.5 * sin(_t * 9.0)) if kit._foes_by(Vector2(c["x"], c["y"])) else -0.7
 	var cx := roundf(_gx(c["x"], c["y"])) * 2.0
 	var cy := roundf(_gy(c["x"], c["y"])) * 2.0
 	draw_set_transform(Vector2(cx, cy), 0.0, Vector2(r * 45.2, r * 22.6))
@@ -825,6 +826,42 @@ func _draw_next(c: Dictionary) -> void:
 		draw_polyline(pts, col, 4.0)
 
 
+## (HER TURRETS) How far a turret's barrel stands up on its tripod: rising as it springs open, falling as it breaks.
+func _tall_of(c: Dictionary) -> float:
+	if float(c["broke"]) >= 0.0:
+		return float(TK.TALL) * maxf(0.0, 1.0 - float(c["broke"]) / 0.15)
+	var set_t: float = kit._C()["set"]
+	var u := clampf((float(c["t"]) - (set_t - 0.12)) / 0.12, 0.0, 1.0)
+	return roundf(float(TK.TALL) * (1.0 - (1.0 - u) * (1.0 - u)))
+
+
+## (HER TURRETS) A turret's picture on its long legs: its legs (from LEGS over its foot down) drawn that much longer, its barrel and
+## works over them; its top kept, to be drawn again over the crowd (_draw_lamps).
+func _tall(node: CanvasItem, c: Dictionary, key: String, y: float) -> void:
+	var up := _tall_of(c)
+	var flip := float(c["fx"]) - float(c["fy"]) < 0.0
+	c["top"] = [key, y, up, flip]
+	if up <= 0.0:
+		fpiece(node, key, 0.0, y, flip)
+		return
+	_part(node, key, 0.0, y, 1.0, up, flip, true)
+	_part(node, key, 0.0, y, 1.0, up, flip, false)
+
+
+## (its legs, `low`, or its top; `k` how big)
+func _part(c: CanvasItem, key: String, x: float, y: float, k: float, up: float, flip: bool, low: bool) -> void:
+	var p = _fpics.get(key)
+	if p == null or (p as Array).is_empty():
+		return
+	var cut := clampf(float(p[5]) - float(TK.LEGS), 1.0, float(p[3]) - 1.0)
+	c.draw_set_transform(Vector2(x, y), 0.0, Vector2(-k if flip else k, k))
+	if low:
+		c.draw_texture_rect_region(_fsheet, Rect2(-float(p[4]), cut - float(p[5]) - up, p[2], float(p[3]) - cut + up), Rect2(p[0], float(p[1]) + cut, p[2], float(p[3]) - cut))
+	else:
+		c.draw_texture_rect_region(_fsheet, Rect2(-float(p[4]), -float(p[5]) - up, p[2], cut), Rect2(p[0], p[1], p[2], cut))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 ## (HER TURRETS) Over each turret standing, over whatever stands before it, a little lamp of her cyan, so that they are counted in the
 ## thick of a crowd; the oldest of three, its fuse instead.
 func _draw_lamps(c: CanvasItem) -> void:
@@ -833,7 +870,12 @@ func _draw_lamps(c: CanvasItem) -> void:
 		if float(q["broke"]) >= 0.0 or float(q["t"]) < float(kit._C()["set"]):
 			continue
 		var x := roundf(_gx(q["x"], q["y"])) * 2.0
-		var y := roundf(_gy(q["x"], q["y"])) * 2.0 - 46.0 * float(TK.SEEN)
+		# (its barrel over whoever stands before it)
+		var S: float = TK.SEEN
+		if q.has("top"):
+			var T: Array = q["top"]
+			_part(c, T[0], x, roundf(_gy(q["x"], q["y"])) * 2.0, S, T[2], T[3], false)
+		var y := roundf(_gy(q["x"], q["y"])) * 2.0 - (32.0 + float(TK.TALL)) * S
 		if q == goes_next:
 			_draw_fuse(c, x, y)
 			continue
@@ -1214,6 +1256,9 @@ func draw_con(node: CanvasItem, c: Dictionary) -> void:
 	else:
 		key = "%sstand:0" % pre
 	var at := _con_at(c)
+	if TK.TINK_TURRETS:
+		_tall(node, c, key, -lift * 2.0 - _lift(at.x, at.y) / node.scale.y - 0.16)
+		return
 	fpiece(node, key, 0.0, -lift * 2.0 - _lift(at.x, at.y) / node.scale.y - 0.16, float(c["fx"]) - float(c["fy"]) < 0.0)
 
 
