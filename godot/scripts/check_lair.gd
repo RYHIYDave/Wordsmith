@@ -44,6 +44,9 @@ func run(M, hero, dir: String) -> void:
 	if M._arg("part") == "film":
 		await _story()
 		return
+	if M._arg("part") == "through":
+		await _through()
+		return
 	if M._arg("part") == "warnings":
 		await _warnings()
 		return
@@ -238,6 +241,22 @@ func _warnings() -> void:
 		print("LAIR WARNING %s: the rift at %.2f of itself" % [q[0], P._bright if P != null else 1.0])
 		await _for(1.6)
 	print("LAIR WARNINGS DONE")
+
+
+## (`--part=through`: he walks from the mine through the threshold; three pictures of it)
+func _through() -> void:
+	_clear(_h.world, 40.0)
+	_m.temple.keys = 2
+	for p in [[Vector2(84.5, 75.5), Vector2(89.5, 75.5), 6.5, "at"], [Vector2.ZERO, Vector2(94.5, 75.5), 0.0, "in"]]:
+		if p[0] != Vector2.ZERO:
+			_h.world = p[0]
+			_h._place()
+			_clear(p[0], 40.0)
+		await _walk_to(p[1], false, 4.0)
+		await _for(p[2])
+		await RenderingServer.frame_post_draw
+		_m.get_viewport().get_texture().get_image().save_png("%s/through_%s.png" % [_dir, p[3]])
+	print("LAIR THROUGH DONE")
 
 
 # --- the film ---

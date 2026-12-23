@@ -12,6 +12,9 @@ extends "res://scripts/solid_place.gd"
 const HERE := "res://assets/lair_anew/"
 const Prison := preload("res://scripts/prison_anew.gd")
 const REACH := 6.5
+## (how wide a lantern's pool is on the floor, tiles: lair_mine.ts POOL)
+const POOL := 4.3
+const RIM := 48
 
 var _part := PackedByteArray()
 var _part_w := 1
@@ -31,6 +34,8 @@ var _in_temple := 0.0
 var _temple_door := -1
 var _way: Node2D
 var _warp := -9.0
+var _rims: Node2D
+var _rim_of := {}         # each lantern's rim, the points of it that lie open on the floor: worked out once
 var _hung: Array = []   # the lanterns: [place, height, node, own time]
 var _light_at := {}     # what gives light, by cells of eight tiles: [place, height, strength, sort, own time]
 
@@ -41,7 +46,7 @@ static func here(where: String, name: String) -> bool:
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
-	in_shade = Color(0.92, 0.9, 1.02)
+	in_shade = Color(0.8, 0.88, 1.16)
 	day_shade = in_shade
 	deep_far = [0.5, Vector2(300, 40)]
 	deep_near = [0.24, Vector2(-289, -96)]
@@ -71,6 +76,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_way.position = Iso.to_screen(float(main.map.waypoint["x"]), float(main.map.waypoint["y"])) if main.map.get("waypoint") is Dictionary else Vector2.INF
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
+	_rims = Node2D.new()
+	_rims.draw.connect(_draw_rims)
+	_flat.add_child(_rims)
 	# (the rows that breathe)
 	_rows = more["breathes"]
 	_night = _tones.get_image()
@@ -104,12 +112,64 @@ func _process(dt: float) -> void:
 			l[2].rotation = snappedf(_swing(l[3]) * 0.2, 0.02)
 	if _way.position != Vector2.INF and _way.position.distance_squared_to(mid) < 640000.0:
 		_way.queue_redraw()
+	_rims.queue_redraw()
 	_mats_wet()
 
 
 ## How far a lantern has swung, -1 to 1: a long slow swing that dies and is taken up again by the draught.
 func _swing(own: float) -> float:
 	return sin(_t * 1.9 + own * 40.0) * (0.55 + 0.45 * sin(_t * 0.31 + own * 17.0))
+
+
+func _open_at(w: Vector2) -> bool:
+	return w.x >= 0.0 and w.y >= 0.0 and w.x < main.map.w and w.y < main.map.h and main.map.walk[int(w.y) * main.map.w + int(w.x)] == 1
+
+
+## THE POOLS SWING WITH THEIR LANTERNS: on the side it swings to, the light runs out a little past the pool's painted rim; on the other the dark
+## comes in over it. (The painted rim's own line: src/art/solid/world.ts, a lamp with a hard edge.)
+func _draw_rims() -> void:
+	var mid := _mid()
+	for l in _hung:
+		if absf(l[4].x - mid.x) > 900.0 or absf(l[4].y - mid.y) > 560.0:
+			continue
+		var c: Vector2 = l[0]
+		if not _rim_of.has(c):
+			var pts: Array = []
+			for i in RIM + 1:
+				var a := TAU * i / RIM
+				var rr := POOL / (1.0 + 0.045 * sin(3.0 * (a + PI) + c.x * 7.0) + 0.03 * sin(7.0 * (a + PI) + c.y * 5.0))
+				var n := Vector2.from_angle(a)
+				pts.append([rr, n, at_floor(c + n * rr * 0.93).g > 0.22 and at_floor(c + n * rr * 1.1).g < 0.3 and _open_at(c + n * rr * 1.1)])
+			_rim_of[c] = pts
+		var s := snappedf(_swing(l[3]) * 0.55, 0.05)
+		if absf(s) < 0.05:
+			continue
+		# (it swings across the screen: along x and against y)
+		var way := Vector2(0.7071, -0.7071) * s
+		var up := Vector2(0, main.map.lift_at(c.x, c.y)) if main != null else Vector2.ZERO
+		var P: Array = _rim_of[c]
+		for side in [1.0, -1.0]:
+			var ok := func(i: int) -> bool: return P[i % RIM][2] and P[i % RIM][1].dot(way) * side > 0.03
+			var from := 0
+			while from < RIM and ok.call(from):
+				from += 1
+			var a := PackedVector2Array()
+			var b := PackedVector2Array()
+			for i in range(from, from + RIM + 1):
+				if ok.call(i) and i < from + RIM:
+					var p: Array = P[i % RIM]
+					var q0: Vector2 = c + p[1] * p[0]
+					var q1: Vector2 = c + p[1] * (p[0] + p[1].dot(way))
+					a.append(((Iso.to_screen(q0.x, q0.y) - up) / 2.0).round() * 2.0)
+					b.append(((Iso.to_screen(q1.x, q1.y) - up) / 2.0).round() * 2.0)
+				elif not a.is_empty():
+					if a.size() > 2:
+						b.reverse()
+						a.append_array(b)
+						if not Geometry2D.triangulate_polygon(a).is_empty():
+							_rims.draw_colored_polygon(a, Color(0.56, 0.37, 0.22, 0.85) if side > 0.0 else Color(0.125, 0.135, 0.235, 0.86))
+					a = PackedVector2Array()
+					b = PackedVector2Array()
 
 
 # --- the temple's door, the waypoint ---
@@ -290,7 +350,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		if l[3] == 1:
 			p += Vector2(0.35, -0.35) * _swing(l[4])
 		var d := p.distance_to(m.world)
-		var k: float = l[2] / (1.0 + d * d / 7.0) * clampf((REACH + 1.5 - d) / 2.0, 0.0, 1.0)
+		# (a lantern's pool has a rim: inside it he throws a shadow, past it none)
+		var k: float = clampf((POOL + 0.3 - d) / 0.7, 0.0, 1.0) * 0.8 if l[2] > 3.0 else l[2] / (1.0 + d * d / 7.0) * clampf((REACH + 1.5 - d) / 2.0, 0.0, 1.0)
 		if k > best:
 			best = k
 			from = p
@@ -401,6 +462,14 @@ func _draw_air() -> void:
 			if w > 0.0:
 				_air.draw_rect(Rect2(_way.position - Vector2(w, 230.0), Vector2(w * 2.0, 224.0)), c[1])
 	var mid := _mid()
+	# (DUST comes down out of the giant's cracked shoulder as he goes under)
+	var from: Array = head["more"].get("dust", [])
+	if from.size() == 3 and Vector2(from[0], from[1]).distance_to(hero.world) < 4.5:
+		var at0 := Iso.to_screen(from[0], from[1]) - Vector2(0, float(from[2]) * ZPX)
+		for q in 34:
+			var r := _rand(q, 211)
+			var u := fposmod(_t * (0.55 + 0.35 * r) + r * 11.0, 1.0)
+			_air.draw_rect(Rect2(((at0 + Vector2((_rand(q, 212) - 0.5) * (8.0 + 26.0 * u), u * u * float(from[2]) * ZPX)) / 2.0).round() * 2.0, Vector2(2, 2 if q % 3 else 4)), Color(0.86, 0.78, 0.7, 0.75 * (1.0 - u)))
 	for cy in range(here.y - 2, here.y + 3):
 		for cx in range(here.x - 2, here.x + 3):
 			for q in 26:

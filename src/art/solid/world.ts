@@ -73,7 +73,8 @@ export type Skin = {
 let skin: Skin;
 export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean };
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
-/** `fall`: how slowly it grows weaker (a torch 1.1, a lamp that lights a room 6); `sort`: what godot draws there (0 a flame). */
+/** `fall`: how slowly it grows weaker (a torch 1.1, a lamp that lights a room 6); below 0: A POOL WITH A HARD EDGE, `r` round on the floor, three
+ *  flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
 export type Lamp = { x: number; y: number; z: number; r: number; k: number; fall: number; sort: number };
 /** A crack in the floor that gives light, from one place to another: `wide` at each end, `r` how far it reaches, `k` how strong. */
 export type Vein = { ax: number; ay: number; bx: number; by: number; wa: number; wb: number; r: number; k: number; z: number };
@@ -422,8 +423,12 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let warm = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az);
-    if (q > l.r) continue;
-    let k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (ax * nx + ay * ny + az * nz)) / q)) / (1 + (q * q) / l.fall)) * mn(1, (l.r - q) / 0.9);
+    if (q > l.r && l.fall >= 0) continue;
+    // (its rim is uneven, as the glass and the smoke make it)
+    const th = l.fall < 0 ? Math.atan2(ay, ax) : 0, u = l.fall < 0 ? (Math.hypot(ax, ay) / l.r) * (1 + 0.045 * Math.sin(3 * th + l.x * 7) + 0.03 * Math.sin(7 * th + l.y * 5)) : 0;
+    if (u > 1) continue;
+    let k = l.fall < 0 ? l.k * (0.45 + 0.55 * mx(0, (ax * nx + ay * ny + az * nz) / q)) * (u < 0.86 ? 1.02 - 0.62 * u - 0.09 * Math.sin(th * 5 + l.y) * u : 0.36)
+      : ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (ax * nx + ay * ny + az * nz)) / q)) / (1 + (q * q) / l.fall)) * mn(1, (l.r - q) / 0.9);
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
     warm += k;
   }
