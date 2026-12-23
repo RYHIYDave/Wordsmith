@@ -162,7 +162,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 	b = _whole(b, his, H, room, true)
 	# (the three as close as holds them, their bells at the top of their swing)
 	var U3: Rect2 = K.box3
-	var z3: float = clampf(minf((V.x - 24.0) / U3.size.x, (high - 12.0) / U3.size.y), 1.5, 2.25)
+	if Anew.CANTOR_ANEW:
+		# (painted again, his train lies out before him: in the shot with the rest of him)
+		U3 = U3.merge(Rect2(him + Vector2(-50, -180), Vector2(100, 206)))
+	var z3: float = clampf(minf((V.x - 24.0) / U3.size.x, (high - 12.0) / U3.size.y), 1.25 if Anew.CANTOR_ANEW else 1.5, 2.25)
 	var three := {"at": U3.get_center(), "zoom": z3}
 	three = _whole(three, U3, H, room, true)
 	# (the choir, and the hero with it where that costs it nothing of its size; else the hero left out whole)
