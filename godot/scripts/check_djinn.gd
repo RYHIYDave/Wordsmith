@@ -217,6 +217,17 @@ func entrance() -> void:
 	while P.F == null:
 		await main.get_tree().process_frame
 	print("DJINN the fight has begun")
+	# (`--life=0.8`: and the first call of the lanterns after it, the burnt strings lying on the stones)
+	if main._arg("life") != "":
+		P.F.m.life = P.F.m.max_life * float(main._arg("life"))
+		while P.F.st != "call":
+			await main.get_tree().process_frame
+		for k in 6:
+			await main._wait(0.55)
+			await RenderingServer.frame_post_draw
+			main.get_viewport().get_texture().get_image().save_png(dir + "/e_call%d.png" % k)
+		print("DJINN DONE")
+		return
 	while P.F.clock < 9.5 or P.F.st != "act" or P.D.at < 12.0 or P.D.at > 22.0:
 		await main.get_tree().process_frame
 	await RenderingServer.frame_post_draw

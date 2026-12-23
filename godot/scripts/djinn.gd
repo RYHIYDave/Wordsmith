@@ -754,6 +754,7 @@ func _blowing(dt: float) -> void:
 				var p := position + hits + n * _step
 				if fight == null or fight.in_room(p):
 					var b := Fires.Blaze.new(p + across * randf_range(-wide, wide), 30.0, 4, int(_step))
+					b.one = true
 					b.tones = 0
 					b.power = 1.7
 					b.to = 1.0

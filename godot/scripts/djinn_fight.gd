@@ -176,6 +176,7 @@ func _shut() -> void:
 			if i % 3 == 0 and map.walkable(q.x, q.y) and map.walkable(q.x + out.x * 2, q.y + out.y * 2):
 				var b = Fires.Blaze.new(Iso.to_screen(q.x + 0.5, q.y + 0.5), 30.0, 4, 500 + n)
 				n += 1
+				b.one = true
 				b.power = 0.0
 				b.to = 1.2
 				b.stand_in(town.stands)
@@ -755,7 +756,7 @@ func _calling(dt: float) -> void:
 	_volley_in -= dt
 	if _volley_in <= 0.0 and _volleys_left > 0:
 		_volleys_left -= 1
-		_volley_in = VOLLEY["every"]
+		_volley_in = VOLLEY["every"] + (0.2 if phase == 1 else 0.0)
 		var n := strings.size()
 		# (the one over the hero, and one that crosses it: the next on the side he stands, then the one across the lamp, by turns)
 		var o: Vector2 = Iso.to_world(hero_at() - (A + D.HEAP))
@@ -764,8 +765,8 @@ func _calling(dt: float) -> void:
 			if absf(angle_difference(strings[i]["a"], o.angle())) < absf(angle_difference(strings[first]["a"], o.angle())):
 				first = i
 		var on := 1 if angle_difference(strings[first]["a"], o.angle()) > 0.0 else -1
-		# (every other time its fire is blown over to where the hero stands, as far as SWING: between two strings is no place to rest)
-		_light(first, clampf(angle_difference(strings[first]["a"], o.angle()), -SWING, SWING) if _volleys_left % 2 == 0 else 0.0)
+		# (from his second part on, every other time, its fire is blown over to where the hero stands, as far as SWING: between two strings is no place to rest)
+		_light(first, clampf(angle_difference(strings[first]["a"], o.angle()), -SWING, SWING) if phase > 1 and _volleys_left % 2 == 0 else 0.0)
 		if n > 1:
 			_light(posmod(first + (on if _volleys_left % 2 else on * maxi(1, n / 2)), n))
 	if _volleys_left <= 0 and volleys.is_empty() and _volley_in < 0.3:
@@ -821,6 +822,7 @@ func _step_volleys(dt: float) -> void:
 						D.air.gout(from.lerp(g, 0.7 - 0.3 * i) + Vector2(randf_range(-12, 12), 0), (g - from).normalized() * 620.0 + Vector2(randf_range(-20, 20), 0), 0.3, 1, 2.0, 0.0, 0.05, 0.7, 1)
 					var b = Fires.Blaze.new(A + g, 30.0, 4, int(g.x))
 					b.tones = 1
+					b.one = true
 					b.power = 1.5
 					b.white = 0.3
 					b.knee = true
@@ -843,6 +845,7 @@ func _phase(n: int) -> void:
 	if n == 3:
 		for i in 14:
 			var b = Fires.Blaze.new(A + FREE_AT, 34.0, 4, 300 + i)
+			b.one = true
 			b.power = 0.0
 			b.to = 1.15
 			b.pace = 0.5
