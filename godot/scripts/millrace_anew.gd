@@ -65,6 +65,8 @@ var _heart := 0.0
 var _beats := 0
 var _torn_t := -1.0
 var _last_shade: Polygon2D
+## (how near the camera was as it was torn: once it comes in for their entrance, nothing of the cloth is left in the air)
+var _near_by := 1.0
 ## (those who stand still on a line's own ground, asked for twice a second: the cloth lies over nobody)
 var _still: Array = []
 var _still_in := 0.0
@@ -344,8 +346,9 @@ func _wait_on_last(dt: float, foes: Array) -> void:
 	_stood = 0.0
 	_seen_k = move_toward(_seen_k, 1.0 if foes.is_empty() else 0.0, dt / 0.3)
 	var m: Vector2 = l["at"] + (Vector2(l["long"], 0) if l["along"] == "x" else Vector2(0, l["long"])) * 0.5
-	if hero.world.distance_to(m) < 4.6 or hero.world.distance_to(HALL) < 11.5:
+	if hero.world.distance_to(m) < 5.8 or hero.world.distance_to(HALL) < 11.5:
 		_torn_t = 0.0
+		_near_by = get_viewport().get_canvas_transform().x.length()
 		_seen_k = 0.0
 		line = -1
 		if main.sfx != null:
@@ -354,9 +357,11 @@ func _wait_on_last(dt: float, foes: Array) -> void:
 
 
 func _tear(dt: float) -> void:
-	if _torn_t > 1.6:
+	if _torn_t > 1.6 and not _movers[_sheets[_lines[_last]["sheets"][0]]["key"]]["steps"].any(func(st): return st.any(func(p): return p.visible)):
 		return
 	_torn_t += dt
+	if get_viewport().get_canvas_transform().x.length() > _near_by * 1.03:
+		_torn_t = maxf(_torn_t, 1.55)
 	_last_shade.color.a = 0.66 * maxf(0.0, 1.0 - _torn_t / 0.5)
 	for n in _lines[_last]["sheets"]:
 		var s: Dictionary = _sheets[n]
