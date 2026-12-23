@@ -18,6 +18,7 @@ extends Node
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const Art := preload("res://scripts/act1/colossus_art.gd")
+const Anew := preload("res://scripts/act1/eye_anew.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
 const BossCine := preload("res://scripts/boss_cine.gd")
 
@@ -40,6 +41,9 @@ var monsters
 var stone := Vector2.INF
 var landing := Vector2.INF
 var met := false
+## (him painted again: from his middle at the water to over his eye at its highest and his bar over that; from the hero's feet to the picture's bottom)
+const ALL_OF_HIM := 168.0
+const UNDER_HERO := 58.0
 var zoom := 1.0
 var lean := Vector2.ZERO
 var _going := false
@@ -203,6 +207,16 @@ func _camera(dt: float) -> void:
 		return
 	var here := on_stone()
 	var want := minf(1.0, minf(SCREEN.y / VIEW["h"], SCREEN.x / VIEW["w"])) if here else 1.0
+	# (HIM PAINTED AGAIN, eye_anew.gd: HIS EYE ON THE PICTURE. On a phone the top of the screen and his bar cut it off in all of his phase 2: there
+	# the picture is drawn back so far, by where the hero stands, that all of him is under his bar, the hero well over the buttons)
+	var over := 0.0
+	if here and Anew.EYE_ANEW:
+		var b0 = _boss()
+		var f0 = b0.h2.a1.get("fight") if b0 != null and b0.h2 != null else null
+		if f0 != null and f0.ph == 2 and f0.mode == "fight" and f0.shovel == null:
+			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
+			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + ALL_OF_HIM
+			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 410.0))
 	zoom += (want - zoom) * (1.0 - exp(-dt * VIEW["ease"]))
 	if absf(want - zoom) < 0.004:
 		zoom = want
@@ -212,6 +226,8 @@ func _camera(dt: float) -> void:
 	var to := Vector2.ZERO
 	if here:
 		to.y = -minf(LEAN, H * 0.24)
+		if over > 0.0:
+			to.y = -clampf(over - H / 2.0, 0.0, H / 2.0 - UNDER_HERO)
 		var b = _boss()
 		var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
 		if f != null and (f.mode == "between" or f.mode == "change"):

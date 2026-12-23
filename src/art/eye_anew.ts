@@ -1,4 +1,4 @@
-// THE DROWNED EYE, PAINTED AGAIN (floor 10): the same solids as art/eye_colossus.ts, the same form, moves, entrance and death to the dot (HE DREW THIS
+// THE DROWNED EYE, PAINTED AGAIN (floor 10): the same solids as his old painter's, the same form, moves, entrance and death to the dot (HE DREW THIS
 // ONE HIMSELF); new are his flesh, his light and his life. Off (`EYE_ANEW.on` false) his old painter paints as it always did.
 //
 // LIT FROM BELOW THROUGH THE WATER: a gold light moves under him (floor 10's own). It climbs his jaws, his heaps and the undersides of his tentacles,
@@ -154,7 +154,7 @@ export function paintSpot(a: Spot): Paint {
   sz /= sl;
   const G = a.his([sx, sy, sz]);
   const under = nx * G[0] + ny * G[1] + nz * G[2];
-  const climbs = Math.exp(-up / (tube ? 135 : 125));
+  const climbs = Math.exp(-up / (tube ? 135 : 145));
   let gs = 1;
   if (under > -0.2) {
     let st = 3;
@@ -175,7 +175,7 @@ export function paintSpot(a: Spot): Paint {
   const n1 = vn(wp[0] * 0.031 + Math.cos(w1) * 0.35, wp[1] * 0.02 + up * 0.026, Math.sin(w1) * 0.35, 311);
   const n2 = vn(wp[0] * 0.066 - Math.sin(w1) * 0.3, wp[1] * 0.04 + up * 0.05, Math.cos(w1) * 0.3, 312);
   const net = Math.max(1 - Math.abs(n1 - 0.5) * 7, (1 - Math.abs(n2 - 0.5) * 8) * 0.7, 0);
-  let gold = Math.max(0, under * 1.22 + (tube ? 0.06 : 0.2)) * climbs * (0.12 + 0.88 * gs) * (0.7 + 0.72 * net) * (1 - a.occ * 0.5);
+  let gold = Math.max(0, under * (tube ? 1.22 : 1.42) + (tube ? 0.06 : 0.2)) * climbs * (0.12 + 0.88 * gs) * (0.7 + 0.72 * net) * (1 - a.occ * 0.5);
   // THIN FLESH: how far through him to the other side, away from the dot
   // (over the stone nothing shines up at him; and what lay under the water is not burnt out as he lifts it)
   gold *= 1 - 0.82 * sm(296, 340, wp[1]);
@@ -243,8 +243,10 @@ export function paintSpot(a: Spot): Paint {
     const [x, y, z] = a.q;
     const pat = vn(x * 0.017, y * 0.017, z * 0.011, 94);
     const run = vn(x * 0.085, y * 0.085, z * 0.009, 93);
-    R = run > 0.7 ? R7.slime : z < 34 + 24 * pat ? R7.drowned : pat > 0.6 ? R7.rot : pat < 0.3 ? R7.slime : R7.hide;
-    if (R === R7.drowned) lift = -0.08;
+    // (green above, where it is thick; pale and drowned at the water; between them bruised: bands that wander, never blotches)
+    const h0 = z + (pat - 0.5) * 46;
+    R = h0 < 26 ? R7.drowned : h0 < 44 ? R7.rot : run > 0.72 ? R7.slime : pat > 0.66 ? R7.rot : R7.hide;
+    if (R === R7.drowned) lift = -0.1;
   }
   if (furrow) lift -= 0.24;
   // (goo: glass. Its middle dark, its rims carrying the light)

@@ -171,7 +171,9 @@ export function slamAnim(f: number, t: number, at: readonly number[], hits: read
     path = mixPath(stand, rear, w).map((q, i) => {
       const u = (i / 12) ** 2;
       const shiv = sm(10, 18, f) * 2.2 * u;
-      return [q[0] + shiv * (h1(f, 901 + i) * 2 - 1), q[1] - 10 * u * sm(12, SLAM.wind, f), q[2] + 6 * u * sm(12, SLAM.wind, f) + shiv * (h1(f, 931 + i) * 2 - 1), q[3]];
+      // (painted again: reared further, up and back, before it is thrown down)
+      const more = EYE_ANEW.on ? u * (0.7 * w + 0.3 * sm(12, SLAM.wind, f)) : 0;
+      return [q[0] + shiv * (h1(f, 901 + i) * 2 - 1), q[1] - 10 * u * sm(12, SLAM.wind, f) - 24 * more, q[2] + 62 * more + 6 * u * sm(12, SLAM.wind, f) + shiv * (h1(f, 931 + i) * 2 - 1), q[3]];
     });
   } else if (f < SLAM.hit) {
     // (whipped over: most of the way down, flung forward and high, out before his jaws)

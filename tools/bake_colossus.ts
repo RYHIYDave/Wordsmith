@@ -1129,7 +1129,7 @@ if (mode === 'paint') {
         frames,
         ...(eyed(mv.name) ? { eyes: frames.map((id) => fires.get(id) ?? null) } : {}),
         ...(mv.ends ? { ends: mv.ends } : {}),
-        ...(mv.looks && EYE_ANEW.on ? { looks: mv.looks.map((fs2) => fs2.map((F, k) => {
+        ...(mv.looks && EYE_ANEW.on && (!ready || mv.looks.every((q) => q.every((F) => F.layers.every((L) => painted(L.key))))) ? { looks: mv.looks.map((fs2) => fs2.map((F, k) => {
           // (only the dots that differ from the frame looking straight on)
           const A = layFrame(mv.frames[k], get);
           const B = layFrame(F, get);

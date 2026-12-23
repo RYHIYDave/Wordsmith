@@ -80,7 +80,7 @@ static func slap(g, S: Vector2, s: Dictionary, age: float) -> void:
 				var z := vz * age - 6.5 * age * age
 				if z <= 0.0:
 					continue
-				var o := off * side * (0.35 + age * (1.6 + 1.2 * h(seed, i, 42)))
+				var o: Vector2 = off * float(side) * (0.35 + age * (1.6 + 1.2 * h(seed, i, 42)))
 				var q := _P(S, la.x + (lb.x - la.x) * k + o.x, la.y + (lb.y - la.y) * k + o.y)
 				var tail := z * clampf(1.15 - age * 1.9, 0.12, 1.0)
 				var top := roundf(q.y - z * UP)
@@ -115,7 +115,7 @@ static func wave_skin(g, crest: PackedVector2Array, foot: PackedVector2Array, d:
 		var b := crest[i + 1]
 		var steps := maxi(1, int(maxf(absf(b.x - a.x), absf(b.y - a.y)) / 2.0))
 		for j in steps:
-			var f := float(j) / steps
+			var f: float = float(j) / steps
 			var q := a.lerp(b, f)
 			var z := foot[i].lerp(foot[i + 1], f)
 			var hi := z.y - q.y
