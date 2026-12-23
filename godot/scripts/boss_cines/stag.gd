@@ -1,0 +1,345 @@
+## THE HOLLOW STAG'S ENTRANCE (floor 9), for boss_cine.gd: THE BRANCHES MOVE (its art: src/art/stag_scene.ts, stag_scene_move.ts, baked by
+## tools/bake_stag_entrance.ts; how such a scene is made: docs/audit/2026-12-20/boss-intros).
+## At the far end of his clearing, in every laying, stand the bare grey trees of the way down. HE STANDS BESIDE THEM BEHIND ONE MORE (`wait`), split
+## down its middle, his antlers its crown: the hero has been looking at him since he walked in. The clearing half crossed (`meet`): a bird stops in
+## its song; two eyes open in the split, and blink; the branches turn, are antlers; he forces the tree apart and comes out, three steps, the wood
+## closing behind the hero; he rears before the mist, the light in his ribs flaring, and comes down with his bellow; his antlers put down at the
+## hero, his name, his fight's own stand, the fight. IT DOES NOT TOUCH THE HERO.
+## His pictures here are a figure of their own (stag_entrance_r, _l, by which side the hero comes from), put on him as he waits and taken off as his
+## fight begins, as the Chained One's are (chained.gd). His fight's files are not touched.
+extends RefCounted
+
+## THE SWITCH, off till the owner has seen his film: `--stagintro=1` (main.gd; boss_cine.gd spec_of asks it)
+static var ON := false
+
+const Iso := preload("res://scripts/iso.gd")
+const BakedFigure := preload("res://scripts/baked_figure.gd")
+const T := preload("res://scripts/stag_entrance_times.gd")
+const Marks := preload("res://scripts/act1/stag_marks.gd")
+const DIR := "res://assets/monsters"
+
+const ENTRANCE := {
+	"wait": {"at": "work_at", "clip": "idle", "min_lead": 0.0},
+	## (met when the clearing is half crossed, not at its edge: boss_cine.gd `meet_share`)
+	"meet": 0.36,
+	"long": T.END + 0.05,
+	"breath": 1.2,
+	"no_ring": true,
+	"hero_out": true,
+	"zoom": 2.0, "toward": 1.0, "up": 84.0, "ease": 7.0,
+	## (from where he waits to where he stands: src/art/stag_scene_move.ts END, along and across the way he faces)
+	"follow": {"from": T.OPEN, "to": T.OUT, "fwd": 1.11, "left": -1.87},
+	"beats": [
+		{"t": 0.0, "do": "clip", "clip": "scene"},
+		{"t": 0.0, "do": "own", "fn": "bird"},
+		{"t": T.HUSH, "do": "own", "fn": "hush"},
+		## (the branches: a creak, and boughs breaking off them one by one)
+		{"t": T.MOVE, "do": "own", "fn": "creak", "db": -5.0, "pitch": 0.6},
+		{"t": T.MOVE + 0.42, "do": "sound", "name": "break_wood", "db": -15.0},
+		{"t": T.MOVE + 0.72, "do": "sound", "name": "break_wood", "db": -12.0},
+		## (the tree forced apart)
+		{"t": T.OPEN, "do": "own", "fn": "creak", "db": 0.0, "pitch": 0.42},
+		{"t": T.OPEN + 0.12, "do": "sound", "name": "ledge_crumble", "db": -13.0},
+		{"t": T.OPEN + 0.62, "do": "sound", "name": "break_wood", "db": 0.0},
+		{"t": T.OPEN + 0.62, "do": "kick", "n": 2.4},
+		## (three steps, each heavier)
+		{"t": T.FALLS_1, "do": "own", "fn": "step", "db": -13.0, "n": 1.8},
+		{"t": T.FALLS_2, "do": "own", "fn": "step", "db": -11.0, "n": 2.2},
+		{"t": T.FALLS_3, "do": "own", "fn": "step", "db": -9.0, "n": 2.8},
+		## (the wood closing behind the hero)
+		{"t": T.FALLS_2 + 0.2, "do": "sound", "name": "ledge_crumble", "db": -9.0},
+		{"t": T.FALLS_2 + 0.35, "do": "sound", "name": "break_wood", "db": -8.0},
+		{"t": T.OUT, "do": "own", "fn": "stand_here"},
+		{"t": T.OUT + 0.2, "do": "own", "fn": "creak", "db": -9.0, "pitch": 0.5},
+		## (his bellow on the way down)
+		{"t": T.DOWN - 0.04, "do": "own", "fn": "bellow", "secs": 1.35, "says": true},
+		{"t": T.HIT, "do": "sound", "name": "slam", "db": 3.0},
+		{"t": T.HIT, "do": "sound", "name": "explode", "db": -2.0},
+		{"t": T.HIT, "do": "kick", "n": 8.0},
+		{"t": T.HIT, "do": "hold", "secs": 0.1},
+		{"t": T.HIT, "do": "own", "fn": "struck"},
+		{"t": T.LOW - 0.1, "do": "name", "secs": 3.2},
+		{"t": T.STAND, "do": "shot", "kind": "both", "zoom": 1.0, "secs": 0.4},
+		{"t": T.END, "do": "own", "fn": "his_own"},
+	],
+}
+const LINE := "HRRAAAWWNN!"
+
+## WHERE HE WAITS in each laying, and the side of the screen the hero comes from: at the rim of the clearing by the way down, nothing between
+## him and the eye there or where he comes to stand (looked at in the game, each: docs/audit/2026-12-23/stag). A laying not here: his opening as it is today.
+const AT := {
+	"floor9": [Vector2(17.5, 94.7), "r"],
+	"floor9_n1": [Vector2(18.6, 91.2), "r"],
+	"floor9_n2": [Vector2(110.2, 16.1), "l"],
+	"floor9_n3": [Vector2(102.2, 23.0), "l"],
+}
+
+
+static func work_at(m) -> Dictionary:
+	if m.mgr == null or m.mgr.map == null or m.has_meta("branches"):
+		return {}
+	var lay := "floor9"
+	for v in load("res://scripts/new_floor.gd").pick.values():
+		if AT.has(str(v)):
+			lay = str(v)
+	var look = m.mgr.main.look if m.mgr.main != null else null
+	var name := "stag_entrance_" + str(AT[lay][1])
+	if look == null or look.stands == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
+		return {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var w := Wood.new()
+	w.m = m
+	w.look = look
+	w.art = BakedFigure.new(DIR, name, data["info"])
+	w.own_art = m.art
+	w.pics = data["pics"]
+	w.base = AT[lay][0]
+	w.to = w.base + Vector2(data["shift"]["x"], data["shift"]["y"])
+	m.art = w.art
+	m.set_meta("branches", w)
+	w.build()
+	m.mgr.add_child(w)
+	return {"at": w.base, "face": Vector2(1, -1) if str(AT[lay][1]) == "r" else Vector2(-1, 1)}
+
+
+static func _wood(c):
+	var w = c.m.get_meta("branches") if c.m.has_meta("branches") else null
+	return w if w != null and is_instance_valid(w) else null
+
+
+static func bird(c, _b) -> void:
+	c.m.mgr.sfx.play("songbird", -7.0)
+	var w = _wood(c)
+	if w != null:
+		w.song = c.m.mgr.sfx.last_player
+
+
+static func hush(c, _b) -> void:
+	var w = _wood(c)
+	if w != null and w.song != null and is_instance_valid(w.song):
+		w.song.stop()
+		w.song = null
+
+
+## (the wood's groan: the gibbet's own creak, slowed)
+static func creak(c, b) -> void:
+	var sfx = c.m.mgr.sfx
+	sfx.play("f2_gibbet", float(b["db"]))
+	if sfx.last_player != null:
+		sfx.last_player.pitch_scale = float(b["pitch"])
+
+
+static func step(c, b) -> void:
+	c.m.mgr.sfx.play("slam", float(b["db"]))
+	if c.m.mgr.sfx.last_player != null:
+		c.m.mgr.sfx.last_player.pitch_scale = 0.8
+	c.hero.kick(float(b["n"]))
+	var at: Vector2 = c._beside(float(c.spec["follow"]["fwd"]) * 0.7, float(c.spec["follow"]["left"]) * 0.7)
+	if c.m.mgr.fx != null:
+		c.m.mgr.fx.smoke(at.x, at.y, 0.4, 5)
+	var w = _wood(c)
+	if w != null:
+		w.needles(at, 7, 1.6, 90.0)
+
+
+## HIS WAY DONE: his place goes on to where his pictures have carried him, and they are hung from there from now on, in the same frame.
+static func stand_here(c, _b) -> void:
+	var w = _wood(c)
+	if w == null:
+		return
+	c.m.world = w.to
+	c._moved = true
+	c.m._set_list("rear", true)
+	c.m._anim_t = maxf(0.0, c.t - T.OUT)
+	c.m._place()
+	c.m._show()
+
+
+static func bellow(c, b) -> void:
+	c.m.mgr.sfx.play("stag_roar", 2.0)
+	c.m.call_line(LINE, float(b["secs"]))
+
+
+static func struck(c, _b) -> void:
+	var fx = c.m.mgr.fx
+	var at: Vector2 = c.m.world + c.m.face.normalized() * 0.45
+	var w = _wood(c)
+	if w != null:
+		# (every bough in the picture lets go of its needles)
+		w.needles(c.m.world, 110, 7.5, 190.0)
+	if fx == null:
+		return
+	var FL = load("res://scripts/fx_looks.gd")
+	fx.ring(at.x, at.y, 2.4, 0.4, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), false, {"heavy": true})
+	fx.spray(at.x, at.y, 30, PackedColorArray([Color("#4c3c30"), Color("#5e4a3a"), Color("#56663a")]), 3.4, 95.0, 2.0)
+	fx.smoke(at.x, at.y, 0.9, 12)
+
+
+static func his_own(c, _b) -> void:
+	var w = _wood(c)
+	if w != null:
+		w.give_back()
+
+
+## THE TREE, THE MIST, THE NEEDLES, AND THE WOOD CLOSING: stood from the moment he waits, played by his scene's own clock (a held frame holds them
+## too). It also puts his fight's pictures back on him, at the scene's end or cut short. The split tree stays, lying apart, off the floor's open ground.
+class Wood extends Node:
+	const NEEDLE := ["#335a40", "#467250", "#264433", "#6a4c2a", "#8c6a3a"]
+	var m
+	var look
+	var art
+	var own_art
+	var pics: Dictionary
+	var base: Vector2
+	var to: Vector2
+	var tree: Sprite2D
+	var mist: Array = []
+	var clumps: Array = []
+	var song = null
+	var done := false
+	var after := 0.0
+	var _frame := -1
+	var _drop := 0.0
+
+	func _pic(i: int) -> Dictionary:
+		var f: Array = art._frames[i]
+		var p: Dictionary = art._parts[int(f[5])]
+		var tex := AtlasTexture.new()
+		tex.atlas = art.sheets[int(f[0])]
+		tex.region = Rect2(f[1], f[2], f[3], f[4])
+		return {"tex": tex, "offset": -Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)), "scale": 2.0 / float(p.get("density", 1))}
+
+	## (a picture hung from the floor point `at`, sorted `before` further down the screen than it)
+	func _hang(i: int, at: Vector2, before: float, a := 1.0) -> Sprite2D:
+		var s := Sprite2D.new()
+		s.centered = false
+		s.set_meta("before", before)
+		s.position = Iso.to_screen(at.x, at.y) + Vector2(0, before)
+		s.modulate.a = a
+		_put(s, i)
+		look.stands.add_child(s)
+		return s
+
+	func _put(s: Sprite2D, i: int) -> void:
+		var f := _pic(i)
+		s.texture = f["tex"]
+		s.scale = Vector2.ONE * float(f["scale"])
+		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before"))) / float(f["scale"])
+
+	func build() -> void:
+		# (the tree's foot is before him down the screen; what of it is before him is cut out of his own pictures, so it stands behind them)
+		tree = _hang(int(pics["tree"]["frames"][0]), base, -1.0)
+		tree.name = "stag_split_tree"
+		mist = [_hang(int(pics["wisp"]["frames"][0]), base, -30.0, 0.7), _hang(int(pics["wisp"]["frames"][1]), base, 30.0, 0.8),
+			_hang(int(pics["bank"]["frames"][0]), to, -34.0, 0.0)]
+
+	## `n` needles and bits of bark let go of round `at`, as far as `r` tiles off, from as high as `high`.
+	func needles(at: Vector2, n: int, r: float, high: float) -> void:
+		var fx = m.mgr.fx
+		if fx == null:
+			return
+		for i in n:
+			var p := at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf())
+			fx.add(p.x, p.y, randf_range(high * 0.3, high), randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), randf_range(-6.0, 26.0), randf_range(0.8, 1.7),
+				Color(NEEDLE[i % NEEDLE.size()]), 2.0 if i % 3 else 1.0, randf_range(50.0, 110.0))
+
+	func _process(dt: float) -> void:
+		if not is_instance_valid(m) or m.dead:
+			_clear()
+			return
+		var c = m.cine
+		if not done and c == null:
+			# (cut short)
+			give_back()
+		var t := -1.0
+		if not done and c != null and not c.waiting:
+			t = float(c.t)
+		if done:
+			after += dt
+			mist[2].modulate.a = move_toward(mist[2].modulate.a, 0.0, dt / 0.5)
+			_wall(-1.0)
+			if after > 0.8 and mist[2].modulate.a <= 0.0:
+				_clear()
+			return
+		if m.mgr.hero != null and own_art != null and own_art.near and m.world.distance_to(m.mgr.hero.world) < 22.0:
+			m.mgr._far_for[own_art.name] = 0.0
+			own_art.fetch()
+			own_art.collect()
+		if t < 0.0:
+			return
+		var P: Dictionary = pics["tree"]
+		var i := clampi(int(floorf((t - float(P["from"])) * float(P["fps"]) + 0.001)), 0, (P["frames"] as Array).size() - 1)
+		if i != _frame:
+			_frame = i
+			_put(tree, int(P["frames"][i]))
+		# (the mist comes up behind him before he rears, and goes as he puts his antlers down)
+		var a := smoothstep(T.FALLS_3 - 0.35, T.OUT + 0.35, t) * (1.0 - smoothstep(T.HIT + 0.25, T.STAND, t))
+		mist[2].modulate.a = a
+		mist[2].position.x = Iso.to_screen(to.x, to.y).x + 5.0 * (t - T.UP)
+		# (needles and bark off the branches as they move, and as the tree gives)
+		_drop -= dt
+		if t > T.MOVE + 0.1 and t < T.OPENED + 0.4 and _drop <= 0.0:
+			_drop = 0.05
+			needles(base + Vector2(0.4, 0.4), 2 if t < T.OPEN else 3, 1.5, 125.0)
+		c._zoom = _close(t)
+		_wall(t)
+
+	## HOW CLOSE THE CAMERA IS: slowly in on the eyes, closer as he comes out, back a little for the whole of him reared.
+	func _close(t: float) -> float:
+		var keys := [[0.0, 2.0], [T.MOVE, 2.2], [T.OPEN, 2.2], [T.FALLS_1, 2.6], [T.FALLS_3, 2.7], [T.OUT + 0.45, REAR_ZOOM], [T.HIT, REAR_ZOOM], [T.LOW, 2.2], [T.STAND, 1.6]]
+		for k in range(1, keys.size()):
+			if t < float(keys[k][0]):
+				return lerpf(float(keys[k - 1][1]), float(keys[k][1]), smoothstep(float(keys[k - 1][0]), float(keys[k][0]), t))
+		return 1.6
+	const REAR_ZOOM := 2.4
+
+	## THE WOOD CLOSES BEHIND THE HERO: his fight's own clumps of roots and thorny trunks (stag_marks.gd), bursting up round the clearing's edge on
+	## the hero's side; a picture only, nothing in it strikes or bars the way; sunk away again as the fight begins.
+	func _wall(t: float) -> void:
+		var P = m.mgr.perils
+		if P == null or P.stands == null or not P.has_film("sg_clump_0"):
+			return
+		if t >= T.FALLS_2 + 0.15 and clumps.is_empty() and m.mgr.hero != null:
+			var o: Dictionary = m.h2.own(m)
+			var mid := Vector2(o["cx"], o["cy"])
+			var way: Vector2 = m.mgr.hero.world - m.world
+			var from := way.angle()
+			for q in Marks.wall_at(1.0):
+				var off := absf(wrapf(Vector2(q["x"], q["y"]).angle() - from, -PI, PI))
+				if off < 1.15:
+					clumps.append({"s": P._film_sprite(), "at": mid + Vector2(q["x"], q["y"]), "kind": int(q["kind"]), "up": T.FALLS_2 + 0.15 + off * 0.45})
+		for q in clumps:
+			if not is_instance_valid(q["s"]):
+				continue
+			var k: int = Marks._frame(99.0, after) if done else Marks._frame(t - float(q["up"]))
+			var L: Array = P._fx["films"]["sg_clump_%d" % q["kind"]]["layers"]["stand"]
+			P._film_set(q["s"], int(L[clampi(k, 0, L.size() - 1)]) if k >= 0 else -1, q["at"], q["at"].x + q["at"].y)
+
+	func give_back() -> void:
+		if done:
+			return
+		done = true
+		if song != null and is_instance_valid(song):
+			song.stop()
+		if not is_instance_valid(m):
+			return
+		m.art = own_art
+		m._list = ""
+		m._set_list("idle", true)
+		m._show()
+
+	func _clear() -> void:
+		for s in mist:
+			if is_instance_valid(s):
+				s.queue_free()
+		for q in clumps:
+			if is_instance_valid(q["s"]):
+				q["s"].queue_free()
+		# (the tree lies as he left it: its last picture kept, the scene's others let go of)
+		if is_instance_valid(tree) and tree.texture != null:
+			var img: Image = (tree.texture as AtlasTexture).get_image()
+			if img != null:
+				tree.texture = ImageTexture.create_from_image(img)
+		if is_instance_valid(m):
+			m.remove_meta("branches")
+		queue_free()

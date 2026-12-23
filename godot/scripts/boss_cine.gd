@@ -99,11 +99,20 @@ static func spec_of(kind: String) -> Dictionary:
 	var sc = load(path)
 	if sc == null:
 		return {}
+	# (a file with a switch of its own, `static var ON`: none of it while that is off)
+	if sc.get("ON") == false:
+		return {}
 	var e = sc.get("ENTRANCE")
 	# (`not_in`: the layings of his floor it does not play in, his opening there as it is today)
 	if e is Dictionary and (e.get("not_in", []) as Array).any(func(l): return load("res://scripts/new_floor.gd").pick.values().has(l)):
 		return {}
 	return e if e is Dictionary else {}
+
+
+## WHEN HE IS MET, out on open ground with no gate (`meet`, his file's own: the share of the way out from his ground's middle the hero has to come
+## within, so that what his scene is about is on the screen before it begins; doors.gd). Without it, or with no entrance to play: `else_`, as today.
+static func meet_share(boss, else_: float) -> float:
+	return float(spec_of(str(boss.kind)).get("meet", else_)) if takes(boss) else else_
 
 
 ## The kinds with an entrance: the files in the folder (for the checks and the films).
