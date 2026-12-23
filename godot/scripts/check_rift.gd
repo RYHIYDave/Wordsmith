@@ -548,7 +548,7 @@ func _sims(where: String) -> void:
 			if h.life < had:
 				hurt += had - h.life
 			had = h.life
-			if h.life < h.max_life * 0.4 and M.loot.potions > 0:
+			if h.life < h.max_life * 0.4 and M.loot.potions > 0 and hand == "steady":
 				M.loot.drink()
 				flasks += 1
 			if r.phase == "open" and r.held > 2.0:

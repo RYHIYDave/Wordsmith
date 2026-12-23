@@ -52,11 +52,13 @@ const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8, "chief": 3.0}
 ## HOW HARD IT PULLS AT EACH HERO (times SHUT): measured, so that a steady hand holds it about two times in three with every one of them
-const PULL_AT := {"warrior": 1.0, "mage": 1.0, "brawler": 1.0, "tinkerer": 1.0, "warlock": 1.0, "ranger": 1.0}
+const PULL_AT := {"warrior": 1.35, "mage": 1.7, "brawler": 1.2, "tinkerer": 1.13, "warlock": 1.38, "ranger": 1.22}
+## (how much harder than its kind's share a blow of theirs is: who stands still among them pays for it)
+const BLOW := 1.4
 ## ITS GUARDIAN'S FIGHT: how wide the page is torn as it comes; how hard it draws in then, tiles a second; seconds between its place's
 ## own, and how many of them at once
 const CHIEF_R := 5.6
-const CHIEF_PULL := 0.3
+const CHIEF_PULL := 0.42
 const CHIEF_EVERY := 2.4
 const CHIEF_CROWD := 6
 ## (what a blow of its guardian's costs him: shares of his whole life, his armour reckoned with, for a blow at x1)
@@ -66,7 +68,7 @@ const HOLD := 35.0
 const AT_ONCE := 24
 const WAVE := 36
 const SHARE := 0.15
-const LIGHT := 0.45
+const LIGHT := 0.4
 const PAID := 40
 const CHIEF_XP := 6.0
 const HEAR := 13.0
@@ -700,7 +702,7 @@ func _make(q: Dictionary, p: Vector2):
 	var way: Vector2 = (hero.world - p).normalized()
 	# (lighter on the first floors, where he has not the reach of his words yet: LIGHT of it on floor 2, all of it from floor 8)
 	var life := maxf(1.0, roundf(float(_plain["life"]) * float(q["life"]) * lerpf(LIGHT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0))))
-	var dmg := float(_plain["dmg"]) * float(q["dmg"])
+	var dmg := float(_plain["dmg"]) * float(q["dmg"]) * BLOW
 	var rare: bool = q["gives"] in ["rare", "chief"]
 	# (no `xp`: the game's own mark of one that was called up, which leaves nothing)
 	var d := {"kind": kind, "x": p.x, "y": p.y, "fx": way.x, "fy": way.y, "r": float(D["radius"]), "life": life, "maxLife": life, "dmgMin": dmg, "dmgMax": dmg * 1.4,
@@ -1114,22 +1116,32 @@ func _off_chest(dt: float) -> void:
 			return
 
 
+## A place on the floor before the chest, clear of it and nearer the eye, `turn` round it (radians): so that nothing of what it held lies in it.
+func _before(turn: float) -> Vector2:
+	for far in [2.0, 1.7, 1.45]:
+		for more in [0.0, 0.3, -0.3, 0.7, -0.7, 1.2, -1.2]:
+			var p: Vector2 = at + Vector2.from_angle(PI / 4.0 + turn + more) * far
+			if map.fits(p.x, p.y, 0.3):
+				return p
+	return at + Vector2(1.0, 1.0)
+
+
 ## THE PRIZE: a piece a step better than the floor gives (rare, and of the next floor's; or one of the game's uniques, as from any of its
 ## hoards), a vault's chest's gold, and one time in WORD_IN a word; what it held said in one line.
 func prize() -> void:
-	var before := at + Vector2(0.5, 0.7)
+	var before := _before(0.0)
 	var it = loot._pool_unique(4, loot.magic_find())
 	if it == null:
 		it = loot._piece_of(mini(20, loot._tp() + 1), 2)
 	it = loot.for_him(it)
-	loot._drop("gear", loot.drop_spot(before + Vector2(0.5, 0.3)), it["icon"], {"item": it})
+	loot._drop("gear", _before(0.55), it["icon"], {"item": it})
 	sfx.play("rare", linear_to_db(0.9))
 	var gold := randi_range(10, 20) * 2
 	loot._gold(before, gold)
 	var held_in := "%s, %d gold" % [it["name"], gold]
 	if loot.words_fall() and (_rng.randi() % WORD_IN == 0 if word_for < 0 else word_for == 1):
 		var w: String = loot.drop_ok(loot._found())
-		loot._word(before, w)
+		loot._word(_before(-0.55), w, true)
 		held_in += " and a word: %s" % loot.Words.word(w)["name"]
 	_say(P["held"] % held_in)
 	_to("done")
