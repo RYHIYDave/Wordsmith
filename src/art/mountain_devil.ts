@@ -3,20 +3,21 @@
 // drops, rings once and goes out. Its twister (list `attack`): spun up, burst in two pictures at 26 thirtieths taller than the knight,
 // throwing lightning at the game's own places and moments (TW_BOLTS, as in devil.gd), falling back from 4.4 s.
 // WHAT WAS WRONG: a red smudge of streaks; the bell could not be seen. NOW: SHEETS of sand, broad, torn at their edges, wound round a dark
-// hollow, pale gold where the light strikes them and wine red within; wherever the bell hangs the sheet before it is torn open.
+// hollow; wherever the bell hangs the sheet before it is torn open. PAINTED A SECOND TIME (23 Dec): the first, red and all streamers, was scribbles
+// in a crowd; a bare funnel was a goblet: so its top is a spiral with a small dark eye; sand, not red; the bell the only gold; no pink within it.
 // A wind is the same from every side: only its weave, which leans, is painted from eight (`one`: the rest from one).
 import { TW_BOLTS } from './action_f6_canyon';
 import { Body, TILE, X, add, clamp, cross, hash, keyed, lerp, mul, norm, ofFloor, smooth } from './mountain_solid';
 import type { Clip, M, Pose, V3 } from './mountain_solid';
 
 const TAU = Math.PI * 2, H = Math.SQRT1_2;
-const REST: Pose = { high: 43, foot: 2.4, top: 13.5, n: 4, turns: 1.35, band: 0.17, spin: 0, lean: 0, sway: 2.6, wob: 0, bell: 23.5, tilt: 0, tiltd: 0, glow: 0.8, torn: 0.1, fall: 0, flat: 0, bx: 0, skirt: 1, heap: 0, ring: 0, grains: 16, lit: 1 };
+const REST: Pose = { high: 43, foot: 2, top: 15.5, n: 4, turns: 1.5, band: 0.2, spin: 0, lean: 0, sway: 4, wob: 0, bell: 25.5, tilt: 0, tiltd: 0, glow: 0.8, torn: 0.02, fall: 0, flat: 0, bx: 0, skirt: 1, heap: 0, ring: 0, grains: 26, lit: 1 };
 function build(P: Pose, v: number, f: number, t = -1): Body {
   const o = new Body(), W = (a: number, b: number, u: number): V3 => ofFloor(a, b, u, v);
   // (its line: swaying, and leant back as it travels)
   const mid = (u: number): readonly [number, number] => { const k = clamp(u / P.high); return [Math.sin(P.wob + k * 3) * P.sway * k + P.flat * 16 * k * k, Math.cos(P.wob * 1 + k * 3) * P.sway * 0.6 * k]; };
   const lean = (p: V3, u: number): V3 => add(p, [-P.lean * (u / P.high) ** 1.5, 0, 0]);
-  const rad = (u: number): number => { const k = clamp(u / P.high, 0, 1.2); return lerp(P.foot, P.top, P.high > 60 ? k ** 1.2 : k ** 0.85) * (1 + 0.09 * Math.sin(k * 9 + P.spin * TAU)); };
+  const rad = (u: number): number => { const k = clamp(u / P.high, 0, 1.2); return lerp(P.foot, P.top, P.high > 60 ? k ** 1.2 : k ** 1.35) * (1 + 0.05 * Math.sin(k * 9 + P.spin * TAU)); };
   const n = Math.round(P.n), NT = P.high > 60 ? 48 : 34, NB = 4, B = P.bell;
   if (P.fall < 0.97) for (let s = 0; s < n; s++) {
     const pt = (i: number, j: number): V3 & { a?: number } => {
@@ -28,26 +29,35 @@ function build(P: Pose, v: number, f: number, t = -1): Body {
     for (let i = 0; i < NT; i++) for (let j = 0; j < NB; j++) {
       const k = i / NT, a = (s / n + P.spin + k * P.turns) * TAU + 0.12 * j, near = Math.sin(a) > -0.05, u = k * P.high * (1 - P.band * 0.5) + (P.band * P.high * (j + 0.5)) / NB;
       // (torn at its edges, and where it is struck or dying; open before the bell)
-      const edge = j === 0 || j === NB - 1 ? 0.24 : 0.03;
+      const edge = j === 0 || j === NB - 1 ? 0.12 : 0.01;
       if (hash(i, j + s * 7, 31) < edge + P.torn + P.fall * 0.5) continue;
       const da = Math.cos(a) * rad(u), du = u - B;
-      if (near && P.fall < 0.2 && Math.abs(da) < 7.4 && du > -6.6 && du < 6.4 + 1.6 * hash(i, j, 5) && Math.sin(a) > 0.2) continue;
-      o.s = 1 + s * 50 + (near ? 0 : 25) + (j >> 1); o.k = (near ? 0.24 + 0.1 * (hash(i >> 2, j, s) - 0.5) : -0.04) + (j === NB - 1 ? 0.12 : 0);
+      if (near && P.fall < 0.2 && Math.abs(da) < 7.8 && du > -8 && du < 7.4 + 1.6 * hash(i, j, 5) && Math.sin(a) > 0.2) continue;
+      o.s = 1 + s * 50 + (near ? 0 : 25); o.k = (near ? (j === 1 ? 0.06 : 0.24) : j === 1 ? -0.14 : 0) + (j === NB - 1 ? 0.12 : 0);
       o.quad(pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), pt(i + 1, j), near ? X.sand : X.sandin);
     }
   }
   // THE DARK of its hollow: the far wall of the wind, its top torn
-  if (P.fall < 0.3 && P.torn < 0.6) for (let i = 0; i < (P.high > 60 ? 7 : 8); i++) for (let j = 0; j < 20; j++) {
-    const q = (i1: number, j1: number): V3 => { const u = P.high > 60 ? P.high * (0.08 + 0.1 * i1) : B - 11 + 3 * i1, a = clamp(Math.PI * (1.02 + (0.96 * j1) / 20) + 0.075 * i1 * (P.high > 60 ? 1 : 0.6), 0, Math.PI * 1.99), [mx, my] = mid(u), r1 = rad(Math.max(0, u)) * 0.8; return lean(W(mx + Math.cos(a) * r1, my + Math.sin(a) * r1, u), u); };
-    if (i > 5 && hash(Math.floor(j / 3 + P.spin * 9), i > 7 ? 1 : 0, 61) < (i - 5) * 0.24) continue;
-    o.s = 900; o.k = -0.2 + 0.035 * i; o.quad(q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j), (P.high > 60 ? i < 4 : i > 0 && i < 7) && j > 2 && j < 17 ? X.void : X.sandin);
+  if (P.fall < 0.3 && P.torn < 0.6) for (let i = 0; i < (P.high > 60 ? 7 : 7); i++) for (let j = 0; j < 20; j++) {
+    const q = (i1: number, j1: number): V3 => { const u = P.high > 60 ? P.high * (0.08 + 0.115 * i1) : B - 11 + ((P.high - B + 11) / 8) * i1, a = clamp(Math.PI * (1.02 + (0.96 * j1) / 20) + 0.075 * i1 * (P.high > 60 ? 1 : 0.6), 0, Math.PI * 1.99), [mx, my] = mid(u), r1 = rad(Math.max(0, u)) * 0.8; return lean(W(mx + Math.cos(a) * r1, my + Math.sin(a) * r1, u), u); };
+    if (i > 6 && hash(Math.floor(j / 3 + P.spin * 9), i > 7 ? 1 : 0, 61) < (i - 5) * 0.24) continue;
+    o.s = 900; o.k = -0.24 + 0.02 * i + (((j / 20 + i * 0.19 + P.spin * 2) % 1) < 0.42 ? 0.24 : -0.08); o.quad(q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j), (P.high > 60 ? i > 1 && i < 4 : i > 0 && i < 4) && j > 5 && j < 14 ? X.void : X.sandin);
   }
+  // ITS TOP, seen from above: a spiral of sand running in to a small dark eye, no bowl one could look into
+  if (P.fall < 0.4) for (let i = 0; i < 7; i++) for (let j = 0; j < 28; j++) {
+    const q = (i1: number, j1: number): V3 => { const f1 = i1 / 7, a = (j1 / 28) * TAU + P.spin * TAU, r = rad(P.high) * (0.13 + 0.95 * f1), [mx, my] = mid(P.high), wave = 1 + 0.1 * Math.sin(a * 3 + 1) * f1; return lean(W(mx + Math.cos(a) * r * wave, my + Math.sin(a) * r * wave, P.high * (0.98 - 0.17 * (1 - f1) ** 1.4) + 1.2 * Math.sin(a * 2)), P.high); };
+    const arm = (((j / 28) * 3 - (i / 7) * 1.5) % 1 + 1) % 1;
+    if (i === 6 && (arm > 0.42 || hash(j, 3, 81) < P.torn)) continue;
+    o.s = 600; o.k = (arm < 0.36 ? 0 : arm < 0.7 ? -0.12 : -0.3) - 0.1 * (1 - i / 6); o.quad(q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j), arm < 0.36 ? X.sand : X.sandin);
+    if (i === 0) { o.k = 0; const [mx, my] = mid(P.high); o.tri(q(0, j), q(0, j + 1), lean(W(mx, my, P.high * 0.76), P.high), X.void); }
+  }
+  // (it is dust, not a vessel: its rim crumbles into the air, its foot into the floor)
+  if (P.fall < 0.4) o.melt = (p, m) => (m === X.sand || m === X.sandin || m === X.stream ? clamp((p[2] / P.high - 0.93) * 2, 0, 0.3) + clamp((0.16 - p[2] / P.high) * 2.4, 0, 0.3) : 0);
   // STREAMERS: tongues of sand flung off it, along the way it turns, the longest at its top; no rim is whole
-  if (P.fall < 0.4) for (let i = 0; i < 11; i++) {
-    const k = i < 6 ? 0.8 + 0.036 * i : 0.3 + 0.5 * hash(i, 51), u = k * P.high, a = ((i < 6 ? i / 6 + 0.08 * hash(i, 52) : hash(i, 52)) + P.spin * 1.0) * TAU, r = rad(u), [mx, my] = mid(u), big = P.high > 60 ? 2 : 1, l = (7 + 8 * hash(i, 53)) * k * big, near = Math.sin(a) > 0;
+  if (P.fall < 0.4) for (let i = 0; i < 3; i++) {
+    const k = 0.92 + 0.04 * i, u = k * P.high, a = (i / 3 + 0.12 * hash(i, 52) + P.spin * 1.0) * TAU, r = rad(u), [mx, my] = mid(u), big = P.high > 60 ? 2 : 1, l = (7 + 8 * hash(i, 53)) * k * big, near = Math.sin(a) > 0;
     const q = (d: number, r1: number, z: number): V3 => lean(W(mx + Math.cos(a + d) * r1, my + Math.sin(a + d) * r1, u + z), u), w = 2.4 * big, d1 = l / r;
-    if (i >= 6 && (near || Math.sin(a + d1) > -0.1)) continue;
-    o.s = 700 + i; o.k = near ? 0.14 : 0; const m = near ? X.sand : X.sandin;
+    o.s = 700 + i; o.k = near ? 0.14 : 0; const m = X.stream;
     o.quad(q(0, r, -w), q(0, r, w), q(d1 * 0.5, r * 1.1 + l * 0.1, w * 1.1 + l * 0.02), q(d1 * 0.5, r * 1.1 + l * 0.1, -w * 0.7 + l * 0.02), m); o.tri(q(d1 * 0.5, r * 1.1 + l * 0.1, -w * 0.7 + l * 0.02), q(d1 * 0.5, r * 1.1 + l * 0.1, w * 1.1 + l * 0.02), q(d1, r * 1.25 + l * 0.38, l * 0.06), m);
   }
   // THE BELL: a cast bell with a crown, a waist and a wide lip, its clapper; hung from nothing, swinging
@@ -57,15 +67,15 @@ function build(P: Pose, v: number, f: number, t = -1): Body {
     o.shell(F, [[-6, 6.6, 6.6], [-5, 6, 6], [-3, 4.7, 4.7], [0.6, 3.9, 3.9], [3, 3.3, 3.3], [4.4, 1.8, 1.8], [4.8, 0.1, 0.1]], X.bronze, 0, 12);
     o.next(-0.2); o.shell(F, [[-4.4, 5.72, 5.72], [-3.4, 5.1, 5.1]], X.bronze, 0, 12);
     o.next(0.05); o.rod([add(c, up, 4.6), add(add(c, up, 6.4), x, 1.4), add(add(c, up, 7.6), x, 0), add(add(c, up, 6.4), x, -1.4), add(c, up, 4.6)], [0.9, 0.8, 0.8, 0.8, 0.9], X.bronze, 5);
-    if (P.lit > 0) { o.next(); o.shell(F, [[-5.9, 5.8, 5.8], [-3.4, 0.1, 0.1]], X.ember, 0, 9); }
-    const cl = add(add(c, up, -6.8), x, Math.sin(P.wob * 2) * 2.4); o.next(-0.1); o.ball({ ...F, o: cl }, [0, 0, 0], [1.7, 1.7, 1.8], P.lit > 0 ? X.ember : X.iron, 6, 4);
-    if (P.glow > 0.05) { o.fires.push({ p: add(c, up, -8.4), r: 12 + 5 * P.glow, k: 0.36 * P.glow, mute: true }); o.shines.push({ p: add(c, up, -5), r: 6 + 3 * P.glow, color: '#ff4f8a', a: clamp(0.17 * P.glow), always: true }); }
+    if (P.lit > 0) { o.next(); o.shell(F, [[-5.9, 5.8, 5.8], [-3.4, 0.1, 0.1]], X.void, 0, 9); }
+    const cl = add(add(c, up, -6.8), x, Math.sin(P.wob * 2) * 2.4); o.next(-0.1); o.ball({ ...F, o: cl }, [0, 0, 0], [1.7, 1.7, 1.8], X.iron, 6, 4);
+    if (P.glow > 0.05) { o.shines.push({ p: add(c, up, -5), r: 6 + 3 * P.glow, color: '#ff4f8a', a: clamp(0.12 * P.glow), always: true }); }
     // (it rings: broken arcs of dust thrown off along the floor)
     if (P.ring > 0 && P.ring < 1) for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU, r = 6 + 22 * P.ring; if (hash(i, 77) < 0.25 + P.ring * 0.6) continue; const q = W(mx + P.bx + Math.cos(a) * r, my + Math.sin(a) * r, 0.5); o.mark(q, X.grain, 5 - Math.floor(P.ring * 3), 2, 1, 99); }
   }
   // ITS SKIRT: sand dragged in along the floor, a few long low curls that wind in to its foot, no two alike
-  if (P.skirt > 0) for (let i = 0; i < 6; i++) {
-    const a0 = (i / 6 + 0.09 * hash(i, 2) + P.spin * 0.8) * TAU, long = 1 + 1.3 * hash(i, 6), R0 = (P.foot + 7 + 9 * hash(i, 3)) * (P.high > 60 ? 1.6 : 1) * P.skirt, tall = 1.6 + 2.6 * hash(i, 5);
+  if (P.skirt > 0) for (let i = 0; i < 4; i++) {
+    const a0 = (i / 4 + 0.09 * hash(i, 2) + P.spin * 0.8) * TAU, long = 1 + 1.3 * hash(i, 6), R0 = (P.foot + 7 + 9 * hash(i, 3)) * (P.high > 60 ? 1.6 : 1) * P.skirt, tall = 1.6 + 2.6 * hash(i, 5);
     const q = (k: number, up: number): V3 => { const a = a0 + k * long, r = lerp(R0, P.foot + 2, k ** 1.4), z = Math.sin(Math.PI * k) ** 0.7; return W(Math.cos(a) * (r - up * 1.8 * z), Math.sin(a) * (r - up * 1.8 * z), 0.2 + up * tall * z); };
     for (let j = 0; j < 7; j++) { if (hash(i, j, 21) < 0.16) continue; o.s = 1100 + i; o.k = -0.2 + 0.14 * hash(i, j, 4); o.quad(q(j / 7, 0), q((j + 1) / 7, 0), q((j + 1) / 7, 1), q(j / 7, 1), X.sand); }
   }
