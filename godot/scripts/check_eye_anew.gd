@@ -317,17 +317,17 @@ func _direct(t: float, done: Dictionary) -> void:
 	if f.mode != "fight":
 		return
 	if f.ph == 1:
-		if t > 5.0:
+		if t > 4.0:
 			low.call(0.02)
 	elif f.ph == 2:
 		# (a slap, his mouthful, both water slams and their crash, his gaze, then up at the stone's end)
 		if not done.has("p2"):
 			done["p2"] = true
-			f.body2_in = 0.4
+			f.body2_in = 1.2
 			f.body2_next = "bile"
-			f.water_in = 2.5
+			f.water_in = 0.0
 			f.water_next = "both"
-			f.shovel_in = 9.5
+			f.shovel_in = 9.0
 		if done.has("p2") and f.body2 != null and f.body2.kind == "bile" and not done.has("gaze"):
 			done["gaze"] = true
 		if done.has("gaze") and f.body2 == null and not done.has("gaze2"):
@@ -344,5 +344,5 @@ func _direct(t: float, done: Dictionary) -> void:
 			done["p3"] = true
 			f.eye_in = 0.4
 			_out()
-		if t > 9.5 and f.eye == null and b.life > b.max_life * 0.02:
+		if t > 9.0 and f.eye == null and b.life > b.max_life * 0.02:
 			b.life = b.max_life * 0.02
