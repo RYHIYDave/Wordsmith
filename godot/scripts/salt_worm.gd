@@ -1134,7 +1134,7 @@ func _draw_beam() -> void:
 			var e := _way(m["ang"] + m["twin"])
 			var qx := func(far: float, z: float) -> Vector2: return o + Vector2(e.x * far * PXA, e.y * far * PXB - z * PXZ)
 			var s2: Vector2 = qx.call(5.6, 0.0)
-			_ray(qx.call(2.7, -4.2), s2, 20.0 * k, 36.0 * k, 0.6)
+			_ray(qx.call(2.7, -4.2), s2, 2.0 * k, 36.0 * k, 0.6)
 			_ray(s2, qx.call(REACH, 0.0), 38.0 * k, 26.0 * k, 0.92)
 			_burn(s2, k)
 		_ray(under, strike, 20.0 * k, 34.0 * k, 0.42 if m["twin"] == 0.0 else 0.0)

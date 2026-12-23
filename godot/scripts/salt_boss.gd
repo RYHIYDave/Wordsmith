@@ -231,6 +231,10 @@ func _between() -> void:
 	if clock - _crack_at >= float(N["crack_every"]) and S.keep and S.sunk(hero.world) and open_to(hero):
 		_crack_at = clock
 		_strike("crack", hero.world + Vector2(0.01, 0.0))
+	# (his young's dead sink soon: they would lie thirty seconds)
+	for o in m.mgr.list:
+		if is_instance_valid(o) and o.dead and o.has_meta("young") and o._dead_for > 1.4 and o._dead_for < 28.5:
+			o._dead_for = 28.5
 	# (his young, up out of the broken places)
 	if int(N["young"][phase - 1]) > 0 and clock >= _young_at:
 		_young_at = clock + float(N["young_every"])
@@ -697,8 +701,10 @@ func died(mon) -> void:
 	hero.surge_k = 1.0
 	W.let_go(["over1", "over2", "gate1", "gate2", "felled1", "felled2", "sway", "spent"])
 	for o in mon.mgr.list.duplicate():
-		if is_instance_valid(o) and o != mon and not o.dead and o.has_meta("young"):
-			o.hurt(1e9)
+		if is_instance_valid(o) and o != mon and o.has_meta("young"):
+			if not o.dead:
+				o._die()
+			o._dead_for = maxf(o._dead_for, 28.3)
 	# (his length along the flat, up the screen from the hero, off the horizon)
 	var at: Vector2 = W.off(hero.world, 0.6, -4.2)
 	if at.x + at.y < 52.0:
