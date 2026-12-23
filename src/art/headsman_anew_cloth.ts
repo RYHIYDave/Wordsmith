@@ -178,15 +178,20 @@ export interface ClothWay {
   rush?: (t: number) => readonly [number, V3];
 }
 
-/** THE COAT IN A RUSH: the whole sheet out behind him along `d`, longer than he is, sinking a little, a slow wave through it, its slit two tails. */
-function laidOut(g: V3[][], side: 1 | -1, c: V3, d: V3, k0: number, t: number): V3[][] {
-  const w = norm(cross([0, 0, 1], d)), top = c[2];
+/** Its hem in a rush: four points of unlike length, by fold (his lengths). */
+const POINTS = { 1: [-9, 3, 17, -3, -19, -8, 7, 24, 0], [-1]: [-15, -5, 8, -9, -21, -7, 13, -4, 0] } as const;
+/** THE COAT IN A RUSH: the whole sheet out behind him along `d`, longer than he is, sinking a little; ONE long wave runs through it from the belt to the
+ * hem, the hem a moment behind the body (`belts`: where his belt was, a step of 1/120 s each, now first). */
+function laidOut(g: V3[][], side: 1 | -1, belts: readonly V3[], d: V3, k0: number, t: number): V3[][] {
+  const c = belts[0], w = norm(cross([0, 0, 1], d)), top = c[2];
   return g.map((r, i) => r.map((p, j) => {
     if (!i) return p;
     const k = i / (ROWS - 1), p0 = g[0][j], o = sub(p0, c), y = dot(o, w), x = dot(o, d), u = j / (COLS - 1);
-    // (its front edges trail longest and lowest; it is torn into two ends)
-    const out = x * (1 - k) + k * (LONG[1] * 1.55 - 9 * (1 - u) + 4 * side), z = -k * Math.min(20, top * 0.36) + Math.sin(k * 5.4 - t * 24 + side * 0.5) * 5.5 * k - 34 * k ** 0.7 * (1 - u) * (0.8 + 0.2 * side) + side * 4 * k * k + o[2] * (1 - k);
-    const q: V3 = add(add(c, mul(d, out)), add(mul(w, y * (1 + 0.6 * k) + side * 3 * k * k), [0, 0, z]));
+    const was = belts[Math.min(belts.length - 1, Math.round(k * 6))], late = sub(was, c), torn = Math.max(0, (k - 0.7) / 0.3) ** 1.5 * POINTS[side][j];
+    const ph = k * 5.6 - t * 17 + 0.35 * u, wave = 13 * k ** 0.75;
+    // (its front edges trail lowest)
+    const out = x * (1 - k) + k * (LONG[1] * 1.55 - 5 * (1 - u)) + torn - 5 * k * Math.cos(ph) ** 2, z = late[2] - k * Math.min(17, top * 0.3) + Math.sin(ph) * wave - 34 * k ** 0.7 * (1 - u) * (0.8 + 0.2 * side) + side * 4 * k * k + o[2] * (1 - k);
+    const q: V3 = add(add(c, mul(d, out)), add(mul(w, y * (1 + 0.6 * k) + side * 3 * k * k + Math.cos(ph) * wave * 0.55 + dot(late, w)), [0, 0, z]));
     return lerp3(p, [q[0], q[1], Math.max(2, q[2])], k0);
   }));
 }
@@ -213,7 +218,7 @@ export function clothOf(key: string, mob: Mob, mv: MobMove, w: ClothWay): Hung[]
   const L = new Cloth(1, first), R = new Cloth(-1, first), K = STRIPS.map(([deg, l]) => new Strip(deg, l, first));
   if (w.from) { L.P = w.from.L.map((r) => r.slice()); R.P = w.from.R.map((r) => r.slice()); K.forEach((k, i) => { k.P = w.from!.strips[i].slice(); k.O = k.P.slice(); }); L.O = L.P.map((r) => r.slice()); R.O = R.P.map((r) => r.slice()); }
   const back = (p: V3): V3 => [p[0] - X, p[1], p[2]];
-  const out: Hung[] = [];
+  const out: Hung[] = [], belts: V3[] = [];
   const steps = Math.round((lead + long) / DT) + 4;
   for (let n = 0; n <= steps && out.length < w.n; n++) {
     const t = -lead + n * DT;
@@ -225,9 +230,11 @@ export function clothOf(key: string, mob: Mob, mv: MobMove, w: ClothWay): Hung[]
     L.step(s, wd, gone);
     R.step(s, wd, gone);
     lapped(L, R, gone);
+    belts.unshift(beltOf(s));
+    if (belts.length > 8) belts.pop();
     for (const k of K) k.step(s, mul(wd, 1.6), w.push ? w.push(t, s) : [0, 0, 0], w.loop ? (Math.round(long * 0.8 + 0.5) * t * Math.PI * 2) / long / 5 : t, gone);
     if (t >= out.length / w.fps - 1e-6 && t >= -1e-6) {
-      const [rk, rd] = w.rush ? w.rush(t) : [0, [1, 0, 0] as V3], c = beltOf(s), LP = rk > 0.01 ? laidOut(L.P, 1, c, rd, rk, t) : L.P, RP = rk > 0.01 ? laidOut(R.P, -1, c, rd, rk, t) : R.P;
+      const [rk, rd] = w.rush ? w.rush(t) : [0, [1, 0, 0] as V3], LP = rk > 0.01 ? laidOut(L.P, 1, belts, rd, rk, t) : L.P, RP = rk > 0.01 ? laidOut(R.P, -1, belts, rd, rk, t) : R.P;
       out.push({ L: LP.map((r) => r.map(back)), R: RP.map((r) => r.map(back)), strips: K.map((k) => k.P.map(back)) });
     }
   }

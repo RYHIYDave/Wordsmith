@@ -10,6 +10,7 @@ static var HEADSMAN_ANEW := false
 const DRAWN := "headsman_anew"
 const LISTS := "res://assets/monsters/headsman_anew_lists.json"
 const INK := "res://assets/monsters/headsman_anew_ink.png"
+const SLAM_INK := "res://assets/fx/headsman_anew_slam_ink.png"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 300
 static var _lists = null
@@ -29,7 +30,7 @@ static func lists_of() -> Variant:
 
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
 ## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
-static func ink() -> ShaderMaterial:
+static func ink(list := INK) -> ShaderMaterial:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = """
@@ -65,9 +66,36 @@ void fragment() {
 """
 	var m := ShaderMaterial.new()
 	m.shader = _shader
-	m.set_shader_parameter("ink", load(INK))
+	m.set_shader_parameter("ink", load(list))
 	m.set_meta("clips", true)
 	return m
+
+
+static var _flat: ShaderMaterial = null
+
+
+## One flat colour over his picture (fx_figures.gd: burning, chilled, poisoned): only where there is something of him. (As physician_anew.gd has it.)
+static func flat() -> ShaderMaterial:
+	if _flat == null:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { COLOR = vec4(tint.rgb, tint.a * step(0.002, texture(TEXTURE, UV).r)); }"
+		_flat = ShaderMaterial.new()
+		_flat.shader = sh
+	return _flat
+
+
+## A picture of his in its own colours (fx_words7.gd: a body cut in two).
+static func coloured(img: Image, from: ShaderMaterial) -> Image:
+	var inks: Image = (from.get_shader_parameter("ink") as Texture2D).get_image()
+	if inks.is_compressed():
+		inks.decompress()
+	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var i := roundi(img.get_pixel(x, y).r * 255.0)
+			if i > 0:
+				out.set_pixel(x, y, inks.get_pixel(i, 0))
+	return out
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure.
@@ -106,6 +134,34 @@ static var _slam := {}
 static var _tex: Texture2D = null
 
 
+## What lays them: a node of its own under what draws the floor (or the air), with the look-up on it. It shows what that one's last drawing gave it.
+class Slabs extends Node2D:
+	var fed := []
+	var shown := []
+
+	func turn() -> void:
+		if fed.is_empty() and shown.is_empty():
+			return
+		shown = fed
+		fed = []
+		queue_redraw()
+
+	func _draw() -> void:
+		for s in shown:
+			draw_texture_rect_region(s[0], s[1], s[2], s[3])
+
+
+static func _slabs_of(c: CanvasItem) -> Slabs:
+	var n = c.get_node_or_null("HeadsmanSlabs")
+	if n == null:
+		n = Slabs.new()
+		n.name = "HeadsmanSlabs"
+		n.material = ink(SLAM_INK)
+		c.add_child(n, false, Node.INTERNAL_MODE_BACK)
+		c.draw.connect(n.turn)
+	return n
+
+
 static func _pic(c: CanvasItem, at: Vector2, film: String, i: int, a := 1.0) -> void:
 	if _slam.is_empty():
 		_slam = JSON.parse_string(FileAccess.get_file_as_string("res://assets/fx/headsman_anew_slam.json"))
@@ -113,7 +169,7 @@ static func _pic(c: CanvasItem, at: Vector2, film: String, i: int, a := 1.0) -> 
 		_tex = load("res://assets/fx/headsman_anew_slam.png")
 	var f: Array = _slam["films"][film]
 	var p: Array = _slam["pics"][int(f[0]) + clampi(i, 0, int(f[1]) - 1)]
-	c.draw_texture_rect_region(_tex, Rect2((at * 2.0).round() + Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a))
+	_slabs_of(c).fed.append([_tex, Rect2((at * 2.0).round() + Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a)])
 
 
 ## The warning, `k` from 0 as he plants the haft to 1 as the blade comes down: the enemy's light come up in the joints of the floor he will strike.

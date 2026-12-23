@@ -42,6 +42,7 @@ const SCUFF = ramp7('#0e0820', '#1c1230', '#35233c', '#583e48', '#826050', '#ac8
 const LINING = ramp7('#2c0626', '#540a30', '#8a1034', '#c01c3a', '#ea3c40', '#ff7454', '#ffb488');
 const HOOD = ramp7('#0e0420', '#1c0828', '#320a30', '#520c32', '#7c1230', '#ae1e34', '#dc4640');
 const WRAP = ramp7('#050214', '#0a061c', '#120c2a', '#1e163a', '#33284c', '#524866', '#84809a');
+const BOOT = ramp7('#040110', '#080416', '#0e0820', '#160e2c', '#20163a', '#2e2450', '#443c6a');
 const WOOD = ramp7('#140a26', '#2a1634', '#4a2a40', '#744a48', '#a27256', '#cea070', '#f2d2a0');
 const IRON = ramp7('#0e0c28', '#1e1c42', '#383860', '#5c607e', '#8a92a4', '#bcc6ca', '#f0f4ec');
 export const STEEL7 = ramp7('#141238', '#262858', '#3c4274', '#58648e', '#7888a8', '#a8bac8', '#e4eee8');
@@ -65,6 +66,8 @@ export interface HaExtra {
   more?: (b: Solid7, m: { stone: number; black: number }) => void;
 }
 
+/** The coat's hem, how far up each fold is torn (of its last row). */
+const TORN = { L: [0.3, 0.1, 0, 0.28, 0.42, 0.16, 0.05, 0.3, 0.2], R: [0.1, 0.34, 0.4, 0.12, 0, 0.26, 0.44, 0.3, 0.2] } as const;
 /** A sleeve's or a leg's rings from `a` to `c` with a bend at `m`. */
 const limbRing = (c: V3, t: V3, ref: V3, rx: number, ry: number, n: number, tn = 0, f?: (j: number) => number): V3[] => {
   const x = sq(ref, t), y = cross(t, x);
@@ -158,6 +161,8 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const caped = b.stuff({ ramp: HOOD, gain: 1.5, lift: -0.12, edge: true, whole: 5, seam: 1.4 });
   const ridge = b.stuff({ ramp: HOOD, gain: 1.6, lift: 0.07, bold: 1.5, edge: true });
   const wrap = b.stuff({ ramp: WRAP, gain: 1.35, lift: -0.02, edge: true, whole: 3 });
+  // (his boots: dark in every light, and one cold light on each)
+  const boot = b.stuff({ ramp: BOOT, gain: 0.95, lift: -0.13, edge: true, whole: 4, takes: 0.25 });
   const hands = b.stuff({ ramp: WRAP, gain: 1.35, lift: 0.04, bold: 1.6, edge: true });
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: -0.08, bold: 1.7 });
   const iron = b.stuff({ ramp: IRON, gain: 1.3, lift: -0.08, gloss: 0.9, shine: 1, bold: 1.3 });
@@ -178,17 +183,20 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
       b.loft(`leg${S}`, sleeve, [limbRing(hip, ud, ref, 5.6, 5.2, 6, 30), limbRing(lerp3(hip, knee, 0.5), ud, ref, 5.0, 4.5, 6, 30), limbRing(at3(knee, ud, -1), norm(add(ud, sd)), ref, 4.4, 4.1, 6, 30), limbRing(at3(knee, sd, 4), sd, ref, 4.3, 4.0, 6, 30)], { cap: [true, true], dk: (i) => (i === 1 ? 0.05 : -0.02) });
     }
     // (the boot: its cuff, the calf, the ankle; with nobody in it, it slumps)
-    b.loft(`boot${S}`, wrap, Array.from({ length: 9 }, (_, i) => { const k = i / 8, w0 = [4.3, 4.5, 4.6, 4.4, 4.0, 3.5, 3.1, 2.9, 3.2][i] + (i % 2) * 0.35; return limbRing(at3(lerp3(lerp3(knee, ankle, 0.66 * gone), ankle, 0.1 + 0.9 * k), sd, k), sd, ref, w0, w0 * 0.93, 7); }), { back: black, cap: [man, true], dk: (i, j) => (i % 2 ? -0.02 : 0.07) + (j === 0 ? 0.03 : 0) });
+    b.loft(`boot${S}`, boot, Array.from({ length: 9 }, (_, i) => { const k = i / 8, w0 = [4.3, 4.5, 4.6, 4.4, 4.0, 3.5, 3.1, 2.9, 3.2][i] + (i % 2) * 0.35; return limbRing(at3(lerp3(lerp3(knee, ankle, 0.66 * gone), ankle, 0.1 + 0.9 * k), sd, k), sd, ref, w0, w0 * 0.93, 7); }), { back: black, cap: [man, true], dk: (i, j) => (i % 2 ? -0.02 : 0.07) + (j === 0 ? 0.03 : 0) });
     const fwd = norm(sub(toe, heel), [1, 0, 0]);
     const side3 = norm(Math.abs(fwd[2]) < 0.95 ? [-fwd[1], fwd[0], 0] : cross(hu, fwd), [0, 1, 0]);
     const steep = clamp((Math.abs(fwd[2]) - 0.35) / 0.4), up3 = norm(add(mul([0, 0, 1], 1 - steep), mul(cross(fwd, side3), steep)), [0, 0, 1]);
     const L = len(sub(toe, heel)), sole = (d: number, wd: number, h: number): V3[] => [at3(heel, fwd, d, side3, -wd, up3, 0.1), at3(heel, fwd, d, side3, wd, up3, 0.1), at3(heel, fwd, d, side3, wd * 0.72, up3, h), at3(heel, fwd, d, side3, -wd * 0.72, up3, h)];
-    b.loft(`foot${S}`, wrap, [sole(-1.2, 2.4, 4.6), sole(L * 0.32, 2.9, 5.6), sole(L * 0.7, 3.3, 3.4), sole(L + 1.6, 1.7, 1.6)], { cap: [true, true], dk: () => -0.07 });
+    b.loft(`foot${S}`, boot, [sole(-1.2, 2.4, 4.6), sole(L * 0.32, 2.9, 5.6), sole(L * 0.7, 3.3, 3.4), sole(L + 1.6, 1.7, 1.6)], { cap: [true, true], dk: () => 0.02 });
+    if (man) { const o = mul(fwd, 1), c = [0.3, 0.52, 0.74].map((k) => at3(lerp3(knee, ankle, k), o, 4.7 - 2.0 * k)); b.loft(`bootlight${S}`, cold, c.map((p, i) => [at3(p, side3, -0.55 + 0.15 * i), at3(p, side3, 0.45 - 0.1 * i)]), { open: true, back: cold }); }
   }
 
   // --- THE COAT'S TWO SKIRTS, as they hang: old leather without, blood-red within ------------------------------------------------------------
   for (const [S, g0, sd] of [['L', w.L, 1], ['R', w.R, -1]] as const) {
-    const g = sd > 0 ? g0 : g0.map((r) => r.slice().reverse());
+    const g1 = g0.map((r) => r.slice());
+    g1[ROWS - 1] = g1[ROWS - 1].map((p, j) => lerp3(p, g1[ROWS - 2][j], TORN[S][j]));
+    const g = sd > 0 ? g1 : g1.map((r) => r.slice().reverse());
     const J = (j: number): number => (sd > 0 ? j : COLS - 2 - j);
     // (each fold one plane from belt to hem, not a patch a row: a row's light is that of its neighbours too)
     const raw = Array.from({ length: ROWS - 1 }, (_, i) => Array.from({ length: COLS - 1 }, (_q, j) => norm(cross(sub(g[i + 1][j + 1], g[i][j]), sub(g[i][j + 1], g[i + 1][j])), [1, 0, 0])));
