@@ -4889,7 +4889,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE RANGER PAINTED ANEW, beside today's, on a dark floor and a light one: check_ranger_anew.gd, --only=rangeranew --cls=ranger)
 	if _arg("only") == "rangeranew":
-		await preload("res://scripts/check_ranger_anew.gd").new().run(self, hero, dir)
+		if _arg("film") == "1":
+			await preload("res://scripts/check_ranger_anew.gd").new().film(self, hero)
+		else:
+			await preload("res://scripts/check_ranger_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)

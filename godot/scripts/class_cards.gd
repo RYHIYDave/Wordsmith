@@ -108,7 +108,8 @@ func _ready() -> void:
 	_back.draw.connect(_draw_back)
 	add_child(_back)
 	for c in K["order"]:
-		_art[c] = BakedHero.new("res://assets/heroes", "cards", "card", c)
+		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
+		_art[c] = BakedHero.new("res://assets/heroes", "ranger_anew-card" if c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW else "cards", "card", c)
 		_fig[c] = _new_fig()
 		var clip := Control.new()
 		clip.clip_contents = true

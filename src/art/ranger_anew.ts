@@ -42,7 +42,7 @@ const LEATHER = ramp7('#170f30', '#2a1640', '#43204a', '#5f2c54', '#7e4060', '#9
 const CUFF = ramp7('#221538', '#412146', '#683650', '#92525a', '#b87866', '#dcaa82', '#fae0b2');
 const GLOVE = ramp7('#140d2c', '#24133a', '#3c1c44', '#57284c', '#763c54', '#a05c62', '#dca084');
 const HOSE = ramp7('#100f30', '#1b1a4a', '#2a2868', '#3e3c86', '#5856a2', '#8480c0', '#c4bce0');
-const PINKS = ramp7('#320c44', '#640e56', '#a01a66', '#d6307a', '#f86490', '#ffa2a4', '#ffe0cc');
+const PINKS = ramp7('#320c44', '#640e56', '#a01a66', '#d6307a', '#f25a88', '#ff8c98', '#ffb6ac');
 const HAIR = ramp7('#1a1030', '#2e1830', '#4a2430', '#6c382c', '#925432', '#bc7e46', '#eab878');
 const TASH = ramp7('#1c1026', '#2a1628', '#3a1e26', '#4c2826', '#603426', '#7c4630', '#a06844');
 const FACE = ramp7('#2c1c4a', '#5c3462', '#945a70', '#c4857e', '#e8b092', '#fad6b0', '#fde2c0');
@@ -101,7 +101,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const cuff = b.stuff({ ramp: CUFF, edge: true });
   const glove = b.stuff({ ramp: GLOVE, gloss: 0.98, lift: 0.03 });
   const hose = b.stuff({ ramp: HOSE, lift: 0.03 });
-  const pink = b.stuff({ ramp: PINKS, lift: 0.08 });
+  const pink = b.stuff({ ramp: PINKS, lift: 0.05 });
   const hair = b.stuff({ ramp: HAIR, lift: 0.07, least: 1 });
   // (HIS MOUSTACHE, the thing to know him by: darker than any side of his face, in the light and out of it)
   const tash = b.stuff({ ramp: TASH, bold: 2.2, gain: 0.8 });

@@ -112,15 +112,18 @@ const CLIP_FPS := 30.0
 ## class card in `cards`: art/ranger_up_moves.ts RANGER_RUN_REDRAW, on), so nothing here chooses it: this says only that it is in.
 ## (The films: check_ranger_run.gd, `--only=rangerrun --cls=ranger`.)
 const RANGER_RUN_REDRAW := true
-## THE RANGER PAINTED ANEW (src/art/ranger_anew.ts), OFF: with it on he is shown from `ranger_anew`, a copy of his pictures in which
-## his standing, his run and his shots in the dungeon are the new painter's and the rest today's (tools/ranger_anew_bake.ts): for the
-## pictures of him only, until he is baked whole. `--rangeranew=1` on for a run (main.gd; check_ranger_anew.gd, --only=rangeranew).
-static var RANGER_ANEW := false
+## THE RANGER PAINTED ANEW (src/art/ranger_anew.ts), OFF: with it on he is shown everywhere (in a fight, in town, on the inventory's doll,
+## on his class card, with each of his unique bows) from the groups `ranger_anew` and `ranger_anew-<bow>` (tools/ranger_anew_bake.sh), and the
+## feather in his cap is painted anew (tails.gd BARBS). `--rangeranew=1` on for a run (main.gd; check_ranger_anew.gd, --only=rangeranew).
+static var RANGER_ANEW := false:
+	set(on):
+		RANGER_ANEW = on
+		preload("res://scripts/tails.gd").BARBS = on
 
 
-## The group of a hero's own pictures (assets/heroes).
-static func group_of(c: String) -> String:
-	return "ranger_anew" if RANGER_ANEW and c == "ranger" else c
+## The group of a hero's pictures (assets/heroes): `g`, his class or a skin's of his.
+static func group_of(g: String) -> String:
+	return "ranger_anew" + g.substr(6) if RANGER_ANEW and (g == "ranger" or g.begins_with("ranger-")) else g
 
 ## (wuFacing: k = round(angle / 45 degrees), 0 down and to the right on the screen, then round)
 const FACING := ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"]
@@ -3887,7 +3890,7 @@ func arms() -> String:
 ## group of its own, kept whatever book he wears).
 func _lay_arts(s: Dictionary) -> void:
 	var dir := "res://assets/heroes"
-	var group := group_of(cls)
+	var group := cls
 	var places := {"dungeon": "dungeon", "town": "town", "blaze": "blaze"}
 	if not s.is_empty():
 		group = s["group"]
@@ -3897,6 +3900,7 @@ func _lay_arts(s: Dictionary) -> void:
 		places = {"dungeon": arms(), "town": arms() + "Town"}
 	skin = str(s.get("group", ""))
 	var demon = arts.get("demon")
+	group = group_of(group)
 	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"]), "town": BakedHero.new(dir, group, places["town"])}
 	if cls == "warlock":
 		arts["blaze"] = BakedHero.new(dir, group, places["blaze"])
