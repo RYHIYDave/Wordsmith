@@ -1911,7 +1911,7 @@ func _process(dt: float) -> void:
 	if cw != null:
 		cw.step(dt)
 	# (a boss far bigger than the picture draws the eye up toward him while he is fought: act3/moth_anew.gd asks for it each frame; asked no more, it goes back)
-	look_up = look_up.lerp(look_want, 1.0 - exp(-dt * 8.0)) if look_want != Vector2.ZERO or look_up.length() > 0.5 else Vector2.ZERO
+	look_up = look_up.lerp(look_want, 1.0 - exp(-dt * (8.0 + minf(10.0, look_up.distance_to(look_want) * 0.12)))) if look_want != Vector2.ZERO or look_up.length() > 0.5 else Vector2.ZERO
 	look_want = Vector2.ZERO
 	if look_zoom != 1.0 or look_zoom_want != 1.0:
 		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * 2.5))

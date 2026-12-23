@@ -122,7 +122,7 @@ static func _eye_up(m, rig) -> void:
 	# never on the buttons; and where the two are too far apart for one picture, it stands a little further off)
 	var F := face_on(m, rig)
 	var V: Vector2 = m.get_viewport_rect().size
-	var top := 92.0
+	var top := 100.0
 	var low := V.y - 82.0
 	var hp: Vector2 = h.position
 	var z := clampf((low - top) / maxf(1.0, hp.y - F.position.y), 0.70, 1.0)

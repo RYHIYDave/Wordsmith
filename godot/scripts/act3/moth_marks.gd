@@ -267,7 +267,7 @@ static func _scales(P, p: Dictionary) -> void:
 	if k < 0.0:
 		return
 	for fa in p["fans"]:
-		_laid(P, Fx.fan_of(src.world + src.face * (float(fa[3]) if fa.size() >= 4 else 0.0), src.face, fa[0], fa[1], fa[2]), k, float(p.get("kmul", 1.0)))
+		_laid(P, Fx.fan_of(src.world + src.face * (float(fa[3]) if fa.size() >= 4 else 0.0), src.face, fa[0], fa[1], fa[2]), k, maxf(0.85, float(p.get("kmul", 1.0))))
 
 
 ## On the floor, under the figures.
