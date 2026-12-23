@@ -59,4 +59,177 @@ func run(main, hero, d: String) -> void:
 	print("QP at ", at, " hero ", h.position, " boss ", boss.position)
 	await _shot("perch_game", h.position + Vector2(0, -24), 1.0)
 	await _shot("perch_near", at + Vector2(0, -70), 1.7)
+	if OS.get_environment("WS_QP") == "poses":
+		await _poses(p, at)
 	M.get_tree().quit()
+
+
+# --- the scene's moments, set up by hand from the pictures in WS_QP_ART ---
+
+const SHADOW := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D plan : filter_nearest;
+uniform vec2 at;
+uniform vec2 way;
+uniform float size = 1.0;
+uniform float dark = 0.6;
+uniform float foot = 0.0;
+uniform bool stands = false;
+uniform vec2 lean = vec2(0.012, 0.0);
+varying vec2 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 p = floor(w / 2.0) * 2.0 + 1.0;
+	// (on what stands, the shadow falls where the light through that point would meet the floor: so it bends up over it)
+	float h = stands ? max(0.0, foot - p.y) : 0.0;
+	vec2 g = vec2(p.x, stands ? max(foot, p.y) : p.y);
+	vec2 t = vec2(g.x / 32.0 + g.y / 16.0, g.y / 16.0 - g.x / 32.0) / 2.0 + h * lean;
+	vec2 r = t - at;
+	float f = dot(r, way) * 39.19 / size;
+	float l = dot(r, vec2(way.y, -way.x)) * 39.19 / size;
+	vec2 uv = vec2(0.5 - l / 760.0, 0.5 - f / 460.0);
+	float a = (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) ? 0.0 : texture(plan, uv).a;
+	COLOR = vec4(0.035, 0.02, 0.075, a * dark * (stands ? step(0.5, texture(TEXTURE, UV).a) : 1.0));
+}"""
+var art := ""
+var ax: Dictionary = {}
+var made: Array = []
+
+
+func _tex(name: String) -> ImageTexture:
+	return ImageTexture.create_from_image(Image.load_from_file(art.path_join(name + ".png")))
+
+
+func _put(layer: Node, name: String, at: Vector2, before := 0.0, turn := 0.0) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.centered = false
+	s.texture = _tex(name)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.offset = -Vector2(ax[name][0], ax[name][1]) - (Vector2(0, before) if turn == 0.0 else Vector2.ZERO)
+	s.position = at + Vector2(0, before)
+	s.rotation = turn
+	layer.add_child(s)
+	made.append(s)
+	return s
+
+
+func _clear() -> void:
+	for s in made:
+		s.queue_free()
+	made = []
+
+
+func _cast(sh: Shader, plan: Texture2D, at: Vector2, way: Vector2, size: float, foot: float, stands: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("plan", plan)
+	m.set_shader_parameter("at", at)
+	m.set_shader_parameter("way", way)
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("foot", foot)
+	m.set_shader_parameter("stands", stands)
+	return m
+
+
+func _sprites(n: Node, out: Array) -> void:
+	if n is Sprite2D and n.is_visible_in_tree() and n.texture != null and (n.material == null or n.material is ShaderMaterial):
+		out.append(n)
+	for c in n.get_children():
+		_sprites(c, out)
+
+
+## Her shadow on the road at a floor point, flying a way: on the floor, and bent up over all that stands in it.
+func _shadow(at: Vector2, way: Vector2, size: float) -> void:
+	var look = M.look
+	var sh := Shader.new()
+	sh.code = SHADOW
+	var plan := _tex("shadow")
+	var c: Vector2 = Iso.to_screen(at.x, at.y)
+	var g := Polygon2D.new()
+	g.polygon = PackedVector2Array([Vector2(-1500, -1000), Vector2(1500, -1000), Vector2(1500, 1000), Vector2(-1500, 1000)])
+	g.position = c
+	g.material = _cast(sh, plan, at, way, size, 0.0, false)
+	look.flat_layer.add_child(g)
+	made.append(g)
+	var all: Array = []
+	_sprites(look.stands, all)
+	var n := 0
+	for s in all:
+		if made.has(s) or s.global_position.distance_to(c) > 1400.0:
+			continue
+		var o := Sprite2D.new()
+		o.texture = s.texture
+		o.centered = s.centered
+		o.offset = s.offset
+		o.region_enabled = s.region_enabled
+		o.region_rect = s.region_rect
+		o.hframes = s.hframes
+		o.vframes = s.vframes
+		o.frame = s.frame
+		o.flip_h = s.flip_h
+		o.material = _cast(sh, plan, at, way, size, s.global_position.y, true)
+		s.add_child(o)
+		made.append(o)
+		n += 1
+	print("QP shadow over ", n, " things that stand")
+
+
+func _poses(p: Vector2, at: Vector2) -> void:
+	art = OS.get_environment("WS_QP_ART")
+	ax = JSON.parse_string(FileAccess.get_file_as_string(art.path_join("art.json")))
+	ax["shadow"] = [380, 230]
+	var look = M.look
+	var way: Vector2 = (p - h.world).normalized()
+	# (the bars, the screen's writing away, and the light of the scene going down)
+	var V: Vector2 = M.get_viewport().get_visible_rect().size
+	var cl := CanvasLayer.new()
+	cl.layer = 60
+	M.add_child(cl)
+	for y in [0.0, V.y - roundf(V.y * 0.09)]:
+		var r := ColorRect.new()
+		r.color = Color.BLACK
+		r.position = Vector2(0, y)
+		r.size = Vector2(V.x, roundf(V.y * 0.09))
+		cl.add_child(r)
+	M._hud.card_only = true
+	M._hud.queue_redraw()
+	if M._mini != null:
+		M._mini.visible = false
+	for c in M.get_children():
+		if c is CanvasLayer and c != cl and c != M._hud and c != M._hud.get_parent() and OS.get_environment("WS_QP_UI") == "1":
+			print("QP layer ", c.name, " ", c.layer, " ", c.get_script())
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.02, 0.09, 0.0)
+	dim.size = V
+	var cd := CanvasLayer.new()
+	cd.layer = 1
+	M.add_child(cd)
+	cd.add_child(dim)
+	# THE EMPTY PERCH
+	var nb := _put(look.stands, "nest_back", at, -26.0)
+	var nf := _put(look.stands, "nest_front", at, 26.0)
+	await _shot("1_empty", (at + h.position) / 2.0 + Vector2(0, -30), 1.0)
+	# HER SHADOW
+	dim.color.a = 0.22
+	_shadow(h.world + way * 0.6, way, 1.55)
+	await _shot("2_shadow", h.position + Vector2(0, -20) + (at - h.position) * 0.12, 1.0)
+	_clear()
+	dim.color.a = 0.0
+	# SHE LANDS
+	_put(look.flat_layer, "nest_burst", at)
+	_put(look.stands, "dust_far", at, -40.0)
+	_put(look.stands, "land", at)
+	_put(look.stands, "dust_near", at, 60.0)
+	var fly := [["chunk_1", -205, -60, 0.4], ["chunk_2", 190, -88, 1.0], ["chunk_3", -120, 50, 2.0], ["chunk_4", 118, 46, 0.7], ["chunk_5", -260, -10, 1.7], ["chunk_5", 270, -30, 2.4], ["chunk_6", 60, 66, 0.2], ["chunk_6", -40, 74, 1.2], ["chunk_7", 160, 10, 0.0], ["chunk_7", -170, 20, 0.0]]
+	for c in fly:
+		_put(look.stands, c[0], at + Vector2(c[1], c[2]), 0.0, c[3]).z_index = 1
+	var blown := [["blown_0", -270, 60, 0.3], ["blown_1", 250, 70, -0.5], ["blown_2", 120, 95, 0.9], ["blown_3", -130, -150, 0.0], ["blown_4", 300, -120, 1.1]]
+	for c in blown:
+		_put(look.stands, c[0], at + Vector2(c[1], c[2]), 0.0, c[3]).z_index = 2
+	look.spot(at / 2.0 + Vector2(0, -40), 200.0, 1.0)
+	await _shot("3_lands", at + Vector2(0, -88), 1.78)
+	_clear()
+	# SHE SCREAMS
+	_put(look.flat_layer, "nest_burst", at)
+	_put(look.stands, "scream_front" if way.x < -0.7 else "scream_frontL", at)
+	await _shot("4_scream", at + Vector2(0, -70), 2.0)

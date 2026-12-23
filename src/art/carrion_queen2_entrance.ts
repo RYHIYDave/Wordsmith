@@ -94,7 +94,7 @@ function litBits(P: QueenPose, t: number): Bit[] {
 }
 
 /** A pose of hers painted from a side (`toward`: facing the eye). */
-export function paintEntrance(P: QueenPose, t = 0, side: 'toward' | 'front' | 'side' = 'toward', can: { w: number; h: number; ax: number; ay: number } = QE_CANVAS): Painted {
+export function paintEntrance(P: QueenPose, t = 0, side: 'toward' | 'front' | 'frontL' = 'toward', can: { w: number; h: number; ax: number; ay: number } = QE_CANVAS): Painted {
   const front = stage('front', can.ax, can.ay, can);
   const st = side === 'front' ? front : turnedStage(front, MORE_TURN[side]);
   const lights = paintBits(st, litBits(P, t), mul(P.body, Q2_SCALE));
