@@ -14,9 +14,9 @@ const SHOTS := {
 	"p2": [2, "", 0.4, Vector2(8.5, 5.0)], "left": [2, "", 0.5, Vector2(1.5, 5.0)], "right": [2, "", 0.5, Vector2(15.5, 5.0)],
 	"slam": [2, "slam", 0.98, Vector2(8.0, 6.0)], "smash": [2, "smash", 1.05, Vector2(8.0, 7.0)], "wave": [2, "smash", 2.0, Vector2(12.5, 7.0)],
 	"bile": [2, "bile", 0.9, Vector2(8.5, 6.0)], "gaze2warn": [2, "gaze", 0.7, Vector2(6.5, 6.5)], "gaze2": [2, "gaze", 1.45, Vector2(6.5, 6.5)],
-	"shovel": [2, "shovel", 4.0, Vector2(9.0, 5.5)], "snap": [2, "snap", 0.24, Vector2(3.6, 5.5)], "enter": [1, "change", 2.2, Vector2(8.5, 7.0)],
+	"shovel": [2, "shovel", 4.0, Vector2(9.0, 5.5)], "snap": [2, "snap", 0.34, Vector2(3.6, 5.5)], "enter": [1, "change", 2.2, Vector2(8.5, 7.0)],
 	"roar": [1, "change", 4.4, Vector2(8.5, 7.0)], "slide": [2, "change", 2.8, Vector2(8.5, 7.0)],
-	"p3": [3, "", 0.4, Vector2(11.0, 5.5)], "eyewarn": [3, "eyeslam", 0.7, Vector2(8.0, 4.0)], "eyeslam": [3, "eyeslam", 0.99, Vector2(9.8, 5.2)],
+	"p3": [3, "", 0.4, Vector2(11.0, 5.5)], "eyewarn": [3, "eyeslam", 0.7, Vector2(8.0, 4.0)], "eyeslam": [3, "eyeslam", 1.34, Vector2(9.8, 5.2)],
 	"gaze3": [3, "gaze", 1.45, Vector2(6.0, 6.0)], "death1": [3, "die", 1.0, Vector2(8.5, 7.0)], "death2": [3, "die", 1.45, Vector2(8.5, 7.0)],
 	"death3": [3, "die", 4.6, Vector2(8.5, 7.0)], "death4": [3, "die", 6.6, Vector2(8.5, 7.0)],
 }
@@ -203,25 +203,41 @@ func _film() -> void:
 				h.talents_changed()
 				more = true
 				break
-	h.world = Vector2(float(M.map.landing["x"]), float(M.map.landing["y"]))
+	# (over his causeway to the stone's jetty, on his own feet: act1/stone.gd)
+	var G = M.map.f10gate
+	h.world = G.at(G.len - 3.0)
 	h._place()
 	var t := 0.0
-	while not M.stone.on_stone() or M.stone._going or t < 2.6:
+	while not M.stone.on_stone() and t < 9.0:
+		var on: Vector2 = G.at(G.len + 1.0) - h.world
+		_go(on)
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+	_go(Vector2.ZERO)
+	while M.stone._going:
+		await M.get_tree().process_frame
+	await _secs(1.2)
 	print("FILM FROM %d" % Engine.get_frames_drawn())
+	# (its pictures as the phone has them, each by its number; its sound is the recording's)
+	var at: String = M._arg("shots") + "/frames"
+	DirAccess.make_dir_recursive_absolute(at)
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		M.get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [at, Engine.get_frames_drawn()], 0.95))
 	var frame: SceneTree = M.get_tree()
 	t = 0.0
 	# (from the jetty onto the stone)
 	while b.cine == null and t < 6.0:
 		var way: Vector2 = F.stone_to_world(S, 8.5, 7.0) - h.world
-		h.auto_dir = load("res://scripts/iso.gd").to_screen(way.x, way.y).normalized()
+		_go(way)
 		await frame.process_frame
 		t += M.get_process_delta_time()
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	while b.cine != null and is_instance_valid(b.cine):
 		await frame.process_frame
-	f = b.h2.a1.get("fight")
+	f = null
+	while f == null:
+		await frame.process_frame
+		f = b.h2.a1.get("fight")
 	print("FILM FIGHT %d" % Engine.get_frames_drawn())
 	var dangers: Array = []
 	var warned: Array = []
@@ -253,20 +269,33 @@ func _film() -> void:
 			if float(esc["dist"]) / P.PACE + 0.1 > float(esc["left"]) and t - last > 1.4:
 				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
 				last = t
-			h.auto_dir = load("res://scripts/iso.gd").to_screen(way.x, way.y).normalized()
+			_go(way)
 			continue
 		var near: bool = to.length() <= 1.8 + float(tg["r"])
-		h.auto_dir = Vector2.ZERO if near else load("res://scripts/iso.gd").to_screen(to.x, to.y).normalized()
+		_go(Vector2.ZERO if near else to)
 		if to.length() > 0.01:
 			h._turn(to.normalized())
 		h.auto_attack = near and bool(tg.get("real", true))
 		h.auto_whirl = false
 	h.auto_attack = false
-	h.auto_dir = Vector2.ZERO
+	_go(Vector2.ZERO)
 	M.loot.set_process(false)
 	print("FILM DIES %d" % Engine.get_frames_drawn())
 	await _secs(11.5)
 	print("FILM TO %d; his moves %s" % [Engine.get_frames_drawn(), str(M._monsters.used)])
+
+
+## He walks `way` (tiles), by the thumb's stick, as on a phone; nothing: he stands.
+func _go(way: Vector2) -> void:
+	var T = M._touch
+	var d: Vector2 = load("res://scripts/iso.gd").to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+	if T == null or not T.on:
+		h.auto_dir = d
+	elif d == Vector2.ZERO:
+		T.stick = {"active": false, "id": -1, "ox": 0.0, "oy": 0.0, "dx": 0.0, "dy": 0.0, "t0": 0, "moved": 0.0}
+	else:
+		var V: Vector2 = M.get_viewport().get_visible_rect().size / 2.0
+		T.stick = {"active": true, "id": 77, "ox": 64.0, "oy": V.y - 64.0, "dx": d.x * 0.9, "dy": d.y * 0.9, "t0": T.stick.get("t0", 0), "moved": 1.0}
 
 
 ## (the cult's obelisks put out, as the quest has them put out: while one burns he cannot be struck: act1/pillars.gd)

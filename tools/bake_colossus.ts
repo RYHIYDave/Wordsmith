@@ -555,6 +555,14 @@ function kept(file: string, key: string): Raw {
   const b = new Uint8Array(zlib.inflateSync(all.subarray(4 + m)));
   const n = meta.w * meta.h;
   const i16 = (at: number): Int16Array => new Int16Array(b.slice(at, at + n * 2).buffer);
+  // (painted again: a wet place is a thin hard light along its upper left, never a white patch: what lies within one goes dull)
+  if (EYE_ANEW.on) {
+    const lit = (q: number): boolean => b[n + q * 3] === 0xdf && b[n + q * 3 + 1] === 0xea && b[n + q * 3 + 2] === 0xdb;
+    const W = meta.w;
+    const dull: number[] = [];
+    for (let q = W * 2 + 2; q < n; q++) if (lit(q) && lit(q - W) && lit(q - 1) && (lit(q - W * 2) || lit(q - 2))) dull.push(q);
+    for (const q of dull) b.set(lit(q - W * 2) && lit(q - 2) ? [0xb4, 0x7c, 0x62] : [0xc2, 0xa2, 0x8a], n + q * 3);
+  }
   return { key, ...meta, kind: b.slice(0, n), rgb: b.slice(n, n * 4), flags: b.slice(n * 4, n * 5), near: i16(n * 5), zh: i16(n * 7) };
 }
 

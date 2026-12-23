@@ -154,5 +154,5 @@ static func head(f) -> float:
 		return 138.0
 	if f.ph == 3 and f.mode == "fight":
 		var bs: Dictionary = f.body_struck()
-		return ((bs["at"].y if not bs.is_empty() else f.eye_home().y) + 7.9) * TILE_DOWN + 74.0
+		return ((bs["at"].y if not bs.is_empty() else f.eye_home().y) + 7.9) * TILE_DOWN + 118.0
 	return 139.0 if f.ph > 1 else 60.0
