@@ -17,7 +17,7 @@ import type { Posed, Skeleton, V3 } from './skeleton';
 import { Sculpt, graft, onBall, onCone } from '../dev/sculpt';
 import type { Box, Cone, Ell, Hit, Prim } from '../dev/sculpt';
 import { gone, heldPose } from './anew_still';
-import { spinAt, vetAt } from '../dev/veteran_moves';
+import { VET_STAND, spinAt, vetAt } from '../dev/veteran_moves';
 import type { VetMotion } from '../dev/veteran_moves';
 import type { Px } from '../engine/px';
 import { PLAIN_WRAPS, VET_BUILD, VET_CANVAS, VET_FIST, sculptVeteran } from '../dev/sculpt_veteran';
@@ -33,9 +33,9 @@ const FACE = ramp7('#3a1430', '#7a3438', '#a85440', '#cb7a50', '#e69c68', '#f7c4
 const HAIR = ramp7('#1a1632', '#322e50', '#54526e', '#807e8e', '#aeacb0', '#d8d5cc', '#fbf6e6');
 const BAND = ramp7('#2a0726', '#5a0f30', '#941d2e', '#c6332a', '#e6563a', '#fb8856', '#ffbc8c');
 const VEST = ramp7('#130a20', '#281430', '#442432', '#643b34', '#8a5a40', '#b58454', '#e2ba86');
-const STRAP = ramp7('#0f0818', '#22112a', '#3a1f2e', '#583432', '#7a4e3a', '#a27450', '#cfa676');
+const STRAP = ramp7('#0f0818', '#1c0e22', '#301826', '#46262a', '#5c362c', '#784a34', '#a87850');
 const LINEN = ramp7('#22183a', '#483a56', '#7c6c78', '#a89890', '#d0bfa2', '#ecdcba', '#fff8e0');
-const CLOTH = ramp7('#16122e', '#28264e', '#40446c', '#5a6288', '#7a84a2', '#a0a8b8', '#d8dad8');
+const CLOTH = ramp7('#16122e', '#28264e', '#3e436c', '#535c84', '#6c7899', '#8a96ae', '#c4cad4');
 const DUST = ramp7('#1c1430', '#36284a', '#5a4a5e', '#84746e', '#ae9c84', '#d2c2a0', '#efe4c4');
 const IRON = ramp7('#120f28', '#26243e', '#44445e', '#6c6e84', '#9ca0ae', '#d6d8dc', '#ffffff');
 const EYES = ramp7('#0c0616', '#2a1428', '#6e6c80', '#a6a8b8', '#d2d4dc', '#eceef0', '#ffffff');
@@ -65,12 +65,13 @@ const LINED = new WeakSet<object>();
 type Stuffs = Record<'skin' | 'hand' | 'face' | 'hair' | 'band' | 'bandIn' | 'vest' | 'strap' | 'linen' | 'cloth' | 'dust' | 'iron' | 'eye', number>;
 
 /** His pose, and where the cloth of each leg hangs behind it (`lag`: canvas swings a picture late). */
-export type Hung = VetPose & { lag?: { L: V3; R: V3 } };
+export type Hung = VetPose & { lag?: { L: V3; R: V3 }; s?: Skeleton };
 /** HIM, sculpted in a pose, not yet turned. `m`: the stuffs' numbers in the solid that paints him. */
 function sculptAnew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
   const B = VET_BUILD;
   const q: Posed = { ...standing(B), ...p.bones } as Posed;
-  const s = solve(B, q);
+  // (his joints as they are given, his fists off his face: `freeAt`; else as his pose has them)
+  const s = p.s ?? solve(B, q);
   const sc = new Sculpt();
   const looks: Look[] = [];
   const mat = (look: Look): number => { looks.push(look); return sc.mat({ ramp: ['#000000', '#000001', '#000002', '#000003', '#000004'] }); };
@@ -517,7 +518,7 @@ export const ANEW_EYES: readonly string[] = [EYES[0], EYES[5], EYES[4]].map((c) 
  * marched seven times (tools/brawler_anew_bake.ts paints them one after another). */
 const BODY = new Map<string, { dots: SkinDot[]; tails: V3[][] }>();
 /** HIM, at a pose, truly turned: what dev/sculpt_veteran.ts paintVeteran gives, painted anew. `lit`: the pose his light is taken from, if not this one. */
-export function paintBrawlerAnew(p: VetPose, turn = 0, wrap: WrapSkin = PLAIN_WRAPS, lit: VetPose | null = null, view: GameView = 'front', rim: string | null = CYAN[2], key = ''): BrawlerDrawn {
+export function paintBrawlerAnew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS, lit: Hung | null = null, view: GameView = 'front', rim: string | null = CYAN[2], key = ''): BrawlerDrawn {
   const b = new Solid7();
   b.sun = 0.47;
   // (the palest tone is sweat's shine and nothing else's; held to its tones a stuff takes no half shade, which would tip a plane from one to the next as he breathes)
@@ -628,9 +629,47 @@ function eyes(b: Solid7, m: Stuffs, s: Skeleton, go: (v: V3) => V3): void {
 }
 export type { Box };
 
+/**
+ * HIS FACE FREE IN HIS GUARD: each guarding fist a little lower and further out than his moves have it, under his chin (along his chest: forward, left, up),
+ * so that eye, nose and moustache are seen from in front. The one change to his poses made here. It is whole where a fist is held at its guard and fades out as
+ * the fist leaves it (gone at `FREE` lengths from there), in every move: so nothing jumps where a blow begins or ends, and a blow lands where it always did.
+ */
+const LOWER: { L: V3; R: V3 } = { L: [0.8, 1.6, -3.4], R: [0.8, -2.6, -4.8] };
+const FREE = 10;
+/** Where each fist is held in his guard, from his neck, along his chest. */
+const GUARDS = ((): { L: V3; R: V3 } => {
+  const s = vetAt(VET_STAND, 0).s;
+  return { L: inChest(s, s.handL), R: inChest(s, s.handR) };
+})();
+function inChest(s: Skeleton, p: V3): V3 {
+  const v = sub(p, s.neck), [f, l, u] = s.chest;
+  return [dot(v, f), dot(v, l), dot(v, u)];
+}
+const FREED = new Map<string, VetPose & { s: Skeleton }>();
+/** His pose at a frame of a move (dev/veteran_moves.ts vetAt), his guarding fists off his face. */
+export function freeAt(m: VetMotion, k: number): VetPose & { s: Skeleton } {
+  const key = `${m.id}|${m.long}|${k}`, had = FREED.get(key);
+  if (had) return had;
+  const was = vetAt(m, k), s: Skeleton = { ...was.s }, [f, l, u] = s.chest;
+  for (const side of ['L', 'R'] as const) {
+    const [hand, elbow, shoulder] = side === 'L' ? (['handL', 'elbowL', 'shoulderL'] as const) : (['handR', 'elbowR', 'shoulderR'] as const);
+    const S = s[shoulder], E = was.s[elbow], H = was.s[hand], t = clamp(1 - len(sub(inChest(s, H), GUARDS[side])) / FREE), w = t * t * (3 - 2 * t);
+    if (w < 0.01) continue;
+    const by = LOWER[side], a = len(sub(E, S)), b = len(sub(H, E)), H1 = add(H, mul(sum(mul(f, by[0]), mul(l, by[1]), mul(u, by[2])), w));
+    // (the elbow keeps to the side of the arm it was on, his bones their lengths)
+    const pole = sub(sub(E, S), mul(norm(sub(H, S)), dot(sub(E, S), norm(sub(H, S))))), way = norm(sub(H1, S)), d = Math.min(len(sub(H1, S)), a + b - 0.05), x = clamp((a * a - b * b + d * d) / (2 * d), -a, a);
+    s[elbow] = add(S, add(mul(way, x), mul(sq(pole, way), Math.sqrt(Math.max(0, a * a - x * x)))));
+    s[hand] = add(S, mul(way, d));
+  }
+  const now = { ...was, s };
+  FREED.set(key, now);
+  if (FREED.size > 4000) FREED.delete(FREED.keys().next().value as string);
+  return now;
+}
+
 /** His pose at a frame, the canvas of his trousers behind it: where his knees were a picture before, against his hips. */
 function hung(m: VetMotion, k: number, round: number): Hung {
-  const now = vetAt(m, k), was = vetAt(m, round ? (k - 1 + round) % round : Math.max(0, k - 1));
+  const now = freeAt(m, k), was = freeAt(m, round ? (k - 1 + round) % round : Math.max(0, k - 1));
   const lag = (a: 'kneeL' | 'kneeR'): V3 => {
     const v = mul(sub(sub(was.s[a], was.s.pelvis), sub(now.s[a], now.s.pelvis)), 0.4), n = len(v);
     return n > 0.9 ? mul(v, 0.9 / n) : v;
@@ -654,7 +693,7 @@ export function brawlerDrawn(m: VetMotion, f: number, side: number, wrap: WrapSk
     const key = `${id}|${side}|${wrap.id}|${k}`;
     let d = RAW.get(key);
     if (!d) {
-      const i = Math.floor(k + 1e-6), lit = BRAWLER_ANEW.calm ? heldPose(LIT_AT, m, i, round, (n) => vetAt(m, n)) : undefined;
+      const i = Math.floor(k + 1e-6), lit = BRAWLER_ANEW.calm ? heldPose(LIT_AT, m, i, round, (n) => freeAt(m, n)) : undefined;
       // (while he turns round the light goes over him as it does)
       const turns = Math.abs(spinAt(m, k) - spinAt(m, Math.max(0, i - 1))) > 0.5;
       RAW.set(key, (d = paintBrawlerAnew(hung(m, k, round), side + spinAt(m, k), wrap, lit && !turns ? lit : null, 'front', CYAN[2], `${id}|${side}|${k}`)));
@@ -664,7 +703,7 @@ export function brawlerDrawn(m: VetMotion, f: number, side: number, wrap: WrapSk
   };
   const own = raw(at(f));
   if (!BRAWLER_ANEW.calm) return own;
-  const pose = (k: number): Skeleton => vetAt(m, at(k)).s, spun = (k: number): number => Math.abs(spinAt(m, at(k)) - spinAt(m, at(f)));
+  const pose = (k: number): Skeleton => freeAt(m, at(k)).s, spun = (k: number): number => Math.abs(spinAt(m, at(k)) - spinAt(m, at(f)));
   const far = (k: number): number => (spun(f - k) + spun(f + k) > 1 ? 99 : Math.max(gone(own.s, pose(f - k)), gone(own.s, pose(f + k))));
   let wide = far(1) < 9 ? 1 : 0;
   while (wide && wide < 4 && far(wide + 1) < 4) wide++;
