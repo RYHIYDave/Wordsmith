@@ -169,7 +169,7 @@ export function draw(p: Pose, look: Look): Drawn {
       for (let i = 1; i <= K; i++) {
         const t = i / K, turnd = t * 7.6 + (j * Math.PI * 2) / 3 + look.boil * Math.PI * 2 / 3, wide = 0.04 + 0.56 * t ** 1.3, sway = 0.42 * Math.sin(Math.PI * t) * (1 - 0.3 * t) * Math.min(1, up / 3);
         const m: V = [root[0] + (w[0] - root[0]) * t ** 1.5 + sway * Math.sin(t * 4.4 + 0.5) + wide * Math.cos(turnd), root[1] + (w[1] - root[1]) * t ** 1.5 + wide * Math.sin(turnd), root[2] + (w[2] - root[2]) * t];
-        const R = 0.09 + 0.36 * t ** 1.2;
+        const R = (0.09 + 0.36 * t ** 1.2) * Math.max(1, p.swell);
         limb(q, m, r, R, [0, 0, 0], 4.2 * (1 - t) + 1.2);
         q = m; r = R;
       }
@@ -177,7 +177,7 @@ export function draw(p: Pose, look: Look): Drawn {
   }
   const c0 = p.chest, S = p.swell, at = (s: number, f: number, z: number): V => add(c0, out(C, [s * S, f * S, z]));
   const belly = lerp(w, at(0, 0, -0.5), 0.42);
-  limb(w, belly, 0.66, 0.98 * S, mul(w, 0.6), 1.7);
+  limb(w, belly, 0.66 * Math.max(1, S), 0.98 * S, mul(w, 0.6), 1.7);
   limb(belly, at(0, 0, -0.35), 1.0 * S, 1.35 * S, mul(c0, 0.8), 1.1);
   lump(at(0, -0.05, 0.05), C, 2.25 * S, 1.3 * S, 1.45 * S, c0, 0.5);
   // the breast and the back's two great slabs, the neck like a bull's
@@ -310,22 +310,31 @@ export function draw(p: Pose, look: Look): Drawn {
   const gape = p.mouth;
   put(10, [add(hc, out(H, [0, 0.1, -0.1])), 1.55], (x, y, z) => {
     const [a, b, h] = inHead(x, y, z);
-    const skull = egg(a, b, h, 0.72, 0.68, 0.78), jaw = egg(a, b - 0.17, h + 0.48 + 0.2 * gape, 0.63, 0.57, 0.42 + 0.06 * gape), nose = rod(a, b, h, 0, 0.6, 0.1, 0, 0.72, -0.1, 0.09, 0.12);
+    const skull = egg(a, b, h, 0.72, 0.68, 0.78), jaw = egg(a, b - 0.17, h + 0.48 + 0.26 * gape, 0.66, 0.6, 0.43 + 0.1 * gape), nose = rod(a, b, h, 0, 0.6, 0.1, 0, 0.72, -0.1, 0.09, 0.12);
     const brow = Math.min(rod(a, b, h, -0.1, 0.64, 0.24, -0.5, 0.48, 0.42, 0.12, 0.09), rod(a, b, h, 0.1, 0.64, 0.24, 0.5, 0.48, 0.42, 0.12, 0.09));
     const cheek = Math.min(egg(a - 0.46, b - 0.42, h + 0.06, 0.2, 0.2, 0.16), egg(a + 0.46, b - 0.42, h + 0.06, 0.2, 0.2, 0.16));
     return melt(melt(melt(melt(skull, jaw, 0.18), nose, 0.07), brow, 0.06), cheek, 0.12) * 0.85 * hs;
   }, (x, y, z, n) => {
     const [a, b, h] = inHead(x, y, z);
     if (b > 0.08) {
-      const g = gape, mid = -0.5 - 0.1 * g + 0.62 * a * a * (1 - 0.75 * g), wide = 0.62 - 0.12 * g, open = (0.29 + 0.14 * g) * Math.sqrt(Math.max(0, 1 - (a / wide) ** 2));
-      const m = Math.abs(h - mid) - open;
+      // THE MOUTH: a grin that goes on being a grin however wide it opens: corners up, fangs of fire above and below, a furnace behind them,
+      // its edge torn in the smoke (never a rim round it)
+      const g = gape, wide = 0.62, across = clamp(Math.abs(a) / wide), mid = -0.5 - 0.13 * g + (0.62 + 0.1 * g) * a * a, open = (0.29 + 0.17 * g) * (1 - across ** 2.2) ** 0.6;
+      const m = Math.abs(h - mid) - open - 0.02 * Math.sin(a * 23) * g;
       if (Math.abs(a) < wide && m < 0) {
-        const row = open - Math.abs(h - mid), saw = Math.abs((((a * 5.4 + (h > mid ? 0 : 0.5) + 40) % 1) + 1) % 1 - 0.5) * 2; // fangs of fire, the upper row set between the lower
-        const bite = open * (1.12 - 0.34 * saw ** 1.6 + 0.1 * Math.sin(Math.floor(a * 5.4 + 40) * 2.3)), tooth = row > bite || (g > 0.3 ? false : saw > 0.9);
-        if (g > 0.3 && row > 0.13) return FIRE + (row < 0.17 ? 1 : row > 0.27 + 0.04 * Math.sin(a * 14 + look.boil * 6) ? 4 : row > 0.21 ? 3 : 2); // the throat: a furnace
-        return tooth ? FIRE + 1 : row > bite * 0.8 ? FIRE + 4 : m < -0.035 ? FIRE + 5 : FIRE + 4;
+        const row = open - Math.abs(h - mid), upper = h > mid, saw = Math.abs((((a * 5.4 + (upper ? 0 : 0.5) + 40) % 1) + 1) % 1 - 0.5) * 2;
+        const long = 1 + 0.35 * Math.sin(Math.floor(a * 5.4 + (upper ? 40 : 40.5)) * 2.3);
+        if (g < 0.3) {
+          const bite = open * (1.12 - 0.34 * saw ** 1.6 + 0.1 * Math.sin(Math.floor(a * 5.4 + 40) * 2.3));
+          return row > bite || saw > 0.9 ? FIRE + 1 : row > bite * 0.8 ? FIRE + 4 : m < -0.035 ? FIRE + 5 : FIRE + 4;
+        }
+        const fang = Math.min(open * 0.72, (0.11 + 0.07 * g) * long * (1 - across * 0.45)) * (1 - saw ** 1.4);
+        if (row < fang) return FIRE + (row > fang * 0.75 ? 4 : 5);
+        // between the fangs and behind them: dark, then his fire deep in his throat
+        const deep = Math.hypot(a / 0.36, (h - mid + 0.05) / (0.27 * g + 0.02)) + 0.18 * Math.sin(a * 17 + h * 9 + look.boil * 12);
+        return deep < 0.5 ? FIRE + 3 : deep < 0.74 ? FIRE + 2 : deep < 1 ? FIRE + 1 : deep < 1.25 ? FIRE : SEAM;
       }
-      if (Math.abs(a) < wide + 0.05 && m < 0.06) return FIRE + 1;
+      if (g < 0.3 && Math.abs(a) < wide + 0.05 && m < 0.06) return FIRE + 1;
       const big = p.eyes, ex = Math.abs(a) - 0.31, ez = h - 0.1 - 0.42 * ex, q = (ex / (0.23 * (0.55 + 0.45 * big))) ** 2 + (ez / (0.125 * big)) ** 2;
       if (q < 1) return FIRE + (q < 0.5 ? 5 : 4);
       if (q < 1.75) return FIRE + 2;

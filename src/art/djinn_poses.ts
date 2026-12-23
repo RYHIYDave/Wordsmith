@@ -37,7 +37,7 @@ export const BREATH: Pose = {
 /** (6) Burnt low: grey, his eyes small, his head hanging, his knuckles on the stones. */
 export const LOW: Pose = {
   ...base, mouth: 0, eyes: 0.4, heat: 0.4, swell: 0.92, waist: [0.1, -0.35, 1.7], chest: [-0.1, 0.8, 3.3], turn: [0.12, 0.8, -0.1], head: [-0.2, 2.5, 3.9], headTurn: [0.15, 0.4, -0.22],
-  L: hand([3.7, 2.8, 0.55], [0.3, 0.9, -0.2], [0, 0, -1], 0.45, 0.6, [1, -0.2, 0.5]),
-  R: hand([-3.6, 2.6, 0.5], [-0.35, 0.9, -0.2], [0, 0, -1], 0.45, 0.6, [-1, -0.2, 0.5]),
+  L: hand([3.7, 2.8, 0.8], [0.3, 0.9, -0.1], [0, 0, -1], 0.3, 0.8, [1, -0.2, 0.5]),
+  R: hand([-3.6, 2.6, 0.75], [-0.35, 0.9, -0.1], [0, 0, -1], 0.3, 0.8, [-1, -0.2, 0.5]),
 };
 export const KEYS: Record<string, Pose> = { stand: STAND, burst: BURST, heave: HEAVE, fists: FISTS, breath: BREATH, low: LOW };

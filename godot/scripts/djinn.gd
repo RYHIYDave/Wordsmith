@@ -15,7 +15,7 @@ const DIR := "res://assets/djinn/"
 const LAMP_UP := 40.0
 ## where the lamp's heap is, and the fires, from the middle of the arena, in dots
 const HEAP := Vector2(250, 173)
-const DOORS := [[Vector2(-185, 84), 46.0, 7], [Vector2(70, 10), 44.0, 7], [Vector2(345, 34), 44.0, 7]]
+const DOORS := [[Vector2(-185, 84), 46.0, 7], [Vector2(70, 10), 44.0, 7], [Vector2(345, 34), 44.0, 7], [Vector2(20, 138), 44.0, 7]]
 ## the market burning round them: where, how wide, how many flames; the last, how high over the ground
 const BURNING := [[Vector2(-430, -52), 40.0, 5, 0], [Vector2(-250, -148), 34.0, 4, 0], [Vector2(-70, -138), 30.0, 4, 0], [Vector2(520, -30), 36.0, 5, 0],
 	[Vector2(560, 128), 34.0, 4, 0], [Vector2(-540, 214), 40.0, 5, 0], [Vector2(560, 268), 34.0, 4, 0], [Vector2(-40, 300), 30.0, 4, 0],
@@ -275,6 +275,7 @@ func _process(dt: float) -> void:
 	_turning(dt)
 	_blowing(dt)
 	_flying(dt)
+	_drinking(dt)
 	_lights(dt)
 
 
@@ -359,8 +360,8 @@ func _burns(dt: float) -> void:
 
 # --- the market's things, going slowly round him in his heat ---
 func _turning(dt: float) -> void:
-	ring_on = move_toward(ring_on, ring_to if fire > 0.5 else 0.0, dt * 1.6)
-	rear = move_toward(rear, 0.0 if move in ["stand", "laugh", "swell"] else 1.0, dt * 3.0)
+	ring_on = move_toward(ring_on, ring_to if fire > 0.5 and _over <= 0.0 else 0.0, dt * 1.6)
+	rear = move_toward(rear, 0.0 if move in ["stand", "laugh"] else 1.0, dt * 3.0)
 	for i in ring.size():
 		var q: Dictionary = ring[i]
 		q["far"].visible = false
@@ -684,11 +685,111 @@ func struck() -> void:
 	play("hurt")
 
 
+# --- THE DEATH: every fire of the square goes into him; he cannot hold it; the lamp has him back ---
+var _drink := 0.0
+var _over := 0.0
+var _spin := 0.0
+var _spun := 0.0
+var dead := false
+
+
+func die() -> void:
+	dead = true
+	fire_to = 1.0
+	ring_to = 1.0
+	_say("chained_roar", 2.0)
+	play("swell", "torn")
+	_drink = 0.01
+	while move == "swell":
+		await get_tree().process_frame
+	_drink = 0.0
+	# (white, for one held breath; then it takes him)
+	_say("explode", 3.0)
+	_say("colossus_death_burst", 2.0)
+	main.fx.kick(7.0)
+	main.fx.hold_for(0.12)
+	_hit = 0.1
+	for i in 60:
+		var a := randf() * TAU
+		before.spark(joint(3), Vector2(cos(a), sin(a) * 0.7) * randf_range(200, 700), randf_range(0.6, 1.2))
+	for i in 18:
+		var a := i * TAU / 18.0
+		behind.gout(joint(3), Vector2(cos(a) * 620.0, sin(a) * 420.0), 0.5, 0, 1.0, 20.0, 0.05, 0.6)
+	_over = 0.01
+	while body.visible:
+		await get_tree().process_frame
+	_say("gate_fire_out", 3.0)
+	# the lamp, thrown off its heap by the last of him, spins on the stones and comes to rest
+	var from := lamp.position
+	var to := from + Vector2(-118, 66)
+	var L: Sprite2D = lamp.get_child(0)
+	var t := 0.0
+	_spin = 26.0
+	for hop in [[0.42, 74.0], [0.24, 24.0], [0.14, 8.0]]:
+		t = 0.0
+		var a: Vector2 = lamp.position
+		var b: Vector2 = a.lerp(to, 0.62 if hop[0] > 0.3 else (0.6 if hop[0] > 0.2 else 1.0))
+		while t < hop[0]:
+			var dt := get_process_delta_time()
+			t += dt
+			_spun += dt * _spin
+			var u: float = minf(1.0, t / hop[0])
+			lamp.position = a.lerp(b, u).round()
+			var base := lerpf(-34.0, 0.0, clampf((lamp.position.x - from.x) / (to.x - from.x) * 1.7, 0.0, 1.0))
+			_place_of(L, "lamp_%d" % posmod(int(_spun), 12), Vector2(0, base - 4.0 * hop[1] * u * (1.0 - u)), 1.0)
+			await get_tree().process_frame
+		_say("coin", 2.0)
+		_say("anvil", -16.0)
+	while _spin > 0.6:
+		var dt := get_process_delta_time()
+		_spin *= exp(-dt * 1.05)
+		_spin -= dt * 0.8
+		_spun += dt * _spin
+		_place_of(L, "lamp_%d" % posmod(int(_spun), 12), Vector2(0, -1.0 if posmod(int(_spun * 2.0), 2) and _spin < 7.0 else 0.0), 1.0)
+		await get_tree().process_frame
+	_say("click", 0.0)
+
+
+func _drinking(dt: float) -> void:
+	if _drink > 0.0:
+		_drink += dt
+		var c := joint(3)
+		for b in doors + burning:
+			var o: Vector2 = b.position - position
+			# (the near fires first, the far ones last; each is drawn up tall before it goes)
+			var when := 0.1 + o.length() / 760.0
+			if _drink > when - 0.25 and _drink < when:
+				b.pace = 5.0
+				b.to = 1.9
+			elif _drink >= when and b.to > 0.0:
+				b.pace = 2.4
+				b.to = 0.0
+				_say("fire", -5.0)
+			if _drink >= when - 0.1 and b.power > 0.05:
+				for k in 2:
+					var d := c - o + Vector2(randf_range(-40, 40), randf_range(-40, 40))
+					behind.gout(o + Vector2(randf_range(-30, 30), -40), d * 2.75, 0.5, 0 if k else 1, 1.0, 0.0, 0.08, 0.45)
+					before.spark(o + Vector2(randf_range(-30, 30), -40), d * 1.7, 0.6, 1, 0.0)
+		if randf() < dt * 24.0:
+			main.fx.kick(minf(4.0, 0.8 + _drink * 2.0))
+	if _over > 0.0:
+		_over += dt
+		night = move_toward(night, 1.0, dt * 0.7)
+		if body.visible:
+			# (what he is made of goes down into the spout before him)
+			for k in 2:
+				var a := randf() * TAU
+				var p := Vector2(cos(a) * 190.0, sin(a) * 80.0 - 70.0 + body.position.y)
+				before.gout(p, (Vector2(0, body.position.y) - p) * 3.0, 0.42, 0, 0.0, 0.0, 0.2, 0.6)
+			if randf() < dt * 14.0:
+				main.fx.kick(2.0)
+
+
 # --- THE LIGHT: his, and the market's, on the ground and the walls ---
 func _lights(dt: float) -> void:
 	if town.lit.is_empty():
 		return
-	_shine = move_toward(_shine, (0.35 + 0.65 * fire) if body.visible else 0.0, dt * 4.0)
+	_shine = move_toward(_shine, ((0.35 + 0.65 * fire) * (1.0 + minf(1.0, _drink * 0.6)) * (1.0 if _over <= 0.0 else maxf(0.25, 1.0 - _over * 0.5))) if body.visible else 0.0, dt * 4.0)
 	var flick := 1.0 + 0.07 * sin(_t * 13.0) + 0.05 * sin(_t * 31.0)
 	var f: Array = [Vector4(position.x, position.y, 470.0, _shine * 1.7 * flick)]
 	var hue: Array = [1.0]

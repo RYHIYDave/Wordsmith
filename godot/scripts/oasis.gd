@@ -90,6 +90,8 @@ void fragment() {
 	pink = floor((pink + rough) * 7.0) / 7.0;
 	vec3 lit = mix(vec3(0.7, 0.69, 0.86), vec3(0.34, 0.36, 0.62), night);
 	lit += warm * vec3(1.05, 0.56, 0.2) + pink * vec3(1.15, 0.3, 0.5);
+	// (night falls on what the evening lit; the lanterns, and what they light, keep their own)
+	lit = mix(lit, vec3(1.0), night * smoothstep(0.14, 0.5, c.r - c.b) * 0.9);
 	COLOR = vec4(min(vec3(1.0), c.rgb * lit), c.a);
 }
 """
