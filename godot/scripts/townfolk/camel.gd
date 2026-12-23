@@ -47,10 +47,23 @@ func _open(m, a: Vector2, way: Vector2, most: float) -> float:
 	var s := 0.0
 	while s < most:
 		var p := a + way * s
-		if not m.mgr.clear(p.x, p.y, 0.42):
+		if not m.mgr.clear(p.x, p.y, 0.42) and _stall(m, p) == null:
 			return s
 		s += 0.4
 	return most
+
+
+## A market stall still whole at `p`: it is no wall to him, he rides through it.
+func _stall(m, p: Vector2) -> Variant:
+	var D = m.mgr.main.get("desert") if m.mgr.main != null else null
+	if D == null or not (D.get("_stalls") is Array):
+		return null
+	for S in D._stalls:
+		# (three tiles long, one across)
+		var d: Vector2 = (p - S["at"]).abs()
+		if S["state"] == 0 and d.dot(S["along"]) < 2.0 and d.dot(Vector2(1, 1) - S["along"]) < 1.05:
+			return S
+	return null
 
 
 ## A line past him, tried a few ways round: true, and it is taken.
@@ -191,6 +204,12 @@ func _ride(m, dt: float, hero) -> void:
 	var w: Vector2 = a1["way"]
 	m.face = w
 	var step: float = FAST * m.slow() * dt
+	var S: Variant = _stall(m, m.world + w * 0.7)
+	if S != null and hero.props != null:
+		for q in 3:
+			hero.props.strike(S["at"] + S["along"] * (q - 1), 0.6)
+		sound(m, "slam", 0.4)
+		hero.kick(2.0)
 	var was: Vector2 = m.world
 	slide(m, w * step, 0.42)
 	var made: float = m.world.distance_to(was)

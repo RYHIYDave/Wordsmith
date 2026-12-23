@@ -165,6 +165,9 @@ func _rules() -> void:
 	print("FOLK   the open floor at %s" % at)
 	if M._arg("part") == "packs":
 		return
+	if M._arg("part") in ["", "stall"]:
+		await _through_a_stall()
+		await _clear()
 	for k in ["imps", "lizards", "guards", "camel"]:
 		if M._arg("part") == "" or M._arg("part") == k:
 			blows.clear()
@@ -305,6 +308,28 @@ func _guards() -> void:
 	await M._wait(0.8)
 	r2.hurt(30.0)
 	_is(r2.dead, "a heap that is struck stays down")
+
+
+## A market stall between him and the raider: he rides through it, and it bursts.
+func _through_a_stall() -> void:
+	for S in D._stalls:
+		for a in 16:
+			var v := Vector2.from_angle(a * TAU / 16.0)
+			var p: Vector2 = S["at"] - v * 4.5
+			var q: Vector2 = S["at"] + v * 3.5
+			if S["state"] != 0 or not M.map.fits(p.x, p.y, 0.6) or not M.map.fits(q.x, q.y, 0.4):
+				continue
+			_place_him(q)
+			await M._wait(0.2)
+			var K = _call("town_camel", 1, p, 906, v)[0]
+			if not K.h2._line_up(K, h):
+				await _clear()
+				continue
+			K.h2._go("aim")
+			await M._wait(2.6)
+			_is(S["state"] != 0, "the raider rode through a stall and it burst; %.1f tiles from where he began" % K.world.distance_to(p))
+			return
+	_is(false, "no stall to ride through was found")
 
 
 func _line(L: Array, what: String) -> void:
