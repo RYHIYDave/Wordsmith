@@ -1,6 +1,9 @@
 // THE PRINCESS'S ENTRANCE (src/art/princess_scene.ts, princess_swans.ts): what the eye may miss, measured in every frame of it.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { test } from 'node:test';
+// @ts-ignore
 import { readFileSync, readdirSync } from 'node:fs';
 import { PRINCESS_BODY as B, PRINCESS_REST, princessStand } from '../src/art/princess';
 import * as S from '../src/art/princess_scene';
@@ -60,7 +63,7 @@ test('eleven swans; the nettles clear of them, of him and of her', () => {
 
 test('its sheets: none over 2,048 a side, at most 60 MB in memory',  () => {
   let raw = 0;
-  for (const f of readdirSync('godot/assets/monsters').filter((n) => /^princess_entrance_.*\.png$/.test(n))) {
+  for (const f of readdirSync('godot/assets/monsters').filter((n: string) => /^princess_entrance_.*\.png$/.test(n))) {
     const b = readFileSync(`godot/assets/monsters/${f}`);
     const w = b.readUInt32BE(16);
     const h = b.readUInt32BE(20);
