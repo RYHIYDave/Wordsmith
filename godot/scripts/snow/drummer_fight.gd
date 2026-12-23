@@ -21,9 +21,9 @@ const LIFE := 15500.0
 ## (thick hide: what comes faster than this share of his life in a second goes only half as deep, beyond the first THICK of it)
 const PACE_MOST := 1.0 / 172.0
 const THICK := 0.02
-const DMG := [185.0, 212.0]
+const DMG := [262.0, 292.0]
 ## (his men strike so many times as hard as on the road: there one meets them two and three at a time, here in turn)
-const MEN_HIT := 1.9
+const MEN_HIT := 0.65
 const DEF := {"kind": "drummer", "name": "The Drummer", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.3, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 const FINDS := 11.0
@@ -114,7 +114,7 @@ func lay(s) -> void:
 	at = Vector2(s.land["spots"]["boss"][0], s.land["spots"]["boss"][1])
 	mgr._defs["drummer"] = DEF
 	mgr.boss_recs = []
-	boss = mgr.call_up_as({"kind": "drummer", "name": "The Drummer", "figure": "skeleton", "r": 1.3, "life": LIFE, "maxLife": LIFE, "dmgMin": DMG[0], "dmgMax": DMG[1], "speed": 0.0,
+	boss = mgr.call_up_as({"kind": "drummer", "name": "The Drummer", "figure": "snow_a", "r": 1.3, "life": LIFE, "maxLife": LIFE, "dmgMin": DMG[0], "dmgMax": DMG[1], "speed": 0.0,
 		"boss": true, "xp": 1200, "words": [], "half": [], "carries": []}, at, -7, Vector2(0.7, -0.7))
 	boss.state = "sleep"
 	# (so that a fall in his fight wakes the hero outside his field, main.gd retry_here; he himself is laid anew by battle.gd again)
@@ -129,10 +129,15 @@ func lay(s) -> void:
 		if is_instance_valid(m) and m.kind == "snow_spear" and m.world.distance_to(at) < 17.0:
 			men.append(m)
 	var way_in := Vector2(97, 62)
+	# (where the hero will stand as he meets him, and the way to it, nobody stands)
+	for m in men.duplicate():
+		if m.world.distance_to(at + MARK) < 3.0 or Geometry2D.get_closest_point_to_segment(m.world, at + MARK, way_in).distance_to(m.world) < 2.0:
+			men.erase(m)
+			mgr.take_off(m)
 	var spots: Array = []
 	for i in 400:
 		var p := at + Vector2.from_angle(i * 2.39996) * (5.6 + 13.0 * sqrt(i / 400.0))
-		if not _stands_free(p) or Geometry2D.get_closest_point_to_segment(p, way_in, at).distance_to(p) < 3.6 or _screen(p - at).y < -130.0:
+		if not _stands_free(p) or Geometry2D.get_closest_point_to_segment(p, way_in, at).distance_to(p) < 3.6 or p.distance_to(at + MARK) < 3.0 or _screen(p - at).y < -130.0:
 			continue
 		if spots.any(func(q): return q.distance_to(p) < 2.0) or men.any(func(m): return m.world.distance_to(p) < 1.8):
 			continue
@@ -276,6 +281,9 @@ func _process(dt: float) -> void:
 		_field()
 	_camera(dt, far)
 	_bars_go(dt)
+	if snow.jump > 0.0:
+		snow.jump = maxf(0.0, snow.jump - dt / 0.6)
+		snow._mat_g.set_shader_parameter("jump", snow.jump)
 	if state == "frozen":
 		if is_instance_valid(boss) and (boss.state != "sleep" or found_by(hero)):
 			_enter()
@@ -373,13 +381,16 @@ func _shut_the_way() -> void:
 const CRACKS := [1.5, 2.9]
 const SHEDS := [3.0, 4.3]
 const WAKES := 3.05
-const HEADS_FOR := 1.75
-const MARK := Vector2(-3.4, 6.6)
+const HEADS_FOR := 2.1
+const MARK := Vector2(-4.5, 6.1)
 
 func _entering(dt: float) -> void:
 	var was := _enter_t
 	_enter_t += dt
 	var foot := _screen(D.world)
+	# (his name comes when the club has come down, not before)
+	if _struck_at < 0.0:
+		main._hud.card = {}
 	if short and was <= 0.0:
 		# (woken outside his field and come again: no scene, the ice off him and the beat)
 		_enter_t = SHEDS[0]
@@ -411,8 +422,8 @@ func _entering(dt: float) -> void:
 			_slab = int(s * 9.0)
 			var x := lerpf(-215.0, 90.0, s)
 			var y := -105.0 if x < -130.0 else (-125.0 if x < -20.0 else -150.0)
-			F.pieces(D.position + Vector2(x, y) / Drummer.ZOOM, foot.y + 26.0, 5, "ice", 90.0, 2.6)
-			F.pieces(D.position + Vector2(x + 14.0, y + 40.0) / Drummer.ZOOM, foot.y + 20.0, 6, "ice", 130.0, 1.3)
+			F.pieces(D.position + Vector2(x, y) / Drummer.ZOOM, foot.y + 26.0, 4, "ice", 70.0, 3.0, 1.0)
+			F.pieces(D.position + Vector2(x + 14.0, y + 40.0) / Drummer.ZOOM, foot.y + 20.0, 5, "ice", 120.0, 1.3, 0.8)
 			snow.grains(D.position + Vector2(x, y) / Drummer.ZOOM, 16, 90.0, 60.0)
 			F.say("shatter" if _slab % 3 == 0 else "break_glass", -6.0, 0.55 + randf() * 0.12)
 			if _slab % 3 == 1:
@@ -430,10 +441,10 @@ func _entering(dt: float) -> void:
 	if D.move == "wake" and _struck_at < 0.0 and D.t >= 71.0:
 		_struck_at = _enter_t
 	# (THE NAME, low, as the heads turn)
-	if _struck_at > 0.0 and was < _struck_at + 0.25 and _enter_t >= _struck_at + 0.25:
-		main.boss_card("The Drummer", 3.1)
+	if _struck_at > 0.0 and was < _struck_at + 0.7 and _enter_t >= _struck_at + 0.7:
+		main.boss_card("The Drummer", 2.7)
 		main._hud.card["t"] = 0.8
-		main._hud.card["at"] = 0.8
+		main._hud.card["at"] = 0.79
 	if _struck_at > 0.0 and _enter_t > _struck_at + (0.9 if short else HEADS_FOR) and D.move == "idle":
 		_heads = false
 		state = "fights"
@@ -455,12 +466,13 @@ func _entering(dt: float) -> void:
 
 ## (the club has come down on the drum for the first time: drummer.gd's own pictures say when, drummer_field.gd what the drum does)
 func _field_jumps() -> void:
+	snow.jump = 1.0
 	var half: Vector2 = get_viewport_rect().size / 2.0 / _zoom
 	var c: Vector2 = hero._cam.get_screen_center_position()
 	for i in 230:
 		var p := c + Vector2(randf_range(-half.x, half.x), randf_range(-half.y, half.y))
 		if p.y > snow.ridge(p.x) + 14.0:
-			snow.grains(p, 2, 150.0, 4.0)
+			snow.grains(p, 4, 190.0, 6.0)
 
 
 ## The screen's own things (his life, the buttons, the map) away while the scene has him.
@@ -899,11 +911,14 @@ func _camera(dt: float, far: float) -> void:
 	var half: Vector2 = get_viewport_rect().size / 2.0 / _zoom
 	mid = hero.position + (mid - hero.position).clamp(-half + Vector2(230, 190), half - Vector2(230, 120))
 	# (his club at its highest is in the picture too, as long as the hero is)
-	if state != "frozen":
+	if state == "enters":
+		# (the club at its highest is whole in the picture; and once it has come down, the field and the army on it are)
+		mid.y = minf(hero.position.y - half.y + half.y * 0.18 + 40.0, D.position.y - (330.0 if close else 500.0) + half.y * 0.8) if _struck_at < 0.0 else D.position.y - 95.0
+	elif state != "frozen":
 		mid.y = maxf(minf(mid.y, D.position.y - float(TALL.get(D.move, 390.0)) + half.y - 24.0), hero.position.y - half.y + 112.0)
 	if _focus == Vector2.INF:
 		_focus = hero.position
-	_focus = _focus.lerp(mid, 1.0 - exp(-dt * 4.0))
+	_focus = _focus.lerp(mid, 1.0 - exp(-dt * (4.0 if state != "enters" or _struck_at < 0.0 else 6.5)))
 	hero.lean = _focus - hero.position + Vector2(0, 24)
 
 
@@ -920,7 +935,7 @@ func wake(m) -> void:
 		_led[m] = {"to": m.world, "t": 0.0, "looks": 0.1 + 0.45 * m.own_seed, "on": false, "struck": true, "pace": 0.0}
 		if m.h2.near(m):
 			snow.grains(m.position, 9, 110.0, 52.0)
-			F.pieces(m.position - Vector2(0, 34), m.position.y + 4.0, 3, "ice", 120.0, 0.8)
+			F.pieces(m.position - Vector2(0, 34), m.position.y + 4.0, 4, "ice", 120.0, 0.9, 0.6)
 		return
 	if state != "fights" or m.h2.for_good:
 		return

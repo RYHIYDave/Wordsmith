@@ -264,15 +264,27 @@ func _age(dt: float) -> void:
 
 
 ## Pieces thrown from a place: of wood, of ice, of the drum's skin.
-func pieces(p: Vector2, foot: float, n: int, of: String, force: float, long := 1.0) -> void:
+## (`lasts`: seconds till they are under the snow; those that do not say lie a while, with an edge of ink)
+func pieces(p: Vector2, foot: float, n: int, of: String, force: float, long := 1.0, lasts := 0.0) -> void:
 	var C: Array = {"wood": [Color("#42302e"), Color("#664c3e"), Color("#957258"), Color("#66402e")], "ice": [Color("#a49cdc"), Color("#dacdf2"), Color("#6e68b6"), Color("#fff2ea")], "skin": [Color("#f8dcb0"), Color("#dcae88"), Color("#fff6de")]}[of]
 	for i in n:
 		var a := randf() * TAU
 		var size := Vector2(randf_range(14, 46) * long, randf_range(4, 9)) if of == "wood" else (Vector2(randf_range(5, 17), randf_range(5, 13)) * long if of == "ice" else Vector2(randf_range(10, 26), randf_range(7, 15)) * long)
-		_bits.append({"p": p + Vector2(randf_range(-40, 40), randf_range(-26, 26)) * long, "v": Vector2(cos(a) * force * randf_range(0.4, 1.1), -randf_range(0.3, 1.0) * force), "a": randf() * TAU, "w": randf_range(-13, 13), "t": 0.0, "life": randf_range(1.6, 3.0), "size": size, "c": C[randi() % C.size()], "floor": foot + randf_range(-34, 40), "cut": randf_range(0.2, 0.8)})
+		_bits.append({"p": p + Vector2(randf_range(-40, 40), randf_range(-26, 26)) * long, "v": Vector2(cos(a) * force * randf_range(0.4, 1.1), -randf_range(0.3, 1.0) * force), "a": randf() * TAU, "w": randf_range(-13, 13), "t": 0.0, "bare": lasts > 0.0, "life": randf_range(1.6, 3.0) if lasts <= 0.0 else lasts * randf_range(0.8, 1.15), "size": size, "c": C[randi() % C.size()], "floor": foot + randf_range(-34, 40), "cut": randf_range(0.2, 0.8)})
 
 
+## (all of them in one go: a piece at a time is a draw call at a time)
 func _draw_front() -> void:
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	var I := PackedInt32Array()
+	var put := func(q: Array, c: Color) -> void:
+		var o := P.size()
+		for v in q:
+			P.append(v)
+			C.append(c)
+		for i in range(1, q.size() - 1):
+			I.append_array([o, o + i, o + i + 1])
 	for b in _bits:
 		var s: Vector2 = b["size"]
 		var a: float = b["a"]
@@ -281,13 +293,18 @@ func _draw_front() -> void:
 		var p: Vector2 = (b["p"] as Vector2).round()
 		var k := clampf((b["life"] - b["t"]) * 4.0, 0.0, 1.0)
 		var c: Color = b["c"]
-		var ink := Color(0.055, 0.047, 0.141, k)
 		# (broken at both ends: no brick)
-		var P := PackedVector2Array([p - X - Y, p + X * b["cut"] - Y * 1.1, p + X * 1.15 + Y * 0.2, p + X * 0.8 + Y, p - X * b["cut"] + Y * 1.1, p - X * 1.12 + Y * 0.3])
-		_front.draw_colored_polygon(P, Color(c, k))
-		P.append(P[0])
-		_front.draw_polyline(P, ink, 1.6)
-		_front.draw_line(p - X * 0.8 - Y * 0.4, p + X * 0.7 - Y * 0.4, Color(c.lightened(0.35), k), 1.6)
+		var Q := [p - X - Y, p + X * b["cut"] - Y * 1.1, p + X * 1.15 + Y * 0.2, p + X * 0.8 + Y, p - X * b["cut"] + Y * 1.1, p - X * 1.12 + Y * 0.3]
+		if not b["bare"]:
+			put.call(Q.map(func(v): return v + (v - p).normalized() * 1.6), Color(0.055, 0.047, 0.141, k))
+		put.call(Q, Color(c, k))
+		if b["bare"]:
+			# (a slab: its broken side under it, in shade)
+			put.call([p - X * 0.4 + Y * 0.55, p + X * 1.15 + Y * 0.2, p + X * 0.8 + Y, p - X * b["cut"] + Y * 1.1, p - X * 1.12 + Y * 0.3], Color(c.darkened(0.3), k))
+		else:
+			put.call([p - X * 0.8 - Y * 0.55, p + X * 0.7 - Y * 0.55, p + X * 0.7 - Y * 0.3, p - X * 0.8 - Y * 0.3], Color(c.lightened(0.35), k))
+	if not I.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_front.get_canvas_item(), I, P, C)
 
 
 # --- THE RING ---

@@ -101,7 +101,7 @@ func _men(f: Callable) -> Array:
 func _rules() -> void:
 	h.unhurt = true
 	var all := _men(func(_m): return true)
-	_is(all.size() > 240 and all.all(func(m): return m.h2.frozen or m.world.distance_to(h.world) < 5.0), "%d men, frozen" % all.size())
+	_is(all.size() > 150 and all.all(func(m): return m.h2.frozen or m.world.distance_to(h.world) < 5.0), "%d men, frozen" % all.size())
 	# (everyone can be reached)
 	var seen := {}
 	var todo := [Vector2i(M.map.start.floor())]
@@ -113,7 +113,7 @@ func _rules() -> void:
 				seen[c + v] = true
 				todo.append(c + v)
 	_is(all.all(func(m): return seen.has(Vector2i(m.world.floor()))), "every man stands on snow he can reach (%d tiles)" % seen.size())
-	var m0 = all.filter(func(m): return m.pack_id == 1)[4]
+	var m0 = all.filter(func(m): return m.pack_id == 1)[2]
 	await _at(m0.world + Vector2(1.5, 1.5), 1.6)
 	var near := _men(func(m): return m.world.distance_to(D.ring) < 3.6)
 	_is(near.size() > 0 and near.all(func(m): return not m.h2.frozen), "%d in the ring, all awake" % near.size())

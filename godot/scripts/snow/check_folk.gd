@@ -43,7 +43,8 @@ func run(main, hero, d: String) -> void:
 	if D == null:
 		print("FOLK WRONG: the switch is off (--snow=1)")
 		return
-	_field = Vector2(D.land["spots"]["boss"][0], D.land["spots"]["boss"][1])
+	# (the widest snow of the way: the last field is the Drummer's)
+	_field = _way(70.0)
 	match M._arg("folk"):
 		"rules": await _rules5()
 		"film": await _film()
@@ -167,6 +168,7 @@ func _rules5() -> void:
 	for k in Folk.KINDS:
 		await _stand(_field)
 		var m = _put(k, 190 if k != "engine" else 300, -40, true)
+		m.h2.halted = 9.0
 		await M._wait(0.1)
 		_is(m != null and m.h2.frozen and m.state == "sleep", k + ": frozen it stands")
 		m.h2.thaw(m)
@@ -177,7 +179,7 @@ func _rules5() -> void:
 			saw[1] = saw[1] or m.h2.waking > 0.1
 			return m.h2.act != null, 2.5)
 		_is(saw[0] and saw[1] and m.h2.act != null, k + ": thaws, breathes, and goes on into its blow")
-		m.h2.freeze(m)
+		m.h2.freeze(m, 5.0)
 		var i0: float = m.h2.ice
 		await M._wait(0.25)
 		_is(m.h2.frozen and i0 < 0.0 and m.h2.ice > 0.1 and m.h2.ice < 1.0, k + ": the frost climbs it")
@@ -231,7 +233,7 @@ func _rules5() -> void:
 		var least := [L0]
 		await _till(func() -> bool:
 			least[0] = minf(least[0], h.life)
-			return least[0] < L0, 5.0)
+			return least[0] < L0, 14.0)
 		_is(least[0] < L0, "%s: struck the hero who stood still: %d%% of his life" % [k, int(100.0 * (L0 - least[0]) / L0)])
 		h.unhurt = true
 		h.life = h.max_life

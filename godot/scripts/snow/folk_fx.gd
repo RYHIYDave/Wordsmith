@@ -237,6 +237,9 @@ func _draw_low() -> void:
 			continue
 		var fade := clampf((7.0 - w["t"]) / 2.0, 0.0, 1.0)
 		# (THE POLISHED WAY: streaks of it, each lane broken where it likes, thin at its beginning; crumbs of snow shouldered up beside it)
+		# (all of it in one go: a line at a time is a draw call at a time)
+		var L := PackedVector2Array()
+		var C := PackedColorArray()
 		for i in range(1, P.size()):
 			var a := P[i - 1]
 			var b := P[i]
@@ -248,13 +251,17 @@ func _draw_low() -> void:
 				if here < 0.25 - full * 0.95 + absf(k - 6.0) * 0.1:
 					continue
 				var c := Color(0.94, 0.88, 0.98) if here > 1.15 else (Color(0.74, 0.69, 0.92) if here > 0.55 else (Color(0.55, 0.51, 0.8) if here > -0.1 else Color(0.4, 0.38, 0.7)))
-				_low.draw_line(a + n * o, b + n * o, Color(c, fade), 3.0)
+				L.append(a + n * o)
+				L.append(b + n * o)
+				C.append(Color(c, fade))
 			for s in [-1, 1]:
 				var j := float((i * 31 + s * 7) % 11)
 				if j > 6.0:
 					continue
 				var at: Vector2 = (b + n * s * (14.0 + j * 1.3) * full).snapped(Vector2(2, 2))
 				_low.draw_rect(Rect2(at, Vector2(4 + int(j) % 4 * 2, 2 + int(j) % 3 * 2)), Color(1.0, 0.93, 0.89, fade) if s < 0 else Color(0.62, 0.56, 0.84, fade))
+		if not C.is_empty():
+			_low.draw_multiline_colors(L, C, 3.0)
 	for q in shades:
 		var k: float = clampf(q["t"] / q["secs"], 0.0, 1.0)
 		if q["way"] == Vector2.ZERO:

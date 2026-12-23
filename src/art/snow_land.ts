@@ -35,11 +35,11 @@ export const at = (u: number, v = 0): [number, number] => [SX + u, wayY(u) + v];
 export type Order = 'CHARGE' | 'SHOOT' | 'HALT';
 export interface Pack { u: number; v: number; n: number; ranks: number; shout?: Order }
 export const PACKS: readonly Pack[] = [
-  { u: 620, v: 6, n: 4, ranks: 3 }, { u: 1060, v: 66, n: 4, ranks: 3 }, { u: 1480, v: -52, n: 6, ranks: 4, shout: 'CHARGE' }, { u: 1960, v: 70, n: 3, ranks: 3 },
-  { u: 2720, v: 30, n: 5, ranks: 3 }, { u: 3120, v: 40, n: 5, ranks: 3, shout: 'SHOOT' }, { u: 3700, v: 20, n: 5, ranks: 3, shout: 'HALT' },
-  { u: 4460, v: -40, n: 5, ranks: 3 }, { u: 4840, v: 84, n: 5, ranks: 3, shout: 'CHARGE' }, { u: 5660, v: 60, n: 6, ranks: 3, shout: 'SHOOT' },
-  { u: 6060, v: -76, n: 5, ranks: 3 }, { u: 6480, v: 60, n: 5, ranks: 3 }, { u: 7340, v: 40, n: 6, ranks: 3, shout: 'HALT' },
-  { u: 7800, v: 96, n: 4, ranks: 3 }, { u: 8160, v: 50, n: 6, ranks: 3, shout: 'SHOOT' }, { u: 8560, v: -96, n: 5, ranks: 2 }, { u: 9080, v: 70, n: 6, ranks: 3, shout: 'CHARGE' }, { u: 9480, v: -10, n: 5, ranks: 4 },
+  { u: 620, v: 6, n: 4, ranks: 2 }, { u: 1060, v: 66, n: 4, ranks: 2 }, { u: 1480, v: -52, n: 6, ranks: 3, shout: 'CHARGE' }, { u: 1960, v: 70, n: 3, ranks: 2 },
+  { u: 2720, v: 30, n: 4, ranks: 2 }, { u: 3120, v: 40, n: 5, ranks: 3, shout: 'SHOOT' }, { u: 3700, v: 20, n: 4, ranks: 2, shout: 'HALT' },
+  { u: 4460, v: -40, n: 5, ranks: 2 }, { u: 4840, v: 84, n: 5, ranks: 3, shout: 'CHARGE' }, { u: 5660, v: 60, n: 5, ranks: 3, shout: 'SHOOT' },
+  { u: 6060, v: -76, n: 5, ranks: 2 }, { u: 6480, v: 60, n: 5, ranks: 2 }, { u: 7340, v: 40, n: 5, ranks: 2, shout: 'HALT' },
+  { u: 8160, v: 50, n: 5, ranks: 2, shout: 'SHOOT' }, { u: 9080, v: 70, n: 6, ranks: 3, shout: 'CHARGE' }, { u: 9480, v: -10, n: 5, ranks: 4 },
 ];
 /** THE FIVE OTHERS, one after another as the way teaches them: alone each at first, then two kinds together, then all of them once. */
 export type Folk = 'half' | 'xbow' | 'wall' | 'high' | 'engine';

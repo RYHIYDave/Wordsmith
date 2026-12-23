@@ -17,9 +17,9 @@ const KINDS := ["half", "xbow", "wall", "high", "engine"]
 const F := 1.0 / 30.0
 ## (what each is worth beside a common spearman: life, blow; how broad it stands; its pace)
 const DEFS := {
-	"half": {"name": "Half-Thawed", "life": 2.2, "dmg": 1.15, "radius": 0.45, "speed": 3.0}, "xbow": {"name": "Frozen Crossbowman", "life": 0.8, "dmg": 0.9, "radius": 0.3, "speed": 3.2},
-	"wall": {"name": "Shield Wall", "life": 7.0, "dmg": 0.85, "radius": 0.8, "speed": 1.5}, "high": {"name": "High Horse", "life": 7.0, "dmg": 0.85, "radius": 0.6, "speed": 1.9},
-	"engine": {"name": "Walking Catapult", "life": 14.0, "dmg": 0.95, "radius": 1.1, "speed": 1.1},
+	"half": {"name": "Half-Thawed", "life": 2.2, "dmg": 1.5, "radius": 0.45, "speed": 3.0}, "xbow": {"name": "Frozen Crossbowman", "life": 1.0, "dmg": 1.15, "radius": 0.3, "speed": 3.2},
+	"wall": {"name": "Shield Wall", "life": 5.0, "dmg": 1.95, "radius": 0.8, "speed": 1.5}, "high": {"name": "High Horse", "life": 6.0, "dmg": 2.1, "radius": 0.6, "speed": 1.9},
+	"engine": {"name": "Walking Catapult", "life": 8.5, "dmg": 1.9, "radius": 1.1, "speed": 1.1},
 }
 const ACTS := {
 	"half": [{"id": "snow_half:slide", "clip": "shove", "long": 26 * F, "hit": 24 * F, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 9.0}],

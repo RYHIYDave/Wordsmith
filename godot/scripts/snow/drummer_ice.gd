@@ -8,7 +8,6 @@ const CODE := """
 shader_type canvas_item;
 uniform sampler2D inks : filter_nearest;
 uniform float shed = 0.0;
-uniform float crack = 0.0;
 varying vec2 at;
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 void vertex() { at = VERTEX; }
@@ -28,17 +27,15 @@ void fragment() {
 	if (goes < shed) discard;
 	float e = b - a;
 	float near = goes - shed;
-	// (where two plates meet the ice has parted, sooner on the trunk, as the crack goes by)
-	float runs = crack * 1.3 - clamp((-50.0 - at.x) / 190.0, 0.0, 1.0);
-	bool open = (at.x < -46.0 && at.y < -60.0 && runs > 0.22) || (shed > 0.0 && near < 0.4);
-	if (open && e < 0.075) c = vec3(0.11, 0.08, 0.26);
-	else if (open && e < 0.15) c = vec3(1.0, 0.95, 0.91);
+	bool open = shed > 0.0 && near < 0.2;
+	if (open && e < 0.05) c = vec3(0.24, 0.21, 0.46);
+	else if (open && e < 0.09) c = vec3(1.0, 0.95, 0.91);
 	else if (shed > 0.0 && near < 0.07) c = mix(c, vec3(1.0, 0.96, 0.94), 0.5);
 	COLOR = vec4(c, 1.0);
 }
 """
 ## (along the trunk of the picture he froze in, his brow to the club: dots from his own place)
-const TRUNK := [Vector2(-52, -76), Vector2(-68, -98), Vector2(-84, -112), Vector2(-100, -130), Vector2(-117, -137), Vector2(-134, -149), Vector2(-150, -150), Vector2(-166, -155), Vector2(-178, -149), Vector2(-188, -136), Vector2(-196, -118), Vector2(-198, -98)]
+const TRUNK := [Vector2(-94, -84), Vector2(-108, -88), Vector2(-122, -98), Vector2(-133, -111), Vector2(-142, -125), Vector2(-153, -137), Vector2(-167, -145), Vector2(-183, -147), Vector2(-198, -143), Vector2(-209, -128), Vector2(-216, -110), Vector2(-219, -86)]
 var crack := 0.0
 var shed := 0.0
 var _mat: ShaderMaterial
@@ -64,7 +61,6 @@ func _init() -> void:
 func set_to(c: float, s: float) -> void:
 	crack = c
 	shed = s
-	_mat.set_shader_parameter("crack", c)
 	_mat.set_shader_parameter("shed", s)
 	_line.queue_redraw()
 
@@ -101,12 +97,12 @@ func _crack() -> void:
 	P.append(tip())
 	for i in range(4, P.size() - 2, 5):
 		var w := (P[i] - P[i - 1]).normalized().rotated(1.1 if i % 2 == 0 else -1.0)
-		var F := PackedVector2Array([P[i], P[i] + w * 7.0, P[i] + w.rotated(0.5) * 14.0])
-		_line.draw_polyline(F, Color(1.0, 0.96, 0.93), 3.0)
-		_line.draw_polyline(F, Color(0.11, 0.08, 0.26), 1.6)
+		var F := PackedVector2Array([P[i], P[i] + w * 9.0, P[i] + w.rotated(0.5) * 19.0])
+		_line.draw_polyline(F, Color(1.0, 0.96, 0.93), 2.6)
 	var off := PackedVector2Array()
 	for p in P:
-		off.append(p + Vector2(1.6, 1.2))
+		off.append(p + Vector2(2.4, 2.8))
 	if P.size() > 1:
-		_line.draw_polyline(off, Color(1.0, 0.96, 0.93), 3.4)
-		_line.draw_polyline(P, Color(0.11, 0.08, 0.26), 3.0)
+		_line.draw_polyline(off, Color(0.08, 0.06, 0.2), 6.0)
+		_line.draw_polyline(P, Color(0.77, 0.72, 0.95), 5.0)
+		_line.draw_polyline(P, Color(1.0, 0.97, 0.94), 2.6)

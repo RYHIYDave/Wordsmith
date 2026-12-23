@@ -34,7 +34,7 @@ const HIST := 10
 const CAST := Vector2(1.42, 0.36)
 ## (the way the army charges, over the floor)
 const CHARGE := Vector2(0.62, -0.785)
-const GRAINS := 1100
+const GRAINS := 1500
 const ARROW_DMG := 34.0
 
 const Folk := preload("res://scripts/snow/folk.gd")
@@ -49,6 +49,7 @@ var land := {}
 ## Where the thaw is now, tiles; and where it has been, the newest first.
 var ring := Vector2.ZERO
 var broken := 0
+var jump := 0.0
 var stats := {"thawed": 0, "froze": 0, "struck": 0, "flown": 0, "hit_him": 0, "hit_men": 0, "awake_most": 0}
 ## THE DRUMMER'S FIGHT on this floor's last field (drummer_fight.gd); while it has the field, this round stands still.
 const DrummerFight := preload("res://scripts/snow/drummer_fight.gd")
@@ -94,6 +95,7 @@ shader_type canvas_item;
 uniform vec4 snow[18] : source_color;
 uniform sampler2D wet : filter_nearest, repeat_disable;
 uniform vec2 been[10];
+uniform float jump = 0.0;
 const vec3 EARTH[7] = vec3[7](vec3(0.102, 0.071, 0.149), vec3(0.173, 0.11, 0.173), vec3(0.259, 0.165, 0.204), vec3(0.369, 0.243, 0.243), vec3(0.494, 0.337, 0.275), vec3(0.784, 0.439, 0.353), vec3(0.941, 0.627, 0.439));
 const vec3 CAUGHT[7] = vec3[7](vec3(0.165, 0.157, 0.314), vec3(0.227, 0.227, 0.424), vec3(0.329, 0.329, 0.549), vec3(0.478, 0.471, 0.69), vec3(0.659, 0.627, 0.8), vec3(0.847, 0.769, 0.863), vec3(1.0, 0.941, 0.918));
 varying vec2 world;
@@ -103,6 +105,16 @@ void fragment() {
 	if (d < 0) discard;
 	vec3 c = snow[d].rgb;
 	vec2 p = floor(world);
+	if (jump > 0.0 && d > 3) {
+		// (THE FIRST BEAT: the snow leaps off the whole field, in clods, their shade under them, and falls)
+		float hop = sin(jump * 3.1416);
+		vec2 g = floor(p / 2.0) * 2.0;
+		ivec2 high = ivec2(int(mod(g.x, 512.0)), 256 + int(mod(g.y + 34.0 * hop, 256.0)));
+		ivec2 low = ivec2(int(mod(g.x, 512.0)), 256 + int(mod(g.y - 5.0, 256.0)));
+		float lim = 0.75 - 0.115 * min(1.0, hop * 1.5);
+		if (texelFetch(wet, high, 0).r > lim) c = texelFetch(wet, high - ivec2(0, 3), 0).r > lim ? snow[10].rgb : snow[8].rgb;
+		else if (texelFetch(wet, low, 0).r > lim) c = snow[max(2, d - 4)].rgb;
+	}
 	// (the nearest in time of the places the thaw has been that reaches here)
 	vec2 far = (p - been[0]) / vec2(260.0, 130.0);
 	vec2 far9 = (p - been[9]) / vec2(260.0, 130.0);
