@@ -48,3 +48,7 @@ one size are a pattern; loose dots at an edge are a cloud, not mist (give the di
 - `Place.deep2`, `Deep.glow`: a second deep for a floor of two places, and lights left burning down there.
 - **Something that breathes or flickers all over a floor costs nothing** if it is a row of the colours that changes (lair_anew.gd `_breathe`).
 - Flames, lanterns and the like lie on the place's own sheet (solid_place.gd `_live`, colours in `LIVE`), or each of them breaks the drawing in two.
+- **A lamp with a hard edge** (`fall` below 0): a pool on the floor, gold in its middle, brown at its rim, nothing past it. Keep two lit ones twice their width apart and
+  hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
+- **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides its eyes. Of two
+  figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
