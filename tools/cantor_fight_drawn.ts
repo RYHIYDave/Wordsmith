@@ -59,7 +59,7 @@ from('newback', 'back', 'stand', 0.8);
 from('newsing', 'front', 'rockfall', 1.3, { rise: 1, sing: 1.1, open: 0.8 });
 
 // ---- 1 THE TOLL: he throws the bell round over him and goes after it, off his feet ----
-pose('toll1', 'side', { px: -4, pz: 14, pitch: -16, bend: -20, faceUp: 14, lfx: 30, lfz: 24, lfp: -20, rfx: -22, rfz: 16, rfp: 46 }, { hand: [-2, 6, 32], up: [-0.62, 0.1, 0.78], g: 14, left: 1, leftAt: 5 }, { jaw: 0.35, fling: 0.8, clap: -1.2, sing: 0.8, open: 0.4, wind: [-8, 0, 0], come: [16, 0, 0] });
+pose('toll1', 'side', { px: -4, pz: 14, pitch: -16, bend: -20, faceUp: 14, lfx: 20, lfz: 12, lfp: -10, rfx: -22, rfz: 16, rfp: 46 }, { hand: [-2, 6, 32], up: [-0.62, 0.1, 0.78], g: 14, left: 1, leftAt: 5 }, { jaw: 0.35, fling: 0.8, clap: -1.2, sing: 0.8, open: 0.4, wind: [-8, 0, 0], come: [16, 0, 0] });
 pose('toll2', 'side', { px: 30, pz: -17, pitch: 30, bend: 30, faceUp: 12, lfx: 46, rfx: -8, rfp: 46 }, { hand: [26, 4, 9], up: [1, -0.08, -0.25], g: 12, left: 1, leftAt: 3 }, { jaw: 0.9, fling: 1, clap: 1.1, sing: 1, open: 0, shake: 0.6, nod: [0, -0.1], come: [22, 0, 0] });
 pose('toll3', 'side', { px: 26, pz: -14, pitch: 20, bend: 26, faceUp: 4, faceTurn: 24, lfx: 42, rfx: -8, rfp: 40 }, { hand: [22, 2, 0], up: [1, -0.1, -0.17], g: 16, left: 1, leftAt: 6 }, { fling: 1, clap: 0.2, sing: 0.4 });
 
@@ -73,7 +73,7 @@ from('sand4', 'sideL', 'stand', 1.6);
 from('shout1', 'side', 'shout', 0.9, { rise: 0.15 });
 from('shout2', 'side', 'shout', 1.12);
 from('shout3', 'side', 'reel', 0.08, { sing: 0.9, open: 0.8, jaw: 0.8, wind: [-13, 0, 3] });
-pose('shout4', 'side', { px: -14, pz: -9, pitch: -26, bend: -30, faceUp: 44, faceTurn: 18, lfx: 26, lfz: 13, lfp: -34, rfx: -26 }, { hand: [10, -14, 14], up: [-0.42, -0.3, 0.86], g: 38 }, { jaw: 1, sing: 0.9, open: 1.2, shake: 2.4, nod: [0.18, 0.1], swing: 0.9, clap: 1.3, wind: [-16, 0, 6], burst: [0, 0, 0, 0, 0, 0, 0, 1, 0] });
+pose('shout4', 'side', { px: -14, pz: -9, pitch: -26, bend: -30, faceUp: 44, faceTurn: 18, lfx: 14, lfz: 4, lfp: -14, rfx: -26 }, { hand: [10, -14, 14], up: [-0.42, -0.3, 0.86], g: 38 }, { jaw: 1, sing: 0.9, open: 1.2, shake: 2.4, nod: [0.18, 0.1], swing: 0.9, clap: 1.3, wind: [-16, 0, 6], burst: [0, 0, 0, 0, 0, 0, 0, 1, 0] });
 
 // ---- 4 THE CHOIR: he leads them; the hand says who sings ----
 pose('choir1', 'side', { pitch: -8, bend: -12, faceUp: 16, lhIn: 0, lhx: 27, lhy: 6, lhz: 22, le: -10 }, { hand: HAND0, up: [0, 0, 1], g: G0 }, { jaw: 0.4, sing: 0.9, open: 0.5 });
@@ -81,9 +81,9 @@ pose('choir2', 'sideL', { px: 4, pitch: 6, bend: 8, faceUp: 10, lhIn: 0, lhx: 32
 from('choir3', 'front', 'reel', 0.1, { sing: 0.8, mute: [0, 1], jaw: 0.6 });
 
 // ---- 5 THE CHORD ----
-from('chord1', 'side', 'shout', 0.62, { rise: 0.75, sing: 0.9, open: 1, mute: [7, 8] });
-pose('chord2', 'front', { px: 2, pz: 4, pitch: -2, bend: -8, faceUp: 22, lhIn: 0, lhx: 6, lhy: 12, lhz: 32 }, { hand: [8, -10, 26], up: [0, 0, 1], g: 40 }, { jaw: 1.05, sing: 1.4, open: 1.2, rise: 1, shake: 1.6, mute: [7, 8], wind: [0, 0, 7] }, true);
-pose('chord3', 'side', { px: 8, pz: -20, pitch: 34, bend: 38, faceUp: -46, lfx: 20, rfx: -14, rfp: 40 }, { hand: [20, 0, 8], up: [0.1, 0, 1], g: 30, left: 1, leftAt: 22 }, { jaw: 0.35, sing: 0.1, open: -0.2, nod: [0.14, 0.26], mute: [7, 8] });
+from('chord1', 'side', 'shout', 0.62, { rise: 0.75, sing: 0.9, open: 1, mute: [0, 1] });
+pose('chord2', 'frontL', { px: 2, pz: 5, pitch: -2, bend: -8, faceUp: 22, lhIn: 0, lhx: 6, lhy: 12, lhz: 32 }, { hand: [8, -10, 26], up: [0, 0, 1], g: 40 }, { jaw: 1.05, sing: 1.4, open: 1.2, rise: 1, shake: 0.35, mute: [0, 1], wind: [0, 0, 7] }, true);
+pose('chord3', 'side', { px: 8, pz: -20, pitch: 34, bend: 38, faceUp: -46, lfx: 20, rfx: -14, rfp: 40 }, { hand: [20, 0, 8], up: [0.1, 0, 1], g: 30, left: 1, leftAt: 22 }, { jaw: 0.35, sing: 0.1, open: -0.2, nod: [0.14, 0.26], mute: [0, 1] });
 
 // ---- HIS END ----
 from('end1', 'front', 'dying', 0.62, { rise: 0.8, sing: 1.4, burst: [1, 1, 0, 0, 0, 0, 0, 1, 1], torn: 0.12 });

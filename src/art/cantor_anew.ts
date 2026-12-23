@@ -117,7 +117,7 @@ export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'n
     const drop = DROP(i), foot = add(add(at, mul(cl, i * STEP)), add(mul(back, (behind ? 10.5 : 6.2) - 0.42 * i * i), mul(cu, -drop)));
     const j1 = L.shake * 0.022 * Math.sin(L.t * 67 + n * 2.3), j2 = L.shake * 0.03 * Math.cos(L.t * 53 + n * 1.7);
     // (so great a weight stands more upright than his back does)
-    const dir = norm(add(add(norm(lerp3(cu, [0, 0, 1], 0.42)), mul(cl, i * (0.006 + 0.03 * (L.rise ?? 0)) + j1 + nod[0])), mul(back, 0.075 + j2 + nod[1])));
+    const dir = norm(add(add(norm(lerp3(cu, [0, 0, 1], 0.42)), mul(cl, i * (0.006 + 0.011 * (L.rise ?? 0)) + j1 + nod[0])), mul(back, 0.075 + j2 + nod[1])));
     // (as he draws breath they rise in the chest, the middle ones most)
     const long = top + drop + L.open * (7 - 0.8 * Math.abs(i)) + (L.rise ?? 0) * top * 0.8, N = 5, pts = Array.from({ length: N + 1 }, (_, q) => add(foot, mul(dir, (long * q) / N)));
     return { pts, r, dir, top: pts[N], long, drop };

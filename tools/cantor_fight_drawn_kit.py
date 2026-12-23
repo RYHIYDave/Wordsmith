@@ -117,14 +117,20 @@ class Panel:
         return p
     def haze(p, x, y, rx, ry, seed=0, thick=0.8, order=9999, tones=(2, 3, 4, 5, 5)):
         d = np.hypot((p.xx - x) / rx, (p.yy - y) / ry); p._dust(np.clip((1 - d) * 1.3 * thick + 1.5 * (fbm(p.xx / 22 + seed, p.yy / 11, seed + 60) - 0.55), -1, 1), order, tones, thin=0.86, seed=seed); return p
-    def drawn(p, x, y, n, r0, r1, seed=0, sq=0.62):
-        """Dust, twigs and rags of brush torn along the ground toward (x, y): long low streaks, thin at the tail."""
-        R = random.Random(seed)
-        for i in range(n):
-            a = R.random() * math.tau; r = R.uniform(r0, r1); L = R.uniform(16, 60) * r / r1 + 8; bend = 0.5; pts = [(x + math.cos(a + bend * q * L / r) * (r + q * L), y + math.sin(a + bend * q * L / r) * (r + q * L) * sq) for q in np.linspace(0, 1, 9)]; up = R.uniform(0, 22)
-            c = SAND[R.choice([3, 4, 5, 6])]; p.items.append((pts[0][1], 'streak', ([(a_, b_ - up * (1 - 0.6 * i_ / 8)) for i_, (a_, b_) in enumerate(pts)], tuple(int(v) for v in c), R.choice([2, 3, 4, 5]))))
-            if i % 6 == 0: q = pts[0]; p.items.append((q[1], 'twig', (q[0], q[1] - up - 3, a, R)))
+    def drawn(p, x, y, r0, r1, seed=0, sq=0.55, twigs=16):
+        """Dust torn along the ground toward (x, y): long rags winding in, thicker as they come; twigs and brush in them."""
+        dx, dy = p.xx - x, (p.yy - y) / sq; r = np.hypot(dx, dy) + 1; a = np.arctan2(dy, dx) - 0.75 * np.log(r / r1); a = np.where(a < 0, a + math.tau, a) % math.tau
+        n = 0.62 * sn(a * 15, r / 62 + seed, seed + 70) + 0.38 * sn(a * 34, r / 30, seed + 72); u = np.clip((r - r0) / (r1 - r0), -0.2, 1.2); f = np.where((u > 0) & (u < 1), 2.6 * (n - 0.52) - 0.34 * u, -1) * np.where(p.floor > 0, 1, 0.8)
+        f = np.minimum(f, np.minimum(u * 6, (1 - u) * 4)); p._dust(np.clip(f, -1, 1), 0, (3, 4, 4, 5, 6), thin=0.8, seed=seed); R = random.Random(seed)
+        for _ in range(twigs): t = R.random() * math.tau; q = R.uniform(r0 * 1.3, r1 * 0.9); p.items.append((y + math.sin(t) * q * sq, 'twig', (x + math.cos(t) * q, y + math.sin(t) * q * sq - R.uniform(2, 16), t + 2.4, R)))
         return p
+    def breath(p, q, mute=(), n=9, up=22, seed=0):
+        """What comes out of the pipes that sound: grains alight, going up. Out of a silent one comes nothing."""
+        R = random.Random(seed)
+        for i in range(9):
+            if i in mute: continue
+            x, y = q[f'p{i}']; x -= p.x0; y -= p.y0
+            for k in range(n): u = R.random(); s = R.choice([1, 2, 2]) if u < 0.6 else 1; p.items.append((9500, 'glow', (x + R.uniform(-2.5, 2.5) * (0.6 + 1.6 * u), y - up * u, s, GLOW[4 if u < 0.25 else 3 if u < 0.55 else 2])))
     def sweep(p, order, c, r0, r1, a0, a1, seed=0, sq=1.0):
         """THE SHEET HIS BELL SWEEPS round `c`: from where it was (`a0`) to where it is (`a1`), degrees; torn dust in long streaks, thickest at the bell."""
         dx, dy = p.xx - c[0], (p.yy - c[1]) / sq; r = np.hypot(dx, dy); a = np.degrees(np.arctan2(dy, dx)); u = ((a - a0) / (a1 - a0)) if a1 > a0 else ((a0 - a) % 360) / (a0 - a1); m = (r0 + r1) / 2; w = (r1 - r0) / 2
@@ -157,6 +163,7 @@ class Panel:
                     q = np.asarray(t).astype(np.float32); lum = q[..., :3].max(-1); burn = np.clip((lum - 225) / 25, 0, 1)[..., None]; tone = np.clip((1 - d * (1 - np.array([0.64, 0.56, 0.72], np.float32))) * (1 + (p.lit - 1) * 0.75 * d), 0, 1.25); q[..., :3] = np.clip(q[..., :3] * (tone * (1 - burn) + burn), 0, 255); t = Image.fromarray(q.astype(np.uint8))
                 o.alpha_composite(t)
             elif kind == 'grain': x, y, s, c = a; x, y = int(x), int(y); dr.rectangle([x, y, x + s - 1, y + s - 1], fill=mul(c, x, y))
+            elif kind == 'glow': x, y, s, c = a; x, y = int(x), int(y); dr.rectangle([x, y, x + s - 1, y + s], fill=c)
             elif kind == 'poly': pts, c, dk = a; dr.polygon([(x + 1, y + 1.5) for x, y in pts], fill=mul(dk, *pts[0])); dr.polygon(pts, fill=mul(c, *pts[0]))
             elif kind == 'streak':
                 pts, c, w = a

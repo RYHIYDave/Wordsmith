@@ -93,8 +93,11 @@ func run(main, hero, d: String, _w := "") -> void:
 
 
 ## THE EMPTY GORGE, for his fight drawn (`--what=hall [--zoom=<times>]`, tools/cantor_fight_drawn.py): his ground with nobody in it, from its
-## middle and from the four ways round it, hall_<k>.png; where the middle is in each, and how many dots of the glass a dot of the game takes.
+## middle, hall_0.png; where the middle is in it.
 func _hall() -> void:
+	# (`--lay=<name>`: the floor laid so, floor8v3 and its _n1 to _n3; the drawings are made over floor8v3_n2)
+	if M._arg("lay") != "":
+		M.visit_keep = {"place": "floor8", "layout": M._arg("lay")}
 	await _setup(8)
 	var c: Vector2 = boss.world
 	var a = M.map.area("boss") if M.map.has_method("area") else null
@@ -103,6 +106,9 @@ func _hall() -> void:
 	boss.set_process(false)
 	M._monsters.set_process(false)
 	M._monsters.perils.list.clear()
+	# (gone with his ring and his shadow)
+	boss.world = Vector2(-90, -90)
+	boss.position = Vector2(-9000, -9000)
 	boss.visible = false
 	h.visible = false
 	for o in M.get_children():
@@ -111,15 +117,12 @@ func _hall() -> void:
 	var cam: Camera2D = M.get_viewport().get_camera_2d()
 	if M._arg("zoom") != "":
 		cam.zoom *= float(M._arg("zoom"))
-	for k in 5:
-		h.world = M._free_near(c + (Vector2.ZERO if k == 0 else Vector2(3.4, 0).rotated(TAU * k / 4.0)))
-		h._place()
-		await M._wait(1.6)
-		h.visible = false
-		boss.visible = false
-		await M._snap("%s/hall_%d.png" % [dir, k])
-		var at: Vector2 = M.get_viewport().get_canvas_transform() * h.get_parent().to_global(Iso.to_screen(c.x, c.y))
-		print("CANTORANEW HALL %d the middle at %s, zoom %s, the hero's ground %s" % [k, at, cam.zoom, h.world - c])
+	h.world = M._free_near(c)
+	h._place()
+	await M._wait(1.6)
+	h.visible = false
+	await M._snap(dir + "/hall_0.png")
+	print("CANTORANEW HALL laid %s, the middle at %s, zoom %s" % [load("res://scripts/new_floor.gd").pick,M.get_viewport().get_canvas_transform() * h.get_parent().to_global(Iso.to_screen(c.x, c.y)), cam.zoom])
 
 
 func _hush() -> void:
