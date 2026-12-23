@@ -126,7 +126,7 @@ function hill(x: number, d: number): number {
   const arms = 0.5 + 0.5 * Math.cos(a * 5 + 0.9 + w * 1.6 + r / 90);
   let h = 138 * Math.max(0, 1 - r / 330) ** 1.75 * (0.8 + 0.2 * arms) + 24 * Math.max(0, 1 - r / 46) ** 1.3;
   const side = (px: number, pd: number, H: number, R: number): number => { const q = Math.hypot(x - px, (d - pd) * 2); return H * Math.max(0, 1 - q / R) ** 1.4 * (0.78 + 0.22 * Math.cos(Math.atan2((d - pd) * 2, x - px) * 5 + px)); };
-  h = Math.max(h, side(1130, 74, 104, 210), side(664, 82, 88, 190), side(505, 92, 58, 190), side(330, 96, 44, 200), side(110, 90, 58, 220), side(1290, 70, 92, 190));
+  h = Math.max(h, side(1130, 74, 104, 210), side(664, 82, 88, 190), side(505, 92, 58, 190), side(330, 96, 44, 200), side(110, 90, 58, 220), side(1290, 70, 92, 190), side(-120, 84, 66, 210), side(-330, 92, 78, 200), side(1480, 86, 70, 200), side(1690, 78, 96, 210));
   h *= step(0, 34, d);
   return h + (w * 13 + (vn(x / 9, d / 6, 42) - 0.5) * 8 + (vn(x / 4, d / 3, 43) - 0.5) * 3) * clamp(h / 24);
 }
@@ -192,12 +192,12 @@ function driftOf(x: number, y: number): number {
   const big = (t < 0.7 ? smooth(t / 0.7) : 1 - smooth((t - 0.7) / 0.3)) * (4 + 12 * vn(x / 170 + i * 3.1, i * 1.7, 73));
   return big + 5 * vn(x / 90, Y / 90, 74) + 1.5 * vn(x / 23, Y / 30, 75);
 }
-export function paintPlain(S: Scene, marks: readonly Mark[], pools: readonly Pool[], lights: (x: number, y: number) => number = () => 0, rise: (x: number, y: number) => number = () => 0, own: (x: number, y: number, shut: boolean, sun: number) => RGB | null = () => null): void {
+export function paintPlain(S: Scene, marks: readonly Mark[], pools: readonly Pool[], lights: (x: number, y: number) => number = () => 0, rise: (x: number, y: number) => number = () => 0, own: (x: number, y: number, shut: boolean, sun: number) => RGB | null = () => null, edge: (x: number) => number = BROW): void {
   const drift = (x: number, y: number): number => driftOf(x, y) + rise(x, y);
   const M = new Map<number, Mark[]>();
   for (const m of marks) { const k = Math.floor(m.x / 16) * 4096 + Math.floor(m.y / 16); (M.get(k) ?? M.set(k, []).get(k)!).push(m); }
   for (let x = S.ox; x < S.ox + S.w; x++) {
-    const brow = BROW(x);
+    const brow = edge(x);
     for (let y = Math.max(S.oy, Math.floor(brow)); y < S.oy + S.h; y++) {
       const e = 2.2;
       const h = drift(x, y);

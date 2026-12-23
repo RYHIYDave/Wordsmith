@@ -76,6 +76,8 @@ const Turnkey := preload("res://scripts/turnkey.gd")
 ## THE BOSSES THAT FIGHT BY THEIR OWN RULES (game/bosses.ts BossRules), each a script of its own with `step(m, dt, hero)`, handed
 ## the monster every frame it is awake in place of the common rules below (and `died(m)`, if it has one, as it falls): by kind.
 const BOSS_AI := {
+	# (THE FROZEN ARMY, the snow's first floor, behind its switch, off: snow/soldier.gd)
+	"snow_spear": preload("res://scripts/snow/soldier.gd"), "snow_officer": preload("res://scripts/snow/soldier.gd"),
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
 	"chained": Chained,
@@ -180,6 +182,7 @@ const BODY_FADES := 1.5
 const BAR_FOR := 4.0
 ## (game.ts: the voice of each kind, sound_families.ts VOICE, and its blow's sound, ATK; each name has two takes)
 const VOICE := {
+	"snow_spear": "watch", "snow_officer": "watch",
 	"skeleton": "bones", "archer": "bones", "champion": "bones", "marksman": "bones", "beast": "bones", "mite": "bones", "boneward": "bones",
 	"brute": "troll", "bat": "bat", "shade": "spirit",
 	"vulture": "vulture", "crawler": "bug", "scorpion": "bug", "rubbling": "stone", "qgolem": "stone", "foreman": "stone", "devil": "devil",
@@ -671,6 +674,12 @@ func step(dt: float, hero) -> void:
 		_place()
 		_show()
 		queue_redraw()
+		return
+	# (THE FROZEN ARMY: a man in his ice stands as he froze, and is drawn anew only while it comes over him: snow/soldier.gd)
+	if state == "sleep" and h2 != null and h2.has_method("iced"):
+		if not h2.iced(self, dt):
+			_place()
+			_show()
 		return
 	# (THE CHAINED RARE: held by his chains he stands where he is and turns to the hero in his sight; nothing wakes him but his
 	# chains broken: chained_rare.gd)
