@@ -244,6 +244,11 @@ func _fall(why: String) -> void:
 	var u := 0.0
 	while u < 5.0 and M._mini.open != "death":
 		u += await _frame()
+		# (ONE LIFE: whether he rises is asked first: no)
+		if M._revive != null and M._revive.state == "asking":
+			M._revive.press("no")
+			u = 0.0
+			await _wait(0.2)
 	if M._mini.open != "death":
 		_say("LOST %s %s: fallen, and no screen" % [h.cls, M.place])
 		return
@@ -275,7 +280,7 @@ func run(main, hero, _dir: String) -> void:
 		M.hero_mode = "normal"
 		M.trial = 0
 		h.life = h.max_life
-		h.talents = (load("res://scripts/talents.gd").D["trees"][who]["talents"] as Array).map(func(x): return x["id"]) if rng.randf() < 0.5 and load("res://scripts/talents.gd").D.has("trees") else h.talents
+		h.talents = (load("res://scripts/talents.gd").D["trees"][who]["talents"] as Array).map(func(x): return x["id"]) if rng.randf() < 0.5 and load("res://scripts/talents.gd").D.get("trees", {}).has(who) else h.talents
 		await _go("floor%d" % f, "down" if f > 1 else "start")
 		_at("walks and fights")
 		await _play(secs * 0.3, _to_foe)

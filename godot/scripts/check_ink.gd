@@ -429,7 +429,9 @@ func _crafts() -> void:
 			h.set_process(true)
 			h.set_physics_process(true)
 		if cls == "brawler":
-			for id in (look.V["moves"] as Dictionary).keys().slice(0, 6):
+			# (every move's, and all of them once more: a sheet's place in ink.gd's table may have gone to another's meanwhile)
+			var ids: Array = (look.V["moves"] as Dictionary).keys()
+			for id in ids + ids:
 				await _same("brawler's action lines, " + id, swap, func():
 					look.plays = [{"n": -5, "id": id, "x0": h.world.x, "y0": h.world.y, "fx": 1.0, "fy": 0.0, "f": 6.0, "rate": 30.0, "live": false, "struck": []}], func(): look.plays = [])
 

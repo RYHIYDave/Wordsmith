@@ -276,7 +276,7 @@ static func over(m: ShaderMaterial, l: Texture2D) -> ShaderMaterial:
 # --- drawn by hand among other things ---
 
 ## A node that draws by hand draws many sheets, and pictures that are not packed, under one material: which list a sheet's dots are of is
-## known by the sheet's size (ink_where: a table of 64 x 64, a size's place in it (31 w + h) mod 4096; there w - 1 and h - 1, twelve bits
+## known by the sheet's size (ink_where: a table of 64 x 64, a size's place in it (31 w + h) mod 4096, or, that one taken, the next; there w - 1 and h - 1, twelve bits
 ## each, and the list's row + 1), the lists one under another (ink_lists). A picture of a size not in the table is drawn as ever.
 const ROWS := 128
 const AMONG := "shader_type canvas_item;
@@ -290,9 +290,13 @@ void vertex() {
 void fragment() {
 	ivec2 ink_s = textureSize(TEXTURE, 0);
 	int ink_k = (ink_s.x * 31 + ink_s.y) & 4095;
-	ivec4 ink_e = ivec4(texelFetch(ink_where, ivec2(ink_k & 63, ink_k >> 6), 0) * 255.0 + 0.5);
-	if (ink_e.a > 0 && ink_e.r + ((ink_e.b & 15) << 8) + 1 == ink_s.x && ink_e.g + ((ink_e.b >> 4) << 8) + 1 == ink_s.y) {
-		COLOR = texelFetch(ink_lists, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), ink_e.a - 1), 0) * ink_own;
+	for (int ink_i = 0; ink_i < 2; ink_i++) {
+		ivec4 ink_e = ivec4(texelFetch(ink_where, ivec2(ink_k & 63, ink_k >> 6), 0) * 255.0 + 0.5);
+		if (ink_e.a > 0 && ink_e.r + ((ink_e.b & 15) << 8) + 1 == ink_s.x && ink_e.g + ((ink_e.b >> 4) << 8) + 1 == ink_s.y) {
+			COLOR = texelFetch(ink_lists, ivec2(int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5), ink_e.a - 1), 0) * ink_own;
+			break;
+		}
+		ink_k = (ink_k + 1) & 4095;
 	}
 }
 "
@@ -312,7 +316,7 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 		var z := s.get_width() * 8192 + s.get_height()
 		if _sets.has(kind) and _sets[kind]["sizes"].has(z):
 			var T: Dictionary = _sets[kind]
-			var j := (s.get_width() * 31 + s.get_height()) & 4095
+			var j := _slot(T, z)
 			T["sizes"].erase(z)
 			T["taken"].erase(j)
 			(T["where"] as Image).set_pixel(j & 63, j >> 6, Color(0, 0, 0, 0))
@@ -339,9 +343,12 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 			S["rows"][id] = row
 			(S["lists"] as Image).blit_rect(l.get_image(), Rect2i(0, 0, 256, 1), Vector2i(0, row))
 			S["lists_tex"].update(S["lists"])
-		var k := (w * 31 + h) & 4095
+		var k := _slot(S, size)
 		if S["taken"].has(k) and S["taken"][k] != size:
-			push_error("ink.gd: two sheets' sizes fall on one place (%d x %d)" % [w, h])
+			# (both its places others': the one there gives way, and is told again as it is next drawn. Only two such in one frame would show)
+			S["sizes"].erase(S["taken"][k])
+			if kind == &"fx":
+				push_error("ink.gd: three of the floor's effects' sizes fall on one place (%d x %d)" % [w, h])
 		elif S["sizes"].has(size) and kind == &"fx":
 			push_error("ink.gd: two of the floor's effects have one size and two lists (%d x %d)" % [w, h])
 		S["taken"][k] = size
@@ -356,6 +363,17 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 		node.material = S["added"]
 	else:
 		push_error("ink.gd: %s draws a packed sheet by hand through a material of its own" % node.name)
+
+
+## The place of a size (w * 8192 + h) in a set's table: where it is; else the first of its two that is free; else the first.
+static func _slot(S: Dictionary, size: int) -> int:
+	var k := ((size >> 13) * 31 + (size & 8191)) & 4095
+	var k2 := (k + 1) & 4095
+	if S["taken"].get(k, -1) == size:
+		return k
+	if S["taken"].get(k2, -1) == size:
+		return k2
+	return k2 if S["taken"].has(k) and not S["taken"].has(k2) else k
 
 
 static func _new_set(kind: StringName, was := {}) -> void:
