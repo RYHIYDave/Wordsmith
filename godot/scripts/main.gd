@@ -5880,9 +5880,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_prince_cut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE PHYSICIAN'S ENTRANCE, its two pictures that cover the screen, for one hero on one screen: --only=physring [--cls=], check_physician_ring.gd)
-	if _arg("only") == "physring":
-		await preload("res://scripts/check_physician_ring.gd").new().run(self, hero, dir)
+	# (THE PHYSICIAN'S ENTRANCE, its three pictures and his fight's tenth second: --only=nextbed --physicianintro=1, check_physician_next.gd)
+	if _arg("only") == "nextbed":
+		await load("res://scripts/check_physician_next.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE MOTH'S ENTRANCE CUT SHORT: --only=mothcut --mothintro=1, check_moth_cut.gd)

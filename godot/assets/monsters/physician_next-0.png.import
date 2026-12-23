@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hwydmyctijm5"
-path="res://.godot/imported/physician_entrance-0.png-e5dfa0e7d54cec090d30de4dbe1c2e4a.ctex"
+uid="uid://bmr76qxm6snhm"
+path="res://.godot/imported/physician_next-0.png-eba8d51592dccb7b5958394bf5a8f6f2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/physician_entrance-0.png"
-dest_files=["res://.godot/imported/physician_entrance-0.png-e5dfa0e7d54cec090d30de4dbe1c2e4a.ctex"]
+source_file="res://assets/monsters/physician_next-0.png"
+dest_files=["res://.godot/imported/physician_next-0.png-eba8d51592dccb7b5958394bf5a8f6f2.ctex"]
 
 [params]
 
