@@ -203,3 +203,7 @@ SENT BACK IN THE NIGHT TO 23 DEC, so that it is not made again:
 - The enemy's pink as a bright line through the middle of a fight's ground: no warning can be read beside it.
 - A boss who is whirled round to a front side in the frame he dies. A life bar or a word sign lying on a boss's face: his true height goes into the table of tops.
 - With a new place switched on, the floor's traps and its waypoint must still be made (main.gd makes them only if the look's data has "traps" and "waypoint").
+- A FIGURE PAINTED AGAIN KEEPS ITS HEIGHT AND ITS AGE. A short round hood over a pale robe was a child in a red cape; a cage a third bigger on a deeply bowed body was a lanky lad with a lantern on his head. A BIG HEAD MAKES A SMALL MAN: size goes into the legs, the back and the shoulders, never into the head. A bowed giant still looms: the hump of his shoulders is his highest point, his head hangs before his breast.
+- Nobody the hero fights may read as a child, nor be called a boy, a kid or a child in a name, a check or a comment: grown proportions, a long neck, a small head. (The stores ask about it.)
+- A hero, a boss or a crowd that is the brightest and the darkest thing at once: one black lump on one side of a figure reads as a hole in it. Iron's and leather's dark is a cold blue or violet tone with an edge of light, never black.
+- You push only to the branch you were made with. A second ready commit goes in as the second parent of a commit on that same branch, never as a new branch.
