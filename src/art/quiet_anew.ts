@@ -6,7 +6,7 @@
 //   HER NURSERY: the copyists' desks are looms grown over with grey silk, their presses cocoons; one cocoon as large as a cottage, split; a wall of
 //     hands pressed in silk from inside; a stair that goes on up into nothing.
 //   THE SCALE is today's, held against the hero (docs/audit/2026-12-23/scale/THE_SCALE.md): courses 0.27 high, paving half a tile, windows, doors, looms
-//     as large as what stood there. Large are only the fog, the distance, what goes by behind the windows, and one cocoon.
+//     as large as what stood there. Large are only the fog, the distance, what goes by behind the windows, one cocoon and the hands.
 //   NO COLOUR but the friend's cyan. The second list of colours (`day`) is the same place as its colour comes back at her fall (tower_anew.gd).
 import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
@@ -222,7 +222,7 @@ function cottage(X: number, Y: number): void {
 }
 /** THE WALL OF HANDS, pressed in silk from inside: at step `k` so far out. */
 type Hand = { u: number; z: number; t: number; r: number; at: number };
-const HANDS: Hand[] = Array.from({ length: 19 }, (_, i) => ({ u: 0.45 + (i % 10) * 0.55 + (i >= 10 ? 0.28 : 0) + (h2(i, 1, 75) - 0.5) * 0.24, z: (i >= 10 ? 0.86 : 1.42) + (h2(i, 2, 75) - 0.5) * 0.34, t: (h2(i, 3, 75) - 0.5) * 1.1, r: 0.5 + 0.1 * h2(i, 4, 75), at: h2(i, 5, 75) < 0.55 ? 0 : h2(i, 5, 75) < 0.8 ? 1 : 2 }));
+const HANDS: Hand[] = [{ u: 0.8, z: 1.05, t: 0.3, r: 1, at: 0 }, { u: 1.6, z: 1.5, t: -0.35, r: 0.85, at: 0 }, { u: 2.3, z: 0.85, t: 0.05, r: 1.05, at: 1 }, { u: 2.95, z: 1.42, t: 0.25, r: 1.1, at: 0 }, { u: 3.75, z: 0.95, t: -0.25, r: 1, at: 0 }, { u: 4.5, z: 1.5, t: 0.1, r: 0.8, at: 2 }, { u: 5.15, z: 1.1, t: -0.4, r: 1, at: 0 }];
 function hand(h: Hand, u: number, w: number, z: number, out: number): number {
   const c = Math.cos(h.t), s = Math.sin(h.t), p = ((u - h.u) * c + (z - h.z) * s) / h.r, q = ((z - h.z) * c - (u - h.u) * s) / h.r, o = w - out;
   if (ab(p) > 0.75 || q < -1.1 || q > 0.85) return 0.3;
@@ -235,10 +235,10 @@ function hands(x0: number, y0: number, k: number): T[] {
   const f = (x: number, y: number, z: number): number => {
     const u = x - x0, w = y - y0, up = 2.28 - 0.42 * ab(Math.sin(u * 1.57)) - 0.1 * noise(u * 4, 2, 48), dn = 0.12 + 0.35 * ab(Math.sin(u * 2.1 + 1)) + 0.25 * noise(u * 5, 1, 48), e = mn(up - z, z - dn, u - 0.25 * ab(Math.sin(z * 2.2)), 6 - u - 0.3 * ab(Math.sin(z * 1.9 + 1)));
     let d = w - 0.07 - 0.035 * noise(u * 3 + z, z * 2, 49);
-    for (const h of HANDS) { const out = mn(0.13, 0.05 + 0.045 * (k + 1 - h.at)); if (h.at <= k) { const q = hand(h, u, w, z, out); const m = mx(0, 0.08 - ab(q - d)) / 0.08; d = mn(q, d) - m * m * 0.02; } }
+    for (const h of HANDS) { const out = mn(0.2, 0.06 + 0.07 * (k + 1 - h.at)); if (h.at <= k) { const q = hand(h, u, w, z, out); const m = mx(0, 0.14 - ab(q - d)) / 0.14; d = mn(q, d) - m * m * 0.035; } }
     return mx(d, -e * 0.7, -w - 0.05) * 0.7;
   };
-  return [{ f, m: SILK, stand: false, v: (x, y, z) => { const u = x - x0, w = y - y0; let q = 1; for (const h of HANDS) if (h.at <= k) q = mn(q, hand(h, u, w, z, mn(0.13, 0.05 + 0.045 * (k + 1 - h.at)))); return q < 0.015 ? 1.3 : q < 0.055 ? -1.4 : frac((u + z * 0.25) * 2.2 + noise(u, z, 50)) < 0.12 ? -0.6 : -0.5; }, box: [x0 - 0.1, y0 - 0.02, 0.1, x0 + 6.1, y0 + 0.55, 2.8] }];
+  return [{ f, m: SILK, stand: false, v: (x, y, z) => { const u = x - x0, w = y - y0; let q = 1; for (const h of HANDS) if (h.at <= k) q = mn(q, hand(h, u, w, z, mn(0.2, 0.06 + 0.07 * (k + 1 - h.at)))); return q < 0.02 ? 1.3 : q < 0.1 ? -1.5 : frac((u + z * 0.25) * 2.2 + noise(u, z, 50)) < 0.12 ? -0.6 : -0.5; }, box: [x0 - 0.1, y0 - 0.02, 0.1, x0 + 6.1, y0 + 0.55, 2.8] }];
 }
 /** THE EMPTY BELL FRAME: timbers as thick as a man, nothing hanging in them; its rope still does. */
 function bellFrame(X: number, Y: number): void {

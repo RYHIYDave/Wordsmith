@@ -379,6 +379,32 @@ func _pack(at: Vector2, n: int) -> void:
 			m._place()
 
 
+## He fights her as a player would: never long in one place, at her sides and a little behind her, so that she is whole in the picture and he is seen; in, a blow or two, and off again.
+func _duel(b, secs: float) -> void:
+	var t := 0.0
+	var mid := Vector2(87.5, 51.5)
+	while t < secs and is_instance_valid(b) and not b.dead:
+		var u := fmod(t, 2.4)
+		var side := deg_to_rad([168.0, -178.0, -105.0, -92.0, -100.0, 172.0, 165.0][int(t / 2.4) % 7])
+		var off := 2.1 if u > 0.7 and u < 1.7 else 4.6
+		var to: Vector2 = b.world + Vector2.from_angle(side) * off
+		if to.distance_to(mid) > 7.2:
+			to = mid + (to - mid).normalized() * 7.2
+		var d: Vector2 = to - _h.world
+		_h.auto_attack = false
+		if d.length() > 0.45:
+			_go(_screen(d))
+		else:
+			_go(Vector2.ZERO)
+		if u > 0.7 and u < 1.7 and b.world.distance_to(_h.world) < 2.9:
+			_go(Vector2.ZERO)
+			_h._turn((b.world - _h.world).normalized())
+			_h.auto_attack = true
+		t += await _frame()
+	_go(Vector2.ZERO)
+	_h.auto_attack = false
+
+
 ## One run, cut where a FILM line says so (tools/quiet_film.sh): in, a fight among the looms, the great cocoon and the wingbeat, the hands, the stair, her.
 func _film() -> void:
 	_h.unhurt = false
@@ -432,10 +458,9 @@ func _film() -> void:
 		_go(_screen(Vector2(34, 10) - _h.world))
 		t += await _frame()
 	_go(Vector2.ZERO)
-	await _for(12.0)
+	await _for(10.4)
 	var b = _boss()
 	if b != null:
-		await _to(b.world, true, 14.0)
-	await _for(0.5)
+		await _duel(b, 15.0)
 	_mark("end")
 	print("QUIET FILM DONE")
