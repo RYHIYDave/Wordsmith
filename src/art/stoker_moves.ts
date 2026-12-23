@@ -764,6 +764,14 @@ function stokerMob(): Mob {
   };
 }
 export const STOKER: Mob = stokerMob();
+/** HIM IN ONE POSE OF HIS OWN (his arrival, art/side_arrivals.ts): `k` as a key of a move is said, his fire as `say` has it. His moves above are not touched. */
+export function stokerPosed(k: StKey, say: Partial<StokerSay>, feet: P = {}): Mob {
+  const pose = { ...poseOfNumbers(numbersOf(k)), ...feet } as P;
+  const v = numbersOf(k);
+  const paint = stokerPainter({ ...ST_SAY, heat: () => 0.5, door: () => 0, face: () => [v.fx, v.fy, v.fz], hold: () => v.hold, load: () => 0, held: () => true, cold: () => 0, burst: () => 0, smoke: () => 0, gout: () => ({ k: 0, reach: 0 }), stamp: () => 0, scrape: () => 0, gear: () => null, smear: () => null, ...say } as StokerSay);
+  const move: MobMove = { name: 'arrival', motion: { keys: [{ at: 0, pose, ease: 'lin' }, { at: 1, pose, ease: 'lin' }] }, rest: R };
+  return { ...STOKER, stand: move, bits: paint.bits, grains: paint.grains };
+}
 export function makeStokerArt(mob: Mob = STOKER, pace = mob.pace): ActorArt {
   return asDeclared('stoker', mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }

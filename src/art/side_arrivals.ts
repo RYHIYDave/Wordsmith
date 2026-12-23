@@ -1,0 +1,125 @@
+// THE FOUR SIDE BOSSES' ARRIVALS, WHAT IS NEW-DRAWN FOR THEM (docs/audit/2026-12-23/briefs/feat_side-arrivals.md): the Mist Wolf's
+// great head rising out of the mist, the Troll Chieftain at his meal and tearing himself up off the ground, the Stoker at his
+// furnace, the Keybearers' heads turned with their keys. Laid out for Godot by tools/bake_side_arrivals.ts; nothing of the game
+// imports it.
+
+import type { Ramp } from './kit';
+import { ENEMY_RIM } from './mkit';
+import type { PaintView } from './skin';
+import { add, mul, norm, cross } from './skeleton';
+import type { V3 } from './skeleton';
+import { Sculpt, draw } from '../dev/sculpt';
+import type { Drawn } from '../dev/sculpt';
+
+const D = Math.PI / 180;
+export const hash = (a: number, b: number, s: number): number => {
+  const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+const shadeOf = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, k))];
+
+// =============================================================================================
+// THE MIST'S HEAD (the Mist Wolf's great picture)
+
+export const MIST: Ramp = ['#4a4664', '#6c688a', '#9692b2', '#c6c2da', '#eeecf8'];
+const FANG: Ramp = ['#8a86a0', '#b8b4c8', '#dcd8e6', '#f2f0f8', '#ffffff'];
+const MAW: Ramp = ['#1a0818', '#2c0e26', '#481638', '#6a2048', '#8e3058'];
+const EYE: Ramp = ['#7a1030', '#c0206a', '#ff3a78', '#ffb070', '#fff0c0'];
+
+/** The great head: its jaws open `jaw` (0 to 1), its muzzle down at the hero `down` degrees; `k` dots to a length. Forward f, left l, up u from the middle of its skull. */
+export function mistHead(yaw: number, jaw: number, down: number, k: number, size: { w: number; h: number; ax: number; ay: number }): Drawn {
+  const sc = new Sculpt();
+  const F0 = norm([1, -1, 0]);
+  const L0 = norm([1, 1, 0]);
+  const a = yaw * D;
+  const F = add(mul(F0, Math.cos(a)), mul(L0, Math.sin(a)));
+  const L = add(mul(F0, -Math.sin(a)), mul(L0, Math.cos(a)));
+  const cd = Math.cos(down * D);
+  const sd = Math.sin(down * D);
+  const way = (v: V3): V3 => add(add(mul(F, v[0] * cd - v[2] * -sd), mul(L, v[1])), [0, 0, v[2] * cd - v[0] * sd]);
+  const H = (f: number, l: number, u: number): V3 => mul(way([f, l, u]), k);
+  // (the neck's own axes: not turned down with the head)
+  const N = (f: number, l: number, u: number): V3 => mul(add(add(mul(F, f), mul(L, l)), [0, 0, u]), k);
+  const X = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => [mul(way([1, 0, 0]), rf * k), mul(way([0, 1, 0]), rl * k), mul(way([0, 0, 1]), ru * k)];
+  // (fur: long torn streaks back from the muzzle)
+  const fur = sc.mat({
+    ramp: MIST,
+    paint: (h) => {
+      const row = Math.floor(h.y / 3 + h.x / 9);
+      const s = hash(row, Math.floor((h.x + hash(row, 0, 2) * 40) / 13), 5);
+      return s < 0.17 ? shadeOf(MIST, h.tone - 1) : s > 0.88 ? shadeOf(MIST, h.tone + 1) : null;
+    },
+  });
+  const dark = sc.mat({ ramp: ['#2e2a44', '#3e3a58', '#524e70', '#6c688a', '#9692b2'] });
+  const fang = sc.mat({ ramp: FANG });
+  const maw = sc.mat({ ramp: MAW });
+  const eye = sc.mat({ ramp: EYE, paint: (h) => (h.tone >= 3 ? EYE[4] : h.tone >= 1 ? EYE[3] : EYE[2]) });
+  const ell = (m: number, pc: string, c: V3, x: readonly [V3, V3, V3], bl: number): void => { sc.ell(m, pc, c, x, bl * k); };
+  const cone = (m: number, pc: string, p: V3, q: V3, ra: number, rb: number, bl: number): void => { sc.cone(m, pc, p, q, ra * k, rb * k, bl * k); };
+  // ITS NECK: a wall of mist rising behind it, in long tufts
+  cone(fur, 'neck', N(-22, 0, -42), H(-6, 0, -2), 24, 14, 5);
+  // ITS SKULL, broad between the ears; its cheeks; its brow, two heavy ridges drawn down to the middle
+  ell(fur, 'head', H(0, 0, 4), X(16, 14, 12), 4);
+  for (const s of [1, -1]) {
+    ell(fur, 'head', H(3, s * 9, -4), X(11, 7, 9), 3);
+    cone(fur, 'brow', H(19, s * 4, 6), H(7, s * 12.2, 11.4), 2.5, 2.4, 1.8);
+  }
+  // ITS MUZZLE: long, square at the end, its bridge a ridge; its lips lifted in folds
+  cone(fur, 'head', H(12, 0, 3), H(38, 0, -3), 8.6, 5.6, 3);
+  cone(fur, 'head', H(12, 0, 8), H(37, 0, 1.5), 4, 2.8, 2);
+  for (const s of [1, -1]) {
+    cone(fur, 'lip', H(14, s * 6.5, -2), H(37, s * 3.6, -5), 4.2, 3.6, 1.6);
+    for (let i = 0; i < 3; i++) cone(dark, `fold${i}`, H(24 + i * 4, s * (6.4 - i * 0.6), 3.4 - i * 0.9), H(22 + i * 4, s * (8 - i * 0.6), -1 - i * 0.7), 0.5, 0.35, 0.2);
+  }
+  ell(dark, 'nose', H(43, 0, 0.5), X(2.8, 3.8, 2.8), 0.8);
+  // ITS JAW, dropped; the black of its throat; its teeth
+  const ja = (6 + jaw * 30) * D;
+  const J = (f: number, l: number, u: number): V3 => {
+    const g = f - 8;
+    const w = u + 6;
+    return H(8 + g * Math.cos(ja) + w * Math.sin(ja), l, -6 - g * Math.sin(ja) + w * Math.cos(ja));
+  };
+  cone(fur, 'jaw', J(8, 0, -9), J(34, 0, -8.5), 6, 3.6, 2);
+  cone(maw, 'maw', H(12, 0, -7), H(30, 0, -7.5), 5.4, 3.6, 0.4);
+  cone(maw, 'maw', J(12, 0, -5), J(31, 0, -5.6), 5, 3, 0.4);
+  cone(maw, 'maw', H(10, 0, -9), J(24, 0, -4), 5, 3, 0.4);
+  for (const s of [1, -1]) {
+    cone(fang, 'fang', H(37, s * 3.8, -6), H(37.5, s * 4, -15), 1.7, 0.3, 0.2);
+    cone(fang, 'fang', J(33, s * 3, -6.4), J(33.5, s * 3.4, 1.6), 1.5, 0.3, 0.2);
+    for (let i = 0; i < 5; i++) cone(fang, 'tooth', H(33 - i * 3.6, s * (4.4 + i * 0.45), -6.6), H(33 - i * 3.6, s * (4.4 + i * 0.45), -9.6 - (i % 2)), 1.1, 0.25, 0.2);
+    for (let i = 0; i < 4; i++) cone(fang, 'tooth', J(29 - i * 3.8, s * (3.4 + i * 0.4), -5.8), J(29 - i * 3.8, s * (3.6 + i * 0.4), -3), 1, 0.25, 0.2);
+    cone(fang, 'fang', H(41, s * 1.3, -5.4), H(41, s * 1.3, -8.6), 0.9, 0.3, 0.2);
+    // ITS EYES: narrow, burning, deep under the brow
+    cone(dark, 'socket', H(17.6, s * 6.4, 3.8), H(10.6, s * 11, 7), 1.7, 1.5, 0.4);
+    cone(eye, 'eye', H(17.6, s * 7.1, 4.0), H(12.2, s * 11.2, 6.2), 1.0, 1.25, 0.1);
+    // ITS EARS: laid half back, torn
+    // (a broad leaf, not a horn: five ribs from its wide foot to its one point, the hollow of it dark)
+    for (let i = 0; i < 6; i++) {
+      const g = i / 5;
+      cone(fur, 'ear', H(2 - g * 9, s * (6.5 + g * 8.5), 12 - g * 4), H(-9, s * 14.5, 25.5), 2.9, 0.8, 1.6);
+    }
+    for (let i = 0; i < 4; i++) {
+      const g = i / 3;
+      cone(dark, 'earIn', H(4.2 - g * 5, s * (8 + g * 6), 13 - g * 2.6), H(-6.4, s * 14.2, 22.5), 1.7, 0.4, 0.8);
+    }
+  }
+  // ITS RUFF: tufts of mist swept back and down off its cheeks and neck
+  for (let i = 0; i < 26; i++) {
+    const g = (i / 25) * 2 - 1;
+    const r = i % 2;
+    const from = N(-6 - r * 9, Math.sin(g * 1.75) * (15 + r * 5), 4 - r * 5 + Math.cos(g * 1.75) * 9 - Math.abs(g) * 13);
+    const n = hash(i, 1, 7);
+    cone(fur, `tuft${i % 5}`, from, add(from, N(-13 - n * 9, Math.sin(g * 1.75) * (9 + n * 6), -5 - n * 11 + (1 - Math.abs(g)) * 11)), 5.2, 0.6, 1.6);
+  }
+  // (and down its neck, row under row, so that the mist it rises out of runs up into it)
+  for (let j = 0; j < 4; j++) {
+    for (let i = 0; i < 11; i++) {
+      const g = ((i + (j % 2) / 2) / 10) * 2 - 1;
+      const n = hash(i, j, 9);
+      const from = N(-4 - j * 4 + Math.cos(g * 1.9) * (12 + j * 2), Math.sin(g * 1.9) * (14 + j * 3), -10 - j * 9);
+      cone(fur, `mane${(i + j) % 5}`, from, add(from, N(-2 + Math.cos(g * 1.9) * 3, Math.sin(g * 1.9) * (4 + n * 4), -12 - n * 8)), 5, 0.6, 1.4);
+    }
+  }
+  void cross;
+  return draw(sc, 'front' as PaintView, size.ax, size.ay, size, undefined, ENEMY_RIM);
+}
