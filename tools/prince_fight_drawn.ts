@@ -42,6 +42,8 @@ interface Cloak { open?: number; lag?: number; wind?: V3; wide?: number; tears?:
 function cloak(b: Solid7, s: Skeleton, c: Cloak): void {
   const { open = 0.12, lag = 0, wind = [-10, 0, 0], wide = 112, tears = 0, long = 98, hot = 0 } = c;
   const [cf, cl, cu] = s.chest, burn = b.stuff({ ramp: EMBER7, gain: 1.05, lift: -0.2 + 0.2 * hot, whole: 4, takes: 0.4 }), lining = b.stuff({ ramp: VELVET7, gain: 1.0, lift: -0.16, hem: 5, whole: 3 });
+  // (where it is torn its edges smoulder: that is how he is known among the others)
+  const glow = b.stuff({ ramp: EMBER7, gain: 0.5, lift: 0.42, takes: 0, glows: true });
   const NR = 13, NC = 36, f0 = norm([cf[0], cf[1], 0] as V3, [1, 0, 0]), l0: V3 = [-f0[1], f0[0], 0];
   const to = c.up === undefined ? (c.to ?? 0) : c.up + (c.mid ?? 0) - 180 - Math.atan2(f0[1], f0[0]) / D;
   const cols: V3[][] = [];
@@ -65,8 +67,9 @@ function cloak(b: Solid7, s: Skeleton, c: Cloak): void {
   const gone = (i: number, j: number): boolean => { for (let k = 0; k < tears; k++) { const at = 5 + ((k * 13 + 4) % 27), up = NR * (0.36 + 0.42 * hash(k, 3, 9)), w = (1.0 + 2.2 * hash(k, 5, 9)) * ((i - (NR - up)) / up); if (i > NR - up && Math.abs(j + 0.5 - at - (NR - i) * 0.3 * (hash(k, 7, 9) - 0.5)) < w) return true; } return tears > 0 && i === NR - 1 && hash(j, 1, 77) < 0.5; };
   for (let j = 0; j < NC; j++) for (let i = 0; i < NR; i++) {
     if (gone(i, j)) continue;
-    const u = (j % 5.54) / 5.54, dk = (u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0), side = j < 1 || j >= NC - 1;
+    const u = (j % 5.54) / 5.54, dk = (u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0), side = j < 1 || j >= NC - 1, rentA = hot > -0.3 && i < NR - 1 && i > 3 && j > 0 && gone(i, j - 1), rentB = hot > -0.3 && i < NR - 1 && i > 3 && j < NC - 1 && gone(i, j + 1);
     b.quad(side ? 'cloakedge' : 'cloak', lining, cols[j][i], cols[j + 1][i], cols[j + 1][i + 1], cols[j][i + 1], side ? dk - 0.12 : dk, burn, [j / NC, i / NR, (j + 1) / NC, (i + 1) / NR]);
+    if (rentA || rentB) { const [e, o] = rentA ? [cols[j], cols[j + 1]] : [cols[j + 1], cols[j]], n = norm(cross(sub(e[i + 1], e[i]), sub(o[i], e[i]))), w = 0.2 + 0.3 * hash(i, j, 31); for (const q of [0.5, -0.5]) b.quad('rent', glow, at3(e[i], n, q), at3(e[i + 1], n, q), at3(lerp3(e[i + 1], o[i + 1], w), n, q), at3(lerp3(e[i], o[i], w * 0.8), n, q), 0, glow); }
   }
   const gold = b.stuff({ ramp: ramp7('#2a1232', '#5c2a30', '#985618', '#d08f22', '#f4c844', '#ffec96', '#fffce6'), gain: 1.4, lift: 0.15, gloss: 0.95, shine: 1, least: 2 });
   for (const j of [0, NC]) b.ball(`clasp${j}`, gold, at3(cols[j][0], cf, 1.4), mul(cf, 1.3), mul(cl, 1.7), mul(cu, 1.7), 3, 6);
@@ -117,7 +120,7 @@ export const A: Record<string, Actor> = {
   // 3
   w1: { f: fr('waltz', 14), view: FR, c: { open: 0.92, lag: -56, mid: 40, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } }, w2: { f: fr('waltz', 20), view: 'toward', c: { open: 0.92, lag: -56, mid: 30, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } }, w3: { f: fr('waltz', 30), view: 'sideL', c: { open: 0.92, lag: -56, mid: 44, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } }, w4: { f: fr('waltz', 26), view: 'backL', c: { open: 0.92, lag: -56, mid: 30, wide: 98, hot: 0.9, long: 90, wind: [0, 0, 6] } },
   g1: { f: fr('idle', 2), view: FR, c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g2: { f: fr('idle', 8), view: 'frontL', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g3: { f: fr('idle', 14), view: 'backL', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g4: { f: fr('idle', 20), view: 'back', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } }, g5: { f: fr('idle', 5), view: 'toward', c: { open: 0.1, wind: [-16, 4, 0], long: 86 } },
-  torn: { f: fr('idle', 2), view: 'sideL', c: { open: 0.13, wind: [-20, -6, 0], long: 92, tears: 6 } },
+  torn: { f: fr('idle', 20), view: 'back', c: { open: 0.24, wind: [-22, 0, 0], long: 92, tears: 7, wide: 104, hot: 0.2 } },
   torn2: { f: () => into('torn2', {}, HURT, 0.14), view: 'sideL', k: 1.8, c: { open: 0.6, wind: [20, 0, 10], wide: 74, long: 88, tears: 6, hot: 0.7 } },
   empty: { f: fr('die', 60), view: FR, k: 1.8, c: null, nofog: true }, empty2: { f: fr('die', 56), view: 'frontL', k: 1.8, c: null, nofog: true },
   stab: { f: fr('attack', 27), view: SD, c: { open: 0.8, wind: [-60, 0, 6], wide: 56, hot: 0.8, long: 84 } }, stabL: { f: fr('attack', 27), view: 'sideL', c: { open: 0.8, wind: [-60, 0, 6], wide: 56, hot: 0.8, long: 84 } }, stabF: { f: fr('attack', 27), view: 'frontL', c: { open: 0.8, wind: [-60, 0, 6], wide: 56, hot: 0.8, long: 84 } }, stabB: { f: fr('attack', 27), view: 'back', c: { open: 0.8, wind: [-60, 0, 6], wide: 56, hot: 0.8, long: 84 } },
@@ -128,7 +131,7 @@ export const A: Record<string, Actor> = {
   hurt: { f: () => into('hurt', TIP, HURT, 0.12), view: SD, c: { open: 0.8, lag: 20, mid: 30, wide: 80, hot: 1, long: 88, tears: 5, wind: [0, 0, 8] } },
   // 5
   give: { f: () => into('give', {}, GIVE, 0.3), view: SD, k: 1.8, told: { gift: [0.86, -0.42, 0.2], giftBig: 1.05, palm: [0.3, 0, 1] }, more: faceless, c: { open: 0.12, wind: [-20, 0, 0], long: 92, tears: 5 } },
-  bare: { f: () => into('bare', GIVE, HEAD_BARE, 0.14), view: SD, k: 1.2, more: faceless, c: { open: 0.4, lag: 40, wind: [-20, 0, 2], hot: 0.6, long: 84, tears: 5 } },
+  bare: { f: () => into('bare', GIVE, HEAD_BARE, 0.14), view: SD, k: 1.8, more: faceless, c: { open: 0.4, lag: 40, wind: [-20, 0, 2], hot: 0.6, long: 84, tears: 5 } },
   trod: { f: () => into('trod', {}, HURT, 0.14), view: 'sideL', k: 1.2, more: faceless, c: { open: 0.6, wind: [20, 0, 10], wide: 74, hot: 0.8, long: 88, tears: 6 } },
   mask: { f: fr('idle', 0), view: FR, only: true, more: (b) => { const gold = b.stuff({ ramp: ramp7('#2a1232', '#5c2a30', '#985618', '#d08f22', '#f4c844', '#ffec96', '#fffce6'), gain: 1.4, lift: 0.15 }), black = b.stuff({ ramp: ramp7('#07040c', '#07040c', '#0a0510', '#0a0510', '#0c0612', '#0c0612', '#0c0612'), takes: 0 }); const f = norm([0.95, -0.2, 0.1] as V3), l = norm([0.2, 0.95, 0] as V3); maskSolid(b, 'mask', { gold, black, dull: black, inside: gold }, [0, 0, 8], f, l, cross(f, l), 1.05); } },
   // HIS END
