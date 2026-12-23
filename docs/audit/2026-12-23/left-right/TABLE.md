@@ -1355,3 +1355,12 @@ Under about 1.5 the figure moves so alike on both sides that its pictures cannot
 | 20 | hshape:glide | the way it goes round him | down-left | by its hand | the same way | - | yes | - |
 | 20 | hshape:glide | the way it goes round him | up-left | by its hand | the same way | - | yes | - |
 | 20 | hshape:glide | the way it goes round him | up-right | by its hand | the same way | - | yes | - |
+
+## Not in the lines above
+
+- The Moth (floor 20): too slow to play out place by place; photographed only, with the switch on. No rule of hers asks for a hand. One line of
+  three reads as a NO (`moth:swarm` at 1.07 s): it is a single phantom, alike on both sides, seen aslant as it flies straight ahead; her lanes lie right.
+- The Swamp Colossus (floor 10) and the quarry's Foreman: not checked.
+- The Troll Chieftain's rush before its blow: dust and clods flung to both sides by chance, not judged.
+- Left out as laid by the room or the hero and not by a side of the figure: `princess:leap`, `unfinished:rockslide`, `gqueen:glass`, and what
+  falls elsewhere with another roll of the dice.
