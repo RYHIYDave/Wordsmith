@@ -5873,6 +5873,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOOR 10 ANEW, its pictures, its film, its checks: check_fen_anew.gd)
 	if _arg("only") == "fenanew":
 		await load("res://scripts/check_fen_anew.gd").new().run(self, hero, dir)
