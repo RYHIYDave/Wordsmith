@@ -73,6 +73,16 @@ func run(M, hero, dir: String) -> void:
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/%s_%s_bare.png" % [dir, v, tag])
 		print("LAIR %s %s: draw calls %d; textures %.1f MB" % [v, tag, _calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
+		# (the place alone: nobody in it)
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.visible = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		print("LAIR %s %s: of these draw calls the place and he alone %d" % [v, tag, _calls()])
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.visible = true
 		for n in hid:
 			n.visible = true
 	if M.prison_anew != null:
@@ -144,7 +154,21 @@ func _read(tag: String) -> void:
 
 ## (to a place that can be stood on, nearest to the one told)
 func _walk_to(at: Vector2, fight := false, most := 9.0) -> void:
-	await _to(_m._free_near(at), fight, most)
+	if fight:
+		await _to(_m._free_near(at), true, most)
+		return
+	var way := _way(_h.world, _m._free_near(at))
+	var t := 0.0
+	while not way.is_empty() and t < most:
+		# (a corner cut leaves a step behind him: whichever of the next few he is at, he goes on from there)
+		for k in range(mini(4, way.size()) - 1, -1, -1):
+			if _h.world.distance_to(way[k]) < 1.1:
+				way = way.slice(k + 1)
+				break
+		if not way.is_empty():
+			_go(_screen(way[mini(2, way.size() - 1)] - _h.world))
+		t += await _frame()
+	_go(Vector2.ZERO)
 
 
 func _clear(at: Vector2, far: float) -> void:
@@ -187,13 +211,13 @@ func _story() -> void:
 	_jump(Vector2(81.5, 75.5))
 	_m.temple.keys = 2
 	await _walk_to(Vector2(87.6, 75.5), false, 4.0)
-	await _for(4.6)
+	await _for(5.8)
 	await _walk_to(Vector2(95.5, 76.5), false, 5.0)
 	_mark("second")
 	_jump(Vector2(128.5, 81.5))
 	_pack(Vector2(134.5, 81.5), [["dagger", 0, 0], ["dagger", 1.4, 1.8], ["dagger", 1.0, -2.0], ["cultist", 5.0, 1.0], ["dagger", 3.0, 3.0], ["cultist", 4.0, -4.0], ["boneward", 6.0, 0.0]])
 	await _for(0.2)
-	await _walk_to(Vector2(137.5, 80.5), true, 15.0)
+	await _walk_to(Vector2(134.5, 81.5), true, 13.0)
 	_mark("gate")
 	_jump(Vector2(131.5, 45.5))
 	await _walk_to(Vector2(121.5, 42.5), false, 6.0)

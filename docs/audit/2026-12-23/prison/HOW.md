@@ -34,3 +34,17 @@ shapes.ts; openings.ts: what the light passes; deep.ts: what lies below), `tools
 What went wrong here first, so that you need not: light through a clean round window looks like a wheel laid on the floor; bars too fine turn a
 picture under them to noise; keys lying on the floor read as letters; a low noise over the floor becomes a map of clouds in the light; six slabs of
 one size are a pattern; loose dots at an edge are a cloud, not mist (give the distance a flat paler tone).
+
+## Added with floor 5 (the mine and the temple: src/art/lair_mine.ts, godot/scripts/lair_anew.gd)
+
+- **A floor without a recorded list of what stands where** (3, 4 and 5: their looks have pictures only): tools/floor5_things.ts makes the level again as
+  the exporter did, holds it to the game's layout tile for tile, and writes every thing by name. For another floor: its number, its layings, and leave out what is the lair's own (parts, ways, rails, cracks).
+- **The game asks the old look for more than pictures.** With a solid place on, traps and the waypoint are not made unless `look_data` names them
+  (`traps`, `waypoint`); quests and ways call `show_variant` by name (floor 5: `temple`, `shaft`; floor 3 and 4 have theirs). Look for `look.` in the scripts of your floor.
+- **Every tile that is shut must show why.** Count those that no named thing stands on: floor 5 had about ten a laying.
+- `Skin.rough`: raw rock for walls, broken back from the tile's face. `Skin.footLies`: near walls that hide nobody lie in the ground's picture.
+- `lamp(..., fall, sort)`: `fall` 1.1 is a torch, 6 to 10 lights a room. `vein`: light out of a crack in the floor, with a ramp of its own (`colours(..., second)`, `glow: true`).
+- `S.mirror`: polished stone, what stands over it seen in its own colours; godot mirrors the figures on it. `S.raw`: a tone nothing changes (what burns).
+- `Place.deep2`, `Deep.glow`: a second deep for a floor of two places, and lights left burning down there.
+- **Something that breathes or flickers all over a floor costs nothing** if it is a row of the colours that changes (lair_anew.gd `_breathe`).
+- Flames, lanterns and the like lie on the place's own sheet (solid_place.gd `_live`, colours in `LIVE`), or each of them breaks the drawing in two.

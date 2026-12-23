@@ -399,7 +399,7 @@ function mouth(alongX: boolean, a: number, p: number): void {
 function candles(X: number, Y: number, z0: number): void {
   const s = Math.round(X * 31 + Y * 17), n = 3 + Math.floor(h2(s, 1) * 3);
   A.add({ f: (x, y, z) => { let q = 9; for (let i = 0; i < n; i++) { const a = x - X - (h2(i, s, 2) - 0.5) * 0.55, b = y - Y - (h2(i, s, 3) - 0.5) * 0.55, h = 0.12 + 0.3 * h2(i, s, 4); q = mn(q, mx(oct(a, b, 0.055), z - z0 - h), mx(oct(a, b, 0.13 - (z - z0) * 0.5), z - z0 - 0.12)); } return q; }, m: BONE, stand: true, d: X + Y + 0.4, lampSafe: true, box: [X - 0.45, Y - 0.45, z0 - 0.02, X + 0.45, Y + 0.45, z0 + 0.45] });
-  A.lamp(X, Y, z0 + 0.52, 5, 0.75, 3.2, FIRE);
+  A.lamp(X, Y, z0 + 0.52, 6.6, 0.8, 5, FIRE);
 }
 
 // --- what stands on its floors ---
@@ -543,7 +543,7 @@ function moreLamps(D: Dressed): void {
     // (a post set in the wall's head, its arm out over the room)
     spots.push({ x: X + dx, y: Y + dy, black: false, put: () => {
       A.add({ f: (x, y, z) => mn(mx(ab(x - X) - 0.08, ab(y - Y) - 0.08, z - 3.0), capsule(x, y, z, [X, Y, 2.9], [X + dx * 0.95, Y + dy * 0.95, 2.98], 0.045, 0.035), capsule(x, y, z, [X, Y, 2.45], [X + dx * 0.55, Y + dy * 0.55, 2.92], 0.03, 0.03)), m: TIMBER, stand: true, lampSafe: true, d: X + Y + 0.4, box: [X - 1.05, Y - 1.05, 1.5, X + 0.12, Y + 0.12, 3.05] });
-      hang(X + dx * 0.9, Y + dy * 0.9, 2.52, 9.5, 1.25);
+      A.lamp(X + dx * 0.9, Y + dy * 0.9, 2.52, 11, 1.5, 10, LAMP);
     } });
   }
   let left = bare.filter(([x, y]) => near(x, y) > 6);
@@ -692,6 +692,19 @@ export function layLair(L: Layout, D: Dressed): Laid {
     }
   });
   for (const t of D.things) if (t[0] !== 'rubble' || h2(Math.round(t[1] * 8), Math.round(t[2] * 8), 131) < 0.4) thing(t);
+  // WHATEVER A TILE IS SHUT FOR IS SEEN THERE: where nothing is named (beside the shaft; where today's floor keeps its small scenes), kegs and
+  // broken rock in the mine, one of the bowed in the temple, the winch and its rope beside the shaft
+  const named = new Set<number>([...D.things.filter((t) => t[3]).map((t) => Math.floor(t[2]) * L.w + Math.floor(t[1])), ...L.props.map((p) => p.ty * L.w + p.tx), ...L.doors.flatMap((d) => [...d.tiles, ...(d.piers ?? [])])]);
+  for (let i = 0; i < L.tiles.length; i++) {
+    const x = i % L.w, y = Math.floor(i / L.w);
+    if (L.tiles[i] !== 1 || L.walk[i] || L.cut[i] || named.has(i)) continue;
+    if (m0 && (m0.alongX ? ab(y + 0.5 - m0.plane) < 1.2 && x >= m0.a && x < m0.a + 3 : ab(x + 0.5 - m0.plane) < 1.2 && y >= m0.a && y < m0.a + 3)) continue;
+    const q = ways.shaft;
+    if (q && x === q.x && y === q.y) continue;
+    if (q && ab(x - q.x) + ab(y - q.y) === 1) thing(['the winding drum', x + 0.5, y + 0.5, 1]);
+    else if (temple(x + 0.5, y + 0.5)) thing(['the effigy', x + 0.5, y + 0.5, 1]);
+    else { const G = A.groundAt(x + 0.5, y + 0.5), put = (f: F3, m: A.Obj['m'], u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): void => { A.add({ f: (a, b, z) => f(a - x - 0.5, b - y - 0.5, z - G), m: m as number, stand: true, d: x + y + 1, box: [x + 0.5 + u0, y + 0.5 + w0, G + z0, x + 0.5 + u1, y + 0.5 + w1, G + z1] }); }; for (let k = 0; k < 5; k++) rock(put, (h2(i, k, 161) - 0.5) * 0.55, (h2(i, k, 162) - 0.5) * 0.55, 0.2 + (k > 2 ? 0.34 : 0), 0.33 - k * 0.03, i + k * 7); }
+  }
   moreLamps(D);
   for (const p of L.props) {
     const G = A.groundAt(p.x, p.y), b = temple(p.x, p.y);

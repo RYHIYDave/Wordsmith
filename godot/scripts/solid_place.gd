@@ -57,7 +57,7 @@ var _floor_tex: Texture2D
 var _shades := {}
 var _lit := {}
 var _flames: Array = []
-var _flame_tex: Array = []
+var _flame_at := Vector2i.ZERO # where on the sheet the flames' eight pictures lie, side by side
 var _motes := {}
 var _blocks := {}      # Vector2i -> {rect, at, node, asked}
 var _ready_blocks: Array = []
@@ -81,6 +81,7 @@ void fragment() {
 	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 }
 """
+## (red 0 on a piece: it is coloured by the tones' second row, the live things' own colours: flames, and what a place adds)
 ## (a window: where, x and y; the depth of what is to be seen; its half width, half height, how far open)
 const STANDS := """
 shader_type canvas_item;
@@ -90,7 +91,8 @@ uniform vec4 win[6];
 uniform vec4 wide[6];
 varying vec2 at;
 varying flat float deep;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; }
+varying flat int row;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; row = COLOR.r < 0.5 ? 1 : 0; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	if (n == 0) discard;
@@ -101,7 +103,7 @@ void fragment() {
 			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
 		}
 	}
-	COLOR = vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, a);
+	COLOR = vec4(texelFetch(tones, ivec2(n, row), 0).rgb, a);
 }
 """
 ## A deep's picture laid end to end, held to its own dots.
@@ -201,7 +203,9 @@ func look_data() -> Dictionary:
 ## Laid under and among what main.gd has built: `place`, the node all of it is in; `back`, its lowest layer; `flats`, what lies on the floor.
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
-	var tones := Image.create(256, 1, false, Image.FORMAT_RGB8)
+	var tones := Image.create(256, 2, false, Image.FORMAT_RGB8)
+	for i in LIVE.size():
+		tones.set_pixel(i + 1, 1, LIVE[i])
 	var row: Array = sh[0]["day" if by_day else "night"]
 	for i in row.size():
 		tones.set_pixel(i, 0, Color8(int(row[i][0]), int(row[i][1]), int(row[i][2])))
@@ -233,7 +237,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	place.add_child(_air)
 	for b in head["blocks"]:
 		_blocks[Vector2i(int(b[0] / BLOCK), int(b[1] / BLOCK))] = {"at": [b[2], b[3]], "node": null, "asked": false}
-	_sheet = ImageTexture.create_from_image(_numbers(_path, _base, head["sheet"]["at"]))
+	_sheet = ImageTexture.create_from_image(_with_live(_numbers(_path, _base, head["sheet"]["at"])))
 	_floor = _numbers(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
@@ -519,7 +523,7 @@ func _process(dt: float) -> void:
 		var on: bool = absf(f[0].x - mid.x) < 760.0 and absf(f[0].y - mid.y) < 420.0
 		f[1].visible = on
 		if on:
-			f[1].texture = _flame_tex[(n + int(f[2])) % _flame_tex.size()]
+			f[1].region_rect.position.x = _flame_at.x + 21 * ((n + int(f[2])) % 8)
 	_step_stair(dt)
 	_air.queue_redraw()
 
@@ -688,27 +692,44 @@ func _windows(dt: float) -> void:
 
 # --- what burns, and what floats in the light ---
 
-const FIRE := [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a"), Color("#fffce8")]
+## (the live things' own colours, the tones' second row: the flames' four first; what a place adds after them)
+const LIVE := [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a"), Color("#fffce8"), Color("#1c1626"), Color("#5a4a4c"), Color("#f0a040"), Color("#ffd070"), Color("#fff4cc"), Color("#ffffff")]
 
 
-## A flame of torn tongues: eight pictures, made once.
-func _make_flames() -> void:
+## The sheet with the live things' pictures under its last row, so that they are drawn in one go with what stands about them.
+func _with_live(sheet: Image) -> Image:
+	var out := Image.create(sheet.get_width(), mini(4096, sheet.get_height() + 34), false, Image.FORMAT_R8)
+	out.blit_rect(sheet, Rect2i(Vector2i.ZERO, sheet.get_size()), Vector2i.ZERO)
+	_flame_at = Vector2i(0, out.get_height() - 33)
+	_live(out, _flame_at)
+	return out
+
+
+## A flame of torn tongues: eight pictures, made once, laid on the sheet at `at` side by side.
+func _live(sheet: Image, at: Vector2i) -> void:
 	for n in 8:
-		var i := Image.create(20, 32, false, Image.FORMAT_RGBA8)
+		var i := Image.create(20, 32, false, Image.FORMAT_R8)
 		for c in 4:
 			var wide: int = [8, 6, 4, 2][c]
 			var high: float = [27.0, 19.0, 12.0, 6.0][c]
 			for x in range(-wide, wide, 2):
 				var h := roundf(high * (1.0 - absf(x + 1) / (wide + 1.0)) * (0.55 + 0.75 * _rand(x + 40, n)) / 2.0) * 2.0 + 2.0
 				var lean := int(roundf(_rand(n, 3) * 2.0 - 1.0)) * 2
-				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), FIRE[c])
-				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), FIRE[c])
-		_flame_tex.append(ImageTexture.create_from_image(i))
+				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), Color8(c + 1, 0, 0))
+				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), Color8(c + 1, 0, 0))
+		sheet.blit_rect(i, Rect2i(0, 0, 20, 32), at + Vector2i(21 * n, 0))
+
+
+func _make_flames() -> void:
 	for l in head["lamps"]:
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
 		var s := Sprite2D.new()
 		s.centered = false
-		s.texture = _flame_tex[0]
+		s.texture = _sheet
+		s.material = _stand_mat
+		s.self_modulate = Color(0, 1, 1)
+		s.region_enabled = true
+		s.region_rect = Rect2(_flame_at, Vector2(20, 32))
 		s.scale = Vector2.ONE * (1.0 if float(l[3]) > 0.8 else 0.5)
 		s.position = Vector2(0, (float(l[0]) + float(l[1]) + 0.3) * Iso.HH)
 		s.offset = ((at - s.position - Vector2(10, 28) * s.scale) / s.scale).round()

@@ -14,10 +14,10 @@ const bench = (u: number, v: number, z: number, r: number, q: number, top: numbe
 const gallery = (u: number, w: number, z: number, half: number, h: number): number => mn(mx(ab(u) - half, ab(w) - 0.55, ab(z - h) - 0.09), mx(ab(wrap(u, 1.6) - 0.8) - 0.09, ab(ab(w) - 0.45) - 0.09, z - h - 0.7, ab(u) - half), mx(ab(u) - half, ab(ab(w) - 0.45) - 0.05, ab(z - h - 0.62) - 0.06));
 const ladder = (u: number, w: number, z: number, z0: number, z1: number): number => mx(mn(mx(ab(ab(u) - 0.3) - 0.07, ab(w) - 0.07), mx(ab(wrap(z, 0.42) - 0.21) - 0.05, ab(u) - 0.3, ab(w) - 0.05)), z0 - z, z - z1);
 /** Lanterns somebody left burning down there: [x, y, z, how far]. */
-const LEFT = [[13.2, 5.2, 6.2, 3.4], [17.3, 12.4, 5.2, 2.6], [3.4, 9.7, 3.9, 2.8]];
+const LEFT = [[13.2, 5.2, 6.2, 4.6], [17.3, 12.4, 5.2, 3.6], [3.4, 9.7, 3.9, 4.0], [18.5, 16.5, 6.6, 3.8], [7.5, 19.5, 4.1, 3.4]];
 export const PIT_DEEP: Deep = {
   top: 7.6, moon: null, shafts: [],
-  glow: (x, y, z) => { let g = 0; for (const [a, b, c, r] of LEFT) { const d = Math.hypot(about(x, a), about(y, b), (z - c) * 0.8); if (d < r) g = mx(g, d < 0.22 ? 6 : Math.ceil((1 - d / r) * 4) * 1.05); } return g; },
+  glow: (x, y, z) => { let g = 0; for (const [a, b, c, r] of LEFT) { const d = Math.hypot(about(x, a), about(y, b), (z - c) * 0.8); if (d < r) g = mx(g, d < 0.22 ? 6 : Math.ceil((1 - d / r) * 4) * 1.15); } return g; },
   near: (x, y, z, far) => {
     let d = mn(bench(about(x, 5), about(y, 5), z, 2.4, 3.0, 7.1), bench(about(x, 17), about(y, 15), z, 3.0, 2.2, 6.2));
     if (far) return d;
@@ -29,7 +29,7 @@ export const PIT_DEEP: Deep = {
 export const TEMPLE_DEEP: Deep = {
   top: 7.6, moon: null, shafts: [],
   // (a slit of the rift's light along the steps' middle; what stands beside it has it on its foot)
-  glow: (x, y, z) => { const q = x * 0.2618, d = ab(about(y, 11) + 0.22 * Math.sin(q * 5) + 0.13 * Math.sin(q * 13 + 1)) + 0.12 * mx(0, Math.sin(q * 7 + 2)); return d < 0.13 ? 4.2 : d < 0.42 ? 2.2 : mx(0, Math.ceil((1 - Math.hypot(d, z * 0.8) / 6.5) * 2.2)); },
+  glow: (x, y, z) => { const q = x * 0.2618, d = ab(about(y, 11) + 0.22 * Math.sin(q * 5) + 0.13 * Math.sin(q * 13 + 1)) + 0.12 * mx(0, Math.sin(q * 7 + 2)); return d < 0.13 ? 4.6 : d < 0.42 ? 3 : d < 0.95 ? 2.4 : mx(0, Math.ceil((1 - Math.hypot(d, z * 0.8) / 6.5) * 2.2)); },
   near: (x, y, z, far) => {
     let d = 9;
     for (const [a, b] of far ? [[4, 4], [12, 4], [20, 4], [8, 16], [16, 16], [0, 16]] : [[4, 5], [12, 5], [20, 5], [4, 17], [12, 17], [20, 17]]) {

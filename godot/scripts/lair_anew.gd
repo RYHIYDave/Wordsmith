@@ -315,14 +315,17 @@ func _make_flames() -> void:
 	head["lamps"] = all.filter(func(l): return l.size() < 5)
 	super()
 	head["lamps"] = all
-	var tex := _lantern()
 	for l in all:
 		if l.size() < 5 or int(l[4]) != 1:
 			continue
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
 		# (it turns about its hook, 14 dots over its flame)
 		var s := Sprite2D.new()
-		s.texture = tex
+		s.texture = _sheet
+		s.material = _stand_mat
+		s.self_modulate = Color(0, 1, 1)
+		s.region_enabled = true
+		s.region_rect = Rect2(_flame_at + Vector2i(170, 0), Vector2(16, 27))
 		s.centered = false
 		s.offset = Vector2(-8, 0)
 		var hook := (at - Vector2(0, 17)).round()
@@ -336,14 +339,11 @@ func _make_flames() -> void:
 		_hung.append([Vector2(l[0], l[1]), float(l[2]), s, _rand(int(float(l[0]) * 7.0), int(float(l[1]) * 7.0)), hook])
 
 
-## A miner's lantern, sixteen dots by twenty-six: ring, cap, four wires, the flame behind them.
-static func _lantern() -> Texture2D:
-	var i := Image.create(16, 27, false, Image.FORMAT_RGBA8)
-	var dark := Color("#1c1626")
-	var iron := Color("#5a4a4c")
-	for q in [[7, 0, 2, 5, iron], [5, 4, 6, 2, dark], [3, 6, 10, 3, iron], [2, 8, 12, 2, dark], [3, 10, 10, 11, Color("#f0a040")], [4, 11, 8, 9, Color("#ffd070")], [5, 13, 6, 6, Color("#fff4cc")], [6, 14, 4, 4, Color("#ffffff")], [3, 10, 1, 11, dark], [12, 10, 1, 11, dark], [7, 10, 1, 3, iron], [7, 19, 1, 2, iron], [2, 21, 12, 2, dark], [3, 23, 10, 3, iron], [3, 25, 10, 1, dark]]:
-		i.fill_rect(Rect2i(q[0], q[1], q[2], q[3]), q[4])
-	return ImageTexture.create_from_image(i)
+## A miner's lantern, sixteen dots by twenty-six: ring, cap, four wires, the flame behind them (its colours: solid_place.gd LIVE, from the fifth).
+func _live(sheet: Image, at: Vector2i) -> void:
+	super(sheet, at)
+	for q in [[7, 0, 2, 5, 6], [5, 4, 6, 2, 5], [3, 6, 10, 3, 6], [2, 8, 12, 2, 5], [3, 10, 10, 11, 7], [4, 11, 8, 9, 8], [5, 13, 6, 6, 9], [6, 14, 4, 4, 10], [3, 10, 1, 11, 5], [12, 10, 1, 11, 5], [7, 10, 1, 3, 6], [7, 19, 1, 2, 6], [2, 21, 12, 2, 5], [3, 23, 10, 3, 6], [3, 25, 10, 1, 5]]:
+		sheet.fill_rect(Rect2i(at.x + 170 + q[0], at.y + q[1], q[2], q[3]), Color8(q[4], 0, 0))
 
 
 # --- what falls and what rises ---
@@ -373,7 +373,7 @@ func _draw_air() -> void:
 						var u := fposmod(_t * (0.1 + 0.12 * r) + r * 9.0, 1.0)
 						var a := (1.0 - u) * minf(1.0, u * 6.0) * (0.5 + 0.5 * _breath)
 						_air.draw_rect(Rect2((at + Vector2(sin(u * 7.0 + r * 30.0) * 7.0, -u * 120.0)).round(), Vector2(2, 2 if r > 0.4 else 4)), Color(1.0, 0.62, 0.78, a))
-				elif q < 2 and main.map.walk[int(w.y) * main.map.w + int(w.x)] == 1:
+				elif q < 2 and w.x >= 0.0 and w.y >= 0.0 and w.x < main.map.w and w.y < main.map.h and main.map.walk[int(w.y) * main.map.w + int(w.x)] == 1:
 					var z := fposmod(_t * 0.55 + r * 9.0, 1.7) * 5.0
 					if z < 4.2:
 						_air.draw_rect(Rect2((at - Vector2(0, (4.2 - z) * ZPX)).round(), Vector2(2, 9)), Color(0.75, 0.86, 0.9, 0.75))
