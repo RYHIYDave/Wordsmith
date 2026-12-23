@@ -91,6 +91,7 @@ func _room() -> void:
 	await _snap("list")
 	var B: Array = L.layout()["buttons"]
 	_is(B.size() == 5 and B.all(func(b): return b["r"].size.y >= 18.0), "five places on it: %s" % ", ".join(B.map(func(b): return "%s (%s)" % [b["name"], b["sub"]])))
+	await M.get_tree().create_timer(1.6).timeout
 	stage = 2
 	var b: Dictionary = B.filter(func(q): return q["kind"] == str(todo[0]))[0]
 	await _tap(b["r"].get_center())

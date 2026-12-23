@@ -1,5 +1,5 @@
 ## THE WAY HOME from the end of each of the desert's five floors (desert.gd `begun`): a waypoint as every floor has (waypoint.gd: main.gd's
-## `_way`, so the use button, the touch and its words are the same), drawn here, for these floors have no recorded look. It sleeps till the
+## `_way`, so the use button, the touch and its words are the same), drawn here, for these floors have no recorded look. It is not there till the
 ## place's boss is dead; where he has none yet, till the hero stands near it and nothing near is awake.
 extends "res://scripts/waypoint.gd"
 
@@ -78,6 +78,10 @@ func _ring(n: Node2D, r: float, c: Color, lift := 0.0) -> void:
 
 
 func _draw_stone() -> void:
+	# (nothing on the floor while the fight is on: it comes up as it wakes)
+	if _up <= 0.0:
+		return
+	_flat.modulate.a = _up
 	_ring(_flat, 56, STONE[0])
 	_ring(_flat, 54, STONE[2], 6)
 	_ring(_flat, 48, STONE[1], 6)

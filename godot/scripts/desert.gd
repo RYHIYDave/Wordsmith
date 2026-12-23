@@ -859,6 +859,10 @@ func _wait_and_wake(dt: float) -> void:
 			awake += 1
 	var h: Vector2 = hero.world
 	_thin(h, dt)
+	# (those on their way up are as good as awake)
+	for P in _packs.values():
+		if P.has("rising"):
+			awake += P["all"].filter(func(m): return is_instance_valid(m) and not m.dead and m.held_in).size()
 	for id in _packs:
 		var P: Dictionary = _packs[id]
 		if P.has("sinking"):
