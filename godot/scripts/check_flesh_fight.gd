@@ -19,6 +19,8 @@ var _shot := 0
 var _n := 0
 var _off := Vector2.INF
 var rng := RandomNumberGenerator.new()
+## (`--soundlog=<json>`: every sound of the fight written down: sfx_log.gd)
+var _heard_all = null
 
 
 func run(main, _hero, d: String) -> void:
@@ -101,6 +103,7 @@ func _still(act := 1) -> void:
 func _until_done() -> void:
 	var t := 0.0
 	while boss.h2.act != null and t < 6.0:
+		boss.waits = false
 		h.life = h.max_life
 		boss.h2.great = {"rib": 99.0, "takes": 99.0, "body": 99.0, "ring": 99.0, "shakes": 99.0, "beat": 99.0, "bite": 99.0}
 		boss._cd = 99.0
@@ -112,6 +115,7 @@ func _calm(secs: float) -> void:
 	var t := 0.0
 	while t < secs:
 		boss._cd = 99.0
+		boss.waits = false
 		h.life = h.max_life
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -126,6 +130,10 @@ const POSES := [
 
 func _poses() -> void:
 	var only: String = M._arg("pose")
+	# (his name off the screen first)
+	h.unhurt = true
+	boss.waits = false
+	await _calm(5.0 if M._arg("quick") == "" else 0.2)
 	for q in POSES:
 		if only != "" and not str(q[0]) in only.split(","):
 			continue
@@ -170,7 +178,10 @@ func _pose(name: String, at: Array) -> void:
 				h.world = ai.act["b"]["at"] + Vector2(3.4, -0.6)
 		"takes":
 			ai.fat = 0.4
-			var b: Dictionary = ai._nearest_body(boss.world, 9.0)
+			var b: Dictionary = {}
+			for q in ai.bodies:
+				if b.is_empty() or absf(q["at"].distance_to(boss.world) - 4.0) < absf(b["at"].distance_to(boss.world) - 4.0):
+					b = q
 			ai._do(boss, "takes", {"b": b})
 			h.world = home + Vector2(-1.5, 2.2)
 		"rib":
@@ -213,6 +224,7 @@ func _pose(name: String, at: Array) -> void:
 	for i in at.size():
 		while t < float(at[i]):
 			h.life = h.max_life
+			boss.waits = false
 			if name == "crush" and ai.hand_ != null and ai.act != null:
 				ai.hand_.world = ai._hand_at(boss, -1, false)
 			if boss.h2.act == null and name != "beat" and name != "bite" and name != "swims" and name != "stuck":
@@ -247,6 +259,9 @@ func _sides() -> void:
 
 func _fight(hands: String) -> Dictionary:
 	h.unhurt = true
+	if M._arg("soundlog") != "":
+		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		_heard_all.boss = boss
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
 	h._place()
 	var w := 0.0
@@ -256,7 +271,7 @@ func _fight(hands: String) -> Dictionary:
 			_go(boss.world - h.world)
 		await _frame()
 		w += M.get_process_delta_time()
-		if M._arg("fleshintro") != "1" and w > 1.0:
+		if M._arg("fleshintro") != "1" and M._arg("frames") == "":
 			boss.waits = false
 	if boss.state == "sleep":
 		boss.wake_up()
@@ -278,8 +293,11 @@ func _fight(hands: String) -> Dictionary:
 	var ai = boss.h2
 	var changed := [0.0, 0.0, 0.0]
 	var worst := 0.0
+	var worst_life := 0.0
 	var last: float = h.life + h.barrier
 	while t < secs and is_instance_valid(boss) and not boss.dead:
+		if M._arg("fleshintro") != "1" and t < 8.0:
+			boss.waits = false
 		if from > 1 and t > 0.2 and ai.phase == from - 1 and ai.act == null:
 			boss.life = boss.max_life * (0.66 if from == 2 else 0.33)
 			if from == 3 and ai.phase == 1:
@@ -293,7 +311,8 @@ func _fight(hands: String) -> Dictionary:
 			if s != null:
 				now += s.get_width() * s.get_height()
 		held = maxi(held, now)
-		worst = maxf(worst, (last - h.life - h.barrier) / h.max_life)
+		worst = maxf(worst, (last - h.life - h.barrier) / (h.max_life + h.max_barrier))
+		worst_life = maxf(worst_life, (last - h.life - h.barrier) / h.max_life)
 		last = h.life + h.barrier
 		if ai.phase >= 1 and ai.phase <= 3:
 			changed[ai.phase - 1] = t
@@ -312,7 +331,7 @@ func _fight(hands: String) -> Dictionary:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	var out := {"cls": M._arg("cls"), "hands": hands, "secs": snappedf(t, 0.1), "end": "HERO FELL" if not h.alive else ("HE IS DEAD" if not is_instance_valid(boss) or boss.dead else "TIME"), "act": ai.phase,
-		"left": roundi(100.0 * maxf(0.0, boss.life) / boss.max_life) if is_instance_valid(boss) else 0, "acts end": changed.map(func(x): return snappedf(x, 0.1)), "flasks": flasks, "worst": roundi(100.0 * worst), "held": snappedf(held / 1e6, 0.1), "did": acts}
+		"left": roundi(100.0 * maxf(0.0, boss.life) / boss.max_life) if is_instance_valid(boss) else 0, "acts end": changed.map(func(x): return snappedf(x, 0.1)), "flasks": flasks, "worst": roundi(100.0 * worst), "of life": roundi(100.0 * worst_life), "held": snappedf(held / 1e6, 0.1), "did": acts}
 	if M._arg("frames") != "" and h.alive:
 		var u := 0.0
 		var fell: Vector2 = boss.world
@@ -326,6 +345,9 @@ func _fight(hands: String) -> Dictionary:
 				h._turn((fell - h.world).normalized())
 			await _frame()
 			u += M.get_process_delta_time()
+	if _heard_all != null:
+		_heard_all.write(M._arg("soundlog"))
+		print("FLESHFIGHT SOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])
 	return out
 
 
@@ -486,3 +508,4 @@ func _play(hands: String) -> void:
 			_go(g[0] + side * (g[1] - 0.25) - p if to.length() < 5.0 and g[1] < 2.0 else to)
 		return
 	h.auto_attack = true
+

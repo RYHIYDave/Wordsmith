@@ -104,7 +104,7 @@ func _walks(m, dt: float, hero) -> void:
 		if was < WIND and at >= WIND:
 			ai.snd("hand_claw")
 			if hero.alive and d.length() < REACH and d.normalized().dot(m.face) > 0.25:
-				ai.strike(m, hero, "hand", 0.55)
+				ai.strike(m, hero, "hand")
 		if at >= CLAW:
 			act = ""
 			rest = 0.9

@@ -62,14 +62,14 @@ func over() -> void:
 		if is_instance_valid(s):
 			s.queue_free()
 	_all.clear()
-	for n in [net, pulse, veil]:
+	for n in [net, pulse, veil, glow]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	queue_free()
 
 
 static func tones(list: Array) -> PackedColorArray:
-	var key := str(list[0])
+	var key := str(list)
 	if not _tones.has(key):
 		var out := PackedColorArray()
 		for c in list:
@@ -143,6 +143,7 @@ func end(dt: float) -> void:
 		q["t"] += dt
 	marks = marks.filter(func(q): return q["t"] < q["dur"])
 	queue_redraw()
+	_light_up()
 	if pulse != null:
 		pulse.queue_redraw()
 	dark = move_toward(dark, dark_to, dt * 0.7)
@@ -227,7 +228,12 @@ func cord(key, a: Vector3, b: Vector3, run := -1.0, thick := 4.2, cut := -1.0, s
 				var far := 1.0 + 2.2 * maxf(0.0, 0.12 - u) / 0.12
 				P.append(A.lerp(B, u) + Vector2(0, sag * 4.0 * u * (1.0 - u) + w * w * 22.0) + side * (sin(u * L / 34.0 + strand * 2.1 + sd + t * 1.5) * thick * 0.62 * far + 2.5 * sin(u * 7.0 + sd + t * 2.0) * sin(PI * u)))
 				R.append(maxf(0.8, thick * [0.7, 0.55, 0.5][strand] * g * (1.0 if cut < 0.0 else clampf(absf(u - cut) * 7.0 - 0.3, 0.0, 1.0))))
-			tube(ci, P, R, tones(WAX), off, sd + strand * 7.0, 0.3 * strand, true))
+			if strand == 0:
+				var W := PackedFloat32Array()
+				for r in R:
+					W.append(r * 1.7 + 0.6)
+				tube(ci, P, W, tones(["120f2c", "120f2c", "2c1a44", "2c1a44", "553058", "553058"]), off, sd, 0.0, true)
+			tube(ci, P, R, tones(WAX), off, sd + strand * 7.0, 0.3 * strand, false))
 
 
 # --- the hall's ribs -------------------------------------------------------------------------------------------------------------------------------
@@ -274,7 +280,7 @@ func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
 func lay_net(at: Vector2, map) -> void:
 	centre = at
 	paths = []
-	var degs := ROOTS + [128.0, -142.0]
+	var degs := ROOTS + [120.0, 166.0, -128.0]
 	for i in degs.size():
 		var a := deg_to_rad(degs[i])
 		var e := (UP * cos(a) + RIGHT * sin(a)) * RIM * (1.35 if i >= 6 else 1.12)
@@ -323,27 +329,37 @@ var grown := 0.0:
 
 func _strip(q: Dictionary, near: Callable, hot: bool, ci: RID) -> void:
 	var P: Array = q["p"]
+	var n := P.size() - 1
 	var S := PackedVector2Array()
 	var R := PackedFloat32Array()
-	var n := P.size() - 1
+	var H := PackedFloat32Array()
 	for j in n + 1:
 		var u := float(j) / n
 		var k: float = lerpf(q["k0"], q["k1"], u)
 		if k > grown:
 			break
-		var h: float = near.call(k)
-		if hot and h <= 0.05:
-			if S.size() > 1:
-				tube(ci, S, R, tones(HOT), Vector2.ZERO, n * 3.0, 0.5)
-			S = PackedVector2Array()
-			R = PackedFloat32Array()
-			continue
+		var h: float = near.call(k) if hot else 0.0
 		var c := Iso.to_screen(P[j].x, P[j].y)
-		var r: float = lerpf(q["r0"], q["r1"], u) * (1.0 + 0.18 * sin(j * 2.3 + float(q["r0"]))) * (1.0 + 1.5 * h)
+		var r: float = lerpf(q["r0"], q["r1"], u) * (1.0 + 0.18 * sin(j * 2.3 + float(q["r0"]))) * (1.0 + 1.1 * h * h)
 		S.append(Vector2(c.x, c.y - r * 0.5))
 		R.append(r)
-	if S.size() > 1:
-		tube(ci, S, R, tones(HOT if hot else DIM), Vector2.ZERO, n * 3.0, 0.5 if hot else -0.2)
+		H.append(h)
+	if not hot:
+		tube(ci, S, R, tones(DIM), Vector2.ZERO, n * 3.0, -0.2)
+		return
+	# (one dark line round the whole of the swelling, then its planes, brightest in its middle)
+	var W := PackedVector2Array()
+	var V := PackedFloat32Array()
+	for j in S.size():
+		if H[j] > 0.03:
+			W.append(S[j])
+			V.append(R[j])
+	if W.size() > 1:
+		tube(ci, W, V, tones(HOT), Vector2.ZERO, n * 3.0, -2.0, true)
+	for j in range(1, S.size()):
+		var h := (H[j] + H[j - 1]) / 2.0
+		if minf(H[j], H[j - 1]) > 0.03:
+			tube(ci, PackedVector2Array([S[j - 1], S[j] + (S[j] - S[j - 1]) * 0.06]), PackedFloat32Array([R[j - 1], R[j]]), tones(HOT), Vector2.ZERO, n * 3.0, -1.6 + 2.6 * h, false)
 
 
 func _draw_net() -> void:
@@ -355,9 +371,9 @@ func _draw_net() -> void:
 func _draw_pulse() -> void:
 	if beat >= 0.0:
 		for q in paths:
-			_strip(q, func(k): return clampf(1.0 - absf(k - beat) / 0.12, 0.0, 1.0), true, pulse.get_canvas_item())
+			_strip(q, func(k): return clampf(1.0 - absf(k - beat) / 0.17, 0.0, 1.0), true, pulse.get_canvas_item())
 	if lump.x >= 0.0 and int(lump.x) < paths.size():
-		_strip(paths[int(lump.x)], func(k): return clampf(1.0 - absf(k - lump.y) / 0.09, 0.0, 1.0), true, pulse.get_canvas_item())
+		_strip(paths[int(lump.x)], func(k): return clampf(1.0 - absf(k - lump.y) / 0.11, 0.0, 1.0), true, pulse.get_canvas_item())
 
 
 ## The nearest place on a cord to `p`: {path, k, at, d}; `from`: no nearer the heart than this share of its way; `off`: no nearer to `off_of` than so many tiles.
@@ -445,8 +461,6 @@ func _draw() -> void:
 					P.append(Iso.to_screen(p.x, p.y).round())
 				draw_polyline(P, Color(Color("3c0c40"), al), 5.0)
 				draw_polyline(P, Color(Color("96205a"), al * al), 2.0)
-	for l in lights:
-		_draw_light(l)
 
 
 ## The floor broken in: a torn hollow, cracks out of it, slabs on end, all sizes.
@@ -484,22 +498,60 @@ func _draw_hole(q: Dictionary) -> void:
 		draw_colored_polygon(PackedVector2Array([A, B, C, D]), Color(Color(STONE[1 + int(h1(j, s + 7.0) * 2.99)]), al))
 
 
-## (a light of his on the floor, in torn steps: {at, r, col, k})
-func _draw_light(l: Dictionary) -> void:
-	var c := Iso.to_screen(l["at"].x, l["at"].y)
-	for ring in [1.0, 0.76, 0.54, 0.34]:
-		var P := PackedVector2Array()
-		for j in 20:
-			var an := TAU * j / 20.0
-			P.append((c + Vector2(cos(an), sin(an) * 0.5) * l["r"] * ring * (0.95 + 0.1 * h1(j, ring * 9.0))).round())
-		draw_colored_polygon(P, Color(l["col"], 0.085 * l["k"]))
+## HIS LIGHTS ON THE FLOOR, added: {at, r (dots), col, k}. No rim and no rings: dots that thin out.
+const GLOW := """
+shader_type canvas_item;
+render_mode blend_add;
+varying vec2 px;
+uniform vec4 at[6];
+uniform vec4 col[6];
+uniform int n = 0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 g = floor(px / 2.0) * 2.0;
+	vec3 c = vec3(0.0);
+	float z = h(g) * 0.6 + h(floor(g / vec2(14.0, 6.0))) * 0.4;
+	for (int i = 0; i < n; i++) {
+		float d = length((g - at[i].xy) / vec2(at[i].z, at[i].z * 0.5));
+		float e = clamp(1.0 - d, 0.0, 1.0);
+		c += col[i].rgb * floor(e * e * at[i].w * 9.0 + z) / 9.0;
+	}
+	COLOR = vec4(c * 0.42, 1.0);
+}
+"""
+var glow: Node2D = null
+func _light_up() -> void:
+	if glow == null:
+		glow = Node2D.new()
+		var M := ShaderMaterial.new()
+		M.shader = Shader.new()
+		M.shader.code = GLOW
+		glow.material = M
+		glow.draw.connect(func() -> void:
+			var c := Iso.to_screen(centre.x, centre.y)
+			glow.draw_rect(Rect2(c - Vector2(900, 620), Vector2(1800, 1240)), Color.WHITE))
+		add_child(glow)
+	var A: Array = []
+	var C: Array = []
+	for l in lights.slice(0, 6):
+		var p := Iso.to_screen(l["at"].x, l["at"].y)
+		A.append(Vector4(p.x, p.y, l["r"], l["k"]))
+		C.append(Vector4(l["col"].r, l["col"].g, l["col"].b, 1.0))
+	var n := A.size()
+	while A.size() < 6:
+		A.append(Vector4(0, 0, 1, 0))
+		C.append(Vector4.ZERO)
+	glow.material.set_shader_parameter("at", A)
+	glow.material.set_shader_parameter("col", C)
+	glow.material.set_shader_parameter("n", n)
 
 
 # --- his fire going round ------------------------------------------------------------------------------------------------------------------------------
 
 ## The sheet the skull has swept round `at`, from way `a0` to way `a1` on the floor (radians; as it goes), `r` tiles out, highest where the skull is.
 func curtain(key: String, at: Vector2, a0: float, a1: float, r: float, high: float) -> void:
-	var n := clampi(int(absf(a1 - a0) * r * 15.0), 2, 260)
+	var n := clampi(int(absf(a1 - a0) * r * 20.0), 2, 300)
 	for back in [true, false]:
 		solid(key + ("b" if back else "f"), at, -1.6 if back else 1.6, func(ci: RID, off: Vector2) -> void:
 			for i in n:
@@ -511,11 +563,11 @@ func curtain(key: String, at: Vector2, a0: float, a1: float, r: float, high: flo
 				var p := at + Vector2.from_angle(an) * w
 				if (p.x + p.y < at.x + at.y) != back:
 					continue
-				var f := 0.5 + 0.28 * sin(i * 0.31 + t * 9.0) + 0.22 * sin(i * 0.83 + 1.0 - t * 13.0) + 0.25 * h1(i, floorf(t * 15.0))
+				var f := 0.5 + 0.28 * sin(i * 0.33 + t * 9.0) + 0.22 * sin(i * 0.71 + 1.0 - t * 13.0) + 0.16 * h1(i, floorf(t * 15.0))
 				var H := high * (0.1 + 0.9 * pow(u, 0.8)) * f
 				var q := (Iso.to_screen(p.x, p.y) + off).round()
 				for l in [[1.0, 0], [0.8, 1], [0.52, 2], [0.26, 3 if u < 0.5 else 4]]:
-					RenderingServer.canvas_item_add_line(ci, q + Vector2(0, 1), q + Vector2(-4.0 * f * l[0], -H * l[0]), Color(FIRE[l[1]]), 2.0))
+					RenderingServer.canvas_item_add_line(ci, q + Vector2(0, 1), q + Vector2(-4.0 * f * l[0], -H * l[0]), Color(FIRE[l[1]]), 3.0))
 
 
 # --- the dark of the last act ----------------------------------------------------------------------------------------------------------------------------

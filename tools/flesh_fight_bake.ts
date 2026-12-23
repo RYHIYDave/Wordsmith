@@ -135,7 +135,8 @@ for (const g of got) {
 }
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups }));
 const ink = new Uint8Array(256 * 4);
-INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
+// (his hall's temple lights whoever fights in it by a fifth more, lair_anew.gd _light_one: his palest tones are laid that much lower, or bone and skin go white)
+INK.forEach((c, i) => { const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, l = (r * 0.3 + g * 0.6 + b * 0.1) / 255; ink[(i + 1) * 4] = Math.round(r * (1 - 0.2 * l)); ink[(i + 1) * 4 + 1] = Math.round(g * (1 - 0.2 * l)); ink[(i + 1) * 4 + 2] = Math.round(b * (1 - 0.23 * l)); ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // --- his lists' names and paces, beside every monster's own
 const listsFile = path.join(dir, 'lists.json'), info = readFileSync(listsFile, 'utf8'), all = JSON.parse(info);

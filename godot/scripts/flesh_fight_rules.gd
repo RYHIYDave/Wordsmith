@@ -30,9 +30,9 @@ const HEART_GOES := 1.7
 const POURS := [0.22, 0.95]
 const BIDS := 0.8
 ## What each does, a share of his own blow (his profile's `hit` on top: boss_fear.gd).
-const DMG := {"arm": 0.95, "burst": 0.85, "rib": 1.0, "slap": 1.1, "ring": 0.6, "clench": 1.0, "hand": 0.5, "swims": 0.85, "beat": 0.75, "bite": 1.15}
+const DMG := {"arm": 0.72, "burst": 0.7, "rib": 0.76, "slap": 0.82, "ring": 0.5, "clench": 0.78, "hand": 0.45, "swims": 0.72, "beat": 0.64, "bite": 0.86}
 ## How much of a blow reaches him, by what he is at.
-const THROUGH := {"arm": 0.55, "lies": 0.8, "onback": 1.6, "reel": 1.5, "act2": 0.42, "falls": 1.45, "act3": 0.7, "stuck": 1.5, "doubled": 1.5, "heart": 1.15}
+const THROUGH := {"arm": 0.2, "lies": 0.36, "onback": 0.85, "reel": 0.75, "act2": 0.15, "falls": 0.55, "act3": 0.28, "stuck": 0.5, "doubled": 0.55, "heart": 0.42}
 
 var phase := 0
 var fx = null
@@ -111,6 +111,11 @@ func reachable(_m) -> bool:
 	return not under
 
 
+## Under the floor nothing of him is shown, nor mirrored in the wet stone.
+func shown(_m) -> Dictionary:
+	return {"hide": true} if under else {}
+
+
 func invulnerable(_m) -> bool:
 	return act != null and act["id"] in ["puts", "gives"]
 
@@ -134,7 +139,7 @@ func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
 			return dmg * THROUGH["lies"]
 		if not over_time and fat > 0.4:
 			fat = maxf(0.36, fat - 0.02)
-		return dmg * lerpf(1.0, THROUGH["arm"], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
+		return dmg * lerpf(0.34, THROUGH["arm"], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
 	if phase == 2:
 		if id == "falls":
 			return dmg * THROUGH["falls"]
@@ -193,6 +198,11 @@ func snd(id: String) -> void:
 		sfx.last_player.pitch_scale = float(q[2]) * randf_range(0.97, 1.03)
 
 
+## A line of his, over the runes he carries, however high he stands.
+func _calls_out(m, text: String, secs: float) -> void:
+	m.say(text, maxf(secs, m.mgr.speak(m.kind, text)), FleshAnew.top(m._sprite) + 30.0)
+
+
 func _note(what: String) -> void:
 	log_.append([snappedf(_clock, 0.01), what])
 
@@ -210,6 +220,21 @@ func strike(_from, hero, id: String, share := -1.0, push := Vector2.ZERO) -> voi
 		if push != Vector2.ZERO:
 			hero.knock(push.normalized(), push.length())
 	hero.kick(3.0)
+
+
+## Before his fight (he waits, or his entrance is to come): his bodies lie there already.
+func held_still(m) -> bool:
+	var h = m.mgr.hero
+	if h == null or not is_instance_valid(h) or m.world.distance_to(h.world) > 26.0:
+		return false
+	m_ = m
+	hero_ = h
+	if fx == null:
+		_lay(m)
+	fx.begin(0.0)
+	_draw_things(m, h)
+	fx.end(0.0)
+	return false
 
 
 # --- his step ----------------------------------------------------------------------------------------------------------------------------------------
@@ -240,7 +265,7 @@ func step(m, dt: float, hero) -> void:
 		_hall(m, dt, hero)
 	_draw_things(m, hero)
 	if not under:
-		fx.lights.append({"at": m.world, "r": 150.0 if phase == 2 else 120.0, "col": Color("ff6a5a"), "k": 1.0})
+		fx.lights.append({"at": m.world, "r": 190.0 if phase == 2 else 160.0, "col": Color("ff6a5a"), "k": 0.9})
 	fx.end(dt)
 	m.modulate.a = 0.0 if under else 1.0
 
@@ -254,7 +279,7 @@ func _lay(m) -> void:
 		if r["kind"] == "boss":
 			hall = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
 	fx.centre = hall
-	great = {"rib": 5.0, "takes": 7.0, "body": 2.0}
+	great = {"rib": 3.0, "takes": 6.0, "body": 2.0}
 	var got: Array = []
 	for tries in 400:
 		if got.size() >= BODIES:
@@ -367,8 +392,8 @@ func _choose(m, hero, to: Vector2, d: float) -> bool:
 	var big := ""
 	if row >= 1:
 		if phase == 1:
-			var b := _nearest_body(m.world, 8.0)
-			if great["takes"] <= 0.0 and not b.is_empty() and (fat < 0.75 or raised_by(m) < 2) and b["at"].distance_to(m.world) > 1.6:
+			var b := _nearest_body(m.world, 8.0, 1.7)
+			if great["takes"] <= 0.0 and not b.is_empty() and (fat < 0.75 or raised_by(m) < 2):
 				big = "takes"
 			elif great["rib"] <= 0.0 and d > 2.4 and ribs.is_empty() and not bare:
 				big = "rib"
@@ -384,7 +409,7 @@ func _choose(m, hero, to: Vector2, d: float) -> bool:
 		match big:
 			"takes":
 				great["takes"] = GREAT
-				var b := _nearest_body(m.world, 8.0)
+				var b := _nearest_body(m.world, 8.0, 1.7)
 				_face(m, b["at"] - m.world)
 				_do(m, "takes", {"b": b})
 			"rib":
@@ -449,10 +474,10 @@ func _elsewhere(m, hero) -> Vector2:
 
 # --- HIS BODIES -------------------------------------------------------------------------------------------------------------------------------------
 
-func _nearest_body(p: Vector2, far: float) -> Dictionary:
+func _nearest_body(p: Vector2, far: float, least := 0.0) -> Dictionary:
 	var out := {}
 	for b in bodies:
-		if b["up"] < 0.0 and b["at"].distance_to(p) < far and (out.is_empty() or b["at"].distance_to(p) < out["at"].distance_to(p)) and m_.mgr.sees(p, b["at"]):
+		if b["up"] < 0.0 and b["at"].distance_to(p) < far and b["at"].distance_to(p) >= least and (out.is_empty() or b["at"].distance_to(p) < out["at"].distance_to(p)) and m_.mgr.sees(p, b["at"]):
 			out = b
 	return out
 
@@ -624,7 +649,8 @@ func _run(m, dt: float, hero) -> void:
 			if A["id"] == "burst" and at.call(0.14) and to.length() < 2.0:
 				strike(m, hero, "burst", -1.0, to.normalized() * 1.2)
 			if t1 >= A["long"]:
-				_done(m, 0.25)
+				# (out of a body, and the hero far off: his rib at once, if he may)
+				_done(m, 0.02 if great["rib"] <= 0.0 else 0.25)
 		"puts":
 			_puts_on(m, A, t0, t1, hero)
 		"slap":
@@ -659,7 +685,7 @@ func _run(m, dt: float, hero) -> void:
 				_call_ring(m, hero)
 				if _clock - _last_call > CALL_GAP:
 					_last_call = _clock
-					m.call_line("The cult thanks you for the flesh.", 2.2)
+					_calls_out(m, "The cult thanks you for the flesh.", 2.2)
 			if t1 >= A["long"]:
 				_done(m, 0.2)
 		"shakes":
@@ -753,14 +779,19 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 	var b: Dictionary = A["b"]
 	var f: Vector2 = (b["at"] - m.world).normalized()
 	_face(m, f)
+	if t1 >= A["long"]:
+		fat = 1.0
+		_done(m, 0.2)
+		return
 	if not bodies.has(b):
+		fat = maxf(fat, clampf((t1 - 0.6) / 1.5, 0.0, 1.0))
 		return
 	var hand: Vector2 = m.world + way(m) * 1.55
 	if t0 < 0.45 and t1 >= 0.45:
 		snd("drink")
 		if _clock - _last_call > CALL_GAP:
 			_last_call = _clock
-			m.call_line("Fall, and rise for me.", 1.8)
+			_calls_out(m, "Fall, and rise for me.", 1.8)
 		var c = Things.make(self, m, "cord", hand.lerp(b["at"], 0.5), 2.0, 0.55)
 		if c != null:
 			c.h2.i = -1
@@ -779,9 +810,6 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 		_note("drank")
 	if t1 > 1.0:
 		fat = maxf(fat, clampf((t1 - 0.6) / 1.5, 0.0, 1.0))
-	if t1 >= A["long"]:
-		fat = 1.0
-		_done(m, 0.2)
 
 
 # --- THE RIB ----------------------------------------------------------------------------------------------------------------------------------------
@@ -848,7 +876,7 @@ func _puts_on(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 				o.dead = true
 		snd("puts")
 		_last_call = _clock
-		m.call_line("Your bones will serve.", 2.2)
+		_calls_out(m, "Your bones will serve.", 2.2)
 	if t1 < PUTS_ON:
 		for k in A["from"].size():
 			var q: Dictionary = A["from"][k]
@@ -986,7 +1014,7 @@ func _crush(m) -> void:
 
 # --- THE SECOND CHANGE: HE GIVES THE HALL HIS HEART -----------------------------------------------------------------------------------------------------
 
-const HEART_UP := 96.0
+const HEART_UP := 74.0
 func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 	if t0 <= 0.0001:
 		if hand_ != null:
@@ -1166,7 +1194,7 @@ func _hall(m, dt: float, hero) -> void:
 	var fr := int(slow * 16.0) if beats.is_empty() else int(clampf(0.12 - beats["t"] * 0.35, 0.0, 0.9) * 16.0) % 16
 	var hs: Sprite2D = fx.put("heart", "heart", fr, Vector2(heart_at.x, heart_at.y), heart_at.z - 40.0 + 40.0, 0.1)
 	hs.self_modulate = Color(2.2, 2.0, 2.0) if heart_in > 0.0 else Color(1, 1, 1)
-	fx.lights.append({"at": Vector2(heart_at.x, heart_at.y), "r": 250.0 * (1.0 - 0.5 * clench), "col": Color("ff4a6a"), "k": 1.5 * (1.0 - 0.8 * clench)})
+	fx.lights.append({"at": Vector2(heart_at.x, heart_at.y), "r": 330.0 * (1.0 - 0.45 * clench), "col": Color("ff4a6a"), "k": 1.5 * (1.0 - 0.8 * clench)})
 	fx.dark_to = 0.62 + 0.2 * clench
 	# --- the ribs, and what the heart hangs by
 	for i in Fx.ROOTS.size():
