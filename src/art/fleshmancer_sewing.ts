@@ -21,7 +21,7 @@ import { FM_BODY, FM_HOOD, FM_LINING, FM_MANTLE, FM_REST, FM_ROBE, PALE, add2, f
 import type { P2 } from './fleshmancer';
 import { FM_ACT_LOOK, fleshmancerActionMob } from './fleshmancer_action';
 import { along1 } from './headsman2_scene';
-import { sideCanvas, sideStage } from './mob_turned';
+import { sideCanvas } from './mob_turned';
 import { paintBits, paintMobOn, partOrder, posedOfMob, sphere } from './new_mobs3';
 import type { Bit, Moment, Put } from './new_mobs3';
 import { stage } from './skin';
@@ -37,10 +37,11 @@ export type SewView = 'side' | 'sideL';
 export const nearOf = (v: SewView): 1 | -1 => (v === 'side' ? -1 : 1);
 
 export const SEW_CANVAS = { w: 340, h: 236, ax: 104, ay: 186 };
-export function sewStage(v: SewView): Stage {
-  const c = SEW_CANVAS;
+export const sewStage = (v: SewView): Stage => sideOn(v, { ...SEW_CANVAS, ax: v === 'side' ? SEW_CANVAS.ax : SEW_CANVAS.w - SEW_CANVAS.ax });
+/** A stage seen square from his side, on any canvas. */
+function sideOn(v: SewView, c: { w: number; h: number; ax: number; ay: number }): Stage {
   const deg = v === 'side' ? 45 : -135;
-  const st = turnedStage(stage('front', v === 'side' ? c.ax : c.w - c.ax, c.ay, c), deg);
+  const st = turnedStage(stage('front', c.ax, c.ay, c), deg);
   // (the way back from the picture to the figure's own space, turned as the rest is: a turned stage keeps the old one)
   const co = Math.cos(deg * D);
   const si = Math.sin(deg * D);
@@ -880,7 +881,7 @@ export function paintHim(move: 'idle' | 'scene', t: number, view: SewView, bare 
 /** The last of the scene: his fight's stand's own first picture, where his fight takes him up (its own canvas and anchor). */
 export function paintStood(view: SewView): SewPainted {
   const mob = fleshmancerActionMob();
-  const p = paintMobOn(mob, 'stand', 0, sideStage(mob, view));
   const can = sideCanvas(mob, view);
+  const p = paintMobOn(mob, 'stand', 0, sideOn(view, can));
   return { px: p.px, lights: p.lights, ax: can.ax, ay: can.ay };
 }
