@@ -117,12 +117,12 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var his := Rect2(him + Vector2(-60, -190), Vector2(120, 206))
 	var room := Vector2(V.x, high)
 	a = _whole(a, his, H, room)
-	b = _whole(b, his, H, room)
+	b = _whole(b, his, H, room, true)
 	# (the three as close as holds them, their bells at the top of their swing)
 	var U3: Rect2 = K.box3
 	var z3: float = clampf(minf((V.x - 24.0) / U3.size.x, (high - 12.0) / U3.size.y), 1.5, 2.25)
 	var three := {"aim": U3.get_center(), "zoom": z3}
-	three = _whole(three, U3, H, room)
+	three = _whole(three, U3, H, room, true)
 	# (the choir, and the hero with it where that costs it nothing of its size; else the hero left out whole)
 	var U: Rect2 = K.box.merge(H)
 	var z: float = clampf(minf((V.x - 24.0) / U.size.x, (high - 16.0) / U.size.y), 0.8, 1.6)
@@ -139,17 +139,20 @@ static func cam(c, V: Vector2) -> Dictionary:
 	return _mix(out, end, (c.t - GONE + 0.1) / 0.55)
 
 ## The hero whole in a shot, or whole out of it: moved the least it can be, `hold` kept in it.
-static func _whole(d: Dictionary, hold: Rect2, H: Rect2, room: Vector2) -> Dictionary:
+static func _whole(d: Dictionary, hold: Rect2, H: Rect2, room: Vector2, out_only := false) -> Dictionary:
 	var half: Vector2 = room / 2.0 / float(d["zoom"])
 	var aim: Vector2 = d["aim"]
 	var view := Rect2(aim - half, half * 2.0)
-	if view.encloses(H) or not view.intersects(H):
+	if (view.encloses(H) and not out_only) or not view.intersects(H):
 		return d
 	var best := aim
 	var least := INF
 	for s in [Vector2(H.position.x - view.end.x, 0), Vector2(H.end.x - view.position.x, 0), Vector2(0, H.position.y - view.end.y), Vector2(0, H.end.y - view.position.y),
 			Vector2(maxf(0.0, H.end.x - view.end.x) + minf(0.0, H.position.x - view.position.x), maxf(0.0, H.end.y - view.end.y) + minf(0.0, H.position.y - view.position.y))]:
-		if Rect2(view.position + s, view.size).encloses(hold) and s.length() < least:
+		var v2 := Rect2(view.position + s, view.size)
+		if out_only and v2.grow(-0.5).intersects(H):
+			continue
+		if v2.encloses(hold) and s.length() < least:
 			least = s.length()
 			best = aim + s
 	return {"aim": best, "zoom": d["zoom"]}
@@ -355,16 +358,15 @@ class Choir extends Node:
 		dim.visible = false
 		look.stands.add_child(dim)
 		rings = Rings.new()
-		rings.z_index = 1
-		look.stands.add_child(rings)
+		look.flat_layer.add_child(rings)
 		z_was = m.z_index
 		print("CANTOR CHOIR: he comes from %s to %s; %d echoes, %d down the one wall, %d down the other" % [G["far"], stop, echoes.size(), echoes.filter(func(e): return e["side"] == "L").size(), echoes.filter(func(e): return e["side"] == "R").size()])
 
 	func own():
 		return load("res://scripts/boss_cines/cantor.gd")
 
-	func ring(at: Vector2, reach: float, a: float, drawn := false) -> void:
-		rings.list.append({"at": at if drawn else at_px(at), "t": 0.0, "reach": reach * 45.0, "a": a})
+	func ring(at: Vector2, reach: float, a: float) -> void:
+		rings.list.append({"at": at_px(at), "t": 0.0, "reach": reach * 45.0, "a": a})
 
 	## Once for each echo (`key`): its own bell, its own steps.
 	func once(key: String) -> bool:
@@ -430,12 +432,10 @@ class Choir extends Node:
 			var on_t: float = t - float(w) - 0.09 * (int(e["rank"]) - 1)
 			if on_t > 0.0:
 				lit += 1.5 * exp(-on_t * 5.0)
-				if w > SAY and once("said%d %.2f" % [echoes.find(e), w]):
-					ring(s.position, 2.2, 0.55, true)
 		if name == "dust":
 			lit *= maxf(0.0, 1.0 - (t - gone_at) / T.DUST)
 		g.position = s.position + Vector2(0, -92)
-		g.modulate = Color(1.0, 0.36, 0.52, minf(0.85, 0.36 * lit * float(e["a"])))
+		g.modulate = Color(1.0, 0.16, 0.36, minf(0.6, 0.34 * lit * float(e["a"])))
 		g.visible = true
 		# (the stone run off it, on the floor at the wall's foot)
 		var f0: Vector2 = Vector2(float(e["face"]) + 0.35, e["at"].y) if side == "L" else Vector2(e["at"].x, float(e["face"]) + 0.35)
@@ -473,7 +473,8 @@ class Choir extends Node:
 		m.mgr.sfx.play("bell_ring", 0.0)
 		ring(m.world, 11.0, 1.0)
 		for e in echoes:
-			ring(e["at"], 7.0, float(e["a"]) * 0.7)
+			if int(e["rank"]) in [1, 4]:
+				ring(e["at"], 7.0, 0.8)
 			if fx != null:
 				var f0: Vector2 = Vector2(float(e["face"]) + 0.2, e["at"].y + 0.7) if e["side"] == "L" else Vector2(e["at"].x + 0.7, float(e["face"]) + 0.2)
 				fx.spray(f0.x, f0.y, 7, PackedColorArray([Color("#dcb08a"), Color("#c48a66"), Color("#a46c54")]), 0.7, 14.0, 130.0)

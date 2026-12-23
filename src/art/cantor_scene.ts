@@ -360,11 +360,13 @@ export function paintPool(k: number, seed = 3): { px: Px; ax: number; ay: number
   const px = new Px(136, 72);
   for (let y = -17; y <= 17; y++) for (let x = -33; x <= 33; x++) {
     const a = Math.atan2(y * 2, x);
-    const edge = (23 + 2.6 * Math.sin(a * 5 + seed) + 1.8 * Math.sin(a * 9 + seed * 2)) * (0.35 + 0.65 * k);
+    const edge = (24 + 1.4 * Math.sin(a * 3 + seed) + 0.8 * Math.sin(a * 7 + seed * 2)) * (0.35 + 0.65 * k);
     const q = Math.hypot(x, y * 2.1) / edge;
     if (q > 1) continue;
     const wave = Math.sin(q * 15 - k * 9);
-    const c = q > 0.94 ? STONE[y > 0 ? 0 : 1] : STONE[wave > 0.55 ? 4 : wave > -0.35 ? 3 : 2];
+    // (near the floor's own tones, open at its edge: a wet stain of stone, not a thing laid down)
+    if (q > 0.8 && hash(x, y, 17) < (q - 0.8) * 4) continue;
+    const c = STONE[wave > 0.75 ? 4 : wave > -0.6 ? 3 : 2];
     for (let j = 0; j < 4; j++) px.set(68 + x * 2 + (j & 1), 36 + y * 2 + (j >> 1), c);
   }
   return { px, ax: 68, ay: 36 };
