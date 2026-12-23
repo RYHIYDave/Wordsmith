@@ -48,6 +48,8 @@ export interface Way {
   jars: [number, number][];
   chests: [number, number][];
   packs: Pack[];
+  /** The pack that waits where the first mirror's first notch throws the sun: so he learns what the light does. */
+  bait: string;
   way: [number, number][];
 }
 const V = Math.SQRT1_2;
@@ -70,6 +72,7 @@ export const WAYS: Way[] = [
       R('c1', 69, 66, 74, 89, 'paint', 1), R('c2', 40, 84, 74, 89, 'paint', -1), R('c3', 40, 84, 45, 107, 'rich', 1),
       R('neck2', 33, 95, 40, 99, 'rich', -1), R('tomb', 20, 91, 33, 103, 'rich', -1), R('c4', 40, 102, 94, 107, 'rich', 1), ...lastHall(94, 92),
     ],
+    bait: 'hall1b',
     pits: [],
     ranks: [
       { pack: 'rank', wall: 'y', at: 32, from: 24, to: 46, n: 15 }, { pack: 'hall1w', wall: 'x', at: 14, from: 49, to: 65, n: 8 }, { pack: 'hall2w', wall: 'y', at: 46, from: 72.9, to: 77, n: 9 },
@@ -88,7 +91,7 @@ export const WAYS: Way[] = [
     chests: [[21, 97], [80, 26], [32, 65], [81, 47], [115, 96], [113, 76]],
     packs: [
       ['a1', 30, 18.5, 'stand', { mummy: 7 }], ['a1b', 41, 18.5, 'under', { scarab: 14 }], ['a2', 48.5, 28, 'stand', { mummy: 8, guard: 2 }], ['a3', 39, 34.5, 'stand', { mummy: 9, bow: 2 }], ['rank', 34, 34.5, 'rank', { mummy: 15 }], ['a4', 20.5, 43, 'under', { scarab: 16 }],
-      ['hall1', 26, 57, 'stand', { mummy: 17 }], ['hall1w', 15, 57, 'wall', { mummy: 8 }], ['hall1b', 30, 61, 'stand', { guard: 6, priest: 2 }, 'blue'], ['hall1c', 21.5, 63, 'stand', { mummy: 12 }],
+      ['hall1', 26, 57, 'stand', { mummy: 17 }], ['hall1w', 15, 57, 'wall', { mummy: 8 }], ['hall1b', 32, 60.6, 'stand', { guard: 6, priest: 2 }, 'blue'], ['hall1c', 21.5, 63, 'stand', { mummy: 12 }],
       ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2w', 75, 48, 'wall', { mummy: 9 }], ['hall2b', 74, 57.4, 'stand', { mummy: 14, priest: 2 }, 'leader'], ['hall2c', 65, 49.5, 'stand', { mummy: 15, bow: 3 }],
       ['neck', 80, 42, 'stand', { mummy: 9 }], ['store', 80.5, 34, 'under', { scarab: 24 }], ['c1', 71.5, 75, 'stand', { mummy: 11 }], ['c2', 64, 86.5, 'stand', { guard: 6, mummy: 6 }], ['c2w', 49, 86.5, 'wall', { mummy: 8 }], ['c2c', 54, 86.5, 'stand', { guard: 6, priest: 1 }], ['c2b', 48, 86.5, 'stand', { mummy: 8, bow: 3 }],
       ['tombb', 36.5, 97, 'under', { scarab: 16 }], ['tomb', 26, 97, 'stand', { cobra: 9 }], ['c3', 42.5, 96, 'under', { scarab: 20 }], ['c4', 53, 104.5, 'stand', { mummy: 12, guard: 3 }], ['c4b', 71, 104.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c4w', 84, 104.5, 'wall', { mummy: 11 }], ['c4c', 88, 105, 'stand', { cobra: 3, mummy: 8 }],
@@ -104,6 +107,7 @@ export const WAYS: Way[] = [
       R('b1', 28, 54, 33, 77, 'paint', 1), R('b2', 28, 72, 62, 77, 'paint', 1), R('hall2', 62, 63, 87, 86, 'paint', 1), R('c1', 79, 86, 84, 123, 'rich', 1),
       R('neck2', 84, 101, 91, 105, 'rich', -1), R('tomb', 91, 97, 104, 109, 'rich', -1), R('c2', 47, 118, 84, 123, 'rich', -1), ...lastHall(24, 110),
     ],
+    bait: 'hall1b',
     pits: [{ x: 69, y: 70, w: 8, h: 8 }],
     ranks: [
       { pack: 'hall1w', wall: 'x', at: 24, from: 37, to: 53, n: 9 }, { pack: 'rank', wall: 'y', at: 72, from: 35, to: 60, n: 16 }, { pack: 'hall2w', wall: 'y', at: 63, from: 63, to: 73.6, n: 12 },
@@ -123,7 +127,7 @@ export const WAYS: Way[] = [
     chests: [[102, 99], [59, 42], [44, 36], [85, 84], [45, 126], [43, 94]],
     packs: [
       ['a1', 30, 18.5, 'stand', { mummy: 8 }], ['a2', 37.5, 27, 'under', { scarab: 16 }],
-      ['hall1', 32, 50.5, 'stand', { mummy: 20 }], ['hall1w', 25, 44, 'wall', { mummy: 9 }], ['hall1b', 39, 48, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 38, 39.5, 'stand', { mummy: 9, bow: 3 }],
+      ['hall1', 32, 50.5, 'stand', { mummy: 20 }], ['hall1w', 25, 44, 'wall', { mummy: 9 }], ['hall1b', 37.6, 50.2, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 38, 39.5, 'stand', { mummy: 9, bow: 3 }],
       ['neck', 49.5, 48, 'stand', { mummy: 8 }], ['store', 59, 50, 'under', { scarab: 24 }], ['b1', 30.8, 62, 'stand', { mummy: 11 }], ['b1b', 30.8, 74.5, 'stand', { guard: 6, bow: 3 }], ['b2', 41, 74.5, 'under', { scarab: 18 }], ['rank', 47, 74.5, 'rank', { mummy: 16 }], ['b2b', 55, 75, 'stand', { mummy: 9 }],
       ['hall2', 66, 74, 'stand', { guard: 7, bow: 3 }], ['hall2w', 68, 65, 'wall', { mummy: 12 }], ['hall2b', 82.5, 76, 'stand', { mummy: 15, priest: 2 }, 'leader'], ['hall2c', 71.5, 82, 'stand', { mummy: 18 }], ['hall2d', 82, 67, 'under', { scarab: 18 }],
       ['c1', 81.5, 94, 'stand', { mummy: 11 }], ['tombb', 87.5, 103, 'stand', { guard: 6 }], ['tomb', 97.5, 103, 'stand', { cobra: 10 }], ['c1b', 81.8, 107, 'under', { scarab: 20 }], ['c1w', 81.5, 112, 'wall', { mummy: 6 }],
@@ -140,6 +144,7 @@ export const WAYS: Way[] = [
       R('b1', 62, 53, 67, 77, 'paint', 1), R('b2', 34, 72, 67, 77, 'paint', -1), R('hall2', 12, 64, 34, 86, 'paint', -1), R('c1', 20, 86, 25, 121, 'rich', 1),
       R('neck', 25, 97, 32, 101, 'rich', -1), R('store', 32, 93, 45, 105, 'rich', -1), R('c2', 20, 116, 74, 121, 'rich', 1), ...lastHall(74, 110),
     ],
+    bait: 'hall1b',
     pits: [],
     ranks: [
       { pack: 'rank', wall: 'y', at: 39, from: 35, to: 58, n: 15 }, { pack: 'hall1w', wall: 'y', at: 33, from: 61, to: 66.4, n: 8 }, { pack: 'b2w', wall: 'y', at: 72, from: 36, to: 48, n: 8 },
@@ -159,7 +164,7 @@ export const WAYS: Way[] = [
     chests: [[75, 20], [38, 94], [81, 35], [32, 84], [76, 128], [93, 94]],
     packs: [
       ['a1', 28, 18.5, 'stand', { mummy: 7 }], ['a2', 31.5, 29, 'stand', { mummy: 8, bow: 2 }], ['a2b', 31.5, 39, 'under', { scarab: 14 }], ['a3', 44, 41.5, 'stand', { mummy: 10, guard: 2 }], ['rank', 46, 41.5, 'rank', { mummy: 15 }],
-      ['hall1', 66, 46.5, 'stand', { mummy: 21 }], ['hall1w', 64, 35, 'wall', { mummy: 8 }], ['hall1b', 77, 43.5, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 74.5, 49.5, 'stand', { mummy: 9, bow: 3 }], ['tombb', 80, 29, 'under', { scarab: 14 }], ['tomb', 81, 18.5, 'stand', { cobra: 10 }],
+      ['hall1', 66, 46.5, 'stand', { mummy: 21 }], ['hall1w', 64, 35, 'wall', { mummy: 8 }], ['hall1b', 68.2, 51.7, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 77, 44.5, 'stand', { mummy: 9, bow: 3 }], ['tombb', 80, 29, 'under', { scarab: 14 }], ['tomb', 81, 18.5, 'stand', { cobra: 10 }],
       ['b1', 64.8, 62, 'stand', { mummy: 12 }], ['b2', 61, 74.5, 'stand', { guard: 6, bow: 2 }], ['b2b', 45, 74.6, 'stand', { mummy: 14, priest: 1 }], ['b2w', 42, 74, 'wall', { mummy: 8 }],
       ['hall2', 23.6, 75.2, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall2w', 13, 75, 'wall', { mummy: 12 }], ['hall2b', 25.5, 68, 'stand', { guard: 8, bow: 4 }], ['hall2c', 23.5, 82, 'under', { scarab: 20 }],
       ['c1', 22.8, 93, 'stand', { mummy: 10 }], ['neck', 28.5, 99, 'stand', { mummy: 7 }], ['store', 38.5, 100.5, 'under', { scarab: 24 }], ['c1b', 22.8, 108, 'stand', { guard: 8 }],

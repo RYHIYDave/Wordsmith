@@ -7,6 +7,9 @@
 ##   mirrors half a minute of the mirrors catching, one after the other, to the door (with --write-movie)
 ##           `--curious=1`: he strikes a lit mirror he comes by until it has caught
 ##   film    (the first laying) about a minute: the heads, the rank, a mirror struck, a trap used on a pack, the gold door (with --write-movie)
+##   tempt   ten seconds of the first mirror, restless till it is struck (with --write-movie)
+##   pit     (the second laying) some thrown into the pit (with --write-movie)
+##   statues the rows' places, five statues stood in each for the picture: `--seated=<folder>` with y.png, x.png and at.json
 ##   cost    the worst screens' draw calls and pictures held
 extends RefCounted
 
@@ -45,6 +48,9 @@ func run(main, hero, d: String) -> void:
 		"film": await _film()
 		"mirrors": await _mirrors_film()
 		"cost": await _cost()
+		"tempt": await _tempt_film()
+		"statues": await _statues()
+		"pit": await _pit_film()
 		_: await _stills()
 	print("PYRAMID DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
@@ -267,6 +273,7 @@ func _rules() -> void:
 		one.damage(999999.0)
 		await M._wait(0.8)
 		_is(int(G0["i"]) != i0, "a body that falls by it turns it")
+	await _rules_tempt(turning[0])
 	# (the first set back to where it began, whatever the blow and the body made of it)
 	for k in turning:
 		var G: Dictionary = P._mirrors[k]
@@ -329,6 +336,7 @@ func _rules() -> void:
 		h.unhurt = true
 	await _at(Vector2(P.land["archers"]["at"] + 2.6, P.land["archers"]["along"][1] + 0.8), 2.6)
 	_is(int(P.told.get("painted arrows", 0)) >= 4, "the painted archers loosed %d" % int(P.told.get("painted arrows", 0)))
+	await _rules_pit()
 	# the other way: a fresh floor, its last hall cleared
 	M.go_to("pyramid_floor", "start")
 	await M._wait(1.8)
@@ -350,6 +358,77 @@ func _rules() -> void:
 						h.world = _hall() + Vector2(0, 4)
 						m.damage(999999.0)
 	_is(P._door_open and P.told.has("door by the hall cleared"), "the last hall cleared opens it too")
+
+
+## The first mirror restless; its first notch through the pack that waits; the next glass's answer. (On a floor come to afresh.)
+func _rules_tempt(k: int) -> void:
+	M.go_to("pyramid_floor", "start")
+	await M._wait(1.8)
+	P = M.pyramid
+	var G: Dictionary = P._mirrors[k]
+	var n: int = G["outs"].size()
+	_is(int(G["i"]) != int(G["right"]) and G["lit"], "come again, the first mirror is lit and not right")
+	h.world = M._free_near(G["at"] - Vector2(1.2, 1.2))
+	h.home = h.world
+	var most := 0.0
+	for t in 60:
+		await M.get_tree().process_frame
+		most = maxf(most, absf((G["way"] as Vector2).angle_to(G["outs"][G["i"]])))
+	_is(most > 0.02 and most < 0.08, "it shivers: its beam swings %.1f degrees to and fro" % rad_to_deg(most))
+	var id = P._packs.keys().filter(func(q): return P._packs[q]["bait"])[0]
+	var B: Dictionary = P._packs[id]
+	_is(not B["out"], "he by the mirror, the pack still waits")
+	P.struck(G["at"], 0.5)
+	await M._wait(1.2)
+	_is(P.told.has("the first burned as they waited") and B["out"], "the first notch burns the pack that waits, and it comes")
+	# (nobody left to fall against the mirror and turn it)
+	for id2 in P._packs:
+		for m in P._packs[id2]["all"].duplicate():
+			if is_instance_valid(m) and not m.dead and not m.held_in:
+				M._monsters.take_off(m)
+	var had := int(P.told.get("glints", 0))
+	for t in n:
+		if (int(G["i"]) + 1) % n == int(G["right"]):
+			break
+		P.struck(G["at"], 0.5)
+		await M._wait(0.75)
+	await M._wait(1.6)
+	_is(int(P.told.get("glints", 0)) == (had if had > 0 else 1) and not G["caught"], "a notch from right, the next glass glints, once (%d)" % int(P.told.get("glints", 0)))
+
+
+## The pit: an ordinary one thrown in dies, its drops beside it; the guardian does not go; nor is one who walks.
+func _rules_pit() -> void:
+	if P.land["pits"].is_empty():
+		return
+	var q: Dictionary = P.land["pits"][0]
+	var edge := Vector2(q["x"] - 0.9, q["y"] + q["h"] / 2.0)
+	await _at(edge - Vector2(2.4, 0), 0.4)
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and m.kind != "qgolem")
+	var a = L[-1]
+	var g = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "qgolem")[0]
+	for m in [a, g]:
+		m.held_in = false
+		m.set_meta("row_hidden", false)
+	var was: Vector2 = g.world
+	g.world = edge + Vector2(-0.2, 1.6)
+	g.throw_from(g.world - Vector2(1, 0), 3.0)
+	a.world = edge
+	a.throw_from(h.world, 2.0)
+	var drops := []
+	for t in 12:
+		await M._wait(0.1)
+	_is(a.dead and int(P.told.get("into the pit", 0)) == 1, "one thrown over the edge is gone")
+	_is(M.map.tile(floori(a.world.x), floori(a.world.y)) == 1, "it died on the floor beside the pit, where its drops lie")
+	_is(not g.dead and M.map.tile(floori(g.world.x), floori(g.world.y)) == 1, "the great guardian is not thrown in")
+	g.world = was
+	g.held_in = true
+	M.loot._gold(a.world, 60)
+	await M._wait(1.4)
+	for d in M.loot._drops:
+		drops.append(d)
+	var inside := drops.filter(func(d): return M.map.tile(floori(d["at"].x), floori(d["at"].y)) == 3)
+	_is(inside.is_empty(), "nothing dropped lies in the pit (%d drops)" % drops.size())
+	_is(P._falling.is_empty(), "the thud has come")
 
 
 func _hall() -> Vector2:
@@ -676,3 +755,83 @@ func _cost() -> void:
 			await M.get_tree().process_frame
 			draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		print("PYRAMID COST at %s: %d draw calls, %d ground blocks (%d MB), all pictures held %d MB" % [at, int(draws / 30.0), P._blocks.size(), P._blocks.size(), int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6)])
+
+
+## Ten seconds: a mirror that tempts. It shivers; struck, it burns those who waited; the next glass answers; struck again, it catches.
+func _tempt_film() -> void:
+	h.unhurt = true
+	DirAccess.make_dir_recursive_absolute(dir + "/film")
+	M.loot.msgs.clear()
+	var G: Dictionary = P._mirrors[0]
+	var at: Vector2 = G["at"]
+	await _at(at + Vector2(-2.6, 3.4), 0.1)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.dead and not P._packs.get(m.pack_id, {}).get("bait", false) and m.world.distance_to(at) < 14.0:
+			M._monsters.take_off(m)
+	await M._wait(4.0)
+	RenderingServer.frame_post_draw.connect(_frame)
+	await M._wait(2.8)
+	await _until(1.4, at + Vector2(-0.8, 0.9), 0.0)
+	_push(Vector2.ZERO)
+	for n in 5:
+		if G["caught"]:
+			break
+		h._turn((at - h.world).normalized())
+		var i0 := int(G["i"])
+		for t in 8:
+			h.auto_attack = true
+			await M._wait(0.1)
+			if int(G["i"]) != i0:
+				break
+		h.auto_attack = false
+		await M._wait(2.4 if n == 0 else 1.0)
+	await M._wait(1.6)
+	RenderingServer.frame_post_draw.disconnect(_frame)
+	print("PYRAMID told %s" % P.told)
+
+
+func _pit_film() -> void:
+	h.unhurt = true
+	DirAccess.make_dir_recursive_absolute(dir + "/film")
+	var q: Dictionary = P.land["pits"][0]
+	var edge := Vector2(q["x"] - 0.9, q["y"] + q["h"] / 2.0)
+	await _at(edge + Vector2(-2.0, 0.0), 0.1)
+	_kill_near(16.0)
+	await M._wait(4.5)
+	_kill_near(16.0)
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and m.kind == "skeleton")
+	RenderingServer.frame_post_draw.connect(_frame)
+	for n in 3:
+		var m = L[n]
+		m.held_in = false
+		m.set_meta("row_hidden", false)
+		m.world = edge + Vector2(0.0, n * 0.9 - 0.9)
+	await M._wait(0.7)
+	for n in 3:
+		if is_instance_valid(L[n]) and not L[n].dead:
+			L[n].world = edge + Vector2(0.0, n * 0.9 - 0.9)
+			L[n].throw_from(L[n].world - Vector2(1, 0), 2.0)
+		await M._wait(0.18)
+	await M._wait(2.4)
+	RenderingServer.frame_post_draw.disconnect(_frame)
+	print("PYRAMID told %s" % P.told)
+
+
+func _statues() -> void:
+	var from: String = M._arg("seated")
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + "/at.json"))
+	# (the floor's name gone first)
+	await M._wait(6.0)
+	for i in P.land["statues"].size():
+		var S: Dictionary = P.land["statues"][i]
+		var w: String = S["wall"]
+		var tex := ImageTexture.create_from_image(Image.load_from_file("%s/%s.png" % [from, w]))
+		var made: Array = []
+		for a in S["seats"]:
+			var p := Vector2(a, S["at"] + 1.0) if w == "y" else Vector2(S["at"] + 1.0, a)
+			made.append(P._stand(tex, [0, 0, tex.get_width(), tex.get_height(), -float(J[w][0]), -float(J[w][1])], Iso.to_screen(p.x, p.y), p.x + p.y))
+		var mid := (float(S["from"]) + float(S["to"])) / 2.0
+		await _at(Vector2(mid, S["at"] + 4.6) if w == "y" else Vector2(S["at"] + 4.6, mid), 0.1)
+		_kill_near(16.0)
+		await M._wait(0.8)
+		await _snap("statues_%d" % i)

@@ -41,7 +41,15 @@ heavy fall reads best. Nobody needs a picture for the traps: they hurt as any bl
    | third | second hall | y 64 | x 19 to 29 |
    | third | tomb | y 13 | x 77 to 87 |
 
+   `statues.png`: the seated figure of `art/desert-pyramid-monsters` stood five times in the first of these, its floor point on the seat,
+   one tile out from the wall: five fill the ten tiles, thrones touching; three or four leave the paint showing between them.
+
    The wall behind is tall and painted, and nobody painted there steps down. `tests/pyramid_floor.test.ts` holds all of this. What sits there
    must also be blocked in `walk` when it is built.
+
+THE PIT (second laying): whoever is thrown over its edge by any throw of the game's (`monster.gd` `throw_from`) is gone; it falls in the picture
+it had, so none needs a new one. Never a boss, nor the guardian (`qgolem` today: `over_edge` in `pyramid_floor.gd`; give his own kind there).
+
+THE FIRST LESSON: the pack named by `bait` waits where the first mirror's first notch throws the sun; it wakes only burning, or at 3.4 tiles.
 
 The painted archers on the walls are not monsters: they shoot from the paint and cannot be killed.
