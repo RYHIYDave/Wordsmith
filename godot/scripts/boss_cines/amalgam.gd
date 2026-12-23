@@ -119,6 +119,10 @@ static func its_own(c, _b) -> void:
 
 static func camera(c, V: Vector2) -> Dictionary:
 	var H = hall(c)
+	if H == null and is_instance_valid(c.m) and c.m.has_meta("amalgam_over") and c.m.mgr.hero != null:
+		# (its scene over and its hall gone, the framing still going out: on the hero, where the scene's own camera left off. Without it the stage
+		# aims at the middle between the two of them, and the picture jumps aside)
+		return {"at": c.m.mgr.hero.position + Vector2(0, -24), "zoom": 1.0}
 	return H.camera(c, V) if H != null else {}
 
 
@@ -749,7 +753,8 @@ class Hall extends Node:
 				var lo: float = B.end[ax] - half[ax]
 				var hi: float = B.position[ax] + half[ax]
 				if lo <= hi:
-					aim[ax] = clampf(aim[ax], lo, hi)
+					# (let go of little by little as the fight takes over: a giant's picture let go of at once would throw the camera aside)
+					aim[ax] = lerpf(clampf(aim[ax], lo, hi), aim[ax], ease_io((c.t - OVER + 0.6) / 0.6) if giant else 0.0)
 		return {"at": aim, "zoom": z}
 
 	func _process(dt: float) -> void:
@@ -807,6 +812,7 @@ class Hall extends Node:
 		m.art = own_art
 		if giant:
 			own_art.enter_done()
+			m.set_meta("amalgam_over", true)
 		m.set_meta("cine_unseen", false)
 		m.remove_meta("maw_in")
 		m.visible = true

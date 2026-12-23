@@ -228,7 +228,8 @@ func shown(m) -> Dictionary:
 			m._sprite.material = null
 		elif m._sprite.material == null or not m._sprite.material.has_meta("clips"):
 			m._sprite.material = m.art.body_paint()
-		return {}
+		# (not there yet: boss_cines/amalgam.gd, before it stands up)
+		return {"hide": true} if m.get_meta("cine_unseen", false) else {}
 	if MAW_LIGHT and _maw == null and m.mgr != null and m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.flat_layer != null:
 		_maw = MawLight.new()
 		_maw.m = m
