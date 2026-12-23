@@ -17,8 +17,6 @@ func run(main, hero, dir: String) -> void:
 	hero.home = hero.world
 	await main._wait(6.0)
 	for k in T.land["places"]:
-		if k == "arena":
-			continue # (the djinn's own, laid only with him: check_djinn.gd)
 		var P: Dictionary = T.land["places"][k]
 		var at := Vector2(P["at"][0], P["at"][1])
 		hero.world = at

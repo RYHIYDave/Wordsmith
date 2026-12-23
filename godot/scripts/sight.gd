@@ -55,7 +55,31 @@ func _process(dt: float) -> void:
 	_show_monsters()
 
 
+## OPEN COUNTRY (the open dunes, desert.gd): nothing stops the eye but distance: a round of `open_to` tiles seen at once, and whoever
+## walks within `far` of him; 0 on every other floor.
+var open_to := 0
+var far := 26.0
+
+
+func _look_round() -> void:
+	for i in _list:
+		visible_now[i] = 0
+	_list.clear()
+	var hx := floori(hero.world.x)
+	var hy := floori(hero.world.y)
+	for ty in range(maxi(0, hy - open_to), mini(map.h - 1, hy + open_to) + 1):
+		var half := int(sqrt(float(open_to * open_to - (ty - hy) * (ty - hy))))
+		for tx in range(maxi(0, hx - half), mini(map.w - 1, hx + half) + 1):
+			var i := ty * map.w + tx
+			visible_now[i] = 1
+			explored[i] = 1
+			_list.append(i)
+
+
 func _look() -> void:
+	if open_to > 0:
+		_look_round()
+		return
 	for i in _list:
 		visible_now[i] = 0
 	_list.clear()
@@ -96,6 +120,8 @@ func _show_monsters() -> void:
 		var tx := floori(m.world.x)
 		var ty := floori(m.world.y)
 		var seen: bool = all or (tx >= 0 and ty >= 0 and tx < map.w and ty < map.h and (visible_now[ty * map.w + tx] == 1 or (m.dead and explored[ty * map.w + tx] == 1)))
+		if open_to > 0:
+			seen = all or hero == null or m.world.distance_squared_to(hero.world) < far * far
 		# (one with rules of its own that say when it is seen: the Swamp Colossus and his tentacles, always: game.ts r1.seenBy)
 		if m.h2 != null and m.h2.has_method("seen_by"):
 			seen = m.h2.seen_by(m)

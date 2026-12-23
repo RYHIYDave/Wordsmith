@@ -11,6 +11,8 @@ const FLOOR := 1
 const WALL := 2
 const PIT := 3
 
+## THE OPEN DUNES' own height field while he is on them (desert.gd), or null: every other floor's heights are its tiles'
+var dunes = null
 ## THE PRACTICE ROOM'S arena (game/level.ts ARENA): its bounds and its middle, where its packs may come (null elsewhere)
 var practice = null
 var depth := 1
@@ -29,6 +31,8 @@ var walk := PackedByteArray()
 var height := PackedInt32Array()
 var stair := PackedByteArray()
 var step := PackedByteArray()
+## (where its boss waits: desert.gd begun)
+var end := Vector2.ZERO
 var start := Vector2.ZERO
 ## (the way he faces as he comes in, where the export says: tools/godot_export.ts)
 var start_face := Vector2.ZERO
@@ -164,6 +168,7 @@ func _init(path: String) -> void:
 	if data.get("open") is Array:
 		water_open = _bytes(data["open"])
 	start = Vector2(data["start"]["x"], data["start"]["y"])
+	end = Vector2(data["boss"]["x"], data["boss"]["y"]) if data.get("boss") is Dictionary else start
 	if data["start"].has("fx"):
 		start_face = Vector2(data["start"]["fx"], data["start"]["fy"])
 	rooms = data["rooms"]
@@ -499,6 +504,8 @@ func level_at(x: float, y: float) -> float:
 
 ## How far up the screen what stands at a place is drawn, in picture pixels (the renderer's camera lift).
 func lift_at(x: float, y: float) -> float:
+	if dunes != null:
+		return dunes.at(x, y)
 	return level_at(x, y) * LEDGE_H
 
 

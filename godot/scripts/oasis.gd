@@ -10,7 +10,6 @@ extends Node2D
 static var OASIS := false
 
 const Iso := preload("res://scripts/iso.gd")
-const Djinn := preload("res://scripts/djinn.gd")
 const DIR := "res://assets/oasis/"
 
 var hero = null
@@ -53,55 +52,7 @@ void fragment() {
 """
 
 
-## THE LIGHT OF THE FIRES (the arena of the djinn alone: djinn.gd): what is painted there is painted by the evening and its lamps; his fire
-## and the market's fall on it here, in flat steps, on what faces them. `fires`: where, how far, how strong; `hue` 1 his, 0 the market's.
-const LIT := """
-shader_type canvas_item;
-uniform vec4 fires[10];
-uniform float hue[10];
-uniform float night = 0.0;
-uniform bool upright = false;
-varying vec2 world;
-varying flat float foot;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	foot = MODEL_MATRIX[3].y;
-}
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	vec2 w = floor(world);
-	float warm = 0.0;
-	float pink = 0.0;
-	float rough = fract(sin(dot(floor(w / 3.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.05;
-	for (int i = 0; i < 10; i++) {
-		if (fires[i].w <= 0.0) { continue; }
-		vec2 o = w - fires[i].xy;
-		float k = 1.0;
-		if (upright) {
-			// (a wall behind the fire faces it; what stands before it shows its dark side)
-			k = foot < fires[i].y + 10.0 ? 1.0 : 0.22;
-			o.y = abs(foot - fires[i].y) * 1.5 + max(0.0, fires[i].y - 60.0 - w.y) * 0.35;
-		} else { o.y *= 1.9; }
-		float d = max(0.0, 1.0 - length(o) / fires[i].z);
-		float g = d * d * fires[i].w * k;
-		if (hue[i] > 0.5) { pink += g; } else { warm += g; }
-	}
-	warm = floor((warm + rough) * 7.0) / 7.0;
-	pink = floor((pink + rough) * 7.0) / 7.0;
-	vec3 lit = mix(vec3(0.7, 0.69, 0.86), vec3(0.34, 0.36, 0.62), night);
-	lit += warm * vec3(1.05, 0.56, 0.2) + pink * vec3(1.15, 0.3, 0.5);
-	// (night falls on what the evening lit; the lanterns, and what they light, keep their own)
-	lit = mix(lit, vec3(1.0), night * smoothstep(0.14, 0.5, c.r - c.b) * 0.9);
-	COLOR = vec4(min(vec3(1.0), c.rgb * lit), c.a);
-}
-"""
-var lit: Array = []
-## where the arena is on the screen, and what lies under all that stands
-var arena := Vector2.ZERO
-var under: Node2D
-
-
-func _init() -> void:
+func _init(_from := "") -> void:
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
 
 
@@ -112,12 +63,10 @@ static func _mat(code: String) -> ShaderMaterial:
 	return m
 
 
-func lay(ground: Node2D) -> void:
+func lay(ground: Node2D, _map = null) -> void:
 	_roofs = _mat(ROOFS)
 	var lights: Array = []
 	for name in land["places"]:
-		if (name == "arena") != Djinn.DJINN:
-			continue
 		var P: Dictionary = land["places"][name]
 		var at := Iso.to_screen(P["at"][0], P["at"][1])
 		var g := Sprite2D.new()
@@ -125,13 +74,7 @@ func lay(ground: Node2D) -> void:
 		g.centered = false
 		g.position = at + Vector2(P["x"], P["y"])
 		ground.add_child(g)
-		if name == "arena":
-			arena = at
-			under = ground
-			lit = [_mat(LIT), _mat(LIT)]
-			lit[1].set_shader_parameter("upright", true)
-			g.material = lit[0]
-		_cut(load(DIR + name + "_1.png"), P["stands"], at, lit[1] if name == "arena" else null)
+		_cut(load(DIR + name + "_1.png"), P["stands"], at, null)
 		_cut(load(DIR + name + "_2.png"), P["roofs"], at, _roofs)
 		for q in P["glows"]:
 			lights.append([at + Iso.to_screen(q[0], q[1]) - Vector2(0, float(q[2]) * 39.2), float(q[3]), float(q[4])])

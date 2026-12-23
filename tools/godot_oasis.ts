@@ -1,8 +1,7 @@
 // THE OASIS TOWN baked for Godot (art/oasis.ts; read by godot/scripts/oasis.gd): godot/assets/oasis/
 //   <place>_ground.png            the ground whole; <place>_1.png, <place>_2.png: what stands, and the cloth roofs, cut into slices by depth
 //   land.json                     where every slice, lamp and foe is; layout.json, monsters.json: the grid and the horde, as every floor's
-//   npx tsx tools/godot_oasis.ts [place ...] [--look <dir>]     (the arena by itself: npx tsx tools/godot_oasis.ts arena)
-//     (--look: also each place put together, a picture to judge by)
+//   npx tsx tools/godot_oasis.ts [place ...] [--look <dir>]     (--look: also each place put together, a picture to judge by)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,9 +11,7 @@ import { look, rnd, vn } from '../src/art/oasis_trace';
 import type { Dot } from '../src/art/oasis_trace';
 import { encodePng } from './png.mjs';
 
-// (the djinn's square is wider than the rest: his camera stands further off)
-const BIG = process.argv.includes('arena');
-export const W = BIG ? 1984 : 1440, H = BIG ? 1200 : 800, X0 = -W / 2, Y0 = BIG ? -640 : -400;
+export const W = 1440, H = 800, X0 = -720, Y0 = -400;
 const OUT = 'godot/assets/oasis';
 const HANDS = 4;
 const args = process.argv.slice(2);
@@ -104,7 +101,7 @@ function cut(L: Lay): { slices: Slice[]; w: number; h: number; px: Uint8Array } 
     for (const i of at) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     return { d: Number(k.split(':')[1]) + 0.5, x: x0 + X0, y: y0 + Y0, w: x1 - x0 + 1, h: y1 - y0 + 1, sx: 0, sy: 0, at };
   }).sort((a, b) => b.h - a.h);
-  const w = 2048, shelves: { y: number; h: number; x: number }[] = [];
+  const w = 1536, shelves: { y: number; h: number; x: number }[] = [];
   let h = 0;
   for (const s of slices) {
     let q = shelves.find((o) => o.x + s.w <= w && s.h <= o.h);
@@ -120,9 +117,8 @@ function cut(L: Lay): { slices: Slice[]; w: number; h: number; px: Uint8Array } 
   return { slices, w, h, px };
 }
 
-if (BIG && args.filter((a) => PLACES[a]).length > 1 && args[0] !== '--hand') throw new Error('the arena is baked by itself');
 const names = args.filter((a, i) => PLACES[a] && args[i - 1] !== '--look');
-const doing = names.length ? names : Object.keys(PLACES).filter((n) => n !== 'arena');
+const doing = names.length ? names : Object.keys(PLACES);
 const t0 = Date.now();
 fs.mkdirSync(OUT, { recursive: true });
 const landFile = `${OUT}/land.json`;
@@ -144,8 +140,8 @@ for (const name of doing) {
   if (opt('--look')) {
     const o = new Uint8Array(W * H * 4);
     for (let i = 0; i < W * H; i++) { const L = B.c[i * 4 + 3] && B.f[i * 3] > A.f[i * 3] - 0.01 && B.f[i * 3 + 1] < A.f[i * 3 + 1] ? B : A; o.set(L.c.subarray(i * 4, i * 4 + 3), i * 4); o[i * 4 + 3] = 255; }
-    const w = BIG ? W : 1266, h = BIG ? H : 585, ox = BIG ? 0 : 87, oy = BIG ? 0 : 108, v = new Uint8Array(w * h * 4);
-    for (let y = 0; y < h; y++) v.set(o.subarray(((y + oy) * W + ox) * 4, ((y + oy) * W + ox + w) * 4), y * w * 4);
+    const w = 1266, h = 585, v = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) v.set(o.subarray(((y + 108) * W + 87) * 4, ((y + 108) * W + 87 + w) * 4), y * w * 4);
     fs.writeFileSync(`${opt('--look')}/${name}.png`, encodePng(w, h, v));
   }
   console.log(`${name}: ${P.W.solids.length} solids, ${P.W.lamps.length} lights, ${sheets.map((s) => `${s.slices.length} slices on ${s.w} x ${s.h}`).join(', ')}; ${Math.round((Date.now() - t0) / 1000)} s`);
@@ -174,23 +170,10 @@ NAMES.forEach((name, n) => {
   for (const [k, x, y] of q.foes) monsters.push({ ...KIND[k], id: monsters.length + 1, x: cx + x, y: cy + y, packId: monsters.length + 1, state: 'chase', words: [], carries: [], half: [] });
 });
 const defs = Object.assign({}, ...['floor1', 'floor8', 'floor10'].map((f) => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).defs));
-// THE DJINN'S SQUARE ON THE SMALL MAP: its own ways, not a flat field: the paving between the houses, the arches and the streets out of it
-const tiles = walk.map(() => 1);
-{
-  const n = NAMES.indexOf('arena'), [cx, cy] = [2, 2];
-  const WAYS = [[-13.6, -11, 12.8, 12.6, 1], [1.4, 12.6, 12.6, 19, 1], [12.8, -6, 19, -0.4, 1], [-1.4, -15.5, 1.6, -11, 0], [-18, -1, -13.6, 1.7, 0]];
-  const STALLS = [[-6.8, -10, -4, -8.6], [4.6, -10.1, 7.4, -8.7], [-12.6, -7.2, -11.2, -4.4], [-12.5, 5, -11.1, 7.8]];
-  const within = (r: number[], X: number, Y: number): boolean => X > r[0] && X < r[2] && Y > r[1] && Y < r[3];
-  for (let y = 0; y < SPAN; y++) for (let x = 0; x < SPAN; x++) {
-    const X = x - SPAN / 2 + 0.5 - cx, Y = y - SPAN / 2 + 0.5 - cy, i = y * w + n * SPAN + x, way = WAYS.find((r) => within(r, X, Y)), stall = STALLS.some((r) => within(r, X, Y));
-    tiles[i] = way && !stall ? 1 : 0;
-    if (!way || stall || !way[4]) walk[i] = 0;
-  }
-}
 const start = { x: SPAN / 2, y: SPAN / 2 }, zero = walk.map(() => 0);
 fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: start, monsters, defs }));
 fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify({
-  depth: 7, seed: 1, w, h, title: { name: 'The Oasis Town', level: '' }, ways: null, body: null, tiles, variant: zero, cut: null, height: null, walk, low: zero,
+  depth: 7, seed: 1, w, h, title: { name: 'The Oasis Town', level: '' }, ways: null, body: null, tiles: walk.map(() => 1), variant: zero, cut: null, height: null, walk, low: zero,
   stair: null, step: null, open: walk, start: { ...start, fx: 0.7071, fy: 0.7071 }, boss: start,
   rooms: [{ id: 0, x: 2, y: 2, w: w - 4, h: h - 4, kind: 'start', path: 0 }], props: [], doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: [], arena: null,
 }));

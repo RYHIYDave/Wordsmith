@@ -1614,6 +1614,8 @@ func _break_props(i: int, at: Vector2, rad: float) -> void:
 	# (THE HIGH CITY, FLOOR 18: a blow near a tall mirror cracks it, or bursts one cracked: act3/gallery.gd)
 	if monsters != null and is_instance_valid(monsters) and monsters.main != null and monsters.main.gallery != null and monsters.main.gallery.on():
 		monsters.main.gallery.strike(at, rad)
+	# (THE PYRAMID: a blow at a mirror turns it: pyramid_floor.gd struck)
+	_turn_mirrors(at, rad)
 	# (what a kind of its own has lying on the floor there takes his blow too: the Princess's snare, game.ts floorBlow)
 	if monsters != null and is_instance_valid(monsters) and monsters.perils != null:
 		monsters.perils.floor_blow(at, rad)
@@ -1634,7 +1636,13 @@ func bells_at_wall(at: Vector2, rad: float) -> void:
 	# by a blow at least PILLAR_WALL wide (0.6 + their own 0.8 reaches 1.4). No switch: a bug mended; nothing looks new)
 	if pillars != null and is_instance_valid(pillars):
 		pillars.struck(at, maxf(rad, PILLAR_WALL))
+	_turn_mirrors(at, maxf(rad, PILLAR_WALL))
 const PILLAR_WALL := 0.6
+
+
+func _turn_mirrors(at: Vector2, rad: float) -> void:
+	if monsters != null and is_instance_valid(monsters) and monsters.main != null and monsters.main.pyramid != null and monsters.main.pyramid.has_method("struck"):
+		monsters.main.pyramid.struck(at, rad)
 
 
 ## WHAT MOVE `i` LEAVES where it struck (game.ts wake, leavePatches): the ground of an element behind it, no smaller than a
@@ -2368,7 +2376,7 @@ func _bite(at: Vector2, way: Vector2, frac: float, echo: bool, leaves: bool) -> 
 ## Where the pointer means him to go, in tiles: the mouse's point on the floor; or, if the mouse is on him or there is no
 ## mouse, as far as `reach` the way he goes (or faces).
 func _pointer(way: Vector2, reach: float) -> Vector2:
-	var at := Iso.to_world(get_global_mouse_position())
+	var at := Iso.from_land(get_global_mouse_position())
 	if Input.get_connected_joypads().size() > 0 and Input.get_joy_axis(0, JOY_AXIS_LEFT_X) != 0.0:
 		at = world
 	if at.distance_to(world) < 0.9:
@@ -2481,7 +2489,7 @@ func _aim_at_foe() -> void:
 			_turn(tt.normalized())
 		return
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		var to := Iso.to_world(get_global_mouse_position()) - world
+		var to := Iso.from_land(get_global_mouse_position()) - world
 		if to.length() > 0.01:
 			_turn(to.normalized())
 	elif monsters != null:

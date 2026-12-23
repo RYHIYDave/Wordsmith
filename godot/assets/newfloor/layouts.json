@@ -683,5 +683,56 @@
     }
    }
   ]
+ },
+ "dunes": {
+  "floor": 0,
+  "layings": [
+   {
+    "name": "dunes",
+    "seed": 1
+   },
+   {
+    "name": "dunes_n1",
+    "seed": 2
+   },
+   {
+    "name": "dunes_n2",
+    "seed": 3
+   }
+  ]
+ },
+ "pyramid_floor": {
+  "floor": 0,
+  "layings": [
+   {
+    "name": "pyramid_floor",
+    "seed": 1
+   },
+   {
+    "name": "pyramid_floor_n1",
+    "seed": 2
+   },
+   {
+    "name": "pyramid_floor_n2",
+    "seed": 3
+   }
+  ]
+ },
+ "oasis_town": {
+  "floor": 0,
+  "layings": [
+   {
+    "name": "oasis_town",
+    "seed": 1
+   },
+   {
+    "name": "oasis_town_n1",
+    "seed": 2
+   },
+   {
+    "name": "oasis_town_n2",
+    "seed": 3
+   }
+  ]
  }
 }

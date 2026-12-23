@@ -175,6 +175,7 @@ static func stand(main, D: Dictionary) -> Dictionary:
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		s.scale = Vector2(0.5, 0.5)
 		s.position = Iso.to_screen(at.x, at.y)
+		s.set_meta("up", Iso.up(at.x, at.y))
 		main._monsters.stands.add_child(s)
 		out[name] = [s, frames]
 		_frame(out[name], 0)
@@ -195,7 +196,7 @@ static func _frame(piece: Array, k: int) -> void:
 		return
 	var f: Dictionary = piece[1][clampi(k, 0, piece[1].size() - 1)]
 	s.texture = f["tex"]
-	s.offset = -Vector2(f["ox"], f["oy"])
+	s.offset = -Vector2(f["ox"], f["oy"] + float(s.get_meta("up", 0.0)) / s.scale.y)
 
 
 ## How high the Muffled Bell's picture stands over its foot, game pixels (its label hangs over it).

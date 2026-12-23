@@ -160,6 +160,9 @@ static func hero_run(main, cls: String, kind: String) -> Dictionary:
 var main
 var hero
 var t := 0.0
+## (where it stands and its word: the desert's door has its own, desert_door.gd)
+var at := AT
+var word := "BOSSES"
 
 
 ## (its light over the place's dark, added, as the game's glows are: look.gd)
@@ -167,7 +170,7 @@ var _light: Node2D
 
 
 func _ready() -> void:
-	position = Iso.to_screen(AT.x, AT.y)
+	position = Iso.to_screen(at.x, at.y)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_light = Node2D.new()
 	_light.z_index = 51
@@ -190,9 +193,13 @@ static func spot() -> Vector2:
 	return AT + Vector2(0.9, 0.9)
 
 
+func stand() -> Vector2:
+	return at + spot() - AT
+
+
 ## Is he at it?
 func here() -> bool:
-	return hero != null and hero.alive and hero.world.distance_to(spot()) < USE
+	return hero != null and hero.alive and hero.world.distance_to(stand()) < USE
 
 
 ## What the use button does here (main.gd prompt).
@@ -285,7 +292,7 @@ func _draw() -> void:
 	_r(-4, -dh - 12, 8, 1, STONE[5])
 	_r(-1, -dh - 9, 2, 5, Color(CYAN, 0.6 + 0.4 * breath))
 	# (BOSSES over it)
-	var label := "BOSSES"
+	var label := word
 	var lw := PF.width(label, "small")
 	_r(-floorf(lw / 2.0) - 3, -dh - 22, lw + 6, 9, Color(STONE[0], 0.85))
 	PF.draw(self, label, 0, -dh - 20, CYAN, {"font": "small", "align": "center"})
@@ -305,7 +312,7 @@ func _draw_light() -> void:
 		var g := float(k + 1)
 		L.draw_rect(Rect2(-11.0 - g * 2.0, -dh - 2.0 - g * 2.0, 22.0 + g * 4.0, dh + g * 2.0), Color(CYAN_LO, 0.035 + 0.02 * breath))
 	L.draw_rect(Rect2(-11, -dh - 2, 22, dh), Color(CYAN_LO, 0.16 + 0.08 * breath))
-	PF.draw(L, "BOSSES", 0, -dh - 20, Color(CYAN, 0.55), {"font": "small", "align": "center"})
+	PF.draw(L, word, 0, -dh - 20, Color(CYAN, 0.55), {"font": "small", "align": "center"})
 	L.draw_rect(Rect2(-1, -dh - 9, 2, 5), Color(CYAN, 0.4 + 0.3 * breath))
 	L.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

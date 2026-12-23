@@ -28,6 +28,7 @@ const Inkling2 := preload("res://scripts/act2/inkling2.gd")
 const Devil2 := preload("res://scripts/act1/devil2.gd")
 const Spawn2 := preload("res://scripts/act1/spawn2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
+const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -88,6 +89,8 @@ var _info := {}
 var _figures_dir := ""
 var _flow := PackedInt32Array()
 var _flow_in := 0.0
+## (A PACK COMES ABREAST on this floor: lanes.gd PLACES; main.gd sets it as the place is laid)
+var lanes := false
 var _arrows: Array = []  # {pos, dir, speed, left, dmg, node}
 var _figures := {}
 ## THE BOSS FOUGHT AGAIN (main.gd BOSS_RETRY): each boss of the floor as it was laid, {m, def, figure, drawn}, so that he can be made
@@ -303,7 +306,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			foremen.append(m0)
 			continue
 		# (FLOOR 6 LONGER: the foreman's and the terrace boss's hooks, act1/quarry_carvers.gd FOREMAN, TERRACE_BOSS)
-		var m: Dictionary = QuarryCarvers.dress(m0, path, data["defs"])
+		# (THE DESERT, its open dunes and its slot canyon: their own monsters in their stand-ins' places, behind its switch: dunefolk/folk.gd)
+		var m: Dictionary = Dunefolk.dress(QuarryCarvers.dress(m0, path, data["defs"]), path, data["defs"])
 		var figure: String = m["figure"]
 		# (FLOOR 2 LONGER, THE CELL ROW: its two figures' lists are the row's own: assets/cellrow/lists.json)
 		if not info.has(figure) and Monster.CELL_ROW_FIGURES.has(figure):
@@ -332,6 +336,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
+		if not _figures.has(figure) and Dunefolk.is_one(figure):
+			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
@@ -1468,7 +1474,7 @@ func _fly(dt: float) -> void:
 				_lay_spear(a)
 			a["node"].queue_free()
 		else:
-			a["node"].position = Iso.to_screen(p.x, p.y)
+			a["node"].position = Iso.on_land(p.x, p.y)
 			if a.has("way"):
 				# (a spear's height: from the hand's down to the floor where it comes down, a little arc over the way:
 				# render/mob_world.ts spearHeight, z0 21, its arc 7)
