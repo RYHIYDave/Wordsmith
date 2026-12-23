@@ -1,1 +1,1 @@
-{"warden_anew":{"sides":8,"lists":[{"name":"idle","fps":6},{"name":"walk","fps":16},{"name":"slam","fps":30},{"name":"gate","fps":30},{"name":"pinned","fps":30}]}}
+{"warden_anew":{"sides":8,"lists":[{"name":"idle","fps":6},{"name":"walk","fps":16},{"name":"slam","fps":30},{"name":"gate","fps":30},{"name":"side","fps":30},{"name":"beats","fps":30},{"name":"fling","fps":30},{"name":"irons","fps":30},{"name":"fled","fps":20},{"name":"haul","fps":14},{"name":"end","fps":15},{"name":"pinned","fps":30}]}}

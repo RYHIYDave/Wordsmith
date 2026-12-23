@@ -28,6 +28,8 @@ if (arg('worker')) {
   let at = 0;
   for (const list of lists) {
     const m = MOVES[list];
+    // (at his end he has a cell of one of the hall's two far walls at his back: seen from those two sides only)
+    if (['fled', 'haul', 'end'].includes(list) && side !== 'front' && side !== 'frontL') continue;
     for (let i = 0; i < m.n; i++) {
       const was = m.hold && m.hold(i) !== i ? metas.find((q) => q.list === list && q.i === m.hold!(i)) : undefined;
       if (was) { metas.push({ ...was, i }); continue; }
@@ -88,7 +90,7 @@ let mem = 0, disk = 0;
 const partOf = new Map<string, number>();
 for (const g of got) {
   const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
-  const heaps = [QUIET.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l)).map((l) => [l])].filter((h) => h.length);
+  const heaps = [QUIET.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l)).map((l) => [l])].filter((h) => h.length).filter((h) => g.m.some((m) => h.includes(m.list)));
   for (const heap of heaps) {
     const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at || a.i - b.i);
     // (a picture held for two is laid once)

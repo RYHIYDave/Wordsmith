@@ -159,14 +159,28 @@ func _hang(lift: float) -> void:
 		b[1].modulate.a = clampf((HIGH - lift) / 90.0, 0.0, 1.0)
 
 
-func crack(at: Vector2, k: int) -> void:
-	var s := _pic("crack%d" % k)
+## WHERE HIS STONE CAME DOWN: a flag broken and beaten in. Four stay at the most: with the fifth the oldest goes.
+const DENTS := 4
+var _dents: Array = []
+
+
+func dent(at: Vector2) -> void:
+	var s := lie(at, "dent%d" % (int(at.x * 7.0 + at.y * 13.0) % 4), true)
+	_dents.append(s)
+	while _dents.size() > DENTS:
+		var old = _dents.pop_front()
+		if is_instance_valid(old):
+			var tw: Tween = old.create_tween()
+			tw.tween_property(old, "modulate:a", 0.0, 0.8)
+			tw.tween_callback(old.queue_free)
+
+
+## Something lying on his floor, there for good: under everyone's feet, or standing among them.
+func lie(at: Vector2, name: String, flat := true) -> Sprite2D:
+	var s := _pic(name)
 	s.position = Iso.to_screen(at.x, at.y)
-	mgr.main.look.flat_layer.add_child(s)
-	var tw := s.create_tween()
-	tw.tween_interval(7.0)
-	tw.tween_property(s, "modulate:a", 0.0, 2.0)
-	tw.tween_callback(s.queue_free)
+	(mgr.main.look.flat_layer if flat else mgr.stands).add_child(s)
+	return s
 
 
 ## STONE DUST, thrown out low along the floor and gone in half a second.
@@ -421,6 +435,7 @@ func _strike() -> void:
 	else:
 		rules._tell("he is out of it")
 	rules.due = rules.clock + rules.EVERY
+	rules.quiet = maxf(rules.quiet, rules.clock + 5.0)
 
 
 func _process(dt: float) -> void:

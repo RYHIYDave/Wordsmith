@@ -8,7 +8,7 @@ import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import { elbows } from './warden_anew_grips';
 import { turn } from './warden_anew';
 import type { Fx, WpPose } from './warden_prison';
-import { B, BODY, CALLS, DOWN, FALL, HIT, HUNG, PINNED, edgeOf, foot, shouldered, sparks, struck } from './warden_prison_poses';
+import { B, BODY, CALLS, DOWN, FALL, HIT, HUNG, PINNED, PLANT, ROUND, armsTo, edgeOf, foot, shouldered, sparks, struck } from './warden_prison_poses';
 import type { Pv } from './warden_prison_poses';
 import { D, E, TAU, TILE, clamp01, hash, mix, smooth } from './warden2_moves';
 
@@ -36,6 +36,7 @@ function blend(a: WpPose, b: WpPose, k: number): WpPose {
     else if (Array.isArray(v) && Array.isArray(w) && typeof v[0] === 'number') o[n] = lerp3(w as unknown as V3, v as unknown as V3, k);
     else o[n] = (w === undefined || k >= 0.5) && v !== undefined ? v : w;
   }
+  for (const n of Object.keys(A)) if (!(n in b) && k >= 0.5) delete o[n];
   const [haft, strike] = turned([a.haft, a.strike], [b.haft, b.strike], k), p = o as unknown as WpPose;
   return { ...p, haft, strike, thumbR: haft, thumbL: p.two > 0.5 ? haft : b.two > 0.5 || a.two > 0.5 ? haft : p.thumbL, doorHeld: k < 0.15 ? a.doorHeld : k > 0.85 ? b.doorHeld : Math.min(a.doorHeld, b.doorHeld) };
 }
@@ -111,7 +112,7 @@ const sheet = (from: number, to: number): NonNullable<Fx['sheet']> => Array.from
 const slamFx = (f: number): Fx | undefined => {
   const fx: Fx = {}, t = (f - SLAM_HIT) / 30;
   if (f > 18 && f <= SLAM_HIT + 1) fx.sheet = sheet(Math.max(17.4, f < SLAM_HIT ? f - 2.6 : f === SLAM_HIT ? 19.6 : 20.8), Math.min(f, SLAM_HIT));
-  if (t >= 0 && t < 0.42) fx.stones = flying(HIT, t + 0.04, 13, 170, 250, 4.6, 3);
+  if (t >= 0 && t < 0.3) fx.stones = flying(HIT, t + 0.04, 9, 170, 210, 5.4, 3);
   if (t >= 0 && t < 0.13) fx.sparks = sparks(E(HIT[0], HIT[1], 6 + 40 * t), E(0, 0, 1), 12, 10 + 90 * t, 2.6, 4);
   return Object.keys(fx).length ? fx : undefined;
 };
@@ -136,12 +137,61 @@ const pinnedAt = keyedW([[0, STAND, IO], [3, KNEES, IN], [6, flat(), IN], [8, fl
 const heaves = (f: number): WpPose => { const u = (f - LIE) / LIES, k = Math.max(0, Math.sin(TAU * u)) ** 1.5; return flat({ hip: E(-26 + k, 0, -39 + 3.2 * k), lean: 80 - 5 * k, headUp: 24 + 9 * k, shL: E(6, 4, 2 + 2 * k), breath: k }); };
 const pinned = (f: number): WpPose => (f >= LIE && f < RISE ? heaves(f) : pinnedAt(f));
 
+// FROM THE SIDE, flat and all the way round before him, from his right to his left: now and then in place of the slam; and always for a crowd.
+export const SIDE_HIT = 21;
+const Pl = plain(PLANT), Pl2: Pv = { ...Pl, twist: -84, hipTwist: -48, az: -146, hip: E(7, -1, -18), lean: 29 }, Ro = plain(ROUND), Ro2: Pv = { ...Ro, twist: 62, hipTwist: 40, az: 84, grip: E(26, 30, 50), roll: 11, lean: 12, headTurn: 6 };
+const round = (f: number): Pv => (f < 24 ? (mix(Pl2, Ro, clamp01((f - 17) / 7) ** 1.25) as Pv) : (mix(Ro, Ro2, OUT(clamp01((f - 24) / 5))) as Pv));
+const sideUp = keyedW([[0, STAND, IO], [5, gather, IO], [13, struck(Pl, 20, true), OUT], [17, struck(Pl2, 20, true), IO]]), sideDown = keyedW([[29, struck(Ro2, 22, true), IO], [38, LIFTED, IO], [48, STAND, IO]]);
+const side = (f: number): WpPose => (f <= 17 ? sideUp(f) : f <= 29 ? struck(round(f), 20 + 2 * clamp01((f - 17) / 5), true) : sideDown(f));
+const sideFx = (f: number): Fx | undefined => (f > 18 && f < 28 ? { sheet: Array.from({ length: 27 }, (_, i) => edgeOf(struck(round(Math.max(17.2, f - 4.4) + ((f - Math.max(17.2, f - 4.4)) * i) / 26), 20, true))) } : undefined);
+
+// THE PRISONERS LET OUT: his own door swung round before him; the great key beaten on it, three times; on the third the cells spring open.
+export const BEAT_HIT = 32;
+const door = { hip: E(0, 0, -12), lean: 20, hipLean: 8, twist: 14, headUp: 4, headTurn: 8, jaw: 1, doorAz: -58, doorOut: E(23, 6, -2) };
+const knock = (hand: V3, key: V3, o: Partial<Pv> = {}): WpPose => ({ ...carried({ ...door, ...o }), doorHeld: 0, handL: hand, handLWay: norm(key), thumbL: norm(key), elbowL: E(-0.5, 0.5, -0.9), bigKey: norm(key) });
+const KUP = knock(E(12, 34, 96), E(0.35, 0.5, 0.85), { twist: 22, shL: E(-1, 11, 7), lean: 15, headUp: 8 }), KON = knock(E(21, 21, 74), E(0.95, 0.45, 0.15), { twist: 6, lean: 25, hip: E(2, 0, -15) });
+const beatAt = keyedW([[0, STAND, IO], [8, KUP, IO], [12, KON, IN], [18, KUP, OUT], [22, KON, IN], [28, KUP, OUT], [BEAT_HIT, KON, IN], [36, KON, IO], [50, STAND, IO]]);
+const beatFx = (f: number): Fx | undefined => { const b = [12, 22, BEAT_HIT].find((k) => f >= k && f < k + 4); return b === undefined ? undefined : { sparks: sparks(E(47, 34, 80), E(-0.4, -0.8, 0.6), b === BEAT_HIT ? 18 : 10, 9 + 7 * (f - b), 1.8, 41 + b) }; };
+
+// WHAT HE FLINGS, his left arm: the shackle on its chain, whirled round beside him twice, and gone (FLING_HIT); or the bars torn out of his own door.
+export const FLING_HIT = 24;
+const throwing = (o: Partial<Pv>, hand: V3, open: number): WpPose => ({ ...carried({ hip: E(6, 1, -15), lean: 20, hipLean: 10, jaw: 0, headUp: 2, footL: E(26, 23, 7), footR: E(-22, -22, 7), doorAz: 84, ...o }), doorHeld: 0, handL: hand, openL: open, thumbL: E(0.1, -1, 0.3), elbowL: E(-0.4, 1, 0.1) });
+const BACK1 = throwing({ twist: 26, hipTwist: 10 }, E(4, 48, 116), 0), BACK2 = throwing({ twist: 40, hipTwist: 20, hip: E(-6, 2, -17), lean: 8, footL: E(30, 23, 15), toeL: 12 }, E(-14, 46, 120), 0);
+const THREW: WpPose = throwing({ hip: E(20, 3, -15), lean: 32, hipLean: 17, twist: -44, hipTwist: -24, headUp: 6, jaw: 1, footL: E(46, 21, 7), footR: foot(-20, -21, 48, 0, -22), toeR: 48, doorAz: 98 }, E(80, 20, 84), 1);
+const HOLDS: WpPose = throwing({ hip: E(4, 1, -14), lean: 22, hipLean: 10, twist: -20, hipTwist: -10, headUp: 4 }, E(50, 34, 74), 0);
+const flingAt = keyedW([[0, STAND, IO], [7, BACK1, IO], [19, BACK2, IO], [FLING_HIT, THREW, IN], [30, THREW, IO], [38, HOLDS, IO], [50, STAND, IO]]);
+const whirl = (f: number, p: WpPose): Fx | undefined => {
+  if (f < 4 || f >= FLING_HIT) return undefined;
+  // (over his head, wider and wider, quicker and quicker; and from behind him out along his throw)
+  const c = wardenJoints(p).arm[1].fist, u = (f - 4) / (FLING_HIT - 4), a = -TAU * (0.35 + 0.9 * u + 1.35 * u * u), r = 16 + 26 * clamp01(u * 1.6), d = norm(E(Math.cos(a), Math.sin(a), 0.06)), at: V3 = add(add(c, E(0, 0, 9)), mul(d, r));
+  return { chains: [[c, at, 0]], ring: [at, d] };
+};
+const torn = (f: number, p: WpPose): WpPose => ({ ...p, barsGone: f < 8 ? 0 : f < 46 ? 1 : 0, heat: 1 });
+const ironsFx = (f: number, p: WpPose): Fx | undefined => { if (f < 9 || f >= FLING_HIT) return undefined; const c = wardenJoints(p).arm[1].fist; return { irons: Array.from({ length: 5 }, (_, i) => [add(c, E(0, 0, 2)), norm(E(0.5, (i - 2) * 0.24, 0.8))] as const) }; };
+
+// HIS END: hauled off backward over the floor, his heels ploughing it; then arms out of the cell behind him, more and more; in.
+export const HAULS_N = 8, END_N = 34;
+const limp = (o: Partial<Pv>, hr: V3, hl: V3): WpPose => ({ ...carried({ heat: 0, jaw: 1, doorAz: 60, ...o }), noHammer: 1, doorHeld: 0, handR: hr, openR: 1, thumbR: E(0, 1, 0.4), handL: hl, openL: 1, thumbL: E(0, -1, 0.4) });
+const haul = (f: number): WpPose => { const s = Math.sin((f / HAULS_N) * TAU), c = Math.cos((f / HAULS_N) * TAU * 2); return limp({ hip: E(-16, 2 * s, -17 + 1.4 * c), lean: -26 + 3 * c, hipLean: -14, twist: 8 * s, roll: 4 * s, headUp: 20 - 4 * c, headTurn: -10 * s, footL: E(36, 22, 11 + 2 * s), toeL: -24, footR: E(30, -22, 11 - 2 * s), toeR: -24 }, E(38 + 5 * s, -48, 104 + 7 * c), E(44 - 5 * s, 44, 100 - 7 * c)); };
+const TAKEN = limp({ hip: E(-10, 0, -8), lean: -20, hipLean: -10, twist: 10, headUp: 14, headTurn: -14, footL: E(26, 24, 9), footR: E(6, -25, 14) }, E(42, -44, 92), E(48, 40, 94));
+const TAKEN2 = limp({ hip: E(-14, 0, -12), lean: -8, hipLean: -6, twist: -12, headUp: 20, headTurn: 16, footL: E(24, 24, 9), footR: E(10, -23, 9) }, E(48, -34, 80), E(40, 46, 84));
+const DEEP = limp({ hip: E(-34, 0, -20), lean: 30, hipLean: 26, twist: -8, headUp: 4, footL: E(6, 18, 9), footR: E(-2, -18, 9), doorAz: 78, lampGone: 1 }, E(40, -26, 52), E(44, 26, 56));
+const endAt = keyedW([[0, haul(0), IO], [5, TAKEN, OUT], [14, TAKEN2, IO], [21, TAKEN, IO], [END_N - 1, DEEP, IN]]);
+const fled = keyedW([[0, STAND, IO], [5, TAKEN, OUT], [9, haul(0), IO]]);
+
 const twos = (from: number, step = 2) => (f: number): number => (f <= from ? f : from + Math.floor((f - from) / step) * step);
 export const WP_MOVES: Record<string, WpMove> = {
   idle: { n: IDLE_N, fps: 6, at: whole(IDLE_N, 6, idle, { loop: true }) },
   walk: { n: WALK_N, fps: WALK_N, at: whole(WALK_N, WALK_N, walk, { loop: true, ground: STRIDE * 0.45 }) },
   slam: { n: 47, fps: 30, hit: SLAM_HIT, hold: twos(24), at: whole(47, 30, slam, { fx: slamFx }) },
   gate: { n: 67, fps: 30, hit: GATE_HIT, hold: (f) => (f < 24 ? f : f < 34 || f > 50 ? 24 + ((f - 24) >> 1) * 2 : 34 + Math.floor((f - 34) / 4) * 4), at: whole(67, 30, gate, { fx: gateFx }) },
+  side: { n: 49, fps: 30, hit: SIDE_HIT, hold: twos(29), at: whole(49, 30, side, { fx: sideFx }) },
+  beats: { n: 51, fps: 30, hit: BEAT_HIT, hold: twos(0), at: whole(51, 30, beatAt, { fx: beatFx }) },
+  fling: { n: 51, fps: 30, hit: FLING_HIT, hold: (f) => (f < 20 || f > 27 ? f - (f % 2) : f), at: whole(51, 30, flingAt).map((p, f) => ({ ...p, fx: whirl(f, p) })) },
+  irons: { n: 51, fps: 30, hit: FLING_HIT, hold: (f) => (f < 20 || f > 27 ? f - (f % 2) : f), at: whole(51, 30, (f) => torn(f, flingAt(f))).map((p, f) => ({ ...p, fx: ironsFx(f, p) })) },
+  fled: { n: 10, fps: 20, at: whole(10, 20, fled) },
+  haul: { n: HAULS_N, fps: 14, at: whole(HAULS_N, 14, haul, { loop: true, ground: -260 }) },
+  end: { n: END_N, fps: 15, at: whole(END_N, 15, endAt, { fx: (f) => ({ arms: armsTo(f / 15) }) }) },
   pinned: { n: RISE + 30, fps: 30, hold: (f) => (f < RISE ? f : twos(RISE)(f)), at: whole(RISE + 30, 30, pinned) },
 };
 export const WP_LISTS = Object.keys(WP_MOVES);

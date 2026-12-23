@@ -52,11 +52,15 @@ export type WpPose = WnPose & {
   /** The way his lantern hangs on its hook (none: straight down); gone from it. */
   lamp?: V3;
   lampGone?: number;
+  /** His hammer by itself, nothing else of him. */
+  onlyHammer?: number;
   /** His eyes gone out. */
   eyesDark?: number;
 };
 
 const IRON = ramp7('#06061c', '#0d1030', '#181d44', '#28325c', '#425682', '#7888a4', '#d2d0ca');
+/** (the same iron as IRON, a list of its own so that the light finds it) */
+const HELM = ramp7('#07071e', '#0f1234', '#1b204a', '#2c3662', '#465a86', '#7a8aa6', '#d2d0ca');
 const WORN = ramp7('#10102c', '#222a52', '#3e4e78', '#6a7e9e', '#a4aeba', '#dad6d0', '#fffaf0');
 /** Rust, where the wet has stood. */
 const RUST = ramp7('#180a1e', '#2e1226', '#54222a', '#7e3a2a', '#a8582e', '#cc8246', '#ecc088');
@@ -78,6 +82,7 @@ const PINK = ramp7('#2c0838', '#5a0e4c', '#98205e', '#e23c78', '#ff6ca0', '#ffb0
 /** What his lantern throws on whatever is near it, by the tone it had. */
 const WARM = ramp7('#3c1a26', '#6a3024', '#a0542a', '#d88a38', '#f8bc58', '#ffe08c', '#fff6d0');
 const DARK = ramp7('#05031a', '#05031a', '#07051c', '#0a0720', '#0d0924', '#110c2a', '#161030');
+const TORCH = [255, 214, 138] as const, TORCH_LOW = [226, 138, 74] as const;
 const COLD_METAL = [186, 184, 222] as const, COLD_CLOTH = [150, 92, 140] as const;
 const way = { eye: norm([1, -1, 0.8]) as V3 };
 interface Mats { [k: string]: number }
@@ -114,7 +119,7 @@ function parts(b: Solid7, M: Mats): { ashlar: (name: string, c: V3, x: V3, y: V3
 
 /** What a moment throws off: stones (where, how big), sparks (from, the way they fly), cracks in the floor (round where, how far), a furrow (its points), the
  *  sheet the stone itself sweeps (its near and its far edge, oldest first), bars of iron in flight (where, their way). */
-export interface Fx { stones?: readonly (readonly [V3, number])[]; sparks?: readonly (readonly [V3, V3])[]; cracks?: readonly (readonly [V3, number])[]; furrow?: readonly V3[]; sheet?: readonly (readonly [V3, V3, V3])[]; irons?: readonly (readonly [V3, V3])[]; glow?: readonly V3[]; chains?: readonly (readonly [V3, V3, number])[]; links?: readonly V3[]; block?: V3; arms?: readonly (readonly [V3, V3])[] }
+export interface Fx { stones?: readonly (readonly [V3, number])[]; sparks?: readonly (readonly [V3, V3])[]; cracks?: readonly (readonly [V3, number])[]; furrow?: readonly V3[]; sheet?: readonly (readonly [V3, V3, V3])[]; irons?: readonly (readonly [V3, V3])[]; glow?: readonly V3[]; ring?: readonly [V3, V3]; chains?: readonly (readonly [V3, V3, number])[]; links?: readonly V3[]; block?: V3; arms?: readonly (readonly [V3, V3])[] }
 const DUST = ramp7('#2a2444', '#3c365a', '#5a5474', '#807a92', '#aaa4b2', '#d2ccd0', '#fbf6ee');
 const SPARK = ramp7('#5a1a2a', '#8c3020', '#d06018', '#ffa028', '#ffd860', '#fff2b0', '#ffffff');
 /** The effects as a solid of their own. */
@@ -153,6 +158,8 @@ export function fxSolid(fx: Fx): Solid7 {
   const FM: Mats = { stone: st, link: ir, worn: ir, bone: b.stuff({ ramp: ramp7('#24183c', '#4a3656', '#7e6474', '#b49c90', '#dfcfb0', '#f8efd2', '#fffef4'), gain: 1.4, lift: 0.1, least: 1, bold: 1.5 }) }, P = parts(b, FM);
   (fx.chains ?? []).forEach(([p, q, sag], i) => P.chain(`ch${i}`, p, q, sag, 1.05));
   (fx.links ?? []).forEach((p, i) => { const d = norm([hash(i, 1, 3) - 0.5, hash(i, 2, 3) - 0.5, hash(i, 3, 3) - 0.3]); P.chain(`lk${i}`, at3(p, d, -3), at3(p, d, 3), 0, 1.05); });
+  // (the shackle in the air: open jaws, standing out along its chain)
+  if (fx.ring) { const [p, d] = fx.ring, n = norm(d), y = sq([0, 0, 1], n), up = cross(n, y); for (const s of [1, -1]) b.loft(`rg${s}`, ir, along(Array.from({ length: 8 }, (_, j) => { const a = s * (0.3 + (j / 7) * 2.8); return { p: at3(p, n, 11 + Math.cos(a) * 10, y, Math.sin(a) * 10), x: 2.6, y: 2.8 }; }), up, 5), { cap: [true, true] }); }
   if (fx.block) { P.chunk('blk', fx.block, [1, 0.3, 0], 1.35, 3); }
   // (arms of bone out of the dark, each its own way, a hand at the end closing on him)
   (fx.arms ?? []).forEach(([p, q], i) => {
@@ -241,6 +248,30 @@ export function brokenSpike(seed: number, hole = false): Solid7 {
   for (let j = 0; j < 8; j++) { const a = (j / 8) * 6.283 + hash(seed, 4, 41) * 6 + hash(j, seed, 43), q = hash(j, seed, 42), d: V3 = [Math.cos(a), Math.sin(a), 0], s: V3 = [-d[1], d[0], 0]; if (hole && hash(j, seed, 44) < 0.45) continue; b.block(`s${j}`, st, at3([0, 0, 1.4 + 3 * q], d, 12 + 9 * q), add(mul(d, 3 + 4 * q), [0, 0, (hole ? 0.6 : 3) + 2 * q]), mul(s, 4 + 2 * q), [-0.8 * d[0], -0.8 * d[1], 1.6], (q - 0.5) * 0.12); }
   return b;
 }
+/** WHERE HIS STONE CAME DOWN: a flag of the floor broken in four and beaten in, each piece's outer edge up and lit; chips about it. */
+const FLAG = ramp7('#0d0d30', '#1a1e48', '#2e3666', '#4a5a8a', '#7690b4', '#b2cad8', '#eef8f8');
+export function dent(seed: number): Solid7 {
+  const b = new Solid7(), st = b.stuff({ ramp: FLAG, gain: 1.35, lift: 0.02, least: 1, bold: 1.2 }), dark = b.stuff({ ramp: DARK, takes: 0 }), h = (i: number, k: number): number => hash(i, k, seed);
+  b.quad('pit', dark, [-15, -17, 0.15], [17, -15, 0.15], [15, 17, 0.15], [-17, 15, 0.15]);
+  // (its four corners, the cracks between them never through the middle of a side)
+  const cut = [0, 1, 2, 3].map((i) => (h(i, 1) - 0.5) * 16), R = 24, up = [0, 1, 2, 3].map((i) => 5 + 5 * h(i, 2));
+  const side: V3[] = [[cut[0], -R, 0], [R, cut[1], 0], [cut[2], R, 0], [-R, cut[3], 0]], corner: V3[] = [[R, -R, 0], [R, R, 0], [-R, R, 0], [-R, -R, 0]], mid: V3 = [(h(5, 1) - 0.5) * 8, (h(5, 2) - 0.5) * 8, 0];
+  for (let i = 0; i < 4; i++) {
+    const c = corner[i], p = side[i], q = side[(i + 1) % 4], g = lerp3(mid, c, 0.1), lift = (v: V3, z: number): V3 => at3(lerp3(v, lerp3(g, c, 0.6), 0.07), [0, 0, 1], z);
+    const top = [lift(g, 0.6), lift(p, up[i] * 0.62), lift(c, up[i]), lift(q, up[i] * 0.62)], low = top.map((v) => [v[0] * 1.02, v[1] * 1.02, Math.max(0.1, v[2] - 5.5)] as V3);
+    b.loft(`f${i}`, st, [low, top], { cap: [false, true], dk: () => (h(i, 6) - 0.5) * 0.1 });
+  }
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + h(i, 7), r = 28 + 14 * h(i, 8), k = 1.4 + 2.6 * h(i, 9), z = norm([h(i, 10) - 0.5, h(i, 11) - 0.5, 1]), x = sq([1, h(i, 12), 0], z); b.block(`c${i}`, st, [Math.cos(a) * r, Math.sin(a) * r, k * 0.6], mul(x, k * 1.5), mul(cross(z, x), k), mul(z, k * 0.7), 0); }
+  return b;
+}
+/** THE SHACKLE he flings, a ring of iron as wide as a man's thigh, its two jaws and its pin; and the block it is chained to. */
+export function shackle(): Solid7 {
+  const b = new Solid7(), w = b.stuff({ ramp: WORN, gain: 1.45, lift: 0.08, least: 2, bold: 1.5 }), k = b.stuff({ ramp: IRON, gain: 1.5, lift: 0.1, least: 1 });
+  for (const s of [1, -1]) b.loft(`j${s}`, w, along(Array.from({ length: 8 }, (_, j) => { const a = s * (0.14 + (j / 7) * 2.8); return { p: [Math.cos(a) * 12, Math.sin(a) * 12, 7] as V3, x: 4.4, y: 2.6 }; }), [0, 0, 1], 5), { cap: [true, true] });
+  b.block('pin', k, [13, 0, 7], [4, 0, 0], [0, 4.4, 0], [0, 0, 6]);
+  b.block('hinge', k, [-12.5, 0, 7], [2.6, 0, 0], [0, 3.4, 0], [0, 0, 5.4]);
+  return b;
+}
 /** What flies where the wall strikes: slabs of the floor, splinters, sparks. */
 export function smashFx(seed: number): Solid7 {
   const h = (i: number, k: number): number => hash(i, k, seed);
@@ -299,6 +330,8 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
   M.strap = b.stuff({ ramp: STRAP, gain: 1.4, lift: 0.02 });
   M.iron = b.stuff({ ramp: IRON, gain: 1.55, lift: -0.06, paint: worn });
   M.dome = b.stuff({ ramp: IRON, gain: 1.4, lift: -0.07, gloss: 0.95, shine: 1, paint: worn });
+  // (his helm as the rest of him, and by itself: the torches' light lies along it: coldEdge)
+  M.helm = b.stuff({ ramp: HELM, gain: 1.4, lift: 0.0, gloss: 0.95, shine: 1, paint: worn });
   M.worn = b.stuff({ ramp: WORN, gain: 1.5, lift: -0.08, gloss: 0.86, shine: 1, bold: 1.25 });
   // (the gate's bars and the chains: iron, never lost against the dark)
   M.bar = b.stuff({ ramp: WORN, gain: 1.35, lift: -0.2, least: 1, gloss: 0.92, shine: 1, bold: 1.5 });
@@ -323,13 +356,13 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
   M.fire = b.stuff({ ramp: FIRE, takes: 0, glows: true, bold: 1.9, paint: (u, _v, t) => Math.round(u) - t });
 
   /** A plate of iron: its rings from its upper edge down. */
-  const plate = (name: string, rings: readonly (readonly V3[])[], o: Lay & { rough?: number; dome?: boolean } = {}): void => {
+  const plate = (name: string, rings: readonly (readonly V3[])[], o: Lay & { rough?: number; dome?: boolean; helm?: boolean } = {}): void => {
     const k = plates.length, from = b.tris.length, mid = rings[0].length >> 2, R = rings[rings.length >> 1];
     let [Lu, Lv] = [0, 0];
     for (let i = 1; i < rings.length; i++) Lu += len(sub(rings[i][mid], rings[i - 1][mid]));
     for (let j = 0; j < R.length - (o.open ? 1 : 0); j++) Lv += len(sub(R[(j + 1) % R.length], R[j]));
     plates.push({ u: Lu, v: Lv, rough: o.rough ?? 1 });
-    b.loft(name, o.dome ? M.dome : M.iron, rings, o);
+    b.loft(name, o.helm ? M.helm : o.dome ? M.dome : M.iron, rings, o);
     for (let i = from; i < b.tris.length; i++) { const t = b.tris[i] as unknown as { uv: number[] }; t.uv = t.uv.map((q, n) => (n % 2 ? q * Lv : k * 1000 + q * Lu * 0.999)); }
   };
   type Fr = WdJoints['chest'];
@@ -406,8 +439,8 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     b.loft('neck', M.mail, [oval(head, [3, 0, 76], 10.5, 12, 8), oval(head, [7.5, 0, 90], 9.6, 10.6, 8)]);
     const row = (z: number, x0: number, x1: number, w: number, c: number): V3[] => [[x1, -w + c], [x1, w - c], [x1 - c, w], [x0 + c, w], [x0, w - c], [x0, -w + c], [x0 + c, -w], [x1 - c, -w]].map(([f, l]) => H(f, l, z));
     // (its back and its sides: a riveted iron box, a low hipped lid on it)
-    plate('helmbox', [row(110, -2.4, 9, 12.6, 3), row(98, -3, 9, 13, 3), row(85, -1.6, 9, 12.4, 3)], { cap: [false, true], dome: true });
-    plate('helmlid', [row(117.4, 4, 14, 4.6, 1.6), row(113.4, -1.4, 21, 11.4, 3), row(109, -3.4, 23.6, 13.6, 3)], { cap: [true, true], dome: true });
+    plate('helmbox', [row(110, -2.4, 9, 12.6, 3), row(98, -3, 9, 13, 3), row(85, -1.6, 9, 12.4, 3)], { cap: [false, true], helm: true });
+    plate('helmlid', [row(117.4, 4, 14, 4.6, 1.6), row(113.4, -1.4, 21, 11.4, 3), row(109, -3.4, 23.6, 13.6, 3)], { cap: [true, true], helm: true });
     // (the wall's own frame round the window: sill, two jambs, the lintel is the lid)
     // (however the light stands on it, his window's frame is iron and not white)
     M.frame ??= b.stuff({ ramp: WORN, gain: 1.4, lift: -0.12, bold: 1.25, paint: (_u, _v, t) => (t > 4 ? 4 - t : 0) });
@@ -566,6 +599,7 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
   const mw = norm(Q.haft), ms = sq(Q.strike, mw), ma = cross(mw, ms), butt = sub(Q.grip, mul(mw, Q.gripR));
   const W = (u: number, x = 0, y = 0): V3 => at3(butt, mw, u, ms, x, ma, y);
   const rune = W(MAUL);
+  const before = b.tris.length;
   if (!Q.noHammer) {
     const beam = (u: number, r: number): V3[] => [[-1, -0.7], [-0.7, -1], [0.7, -1], [1, -0.7], [1, 0.7], [0.7, 1], [-0.7, 1], [-1, 0.7]].map(([x, y]) => W(u, x * r, y * r));
     b.loft('beam', M.wood, [beam(-7, 3.0), beam(-5.4, 3.9), beam(20, 3.7), beam(MAUL - 8, 4.2)], { cap: [true, true] });
@@ -586,8 +620,8 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     stone('t20', 8, S + 1, -A, A, 2, 17); stone('t21', -S + 4, -8, -A + 6, A, 2, 18, -5);
     // (half a window, right through its two upper courses and torn open above; one bar left in it, bent)
     b.loft('tbar', M.bar, along([W(MAUL - h - 1, 0, 0), W(MAUL + h, 0.4, 0), W(MAUL + H3 + 1, 2.6, 0), W(MAUL + H3 + 6, 6, 0)].map((q) => ({ p: q, x: 1.9, y: 1.9 })), ma, 5), { cap: [true, true] });
-  
   }
+  const hammer = b.tris.slice(before);
 
   // =============================================================================================
   // HIS COAT: heavy, oxblood, torn; from his shoulders over the iron, open before him; nearly black inside
@@ -624,6 +658,7 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     lantern(b, M, at3(hookEnd, hangs, 5), hangs, DX);
     b.glows.push({ a: at3(light, hangs, -4), b: at3(light, hangs, 6), r: 60, k: 1.1 });
   }
+  if (Q.onlyHammer) (b as unknown as { tris: unknown[] }).tris = hammer;
   return { b, J, Q, rune, eyes, keys, door: DC, lamp: light };
 
 }
@@ -631,6 +666,14 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
 /** The cold edge of light along whatever of him stands against the dark, on the light's side. */
 function coldEdge(b: Solid7, dr: Drawn7): void {
   const { w: W, h: H, d } = dr.px, { stuff, z } = dr;
+  // (HIS HEAD FOUND FIRST, from every side: the torches' light along his horns and his brow, both edges, two dots deep above)
+  const lit = b.stuffs.map((s) => s.ramp === HORN || s.ramp === HELM), warm = new Uint8Array(W * H);
+  for (let y = 2; y < H - 1; y++) for (let x = 2; x < W - 2; x++) {
+    const k = y * W + x, s = stuff[k];
+    if (s < 0 || !lit[s]) continue;
+    const off = (j: number): boolean => stuff[j] < 0 || (!lit[stuff[j]] && z[k] - z[j] > 5);
+    warm[k] = off(k - W) ? 2 : off(k - 1) || off(k + 1) ? 1 : off(k - 2 * W) ? 1 : 0;
+  }
   const kind = b.stuffs.map((s) => (s.glows || s.ramp === FACE || s.ramp === GOLD || s.ramp === DARK ? 0 : s.ramp === RED || s.ramp === HORN || s.ramp === OAK ? 1 : 2));
   const on = new Uint8Array(W * H);
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -645,6 +688,7 @@ function coldEdge(b: Solid7, dr: Drawn7): void {
     for (let i = 0; i < own.length; i++) for (const q of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const j = own[i] + q; if (on[j] && !seen[j]) { seen[j] = 1; own.push(j); } }
     if (own.length >= 5) for (const k of own) d.set(on[k] === 2 ? COLD_METAL : COLD_CLOTH, k * 4);
   }
+  for (let k = 0; k < warm.length; k++) if (warm[k]) d.set(warm[k] === 2 ? TORCH : TORCH_LOW, k * 4);
 }
 
 

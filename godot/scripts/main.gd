@@ -6403,6 +6403,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE WARDEN'S GATE, checked in every laying and played: check_warden_gate.gd)
+	if _arg("only") == "wardenfight":
+		await load("res://scripts/check_warden_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "wardengate":
 		await load("res://scripts/check_warden_gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
