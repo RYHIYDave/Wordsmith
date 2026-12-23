@@ -16,7 +16,7 @@ const LOOK := {
 }
 
 
-func run(main, hero, d: String, _w: String) -> void:
+func run(main, hero, d: String, _w := "") -> void:
 	M = main
 	h = hero
 	dir = d

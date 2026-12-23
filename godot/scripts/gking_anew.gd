@@ -3,6 +3,8 @@
 ## act3/gk_anew_marks.gd. His rules, their times, reaches and numbers are act3/gking.gd's, switch on or off.
 extends RefCounted
 
+const All := preload("res://scripts/anew.gd")
+
 static var GKING_ANEW := false
 
 const LISTS := "res://assets/monsters/gking_anew_lists.json"
@@ -16,7 +18,6 @@ const HIGH := {"decree": 6.0, "weight": 12.0, "climbOff": 6.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1600
 static var _lists = null
-static var _shader: Shader = null
 static var _ink: Texture2D = null
 
 
@@ -42,46 +43,9 @@ static func top(sprite: CanvasItem, name: String) -> float:
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
 ## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
 static func ink() -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = """
-shader_type canvas_item;
-uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform int n = 0;
-uniform vec2 pts[48];
-varying vec2 world;
-varying vec4 tint;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	tint = COLOR;
-}
-bool inside(vec2 p, int b) {
-	for (int k = 0; k < 6; k++) {
-		vec2 a = pts[b * 6 + k];
-		vec2 e = pts[b * 6 + (k + 1) % 6] - a;
-		vec2 q = p - a;
-		if (e.x * q.y - e.y * q.x < 0.0) {
-			return false;
-		}
-	}
-	return true;
-}
-void fragment() {
-	for (int b = 0; b < n; b++) {
-		if (inside(world, b)) {
-			discard;
-		}
-	}
-	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
-}
-"""
 	if _ink == null:
 		_ink = load(INK)
-	var m := ShaderMaterial.new()
-	m.shader = _shader
-	m.set_shader_parameter("ink", _ink)
-	m.set_meta("clips", true)
-	return m
+	return All.ink(_ink)
 
 
 const Light := preload("res://scripts/act3/gk_anew_light.gd")
@@ -99,33 +63,6 @@ static func keep_light(sprite: Sprite2D, m, body := true) -> void:
 	l.of = m
 	l.body = body
 	l.asked = Engine.get_process_frames()
-
-
-static var _flat: ShaderMaterial = null
-
-
-## One flat colour over his picture (fx_figures.gd: burning, chilled, poisoned): only where there is something of him.
-static func flat() -> ShaderMaterial:
-	if _flat == null:
-		var sh := Shader.new()
-		sh.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { COLOR = vec4(tint.rgb, tint.a * step(0.002, texture(TEXTURE, UV).r)); }"
-		_flat = ShaderMaterial.new()
-		_flat.shader = sh
-	return _flat
-
-
-## A picture of his in its own colours (fx_words7.gd: a body cut in two).
-static func coloured(img: Image, from: ShaderMaterial) -> Image:
-	var inks: Image = (from.get_shader_parameter("ink") as Texture2D).get_image()
-	if inks.is_compressed():
-		inks.decompress()
-	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
-	for y in img.get_height():
-		for x in img.get_width():
-			var i := roundi(img.get_pixel(x, y).r * 255.0)
-			if i > 0:
-				out.set_pixel(x, y, inks.get_pixel(i, 0))
-	return out
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure.
@@ -185,3 +122,11 @@ static func steps(m, list: String, i: int) -> void:
 			var k := (2.4 if list == "attack" else 1.3) * clampf(1.0 - (d - 3.0) / 9.0, 0.0, 1.0)
 			if k > 0.2:
 				m.mgr.hero.kick(k)
+
+
+## Each picture of a boss of this kind (monster.gd _show, by anew.gd): list `list`, its frame `i`.
+static func shows(m, list: String, i: int) -> void:
+	if GKING_ANEW:
+		dress(m._sprite, m.art, list)
+		keep_light(m._sprite, m)
+		steps(m, list, i)

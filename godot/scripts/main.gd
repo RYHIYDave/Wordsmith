@@ -1533,39 +1533,24 @@ func _ready() -> void:
 	# (his entrance, off, and only with him drawn anew: `--wardenintro=1`: boss_cines/warden.gd)
 	if _arg("wardenintro") != "":
 		load("res://scripts/boss_cines/warden.gd").WARDEN_INTRO = _arg("wardenintro") == "1"
+	# (THE BOSSES OF FLOORS 8 TO 19 PAINTED AGAIN, their entrances, the side bosses' arrivals, the city's small ones, all off: `--bossesanew=1` turns
+	# them on, and each its own flag: anew.gd ROWS, WITH)
+	preload("res://scripts/anew.gd").flags(_arg)
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
-	# (THE CRIER'S ENTRANCE, off till his yes: `--crierintro=1`: boss_cines/crier.gd)
-	if _arg("crierintro") != "":
-		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"
 	# (THE CARRION QUEEN'S ENTRANCE, off: `--queenintro=1`: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
-	# (THE RAT KING'S ENTRANCE, off till his yes: `--ratkingintro=1`: boss_cines/ratking.gd)
-	if _arg("ratkingintro") != "":
-		load("res://scripts/boss_cines/ratking.gd").RATKING_INTRO = _arg("ratkingintro") == "1"
 	# (THE DROWNED EYE'S ENTRANCE, off till his yes: `--eyeintro=1`: boss_cines/eye.gd)
 	if _arg("eyeintro") != "":
 		load("res://scripts/boss_cines/eye.gd").EYE_INTRO = _arg("eyeintro") == "1"
 	# (its pictures read ahead; `--eyeahead=0` for a run without, to time it)
 	if _arg("eyeahead") != "":
 		load("res://scripts/boss_cines/eye.gd").READ_AHEAD = _arg("eyeahead") == "1"
-	# (THE PRINCE'S ENTRANCE, off till his yes: `--princeintro=1`: boss_cines/prince.gd)
-	if _arg("princeintro") != "":
-		load("res://scripts/boss_cines/prince.gd").PRINCE_INTRO = _arg("princeintro") == "1"
 	# (THE CENSOR'S ENTRANCE, off till his yes: `--censorintro=1`: boss_cines/censor.gd)
 	if _arg("censorintro") != "":
 		load("res://scripts/boss_cines/censor.gd").CENSOR_INTRO = _arg("censorintro") == "1"
-	# (THE PHYSICIAN'S ENTRANCE, off till his yes: `--physicianintro=1`: boss_cines/physician.gd)
-	if _arg("physicianintro") != "":
-		load("res://scripts/boss_cines/physician.gd").PHYSICIAN_INTRO = _arg("physicianintro") == "1"
-	# (THE CANTOR'S, off till his yes: `--cantorintro=1`: boss_cines/cantor.gd)
-	if _arg("cantorintro") != "":
-		load("res://scripts/boss_cines/cantor.gd").CANTOR_INTRO = _arg("cantorintro") == "1"
-	# (THE QUEEN OF THE HIGH CITY'S ENTRANCE, off till his yes: `--gqueenintro=1`: boss_cines/gqueen.gd)
-	if _arg("gqueenintro") != "":
-		load("res://scripts/boss_cines/gqueen.gd").GQUEEN_INTRO = _arg("gqueenintro") == "1"
 	# (THE HOLLOW STAG'S ENTRANCE, off till the owner has seen it: `--stagintro=1`: boss_cines/stag.gd ON)
 	if _arg("stagintro") != "":
 		load("res://scripts/boss_cines/stag.gd").ON = _arg("stagintro") == "1"
@@ -1575,9 +1560,6 @@ func _ready() -> void:
 	# (THE PAIR'S ENTRANCE, the Scraper and the Quill, off till his yes: `--pairintro=1`: boss_cines/scraper.gd)
 	if _arg("pairintro") != "":
 		load("res://scripts/boss_cines/scraper.gd").PAIR_INTRO = _arg("pairintro") == "1"
-	# (THE KING'S ENTRANCE, off till his yes: `--gkingintro=1`: boss_cines/gking.gd)
-	if _arg("gkingintro") != "":
-		load("res://scripts/boss_cines/gking.gd").GKING_INTRO = _arg("gkingintro") == "1"
 	# (THE MOTH'S ENTRANCE, off till his yes: `--mothintro=1`: boss_cines/moth.gd)
 	if _arg("mothintro") != "":
 		load("res://scripts/boss_cines/moth.gd").MOTH_INTRO = _arg("mothintro") == "1"
@@ -1602,9 +1584,6 @@ func _ready() -> void:
 	# (THE WARPED WORDSMITH'S ENTRANCE, off till his yes: `--wsintro=1`: boss_cines/wsboss.gd)
 	if _arg("wsintro") != "":
 		load("res://scripts/boss_cines/wsboss.gd").WS_INTRO = _arg("wsintro") == "1"
-	# (THE PRINCESS'S ENTRANCE, off till his yes: `--princessintro=1`: boss_cines/princess.gd)
-	if _arg("princessintro") != "":
-		load("res://scripts/boss_cines/princess.gd").PRINCESS_INTRO = _arg("princessintro") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -2976,6 +2955,8 @@ func _build(where: String, arrive: String) -> void:
 		furnace.monsters = monsters
 		furnace.sfx = sfx
 		_place.add_child(furnace)
+	# (the side bosses' arrivals, each with its switch on: arrival.gd)
+	preload("res://scripts/arrival.gd").setup(self, _place)
 	# (the floor's chests, barrels and urns: props.gd)
 	hero.props = null
 	if not map.props.is_empty():
@@ -4937,6 +4918,12 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
+const ANEW_CHECKS := {"cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
+	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew",
+	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew",
+	"gkinganew": "check_gking_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small"}
+
+
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has
 ## moves and stands there, unharmed (its blows flash him but take nothing, so that each move is seen to its end): the red
 ## troll (his charge's line, his run, his slam's circle), the archers (the rain's ring, the arrows come down), the
@@ -6577,6 +6564,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
 	if _arg("only") == "cutpictures":
 		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BOSSES PAINTED AGAIN and what came with them, each one's own check: anew.gd)
+	if ANEW_CHECKS.has(_arg("only")):
+		await load("res://scripts/%s.gd" % ANEW_CHECKS[_arg("only")]).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":

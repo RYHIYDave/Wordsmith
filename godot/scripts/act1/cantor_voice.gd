@@ -610,7 +610,7 @@ static func stands(P, p: Dictionary) -> void:
 	match str(p["a1"]):
 		"cantor:voice":
 			var src = p.get("src")
-			if src == null or not is_instance_valid(src) or not src.art.inked:
+			if src == null or not is_instance_valid(src) or not Anew.mine(src.art):
 				return
 			var now := _act(src)
 			var T: float = now[1]
@@ -630,7 +630,7 @@ static func stands(P, p: Dictionary) -> void:
 			Anew.ghost(P, p, "fx_again", src.art, src.face, src.world, "attack", te, 0.9 * on, 1.3, 1.0, 1.0)
 		"cantor:copy":
 			var fig = p.get("fig")
-			if fig == null or not fig.inked:
+			if fig == null or not Anew.mine(fig):
 				return
 			var T: float = CN.copy_t(p)
 			var move: Dictionary = CN.ECHO_MOVES[int(p["a"])]

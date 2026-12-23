@@ -3,6 +3,8 @@
 ## princess_anew_fx.gd. Her rules, their times, reaches and numbers are act3/princess.gd's, switch on or off.
 extends RefCounted
 
+const All := preload("res://scripts/anew.gd")
+
 const DRAWN := "princess_anew"
 const FAR := "princess_anew_entrance_far"
 const NEAR := "princess_anew_entrance_near"
@@ -17,7 +19,6 @@ const HIGH := {"rideLeap": 46.0, "rideForm": 30.0, "rideEnd": 12.0, "vow": 8.0, 
 const KEEP_MS := 1500
 
 static var _lists = null
-static var _shader: Shader = null
 static var _inks := {}
 static var _fx: Dictionary = {}
 static var _fx_sheets := {}
@@ -28,7 +29,7 @@ static func figure_of(figure: String) -> String:
 	return DRAWN if PRINCESS_ANEW and figure == "princess" else figure
 
 
-static func lists_of() -> Variant:
+static func lists_of(_name := "") -> Variant:
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "princess_anew_lists.json"))[DRAWN]
 	return _lists
@@ -38,78 +39,12 @@ static func lists_of() -> Variant:
 ## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it). `struck`: the hero's word's tint on her
 ## as it lands, and how much of it (fx_words7.gd look_on).
 static func ink(figure: String) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = """
-shader_type canvas_item;
-uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform int n = 0;
-uniform vec2 pts[48];
-uniform vec4 struck = vec4(0.0);
-varying vec2 world;
-varying vec4 tint;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	tint = COLOR;
-}
-bool inside(vec2 p, int b) {
-	for (int k = 0; k < 6; k++) {
-		vec2 a = pts[b * 6 + k];
-		vec2 e = pts[b * 6 + (k + 1) % 6] - a;
-		vec2 q = p - a;
-		if (e.x * q.y - e.y * q.x < 0.0) {
-			return false;
-		}
-	}
-	return true;
-}
-void fragment() {
-	for (int b = 0; b < n; b++) {
-		if (inside(world, b)) {
-			discard;
-		}
-	}
-	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
-	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
-}
-"""
-	var m := ShaderMaterial.new()
-	m.shader = _shader
 	if not _inks.has(figure):
 		_inks[figure] = load(DIR + figure + "_ink.png")
-	m.set_shader_parameter("ink", _inks[figure])
-	m.set_meta("clips", true)
-	return m
+	return All.ink(_inks[figure])
 
 
-static var _flat: ShaderMaterial = null
-
-
-## One flat colour over her picture (fx_figures.gd: burning, chilled, poisoned): only where there is something of her.
-static func flat() -> ShaderMaterial:
-	if _flat == null:
-		var sh := Shader.new()
-		sh.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { COLOR = vec4(tint.rgb, tint.a * step(0.002, texture(TEXTURE, UV).r)); }"
-		_flat = ShaderMaterial.new()
-		_flat.shader = sh
-	return _flat
-
-
-## A picture of hers in its own colours (fx_words7.gd: a body cut in two).
-static func coloured(img: Image, from: ShaderMaterial) -> Image:
-	var inks: Image = (from.get_shader_parameter("ink") as Texture2D).get_image()
-	if inks.is_compressed():
-		inks.decompress()
-	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
-	for y in img.get_height():
-		for x in img.get_width():
-			var i := roundi(img.get_pixel(x, y).r * 255.0)
-			if i > 0:
-				out.set_pixel(x, y, inks.get_pixel(i, 0))
-	return out
-
-
-static func top(sprite: CanvasItem) -> float:
+static func top(sprite: CanvasItem, _name := "") -> float:
 	return float(sprite.get_meta("top", TOP))
 
 
@@ -210,3 +145,9 @@ static func fx_pic(what: String, i: int) -> Dictionary:
 
 static func drop_fx() -> void:
 	_fx_sheets.clear()
+
+
+## Each picture of a boss of this kind (monster.gd _show, by anew.gd): list `list`, its frame `i`.
+static func shows(m, _shown: String, _i: int) -> void:
+	dress(m, m._sprite, m.art, m._list)
+	lay_shade(m._sprite)

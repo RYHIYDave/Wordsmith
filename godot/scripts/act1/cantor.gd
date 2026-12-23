@@ -82,7 +82,7 @@ func gait() -> Dictionary:
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	if Shapes.CANTOR:
 		Shapes.of(m).step(m, dt, hero)
-	if Anew.CANTOR_ANEW and m.art.inked:
+	if Anew.CANTOR_ANEW and Anew.mine(m.art):
 		_anew_tick(m, dt)
 	return false
 
@@ -183,7 +183,7 @@ func end(m, a: Dictionary, _hero) -> void:
 
 ## His last note: his copies ring out and fade; his own rocks still to fall round him fall no more.
 func died(m) -> void:
-	if Anew.CANTOR_ANEW and m.art.inked:
+	if Anew.CANTOR_ANEW and Anew.mine(m.art):
 		peril(m, "cantor:end", m.world, {"dur": 3.2})
 	for p in copies_of(m):
 		p["done"] = int(p["done"]) | FADING
@@ -197,8 +197,6 @@ func died(m) -> void:
 
 ## Struck as he walks in procession, he walks on: his flinch is a standing one (render/act1_fx/cantor.ts sprite).
 func shown(m) -> Dictionary:
-	if Anew.CANTOR_ANEW:
-		Anew.dress(m, a1.has("split"))
 	if m.dead or m.state == "act" or mode != "walk" or not m.art.has("reel") or m.struck_t >= m.art.length("reel"):
 		return {}
 	var n: int = m.art.count(0, "walk")

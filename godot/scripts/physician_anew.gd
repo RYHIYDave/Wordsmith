@@ -3,6 +3,8 @@
 ## act2/ph_anew_marks.gd. His rules, their times, reaches and numbers are act2/physician.gd's, switch on or off.
 extends RefCounted
 
+const All := preload("res://scripts/anew.gd")
+
 const DRAWN := "physician_anew"
 const NEXT := "physician_anew_next"
 const LISTS := "res://assets/monsters/physician_anew_lists.json"
@@ -15,16 +17,13 @@ const TOP := 50.0
 const HIGH := {"draw": 6.0, "operate": 25.0, "rounds": 8.0, "attack": 8.0}
 ## The word he drew, over the crown of his hat (act2/physician.gd HELD "up", for one a quarter taller).
 const WORD_UP := 72.0
-## How long after his fall the hero's word on it waits, seconds.
-const QUIET := 3.3
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 2500
 static var _lists = null
-static var _shader: Shader = null
 static var _inks := {}
 
 
-static func top(sprite: CanvasItem) -> float:
+static func top(sprite: CanvasItem, _name := "") -> float:
 	return float(sprite.get_meta("top", TOP))
 
 
@@ -39,7 +38,7 @@ static func figure_of(figure: String) -> String:
 	return DRAWN if PHYSICIAN_ANEW and figure == "physician" else figure
 
 
-static func lists_of() -> Variant:
+static func lists_of(_name := "") -> Variant:
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
 	return _lists
@@ -48,73 +47,9 @@ static func lists_of() -> Variant:
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
 ## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
 static func ink(list: String) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = """
-shader_type canvas_item;
-uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform int n = 0;
-uniform vec2 pts[48];
-varying vec2 world;
-varying vec4 tint;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	tint = COLOR;
-}
-bool inside(vec2 p, int b) {
-	for (int k = 0; k < 6; k++) {
-		vec2 a = pts[b * 6 + k];
-		vec2 e = pts[b * 6 + (k + 1) % 6] - a;
-		vec2 q = p - a;
-		if (e.x * q.y - e.y * q.x < 0.0) {
-			return false;
-		}
-	}
-	return true;
-}
-void fragment() {
-	for (int b = 0; b < n; b++) {
-		if (inside(world, b)) {
-			discard;
-		}
-	}
-	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
-}
-"""
-	var m := ShaderMaterial.new()
-	m.shader = _shader
 	if not _inks.has(list):
 		_inks[list] = load(list)
-	m.set_shader_parameter("ink", _inks[list])
-	m.set_meta("clips", true)
-	return m
-
-
-static var _flat: ShaderMaterial = null
-
-
-## One flat colour over his picture (fx_figures.gd: burning, chilled, poisoned): only where there is something of him.
-static func flat() -> ShaderMaterial:
-	if _flat == null:
-		var sh := Shader.new()
-		sh.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { COLOR = vec4(tint.rgb, tint.a * step(0.002, texture(TEXTURE, UV).r)); }"
-		_flat = ShaderMaterial.new()
-		_flat.shader = sh
-	return _flat
-
-
-## A picture of his in its own colours (fx_words7.gd: a body cut in two).
-static func coloured(img: Image, from: ShaderMaterial) -> Image:
-	var inks: Image = (from.get_shader_parameter("ink") as Texture2D).get_image()
-	if inks.is_compressed():
-		inks.decompress()
-	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
-	for y in img.get_height():
-		for x in img.get_width():
-			var i := roundi(img.get_pixel(x, y).r * 255.0)
-			if i > 0:
-				out.set_pixel(x, y, inks.get_pixel(i, 0))
-	return out
+	return All.ink(_inks[list])
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure.
@@ -151,3 +86,8 @@ static func hold(m) -> void:
 			m.art.want("idle", m.art.side_of(f.x, f.y)[0])
 	if m.life < m.max_life * 0.3:
 		m.art.want("die", here)
+
+
+## Each picture of a boss of this kind (monster.gd _show, by anew.gd): list `list`, its frame `i`.
+static func shows(m, _shown: String, _i: int) -> void:
+	dress(m._sprite, m.art, m._list)

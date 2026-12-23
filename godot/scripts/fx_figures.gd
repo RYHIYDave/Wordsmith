@@ -18,6 +18,8 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -306,7 +308,14 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
-		over.visible = true
+		# (one whose dots are places in a list of colours: only where there is something of it, or a coloured box lies there; and not while it is
+		# hidden: anew.gd)
+		var listed: bool = Anew.listed(sp)
+		over.material = Anew.flat() if listed else _flat_material()
+		over.visible = sp.visible if listed else true
+		if listed and m.kind == "ratking":
+			# (the giant Rat King, so big that half of it says it)
+			tint.a *= 0.5
 		over.texture = sp.texture
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h

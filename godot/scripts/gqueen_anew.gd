@@ -7,6 +7,8 @@
 ##   it, turning, each flashing once (`flying`), and what of it lies (`lying`). HER POISON (`poison`): torn rags of violet, low.
 extends RefCounted
 
+const All := preload("res://scripts/anew.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 
@@ -23,7 +25,6 @@ const HIGH := {"attack": 6.0, "reflect": 7.0, "shatter": 15.0, "glassIn": 3.0, "
 const KEEP_MS := 2200
 
 static var _lists = null
-static var _shader: Shader = null
 static var _inks := {}
 
 
@@ -32,7 +33,7 @@ static func figure_of(figure: String) -> String:
 	return DRAWN if GQUEEN_ANEW and figure == "gqueen" else figure
 
 
-static func lists_of() -> Variant:
+static func lists_of(_name := "") -> Variant:
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
 	return _lists
@@ -42,52 +43,15 @@ static func mine(art) -> bool:
 	return art != null and (art.name == DRAWN or art.name == SCENE)
 
 
-static func top(sprite: CanvasItem) -> float:
+static func top(sprite: CanvasItem, _name := "") -> float:
 	return float(sprite.get_meta("top", TOP))
 
 
 ## Each dot's colour out of her list; and what raised ground stands before left out, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply).
 static func ink(figure: String) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = """
-shader_type canvas_item;
-uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform int n = 0;
-uniform vec2 pts[48];
-varying vec2 world;
-varying vec4 tint;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	tint = COLOR;
-}
-bool inside(vec2 p, int b) {
-	for (int k = 0; k < 6; k++) {
-		vec2 a = pts[b * 6 + k];
-		vec2 e = pts[b * 6 + (k + 1) % 6] - a;
-		vec2 q = p - a;
-		if (e.x * q.y - e.y * q.x < 0.0) {
-			return false;
-		}
-	}
-	return true;
-}
-void fragment() {
-	for (int b = 0; b < n; b++) {
-		if (inside(world, b)) {
-			discard;
-		}
-	}
-	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
-}
-"""
-	var m := ShaderMaterial.new()
-	m.shader = _shader
 	if not _inks.has(figure):
 		_inks[figure] = load("res://assets/monsters/%s_ink.png" % figure)
-	m.set_shader_parameter("ink", _inks[figure])
-	m.set_meta("clips", true)
-	return m
+	return All.ink(_inks[figure])
 
 
 ## The look-up put on what shows her (monster.gd), and taken off it when it shows another figure (the old entrance's).
@@ -537,3 +501,11 @@ static func healing(P) -> void:
 			P.draw_line(from + Vector2(0, 2), m + Vector2(0, 2), Color(DARK, 0.7 * a), 2.0)
 			P.draw_line(from, m, Color(PALE, a), 2.0)
 			P.draw_line(m, from + way, Color(PALE, 0.7 * a), 2.0)
+
+
+## Each picture of a boss of this kind (monster.gd _show, by anew.gd): list `list`, its frame `i`.
+static func shows(m, _shown: String, _i: int) -> void:
+	dress(m._sprite, m.art, m._list)
+	# (painted anew she is taller: what she says stands over what she carries, as high over her as it did)
+	if m.art.name == DRAWN:
+		m.say_off.y = m.SAY_LIFT - (TOP + 42.0)

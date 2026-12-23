@@ -43,6 +43,8 @@ const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
+## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
+const Anew := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
@@ -2714,7 +2716,7 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	_said = text
 	_said_t = secs
 	_said_secs = secs
-	_said_lift = lift
+	_said_lift = Anew.said(self, lift)
 	_said_fallen = fallen
 	queue_redraw()
 
@@ -2745,7 +2747,15 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			mgr.main._speech.killed(self)
+			# (one painted again whose fall is long: the hero holds his tongue till it is over, or his line stands over the whole of it)
+			var hush := Anew.quiet(self)
+			if hush > 0.0:
+				var talk = mgr.main._speech
+				get_tree().create_timer(hush).timeout.connect(func() -> void:
+					if is_instance_valid(self) and is_instance_valid(mgr):
+						talk.killed(self))
+			else:
+				mgr.main._speech.killed(self)
 	# (THE WARLOCK: a cursed one dying spreads every burn on it to those near it: game.ts kill, spreadBurns)
 	if curse_t > 0.0:
 		mgr.spread_burns(self)
@@ -2901,6 +2911,8 @@ func _show() -> void:
 	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
 	if art.name == _Warden2F.DRAWN:
 		own = _Warden2F.shown(self)
+	if not city.is_empty():
+		own = CitySmall.shown(self, own)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
@@ -2914,6 +2926,8 @@ func _show() -> void:
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
+	if Anew.ROWS.has(kind):
+		Anew.shows(self, list, i)
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
@@ -3046,6 +3060,9 @@ const BLUE_NAME := Color("#6f8cff")
 const YELLOW_NAME := Color("#ffe070")
 ## (the game's looks: art/bestiary.ts FIGURE_SIZE, art/icons.ts WORD_COLOR: fx_looks.gd)
 const Looks := preload("res://scripts/fx_looks.gd")
+## (THE CITY'S SMALL ONES ANEW, behind their switch, off: city_small.gd; what one of them keeps of its own; {} for every other)
+const CitySmall := preload("res://scripts/city_small.gd")
+var city := {}
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
@@ -3054,6 +3071,10 @@ var _over: _Over
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
 	Looks.ready_up()
+	if Anew.ROWS.has(kind):
+		var his := Anew.top(self)
+		if his >= 0.0:
+			return his
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:

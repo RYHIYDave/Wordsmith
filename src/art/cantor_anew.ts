@@ -602,7 +602,7 @@ export interface AnewPicture { px: Px; lights: Light[]; stage: Stage }
 export function paintAnew(s0: Skeleton, L: Look, st: Stage, rim: string | null = ENEMY_RIM): AnewPicture {
   const s = L.peek ? looksRound(s0, L.peek) : s0;
   const b = bodyAnew(s, L);
-  const { px } = paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, rim, PINK_GLOW);
+  const { px } = paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, rim, null, PINK_GLOW);
   const lights: Light[] = [];
   if (!L.gone && L.sing > 0.2) {
     const pp = pipesAnew(s, L), [x, y] = st.at(pp[4].top), [x2, y2] = st.at(lerp3(pp[1].top, pp[7].top, 0.5));

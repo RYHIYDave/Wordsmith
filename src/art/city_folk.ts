@@ -323,8 +323,8 @@ export function paintFolk(who: Folk, yaw: number, Q: CityPose, C: Canvas = FOLK_
     g.tri(st('linen'), 'shirt', [5.6 * De, -1.6, 47], [5.6 * De, 1.6, 47], [6.4 * De, 0, 33], 0.6, 0.2, undefined, J.chest);
     for (const s of [1, -1]) g.cone(main, 'edge' + s, [5.4 * De, s * 3, 46], [6.0 * De, s * 1.4, 32], 1.3, 1.0, 0.5, undefined, J.chest);
     for (let i = 0; i < 3; i++) g.ell(st('mustard', { shine: 0.4, least: 0.55 }), 'button' + i, [7.1 * De, 1.9, 43 - i * 3.6], [0.6, 0.75, 0.75], 0, undefined, J.chest);
-    g.rod(leather, 'strap', [[-2, -5.6 * W, 47], [4.6 * De, -4.6, 44.6], [6.9 * De, 0, 39], [5.6 * De, 6, 32]].map((p) => J.chest.to(p as V3)), [1.1, 1.2, 1.2, 1.1], 0.2);
-    g.rod(leather, 'strapb', [[-2, -5.6 * W, 47], [-6.2 * De, -2, 41], [-5.8 * De, 5, 32.5]].map((p) => J.chest.to(p as V3)), [1.1, 1.2, 1.1], 0.2);
+    g.rod(leather, 'strap', [[-2, -5.6 * W, 47], [4.6 * De, -4.6, 44.6], [6.9 * De, 0, 39], [5.6 * De, 6, 32]].map((p) => J.chest.to(p as unknown as V3)), [1.1, 1.2, 1.2, 1.1], 0.2);
+    g.rod(leather, 'strapb', [[-2, -5.6 * W, 47], [-6.2 * De, -2, 41], [-5.8 * De, 5, 32.5]].map((p) => J.chest.to(p as unknown as V3)), [1.1, 1.2, 1.1], 0.2);
   }
   const strip = (m: number, name: string, wide: readonly number[], to: number, torn: number): void => {
     // (an apron: from the breast over the belt and down the front of the skirt)

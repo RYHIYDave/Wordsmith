@@ -3,6 +3,8 @@
 ## prince_anew_fx.gd. His rules, their times, reaches and numbers are act3/prince.gd's, switch on or off.
 extends RefCounted
 
+const All := preload("res://scripts/anew.gd")
+
 const DRAWN := "prince_anew"
 const ENTRANCE := "prince_anew_entrance"
 const DIR := "res://assets/monsters/"
@@ -15,13 +17,10 @@ const RIM := Color("#ff4f8a")
 ## The top of him as he stands, his plume too, game pixels from the floor: over it go the runes of what he carries (monster.gd _head).
 const TOP := 55.0
 const HIGH := {"dart": 8.0}
-## How long after his fall the hero's word on it waits, seconds: his coat dances one more turn alone, and nobody speaks over it.
-const QUIET := 3.7
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 2500
 
 static var _lists = null
-static var _shader: Shader = null
 static var _inks := {}
 static var _fx: Dictionary = {}
 static var _fx_sheets := {}
@@ -32,7 +31,7 @@ static func figure_of(figure: String) -> String:
 	return DRAWN if PRINCE_ANEW and figure == "prince" else figure
 
 
-static func lists_of() -> Variant:
+static func lists_of(_name := "") -> Variant:
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "prince_anew_lists.json"))[DRAWN]
 	return _lists
@@ -41,39 +40,23 @@ static func lists_of() -> Variant:
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
 ## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
 static func ink(figure: String) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = """
-shader_type canvas_item;
+	if not _inks.has(figure):
+		_inks[figure] = load(DIR + figure + "_ink.png")
+	var m: ShaderMaterial = All.ink(_inks[figure], OWN)
+	if figure == DRAWN:
+		m.set_shader_parameter("rim", rim_of(_inks[figure]))
+	return m
+
+
+const OWN := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform int n = 0;
-uniform vec2 pts[48];
 // (his edge, a dot wide, by where he is: in a window's light black, or he is not seen to be; in the dark a thin red line toward the light, a cold blue away)
 uniform int rim = -1;
 uniform float lit = 0.0;
 uniform float side = 1.0;
-varying vec2 world;
-varying vec4 tint;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	tint = COLOR;
-}
-bool inside(vec2 p, int b) {
-	for (int k = 0; k < 6; k++) {
-		vec2 a = pts[b * 6 + k];
-		vec2 e = pts[b * 6 + (k + 1) % 6] - a;
-		vec2 q = p - a;
-		if (e.x * q.y - e.y * q.x < 0.0) {
-			return false;
-		}
-	}
-	return true;
-}
 void fragment() {
-	for (int b = 0; b < n; b++) {
-		if (inside(world, b)) {
-			discard;
-		}
+	if (cut_off(world)) {
+		discard;
 	}
 	int i = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	vec4 c = texelFetch(ink, ivec2(i, 0), 0);
@@ -87,18 +70,10 @@ void fragment() {
 	if (i != rim && c.b > c.r) {
 		c.rgb *= 1.0 - 0.5 * lit * step(max(c.r, c.g), 0.45);
 	}
-	COLOR = c * tint;
+	c *= tint;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
-	var m := ShaderMaterial.new()
-	m.shader = _shader
-	if not _inks.has(figure):
-		_inks[figure] = load(DIR + figure + "_ink.png")
-	m.set_shader_parameter("ink", _inks[figure])
-	if figure == DRAWN:
-		m.set_shader_parameter("rim", rim_of(_inks[figure]))
-	m.set_meta("clips", true)
-	return m
 
 
 ## The place in his list of colours of the enemy's edge (art/mkit.ts ENEMY_RIM); -1: none.
@@ -110,7 +85,7 @@ static func rim_of(list: Texture2D) -> int:
 	return -1
 
 
-static func top(sprite: CanvasItem) -> float:
+static func top(sprite: CanvasItem, _name := "") -> float:
 	return float(sprite.get_meta("top", TOP))
 
 
@@ -201,6 +176,11 @@ static func fx_pic(what: String, i: int) -> Dictionary:
 
 static func drop_fx() -> void:
 	_fx_sheets.clear()
+
+
+## Each picture of a boss of this kind (monster.gd _show, by anew.gd): list `list`, its frame `i`.
+static func shows(m, _shown: String, _i: int) -> void:
+	dress(m, m._sprite, m.art, m._list)
 
 
 ## THE GREY RUNS OUT OF HIM THE FASTER THE LESS LIFE HE HAS: puffs from under his mask, left behind him where he was.

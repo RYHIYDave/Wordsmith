@@ -13,6 +13,7 @@ const Iso := preload("res://scripts/iso.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Anew := preload("res://scripts/anew.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
@@ -248,6 +249,9 @@ func _fetch_lairs() -> void:
 	for m in list:
 		# (floor 6's Unfinished made again, painted from all eight sides, held the same way: act1/unfinished.gd)
 		if not is_instance_valid(m) or m.art == null or not m.art.lazy or m.dead:
+			continue
+		# (a boss painted again, held his own way: anew.gd)
+		if Anew.holds(m, m.world.distance_to(hero.world) <= FETCH_NEAR):
 			continue
 		# (floor 7's Carrion Queen, taken in a move at a time since the launch audit, 13 Dec 2026: her eight-sided pictures, 182 sheets,
 		# 2.5 GB whole: act1/queen.gd WANT_MOVES)
@@ -1272,6 +1276,8 @@ func figure_of(figure: String):
 	if not _figures.has(figure):
 		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
 			return null
+		if Anew.whose(figure) != "":
+			_info[figure] = Anew.lists_of(figure)
 		_figures[figure] = BakedFigure.new(_figures_dir, figure, _info)
 	return _figures[figure]
 
@@ -1282,6 +1288,8 @@ func look_to(m: Monster, figure: String) -> void:
 	if not _figures.has(figure):
 		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
 			return
+		if Anew.whose(figure) != "":
+			_info[figure] = Anew.lists_of(figure)
 		_figures[figure] = BakedFigure.new(_figures_dir, figure, _info)
 	m.art = _figures[figure]
 
@@ -1304,7 +1312,7 @@ func arrive(m: Monster) -> void:
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
 ## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd, devil2.gd, spawn2.gd, act2/inkling2.gd).
 static func redrawn(figure: String) -> String:
-	return Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(figure))))))))))
+	return Anew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(figure)))))))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
@@ -1329,7 +1337,8 @@ static func redrawn_lists(drawn: String) -> Variant:
 		return Devil2.lists_of()
 	if drawn == Spawn2.DRAWN:
 		return Spawn2.lists_of()
-	return null
+	# (a boss painted again, null any other: anew.gd)
+	return Anew.lists_of(drawn)
 
 
 func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster:

@@ -680,7 +680,7 @@ func shown(m) -> Dictionary:
 	if RATKING_GIANT and not m.art.has_method("pic"):
 		m._sprite.material = null
 	elif RATKING_GIANT and m._sprite.material == null:
-		m._sprite.material = Ink.paint()
+		m._sprite.material = Ink.own()
 		# (his pictures held only near him, as every figure's: monsters.gd _hold_near; the knot's never taken in)
 		m.mgr._figures["ratking"] = m.art
 	if m.dead or act == null or acts()[act["i"]]["id"] != "ratking:unknot":

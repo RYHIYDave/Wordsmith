@@ -1,7 +1,10 @@
 // THE KING PAINTED ANEW (src/art/gking_anew_moves.ts, gking_anew_scene.ts): every list as long as today's, his feet and his sword on the stones and never under
 // them, both hands on the hilt in the Decree, and his entrance ending in his fight's own stand.   node --import tsx --test tests/gking_anew.test.ts
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { readFileSync } from 'node:fs';
+// @ts-ignore
 import { test } from 'node:test';
 import { SWORD, swordOf } from '../src/art/gking_anew';
 import { KA_LISTS, KA_MOVES, frameOf, shownAs, stoodAt } from '../src/art/gking_anew_moves';

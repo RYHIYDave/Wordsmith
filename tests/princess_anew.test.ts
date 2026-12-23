@@ -1,6 +1,9 @@
 // THE PRINCESS PAINTED ANEW (src/art/princess_anew*.ts, godot/scripts/princess_anew.gd), off: her pictures stand for today's one for one; what hangs on her stays whole.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { readFileSync } from 'node:fs';
+// @ts-ignore
 import { test } from 'node:test';
 import { SNARE_FRAMES } from '../src/art/princess_anew_fx';
 import { LASH_REACH, PW_LISTS, PW_MOVES, bonesAt, clothOf, steedOf } from '../src/art/princess_anew_moves';

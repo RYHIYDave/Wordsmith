@@ -15,7 +15,6 @@
 extends RefCounted
 
 const Facings := preload("res://scripts/facings.gd")
-const CantorAnew := preload("res://scripts/act1/cantor_anew.gd")
 
 var name := ""
 var sides := 2
@@ -49,19 +48,13 @@ var fetched := false
 ## has been near for a while (`let_go`, NEAR_DROP, NEAR_KEEP). A frame wanted before they have come in is taken in at once, so
 ## that none is ever shown missing (a boss's sheets, held from the floor's start till then, were up to 147 MB on a floor).
 var near := false
-## (its pictures one byte a dot, places in a list of colours that whoever shows them lays on: act1/cantor_anew.gd)
-var inked := false
 
 
 func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, near_him := false) -> void:
 	name = figure
-	# (THE CANTOR PAINTED AGAIN, behind his switch: his own pictures, one byte a dot, their lists in their own file: act1/cantor_anew.gd)
-	if figure == "cantor" and CantorAnew.CANTOR_ANEW:
-		figure = CantorAnew.FIGURE
-		inked = true
 	# (a figure the game draws in pictures of its own, not baked as a monster's: the Swamp Colossus, figure "eye", whose fight draws
 	# him and his tentacles (act1/colossus_draw.gd): a figure with no lists)
-	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or (not lists_info.has(figure) and not inked):
+	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or not lists_info.has(figure):
 		_lists = [[]]
 		return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, figure]))
@@ -92,7 +85,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	var at: Array = data["at"]
 	for i in range(0, at.size(), 4):
 		_lists[int(at[i])][int(at[i + 1])][int(at[i + 2])] = int(at[i + 3])
-	var info: Array = (data["info"] if inked else lists_info)[figure]["lists"]
+	var info: Array = lists_info[figure]["lists"]
 	for i in info.size():
 		_names[info[i]["name"]] = i
 		# (a list it has no pictures of has no pace: the King's Hush, which never walks)

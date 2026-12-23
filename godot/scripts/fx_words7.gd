@@ -29,6 +29,7 @@
 ## below, at the foot (`Pictures`).
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
 const LastWords := preload("res://scripts/last_words.gd")
@@ -4014,7 +4015,10 @@ func look_on(m, sprite: Sprite2D) -> void:
 			if a["word"] == "mirroring" and a["side"] == "monster" and not ids.is_empty() and int(ids[0]) == m.id and float(a["t"]) < 0.15:
 				tint = [Color("#ffd8e8"), 0.4 * (1.0 - float(a["t"]) / 0.15)]
 				break
-	if tint != null:
+	# (one whose dots are places in a list of colours is tinted by its own look-up: anew.gd)
+	if Anew.listed(sprite):
+		Anew.strike(sprite, tint)
+	elif tint != null:
 		if _tint_mat == null:
 			var sh := Shader.new()
 			sh.code = TINT
@@ -4054,7 +4058,7 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 		return
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
-			var img := _image_of(sprite.texture)
+			var img: Image = Anew.picture(sprite) if Anew.listed(sprite) else _image_of(sprite.texture)
 			if sprite.flip_h:
 				img.flip_x()
 			var dn := maxi(1, _ri(2.0 / maxf(0.01, sprite.scale.x)))

@@ -4,6 +4,8 @@
 ## pipe cracked; his sound-copies are the same pictures, shaken into bands, in the cult's pink. Off, the game is as it was.
 extends RefCounted
 
+const All := preload("res://scripts/anew.gd")
+
 ## ITS SWITCH, off: `--cantoranew=1` (main.gd).
 static var CANTOR_ANEW := false
 const FIGURE := "cantor_anew"
@@ -15,19 +17,19 @@ const HEAVY := 0.04
 const HALF := 0.5
 
 const CODE := """
-shader_type canvas_item;
-render_mode unshaded;
-uniform sampler2D inks : filter_nearest;
-uniform float cracked = 0.0;
+uniform sampler2D ink : filter_nearest, repeat_disable;
+// (its row: 0 as he is, 1 with one pipe cracked)
+uniform float row = 0.0;
 uniform bool echo = false;
 // (a copy: its picture's box on the sheet, and how near it is to its blow, 0 to 1: its edge burns)
 uniform vec4 box = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float strikes = 0.0;
-varying vec4 tint;
-void vertex() { tint = COLOR; }
 void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
 	int i = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
-	vec4 c = texelFetch(inks, ivec2(i, int(cracked + 0.5)), 0);
+	vec4 c = texelFetch(ink, ivec2(i, int(row + 0.5)), 0);
 	if (echo) {
 		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		c.rgb = l < 0.2 ? vec3(0.16, 0.05, 0.27) : l < 0.5 ? vec3(0.33, 0.08, 0.35) : vec3(0.52, 0.14, 0.42);
@@ -36,39 +38,60 @@ void fragment() {
 			for (int q = 0; q < 4; q++) {
 				vec2 at = UV + TEXTURE_PIXEL_SIZE * (q == 0 ? vec2(2.0, 0.0) : q == 1 ? vec2(-2.0, 0.0) : q == 2 ? vec2(0.0, 2.0) : vec2(0.0, -2.0));
 				bool within = at.x > box.x && at.y > box.y && at.x < box.z && at.y < box.w;
-				least = min(least, within ? texelFetch(inks, ivec2(int(texture(TEXTURE, at).r * 255.0 + 0.5), 0), 0).a : 0.0);
+				least = min(least, within ? texelFetch(ink, ivec2(int(texture(TEXTURE, at).r * 255.0 + 0.5), 0), 0).a : 0.0);
 			}
 			if (least < 0.5) c = vec4(mix(c.rgb, vec3(1.0, 0.31, 0.54), strikes), 1.0);
 		}
 	}
-	COLOR = c * tint;
+	c *= tint;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
-static var _shader: Shader
-
-
 static func material(echo := false) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CODE
-	var w := ShaderMaterial.new()
-	w.shader = _shader
-	w.set_shader_parameter("inks", load(INKS))
+	var w: ShaderMaterial = All.ink(load(INKS), CODE)
 	w.set_shader_parameter("echo", echo)
 	return w
 
 
-## Every frame he is drawn: his colours on his sprite while it shows these pictures, off it while it shows others (his entrance's).
-static func dress(m, cracked: bool) -> void:
-	if not m.art.inked:
-		if m._sprite.material != null and m._sprite.has_meta("cantor_inks"):
+static var _lists = null
+
+
+static func mine(art) -> bool:
+	return art != null and art.name == FIGURE
+
+
+## The figure he is drawn from (monsters.gd redrawn).
+static func figure_of(figure: String) -> String:
+	return FIGURE if CANTOR_ANEW and figure == "cantor" else figure
+
+
+static func lists_of(_name := "") -> Variant:
+	if _lists == null:
+		_lists = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/cantor_anew.json"))["info"][FIGURE]
+	return _lists
+
+
+## (his pipes stand far over him)
+static func top(_sprite: CanvasItem, _name := "") -> float:
+	return HEAD
+
+
+## (all of his pictures at once, as any monster's near the hero: nothing to hold)
+static func hold(_m) -> void:
+	pass
+
+
+## Each picture of his (monster.gd _show, by anew.gd): his colours on his sprite while it shows these, off it while it shows others (his entrance's).
+static func shows(m, _list: String, _i: int) -> void:
+	if not mine(m.art):
+		if m._sprite.has_meta("cantor_inks"):
 			m._sprite.material = null
 			m._sprite.remove_meta("cantor_inks")
 		return
-	if not m._sprite.has_meta("cantor_inks"):
+	if not m._sprite.has_meta("cantor_inks") or m._sprite.material == null:
 		m._sprite.material = material()
 		m._sprite.set_meta("cantor_inks", true)
-	m._sprite.material.set_shader_parameter("cracked", 1.0 if cracked else 0.0)
+	m._sprite.material.set_shader_parameter("row", 1.0 if m.h2 != null and m.h2.a1.has("split") else 0.0)
 
 
 ## ONE OF HIS SOUND-COPIES: he himself, dark, wine and violet, shaken into bands that slip past each other, out of step, see-through. `k` how much of it is there;

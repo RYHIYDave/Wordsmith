@@ -1,0 +1,247 @@
+## THE BOSSES OF FLOORS 8 TO 19 PAINTED AGAIN, AS ONE: one table (kind -> his script, his switch), and the one way every picture whose dots are
+## PLACES IN A LIST OF COLOURS (one byte a dot) is shown, tinted, cut off and cut in two. The shared scripts (monster.gd, monsters.gd, hide_clip.gd,
+## fx_figures.gd, fx_words7.gd, main.gd) ask here; a boss more is a line in ROWS and the functions below in his own script.
+##   BOSSES_ANEW, off: `--bossesanew=1`: the eight, their entrances, the four side bosses' arrivals and the city's small ones, all on. THE YES IS
+##   THIS ONE LINE, `BOSSES_ANEW := true`. Each alone goes on or off by its own flag, read after it (`flags`).
+extends RefCounted
+
+static var BOSSES_ANEW := false
+
+## `arg` his flag; `of` his script, `on` the switch in it; `scene` his entrance (boss_cines/), `intro` its switch and its flag; `names` the figures his
+## script draws (monsters.gd redrawn): none, he is drawn by his own rules (the Rat King: act2/ratking.gd); `quiet` how long after his fall the
+## hero's word on it waits, seconds. His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
+const ROWS := {
+	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew"]},
+	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance"], "quiet": 2.9},
+	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": []},
+	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next"], "quiet": 3.3},
+	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew"]},
+	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
+	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"]},
+	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"]},
+}
+## The old figures drawn anew, and whose they are.
+const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
+## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
+const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
+	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"]]
+
+static var _of := {}
+static var _whose := {}
+
+
+static func _script(path: String):
+	if not _of.has(path):
+		_of[path] = load("res://scripts/%s.gd" % path)
+	return _of[path]
+
+
+static func script_of(kind: String):
+	return _script(ROWS[kind]["of"])
+
+
+## The switches as the game starts (main.gd): `arg` its own reader of the command line.
+static func flags(arg: Callable) -> void:
+	if arg.call("bossesanew") != "":
+		BOSSES_ANEW = arg.call("bossesanew") == "1"
+	for kind in ROWS:
+		var R: Dictionary = ROWS[kind]
+		_flag(arg, R["arg"], R["of"], R["on"])
+		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0])
+	for w in WITH:
+		_flag(arg, w[0], w[1], w[2])
+
+
+static func _flag(arg: Callable, name: String, path: String, on: String) -> void:
+	var said: String = arg.call(name)
+	if said != "":
+		_script(path).set(on, said == "1")
+	elif BOSSES_ANEW:
+		_script(path).set(on, true)
+
+
+# --- his figure (monsters.gd) ---
+
+static func figure_of(figure: String) -> String:
+	return script_of(OLD[figure]).figure_of(figure) if OLD.has(figure) else figure
+
+
+## Whose the figure `name` is, "" nobody's here.
+static func whose(name: String) -> String:
+	if _whose.is_empty():
+		for kind in ROWS:
+			for n in ROWS[kind]["names"]:
+				_whose[n] = kind
+	return _whose.get(name, "")
+
+
+static func lists_of(name: String) -> Variant:
+	var kind := whose(name)
+	return null if kind == "" else script_of(kind).lists_of(name)
+
+
+## (one of these, held a move at a time while he is near: whether it is one)
+static func holds(m, near: bool) -> bool:
+	if not ROWS.has(m.kind) or whose(m.art.name) == "":
+		return false
+	if near:
+		script_of(m.kind).hold(m)
+	return true
+
+
+# --- as he is shown (monster.gd) ---
+
+static func shows(m, list: String, i: int) -> void:
+	if not (ROWS[m.kind]["names"] as Array).is_empty():
+		script_of(m.kind).shows(m, list, i)
+
+
+## How far up his head is, game pixels; less than nothing: not one of these.
+static func top(m) -> float:
+	if m.art == null:
+		return -1.0
+	if m.h2 != null and m.h2.has_method("head_now"):
+		return m.h2.head_now()
+	var kind := whose(m.art.name)
+	return -1.0 if kind == "" else script_of(kind).top(m._sprite, m.art.name)
+
+
+## How far over his feet what he says stands (monster.gd say): a taller one's over the runes he carries, as it stood over them.
+static func said(m, lift: float) -> float:
+	return maxf(lift, float(script_of("gking").TOP[m.art.name]) + 36.0) if m.kind == "gking" and m.art != null and whose(m.art.name) == "gking" else lift
+
+
+static func quiet(m) -> float:
+	return float(ROWS[m.kind].get("quiet", 0.0)) if ROWS.has(m.kind) and m.art != null and whose(m.art.name) != "" else 0.0
+
+
+# --- PICTURES THAT ARE PLACES IN A LIST OF COLOURS ----------------------------------------------------------------------------------------------------
+
+const DesertInk := preload("res://scripts/dunefolk/ink.gd")
+
+## What every shader of theirs has, before its own `fragment`: what raised ground stands before is left out (`cut_off()`, by the numbers hide_clip.gd
+## gives: `pts`, `n`), and a word's tint on him as it lands (`struck`, how much of it its fourth: fx_words7.gd look_on).
+const HEAD := """
+shader_type canvas_item;
+uniform int n = 0;
+uniform vec2 pts[48];
+uniform vec4 struck = vec4(0.0);
+varying vec2 world;
+varying vec4 tint;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	tint = COLOR;
+}
+bool cut_off(vec2 p) {
+	for (int b = 0; b < n; b++) {
+		bool within = true;
+		for (int k = 0; k < 6; k++) {
+			vec2 a = pts[b * 6 + k];
+			vec2 e = pts[b * 6 + (k + 1) % 6] - a;
+			vec2 q = p - a;
+			if (e.x * q.y - e.y * q.x < 0.0) {
+				within = false;
+				break;
+			}
+		}
+		if (within) {
+			return true;
+		}
+	}
+	return false;
+}
+"""
+const PLAIN := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
+static var _shaders := {}
+static var _flat: ShaderMaterial = null
+
+
+## A material of theirs by its shader's own part, its list of colours `inks` (a picture 256 across).
+static func ink(inks: Texture2D, own := PLAIN) -> ShaderMaterial:
+	if not _shaders.has(own):
+		_shaders[own] = Shader.new()
+		_shaders[own].code = HEAD + own
+	var M := ShaderMaterial.new()
+	M.shader = _shaders[own]
+	M.set_shader_parameter("ink", inks)
+	M.set_meta("clips", true)
+	return M
+
+
+## Whether what `s` shows now are such numbers: the eight's, the desert's and the city's folk's (dunefolk/ink.gd).
+static func listed(s) -> bool:
+	return s != null and s.material != null and (s.material.has_meta("clips") or s.material.has_meta("figure"))
+
+
+## One flat colour over such a picture (fx_figures.gd: burning, chilled, poisoned): only where there is something of it, or a coloured box lies there.
+static func flat() -> ShaderMaterial:
+	if _flat == null:
+		_flat = ShaderMaterial.new()
+		_flat.shader = Shader.new()
+		_flat.shader.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, tint.a * step(0.002, t.r) * step(0.5, t.a)); }"
+	return _flat
+
+
+## A word's tint on it, null none (fx_words7.gd look_on): laid on by its own look-up; that put aside, its places would be shown for colours.
+static func strike(s: Sprite2D, tint) -> void:
+	if s.material.has_meta("figure"):
+		if tint != null:
+			DesertInk.tinted(s, Color(tint[0], tint[1]))
+	else:
+		s.material.set_shader_parameter("struck", Color(tint[0], tint[1]) if tint != null else Color(0, 0, 0, 0))
+
+
+## What of it falls inside the blocks `pts` not drawn (hide_clip.gd apply); false: not one of these.
+static func clipped(s: CanvasItem, pts: PackedVector2Array) -> bool:
+	if not listed(s):
+		return false
+	if s.material.has_meta("figure"):
+		DesertInk.clipped(s, pts)
+		return true
+	var most := pts.duplicate()
+	most.resize(48)
+	s.material.set_shader_parameter("pts", most)
+	s.material.set_shader_parameter("n", mini(pts.size() / 6, 8))
+	return true
+
+
+## The picture `s` shows, in its own colours, for what cuts a body in two (fx_words7.gd _cut_show).
+static func picture(s: Sprite2D) -> Image:
+	var tex: Texture2D = s.texture
+	var img: Image
+	if tex is AtlasTexture:
+		var all: Image = tex.atlas.get_image()
+		if all.is_compressed():
+			all.decompress()
+		img = all.get_region(Rect2i(tex.region))
+	else:
+		img = tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+	if s.material.has_meta("figure"):
+		return DesertInk.in_colour(img, s.material)
+	img.convert(Image.FORMAT_L8)
+	var inks: Image = (s.material.get_shader_parameter("ink") as Texture2D).get_image()
+	if inks.is_compressed():
+		inks.decompress()
+	var row := int(s.material.get_shader_parameter("row")) if s.material.get_shader_parameter("row") != null else 0
+	var of: Array[Color] = []
+	for i in inks.get_width():
+		of.append(inks.get_pixel(i, row))
+	var out := Image.create_empty(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	var d := img.get_data()
+	var w := img.get_width()
+	for i in d.size():
+		if d[i] > 0:
+			out.set_pixel(i % w, i / w, of[d[i]])
+	return out

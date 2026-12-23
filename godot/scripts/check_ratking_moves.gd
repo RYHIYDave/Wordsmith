@@ -209,7 +209,7 @@ func run(main, hero, d: String) -> void:
 	await _for(0.2)
 	var over = boss.get_children().filter(func(c): return c is Sprite2D and c.visible and c.texture == boss._sprite.texture and c != boss._sprite)
 	_line(over.size() == 1 and over[0].material.shader.code.contains("step("), "burning, the colour over him is his own shape")
-	var im: Image = boss.art.colours_of(boss._sprite.texture)
+	var im: Image = load("res://scripts/anew.gd").picture(boss._sprite)
 	_line(im.get_pixel(0, 0).a == 0.0 and im.get_used_rect().size.x > 100, "a copy of his picture has his colours, and nothing round him")
 	boss.burn_t = 0.0
 	if boss.h2.riders != null:

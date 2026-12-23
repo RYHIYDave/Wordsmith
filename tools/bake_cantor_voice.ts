@@ -84,7 +84,7 @@ const C = { w: 90, h: 90, ax: 45, ay: 45 };
 const solid = (f: (b: Solid7) => void, rim: string | null = null, bare = false): Pic => {
   const b = new Solid7();
   f(b);
-  const { px } = paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, rim, PINK_GLOW);
+  const { px } = paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, rim, null, PINK_GLOW);
   // (no dark line round a stone: the tool's own is taken off)
   if (bare) for (let i = 0; i < px.d.length; i += 4) if (px.d[i] === 18 && px.d[i + 1] === 15 && px.d[i + 2] === 44) px.d[i + 3] = 0;
   return cut(px, C.ax, C.ay);
