@@ -50,7 +50,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if los and dist < NEAR and (dist < TOO_NEAR or m._cd > 0.35):
 		_off(m, hero, randf_range(0.6, 0.9))
 		return true
-	if los and m._cd <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 4, 0.35):
+	if los and m._cd <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and my_turn(m, 4, 0.55):
 		start_act(m, ACTS, 0, hero)
 		return true
 	return false
@@ -85,7 +85,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if crossed(t0, t1, float(a["hit"])):
 		m.mgr.shoot(m, m.face, FLIES, 12.0, m._roll() * float(a["dmg"]))
 		sound(m, "atkCrossbow", 0.45)
+		# (his line goes out as the arrow leaves)
+		m.mgr.perils.drop(m, ["aim"])
 
 
 func end(m, _a: Dictionary, hero) -> void:
 	_off(m, hero, randf_range(0.5, 0.9))
+
+
+func broken(m, _a: Dictionary, _hero) -> void:
+	m.mgr.perils.drop(m, ["aim"])

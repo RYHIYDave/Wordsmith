@@ -342,17 +342,17 @@ export const GS_HIT = 52;
 const SLAM: Clip<GsPose> = {
   frames: 116, hit: GS_HIT,
   pose: (() => {
-    const down: V3 = [79, -9, 40];
+    const down: V3 = [87, -9, 38];
     const b = keyed<GsPose>(GS_STAND, [
       [0, { at: 0 }],
       [12, { hip: [-3, -4, -13], hips: [8, 0, -12], chest: [22, -8, -18], head: [-28, 0, 14], handR: [4, -60, 50], grip: 18, pillar: trailing([-0.97, -0.24, 0], 50, 18), handL: [34, 40, 66], pour: 0.9 }],
       [26, { hip: [-2, -2, -4], hips: [0, 0, -12], chest: [4, -8, -16], head: [-10, 0, 16], handR: [-2, -62, 126], grip: 30, pillar: norm([-0.72, -0.5, 0.45]), handL: [30, 26, 140] }],
       [38, { ...GS_TOP, chest: [-10, -4, 2] }],
-      [44, { chest: [-18, -6, 4] }], [50, { ...GS_TOP, chest: [-21, -6, 4], hip: [1, 0, -4], head: [10, 4, -4] }],
+      [44, { chest: [-18, -6, 4] }], [50, { ...GS_TOP, chest: [-25, -6, 4], hip: [-3, 0, -5], head: [13, 4, -4] }],
       [51, { hip: [13, 0, -5], hips: [8, 0, 0], chest: [14, 0, 2], head: [-10, 0, 0], handR: [44, -18, 172], pillar: norm([0.42, -0.2, 0.88]) }, linear],
-      [52, { hip: [19, 0, -17], hips: [12, 0, 0], chest: [24, 0, 2], head: [-68, 0, -4], handR: down, pillar: norm([0.93, 0.02, -0.37]), pour: 1.6, loose: 0.7 }, linear],
-      [55, { hip: [22, 0, -25], hips: [15, 0, 0], chest: [28, 0, 2], head: [-72, 0, -4], loose: 1 }, easeOut], [60, { loose: 0.6 }], [70, { hip: [21, 0, -23], head: [-68, 0, 0], loose: 0.5 }],
-      [76, { hip: [15, 0, -17], hips: [12, 0, 0], chest: [26, 0, -4], join: 0.99, head: [-54, 0, 4], pour: 1 }],
+      [52, { hip: [30, 0, -17], hips: [17, 0, 0], chest: [33, 0, 2], head: [-80, 0, -4], handR: down, pillar: norm([0.93, 0.02, -0.37]), pour: 1.6, loose: 0.7 }, linear],
+      [55, { hip: [33, 0, -25], hips: [20, 0, 0], chest: [35, 0, 2], head: [-84, 0, -4], loose: 1 }, easeOut], [60, { loose: 0.6 }], [70, { hip: [32, 0, -23], head: [-80, 0, 0], loose: 0.5 }],
+      [76, { hip: [20, 0, -17], hips: [13, 0, 0], chest: [28, 0, -4], join: 0.99, head: [-54, 0, 4], pour: 1 }],
       [87, { hip: [4, 0, -8], hips: [6, 0, -8], chest: [16, -4, -14], handR: [46, -40, 56], grip: 24, pillar: trailing([0.8, -0.6, 0], 56, 24), join: 0, handL: [40, 34, 62], head: [-26, 0, 8], loose: 0 }],
       [100, { hip: [0, 0, -6], chest: [13, 0, -14], handR: [12, -64, 54], grip: 15, pillar: trailing([-0.35, -0.93, 0], 54, 15) }],
       [116, { ...GS_STAND, pillar: GS_STAND.pillar }],

@@ -2,13 +2,13 @@
 ## paper (assets/rift/winterwolf), its marks the game's own warned circles, so that none of floor 9's films are wanted here:
 ##   ITS BITE (within 2.6 tiles): coiled and held, and at him: at 0.66 s whoever is in the circle before it, x1.
 ##   ITS LEAP (2 to 6.5 tiles; every 5.5 s): crouched, the circle where it will land marked at once; it is off the floor from 0.66 s and lands
-##     at 0.9 s, x1.4. Nothing reaches it in the air.
+##     at 0.9 s, x1.22. Nothing reaches it in the air.
 ##   ITS HOWL, once, from half its life: a last pack comes over the rim (rift_play.gd last_pack).
 extends "res://scripts/act1/mistwolf.gd"
 
 const MOVES := [
 	{"id": "winterwolf:bite", "clip": "attack", "long": 1.6, "hit": 0.66, "dmg": 1.0, "cooldown": 0.0, "first": 0.5, "after": 0.6, "near": 0.0, "far": 2.6},
-	{"id": "winterwolf:leap", "clip": "lunge", "long": 1.8, "hit": 0.66, "dmg": 1.4, "cooldown": 5.5, "first": 1.6, "after": 0.7, "near": 2.0, "far": 6.5},
+	{"id": "winterwolf:leap", "clip": "lunge", "long": 1.8, "hit": 0.66, "dmg": 1.22, "cooldown": 5.5, "first": 1.6, "after": 0.7, "near": 2.0, "far": 6.5},
 	{"id": "winterwolf:howl", "clip": "howl", "long": 3.1, "hit": 0.9, "dmg": 0.0, "cooldown": 99.0, "first": 0.0, "after": 0.6, "near": 0.0, "far": 14.0},
 ]
 const BITE_R := 1.0

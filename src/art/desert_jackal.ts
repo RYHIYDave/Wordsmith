@@ -67,6 +67,8 @@ export function jkLegs(Q: JkPose): { root: V3; mid: V3; to: V3 }[] {
     return { root, to, mid: bend(root, to, a, b, fore ? [-1, 0, 0.1] : [1, 0, 0.25]) };
   });
 }
+/** Its paws as they are drawn, turned and thrown over with all of it. */
+export const jkPaws = (Q: JkPose): V3[] => { const { whole } = parts(Q); return jkLegs(Q).map((l) => whole.to(l.to)); };
 /** The middle of its jaws and of its chest. */
 export const jkJaws = (Q: JkPose): V3 => { const p = parts(Q); return p.whole.to(p.H.to([p.h0 + 11, 0, 28.6])); };
 export const jkChest = (Q: JkPose): V3 => { const p = parts(Q); return p.whole.to(p.T.to([6, 0, 27])); };
@@ -204,9 +206,9 @@ const LEAP: Clip<JkPose> = {
       [-W, {}],
       [9 - W, { at: [-5, 0, -9.5], pitch: 31, arch: 1.5, long: 0.95, neck: -34, gape: 0.95, ears: 0.9, tail: 40, mane: 1 }],
       [17, { at: [-7, 0, -10.5], pitch: 33, neck: -36, gape: 1 }],
-      [18, { at: [-9, 0, -12.5], pitch: 26, neck: -28, mane: 1 }, linear],
+      [18, { at: [-10, 0, -13.5], pitch: 27, neck: -30, mane: 1 }, linear],
       [19, { at: [2, 0, 5], pitch: -25, arch: -0.6, long: 1.16, neck: 4, gape: 1, ears: 1, tail: 10, mane: 0.3 }, linear],
-      [20, { at: [6, 0, 16], pitch: -15, long: 1.24, neck: 2, gape: 0.72, tail: 8 }, linear],
+      [20, { at: [10, 0, 18], pitch: -17, long: 1.27, neck: 4, gape: 0.72, tail: 8 }, linear],
       [21, { gape: 0.12, at: [4, 0, 21], pitch: -6 }],
       [25, { at: [2, 0, 23], pitch: 8, long: 1.1, arch: 1.5, neck: 14, turn: 24, tail: 12 }],
       [30, { at: [0, 0, 5], pitch: 24, neck: -4, turn: 0, arch: 2.5, long: 1 }, easeIn],
@@ -259,7 +261,7 @@ const DIE: Clip<JkPose> = {
   frames: 34,
   pose: (() => {
     const b = keyed<JkPose>(JK_STAND, [[0, {}], [3, { at: [-7, 0, 12], pitch: -16, turn: -50, neck: -30, gape: 1, ears: 1, fall: 24, tail: 40 }, easeOut], [10, { at: [-9, 0, -14], pitch: 0, fall: 88, neck: 6, turn: -10, arch: -2 }, easeIn], [12, { at: [-9, 0, -11], neck: 14 }], [15, { at: [-9, 0, -14], neck: -4, gape: 0.6 }], [34, { neck: -10, gape: 0.45, dead: 1, arch: -3 }]]);
-    return (f) => {
+    const legs = (f: number): JkPose => {
       const run = clamp01((f - 5) / 4) * (1 - clamp01((f - 18) / 9));
       const k = smooth((f - 1) / 7);
       const stiff = smooth((f - 17) / 10);
@@ -270,6 +272,11 @@ const DIE: Clip<JkPose> = {
         return [lerp(p[0], at[0], k), p[1], lerp(p[2] + q.at[2] * 0.6, at[2], k)];
       }) as unknown as JkPose['paws'] };
     };
+    // (down on its side: the two legs under it lie where they fell, the two above run on in the air and draw up; those are lifted off them)
+    const lies = jkLegs(legs(10)).map((l) => l.to);
+    const high = jkPaws(legs(10)).map((p) => p[2]);
+    const under = high.map((h, i) => h < high[i ^ 1]);
+    return (f) => { const q = legs(f); const up = smooth((f - 9) / 3); return { ...q, paws: q.paws.map((p, i): V3 => (under[i] ? (f >= 10 ? lies[i] : p) : [p[0], p[1] + Math.sign(p[1]) * 3 * up, p[2]])) as unknown as JkPose['paws'] }; };
   })(),
 };
 export const JK_CLIPS = { stand: STAND, walk: RUN, attack: LEAP, hurt: HURT, die: DIE };

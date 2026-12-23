@@ -1,6 +1,11 @@
 ## THE RIFT PLAYED (`--only=rift --rift=1 --shots=<ABS dir> [--place=floor8] [--part=win|shut|deal|frames|cost]`; WS_LAYING=floor8v3 for one
 ## laying). The hero's hand is the check's (a plain hand: at the nearest, his swing as it is ready, his whirl when three are on him); what
 ## he meets is the game's.
+##   sims   `--runs=N --cls=<hero> --trial=<floor> --headless`: played N times without pictures; `--hand=steady|stand|rooted|run` (steady: off
+##          whoever is near, at the nearest; stand: in the middle, his strike alone, never a step;
+##          rooted: the same with both his moves; run: round and round, striking nothing);
+##          `--pull=<a,b,..>` the pull on him, each in turn, in place of his own; `--chiefpull=<n>`.
+##   chest  its place's chest alone, shut to open (chest_<place>_<n>.png).
 ##   win    he finds it, opens it, holds it, meets the guardian, beats it, opens the chest.
 ##   shut   he opens it and stands off from it: it shuts, what came out melts; the floor's tiles and look are as they were.
 ##   deal   laid on many floors and visits: how many have one, where, how much of the circle is the floor's own; the time it took.
@@ -21,6 +26,7 @@ var bad := 0
 const DT := 1.0 / 30.0
 var said := {}
 var filming := false
+var hand := "steady"
 
 
 func _line(ok: bool, text: String) -> void:
@@ -51,6 +57,9 @@ func _quiet() -> void:
 
 
 func _go(where: String, seed: int) -> void:
+	# (the page a word found has opened stops the game: shut first, or he never goes)
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
 	M.visit_keep = {}
 	M.go_to(where, "start")
 	await M._wait(2.5)
@@ -71,6 +80,14 @@ func run(main, hero, d: String) -> void:
 	if M._arg("film") == "1":
 		DirAccess.make_dir_recursive_absolute(dir + "/film")
 		RenderingServer.frame_post_draw.connect(_keep)
+	if M._arg("hand") != "":
+		hand = M._arg("hand")
+	if M._arg("chiefpull") != "":
+		Play.chief_pull_for = float(M._arg("chiefpull"))
+	if M._arg("still") != "":
+		Play.still_for = float(M._arg("still"))
+	if M._arg("word") != "":
+		Play.word_for = int(M._arg("word"))
 	var part: String = M._arg("part") if M._arg("part") != "" else "all"
 	if part == "deal" or part == "all":
 		await _deal()
@@ -98,6 +115,16 @@ func run(main, hero, d: String) -> void:
 					await _rest(where)
 				"sims":
 					await _sims(where)
+				"chest":
+					await _chest_alone(r)
+				"names":
+					await _names(r)
+				"look":
+					await _look_at(r)
+				"motion":
+					await _motion(r)
+				"blow":
+					await _blow(r)
 				_:
 					await _win(r)
 					await _go(where, 2)
@@ -136,6 +163,33 @@ func _strong() -> void:
 
 func _hand() -> void:
 	var r = M.rift
+	# (with the touch's own hand put by, its last mark is put by too: he aims at the nearest, as its aim help would have him)
+	h.touch_aim = {}
+	if hand == "run":
+		h.auto_attack = false
+		h.auto_whirl = false
+		var q: Vector2 = r.at + Vector2.from_angle(r.held * 1.1) * maxf(0.4, r.R() - 1.6)
+		h.auto_dir = Iso.to_screen(q.x - h.world.x, q.y - h.world.y).normalized()
+		return
+	if hand in ["stand", "rooted"]:
+		var to_c: Vector2 = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y)
+		if h.world.distance_to(r.at) <= 0.5:
+			r.set_meta("there", true)
+		# (once there he never takes a step again, wherever his own blows carry him)
+		h.auto_dir = to_c.normalized() if not r.has_meta("there") else Vector2.ZERO
+		var n = null
+		var by := 0
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and m.state != "rise" and m.visible and (n == null or m.world.distance_to(h.world) < n.world.distance_to(h.world)):
+				n = m
+			if is_instance_valid(m) and not m.dead and m.state != "rise" and m.world.distance_to(h.world) < 2.6:
+				by += 1
+		# (rooted: both his moves, as the steady hand has them: all he does not do is move; stand: his strike alone)
+		h.auto_whirl = hand == "rooted" and by >= 3 if h.cls in ["warrior", "brawler"] else (hand == "rooted" and n != null and (by >= 2 or Engine.get_process_frames() % 40 == 0))
+		h.auto_attack = n != null and n.world.distance_to(h.world) < (2.2 if h.cls in ["warrior", "brawler"] else 6.5)
+		if h.auto_attack:
+			h.face = (n.world - h.world).normalized()
+		return
 	var best = null
 	var bd := 1e9
 	var near := 0
@@ -186,8 +240,14 @@ func _walk_to(p: Vector2, near: float, most: float) -> bool:
 
 
 func _win(r) -> void:
+	# (an easy pull, so that its end is seen whatever the luck of the day; how often it is held is `sims`' to say; a film has the real one)
+	Play.pull_for = 0.0 if M._arg("calm") == "1" else 0.7
 	_strong()
 	_beside(r, 8.0)
+	if M._arg("calm") == "1":
+		# (for a film: what is said as he comes in, said and gone first)
+		await M._wait(8.0)
+		M.loot.msgs.clear()
 	var lv: int = M.loot.level
 	var xp0: float = M.loot.xp
 	print("RIFT FILM from %d" % Engine.get_process_frames())
@@ -207,6 +267,8 @@ func _win(r) -> void:
 	var flasks := 0
 	var words0: int = M.loot.words.values().reduce(func(a, b): return a + b, 0)
 	var pts := 0.0
+	var names_n := 0
+	var names_over := 0
 	while t < 150.0 and not r.phase in ["chest", "done"]:
 		var dt: float = DT
 		t += dt
@@ -227,6 +289,13 @@ func _win(r) -> void:
 		if not seen.has(r.phase):
 			seen[r.phase] = t
 			print("RIFT     %5.1f s: %s (R %.1f, %d fallen)" % [t, r.phase, r.R(), r.kills])
+		if r.phase in ["open", "chief"]:
+			var N: Array = r.out.map(func(o): return o["m"]).filter(func(m): return is_instance_valid(m) and m.name_shown()).map(func(m): return m.name_view_box())
+			for i in N.size():
+				for j in range(i + 1, N.size()):
+					names_n += 1
+					if (N[i] as Rect2).intersects(N[j]):
+						names_over += 1
 		if r.phase == "open" and r.held > 3.0 and Engine.get_process_frames() % 15 == 0:
 			for i in r.out.size():
 				for j in range(i + 1, r.out.size()):
@@ -244,15 +313,23 @@ func _win(r) -> void:
 	_line(most <= Play.AT_ONCE + 1, "never more than %d on their feet (%d)" % [most, Play.AT_ONCE])
 	_line(wide <= Play.MOST + 0.01, "never wider than %.1f tiles" % wide)
 	_line(pts == 0.0 or close / pts < 0.01, "standing in one another: %d of %d pairs looked at" % [close, int(pts)])
+	_line(names_over == 0, "names lying over each other: %d of %d pairs looked at" % [names_over, names_n])
 	await _as_it_was(r)
 	await M._wait(0.6)
-	var ok: bool = await _walk_to(r.at + Vector2(0.4, 0.5), 1.0, 8.0)
-	await M._wait(1.0)
+	if M._arg("calm") == "1" and r.ending != "sealed":
+		await M._wait(3.0)
+		print("RIFT FILM to %d" % Engine.get_process_frames())
+		return
+	# (for a film he stops as he has broken it, so that what it held is seen lying there)
+	var calm: bool = M._arg("calm") == "1"
+	var ok: bool = await _walk_to(r.at if calm else r.at + Vector2(0.4, 0.5), 1.5 if calm else 1.0, 8.0)
+	await M._wait(2.0)
 	var got: Array = M.loot._drops.slice(mini(drops0, M.loot._drops.size())).map(func(q): return str(q["kind"]))
 	_line(ok and r.phase == "done", "the chest opened: %s lie by it; carried: %d" % [", ".join(got), M.loot.bag.size() if "bag" in M.loot else -1])
 	print("RIFT FILM to %d" % (Engine.get_process_frames() + 45))
 	var plain: float = r._plain["xp"]
 	print("RIFT     he: level %d, life %.0f; lost %.0f in all, at the least %.0f%% of it left, %d flasks drunk, %s; words %d to %d" % [lv, h.max_life, hurt, low * 100.0, flasks, "alive" if h.alive else "FALLEN", words0, M.loot.words.values().reduce(func(a, b): return a + b, 0)])
+	await M._wait(1.5 if M._arg("calm") == "1" else 0.0)
 	print("RIFT     what it paid: level %d to %d, experience %.0f to %.0f; a plain one here gives %.0f" % [lv, M.loot.level, xp0, M.loot.xp, plain])
 	await M._wait(1.5)
 
@@ -271,6 +348,7 @@ func _as_it_was(r) -> void:
 
 
 func _shut(r) -> void:
+	Play.pull_for = 0.0
 	h.unhurt = true
 	_beside(r, 5.0)
 	var before: PackedByteArray = M.map.walk.duplicate()
@@ -413,6 +491,14 @@ func _rest(where: String) -> void:
 	_line(was and str(v.get("place", "")) == where and not text.contains("winterwolf") and M.rift == null, "brought back from a save made in the middle: the same floor (%s, visit %s), none on it" % [v.get("place", "-"), v.get("seed", "-")])
 	_line(h.get_node_or_null("Him") == null and h.get_children().filter(func(q): return q.get_script() == Play.Him).is_empty(), "his rim gone with it")
 	Play.sure = true
+	# HE GOES HOME in the middle of it
+	await _go(where, 6)
+	r = M.rift
+	await _opened(r, 3.0)
+	M.go_to("town", "start")
+	await M._wait(3.0)
+	_line(M.is_home(M.place) and M.rift == null and not is_instance_valid(r), "home in the middle of it: he is in %s, and it is gone" % M.place)
+	_line(h.get_children().filter(func(q): return q.get_script() == Play.Him).is_empty() and M._monsters.list.filter(func(m): return is_instance_valid(m) and m.pack_id == 991000).is_empty(), "nothing of it on him or about him there")
 	# AN ENDLESS LEVEL
 	M.endless = 6
 	M.endless_floor = 8
@@ -453,7 +539,10 @@ func _sims(where: String) -> void:
 	var won := 0
 	var fell := 0
 	var says: Array = []
+	var pulls: PackedStringArray = M._arg("pull").split(",", false)
 	for i in n:
+		if not pulls.is_empty():
+			Play.pull_for = float(pulls[i % pulls.size()])
 		if i > 0:
 			h.life = h.max_life
 			M.loot.potions = 3
@@ -463,6 +552,13 @@ func _sims(where: String) -> void:
 		if r == null:
 			continue
 		h.unhurt = false
+		# (the floor's own monsters are no part of it, and what is only seen is not worked out: the runs are as they would be, sooner)
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss and m.pack_id != 991000:
+				M._monsters.take_off(m)
+		for q in [M._hud, M._mini, M.look, M._monsters.fx]:
+			if q != null and is_instance_valid(q) and M._arg("whole") != "1" and q != M._monsters.fx:
+				q.process_mode = Node.PROCESS_MODE_DISABLED
 		_beside(r, 4.0)
 		var t := 0.0
 		var lo := 9.0
@@ -479,6 +575,9 @@ func _sims(where: String) -> void:
 			t += DT
 			if r.phase == "shimmer":
 				h.auto_dir = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y).normalized()
+				if t > 6.0:
+					# (caught on a thing that stands in his straight way: set down by it)
+					h.world = r.at + Vector2(0.8, 0.0)
 			elif r.phase in ["open", "chief"]:
 				_hand()
 			else:
@@ -507,8 +606,10 @@ func _sims(where: String) -> void:
 		fell += 1 if end == "FELL" else 0
 		says.append("%s %.0fs k%d R%.1f-%.1f turns%d hurt%.0f%% fl%d wolf%.0fs" % [end, r.held, r.kills, lo, hi, turns, hurt / h.max_life * 100.0, flasks, r.held - chief_at if chief_at >= 0.0 else 0.0])
 		print("RIFT SIM  .. %s %s at %.0f s of the clock" % [h.cls, says[-1], Time.get_ticks_msec() / 1000.0])
+		printerr("RIFTCSV %s,%s,%s,%s,%.2f,%s,%.1f,%d,%.1f,%.1f,%.0f" % [h.cls, where, r.place, hand, r.his_pull(), end, r.held, r.kills, lo, r.held - chief_at if chief_at >= 0.0 else -1.0, hurt / h.max_life * 100.0] + " %d ms, %d frames" % [Time.get_ticks_msec(), Engine.get_process_frames()])
 		if not h.alive:
-			break
+			# (up again for the next: only the count is wanted)
+			h.revive(0.0)
 		h.auto_attack = false
 		h.auto_whirl = false
 	print("RIFT SIM %s %s (%s) level %d life %.0f: held %d of %d%s | %s" % [h.cls, where, Play.place_for, M.loot.level, h.max_life, won, says.size(), ", FELL" if fell > 0 else "", " | ".join(says)])
@@ -559,6 +660,219 @@ func _frames(r) -> void:
 		await M.get_tree().process_frame
 
 
+## THE LOOK, for its stills: the crack before it opens, torn wide with its crowd, him at the rim, and shut (look_<n>.png).
+func _look_at(r) -> void:
+	h.unhurt = true
+	_beside(r, 3.2)
+	await M._wait(9.0)
+	M.loot.msgs.clear()
+	await _snap("look_crack")
+	h.auto_dir = Vector2.ZERO
+	await _walk_to(r.at, 1.2, 9.0)
+	await _until(func(): return r.phase == "open", 6.0)
+	for k in 4:
+		await M._wait(0.12)
+		await _snap("look_opens_%d" % k)
+	var t := 0.0
+	while t < 5.0:
+		_hand()
+		r.look.R = maxf(r.look.R, 5.6)
+		# (he keeps to its middle, so that all of it is in the picture)
+		if h.world.distance_to(r.at) > 1.4:
+			h.world = r.at + (h.world - r.at).normalized() * 1.4
+		t += DT
+		await M.get_tree().process_frame
+	await _snap("look_open")
+	# (him outside it, in its light)
+	r._lull = 99.0
+	r._queue = []
+	h.auto_attack = false
+	h.auto_whirl = false
+	var best := Vector2.ZERO
+	for k in 24:
+		var p: Vector2 = r.at + Vector2.from_angle(k * TAU / 24.0) * 8.0
+		if M.map.fits(p.x, p.y, 0.4) and (best == Vector2.ZERO or Iso.to_screen(p.x - r.at.x, p.y - r.at.y).x < Iso.to_screen(best.x - r.at.x, best.y - r.at.y).x):
+			best = p
+	if best != Vector2.ZERO:
+		h.world = best
+	h.auto_dir = Vector2.ZERO
+	t = 0.0
+	while t < 1.6:
+		r.look.R = 5.6
+		t += DT
+		await M.get_tree().process_frame
+	await _snap("look_outside")
+	r._melt_all()
+	r.ending = "sealed"
+	r._to("sealing")
+	h.world = r.at + Vector2(-2.6, 0.4)
+	await _until(func(): return r.has_meta("sealed_at"), 6.0)
+	for k in 5:
+		await _snap("look_shuts_%d" % k)
+		await M._wait(0.3)
+	await _until(func(): return r.phase == "chest", 6.0)
+	await M._wait(1.0)
+	await _snap("look_shut")
+
+
+## THE MOTION, picture by picture (mo_<what>_<frame>.png; with `--hold=4` its guardian soon): the opening, the climbing in, its guardian's
+## coming, and the end: won, or with `--lose=1` lost.
+func _motion(r) -> void:
+	h.unhurt = true
+	_beside(r, 3.0)
+	await M._wait(8.0)
+	M.loot.msgs.clear()
+	h.auto_dir = Vector2.ZERO
+	await _walk_to(r.at, 1.2, 9.0)
+	await _until(func(): return r.phase == "ripping", 6.0)
+	h.auto_dir = Vector2.ZERO
+	for f in 72:
+		if f % 4 == 0 or (f > 16 and f < 34 and f % 2 == 0):
+			await _snap("mo_open_%02d" % f)
+		await M.get_tree().process_frame
+	h.world = r.at
+	var t := 0.0
+	while r.phase == "open" and t < 40.0:
+		r.look.R = maxf(r.look.R, 4.6)
+		if h.world.distance_to(r.at) > 1.2:
+			h.world = r.at
+		_hand()
+		h.auto_dir = Vector2.ZERO
+		if M._arg("lose") == "1" and t > 2.0:
+			r._snap()
+		t += DT
+		await M.get_tree().process_frame
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	if r.phase == "chief":
+		h.world = r.at + Vector2(0.8, 0.8)
+		await M._wait(0.05)
+		for f in 90:
+			if f % 6 == 0:
+				await _snap("mo_chief_%02d" % f)
+			await M.get_tree().process_frame
+		r.chief.damage(1.0e9)
+		await M.get_tree().process_frame
+	var f := 0
+	while f < 220 and not r.phase in ["chest", "done"]:
+		if f % (4 if M._arg("lose") == "1" else 12) == 0:
+			await _snap("mo_end_%03d" % f)
+		f += 1
+		await M.get_tree().process_frame
+
+
+## Its guardian alone with him, who only stands where it can strike him: what each blow of its costs him.
+func _blow(r) -> void:
+	h.unhurt = true
+	await _opened(r, 0.6)
+	r._queue = []
+	for o in r.out:
+		r._melts(o["m"])
+	r.out = []
+	# (nor any of the floor's own, who might come by)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			M._monsters.take_off(m)
+	var c = r._make(r.P["chief"], r.at + Vector2(2.6, 0.0))
+	h.unhurt = false
+	h.home = h.world
+	# (his barrier is his too: it takes a blow before his life does)
+	var had: float = h.life + h.barrier
+	var costs: Array = []
+	for f in 1500:
+		r._queue = []
+		r._lull = 99.0
+		r.held = 2.0
+		r.look.R = 6.0
+		c.life = c.max_life
+		# (three tiles before it: under the giant's pillar, in the wolf's reach)
+		var d: Vector2 = h.world - c.world
+		if c.state != "act":
+			var to: Vector2 = c.world + d.normalized() * 2.6 - h.world
+			h.auto_dir = Iso.to_screen(to.x, to.y).normalized() if to.length() > 0.4 else Vector2.ZERO
+		else:
+			h.auto_dir = Vector2.ZERO
+		await M.get_tree().process_frame
+		if h.life + h.barrier < had - 1.0:
+			costs.append((had - h.life - h.barrier) / h.max_life)
+			h.life = h.max_life
+		had = h.life + h.barrier
+		if costs.size() >= 6:
+			break
+	_line(not costs.is_empty() and costs.min() >= 0.2 and costs.max() <= 0.345, "%s, %s on %s: a blow of its costs him %s of his life" % [r.P["chief"]["name"], h.cls, M.place, ", ".join(costs.map(func(q): return "%.0f%%" % (q * 100.0)))])
+
+
+## Three of the great ones of a kind and its guardian, crowding him: no name over another, frame by frame (names_<n>.png).
+func _names(r) -> void:
+	h.unhurt = true
+	await _opened(r, 0.6)
+	r._queue = []
+	for k in 3:
+		r._make(r.P["rare"], r.at + Vector2.from_angle(k * 2.1) * 1.6)
+	var n := 0
+	var over := 0
+	var said_n := 0
+	for f in 300:
+		r._queue = []
+		r.held = 2.0
+		r.look.R = 6.0
+		if f == 120:
+			# (coming, a moment, as in the game: its name is shown once it is here)
+			var c = r._make(r.P["chief"], r.at + Vector2(2.0, 0.0))
+			c.state = "rise"
+			c._t = 0.2
+		await RenderingServer.frame_post_draw
+		var N: Array = r.out.map(func(o): return o["m"]).filter(func(m): return is_instance_valid(m) and m.name_shown())
+		for i in N.size():
+			for j in range(i + 1, N.size()):
+				n += 1
+				var a: Rect2 = N[i].name_view_box()
+				var b: Rect2 = N[j].name_view_box()
+				if a.intersects(b):
+					over += 1
+					if said_n < 6:
+						said_n += 1
+						print("RIFT     frame %d: %s %s over %s %s (lifts %.0f, %.0f)" % [f, N[i].title, a, N[j].title, b, N[i]._nlift, N[j]._nlift])
+						await _snap("names_bad_%d" % said_n)
+		if f in [60, 100, 200, 280]:
+			await _snap("names_%d" % f)
+	_line(n > 0 and over == 0, "names lying over each other: %d of %d pairs looked at" % [over, n])
+
+
+## The chest alone: shut, giving, burst, open, its line said.
+func _chest_alone(r) -> void:
+	h.unhurt = true
+	_beside(r, 4.0)
+	r.rip.queue_free()
+	r.rip = null
+	r._chest = Play.Chest.new()
+	r._chest.place = r.place
+	r._chest.position = Iso.to_screen(r.at.x, r.at.y)
+	M._monsters.stands.add_child(r._chest)
+	r._to("chest")
+	await M._wait(0.8)
+	await _snap("chest_%s_0" % r.place)
+	var n0: int = M.loot._drops.size()
+	h.auto_dir = Vector2.ZERO
+	while r._chest.breaking < 0.0:
+		h.auto_dir = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y).normalized()
+		await M.get_tree().process_frame
+	h.auto_dir = Vector2.ZERO
+	var k := 1
+	for w in [0.2, 0.5, 0.68, 0.78, 1.0, 1.5]:
+		while r._chest.breaking >= 0.0 and r._chest.breaking + r._chest._opened < w:
+			await M.get_tree().process_frame
+		await _snap("chest_%s_%d" % [r.place, k])
+		k += 1
+	await M._wait(1.0)
+	_line(r.phase == "done" and M.loot._drops.size() > n0, "it held: %s" % r._strip.text)
+	h.auto_dir = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y).normalized()
+	await M._wait(1.0)
+	h.auto_dir = Vector2.ZERO
+	_line(h.world.distance_to(r.at) > Play.CHEST_R - 0.15, "he does not walk through it (%.2f tiles from its middle)" % h.world.distance_to(r.at))
+
+
 func _draws() -> Array:
 	var most := 0
 	var ms := 0.0
@@ -592,9 +906,25 @@ func _cost(r) -> void:
 	r.set_process(true)
 	await M._wait(1.5)
 	var none: Array = await _draws()
-	await _walk_to(r.at, 1.2, 9.0)
-	while r.phase != "open" or r.held < 3.0:
-		await M.get_tree().process_frame
+	# (the longest frame, the game's own work and the whole of it: beside it, near it as its pictures are read, and through its opening)
+	var worst_of := func(until: Callable) -> Array:
+		var a := 0.0
+		var b := 0.0
+		var t0 := Time.get_ticks_usec()
+		var n := 0
+		while not until.call(n):
+			await RenderingServer.frame_post_draw
+			var t1 := Time.get_ticks_usec()
+			if n > 1:
+				a = maxf(a, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+				b = maxf(b, (t1 - t0) / 1000.0)
+			t0 = t1
+			n += 1
+		return [a, b]
+	var calm: Array = await worst_of.call(func(n): return n > 90)
+	h.world = r.at + Vector2(1.0, 0.0)
+	var opens: Array = await worst_of.call(func(n): return r.phase == "open" and r.held > 3.0 or n > 400)
+	print("RIFT COST  the longest frame on this machine, no graphics card: beside it %.0f ms of the game's own, %.0f in all; its opening and first 3 s %.0f and %.0f" % (calm + opens))
 	var open: Array = await _draws()
 	print("RIFT COST  the floor's own worst: %d draws, %.1f ms of the game's own a frame, %.0f MB of pictures" % worst)
 	print("RIFT COST  the same place, none:  %d draws, %.1f ms, %.0f MB" % none)
@@ -617,7 +947,9 @@ func _deal() -> void:
 		if absi(hash("rift %d %s" % [s, "floor8"])) % Play.ONE_IN == 0:
 			had += 1
 	_line(absf(float(had) / seeds - 1.0 / Play.ONE_IN) < 0.03, "one visit in %.1f of %d" % [float(seeds) / had, seeds])
-	for f in [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16]:
+	_line(not Play.allowed(1, false, 0) and not Play.allowed(2, false, 1) and Play.allowed(3, false, 2) and Play.allowed(1, false, 2) and Play.allowed(2, false, 5) and Play.allowed(1, true, 0),
+		"none on floors 1 and 2 the first time through; from floor 3 on, and there after he has come so far")
+	for f in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16]:
 		var where := "floor%d" % f
 		if not M.has_floor(f):
 			continue
@@ -631,6 +963,8 @@ func _deal() -> void:
 		var share := 0.0
 		var worst := 0.0
 		var near := 1e9
+		var end := 1e9
+		var ends: Array = []
 		var tries := 5
 		for s in tries:
 			var rp := Play.new()
@@ -649,6 +983,10 @@ func _deal() -> void:
 				full += 1 if rp.whole else 0
 				share += rp.share_floor
 				near = minf(near, rp.at.distance_to(M.map.start))
+				ends = rp.ends()
+				for q in ends + M.floor_mdata.get("monsters", []).filter(func(o): return bool(o.get("boss", false))).map(func(o): return Vector2(float(o["x"]), float(o["y"]))):
+					end = minf(end, rp.at.distance_to(q))
 			rp.free()
-		print("RIFT     floor %2d (%s): a place in %d of %d; all floor in %d, of the circle %.0f%% floor; never nearer than %.0f to the way in; %.0f ms at most" % [f, M.files_of(where), n, tries, full, 100.0 * share / maxi(1, n), near, worst])
+		print("RIFT     floor %2d (%s): a place in %d of %d; all floor in %d, of the circle %.0f%% floor; never nearer than %.0f to the way in, %.0f to the floor's end or its boss (%d such places); %.0f ms at most" % [f, M.files_of(where), n, tries, full, 100.0 * share / maxi(1, n), near, end, ends.size(), worst])
+		_line(n == 0 or end >= 10.0, "floor %d: never within ten tiles of its end" % f)
 	_line(true, "dealt")

@@ -305,7 +305,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			foremen.append(m0)
 			continue
 		# (FLOOR 6 LONGER: the foreman's and the terrace boss's hooks, act1/quarry_carvers.gd FOREMAN, TERRACE_BOSS)
-		# (THE OPEN DUNES: its six in their stand-ins' places, behind the desert's switch: dunefolk/folk.gd)
+		# (THE DESERT, its open dunes and its slot canyon: their own monsters in their stand-ins' places, behind its switch: dunefolk/folk.gd)
 		var m: Dictionary = Dunefolk.dress(QuarryCarvers.dress(m0, path, data["defs"]), path, data["defs"])
 		var figure: String = m["figure"]
 		# (FLOOR 2 LONGER, THE CELL ROW: its two figures' lists are the row's own: assets/cellrow/lists.json)
@@ -336,7 +336,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
 		if not _figures.has(figure) and Dunefolk.is_one(figure):
-			_figures[figure] = BakedFigure.new(Dunefolk.DIR, figure, Dunefolk.info(), false, true)
+			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
 			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
