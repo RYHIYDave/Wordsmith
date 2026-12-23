@@ -1,5 +1,5 @@
-## THE FIRE DJINN'S PICTURES (`--only=djinn --djinn=1 --place=oasis --shots=<dir> --phone=1266x585 --touch=1`): moments of him in the square, the
-## hero before him; `--fight=careful`: a fight (check_djinn_fight.gd), `--film=1` with it for its film (tools/djinn_film.sh).
+## THE FIRE DJINN IN HIS TOWN (`--only=djinn --desert=1 --place=town|town_n1|town_n2 --shots=<dir> --phone=1266x585 --touch=1`): moments of him in
+## the square, the hero before him; `--fight=careful`: a fight (check_djinn_fight.gd), `--film=1` with it for its film (tools/djinn_film.sh).
 extends RefCounted
 
 const Djinn := preload("res://scripts/djinn.gd")
@@ -7,6 +7,7 @@ const Iso := preload("res://scripts/iso.gd")
 var main
 var hero
 var D
+var P = null
 var dir := ""
 var A := Vector2.ZERO
 
@@ -30,22 +31,25 @@ func run(m, h, d: String) -> void:
 	main = m
 	hero = h
 	dir = d
-	if main.oasis == null or not Djinn.DJINN:
-		print("DJINN WRONG: the switch is off (--djinn=1 --place=oasis)")
+	P = main._place.get_node_or_null("DjinnPlace") if main._place != null else null
+	if P == null:
+		print("DJINN WRONG: he is not here (--desert=1 --place=town; --djinn=0 leaves him out)")
 		return
 	main.loot.taught = true
 	hero.walked = 9999.0
-	A = main.oasis.arena
-	for q in main._monsters.list:
-		q.held_in = true
+	A = P.arena
+	P.held = true
 	var B = null
 	if main._arg("fight") != "":
 		B = load("res://scripts/check_djinn_fight.gd").new()
 		B.begin(self)
-	D = Djinn.new()
-	D.begin(main, hero, main.oasis)
+	print("DJINN lies in %s: the lamp at %s, his life %d, asleep: %s, hidden from blows: %s" % [main.dir_of("oasis_town").get_file(), P.end, P.m.life, P.m.state == "sleep", not P.m.h2.reachable(P.m)])
+	print("DJINN the square without him: %d draw calls" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	put(Vector2(-60, 250))
-	await main._wait(5.0 if B != null else 6.0)
+	hero.unhurt = true
+	await main._wait(4.0 if B != null else 6.0)
+	P.meet()
+	D = P.D
 	if B != null:
 		await B.run(self)
 	else:
@@ -55,9 +59,7 @@ func run(m, h, d: String) -> void:
 
 ## The pictures of the fight's parts, each set up by itself.
 func stills() -> void:
-	var F = load("res://scripts/djinn_fight.gd").new()
-	D.add_child(F)
-	F.begin(D)
+	var F = P.F
 	hero.unhurt = true
 	if main._arg("still") == "fists":
 		await main._wait(3.4)
@@ -66,6 +68,18 @@ func stills() -> void:
 			await till_move("fists", 0.0) if k else D.play("fists")
 			await till_move("fists", 23.0 + k)
 			await shot("f%d" % k)
+		return
+	if main._arg("still") == "call":
+		F.st = "sink"
+		D.body.visible = false
+		F.m.life = F.m.max_life * float(main._arg("life") if main._arg("life") != "" else "0.8")
+		F.hurt(1.0)
+		await main._wait(1.6)
+		for k in 6:
+			await shot("c%d" % k)
+			await main._wait(0.42)
+		await main._wait(6.5)
+		await shot("d_after")
 		return
 	await main._wait(1.2)
 	await shot("1_lamp")

@@ -118,6 +118,8 @@ class Kit:
 
 
 	static var _flame_mat: ShaderMaterial
+	static var _puff_mat: ShaderMaterial
+	static var _puff: Texture2D
 	static var _turned: ShaderMaterial
 	static var _flame: Texture2D
 	static var _tongue: Texture2D
@@ -127,6 +129,14 @@ class Kit:
 		if _flame == null:
 			_flame = load(DIR + "flame.png")
 			_tongue = load(DIR + "tongue.png")
+			_puff = load(DIR + "puff.png")
+			_puff_mat = ShaderMaterial.new()
+			# (soft at its rim: its three steps of thinness)
+			var sh := Shader.new()
+			sh.code = CELLS.replace("0).rgb, 1.0)", "0).rgb, (heat < 0.5 ? 0.9 : (heat < 1.5 ? 0.58 : 0.28)) * c.z)").replace("heat = clamp(floor(heat + c.z), 0.0, 15.0);", "").replace("if (c.z < -8.0) { heat = min(heat, 4.0); smoke = true; }", "")
+			_puff_mat.shader = sh
+			_puff_mat.set_shader_parameter("tones", load(DIR + "tones.png"))
+			_puff_mat.set_shader_parameter("cells", Vector2(8, 4))
 			_flame_mat = mat(Vector2(12, 3))
 			_turned = mat(Vector2.ONE)
 			_turned.shader = Shader.new()
@@ -232,6 +242,8 @@ class Air:
 	extends Node2D
 	var gouts: MultiMeshInstance2D
 	var sparks: MultiMeshInstance2D
+	var puffs: MultiMeshInstance2D
+	var p: Array = []
 	var g: Array = []
 	var _last := 0
 	var s: Array = []
@@ -240,6 +252,8 @@ class Air:
 		Kit.fetch()
 		gouts = Kit.many(Vector2.ONE, false, Kit._tongue, Kit._turned, 150)
 		add_child(gouts)
+		puffs = Kit.many(Vector2(128, 112), false, Kit._puff, Kit._puff_mat, 48)
+		add_child(puffs)
 		var white := Image.create(1, 1, false, Image.FORMAT_L8)
 		white.fill(Color8(1 + 13 * 8, 0, 0))
 		sparks = Kit.many(Vector2(3, 3), false, ImageTexture.create_from_image(white), Kit.mat(Vector2(1, 1)), 220)
@@ -260,8 +274,25 @@ class Air:
 		if s.size() < 220:
 			s.append({"p": at, "v": vel, "t": 0.0, "life": life, "tones": tones, "fall": fall})
 
+	## A heap of steam, rolling upward and gone.
+	func steam(at: Vector2, vel: Vector2, life: float) -> void:
+		if p.size() < 48:
+			p.append({"p": at, "v": vel, "t": 0.0, "life": life * randf_range(0.85, 1.2), "k": randi() % 4, "flip": -1.0 if randf() < 0.5 else 1.0})
+
 	func _process(dt: float) -> void:
 		var i := 0
+		for q in p:
+			q["t"] += dt
+			q["v"] = q["v"] * exp(-dt * 1.5) - Vector2(0, 46.0 * dt)
+			q["p"] += q["v"] * dt
+		p = p.filter(func(q): return q["t"] < q["life"])
+		for q in p:
+			var u: float = q["t"] / q["life"]
+			puffs.multimesh.set_instance_transform_2d(i, Transform2D(Vector2(q["flip"], 0), Vector2(0, 1), (q["p"] as Vector2).round()))
+			puffs.multimesh.set_instance_custom_data(i, Color(q["k"] * 8 + mini(7, int(u * 8.0)), 3, 1.0 - 0.5 * u, 1.0))
+			i += 1
+		puffs.multimesh.visible_instance_count = i
+		i = 0
 		for q in g:
 			q["t"] += dt
 			q["v"] = q["v"] * exp(-dt * 2.6) - Vector2(0, q["up"] * dt * 2.0)

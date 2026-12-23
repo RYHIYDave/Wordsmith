@@ -11,8 +11,8 @@ const Fires := preload("res://scripts/djinn_fires.gd")
 const Monster := preload("res://scripts/monster.gd")
 
 ## HOW HARD EACH OF HIS BLOWS IS, before what the hero withstands of it
-const HARM := {"fists": 142.0, "stall": 134.0, "breath": 122.0, "burst": 108.0, "burning": 18.0}
-const LIFE := 5200.0
+const HARM := {"fists": 345.0, "stall": 322.0, "breath": 292.0, "burst": 260.0, "lantern": 280.0, "burning": 43.0}
+const LIFE := 17500.0
 ## how long the stones tell of a blow, beyond his own wind-up; how long he stands open after; how long he is low
 const TELLS := [0.35, 0.22, 0.12]
 const OPEN := [1.15, 0.85, 0.65]
@@ -45,10 +45,25 @@ var shrink := 1.0
 var low_n := 0
 var ghost = null
 var over := false
+var room := Rect2()
+## the fires that shut the ways out of the square, and the strings of lanterns over it
+var gates: Array = []
+var strings: Array = []
 var clock := 0.0
 ## (for the checks: what he began, what landed)
 var tally := {}
 var TELL := 0.35
+## THE CALL: at these shares of his life he goes home to his lamp and lights the lanterns again, a string or two at a time; what burns
+## in them comes down along the string. Nothing strikes him while they burn for him, but the water does. Afterwards every door burns.
+const CALLS := [0.88, 0.72, 0.54, 0.36, 0.18]
+const VOLLEYS := [5, 6, 6]
+const STRINGS := [2, 2, 3]
+const VOLLEY := {"tell": 1.15, "every": 1.5, "r": 62.0}
+var called := 0
+var volleys: Array = []
+var _volley_in := 0.0
+var _volleys_left := 0
+var _called_at := -99.0
 ## (for the pictures: what he does next)
 var force := ""
 var _twice := false
@@ -62,17 +77,31 @@ var _immune := false
 var _taken := 0.0
 
 
-func begin(d) -> void:
+func begin(d, his: Monster, r: Rect2) -> void:
 	D = d
+	m = his
+	room = r
+	m.h2.fight = self
+	m.held_in = false
+	m.max_life = LIFE
+	m.life = LIFE
 	main = D.main
 	hero = D.hero
 	town = D.town
 	A = town.arena
 	D.fight = self
 	var M = main._monsters
-	m = _made("djinn", "THE FIRE DJINN", true, LIFE, 1.25)
-	M.list.append(m)
+	# (whoever of the horde is in the square with him has fled for good; the rest wait out of sight)
+	town.town.calm(true, town.end)
+	for x in M.list.duplicate():
+		if is_instance_valid(x) and not x.boss and not x.dead and room.grow(1.0).has_point(x.world):
+			M.take_off(x)
+	M.wake(m)
 	m.wake_up()
+	_shut()
+	_strings()
+	D.night_to = 0.72
+	D.lamps_to = 0.0
 	if hero.props == null:
 		var props = load("res://scripts/props.gd").new()
 		props.map = M.map
@@ -88,19 +117,83 @@ func begin(d) -> void:
 	D._say("stoker_roar", 1.0)
 
 
-## What the hero's blows know him by: a monster of the game's, his picture his own.
-func _made(kind: String, name: String, boss: bool, life: float, r: float) -> Monster:
+## The double's own monster: what the hero's blows know him by, his picture his own.
+func _made(kind: String, name: String, life: float, r: float) -> Monster:
 	var M = main._monsters
 	var w := _world(D.HEAP)
-	var fig = M._figures.values()[0]
 	var x := Monster.new()
 	x.mgr = M
-	x.setup({"kind": kind, "name": name, "x": w.x, "y": w.y, "fx": 0.7, "fy": 0.7, "r": r, "life": life, "maxLife": life, "dmgMin": 40.0, "dmgMax": 40.0,
-		"speed": 0.0, "packId": -77, "boss": boss, "xp": 420.0 if boss else 0.0}, {"ranged": false, "windup": 1.0, "element": "fire", "name": name}, fig)
+	x.setup({"kind": kind, "name": name, "x": w.x, "y": w.y, "fx": 0.7, "fy": 0.7, "r": r, "life": life, "maxLife": life, "dmgMin": 1.0, "dmgMax": 1.0,
+		"speed": 0.0, "packId": -77, "boss": false, "xp": 0.0}, {"ranged": false, "windup": 1.0, "element": "fire", "name": name}, M._figures.values()[0])
 	x.h2.fight = self
 	x.set_meta("no_shadow", true)
 	town.stands.add_child(x)
 	return x
+
+
+## (the room's rule, on the screen's places)
+func in_room(p: Vector2, more := 0.0) -> bool:
+	return room.grow(more).has_point(Iso.to_world(p))
+
+
+## THE WAYS OUT BURN while he is fought: a fire on every tile and a half where the square opens.
+func _shut() -> void:
+	var map = main._monsters.map
+	var n := 0
+	for side in 4:
+		var along := Vector2i(1, 0) if side < 2 else Vector2i(0, 1)
+		var from := Vector2i(int(room.position.x), int(room.position.y) if side == 0 else int(room.end.y) - 1) if side < 2 else Vector2i(int(room.position.x) if side == 2 else int(room.end.x) - 1, int(room.position.y))
+		var out := [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)][side] as Vector2i
+		for i in int(room.size.x if side < 2 else room.size.y):
+			var q := from + along * i
+			if i % 3 == 0 and map.walkable(q.x, q.y) and map.walkable(q.x + out.x * 2, q.y + out.y * 2):
+				var b = Fires.Blaze.new(Iso.to_screen(q.x + 0.5, q.y + 0.5), 30.0, 4, 500 + n)
+				n += 1
+				b.power = 0.0
+				b.to = 1.2
+				b.stand_in(town.stands)
+				gates.append(b)
+
+
+## THE STRINGS: the lanterns that hang from over the heap out to the walls, told apart by which way they go.
+func _strings() -> void:
+	var L: Array = town.town.land["glows"]
+	var all: Array = []
+	var c: Vector2 = town.end
+	for i in L.size():
+		var o := Vector2(L[i][0], L[i][1]) - c
+		if o.length() < 19.0 and o.length() > 1.0 and float(L[i][2]) > 2.4 and room.grow(3.0).has_point(c + o):
+			all.append({"i": i, "o": o, "a": o.angle(), "up": float(L[i][2]) * 39.2})
+	all.sort_custom(func(p, q): return p["a"] < q["a"])
+	for q in all:
+		if strings.is_empty() or absf(angle_difference(strings[-1]["a"], q["a"])) > 0.13:
+			strings.append({"a": q["a"], "of": []})
+		strings[-1]["of"].append(q)
+		strings[-1]["a"] = q["a"]
+	if strings.size() > 1 and absf(angle_difference(strings[0]["a"], strings[-1]["a"])) < 0.2:
+		strings[0]["of"].append_array(strings[-1]["of"])
+		strings.pop_back()
+	strings = strings.filter(func(q): return q["of"].size() >= 4)
+	for q in strings:
+		q["of"].sort_custom(func(x, y): return x["o"].length() < y["o"].length())
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(town) and is_instance_valid(town.town):
+		town.town.calm(false)
+	for j in jars:
+		j["n"].queue_free()
+		j["prop"]["state"] = 1
+		j["prop"]["solid"] = false
+		main._monsters.map.walk[int(j["prop"]["ty"]) * main._monsters.map.w + int(j["prop"]["tx"])] = 1
+	for b in ring + gates:
+		if is_instance_valid(b):
+			b.gone()
+	_drop_omens()
+	for q in waters:
+		if is_instance_valid(q["w"]):
+			q["w"].queue_free()
+	_part_ghost()
 
 
 func _world(p: Vector2) -> Vector2:
@@ -199,8 +292,12 @@ func _spill(j: Dictionary) -> void:
 	var to := way
 	for b in D.doors:
 		var o: Vector2 = (b.position - p) * Vector2(1, Ground.DEEP)
-		if b.wet <= 0.0 and o.length() < Ground.Water.REACH * 0.95 and absf(way.angle_to(o)) < best * (0.6 if b != D.home_fire and b != door else 1.4):
+		if b.wet <= 0.0 and st != "call" and o.length() < Ground.Water.REACH * 0.95 and absf(way.angle_to(o)) < best * (0.6 if b != D.home_fire and b != door else 1.4):
 			best = absf(way.angle_to(o))
+			to = o.normalized()
+	if st == "call":
+		var o: Vector2 = (A + D.HEAP - p) * Vector2(1, Ground.DEEP)
+		if absf(way.angle_to(o)) < 1.0:
 			to = o.normalized()
 	var w = Ground.Water.new(p, way.slerp(to, 0.75).normalized(), D.boil, town)
 	town.under.add_child(w)
@@ -212,7 +309,7 @@ func _spill(j: Dictionary) -> void:
 
 func _steam(p: Vector2, n: int, wide: float) -> void:
 	for i in n:
-		D.air.gout(p - A + Vector2(randf_range(-wide, wide), randf_range(-26, 8)), Vector2(randf_range(-50, 50), randf_range(-150, -30)), randf_range(1.2, 2.6), 3, -9.0 if randf() < 0.6 else -3.0, 46.0, 0.3)
+		D.air.steam(p - A + Vector2(randf_range(-wide, wide), randf_range(-40, 0)), Vector2(randf_range(-36, 36), randf_range(-90, -20)), randf_range(1.3, 2.6))
 
 
 func _run_water(dt: float) -> void:
@@ -232,13 +329,16 @@ func _run_water(dt: float) -> void:
 				D._say("gate_fire_out", -1.0)
 			if b == D.home_fire and D.body.visible or b == door and st == "warn":
 				_douse(b)
+		if st == "call" and q["w"].when(A + D.HEAP) < q["t"]:
+			_steam(A + D.HEAP, 6, 60.0)
+			_douse(null)
 	# (what it has put out smokes on for a while)
 	for b in D.doors + ring:
-		if b.wet > 8.8 and randf() < dt * 9.0:
+		if b.wet > 8.8 and randf() < dt * 3.5:
 			_steam(b.position, 1, b.wide)
 	# (off his back and his arms, behind the hero who strikes him)
-	if st == "low" and t < 4.2 and randf() < dt * 15.0:
-		D.behind.gout(Vector2(randf_range(-210, 210), randf_range(-170, -40)), Vector2(randf_range(-30, 30), -90), randf_range(1.2, 2.2), 3, -9.0 if randf() < 0.6 else -3.0, 40.0, 0.25)
+	if st == "low" and t < 4.2 and randf() < dt * 9.0:
+		D.behind.steam(Vector2(randf_range(-210, 210), randf_range(-170, -40)), Vector2(randf_range(-30, 30), -70), randf_range(1.3, 2.4))
 	waters = waters.filter(func(q): return q["t"] < 1.3)
 
 
@@ -259,9 +359,9 @@ func _douse(b) -> void:
 	D.fire_to = 0.0
 	D.fire = minf(D.fire, 0.45)
 	D.play("fall", "low")
-	_steam(b.position + Vector2(0, -30), 9, 170.0)
+	_steam(D.position + Vector2(0, -30), 9, 170.0)
 	for i in 14:
-		D.behind.gout(Vector2(randf_range(-190, 190), randf_range(-190, -20)), Vector2(randf_range(-50, 50), randf_range(-170, -50)), randf_range(1.4, 2.6), 3, -9.0 if i % 2 else -3.0, 46.0, 0.25)
+		D.behind.steam(Vector2(randf_range(-190, 190), randf_range(-190, -20)), Vector2(randf_range(-50, 50), randf_range(-120, -40)), randf_range(1.5, 2.8))
 	D._say("gate_fire_out", 5.0)
 	D._say("chained_hurt", 2.0)
 	main.fx.kick(4.0)
@@ -277,6 +377,13 @@ func _go(s: String) -> void:
 
 
 func _drop_omens() -> void:
+	for v in volleys:
+		for q in v["s"]["of"]:
+			q["on"] = false
+			if is_instance_valid(town.town):
+				town.town.lamp(q["i"], false)
+	volleys = []
+	D.lights = []
 	for o in omens:
 		if is_instance_valid(o):
 			o.queue_free()
@@ -336,6 +443,10 @@ func _any(not_these: Array):
 
 
 func _physics_like(dt: float) -> void:
+	if not over and hero.life > 0.0 and not room.grow(-1.4).has_point(hero.world):
+		var to: Vector2 = town.end - hero.world
+		hero.world += to.normalized() * dt * 6.0
+		_singe()
 	if phase < 3 and shrink > 0.99:
 		return
 	shrink = move_toward(shrink, SHRUNK, dt * 0.07)
@@ -378,6 +489,7 @@ func _process(dt: float) -> void:
 				D.play("laugh", "laugh")
 			D._say("stoker_roar", 1.0)
 		return
+	_step_volleys(dt)
 	for f in D._street:
 		if is_instance_valid(f["b"]) and f["b"].to > 0.0 and f["b"].wet <= 0.0 and f["t"] > 0.25 and Ground.inside({"kind": 0, "at": f["b"].position, "r": 42.0}, hero_at()):
 			_singe()
@@ -389,6 +501,9 @@ func _process(dt: float) -> void:
 		"sink":
 			if not D.body.visible:
 				var was = D.home_fire
+				if called < CALLS.size() and m.life / m.max_life < CALLS[called] and clock - _called_at > 20.0:
+					_call(was)
+					return
 				door = _choose([was])
 				if door == null:
 					door = _any([was])
@@ -430,6 +545,8 @@ func _process(dt: float) -> void:
 		"open":
 			if t > OPEN[phase - 1]:
 				_sink()
+		"call":
+			_calling(dt)
 		"low":
 			if t > LOW and D.move == "low":
 				_immune = true
@@ -566,6 +683,107 @@ func _act_over() -> void:
 	_next_act()
 
 
+# --- the lanterns ---
+func _call(was) -> void:
+	called += 1
+	_called_at = clock
+	count("call")
+	_twice = false
+	_part_ghost()
+	if was != null:
+		was.to = 1.0
+	door = null
+	D.stand_at(D.HEAP, null)
+	D.face(hero_at())
+	_stand_there(D.position)
+	D.body.visible = true
+	D.play("burst", "laugh")
+	D._say("stoker_roar", 1.0)
+	D.ring_to = 1.0
+	_volleys_left = VOLLEYS[phase - 1]
+	_volley_in = 0.9
+	_go("call")
+
+
+func _calling(dt: float) -> void:
+	if D.move == "stand":
+		D.play("laugh", "laugh")
+	_volley_in -= dt
+	if _volley_in <= 0.0 and _volleys_left > 0:
+		_volleys_left -= 1
+		_volley_in = VOLLEY["every"]
+		var n := strings.size()
+		var k: int = STRINGS[phase - 1]
+		# (every other string or third, and never the same two volleys running; the first of them the nearest to the hero)
+		var o: Vector2 = Iso.to_world(hero_at() - (A + D.HEAP))
+		var first := 0
+		for i in n:
+			if absf(angle_difference(strings[i]["a"], o.angle())) < absf(angle_difference(strings[first]["a"], o.angle())):
+				first = i
+		for i in k:
+			_light((first + _volleys_left % 2 + i * maxi(1, n / k)) % n)
+	if _volleys_left <= 0 and volleys.is_empty() and _volley_in < 0.3:
+		for b in D.doors:
+			b.wet = 0.0
+		_sink()
+
+
+## A string of lanterns lit again, from over the lamp outward: the stones under it glow; then their fire comes down.
+func _light(i: int) -> void:
+	var S: Dictionary = strings[i]
+	var far: Vector2 = S["of"][-1]["o"]
+	var end: Vector2 = Iso.to_screen(far.x, far.y)
+	var way: Vector2 = (end * Vector2(1, Ground.DEEP)).normalized()
+	var o = tell(1, A + D.HEAP + end.normalized() * 118.0, VOLLEY["r"], VOLLEY["tell"], way, (end * Vector2(1, Ground.DEEP)).length() - 118.0)
+	volleys.append({"s": S, "t": 0.0, "o": o, "q": o.q, "end": end, "fell": 0.0, "hit": false})
+	D._say("fire_pop", 0.0)
+
+
+func _step_volleys(dt: float) -> void:
+	D.lights = []
+	for v in volleys:
+		v["t"] += dt
+		var u: float = v["t"] / VOLLEY["tell"]
+		var L: Array = v["s"]["of"]
+		for k in L.size():
+			var q: Dictionary = L[k]
+			var on: bool = u > 0.45 * k / L.size() and u < 1.0
+			if q.get("on", false) != on:
+				q["on"] = on
+				town.town.lamp(q["i"], on)
+			if on:
+				var p: Vector2 = Iso.to_screen(q["o"].x, q["o"].y) + D.HEAP - Vector2(0, q["up"] - 6.0)
+				if randf() < dt * (7.0 + 16.0 * u):
+					D.air.gout(p + Vector2(randf_range(-4, 4), 0), Vector2(randf_range(-14, 14), -46), 0.4, 1, 1.0, 20.0, 0.05, 0.8, 2)
+		if u < 1.0:
+			for k in [0.3, 0.75]:
+				D.lights.append(Vector4(A.x + D.HEAP.x + v["end"].x * k, A.y + D.HEAP.y + v["end"].y * k, 240.0, 0.9 * u))
+		else:
+			# (down they come, from the lamp outward)
+			if v["fell"] == 0.0:
+				D._say("fire", 2.0)
+				main.fx.kick(2.0)
+			var was: float = v["fell"]
+			v["fell"] = minf(1.0, was + dt / 0.28)
+			for q in L:
+				var at: float = q["o"].length() / L[-1]["o"].length()
+				if at > was and at <= v["fell"]:
+					var g: Vector2 = Iso.to_screen(q["o"].x, q["o"].y) + D.HEAP
+					for i in 3:
+						D.air.gout(g - Vector2(randf_range(-12, 12), q["up"] * (0.3 + 0.3 * i)), Vector2(randf_range(-20, 20), 620), 0.3, 1, 2.0, 0.0, 0.05, 0.7, 1)
+					var b = Fires.Blaze.new(A + g, 30.0, 4, int(g.x))
+					b.tones = 1
+					b.power = 1.5
+					b.white = 0.3
+					b.knee = true
+					b.thin = D._hides(b.position)
+					b.stand_in(town.stands)
+					D._street.append({"b": b, "t": 0.1})
+			if not v["hit"]:
+				v["hit"] = struck_by("lantern", v["q"])
+	volleys = volleys.filter(func(v): return v["fell"] < 1.0)
+
+
 # --- his life ---
 
 func _phase(n: int) -> void:
@@ -607,7 +825,7 @@ func _end() -> void:
 	_drop_omens()
 	_part_ghost()
 	D._blow = 0.0
-	for b in ring:
+	for b in ring + gates:
 		b.to = 0.0
 	# (out of the reach of the thumb's aim while he is torn down)
 	m.world = _world(Vector2(0, -2600))
@@ -617,6 +835,7 @@ func _end() -> void:
 	m._take(99.0, "phys", false, false, [], false, true)
 	await get_tree().create_timer(1.3).timeout
 	left = true
+	town.town.calm(false)
 
 
 var gone := false
@@ -659,7 +878,7 @@ class Ghost:
 		body.visible = false
 		add_child(body)
 		side = 1.0 if f.hero_at().x < position.x + 30.0 else -1.0
-		m = f._made("djinnsmoke", "smoke", false, 30.0, 1.25)
+		m = f._made("djinnsmoke", "smoke", 30.0, 1.25)
 		m.world = Iso.to_world(position)
 		fight.main._monsters.list.append(m)
 		m.wake_up()
@@ -727,6 +946,7 @@ class Eye:
 	var at := Vector2.INF
 	var zoom := 1.0
 	const LEAST := 0.645
+	var held: Array = []
 
 	func _init(fight) -> void:
 		f = fight
@@ -763,19 +983,24 @@ class Eye:
 		to.y = maxf(to.y, h.y + 14.0 - half.y + 92.0 / zoom)
 		at = at.lerp(to, 1.0 - exp(-dt * 3.4))
 		at.y = maxf(at.y, h.y + 10.0 - half.y + 80.0 / zoom)
-		var A: Vector2 = f.A
-		at.x = clampf(at.x, A.x - 990.0 + half.x, A.x + 990.0 - half.x)
-		at.y = clampf(at.y, A.y - 638.0 + half.y, A.y + 558.0 - half.y)
 		cam.zoom = Vector2.ONE * zoom
 		# (his own camera's trembling kept, its leaning not)
 		cam.offset = at - f.hero.position + (cam.offset - Vector2(0, -24) - f.hero.lean).limit_length(16.0)
-		cam.limit_left = -10000000
-		cam.limit_right = 10000000
-		cam.limit_top = -10000000
-		cam.limit_bottom = 10000000
+		if held.is_empty():
+			held = [cam.limit_left, cam.limit_right, cam.limit_top, cam.limit_bottom]
+			cam.limit_left = -10000000
+			cam.limit_right = 10000000
+			cam.limit_top = -10000000
+			cam.limit_bottom = 10000000
 		if f.left and zoom > 0.99:
 			queue_free()
 
 	func _exit_tree() -> void:
 		if is_instance_valid(f.hero) and f.hero._cam != null:
 			f.hero._cam.zoom = Vector2.ONE
+			# (the floor's own edges given back to his camera: without them it showed the dark beyond the town)
+			if not held.is_empty():
+				f.hero._cam.limit_left = held[0]
+				f.hero._cam.limit_right = held[1]
+				f.hero._cam.limit_top = held[2]
+				f.hero._cam.limit_bottom = held[3]

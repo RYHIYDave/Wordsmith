@@ -79,12 +79,15 @@ var _look_t := 0.0
 
 
 func _init(dir := "res://assets/oasis_town/") -> void:
+	_shining = load("res://scripts/djinn.gd").DJINN
 	DIR = dir
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
 
 
 static var _shaders := {}
 static func _mat(code: String) -> ShaderMaterial:
+	if _shining and (code == TONES or code == STANDS):
+		code = _shone(code)
 	if not _shaders.has(code):
 		var s := Shader.new()
 		s.code = code
@@ -114,6 +117,61 @@ uniform sampler2D tones : filter_nearest;
 uniform int row = 0;
 void fragment() { COLOR = texelFetch(tones, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), row), 0); }
 """
+## THE LIGHT OF THE DJINN'S FIGHT (djinn_place.gd; only with djinn.gd DJINN on is it ever in the shaders): what is painted here is painted by
+## the evening and its lanterns. `night`, how dark the square has gone; `out_at`, how far from the lamp (x, y) a lantern still burns: beyond
+## it what they lit goes blue; `fires`: his fires and the market's, on what faces them, in flat steps (`hue` 1 his, 0 the market's).
+const SHINE := """
+uniform bool shine = false;
+uniform bool upright = false;
+uniform vec4 fires[10];
+uniform float hue[10];
+uniform float night = 0.0;
+uniform vec3 out_at = vec3(0.0, 0.0, 100000.0);
+vec3 lit_by(vec3 c, vec2 at, float foot_y) {
+	vec2 w = floor(at);
+	float rough = fract(sin(dot(floor(w / 3.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.05;
+	float warm = 0.0;
+	float pink = 0.0;
+	for (int i = 0; i < 10; i++) {
+		if (fires[i].w <= 0.0) { continue; }
+		vec2 o = w - fires[i].xy;
+		float k = 1.0;
+		if (upright) {
+			// (a wall behind the fire faces it; what stands before it shows its dark side)
+			k = foot_y < fires[i].y + 10.0 ? 1.0 : 0.22;
+			o.y = abs(foot_y - fires[i].y) * 1.5 + max(0.0, fires[i].y - 60.0 - w.y) * 0.35;
+		} else { o.y *= 1.9; }
+		float d = max(0.0, 1.0 - length(o) / fires[i].z);
+		float g = d * d * fires[i].w * k;
+		if (hue[i] > 0.5) { pink += g; } else { warm += g; }
+	}
+	warm = floor((warm + rough) * 7.0) / 7.0;
+	pink = floor((pink + rough) * 7.0) / 7.0;
+	vec2 far = w - out_at.xy;
+	far.y = (upright ? foot_y - out_at.y : far.y) * 1.9;
+	float lamps = floor(clamp((out_at.z - length(far)) / 150.0 + rough * 6.0, 0.0, 1.0) * 4.0) / 4.0;
+	float warmth = smoothstep(0.1, 0.42, c.r - c.b);
+	// (a lantern gone out: its glass and all it lit are the evening's own blue)
+	c = mix(mix(c, vec3(dot(c, vec3(0.3, 0.45, 0.25))) * vec3(0.72, 0.74, 1.25), warmth), c, lamps);
+	vec3 l = mix(vec3(1.0), vec3(0.42, 0.44, 0.7), night);
+	l += warm * vec3(1.05, 0.56, 0.2) + pink * vec3(1.15, 0.3, 0.5);
+	l = mix(l, vec3(1.0), night * warmth * lamps * 0.9);
+	return min(vec3(1.0), c * l);
+}
+"""
+static var _shining := false
+var lit: Array = []
+
+
+## A look of the town's with the djinn's light in it.
+static func _shone(code: String) -> String:
+	code = code.replace("shader_type canvas_item;\n", "shader_type canvas_item;\n" + SHINE)
+	if not code.contains("varying vec2 world;"):
+		code = code.replace("void fragment()", "varying vec2 world;\nvarying flat float foot;\nvoid vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; foot = MODEL_MATRIX[3].y; }\nvoid fragment()")
+	var end := code.rfind("}")
+	return code.substr(0, end) + "\tif (shine) { COLOR.rgb = lit_by(COLOR.rgb, world, foot); }\n}\n"
+
+
 const STANDS := """
 shader_type canvas_item;
 uniform sampler2D tones : filter_nearest;
@@ -182,7 +240,7 @@ func begin() -> void:
 func _stream(now := false) -> void:
 	var cam := get_viewport().get_camera_2d()
 	var c: Vector2 = cam.get_screen_center_position() if cam != null and not now else Iso.to_screen(hero.world.x, hero.world.y)
-	var half := get_viewport_rect().size / 2.0
+	var half := get_viewport_rect().size / 2.0 / (cam.zoom if cam != null else Vector2.ONE)
 	var size := float(land["block"])
 	var a := ((c - half - Vector2(170, 130)) / size).floor()
 	var b := ((c + half + Vector2(170, 130)) / size).floor()
@@ -215,6 +273,8 @@ func _stream(now := false) -> void:
 		if not far.intersects(Rect2(Vector2(k) * size, Vector2(size, size))):
 			for n in _blocks[k]["nodes"]:
 				n.queue_free()
+			lit.erase(_blocks[k]["ground"])
+			lit.erase(_blocks[k]["mat"])
 			_blocks.erase(k)
 
 
@@ -237,7 +297,12 @@ func _put_block(k: Vector2i, tex: Array) -> void:
 		mat.set_shader_parameter("row", int(B["row"]) + 1)
 		mat.set_shader_parameter("win", _open_at)
 		_slices(B["slices"], tex[1], mat, Vector2.ZERO, nodes, tall)
-	_blocks[k] = {"nodes": nodes, "mat": mat, "tall": tall}
+	if _shining:
+		lit.append(g.material)
+		if mat != null:
+			mat.set_shader_parameter("upright", true)
+			lit.append(mat)
+	_blocks[k] = {"nodes": nodes, "mat": mat, "tall": tall, "ground": g.material}
 
 
 ## The slices of a thing set down at `at`; `tall` told of those that could hide a body.
@@ -980,6 +1045,24 @@ func _make_glow() -> void:
 	add_child(n)
 
 
+## (the djinn's) Every lantern further than `r` dots from `at` on the ground is out, the others burn.
+func lamps_within(at: Vector2, r: float) -> void:
+	var L: Array = land["glows"] + land["glow_stalls"]
+	for i in L.size():
+		var p := Iso.to_screen(L[i][0], L[i][1])
+		if absf(p.x - at.x) > 1700.0 or absf(p.y - at.y) > 1000.0:
+			continue
+		if i >= _glow_n and int(_stalls[i - _glow_n]["state"]) != 0:
+			continue
+		lamp(i, ((p - at) * Vector2(1, 1.9)).length() <= r)
+
+
+func lamp(i: int, on: bool) -> void:
+	_glow.set_instance_custom_data(i, Color(fmod(i * 0.618, 1.0), 0, 0.0 if on else 1.0, 0))
+	if i >= _glow_n:
+		_stalls[i - _glow_n]["light"].visible = on
+
+
 func _lay_chests(map) -> void:
 	var tex: Texture2D = load(COMMON + "chest.png")
 	for p in map.props:
@@ -1238,7 +1321,34 @@ func _out(P: Dictionary) -> void:
 			m.wake_up()
 
 
+## (the djinn is fought: the horde outside his square is gone from sight, and waits; `on` false: as they were)
+var _calm := false
+func calm(on: bool, at := Vector2.ZERO) -> void:
+	_calm = on
+	for id in _packs:
+		var P: Dictionary = _packs[id]
+		if on:
+			P["all"] = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
+			if P["all"].is_empty():
+				continue
+			if P["out"]:
+				P.erase("rising")
+				_rest(P)
+			if (P["at"] as Vector2).distance_to(at) < 34.0:
+				P["away"] = true
+				for m in P["all"]:
+					m.visible = false
+					m.seen = false
+		elif P.has("away"):
+			P.erase("away")
+			for m in P["all"]:
+				if is_instance_valid(m):
+					m.visible = true
+
+
 func _wait_and_wake(dt: float) -> void:
+	if _calm:
+		return
 	var awake := 0
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep":

@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { HEAT, SMOKE, colours, draw, project, turn } from '../src/art/djinn_body';
 import type { V } from '../src/art/djinn_body';
 import { MOVES, shots } from '../src/art/djinn_moves';
-import { CRACK, FLAME, TONGUE, crack, flame, tongue, paintThing, placed } from '../src/art/djinn_fire';
+import { CRACK, FLAME, PUFF, TONGUE, crack, flame, puff, tongue, paintThing, placed } from '../src/art/djinn_fire';
 import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/djinn', TMP = path.join(os.tmpdir(), 'djinn'), HANDS = 4, YAW = 0.45;
@@ -82,6 +82,7 @@ const strip = (file: string, w: number, h: number, n: number, cols: number, f: (
 };
 strip('flame.png', FLAME.w, FLAME.h, FLAME.n * 3, 12, (i) => flame(Math.floor(i / FLAME.n), (i % FLAME.n) / FLAME.n));
 strip('tongue.png', TONGUE.w, TONGUE.h, TONGUE.n * TONGUE.kinds, TONGUE.n, (i) => tongue(Math.floor(i / TONGUE.n), (i % TONGUE.n) / (TONGUE.n - 1)));
+strip('puff.png', PUFF.w, PUFF.h, PUFF.n * PUFF.kinds, PUFF.n, (i) => puff(Math.floor(i / PUFF.n), (i % PUFF.n) / (PUFF.n - 0.4)));
 strip('crack.png', CRACK.w, CRACK.h, 1, 1, () => crack());
 // THE THINGS: in his hands as he holds it; in the air, over and over; round him, turning; the lamp, spinning
 interface Thing extends Box { name: string; x: number; y: number; px: Uint8Array }
@@ -102,7 +103,7 @@ for (const [i, a] of [0.3, 1.5, 4.1].entries()) { thing(`jar_${i}`, paintThing('
   const C = (s: string): number[] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), base = colours(), t = new Uint8Array(256 * 4 * 4);
   const ramps = [HEAT, ['#2a1014', '#4a1a14', '#7c2214', '#a32e14', '#c43a14', '#dc5418', '#f0761c', '#f89828', '#ffb83c', '#fff0b0', '#fffce4'], ['#241c24', '#342028', '#4c2430', '#642a38', '#7c3040', '#903a48', '#a44a50', '#b4605c', '#c4806c', '#d8a888', '#ecd0b0'], HEAT];
   // (steam: water gone to cloud, lit by the evening and by what burns under it)
-  const steam = ['#38426c', '#4e5a88', '#6a78a4', '#8a97bc', '#a9b3ce', '#c6c8d8', '#e2d8d8', '#f6ece2'];
+  const steam = ['#37416a', '#445079', '#536088', '#647298', '#7785a8', '#8b99b8', '#9fabc7', '#b3bdd4'];
   const ash = ['#18151c', '#221e27', '#2e2933', '#3b3540', '#4b444f', '#5e5661', '#746b75', '#8d838c'];
   ramps.forEach((r, k) => {
     for (let i = 0; i < 256; i++) { t.set(base.subarray(i * 3, i * 3 + 3), (k * 256 + i) * 4); t[(k * 256 + i) * 4 + 3] = 255; }

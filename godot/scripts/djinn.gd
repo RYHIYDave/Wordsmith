@@ -16,9 +16,8 @@ const LAMP_UP := 40.0
 ## where the lamp's heap is, and the fires, from the middle of the arena, in dots
 const HEAP := Vector2(0, 64)
 const DOORS := [[Vector2(-390, 135), 46.0, 7], [Vector2(-125, 205), 44.0, 7], [Vector2(312, 150), 44.0, 7], [Vector2(72, -72), 44.0, 7]]
-## the market burning round them: where, how wide, how many flames
-const BURNING := [[Vector2(-70, -238), 40.0, 5], [Vector2(-215, -205), 34.0, 4], [Vector2(150, -190), 34.0, 4], [Vector2(-600, -66), 40.0, 5],
-	[Vector2(500, -44), 34.0, 4], [Vector2(560, 128), 40.0, 5], [Vector2(-560, 262), 34.0, 4], [Vector2(-330, 372), 30.0, 4], [Vector2(330, 330), 30.0, 4]]
+## the market burning round them: every stall of the square, and here: where, how wide, how many flames
+const BURNING := [[Vector2(-760, 60), 40.0, 5], [Vector2(752, 34), 40.0, 5], [Vector2(-430, 262), 34.0, 4], [Vector2(400, 262), 34.0, 4], [Vector2(-16, 420), 40.0, 5]]
 
 const BODY := """
 shader_type canvas_item;
@@ -103,6 +102,7 @@ var next := "stand"
 var fire := 1.0
 var fire_to := 1.0
 var night := 0.0
+var night_to := 0.0
 var home_fire = null
 var _t := 0.0
 var _hit := 0.0
@@ -150,8 +150,12 @@ func begin(m, h, oasis) -> void:
 	town.stands.add_child(air)
 	for d in DOORS:
 		doors.append(_door(d[0], d[1], d[2]))
-	for i in BURNING.size():
-		var q: Array = BURNING[i]
+	var over_all: Array = BURNING.duplicate()
+	for S in town.town._stalls:
+		if (S["px"] as Vector2).distance_to(town.arena) < 640.0:
+			over_all.append([S["px"] + Vector2(0, 12) - town.arena, 36.0, 4])
+	for i in over_all.size():
+		var q: Array = over_all[i]
 		var b := Fires.Blaze.new(town.arena + q[0], q[1], q[2], 40 + i)
 		b.stand_in(town.stands)
 		burning.append(b)
@@ -164,6 +168,35 @@ func begin(m, h, oasis) -> void:
 	stand_at(HEAP, null)
 	town.stands.add_child(self)
 	_show()
+
+
+## He goes, and all that was his: the square as it was.
+func leave() -> void:
+	for n in [air, lamp] + _cracks + _wrecks + _flown.map(func(q): return q["n"]):
+		if is_instance_valid(n):
+			n.queue_free()
+	for b in doors + burning + _street.map(func(f): return f["b"]):
+		if is_instance_valid(b):
+			b.gone()
+	if is_instance_valid(town) and is_instance_valid(town.town):
+		for m in town.lit:
+			m.set_shader_parameter("shine", false)
+		town.town.lamps_within(town.arena + HEAP, 1e5)
+	queue_free()
+
+
+## THE LANTERNS: how far from the lamp they still burn (dots); all of them, and none, are its ends.
+var lamps := 1500.0
+var lamps_to := 1500.0
+var lamps_pace := 900.0
+var _lamps_were := 1500.0
+
+
+func _lanterns(dt: float) -> void:
+	lamps = move_toward(lamps, lamps_to, lamps_pace * dt)
+	if absf(lamps - _lamps_were) > 14.0 or (lamps == lamps_to and lamps != _lamps_were):
+		_lamps_were = lamps
+		town.town.lamps_within(town.arena + HEAP, lamps if lamps < 1499.0 else 1e5)
 
 
 func _thing() -> Sprite2D:
@@ -532,6 +565,7 @@ func _land_fists() -> void:
 
 
 var _cracks: Array = []
+var _wrecks: Array = []
 static var _still: Shader
 
 
@@ -605,6 +639,7 @@ func _crashed(q: Dictionary) -> void:
 	w.material = _sunk()
 	n.add_child(w)
 	town.stands.add_child(n)
+	_wrecks.append(n)
 	var d := _door(p - town.arena, 52.0, 8)
 	d.tones = 0
 	d.power = 1.9
@@ -665,7 +700,7 @@ func _blowing(dt: float) -> void:
 			if _step < (breath_far - 50.0 if fight != null else w.length() + 420.0):
 				var wide := 26.0 + _step * 0.07
 				var p := position + hits + n * _step
-				if absf(p.x - town.arena.x) < 860.0 and p.y > town.arena.y - 260.0 and p.y < town.arena.y + 470.0:
+				if fight == null or fight.in_room(p):
 					var b := Fires.Blaze.new(p + across * randf_range(-wide, wide), 30.0, 4, int(_step))
 					b.tones = 0
 					b.power = 1.7
@@ -684,6 +719,8 @@ func _blowing(dt: float) -> void:
 		_step = 0.0
 
 
+## (more lights on the ground, given by his fight: the lanterns he lights again)
+var lights: Array = []
 var _step := 0.0
 var _scorched := false
 
@@ -807,6 +844,11 @@ func die() -> void:
 		_place_of(L, "lamp_%d" % posmod(int(_spun), 12), Vector2(0, -1.0 if posmod(int(_spun * 2.0), 2) and _spin < 7.0 else 0.0), 1.0)
 		await get_tree().process_frame
 	_say("click", 0.0)
+	# (and quietly the town's lanterns burn again, from the lamp outward)
+	await get_tree().create_timer(0.7).timeout
+	night_to = 0.0
+	lamps_to = 1500.0
+	lamps_pace = 520.0
 
 
 func _drinking(dt: float) -> void:
@@ -844,7 +886,7 @@ func _drinking(dt: float) -> void:
 			main.fx.kick(minf(4.0, 0.8 + _drink * 2.0))
 	if _over > 0.0:
 		_over += dt
-		night = move_toward(night, 1.0, dt * 0.7)
+		night_to = 1.0
 		if body.visible:
 			# (what he is made of goes down into the spout before him)
 			var hole := Vector2(0, body.position.y)
@@ -870,8 +912,10 @@ func _hides(p: Vector2) -> bool:
 
 
 func _lights(dt: float) -> void:
-	for b in doors + burning + _street.map(func(f): return f["b"]) + (fight.ring if fight != null else []):
+	for b in doors + burning + _street.map(func(f): return f["b"]) + (fight.ring + fight.gates if fight != null else []):
 		b.thin = _hides(b.position)
+	_lanterns(dt)
+	night = move_toward(night, night_to, dt * 0.7)
 	if town.lit.is_empty():
 		return
 	# (as he comes up out of his fire nothing burns before him; as he stands in it, low)
@@ -881,6 +925,9 @@ func _lights(dt: float) -> void:
 	var flick := 1.0 + 0.07 * sin(_t * 13.0) + 0.05 * sin(_t * 31.0)
 	var f: Array = [Vector4(position.x, position.y, 470.0, _shine * 1.7 * flick)]
 	var hue: Array = [1.0]
+	for q in lights:
+		f.append(q)
+		hue.append(0.0)
 	for q in _flown:
 		f.append(Vector4(q["n"].position.x, q["n"].position.y + 90.0, 230.0, 0.8))
 		hue.append(1.0)
@@ -909,3 +956,5 @@ func _lights(dt: float) -> void:
 		m.set_shader_parameter("fires", PackedVector4Array(f.slice(0, 10)))
 		m.set_shader_parameter("hue", PackedFloat32Array(hue.slice(0, 10)))
 		m.set_shader_parameter("night", night)
+		m.set_shader_parameter("shine", true)
+		m.set_shader_parameter("out_at", Vector3(town.arena.x + HEAP.x, town.arena.y + HEAP.y, lamps if lamps < 1499.0 else 1e5))

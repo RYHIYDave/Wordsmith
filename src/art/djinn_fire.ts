@@ -73,6 +73,29 @@ export function tongue(kind: number, t: number): Uint8Array {
   return o;
 }
 
+/** STEAM: a rolling, lumpy heap, lighter at its top, soft at its rim (three steps of thinness: heat 0 whole, 1 half, 2 a breath), thinning and
+ *  gone upward. `kind` 0 to 3; `t` 0..1 its life. */
+export const PUFF = { w: 128, h: 112, n: 8, kinds: 4 };
+export function puff(kind: number, t: number): Uint8Array {
+  const { w, h } = PUFF, o = new Uint8Array(w * h), N = 11, grow = 0.62 + 0.38 * Math.min(1, t * 2.2);
+  // its lumps: great ones low, small ones rolling up over them
+  const L = Array.from({ length: N }, (_, i) => { const u = i / (N - 1), a = rnd(i, kind, 61) * 6.3 + t * (1.2 - 2.4 * (i % 2)); return { x: w / 2 + (rnd(i, kind, 62) - 0.5) * 66 * (1 - 0.35 * u) * grow + 5 * Math.cos(a), y: h * 0.7 - u * 42 * grow - t * 10 + 4 * Math.sin(a), r: (25 - 12 * u + 5 * rnd(i, kind, 63)) * grow }; });
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let d = 0, sum = 0, lit = 0;
+    for (const q of L) {
+      const ex = (x + 0.5 - q.x) / q.r, ey = (y + 0.5 - q.y) / (q.r * 0.86), k = 1 - ex * ex - ey * ey;
+      if (k > -0.7) { const g = ((k + 0.7) / 1.7) ** 2; d += g; sum += g ** 4; lit += g ** 4 * (-0.8 * ey - 0.35 * ex + 0.3 * k); }
+    }
+    if (d <= 0.02) continue;
+    const n = 0.6 * vn(x / 17 + kind * 7, y / 13 + t * 3, 71) + 0.4 * vn(x / 6, y / 5 + t * 5, 72);
+    lit /= sum + 1e-9;
+    const e = d + 1.1 * (n - 0.5) - 3.2 * Math.max(0, t - 0.25) ** 1.2 - 0.9 * Math.max(0, y / h - 0.66);
+    if (e < 0.2) continue;
+    o[y * w + x] = code(e > 0.85 ? 0 : e > 0.5 ? 1 : 2, 2.1 + 3.3 * lit + 2.4 * (1 - y / h) + 1.6 * (n - 0.5));
+  }
+  return o;
+}
+
 export const CRACK = { w: 420, h: 210 };
 /** The stones broken under his fists: cracks run out from two places; the hotter, the nearer. */
 export function crack(): Uint8Array {

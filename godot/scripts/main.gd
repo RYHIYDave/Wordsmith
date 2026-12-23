@@ -773,7 +773,7 @@ static var BOSS_RETRY := true
 ## (each put here only once its check has it right, every row: check_boss_retry.gd; not: floor 9's side bosses (an ordinary fall), the
 ## Warped Wordsmith (the bottom of the shaft is an endless level: a death there is the hero's end, as before))
 const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
-	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth"]
+	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth", "djinn"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)

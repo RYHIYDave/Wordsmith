@@ -1,6 +1,6 @@
 ## THE FIRE DJINN FOUGHT, by one who looks and by one who does not (check_djinn.gd --fight=careful|careless --cls=warrior|mage|ranger
 ## --seed=n; tools/djinn_fights.sh for all of them, a table; `--film=1` with the pictures and the sound). The hero is the one the game
-## tries floor 7 with (main.gd trial_run), his life his own, no flask drunk. He walks, lunges and strikes as a hand on the glass has him do;
+## tries floor 23 with (main.gd trial_run), his life his own, no flask drunk. He walks, lunges and strikes as a hand on the glass has him do;
 ## the careful one knows of a blow what the stones tell, 0.4 s after they begin to; one blow in three he does not see at all.
 extends RefCounted
 
@@ -35,7 +35,7 @@ func at() -> Vector2:
 
 func ready_hero() -> void:
 	main.set_class(cls, true)
-	Save.restore_run(main, main.trial_run(cls, 7))
+	Save.restore_run(main, main.trial_run(cls, 23))
 	main.loot.derive()
 	hero.life = hero.max_life
 	hero.barrier = hero.max_barrier
@@ -105,14 +105,15 @@ func _dreams(q: Dictionary) -> bool:
 ## A jar whose water will come to the fire he stands in, or is coming out of: where to stand to break it that way.
 func _jar():
 	var b = F.door if F.st == "warn" else D.home_fire
-	if b == null or not F.st in ["warn", "burst", "tell", "act", "open"] or F._immune:
+	var to: Vector2 = F.A + D.HEAP if F.st == "call" else (b.position if b != null else Vector2.ZERO)
+	if (b == null and F.st != "call") or not F.st in ["warn", "burst", "tell", "act", "open", "call"] or F._immune:
 		return null
 	var best = null
 	var least := 330.0
 	for j in F.jars:
 		if int(j["prop"]["state"]) != 0:
 			continue
-		var o: Vector2 = (b.position - j["at"]) * Vector2(1, Ground.DEEP)
+		var o: Vector2 = (to - j["at"]) * Vector2(1, Ground.DEEP)
 		if o.length() > 300.0:
 			continue
 		var from: Vector2 = j["at"] - o.normalized() * 56.0 / Vector2(1, Ground.DEEP)
@@ -147,7 +148,7 @@ func play(dt: float) -> void:
 	hero.auto_attack = false
 	hero.auto_whirl = false
 	t += dt
-	if F.over or hero.life <= 0.0:
+	if F == null or F.over or hero.life <= 0.0:
 		return
 	doing = ""
 	if careful and _dodge():
@@ -170,6 +171,11 @@ func play(dt: float) -> void:
 	if F.ghost != null and F.ghost.body.visible and not careful and o.length() > F.hero_at().distance_to(F.ghost.position):
 		his = F.ghost.position
 		o = (at() - his) * Vector2(1, Ground.DEEP)
+	if careful and F.st == "call":
+		# (nothing of the hero's reaches him now: well clear of the lamp, and eyes on the strings)
+		if o.length() < 250.0:
+			_go(at() + o.normalized() * 60.0 / Vector2(1, Ground.DEEP), 4.0)
+		return
 	var want := 66.0 if melee else (250.0 if careful else 170.0)
 	if o.length() > want + 16.0 and (melee or not up or o.length() > want + 120.0):
 		var side := o.normalized() if o.length() > 1.0 else Vector2(0.3, 1)
@@ -206,9 +212,7 @@ func begin(c) -> void:
 
 func run(c) -> void:
 	D = c.D
-	F = load("res://scripts/djinn_fight.gd").new()
-	D.add_child(F)
-	F.begin(D)
+	F = c.P.F
 	whole = hero.max_life + hero.max_barrier
 	hero.unhurt = false
 	hero.practice = false

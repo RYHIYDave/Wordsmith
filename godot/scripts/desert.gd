@@ -30,7 +30,7 @@ const FIRST_FLOOR := 21
 const PLACES := {
 	"dunes": {"say": "dunes", "n": 0, "name": "THE OPEN DUNES", "script": "desert.gd", "own": true, "boss": "sandking", "song": "f7", "fog": true, "corners": 0.1},
 	"canyon": {"say": "canyon", "n": 1, "name": "THE SLOT CANYON", "script": "canyon.gd", "own": true, "boss": "", "song": "f8", "fog": true, "corners": 0.42},
-	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": false, "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
+	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": false, "boss": "djinn", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
 	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": false, "boss": "", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
 	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
 	# (the town's first look, five stills: no floor)
@@ -40,11 +40,12 @@ const PLACES := {
 const HANGS := {
 	"ownfolk": ["dunefolk/folk.gd", "ON"], "sandking": ["act4/sandking.gd", "SANDKING_ON"], "oasis": ["oasis.gd", "OASIS"],
 	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
-	# (THE FLOOD SPIRIT, THE DJINN, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
+	"djinn": ["djinn.gd", "DJINN"],
+	# (THE FLOOD SPIRIT, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
 }
 ## (the place that is there only while its own switch is on)
 const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
-const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
+const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "djinn": "check_djinn.gd", "pyramidfloor": "check_pyramid_floor.gd",
 	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd",
 	"canyonfolk": "check_canyonfolk.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
@@ -197,7 +198,9 @@ static func begun(main, where: String, monsters, veil: ShaderMaterial) -> void:
 		"canyon":
 			pass  # THE FLOOD SPIRIT rises here, in the hall at the canyon's end (`end`; land.json `hall`, its size)
 		"oasis_town":
-			pass  # THE DJINN comes out here, of the lamp in the square (`end`; land.json `spots.lamp`)
+			# (THE FIRE DJINN comes out here, of the lamp in the square)
+			if load("res://scripts/djinn.gd").DJINN:
+				load("res://scripts/djinn_place.gd").lay(main, end)
 		"pyramid_floor":
 			pass  # THE PHARAOH wakes here, on his throne (`end`; pyramid_floor.gd `_lay_king`, his sleeping picture, goes then: `_kings`)
 	monsters.strength = strong
