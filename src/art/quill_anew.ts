@@ -32,7 +32,10 @@ export interface QaFrame {
   since: number;
 }
 
-const HEAD_TO_TIP = 3 + 5.6 + 27;
+/** From the top of its neck to its needle's point: a sixth longer than the nib of before. */
+export const HEAD_TO_TIP = 41.5;
+/** Where its needle's point is, over the floor. */
+export function pointOf(P: QlPose): V3 { const h = headOf(P); return worldOf(P, at3(h.c, h.f, HEAD_TO_TIP)); }
 const TILT = -20 * D;
 const fx: V3 = [Math.cos(TILT), 0, -Math.sin(TILT)], fy: V3 = [0, 1, 0], fz: V3 = [Math.sin(TILT), 0, Math.cos(TILT)];
 const HIP: V3 = [-1, 4.6, -9];
@@ -49,7 +52,7 @@ export function needleEye(P: QlPose): V3 { const h = headOf(P); return worldOf(P
 export const QA_HANGS: readonly { n: number; seg: number; w: number; root: (P: QaPose) => V3; end?: (P: QaPose) => V3; stiff?: number; heavy?: number }[] = [
   ...[-1, 0, 1].map((k) => ({ n: 6, seg: 4.2, w: 3.4, stiff: 0.05, heavy: 2, root: (P: QaPose): V3 => { const h = headOf(P); return worldOf(P, at3(h.c, h.f, -2.5, h.l, k * 2, h.u, 3.4)); } })),
   ...[-1, 0, 1].map((k) => ({ n: 6, seg: 4.2, w: 5.4, root: (P: QaPose): V3 => worldOf(P, at3(P.neck[1], [1, 0, 0], 3.4, fy, k * 5, [0, 0, 1], k ? 1 : -2)) })),
-  { n: 19, seg: 4.6, w: 0, root: needleEye, end: (P: QaPose): V3 => worldOf(P, [15, -6, 6]) },
+  { n: 21, seg: 4.6, w: 0, root: needleEye, end: (P: QaPose): V3 => worldOf(P, [15, -6, 6]) },
 ];
 
 /** A feather: its rows of points (three across), root to tip. */
@@ -133,7 +136,7 @@ export function quillSolid(fr: QaFrame): Solid7 {
     const dirAt = (up: number, fwd: number): V3 => norm([Math.sin(fwd * D), side * Math.cos(up * D) * Math.cos(fwd * D), Math.sin(up * D)]);
     const foldIn = norm([-0.9, side * 0.16, -0.12]), foldOut = norm([-0.93, side * -0.02, -0.34]);
     const inD = norm(lerp3(foldIn, dirAt(P.lift, 16 + P.sweep), op)), outD = norm(lerp3(foldOut, dirAt(P.lift + P.bend, -8 + P.sweep * 1.4), op));
-    const wrist = at3(sh, inD, mixn(13, 35, sp)), tip = at3(wrist, outD, mixn(9, 21, sp));
+    const wrist = at3(sh, inD, mixn(14, 43, sp)), tip = at3(wrist, outD, mixn(9.5, 26, sp));
     // (across the wing, its upper face)
     const face = (d: V3): V3 => { const back: V3 = norm([-1, 0, 0]); const open = norm(cross(d, back)); const n = open[2] * 1 < 0 ? mul(open, -1) : open; return norm(lerp3([0, side, 0.25], n, op)); };
     const nI = face(inD), nO = face(outD);
@@ -144,17 +147,17 @@ export function quillSolid(fr: QaFrame): Solid7 {
       const k = i / (PR - 1), r = lerp3(tip, wrist, k * 0.9), open = norm(at3(mul(outD, Math.cos((14 + 62 * k) * D)), [-1, 0, 0], Math.sin((14 + 62 * k) * D)));
       // (folded, their black ends stand one behind another like a stair, down the wing's under edge: one black end alone makes a snout of it)
       const shut = norm([-0.94 + 0.22 * k, side * (0.02 + 0.05 * k), -0.3 - 0.62 * k]);
-      feather('prim', at3(r, nO, -0.9 + 0.35 * k + (1 - sp) * (1.4 - 1.2 * k)), norm(lerp3(shut, open, op)), nO, mixn(27 - 7 * k, 38 - 7 * k, sp), mixn(6.4, 8.6, sp), tipM, at3(lag, outD, 0), 0.3);
+      feather('prim', at3(r, nO, -0.9 + 0.35 * k + (1 - sp) * (1.4 - 1.2 * k)), norm(lerp3(shut, open, op)), nO, mixn(28 - 7 * k, 46 - 9 * k, sp), mixn(6.4, 10.2, sp), tipM, at3(lag, outD, 0), 0.3);
     }
     for (let i = SE - 1; i >= 0; i--) {
       const k = i / (SE - 1), r = lerp3(wrist, sh, k * 0.94), open = norm(at3([-1, 0, 0], inD, 0.24 - 0.2 * k)), shut = norm([-0.8 + 0.1 * k, side * 0.07, -0.5 - 0.35 * k]);
-      feather('sec', at3(r, nI, -0.4 + (1 - sp) * (1.6 + 0.6 * k)), norm(lerp3(shut, open, op)), nI, mixn(21 - 4 * k, 28 - 3 * k, sp), 9.6, i % 3 ? featherM : tipM, mul(lag, 0.7), 0.3);
+      feather('sec', at3(r, nI, -0.4 + (1 - sp) * (1.6 + 0.6 * k)), norm(lerp3(shut, open, op)), nI, mixn(22 - 4 * k, 35 - 3 * k, sp), mixn(9.6, 11.8, sp), i % 3 ? featherM : tipM, mul(lag, 0.7), 0.3);
     }
     // two rows of short ones over their roots
     for (const [row, L] of [[1, 16], [2, 10]] as const) for (let i = 5; i >= 0; i--) {
       const k = i / 5, on = k < 0.4, r = on ? lerp3(tip, wrist, k / 0.4) : lerp3(wrist, sh, (k - 0.4) / 0.62), n = on ? nO : nI;
       const open = norm(at3([-1, 0, 0], on ? outD : inD, on ? 0.75 : 0.2)), shut = norm([-0.9, side * 0.08, -0.4]);
-      feather('cov', at3(r, n, 0.7 * row + (1 - sp) * 1.8), norm(lerp3(shut, open, op)), n, mixn(L * 0.86, L, sp), 9, featherM, [0, 0, 0], 0.3);
+      feather('cov', at3(r, n, 0.7 * row + (1 - sp) * 1.8), norm(lerp3(shut, open, op)), n, mixn(L * 0.9, L * 1.2, sp), mixn(9, 11, sp), featherM, [0, 0, 0], 0.3);
     }
     // the arm in it: a roll of cloth along its fore edge
     if (fr.undone < 0.5 + 0.1 * side) b.loft(`arm${side}`, linen, along([{ p: W(at3(sh, nI, 1)), x: 4, y: 4 }, { p: W(at3(wrist, nI, 0.8)), x: 3.2, y: 3 }, { p: W(at3(tip, nO, 0.4)), x: 1.3, y: 1.2 }], T([0, 0, 1]), 6), { cap: [true, true] });

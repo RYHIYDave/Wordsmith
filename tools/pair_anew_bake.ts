@@ -10,7 +10,7 @@ import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { TILE3 } from '../src/art/new_mobs3';
 import { LISTS_OF, MOVES_OF, framesOf, pairPainted, shownFor } from '../src/art/pair_anew_moves';
 import type { Who } from '../src/art/pair_anew_moves';
-import { headOf, needleEye } from '../src/art/quill_anew';
+import { headOf, needleEye, pointOf } from '../src/art/quill_anew';
 import { clawOf } from '../src/art/scraper_anew';
 import type { SaFrame } from '../src/art/scraper_anew';
 import type { QaFrame } from '../src/art/quill_anew';
@@ -54,7 +54,7 @@ if (arg('worker')) {
       } else {
         const P = (fr as QaFrame).P, h = headOf(P);
         if (P.eye > 0.3) gives(qaWorld(P, add(h.c, mul(h.f, 4))), 6, 0.11 * Math.min(1.3, P.eye));
-        if (P.glint > 0.5) gives(qaWorld(P, add(h.c, mul(h.f, 28))), 9, 0.16 * P.glint);
+        if (P.glint > 0.5) gives(qaWorld(P, add(h.c, mul(h.f, 32))), 9, 0.16 * P.glint);
       }
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
       bufs.push(b);
@@ -145,7 +145,7 @@ if (whos.includes('ql')) {
   let gd = `## WRITTEN BY tools/pair_anew_bake.ts, never by hand: where the needle's EYE and its POINT are in each picture of a move (30 a second): tiles before the Quill,\n## tiles to its left, picture dots up.\nextends RefCounted\n\n`;
   for (const l of ['attack', 'lines', 'write', 'swoop']) {
     const F = framesOf('ql', l) as QaFrame[];
-    gd += `const EYE_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => v3(needleEye(f.P))).join('\n')}\n]\nconst POINT_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => { const h = headOf(f.P); return v3(qaWorld(f.P, add(h.c, mul(h.f, 35.6)))); }).join('\n')}\n]\n`;
+    gd += `const EYE_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => v3(needleEye(f.P))).join('\n')}\n]\nconst POINT_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => { return v3(pointOf(f.P)); }).join('\n')}\n]\n`;
   }
   writeFileSync('godot/scripts/pair_anew_at.gd', gd);
 }

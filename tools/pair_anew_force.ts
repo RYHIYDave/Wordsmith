@@ -5,8 +5,9 @@ import { TILE3 } from '../src/art/new_mobs3';
 import { MOVES_OF, framesOf } from '../src/art/pair_anew_moves';
 import { tipsOfClaw } from '../src/art/scraper_anew';
 import type { SaPose } from '../src/art/scraper_anew';
+import { pointOf } from '../src/art/quill_anew';
 import type { QaPose } from '../src/art/quill_anew';
-import { nibOf, worldOf as qaWorld } from '../src/art/quill';
+import { worldOf as qaWorld } from '../src/art/quill';
 import { worldOf } from '../src/art/scraper';
 import { lerp3, project } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
@@ -28,7 +29,7 @@ const card = (name: string, move: string, H: number, F: readonly unknown[], hit:
   }
 }
 {
-  const F = ql('attack'), H = 104;
-  card('stab', "the Quill's stab", H, F, 18, F.map((P) => xy(nibOf(P))), F.map((P) => xy(qaWorld(P, [13, 0, 7]))));
+  const F = ql('attack'), H = 114;
+  card('stab', "the Quill's stab", H, F, 18, F.map((P) => xy(pointOf(P))), F.map((P) => xy(qaWorld(P, [13, 0, 7]))));
 }
 void TILE3; void MOVES_OF;

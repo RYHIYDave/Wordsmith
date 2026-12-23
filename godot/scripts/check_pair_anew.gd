@@ -227,10 +227,6 @@ func _film(name: String, secs: float, every: float) -> void:
 var _shot := 0
 
 func _frame() -> void:
-	# (a film: what they drop is held back, or it lies over their deaths)
-	if M._arg("hold") == "1":
-		for q in M.loot._drops:
-			q["node"].visible = false
 	await M.get_tree().process_frame
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw

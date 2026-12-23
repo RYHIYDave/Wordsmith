@@ -19,7 +19,7 @@ import { lineOf } from './pair_portraits';
 import type { HeroOf } from './pair_portraits';
 import { STRIPS, rootOf, scraperSolid, tipsOfClaw } from './scraper_anew';
 import type { SaPose } from './scraper_anew';
-import { QA_HANGS, quillSolid } from './quill_anew';
+import { QA_HANGS, pointOf, quillSolid } from './quill_anew';
 import type { QaPose } from './quill_anew';
 import { QA_MOVES, SA_MOVES } from './pair_anew_moves';
 import { clamp, hangs, mixn } from './pair_anew_kit';
@@ -119,18 +119,22 @@ function heronAt(name: string, pose: (t: number) => QaPose, turnAt: (t: number) 
   const N = 48, i = Math.round(clamp(t / long) * N), at = (u: number): QaPose => turned(pose(clamp(u, 0, long)), O.facing(turnAt(clamp(u, 0, long))));
   let h = kept.get(name);
   if (!h) kept.set(name, (h = hangs(QA_HANGS.map((g) => ({ seg: g.seg, n: g.n, stiff: g.stiff, heavy: g.heavy, way: [0, 0, -1] as V3, root: (u: number): V3 => g.root(at(u)), end: g.end ? (u: number): V3 => g.end!(at(u)) : undefined })), Array.from({ length: N + 1 }, (_, j) => (j / N) * long), -1.5, () => [0, 0, 0], low)));
-  const P = at(t), n = place(Q.nibOf(P));
+  const P = at(t), n = place(pointOf(P));
   return { px: painted(quillSolid({ P, hung: h[i], undone: 0, since: 0 })), ax: CAN.ax, ay: CAN.ay, nib: [n[0] - CAN.ax, n[1] - CAN.ay] };
 }
 const qa = (P: Q.QlPose): QaPose => ({ ...P, bend: 0, sweep: 0, chips: [], flares: [] });
+/** (writing, its longer beak still on the floor: all of it stands so much higher and further back) */
+const sews = (ph: number): QaPose => { const P = qa(O.writing(ph)); return { ...P, x: P.x - 2.9, z: P.z + 5.1 }; };
+/** (as it stands and looks, its neck as long as its own) */
+const tall = (P: Q.QlPose): QaPose => ({ ...qa(P), z: P.z + 6, neck: P.neck.map((p): V3 => [13 + (p[0] - 13) * 1.1, p[1], 7 + (p[2] - 7) * 1.17]) });
 const F_QL = QA_MOVES.idle.pose(0);
 const ASK: V3[] = [[13, 0, 7], [15, 0, 17], [11, 0, 27], [10, 0, 38], [16, 0, 47], [25, 0, 48]];
 const stride = Q.QL_WALK.period;
-export const heronWrites = (ph: number): Held & { nib: [number, number] } => heronAt('writes', (t) => qa(O.writing((1 - t / stride + 1) % 1)), () => WRITES, ph * stride, stride);
-export const heronLifts = (k: number): Held & { nib: [number, number] } => heronAt('lifts', (t) => mix(qa(O.writing(0)), qa(O.content()), sm(t / 0.45)), () => WRITES, k * 0.45, 0.45);
-export const heronBacks = (ph: number): Held => heronAt('backs', (t) => ({ ...qa(Q.walkPose(((1 - t / stride + 1) % 1) * stride)), neck: O.content().neck, headPitch: 30, headYaw: 0 }), () => WRITES, ph * stride, stride);
-export const heronTurns = (k: number): Held => heronAt('turns', (t) => mix(qa(O.content()), { ...qa(O.looking(0, 26)), neck: ASK }, sm(t * 2.7)), (t) => mixn(WRITES, AT_HIM, sm(t * 2)), k * 0.5, 0.5);
-export const heronSettles = (k: number): Held => heronAt('settles', (t) => mix({ ...qa(O.looking(0, 26)), neck: ASK }, F_QL, sm(t / 0.4)), () => AT_HIM, k * 0.4, 0.4);
+export const heronWrites = (ph: number): Held & { nib: [number, number] } => heronAt('writes', (t) => sews((1 - t / stride + 1) % 1), () => WRITES, ph * stride, stride);
+export const heronLifts = (k: number): Held & { nib: [number, number] } => heronAt('lifts', (t) => mix(sews(0), tall(O.content()), sm(t / 0.45)), () => WRITES, k * 0.45, 0.45);
+export const heronBacks = (ph: number): Held => heronAt('backs', (t) => ({ ...tall({ ...Q.walkPose(((1 - t / stride + 1) % 1) * stride), neck: O.content().neck }), headPitch: 30, headYaw: 0 }), () => WRITES, ph * stride, stride);
+export const heronTurns = (k: number): Held => heronAt('turns', (t) => mix(tall(O.content()), tall({ ...O.looking(0, 26), neck: ASK }), sm(t * 2.7)), (t) => mixn(WRITES, AT_HIM, sm(t * 2)), k * 0.5, 0.5);
+export const heronSettles = (k: number): Held => heronAt('settles', (t) => mix(tall({ ...O.looking(0, 26), neck: ASK }), F_QL, sm(t / 0.4)), () => AT_HIM, k * 0.4, 0.4);
 
 /** ITS POSE AS IT RAKES: the old one's, each lower blade's point on the floor from a blow's start to its end; come further out, for it comes no bigger. */
 export function rakingAt(t: number): SaPose {

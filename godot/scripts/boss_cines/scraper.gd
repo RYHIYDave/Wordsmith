@@ -99,7 +99,7 @@ static func drop_heard(c, _b) -> void:
 static func rake(c, b) -> void:
 	var n := int(b["n"])
 	_at_pitch(c, "colossus_tentacle_scrape", -1.0, [1.5, 1.35, 1.1][n])
-	c.m.mgr.sfx.play("scraper_claw" if n < 2 else "scraper_roar", 2.0)
+	c.m.mgr.sfx.play("scraper_claw" if n < 2 or Pair.PAIR_ANEW else "scraper_roar", 2.0)
 
 
 static func scene_of(m):

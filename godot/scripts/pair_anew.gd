@@ -13,7 +13,7 @@ const FIGURES := {"scraper": "scraper_anew", "quill": "quill_anew"}
 const LISTS := "res://assets/monsters/pair_anew_lists.json"
 const DIR := "res://assets/monsters/"
 ## The top of each as it stands, game pixels from the floor: over it go its bar, its runes, its line. And so much higher in a move.
-const TOP := {"scraper_anew": 34.0, "quill_anew": 55.0}
+const TOP := {"scraper_anew": 34.0, "quill_anew": 62.0}
 const HIGH := {"scour": 26.0, "strip": 30.0, "attack": 12.0, "lines": 16.0, "takeoff": 34.0, "fly": 50.0, "land": 26.0, "write": 24.0, "swoop": 18.0}
 ## How long their sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1100
@@ -58,9 +58,35 @@ static func shows(m, list: String, _i: int) -> void:
 	if mine and str(s.get_meta("ink_of", "")) != name:
 		s.material = ink(name)
 		s.set_meta("ink_of", name)
-	elif not mine and s.has_meta("ink_of"):
+	if m.kind == "quill":
+		_cast(m, s, mine)
+	if not mine and s.has_meta("ink_of"):
 		s.material = null
 		s.remove_meta("ink_of")
+
+
+## THE HERON'S OWN SHADOW, long over the floor from the light at the upper left, that it is not lost beside the Scraper. (A place made solid throws every
+## figure's itself: solid_place.gd; there none is added.)
+static func _cast(m, s: Sprite2D, mine: bool) -> void:
+	var c = m.get_meta("cast") if m.has_meta("cast") else null
+	var look = m.mgr.main.look if m.mgr != null and m.mgr.main != null else null
+	if not mine or (look != null and look.has_method("at_floor")):
+		if c != null:
+			c.visible = false
+		return
+	if c == null:
+		c = Sprite2D.new()
+		c.centered = false
+		m.add_child(c)
+		m.move_child(c, 0)
+		m.set_meta("cast", c)
+	c.visible = s.visible and not perched(m) and not m.h2._in_air(m) and not m.dead
+	c.texture = s.texture
+	c.offset = s.offset
+	c.material = All.flat(s)
+	c.self_modulate = Color(0.04, 0.03, 0.12, 0.5)
+	# (a dot so high falls so far to the right and down)
+	c.transform = Transform2D(Vector2(1.0, 0.0), Vector2(-0.62, -0.3), Vector2.ZERO)
 
 
 ## What each may show next, held while he is near (monsters.gd): its stand and walk from the side it is seen from and the two beside it; its moves from
