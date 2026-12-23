@@ -1551,6 +1551,9 @@ func _ready() -> void:
 	# (THE CENSOR'S ENTRANCE, off till his yes: `--censorintro=1`: boss_cines/censor.gd)
 	if _arg("censorintro") != "":
 		load("res://scripts/boss_cines/censor.gd").CENSOR_INTRO = _arg("censorintro") == "1"
+	# (THE PHYSICIAN'S ENTRANCE, off till his yes: `--physicianintro=1`: boss_cines/physician.gd)
+	if _arg("physicianintro") != "":
+		load("res://scripts/boss_cines/physician.gd").PHYSICIAN_INTRO = _arg("physicianintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -5817,6 +5820,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE PRINCE'S ENTRANCE CUT SHORT: --only=princecut --princeintro=1, check_prince_cut.gd)
 	if _arg("only") == "princecut":
 		await load("res://scripts/check_prince_cut.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PHYSICIAN'S ENTRANCE, its two pictures that cover the screen, for one hero on one screen: --only=physring [--cls=], check_physician_ring.gd)
+	if _arg("only") == "physring":
+		await preload("res://scripts/check_physician_ring.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
