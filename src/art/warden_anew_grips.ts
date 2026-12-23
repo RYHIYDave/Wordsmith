@@ -79,6 +79,11 @@ export function listed(n: number, body: (f: number) => Mv, hands: (f: number) =>
     }
     if (k > 0 && k < 1) { const u = smooth(k), off = Math.sin(Math.PI * k) ** 0.7; p = { ...p, handR: add(lerp3(on(h.g0 ?? p.gripR), on(h.g1 ?? p.gripR), u), mul(norm(h.out ?? E(0, -1, 0)), 19 * off)), openR: Math.min(1, off * 1.5) }; }
     else p = { ...p, thumbR: mul(p.haft, h.side) };
+    // (a hand's breadth short of it, the shoulder gives)
+    for (let i = 0; i < 4; i++) for (const sd of [1, -1] as const) {
+      const A = wardenJoints(p).arm[sd], miss = sub(A.want, A.fist), key = sd > 0 ? 'shL' : 'shR';
+      if (len(miss) > 0.3 && len(miss) < 6) p = { ...p, [key]: add(p[key], miss) };
+    }
     return p;
   });
   const open = (f: number): boolean => (H[f].k ?? 0) > 0 && (H[f].k ?? 0) < 1;

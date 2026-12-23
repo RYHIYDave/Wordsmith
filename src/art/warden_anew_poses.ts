@@ -20,7 +20,7 @@ const LOCK_DOWN: Mv = { ...B, hip: E(8, 1, -27), lean: 27, hipLean: 12, twist: -
 /** THE IRON: wound back over his right leg till he all but falls; and hurled. */
 const at = (name: string, f: number): Mv => ({ ...moveOf(name).raw(f) });
 const BOLT_UP: Mv = { ...at('attack', 18), hip: E(-16, -8, -12), lean: -26, hipLean: -13, twist: 60, hipTwist: 30, roll: -13, handL: E(-42, 42, 108), footL: E(17, 25, 25), toeL: 18, swing: E(0.2, 0.3, 0) };
-const BOLT_OUT: Mv = { ...at('attack', 21), hip: E(24, 3, -18), lean: 50, hipLean: 27, twist: -46, hipTwist: -26, handL: E(82, 14, 60), footL: E(48, 18, 7), footR: foot(-16, -18, 48, 0, -22), toeR: 48, swing: E(-0.7, 0.3, 0.3), swingLow: E(-1.1, 0.5, 0.5) };
+const BOLT_OUT: Mv = { ...at('attack', 21), hip: E(22, 3, -14), lean: 34, hipLean: 18, twist: -48, hipTwist: -28, headUp: 6, jaw: 1, handL: E(84, 22, 86), footL: E(48, 18, 7), footR: foot(-16, -18, 48, 0, -22), toeR: 48, swing: E(-0.7, 0.3, 0.3), swingLow: E(-1.1, 0.5, 0.5) };
 const CALL_UP: Mv = { ...at('summon', 25), hip: E(-5, -4, 3), lean: -20, hipLean: -9, handL: E(8, 46, 142), jaw: 1 };
 const CALL_TURN: Mv = { ...at('summon', 33), hip: E(18, 1, -16), lean: 36, hipLean: 19, handL: E(70, 42, 76), swing: E(-0.6, 0.1, 0.2), swingLow: E(-0.9, 0.2, 0.3) };
 const both = { side: 1, gl: 22 } as const;
@@ -33,7 +33,7 @@ export const POSES: Record<string, Partial<WnPose>> = {
   lean: SET[33],
   swingUp: one(SWING_UP, both), swingDown: one(SWING_DOWN, both),
   lockUp: one(LOCK_UP, both), lockLeap: one(LOCK_LEAP, both), lockDown: one(LOCK_DOWN, { side: 1, gl: 24 }),
-  boltUp: one(BOLT_UP, right), boltOut: one(BOLT_OUT, right), callUp: one(CALL_UP, right), callTurn: one(CALL_TURN, right),
+  boltUp: one(BOLT_UP, right), boltOut: { ...one(BOLT_OUT, right), openL: 1, thumbL: E(0.3, -1, 0.2) }, callUp: one(CALL_UP, right), callTurn: one(CALL_TURN, right),
   die: one(at('die', 9), right),
   key: turnM.at(34), keyGives: turnM.at(44), lift: lift.at(10), risen: rise.at(14), work: workM.at(3),
   ...Object.fromEntries(TAKE.map((p, i) => [`take${i}`, p])), ...Object.fromEntries(SET.map((p, i) => [`set${i}`, p])), ...Object.fromEntries(HEAVE.map((p, i) => [`heave${i}`, p])),

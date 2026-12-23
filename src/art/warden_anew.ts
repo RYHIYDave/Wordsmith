@@ -47,7 +47,7 @@ export type WnPose = WdPose & {
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ------------------------------------------------------------------------------
 /** Black iron: violet in the dark, a warm grey where it is worn and lit. */
-const IRON = ramp7('#07051a', '#100c28', '#1c173a', '#2f2852', '#4c4470', '#7d7494', '#d6ccc8');
+const IRON = ramp7('#07051a', '#100c28', '#1c173a', '#2c264c', '#443e66', '#696386', '#d6ccc8');
 /** Iron worn bright: the edges, the bands of the hammer. */
 const WORN = ramp7('#120e2a', '#28234c', '#474270', '#726e96', '#a6a4b8', '#d8d5d6', '#fffaf0');
 /** Mail in his joints. */
@@ -101,7 +101,8 @@ export function wardenSolid(pose: Partial<WnPose>): { b: Solid7; J: WdJoints; Q:
     if (c2 < 0.05 * q.rough) return -1;
     const s = Math.abs((((U * 1.3 + v * 0.62 + k * 5) % 17) + 17) % 17 - 8.5);
     if (s < 0.32 && t >= 3 && hash(Math.floor(v / 7), Math.floor(U / 7), 33 + k) < 0.3 * q.rough) return 1;
-    return 0;
+    // (black iron: what lies between the worn edges never goes white, however the light stands on it)
+    return t >= 6 ? -1 : 0;
   };
   M.iron = b.stuff({ ramp: IRON, gain: 1.55, lift: -0.06, gloss: 0.94, shine: 1, paint: worn });
   M.dome = b.stuff({ ramp: IRON, gain: 1.4, lift: -0.07, gloss: 0.95, shine: 1, paint: worn });
@@ -136,7 +137,7 @@ export function wardenSolid(pose: Partial<WnPose>): { b: Solid7; J: WdJoints; Q:
   } });
   M.cloak = b.stuff({ ramp: CLOAK, gain: 1.7, lift: -0.17, whole: 4, paint: (u, _v, t) => (u > 0.82 && t > 1 ? -1 : 0) });
   M.lining = b.stuff({ ramp: LINING, gain: 1.4, lift: -0.08, whole: 4 });
-  M.gold = b.stuff({ ramp: GOLD, gain: 1.4, lift: 0.14, least: 2, gloss: 0.84, shine: 1, bold: 1.25 });
+  M.gold = b.stuff({ ramp: GOLD, gain: 1.3, lift: 0.18, least: 2, takes: 0.6, gloss: 0.84, shine: 1, bold: 1.25 });
   M.great = b.stuff({ ramp: GOLD, gain: 1.6, lift: 0.08 + 0.22 * (Q.greatHot ?? 0), least: 1, gloss: 0.82, shine: 1, bold: 1.3 });
   // (stone: big chipped planes; along its edges it is broken, and paler there)
   M.stone = b.stuff({ ramp: STONE, gain: 1.55, lift: -0.14, paint: (u, v, t) => { const c = hash(Math.floor(u * 11), Math.floor(v * 29), 41), c2 = hash(Math.floor(u * 5), Math.floor(v * 13), 42); return c > 0.93 ? 1 : c < 0.06 ? -1 : c2 < 0.12 && t > 1 ? -1 : 0; } });
