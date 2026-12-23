@@ -295,6 +295,8 @@ func _rules() -> void:
 var _n := 0
 var _late := 0
 var fair := true
+## (the film's: his first irons take the hero, that it is seen what they do; every later one he steps out of)
+var takes_first := false
 
 
 func _go(way: Vector2) -> void:
@@ -313,12 +315,16 @@ func _hot(p: Vector2, soon: float) -> bool:
 		var d: Vector2 = p - tk.world
 		if a["id"] == "tk_cosh" and left > -0.03 and left < soon and d.length() < 2.05 and d.dot(tk.face) > -0.2 * d.length():
 			return true
-		if a["id"] == "tk_irons" and left > -0.03 and left < soon * 0.8 and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.75:
+		if a["id"] == "tk_irons" and not _first() and left > -0.03 and left < soon * 0.8 and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.75:
 			return true
-	if not CR.irons.is_empty() and CR.irons["state"] == "fly":
+	if not CR.irons.is_empty() and CR.irons["state"] == "fly" and not _first():
 		var d2: Vector2 = p - Vector2(CR.irons["pos"])
 		return d2.dot(CR.irons["dir"]) > 0.0 and absf(d2.cross(CR.irons["dir"])) < 0.65
 	return false
+
+
+func _first() -> bool:
+	return takes_first and int(M._monsters.used.get("tk_irons", 0)) <= 1
 
 
 func _nearest():
@@ -360,12 +366,12 @@ func _play() -> void:
 		foe = tk if not tk.dead else foe
 	if foe == null:
 		return
-	# (he keeps below him on the screen, now on one hand and now on the other; and goes off to the irons' reach and comes in again)
+	# (he keeps beside him on the screen, now on one hand and now on the other, that both are seen; and goes off to the irons' reach and comes in again)
 	var turn := posmod(_n / 190, 3)
 	# (once his irons are ready again he goes off to their reach, so that they are seen)
 	var far: bool = foe == tk and tk.h2.cds.size() > 1 and float(tk.h2.cds[1]) < 0.5 and (tk.h2.act == null or int(tk.h2.act["i"]) == 1)
 	var off := 4.2 if far else 1.35
-	var way := (Vector2(1.0, 0.3) if posmod(_n / 570 + turn, 2) == 0 else Vector2(0.3, 1.0)).normalized()
+	var way := (Vector2(1.0, -0.35) if posmod(_n / 570 + turn, 2) == 0 else Vector2(-0.35, 1.0)).normalized()
 	var spot: Vector2 = foe.world + way * off
 	if not _open(spot) or not M._monsters.sees(foe.world, spot):
 		spot = foe.world + (p - foe.world).normalized() * minf(off, 1.35)
@@ -468,6 +474,16 @@ func _fight() -> void:
 	for i in 20:
 		await _frame()
 	_n = 380
+	takes_first = true
+	M._monsters.used = {}
+	# (for the film two of his four warders are sent off: all four at his elbow hide him; `--warders=4` keeps them)
+	var keep := int(M._arg("warders")) if M._arg("warders") != "" else 2
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m != tk:
+			keep -= 1
+			if keep < 0:
+				M._monsters.list.erase(m)
+				m.queue_free()
 	print("TKFIGHT FROM %d: he walks in; the room %s, he at %s" % [Engine.get_process_frames(), r, tk.world])
 	var t := 0.0
 	while t < 5.0 and h.world.x < r.position.x + 1.2:
