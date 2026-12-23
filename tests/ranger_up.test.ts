@@ -75,7 +75,8 @@ test('1. the switch is ON (his yes, 7 Nov 2026); of the game only art/heroes3.ts
   }
   // (and floor 18's reflections of him, since 25.3.12; and his moves to swap, art/swap_moves_art.ts, sculpted on his body; and his
   // unique bows, art/bow_skins.ts, skins of his bow (BowSkin, PLAIN_BOW): the skins chat, 14 Nov 2026, read only by art/heroes3.ts)
-  assert.equal(users.sort().join(' '), 'art/bow_skins.ts art/heroes3.ts art/reflections_up.ts art/swap_moves_art.ts', 'what imports them');
+  // (and him painted anew, art/ranger_anew.ts, behind its own switch, off: 23 Dec 2026, reached only through ranger_up_art.ts)
+  assert.equal(users.sort().join(' '), 'art/bow_skins.ts art/heroes3.ts art/ranger_anew.ts art/reflections_up.ts art/swap_moves_art.ts', 'what imports them');
   assert.ok(/if \(cls === 'ranger' && RANGER_UP\.on\)/.test(fs.readFileSync('src/art/heroes3.ts', 'utf8')), 'heroes3 reaches them only through the switch');
   for (const f of fs.readdirSync('src', { recursive: true }).map((x) => x.replace(/\\/g, '/'))) {
     if (!f.endsWith('.ts') || f.startsWith('art/ranger_up') || f.startsWith('dev/')) continue;
