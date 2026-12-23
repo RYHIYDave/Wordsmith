@@ -2,9 +2,9 @@
 // the skull lolls a beat late, the jaw knocks; the other leg is dragged. In a blow the whole of him goes: the spine, a foot off the
 // floor, all his weight after the sword. The game's own moments stand (monster.gd): the skeleton's blow lands 0.4 s in, the arrow leaves
 // at 0.55 s, the rain at 0.9 s, the risen are 1.4 s coming. Frames: 30 a second.
-import { ASTAND, BIG, BSTAND, CSTAND, HOW, LONG, MSTAND, PARTS, REACH, STAND, bowman, build, figure, flat, solve } from './dead_bones';
+import { ASTAND, BIG, BSTAND, CSTAND, HOW, LONG, MSTAND, PARTS, REACH, SHIELD, STAND, bowman, build, figure, flat, solve } from './dead_bones';
 import type { How, Look, Part, Places, Pose, Who } from './dead_bones';
-import { M, Solid, WORLD, add, along, at, clamp, cross, dot, eyeOf, hash, len, mul, norm, sub, turned, way } from './dead_solid';
+import { D, M, Solid, WORLD, add, along, at, clamp, cross, dot, eyeOf, hash, len, mul, norm, sub, turned, way } from './dead_solid';
 import type { Fr, V3 } from './dead_solid';
 
 type Ease = (k: number) => number;
@@ -73,8 +73,8 @@ function carried(who: Who, bare: boolean, p: number, drop: number, side: number)
   if (who === 'boneward') {
     // (the shield goes first and comes down with each step: it is what pulls him along)
     const heave = Math.exp(-(((mod1(p + 0.22) - 0.5) / 0.13) ** 2));
-    return { handL: [13 + 3 * heave, 8, 24 + 3.4 * heave - 2.6 * drop], shN: norm([0.86, 0.46, 0.1 - 0.16 * heave]), shU: norm([-0.1 + 0.2 * heave, -0.06, 1]), chest: [15 + 10 * drop, -7 + 4 * side, -10 + 6 * wave(p + 0.2)], elbowL: [-0.3, 0.9, -0.3],
-      ...(bare ? { has: 0, handR: [2 + 10 * wave(p + 0.05), -12.5, 20 - 3 * drop] as V3 } : { handR: [1 + 2 * wave(p + 0.4), -13, 27 - 2 * drop] as V3, sword: norm([0.5 + 0.08 * side, -0.3, 0.8]) }) };
+    return { handL: [12.4 + 3 * heave, 2.6, 24 + 3.4 * heave - 1.6 * drop], shN: norm([0.92, 0.36, 0.12 - 0.18 * heave]), shU: norm([-0.12 + 0.2 * heave, -0.05, 1]), chest: [20 + 7 * drop, 2 + 3 * side, -4 + 6 * wave(p + 0.2)], hips: [12 + 4 * drop, 3 - 4 * side, -14 + 5 * wave(p + 0.2)], hip: [-1.6 + 1.6 * side, 2 + 1.6 * side, -6.6 - 2.2 * drop], head: [-36 + 10 * drop, -5 * side, 24], elbowL: [-0.3, 0.9, -0.3],
+      ...(bare ? { has: 0, handR: [2 + 10 * wave(p + 0.05), -12.5, 20 - 3 * drop] as V3 } : { handR: [0 + 2 * wave(p + 0.4), -13, 24.6 - 2 * drop] as V3, sword: norm([0.5 + 0.08 * side, -0.3, 0.8]) }) };
   }
   return { handL: [9 + 2 * wave(p + 0.5), 14, 28 - 3 * drop], handR: [1 + 10 * wave(p + 0.05), -12, 21 - 3 * drop], sword: norm([0.34 + 0.08 * side, 0.12, 0.93]), edge: norm([0.12, 1, -0.1]) };
 }
@@ -338,12 +338,27 @@ function between(a: R3, b: R3): readonly [V3, number] {
   return [norm([d[0], m(0, 1) < 0 ? -d[1] : d[1], m(0, 2) < 0 ? -d[2] : d[2]]), Math.PI];
 }
 const SMALL = ['chip', 'footR', 'footL', 'jaw', 'foreL', 'foreR', 'armR', 'armL', 'shinR', 'shinL', 'thighR', 'thighL', 'pelvis'];
+/** THE DOOR BY ITSELF, at a frame of his death: it stands a moment where he let go of it, rocks, and falls flat on its face, once up again and still. */
+function doorAlone(f: number): Fr {
+  const F0 = solve(BSTAND, 'boneward').shield, n = norm([F0.x[0], F0.x[1], 0]), T = SHIELD.high, TH = 1.9;
+  const t = f - 21, rock = f < 21 ? 5 * Math.sin(f * 0.62) * Math.exp(-f * 0.09) : 0;
+  const fall = t < 0 ? 0 : t < 15 ? 90 * (t / 15) ** 2.4 : t < 21 ? 90 - 7 * Math.sin(((t - 15) / 6) * Math.PI) : 90;
+  const a = (rock * 0.5 + fall) * D, z: V3 = add(mul(n, Math.sin(a)), [0, 0, 1], Math.cos(a)), x: V3 = add(mul(n, Math.cos(a)), [0, 0, 1], -Math.sin(a));
+  // (turned about its lower front edge)
+  const foot = add([F0.o[0], F0.o[1], 0], n, TH), o = add(add(foot, z, T + 0.3), x, -TH);
+  return { o: [o[0], o[1], Math.max(o[2], TH + 0.4)], x, y: cross(z, x), z };
+}
 function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v: number): Solid {
   const seed = (kind === 'burst' ? 3 : 60) + K.n * 7 + (who === 'archer' ? 31 : 0);
   // (the blow itself: two pictures of him flung back and open, before he is no longer one thing)
   const lead = LEAD[who] ?? (kind === 'burst' ? 2 : 4);
   const S0 = keyed(S, LAST[who] ?? (kind === 'burst' ? struck(S) : [[0, {}], [4, { hip: [1, 0, -3], chest: [20, 8, 4], head: [6, 24, -20], jaw: 50, open: 0.1, glow: 2 }, in2]]));
-  if (f < lead) return figure(S0(f), K);
+  if (f < lead) {
+    if (who !== 'boneward') return figure(S0(f), K);
+    const p = S0(f), F = solve(p, who);
+    F.shield = doorAlone(f);
+    return build(F, K, HOW(p));
+  }
   const t = (f - lead) / 30;
   const P = S0(lead - 0.01), F0 = solve(P, who), F = {} as Places;
   const eye = eyeOf(v);
@@ -360,6 +375,7 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
     let vz = hot * (40 + 105 * h(3)) * (c0[2] > 24 ? 1.1 : 0.5);
     // (the skull: thrown highest, out to where it can be seen, before the rest of him)
     if (skull) { vx = add(mul(eye, kind === 'burst' ? 30 : 26), [kind === 'burst' ? -14 : 4, 0, 0]); vz = kind === 'burst' ? 150 : 46; }
+    if (skull && who === 'boneward') vx = [-2, -26, 0];
     if (jaw) { vx = add(mul(eye, 12), [10, 22, 0]); vz = hot * 90; }
     if (p === 'chest') vz *= 0.5;
     const drop = Math.max(0.1, c0[2] - low), tl = (vz + Math.sqrt(vz * vz + 2 * G * drop)) / G, imp = Math.sqrt(vz * vz + 2 * G * drop);
@@ -375,6 +391,8 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
     // (all of him within a width and a half of where he stood; the champion's sword stays standing in the floor)
     const far = add(c0, vx, (tl + (end - tl + roll) * 0.36)), r0 = Math.hypot(far[0] + 4, far[1]), most = 25;
     if (r0 > most) { const k = 1 - (most / r0), g = slide / (tl + (end - tl + roll) * 0.36); c[0] -= (far[0] + 4) * k * g; c[1] -= far[1] * k * g; }
+    // (nothing of him through his door: he lies behind it)
+    if (who === 'boneward') { const lim = skull ? 3 : 6; if (c[0] > lim) c[0] = Math.max(lim, Math.min(c[0], c0[0])); }
     // (how it comes to lie: long bones flat, the ribs on their back or side, the skull on its cheek looking at you)
     const a = h(4) * 6.283, lies: V3 = [Math.cos(a), Math.sin(a), 0];
     const rest: Fr = skull ? turned({ ...WORLD, x: norm(eye), y: cross([0, 0, 1], norm(eye)), z: [0, 0, 1] }, [0, 0, 0], -16, h(5) > 0.5 ? 34 : -34, h(5) > 0.5 ? 10 : -10)
@@ -383,6 +401,7 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
         : p === 'chest' ? along([0, 0, 0], norm([lies[0], lies[1], 0.12]), h(6) > 0.5 ? [0, 0, 1] : norm([lies[1], -lies[0], 0.5])) : p.startsWith('foot') ? turned(WORLD, [0, 0, 0], 0, 50, a * 57)
           : p === 'arms' ? along([0, 0, 0], lies, [-lies[1], lies[0], 0]) : p === 'shield' ? along([0, 0, 0], lies, [0, 0, 1]) : along([0, 0, 0], lies, [0, 0, 1]);
     if (stuck) { F[p] = A0; return; }
+    if (p === 'shield') { F[p] = doorAlone(f); return; }
     const R0 = rows(A0), [w, an] = between(R0, rows(rest));
     const turns = kind === 'burst' ? (skull ? 1 : p === 'chest' || p === 'pelvis' ? 0 : h(7) > 0.35 ? 1 : 0) : 0;
     const e = end > 0 ? clamp(q / (skull ? end + roll : tl + t2)) : 1, ang = (an + turns * 6.2832) * (skull ? out3(e) * 0.5 + e * 0.5 : e);
@@ -473,11 +492,11 @@ const LAST: Partial<Record<Who, readonly Key[]>> = {
     [20, { chest: [33, 1, -2], head: [2, 2, 2], wind: [0, 0, 0], glow: 1.4 }],
     [24, { chest: [38, 6, 0], head: [22, 12, 0], glow: 2 }, in2],
   ],
-  // (the boneward: his shield goes from under him, and he after it)
+  // (the boneward: knocked back off his door; it stands where it stood, and he goes down behind it on both knees)
   boneward: [
-    [0, { hip: [-5, 0, -3], hips: [-12, 4, 6], chest: [-20, 6, 14], head: [8, 14, 60], handL: [16, 11, 28], shN: norm([0.8, 0.4, 0.45]), wind: [0.7, 0, 0.3], glow: 2, open: 0.4, jaw: 44 }],
-    [6, { hip: [2, 1, -12], hips: [24, 0, 4], chest: [36, 0, 6], head: [-24, 0, 6], handL: [17, 8, 17], shN: norm([0.9, 0.4, -0.3]), shU: norm([0.4, 0.1, 0.9]), footR: [-13, -6, A], toeR: 60, kneeR: [0.6, -0.2, -1], handR: [8, -14, 16], open: 0 }, out3],
-    [13, { hip: [6, 2, -15], chest: [54, 4, 8], head: [4, 8, 0], handL: [22, 9, 11], shN: norm([0.6, 0.25, -0.8]), shU: norm([0.8, 0.2, 0.55]), glow: 1.6 }, in2],
+    [0, { hip: [-6, 0, -4], hips: [-12, 4, 6], chest: [-20, 6, 14], head: [8, 14, 60], handL: [7, 8, 36], footL: [2, 6, A + 4], wind: [0.7, 0, 0.3], glow: 2, open: 0.4, jaw: 44 }],
+    [6, { hip: [-13, 1, -12], hips: [6, 0, 4], chest: [16, 0, 6], head: [-24, 0, 6], handL: [-3, 11, 20], footL: [-4, 6, A], footR: [-24, -6, A], toeR: 60, kneeR: [0.6, -0.2, -1], handR: [0, -14, 16], open: 0 }, out3],
+    [13, { hip: [-14, 2, -14.4], hips: [10, 0, 4], chest: [24, 4, 8], head: [4, 8, 0], handL: [-4, 11, 10], glow: 1.6 }, in2],
   ],
   // (the marksman: one arrow more, half drawn; the bow goes out of his hand and he back from it)
   marksman: [
@@ -532,11 +551,11 @@ const THROW: readonly Key[] = [
 /** HE TAKES UP HIS SPEAR (in his hand on 15): down behind the shield on one knee, his hand along the floor; up, and couched again. */
 const PICK: readonly Key[] = [
   [0, whole(BARE)],
-  [9, { hip: [1, 0, -12], hips: [28, 0, 10], chest: [48, 0, 14], head: [-40, 0, -10], handR: [15, -9, 6], handL: [15, 11, 20], shN: norm([0.7, 0.7, 0]), footL: [9, 6, A], footR: [-11, -7, A], toeR: 58, kneeR: [0.6, -0.3, -1] }],
+  [9, { hip: [1, 0, -12], hips: [28, 0, 10], chest: [48, 0, 14], head: [-40, 0, -10], handR: [15, -9, 6], handL: [5, 18, 22], elbowL: [-0.6, 0.6, 0], shN: norm([0.16, 0.98, 0]), footL: [9, 6, A], footR: [-11, -7, A], toeR: 58, kneeR: [0.6, -0.3, -1] }],
   [14, { chest: [55, 0, 16], handR: [19, -9, 2.6], jaw: 26 }],
   [15, { has: 1, sword: norm([0.6, -0.8, 0.02]), edge: norm([0.8, 0.6, 0]) }, lin],
   [18, { chest: [48, 0, 12], handR: [17, -11, 7], sword: norm([0.62, -0.76, 0.16]) }],
-  [25, { hip: [0, 0, -5], hips: [12, 0, -14], chest: [18, 0, -8], head: [-30, 4, 16], handR: [5, -14, 24], sword: norm([0.74, -0.4, 0.5]), footR: [-6, -6.6, A], toeR: 0, kneeR: [1, -0.3, 0] }],
+  [25, { hip: [-2, 0, -5], hips: [8, 0, -14], chest: [10, 0, -8], head: [-26, 4, 16], handR: [3, -14, 24], handL: [10, 9, 24], shN: norm([0.7, 0.7, 0]), sword: norm([0.74, -0.4, 0.5]), footR: [-6, -6.6, A], toeR: 0, kneeR: [1, -0.3, 0] }],
   [30, whole(BSTAND)],
 ];
 /** A BLOW GLANCES OFF THE SHIELD: it is driven back into him, he gives at the knees behind it and shoves it out again. */

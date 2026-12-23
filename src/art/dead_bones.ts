@@ -63,19 +63,19 @@ export const ASTAND: Pose = {
   handR: [2, -11, 19], handL: [8, 14.5, 27], elbowL: [-0.6, 0.6, -0.6], sword: norm([0.1, 0.16, 1]), edge: norm([0.22, 1, 0]),
 };
 
-const bend = (a: V3, b: V3, la: number, lb: number, hint: V3): V3 => {
+export const bend = (a: V3, b: V3, la: number, lb: number, hint: V3): V3 => {
   const ab = sub(b, a), dir = norm(ab), d = clamp(len(ab), Math.abs(la - lb) + 0.5, la + lb - 0.05);
   const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x));
   return add(add(a, dir, x), norm(sub(hint, mul(dir, dot(hint, dir))), [1, 0, 0]), h);
 };
-const reach = (a: V3, b: V3, most: number): V3 => { const v = sub(b, a), l = len(v); return l <= most ? b : add(a, v, most / l); };
+export const reach = (a: V3, b: V3, most: number): V3 => { const v = sub(b, a), l = len(v); return l <= most ? b : add(a, v, most / l); };
 
 /** THE CHAMPION WAITING: square on his feet, his great sword dragged at his side, his helm down. */
 const DRAG = norm([0.3, -0.72, -0.62]);
 export const CSTAND: Pose = { ...STAND, hip: [0, 0, -0.8], hips: [4, 2, -12], chest: [7, 2, -6], head: [-20, 3, 14], jaw: 0, handR: [2, -13.5, 22.5], handL: [5, 12.5, 20], footR: [-3.4, -7, LONG.ankle], footL: [4, 6.6, LONG.ankle], outR: -30, outL: 22, sword: DRAG, edge: flat(DRAG) };
-/** THE BONEWARD WAITING: all his weight hung back against the shield's, his spear up at his shoulder. */
+/** THE BONEWARD WAITING: down behind his door, his face at its window, his spear up at his shoulder. */
 const COUCH = norm([0.55, -0.3, 0.78]);
-export const BSTAND: Pose = { ...STAND, hip: [-1.4, -1, -2], hips: [2, -4, -20], chest: [6, -7, -10], head: [-26, 6, 26], handR: [2, -13, 27], handL: [12, 8, 24], elbowL: [-0.3, 0.9, -0.3], footR: [-5, -6.4, LONG.ankle], footL: [5, 5.4, LONG.ankle], outR: -44, sword: COUCH, edge: flat(COUCH), shN: norm([0.82, 0.5, 0.06]), shU: norm([-0.05, -0.04, 1]) };
+export const BSTAND: Pose = { ...STAND, hip: [-3, 2.4, -7.4], hips: [12, 4, -14], chest: [22, 2, -4], head: [-36, 0, 26], handR: [0, -12.6, 24], handL: [11, 2.2, 24], elbowL: [-0.3, 0.9, -0.3], footR: [-5, -6.4, LONG.ankle], footL: [5, 5.4, LONG.ankle], outR: -44, sword: COUCH, edge: flat(COUCH), shN: norm([0.93, 0.36, 0.1]), shU: norm([-0.1, -0.04, 1]) };
 /** THE MARKSMAN WAITING: tall, the great bow out at his side like a gate post. */
 export const MSTAND: Pose = { ...ASTAND, hip: [0, 0, -0.4], hips: [3, 0, -24], chest: [7, 0, -10], head: [-29, 3, 30], handL: [8, 15, 29] };
 export const STANDS: Record<Who, Pose> = { skeleton: STAND, archer: ASTAND, champion: CSTAND, boneward: BSTAND, marksman: MSTAND };
@@ -114,12 +114,12 @@ export function solve(P: Pose, who: Who): Places {
   }
   out.arms = gripOf(out, P, root, who);
   // (the shield on his left arm: its middle before his fist; never through the floor)
-  const n = norm(way(root, P.shN)), S = along(add(at(out.foreL, [0, 0, LONG.armFore + 0.6]), n, 1.6), way(root, P.shU), n);
+  const n = norm(way(root, P.shN)), S = along(add(at(out.foreL, [0, 0, LONG.armFore + 0.6]), n, 4.6), way(root, P.shU), n);
   const under = 0.4 - (S.o[2] - Math.abs(S.z[2]) * SHIELD.high - Math.abs(S.y[2]) * SHIELD.wide);
   out.shield = under > 0 && P.sunk === 0 ? { ...S, o: add(S.o, [0, 0, 1], under) } : S;
   return out;
 }
-export const SHIELD = { high: 18.5, wide: 9 } as const;
+export const SHIELD = { high: 24, wide: 10.5 } as const;
 const gripOf = (F: Places, P: Pose, root: Fr, who: Who): Fr => along(at(bowman(who) ? F.foreL : F.foreR, [0, 0, LONG.armFore + 1.2]), way(root, P.sword), way(root, P.edge));
 
 export interface Look { who: Who; n: 0 | 1 | 2 }
@@ -163,7 +163,7 @@ export function build(F: Places, K: Look, H: How): Solid {
     o.ball(S, [6.9, 0, 2.7], [0.7, 0.9, 1.1], M.Void, 6, 4);
     if (H.glow > 0.05 && K.who !== 'champion') for (const y of [-1, 1]) {
       const e = at(S, [7.2, y * 2.65, 4.8]), wide = H.glow > 1.4 ? 3 : H.glow > 0.7 ? 2 : 1;
-      o.mark(e, M.Pink, H.glow > 0.5 ? 3 : 1, wide, wide > 2 ? 2 : 1, 1.4, M.Void);
+      o.mark(e, M.Pink, H.glow > 0.5 ? 3 : 1, wide, wide > 2 || (K.who === 'boneward' && wide > 1) ? 2 : 1, 1.4, K.who === 'boneward' ? undefined : M.Void);
       if (H.glow > 1.4) o.mark(e, M.Pink, 5, 1, 1, 1.4, M.Void);
     }
     // (his teeth: the dark between them)
@@ -620,48 +620,86 @@ function spear(o: Solid, F: Places, _K: Look, H: How, next: Next): void {
   const a = at(T, [0, 0, 22]), hang = (k: number, w: number): V3[] => [-1, 1].map((s) => { const p = add(add(add(a, T.x, s * w), [0, 0, -1], k * 6), H.wind, k * k * 7); return [p[0], p[1], Math.max(0.3, p[2])] as V3; });
   o.cloth([hang(0, 1), hang(0.5, 1.7), hang(1, 0.7)], M.Teal);
 }
-/** What is painted on the shield: a man with his arms up behind a gate. */
-const SIGN = ['..#...#..', '..#...#..', '...#.#...', '....#....', '...###...', '..#.#.#..', '....#....', '...#.#...', '..#...#..'];
-/** THE TOWER SHIELD: five grey boards bowed round him, a rusted rim as thick as a thumb, two iron bands, a boss; its sign still burning. */
+/** What is burnt into the door: a man with his arms up behind a gate. */
+const SIGN = ['#...#', '#...#', '.#.#.', '..#..', '.###.', '#.#.#', '..#..', '.#.#.', '#...#'];
+/** THE CELL DOOR, torn out of its wall: five black planks as tall as he, a hand thick; three iron straps across it, the lowest bent; in its upper
+ *  third a small barred window he looks through; the sign burnt into it below; a hinge on one side with a lump of the wall still in it, one lower
+ *  corner split away. Behind: two ledges and the bar he holds it by. */
+const PANE = { w: 5.8, lo: 10, hi: 19.4 } as const;
 function tower(o: Solid, S: Fr, H: How, next: Next): void {
-  const nu = 11, nv = 20, W = SHIELD.wide, Hh = SHIELD.high;
-  const P = (i: number, j: number, th: number): V3 => {
-    const s = (i / nu) * 2 - 1, t = (j / nv) * 2 - 1, top = t > 0.86 && (Math.floor(((i + 0.01) / nu) * 5) % 2 ? 0.05 : 0);
-    // (bowed; the boards' tops not all of one height; a bite out of its lower corner)
-    return at(S, [-s * s * 3.2 + th, s * W, t * Hh - (top || 0) * Hh]);
-  };
-  next(0);
-  const board = o.s;
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-    if (i === nu - 1 && j < 2) continue;
-    const b = Math.floor((i / nu) * 5), q = (th: number): [V3, V3, V3, V3] => [P(i, j, th), P(i + 1, j, th), P(i + 1, j + 1, th), P(i, j + 1, th)];
-    o.s = board + b;
-    const band = j === 4 || j === 15;
-    const sx = Math.floor(((i + 0.5) / nu) * 11) - 1, sy = 14 - j, lit = SIGN[sy]?.[sx] === '#';
-    o.k = lit ? -0.2 + 0.2 * hash(i, j, 4) : (b % 2 ? -0.02 : 0.06) + (hash(b, j >> 2, 7) - 0.5) * 0.14;
-    o.quad(...q(0.7), band ? M.Rust : lit ? M.Gold : M.Mail);
-    o.k = -0.05 + (b % 2 ? -0.06 : 0);
-    o.quad(...q(-0.7), M.Wood);
+  const W = SHIELD.wide, T = SHIELD.high, N = 5, TH = 1.5, w = (2 * W) / N, zs = 30;
+  // (each plank its own length and its own lean; the split corner: how high the wood begins there)
+  const top = [-0.4, -1.4, 0, -0.8, -2.2], foot = [0, 0.4, 0, 3.2, 10.5];
+  const P = (y: number, z: number, x: number): V3 => at(S, [x, y, z]);
+  for (let b = 0; b < N; b++) {
+    const y0 = -W + b * w + 0.12, y1 = y0 + w - 0.24, sink = (hash(b, 1, 7) - 0.5) * 0.7;
+    next();
+    const z0 = -T + foot[b], z1 = T + top[b], n = Math.round(((z1 - z0) / (2 * T)) * zs), cols = 4;
+    const rag = (c: number): number => (foot[b] > 1 ? (hash(b, c, 11) - 0.35) * 3.4 + (b === 4 ? (cols - c) * -1.1 : 0) : 0);
+    const G = (c: number, i: number): [number, number] => { const lo = z0 + rag(c); return [y0 + ((y1 - y0) * c) / cols, lo + ((z1 - lo) * i) / n]; };
+    for (const face of [1, -1]) for (let c = 0; c < cols; c++) for (let i = 0; i < n; i++) {
+      const q = [G(c, i), G(c + 1, i), G(c + 1, i + 1), G(c, i + 1)], my = (q[0][0] + q[2][0]) / 2, mz = (q[0][1] + q[2][1]) / 2;
+      if (Math.abs(my) < PANE.w && mz > PANE.lo && mz < PANE.hi) continue;
+      // (the grain: long streaks; a knot; the wood charred round the sign)
+      const char = face > 0 && Math.abs(my) < 6.4 && mz > -12 && mz < 5;
+      o.k = (hash(b * 5 + c, i >> 3, 5) - 0.5) * 0.22 + (b % 2 ? -0.04 : 0.05) - (char ? 0.12 : 0) - (face < 0 ? 0.02 : 0);
+      o.quad(...(q.map(([y, z]) => P(y, z, sink + face * TH)) as [V3, V3, V3, V3]), M.Oak);
+    }
+    // (the planks' own edges: pale where the wood is torn)
+    o.k = 0.1;
+    for (const c of [0, cols]) for (let i = 0; i < n; i++) { const a = G(c, i), d = G(c, i + 1); if (Math.abs(a[0]) < PANE.w && a[1] > PANE.lo - 0.6 && a[1] < PANE.hi) continue; o.quad(P(a[0], a[1], sink - TH), P(d[0], d[1], sink - TH), P(d[0], d[1], sink + TH), P(a[0], a[1], sink + TH), M.Oak); }
+    for (let c = 0; c < cols; c++) for (const i of [0, n]) { const a = G(c, i), d = G(c + 1, i); o.k = i || foot[b] < 1 ? 0.14 : 0.42; o.quad(P(a[0], a[1], sink - TH), P(d[0], d[1], sink - TH), P(d[0], d[1], sink + TH), P(a[0], a[1], sink + TH), foot[b] > 1 && !i ? M.Wood : M.Oak); }
   }
-  if (!H.dead) o.lamps.push(at(S, [1.4, 0, 1.5]));
-  piecesAfter(next, 6);
-  const edge: V3[] = [];
-  for (let i = 0; i <= nu; i++) edge.push(P(i, 0, 0));
-  for (let j = 1; j <= nv; j++) edge.push(P(nu, j, 0));
-  for (let i = nu - 1; i >= 0; i--) edge.push(P(i, nv, 0));
-  for (let j = nv - 1; j >= 0; j--) edge.push(P(0, j, 0));
-  o.k = 0.08;
-  for (let i = 0; i + 1 < edge.length; i++) o.rod([edge[i], edge[i + 1]], [1.25, 1.25], M.Rust, 5);
-  // (behind: the two straps, the bar he holds it by)
-  next(-0.04);
-  o.rod([at(S, [-3, 0, 9]), at(S, [-2.4, 0, 3]), at(S, [-2.4, 0, -3]), at(S, [-3, 0, -9])], [1, 1.1, 1.1, 1], M.Mail, 5);
+  // THE WINDOW: an iron frame, three bars, one of them bent
+  next(0.08);
+  const F0: V3[] = [P(-PANE.w, PANE.lo, 0), P(PANE.w, PANE.lo, 0), P(PANE.w, PANE.hi, 0), P(-PANE.w, PANE.hi, 0)];
+  for (let i = 0; i < 4; i++) o.rod([add(F0[i], S.x, 1), add(F0[(i + 1) % 4], S.x, 1)], [1.25, 1.25], M.Rust, 4);
+  next(0.16);
+  for (const y of [-4.9, -1.05, 3.1]) o.rod([P(y, PANE.lo, 0.6), P(y + (y > 2 ? 0.8 : 0), (PANE.lo + PANE.hi) / 2, 1.4), P(y, PANE.hi, 0.6)], [0.62, 0.62, 0.62], M.Mail, 5);
+  // THE STRAPS: flat iron right across, nailed; the lowest torn half off and bent out
+  const strap = (z: number, slant: number, y0: number, y1: number, bent: number): void => {
+    next(0.06);
+    const n = 8, E = (i: number, up: number): V3 => { const y = y0 + ((y1 - y0) * i) / n, k = Math.max(0, (i / n - 0.6) / 0.4); return P(y, z + slant * (y / W) + up + bent * 1.6 * k * k, TH + 0.9 + bent * 4 * k * k); };
+    for (let i = 0; i < n; i++) {
+      o.k = 0.06 + (hash(i, z, 3) - 0.5) * 0.16;
+      o.quad(E(i, -1.5), E(i + 1, -1.5), E(i + 1, 1.5), E(i, 1.5), hash(i, z, 9) < 0.4 ? M.Rust : M.Mail);
+      o.k = 0.2; o.quad(E(i, 1.5), E(i + 1, 1.5), add(E(i + 1, 1.5), S.x, -1), add(E(i, 1.5), S.x, -1), M.Mail);
+    }
+    for (const i of [1, 4, 7]) o.mark(E(i, 0), M.Mail, 6, 1, 1, 1.4);
+  };
+  strap(T - 2.6, 0.5, -W - 0.8, W + 0.4, 0);
+  strap(6.8, -0.8, -W - 0.8, W + 0.8, 0);
+  strap(-15, 2.6, -W - 0.8, W * 0.62, 1);
+  // THE SIGN, still burning in the wood
+  next(0);
+  o.least = 0.66;
+  for (let j = 0; j < SIGN.length; j++) for (let i = 0; i < 5; i++) if (SIGN[j][i] === '#') {
+    const y = (i - 2) * 1.75, z = 2.4 - j * 1.75;
+    o.k = -0.3 + 0.24 * hash(i, j, 4);
+    o.quad(P(y - 0.9, z - 0.95, TH + 0.75), P(y + 0.9, z - 0.95, TH + 0.75), P(y + 0.9, z + 0.95, TH + 0.75), P(y - 0.9, z + 0.95, TH + 0.75), M.Gold);
+  }
+  o.least = 0;
+  if (!H.dead) o.lamps.push(P(0, -4.6, 1.6));
+  // THE HINGE on his left, the lump of wall still in it
+  next(0.05);
+  o.rod([P(W - 5, 12.6, 1.4), P(W, 12.6, 1), P(W + 2.4, 12.4, 0.6)], [1.5, 1.5, 1.2], M.Rust, 5);
+  o.rod([P(W + 0.9, 9.8, 0.4), P(W + 0.9, 15.4, 0.4)], [1.35, 1.35], M.Mail, 6);
+  next(-0.02);
+  o.box(turned({ ...S, o: P(W + 3.4, 12.6, 0) }, [0, 0, 0], 8, 10, 16), [0, 0, 0], [2.1, 1.8, 3], M.Stone, 0.72);
+  next(0.08);
+  o.box(turned({ ...S, o: P(W + 2.2, 8.8, 0.2) }, [0, 0, 0], -10, -20, 40), [0, 0, 0], [1.4, 1.2, 1.2], M.Stone, 0.7);
+  // (behind: two ledges, and the iron bar his fist is round)
+  next(0.02);
+  for (const z of [6.4, -13]) o.box({ ...S, o: P(-0.6, z, -TH - 0.9) }, [0, 0, 0], [0.9, W - 1.6, 1.5], M.Oak);
+  next(0.1);
+  o.rod([P(0, 6.4, -TH - 1), P(0, 5, -TH - 3), P(0, -11.4, -TH - 3), P(0, -13, -TH - 1)], [0.9, 0.95, 0.95, 0.9], M.Mail, 5);
   if (H.glint) {
     // (a blow sliding off it: a white scar of light, sparks torn off sideways)
-    for (let i = 0; i < 7; i++) { const t = i / 6 - 0.5; o.mark(at(S, [1.6 - t * t * 8, t * 11, 4 + t * 7]), M.Gold, 6, i % 2 ? 1 : 2, 1, 3); }
-    for (let i = 0; i < 6; i++) o.mark(at(S, [3 + 9 * H.glint * hash(i, 1, 2), 6 + 10 * H.glint * hash(i, 2, 2), 7 + 9 * H.glint * hash(i, 3, 2)]), M.Gold, 5, 1, 1, 60);
+    for (let i = 0; i < 7; i++) { const t = i / 6 - 0.5; o.mark(at(S, [3, t * 11, 2 + t * 7]), M.Gold, 6, i % 2 ? 1 : 2, 1, 3); }
+    for (let i = 0; i < 6; i++) o.mark(at(S, [4 + 9 * H.glint * hash(i, 1, 2), 6 + 10 * H.glint * hash(i, 2, 2), 5 + 9 * H.glint * hash(i, 3, 2)]), M.Gold, 5, 1, 1, 60);
   }
 }
-const piecesAfter = (next: Next, n: number): void => { for (let i = 0; i < n; i++) next(); };
+export const piecesAfter = (next: Next, n: number): void => { for (let i = 0; i < n; i++) next(); };
 export const HOW = (P: Pose, more: Partial<How> = {}): How => ({ open: P.open, glow: P.glow, wind: P.wind, draw: P.draw, arrow: P.arrow, hood: P.hood, noArms: P.has < 0.5, dead: false, flat: 0, ...more });
 /** He, at a pose. */
 export function figure(P: Pose, K: Look): Solid {
