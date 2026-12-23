@@ -40,7 +40,7 @@ func run(main, hero, dir: String) -> void:
 					Dead2.DEAD_ANEW = on
 					await _pack(fl, "%s/pack_%s_%s.png" % [dir, fl, "new" if on else "today"])
 		"film":
-			await load("res://scripts/check_dead2_film.gd").new().film(self)
+			await load("res://scripts/check_dead2_film.gd").new().film(self, dir)
 		_:
 			await _rules(dir)
 	print("DEAD2: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
@@ -197,6 +197,23 @@ func _rules(dir: String) -> void:
 	s.stun_t = 1.5
 	_line(Dead2.shown(s).get("list") == "back", "stunned: %s" % Dead2.shown(s))
 	s.stun_t = 0.0
+	# (what others do to its picture: a word's colour laid on, raised ground before it, a body cut in two)
+	await M._wait(0.3)
+	var sp: Sprite2D = s._sprite
+	Dead2.tinted(sp, Color(1, 0, 0, 0.3))
+	var dyed: bool = sp.material.has_meta("tinted")
+	Dead2.untinted(sp)
+	_line(dyed and sp.material == Dead2.ink(), "a word's colour laid over it and taken off again")
+	Dead2.clipped(sp, PackedVector2Array([Vector2(0, 0), Vector2(9, 0), Vector2(9, 9), Vector2(0, 9), Vector2(0, 8), Vector2(0, 4)]))
+	var cut: bool = int(sp.material.get_shader_parameter("n")) == 1
+	Dead2.clipped(sp, PackedVector2Array())
+	_line(cut and sp.material == Dead2.ink(), "cut off by raised ground, and whole again")
+	var img: Image = Dead2.in_colour(M.fx.w7._image_of(sp.texture))
+	var cols := {}
+	for y in img.get_height():
+		for x in img.get_width():
+			cols[img.get_pixel(x, y)] = true
+	_line(cols.size() > 15 and cols.keys().any(func(c): return c.a == 0.0), "read back in its colours for a body cut in two: %d colours" % cols.size())
 	var dies := {}
 	for i in 30:
 		var o = one("skeleton", h.world + Vector2(3, 3), Vector2(-1, 0), "chase", 300 + i)

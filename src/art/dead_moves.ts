@@ -273,23 +273,30 @@ const niche = (S: Pose): Clip => {
       const y = (hash(i, 2, 41) - 0.5) * 18, z = 10 + 34 * hash(i, 3, 41), vx = 10 + 60 * hash(i, 4, 41), tl = Math.sqrt((2 * z) / G), r = 1 + 1.7 * hash(i, 5, 41), u = Math.min(q, tl + 0.08);
       const p: V3 = [FACE + 3 + vx * u, y * (1 + 1.6 * u), Math.max(r * 0.6, z - (G * Math.min(q, tl) ** 2) / 2)];
       o.s = 420 + i; o.k = 0.05 * (i % 3);
-      o.box(turned({ ...WORLD, o: p }, [0, 0, 0], u * 420 * hash(i, 6, 41), 0, 40 * hash(i, 7, 41)), [0, 0, 0], [r, r * 1.5, r * 0.8], M.Mail);
+      o.box(turned({ ...WORLD, o: p }, [0, 0, 0], u * 420 * hash(i, 6, 41), 0, 40 * hash(i, 7, 41)), [0, 0, 0], [r, r * 1.5, r * 0.8], i % 3 ? M.Wood : M.Mail);
     }
     return o;
   } };
 };
 /** THE NICHE ITSELF, left open in the wall behind him: a broken mouth, the inside of the stone lit on the side away from the light, dark within. */
 export function hole(): Solid {
-  const o = new Solid(), n = 15;
-  const ring = (f: number, k: number): V3[] => Array.from({ length: n + 1 }, (_, i) => { const a = ((i % n) / n) * 6.283, r = k * (0.86 + 0.26 * hash(i % n, 2, 77)); return [f, Math.cos(a) * 10.5 * r, 24 + Math.sin(a) * 23 * r]; });
-  const lip = ring(FACE, 1.08), a = ring(FACE + 0.2, 0.95), b = ring(FACE - 9, 0.8);
+  const o = new Solid(), n = 22;
+  // (masonry breaks square: a mouth taller than wide, its edge going in and out by whole stones)
+  const ring = (f: number, k: number, rag: number): V3[] => Array.from({ length: n + 1 }, (_, i) => {
+    const a = ((i % n) / n) * 6.283, c = Math.cos(a), s = Math.sin(a), sq = 1 / Math.max(Math.abs(c), Math.abs(s)) ** 0.62, r = k * sq * (1 + rag * (hash((i % n) >> 1, 2, 77) - 0.5));
+    return [f, c * 9 * r, Math.max(0.5, 23 + s * 21 * r)];
+  });
+  const a = ring(FACE + 0.2, 0.9, 0.42), b = ring(FACE - 7, 0.8, 0.3);
   for (let i = 0; i < n; i++) {
-    o.s = 1 + (i % 3); o.k = 0.06 * (i % 3) - 0.05;
-    o.quad(lip[i], lip[i + 1], a[i + 1], a[i], M.Mail);
-    o.s = 10 + (i % 2); o.k = -0.12;
-    o.quad(a[i], a[i + 1], b[i + 1], b[i], M.Mail);
-    o.s = 20; o.k = -0.6;
-    o.tri(b[i], b[i + 1], [FACE - 9, 0, 24], M.Void);
+    o.s = 10; o.k = -0.02;
+    o.quad(a[i], a[i + 1], b[i + 1], b[i], M.Wood);
+    o.s = 20; o.k = -0.9;
+    o.tri(b[i], b[i + 1], [FACE - 7, 0, 23], M.Void);
+    // (the stones left standing round it, some pushed out, one or two gone)
+    if (hash(i, 5, 77) < 0.25) continue;
+    const p = a[i], h = hash(i, 6, 77);
+    o.s = 30 + i; o.k = -0.06 + 0.12 * h;
+    o.box(turned({ ...WORLD, o: [FACE + 0.6, p[1] * 1.12, p[2] < 2 ? 1.2 : 23 + (p[2] - 23) * 1.05] }, [0, 0, 0], 0, 14 * (h - 0.5), 10 * (h - 0.5)), [0, 0, 0], [0.9 + h, 2.2 + h, 1.7 + 0.8 * hash(i, 8, 77)], M.Wood);
   }
   return o;
 }
@@ -331,7 +338,7 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
     const wait = kind === 'burst' ? 0 : p === 'skull' || p === 'jaw' ? 0 : p === 'chest' ? 0.2 : p.startsWith('arm') ? 0.09 : p.startsWith('fore') ? 0.05 : p === 'pelvis' ? 0.3 : p.startsWith('thigh') ? 0.34 : p.startsWith('shin') ? 0.38 : 0.44;
     const q = Math.max(0, t - wait), hot = kind === 'burst' ? 1 : 0.22;
     const from = norm([-1, (h(1) - 0.5) * 2.4, 0]);
-    let vx: V3 = kind === 'burst' ? add(mul(from, 16 + 40 * h(2)), [c0[0] * 1.2, c0[1] * 3.2, 0]) : [(h(1) - 0.45) * 26, c0[1] * 1.6 + (h(2) - 0.5) * 22, 0];
+    let vx: V3 = kind === 'burst' ? add(mul(from, 12 + 28 * h(2)), [c0[0] * 1.2, c0[1] * 2.4, 0]) : [(h(1) - 0.45) * 26, c0[1] * 1.6 + (h(2) - 0.5) * 22, 0];
     let vz = hot * (40 + 105 * h(3)) * (c0[2] > 24 ? 1.1 : 0.5);
     // (the skull: thrown highest, out to where it can be seen, before the rest of him)
     if (skull) { vx = add(mul(eye, kind === 'burst' ? 30 : 26), [kind === 'burst' ? -14 : 4, 0, 0]); vz = kind === 'burst' ? 150 : 46; }
@@ -362,9 +369,10 @@ function dying(S: Pose, who: Who, kind: 'burst' | 'fall', f: number, K: Look, v:
   const T = t, dim = kind === 'burst' ? 1.62 : 1.3;
   const H: How = HOW(P, { dead: true, glow: T < dim ? 1.2 : T < dim + 0.13 ? 0.75 : T < dim + 0.3 ? 0.4 : 0, flat: clamp(T / 0.45), open: kind === 'burst' ? 0.8 * Math.max(0, 1 - T * 2) + 0.12 : 0.1, wind: T < 0.42 ? [-0.3 * (1 - T), 0, 0.7 * (1 - T / 0.42)] : [0, 0, 0], arrow: 0, draw: 0, hood: 0 });
   const o = build(F, K, H);
+  o.dead = t > 0.2;
   if (kind === 'burst') for (let i = 0; i < 9; i++) {
     // (chips of him)
-    const a = hash(i, 1, seed) * 6.283, sp = 26 + 40 * hash(i, 2, seed), vz = 60 + 110 * hash(i, 3, seed), z0 = 34, tl = (vz + Math.sqrt(vz * vz + 2 * G * z0)) / G, u = Math.min(T, tl);
+    const a = hash(i, 1, seed) * 6.283, sp = 18 + 28 * hash(i, 2, seed), vz = 60 + 110 * hash(i, 3, seed), z0 = 34, tl = (vz + Math.sqrt(vz * vz + 2 * G * z0)) / G, u = Math.min(T, tl);
     const p: V3 = [-4 + Math.cos(a) * sp * u * 0.8 - 14 * u, Math.sin(a) * sp * u, Math.max(0.5, z0 + vz * u - (G * u * u) / 2)];
     o.s = 440 + i; o.k = 0.05;
     o.box(turned({ ...WORLD, o: p }, [0, 0, 0], u * 700, u * 300, a * 57), [0, 0, 0], [1.5, 0.6, 0.6], M.Bone);

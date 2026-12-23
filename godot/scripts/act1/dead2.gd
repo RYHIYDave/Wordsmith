@@ -68,7 +68,7 @@ static func dress(m) -> void:
 		fig.set_meta("dead2", key)
 		m.mgr._figures[key] = fig
 	m.art = m.mgr._figures[key]
-	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": m.state == "sleep", "run": 0.0, "at": 0.0}
+	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}
 
 
 ## What is shown of it now, in place of the list the game's rules set: {} for that list as it is.
@@ -79,6 +79,8 @@ static func shown(m) -> Dictionary:
 	var list: String = m._list
 	var t: float = m._anim_t
 	if m.dead:
+		# (once the light in the skull has gone, the bones go dull: what lies is never taken for what stands)
+		m._sprite.modulate = Color.WHITE.lerp(Color(0.62, 0.62, 0.7), clampf((t - 1.7) / 0.8, 0.0, 1.0))
 		return {"list": d["die"], "i": int(t * FPS)}
 	if m.frozen_t > 0.0:
 		return {}
@@ -97,6 +99,8 @@ static func shown(m) -> Dictionary:
 		var up := 13 if d["down"] == "back" else 7
 		return {"list": d["down"], "i": n - 1 - int(left * FPS) if left * FPS < up else mini(int(float(d["held"]) * FPS), n - 1 - up)}
 	d["held"] = 0.0
+	if m.state == "recover" and m.struck_t * FPS < m.art.count(0, "reel"):
+		return {"list": "reel", "i": int(m.struck_t * FPS)}
 	# TWO BLOWS, now one, now the other, begun by its own number: two of them side by side do not move as one
 	if list == "attack":
 		if m.state == "windup" and t < float(d["was"]):
@@ -123,6 +127,8 @@ static func shown(m) -> Dictionary:
 
 ## Called up (monster.gd rise): beside a wall it stands with its back to, it comes out of that; anywhere else out of the floor.
 static func rising(m, list: String) -> void:
+	# (one raised is among them already: it walks)
+	m.dead2["slept"] = false
 	if list != "crawl" or m.mgr == null or m.mgr.map == null:
 		return
 	var tx := floori(m.world.x)
@@ -161,7 +167,8 @@ static func lay(m) -> void:
 	# (behind him, before the wall)
 	S.position = m.position + Vector2(0, -2)
 	S.offset = Vector2(at[0], at[1] + 2 - m._lift)
-	S.modulate.a = 0.0
+	# (the stone of whatever wall it is, near enough: greyed)
+	S.modulate = Color(0.74, 0.78, 0.8, 0.0)
 	m.get_parent().add_child(S)
 	var T: Tween = S.create_tween()
 	T.tween_interval(0.12)

@@ -71,6 +71,8 @@ export class Solid {
   s = 0;
   k = 0;
   /** What is under the floor is not drawn at all (one coming up out of it), not laid flat on it; nor what is behind a wall's face. */
+  /** (one that is no longer: no enemy's edge of light round his bones) */
+  dead = false;
   floorCut = false;
   cutBack = -1e9;
   tri(a: V3, b: V3, c: V3, m: M): void { this.tris.push({ p: [a, b, c], n: norm(cross(sub(b, a), sub(c, a))), m, s: this.s, k: this.k }); }
@@ -239,7 +241,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     }
     if (shown && e.m === M.Pink && e.tone === 3) eyes.push([X + ox + e.w / 2, Y + oy + e.h / 2]);
   }
-  if (rim) {
+  if (rim && !o.dead) {
     // (only round the outside of him: never in the gaps between his ribs)
     const out = new Uint8Array(w * h), st = [0];
     out[0] = 1;
