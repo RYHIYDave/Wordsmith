@@ -138,7 +138,7 @@ func _hall() -> void:
 	for i in 3:
 		await M.get_tree().process_frame
 	await _snap("hall")
-	print("CRANEW HALL done")
+	print("CRANEW HALL done; the picture is laid by %s" % M.get_viewport().get_canvas_transform())
 
 
 func _poses() -> void:
