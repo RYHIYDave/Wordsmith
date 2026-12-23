@@ -82,7 +82,7 @@ export function greatKey(b: Solid7, m: number, k: GreatKey): void {
   plate(z - q * 1.5, z, W * 0.5, W, 0.2, 2.6);
 }
 /** One key of the mantle: long, narrow, black; its bit is its feather's tip. */
-function plume(b: Solid7, name: string, m: number, tipM: number, k: MantleKey): void {
+export function plume(b: Solid7, name: string, m: number, tipM: number, k: MantleKey): void {
   const n = sq(k.n, k.d), a = cross(n, k.d), P = (h: number, o: number, t = 0): V3 => at3(k.c, k.d, h, a, o, n, t), R = 3.5, L = k.L, S = k.seed % 2 ? 1 : -1;
   const bow = (r: number, t: number): V3[] => Array.from({ length: 8 }, (_, j) => { const g = ((j + 0.5) / 8) * Math.PI * 2; return P(-Math.cos(g) * r, Math.sin(g) * r, t); });
   b.loft(name, m, [bow(R * 0.42, 0.5), bow(R, 0.5), bow(R, -0.5), bow(R * 0.42, -0.5)]);

@@ -264,12 +264,6 @@ func _step_act(m, all: Array, dt: float, hero) -> void:
 			_end(m, all[act["i"]])
 
 
-## (for a film: the ring of dots the thumb's aim help lays round whom it is locked on to left off him: touch.gd own_ring)
-var no_ring := false
-func own_ring() -> bool:
-	return no_ring
-
-
 var _side := 0
 func _start(m, all: Array, i: int, hero) -> void:
 	if i == KEY:

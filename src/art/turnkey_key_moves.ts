@@ -152,7 +152,7 @@ const whirl = (t: number, s: Skeleton): TkFrame['irons'] => {
   return { path: [0, 0.33, 0.66, 1].map((k) => lerp3(h, e, k)), c: at3(e, d, 7), ax: cross(d, [0, 0, 1]) };
 };
 /** The key stood upright by his right side, his right hand on it. */
-const POST: Partial<Pose> = { gx: 4, gy: -20, gz: -14, ka: -90, ke: -84, ba: 0, be: 0, hr: -12, two: 0 };
+export const POST: Partial<Pose> = { gx: 4, gy: -20, gz: -14, ka: -90, ke: -84, ba: 0, be: 0, hr: -12, two: 0 };
 /** The key brought down from behind his back over his head, his whole length after it. */
 const SPLIT: Partial<Pose> = { px: 9, py: 0, pz: -25, yaw: 0, twist: 0, pitch: 46, bend: 34, hunch: 24, nx: 12, ny: 0, nz: 6, fu: 26, ft: 0, two: 1, gx: 16, gy: 0, gz: -33, ka: 0, ke: -22, ba: 0, be: -68, hr: 4, hl: -10, lfx: 30, lfy: 4, lfz: 0, lfp: 0, rfx: -24, rfy: -3, rfz: 3, rfp: 34, rft: -14, jaw: 1, eyes: 2 };
 const haul: TkMove = {

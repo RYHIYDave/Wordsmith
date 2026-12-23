@@ -2759,7 +2759,7 @@ func _die() -> void:
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
 			# (one painted again whose fall is long: the hero holds his tongue till it is over, or his line stands over the whole of it)
-			var hush: float = h2.quiet() if h2 != null and h2.has_method("quiet") else Anew.quiet(self)
+			var hush := Anew.quiet(self)
 			if hush > 0.0:
 				var talk = mgr.main._speech
 				get_tree().create_timer(hush).timeout.connect(func() -> void:

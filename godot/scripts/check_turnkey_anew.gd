@@ -290,7 +290,46 @@ func _ails() -> void:
 	print("TKANEW his own picture, for the cull: %s" % All.picture(S).get_used_rect())
 
 
+## His irons with one of his own warders in their way: the warder is hauled in, and the key comes down on him.
+func _warder() -> void:
+	var w = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m != tk and not m.dead and not m.held_in and m.state != "rise" and (w == null or m.world.distance_to(tk.world) < w.world.distance_to(tk.world)):
+			w = m
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m != tk and m != w:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	_alone_but(w)
+	await _runs()
+	w.max_life = 500.0
+	w.life = 500.0
+	_calm()
+	_put(Vector2(4.0, 0.3))
+	tk.h2._start(tk, tk.h2.acts, 1, h)
+	var t := 0.0
+	var h0: float = h.life
+	while tk.h2.act != null and t < 5.0:
+		if t < 1.1:
+			w.world = tk.world + Vector2(4.0, 0.3).normalized() * 2.4
+			w._place()
+		await _frame()
+		t += M.get_process_delta_time()
+	print("TKANEW his irons with a warder in the way: the warder %.2f tiles off him at the end, %d of his 500 taken; of the hero %d" % [w.world.distance_to(tk.world), 500 - w.life, h0 - h.life])
+
+
+func _alone_but(w) -> void:
+	var r: Rect2i = CR.rooms["turnkey"]
+	tk.world = Vector2(r.position) + Vector2(r.size) * 0.5 + Vector2(-1.6, -0.6)
+	tk._place()
+	h.unhurt = false
+	w.wake_up()
+
+
 func _rules() -> void:
+	if M._arg("part") == "3":
+		await _warder()
+		return
 	_alone()
 	preload("res://scripts/swipe_hold.gd").on = true
 	print("TKANEW he: life %s, blow %.1f to %.1f, pace %.2f, top %.1f, figure %s" % [tk.max_life, tk.dmg_min, tk.dmg_max, tk.speed, tk._head(), tk.art.name])
@@ -613,7 +652,8 @@ func _fight() -> void:
 	_n = 380
 	film = true
 	if New.TURNKEY_ANEW:
-		tk.h2.no_ring = true
+		# (the game's ring of dots under every named foe, in the colour of its first word: shadows.gd)
+		tk.set_meta("own_ring", true)
 	M._monsters.used = {}
 	# (for the film two of his four warders are sent off: all four at his elbow hide him; `--warders=4` keeps them)
 	var keep := int(M._arg("warders")) if M._arg("warders") != "" else 2
