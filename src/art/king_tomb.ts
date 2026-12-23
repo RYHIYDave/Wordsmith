@@ -29,9 +29,9 @@ export const STUFFS: Stuff[] = [
 const TORCH: RGB[] = [[40, 18, 40], [68, 28, 44], [102, 42, 44], [140, 62, 46], [178, 90, 52], [212, 124, 64], [236, 164, 88], [250, 204, 128], [255, 238, 184]];
 /** The morning: the dark lifts and warms, what was moonlight is low sun. */
 function day(c: RGB, i: number, m: number): RGB {
-  const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mx(0, (i - 4) / 4);
-  const shade: RGB = [g * 0.62 + c[0] * 0.5 + 22, g * 0.62 + c[1] * 0.44 + 18, g * 0.55 + c[2] * 0.36 + 16];
-  const gold: RGB = [mn(255, g * 0.55 + c[0] * 0.5 + 14), mn(255, g * 0.55 + c[1] * 0.42 + 4), mn(255, g * 0.4 + c[2] * 0.34)];
+  const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mn(1, mx(0, (i - 4) / 2));
+  const shade: RGB = [c[0] * 0.8 + 46, c[1] * 0.8 + 38, c[2] * 0.62 + 46], k = m === MARBLE || m === FLAG || m === WATER ? 1 : 0.55;
+  const gold: RGB = [g * 1.06 * k + c[0] * 1.02 * (1 - k) + 24, g * 0.95 * k + c[1] * 0.96 * (1 - k) + 14, g * 0.72 * k + c[2] * 0.76 * (1 - k)];
   if (m === MIST) return [c[0] * 0.9 + 52, c[1] * 0.9 + 46, c[2] * 0.6 + 50];
   return [0, 1, 2].map((q) => mn(255, shade[q] * (1 - sun) + gold[q] * sun)) as RGB;
 }
@@ -449,8 +449,8 @@ function thing(t: Thing): void {
   } else if (what === 'horned helm') {
     put((a, b, z) => mn(mx(Math.hypot(a, b, z - 0.12) - 0.2, -z), capsule(ab(a - b) * 0.7071, (a + b) * 0.7071, z, [0.15, 0, 0.18], [0.36, 0, 0.42], 0.06, 0.02)), IRON, 0.45, 0.5);
   } else if (what === 'fallen banner') {
-
-    put((a, b, z) => mx(ab(a + b * 0.3) - 0.62, ab(b) - 0.36 - 0.06 * noise((X + a) * 7, 1, s), z - 0.1 - 0.09 * Math.sin(a * 11 + b * 4) * Math.cos(b * 7 - a * 3), -z) * 0.6, CLOTH, 0.95, 0.24, -0.3);
+    // (a heap of the vault's own stones, a torn end of cloth under it)
+    put((a, b, z) => { let q = 9; for (let i = 0; i < 6; i++) { const t = h2(i, s, 2) * 3, u = a - (h2(i, s) - 0.5) * 0.6, v = b - (h2(i, s, 1) - 0.5) * 0.6, r = 0.13 + 0.12 * h2(i, s, 3); q = mn(q, mx(ab(u * Math.cos(t) + v * Math.sin(t)) - r, ab(v * Math.cos(t) - u * Math.sin(t)) - r * 0.75, z - r * 1.5 - (i < 2 ? 0.2 : 0) - u * 0.3)); } return mn(q * 0.9, mx(ab(a - b * 0.4) - 0.5, ab(b) - 0.14, z - 0.04)); }, (_a, _b, z) => (z < 0.045 ? CLOTH : MARBLE), 0.7, 0.75);
   } else if (what === 'rubble') {
     for (let i = 0; i < 4; i++) {
       const p = (h2(s, i) - 0.5) * 0.9, q = (h2(s, i, 1) - 0.5) * 0.9, r = 0.07 + 0.1 * h2(s, i, 2) * h2(s, i, 5), k = h2(s, i, 3) - 0.5, t = h2(s, i, 4) * 0.8;
@@ -541,7 +541,12 @@ function roomLight(r: { id: number; x: number; y: number; w: number; h: number; 
   const s = r.id * 101 + 7, K3: Kind[] = ['fallen', 'grate', 'ribs'], k = Math.floor(h2(s, 2) * 3);
   const put = (x: number, y: number, rad: number, kind: Kind, n: number, hung: Hung[] = []): void => { A.open(opening(x, y, rad, kind, s * 13 + n, hung)); };
   if (mn(r.w, r.h) < 6) return;
-  if (mn(r.w, r.h) < 14) { put(r.x + r.w * 0.55, r.y + r.h * 0.5, mn(r.w, r.h) * 0.3, K3[k], 0); return; }
+  if (mn(r.w, r.h) < 14) {
+    // (a narrow room: one every ten tiles of its length)
+    const n = mx(1, Math.round(mx(r.w, r.h) / 10)), rad = mn(3.6, mn(r.w, r.h) * 0.34);
+    for (let i = 0; i < n; i++) put(r.x + r.w * (r.w > r.h ? (i + 0.5) / n : 0.55), r.y + r.h * (r.w > r.h ? 0.5 : (i + 0.5) / n), rad, K3[(k + i) % 3], i);
+    return;
+  }
   const wx = r.x + r.w - 4.2, wy = r.y + (h2(s, 9) < 0.5 ? r.h * 0.62 : r.h * 0.3);
   const first = at.x > r.x - 2 && at.x < r.x + r.w && at.y > r.y && at.y < r.y + r.h, boss = r.kind === 'boss';
   if (!boss) {

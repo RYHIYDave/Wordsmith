@@ -25,7 +25,11 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
     if (['prop', 'wallpiece', 'other'].includes(i.kind) && i.what && !(i.kind === 'other' && i.what === 'fallen banner')) things.push({ what: i.what, x, y });
   }
   end();
-  // (a room's own ground lifts what is recorded on it: put back where it stands)
+  // (raised ground lifts what is recorded on it, 24 dots, three quarters of a tile each way: put back where it stands)
+  for (const t of things) {
+    const x = t.x + 0.75, y = t.y + 0.75;
+    if (layout.height[Math.floor(y) * layout.w + Math.floor(x)] && Math.abs((((x * 2) % 1) + 1.02) % 1 - 0.02) < 0.05 && Math.abs((((t.x * 2) % 1) + 1.02) % 1 - 0.02) > 0.05) (t.x = x), (t.y = y);
+  }
   return { layout, things, arches, gate: read(`godot/assets/${name}/gate.json`) };
 }
 export const PLACES: Record<string, Place> = {
