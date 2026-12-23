@@ -40,10 +40,6 @@ func run(main, hero, d: String) -> void:
 	bad = was[1]
 	if M._touch != null and M._arg("step") != "gate":
 		M._touch.on = M.practice
-	# (no pack in the practice room while the board is looked at)
-	for q in M._place.get_children():
-		if q.get_script() == preload("res://scripts/practice.gd"):
-			q._wave_t = 120.0
 	await call("_s_" + M._arg("step"))
 	if is_instance_valid(M) and M.is_inside_tree():
 		print("TESTPAGE %s DONE: %d things, %d WRONG %s" % [M._arg("step"), n, bad.size(), bad])
@@ -92,6 +88,11 @@ func _at_board():
 
 
 func _press(p, what: String, id := "") -> void:
+	# (scrolled to it first, as a finger would)
+	for b in p.layout()["buttons"]:
+		if b["do"] == what and b.get("id", "") == id and what == "row":
+			p.scroll += b["r"].position.y - p.layout()["list"].position.y - 20.0
+	await _go(0.1)
 	for b in p.layout()["buttons"]:
 		if b["do"] == what and b.get("id", "") == id:
 			p.press_at((b["r"] as Rect2).get_center())
@@ -119,15 +120,19 @@ func _s_find() -> void:
 	_line(p.layout()["buttons"].filter(func(b): return b["do"] == "row").size() == TP.ROWS.size(), "%d rows, all on the glass" % TP.ROWS.size())
 	for b in p.layout()["buttons"]:
 		var r: Rect2 = b["r"]
-		if not (p.layout()["panel"] as Rect2).encloses(r) or r.size.y < 24.0:
+		if (b["do"] != "row" and not (p.layout()["panel"] as Rect2).encloses(r)) or r.size.y < 24.0:
 			_line(false, "a button off the page or too low: %s" % [b])
+	_line(M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).is_empty() and M._place.get_children().filter(func(q): return q.get_script() == preload("res://scripts/practice.gd"))[0]._wave_n == 0, "no pack has come")
 	await _press(p, "row", "run")
 	await _press(p, "row", "paint")
+	p.scroll = 0.0
+	await _go(0.1)
 	_line(p.rows == ["run", "paint"], "two rows on: %s" % [p.rows])
 	await _shot("page_two_on")
 	for r in ["demon", "turrets", "cards", "cards", "cards", "hands"]:
 		await _press(p, "row", r)
 	_line(p.rows.size() == TP.ROWS.size(), "all on: %s" % [p.rows])
+	await _many(p)
 	await _press(p, "heroes")
 	await _shot("page_heroes")
 	await _press(p, "bring", "warrior")
@@ -137,6 +142,43 @@ func _s_find() -> void:
 	await _press(p, "start")
 	_line(TP.kept().size() == TP.ROWS.size() and p.saved, "START WITH THESE: written down %s; on a phone it says \"%s\"" % [TP.kept(), p.say])
 	await _shot("page_saved")
+
+
+## FOURTEEN ROWS (filler, only here): dragged by a finger, its buttons at the foot where they were; what lies under them is not pressed.
+func _many(p) -> void:
+	var had: Array = TP.rows()
+	var foot: Rect2 = p.layout()["buttons"].filter(func(b): return b["do"] == "start")[0]["r"]
+	var many: Array = had.duplicate()
+	while many.size() < 14:
+		many.append(["filler%d" % many.size(), "Filler row %d" % (many.size() + 1), "Only to see how a longer list looks and moves.", [], had[0][4]])
+	many.append(["none", "A row of another build", "It must not be seen.", [], ["no_such.gd", "ON"]])
+	TP._rows = many.filter(func(r): return TP._is_here(r))
+	_line(TP.rows().size() == 14, "a row whose switch is not in the build does not appear")
+	await _go(0.2)
+	await _shot("page_fourteen_top")
+	var on: Array = p.rows.duplicate()
+	var v: Rect2 = p.layout()["list"]
+	var a := (v.get_center() + Vector2(0, v.size.y * 0.35)) * 2.0
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	ev.position = a
+	p._gui_input(ev)
+	for i in 12:
+		var mv := InputEventMouseMotion.new()
+		mv.position = a - Vector2(0, (i + 1) * 22.0)
+		p._gui_input(mv)
+		await M.get_tree().process_frame
+	ev = ev.duplicate()
+	ev.pressed = false
+	ev.position = a - Vector2(0, 264)
+	p._gui_input(ev)
+	await _go(0.2)
+	var foot2: Rect2 = p.layout()["buttons"].filter(func(b): return b["do"] == "start")[0]["r"]
+	_line(p.scroll > 60.0 and p.rows == on and foot2 == foot, "fourteen rows dragged up by %d: none pressed by it, the buttons at the foot where they were" % p.scroll)
+	await _shot("page_fourteen")
+	TP._rows = had
+	p.scroll = 0.0
 
 
 func _s_test() -> void:
@@ -181,11 +223,15 @@ func _s_test() -> void:
 	if p == null:
 		return
 	_line(p.rows.size() == TP.ROWS.size(), "the page shows what is on: %s" % [p.rows])
-	for r in TP.ROWS:
+	for r in TP.rows():
 		await _press(p, "row", r[0])
 	p._start_only_writes = true
 	await _press(p, "start")
 	_line(TP.kept().is_empty(), "every row off, START: written down")
+	p.close()
+	h.world = M._free_near(Vector2(16, 17))
+	h._place()
+	_line(await _go(6.0, func() -> bool: return M._place.get_children().filter(func(q): return q.get_script() == preload("res://scripts/practice.gd"))[0]._wave_n > 0), "gone from the board, the packs come")
 
 
 func _s_real() -> void:

@@ -124,7 +124,7 @@ func _stage0() -> void:
 	_mark("town_way")
 	await _go(1.8)
 	M._way.warp()
-	await _go(5.0, func() -> bool: return M.place == "floor2" and not M._going)
+	await _go(5.0, func() -> bool: return M.place.begins_with("floor") and not M._going)
 	_mark("floor")
 	h.unhurt = false
 	over.t0 = Engine.get_frames_drawn() / 30.0

@@ -101,13 +101,13 @@ func _draw() -> void:
 			_r(x, y + 1, 2, 1, IRON[0])
 	# (a carved line and a lamp to each group, as many as it has room for)
 	var on := TestPage.chosen()
-	var n := mini(TestPage.ROWS.size(), 6)
+	var n := mini(TestPage.rows().size(), 6)
 	for i in n:
 		var y := -41.0 + i * 5.0
 		_r(-16, y, 22 - (i * 5) % 9, 2, WOOD[0])
 		_r(-16, y + 2, 22 - (i * 5) % 9, 1, WOOD[4])
 		_r(11, y - 1, 5, 4, IRON[0])
-		_r(12, y, 3, 2, CYAN if on.has(TestPage.ROWS[i][0]) else IRON[1])
+		_r(12, y, 3, 2, CYAN if on.has(TestPage.rows()[i][0]) else IRON[1])
 	var lw := PF.width(NAME, "small")
 	_r(-floorf(lw / 2.0) - 3, -60, lw + 6, 9, Color(WOOD[0], 0.88))
 	PF.draw(self, NAME, 0, -58, CYAN, {"font": "small", "align": "center"})

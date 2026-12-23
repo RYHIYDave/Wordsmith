@@ -14,25 +14,27 @@
 ##     saves: the real file is only read.
 ##   IF THE GAME CANNOT START with what was chosen, twice running, every row is off again at the third start (`starts`; `settled`).
 ##
-## HOW TO ADD A ROW: one line in ROWS, nothing else anywhere. [id, name, one sentence, [flags]]:
+## HOW TO ADD A ROW: one line in ROWS, nothing else anywhere. [id, name, one sentence, [flags], [script, switch]]:
 ##   id     a short word of its own, never used twice and never changed (it is what the file keeps)
 ##   name   what a player would call it, up to about 30 letters
-##   the sentence   what he will see, up to about 60 letters: it has one line on a phone
+##   the sentence   what he will see, up to about 65 letters: it has one line on a phone
 ##   flags  as on the command line without the dashes, "newfloors=1"; every one must be read in main.gd (or through test_switches.gd)
 ##          and must be OFF in the code, or OFF here does not mean off. No `only=`, `shots=`, `place=`, `cls=`: those are for checks.
-## Rows that do not fit on one page go on to the next by themselves. Then: `--only=testpage` (check_test_page.gd).
+##   the switch   the script under res://scripts/ and the static var in it that is the row's (its first, if it has several). A BUILD THAT DOES
+##          NOT HAVE IT DOES NOT SHOW THE ROW, so a row may stand here before its parts have come in.
+## The list scrolls under the finger, however many there are. Then: `--only=testpage` (check_test_page.gd).
 extends RefCounted
 
 ## THE SWITCH.
 static var TEST_PAGE := false
 
 const ROWS := [
-	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"]],
-	["paint", "New paint for the heroes", "The Warrior, the Ranger and the Mage painted anew.", ["warrioranew=1", "rangeranew=1", "mageanew=1", "heroglowbehind=1"]],
-	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"]],
-	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"]],
-	["cards", "Cards that tell the truth", "What a card says is what a blow does. Broken talents mended.", ["cardstrue=1", "talentstrue=1"]],
-	["hands", "Enemies strike with the right hand", "A blow lands and is warned on the side you see it on.", ["truehand=1"]],
+	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"], ["one_run.gd", "RUN"]],
+	["paint", "New paint for the heroes", "The Warrior, the Ranger and the Mage painted anew.", ["warrioranew=1", "rangeranew=1", "mageanew=1", "heroglowbehind=1"], ["warrior_anew.gd", "ON"]],
+	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"], ["heroes/demon.gd", "DEMON_HERO"]],
+	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"], ["heroes/tinkerer_turrets.gd", "TINK_TURRETS"]],
+	["cards", "Cards that tell the truth", "The numbers on the cards are the real ones. Broken talents mended.", ["cardstrue=1", "talentstrue=1"], ["cards_true.gd", "CARDS_TRUE"]],
+	["hands", "Enemies hit where you see it", "Some enemies hurt you on the wrong side. This puts that right.", ["truehand=1"], ["facings.gd", "TRUE_HAND"]],
 ]
 
 const HOME := "user://"
@@ -41,7 +43,20 @@ const FILE := "user://test/on.json"
 const MARK := "user://test/tester"
 
 static var _gate = null
+static var _rows = null
 static var _on = null
+
+
+## The rows this build has the parts for. Asked once the game is up, never while the flags are first read (it opens the scripts).
+static func rows() -> Array:
+	if _rows == null:
+		_rows = ROWS.filter(func(r): return _is_here(r) and load("res://scripts/" + r[4][0]).get(r[4][1]) != null)
+	return _rows
+
+
+## (as the game starts, before any script of it may be opened: whether the file is there at all)
+static func _is_here(r: Array) -> bool:
+	return ResourceLoader.exists("res://scripts/" + r[4][0])
 
 
 static func gate() -> bool:
@@ -104,7 +119,7 @@ static func kept() -> Array:
 
 
 static func keep(rows: Array) -> bool:
-	return _put(ROWS.map(func(r): return r[0]).filter(func(id): return rows.has(id)), 0)
+	return _put(rows().map(func(r): return r[0]).filter(func(id): return rows.has(id)), 0)
 
 
 static func _read() -> Dictionary:
@@ -112,7 +127,7 @@ static func _read() -> Dictionary:
 	var rows: Array = []
 	if d is Dictionary and d.get("rows") is Array:
 		for r in ROWS:
-			if (d["rows"] as Array).has(r[0]):
+			if (d["rows"] as Array).has(r[0]) and _is_here(r):
 				rows.append(r[0])
 	return {"rows": rows, "starts": int(d.get("starts", 0)) if d is Dictionary else 0}
 
