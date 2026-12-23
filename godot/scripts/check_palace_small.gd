@@ -309,7 +309,7 @@ func _keep() -> void:
 
 
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
-const ACTS := {"swan": [13, 1.4, 4.8, 9.0, 3.4, 5.2], "servants": [8, 1.3, 6.2, 11.0, 3.4, 4.8], "order": [5, 1.2, 4.8, 8.4, 4.6, 5.6], "lady": [6, 1.2, 5.0, 8.6, 5.0, 5.4], "order_1": [4, 0.9, 3.6, 6.6, 4.6, 5.4], "order_2": [5, 0.9, 3.6, 6.6, 4.6, 5.4], "rshadow": [4, 1.6, 8.4, 12.6, 3.0, 4.6]}
+const ACTS := {"swan": [9, 1.4, 4.8, 9.0, 3.4, 5.4], "servants": [8, 1.3, 6.2, 11.0, 3.4, 4.8], "order": [5, 1.2, 4.8, 8.4, 4.6, 5.6], "lady": [6, 1.2, 5.0, 8.6, 5.0, 5.4], "order_1": [4, 0.9, 3.6, 6.6, 4.6, 5.4], "order_2": [5, 0.9, 3.6, 6.6, 4.6, 5.4], "rshadow": [4, 1.6, 8.4, 12.6, 3.0, 4.6]}
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -348,7 +348,8 @@ func _film(who: PackedStringArray) -> void:
 			m.state = "sleep"
 			all.append(m)
 		# (their pictures come in, and what the floor says as it is entered goes by)
-		for i in 75:
+		# (their floors' banners are long ones)
+		for i in (400 if k in ["order_1", "order_2"] else 75):
 			for m in all:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame
