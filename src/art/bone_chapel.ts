@@ -203,7 +203,7 @@ function wallSkin(px: number, py: number, pz: number, u: number, nx: number, ny:
   S.v = v;
 }
 const SKIN: Skin = {
-  crisp: true, levels: true,
+  crisp: true,
   water: DUST, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: wallSkin,
   other: (m, x, y, z, nz) => {
     if (m === FLAME) { S.glow = 8; return; }

@@ -29,6 +29,8 @@ var loot = null
 var dir := ""
 var laying := ""
 var by_day := false
+## (its traps are drawn by traps.gd out of pictures its `look_data` gives, floors 2 and 3; else they are movers of the place itself, `show_trap`)
+var traps_by_look := false
 ## (ground held ready besides what is round him, in dots: empty, none)
 var also := Rect2()
 ## (figures out of the light and in it; by day)
@@ -548,18 +550,6 @@ func _block_in(k: Vector2i, i: Image) -> void:
 	_under.add_child(s)
 	_blocks[k]["node"] = s
 	_most = maxi(_most, _under.get_child_count())
-
-
-## What this place holds in the picture memory at the most, told in megabytes (a byte a dot): for the checks.
-func held() -> String:
-	var ground := _most * BLOCK * BLOCK / 1048576.0
-	var sheet := _sheet.get_width() * _sheet.get_height() / 1048576.0
-	var light := _floor.get_width() * _floor.get_height() / 1048576.0
-	var deeps := 0.0
-	for n in _deep[0].get_parent().get_children():
-		if n is Polygon2D and n.texture != null and n.texture.get_width() == 1536:
-			deeps += 1536 * 768 / 1048576.0
-	return "%.1f MB held (ground %d blocks %.1f, what stands %.1f, the light %.1f, the deep %.1f)" % [ground + sheet + light + deeps, _most, ground, sheet, light, deeps]
 
 
 # --- what the look is told ---

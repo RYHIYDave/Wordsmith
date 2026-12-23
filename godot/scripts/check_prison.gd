@@ -3,7 +3,7 @@
 extends RefCounted
 
 const NewFloor := preload("res://scripts/new_floor.gd")
-const Anew := preload("res://scripts/prison_anew.gd")
+const Anew := preload("res://scripts/prison_whole.gd")
 ## (floor 2's, `--floor=2`: the Headsman's yard)
 const VIEWS2 := {"yard_first": Vector2(10.9, 34.9), "yard_fight": Vector2(112.6, 36.2), "yard_edge": Vector2(31.2, 80.8), "yard_headsman": Vector2(120.4, 99.4)}
 const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(90.3, 74.8), "edge": Vector2(125.6, 63.2), "warden": Vector2(68.5, 163.5)}
@@ -42,7 +42,7 @@ func run(M, hero, dir: String) -> void:
 	await M._wait(1.0)
 	if M.sight != null:
 		M.sight.see_all()
-	var tag := "new" if Anew.ON else "today"
+	var tag := "new" if Anew.PRISON_ANEW else "today"
 	_m = M
 	_h = hero
 	_dir = dir

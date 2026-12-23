@@ -1631,9 +1631,6 @@ func _ready() -> void:
 	if _arg("vialatlock") != "":
 		preload("res://scripts/touch.gd").VIAL_AT_LOCK = _arg("vialatlock") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
-	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_whole.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
-	if _arg("prisonanew") != "":
-		PrisonWhole.PRISON_ANEW = _arg("prisonanew") == "1"
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -1653,6 +1650,8 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
+	# (THE PRISON ANEW, floors 1 to 5 with their dead, their cult and their bosses, off till his yes: prison_whole.gd, `--prisonanew=1` for a run)
+	PrisonWhole.turn_on(self)
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2672,7 +2671,7 @@ func _build(where: String, arrive: String) -> void:
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
 		look.stands = stands
-		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
+		# (THE PRISON ANEW, prison_whole.gd, off: a floor made solid under one light stands in for its look)
 		prison_anew = PrisonWhole.place(where, look.place)
 		if prison_anew != null:
 			prison_anew.main = self

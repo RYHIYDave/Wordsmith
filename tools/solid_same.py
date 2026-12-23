@@ -46,7 +46,7 @@ if 'blocks' in a:
     rep(f'what moves ({len(ma)})',D,N)
     e=img(A,a['floor']['at'])!=img(B,b['floor']['at']); rep('how the floor is lit',int(e.sum()),e.size)
     for k in ('lamps','more'):
-        if a[k]!=b[k]: print('  ',k,'DIFFER',len(a[k]),len(b[k]))
+        if a[k]!=b[k]: print('  ',k,'differ: ',len(a[k]),'and',len(b[k]))
 else:
     for k in sorted(set(a)|set(b)):
         if k not in a or k not in b: print('  only in one:',k);continue
@@ -54,5 +54,5 @@ else:
             e=img(A,a[k]['at'])!=img(B,b[k]['at']); rep(k,int(e.sum()),e.size)
         elif k=='wheel':
             e=sum(int((img(A,x)!=img(B,y)).sum()) for x,y in zip(a[k]['steps'],b[k]['steps'])); rep(k,e,0)
-        elif a[k]!=b[k]: print('  ',k,'DIFFERS')
+        elif a[k]!=b[k]: print('  ',k,'is told otherwise')
 print(sys.argv[1].split('/')[-1],'SAME DOT FOR DOT' if tot==0 else f'{tot} dots differ')

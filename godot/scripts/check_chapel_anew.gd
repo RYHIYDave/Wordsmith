@@ -4,7 +4,7 @@
 extends RefCounted
 
 const NewFloor := preload("res://scripts/new_floor.gd")
-const Anew := preload("res://scripts/prison_anew.gd")
+const Anew := preload("res://scripts/prison_whole.gd")
 const VIEWS := {"first": Vector2(220.5, 184.5), "fight": Vector2(69.5, 107.5), "edge": Vector2(163.5, 194.5), "hall": Vector2(53.5, 59.0)}
 ## (who stands where: a kind, tiles from the hero)
 const WHO := {
@@ -26,7 +26,7 @@ func run(M, hero, dir: String) -> void:
 	await M._wait(1.0)
 	if M.sight != null:
 		M.sight.see_all()
-	var tag := "new" if Anew.ON else "today"
+	var tag := "new" if Anew.PRISON_ANEW else "today"
 	# (THE WAY AND THE FILM go as floor 1's do: check_prison.gd)
 	var C = load("res://scripts/check_prison.gd").new()
 	C._m = M

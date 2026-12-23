@@ -29,7 +29,7 @@ func run(M, hero, dir: String) -> void:
 	await M._wait(1.0)
 	if M.sight != null:
 		M.sight.see_all()
-	var tag := "new" if Anew.ON else "today"
+	var tag := "new" if Anew.PRISON_ANEW else "today"
 	if M._arg("part") == "walk":
 		await _walk(lay, tag)
 		if M.prison_anew != null:

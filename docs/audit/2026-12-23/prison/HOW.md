@@ -68,7 +68,7 @@ things, lamps and lights, and gives back `{ movers, more }`), `mist`, and `deep`
 | what burns by itself, whatever falls on it | `S.glow = <tone>` |
 | polished stone that mirrors | `S.mirror` 0 to 1 |
 | raw rock for walls | `SKIN.rough`; walls that hide nobody laid in the ground: `SKIN.footLies` |
-| ground of three heights, or sunk below 0 | `SKIN.levels: true` |
+| ground sunk below 0 (`height` -1) | nothing: the map says it, and it is sunk; stairs, sides and the light in it with it |
 | no dither; an even rim to a lamp's warmth; a stairwell's own dark | `SKIN.crisp`; `SKIN.fineRim`; `SKIN.well` |
 | a deep with lights of its own | `Deep.own` (a tone for a dot, or null), or `Deep.dot` for all of it; a second deep: the entry's `deep2`, `mist2` |
 | something that turns in the deep; a thing with a film of its own | the entry's `wheel`; `film` |

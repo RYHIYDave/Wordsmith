@@ -4,7 +4,7 @@
 extends RefCounted
 
 const NewFloor := preload("res://scripts/new_floor.gd")
-const Anew := preload("res://scripts/prison_anew.gd")
+const Anew := preload("res://scripts/prison_whole.gd")
 const VIEWS := {"first": Vector2(65.5, 59.5), "fight": Vector2(65.0, 83.4), "edge": Vector2(83.5, 187.0), "boss": Vector2(134.6, 212.6)}
 ## (who stands where: a kind, tiles from the hero)
 const WHO := {
@@ -33,7 +33,7 @@ func run(M, hero, dir: String) -> void:
 	if after and M.furnace != null:
 		M.furnace._shown = "open"
 		M.furnace._show_t = 0.0
-	var tag := "new" if Anew.ON else "today"
+	var tag := "new" if Anew.PRISON_ANEW else "today"
 	if M._arg("part") != "":
 		await _part(M, hero, dir, lay, tag)
 		return

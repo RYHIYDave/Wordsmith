@@ -149,6 +149,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 
 
 func look_data() -> Dictionary:
+	traps_by_look = true
 	var d := super()
 	if main != null and main.map != null and main.map.waypoint != null:
 		d["waypoint"] = {"wx": float(main.map.waypoint["x"]), "wy": float(main.map.waypoint["y"])}
@@ -261,7 +262,7 @@ func _process(dt: float) -> void:
 		_way.queue_redraw()
 		_column.queue_redraw()
 	_go_out(dt)
-	_alive(dt)
+	_all_moves(dt)
 	_deep_live()
 	if _wall_of_fire != null:
 		_wall_of_fire.visible = main != null and main.furnace != null and dead < 1.0 and Iso.to_screen(_gate_at.x, _gate_at.y).distance_squared_to(_mid()) < 1.0e6
@@ -340,7 +341,7 @@ const NEAR_CELL := 5.0
 
 ## Who is held behind the bars draws back into the dark as he comes by, and comes to the bars again when he has gone; the winches' wheels turn, a
 ## cog at a time, stop, and turn again; the cages sway.
-func _alive(dt: float) -> void:
+func _all_moves(dt: float) -> void:
 	for a in _alive:
 		if absf(a[2].x - hero.world.x) + absf(a[2].y - hero.world.y) > 40.0:
 			continue

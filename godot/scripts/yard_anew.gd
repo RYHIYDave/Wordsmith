@@ -31,6 +31,7 @@ var _deck_shade: Node2D
 
 ## His entrance asks where his scaffold and his gate stand (boss_cines/headsman.gd `_piece`); the waypoint and the traps where they are.
 func look_data() -> Dictionary:
+	traps_by_look = true
 	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
 	var d: Dictionary = super()
 	for it in _today["items"]:

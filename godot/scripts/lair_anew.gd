@@ -36,7 +36,7 @@ var _warp := -9.0
 var _rims: Node2D
 var _rim_of := {}         # each lantern's rim, the points of it that lie open on the floor: worked out once
 var _hung: Array = []   # the lanterns: [place, height, node, own time]
-var _light_at := {}     # what gives light, by cells of eight tiles: [place, height, strength, sort, own time]
+var _lights_by := {}     # what gives light, by cells of eight tiles: [place, height, strength, sort, own time]
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
@@ -286,14 +286,14 @@ func _come_through(dt: float) -> void:
 
 func _lights_near(w: Vector2) -> Array:
 	var c := Vector2i((w / 8.0).floor())
-	if not _light_at.has(c):
+	if not _lights_by.has(c):
 		var out: Array = []
 		for l in head["lamps"]:
 			var p := Vector2(l[0], l[1])
 			if p.distance_to((Vector2(c) + Vector2(0.5, 0.5)) * 8.0) < 16.0:
 				out.append([p, float(l[2]), float(l[3]), int(l[4]) if l.size() > 4 else 0, _rand(int(p.x * 7.0), int(p.y * 7.0))])
-		_light_at[c] = out
-	return _light_at[c]
+		_lights_by[c] = out
+	return _lights_by[c]
 
 
 func _light_one(m, dt: float, seen: Dictionary) -> void:
@@ -352,8 +352,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.centered = spr.centered
 		s.flip_h = spr.flip_h
 		if i == 0:
-			s.self_modulate = Color(lift / 100.0, 1, 1)
-			s.transform = _laid(foot, true) * home
+			s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+			s.transform = _laid(foot, true, m.world) * home
 			continue
 		# (away from the lamp: long where it hangs low or far)
 		var away: Vector2 = m.world - from
@@ -363,7 +363,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		var side := Iso.to_screen(-away.y / d, away.x / d).normalized() * 0.55
 		if side.x < 0.0:
 			side = -side
-		s.self_modulate = Color(lift / 100.0, clampf(best * 1.1, 0.0, 0.72), 1)
+		s.self_modulate = Color(0.5 + lift / 100.0, clampf(best * 1.1, 0.0, 0.72), 1)
 		s.transform = Transform2D(side, -to, foot) * home
 
 

@@ -30,6 +30,7 @@
 extends RefCounted
 
 const Dead2 := preload("res://scripts/act1/dead2.gd")
+const Numbered := preload("res://scripts/numbered.gd")
 const DesertInk := preload("res://scripts/dunefolk/ink.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
@@ -4026,6 +4027,10 @@ func look_on(m, sprite: Sprite2D) -> void:
 	elif sprite.material != null and sprite.material.has_meta("figure"):
 		if tint != null:
 			DesertInk.tinted(sprite, Color(tint[0], tint[1]))
+	# (any other whose pictures are numbers: looked up, then tinted; his own dresser puts his material back: numbered.gd)
+	elif tint != null and Numbered.list(sprite.material) != null:
+		sprite.material = Numbered.tinted(Numbered.list(sprite.material))
+		sprite.self_modulate = Color(tint[0], tint[1])
 	elif tint != null:
 		if _tint_mat == null:
 			var sh := Shader.new()
@@ -4071,6 +4076,8 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 				img = Dead2.in_colour(img)
 			elif sprite.material != null and sprite.material.has_meta("figure"):
 				img = DesertInk.in_colour(img, sprite.material)
+			elif Numbered.list(sprite.material) != null:
+				img = Numbered.coloured(img, Numbered.list(sprite.material))
 			if sprite.flip_h:
 				img.flip_x()
 			var dn := maxi(1, _ri(2.0 / maxf(0.01, sprite.scale.x)))
@@ -4093,7 +4100,7 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	node.position = sprite.position
 	var step := CUT_REST if since >= CUT_REST else _ri(since * 60.0) / 60.0
 	node.at = cut_fall(step, c["way"], c["halves"]["top"]["box"], c["halves"]["bot"]["box"])
-	node.modulate = sprite.self_modulate if sprite.material != _tint_mat else Color.WHITE
+	node.modulate = sprite.self_modulate if sprite.material != _tint_mat and not (sprite.material != null and sprite.material.has_meta("numbers_tint")) else Color.WHITE
 	node.queue_redraw()
 
 

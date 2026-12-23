@@ -116,8 +116,6 @@ export type Skin = {
   within?: (x: number, y: number, z: number) => boolean;
   /** Where a near wall over the deep has come down, a level kerb is left, not stumps. */
   kerb?: boolean;
-  /** Ground of more than two heights, or sunk below 0 (`height` in levels). */
-  levels?: boolean;
   /** How a stairwell goes down into the dark (its tone so far, how deep, how flat); the tomb's way if not told. */
   well?: (v: number, z: number, nz: number) => number;
 };
@@ -139,6 +137,8 @@ export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: n
 
 export let W = 0, H = 0;
 let kind: Uint8Array, cut: Uint8Array, raised: Int8Array, uneven: Uint8Array, stair: Uint8Array;
+/** Whether some of its ground is sunk below 0 (then each tile is asked for its own height; a stair stands on the height it is told). */
+let levels = false;
 let sources: Source[] = [], nearest: Int16Array = new Int16Array(0);
 let wh: Float32Array, tall: Uint8Array, alone: Uint8Array;
 let well: { x0: number; y0: number; x1: number; y1: number; down: 'x' | 'y'; deep: number } | null = null;
@@ -165,6 +165,7 @@ export function begin(L: Layout, sk: Skin, low = 2, fallen: (i: number, j: numbe
   const wide = (a: number[] | null): Uint8Array => { const o = new Uint8Array(W * H); if (a) for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) o[j * W + i] = a[j * L.w + i]; return o; };
   kind = wide(L.tiles); cut = wide(L.cut); stair = wide(L.stair);
   raised = new Int8Array(wide(L.height)); // (levels: above 0 raised, below 0 sunk)
+  levels = raised.some((h) => h < 0);
   uneven = new Uint8Array(W * H);
   for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (raised[(j + b) * W + i + a] || stair[(j + b) * W + i + a]) uneven[j * W + i] = 1;
   wh = new Float32Array(W * H); tall = new Uint8Array(W * H); alone = new Uint8Array(W * H);
@@ -302,7 +303,7 @@ function groundOf(c: number, fx: number, fy: number): number {
     if (x > well.x0 && x < well.x1 && y > well.y0 && y < well.y1) return -well.deep * (Math.floor(((well.down === 'x' ? x - well.x0 : y - well.y0) - 0.06) / 0.36) + 1);
   }
   const st = stair[c];
-  if (st) return (skin.levels ? RAISE * raised[c] : 0) + (RAISE * mn(4, Math.floor((1 - (st === 1 ? fy : fx)) * 4) + 1)) / 4 - RAISE / 8;
+  if (st) return (levels ? RAISE * raised[c] : 0) + (RAISE * mn(4, Math.floor((1 - (st === 1 ? fy : fx)) * 4) + 1)) / 4 - RAISE / 8;
   return raised[c] * RAISE;
 }
 export const groundAt = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return isFloor(i, j) ? groundOf(j * W + i, x - i, y - j) : 0; };
@@ -336,7 +337,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
         d = mn(d, side, up);
       }
     }
-    const L = skin.levels;
+    const L = levels;
     if (uneven[here] && z < RAISE + 0.9) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = here + b * W + a;
       if (L ? kind[c] !== 1 : !raised[c] && !stair[c]) continue;
@@ -487,7 +488,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
-  const up = nz > 0.75, sunk = !!skin.levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = what === 1 && up && (pz > -0.05 || sunk);
+  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = what === 1 && up && (pz > -0.05 || sunk);
   S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN;
   S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 ? 0 : 1];
   if (flat) {
@@ -597,7 +598,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const step = unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? step + 2 : step;
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
-  if (pz < -0.12 && !well && !sunk && !(skin.levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
+  if (pz < -0.12 && !well && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
     const k = pz / FOOT;
     if (skin.footFire) {
       if (k > 0.99) return 0;

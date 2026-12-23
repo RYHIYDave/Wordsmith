@@ -40,7 +40,7 @@ func _ready() -> void:
 						var x := tx + 0.5 + float(uv[0])
 						var y := ty + 0.5 + float(uv[1])
 						z["spikes"].append([_stand(T["spikes"][0], x, y, x + y), Iso.to_screen(x, y).y, x + y])
-		elif s.has("slot") and look.anew == null:
+		elif s.has("slot") and not _by_place():
 			var q: Dictionary = s["slot"]
 			var x := float(q["x"]) + 0.5 + float(q["dx"]) * 0.5
 			var y := float(q["y"]) + 0.5 + float(q["dy"]) * 0.5
@@ -53,8 +53,12 @@ func _ready() -> void:
 	_flat = _Flat.new()
 	_flat.traps = self
 	# (a place made solid draws them itself: solid_place.gd show_trap)
-	if look.anew == null:
+	if not _by_place():
 		look.flat_layer.add_child(_flat)
+
+
+func _by_place() -> bool:
+	return look.anew != null and not look.anew.traps_by_look
 
 
 func _stand(key: String, x: float, y: float, d: float) -> Sprite2D:
@@ -114,7 +118,7 @@ func _process(dt: float) -> void:
 			_spikes(z, s, T)
 		else:
 			_plate(z, s, dt)
-		if look.anew != null:
+		if _by_place():
 			var b := _beat(s) if s["kind"] == "spikes" else ["", 0.0]
 			look.anew.show_trap(i, b[0], _height(s) if b[0] == "up" else b[1], z["pressed"] > 0.0)
 	_fly(dt)
