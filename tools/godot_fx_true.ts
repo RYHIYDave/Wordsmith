@@ -116,9 +116,11 @@ for (const [name, view] of [['backT', 'rear'], ['frontL', 'frontL'], ['backL', '
     pic('true_fh', toSprite({ px: curvePainted(i < CURVE_LAY ? (i + 1) / CURVE_LAY : 1, view, i < CURVE_LAY ? 0 : (i - CURVE_LAY + 1) / CURVE_GONE), lights: [] }, null, CURVE_CANVAS.ax, CURVE_CANVAS.ay))) } };
 }
 
-function png(w: number, h: number, rgba: Uint8ClampedArray): Uint8Array {
-  const raw = new Uint8Array((w * 4 + 1) * h);
-  for (let y = 0; y < h; y++) raw.set(rgba.subarray(y * w * 4, (y + 1) * w * 4), y * (w * 4 + 1) + 1);
+/** A PNG of numbers, a byte a dot (`d` as wide), or of colours (four times as wide). */
+function png(w: number, h: number, d: Uint8Array | Uint8ClampedArray): Uint8Array {
+  const n = d.length / (w * h);
+  const raw = new Uint8Array((w * n + 1) * h);
+  for (let y = 0; y < h; y++) raw.set(d.subarray(y * w * n, (y + 1) * w * n), y * (w * n + 1) + 1);
   const chunk = (type: string, data: Uint8Array): Buffer => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const [len, crc] = [Buffer.alloc(4), Buffer.alloc(4)];
@@ -129,34 +131,62 @@ function png(w: number, h: number, rgba: Uint8ClampedArray): Uint8Array {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(w, 0);
   head.writeUInt32BE(h, 4);
-  head.set([8, 6, 0, 0, 0], 8);
+  head.set([8, n === 1 ? 0 : 6, 0, 0, 0], 8);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))]);
 }
 
+// THE BIG ONES ARE NUMBERS, HALF A BYTE A DOT: none of them has more than 15 colours, all of them whole; so a dot is its colour's number
+// (0: nothing there), and two pictures lie on the same place of a sheet, one in each half of its bytes (`half`, a picture's last
+// number; `inks`, each such sheet's colours; perils.gd _Ink gives them back). The small ones are pictures as any.
+const INKED = ['true_st', 'true_mw', 'true_wc', 'true_fh'];
 const placed: number[][] = [];
 const sheets: string[] = [];
 const sets: Record<string, number[]> = {};
+const inks: Record<string, string[]> = {};
 let bytes = 0;
 for (const set of ['true_st', 'true_co', 'true_ft', 'true_mw', 'true_wc', 'true_fh']) {
+  const inked = INKED.includes(set);
   const order = pics.map((_, i) => i).filter((i) => pics[i].set === set).sort((a, b) => pics[b].h - pics[a].h || pics[b].w - pics[a].w);
-  const W = Math.min(2048, Math.max(...order.map((i) => pics[i].w), Math.ceil(Math.sqrt(order.reduce((n, i) => n + pics[i].w * pics[i].h, 0)) * 1.1)));
-  let [x, y, row] = [0, 0, 0];
+  const area = order.reduce((n, i) => n + pics[i].w * pics[i].h, 0) / (inked ? 2 : 1);
+  const W = Math.min(2048, Math.max(...order.map((i) => pics[i].w), Math.ceil(Math.sqrt(area) * 1.1)));
+  // (row by row; of two halves, the next picture always into the one less filled)
+  const at = Array.from({ length: inked ? 2 : 1 }, () => ({ x: 0, y: 0, row: 0 }));
   for (const i of order) {
     const p = pics[i];
-    if (x + p.w > W) { x = 0; y += row + 1; row = 0; }
-    placed[i] = [sheets.length, x, y, p.w, p.h, p.ox, p.oy];
-    x += p.w + 1;
-    row = Math.max(row, p.h);
+    const half = at.length === 2 && at[1].y + at[1].row < at[0].y + at[0].row ? 1 : 0;
+    const a = at[half];
+    if (a.x + p.w > W) { a.x = 0; a.y += a.row + 1; a.row = 0; }
+    placed[i] = [sheets.length, a.x, a.y, p.w, p.h, p.ox, p.oy, ...(inked ? [half] : [])];
+    a.x += p.w + 1;
+    a.row = Math.max(a.row, p.h);
   }
-  const H = y + row;
+  const H = Math.max(...at.map((a) => a.y + a.row));
   if (H > 4096) throw new Error(`${set}: a sheet ${H} tall`);
-  const img = new Uint8ClampedArray(W * H * 4);
-  for (const i of order) for (let j = 0; j < pics[i].h; j++) img.set(pics[i].d.subarray(j * pics[i].w * 4, (j + 1) * pics[i].w * 4), ((placed[i][2] + j) * W + placed[i][1]) * 4);
+  const img = new Uint8ClampedArray(W * H * (inked ? 1 : 4));
+  const colours = ['#00000000'];
+  const number = new Map<number, number>([[0, 0]]);
+  for (const i of order) {
+    const p = pics[i];
+    const [, X, Y] = placed[i];
+    for (let y = 0; y < p.h; y++) {
+      if (!inked) { img.set(p.d.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((Y + y) * W + X) * 4); continue; }
+      for (let x = 0; x < p.w; x++) {
+        const o = (y * p.w + x) * 4;
+        if (p.d[o + 3] === 0) continue;
+        if (p.d[o + 3] !== 255) throw new Error(`${set}: a dot half clear`);
+        const c = p.d[o] * 65536 + p.d[o + 1] * 256 + p.d[o + 2] + 16777216;
+        if (!number.has(c)) { number.set(c, colours.length); colours.push(`#${(c - 16777216).toString(16).padStart(6, '0')}ff`); }
+        img[(Y + y) * W + X + x] |= number.get(c)! << (placed[i][7] * 4);
+      }
+    }
+  }
+  if (colours.length > 16) throw new Error(`${set}: ${colours.length - 1} colours`);
+  if (inked) inks[sheets.length] = colours;
   sets[set] = [sheets.length];
   sheets.push(`fx-${set}-0.png`);
   writeFileSync(`${OUT}/fx-${set}-0.png`, png(W, H, img));
-  bytes += W * H * 4;
-  console.log(`${set}: ${order.length} pictures, ${W} x ${H}`);
+  bytes += img.length;
+  console.log(`${set}: ${order.length} pictures, ${W} x ${H}, ${(img.length / 1048576).toFixed(2)} MB`);
 }
-writeFileSync(`${OUT}/fx_true.json`, JSON.stringify({ sheets, sets, kinds: { stoker: ['true_st'], chained: ['true_co'], footman: ['true_ft'], mistwolf: ['true_mw'], warchief: ['true_wc'], fieldhand: ['true_fh'] }, pics: placed, films }));
+writeFileSync(`${OUT}/fx_true.json`, JSON.stringify({ sheets, sets, inks, kinds: { stoker: ['true_st'], chained: ['true_co'], footman: ['true_ft'], mistwolf: ['true_mw'], warchief: ['true_wc'], fieldhand: ['true_fh'] }, pics: placed, films }));
 console.log(`fx_true: ${Object.keys(films).length} films, ${pics.length} pictures, ${(bytes / 1048576).toFixed(1)} MB in memory`);

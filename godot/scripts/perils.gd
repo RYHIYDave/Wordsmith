@@ -332,12 +332,101 @@ static func _add_true(T: Dictionary) -> void:
 		_fx["pics"].append(q)
 	for s in T["sets"]:
 		_fx["sets"][s] = T["sets"][s].map(func(i): return int(i) + s0)
+	_inks = {}
+	for i in T["inks"]:
+		_inks[int(i) + s0] = T["inks"][i]
+	_true_of = {}
 	for k in T["kinds"]:
-		_fx["kinds"][k] = _fx["kinds"].get(k, []) + T["kinds"][k]
+		for s in T["kinds"][k]:
+			var i := int(_fx["sets"][s][0])
+			if _inks.has(i):
+				_true_of[k] = i
+			else:
+				_fx["kinds"][k] = _fx["kinds"].get(k, []) + [s]
 	for f in T["films"]:
 		for L in T["films"][f]["layers"]:
 			T["films"][f]["layers"][L] = T["films"][f]["layers"][L].map(func(i): return int(i) + p0 if int(i) >= 0 else int(i))
 		_fx["films"][f] = T["films"][f]
+
+
+## Those of them that are numbers, half a byte a dot (tools/godot_fx_true.ts INKED): each sheet's colours; whose sheet each is.
+static var _inks := {}
+static var _true_of := {}
+## (how long since one of its kind was last near, seconds, for each held)
+static var _true_far := {}
+
+
+## THEY ARE HELD ONLY WHILE THEIR KIND IS NEAR (monsters.gd _fetch_lairs): fetched behind the game as one of `near` comes within reach
+## (the Troll Chieftain and the Mist Wolf, as their lair is entered), let go of once none has been for `keep` seconds.
+func hold_true(near: Dictionary, gone: float, keep: float) -> void:
+	for k in _true_of:
+		var i: int = _true_of[k]
+		if near.has(k):
+			_true_far[i] = 0.0
+			if _fx_sheets[i] == null and not _fx_asked.has(i):
+				_fx_asked[i] = true
+				ResourceLoader.load_threaded_request(FX_DIR + str(_fx["sheets"][i]))
+		elif _fx_sheets[i] != null or _fx_asked.has(i):
+			_true_far[i] = float(_true_far.get(i, 0.0)) + gone
+			if float(_true_far[i]) >= keep:
+				if _fx_asked.has(i):
+					_fx_asked.erase(i)
+					ResourceLoader.load_threaded_get(FX_DIR + str(_fx["sheets"][i]))
+				_fx_sheets[i] = null
+
+
+## What gives a sheet of numbers its colours back: a layer over `c`, one a sheet, given each picture as `c` is drawn and drawn after
+## it. (A picture is in one half of the sheet's bytes or the other: told it by the colour it is drawn with.)
+class _Ink extends Node2D:
+	const CODE := """
+shader_type canvas_item;
+uniform sampler2D pal : filter_nearest;
+varying flat float half_;
+void vertex() { half_ = COLOR.r; }
+void fragment() {
+	int v = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	COLOR = texelFetch(pal, ivec2(half_ > 0.5 ? v / 16 : v % 16, 0), 0);
+}
+"""
+	static var _shader: Shader = null
+	var todo: Array = []
+
+	func dress(colours: Array) -> void:
+		if _shader == null:
+			_shader = Shader.new()
+			_shader.code = CODE
+		var im := Image.create(16, 1, false, Image.FORMAT_RGBA8)
+		for k in colours.size():
+			im.set_pixel(k, 0, Color(str(colours[k])))
+		var M := ShaderMaterial.new()
+		M.shader = _shader
+		M.set_shader_parameter("pal", ImageTexture.create_from_image(im))
+		material = M
+
+	func _draw() -> void:
+		for q in todo:
+			draw_texture_rect_region(q[0], q[1], q[2], q[3])
+
+
+## `c` is drawn afresh: what lay over it is gone till it is given again.
+func _ink_clear(c: CanvasItem) -> void:
+	for i in _inks:
+		var n = c.get_node_or_null(NodePath("Ink%d" % i))
+		if n != null and not n.todo.is_empty():
+			n.todo = []
+			n.queue_redraw()
+
+
+func _ink_pic(c: CanvasItem, i: int, r: Rect2, from: Rect2, half: int) -> void:
+	var key := NodePath("Ink%d" % i)
+	var n = c.get_node_or_null(key)
+	if n == null:
+		n = _Ink.new()
+		n.name = "Ink%d" % i
+		n.dress(_inks[i])
+		c.add_child(n)
+	n.todo.append([_sheet(i), r, from, Color(float(half), 0.0, 0.0)])
+	n.queue_redraw()
 
 
 ## The film `name` seen from `view` ("front", "back"), turned over or not: [its name, turned over]. For one who faces screen-left
@@ -409,6 +498,9 @@ func _film_pic(c: CanvasItem, name: String, layer: String, i: int, at: Vector2, 
 	# (`flip`: mirrored about its floor point, as the game turns a picture over: a rect of less than no width draws it turned
 	# over, in the same place: its left edge where the turned picture's is)
 	var r := Rect2(at.x - float(q[5]) - float(q[3]), at.y + float(q[6]), -float(q[3]), float(q[4])) if flip else Rect2(at + Vector2(q[5], q[6]), Vector2(q[3], q[4]))
+	if q.size() > 7:
+		_ink_pic(c, int(q[0]), r, Rect2(q[1], q[2], q[3], q[4]), int(q[7]))
+		return
 	c.draw_texture_rect_region(_sheet(int(q[0])), r, Rect2(q[1], q[2], q[3], q[4]))
 
 
@@ -891,6 +983,7 @@ class _Air extends Node2D:
 	var perils
 
 	func _draw() -> void:
+		perils._ink_clear(self)
 		perils._draw_air(self)
 
 
@@ -1439,6 +1532,7 @@ func _band(a: Vector2, b: Vector2, half: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	_ink_clear(self)
 	for p in list:
 		match p["kind"]:
 			"warn":

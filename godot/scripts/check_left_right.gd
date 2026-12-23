@@ -670,8 +670,9 @@ func _seen(rec: Dictionary, i: int, f: Vector2, t: float) -> Vector2:
 	var w := with.get_width()
 	var sum := Vector2.ZERO
 	var c := 0
-	for y in range(0, with.get_height(), 2):
-		for x in range(0, w, 2):
+	# (every dot of every third row: what is stippled lies on every other)
+	for y in range(0, with.get_height(), 3):
+		for x in w:
 			var q := (y * w + x) * 4
 			if absi(a[q] - b[q]) + absi(a[q + 1] - b[q + 1]) + absi(a[q + 2] - b[q + 2]) > 36:
 				sum += Vector2(x, y)
@@ -699,6 +700,12 @@ func _shown(rec: Dictionary, i: int) -> void:
 		for f in W:
 			pts.append(await _seen(rec, i, f, t))
 		if pts.has(Vector2.INF):
+			if pts.any(func(q): return q != Vector2.INF):
+				# (seen from one side and not from another: a picture missing)
+				told = true
+				n += 1
+				bad += 1
+				print("LEFTRIGHT WRONG %s, what it lays and throws at %.2f s: nothing of it seen facing %s" % [a["id"], t, ", ".join(range(W.size()).filter(func(k): return pts[k] == Vector2.INF).map(func(k): return way_name(W[k])))])
 			continue
 		var own: Array = _solve(W, pts, H)
 		var turned: Array = _solve(W, pts, old)
