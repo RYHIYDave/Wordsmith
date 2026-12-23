@@ -455,6 +455,8 @@ func _ready() -> void:
 
 ## THE WAYPOINT WAKES (game.ts: as he first comes near it): its dais awake, its loop at 10 a second, the motes rising over it.
 func wake_waypoint() -> void:
+	if anew != null:
+		return
 	# (a look recorded from the game has its waypoint awake as it stands: he comes in beside it)
 	if _format == 2:
 		return
@@ -469,6 +471,9 @@ func wake_waypoint() -> void:
 ## A WARP on the waypoint (render.ts standWays): the column of light, its frames at 20 a second from `from` seconds in (0 as he
 ## goes; 0.25 as he comes out of it, its second half), in place of the motes while it plays.
 func play_warp(from: float) -> void:
+	if anew != null:
+		anew.play_warp(from)
+		return
 	if _format == 2:
 		play_variant("warp", from)
 		return
@@ -1205,6 +1210,8 @@ func _pic_on(s: Sprite2D, key: String) -> void:
 ## for this frame round a point of the screen (`at`, game pixels), `r` across its half and 0.62 of that up and down, as strong
 ## as `a`. Asked for afresh every frame by whatever shines (perils.gd); no more than SPOTS_MOST at once.
 func spot(at: Vector2, r: float, a: float) -> void:
+	if anew != null:
+		return
 	if _dark == null or a <= 0.0 or r <= 0.0 or _spots_at.size() >= SPOTS_MOST:
 		return
 	_spots_at.append(at * 2.0)
@@ -2206,6 +2213,9 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 
 
 func show_variant(name: String, k: float) -> void:
+	if anew != null:
+		anew.show_variant(name, k)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return

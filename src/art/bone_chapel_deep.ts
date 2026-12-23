@@ -25,7 +25,7 @@ function scree(x: number, y: number): number {
   h += a < 1.35 ? -0.75 * (1 - (a / 1.35) ** 2) : a < 2.3 ? 0.42 * Math.sin(((a - 1.35) / 0.95) * 3.14) : 0;
   return h;
 }
-const LIGHTS = [[4, 5, 3.3, 5.2], [16, 5, 3.3, 5.2], [19, 17, 3.3, 4.6]]; // (each over the middle of a bay)
+const LIGHTS = [[4, 5, 3.3, 6], [16, 5, 3.3, 6], [19, 17, 3.3, 5.4], [6, 15.5, 3.3, 5.4]]; // (each over the middle of a bay)
 export const CHAPEL_DEEP: Deep = {
   top: 7.8, moon: null, shafts: [],
   near: (x, y, z, far) => {
@@ -50,11 +50,11 @@ export const CHAPEL_DEEP: Deep = {
       if (noise(x * 0.5, y * 0.5, 3) > 0.6) v += 0.3;
     } else if (!far && !up && wrap(z, 0.85) < 0.06) v -= 0.6;
     let lit = 0;
-    for (const [a, b, c, r] of LIGHTS) { const u = about(x, a), w = about(y, b), q = hy(u, w, (c - z) * 0.8), f = (-u * nx - w * ny + (c - z) * nz) / (q + 0.01); if (q < r && f > 0) lit = mx(lit, (q < r * 0.45 ? 3 : q < r * 0.72 ? 2 : 1) * (0.45 + 0.55 * f)); }
+    for (const [a, b, c, r] of LIGHTS) { const u = about(x, a), w = about(y, b), q = hy(u, w, (c - z) * 0.8), f = (-u * nx - w * ny + (c - z) * nz) / (q + 0.01); if (q < r && f > 0) lit = mx(lit, (q < r * 0.5 ? 4.4 : q < r * 0.74 ? 2.4 : 1.1) * (0.45 + 0.55 * f)); }
     v += lit * 1.25;
     // (paler and calmer toward the bottom and the distance)
     const k = Math.round(mn(1, mx(0, 1 - z / 4.5)) * 3) / 3;
     v = v * (1 - k * 0.3) + 0.5 * k;
-    return far ? mn(6, v * 0.5 + 1.3) : v;
+    return far ? mn(6, v * 0.5 + 1.3) : mn(7, v);
   },
 };

@@ -27,6 +27,18 @@ func run(M, hero, dir: String) -> void:
 	if M.sight != null:
 		M.sight.see_all()
 	var tag := "new" if Anew.ON else "today"
+	# (THE WAY AND THE FILM go as floor 1's do: check_prison.gd)
+	var C = load("res://scripts/check_prison.gd").new()
+	C._m = M
+	C._h = hero
+	C._dir = dir
+	match M._arg("part"):
+		"walk":
+			await C._walk(lay, tag)
+			return
+		"film":
+			await _film(C, M, hero)
+			return
 	var only: Array = Array(M._arg("view").split(",", false))
 	var used: Array = []
 	# (`--at=x,y;x,y`: any other places, by themselves)
@@ -51,6 +63,10 @@ func run(M, hero, dir: String) -> void:
 					far += 1
 					m._place()
 		await M._wait(1.4)
+		# (`--cave=0..1`: the way on to floor 5 so far open)
+		if M._arg("cave") != "":
+			M.look.show_variant("cave", float(M._arg("cave")))
+			await M._wait(1.2)
 		if M._hud != null:
 			M._hud.card = {}
 			M._hud.floor_card = {}
@@ -94,6 +110,37 @@ func run(M, hero, dir: String) -> void:
 		for ty in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_CANVAS]:
 			calls += vp.get_render_info(ty, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		print("CHAPEL %s %s: draw calls %d; textures %.1f MB" % [v, tag, calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
+		# (`--cost=1`: what each part of the place takes of them)
+		if M._arg("cost") == "1" and M.prison_anew != null:
+			var P = M.prison_anew
+			var parts := {"ground": P._under, "flat": P._flat, "cast": P._cast, "air": P._air, "stands": P.stands, "deep far": P._deep[0], "deep near": P._deep[1]}
+			for k in parts:
+				if parts[k] == null or not parts[k] is CanvasItem:
+					continue
+				parts[k].visible = false
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				print("COST %s: %d" % [k, calls - int(vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))])
+				parts[k].visible = true
 		for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 			n.visible = true
 	print("CHAPEL DONE (%s)" % tag)
+
+
+# --- the film: from the first step through two fights to his door ---
+func _film(C, M, hero) -> void:
+	hero.unhurt = false
+	hero.max_life = 900.0
+	hero.life = 900.0
+	hero.world = Vector2(220.5, 183.0)
+	await C._for(6.5)
+	if M.guide != null:
+		M.guide._speak = {}
+	C._mark("in")
+	await C._for(1.4)
+	await C._to(Vector2(216.5, 186.5))
+	await C._to(Vector2(221.5, 196.5))
+	await C._for(0.6)
+	await C._to(Vector2(212.5, 199.5))
+	C._mark("end")
+	print("CHAPEL FILM DONE")

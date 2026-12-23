@@ -41,6 +41,8 @@ def sheet(P, W=2560):
             y += h + 1
         at[i] = (r[0], r[1])
         r[0] += w + 1
+    if y > 4040 and W < 4096:  # (a place may lay some rows more under it: solid_place.gd _sheet_with)
+        return sheet(P, W + 512)
     s = np.zeros((y, W), dtype=np.uint8)
     for i, (a, b) in at.items():
         h, w = P[i].shape

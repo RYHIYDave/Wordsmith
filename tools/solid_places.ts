@@ -6,10 +6,12 @@ import type { Layout } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
-import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
+import { MIST as CHAPEL_MIST, bits, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => Laid;
+  /** (small things the game stands on the floor itself, each its own picture in colours: <out>/bits.png and bits.json) */
+  bits?: { at: [number, number]; lay: () => void; things: () => { name: string; things: ReturnType<typeof chandelierThings> }[] }; deep: Deep; mist: number;
   /** (how high each fourth dot of its ground is, kept too: for a light that turns, solid_place.gd) */
   heights?: boolean;
   /** (a thing that turns, a film of its own: how many pictures, where it hangs while they are made, the dark it is laid in, the things it is at
@@ -48,9 +50,10 @@ export const PLACES: Record<string, Place> = {
   chapel: {
     out: 'godot/assets/chapel_anew', layings: ['floor4v4', 'floor4v4_n1', 'floor4v4_n2', 'floor4v4_n3'], deep: CHAPEL_DEEP, mist: CHAPEL_MIST, heights: true,
     film: { name: 'chandelier', n: 32, at: [20.5, 20.5, 2.5], lay: () => layFilm(20.5, 20.5, 2.5), things: (n) => chandelierThings(20.5, 20.5, 2.5, n, 32), shade: chandelierShade, wide: 6 },
-    lay: (name) => {
+    bits: { at: [20.5, 20.5], lay: () => layFilm(20.5, 20.5, 2.5), things: () => bits(20.5, 20.5) },
+    lay: (name, step = 0) => {
       const t = read('tools/floor4_things.json')[name];
-      return layChapel({ name, layout: read(`godot/assets/${name}/layout.json`), things: t.things, tiles: t.tiles, wayIn: t.wayIn, breaks: t.breaks });
+      return layChapel({ name, layout: read(`godot/assets/${name}/layout.json`), things: t.things, tiles: t.tiles, wayIn: t.wayIn, breaks: t.breaks }, step);
     },
   },
 };

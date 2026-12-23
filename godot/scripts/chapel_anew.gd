@@ -31,7 +31,7 @@ int turned(int n, vec2 p, float z) {
 	vec2 t = p / size;
 	if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return n;
 	int w = int(texture(whose, t).r * 255.0 + 0.5);
-	if (w == 0) return n;
+	if (w == 0 || hangs[w - 1].w > 0.5) return n;
 	vec2 q = (p - hangs[w - 1].xy) * ((7.0 - 4.94) / (7.0 - min(z, 4.6)));
 	q = vec2(q.x * turn.x + q.y * turn.y, -q.x * turn.y + q.y * turn.x) / 6.0 + 0.5;
 	if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 || texture(shade, q).r < 0.5) return n;
@@ -49,8 +49,26 @@ var _film_tex: Texture2D
 var _shade: Image
 var _turn := 0.0
 var _candles: Array = []       # [node, middle, its flames, how it leans]
-var _candle_tex: Texture2D
 var _candle_n := -1
+
+
+## (what the traps ask of the look: traps.gd draws them by these names out of `bits`)
+var _bits_tex: Texture2D
+var _bit := {}
+func look_data() -> Dictionary:
+	var d := super()
+	var i := Image.new()
+	i.load_png_from_buffer(FileAccess.get_file_as_bytes(HERE + "bits.png"))
+	_bits_tex = ImageTexture.create_from_image(i)
+	var B: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERE + "bits.json"))
+	for k in B:
+		_bit[k] = {"rect": Rect2(B[k][0], B[k][1], B[k][2], B[k][3]), "anchor": Vector2(B[k][4], B[k][5])}
+	var spots: Array = []
+	for a in [-1.0, 0.0, 1.0]:
+		for b in [-1.0, 0.0, 1.0]:
+			spots.append([a / 3.0, b / 3.0])
+	d["traps"] = {"holes": ["hole0", "hole1"], "spikes": range(1, 8).map(func(n): return "spike%d" % n), "plate": ["plate0", "plate1"], "slot": {"x": "slot_x", "y": "slot_y"}, "spots": spots, "steps": 7}
+	return d
 
 
 static func here(where: String, name: String) -> bool:
@@ -71,6 +89,16 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	night_cast = Vector3(0.2, 0.165, 0.29)
 	day_cast = night_cast
 	super(place, back, floor_layer)
+	main.look._sheet = _bits_tex
+	main.look._pics = _bit
+	if main.map.waypoint != null:
+		var s := Sprite2D.new()
+		s.texture = _bits_tex
+		s.centered = false
+		s.region_enabled = true
+		s.region_rect = _bit["way"]["rect"]
+		s.offset = -_bit["way"]["anchor"]
+		_lay_waypoint(Vector2(main.map.waypoint["x"], main.map.waypoint["y"]), s)
 	_hang_up(place)
 	_light_candles()
 
@@ -115,7 +143,8 @@ func _hang_up(place: Node2D) -> void:
 						_whose.set_pixel(x, y, Color8(i + 1, 0, 0))
 	var at := PackedVector4Array()
 	for q in _hangs:
-		at.append(Vector4(q[0], q[1], q[2], 0))
+		# (the last: whether a chandelier hangs there, or only a miner's lantern: then no shadow turns)
+		at.append(Vector4(q[0], q[1], q[2], 0 if int(q[3]) >= 0 else 1))
 	at.resize(32)
 	var st := ImageTexture.create_from_image(_shade)
 	var wt := ImageTexture.create_from_image(_whose)
@@ -126,6 +155,8 @@ func _hang_up(place: Node2D) -> void:
 		m.set_shader_parameter("hangs", at)
 	var mat := _mat(NUMBERS.replace("rgb, 1.0);\n}", "rgb, thin);\n}").replace("void fragment()", "varying float thin;\nvoid vertex() { thin = COLOR.a; }\nvoid fragment()"))
 	for q in _hangs:
+		if int(q[3]) < 0:
+			continue
 		var s := Sprite2D.new()
 		s.texture = _film_tex
 		s.centered = false
@@ -166,7 +197,7 @@ func _fall_at(w: Vector2) -> Vector2:
 	var q = _hung_over(w)
 	if q == null:
 		return Vector2(0.5, 0.2)
-	var d := (w - Vector2(q[0], q[1])) / LIGHT
+	var d := (w - Vector2(q[0], q[1])) / float(q[4])
 	return d.normalized() * clampf(d.length() * 1.15, 0.35, 1.5) if d.length() > 0.01 else Vector2(0.35, 0)
 
 
@@ -179,7 +210,7 @@ func _breadth_at(_w: Vector2, f: Vector2) -> Vector2:
 ## Whether the turning shadow lies on a place, so high up.
 func shaded(w: Vector2, z: float) -> bool:
 	var q = _hung_over(w)
-	if q == null:
+	if q == null or int(q[3]) < 0:
 		return false
 	var p := ((w - Vector2(q[0], q[1])) * ((LIGHT - PLANE) / (LIGHT - z))).rotated(-_turn) / WIDE + Vector2(0.5, 0.5)
 	if p.x < 0.0 or p.y < 0.0 or p.x >= 1.0 or p.y >= 1.0:
@@ -222,6 +253,12 @@ func _process(dt: float) -> void:
 					break
 		l["open"] = move_toward(l["open"], 0.22 if over else 1.0, dt * 2.5)
 		s.modulate.a = l["open"]
+	if _runes.is_empty() and loot != null and not loot.pics.is_empty():
+		_lay_runes()
+	for q in _runes:
+		if q != null:
+			q[1].visible = float(main.map.doors[q[0]]["open"]) < 0.05
+			q[1].modulate = Color(1, 1, 1).lerp(Color(1.5, 1.5, 1.5), 0.5 + 0.5 * sin(_t * 2.4))
 	_step_candles(mid, dt)
 
 
@@ -232,9 +269,14 @@ func _make_flames() -> void:
 	pass
 
 
-## The flames: eight pictures of a small tongue, each leaning left, upright, leaning right; those of a cluster drawn by one node.
-func _light_candles() -> void:
-	var i := Image.create(80, 48, false, Image.FORMAT_RGBA8)
+## The flames: eight pictures of a small tongue, each leaning left, upright, leaning right, put under what stands on the same sheet, in the
+## same numbers: so they are drawn in one go with the walls and pillars among which they are sorted.
+var _candle_y := 0
+func _sheet_with(i: Image) -> Image:
+	_candle_y = i.get_height()
+	var out := Image.create(i.get_width(), i.get_height() + 48, false, Image.FORMAT_R8)
+	out.blit_rect(i, Rect2i(0, 0, i.get_width(), i.get_height()), Vector2i.ZERO)
+	var row := int(head["more"].get("flame", 217))
 	for lean in 3:
 		for n in 8:
 			var h := 9 + int(_rand(n, 1) * 5.0)
@@ -244,8 +286,12 @@ func _light_candles() -> void:
 				var x := 5 + int(round((lean - 1) * u * u * 4.0 + (_rand(n, 2) - 0.5) * u * 2.2))
 				for a in range(-wide, wide):
 					var deep := absf(a + 0.5) / (wide + 0.01)
-					i.set_pixel(clampi(n * 10 + x + a, n * 10, n * 10 + 9), lean * 16 + 15 - y, FIRE[3] if deep < 0.55 and u > 0.12 and u < 0.62 else FIRE[2] if u > 0.08 and u < 0.86 else FIRE[1])
-	_candle_tex = ImageTexture.create_from_image(i)
+					var tone := 8 if deep < 0.55 and u > 0.12 and u < 0.62 else 6 if u > 0.08 and u < 0.86 else 3
+					out.set_pixel(clampi(n * 10 + x + a, n * 10, n * 10 + 9), _candle_y + lean * 16 + 15 - y, Color8(row + tone, 0, 0))
+	return out
+
+
+func _light_candles() -> void:
 	var by := {}
 	for f in head["more"]["flames"]:
 		var at := (Iso.to_screen(f[0], f[1]) - Vector2(0, float(f[2]) * ZPX)).round()
@@ -257,6 +303,7 @@ func _light_candles() -> void:
 		var g: Dictionary = by[k]
 		var n := Node2D.new()
 		n.set_meta("anew", true)
+		n.material = _ground_mat if g["d"] < 0.0 else _stand_mat
 		if g["d"] < 0.0:
 			_flat.add_child(n)
 		else:
@@ -270,7 +317,32 @@ func _light_candles() -> void:
 func _draw_candles(c: Array) -> void:
 	for f in c[2]:
 		var k: float = f[1]
-		c[0].draw_texture_rect_region(_candle_tex, Rect2(f[0] - c[0].position - Vector2(5, 15) * k, Vector2(10, 16) * k).abs(), Rect2(((_candle_n + f[2]) % 8) * 10, c[3] * 16, 10, 16))
+		c[0].draw_texture_rect_region(_sheet, Rect2(f[0] - c[0].position - Vector2(5, 15) * k, Vector2(10, 16) * k).abs(), Rect2(((_candle_n + f[2]) % 8) * 10, _candle_y + c[3] * 16, 10, 16), Color.WHITE, false, false)
+
+
+## THE SEALED DOOR'S RUNE: the word it wants, burning in the round of its slab till it opens.
+var _runes: Array = []
+func _lay_runes() -> void:
+	_runes = [null]
+	for i in main.map.doors.size():
+		var d: Dictionary = main.map.doors[i]
+		var p: Dictionary = loot.pics.get("word:" + str(d.get("word", "")), {}) if d["kind"] == "worddoor" else {}
+		if p.is_empty():
+			continue
+		var s := Sprite2D.new()
+		s.texture = loot.sheet if "sheet" in loot else null
+		s.region_enabled = true
+		s.region_rect = p["rect"]
+		var along: bool = d["alongX"]
+		var w := Vector2(float(d["middle"]["x"]), float(d["middle"]["y"])) + (Vector2(0, 0.08) if along else Vector2(0.08, 0))
+		var foot := (w.x + w.y + 0.12) * Iso.HH
+		var at := Iso.to_screen(w.x, w.y) - Vector2(0, 1.0 * ZPX)
+		var k: float = 20.0 / maxf(p["rect"].size.x, p["rect"].size.y)
+		s.transform = Transform2D(Vector2(k, k * 0.5 if along else -k * 0.5), Vector2(0, k * 1.15), Vector2(at.x, foot))
+		s.offset = Vector2(0, (at.y - foot) / (k * 1.15))
+		s.set_meta("anew", true)
+		stands.add_child(s)
+		_runes.append([i, s])
 
 
 func _step_candles(mid: Vector2, _dt: float) -> void:

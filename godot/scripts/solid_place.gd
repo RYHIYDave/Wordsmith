@@ -231,7 +231,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	place.add_child(_air)
 	for b in head["blocks"]:
 		_blocks[Vector2i(int(b[0] / BLOCK), int(b[1] / BLOCK))] = {"at": [b[2], b[3]], "node": null, "asked": false}
-	_sheet = ImageTexture.create_from_image(_numbers(_path, _base, head["sheet"]["at"]))
+	_sheet = ImageTexture.create_from_image(_sheet_with(_numbers(_path, _base, head["sheet"]["at"])))
 	_floor = _numbers(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
@@ -257,6 +257,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	head.erase("blocks")
 	head.erase("movers")
 	_stream(true)
+
+
+## (a place may put more on the sheet under what is on it, so that it is drawn with the rest in one go)
+func _sheet_with(i: Image) -> Image:
+	return i
 
 
 ## (what its ground and what stands are drawn with; a place may have its own)
@@ -378,6 +383,53 @@ func prop_broken(i: int) -> void:
 	_burst(Iso.to_screen(m["at"].x, m["at"].y) - Vector2(0, 14), 14, 90.0)
 
 
+## A state of the place `k` of the way there (the cave out of a boss's hall as it opens): a mover of that name, step by step, dust at each.
+func show_variant(name: String, k: float) -> void:
+	var m = _movers.get(name + "0")
+	if m == null:
+		return
+	var n := clampi(roundi(k * (m["steps"].size() - 1)), 0, m["steps"].size() - 1)
+	if n == m["shown"]:
+		return
+	if n > maxi(0, int(m["shown"])) and hero != null:
+		hero.kick(5.0)
+		for i in 3:
+			_burst(Iso.to_screen(m["at"].x, m["at"].y) + Vector2((i - 1) * 40.0, (i - 1) * 20.0 - 40.0), 16, 130.0)
+	_show(name + "0", n)
+
+
+## THE WAYPOINT (`bits` has its dais): motes that rise from it, and the column of light as he goes and comes (0.25: its second half).
+var _way: Node2D
+var _warp := -1.0
+func play_warp(from: float) -> void:
+	_warp = from
+
+
+func _lay_waypoint(at: Vector2, dais: Sprite2D) -> void:
+	dais.position = Iso.to_screen(at.x, at.y)
+	_flat.add_child(dais)
+	_way = Node2D.new()
+	_way.position = Vector2(0, (at.x + at.y + 0.3) * Iso.HH)
+	_way.set_meta("anew", true)
+	_way.draw.connect(_draw_way.bind(dais.position - _way.position))
+	stands.add_child(_way)
+
+
+func _draw_way(at: Vector2) -> void:
+	if _warp >= 0.0:
+		var f := int(_warp * 20.0)
+		var wide: float = [4.0, 20.0, 40.0, 72.0, 66.0, 40.0, 18.0, 8.0, 4.0][mini(f, 8)]
+		for q in [[1.0, Color("#0e6a80")], [0.8, Color("#22c4d8")], [0.5, Color("#a8fff4")], [0.28, Color.WHITE]]:
+			var w: float = roundf(wide * float(q[0]) / 2.0)
+			_way.draw_rect(Rect2(at + Vector2(-w, -210.0 + w * 0.5), Vector2(w * 2.0, 210.0 - w * 0.5)), q[1])
+		return
+	for i in 14:
+		var u := fposmod(_t * (0.22 + 0.16 * _rand(i, 1)) + _rand(i, 2), 1.0)
+		var a := _rand(i, 3) * TAU + _t * 0.3
+		var p := at + Vector2(cos(a) * 26.0, sin(a) * 13.0 - 62.0 * u)
+		_way.draw_rect(Rect2(p.round(), Vector2(2, 4 if i % 3 == 0 else 2)), Color(0.5, 1.0, 0.98, (1.0 - u) * 0.95))
+
+
 ## THE STAIRS OPEN at place `k`: the floor's flags break loose one after another and fall into the dark, down onto the steps under them.
 ## (Pieces that move, not a film: the picture is the stairwell alone; the flags are the floor's own, cut out of it here.)
 const FLAGS := 8
@@ -497,6 +549,12 @@ func _process(dt: float) -> void:
 		if on:
 			f[1].texture = _flame_tex[(n + int(f[2])) % _flame_tex.size()]
 	_step_stair(dt)
+	if _way != null:
+		if _warp >= 0.0:
+			_warp += dt
+			if _warp > 0.45:
+				_warp = -1.0
+		_way.queue_redraw()
 	_air.queue_redraw()
 
 

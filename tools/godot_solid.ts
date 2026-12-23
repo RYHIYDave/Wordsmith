@@ -6,6 +6,7 @@
 //                          one with a `film`: <out>/<its name>.solid, its pictures on one sheet and its shadow)
 //   npx tsx tools/godot_solid.ts <place> [laying ...] [deep] [film]          all of it, on four hands: some five minutes a laying
 //   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds
+//   npx tsx tools/godot_solid.ts <place> bits                       the small things the game itself stands on the floor (seconds)
 //   (WS_NEAR="x,y;x,y": only the ground round these places is baked, for a look at them in the game itself; never for a release)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -95,7 +96,7 @@ if (args[1] === 'hand') {
     out.pieces = told(cut.out());
     out.movers = [];
     laid.movers.forEach((m, n) => {
-      if (n % HANDS !== k) return;
+      if (n % HANDS !== k || m.again) return;
       const steps = m.steps.map((things) => {
         const c = new Cut();
         if (m.well) {
@@ -117,6 +118,16 @@ if (args[1] === 'hand') {
       out.more = laid.more;
     }
   }
+  // (what lays the place itself anew at each of its steps: last, as the place is then no longer whole)
+  if (k === 1 && !['film', 'deep'].includes(name)) for (const m of place.lay(name).movers) if (m.again) {
+    const [x0, y0, x1, y1] = onScreen(m.again), w = x1 - x0 + 1, at = (): Uint8Array => { const a = new Uint8Array(w * (y1 - y0 + 1)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) a[(y - y0) * w + x - x0] = A.look(x, y, true).c; return a; };
+    const whole = at(), steps = m.steps.map((_, n) => {
+      const c = new Cut();
+      if (n) { place.lay(name, n); at().forEach((v, i) => { if (v && v !== whole[i]) c.put(1, 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); }
+      return { stand: false, pics: told(c.out()) };
+    });
+    out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
+  }
   fs.writeFileSync(`${TMP}/${name}_${k}.json`, JSON.stringify(out));
   process.exit(0);
 }
@@ -133,6 +144,25 @@ if (args[1] === 'look') {
 const hands = (...a: string[]): Promise<void> => Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => {
   spawn(process.execPath, ['--max-old-space-size=3000', '--import', 'tsx', 'tools/godot_solid.ts', args[0], ...a, String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${a} ${k}`)) : ok()));
 }))).then(() => {});
+if (args[1] === 'bits') {
+  // (few and small: by one hand, in colours, on one sheet 512 wide)
+  const q = place.bits!, [X, Y] = q.at, ox = (X - Y) * 32, oy = (X + Y) * 16;
+  q.lay();
+  const P = q.things().map((b) => {
+    const c = new Cut();
+    A.withThings(b.things, () => { for (const t of b.things) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(1, 0, x, y, o.c); } } });
+    return { name: b.name, p: c.out()[0] };
+  }).sort((a, b) => b.p.h - a.p.h);
+  const told2: Record<string, number[]> = {}, SW = 512, put: [Piece, number, number][] = [];
+  let x = 0, y = 0, row = 0;
+  for (const { name, p } of P) { if (x + p.w > SW) (x = 0), (y += row + 1), (row = 0); told2[name] = [x, y, p.w, p.h, ox - p.x, oy - p.y]; put.push([p, x, y]); x += p.w + 1; row = Math.max(row, p.h); }
+  const h = y + row, d = new Uint8Array(SW * h * 4);
+  for (const [p, a, b] of put) for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const c = p.c[j * p.w + i]; if (c) d.set([...A.NIGHT[c], 255], ((b + j) * SW + a + i) * 4); }
+  fs.writeFileSync(`${place.out}/bits.png`, encodePng(SW, h, d));
+  fs.writeFileSync(`${place.out}/bits.json`, JSON.stringify(told2));
+  console.log('bits', P.length, SW, h);
+  process.exit(0);
+}
 const at = args.find((q) => q.startsWith('--at='));
 if (at) {
   const [x, y] = at.slice(5).split(',');

@@ -439,15 +439,20 @@ func _lay_walls() -> void:
 
 ## THE BREACH: three tiles of the host room's north wall, its face on y = 0 from x 4 to 7; dark, and lit at the pulse's height over
 ## it (shown as much as the pulse is up); its lantern's four frames.
+var bare := false
 func _lay_breach() -> void:
 	var B: Dictionary = data["breach"]["x"]
 	breach_at = w(BREACH_TILES.position.x + 1.5, BREACH_TILES.position.y + 1)
 	for f in 4:
+		if bare:
+			breach_dark.append([])
+			breach_lit.append([])
+			continue
 		breach_dark.append(stand_strips(B["dark"][f], breach_at, true, 0.3))
 		breach_lit.append(stand_strips(B["lit"][f], breach_at, true, 0.29))
 	var a := scr(breach_at.x, breach_at.y)
 	breach_mouth = a + Vector2(float(B["mouth"][0]), float(B["mouth"][1]))
-	for l in B["lights"][0]:
+	for l in B["lights"][0] if not bare else []:
 		lit.append([a + Vector2(float(l[0]), float(l[1])) * 2.0, float(l[2]) * 2.0, float(l[3]), Color(l[4]), 0.1])
 	puff_node = stand(B["puff"][0], a, breach_at.x + breach_at.y + 0.6)
 	puff_node.visible = false
@@ -501,12 +506,19 @@ func _lay_set(at: Vector2, along_x: bool, split: bool, far: Vector2) -> void:
 
 func _lay_pieces() -> void:
 	# THE GALLERY: the shaft and its windlass in the corner, the cart on the rails' end, the miners' strongbox by the west wall
-	_piece("shaft", SHAFT_AT, false)
+	if not bare:
+		_piece("shaft", SHAFT_AT, false)
 	var sa := w(SHAFT_AT.x, SHAFT_AT.y)
 	stone_node = stand(data["pieces"]["shaft stone"]["frames"][0], scr(sa.x, sa.y), sa.x + sa.y + 2.05)
 	stone_node.visible = false
-	_piece("cart x", Vector2(-7.5, -11.5), true)
+	if not bare:
+		_piece("cart x", Vector2(-7.5, -11.5), true)
 	box_node = _piece("strongbox y", Vector2(-19.45, -11.5), true)
+	if bare:
+		# (what stays of its own pictures, lifted into the lanterns' light)
+		for n in [box_node, heap_node, cracks_node, stone_node]:
+			n.modulate = Color(1.45, 1.36, 1.28)
+		return
 	# THE PASS-BY'S TOOLS: (its rack and its lantern are its wall's) sacks, the water barrel, a dropped helmet, a pick; the fallen set
 	_piece("sacks", Vector2(6.7, -14.4), true)
 	_piece("water barrel", Vector2(7.45, -12.7), true)
@@ -1260,13 +1272,18 @@ func lay_floor(main, b: Dictionary) -> void:
 	M._place.add_child(floor_node)
 	if M.look != null:
 		M._place.move_child(floor_node, M.look.floor_layer.get_index() + 1)
-	_lay_floors()
-	_lay_rails()
-	_lay_walls()
+	# (THE CHAPEL OF BONES ANEW, chapel_anew.gd: the drift, its walls, timber and rails are the place's own there; here only what moves)
+	bare = M.get("prison_anew") != null
+	if not bare:
+		_lay_floors()
+		_lay_rails()
+		_lay_walls()
 	_lay_breach()
-	_lay_cut()
+	if not bare:
+		_lay_cut()
 	_lay_heap()
-	_lay_sets()
+	if not bare:
+		_lay_sets()
 	_lay_pieces()
 	_lay_dark()
 	_hide_look()
