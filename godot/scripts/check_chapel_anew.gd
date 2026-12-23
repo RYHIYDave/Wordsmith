@@ -137,10 +137,38 @@ func _film(C, M, hero) -> void:
 	if M.guide != null:
 		M.guide._speak = {}
 	C._mark("in")
-	await C._for(1.4)
-	await C._to(Vector2(216.5, 186.5))
-	await C._to(Vector2(221.5, 196.5))
-	await C._for(0.6)
-	await C._to(Vector2(212.5, 199.5))
+	await C._for(1.6)
+	await C._to(Vector2(214.8, 184.6))
+	await C._for(0.5)
+	await C._to(Vector2(222.5, 193.5))
+	await C._to(Vector2(213.5, 197.5))
+	C._mark("first")
+	hero.world = Vector2(203.5, 189.5)
+	C._pack(Vector2(195.5, 189.5), [["skeleton", 0, 0], ["skeleton", 1.2, 1.6], ["skeleton", -1, -1.8], ["archer", -4.5, 0.5], ["dagger", -2.5, 3.5]])
+	await C._to(Vector2(193.5, 190.5), true, 13.0)
+	C._mark("pit")
+	hero.world = Vector2(90.5, 103.5)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(95, 98)) < 13.0:
+			m.world = Vector2(190.5, 200.5)
+	await C._to(Vector2(101.5, 103.5))
+	await C._to(Vector2(101.5, 93.5))
+	C._mark("second")
+	hero.world = Vector2(75.5, 104.5)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(68, 105)) < 17.0:
+			m.world = Vector2(190.5, 200.5)
+	C._pack(Vector2(68.5, 106.5), [["skeleton", 0, 0], ["skeleton", 1.8, 1.2], ["skeleton", -1.8, 1.4], ["skeleton", 0.4, 3], ["shade", 3.4, -0.4], ["archer", -5.5, 1], ["cultist", -3, -5], ["brute", -2.5, 4.5]])
+	await C._to(Vector2(67.5, 107.0), true, 19.0)
+	await C._for(0.5)
+	C._mark("door")
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(64, 56)) < 15.0:
+			m.world = Vector2(190.5, 200.5)
+	hero.world = Vector2(74.5, 53.5)
+	await C._to(Vector2(63.5, 56.5))
+	await C._for(1.0)
+	await C._to(Vector2(59.6, 56.5), false)
+	await C._for(2.0)
 	C._mark("end")
 	print("CHAPEL FILM DONE")

@@ -50,7 +50,7 @@ export const CHAPEL_DEEP: Deep = {
       if (noise(x * 0.5, y * 0.5, 3) > 0.6) v += 0.3;
     } else if (!far && !up && wrap(z, 0.85) < 0.06) v -= 0.6;
     let lit = 0;
-    for (const [a, b, c, r] of LIGHTS) { const u = about(x, a), w = about(y, b), q = hy(u, w, (c - z) * 0.8), f = (-u * nx - w * ny + (c - z) * nz) / (q + 0.01); if (q < r && f > 0) lit = mx(lit, (q < r * 0.5 ? 4.4 : q < r * 0.74 ? 2.4 : 1.1) * (0.45 + 0.55 * f)); }
+    for (const [a, b, c, r] of LIGHTS) { const u = about(x, a), w = about(y, b), q = hy(u, w, (c - z) * 0.8), f = (-u * nx - w * ny + (c - z) * nz) / (q + 0.01); if (q < r && f > 0) lit = mx(lit, (q < r * 0.42 ? 5 : q < r * 0.8 ? 3.9 : 1.6) * (0.45 + 0.55 * f)); }
     v += lit * 1.25;
     // (paler and calmer toward the bottom and the distance)
     const k = Math.round(mn(1, mx(0, 1 - z / 4.5)) * 3) / 3;

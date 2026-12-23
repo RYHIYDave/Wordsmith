@@ -18,7 +18,7 @@ export const layDeep = (d: Deep, f: boolean, mist: number): void => { D = d; far
 const near = (x: number, y: number, z: number): number => mn(z, D.near(wrap(x), wrap(y), z, far));
 function march(x: number, y: number, z: number, dx: number, dy: number, dz: number, tm: number): number {
   let t = 0;
-  for (let n = 0; n < 260 && t < tm; n++) { const d = near(x + dx * t, y + dy * t, z + dz * t); if (d < 0.006) return t; t += mx(0.006, mn(1.2, d * 0.62)); }
+  for (let n = 0; n < 520 && t < tm; n++) { const d = near(x + dx * t, y + dy * t, z + dz * t); if (d < 0.006) return t; t += mx(0.006, mn(1.2, d * 0.62)); }
   return -1;
 }
 const shaft = (x: number, y: number, z: number): boolean => {
