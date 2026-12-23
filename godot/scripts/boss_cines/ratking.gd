@@ -1,7 +1,7 @@
 ## THE RAT KING'S ENTRANCE (floor 12, the King's Cistern), for boss_cine.gd: THE SMALL ONE WITH THE CROWN (its art: src/art/ratking_scene.ts
 ## with ratking_herald, _grate, _knot, _giant and _parts.ts, baked by tools/bake_ratking_entrance.ts). Behind RATKING_INTRO, off: `--ratkingintro=1`.
 ## NOBODY IS THERE as you come (`wait`): a grating stands low in the far wall, in the line of one of his sluices, black behind it.
-## No gate: it begins as the hero comes within `meet` tiles, and he walks on to a mark (`walk`) while the camera is at the grating.
+## No gate: it begins as the hero comes into his ground, and he walks on to a mark (`walk`) while the camera is at the grating.
 ##   ONE SMALL FAT RAT with a crown of glass squeezes out between the bars, marches, unrolls his paper: "Hear ye! Hear ye!"; one grand step
 ##   more, and his tail, tied to something, snaps taut: flat on his face on "...Squeak!". Silence. Up, the crown over one eye; he looks at the
 ##   tail, at you, takes it over his shoulder and hauls. Eyes open behind the bars. The iron bulges, BURSTS, and the rest of him comes out over
@@ -29,12 +29,11 @@ const WAY := Vector2(0.788, -0.6157)
 const ENTRANCE := {
 	"switch": "RATKING_INTRO",
 	"wait": {"at": "gone", "clip": "idle"},
-	"meet": 12.0,
 	"walk": {"to": "mark", "until": 5.6},
 	"cam": "cam",
 	"long": OVER,
 	"breath": 1.4,
-	"no_ring": true,
+	"no_ring": true, "no_shadow": true,
 	"zoom": 1.0, "ease": 9.0,
 	"open": [[T.BURST - 0.05, T.REAR + 0.15], [T.DROP - 0.05, OVER]],
 	"flips": 2,
@@ -82,17 +81,17 @@ static func low(c, b) -> void:
 		sfx.last_player.pitch_scale = float(b["pitch"])
 
 
-## His line, in his own voice, over his crown; what is written of it goes with what is heard.
+## His line, in his own voice, beside his head; what is written of it goes with what is heard.
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b["secs"]))
 	c.m._said = "Hear ye! Hear ye!"
-	_over_him(c, -23.0, -45.0)
+	_by_him(c, 42.0, -40.0)
 
 static func squeak(c, _b) -> void:
 	c.m._said = "...Squeak!"
-	_over_him(c, -10.0, -45.0)
+	_by_him(c, 26.0, -40.0)
 
-static func _over_him(c, x: float, y: float) -> void:
+static func _by_him(c, x: float, y: float) -> void:
 	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": x, "y": y, "tail": false}}
 
 
@@ -100,12 +99,12 @@ static func scene_of(m):
 	return m.get_meta("ratking_scene") if m.has_meta("ratking_scene") and is_instance_valid(m.get_meta("ratking_scene")) else null
 
 
-## Where the hero stands for it: before the place the King rears on, five tiles off. From the tunnel by the grating he goes by its mouth.
+## Where the hero stands for it: before the place the King rears on, six tiles off. From the tunnel by the grating he goes by its mouth.
 static func mark(c) -> Vector2:
 	var h: Vector2 = c.hero.world
 	if h.x < 105.6:
 		return Vector2(106.2, 85.4)
-	return c.m.world + WAY * 5.0
+	return c.m.world + WAY * 6.0
 
 
 ## NOBODY THERE YET: he is behind the iron, his place before it empty.
@@ -147,16 +146,16 @@ static func pt(x: float, y: float, z := 0.0) -> Vector2:
 static func cam(_c, V: Vector2) -> Dictionary:
 	var t: float = _c.t
 	var k := minf(V.x / 1266.0, V.y / 585.0)
-	var at: Vector2 = pt(26, 6, 30).lerp(pt(110, 8, 37), _e(0.3, 1.5, t))
+	var at: Vector2 = pt(26, 6, 30).lerp(pt(132, 18, 40), _e(0.3, 1.5, t))
 	var z := lerpf(2.7, 3.1, _e(0.2, 1.3, t))
 	var b := _e(T.TAKE - 0.15, T.HAUL + 0.15, t)
 	at = at.lerp(pt(66, 24, 34), b)
 	z = lerpf(z, 3.0, b)
 	b = _e(T.BURST - 0.03, T.BURST + 0.24, t)
-	at = at.lerp(pt(120, 20, 78), b)
+	at = at.lerp(pt(120, 20, 72), b)
 	z = lerpf(z, 1.8, b)
 	b = _e(T.REAR, T.REARED - 0.1, t)
-	at = at.lerp(pt(196, 72, 88), b)
+	at = at.lerp(pt(196, 72, 86), b)
 	b = _e(T.DROP + 0.05, T.GONE, t)
 	at = at.lerp(pt(210, 70, 52), b)
 	z = lerpf(z, 1.55, b)
@@ -186,6 +185,9 @@ class Scene extends Node:
 	var _slam := false
 	const RUN_FOR := 0.85
 
+	static func pt(x: float, y: float, z := 0.0) -> Vector2:
+		return Iso.to_screen(GATE.x + x / 39.19, GATE.y - y / 39.19) - Vector2(0, z)
+
 	func _ready() -> void:
 		# (after he has set his own picture for the frame)
 		process_priority = 50
@@ -205,7 +207,7 @@ class Scene extends Node:
 		_shade.visible = false
 		look.flat_layer.add_child(_shade)
 
-	func _set(s: Sprite2D, i: int) -> void:
+	func _show_on(s: Sprite2D, i: int) -> void:
 		if s.has_meta("i") and int(s.get_meta("i")) == i:
 			return
 		s.set_meta("i", i)
@@ -224,7 +226,7 @@ class Scene extends Node:
 		s.centered = false
 		s.set_meta("before", before)
 		s.position = where + Vector2(0, before)
-		_set(s, i)
+		_show_on(s, i)
 		look.stands.add_child(s)
 		return s
 
@@ -262,7 +264,7 @@ class Scene extends Node:
 		for i in _over.size():
 			_over[i].visible = i < now.size()
 			if i < now.size():
-				_set(_over[i], int(now[i]))
+				_show_on(_over[i], int(now[i]))
 		_paper_step(t)
 		_shadow(t)
 		_flies(dt)
@@ -278,20 +280,17 @@ class Scene extends Node:
 				if _bars != null:
 					_bars.queue_free()
 					_bars = null
-				_set(_arch, i)
+				_show_on(_arch, i)
 		elif not _burst:
 			_burst = true
 			if _bars != null:
 				_bars.queue_free()
 				_bars = null
-			_set(_arch, int(data["pics"]["hole"][0]))
+			_show_on(_arch, int(data["pics"]["hole"][0]))
 			var V := [[260, -330], [420, -210], [150, -420], [330, -80], [500, -300], [90, -300], [380, -390], [210, -180], [470, -120], [300, -260], [-120, -300], [-60, -190], [560, -200], [240, -470]]
 			for i in V.size():
 				var s := _put(int(data["pics"]["flies"][i % 8]), gate_at + Vector2(20 + 9 * (i % 5), -20 - 9 * (i % 6)), 120.0)
 				_fly.append({"s": s, "p": s.position - Vector2(0, 120), "v": Vector2(V[i][0], V[i][1]), "floor": gate_at.y + 30.0 + 16.0 * (i % 7), "spin": (5.0 + i % 5) * (1.0 if i % 2 else -1.0)})
-			if m.mgr.fx != null:
-				for p in [Vector2(0.7, -1.4), Vector2(0.9, 1.4), Vector2(1.6, 0.2), Vector2(2.6, -0.8)]:
-					m.mgr.fx.smoke(GATE.x + p.x, GATE.y + p.y, 0.9, 7)
 		if not _slam and t >= T.SLAM:
 			_slam = true
 			_scatter()
@@ -327,16 +326,21 @@ class Scene extends Node:
 		var k := clampf(u / 1.25, 0.0, 1.0)
 		var a := pt(136, 18, 24)
 		var b := pt(158, 26, 0)
-		_set(_paper, int(P[int(k * 11.0) % 4 if k < 1.0 else 1]))
+		_paper.set_meta("i", -1)
+		_show_on(_paper, int(P[int(k * 11.0) % 4 if k < 1.0 else 0]))
 		_paper.position = a.lerp(b, k) + Vector2(16.0 * sin(k * 9.0) * (1.0 - k), -58.0 * 4.0 * k * (1.0 - k) * (1.0 - 0.45 * k))
 		_paper.rotation = (1.0 - k) * 1.1 * sin(k * 9.0) - 0.5 * k
+		# (down, it lies flat along the floor)
+		if k >= 1.0:
+			_paper.rotation = 1.05
+			_paper.scale = Vector2(_paper.scale.y, _paper.scale.y) * Vector2(0.62, 1.0)
 
 	func _shadow(t: float) -> void:
 		_shade.visible = t > 0.2
 		var small := pt(lerpf(20.0, 106.0, _k(0.4, T.STOP, t)) + 12.0 * _k(T.TAKE, T.HAUL, t), 6.0 + 28.0 * _k(T.TAKE, T.HAUL, t))
 		var b := _k(T.BURST, T.REAR, t)
 		_shade.position = small.lerp(at, b)
-		_shade.scale = Vector2.ONE * lerpf(1.1, 4.4, b) * lerpf(1.0, 0.5, _k(T.SLAM, T.GONE, t))
+		_shade.scale = Vector2.ONE * lerpf(0.62, 4.0, b) * lerpf(1.0, 0.5, _k(T.SLAM, T.GONE, t))
 
 	func _k(a: float, b: float, t: float) -> float:
 		return smoothstep(a, b, t)
@@ -357,9 +361,10 @@ class Scene extends Node:
 			var s := _put(int(data["pics"]["run%d" % d][i % 6]), Iso.to_screen(from.x, from.y), 0.0)
 			_run.append({"s": s, "w": from, "way": W[d], "d": d, "wait": 0.012 * (i % 9), "pace": 6.5 + 0.5 * (i % 6), "t": 0.0})
 		if m.mgr.fx != null:
-			for i in 10:
-				var a := TAU * i / 10.0
-				m.mgr.fx.smoke(world.x + cos(a) * 1.6, world.y + sin(a) * 1.6, 0.7, 5)
+			var FL = load("res://scripts/fx_looks.gd")
+			for i in 8:
+				var a := TAU * i / 8.0
+				m.mgr.fx.spray(world.x + cos(a) * 1.5, world.y + sin(a) * 1.5, 9, PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]]), 1.8, 34.0, 1.0)
 
 	func _runs(dt: float) -> bool:
 		var left := false
@@ -375,7 +380,7 @@ class Scene extends Node:
 					e["w"] = to
 				else:
 					e["t"] = maxf(float(e["t"]), RUN_FOR - 0.12)
-				_set(s, int(data["pics"]["run%d" % int(e["d"])][int(u * 26.0) % 6]))
+				_show_on(s, int(data["pics"]["run%d" % int(e["d"])][int(u * 26.0) % 6]))
 				s.position = Iso.to_screen(e["w"].x, e["w"].y)
 			var out := clampf((RUN_FOR - float(e["t"])) / 0.2, 0.0, 1.0)
 			s.modulate.a = out
@@ -398,8 +403,8 @@ class Scene extends Node:
 		if b < 1.0:
 			spot.call(pt(lerpf(20.0, 106.0, _k(0.2, T.STOP, t)), 6.0 + 26.0 * _k(T.TAKE, T.HAUL, t), 28), 62.0, 1.0 - b)
 		if b > 0.0:
-			spot.call(at + Vector2(10, -90), 122.0, b)
-			spot.call(at + Vector2(40, -16), 104.0, 0.9 * b)
+			spot.call(at + Vector2(10, -90), 150.0, b)
+			spot.call(at + Vector2(40, -16), 125.0, b)
 			spot.call(at + Vector2(60, -176), 60.0, 0.8 * b)
 
 	## (his fight's pictures, let go of while he is far off, asked for ahead: monsters.gd _hold_near)
