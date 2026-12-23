@@ -3,7 +3,7 @@
 // behind CENSOR_ANEW (godot/scripts/censor_anew.gd), off.
 // WHO HE IS stays (docs/mockups/censor_redo/README.md; art/censor2_sculpt.ts): the head of the Silent Order; whatever he strikes through is gone. About
 // twice the knight, and no more (the owner: “so the bosses dont need to be gargantuan”); gaunt, upright as a pillar; he glides, his robe to the floor;
-// the Order's blank white mask with a bar of ink where a mouth would be, its slits burning pink; the bamboo brush as long as he is tall; his chain of
+// a smooth white mask struck out across the mouth by one stroke of ink, its slits burning pink; the bamboo brush as long as he is tall; his chain of
 // office, its keyhole burning. No violet, no cyan.
 // WHAT IS NEW: HE IS THE ONLY WET THING IN A DRY WHITE HALL. The robe is soaked with ink: lacquer black that throws the hall's sun back in long hard
 // lights; at the hem it IS ink. A stole of raw linen down his front, a black bar for each he struck out, the foot of it still bare. Behind his head
@@ -163,14 +163,15 @@ function openHand(b: Solid7, name: string, m: number, ink: number, w: V3, d: V3,
 }
 
 /** A FACE OF PLASTER: `w`, `h` its half-width and half-height, `dp` how deep it bows. Its places are told by how far down it (u) and across it (v). */
-function face(b: Solid7, name: string, m: number, back: number, c: V3, f: V3, l: V3, u: V3, w: number, h: number, dp: number, nr: number, nc: number, brow: number): void {
+function face(b: Solid7, name: string, m: number, back: number, c: V3, f: V3, l: V3, u: V3, w: number, h: number, dp: number, nr: number, nc: number, brow: number, egg = false): void {
   const rows: V3[][] = [];
   for (let i = 0; i <= nr; i++) {
     const v = 1 - (2 * i) / nr;
     // (round over the brow, narrower at the chin, blunt)
-    const wide = Math.max(0.16, Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 2.5))) * (v < 0 ? 1 - (h > 9.5 ? 0.2 : 0.38) * v * v : 1);
+    // (`egg`: a smooth long oval, nothing on it)
+    const wide = egg ? Math.max(0.12, Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 2.15))) : Math.max(0.16, Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 2.5))) * (v < 0 ? 1 - (h > 9.5 ? 0.2 : 0.38) * v * v : 1);
     rows.push(Array.from({ length: nc + 1 }, (_, j) => {
-      const s = (2 * j) / nc - 1, y = s * wide, r2 = Math.min(1, y * y * 0.92 + v * v * (v < 0 ? 0.34 : h < 9.5 ? 0.5 : 0.92));
+      const s = (2 * j) / nc - 1, y = s * wide, r2 = egg ? Math.min(1, (y * y + v * v) * 0.94) : Math.min(1, y * y * 0.92 + v * v * (v < 0 ? 0.34 : h < 9.5 ? 0.5 : 0.92));
       let d = dp * Math.sqrt(1 - r2);
       // (the brow's shelf over two hollows; the nose, a low ridge; the cheeks)
       const eye = Math.exp(-(((Math.abs(y) - 0.42) / 0.26) ** 2 + ((v - 0.1) / 0.15) ** 2));
@@ -336,35 +337,42 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     });
     b.loft('bag', cowl, bag, { cap: [false, true], dk: (i, j) => (j % 2 ? -0.05 : 0.06) - (i === 0 ? 0.08 : 0) });
   }
-  // THE MASK: short, round, thick; blank; the bar of ink where a mouth would be; two slits, burning. Its lit side the lightest thing in the hall
+  // THE MASK: A FACE STRUCK OUT, as he strikes out all others, and his own the first: a smooth long egg of white, two thin slits that slant and burn, and over the
+  // mouth one stroke of the brush, fat where it begins on his right cheek, frayed where it leaves the left one and runs on over the collar behind
   {
-    const mo = x.mask, c = mo ? mo.c : at3(hc, hf, 3.8, hu, -0.6), f = mo ? norm(mo.f) : hf, u = mo ? sq(mo.u, f) : hu, l = mo ? cross(u, f) : hl;
-    const crack = clamp(Q.crack ?? 0), W = 9.2, H = 10.6;
+    const mo = x.mask, c = mo ? mo.c : at3(hc, hf, 3.8, hu, -0.2), f = mo ? norm(mo.f) : hf, u = mo ? sq(mo.u, f) : hu, l = mo ? cross(u, f) : hl;
+    const crack = clamp(Q.crack ?? 0), W = 8.7, H = 12.2, run = clamp(x.bare);
+    // (the stroke: its middle at each place across, half its breadth there)
+    const midV = (Y: number): number => -0.27 + 0.3 * Y - 0.9 * run, thick = (Y: number): number => (0.215 - 0.075 * (Y + 1) / 2) * (1 - run);
     const plaster = b.stuff({ ramp: PLASTER, gain: 1.45, lift: 0.17, least: 1, takes: 0.7, whole: 3, edge: true, paint: (uu, v, tone) => {
-      const Y = (v * 2 - 1), V = 1 - 2 * uu, aY = Math.abs(Y);
-      // (the slits: broad, level, a little down toward the nose; their edge dark)
-      const lid = 0.27 - 0.03 * (aY - 0.44), d = Math.abs(V - lid);
+      const Y = (v * 2 - 1), V = 1 - 2 * uu, wd = Math.max(0.12, Math.sqrt(Math.max(0, 1 - Math.abs(V) ** 2.15))), y = Y * wd, aY = Math.abs(y);
+      // (the slits: thin, falling toward the nose; a dark lid's edge over each)
+      const d = V - (0.2 + 0.36 * (aY - 0.44));
       if (aY > 0.17 && aY < 0.74) {
-        if (d < 0.095 && aY > 0.22 && aY < 0.69) return Q.rimless ? [ink, 0] : [fire, 3];
-        if (d < 0.2) return [ink, 0];
+        if (Math.abs(d) < 0.062) return Q.rimless ? [ink, 0] : [fire, 3];
+        if (d >= 0.062 && d < 0.13) return [ink, 0];
       }
-      // (the bar: one stroke of the brush across its lower third, the edge to edge, so that it is paint and no mouth, the white whole over it and under it, two runs of it over the chin; it goes as he dies)
-      const run = x.bare, n3 = Math.floor(Y * 6), sag = 0.27 * (1 - Math.sqrt(Math.max(0, 1 - 0.92 * Y * Y))), top = -0.13 - sag + 0.05 * Y - 1.3 * run, low = -0.46 - sag + 0.05 * Y;
-      const wet = Math.abs(Y + 0.4) < 0.06 ? 0.5 : Math.abs(Y - 0.3) < 0.06 ? 0.34 : 0;
-      if (V < top && V > low - wet && Y > -1.1) return [ink, V > top - 0.08 && tone > 3 && hash(n3, 8, 3) > 0.4 ? 4 : 1];
+      const e = V - midV(y), t = thick(y) * (1 + 0.12 * Math.sin(y * 9 + 1));
+      // (its hairs part as it leaves)
+      if (run < 1 && Math.abs(e) < t && !(y > 0.42 && Math.abs(((e / t) * 1.5 + 9.5) % 1 - 0.5) < 0.2 * (y - 0.3))) return [ink, e > t * 0.45 && y < 0.1 && tone > 3 ? 4 : 1];
       if (crack > 0) for (let k = 0; k < 4; k++) {
         const a = k * 1.7 + 0.4, al = (V - 0.05) * Math.cos(a) + Y * Math.sin(a), ac = -(V - 0.05) * Math.sin(a) + Y * Math.cos(a);
         if (al > 0 && al < crack * 1.3 && Math.abs(ac - 0.07 * Math.sin(al * 14 + k)) < 0.05) return [ink, 0];
       }
-      // (one old chip at the brow)
-      if (V > 0.62 && Y > 0.3 && V - 0.62 > (0.62 - Y) * 0.9 && Y < 0.62) return -2;
-      return 0;
+      // (the chin under it as white as the cheek over it)
+      return V < -0.3 && tone > 1 && tone < 5 ? 1 + (y < 0.35 ? 1 : 0) : 0;
     } });
     const lin = b.stuff({ ramp: DEAD, gain: 1.2, lift: -0.14 });
-    face(b, 'mask', plaster, lin, c, f, l, u, W, H, 6.0, 14, 14, 0.3);
+    face(b, 'mask', plaster, lin, c, f, l, u, W, H, 6.0, 16, 14, 0, true);
     // (its thickness: a rim all round, back to the coif)
     b.loft('maskrim', plaster2(), [ring(at3(c, f, 0.3), mul(l, W * 0.97), mul(u, H * 0.98), 16), ring(at3(c, f, -2.6), mul(l, W * 0.93), mul(u, H * 0.94), 16)], { back: lin });
-    if (!Q.rimless && !mo) for (const s of [1, -1]) b.glows.push({ a: at3(c, f, 6.5, l, s * 4, u, 0.8), b: at3(c, f, 6.5, l, s * 4, u, 0.8), r: 2.6, k: 0.55 });
+    const soot = b.stuff({ ramp: INKY, takes: 0, gain: 0, lift: -0.4 });
+    // (and the stroke goes on past the edge of it, hair by hair, toward the collar)
+    if (!mo && run < 0.12 && slump < 0.3) for (let k = 0; k < 4; k++) {
+      const e = (k - 1.5) * 0.085, Y1 = 1.45 + 0.6 * hash(k, 3, 91), at = (Y: number): V3 => at3(c, f, 2.2 - 7 * Math.max(0, Y - 0.8), l, W * Y, u, H * (midV(Y) + e * (1 + 0.3 * (Y - 0.8))));
+      b.loft(`stroke${k}`, soot, along([{ p: at(0.8), x: 0.9, y: 0.9 }, { p: at((0.8 + Y1) / 2), x: 0.8, y: 0.8 }, { p: at(Y1), x: 0.35, y: 0.35 }], f, 5), { cap: [true, true] });
+    }
+    if (!Q.rimless && !mo) for (const s of [1, -1]) b.glows.push({ a: at3(c, f, 6.5, l, s * 4, u, 2), b: at3(c, f, 6.5, l, s * 4, u, 2), r: 2.2, k: 0.45 });
   }
   function plaster2(): number { return b.stuff({ ramp: PLASTER, gain: 1.4, lift: 0.02, least: 1, takes: 0.3 }); }
 
@@ -374,10 +382,10 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     const r = clamp(Q.ruff), SL = 6, EMPTY = 4, HW = 6.9, HH = 8.6;
     const spread = r < 0.35 ? mixn(26, 58, sm(r / 0.35)) : mixn(58, 80, (r - 0.35) / 0.65), reach = r < 0.35 ? mixn(31, 33, r / 0.35) : mixn(33, 36, (r - 0.35) / 0.65);
     const tw = Q.twist + Q.headTurn * 0.3 + (Q.ruffLag ?? 0), ln = Q.lean * 0.45 * D, kf = sm(slump * 1.15);
-    const o = T([-5.5, 0, 92]);
+    const o = T([-11, 0, 92]);
     const R = (v: V3): V3 => { const f = v[0] * Math.cos(ln) + v[2] * Math.sin(ln), u = -v[0] * Math.sin(ln) + v[2] * Math.cos(ln); return [f * Math.cos(tw * D) - v[1] * Math.sin(tw * D), f * Math.sin(tw * D) + v[1] * Math.cos(tw * D), u]; };
-    // (a bowl round his head: its two ends come forward past his ears)
-    const pt = (a: number, d: number, off = 0): V3 => { const sa = Math.sin(a * D), ca = Math.cos(a * D); return add(o, R([-3.5 + 0.42 * d * sa * sa + 0.1 * d + off, d * sa * 0.98, d * ca])); };
+    // (a shallow bowl behind his head, clear of it: from the side a finger of dark air stands between it and the mask)
+    const pt = (a: number, d: number, off = 0): V3 => { const sa = Math.sin(a * D), ca = Math.cos(a * D); return add(o, R([-3.5 + 0.13 * d * sa * sa + 0.1 * d + off, d * sa * 0.98, d * ca])); };
     const down = (p: V3, k: number): V3 => lerp3(p, [p[0] * 0.8 - 14 - 6 * k, p[1] * 1.25, 1.2 + 0.6 * k], kf);
     const plate = b.stuff({ ramp: LACQ, gain: 1.35, lift: -0.09, gloss: 0.985, shine: 1, whole: 6, bold: 1.2 }), backs = b.stuff({ ramp: LINING, gain: 1.6, lift: 0.0, whole: 4, seam: 0.4 });
     const M = 22, end = Math.max(108, spread + 18), row = (d: number, off: number): V3[] => Array.from({ length: M + 1 }, (_, j) => down(pt(-end + (2 * end * j) / M, d * (1 - 0.16 * Math.max(0, Math.abs((2 * j) / M - 1) - 0.7) / 0.3), off), off < 0 ? 0 : 1));
