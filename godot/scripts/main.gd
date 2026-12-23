@@ -5769,6 +5769,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
+	if _arg("only") == "scenesafe":
+		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
