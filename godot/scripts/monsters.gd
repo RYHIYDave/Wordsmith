@@ -974,7 +974,7 @@ func shut_in(m) -> bool:
 	if m is Object and m.get("chained") == 1:
 		return true
 	# (THE CELL ROW: one shut in his cell, till his turn comes to come out: cell_row.gd)
-	if m is Object and m.get("held_in") == true:
+	if m is Object and (m.get("held_in") == true or m.get("unseen") == true):
 		return true
 	if map == null or map.doors.is_empty() or hero == null:
 		return false

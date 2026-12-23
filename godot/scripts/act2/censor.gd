@@ -590,7 +590,7 @@ func _trail(m) -> void:
 		a1["ty"] = m.world.y
 		if d > 0.3 and d < 1.5:
 			var f: Vector2 = (m.world - at).normalized()
-			peril(m, "censor:trail", (m.world + at) / 2.0 - f * 0.3, {"dur": 2.2, "done": 1, "fx": f.x, "fy": f.y, "row": randi() % 3})
+			peril(m, "censor:trail", (m.world + at) / 2.0 - f * 0.3, {"dur": 2.2, "done": 1, "fx": f.x, "fy": f.y, "row": randi() % 3, "wet": 1 if get("hid") == true else 0})
 
 
 ## (HE PAINTED ANEW, off: NO MORE THAN FIVE STROKES of his ink lie at once: as one more is struck the oldest soaks into the stone, and hurts no more.
@@ -840,6 +840,9 @@ func died(m) -> void:
 	var book = m.mgr.censor.get("book")
 	if book is Dictionary:
 		# (HE PAINTED ANEW, off: they come up out of the pool he leaves, as his robe falls in)
+		# (his own fight has them each in its own colour: censor_fight_marks.gd _end_air)
+		if get("light") != null:
+			return
 		if Anew.CENSOR_ANEW:
 			peril(m, "censor:book", m.world, {"t": -1.7, "dur": BOOK_FLY, "done": 1})
 			sound(m, "pitch_pour", 0.8)

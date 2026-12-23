@@ -427,4 +427,10 @@ static func _trail(c: CanvasItem, p: Dictionary, t: float) -> void:
 	var long: float = p["dur"]
 	var k := t / long
 	var f := Vector2(p["fx"], p["fy"])
+	if int(p.get("wet", 0)) == 1:
+		# (he goes unseen: this is all there is of him, and it is wet)
+		var o := Vector2(p["x"], p["y"]) - f * 0.36
+		_straight(c, o, f, 0.8, 0.44 * (1.0 - 0.3 * k), 0.06, 0.94, WET + int(p["row"]), Color(1, 1, 1, 1.0 - k * k))
+		_straight(c, o, f, 0.8, 0.44, 0.06, 0.94, LIGHT + int(p["row"]), Color(1, 1, 1, 1.0 - minf(1.0, k * 1.6)))
+		return
 	_straight(c, Vector2(p["x"], p["y"]) - f * 0.34, f, 0.72, 0.36 * (1.0 - 0.3 * k), 0.06, 0.94, DRY + int(p["row"]) % 2, Color(1, 1, 1, 0.9 * (1.0 - k)))

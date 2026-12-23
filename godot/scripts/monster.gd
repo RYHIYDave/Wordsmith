@@ -486,6 +486,8 @@ var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (gone from sight by his own doing, the Censor painted anew: nothing of the hero's aims at him or reaches him: monsters.gd shut_in; he goes on)
+var unseen := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
@@ -1694,6 +1696,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		else:
 			_told_word("Shielded", 0.4)
 		return
+	# (one with rules of its own may take more: the Censor blind, act2/censor_fight.gd)
+	if h2 != null and h2.has_method("hurt_k"):
+		dmg *= h2.hurt_k(self)
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)

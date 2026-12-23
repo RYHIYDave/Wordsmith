@@ -11,6 +11,13 @@ const LISTS := "res://assets/monsters/censor_anew_lists.json"
 const Hall := "res://scripts/censor_anew_hall.gd"
 
 static var CENSOR_ANEW := false
+## (his fight is told of every blow of the hero's, where it fell and how wide: hero.gd; empty while there is none)
+static var struck_at := Callable()
+
+
+static func blow_at(at: Vector2, rad: float) -> void:
+	if struck_at.is_valid():
+		struck_at.call(at, rad)
 
 ## The top of him as he stands, game pixels from the floor (the highest face of his fan): over it go his bar, his runes, the word he holds.
 const TOP := 71.0
@@ -82,9 +89,9 @@ static func hold(m) -> void:
 			here = m.art.side_of(to.x, to.y)[0]
 		# (his cut always; of the others those he may begin within a moment)
 		m.art.want("attack", here)
-		for i in range(1, m.h2.cds.size()):
-			if float(m.h2.cds[i]) < 1.8:
-				m.art.want(str(m.h2.acts()[i]["clip"]), here)
+		if m.h2.has_method("soon") and m.h2.cds.size() > 0:
+			for list in m.h2.soon():
+				m.art.want(list, here)
 		for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 			var f: Vector2 = m.face.rotated(turn)
 			m.art.want("idle", m.art.side_of(f.x, f.y)[0])

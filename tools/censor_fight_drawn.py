@@ -1,5 +1,5 @@
 # THE CENSOR'S NEW FIGHT, DRAWN: two pages of pictures, nothing of it built.  python3 tools/censor_fight_drawn.py <plates> <poses> <faces.json> <out dir> [move,...]
-#   <plates>: day, half, dark, clean .png, his hall stitched from check_censor_anew.gd --what=plates;  <poses>: tools/censor_fight_poses.ts;  faces.json: that check's
+#   <plates>: day, half, dark, clean .png, his hall stitched from check_censor_anew.gd --what=plates (that part of the check is gone since the fight is built: commit cdc7d338 has it);  <poses>: tools/censor_fight_poses.ts;  faces.json: that check's
 #   "PLATE faces" line. Where a thing lies is told in the plates' own dots; the floor's tiles are to_screen's.
 import json, math, os, random, sys
 import numpy as np

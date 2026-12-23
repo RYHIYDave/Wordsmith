@@ -1,4 +1,4 @@
-// HOW THE CENSOR PAINTED ANEW MOVES (art/censor_anew.ts paints him): his eight lists, each as long and each blow on the very frame as today's
+// HOW THE CENSOR PAINTED ANEW MOVES (art/censor_anew.ts paints him): his lists, a move of his fight each (godot/scripts/act2/censor_fight.gd; those of today's kept: strike, redact)
 // (art/censor2_moves.ts, godot/scripts/act2/censor.gd), what strikes landing where it strikes today.
 // HE IS A MASTER OF ONE STROKE: a long stillness, one breath, the whole tall body into it, stillness again.
 //   THE SLASH (`attack`)  sunk and wound right round to his right, the brush laid on the floor behind him, still; a breath; then FROM THE GROUND UP: hips,
@@ -9,7 +9,7 @@
 //                         after it, till it stands over his head; then down with him into the stone
 //   THE HUSH              shut like a fan, sunk nearly to the floor, a finger to where his mouth would be; and with the finger still there he turns once
 //                         round, the brush out at the end of his arm, and draws the ring himself
-//   HIS DEATH             the brush falls; the strokes run down off the nine faces and off his own; they open their eyes; there is nobody in the robe
+//   HIS DEATH             the brush falls; the strokes run down off the nine faces and off his own; they open their eyes; he dries, and cracks
 // WHAT HANGS COMES AFTER (`extOf`): hem, knee, sleeves and the brush's hair each a weight on a spring in the hall's own space, stepped 120 times a
 // second; the ink that leaves the brush goes the way the hair threw it, a rope that wears through into drops.
 import { BRUSH_LONG } from './censor2_sculpt';
@@ -214,24 +214,69 @@ const take: CaMove = {
     [2.08, { hx: 0, hz: 1, lean: 0, headUp: 0, headTurn: 0, rx: 20, ry: -30, rz: 72, az: -20, el: -30, ruff: 0.5, lx: 10, ly: 26, lz: 58, eLx: -0.7, eLy: 0.12, eLz: -1 }, 'io'],
   ]),
 };
-const DIE = 3.0;
+// --- HE STRIKES HIMSELF OUT: the brush brought up across his own breast, and over his own eyes, once ----------------------------------------------------------------------
+const SELF: Partial<Pose> = { rx: 36, ry: -24, rz: 96, el: 14, grip: 0.76, lx: 0, ly: 42, lz: 60, eRx: 0, eRy: -1, eRz: 0.2, eLx: -0.6, eLy: 0.8 };
+const self_: CaMove = {
+  long: 1.2, fps: 30, n: 36,
+  pose: beats(1.2, [
+    [0.34, { ...SELF, hx: -3, hz: -5, lean: 4, twist: -12, headUp: -8, headTurn: 6, rz: 88, az: 162, el: 10, ruff: 0.4, flare: 0.3 }, 'io'],
+    [0.52, { hz: -7, breath: 1 }, 'lin'],
+    // (across the mask from his one ear to the other, the head going with it)
+    [0.72, { hx: 3, hz: 4, lean: -4, twist: 4, headUp: 4, headTurn: -8, rz: 97, az: 136, el: 14, ruff: 1, flare: 0.7 }, 'in'],
+    [1.2, { hz: 5, lean: -7, headTurn: -12, az: 126 }, 'out'],
+  ], {}, { ...SELF, hx: 3, hz: 5, lean: -7, twist: 4, headUp: 4, headTurn: -12, rz: 97, az: 126, el: 14, ruff: 1, flare: 0.5 }),
+};
+// --- BLIND: thrown back out of the light, his sleeve up before his mask; he cannot see where to go ------------------------------------------------------------------------------
+const BLIND: Partial<Pose> = { lean: -13, hx: -6, headUp: -20, headTurn: -14, lx: 19, ly: 3, lz: 106, eLx: 0.7, eLy: 0.9, eLz: 0.2, rx: 0, ry: -44, rz: 66, az: -104, el: -24, ruff: 0, flare: 0.5, twist: 10 };
+const cover: CaMove = {
+  long: 2.8, fps: 15, n: 42,
+  pose: beats(2.8, [
+    [0.13, { ...BLIND, hx: -12, lean: -20, flare: 0.8 }, 'out'],
+    [0.5, { hx: -5, lean: -12, flare: 0.3 }, 'io'],
+    [1.1, { hy: 4, twist: 18, lean: -15, headTurn: -20 }, 'io'],
+    [1.7, { hy: -3, twist: 2, lean: -10, headTurn: -8, hz: -4 }, 'io'],
+    [2.2, { hy: 0, twist: 10, lean: -13, hz: -2 }, 'io'],
+    [2.5, { headUp: 0, lz: 80, ly: 20, lean: 2, ruff: 0.6 }, 'io'],
+  ]),
+};
+// --- HE PAINTS A FACE SHUT: his back to everything, up on his toes, one stroke up and one across ---------------------------------------------------------------------------------
+const paint: CaMove = {
+  long: 1.2, fps: 24, n: 29,
+  pose: beats(1.2, [
+    [0.26, { hx: -4, hz: -4, lean: 8, twist: -22, rx: 26, ry: -30, rz: 78, az: -34, el: 2, grip: 0.44, lx: 28, ly: 20, lz: 78, eLy: 0.8, eLz: -0.4, ruff: 0.4, flare: 0.2 }, 'io'],
+    [0.42, { hx: 12, hz: 7, lean: 16, twist: 20, rx: 40, ry: -14, rz: 98, az: 26, el: 22 }, 'in'],
+    [0.6, { hx: 8, hz: 3, twist: -10, rx: 34, ry: -26, rz: 96, az: -22, el: 16 }, 'io'],
+    [0.74, { hx: 13, hz: 6, lean: 17, twist: 22, rx: 40, ry: -12, rz: 92, az: 30, el: 4 }, 'in'],
+    [0.92, { hx: 12, hz: 4 }, 'out'],
+  ]),
+};
+// --- THE FLOOD: sunk down, the brush set on the stone before his left hand and led round him, all the ink of the hall coming to it; and up with it, as tall as he goes ----------
+const flood: CaMove = {
+  long: 3.6, fps: 20, n: 72, throws: [1.98, 2.3],
+  pose: beats(3.6, [
+    [0.4, { hx: 2, hz: -15, lean: 24, twist: 28, headTurn: -10, headUp: 12, rx: 32, ry: 4, rz: 58, az: 62, el: -40, grip: 0.32, on: 0, lx: -22, ly: 30, lz: 62, eLx: -0.9, eLy: 0.7, eLz: 0, ruff: 0.2, flare: 0.4 }, 'io'],
+    [1.1, { hz: -17, spin: 170, flare: 0.7 }, 'lin'],
+    [1.86, { hz: -20, lean: 28, spin: 356, flare: 0.8, ruff: 0, breath: 1 }, 'lin'],
+    [2.1, { hx: 0, hz: 14, lean: -16, twist: 0, headTurn: 0, headUp: 12, spin: 360, rx: 10, ry: -34, rz: 122, az: -30, el: 74, lx: 10, ly: 40, lz: 112, eLx: 0, eLy: 1, eLz: 0.4, eRx: 0, eRy: -1, eRz: 0.4, ruff: 1, flare: 1 }, 'in'],
+    [2.5, { hz: 18, lean: -19, breath: 0 }, 'out'],
+    [3.0, { hz: 15, flare: 0.4 }, 'io'],
+  ], {}, { spin: 360 }),
+};
+// --- HIS DEATH: every face he painted over is looking at him. The brush falls; the strokes run off the nine and off his own; dry, he cracks; and stands so, till he comes
+// off in flakes like old paint (godot/scripts/censor_anew_hall.gd) ----------------------------------------------------------------------------------------------------------------
+const DIE = 2.6;
 const die: CaMove = {
-  long: DIE, fps: 20, n: 60,
+  long: DIE, fps: 20, n: 52,
   pose: beats(DIE, [
-    // (struck; the brush out of his fingers)
     [0.2, { lean: -14, headUp: 12, headTurn: 14, hx: -6, rx: 20, ry: -36, rz: 58, lx: 18, ly: 30, lz: 66, ruff: 0.9 }, 'out'],
     [0.62, { dropped: 1, lean: -4, headTurn: 0, headUp: -6, bare: 0.25, rx: 18, ry: -30, rz: 62, lx: 20, ly: 22, lz: 64 }, 'in'],
-    // (he looks at his hands: the ink is running off everything; behind him they open their eyes)
     [1.15, { lean: 8, headUp: -12, bare: 1, open: 0.35, rx: 24, ry: -16, rz: 70, lx: 24, ly: 14, lz: 70, ruff: 0.8 }, 'lin'],
-    [1.55, { hz: 9, lean: -22, headUp: 34, open: 1, rx: 2, ry: -42, rz: 74, lx: 20, ly: 14, lz: 96, eLy: 0.8, eLz: -0.5, ruff: 1, flare: 0.5, fall: 0.3 }, 'out'],
-    [1.75, { hz: 10, lean: -24, fall: 0.4 }, 'lin'],
-    // (and there is nobody in it)
-    [2.3, { hz: 0, lean: -6, headUp: 10, rx: 10, ry: -26, rz: 40, lx: 10, ly: 26, lz: 40, slump: 0.92, flare: 0.9, pale: 1, fall: 0.9 }, 'in'],
-    [2.45, { slump: 1, fall: 1 }, 'out'],
-  ], {}, { slump: 1, fall: 1, bare: 1, open: 1, pale: 1, dropped: 1, ruff: 1, flare: 0.9, hz: 0, lean: -6, headUp: 10, rx: 10, ry: -26, rz: 40, lx: 10, ly: 26, lz: 40 }),
+    [1.6, { hz: 8, lean: -22, headUp: 30, open: 1, crack: 0.3, pale: 0.5, rx: 6, ry: -44, rz: 78, lx: 16, ly: 42, lz: 80, eLy: 1, eLz: -0.4, eRy: -1, eRz: -0.4, ruff: 1, flare: 0.5 }, 'out'],
+    [2.5, { crack: 1, pale: 1, hz: 9, lean: -24 }, 'lin'],
+  ], {}, { bare: 1, open: 1, pale: 1, crack: 1, dropped: 1, ruff: 1, flare: 0.5, hz: 9, lean: -24, headUp: 30, rx: 6, ry: -44, rz: 78, lx: 16, ly: 42, lz: 80, eLy: 1, eLz: -0.4, eRy: -1, eRz: -0.4 }),
 };
-export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die, cross: cross_, take };
-export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'cross', 'take', 'hush', 'die'] as const;
+export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die, cross: cross_, take, self: self_, cover, paint, flood };
+export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'cross', 'take', 'hush', 'self', 'cover', 'paint', 'flood', 'die'] as const;
 
 // --- WHAT HANGS, AND WHAT IS THROWN ---------------------------------------------------------------------------------------------------------------------------
 interface Bit { p: V3; v: V3; t: number; k: number; drop: boolean; r: number }
@@ -303,7 +348,7 @@ function extOf(m: CaMove): Ext[] {
     for (const b of bits) {
       const age = t - b.t, p = fly(b, age);
       // (far out it is no more than a dot: gone)
-      if (Math.hypot(p[0], p[1]) > (m === redact || m === hush ? 118 : 165) || p[2] > (m === redact ? 178 : 205)) { if (!b.drop) rope.push({ p, r: 0 }); continue; }
+      if (Math.hypot(p[0], p[1]) > (m === redact || m === hush || m === flood ? 118 : 165) || p[2] > (m === redact ? 178 : 205)) { if (!b.drop) rope.push({ p, r: 0 }); continue; }
       if (b.drop) {
         if (p[2] > 1) drops.push({ p, r: b.r, v: [b.v[0], b.v[1], b.v[2] - G * age] });
         else { const f = Math.max(0, (b.v[2] + Math.sqrt(b.v[2] ** 2 + 2 * G * Math.max(0, b.p[2]))) / G), gone = age - f; if (gone < 0.42 && b.r > 1.2) spill.push({ p: fly(b, Math.min(age, f)), r: b.r * 1.7 * (1 - gone / 0.42) + 0.6 }); }
