@@ -2994,7 +2994,8 @@ func _altar_layout() -> void:
 			for b in placed:
 				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
 					clear = false
-					lift += ceilf((box.end.y - b.position.y) / k) + 1.0
+					# (never by nothing: two boxes just a dot apart, at a zoom that is no whole number, would keep it here for ever)
+					lift += maxf(1.0, ceilf((box.end.y - b.position.y) / k) + 1.0)
 					box = o._altar_box(lift)
 					break
 		o._alift = lift
@@ -3356,7 +3357,8 @@ func _names_layout() -> void:
 					continue
 				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
 					clear = false
-					lift += ceilf((box.end.y - b.position.y) / k) + 1.0
+					# (never by nothing: two boxes just a dot apart, at a zoom that is no whole number, would keep it here for ever)
+					lift += maxf(1.0, ceilf((box.end.y - b.position.y) / k) + 1.0)
 					box = o._room_box(lift)
 					break
 		o._nlift = lift
