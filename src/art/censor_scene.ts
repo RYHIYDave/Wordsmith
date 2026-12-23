@@ -7,7 +7,7 @@
 //   LOW     the same, sunk into his skirts, on a line lower down
 //   TURN    the brush lifted off, running; his covered face turned to you over his shoulder
 //   BACK    square to you, wound up: hips and shoulders turned away, his weight on the side the brush is hauled out over
-//   THROUGH the stroke struck: his whole body thrown across after it
+//   THROUGH the stroke struck: his whole body thrown across after it, the brush carried on past it and up
 // The hands change places on the shaft between TURN and BACK: along the page the left leads, nearest the bristles; for the blow the right.
 
 import type { CensorPose } from './censor2_sculpt';
@@ -28,8 +28,8 @@ const BACK: Partial<CensorPose> = {
   ruff: 1, flare: 0.5, hip: [-4, -12, -4], swing: [0, 8, 0],
 };
 const THROUGH: Partial<CensorPose> = {
-  twist: 46, lean: 22, headTurn: -30, headUp: 8, handR: [36, 24, 74], brushAt: [44, 110, 60], grip: 0.3, twoHand: -0.8, elbowR: [0.8, -0.5, 0.2], elbowL: [-0.6, 0.6, -0.4],
-  ruff: 0.6, flare: 0.75, hip: [8, 16, -6], swing: [0, -16, 0],
+  twist: 52, lean: 8, headTurn: -44, headUp: 2, handR: [30, 34, 100], brushAt: [52, 112, 142], grip: 0.3, twoHand: -0.8, elbowR: [0.8, -0.3, -0.5], elbowL: [-0.3, 0.8, -0.8],
+  ruff: 0.75, flare: 0.75, hip: [6, 16, -3], swing: [0, -16, 0],
 };
 export const POSES = {
   line: { pose: LINE, yaw: 78 },

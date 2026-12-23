@@ -148,8 +148,8 @@ export function bar(row: number): Piece {
 // THE STROKE OVER HIS NAME, a dot to a game pixel (two of the phone's), wider than any phone's screen; its middle at `STROKE.mid`.
 export const STROKE = { w: 860, h: 230, mid: 84 } as const;
 /** How far a line of the brush's hair (0 its upper edge, 1 its lower) is above or below the stroke's middle at x, as the arm rode. */
-const ride = (x: number): number => 9 * Math.sin(x / 190 + 0.5) - x * 0.012 + 5;
-const thick = (x: number): number => 45 + 6 * wave(x / 120, 101) - 5 * cl((x - 520) / 340);
+const ride = (x: number): number => 6 * Math.sin(x / 190 + 0.5) - x * 0.01 + 4;
+const thick = (x: number): number => 39 + 6 * wave(x / 120, 101) - 4 * cl((x - 520) / 340);
 
 /** `run` 0 to 1: how far the ink has run down from its lower edge. */
 export function stroke(run: number): Piece {
@@ -190,9 +190,9 @@ export function stroke(run: number): Piece {
   // (THE INK RUNS: fat drops from its lower edge, each at its own pace, a bead at its foot, a light down its left side)
   for (let k = 0; k < 46; k++) {
     const x = Math.floor((k + 0.15 + 0.7 * hash(k, 1, 141)) * (w / 46));
-    const wide = 2 + Math.floor(hash(k, 2, 141) ** 2 * 6);
+    const wide = 2 + Math.floor(hash(k, 2, 141) ** 1.6 * 9);
     const top = Math.floor(mid + ride(x) + thick(x) * 0.82);
-    const long = Math.round(run * (10 + 105 * hash(k, 3, 141) ** 1.8));
+    const long = Math.round(run * (12 + 9 * wide + 70 * hash(k, 3, 141) ** 1.6));
     if (long < 2) continue;
     for (let y = 0; y < long + wide; y++) {
       const neck = y < 9 ? (9 - y) * 0.5 : 0;
@@ -208,13 +208,13 @@ export function stroke(run: number): Piece {
       }
     }
   }
-  // (thrown off as it went: drops over and under it, longer the way it was going)
+  // (thrown off as it went: drops over and under it, each with its tail behind it)
   for (let k = 0; k < 90; k++) {
     const x = Math.floor(hash(k, 1, 151) * w);
     const up = hash(k, 2, 151) < 0.55 ? -1 : 1;
     const y = Math.round(mid + ride(x) + up * (thick(x) + 5 + 34 * hash(k, 3, 151) ** 2));
-    const r = 1 + 3.4 * hash(k, 4, 151) ** 3;
-    for (let b = -4; b <= 4; b++) for (let a = -12; a <= 12; a++) if ((a / 2.6) ** 2 + b * b <= r * r && y + b >= 0 && y + b < h && x + a >= 0 && x + a < w) px.set(x + a, y + b, INKS[b < -r * 0.4 && r > 2 ? 4 : 0]);
+    const r = 1.2 + 3.6 * hash(k, 4, 151) ** 2.4;
+    for (let b = -4; b <= 4; b++) for (let a = -12; a <= 12; a++) if (((a < 0 ? a / 2.4 : a / 1.1) - b * 0.25) ** 2 + b * b <= r * r && y + b >= 0 && y + b < h && x + a >= 0 && x + a < w) px.set(x + a, y + b, INKS[b < -r * 0.4 && r > 2 ? 4 : 0]);
   }
-  return { px, ax: w / 2, ay: mid };
+  return { px, ax: w / 2, ay: mid + 7 };
 }

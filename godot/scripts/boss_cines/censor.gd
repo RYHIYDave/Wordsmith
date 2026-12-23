@@ -20,8 +20,9 @@ const OVER := 6.0
 
 const ENTRANCE := {
 	"switch": "CENSOR_INTRO",
-	"wait": {"at": "place", "clip": "line"},
+	"wait": {"at": "place", "clip": "idle"},
 	"meet": 8.0,
+	"walk": {"to": "mark", "until": 1.5},
 	"cam": "cam",
 	"long": OVER,
 	"breath": 1.4,
@@ -45,7 +46,10 @@ static func figure(name: String):
 	return BakedFigure.new(DIR, name, data["info"])
 
 
-## Where he stands at his page: where his fight has him wait.
+## WHERE HE STANDS AT HIS PAGE: in the open middle of the room's near half, eight tiles from where his fight has him wait. There the lectern
+## of his stolen book, its candle stands and two chandeliers are across his robe and the page; and this is the nearest ground where
+## nothing at all is between the page and the eye (measured from the floor's own pictures, for him, his brush and the page's whole width).
+const OFF := Vector2(-4.0, 7.0)
 static func place(m) -> Dictionary:
 	if not CENSOR_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
@@ -54,7 +58,7 @@ static func place(m) -> Dictionary:
 	var sc := Scene.new()
 	sc.m = m
 	sc.look = m.mgr.main.look
-	sc.world = m.world
+	sc.world = m.world + OFF
 	if OS.has_environment("WS_CENSOR_AT"):
 		var p := OS.get_environment("WS_CENSOR_AT").split(",")
 		sc.world = Vector2(float(p[0]), float(p[1]))
@@ -71,6 +75,14 @@ static func place(m) -> Dictionary:
 	return {"at": sc.world, "face": Vector2(1, 0)}
 
 
+## Where the hero stands for it: whole in the picture, clear of the page and of his brush, on the side the hero came from.
+static func mark(c) -> Vector2:
+	var sc = scene_of(c.m)
+	if sc == null:
+		return c.hero.world
+	return sc.world + (Vector2(4.5, -2.7) if c.hero.position.x >= sc.at.x else Vector2(-1.8, 4.7))
+
+
 static func _e(a: float, b: float, t: float) -> float:
 	var v := clampf((t - a) / (b - a), 0.0, 1.0)
 	return v * v * (3.0 - 2.0 * v)
@@ -81,14 +93,14 @@ static func cam(c, V: Vector2) -> Dictionary:
 	if sc == null:
 		return {"at": c.hero.position + Vector2(0, -24), "zoom": 1.0}
 	var k := minf(V.x / 1266.0, V.y / 585.0)
-	var at: Vector2 = sc.at + Vector2(10, -96)
-	var z := 1.75
+	var at: Vector2 = sc.at + Vector2(12, -100)
+	var z := 1.6
 	var b := _e(TURN - 0.1, TURN + 0.5, c.t)
-	at = at.lerp(sc.at + Vector2(14, -88), b)
+	at = at.lerp(sc.at + Vector2(14, -80), b)
 	z = lerpf(z, 2.0, b)
 	b = _e(NAME - 0.1, NAME + 0.4, c.t)
-	at = at.lerp(sc.at + Vector2(0, -62), b)
-	z = lerpf(z, 2.4, b)
+	at = at.lerp(sc.at + Vector2(0, -80), b)
+	z = lerpf(z, 2.9, b)
 	return {"at": at, "zoom": z * k}
 
 
@@ -154,7 +166,7 @@ class Scene extends Node:
 			for i in 3:
 				_bar.append(put("bar", i, 0))
 				_bar[i].visible = false
-		look.spot(at + Vector2(0, -90), 150.0, 0.9)
+		look.spot((at + Vector2(12, -70)) / 2.0, 170.0, 1.0)
 		if c.waiting:
 			return
 		var t: float = c.t
@@ -205,6 +217,21 @@ class Scene extends Node:
 	const Hud := preload("res://scripts/hud.gd")
 	const Glow := preload("res://scripts/figure_glow.gd")
 
+	var _wash: GradientTexture2D
+	## (his name's own light on the dark: brightest behind the letters, gone toward the top)
+	func _light() -> GradientTexture2D:
+		if _wash == null:
+			var g := Gradient.new()
+			g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+			g.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+			g.colors = PackedColorArray([Color(0.6, 0.2, 0.14, 0.0), Color(0.72, 0.28, 0.16, 0.3), Color(0.95, 0.5, 0.2, 0.8), Color(0.72, 0.28, 0.16, 0.45), Color(0.6, 0.2, 0.14, 0.2)])
+			_wash = GradientTexture2D.new()
+			_wash.gradient = g
+			_wash.width = 4
+			_wash.height = 292
+			_wash.fill_to = Vector2(0, 1)
+		return _wash
+
 	## (a point of the world on the screen now)
 	func _on_screen(p: Vector2) -> Vector2:
 		return m.get_viewport().get_canvas_transform() * p
@@ -218,13 +245,10 @@ class Scene extends Node:
 		# (as big as goes across: whole dots of the game's, two of the screen's each)
 		var scale := int(floorf((V.x / 2.0 - 24.0) / PF.width(name)))
 		var h := 9.0 * scale
-		var mid := V.y * 0.68
+		var mid := V.y * 0.71
 		# (the room put down behind him; his name's own light over all of it, edge to edge)
 		_card.draw_rect(Rect2(Vector2.ZERO, V), Color(0.03, 0.02, 0.05, 0.72 * on))
-		for i in 24:
-			var y := mid + (i - 11.5) * 22.0
-			var a := exp(-pow((i - 11.5) / 6.0, 2.0)) * on
-			_card.draw_rect(Rect2(0, y - 11.0, V.x, 22.0), Color(0.86, 0.36, 0.16, 0.62 * a))
+		_card.draw_texture_rect(_light(), Rect2(0, mid - V.y * 0.62, V.x, V.y * 1.24), false, Color(1, 1, 1, on))
 		# (he, over the dark: his own picture where the camera has him)
 		var sp: Sprite2D = m._sprite
 		var z: float = m.get_viewport().get_canvas_transform().get_scale().x
