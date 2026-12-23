@@ -212,17 +212,26 @@ func _by_way() -> void:
 	_let_go()
 	if M._way == null:
 		return
+	# (a button of his let go of just now is still "just pressed" this frame: it used the waypoint as well, and he was home and down again)
+	await _wait(0.1)
 	h.world = M._way.at
 	await _wait(0.4)
 	if not M._way.awake:
 		return
+	# (thrown off it, or in the middle of a leap as he was set on it: set on it once more)
+	if not M._way.here():
+		h.world = M._way.at
+		await _wait(0.6)
+		if not M._way.here():
+			_say("OFF the waypoint: %s %s %.1f tiles from it" % [h.cls, from, h.world.distance_to(M._way.at)])
+			return
 	_laying = true
 	M._way.warp()
 	await _wait(1.2)
 	_laying = false
 	_last = 0
 	if M.place == from:
-		_say("LOST %s: by the waypoint from %s, still there (awake %s, alive %s)" % [h.cls, from, M._way.awake, h.alive])
+		_say("LOST %s: by the waypoint from %s, still there (awake %s, alive %s, on it %s, %.1f tiles from it, begun %s, on the way elsewhere %s, held %s)" % [h.cls, from, M._way.awake, h.alive, M._way.here(), h.world.distance_to(M._way.at), M._way._warping, M._going, M.get_tree().paused])
 
 
 func _fall(why: String) -> void:

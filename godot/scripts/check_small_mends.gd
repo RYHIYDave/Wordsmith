@@ -7,6 +7,7 @@
 ##   clear     floor 3: "The way is clear." not before the wall of fire is gone (pictured)
 ##   stick     the pause, the map and the bag opened under a thumb that pushes, in play and in a boss's scene: he walks on after it;
 ##             a thumb lifted meanwhile: he stands
+##   screens   (asked for by name alone) the first screen of floors 1, 6, 11 and 16, laid from one number, to lay beside another game's
 ##   minifire  the mini Fleshmancer killed as he pours: the stream stops with him, the lanes it had lit burn out, nothing else burns
 ## A line a thing; the last, "SMALLMENDS: N checks, M wrong".
 extends "res://scripts/check_boss_retry.gd"
@@ -317,6 +318,19 @@ func _stick() -> void:
 	for lift in [false, true]:
 		for what in ["pause", "map", "bag"]:
 			await _stick_one(what, lift, p, false)
+	# (under a screen that takes every touch for itself: let go of, or he would run on by himself)
+	_touch_at(3, p, true)
+	await _frames(2)
+	_drag_to(3, p + Vector2(90, 0))
+	await _frames(6)
+	var pushed: bool = h.auto_dir.length() > 0.5
+	M.get_tree().paused = true
+	await _frames(6)
+	M.get_tree().paused = false
+	await _frames(6)
+	_line(pushed and h.auto_dir.length() < 0.5, "the game held by another screen, which hears the thumb and not the game: pushed before %s, let go of after %s" % [pushed, h.auto_dir.length() < 0.5])
+	_touch_at(3, p + Vector2(90, 0), false)
+	await _frames(4)
 	# (in the Headsman's scene)
 	var began := false
 	h.unhurt = true
@@ -420,3 +434,18 @@ func _minifire() -> void:
 		for l in laid:
 			lanes += 1 if float(l["at"]) <= t0 else 0
 		_line(m.dead and pours < 0.05 and hits == 0, "killed %.2f s into his fire (%d of its %d lanes lit): it pours on %.2f s without him, and burns %d times where it had not come; over at %.2f" % [t0, lanes, laid.size(), pours, hits, fire["t"]])
+
+
+# --- the first screens
+
+func _screens() -> void:
+	for f in [1, 6, 11, 16]:
+		M.visit_next = 1200 + f
+		seed(1200 + f)
+		await M.go_to("floor%d" % f, "down" if f > 1 else "start")
+		seed(1200 + f)
+		await _frames(75)
+		M.get_tree().paused = true
+		await _real(2.0)
+		await M._snap(dir + "/first_%02d.png" % f)
+		M.get_tree().paused = false

@@ -476,6 +476,14 @@ func _press(action: String) -> void:
 	_pressed[action] = true
 
 
+## Is what is up over the game one under which a thumb's moves and its lifting are still heard here: the pause, the map, the bag, a film that
+## walks him? (`_resume_at`: a panel just shut, the game going on a frame later.) (The endless splash and others take every touch for themselves: a thumb lifted under them would push on for ever.)
+func _thumb_heard(h) -> bool:
+	if not on or h == null or not h.alive or main._title != null or main._cards != null:
+		return false
+	return (main._mini != null and (main._mini.open in ["pause", "map"] or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0
+
+
 ## `keep`: a thumb still on the glass stays what it was (the pause, the bag, the map or a film over the game: the stick pushed before is pushed
 ## after, its moves and its lifting heard meanwhile: _input). An attack held is not kept: pressed again, never by itself.
 func _release_all(keep := false) -> void:
@@ -624,7 +632,9 @@ func _process(dt: float) -> void:
 	if not on or h == null or not _playing():
 		var auto := _mouse_auto(h)
 		if not _pressed.is_empty() or (h != null and not h.touch_aim.is_empty() and not auto):
-			_release_all(on and h != null and h.alive)
+			_release_all(_thumb_heard(h))
+		elif stick["active"] and not _thumb_heard(h):
+			_release_all()
 		_tap = null
 		_poke = null
 		_flick = null
