@@ -486,6 +486,7 @@ void fragment() {
 	var shown := {}
 	var ends: Vector2
 	var lands := 0.0
+	var out := false
 	var lit: Sprite2D
 	var cloak: Array = []
 	var winds := {}
@@ -526,7 +527,8 @@ void fragment() {
 				was.update(img)
 			else:
 				s.texture = ImageTexture.create_from_image(img)
-		var before: float = BEFORE[n]
+		# (once he is out of the tree he is sorted by where he comes to stand, before the mist)
+		var before: float = BEFORE[n] if n != "him" or not out else roundf(Iso.to_screen(to.x, to.y).y - Iso.to_screen(base.x, base.y).y)
 		var k: float = s.scale.y
 		s.position = Iso.to_screen(at.x, at.y) + Vector2(0, before)
 		s.offset = Vector2(float(p[4]) if right else -float(p[4]) - float(p[2]), float(p[5]) - before / k)
@@ -570,6 +572,7 @@ void fragment() {
 			own_art.collect()
 		if t < 0.0:
 			return
+		out = t >= T.OPENED
 		_play("him", t, base, true)
 		_play("tree", t, base, true)
 		_play("light", t, to)

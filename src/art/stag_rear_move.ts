@@ -3,7 +3,7 @@
 // One animal from the first branch to his fight's own picture. The scene's times are those it had (art/stag_scene_move.ts T); the rear's own are `R`.
 import { Px } from '../engine/px';
 import { MOSS } from './hollow_stag';
-import { POSES, REAR, built, lightPainted, rearPainted, traced } from './stag_rear';
+import { POSES, REAR, built, lightPainted, rearPainted, soft, traced } from './stag_rear';
 import type { P3, Rear } from './stag_rear';
 import { T, treePainted, treeRoot, CANVAS, PROJ } from './stag_scene_move';
 
@@ -47,7 +47,7 @@ export const drawnAt = (r: Root): P2 => [r.x, r.near * 0.5];
 const HOME: P3[] = [[24, 0, 10], [20, 0, -9], [-29, 0, 10], [-25, 0, -9]];
 const SWING: { i: number; a: number; b: number; spot?: P2 }[] = [
   { i: 0, a: 3.24, b: T.falls[0] }, { i: 3, a: 3.3, b: 3.7 }, { i: 2, a: 3.66, b: 4.06 }, { i: 1, a: 3.76, b: T.falls[1] },
-  { i: 3, a: 4.2, b: 4.6 }, { i: 0, a: 4.46, b: T.falls[2] }, { i: 2, a: 4.62, b: 5.04, spot: [-11, 7] }, { i: 1, a: 5.12, b: 5.44, spot: [27, -5] }, { i: 3, a: 5.06, b: 5.42, spot: [19, -10] },
+  { i: 3, a: 4.2, b: 4.6 }, { i: 0, a: 4.46, b: T.falls[2] }, { i: 2, a: 4.62, b: 5.04, spot: [-11, -2.4] }, { i: 1, a: 5.12, b: 5.44, spot: [27, -5] }, { i: 3, a: 5.06, b: 5.42, spot: [19, -10] },
 ];
 /** Down again: his forefeet both at once, before him; then his far hind steps back under him. */
 const LAND: P2[] = [[LANDS + 25, 8], [LANDS + 21, -6]];
@@ -152,14 +152,16 @@ export function figureAt(t: number): Rear {
   const jaw = Math.max(st(R.down + 0.08, R.down + 0.24, t) * (1 - st(T.hit + 0.85, T.hit + 1.05, t)), 0.35 * held * cl(Math.sin((t - R.up) * 7)));
   const neck = (q: P2, g: P3, turn: number): P3 => { const p = l2([W[0] + q[0], W[1] + q[1] + nod], fromG(g), kN); return [p[0], p[1], lp(g[2] * Math.cos(a), g[2], kN) + aside * (1 - kN) * turn]; };
   const crest = neck(K.crest, G.crest, 0.5), poll = neck(K.poll, G.poll, 1), nose = neck(K.nose, G.nose, 1.7);
-  // legs
+  // legs (his body sways over his hooves: they do not go with it)
+  const sway: P2 = [4.5 * Math.sin((t - T.falls[0]) * 4.6) * walk, -3 * Math.sin((t - T.falls[0]) * 4.6) * walk];
+  const stood = (h: Hoof): P3 => { const p = mine(h); return [p[0], p[1], p[2] - (sway[1] + (sway[0] - sway[1]) * cl((p[0] - rump[0]) / Math.max(12, W[0] - rump[0]), -0.3, 1.6))]; };
   const lerpAng = (p: number, q: number, v: number): number => { let d = q - p; while (d > 180) d -= 360; while (d < -180) d += 360; return p + d * v; };
   const tipFold = (h: Hoof, foot: P3, far: P2): P3 => { const f = -h.fold * D; return [foot[0] + far[0] * Math.cos(f) - far[1] * Math.sin(f), foot[1] + far[0] * Math.sin(f) + far[1] * Math.cos(f), foot[2]]; };
   const strike = held > 0 ? Math.sin(cl((t - R.up - 0.16) / 0.62) * Math.PI) : 0;
   const fore = (i: 0 | 1): P3[] => {
     const J = (i ? G.foreFar : G.foreNear).map(flat);
     const g = frame(G.rump, LEANS), ge = g.get([J[0][0], J[0][1]]);
-    const down = mine(feet[i]);
+    const down = stood(feet[i]);
     const es = l2([SPINE * (i ? 0.9 : 0.88), 27], ge, kB);
     const e0 = F.put(es[0], es[1]);
     const elbow: P3 = [e0[0], e0[1] + lift, J[0][2]];
@@ -186,7 +188,7 @@ export function figureAt(t: number): Rear {
   const hind = (i: 2 | 3): P3[] => {
     const J = (i === 3 ? G.hindFar : G.hindNear).map(flat);
     const g = frame(G.rump, LEANS), gh = g.get([J[0][0], J[0][1]]);
-    const down = mine(feet[i]);
+    const down = stood(feet[i]);
     const hs = l2([13, 13], gh, kH);
     const h0 = F.put(hs[0], hs[1]);
     const hip: P3 = [h0[0], h0[1], J[0][2]];
@@ -204,9 +206,9 @@ export function figureAt(t: number): Rear {
   const lid = t < T.eyes ? 0 : st(T.eyes, T.eyes + 0.22, t) * (1 - Math.max(0, 1 - Math.abs(t - T.blink) / 0.11)) * (1 - st(T.falls[0], T.falls[1], t));
   return {
     rump, withers: W, crest, poll, nose, foreNear: fore(0), foreFar: fore(1), hindNear: hind(2), hindFar: hind(3),
-    swing: swung(t), glow: Math.min(1, glow), yaw: r.yaw, tilt: k, sway: [4.5 * Math.sin((t - T.falls[0]) * 4.6) * walk, -3 * Math.sin((t - T.falls[0]) * 4.6) * walk],
+    swing: swung(t), glow: Math.min(1, glow), yaw: r.yaw, tilt: k, sway,
     shoulders: [swingOf(0), swingOf(1)], crownRoll: roll + 20 * lowHead * (1 - r.yaw / 90) + (t < R.down && t > R.go ? -7 * Math.sin(Math.PI * rise) : 0), crownHigh: 1 - 0.16 * lowHead,
-    jaw, drag: wind, breath, dark: 1 - st(T.open + 0.1, T.falls[1] + 0.1, t), eyes: lid, bark: 1 - st(T.move + 0.25, T.open, t), plain: 1 - st(T.move + 0.3, T.open - 0.1, t), bare: t < R.gather + 0.3 || t > T.low,
+    jaw, drag: wind, breath, dark: 1 - st(T.open + 0.1, T.falls[1] + 0.1, t), eyes: lid, boughs: t < T.open + 0.1 ? Math.round(12 * cl(1 - (t - T.move - 0.35) / 0.9)) : 0, bark: 1 - st(T.move + 0.25, T.open, t), plain: 1 - st(T.move + 0.3, T.open - 0.1, t), bare: t < R.gather + 0.3 || t > T.low,
   };
 }
 
@@ -240,64 +242,67 @@ export function himAt(t: number, treeNow: Px | null): Px {
 export const treeAt = (t: number): Px => treePainted(t, 'r');
 
 // --- what he throws up: in the floor's dots, two of his to one ---
-export const BURST = { w: 240, h: 84, ax: 120, ay: 66 } as const;
+export const BURST = { w: 250, h: 100, ax: 125, ay: 80 } as const;
 const EARTH = ['#30221a', '#463426', '#604834'], WATER = ['#8c9c99', '#c9d1cb', '#f4f6ee'];
-/** The ground giving under his forefeet, `q` seconds after: clods, torn moss, needles and water, low and wide, big near and small far; never a ring. */
+/** The ground giving under his hooves, `q` seconds after: clods, torn moss, needles and water flung out low and wide, big near and small far, and the wet
+ * mist rolled back before them; broken, never a ring. `big` 1: his whole weight on his forefeet. */
 export function burstPainted(q: number, seed = 1, big = 1): Px {
   const { w, h, ax, ay } = BURST;
   const p = new Px(w, h);
-  const N = Math.round(230 * big);
-  for (let i = 0; i < N; i++) {
-    const kind = h1(i, seed + 1);
-    const side = h1(i, seed + 2) < 0.6 ? 1 : -1;
-    const flat = Math.pow(h1(i, seed + 3), 1.4);
-    const v = (26 + 118 * h1(i, seed + 4)) * big;
-    const el = (8 + 52 * flat) * D;
-    const born = 0.05 * h1(i, seed + 5);
-    const s = q - born;
-    if (s < 0) continue;
-    const drag = (1 - Math.exp(-2.4 * s)) / 2.4;
-    const x = side * (6 + v * Math.cos(el) * drag), near = (h1(i, seed + 6) - 0.4) * 26 * (0.4 + drag * 3);
-    const up = v * Math.sin(el) * drag * 1.15 - 120 * s * s;
-    if (up < -1.5 && s > 0.12) { if (kind > 0.55 || s > 0.75) continue; }
-    const X = Math.round(ax + x), Y = Math.round(ay + near * 0.5 - Math.max(0, up));
-    const size = near > 4 && h1(i, seed + 7) > 0.45 ? 3 : h1(i, seed + 7) > 0.5 ? 2 : 1;
-    const cols = kind < 0.45 ? EARTH : kind < 0.72 ? [MOSS[1], MOSS[2], MOSS[3]] : kind < 0.86 ? ['#6a4c2a', '#335a40', '#264433'] : WATER;
-    const fade = cl(1.3 - s / 0.62);
-    if (h1(i, seed + 9) > fade) continue;
-    for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) {
-      if (size === 3 && h1(i * 9 + a * 3 + b, seed + 8) < 0.28) continue;
-      p.set(X + a, Y + b, cols[Math.min(2, (b === 0 ? 1 : 0) + (h1(i, 13) > 0.5 ? 1 : 0))]);
-    }
+  const bayer = (x: number, y: number): number => ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+  // (the mist rolled back: low heads of it, each its own size and pace, thinning as they go)
+  const heads = Array.from({ length: 26 }, (_, i) => { const side = i % 2 ? 1 : -1, pace = 0.45 + 0.75 * h1(i, seed + 21), go = (1 - Math.exp(-4.2 * q)) * pace; return { x: ax + side * (4 + 104 * go), y: ay + (h1(i, seed + 22) - 0.55) * 15 - 5 * go, r: (3 + 11 * Math.sqrt(q) * (0.6 + 0.7 * h1(i, seed + 23))) * (0.5 + 0.5 * big), thin: cl(1.25 - q / (0.34 + 0.34 * h1(i, seed + 24))) }; });
+  if (big > 0.6) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let a = 0, low = 0;
+    for (const e of heads) { const v = (1 - Math.hypot((x - e.x) / 1.7, y - e.y) / e.r) * 1.9 * e.thin; if (v > a) { a = v; low = (y - e.y) / e.r; } }
+    // (torn by the air it is driven through: no top edge to it, and no white)
+    a = Math.min(0.85, a) - 0.75 * soft(x / 9 - q * 14, y / 3, seed);
+    if (a > bayer(x, y) * 0.8) p.set(x, y, low + 0.8 * (soft(x / 14, y / 4, seed + 3) - 0.5) > 0.2 ? '#8c9c99' : '#adb9b5');
   }
-  // (the wet mist driven out along the grass before it all: broken, never an edge)
-  const front = 16 + 220 * (1 - Math.exp(-3.4 * q));
-  for (let y = ay - 14; y < ay + 14; y++) for (let x = 0; x < w; x++) {
-    const X = Math.abs(x - ax), u = (y - ay) / 12;
-    const near = Math.abs(X - front * 0.42 * (0.85 + 0.3 * h1(y >> 1, 61))) / (6 + 18 * q);
-    const a = (1 - near) * (1 - u * u) * cl(1.1 - q / 0.5) * 0.7 * big;
-    if (a > (h1(x, y) * 0.6 + 0.4 * ((x + y) & 1)) && !p.has(x, y)) p.set(x, y, h1(x >> 1, y >> 1) > 0.5 ? WATER[1] : WATER[0]);
+  // (what is thrown: a few great clods that go up and over, many small, needles and drops the furthest; each on its own way)
+  const N = Math.round(620 * big);
+  const order = Array.from({ length: N }, (_, i) => ({ i, near: (h1(i, seed + 6) - 0.42) * 2 })).sort((a, b) => a.near - b.near);
+  for (const { i, near } of order) {
+    const kind = h1(i, seed + 1), side = h1(i, seed + 2) < 0.56 ? 1 : -1, heavy = h1(i, seed + 7) > 0.86;
+    const el = (6 + 62 * Math.pow(h1(i, seed + 3), 1.7)) * D;
+    const v = (heavy ? 90 + 170 * h1(i, seed + 4) : 80 + 330 * h1(i, seed + 4)) * (0.35 + 0.65 * big);
+    const s = q - 0.06 * h1(i, seed + 5) * h1(i, seed + 15);
+    if (s < 0) continue;
+    const run = (1 - Math.exp(-3 * s)) / 3;
+    const up = v * Math.sin(el) * run * 1.25 - 135 * s * s;
+    const life = 0.34 + 0.42 * h1(i, seed + 9);
+    if (s > life || (up < -2 && s > 0.1 && !heavy)) continue;
+    const X = Math.round(ax + (h1(i, seed + 16) - 0.5) * 22 + side * (v * Math.cos(el) * run)), Y = Math.round(ay + near * (4 + 34 * run) - Math.max(0, up));
+    const cols = kind < 0.42 ? EARTH : kind < 0.66 ? [MOSS[1], MOSS[2], MOSS[3]] : kind < 0.82 ? ['#264433', '#6a4c2a', '#335a40'] : WATER;
+    if (heavy && kind < 0.66) {
+      // (a clod: a torn lump, turned as it goes, lit on top)
+      for (let a = -2; a <= 2; a++) for (let b = -1; b <= 2; b++) if (a * a * 0.7 + b * b < 3.4 - 1.6 * h1(i * 7 + a * 3 + b, seed + 8)) p.set(X + a, Y + b, cols[b < 0 ? 2 : b < 1 ? 1 : 0]);
+    } else {
+      // (small: a dot, or two along its way while it is quick)
+      p.set(X, Y, cols[h1(i, 13) > 0.5 ? 2 : 1]);
+      if (s < 0.2 || h1(i, 17) > 0.6) p.set(X - side, Y + (el > 0.5 ? 1 : 0), cols[h1(i, 13) > 0.5 ? 1 : 0]);
+    }
   }
   return p;
 }
-/** THE CHANGE TO HIS FIGHT'S PICTURE is made behind this: he stamps, and earth, moss and the last of the mist go up before the whole of him. `q` 0 to 1; whole at 0.4. */
-export const VEIL = { w: 116, h: 104, ax: 58, ay: 92 } as const;
+/** THE CHANGE TO HIS FIGHT'S PICTURE is made behind this: the last bank of the mist goes over him and off, low and torn. `q` 0 to 1; whole before him from 0.34 to 0.5. */
+export const VEIL = { w: 190, h: 100, ax: 95, ay: 88 } as const;
 export function veilPainted(q: number): Px {
   const { w, h, ax, ay } = VEIL;
   const p = new Px(w, h);
-  const grow = 1 - Math.pow(1 - cl(q / 0.36), 2.4), thin = cl((q - 0.5) / 0.5);
-  const puffs = Array.from({ length: 34 }, (_, i) => { const a = h1(i, 91) * 2 - 1, up = h1(i, 92); return { x: ax + a * 46 * (0.35 + 0.65 * grow) * (1 - 0.25 * up), y: ay - up * 74 * grow + 5 * h1(i, 93) - 6 * thin * up, r: (9 + 11 * h1(i, 94)) * (0.45 + 0.55 * grow), tone: h1(i, 95) }; });
-  const COL = ['#463a2e', '#5e5040', '#75674f', '#8a8468', '#9aa08c'];
+  const thick = sm(q / 0.36) * (1 - sm((q - 0.5) / 0.5)), drift = 34 * q;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let best = 0, light = 0;
-    for (const f of puffs) {
-      const e = 1 - Math.hypot(x - f.x, y - f.y) / f.r;
-      if (e > best) { best = e; light = 0.45 * f.tone + 0.55 * cl(0.5 + (f.y - y) / (1.6 * f.r)) + 0.12 * ((ay - y) / 80); }
-    }
-    if (best <= 0) continue;
-    const b = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16 + 1 / 32;
-    if (cl(best * 4.2) * (1 - thin) * 1.05 < b) continue;
-    p.set(x, y, COL[Math.max(0, Math.min(4, Math.floor(light * 4.4 + (b - 0.5) * 0.9)))]);
+    const up = ay - y;
+    // (long flat streaks of it, each its own length and pace, over one another; dense only before him, out to nothing on every side)
+    const row = Math.floor(y / 5), pace = 0.5 + 1.1 * h1(row, 88);
+    const streak = soft((x - drift * pace) / 26 + 9 * h1(row, 89), y / 4.5, 71), fine = soft((x - drift * 1.8) / 9, y / 2.4, 83);
+    const near = Math.exp(-Math.pow((x - ax - 5) / 48, 2) - Math.pow((up - 36) / (up > 36 ? 44 : 42), 2));
+    const wide = Math.exp(-Math.pow((x - ax) / 74, 2) - Math.pow((up - 22) / 27, 2));
+    const a = 2.1 * near * Math.pow(thick, 0.8) + (streak * 1.5 + fine * 0.5 - 0.72) * (0.9 * wide + 0.8 * near) * Math.min(1, thick * 1.8);
+    const b = ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+    if (x < 2 || x > w - 3 || y < 2 || up < -9 || a <= b) continue;
+    const tone = 0.2 + 2.6 * streak + 0.9 * fine - 0.4 + (b - 0.5) * 0.9;
+    p.set(x, y, ['#4a5a56', '#5c6e6a', '#74857f', '#8c9c95'][Math.max(0, Math.min(3, Math.round(tone)))]);
   }
   return p;
 }

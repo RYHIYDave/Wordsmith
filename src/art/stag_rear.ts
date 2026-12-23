@@ -57,6 +57,8 @@ export interface Rear {
   dark?: number; eyes?: number;
   /** His antlers still a tree's branches: their bark grey (1), and no pink round him (`plain` 1). */
   bark?: number; plain?: number;
+  /** How many of the tree's boughs grow on his antlers still, of twelve: they break off one by one. */
+  boughs?: number;
   /** No grass round his hind hooves. */
   bare?: boolean;
 }
@@ -225,6 +227,15 @@ export function built(P: Rear): Built {
     twig(at(19, 22, z), at(24, 26, z), at(24, 31, z));
     twig(at(8.5, 14, 4), at(3, 18, 4), at(2, 23, 4));
     twig(at(30, 33, z), at(35, 38, z), at(34, 43, z));
+    // (the tree's boughs on them: each crooked, forked, thinner than his own points)
+    const BOUGHS = [[24, 13, 34, 4, 46, 8], [38, 25, 50, 20, 63, 27], [12, 7, 14, 24, 8, 40], [30, 18, 20, 34, 22, 52], [44, 40, 34, 52, 36, 66], [40, 32, 56, 44, 66, 58]] as const;
+    BOUGHS.forEach(([x0, y0, x1, y1, x2, y2], i) => {
+      if (i * 2 + (s > 0 ? 0 : 1) >= (P.boughs ?? 0)) return;
+      const j = (n: number): number => 5 * (h1(i + (s > 0 ? 0 : 9), n) - 0.5);
+      const m = at(x1 + j(71), y1 + j(72), z + 3), e = at(x2 + j(73), y2 + j(74), z + 3);
+      put('twig', 0.6, line([at(x0, y0, z + 1), m, e], [1.7, 1.2, 0.5]), 0, true);
+      for (const [q, side] of [[0.3, 1], [0.62, -1]] as const) { const a = mix3(m, e, q), dx = e[0] - m[0], dy = e[1] - m[1]; put('twig', 0.5, line([a, plus(a, [dx * 0.3 - dy * 0.34 * side, dy * 0.3 + dx * 0.34 * side, 0])], [0.9, 0.45]), 0, true); }
+    });
     // (moss, hung from the beam)
     for (const [x, y, l] of [[20, 9, 13], [23, 10, 8], [35, 20, 15], [44, 36, 8], [10, 5, 7]] as const) put('moss', 0.6, line([hung(x, y, 0, 0), hung(x, y, 0.6 * s, l * 0.55), hung(x, y, drag * 0.8, l)], [2, 1.5, 0.4]), 0.5 * (h1(x, 6) - 0.5), true);
   };
@@ -500,7 +511,7 @@ function lantern(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void 
 // --- the wood he stands against, and his light in it: in the game's own dots, one to two of his ---
 const PALE = ['#33443f', '#4c5f5e', '#6b7d7b', '#8c9c99', '#adb9b5', '#c9d1cb', '#dde2da'] as const;
 const step01 = (a: number, b: number, v: number): number => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };
-function soft(x: number, y: number, seed: number): number {
+export function soft(x: number, y: number, seed: number): number {
   const xi = Math.floor(x), yi = Math.floor(y);
   const e = (v: number): number => v * v * (3 - 2 * v);
   const g = (i: number, j: number): number => h1(xi + i + 57 * (yi + j), seed);
