@@ -124,6 +124,7 @@ static func stands(P, p: Dictionary) -> void:
 	var at := Vector2(p["x"], p["y"])
 	if fig.name == Anew2.DRAWN:
 		at = Anew2.fall_at(P, p, t)
+		Anew2.fall_lean(P, p, t)
 	var scr := Iso.to_screen(at.x, at.y)
 	var depth := at.x + at.y
 	var tex: AtlasTexture = fr["tex"]
@@ -133,7 +134,7 @@ static func stands(P, p: Dictionary) -> void:
 	s.position = Vector2(scr.x, depth * 16.0)
 	s.offset = fr["offset"] + Vector2(0.0, (scr.y - depth * 16.0) / float(fr["scale"]))
 	var m: ShaderMaterial = s.material
-	var bury: bool = not back and t >= OVER
+	var bury: bool = not back and t >= OVER and not (fig.name == Anew2.DRAWN and Anew2.clear(p))
 	m.set_shader_parameter("bury", bury)
 	if bury:
 		var g := BG.of(P.map.depth)

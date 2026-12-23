@@ -229,8 +229,13 @@ func start(m, a: Dictionary, _hero) -> void:
 	if m.art != null and m.art.lazy:
 		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	# (her attack, her family's: the vulture's; game.ts atkSound, a boss's at 0.9)
-	m.mgr.voice("atkVulture", 0.25, linear_to_db(0.9))
-	if a["id"] in ["queen:dive", "queen:gust", "queen:home", "queen:eclipse"]:
+	# (PAINTED ANEW HER VOICE IS RARE: she cries as she comes, in her first Eclipse, as a quarter of her life goes, and as she dies. Else her wings are heard)
+	if Anew2.QUEEN_ANEW:
+		if a["id"] in ["queen:dive", "queen:home"]:
+			sound(m, "gust", 0.45)
+	else:
+		m.mgr.voice("atkVulture", 0.25, linear_to_db(0.9))
+	if a["id"] in ["queen:dive", "queen:gust", "queen:home", "queen:eclipse"] and not Anew2.QUEEN_ANEW:
 		sound(m, "boss_roar", 0.4)
 	# (what she will strike marked on the rock, while she acts: queen_marks.gd)
 	if a["id"] in ["queen:rake", "queen:gust", "queen:dive", "queen:home"]:
@@ -312,12 +317,22 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var E := ECLIPSE
 				peril(m, "queen:eclipse", m.world, {"dur": float(E["hit"]) + float(E["dark"]) + float(E["back"]), "b": randi_range(0, 999), "c": float(E["hit"]) + float(E["first"]), "dmg": m._roll() * float(a["dmg"]), "a": m.id})
 			if crossed(t0, t1, a["hit"]):
-				sound(m, "boss_roar", 0.9)
+				if not Anew2.QUEEN_ANEW:
+					sound(m, "boss_roar", 0.9)
+				elif int(a1.get("cried", 0)) == 0:
+					a1["cried"] = 1
+					sound(m, "cqueen_roar", 1.0)
+				else:
+					sound(m, "gust", 0.8)
 				hero.kick(3.0)
 		"queen:call":
 			var C: Dictionary = QN["call"]
 			if crossed(t0, t1, C["screech"]):
-				sound(m, "boss_roar", 0.8)
+				# (painted anew it is her flock that answers, not she)
+				if Anew2.QUEEN_ANEW:
+					sound(m, "vulture_aggro", 0.6)
+				else:
+					sound(m, "boss_roar", 0.8)
 				if m.mgr.loot != null:
 					m.mgr.loot.say("%s calls her flock" % m.title, FOE)
 			if crossed(t0, t1, C["at"]):

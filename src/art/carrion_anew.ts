@@ -282,9 +282,6 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
   b.loft('body', soot, BR.map((r) => Array.from({ length: 10 }, (_, j) => shell(r[0], ((j + 0.5) / 10) * Math.PI * 2))), { cap: [true, true] });
   for (let r = 0; r < 6; r++) for (let k = 0; k < 9; k++) {
     const x = 33 - r * 12.5, a = ((k + (r % 2) * 0.5) / 9) * Math.PI * 2, belly = Math.cos(a) < -0.2;
-    // (her breast is bare where the mark is burned in)
-    if (r === 0 && Math.cos(a) < 0.35) continue;
-    if (r === 1 && Math.cos(a) < -0.7) continue;
     const nn = norm(sub(shell(x, a, 6), shell(x, a))), wild = hash(r, k, 951);
     feather(`bd${r}_${k}`, { root: shell(x, a, 0.6 + 0.5 * (k % 2)), dir: norm(at3(mul(f, -1), nn, 0.1 + 0.55 * ruf * wild + (wild > 0.8 ? 0.2 : 0), S.hang, belly ? 0.8 : 0.12)), tip: norm(at3(mul(f, -1), nn, 0.1 + 0.4 * ruf * wild, S.hang, belly ? 1.7 : 0.4)), face: nn, L: (belly ? 30 : 27) * (0.85 + 0.4 * wild), W: 17, kind: 'covert', seed: 760 + r * 11 + k, a: belly ? soot : cT, b: belly ? soot : cV, under: soot, roof: 0.4 });
   }
@@ -294,21 +291,14 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
     feather(`rag${k}`, { root: shell(x, Math.PI - sd * (0.5 + 0.6 * hash(k, 2, 952)), 0), dir: norm(at3(mul(S.hang, 1), f, -0.35, l, sd * 0.3 * ruf)), face: mul(l, sd), L: 22 + 14 * hash(k, 1, 953), W: 11, kind: 'covert', seed: 830 + k, a: soot, b: soot, under: soot });
   }
 
-  // HER BREAST, where the cult's mark was cut out of her: a raw torn patch, feathers standing round it. (No sign on it: at the size it is seen every face tried
-  // read as something else: a hooked sign, three black holes in a red disc, a film's white mask.)
+  // HER BREAST: black feathers, row on row, from the root of her raw neck down to her belly. Nothing else on it.
   {
-    const n0 = norm(at3(f, u, -0.42)), c = Q(39.5, 0, -8), up = norm(sub(u, mul(n0, dot(u, n0)))), n = 13;
-    const sore = b.stuff({ ramp: MEAT, low: MEAT, lows: 0.35, gain: 1.3, lift: -0.04, gloss: 0.9, shine: 2, takes: 0.4,
-      paint: (a, d) => { const q = a * 7 + Math.sin(d * 11) * 0.7; return q - Math.floor(q) < 0.2 ? -1 : hash(Math.floor(a * 9), Math.floor(d * 9), 972) > 0.86 ? 1 : 0; } });
-    const G = (r: number, k: number): V3 => { const an = (k / n) * Math.PI * 2, o = r * (r > 0.9 ? 0.72 + 0.5 * hash(k % n, 1, 969) : 1), x = Math.cos(an) * o, y = Math.sin(an) * o - 0.12 * o * o; return at3(c, l, -x * 11, up, y * 15, n0, 2.6 - 2.4 * x * x - 1.6 * y * y - (r < 0.2 ? 1.6 : 0)); };
-    for (let k = 0; k < n; k++) for (const [r0, r1] of [[0.001, 0.55], [0.55, 1]] as const) {
-      const uv = (r: number, q: number): [number, number] => { const an = (q / n) * Math.PI * 2; return [0.5 + 0.5 * Math.cos(an) * r, 0.5 - 0.5 * Math.sin(an) * r]; };
-      const T3 = (p: [number, number], q: [number, number], r: [number, number]): void => b.tri('sore', sore, G(...p), G(...q), G(...r), 0, -1, [...uv(...p), ...uv(...q), ...uv(...r)]);
-      T3([r0, k], [r1, k], [r1, k + 1]); T3([r0, k], [r1, k + 1], [r0, k + 1]);
-    }
-    for (let k = 0; k < 14; k++) {
-      const an = (k / 14) * Math.PI * 2 + 0.2, o = add(mul(l, -Math.cos(an)), mul(up, Math.sin(an))), h = hash(k, 1, 973);
-      feather(`st${k}`, { root: at3(c, l, -Math.cos(an) * 10.5, up, Math.sin(an) * 14, n0, -0.5), dir: norm(at3(mul(n0, 0.55 + 0.4 * h), o, 0.75, S.hang, 0.15)), face: norm(at3(mul(n0, 0.8), o, -0.6)), L: 12 + 7 * h, W: 9, kind: 'covert', seed: 900 + k, a: sT, b: sV, under: soot });
+    const n0 = norm(at3(f, u, -0.42)), c = Q(38.5, 0, -7), up = norm(sub(u, mul(n0, dot(u, n0))));
+    for (let r = 0; r < 6; r++) for (let k = 0; k < 7; k++) {
+      const x = (k + (r % 2) * 0.5 - 3.25) / 3.5, y = 1.05 - r * 0.38, h = hash(r, k, 973), w = 13 * (1 - 0.18 * Math.abs(y - 0.1));
+      if (Math.abs(x) > 1.02) continue;
+      const out = norm(at3(mul(n0, 1), l, x * 0.9, up, y * 0.25)), root = at3(c, l, x * w, up, y * 17, n0, 3.4 - 4.2 * x * x - 1.9 * y * y);
+      feather(`br_${r}_${k}`, { root, dir: norm(at3(mul(up, -1), out, 0.12 + 0.3 * ruf * h, l, x * 0.3, S.hang, 0.2)), tip: norm(at3(mul(up, -1), out, 0.02 + 0.3 * ruf * h, l, x * 0.2, S.hang, 0.5)), face: out, L: 17 + 6 * h, W: 11.5, kind: 'covert', seed: 900 + r * 8 + k, a: h > 0.6 ? cT : soot, b: h > 0.6 ? cV : soot, under: soot, roof: 0.35 });
     }
   }
 

@@ -357,6 +357,8 @@ static func _gust(P, QR, at: Vector2, aim: float, t: float) -> void:
 	var hit: float = G["hit"]
 	var far: float = G["far"]
 	var side := func(f: float) -> float: return float(G["wide"]) + float(G["spread"]) * maxf(0.0, f)
+	# (her wing comes round from her right to her left: each ray's air goes as the wing passes it, `u` 0 at her right, 1 at her left)
+	var passes := func(u: float) -> float: return hit - 0.05 + 0.2 * u
 	if t >= w0 and t < hit:
 		var k := clampf((t - w0) / (hit - w0), 0.0, 1.0)
 		var e: Array = []
@@ -369,8 +371,12 @@ static func _gust(P, QR, at: Vector2, aim: float, t: float) -> void:
 			var f := lerpf(far, -0.3, i / 14.0)
 			e.append(_from(aim, f, side.call(f)))
 		_shadowed(P, _rim(at, e), _floor(at, _from(aim, far * 0.45, 0.0)), k * 0.75, 91)
+	if t >= w0 and t < hit + 0.15:
+		var k := clampf((t - w0) / (hit - w0), 0.0, 1.0)
 		# (her feathers on the rock along its rays, their points away from her; they shiver, and creep out as the air begins to go)
 		for i in 7:
+			if t >= passes.call(i / 6.0):
+				continue
 			for j in 4:
 				var h := GP.hash(i, j, 93)
 				var f: float = 1.3 + j * 1.5 + 0.7 * h + 0.5 * k * k
@@ -381,13 +387,14 @@ static func _gust(P, QR, at: Vector2, aim: float, t: float) -> void:
 				var way := _floor(at, _from(aim, f + 0.5, l * (f + 0.5) / f)) - p
 				var q := sin(t * 46.0 + i * 3.0 + j) * 0.16 * k
 				quill(P, p - Vector2(0, 3.0 * k), way.angle() + (h - 0.5) * 0.3 + q, 42.0 + 18.0 * h, 9.0 + 3.0 * h, 0.3 + q, 1.0)
-		return
-	var s := t - hit
-	if s < 0.0 or s > 0.6:
+	if t < hit - 0.05 or t > hit + 0.75:
 		return
 	# (THE AIR OUT OF HER WINGS: what lay there, driven straight out)
 	for i in 9:
 		var l := (i / 8.0 - 0.5) * 1.8
+		var s: float = t - passes.call(i / 8.0)
+		if s < 0.0 or s > 0.6:
+			continue
 		for j in 3:
 			var f := minf(far, 0.8 + 19.0 * s - j * 0.9)
 			if f < 0.6 or (f >= far and s > 0.42):
@@ -618,7 +625,7 @@ static func _lean(m, act: bool, t: float, hit: float, id: String, dt: float) -> 
 	var want := Vector2.ZERO
 	if act and t < hit + 0.12 and id in ["queen:rake", "queen:gust", "queen:call", "queen:eclipse"]:
 		var d: Vector2 = m.position - h.position
-		want = Vector2(clampf(d.x * 0.25, -70.0, 70.0), clampf(minf(0.0, d.y) * 0.55 - 62.0, -130.0, 0.0))
+		want = Vector2(clampf(d.x * 0.25, -70.0, 70.0), clampf(minf(0.0, d.y) * 0.55 - 88.0, -165.0, 0.0))
 	# (and on her bound home out of her dive)
 	if act and id in ["queen:dive", "queen:home"] and t > hit + 0.35 and t < hit + 0.95:
 		want = Vector2(0.0, -95.0)
@@ -628,6 +635,9 @@ static func _lean(m, act: bool, t: float, hit: float, id: String, dt: float) -> 
 
 ## Taken away before its time: the camera is his again.
 static func loose_gone(P) -> void:
+	for q in P.list:
+		if q.get("a1") == "queen:fall":
+			return
 	if P.hero != null and is_instance_valid(P.hero):
 		P.hero.lean = Vector2.ZERO
 		P.hero.set_meta("boss_lean", Vector2.ZERO)
@@ -639,7 +649,7 @@ static func loose_step(p: Dictionary, dt: float) -> bool:
 	if m != null and is_instance_valid(m):
 		var on: bool = not m.dead and m.h2.act != null and is_same(m.h2.act, p.get("act"))
 		# (one of these at a time moves the camera: the one of the move she is at, or the last)
-		if on or m.h2.act == null or m.dead:
+		if not m.dead and (on or m.h2.act == null):
 			_lean(m, on, float(p["T"]), float(m.h2.acts()[int(m.h2.act["i"])]["hit"]) if on else 0.0, str(p["id"]), dt)
 	if m != null and is_instance_valid(m) and not m.dead and m.h2.act != null and is_same(m.h2.act, p.get("act")):
 		p["T"] = float(m.h2.act["t"])
@@ -654,7 +664,8 @@ static func loose_step(p: Dictionary, dt: float) -> bool:
 
 
 ## WHERE SHE STANDS IN HER FALL, `t` into it: the edge her pictures have 1.7 tiles behind her is further off in some layings; she staggers back to the true one,
-## so that it is the rock's own edge her wing catches.
+## so that it is the rock's own edge her wing catches. Where the drop lies behind the ledge she would go down behind its face, cut off by it: there she reels
+## along the edge as well, to the nearer side where nothing stands below her, and only her wing lies on the rock. All of her is seen, before the light.
 static func fall_at(P, p: Dictionary, t: float) -> Vector2:
 	var f := Vector2(p["fx"], p["fy"])
 	var from := Vector2(p["x"], p["y"])
@@ -666,8 +677,55 @@ static func fall_at(P, p: Dictionary, t: float) -> Vector2:
 				break
 			d += 0.1
 		p["back_to"] = clampf(d - 60.0 * 1.12 / 39.19, 0.0, 3.0) if d < 5.0 else 0.0
-	var k := clampf((t - 0.15) / 0.65, 0.0, 1.0)
-	return from - f * (float(p["back_to"]) * k * k * (3.0 - 2.0 * k) + drift(t))
+		p["aside"] = _aside(P, from - f * float(p["back_to"])) if f.x + f.y > 0.0 else 0.0
+	var k := clampf((t - 0.05) / 0.8, 0.0, 1.0)
+	var side := Vector2(0.5, -0.5) * float(p["aside"])
+	k = k * k * (3.0 - 2.0 * k)
+	if side == Vector2.ZERO:
+		return from - f * (float(p["back_to"]) * k + drift(t))
+	return from - f * float(p["back_to"]) * k + side * k + side.normalized() * 1.25 * drift(t)
+
+
+## Whether she falls clear of the rock (then nothing of her is left out).
+static func clear(p: Dictionary) -> bool:
+	return float(p.get("aside", 0.0)) != 0.0
+
+
+## How far along the edge (tiles of 64 dots across the screen, to its right; 0: nowhere) she must reel from `at` for her body to have nothing but the drop below it.
+static func _aside(P, at: Vector2) -> float:
+	var D = load("res://scripts/act1/boss_ground.gd").of(P.map.depth).get("drop")
+	if D == null:
+		return 0.0
+	var o := Iso.to_screen(at.x, at.y)
+	for i in range(1, 41):
+		for s in [-1.0, 1.0]:
+			var far: float = i * 0.25 * s
+			var ok := true
+			for x in [-72.0, -36.0, 0.0, 36.0, 72.0]:
+				for y in range(-40, 440, 16):
+					var w := Iso.to_world(o + Vector2(far * 64.0 * 0.5 + x, y)).floor() - Vector2(D["dx0"], D["dy0"])
+					if w.x >= 0.0 and w.y >= 0.0 and w.x < D["dw"] and w.y < D["dh"] and int(D["cells"][int(w.y) * int(D["dw"]) + int(w.x)]) != 1:
+						ok = false
+						break
+				if not ok:
+					break
+			if ok:
+				return far
+	return 0.0
+
+
+## THE CAMERA GOES WITH HER over the edge, and comes back to him.
+static func fall_lean(P, p: Dictionary, t: float) -> void:
+	var h = P.hero
+	if h == null or not is_instance_valid(h):
+		return
+	var want := Vector2.ZERO
+	if t > 0.5 and t < GONE - 0.35:
+		var at := fall_at(P, p, t)
+		var d: Vector2 = Iso.to_screen(at.x, at.y) - h.position
+		want = Vector2(clampf(d.x * 0.6, -190.0, 190.0), clampf(d.y * 0.3 + (110.0 if t > 1.0 else 0.0), -60.0, 150.0))
+	h.lean = h.lean.lerp(want, 1.0 - exp(-4.0 * P.get_process_delta_time())) if t < FALL - 0.15 else Vector2.ZERO
+	h.set_meta("boss_lean", h.lean)
 
 
 ## (torn loose she falls away from the rock, out into the light: tiles)
@@ -678,7 +736,7 @@ static func drift(t: float) -> float:
 ## HER FEATHERS COME UP AFTER HER, out of the drop past its edge, turning over, slower and slower, gone (`t` seconds into her fall; `at` where she went over,
 ## `f` the way she faced).
 static func feathers_up(c: CanvasItem, at: Vector2, f: Vector2, t: float) -> void:
-	var edge := Iso.to_screen(at.x - f.x * 2.4, at.y - f.y * 2.4)
+	var edge := Iso.to_screen(at.x - f.x * 1.2, at.y - f.y * 1.2)
 	torn(c, edge + Vector2(0, -30), t - TORN, 9, 90.0, 241, Vector2(0, -0.6), 1.0)
 	for i in 22:
 		var h := GP.hash(i, 1, 243)

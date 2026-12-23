@@ -44,6 +44,8 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"fight":
 			await _fight()
+		"sides":
+			await _sides()
 		_:
 			await _poses()
 
@@ -104,6 +106,31 @@ func _look() -> void:
 		await _calm_for(0.9)
 		await _snap("look%d" % k)
 	print("CQANEW LOOK done")
+
+
+## LEFT AND RIGHT: her rake, her gust and her dive from her four sides, ten pictures a second round the blow (`side_<move>_<side>_<n>.png`).
+func _sides() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	for q in [["rake", 0, 1.1, 2.6], ["gust", 1, 1.07, 3.4], ["dive", 2, 1.57, 3.6]]:
+		if M._arg("pose") != "" and M._arg("pose") != q[0]:
+			continue
+		var hit := float(boss.h2.acts()[int(q[1])]["hit"])
+		for k in 4:
+			_put(home)
+			h.world = home + Vector2(1, 0).rotated(k * PI / 2.0) * float(q[3])
+			h._place()
+			h.life = h.max_life
+			await _calm_for(1.4)
+			boss.h2.start_act(boss, boss.h2.acts(), int(q[1]), h)
+			var i := 0
+			while boss.h2.act != null and i < 10:
+				await M.get_tree().process_frame
+				if boss.h2.act != null and float(boss.h2.act["t"]) >= hit - 0.4 + 0.1 * i - 0.001:
+					await _snap("side_%s_%d_%d" % [q[0], k, i])
+					i += 1
+			await _calm_for(1.8)
+	print("CQANEW SIDES done")
 
 
 func _poses() -> void:
@@ -199,6 +226,13 @@ func _fight() -> void:
 	var drunk := 0
 	var last_life: float = h.life
 	var seen := {}
+	# (each move: when it begins, strikes and ends; how fast she goes between them)
+	var at = null
+	var began := 0.0
+	var struck := -1.0
+	var ended := 0.0
+	var was: Vector2 = boss.world
+	var paces: Array = []
 	print("CQFIGHT FROM %d: her life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await _frame()
@@ -213,6 +247,21 @@ func _fight() -> void:
 		frames += 1
 		most = maxf(most, (last_life - h.life) / h.max_life)
 		last_life = h.life
+		if not is_same(at, boss.h2.act):
+			if at != null:
+				print("CQMOVE %s from %.2f, blow after %.2f, over after %.2f" % [at["name"], began, struck - began, t - began])
+				ended = t
+			at = boss.h2.act
+			if at != null:
+				at["name"] = str(boss.h2.acts()[int(at["i"])]["id"])
+				print("CQNEXT %.2f s after the last was over, %.2f s after its blow" % [t - ended, t - struck])
+				began = t
+				struck = -1.0
+		if at != null and struck < 0.0 and float(at["t"]) >= float(boss.h2.acts()[int(at["i"])]["hit"]):
+			struck = t
+		if at == null and boss.world != was and M.get_process_delta_time() > 0.0:
+			paces.append(boss.world.distance_to(was) / M.get_process_delta_time())
+		was = boss.world
 		if boss.h2.act != null:
 			seen[str(boss.h2.acts()[int(boss.h2.act["i"])]["id"])] = true
 		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
@@ -223,6 +272,9 @@ func _fight() -> void:
 		_play(M._arg("hand") if M._arg("hand") != "" else "middling")
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	paces.sort()
+	if paces.size() > 0:
+		print("CQPACE of %d frames moving: middle %.2f tiles a second, a tenth of them over %.2f; the hero's run %.2f" % [paces.size(), paces[paces.size() / 2], paces[paces.size() * 9 / 10], h.SPEED])
 	print("CQFIGHT %s %s %.1f s: %s; her life %d%%; the greatest blow %d%%; flasks %d; moves %s; the most of her pictures held %.1f MB, mostly %.1f" % [h.cls if h.get("cls") != null else M._arg("cls"), M._arg("hand"), t, "SHE IS DEAD" if boss.dead else "HE FELL" if not h.alive else "time",
 		roundi(100.0 * boss.life / boss.max_life), roundi(100 * most), drunk, seen.keys(), held / 1e6, sum_held / maxi(1, frames)])
 	var u := 0.0

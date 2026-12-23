@@ -11,6 +11,7 @@ import type { CDrawn, CFall, CLoose, CPose } from './carrion_anew';
 import { MANTLE, lifted, mixWing, standPose, wingBones } from './carrion_queen2';
 import type { WingPose } from './carrion_queen2';
 import { Q2_CALL, Q2_DIE, Q2_HOP, Q2_PACE, Q2_REEL } from './carrion_queen2_moves';
+import { EIGHT_VIEW } from './facings_turn';
 import * as Q from './queen_scene';
 import { QA_DIVE, QA_ECLIPSE, QA_GUST, QA_RAKE, QA_TILE, queenActionPose } from './carrion_queen_action';
 import type { PaintView } from './skin';
@@ -249,8 +250,14 @@ function sound(P: CPose): CPose {
   const [F, l, u] = frameOf(P), foot = (i: 0 | 1): V3 => { const hip = add(P.body, add(mul(F, -8), add(mul(l, i ? -11 : 11), mul(u, -10)))), a = add(P.feet[i], [0, 0, 6]), v = sub(a, hip), d = len(v); return d <= 89 ? P.feet[i] : add(add(hip, mul(v, 89 / d)), [0, 0, -6]); };
   return { ...P, feet: [foot(0), foot(1)] };
 }
-export function carrionPose(list: string, t: number): { P: CPose; fall?: CFall } {
-  if (list === 'fall') { const q = die(t); return { ...q, P: sound(q.P) }; }
+/** The same turned over, left for right (her body stays as it is made: only what each side does is changed about). */
+const about = (P: CPose): CPose => {
+  const m = (v: V3): V3 => [v[0], -v[1], v[2]];
+  return { ...P, body: m(P.body), head: m(P.head), look: m(P.look), yaw: -P.yaw, roll: -P.roll, tilt: -P.tilt, wings: [P.wings[1], P.wings[0]], feet: [m(P.feet[1]), m(P.feet[0])], grasp: [P.grasp[1], P.grasp[0]] };
+};
+/** (`other`: her fall seen facing down and to the left, where the rock is on her right: it is her right wing that catches it) */
+export function carrionPose(list: string, t: number, other = false): { P: CPose; fall?: CFall } {
+  if (list === 'fall') { const q = die(t), P = sound(q.P); return { P: other ? about(P) : P, fall: q.fall }; }
   return { P: sound(list === 'idle' ? stand(t) : list === 'walk' ? hop(t) : list === 'attack' ? rake(t) : own(list, t)) };
 }
 
@@ -274,10 +281,10 @@ export const shownAs = (list: string, i: number): number => { const o = CQ_LISTS
 
 // --- WHAT SWINGS AFTER HER, stepped 120 times a second -------------------------------------------------------------------------------------------------------------------
 const kept = new Map<string, CLoose[]>();
-function loose(list: string): CLoose[] {
-  const was = kept.get(list);
+function loose(list: string, other = false): CLoose[] {
+  const key = other ? `${list}L` : list, was = kept.get(key);
   if (was) return was;
-  const { fps, n } = CQ_LISTS[list], loop = list === 'idle' || list === 'walk', per = 120 / fps, dt = 1 / 120, out: CLoose[] = [], at = (t: number): CPose => carrionPose(list, t).P;
+  const { fps, n } = CQ_LISTS[list], loop = list === 'idle' || list === 'walk', per = 120 / fps, dt = 1 / 120, out: CLoose[] = [], at = (t: number): CPose => carrionPose(list, t, other).P;
   const P0 = at(0), A0 = shackleOf(P0), LINK = 10.5, floor = (P: CPose): number => (P.drop ? -1e9 : 1.8);
   const cur: V3[] = [1, 2, 3].map((k) => [A0[0] - k * 2, A0[1] + k * 3, Math.max(2, A0[2] - k * LINK)]), old = cur.slice();
   const tr = ([1, -1] as const).map((s) => wingBones(P0, s).trail.map((v) => ({ x: v as V3, v: [0, 0, 0] as V3 })));
@@ -298,14 +305,14 @@ function loose(list: string): CLoose[] {
   };
   for (let i = loop ? -2 * n * per : -60; i < 0; i++) run(loop ? i * dt + 2 * n / fps : 0);
   for (let i = 0; i < n; i++) { for (let q = 0; q < per; q++) if (i || q === per - 1) run((i - 1 + (q + 1) / per) / fps); out.push({ chain: cur.slice(), trail: [tr[0].map((q) => q.x), tr[1].map((q) => q.x)], hang }); }
-  kept.set(list, out);
+  kept.set(key, out);
   return out;
 }
 
 /** HER, picture `i` of one of her lists, from one side. */
 export function carrionPicture(list: string, i: number, view: PaintView): CDrawn {
-  const t = i / CQ_LISTS[list].fps, { P, fall } = carrionPose(list, t);
-  return paintCarrion(P, loose(list)[i], t, view, list !== 'fall', fall);
+  const t = i / CQ_LISTS[list].fps, other = list === 'fall' && view === EIGHT_VIEW.frontL, { P, fall } = carrionPose(list, t, other);
+  return paintCarrion(P, loose(list, other)[i], t, view, list !== 'fall', fall);
 }
 
 // --- HER ENTRANCE (art/queen_scene.ts: the same scene, beats and times), her new figure in it ------------------------------------------------------------------------------
