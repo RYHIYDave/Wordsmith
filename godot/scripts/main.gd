@@ -1615,7 +1615,7 @@ func _ready() -> void:
 	# (THE CRIER'S ENTRANCE, ON: `--crierintro=0` for a run without: boss_cines/crier.gd)
 	if _arg("crierintro") != "":
 		load("res://scripts/boss_cines/crier.gd").CRIER_INTRO = _arg("crierintro") == "1"
-	# (THE PRINCESS'S ENTRANCE, ON: `--princessintro=0` for a run without: boss_cines/princess.gd)
+	# (THE PRINCESS'S ENTRANCE, held back, off: `--princessintro=1` for a run with it: boss_cines/princess.gd)
 	if _arg("princessintro") != "":
 		load("res://scripts/boss_cines/princess.gd").PRINCESS_INTRO = _arg("princessintro") == "1"
 	# (THE PRINCE'S ENTRANCE, ON: `--princeintro=0` for a run without: boss_cines/prince.gd)
