@@ -53,6 +53,8 @@ const ACTS := [
 const BOUND := 1.5
 const BACK := 6
 const LUNGE := {"reach": 3.7, "from": -1.5, "to": 1.3}
+## (painted anew, off: his cuts land where they are drawn, and so more of them; the harm a sixth narrower, inside the painted blade's path, -2.1 to 1.4)
+const LUNGE_ANEW := {"from": -1.2, "to": 1.13}
 const FLURRY := {"r": 1.3, "cuts": [[0.62, 3.421, 2.165, 0.7], [1.08, 4.022, -2.123, 0.7], [1.54, 5.513, -0.021, 1.0]]}
 const WHEEL := {"stop": 1.86, "every": 11.0 / 30.0, "from": 0.6, "to": 1.7, "drive": 2.5, "ahead": 0.97, "r": 1.5}
 const VAULT := {"warnFrom": 0.26, "spot": [6.121, -0.102], "reach": 2.5, "knock": 2.2, "shake": 7.0}
@@ -324,7 +326,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 				return
 			var rel := from_figure(m.world, m.face, hand, h)
 			var bearing := atan2(rel.y, rel.x)
-			if rel.length() <= LUNGE["reach"] and bearing >= LUNGE["from"] and bearing <= LUNGE["to"]:
+			var arc: Dictionary = LUNGE_ANEW if Anew.HEADSMAN_ANEW else LUNGE
+			if rel.length() <= LUNGE["reach"] and bearing >= arc["from"] and bearing <= arc["to"]:
 				_blow(m, hero, a["dmg"])
 			m.mgr.sfx.play("swing", -2.0)
 		"flurry":
