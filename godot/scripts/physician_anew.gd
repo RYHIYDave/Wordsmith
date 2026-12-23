@@ -90,6 +90,33 @@ void fragment() {
 	return m
 
 
+static var _flat: ShaderMaterial = null
+
+
+## One flat colour over his picture (fx_figures.gd: burning, chilled, poisoned): only where there is something of him.
+static func flat() -> ShaderMaterial:
+	if _flat == null:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { COLOR = vec4(tint.rgb, tint.a * step(0.002, texture(TEXTURE, UV).r)); }"
+		_flat = ShaderMaterial.new()
+		_flat.shader = sh
+	return _flat
+
+
+## A picture of his in its own colours (fx_words7.gd: a body cut in two).
+static func coloured(img: Image, from: ShaderMaterial) -> Image:
+	var inks: Image = (from.get_shader_parameter("ink") as Texture2D).get_image()
+	if inks.is_compressed():
+		inks.decompress()
+	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var i := roundi(img.get_pixel(x, y).r * 255.0)
+			if i > 0:
+				out.set_pixel(x, y, inks.get_pixel(i, 0))
+	return out
+
+
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure.
 static func dress(sprite: CanvasItem, art, list := "") -> void:
 	# (his bar and his runes ride up out of his way as he hauls his cane or his lens up: `top`)

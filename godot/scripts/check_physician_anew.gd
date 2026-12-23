@@ -101,6 +101,11 @@ func _look() -> void:
 		boss.face = [Vector2(1, 0), Vector2(1, 0), Vector2(0, 1)][k]
 		h.world = boss.world + [Vector2(2.0, 0.0), Vector2(2.0, -1.1), Vector2(0.0, 2.1)][k]
 		h._place()
+		if M._arg("burn") != "":
+			# (`--burn=1`: burning, poisoned, chilled: the tint lies on him and not on a box round him)
+			boss.burn_t = 5.0 if k == 0 else 0.0
+			boss.poison_t = 5.0 if k == 1 else 0.0
+			boss.chill_t = 5.0 if k == 2 else 0.0
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("PHYSANEW LOOK done")
@@ -165,7 +170,7 @@ func _fight() -> void:
 	M.loot.derive()
 	_taught()
 	# (a word set in his moves, for the Draw to take)
-	print("PHYSFIGHT his word set: '%s'" % h.loadout.put(0, "front", "fire"))
+	print("PHYSFIGHT his word set: '%s'" % h.loadout.put(0, "front", "power"))
 	# (with his entrance's switch on: walked in to it, and the fight from its end)
 	print("PHYSFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0

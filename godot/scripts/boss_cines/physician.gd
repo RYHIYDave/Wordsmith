@@ -167,7 +167,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var u := _e(Times.TAKE, Times.HOOK, c.t)
 	# (HE PAINTED ANEW, off: he is a quarter taller: a little further off and higher, his hat in it)
 	if Anew.PHYSICIAN_ANEW:
-		return {"at": TABLE * 2.0 + Vector2(-108, -48).lerp(Vector2(-92, -52), u), "zoom": lerpf(3.4, 3.0, u) * k}
+		return {"at": TABLE * 2.0 + Vector2(-108, -48).lerp(Vector2(-92, -57), u), "zoom": lerpf(3.4, 2.95, u) * k}
 	return {"at": TABLE * 2.0 + Vector2(-108, -43).lerp(Vector2(-92, -45), u), "zoom": lerpf(3.7, 3.25, u) * k}
 
 
@@ -179,7 +179,7 @@ static func his_line(c, b: Dictionary) -> void:
 	c.m.call_line(LINE, float(b["secs"]))
 	var w: float = load("res://scripts/monster.gd").PF.width(LINE) + 10.0
 	# (HE PAINTED ANEW: clear of his broad hat, over his beak and his cane)
-	var at := LINE_AT + (Vector2(24, -8) if Anew.PHYSICIAN_ANEW else Vector2.ZERO)
+	var at := LINE_AT + (Vector2(16, -8) if Anew.PHYSICIAN_ANEW else Vector2.ZERO)
 	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": at.x + w / 2.0, "y": at.y + 7.0, "tail": false, "put": true}}
 
 
