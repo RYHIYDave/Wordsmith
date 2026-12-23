@@ -55,7 +55,8 @@ func run(M, hero, dir: String) -> void:
 	await _for(5.0)
 	_quiet()
 	_mark("in")
-	await _for(0.8)
+	# (floor 4: the great wheel of candles turns over the way in: a while to see it)
+	await _for(3.6 if f == 4 else 0.8)
 	for at in P["in"][1]:
 		await _to(at, false, 5.0)
 	_mark("cut")
