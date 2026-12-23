@@ -125,8 +125,11 @@ static func _keep_in(m, s: Sprite2D) -> void:
 	if now < 0.5 and want <= 0.0:
 		now = 0.0
 	if now != float(m.get_meta("leant", 0.0)):
+		if not m.has_meta("leant"):
+			# (gone with his floor: the picture stands level again)
+			m.tree_exiting.connect(func() -> void: if is_instance_valid(h): h.look_up = 0.0)
 		m.set_meta("leant", now)
-		h.lean = Vector2(0.0, -now)
+		h.look_up = now
 
 
 ## His eye in the picture `s` shows (side, list, picture), looking at `hero` wherever he is.

@@ -215,6 +215,8 @@ var scene_pace := 0.0
 ## (the frame the start screen let go of the click that began the game: that press is no blow; main.gd _drop_held_clicks)
 var click_dropped_frame := -1
 var lean := Vector2.ZERO
+## (how far the picture leans up in a fight, after a crown that would stand over its edge: stag_anew.gd _keep_in; `lean` is the scenes')
+var look_up := 0.0
 var world := Vector2.ZERO
 var home := Vector2.ZERO
 ## (render.ts: his picture's side is read from fx, fy as he is drawn, so it follows his facing however it is set: on coming into
@@ -1906,7 +1908,7 @@ func _process(dt: float) -> void:
 	last.step(dt)
 	if cw != null:
 		cw.step(dt)
-	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - look_up - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	if _kick > 0.3:
 		var kv := Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 		# (KICKED ONE WAY, a boss's entrance (boss_cine.gd `kick`, `down`): the picture thrown down only, the ground toward us; what would have
