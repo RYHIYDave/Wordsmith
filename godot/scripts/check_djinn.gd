@@ -86,7 +86,7 @@ func stills() -> void:
 	await D.done("fists")
 	hero.life = hero.max_life
 	# (3) the stall over his head, out of his lamp
-	put(Vector2(-150, 105), Vector2(1, 0.2))
+	put(Vector2(-70, 118), Vector2(1, 0.2))
 	D.stand_at(D.HEAP, null)
 	D.side = 1.0
 	eye(205)

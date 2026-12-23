@@ -15,7 +15,7 @@ const DIR := "res://assets/djinn/"
 const LAMP_UP := 40.0
 ## where the lamp's heap is, and the fires, from the middle of the arena, in dots
 const HEAP := Vector2(250, 173)
-const DOORS := [[Vector2(-185, 84), 46.0, 7], [Vector2(70, 10), 44.0, 7], [Vector2(345, 34), 44.0, 7], [Vector2(20, 138), 44.0, 7]]
+const DOORS := [[Vector2(-195, 98), 46.0, 7], [Vector2(70, 4), 44.0, 7], [Vector2(345, 66), 44.0, 7], [Vector2(92, 176), 44.0, 7]]
 ## the market burning round them: where, how wide, how many flames; the last, how high over the ground
 const BURNING := [[Vector2(-430, -52), 40.0, 5, 0], [Vector2(-250, -148), 34.0, 4, 0], [Vector2(-70, -138), 30.0, 4, 0], [Vector2(520, -30), 36.0, 5, 0],
 	[Vector2(560, 128), 34.0, 4, 0], [Vector2(-540, 214), 40.0, 5, 0], [Vector2(560, 268), 34.0, 4, 0], [Vector2(-40, 300), 30.0, 4, 0],
@@ -254,7 +254,10 @@ func _process(dt: float) -> void:
 			_marked(k)
 			mark.emit(k)
 	if at >= float(M["end"]):
-		if M["loop"]:
+		if not body.visible:
+			# (gone into the fire: he waits there)
+			at = float(M["end"]) - 0.01
+		elif M["loop"]:
 			at = fmod(at, float(M["end"]))
 		else:
 			var over := at - float(M["end"])
@@ -270,7 +273,7 @@ func _process(dt: float) -> void:
 	mat.set_shader_parameter("heat", (fire - 1.0) * 0.6)
 	mat.set_shader_parameter("ash", (1.0 - fire) * 0.7)
 	mat.set_shader_parameter("white", 0.8 if _hit > 0.05 else (0.35 if _hit > 0.0 else 0.0))
-	smear.step(joint(0), joint(1), body.visible and (move == "fists" or move == "throw"))
+	smear.step(joint(0), joint(1), body.visible and ((move == "fists" and at >= 24.0 and at < 31.0) or (move == "throw" and at >= 33.0 and at < 38.0)))
 	_burns(dt)
 	_turning(dt)
 	_blowing(dt)
@@ -400,7 +403,13 @@ func _marked(k: String) -> void:
 			_say("fire", 2.0)
 			_say("boss_roar", 0.0)
 			fx.kick(5.0)
-			_burst_of(Vector2(0, body.position.y - 60.0), 26, 420.0)
+			# (it goes up round him and behind him: he is what is seen)
+			for i in 22:
+				var a := i * TAU / 22.0
+				behind.gout(Vector2(cos(a) * 60.0, body.position.y - 50.0 + sin(a) * 26.0), Vector2(cos(a) * 640.0, sin(a) * 260.0) * randf_range(0.5, 1.15) - Vector2(0, randf_range(80, 420)), randf_range(0.45, 0.8), 0, 0.0, 40.0, 0.05, 0.66)
+			for i in 50:
+				var a := randf() * TAU
+				before.spark(Vector2(0, body.position.y - 40.0), Vector2(cos(a) * 420.0, sin(a) * 200.0 - randf_range(200, 700)), randf_range(0.6, 1.3))
 			_strike(position + Vector2(0, 10), 150.0, 12.0)
 		"throw:grab":
 			_say("break_wood", -6.0)
@@ -480,7 +489,7 @@ func _land_fists() -> void:
 	# (it opens from under the fists outward, along the ground: his face and the hero stay in sight)
 	for i in 30:
 		var a := i * TAU / 30.0
-		(before if sin(a) > -0.2 else behind).gout(p + Vector2(cos(a) * 120.0, sin(a) * 40.0), Vector2(cos(a) * 760.0, sin(a) * 300.0), randf_range(0.4, 0.62), 0, 0.0, 14.0, 0.1, 0.72)
+		(before if sin(a) > -0.2 else behind).gout(p + Vector2(cos(a) * 120.0, sin(a) * 40.0), Vector2(cos(a) * 760.0, sin(a) * 300.0) * randf_range(0.78, 1.12), randf_range(0.4, 0.62), 0, 0.0, 14.0, 0.1, 0.72)
 	for i in 6:
 		var k := -1.0 if i % 2 else 1.0
 		before.gout(p + Vector2(k * randf_range(110, 150), 0), Vector2(k * randf_range(120, 260), randf_range(-420, -240)), 0.6, 0, 0.0, 30.0, 0.1, 0.66)
@@ -518,7 +527,7 @@ func _loose_stall() -> void:
 	n.add_child(fl.front)
 	n.z_index = 1
 	town.stands.add_child(n)
-	_flown.append({"n": n, "s": s, "fl": fl, "from": position + from, "to": goal, "t": 0.0, "last": 0.62, "side": side})
+	_flown.append({"n": n, "s": s, "fl": fl, "from": position + from, "to": goal, "t": 0.0, "last": 0.7, "side": side})
 
 
 func _flying(dt: float) -> void:
@@ -532,7 +541,7 @@ func _flying(dt: float) -> void:
 	for q in _flown:
 		q["t"] += dt
 		var u: float = minf(1.0, q["t"] / q["last"])
-		var p: Vector2 = (q["from"] as Vector2).lerp(q["to"], u) - Vector2(0, 90.0 * 4.0 * u * (1.0 - u) * 0.6)
+		var p: Vector2 = (q["from"] as Vector2).lerp(q["to"], u) - Vector2(0, 96.0 * 4.0 * u * (1.0 - u))
 		q["n"].position = p
 		_place_of(q["s"], "fly_%d" % (int(q["t"] * 17.0) % 8), Vector2.ZERO, q["side"])
 		q["fl"].position = Vector2(0, 26)
@@ -721,7 +730,7 @@ func die() -> void:
 	_say("gate_fire_out", 3.0)
 	# the lamp, thrown off its heap by the last of him, spins on the stones and comes to rest
 	var from := lamp.position
-	var to := from + Vector2(-118, 66)
+	var to := from + Vector2(-132, 26)
 	var L: Sprite2D = lamp.get_child(0)
 	var t := 0.0
 	_spin = 26.0
@@ -777,10 +786,15 @@ func _drinking(dt: float) -> void:
 		night = move_toward(night, 1.0, dt * 0.7)
 		if body.visible:
 			# (what he is made of goes down into the spout before him)
-			for k in 2:
+			var hole := Vector2(0, body.position.y)
+			for k in 4:
 				var a := randf() * TAU
-				var p := Vector2(cos(a) * 190.0, sin(a) * 80.0 - 70.0 + body.position.y)
-				before.gout(p, (Vector2(0, body.position.y) - p) * 3.0, 0.42, 0, 0.0, 0.0, 0.2, 0.6)
+				var p := Vector2(cos(a) * 260.0, sin(a) * 90.0 - 90.0) + hole
+				before.spark(p, (hole - p) * 3.2, 0.36, 0, 0.0)
+			if randf() < 0.5:
+				var a := PI + randf() * PI
+				var p := Vector2(cos(a) * 200.0, sin(a) * 110.0 - 40.0) + hole
+				behind.gout(p, (hole - p) * 3.0, 0.4, 0, 0.0, 0.0, 0.25, 0.6)
 			if randf() < dt * 14.0:
 				main.fx.kick(2.0)
 
@@ -799,12 +813,18 @@ func _lights(dt: float) -> void:
 	for d in doors + burning:
 		if f.size() >= 10:
 			break
+		if d.power < 0.05:
+			continue
 		f.append(Vector4(d.position.x, d.position.y, 230.0 + d.white * 120.0, minf(1.6, d.power) * (0.85 + d.white * 0.7)))
 		hue.append(1.0 if d.tones == 0 else 0.0)
 	if _blow > 0.0 and _street.size() and f.size() < 11:
 		var s = _street[_street.size() - 1]["b"]
 		f[f.size() - 1] = Vector4(s.position.x, s.position.y, 300.0, 1.1)
 		hue[f.size() - 1] = 1.0
+	# (the last of him, in the lamp: a small light, going out as it comes to rest)
+	if dead and not body.visible and f.size() < 10:
+		f.append(Vector4(lamp.position.x, lamp.position.y, 210.0, 0.45 + minf(1.1, _spin * 0.1)))
+		hue.append(1.0)
 	while f.size() < 10:
 		f.append(Vector4.ZERO)
 		hue.append(0.0)

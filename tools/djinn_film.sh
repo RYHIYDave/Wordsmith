@@ -9,5 +9,5 @@ grep -E "^DJINN|SCRIPT ERROR|SHADER ERROR" "$RUN/log" | sort | uniq -c | sort -k
 FROM=$(grep -oE "FILM FROM [0-9]+" "$RUN/log" | grep -oE "[0-9]+$"); TO=$(grep -oE "FILM TO [0-9]+" "$RUN/log" | grep -oE "[0-9]+$")
 N=$(ls "$RUN/film" | head -1 | tr -dc 0-9)
 ffmpeg -v error -y -framerate 30 -start_number "$N" -i "$RUN/film/f%06d.jpg" -ss "$(python3 -c "print(int('$N')/30)")" -t "$(python3 -c "print(($TO-$FROM)/30)")" -i "$RUN/f.avi" -map 0:v -map 1:a \
-  -vf "crop=1266:584:0:0" -c:v libx264 -crf 22 -preset fast -pix_fmt yuv420p -c:a aac -b:a 128k -shortest -movflags +faststart "$OUT"
+  -vf "crop=1266:584:0:0" -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -c:a aac -b:a 128k -shortest -movflags +faststart "$OUT"
 ls -la "$OUT"; echo "run kept in $RUN"

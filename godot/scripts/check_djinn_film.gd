@@ -10,6 +10,7 @@ var main
 var A := Vector2.ZERO
 var low := 330.0
 var low_to := 330.0
+var pace := 0.07
 var goal := Vector2.INF
 
 
@@ -19,7 +20,7 @@ func at() -> Vector2:
 
 ## every frame of the film: he runs to where he is sent; the eye goes up and down gently; he is kept alive
 func _tick() -> void:
-	low = lerpf(low, low_to, 0.07)
+	low = lerpf(low, low_to, pace)
 	C.eye(low)
 	hero.life = hero.max_life
 	var d := (goal - at()) if goal != Vector2.INF else Vector2.ZERO
@@ -87,39 +88,50 @@ func run(c) -> void:
 	D.play("stand")
 	await secs(0.35)
 	cut("sinks, bursts out")
-	goal = Vector2(-60, 236)
+	goal = Vector2(-20, 176)
+	low_to = 244.0
 	await D.go_to(D.doors[0], 0.8)
 	cut("fists")
 	D.face(A + Vector2(200, 200))
+	# (the eye goes up with his fists, and comes down with them)
+	low_to = 204.0
+	pace = 0.12
 	D.play("fists")
-	await secs(0.4)
-	goal = Vector2(-100, 214)
+	await secs(0.3)
+	goal = Vector2(-112, 206)
+	await C.till(25.0)
+	pace = 0.45
+	low_to = 318.0
 	await D.done("fists")
+	pace = 0.07
 	cut("hurt")
 	goal = Vector2(-130, 150)
 	await secs(0.5)
 	await hits(3)
 	await secs(0.5)
 	cut("the breath")
-	goal = Vector2(-150, 210)
+	goal = Vector2(-150, 176)
+	low_to = 232.0
 	await D.go_to(D.doors[2], 0.7)
+	low_to = 300.0
 	D.aim = A + Vector2(-190, 196)
 	D.play("draw", "blow")
 	await secs(0.45)
-	goal = Vector2(-40, 268)
+	goal = Vector2(-30, 236)
 	await secs(1.9)
 	D.play("unblow")
 	await D.done("unblow")
 	await secs(0.2)
 	cut("the throw")
-	low_to = 262.0
-	goal = Vector2(-250, 214)
+	low_to = 256.0
+	goal = Vector2(-262, 176)
 	await D.go_to(D.doors[3], 0.7)
 	D.face(A + Vector2(-400, 150))
-	D.aim = A + Vector2(-330, 196)
+	D.aim = A + Vector2(-318, 186)
 	D.play("throw", "fall")
 	await secs(0.95)
-	goal = Vector2(-170, 216)
+	goal = Vector2(-120, 206)
+	low_to = 250.0
 	while D.move == "throw":
 		await main.get_tree().process_frame
 	cut("burnt low")
@@ -128,7 +140,7 @@ func run(c) -> void:
 	D.home_fire.to = 0.3
 	low_to = 315.0
 	await secs(0.9)
-	goal = Vector2(-28, 192)
+	goal = Vector2(30, 226)
 	await secs(1.0)
 	await hits(5, false)
 	await secs(0.7)
@@ -158,7 +170,10 @@ func run(c) -> void:
 	await D.done("burst")
 	await secs(0.5)
 	cut("the death")
-	goal = Vector2(-20, 236)
+	goal = Vector2(-40, 214)
+	low_to = 270.0
+	# (once he is torn down the eye goes down with him, to the lamp)
+	D.mark.connect(func(k): if k == "claw": low_to = 326.0)
 	await D.die()
 	low_to = 330.0
 	cut("the lamp at rest")

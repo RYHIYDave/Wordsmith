@@ -17,7 +17,8 @@ const card = (move: string, name: string, more: Record<string, unknown>, target:
   fs.mkdirSync(`docs/art/attacks/djinn/${move}`, { recursive: true });
   fs.writeFileSync(`docs/art/attacks/djinn/${move}/force.json`, JSON.stringify(o));
 };
+// (the smears and the bursts: read off the film's own frames, dots; the smear of the fists leaves the screen, what is seen of it counts)
 // (a man standing where the fists come down: the point of him nearest them)
-card('fists', 'The fire djinn: both fists', { class: 'BOSS', endsOn: 'buried', fx: { smear: 648, burst: 776, hold: 0.1, kick: 7, thrown: 29, flash: true } }, (w) => { const [x, y] = w[MOVES.fists.marks!.land], floor = y + 30; return [x, Math.max(floor - 62, Math.min(floor, y))]; }, false, MOVES.fists.marks!.land);
-card('throw', 'The fire djinn: the great throw', { class: 'NEW', kind: 'throw', whose: 'enemy', endsOn: 'through', fx: { smear: 432, burst: 420, hold: 0.1, kick: 6, thrown: 29, flash: true } }, (w) => w[MOVES.throw.marks!.loose], true, MOVES.throw.marks!.loose);
+card('fists', 'The fire djinn: both fists', { class: 'BOSS', endsOn: 'buried', fx: { smear: 330, burst: 560, hold: 0.1, kick: 7, thrown: 29, flash: true } }, (w) => { const [x, y] = w[MOVES.fists.marks!.land], floor = y + 30; return [x, Math.max(floor - 62, Math.min(floor, y))]; }, false, MOVES.fists.marks!.land);
+card('throw', 'The fire djinn: the great throw', { class: 'NEW', kind: 'throw', whose: 'enemy', endsOn: 'through', fx: { smear: 230, burst: 263, hold: 0.1, kick: 6, thrown: 29, flash: true } }, (w) => w[MOVES.throw.marks!.loose], true, MOVES.throw.marks!.loose);
 console.log(`his height, foot to skull: ${H.toFixed(0)} dots`);
