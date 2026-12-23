@@ -23,9 +23,9 @@ test('every stuff has a number under the dark\'s, and the mirrors stand on the f
   for (const m of MIRRORS_ON) assert.ok(isFloor(Math.floor(m.x), Math.floor(m.y)));
 });
 test('each row of statues has its tall painted wall and its free floor, and no rank, trap, mirror or thing of the floor in it', () => {
-  assert.ok(LAY.statues.length >= 2);
+  assert.ok(LAY.statues.length >= 2 && LAY.statues.some((s) => s.seats.length === 5));
   for (const s of LAY.statues) {
-    assert.equal(s.to - s.from, 10);
+    assert.ok(s.seats.length >= 3 && s.seats.every((a, i) => a - 1.1 >= s.from && a + 1.1 <= s.to && (i === 0 || a - s.seats[i - 1] >= 2.8)), `${s.name}: their seats`);
     for (let a = s.from; a < s.to; a++) {
       const at = (d: number): [number, number] => (s.wall === 'y' ? [a, s.at + d] : [s.at + d, a]);
       assert.equal(heightOf(...at(-1)), TALL, `${s.name}: the wall at ${a}`);
@@ -38,6 +38,12 @@ test('each row of statues has its tall painted wall and its free floor, and no r
   for (const b of LAY.blades) clear(b.x, b.y, 'a blade');
   for (const p of LAY.plates) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) clear(x, y, 'a plate');
   for (const f of FIGURES_ON) if (f.pack) assert.ok(!inRow(LAY.statues, ...(f.wall === 'y' ? [f.along, f.at + 0.75] as const : [f.at + 0.75, f.along] as const)), `${f.pack} steps down into a statue`);
+  // (nor does the sun, set right, go through where they sit)
+  for (const m of MIRRORS_ON) {
+    const [a, b] = m.outs[m.right];
+    // (to the next mirror, or the wall)
+    for (let t = 0; !MIRRORS_ON.some((q) => q !== m && Math.hypot(m.x + a * t - q.x, m.y + b * t - q.y) < 0.3) && isFloor(Math.floor(m.x + a * t), Math.floor(m.y + b * t)); t += 0.2) assert.ok(!inRow(LAY.statues, m.x + a * t, m.y + b * t), `the sun from ${m.x},${m.y}`);
+  }
   // (nor does his way go through where they sit)
   LAY.way.slice(1).forEach(([x, y], i) => { const [a, b] = LAY.way[i]; for (let t = 0; t <= 1; t += 0.01) assert.ok(!inRow(LAY.statues, a + (x - a) * t, b + (y - b) * t), `the way at ${x},${y}`); });
 });

@@ -23,11 +23,15 @@ type Box4 = { x: number; y: number; w: number; h: number };
 /** [name, where, how it waits, who, its rank]: `stand`: in sight; `under`: hidden till he is among them; `wall`: painted till he comes by;
  * `rank`: painted, till he has all but gone by the whole of it, then all at once; `guard`: the great guardian by the last door. */
 export type Pack = [string, number, number, 'stand' | 'under' | 'wall' | 'rank' | 'guard', Record<string, number>, ('leader' | 'blue')?];
-/** A PLACE FOR A ROW OF SEATED STATUES, three to five of them side by side with their backs to a tall painted wall, one of whom may wake:
- * the wall, the stretch of it, where each one's middle is along it. A throne may be DEEP tiles deep; FREE tiles before the thrones have
- * nothing standing on them (tests/pyramid_floor.test.ts), and nobody waits where the thrones go. Nothing is put there yet. */
-export interface Row { name: string; wall: 'x' | 'y'; at: number; from: number; to: number; seats: number[]; deep: number; free: number }
-const row = (name: string, wall: 'x' | 'y', at: number, from: number): Row => ({ name, wall, at, from, to: from + 10, seats: [1, 3, 5, 7, 9].map((q) => from + q), deep: 2, free: 4 });
+/** A PLACE FOR A ROW OF SEATED KINGS, three or five, their backs to a tall painted wall, one of whom may wake (the measures are their
+ * painter's: docs/audit/2026-12-23/pyramid-monsters/STATUES.md): the wall, the stretch of it, each one's middle along it (SEATS, 3.6 apart),
+ * how far off the wall his floor point is (OFF). A throne takes DEEP tiles from the wall; FREE tiles before the thrones have nothing standing
+ * on them, and nobody waits where the thrones go (tests/pyramid_floor.test.ts). Nothing is put there yet. */
+export interface Row { name: string; wall: 'x' | 'y'; at: number; from: number; to: number; seats: number[]; off: number; deep: number; free: number }
+const row = (name: string, wall: 'x' | 'y', at: number, from: number, n: 3 | 5 = 3): Row => {
+  const long = n === 5 ? 17 : 10;
+  return { name, wall, at, from, to: from + long, seats: Array.from({ length: n }, (_, i) => Math.round((from + long / 2 + (i - (n - 1) / 2) * 3.6) * 10) / 10), off: 1.3, deep: 3, free: 4 };
+};
 /** Is this where a row's thrones go (deep), or their free floor too? */
 export const inRow = (l: Row[], x: number, y: number, all = false): boolean =>
   l.some((s) => { const [a, d] = s.wall === 'y' ? [x, y - s.at] : [y, x - s.at]; return a >= s.from && a < s.to && d >= 0 && d < s.deep + (all ? s.free : 0); });
@@ -56,7 +60,7 @@ const V = Math.SQRT1_2;
 const fixed = (x: number, y: number, out: [number, number]): Glass => ({ x, y, outs: [out], start: 0, right: 0, turns: false });
 /** THE LAST HALL, wherever it is: from its upper corner (x, y). */
 const lastHall = (x: number, y: number): Rect[] => [R('hall3', x, y, x + 23, y + 20, 'rich', -1), R('pass', x + 9, y - 7, x + 14, y, 'gold', -1)];
-const lastStumps = (x: number, y: number): [number, number, number][] => [[x + 6.5, y + 5.5, 0.8], [x + 17.5, y + 6.5, 1.1], [x + 5.5, y + 15.5, 1.2], [x + 17.5, y + 15.5, 0.7]];
+const lastStumps = (x: number, y: number): [number, number, number][] => [[x + 7.5, y + 5.5, 0.8], [x + 17.5, y + 6.5, 1.1], [x + 5.5, y + 15.5, 1.2], [x + 17.5, y + 15.5, 0.7]];
 const store = (x: number, y: number, w: number, h: number): [number, number][] => {
   const l: [number, number][] = [];
   for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if ((a < 3 || a > w - 3 || b < 3 || (a > 4 && a < 8 && b > 5 && b < 8)) && rnd(a * 31 + b, 7, 9) < 0.62) l.push([x + a, y + b]);
@@ -75,10 +79,10 @@ export const WAYS: Way[] = [
     bait: 'hall1b',
     pits: [],
     ranks: [
-      { pack: 'rank', wall: 'y', at: 32, from: 24, to: 46, n: 15 }, { pack: 'hall1w', wall: 'x', at: 14, from: 49, to: 65, n: 8 }, { pack: 'hall2w', wall: 'y', at: 46, from: 72.9, to: 77, n: 9 },
+      { pack: 'rank', wall: 'y', at: 32, from: 24, to: 46, n: 15 }, { pack: 'hall1w', wall: 'x', at: 14, from: 49, to: 65, n: 8 },
       { pack: 'c2w', wall: 'y', at: 84, from: 41, to: 58, n: 8 }, { pack: 'c4w', wall: 'y', at: 102, from: 74, to: 93, n: 11 },
     ],
-    statues: [row('hall2', 'y', 46, 62), row('tomb', 'y', 91, 21), row('hall3', 'x', 94, 92)],
+    statues: [row('hall2', 'y', 46, 61, 5), row('tomb', 'y', 91, 21), row('hall3', 'x', 94, 92)],
     archers: { at: 69, along: [70.5, 73, 75.5, 78], to: 74, near: [68, 81] },
     mirrors: [
       { x: 26.5, y: 55.2, outs: [[0, 1], [V, V], [1, 0], [-V, V]], start: 0, right: 2, turns: true }, { x: 73.3, y: 55.2, outs: [[1, 0], [V, V], [0, 1], [-V, V]], start: 0, right: 2, turns: true },
@@ -86,13 +90,13 @@ export const WAYS: Way[] = [
     ],
     plates: [{ x: 58, y: 102, w: 2, h: 5 }, { x: 63, y: 102, w: 2, h: 5 }, { x: 84, y: 102, w: 2, h: 5 }],
     blades: [{ x: 60.5, y: 86.5, reach: 2.9, phase: 0 }, { x: 55.5, y: 86.5, reach: 2.9, phase: 0.5 }],
-    stumps: [[19.5, 53.5, 1.1], [30.5, 52.5, 0.7], [19.5, 61.5, 0.8], [30.5, 62.5, 1.2], [65.5, 52.5, 1.1], [65.5, 61.5, 0.8], [77.5, 61.5, 1.1], ...lastStumps(94, 92)],
+    stumps: [[19.5, 53.5, 1.1], [30.5, 52.5, 0.7], [19.5, 61.5, 0.8], [30.5, 62.5, 1.2], [65.5, 53.5, 1.1], [65.5, 61.5, 0.8], [77.5, 61.5, 1.1], ...lastStumps(94, 92)],
     jars: [...store(74, 25, 13, 12), [24, 49], [25, 49], [23, 64], [33, 64], [32, 49], [33, 50], [61, 64], [62, 65], [81, 64], [81, 63], [96, 110], [95, 109], [115, 93], [115, 110], [114, 111], [21, 101], [22, 102], [44, 106], [49, 17]],
-    chests: [[21, 97], [80, 26], [32, 65], [81, 47], [115, 96], [113, 76]],
+    chests: [[21, 99], [80, 26], [32, 65], [81, 47], [115, 96], [113, 76]],
     packs: [
       ['a1', 30, 18.5, 'stand', { mummy: 7 }], ['a1b', 41, 18.5, 'under', { scarab: 14 }], ['a2', 48.5, 28, 'stand', { mummy: 8, guard: 2 }], ['a3', 39, 34.5, 'stand', { mummy: 9, bow: 2 }], ['rank', 34, 34.5, 'rank', { mummy: 15 }], ['a4', 20.5, 43, 'under', { scarab: 16 }],
       ['hall1', 26, 57, 'stand', { mummy: 17 }], ['hall1w', 15, 57, 'wall', { mummy: 8 }], ['hall1b', 32, 60.6, 'stand', { guard: 6, priest: 2 }, 'blue'], ['hall1c', 21.5, 63, 'stand', { mummy: 12 }],
-      ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2w', 75, 48, 'wall', { mummy: 9 }], ['hall2b', 74, 57.4, 'stand', { mummy: 14, priest: 2 }, 'leader'], ['hall2c', 65, 49.5, 'stand', { mummy: 15, bow: 3 }],
+      ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2b', 74, 57.4, 'stand', { mummy: 14, priest: 2 }, 'leader'], ['hall2c', 65, 50.5, 'stand', { mummy: 18, bow: 3 }],
       ['neck', 80, 42, 'stand', { mummy: 9 }], ['store', 80.5, 34, 'under', { scarab: 24 }], ['c1', 71.5, 75, 'stand', { mummy: 11 }], ['c2', 64, 86.5, 'stand', { guard: 6, mummy: 6 }], ['c2w', 49, 86.5, 'wall', { mummy: 8 }], ['c2c', 54, 86.5, 'stand', { guard: 6, priest: 1 }], ['c2b', 48, 86.5, 'stand', { mummy: 8, bow: 3 }],
       ['tombb', 36.5, 97, 'under', { scarab: 16 }], ['tomb', 26, 97, 'stand', { cobra: 9 }], ['c3', 42.5, 96, 'under', { scarab: 20 }], ['c4', 53, 104.5, 'stand', { mummy: 12, guard: 3 }], ['c4b', 71, 104.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c4w', 84, 104.5, 'wall', { mummy: 11 }], ['c4c', 88, 105, 'stand', { cobra: 3, mummy: 8 }],
       ['hall3', 104.5, 105.6, 'stand', { mummy: 22, priest: 2 }, 'leader'], ['hall3b', 111, 103, 'stand', { guard: 9, bow: 4 }], ['guardian', 110.5, 94.3, 'guard', { guardian: 1 }],
@@ -110,10 +114,10 @@ export const WAYS: Way[] = [
     bait: 'hall1b',
     pits: [{ x: 69, y: 70, w: 8, h: 8 }],
     ranks: [
-      { pack: 'hall1w', wall: 'x', at: 24, from: 37, to: 53, n: 9 }, { pack: 'rank', wall: 'y', at: 72, from: 35, to: 60, n: 16 }, { pack: 'hall2w', wall: 'y', at: 63, from: 63, to: 73.6, n: 12 },
+      { pack: 'hall1w', wall: 'x', at: 24, from: 37, to: 53, n: 9 }, { pack: 'rank', wall: 'y', at: 72, from: 35, to: 60, n: 16 }, { pack: 'hall2w', wall: 'y', at: 63, from: 63, to: 69.4, n: 12 },
       { pack: 'c1w', wall: 'x', at: 79, from: 108, to: 117, n: 6 }, { pack: 'c2w', wall: 'y', at: 118, from: 48, to: 62, n: 9 }, { pack: 'hall3w', wall: 'x', at: 24, from: 122, to: 129, n: 8 },
     ],
-    statues: [row('hall1', 'y', 34, 24), row('hall2', 'y', 63, 76), row('hall3', 'x', 24, 111)],
+    statues: [row('hall1', 'y', 34, 24), row('hall2', 'y', 63, 70, 5), row('hall3', 'x', 24, 111)],
     archers: { at: 79, along: [91, 93.5, 96, 98.5], to: 84, near: [88, 101] },
     mirrors: [
       { x: 28.9, y: 50.2, outs: [[1, 0], [V, V], [0, 1], [V, -V]], start: 3, right: 2, turns: true }, fixed(28.9, 72.9, [1, 0]),
@@ -129,7 +133,7 @@ export const WAYS: Way[] = [
       ['a1', 30, 18.5, 'stand', { mummy: 8 }], ['a2', 37.5, 27, 'under', { scarab: 16 }],
       ['hall1', 32, 50.5, 'stand', { mummy: 20 }], ['hall1w', 25, 44, 'wall', { mummy: 9 }], ['hall1b', 37.6, 50.2, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 38, 39.5, 'stand', { mummy: 9, bow: 3 }],
       ['neck', 49.5, 48, 'stand', { mummy: 8 }], ['store', 59, 50, 'under', { scarab: 24 }], ['b1', 30.8, 62, 'stand', { mummy: 11 }], ['b1b', 30.8, 74.5, 'stand', { guard: 6, bow: 3 }], ['b2', 41, 74.5, 'under', { scarab: 18 }], ['rank', 47, 74.5, 'rank', { mummy: 16 }], ['b2b', 55, 75, 'stand', { mummy: 9 }],
-      ['hall2', 66, 74, 'stand', { guard: 7, bow: 3 }], ['hall2w', 68, 65, 'wall', { mummy: 12 }], ['hall2b', 82.5, 76, 'stand', { mummy: 15, priest: 2 }, 'leader'], ['hall2c', 71.5, 82, 'stand', { mummy: 18 }], ['hall2d', 82, 67, 'under', { scarab: 18 }],
+      ['hall2', 66, 74, 'stand', { guard: 7, bow: 3 }], ['hall2w', 66, 65, 'wall', { mummy: 12 }], ['hall2b', 82.5, 76, 'stand', { mummy: 15, priest: 2 }, 'leader'], ['hall2c', 71.5, 82, 'stand', { mummy: 21 }], ['hall2d', 82, 67, 'under', { scarab: 18 }],
       ['c1', 81.5, 94, 'stand', { mummy: 11 }], ['tombb', 87.5, 103, 'stand', { guard: 6 }], ['tomb', 97.5, 103, 'stand', { cobra: 10 }], ['c1b', 81.8, 107, 'under', { scarab: 20 }], ['c1w', 81.5, 112, 'wall', { mummy: 6 }],
       ['c2', 74, 120.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c2b', 63, 120.5, 'stand', { mummy: 13, priest: 1 }], ['c2w', 55, 120, 'wall', { mummy: 9 }], ['c2c', 51, 120.8, 'stand', { cobra: 3, mummy: 7 }],
       ['hall3', 35, 122, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 25, 126, 'wall', { mummy: 8 }], ['hall3b', 41.5, 122, 'stand', { guard: 9, bow: 4 }], ['guardian', 40.5, 112.3, 'guard', { guardian: 1 }],
@@ -150,7 +154,7 @@ export const WAYS: Way[] = [
       { pack: 'rank', wall: 'y', at: 39, from: 35, to: 58, n: 15 }, { pack: 'hall1w', wall: 'y', at: 33, from: 61, to: 66.4, n: 8 }, { pack: 'b2w', wall: 'y', at: 72, from: 36, to: 48, n: 8 },
       { pack: 'hall2w', wall: 'x', at: 12, from: 65, to: 85, n: 12 }, { pack: 'c2w', wall: 'y', at: 116, from: 52, to: 72, n: 13 }, { pack: 'hall3w', wall: 'x', at: 74, from: 110.6, to: 115.6, n: 2 },
     ],
-    statues: [row('hall1', 'y', 33, 67), row('hall2', 'y', 64, 19), row('tomb', 'y', 13, 77)],
+    statues: [row('hall1', 'y', 33, 67), row('hall2', 'y', 64, 16, 5), row('tomb', 'y', 13, 77)],
     archers: { at: 20, along: [104.5, 107, 109.5, 112], to: 25, near: [102, 115] },
     mirrors: [
       { x: 62.9, y: 46.6, outs: [[1, 0], [V, V], [V, -V], [0, 1]], start: 0, right: 3, turns: true }, fixed(62.9, 72.9, [-1, 0]),
@@ -159,8 +163,8 @@ export const WAYS: Way[] = [
     ],
     plates: [{ x: 45, y: 39, w: 2, h: 5 }, { x: 33, y: 116, w: 2, h: 5 }, { x: 38, y: 116, w: 2, h: 5 }],
     blades: [{ x: 57.5, y: 74.5, reach: 2.9, phase: 0 }, { x: 53.5, y: 74.5, reach: 2.9, phase: 0.33 }, { x: 49.5, y: 74.5, reach: 2.9, phase: 0.66 }],
-    stumps: [[70.5, 39.5, 1.1], [78.5, 39.5, 0.8], [70.5, 48.5, 0.7], [78.5, 48.5, 1.2], [17.5, 69.5, 1.1], [29.5, 69.5, 0.8], [29.5, 81.5, 1.1], [17.5, 81.5, 0.7], ...lastStumps(74, 110)],
-    jars: [...store(32, 93, 13, 12), [82, 34], [82, 52], [81, 52], [61, 52], [75, 14], [76, 14], [87, 14], [75, 24], [13, 85], [14, 85], [33, 65], [32, 65], [33, 85], [24, 120], [95, 111], [95, 128], [94, 129], [76, 129], [75, 128]],
+    stumps: [[70.5, 40.5, 1.1], [78.5, 40.5, 0.8], [70.5, 48.5, 0.7], [78.5, 48.5, 1.2], [17.5, 71.5, 1.1], [29.5, 71.5, 0.8], [29.5, 81.5, 1.1], [17.5, 81.5, 0.7], ...lastStumps(74, 110)],
+    jars: [...store(32, 93, 13, 12), [82, 34], [82, 52], [81, 52], [61, 52], [75, 14], [76, 14], [87, 14], [75, 24], [13, 85], [14, 85], [33, 65], [33, 85], [24, 120], [95, 111], [95, 128], [94, 129], [76, 129], [75, 128]],
     chests: [[75, 20], [38, 94], [81, 35], [32, 84], [76, 128], [93, 94]],
     packs: [
       ['a1', 28, 18.5, 'stand', { mummy: 7 }], ['a2', 31.5, 29, 'stand', { mummy: 8, bow: 2 }], ['a2b', 31.5, 39, 'under', { scarab: 14 }], ['a3', 44, 41.5, 'stand', { mummy: 10, guard: 2 }], ['rank', 46, 41.5, 'rank', { mummy: 15 }],
