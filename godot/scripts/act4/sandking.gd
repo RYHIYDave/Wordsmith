@@ -24,6 +24,8 @@ static var SANDKING_ON := false
 
 const FX := preload("res://scripts/act4/sandking_fx.gd")
 const MK := preload("res://scripts/act4/sandking_marks.gd")
+## (his entrance, held here: a file nobody holds is let go of, and its switch with it)
+const Intro := preload("res://scripts/boss_cines/sandking.gd")
 const Eye := preload("res://scripts/act4/sandking_eye.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (his own lengths to a tile)
@@ -126,17 +128,33 @@ static func lay(main, at: Vector2, face := Vector2(1, 0)):
 	var m = preload("res://scripts/monster.gd").new()
 	m.mgr = ms
 	m.setup(d, DEF, _art)
+	# (he is this place's boss: the one its borrowed layout came with is taken off, or the doors would meet that one and not him, and he
+	# is written down as the floor's own are, to be laid again if the hero falls: main.gd _retry_wake, monsters.gd remake)
+	for o in ms.list.duplicate():
+		if is_instance_valid(o) and o.boss:
+			ms.take_off(o)
+	ms._figures["sandking"] = _art
+	ms.boss_recs = [{"m": d.duplicate(true), "def": DEF, "figure": "sandking", "drawn": "sandking"}]
 	ms.stands.add_child(m)
 	ms.list.append(m)
-	var eye := Eye.new()
-	eye.name = "SandkingEye"
-	eye.m = m
-	eye.hero = main.hero
-	ms.add_child(eye)
+	# (HIS ENTRANCE, its own switch on: the old battlefield laid over him: boss_cines/sandking.gd)
+	Intro.stand(m, main)
 	return m
 
 
+## His fight's camera, one to each of him however he was laid.
+func _watched(m) -> void:
+	if not is_instance_valid(m) or m.mgr == null or m.is_queued_for_deletion():
+		return
+	var eye := Eye.new()
+	eye.name = "SandkingEye"
+	eye.m = m
+	eye.hero = m.mgr.hero
+	m.mgr.add_child(eye)
+
+
 func spawned(m) -> void:
+	_watched.call_deferred(m)
 	# (what the game lays over his picture, fx_figures.gd `follow`: in his own flat colour)
 	m.child_entered_tree.connect(func(c: Node) -> void:
 		if c is Sprite2D and c.material == preload("res://scripts/fx_figures.gd")._flat_material():
@@ -167,7 +185,7 @@ func aloft(m) -> bool:
 
 
 func shadowless(m) -> bool:
-	return not reachable(m) or _id() == "comeup" and float(act["t"]) < 0.6
+	return m.has_meta("sandking_scene") or not reachable(m) or _id() == "comeup" and float(act["t"]) < 0.6
 
 
 ## (as big as he is, he flashes faintly)
@@ -244,6 +262,9 @@ func _shown(m) -> Dictionary:
 	if m._sprite != null and m._sprite.material == null:
 		m._sprite.material = FX.material()
 	# (unseen, his picture is taken all the same, monster.gd _show: one that is in hand, that none be loaded for nothing)
+	# (under the old battlefield, and all through his entrance: the scene draws him)
+	if m.has_meta("sandking_scene"):
+		return {"hide": true, "list": "idle", "i": 0}
 	if a1.get("grave") != null:
 		return {"hide": true, "list": "hurt", "i": 0}
 	if m.dead:

@@ -32,6 +32,10 @@ var hero
 var look := Vector2.ZERO
 var going := Vector2.ZERO
 var held := false
+## (how far the picture is drawn back now: its own count, for the stage writes the camera's too)
+var now := 1.0
+## (his entrance has the picture)
+var staged := false
 ## (for the checks: how often his picture was cut by the edge while within 8 tiles, frames of how many)
 static var cut := 0
 static var seen := 0
@@ -40,25 +44,44 @@ static var least := 1.0
 static var fastest := 0.0
 
 
+func _ready() -> void:
+	# (after the stage's own framing, boss_cine.gd, which lets go over its last moments)
+	process_priority = 10
+
+
 func _process(dt: float) -> void:
-	if not is_instance_valid(m) or not is_instance_valid(hero) or hero._cam == null:
+	if not is_instance_valid(m):
+		# (taken off the floor, the hero fallen: the one laid again has an eye of his own)
+		queue_free()
+		return
+	if not is_instance_valid(hero) or hero._cam == null:
 		_let_go()
 		return
-	if Cine._on != null and is_instance_valid(Cine._on):
-		look = Vector2.ZERO
+	if Cine._on != null and is_instance_valid(Cine._on) and (not Cine._on._out or Cine._on.m != m):
+		# (the entrance has the picture: only where it has it is kept)
+		look = hero.lean
+		now = hero._cam.zoom.x
 		going = Vector2.ZERO
 		held = false
+		staged = Cine._on.m == m
 		return
+	if staged:
+		# (his entrance over: the picture taken over as it stood, there and then, though the stage goes on drawing it back while its bars go)
+		staged = false
+		held = true
 	var here: bool = hero.alive and m.state != "sleep" and not m.waits and m.h2.a1.get("grave") == null and hero.world.distance_to(m.world) < FAR
 	if not here and not held:
 		return
+	if not held:
+		now = hero._cam.zoom.x
 	held = true
 	var cam: Camera2D = hero._cam
-	var z := cam.zoom.x
+	var z := now
 	var want := BACK if here else 1.0
 	z += (want - z) * (1.0 - exp(-dt * EASE))
 	if absf(want - z) < 0.002:
 		z = want
+	now = z
 	cam.zoom = Vector2(z, z)
 	var to := _toward(get_viewport().get_visible_rect().size / 2.0 / z, z) if here else Vector2.ZERO
 	# (as on a spring that does not swing back: it sets off softly as well as comes to rest softly)
@@ -125,11 +148,13 @@ func _count(half: Vector2, _z: float) -> void:
 func _let_go() -> void:
 	look = Vector2.ZERO
 	going = Vector2.ZERO
-	if held and is_instance_valid(hero):
+	# (the place left in the middle of his entrance too: the stage goes with it, and no one else sets the picture right)
+	if (held or staged) and is_instance_valid(hero):
 		hero.lean = Vector2.ZERO
 		if hero._cam != null:
 			hero._cam.zoom = Vector2.ONE
 	held = false
+	staged = false
 
 
 func _exit_tree() -> void:

@@ -130,7 +130,7 @@ func _secs(s: float, each := Callable()) -> void:
 
 
 ## Onto floor f as a Warrior made for it.
-func _onto(f: int) -> void:
+func _onto(f: int, place := "") -> void:
 	# (`--cls=mage`: another hero walks in)
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	M.set_class(cls, true)
@@ -138,7 +138,7 @@ func _onto(f: int) -> void:
 	M.loot.derive()
 	M.hero_mode = "normal"
 	M.in_endless = false
-	await M.go_to("floor%d" % f, "down")
+	await M.go_to("floor%d" % f if place == "" else place, "down" if place == "" else "start")
 	await M._wait(1.0)
 	M.loot.derive()
 	h.life = h.max_life
@@ -215,7 +215,7 @@ func run(main, hero, d: String) -> void:
 		await _unfinished()
 	elif kind == "eye":
 		await _eye()
-	elif Door.entry(kind).is_empty() and kind != "saltworm":
+	elif Door.entry(kind).is_empty() and not kind in ["saltworm", "sandking"]:
 		_line(false, "%s: no boss of that kind (boss_door.gd ROWS)" % kind)
 	else:
 		var only_retry := OS.get_environment("WS_BOSSINTRO_RETRYONLY") == "1"
@@ -350,6 +350,37 @@ func _ways_in(boss) -> Array:
 	return all
 
 
+## (a king of the open dunes' picture holds the sand he comes up in and his shadow too: the box of himself in it, by his own dark dots, every
+## third dot looked at, a row or a column his where a run of them is; read once a picture)
+var _own := {}
+
+
+func _own_box(sp: Sprite2D) -> Rect2:
+	var r: Rect2 = sp.get_meta("rect")
+	if _own.has([sp.texture, r]):
+		return _own[[sp.texture, r]]
+	var im: Image = sp.texture.get_image()
+	var pal: Image = (sp.material as ShaderMaterial).get_shader_parameter("pal").get_image()
+	if im.is_compressed():
+		im.decompress()
+	var dark: Array = []
+	for i in 256:
+		var c: Color = pal.get_pixel(i % pal.get_width(), 0) if i < pal.get_width() else Color.WHITE
+		dark.append(i > 1 and i < 255 and i < pal.get_width() and c.r + c.g + c.b < 1.3)
+	var rows := {}
+	var cols := {}
+	for y in range(0, int(r.size.y), 3):
+		for x in range(0, int(r.size.x), 3):
+			if dark[im.get_pixel(int(r.position.x) + x, int(r.position.y) + y).r8]:
+				rows[y] = int(rows.get(y, 0)) + 1
+				cols[x] = int(cols.get(x, 0)) + 1
+	var ys: Array = rows.keys().filter(func(y): return rows[y] >= 5)
+	var xs: Array = cols.keys().filter(func(x): return cols[x] >= 3)
+	var out := Rect2(Vector2(xs.min(), ys.min()), Vector2(int(xs.max()) - int(xs.min()), int(ys.max()) - int(ys.min()))) if not ys.is_empty() and not xs.is_empty() else Rect2(Vector2.ZERO, r.size)
+	_own[[sp.texture, r]] = out
+	return out
+
+
 ## The fight begun: behind his gate, it has fallen; out on his ground, the ground is met.
 func _begun(w: Dictionary) -> bool:
 	if w.has("gate"):
@@ -396,8 +427,9 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		q["said_before"] = worm._said_frame
 		q["walked"] = await _walk(worm.world, 12.0, func() -> bool: return _begun(q))
 		return q
-	var f: int = int(Door.entry(kind)[1])
-	await _onto(f)
+	# (THE KING OF THE OPEN DUNES: a place of its own (`--desert=1`); the hero of the story's end)
+	var f: int = int(Door.entry(kind)[1]) if kind != "sandking" else 20
+	await _onto(f, "dunes" if kind == "sandking" else "")
 	var boss = _boss(kind)
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
@@ -583,9 +615,17 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		# the bars, every frame till the fight; the band from where the camera is set, the screen's kick left out)
 		if on and Cine._on != null and is_instance_valid(Cine._on) and float(Cine._on._k) >= 0.95 and t < long - 0.05 and Cine.band.size != Vector2.ZERO:
 			var sp: Sprite2D = boss._sprite
+			# (one whose entrance draws him itself: that picture of him, boss_cines/sandking.gd)
+			var stood: Vector2 = boss.position
+			if kind == "sandking" and boss.has_meta("sandking_scene") and is_instance_valid(boss.get_meta("sandking_scene")):
+				sp = boss.get_meta("sandking_scene").him
+				stood = Vector2.ZERO
 			if sp != null and sp.visible and sp.texture != null:
 				var sz: Vector2 = (sp.region_rect.size if sp.region_enabled else sp.texture.get_size()) * sp.scale
-				var pic := Rect2(boss.position + sp.position + sp.offset * sp.scale, sz)
+				var pic := Rect2(stood + sp.position + sp.offset * sp.scale, sz)
+				if stood == Vector2.ZERO and sp != boss._sprite:
+					var own := _own_box(sp)
+					pic = Rect2(pic.position + own.position, own.size)
 				var lb: Rect2 = Cine.line_box(boss)
 				W["framed"] = int(W["framed"]) + 1
 				var bad := ""
@@ -713,7 +753,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			_line(bool(w.get("working", false)) and Vector2(w["boss_at"]).distance_to(P["was"]) < 0.001 and (int(P["moved"]) <= 1 or (Cine.spec_of(kind).get("walks", false) and float(P["moved_by"]) <= 0.12)) and float(P["step"]) <= 24.0,
 				"ON: he is never seen to change place: at his work already as the hero was set down outside (%s), still there as the gate fell (%s); through his entrance his place on the floor changed %d time(s) (%.2f tiles: his vault's own carry, as its pictures carried him), the most he was drawn moved in one frame %.1f px (at %.2f s)" % [w.get("boss_at"), P["was"], int(P["moved"]), float(P["moved_by"]), float(P["step"]), float(P["step_t"])])
 		# (NO HARM TO THE HERO in it: no life, no barrier lost; THE THROW: how far, and onto clear floor, in this laying)
-		var lay: String = str(load("res://scripts/new_floor.gd").pick.get("floor%d" % int(Door.entry(kind)[1]) if not Door.entry(kind).is_empty() else "salt", "as today"))
+		var lay: String = str(load("res://scripts/new_floor.gd").pick.get("floor%d" % int(Door.entry(kind)[1]) if not Door.entry(kind).is_empty() else ("dunes" if kind == "sandking" else "salt"), "as today"))
 		_line(h.life >= life_h - 0.01 and h.barrier >= barrier_h - 0.01, "ON: the hero lost no life and no barrier in his entrance (life %.0f to %.0f, barrier %.0f to %.0f: none lost; a barrier fills again by itself)" % [life_h, h.life, barrier_h, h.barrier])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "throw"):
 			var from: Vector2 = X.get("from", Vector2.INF)
@@ -788,7 +828,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	_line(h.held <= 0.0, "%s: the hero freed (held %.2f)" % [tag, h.held])
 	# (the salt worm's own fight leans the picture up toward him while he stands: salt_boss.gd _look_up)
 	var own_lean: bool = kind == "saltworm" and bool(boss.h2._lean)
-	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or (h.lean != Vector2.ZERO and not own_lean) or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
+	# (THE KING OF THE OPEN DUNES' fight has a camera of its own, act4/sandking_eye.gd: drawn back and leaned to him as his fight goes on)
+	var own_eye: bool = M._monsters.get_node_or_null("SandkingEye") != null and M._monsters.get_node("SandkingEye").held
+	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or (not own_eye and ((h.lean != Vector2.ZERO and not own_lean) or (h._cam != null and h._cam.zoom != Vector2.ONE))) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
 	await _secs(1.0)
 	# (what his entrance leaves lying in the place for good, the Chained One's broken pillars, is still drawn from its sheet: not counted)

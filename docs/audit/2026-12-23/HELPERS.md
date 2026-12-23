@@ -117,3 +117,28 @@ differ, the brief wins.
 - A spoken line too small to read, because the camera stood far off.
 - A brown or grey shadow for something that is wet, hot or alive: it takes its colour from its light.
 - A mend that makes a move smaller.
+- Fire as round white popcorn; the trail of a fist or a blade as a smooth neon ribbon: torn sheets, two or three tones, gone in frames.
+- A hole in rock drawn as a flat black shape standing on the floor; fallen rock as thirty clean equal bricks: broken edges, a few big
+  slabs, the inside of the rock lit.
+- Long cloth reared up like tentacles with something drooping from the end: cloth lies, slides, whips and falls.
+- A figure alone on an empty dark ground that could be anywhere: give it the place it lives in and light on its face.
+- Pink discs as eyes on white cheeks (a doll's blush). Cloth in one clean plastic colour.
+- Fires, dust or props taller than the hero in front of him in a fight: low in the middle, high at the edges.
+- A burst at a blow as a comic star with clean rays: two frames, torn, and it throws things that lie there.
+- The boss at work far away and tiny as the scene begins: start close on what he is doing, then pull back.
+- A light inside a body as a ring with a bright dot or a slit in the middle: it becomes an EYE. The same for a mouth drawn as a flat star
+  with a bullseye: a mouth is a throat, leaves curled at different depths, the middle black.
+- An animal on thin insect's legs: haunches, hocks, hooves or paws first, then the rest.
+- Light as smooth smears, a clean ellipse or a thin even beam: blades in the game's dots with dark bars between, wide where they land.
+- Gold or fire running along clean lines like a circuit board: poured metal, forking, thinner, dry in places.
+- A giant's slam that looks as if he had fallen on hands and knees: one knee, one broad palm, the face up at the hero.
+- A great rear or lunge seen from the front: it folds into a lump. Turn him to the side or nearly so.
+- Something shown to the hero held low at the hips, the body stooped over it: at arm's length, shoulder height.
+- Painted people on a wall with round white eyes in nearly black faces: painted as the old painters did it, the eye long, the skin red brown.
+- A flood's front as white foam balls: a rolling mat of torn wood, reeds and stones. Water that stops at the hall's edge like a plate.
+- A boss whose life stands still under blows: at the mark he rears up at once.
+- A picture of somebody destroyed before the player has seen who it is: the face stays whole till last.
+- Both of a pair, or a boss and his name, at the middle of the picture where no other scene has it: the name stands low, as everywhere.
+- A boss changing sides in one frame as his fight takes over: the scene ends on the side the fight begins with.
+- HOW IT IS SEEN IN TIME: enlarge the great moment two to four times before you push. Most of the faults above looked fine small.
+- A push of films only, after a report, carries the result in its own first line too.

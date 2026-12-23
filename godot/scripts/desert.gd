@@ -42,7 +42,7 @@ const HANGS := {
 	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
 	"flood": ["flood_spirit.gd", "FLOOD"],
 	# (the bosses' entrances, boss_cines/)
-	"floodintro": ["boss_cines/flood.gd", "FLOOD_INTRO"],
+	"sandkingintro": ["boss_cines/sandking.gd", "SANDKING_INTRO"], "floodintro": ["boss_cines/flood.gd", "FLOOD_INTRO"],
 	"saltintro": ["boss_cines/saltworm.gd", "SALT_INTRO"],
 	# (THE DJINN, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
 }
@@ -63,19 +63,23 @@ const BOSS_MOST := 0.45
 
 static var laying := ""
 static var _off := {}
+## (the files whose switches are set: one that nobody holds is let go of, and its switch with it)
+static var _held := []
 
 
 static func hang(arg: Callable) -> void:
 	if arg.call("desert") != "":
 		DESERT = arg.call("desert") == "1"
 	# (floor 25's boss asked for by his number)
-	if arg.call("only") == "saltfight" or arg.call("bosskind") == "saltworm" or (arg.call("only") == "boss" and arg.call("floor") == str(FIRST_FLOOR + 4)):
+	if arg.call("only") == "saltfight" or arg.call("bosskind") in ["sandking", "flood", "saltworm"] or (arg.call("only") == "boss" and arg.call("floor") == str(FIRST_FLOOR + 4)):
 		DESERT = true
 	for k in HANGS:
 		var v: String = arg.call(k)
 		_off[k] = v == "0"
 		if DESERT or v != "":
-			load("res://scripts/" + HANGS[k][0]).set(HANGS[k][1], v == "1" or (DESERT and v == ""))
+			var F = load("res://scripts/" + HANGS[k][0])
+			F.set(HANGS[k][1], v == "1" or (DESERT and v == ""))
+			_held.append(F)
 	if arg.call("plainsky") == "1":
 		load("res://scripts/salt.gd").PLAIN_SKY = true
 
