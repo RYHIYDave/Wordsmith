@@ -1,6 +1,7 @@
 ## THE PRINCESS PAINTED ANEW, IN THE RUNNING GAME (`--only=princessanew --princessanew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 16, the Swan Pavilion.
 ##   `--what=poses`  each of her moves begun and pictured at the seconds POSES says, the hero before him; then her death (`--pose=<name>`: only it)
 ##   `--what=look`   her and the hero side by side, standing (with `--princessanew=0` for today's)
+##   `--what=ailing` her burning, poisoned and chilled, each once, and the box round her measured: PRINCESSAILS lines
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints PRINCESSFIGHT lines. With `--princessintro=1`
 ##     his entrance first. For a film `--frames=<dir>` keeps every picture as the phone shows it, the sound from --write-movie
 extends RefCounted
@@ -43,6 +44,8 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look":
 			await _look()
+		"ailing":
+			await _ailing()
 		"fight":
 			await _fight()
 		_:
@@ -109,6 +112,22 @@ func _look() -> void:
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("PRINCESSANEW LOOK done")
+
+
+## Her with each of the three on her: her tint must lie on her alone. Told by the lawn at the corners of her picture: the same with it as without.
+func _ailing() -> void:
+	await _still()
+	h.world = boss.world + Vector2(4.5, 1.0)
+	h._place()
+	await _wait_calm(0.8)
+	for q in ["none", "burn_t", "poison_t", "chill_t"]:
+		for k in ["burn_t", "poison_t", "chill_t"]:
+			boss.set(k, 4.0 if k == q else 0.0)
+		boss.life = boss.max_life
+		await _wait_calm(0.5)
+		await _snap("ails_%s" % q)
+		var over = M.fx.figures._tints.get(boss.get_instance_id()) if M.get("fx") != null else null
+		print("PRINCESSAILS %s: %s" % [q, "no tint" if over == null or not over.visible else "tinted %s, by her own look-up %s" % [over.modulate, over.has_meta("listed")]])
 
 
 func _poses() -> void:

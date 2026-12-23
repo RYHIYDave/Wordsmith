@@ -1,10 +1,11 @@
 // THE PRINCESS PAINTED ANEW: floor 16's boss, the same young woman: THE GARDEN IS TAKING HER BACK. A solid of flat pieces under one light
 // (art/anew_solid.ts). How she MOVES and what hangs on her: art/princess_anew_moves.ts. Her steed: art/princess_anew_steed.ts. What she sends out:
 // art/princess_anew_fx.ts. The bake: tools/princess_anew_bake.ts. In the game behind PRINCESS_ANEW (godot/scripts/princess_anew.gd), off.
-// SHE IS KNOWN BY GREEN AND WHITE. Her gown a violet so faded that it is nearly white in the light, torn from the knee into long feathers; her sleeves
-//   a swan's wings. Over it A SECOND, LIVING GARMENT: stems as thick as her wrists climbing round her from the hem to the shoulder, great saw-edged
-//   leaves overlapping like armour, their edges caught by the light as frost is. A crown of the same, grown together, as wide as her shoulders. Black
-//   wet hair to her waist. A clear, sad, lit face: the lightest thing.
+// SHE IS KNOWN BY GREEN AND WHITE: A WHITE WOMAN WOUND WITH GREEN, two parts cloth to one of leaf. One long pale gown in five big planes, almost white in
+//   the light and violet in the shade, narrow at the waist, down past her feet into long torn feathers that stream; her sleeves a swan's wings. Round it TWO
+//   THICK STEMS that can be followed with a finger, one from the hem to the hip, one from the waist over her shoulder and down the lash arm, their leaves in
+//   one row each side, deep green, each with a lit half and a dark one. Her crown a ring of bare dark thorn, and eight thin shoots standing out of it, the
+//   night between them. Black hair, one smooth mass to her waist on both sides of a clear, sad, lit face: the lightest thing.
 import { Px, rgba } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { RGB } from './anew_solid';
@@ -27,6 +28,8 @@ export const PW_CANVAS = { w: 700, h: 560, ax: 350, ay: 360 };
 export const GOWN7 = ramp7('#231a4a', '#3d3272', '#6a5da2', '#a096cc', '#d2cbea', '#f0edf9', '#ffffff');
 export const PLUME7 = ramp7('#2a2858', '#4a4c86', '#7c84b4', '#b4bcd8', '#e0e6f0', '#f8fafc', '#ffffff');
 export const LEAF7 = ramp7('#0c0f34', '#0f2744', '#12483f', '#1f7238', '#4ca038', '#98d050', '#eafcc4');
+/** The nettles she wears: deep green, yellow-green on the lit rim alone. */
+export const NETTLE7 = ramp7('#0a0d2e', '#0d2140', '#0f3a42', '#17583a', '#2a7a3a', '#7cba48', '#d6f09c');
 export const STEM7 = ramp7('#140c2c', '#281a3c', '#40323e', '#5a5038', '#7a7a3e', '#a4ac5c', '#dce8ac');
 export const DEAD7 = ramp7('#141026', '#241e38', '#3c3648', '#5c5560', '#7e7880', '#a4a0a4', '#ccccca');
 const SKIN7 = ramp7('#43305e', '#76527c', '#a87c94', '#d8b0b4', '#f4dcd4', '#fff2ea', '#ffffff');
@@ -40,14 +43,14 @@ export const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 =
 const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), norm(cross(to, Math.abs(to[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])));
 
 /** A NETTLE'S LEAF: broad at its foot, drawn out to a point, its edge a saw; folded along its middle; hanging by `droop`. */
-export function leafSolid(b: Solid7, name: string, m: number, at: V3, out: V3, up: V3, long: number, wide = 0.3, droop = 0.3, teeth = 4, veins = -1): void {
+export function leafSolid(b: Solid7, name: string, m: number, at: V3, out: V3, up: V3, long: number, wide = 0.3, droop = 0.3, teeth = 4, veins = -1, half = 0): void {
   const o = norm(out), n = sq(up, o), s = cross(n, o), w = (u: number): number => long * wide * (u < 0.3 ? Math.sqrt(u / 0.3) * 0.94 + 0.06 : ((1 - u) / 0.7) ** 0.8);
   const mid = (u: number): V3 => add(at3(at, o, long * u * (1 - 0.12 * droop * u)), [0, 0, -long * droop * u * u * 0.8]);
   for (const q of [1, -1]) {
     const pt = (u: number, k: number): V3 => at3(mid(u), s, q * w(u) * k, n, w(u) * 0.34 * k);
     let p0 = mid(0), e0 = pt(0.04, 0.9);
     for (let i = 0; i < teeth; i++) {
-      const u1 = (i + 1) / teeth, tip = add(pt(Math.min(0.97, (i + 0.42) / teeth), 1.2), mul(o, long * 0.07)), e1 = i === teeth - 1 ? mid(1) : pt(u1, 0.7), p1 = mid(u1), dk = (q > 0 ? 0.05 : -0.07) + (i % 2 ? 0.03 : -0.02);
+      const u1 = (i + 1) / teeth, tip = add(pt(Math.min(0.97, (i + 0.42) / teeth), 1.2), mul(o, long * 0.07)), e1 = i === teeth - 1 ? mid(1) : pt(u1, 0.7), p1 = mid(u1), dk = half ? q * half : (q > 0 ? 0.05 : -0.07) + (i % 2 ? 0.03 : -0.02);
       b.tri(name, m, p0, e0, tip, dk); b.tri(name, m, p0, tip, p1, dk); if (i < teeth - 1) b.tri(name, m, p1, tip, e1, dk);
       // (seen near: a pale vein out to each tooth)
       if (veins >= 0) { const v = at3(lerp3(p0, tip, 0.86), n, 0.12), w0 = mul(o, long * 0.022); b.tri(name, veins, at3(add(p0, w0), n, 0.16), v, at3(sub(p0, w0), n, 0.16), dk + 0.16); if (q > 0) b.quad(name, veins, at3(at3(p0, s, long * 0.014), n, 0.2), at3(at3(p1, s, long * 0.011), n, 0.2), at3(at3(p1, s, -long * 0.011), n, 0.2), at3(at3(p0, s, -long * 0.014), n, 0.2), 0.2); }
@@ -107,16 +110,19 @@ export function build(fr: PwFrame, told: Told = {}): Built {
   const grey = x.grey, mixr = (a: readonly RGB[], z: readonly RGB[], k: number): readonly RGB[] => a.map((c, i) => c.map((v, j) => Math.round(v + (z[i][j] - v) * k)) as unknown as RGB);
   // (a few steps of the withering, so that her list of colours stays short)
   const G = Math.round(grey * 5) / 5;
-  const gown = b.stuff({ ramp: GOWN7, gain: 1.42, lift: 0.26, whole: 3 });
+  const gown = b.stuff({ ramp: GOWN7, gain: 1.5, lift: 0.27, whole: 6 });
   const plume = b.stuff({ ramp: PLUME7, gain: 1.45, lift: 0.22, edge: true });
   const inner = b.stuff({ ramp: GOWN7, gain: 1.1, lift: -0.1, whole: 3 });
-  const leaf = b.stuff({ ramp: G ? mixr(LEAF7, DEAD7, G) : LEAF7, gain: 1.5, lift: 0.11, edge: true, whole: 3 });
-  const leaf2 = b.stuff({ ramp: G ? mixr(LEAF7, DEAD7, G) : LEAF7, gain: 1.35, lift: 0.0, edge: true, whole: 3 });
+  const leaf = b.stuff({ ramp: G ? mixr(NETTLE7, DEAD7, G) : NETTLE7, gain: 0.95, lift: -0.03 + 0.2 * x.warn, edge: true, whole: 3 });
+  const leaf2 = b.stuff({ ramp: G ? mixr(NETTLE7, DEAD7, G) : NETTLE7, gain: 0.85, lift: -0.08 + 0.2 * x.warn, edge: true, whole: 3 });
   const vein = b.stuff({ ramp: LEAF7, gain: 1.2, lift: 0.2, whole: 3 });
   const stem = b.stuff({ ramp: G ? mixr(STEM7, DEAD7, G) : STEM7, gain: 1.4, lift: 0.04, edge: true });
+  const thorn = b.stuff({ ramp: G ? mixr(STEM7, DEAD7, G) : STEM7, gain: 0.9, lift: -0.06, whole: 3 });
+  // (her crown's shoots stand against the night: lit whatever is before them)
+  const shoot = b.stuff({ ramp: G ? mixr(STEM7, DEAD7, G) : STEM7, gain: 0.7, lift: 0.34, takes: 0, least: 4 }), shootLeaf = b.stuff({ ramp: G ? mixr(NETTLE7, DEAD7, G) : NETTLE7, gain: 0.8, lift: 0.22, takes: 0, least: 4 });
   const skin = b.stuff({ ramp: SKIN7, gain: 1.05, lift: 0.08, least: 2, whole: 3 });
   const face = b.stuff({ ramp: SKIN7, gain: 0.8, lift: 0.33, least: 4, takes: 0.4, whole: 4, ...(told.near ? { seam: 0.7 } : {}) });
-  const hair = b.stuff({ ramp: HAIR7, gain: 1.5, lift: -0.02, edge: true, whole: 3 });
+  const hair = b.stuff({ ramp: HAIR7, gain: 0.8, lift: -0.08, edge: true, whole: 8 });
   const hairDark = b.stuff({ ramp: HAIR7, gain: 0.7, lift: 0.0, whole: 6 });
   const eye = b.stuff({ ramp: EYES, takes: 0, gain: 0 });
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face;
@@ -125,7 +131,7 @@ export function build(fr: PwFrame, told: Told = {}): Built {
   // ================= WHAT GROWS ON HER: each leaf by its own seed; standing up off her in a warning; dropped from her as she dies ==========================
   let nLeaf = 0;
   const gone = (seed: number): number => clamp((x.drop * 1.5 - hash(seed, 7, 911) * 0.55) / 0.6);
-  const L = (name: string, at: V3, out: V3, up: V3, long: number, seed: number, mat = leaf, wide = 0.31, droop = 0.35, rise = 0.75): void => {
+  const L = (name: string, at: V3, out: V3, up: V3, long: number, seed: number, mat = leaf, wide = 0.31, droop = 0.35, rise = 0.75, half = 0): void => {
     nLeaf++;
     if (told.noNettles) return;
     // (they are never quite still: a slow lifting that runs up her)
@@ -139,7 +145,7 @@ export function build(fr: PwFrame, told: Told = {}): Built {
       b.tris.length; leafSolid(b, `${name}`, mat, a, o, n, big, wide * (1 - 0.35 * g), droop * (1 - g));
       return;
     }
-    leafSolid(b, name, mat, a, o, n, big, wide, droop, 4, told.near ? vein : -1);
+    leafSolid(b, name, mat, a, o, n, big, wide, droop, half ? 3 : 4, told.near ? vein : -1, half);
     if (w0 > 0.05) hot.push(at3(a, o, big * 0.92));
   };
   const S = (name: string, pts0: V3[], r0: number, r1: number): void => {
@@ -173,24 +179,25 @@ export function build(fr: PwFrame, told: Told = {}): Built {
   const net = cloth.skirt, axis = (i: number): V3 => mul(net[i].reduce((q, p) => add(q, p), [0, 0, 0] as V3), 1 / COLS);
   const N = (i: number, j: number): V3 => { const jj = ((j % COLS) + COLS) % COLS, j0 = Math.floor(jj), a = Math.max(0, Math.min(ROWS - 1, i)), i0 = Math.min(ROWS - 2, Math.floor(a)); return lerp3(lerp3(net[i0][j0], net[i0][(j0 + 1) % COLS], jj - j0), lerp3(net[i0 + 1][j0], net[i0 + 1][(j0 + 1) % COLS], jj - j0), a - i0); };
   const outOf = (i: number, j: number): V3 => { const dn = sub(N(i + 0.6, j), N(i - 0.6, j)), ac = sub(N(i, j + 0.6), N(i, j - 0.6)); return norm(cross(dn, ac), hf); };
-  const FINE = 2, NC = COLS * FINE, CUT = 6;
+  // (five big planes round her: a broad flat one, a narrow one turned from it, each gore one tone; no small folds)
+  const FINE = 2, NC = COLS * FINE, CUT = 5, GORE = 8;
   {
-    // (its folds: deep ones, two dots and more between crest and hollow, each its own depth)
     const rows: V3[][] = [];
-    for (let i = 0; i <= CUT; i++) { const k = i / CUT, amp = 1.7 * clamp((i - 0.4) / 3); rows.push(Array.from({ length: NC }, (_, J) => { const j = J / FINE, z = [1, 0.35, -0.9, -0.2][J % 4] * (0.6 + 0.7 * hash(J >> 2, 3, 31)); return at3(N(i, j), outOf(i, j), amp * z); })); void k; }
-    b.loft('skirt', gown, rows, { back: inner, dk: (i, j) => ([0.05, 0.02, -0.09, -0.03][j % 4]) - (i < 1 ? 0.04 : 0) });
+    for (let i = 0; i <= CUT; i++) { const amp = 2.3 * clamp((i - 0.2) / 3); rows.push(Array.from({ length: NC }, (_, J) => { const j = J / FINE, z = [0.9, 0.75, 0.6, 0.45, 0.3, -0.5, -1.1, -0.1][J % GORE]; return at3(N(i, j), outOf(i, j), amp * z); })); }
+    b.loft('skirt', gown, rows, { back: inner, dk: (_i, j) => (j % GORE < 4 ? 0.05 : j % GORE < 6 ? -0.24 : -0.1) });
   }
-  const NF = 10, W = COLS / NF;
   const feather = (name: string, mat: number, j: number, from: number, to: number, wide: number, off: number, dk: number): void => {
     const nr = 6, rows: V3[][] = [];
     for (let q = 0; q <= nr; q++) {
-      const k = q / nr, i = from + (to - from) * k, w = wide * (k < 0.55 ? 1 + 0.16 * Math.sin(k * 5.7) : 1.1 * (1 - ((k - 0.55) / 0.45) ** 1.7)), c = at3(N(i, j + 0.12 * Math.sin(k * 5 + j)), outOf(i, j), off * (1 - 0.3 * k));
-      rows.push(w < 0.02 ? [c, c, c] : [at3(N(i, j - w), outOf(i, j - w), off - 0.9), at3(c, outOf(i, j), 0.8), at3(N(i, j + w), outOf(i, j + w), off - 0.9)]);
+      const k = q / nr, i = from + (to - from) * k, w = wide * (k < 0.4 ? 1 : 1 - ((k - 0.4) / 0.6) ** 1.5), c = at3(N(i, j + 0.35 * k * Math.sin(k * 4 + j)), outOf(i, j), off * (1 - 0.3 * k));
+      rows.push(w < 0.02 ? [c, c, c] : [at3(N(i, j - w), outOf(i, j - w), off - 0.8), at3(c, outOf(i, j), 0.7), at3(N(i, j + w), outOf(i, j + w), off - 0.8)]);
     }
-    b.loft(name, mat, rows, { open: true, back: inner, dk: (i, c) => dk + (c ? -0.05 : 0.05) + (i % 2 ? 0.02 : 0) });
+    b.loft(name, mat, rows, { open: true, back: inner, dk: (_i, c) => dk + (c ? -0.12 : 0.05) });
   };
-  for (let k = 0; k < NF; k++) feather(`finn${k}`, inner, (k + 0.5) * W, CUT - 1.2, 8.7 + 0.9 * hash(k, 1, 32), W * 0.52, -1.4, 0.05);
-  for (let k = 0; k < NF; k++) feather(`fout${k}`, plume, k * W, CUT - 0.7, 9.0 + 1.0 * hash(k, 2, 32), W * 0.56, 0.4, -0.03);
+  // (torn into long feathers, no two as long: those under in the shade)
+  const NF = 8, W = COLS / NF;
+  for (let k = 0; k < NF; k++) feather(`finn${k}`, inner, (k + 0.5) * W, CUT - 1.2, 8.6 + 1.3 * hash(k, 1, 32), W * 0.5, -1.6, 0.02);
+  for (let k = 0; k < NF; k++) feather(`fout${k}`, gown, k * W, CUT - 0.5, 8.2 + 1.8 * hash(k, 2, 35), W * 0.53, 0.6, 0.0);
 
   // ================= HER TRUNK: a bodice to under the arm; above it bare skin; a long neck ===========================================================================
   const w0 = waistOf(s), T = (c: V3, f: V3, l: V3, rx: number, ry: number): V3[] => ring(c, mul(f, rx), mul(l, ry), 12, undefined, 15);
@@ -255,58 +262,65 @@ export function build(fr: PwFrame, told: Told = {}): Built {
   // --- her hair: parted, drawn down behind her ears, wet; long locks to her waist, some of them grown into the stems
   {
     const HR = (z: number, from: number, k: number, bk: number): V3[] => Array.from({ length: 11 }, (_, j) => { const a = (from + ((360 - 2 * from) * j) / 10) * D; return at3(at3(c, fu, z * hz), ff, Math.cos(a) * hx * k - bk, fl, Math.sin(a) * hy * k * 1.04); });
-    b.loft('hair', hair, [HR(0.95, 30, 1.0, 0.45), HR(0.72, 44, 1.17, 0.4), HR(0.25, 62, 1.24, 0.5), HR(-0.3, 78, 1.26, 0.8), HR(-0.75, 104, 1.08, 1.3), HR(-1.2, 128, 0.92, 1.6)], { open: true, back: hair, dk: (i, j) => (j % 2 ? 0.05 : -0.06) - (j < 2 || j > 7 ? 0.25 : 0) });
+    b.loft('hair', hair, [HR(0.95, 30, 1.0, 0.45), HR(0.72, 44, 1.17, 0.4), HR(0.25, 62, 1.24, 0.5), HR(-0.3, 78, 1.26, 0.8), HR(-0.75, 104, 1.08, 1.3), HR(-1.2, 128, 0.92, 1.6)], { open: true, back: hair, dk: (_i, j) => (j < 2 || j > 7 ? -0.2 : 0) });
     b.ball('hairtop', hairDark, at3(c, fu, hz * 0.62, ff, -0.5), mul(ff, hx * 1.04), mul(fl, hy * 1.12), mul(fu, hz * 0.6), 4, 8);
     cloth.hair.forEach((l, i) => {
-      const n = l.length - 1, rows = l.map((p, q) => { const k = q / n, tn = norm(sub(l[Math.min(n, q + 1)], l[Math.max(0, q - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.4)), tn), ac = cross(tn, o), w = (1.9 - 0.2 * k) * (k > 0.62 ? 1 - ((k - 0.62) / 0.38) ** 1.4 : 1); return [at3(p, ac, -w), at3(p, o, 1.0), at3(p, ac, w)]; });
-      b.loft(`lock${i}`, hair, rows, { open: true, back: hair, dk: (_q, j) => (i % 2 ? -0.04 : 0.05) + (j ? -0.04 : 0.04) });
+      const n = l.length - 1, rows = l.map((p, q) => { const k = q / n, tn = norm(sub(l[Math.min(n, q + 1)], l[Math.max(0, q - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.4)), tn), ac = cross(tn, o), w = 2.7 * (k > 0.45 ? 1 - ((k - 0.45) / 0.55) ** 1.7 : 1); return [at3(p, ac, -w), at3(p, o, 1.0), at3(p, ac, w)]; });
+      b.loft(`lock${i}`, hair, rows, { open: true, back: hair, dk: () => (i % 3 === 1 ? 0.05 : -0.02) });
     });
   }
 
-  // ================= THE SECOND GARMENT: three stems up round her ==============================================================================================================
+  // ================= THE SECOND GARMENT: two thick stems, and along each a row of leaves on either side, one over the next ===================================================
   {
-    const skirtTop = 0.5;
-    for (let q = 0; q < 3; q++) {
-      const j0 = [1.5, 8.5, 15][q], turnJ = [15, 12, 13][q], pts: V3[] = [], nor: V3[] = [];
-      const sway = 0.22 * Math.sin((t / 2.8) * TAU + q * 2);
-      const n1 = 15;
-      for (let i = 0; i <= n1; i++) { const u = i / n1, r = 8.6 - (8.6 - skirtTop) * u, j = j0 + turnJ * u + sway * Math.sin(u * 6); const o = outOf(r, j); pts.push(at3(N(r, j), o, 1.6 + 0.8 * (1 - u))); nor.push(o); }
-      // (on up her trunk)
-      const n2 = 6;
-      for (let i = 1; i <= n2; i++) {
-        const u = i / n2, h = u * (trunkAt.length - 1) * 0.98, i0 = Math.min(trunkAt.length - 2, Math.floor(h)), k = h - i0, A = trunkAt[i0], Z = trunkAt[i0 + 1];
-        const an = ((j0 + turnJ) / COLS) * TAU + u * [1.9, 2.3, 1.6][q], c0 = lerp3(A.c, Z.c, k), f = norm(lerp3(A.f, Z.f, k)), l = norm(lerp3(A.l, Z.l, k)), o = norm(add(mul(f, Math.cos(an)), mul(l, Math.sin(an))));
-        pts.push(at3(at3(c0, f, Math.cos(an) * (A.x + (Z.x - A.x) * k + 1.1)), l, Math.sin(an) * (A.y + (Z.y - A.y) * k + 1.1))); nor.push(o);
+    const wear = (q: number, pts: V3[], nor: V3[], r0: number, r1: number, size: (u: number) => number, every: number): void => {
+      S(`stem${q}`, pts, r0, r1);
+      const far = [0]; for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + len(sub(pts[i], pts[i - 1])));
+      const all = far[far.length - 1];
+      let j = 0, n = 0;
+      for (let d = every * 0.5; d < all - 1; n++) {
+        while (j < pts.length - 2 && far[j + 1] < d) j++;
+        const u = clamp((d - far[j]) / (far[j + 1] - far[j] || 1)), p = lerp3(pts[j], pts[j + 1], u), tn = norm(sub(pts[j + 1], pts[j])), o = norm(lerp3(nor[j], nor[j + 1], u)), ac = cross(o, tn), long = size(d / all);
+        for (const sd of [1, -1]) L(`g${q}${n}${sd}`, at3(p, o, 0.5), norm(add(add(mul(tn, 0.62), mul(ac, sd * 0.78)), mul(o, 0.16))), o, long * (0.92 + 0.16 * hash(n, sd + 2, 33 + q)), q * 60 + n * 2 + (sd > 0 ? 1 : 0), leaf, 0.3, 0.12, 0.75, 0.15);
+        d += every * (long / size(0));
       }
-      if (q === 0) { const S1 = q === 0 ? s.shoulderL : s.shoulderR, sd = q === 0 ? 1 : -1; pts.push(at3(S1, cu, 2.0, cl, -sd * 2.4, cf, 1.2), at3(S1, cu, 3.4, cl, sd * 0.8), at3(S1, cu, 2.4, cl, sd * 3.6, cf, -1.6)); nor.push(cu, cu, norm(add(cu, mul(cl, sd)))); }
-      S(`stem${q}`, pts, 2.2, 1.0);
-      const n = pts.length - 1;
-      for (let i = 1; i < n; i++) {
-        const tn = norm(sub(pts[i + 1], pts[i - 1])), o = nor[i], sd = i % 2 ? 1 : -1, ac = cross(o, tn), low = i / n, seed = q * 40 + i;
-        // (they lie down over her like scales, one over the next, each a little off her)
-        if (low > 0.66 && (q === 1 || i % 2)) continue;
-        if (low < 0.66 && i % 3 === 0) continue;
-        const way = norm(add(add(mul(o, low < 0.66 ? 0.22 : 0.1), mul(ac, sd * 0.7)), add([0, 0, -0.62], mul(tn, -0.15))));
-        L(`g${seed}`, at3(pts[i], o, 0.8), way, o, (low < 0.4 ? 14.5 : low < 0.66 ? 12 : 6.4) * (0.85 + 0.35 * hash(seed, 2, 33)), seed, i % 3 === 2 ? leaf2 : leaf, 0.33);
-      }
-      if (!told.noNettles && x.drop < 0.2) for (let i = 1; i < n; i += 1) b.dot(at3(pts[i], nor[i], 2.2), b.stuffs.length - 0 > 0 ? hairsOf(b) : 0, 4, `stem${q}`, 0, 0, 2.4);
+    };
+    // --- the first: from the hem, once and a bit round her skirt, to the hip
+    {
+      const pts: V3[] = [], nor: V3[] = [], sway = 0.18 * Math.sin((t / 2.8) * TAU);
+      for (let i = 0; i <= 22; i++) { const u = i / 22, r = 8.4 - 7.9 * u, j = 12.5 + 25 * u + sway * Math.sin(u * 6), o = outOf(r, j); pts.push(at3(N(r, j), o, 2.4)); nor.push(o); }
+      wear(0, pts, nor, 1.9, 1.3, (u) => 12.5 - 4.5 * u, 7.6);
     }
-    // --- her shoulder: leaves like a wing's coverts on the left; two on the right
-    for (let k = 0; k < 6; k++) { const a = (-62 + k * 34) * D, o = norm(add(mul(cl, 0.95), add(mul(cf, Math.sin(a) * 0.95), mul(cu, 0.12 - 0.25 * Math.abs(Math.sin(a)))))); L(`pl${k}`, at3(s.shoulderL, cu, 1.6, cl, 1.6), o, cu, 12.5 - 1.2 * Math.abs(k - 2.5), 200 + k, k % 2 ? leaf2 : leaf, 0.36, 0.5, 0.15); }
-    for (let k = 0; k < 3; k++) { const a = (-50 + k * 50) * D, o = norm(add(mul(cl, -0.8), add(mul(cf, Math.sin(a)), mul(cu, 0.0)))); L(`pr${k}`, at3(s.shoulderR, cu, 1.5, cl, -1.4), o, cu, 7.6, 210 + k, k % 2 ? leaf2 : leaf, 0.36, 0.5); }
+    // --- the second: from the waist at her left, across her breast, over the right shoulder and down the lash arm to the hand
+    {
+      const pts: V3[] = [], nor: V3[] = [];
+      for (let i = 0; i <= 5; i++) {
+        const u = i / 5, h = u * (trunkAt.length - 1) * 0.92, i0 = Math.min(trunkAt.length - 2, Math.floor(h)), k = h - i0, A = trunkAt[i0], Z = trunkAt[i0 + 1], an = (100 - 142 * u) * D, f = norm(lerp3(A.f, Z.f, k)), l = norm(lerp3(A.l, Z.l, k));
+        pts.push(at3(at3(lerp3(A.c, Z.c, k), f, Math.cos(an) * (A.x + (Z.x - A.x) * k + 1.2)), l, Math.sin(an) * (A.y + (Z.y - A.y) * k + 1.2))); nor.push(norm(add(mul(f, Math.cos(an)), mul(l, Math.sin(an)))));
+      }
+      const SR = s.shoulderR, ER = s.elbowR, HR = s.handR, ua = norm(sub(ER, SR)), fa = norm(sub(HR, ER)), up1 = sq(cu, ua), up2 = sq(cu, fa), si1 = cross(ua, up1), si2 = cross(fa, up2);
+      pts.push(at3(SR, cu, 2.6, cf, 2.0, cl, 1.2), at3(SR, cu, 3.1, ua, 1.0)); nor.push(norm(add(cu, cf)), cu);
+      for (let i = 1; i <= 7; i++) { const u = i / 7, w = u * 2 * 0.96, on = w < 1, p = on ? lerp3(SR, ER, w) : lerp3(ER, HR, w - 1), a = 5.2 * u, o = norm(add(mul(on ? up1 : up2, Math.cos(a)), mul(on ? si1 : si2, Math.sin(a)))); pts.push(at3(p, o, 2.9 - 0.8 * u)); nor.push(o); }
+      wear(1, pts, nor, 1.25, 1.35, (u) => 8.4 - 1.6 * u, 6.4);
+    }
   }
-  // ================= HER CROWN: grown together, wild, as wide as her shoulders ====================================================================================================
-  {
-    const crownAt = (a: number, r = 1): V3 => at3(at3(c, fu, hz * (0.84 + 0.08 * Math.sin(a * 3)), ff, -0.9), ff, Math.cos(a) * (hx + 1.6) * r, fl, Math.sin(a) * (hy + 2.0) * r);
-    if (!told.noNettles) for (const q of [0, 1]) {
-      const pts = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * TAU + q; const g = x.drop > 0 ? smooth(0.05 + 0.02 * i, 0.45 + 0.02 * i, x.drop) : 0, p = at3(crownAt(a, 1.04 + 0.05 * Math.sin(a * 4 + q * 3)), fu, 1.0 * Math.sin(a * 3 + q * Math.PI)); return g > 0 ? [p[0] + Math.cos(a) * 9 * g, p[1] + Math.sin(a) * 9 * g, p[2] + (1 - p[2]) * g * g] as V3 : p; });
-      b.loft(`crown${q}`, stem, along(pts.map((p) => ({ p, x: 1.35, y: 1.35 })), [0, 0, 1], 5), { dk: (i) => (i % 2 ? -0.05 : 0.04) });
+  // ================= HER CROWN: a ring of bare dark thorn close round her brow; eight thin shoots standing out of it, the longest at the back =================================
+  if (!told.noNettles) {
+    const crownAt = (a: number, r = 1): V3 => at3(at3(c, fu, hz * 0.74, ff, -0.7), ff, Math.cos(a) * (hx + 1.0) * r, fl, Math.sin(a) * (hy + 1.2) * r);
+    // (as she dies they come loose and lie round her)
+    const fell = (p: V3, a: number, k: number): V3 => { const g = x.drop > 0 ? smooth(0.05 + 0.3 * k, 0.5 + 0.3 * k, x.drop) : 0; return g > 0 ? [p[0] + Math.cos(a) * 9 * g, p[1] + Math.sin(a) * 9 * g, p[2] + (1 - p[2]) * g * g] : p; };
+    for (const q of [0, 1, 2]) {
+      const pts = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * TAU + q; return fell(at3(crownAt(a, 1.02 + 0.05 * Math.sin(a * 4 + q * 2)), fu, 0.95 * Math.sin(a * 3 + (q * TAU) / 3)), a, i / 24); });
+      b.loft(`crown${q}`, thorn, along(pts.map((p) => ({ p, x: 0.85, y: 0.85 })), [0, 0, 1], 5), { dk: (i) => (i % 2 ? -0.05 : 0.05) });
     }
-    // (no two alike in length or lean; low before the brow, so that her face is free; wide at the sides, high behind)
-    const CR: readonly (readonly [number, number, number])[] = [[-14, 1.2, 7.5], [24, 0.6, 8], [58, 0.95, 12], [88, 0.12, 13.5], [112, 0.7, 10.5], [146, 1.35, 13], [172, 0.35, 10], [203, 0.9, 12], [232, 0.05, 12], [262, 1.15, 12.5], [288, 0.2, 14], [326, 0.8, 9.5]];
-    // (small ones lying in over her hair)
-    for (const [deg, long] of [[140, 7], [185, 8], [228, 7], [95, 6]] as const) { const a = deg * D, o = add(mul(ff, Math.cos(a)), mul(fl, Math.sin(a))); L(`ci${deg}`, at3(crownAt(a, 0.9), fu, 1.2), norm(add(mul(o, -1), mul(fu, 0.5))), fu, long, 400 + deg, leaf2, 0.36, 0.2, 0.1); }
-    CR.forEach(([deg, el, long], k) => { const a = deg * D, o = add(mul(ff, Math.cos(a)), mul(fl, Math.sin(a))); L(`cr${k}`, crownAt(a, 0.98), norm(add(o, mul(fu, el))), norm(add(fu, mul(o, -0.5))), long, 230 + k, k % 3 === 1 ? leaf2 : leaf, 0.33, 0.16, 0.12); });
+    // (thorns)
+    for (let k = 0; k < 9; k++) { const a = (k * 40 + 14) * D, o = add(mul(ff, Math.cos(a)), mul(fl, Math.sin(a))), p = fell(crownAt(a, 1.12), a, 0.2); b.loft('crownthorn', thorn, along([{ p, x: 0.5, y: 0.5 }, { p: at3(p, norm(add(o, mul(fu, k % 2 ? 0.6 : -0.3))), 2.1), x: 0.08, y: 0.08 }], [0.1, 0.2, 1], 4), {}); }
+    const SH: readonly (readonly [number, number, number])[] = [[12, 4.5, 0.15], [58, 6.5, 0.4], [96, 9, 0.52], [140, 10.5, 0.36], [183, 14, 0.12], [222, 10, 0.4], [263, 9.5, 0.52], [309, 6, 0.38]];
+    SH.forEach(([deg, long, lean], k) => {
+      const a = deg * D, o = add(mul(ff, Math.cos(a)), mul(fl, Math.sin(a))), way = norm(add(fu, mul(o, lean + 0.03 * Math.sin((t / 2.8) * TAU + k)))), sd = cross(way, o), p0 = crownAt(a), P = (u: number): V3 => fell(at3(at3(p0, way, long * u), o, -0.09 * long * u * u), a, 0.3);
+      b.loft(`shoot${k}`, shoot, along([0, 0.35, 0.7, 1].map((u) => ({ p: P(u), x: 0.72 * (1 - 0.6 * u), y: 0.72 * (1 - 0.6 * u) })), [0.1, 0.2, 1], 5), { cap: [true, true] });
+      const n = long > 9 ? 3 : 2;
+      for (let i = 0; i < n; i++) { const u = i === n - 1 ? 0.92 : 0.42 + 0.27 * i, q = (i + k) % 2 ? 1 : -1; L(`shootleaf${k}${i}`, P(u), i === n - 1 ? way : norm(add(way, add(mul(sd, q * 0.42), mul(o, 0.12)))), norm(add(o, mul(sd, 0.3 * q))), i === n - 1 ? 4.6 : 4.2, 230 + k * 4 + i, shootLeaf, 0.2, 0, 0.1, 0.12); }
+    });
   }
 
   // ================= THE VINE IN HER HAND: as thick as her arm where she holds it =========================================================================================================
@@ -317,10 +331,6 @@ export function build(fr: PwFrame, told: Told = {}): Built {
     if (g > 0) vine = vine.map((p, i) => { const h: V3 = [s.pelvis[0] - 4 - i * 0.8, s.pelvis[1] - 18 - 5 * Math.sin(i * 0.5) - i * 0.9, 1.4]; return lerp3(p, h, g); });
     let long = 0;
     const far = [0, ...vine.slice(1).map((p, i) => (long += len(sub(p, vine[i]))))], thick = 1.9 + 3.0 * smooth(60, 200, long), n = vine.length - 1, R0 = (k: number): number => thick * (1 - 0.72 * k ** 0.9) + 0.3;
-    // (it grows out of the garment: up her forearm from her hand)
-    const fa = norm(sub(s.handR, s.elbowR)), r1 = sq(cu, fa), r2 = cross(fa, r1), coil = Array.from({ length: 9 }, (_, i) => { const k = i / 8, a = k * 9; return at3(at3(lerp3(s.elbowR, s.handR, k), r1, Math.cos(a) * 2.4), r2, Math.sin(a) * 2.4); });
-    S('coil', coil, 1.1, 1.5);
-    for (let i = 1; i < 8; i += 2) L(`cl${i}`, coil[i], norm(add(sub(coil[i], lerp3(s.elbowR, s.handR, i / 8)), mul(fa, -0.8))), r1, 6.4, 260 + i, leaf);
     const butt = at3(s.handR, norm(sub(vine[1], vine[0])), -4);
     b.loft('vine', stem, along([{ p: butt, x: thick * 0.8, y: thick * 0.8 }, ...vine.map((p, i) => ({ p, x: R0(i / n), y: R0(i / n) }))], [0.1, 0.2, 1], 6, 15), { cap: [true, true], dk: (i, j) => ((i + j) % 3 === 0 ? -0.1 : 0.03) });
     // (its leaves in pairs, laid back along it, streaming)
@@ -418,7 +428,13 @@ export function paintPw(fr: PwFrame, view: PaintView, told: Told = {}, can0: Mob
   // (`off`: she stands so far from the middle of it)
   const o0 = stage(view, 0, 0, { w: 4, h: 4 }).at(off), st = stage(view, ax + o0[0] * big, ay + o0[1] * big, can);
   const dr = paint7(b, st, told.old ? told.old(st) : [], W, H, null), out = dr.px;
-  if (rim) edge(out, rim);
+  if (rim) {
+    edge(out, rim);
+    // (between the shoots of her crown the night is seen: no edge there)
+    const cr = dr.names.map((n) => n.startsWith('shoot')), is = (k: number): boolean => dr.stuff[k] >= 0 && dr.piece[k] >= 0 && cr[dr.piece[k]], off: number[] = [], far = Math.round(9 * big);
+    for (let k = W * 2; k < W * H - W * 2; k++) if (out.d[k * 4 + 3] && dr.stuff[k] < 0) { let l = false, r = false; for (let e = 1; e <= far; e++) { l ||= is(k - e); r ||= is(k + e); } if (l && r) off.push(k); }
+    for (const k of off) out.d[k * 4 + 3] = 0;
+  }
   if (x.steed) thin(out, dr, st, x.steed.there, t);
   // --- what the blow leaves in the air, under and round her
   const wk = big === 1 ? wake(fr) : null;

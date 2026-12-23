@@ -4,7 +4,7 @@
 ##   the lash      from her feet out along both edges of its wedge, then round its far side the way the vine will come
 ##   the leap      in from outside round where its forehooves will come down
 ##   the snare     the same, thicker; then the thicket bursts up
-##   the Eleven    along both edges of each line, the way the swans will fly, their feathers falling between them
+##   the Eleven    along both edges of each line, the way the swans will fly
 ##   the Vow       withered nettles come up out of the ground wherever its edge is, and go down again as it goes on with her
 extends RefCounted
 
@@ -231,7 +231,7 @@ static func draw(M, P, p: Dictionary) -> void:
 			_mist(P, p)
 
 
-## THE ELEVEN: the lines' edges grown along them, the way the swans come; and the feathers falling between.
+## THE ELEVEN: the lines' edges grown along them, the way the swans come. Nothing else lies on the lawn: only the strips and the swans.
 static func _eleven(M, P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var warn: float = p["a"]
@@ -244,8 +244,8 @@ static func _eleven(M, P, p: Dictionary) -> void:
 		for i in (p["lines"] as Array).size():
 			var l: Dictionary = p["lines"][i]
 			var a: Vector2 = o + v * float(l["v"])
-			p["beds"].append(bed([{"pts": _line(a + u * float(l["u0"]), a + u * float(l["u1"])), "late": 0.0, "span": 0.6}], [], 1.05, i * 7 + 1))
-			# (its burning is at its two edges: _strip)
+			p["beds"].append(bed([{"pts": _line(a + u * float(l["u0"]), a + u * float(l["u1"])), "late": 0.0, "span": 0.6}], [], 1e9, i * 7 + 1))
+			# (one runner creeping up each and nothing standing on it; its burning is at its two edges: _strip)
 			p["beds"].back()["cool"] = true
 	for i in (p["lines"] as Array).size():
 		var l: Dictionary = p["lines"][i]
@@ -254,36 +254,6 @@ static func _eleven(M, P, p: Dictionary) -> void:
 			continue
 		_strip(P, l, o, u, v, eh, clampf((t + warn) / maxf(0.05, warn), 0.0, 1.0), ago)
 		draw_bed(P, p["beds"][i], clampf((t + warn) / maxf(0.05, warn), 0.0, 1.0), ago - 0.1 if ago > 0.1 else -1.0)
-	var V: Rect2 = (P.get_viewport().get_canvas_transform().affine_inverse() * P.get_viewport().get_visible_rect()).grow(16.0)
-	var tw := t + warn
-	var fade := 1.0 - clampf((t - (float(p["dur"]) - 0.6)) / 0.6, 0.0, 1.0)
-	for i in (p["lines"] as Array).size():
-		var l: Dictionary = p["lines"][i]
-		var at := PR.swan_at(l, t, float(p.get("es", PR.ELEVEN["speed"])))
-		var u0: float = l["u0"]
-		var L: float = float(l["u1"]) - u0
-		var swept := 0.0 if t < float(l["go"]) else (1.0 if is_nan(at) else (at - u0) / L)
-		var n := int(L / 0.75)
-		for j in n:
-			var k := (j + _h(j, i)) / n
-			var fall := (tw - k * warn * 0.5) / (warn * 0.45)
-			if fall <= 0.0:
-				continue
-			var q := o + u * (u0 + L * k) + v * (float(l["v"]) + (_h(j, i + 40) - 0.5) * eh * 1.3)
-			var z := 34.0 * (1.0 - minf(1.0, fall)) ** 2.0
-			var a := minf(1.0, fall * 3.0) * fade
-			if swept > k:
-				# (thrown up out of the swan's way, and gone)
-				var g := (swept - k) * L / float(p.get("es", PR.ELEVEN["speed"])) / 0.45
-				if g >= 1.0:
-					continue
-				var sd := 1.0 if _h(j, 77) > 0.5 else -1.0
-				q += (u * 0.5 + v * sd * 0.8) * g
-				z = 40.0 * g * (1.0 - g * 0.6)
-				a *= 1.0 - g * g
-			var s := Iso.to_screen(q.x, q.y) - Vector2(5.0 * sin(tw * 5.0 + j) * (1.0 - minf(1.0, fall)), z)
-			if V.has_point(s):
-				_pic(P, "feather", posmod(hash(Vector2i(j, i)) + (int(tw * 9.0) if z > 1.0 else 0), 8), s, a)
 
 
 ## A line as wide as it strikes: the grass parted and dark along it, its two edges torn, burning at the last; the way between two of them is bare lawn.

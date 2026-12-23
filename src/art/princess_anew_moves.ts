@@ -25,7 +25,7 @@ const hands = (l: V3, r: V3, le = -30, re = 30): P => ({ lhIn: 1, lhx: l[0], lhy
 /** Her ankles, moved from where she would stand: forward, left, up; her toes pointed down. */
 const feet = (l: V3, r: V3, lp = 60, rp = 66): P => ({ lfx: l[0], lfy: l[1], lfz: l[2], lfp: lp, lft: 4, rfx: r[0], rfy: r[1], rfz: r[2], rfp: rp, rft: -4 });
 /** How high she floats. */
-export const HOVER = 6;
+export const HOVER = 9;
 export const REST: Bones = {
   ...standing(B), px: 0, pz: HOVER, pitch: -3, bend: -6, roll: 0, side: 1, yaw: 4, twist: -4, hunch: 0, faceUp: 0, faceTilt: 7, faceTurn: -4, lk: 6, rk: -4, lkUp: 0, rkUp: 0,
   ...feet([0, -1.6, 6.2], [-5.5, 1.6, 8.5]), ...hands([12, 16, -6], [8, -21, -3], -60, 60), out: 0,
@@ -273,15 +273,15 @@ export const extraAt = (m: PwMove, t: number): Extra => ({ ...LIVE, ...(t < 0 &&
 
 // --- WHAT HANGS ON HER -----------------------------------------------------------------------------------------------------------------------------------
 export const COLS = 20, ROWS = 11, FEATHERS = 6, FL = 5, LOCKS = 9, HL = 9;
-/** How long her gown is from the waist, by where round her (0 before her): shorter in front, so that her feet are seen; a train behind. */
-export const longAt = (j: number): number => { const c = 0.5 - 0.5 * Math.cos((j / COLS) * TAU); return 40 + 21 * c ** 1.5; };
+/** How long her gown is from the waist, by where round her (0 before her): past her feet all round, a train behind. */
+export const longAt = (j: number): number => { const c = 0.5 - 0.5 * Math.cos((j / COLS) * TAU); return 58 + 14 * c ** 1.5; };
 /** Her sleeve's feathers: where along her arm each hangs (0 shoulder, 1 elbow, 2 wrist), how long. */
 export const WING: readonly (readonly [number, number])[] = [[0.45, 13], [0.8, 18], [1.15, 23], [1.45, 27], [1.75, 28], [1.97, 23]];
 export interface Cloth { skirt: V3[][]; wings: [V3[][], V3[][]]; hair: V3[][]; vine: V3[] }
 export const waistOf = (s: Skeleton): { c: V3; f: V3; l: V3; u: V3; rx: number; ry: number } => ({ c: add(s.pelvis, mul(s.hips[2], 5.2)), f: s.hips[0], l: s.hips[1], u: s.hips[2], rx: B.waistDeep + 1.5, ry: B.waistHalf + 1.5 });
 export const armAt = (s: Skeleton, L: boolean, k: number): V3 => { const [a, b, c] = L ? [s.shoulderL, s.elbowL, s.handL] : [s.shoulderR, s.elbowR, s.handR]; return k < 1 ? lerp3(a, b, k) : lerp3(b, c, k - 1); };
 const lockRoot = (s: Skeleton, i: number): { at: V3; way: V3 } => {
-  const a = (118 + (i / (LOCKS - 1)) * 124) * D, [f, l, u] = s.face, r = B.headR, o = add(mul(f, Math.cos(a) * r[0]), mul(l, Math.sin(a) * r[1] * 0.85));
+  const a = (84 + (i / (LOCKS - 1)) * 192) * D, [f, l, u] = s.face, r = B.headR, o = add(mul(f, Math.cos(a) * r[0]), mul(l, Math.sin(a) * r[1] * 0.85));
   return { at: add(add(s.head, mul(o, 0.96)), mul(u, r[2] * (0.1 - 0.35 * Math.abs(Math.cos(a))))), way: norm(add(o, [0, 0, -2.6])) };
 };
 const KEPT = new Map<PwMove, Cloth[]>();
@@ -297,10 +297,10 @@ export function clothOf(m: PwMove): Cloth[] {
   const wide = (i: number): number => { const k = i / (ROWS - 1); return (TAU * (9 + 21 * k ** 0.85)) / COLS; };
   const mk = (at: V3, way: V3, n: number, link: number): Chain => ({ p: Array.from({ length: n }, (_, i) => add(at, mul(way, i * link))), v: Array.from({ length: n }, () => [0, 0, 0] as V3), link });
   const wings = [true, false].map((L) => WING.map(([k, long]) => mk(armAt(s0, L, k), [-0.25, 0, -0.97], FL, long / (FL - 1))));
-  const hair = Array.from({ length: LOCKS }, (_, i) => { const r = lockRoot(s0, i); return mk(r.at, r.way, HL, 3.05 + 0.5 * Math.sin((i / (LOCKS - 1)) * Math.PI)); });
+  const hair = Array.from({ length: LOCKS }, (_, i) => { const r = lockRoot(s0, i); return mk(r.at, r.way, HL, 2.75 + 0.95 * Math.sin((i / (LOCKS - 1)) * Math.PI) + 0.12 * ((i * 5) % 3)); });
   const VN = 14, vine = mk(s0.handR, [-0.3, -0.4, -0.85], VN, 5.0);
   const vHome = (s: Skeleton, i: number, t: number): V3 => { const u = i / (VN - 1), a = -118 * D, w = Math.sin(t * TAU / 2.8 - u * 3); return add(s.handR, [Math.cos(a) * 30 * u + 5 * Math.sin(u * 5) * w * 0.4, Math.sin(a) * 34 * u + 2.5 * w * u, -30 * Math.sin(Math.PI * Math.min(1, u * 0.98)) + 9 * u * u + 2 * w * u]); };
-  let X = 0, wz = 0, next = 0, yaw0 = 0, om = 0, first = true;
+  let hz0 = 0, first0 = true, X = 0, wz = 0, next = 0, yaw0 = 0, om = 0, first = true;
   const cap = (v: V3, most: number): V3 => { const L = len(v); return L > most ? mul(v, most / L) : v; };
   const yawAt = (s: Skeleton): number => Math.atan2(s.hips[0][1], s.hips[0][0]);
   const steps = Math.round((lead + m.long) / dt) + 4;
@@ -326,7 +326,11 @@ export function clothOf(m: PwMove): Cloth[] {
     const dz = n ? w.c[2] - wz : 0;
     wz = w.c[2];
     const drag0 = dz / dt < -260 ? dz * 0.86 : 0;
-    if (drag0) { const dn = (p: V3): V3 => [p[0], p[1], p[2] + drag0]; for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) g[i][j] = dn(g[i][j]); for (const c of [...wings[0], ...wings[1], ...hair, vine]) c.p = c.p.map(dn); }
+    if (drag0) { const dn = (p: V3): V3 => [p[0], p[1], p[2] + drag0]; for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) g[i][j] = dn(g[i][j]); for (const c of [...wings[0], ...wings[1], vine]) c.p = c.p.map(dn); }
+    // (her hair is heavy and wet: it goes down with her head, and only trails a little)
+    const hd = first0 ? 0 : s.head[2] - hz0;
+    hz0 = s.head[2]; first0 = false;
+    if (hd < 0) for (const c of hair) c.p = c.p.map((p): V3 => [p[0], p[1], p[2] + hd * 0.94]);
     // ---- the skirt
     const old = g.map((r) => r.slice());
     for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
@@ -349,12 +353,12 @@ export function clothOf(m: PwMove): Cloth[] {
     }
     for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) { const q = cap(mul(sub(g[i][j], old[i][j]), 1 / dt), 900); gv[i][j] = q[2] > 120 ? [q[0], q[1], 120] : q; }
     // ---- the chains: her sleeves, her hair, her vine
-    const chain = (c: Chain, root: V3, grav: number, drag: number, pull: (i: number) => [V3, number] | null, keep: (q: V3) => V3): void => {
+    const chain = (c: Chain, root: V3, grav: number, drag: number, pull: (i: number) => [V3, number] | null, keep: (q: V3) => V3, up = 420): void => {
       const o = c.p.slice();
       for (let i = 1; i < c.p.length; i++) { const q = c.v[i], d = drag + len(q) * 0.004; c.v[i] = [q[0] * (1 - d * dt), q[1] * (1 - d * dt), q[2] * (1 - d * dt) - grav * dt]; c.p[i] = add(c.p[i], mul(c.v[i], dt)); }
       c.p[0] = root;
       for (let it = 0; it < 3; it++) for (let i = 1; i < c.p.length; i++) { const h = pull(i); let q = h ? lerp3(c.p[i], h[0], h[1]) : c.p[i]; const d = sub(q, c.p[i - 1]); q = add(c.p[i - 1], mul(d, c.link / (len(d) || 1))); c.p[i] = keep(q); }
-      c.v = c.p.map((p, i) => cap(mul(sub(p, o[i]), 1 / dt), 420));
+      c.v = c.p.map((p, i) => { const q = cap(mul(sub(p, o[i]), 1 / dt), 420); return q[2] > up ? [q[0], q[1], up] : q; });
     };
     const trunk: [V3, V3, number][] = [[W(s.head), W(s.neck), 6.6], [W(s.neck), W(s.waist), 7.6], [W(s.waist), W(s.pelvis), 8.6]];
     const offBody = (q: V3): V3 => { for (const [a, b, r] of trunk) { const ab = sub(b, a), u = clamp(dot(sub(q, a), ab) / (dot(ab, ab) || 1)), e = add(a, mul(ab, u)), d = sub(q, e), L = len(d); if (L < r) q = add(e, mul(d, r / (L || 1))); } return q[2] < 1 ? [q[0], q[1], 1] : q; };
@@ -362,7 +366,9 @@ export function clothOf(m: PwMove): Cloth[] {
       const root = W(armAt(s, L, k)), sd = L ? 1 : -1, c = wings[wi][f], lay = norm(add(mul(s.chest[0], -0.55), add(mul(s.chest[1], sd * (0.12 + 0.16 * f)), [0, 0, -1])));
       chain(c, root, 400, 3.2, (i) => [add(root, mul(lay, i * c.link)), 0.02], (q) => out3(offBody(q), null, own));
     }));
-    hair.forEach((c, i) => { const r = lockRoot(s, i), root = W(r.at); chain(c, root, 360, 3.4, (k) => (k < 2 ? [add(root, mul(r.way, k * c.link)), 0.2] : null), offBody); });
+    // (however fast she drops, it streams out behind and beside her: never up over her crown)
+    const H0 = W(s.head), fu = s.face[2], under = (q0: V3): V3 => { const q = offBody(q0), h = dot(sub(q, H0), fu); return h > 0.5 ? sub(q, mul(fu, h - 0.5)) : q; };
+    hair.forEach((c, i) => { const r = lockRoot(s, i), root = W(r.at); chain(c, root, 640, 4.2, (k) => (k < 2 ? [add(root, mul(r.way, k * c.link)), 0.2] : null), under, 0); });
     chain(vine, W(s.handR), 60, 3.2, (i) => [W(vHome(s, i, t)), 0.035], (q) => (q[2] < 3 ? [q[0], q[1], 3] : q));
     if (t >= next / m.fps - 1e-9 && t >= -1e-9) {
       const bk = (p: V3): V3 => [p[0] - X, p[1], p[2]], line = vine.p.map(bk), at = (u: number): V3 => { const a = u * (VN - 1), i = Math.min(VN - 2, Math.floor(a)); return lerp3(line[i], line[i + 1], a - i); };
