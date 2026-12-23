@@ -25,7 +25,9 @@ shapes.ts; openings.ts: what the light passes; deep.ts: what lies below), `tools
    (x, y) is where it lands. A light through your own thing (a torn tent, leaves, a wheel) is one more kind in openings.ts: `f` says open or
    not, `hull` its outline without the bars (the shaft in the air goes by that).
 8. **What moves is a list of steps** (`Mover`): the things it is at each. Doors by the map's own number, props by theirs, stairs as a well. Godot shows a
-   step when the game says so. No films.
+   step when the game says so. No films. Traps are movers of kind `trap`, by the map's own number (spikes: down, two that tremble, then up; a plate: up,
+   trodden); the general part has the game lay them, and the waypoint, wherever the map has one, and says so aloud if a trap has no picture.
+   `--only=prison --part=whole` counts them for floor 1: copy it for yours.
 9. **The deep** is a shape that repeats every 24 tiles, and its water. Shapes as large as houses; it must be plain at once that one cannot walk there.
 10. **Look, then bake.** `WS_TMP=<dir> npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]`: one phone's screen in some fifteen seconds.
     The whole: without `--at`, about five minutes a laying. In Godot: a script of ten lines that extends solid_place.gd (its files' folder, its switch,

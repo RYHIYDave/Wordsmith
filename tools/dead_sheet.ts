@@ -1,6 +1,7 @@
 // THE PRISON'S DEAD: pictures to look at while they are drawn. node --import tsx tools/dead_sheet.ts <out.png> <what> [zoom]
 import fs from 'node:fs';
 import { PALETTE, paint } from '../src/art/dead_solid';
+import type { Who } from '../src/art/dead_bones';
 import type { Picture } from '../src/art/dead_solid';
 import { encodePng } from './png.mjs';
 export class Sheet {
@@ -25,11 +26,11 @@ export class Sheet {
   }
   save(f: string): void { fs.writeFileSync(f, encodePng(this.w, this.h, this.d)); }
 }
-if (process.argv[1].endsWith('dead_sheet.ts')) {
-  const { figure, STAND, ASTAND } = await import('../src/art/dead_bones');
+if (process.argv[1]?.endsWith('dead_sheet.ts')) {
+  const { figure, STANDS } = await import('../src/art/dead_bones');
   const [out, what] = process.argv.slice(2);
   const z = Number(process.argv[4] ?? 5);
-  const S = new Sheet(z * 50 * 4 + (what === 'looks' ? 0 : 0), z * 76 * 2);
-  (['skeleton', 'archer'] as const).forEach((who, r) => { for (let i = 0; i < 4; i++) S.put(paint(figure(who === 'archer' ? ASTAND : STAND, { who, n: (what === 'looks' ? Math.min(i, 2) : 0) as 0 }), what === 'looks' ? 0 : i), z * (25 + 50 * i), z * (66 + 76 * r), z); });
+  const cw = what === 'big' ? 72 : 60, ch = what === 'big' ? 92 : 78, S = new Sheet(z * cw * 4, z * ch * (what === 'big' ? 3 : 2));
+  ((what === 'big' ? ['champion', 'boneward', 'marksman'] : ['skeleton', 'archer']) as Who[]).forEach((who, r) => { for (let i = 0; i < 4; i++) S.put(paint(figure(STANDS[who], { who, n: (what === 'looks' ? Math.min(i, 2) : 0) as 0 }), what === 'looks' ? 0 : i), z * (cw / 2 + cw * i), z * (ch - 14 + ch * r), z); });
   S.save(out);
 }

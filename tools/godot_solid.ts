@@ -5,6 +5,7 @@
 //                          (a place with `heights`: under each block of the ground, in 32 rows more, how high every fourth dot of it is;
 //                          one with a `film`: <out>/<its name>.solid, its pictures on one sheet and its shadow)
 //   npx tsx tools/godot_solid.ts <place> [laying ...] [deep] [film]          all of it, on four hands: some five minutes a laying
+//   WS_MOVERS=1 before it: only what moves baked again, the rest as it was last (seconds)
 //   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds
 //   npx tsx tools/godot_solid.ts <place> bits                       the small things the game itself stands on the floor (seconds)
 //   (WS_NEAR="x,y;x,y": only the ground round these places is baked, for a look at them in the game itself; never for a release)
@@ -45,7 +46,7 @@ const onScreen = (b: number[]): [number, number, number, number] => {
 };
 
 if (args[1] === 'hand') {
-  const name = args[2], k = Number(args[3]), out: any = {};
+  const name = args[2], k = Number(args[3]), again = process.env.WS_MOVERS === '1', out: any = again ? JSON.parse(fs.readFileSync(`${TMP}/${name}_${k}.json`, 'utf8')) : {};
   if (name === 'deep') {
     A.colours([], [], (c) => c);
     place.lay(place.layings[0]);
@@ -76,12 +77,12 @@ if (args[1] === 'hand') {
     out.shade = Buffer.from(a).toString('base64');
   } else {
     const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
-    out.blocks = [];
+    if (!again) out.blocks = [];
     // (dealt out one after another, so that each hand has near ones and far ones)
     const near = (process.env.WS_NEAR ?? '').split(';').filter(Boolean).map((q) => q.split(',').map(Number)).map(([x, y]) => [(x - y) * 32, (x + y) * 16]);
     const wanted = near.length ? blocks.filter(([bx, by]) => near.some(([x, y]) => bx * B < x + 760 && bx * B + B > x - 760 && by * B < y + 420 && by * B + B > y - 420)) : blocks;
     wanted.forEach(([bx, by], n) => {
-      if (n % HANDS !== k) return;
+      if (again || n % HANDS !== k) return;
       const g = new Uint8Array(B * B + (place.heights ? HB * HB : 0));
       let any = false;
       for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
@@ -93,7 +94,7 @@ if (args[1] === 'hand') {
       }
       if (any) out.blocks.push({ x: bx * B, y: by * B, c: Buffer.from(g).toString('base64') });
     });
-    out.pieces = told(cut.out());
+    if (!again) out.pieces = told(cut.out());
     out.movers = [];
     laid.movers.forEach((m, n) => {
       if (n % HANDS !== k || m.again) return;

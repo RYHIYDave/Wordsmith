@@ -472,7 +472,7 @@ func wake_waypoint() -> void:
 ## goes; 0.25 as he comes out of it, its second half), in place of the motes while it plays.
 func play_warp(from: float) -> void:
 	if anew != null:
-		anew.play_warp(from)
+		anew.play_variant("warp", from)
 		return
 	if _format == 2:
 		play_variant("warp", from)
@@ -2223,6 +2223,8 @@ func show_variant(name: String, k: float) -> void:
 
 
 func has_variant(name: String) -> bool:
+	if anew != null:
+		return anew.has_variant(name)
 	return data.get("variants", {}).has(name)
 
 
@@ -2234,6 +2236,9 @@ func _show_variant(name: String, v: Dictionary, k: float) -> void:
 ## A state played by the clock (the warp's column of light on the waypoint: its frames at its own pace from `from` seconds in);
 ## once, and then it is gone; or round and round (`loop`).
 func play_variant(name: String, from := 0.0, loop := false) -> void:
+	if anew != null:
+		anew.play_variant(name, from, loop)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return

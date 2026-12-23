@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3c21ulnljrim"
-path="res://.godot/imported/dead_skeleton_1-3.png-ed1df56b9b06b73ac58bf099b66cfeb5.ctex"
+uid="uid://xr7d55qm87oy"
+path="res://.godot/imported/dead_champion_0-0.png-6f552e4a86b85dd1af80a01e47bd9fca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dead/dead_skeleton_1-3.png"
-dest_files=["res://.godot/imported/dead_skeleton_1-3.png-ed1df56b9b06b73ac58bf099b66cfeb5.ctex"]
+source_file="res://assets/dead/dead_champion_0-0.png"
+dest_files=["res://.godot/imported/dead_champion_0-0.png-6f552e4a86b85dd1af80a01e47bd9fca.ctex"]
 
 [params]
 
