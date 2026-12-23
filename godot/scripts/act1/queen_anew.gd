@@ -629,7 +629,12 @@ static func _lean(m, act: bool, t: float, hit: float, id: String, dt: float) -> 
 	# (and on her bound home out of her dive)
 	if act and id in ["queen:dive", "queen:home"] and t > hit + 0.35 and t < hit + 0.95:
 		want = Vector2(0.0, -95.0)
-	h.lean = h.lean.lerp(want, 1.0 - exp(-7.0 * dt)) if want != Vector2.ZERO or h.lean.length() > 0.5 else Vector2.ZERO
+	# (between her moves, when she is far off to a side of him: a little her way)
+	if not act:
+		var d: Vector2 = m.position - h.position
+		if absf(d.x) > 190.0:
+			want = Vector2(clampf(d.x * 0.3, -110.0, 110.0), clampf(minf(0.0, d.y + 60.0) * 0.5, -60.0, 0.0))
+	h.lean = h.lean.lerp(want, 1.0 - exp(-(7.0 if act else 3.0) * dt)) if want != Vector2.ZERO or h.lean.length() > 0.5 else Vector2.ZERO
 	h.set_meta("boss_lean", h.lean)
 
 

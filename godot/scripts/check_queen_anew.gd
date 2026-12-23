@@ -254,6 +254,7 @@ func _fight() -> void:
 			at = boss.h2.act
 			if at != null:
 				at["name"] = str(boss.h2.acts()[int(at["i"])]["id"])
+				_made.append(at["name"])
 				print("CQNEXT %.2f s after the last was over, %.2f s after its blow" % [t - ended, t - struck])
 				began = t
 				struck = -1.0
@@ -320,6 +321,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 
 
 var _n := 0
+var _made: Array = []
 
 func _play(hand: String) -> void:
 	h.auto_dir = Vector2.ZERO
@@ -352,6 +354,24 @@ func _play(hand: String) -> void:
 	var to: Vector2 = foe.world - p
 	h._turn(to.normalized())
 	# (played for a film: in for some blows, then out to where she can come at him again; never standing under her)
+	# (twice the same one after the other: he goes out of its reach, and she has to come at him another way)
+	var twice: bool = _made.size() > 1 and (_made[-1] in [_made[-2], "queen:eclipse"] or (_made[-1] == "queen:rake" and _made[-2] != "queen:dive"))
+	if hand == "good" and twice and foe == boss and to.length() < 4.6:
+		var best := Vector2.ZERO
+		var far := to.length()
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			var clear := true
+			for k in range(1, 7):
+				var q := p + w * 0.4 * k
+				clear = clear and M.map.walkable(floori(q.x), floori(q.y))
+			var got: float = (p + w * 2.4).distance_to(boss.world)
+			if clear and got > far:
+				far = got
+				best = w
+		if best != Vector2.ZERO:
+			_go(best)
+			return
 	if hand == "good" and foe == boss and fmod(_n / 30.0, 6.5) > 3.9:
 		var out: Vector2 = (p - boss.world).normalized()
 		if to.length() < 3.4:

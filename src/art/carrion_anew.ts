@@ -3,7 +3,7 @@
 // In the game behind QUEEN_ANEW (godot/scripts/act1/queen_anew.gd), off.
 // WHO SHE IS stays (the head of art/carrion_queen2.ts, the owner's picks): “Gaunt vulture, long bare neck”, “Huge, real vulture wings”, “Fast and vicious”;
 // black-violet feathers, a raw red head, the bone crown burning pink and gold round the root of her neck, the shackle and its broken chain on her left leg,
-// the cult's mark on her breast; never a phoenix nor an eagle: ugly, a carrion eater. Her size, her bones and her feathers' lengths are as they were.
+// black feathers over her breast; never a phoenix nor an eagle: ugly, a carrion eater. Her size, her bones and her feathers' lengths are as they were.
 // WHAT IS NEW: A CROW'S BLACK (`feather`): a big feather is a roof of two faces, one blue-green, one violet, a hard pale line along its shaft; torn, some
 // missing, some broken and hanging. Her undersides are silver and lit, her back dark. THE NECK is raw skin in hanging folds over two hard cords, which pull tight
 // before every strike (`cord`). THE HEAD is a long hooked beak of old chipped horn and a wet red eye without a lid; she looks with ONE eye, her head laid
