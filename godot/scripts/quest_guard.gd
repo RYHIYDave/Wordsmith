@@ -409,6 +409,14 @@ func _process(_dt: float) -> void:
 				_seen[p["id"]] = true
 	# (FLOORS 10 AND 15, THEIR BOSS DEAD: every piece lying comes to him at once, found or not, and any that comes after)
 	if _after_last_boss():
+		# (ONE FLOOR IS ONE RUN: and what a living foe still carries, floor 9's: he lets it fall, for the floor is not come back to and
+		# the waypoint home is never held)
+		if main.OneFloor.here(main) and main.quest610 != null and main._monsters != null:
+			for m in main._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.has_meta("piece"):
+					var k := int(m.get_meta("piece"))
+					m.remove_meta("piece")
+					main.quest610._drop_piece(k, m.world)
 		for p in pieces():
 			if p["carrier"] == "":
 				_come(p)

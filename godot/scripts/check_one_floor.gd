@@ -275,6 +275,8 @@ func _loop(f: int) -> void:
 		M.loot.meld_ask = true
 	if f >= 19:
 		M.quest1620.bird = "mended"
+	if f == 9:
+		M.quest610.feather = "given"
 	M._build(M.home_place(), "start")
 	M._arrived()
 	await _run(0.5)
@@ -286,8 +288,11 @@ func _loop(f: int) -> void:
 		_line(M._way != null and M._way.awake and M._way.target() == f, "the waypoint there: %s" % str(M._way.prompt()[0] if M._way != null else "none"))
 		await _by_waypoint()
 	_line(M.place == "floor%d" % f and M._way == null, "on %s; no waypoint at its start" % M.place)
+	var carry := 0
 	for m in M._monsters.list.duplicate():
-		if is_instance_valid(m) and not m.boss:
+		if is_instance_valid(m) and m.has_meta("piece"):
+			carry += 1
+		elif is_instance_valid(m) and not m.boss:
 			M._monsters.list.erase(m)
 			m.queue_free()
 	var b = _boss()
@@ -311,6 +316,8 @@ func _loop(f: int) -> void:
 		_line(M.way_depth == 5 and M.town.barred, "the gate down the mountain barred still, till the Meldstone is handed in")
 		_line(OF.ONE_FLOOR == 2 or M.loot.cage_up, "home %s" % ("by the cage, its film with it" if M.loot.cage_up else "by the light"))
 		_line(M.loot.morning, "the morning after floor 5; the Meldstone %s" % ("his" if M.loot.meld != "" else "NOT his"))
+	if f == 9:
+		_line(carry >= 2 and M.quest610.pieces == 7, "the ward-stone's carriers alive (%d) as the boss fell: the way home not held, all three pieces his (%d)" % [carry, M.quest610.taken()])
 	if f == 10 or f == 15:
 		_line(M.place == "camp", "his town the camp")
 	# (the cage's film, the gate's drop, played out)

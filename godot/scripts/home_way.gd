@@ -205,10 +205,7 @@ func _process(dt: float) -> void:
 	_step_bits(dt)
 	# (not while a scene plays, the Queen's eyrie: act1/quest610.gd)
 	if state == "open" and hero.alive and not main._going and (main.quest610 == null or main.quest610.scene.is_empty()) and _on_it():
-		# (a quest's piece still carried by a living foe of the floor, the Pinewood's: as its way on held, the way home does, for the
-		# floor is not come back to: quest_guard.gd refuse; all that lies has come to him)
-		if main.get("quest_guard") != null and main.quest_guard.refuse():
-			return
+		# (never held: what quest pieces were still out on the floor came to him as the boss fell: quest_guard.gd)
 		_take()
 	if state == "taking":
 		_taking(dt)
