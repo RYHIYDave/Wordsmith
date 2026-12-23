@@ -312,7 +312,7 @@ func begin_coming(P: Dictionary) -> void:
 			m.held_in = false
 			m.wake_up()
 			continue
-		var q := {"m": m, "at": n * gap + randf() * 0.15, "is": 0, "wall": null}
+		var q := {"m": m, "at": n * gap + randf() * 0.15, "is": 0, "wall": null, "pic": null}
 		if m.kind == "tomb_mummy" and not walls.is_empty():
 			q["wall"] = walls.pop_front()
 			q["foot"] = foot.call(q["wall"])
@@ -382,6 +382,8 @@ func come(P: Dictionary, dt: float) -> bool:
 	for q in P["line"]:
 		var m = q["m"]
 		if q["is"] == 2 or not is_instance_valid(m) or m.dead:
+			# (its picture is its own: it gone, nothing stands half out of the wall)
+			q["pic"] = null
 			continue
 		on = true
 		var t: float = float(P["coming"]) - float(q["at"])
@@ -402,6 +404,7 @@ func _through(q: Dictionary, m, dt: float) -> void:
 		m.world = q["foot"] + out * 22.0 / TILE
 		m.face = out
 		m.h2.a1["out"] = 0.0
+		q["pic"] = m._sprite
 		m.set_meta("row_hidden", false)
 		F._say("stepped out")
 	var f0 := float(m.h2.a1["out"])
