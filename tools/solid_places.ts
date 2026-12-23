@@ -8,10 +8,13 @@ import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
+import * as UNDER from '../src/art/undercity_anew';
+import type { Mover as UnderMover } from '../src/art/undercity_anew';
+import { CISTERN_DEEP } from '../src/art/undercity_deep';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
 /** `deep2`, `mist2`: what lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
-export type Place = { out: string; layings: string[]; lay: (name: string) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep: Deep; mist: number; deep2?: Deep; mist2?: number };
+export type Place = { out: string; layings: string[]; lay: (name: string) => { movers: (Laid['movers'][number] | LairMover | UnderMover)[]; more: Record<string, unknown> }; deep: Deep; mist: number; deep2?: Deep; mist2?: number };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
 /** What a floor of today has in it, by its own files: its map, and what stands where (its look's items). */
 export function today(name: string): { layout: Layout; things: Thing[]; arches: { alongX: boolean; a: number; p: number }[]; gate: any } {
@@ -42,5 +45,10 @@ export const PLACES: Record<string, Place> = {
   lair: {
     out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2,
     lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
+  },
+  // (floor 12, the Undercity: one laying; what stands on it by name, tools/floor12_things.ts)
+  undercity: {
+    out: 'godot/assets/undercity_anew', layings: ['floor12'], deep: CISTERN_DEEP, mist: UNDER.MIST,
+    lay: (name) => UNDER.layUndercity(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor12_things/${name}.json`)),
   },
 };

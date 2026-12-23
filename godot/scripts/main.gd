@@ -1616,6 +1616,9 @@ func _ready() -> void:
 	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_anew.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
 	if _arg("prisonanew") != "":
 		PrisonAnew.ON = _arg("prisonanew") == "1"
+	# (FLOORS 6 TO 20 PAINTED ANEW, places_anew.gd ON, none till his yes to each: `--placesanew=12`, `6,12` or `all` for a run)
+	if _arg("placesanew") != "":
+		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -2483,6 +2486,8 @@ func _armed() -> void:
 ## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
 const PrisonAnew := preload("res://scripts/prison_anew.gd")
 const LairAnew := preload("res://scripts/lair_anew.gd")
+const PlacesAnew := preload("res://scripts/places_anew.gd")
+const UndercityAnew := preload("res://scripts/undercity_anew.gd")
 var prison_anew = null
 
 
@@ -2646,6 +2651,9 @@ func _build(where: String, arrive: String) -> void:
 		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
 		# (and floor 5, the mine that becomes his temple: lair_anew.gd, the same switch)
 		var anew = PrisonAnew if PrisonAnew.here(where, look.place) else LairAnew if LairAnew.here(where, look.place) else null
+		# (and floor 12, the Undercity: undercity_anew.gd, behind places_anew.gd's switch)
+		if anew == null and UndercityAnew.here(where, look.place):
+			anew = UndercityAnew
 		if anew != null:
 			prison_anew = anew.new()
 			prison_anew.main = self
@@ -5753,6 +5761,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
+	# (FLOOR 12 PAINTED ANEW, its pictures, its walk and its film: check_undercity.gd)
+	if _arg("only") == "undercity":
+		await load("res://scripts/check_undercity.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "cultanew":
 		await load("res://scripts/check_cult_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
