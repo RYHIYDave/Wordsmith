@@ -1527,6 +1527,12 @@ func _ready() -> void:
 	# (THE UNFINISHED'S OPENING NOT PLAYED AGAIN ON A RETRY, on since 21 Dec 2026 at his yes to its film: `--unfnoreplay=0` sets it off for a run: act1/unfinished.gd UNF_NO_REPLAY)
 	if _arg("unfnoreplay") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_NO_REPLAY = _arg("unfnoreplay") == "1"
+	# (THE WARDEN DRAWN ANEW, off: `--wardenredraw=1`: act1/warden2.gd)
+	if _arg("wardenredraw") != "":
+		preload("res://scripts/act1/warden2.gd").WARDEN_REDRAW = _arg("wardenredraw") == "1"
+	# (his entrance, off, and only with him drawn anew: `--wardenintro=1`: boss_cines/warden.gd)
+	if _arg("wardenintro") != "":
+		load("res://scripts/boss_cines/warden.gd").WARDEN_INTRO = _arg("wardenintro") == "1"
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -6287,6 +6293,26 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A MONSTER CARRYING FROST: check_frost_carrier.gd)
 	if _arg("only") == "frostcarrier":
 		await load("res://scripts/check_frost_carrier.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN DRAWN ANEW, filmed in his hall by his fight's own rules: check_warden2_film.gd)
+	if _arg("only") == "warden2film":
+		await load("res://scripts/check_warden2_film.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN'S ENTRANCE, its stills: check_warden2_poses.gd)
+	if _arg("only") == "warden2poses":
+		await load("res://scripts/check_warden2_poses.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN DRAWN ANEW, a whole fight on film: check_warden2_fight.gd)
+	if _arg("only") == "warden2fight":
+		await load("res://scripts/check_warden2_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN DRAWN ANEW, in his hall beside the hero and the old one: check_warden2.gd)
+	if _arg("only") == "warden2":
+		await load("res://scripts/check_warden2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE NEW GUARDIAN'S OWN TOP, its pictures: check_guardian_top.gd)

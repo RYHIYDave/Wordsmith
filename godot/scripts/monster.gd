@@ -37,6 +37,7 @@
 extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
+const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
@@ -1013,12 +1014,20 @@ func _land(hero, dist: float, reach: float) -> void:
 
 ## (landMove's own part: what the move does as it lands)
 func _land_move(mv: Dictionary, hero, dist: float) -> void:
+	if _Warden2F.drawn(self):
+		_Warden2F.answered(self, hero, mv["id"])
 	match mv["id"]:
 		"swing":
 			# (VAST, on it: a move's swing reaches further too, as its one blow does: TO_LOOK_AT 27, his go-ahead of 22 Nov 2026)
 			# (FORCE: the red troll redrawn's swing answered by the game: held, kicked, the hero knocked along it: brute2.gd landed)
-			if _blow(hero, dist, _far(), mv["dmg"]) and _Brute2F.forceful(self):
+			var had: float = hero.life + hero.barrier
+			var struck := _blow(hero, dist, _far(), mv["dmg"])
+			if struck and _Brute2F.forceful(self):
 				_Brute2F.landed(self, hero, "swing", hero.world - world)
+			# (THE WARDEN DRAWN ANEW: his maul comes down, on the hero or on the floor, and the game answers it: act1/warden2.gd; a hero
+			# who took nothing of it, evading, is not thrown)
+			if _Warden2F.drawn(self):
+				_Warden2F.landed(self, hero, struck and hero.life + hero.barrier < had)
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= _far() + 0.45 + HERO_R, mv["dmg"])
 		"bash":
 			# (the Boneward's shield, while its spear is gone, shoves the hero back too)
@@ -1100,7 +1109,7 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			var n: int = MM.BOLTS["n"]
 			for k in range(-(n / 2), n / 2 + 1):
 				var a: float = base + k * MM.BOLTS["apart"]
-				mgr.shoot(self, Vector2(cos(a), sin(a)), float(def["projSpeed"]), MM.BOLTS["range"], _roll() * mv["dmg"], "bolt")
+				mgr.shoot(self, Vector2(cos(a), sin(a)), float(def["projSpeed"]), MM.BOLTS["range"], _roll() * mv["dmg"], _Warden2F.bolt_look(self))
 			mgr.sfx.play("fire", -4.0)
 		"slam":
 			# (the red circle does the harm: perils.gd; a Twin monster follows it with a second, quicker one)
@@ -2870,6 +2879,10 @@ func _show() -> void:
 				_lit_f = {}
 				_lights.queue_redraw()
 			return
+	# (THE WARDEN DRAWN ANEW: the scratch his maul leaves as he drags it: act1/warden2.gd)
+	if art.name == _Warden2F.DRAWN:
+		_Warden2F.drag(self)
+		_Warden2F.tidy(self)
 	var list := _list
 	# (FROZEN, it is its first standing picture, held: render.ts `m.frozenT > 0`; a Boneward whose spear is gone, its bare one)
 	var held := frozen_t > 0.0 and not dead
@@ -2885,12 +2898,15 @@ func _show() -> void:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
 	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else {}
+	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
+	if art.name == _Warden2F.DRAWN:
+		own = _Warden2F.shown(self)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
@@ -2946,13 +2962,26 @@ func _show() -> void:
 ## its reach across in its colour and strength. Not while it is frozen (ice gives off no light), nor dead, nor unseen.
 func _draw_lights() -> void:
 	var ls: Array = _lit_f.get("lights", [])
-	if ls.is_empty() or dead or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
+	var last := _last_light()
+	if ls.is_empty() or last <= 0.0 or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
 		return
 	var k: float = 2.0 * look
 	for l in ls:
 		var r: float = float(l["r"]) * k
 		var at: Vector2 = _sprite.position + Vector2(float(l["dx"]), float(l["dy"])) * k
-		_lights.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r, r * 2.0, r * 2.0), false, Glow.tint(l))
+		_lights.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r, r * 2.0, r * 2.0), false, Glow.tint(l) if last >= 1.0 else Glow.tint(l) * Color(1, 1, 1, last))
+
+
+## How much of its light it still gives: all while it lives, none once dead; the Warden drawn anew falls in his own (his death is his great
+## key's and his armour's, and would be played in the dark: act1/warden2.gd), and it goes out over the body, LAST_LIT to LAST_OUT s on.
+const LAST_LIT := 3.0
+const LAST_OUT := 5.0
+
+
+func _last_light() -> float:
+	if not dead:
+		return 1.0
+	return clampf((LAST_OUT - _dead_for) / (LAST_OUT - LAST_LIT), 0.0, 1.0) if art.name == _Warden2F.DRAWN else 0.0
 
 
 ## What of it lights the floor round it (render.ts light, MONSTER_LIGHT_MIN): a light of its picture 7 or more across cuts a pool in
@@ -2962,12 +2991,13 @@ func cut_lights(dark) -> void:
 	if cine != null and is_instance_valid(cine):
 		cine.cut(self, dark)
 	var ls: Array = _lit_f.get("lights", [])
-	if ls.is_empty() or dark == null or dead or frozen_t > 0.0 or not visible or not _sprite.visible:
+	var last := _last_light()
+	if ls.is_empty() or dark == null or last <= 0.0 or frozen_t > 0.0 or not visible or not _sprite.visible:
 		return
 	var at: Vector2 = (position + _sprite.position) / 2.0
 	for l in ls:
 		if float(l["r"]) >= 7.0:
-			dark.spot(at + Vector2(float(l["dx"]), float(l["dy"]) * 1.0 + 6.0 / look) * look, float(l["r"]) * 2.6 * look, float(l.get("a", 0.5)) * 1.1)
+			dark.spot(at + Vector2(float(l["dx"]), float(l["dy"]) * 1.0 + 6.0 / look) * look, float(l["r"]) * 2.6 * look, float(l.get("a", 0.5)) * 1.1 * last)
 
 
 ## (whether its last drawing put a boss's bar over him: what is on the screen until he is drawn again; step, check_dead_bars.gd)

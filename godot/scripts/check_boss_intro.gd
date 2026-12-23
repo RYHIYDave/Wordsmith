@@ -372,9 +372,13 @@ func _ways_in(boss) -> Array:
 	return all
 
 
-## The fight begun: behind his gate, it has fallen; out on his ground, the ground is met.
+## The fight begun: behind his gate, it has fallen; out on his ground, the ground is met. (A scene with `gate_at`, doors.gd `late`: the fight
+## begins as the hero is well inside, and the gate falls when the scene says: asked for then, in _pass)
 func _begun(w: Dictionary) -> bool:
 	if w.has("gate"):
+		if w["gate"].has("late"):
+			w["late"] = true
+			return true
 		return int(w["gate"]["want"]) == 0
 	return M._doors._met
 
@@ -518,7 +522,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	var boss = w["boss"]
 	var f0: int = Engine.get_frames_drawn()
 	print("BOSSINTRO FRAME %s %d (his fight began; the hero %.2f tiles from him)" % [tag, f0, h.world.distance_to(boss.world)])
-	_line(w["walked"], "%s: he walked in on his own feet and %s" % [tag, "the gate fell behind him" if w.has("gate") else "came into his ground"])
+	_line(w["walked"], "%s: he walked in on his own feet and %s" % [tag, "his fight began, the gate behind him still up (`gate_at`)" if w.has("late") else "the gate fell behind him" if w.has("gate") else "came into his ground"])
 	var life_h: float = h.life
 	var life_b: float = boss.life
 	# (HE IS NEVER SEEN TO CHANGE PLACE: where he was as the hero was set down outside, and where he is as his fight begins; then,
@@ -548,8 +552,18 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 				Y[k]["acts"][c["act"]] = int(Y[k]["acts"].get(c["act"], 0)) + 1
 				Y[k]["far"] = maxf(float(Y[k]["far"]), Vector2(c["at"]).distance_to(Y[k]["from"]))
 				Y[k]["near"] = minf(float(Y[k]["near"]), Vector2(c["at"]).distance_to(boss.world))
+		# (`gate_at`: when the gate falls, by the scene's own clock, and whether the hero is inside it then)
+		if w.has("late") and not X.has("gate_t") and int(w["gate"]["want"]) == 0:
+			X["gate_t"] = float(Cine._on.t) if Cine._on != null and is_instance_valid(Cine._on) else -1.0
+			X["gate_in"] = M._doors._well_inside(w["gate"], h.world)
 		if on and Cine._on != null and is_instance_valid(Cine._on) and Cine._on.m == boss and not Cine._on._out:
 			var dp: Vector2 = Cine._on._drawn_at()
+			# (`walks`, and nothing of him drawn, meta `cine_unseen`: in the dark he may come on; seen again, he is held to it as before)
+			if bool(Cine._on.spec.get("walks", false)) and bool(boss.get_meta("cine_unseen", false)):
+				P["dark"] = int(P.get("dark", 0)) + (1 if boss.world.distance_to(P["world"]) > 0.001 else 0)
+				P["dark_by"] = float(P.get("dark_by", 0.0)) + boss.world.distance_to(P["world"])
+				P["drawn"] = Vector2.INF
+				P["world"] = boss.world
 			if P["drawn"] != Vector2.INF and (dp - P["drawn"]).length() > float(P["step"]):
 				P["step"] = (dp - P["drawn"]).length()
 				P["step_t"] = t
@@ -683,7 +697,12 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	if on:
 		# (an entrance that has him at his work (boss_cine.gd `wait`) begins as his work comes round: its `lead` added)
 		_line(cine_k and absf(long - (float(Cine.spec_of(kind).get("long", -1.0)) + Cine.last_lead)) < 0.05, "ON: his entrance began as his fight did (%.2f s till the fight: his entrance's %.2f, and %.2f of his work coming round first)" % [long, float(Cine.spec_of(kind).get("long", -1.0)), Cine.last_lead])
+		if Cine.spec_of(kind).has("gate_at"):
+			var ga: float = float(Cine.spec_of(kind)["gate_at"])
+			_line(w.has("late") and X.has("gate_t") and absf(float(X["gate_t"]) - ga) <= 0.08 and bool(X["gate_in"]), "ON: the gate fell behind the hero when his scene says (`gate_at` %.2f s): %.2f s in, the hero well inside it %s" % [ga, float(X.get("gate_t", -1.0)), X.get("gate_in", false)])
 		if Cine.spec_of(kind).has("wait"):
+			if P.has("dark"):
+				print("BOSSINTRO ON: his place changed %d time(s) in the dark, nothing of him drawn (`walks`, `cine_unseen`): %.2f tiles" % [int(P["dark"]), float(P["dark_by"])])
 			# (one tile on the screen is 32 across: a step of more than 24 in one frame would be a jump from one place to another)
 			_line(bool(w.get("working", false)) and Vector2(w["boss_at"]).distance_to(P["was"]) < 0.001 and (int(P["moved"]) <= 1 or (Cine.spec_of(kind).get("walks", false) and float(P["moved_by"]) <= 0.12)) and float(P["step"]) <= 24.0,
 				"ON: he is never seen to change place: at his work already as the hero was set down outside (%s), still there as the gate fell (%s); through his entrance his place on the floor changed %d time(s) (%.2f tiles: his vault's own carry, as its pictures carried him), the most he was drawn moved in one frame %.1f px (at %.2f s)" % [w.get("boss_at"), P["was"], int(P["moved"]), float(P["moved_by"]), float(P["step"]), float(P["step_t"])])

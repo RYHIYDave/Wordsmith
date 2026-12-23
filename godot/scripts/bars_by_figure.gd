@@ -12,6 +12,8 @@ static var BARS_BY_FIGURE := true
 ## (figure: its own top, game pixels; only those whose top differs from the one they took by 3 or more)
 const TOPS := {
 	"bat4": 35.0, "brute4": 34.0, "qgolem4": 43.5, "wolf4": 26.5, "spawn4": 28.0, "climber8": 21.0, "turnkey8": 29.5,
+	# (the Warden drawn anew, his horns; behind act1/warden2.gd WARDEN_REDRAW)
+	"warden2": 69.0,
 }
 
 static var _arg := -1

@@ -76,6 +76,7 @@ const TOWARD := 0.9
 ##   `no_line` true: he has no line and says none, whatever doors.gd LINES has for him (for the check, which else asks for it)
 ##   `way`     (the check's) the file's function (the boss) -> {from, to}: where the hero is set down, and walks to, to come in as the game has him come
 ##   `no_roar` true: a boss out on his ground wakes without his roar as it begins (doors.gd)
+##   `gate_at` the second at which his gate falls behind the hero (doors.gd), for a scene whose own that blow is; without it, as it begins
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ##   `line_gap` how far from the nearest of his figure his line may stand, dots of the screen (for the check: 40 unless said)
@@ -85,7 +86,8 @@ const TOWARD := 0.9
 ##             Only its picture: where it is and what it does are as they were
 ##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
 ##   `at_once` true: his scene begins the moment his fight does, not as his work comes round (`wait`)
-##   `walks`   true: he himself walks in it, his place going on with his steps (for the check, which else asks that it change once at most)
+##   `walks`   true: he himself walks in it, his place going on with his steps, or in the dark with nothing of him drawn (meta `cine_unseen` on
+##             him) (for the check, which else asks that it change once at most)
 ##   `no_sound` {from, to}: every sound in the game cut dead between those seconds, and given back whole, whatever becomes of the scene (Silence)
 ##   (`head_at`, a static function of his file, (this entrance) -> where the top of his head is drawn, if not over the place he stands on: the check's)
 ##   `pair`    true: two bosses in the one scene (doors.gd _partner): the other (`other`) held and posed with him from his wait on, both
@@ -418,6 +420,18 @@ static func wait(boss, h, mn) -> void:
 	c._take_other()
 	boss.mgr.add_child(c)
 	_on = c
+
+
+## (doors.gd, `gate_at`) Whether his gate waits for his scene, as his fight begins; and whether its moment has come: so far into the scene, or
+## the scene over, cut short or not there.
+static func gate_waits(boss) -> bool:
+	return takes(boss) and spec_of(str(boss.kind)).has("gate_at")
+
+
+static func gate_now(boss) -> bool:
+	if _on == null or not is_instance_valid(_on) or boss == null or _on.m != boss or _on._out or not _on.spec.has("gate_at"):
+		return true
+	return _on.t >= float(_on.spec["gate_at"])
 
 
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
@@ -1173,7 +1187,7 @@ func _list_box(list: String) -> Rect2:
 	var art = m.art
 	if art == null or not art.has(list):
 		return Rect2()
-	var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+	var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished" or m.kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
 	var n: int = art.count(0, list)
 	var sp: Vector2 = m._sprite.position if m._sprite != null else Vector2.ZERO
 	var out := Rect2()
@@ -1190,7 +1204,7 @@ func _list_box(list: String) -> Rect2:
 func _now_box() -> Rect2:
 	var art = m.art
 	if art != null and art.has(str(m._list)) and m._sprite != null:
-		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished" or m.kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
 		var n: int = art.count(0, str(m._list))
 		if n > 0:
 			var i := int(float(m._anim_t) * art.fps(str(m._list)))
