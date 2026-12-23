@@ -4,6 +4,7 @@
 ##            How long, falls, flasks, what each move of his begun and landed; the most held of him in memory; the longest frame.
 ##   moth     the Moth fought the same way on her own floor, for the longest frame beside his (her marks not read)
 ##   film     about a minute of him, for --write-movie: the ripple, the coming up, each blow, one taken, one chance used, the sinking sand, his death
+##   off      the switch off: where he would lie, no king, and none of his pictures taken in
 ##   look     stills of each move and mark
 ##   With `--desert=1 --sandking=1`, where the open dunes are: in their bowl. Without: on the practice room's floor.
 extends RefCounted
@@ -32,6 +33,7 @@ func run(main, hero, d: String) -> void:
 		"film": await _film()
 		"look": await _look()
 		"moth": await _moth()
+		"off": await _off()
 		_:
 			var cl := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior ranger mage warlock brawler tinkerer"
 			for c in cl.split(" "):
@@ -330,6 +332,19 @@ func _fight(cls: String, player: String) -> void:
 	h.practice = false
 
 
+func _off() -> void:
+	SK.SANDKING_ON = false
+	M.set_class("ranger", true)
+	Save.restore_run(M, M.trial_run("ranger", 20))
+	for place in (["dunes", "practice"] if M._arg("desert") == "1" else ["practice", "floor20"]):
+		await M.go_to(place, "start" if place != "floor20" else "down")
+		await M._wait(2.0)
+		var here: Array = M._monsters.list.filter(func(m): return is_instance_valid(m)).map(func(m): return str(m.kind))
+		print("SANDKING OFF %s: %d monsters, kings %d, bosses %s" % [place, here.size(), here.count("sandking"), M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss).map(func(m): return str(m.kind))])
+	var in_hand: Array = Array(DirAccess.get_files_at(FX.DIR)).filter(func(f): return f.ends_with(".png.import") and ResourceLoader.has_cached(FX.DIR + f.trim_suffix(".import")))
+	print("SANDKING OFF: his pictures in memory %d; %s" % [in_hand.size(), "PASS" if in_hand.is_empty() and FX._D.is_empty() else "FAIL"])
+
+
 ## The Moth's longest frame, fought the same way.
 func _moth() -> void:
 	M.set_class("ranger", true)
@@ -491,9 +506,10 @@ var filming := false
 
 
 func _film() -> void:
-	await _begin("brawler", false)
+	await _begin("warrior", false)
 	_seasoned()
 	filming = true
+	seed(int(OS.get_environment("WS_SK_SEED")) if OS.has_environment("WS_SK_SEED") else 11)
 	if M._touch != null:
 		M._touch.on = true
 	boss.wake_up()
@@ -502,7 +518,9 @@ func _film() -> void:
 	h.unhurt = true
 	var f: Vector2 = Vector2(1, 0.15).normalized()
 	h.world = M._free_near(boss.world + f * 7.6)
-	await _fight_for(1.2)
+	for i in H.cds.size():
+		H.cds[i] = 50.0
+	await _fight_for(0.8)
 	# (under, the ripple, the coming up: he steps out of it)
 	await _make("burrow")
 	await _dodge_till_up()
@@ -525,27 +543,30 @@ func _film() -> void:
 		H.a1["again"] = 0
 		await M.get_tree().process_frame
 	await _dodge_till_up()
-	while H.a1.get("under") != null or H.act != null:
-		_hands(99.0, true, "brawler")
+	while H.act != null:
+		_hands(99.0, true, "warrior")
 		await M.get_tree().process_frame
-	await _stand_off(6.0)
+	_still()
 	await _make("sweep")
 	await _dodge_act(true)
 	# (his third: the bowl)
 	boss.life = boss.max_life * 0.3
 	while H.a1.get("under") == null:
-		_hands(99.0, true, "brawler")
+		H.a1["again"] = 0
+		_hands(99.0, true, "warrior")
 		await M.get_tree().process_frame
 	await _dodge_till_up()
-	await _fight_for(3.0)
-	_still()
-	while H.a1.get("under") != null:
-		_hands(99.0, true, "brawler")
-		await M.get_tree().process_frame
+	H.a1["again"] = 0
+	H.cds[H._at("burrow")] = 60.0
+	H.cds[H._at("sweep")] = 60.0
+	await _fight_for(4.5)
 	_still()
 	boss.life = 1.0
 	boss.hurt(99999.0)
-	await M._wait(8.8)
+	# (back from him, that what he drops lies there and is not taken up over the picture)
+	await _stand_off(6.5)
+	h._turn((boss.world - h.world).normalized())
+	await M._wait(7.4)
 	print("SANDKING FILM to %d" % Engine.get_frames_drawn())
 
 
@@ -554,7 +575,7 @@ func _fight_for(secs: float) -> void:
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_hands(t, true, "brawler")
+		_hands(t, true, "warrior")
 
 
 func _stand_off(d: float) -> void:
@@ -563,10 +584,14 @@ func _stand_off(d: float) -> void:
 	if w.length() < 0.1:
 		w = Vector2(1, 0)
 	var home: Vector2 = boss.h2._home()
-	var at: Vector2 = boss.world + w.normalized() * d
-	if at.distance_to(home) > 11.0:
-		at = boss.world + (home - boss.world).normalized() * d
-	await _go_to(at, 2.0)
+	# (before him as the eye sees him best: down the screen from him, round to it past his side)
+	var best := Vector2(1, 0.35).normalized() if w.x >= w.y else Vector2(0.35, 1).normalized()
+	if (boss.world + best * d).distance_to(home) > 11.0:
+		best = (home - boss.world).normalized()
+	if w.normalized().dot(best) < -0.2:
+		var by := best.orthogonal() * (1.0 if best.orthogonal().dot(w) >= 0.0 else -1.0)
+		await _go_to(boss.world + by * 4.5, 1.6)
+	await _go_to(boss.world + best * d, 2.0)
 
 
 ## Out of what he marked; then, if `after`, in at him while he is stuck or spent.
@@ -575,7 +600,7 @@ func _dodge_act(after: bool) -> void:
 	while boss.h2.act != null and t < 8.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_hands(t, true, "brawler")
+		_hands(t, true, "warrior")
 		if not after and h.auto_attack:
 			h.auto_attack = false
 			h.auto_whirl = false
@@ -588,7 +613,7 @@ func _dodge_till_up() -> void:
 	while t < 16.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_hands(t, true, "brawler")
+		_hands(t, true, "warrior")
 		if boss.h2.a1.get("under") != null:
 			gone = true
 		elif gone and boss.h2._id() == "comeup" and float(boss.h2.act["t"]) > 1.2:

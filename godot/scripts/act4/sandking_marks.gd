@@ -89,7 +89,9 @@ static func draw(P, p: Dictionary) -> void:
 			for i in n:
 				var j := (i + 1) % n
 				var lit := float(i) / n < k
-				P.draw_colored_polygon(PackedVector2Array([outer[i], outer[j], inner[j], inner[i]]), Color(PINK if lit else DEEP, 0.36 if lit else 0.2))
+				var quad := PackedVector2Array([outer[i], outer[j], inner[j], inner[i]])
+				if not Geometry2D.triangulate_polygon(quad).is_empty():
+					P.draw_colored_polygon(quad, Color(PINK if lit else DEEP, 0.36 if lit else 0.2))
 			_edge(P, outer, k, pulse)
 			_edge(P, inner, k, pulse)
 			# (close in is safe: arrows inward, on the hero's side)

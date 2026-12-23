@@ -231,13 +231,13 @@ func _shown(m) -> Dictionary:
 				return {"list": a1["was"][0], "i": a1["was"][1]}
 			a1["die0"] = m._anim_t
 		m.face = way
-		m.art.want("die", _side(m, way))
 		var t: float = m._anim_t - float(a1["die0"])
 		var long: float = m.art.length("die")
 		var s := _side(m, m.face)
-		if t >= long - 0.8:
+		if t >= long - 1.2:
 			m.art.want("sink", s)
 		if t < long:
+			m.art.want("die", s)
 			_keep_only(m, [["die", s], ["sink", s]])
 			return {"list": "die", "i": int(t * 30.0)}
 		_keep_only(m, [["sink", s], ["hurt", s]])
@@ -248,10 +248,18 @@ func _shown(m) -> Dictionary:
 		return {"list": "sink", "i": i}
 	if int(a1.get("diving", 0)) != 0 and act == null:
 		return {"hide": true, "list": "burrow", "i": 999}
+	if a1.get("rise") != null and act == null:
+		m.face = a1["rise"]
+		return {"hide": true, "list": "comeup", "i": 0}
 	if a1.get("under") != null:
 		return {"hide": true, "list": "comeup" if a1.get("up_side") != null else "burrow", "i": 0 if a1.get("up_side") != null else 999}
 	if act != null:
 		var clip: String = acts()[act["i"]]["clip"]
+		# (as a move begins he is turned right at the hero, act1.gd start_act, before `start` has turned him to a side he is painted from)
+		if a1.get("rise") != null:
+			m.face = a1["rise"]
+		elif clip == "burrow" or clip == "comeup":
+			m.face = two(m.face)
 		a1["was"] = [clip, mini(int(m._anim_t * 30.0), m.art.count(0, clip) - 1)]
 		return {}
 	var list: String = m._list if m._list in ["idle", "walk"] else "idle"
@@ -260,6 +268,9 @@ func _shown(m) -> Dictionary:
 		list = "walk"
 		i0 = int(float(a1["sidle"]) * 30.0)
 	var s2 := _side(m, m.face)
+	# (wanted each frame it is shown: a loop's second sheet would be let go of while its first is seen)
+	if a1.has("fx"):
+		m.art.want(list, _side(m, Vector2(a1["fx"], a1["fy"])))
 	if m.art.ready(list, s2):
 		a1["fx"] = m.face.x
 		a1["fy"] = m.face.y
@@ -500,7 +511,7 @@ func _smear(m, id: String) -> void:
 			two_of.append(Iso.to_screen(w.x, w.y) - base - Vector2(0, float(q[k + 2])))
 		s.way.append(two_of)
 	s.act = act
-	s.from = 0.0
+	s.from = float(fight()[id]["top"]) / 30.0
 	s.hot = id == "tail"
 	# (sorted with the blow: over him, but where it goes up the screen from him, behind)
 	var low := 3.0 if m.face.x + m.face.y > -0.2 else -3.0
@@ -844,11 +855,13 @@ func _under(m, dt: float, hero, ph: int) -> void:
 	var want := float(u["a"])
 	var pace := float(PACE[ph])
 	var spin := 3.4
-	var next := _side(m, two(to))
+	# (the side he will come up on: chosen for good as the ground is marked, or a hero standing dead on it turns him about for ever)
+	var turned: Vector2 = a1["up_way"] if float(a1.get("up_at", -1.0)) >= 0.0 else two(to)
+	var next := _side(m, turned)
 	m.art.want("comeup", next)
 	if a1.get("up_side") != next and m.art.ready("comeup", next):
 		a1["up_side"] = next
-		m.face = two(to)
+		m.face = turned
 	_keep_only(m, [["comeup", next], ["comeup" if a1.get("up_side") != null else "burrow", _side(m, m.face)]])
 	match str(u["mode"]):
 		"circle":
@@ -938,7 +951,7 @@ func _under(m, dt: float, hero, ph: int) -> void:
 		if float(a1["up_at"]) < 0.9:
 			FX.want("up")
 		if float(a1["up_at"]) <= 0.0:
-			var up := two(hero.world - Vector2(a1["ux"], a1["uy"]))
+			var up: Vector2 = a1["up_way"]
 			var side := _side(m, up)
 			if not m.art.ready("comeup", side) or not FX.ready("up"):
 				waits += 1
@@ -965,6 +978,7 @@ func _mark_up(m, u: Dictionary, spot: Vector2, secs: float, pit := false) -> voi
 	a1["ux"] = spot.x
 	a1["uy"] = spot.y
 	a1["up_at"] = secs
+	a1["up_way"] = two(m.mgr.hero.world - spot) if m.mgr.hero.world.distance_to(spot) > 0.3 else two(Vector2(cos(float(u["a"])), sin(float(u["a"]))))
 	if not pit:
 		_mode(u, "mark")
 	peril(m, "sandking:disc", spot, {"r": UP["r"], "lead": secs, "dur": secs})

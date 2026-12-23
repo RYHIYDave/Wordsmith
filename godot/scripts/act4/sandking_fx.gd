@@ -182,6 +182,9 @@ static func burst(stands: Node2D, name: String, at: Vector2, half := 0, over := 
 	b.position = at + Vector2(0, over)
 	b.scale = Vector2(-k if flip else k, k)
 	b.shift = over
+	# (its first picture is a ring on the ground: seen by the dozen behind his tail, rings and not sand)
+	if name.begins_with("gust"):
+		b.t = 0.07
 	stands.add_child(b)
 
 
@@ -191,24 +194,25 @@ class Smear extends Node2D:
 	const TAIL := 5.0
 	var way: Array = []     # [[point, behind it], ..] on the screen, from this node
 	var act: Dictionary = {}
-	var from := 0.0         # seconds into the act
+	var from := 0.0         # seconds into the act, where the way begins
 	var hot := false
 	var t := 0.0
 
 	func _process(dt: float) -> void:
-		t = maxf(t + dt * float(act.get("rate", 1.0)), 0.0)
-		if t > from + (way.size() / 2.0 + TAIL) / 30.0:
+		# (by the act's own clock, that it be neither before the claw nor after it; `t`: the act broken off)
+		t += dt
+		if t > 1.0 or float(act["t"]) > from + (way.size() / 2.0 + TAIL) / 30.0:
 			queue_free()
 		queue_redraw()
 
 	func _draw() -> void:
-		var now := (t - from) * 60.0
+		var now := (float(act["t"]) - from) * 60.0
 		var head := minf(now, way.size() - 1.0)
 		if head <= 0.0:
 			return
 		var gone := maxf(0.0, now - (way.size() - 1.0)) / (TAIL * 2.0)
 		var a := head * clampf(gone * 1.15, 0.0, 1.0)
-		var n := 16
+		var n := 24
 		for band in [[0.0, 1.0, Color("#8c4f68"), 0.55], [0.0, 0.62, Color("#d8447c") if hot else Color("#d9a566"), 0.75], [0.0, 0.26, Color("#ffe9c4"), 0.95]]:
 			for i in n:
 				var u0 := lerpf(a, head, float(i) / n)
@@ -225,4 +229,9 @@ class Smear extends Node2D:
 	func _on(u: float) -> Array:
 		var i := clampi(int(u), 0, way.size() - 1)
 		var j := mini(i + 1, way.size() - 1)
-		return [(way[i][0] as Vector2).lerp(way[j][0], u - i), (way[i][1] as Vector2).lerp(way[j][1], u - i)]
+		var h := maxi(i - 1, 0)
+		var k := mini(i + 2, way.size() - 1)
+		var out := []
+		for q in 2:
+			out.append((way[i][q] as Vector2).cubic_interpolate(way[j][q], way[h][q], way[k][q], u - i))
+		return out
