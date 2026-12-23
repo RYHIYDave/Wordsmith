@@ -263,6 +263,15 @@ func fetch() -> void:
 			_asked[n] = true
 
 
+## One of its sheets not yet in hand asked for off the game's thread (chained.gd: his next form, a sheet at a time).
+func fetch_next() -> void:
+	for n in _paths.size():
+		if sheets[n] == null and not _asked.has(n):
+			if ResourceLoader.load_threaded_request(_paths[n], "Texture2D") == OK:
+				_asked[n] = true
+			return
+
+
 ## The sheets of a list asked for off the game's thread, to be in hand when it is played: seen from `side` (0 its front, 1 its
 ## back: as `frame` has it, fx + fy < -0.2), or from both (-1).
 func want(list: String, side := -1) -> void:
