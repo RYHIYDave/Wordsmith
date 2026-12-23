@@ -47,6 +47,9 @@ func _until(cond: Callable, secs: float) -> bool:
 
 ## A blow of `src`'s that kills him.
 func _kill(src) -> void:
+	# (nothing touches him while a boss's entrance holds him, scene_safe.gd: struck once it has let him go)
+	h.unhurt = true
+	await _until(func() -> bool: return not h.untouched(), 30.0)
 	h.unhurt = false
 	for i in 90:
 		if not h.alive:
