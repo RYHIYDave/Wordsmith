@@ -27,8 +27,9 @@ const N := {
 	# a depth for every three floors: main.gd DELVE, endless_strength)
 	"power": 21.0, "tough": 1.4675,
 	# (his kind's own, before that: beside the Moth's 780 x 1.5 x 0.8, 27 to 38)
-	"life": 1300.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
-	"r": 1.45, "most": 0.28, "most_big": 0.42,
+	# (life: 1300 till the desert was joined; he is in reach a fifth of the time, and a careful Warrior never saw his end)
+	"life": 1020.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
+	"r": 1.45, "most": 0.2, "most_big": 0.34,
 	# (his phases, by his life)
 	"phases": [0.66, 0.33],
 	# EACH BLOW: its share of his roll; how far it throws whoever it strikes, tiles

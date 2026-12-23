@@ -405,7 +405,7 @@ func _onto_salt() -> void:
 
 
 func _short(kind: String) -> float:
-	return 0.0 if kind == "saltworm" else 3.2
+	return 0.0 if kind in ["saltworm", "flood"] else 3.2
 
 
 ## Onto his floor, set down where his way in begins; walked in. The way in (as _way_in), or {} if it was not walked.
@@ -794,7 +794,11 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		if int(W.get("open", 0)) > 0:
 			print("BOSSINTRO ON: %d frames by the scene's own say (`open`) not asked to be inside the band" % int(W["open"]))
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
-		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
+		# (the flood spirit has no picture of the game's to measure: it is made of solids, flood_spirit.gd; by eye, on its film)
+		if kind == "flood":
+			print("BOSSINTRO ON: framed safe: not measured for one drawn whole by itself")
+		else:
+			_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
 		_line(not cine_k and absf(long - _short(kind)) < 0.05 and boss.cine == null, "%s: today's wait (%.2f s), no entrance" % [tag, long])
 	await _secs(0.3, watch)
@@ -830,7 +834,8 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	# (the salt worm's own fight leans the picture up toward him while he stands: salt_boss.gd _look_up)
 	var own_lean: bool = kind == "saltworm" and bool(boss.h2._lean)
 	# (THE KING OF THE OPEN DUNES' fight has a camera of its own, act4/sandking_eye.gd: drawn back and leaned to him as his fight goes on)
-	var own_eye: bool = M._monsters.get_node_or_null("SandkingEye") != null and M._monsters.get_node("SandkingEye").held
+	# (and the flood spirit's, drawn back as every great boss's: flood_spirit.gd)
+	var own_eye: bool = kind == "flood" or (M._monsters.get_node_or_null("SandkingEye") != null and M._monsters.get_node("SandkingEye").held)
 	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or (not own_eye and ((h.lean != Vector2.ZERO and not own_lean) or (h._cam != null and h._cam.zoom != Vector2.ONE))) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
 	await _secs(1.0)
