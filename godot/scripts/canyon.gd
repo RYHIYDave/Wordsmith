@@ -18,7 +18,7 @@
 ##     OPEN SKY (`skies`): no shaft, the floor lit: the glare at the way in, the arches' yards; its edge broken as light on rough stone is.
 ##   THE BREATH: past the pack that comes off the wall nobody waits; there his flasks are filled (`_breathe`), once. And the turn waits till
 ##     nobody is after him.
-##   NOTHING GLOWS BEHIND THE BUTTONS: rock in the picture's lowest fifth is never lighter than the path (the shader's `low`), nor does a
+##   NOTHING GLOWS BEHIND THE BUTTONS: rock in the picture's lowest fifth goes down under the path's own light (the shaders' SCREEN_UV), nor does a
 ##     shaft whose foot is under the picture's edge shine up into it.
 ##   A PHONE THAT RUNS SLOW is given the plain rock and the shafts painted still (`set_plain`).
 extends "res://scripts/desert.gd"
@@ -176,7 +176,7 @@ void fragment() {
 		l += (s > 1.25 ? 1.6 : (s < 0.7 ? -0.8 : 0.0)) * (sun > 0.0 ? 1.0 : 0.6);
 	}
 	// (nothing behind the buttons brighter than the path: the next row's walls there stay down)
-	if (row < 8.0 || row == 9.0) l = min(l, mix(10.5, 2.6, smoothstep(0.52, 0.81, SCREEN_UV.y + 0.05 * (n2(q * 0.8) - 0.5))));
+	if ((row < 8.0 || row == 9.0) && SCREEN_UV.y > 0.55) l *= mix(1.0, 0.3, smoothstep(0.58, 0.82, SCREEN_UV.y + 0.05 * (n2(q * 0.8) - 0.5)));
 	vec3 day = texelFetch(colours, ivec2(int(clamp(floor(l + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
 	float lw = l - 0.4;
 	vec3 wet = texelFetch(colours, ivec2(int(TONES) + int(clamp(floor(lw + 0.5 + dith), 0.0, TONES - 1.0)), int(row)), 0).rgb;
@@ -229,6 +229,9 @@ uniform sampler2D colours : filter_nearest;
 uniform float dark = 0.0;
 uniform float over = 0.0;
 uniform vec3 win;
+uniform float fall = 0.0;
+// (the nearest open sky: where, how wide, how strong)
+uniform vec4 sky;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
@@ -236,7 +239,13 @@ void fragment() {
 	if (over > 0.5 && t.a < 0.01) discard;
 	int row = int((t.r * 255.0 + 1.5) / 20.0);
 	float tone = t.g * 255.0 / 21.0;
-	if (row < 8 || row == 9) tone = min(tone, mix(10.5, 2.6, smoothstep(0.52, 0.81, SCREEN_UV.y)));
+	if (sky.w > 0.0) {
+		float z = t.b * 255.0 / 26.0 + floor((t.r * 255.0 - float(row) * 20.0) / 4.0 + 0.5) * fall;
+		vec2 q = vec2(at.x / 32.0, (at.y + z * 39.2) / 16.0);
+		vec2 d = vec2(q.x + q.y, q.y - q.x) * 0.5 - vec2(-0.24, 0.24) * z - sky.xy;
+		if (dot(d, d) + 3.0 * sin(q.x * 3.1) * sin(q.y * 2.3) < sky.z * sky.z * 0.92) tone += 4.4 * sky.w;
+	}
+	if (row < 8 || row == 9) tone *= mix(1.0, 0.3, smoothstep(0.58, 0.82, SCREEN_UV.y));
 	int l = int(clamp(tone + 0.5, 0.0, 11.0));
 	float a = 1.0;
 	if (over > 0.5) {
@@ -345,6 +354,7 @@ func lay(ground: Node2D, map) -> void:
 		m.set_shader_parameter("colours", load(DIR + "colours.png"))
 	_rock.set_shader_parameter("hall", hall)
 	_rock.set_shader_parameter("fall", float(land["fall"]))
+	_plain_rock.set_shader_parameter("fall", float(land["fall"]))
 	_ground_mat = _rock
 	for a in _arches:
 		for k in ["full", "plain"]:
@@ -451,8 +461,18 @@ func _call_after(f: Dictionary) -> void:
 		var side := Vector2(DOWN.x, -DOWN.y)
 		var u := clampf((m.world - f["lip"]).dot(side), -2.0, 2.0)
 		var lip: Vector2 = f["lip"] + side * u - DOWN * 0.45
+		_let_go(m)
 		m.held_in = true
 		_after.append({"who": m, "from": m.world, "lip": lip, "run": m.world.distance_to(lip) / 7.5, "t": -0.3 - 0.1 * i, "to": main._free_near(f["to"] + side * (u * 1.3) + DOWN * randf_range(-0.2, 1.6))})
+
+
+## What it was about is dropped: a blow begun above, a throw half flown, would carry it back to where that began (monster.gd _carry_along).
+func _let_go(m) -> void:
+	m.thrown = {}
+	m.cw_lunge = {}
+	m._move = -1
+	if m.state != "sleep":
+		m.state = "chase"
 
 
 func _follow(dt: float, H: float) -> void:
@@ -476,6 +496,7 @@ func _follow(dt: float, H: float) -> void:
 		m.pop = maxf(0.0, z - at(m.world.x, m.world.y)) / 2.0
 		if k >= 1.0:
 			m.pop = 0.0
+			_let_go(m)
 			m.held_in = false
 			m.wake_up()
 			burst(m.world, 7, 80.0)
@@ -677,9 +698,15 @@ func _shine(dt: float) -> void:
 	for a in _arches:
 		if a["node"] is Sprite2D:
 			mats.append(a["plain" if plain else "full"])
+	var sky := Vector4.ZERO
+	for b in lit:
+		if b.has("sky") and sky.w == 0.0:
+			var q: Vector2 = b["at"] - LEAN * b["high"]
+			sky = Vector4(q.x, q.y, b["r"], strength(b))
 	for m in mats:
 		m.set_shader_parameter("dark", dark)
 		if plain:
+			m.set_shader_parameter("sky", sky)
 			continue
 		m.set_shader_parameter("beam", list)
 		m.set_shader_parameter("hero", here)

@@ -4,6 +4,7 @@
 ##   play     `--trial=10`: a hero as the level select makes him walks and fights it to the hall: how long, how many awake at once
 ##   film     a minute, from the glare to the hall gone dark (with --write-movie)
 ##   cost     its worst screens: draw calls, frame times, and how many of the screen's dots each part touches, whole and plain
+##   falls    (and in `rules`) over each lip with some of his pursuers behind him
 ##   layings  a film of this laying's own places, with a horde in them (WS_LAYING=canyon_n1 --newfloor=1, or canyon_n2)
 ## Each is of the laying WS_LAYING names (with --newfloor=1), the first where none is named.
 ## The monsters stand in for the canyon's own.
@@ -93,6 +94,7 @@ func run(main, hero, d: String) -> void:
 		"play": await _play()
 		"film": await _film()
 		"layings": await _layings()
+		"falls": await _falls()
 		"cost": await _cost()
 		_: await _stills()
 	print("CANYON DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
@@ -223,8 +225,6 @@ func _rules() -> void:
 		if not m.boss:
 			nearest = minf(nearest, m.world.distance_to(Vector2(D.hall.x, D.hall.y)))
 	_is(nearest > 16.0, "the nearest who waits is %.1f tiles from the hall's middle" % nearest)
-	await _falls()
-	await _arches()
 	# bats
 	var B := _pack("hang")
 	_is(not B.is_empty() and B["all"].all(func(m): return m.held_in and m.pop > 60.0), "the bats hang")
@@ -260,13 +260,15 @@ func _rules() -> void:
 	_is(g.visible and not g.held_in and g.modulate.a == 1.0 and g.pop == 0.0, "and stands clear of it")
 	# the shafts on whoever walks
 	_is(D._t > 0.0 and D.beams[0]["at"] != D.beams[0]["home"], "the shafts creep")
+	await _falls()
+	await _arches()
 	# the breath
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep":
 			m.held_in = true
 	D.held = false
 	M.loot.potions = 0
-	await _at(_by_hall(-14.0, -2.0), 0.5)
+	await _at(_by_hall(-11.6, -1.2), 0.5)
 	_is(M.loot.potions == M.loot.POTIONS and D.turn < 0.0, "past the door's fight his flasks are filled")
 	# the turn
 	var got := [false]
@@ -286,8 +288,9 @@ func _falls() -> void:
 		await _at(f["lip"] - D.DOWN * 1.6, 0.3)
 		var was: int = D._step
 		# (three of the packs below him, set down behind him and woken)
-		var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "dagger" and m.held_in).slice(0, 3)
+		var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "dagger" and m.held_in and not D._after.any(func(q): return q["who"] == m)).slice(0, 3)
 		for k in 3:
+			D._let_go(L[k])
 			L[k].world = M._free_near(f["lip"] - D.DOWN * (4.0 + k))
 			L[k].held_in = false
 			L[k].wake_up()
@@ -566,7 +569,12 @@ func _cost() -> void:
 	h.unhurt = true
 	D.held = true
 	await M._wait(1.0)
-	for spot in [["narrow", 34.0], ["bottle", 78.0], ["long room", 283.0], ["hall", 0.0]]:
+	var spots := [["narrow", 34.0], ["bottle", 78.0], ["long room", 283.0], ["hall", 0.0]]
+	if D._falls.size() > 0:
+		spots = [["the first fall", _s_of(_uv(1.4, -8))], ["the third fall", _s_of(_uv(5, 47))]]
+	elif D._arches.size() > 0:
+		spots = [["the first arch", _s_of(_uv(66, 1.5))], ["the first yard", _s_of(_uv(65, 11))], ["the blocks", _s_of(_uv(45, 56))]]
+	for spot in spots:
 		await _at(_way(spot[1]) if spot[1] > 0.0 else _by_hall(-1.7, -0.5), 1.4)
 		var size: Vector2 = M.get_viewport().get_visible_rect().size
 		var view := Rect2(h._cam.get_screen_center_position() - size / 2.0, size)

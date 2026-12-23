@@ -41,12 +41,21 @@ L.forEach((C, n) => {
     }
   });
 });
-test('the hall is the same in every laying, dot for dot', () => {
+test('the hall is the same in every laying: its rock to the last figure, its picture to a step of its own', () => {
   const [x, y] = L[0].SPOTS.hall, cx = Math.round((x - y) * 32), cy = Math.round((x + y) * 16);
+  for (let q = -9; q < 9; q += 0.7) for (let p = -9; p < 9; p += 0.7) for (const z of [0.2, 2, 6])
+    for (const C of L.slice(1)) assert.ok(Math.abs(C.rockAt(x + p, y + q, z) - L[0].rockAt(x + p, y + q, z)) < 1e-6, `${p}, ${q}, ${z}`);
+  // (a line of sight begins higher where the bed does, and so steps differently: a dot on an edge may fall to its other side)
+  let dots = 0, off = 0;
   for (let j = -330; j < 170; j += 17) for (let i = -380; i < 380; i += 13) {
     const d = L[0].dotAt(cx + i, cy + j);
-    for (const C of L.slice(1)) assert.deepEqual(C.dotAt(cx + i, cy + j), d, `${i}, ${j}`);
+    for (const C of L.slice(1)) {
+      const e = C.dotAt(cx + i, cy + j);
+      dots++;
+      if (e.row !== d.row || e.high !== d.high || Math.abs(e.tone - d.tone) > 0.5 || Math.abs(e.z - d.z) > 0.06) off++;
+    }
   }
+  assert.ok(off < dots * 0.01, `${off} of ${dots} dots differ`);
 });
 test('the bed falls a whole step at each lip, straight down the screen, and is level at the hall', () => {
   const C = L[1];

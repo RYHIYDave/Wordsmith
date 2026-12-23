@@ -33,15 +33,15 @@ function h3(x: number, y: number, z: number): number {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+function level(i: number, j: number, c: number, u: number, v: number): number {
+  const a = h3(i, j, c), b = h3(i + 1, j, c), d = h3(i, j + 1, c), e = h3(i + 1, j + 1, c);
+  return a + (b - a) * u + (d - a) * v + (a - b - d + e) * u * v;
+}
 function n3(x: number, y: number, z: number): number {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
   const u = smooth(x - i), v = smooth(y - j), w = smooth(z - k);
-  const f = (c: number): number => {
-    const a = h3(i, j, c), b = h3(i + 1, j, c), d = h3(i, j + 1, c), e = h3(i + 1, j + 1, c);
-    return a + (b - a) * u + (d - a) * v + (a - b - d + e) * u * v;
-  };
-  const a = f(k);
-  return a + (f(k + 1) - a) * w;
+  const a = level(i, j, k, u, v);
+  return a + (level(i, j, k + 1, u, v) - a) * w;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -121,17 +121,17 @@ const PLANS: readonly Plan[] = [
   {
     // THE DRY FALLS: in from the right, high up; the bed comes down in three steps, a round basin under each with old green water in it
     main: [
-      [62, -33, 1.1], [55, -32.5, 1.2], [50, -33, 3.4], [44, -34, 4.8], [37, -33.5, 3.2], [31, -32, 2.8], [25, -32.5, 2.8], [19, -34, 4.4], [13, -34, 5], [7, -32, 3.2], [1, -29, 2.9], [-2, -24, 2.9], [-2.5, -20, 2.7],
+      [62, -33, 1.1], [55, -32.5, 1.2], [50, -33, 3.4], [44, -34, 4.8], [37, -33.5, 3.2], [31, -32, 2.8], [25, -32.5, 3.5], [19, -34, 4.4], [13, -34, 5], [7, -32, 3.2], [1, -29, 2.9], [-2, -24, 2.9], [-2.5, -20, 2.7],
       // the first
-      [-2.5, -17, 2.6], [-2.4, -14, 3], [0.5, -9.5, 3], [5, -6, 3], [11, -5, 2.8], [17, -6.5, 2.7], [23, -5, 2.9],
+      [-2.5, -17, 2.6], [-2.4, -14, 3], [0.5, -9.5, 3], [5, -6, 3.2], [11, -5, 3.5], [17, -6.5, 3.2], [23, -5, 2.9],
       // THE FORK'S ROOM, a pillar left standing in it
       [29, -3.5, 6], [35, -3.5, 7.9], [41, -4.5, 5.2], [46, -5.5, 2.9], [52, -5, 2.8], [57.5, -1, 2.9], [60, 4, 2.9], [60.5, 8, 2.7],
       // the second
-      [60.5, 11, 2.6], [60.4, 14, 3], [57.5, 19, 3], [52, 23, 3], [46, 24, 2.8], [40, 22.5, 2.7], [34, 23.5, 3], [28, 25.5, 4.7], [21, 25.5, 4.8], [15, 24, 2.9], [9, 25, 2.8], [4, 29, 2.9], [2, 34, 2.8],
+      [60.5, 11, 2.6], [60.4, 14, 3], [57.5, 19, 3], [52, 23, 3], [46, 24, 3.5], [40, 22.5, 2.7], [34, 23.5, 3], [28, 25.5, 4.7], [21, 25.5, 4.8], [15, 24, 2.9], [9, 25, 2.8], [4, 29, 2.9], [2, 34, 2.8],
       // the third
-      [2, 37.5, 2.6], [2.1, 40.5, 3], [5, 46, 3], [10, 51, 3], [16, 54, 2.8], [22, 55.5, 2.9],
+      [2, 37.5, 2.6], [2.1, 40.5, 3], [5, 46, 3], [10, 51, 3.4], [16, 54, 2.8], [22, 55.5, 2.9],
       // THE TWO WAYS round a fin (this the upper)
-      [26, 54, 2.9], [31, 51.5, 2.8], [37, 52, 2.8], [42, 55.5, 3], [47, 58.5, 3.6], [53, 59, 5.6], ...DOOR,
+      [26, 54, 3.2], [31, 51.5, 3.4], [37, 52, 3.4], [42, 55.5, 3.2], [47, 58.5, 3.6], [53, 59, 5.6], ...DOOR,
     ],
     more: [
       [[23.5, 56.5, 3], [27, 61, 2.8], [32, 64.5, 2.8], [38, 64, 2.8], [43, 60.5, 3]],
@@ -177,9 +177,9 @@ const PLANS: readonly Plan[] = [
     falls: [], pools: [],
     arches: [[66, 1, 4], [-6, 27, 4], [43.2, 46.5, 4]],
     blocks: [
-      [38.6, 55.2, 2.3, 1.5, 1.75, 0.45, 0.2], [48.0, 54.4, 1.7, 1.35, 1.35, -0.6, -0.16], [40.2, 61.4, 1.5, 1.4, 1.2, -0.3, 0.14], [46.4, 62.4, 2.1, 1.2, 1.15, 0.2, -0.13],
+      [38.1, 55.2, 2.3, 1.5, 1.75, 0.45, 0.2], [49.5, 53.9, 1.7, 1.35, 1.35, -0.6, -0.16], [40.2, 61.4, 1.5, 1.4, 1.2, -0.3, 0.14], [45.2, 63.1, 2.1, 1.2, 1.15, 0.2, -0.13],
       // (what broke off them)
-      [41.6, 54.2, 0.5, 0.42, 0.5, 1, 0.1], [36.4, 58.2, 0.62, 0.5, 0.55, 0.3, -0.2], [50.4, 55.2, 0.5, 0.45, 0.45, 2, 0.1], [43.2, 62.9, 0.45, 0.4, 0.42, 0.8, 0], [38.3, 63.1, 0.42, 0.36, 0.36, 1.6, 0.2],
+      [35.8, 53.4, 0.5, 0.42, 0.5, 1, 0.1], [36.4, 58.2, 0.62, 0.5, 0.55, 0.3, -0.2], [47.2, 52.4, 0.5, 0.45, 0.45, 2, 0.1], [42.2, 63.4, 0.45, 0.4, 0.42, 0.8, 0], [38.3, 63.1, 0.42, 0.36, 0.36, 1.6, 0.2],
     ],
     pillars: [[38.2, -17.6, 2]],
     ends: [[73.6, 10, 1, 1.6], [-13.2, 36, -1, 1.6], [34.4, 57, -1, 1.6], HALL_END, [21.2, -22.5, 1, 3.4]],
@@ -363,7 +363,7 @@ function grids(): void {
     for (let i = 0; i < GW; i++) {
       let t = 99;
       // (how high the bed lies: here, or there where that floor is)
-      let high = (DG[j * GW + i] > 1.2 ? soften[j * GW + i] : BG[j * GW + i]) * FALL;
+      const own = (DG[j * GW + i] > 1.2 ? soften[j * GW + i] : BG[j * GW + i]) * FALL;
       // (the far wall's own foot, where it bulges out over the floor's edge: it hides none of it, and is not cut: cut, it was toothed)
       let n0 = 0;
       if (DG[j * GW + i] < 0.15 && DG[j * GW + i] > -0.9)
@@ -375,6 +375,7 @@ function grids(): void {
             break;
           }
         }
+      let high = own;
       for (let n = n0; n < 16 * GR; n++) {
         const a = i - n, b = j - n;
         if (a < 0 || b < 0) break;
@@ -384,6 +385,7 @@ function grids(): void {
           break;
         }
       }
+      if (t > 15.5) high = own;
       let cap = t > 15.5 ? TOP : Math.max(KERB, Math.min(TOP, KERB + (t - 3) * 0.6));
       if (t > 15.5) {
         // (no floor up the screen from here nor down it: rock at the side of everything)
@@ -603,10 +605,12 @@ export function nightAt(x: number, y: number): number {
 }
 /** How far (x, y, z) is from rock, tiles, near enough (less than 0: in it). */
 export function rockAt(x: number, y: number, z: number): number {
+  const over = (z - capAt(x, y)) * 0.55;
+  if (over > 1.3) return over;
   const d = way(x, y);
   if (d < -1.4) return -d - 0.3;
-  if (d > 2.6) return Math.max(-1, (z - capAt(x, y)) * 0.55);
-  return Math.max(hollow(x, y, z) - d, (z - capAt(x, y)) * 0.55);
+  if (d > 2.6) return Math.max(-1, over);
+  return Math.max(hollow(x, y, z) - d, over);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -688,6 +692,7 @@ function look(px: number, py: number, arch: number): Dot | null {
   }
   const night = ARCHES.length ? nightAt(x, y) : 0;
   // (where a wall ends in a sheer edge, seen along it: a sliver of its side would glitter there)
+  if (what === 1 && up > 1 && way(x + 0.1, y + 0.1) > 0.3 && z > capAt(x + 0.1, y + 0.1) + 0.1) return told({ row: ROW.cut, tone: clamp(1.6 + (h3(Math.floor(strata(x, y, z)), 5, 1) - 0.5), 0, 3), run: 0 }, z, B);
   if (what === 1 && up > 1 && z > Math.min(capAt(x + 0.07, y - 0.07), capAt(x - 0.07, y + 0.07)) + 0.4) return told({ row: ROW.cut, tone: 1.2, run: 0 }, z, B);
   const e = 0.05;
   const F = what === 4 ? (p: number, q: number, w: number): number => archAt(arch, p, q, w) : what === 3 ? (p: number, q: number, w: number): number => blockAt(p, q, w)[0] : what === 2 ? (p: number, q: number, w: number): number => trunkAt(p, q, w) : rockAt;
