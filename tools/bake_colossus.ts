@@ -1042,8 +1042,16 @@ if (mode === 'paint') {
   if (back) layers.reverse();
   let done = 0;
   layers.forEach((L, idx) => {
-    if (idx % n !== i) return;
     const file = fileOf(cache, L.key);
+    if (process.env.WS_CLAIM) {
+      // (WS_CLAIM=<a folder>: the workers share the layers as they come, each taken by who gets there first)
+      if (fs.existsSync(file)) return;
+      try {
+        (nodeFs as unknown as { writeFileSync(p: string, d: string, o: { flag: string }): void }).writeFileSync(path.join(process.env.WS_CLAIM, L.key), '', { flag: 'wx' });
+      } catch {
+        return;
+      }
+    } else if (idx % n !== i) return;
     if (fs.existsSync(file)) return;
     const t = Date.now();
     const FR = boxOf(L.key, L.pose);

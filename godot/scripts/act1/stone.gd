@@ -42,8 +42,8 @@ var stone := Vector2.INF
 var landing := Vector2.INF
 var met := false
 ## (him painted again: from his middle at the water to over his eye at its highest and his bar over that; from the hero's feet to the picture's bottom)
-const ALL_OF_HIM := 168.0
-const UNDER_HERO := 58.0
+const ALL_OF_HIM := 148.0
+const UNDER_HERO := 64.0
 var zoom := 1.0
 var lean := Vector2.ZERO
 var _going := false
@@ -74,6 +74,28 @@ func _process(dt: float) -> void:
 	_meet()
 	_ways()
 	_camera(dt)
+	if Anew.EYE_ANEW and not _pads_gone:
+		_pads()
+
+
+## (him painted again: the water's plants where he comes up go under as he rises: they stood before him, laid over his eye)
+var _pads_gone := false
+
+
+func _pads() -> void:
+	var b = _boss()
+	var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
+	if f == null or main.look == null or not (f.ph > 1 or f.mode == "change"):
+		return
+	_pads_gone = true
+	var at := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
+	var mid := Vector2((at.x - at.y) * 32.0, (at.x + at.y) * 16.0)
+	var box := Rect2(mid + Vector2(-300, -330), Vector2(600, 470))
+	for c in main.look.stands.get_children():
+		if c is Sprite2D and not c.has_meta("mon") and box.has_point(c.position):
+			var r: Rect2 = c.get_rect()
+			if r.size.x < 200.0 and r.size.y < 200.0:
+				c.visible = false
 
 
 ## (meetOutdoorBoss) His ground come into: he wakes, roars, says his line, and his name comes up across the screen.
@@ -216,7 +238,7 @@ func _camera(dt: float) -> void:
 		if f0 != null and f0.ph == 2 and f0.mode == "fight" and f0.shovel == null:
 			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + ALL_OF_HIM
-			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 410.0))
+			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 384.0))
 	zoom += (want - zoom) * (1.0 - exp(-dt * VIEW["ease"]))
 	if absf(want - zoom) < 0.004:
 		zoom = want

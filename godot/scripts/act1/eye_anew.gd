@@ -32,6 +32,11 @@ static var _rows := {}
 static var _late: Array = []
 
 
+## Where his entrance's pictures are (boss_cines/eye.gd).
+static func scene_dir() -> String:
+	return DIR + "entrance/" if EYE_ANEW else "res://assets/eye_entrance/"
+
+
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		_lists = Image.create(256, ROWS, false, Image.FORMAT_RGBA8)

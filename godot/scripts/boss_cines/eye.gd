@@ -24,10 +24,6 @@ const Glow := preload("res://scripts/figure_glow.gd")
 ## (him painted again, act1/eye_anew.gd: the same frames, his new flesh)
 const Anew := preload("res://scripts/act1/eye_anew.gd")
 
-
-static func _dir() -> String:
-	return Anew.DIR + "entrance/" if Anew.EYE_ANEW else "res://assets/eye_entrance/"
-
 const LINE := "You are seen."
 const NAME := "The Drowned Eye"
 
@@ -96,7 +92,7 @@ static func ahead() -> void:
 	if not READ_AHEAD:
 		return
 	for k in PICTURES:
-		var p := _dir() + str(k) + ".png"
+		var p := Anew.scene_dir() + str(k) + ".png"
 		if ResourceLoader.exists(p) and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			ResourceLoader.load_threaded_request(p)
 
@@ -109,7 +105,7 @@ static func ready_up(m, S: Vector2) -> void:
 
 
 static func _make(m, S: Vector2):
-	if not ResourceLoader.exists(_dir() + "eye.png") or m.mgr.main == null or m.mgr.main.look == null:
+	if not ResourceLoader.exists(Anew.scene_dir() + "eye.png") or m.mgr.main == null or m.mgr.main.look == null:
 		return null
 	var sc := Scene.new()
 	sc.m = m
@@ -367,7 +363,7 @@ void fragment() {
 		base = Iso.to_screen(w.x, w.y)
 		var h := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 		mid = (Iso.to_screen(h.x, h.y) / 2.0).round() * 2.0
-		J = JSON.parse_string(FileAccess.get_file_as_string(_dir() + "eye.json"))
+		J = JSON.parse_string(FileAccess.get_file_as_string(Anew.scene_dir() + "eye.json"))
 		for k in PICTURES:
 			tex[k] = _read(k)
 		# --- on the floor, under every figure: the rings; the deep; him ---
@@ -421,7 +417,7 @@ void fragment() {
 		_let_go()
 
 	static func _read(k: String) -> Texture2D:
-		var p := _dir() + k + ".png"
+		var p := Anew.scene_dir() + k + ".png"
 		if ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			return ResourceLoader.load_threaded_get(p)
 		return load(p)

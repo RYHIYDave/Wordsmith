@@ -863,6 +863,13 @@ static func _bubbles(g: Cx, S: Vector2, spots: Array, k: float, t: float) -> voi
 				g.alpha = 0.85
 				g.stroke = C_FOAM[2] if i % 3 != 0 else C_FOAM[3]
 				g.lw = 1.0
+				if Anew.EYE_ANEW:
+					# (a skin of black water swelling, the light caught along its one side)
+					g.fill = Color(C_DEEP, 0.8)
+					g.rect(roundf(q.x - r), roundf(q.y - r * 0.6), roundf(r * 2.0), roundf(r * 1.2))
+					g.fill = C_FOAM[2]
+					g.rect(roundf(q.x - r), roundf(q.y - r * 0.6), roundf(maxf(1.0, r)), 1)
+					continue
 				g.begin()
 				g.ellipse(roundf(q.x) + 0.5, roundf(q.y) + 0.5, r, r * 0.7, 12)
 				g.do_stroke()
@@ -1322,6 +1329,9 @@ static func _wave(g: Cx, S: Vector2, from: String, s: float, meets: bool, t: flo
 		foot.append(fp)
 		back.append(bp)
 		v += 0.25
+	if Anew.EYE_ANEW:
+		Fx.wave(g, crest, foot, back, d, s, t)
+		return
 	# (its body: the back slope down into the water behind, the face up to the crest)
 	var top := INF
 	var bottom := -INF
@@ -1340,9 +1350,6 @@ static func _wave(g: Cx, S: Vector2, from: String, s: float, meets: bool, t: flo
 		face.append(foot[i])
 	g.poly_grad(face, top, bottom, stops)
 	g.alpha = 1.0
-	if Anew.EYE_ANEW:
-		Fx.wave_skin(g, crest, foot, d, s, t)
-		return
 	# (its face's streaks of light, running down it)
 	for i in range(0, crest.size(), 2):
 		if n1(i * 0.7 + s * 3, 9) < 0.55:

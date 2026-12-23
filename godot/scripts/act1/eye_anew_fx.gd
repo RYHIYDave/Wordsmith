@@ -70,31 +70,35 @@ static func slap(g, S: Vector2, s: Dictionary, age: float) -> void:
 	var seed: float = s["seed"]
 	var along := (lb - la).normalized()
 	var off := Vector2(-along.y, along.x)
-	var n := maxi(20, roundi(la.distance_to(lb) * 9.0))
-	if age < 0.75:
+	var n := maxi(20, roundi(la.distance_to(lb) * 13.0))
+	if age < 0.7:
 		for side in [-1.0, 1.0]:
 			for i in n:
 				var k := float(i) / n
-				var hi := 0.55 + 1.7 * pow(n1(i * 0.23, seed + side * 3.0), 1.4) + 0.5 * h(seed, i, 41)
-				var vz := sqrt(2.0 * 13.0 * hi)
-				var z := vz * age - 6.5 * age * age
-				if z <= 0.0:
+				# (one sheet, torn: high and low in long waves, holes that open as it rises)
+				var crown: float = n1(i * 0.11, seed + side * 3.0)
+				var hi: float = 0.35 + 2.1 * crown * crown + 0.22 * n1(i * 0.6, seed + 4.0)
+				var vz := sqrt(26.0 * hi)
+				var z: float = vz * age - 6.5 * age * age
+				if z <= 0.0 or n1(i * 0.31, seed + 8.0 + side) < 0.16 + age * 0.75:
 					continue
-				var o: Vector2 = off * float(side) * (0.35 + age * (1.6 + 1.2 * h(seed, i, 42)))
+				var o: Vector2 = off * float(side) * (0.3 + age * (1.5 + 0.7 * crown))
 				var q := _P(S, la.x + (lb.x - la.x) * k + o.x, la.y + (lb.y - la.y) * k + o.y)
-				var tail := z * clampf(1.15 - age * 1.9, 0.12, 1.0)
+				var long := roundf(z * clampf(1.1 - age * 1.2, 0.2, 1.0) * UP)
 				var top := roundf(q.y - z * UP)
-				var long := roundf(tail * UP)
-				if n1(i * 0.5 + age * 3.0, seed + 8.0) > 0.36:
-					g.alpha = 0.85
-					g.fill = WATER[2 if i % 3 != 0 else 1]
-					g.rect(roundf(q.x), top + long * 0.35, 2, long * 0.65)
-					g.fill = WATER[3 if h(seed, i, 43) < 0.6 else 4]
-					g.rect(roundf(q.x), top + 2, 2, long * 0.35)
+				g.alpha = 0.72
+				g.fill = WATER[1]
+				g.rect(roundf(q.x), top + long * 0.5, 1, long * 0.5)
+				g.alpha = 0.82
+				g.fill = WATER[2]
+				g.rect(roundf(q.x), top + long * 0.18, 1, long * 0.34)
+				g.fill = WATER[4 if crown > 0.5 else 3]
+				g.rect(roundf(q.x), top, 1, maxf(1.0, long * 0.18))
 				g.alpha = 1.0
-				g.fill = WATER[6 if h(seed, i, 44) < 0.35 else 5]
-				g.rect(roundf(q.x), top, 2, 2)
-	for i in 70:
+				if n1(i * 0.45 + 3.0, seed) > 0.56:
+					g.fill = WATER[6 if crown > 0.6 else 5]
+					g.rect(roundf(q.x), top, 1, 1 + int(crown * 2.0))
+	for i in 44:
 		var k := h(seed, i, 21)
 		var ang := h(seed, i, 22) * TAU
 		var sp := 0.9 + 2.8 * h(seed, i, 23)
@@ -103,41 +107,64 @@ static func slap(g, S: Vector2, s: Dictionary, age: float) -> void:
 		if z <= 0.0:
 			continue
 		var q := _P(S, la.x + (lb.x - la.x) * k + cos(ang) * sp * age, la.y + (lb.y - la.y) * k + sin(ang) * sp * age)
-		g.fill = WATER[4 + i % 4]
-		g.rect(roundf(q.x), roundf(q.y - z * UP), 1 + i % 2, 2 + (2 if i % 5 == 0 else 0))
+		g.fill = WATER[6 if i % 7 == 0 else (5 if i % 3 == 0 else 3)]
+		g.rect(roundf(q.x), roundf(q.y - z * UP), 1, 1 + i % 3)
 	g.alpha = 1.0
 
 
-## A WAVE's skin over its body (the body as it was): no white cap; light standing in the thin of it, the cords of it running down its face, torn at the top.
-static func wave_skin(g, crest: PackedVector2Array, foot: PackedVector2Array, d: float, s: float, t: float) -> void:
+## A WAVE: one long front of black water, its back sloping away under its own light, its face hollow and curling over, the gold from below standing
+## through it where it is thin; torn along the top; a rolling mat of broken water at its foot. `d`: which way its back lies (-1 left).
+static func wave(g, crest: PackedVector2Array, foot: PackedVector2Array, back: PackedVector2Array, d: float, s: float, t: float) -> void:
 	for i in crest.size() - 1:
-		var a := crest[i]
-		var b := crest[i + 1]
-		var steps := maxi(1, int(maxf(absf(b.x - a.x), absf(b.y - a.y)) / 2.0))
+		var steps := maxi(1, int(maxf(absf(crest[i + 1].x - crest[i].x), absf(crest[i + 1].y - crest[i].y))))
 		for j in steps:
 			var f: float = float(j) / steps
-			var q := a.lerp(b, f)
+			var c := crest[i].lerp(crest[i + 1], f)
 			var z := foot[i].lerp(foot[i + 1], f)
-			var hi := z.y - q.y
-			var c := n1((i + f) * 1.1 - s * 5.0, 9.0)
-			# (thin at the top: the gold comes through)
-			g.alpha = 0.8
-			g.fill = WATER[4]
-			g.rect(roundf(q.x), roundf(q.y + 1), 2, roundf(hi * (0.1 + 0.16 * c)))
-			if c > 0.52:
-				g.fill = WATER[5]
-				g.rect(roundf(q.x - d), roundf(q.y + hi * (0.08 + 0.1 * c)), 1, roundf(hi * 0.42 * c))
-			if c < 0.3:
-				g.fill = WATER[0]
-				g.rect(roundf(q.x), roundf(q.y + hi * 0.3), 2, roundf(hi * 0.5))
+			var b := back[i].lerp(back[i + 1], f)
+			var u: float = i + f
+			var hi := z.y - c.y
+			var jag := (n1(u * 0.9 + s * 5.0, 21.0) - 0.4) * 9.0 * clampf(hi / 16.0, 0.0, 1.0)
+			var top := Vector2(c.x - d * jag * 0.6, c.y - jag)
+			# (its back: long low swells across it, dark, a dull light on each)
+			var n := int(absf(b.x - c.x))
+			for k in range(0, n, 2):
+				var q := float(k) / maxi(1, n)
+				var swell := n1(u * 0.35 + q * 2.2, 33.0 + floorf(s * 2.0) * 0.0) * 0.5 + 0.5 * sin(q * 9.0 - s * 7.0 + n1(u * 0.4, 5.0) * 5.0)
+				g.alpha = 0.92 * (1.0 - q * q)
+				g.fill = WATER[4 if swell > 0.86 else (3 if swell > 0.5 else (2 if swell > 0.1 else 1))]
+				var y := lerpf(top.y, b.y, pow(q, 0.8))
+				g.rect(roundf(c.x + d * k), roundf(y), 2, 2 + roundf((1.0 - q) * 2.0))
+			# (its face, from the lip down: thin and lit, then hollow and black, then heaped at the foot)
+			g.alpha = 0.95
+			var h1 := z.y - top.y
+			var cord := n1(u * 0.8 - s * 4.0, 9.0)
+			for q in [[0.0, 0.18, 5], [0.18, 0.4, 4], [0.4, 0.74, 2], [0.74, 1.0, 3]]:
+				var bend := sin(float(q[0]) * PI) * h1 * 0.22 * d
+				var tone: int = q[2]
+				if cord > 0.62 and tone < 5:
+					tone += 1
+				elif cord < 0.3:
+					tone = maxi(0, tone - 1)
+				g.fill = WATER[tone]
+				g.rect(roundf(top.x + (z.x - top.x) * float(q[0]) + bend), roundf(top.y + h1 * float(q[0])), 1, ceilf(h1 * (float(q[1]) - float(q[0]))))
+			# (the torn lip: light in lengths, water flung off it)
 			g.alpha = 1.0
-			var w := n1((i + f) * 1.9 + s * 8.0, 13.0)
-			if w > 0.5:
-				g.fill = WATER[7 if w > 0.8 else 6]
-				g.rect(roundf(q.x + (w - 0.5) * 6.0 * d), roundf(q.y - (w - 0.5) * 9.0), 2, 1 + (1 if w > 0.7 else 0))
-			if h(i * 7 + j, floorf(t * 15.0), 31) < 0.12:
-				g.fill = WATER[6]
-				g.rect(roundf(q.x + d * 7.0 * h(i, j, floorf(t * 15.0))), roundf(q.y - 3.0 - 13.0 * h(i, j, 32)), 1, 2)
+			if n1(u * 0.7 + s * 6.0, 13.0) > 0.34:
+				g.fill = WATER[7 if cord > 0.6 else 6]
+				g.rect(roundf(top.x), roundf(top.y), 1, 1 + int(cord * 2.0))
+			if h(i * 7 + j, floorf(t * 15.0), 31) < 0.05:
+				g.fill = WATER[5]
+				g.rect(roundf(top.x + d * 8.0 * h(i, j, floorf(t * 15.0))), roundf(top.y - 2.0 - 12.0 * h(i, j, 32)), 1, 2)
+			# (the mat at its foot)
+			var m := n1(u * 0.5 - s * 9.0, 41.0)
+			var out := 3.0 + 9.0 * m
+			g.fill = WATER[2 if m < 0.5 else 3]
+			g.rect(roundf(z.x - (out if d > 0.0 else 0.0)), roundf(z.y - 2.0 - 2.0 * m), roundf(out), 2 + int(2.0 * m))
+			if m > 0.62 and j % 2 == 0:
+				g.fill = WATER[5]
+				g.rect(roundf(z.x - d * out), roundf(z.y - 2.0 * m), 2, 1)
+	g.alpha = 1.0
 
 
 ## HIS GAZE: blades of fire side by side from his eye to the stone and along it, dark between them, torn at its sides, running out from him.
