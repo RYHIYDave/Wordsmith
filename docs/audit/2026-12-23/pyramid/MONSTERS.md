@@ -22,7 +22,26 @@ heavy fall reads best. Nobody needs a picture for the traps: they hurt as any bl
 4. CURSED GUARD (6 to 9, with archers behind). Shield and spear, as painted on the walls: tall shield, round at the top, one round boss, no
    other mark on it (two marks read as a figure).
 5. JACKAL PRIEST (1 or 2, often the leader). Curses from behind the rest: a warning pose that shows over the heads of a pack.
-6. STONE GUARDIAN (one, by the gold door). SITS until he is passed, leaned on, or alone: a seated picture facing down-left, his getting up
-   (about 1 s; none is played today), then his fight. 3,200 life times `TOUGH`.
+6. STONE GUARDIAN. A seated statue AMONG OTHERS: a row of three to five before the painted wall, one of whom wakes. 3,200 life times `TOUGH`.
+   Today one stand-in waits by the gold door (pack `guardian`, `guard`: woken when passed, leaned on, or alone); it moves to a row when the
+   rows are built. The rows' places are data: `WAYS[..].statues` in `src/art/pyramid_floor.ts`, and `statues` in each laying's `floor.json`:
+   `name` (its room), `wall` (`y`: the wall runs along x and he faces down-left; `x`: the other), `at` (the wall's line), `from`, `to` (ten
+   tiles of it), `seats` (five middles along it, two tiles apart; for three take the 1st, 3rd, 5th), `deep` 2 (the thrones' own room; no
+   sleeper is put there), `free` 4 (floor before them with no jar, chest, stump, mirror, blade or plate; packs may stand on it).
+
+   | laying | room | wall | from, to |
+   |---|---|---|---|
+   | first | second hall | y 46 | x 62 to 72 |
+   | first | tomb | y 91 | x 21 to 31 |
+   | first | last hall | x 94 | y 92 to 102 |
+   | second | first hall | y 34 | x 24 to 34 |
+   | second | second hall | y 63 | x 76 to 86 |
+   | second | last hall | x 24 | y 111 to 121 |
+   | third | first hall | y 33 | x 67 to 77 |
+   | third | second hall | y 64 | x 19 to 29 |
+   | third | tomb | y 13 | x 77 to 87 |
+
+   The wall behind is tall and painted, and nobody painted there steps down. `tests/pyramid_floor.test.ts` holds all of this. What sits there
+   must also be blocked in `walk` when it is built.
 
 The painted archers on the walls are not monsters: they shoot from the paint and cannot be killed.
