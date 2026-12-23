@@ -11,8 +11,8 @@ extends RefCounted
 
 ## THE SWITCH, off till the owner has seen his film: `--stagintro=1` (main.gd; boss_cine.gd `switch`)
 static var ON := false
-## THE REAR PAINTED ANEW, off: `--stagrear=1` (its art: src/art/stag_rear.ts, baked by tools/bake_stag_rear.ts): from UP to DOWN he, the mist behind
-## him and his light are one painting of their own; mirrored where he looks left, his light with him.
+## THE WHOLE SCENE IN THE PAINTING OF HIS REAR, off: `--stagrear=1` (its art: src/art/stag_rear.ts, stag_rear_move.ts, baked by tools/bake_stag_rear.ts;
+## class Painted below): one animal from the first branch to his fight's own picture, an old lantern in his ribs and no eye. The scene's times as they were.
 static var REAR := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -88,6 +88,8 @@ static func work_at(m) -> Dictionary:
 		if AT.has(str(v)):
 			lay = str(v)
 	var look = m.mgr.main.look if m.mgr.main != null else null
+	if REAR and look != null and look.stands != null and FileAccess.file_exists(Painted.FILE + ".json"):
+		return _painted(m, look, AT[lay])
 	var name := "stag_entrance_" + str(AT[lay][1])
 	if look == null or look.stands == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 		return {}
@@ -103,10 +105,25 @@ static func work_at(m) -> Dictionary:
 	w.to = w.base + Vector2(data["shift"]["x"], data["shift"]["y"])
 	m.art = w.art
 	m.set_meta("branches", w)
-	w.anew = REAR
 	w.build()
 	m.mgr.add_child(w)
 	return {"at": w.base, "face": Vector2(1, -1) if str(AT[lay][1]) == "r" else Vector2(-1, 1)}
+
+
+static func _painted(m, look, at: Array) -> Dictionary:
+	var blank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/stag_rear_blank.json" % DIR))
+	var w := Painted.new()
+	w.m = m
+	w.look = look
+	w.art = BakedFigure.new(DIR, "stag_rear_blank", blank["info"])
+	w.own_art = m.art
+	w.base = at[0]
+	w.right = str(at[1]) == "r"
+	m.art = w.art
+	m.set_meta("branches", w)
+	w.build()
+	m.mgr.add_child(w)
+	return {"at": w.base, "face": Vector2(1, -1) if w.right else Vector2(-1, 1)}
 
 
 static func _wood(c):
@@ -154,7 +171,7 @@ static func stand_here(c, _b) -> void:
 	var w = _wood(c)
 	if w == null:
 		return
-	c.m.world = w.to
+	c.m.world = w.to if not (w is Painted) else w.ends
 	c._moved = true
 	c.m._set_list("rear", true)
 	c.m._anim_t = maxf(0.0, c.t - T.OUT)
@@ -175,6 +192,9 @@ static func struck(c, _b) -> void:
 		# (every bough in the picture lets go of its needles)
 		w.needles(c.m.world, 110, 7.5, 190.0)
 	if fx == null:
+		return
+	if w is Painted:
+		dust(c, at, 40, 4.6)
 		return
 	var FL = load("res://scripts/fx_looks.gd")
 	fx.ring(at.x, at.y, 2.4, 0.4, PackedColorArray([FL.P["st6"], FL.P["st6"], FL.P["st5"]]), false, {"heavy": true})
@@ -211,7 +231,7 @@ static func beside(c) -> Vector2:
 const EYE := [[0.0, 0.0, 66.0, 2.0], [T.MOVE, 0.0, 66.0, 2.1], [T.OPEN, 0.0, 68.0, 2.2], [T.FALLS_1, 10.0, 72.0, 2.5], [T.FALLS_3, 44.0, 78.0, 2.5],
 	[T.OUT + 0.4, 84.0, 94.0, 2.2], [T.HIT, 84.0, 94.0, 2.2], [T.LOW, 90.0, 76.0, 1.8], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
 ## (the painted rear's: he whole between the bars, hoof to antler)
-const EYE_REAR := [T.UP, T.DOWN, 92.0, 98.0, 2.0]
+const EYE_REAR := [5.96, 7.3, 92.0, 98.0, 2.0]
 static func eye(c, _v: Vector2) -> Dictionary:
 	var w = _wood(c)
 	var side: float = 1.0 if w == null or w.right else -1.0
@@ -224,7 +244,10 @@ static func eye(c, _v: Vector2) -> Dictionary:
 	var v := Vector3(lerpf(a[1], b[1], e), lerpf(a[2], b[2], e), lerpf(a[3], b[3], e))
 	if REAR:
 		var R := EYE_REAR
-		v = v.lerp(Vector3(R[2], R[3], R[4]), smoothstep(T.OUT + 0.1, float(R[0]) - 0.1, c.t) * (1.0 - smoothstep(float(R[1]), T.LOW, c.t)))
+		v = v.lerp(Vector3(R[2], R[3], R[4]), smoothstep(T.FALLS_3 + 0.1, float(R[0]) - 0.04, c.t) * (1.0 - smoothstep(float(R[1]), T.LOW, c.t)))
+		if w is Painted and c._moved:
+			# (his place gone on to where his forefeet come down: the picture does not jump with it)
+			v.x -= w.lands * (1.0 - smoothstep(T.LOW, T.END, c.t))
 	return {"at": c._drawn_at() + Vector2(side * v.x, -v.y), "zoom": v.z}
 
 
@@ -250,7 +273,6 @@ class Wood extends Node:
 	var shine: Sprite2D
 	var right := true
 	var hero_to := Vector2.INF
-	var anew := false
 	var clumps: Array = []
 	var song = null
 	var done := false
@@ -296,90 +318,6 @@ class Wood extends Node:
 		# (his light in the mist and his breath, over the hero and all there is)
 		shine = _hang(int(pics["shine"]["frames"][0]), to, 60.0)
 		shine.visible = false
-		if anew:
-			_build_rear()
-
-	# --- the rear, painted ---
-	const REAR_DIR := "res://assets/monsters/stag_rear/"
-	## (each picture's own foot in it, and how many of the floor's dots one of its dots is: src/art/stag_rear.ts REAR, MIST, LIGHT)
-	const REAR_PICS := {"mist": [Vector2(240, 157), 2.0], "light": [Vector2(34, 112), 2.0], "him": [Vector2(118, 222), 1.0]}
-	## His light on whoever stands before him: gold on the edge turned to it, dot by dot, out of the hero's own picture.
-	const LIT := "shader_type canvas_item;
-uniform float way = -1.0;
-uniform float glow = 1.0;
-void fragment() {
-	vec2 px = vec2(TEXTURE_PIXEL_SIZE.x * way, 0.0);
-	vec4 c = texture(TEXTURE, UV);
-	float d = 9.0;
-	for (int i = 6; i >= 1; i--) { if (texture(TEXTURE, UV + px * float(i)).a < 0.5) { d = float(i); } }
-	float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
-	float a = d < 2.5 ? 0.9 : (d < 8.0 && lum > 0.2 ? 0.5 : 0.0);
-	COLOR = vec4(d < 2.5 ? vec3(0.96, 0.78, 0.45) : vec3(0.82, 0.58, 0.28), c.a > 0.5 ? a * glow : 0.0);
-}"
-	var rear := {}
-	var lit: Sprite2D
-
-	func _build_rear() -> void:
-		for n in REAR_PICS:
-			var b := FileAccess.get_file_as_bytes(REAR_DIR + str(n) + ".bin")
-			if b.is_empty():
-				push_error("no " + str(n) + ".bin")
-				return
-			var w := b.decode_u32(0)
-			var h := b.decode_u32(4)
-			var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, b.slice(8).decompress(w * h * 4, FileAccess.COMPRESSION_DEFLATE))
-			var s := Sprite2D.new()
-			s.centered = false
-			s.texture = ImageTexture.create_from_image(img)
-			var foot: Vector2 = REAR_PICS[n][0]
-			var k: float = REAR_PICS[n][1]
-			# (the mist over the split tree and the pines by it, his light over the mist, he over both; the hero before them all)
-			var before: float = {"mist": -34.0, "light": -33.0, "him": 0.0}[n]
-			s.flip_h = not right
-			s.scale = Vector2.ONE * k
-			s.position = Iso.to_screen(to.x, to.y) + Vector2(0, before)
-			s.offset = Vector2(-foot.x if right else foot.x - w, -foot.y - before / k)
-			s.visible = false
-			look.stands.add_child(s)
-			rear[n] = s
-
-	## From UP till he is down he is the painting; his own figure is not drawn under it.
-	func _rear(t: float) -> void:
-		var up := t >= T.UP - 0.02 and t < T.DOWN + 0.02 and rear.size() == 3
-		for n in rear:
-			rear[n].visible = up
-		m.modulate.a = 0.0 if up else 1.0
-		if up:
-			shine.visible = false
-			mist[2].modulate.a = 0.0
-			mist[3].modulate.a = 0.0
-		var hero = m.mgr.hero
-		if up and lit == null and hero != null and hero._sprite != null:
-			lit = Sprite2D.new()
-			lit.centered = false
-			var mat := ShaderMaterial.new()
-			mat.shader = Shader.new()
-			mat.shader.code = LIT
-			lit.material = mat
-			hero._sprite.add_child(lit)
-		if is_instance_valid(lit):
-			lit.visible = up
-			if up:
-				lit.texture = hero._sprite.texture
-				lit.offset = hero._sprite.offset
-				lit.flip_h = hero._sprite.flip_h
-				lit.material.set_shader_parameter("way", (-1.0 if right else 1.0) * signf(hero._sprite.scale.x) * (-1.0 if hero._sprite.flip_h else 1.0))
-
-	func _rear_gone() -> void:
-		for n in rear:
-			if is_instance_valid(rear[n]):
-				rear[n].queue_free()
-		rear.clear()
-		if is_instance_valid(lit):
-			lit.queue_free()
-		lit = null
-		if is_instance_valid(m):
-			m.modulate.a = 1.0
 
 	## `n` needles and bits of bark let go of round `at`, as far as `r` tiles off, from as high as `high`.
 	func needles(at: Vector2, n: int, r: float, high: float) -> void:
@@ -440,8 +378,6 @@ void fragment() {
 		shine.visible = j >= 0 and j < (H["frames"] as Array).size()
 		if shine.visible:
 			_put(shine, int(H["frames"][j]))
-		if anew:
-			_rear(t)
 		# (the bellow's wind along the floor and past the hero: needles and moss driven by)
 		if t > T.DOWN and t < T.LOW and _drop <= 0.0:
 			_drop = 0.03
@@ -474,7 +410,6 @@ void fragment() {
 		if done:
 			return
 		done = true
-		_rear_gone()
 		if is_instance_valid(shine):
 			shine.visible = false
 		if song != null and is_instance_valid(song):
@@ -497,7 +432,6 @@ void fragment() {
 				Color(NEEDLE[i % NEEDLE.size()]), 1.0, 30.0)
 
 	func _clear() -> void:
-		_rear_gone()
 		if is_instance_valid(shine):
 			shine.queue_free()
 		for s in mist:
@@ -511,6 +445,242 @@ void fragment() {
 			var img: Image = (tree.texture as AtlasTexture).get_image()
 			if img != null:
 				tree.texture = ImageTexture.create_from_image(img)
+		if is_instance_valid(m):
+			m.remove_meta("branches")
+		queue_free()
+
+
+## THE SAME SCENE, HE PAINTED ANEW (`REAR`): his films (stag_rear/scene.json: him, the tree, his light, the mist with the pines in it, what is thrown up) played
+## by the scene's clock, each picture kept deflated and opened as it is shown; mirrored whole where he looks left. The wisps and the wood closing are not here
+## twice: the wood is his fight's own clumps, as before.
+class Painted extends Wood:
+	const FILE := "res://assets/monsters/stag_rear/scene"
+	## (what stands before what, dots down the screen from the floor point it is hung at)
+	const BEFORE := {"mist": -34.0, "light": -33.0, "tree": -1.0, "him": 0.0, "spring": 2.0, "burst": 9.0, "veil": 14.0}
+	## His light on whoever stands before him: gold on the edge turned to it, dot by dot, out of the hero's own picture.
+	const LIT := "shader_type canvas_item;
+uniform float way = -1.0;
+uniform float glow = 1.0;
+void fragment() {
+	vec2 px = vec2(TEXTURE_PIXEL_SIZE.x * way, 0.0);
+	vec4 c = texture(TEXTURE, UV);
+	float d = 9.0;
+	for (int i = 6; i >= 1; i--) { if (texture(TEXTURE, UV + px * float(i)).a < 0.5) { d = float(i); } }
+	float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
+	float a = d < 2.5 ? 0.9 : (d < 8.0 && lum > 0.2 ? 0.5 : 0.0);
+	COLOR = vec4(d < 2.5 ? vec3(0.96, 0.78, 0.45) : vec3(0.82, 0.58, 0.28), c.a > 0.5 ? a * glow : 0.0);
+}"
+	## The blast in his cloak: only what of his picture is cloth (red over all), torn into rows, laid a few dots down the wind behind him.
+	const BLOWN := "shader_type canvas_item;
+uniform float hard = 0.0;
+uniform float beat = 0.0;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float row = floor(UV.y / TEXTURE_PIXEL_SIZE.y);
+	float h = fract(sin(floor(row / 2.0) * 12.9898 + beat * 7.13) * 43758.5453);
+	COLOR = vec4(c.rgb * 0.88, c.a > 0.5 && c.r > max(c.g, c.b) * 1.35 && h < hard ? 1.0 : 0.0);
+}"
+	var D: Dictionary
+	var bytes: PackedByteArray
+	var S := {}
+	var shown := {}
+	var ends: Vector2
+	var lands := 0.0
+	var lit: Sprite2D
+	var cloak: Array = []
+	var winds := {}
+
+	func build() -> void:
+		D = JSON.parse_string(FileAccess.get_file_as_string(FILE + ".json"))
+		bytes = FileAccess.get_file_as_bytes(FILE + ".bin")
+		var way := 1.0 if right else -1.0
+		lands = float(D["lands"])
+		to = base + Iso.to_world(Vector2(float(D["stands"][0]) * way, float(D["stands"][1])))
+		ends = to + Iso.to_world(Vector2(lands * way, 0.0))
+		for n in D["films"]:
+			var s := Sprite2D.new()
+			s.centered = false
+			s.flip_h = not right
+			s.scale = Vector2.ONE * float(D["films"][n]["k"])
+			s.visible = false
+			look.stands.add_child(s)
+			S[n] = s
+		S["tree"].name = "stag_split_tree"
+		tree = S["tree"]
+		_film("him", 0, base)
+		_film("tree", 0, base)
+
+	## Film `n`'s picture `i`, its own point on the floor point `at`.
+	func _film(n: String, i: int, at: Vector2) -> void:
+		var s: Sprite2D = S[n]
+		if not is_instance_valid(s):
+			return
+		var p: Array = D["films"][n]["pics"][i]
+		if shown.get(n, -1) != int(p[0]):
+			shown[n] = int(p[0])
+			var w := int(p[2])
+			var h := int(p[3])
+			var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes.slice(int(p[0]), int(p[0]) + int(p[1])).decompress(w * h * 4, FileAccess.COMPRESSION_DEFLATE))
+			var was := s.texture as ImageTexture
+			if was != null and was.get_width() == w and was.get_height() == h:
+				was.update(img)
+			else:
+				s.texture = ImageTexture.create_from_image(img)
+		var before: float = BEFORE[n]
+		var k: float = s.scale.y
+		s.position = Iso.to_screen(at.x, at.y) + Vector2(0, before)
+		s.offset = Vector2(float(p[4]) if right else -float(p[4]) - float(p[2]), float(p[5]) - before / k)
+		s.visible = true
+
+	## Film `n` where the clock has it, or not at all.
+	func _play(n: String, t: float, at: Vector2, hold := false) -> void:
+		var F: Dictionary = D["films"][n]
+		var i := int(floorf((t - float(F["from"])) * float(F["fps"]) + 0.001))
+		var many: int = (F["pics"] as Array).size()
+		if hold:
+			i = clampi(i, 0, many - 1)
+		if i < 0 or i >= many:
+			if is_instance_valid(S[n]):
+				S[n].visible = false
+			return
+		_film(n, i, at)
+
+	func _process(dt: float) -> void:
+		if not is_instance_valid(m) or m.dead:
+			_clear()
+			return
+		var c = m.cine
+		if not done and c == null:
+			# (cut short)
+			give_back()
+		if done:
+			after += dt
+			S["mist"].modulate.a = move_toward(S["mist"].modulate.a, 0.0, dt / 0.5)
+			_play("veil", T.END + after, ends)
+			_wall(-1.0)
+			if after > 0.8:
+				_clear()
+			return
+		var t := -1.0
+		if c != null and not c.waiting:
+			t = float(c.t)
+		if m.mgr.hero != null and own_art != null and own_art.near and m.world.distance_to(m.mgr.hero.world) < 22.0:
+			m.mgr._far_for[own_art.name] = 0.0
+			own_art.fetch()
+			own_art.collect()
+		if t < 0.0:
+			return
+		_play("him", t, base, true)
+		_play("tree", t, base, true)
+		_play("light", t, to)
+		_play("spring", t, to)
+		_play("burst", t, ends + Iso.to_world(Vector2((22.0 if right else -22.0), 0.0)))
+		_play("veil", t, ends)
+		var i := clampi(int(floorf(t * 30.0 + 0.001)), 0, (D["push"] as Array).size() - 1)
+		# (the mist comes up behind him before he rears, and goes as he puts his antlers down)
+		var a := smoothstep(T.FALLS_3 - 0.35, T.OUT + 0.2, t) * (1.0 - smoothstep(T.HIT + 0.3, T.STAND, t))
+		if a > 0.0:
+			_film("mist", int(D["push"][i]), to)
+		S["mist"].visible = a > 0.0
+		S["mist"].modulate.a = a
+		_drop -= dt
+		if t > T.MOVE + 0.1 and t < T.OPENED + 0.4 and _drop <= 0.0:
+			_drop = 0.05
+			needles(base + Vector2(0.4, 0.4), 2 if t < T.OPEN else 3, 1.5, 125.0)
+		if t > T.DOWN and t < T.LOW and _drop <= 0.0:
+			_drop = 0.03
+			_blown()
+		_on_hero(t, float(D["light"][i]))
+		_wall(t)
+
+	## What reaches the hero: the light on him; the bellow's blast in his scarf and his cloak.
+	func _on_hero(t: float, glow: float) -> void:
+		var hero = m.mgr.hero
+		if hero == null or hero._sprite == null:
+			return
+		var spr: Sprite2D = hero._sprite
+		if lit == null:
+			lit = _over(spr, LIT, false)
+			for k in 3:
+				cloak.append(_over(spr, BLOWN, true))
+		var way := (1.0 if right else -1.0) * signf(spr.scale.x)
+		_as(lit, spr)
+		lit.visible = glow > 0.02
+		lit.material.set_shader_parameter("way", -way)
+		lit.material.set_shader_parameter("glow", glow)
+		var gale := smoothstep(T.DOWN + 0.02, T.HIT, t) * (1.0 - smoothstep(T.HIT + 0.45, T.STAND, t))
+		for k in cloak.size():
+			var s: Sprite2D = cloak[k]
+			_as(s, spr)
+			s.visible = gale > 0.02
+			s.position = Vector2(way * roundf((2.0 + 2.0 * k) * gale + 1.0 * sin(t * 31.0 + k)), -roundf(gale * k * 0.7))
+			s.material.set_shader_parameter("hard", gale * (0.95 - 0.27 * k))
+			s.material.set_shader_parameter("beat", floorf(t * 15.0) + k)
+		_wind(hero, gale)
+
+	func _over(spr: Sprite2D, code: String, behind: bool) -> Sprite2D:
+		var s := Sprite2D.new()
+		s.centered = false
+		s.show_behind_parent = behind
+		s.visible = false
+		s.material = ShaderMaterial.new()
+		s.material.shader = Shader.new()
+		s.material.shader.code = code
+		spr.add_child(s)
+		return s
+
+	func _as(s: Sprite2D, spr: Sprite2D) -> void:
+		s.texture = spr.texture
+		s.offset = spr.offset
+		s.flip_h = spr.flip_h
+
+	## (his scarf, feather or braids: their own wind, many times over while the blast is on; given back after)
+	func _wind(hero, gale: float) -> void:
+		if hero.tails == null:
+			return
+		for n in hero.tails.defs:
+			var d = hero.tails.defs[n]
+			if d is Dictionary and d.has("wind"):
+				if not winds.has(n):
+					winds[n] = float(d["wind"])
+				d["wind"] = float(winds[n]) * (1.0 + 7.0 * gale)
+
+	func _off_hero() -> void:
+		for s in [lit] + cloak:
+			if is_instance_valid(s):
+				s.queue_free()
+		lit = null
+		cloak.clear()
+		if m != null and is_instance_valid(m) and m.mgr.hero != null and not winds.is_empty():
+			_wind(m.mgr.hero, 0.0)
+		winds.clear()
+
+	func give_back() -> void:
+		if done:
+			return
+		done = true
+		_off_hero()
+		for n in ["him", "light", "spring", "burst"]:
+			S[n].visible = false
+		# (cut short: the tree as he would have left it)
+		_play("tree", 99.0, base, true)
+		if song != null and is_instance_valid(song):
+			song.stop()
+		m.art = own_art
+		m._list = ""
+		m._set_list("idle", true)
+		m._show()
+
+	## All of it let go; the tree lies as he left it.
+	func _clear() -> void:
+		_off_hero()
+		for n in S:
+			if n != "tree" and is_instance_valid(S[n]):
+				S[n].queue_free()
+		for q in clumps:
+			if is_instance_valid(q["s"]):
+				q["s"].queue_free()
+		bytes = PackedByteArray()
 		if is_instance_valid(m):
 			m.remove_meta("branches")
 		queue_free()

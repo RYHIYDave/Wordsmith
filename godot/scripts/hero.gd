@@ -462,6 +462,8 @@ var _ghost: Node2D
 ## (his picture mirrored: a hero painted from two sides, facing left)
 var _flip := false
 var _cam: Camera2D
+## (his bar over his head put away while a boss's entrance plays: the scene sets it and lets it go)
+var bar_off := false
 ## (how high the ground he stands on lifts him on the screen, picture pixels: floor_map.gd lift_at)
 var _lift := 0.0
 ## RIDING UP IN THE TOWN'S CAGE (town_cage.gd; the game's render/dress.ts `rider`): how far the cage's floor he stands on is over
@@ -3737,6 +3739,9 @@ func _draw() -> void:
 	# And then once it's like double your health, you get something else”.)
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
+	# (a boss's entrance that asks it of him: boss_cines/ratking.gd; or every one, boss_cine.gd HERO_BAR_OFF)
+	if bar_off:
+		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):
 		# (the Warlock's pact: always while it is full, he is the demon, or he changes: render.ts)

@@ -19,7 +19,7 @@ const plus = (a: P3, b: P3): P3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const rgb = (h: string): P3 => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 /** The picture: dots, and where in it the floor point he stands on is. */
-export const REAR = { w: 300, h: 236, ax: 118, ay: 222 } as const;
+export const REAR = { w: 300, h: 268, ax: 118, ay: 222 } as const;
 /** The lantern's gold, from its heart out. */
 export const GOLD: Ramp = ['#7a4a22', '#b8752e', '#e2a044', '#f6cf74', '#fff2b8'];
 const HOOF: Ramp = ['#17131c', '#2a2430', '#443a48', '#665864', '#8e7e86'];
@@ -36,6 +36,29 @@ export interface Rear {
   swing: number;
   /** How bright it burns, 0 to 1. */
   glow: number;
+  // --- what the scene adds (src/art/stag_rear_move.ts); none of it given: the still it began as ---
+  /** Turned toward the eye: 0 his side, 90 his front. The joints are then said along him (forward, up, toward the eye as he stands side on). */
+  yaw?: number;
+  /** How much lower the picture has what is nearer the eye (the floor's own slant is half). */
+  tilt?: number;
+  /** His withers and his rump rolled to one side, dots. */
+  sway?: readonly [number, number];
+  /** Each foreleg's shoulder gone forward and up with its step: near, far. */
+  shoulders?: readonly [P2, P2];
+  /** His antlers rolled, degrees; pressed down by his head's lowering (1 as they are). */
+  crownRoll?: number; crownHigh?: number;
+  /** His jaw, 0 shut, 1 wide. */
+  jaw?: number;
+  /** What hangs from him blown or left behind: dots, toward the hero. */
+  drag?: number;
+  /** How far he breathes in: dots. */
+  breath?: number;
+  /** In the dark of the tree: 0 to 1; and his eyes lit in it. */
+  dark?: number; eyes?: number;
+  /** His antlers still a tree's branches: their bark grey (1), and no pink round him (`plain` 1). */
+  bark?: number; plain?: number;
+  /** No grass round his hind hooves. */
+  bare?: boolean;
 }
 /** THE THREE he was chosen from: `coiled` is his. */
 export const POSES: Record<'side' | 'tall' | 'coiled', Rear> = {
@@ -68,11 +91,20 @@ const inEgg = (B: Barrel, o: P3, r: P3, x: number, y: number, z: number): number
   return (k - 1) * Math.min(r[0], r[1], r[2]);
 };
 
-export interface Built { parts: Part[]; B: Barrel; ribs: { s: number; whole: boolean; belly: P3 }[]; hook: P3; lamp: P2; cut: (x: number, y: number, z: number) => number }
+export interface Built { parts: Part[]; B: Barrel; ribs: { s: number; whole: boolean; belly: P3 }[]; hook: P3; lamp: P2; cut: (x: number, y: number, z: number) => number; to: (p: P3) => P3; from: (x: number, y: number, z: number) => P3; lean: number }
 /** Everything of him, stood as `P` says. */
 export function built(P: Rear): Built {
   const parts: Part[] = [];
-  const put = (mat: Mat, k: number, rods: Rod[], tone = 0): void => {
+  const yaw = (P.yaw ?? 0) * D, cy = Math.cos(yaw), sy = Math.sin(yaw), tilt = P.tilt ?? 0;
+  const [swayW, swayR] = P.sway ?? [0, 0];
+  const roll = (f: number): number => swayR + (swayW - swayR) * cl((f - P.rump[0]) / Math.max(12, P.withers[0] - P.rump[0]), -0.3, 1.6);
+  /** From along him to the picture; and back. */
+  const to = (p: P3): P3 => { const l = p[2] + roll(p[0]); const z = p[0] * sy + l * cy; return [p[0] * cy - l * sy, p[1] - tilt * z, z]; };
+  const from = (x: number, y0: number, z: number): P3 => { const f = x * cy + z * sy; return [f, y0 + tilt * z, z * cy - x * sy - roll(f)]; };
+  const [shN, shF] = P.shoulders ?? [[0, 0], [0, 0]];
+  const drag = P.drag ?? 0;
+  const put = (mat: Mat, k: number, rods0: Rod[], tone = 0, inView = false): void => {
+    const rods = inView ? rods0 : rods0.map((r) => ({ ...r, a: to(r.a), b: to(r.b) }));
     const box: [number, number, number, number] = [1e9, 1e9, -1e9, -1e9];
     for (const r of rods) for (const [p, q] of [[r.a, r.ra], [r.b, r.rb]] as const) { box[0] = Math.min(box[0], p[0] - q - k); box[1] = Math.min(box[1], p[1] - q - k); box[2] = Math.max(box[2], p[0] + q + k); box[3] = Math.max(box[3], p[1] + q + k); }
     parts.push({ mat, k, rods, tone, box });
@@ -82,13 +114,13 @@ export function built(P: Rear): Built {
   const d: P2 = [(P.withers[0] - P.rump[0]) / L, (P.withers[1] - P.rump[1]) / L];
   const n: P2 = [d[1], -d[0]];
   const on = (s: number, v: number, z = 0): P3 => [P.rump[0] + d[0] * s + n[0] * v, P.rump[1] + d[1] * s + n[1] * v, z];
-  const c = on(L * 0.56, 19);
+  const c = on(L * 0.56, 19 + (P.breath ?? 0) * 0.5);
   const B: Barrel = { c, d, n };
   // his trunk: deep in the chest, drawn in at the belly, heavy behind
   const hip = P.hindNear[0], stifle = P.hindNear[1];
   put('hide', 7, [
     { a: on(6, 15), b: on(L * 0.42, 16), ra: 14.5, rb: 14 },
-    { a: on(L * 0.45, 17), b: on(L * 0.82, 21), ra: 15, rb: 19 },
+    { a: on(L * 0.45, 17), b: on(L * 0.82, 21), ra: 15 + (P.breath ?? 0) * 0.6, rb: 19 + (P.breath ?? 0) * 0.5 },
     { a: on(L * 0.9, 20, 0), b: on(L * 0.98, 32, 2), ra: 16, rb: 10 },
     // (his near haunch, folded: the great muscle of it, and the thigh run down to his stifle)
     { a: hip, b: mix3(hip, stifle, 0.45), ra: 18, rb: 13.5 },
@@ -126,7 +158,9 @@ export function built(P: Rear): Built {
   const fore = (J: P3[], far: boolean): void => {
     const [e, kn, ft, tip] = J;
     const m: Mat = far ? 'far' : 'hide';
-    const sh: P3 = far ? on(L * 0.94, 24, -9) : on(L * 0.99, 23, 12);
+    const s0 = far ? on(L * 0.94, 24, -9) : on(L * 0.99, 23, 12);
+    const sm = far ? shF : shN;
+    const sh: P3 = [s0[0] + sm[0], s0[1] + sm[1], s0[2]];
     put(m, 4, [
       { a: sh, b: e, ra: far ? 9 : 11, rb: 8 }, { a: e, b: mix3(e, kn, 0.45), ra: 9, rb: 5.4 }, { a: mix3(e, kn, 0.45), b: kn, ra: 5.4, rb: 3.3 },
       { a: kn, b: plus(kn, [0.6, 0.6, 0]), ra: 4.4, rb: 4.1 },
@@ -142,17 +176,18 @@ export function built(P: Rear): Built {
   put('mane', 5, [{ a: root, b: mid, ra: 14.5, rb: 11 }, { a: mid, b: P.crest, ra: 11, rb: 8.5 }, { a: P.crest, b: plus(P.poll, [-3, -4, -1]), ra: 8.5, rb: 6.5 }], -0.35);
   const spine: P3[] = [on(L * 0.9, 9, 2), root, mid, P.crest, plus(P.poll, [-3, -4, 0])];
   const wide = [13, 14.5, 11, 8.5, 7];
-  for (let row = 0; row < 7; row++) for (let j = 0; j < 7; j++) {
+  // (seen from before him, the other side of his neck too)
+  for (const far of (P.yaw ?? 0) > 12 ? [1, -1] : [1]) for (let row = 0; row < 7; row++) for (let j = 0; j < 7; j++) {
     const q = 3.9 - row * 0.42 + 0.12 * h1(row * 9 + j, 4);
     const i = Math.min(3, Math.floor(q));
     const at = mix3(spine[i], spine[i + 1], q - i);
     const R = wide[i] + (wide[i + 1] - wide[i]) * (q - i);
     // (round his neck from its back to his throat)
     const ph = (-78 + j * 30 + 14 * h1(row * 7 + j, 1)) * D;
-    const a: P3 = [at[0] + Math.sin(ph) * R * 0.8, at[1] - Math.sin(ph) * R * 0.32, at[2] + Math.cos(ph) * R * 0.86];
+    const a: P3 = [at[0] + Math.sin(ph) * R * 0.8, at[1] - Math.sin(ph) * R * 0.32, at[2] * far + far * Math.cos(ph) * R * 0.86];
     const long = 10 + 6 * h1(row * 7 + j, 2) + (j > 3 ? 5 : 0);
-    const b: P3 = [a[0] + Math.sin(ph) * 5 - 1.5, a[1] - long, a[2] + Math.cos(ph) * 1.6];
-    const m: P3 = [(a[0] + b[0]) / 2 + Math.sin(ph) * 3, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + 1.4];
+    const b: P3 = [a[0] + Math.sin(ph) * 5 - 1.5 + drag * (0.6 + 0.5 * h1(row + j * 3, 14)), a[1] - long + Math.abs(drag) * 0.25, a[2] + far * Math.cos(ph) * 1.6];
+    const m: P3 = [(a[0] + b[0]) / 2 + Math.sin(ph) * 3, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + 1.4 * far];
     put('mane', 0.8, line([a, m, b], [3.4, 2.9, 0.5]), 0.75 * (h1(row * 5 + j, 3) - 0.5));
   }
   // his long skull
@@ -162,31 +197,36 @@ export function built(P: Rear): Built {
   const fu: P2 = [-fd[1], fd[0]];
   const hd = (s: number, u: number, z: number): P3 => { const g = fu[0] * 1; return [p[0] + fd[0] * s * fl + g * u, p[1] + fd[1] * s * fl + fu[1] * u, p[2] + (f[2] - p[2]) * s + z]; };
   put('ear', 1, line([hd(-0.05, 1, 5), hd(-0.4, -4, 8), hd(-0.75, -9, 7)], [2, 3, 0.6], 1.6));
-  put('ear', 1, line([hd(0.02, 7, -4), hd(-0.1, 14, -5), hd(-0.12, 20, -5)], [2, 2.6, 0.5], 1.6), -0.8);
-  put('skull', 1.5, [{ a: hd(0.1, -6, 0), b: hd(0.42, -6.4, 0), ra: 3.4, rb: 2.2 }, { a: hd(0.42, -6.4, 0), b: hd(0.9, -3.6, 0), ra: 2.2, rb: 1.2 }], -1.3);
+  // (his far ear, over his brow as he is side on; from before him the twin of the near one)
+  const ek = cl(((P.yaw ?? 0) - 12) / 40);
+  put('ear', 1, line([mix3(hd(0.02, 7, -4), hd(-0.05, 1, -5), ek), mix3(hd(-0.1, 14, -5), hd(-0.4, -4, -8), ek), mix3(hd(-0.12, 20, -5), hd(-0.75, -9, -7), ek)], [2, 2.6 + 0.4 * ek, 0.5], 1.6), -0.8);
+  put('skull', 1.5, [{ a: hd(0.1, -6, 0), b: hd(0.42, -6.4 - 4 * (P.jaw ?? 0), 0), ra: 3.4, rb: 2.2 }, { a: hd(0.42, -6.4 - 4 * (P.jaw ?? 0), 0), b: hd(0.9 - 0.12 * (P.jaw ?? 0), -3.6 - 10 * (P.jaw ?? 0), 0), ra: 2.2, rb: 1.2 }], -1.3);
   // (a broad brow, a ridge over each eye, then narrow and long to a blunt end)
   put('skull', 2.4, [{ a: hd(-0.02, 0.4, -2), b: hd(0.2, 0.6, -1), ra: 7.4, rb: 6.6 }, { a: hd(0.2, 0.6, -1), b: hd(0.46, 0.4, 0), ra: 6.4, rb: 3.7 }, { a: hd(0.46, 0.4, 0), b: hd(0.92, 0, 0), ra: 3.7, rb: 2.9 }, { a: hd(0.92, 0, 0), b: hd(1.02, -0.8, 0), ra: 2.9, rb: 2.3 }]);
   // BOTH HIS ANTLERS, broad to the eye: each a beam thrown out and up, six points on it, and what grew on them while they were branches
   const crown = (s: 1 | -1): void => {
-    const o: P3 = hd(-0.12, s > 0 ? 5.5 : -1.5, s > 0 ? -4 : 5);
-    const at = (x: number, y: number, z = 0): P3 => [o[0] + s * x, o[1] + y, o[2] + z];
+    // (they are laid in the picture's own plane, whichever way he is turned: never edge on)
+    const o: P3 = to(hd(-0.12, s > 0 ? 5.5 : -1.5, s > 0 ? -4 : 5));
+    const cr = Math.cos((P.crownRoll ?? 0) * D), sr = Math.sin((P.crownRoll ?? 0) * D), high = P.crownHigh ?? 1;
+    const at = (x: number, y: number, z = 0): P3 => { const X = s * x, Y = y * high; return [o[0] + X * cr + Y * sr, o[1] - X * sr + Y * cr, o[2] + z]; };
     const z = s > 0 ? -5 : 5;
+    const hung = (x: number, y: number, by: number, l: number): P3 => plus(at(x, y, z + 2), [by, -l, 0]);
     const beam = [at(0, 0), at(9, 6, z * 0.4), at(24, 13, z), at(38, 25, z), at(44, 40, z * 0.6), at(40, 53, 0)];
-    put('antler', 1.2, line(beam, [4.4, 3.7, 3.3, 2.9, 2.3, 0.7]), s > 0 ? -0.15 : 0.1);
-    const tine = (a: P3, b: P3, c0: P3, r: number): void => put('antler', 1, line([a, b, c0], [r, r * 0.72, 0.5]), s > 0 ? -0.1 : 0.15);
+    put('antler', 1.2, line(beam, [4.4, 3.7, 3.3, 2.9, 2.3, 0.7]), s > 0 ? -0.15 : 0.1, true);
+    const tine = (a: P3, b: P3, c0: P3, r: number): void => put('antler', 1, line([a, b, c0], [r, r * 0.72, 0.5]), s > 0 ? -0.1 : 0.15, true);
     tine(at(5, 3), at(9, 15, 4), at(6, 26, 6), 2.4);
     tine(at(18, 10.5, z), at(19, 23, z + 3), at(14, 35, z + 5), 2.5);
     tine(at(31, 19, z), at(30, 32, z + 3), at(25, 46, z + 4), 2.4);
     tine(at(41, 30, z), at(52, 33, z), at(58, 42, z), 2.1);
     tine(at(44, 40, z), at(52, 47, z), at(55, 56, z), 1.9);
-    const twig = (a: P3, b: P3, c0: P3): void => put('twig', 0.5, line([a, b, c0], [0.95, 0.7, 0.45]));
+    const twig = (a: P3, b: P3, c0: P3): void => put('twig', 0.5, line([a, b, c0], [0.95, 0.7, 0.45]), 0, true);
     twig(at(13, 8.5, z + 2), at(16, 2, z + 2), at(22, -1, z + 2));
     twig(at(29, 17, z + 2), at(36, 13, z), at(41, 14, z));
     twig(at(19, 22, z), at(24, 26, z), at(24, 31, z));
     twig(at(8.5, 14, 4), at(3, 18, 4), at(2, 23, 4));
     twig(at(30, 33, z), at(35, 38, z), at(34, 43, z));
     // (moss, hung from the beam)
-    for (const [x, y, l] of [[20, 9, 13], [23, 10, 8], [35, 20, 15], [44, 36, 8], [10, 5, 7]] as const) put('moss', 0.6, line([at(x, y, z + 2), at(x + 0.6, y - l * 0.55, z + 2), at(x, y - l, z + 2)], [2, 1.5, 0.4]), 0.5 * (h1(x, 6) - 0.5));
+    for (const [x, y, l] of [[20, 9, 13], [23, 10, 8], [35, 20, 15], [44, 36, 8], [10, 5, 7]] as const) put('moss', 0.6, line([hung(x, y, 0, 0), hung(x, y, 0.6 * s, l * 0.55), hung(x, y, drag * 0.8, l)], [2, 1.5, 0.4]), 0.5 * (h1(x, 6) - 0.5), true);
   };
   crown(1);
   crown(-1);
@@ -204,9 +244,9 @@ export function built(P: Rear): Built {
     const run = (a: number, b: number, r0: number, r1: number): void => { const m = 7; put('rib', 0.8, line(Array.from({ length: m + 1 }, (_, k) => arc(a + ((b - a) * k) / m)), Array.from({ length: m + 1 }, (_, k) => r0 + ((r1 - r0) * k) / m))); };
     if (whole) run(0.13, 1.0, 1.9, 1.5);
     else { run(0.13, i === 2 ? 0.24 : 0.28, 1.9, 0.8); run(i === 2 ? 0.7 : 0.67, 1.0, 0.8, 1.6); }
-    ribs.push({ s, whole, belly: arc(0.98) });
+    ribs.push({ s, whole, belly: to(arc(0.98)) });
   }
-  const cut = (x: number, y: number, z: number): number => Math.min(inEgg(B, [0, 0, 0], [25.5, 15.5, 12.5], x, y, z), inEgg(B, [0, 6, 13], [25.5, 21, 17], x, y, z));
+  const cut = (X: number, Y: number, Z: number): number => { const [x, y, z] = from(X, Y, Z); return Math.min(inEgg(B, [0, 0, 0], [25.5, 15.5, 12.5], x, y, z), inEgg(B, [0, 6, 13], [25.5, 21, 17], x, y, z)); };
   // (his backbone, worn through along his back)
   for (let i = 0; i < 8; i++) put('rib', 0.6, [{ a: on(L * 0.2 + i * 5.2, 1.6 + 0.4 * Math.abs(i - 4), 2), b: on(L * 0.2 + i * 5.2 + 1, 0.2 + 0.4 * Math.abs(i - 4), 3), ra: 2.1, rb: 1.2 }], -0.3);
   // the hide hung from him in strips, and moss
@@ -217,12 +257,14 @@ export function built(P: Rear): Built {
   const N = P.foreNear, F = P.foreFar;
   strips.push([mid2(N[0], N[1], 0.25, -6, 3), 15, 2.4, 'strip'], [mid2(N[0], N[1], 0.55, -4, 3), 10, 2, 'moss'], [mid2(F[0], F[1], 0.5, -4, 2), 14, 2.2, 'strip'], [mid2(F[0], F[1], 0.75, -3, 2), 8, 1.7, 'moss']);
   strips.push([[hip[0] - 14, hip[1] - 3, 14], 14, 2.8, 'strip'], [[hip[0] - 3, hip[1] - 12, 25], 12, 2.4, 'moss']);
-  strips.forEach(([a, l, r, mat], i) => put(mat, 0.7, line([a, [a[0] + 1 - 2 * h1(i, 8), a[1] - l * 0.55, a[2] + 1.5], [a[0] - 1.5 + 3 * h1(i, 9), a[1] - l, a[2] + 1]], [r, r * 0.85, 0.5], 1.8), 0.5 * (h1(i, 5) - 0.5)));
+  strips.forEach(([a, l, r, mat], i) => put(mat, 0.7, line([a, [a[0] + 1 - 2 * h1(i, 8), a[1] - l * 0.55, a[2] + 1.5], [a[0] - 1.5 + 3 * h1(i, 9) + drag, a[1] - l + Math.abs(drag) * 0.3, a[2] + 1]], [r, r * 0.85, 0.5], 1.8), 0.5 * (h1(i, 5) - 0.5)));
   // his short tail, lifted
   put('hide', 2, line([[hip[0] - 13, hip[1] + 1, 0], [hip[0] - 20, hip[1] - 1, 0], [hip[0] - 23, hip[1] - 9, 0]], [4.4, 3.4, 0.7]), 0.3);
-  const hook = on(L * 0.56 + 23, 2, 2);
+  // (hung from his spine over the gap: from higher up it the more he is reared)
+  const steep = cl(d[1] / 0.866);
+  const hook = to(on(L * 0.56 + 23 * steep, 2 - 7 * (1 - steep), 2));
   const lamp: P2 = [hook[0] + Math.sin(P.swing * D) * 26, hook[1] - Math.cos(P.swing * D) * 26];
-  return { parts, B, ribs, hook, lamp, cut };
+  return { parts, B, ribs, hook, lamp, cut, to, from, lean: Math.atan2(n[1], n[0] * cy) / D };
 }
 
 // --- painting ---
@@ -271,8 +313,10 @@ export function rearPainted(P: Rear, outline = false): Px {
   const px = new Px(w, h);
   if (outline) { for (let i = 0; i < w * h; i++) px.d.set(T.who[i] >= 0 ? [0, 0, 0, 255] : [255, 255, 255, 255], i * 4); return px; }
   const put = (o: number, c: P3): void => { px.d[o * 4] = c[0]; px.d[o * 4 + 1] = c[1]; px.d[o * 4 + 2] = c[2]; px.d[o * 4 + 3] = 255; };
-  const lamp: P3 = [B.lamp[0], B.lamp[1], 3];
+  const lamp: P3 = [B.lamp[0], B.lamp[1], B.hook[2] + 1];
+  const sinYaw = Math.sin((P.yaw ?? 0) * D);
   const hideAt = (x: number, y: number, z: number): number => Math.max(distPart(B.parts[0], x, y, z), -B.cut(x, y, z));
+  const crownAt = B.to(P.poll);
   const ribParts = B.parts.filter((p) => p.mat === 'rib');
   for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
     const o = Y * w + X;
@@ -289,20 +333,25 @@ export function rearPainted(P: Rear, outline = false): Px {
     if (p.mat === 'far') v -= 0.8;
     if (p.mat === 'skull') v += 0.5;
     if (p.mat === 'rib') v += 0.55;
-    if (p.mat === 'antler') { v += 0.1; ramp = (h1(Math.floor((x * 0.8 + y * 0.6) / 2.2) + 50 * Math.floor((x * 0.6 - y * 0.8) / 7), 3) > 0.62) ? DEAD : ANTLER; }
+    if (p.mat === 'antler') { v += 0.1; const ax1 = x - crownAt[0] + 23, ay1 = y - crownAt[1] + 152; ramp = (h1(Math.floor((ax1 * 0.8 + ay1 * 0.6) / 2.2) + 50 * Math.floor((ax1 * 0.6 - ay1 * 0.8) / 7), 3) > 0.62 - 0.7 * (P.bark ?? 0)) ? DEAD : ANTLER; }
     if (p.mat === 'moss') v += 0.35;
     if (inside) {
       // (his far ribs, from within)
-      const u = (x - B.B.c[0]) * B.B.d[0] + (y - B.B.c[1]) * B.B.d[1] + ((x - B.B.c[0]) * B.B.n[0] + (y - B.B.c[1]) * B.B.n[1]) * 0.18;
+      const [mx, my] = B.from(x, y, z);
+      const u = (mx - B.B.c[0]) * B.B.d[0] + (my - B.B.c[1]) * B.B.d[1] + ((mx - B.B.c[0]) * B.B.n[0] + (my - B.B.c[1]) * B.B.n[1]) * 0.18;
       const r = ((u + 24) % 8.2 + 8.2) % 8.2;
       within = r < 3 ? 1 : 0;
       ramp = within ? MANE : HOLLOW; v -= within ? 0.2 : 0.8;
     }
     else if (p.mat === 'hide' || p.mat === 'far') {
       // (moss on what is turned up; the hide worn, its tufts lying down along him; bone where it is worn through)
-      const g = h1(Math.floor(x / 5 + y / 9), Math.floor(y / 4 - x / 11) + 7);
-      const fine = h1(Math.floor((x + y * 0.35) / 1.6), Math.floor((y + h1(Math.floor(x / 2), 5) * 6) / 5));
-      if (i === 0 && ny - 0.5 * nx > 0.42 && g > 0.42 && fine > 0.2) { ramp = MOSS; v = v - 0.2 + 0.5 * fine; }
+      // (marks that lie on him and go with him: along his trunk and across it, as they were on the still)
+      const [mx, my] = B.from(x, y, z);
+      const u = (mx - B.B.c[0]) * B.B.d[0] + (my - B.B.c[1]) * B.B.d[1], q = (mx - B.B.c[0]) * B.B.n[0] + (my - B.B.c[1]) * B.B.n[1];
+      const X1 = 5 + u * 0.5 + q * 0.866, Y1 = 72 + u * 0.866 - q * 0.5;
+      const g = h1(Math.floor(X1 / 5 + Y1 / 9), Math.floor(Y1 / 4 - X1 / 11) + 7);
+      const fine = h1(Math.floor((X1 + Y1 * 0.35) / 1.6), Math.floor((Y1 + h1(Math.floor(X1 / 2), 5) * 6) / 5));
+      if (i === 0 && ny * 0.9 - 0.45 * nx + 0.15 * sinYaw * nz > 0.42 && g > 0.42 && fine > 0.2) { ramp = MOSS; v = v - 0.2 + 0.5 * fine; }
       else if (fine > 0.9) v += 0.5; else if (fine < 0.1) v -= 0.55;
     }
     // THE LANTERN'S LIGHT on what is turned to it and not behind his own hide
@@ -351,14 +400,23 @@ export function rearPainted(P: Rear, outline = false): Px {
   face(px, P, B, T);
   lantern(px, P, B, T);
   // the moss and grass his hind hooves are pressed into, standing up round them
-  for (const [J, n] of [[P.hindFar, 13], [P.hindNear, 17]] as const) for (let i = 0; i < n; i++) {
+  if (!P.bare) for (const [J, n] of [[P.hindFar.map(B.to), 13], [P.hindNear.map(B.to), 17]] as const) for (let i = 0; i < n; i++) {
     const x = Math.floor(ax + J[4][0] - 13 + i * 1.25 + h1(i, 51)), y0 = Math.floor(ay - J[4][1] + 2 + 1.6 * h1(i, 52));
     const tall = 2 + Math.floor(4 * h1(i, 53) * (i < 3 || i > n - 5 ? 1.3 : 0.7));
     for (let k = 0; k < tall; k++) px.set(x + (k > 2 ? (i % 2 ? 1 : -1) : 0), y0 - k, k === tall - 1 ? MOSS[3] : i % 3 ? MOSS[2] : MOSS[1]);
   }
+  if (P.dark) {
+    const k = P.dark * 0.9, q = rgb('#12141b');
+    for (let i = 0; i < w * h; i++) {
+      if (!px.d[i * 4 + 3]) continue;
+      if (T.who[i] >= 0 && /antler|twig|moss/.test(B.parts[T.who[i]].mat) && T.z[i] > -900 && ay - Math.floor(i / w) > crownAt[1] + 3) continue;
+      for (let j = 0; j < 3; j++) px.d[i * 4 + j] = Math.round(px.d[i * 4 + j] + (q[j] - px.d[i * 4 + j]) * k);
+    }
+  }
+  if ((P.eyes ?? 0) > 0.12) eyesLit(px, P, B);
   // his edge: the enemy's pink, one dot, round the whole of him
   const has = (X: number, Y: number): boolean => X >= 0 && Y >= 0 && X < w && Y < h && T.who[Y * w + X] >= 0;
-  const pink = rgb(ENEMY_RIM);
+  const pink0 = mix3(rgb(ENEMY_RIM), rgb('#1b2224'), P.plain ?? 0), pink: P3 = [Math.round(pink0[0]), Math.round(pink0[1]), Math.round(pink0[2])];
   for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) if (!has(X, Y) && !px.d[(Y * w + X) * 4 + 3] && (has(X - 1, Y) || has(X + 1, Y) || has(X, Y - 1) || has(X, Y + 1))) put(Y * w + X, +has(X - 1, Y) + +has(X + 1, Y) + +has(X, Y - 1) + +has(X, Y + 1) > 3 ? ink : pink);
   return px;
 }
@@ -368,20 +426,39 @@ function face(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void {
   const p = P.poll, f = P.nose;
   const fl = Math.hypot(f[0] - p[0], f[1] - p[1]);
   const a: P2 = [(f[0] - p[0]) / fl, (f[1] - p[1]) / fl], u: P2 = [-a[1], a[0]];
+  const turned = (P.yaw ?? 0) > 34;
   for (let Y = 0; Y < px.h; Y++) for (let X = 0; X < px.w; X++) {
     const w = T.who[Y * px.w + X];
     if (w < 0 || B.parts[w].mat !== 'skull') continue;
-    const x = X + 0.5 - REAR.ax - p[0], y = REAR.ay - Y - 0.5 - p[1];
+    const m = B.from(X + 0.5 - REAR.ax, REAR.ay - Y - 0.5, T.z[Y * px.w + X]);
+    const x = m[0] - p[0], y = m[1] - p[1];
     const s = (x * a[0] + y * a[1]) * (26 / fl), v = x * u[0] + y * u[1];
-    const near = Math.hypot((s - 7) / 1.25, v + 0.8), other = Math.hypot((s - 5.5) / 1.6, v - 6.4);
+    // (turned to the eye: both eyes in the sides of his brow, both nostrils)
+    const l = Math.abs(m[2] - p[2] - ((f[2] - p[2]) * s) / 26);
+    const near = turned ? Math.hypot((s - 7.5) / 1.3, (v - 2.6) * 0.9, (l - 6.2) * 0.9) : Math.hypot((s - 7) / 1.25, v + 0.8), other = turned ? 99 : Math.hypot((s - 5.5) / 1.6, v - 6.4);
+    const nose = turned ? Math.hypot((s - 23.6) / 1.9, (l - 1.9) * 1.2) : Math.hypot((s - 23.2) / 1.7, v - 0.6);
     let c: string | null = null;
     if (near < 2.7) c = '#050308';
     else if (near < 3.7) c = v > 0.4 && s < 8 ? '#c2b8cc' : '#5c5070';
     else if (other < 1.7) c = '#1a1222';
-    else if (Math.hypot((s - 23.2) / 1.7, v - 0.6) < 1.25) c = '#0f0a15';
-    else if (s > 10.5 && s < 17 && Math.abs(v + 2.2 - (s - 10.5) * 0.12) < 0.55) c = '#5c5070';
-    if (near < 0.75) c = '#f6cf74';
+    else if (nose < 1.25) c = '#0f0a15';
+    else if (!turned && s > 10.5 && s < 17 && Math.abs(v + 2.2 - (s - 10.5) * 0.12) < 0.55) c = '#5c5070';
+    if (near < (turned ? 1.1 : 0.75)) c = '#f6cf74';
     if (c) px.set(X, Y, c);
+  }
+}
+
+/** His two eyes lit in the dark of the split. */
+function eyesLit(px: Px, P: Rear, B: Built): void {
+  const p = P.poll, f = P.nose, fl = Math.hypot(f[0] - p[0], f[1] - p[1]);
+  const at = (l: number): P3 => { const k = 7 / fl; return B.to([p[0] + (f[0] - p[0]) * k + 2, p[1] + (f[1] - p[1]) * k + 2, p[2] + l]); };
+  for (const s of [1, -1]) {
+    const q = at(s * 6.4), X = Math.floor(REAR.ax + q[0]), Y = Math.floor(REAR.ay - q[1]);
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -1; dy <= 1; dy++) {
+      if (Math.abs(dx) === 2 && dy !== (dx * s < 0 ? 0 : -1)) continue;
+      if (Math.abs(dy) > (P.eyes ?? 0) * 1.5) continue;
+      px.set(X + dx, Y + dy, dx === 0 && dy === 0 ? GOLD[4] : Math.abs(dx) === 2 ? GOLD[1] : GOLD[3]);
+    }
   }
 }
 
@@ -396,7 +473,7 @@ function lantern(px: Px, P: Rear, B: Built, T: ReturnType<typeof traced>): void 
     const X = Math.floor(ax + B.hook[0] + down[0] * s + side[0] * v), Y = Math.floor(ay - (B.hook[1] + down[1] * s + side[1] * v));
     // (his whole ribs, and what is before them, pass in front of it)
     const o = Y * w + X;
-    if (!over && T.who[o] >= 0 && T.z[o] > 9) return;
+    if (!over && T.who[o] >= 0 && T.z[o] > B.hook[2] + 7) return;
     px.set(X, Y, c);
   };
   for (let s = -4; s < 11; s += 0.5) set(s, Math.floor(s) % 3 === 0 ? 0.6 : 0, Math.floor(s) % 3 === 1 ? IRON[1] : IRON[4]);
@@ -436,7 +513,7 @@ export const MIST = { w: 480, h: 172, ax: 240, ay: 157 } as const;
  * THE MIST: a cold bank in the edge of the wood, every tone of it laid in dots; palest behind his head, going down toward where his light will fall;
  * the pines flat shapes in it, three deep, the nearest darkest, all their feet lost; its own foot torn into flat drifts over the grass.
  */
-export function mistPainted(): Px {
+export function mistPainted(push = 0): Px {
   const { w, h, ax, ay } = MIST;
   const p = new Px(w, h);
   const rows = [{ n: 21, dark: 0.55, top: 26, tall: 100, wide: 13, s: 11 }, { n: 13, dark: 1.25, top: 8, tall: 118, wide: 17, s: 23 }, { n: 8, dark: 1.95, top: -26, tall: 160, wide: 23, s: 37 }];
@@ -453,12 +530,15 @@ export function mistPainted(): Px {
     let dark = 0;
     for (const row of trees) for (const t of row) {
       const down = y - t.top;
-      if (down < 0 || Math.abs(x - t.x) > t.wide * 1.4) continue;
+      if (down < 0) continue;
       const q = down / t.tall;
+      // (the pines blown over away from him, their tops the most)
+      const tx = t.x + push * (t.x > ax ? 1 : -1) * Math.pow(Math.max(0, 1 - q), 1.5) * (0.7 + 0.6 * t.lean);
+      if (Math.abs(x - tx) > t.wide * 1.4) continue;
       const tier = (down % 13) / 13;
       const saw = ((x * 7 + Math.floor(down / 13) * 5) % 3) * 0.7;
       const half = q < 0.8 ? 0.6 + t.wide * q * (0.55 + 0.6 * tier) - saw * (tier > 0.75 ? 1 : 0) : 1.6;
-      if (Math.abs(x - t.x) < half) dark = Math.max(dark, t.dark);
+      if (Math.abs(x - tx) < half) dark = Math.max(dark, t.dark);
     }
     // (their feet lost in it, by dots)
     dark *= 1 - step01(62, 14, up + 12 * roll);
@@ -469,6 +549,8 @@ export function mistPainted(): Px {
   }
   return p;
 }
+/** (the way his belly faces on the still, degrees) */
+const LEAN = Math.atan2(-30, 52) / D;
 /** The light's picture, in the same dots, round the point he stands at; and where the hero is in it (his dots). */
 export const LIGHT = { w: 236, h: 132, ax: 34, ay: 112 } as const;
 export const HERO_AT = { x: 203, y: -7, tall: 60 } as const;
@@ -477,29 +559,32 @@ const BEAM = ['#9c7c4a', '#c4974e', '#e6bd6c'] as const;
  * HIS LIGHT IN THE MIST: out between his ribs, a blade to each gap and their dark between; dense at the ribs, ragged and broken where the mist thins,
  * gone a little behind the hero; the hero's own shape cut out of it behind him, and his shadow long on the grass.
  */
-export function lightPainted(P: Rear): Px {
+export function lightPainted(P: Rear, power = 1, breath: { at: P2; q: number; big: number } | null = { at: [0, 0], q: 0.5, big: 1 }, shadow = 1, moved = 0): Px {
   const { w, h, ax, ay } = LIGHT;
   const p = new Px(w, h);
   const B = built(P);
-  const L = B.lamp;
+  const L: P2 = [B.lamp[0] + moved, B.lamp[1]];
   // (his bars, each from its rib's own end, fanned; over the last of them his elbow)
-  const ends = B.ribs.map((r) => r.belly as readonly number[]).sort((a, b) => a[1] - b[1]);
+  const ends = B.ribs.map((r): readonly number[] => [r.belly[0] + moved, r.belly[1]]).sort((a, b) => a[1] - b[1]);
   const top = ends[ends.length - 1], under = ends[ends.length - 2];
   ends.push([top[0] + (top[0] - under[0]) * 0.9, top[1] + (top[1] - under[1]) * 0.9]);
-  const fan = ends.map((_, i) => -47 + 14.4 * i - P.swing * 0.1 + 1);
+  // (the fan goes round with him as he comes down, and to and fro with the lantern)
+  const fan = ends.map((_, i) => B.lean - LEAN - 47 + 14.4 * i - (P.swing - 10) * 0.45);
   const past = (i: number, x: number, y: number): number => { const v = Math.atan2(y - ends[i][1], x - ends[i][0]) / D - fan[i]; return v < -180 ? v + 360 : v > 180 ? v - 360 : v; };
   const set = (o: number, hex: string): void => { const c = rgb(hex); p.d.set([c[0], c[1], c[2], 255], o * 4); };
-  const mouth: P2 = [P.nose[0] + 5, P.nose[1] - 4];
-  const puffs = Array.from({ length: 11 }, (_, i) => { const q = i / 10; return { x: mouth[0] + 50 * q, y: mouth[1] + 11 * q * q - 5 * Math.sin(q * 3) + 9 * (h1(i, 41) - 0.5) * (0.4 + q), r: 4 + 9 * q + 3 * h1(i, 43), thin: 1.15 - 0.95 * q }; });
+  // (a breath rolls out from where his nose was as he breathed it, spreads and thins: `q` of its life gone, `big` its size)
+  const go = breath ? 1 - (1 - breath.q) * (1 - breath.q) : 0;
+  const mouth: P2 = breath ? (breath.at[0] === 0 && breath.at[1] === 0 ? [P.nose[0] + 5, P.nose[1] - 4] : breath.at) : [0, 0];
+  const puffs = !breath ? [] : Array.from({ length: 11 }, (_, i) => { const q = (i / 10) * (0.35 + 0.87 * go), g = 0.4 + 0.8 * go; return { x: mouth[0] + (50 * q + 14 * Math.max(0, breath.q - 0.5)) * breath.big, y: mouth[1] + 11 * q * q - 5 * Math.sin(q * 3) + 9 * (h1(i, 41) - 0.5) * (0.4 + q), r: (4 + 9 * q + 3 * h1(i, 43)) * g * breath.big, thin: (1.15 - 0.95 * Math.min(1, q)) * (breath.q <= 0.5 ? 1 : 2 * (1 - breath.q)) }; });
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const X = (x - ax + 0.5) * 2, Y = (ay - y - 0.5) * 2;
     const b = bay(x, y);
     const dx = X - L[0], dy = Y - L[1];
     const d = Math.hypot(dx, dy);
     const shade = Math.abs(Y - HERO_AT.y + 1.5 + (X - HERO_AT.x) * 0.045) - (5.5 + (X - HERO_AT.x) * 0.02);
-    if (X > HERO_AT.x + 2 && shade < 0 && 1.05 - (X - HERO_AT.x) / 190 > b) { const c = rgb((X - HERO_AT.x) < 90 ? '#33443f' : '#4c5f5e'); p.d.set([c[0], c[1], c[2], 255], (y * w + x) * 4); continue; }
+    if (X > HERO_AT.x + 2 && shade < 0 && (1.05 - (X - HERO_AT.x) / 190) * shadow > b) { const c = rgb((X - HERO_AT.x) < 90 ? '#33443f' : '#4c5f5e'); p.d.set([c[0], c[1], c[2], 255], (y * w + x) * 4); continue; }
     // (his weight on the grass, under him)
-    if (Math.pow((X + 2) / 44, 2) + Math.pow((Y - 1) / 9, 2) < 1.15 - b * 1.1) { set(y * w + x, '#33443f'); continue; }
+    if (Math.pow((X + 2) / 44, 2) + Math.pow((Y - 1) / 9, 2) < 1.15 - b * 1.1 - 1.2 * (1 - shadow)) { set(y * w + x, '#33443f'); continue; }
     // HIS BREATH out of his nose, white where the light of the mist takes it, its under side in shadow
     let puff = 0, low = 0;
     for (const q of puffs) { const e = 1 - Math.hypot(X - q.x, (Y - q.y) * 1.25) / q.r; if (e > 0 && Math.min(1, e * 2.2) * q.thin > puff) { puff = Math.min(1, e * 2.2) * q.thin; low = (q.y - Y) / q.r; } }
@@ -516,6 +601,7 @@ export function lightPainted(P: Rear): Px {
       const e = Math.min(q - bar, 1 - bar - q) / (0.5 - bar);
       k = Math.pow(cl(1 - d / long), 1.05) * (0.62 + 0.42 * step01(0, 0.6, e));
     }
+    k *= power;
     if (k <= 0) continue;
     k *= 0.78 + 0.5 * soft(X / 34 + 3, Y / 9, 21) - 0.35 * step01(0.55, 0.85, soft(X / 17, Y / 6, 31)) * step01(80, 220, d);
     k = Math.min(k, d < 50 ? 1 : 0.86);

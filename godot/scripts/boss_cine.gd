@@ -12,6 +12,10 @@
 extends Node
 
 static var BOSS_INTROS := true
+## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
+## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. OFF; `--herobaroff=1` for a run (main.gd).
+static var HERO_BAR_OFF := false
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -186,6 +190,8 @@ func _sweep(why: String) -> void:
 
 
 func _exit_tree() -> void:
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = false
 	_fling_off()
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
@@ -630,6 +636,8 @@ func _process(dt: float) -> void:
 		m.say_off = base + (_line_at if _line_at != null else Vector2.ZERO)
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = _k >= 0.05
 	if main != null:
 		# (the screen's writing put away while the framing holds, his name alone drawn: hud.gd card_only)
 		if main._hud != null:
