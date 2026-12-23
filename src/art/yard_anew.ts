@@ -656,6 +656,7 @@ function sky(px: number, py: number, rip: number): number {
   return v + rip * 0.5;
 }
 const SKIN: Skin = {
+  well: (v, z) => v * 0.8 + 0.7 + z * 1.7,
   water: WATER, mist: MIST, floor: floorSkin, stone: stoneSkin, worked: [STONE, STONE, SLATE], other: otherSkin, ripple: () => 0, sky, head: top,
   // (lost in banks of mist, torn at their edges, not in loose dots)
   foot: (k, x, y, z, nx) => {

@@ -435,6 +435,11 @@ func out_at(w: Vector2) -> bool:
 	return false
 
 
+## Whether the last of the fire is seen to be out: then only is the way open and said so (furnace.gd).
+func fire_is_out() -> bool:
+	return dead >= 1.0 or _dead_parts.is_empty()
+
+
 ## THE FLOOR'S GREAT MOMENT: the crank turned, the light dies in the Stoker's room from the crank outward; then the camera is in his hall, and there it
 ## dies in one wave, tile by tile, from the far corner to his gate, and the wall of fire with it. Nobody touches the hero while he is not seen.
 func _go_out(dt: float) -> void:

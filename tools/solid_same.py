@@ -47,6 +47,11 @@ if 'blocks' in a:
     e=img(A,a['floor']['at'])!=img(B,b['floor']['at']); rep('how the floor is lit',int(e.sum()),e.size)
     for k in ('lamps','more'):
         if a[k]!=b[k]: print('  ',k,'differ: ',len(a[k]),'and',len(b[k]))
+elif 'frames' in a:
+    sa,sb=img(A,a['sheet']['at']),img(B,b['sheet']['at']); d=n=0
+    for p,q in zip(a['frames'],b['frames']):
+        u,v=sa[p[1]:p[1]+p[3],p[0]:p[0]+p[2]],sb[q[1]:q[1]+q[3],q[0]:q[0]+q[2]]; n+=u.size; d+=u.size if u.shape!=v.shape or p[2:]!=q[2:] else int((u!=v).sum())
+    rep(f'its {len(a["frames"])} pictures',d,n); e=img(A,a['shade']['at'])!=img(B,b['shade']['at']); rep('its shadow',int(e.sum()),e.size)
 else:
     for k in sorted(set(a)|set(b)):
         if k not in a or k not in b: print('  only in one:',k);continue
