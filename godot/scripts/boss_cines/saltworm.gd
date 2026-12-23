@@ -38,9 +38,9 @@ const OVER := HUNG + 0.5
 
 const ENTRANCE := {
 	"switch": "SALT_INTRO",
-	"quiet": true,
+	"no_roar": true, "no_line": true,
 	"walk": {"to": "mark", "until": STOP},
-	"look": "look",
+	"looks": "looks",
 	"cam": "cam",
 	"long": OVER,
 	"no_ring": true,
@@ -126,13 +126,13 @@ static func mark(c) -> Vector2:
 	return sc.mark if sc != null else c.hero.world
 
 
-static func look(c) -> Vector2:
+static func looks(c) -> Vector2:
 	var sc = scene_of(c)
 	if sc == null:
-		return Vector2.ZERO
+		return c.hero.world
 	if c.t > BREAK:
-		return Worm.off(Vector2.ZERO, 0.5 * sc.side, -0.9)
-	return Worm.off(Vector2.ZERO, sc.side, 0.28)
+		return Worm.off(c.hero.world, 0.5 * sc.side, -0.9)
+	return Worm.off(c.hero.world, sc.side, 0.28)
 
 
 static func _e(a: float, b: float, t: float) -> float:

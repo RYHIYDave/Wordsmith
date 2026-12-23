@@ -2483,6 +2483,69 @@ const SAY_BESIDE := 44.0
 ## the band of writing at its top (SAY_TOP_BAND), beside his head on the side with room (lower down his side, to his middle, as far as
 ## the screen's top asks), no tail; else under his feet.
 func _say_place() -> Dictionary:
+	var at := _say_near()
+	return _say_inside(at) if _say_clear and not _in_opening() and _in_entrance() else at
+
+
+## (BOSS INTROS, every boss's entrance) HIS LINE NEVER LEAVES THE PICTURE: where the place found for it is off the screen or on a bar (a
+## tablet's screen, close in), it is pushed in, a small margin from the edge; where it would then lie on his face, or over much more of him
+## than it did, it goes to his other side; and with no room there, or none anywhere by him to begin with, to a place of its own under the
+## upper bar, in the middle, and stays there while it is up. A line that is whole on the screen is not touched.
+var _say_moved := {}
+
+
+func _say_inside(at: Dictionary) -> Dictionary:
+	var C = load("res://scripts/boss_cine.gd")._on
+	var bar := 0.0
+	if not C._rects.is_empty() and (C._rects[0] as ColorRect).visible:
+		bar = (C._rects[0] as ColorRect).size.y
+	var w := PF.width(_said) + 10.0
+	var xf := _to_view()
+	var view := _over.get_viewport_rect()
+	var edge := SLIP_EDGE * xf.get_scale().y
+	var room := Rect2(view.position + Vector2(0, bar), view.size - Vector2(0, 2.0 * bar))
+	# (as big as it is drawn: say_big)
+	var big := say_big()
+	var slip := func(x: float, y: float) -> Rect2:
+		return xf * say_grown(Rect2(x - w / 2.0, y - 7.0, w, 21.0), {"x": x, "y": y, "tail": bool(at["tail"]) and x == float(at["x"])}, big)
+	var how: String = str(_say_moved["how"]) if _say_moved.get("frame", -1) == _said_frame else ""
+	if how == "":
+		var r: Rect2 = slip.call(float(at["x"]), float(at["y"]))
+		if room.encloses(r):
+			return at
+		how = "band"
+		if not at.get("last", false):
+			var head := _head() + _lift / 2.0
+			var face_at: Rect2 = xf * Rect2(-14.0, -head - 8.0, 28.0, 34.0)
+			var him: Rect2 = xf * Rect2((C._now_box().position - position) / 2.0, C._now_box().size / 2.0)
+			var clear := func(q: Rect2) -> bool:
+				return room.grow(-edge + 0.5).encloses(q) and not q.intersects(face_at) \
+					and q.intersection(him).get_area() - r.intersection(him).get_area() <= 0.15 * him.get_area()
+			if clear.call(_pushed(r, room.grow(-edge))):
+				how = "pushed"
+			elif clear.call(_pushed(slip.call(-float(at["x"]), float(at["y"])), room.grow(-edge))):
+				how = "other"
+		_say_moved = {"frame": _said_frame, "how": how}
+	var to: Rect2
+	if how == "band":
+		var size: Vector2 = xf.get_scale() * Vector2(w, 21.0) * big
+		to = Rect2(Vector2(view.get_center().x - size.x / 2.0, room.position.y + edge), size)
+	else:
+		to = _pushed(slip.call(float(at["x"]) * (-1.0 if how == "other" else 1.0), float(at["y"])), room.grow(-edge))
+	var p: Vector2 = xf.affine_inverse() * to.position
+	return {"x": p.x + w / 2.0, "y": p.y + 7.0, "tail": false, "put": true}
+
+
+## `r` moved the least it can be to lie inside `room`.
+func _pushed(r: Rect2, room: Rect2) -> Rect2:
+	var p := r.position
+	for ax in 2:
+		p[ax] = maxf(room.position[ax], minf(p[ax], room.end[ax] - r.size[ax]))
+	return Rect2(p, r.size)
+
+
+## (where it stands by him, as far as there is room: `last`, there was none and it lies under his feet)
+func _say_near() -> Dictionary:
 	if not _say_clear or _in_opening():
 		return {"x": say_off.x, "y": say_off.y - _said_lift, "tail": true}
 	var w := PF.width(_said) + 10.0
@@ -2491,6 +2554,7 @@ func _say_place() -> Dictionary:
 	var view := _over.get_viewport_rect()
 	var k := xf.get_scale().y
 	var edge := SLIP_EDGE * k
+	var big := say_big()
 	# (the slip and all it may cover: from 7 px over its letters' top, rising 4, to 14 px under it, its tail's tip 13)
 	# (BOSS INTROS: in a boss's entrance the black bars take the screen's top and foot (boss_cine.gd): his line kept clear of both)
 	var bar := 0.0
@@ -2498,11 +2562,11 @@ func _say_place() -> Dictionary:
 		var C = load("res://scripts/boss_cine.gd")._on
 		if not C._rects.is_empty() and (C._rects[0] as ColorRect).visible:
 			bar = (C._rects[0] as ColorRect).size.y
+	var over := -(head + 4.0 + 13.0)
 	var fits := func(x: float, y: float) -> bool:
-		var r: Rect2 = xf * Rect2(x - w / 2.0, y - 7.0, w, 21.0)
+		var r: Rect2 = xf * say_grown(Rect2(x - w / 2.0, y - 7.0, w, 21.0), {"x": x, "y": y, "tail": y == over and x == 0.0}, big)
 		return r.position.y >= view.position.y + (bar + edge if bar > 0.0 else maxf(edge, SAY_TOP_BAND)) and r.end.y <= view.end.y - edge - bar \
 			and r.position.x >= view.position.x + edge and r.end.x <= view.end.x - edge
-	var over := -(head + 4.0 + 13.0)
 	# (BOSS INTROS: a line said in his entrance stands where it began for as long as it is up; beside his head on the side he faces
 	# first, between him and the hero, then over it)
 	var cine := _in_entrance()
@@ -2529,7 +2593,8 @@ func _say_place() -> Dictionary:
 		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": over, "tail": true}}
 		return _say_kept["at"]
 	if cine:
-		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false}}
+		_say_kept = {"frame": _said_frame, "at": {"x": 0.0, "y": 6.0, "tail": false, "last": true}}
+		return _say_kept["at"]
 	return {"x": 0.0, "y": 6.0, "tail": false}
 
 
@@ -2546,6 +2611,38 @@ func _in_opening() -> bool:
 	return c != null and is_instance_valid(c) and not c._out
 
 
+## (BOSS INTROS: ONE SIZE FOR EVERY LINE SAID IN AN ENTRANCE, boss_cine.gd LINE_BIG, whatever its camera does) How much bigger than the
+## place round it his line is drawn now: 1 out of an entrance; as the framing goes out it goes back with it to the fight's own size.
+func say_big() -> float:
+	if not _in_entrance() or not is_inside_tree():
+		return 1.0
+	var C = load("res://scripts/boss_cine.gd")
+	if not C.LINE_ONE_SIZE:
+		return 1.0
+	var z: float = get_viewport().get_canvas_transform().get_scale().x
+	return lerpf(1.0, float(C.LINE_BIG), float(C._on._k) if C._on._out else 1.0) / maxf(0.1, z)
+
+
+## A box of a line (`at`: its middle `x`, its letters' top `y`, game pixels, `tail`) as it is when the line is drawn `big` times: grown from the end
+## that is nearest him, so that it stays as far from him as it was put: beside him its near edge, over him its tail, under him its top (`put`:
+## its box's own corner is its place: _say_inside).
+func say_grown(r: Rect2, at: Dictionary, big: float) -> Rect2:
+	var from := _say_from(at)
+	return Rect2(from + (r.position - from) * big, r.size * big)
+
+
+func _say_from(at: Dictionary) -> Vector2:
+	var x := float(at["x"])
+	var y := float(at["y"])
+	if at.get("put", false):
+		return Vector2(x - (PF.width(_said) + 10.0) / 2.0, y - 7.0)
+	if at["tail"]:
+		return Vector2(x, y + 14.0)
+	if absf(x) < 1.0:
+		return Vector2(x, y - 3.0)
+	return Vector2(x - signf(x) * (PF.width(_said) + 10.0) / 2.0, y + 4.0)
+
+
 ## (say_over) His line drawn by a node of its own, made once, after his picture and so over it.
 func _say_over_node() -> void:
 	if _say_node == null:
@@ -2556,9 +2653,11 @@ func _say_over_node() -> void:
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
 				return
-			_say_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 			var t := _said_secs - _said_t
 			var at := _say_place()
+			var big := say_big()
+			var from := _say_from(at)
+			_say_node.draw_set_transform(from * 2.0 * (1.0 - big), 0.0, Vector2(2, 2) * big)
 			_say_slip_at(_say_node, float(at["x"]), float(at["y"]) - roundf(minf(1.0, t / 0.12) * 4.0), bool(at["tail"])))
 		add_child(_say_node)
 	_say_node.queue_redraw()

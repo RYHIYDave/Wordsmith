@@ -1,5 +1,5 @@
 ## THE CARRION QUEEN'S ENTRANCE (floor 7), for boss_cine.gd: HER SHADOW FIRST (its art: src/art/queen_scene.ts, carrion_queen2_entrance.ts
-## and queen_perch.ts, baked by tools/bake_queen_entrance.ts). Behind QUEEN_INTRO, off: `--queenintro=1`.
+## and queen_perch.ts, baked by tools/bake_queen_entrance.ts). Her switch QUEEN_INTRO: off (`--queenintro=1` for a run).
 ## HER PERCH IS EMPTY as you come (`wait`): from the moment the floor is laid she is not there to be seen, the place's nest and bones alone.
 ## No gate: it begins as the hero comes within `meet` tiles of her perch (doors.gd), and he walks the few steps to before it (`walk`).
 ##   HER SHADOW comes up from behind him, over him and all that stands, up the mountain's shelf and down its face, and off over the drop, one
@@ -38,6 +38,8 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.4,
 	"no_ring": true,
+	"alone": true,
+	"hero_seen": "hero_seen",
 	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
 	## (coming down out of the top of the picture she is outside it by design; the hero in the picture, out of it for her landing, in again)
 	"open": [[DROP - 0.1, DROP + T.SPREAD_AT + 0.05]],
@@ -48,16 +50,16 @@ const ENTRANCE := {
 		{"t": DROP, "do": "sound", "name": "gust", "db": -4.0},
 		{"t": HIT + 0.02, "do": "sound", "name": "slam", "db": 2.0},
 		{"t": HIT, "do": "sound", "name": "explode", "db": -3.0},
-		{"t": HIT + 0.02, "do": "kick", "n": 9.0},
+		{"t": HIT + 0.02, "do": "kick", "n": 9.0, "down": true},
 		{"t": DROP + T.SPREAD_AT + 0.04, "do": "hold", "secs": 0.08},
 		{"t": HIT + 0.05, "do": "sound", "name": "ledge_crumble", "db": 1.0},
 		{"t": DROP + T.SPREAD_AT, "do": "clip", "clip": "hold", "from": 0.004},
 		{"t": DROP + T.SPREAD_AT + 0.5, "do": "sound", "name": "ledge_crumble", "db": -9.0},
 		{"t": DROP + T.BEATS, "do": "clip", "clip": "beats", "from": 0.004},
 		{"t": DROP + T.BEATS + T.BEAT * 0.45, "do": "sound", "name": "gust", "db": 0.0},
-		{"t": DROP + T.BEATS + T.BEAT * 0.55, "do": "kick", "n": 2.4},
+		{"t": DROP + T.BEATS + T.BEAT * 0.55, "do": "kick", "n": 2.4, "down": true},
 		{"t": DROP + T.BEATS + T.BEAT * 1.45, "do": "sound", "name": "gust", "db": -2.0},
-		{"t": DROP + T.BEATS + T.BEAT * 1.55, "do": "kick", "n": 1.8},
+		{"t": DROP + T.BEATS + T.BEAT * 1.55, "do": "kick", "n": 1.8, "down": true},
 		## (the stone, far down, a good while after)
 		{"t": HIT + 1.75, "do": "own", "fn": "far_stone"},
 		{"t": DROP + T.FOLD, "do": "clip", "clip": "fold", "from": 0.004},
@@ -181,6 +183,26 @@ static func cam(c, V: Vector2) -> Dictionary:
 		at = at.lerp(box.get_center(), b)
 		z = lerpf(z, zc, b)
 	return {"at": at, "zoom": z * k}
+
+
+## THE HERO IN HER GREAT MOMENT: under the picture, out of it. Where he stands on its lower edge (a nearer spot, a squarer screen), more of him
+## out than in, he is not drawn from the moment before she is there till the camera takes him in again; and the Warlock as the demon, as big as
+## she is, not till she is drawn up: his back lay over her beak in the scream.
+static func hero_seen(c) -> float:
+	var sc = scene_of(c.m)
+	var t: float = c.t
+	if sc == null or t < DROP - 0.1:
+		return 1.0
+	var gone: float = _e(DROP - 0.1, DROP - 0.02, t)
+	if c.hero.kit != null and str(c.hero.kit.get("form")) == "demon":
+		return maxf(1.0 - gone, _e(DROP + T.SETTLE + 0.1, DROP + T.SETTLE + 0.4, t))
+	if not sc.has_meta("under"):
+		var V: Vector2 = c.get_viewport().get_visible_rect().size
+		var edge: float = sc.at.y - 105.0 + V.y * (0.5 - c.BARS) / (1.78 * minf(V.x / 1266.0, V.y / 585.0))
+		sc.set_meta("under", c._hero_box().get_center().y > edge)
+	if not sc.get_meta("under"):
+		return 1.0
+	return maxf(1.0 - gone, _e(DROP + T.FOLD + 0.1, DROP + T.FOLD + 0.2, t))
 
 
 ## THE SCENE'S OWN THINGS, by its clock: that she is not there, her shadow, the feather, what she breaks, the dust, the rings of her scream;

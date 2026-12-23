@@ -42,6 +42,7 @@ const HANGS := {
 	"saltflat": ["salt.gd", "DESERT"], "saltfight": ["salt.gd", "FIGHT"],
 	"flood": ["flood_spirit.gd", "FLOOD"],
 	# (the bosses' entrances, boss_cines/)
+	"floodintro": ["boss_cines/flood.gd", "FLOOD_INTRO"],
 	"saltintro": ["boss_cines/saltworm.gd", "SALT_INTRO"],
 	# (THE DJINN, THE PHARAOH: a line each here, and their places' `boss` above; laid in `begun`)
 }

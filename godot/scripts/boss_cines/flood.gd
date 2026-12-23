@@ -13,8 +13,11 @@ const BOLT := 6.5
 const RISES := 6.62
 const LONG := 8.8
 
+## THE SWITCH, off (`--floodintro=1`; on with the whole desert: desert.gd HANGS): off, it has its own short opening (flood_fight.gd).
+static var FLOOD_INTRO := false
+
 const ENTRANCE := {
-	"long": LONG, "breath": 1.2, "zoom": 1.25, "toward": 0.8, "up": 30.0, "ease": 4.0, "no_ring": true,
+	"switch": "FLOOD_INTRO", "no_line": true, "long": LONG, "breath": 1.2, "zoom": 1.25, "toward": 0.8, "up": 30.0, "ease": 4.0, "no_ring": true,
 	"beats": [
 		{"t": 0.0, "do": "own", "fn": "begin"},
 		{"t": 0.55, "do": "sound", "name": "gate_fire_out", "db": -10.0},

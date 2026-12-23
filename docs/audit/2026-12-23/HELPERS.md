@@ -94,4 +94,26 @@ differ, the brief wins.
   the fight begins. More than that needs a reason in the report.
 - No two scenes share an idea, and most of them do not strike the hero. Taken: the axe honed and held to the light; pillars pulled down;
   the shadow and the landing; bones that pour together; the thread and the man who sits up; a choir of echoes round a bowl; the wood that
-  walks; the water that looks for you; the shout nobody hears; the knot of tails through a grate.
+  walks; the water that looks for you; the shout nobody hears; the herald yanked back by his tail and the
+  rat made of rats; the eye in the lens and the theatre that claps; the name struck out; out through the mask's eyes; she who is behind
+  you only in the glass; the grey that is wings; the thing on the King's chest; the shirt that fits; the hero drawn in ink and scratched
+  out; your word bent on the saddle; the old battlefield that walks.
+- The great moment needs something that tells his SIZE: the hero small in the same picture. A light inside a body must light something
+  outside it. Nothing (slabs, dust, a line of text, a name) stands before a face. A giant is never cut off by the picture's edge.
+- The hero's life bar and the thumb's ring during scenes, his safety, and one size for the spoken line on the glass are being made once for
+  all scenes on the branch fix/scene-safe: leave them alone.
+
+## 8. What was sent back lately, so that it is not made again
+
+- Water as arches or blocks with white caps: water is one long front, low and fast, with the sky or the rock lying in it. Foam is broken
+  dots, never a white outline.
+- Wind, light and speed as hard white lines or clean white circles: use dust in the ground's colours, torn edges, things that really fly.
+- Fire or smoke as round beads on a string: torn tongues, different sizes, each with its own way.
+- Eyes with whites and clean rings laid on a wing or a wall like stickers: a pattern is made of what it lies on (scales, feathers, stone).
+- Many small figures of one tone that run together into a heap: near ones large, far ones small, gaps between, one or two clear against
+  the ground.
+- A face that could be taken for a mockery of any people (dark face, white-rimmed mouth, big teeth, turban; hooked nose; and so on):
+  never, in any creature. Whoever is human has his face wrapped or shown with respect; a spirit's face is made of what it is made of.
+- A spoken line too small to read, because the camera stood far off.
+- A brown or grey shadow for something that is wet, hot or alive: it takes its colour from its light.
+- A mend that makes a move smaller.

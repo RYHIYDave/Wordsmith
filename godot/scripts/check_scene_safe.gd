@@ -87,7 +87,9 @@ func _five(at: Vector2, ahead: Vector2) -> Array:
 				break
 		# (a kind this laying cannot call up: a skeleton in its place)
 		var m = null
-		for kd in [KINDS[i], "skeleton", "archer"] + M._monsters._any.keys().filter(func(q): return not Door.entry(str(q)).size() > 0):
+		# (WS_SCENESAFE_KIND=vulture: that kind for all five but the archer, where the floor has it)
+		var asked: String = OS.get_environment("WS_SCENESAFE_KIND")
+		for kd in ([asked] if asked != "" and KINDS[i] != "archer" else []) + [KINDS[i], "skeleton", "archer"] + M._monsters._any.keys().filter(func(q): return not Door.entry(str(q)).size() > 0):
 			if m == null:
 				m = M._monsters.call_up(kd, p, 900, -ahead)
 		if m != null:
@@ -216,6 +218,15 @@ func _safe_pass(kind: String, tag: String) -> void:
 					S["dead%d" % i] = true
 					print("SCENESAFE %s a %s dead at %.2f s: burn %s hell %s poison %s curse %s" % ([tag, KINDS[i], t] + ([m.burn_dps, m.hell_dps, m.poison_dps, m.curse_dps] if is_instance_valid(m) else [0, 0, 0, 0])))
 				continue
+			# (one caught in the air in the middle of its dive comes down first and harms nobody, scene_safe.gd stand_by: counted apart)
+			# (and the one frame it lands in)
+			var diving: bool = m.Act1.away(m) and m.h2 != null and m.h2.get("act") != null
+			var landing: bool = not diving and bool(S.get("diving%d" % i, false))
+			S["diving%d" % i] = diving
+			if diving or landing:
+				S["down"] = int(S.get("down", 0)) + 1
+				at[i] = m.world
+				continue
 			if t > 0.1:
 				S["strikes"] = int(S["strikes"]) + (1 if m.state in ["windup", "charge", "act", "recover"] else 0)
 				S["said"] = int(S["said"]) + (1 if m._said_t > 0.0 else 0)
@@ -265,6 +276,8 @@ func _safe_pass(kind: String, tag: String) -> void:
 	var fmt := func(a: Array) -> String: return ", ".join(a.map(func(v): return "%.1f" % v))
 	_line(is_equal_approx(h.life, life) and is_equal_approx(float(S["low"]), life) and is_equal_approx(float(S["bar"]), barrier), "%s: held %.2f s: his life %.1f as it began, %.1f at its lowest, %.1f at the end; barrier %.1f, %.1f" % [tag, t, life, S["low"], h.life, barrier, S["bar"]])
 	_line(is_equal_approx(h.burn_t, t0[0]) and is_equal_approx(h.poison_t, t0[1]), "%s: what is on him stood still: burning %.2f s left then, %.2f now; poison %.2f, %.2f" % [tag, t0[0], h.burn_t, t0[1], h.poison_t])
+	if int(S.get("down", 0)) > 0:
+		print("SCENESAFE %s: %d frames of one caught in its dive coming down first" % [tag, int(S["down"])])
 	_line(int(S["strikes"]) == 0 and int(S["said"]) == 0 and int(S["arrows"]) == 0, "%s: frames in which one of them struck %d, spoke %d; the most shots in the air %d" % [tag, S["strikes"], S["said"], S["arrows"]])
 	_line(float(S["jump"]) < 0.25 and int(S["asleep"]) == 0, "%s: the furthest one was moved in a frame %.3f tiles; frames asleep %d" % [tag, S["jump"], S["asleep"]])
 	for m in Safe_was:
