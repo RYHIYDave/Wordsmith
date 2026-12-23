@@ -22,17 +22,17 @@ import type { Bones, V3 } from './skeleton';
 type P = Partial<Bones>;
 const R = QUEEN_REST;
 export const GQ_CANVAS = { w: 340, h: 300, ax: 170, ay: 236 } as const;
-/** His reflection's shoulder from where she stands behind him (her own lengths): what her hand lies on. */
-export const SHOULDER_AT: V3 = [15, -1, 47];
+/** His reflection's near shoulder from where she stands behind him (her own lengths): what her right hand lies on. */
+export const SHOULDER_AT: V3 = [18, -13, 49];
 
 /** Both hands at points on the floor's axes (forward, to her left, up). */
 const at = (l: V3, r: V3, le: number, re: number): P => ({ lhIn: 2, lhx: l[0], lhy: l[1], lhz: l[2], le, rhIn: 2, rhx: r[0], rhy: r[1], rhz: r[2], re });
 
 /** AT HIS SHOULDER: over him, bowed a little to him from behind; her face turned from him, out at us. */
-export const SHOULDER: P = { ...R, pz: 5, yaw: -8, twist: -10, pitch: 5, bend: 5, faceTurn: -42, faceUp: -4, faceTilt: 9, ...at(SHOULDER_AT, [3, -11, 40], 16, 8) };
+export const SHOULDER: P = { ...R, pz: 5, yaw: -14, twist: 6, pitch: 5, bend: 5, faceTurn: -44, faceUp: -3, faceTilt: 8, ...at([7, 5, 44], SHOULDER_AT, -8, 34) };
 /** THROUGH THE GLASS: her face first, both hands round the frame, pulling herself out of it. */
 export const THROUGH_AT = 2;
-export const THROUGH: P = { ...R, px: -1, pz: 3, yaw: -4, twist: 0, pitch: 20, bend: 20, faceTurn: -30, faceUp: 6, faceTilt: 4, ...at([2, 32.5, 82], [2, -32.5, 72], 60, 60), lfx: -9, rfx: -11 };
+export const THROUGH: P = { ...R, px: 0, pz: 25, yaw: -10, twist: 0, pitch: 15, bend: 15, faceTurn: -34, faceUp: 0, faceTilt: 5, ...at([2, 32.5, 104], [2, -32.5, 90], 50, 60), lfx: -9, rfx: -11 };
 /** HER FULL HEIGHT: turned square to us, her arms thrown out and down, her mantle spread from them. */
 export const FULL_YAW = -45;
 export const FULL: P = { ...R, pz: 13, yaw: FULL_YAW, pitch: -5, bend: -7, faceTurn: FULL_YAW + 14, faceUp: -9, faceTilt: -4 };
@@ -163,8 +163,8 @@ const COLD = '#e6e2ff';
 
 /** In the glass, her hand on his shoulder: she, and (over him) that hand and its forearm. */
 export function shoulderPainted(): Painted {
-  const hand = (_p: V3, part: string): boolean => part === 'handL';
-  return { px: paintOne('shoulder', null, RIM), over: paintOne('shoulder', hand, null) };
+  const hand = (_p: V3, part: string): boolean => part === 'handR' || part === 'foreR';
+  return { px: paintOne('shoulder', null, RIM), over: paintOne('shoulder', hand, RIM) };
 }
 /** Half through: what is out of the glass; what is in it yet; where on the glass (across, up) she comes through it. */
 export function throughPainted(): { out: Px; into: Px; line: [number, number][] } {

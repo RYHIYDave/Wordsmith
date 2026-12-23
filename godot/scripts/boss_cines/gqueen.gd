@@ -16,7 +16,7 @@ static var GQUEEN_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
 const QN := preload("res://scripts/act3/gqueen.gd")
-const BakedHero := preload("res://scripts/baked_hero.gd")
+const Glow := preload("res://scripts/figure_glow.gd")
 const ALONE := 1.6
 const SHOULDER := 2.6
 const THROUGH := 3.6
@@ -47,7 +47,7 @@ static func scene_of(m):
 
 ## Where he stands: out from the glass, and a little further along it.
 const OUT := 1.05
-const ALONG := 1.29
+const ALONG := 1.27
 static func mark(c) -> Vector2:
 	var sc = scene_of(c.m)
 	return sc.glass + sc.into * OUT - sc.along * ALONG if sc != null else c.hero.world
@@ -79,18 +79,22 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var t: float = c.t
 	var at: Vector2 = sc.foot + Vector2(34, -72)
 	var z := 2.4
+	# (the hall as he first sees it: the game's own view of him, coming in)
+	if t < ALONE - 0.5:
+		at = c.hero.position + Vector2(0, -24)
+		z = 1.0
 	if t >= SHOULDER:
-		at = sc.foot + Vector2(26, -74)
-		z = 3.0
+		at = sc.foot + Vector2(30, -80)
+		z = 3.1
 	if t >= THROUGH:
 		at = sc.foot + Vector2(24, -74)
 		z = 2.8
 	if t >= FULL:
 		at = sc.foot + Vector2(56, -58)
-		z = 2.3
+		z = 2.45
 	if t >= CRACK:
-		at = Iso.to_screen(sc.F["x"], sc.F["y"]) + Vector2(-60, -30)
-		z = 1.0
+		at = sc.foot + Vector2(372, 8)
+		z = 1.16
 	return {"at": at, "zoom": z * k}
 
 
@@ -108,6 +112,7 @@ class Scene extends Node:
 	var along := Vector2(0, 1)
 	var _tex := {}
 	var _made := {}
+	var _barred := false
 
 	func _ready() -> void:
 		# (after the hero and her hall's glasses have set their own pictures for the frame)
@@ -150,6 +155,10 @@ class Scene extends Node:
 			_clear()
 			return
 		m._sprite.visible = false
+		# (the bar of his life over him, which he draws himself, put away while the scene has the screen: his pictures are his children's)
+		if not c.waiting and not _barred:
+			_barred = true
+			m.mgr.hero.self_modulate.a = 0.0
 		var t: float = c.t if not c.waiting else 0.0
 		for k in _made:
 			if k != "mask":
@@ -158,15 +167,32 @@ class Scene extends Node:
 		if P.is_empty() or m.mgr.perils.stands == null:
 			return
 		var h = m.mgr.hero
+		# (she is not in the hall: where the stage has her is only where he looks, square into the glass)
+		if t >= ALONE and t < FULL:
+			h.world = glass + into * OUT - along * ALONG
+		m.world = glass + into * 1.0 if t >= FULL else glass - into * 0.5 - along * ALONG
 		if t >= FULL:
 			h.world = glass + into * 2.7 - along * 1.9
 		var d := glass.x + glass.y
+		if t >= CRACK:
+			light(foot + Vector2(30, -40), 190, 0.95)
+			for i in [0, 2, 4, 6, 8, 10]:
+				var w: Vector2 = QN.pier_glass(F, i)[0]
+				light(Iso.to_screen(w.x, w.y) + Vector2(0, -40), 120, 0.95)
+		elif t >= THROUGH:
+			light(foot + Vector2(30, -50), 230, 0.95)
+		elif t > 0.0:
+			light(foot + Vector2(20, -50), 130, 0.6)
 		# HER GREAT GLASS: what is in it (cut to its glass), then its frame over that
 		if P.get("fx_talk") != null and is_instance_valid(P["fx_talk"]):
 			P["fx_talk"].visible = false
 		var mask := stand("mask", "great_mask", glass, GREAT, d)
 		mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 		var o := mask.offset + GREAT
+		# (made in the order they lie in: the glass, she behind him, he, her hand over him)
+		if not _made.has("back"):
+			for k in ["back", "rings", "into", "her", "his_light", "him", "hand"]:
+				inside(k).visible = false
 		var back := inside("back")
 		back.texture = tex("great_cracked" if t >= CRACK else ("great_lit" if t >= THROUGH else "great_clear"))
 		back.offset = mask.offset
@@ -202,11 +228,14 @@ class Scene extends Node:
 	## picture turned over left for right shows one who faces (x, y) as facing (y, x), his hands changed over: so the one that a mirror facing
 	## +x shows of him is his picture facing (y, -x), turned over.
 	func _himself(o: Vector2, h) -> void:
-		var side: int = h._side
+		# (his own cyan light, on the floor of the glass as it is on the hall's)
+		var g := inside("his_light", Color(0.35, 0.9, 1.0, 0.5))
+		g.texture = Glow.tex()
+		g.material = Glow.added()
+		g.scale = Vector2(120, 62) / g.texture.get_size()
+		g.position = o + _image(h) - Vector2(60, 31)
 		var face: Vector2 = h.face
 		h.face = Vector2(face.y, -face.x)
-		var v: Vector2 = Iso.to_screen(h.face.x, h.face.y)
-		h._side = BakedHero.SIDES.find(h.FACING[posmod(roundi(rad_to_deg(atan2(v.y, v.x)) / 45.0), 8)])
 		h._show()
 		var s := inside("him", Color(0.86, 0.9, 1.08))
 		var from: Sprite2D = h._sprite
@@ -215,8 +244,11 @@ class Scene extends Node:
 		s.scale = from.scale * Vector2(-1, 1)
 		s.position = o + _image(h)
 		h.face = face
-		h._side = side
 		h._show()
+
+	## A hole in the hall's dark for the frame (look.gd spot: game pixels).
+	func light(at: Vector2, r: float, a: float) -> void:
+		m.mgr.main.look.spot(at / 2.0, r / 2.0, a)
 
 	func _image(h) -> Vector2:
 		var q: Vector2 = h.world - glass
@@ -224,10 +256,10 @@ class Scene extends Node:
 
 	## She in it, behind his image (src/art/glass_queen_entrance.ts SHOULDER_AT: her hand on its near shoulder).
 	func _in_glass(key: String, name: String, o: Vector2, h) -> void:
-		var s := inside(key, Color(0.9, 0.9, 1.06))
+		var s := inside(key, Color(1.36, 1.34, 1.4))
 		s.texture = tex(name)
 		s.offset = -HER
-		s.position = o + _image(h) + Vector2(-15, -8)
+		s.position = o + _image(h) + Vector2(-7, -8)
 
 	func _clear() -> void:
 		for k in ["frame", "out", "full", "mask"] + range(12).map(func(i): return "hall%d" % i):
@@ -235,6 +267,8 @@ class Scene extends Node:
 				_made[k].queue_free()
 		_made.clear()
 		if is_instance_valid(m):
+			if _barred and m.mgr != null and is_instance_valid(m.mgr.hero):
+				m.mgr.hero.self_modulate.a = 1.0
 			m._sprite.visible = true
 			m.remove_meta("gqueen_scene")
 		queue_free()
