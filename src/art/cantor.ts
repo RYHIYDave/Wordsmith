@@ -83,9 +83,9 @@ const SOUND = [FLAME[1], SOCKET, PINK[3]] as const;
 /** The light his pipes draw in and blast out: the cult's fire, pink burning to gold. */
 const FIRE = [SOCKET, FLAME[3], FLAME[4]] as const;
 /** The canyon's own sand and rock (floor 8's, src/art/canyon.ts), for what his blows kick off it. */
-const SAND = ['#9c6c52', '#b88462', '#cc9a74', '#dcb08a'] as const;
-const ROCK: Ramp = ['#4c3832', '#4c3832', '#8a5c48', '#b67c5e', '#b67c5e'];
-const CHIPS = ['#82504a', '#a46c54', '#b67c5e', '#d49c78'] as const;
+export const SAND = ['#9c6c52', '#b88462', '#cc9a74', '#dcb08a'] as const;
+export const ROCK: Ramp = ['#4c3832', '#4c3832', '#8a5c48', '#b67c5e', '#b67c5e'];
+export const CHIPS = ['#82504a', '#a46c54', '#b67c5e', '#d49c78'] as const;
 const CRACK = ['#2a2026', '#5c3e36'] as const;
 
 // =============================================================================================
@@ -119,7 +119,7 @@ type Track = ReadonlyArray<readonly [number, number]>;
  * A SMOOTH WAY THROUGH THESE (time, value) POINTS, easing to a stop at each turn and at its ends, never
  * overshooting (a monotone cubic); `period`, if given, the time it comes round in.
  */
-function curve(pts: Track, period = 0): (t: number) => number {
+export function curve(pts: Track, period = 0): (t: number) => number {
   const n = pts.length;
   const P = (i: number): readonly [number, number] => {
     if (!period) return pts[Math.max(0, Math.min(n - 1, i))];
@@ -154,14 +154,14 @@ function curve(pts: Track, period = 0): (t: number) => number {
   };
 }
 /** A move from smooth curves: a key at every frame (`fps`) for `long` seconds. */
-function byCurves(long: number, fps: number, at: (t: number) => Partial<Bones>): Key3[] {
+export function byCurves(long: number, fps: number, at: (t: number) => Partial<Bones>): Key3[] {
   const keys: Key3[] = [];
   const n = Math.round(long * fps);
   for (let i = 0; i <= n; i++) keys.push({ at: i / fps, ease: 'lin', pose: at(i / fps) });
   return keys;
 }
 /** Three curves at once, for a point. */
-function curve3(pts: ReadonlyArray<readonly [number, V3]>): (t: number) => V3 {
+export function curve3(pts: ReadonlyArray<readonly [number, V3]>): (t: number) => V3 {
   const c = [0, 1, 2].map((k) => curve(pts.map(([t, v]) => [t, v[k]] as const)));
   return (t) => [c[0](t), c[1](t), c[2](t)];
 }
@@ -209,10 +209,10 @@ const whole = (p: Partial<Bones>): Posed => ({ ...R, ...p }) as Posed;
 const P0 = standAt(0);
 const S0 = solve(B, whole(P0));
 /** HIS STAFF: how high he holds it standing (its foot on the floor, upright), and how long it is (to where its crook begins). */
-const G0 = S0.handR[2];
+export const G0 = S0.handR[2];
 export const STAFF_LONG = G0 + 30;
 /** Where its foot stands as he stands. */
-const FOOT0: V3 = [S0.handR[0], S0.handR[1], 0];
+export const FOOT0: V3 = [S0.handR[0], S0.handR[1], 0];
 /** The values his stand begins with, as every move's curves begin and end with them. */
 const at0 = (k: keyof Bones): number => (P0[k] as number | undefined) ?? (R[k] as number);
 
@@ -233,7 +233,7 @@ export function staffOf(s: Skeleton, q?: Pick<Bones, 'pt'>): { foot: V3; head: V
 }
 
 /** A point off one of his shoulders, along his chest's own forward, left and up (as a hand measured from it is). */
-function offShoulder(s: Skeleton, left: boolean, v: V3): V3 {
+export function offShoulder(s: Skeleton, left: boolean, v: V3): V3 {
   const [cf, cl, cu] = s.chest;
   return add(left ? s.shoulderL : s.shoulderR, add(mul(cf, v[0]), add(mul(cl, v[1]), mul(cu, v[2]))));
 }
@@ -244,7 +244,7 @@ function offShoulder(s: Skeleton, left: boolean, v: V3): V3 {
  * up it from its foot (below his right, if not said). Both hands are then said where they are on the floor's own
  * grid (`HandIn` 2), so that the staff is where it is said to be, whatever his body does.
  */
-function holding(P: Partial<Bones>, H: V3, U0: V3, G: number, left = 0, leftAt?: number): Partial<Bones> {
+export function holding(P: Partial<Bones>, H: V3, U0: V3, G: number, left = 0, leftAt?: number): Partial<Bones> {
   const U = norm(U0, Z);
   const pose: Partial<Bones> = { ...P, rhIn: 2, rhx: H[0], rhy: H[1], rhz: H[2], wAz: Math.atan2(U[1], U[0]) / D, wEl: Math.asin(Math.max(-1, Math.min(1, U[2]))) / D, pt: G };
   const s = solve(B, whole(pose));
@@ -254,20 +254,20 @@ function holding(P: Partial<Bones>, H: V3, U0: V3, G: number, left = 0, leftAt?:
   return { ...pose, lhIn: 2, lhx: L[0], lhy: L[1], lhz: L[2] };
 }
 /** His staff planted, its foot at `F`, his right hand on it where his arm (along his chest) puts it. */
-function planted(P: Partial<Bones>, hand: V3, F: V3 = FOOT0, left = 0, leftAt?: number): Partial<Bones> {
+export function planted(P: Partial<Bones>, hand: V3, F: V3 = FOOT0, left = 0, leftAt?: number): Partial<Bones> {
   const s = solve(B, whole(P));
   const H = offShoulder(s, false, hand);
   return holding(P, H, sub(H, F), len(sub(H, F)), left, leftAt);
 }
 /** His right hand where his arm puts it, the staff along `U`, held where he holds it standing (`G0`, or as said). */
-function carried(P: Partial<Bones>, hand: V3, U: V3, G = G0, left = 0, leftAt?: number): Partial<Bones> {
+export function carried(P: Partial<Bones>, hand: V3, U: V3, G = G0, left = 0, leftAt?: number): Partial<Bones> {
   const s = solve(B, whole(P));
   return holding(P, offShoulder(s, false, hand), U, G, left, leftAt);
 }
 /** The hand's place off his right shoulder as his rest has it. */
-const HAND0: V3 = [R.rhx, R.rhy, R.rhz];
+export const HAND0: V3 = [R.rhx, R.rhy, R.rhz];
 /** His left hand's, as his stand begins. */
-const LHAND0: V3 = [at0('lhx'), at0('lhy'), at0('lhz')];
+export const LHAND0: V3 = [at0('lhx'), at0('lhy'), at0('lhz')];
 
 // =============================================================================================
 // HIS WALK: A PROCESSION
@@ -669,7 +669,13 @@ const since = (t: number, t0: number, period: number): number => ((((t - t0) % p
 const ringOut = (tau: number, k: number): number => (tau < 0 ? 0 : k * Math.exp(-tau * 4.5) * Math.sin(tau * 26));
 
 /** THE BELL IN ITS CROOK: how far it swings (out from the staff, as a fraction of a right angle), and how far it is flung out along the staff (0 hanging, 1 flung right out). */
-function bellOf(move: string | undefined, t: number, ph: number): { swing: number; fling: number } {
+/** (his entrance's own moves, src/art/cantor_scene.ts: how the bell swings in each, by its name; empty for all the game's own) */
+export const MORE_BELLS: Record<string, (t: number) => { swing: number; fling: number; big?: number }> = {};
+/** (and in them, how far his crown of pipes nods to his left and back, behind his body's own moves) */
+export const MORE_NODS: Record<string, (t: number) => readonly [number, number]> = {};
+function bellOf(move: string | undefined, t: number, ph: number): { swing: number; fling: number; big?: number } {
+  const more = move === undefined ? undefined : MORE_BELLS[move];
+  if (more) return more(t);
   const idle = Math.sin(ph * 2) * 0.12;
   if (move === NAME_WALK) return { swing: 0.18 * Math.sin(ph * Math.PI * 4) + ringOut(since(t, CANTOR_WALK.plant, WALK_T), 0.55), fling: 0 };
   if (move === NAME_STRIKE) {
@@ -714,7 +720,7 @@ function pipeRoot(s: Skeleton): { at: V3; back: V3; up: V3; left: V3 } {
 }
 
 /** HIS PIPES: nine of bone side by side behind his head, the middle tallest; `clatter` (0 to 1) shakes them about in their roots, at the moment `t`. Their feet and tops. */
-export function pipesOf(s: Skeleton, clatter = 0, t = 0): { foot: V3; top: V3; r: number }[] {
+export function pipesOf(s: Skeleton, clatter = 0, t = 0, nod: readonly [number, number] = [0, 0]): { foot: V3; top: V3; r: number }[] {
   const { at, back, up, left } = pipeRoot(s);
   const out: { foot: V3; top: V3; r: number }[] = [];
   for (let i = -4; i <= 4; i++) {
@@ -722,7 +728,7 @@ export function pipesOf(s: Skeleton, clatter = 0, t = 0): { foot: V3; top: V3; r
     const foot = add(add(at, mul(left, i * 3.4)), mul(back, 0.9 + k * 0.2));
     const jl = clatter * 0.22 * Math.sin(t * 61 + i * 2.3);
     const jb = clatter * 0.16 * Math.cos(t * 47 + i * 1.7);
-    const dir = norm(add(add(mul(up, 1), mul(left, i * 0.05 + jl)), mul(back, 0.14 + jb)));
+    const dir = norm(add(add(mul(up, 1), mul(left, i * 0.05 + jl + nod[0])), mul(back, 0.14 + jb + nod[1])));
     const long = 50 - k * 5.5;
     out.push({ foot, top: add(foot, mul(dir, long)), r: 1.45 });
   }
@@ -781,7 +787,7 @@ function slumped(rings: Ring[], hemC: V3, k: number, top: number, spread: number
 }
 
 /** THE STAFF, ITS CROOK AND ITS BELL, from its foot along `up` (its crook hooked over to the side away from `cl`); the bell swinging `swing`, flung out along it `fling`. Painted as `part`, a solid of the figure (or of a copy). */
-function staffBits(put: Put, foot: V3, up: V3, cl: V3, swing: number, fling: number, part = 'staff'): void {
+export function staffBits(put: Put, foot: V3, up: V3, cl: V3, swing: number, fling: number, part = 'staff', big = 1): void {
   const head = add(foot, mul(up, STAFF_LONG));
   put(part, 'staff', { k: 'rod', a: foot, b: head, ra: 0.95, rb: 0.8, ramp: STAFF, far: true });
   const side = norm(sub(cl, mul(up, dot(cl, up))), [0, 1, 0]);
@@ -792,7 +798,7 @@ function staffBits(put: Put, foot: V3, up: V3, cl: V3, swing: number, fling: num
   const hang = add(hook[hook.length - 1], [0, 0, -1.2]);
   const hangDown = norm(add(mul(Z, -1), mul(out, swing)), [0, 0, -1]);
   const down = norm(lerp3(hangDown, up, fling), [0, 0, -1]);
-  const bellH = 6.4;
+  const bellH = 6.4 * big;
   // (never into the rock: lifted clear of it)
   let lowest = Infinity;
   for (let k = 0; k <= 8; k++) lowest = Math.min(lowest, hang[2] + down[2] * (k / 8) * bellH - bellH * 0.6);
@@ -807,7 +813,7 @@ function staffBits(put: Put, foot: V3, up: V3, cl: V3, swing: number, fling: num
   }
 }
 /** Where the bell's mouth is (for what rings out of it). */
-function bellMouth(foot: V3, up: V3, cl: V3, swing: number, fling: number): V3 {
+export function bellMouth(foot: V3, up: V3, cl: V3, swing: number, fling: number): V3 {
   const head = add(foot, mul(up, STAFF_LONG));
   const side = norm(sub(cl, mul(up, dot(cl, up))), [0, 1, 0]);
   const hang = add(add(add(head, mul(up, -1.0)), mul(side, -7.0)), [0, 0, -1.2]);
@@ -827,7 +833,7 @@ function goneOf(m: Moment): { dying: boolean; t: number; shattered: boolean; slu
 }
 
 /** HIM AS SOLIDS: his feet, robe, stole, mantle, sleeves, arms and hands, staff and bell, pipes and head. */
-function bodyBits(m: Moment, copy = false): Bit[] {
+export function bodyBits(m: Moment, copy = false): Bit[] {
   const { s, q } = m;
   const bits: Bit[] = [];
   const put: Put = (part, piece, shape) => {
@@ -942,10 +948,10 @@ function bodyBits(m: Moment, copy = false): Bit[] {
     const k = u * u - (gone.t > CANTOR_DIE.down ? 0.04 * Math.sin(Math.PI * clamp01((gone.t - CANTOR_DIE.down) / 0.12)) : 0);
     staffUp = norm(lerp3(st0.up, lie, k), lie);
   }
-  staffBits(put, st0.foot, staffUp, cl, bell.swing, bell.fling);
+  staffBits(put, st0.foot, staffUp, cl, bell.swing, bell.fling, 'staff', bell.big ?? 1);
 
   // --- HIS PIPES, rising from between his shoulder blades in a fan behind his head; their mouths glowing with his breath ---
-  const pipes = pipesOf(s, clatterOf(m.move, m.t), m.t);
+  const pipes = pipesOf(s, clatterOf(m.move, m.t), m.t, m.move === undefined ? undefined : MORE_NODS[m.move]?.(m.t));
   const root0 = pipeRoot(s);
   pipes.forEach(({ foot: pf, top, r }, i) => {
     if (gone.dying && gone.t >= CANTOR_DIE.burst[i]) return;
@@ -1018,7 +1024,7 @@ function floorDot(st: Stage, ref: V3, p: V3, c: string, size: number): void {
  * it began, gone after `life`; `k` how strong (an echo is weaker); `arc`, if given, only that much of it either side
  * of the way `toward` (a shockwave sent out at you). With a light or two of the cult's fire on it.
  */
-function soundRing(st: Stage, put: Put, ref: V3, c: V3, tau: number, life: number, r0: number, reach: number, seed: number, k = 1, arc?: { toward: number; half: number; rows: number }, shrink = false): void {
+export function soundRing(st: Stage, put: Put, ref: V3, c: V3, tau: number, life: number, r0: number, reach: number, seed: number, k = 1, arc?: { toward: number; half: number; rows: number }, shrink = false): void {
   const u = tau / life;
   if (u < 0 || u >= 1) return;
   const go = 1 - (1 - u) * (1 - u);
@@ -1050,7 +1056,7 @@ function soundRing(st: Stage, put: Put, ref: V3, c: V3, tau: number, life: numbe
 }
 
 /** RINGS OF SOUND IN THE AIR round a point (a bell rung, a pipe blasting): circles on the picture, growing and thinning, `tau` after they began. */
-function airRing(st: Stage, p: V3, tau: number, life: number, r0: number, reach: number, seed: number, k = 1): void {
+export function airRing(st: Stage, p: V3, tau: number, life: number, r0: number, reach: number, seed: number, k = 1): void {
   const u = tau / life;
   if (u < 0 || u >= 1) return;
   const [cx, cy] = st.at(p);
@@ -1067,7 +1073,7 @@ function airRing(st: Stage, p: V3, tau: number, life: number, r0: number, reach:
 }
 
 /** DUST KICKED UP OFF THE CANYON'S SAND: a ring of it from `c`, thrown out to `reach` and rising, thinning as it settles. */
-function dustOf(put: Put, c: V3, tau: number, life: number, n: number, reach: number, seed: number, rise = 26): void {
+export function dustOf(put: Put, c: V3, tau: number, life: number, n: number, reach: number, seed: number, rise = 26): void {
   const k = tau / life;
   if (k < 0 || k >= 1) return;
   const go = 1 - (1 - k) * (1 - k);
@@ -1081,7 +1087,7 @@ function dustOf(put: Put, c: V3, tau: number, life: number, n: number, reach: nu
 }
 
 /** CHIPS OF THE CANYON'S RED ROCK flung up from `c`, falling, lying where they land until `life` is out. */
-function chipsOf(put: Put, c: V3, tau: number, life: number, n: number, seed: number, speed: number, up: number): void {
+export function chipsOf(put: Put, c: V3, tau: number, life: number, n: number, seed: number, speed: number, up: number): void {
   if (tau < 0 || tau >= life) return;
   for (let i = 0; i < n; i++) {
     const a = hash(i, 1, seed) * Math.PI * 2;
@@ -1185,7 +1191,7 @@ function shards(put: Put, origins: ReadonlyArray<V3>, centre: V3, tau: number, s
 const GHOST_CAN = { w: CANTOR_CANVAS.w, h: CANTOR_CANVAS.h + 2 };
 const INK_RGB = rgba(INK);
 /** SEE-THROUGH, IN THE CULT'S PINK: `bits` painted as a solid figure `shift` (the figure's own lengths) from him, then laid under him in pink by how light each pixel was, every other game pixel (and its seam whole); `k` how much of it there is (0 none, 1 all). */
-function ghostInto(st: Stage, bits: Bit[], shift: V3, k: number, ref: V3, solid = false): void {
+export function ghostInto(st: Stage, bits: Bit[], shift: V3, k: number, ref: V3, solid = false): void {
   if (k <= 0.02) return;
   const [ax, ay] = st.at([0, 0, 0]);
   const [sx, sy] = st.at(shift);
