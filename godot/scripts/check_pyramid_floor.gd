@@ -9,7 +9,7 @@
 ##   film    (the first laying) about a minute: the heads, the rank, a mirror struck, a trap used on a pack, the gold door (with --write-movie)
 ##   tempt   ten seconds of the first mirror, restless till it is struck (with --write-movie)
 ##   pit     (the second laying) some thrown into the pit (with --write-movie)
-##   statues the rows' places, five statues stood in each for the picture: `--seated=<folder>` with y.png, x.png and at.json
+##   statues the rows' places, statues stood in each for the picture: `--seated=<folder>` with y.png, x.png and at.json
 ##   cost    the worst screens' draw calls and pictures held
 extends RefCounted
 
@@ -831,10 +831,10 @@ func _statues() -> void:
 		var tex := ImageTexture.create_from_image(Image.load_from_file("%s/%s.png" % [from, w]))
 		var made: Array = []
 		for a in S["seats"]:
-			var p := Vector2(a, S["at"] + 1.0) if w == "y" else Vector2(S["at"] + 1.0, a)
+			var p := Vector2(a, S["at"] + S["off"]) if w == "y" else Vector2(S["at"] + S["off"], a)
 			made.append(P._stand(tex, [0, 0, tex.get_width(), tex.get_height(), -float(J[w][0]), -float(J[w][1])], Iso.to_screen(p.x, p.y), p.x + p.y))
 		var mid := (float(S["from"]) + float(S["to"])) / 2.0
-		await _at(Vector2(mid, S["at"] + 4.6) if w == "y" else Vector2(S["at"] + 4.6, mid), 0.1)
+		await _at(Vector2(mid, S["at"] + 5.4) if w == "y" else Vector2(S["at"] + 5.4, mid), 0.1)
 		_kill_near(16.0)
 		await M._wait(0.8)
 		await _snap("statues_%d" % i)
