@@ -97,10 +97,10 @@ const tracks: Record<string, [number, number][]> = {
   curtains: track([0, ...times(T.CURTAINS, T.OPEN + 0.25, 24), T.OPEN + 0.3], (t) => put(() => S.curtains(t))),
   body: track([...times(T.CURTAINS, T.LOOK, 6), ...times(T.LOOK, T.BIRD, 12), ...times(T.BACK, T.HEAVE, 20), ...times(T.HEAVE, O, 30), ...times(O, T.STAND + 0.1, 30), ...times(T.STAND + 0.1, T.HANDS, 12), ...times(T.HANDS, T.STEP, 20), ...times(T.STEP, T.FIGHT, 30), T.FIGHT], (t) => put(() => S.bodyPicture(t))),
   bird: track([0, ...times(T.BIRD, T.BACK, 20)], (t) => {
-    const lift = S.sm(T.BIRD + 0.05, T.BIRD + 0.3, t) - 0.8 * S.sm(T.SPRING + 0.1, T.SPRING + 0.45, t);
+    const lift = S.sm(T.BIRD + 0.03, T.BIRD + 0.24, t) - 0.8 * S.sm(T.SPRING + 0.08, T.SPRING + 0.3, t);
     const key = (Math.PI / 2) * (S.sm(T.TK1, T.TK1 + 0.09, t) + S.sm(T.TK2, T.TK2 + 0.09, t)) + 0.5;
     const jump = S.sm(T.SPRING, T.SPRING + 0.07, t) * (1 + 0.35 * Math.exp(-(t - T.SPRING) * 7) * Math.sin((t - T.SPRING) * 34));
-    const open = 0.75 * S.sm(T.TK2 + 0.12, T.TK2 + 0.3, t) + 0.25 * S.sm(T.SPRING, T.SPRING + 0.05, t);
+    const open = 0.75 * S.sm(T.TK2 + 0.1, T.TK2 + 0.24, t) + 0.25 * S.sm(T.SPRING, T.SPRING + 0.05, t);
     return put(() => birdPainted(lift, open, t < T.SPRING ? 0 : jump, key), NIGHT_CANVAS.ax, NIGHT_CANVAS.ay);
   }),
 };

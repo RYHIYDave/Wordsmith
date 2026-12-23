@@ -36,8 +36,8 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 // THE CLOCK
 export const T = {
-  CURTAINS: 0.6, OPEN: 1.95, LOOK: 2.15, BEG: 2.45, BIRD: 4.3, TK1: 4.62, TK2: 4.98, SPRING: 5.38, BACK: 5.9, HAND: 6.05, GRIP: 6.5, HEAVE: 6.65, HIGH: 6.89,
-  TEAR: 7.07, CRUSH: 7.6, CATCH: 7.85, STAND: 8.2, HANDS: 8.95, FACE: 9.4, STEP: 9.95, FLOOR: 10.45, SINK: 10.45, FIGHT: 11.2, LONG: 11.5,
+  CURTAINS: 0.4, OPEN: 1.7, LOOK: 1.9, BEG: 2.15, BIRD: 4.0, TK1: 4.28, TK2: 4.6, SPRING: 4.92, BACK: 5.25, HAND: 5.4, GRIP: 5.85, HEAVE: 6.0, HIGH: 6.24,
+  TEAR: 6.42, CRUSH: 6.95, CATCH: 7.2, STAND: 7.55, HANDS: 8.0, FACE: 8.45, STEP: 9.0, FLOOR: 9.5, SINK: 9.5, FIGHT: 10.15, LONG: 10.4,
 } as const;
 /** Where his fight finds him, from the throne's place (his own lengths): the foot of the steps, facing down the hall. */
 export const FOOT: V3 = [0, -86.22, 0];
@@ -183,7 +183,8 @@ const KEYS: Key3[] = (() => {
   keys.push({ at: T.FLOOR, pose: reachTo(reachTo({ ...down, ...aim(norm([-0.8, 0.5, 0.2])) }, false, [-34, -60, 50], [-0.6, 0.4, -0.6]), true, [26, -62, 46], [0.9, 0.3, 0]), ease: 'in' });
   keys.push({ at: T.FLOOR + 0.35, pose: over });
   keys.push({ at: T.FLOOR + 0.58, pose: { ...F, pz: (F.pz as number) - 2.5, side: (F.side as number) + 4 }, ease: 'in' });
-  // (his fight's own baked pictures of this side have his face and the Hush's turned further round to us: so they turn as he settles)
+  // (his fight's own baked pictures of this side have his face and the Hush's turned further round to us: so they begin to turn as he settles, and the bed's
+  // dust is over them as the one picture gives way to the other: boss_cines/gking.gd)
   keys.push({ at: T.FIGHT, pose: { ...F, faceTurn: -46 } });
   return keys;
 })();
@@ -425,36 +426,80 @@ export function heapPicture(): Px {
   flung(st, 99);
   return onlyThis(st);
 }
-function pillowFlying(put: Put, t: number): void {
-  const u = (t - T.HEAVE) / 0.75;
-  if (u <= 0 || u >= 1) return;
-  const c: V3 = [mix(-40, -92, u), mix(-4, -62, u), 60 + 88 * 4 * u * (1 - u) * 0.75 - 40 * u];
-  const f: V3 = [Math.cos(u * 5), 0, Math.sin(u * 5)];
-  const l: V3 = [0, 1, 0];
-  put('flyPillow', 'pillow', { k: 'ball', c, ax: [mul(f, 12), mul(l, 15), mul(cross(f, l), 6)], skin: LINEN });
+/**
+ * A PILLOW: four corners drawn out to ears, its sides drawn in between them by its seam, plump, and dented where a head has lain; `c` its middle, `f`,
+ * `l`, `u` its ways (half as long, half as wide, half as thick as they are long). `torn`: the seam at its foot split, dark in the split, down in it.
+ */
+function pillow(st: Stage, c: V3, f: V3, l: V3, u: V3, torn: boolean, dent = 0.55): void {
+  const p = st.part();
+  for (const side of [1, -1]) {
+    surface(p, st, (a, b) => {
+      const x = a * 2 - 1;
+      const y = b * 2 - 1;
+      const px = x * (1 - 0.2 * (1 - y * y)) * 1.12;
+      const py = y * (1 - 0.17 * (1 - x * x)) * 1.1;
+      const plump = Math.sqrt(Math.max(0, (1 - x ** 4) * (1 - y ** 4)));
+      const lain = side > 0 ? dent * Math.exp(-((x + 0.1) ** 2) * 5 - ((y - 0.08) ** 2) * 4) : 0;
+      const crease = 0.09 * Math.sin((Math.atan2(y, x) * 8) + 1) * (x * x + y * y);
+      return add(c, add(mul(f, px), add(mul(l, py), mul(u, side * Math.max(0, plump - lain + crease * plump)))));
+    }, (a, b, t) => {
+      const x = Math.abs(a * 2 - 1);
+      const y = Math.abs(b * 2 - 1);
+      if (torn && a > 0.86 && Math.abs(b - 0.45) < 0.24 + 0.05 * Math.sin(b * 60)) return hash(Math.round(a * 60), Math.round(b * 30), 7981) < 0.4 ? LINEN[4] : '#23202e';
+      if (x > 0.93 || y > 0.93) return LINEN[Math.max(0, t - 2)];
+      // (the creases that run in from its corners)
+      if (x * y > 0.42 && Math.abs(x - y) < 0.05) return LINEN[Math.max(0, t - 1)];
+      return LINEN[Math.min(4, t + (torn ? 1 : 0))];
+    }, mul(u, side), 110, 120);
+  }
 }
-/** Feathers out of it. */
+/** Where the flung pillow is, and how it lies, `u` of the way through its flight: over and over, end over end. */
+function flight(u: number): { c: V3; f: V3; l: V3; w: V3 } {
+  const c: V3 = [mix(-40, -96, u), mix(-6, -64, u), 60 + 88 * 4 * u * (1 - u) * 0.75 - 40 * u];
+  const f = norm([Math.cos(u * 5 + 0.4), 0.35 * Math.sin(u * 3), Math.sin(u * 5 + 0.4)]);
+  const l0 = norm(cross([0.1, 0.25, 1], f), [0, 1, 0]);
+  return { c, f, l: l0, w: cross(f, l0) };
+}
+const FLY = 0.75;
+function pillowFlying(st: Stage, t: number): void {
+  const u = (t - T.HEAVE) / FLY;
+  if (u <= 0 || u >= 1) return;
+  const P = flight(u);
+  pillow(st, P.c, mul(P.f, 13), mul(P.l, 17), mul(P.w, 6.5), true);
+}
+/** Feathers out of its split seam: few, bent, each its own; thrown, then hanging in the air and rocking slowly down long after. */
 function down(t: number): [V3, string, number][] {
   const out: [V3, string, number][] = [];
-  for (let i = 0; i < 70; i++) {
-    const u = (t - T.HEAVE - 0.08 - 0.16 * hash(i, 1, 7961)) / (0.8 + 0.7 * hash(i, 2, 7961));
-    if (u <= 0 || u >= 1) continue;
+  for (let i = 0; i < 17; i++) {
+    const born = 0.1 + 0.5 * (i / 17) ** 1.4;
+    const s = t - T.HEAVE - born * FLY;
+    const life = 1.5 + 1.1 * hash(i, 2, 7961);
+    if (s <= 0 || s > life) continue;
+    const P = flight(born);
+    const from = add(P.c, mul(P.f, 13));
     const a = hash(i, 3, 7961) * Math.PI * 2;
-    const v = 24 + 60 * hash(i, 4, 7961);
-    const e = 1 - (1 - u) ** 3;
-    out.push([add([-26, -10, 70], [Math.cos(a) * v * e, Math.sin(a) * v * 0.6 * e - 20 * e, 58 * hash(i, 5, 7961) * e - 40 * u * u]), i % 3 ? '#e4e6ea' : '#b8bac6', i % 4 ? 2 : 3]);
+    const v = 10 + 26 * hash(i, 4, 7961);
+    const e = 1 - Math.exp(-s * 6);
+    const rock = s * (2.6 + 1.4 * hash(i, 6, 7961)) + i;
+    const at = add(from, [Math.cos(a) * v * e + 3.5 * Math.sin(rock), Math.sin(a) * v * 0.6 * e - 6 * e, (6 + 20 * hash(i, 5, 7961)) * e - 13 * s]);
+    // (a quill and its vane, bent, three to five dots long, tipping as it rocks)
+    const tip = 0.9 * Math.cos(rock);
+    const n = 3 + (i % 3);
+    for (let k = 0; k < n; k++) {
+      const x = (k - (n - 1) / 2) * 1.5;
+      const q = add(at, [x * 0.62, x * 0.62, x * tip + 0.35 * x * x * 0.4]);
+      if (q[2] > 1) out.push([q, k === 0 ? '#8f919e' : i % 4 === 0 ? '#c4c6ce' : '#e4e6ea', k === 0 || k === n - 1 ? 1 : 2]);
+    }
   }
   return out;
 }
-function pillows(put: Put, st: Stage, dented: boolean): void {
-  void st;
+function pillows(st: Stage, dented: boolean): void {
   const P: [V3, number, V3, number][] = [[[-46, Bd.mid - 12, 51], 8, [0.35, 0, 0.94], 15], [[-46, Bd.mid + 14, 51], 8, [0.35, 0, 0.94], 15]];
   if (dented) P.push([[-46, Bd.mid, 61], 6.5, [0.5, 0, 0.86], 17]);
-  P.forEach(([c, thick, up, w], i) => {
+  for (const [c, thick, up, w] of P) {
     const u = norm(up);
-    const l: V3 = [0, 1, 0];
-    put(`pillow${i}`, 'pillow', { k: 'ball', c, ax: [mul(cross(l, u), 11), mul(l, w), mul(u, thick)], skin: LINEN });
-  });
+    pillow(st, c, mul(cross([0, 1, 0], u), 11), [0, w, 0], mul(u, thick), false, 0.35);
+  }
 }
 
 // =============================================================================================
@@ -494,9 +539,7 @@ function bedOn(st: Stage, made: boolean): void {
   dais(st);
   frame(st, 0);
   if (made) blanket(st, 0);
-  const bits: Bit[] = [];
-  pillows((part, piece, shape) => bits.push({ part, piece, shape }), st, made);
-  paintBits(st, bits, [0, 0, 60]);
+  pillows(st, made);
 }
 const copy = (p: Px): Uint8ClampedArray => new Uint8ClampedArray(p.d);
 /** What of `p` is not in `base`: the rest cleared. */
@@ -525,7 +568,7 @@ export function bodyPicture(t: number, fight = false): Px {
   const alone = t >= T.CRUSH + 0.1;
   if (!alone) bedOn(st, made);
   const b = bodies(st, t);
-  if (!made && !alone) pillowFlying((part, piece, shape) => b.bits.push({ part, piece, shape }), t);
+  if (!made && !alone) pillowFlying(st, t);
   paintBits(st, b.bits, b.s.pelvis);
   if (!made && !alone) flung(st, t);
   const px = st.whole(alone ? ENEMY_RIM : null);

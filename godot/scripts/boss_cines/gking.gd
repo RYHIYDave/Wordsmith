@@ -31,7 +31,7 @@ const ENTRANCE := {
 	"switch": "GKING_INTRO",
 	"wait": {"at": "abed", "clip": "idle", "out": 0.1},
 	"meet": 10.0,
-	"walk": {"to": "mark", "until": 1.7},
+	"walk": {"to": "mark", "until": 1.6},
 	"cam": "cam",
 	"long": T.LONG,
 	"breath": 1.4,
@@ -90,7 +90,7 @@ static func beg(c, b: Dictionary) -> void:
 
 
 static func scene_of(m):
-	return m.get_meta("king_scene") if m.has_meta("king_scene") and is_instance_valid(m.get_meta("king_scene")) else null
+	return m.get_meta("gking_scene") if m.has_meta("gking_scene") and is_instance_valid(m.get_meta("gking_scene")) else null
 
 
 ## His throne's place on this floor: its own piece's anchor in the hall's far wall, from where the songbird lies (keep.ts lays it two tiles to
@@ -120,7 +120,7 @@ static func abed(m) -> Dictionary:
 	sc.world = at
 	sc.at = Iso.to_screen(at.x, at.y)
 	sc.lay()
-	m.set_meta("king_scene", sc)
+	m.set_meta("gking_scene", sc)
 	m.mgr.add_child(sc)
 	return {"at": at + FOOT, "face": Vector2(0, 1)}
 
@@ -150,10 +150,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": Iso.to_screen(sc.world.x + TABLE.x, sc.world.y + TABLE.y) + Vector2(-38, -44), "zoom": zb * k}
 	var at: Vector2 = (O + c.hero.position) / 2.0 + Vector2(0, -50)
 	var z := 1.1
-	var b := _e(0.5, 2.0, t)
+	var b := _e(0.35, T.LOOK - 0.1, t)
 	at = at.lerp(O + Vector2(-4, -98), b)
 	z = lerpf(z, 2.3, b)
-	b = _e(T.LOOK - 0.4, T.LOOK + 0.26, t)
+	b = _e(T.LOOK - 0.35, T.LOOK + 0.24, t)
 	at = at.lerp(O + Vector2(-42, -99), b)
 	z = lerpf(z, 3.9, b)
 	z += 0.1 * _e(T.LOOK, T.HAND, t)
@@ -168,7 +168,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	b = _e(T.CRUSH, T.STAND + 0.1, t)
 	at = at.lerp(O + Vector2(-16, -76), b)
 	# (in on his head and his shoulders: what comes over them)
-	b = _e(T.HANDS - 0.35, T.FACE + 0.1, t)
+	b = _e(T.HANDS - 0.25, T.FACE + 0.1, t)
 	at = at.lerp(O + Vector2(-18, -106), b)
 	z = lerpf(z, 3.9, b)
 	b = _e(T.STEP + 0.05, T.SINK + 0.35, t)
@@ -202,6 +202,7 @@ void fragment() {
 	var _puffs: Array = []
 	var _dusted := false
 	var _knocked := false
+	var _veiled := false
 
 	func _ready() -> void:
 		# (after he has set his own picture for the frame)
@@ -272,6 +273,11 @@ void fragment() {
 			return
 		var c = m.cine
 		if c == null:
+			# (played to its end: the last of the dust blows away over his fight's beginning; cut short, all of it is gone at once)
+			if done and not _puffs.is_empty() and look != null:
+				_drop_all_but_dust()
+				_blow(dt)
+				return
 			_clear()
 			return
 		if c.waiting:
@@ -305,6 +311,8 @@ void fragment() {
 			_show("heap", int(J["pics"]["heap"][0]))
 		if t >= T.SINK:
 			_sink(t)
+		if t >= T.FIGHT - 0.24 and not _veiled:
+			_veil()
 		_blow(dt)
 
 	func _ahead(key: String, sort: float) -> void:
@@ -344,7 +352,25 @@ void fragment() {
 		S["posts"].visible = b < 1.0
 		S["heap"].modulate.a = 1.0 - smoothstep(0.25, 0.55, t - T.SINK)
 
+	## The bed's dust rolling on over his head and his shoulders: under it this scene's last picture of him gives way to his fight's own first
+	## (the same pose, but his face and the Hush's a little further round in the one than in the other).
+	func _veil() -> void:
+		_veiled = true
+		var head: Vector2 = m.position + Vector2(-4, -84)
+		for q in [[Vector2(26, -20), 0, 0.0], [Vector2(12, 6), 1, -0.03], [Vector2(38, 8), 2, 0.02], [Vector2(20, -6), 1, 0.0]]:
+			var s := _put(head + q[0], 190.0)
+			_puffs.append({"s": s, "k": q[1], "t": q[2], "long": 1.05, "v": Vector2(-88.0, -5.0)})
+
+	func _drop_all_but_dust() -> void:
+		for s in S.values():
+			if is_instance_valid(s):
+				s.queue_free()
+		S = {}
+		if m.has_meta("gking_scene"):
+			m.remove_meta("gking_scene")
+
 	func _blow(dt: float) -> void:
+		_puffs = _puffs.filter(func(p): return is_instance_valid(p["s"]) and float(p["t"]) < float(p["long"]) + 0.05)
 		for p in _puffs:
 			var s: Sprite2D = p["s"]
 			p["t"] = float(p["t"]) + dt
@@ -367,7 +393,7 @@ void fragment() {
 		tex = []
 		if is_instance_valid(m):
 			m._sprite.visible = true
-			if m.has_meta("king_scene"):
-				m.remove_meta("king_scene")
+			if m.has_meta("gking_scene"):
+				m.remove_meta("gking_scene")
 		set_process(false)
 		queue_free()
