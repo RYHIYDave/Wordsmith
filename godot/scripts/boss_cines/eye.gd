@@ -76,7 +76,7 @@ const ENTRANCE := {
 		{"t": SLIT[0], "do": "own", "fn": "beat_of_heart"},
 		{"t": SAY, "do": "own", "fn": "his_line", "says": true},
 		## (its name comes up a second after it is asked for: hud.gd NAME_AT)
-		{"t": LOOK_END - 0.85, "do": "name", "secs": 2.7, "at": 0.8},
+		{"t": LOOK_END - 0.85, "do": "name", "secs": 2.7, "at": 0.17},
 		{"t": SHUT[0], "do": "sound", "name": "colossus_slime", "db": 0.0},
 		{"t": SINK[0], "do": "sound", "name": "colossus_death_sink", "db": 0.0},
 		{"t": WAKE_AT, "do": "own", "fn": "waking"},
@@ -213,11 +213,12 @@ uniform float tear = 0.0;
 uniform float clock = 0.0;
 void vertex() { at = VERTEX; }
 void fragment() {
-	vec2 p = floor(at);
+	// (it begins out in the water, and comes in over the stone's edge as it swells)
+	vec2 p = floor(at + vec2(0.0, 74.0 * (1.0 - smoothstep(0.0, 0.45, up))));
 	vec4 s = texture(shape, vec2((p.x + 680.5) / 1360.0, 0.5));
 	float tall = s.r - s.g;
 	float H = floor(tall * up + 3.0 * sin(p.x * 0.012 + clock * 5.0) * up * step(0.001, tear + step(up, 0.999)));
-	float n = 0.62 * n1(p.x * 0.011 + 3.0) + 0.38 * n1(p.x * 0.07);
+	float n = 0.8 * n1(p.x * 0.009 + 3.0) + 0.2 * n1(p.x * 0.034 + 0.02 * p.y);
 	float fall = clamp(tear * 1.75 - n * 0.75, 0.0, 1.0);
 	fall *= fall;
 	float top = s.r - H * (1.0 - fall);
@@ -227,17 +228,20 @@ void fragment() {
 	if (p.y < top) {
 		// (what still hangs off the torn edge: long threads of it)
 		float th = n1(p.x * 0.31);
-		if (fall <= 0.0 || fall >= 1.0 || th < 0.62 || p.y < top - 150.0 * (th - 0.6) * 2.5) { discard; }
-		COLOR = vec4(th > 0.8 ? white : pale, 1.0);
+		if (fall <= 0.0 || fall >= 1.0 || th < 0.9 || p.y < top - 60.0 * (th - 0.88) * 8.0 || p.y < s.r - H + 6.0) { discard; }
+		COLOR = vec4(th > 0.95 ? white : pale, 1.0);
 	} else {
 		float v = (p.y - (s.r - H)) / H;
 		v = clamp(v - fall * 0.8, 0.0, 1.0);
 		vec4 c = texture(TEXTURE, vec2(UV.x, (s.g + 0.5 + v * (tall - 1.0) + 492.0) / 580.0));
 		if (c.a < 0.5) { c = vec4(0.055, 0.09, 0.075, 1.0); }
 		// (pouring: bright runs down it, thicker as it goes)
-		float run = n2(vec2(p.x * 0.16, p.y * 0.012 - clock * 5.5));
-		float w = smoothstep(0.0, 0.35, tear);
-		if (w > 0.0 && run > 1.0 - 0.52 * w) { c.rgb = run > 1.0 - 0.3 * w ? white : pale; }
+		float w = smoothstep(0.0, 0.3, tear);
+		float bend = 26.0 * n1(p.y * 0.006 + 9.0) + 0.08 * p.x * v;
+		float run = 0.65 * n2(vec2((p.x + bend) * 0.028, p.y * 0.007 - clock * 3.4)) + 0.35 * n2(vec2((p.x + bend) * 0.12, p.y * 0.016 - clock * 6.0));
+		run += 0.16 * v * w;
+		if (w > 0.0 && run > 1.0 - 0.36 * w) { c.rgb = run > 1.0 - 0.2 * w ? white : pale; }
+		else if (w > 0.0 && run > 1.0 - 0.46 * w) { c.rgb = vec3(0.17, 0.27, 0.225); }
 		if (fall > 0.0 && p.y - top < 5.0) { c.rgb = white; }
 		float lap = (4.0 + 12.0 * n2(vec2(p.x * 0.05, clock * 4.0))) * (0.5 + up * 0.7) + 34.0 * w * n1(p.x * 0.09 + floor(clock * 12.0));
 		if (s.r - p.y < lap) { c.rgb = n2(vec2(p.x * 0.3, p.y * 0.3 - clock * 8.0)) > 0.42 ? white : pale; }
@@ -324,7 +328,7 @@ void fragment() {
 		him = Node2D.new()
 		him.position = base + Vector2(0, FOOT * 2.0)
 		look.stands.add_child(him)
-		for k in ["ball", "halo", "iris", "wet", "glint", "hill", "lids"]:
+		for k in ["ball", "wet", "halo", "iris", "glint", "hill", "lids"]:
 			spr[k] = _sprite(k, him)
 			spr[k].material = him_mat
 		var slime := Node2D.new()
@@ -385,14 +389,24 @@ void fragment() {
 
 	## All of it gone: its pictures freed, the place's sounds his to make again, his fight let run.
 	func _let_go() -> void:
-		if him != null and is_instance_valid(him):
-			him.queue_free()
+		_pictures_gone()
 		if floor_ != null and is_instance_valid(floor_):
 			floor_.queue_free()
-		him = null
 		floor_ = null
+
+	## Every picture of it let go, as soon as the water has closed: before his fight's own are read in for his waking.
+	func _pictures_gone() -> void:
+		if him != null and is_instance_valid(him):
+			him.queue_free()
+		if spr.has("light") and is_instance_valid(spr["light"]):
+			spr["light"].queue_free()
+		for s in pools:
+			if is_instance_valid(s):
+				s.queue_free()
+		him = null
+		over = null
 		spr = {}
-		tex = {}
+		tex.clear()
 		pools = []
 		him_mat = null
 		water_mat = null
@@ -470,6 +484,11 @@ void fragment() {
 	## Everything of it as it is at `t`.
 	func _set_out() -> void:
 		if him == null:
+			if floor_ != null:
+				floor_.queue_redraw()
+			return
+		if t > SINK[1] + 0.05:
+			_pictures_gone()
 			return
 		var g := base / 2.0
 		# --- the light in the deep ---
@@ -506,7 +525,7 @@ void fragment() {
 		him_mat.set_shader_parameter("sunk", low)
 		him_mat.set_shader_parameter("clock", t)
 		him_mat.set_shader_parameter("foam", maxf(1.0 - _e(TEAR[1] - 0.1, TEAR[1] + 0.8, t), _e(0.0, 0.1, sink)))
-		for k in ["ball", "halo", "iris", "wet", "glint", "hill", "lids"]:
+		for k in ["ball", "wet", "halo", "iris", "glint", "hill", "lids"]:
 			spr[k].visible = here and (k in ["hill", "lids"] or o > 0.0)
 		spr["slime"].visible = here and sink <= 0.0
 		if here:
@@ -582,6 +601,7 @@ void fragment() {
 		spr["iris"].offset = (Vector2(p[0], p[1]) + mid) * 2.0
 		p = J["pieces"]["halo"]
 		spr["halo"].offset = (Vector2(p[0], p[1]) + mid) * 2.0
+		spr["halo"].modulate.a = _e(DOWN[0], DOWN[1], t)
 		p = J["pieces"]["glint"]
 		spr["glint"].offset = (Vector2(p[0], p[1]) + Vector2(0, float(E["y"]) + 2.0) + (q * 0.82).round()) * 2.0
 		spr["glint"].visible = spr["glint"].visible and q.y > -30.0
@@ -724,12 +744,12 @@ void fragment() {
 		if tear > 0.0:
 			var s := t - TEAR[0] - 0.2
 			var out := 104.0 * (1.0 - exp(-maxf(0.0, s) * 2.6))
-			var dry := _e(1.3, 3.4, s)
+			var dry := _e(0.9, 2.3, s)
 			if s > 0.0 and dry < 1.0:
 				var front := PackedVector2Array()
 				for i in 61:
 					var x := -W + 4.0 + (W * 2.0 - 8.0) * i / 60.0
-					var n := 0.72 + 0.34 * sin(x * 0.011 + 1.7) * sin(x * 0.023 + s * 1.1) + 0.14 * sin(x * 0.06 + s * 2.0)
+					var n := 0.84 + 0.1 * sin(x * 0.013 + 1.7 + s * 0.5) + 0.05 * sin(x * 0.037 + s * 1.3)
 					var y := out * 2.0 * n
 					# (it parts round his boots)
 					var hx: float = (m.mgr.hero.position.x - base.x)
@@ -741,7 +761,7 @@ void fragment() {
 				pts.append(Vector2(W - 4, 4))
 				pts.append(Vector2(-W + 4, 4))
 				floor_.draw_colored_polygon(pts, Color(0.09, 0.15, 0.13, 0.5 * (1.0 - dry)))
-				var foam := (1.0 - _e(0.7, 2.0, s))
+				var foam := (1.0 - _e(0.6, 1.5, s))
 				if foam > 0.0:
 					for i in front.size() - 1:
 						if _h(i, 31 + floori(s * 5.0)) < 0.86:
@@ -764,7 +784,7 @@ void fragment() {
 	func view(V: Vector2) -> Array:
 		# (a screen of another shape: as close as this one's 1266 by 585 has it)
 		var k := minf(V.x / 1266.0, V.y / 585.0)
-		var at := Vector2(0, 30).lerp(Vector2(0, -58), _e(LIFT[0] - 0.1, LIFT[1] - 0.1, t)).lerp(Vector2(0, -74), _e(TEAR[0], TEAR[1], t))
+		var at := Vector2(0, 30).lerp(Vector2(0, -72), _e(LIFT[0] - 0.1, LIFT[1] - 0.1, t)).lerp(Vector2(0, -74), _e(TEAR[0], TEAR[1], t))
 		var z := 0.82
 		var a := _e(PEEL[0] - 0.05, PEEL[1] - 0.1, t)
 		at = at.lerp(Vector2(0, -33), a)

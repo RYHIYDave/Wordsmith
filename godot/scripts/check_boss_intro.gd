@@ -943,8 +943,11 @@ func _eye_pass(on: bool) -> void:
 ## His entrance, every frame of it.
 func _eye_watch(b, long: float, w: Dictionary) -> void:
 	var sc = b.get_meta("eye_scene")
+	var mb: float = 0.0
+	for k in sc.tex:
+		mb += sc.tex[k].get_width() * sc.tex[k].get_height() * 4.0 / 1048576.0
 	var W := {"life": h.life + h.barrier, "arms": 0, "marks": 0, "eye": 0, "eye_out": 0, "hero": 0, "hero_out": 0, "worst": "", "said": 0, "sf": b._said_frame, "line": "", "say_t": -1.0,
-		"card_t": -1.0, "hud": 0, "held": 0, "n": 0, "slip_out": 0, "slip": 0, "step": 0.0, "was": Vector2.INF, "still": 0.0, "gz": Vector2.INF, "free": 0}
+		"card_t": -1.0, "hud": 0, "held": 0, "n": 0, "slip_out": 0, "slip": 0, "step": 0.0, "was": Vector2.INF, "still": 0.0, "gz": Vector2.INF, "free": 0, "gone_t": -1.0, "names": sc.tex.keys()}
 	var bang := {"done": false}
 	var watch := func(_t: float) -> void:
 		if b.cine == null or not is_instance_valid(b.cine):
@@ -953,6 +956,8 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 		var t: float = C.t
 		W["n"] += 1
 		W["arms"] = maxi(W["arms"], _eye_arms(b))
+		if float(W["gone_t"]) < 0.0 and sc.tex.is_empty():
+			W["gone_t"] = t
 		for p in M._monsters.perils.list:
 			if not (p.get("kind") == "a1" and p.get("a1") == "eye:fight"):
 				W["marks"] += 1
@@ -998,6 +1003,8 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	while b.cine != null and is_instance_valid(b.cine):
 		await M.get_tree().process_frame
 		watch.call(0.0)
+	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.DIR + str(k) + ".png"))
+	_line(mb <= 65.0 and kept.is_empty() and W["gone_t"] > 0.0 and W["gone_t"] < EyeC.WAKE_AT, "ON: its pictures %.1f MB (65 at most), let go at %.2f s, before his fight's are read in (%.2f); still held: %s" % [mb, W["gone_t"], EyeC.WAKE_AT, kept])
 	_line(W["n"] > 0 and absf(W["n"] / 30.0 - long) < 0.2, "ON: his entrance ran %.2f s (its own %.2f)" % [W["n"] / 30.0, long])
 	_line(h.life + h.barrier >= W["life"] - 0.01 and W["marks"] == 0, "ON: nothing struck the hero in it (%.0f to %.0f), no mark of a blow on the floor (%d)" % [W["life"], h.life + h.barrier, W["marks"]])
 	_line(W["arms"] == 0, "ON: nothing of his fight ran in it: no tentacle (%d)" % W["arms"])

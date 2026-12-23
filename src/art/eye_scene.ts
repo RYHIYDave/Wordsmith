@@ -127,6 +127,7 @@ export function paintEye(P: EyePose, layer: EyeLayer = 'all'): Px {
   const mt = new Uint8Array(W * H);
   const extra = new Float32Array(W * H);
   const lash = new Uint8Array(W * H);
+  const leaf = new Uint8Array(W * H);
   const X = (i: number): number => (i + 0.5) / 2 - EYE_FRAME.ax;
   const Y = (j: number): number => (j + 0.5) / 2 - EYE_FRAME.ay;
   const glass = P.water;
@@ -302,6 +303,27 @@ export function paintEye(P: EyePose, layer: EyeLayer = 'all'): Px {
       }
     }
   }
+  // --- the lake's lily leaves, carried up on it ---
+  if (glass > 0.5)
+    for (let c = 0; c < 26; c++) {
+      const cx = (hash(c, 1, 401) * 2 - 1) * 236;
+      const T = topAt(cx, P.up, 1);
+      const F = footAt(cx);
+      const cy = mix(T + 16, F - 14, hash(c, 2, 401));
+      const r = 5 + 4 * hash(c, 3, 401);
+      const tip = (cx / HALF) * 0.75;
+      for (let b = -r * 2; b <= r * 2; b++)
+        for (let a = -r * 2.4; a <= r * 2.4; a++) {
+          const u = a / 2;
+          const v = b / 2 - u * tip;
+          const d = Math.hypot(u / r, v / (r * 0.46));
+          const k = (Math.round((cy + EYE_FRAME.ay) * 2 + b) * W + Math.round((cx + EYE_FRAME.ax) * 2 + a)) | 0;
+          // (a notch cut in each)
+          if (d > 1 || Z[k] < 0 || (Math.abs(v) < u * 0.16 && u > 0)) continue;
+          leaf[k] = d > 0.82 ? 1 : v < -r * 0.08 ? 3 : 2;
+          if (c % 4 === 0 && Math.hypot(u + r * 0.2, (v + r * 0.2) * 1.4) < 1.9) leaf[k] = 4;
+        }
+    }
   // --- strings of slime between his lids, tearing ---
   const strings: { x: number; a: number; b: number; r: number; cut: number; lean: number }[] = [];
   if (P.open > 0.05 && (P.strings ?? 0) > 0) {
@@ -368,6 +390,10 @@ export function paintEye(P: EyePose, layer: EyeLayer = 'all'): Px {
         const flat = y + ((x + 6) / 60) ** 2 * 2.2 * high;
         const scum = fbm(x * 0.013, flat * 0.045, 73);
         if (scum > 0.56 && hash(i, j, 74) < (scum - 0.56) * 3.2) c = hash(i >> 1, j, 75) < 0.4 ? hex('#5a642a') : hex('#39451f');
+        if (leaf[k]) {
+          put(k, leaf[k] === 4 ? hex('#e6dcc8') : WEED[leaf[k]]);
+          continue;
+        }
         const row = Math.floor(flat / 2.5);
         if (flat / 2.5 - row < 0.42 && noise(x * 0.035 + row * 7.7, row * 3.1, 76) > 0.77) c = t > 0.2 ? FOAM[2] : FOAM[1];
         put(k, c);
