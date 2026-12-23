@@ -47,9 +47,9 @@ export function turned(F: Frame, o: V3, pitch = 0, roll = 0, yaw = 0): Frame {
   return { o, x, y, z };
 }
 
-export const enum Mat { Linen, Skin, Gold, Lapis, Red, Fire, Bone, Resin, Stripe, Mask, Beetle, Void, Tile, Wood, Stone, Hot, Collar, Coffin, Edge }
+export const enum Mat { Linen, Skin, Gold, Lapis, Red, Fire, Bone, Resin, Stripe, Mask, Beetle, Void, Tile, Wood, Stone, Hot, Collar, Coffin, Edge, Skull, Hide }
 export const LINEN = ramp('#160c22', '#33203a', '#603f48', '#94694f', '#c59a62', '#e8cc90', '#fff4d0');
-export const SKIN = ramp('#090613', '#150d20', '#281729', '#43262d', '#6a4033', '#9c6a44', '#d8a870');
+export const SKIN = ramp('#07060f', '#14101f', '#272032', '#43353f', '#6b564e', '#9d8565', '#dcc898');
 export const GOLD = ramp('#1f0d2a', '#4a1c38', '#8a3c26', '#c8741c', '#f2ae2c', '#ffdf6c', '#fffbe2');
 export const LAPIS = ramp('#0a0820', '#141138', '#20205e', '#2b358e', '#3d55c0', '#6f8ee6', '#d6def8');
 export const RED = ramp('#1a0818', '#410f22', '#7c1c22', '#bb3826', '#ec7440', '#ffc088');
@@ -116,6 +116,16 @@ export class Solid {
       this.tri(p, A[i], A[j], m, s + 20);
       this.tri(q, B[i], B[j], m, s + 21);
     }
+  }
+  /** A tube along `pts`, smooth, `r(t)` thick, flattened by `wide` along `side`; shut at both ends. */
+  tube(pts: readonly V3[], r: (t: number) => number, m: Mat, s = 0, side: V3 = [0, 0, 1], wide = 1, n = 8, per = 5): void {
+    const at2 = (u: number): V3 => { const q = u * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(q)), k = q - i, a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)]; return [0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * k + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * k * k + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * k * k * k)) as unknown as V3; };
+    const N = (pts.length - 1) * per;
+    this.skin(N + 2, n, (u, v) => {
+      const i = Math.round(u * (N + 2)), t = clamp((i - 1) / N), t0 = norm(sub(at2(Math.min(1, t + 0.02)), at2(Math.max(0, t - 0.02))));
+      const x = norm(cross(t0, Math.abs(dot(t0, side)) > 0.97 ? [1, 0.2, 0] : side)), y = cross(t0, x), a = v * Math.PI * 2, q = i === 0 || i === N + 2 ? 0 : r(t);
+      return add(add(at2(t), x, Math.cos(a) * q), y, Math.sin(a) * q * wide);
+    }, m, s);
   }
   /** A box: its middle, its three half sides. */
   box(c: V3, x: V3, y: V3, z: V3, m: Mat, s = 0, top: Mat = m): void {
@@ -198,10 +208,10 @@ export function paint(o: Solid, L: Look = {}): Picture {
     let N = norm(l3(t.n));
     if (dot(N, EYE) < 0) N = mul(N, -1);
     const U = t.uv[0][0] * u + t.uv[1][0] * v + t.uv[2][0] * k3, V = t.uv[0][1] * u + t.uv[1][1] * v + t.uv[2][1] * k3;
-    // (his own shadow on him, sharp)
+    // (his own shadow on him, sharp; not on the cloth he pulls taut, which runs straight up into the light behind his own fist)
     const Q = add(P, N, 0.045);
     const X = clamp(Math.floor((dot(Q, lx) - u0) * LS + 2), 0, SW - 1), Y = clamp(Math.floor((dot(Q, ly) - v0) * LS + 2), 0, SH - 1);
-    const shade = S.z[Y * SW + X] > dot(Q, LIGHT) + 0.05 ? 0 : 1;
+    const shade = S.z[Y * SW + X] > dot(Q, LIGHT) + 0.05 && !(t.m === Mat.Linen && t.s >= 1100 && t.s < 1200) ? 0 : 1;
     // (the dark of every fold)
     let occ = 0;
     for (let i = 0; i < 16; i++) {
@@ -244,18 +254,21 @@ export function paint(o: Solid, L: Look = {}): Picture {
         c = re > 0.93 ? band(SKIN, m * 0.92 + 0.1, x, y) : re > 0.84 ? band(LINEN, m - 0.17, x, y) : band(LINEN, m, x, y, 0.24);
         break;
       }
-      case Mat.Skin: case Mat.Resin: {
+      case Mat.Skin: case Mat.Resin: case Mat.Hide: {
         // (drawn tight and dry: long wrinkles, a leather's dull shine)
         const wr = vn(P[0] * 7 + t.s, P[2] * 2.4 + P[1] * 7, 41) - 0.5;
         let m = k * 0.86 + 0.02 + 0.12 * wr;
         if (spec > 0.9) m += 0.16;
         if (spec > 0.968 && t.m === Mat.Resin) m = 0.95;
-        c = band(SKIN, m, x, y, 0.18);
+        // (cracked where it has dried; gone altogether here and there, and the bone looks out)
+        const ck = Math.abs(vn(P[0] * 4.5 + t.s, P[2] * 3 + P[1] * 4.5, 46) - 0.5), pa = vn(P[0] * 2.1 + 3, P[2] * 2.1 + P[1] * 1.7, 47) + 0.3 * vn(P[0] * 8, P[2] * 8 + P[1] * 7, 48);
+        if (ck < 0.03) m -= 0.2; else if (ck < 0.06) m += 0.1;
+        c = t.m === Mat.Hide && pa > 0.86 ? band(BONE, k + 0.02, x, y) : t.m === Mat.Hide && pa > 0.81 ? band(SKIN, m - 0.25, x, y) : band(SKIN, m, x, y, 0.18);
         break;
       }
       case Mat.Gold: c = metal(GOLD, 0.1); break;
       case Mat.Stripe: c = Math.floor(t.s) % 2 ? metal(GOLD, 0.05) : band(LAPIS, k * 0.95 + (spec > 0.95 ? 0.3 : 0.02), x, y); break;
-      case Mat.Lapis: c = band(LAPIS, k * 0.95 + 0.04 + (spec > 0.95 ? 0.35 : 0), x, y); break;
+      case Mat.Lapis: c = band(LAPIS, k * 0.84 + (spec > 0.992 ? 0.4 : 0), x, y); break;
       case Mat.Red: c = band(RED, k + 0.04 + (spec > 0.95 ? 0.3 : 0), x, y); break;
       case Mat.Collar: {
         // (a row of long beads: U round the neck, its seed the row)
@@ -280,11 +293,18 @@ export function paint(o: Solid, L: Look = {}): Picture {
       }
       case Mat.Fire: {
         // (what burns in him: hottest deep down, torn)
-        const f = 0.62 + 0.5 * (vn(P[0] * 5 + t.s, P[2] * 5 + P[1] * 3, 51) - 0.5) + 0.35 * (vn(P[0] * 13, P[2] * 13, 52) - 0.5) + 0.3 * (1 - Math.abs(U * 2 - 1)) - 0.12;
+        const e0 = Math.hypot((U - 0.5) * 1.9, (V - 0.5) * 2.1), f = 1.02 - 0.95 * e0 + 0.5 * (vn(P[0] * 4 + t.s, P[2] * 4 + P[1] * 3, 51) - 0.5) + 0.22 * (vn(P[0] * 12, P[2] * 12, 52) - 0.5);
         c = band(FIRE, f, x, y, 0.25); glowed = false; break;
       }
       case Mat.Hot: c = FIRE[t.s % 7]; glowed = false; break;
       case Mat.Edge: c = band(GOLD, k + 0.34, x, y); break;
+      case Mat.Skull: {
+        // (old bone: the skin gone black and stuck to it in sheets, cracks)
+        const pa = vn(P[0] * 3.3 + 4, P[2] * 3.3 + P[1] * 2, 43) + 0.25 * vn(P[0] * 11, P[2] * 11 + P[1] * 9, 44);
+        const cr = Math.abs(vn(P[0] * 5 + 7, P[2] * 5 + P[1] * 4, 45) - 0.5);
+        c = pa > 0.78 ? band(SKIN, k * 0.9, x, y) : band(BONE, k + 0.04 - (cr < 0.022 ? 0.3 : 0) - (pa > 0.72 ? 0.16 : 0), x, y);
+        break;
+      }
       case Mat.Bone: c = band(BONE, k + 0.16 + (spec > 0.95 ? 0.15 : 0), x, y); break;
       case Mat.Beetle: { let m = k * 0.85 + 0.06; if (spec > 0.9) m += 0.35; c = band(BEETLE, m, x, y, 0.15); break; }
       case Mat.Tile: c = band(TILE, k + 0.05 + (spec > 0.97 ? 0.2 : 0) + 0.06 * (rnd(t.s, 5, 61) - 0.5), x, y); break;
@@ -294,12 +314,12 @@ export function paint(o: Solid, L: Look = {}): Picture {
       default: c = INK;
     }
     // (the curse's own light on what is near it and turned to it: hard steps, only over what the sun leaves dark)
-    if (glowed && L.glows) {
+    if (glowed && L.glows && t.m !== Mat.Mask && t.m !== Mat.Edge) {
       let e = 0;
       for (const G of L.glows) { const w = sub(G.p, P), l = len(w); e += (G.k * Math.max(0, 0.12 + 0.88 * dot(N, mul(w, 1 / (l || 1))))) / (1 + (l / G.r) ** 2); }
       e *= 1 - 0.75 * occ;
       const lum = (c[0] * 0.4 + c[1] * 0.45 + c[2] * 0.15) / 255;
-      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Skin || t.m === Mat.Resin ? -1 : 0);
+      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : 0);
       if (j >= 0) { const G = LIT_BY[Math.min(4, j)], gl = (G[0] * 0.4 + G[1] * 0.45 + G[2] * 0.15) / 255; if (gl > lum * 0.92) c = G; }
     }
     const z = B.z[q], e = L.seam ?? 0.34;
@@ -325,5 +345,18 @@ export function paint(o: Solid, L: Look = {}): Picture {
       put(q, e.c);
     }
   }
+  return { w: W, h: H, x: ox, y: oy, d };
+}
+
+/** What `o` throws on the floor, one byte a dot (1 where the light is kept off), as `paint` cuts it. The shaft falls steeper there than it
+ * shows on him, or his shadow would reach up the wall. */
+export function shadow(o: Solid): Picture {
+  const F = norm([-0.52, 0.16, 0.84]);
+  const pr = (p: V3): V3 => { const k = Math.max(0, p[2]) / F[2]; return [(p[0] - F[0] * k) * PXA, (p[1] - F[1] * k) * PXB, 0]; };
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const t of o.tris) for (const p of t.p) { const q = pr(p); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const ox = Math.floor(x0) - 1, oy = Math.floor(y0) - 1, W = Math.ceil(x1) + 2 - ox, H = Math.ceil(y1) + 2 - oy;
+  const B = raster(o, W, H, (p) => { const q = pr(p); return [q[0] - ox, q[1] - oy, 0]; }, -99), d = new Uint8Array(W * H);
+  for (let i = 0; i < d.length; i++) d[i] = B.t[i] >= 0 ? 1 : 0;
   return { w: W, h: H, x: ox, y: oy, d };
 }

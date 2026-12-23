@@ -2,7 +2,7 @@
 import { rnd } from './endless_splash';
 import { crook, flail, headpiece, king, pulled, ribbon, scarab } from './pharaoh2_king';
 import type { Built, Pose } from './pharaoh2_king';
-import { BONE, GOLD, LINEN, Mat, SKIN, Solid, add, at, clamp, dir, mix, mul, norm, sub, turned, vn } from './pharaoh2_solid';
+import { BONE, GOLD, LINEN, Mat, SKIN, Solid, add, at, clamp, cross, mix, mul, norm, sub, turned, vn } from './pharaoh2_solid';
 import type { Frame, Look, V3 } from './pharaoh2_solid';
 
 /** How big he is: four heroes, sole to crown. */
@@ -40,7 +40,7 @@ export const MOMENTS: Moment[] = [
       crook(o, add(l, ax, -l[2] / ax[2]), add(l, ax, 2.6), [1, 0.35, 0]);
       const b = add(r, fx, 1.9);
       flail(o, add(r, fx, -1.4), b, [add(b, [-0.35, 0.1, -2.2]), add(b, [0.02, 0.3, -2.55]), add(b, [0.4, 0.05, -2.1])], [add(b, [-0.5, 0.2, -0.4]), add(b, [0.0, 0.4, -0.5]), add(b, [0.45, 0.2, -0.4])]);
-      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.32, k: 0.9 }] };
+      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.3, k: 0.45 }] };
     },
   },
   {
@@ -59,7 +59,7 @@ export const MOMENTS: Moment[] = [
       crook(o, add(l, cx, -3.1), add(l, cx, 2.3), [0.3, 1, 0]);
       const b = add(r, fx, 2.0);
       flail(o, add(r, fx, -1.5), b, [add(b, [-1.15, -2.1, -0.9]), add(b, [0.05, -2.5, -0.35]), add(b, [1.1, -1.9, -1.25])], [add(b, [-0.5, -1.3, 0.75]), add(b, [0, -1.4, 0.95]), add(b, [0.5, -1.2, 0.6])]);
-      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.32, k: 0.9 }] };
+      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.3, k: 0.45 }] };
     },
   },
   {
@@ -69,7 +69,7 @@ export const MOMENTS: Moment[] = [
       const fx = norm([0.1, 0.9, -0.36]);
       const P: Pose = {
         hip: [0, 0.35, 2.75], pelvis: [0.55, 0, 0.3], chest: [0.5, -0.05, 0.5], head: [-0.75, 0, -0.5],
-        R: { p: [-0.35, 4.35, 2.35], side: fx, curl: 1, pole: [-1, 0, 0.6], d: [0.35, 0.8, -0.3] },
+        R: { p: [-0.2, 4.9, 2.1], side: fx, curl: 1, pole: [-1, 0, 0.6], d: [0.35, 0.8, -0.3] },
         L: { p: [2.5, -1.2, 4.7], side: norm([-0.35, 0.55, -0.8]), curl: 1, pole: [0.4, -1, 0.3], d: [0.6, -0.6, 0.3] },
         fl: { p: [0.75, 2.15, 0], turn: 0.05 }, fr: { p: [-0.75, -2.35, 0], turn: -0.35, heel: 0.75 },
         wound: true, masked: true, shrug: [0.2, 0.5],
@@ -78,7 +78,7 @@ export const MOMENTS: Moment[] = [
       crook(o, add(l, cx, -2.6), add(l, cx, 2.4), [0.6, -0.8, 0]);
       const b = add(r, fx, 2.0);
       flail(o, add(r, fx, -1.5), b, [[-2.0, 8.0, 0.5], [0.05, 8.9, 0.5], [2.05, 7.9, 0.5]], [add(b, [-0.95, 0.9, 0.55]), add(b, [0, 1.3, 0.85]), add(b, [1.0, 0.9, 0.55])]);
-      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.32, k: 0.9 }] };
+      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.3, k: 0.45 }] };
     },
   },
   {
@@ -86,8 +86,8 @@ export const MOMENTS: Moment[] = [
     name: 'haul', yaw: -0.85,
     make: (o) => {
       const P: Pose = {
-        hip: [0, -0.75, 3.0], pelvis: [-0.2, 0, 0.45], chest: [-0.08, 0, 0.55], head: [-0.05, 0, -0.75],
-        L: { p: [1.75, 0.15, 3.85], side: norm([-0.02, -0.93, 0.37]), curl: 1, pole: [0.9, -1, 0.1], d: [0.3, 0.55, -0.8] },
+        hip: [0, -1.05, 2.75], pelvis: [-0.32, 0, 0.45], chest: [-0.12, 0, 0.6], head: [-0.05, 0, -0.75],
+        L: { p: [1.75, -0.05, 3.55], side: norm([-0.02, -0.93, 0.37]), curl: 1, pole: [0.9, -1, 0.1], d: [0.3, 0.55, -0.8] },
         R: { p: [-2.35, -0.6, 6.7], side: norm([-0.45, -0.5, 0.75]), curl: 1, pole: [-1, -0.6, -0.6], d: [-0.2, 0.2, 1] },
         fl: { p: [0.75, 1.55, 0], turn: 0.15, heel: -0.3 }, fr: { p: [-0.75, -1.35, 0], turn: -0.7 },
         wound: true, masked: true, shrug: [-0.3, 0.9],
@@ -97,7 +97,7 @@ export const MOMENTS: Moment[] = [
       crook(o, add(l, cx, -1.7), end, [0, 0, -1], 0.7);
       const fx = norm([-0.45, -0.5, 0.75]), b = add(r, fx, 1.8);
       flail(o, add(r, fx, -1.5), b, [add(b, [-0.9, -0.9, -1.9]), add(b, [-0.1, -1.4, -1.9]), add(b, [0.5, -0.6, -2.2])], [add(b, [-0.8, -0.8, 0.1]), add(b, [-0.2, -1.2, 0.1]), add(b, [0.4, -0.7, -0.1])]);
-      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.32, k: 0.9 }] };
+      return { glows: [{ p: at(B.head, 0.28, 0.75, 0.05), r: 0.3, k: 0.45 }] };
     },
   },
   {
@@ -105,8 +105,8 @@ export const MOMENTS: Moment[] = [
     name: 'tear', yaw: -0.22,
     make: (o) => {
       const P: Pose = {
-        hip: [0, 0.35, 3.45], pelvis: [-0.12, 0, 0], chest: [-0.36, 0.05, 0.1], head: [-0.12, 0.12, -0.1],
-        R: { p: [-3.05, 1.35, 7.0], side: norm([-0.55, 0.2, 0.8]), curl: 1, pole: [-0.6, -0.8, -0.7], d: [-0.5, 0.3, 0.8] },
+        hip: [0, 0.35, 3.45], pelvis: [-0.12, 0, 0], chest: [-0.34, 0.05, 0.1], head: [-0.3, 0.16, -0.1],
+        R: { p: [-2.95, 1.0, 8.0], side: norm([-0.7, 0.1, 0.5]), curl: 1, pole: [-1, -0.5, -0.8], d: [-0.2, 0.2, 1] },
         L: { p: [3.0, 1.9, 4.1], side: norm([-0.45, -0.1, -0.8]), curl: 1, pole: [0.7, -0.9, 0.3], d: [0.7, 0.5, -0.3] },
         fl: { p: [1.35, 0.55, 0], turn: 0.55 }, fr: { p: [-1.3, -0.1, 0], turn: -0.6 },
         wound: false, legs: true, masked: false, jaw: 1, open: 1, shrug: [0.3, 1.0],
@@ -114,16 +114,18 @@ export const MOMENTS: Moment[] = [
       const B = king(o, P), l = grip(B, 'L'), r = grip(B, 'R');
       const from = (s: number, th: number): V3 => { const p = B.trunk(s, th); return add(p, norm(sub(p, B.heart)), 0.1); };
       const C = B.chest;
-      ([[0.9, -0.75, 0.42], [0.8, -1.0, 0.46], [0.68, -1.15, 0.42], [0.54, -1.0, 0.4]] as const).forEach(([s, th, w], i) => {
-        const e = add(r, [-0.05 + 0.03 * i, 0.05 * i, 0.22 - 0.15 * i]);
-        pulled(o, from(s, th), C.z, w, e, dir(B.hands.R, 1, 0, 0), 0.24, 1100 + i, i % 2 ? [] : [add(e, [-0.55, 0.25, 0.35 - 0.3 * i]), add(e, [-1.0, 0.35, -0.35 - 0.3 * i]), add(e, [-1.15, 0.2, -1.35 - 0.2 * i])]);
+      // (each broad to the eye: from his breast up to the high fist, from his belly and side down to the low one)
+      const E = norm([0.19, 0.85, 0.5]), across = (a: V3, b: V3): V3 => norm(cross(sub(b, a), E));
+      ([[0.95, -0.55, 0.62, 0.42], [0.8, -1.35, 0.66, 0.2], [0.62, -1.9, 0.56, 0.02]] as const).forEach(([s, th, w, f], i) => {
+        const a = add(from(s, th), E, f), e = add(r, [-0.05 + 0.04 * i, 0.12 - 0.08 * i, 0.12 - 0.2 * i]), sd = across(a, e);
+        pulled(o, a, sd, w, e, sd, 0.32, 1100 + i, [add(e, [-0.55, 0.2, 0.42 - 0.5 * i]), add(e, [-1.05, 0.3, -0.1 - 0.6 * i]), add(e, [-1.2, 0.15, -1.25 - 0.4 * i])]);
       });
-      ([[0.84, 0.95, 0.44], [0.72, 1.15, 0.46], [0.58, 1.1, 0.42], [0.46, 0.8, 0.4]] as const).forEach(([s, th, w], i) => {
-        const e = add(l, [0.04 * i, 0.03 * i, 0.24 - 0.15 * i]);
-        pulled(o, from(s, th), C.z, w, e, dir(B.hands.L, -1, 0, 0), 0.24, 1120 + i, i % 2 ? [] : [add(e, [0.5, 0.3, 0.15]), add(e, [0.85, 0.3, -0.75]), add(e, [0.7, 0.1, -1.6 - 0.2 * i])]);
+      ([[0.5, 0.75, 0.62, 0.5], [0.33, 0.55, 0.6, 0.45], [0.72, 1.7, 0.6, 0.1]] as const).forEach(([s, th, w, f], i) => {
+        const a = add(from(s, th), E, f), e = add(l, [0.05 * i, 0.12 - 0.08 * i, 0.16 - 0.2 * i]), sd = across(a, e);
+        pulled(o, a, sd, w, e, sd, 0.32, 1120 + i, [add(e, [0.55, 0.3, 0.3 - 0.35 * i]), add(e, [1.0, 0.3, -0.5 - 0.4 * i]), add(e, [0.95 - 0.35 * i, 0.1, -1.5 - 0.3 * i])]);
       });
       // (the mask, torn off with it, turning over as it falls: whole in sight, its face to the light)
-      const M0 = turned({ o: [0, 0, 0], x: LEFT, y: [0, 1, 0], z: UP }, [2.85, 1.5, 7.25], -0.25, 0.62, -0.35), M: Frame = { o: M0.o, x: mul(M0.x, 0.88), y: mul(M0.y, 0.88), z: mul(M0.z, 0.88) };
+      const M0 = turned({ o: [0, 0, 0], x: LEFT, y: [0, 1, 0], z: UP }, [3.75, 1.0, 7.7], -0.2, 0.55, -0.45), M: Frame = { o: M0.o, x: mul(M0.x, 0.88), y: mul(M0.y, 0.88), z: mul(M0.z, 0.88) };
       headpiece(o, M, true, null);
       scraps(o, B.heart, 90, 4.2, 1200);
       for (let i = 0; i < 16; i++) { const h = (k: number): number => rnd(i, k, 1300), d = norm([h(0) * 2 - 1, 0.7, h(1) * 1.7 - 0.8]); scarab(o, add(B.heart, d, 1.4 + 1.7 * h(2)), norm([h(3) - 0.5, h(4), h(5) - 0.5]), d, 0.2 + 0.1 * h(6), Mat.Beetle, i); }
@@ -135,10 +137,10 @@ export const MOMENTS: Moment[] = [
     name: 'low', yaw: -0.95,
     make: (o) => {
       const P: Pose = {
-        hip: [0, -1.5, 3.15], pelvis: [1.0, 0, 0.12], chest: [0.34, 0.12, 0.3], head: [-1.25, 0, -0.3],
-        R: { p: [-1.35, 2.55, 0.28], side: norm([1, 0.25, 0]), curl: 0.12, spread: 1, pole: [-1, -0.8, 0.8], d: [-0.2, 1, -0.02] },
-        L: { p: [1.15, 4.55, 2.9], side: norm([0.9, 0, 0.3]), curl: 0.42, spread: 1, pole: [1, -0.6, 0.9], d: [0, 1, 0.35] },
-        fl: { p: [0.85, -0.7, 0], turn: 0.15, heel: 0.55, pole: [0.5, 1, 0.3] }, fr: { p: [-0.85, -4.0, 0], turn: -0.2, heel: 0.95, pole: [-0.3, 1, 0] },
+        hip: [0, -1.5, 2.75], pelvis: [0.72, 0, 0.1], chest: [0.02, 0.1, 0.75], head: [-0.85, 0, -0.7],
+        R: { p: [-1.55, 1.95, 0.28], side: norm([1, 0.25, 0]), curl: 0.12, spread: 1, pole: [-1, -0.8, 0.8], d: [-0.2, 1, -0.02] },
+        L: { p: [1.35, 3.95, 4.3], side: norm([0.9, 0, 0.3]), curl: 0.42, spread: 1, pole: [1, -0.6, 0.9], d: [0, 1, 0.35] },
+        fl: { p: [0.85, -0.7, 0], turn: 0.15, heel: 0.55, pole: [0.5, 1, 0.3] }, fr: { p: [-0.85, -4.1, 0], turn: -0.2, heel: 0.95, pole: [-0.3, 1, 0] },
         wound: false, masked: false, jaw: 0.85, open: 0.9, kilt: 0.36, shrug: [0.9, 0.2],
       };
       const B = king(o, P);
@@ -153,7 +155,7 @@ export const MOMENTS: Moment[] = [
     make: (o) => {
       const P: Pose = {
         hip: [0, -0.2, 2.0], pelvis: [-0.1, 0, 0], chest: [0.05, -0.1, 0.12], head: [-0.62, -0.1, 0.15],
-        R: { p: [-2.0, 1.5, 6.6], side: norm([1, 0.1, -0.3]), curl: 0.25, spread: 1.1, pole: [-1, 0.2, -0.6], d: [-0.2, 0.05, 1] },
+        R: { p: [-2.3, 1.1, 7.0], side: norm([1, 0.2, 0.2]), curl: 0.2, spread: 1.2, pole: [-1, -0.2, -0.5], d: [-0.35, 0.1, 1] },
         L: { p: [2.1, 1.35, 0.42], side: norm([1, -0.4, 0]), curl: 0.15, spread: 0.9, pole: [0.9, -0.7, 0.4], d: [0.35, 1, -0.05] },
         fl: { p: [0.95, 1.35, 0], turn: 0.25, pole: [0.35, 1, 0.5] }, fr: { p: [-0.75, -1.75, 0], turn: -0.1, heel: 1.15, pole: [-0.1, 1, -0.4] },
         wound: false, masked: false, jaw: 0.55, open: 0.55, kilt: 0.3, shrug: [0, 0.9],
@@ -161,8 +163,8 @@ export const MOMENTS: Moment[] = [
       const B = king(o, P);
       // (the dust off him, blown to his left)
       for (let i = 0; i < 420; i++) {
-        const h = (k: number): number => rnd(i, k, 1500), t = h(0) ** 1.4, q = mix(B.hands.R.o, at(B.chest, -1, 0, 0.7), h(1));
-        o.dots.push({ p: add(q, [0.4 + 3.6 * t, -0.3 + 0.7 * (h(2) - 0.5), 0.5 * Math.sin(t * 5 + h(3)) - 1.1 * t * t + 0.8 * (h(4) - 0.5)]), r: h(5) < 0.12 ? 3 : h(5) < 0.55 ? 2 : 1, c: h(6) < 0.35 ? BONE[4] : h(6) < 0.7 ? LINEN[4] : BONE[3] });
+        const h = (k: number): number => rnd(i, k, 1500), t = h(0) ** 1.4, q = mix(add(B.hands.R.o, [0, 0, 0.8]), B.hands.R.o, h(1));
+        o.dots.push({ p: add(q, [4.6 * t, -0.2 - 1.5 * t + 0.7 * (h(2) - 0.5), 0.3 + 0.9 * t + 0.5 * Math.sin(t * 5 + h(3)) - 0.6 * t * t + 0.8 * (h(4) - 0.5)]), r: h(5) < 0.12 ? 3 : h(5) < 0.55 ? 2 : 1, c: h(6) < 0.35 ? BONE[4] : h(6) < 0.7 ? LINEN[4] : BONE[3] });
       }
       const L0 = B.hands.R.o, S0 = B.chest.o;
       void L0; void S0;
@@ -181,7 +183,7 @@ export function moment(name: string, turn = 0): { o: Solid; L: Look; yaw: number
   L.glows = L.glows?.map((g) => { const p = mul(g.p, SIZE); return { p: [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]] as V3, r: g.r * SIZE, k: g.k }; });
   if (name === 'end') {
     // (dust where the sun stands on him: his raised hand first, then down the arm, over the shoulder)
-    L.dust = (P) => { const d = (P[2] / SIZE - 4.7) * 0.42 - (P[0] / SIZE + 0.4) * 0.5; return 0.75 - d * 0.62 + 0.75 * (vn(P[0] * 3.1, P[2] * 3.1 + P[1] * 2, 91) - 0.5) + 0.4 * (vn(P[0] * 9, P[2] * 9 + P[1] * 7, 92) - 0.5); };
+    L.dust = (P) => { const d = (P[2] / SIZE - 5.6) * 0.5 - (P[0] / SIZE + 1.5) * 0.55; return 0.72 - d * 0.55 + 0.75 * (vn(P[0] * 3.1, P[2] * 3.1 + P[1] * 2, 91) - 0.5) + 0.4 * (vn(P[0] * 9, P[2] * 9 + P[1] * 7, 92) - 0.5); };
   }
   return { o, L, yaw };
 }

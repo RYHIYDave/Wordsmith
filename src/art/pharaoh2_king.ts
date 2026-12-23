@@ -67,13 +67,13 @@ function strip(o: Solid, f: Surf, way: (t: number) => [number, number], w: numbe
   o.thick(n, 4, (u, v) => pt(u, v, 0), (u, v) => pt(u, v, 0.06), m, Mat.Linen, seed, keep ? (u) => keep(u) : undefined);
 }
 /** Strips wound round a limb, each lapping the one below it, a few laid the other way; `bare`: where they are worn through. */
-function wind(o: Solid, f: Surf, long: number, s0: number, s1: number, w: number, seed: number, bare: (s: number, th: number) => boolean = () => false, n = 26): void {
+function wind(o: Solid, f: Surf, long: number, s0: number, s1: number, w: number, seed: number, bare: (s: number, th: number) => boolean = () => false, n = 26, wild = 1): void {
   const pitch = (w * 0.66) / long, N = Math.round((s1 - s0) / pitch);
   for (let i = N; i >= 0; i--) {
     const h = (k: number): number => rnd(seed + i, k, 72);
-    const s = s0 + ((s1 - s0) * i) / N, tilt = (0.5 + 0.35 * h(0)) * (h(1) < 0.24 ? -1 : 1) * (w / long) * 0.8, turn = h(2) * TAU;
+    const s = s0 + ((s1 - s0) * i) / N, tilt = (0.5 + 0.35 * h(0)) * (h(1) < 0.24 ? -1 : 1) * (w / long) * 0.8 * wild, turn = h(2) * TAU;
     const way = (t: number): [number, number] => [clamp(s + tilt * Math.sin(t * TAU + 0.6) * 0.5 + 0.012 * (h(3) - 0.5), 0, 1), turn + t * TAU];
-    strip(o, f, way, w * (0.9 + 0.25 * h(4)), seed * 40 + i, n, 0.05 + 0.045 * h(5), Mat.Linen, 0.012, (t) => { const [a, b] = way(t); return !bare(a, b); });
+    strip(o, f, way, w * (0.9 + 0.25 * h(4)), seed * 40 + i, n, 0.05 + 0.045 * h(5) * wild, Mat.Linen, 0.012, (t) => { const [a, b] = way(t); return !bare(a, b); });
   }
 }
 /** A loose end, hanging straight down, a little creased. */
@@ -202,38 +202,59 @@ export function scarab(o: Solid, p: V3, fwd: V3, up: V3, size: number, m: Mat, s
   }
 }
 
-/** HIS OWN HEAD: a skull with the skin still on it, no lips; `jaw` 0 shut .. 1 screaming. */
+/** HIS OWN HEAD: bone, the skin gone black on it in sheets, no nose, no lips; `jaw` 0 shut .. 1 screaming. */
 function skull(o: Solid, F: Frame, jaw: number, bare: boolean): void {
   const g = (x: number, z: number, cx: number, cz: number, sx: number, sz: number): number => Math.exp(-(((x - cx) / sx) ** 2) - ((z - cz) / sz) ** 2);
-  const wide = (V: number): number => 0.5 * (V > 0 ? Math.sqrt(Math.max(0.02, 1 - (V * 0.86) ** 2.6)) * 1.04 : 1 - 0.32 * step(-0.1, -0.7, V));
-  const head = (U: number, V: number): V3 => {
+  const wide = (V: number): number => 0.5 * (V > 0.1 ? 1 : 1 - 0.3 * step(0.05, -0.4, V));
+  // (the round of it behind and over)
+  o.skin(18, 24, (u, v) => { const a = u * Math.PI, b = v * TAU; return at(F, Math.sin(a) * Math.cos(b) * 0.52, -0.12 + Math.sin(a) * Math.sin(b) * 0.6, 0.26 + Math.cos(a) * 0.5); }, Mat.Skull, 8, false, (u, v) => !(v > 0.04 && v < 0.46 && u > 0.31));
+  const face = (U: number, V: number): V3 => {
     const a = Math.abs(U);
-    let y = 0.42 * Math.sqrt(Math.max(0, 1 - (U * 0.98) ** 2)) - 0.12 * Math.max(0, V - 0.5) ** 1.3;
-    y += 0.09 * g(a, V, 0.42, 0.42, 0.34, 0.08) - 0.3 * g(a, V, 0.46, 0.2, 0.2, 0.13) + 0.11 * g(a, V, 0.66, -0.02, 0.2, 0.09) - 0.17 * g(a, V, 0.66, -0.36, 0.2, 0.2);
-    y += 0.1 * g(a, V, 0, 0.12, 0.09, 0.12) - 0.16 * g(a, V, 0.07, -0.13, 0.07, 0.09) + 0.05 * g(a, V, 0, -0.36, 0.4, 0.1);
+    let y = 0.46 * Math.sqrt(Math.max(0, 1 - (U * 0.98) ** 2)) - 0.16 * Math.max(0, V - 0.4);
+    y += 0.1 * g(a, V, 0.42, 0.45, 0.32, 0.07) - 0.42 * g(a, V, 0.45, 0.2, 0.21, 0.15) + 0.16 * g(a, V, 0.66, -0.03, 0.2, 0.07) - 0.26 * g(a, V, 0.72, -0.3, 0.22, 0.17);
+    y += 0.07 * g(a, V, 0, 0.16, 0.08, 0.08) - 0.3 * g(a, V, 0.05, -0.1, 0.1, 0.1) + 0.06 * g(a, V, 0, -0.34, 0.45, 0.08);
     return at(F, U * wide(V), y, V * 0.72);
   };
-  o.skin(40, 34, (u, v) => head(u * 2 - 1, -0.44 + v * 1.43), Mat.Skin, 7);
-  // (its back)
-  o.skin(12, 14, (u, v) => { const V = -0.44 + v * 1.43, a = Math.PI * (0.5 + u); return at(F, Math.sin(a) * wide(V) * 0.99, Math.cos(a) * 0.62 * wide(V) * 1.7 + 0.02, V * 0.72); }, Mat.Skin, 8);
+  o.skin(48, 40, (u, v) => face(u * 2 - 1, -0.46 + v * 1.22), Mat.Skull, 7);
   // THE JAW, hung from below the ears
-  const J = turned(F, at(F, 0, -0.06, -0.2), jaw * 0.62);
-  o.skin(24, 8, (u, v) => { const a = (u - 0.5) * Math.PI * 1.04, w = 0.38 + 0.05 * v - 0.05 * Math.cos(a), chin = 0.08 * Math.max(0, Math.cos(a) * 1.4 - 0.6) * (1 - v); return at(J, Math.sin(a) * w, Math.cos(a) * 0.5 - 0.02 + chin, -0.46 + 0.3 * v * (1 + 0.4 * Math.abs(Math.sin(a)))); }, Mat.Skin, 9);
-  // (the dark of his mouth; his teeth, long, the gums gone)
-  o.skin(8, 6, (u, v) => at(F, (u - 0.5) * 0.62, 0.24, -0.3 - v * (0.2 + 0.34 * jaw)), Mat.Void, 0);
-  for (let i = 0; i < 8; i++) for (const up of [1, 0]) {
+  const J = turned(F, at(F, 0, -0.06, -0.16), 0.08 + jaw * 0.66);
+  o.skin(24, 8, (u, v) => { const a = (u - 0.5) * Math.PI * 1.04, w = 0.36 + 0.05 * v - 0.05 * Math.cos(a), chin = 0.09 * Math.max(0, Math.cos(a) * 1.4 - 0.6) * (1 - v); return at(J, Math.sin(a) * w, Math.cos(a) * 0.48 - 0.02 + chin, -0.52 + 0.26 * v * (1 + 0.7 * Math.abs(Math.sin(a)) ** 3)); }, Mat.Skull, 9);
+  o.skin(8, 6, (u, v) => at(F, (u - 0.5) * 0.6, 0.22 - 0.1 * v, -0.28 - v * (0.24 + 0.36 * jaw)), Mat.Void, 0);
+  // (his teeth: long, for the gums are gone, gaps between; one lost)
+  for (let i = 0; i < 7; i++) for (const up of [1, 0]) {
     if (i === 2 && !up) continue;
-    const a = ((i - 3.5) / 3.5) * 0.86, w = 0.05, G = up ? F : J, l = up ? 0.17 : 0.15;
-    const c = up ? at(G, Math.sin(a) * 0.42, Math.cos(a) * 0.44 + 0.05, -0.36) : at(G, Math.sin(a) * 0.4, Math.cos(a) * 0.45 + 0.04, -0.12);
-    o.box(c, mul(norm(dir(G, Math.cos(a), -Math.sin(a), 0)), w), mul(norm(dir(G, Math.sin(a), Math.cos(a), 0)), 0.04), mul(G.z, l / 2), Mat.Bone, i * 3 + up);
+    const a = ((i - 3) / 3) * 0.8, w = 0.043, G = up ? F : J, l = (up ? 0.2 : 0.17) + 0.04 * rnd(i, up, 75);
+    const c = up ? at(G, Math.sin(a) * 0.41, Math.cos(a) * 0.43 + 0.03, -0.33 - l / 2) : at(G, Math.sin(a) * 0.38, Math.cos(a) * 0.44 + 0.03, -0.27 + l / 2);
+    const x = norm(dir(G, Math.cos(a), -Math.sin(a), 0)), y = norm(dir(G, Math.sin(a), Math.cos(a), 0));
+    o.rod(add(c, G.z, up ? l / 2 : -l / 2), add(c, G.z, up ? -l / 2 : l / 2), w * 1.35, w * 0.7, 5, Mat.Bone, i * 3 + up, y, 0.8);
+    void x;
   }
   for (const k of [-1, 1]) {
-    const c = at(F, k * 0.225, 0.24, 0.135);
-    o.skin(6, 8, (u, v) => { const a = u * Math.PI, b = v * TAU; return add(c, dir(F, Math.sin(a) * Math.cos(b) * 0.085, Math.cos(a) * 0.07, Math.sin(a) * Math.sin(b) * 0.075)); }, Mat.Hot, k > 0 ? 5 : 5);
-    o.skin(4, 8, (u, v) => { const b = v * TAU; return add(c, dir(F, Math.cos(b) * (0.07 + u * 0.07), -0.02 - 0.03 * u, Math.sin(b) * (0.06 + u * 0.06))); }, Mat.Hot, 3);
+    // (deep in each hollow, a coal)
+    const c = at(F, k * 0.225, 0.2, 0.14);
+    o.skin(6, 8, (u, v) => { const a = u * Math.PI, b = v * TAU; return add(c, dir(F, Math.sin(a) * Math.cos(b) * 0.075, Math.cos(a) * 0.07, Math.sin(a) * Math.sin(b) * 0.06)); }, Mat.Hot, 5);
+    o.skin(4, 8, (u, v) => { const b = v * TAU; return add(c, dir(F, Math.cos(b) * (0.06 + u * 0.075), -0.01 - 0.03 * u, Math.sin(b) * (0.05 + u * 0.06))); }, Mat.Hot, 2);
   }
-  // (what linen still sticks to it)
-  if (bare) for (let i = 0; i < 4; i++) strip(o, (s, th) => { const V = 0.1 + s * 0.8; return at(F, Math.sin(th) * wide(V) * 1.02, Math.cos(th) * 0.55 * (0.6 + wide(V)), V * 0.72); }, (t) => [0.15 + i * 0.22 + 0.12 * t, 0.9 + t * 3.6], 0.2, 600 + i, 14, 0.06);
+  // (what linen still sticks to it, and hangs from it)
+  if (bare) {
+    for (let i = 0; i < 3; i++) strip(o, (s, th) => { const a = s * 1.5; return at(F, Math.sin(th) * Math.sin(a) * 0.54, -0.12 + Math.cos(th) * Math.sin(a) * 0.62, 0.26 + Math.cos(a) * 0.52); }, (t) => [0.62 + i * 0.13 + 0.12 * t, 1.5 + t * 3.2], 0.22, 600 + i, 16, 0.06);
+    for (const [x, y, l] of [[0.5, -0.15, 0.9], [-0.46, -0.3, 1.1], [0.2, -0.62, 1.3]] as const) loose(o, at(F, x, y, 0.1), [0.7, 0.7, 0], l, 0.2, 610 + Math.round(x * 10));
+  }
+}
+/** A limb with nothing left on it but bone, cords and torn skin: `two`: the forearm's and the shin's pair of bones. */
+function gaunt(o: Solid, a: V3, b: V3, front: V3, fat: number, two: boolean, seed: number): void {
+  const t = norm(sub(b, a)), y = norm(add(front, t, -dot(front, t))), x = cross(y, t), P = (s: number, u: number, v: number): V3 => add(add(mix(a, b, s), x, u * fat), y, v * fat);
+  const shaft = curve([0, 0.86], [0.12, 0.62], [0.3, 0.42], [0.72, 0.4], [0.88, 0.6], [1, 0.78]);
+  if (two) {
+    o.tube([P(0, 0.34, 0), P(0.3, 0.62, 0.1), P(0.7, 0.5, 0.05), P(1, 0.3, 0)], (q) => fat * shaft(q) * 0.62, Mat.Skull, seed, y);
+    o.tube([P(0, -0.34, 0), P(0.3, -0.56, -0.12), P(0.7, -0.46, 0.05), P(1, -0.3, 0)], (q) => fat * shaft(1 - q) * 0.56, Mat.Skull, seed + 1, y);
+  } else o.tube([P(0, 0, 0), P(0.35, 0, 0.1), P(0.7, 0, 0.06), P(1, 0, 0)], (q) => fat * shaft(q) * 0.8, Mat.Skull, seed, y);
+  // (its cords, black, drawn tight from knob to knob, thick where the flesh was)
+  const cords = two ? [[0, 0.8, 1.05], [0.75, -0.5, 0.75], [-0.85, -0.35, 0.8], [0, -0.9, 0.9]] : [[0.25, 0.85, 1.3], [-0.55, 0.6, 1.1], [0.7, -0.45, 1.1], [-0.35, -0.85, 1.35]];
+  cords.forEach(([u, v, k], i) => o.tube([P(-0.02, u * 0.75, v * 0.75), P(0.3, u * 1.05, v * 1.1), P(0.62, u * 0.85, v * 0.9), P(1.02, u * 0.6, v * 0.6)], (q) => fat * k * (0.16 + 0.27 * Math.exp(-(((q - 0.36) / 0.22) ** 2))), Mat.Skin, seed + 3 + i, y));
+  // (skin left on it, torn: a sheath down from its upper end)
+  const sheath: Surf = (s, th) => add(add(mix(a, b, s), y, Math.cos(th) * fat * (1.12 - 0.5 * s)), x, Math.sin(th) * fat * (1.12 - 0.5 * s));
+  o.thick(12, 22, (u, v) => sheath(-0.02 + u * 0.62, v * TAU), (u, v) => { const p = sheath(-0.02 + u * 0.62, v * TAU); return mix(p, mix(a, b, -0.02 + u * 0.62), 0.12); }, Mat.Skin, Mat.Skin, seed + 9, (u, v) => u < 0.3 + 0.65 * vn(v * 7, seed, 89) - 0.25 * vn(v * 17, seed + 3, 90) && vn(u * 6 + seed, v * 9, 93) < 0.78);
 }
 
 /** HIM. */
@@ -252,6 +273,8 @@ export function king(o: Solid, P: Pose): Built {
   const line = (s: number): V3 => { const a = add(pel.o, pel.z, -0.35), b = at(pel, 0, 0, 0.95), c = at(ch, 0, 0, -0.55), d = at(ch, 0, 0, 1.02); const t = 1 - s; return add(add(add(mul(a, t * t * t), b, 3 * t * t * s), c, 3 * t * s * s), d, s * s * s); };
   const RX = curve([0, 0.55], [0.14, 0.8], [0.36, 0.55], [0.5, 0.76], [0.72, 1.2], [0.86, 1.3], [0.95, 0.9], [1, 0.42]);
   const RY = curve([0, 0.4], [0.14, 0.58], [0.36, 0.37], [0.52, 0.62], [0.72, 0.76], [0.88, 0.62], [1, 0.34]);
+  const BX = curve([0, 0.5], [0.14, 0.72], [0.24, 0.42], [0.4, 0.34], [0.5, 0.74], [0.7, 1.12], [0.86, 1.2], [0.95, 0.8], [1, 0.36]);
+  const BY = curve([0, 0.36], [0.14, 0.46], [0.26, 0.26], [0.4, 0.24], [0.52, 0.6], [0.72, 0.8], [0.88, 0.6], [1, 0.3]);
   const trunk: Surf = (s, th) => {
     const k = clamp(s), c = line(s), e = step(0.1, 0.85, k);
     const x = norm(mix(pel.x, ch.x, e)), y = norm(mix(pel.y, ch.y, e));
@@ -264,18 +287,18 @@ export function king(o: Solid, P: Pose): Built {
     r -= 0.12 * Math.exp(-(((k - 0.37) / 0.09) ** 2)) * f;
     if (cy < 0) r += 0.05 * Math.cos(k * 60) * Math.exp(-((sx / 0.16) ** 2)) * (bare ? 1.6 : 0.4);
     const q = (Math.abs(sx) ** 2.5 + Math.abs(cy) ** 2.5) ** (-1 / 2.5);
-    return add(add(c, x, sx * RX(k) * r * q), y, cy * RY(k) * r * q);
+    return add(add(c, x, sx * (bare ? BX(k) : RX(k)) * r * q), y, cy * (bare ? BY(k) : RY(k)) * r * q - (bare ? 0.12 * Math.exp(-(((k - 0.36) / 0.12) ** 2)) : 0));
   };
   const opening = (s: number): number => (P.open ? P.open * 0.82 * Math.sqrt(Math.max(0, 1 - (((s - 0.655) / 0.2) ** 2))) : 0);
-  o.skin(70, 72, (u, v) => trunk(u, (v - 0.5) * TAU), bare ? Mat.Skin : Mat.Resin, 11, false, P.open ? (u, v) => Math.abs((v - 0.5) * TAU) > opening(u) : undefined);
+  o.skin(70, 72, (u, v) => trunk(u, (v - 0.5) * TAU), bare ? Mat.Hide : Mat.Resin, 11, false, P.open ? (u, v) => Math.abs((v - 0.5) * TAU) > opening(u) : undefined);
   const heart = add(line(0.66), ch.y, 0.15);
   if (P.open) ribs(o, trunk, ch, P.open, heart);
   if (wound) {
     // (rings round belly and hips; then the breast, crossed from each shoulder to the other hip, strip over strip)
-    wind(o, trunk, 3.1, 0.2, 0.86, 0.34, 100, () => false, 40);
-    for (let i = 0; i < 6; i++) for (const k of i % 2 ? [1, -1] : [-1, 1]) {
-      const lap = 0.05 + 0.022 * i + (k > 0 ? 0.012 : 0);
-      strip(o, trunk, (t) => [0.97 - i * 0.062 - 0.42 * t - 0.03 * Math.sin(t * Math.PI), k * (-1.25 + 2.6 * t)], 0.3, 200 + i * 2 + (k > 0 ? 1 : 0), 26, lap + 0.05, Mat.Linen, lap - 0.02);
+    wind(o, trunk, 3.1, 0.2, 0.9, 0.4, 100, () => false, 44, 0.16);
+    for (let i = 3; i >= 0; i--) for (const k of i % 2 ? [1, -1] : [-1, 1]) {
+      const lap = 0.07 + 0.045 * (3 - i) + (k > 0 ? 0.02 : 0);
+      strip(o, trunk, (t) => [0.99 - i * 0.085 - 0.44 * t - 0.03 * Math.sin(t * Math.PI), k * (-1.35 + 2.7 * t)], 0.4, 200 + i * 2 + (k > 0 ? 1 : 0), 26, lap + 0.05, Mat.Linen, lap);
     }
   } else if (P.legs) wind(o, trunk, 3.1, 0.18, 0.42, 0.32, 100, (s, th) => s > 0.34 + 0.1 * vn(th * 2 + 3, 1, 84), 40);
   else for (const [s, th, w, l] of [[0.3, 0.8, 0.26, 1.1], [0.27, 2.6, 0.3, 1.2], [0.4, 1.6, 0.24, 0.9], [0.9, 2.4, 0.3, 1.6], [0.86, 3.4, 0.26, 1.7]] as const) strip(o, trunk, (t) => [s + 0.05 * t, th + t * l * 1.3], w, Math.round(300 + s * 100), 16, 0.08);
@@ -296,10 +319,19 @@ export function king(o: Solid, P: Pose): Built {
     const bend = norm(sub(mix(sh, wr, 0.5), el));
     const upper = limb(sh, el, bend, curve([0, 0.48], [0.12, 0.54], [0.4, 0.42], [0.75, 0.31], [1, 0.29]), (s, th) => 1 + 0.14 * Math.max(0, Math.cos(th)) * Math.exp(-(((s - 0.48) / 0.2) ** 2)) + 0.1 * Math.max(0, -Math.cos(th)) * Math.exp(-(((s - 0.4) / 0.25) ** 2)) - 0.08 * Math.cos(th * 2 + 1.57) ** 2);
     const lower = limb(el, wr, bend, curve([0, 0.29], [0.12, 0.37], [0.35, 0.37], [0.8, 0.24], [1, 0.21]), (_s, th) => 1 + 0.12 * Math.cos(th * 2) - 0.09 * Math.exp(-((Math.sin(th) / 0.25) ** 2)));
-    o.skin(16, 24, (u, v) => upper(u, v * TAU), Mat.Skin, 13 + k);
-    o.skin(16, 24, (u, v) => lower(u, v * TAU), Mat.Skin, 16 + k);
+    if (bare) gaunt(o, sh, el, bend, 0.33, false, 13 + k * 40), gaunt(o, el, wr, bend, 0.28, true, 113 + k * 40);
+    else {
+      o.skin(16, 24, (u, v) => upper(u, v * TAU), Mat.Skin, 13 + k);
+      o.skin(16, 24, (u, v) => lower(u, v * TAU), Mat.Skin, 16 + k);
+    }
     // (the ball of the shoulder; the elbow, three square knobs of bone under the skin)
-    o.skin(9, 14, (u, v) => { const a = u * Math.PI, b = v * TAU; return add(sh, dir(ch, Math.sin(a) * Math.cos(b) * 0.47, Math.sin(a) * Math.sin(b) * 0.47, Math.cos(a) * 0.45)); }, bare ? Mat.Skin : Mat.Resin, 19);
+    o.skin(9, 14, (u, v) => { const a = u * Math.PI, b = v * TAU; return add(sh, dir(ch, Math.sin(a) * Math.cos(b) * (bare ? 0.34 : 0.47), Math.sin(a) * Math.sin(b) * (bare ? 0.34 : 0.47), Math.cos(a) * (bare ? 0.33 : 0.43))); }, bare ? Mat.Hide : Mat.Resin, 19, bare);
+    if (bare) {
+      // (collarbone; the blade of the shoulder standing off his back; cords from the neck)
+      o.tube([at(ch, k * 0.12, 0.42, 0.72), at(ch, k * 0.62, 0.5, 0.86), add(sh, ch.z, 0.32)], (t) => 0.1 + 0.03 * t, Mat.Skull, 30 + k, ch.z);
+      o.thick(5, 5, (u, v) => at(ch, k * (0.35 + 0.7 * u), -0.6 - 0.06 * Math.sin(v * 3) + 0.1 * u, 0.55 - v * 1.05 * (1 - 0.65 * u)), (u, v) => at(ch, k * (0.35 + 0.7 * u), -0.5 + 0.1 * u, 0.55 - v * 1.05 * (1 - 0.65 * u)), Mat.Hide, Mat.Skin, 35 + k);
+      for (let c = 0; c < 2; c++) o.tube([at(HF, k * 0.2, -0.1 + 0.2 * c, -0.35), at(ch, k * (0.35 + 0.2 * c), 0.15, 1.0), at(ch, k * (0.8 + 0.25 * c), 0.1, 0.8)], (t) => 0.09 + 0.03 * Math.sin(t * 3), Mat.Skin, 37 + c, ch.y);
+    }
     const ax = norm(cross(bend, sub(wr, el)));
     for (const [a, b, r] of [[0, -0.16, 0.26], [0.2, 0.02, 0.2], [-0.2, 0.02, 0.2]] as const) o.skin(6, 8, (u, v) => { const p = u * Math.PI, q = v * TAU; return add(add(add(el, bend, b), ax, a), add(add(mul(bend, Math.cos(p)), ax, Math.sin(p) * Math.cos(q)), norm(sub(wr, el)), Math.sin(p) * Math.sin(q)), r); }, Mat.Skin, 20 + a * 10, false);
     if (wound) {
@@ -309,11 +341,12 @@ export function king(o: Solid, P: Pose): Built {
       loose(o, add(add(el, bend, -0.24), ax, 0.1), norm([bend[1], -bend[0], 0.001]), 0.75, 0.2, 700 + k, mul(bend, -0.08));
       loose(o, add(mix(el, wr, 0.72), [0, 0, -0.2]), norm([bend[1] + 0.1, -bend[0], 0.001]), 0.5, 0.17, 703 + k);
     } else {
-      wind(o, lower, FORE, 0.5, 0.92, 0.24, 520 + k * 30, (s, th) => vn(s * 9, th * 1.2, 77) < 0.42);
-      for (let i = 0; i < 2; i++) loose(o, add(mix(el, wr, 0.55 + 0.3 * i), [0, 0, -0.2]), norm([bend[1] + 0.1, -bend[0], 0.001]), 0.7 + 0.3 * i, 0.18, 720 + k * 2 + i);
+      wind(o, lower, FORE, 0.6, 0.92, 0.26, 520 + k * 30, (s, th) => vn(s * 9, th * 1.2, 77) < 0.36);
+      for (let i = 0; i < 3; i++) loose(o, add(mix(el, wr, 0.5 + 0.2 * i), [0, 0, -0.18]), norm([bend[1] + 0.1, -bend[0], 0.001]), 0.7 + 0.45 * rnd(i, k + 3, 94), 0.2, 720 + k * 4 + i);
+      loose(o, add(sh, [0, 0, -0.3]), norm([ch.y[1], -ch.y[0], 0.001]), 1.5, 0.24, 735 + k, mul(ch.y, -0.42));
     }
-    ring(o, upper, UPPER, 0.52, 0.42, 0.12, 40 + k);
-    ring(o, lower, FORE, 0.86, 0.5, 0.11, 60 + k);
+    if (bare) ring(o, limb(sh, el, bend, () => 0.36), UPPER, 0.55, 0.42, 0.02, 40 + k), ring(o, limb(el, wr, bend, () => 0.29), FORE, 0.88, 0.44, 0.02, 60 + k);
+    else ring(o, upper, UPPER, 0.52, 0.42, 0.12, 40 + k), ring(o, lower, FORE, 0.86, 0.5, 0.11, 60 + k);
     // (the hand: from the wrist on, as near the forearm's own way as what it holds lets it be)
     const x = norm(H.side), f = norm(sub(wr, el));
     let z = H.d ? norm(H.d) : f;
@@ -338,8 +371,11 @@ export function king(o: Solid, P: Pose): Built {
     const thigh = limb(h, kn, bend, curve([0, 0.5], [0.3, 0.47], [0.85, 0.31], [1, 0.3]), (s, th) => 1 + 0.08 * Math.cos(th * 2 + 0.6) * (1 - s));
     const shin = limb(kn, an, bend, curve([0, 0.29], [0.2, 0.33], [0.4, 0.3], [0.85, 0.18], [1, 0.2]), (s, th) => 1 + 0.16 * Math.max(0, -Math.cos(th)) * Math.exp(-(((s - 0.28) / 0.2) ** 2)) + 0.1 * Math.exp(-((Math.sin(th / 2) / 0.12) ** 2)));
     legs.push({ th: thigh, k });
-    o.skin(14, 22, (u, v) => thigh(u, v * TAU), Mat.Skin, 23 + k);
-    o.skin(14, 22, (u, v) => shin(u, v * TAU), Mat.Skin, 26 + k);
+    if (bare && !P.legs) gaunt(o, h, kn, bend, 0.42, false, 213 + k * 40), gaunt(o, kn, an, bend, 0.28, true, 313 + k * 40);
+    else {
+      o.skin(14, 22, (u, v) => thigh(u, v * TAU), Mat.Skin, 23 + k);
+      o.skin(14, 22, (u, v) => shin(u, v * TAU), Mat.Skin, 26 + k);
+    }
     o.skin(8, 12, (u, v) => { const a = u * Math.PI, b = v * TAU, x = norm(cross(bend, sub(an, kn))), y = norm(sub(an, kn)); return add(add(kn, bend, 0.06), add(add(mul(bend, Math.cos(a)), x, Math.sin(a) * Math.cos(b)), y, Math.sin(a) * Math.sin(b)), 0.29 + 0.02 * Math.cos(b * 4)); }, Mat.Skin, 29);
     if (wound || P.legs) {
       wind(o, thigh, THIGH, 0.3, 0.98, 0.33, 560 + k * 30, (s, th) => 1 - s < 0.1 + 0.08 * vn(th * 2 + 5, k, 78));
@@ -350,7 +386,8 @@ export function king(o: Solid, P: Pose): Built {
     // (the foot: heel, instep, five long toes with their nails)
     const foot: Surf = (s, th) => {
       const w = 0.24 + 0.13 * step(0.25, 0.8, s), h0 = 0.5 - 0.34 * step(0.1, 0.85, s), y = -0.34 + 1.12 * s, c = Math.cos(th), q = Math.sin(th);
-      return at(A, q * w * (s < 0.12 ? 0.6 + s * 3.3 : 1), y, Math.max(0.01, h0 * (0.5 + 0.5 * c)));
+      const e = s < 0.16 ? Math.sqrt(Math.max(0, 1 - (1 - s / 0.16) ** 2)) : 1;
+      return at(A, q * w * e, y, 0.01 + h0 * (0.5 + 0.5 * c) * (0.35 + 0.65 * e));
     };
     o.skin(14, 18, (u, v) => foot(u, v * TAU), Mat.Skin, 32);
     if (wound || P.legs) for (let i = 0; i < 5; i++) strip(o, foot, (t) => [0.2 + i * 0.13 + 0.03 * Math.sin(i * 4), (t - 0.5) * Math.PI * 1.1], 0.22, 660 + i + k * 10, 10, 0.07);
@@ -368,14 +405,14 @@ export function king(o: Solid, P: Pose): Built {
     const hem = (th: number): V3 => {
       // (its hem goes round both his thighs, held off the ground)
       const tl = mix(at(pel, 0.46, 0, 0), kl, 0.62), tr = mix(at(pel, -0.46, 0, 0), kr, 0.62), sx = Math.sin(th), cy = Math.cos(th);
-      const side = (sx + 1) / 2, c = mix(tr, tl, step(0, 1, side)), w = 0.52 + 0.06 * Math.cos(th * 8);
+      const side = (sx + 1) / 2, c = mix(tr, tl, step(0, 1, side)), w = 0.52 + 0.1 * Math.cos(th * 7);
       const px = norm(add(pel.x, [0, 0, 1], -pel.x[2])), py = norm(add(pel.y, [0, 0, 1], -pel.y[2]));
       return add(add(c, px, sx * w), py, cy * (w + 0.06));
     };
     const waist = (th: number): V3 => { const p = trunk(0.24, th); return add(p, norm(sub(p, line(0.24))), 0.1); };
     const skirt = (t: number, th: number, off: number): V3 => {
       const a = waist(th), b = hem(th), p = mix(a, b, t), out = norm(sub(p, mix(line(0.24), mix(kl, kr, 0.5), t * 0.8)));
-      return add(p, [out[0], out[1], out[2] * 0.3], off + 0.12 * Math.sin(t * Math.PI));
+      return add(p, [out[0], out[1], out[2] * 0.3], off + 0.12 * Math.sin(t * Math.PI) + 0.07 * t * Math.cos(th * 7));
     };
     const rows = 6, N = 24;
     o.skin(8, 40, (u, v) => skirt(u * 0.97, v * TAU, -0.05), Mat.Resin, 33);
@@ -422,30 +459,27 @@ export function king(o: Solid, P: Pose): Built {
 
 /** HIS RIBS OPEN LIKE A GATE, the breastbone split between them; behind them the curse, crawling. */
 function ribs(o: Solid, trunk: Surf, ch: Frame, open: number, heart: V3): void {
-  // (the burning hollow)
-  o.skin(18, 20, (u, v) => { const a = (v - 0.5) * 2.2, s = 0.48 + u * 0.36, p = trunk(s, a), c = trunk(s, Math.PI), k = 0.42 - 0.2 * Math.cos(a) * Math.sin(u * Math.PI); return mix(p, c, k); }, Mat.Fire, 1);
-  for (const k of [-1, 1]) for (let i = 0; i < 7; i++) {
-    const s = 0.5 + i * 0.047, th0 = k * (1.18 - 0.03 * Math.abs(i - 3)), long = 1.02 - 0.09 * Math.abs(i - 2.6);
-    const root = trunk(s, th0), away = norm(sub(root, trunk(s, 0)));
-    let p = mix(root, trunk(s, Math.PI), 0.02), n = 9;
-    let a = -0.2 + 0.2 * (1 - open);
-    for (let j = 0; j < n; j++) {
-      // (each goes out and forward from his side and hooks in again at its broken end)
-      const d = norm(add(add(mul(ch.y, Math.cos(a)), away, Math.sin(a) * (0.75 + 0.5 * open)), ch.z, 0.1 * (i - 3) * (0.5 + 0.5 * open) - 0.12));
-      const q = add(p, d, (long * 1.25) / n);
-      o.rod(p, q, 0.105 - 0.005 * j, 0.1 - 0.006 * j - (j === n - 1 ? 0.045 : 0), 6, j > n - 4 ? Mat.Bone : Mat.Skin, i * 20 + j, ch.z, 0.62);
-      p = q;
-      a += (0.95 * open - 0.35 * j * 0.32) * (j < 3 ? 1 : 0.35) - (j > 4 ? 0.3 : 0);
-    }
-    if (rnd(i, k + 3, 81) < 0.55) loose(o, add(p, [0, 0, 0.03]), ch.x, 0.45 + 0.6 * rnd(i, k, 82), 0.13, 980 + i + k * 9);
+  // (the burning hollow, dark at its walls)
+  o.skin(24, 28, (u, v) => { const a = (v - 0.5) * 2.4, s = 0.45 + u * 0.42, p = trunk(s, a), c = trunk(s, Math.PI), k = 0.3 + 0.3 * Math.sin(u * Math.PI) * Math.cos(a * 1.2); return mix(p, c, k); }, Mat.Fire, 1);
+  for (const k of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const s = 0.51 + i * 0.056, big = 1 - 0.1 * Math.abs(i - 2.4) ** 1.3;
+    // (from the backbone round his side, under the skin; then loose: swung out, forward, hooked in again at its broken end)
+    const pts: V3[] = [];
+    for (let j = 0; j < 4; j++) { const a = k * (2.5 - j * 0.42); pts.push(add(trunk(s + 0.02 * (3 - j), a), norm(sub(trunk(s, a), trunk(s, a + Math.PI))), 0.03)); }
+    const root = pts[3], away = mul(ch.x, k), lift = (i - 2.2) * 0.16 * open;
+    const P = (x: number, y: number, z: number): V3 => add(add(add(root, away, x * big), ch.y, y * big), ch.z, z);
+    pts.push(P(0.34 * open + 0.02, 0.5, lift * 0.5 - 0.03), P(0.5 * open - 0.05, 1.0, lift - 0.1), P(0.28 * open - 0.25, 1.42, lift * 1.1 - 0.22));
+    o.tube(pts, (t) => (0.1 + 0.05 * Math.sin(t * Math.PI)) * (t > 0.92 ? 0.5 : 1), Mat.Skull, 400 + i * 10 + k, ch.z, 0.72, 8, 5);
+    if (rnd(i, k + 3, 81) < 0.5) loose(o, add(pts[5], [0, 0, -0.03]), ch.x, 0.5 + 0.7 * rnd(i, k, 82), 0.15, 980 + i + k * 9);
   }
-  // (scarabs: in the hollow, on the ribs, over his belly)
-  for (let i = 0; i < 46; i++) {
-    const h = (q: number): number => rnd(i, q, 83), s = 0.38 + 0.5 * h(0), t = (h(1) - 0.5) * 2.3, far = Math.abs(t) < 0.75 && s > 0.48;
-    const p = far ? mix(trunk(s, t), trunk(s, Math.PI), 0.12 + 0.12 * h(2)) : add(trunk(s, t), norm(sub(trunk(s, t), heart)), 0.06), out = norm(sub(trunk(s, t), trunk(s, t + Math.PI)));
+  // (scarabs: few and clear against the fire; more over the edge and down his belly)
+  for (let i = 0; i < 26; i++) {
+    const h = (q: number): number => rnd(i, q, 83), inn = i < 11, s = inn ? 0.5 + 0.32 * h(0) : 0.2 + 0.36 * h(0), t = (h(1) - 0.5) * (inn ? 1.3 : 2);
+    const e = trunk(s, t), out = norm(sub(e, trunk(s, t + Math.PI))), p = inn ? mix(e, trunk(s, Math.PI), 0.16 + 0.1 * h(2)) : add(e, out, 0.1);
     const a = h(3) * TAU, side = norm(cross(out, [0, 0, 1]));
-    scarab(o, p, add(mul(side, Math.cos(a)), [0, 0, 1], Math.sin(a)), out, 0.17 + 0.1 * h(4), Mat.Beetle, 990 + i, true);
+    scarab(o, p, add(mul(side, Math.cos(a)), [0, 0, 1], Math.sin(a)), out, 0.26 + 0.1 * h(4), Mat.Beetle, 990 + i, true);
   }
+  void heart;
 }
 
 // --- HIS TWO TOOLS -----------------------------------------------------------------------------------------------------------
@@ -516,7 +550,7 @@ export function ribbon(o: Solid, pts: readonly V3[], side: V3, w: number, seed: 
   const P = (u: number): V3 => { const q = u * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(q)), k = q - i, a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)]; return [0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * k + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * k * k + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * k * k * k)) as unknown as V3; };
   const f = (u: number, v: number, dp: number): V3 => {
     const U = u * (1 - (u > 0.9 ? 0.09 * rnd(seed, Math.round(v * 5), 87) : 0)), T = norm(sub(P(Math.min(1, U + 0.02)), P(Math.max(0, U - 0.02)))), s0 = norm(add(side, T, -dot(side, T))), N = cross(T, s0);
-    const tw = 0.9 * Math.sin(U * 3 + seed), sd = add(mul(s0, Math.cos(tw)), N, Math.sin(tw));
+    const tw = 0.4 * Math.sin(U * 4 + seed), sd = add(mul(s0, Math.cos(tw)), N, Math.sin(tw));
     return add(add(P(U), sd, (v - 0.5) * w * (1 + 0.15 * (rnd(seed + Math.round(u * n), v < 0.5 ? 3 : 4, 88) - 0.5))), cross(T, sd), 0.03 * Math.cos(v * 7) - dp);
   };
   o.thick(n, 5, (u, v) => f(u, v, 0), (u, v) => f(u, v, 0.035), Mat.Linen, Mat.Linen, seed);
