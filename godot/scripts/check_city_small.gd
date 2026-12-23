@@ -194,7 +194,7 @@ func _fought(kind: String) -> Array:
 	for i in 20:
 		await M.get_tree().process_frame
 	seed(77)
-	var m = _call(kind, c + Vector2({"scribe": 5.0, "fieldhand": 4.6}.get(kind, 3.0), 0.0), 0, Vector2(-1, 0))
+	var m = _call(kind, c + Vector2({"scribe": 5.0, "fieldhand": 4.6, "patient": 1.9}.get(kind, 3.0), 0.0), 0, Vector2(-1, 0))
 	m.max_life = 100000.0
 	m.life = 100000.0
 	m._cd = 0.5

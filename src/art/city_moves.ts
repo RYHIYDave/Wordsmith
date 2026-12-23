@@ -143,10 +143,10 @@ const grab = (who: Folk): C => {
     [0, {}] as K,
     [6, { hip: [-7, 0, -3], hips: [-8, 0, -6], chest: [-20, 0, -10], head: [-6, 0, 6], handR: [0, -15, 60], handL: [3, 14, 62], elbowR: [-0.7, -1, 0], elbowL: [-0.7, 1, 0], openR: 1, openL: 1, eyes: 2, hush: 0.7 }, easeOut],
     [12, { hip: [-9, 0, -4.4], hips: [-12, 0, -8], chest: [-27, 0, -14], head: [-4, 0, 8], handR: [-5, -16, 60], handL: [-1, 15, 63], hush: 1.1 }],
-    [15, { hip: [2, 0, -4.4], hips: [10, 0, 4], chest: [-14, 0, -4], head: [-10, 0, 0], handR: [-3, -14, 59], handL: [2, 13, 62], hush: 0.5 }, easeIn],
-    [17, { hip: [10, 0, -6.4], hips: [26, 0, 8], chest: [18, 0, 4], head: [-26, 0, 0], handR: [26, -13, 60], handL: [30, 12, 61], hush: 0 }, linear],
-    [18, { hip: [13, 0, -8], hips: [33, 0, 8], chest: [30, 0, 4], head: [-46, 0, 0], handR: [44, -4.6, 36], handL: [46, 4.4, 36], openR: 0.55, openL: 0.55, elbowR: [0, -1, 0.2], elbowL: [0, 1, 0.2] }, linear],
-    [21, { hip: [14, 0, -10.6], hips: [40, 0, 6], chest: [40, 0, 4], head: [-52, 0, 0], handR: [38, -4, 17], handL: [40, 4, 17], openR: 0, openL: 0 }, easeOut],
+    [16, { hip: [3, 0, -5], hips: [12, 0, 6], chest: [-20, 0, -4], head: [-10, 0, 0], handR: [-6, -15, 60], handL: [-2, 14, 62], hush: 0.5 }, easeIn],
+    [17, { hip: [10, 0, -6.4], hips: [26, 0, 8], chest: [18, 0, 4], head: [-26, 0, 0], handR: [7, -14, 69], handL: [11, 13, 70], hush: 0 }, linear],
+    [18, { hip: [13, 0, -8], hips: [33, 0, 8], chest: [30, 0, 4], head: [-46, 0, 0], handR: [44, -4.6, 26], handL: [46, 4.4, 26], openR: 0.55, openL: 0.55, elbowR: [0, -1, 0.2], elbowL: [0, 1, 0.2] }, linear],
+    [21, { hip: [14, 0, -10.6], hips: [40, 0, 6], chest: [40, 0, 4], head: [-52, 0, 0], handR: [30, -4, 7], handL: [32, 4, 7], openR: 0, openL: 0 }, easeOut],
     [25, { hip: [12, 0, -10.6], hips: [36, 0, 4], chest: [42, 5, 0], head: [-46, 0, 0], handR: [27, -6, 11], handL: [29, 6, 12] }],
     [33, { hip: [5, 0, -5], hips: [16, 0, 0], chest: [28, -4, 0], head: [-20, 0, 0], handR: [18, -8, 26], handL: [20, 8, 28], openR: 0.6, openL: 0.6, eyes: 1 }],
     [42, { ...R, hush: 0 }],
@@ -167,6 +167,7 @@ const flick = (): C => {
     [7, { chest: [23, 0, 9], handR: [12, 1, 45] }],
     [13, { hip: [-7, 0, -4], hips: [-10, 0, -26], chest: [-22, 0, -40], head: [4, 0, 46], handL: [19, 12, 47], handR: [-17, -17, 52], tool: norm([-0.8, 0.1, 0.55]), elbowR: [-0.3, -0.6, -0.6] }],
     [16, { hip: [-6, 0, -4.6], hips: [-6, 0, -28], chest: [-28, 0, -46], handR: [-19, -15, 50], tool: norm([-0.9, 0.1, 0.35]) }],
+    [17, { hip: [1, 0, -5], hips: [6, 0, -14], handR: [-17, -16, 51] }, linear],
     [18, { hip: [7, 0, -5], hips: [16, 0, 8], chest: [2, 0, 4], head: [-10, 0, 8], handL: [6, 17, 40], handR: [8, -13, 65], tool: norm([-0.1, 0, 1]) }, linear],
     [19, { hip: [10, 0, -6.6], hips: [24, 0, 18], chest: [22, 0, 24], head: [-28, 0, 0], handL: [-4, 18, 36], handR: [35, -7, 47], tool: norm([0.95, 0.1, 0.35]) }, linear],
     [22, { hip: [11, 0, -8.6], hips: [28, 0, 26], chest: [38, 0, 36], head: [-34, 0, -10], handL: [-8, 18, 36], handR: [30, 13, 18], tool: norm([0.7, 0.75, -0.25]) }, easeOut],
@@ -207,7 +208,7 @@ const boomerang = (who: Folk): C => {
     [0, {}] as K,
     [9, { hip: [-7, 0, -5], hips: [-4, 0, -36], chest: [-10, 0, -56], head: [-4, 0, 74], handR: [-20, -17, 40], tool: norm([-0.9, 0.1, 0.45]), flat: [0.2, -1, 0.3], handL: [24, 5, 45], openL: 1, elbowR: [-0.2, -0.8, 0.2], eyes: 2 }],
     [17, { hip: [-9, 0, -7], hips: [-6, 0, -44], chest: [-14, 0, -68], head: [-2, 0, 88], handR: [-24, -13, 38], tool: norm([-1, 0.25, 0.25]), handL: [25, 3, 48] }],
-    [20, { hip: [2, 0, -6], hips: [10, 0, -8], chest: [-4, 0, -46], head: [-8, 0, 40], handR: [-14, -24, 42], tool: norm([-0.5, -0.85, 0.3]), handL: [14, 17, 44] }, easeIn],
+    [21, { hip: [2, 0, -6.6], hips: [10, 0, -14], chest: [-4, 0, -60], head: [-8, 0, 46], handR: [-22, -17, 40], tool: norm([-0.98, 0, 0.25]), handL: [14, 17, 44] }, easeIn],
     [22, { hip: [8, 0, -6.6], hips: [18, 0, 14], chest: [16, 0, -4], head: [-18, 0, 4], handR: [20, -25, 45], tool: norm([0.55, -0.85, 0.1]), flat: [0.8, 0.6, 0], handL: [0, 20, 40] }, linear],
     [23, { hip: [11, 0, -7.6], hips: [22, 0, 24], chest: [24, 0, 16], head: [-28, 0, -8], handR: [36, -9, 42], tool: norm([0.85, 0.5, 0.1]), flat: [-0.5, 0.9, 0], handL: [-10, 18, 37] }, linear],
     [27, { hip: [12, 0, -9.6], hips: [26, 0, 36], chest: [34, 0, 34], head: [-34, 0, -30], handR: [24, 17, 27], tool: null, openR: 1, handL: [-14, 14, 38] }, easeOut],
@@ -220,7 +221,7 @@ const boomerang = (who: Folk): C => {
     [79, { hip: [-6, -1, -5], hips: [0, 0, -20], chest: [8, 0, -26], head: [-14, 0, 20], handR: [-4, -20, 38], tool: norm([-0.2, -0.6, 0.8]), flat: [0, -1, 0], eyes: 1 }],
     [90, { ...R }],
   ]);
-  return clip(91, 30, 4, (f) => ({ ...k(f), footL: fl(f), footR: fr(f), toeR: f > 19 && f < 29 ? 50 : 0, flick: mod(f / 45, 1), hush: f > 14 && f < 28 ? 0.8 : 0, tool: f > 23 && f < 68 ? null : (k(f).tool ?? R.tool) }), { hit: 23, sharp: [[19, 24], [67, 72]] });
+  return clip(91, 30, 4, (f) => ({ ...k(f), footL: fl(f), footR: fr(f), toeR: f > 19 && f < 29 ? 50 : 0, flick: mod(f / 45, 1), hush: 0, tool: f > 23 && f < 68 ? null : (k(f).tool ?? R.tool) }), { hit: 23, sharp: [[19, 24], [67, 72]] });
 };
 
 // ------------------------------------------------------------------------------------------------ THE PATIENT
@@ -346,11 +347,11 @@ const ratLists = (): Record<string, CityClip<RatPose>> => {
     [0, {}] as RK,
     [4, { at: [-5, 0, -2], lean: -7, arch: 3, fore: 10, head: [-8, 0, 0], feet: ft([-1, -1, 1.5, 1.5], [0, 0, 0, 0]), gape: 0.7, eyes: 2, bristle: 1.5, tail: [-20, 6, 8], up: 2.4 }],
     [10, { at: [-6.5, 0, -2.6], arch: 3.6, gape: 1 }],
-    [12, { at: [3, 0, 7], lean: -26, arch: -0.6, fore: -8, head: [6, 0, 0], feet: [[17, 4, 14], [18, -4, 13], [-9, 5.4, 1.4], [-8, -5.4, 1.4]], tail: [-26, 0, -6], up: 0 }, easeOut],
-    [14, { at: [X - 8, 0, 10], lean: -4, arch: -1, fore: -4, feet: [[X + 9, 4, 13], [X + 10, -4, 12], [X - 24, 4.4, 12], [X - 23, -4.4, 11]], tail: [-27, 0, 2], whip: 0 }, linear],
-    [15, { at: [X, 0, 5], lean: 13, fore: 8, arch: 0.4, head: [14, 0, 0], gape: 0.1, feet: [[X + 11, 4.4, 5], [X + 12, -4.2, 4], [X - 17, 5, 9], [X - 16, -5, 8]], tail: [-24, 0, 12] }, linear],
-    [18, { at: [X + 1.5, 0, -0.6], lean: 4, head: [10, 14, 18], arch: 2.4, feet: ft([X, X, X + 1, X + 1], [0, 0, 0, 0]), tail: [-22, 6, 8], up: 2 }, easeOut],
-    [20, { head: [8, -14, -20], at: [X, 0, 0] }],
+    [13, { at: [-6, 0, -1.6], lean: -10, arch: 4, gape: 1, feet: ft([-1, -1, 1.5, 1.5], [1.5, 1, 0, 0]) }],
+    [14, { at: [X - 13, 0, 13], lean: -7, arch: -1, fore: -6, head: [2, 0, 0], feet: [[X + 5, 4, 17], [X + 6, -4, 16], [X - 29, 4.4, 9], [X - 28, -4.4, 8]], tail: [-27, 0, -4], whip: 0, up: 0 }, linear],
+    [15, { at: [X, 0, 4], lean: 14, fore: 8, arch: 0.4, head: [14, 0, 0], gape: 0.1, feet: [[X + 11, 4.4, 4], [X + 12, -4.2, 3], [X - 17, 5, 9], [X - 16, -5, 8]], tail: [-24, 0, 12] }, linear],
+    [18, { at: [X + 0.6, 0, 2.4], lean: 11, fore: 9, head: [14, 5, 6], arch: 2, feet: ft([X, X, X - 1, X - 1], [0, 0, 1, 0]), tail: [-22, 6, 10], up: 2 }, easeOut],
+    [20, { at: [X + 0.2, 0, 2.2], head: [13, -5, -6], feet: ft([X, X, X + 1, X + 1], [0, 0, 0, 0]) }],
     [25, { at: [X * 0.45, 0, 3], arch: 3, lean: -4, head: [0, 0, 0], gape: 0.4, feet: ft([X * 0.55, X * 0.5, X * 0.3, X * 0.35], [2, 4, 1, 3]), eyes: 1, bristle: 0.8 }],
     [30, { ...R0 }],
   ]);
@@ -397,10 +398,10 @@ const inkLists = (): Record<string, CityClip<InkPose>> => {
     [0, {}] as IK,
     [8, { hip: [-3, 0, 6], lean: -6, head: 4, handL: [-6, 20, 45], handR: [-6, -20, 44], spread: 1, eyes: 1.6, pool: 1.3 }, easeOut],
     [14, { hip: [-5, 0, 6.6], lean: -17, handL: [-13, 19, 47], handR: [-13, -19, 46], footR: [-9, -5.6, 1.4] }],
-    [16, { hip: [5, 0, 2], lean: 14, handL: [9, 18, 49], handR: [9, -18, 48], footL: [12, 5.4, 1.4] }, linear],
-    [17, { hip: [9, 0, 0], lean: 40, handL: [30, 11, 32], handR: [30, -11, 31] }, linear],
+    [16, { hip: [1, 0, 4], lean: -8, handL: [-11, 19, 48], handR: [-11, -19, 47], footL: [10, 5.4, 1.4] }, linear],
+    [17, { hip: [8, 0, 1], lean: 34, handL: [26, 14, 44], handR: [26, -14, 43] }, linear],
     [18, { hip: [11, 0, -1.5], lean: 58, head: 12, handL: [35, -2, 9], handR: [34, 2, 7], spread: 0.8 }, linear],
-    [21, { hip: [12, 0, -3], lean: 66, handL: [25, -13, 2], handR: [25, 13, 2.4], spread: 0.6 }, easeOut],
+    [21, { hip: [12, 0, -3], lean: 66, handL: [17, -21, 3], handR: [17, 21, 3.4], spread: 0.6 }, easeOut],
     [27, { lean: 62, hip: [10, 0, -3], eyes: 1.3 }],
     [39, { ...I, pool: 1 }],
   ]);
@@ -421,7 +422,7 @@ const inkLists = (): Record<string, CityClip<InkPose>> => {
       const at = (o: number, x: number, y: number): [number, number, number][] => [0, 1].map((n) => { const q = mod(p - o, 1) + n; return [x - q * go + go / 4, y, clamp01(1 - (q - 0.5) / 1.3)] as [number, number, number]; }).filter((q) => q[0] < x - go / 4 + 1);
       return { ...I, gleam: mod(p, 1), drip: mod(p * 2, 1), hip: [1, 1.4 * Math.sin(a), 0.5 + 1.2 * Math.sin(a * 2)], lean: 52 + 5 * Math.sin(a * 2), turn: 14 * Math.cos(a), head: 14, look: -10 * Math.cos(a), handL: [16 + l[0], 10.5, 1.8 + l[1]], handR: [16 + r[0], -10.5, 1.8 + r[1]], footL: [fl[0] - 2, 5, 1.4 + fl[1] * 0.3], footR: [fr[0] - 2, -5, 1.4 + fr[1] * 0.3], pool: 0.75, spread: 0.8, prints: [...at(0, 16, 10.5), ...at(0.5, 16, -10.5)] };
     }, { loop: true, carry: (f) => [(f / 20) * go, 0] }),
-    attack: clip(40, 30, 2, (f) => { const p = lash(f), t = f > 8 && f < 15 ? (f % 2 ? 0.9 : -0.9) : 0; return { ...p, ...g20(f), handL: [p.handL[0] + t, p.handL[1], p.handL[2] - t], handR: [p.handR[0] - t, p.handR[1], p.handR[2] + t], fling: f >= 18 && f < 27 ? (f - 17) / 9 : 0, ahead: 1 }; }, { hit: 18, sharp: [[15, 21]] }),
+    attack: clip(40, 30, 2, (f) => { const p = lash(f), t = f > 8 && f < 13 ? (f % 2 ? 0.9 : -0.9) : 0; return { ...p, ...g20(f), handL: [p.handL[0] + t, p.handL[1], p.handL[2] - t], handR: [p.handR[0] - t, p.handR[1], p.handR[2] + t], fling: f >= 18 && f < 27 ? (f - 17) / 9 : 0, ahead: 1 }; }, { hit: 18, sharp: [[15, 21]] }),
     die: clip(37, 20, 2, (f) => ({ ...die(f), ...g20(f), fling: f < 12 ? (f + 1) / 12 : 0, dead: f > 12 ? 1 : 0 }), { sharp: [[0, 5]] }),
     reel: clip(12, 30, 2, (f) => { const p = keyed<InkPose>(I, [[0, { hip: [-2, 0, 1], lean: 20, turn: -14 }] as IK, [2, { hip: [-6, 0, 3], lean: -8, turn: -34, head: 24, look: -26, handL: [4, 18, 30], handR: [-10, -18, 22], spread: 1, eyes: 1.6 }], [6, { hip: [-4, 0, -1], lean: 46, turn: -10, head: -8 }], [11, { ...I }]])(f); return { ...p, ...g20(f), fling: f < 8 ? (f + 1) / 9 : 0 }; }, { sharp: [[0, 2]] }),
     melt: clip(28, 30, 2, (f) => ({ ...melting(f), ...g20(f) })),
