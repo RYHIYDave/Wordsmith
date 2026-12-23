@@ -3386,6 +3386,9 @@ var _win_seen := Vector2i.ZERO
 
 
 func _watch_window() -> void:
+	# (the game begun again: the one let go of is out of the tree, and asked once more)
+	if not is_inside_tree():
+		return
 	var win_now: Vector2i = DisplayServer.window_get_size()
 	if win_now != _win_seen:
 		_win_seen = win_now
