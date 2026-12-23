@@ -151,7 +151,7 @@ export const STREAM_WAYS = 32, STREAM_N = 4;
 /** Where its root is, as he holds the staff while it pours: tiles before him, dots up. */
 export const STREAM_ROOT = { r: 0, z: 0 };
 /** (his apprentice's: from his hand, half as far, thinner) */
-export const BOY_ROOT = { r: 0, z: 0, far: 3.75, w: 0.54, n: 24 };
+export const AP_ROOT = { r: 0, z: 0, far: 3.75, w: 0.54, n: 24 };
 export function paintStream(way: number, k: number, o = { ...STREAM_ROOT, far: 7.0, w: 1, n: 40 }): Pic {
   const W = 720, H = 440, ax = 360, ay = 230, st = stage('front', ax, ay, { w: W, h: H });
   const fl = new Flames(W, H);

@@ -1,8 +1,8 @@
 // THE FLESHMANCER'S APPRENTICE PAINTED ANEW (the mini fleshmancer of floors 4 and 5, kind `minifm`), behind FLESH_ANEW, off, as his master is
-// (art/fleshmancer_anew.ts: the same cloth, the same two lights). NOT A SMALL TWIN: a boy, narrow in the shoulder, in a robe cut for a man: it lies in
+// (art/fleshmancer_anew.ts: the same cloth, the same two lights). NOT A SMALL TWIN: a grown man, young and thin, in his master's cast-off robe: it lies in
 // a heap about him and trails after him; a hood that has slid down over his eyes, its long end hanging down his back, knotted; no ribs, no mantle. His
 // staff is a crooked bough with a crow's skull tied on it. His right hand is still a hand. HIS LEFT IS BONE ALREADY: he hides it in his sleeve, and
-// it comes out when he casts. How he moves: art/fleshmancer_boy_moves.ts.
+// it comes out when he casts. How he moves: art/fleshmancer_apprentice_moves.ts.
 import { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
@@ -15,19 +15,19 @@ import { add, buildOf, cross, dot, len, lerp3, mul, norm, sub } from './skeleton
 import type { Build, Skeleton, V3 } from './skeleton';
 
 const D = Math.PI / 180;
-export const BOY_BODY: Build = buildOf(45, 1.16, { shoulders: 0.8, chest: 0.84, depth: 0.9, waist: 0.78, hips: 0.8, arms: 1.0, trunk: 1.0, limbs: 0.8, pad: 1.4 });
-export const BOY_CANVAS = { w: 220, h: 190, ax: 110, ay: 130 };
+export const AP_BODY: Build = { ...buildOf(46, 0.98, { shoulders: 1.0, chest: 0.84, depth: 0.9, waist: 0.78, hips: 0.8, arms: 1.0, trunk: 1.0, limbs: 0.8, pad: 1.4 }), neck: 4.6 };
+export const AP_CANVAS = { w: 220, h: 190, ax: 110, ay: 130 };
 /** The same wool as his master's, washed out: bluer, paler. */
 const WOOL = ramp7('#120d2c', '#221846', '#38265e', '#543a76', '#785490', '#a67ca6', '#d8b0c0');
 const SKIN = ramp7('#2c1c3e', '#4c3050', '#7a5062', '#a87a7a', '#d0a493', '#ecccb2', '#fff0da');
 const BOUGH = ramp7('#160f22', '#2a1c30', '#46303c', '#684a4a', '#8e6a58', '#b48e70', '#dcbc98');
 /** Old horn. */
 const BEAK = ramp7('#1c1430', '#3a2a44', '#64485a', '#94705e', '#c09a72', '#e2c896', '#fbf0d0');
-export const BOY_STAFF = 53, BOY_GRIP = 24;
-export function boyStaff(s: Skeleton, x?: FaFrame['x']): { foot: V3; way: V3; fwd: V3; left: V3; top: V3; skull: V3 } {
-  const way = x?.staff ? norm(x.staff.way) : s.point, foot = x?.staff ? x.staff.foot : add(s.handR, mul(way, -BOY_GRIP));
+export const AP_STAFF = 57, AP_GRIP = 22;
+export function apprenticeStaff(s: Skeleton, x?: FaFrame['x']): { foot: V3; way: V3; fwd: V3; left: V3; top: V3; skull: V3 } {
+  const way = x?.staff ? norm(x.staff.way) : s.point, foot = x?.staff ? x.staff.foot : add(s.handR, mul(way, -AP_GRIP));
   const hf = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]);
-  const fwd = norm(sub(hf, mul(way, dot(hf, way))), [0, 0, 1]), left = norm(cross(way, fwd), [0, 1, 0]), top = add(foot, mul(way, BOY_STAFF));
+  const fwd = norm(sub(hf, mul(way, dot(hf, way))), [0, 0, 1]), left = norm(cross(way, fwd), [0, 1, 0]), top = add(foot, mul(way, AP_STAFF));
   return { foot, way, fwd, left, top, skull: at3(top, way, 2.6, fwd, 1.6) };
 }
 
@@ -53,9 +53,9 @@ function crowSkull(b: Solid7, m: { bone: number; beak: number; black: number; fi
 }
 
 /** HE, one moment, from one side. */
-export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay: number; marks: { skull: [number, number]; mouth: [number, number]; hand: [number, number] }; heat: number; palm: number } {
-  const { w: W, h: H, ax, ay } = BOY_CANVAS;
-  const st = stage(view, ax, ay, BOY_CANVAS);
+export function paintApprentice(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay: number; marks: { skull: [number, number]; mouth: [number, number]; hand: [number, number] }; heat: number; palm: number } {
+  const { w: W, h: H, ax, ay } = AP_CANVAS;
+  const st = stage(view, ax, ay, AP_CANVAS);
   const { s, x, hang, t } = fr, b = new Solid7();
   b.fire = WARM;
   const wool = b.stuff({ ramp: WOOL, gain: 1.4, lift: 0.05, edge: true, whole: 4 });
@@ -80,8 +80,8 @@ export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay
     const N = 16, FOLD = [1, 0.1, -1, -0.2];
     const fold = (j: number, a: number): number => 1 + a * FOLD[j % 4] * (0.75 + 0.5 * hash(j >> 2, 7, 1));
     const lay = (c: V3, fx: V3, fy: V3, rx: number, ry: number, a: number): void => { rows.push(ring(c, mul(fx, rx), mul(fy, ry), N, (_d, j) => fold(j, a), 11)); };
-    lay(at3(s.neck, cu, -1.6), cf, cl, 3.6, 5.2, 0.02);
-    lay(at3(s.neck, cu, -4.4), cf, cl, 5.0, 7.4, 0.05);
+    lay(at3(s.neck, cu, -2.2), cf, cl, 3.6, 5.6, 0.02);
+    lay(at3(s.neck, cu, -5.0), cf, cl, 5.2, 8.6, 0.05);
     lay(lerp3(s.ribs, s.waist, 0.3), cf, cl, 5.4, 6.4, 0.09);
     lay(at3(s.waist, hu, -0.6), norm(add(cf, hf)), norm(add(cl, hl)), 4.4, 5.2, 0.07);
     lay(at3(s.pelvis, hu, -0.6), hf, hl, 5.7, 6.7, 0.14);
@@ -116,24 +116,27 @@ export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay
   }
 
   // --- THE HOOD, a man's: down over his eyes, a cape of it on his shoulders, its long end down his back with a knot in it ------------------------------
-  const [ff, fl, fu] = s.face;
+  // (his face is turned to whoever looks, from every side it can be seen from: the dark with two lights in it is what he is known by)
+  const [f0, , fu] = s.face, ahead = dot(f0, st.eye), aside = dot(s.face[1], st.eye);
+  const to = ahead > -0.3 && !(fr.out ?? 0) ? Math.sign(aside) * Math.min(26, Math.abs(Math.atan2(aside, ahead)) / D) * clamp((ahead + 0.3) / 0.25) : 0;
+  const ff = turn(f0, fu, to), fl = turn(s.face[1], fu, to);
   {
     const N = 12;
     const cape = (r1: number, r2: number, dz: number, torn: number): V3[] => Array.from({ length: N }, (_, j) => {
       const a = ((j + 0.5) / N) * 360 * D, q = Math.sin(a);
       return at3(s.neck, cf, Math.cos(a) * r1 - 0.5, cl, q * r2, cu, dz - 0.6 * Math.abs(q) * 2 - (j % 2 ? torn : 0));
     });
-    b.loft('cape', hood, [cape(4.4, 4.8, 2.2, 0), cape(6.4, 8.4, -1.0, 0), cape(7.4, 10.0, -5.6, 1.8)], { back: lining, dk: (i, j) => (j % 2 ? 0.05 : -0.08) });
-    const c = at3(s.head, ff, 0.2, fu, 0.6);
+    b.loft('cape', hood, [cape(3.9, 4.2, 1.4, 0), cape(6.2, 9.4, -1.8, 0), cape(7.3, 11.2, -6.2, 1.8)], { back: lining, dk: (i, j) => (j % 2 ? 0.05 : -0.08) });
+    const c = at3(s.head, ff, 0.2, fu, 0.6), HD = 0.88;
     const O = (x0: number, hw: number, up: number, dn: number, z: number, droop = 0): V3[] => Array.from({ length: 12 }, (_, j) => {
       const a = (j / 12) * Math.PI * 2, y = Math.sin(a), v = Math.cos(a);
-      return at3(c, ff, x0 + (v > 0 ? droop * v : v * 1.4), fl, y * hw * (v < 0 ? 1 - 0.3 * v * v : 1), fu, z + (v > 0 ? v * up - droop * 0.5 * v ** 3 : v * dn));
+      return at3(c, ff, HD * (x0 + (v > 0 ? droop * v : v * 1.4)), fl, HD * y * hw * (v < 0 ? 1 - 0.3 * v * v : 1), fu, HD * (z + (v > 0 ? v * up - droop * 0.5 * v ** 3 : v * dn)));
     });
     b.loft('hood', hood, [O(6.4, 5.6, 5.6, 6.6, -0.6, 2.2), O(3.6, 6.9, 7.8, 7.2, -0.2, 1.0), O(-0.6, 7.1, 8.4, 7.4, 0.2), O(-4.6, 6.0, 7.0, 6.4, 0), O(-7.2, 3.6, 4.2, 4.0, -0.6)], { cap: [false, true], dk: (i, j) => (i < 3 ? [0.06, -0.04, 0.02, 0, -0.03, 0, 0, 0, -0.03, 0, 0.02, -0.04][j] : 0) });
     b.loft('brim', trim, [O(6.0, 6.1, 6.2, 6.9, -0.6, 2.2), O(7.0, 5.7, 5.6, 6.6, -0.6, 2.2), O(6.6, 5.0, 4.8, 5.9, -0.6, 2.2)], { dk: (_i, j) => (j > 3 && j < 9 ? -0.16 : -0.04) });
     b.loft('dark', black, [O(6.3, 5.0, 4.8, 5.9, -0.6, 2.0), O(3.6, 4.8, 4.6, 5.6, -0.8, 1.4)], { cap: [false, true] });
     if (x.eyes * lamp > 0.1) for (const S of [1, -1]) {
-      const e = at3(c, ff, 7.2, fl, S * 2.3, fu, -1.4), g = 0.95 + 0.3 * Math.min(2, x.eyes), q = x.eyes > 1.2 ? 5 : 4;
+      const e = at3(c, ff, 7.2 * HD, fl, S * 2.1, fu, -1.2), g = 0.92 + 0.3 * Math.min(2, x.eyes), q = x.eyes > 1.2 ? 5 : 4;
       b.quad(`eye${S}`, fire, at3(e, fl, -g), at3(e, fu, -g), at3(e, fl, g), at3(e, fu, g), 0, -1, [q, 0, q, 0]);
     }
     // the long end
@@ -145,11 +148,11 @@ export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay
   }
 
   // --- HIS STAFF: a crooked bough, a crow's skull tied to the head of it with red cord ------------------------------------------------------------------
-  const sf = boyStaff(s, x);
+  const sf = apprenticeStaff(s, x);
   const on = (h: number, a = 0, o = 0): V3 => at3(sf.foot, sf.way, h, sf.left, a, sf.fwd, o);
-  b.loft('bough', bough, along([[0, 0, 0, 0.7], [10, 0.9, 0.3, 1.1], [21, -0.9, 0.2, 1.25], [30, 0.4, -0.5, 1.3], [40, 1.3, 0.2, 1.35], [48, -0.4, 0.4, 1.5], [BOY_STAFF + 1, 0, 0.4, 1.2]].map(([h, a, o, r]) => ({ p: on(h, a, o), x: r, y: r })), sf.fwd, 5), { cap: [true, true] });
-  b.loft('twig', bough, along([{ p: on(40, 1.2), x: 0.9, y: 0.9 }, { p: on(44, 4, -0.6), x: 0.7, y: 0.7 }, { p: on(48.5, 4.8, -1), x: 0.3, y: 0.3 }], sf.fwd, 4, 45), { cap: [true, true] });
-  b.loft('tie', trim, along([{ p: on(47.6, -0.2, 0.4), x: 2.1, y: 2.1 }, { p: on(51, 0, 0.4), x: 2.3, y: 2.3 }], sf.fwd, 6), { cap: [true, true] });
+  b.loft('bough', bough, along([[0, 0, 0, 0.7], [10, 0.9, 0.3, 1.1], [21, -0.9, 0.2, 1.25], [32, 0.4, -0.5, 1.3], [43, 1.3, 0.2, 1.35], [52, -0.4, 0.4, 1.5], [AP_STAFF + 1, 0, 0.4, 1.2]].map(([h, a, o, r]) => ({ p: on(h, a, o), x: r, y: r })), sf.fwd, 5), { cap: [true, true] });
+  b.loft('twig', bough, along([{ p: on(43, 1.2), x: 0.9, y: 0.9 }, { p: on(47, 4, -0.6), x: 0.7, y: 0.7 }, { p: on(51.5, 4.8, -1), x: 0.3, y: 0.3 }], sf.fwd, 4, 45), { cap: [true, true] });
+  b.loft('tie', trim, along([{ p: on(51.6, -0.2, 0.4), x: 2.1, y: 2.1 }, { p: on(55, 0, 0.4), x: 2.3, y: 2.3 }], sf.fwd, 6), { cap: [true, true] });
   const ku = norm(at3(sf.way, sf.fwd, 0.3)), kf = sq(sf.fwd, ku), kl = cross(ku, kf);
   const crown = crowSkull(b, { bone, beak: horn, black: plume, fire }, sf.skull, kf, kl, ku, heat, 0.98);
   if (heat > 0.05) b.glows.push({ a: at3(crown, ku, 1), b: at3(crown, ku, 6), r: 10 + 6 * heat, k: 0.55 + 0.4 * Math.min(1.6, heat) });
@@ -180,7 +183,7 @@ export function paintBoy(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay
       boneOf(b, 'foreLa', hand, lerp3(el, wrist, 0.15), at3(wrist, fs, 0.8), 0.95, 1.35);
       boneOf(b, 'foreLb', hand, at3(lerp3(el, wrist, 0.15), fs, -1.5), at3(wrist, fs, -0.9), 0.8, 1.35);
       const n0 = sq(add(mul([0, 0, 1], 1 - Math.abs(fd[2])), mul(hf, -Math.max(0, fd[2]) + Math.max(0, -fd[2]))), fd), n1 = turn(n0, fd, x.roll), ax1 = cross(n1, fd), d2 = turn(fd, ax1, -x.wrist), n2 = turn(n1, ax1, -x.wrist);
-      // (a man's hand, on a boy)
+      // (his master's kind of hand, too great for his thin arm)
       bonyHand(b, 'handL', hand, hot, wrist, d2, n2, -1, x.curl, 1.24, palmOn > 0.3);
       if (palmOn > 0.1) { heart = at3(wrist, d2, 6.6, n2, -3.2); b.glows.push({ a: heart, b: heart, r: 9 + 4.5 * palmOn, k: 0.8 * Math.min(1.5, palmOn) }); }
     }

@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbimn85qcfa85"
-path="res://.godot/imported/fleshboy-0.png-1f8d8fd1452e14e5e44c62cae583bdbe.ctex"
+path="res://.godot/imported/apprentice-0.png-e144760794d262b26c90de04a937d05f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/fleshboy-0.png"
-dest_files=["res://.godot/imported/fleshboy-0.png-1f8d8fd1452e14e5e44c62cae583bdbe.ctex"]
+source_file="res://assets/fx/apprentice-0.png"
+dest_files=["res://.godot/imported/apprentice-0.png-e144760794d262b26c90de04a937d05f.ctex"]
 
 [params]
 

@@ -8,8 +8,8 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
-import { paintBoy } from '../src/art/fleshmancer_boy';
-import { BOY_LISTS, BOY_MOVES } from '../src/art/fleshmancer_boy_moves';
+import { paintApprentice } from '../src/art/fleshmancer_apprentice';
+import { AP_LISTS, AP_MOVES } from '../src/art/fleshmancer_apprentice_moves';
 import { FA_LISTS, FA_MOVES, frameOf } from '../src/art/fleshmancer_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { TILE3 } from '../src/art/new_mobs3';
@@ -18,8 +18,8 @@ import { encodeGrey } from './png_grey';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
-// (`who=boy`: his apprentice, art/fleshmancer_boy.ts, into minifm_anew.json)
-const BOY = arg('who') === 'boy', LISTS: readonly string[] = BOY ? BOY_LISTS : FA_LISTS, MOVES = BOY ? BOY_MOVES : FA_MOVES;
+// (`who=apprentice`: his apprentice, art/fleshmancer_apprentice.ts, into minifm_anew.json)
+const AP = arg('who') === 'apprentice', LISTS: readonly string[] = AP ? AP_LISTS : FA_LISTS, MOVES = AP ? AP_MOVES : FA_MOVES;
 const lists = arg('lists')?.split(',') ?? [...LISTS];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
@@ -34,7 +34,7 @@ if (arg('worker')) {
     for (let i = 0; i < m.n; i++) {
       const was = m.hold && m.hold(i) !== i ? metas.find((q) => q.list === list && q.i === m.hold!(i)) : undefined;
       if (was) { metas.push({ ...was, i }); continue; }
-      const p = (BOY ? paintBoy : paintFa)(frameOf(m, i), EIGHT_VIEW[side as 'front']);
+      const p = (AP ? paintApprentice : paintFa)(frameOf(m, i), EIGHT_VIEW[side as 'front']);
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -67,7 +67,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   for (let s = queue.shift(); s; s = queue.shift()) {
     const side = s;
     await new Promise<void>((ok, no) => {
-      const c = spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${side}|${path.join(tmp, side)}`, `lists=${lists.join(',')}`, ...(BOY ? ['who=boy'] : [])], { stdio: 'inherit' });
+      const c = spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${side}|${path.join(tmp, side)}`, `lists=${lists.join(',')}`, ...(AP ? ['who=apprentice'] : [])], { stdio: 'inherit' });
       c.on('exit', (code) => (code ? no(new Error(`${side}: ${code}`)) : ok()));
     });
     console.log(`${side} painted, ${Math.round((performance.now() - t0) / 1000)} s`);
@@ -90,7 +90,7 @@ const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + ((
 INK.forEach((c, i) => near.set(c, i + 1));
 for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
-const dir = 'godot/assets/monsters', NAME = BOY ? 'minifm_anew' : 'fleshmancer_anew';
+const dir = 'godot/assets/monsters', NAME = AP ? 'minifm_anew' : 'fleshmancer_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
 const QUIET = ['idle', 'walk', 'reel', 'setOff', 'halt'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
@@ -145,7 +145,7 @@ const listsFile = path.join(dir, 'lists.json'), info = readFileSync(listsFile, '
 const mine = { sides: 8, lists: LISTS.map((l) => ({ name: l, fps: MOVES[l].fps })) };
 if (JSON.stringify(all[NAME]) !== JSON.stringify(mine)) { all[NAME] = mine; writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: mine })); }
 // --- where the jaws are, a frame of his fire at a time: tiles before him, tiles to his left, picture dots up
-if (!BOY) {
+if (!AP) {
 const J: string[] = [];
 for (let i = 0; i < FA_MOVES.fire.n; i++) {
   const fr = frameOf(FA_MOVES.fire, i), sf = staffOfAnew(fr.s, fr.x), c = sf.skull;

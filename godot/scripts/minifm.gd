@@ -182,7 +182,7 @@ func _start(m, i: int, hero) -> void:
 	if a["id"] in ["heapRaise", "slide"]:
 		m.face = breach.to_heap(m.world)
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": 1 if m.art.name == FleshAnew.BOY else FM.hand_of(m.face)}
+	act = {"i": i, "t": 0.0, "hand": 1 if m.art.name == FleshAnew.APPRENTICE else FM.hand_of(m.face)}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "miniRaise" or a["id"] == "heapRaise":
@@ -208,8 +208,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if at.call(1e-4):
 				m.mgr.perils.fm_fire(m.world, m.face, act["hand"], m._roll() * a["dmg"], true, m)
 				# (painted anew, his fire is too: fleshmancer_anew_fx.gd)
-				if m.art.name == FleshAnew.BOY:
-					m.mgr.perils.list.back()["boy"] = true
+				if m.art.name == FleshAnew.APPRENTICE:
+					m.mgr.perils.list.back()["apprentice"] = m
 			if at.call(a["hit"]):
 				m.mgr.sfx.play("fire")
 				hero.kick(1.0)
@@ -223,8 +223,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 				var body = bodies[k]
 				_coming.append({"at": body.world, "in": RAISE["glow"] + k * RAISE["apart"]})
 				m.mgr.perils.fm_glow(body.world, k * RAISE["apart"], RAISE["glow"])
-				if m.art.name == FleshAnew.BOY:
-					m.mgr.perils.list.back()["boy"] = true
+				if m.art.name == FleshAnew.APPRENTICE:
+					m.mgr.perils.list.back()["apprentice"] = m
 				# (the body is gone from where it lay)
 				FM.gone(body)
 		"heapRaise":
@@ -255,6 +255,7 @@ func _end(m, a: Dictionary) -> void:
 ## died: THE DEAD HE RAISED FALL WITH HIM: they were up by his will alone.
 func died(m) -> void:
 	_coming.clear()
+	FleshAnew.fire_out(m)
 	FM.fall_with(m)
 
 

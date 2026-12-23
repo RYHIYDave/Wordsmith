@@ -24,8 +24,8 @@ var floor_node: Node2D
 var light_node: Node2D
 
 
-static func data(boy := false) -> Dictionary:
-	var name := "fleshboy" if boy else "fleshanew"
+static func data(his := false) -> Dictionary:
+	var name := "apprentice" if his else "fleshanew"
 	if not _sets.has(name):
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + name + ".json"))
 		d["tex"] = []
@@ -36,7 +36,7 @@ static func data(boy := false) -> Dictionary:
 
 
 static func _of(p: Dictionary) -> Dictionary:
-	return data(p.has("boy"))
+	return data(p.has("apprentice"))
 
 
 ## (his pictures let go of as the floor is left)
@@ -60,7 +60,7 @@ func _init(p) -> void:
 
 
 static func mine(p: Dictionary) -> bool:
-	return Anew.FLESH_ANEW and p["kind"] in KINDS and (p.has("boy") or not p.get("mini", false))
+	return Anew.FLESH_ANEW and p["kind"] in KINDS and (p.has("apprentice") or not p.get("mini", false))
 
 
 static func _hash(a: int, b: int) -> float:
@@ -217,14 +217,14 @@ func _way(p: Dictionary, a: float) -> float:
 
 
 func _stream(p: Dictionary, t: float, at: Vector2) -> void:
-	var a := FM.fire_way(t, p.has("boy"))
+	var a := FM.fire_way(t, p.has("apprentice"))
 	if is_nan(a) or p.get("dead", false):
 		_hide(p, "stream")
 		return
 	var w := _way(p, a)
 	var d := Vector2(cos(w), sin(w))
 	# (toward the eye it is before him, away from it behind)
-	_put(p, "stream", "stream", posmod(roundi(w / TAU * WAYS), WAYS) * 4 + posmod(floori(t * 24.0), 4), at, 0.0, (d.x + d.y) * (0.9 if p.has("boy") else 1.6))
+	_put(p, "stream", "stream", posmod(roundi(w / TAU * WAYS), WAYS) * 4 + posmod(floori(t * 24.0), 4), at, 0.0, (d.x + d.y) * (0.9 if p.has("apprentice") else 1.6))
 
 
 ## His dead come up behind him and at his sides, further off than those his own pictures have on him, so that he is seen to the last.
@@ -392,24 +392,26 @@ func _cracks(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 ## WHERE HIS FIRE WENT: the stone burnt black, low tongues standing on it, dying back from its far end.
 func _burning(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 	var tufts: Array = []
-	var boy: bool = p.has("boy")
-	var size: Dictionary = FM.MINI_FIRE if boy else FM.FIRE
+	var his: bool = p.has("apprentice")
+	var size: Dictionary = FM.MINI_FIRE if his else FM.FIRE
 	var burn: float = size["burn"]
 	var die: float = size["die"]
 	var land: float = size["land"]
 	var reach: float = size["reach"]
 	var n := 0
-	for l in FM.fire_lanes(boy):
+	for l in FM.fire_lanes(his):
 		n += 1
 		var on: float = t - float(l["at"])
 		if on <= 0.0:
 			continue
 		var w := _way(p, float(l["a"]))
 		var d := Vector2(cos(w), sin(w))
-		var out := minf(clampf(on / 0.12, 0.0, 1.0), _runs(p, "c%d" % n, at + d * land, d, 3.1 if boy else 6.3))
+		var out := minf(clampf(on / 0.12, 0.0, 1.0), _runs(p, "c%d" % n, at + d * land, d, 3.1 if his else 6.3))
 		_flat("char%dd" % (n % 2), at + d * land, w, Color(1, 1, 1, 0.9 * left), out)
 		_flat("char%dg" % (n % 2), at + d * land, w, Color(1, 0.85, 0.85, (1.0 - FM.smooth((on - burn) / 0.9)) * (0.7 + 0.3 * sin(t * 9.0 + n))), out)
-		if on > burn or p.get("dead", false):
+		# (his apprentice fallen: it sinks where it stands, tongue by tongue, a third of a second)
+		var sinks := (t - float(p["ended"])) / 0.3 if p.has("ended") else 0.0
+		if on > burn or (p.get("dead", false) and not p.has("ended")) or sinks >= 1.0:
 			continue
 		var far := lerpf(reach, land, clampf((on - burn + die) / die, 0.0, 1.0))
 		var r := land + 0.25
@@ -418,7 +420,10 @@ func _burning(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 			var side := (_hash(j, n) - 0.5) * 0.3
 			var spot := at + d * r + Vector2(-d.y, d.x) * side
 			var luck := _hash(j * 3 + 1, n + 4)
-			tufts.append([spot.x + spot.y, spot, 0 if luck < 0.24 else (1 if luck < 0.55 else (2 if luck < 0.78 else 3)), posmod(floori(t * 15.0 + 8.0 * _hash(j, n + 9)), 8)])
+			if sinks > 0.0:
+				luck = 1.0 if _hash(j + 7, n + 2) > sinks else -1.0
+			if luck >= 0.0:
+				tufts.append([spot.x + spot.y, spot, 0 if luck < 0.24 else (1 if luck < 0.55 else (2 if luck < 0.78 else 3)), posmod(floori(t * 15.0 + 8.0 * _hash(j, n + 9)), 8)])
 			r += 0.26 + 0.34 * _hash(j, n + 21)
 			j += 1
 	tufts.sort_custom(func(a, b): return a[0] < b[0])

@@ -6,7 +6,7 @@ import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';
 import { FIRE_HIT, FA_MOVES, stoodAt } from '../src/art/fleshmancer_anew_moves';
-import { BOY_HIT, BOY_MOVES, BOY_STOP } from '../src/art/fleshmancer_boy_moves';
+import { AP_HIT, AP_MOVES, AP_STOP } from '../src/art/fleshmancer_apprentice_moves';
 import { staffOfAnew } from '../src/art/fleshmancer_anew';
 import * as F from '../src/art/fleshmancer_anew_fx';
 import { TILE3 } from '../src/art/new_mobs3';
@@ -25,10 +25,10 @@ const look = process.argv[2] === 'look';
 // (his apprentice's: from his open hand)
 {
   let r = 0, z = 0, n = 0;
-  for (let t = BOY_HIT + 0.05; t < BOY_STOP; t += 0.04) { const h = stoodAt(BOY_MOVES.attack, t).s.handL; r += Math.hypot(h[0], h[1]) / TILE3; z += h[2]; n++; }
-  F.BOY_ROOT.r = r / n + 0.2;
-  F.BOY_ROOT.z = z / n - 3;
-  console.log(`the apprentice's: ${F.BOY_ROOT.r.toFixed(2)} tiles, ${F.BOY_ROOT.z.toFixed(1)} dots up`);
+  for (let t = AP_HIT + 0.05; t < AP_STOP; t += 0.04) { const h = stoodAt(AP_MOVES.attack, t).s.handL; r += Math.hypot(h[0], h[1]) / TILE3; z += h[2]; n++; }
+  F.AP_ROOT.r = r / n + 0.2;
+  F.AP_ROOT.z = z / n - 3;
+  console.log(`the apprentice's: ${F.AP_ROOT.r.toFixed(2)} tiles, ${F.AP_ROOT.z.toFixed(1)} dots up`);
 }
 type Cell = { name: string; px: Px; ax: number; ay: number };
 const cells: Cell[] = [];
@@ -45,10 +45,10 @@ every(F.SMALL.all, (i) => add('small', F.paintSwell(i, false)), [10, 17, 20, 28]
 every(F.STREAM_WAYS, (w) => { for (let k = 0; k < F.STREAM_N; k++) if (!look || k === 0) add('stream', F.paintStream((w / F.STREAM_WAYS) * TAU, k)); }, [0, 4, 13, 26]);
 const flats: [string, { dark: Px; glow: Px; ax: number; ay: number }][] = [...[0, 1, 2].map((k) => [`lane${k}`, F.flatLane(k)] as [string, never]), ...[0, 1, 2, 3, 4].map((i) => [`ring${i}`, F.flatRing(i)] as [string, never]), ...[0, 1].map((k) => [`char${k}`, F.flatChar(k)] as [string, never])];
 for (const [n, f] of flats) { add(`${n}d`, { px: f.dark, ax: f.ax, ay: f.ay }); add(`${n}g`, { px: f.glow, ax: f.ax, ay: f.ay }); }
-// HIS APPRENTICE'S OWN SET (`boy:`), in files of its own, fleshboy: his fire and what it leaves, and the floor broken where his dead come up
-every(F.STREAM_WAYS, (w) => { for (let k = 0; k < F.STREAM_N; k++) if (!look || k === 0) add('boy:stream', F.paintStream((w / F.STREAM_WAYS) * TAU, k, F.BOY_ROOT)); }, [0, 4, 13, 26]);
-for (const c of [...cells]) if (/^(flame|small)/.test(c.name)) cells.push({ ...c, name: `boy:${c.name}` });
-for (const k of [0, 1]) { const f = F.flatChar(k, 3.1, 24); add(`boy:char${k}d`, { px: f.dark, ax: f.ax, ay: f.ay }); add(`boy:char${k}g`, { px: f.glow, ax: f.ax, ay: f.ay }); }
+// HIS APPRENTICE'S OWN SET (`app:`), in files of its own, apprentice: his fire and what it leaves, and the floor broken where his dead come up
+every(F.STREAM_WAYS, (w) => { for (let k = 0; k < F.STREAM_N; k++) if (!look || k === 0) add('app:stream', F.paintStream((w / F.STREAM_WAYS) * TAU, k, F.AP_ROOT)); }, [0, 4, 13, 26]);
+for (const c of [...cells]) if (/^(flame|small)/.test(c.name)) cells.push({ ...c, name: `app:${c.name}` });
+for (const k of [0, 1]) { const f = F.flatChar(k, 3.1, 24); add(`app:char${k}d`, { px: f.dark, ax: f.ax, ay: f.ay }); add(`app:char${k}g`, { px: f.glow, ax: f.ax, ay: f.ay }); }
 
 // --- cut to size
 const cut = cells.map((c) => {
@@ -56,7 +56,7 @@ const cut = cells.map((c) => {
   let x0 = W, x1 = -1, y0 = H, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   if (x1 < 0) x0 = x1 = y0 = y1 = 0;
-  if (!/^(boy:)?(lane|ring|char)/.test(c.name) && (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1)) console.log(`CUT by its canvas: ${c.name}`);
+  if (!/^(app:)?(lane|ring|char)/.test(c.name) && (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1)) console.log(`CUT by its canvas: ${c.name}`);
   return { ...c, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 });
 type Cut = (typeof cut)[number];
@@ -94,7 +94,7 @@ const dir = 'godot/assets/fx';
 const ink = Buffer.alloc(1024);
 INK.forEach((k, i) => { ink[(i + 1) * 4] = (k >>> 16) & 255; ink[(i + 1) * 4 + 1] = (k >>> 8) & 255; ink[(i + 1) * 4 + 2] = k & 255; ink[(i + 1) * 4 + 3] = k >>> 24; });
 writeFileSync(path.join(dir, 'fleshanew_ink.png'), encodePng(256, 1, ink));
-for (const [NAME, own] of [['fleshanew', cut.filter((c) => !c.name.startsWith('boy:'))], ['fleshboy', cut.filter((c) => c.name.startsWith('boy:')).map((c) => ({ ...c, name: c.name.slice(4) }))]] as const) {
+for (const [NAME, own] of [['fleshanew', cut.filter((c) => !c.name.startsWith('app:'))], ['apprentice', cut.filter((c) => c.name.startsWith('app:')).map((c) => ({ ...c, name: c.name.slice(4) }))]] as const) {
   const { pos, sizes } = pack(2040, own as Cut[]);
   for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
   let mem = 0, disk = 0;

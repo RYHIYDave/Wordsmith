@@ -5,8 +5,8 @@
 extends RefCounted
 
 const DRAWN := "fleshmancer_anew"
-## (HIS APPRENTICE, the mini fleshmancer of floors 4 and 5, painted anew behind the same switch: src/art/fleshmancer_boy.ts; the breach's stays as it is)
-const BOY := "minifm_anew"
+## (HIS APPRENTICE, the mini fleshmancer of floors 4 and 5, painted anew behind the same switch: src/art/fleshmancer_apprentice.ts; the breach's stays as it is)
+const APPRENTICE := "minifm_anew"
 
 static var FLESH_ANEW := false
 
@@ -14,7 +14,7 @@ static var FLESH_ANEW := false
 ## what he carries (monster.gd _head). The highest of each move's pictures, all sides.
 const Bars := preload("res://scripts/bars_by_figure.gd")
 const HIGH := {"rings": 41.0, "rise": 32.0, "sink": 21.0, "fire": 19.0, "raise": 18.0, "attack": 9.0}
-const BOY_HIGH := {"raise": 12.0, "attack": 6.0}
+const APPRENTICE_HIGH := {"raise": 9.0, "attack": 2.0}
 
 
 ## (how long after his fall the hero's word on it waits, seconds)
@@ -54,7 +54,7 @@ static var _inks := {}
 ## The figure he is drawn from (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
 	if FLESH_ANEW and figure == "minifm":
-		return BOY
+		return APPRENTICE
 	return DRAWN if FLESH_ANEW and figure == "fleshmancer" else figure
 
 
@@ -66,7 +66,7 @@ static func lists_of(drawn := DRAWN) -> Variant:
 
 ## Whether this one is drawn anew, he or his apprentice.
 static func anew(art) -> bool:
-	return art != null and (art.name == DRAWN or art.name == BOY)
+	return art != null and (art.name == DRAWN or art.name == APPRENTICE)
 
 
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
@@ -135,7 +135,7 @@ void fragment() {
 static func dress(sprite: CanvasItem, art, list := "") -> void:
 	# (his runes ride up out of his way as he rises off the floor: `top`)
 	if anew(art):
-		var up: float = float(Bars.FLESH[art.name]) + float((BOY_HIGH if art.name == BOY else HIGH).get(list, 0.0))
+		var up: float = float(Bars.FLESH[art.name]) + float((APPRENTICE_HIGH if art.name == APPRENTICE else HIGH).get(list, 0.0))
 		var now := float(sprite.get_meta("top", up))
 		# (up at once with him, down after him)
 		sprite.set_meta("top", lerpf(now, up, 0.5 if up > now else 0.18))
@@ -149,6 +149,18 @@ static func dress(sprite: CanvasItem, art, list := "") -> void:
 		sprite.set_meta("ink_of", art.name)
 	elif has and not mine:
 		sprite.material = null
+
+
+## THE APPRENTICE FALLEN WHILE HIS FIRE POURS (minifm.gd died; behind the switch only): the stream ends with him, and what burns on the floor hurts
+## nobody from that moment and is gone in a third of a second (perils.gd: a mark that is `dead` strikes no more).
+static func fire_out(m) -> void:
+	if m.art == null or m.art.name != APPRENTICE:
+		return
+	for p in m.mgr.perils.list:
+		if p["kind"] == "fm_fire" and p.get("apprentice") == m:
+			p["dead"] = true
+			p["ended"] = p["t"]
+			p["dur"] = minf(float(p["dur"]), float(p["t"]) + 0.34)
 
 
 ## Where the row of runes goes whose foot would be at `top` (monster.gd _draw_over): over the fire; but risen so high that there is no room for it
@@ -221,11 +233,11 @@ static func hold(m) -> void:
 		m.art.want("idle", m.art.side_of(m.face.x, m.face.y)[0])
 		return
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
-	for l in ["idle", "attack", "raise"] if m.art.name == BOY else ["idle", "attack", "rings", "raise", "fire", "sink"]:
+	for l in ["idle", "attack", "raise"] if m.art.name == APPRENTICE else ["idle", "attack", "rings", "raise", "fire", "sink"]:
 		m.art.want(l, here)
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
-	if m.life < m.max_life * (0.6 if m.art.name == BOY else 0.3):
+	if m.life < m.max_life * (0.6 if m.art.name == APPRENTICE else 0.3):
 		for f in road(m.face) if m.art.name == DRAWN else [m.face]:
 			m.art.want("die", m.art.side_of(f.x, f.y)[0])

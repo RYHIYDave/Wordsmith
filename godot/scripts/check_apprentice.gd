@@ -1,4 +1,4 @@
-## THE FLESHMANCER'S APPRENTICE PAINTED ANEW, IN THE RUNNING GAME (`--only=fleshboy --fleshanew=1 --floor=4 --shots=<dir> --phone=1266x585 --touch=1`):
+## THE FLESHMANCER'S APPRENTICE PAINTED ANEW, IN THE RUNNING GAME (`--only=apprentice --fleshanew=1 --floor=4 --shots=<dir> --phone=1266x585 --touch=1`):
 ## the first mini fleshmancer the floor has laid, with his own pack.
 ##   `--what=poses`  he and the hero alone: standing, coming on, his fire, his call over two bodies, struck, dead, pictured
 ##   `--what=fight`  he and two of his daggers, all lives real, the hero played (check_flesh_anew.gd `_play`): `--secs=25`, `--spare=14` seconds in which he cannot be hurt, `--frames=<dir>` for a film
@@ -21,9 +21,9 @@ func run(main, hero, d: String) -> void:
 			if boss == null:
 				boss = m
 	if boss == null:
-		print("FLESHBOY WRONG: none on the floor: %s" % [M._monsters.list.map(func(o): return o.kind if is_instance_valid(o) else "")])
+		print("APPRENTICE WRONG: none on the floor: %s" % [M._monsters.list.map(func(o): return o.kind if is_instance_valid(o) else "")])
 		return
-	print("FLESHBOY %d of them on the floor; the first drawn as %s, life %d, his pack %d" % [n, boss.art.name, boss.life, M._monsters.list.filter(func(o): return is_instance_valid(o) and o.pack_id == boss.pack_id).size()])
+	print("APPRENTICE %d of them on the floor; the first drawn as %s, life %d, his pack %d" % [n, boss.art.name, boss.life, M._monsters.list.filter(func(o): return is_instance_valid(o) and o.pack_id == boss.pack_id).size()])
 	if M._touch != null:
 		M._touch.set_process(false)
 	if M._arg("what") == "fight":
@@ -94,14 +94,46 @@ func _shown() -> void:
 	await _act("raise", 1, [0.35, 0.66, 1.0, 1.12, 1.5])
 	await _wait_t(1.4)
 	await _snap("raised")
-	boss.hurt(1.0)
+	# HE FALLS WHILE HIS FIRE POURS, the hero standing in it: the stream ends with him, the floor's fire sinks, and nobody is hurt from then on
+	while boss.h2.act != null:
+		await M.get_tree().process_frame
+	h.unhurt = false
+	h.life = h.max_life
+	h.world = M._free_near(boss.world + Vector2(1.5, 0.4))
+	h._place()
 	boss._cd = 99.0
+	boss.h2._start(boss, 0, h)
+	# (right in the third of the lanes it leaves burning)
+	var lane: float = FM.fire_lanes(true)[2]["a"]
+	h.world = FM.beside(boss.world, boss.face, boss.h2.act["hand"], 1.6 * cos(lane), 1.6 * sin(lane))
+	h._place()
+	while boss.h2.act != null and float(boss.h2.act["t"]) < 1.25:
+		await M.get_tree().process_frame
+	await _snap("fall_0")
+	var before: float = h.life + h.barrier
+	# (by the fire's own count: `last`, when it last struck him; the rest of what he loses is the words the dead man carried)
+	var fires: Array = M._monsters.perils.list.filter(func(p): return p["kind"] == "fm_fire")
+	var struck := {"n": 0, "last": float(fires[-1]["last"])}
 	boss.hurt(1e9)
-	for T in [0.15, 0.4, 0.45, 0.35, 0.8]:
-		await _wait_t(T)
-		await _snap("die_%d" % _shot)
-		_shot += 1
-	print("FLESHBOY POSES done; held %.1f MB of his pictures" % (_held() / 1e6))
+	var had: bool = struck["last"] > 0.0
+	var worst := 0.0
+	var t := 0.0
+	var next := 0
+	var marks := -1.0
+	while t < 2.6:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		worst = maxf(worst, before - h.life - h.barrier)
+		if float(fires[-1]["last"]) != struck["last"]:
+			struck = {"n": int(struck["n"]) + 1, "last": float(fires[-1]["last"])}
+		if marks < 0.0 and not M._monsters.perils.list.any(func(p): return p["kind"] == "fm_fire"):
+			marks = t
+		if next < 7 and t >= [0.03, 0.12, 0.22, 0.4, 0.9, 1.4, 2.4][next]:
+			await _snap("fall_%d" % (next + 1))
+			next += 1
+	h.unhurt = true
+	print("APPRENTICE fallen 1.25 s into his fire, the hero in it: the fire had struck by then: %s; %d strikes of it after his fall (%.1f of life lost in all); his fire off the floor %.2f s after it" % [had, struck["n"], worst, marks])
+	print("APPRENTICE POSES done; held %.1f MB of his pictures" % (_held() / 1e6))
 
 
 func _pack() -> void:
@@ -122,7 +154,7 @@ func _pack() -> void:
 	M.loot.potions = M.loot.POTIONS
 	M._monsters.used = {}
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 25.0
-	print("FLESHBOY FROM %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
+	print("APPRENTICE FROM %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
 	var t := 0.0
 	var held := 0
 	var fell := -1.0
@@ -136,7 +168,7 @@ func _pack() -> void:
 			held = maxi(held, _held())
 			if boss.dead and fell < 0.0:
 				fell = t
-				print("FLESHBOY   %.1f s: he is dead; moves %s" % [t, M._monsters.used])
+				print("APPRENTICE   %.1f s: he is dead; moves %s" % [t, M._monsters.used])
 		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
 			M.loot.drink()
 		if fell >= 0.0 and t > fell + 3.5:
@@ -150,7 +182,7 @@ func _pack() -> void:
 		else:
 			h.auto_dir = Vector2.ZERO
 			h.auto_attack = false
-	print("FLESHBOY %.1f s: %s; the hero %s, %d left; moves %s; the most of his pictures held %.1f MB" % [t, "HE IS DEAD" if fell >= 0.0 else "time", "alive" if h.alive else "dead", h.life, M._monsters.used, held / 1e6])
+	print("APPRENTICE %.1f s: %s; the hero %s, %d left; moves %s; the most of his pictures held %.1f MB" % [t, "HE IS DEAD" if fell >= 0.0 else "time", "alive" if h.alive else "dead", h.life, M._monsters.used, held / 1e6])
 
 
 ## Whether only he is left standing near the hero.
