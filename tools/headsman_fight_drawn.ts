@@ -31,7 +31,8 @@ const D = Math.PI / 180;
 const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => { let p = add(c, mul(x, a)); if (y) p = add(p, mul(y, b)); if (z) p = add(p, mul(z, d)); return p; };
 const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), [0, 0, 1]);
 
-// --- THE MOON AXE: the one great thing that is his alone. A crescent as tall as his back, and its edge is the light he fights by ----------------------
+// --- HIS AXE: a headsman's axe (the owner: “The crescent head of the axe is weird”): one broad heavy blade on one side of the haft, a long edge all but
+// straight, its beard running down along the haft, a thick back. As tall as his chest. The light he fights by is a thin white line on its edge ----------
 const STEEL = ramp7('#100e2c', '#1e1f4a', '#343a68', '#525e88', '#7684a4', '#a4b2c6', '#dce4ea');
 /** What its light does to him: his own tones, gone to moonlight, no paler than they were. */
 const LIGHT = ramp7('#14122e', '#25244c', '#403f70', '#686894', '#9698ba', '#c4c6dc', '#f0f0f8');
@@ -39,41 +40,39 @@ const DULL = ramp7('#0c0a20', '#171633', '#262748', '#3a3d5c', '#52566f', '#6e72
 const MOON = ramp7('#6e6ca4', '#9a98c8', '#c4c2e2', '#e2e0f2', '#f4f2fa', '#fffdf6', '#ffffff');
 const RUSTED = ramp7('#120e22', '#201a32', '#332c44', '#4a4254', '#625a66', '#7a727a', '#989094');
 const IRON = ramp7('#0e0c28', '#1e1c42', '#383860', '#5c607e', '#8a92a4', '#bcc6ca', '#f0f4ec');
-const TOP = 58, LOW = 40;
+const TOP = 17, LOW = 43;
 interface Axe { butt: V3; pt: V3; out: V3 }
-/** A place on the blade: `y` -1 (its lower horn) to 1 (its upper), `u` 0 the hollow side to 1 the edge. */
-function onMoon(a: Axe, y: number, u: number): V3 {
-  const h = y > 0 ? y * TOP : y * LOW, eye = at3(a.butt, a.pt, AXE2_LEN - 4);
-  // the edge a wide bow whose horns sweep back over the haft; the hollow side a deeper bow inside it
-  const e = 47 - 40 * Math.abs(y) ** 2.1, i = 15 + (e - 15) * Math.abs(y) ** 1.35 - 5 * (1 - Math.abs(y));
-  return at3(eye, a.out, i + (e - i) * u, a.pt, h);
+/** A place on the blade: `y` -1 (the beard's foot) to 1 (its upper corner), `u` 0 at the haft to 1 the edge. */
+function onBlade(a: Axe, y: number, u: number): V3 {
+  const eye = at3(a.butt, a.pt, AXE2_LEN - 4), root = y > 0 ? 11 : 14, far = y > 0 ? TOP : LOW, h = y * (root + (far - root) * u ** (y > 0 ? 1.1 : 2.3));
+  return at3(eye, a.out, 2.4 + (36 - 2.6 * y * y - 2.4) * u, a.pt, h);
 }
-function moonAxe(b: Solid7, a: Axe, shine: number): V3 {
-  const n = norm(cross(a.pt, a.out)), steel = b.stuff({ ramp: shine > 0.3 ? STEEL : DULL, gain: 1.15, lift: shine > 0.3 ? 0.02 : -0.06, gloss: shine > 0.3 ? 0.95 : undefined, shine: 1, whole: 6, least: shine > 0.3 ? 2 : 1 });
+function hisAxe(b: Solid7, a: Axe, shine: number): V3 {
+  const n = norm(cross(a.pt, a.out)), steel = b.stuff({ ramp: shine > 0.3 ? STEEL : DULL, gain: 0.95, lift: shine > 0.3 ? -0.04 : -0.1, whole: 6, least: shine > 0.3 ? 2 : 1 });
   const ground = shine > 0.05 ? b.stuff({ ramp: MOON, gain: 0.7, lift: 0.16 + 0.3 * shine, takes: 0, glows: true, bold: 1.6 }) : 0, blunt = b.stuff({ ramp: RUSTED, gain: 1.2, lift: 0.02, bold: 1.5 }), iron = b.stuff({ ramp: IRON, gain: 1.3, lift: -0.06, gloss: 0.9, shine: 1, bold: 1.2 });
   const N = 28, Y = (j: number): number => (j / N) * 2 - 1, lit = (y: number): boolean => (y + 1) / 2 <= shine + 1e-6;
-  const nick = (j: number): number => (shine < 0.98 && !lit(Y(j)) ? [0, 3.4, 0.6, 0, 4.6, 1.2, 0, 2.2][j % 8] : 0);
-  const P = (j: number, u: number, side: number): V3 => at3(onMoon(a, Y(j), u), n, side * (2.6 - 1.9 * u) * (1 - 0.6 * Math.abs(Y(j)) ** 3));
-  const E = (j: number): V3 => at3(onMoon(a, Y(j), 1), a.out, -nick(j));
+  const nick = (j: number): number => (shine < 0.98 && !lit(Y(j)) ? [0, 2.6, 0.4, 0, 3.6, 1.0, 0, 1.6][j % 8] : 0);
+  const P = (j: number, u: number, side: number): V3 => at3(onBlade(a, Y(j), u), n, side * (3.4 - 2.7 * u));
+  const E = (j: number): V3 => at3(onBlade(a, Y(j), 1), a.out, -nick(j));
   for (const side of [1, -1]) for (let j = 0; j < N; j++) {
-    const U = [0, 0.4, 0.78];
-    for (let i = 0; i < 2; i++) { const p = P(j, U[i], side), q = P(j, U[i + 1], side), r = P(j + 1, U[i + 1], side), t = P(j + 1, U[i], side), no = mul(n, side); b.tri('moon', steel, p, q, r, i ? 0.05 : -0.05, -1, undefined, no); b.tri('moon', steel, p, r, t, i ? 0.05 : -0.05, -1, undefined, no); }
-    b.quad(lit(Y(j)) ? 'edge' : 'edgedull', lit(Y(j)) ? ground : blunt, P(j, 0.78, side), E(j), E(j + 1), P(j + 1, 0.78, side));
+    const U = [0, 0.42, 0.76, 0.915];
+    for (let i = 0; i < 3; i++) { const p = P(j, U[i], side), q = P(j, U[i + 1], side), r = P(j + 1, U[i + 1], side), t = P(j + 1, U[i], side), no = mul(n, side); b.tri('moon', steel, p, q, r, [-0.06, 0.03, 0.2][i], -1, undefined, no); b.tri('moon', steel, p, r, t, [-0.06, 0.03, 0.2][i], -1, undefined, no); }
+    b.quad(lit(Y(j)) ? 'edge' : 'edgedull', lit(Y(j)) ? ground : blunt, P(j, 0.915, side), E(j), E(j + 1), P(j + 1, 0.915, side));
   }
-  // its neck: two arms of iron from the haft to the hollow side, and the eye they come from
+  for (const j of [0, N]) for (const [u0, u1] of [[0, 0.42], [0.42, 0.915]]) b.quad('moon', steel, P(j, u0, 1), P(j, u1, 1), P(j, u1, -1), P(j, u0, -1), j ? 0.1 : -0.1);
+  // the eye round the haft, long and heavy, and the thick back behind it
   const eye = at3(a.butt, a.pt, AXE2_LEN - 4);
-  b.block('mhead', iron, at3(eye, a.out, -0.4), mul(a.out, 4.2), mul(n, 3.4), mul(a.pt, 8));
-  for (const y of [0.34, -0.36]) { const to = onMoon(a, y, 0.12); b.loft(`marm${y}`, iron, along([{ p: at3(eye, a.pt, y * 12), x: 3.4, y: 2.6 }, { p: lerp3(at3(eye, a.pt, y * 12), to, 0.55), x: 2.6, y: 2.2 }, { p: to, x: 3.4, y: 1.8 }], n, 6), { cap: [true, true] }); }
-  b.loft('mpoll', iron, along([{ p: at3(eye, a.out, -4), x: 3.8, y: 3.2 }, { p: at3(eye, a.out, -12), x: 3.0, y: 2.4 }, { p: at3(eye, a.out, -19, a.pt, 3), x: 0.4, y: 0.4 }], n, 5), { cap: [true, true] });
-  if (shine > 0.05) for (let k = 0; k < 5; k++) { const y0 = -1 + (2 * shine * k) / 5, y1 = -1 + (2 * shine * (k + 1)) / 5; b.glows.push({ a: onMoon(a, y0, 1), b: onMoon(a, y1, 1), r: 16 + 20 * shine, k: 0.4 + 0.45 * shine }); }
-  return onMoon(a, 0.05, 1);
+  b.block('mhead', iron, at3(eye, a.out, -0.2, a.pt, -1), mul(a.out, 4.0), mul(n, 3.8), mul(a.pt, 14));
+  b.loft('mpoll', iron, [[-3.5, 9, 3.4], [-8.5, 9.5, 4.0], [-11, 8, 3.4]].map(([x, h, w]) => ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([p, q]) => at3(eye, a.out, x, n, p * w, a.pt, q * h - 1))), { cap: [true, true] });
+  if (shine > 0.05) for (let k = 0; k < 5; k++) { const y0 = -1 + (2 * shine * k) / 5, y1 = -1 + (2 * shine * (k + 1)) / 5; b.glows.push({ a: onBlade(a, y0, 1), b: onBlade(a, y1, 1), r: 16 + 20 * shine, k: 0.4 + 0.45 * shine }); }
+  return onBlade(a, -0.3, 1);
 }
 const OLD_BLADE = /^(head|poll|blade|bevel|tassel|cap)$/;
 function newBlade(b: Solid7, a: Axe | null, shine: number): V3 | null {
   const nm = b.partNames();
   for (const q of b.tris) if (OLD_BLADE.test(nm[q.g])) (q as { p: unknown }).p = [[0, 0, 40], [0, 0, 40], [0, 0, 40]];
   b.fire = LIGHT;
-  return a ? moonAxe(b, a, shine) : null;
+  return a ? hisAxe(b, a, shine) : null;
 }
 
 // --- ONE OF HIS HEADS: a skull with deep holes, a torn jaw, a rag of its blindfold ---------------------------------------------------------------------
@@ -96,7 +95,7 @@ function skull(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, i = 0):
   b.loft(`skjaw${i}`, bone, [[[-0.2, 0.62], [-0.2, 0.44]], [[0.5, 0.56], [0.5, 0.38]], [[0.9, 0.3], [0.82, 0.2]]].flatMap((q) => [q]).map(([[x, y], [x2, y2]]) => [J(x, y, -0.58), J(x, y, -0.92), J(x, -y, -0.92), J(x, -y, -0.58), J(x2, -y2, -0.6), J(x2, y2, -0.6)]), { cap: [true, true], dk: () => -0.03 });
   for (let k = 0; k < 6; k++) { const y = (k - 2.5) * 0.13; if (k !== (i * 2 + 1) % 6) b.block(`skt${i}${k}`, bone, P(0.98 - Math.abs(y) * 0.3, y, -0.64), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); if (k !== (i + 4) % 6) b.block(`skb${i}${k}`, bone, J(0.88 - Math.abs(y) * 0.4, y, -0.5), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); }
   // the band they bound his eyes with, slipped up over the brow, its ends flying
-  b.loft(`skrag${i}`, rag, [0.62, 0.9].map((z, q) => Array.from({ length: 10 }, (_, j) => { const an = (j / 10) * 2 * Math.PI, w = q ? 0.72 : 0.96; return P(Math.cos(an) * w * 0.98 - 0.1, Math.sin(an) * w * 0.93, z - 0.12 * Math.cos(an)); })), {});
+  b.loft(`skrag${i}`, rag, [0.62, 0.9].map((z, q) => Array.from({ length: 10 }, (_, j) => { const an = (j / 10) * 2 * Math.PI, w = q ? 0.72 : 0.96; return P(Math.cos(an) * w * 0.98 - 0.1, Math.sin(an) * w * 0.915, z - 0.12 * Math.cos(an)); })), {});
   b.loft(`skend${i}`, rag, [0, 1, 2, 3].map((k) => { const p = P(-1.0 - 0.45 * k, 0.1 * k, 0.75 + 0.22 * Math.sin(k * 1.7)); return [at3(p, u, 0.16 * r), at3(p, u, -0.16 * r)]; }), { open: true, back: rag });
 }
 
@@ -156,20 +155,20 @@ const S = {
   sweep: { az: 0, twist: 10, px: 8, pz: -22, lean: 14, bend: 8, rh: [44, -14, 62], pt: [0.86, -0.5, 0.04], out: broad([0.86, -0.5, 0.04], 'side', [0.3, 0.8, 0]), hold: 12, lh: 2, L: { at: [38, 13], turn: 10 }, R: { at: [-26, -12], turn: -40, pitch: 20 }, look: [0, -12, 0] } as Hold,
   swept: { az: 40, twist: 44, px: 10, pz: -21, lean: 16, bend: 8, rh: [30, 38, 62], pt: [0.3, 0.95, 0.05], out: [-0.66, 0.26, -0.7], hold: 12, lh: 2, le: [-0.6, 0.5, -0.4], L: { at: [38, 13], turn: 30 }, R: { at: [-20, -18], turn: -10, pitch: 34 }, look: [20, -12, 0] } as Hold,
   under: { az: 10, twist: -8, px: -10, pz: -32, lean: -10, bend: 8, hunch: 12, rh: [16, -22, 104], pt: [0, 0, 1], out: [1, 0, 0], hold: 40, lh: [20, 24, 108], le: [0.1, 0.9, -0.2], re: [0.1, -0.9, -0.2], L: { at: [26, 14], turn: 20 }, R: { at: [-24, -13], turn: -30, pitch: 60 }, look: [0, 40, 0] } as Hold,
-  // 4 HE HONES: sat on his own block, the moon in his lap
+  // 4 HE HONES: sat on his own block, the blade in his lap
   sit: { az: 4, twist: -8, px: -8, pz: -36, lean: 16, bend: 12, hunch: 14, rh: [26, 4, 46], pt: [0.12, -1, 0.1], out: broad([0.12, -1, 0.1], 'toward', [0, 0, 1]), hold: 62, lh: [34, -40, 92], le: [0.4, 0.7, -0.4], re: [-0.3, -0.8, -0.3], L: { at: [30, 14], turn: 18 }, R: { at: [26, -14], turn: -20 }, look: [-34, -26, -12] } as Hold,
 };
 const K1 = (a: Hold, b: Hold, d = 0.3): Key[] => [{ at: 0, h: a }, { at: d, h: b }];
 interface Actor { f?: () => Fig; view: keyof typeof EIGHT_VIEW; k: number; shine?: number; free?: boolean; sweep?: [number, number]; more?: (b: Solid7, M: Moment | null, keys: Record<string, V3>) => void; die?: number; old?: boolean; eyes?: number; axeAt?: Axe }
 const K = 1.62, k1 = 1.08;
 const stone = (b: Solid7, c: V3, way: V3): void => { const g = b.stuff({ ramp: ramp7('#24223a', '#34324c', '#5e5b7c', '#8884a4', '#aaa6c0', '#c8c4d4', '#e4e0e8'), gain: 1.2 }), w = norm(way), x = sq([0, 0, 1], w); b.block('stone', g, c, mul(w, 9), mul(x, 2.6), mul(cross(w, x), 2.6)); };
-const whet = (y: number, shine: number): Actor => ({ f: () => { const p = S.sit, e: Axe = { butt: at3(p.rh, norm(p.pt), -62), pt: norm(p.pt), out: sq(p.out, norm(p.pt)) }, at = at3(onMoon(e, y, 1), e.out, 6); return fig(`sit${y}`, K1({ ...p, lh: at3(at, [0, 1, 0], 4) }, { ...p, lh: at }, 0.3), 0.3); },
+const whet = (y: number, shine: number, off = 0): Actor => ({ f: () => { const p = S.sit, e: Axe = { butt: at3(p.rh, norm(p.pt), -62), pt: norm(p.pt), out: sq(p.out, norm(p.pt)) }, at = at3(onBlade(e, y, 1), e.out, 6 + off); return fig(`sit${y}`, K1({ ...p, lh: at3(at, [0, 1, 0], 4) }, { ...p, lh: at }, 0.3), 0.3); },
   view: 'toward', k: K, shine, more: (b, M, keys) => { const e = norm(S.sit.pt), q = sq(S.sit.out, e); stone(b, at3(M!.s.handL, q, -3.4), at3(e, q, -y * 0.8)); keys.stone = at3(M!.s.handL, q, -6);
     // (his block under him, the stroke of the axe across it)
     const w = b.stuff({ ramp: ramp7('#1c1028', '#34203a', '#583840', '#865648', '#b27c58', '#d8a878', '#f4d6a4'), gain: 1.4, edge: true, whole: 5 }), rg = (z: number, r: number): V3[] => ring([-9, 1, z], [r, 0, 0], [0, r * 1.15, 0], 8, undefined, 22); b.loft('hisblock', w, [rg(0, 19), rg(3, 17.5), rg(17, 16.5), rg(20, 17.5)], { cap: [true, true] }); } });
 const A: Record<string, Actor> = {
   old: { old: true, view: 'toward', k: 1 },
-  look: { f: () => fig('look', K1(G, S.look), 0.3), view: 'toward', k: 2.2, shine: 1 },
+  look: { f: () => fig('look', K1(G, S.look), 0.3), view: 'toward', k: 3.3, shine: 1 },
   up: { f: () => fig('up', K1(G, S.up, 0.4), 0.4), view: 'side', k: K, shine: 1 },
   hit: { f: () => fig('hit', [{ at: 0, h: S.up }, { at: 0.07, h: S.top }, { at: 0.14, h: S.hit }], 0.14, [-1500, 0, 0], 0.5), view: 'side', k: K, shine: 1, sweep: [0.02, 0.14] },
   past: { f: () => fig('past', [{ at: 0, h: S.hit }, { at: 0.16, h: S.past }], 0.16, [-400, -500, 0]), view: 'side', k: K, shine: 0.8 },
@@ -181,7 +180,7 @@ const A: Record<string, Actor> = {
   leap: { f: () => fig('leap', K1(S.run, S.leap, 0.2), 0.2, [-1500, 0, 300], 0.7), view: 'side', k: K, shine: 1, eyes: 1.6 },
   slam: { f: () => fig('slam', [{ at: 0, h: S.leap }, { at: 0.12, h: S.slam }], 0.12, [-600, 0, 700]), view: 'side', k: K, shine: 0.1, sweep: [0, 0.12] },
   haul: { f: () => fig('haul', K1(S.slam, S.haul, 0.4), 0.4), view: 'side', k: K, shine: 0.6 },
-  hone1: whet(-0.55, 0.12), hone2: whet(0.1, 0.55), hone3: whet(0.62, 1),
+  hone1: whet(-0.55, 0.12), hone2: whet(0.1, 0.55), hone3: whet(0.8, 1, 13),
   cast: { f: () => fig('cast', K1(S.cast0, S.cast, 0.16), 0.16, [-900, -300, 0], 0.3), view: 'side', k: K, free: true },
   bare: { f: () => fig('bare', K1(G, S.bare, 0.24), 0.24, [-900, 0, 0], 0.4), view: 'side', k: k1, free: true, eyes: 1.6 },
   miss: { f: () => fig('miss', K1(G, S.miss, 0.24), 0.24, [500, 0, 0]), view: 'toward', k: K, free: true, eyes: 1.6 },
@@ -218,9 +217,9 @@ for (const [name, a] of Object.entries(A)) {
     b = buildHa(f.m, f.w, x, st.eye).b;
     const e = newBlade(b, ax, a.shine ?? 1); if (e) keys.edge = e;
     const s = f.m.s; Object.assign(keys, { handR: s.handR, handL: s.handL, head: s.head, chest: lerp3(s.ribs, s.neck, 0.4) });
-    if (T !== undefined) for (let i = 0; i <= 24; i++) { const q = f.ax(a.sweep![0] + ((T - a.sweep![0]) * i) / 24); sheet.push([onMoon(q, -0.75, 0.75), onMoon(q, 0, 1), onMoon(q, 0.85, 0.8)]); }
+    if (T !== undefined) for (let i = 0; i <= 24; i++) { const q = f.ax(a.sweep![0] + ((T - a.sweep![0]) * i) / 24); sheet.push([onBlade(q, -1, 1), onBlade(q, -0.31, 1), onBlade(q, 1, 1)]); }
     a.more?.(b, f.m, keys);
-  } else { b = new Solid7(); b.fire = LIGHT; if (a.axeAt) { const w = b.stuff({ ramp: ramp7('#140a26', '#2a1634', '#4a2a40', '#744a48', '#a27256', '#cea070', '#f2d2a0'), gain: 1.3, bold: 1.6 }), q = a.axeAt, n = norm(cross(q.pt, q.out)); b.loft('haft', w, [0, 30, 60, AXE2_LEN + HAFT_TOP].map((h) => ring(at3(q.butt, q.pt, h), mul(q.out, 1.9), mul(n, 1.7), 6)), { cap: [true, true] }); keys.edge = moonAxe(b, q, a.shine ?? 1); keys.butt = q.butt; } a.more?.(b, null, keys); }
+  } else { b = new Solid7(); b.fire = LIGHT; if (a.axeAt) { const w = b.stuff({ ramp: ramp7('#140a26', '#2a1634', '#4a2a40', '#744a48', '#a27256', '#cea070', '#f2d2a0'), gain: 1.3, bold: 1.6 }), q = a.axeAt, n = norm(cross(q.pt, q.out)); b.loft('haft', w, [0, 30, 60, AXE2_LEN + HAFT_TOP].map((h) => ring(at3(q.butt, q.pt, h), mul(q.out, 1.9), mul(n, 1.7), 6)), { cap: [true, true] }); keys.edge = hisAxe(b, q, a.shine ?? 1); keys.butt = q.butt; } a.more?.(b, null, keys); }
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, a.k));
   for (const s of b.stuffs) if (s.whole) s.whole *= a.k;
   for (const g of b.glows) { g.a = mul(g.a, a.k); g.b = mul(g.b, a.k); g.r *= a.k; }

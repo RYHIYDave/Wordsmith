@@ -106,7 +106,7 @@ class Panel:
             a = p.R.uniform(-math.pi, 0); d = r * p.R.uniform(0.25, 1); s = p.R.choice([2, 3, 3, 5, 7]) * p.z / 1.5; c = (X + math.cos(a) * d, Y + math.sin(a) * d * up); t = p.R.uniform(0, 3); q = [(c[0] + math.cos(t + b) * s * m, c[1] + math.sin(t + b) * s * 0.7 * m) for b, m in ((0, 1), (1.3, 0.8), (3, 1.1), (4.4, 0.7))]
             p.d.polygon([(e, f + 2) for e, f in q], fill=col[0] + (255,)); p.d.polygon(q, fill=col[p.R.choice([2, 3, 3])] + (255,)); p.d.line(q[:2], fill=col[4] + (255,), width=1)
     def gash(p, pts, w=3, shine=1.0, col=MOON):
-        """The cut he leaves in the stones: a split that goes down, broken along its lips, and the moon lies in it for a while."""
+        """The cut he leaves in the stones: a split that goes down, broken along its lips, and light lies in it for a while."""
         q = []
         for (x, y), (x2, y2) in zip(pts, pts[1:]):
             for k in range(5): q.append(p.P(x + (x2 - x) * k / 5, y + (y2 - y) * k / 5))
@@ -118,39 +118,41 @@ class Panel:
         p.d.polygon(lip(-1, 1.5) + lip(1, 1.5)[::-1], fill=(8, 8, 26, 255))
         if shine > 0.1: p.d.line(lip(1, 0.5), fill=col[2] + (255,), width=4); p.d.line(lip(1, 0.3), fill=col[4 if shine > 0.6 else 3] + (255,), width=2); m = pts[len(pts) // 2]; p.light(m[0], m[1], 60, 0.45 * shine)
     def slit(p, x, y, r, tilt=0.0, k=1.0):
-        """THE WARNING OF HIS LEAP: the light his edge throws down, a crescent lying where the edge will lie."""
-        X, Y = p.P(x, y); r *= p.z; t = Image.new('RGBA', (p.W, p.H)); d = ImageDraw.Draw(t)
-        for m, c, al in ((1.25, PINK[3], 110), (1.0, MOON[3], 190), (0.62, MOON[4], 245)):
-            o, i_ = [], []
-            for i in range(25):
-                a = math.radians(-78 + 156 * i / 24); e = r * (1 + (m - 1) * 0.14); h = r * 0.34 * m * math.cos(a) ** 0.8; f = lambda R_: (X + math.sin(a) * R_ * math.cos(tilt) + math.cos(a) * R_ * 0.5, Y + math.cos(a) * R_ * 0.42 - math.sin(a) * R_ * math.sin(tilt)); o.append(f(e)); i_.append(f(e - h))
-            d.polygon(o + i_[::-1], fill=c + (al,))
-        p.lay.alpha_composite(t); p.light(x, y, r / p.z * 1.4, 0.55 * k)
-    def beam(p, a, b, t, along):
-        """One squared timber from `a` to `b` in the yard's own space, `t` half as thick; lit from the left as all the wood there."""
+        """THE WARNING OF HIS LEAP: the light his edge throws down, a thin white line lying where the edge will lie."""
+        X, Y = p.P(x, y); r *= p.z; t = Image.new('RGBA', (p.W, p.H)); d = ImageDraw.Draw(t); q = lambda u, o: (X + u * r, Y + u * r * tilt + 4 * u * u + o)
+        for m, c, al in ((9, PINK[3], 70), (5.5, PINK[3], 150), (3.4, MOON[3], 235), (1.6, MOON[4], 255)):
+            h = lambda u: m * (1 - abs(u) ** 5) * (0.8 if u > 0 else 1); U = [i / 12 - 1 for i in range(25)]; d.polygon([q(u, -h(u)) for u in U] + [q(u, h(u)) for u in U[::-1]], fill=c + (al,))
+        p.lay.alpha_composite(t); p.light(x, y, r / p.z * 1.7, 0.75 * k)
+    def beam(p, a, b, t, along, lit=0.7):
+        """One squared timber from `a` to `b` in the yard's own space, `t` half as thick; the yard's old wood in the yard's light: grain, cracks, damp."""
+        OLD = [tuple(int(c * lit * (0.94, 0.97, 1.08)[i]) for i, c in enumerate(q)) for q in ((40, 24, 48), (71, 37, 52), (110, 72, 66), (144, 100, 80), (180, 138, 104))]; R = random.Random(int(sum(a) * 7 + sum(b) * 13))
         a, b, w = np.array(a, float), np.array(b, float), np.array(along, float); v = (b - a) / np.linalg.norm(b - a); w = w - v * w.dot(v); w /= np.linalg.norm(w); u = np.cross(v, w); eye = np.array([1, 1, 0.82]); sun = np.array([-0.55, 0.35, 0.76]); c = lambda e, i, j: p.P(*world(*(e + w * t * i + u * t * j)))
         for no, q in ((w, [(1, -1), (1, 1)]), (-w, [(-1, -1), (-1, 1)]), (u, [(-1, 1), (1, 1)]), (-u, [(-1, -1), (1, -1)])):
             if no.dot(eye) <= 0: continue
-            P4 = [c(a, *q[0]), c(a, *q[1]), c(b, *q[1]), c(b, *q[0])]; k = no.dot(sun); m = 3 if k > 0.55 else 2 if k > 0.1 else 1; p.d.polygon(P4, fill=WOOD[m] + (255,))
-            for g in (0.3, 0.62): p.d.line([tuple(P4[0][i] * (1 - g) + P4[1][i] * g for i in (0, 1)), tuple(P4[3][i] * (1 - g) + P4[2][i] * g for i in (0, 1))], fill=WOOD[m - 1] + (255,), width=1)
-            p.d.line([P4[0], P4[3]], fill=WOOD[min(4, m + 1)] + (255,), width=1)
+            P4 = [c(a, *q[0]), c(a, *q[1]), c(b, *q[1]), c(b, *q[0])]; k = no.dot(sun); m = 3 if k > 0.55 else 2 if k > 0.1 else 1; p.d.polygon(P4, fill=OLD[m] + (255,)); F = lambda g, l: tuple((P4[0][i] * (1 - g) + P4[1][i] * g) * (1 - l) + (P4[3][i] * (1 - g) + P4[2][i] * g) * l for i in (0, 1))
+            for _ in range(int(np.linalg.norm(b - a) * 9)):
+                g, l, e = R.uniform(0.06, 0.94), R.uniform(-0.05, 0.95), R.uniform(0.04, 0.22); c0 = OLD[max(0, min(4, m + R.choice([-2, -1, -1, -1, 1])))]; p.d.line([F(g, max(0, l)), F(g + R.uniform(-0.05, 0.05), min(1, l + e))], fill=c0 + (255,), width=R.choice([1, 1, 2]))
+            for _ in range(2): g, l = R.uniform(0.3, 0.7), R.uniform(0.1, 0.9); k_ = F(g, l); p.d.ellipse([k_[0] - 3, k_[1] - 2, k_[0] + 3, k_[1] + 2], fill=OLD[0] + (255,), outline=OLD[max(0, m - 1)] + (255,))
+            p.d.line([F(0, 0.0), F(0, 1.0)], fill=OLD[min(4, m + 1)] + (255,), width=1); p.d.line([F(1, 0.0), F(1, 1.0)], fill=OLD[0] + (255,), width=1)
         for e, s in ((a, -1), (b, 1)):
-            if s * v.dot(eye) > 0: p.d.polygon([c(e, -1, -1), c(e, 1, -1), c(e, 1, 1), c(e, -1, 1)], fill=WOOD[4] + (255,))
+            if s * v.dot(eye) > 0: p.d.polygon([c(e, -1, -1), c(e, 1, -1), c(e, 1, 1), c(e, -1, 1)], fill=OLD[3] + (255,))
     def gallows(p, deg, X=110.5, z=2.75, slide=0.0, stumps=True, lift=0.0):
         """The great gallows cut through at the height of a neck, gone over by `deg` into his yard."""
         s, c = math.sin(math.radians(deg)), math.cos(math.radians(deg)); T = lambda y, h: (X + slide + h * s, y, max(0.2, z + h * c) - lift)
         if stumps:
-            for y in (95.4, 102.2): p.beam((X, y, 1.7), (X, y, 2.62), 0.22, (0, 1, 0)); e = p.P(*world(X, y, 2.62)); p.d.line([(e[0] - 9 * p.z, e[1]), (e[0] + 9 * p.z, e[1])], fill=MOON[4] + (255,), width=3)
+            for y in (95.4, 102.2): p.beam((X, y, 1.7), (X, y, 2.62), 0.22, (0, 1, 0)); e = p.P(*world(X, y, 2.62)); h = 7 * p.z; p.d.line([(e[0] - h, e[1]), (e[0], e[1] + h / 2), (e[0] + h, e[1])], fill=MOON[3] + (255,), width=2)
         for y in (95.4, 102.2):
             p.beam(T(y, 0), T(y, 3.5), 0.22, (0, 1, 0)); g = 1 if y < 98 else -1; p.beam(T(y + g * 0.9, 3.4), T(y, 2.5), 0.12, (0, 1, 0))
         p.beam(T(94.6, 3.5), T(103.0, 3.5), 0.23, (s, 0, c))
         for y in (96.7, 98.8, 100.9):
-            a = T(y, 3.4); e = (a[0] + 0.5 * s, a[1] + 0.1, max(0.15, a[2] - 0.9)); q, r = p.P(*world(*a)), p.P(*world(*e)); p.d.line([q, ((q[0] + r[0]) / 2 + 6, (q[1] + r[1]) / 2), r], fill=(206, 170, 104, 255), width=3); p.d.ellipse([r[0] - 6 * p.z, r[1] - 3, r[0] + 6 * p.z, r[1] + 11 * p.z], outline=(206, 170, 104, 255), width=3)
+            a = T(y, 3.4); e = (a[0] + 0.5 * s, a[1] + 0.1, max(0.15, a[2] - 0.9)); q, r = p.P(*world(*a)), p.P(*world(*e)); p.d.line([q, ((q[0] + r[0]) / 2 + 6, (q[1] + r[1]) / 2), r], fill=(142, 114, 84, 255), width=3); p.d.ellipse([r[0] - 6 * p.z, r[1] - 3, r[0] + 6 * p.z, r[1] + 11 * p.z], outline=(142, 114, 84, 255), width=3)
     def neck(p, marks, k=1.0):
-        """THE WARNING OF THE LONG STROKE: a thread of the moon lies on everything that stands, all at one height, the height of a throat."""
+        """THE WARNING OF THE LONG STROKE: a thread of light lies on everything that stands, all at one height, the height of a throat."""
         for x, y, w in marks:
             X, Y = p.P(x, y); w *= p.z / 2; q = [(X - w, Y - w * 0.5), (X, Y), (X + w, Y - w * 0.5)]
-            for o, c in ((2, PINK[3]), (0, MOON[4]), (-1, MOON[4])): p.d.line([(e, f + o) for e, f in q], fill=c + (255,), width=2)
+            t = Image.new('RGBA', (p.W, p.H)); d = ImageDraw.Draw(t)
+            for o, c, al, wd in ((0, PINK[2], 80, 13), (0, PINK[3], 170, 8), (0, MOON[4], 255, 4)): d.line([(e, f + o) for e, f in q], fill=c + (al,), width=wd)
+            p.lay.alpha_composite(t); p.light(x, y, 30, 0.7)
     def dust(p, x, y, rx, ry, seed=0, k=1.0):
         X, Y = p.P(x, y); v = 0.6 * sn(p.xx / 26 + seed, p.yy / 14, seed) + 0.4 * sn(p.xx / 9, p.yy / 6 + seed, seed + 2); d = np.sqrt(((p.xx - X) / (rx * p.z)) ** 2 + ((p.yy - Y) / (ry * p.z)) ** 2); t = np.clip(np.floor(((1 - d) + (v - 0.55) * 1.3) * 3.4 * k), 0, 3).astype(int); a = np.zeros((p.H, p.W, 4), np.uint8)
         for i, (c, al) in enumerate((((70, 78, 104), 110), ((104, 114, 134), 150), ((146, 154, 164), 180))): a[t == i + 1] = c + (al,)
@@ -163,7 +165,7 @@ def row1():
     a = Panel(at=(620, 262), seed=1); a.put('up', 552, 326, glow=130); a.hero(2343, 742, 322)
     b = Panel(at=(620, 262), seed=2); b.gash(CUT); b.put('hit', 520, 322, glow=140, sweep=True); b.chips(648, 340, 22, 52); b.sparks(648, 340, 40, 60); b.hero(1240, 752, 320)
     c = Panel(at=(620, 262), seed=3); c.gash(CUT, 3, 0.8); c.put('past', 590, 318, glow=110); c.hero(1166, 502, 306)
-    return ('1', 'THE STROKE', 'Off the shoulder, over the top, down and through. His everyday blow.', 'He is long and so is the axe: it has to come home again. Be behind it.', "small to middling: one new swing, in place of today's", [(a, 'Up on one heel, the edge full of moon.'), (b, 'Where it lands, the moon stays lying in the cut.'), (c, 'It drags him round. There is his back.')])
+    return ('1', 'THE STROKE', 'Off the shoulder, over the top, down and through. His everyday blow.', 'He is long and so is the axe: it has to come home again. Be behind it.', "small to middling: one new swing, in place of today's", [(a, 'Up on one heel, the edge white with light.'), (b, 'Where it lands, light stays lying in the cut.'), (c, 'It drags him round. There is his back.')])
 def row2():
     a = Panel(at=(720, 205), seed=4); a.put('kick', 640, 262, glow=110, sh=False); a.put('basket', 742, 236, sh=False)
     for n, x, y, u in (('skA', 800, 268, 34), ('skC', 846, 276, 12), ('skD', 778, 296, 0)): a.put(n, x, y, up=u, blot=11)
@@ -181,11 +183,11 @@ def splinters(p, x, y, n=18):
     for i in range(n): t = p.R.uniform(-2.9, -0.2); r = p.R.uniform(6, 34); s = p.R.uniform(6, 15); q = (e[0] + math.cos(t) * r * 1.8, e[1] + math.sin(t) * r * 0.6); p.d.polygon([q, (q[0] + math.cos(t) * s - 3, q[1] + math.sin(t) * s), (q[0] + math.cos(t) * s + 3, q[1] + math.sin(t) * s - 2)], fill=WOOD[p.R.choice([2, 3, 4])] + (255,))
 def row3():
     a = Panel(W4, at=(440, 235), seed=7, amb=0.74); a.put('runF', 420, 314, sh=False, glow=130); a.hero(1254, 545, 336)
-    b = Panel(W4, at=(615, 141), seed=8, amb=0.7); b.slit(690, 222, 48, 0.1); b.put('leap', 560, 276, up=40, glow=120); b.hero(1254, 768, 262)
+    b = Panel(W4, at=(615, 141), seed=8, amb=0.7); b.slit(692, 236, 46, 0.03); b.put('leap', 560, 276, up=40, glow=120); b.hero(1254, 768, 262)
     c = Panel(W4, at=(640, 190), seed=9, amb=0.7); c.put('haul', 598, 226, sh=False, glow=80, sink=(20, 16)); X, Y = c.P(684, 238); c.d.line([(X - 66, Y - 1), (X + 70, Y - 1)], fill=(24, 14, 26, 255), width=4); splinters(c, 684, 237, 26)
     c.hero(1166, 530, 262)
-    d = Panel(W4, at=(610, 262), seed=10, amb=0.6); d.put('slam', 540, 322); d.gash([(612, 340), (640, 350), (668, 352), (696, 346)], 4, 0); d.chips(658, 342, 30, 66); d.sparks(658, 340, 80, 84, FIRE); d.light(658, 342, 90, 0.5, FIRE); d.hero(1240, 752, 326)
-    return ('3', 'FROM THE WALL', 'He runs along the battlements and comes down on you, axe first.', 'Where the thin moon lies, he will land. Lure him onto the BOARDS: wood holds his axe fast.', 'middling: his run on the wall, the leap, the axe stuck in wood', [(a, 'Along the edge, nothing below him.'), (b, 'His edge throws its light where it will fall.'), (c, 'Into the boards: he hauls and hauls.'), (d, 'Into stone: the edge breaks, the light is out.')])
+    d = Panel(W4, at=(610, 262), seed=10, amb=0.6); d.put('slam', 540, 322); d.gash([(612, 340), (640, 350), (668, 352), (696, 346)], 2.4, 0); d.chips(658, 342, 30, 66); d.sparks(658, 340, 80, 84, FIRE); d.light(658, 342, 90, 0.5, FIRE); d.hero(1240, 752, 326)
+    return ('3', 'FROM THE WALL', 'He runs along the battlements and comes down on you, axe first.', 'Where the white line lies, he will land. Lure him onto the BOARDS: wood holds his axe fast.', 'middling: his run on the wall, the leap, the axe stuck in wood', [(a, 'Along the edge, nothing below him.'), (b, 'His edge throws its light where it will fall.'), (c, 'Into the boards: he hauls and hauls.'), (d, 'Into stone: the edge breaks, the light is out.')])
 def row4():
     a = Panel(at=(640, 175), seed=11, amb=0.56); k = a.put('hone1', 662, 240, sh=False)['stone']; a.light(k[0], k[1] + 40, 80, 0.6, FIRE); a.sparks(k[0], k[1], 44, 58, FIRE, math.pi * 0.9, 0.7); a.hero(1056, 500, 284)
     b = Panel(at=(640, 175), seed=12, amb=0.62); k = b.put('hone2', 662, 240, sh=False, glow=90)['stone']; b.light(k[0], k[1] + 40, 90, 0.5, FIRE); b.sparks(k[0], k[1], 90, 88, FIRE, math.pi * 0.9, 0.8); b.sparks(612, 206, 14, 26, PINK); b.hero(1166, 578, 262, sh=False)
@@ -202,17 +204,17 @@ def row5():
 STAND = [(195, 152, 26), (412, 46, 26), (251, 204, 26), (314, 172, 26), (378, 142, 26), (301, 198, 8), (396, 222, 8), (425, 238, 8), (472, 246, 4), (568, 236, 7), (672, 186, 6)]
 def row6():
     k = 1.25 / 1.5
-    a = Panel(W4, at=(400, 190), zoom=1.25, seed=17, amb=0.6); a.neck(STAND); a.put('wind', 424, 268, glow=130, k=k); a.hero(2343, 545, 300); a.neck([(544, 262, 24)])
+    a = Panel(W4, at=(400, 190), zoom=1.25, seed=17, amb=0.6); a.neck(STAND); a.put('wind', 424, 268, glow=130, k=k); a.hero(2343, 545, 300); a.neck([(544, 260, 24)])
     b = Panel(W4, at=(400, 190), zoom=1.25, seed=18, hall='nn', amb=0.66); b.gallows(10); b.light(420, 270, 260, 0.45); b.put('sweep', 392, 258, glow=170, sweep=True, k=k); b.hero(1040, 500, 318)
     c = Panel(W4, at=(420, 170), zoom=1.15, seed=19, hall='nn', amb=0.72); c.light(425, 262, 130, 0.9); c.put('under', 412, 258, k=0.767); c.put('axeL', 500, 292, k=0.767); c.gallows(70); c.sparks(410, 172, 24, 40, PINK); c.hero(1056, 552, 250, True)
     d = Panel(W4, at=(420, 210), zoom=1.15, seed=20, hall='nn', amb=0.78); d.gallows(90, z=0.25, slide=1.25); d.dust(330, 262, 60, 16, 4); d.dust(470, 200, 50, 14, 6); d.put('up', 570, 326, k=0.767, glow=110); d.hero(1090, 480, 306, True)
-    return ('6', 'AT THE HEIGHT OF YOUR NECK', 'One flat stroke, right across the yard, through everything that stands.', 'Roll UNDER it. And lure him before the great gallows first: he cuts it down on himself.', 'large: the stroke and its light are middling; the great gallows that falls, once a fight, is new', [(a, 'A thread of moon on every post, and on you.'), (b, 'Under it! Behind him the gallows is through.'), (c, 'Down it comes, on the headsman.'), (d, 'It stays there. More wood to catch his axe.')])
+    return ('6', 'AT THE HEIGHT OF YOUR NECK', 'One flat stroke, right across the yard, through everything that stands.', 'Roll UNDER it. And lure him before the great gallows first: he cuts it down on himself.', 'large: the stroke and its light are middling; the great gallows that falls, once a fight, is new', [(a, 'A thread of light on every post, and on you.'), (b, 'Under it! Behind him the gallows is through.'), (c, 'Down it comes, on the headsman.'), (d, 'It stays there. More wood to catch his axe.')])
 def row7():
     out = []
     for i, (n, am, gl) in enumerate((('die1', 0.6, 90), ('die2', 0.5, 40), ('die3', 0.58, 0))):
         p = Panel(at=(610, 262), seed=21 + i, amb=am); p.put(n, 652, 322, glow=gl); p.put('skD', 562, 350); p.put('skA', 730, 334); p.hero(2343, 792, 306); p.light(652, 318, 90, 0.35 + 0.25 * i); out.append(p)
     a, b, c = out
-    return ('', 'HIS HOOD FALLS EMPTY', 'As it is today. New is only the light: the last of the moon runs off his edge.', None, 'small: his end stands', [(a, 'The axe leaves his hand first.'), (b, 'The light goes along the edge, and out.'), (c, 'Nobody in it. The heads are quiet now.')])
+    return ('', 'HIS HOOD FALLS EMPTY', 'As it is today. New is only the light: the last of it runs off his edge.', None, 'small: his end stands', [(a, 'The axe leaves his hand first.'), (b, 'The light goes along the edge, and out.'), (c, 'Nobody in it. The heads are quiet now.')])
 def bar(o, y, t, s): d = ImageDraw.Draw(o); d.rectangle([0, y, 2400, y + 38], fill=(28, 24, 40)); d.text((10, y + 7), t, font=FN(21), fill=(255, 226, 150)); d.text((24 + d.textlength(t, font=FN(21)), y + 9), s, font=FN(18, False), fill=(226, 222, 234)); return y + 38
 def row(o, y, r):
     n, t, what, learn, cost, ps = r; d = ImageDraw.Draw(o); h = (n + '  ' if n else '') + t; d.text((8, y + 6), h, font=FN(23), fill=(170, 24, 72)); d.text((26 + d.textlength(h, font=FN(23)), y + 9), what, font=FN(19), fill=(28, 24, 40)); x = 8
@@ -221,7 +223,7 @@ def row(o, y, r):
     for p, c in ps: im = p.done(); o.paste(im, (x, y + 64)); d.text((x + 2, y + 66 + p.H), c, font=FN(18, False), fill=(28, 24, 40)); x += p.W + 7
     return y + 64 + ps[0][0].H + 32
 def look():
-    p = Panel(1190, 470, at=(480, 170), seed=30, amb=0.72, zoom=2.0, hall='a'); im = Image.open(f'{ACT}/old.png').convert('RGBA').resize((1120, 1056), 0); X, Y = p.P(330, 262); p.shadow(im, X - 400, Y - 696, Y); p.paste(im, X - 400, Y - 696); p.put('look', 560, 262, glow=130); p.hero(1386, 446, 268)
+    p = Panel(1560, 660, at=(486, 186), seed=30, amb=0.76, zoom=3.0, hall='a'); im = Image.open(f'{ACT}/old.png').convert('RGBA').resize((1680, 1584), 0); X, Y = p.P(372, 262); p.shadow(im, X - 600, Y - 1044, Y); p.paste(im, X - 600, Y - 1044); p.light(370, 262, 90, 0.35); p.put('look', 584, 272, glow=130); p.hero(1386, 432, 280)
     return p.done()
 def black(names, w, h, cols, k=1.0, lab=True):
     o = Image.new('RGB', (w * cols, h * ((len(names) + cols - 1) // cols)), (236, 235, 240)); d = ImageDraw.Draw(o)
@@ -239,9 +241,9 @@ def page(n, rows, top):
     for r in rows: y = bar(o, y, *r) if len(r) == 2 else row(o, y, r)
     o.crop((0, 0, 2400, y + 4)).save(f'{OUT}/fight_drawn{"" if n == 1 else "_2"}.png', optimize=True); print(n, y)
 def top1(o, y):
-    d = ImageDraw.Draw(o); o.paste(look(), (8, y)); d.text((150, y + 8), 'TODAY', font=FN(22), fill=(255, 226, 150)); d.text((820, y + 8), 'NEW', font=FN(22), fill=(255, 226, 150)); x = 1216; o.paste(black([('today', [('old', 0, 0)])], 330, 270, 1, 1.3, False), (x, y + 196)); o.paste(black([('new', [('look', 40, 0)])], 460, 290, 1, 0.68, False), (x + 330, y + 176))
-    for i, (t, b) in enumerate((('One great thing that is his alone: AN AXE LIKE THE MOON, as long as his back.', True), ('Its edge is honed so fine that it shines, and that is the light he fights by.', False), ('White: it cuts far. Dark: it is only iron, and he has to go and hone it.', False), ('', False), ('He is still himself: lean, quick, the long coat, the red hood with nobody in it. The hood lies close now,', False), ('he stands a little taller, and his mantle streams behind him in rags.', False))): d.text((x, y + 6 + i * 27), t, font=FN(20 if b else 19, b), fill=(28, 24, 40))
-    d.text((x + 130, y + 448), 'today', font=FN(17), fill=(96, 92, 112)); d.text((x + 570, y + 448), 'new', font=FN(17), fill=(96, 92, 112)); return y + 478
+    d = ImageDraw.Draw(o); o.paste(look(), (8, y)); d.text((330, y + 10), 'TODAY', font=FN(26), fill=(255, 226, 150)); d.text((1010, y + 10), 'NEW', font=FN(26), fill=(255, 226, 150)); x, yy = 1592, y + 14
+    for t, b in (("A HEADSMAN'S AXE, his alone.", 26), ('One broad, heavy blade, as tall as his chest.', 0), ('', 0), ('Its edge is honed so fine that it shines:', 0), ('that thin white line is the light he fights by.', 0), ('', 0), ('WHITE:', 22), ('he is quick, it cuts far, it lights the yard.', 0), ('', 0), ('DARK:', 22), ('stone has broken it. It is only iron now,', 0), ('and he has to go and hone it.', 0), ('', 0), ('He is still himself: lean and quick,', 0), ('the full coat with the wiry man in it,', 0), ('the red hood with nobody in that.', 0), ('The hood lies close now, he stands a little', 0), ('taller, and his mantle streams in rags.', 0)): d.text((x, yy), t, font=FN(b or 23, bool(b)), fill=(28, 24, 40)); yy += 35 if t else 20
+    return y + 668
 if __name__ == '__main__':
     page(1, [('THE EDGE IS SHARP', 'He is fast, he reaches far, and he lights the yard himself.'), row1(), row2(), row3()], top1)
     page(2, [('THE EDGE IS DEAD', 'Stone has broken it. He is slow, he reaches half as far, the yard is dark.'), row4(), ('HALF HIS LIFE IS GONE', 'He lets go of all care: the axe flies, and nothing in the yard stays standing.'), row5(), row6(), ('HIS END', 'He stands still.'), row7()], lambda o, y: y)
