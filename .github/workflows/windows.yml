@@ -28,7 +28,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          sparse-checkout: godot
+          sparse-checkout: |
+            godot
+            tools
 
       - name: Godot 4.7.2 and its Windows template
         run: |
@@ -78,6 +80,9 @@ jobs:
             ink-venv/bin/python tools/pack_pictures.py --build
             echo "packed=yes" >> "$GITHUB_OUTPUT"
           fi
+      - name: Said out loud if they were not packed
+        if: steps.ink.outcome != 'success'
+        run: echo "::warning::The figures' sheets were not packed (the step before says why). The game is built with the PNGs, whole, some 150 MB bigger."
       - name: The packed pictures kept for the next build
         if: steps.ink.outputs.packed == 'yes'
         uses: actions/cache/save@v4
