@@ -2417,6 +2417,8 @@ func _armed() -> void:
 ## the town's stairs).
 ## THE DESERT (desert.gd DESERT, off; `--desert=1` for a run): the open dunes, the place "dunes", while he is on it; null anywhere else.
 const Desert := preload("res://scripts/desert.gd")
+## (and its second floor, the slot canyon, the place "canyon": canyon.gd; `desert` is whichever of the two he is on)
+const Canyon := preload("res://scripts/canyon.gd")
 var desert = null
 
 
@@ -2502,6 +2504,8 @@ func _build(where: String, arrive: String) -> void:
 	var floor_layer: Node2D
 	if Desert.DESERT and where == "dunes":
 		desert = Desert.new()
+	elif Desert.DESERT and where == "canyon":
+		desert = Canyon.new()
 	if looked or desert != null:
 		floor_layer = Node2D.new()
 	else:
@@ -2587,7 +2591,8 @@ func _build(where: String, arrive: String) -> void:
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
 	if desert != null:
-		map.dunes = desert
+		if where == "dunes":
+			map.dunes = desert
 		desert.flats = flats
 		desert.stands = stands
 		desert.hero = hero
@@ -3116,7 +3121,7 @@ func _build(where: String, arrive: String) -> void:
 		# (the open dunes: the brightest floor, the screen's corners all but clear)
 		if desert != null:
 			desert.monsters = monsters
-			_veil.material.set_shader_parameter("deep", 0.1)
+			_veil.material.set_shader_parameter("deep", 0.1 if where == "dunes" else 0.42)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
@@ -5541,6 +5546,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "canyon":
+		await load("res://scripts/check_canyon.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "dunes":
