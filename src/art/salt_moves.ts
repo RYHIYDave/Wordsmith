@@ -163,6 +163,13 @@ export function frames(group: string): Frame[] {
     const tall = ends([[0, 0, -16], [0, 0, -8], [0, 0, -2], [0, 0, 0], [0.05, -0.1, 2.6], [0, 0.35, 5.3]], [0, -0.9, 0.3]);
     [[0.45, 0.85], [1.06, 1.12], [1, 1.04]].forEach(([k, op]) => him('rear', blend(breath(0), tall, k), near, OPEN.map((q) => q * op), 0.95));
   }
+  // (HIS ENTRANCE: the hand seen from over it, coming straight up at the eye from under the mirror: shut; then open, petal by petal)
+  if (group === 'maw') {
+    const M = ends([[3.4, -4.6, -3.5], [2.4, -3.2, -1.5], [0.9, -1.0, 0.2], [0, 0.1, 1.2], [-0.05, 1.8, 2.24]], [0.2, -0.5, 0.87]);
+    const lift = (P: Pose): Pose => ({ ...P, w: { ...P.w, p: P.w.p.map((q): V3 => [q[0], q[1], q[2] + 20]) } });
+    // (never flat out: a hand still curling, not a star)
+    [0, 0.16, 0.36, 0.56, 0.76, 0.68].forEach((k, i) => him('maw', lift(M), near, OPEN.map((q, j) => q * clamp(k + (k > 0 && k < 1 ? 0.06 * (((j * 2) % 5) - 2) : 0), 0, 1.2)), 0.6 + 0.05 * i, 1.75, k === 0));
+  }
   if (group === 'spent') {
     const D = [0.1, 0.34, 0.7, 1.05, 0.98, 1];
     D.forEach((k, i) => him('down', blend(breath(0), at(lying, lying.S), k), near, OPEN.map((q, j) => q * mix(0.95, 0.42 + 0.12 * (j % 3), i / 5)), 0.95));
@@ -209,4 +216,4 @@ export function deep(o: Solid): void {
     reefs: Array.from({ length: 9 }, (_, i) => [1.4 + i * 1.85, i % 2 ? 0.3 : -0.3, 1.15 - 0.05 * i, i % 4] as [number, number, number, number]) });
   head(o, P.w, P.S, 1.85, five(0), 0.5, 11, true);
 }
-export const GROUPS = ['rise', 'over1', 'over2', 'gate1', 'gate2', 'breath', 'sway', 'spent', 'felled1', 'felled2', 'death', 'broken'] as const;
+export const GROUPS = ['rise', 'over1', 'over2', 'gate1', 'gate2', 'breath', 'sway', 'maw', 'spent', 'felled1', 'felled2', 'death', 'broken'] as const;

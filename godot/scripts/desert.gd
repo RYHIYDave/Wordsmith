@@ -46,7 +46,7 @@ const HANGS := {
 const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
 const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
 	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd",
-	"canyonfolk": "check_canyonfolk.gd", "desert": "check_desert.gd"}
+	"canyonfolk": "check_canyonfolk.gd", "saltfolk": "check_salt_folk.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
 ## blow, assets/floor20), carried on up the game's own line (life 0.35 a floor, blows 0.22) to its own floor; and, there being three
 ## times as many of them, at HORDE of that (weighed by the open dunes walked by the level select's hero: at 0.73 of the life he was 335 s to the bowl). Each kind keeps how it
@@ -62,13 +62,16 @@ static func hang(arg: Callable) -> void:
 	if arg.call("desert") != "":
 		DESERT = arg.call("desert") == "1"
 	# (floor 25's boss asked for by his number)
-	if arg.call("only") == "saltfight" or (arg.call("only") == "boss" and arg.call("floor") == str(FIRST_FLOOR + 4)):
+	if arg.call("only") == "saltfight" or (arg.call("only") == "boss" and arg.call("floor") == str(FIRST_FLOOR + 4)) or arg.call("bosskind") == "saltworm":
 		DESERT = true
 	for k in HANGS:
 		var v: String = arg.call(k)
 		_off[k] = v == "0"
 		if DESERT or v != "":
 			load("res://scripts/" + HANGS[k][0]).set(HANGS[k][1], v == "1" or (DESERT and v == ""))
+	# (HIS ENTRANCE on the salt flat, off till the yes: boss_cines/saltworm.gd)
+	if arg.call("saltintro") != "":
+		load("res://scripts/boss_cines/saltworm.gd").SALT_INTRO = arg.call("saltintro") == "1"
 	if arg.call("plainsky") == "1":
 		load("res://scripts/salt.gd").PLAIN_SKY = true
 

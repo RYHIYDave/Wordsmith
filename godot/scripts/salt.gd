@@ -50,6 +50,18 @@ var tells: Array = []
 var pace := 1.0
 ## (he has fallen: the picture on him till he is dust, then back on the hero)
 var ended := false
+## HIS ENTRANCE (boss_cines/saltworm.gd): its stage, while it plays; where the hero stood as he came up in it (the fight goes on from there;
+## INF, none); the hero without a reflection, from then till he is dust; the lake made still and clear round a place.
+var stage = null
+var scene_done := Vector2.INF
+var alone := false
+var calm := 0.0
+var calm_at := Vector2.ZERO
+## (one swell of light over the lake: how far out, how bright, from where)
+var wave_r := 0.0
+var wave_k := 0.0
+var wave_at := Vector2.ZERO
+var _back = null
 var _salt_n: Node2D
 var _tell_n: Node2D
 var _salt_img := {}
@@ -88,6 +100,31 @@ vec3 water(vec2 p) {
 
 const GROUND := """
 uniform bool plain = false;
+uniform float calm = 0.0;
+uniform vec2 calm_at = vec2(0.0);
+// (the lake quiet and lit round a place: no cloud lies there, one soft light going down into dusk)
+vec3 quiet(vec3 c, vec2 p) {
+	float k = calm * (1.0 - smoothstep(150.0, 380.0, length((p - calm_at) * vec2(1.0, 1.5))));
+	if (k <= 0.0) return c;
+	float g = clamp((p.y - calm_at.y) / 260.0 + 0.45, 0.0, 1.0);
+	g = floor(g * 9.0 + r2(p)) / 9.0;
+	return mix(c, mix(vec3(0.70, 0.50, 0.63), vec3(0.42, 0.32, 0.55), g), floor(k * 12.0 + r2(p.yx)) / 12.0);
+}
+uniform vec2 wave_at = vec2(0.0);
+uniform float wave = 0.0;
+uniform float wave_k = 0.0;
+// (one swell of light going out over the lake: its front torn by the water, lying in level streaks, a long glow dying behind it)
+vec3 lit_wave(vec3 c, vec2 p) {
+	if (wave_k <= 0.0) return c;
+	vec2 q = p - wave_at;
+	float row = floor(p.y / 4.0);
+	float d = length(q * vec2(1.0, 2.0)) + 16.0 * sin(atan(q.y * 2.0, q.x) * 7.0 + wave * 0.013) + 10.0 * sin(p.x * 0.031 + row * 2.4) + 44.0 * (r2(vec2(row, floor((p.x + row * 37.0) / 46.0))) - 0.5);
+	float back = wave - d;
+	if (back < 0.0) return c;
+	float k = exp(-back / 34.0) + 0.34 * exp(-back / 130.0);
+	k = floor(clamp(k * wave_k, 0.0, 1.0) * 6.0 + 0.7 * r2(floor(p / 2.0))) / 6.0;
+	return mix(c, mix(vec3(0.98, 0.56, 0.70), vec3(1.0, 0.95, 0.90), k), k * 0.92);
+}
 void fragment() {
 	vec2 p = floor(wp) + 0.5;
 	if (plain) {
@@ -107,7 +144,7 @@ void fragment() {
 		// (the horizon's own line, and the far salt under it, white and thin)
 		if (d < 2.0) c = vec3(0.42, 0.31, 0.44);
 		else if (d < 60.0 && r2(vec2(floor((p.x + 9000.0) / 90.0 + r2(vec2(floor(d / 2.0), 3.0)) * 7.0), floor(d / 2.0))) > 0.86) c = mix(c, vec3(0.96, 0.89, 0.82), 0.6);
-		COLOR = vec4(c, 1.0);
+		COLOR = vec4(lit_wave(quiet(c, p), p), 1.0);
 	}
 }
 """
@@ -310,6 +347,10 @@ func _init(_from := "") -> void:
 	far = land["far"]
 
 
+func _exit_tree() -> void:
+	Ink.drop_all()
+
+
 func _made(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
@@ -410,7 +451,11 @@ func _wedge() -> PackedVector2Array:
 ## What the screen shows, on the ground's own picture pixels.
 func _seen() -> Rect2:
 	var c := _cam()
-	return Rect2(c - Vector2(720, 420), Vector2(1440, 840))
+	# (as much as the camera shows, however far back it is: his entrance, a wide phone)
+	var half := Vector2(720, 420)
+	if hero != null and is_instance_valid(hero) and hero.is_inside_tree() and hero._cam != null:
+		half = half.max(get_viewport_rect().size / hero._cam.zoom / 2.0 + Vector2(70, 70))
+	return Rect2(c - half, half * 2.0)
 
 
 func _cam() -> Vector2:
@@ -427,6 +472,11 @@ func _process(dt: float) -> void:
 	for m in _mats:
 		m.set_shader_parameter("now", _t)
 		m.set_shader_parameter("slid", slid)
+	_sky.material.set_shader_parameter("calm", calm)
+	_sky.material.set_shader_parameter("calm_at", calm_at)
+	_sky.material.set_shader_parameter("wave", wave_r)
+	_sky.material.set_shader_parameter("wave_k", wave_k)
+	_sky.material.set_shader_parameter("wave_at", wave_at)
 	for s in _far_things:
 		s.position = s.get_meta("at") + Vector2(slid.x, 0)
 	if not wake.is_empty():
@@ -445,6 +495,9 @@ func _process(dt: float) -> void:
 		deep.step(dt * pace)
 	_step_tells(dt * pace)
 	_step_salt(dt)
+	_climb(dt)
+	if ended and not alone:
+		calm = move_toward(calm, 0.0, dt * 0.8)
 	if ended and hero != null and is_instance_valid(hero):
 		hero.lean = hero.lean.move_toward(Vector2(10, -70) if worm.busy("death") else Vector2.ZERO, 90.0 * dt).round()
 	_mend(dt)
@@ -460,7 +513,8 @@ func _draw_mirror() -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m._sprite != null and m._sprite.visible and see.has_point(m.position):
 				_turned(m, m._sprite)
-	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree():
+	_glow.visible = not alone
+	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and not alone:
 		var p: Vector2 = hero.position
 		_glow.position = p
 		_mirror.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), p))
@@ -601,6 +655,31 @@ func mend_all(long: float) -> void:
 			b["heal"] = long
 
 
+## THE HERO HAS FALLEN AND WAKES AT ITS EDGE (main.gd _retry_wake): the flat still and whole, him gone down, nothing of the fight left. What
+## he took he has: the hero wakes with no reflection, if it had been taken.
+func again() -> void:
+	if stage != null and is_instance_valid(stage):
+		stage.end()
+	stage = null
+	scene_done = Vector2.INF
+	worm.clear()
+	worm.let_go(["spent", "death"])
+	untell()
+	for s in salts.duplicate():
+		unsalt(s)
+	mend_all(0.4)
+	for b in _bulges.duplicate():
+		_drop(b["node"])
+	_bulges.clear()
+	deep.want = 0.0
+	pace = 1.0
+	calm = 0.0
+	wave_k = 0.0
+	if hero != null and is_instance_valid(hero):
+		hero.lean = Vector2.ZERO
+		hero.surge_k = 1.0
+
+
 ## The mirror swelling at `p`, `long` seconds till it breaks.
 func bulge(p: Vector2, long: float) -> void:
 	var n := Node2D.new()
@@ -713,6 +792,47 @@ func _draw_drops() -> void:
 		var p: Vector2 = wake["tip"] - d * along + d.orthogonal() * (g - 0.5) * (1.2 + 0.4 * along)
 		var s := (Iso.to_screen(p.x, p.y) - Vector2(0, (26.0 + 34.0 * g) * (1.0 - 0.5 * h) * 4.0 * u * (1.0 - u))).round()
 		_drops.draw_rect(Rect2(s, Vector2.ONE * (3.0 if i % 5 == 0 else 2.0)), Color("#fff6f0") if i % 3 else Color("#e2bcd2"))
+
+
+# --- the hero's reflection comes back ---
+
+## (he is dust: it climbs up out of the deep to the hero's feet; stands, and looks at him; and from then on does as he does)
+const CLIMB := 1.05
+const LOOKS := 0.6
+var _back_t := 0.0
+
+func _climb(dt: float) -> void:
+	if not ended or not alone or hero == null or not is_instance_valid(hero) or not hero.alive:
+		return
+	if _back == null:
+		if worm.moves.any(func(q): return q["kind"] == "death" and q["t"] < Worm.BULGE + 2.35 + Worm.LIT + 1.0):
+			return
+		_back = preload("res://scripts/salt_twin.gd").new()
+		_back.material = _made(preload("res://scripts/boss_cines/saltworm.gd").twin_water(MIRROR))
+		deep.get_parent().add_child(_back)
+		deep.get_parent().move_child(_back, deep.get_index() + 1)
+		_back.begin(hero)
+		_back_t = 0.0
+		if sfx != null:
+			sfx.play("singing_stones", -8.0)
+	_back_t += dt
+	var u := clampf(_back_t / CLIMB, 0.0, 1.0)
+	_back.at = hero.world
+	_back.deep = roundf(190.0 * pow(1.0 - u, 1.6))
+	_back.clear = lerpf(0.1, 0.94, minf(1.0, u * 1.25))
+	_back.pace = 20.0 if u < 1.0 else 0.0
+	# (up toward the hero, its back to us; then round, and at us)
+	_back.way = Vector2(-0.7071, -0.7071) if u < 1.0 else Vector2(0.7071, 0.7071)
+	_back.step(dt)
+	calm = move_toward(calm, 0.9 if _back_t < CLIMB + LOOKS else 0.0, dt * 2.0)
+	calm_at = hero.position + Vector2(0, 40)
+	if fmod(_back_t, 0.3) < dt:
+		ring(hero.world, 40.0 + 30.0 * u)
+	if _back_t >= CLIMB + LOOKS:
+		_mats.erase(_back.material)
+		_back.queue_free()
+		_back = null
+		alone = false
 
 
 # --- his fight: the salt ---

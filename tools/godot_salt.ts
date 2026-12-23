@@ -87,9 +87,9 @@ if (has('--worm')) {
     for (const f of frames(g)) {
       const o = new Solid();
       f.make(o);
-      for (const m of g === 'broken' ? [false] : [false, true]) {
-        const p = paint(o, m, !m && g !== 'broken', m ? 0.5 : 1);
-        pics.push({ list: f.list, m, w: p.w, h: p.h, x: p.x, y: p.y + (g === 'broken' && /slab|bit/.test(f.list) ? Math.round(20 * PXZ) : 0), d: inks(p.d, L), sx: 0, sy: 0 });
+      for (const m of g === 'broken' || g === 'maw' ? [false] : [false, true]) {
+        const p = paint(o, m, !m && g !== 'broken' && g !== 'maw', m ? 0.5 : 1);
+        pics.push({ list: f.list, m, w: p.w, h: p.h, x: p.x, y: p.y + ((g === 'broken' && /slab|bit/.test(f.list)) || g === 'maw' ? Math.round(20 * PXZ) : 0), d: inks(p.d, L), sx: 0, sy: 0 });
       }
     }
     // (each cut into strips STRIP wide, each strip to what is painted in it: an arch is mostly air. The water's have PAD dots of their
