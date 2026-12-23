@@ -349,7 +349,10 @@ func _rules() -> void:
 				m.held_in = false
 				m.set_meta("row_hidden", false)
 				m.world = _hall()
-	for n in 6:
+	# (the great guardian falls only once he has been on his knees and up again: a quarter of a minute)
+	for n in 80:
+		if P._door_open:
+			break
 		await M._wait(0.2)
 		for id in P._packs:
 			if str(P._packs[id]["name"]).begins_with("hall3") or P._packs[id]["name"] == "guardian":
@@ -380,7 +383,7 @@ func _rules_tempt(k: int) -> void:
 	_is(not B["out"], "he by the mirror, the pack still waits")
 	P.struck(G["at"], 0.5)
 	await M._wait(1.2)
-	_is(P.told.has("the first burned as they waited") and B["out"], "the first notch burns the pack that waits, and it comes")
+	_is(P.told.has("the first burned as they waited") and B["out"], "the first notch burns the pack that waits, and it comes (burnt %s, out %s, %d of them within half a tile of the beam)" % [B.has("burnt"), B["out"], B["all"].filter(func(m): return is_instance_valid(m) and P._segs.any(func(s): return s[2] and P._off(s, m.world) < 0.5)).size()])
 	# (nobody left to fall against the mirror and turn it)
 	for id2 in P._packs:
 		for m in P._packs[id2]["all"].duplicate():

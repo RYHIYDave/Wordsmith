@@ -203,11 +203,37 @@ func _king() -> void:
 	_is(g.h2.a1["sit"] and g.held_in and g.world == T.row["at"], "he got away: a statue again, in its own seat")
 	await _at(T.row["at"] + o * 2.3, 5.4)
 	_is(not g.held_in, "he stands at its feet: up again")
-	g.hurt(g.max_life * 0.55)
+	# he is stone: what a blow does to him as he stands, on his knees, and while his hand is still down
+	var felt := func(n: float) -> float:
+		var w: float = g.life
+		g.hurt(n)
+		return (w - g.life) / n
+	var n: float = g.max_life * 0.02
+	while g.h2.act != null:
+		await M._wait(0.05)
+	var stone: float = felt.call(n)
+	var open := 0.0
+	for i in 200:
+		await M._wait(0.05)
+		if g.h2.open_now():
+			open = felt.call(n)
+			break
+	g.life = g.max_life * 0.5
+	g.hurt(n * 6.0)
 	await M._wait(1.6)
 	_is(float(g.h2.a1["down"]) > 0.0, "half its life gone: on its knees")
 	await _snap("knees")
+	var knees: float = felt.call(n * 5.0)
 	g.hurt(1e9)
+	_is(not g.dead and stone < 0.3 and knees < 0.1 and open > 0.95, "of a blow it feels %d%% standing, %d%% on its knees, %d%% while its hand is down; and it does not fall there" % [roundi(stone * 100), roundi(knees * 100), roundi(open * 100)])
+	await M._wait(6.6)
+	_is(g.h2.a1["half"] and float(g.h2.a1["down"]) < 0.0, "up a second time, half its face gone")
+	await _snap("second")
+	for i in 40:
+		if g.dead:
+			break
+		g.hurt(1e9)
+		await M._wait(0.1)
 	await M._wait(4.4)
 	await _snap("guardian_dead")
 	_is(g.dead and is_instance_valid(g), "dead, a statue")
