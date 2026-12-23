@@ -112,15 +112,13 @@ func run(main, hero, dir: String) -> void:
 	# THEIR FIGHT, to its end, by the hero's own blows (he is steered at the nearer of the two and strikes; nothing hurts him)
 	h.unhurt = true
 	var t := 0.0
-	var fell: Array = []
 	var acts := {}
-	while t < 420.0 and (not a.dead or not b.dead):
+	# (one fallen is taken off the floor a while after: gone, it has fallen)
+	var down := func(m) -> bool: return not is_instance_valid(m) or m.dead
+	while t < 420.0 and not (down.call(a) and down.call(b)):
 		var it = null
 		for m in [a, b]:
-			if m.dead:
-				if not fell.has(m.kind):
-					fell.append(m.kind)
-			else:
+			if not down.call(m):
 				acts["%s %s" % [m.kind, m._list]] = true
 				if it == null or m.world.distance_to(h.world) < it.world.distance_to(h.world):
 					it = m
@@ -132,7 +130,8 @@ func run(main, hero, dir: String) -> void:
 		t += M.get_process_delta_time()
 	C._stick(Vector2.ZERO)
 	h.auto_attack = false
-	_line(a.dead and b.dead and h.alive, "FIGHT: by the hero's own blows, %.0f s: the Scraper %s, the Quill %s, the hero alive %s; what they did: %s" % [t, "fallen" if a.dead else "at %.0f of %.0f" % [a.life, a.max_life], "fallen" if b.dead else "at %.0f of %.0f" % [b.life, b.max_life], h.alive, ", ".join(acts.keys())])
+	var how := func(m) -> String: return "fallen" if down.call(m) else "at %.0f of %.0f" % [m.life, m.max_life]
+	_line(down.call(a) and down.call(b) and h.alive, "FIGHT: by the hero's own blows, %.0f s: the Scraper %s, the Quill %s, the hero alive %s; what they did: %s" % [t, how.call(a), how.call(b), h.alive, ", ".join(acts.keys())])
 	await C._secs(2.0)
 	_line(M._doors.intro_t == 0.0 and Cine._on == null and h.held <= 0.0 and h._cam.zoom == Vector2.ONE, "FIGHT: over, the hero free, the camera his own")
 	print("PAIRINTRO: %d checks, %d wrong" % [n, bad])
