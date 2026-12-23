@@ -6165,6 +6165,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (FLOORS 6 TO 20 PAINTED ANEW: check_places.gd, `--floor=6`)
 	if _arg("only") == "places":
 		await load("res://scripts/check_places.gd").new().run(self, hero, dir)
