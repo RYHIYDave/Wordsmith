@@ -228,7 +228,7 @@ class Rec extends Node:
 			h.auto_change = false
 		# (`--fallin=<his move>/<seconds>`: he is struck down in that move, once he is low: his last life taken by the next blow)
 		var fi: PackedStringArray = M._arg("fallin").split("/")
-		if fi.size() == 2 and b.life < b.max_life * 0.3 and b.h2.act != null and str(b.h2.acts()[b.h2.act["i"]]["id"]) == fi[0] and float(b.h2.act["t"]) >= float(fi[1]):
+		if fi.size() == 2 and b.life < b.max_life * 0.7 and b.h2.act != null and str(b.h2.acts()[b.h2.act["i"]]["id"]) == fi[0] and float(b.h2.act["t"]) >= float(fi[1]):
 			b.life = minf(b.life, 2.0)
 		if _was == "scene" and b.cine == null and M._arg("reclife") != "" and b.life > b.max_life * 0.9:
 			b.life = b.max_life * float(M._arg("reclife"))
