@@ -35,10 +35,12 @@ const turn = (v: V3, k: V3, deg: number): V3 => {
 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first --------------------------------------------------------------------------------------
-const COAT = ramp7('#0a0620', '#150d30', '#251844', '#3c284e', '#5e4056', '#8c6460', '#c09a80');
+const COAT = ramp7('#05021a', '#0a0620', '#120a2a', '#1e1238', '#322048', '#5c5c88', '#a4b0cc');
+/** Where it is scuffed: the edges, the elbows. */
+const SCUFF = ramp7('#0e0820', '#1c1230', '#35233c', '#583e48', '#826050', '#ac8a6a', '#d0b08a');
 const LINING = ramp7('#2c0626', '#540a30', '#8a1034', '#c01c3a', '#ea3c40', '#ff7454', '#ffb488');
-const HOOD = ramp7('#160522', '#2e082e', '#520c34', '#821236', '#b41c36', '#dc3c3c', '#f87c5a');
-const WRAP = ramp7('#060316', '#0d0822', '#181032', '#291e44', '#433456', '#6a566c', '#a08c90');
+const HOOD = ramp7('#0e0420', '#1c0828', '#320a30', '#520c32', '#7c1230', '#ae1e34', '#dc4640');
+const WRAP = ramp7('#050214', '#0a061c', '#120c2a', '#1e163a', '#33284c', '#524866', '#84809a');
 const WOOD = ramp7('#140a26', '#2a1634', '#4a2a40', '#744a48', '#a27256', '#cea070', '#f2d2a0');
 const IRON = ramp7('#0e0c28', '#1e1c42', '#383860', '#5c607e', '#8a92a4', '#bcc6ca', '#f0f4ec');
 export const STEEL7 = ramp7('#141238', '#262858', '#3c4274', '#58648e', '#7888a8', '#a8bac8', '#e4eee8');
@@ -145,14 +147,16 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const { s, q } = m;
   const b = new Solid7();
   b.fire = WARM;
-  const coat = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.075, edge: true, whole: 5 });
-  const sleeve = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.06, edge: true, whole: 4 });
-  const lining = b.stuff({ ramp: LINING, gain: 1.2, lift: -0.09, whole: 4 });
-  const hood = b.stuff({ ramp: HOOD, gain: 1.4, lift: -0.06, edge: true, whole: 5 });
+  const coat = b.stuff({ ramp: COAT, gain: 1.3, lift: -0.105, edge: false, whole: 5 });
+  const sleeve = b.stuff({ ramp: COAT, gain: 1.3, lift: -0.095, edge: false, whole: 4 });
+  const scuff = b.stuff({ ramp: SCUFF, gain: 1.4, lift: -0.05, bold: 1.5 });
+  const cold = b.stuff({ ramp: COAT, gain: 1.9, lift: 0.11, bold: 1.3 });
+  const lining = b.stuff({ ramp: LINING, gain: 1.2, lift: -0.03, whole: 4 });
+  const hood = b.stuff({ ramp: HOOD, gain: 1.6, lift: -0.09, edge: true, whole: 5 });
   // (the cape's own, with a hard dark line where the peak lies on it: his banner is seen on his back as well as in the air)
-  const caped = b.stuff({ ramp: HOOD, gain: 1.4, lift: -0.1, edge: true, whole: 5, seam: 1.0 });
+  const caped = b.stuff({ ramp: HOOD, gain: 1.5, lift: -0.13, edge: true, whole: 5, seam: 1.0 });
   const wrap = b.stuff({ ramp: WRAP, gain: 1.35, lift: -0.02, edge: true, whole: 3 });
-  const hands = b.stuff({ ramp: WRAP, gain: 1.35, lift: 0.11, bold: 1.6, edge: true });
+  const hands = b.stuff({ ramp: WRAP, gain: 1.35, lift: 0.04, bold: 1.6, edge: true });
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: -0.08, bold: 1.7 });
   const iron = b.stuff({ ramp: IRON, gain: 1.3, lift: -0.08, gloss: 0.9, shine: 1, bold: 1.3 });
   const steel = b.stuff({ ramp: STEEL7, gain: 1.15, lift: -0.03, gloss: 0.985, shine: 1, whole: 6, least: 2 });
@@ -169,16 +173,15 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     const heel = S === 'L' ? s.heelL : s.heelR, toe = S === 'L' ? s.toeL : s.toeR;
     const ud = norm(sub(knee, hip), [0, 0, -1]), sd = norm(sub(ankle, knee), [0, 0, -1]), ref = norm(sub(toe, heel), hf);
     if (man) {
-      b.loft(`leg${S}`, sleeve, [limbRing(hip, ud, ref, 6.2, 5.8, 6, 30), limbRing(lerp3(hip, knee, 0.5), ud, ref, 5.8, 5.2, 6, 30), limbRing(at3(knee, ud, -1), norm(add(ud, sd)), ref, 5.0, 4.6, 6, 30), limbRing(at3(knee, sd, 3), sd, ref, 4.6, 4.3, 6, 30)], { cap: [true, true], dk: (i) => (i === 1 ? 0.05 : -0.02) });
+      b.loft(`leg${S}`, sleeve, [limbRing(hip, ud, ref, 5.6, 5.2, 6, 30), limbRing(lerp3(hip, knee, 0.5), ud, ref, 5.0, 4.5, 6, 30), limbRing(at3(knee, ud, -1), norm(add(ud, sd)), ref, 4.4, 4.1, 6, 30), limbRing(at3(knee, sd, 4), sd, ref, 4.3, 4.0, 6, 30)], { cap: [true, true], dk: (i) => (i === 1 ? 0.05 : -0.02) });
     }
     // (the boot: its cuff, the calf, the ankle)
-    b.loft(`boot${S}`, wrap, [limbRing(lerp3(knee, ankle, 0.2), sd, ref, 5.4, 5.1, 7), limbRing(lerp3(knee, ankle, 0.45), sd, ref, 5.0, 4.6, 7), limbRing(lerp3(knee, ankle, 0.86), sd, ref, 3.6, 3.3, 7), limbRing(at3(ankle, sd, 1), sd, ref, 4.0, 3.5, 7)], { back: black, cap: [man, true], dk: (_i, j) => (j === 0 ? 0.05 : 0) });
-    b.loft(`cuff${S}`, coat, [limbRing(lerp3(knee, ankle, 0.1), sd, ref, 6.2, 5.9, 7), limbRing(lerp3(knee, ankle, 0.3), sd, ref, 6.0, 5.6, 7, 0, (j) => (j % 2 ? 1.06 : 0.97))], { back: black, dk: () => 0.02 });
+    b.loft(`boot${S}`, wrap, Array.from({ length: 9 }, (_, i) => { const k = i / 8, w0 = [4.3, 4.5, 4.6, 4.4, 4.0, 3.5, 3.1, 2.9, 3.2][i] + (i % 2) * 0.35; return limbRing(at3(lerp3(knee, ankle, 0.1 + 0.9 * k), sd, k), sd, ref, w0, w0 * 0.93, 7); }), { back: black, cap: [man, true], dk: (i, j) => (i % 2 ? -0.02 : 0.07) + (j === 0 ? 0.03 : 0) });
     const fwd = norm(sub(toe, heel), [1, 0, 0]);
     const side3 = norm(Math.abs(fwd[2]) < 0.95 ? [-fwd[1], fwd[0], 0] : cross(hu, fwd), [0, 1, 0]);
     const steep = clamp((Math.abs(fwd[2]) - 0.35) / 0.4), up3 = norm(add(mul([0, 0, 1], 1 - steep), mul(cross(fwd, side3), steep)), [0, 0, 1]);
     const L = len(sub(toe, heel)), sole = (d: number, wd: number, h: number): V3[] => [at3(heel, fwd, d, side3, -wd, up3, 0.1), at3(heel, fwd, d, side3, wd, up3, 0.1), at3(heel, fwd, d, side3, wd * 0.72, up3, h), at3(heel, fwd, d, side3, -wd * 0.72, up3, h)];
-    b.loft(`foot${S}`, wrap, [sole(-1.2, 2.4, 4.6), sole(L * 0.32, 2.9, 5.6), sole(L * 0.7, 3.3, 3.4), sole(L + 1.6, 1.7, 1.6)], { cap: [true, true], dk: () => 0.03 });
+    b.loft(`foot${S}`, wrap, [sole(-1.2, 2.4, 4.6), sole(L * 0.32, 2.9, 5.6), sole(L * 0.7, 3.3, 3.4), sole(L + 1.6, 1.7, 1.6)], { cap: [true, true], dk: () => -0.07 });
   }
 
   // --- THE COAT'S TWO SKIRTS, as they hang: old leather without, blood-red within ------------------------------------------------------------
@@ -196,20 +199,27 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
       b.tri(`skirt${S}`, coat, g[i][j], g[i + 1][j], g[i + 1][j + 1], dk, lining, undefined, no);
       b.tri(`skirt${S}`, coat, g[i][j], g[i + 1][j + 1], g[i][j + 1], dk, lining, undefined, no);
     }
+    // (hard narrow cold lights down its folds; and its split edges, before and behind, scuffed pale)
+    const strip = (j: number, wd: number, m: number, up: number, from: number): void => {
+      const row = g.map((q, i) => { const a = q[Math.max(0, j - 1)], c = q[Math.min(COLS - 1, j + 1)], e = norm(sub(c, a)), v = norm(sub(g[Math.min(ROWS - 1, i + 1)][j], g[Math.max(0, i - 1)][j])), o = norm(cross(v, e)), k = wd * (m === scuff ? 1 : 0.55 + 0.45 * Math.sin(i * 1.7 + j)); return [at3(q[j], e, j === 0 ? 0 : -k, o, up), at3(q[j], e, j === COLS - 1 ? 0 : k, o, up)]; });
+      b.loft(`strip${S}${j}`, m, row.slice(from), { open: true, back: lining });
+    };
+    for (const j of [1, 4, 7]) strip(sd > 0 ? j : COLS - 1 - j, 0.75, cold, 0.45, 1);
+    strip(0, 0.7, scuff, 0.3, 3); strip(COLS - 1, 0.7, scuff, 0.3, 3);
     // (its hem's thickness: a pale worn lip)
     const hem = g[ROWS - 1], up = g[ROWS - 2];
-    b.loft(`hem${S}`, coat, [hem.map((p, j) => lerp3(p, up[j], 0.09)), hem.map((p, j) => at3(p, norm(sub(p, up[j])), 0.7))].map((r) => r.map((p, j) => at3(p, norm(sub(p, at3(beltOf(s), [0, 0, 1], p[2] - beltOf(s)[2])), hf), 0.7 + 0 * j))), { open: true, back: lining, dk: () => 0.12 });
+    b.loft(`hem${S}`, scuff, [hem.map((p, j) => lerp3(p, up[j], 0.09)), hem.map((p, j) => at3(p, norm(sub(p, up[j])), 0.7))].map((r) => r.map((p, j) => at3(p, norm(sub(p, at3(beltOf(s), [0, 0, 1], p[2] - beltOf(s)[2])), hf), 0.7 + 0 * j))), { open: true, back: lining, dk: () => 0.12 });
   }
 
   // --- HIS TRUNK: the coat close over it, a high collar, the belt, the strap slantwise ----------------------------------------------------------
   const c0 = beltOf(s), be = s.belly;
   const N = 12, flat = (j: number): number => (j === 0 ? 0.97 : 1);
   const rows: V3[][] = [
-    ring(at3(c0, hu, -3.5), mul(hf, 7.3 + 5 * gone), mul(hl, 9.9 + 5 * gone), N, undefined, 15),
-    ring(at3(c0, hu, 1.0), mul(hf, 6.2), mul(hl, 8.6), N, undefined, 15),
-    ring(at3(s.waist, be[2], 2), mul(be[0], 6.6), mul(be[1], 8.8), N, undefined, 15),
+    ring(at3(c0, hu, -3.5), mul(hf, 6.4 + 5 * gone), mul(hl, 8.6 + 5 * gone), N, undefined, 15),
+    ring(at3(c0, hu, 1.0), mul(hf, 5.2), mul(hl, 7.1), N, undefined, 15),
+    ring(at3(s.waist, be[2], 2), mul(be[0], 5.7), mul(be[1], 7.6), N, undefined, 15),
     ring(at3(s.ribs, cu, 1.5), mul(cf, 8.4 * slack), mul(cl, 11.2 * slack), N, (_d, j) => flat(j), 15),
-    ring(lerp3(s.ribs, s.neck, 0.62), mul(cf, 8.2 * slack), mul(cl, 13.4 * slack), N, undefined, 15),
+    ring(lerp3(s.ribs, s.neck, 0.62), mul(cf, 8.2 * slack), mul(cl, 14.0 * slack), N, undefined, 15),
     ring(at3(s.neck, cu, -1.0), mul(cf, 5.6), mul(cl, 9.8), N, undefined, 15),
     ring(at3(s.neck, cu, 2.0), mul(cf, 4.8), mul(cl, 5.4), N, undefined, 15),
   ];
@@ -219,7 +229,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     const strapAt = (k: number, wd: number): V3 => {
       // (from his left shoulder over the chest to his right hip, lying on the coat)
       const up = mixn(1, 0, k), y = mixn(0.66, -0.86, k), row = mixn(4.7, 1.2, k), i = Math.min(5, Math.floor(row)), f = row - i;
-      const ctr = lerp3(at3(s.neck, cu, -1), c0, k), wY = mixn(11, 9.0, k), wX = mixn(7.8, 6.9, k), a = Math.asin(clamp(y, -1, 1));
+      const ctr = lerp3(at3(s.neck, cu, -1), c0, k), wY = mixn(11, 7.6, k), wX = mixn(7.8, 5.9, k), a = Math.asin(clamp(y, -1, 1));
       const X = norm(lerp3(cf, hf, k)), Yv = norm(lerp3(cl, hl, k)), Z = norm(lerp3(cu, hu, k));
       void up; void i; void f;
       return at3(at3(ctr, X, Math.cos(a) * wX + 1.7, Yv, y * wY), Z, wd * 0.8, Yv, wd * 0.6);
@@ -227,7 +237,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     b.loft('strap', wrap, Array.from({ length: 7 }, (_, i) => [strapAt(i / 6, -1.7), strapAt(i / 6, 1.7)]), { open: true, dk: () => 0.05 });
     b.block('buckle', iron, strapAt(0.46, 0), mul(cf, 0.9), mul(norm(add(cl, mul(cu, 0.6))), 2.0), mul(norm(add(cu, mul(cl, -0.6))), 2.0));
     // the sash wound round him, blood-red, and its two tails on his left thigh, lying on the skirt as it swings
-    b.loft('sash', hood, [ring(at3(c0, hu, 2.4), mul(hf, 7.0), mul(hl, 9.5), N, undefined, 15), ring(at3(c0, hu, -0.2), mul(hf, 7.8), mul(hl, 10.4), N, undefined, 15), ring(at3(c0, hu, -2.8), mul(hf, 8.0), mul(hl, 10.6), N, undefined, 15)], { cap: [true, true], dk: (_i, j) => (j % 3 ? -0.02 : 0.05) });
+    b.loft('sash', hood, [ring(at3(c0, hu, 2.4), mul(hf, 6.0), mul(hl, 7.9), N, undefined, 15), ring(at3(c0, hu, -0.2), mul(hf, 6.6), mul(hl, 8.7), N, undefined, 15), ring(at3(c0, hu, -2.8), mul(hf, 6.9), mul(hl, 9.1), N, undefined, 15)], { cap: [true, true], dk: (_i, j) => (j % 3 ? -0.02 : 0.05) });
     for (const [k, j0, upto] of [[0, 3, 5], [1, 4, 4]] as const) {
       const g = w.L, line = Array.from({ length: upto }, (_, i) => {
         const p = g[i][j0], e = norm(sub(g[i][j0 + 1], g[i][j0 - 1])), v = norm(sub(g[Math.min(ROWS - 1, i + 1)][j0], g[Math.max(0, i - 1)][j0])), o = norm(cross(v, e));
@@ -245,18 +255,21 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     const ud = norm(sub(el, sh)), fd = norm(sub(hand, el)), bendV = norm(add(ud, fd), ud);
     const ref = sq(norm(sub(lerp3(sh, hand, 0.5), el), cf), ud);
     const RR = (c: V3, t: V3, rx: number, ry: number): V3[] => limbRing(c, t, ref, rx, ry, 7);
-    b.loft(`arm${S}`, sleeve, [RR(at3(sh, ud, -3.6), ud, 3.2, 3.4), RR(at3(sh, ud, -1), ud, 5.4, 5.6), RR(at3(sh, ud, 5), ud, 5.2, 5.2), RR(lerp3(sh, el, 0.66), ud, 4.5, 4.3), RR(at3(el, ud, -1), bendV, 4.7, 4.5), RR(at3(el, fd, 4.5), fd, 4.6, 4.3), RR(lerp3(el, hand, 0.44), fd, 4.4, 4.1)], { cap: [true, true], dk: (i) => [0.1, 0.09, 0, -0.03, 0.09, 0.0][i] });
-    b.loft(`turn${S}`, lining, [RR(lerp3(el, hand, 0.36), fd, 5.0, 4.8), RR(lerp3(el, hand, 0.5), fd, 5.5, 5.3)], { cap: [true, true], dk: () => -0.1 });
+    b.loft(`arm${S}`, sleeve, [RR(at3(sh, ud, -3.4), ud, 2.8, 3.0), RR(at3(sh, ud, -1), ud, 4.7, 4.9), RR(at3(sh, ud, 5), ud, 4.4, 4.4), RR(lerp3(sh, el, 0.66), ud, 3.7, 3.5), RR(at3(el, ud, -1), bendV, 3.9, 3.7), RR(at3(el, fd, 4.5), fd, 3.9, 3.6), RR(lerp3(el, hand, 0.44), fd, 3.7, 3.5)], { cap: [true, true], dk: (i) => [0.04, 0.03, 0, -0.03, 0.02, 0.0][i] });
+    // (one hard cold light down the sleeve's own edge)
+    { const q = [at3(sh, ud, 1), at3(lerp3(sh, el, 0.5), ud, 0), at3(el, ud, -3)], o = mul(ref, -1), w0 = norm(cross(ud, o)); b.loft(`sheen${S}`, cold, q.map((c, i) => [at3(c, o, 4.5 - i * 0.35, w0, -0.7), at3(c, o, 4.5 - i * 0.35, w0, 0.7)]), { open: true }); }
+    b.ball(`elbow${S}`, scuff, at3(el, norm(sub(ud, fd), ud), 1.9), mul(ud, 2.3), mul(norm(cross(ud, ref)), 2.4), mul(norm(sub(ud, fd), ud), 2.4), 3, 6);
+    b.loft(`turn${S}`, lining, [RR(lerp3(el, hand, 0.36), fd, 4.2, 4.0), RR(lerp3(el, hand, 0.5), fd, 4.7, 4.5)], { cap: [true, true], dk: () => -0.1 });
     // (the forearm wound in black leather: a turn light, a turn dark)
     const W = Array.from({ length: 6 }, (_, i) => RR(at3(el, fd, mixn(len(sub(hand, el)) * 0.46, len(sub(hand, el)) - 2.6, i / 5)), fd, mixn(3.5, 2.7, i / 5) + (i % 2) * 0.35, mixn(3.3, 2.5, i / 5) + (i % 2) * 0.35));
-    b.loft(`wound${S}`, wrap, W, { cap: [true, true], dk: (i) => (i % 2 ? -0.02 : 0.1) });
+    b.loft(`wound${S}`, wrap, W, { cap: [true, true], dk: (i) => (i % 2 ? -0.03 : 0.06) });
     const near = ax ? add(ax.butt, mul(ax.pt, dot(sub(hand, ax.butt), ax.pt))) : null;
     const h = near && ax ? dot(sub(near, ax.butt), ax.pt) : 0;
     if (near && ax && len(sub(near, hand)) < 3.2 && h > -SPIKE && h < AXE2_LEN + HAFT_TOP) gripHand(b, `hand${S}`, hands, near, ax.pt, sub(el, near), 1.6, 1.12);
     else {
       // (open: the back of it up and out)
       const n0 = sq(add(mul([0, 0, 1], 1 - Math.abs(fd[2])), add(mul(left ? cl : mul(cl, -1), 0.5 + Math.max(0, -fd[2])), mul(cf, 0.2))), fd);
-      openHand(b, `hand${S}`, hands, at3(hand, fd, -2.4), fd, n0, left ? -1 : 1, x.curl ?? 0.22, 1.12);
+      openHand(b, `hand${S}`, hands, at3(hand, fd, -2.4), fd, n0, left ? -1 : 1, x.curl ?? (left ? 0.75 : 0.3), 1.05);
     }
   }
 
@@ -282,8 +295,8 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
       }
       return p;
     });
-    const low = edgeAt(12.0 * k0, 10.4, 18.6, 0.8).map((p, j) => at3(p, cu, [-3.4, 1.2, -1.4, 1.8, -2.8, 0.6, -2.4, -2.4, 0.6, -2.8, 1.8, -1.4, 1.2, -3.4][j]));
-    b.loft('cape', caped, [ring(at3(s.neck, cu, 4.2), mul(cf, 5.6), mul(cl, 6.0), M, undefined, 180 / M), edgeAt(2.8, 8.0, 13.2, 2.6), edgeAt(8, 9.8, 17.2, 1.4), low], { back: lining, dk: (i, j) => [0.05, -0.1, 0.04, 0.02, -0.09, 0.03, -0.03, -0.03, 0.03, -0.09, 0.02, 0.04, -0.1, 0.05][j] + (i === 2 ? 0.02 : 0) });
+    const low = edgeAt(9.0 * k0, 9.2, 19.2, 0.9).map((p, j) => at3(p, cu, [-3.4, 1.2, -1.4, 1.8, -2.8, 0.6, -2.4, -2.4, 0.6, -2.8, 1.8, -1.4, 1.2, -3.4][j]));
+    b.loft('cape', caped, [ring(at3(s.neck, cu, 4.2), mul(cf, 5.6), mul(cl, 6.0), M, undefined, 180 / M), edgeAt(2.2, 7.2, 13.0, 2.4), edgeAt(6, 8.7, 17.8, 1.4), low], { back: lining, dk: (i, j) => [0.05, -0.1, 0.04, 0.02, -0.09, 0.03, -0.03, -0.03, 0.03, -0.09, 0.02, 0.04, -0.1, 0.05][j] + (i === 2 ? 0.02 : 0) });
   }
 
   // --- THE HOOD: tall, deep, empty; its brow a heavy fold; and THE PEAK, fallen over behind -----------------------------------------------------------
@@ -303,11 +316,13 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     });
     const DK = [0.05, -0.04, 0.02, 0.03, -0.05, -0.02, 0, 0, 0, -0.02, -0.05, 0.03, 0.02, -0.04];
     // (the mouth of it cut back at the brow, so that the dark and the two points in it are seen from above; the crown high behind it)
-    b.loft('hood', hood, [O(-6.6, 6.6, 10.4, 8.6, 1.6, -1.0, 0.1), O(-3.6, 8.1, 12.9, 9.8, 1.0, -1.4, 0.1), O(0.6, 8.7, 13.2, 10.2, 0.6, -2.0, 0.2), O(4.6, 8.3, 11.6, 9.8, 0.2, -2.4, 0.2), O(7.6, 6.9, 8.6, 8.8, -0.4, -2.6, 0.12)].reverse(), { cap: [false, true], dk: (i, j) => (i < 4 ? DK[j] : 0) });
-    b.loft('brim', hood, [O(7.0, 7.5, 9.6, 9.3, -0.4, -2.5, 0.12), O(8.6, 7.1, 9.0, 9.0, -0.4, -2.5, 0.12), O(8.3, 5.7, 7.2, 7.9, -0.5, -2.5, 0.12)], { dk: (_i, j) => (j > 4 && j < 10 ? 0 : 0.1) });
-    b.loft('dark', black, [O(8.1, 5.8, 7.3, 8.0, -0.5, -2.5, 0.12), O(4.4, 5.4, 7.0, 7.4, -0.6, -2.0, 0.12)], { cap: [false, true] });
+    b.loft('hood', hood, [O(-6.6, 4.8, 9.6, 9.0, 1.2, -0.8, 0.3), O(-3.6, 6.5, 12.6, 11.4, 0.8, -0.8, 0.42), O(0.6, 7.0, 12.8, 13.6, 0.4, -0.4, 0.46), O(4.8, 6.5, 11.4, 15.4, 0, 0.4, 0.44), O(8.4, 5.0, 9.4, 16.8, -0.4, 1.2, 0.36)].reverse(), { cap: [false, true], dk: (i, j) => (i < 4 ? [0.03, -0.1, -0.04, 0.03, -0.08, -0.03, 0, 0, 0, -0.03, -0.08, 0.05, 0.02, -0.08][j] : -0.04) });
+    // (its edge torn: no two places of it end alike)
+    const T = [0.2, -0.5, 0.5, -0.9, 0.3, -1.1, 0.4, -0.3, 0.6, -0.8, 0.2, -1.0, 0.5, -0.4], torn = (q: V3[], k: number): V3[] => q.map((p, j) => at3(p, ff, T[j] * k));
+    b.loft('brim', hood, [O(8.0, 5.4, 10.0, 17.2, -0.4, 1.2, 0.36), torn(O(9.7, 4.9, 9.3, 16.7, -0.4, 1.4, 0.36), 1.5), torn(O(9.0, 3.7, 7.6, 15.0, -0.6, 1.2, 0.34), 1)], { dk: (_i, j) => (j > 3 && j < 11 ? -0.05 : 0.05) });
+    b.loft('dark', black, [torn(O(8.8, 3.8, 7.7, 15.2, -0.6, 1.1, 0.34), 1), O(4.4, 4.2, 7.6, 13.0, -0.6, 0.4, 0.3)], { cap: [false, true] });
     // the peak: as thick as the hood where it leaves it, a flat heavy tail at its end; it goes where the chain goes
-    const R = [[6.6, 6.2], [6.0, 5.2], [5.5, 4.3], [4.8, 3.3], [4.1, 2.6], [3.2, 2.0], [2.1, 1.3], [0.5, 0.4]] as const;
+    const R = [[6.2, 5.8], [5.0, 4.6], [3.8, 3.1], [3.4, 2.4], [3.1, 1.9], [2.8, 1.6], [2.2, 1.2], [0.5, 0.4]] as const;
     // (AND IN NO PICTURE DOES IT STAND UP: flat out behind him, seen from before, it would go up the picture like a spire; so a link that would rise
     // there hangs lower, till it does not)
     const pk = w.peak.slice(), ref = fl;
@@ -321,13 +336,13 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
         if (pk[i][2] < 1.4) pk[i] = [pk[i][0], pk[i][1], 1.4];
       }
     }
-    const mid = at3(c, ff, 0.5, fu, 5.0);
-    const line = [{ p: mid, x: 7.0, y: 7.4 }, ...pk.map((p, i) => ({ p, x: R[i][0], y: R[i][1] }))];
+    const mid = at3(c, ff, 0.5, fu, 4.6);
+    const line = [{ p: mid, x: 6.0, y: 7.0 }, ...pk.map((p, i) => ({ p, x: R[i][0], y: R[i][1] }))];
     b.loft('peak', hood, along(line, ref, 8, 22.5, (i, d) => (i > 2 && Math.abs(Math.cos(d * D)) > 0.9 ? 1.08 : 1)), { cap: [true, true], dk: (i, j) => (i < 1 ? 0 : [0.05, -0.07, 0.02, 0.04, -0.06, 0.03, -0.03, 0.02][j]) });
     void LINKS;
     const lamp = x.eyes ?? 1;
     if (lamp > 0.08) for (const S of [1, -1]) {
-      const e = at3(c, ff, 7.4, fl, S * 2.7, fu, -0.6), g = 0.8 + 0.3 * Math.min(2, lamp), t = lamp > 1.25 ? 6 : lamp > 0.5 ? 5 : 3;
+      const e = at3(c, ff, 8.6, fl, S * 1.95, fu, -1.4), g = 0.72 + 0.26 * Math.min(2, lamp), t = lamp > 1.25 ? 6 : lamp > 0.5 ? 5 : 3;
       b.quad(`eye${S}`, hot, at3(e, fl, -g * 1.35, fu, -S * 0.35), at3(e, fu, -g * 0.75), at3(e, fl, g * 1.35, fu, S * 0.35), at3(e, fu, g * 0.75), 0, -1, [t, 0, t, 0]);
       b.glows.push({ a: at3(e, ff, 1.5), b: at3(e, ff, 1.5), r: 3.4 + 1.2 * lamp, k: 0.5 * Math.min(1.5, lamp) });
       eyes.push(e);

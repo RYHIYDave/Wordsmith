@@ -151,6 +151,10 @@ func _wait_calm(secs: float) -> void:
 
 func _look() -> void:
 	await _still()
+	# (on open floor before his scaffold, nothing of the yard before him)
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			boss.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0 + 0.4, float(r["y"]) + float(r["h"]) / 2.0 + 3.6))
 	for k in 3:
 		h.world = boss.world + [Vector2(1.9, 0.5), Vector2(1.5, 1.5), Vector2(0.4, 1.9)][k]
 		h._place()
@@ -208,6 +212,11 @@ func _poses() -> void:
 	var t := 0.0
 	for T in [0.4, 0.62, 0.9, 1.15, 1.35, 1.6, 1.85, 2.15, 2.45, 3.0]:
 		while t < T:
+			# (what the game drops for him, his gold, his life orb, is no part of him: not in the pictures of his death)
+			for d in M.loot._drops:
+				if is_instance_valid(d.get("node")):
+					d["node"].queue_free()
+			M.loot._drops.clear()
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 		await _snap("die_%d" % roundi(T * 100))

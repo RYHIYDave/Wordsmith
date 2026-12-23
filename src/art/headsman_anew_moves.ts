@@ -5,7 +5,8 @@ import { H2_BODY, H2_FLURRY_HITS, axe2Of, axeWay, fromHisSide } from './headsman
 import { HEADSMAN_2, H2_READY, H2_SHIFT, H2_VAULT } from './headsman2_moves';
 import { biteAt, strikeThrough } from './headsman_anew_fx';
 import type { AxeAt } from './headsman_anew_fx';
-import { about, add, bonesAt, cross, dot, lerp3, mul, norm, sub } from './skeleton';
+import { tall } from './headsman_anew_tall';
+import { about, add, bonesAt, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { Bones, Skeleton, V3 } from './skeleton';
 import { HA_CANVAS, buildHa, paintHa } from './headsman_anew';
 import type { Built, HaExtra } from './headsman_anew';
@@ -148,7 +149,7 @@ const AIR: Readonly<Record<string, readonly (readonly [number, number, number, n
 };
 const last = (h: Hung[]): Hung => h[h.length - 1];
 export function hungOf(list: string): Hung[] {
-  const m = HA_MOVES[list], base: ClothWay = { n: m.n, fps: m.fps, loop: m.loop };
+  const m = HA_MOVES[list], base: ClothWay = { n: m.n, fps: m.fps, loop: m.loop, bones: tallOf };
   if (list === 'idle' || list === 'walk') return clothOf(list, M, m.mv, base);
   const idle = hungOf('idle')[0];
   if (list === 'halt') return clothOf(list, M, m.mv, { ...base, from: last(hungOf('walk')), to: idle });
@@ -160,8 +161,15 @@ export function hungOf(list: string): Hung[] {
   const air = AIR[list];
   return clothOf(list, M, m.mv, { ...base, from: idle, to: idle, wind: air ? (t) => { const w = air.reduce<V3>((s, [a, b, x, y]) => { const k = t < a || t > b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI); return [s[0] + x * k, s[1] + y * k, 0]; }, [0, 0, 0]); return [w[0] - 20, w[1] + 20 * Math.sin(t * 5), 0]; } : undefined, shift: [sx * TILE3, sy * TILE3] });
 }
+/** A moment of his with his body made tall (art/headsman_anew_tall.ts): his hands and his axe as his moves have them. */
+function tallMoment(o: Moment): Moment {
+  const a = axe2Of(o.s, o.q), on = (p: V3): number => 1 - ez((len(sub(p, add(a.butt, mul(o.s.point, dot(sub(p, a.butt), o.s.point))))) - 2.6) / 14);
+  return { ...o, s: tall(o.s, o.q as unknown as Bones, on(o.s.handL), o.move === DYING.name ? 1 - ez((o.t - HA_DIE.axe + 0.14) / 0.2) : 1) };
+}
+/** (his cloth is hung on the same bones) */
+const tallOf = (s: Skeleton, m: Moment): Skeleton => tallMoment({ ...m, s }).s;
 const poseOf = (list: string, t: number): Moment => {
-  const m = HA_MOVES[list], o = momentOf(M, m.mv, t, list === 'attack' ? M.hit : m.mv.blurAt);
+  const m = HA_MOVES[list], o = tallMoment(momentOf(M, m.mv, t, list === 'attack' ? M.hit : m.mv.blurAt));
   return list === 'die' ? { ...o, s: sunk(o.s, t) } : list === 'heavy' ? { ...o, s: spun(o.s, t) } : o;
 };
 export const momentAt = (list: string, i: number): Moment => poseOf(list, i / HA_MOVES[list].fps);
@@ -201,7 +209,7 @@ export function paintHaAt(list: string, i: number, side: WuSide): { px: Px; g: B
   const t = i / HA_MOVES[list].fps, thr = seenThrough(list, t), lights = lightsOf(g, st, x.eyes ?? 1);
   const axeAt = (b: number): AxeAt => { const o = poseOf(list, t - b), a = axe2Of(o.s, o.q, leadOf(list, t, st)); return { butt: a.butt, pt: o.s.point, out: a.out, hand: o.s.handR }; };
   // (the dark a little less where his body IS: his moves carry him off the spot of floor his light stands on. Black: it adds no colour)
-  { const [X, Y] = st.at(lerp3(m.s.ribs, m.s.pelvis, 0.4)); lights.push({ x: Math.round(X / 2), y: Math.round(Y / 2), r: 20, color: '#000000', a: 0.5 }); }
+  { const [X, Y] = st.at(lerp3(m.s.ribs, m.s.pelvis, 0.4)); lights.push({ x: Math.round(X / 2), y: Math.round(Y / 2), r: 25, color: '#000000', a: 0.62 }); }
   if (thr) {
     strikeThrough(px, dr, st, axeAt, thr[0], thr[1], list === 'wheel' ? 3 + (i % 5) : 3);
     if (g.axe) { const [X, Y] = st.at(g.axe.edge); lights.push({ x: X / 2, y: Y / 2, r: 9, color: '#ff9ab0', a: 0.3 }); }
@@ -226,14 +234,14 @@ export const SCENE_MOVES: Readonly<Record<string, { mv: MobMove; n: number }>> =
 export const SCENE_LISTS = Object.keys(SCENE_MOVES);
 function sceneHung(list: string): Hung[] {
   const { mv, n } = SCENE_MOVES[list];
-  if (list === 'whet') { const h = clothOf('whet', E, mv, { n: n - 1, fps: 30, loop: true, still: true }); return [...h, h[0]]; }
-  if (list === 'light') return clothOf('light', E, mv, { n, fps: 30, loop: false, from: sceneHung('whet')[Math.round(WHET_OUT * 30)] });
-  return clothOf('turn', E, mv, { n, fps: 30, loop: false, from: last(sceneHung('light')), to: hungOf('vault')[Math.round(0.24 * 30)] });
+  if (list === 'whet') { const h = clothOf('whet', E, mv, { n: n - 1, fps: 30, loop: true, bones: tallOf }); return [...h, h[0]]; }
+  if (list === 'light') return clothOf('light', E, mv, { n, fps: 30, loop: false, bones: tallOf, from: sceneHung('whet')[Math.round(WHET_OUT * 30)] });
+  return clothOf('turn', E, mv, { n, fps: 30, loop: false, bones: tallOf, from: last(sceneHung('light')), to: hungOf('vault')[Math.round(0.24 * 30)] });
 }
 /** `stone`: only the stone he dropped, for the floor (the entrance's prop). */
 function paintScene(list: string, i: number, side: WuSide): { px: Px; g: Built; m: Moment; lights: HaLight[] } {
-  const { w, h, ax, ay } = HA_CANVAS, st = stage(EIGHT_VIEW[side], ax, ay, { w, h }), { mv } = SCENE_MOVES[list], m = momentOf(E, mv, i / 30), H = sceneHung(list);
-  const own = E.bits(st, m).filter((b) => b.piece === 'stone' || b.piece === 'sparks');
+  const { w, h, ax, ay } = HA_CANVAS, st = stage(EIGHT_VIEW[side], ax, ay, { w, h }), { mv } = SCENE_MOVES[list], raw = momentOf(E, mv, i / 30), m = tallMoment(raw), H = sceneHung(list);
+  const own = E.bits(st, raw).filter((b) => b.piece === 'stone' || b.piece === 'sparks');
   let held = 1;
   const rods = own.flatMap((b) => (b.shape.k === 'rod' ? [b.shape] : []));
   if (rods.length) held = Math.min(1, Math.max(0, 1 - (Math.hypot(...sub(lerp3(rods[0].a, rods[0].b, 0.5), m.s.handL)) - 7) / 5));
