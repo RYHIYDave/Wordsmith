@@ -148,9 +148,19 @@ func _fights(boss) -> void:
 				last_evade = t
 			_go(way)
 			continue
+		# (its small ones at his feet: he sweeps them off him first)
+		var small := 0
+		for o in boss.mgr.list:
+			if is_instance_valid(o) and o != boss and not o.dead and o.world.distance_to(h.world) < 1.5:
+				small += 1
+		if small >= 2:
+			_go(Vector2.ZERO)
+			h.auto_attack = false
+			h.auto_whirl = true
+			continue
 		# (about the middle of the hall: drawn off it, he walks back over it, the King after him)
 		var off: float = h.world.distance_to(HOME)
-		home = off > 4.4 or (home and off > 2.6)
+		home = t > 25.0 and (off > 4.4 or (home and off > 2.6))
 		if home:
 			h.auto_attack = false
 			h.auto_whirl = false
@@ -161,7 +171,7 @@ func _fights(boss) -> void:
 				v = side if side.dot(v) >= 0.0 else -side
 			_go(v)
 			continue
-		var reach := 1.5 + float(boss.r)
+		var reach := 0.9 + float(boss.r)
 		var stay := false
 		for x in dangers:
 			if _inside(boss, x, h.world + to.normalized() * 0.6):
@@ -175,8 +185,8 @@ func _fights(boss) -> void:
 		h._turn(to.normalized())
 		# (the tap; and after a slam, while it lies on its hands, the hold)
 		spun = spun + dt if dangers.is_empty() and (act == null or float(act["t"]) > 1.6) else 0.0
-		h.auto_whirl = not stay and spun > 0.0
-		h.auto_attack = not stay and spun <= 0.0
+		h.auto_whirl = spun > 0.0
+		h.auto_attack = spun <= 0.0
 	print("AMKING seen %s; struck by %s; the furthest he was from the middle %.1f tiles; %.0f s of fight" % [seen, hit, far, t])
 
 

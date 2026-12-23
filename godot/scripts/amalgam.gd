@@ -128,7 +128,7 @@ const FIT := {"GAIT": {"straight": 12.0, "stopAt": 3.0, "cycle": 1.6, "setOff": 
 const GIANT_R := 1.6
 const GIANT_FAR := {"devour": 4.8}
 ## (its blows, in shares of its own; today's 1.0, 0.45, 0.75, 1.8 took 26% of a hero on average: tools/amalgam_deadly.sh, NUMBERS.md)
-const GIANT_DMG := {"fan": 0.8, "rain": 0.55, "floorArms": 0.75, "devour": 1.55}
+const GIANT_DMG := {"fan": 0.5, "rain": 0.35, "floorArms": 0.45, "devour": 1.0}
 ## (the fan's eight arms as they are painted, degrees to its left and tiles: src/art/amalgam_giant.ts FAN `shot`, its fingers' ends)
 const GIANT_FAN := [[-60.0, 4.31], [-43.0, 4.85], [-25.0, 4.44], [-8.0, 4.94], [9.0, 4.48], [26.0, 4.9], [43.0, 4.35], [60.0, 4.73]]
 static var _was := {}
@@ -811,6 +811,16 @@ class Kit:
 	static func ivory(m) -> Dictionary:
 		if m._sprite.material == null and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
 			m._sprite.material = load("res://scripts/amalgam_ink.gd").small()
+		# (a mite dead: as its skull bursts, the fourth picture of it, a few pieces of bone fly in place of today's chips, and are gone in three seconds)
+		if m.kind == "mite" and m.dead and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
+			if m.has_meta("crumbs"):
+				return {"hide": true}
+			if m._list == "die" and m._anim_t * m.art.fps("die") >= 3.0:
+				m.set_meta("crumbs", true)
+				var c = load("res://scripts/amalgam_crumbs.gd").new()
+				c.at = m.world
+				m.get_parent().add_child(c)
+				return {"hide": true}
 		return {}
 
 	## game/facing.ts handOf, for pictures from behind that are painted turned over (the amalgamation and its beast): 1 if its left in
