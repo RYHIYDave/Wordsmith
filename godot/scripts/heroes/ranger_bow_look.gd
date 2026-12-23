@@ -72,39 +72,47 @@ func _arrow(d, hx: float, hy: float, a: float, long: float, lit: bool) -> void:
 	var u := Vector2(cos(a), sin(a))
 	var side := Vector2(-u.y, u.x)
 	var b := Vector2(hx, hy) - u * long
-	Fx.pline(d.c, b.x + side.x, b.y + side.y, hx + side.x, hy + side.y, Color("#2a1c12"))
-	Fx.pline(d.c, b.x, b.y, hx, hy, Color("#d8b080"))
-	for k in 3:
-		var q := b + u * (k * 1.6)
-		for s in [-1.0, 1.0]:
-			d.dot(q.x + side.x * s * 1.6 - u.x, q.y + side.y * s * 1.6 - u.y, d.C[2] if k != 1 else Color.WHITE, 2, 2)
+	for w in [-1.0, 1.0]:
+		Fx.pline(d.c, b.x + side.x * w, b.y + side.y * w, hx + side.x * w, hy + side.y * w, Color("#1c120c"))
+	Fx.pline(d.c, b.x, b.y, hx, hy, Color("#e0b47c"))
+	# (its feathers: swept back from the shaft on both sides, cyan, white at the tips)
+	for k in 5:
+		var q: Vector2 = b + u * (k * 1.2)
+		for w in [-1.0, 1.0]:
+			var out: float = 3.0 if k < 3 else 2.0
+			Fx.pline(d.c, q.x, q.y, q.x - u.x * 2.0 + side.x * w * out, q.y - u.y * 2.0 + side.y * w * out, d.C[2] if k < 4 else d.C[1])
+	d.dot(b.x, b.y, Color.WHITE, 1, 1)
 	if lit:
 		d.dot(hx - 1.0, hy - 1.0, Color.WHITE, 3, 3)
 
 
-## The trap's jaws, `r` game pixels, `open` from 1 to 0 (shut), their back turned the way `turn`: two rows of steel teeth, their edge lit.
-func _jaws(d, cx: float, cy: float, r: float, open: float, turn := 0.0) -> void:
+## The trap's jaws, `r` game pixels, `open` from 1 to 0 (shut), turned by `turn`: two bars of steel, dark round their edge, `teeth` thick
+## teeth in each, cyan at their points, those of the one between those of the other as they shut.
+func _jaws(d, cx: float, cy: float, r: float, open: float, turn := 0.0, teeth := 5) -> void:
 	var ca := cos(turn)
 	var sa := sin(turn)
-	for s in [-1.0, 1.0]:
-		var n := maxi(9, roundi(r * 1.1))
-		for i in n + 1:
-			var f := float(i) / n
-			var a := PI * f
-			var lx := -cos(a) * r
-			var ly: float = s * sin(a) * r * (0.2 + 0.75 * open)
-			var px := cx + lx * ca - ly * sa
-			var py := cy + lx * sa + ly * ca
-			var w := maxf(2.0, roundf(r * 0.13))
-			d.dot(px - w * 0.5, py - w * 0.5, STEEL[0], w + 1.0, w + 1.0)
-			d.dot(px - w * 0.5, py - w * 0.5, STEEL[1] if i % 2 else STEEL[2], w, w)
-			if i % 3 == 1 and i < n:
-				# (a tooth, in from the jaw toward the other)
-				var tl: float = r * 0.36
-				for q in ceili(tl):
-					var ty: float = ly - s * q
-					var tw: float = maxf(1.0, roundf(w * (1.0 - q / tl)))
-					d.dot(cx + lx * ca - ty * sa - tw * 0.5, cy + lx * sa + ty * ca, d.C[3] if q > tl * 0.6 else d.C[2], tw, 1)
+	var bar := maxf(2.0, roundf(r * 0.1))
+	var put := func(lx: float, ly: float, w: float, col: Color) -> void:
+		d.dot(cx + lx * ca - ly * sa - w * 0.5, cy + lx * sa + ly * ca - w * 0.5, col, w, w)
+	var tl := r * (0.6 if teeth > 5 else 0.42)
+	var tw := maxf(3.0, r * (0.22 if teeth > 5 else 0.3))
+	for edge in [true, false]:
+		for s in [-1.0, 1.0]:
+			var high: float = 0.22 + 0.78 * open
+			var n := maxi(10, ceili(r * PI / bar))
+			for i in n + 1:
+				var a := PI * i / n
+				put.call(-cos(a) * r, s * sin(a) * r * high, bar + (2.0 if edge else 0.0), STEEL[0] if edge else (STEEL[2] if s < 0.0 else STEEL[1]))
+			for k in teeth:
+				# (the lower jaw's half a tooth along)
+				var a: float = PI * (0.14 + 0.72 * (k + (0.3 if s < 0.0 else 0.7)) / teeth)
+				var ly: float = s * sin(a) * r * high
+				for q in range(0, ceili(tl), 1):
+					var w: float = maxf(1.0, roundf(tw * (1.0 - q / tl)))
+					var col: Color = STEEL[0]
+					if not edge:
+						col = Color.WHITE if q > tl * 0.8 else (d.C[2] if q > tl * 0.5 else STEEL[2])
+					put.call(-cos(a) * r * 0.97, ly - s * (q + w * 0.5), w + (2.0 if edge else 0.0), col)
 
 
 ## (Trap Shot) What an arrow carries: a long tail of light, and the jaws round its head.
@@ -115,8 +123,8 @@ func carried(d, sx: float, sy: float, u: Vector2, t: float) -> void:
 		var long: float = 58.0 - absf(w) * 13.0
 		var a: Vector2 = side * w
 		Fx.pline(d.c, sx - u.x * long + a.x, sy - u.y * long + a.y, sx + a.x, sy + a.y, Color(d.C[3] if absf(w) < 1.5 else d.C[2], 0.9 - absf(w) * 0.2))
-	d.glow(sx, sy, 15.0, d.C[2], 0.4)
-	_jaws(d, sx, sy, 9.0, 0.55 + 0.35 * sin(t * 40.0), u.angle())
+	d.glow(sx, sy, 13.0, d.C[2], 0.16)
+	_jaws(d, sx, sy, 11.0, 0.55 + 0.35 * sin(t * 40.0), u.angle(), 3)
 
 
 func draw_air(d) -> void:
@@ -132,7 +140,7 @@ func draw_air(d) -> void:
 			var u := Vector2(cos(float(a["a"])), sin(float(a["a"])))
 			var hx: float = d.gx(at.x, at.y) + float(a["dx"]) + u.x * (2.0 - jolt)
 			var hy: float = d.gy(at.x, at.y) - float(a["z"]) + u.y * (2.0 - jolt)
-			_arrow(d, hx, hy, float(a["a"]), 15.0, false)
+			_arrow(d, hx, hy, float(a["a"]), 21.0, false)
 			if x["rip"]:
 				d.glow(hx, hy, 9.0, d.C[2], 0.4)
 	for l in bow.leaps:
@@ -148,11 +156,11 @@ func draw_air(d) -> void:
 	d.alpha(1.0)
 
 
-## Torn out: back the way they came and fanned wide, each streaming light.
+## Torn out: one on through it, two back and fanned wide past him, each streaming light.
 func _rip(d, list: Array, cx: float, cy: float, k: float) -> void:
 	var far := 62.0 * (1.0 - pow(1.0 - k, 2.2))
 	for i in list.size():
-		var a: float = float(list[i]["a"]) + PI + [0.0, 1.15, -1.15][i % 3]
+		var a: float = float(list[i]["a"]) + [0.0, PI + 0.7, PI - 0.7][i % 3]
 		var u := Vector2(cos(a), sin(a))
 		var hx := cx + u.x * (12.0 + far)
 		var hy := cy + u.y * (12.0 + far) - sin(k * PI) * 10.0
@@ -163,7 +171,7 @@ func _rip(d, list: Array, cx: float, cy: float, k: float) -> void:
 			Fx.pline(d.c, hx - u.x * tail + side.x * w, hy - u.y * tail + side.y * w, hx + side.x * w, hy + side.y * w, Color(Color.WHITE if w == 0.0 else d.C[2], (1.0 - k) * (0.95 - absf(w) * 0.25)))
 		d.alpha(1.0)
 		if k < 0.85:
-			_arrow(d, hx, hy, a, 15.0, true)
+			_arrow(d, hx, hy, a, 21.0, true)
 
 
 ## Great jaws open round what was hit, and shut on it.
@@ -171,8 +179,8 @@ func _bite(d, cx: float, cy: float, k: float) -> void:
 	var open := 1.0 if k < 0.16 else maxf(0.0, 1.0 - (k - 0.16) / 0.12)
 	d.alpha(1.0 if k < 0.6 else 1.0 - (k - 0.6) / 0.4)
 	if k < 0.4:
-		d.glow(cx, cy, 34.0, d.C[2], 0.3 * (1.0 - k / 0.4))
-	_jaws(d, cx, cy, 34.0, open)
+		d.glow(cx, cy, 30.0, d.C[2], 0.12 * (1.0 - k / 0.4))
+	_jaws(d, cx, cy, 38.0, open, 0.0, 6)
 
 
 ## The trap in the air: high, turning, its light arched behind it and its shadow under it.
@@ -193,6 +201,7 @@ func _leap(d, l: Dictionary) -> void:
 		for w in [-1.0, 0.0, 1.0, 2.0]:
 			Fx.pline(d.c, was.x, was.y + w, q.x, q.y + w, Color(d.C[3] if w == 0.0 else d.C[2], 0.85 * i / 12.0))
 		was = q
-	d.glow(was.x, was.y, 17.0, d.C[2], 0.4)
-	_jaws(d, was.x, was.y, 13.0, 0.35 + 0.65 * k, k * TAU)
-	d.disc(was.x, was.y, 3.0, STEEL[1])
+	d.glow(was.x, was.y, 17.0, d.C[2], 0.14)
+	d.disc(was.x, was.y, 5.0, STEEL[0])
+	d.disc(was.x, was.y, 3.5, d.C[2])
+	_jaws(d, was.x, was.y, 17.0, 0.6 + 0.4 * k, k * TAU, 4)

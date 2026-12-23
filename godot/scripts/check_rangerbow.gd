@@ -87,10 +87,12 @@ func _room(count: int) -> void:
 	await _floor("floor3")
 	var best := -1
 	home = h.world
+	# (away from the boss's own place)
+	var bosses: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss).map(func(m): return m.world)
 	# (where there is the most open floor before him, among the rooms' middles)
 	for r in M.map.rooms:
 		var at := Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
-		if not h._clear(at.x, at.y):
+		if not h._clear(at.x, at.y) or bosses.any(func(b): return b.distance_to(at) < 14.0):
 			continue
 		var open := 0
 		for x in range(-7, 8):
@@ -104,7 +106,7 @@ func _room(count: int) -> void:
 	h._place()
 	way = Vector2(1, 0)
 	var keep: Array = []
-	var all: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.elite and not m.boss and m.state != "rise" and m.h2 == null)
+	var all: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.elite and not m.boss and m.state != "rise" and m.h2 == null and not bool(m.def.get("ranged", false)))
 	all.sort_custom(func(a, b) -> bool: return a.world.distance_to(home) < b.world.distance_to(home))
 	keep = all.slice(0, count)
 	for o in M._monsters.list:
@@ -112,6 +114,7 @@ func _room(count: int) -> void:
 			o.queue_free()
 	M._monsters.list = M._monsters.list.filter(func(o): return keep.has(o))
 	pack = keep
+	print("RANGERBOW floor 3: %s, open %d" % [pack.map(func(m): return m.kind), best])
 	await M._wait(0.3)
 
 
@@ -244,7 +247,7 @@ func _rules() -> void:
 # --- HOW HARD HE HITS ---
 
 ## He plays the same way whatever he has: shoots the nearest as fast as he can, sends his hold up whenever it is ready, and rolls away
-## from the nearest whenever a roll is ready. Six of floor 10's own, awake, after him, that cannot die. Damage a second over 45 s (`--rows=0,1`: those alone).
+## from the nearest whenever a roll is ready. Six of floor 10's own, awake, after him, that cannot die. Damage a second over four times 30 s (`--rows=0,1`: those alone).
 func _play(secs: float) -> float:
 	for m in pack:
 		m.max_life = 1e9
@@ -299,8 +302,31 @@ func _play(secs: float) -> float:
 	return sum / t
 
 
+## One round of it: `many` fresh ones about him, his dice from `sd`.
+func _round(kind: String, many: int, secs: float, sd: int) -> float:
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.queue_free()
+	M._monsters.list.clear()
+	pack = []
+	# (nothing of the last round's left in the air: a volley still falling killed the next one's before it began)
+	K.clear()
+	for i in many:
+		var m = M._monsters.call_up(kind, home + Vector2(cos(i * TAU / 6.0), sin(i * TAU / 6.0)) * 4.0, 900 + i, Vector2(1, 0))
+		m.xp = 0
+		m.max_life = 1e9
+		m.life = 1e9
+		m.seen = true
+		pack.append(m)
+	await M._wait(0.6)
+	seed(sd)
+	return await _play(secs)
+
+
 func _power() -> void:
-	var secs := 45.0
+	# (four times over, each its own seed, and their middle: one alone swings by a fifth with where he happens to run)
+	var secs := 30.0
+	var seeds := [11, 12, 13, 14]
 	await _floor("floor10")
 	var kinds := {}
 	for m in M._monsters.list:
@@ -310,10 +336,13 @@ func _power() -> void:
 	for k in kinds:
 		if kind == "" or kinds[k] > kinds[kind]:
 			kind = k
+	# (the same one each run, where the floor has it: one that walks up and strikes)
+	if M._monsters._plain.has("drowned"):
+		kind = "drowned"
 	for o in M._monsters.list:
 		if is_instance_valid(o):
 			o.queue_free()
-	M._monsters.list = []
+	M._monsters.list.clear()
 	var big = null
 	for r in M.map.rooms:
 		var at := Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
@@ -322,7 +351,7 @@ func _power() -> void:
 			home = at
 	h.world = home
 	h._place()
-	print("RANGERBOW POWER floor 10, %s, level 50, a bow of 18 to 30, no words, %d s each" % [kind, secs])
+	print("RANGERBOW POWER floor 10, %s, level 50, a bow of 18 to 30, no words, four times %d s each" % [kind, secs])
 	var eye := ["keeneye", "venom"]
 	var wind := ["fleet", "windrunner"]
 	var rows := [
@@ -341,23 +370,16 @@ func _power() -> void:
 			continue
 		var r: Array = rows[ri]
 		for many in [1, 6]:
+			if M._arg("many") != "" and int(M._arg("many")) != many:
+				continue
 			var got: Array = []
 			for on in [false, true]:
 				_switch(on)
 				_take(r[2] if on else r[1])
-				for m in M._monsters.list:
-					if is_instance_valid(m):
-						m.queue_free()
-				M._monsters.list = []
-				pack = []
-				for i in many:
-					var m = M._monsters.call_up(kind, home + Vector2(cos(i * TAU / 6.0), sin(i * TAU / 6.0)) * 4.0, 900 + i, Vector2(1, 0))
-					m.xp = 0
-					m.seen = true
-					pack.append(m)
-				await M._wait(0.6)
-				seed(11)
-				got.append(await _play(secs))
+				var sum := 0.0
+				for sd in seeds:
+					sum += await _round(kind, many, secs, sd) / seeds.size()
+				got.append(sum)
 				if on:
 					print("RANGERBOW POWER   (%s)" % K.bow.told)
 			print("RANGERBOW POWER %s, %d enemies: %.0f a second before, %.0f after (%+.0f%%)" % [r[0], many, got[0], got[1], (got[1] / got[0] - 1.0) * 100.0])
@@ -392,6 +414,16 @@ func _film() -> void:
 	_switch(true)
 	await _room(9)
 	h.walked = 50.0
+	# (seven points, all spent: no TALENT button flashing; nine of the floor's own plain skeletons, so that each run films the same)
+	M.loot.level = 35
+	for m in pack:
+		m.queue_free()
+	M._monsters.list.clear()
+	pack = []
+	for i in 9:
+		var m = M._monsters.call_up("skeleton", home + Vector2(cos(i), sin(i)) * 2.0, 900 + i, Vector2(1, 0))
+		m.xp = 0
+		pack.append(m)
 	_take(["keeneye", "venom", "barbedarrows", "fleet", "windrunner", "leapingtraps", "trapshot"])
 	h.stats["crit_chance"] = 0.0
 	way = _far_way(home)
@@ -399,6 +431,8 @@ func _film() -> void:
 	for i in pack.size():
 		_park(pack[i], i)
 	M._inv.visible = false
+	# (the floor's name come and gone)
+	await _live(3.0)
 	# (1: the bow. One comes with two at its shoulders: three arrows in, all torn out, twice)
 	h.world = home - way * 2.0
 	h._place()
@@ -427,14 +461,18 @@ func _film() -> void:
 	K.clear()
 	K.charges[2] = 2
 	h._turn(way)
-	_come(pack[6], h.world + way * 6.6, 200.0)
-	_come(pack[7], h.world + way * 7.4 + left * 1.2, 150.0)
-	_come(pack[8], h.world + way * 7.4 - left * 1.2, 150.0)
+	_come(pack[6], h.world + way * 6.6, 330.0)
+	_come(pack[7], h.world + way * 7.4 + left * 1.2, 250.0)
+	_come(pack[8], h.world + way * 7.4 - left * 1.2, 250.0)
 	await _live(0.35)
 	_mark("trapshot")
 	h.auto_lunge = h.world - way * 3.4
 	await _live(0.4)
 	await _shoot(2.6, [6, 7, 8])
+	# (and once more, the last of them)
+	h.auto_lunge = h.world - way * 1.0 + left * 3.0
+	await _live(0.45)
+	await _shoot(2.2, [6, 7, 8])
 	_mark("end")
 	await _live(0.6)
 	print("RANGERBOW FILM told %s" % K.bow.told)
@@ -475,7 +513,7 @@ func _come(m, at: Vector2, life: float) -> void:
 	m.max_life = life
 	m.life = life
 	m.seen = true
-	m.speed = 2.0
+	m.speed = 1.3
 	m.state = "chase"
 	m._t = 0.0
 	m._cd = 0.0
