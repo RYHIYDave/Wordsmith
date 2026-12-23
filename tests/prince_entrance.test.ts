@@ -1,5 +1,7 @@
 // The Prince's entrance as drawn (src/art/prince_scene.ts): every frame of his waltz and of the bow and the toss.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import test from 'node:test';
 import { CANVAS, bitsOf, paintHim } from '../src/art/prince_entrance';
 import { PRINCE_BODY as B, PRINCE_REST as R } from '../src/art/prince';

@@ -1563,6 +1563,9 @@ func _ready() -> void:
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
+	# (one size on the glass for every line said in an entrance: `--lineonesize=0` for a run without: boss_cine.gd LINE_ONE_SIZE)
+	if _arg("lineonesize") != "":
+		preload("res://scripts/boss_cine.gd").LINE_ONE_SIZE = _arg("lineonesize") == "1"
 	# (his life bar and his thumb's mark put away in every entrance: `--herobaroff=0` for a run without: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"

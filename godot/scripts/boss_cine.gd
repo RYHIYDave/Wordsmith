@@ -17,6 +17,12 @@ static var BOSS_INTROS := true
 ## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. `--herobaroff=0` for a run without (main.gd).
 static var HERO_BAR_OFF := true
 
+## ONE SIZE FOR THE SPOKEN LINE on the glass, in every entrance, whatever its camera does (monster.gd say_big): as big as the game's own
+## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). `--lineonesize=0` for
+## a run without (main.gd): each as big as its camera makes it.
+static var LINE_ONE_SIZE := true
+const LINE_BIG := 2.0
+
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -815,9 +821,13 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 			# (over his head; else beside it, its near edge SAY_BESIDE from his middle, on his left then his right: as _say_place tries)
 			var near: float = float(spec.get("line_beside", m.SAY_BESIDE))
 			# (as monster.gd _say_place tries a line in an entrance: beside his head on the hero's side, the other side, over his head)
-			var over_r := Rect2(m.position + 2.0 * Vector2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0), 2.0 * Vector2(lw, 25.0))
-			var left_r := Rect2(m.position + 2.0 * Vector2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
-			var right_r := Rect2(m.position + 2.0 * Vector2(near, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
+			# (as big as it is drawn at this shot's zoom, from the end nearest him: monster.gd say_big, say_grown)
+			var big: float = LINE_BIG / Z if LINE_ONE_SIZE else 1.0
+			var box := func(from: Vector2, r: Rect2) -> Rect2:
+				return Rect2(m.position + 2.0 * (from + (r.position - from) * big), 2.0 * r.size * big)
+			var over_r: Rect2 = box.call(Vector2(0.0, -hd - 3.0), Rect2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0, lw, 25.0))
+			var left_r: Rect2 = box.call(Vector2(-near, -hd), Rect2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0, lw + 4.0, 25.0))
+			var right_r: Rect2 = box.call(Vector2(near, -hd), Rect2(near, -hd - 4.0 - 7.0 - 4.0, lw + 4.0, 25.0))
 			var hero_right: bool = is_instance_valid(hero) and hero.position.x >= m.position.x
 			for r in ([right_r, left_r, over_r] if hero_right else [left_r, right_r, over_r]):
 				# (kept as far from the screen's edges and the bars as the line itself keeps: monster.gd SLIP_EDGE, game pixels)
@@ -1178,7 +1188,8 @@ static func line_box(boss) -> Rect2:
 	# (a line that stands by his head (monster.gd _say_place, every boss's entrance): its slip where it is drawn)
 	if bool(boss._say_clear) and boss.say_over:
 		var at: Dictionary = boss._say_place()
-		return Rect2(boss.position + 2.0 * Vector2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0), 2.0 * Vector2(w, 17.0))
+		var r: Rect2 = boss.say_grown(Rect2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0, w, 17.0), float(at["x"]), float(at["y"]), bool(at["tail"]), boss.say_big())
+		return Rect2(boss.position + 2.0 * r.position, 2.0 * r.size)
 	var y: float = float(boss.say_off.y) - float(boss._said_lift) - rise
 	return Rect2(boss.position + 2.0 * Vector2(float(boss.say_off.x) - floorf(w / 2.0), y - 3.0), 2.0 * Vector2(w, 17.0))
 

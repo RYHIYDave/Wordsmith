@@ -1,6 +1,8 @@
 // THE PHYSICIAN'S ENTRANCE (src/art/physician_scene.ts): the cane on the boards at the knock; no list jumping; the work a loop; his last picture his
 // fight's stand; nothing of his at his hips but what his fight's stand has there.   npx tsx --test tests/physician_entrance.test.ts
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { test } from 'node:test';
 import { PH_BODY, PH_REST, physicianStand } from '../src/art/physician';
 import { BLADE, FOLD, KNOCK, LISTS, ferruleAt, himAt } from '../src/art/physician_scene';

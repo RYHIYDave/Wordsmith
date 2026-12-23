@@ -1,6 +1,9 @@
 // THE CRIER'S ENTRANCE (src/art/crier_scene.ts): what the eye would catch and the game's own check cannot.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { readFileSync } from 'node:fs';
+// @ts-ignore
 import { test } from 'node:test';
 import { CR_BODY } from '../src/art/crier';
 import { crierActionMob } from '../src/art/crier_action';

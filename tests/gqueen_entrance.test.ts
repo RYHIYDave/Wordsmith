@@ -1,5 +1,7 @@
 // THE QUEEN OF THE HIGH CITY'S ENTRANCE (src/art/glass_queen_entrance.ts): what the eye would catch and the game's own check cannot.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { test } from 'node:test';
 import * as G from '../src/art/glass_queen_entrance';
 import { QUEEN_BODY } from '../src/art/queen';

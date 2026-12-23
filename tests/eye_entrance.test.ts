@@ -1,6 +1,9 @@
 // THE DROWNED EYE'S ENTRANCE (src/art/eye_scene.ts, godot/scripts/boss_cines/eye.gd): what the game's own check cannot see.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { readFileSync, readdirSync } from 'node:fs';
+// @ts-ignore
 import { test } from 'node:test';
 import * as E from '../src/art/eye_scene';
 
@@ -70,7 +73,7 @@ test('his last picture is on the hero: the iris round its own middle, its pupil 
 
 test("his fight's pictures are not in it, and what it holds is within its measure", () => {
   assert.ok(!GD.includes('assets/colossus'));
-  const names = readdirSync(DIR).filter((f) => f.endsWith('.png')).map((f) => f.replace('.png', '')).sort();
+  const names = readdirSync(DIR).filter((f: string) => f.endsWith('.png')).map((f: string) => f.replace('.png', '')).sort();
   const said = [...GD.match(/const PICTURES := \[(.*)\]/)![1].matchAll(/"(\w+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(names, said);
   assert.deepEqual(names, Object.keys(J.pieces).sort());
