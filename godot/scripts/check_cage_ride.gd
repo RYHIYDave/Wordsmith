@@ -146,7 +146,6 @@ func _read_back(s: Dictionary) -> String:
 
 
 func run(main, hero, dir: String) -> void:
-	preload("res://scripts/heroes/ranger_bow.gd").off_for("check_cage_ride")
 	M = main
 	h = hero
 	h.unhurt = true

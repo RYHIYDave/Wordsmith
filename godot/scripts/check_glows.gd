@@ -1933,7 +1933,6 @@ func uniquescls(main, hero, dir: String) -> void:
 ## their talents; with each talent its first, kept by her; picked in town (on the talent's card) and not out of it; the Pack Collar's one more, of the
 ## others; on a floor each goes for a foe near her and its bite does its kind's word.
 func companions(main, hero, dir: String) -> void:
-	preload("res://scripts/heroes/ranger_bow.gd").off_for("check_glows")
 	M = main
 	h = hero
 	h.unhurt = true

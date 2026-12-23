@@ -19,7 +19,6 @@ const Words := preload("res://scripts/words.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const DIR := "res://assets/companions"
 const GROUPS := ["hunt", "wild"]
-const RB := preload("res://scripts/heroes/ranger_bow.gd")
 
 var main
 var hero
@@ -63,7 +62,7 @@ func groups_taken() -> Array:
 ## (companions.ts collarChoices) What the Pack Collar's companion may be: of the lists of his companion talents (none: the hunting
 ## list), never one of his own picks.
 func collar_choices() -> Array:
-	if hero.cls != "ranger" or RB.RANGER_BOW_TRAPS:
+	if hero.cls != "ranger":
 		return []
 	var gs := groups_taken()
 	var own: Array = gs.map(func(g): return picked_in(g))
@@ -131,8 +130,7 @@ func _in_town() -> bool:
 
 ## (game.ts petsWanted) The kinds he should have out now: one for each companion talent taken; the Pack Collar's, one more.
 func wanted() -> Array:
-	# (THE RANGER IS BOW AND TRAPS: none, heroes/ranger_bow.gd)
-	if hero.cls != "ranger" or RB.RANGER_BOW_TRAPS:
+	if hero.cls != "ranger":
 		return []
 	var want: Array = []
 	for g in groups_taken():

@@ -7,22 +7,19 @@
 ##   A talent that only does its old work in a new way (her Bombs Away, now Drop In) is no other talent: it stays his.
 extends RefCounted
 
-const RB := preload("res://scripts/heroes/ranger_bow.gd")
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 
 ## By the switch's name: whose tree; `was`, what is in it only while the switch is off; `now`, only while it is on. (Two that share an
 ## id but are different talents stand in both: her Contraption, which gave her the tap she now begins with, and the Energy Turrets.)
 const CHANGES := {
-	"rangerbow": {"cls": "ranger", "was": ["huntcompanion", "wildcompanion", "rally"], "now": ["barbedarrows", "leapingtraps", "trapshot"]},
 	"tinkturrets": {"cls": "tinkerer", "was": ["contraptions", "cointoss"], "now": ["contraptions", "cointoss"]},
 }
+## (THE RANGER's place, when there is a new one: a row here with what leaves his tree and what comes, and its switch in is_on.)
 const TOLD := "Your talents have changed."
 
 
 static func is_on(key: String) -> bool:
 	match key:
-		"rangerbow":
-			return RB.RANGER_BOW_TRAPS
 		"tinkturrets":
 			return TK.TINK_TURRETS
 	return false
@@ -56,6 +53,5 @@ static func mend_save(main, r: Dictionary) -> bool:
 	for x in r["talents"]:
 		if not main.hero.talents.has(x) or not (left as Array).has(x):
 			n += 1
-	var first: String = RB.TOLD if main.hero.cls == "ranger" and RB.RANGER_BOW_TRAPS else TOLD
-	main.slot_note = (main.slot_note as Array) + [first, "%d talent point%s back. Spend %s on the TALENTS page." % [n, " is" if n == 1 else "s are", "it" if n == 1 else "them"]]
+	main.slot_note = (main.slot_note as Array) + [TOLD, "%d talent point%s back. Spend %s on the TALENTS page." % [n, " is" if n == 1 else "s are", "it" if n == 1 else "them"]]
 	return true

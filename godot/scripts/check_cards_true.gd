@@ -778,13 +778,10 @@ func _tree_ranger() -> void:
 		_row("snipe", "to (\\d+)% damage" if full else "Deals (\\d+)%", _pc(_nth(0)), "%", "drawn whole" if full else "let go at once")
 		if full:
 			_row("t:snipe", "knocks back (\\d[\\d.]*) tiles", seen[0]["far"], "tiles", "back, drawn whole")
-	if preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS:
-		await _tree_ranger_bow()
-	else:
-		await _lay([], ["wildcompanion", "rally"])
-		await _hold_it(_at(3.0))
-		await _run(0.6)
-		_row("rally", "for (\\d+) seconds", K.rally_t + clock - 0.3, "s", "how long")
+	await _lay([], ["wildcompanion", "rally"])
+	await _hold_it(_at(3.0))
+	await _run(0.6)
+	_row("rally", "for (\\d+) seconds", K.rally_t + clock - 0.3, "s", "how long")
 	# her own
 	for id in ["evasive"]:
 		await _lay([], [id])
@@ -841,20 +838,6 @@ func _tree_ranger() -> void:
 	_row("t:venom", "within (\\d[\\d.]*) tiles", await _venom_r(), "tiles", "the cloud")
 	_row("t:venom", "for (\\d+) seconds", h.wakes.list.back()["dur"], "s", "the cloud")
 	_row("t:venom", "up to (\\d+) times", float(Words.poison_most(h)), "n", "doses")
-
-
-## HIS TREE WITH BOW AND TRAPS (heroes/ranger_bow.gd, its switch on): the three new cards.
-func _tree_ranger_bow() -> void:
-	# (the third arrow in the first: one beside it struck by what is ripped out alone)
-	await _lay([[4.0, 0.0], [4.0, 1.6]], ["barbedarrows"])
-	await _tap(_at(4.0), 3)
-	await _run(1.2)
-	_share("t:barbedarrows", "for ", _nth(1), 1.303 * RAW * _grown(), "ripped out")
-	# (a trap bursts under one behind him, then leaps at the next)
-	await _lay([[-0.6, 0.0], [-4.0, 0.0]], ["leapingtraps"])
-	await _swipe_to(_at(9.0))
-	await _run(2.0)
-	_row("t:leapingtraps", "for (\\d+)% of the trap's", 100.0 * _nth(1) / maxf(1.0, _nth(0)), "%", "its leap, of the trap's")
 
 
 func _venom_r() -> float:
@@ -1716,7 +1699,7 @@ func _fits() -> void:
 		var tree: Dictionary = tp.lay["tree"]
 		var room: float = inv._vh() / inv.K
 		for t in tree["talents"]:
-			if not CT.TALENTS.get(h.cls, {}).has(t["id"]) and not (h.cls == "tinkerer" and CT.TK.TINK_TURRETS) and not Talents.RB.IDS.has(t["id"]):
+			if not CT.TALENTS.get(h.cls, {}).has(t["id"]) and not (h.cls == "tinkerer" and CT.TK.TINK_TURRETS):
 				continue
 			tp.sel = t["id"]
 			inv.queue_redraw()

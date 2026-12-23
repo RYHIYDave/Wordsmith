@@ -111,12 +111,9 @@ func run(main, hero, d: String) -> void:
 	var bad: Array = []
 	var n_tw := 0
 	for c in ["ranger", "mage", "tinkerer"]:
-		for id0 in Talents.TWIGS[c]:
+		for id in Talents.TWIGS[c]:
 			n_tw += 1
-			# (THE RANGER IS BOW AND TRAPS, its switch on: Trap Shot where Rally stood, off Leaping Traps)
-			var now := func(x: String) -> String: return str(Talents.RB.NODES[x]["id"]) if Talents.RB.RANGER_BOW_TRAPS and Talents.RB.NODES.has(x) else x
-			var id: String = now.call(id0)
-			var mn: String = now.call(str(Talents.TWIGS[c][id0]["from"]))
+			var mn: String = Talents.TWIGS[c][id]["from"]
 			var t: Dictionary = Talents.of(c, id)
 			var others := false
 			# (THE TINKERER'S BUILDS: Tesla Fence, a leaf on Contraption's own twig, leading nowhere itself: the twig still a dead end)
@@ -1402,20 +1399,15 @@ func _learn() -> void:
 	await _run(0.5)
 	_line(h.loadout.id(1) == "snipe" and not mid.is_empty() and float(mid["power"]) > 0.5 and float(mid["power"]) < 1.0 and not full.is_empty() and float(full["power"]) == 1.0 and k == 1.0 and m.life < life0 and m.world.distance_to(h.world) > was.distance_to(h.world) + 0.3,
 		"Snipe: his Volley's place; drawn %.0f%% at 1.2 s, full at 2 s; let go, the arrow at its fullest (%.1f) struck and knocked back (%.1f tiles to %.1f)" % [float(mid.get("power", 0.0)) * 100.0, k, was.distance_to(h.world), m.world.distance_to(h.world)])
-	# (THE RANGER IS BOW AND TRAPS, its switch on: no Rally; Trap Shot in its place takes nothing of his Volley's: check_rangerbow.gd)
-	if Talents.RB.RANGER_BOW_TRAPS:
-		_take(["splitshot", "snipe", "windrunner", "trapshot"])
-		_line(h.swap_moves_for(1) == ["snipe"] and h.loadout.id(1) == "snipe", "Trap Shot where Rally stood: his hold Snipe alone (%s)" % [h.swap_moves_for(1)])
-	else:
-		# RALLY: with Snipe too, his Volley's place is his pick of the two; his call lasts five seconds
-		_take(["splitshot", "snipe", "windrunner", "rally"])
-		var holds: Array = h.move_choices(1)
-		h.change_move(1)
-		kit.charges[1] = 1
-		kit._use_skill(1, h.world + h.face)
-		await _run(0.45)
-		await _snap("ranger_rally")
-		_line(holds == ["snipe", "rally"] and h.loadout.id(1) == "rally" and not kit.rally_now().is_empty(), "Rally: with Snipe, his pick of the two (%s); called, it lasts %.1f s more" % [holds, float(kit.rally_now().get("left", 0.0))])
+	# RALLY: with Snipe too, his Volley's place is his pick of the two; his call lasts five seconds
+	_take(["splitshot", "snipe", "windrunner", "rally"])
+	var holds: Array = h.move_choices(1)
+	h.change_move(1)
+	kit.charges[1] = 1
+	kit._use_skill(1, h.world + h.face)
+	await _run(0.45)
+	await _snap("ranger_rally")
+	_line(holds == ["snipe", "rally"] and h.loadout.id(1) == "rally" and not kit.rally_now().is_empty(), "Rally: with Snipe, his pick of the two (%s); called, it lasts %.1f s more" % [holds, float(kit.rally_now().get("left", 0.0))])
 	# VENOM: a poisoned enemy that dies bursts in a cloud of its poison
 	_take(["keeneye", "venom"])
 	m = _foes([[2.0, 0.0]])[0]

@@ -43,7 +43,6 @@ const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
 const BRAWLER5 := preload("res://scripts/heroes/brawler5.gd")
 const TINKERER_T := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
-const RANGER_B := preload("res://scripts/heroes/ranger_bow.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
@@ -2736,8 +2735,6 @@ static func does_of(it: Dictionary) -> Array:
 	# (THE TINKERER'S BUILDS: her uniques' words, her vials her bombs: heroes/tinkerer_builds.gd)
 	if TINKERER_B.on and TINKERER_B.DOES.has(str(it.get("unique", ""))):
 		return TINKERER_B.DOES[str(it["unique"])]
-	if RANGER_B.RANGER_BOW_TRAPS and RANGER_B.CARDS.has(str(it.get("unique", ""))):
-		return RANGER_B.CARDS[str(it["unique"])]
 	# (THE UNIQUE ITEMS' TEXTS IN THE NEW STYLE, the Story chat's, set by him: unique_texts.gd, each number the piece's own; on
 	# every piece, those already found and kept too. The Warden's Keys' "Chests drop more loot." is his, 28 Nov 2026: “just say
 	# "chests drops more loot"”.)

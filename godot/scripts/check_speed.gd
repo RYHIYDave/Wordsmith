@@ -65,7 +65,6 @@ func _ehp() -> float:
 
 
 func run(main, hero, d: String) -> void:
-	preload("res://scripts/heroes/ranger_bow.gd").off_for("check_speed")
 	M = main
 	h = hero
 	dir = d

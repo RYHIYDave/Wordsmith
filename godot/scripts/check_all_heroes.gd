@@ -17,12 +17,11 @@ const HAD := {
 }
 ## (taken first, so that what is new in a tree is among his: where one is not in it, it is passed by)
 const FIRST := {
-	"ranger": ["keeneye", "venom", "barbedarrows", "fleet", "windrunner", "leapingtraps", "trapshot"],
 	"tinkerer": ["bombsaway", "clustervials", "contraptions", "teslafence", "fortune", "cointoss"],
 }
 const WEARS := {"ranger": ["packcollar"], "tinkerer": ["stickywrench", "foremanswrench", "companyscrip", "towline", "secondwhistle"]}
 ## Words that name what is gone, by the switch that takes it away.
-const GONE := {"ranger": ["companion", "Rally"], "tinkerer": ["Contraption", "Bomb Toss", "Coin Toss", "mortar", "Whistle again", "Bombs Away"]}
+const GONE := {"tinkerer": ["Contraption", "Bomb Toss", "Coin Toss", "mortar", "Whistle again", "Bombs Away"]}
 
 var nn := 0
 var wrong: Array = []
@@ -90,7 +89,6 @@ func _write() -> void:
 
 func _switches(on: bool) -> void:
 	preload("res://scripts/cards_true.gd").CARDS_TRUE = on
-	preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS = on
 	preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = on
 	M.DemonHero.DEMON_HERO = on
 	Talents.D = {}
@@ -145,7 +143,7 @@ func _saves() -> void:
 		var gone: Array = (was["talents"] as Array).filter(func(x): return not h.talents.has(x))
 		var spare: int = Talents.points(40) - Talents.spent(c, h.talents)
 		_line(_count(on) == _count(was) and h.talents.all(func(x): return not Talents.of(c, x).is_empty()), "%s, all on: gold, words and pieces as they were; keeps %s" % [c, h.talents])
-		_line((not n1.is_empty()) == (c in ["ranger", "tinkerer"]) and (gone.is_empty() or str(n1).contains("%d talent point" % gone.size())), "%s, all on: gone %s, %d points to spend; told %s" % [c, gone, spare, n1])
+		_line((not n1.is_empty()) == (c == "tinkerer") and (gone.is_empty() or str(n1).contains("%d talent point" % gone.size())), "%s, all on: gone %s, %d points to spend; told %s" % [c, gone, spare, n1])
 		var n2 := _read(on)
 		_line(n2.is_empty() and h.talents == on["talents"] if on.has("talents") else n2.is_empty(), "%s, all on, his next save: nothing told, nothing lost" % c)
 		# (his points spent on what is there now, as far as they go)
@@ -265,7 +263,7 @@ func _cards(c: String) -> void:
 		if it != null:
 			texts.append(id + ": " + " ".join(PackedStringArray(M._inv.does_of(it).map(func(x): return str(x["text"]) if x is Dictionary else str(x)))))
 	_line(bad_.is_empty(), "%s: %d talents and 3 moves (%s), no empty card %s" % [c, Talents.tree(c)["talents"].size(), ", ".join(PackedStringArray(names)), bad_])
-	var on: bool = (c == "ranger" and preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS) or (c == "tinkerer" and preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS)
+	var on: bool = (c == "tinkerer" and preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS)
 	if on:
 		var named: Array = texts.filter(func(s): return GONE[c].any(func(g): return str(s).contains(g)))
 		_line(named.is_empty(), "%s: no card names what is gone %s" % [c, named])
