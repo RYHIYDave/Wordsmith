@@ -15,6 +15,10 @@ extends RefCounted
 static var MOTH_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
+## (THE MOTH PAINTED ANEW, act3/moth_anew.gd, off: the same scene, beat for beat, with her new wings on the grey and her live body between them)
+const MothAnew := preload("res://scripts/act3/moth_anew.gd")
+const Rig := preload("res://scripts/act3/moth_anew_rig.gd")
+const Mv := preload("res://scripts/act3/moth_anew_moves.gd")
 const DIR := "res://assets/act3/moth_entrance"
 
 ## THE TIMES (seconds): he stands, walks, is there; the first line goes, one after another; dark; it parts; she opens; she gathers; the beat;
@@ -403,12 +407,27 @@ class Scene extends Node2D:
 	var _was_dark := false
 	var _was_grain := -1
 	var _done := false
+	var _rig = null
+	var _live: Sprite2D
+
+	## Her live body: `P` her pose, its trunk (or, `foot`, the floor under her) at `at`, game pixels.
+	func _alive(P: Dictionary, wings: bool, at: Vector2, big: float, t: float, by_foot := false) -> void:
+		_rig.clock = t
+		_rig.wings = wings
+		_rig.look_to = Vector3(300, 330, 300)
+		_rig.pose(func(_u: float) -> Dictionary: return P, 0.0, PI / 4.0)
+		_rig.draw()
+		_live.scale = Vector2.ONE * 0.5 * big
+		_live.offset = -Vector2(Rig.AX, Rig.AY) if by_foot else -Rig.dot_of(_rig.bone(Rig.B_TRUNK).origin).round()
+		_live.position = at
 
 	static func _e(a: float, b: float, t: float) -> float:
 		var v := clampf((t - a) / (b - a), 0.0, 1.0)
 		return v * v * (3.0 - 2.0 * v)
 
 	func _tex(name: String) -> Texture2D:
+		if MothAnew.MOTH_ANEW and name.begins_with("wing_"):
+			return load("res://assets/act3/moth_anew/plate_%s.png" % name.substr(5))
 		if not _sheets.has(name):
 			_sheets[name] = load("%s/%s.png" % [DIR, name])
 		return _sheets[name]
@@ -457,7 +476,7 @@ class Scene extends Node2D:
 		add_child(cope)
 		_sky = _quad(SKY, 58)
 		for k in ["fore", "hind"]:
-			var a: Array = _d["wings"][k]
+			var a: Array = _d["wings"][k] if not MothAnew.MOTH_ANEW else {"fore": [22.32, 89.28, 744.0], "hind": [16.56, 49.68, 552.0]}[k]
 			_sky.material.set_shader_parameter(k, _tex("wing_" + k))
 			_sky.material.set_shader_parameter(k + "_at", Vector4(a[0], a[1], a[2], 0))
 		_dark = _quad(DARK, 60)
@@ -465,6 +484,18 @@ class Scene extends Node2D:
 		_fore.visible = false
 		_hers = _pic("fight7", 61)
 		_hers.visible = false
+		if MothAnew.MOTH_ANEW:
+			_rig = Rig.new()
+			add_child(_rig)
+			_live = Sprite2D.new()
+			_live.centered = false
+			_live.texture = _rig.view.get_texture()
+			_live.material = preload("res://scripts/anew.gd").ink(Rig.inks(), Rig.LOOK)
+			_live.material.set_shader_parameter("edge", Color("#c3cad9"))
+			_live.z_index = 61
+			_live.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_live.visible = false
+			add_child(_live)
 		_open = _pic("bookOpen", 62)
 		for i in LINES:
 			_lines.append(_pic("line%d" % i, 62))
@@ -587,6 +618,18 @@ class Scene extends Node2D:
 				m._sprite.visible = false
 				_show(_hers, "fight%d" % roundi(7.0 * (1.0 - up)))
 				_hers.position = (m.position + m._sprite.position - foot) / 2.0
+			if _rig != null:
+				_hers.visible = false
+				_live.visible = not there
+				if not there:
+					# (thrown wide to us as the dust opens; and from there up into her hover's own first moment)
+					var wide := Mv._with(Mv.REST, {"pitch": 70.0, "wing": 6.0, "sweep": 10.0, "z": 250.0, "head": -30.0, "reach": 0.7, "twist": 0.0, "eyes": 1.0})
+					var P := Mv.mixed(wide, Mv.at("idle", 0.0), up)
+					P["wing"] = float(P["wing"]) - 34.0 * sin(PI * up)
+					_rig.eyes = clampf(float(P["eyes"]) * 1.4 - 0.4, 0.0, 1.0)
+					_live.material.set_shader_parameter("edge", Color(0.74, 0.22, 0.42, 1.0))
+					_live.modulate = Color.WHITE
+					_alive(P, true, (m.position + m._sprite.position - foot) / 2.0, 1.0, t, true)
 			_moon.visible = true
 			_moon.modulate.a = 1.0 - _e(OVER - 0.6, OVER, t)
 		_sheets_of_dust(t)
@@ -689,6 +732,19 @@ class Scene extends Node2D:
 		# (come out of the dark as they open)
 		var l := lerpf(0.35, 1.2, wide)
 		_fore.modulate = Color(l * 0.90, l * 0.93, l * 1.06)
+		if _rig != null:
+			# (HER LIVE BODY in place of those pictures, the same beats: her feelers come up as she opens, she breathes and looks; draws herself down
+			# before the beat; and is thrown up by it)
+			_fore.visible = false
+			_live.visible = t >= OPEN
+			if t >= PART:
+				var P := Mv._with(Mv.REST, {"pitch": 20.0 + 3.0 * breath, "z": 260.0, "reach": 1.0, "curl": 40.0, "head": lerpf(-34.0, 0.0, wide), "look": 1.0,
+					"tongue": 0.12 + 0.75 * _e(OPEN + 0.5, OPEN + 1.1, t) * (1.0 - gather)})
+				P["pitch"] = lerpf(lerpf(float(P["pitch"]), 6.0, gather), 48.0, hit)
+				P["reach"] = lerpf(1.0, 0.45, gather * (1.0 - hit))
+				_rig.wind = Vector3(0, -30.0 * sin(PI * hit) + 5.0 * breath + 26.0 * (1.0 - wide), 0)
+				_live.modulate = Color(l * 0.98, l * 0.96, l * 0.95)
+				_alive(P, false, _fore.position + Vector2(0, 12.0 * gather * (1.0 - hit)), 1.55, t)
 		# (before that: her feelers, coming up through the parting, held together, feeling)
 		var up := _e(PART + 0.45, OPEN - 0.05, t)
 		_u("peep", 1.0 if up > 0.0 and t < OPEN else 0.0)
@@ -696,7 +752,15 @@ class Scene extends Node2D:
 			var a: Array = _d["pics"]["hold%d" % (int(t * 9.0) % 8)]
 			_u("her", _tex(str(a[0])))
 			_u("her_box", Vector4(a[1], a[2], a[3], a[4]))
-			_u("her_at", Vector4(0, lerpf(-52.0, -92.0, up) + 2.0 * sin(t * 11.0), a[5], a[6]))
+			if _rig != null:
+				a = [0, 0, 0, 806, 700, 403, 392]
+				_u("her", load("res://assets/act3/moth_anew/peep.png"))
+				_u("her_box", Vector4(0, 0, 806, 700))
+				# (her new feelers are thrown wider and stand lower over her)
+				_u("her_at", Vector4(0, lerpf(-88.0, -146.0, up) + 2.0 * sin(t * 11.0), a[5], a[6]))
+				up = -1.0
+			if up >= 0.0:
+				_u("her_at", Vector4(0, lerpf(-52.0, -92.0, up) + 2.0 * sin(t * 11.0), a[5], a[6]))
 			_u("close_by", 9.0 - 4.0 * sin(t * 6.0))
 		# --- the tower ---
 		var d: ShaderMaterial = _dark.material

@@ -25,13 +25,16 @@ def spline(p, k=14):
             out.append(tuple(.5*(2*b[m]+(c[m]-a[m])*u+(2*a[m]-5*b[m]+4*c[m]-d[m])*u*u+(3*b[m]-a[m]-3*c[m]+d[m])*u**3) for m in (0, 1)))
     return out
 
-def wing(name, L, outline, box, eye, veins, seed):
+def wing(name, L, outline, box, eye, veins, seed, plate=0):
+    """`plate`: for her entrance, so many times as large and in her colours (its alpha how far a dot is from the wing's edge, as the entrance reads it)."""
     R = np.random.RandomState(seed)
+    SS = 3 if not plate else 3 * plate / 1.2
     x0, y0, x1, y1 = box
     k = 1.2 * L * SS                       # dots a share
     W, H = [int(round((b - a) * 1.2 * L / 4) * 4) for a, b in ((x0, x1), (y0, y1))]
+    if plate: W, H, SS = int((x1-x0)*L*plate), int((y1-y0)*L*plate), 1.2*L*3/(1.2*L)*1.0; k = L*plate*3; SS = 3 * plate / 1.2
     px = lambda p: ((p[0] - x0) * k, (p[1] - y0) * k)
-    size = (W * SS, H * SS)
+    size = (W * 3, H * 3)
     rim = spline(outline)
     root = (0.0, 0.04)
     # --- its veins: from the root, bowed, each to its own place on the rim, forked on the way
@@ -187,9 +190,26 @@ def wing(name, L, outline, box, eye, veins, seed):
     ch = [c.resize((W, H), Image.BOX) for c in im.split()]
     ch[1] = im.split()[1].resize((W, H), Image.NEAREST)
     im = Image.merge('RGBA', ch)
+    if plate:
+        q = np.asarray(im).astype(float)
+        ramp = np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in ('#0c0a18', '#181526', '#2a2536', '#443e4b', '#666067', '#8e8787', '#bab3ad', '#dad1c7')], float)
+        t = np.clip(np.floor(4.0 + (q[..., 0]-128)/19 + q[..., 2]/255*1.2), 0, 7).astype(int)
+        on = q[..., 3] > 92
+        col = ramp[np.where(q[..., 3] > 225, 1, t)] * (1 - .55*(q[..., 2:3]/255)*(q[..., 3:] < 225))
+        col = col*.35 + col.mean(-1, keepdims=True)*.65*np.array([1.0, .985, .97])   # (the night behind her there is blue enough)
+        far = np.zeros(on.shape); left = on.copy()
+        for d in range(1, int(26*plate)):     # (how far in from the edge)
+            far[left] = d
+            left = left & np.roll(left, 1, 0) & np.roll(left, -1, 0) & np.roll(left, 1, 1) & np.roll(left, -1, 1)
+        a = np.where(on, np.clip(far/(.1*L*plate)*255, 1, 255), 0)
+        im = Image.fromarray(np.dstack([col, a]).astype('uint8'), 'RGBA')
+        im.save(f'{OUT}plate_{name}.png', optimize=True)
+        print('plate', name, W, H, 'root', -x0*L*plate, -y0*L*plate, 'long', L*plate)
+        return im
     im.save(f'{OUT}wing_{name}.png', optimize=True)
     print(name, W, H, 'box', box, 'eye', eye)
     return im
 
-wing('fore', 372, FORE, (-.03, -.12, 1.07, .53), (.665, .185, .098), [(-4.5,-.02,0),(0,-.025,.62),(7,-.02,.55),(14,.0,.6),(22,.012,.55),(30,.02,.6),(39,.025,.62),(49,.02,0),(60,.01,0)], 11)
-wing('hind', 276, HIND, (-.03, -.09, 1.02, .92), (.56, .40, .150), [(-1,-.03,0),(9,-.02,.6),(20,-.01,.55),(31,.0,.6),(43,.01,.55),(55,.015,.6),(66,.02,.6),(77,.02,0),(88,.01,0)], 23)
+for big in (0, 2):
+    wing('fore', 372, FORE, (-.03, -.12, 1.07, .53), (.665, .185, .098), [(-4.5,-.02,0),(0,-.025,.62),(7,-.02,.55),(14,.0,.6),(22,.012,.55),(30,.02,.6),(39,.025,.62),(49,.02,0),(60,.01,0)], 11, big)
+    wing('hind', 276, HIND, (-.03, -.09, 1.02, .92), (.56, .40, .150), [(-1,-.03,0),(9,-.02,.6),(20,-.01,.55),(31,.0,.6),(43,.01,.55),(55,.015,.6),(66,.02,.6),(77,.02,0),(88,.01,0)], 23, big)

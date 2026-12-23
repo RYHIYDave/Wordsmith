@@ -4,8 +4,8 @@ import json, struct, zlib
 D = 'godot/assets/monsters/'
 old, info = json.load(open(D+'moth.json')), json.load(open(D+'lists.json'))['moth']
 at = [v for s in range(8) for li, n in enumerate(old['lens'][s]) for i in range(n) for v in (s, li, i, 0)]
-json.dump({'mark': 'anew', 'figure': 'moth_anew', 'sheets': ['moth_anew-0.png'], 'frames': [[0, 0, 0, 1040, 1000, 0]],
-           'parts': [{'w': 520, 'h': 500, 'ax': 260, 'ay': 385, 'density': 2, 'lights': []}], 'lens': old['lens'], 'at': at}, open(D+'moth_anew.json', 'w'), separators=(',', ':'))
+json.dump({'mark': 'anew', 'figure': 'moth_anew', 'sheets': ['moth_anew-0.png'], 'frames': [[0, 0, 0, 1120, 1000, 0]],
+           'parts': [{'w': 560, 'h': 500, 'ax': 280, 'ay': 385, 'density': 2, 'lights': []}], 'lens': old['lens'], 'at': at}, open(D+'moth_anew.json', 'w'), separators=(',', ':'))
 json.dump({'moth_anew': info}, open(D+'moth_anew_lists.json', 'w'), separators=(',', ':'))
 raw = b''.join(b'\0' + b'\0'*4*4 for _ in range(4))
 chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t+d))

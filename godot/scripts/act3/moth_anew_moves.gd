@@ -10,6 +10,12 @@ const REST := {"x": 0.0, "y": 0.0, "z": 238.0, "pitch": 32.0, "roll": 0.0, "wing
 	"tongue": 0.12, "reach": 0.42, "plant": 0.0, "plantf": 0.0, "eyes": 0.0}
 const DOWN := {"z": 122.0, "pitch": 17.0, "wing": 20.0, "sweep": 2.0, "twist": 4.0, "curl": -2.0, "reach": 1.0, "plant": 1.0, "plantf": 1.0}
 
+## How far her wings' roots go before the tips in her blows, seconds (moth_anew_rig.gd LEAD in all else).
+const LEADS := {"attack": 0.05, "dust": 0.05, "eyes": 0.05, "swarm": 0.05, "beat": 0.05, "land": 0.10, "die": 0.10}
+
+## When each blow lands (assets/act3/moth.json, the same).
+const HITS := {"attack": 1.0, "dust": 0.967, "eyes": 1.167, "swarm": 1.167, "beat": 1.067}
+
 ## [long, loop, keys: [t, numbers over the first key's]]
 static var _moves := {}
 
@@ -39,10 +45,10 @@ static func moves() -> Dictionary:
 	var COCK := _with(R, {"x": -58.0, "z": 262.0, "pitch": 62.0, "wing": 88.0, "sweep": -26.0, "twist": 14.0, "curl": 62.0, "head": 8.0, "reach": 0.5})
 	_moves["attack"] = [2.1, false, [
 		[0.0, R], [0.20, _with(R, {"z": 212.0, "pitch": 26.0, "wing": 50.0, "curl": 34.0})], [0.52, COCK],
-		[0.78, _with(COCK, {"x": -66.0, "z": 270.0, "pitch": 65.0, "wing": 91.0})], [0.90, _with(COCK, {"x": -62.0, "z": 266.0})],
-		[1.0, _with(R, {"x": 62.0, "z": 196.0, "pitch": 4.0, "wing": -46.0, "sweep": 34.0, "twist": -24.0, "curl": -18.0, "head": 10.0, "reach": 0.35})],
-		[1.10, _with(R, {"x": 74.0, "z": 204.0, "pitch": 2.0, "wing": -58.0, "sweep": 38.0, "twist": -16.0, "curl": -26.0, "head": 12.0, "reach": 0.4})],
-		[1.45, _with(R, {"x": 34.0, "z": 252.0, "pitch": 22.0, "wing": -22.0, "sweep": 14.0, "twist": 20.0, "curl": 4.0, "reach": 0.3})],
+		[0.78, _with(COCK, {"x": -66.0, "z": 270.0, "pitch": 65.0, "wing": 91.0})], [0.90, _with(COCK, {"x": -68.0, "z": 271.0, "pitch": 66.0, "wing": 91.5})],
+		[1.0, _with(R, {"x": 62.0, "z": 196.0, "pitch": 4.0, "wing": -55.0, "sweep": 34.0, "twist": -24.0, "curl": -18.0, "head": 10.0, "reach": 0.35})],
+		[1.18, _with(R, {"x": 72.0, "z": 198.0, "pitch": 2.0, "wing": -58.0, "sweep": 36.0, "twist": -16.0, "curl": -26.0, "head": 12.0, "reach": 0.4})],
+		[1.5, _with(R, {"x": 34.0, "z": 252.0, "pitch": 22.0, "wing": -22.0, "sweep": 14.0, "twist": 20.0, "curl": 4.0, "reach": 0.3})],
 		[2.1, R]]]
 	# THE HUSH (2.3 s; 0.967): over him with her wings spread level, all of her shaking; one wrench down
 	var SH := _with(R, {"x": 22.0, "z": 250.0, "pitch": 14.0, "wing": 34.0, "sweep": 24.0, "twist": 2.0, "curl": 6.0, "reach": 0.4})
@@ -128,6 +134,12 @@ static func at(move: String, t: float) -> Dictionary:
 	var p: Dictionary = K[i][1]
 	var q: Dictionary = K[i + 1][1]
 	var out := {}
+	if absf(float(K[i + 1][0]) - float(HITS.get(move, -1.0))) < 0.002:
+		# (a blow gathers speed all the way down, and is stopped by what it hits)
+		var e := pow(u, 1.35)
+		for k in p:
+			out[k] = lerpf(p[k], q[k], e)
+		return out
 	for k in p:
 		out[k] = a * float(p[k]) + b * float(S[i][k]) + c * float(q[k]) + d * float(S[i + 1][k])
 	return out

@@ -14,10 +14,10 @@
 extends Node
 
 const TILE := 39.19
-const W := 1040
+const W := 1120
 const H := 1000
 ## (where the floor under her is in her picture)
-const AX := 520.0
+const AX := 560.0
 const AY := 770.0
 const LF := 372.0
 const LH := 276.0
@@ -67,6 +67,8 @@ var fur_gone := 0.0
 var skin_gone := 0.0
 var body_gone := 0.0
 var flat := false
+## (her body alone: her entrance has her wings by themselves)
+var wings := true
 var clock := 0.0
 ## Where she looks: a point of the floor's space about her.
 var look_to := Vector3(200, 20, 0)
@@ -88,6 +90,7 @@ uniform float t;
 uniform float fur_gone;
 uniform float skin_gone;
 uniform float body_gone;
+uniform float no_wings;
 uniform sampler2D fore : filter_linear_mipmap, repeat_disable;
 uniform sampler2D hind : filter_linear_mipmap, repeat_disable;
 varying vec3 at;
@@ -130,7 +133,7 @@ vec4 wing_at() { return own.w > 1.5 ? texture(hind, skin) : texture(fore, skin);
 // (what of her is gone, dying)
 bool lost(vec4 g) {
 	if (own.w > 0.5) {
-		if (g.a < 0.36) return true;
+		if (g.a < 0.36 || no_wings > 0.5) return true;
 		if (skin_gone > 0.0 && g.a < 0.90) {
 			vec2 c = floor(skin * vec2(46.0, 34.0));
 			if (h21(c) * 0.75 + 0.25 * (1.0 - g.b) < skin_gone) return true;
@@ -201,6 +204,8 @@ void fragment() {
 		vec3 f = flame - at;
 		float d = length(f);
 		float e = warm * max(0.0, dot(n, f / d) * 0.85 + 0.15) / (1.0 + (d / 150.0) * (d / 150.0));
+		// (from below: what faces up is in her own shade)
+		e *= 1.0 - smoothstep(-0.05, 0.35, n.y);
 		if (own.w > 0.5) e *= 1.0 + 0.5 * clear;
 		heat = e > 0.40 ? 2.0 : e > 0.17 ? 1.0 : 0.0;
 		tone = min(6.0, tone + heat);
@@ -210,7 +215,7 @@ void fragment() {
 		vec3 r = reflect(-to_eye, n);
 		tone = dot(r, to_sun) > 0.93 ? 6.0 : dot(r, to_sun) > 0.80 ? 5.0 : n.y > 0.5 ? 3.0 : 1.0;
 		heat = 0.0;
-		if (warm > 0.0 && dot(r, normalize(flame - at)) > 0.86) { tone = 6.0; heat = 2.0; }
+		if (warm > 0.0 && dot(r, normalize(flame - at)) > 0.945) { tone = 6.0; heat = 2.0; }
 	}
 	float place = 1.0 + m * 21.0 + heat * 7.0 + tone;
 	if (flat_one > 0.5) { place = 1.0 + 2.0 * 21.0 + 1.0; clear = 0.0; }
@@ -398,6 +403,12 @@ static func mesh() -> ArrayMesh:
 		var th := lerpf(-0.55, PI + 0.55, (j + 0.5) / 15.0)
 		var o := Vector3(0, sin(th), cos(th))
 		B.tuft(B_HEAD, Vector3(6, 0, 0) + o * 24.0, (Vector3(-0.75, 0, 0) + o * 0.62) * (26.0 + 12.0 * R.randf()), 13.0, o, 1.0, (R.randf() - 0.5) * 0.9, 0.8)
+	# (her nape: long fur from the back of her head down over her neck, so that it is never seen bare, however she throws her head)
+	for row in 3:
+		for j in 15:
+			var th := TAU * (j + 0.5 * (row % 2) + 0.4 * (R.randf() - 0.5)) / 15.0
+			var o := Vector3(0, sin(th), cos(th))
+			B.tuft(B_HEAD, Vector3(-6.0 - 9.0 * row, 0, 0) + o * (25.0 - 6.0 * row), Vector3(-52.0 - 16.0 * R.randf(), 0, 0) + o * (20.0 - 3.0 * row), 15.0, o, 1.0, (R.randf() - 0.5) * 1.0 - 0.3 * row, 0.8)
 	for j in 7:
 		B.tuft(B_HEAD, Vector3(24, 10 + 4 * R.randf(), (j - 3) * 4.6), Vector3(5, -20 - 5 * R.randf(), (j - 3) * 0.6), 7.5, Vector3(1, 0.2, 0), 0.0, (R.randf() - 0.5) * 0.8 - 0.2, 0.4)
 	for sd in [-1.0, 1.0]:
@@ -484,7 +495,7 @@ static func mesh() -> ArrayMesh:
 			var u := (j + 0.8) / 25.5
 			var x := u * ANT_LONG
 			var b := mini(6, int(x / seg))
-			var long := 48.0 * pow(sin(PI * clampf(u * 0.90 + 0.09, 0.0, 1.0)), 0.7) + 3.0
+			var long := 31.0 * pow(sin(PI * clampf(u * 0.90 + 0.09, 0.0, 1.0)), 0.7) + 3.0
 			for s2 in [-1.0, 1.0]:
 				var p := Vector3(x - b * seg, 0, 0)
 				var tip := p + Vector3(long * 0.55, -5.0 - long * 0.10, s2 * long)
@@ -493,7 +504,7 @@ static func mesh() -> ArrayMesh:
 				var w := (x - b * seg) / seg
 				var dt := (R.randf() - 0.5) * 0.9 + (0.35 if j % 2 else -0.35)
 				for q in [[p, 0.0], [p + Vector3(6.4, 0, 0), 0.0], [mid, 0.5], [mid, 0.5], [p + Vector3(6.4, 0, 0), 0.0], [mid + Vector3(5.0, 0, 0), 0.5], [mid, 0.5], [mid + Vector3(5.0, 0, 0), 0.5], [tip, 1.0]]:
-					B.v(q[0], nn, k + b, 5.0, dt * 0.7 + 1.0 + q[1] * 0.5, 0.012 + q[1] * 0.45, 0.3 + 0.7 * u, w, seg)
+					B.v(q[0], nn, k + b, 5.0, dt * 0.9 + 0.6 + q[1] * 0.4, 0.012 + q[1] * 0.45, 0.3 + 0.7 * u, w, seg)
 	# ---- HER WINGS: each a sheet on nine bones; long fur over its root ----
 	for wg in 4:
 		var hind := wg % 2 == 1
@@ -607,6 +618,7 @@ func draw() -> void:
 		M.set_shader_parameter("fur_gone", fur_gone)
 		M.set_shader_parameter("skin_gone", skin_gone)
 		M.set_shader_parameter("body_gone", body_gone)
+		M.set_shader_parameter("no_wings", 0.0 if wings else 1.0)
 	_mat.set_shader_parameter("flame", flame)
 	_mat.set_shader_parameter("warm", warm)
 	_mat.set_shader_parameter("eyes", eyes)
@@ -658,7 +670,7 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 	for sd in 2:
 		var s := -1.0 if sd == 0 else 1.0
 		var p := _bone[B_HEAD] * Vector3(16, 19, s * 9.0)
-		var d := (hb.y * 0.7 + hb.z * s * 0.62 - hb.x * 0.05 + Vector3.UP * 1.0).normalized()
+		var d := (hb.y * 0.7 + hb.z * s * 1.05 - hb.x * 0.05 + Vector3.UP * 1.2).normalized()
 		var to := (look_to - p).normalized()
 		for j in 8:
 			var u := j / 7.0
@@ -667,7 +679,7 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 			_bone[B_ANT + sd * 8 + j] = Transform3D(ax, p)
 			p += d * ANT_LONG / 7.0
 			var lag := wind * 0.010 * u
-			d = (d + to * 0.15 * u * u + hb.z * s * 0.09 + lag + Vector3(0, 0.02 * sin(clock * 1.7 + sd * 2.0 + u * 3.0), 0) * u).normalized()
+			d = (d + to * 0.085 * u * u + hb.z * s * (0.13 - 0.30 * u * u) + lag + Vector3(0, 0.02 * sin(clock * 1.7 + sd * 2.0 + u * 3.0), 0) * u).normalized()
 	# --- her tongue: rolled under her face; it uncoils
 	var tp := _bone[B_HEAD] * Vector3(25, -15, 0)
 	var td := (hb.x * 0.75 - hb.y * 0.75).normalized()
@@ -730,7 +742,7 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 		var first := 0.0
 		for j in NODES:
 			var u := j / float(NODES - 1)
-			var Q: Dictionary = at.call(t + LEAD * (1.0 - u) - (HIND_LATE if hind else 0.0))
+			var Q: Dictionary = at.call(t + lead * (1.0 - u) - (HIND_LATE if hind else 0.0))
 			var el: float = Q["wing"] - (4.0 if hind else 0.0)
 			# (its bend never more than a wing bears)
 			if j == 0:
@@ -756,6 +768,8 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 
 ## (how far ahead of its tip a wing's root goes, seconds; how much later the hind wings come)
 const LEAD := 0.16
+## (now; in a blow it is less, or the blow would begin before its warning ends)
+var lead := LEAD
 const HIND_LATE := 0.05
 
 

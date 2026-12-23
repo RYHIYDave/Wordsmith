@@ -75,6 +75,8 @@ static func shows(m, list: String, _i: int) -> void:
 	if s.material == null or not s.material.has_meta("moth"):
 		s.material = All.ink(Rig.inks(), Rig.LOOK)
 		s.material.set_meta("moth", true)
+		# (its dots are places in a list: never mixed, however the picture is drawn)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.texture = rig.view.get_texture()
 	_eye_up(m, rig)
 	var fr := Engine.get_process_frames()
@@ -104,6 +106,39 @@ static func _eye_up(m, rig) -> void:
 	var d: Vector2 = m.position - Vector2(0, 2.0 * float(rig.get_meta("top", 160.0))) - h.position
 	if m.world.distance_to(h.world) < 13.0:
 		h.look_want = Vector2(clampf(d.x * 0.30, -130.0, 130.0), clampf(d.y * 0.5, -128.0, 40.0))
+
+
+## The place that keeps the last word as a flame of its own (floor 20 anew: quiet_anew.gd), or null: today's.
+static func place_flame(look):
+	var main = look.get_parent() if look != null else null
+	while main != null and not ("prison_anew" in main or main.has_method("go_to")):
+		main = main.get_parent()
+	var q = main.get("prison_anew") if main != null else null
+	return q if q != null and is_instance_valid(q) and q.has_method("last_word") else null
+
+
+## How flat the wind of her wings lays the flame now (0 upright), and how much of it there is (beaten apart, it comes back).
+static func lie_of(m) -> float:
+	var rig = rig_of(m) if m != null and is_instance_valid(m) else null
+	return float(rig.get_meta("lie", 0.0)) if rig != null else 0.0
+
+
+static func flame_left(m) -> float:
+	if m == null or not is_instance_valid(m) or m.dead:
+		return 0.55
+	if m.h2 != null and m.h2.act != null and str(m.h2.acts()[m.h2.act["i"]]["id"]) == "moth:beat":
+		var t: float = m.h2.act["t"]
+		return 1.0 + 0.5 * clampf(t - 0.4, 0.0, 0.6) if t < 1.05 else clampf((t - 1.7) / 0.5, 0.12, 1.0)
+	return 1.0
+
+
+## A downbeat: the fog under her pressed flat, the flame laid down (its wind is felt a moment after her wings pass level).
+static func _press(rig, m, v: float, move: String, dt: float) -> void:
+	rig.set_meta("lie", move_toward(float(rig.get_meta("lie", 0.0)), clampf(-v / 230.0, 0.0, 1.0), dt * (7.0 if v < 0.0 else 1.6)))
+	var down := v < -90.0
+	if down and not bool(rig.get_meta("down", false)) and not m.dead and m.h2 != null and move != "swarm":
+		m.h2.peril(m, "moth:press", m.world, {"dur": 0.95, "hit": 0.0, "k": 1.45 if move == "attack" or move == "beat" else 1.0})
+	rig.set_meta("down", down if v < -90.0 or v > 0.0 else rig.get_meta("down", false))
 
 
 ## Her body set for moment `t` of `move`, `dt` since the last.
@@ -149,6 +184,9 @@ static func step(rig, m, move: String, t: float, dt: float) -> void:
 		rig.body_gone = _span(t, BODY)
 		m._sprite.material.set_shader_parameter("edge", Color(0.74, 0.22, 0.42, 1.0 - _span(t, [0.6, 1.8])))
 		m._sprite.modulate.a = 1.0 - _span(t, EYES)
+	_press(rig, m, (float(P["wing"]) - float(rig.get_meta("wing", P["wing"]))) / maxf(dt, 0.001), move, dt)
+	rig.set_meta("wing", P["wing"])
+	rig.lead = move_toward(rig.lead, float(Mv.LEADS.get(move, Rig.LEAD)), dt * 0.5)
 	rig.pose(at, t, yaw)
 	rig.draw()
 	rig.set_meta("was", P)
@@ -167,4 +205,7 @@ static func flame_of(m) -> Array:
 		var f: Vector4 = q._flame_now()
 		return [preload("res://scripts/iso.gd").to_world(Vector2(f.x, f.y)), f.w]
 	var T: Dictionary = m.mgr.map.land["tower"]["top"]
+	# (on its stand; or, that knocked over, on the stones before her; beaten apart, its light goes out of her fur with it)
+	if m.h2 != null and int(m.h2.a1.get("bookDown", 0)) != 0:
+		return [m.h2.book_of(m.mgr.map)["book"], 1.1 * flame_left(m)]
 	return [Vector2(float(T["cx"]), float(T["cy"])), 0.7]
