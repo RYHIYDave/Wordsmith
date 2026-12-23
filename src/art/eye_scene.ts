@@ -86,15 +86,17 @@ const footAt = (x: number): number => -32 + 66 * Math.sqrt(Math.max(0, 1 - (x / 
 function topAt(x: number, up: number, smooth: number): number {
   const q = clamp01(Math.abs(x) / (HALF - 6));
   // (the lifted water swells up out of the lake as one with it, its skirts running out flat: a bell, not a cap)
-  const dome = mix(Math.pow(1 - Math.pow(q, 2.3), 0.62), (1 / (1 + Math.pow(Math.abs(x + 6) / 178, 3.5))) * sm(1, 0.82, q), smooth);
+  const dome = mix(Math.pow(1 - Math.pow(q, 2.3), 0.62), (1 / (1 + Math.pow(Math.abs(x + 6) / 236, 4))) * sm(1, 0.82, q), smooth);
   const lump = 13 * Math.exp(-(((x + 118) / 46) ** 2)) + 16 * Math.exp(-(((x - 96) / 58) ** 2)) + 12 * Math.exp(-(((x - 214) / 34) ** 2)) - 7 * Math.exp(-(((x + 40) / 30) ** 2));
   const rough = (fbm(x * 0.035, 1, 7) - 0.5) * 26 + (noise(x * 0.16, 2, 9) - 0.5) * 6;
   return -30 - (176 * dome + (lump + rough) * (1 - smooth) * dome ** 0.7) * up * sm(0, 0.12, 1 - q);
 }
 
 /** The lids' edges at x (0 at its corners): shut they meet on a line that sags low; open they are the almond. */
-function lids(x: number, open: number): { u: number; l: number; seam: number; k: number } {
+function lids(x: number, wide: number): { u: number; l: number; seam: number; k: number; o: number } {
   const q = Math.min(1, Math.abs(x) / EYE.w);
+  // (it peels from the middle: the corners last)
+  const open = clamp01(wide * 1.75 - 0.75 * Math.pow(q, 1.4));
   // (his left corner drawn a little down and sharper: no two halves alike)
   const cant = (x / EYE.w) * -5;
   const k = Math.pow(1 - Math.pow(q, 1.75), 0.86);
@@ -102,7 +104,7 @@ function lids(x: number, open: number): { u: number; l: number; seam: number; k:
   const wob = (noise(x * 0.05, 9, 29) - 0.5) * 5 * k;
   const top = EYE.y - EYE.top * k + 8 * (1 - k) + cant + wob;
   const low = EYE.y + EYE.low * k + 8 * (1 - k) + cant - wob * 0.6;
-  return { u: mix(seam, top, open), l: mix(seam, low, open), seam, k };
+  return { u: mix(seam, top, open), l: mix(seam, low, open), seam, k, o: open };
 }
 
 const M_NONE = 0;
@@ -114,13 +116,17 @@ const M_BARN = 5;
 const M_WEED = 6;
 const M_SLIME = 7;
 
-export function paintEye(P: EyePose): Px {
+/** Which of him a picture holds: all of him; the hill, a hole where the eye is; the lids alone (with their shadow on the ball and the wet
+ *  along the lower one); so that the ball can move under lids that are still. */
+export type EyeLayer = 'all' | 'hill' | 'lids';
+export function paintEye(P: EyePose, layer: EyeLayer = 'all'): Px {
   const W = EYE_FRAME.w * 2;
   const H = EYE_FRAME.h * 2;
   const px = new Px(W, H);
   const Z = new Float32Array(W * H).fill(-1);
   const mt = new Uint8Array(W * H);
   const extra = new Float32Array(W * H);
+  const lash = new Uint8Array(W * H);
   const X = (i: number): number => (i + 0.5) / 2 - EYE_FRAME.ax;
   const Y = (j: number): number => (j + 0.5) / 2 - EYE_FRAME.ay;
   const glass = P.water;
@@ -187,15 +193,15 @@ export function paintEye(P: EyePose): Px {
             const n = upper ? 6.4 : 3.4;
             const ph = Math.pow(f, 0.8) * n + (noise(x * 0.018, upper ? 1 : 2, 31) - 0.5) * 0.9 + (noise(x * 0.06, y * 0.03, 33) - 0.5) * 0.3;
             const wr = Math.abs((ph % 1) * 2 - 1);
-            z = ball + 1 + (0.5 - Math.pow(wr, 3)) * (P.open > 0.4 ? 5 : 0.7 + 4.6 * sm(0.42, 0.95, f) + 2.4 * sm(0.34, 0.05, f) + 3.5 * sm(0.62, 1, Math.abs(x) / EYE.w)) * sm(0, 0.12, f);
+            z = ball + 1 + (0.5 - Math.pow(wr, 3)) * mix(0.7 + 4.6 * sm(0.42, 0.95, f) + 2.4 * sm(0.34, 0.05, f) + 3.5 * sm(0.62, 1, Math.abs(x) / EYE.w), 5, sm(0.1, 0.6, L.o)) * sm(0, 0.12, f);
             z += (noise(x * 0.22, y * 0.3, 35) - 0.5) * 1.6;
             z = mix(z, z - 16, sm(0.9, 1.0, f) * 0.5);
             m = M_LID;
             // (its rim: a thick wet roll; raw where it has torn open)
-            const rim = P.open > 0.02 ? 7.5 : 4.6;
+            const rim = mix(4.6, 7.5, sm(0, 0.15, L.o));
             if (edge < rim) {
               z = ball + 2 + 6 * Math.sqrt(Math.max(0, 1 - ((edge - rim / 2) / (rim / 2)) ** 2));
-              if (P.open > 0.02 && edge < rim * 0.62) m = M_RAW;
+              if (L.o > 0.02 && edge < rim * 0.62) m = M_RAW;
             }
             if (Math.abs(x) > EYE.w - 8) m = M_LID;
           }
@@ -248,6 +254,7 @@ export function paintEye(P: EyePose): Px {
         const i0 = Math.round((x + EYE_FRAME.ax) * 2);
         if (j < 0 || j >= H || i0 < 2 || i0 > W - 3) break;
         const here = Z[j * W + i0];
+        if (mt[j * W + i0] === M_LID || mt[j * W + i0] === M_RAW || mt[j * W + i0] === M_BALL) break;
         if (here < 0 && z < 0) continue;
         z = Math.max(here, z < 0 ? here : z - 1.4);
         const R = Math.max(1, taper * 2);
@@ -273,13 +280,14 @@ export function paintEye(P: EyePose): Px {
       const L = lids(x, P.open);
       const len = (17 + 15 * hash(c, 2, 97)) * (0.55 + 0.45 * L.k);
       const lean = (x / EYE.w) * 0.85 + (hash(c, 3, 97) - 0.5) * 0.35;
-      const up = P.open > 0.4 ? -1 : 1;
+      const turn = mix(1, -1, sm(0.05, 0.75, L.o));
+      const up = (turn < 0 ? -1 : 1) * Math.max(0.28, Math.abs(turn));
       const j00 = Math.round((L.u + EYE_FRAME.ay) * 2);
       const zr = Math.max(0, Z[Math.min(H - 1, Math.max(0, j00 - 4)) * W + Math.round((x + EYE_FRAME.ax) * 2)]);
       for (let q = 0; q < len * 2; q++) {
         const f = q / (len * 2);
         const xx = x + lean * q * 0.5 * (0.7 + 0.6 * f);
-        const yy = L.u - (up < 0 ? 4 : 1) + (up * q * 0.5 * (1 - 0.25 * f * Math.abs(lean)));
+        const yy = L.u - mix(1, 4, clamp01(-turn)) + (up * q * 0.5 * (1 - 0.25 * f * Math.abs(lean)));
         const i = Math.round((xx + EYE_FRAME.ax) * 2);
         const j = Math.round((yy + EYE_FRAME.ay) * 2);
         const R = f < 0.3 ? 2 : f < 0.7 ? 1 : 0;
@@ -288,6 +296,7 @@ export function paintEye(P: EyePose): Px {
           if (Z[k] === undefined || Z[k] < 0) continue;
           Z[k] = Math.max(Z[k], zr) + 5 - Math.abs(a);
           mt[k] = M_WEED;
+          lash[k] = 1;
           extra[k] = -0.5;
         }
       }
@@ -361,21 +370,20 @@ export function paintEye(P: EyePose): Px {
         if (scum > 0.56 && hash(i, j, 74) < (scum - 0.56) * 3.2) c = hash(i >> 1, j, 75) < 0.4 ? hex('#5a642a') : hex('#39451f');
         const row = Math.floor(flat / 2.5);
         if (flat / 2.5 - row < 0.42 && noise(x * 0.035 + row * 7.7, row * 3.1, 76) > 0.77) c = t > 0.2 ? FOAM[2] : FOAM[1];
-        // (THE PALE LIGHT IN IT, far down: a moon behind black glass, broken by the water into long flat pieces)
-        const far = Math.hypot((x + 4 + (noise(3, y * 0.12, 59) - 0.5) * 34) / 172, (y - EYE.y - 14) / 62);
-        const g = 0.86 * Math.pow(Math.max(0, 1 - far), 0.8) * (0.72 + 0.75 * (noise(x * 0.012, y * 0.16, 61) - 0.3)) + by * 0.16;
-        if (g > 0.86) c = PALE_LIGHT[3];
-        else if (g > 0.6) c = PALE_LIGHT[2];
-        else if (g > 0.34) c = PALE_LIGHT[1];
-        else if (g > 0.13) c = PALE_LIGHT[0];
-        // (its hem: the sea dragged up after it and falling back in white)
-        const lap = F - y + (high < 0.35 ? (0.35 - high) * 40 : 0);
-        const f1 = 3 + 9 * noise(x * 0.045, 1, 67) * (0.4 + high);
-        const f2 = f1 + 5 + 12 * noise(x * 0.02, 5, 68) * high;
-        if (lap < f1) c = FOAM[noise(x * 0.22, y * 0.5, 69) + by * 0.4 > 0.42 ? 4 : 2];
-        else if (Math.abs(lap - f2) < 1.1 && noise(x * 0.04, 9, 70) > 0.35) c = FOAM[2];
         put(k, c);
         continue;
+      }
+      if (layer !== 'all') {
+        const ofLid = m === M_LID || m === M_RAW || m === M_BALL || lash[k] === 1;
+        if ((layer === 'lids') !== ofLid) continue;
+        if (m === M_BALL) {
+          const L = lids(x, P.open);
+          const gone = clamp01((L.u + 17 + 5 * noise(x * 0.05, 1, 201) - y) / 17) + by * 0.2;
+          if (L.l - y > 1.5 && L.l - y < 3.2 && noise(x * 0.06, 1, 231) > 0.36) put(k, hex('#f2e2c4'));
+          else if (gone > 0.12) put(k, hex('#1c0a12'), gone > 0.8 ? 210 : gone > 0.55 ? 150 : gone > 0.3 ? 95 : 45);
+          else if (L.l - y < 7) put(k, hex('#1c0a12'), 60);
+          continue;
+        }
       }
       if (m === M_BALL) {
         put(k, ballAt(x, y, gx, gy, P, by, lids(x, P.open)));
@@ -440,7 +448,7 @@ export function paintEye(P: EyePose): Px {
   }
   // --- drips hung off his brow and his foot's folds; his pink edge ---
   const solid = (k: number): boolean => Z[k] >= 0;
-  if (glass < 0.5)
+  if (glass < 0.5 && layer !== 'lids')
     for (let j = 1; j < H - 1; j++)
       for (let i = 1; i < W - 1; i++) {
         const k = j * W + i;
@@ -489,7 +497,7 @@ function veins(): Uint8Array {
 }
 
 /** His eye's ball, wet: yellowed, veined; his iris the enemy's pink burning to gold round a black slit; the lid's shadow on it. */
-function ballAt(x: number, y: number, gx: number, gy: number, P: EyePose, by: number, L: { u: number; l: number }): RGB {
+function ballAt(x: number, y: number, gx: number, gy: number, P: EyePose, by: number, L: { u: number; l: number }, bare = false): RGB {
   const bx = x / EYE.ballW;
   const byy = (y - EYE.y - 2) / EYE.ballH;
   const nz = Math.sqrt(Math.max(0.02, 1 - bx * bx - byy * byy));
@@ -504,8 +512,9 @@ function ballAt(x: number, y: number, gx: number, gy: number, P: EyePose, by: nu
   if (d < 1.0 + 0.035 * (noise(Math.atan2(iy, ix) * 7 + 30, 1, 209) - 0.5)) {
     const a = Math.atan2(iy, ix);
     // the slit: tall, its ends sharp
-    const tall = EYE.iris * 0.9;
-    const wide = mix(1.5, 36, P.slit) * Math.pow(Math.max(0, 1 - (iy / tall) ** 2), 0.72);
+    // (open, it is all but round)
+    const tall = EYE.iris * mix(0.9, 0.6, P.slit ** 2);
+    const wide = mix(1.5, 36, P.slit) * Math.pow(Math.max(0, 1 - (iy / tall) ** 2), mix(0.72, 0.5, P.slit ** 2));
     if (Math.abs(iy) < tall && Math.abs(ix) < wide) return hex('#0c060c');
     const edge = (Math.abs(ix) - wide) / EYE.iris;
     // fibres run out from the slit to the rim, gold at the slit, pink at the rim, dark round it
@@ -515,7 +524,7 @@ function ballAt(x: number, y: number, gx: number, gy: number, P: EyePose, by: nu
     const crypt = noise(a * 9, d * 5, 217) > 0.74 && d > 0.45 && d < 0.88;
     if (crypt) t -= 0.35;
     // (the glint, warm: the wet of him)
-    if (Math.hypot(ix + 25, (iy + 25) * 1.25) < 8 || Math.hypot(ix + 13, iy + 37) < 2.6) return hex('#fff2e2');
+    if (!bare && (Math.hypot(ix + 25, (iy + 25) * 1.25) < 8 || Math.hypot(ix + 13, iy + 37) < 2.6)) return hex('#fff2e2');
     return CO_IRIS[t > 0.86 ? 4 : t > 0.62 ? 3 : t > 0.36 ? 2 : t > 0.1 ? 1 : 0] as RGB;
   }
   let t = 0.18 + 0.72 * (bx * -0.42 + byy * -0.5 + nz * 0.76) + by * 0.2 - gone * 0.7 - low * 0.35 - Math.pow(Math.abs(bx), 3) * 0.55;
@@ -523,8 +532,8 @@ function ballAt(x: number, y: number, gx: number, gy: number, P: EyePose, by: nu
   const warm = Math.max(0, 1.34 - d) * 2.4;
   // (the wet on it: a long glint high on its left, a thin line of it along the lower lid)
   const g = Math.hypot((x + 92) / 34, (y - EYE.y + 26 + (x + 92) * -0.1) / 5.5);
-  if (g < 1 && gone < 0.4) return hex('#fff2e2');
-  if (L.l - y > 1.5 && L.l - y < 3.2 && noise(x * 0.06, 1, 231) > 0.36) return hex('#f2e2c4');
+  if (!bare && g < 1 && gone < 0.4) return hex('#fff2e2');
+  if (!bare && L.l - y > 1.5 && L.l - y < 3.2 && noise(x * 0.06, 1, 231) > 0.36) return hex('#f2e2c4');
   // veins: from his corners in toward the iris, forked, thick at the root
   const ve = veins()[(Math.round((y + EYE_FRAME.ay) * 2) | 0) * EYE_FRAME.w * 2 + (Math.round((x + EYE_FRAME.ax) * 2) | 0)];
   if (ve > 0) return CO_VEIN[ve > 1 ? (t > 0.5 ? 3 : t > 0.22 ? 2 : 1) : t > 0.5 ? 4 : t > 0.22 ? 3 : 1] as RGB;
@@ -560,32 +569,97 @@ function blur(Z: Float32Array, W: number, H: number, r: number): Float32Array {
   return B;
 }
 
-/** THE LIGHT PASSING UNDER, seen through the water: wider than the stone, brightest where it is, its trail behind it; broken by the water
- *  in long flat pieces. Its middle is the picture's middle. (Laid added over the water, the stone left black against it.) */
-export const LIGHT_FRAME = { w: 1040, h: 420 } as const;
-export function paintDeepLight(): Px {
-  const W = LIGHT_FRAME.w * 2;
-  const H = LIGHT_FRAME.h * 2;
-  const px = new Px(W, H);
-  for (let j = 0; j < H; j++)
-    for (let i = 0; i < W; i++) {
-      const x = (i + 0.5) / 2 - LIGHT_FRAME.w / 2;
-      const y = (j + 0.5) / 2 - LIGHT_FRAME.h / 2;
-      const wob = (noise(x * 0.02, y * 0.09, 301) - 0.5) * 60;
-      const xx = x + wob;
-      const head = Math.hypot(xx / (x > 0 ? 350 : 480), y / 185);
-      const core = Math.hypot(xx / 290, y / 128);
-      let v = 0.7 * Math.pow(Math.max(0, 1 - head), 1.1) + 0.95 * Math.pow(Math.max(0, 1 - core), 0.6);
-      v *= 0.78 + 0.6 * (noise(x * 0.014, y * 0.11, 303) - 0.35);
-      const b = BAYER[(j & 3) * 4 + (i & 3)];
-      const q = Math.floor(v * 7 + b * 0.9 + 0.5) / 7;
-      if (q <= 0) continue;
-      const c = PALE_LIGHT[q > 0.75 ? 3 : q > 0.3 ? 2 : 1];
-      const k = (j * W + i) * 4;
-      px.d[k] = c[0];
-      px.d[k + 1] = c[1];
-      px.d[k + 2] = c[2];
-      px.d[k + 3] = Math.round(255 * clamp01(q * 1.05));
+// ---------------------------------------------------------------------------------------------
+// THE PIECES THE SCENE MOVES (tools/bake_eye_entrance.ts): each a picture and where its corner is, game pixels from the back edge's middle
+
+export interface Piece { px: Px; x: number; y: number }
+const NOWHERE = { u: -9999, l: 9999 };
+function piece(x0: number, y0: number, w: number, h: number, at: (x: number, y: number, by: number, put: (c: RGB, a?: number) => void) => void): Piece {
+  const px = new Px(w * 2, h * 2);
+  for (let j = 0; j < h * 2; j++)
+    for (let i = 0; i < w * 2; i++) {
+      const k = (j * w * 2 + i) * 4;
+      at(x0 + (i + 0.5) / 2, y0 + (j + 0.5) / 2, BAYER[(j & 3) * 4 + (i & 3)], (c, a = 255) => {
+        px.d[k] = c[0];
+        px.d[k + 1] = c[1];
+        px.d[k + 2] = c[2];
+        px.d[k + 3] = a;
+      });
     }
-  return px;
+  return { px, x: x0, y: y0 };
 }
+/** Him cut to a box. */
+export function cut(px: Px, x0: number, y0: number, w: number, h: number): Piece {
+  const out = new Px(w * 2, h * 2);
+  const i0 = (x0 + EYE_FRAME.ax) * 2;
+  const j0 = (y0 + EYE_FRAME.ay) * 2;
+  for (let j = 0; j < h * 2; j++) out.d.set(px.d.subarray(((j0 + j) * px.w + i0) * 4, ((j0 + j) * px.w + i0 + w * 2) * 4), j * w * 8);
+  return { px: out, x: x0, y: y0 };
+}
+export const LID_BOX = [-268, -166, 536, 202] as const;
+/** The white of it, no iris on it, a little past the lids at their widest. */
+export const ballPiece = (): Piece =>
+  piece(-244, -146, 488, 162, (x, y, by, put) => {
+    const L = lids(x, 1);
+    if (Math.abs(x) >= EYE.w || y < L.u - 3 || y > L.l + 3) return;
+    put(ballAt(x, y, 9999, EYE.y, EYE_POSES.you, by, NOWHERE, true));
+  });
+/** The iris by itself, round its own middle, turned (`tx`, `ty`: how much of its width and height is seen) and its pupil `slit`. */
+export const irisPiece = (tx: number, ty: number, slit: number): Piece =>
+  piece(-80, -80, 160, 160, (x, y, by, put) => {
+    const X = x / tx;
+    const Y = y / ty;
+    if (Math.hypot(X, Y) / EYE.iris >= 1 + 0.035 * (noise(Math.atan2(Y, X) * 7 + 30, 1, 209) - 0.5)) return;
+    const c = ballAt(X, Y + EYE.y + 2, 0, EYE.y + 2, { ...EYE_POSES.you, slit }, by, NOWHERE, true);
+    put(c);
+  });
+/** Its fire on the white round it. */
+export const haloPiece = (): Piece =>
+  piece(-112, -112, 224, 224, (x, y, by, put) => {
+    const g = (1 - Math.hypot(x, y) / 110) * 2.6 + by * 0.5;
+    if (g > 0.22) put(hex('#e0607a'), g > 0.9 ? 120 : g > 0.55 ? 80 : 40);
+  });
+/** The wet on it: the long one that stays where it is; the two that lie over the iris. */
+export const wetPiece = (): Piece =>
+  piece(-150, -112, 116, 50, (x, y, _by, put) => {
+    if (Math.hypot((x + 92) / 34, (y - EYE.y + 26 + (x + 92) * -0.1) / 5.5) < 1) put(hex('#fff2e2'), 235);
+  });
+export const glintPiece = (): Piece =>
+  piece(-40, -48, 44, 40, (x, y, _by, put) => {
+    if (Math.hypot(x + 25, (y + 25) * 1.25) < 8 || Math.hypot(x + 13, y + 37) < 2.6) put(hex('#fff2e2'));
+  });
+/** Where his foot is, and the top of the lifted water at its highest, at each picture pixel across (game pixels). */
+export const shapeOf = (): { foot: number[]; top: number[] } => {
+  const foot: number[] = [];
+  const top: number[] = [];
+  for (let i = 0; i < EYE_FRAME.w * 2; i++) {
+    const x = (i + 0.5) / 2 - EYE_FRAME.ax;
+    foot.push(Math.round(footAt(x) * 2) / 2);
+    top.push(Math.abs(x) > HALF - 5 ? foot[i] : Math.round(topAt(x, 1, 1) * 2) / 2);
+  }
+  return { foot, top };
+};
+
+/** THE LIGHT IN THE DEEP: a great soft oval, far wider than the stone, broken a little by the water; and across the middle of it, hardly
+ *  there, one long upright dark: seen for a moment, and not understood till he looks at you. */
+export const LIGHT = { rx: 330, ry: 168 } as const;
+export const lightPiece = (): Piece =>
+  piece(-340, -172, 680, 344, (x, y, by, put) => {
+    const wob = (noise(4, y * 0.05, 301) - 0.5) * 10;
+    const far = Math.hypot((x + wob) / LIGHT.rx, y / LIGHT.ry);
+    let v = Math.pow(sm(1, 0.12, far), 1.15) * (0.93 + 0.2 * (noise(x * 0.012, y * 0.1, 303) - 0.5));
+    // (the slit)
+    const tall = y / (LIGHT.ry * 0.9);
+    const slit = 20 * Math.pow(Math.max(0, 1 - tall * tall), 0.8);
+    v *= 1 - 0.34 * sm(slit + 9, slit - 12, Math.abs(x + wob * 0.3));
+    const q = Math.floor(v * 12 + by * 0.95 + 0.5) / 12;
+    if (q <= 0) return;
+    put(PALE_LIGHT[q > 0.72 ? 3 : q > 0.3 ? 2 : 1], Math.round(255 * clamp01(q)));
+  });
+/** The same, inside the lifted water: a round pale glow. */
+export const glowPiece = (): Piece =>
+  piece(-130, -90, 260, 180, (x, y, by, put) => {
+    const v = Math.pow(sm(1, 0, Math.hypot(x / 128, y / 88)), 1.1);
+    const q = Math.floor(v * 10 + by * 0.95 + 0.5) / 10;
+    if (q > 0) put(PALE_LIGHT[q > 0.7 ? 3 : q > 0.3 ? 2 : 1], Math.round(235 * clamp01(q)));
+  });

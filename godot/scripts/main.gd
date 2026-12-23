@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, off till his yes: `--queenintro=1`: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (THE DROWNED EYE'S ENTRANCE, off till his yes: `--eyeintro=1`: boss_cines/eye.gd)
+	if _arg("eyeintro") != "":
+		load("res://scripts/boss_cines/eye.gd").EYE_INTRO = _arg("eyeintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -5817,11 +5820,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 10'S WAY IN TO ITS BOSS: check_f10gate.gd)
 	if _arg("only") == "f10gate":
 		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE DROWNED EYE'S ENTRANCE, ITS STILLS: check_eye_scene.gd)
-	if _arg("only") == "eyescene":
-		await load("res://scripts/check_eye_scene.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CANYON WALLS, RUN ALONG: check_canyon_walls.gd, `--lay=<laying> --starts=<file>`)

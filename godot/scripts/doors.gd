@@ -208,7 +208,8 @@ func _process(dt: float) -> void:
 		intro_t = maxf(0.0, intro_t - dt)
 	if boss != null:
 		var waited: bool = boss.waits
-		boss.waits = alive and (gate_up or intro_t > 0.0)
+		# (floor 10: he waits through his entrance on his stone, and only then: boss_cines/eye.gd)
+		boss.waits = alive and (gate_up or intro_t > 0.0 or (map.stone != null and boss.cine != null))
 		# (floor 13's pair: the other waits with it)
 		var other = _partner(boss)
 		if other != null:
