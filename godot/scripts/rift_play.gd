@@ -52,7 +52,7 @@ const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8, "chief": 3.0}
 ## HOW HARD IT PULLS AT EACH HERO (times SHUT): measured, so that a steady hand holds it about two times in three with every one of them
-const PULL_AT := {"warrior": 1.42, "mage": 1.73, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.3, "ranger": 1.28}
+const PULL_AT := {"warrior": 1.42, "mage": 1.73, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.3, "ranger": 1.25}
 ## (and on the first floors softer, the same for all: SOFT of it on floor 2, all of it from floor 8)
 const SOFT := 0.9
 ## (how much harder than its kind's share a blow of theirs is: who stands still among them pays for it)

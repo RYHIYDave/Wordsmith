@@ -652,7 +652,8 @@ func _blow(r) -> void:
 	var c = r._make(r.P["chief"], r.at + Vector2(2.6, 0.0))
 	h.unhurt = false
 	h.home = h.world
-	var had: float = h.life
+	# (his barrier is his too: it takes a blow before his life does)
+	var had: float = h.life + h.barrier
 	var costs: Array = []
 	for f in 1500:
 		r._queue = []
@@ -668,10 +669,10 @@ func _blow(r) -> void:
 		else:
 			h.auto_dir = Vector2.ZERO
 		await M.get_tree().process_frame
-		if h.life < had - 1.0:
-			costs.append((had - h.life) / h.max_life)
+		if h.life + h.barrier < had - 1.0:
+			costs.append((had - h.life - h.barrier) / h.max_life)
 			h.life = h.max_life
-		had = h.life
+		had = h.life + h.barrier
 		if costs.size() >= 6:
 			break
 	_line(not costs.is_empty() and costs.min() >= 0.2 and costs.max() <= 0.345, "%s, %s on %s: a blow of its costs him %s of his life" % [r.P["chief"]["name"], h.cls, M.place, ", ".join(costs.map(func(q): return "%.0f%%" % (q * 100.0)))])
