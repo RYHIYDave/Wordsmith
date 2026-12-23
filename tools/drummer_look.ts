@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { clash, farOff, finish, floorOf, heldOf, part, png, toward, trail } from './snow_look';
 import type { Held, Who } from './snow_look';
+import { MOVES, posed } from '../src/art/drummer_moves';
 import { POSE, beast, slabs, wreck } from '../src/art/drummer_beast';
 import type { Beast, BeastPose } from '../src/art/drummer_beast';
 import { BROW, SNOW, Scene, castOf, lay, motes, oval, paintPlain, plates, steam, vn } from '../src/art/snow_battle';
@@ -23,6 +24,20 @@ if (what?.startsWith('pose:')) {
   for (let i = 0; i < px.w * px.h; i++) if (!px.d[i * 4 + 3]) px.d.set([206, 150, 160, 255], i * 4);
   writeFileSync(`${out}/pose_${n}_${yaw}.png`, png(px.w, px.h, px.d));
   console.log(n, yaw, 'chain off by', b.off.toFixed(1), 'club at', b.club.map((v) => v.toFixed(0)).join(' '), Date.now() - t, 'ms');
+}
+
+// a move's painted pictures in rows, half size: node --import tsx tools/drummer_look.ts strip:<move>:<yaw>[:look] <dir>
+if (what?.startsWith('strip:')) {
+  const [, n, yaw, look] = what.split(':'), m = MOVES[n], C = 6, W = 330, H = 270, rows = Math.ceil(m.picks.length / C), d = new Uint8ClampedArray(W * C * H * rows * 4);
+  for (let i = 0; i < d.length; i += 4) d.set([206, 150, 160, 255], i);
+  m.picks.forEach((f, i) => {
+    const b = beast(Number(yaw), BK * 0.55, posed(n, f, (Number(look) || m.looks[0]) as 1 | 2 | 3)).d.px, X = (i % C) * W, Y = Math.floor(i / C) * H;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = ((y + BC.ay - 225) * b.w + x + BC.ax - 195) * 4; if (b.d[o + 3]) d.set(b.d.subarray(o, o + 4), ((Y + y) * W * C + X + x) * 4); }
+    if (f === m.hit) for (let x = 0; x < W; x++) for (let y = 0; y < 3; y++) d.set([200, 20, 40, 255], ((Y + y) * W * C + X + x) * 4);
+    for (let x = 0; x < W; x++) d.set([150, 100, 120, 255], ((Y + 232) * W * C + X + x) * 4 * (0) + ((Y + H - 1) * W * C + X + x) * 4);
+  });
+  writeFileSync(`${out}/strip_${n}_${yaw}.png`, png(W * C, H * rows, d));
+  console.log(n, m.picks.length, 'pictures');
 }
 
 // ------------------------------------------------------------------------------------------------ THE HERO, a step further off
@@ -386,3 +401,69 @@ const PICS: Readonly<Record<string, Pic>> = {
   },
 };
 if (what?.startsWith('scene:')) picture(what.slice(6), PICS[what.slice(6)], out);
+
+// ------------------------------------------------------------------------------------------------ WHAT THE FIELD NEEDS IN THE GAME
+// node --import tsx tools/drummer_look.ts field godot/assets/drummer : the ice cracked, slabs of it, the ruins, snow thrown up, his breath
+if (what === 'field') {
+  interface Cut { n: string; w: number; h: number; ax: number; ay: number; d: Uint8ClampedArray }
+  const cuts: Cut[] = [];
+  const trim = (n: string, w: number, h: number, ax: number, ay: number, d: Uint8ClampedArray): void => {
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0) { cuts.push({ n, w: 1, h: 1, ax: 0, ay: 0, d: new Uint8ClampedArray(4) }); return; }
+    const W = x1 - x0 + 1, H = y1 - y0 + 1, o = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) o.set(d.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + W) * 4), y * W * 4);
+    cuts.push({ n, w: W, h: H, ax: ax - x0, ay: ay - y0, d: o });
+  };
+  for (const [i, r, far, seed, wide] of [[0, 128, 230, 71, 1.4], [1, 84, 170, 74, 1.2], [2, 46, 84, 41, 1]] as const) {
+    const cx = 633, cy = 400, B = new Broken([{ x: cx, y: cy, r, far, seed, wide }]), w = far * 2 + 20, h = far + 20, d = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const X = x - w / 2 + cx, Y = Math.round(y - h / 2 + cy), o = Y * 1266 + X, c = B.at(X, Y, false);
+      // (a plate that hardly leans is the snow itself)
+      if (c && (B.gap[o] || B.gap[o + 1266] || Math.abs(B.plate[o]) > 0.55)) d.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
+    }
+    trim('crack' + i, w, h, w / 2, h / 2, d);
+  }
+  ([[81, 14, 16, 34, 0.95], [60, 11, 9, 22, 0.75], [83, 10, 8, 26, 0.95]] as const).forEach(([seed, n, a, b, k], i) => { const s = slabs(BK, seed, n, a, b, k); trim('slabs' + i, s.px.w, s.px.h, 230, 190, s.px.d as Uint8ClampedArray); });
+  for (const k of ['drum', 'tower'] as const) { const s = wreck(k === 'drum' ? BK : BK * 0.9, k); trim('wreck_' + k, s.px.w, s.px.h, 210, 170, s.px.d as Uint8ClampedArray); }
+  // SNOW THROWN UP BY A BLOW: a torn crown, up fast, falling outward, thin at the last; eight pictures
+  const F = 8, w = 330, h = 230, ax = 165, ay = 165;
+  for (let f = 0; f < F; f++) {
+    const d = new Uint8ClampedArray(w * h * 4), near = new Float32Array(w * h).fill(-1e9), t = (f + 0.6) / F, R = 34 + 92 * (1 - (1 - t) ** 2), H = 92 * Math.sin(Math.min(1, t * 1.05 + 0.12) * 3.05) * (f < 1 ? 0.8 : 1);
+    const dot = (x: number, y: number, n: number, c: RGB): void => { x = Math.round(x) + ax; y = Math.round(y) + ay; if (x < 0 || y < 0 || x >= w || y >= h || n < near[y * w + x]) return; near[y * w + x] = n; d.set([c[0], c[1], c[2], 255], (y * w + x) * 4); };
+    for (let a = 0; a < 6.283; a += 0.006) {
+      const tooth = 0.16 + 1.25 * vn(a * 2.1 + 3, 1, 51) ** 1.5 * (0.45 + 1.0 * vn(a * 9, 2, 52)), hi = H * tooth;
+      for (let q = 0; q < hi; q += 0.8) {
+        const k = q / hi, r = R * (0.5 + 0.12 * vn(a * 5, 7, 58) + 0.62 * k ** 0.8) + (vn(a * 8, k * 5, 53) - 0.5) * 12, x = Math.cos(a) * r, y = Math.sin(a) * r * 0.5, n = vn(a * 26 + f * 0.3, q / 5, 54) * 0.6 + vn(a * 60, q / 2.2, 55) * 0.4;
+        // (it tears from the foot up as it comes down)
+        if (n < 0.1 + t * 0.52 + (t > 0.45 ? (1 - k) * (t - 0.45) * 0.9 : 0) + k * 0.12) continue;
+        const lit = k + (n - 0.5) * 0.8 - Math.cos(a) * 0.22;
+        dot(x, y - q, y, SNOW[lit > 0.72 ? 10 : lit > 0.5 ? 9 : lit > 0.32 ? 6 : lit > 0.12 ? 4 : 3]);
+      }
+    }
+    for (let i = 0; i < 150; i++) { const a = hash(i, 1, 56) * 6.283, v = 0.6 + hash(i, 2, 56) * 0.75, r = (26 + 125 * t * v), q = 118 * v * Math.sin(Math.min(1, t * (0.8 + hash(i, 3, 56) * 0.4)) * 3.14), s = hash(i, 4, 56) < 0.12 ? 4 : hash(i, 4, 56) < 0.45 ? 2 : 1; for (let u = 0; u < s; u++) for (let b = 0; b < s; b++) if (s < 4 || (u + b > 0 && u + b < 6)) dot(Math.cos(a) * r + u, Math.sin(a) * r * 0.5 - q + b, Math.sin(a) * r * 0.5 + 40, b > s / 2 ? [150, 142, 206] : [255, 242, 226]); }
+    trim('burst' + f, w, h, ax, ay, d);
+  }
+  // HIS BREATH: a heap that rolls, soft, lighter at its top; six pictures
+  for (let f = 0; f < 6; f++) {
+    const w2 = 90, h2 = 90, d = new Uint8ClampedArray(w2 * h2 * 4), t = (f + 0.5) / 6;
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) {
+      let v = 0;
+      for (let i = 0; i < 9; i++) { const a = i * 2.4 + 0.9, far = Math.sqrt(i / 9), r = (15 - far * 7) * (0.5 + t * 0.8), cx = 45 + (Math.cos(a) * 19 * far - t * 6) * (0.35 + t), cy = 58 - t * 26 + (Math.sin(a) * 9 * far - far * 4) * (0.4 + t), q = 1 - Math.hypot(x - cx, y - cy) / r; v = Math.max(v, q + (y < cy ? 0.12 : -0.08)); }
+      const n = vn(x / 6, y / 6 + f * 0.7, 61);
+      if (v < 0.12 + n * 0.3 + t * 0.35) continue;
+      const b = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16;
+      if (v < 0.3 + t * 0.4 && b < 0.45 + t * 0.2) continue;
+      d.set([...(v > 0.62 ? [255, 238, 226] : v > 0.4 ? [240, 208, 208] : [206, 176, 200]), 255], (y * w2 + x) * 4);
+    }
+    trim('breath' + f, w2, h2, 45, 58, d);
+  }
+  let x = 0, y = 0, row = 0;
+  const W = 1024, at: Record<string, number[]> = {};
+  for (const c of [...cuts].sort((a, b) => b.h - a.h)) { if (x + c.w > W) { x = 0; y += row + 1; row = 0; } at[c.n] = [x, y, c.w, c.h, c.ax, c.ay]; x += c.w + 1; row = Math.max(row, c.h); }
+  const H2 = y + row, d = new Uint8ClampedArray(W * H2 * 4);
+  for (const c of cuts) { const [X, Y] = at[c.n]; for (let v = 0; v < c.h; v++) d.set(c.d.subarray(v * c.w * 4, (v + 1) * c.w * 4), ((Y + v) * W + X) * 4); }
+  writeFileSync(out + '/field.png', png(W, H2, d));
+  writeFileSync(out + '/field.json', JSON.stringify(at));
+  console.log('FIELD', cuts.length, 'cuts', W, 'x', H2);
+}

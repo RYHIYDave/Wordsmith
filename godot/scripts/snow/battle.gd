@@ -510,7 +510,7 @@ func bursts(p: Vector2) -> void:
 func _stream(now := false) -> void:
 	var cam := get_viewport().get_camera_2d()
 	var c: Vector2 = Iso.to_screen(hero.world.x, hero.world.y) if now or cam == null else cam.get_screen_center_position()
-	var half := get_viewport_rect().size / 2.0
+	var half := get_viewport_rect().size / 2.0 / (cam.zoom if cam != null else Vector2.ONE)
 	var size := float(land["block"])
 	var a := ((c - half - Vector2(220, 160)) / size).floor()
 	var b := ((c + half + Vector2(220, 160)) / size).floor()
@@ -592,7 +592,7 @@ func _make_back(on: Node2D) -> void:
 func _place_back() -> void:
 	var cam := get_viewport().get_camera_2d()
 	var c: Vector2 = cam.get_screen_center_position() if cam != null else Iso.to_screen(hero.world.x, hero.world.y)
-	var half := get_viewport_rect().size / 2.0
+	var half := get_viewport_rect().size / 2.0 / (cam.zoom if cam != null else Vector2.ONE)
 	var on := clampf((c.x - float(land["sx"])) / float(land["long"]), 0.0, 1.0)
 	var ry := ridge(c.x, 420.0)
 	var lean := (ridge(c.x + 520.0, 160.0) - ridge(c.x - 520.0, 160.0)) / 1040.0

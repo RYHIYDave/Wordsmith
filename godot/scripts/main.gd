@@ -6464,6 +6464,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_touch_targets.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE DRUMMER, the snow's boss: his moves: snow/check_drummer.gd; `--snow=1 --place=battle`)
+	if _arg("only") == "drummer":
+		await load("res://scripts/snow/check_drummer.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "snowbattle":
 		await load("res://scripts/snow/check_battle.gd").new().run(self, hero, dir)
 		get_tree().quit()
