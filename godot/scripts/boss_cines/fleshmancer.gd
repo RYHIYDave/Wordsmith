@@ -28,6 +28,7 @@ const ENTRANCE := {
 	"long": OVER + 0.05,
 	"breath": 1.4,
 	"no_ring": true,
+	"alone": true,
 	"hero_out": true,
 	## (a tablet's screen: at 3 his line has no room beside him)
 	"narrow": [1150.0, 2.0],

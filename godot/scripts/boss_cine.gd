@@ -65,6 +65,8 @@ const TOWARD := 0.9
 ## from where he stands (`right`: toward the side of the screen he faces), eased from one to the next, in place of SAFE FRAMING's own choice:
 ## for a scene that is more than he (the Fleshmancer's slab), whose file then answers for it that he is whole in the frame.
 ## A NARROW SCREEN (`narrow`: [wide, zoom], none unless said): on a screen narrower than `wide` (a tablet's) that zoom in place of `zoom`.
+## THE WARLOCK'S BOUND DEMON OUT OF THE PICTURE (`alone`: true): as big as a boss, it walked across the scene: it fades as the framing comes in
+## and is back as it goes. Only its picture: where it is and what it does are as they were.
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -191,6 +193,7 @@ func _sweep(why: String) -> void:
 
 func _exit_tree() -> void:
 	_fling_off()
+	_demon_seen(1.0)
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -573,6 +576,8 @@ func _process(dt: float) -> void:
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
 		_k = 0.0
+	if bool(spec.get("alone", false)):
+		_demon_seen(1.0 - _k if _k < 0.98 else 0.0)
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
 	if cam != null:
 		# (ZOOM, a beat's own (`zoom`): eased to it, as the framing comes in and goes)
@@ -893,6 +898,15 @@ func _shot_aim(V: Vector2, Z: float) -> Vector2:
 		var B := _now_box().merge(_hero_box())
 		return Vector2(m.position.x + side * V.x / 6.0 / Z, B.get_center().y)
 	return _shot_box(false).get_center()
+
+
+## (`alone`) How much of the Warlock's Bound Demon is seen, 0 to 1 (heroes/warlock_look.gd keeps `modulate` for its own coming and going).
+func _demon_seen(a: float) -> void:
+	if not is_instance_valid(hero) or hero.kit == null or hero.kit.get("look") == null or not is_instance_valid(hero.kit.look):
+		return
+	var d = hero.kit.look.get("_bound_node")
+	if d != null and is_instance_valid(d):
+		d.self_modulate.a = a
 
 
 ## (`pan`) Where the camera looks now, world units.

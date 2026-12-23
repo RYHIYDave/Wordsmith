@@ -38,6 +38,7 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.4,
 	"no_ring": true,
+	"alone": true,
 	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
 	## (coming down out of the top of the picture she is outside it by design; the hero in the picture, out of it for her landing, in again)
 	"open": [[DROP - 0.1, DROP + T.SPREAD_AT + 0.05]],
