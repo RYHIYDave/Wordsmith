@@ -2714,6 +2714,7 @@ func _build(where: String, arrive: String) -> void:
 	var shadows := Shadows.new()
 	shadows.hero = hero
 	shadows.monsters = monsters
+	shadows.near_only = prison_anew != null
 	_place.add_child(shadows)
 	_place.move_child(shadows, fx.get_index() + 1)
 	if not is_home(where):

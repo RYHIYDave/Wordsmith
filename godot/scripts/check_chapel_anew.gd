@@ -39,6 +39,19 @@ func run(M, hero, dir: String) -> void:
 		"film":
 			await _film(C, M, hero)
 			return
+		"cave":
+			# (the wall coming down, as ways.gd shows it, he right before it)
+			var at := Vector2(M.map.ways["cave"]["spot"]["a"] + 1.5, M.map.ways["cave"]["spot"]["plane"])
+			hero.world = at + Vector2(-0.5, 4.2)
+			for m in M._monsters.list:
+				if is_instance_valid(m):
+					m.state = "sleep"
+			await M._wait(1.2)
+			for i in 34:
+				M.look.show_variant("cave", minf(1.0, i / 28.0))
+				await M._wait(0.15)
+				await _shot(M, dir, "cave_%02d" % i)
+			return
 		"quests":
 			await _quests(M, hero, dir)
 			return
@@ -108,11 +121,31 @@ func run(M, hero, dir: String) -> void:
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/%s_%s_bare.png" % [dir, v, tag])
+		if M.prison_anew != null:
+			print("MEMORY ", M.prison_anew.held())
 		var vp: Viewport = M.get_viewport()
 		var calls := 0
 		for ty in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_CANVAS]:
 			calls += vp.get_render_info(ty, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		print("CHAPEL %s %s: draw calls %d; textures %.1f MB" % [v, tag, calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
+		if M._arg("cost") == "2":
+			var see := Rect2(M.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO, Vector2(1266, 585)).grow(120.0)
+			var parts2 := {"": func(m): return [m], "_sprite": func(m): return [m._sprite], "_lights": func(m): return [m._lights], "_over": func(m): return [m._over]}
+			for w in [false, true]:
+				for k in parts2:
+					var L: Array = []
+					for m in M._monsters.list:
+						if is_instance_valid(m) and see.has_point(m.position) == w:
+							for c in parts2[k].call(m):
+								if c != null and c.get_parent() != null:
+									L.append([c, c.get_parent(), c.get_index()])
+					for c in L:
+						c[1].remove_child(c[0])
+					await RenderingServer.frame_post_draw
+					await RenderingServer.frame_post_draw
+					print("COST monsters %s, %d %s: %d" % ["on the screen" if w else "off it", L.size(), k, calls - int(vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))])
+					for c in L:
+						c[1].add_child(c[0])
 		# (`--cost=1`: what each part of the place takes of them)
 		if M._arg("cost") == "1" and M.prison_anew != null:
 			var P = M.prison_anew
@@ -152,7 +185,7 @@ func _film(C, M, hero) -> void:
 	away.call(Vector2(195, 189), 19.0)
 	hero.world = Vector2(201.5, 187.5)
 	C._pack(Vector2(195.0, 189.0), [["skeleton", 0, 0], ["skeleton", 1.2, 1.6], ["skeleton", -1, -1.8], ["archer", -4.5, 0.5], ["dagger", -2.5, 3.5]])
-	await C._to(Vector2(194.5, 190.0), true, 13.0)
+	await C._to(Vector2(194.5, 190.0), true, 11.0)
 	await C._for(0.6)
 	C._mark("pit")
 	hero.world = Vector2(88.5, 103.5)
@@ -177,17 +210,38 @@ func _film(C, M, hero) -> void:
 		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(68, 105)) < 17.0:
 			m.world = Vector2(190.5, 200.5)
 	C._pack(Vector2(68.5, 106.5), [["skeleton", 0, 0], ["skeleton", 1.8, 1.2], ["skeleton", -1.8, 1.4], ["skeleton", 0.4, 3], ["shade", 3.4, -0.4], ["archer", -5.5, 1], ["cultist", -3, -5], ["brute", -2.5, 4.5]])
-	await C._to(Vector2(67.5, 107.0), true, 19.0)
+	await C._to(Vector2(67.5, 107.0), true, 15.0)
 	await C._for(0.5)
 	C._mark("door")
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(64, 56)) < 15.0:
 			m.world = Vector2(190.5, 200.5)
 	hero.world = Vector2(74.5, 53.5)
-	await C._to(Vector2(63.5, 56.5))
-	await C._for(1.0)
-	await C._to(Vector2(59.6, 56.5), false)
-	await C._for(2.0)
+	await C._to(Vector2(63.5, 56.5), false, 5.0)
+	await C._to(Vector2(59.4, 56.5), false, 4.0)
+	# (his end: the last blow, the wall of the dead comes down, and he goes to what is behind it)
+	C._mark("wall")
+	var spot: Dictionary = M.map.ways["cave"]["spot"]
+	var at := Vector2(float(spot["a"]) + 1.5, float(spot["plane"]))
+	hero.world = at + Vector2(0.5, 5.2)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			m.world = at + Vector2(-2.2, 5.6)
+			m.face = (hero.world - m.world).normalized()
+			m._place()
+			m.life = minf(m.life, 70.0)
+	var t := 0.0
+	while t < 9.0 and not M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss and not m.dead).is_empty():
+		var b = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
+		hero._turn((b.world - hero.world).normalized())
+		hero.auto_attack = true
+		t += await C._frame()
+	hero.auto_attack = false
+	await C._to(at + Vector2(0.6, 4.0), false, 2.0)
+	hero._turn(Vector2(-0.2, -1.0).normalized())
+	await C._for(4.8)
+	await C._to(at + Vector2(0.0, 1.7), false, 3.0)
+	await C._for(0.7)
 	C._mark("end")
 	print("CHAPEL FILM DONE")
 

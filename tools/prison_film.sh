@@ -3,7 +3,7 @@
 # (CUT_ONLY=1: only cut again what is there.)
 set -euo pipefail
 out=$1; w=$(realpath -m "$2"); mkdir -p "$w"
-[ -n "${CUT_ONLY:-}" ] || { rm -f "$w"/f*.jpg; XDG_DATA_HOME="$w/data" timeout 1500 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$w/s.avi" -- --only="${WS_ONLY:-prison}" --part=film --prisonanew=1 --deadanew=1 --hudwordsedged=1 --shots="$w" --phone=1266x585 --touch=1 > "$w/log.txt" 2>&1; }
+[ -n "${CUT_ONLY:-}" ] || { rm -f "$w"/f*.jpg; XDG_DATA_HOME="$w/data" timeout 1500 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$w/s.avi" -- --only="${WS_ONLY:-prison}" --part=film --prisonanew=1 --deadanew=1 ${WS_MORE:-} --hudwordsedged=1 --shots="$w" --phone=1266x585 --touch=1 > "$w/log.txt" 2>&1; }
 python3 - "$w" "$out" <<'P'
 import re,subprocess,sys,os
 w,out=sys.argv[1:]

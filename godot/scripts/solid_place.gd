@@ -75,12 +75,15 @@ var _foe_open := 0.0
 var _foe_at := Vector3.ZERO
 var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, colour]
 var _stair := {}
+var _most := 0         # the most blocks of ground held at once
 ## (a place whose blocks carry, in 32 rows more, how high every fourth dot is: solid_places.ts `heights`; it gives its own `_ground_mat`)
 var heights := false
 ## (how many dots past the screen a block of the ground is kept once it is in)
 var keep_by := 900.0
 ## (how many of the motes are drips, and what colour the dust is)
 var drips := 0.035
+## (what is thrown up where something breaks: its dust, and paler its stones)
+var thrown := Color(0.5, 0.52, 0.68)
 var dust := Color(0.9, 0.95, 1.0)
 
 const NUMBERS := """
@@ -283,6 +286,18 @@ func _sheet_with(i: Image) -> Image:
 	return i
 
 
+## What this place holds in the picture memory at the most, told in megabytes (a byte a dot): for the checks.
+func held() -> String:
+	var ground := _most * BLOCK * BLOCK / 1048576.0
+	var sheet := _sheet.get_width() * _sheet.get_height() / 1048576.0
+	var light := _floor.get_width() * _floor.get_height() / 1048576.0
+	var deeps := 0.0
+	for n in _deep[0].get_parent().get_children():
+		if n is Polygon2D and n.texture != null and n.texture.get_width() == 1536:
+			deeps += 1536 * 768 / 1048576.0
+	return "%.1f MB held (ground %d blocks %.1f, what stands %.1f, the light %.1f, the deep %.1f)" % [ground + sheet + light + deeps, _most, ground, sheet, light, deeps]
+
+
 ## (what its ground and what stands are drawn with; a place may have its own)
 func _materials() -> void:
 	_ground_mat = _mat(NUMBERS)
@@ -343,6 +358,7 @@ func _stream(now := false) -> void:
 	_lock.unlock()
 	for g in got:
 		_block_in(g[0], g[1])
+	_most = maxi(_most, _under.get_child_count())
 
 
 func _unpack(k: Vector2i, at: Array) -> void:
@@ -439,7 +455,7 @@ func show_variant(name: String, k: float) -> void:
 	_show(name + "0", n)
 
 
-## THE WAYPOINT (`bits` has its dais): motes that rise from it, and the column of light as he goes and comes (0.25: its second half).
+## THE WAYPOINT (its dais is of the place itself): motes that rise from it, and the column of light as he goes and comes (0.25: its second half).
 var _way: Node2D
 var _warp := -1.0
 func play_variant(name: String, from := 0.0, _loop := false) -> void:
@@ -451,13 +467,11 @@ func has_variant(name: String) -> bool:
 	return _movers.has(name + "0")
 
 
-func _lay_waypoint(at: Vector2, dais: Sprite2D) -> void:
-	dais.position = Iso.to_screen(at.x, at.y)
-	_flat.add_child(dais)
+func _lay_waypoint(at: Vector2) -> void:
 	_way = Node2D.new()
 	_way.position = Vector2(0, (at.x + at.y + 0.3) * Iso.HH)
 	_way.set_meta("anew", true)
-	_way.draw.connect(_draw_way.bind(dais.position - _way.position))
+	_way.draw.connect(_draw_way.bind(Iso.to_screen(at.x, at.y) - _way.position))
 	stands.add_child(_way)
 
 
@@ -885,4 +899,4 @@ func _burst(at: Vector2, n: int, fast: float) -> void:
 		var r := _rand(int(at.x) + i * 7, int(_t * 60.0) + i)
 		var q := _rand(int(at.y) + i * 13, i)
 		var dust := i % 3 != 0
-		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(0.5, 0.52, 0.68, 0.45) if dust else Color(0.66, 0.68, 0.82, 1.0)])
+		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(thrown, 0.45) if dust else thrown.lightened(0.3)])

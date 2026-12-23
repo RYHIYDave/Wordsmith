@@ -1,9 +1,11 @@
 ## THE CHAPEL OF BONES ANEW: floor 4 by its candles (src/art/bone_chapel.ts made it; solid_place.gd draws it: read its head). Behind PRISON_ANEW
 ## (prison_anew.gd ON, off; `--prisonanew=1`): off, nothing here is ever made. What only this place has:
-##   THE CHANDELIERS: one to a room (`more.hangs`), a film of 32 pictures, a sixth of a turn; it goes thin while anybody fights behind it.
+##   THE CHANDELIERS: one to a room (`more.hangs`), a film of 32 pictures, a sixth of a turn. IT NEVER HIDES A FIGHT: with a figure, a shot or a
+##     warning on the ground behind it, it goes thin (THIN) in a quarter of a second, its candles less. In the Amalgamation's hall it hangs out of
+##     sight: only its light is seen, and its shadow.
 ##   THEIR SHADOW TURNS WITH THEM, over the floor, up the walls and over whoever stands there: not baked. Each block of the ground carries how high
 ##     every fourth dot of it is, so that a dot knows its place; from there toward the light, the plane the chandelier hangs in, and its shadow's
-##     picture there. In it a dot goes three tones down its own stuff's row (a dot lit by candles near by, not).
+##     picture there. In it a dot goes two tones down (one in its outer third) its own stuff's row (a dot lit by candles near by, not).
 ##   SHADOWS OF WHOEVER MOVES run away from the nearest chandelier.
 ##   CANDLES: some hundreds of small flames (`more.flames`); they lean as a figure runs by.
 extends "res://scripts/solid_place.gd"
@@ -27,15 +29,17 @@ uniform vec2 turn = vec2(1.0, 0.0);
 int turned(int n, vec2 p, float z) {
 	int tone = (n - 1) % 9;
 	int row = (n - 1) / 9;
-	if (tone < 3 || (row < 21 && row % 3 == 2)) return n;
+	if (tone < 3 || (row < 21 && row % 3 == 2) || row == 21 || row == 24 || row > 25) return n;
 	vec2 t = p / size;
 	if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return n;
 	int w = int(texture(whose, t).r * 255.0 + 0.5);
 	if (w == 0 || hangs[w - 1].w > 0.5) return n;
 	vec2 q = (p - hangs[w - 1].xy) * ((7.0 - 4.94) / (7.0 - min(z, 4.6)));
 	q = vec2(q.x * turn.x + q.y * turn.y, -q.x * turn.y + q.y * turn.x) / 6.0 + 0.5;
-	if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 || texture(shade, q).r < 0.5) return n;
-	int down = tone >= 4 ? 2 : 1;
+	if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return n;
+	float dark = texture(shade, q).r;
+	if (dark < 0.25) return n;
+	int down = tone >= 4 && dark > 0.75 ? 2 : 1;
 	if (row < 21 && row % 3 == 1) down = 1;
 	return n - down;
 }
@@ -52,25 +56,6 @@ var _candles: Array = []       # [node, middle, its flames, how it leans]
 var _candle_n := -1
 
 
-## (what the traps ask of the look: traps.gd draws them by these names out of `bits`)
-var _bits_tex: Texture2D
-var _bit := {}
-func look_data() -> Dictionary:
-	var d := super()
-	var i := Image.new()
-	i.load_png_from_buffer(FileAccess.get_file_as_bytes(HERE + "bits.solid"))
-	_bits_tex = ImageTexture.create_from_image(i)
-	var B: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERE + "bits_names.solid"))
-	for k in B:
-		_bit[k] = {"rect": Rect2(B[k][0], B[k][1], B[k][2], B[k][3]), "anchor": Vector2(B[k][4], B[k][5])}
-	var spots: Array = []
-	for a in [-1.0, 0.0, 1.0]:
-		for b in [-1.0, 0.0, 1.0]:
-			spots.append([a / 3.0, b / 3.0])
-	d["traps"] = {"holes": ["hole0", "hole1"], "spikes": range(1, 8).map(func(n): return "spike%d" % n), "plate": ["plate0", "plate1"], "slot": {"x": "slot_x", "y": "slot_y"}, "spots": spots, "steps": 7}
-	return d
-
-
 static func here(where: String, name: String) -> bool:
 	return Prison.ON and where == "floor4" and made(HERE, name)
 
@@ -82,6 +67,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	deep_far = [0.5, Vector2(342, 61)]
 	deep_near = [0.26, Vector2(-188, 123)]
 	drips = 0.0
+	thrown = Color(0.55, 0.48, 0.44)
 	warm_tint = Color(0.24, 0.1, -0.1, 0.0)
 	dust = Color(1.0, 0.88, 0.62)
 	in_shade = Color(0.84, 0.82, 1.0)
@@ -91,16 +77,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	night_cast = Vector3(0.2, 0.165, 0.29)
 	day_cast = night_cast
 	super(place, back, floor_layer)
-	main.look._sheet = _bits_tex
-	main.look._pics = _bit
 	if main.map.waypoint != null:
-		var s := Sprite2D.new()
-		s.texture = _bits_tex
-		s.centered = false
-		s.region_enabled = true
-		s.region_rect = _bit["way"]["rect"]
-		s.offset = -_bit["way"]["anchor"]
-		_lay_waypoint(Vector2(main.map.waypoint["x"], main.map.waypoint["y"]), s)
+		_lay_waypoint(Vector2(main.map.waypoint["x"], main.map.waypoint["y"]))
 	_hang_up(place)
 	_light_candles()
 
@@ -155,9 +133,10 @@ func _hang_up(place: Node2D) -> void:
 		m.set_shader_parameter("whose", wt)
 		m.set_shader_parameter("size", Vector2(w, h))
 		m.set_shader_parameter("hangs", at)
-	var mat := _mat(NUMBERS.replace("rgb, 1.0);\n}", "rgb, thin);\n}").replace("void fragment()", "varying float thin;\nvoid vertex() { thin = COLOR.a; }\nvoid fragment()"))
+	# (its candles, wax and flame, fade less than its bones)
+	var mat := _mat(NUMBERS.replace("rgb, 1.0);\n}", "rgb, (n - 1) / 9 == 21 || (n - 1) / 9 == 24 ? min(1.0, thin * 1.9) : thin);\n}").replace("void fragment()", "varying float thin;\nvoid vertex() { thin = COLOR.a; }\nvoid fragment()"))
 	for q in _hangs:
-		if int(q[3]) < 0:
+		if int(q[5]) == 1:
 			continue
 		var s := Sprite2D.new()
 		s.texture = _film_tex
@@ -172,7 +151,7 @@ func _hang_up(place: Node2D) -> void:
 		c.draw.connect(_draw_stay.bind(c))
 		c.show_behind_parent = true
 		s.add_child(c)
-		_lamps.append({"node": s, "at": Vector2(q[0], q[1]), "open": 1.0})
+		_lamps.append({"node": s, "at": Vector2(q[0], q[1]), "open": 1.0, "behind": false})
 
 
 func _draw_stay(c: Node2D) -> void:
@@ -209,6 +188,112 @@ func _breadth_at(_w: Vector2, f: Vector2) -> Vector2:
 	return b if b.x > 0.0 else -b
 
 
+## What is behind each chandelier's picture: whoever stands there, awake or not, what flies (the children of `stands` that are not the place's own),
+## and the marks on the ground (perils.gd `list`). Asked eight times a second.
+const THIN := 0.34
+var _asked := -1
+func _look_behind(mid: Vector2) -> void:
+	if int(_t * 8.0) == _asked:
+		return
+	_asked = int(_t * 8.0)
+	var near := _lamps.filter(func(l): return l["node"].visible)
+	for l in near:
+		l["behind"] = false
+	if near.is_empty():
+		return
+	var pts: Array = []
+	for n in stands.get_children():
+		if n is Node2D and n.visible and not n.has_meta("anew") and absf(n.position.x - mid.x) < 800.0 and absf(n.position.y - mid.y) < 500.0:
+			pts.append([n.position - Vector2(0, 30), 14.0])
+	if monsters != null and monsters.perils != null:
+		for p in monsters.perils.list:
+			if p.has("x") and p.has("y"):
+				pts.append([Iso.to_screen(float(p["x"]), float(p["y"])), float(p.get("r", 0.7)) * 45.0])
+			elif p.get("a") is Vector2 and p.get("b") is Vector2:
+				for k in 7:
+					var w: Vector2 = p["a"].lerp(p["b"], k / 6.0)
+					pts.append([Iso.to_screen(w.x, w.y), 24.0])
+	for l in near:
+		var c: Vector2 = l["node"].position + Vector2(0, -8)
+		for q in pts:
+			var d: Vector2 = q[0] - c
+			if (Vector2(d.x, d.y * 1.75) / (178.0 + float(q[1]))).length() < 1.0:
+				l["behind"] = true
+				break
+
+
+## THE WALL OF HIS HALL COMES DOWN (solid_place.gd show_variant): its bones fall first, in their own shapes, then its stone; cold air after.
+var _falls: Array = []     # [from, speed, born, how long it falls, what (0 skull, 1 bone, 2 stone), one's own number]
+var _fall_node: Node2D
+var _cave_at := Vector2.INF
+var _cave_open := 0.0
+func show_variant(name: String, k: float) -> void:
+	var m = _movers.get(name + "0")
+	var was: int = m["shown"] if m != null else -1
+	super(name, k)
+	if m == null or name != "cave" or m["shown"] == was:
+		return
+	_cave_at = m["at"]
+	_cave_open = k
+	var along: Vector2 = Vector2(32, 16) if str(main.map.ways["cave"]["spot"].get("alongX", true)) == "true" else Vector2(-32, 16)
+	var n: int = m["shown"]
+	if n < 1:
+		return
+	if _fall_node == null:
+		_fall_node = Node2D.new()
+		_fall_node.set_meta("anew", true)
+		_fall_node.position = Vector2(0, (_cave_at.x + _cave_at.y + 1.6) * Iso.HH)
+		_fall_node.draw.connect(_draw_falls)
+		stands.add_child(_fall_node)
+	for i in 26 if n < 5 else 16:
+		var a := _rand(i, n * 7) - 0.5
+		var high := (2.6 - 0.55 * n + 0.5 * _rand(i, n)) if n < 5 else 0.5 + 1.7 * _rand(i, n)
+		_falls.append([Iso.to_screen(_cave_at.x, _cave_at.y) + along * a * 3.0 - Vector2(0, high * ZPX), Vector2(a * 60.0 + 26.0 * (_rand(i, n + 3) - 0.5), 14.0 + 30.0 * _rand(i, n + 5)), _t + 0.22 * _rand(i, n + 9), high * ZPX, (0 if i % 2 == 0 else 1) if n < 5 else 2, i])
+
+
+func _draw_falls() -> void:
+	var left: Array = []
+	for q in _falls:
+		var u: float = _t - q[2]
+		if u < 0.0:
+			left.append(q)
+			continue
+		var fell := 260.0 * u * u
+		if fell > float(q[3]) + 6.0:
+			if u < 1.2:
+				_burst(q[0] + q[1] * u + Vector2(0, q[3]), 2, 50.0)
+			continue
+		left.append(q)
+		var at: Vector2 = (q[0] + q[1] * u + Vector2(0, fell)).round() - _fall_node.position
+		var turn := int(u * 9.0 + q[5]) % 4
+		if q[4] == 0:
+			# (a skull turning over: its round, its jaw, its two holes going round with it)
+			for q2 in [[-5, -5, 10, 9, "#7e6e72"], [-4, -7, 8, 3, "#a4927f"], [-4, -5, 5, 4, "#bfab8e"], [-3, 4, 6, 3, "#66585f"]]:
+				_fall_node.draw_rect(Rect2(at + Vector2(q2[0], q2[1]), Vector2(q2[2], q2[3])), Color(q2[4]))
+			if turn < 3:
+				_fall_node.draw_rect(Rect2(at + Vector2(-5 + turn * 2, -2), Vector2(4, 4)), Color("#2b2036"))
+				_fall_node.draw_rect(Rect2(at + Vector2(1 + turn, -2), Vector2(3, 4)), Color("#2b2036"))
+		else:
+			var big := Vector2(20, 5) if q[4] == 1 else Vector2(18, 13)
+			_fall_node.draw_set_transform(at, turn * PI / 4.0)
+			_fall_node.draw_rect(Rect2(-big / 2.0, big), Color("#7e6c62") if q[4] == 1 else Color("#4a5866"))
+			_fall_node.draw_rect(Rect2(-big / 2.0, Vector2(big.x, 2 if q[4] == 1 else 4)), Color("#b8a284") if q[4] == 1 else Color("#7c8c8c"))
+			if q[4] == 1:
+				for e in [-1, 1]:
+					_fall_node.draw_rect(Rect2(Vector2(e * 9 - 3, -5), Vector2(6, 10)), Color("#9a8672"))
+			_fall_node.draw_set_transform(Vector2.ZERO)
+	_falls = left
+	# (the cold air out of the mine: it runs low over the floor, pale, and is gone)
+	if _cave_open > 0.6:
+		var o := Iso.to_screen(_cave_at.x, _cave_at.y) - _fall_node.position
+		var into: Vector2 = Vector2(-32, 16) if str(main.map.ways["cave"]["spot"].get("alongX", true)) == "true" else Vector2(32, 16)
+		for i in 34:
+			var u := fposmod(_t * (0.16 + 0.12 * _rand(i, 1)) + _rand(i, 2), 1.0)
+			var p := o + into * u * 4.6 + Vector2(-into.x, into.y) * (_rand(i, 3) - 0.5) * (1.5 + u * 1.6) - Vector2(0, 26.0 * _rand(i, 4) * (1.0 - u * 0.7))
+			var wide := 6.0 + 18.0 * _rand(i, 5)
+			_fall_node.draw_rect(Rect2(p.round(), Vector2(roundf(wide / 2.0) * 2.0, 2)), Color(0.78, 0.86, 1.0, 0.34 * sin(u * PI)))
+
+
 ## Whether the turning shadow lies on a place, so high up.
 func shaded(w: Vector2, z: float) -> bool:
 	var q = _hung_over(w)
@@ -217,7 +302,7 @@ func shaded(w: Vector2, z: float) -> bool:
 	var p := ((w - Vector2(q[0], q[1])) * ((LIGHT - PLANE) / (LIGHT - z))).rotated(-_turn) / WIDE + Vector2(0.5, 0.5)
 	if p.x < 0.0 or p.y < 0.0 or p.x >= 1.0 or p.y >= 1.0:
 		return false
-	return _shade.get_pixel(int(p.x * _shade.get_width()), int(p.y * _shade.get_height())).r > 0.5
+	return _shade.get_pixel(int(p.x * _shade.get_width()), int(p.y * _shade.get_height())).r > 0.25
 
 
 func _light_at(w: Vector2) -> float:
@@ -245,15 +330,7 @@ func _process(dt: float) -> void:
 			continue
 		s.region_rect = Rect2(f[0], f[1], f[2], f[3])
 		s.offset = Vector2(f[4], f[5])
-		# (thin while he, or one who has seen him, is behind it)
-		var box := Rect2(s.position + Vector2(-172, -110), Vector2(344, 190))
-		var over := box.has_point(hero.position - Vector2(0, 30))
-		if not over and monsters != null:
-			for m in monsters.list:
-				if is_instance_valid(m) and not m.dead and m.seen and m.state != "sleep" and box.has_point(m.position - Vector2(0, 30)):
-					over = true
-					break
-		l["open"] = move_toward(l["open"], 0.22 if over else 1.0, dt * 2.5)
+		l["open"] = move_toward(l["open"], THIN if l["behind"] else 1.0, dt * (1.0 - THIN) / 0.25)
 		s.modulate.a = l["open"]
 	if _runes.is_empty() and loot != null and not loot.pics.is_empty():
 		_lay_runes()
@@ -261,6 +338,9 @@ func _process(dt: float) -> void:
 		if q != null:
 			q[1].visible = float(main.map.doors[q[0]]["open"]) < 0.05
 			q[1].modulate = Color(1, 1, 1).lerp(Color(1.5, 1.5, 1.5), 0.5 + 0.5 * sin(_t * 2.4))
+	_look_behind(mid)
+	if _fall_node != null:
+		_fall_node.queue_redraw()
 	_step_candles(mid, dt)
 
 

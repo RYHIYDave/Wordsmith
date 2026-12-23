@@ -29,6 +29,9 @@ const FR4 := Color("#ff8a2a")
 var hero
 var monsters
 var _t := 0.0
+## Only those near the screen drawn: what is off it is not seen, but each cost a draw call (floor 4: 278 monsters, 200 calls). On where a place made
+## solid is laid (main.gd); it changes nothing to see, and may be on everywhere.
+var near_only := false
 
 
 func _process(dt: float) -> void:
@@ -38,8 +41,11 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var tex := MageLook.blot()
+	var see := Rect2(get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO, get_viewport_rect().size).grow(320.0)
 	if monsters != null:
 		for m in monsters.list:
+			if near_only and is_instance_valid(m) and not see.has_point(m.position):
+				continue
 			if not is_instance_valid(m) or m.dead or not m.seen or not m.is_visible_in_tree():
 				continue
 			if m._sprite == null or not m._sprite.visible:
