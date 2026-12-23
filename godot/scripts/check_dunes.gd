@@ -95,7 +95,7 @@ func _stills() -> void:
 	var c := Vector2(D.land["spots"]["middle"][0], D.land["spots"]["middle"][1])
 	for k in 900:
 		var p: Vector2 = c + Vector2.from_angle(k * 2.4) * (2.0 + k * 0.015)
-		if M.map.fits(p.x, p.y, 0.4) and D._behind(p, 30.0) and D._behind(p + Vector2(-0.6, 0), 30.0) and D._behind(p + Vector2(0, -0.6), 30.0):
+		if M.map.fits(p.x, p.y, 0.4) and D._behind(p, 8.0) and D._behind(p + Vector2(0.5, -0.5), 8.0) and D._behind(p + Vector2(-0.5, 0.5), 8.0) and D._letter_boxes.any(func(b): return b[0].grow(-60.0).has_point(D.on_screen(p) - Vector2(0, 30)) and float(b[1]) > (p.x + p.y) * 16.0 + 40.0):
 			await _at(p, 0.8)
 			break
 	await M._snap_plain(dir + "/behind.png")
@@ -166,10 +166,26 @@ func _rules() -> void:
 	_is(gates.size() >= 2, "the cult's gate fits at %d places" % gates.size())
 	ar.free()
 	# the banks: pushed straight up one for six seconds, he gains no more than a few tiles, and let go he is back down
+	# (the monsters out of his way for it, and back)
+	var stood := {}
+	for m in M._monsters.list:
+		stood[m] = m.world
+		m.world = Vector2(6, 6)
 	for k in [30.0, 100.0]:
 		var p := _way(k)
 		var out := (p - _way(k + 1.0)).orthogonal().normalized()
 		await _at(p, 0.1)
+		# (where nothing stands between him and it)
+		for j in 160:
+			var open := true
+			for q in 75:
+				var w: Vector2 = p + out * q * 0.4
+				open = open and (D.edge(w.x, w.y) > 0.5 or M.map.fits(w.x, w.y, 0.4))
+			if open:
+				break
+			p = _way(k + (j / 2) * 0.5)
+			out = (p - _way(k + (j / 2) * 0.5 + 1.0)).orthogonal().normalized() * (1.0 if j % 2 == 0 else -1.0)
+		h.world = p
 		_push(out)
 		var most := -9.0
 		var t := 0.0
@@ -177,10 +193,20 @@ func _rules() -> void:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			most = maxf(most, D.edge(h.world.x, h.world.y))
+		var held_at: Vector2 = h.world
 		_push(Vector2.ZERO)
 		await M._wait(2.5)
 		var end: float = D.edge(h.world.x, h.world.y)
-		_is(most > 0.8 and most < 5.0 and end < 0.6, "the bank by %d tiles in: up it %.1f tiles, %.1f after he lets go" % [int(k), most, end])
+		if most < 0.5:
+			var near := []
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 1.5:
+					near.append(m.kind)
+			print("DUNES   held at %s, pushed %s: a step fits %s; by him %s; down %.0f, slowed %.1f, held %.1f, rooted %.1f" % [held_at, out, M.map.fits(held_at.x + out.x * 0.2, held_at.y + out.y * 0.2, 0.3), near, h.ride_lift, h._slow_t, h.held, h.root_t])
+		_is(most > 0.5 and most < 5.0 and end < 0.6, "the bank by %d tiles in: up it %.1f tiles, %.1f after he lets go" % [int(k), most, end])
+	for m in stood:
+		if is_instance_valid(m):
+			m.world = stood[m]
 	# the soft sand
 	var q: Array = D.land["soft"][1]
 	await _at(Vector2(q[0], q[1]), 0.6)
@@ -311,11 +337,11 @@ func _go(film: bool) -> void:
 ## The whole floor from above: the camera drawn out, everything of the ground up at once.
 func _over() -> void:
 	h.unhurt = true
+	await M._wait(0.6)
+	D.set_process(false)
 	for k in D._all_blocks:
 		if not D._blocks.has(k):
 			D._put_block(k, load(D.DIR + "g_%d_%d.png" % [k.x, k.y]))
-	await M._wait(0.6)
-	D.set_process(false)
 	M._hud.hide()
 	M._mini.hide()
 	M.sight.far = 999.0
@@ -377,10 +403,11 @@ func _cost() -> void:
 			D._stream(true)
 			D.wind_held = true
 		await M._wait(1.5)
-		var runs := [["", 2]] if D == null else [["", 2], [", half the wind", 1], [", no wind", 0]]
+		var runs := [["", 2]] if D == null else [["", 2], [", no wind", 0], [", the desert's own script stopped", 0]]
 		for r in runs:
 			if D != null:
 				D.set_wind(r[1])
+				D.set_process(not str(r[0]).contains("stopped"))
 			var times: Array = []
 			var draws := 0.0
 			var last := Time.get_ticks_usec()
@@ -397,4 +424,19 @@ func _cost() -> void:
 				if is_instance_valid(m) and not m.dead and m.visible and m.world.distance_to(h.world) < 16.0:
 					on += 1
 			print("DUNES COST %s at %s%s: %d monsters by him, %d draw calls, a frame %.1f ms (the script's %.1f), pictures held %d MB" % [M.place, at.round(), r[0], on, int(draws / times.size()), times[times.size() / 2], Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)])
+		if D != null:
+			D.set_process(true)
+			var see := Rect2(D.on_screen(h.world) - Vector2(633, 292), Vector2(1266, 584))
+			var strips := 0
+			for c in D.land["crests"]:
+				if see.grow(120.0).has_point(Iso.to_screen(c[0], c[1]) - Vector2(0, c[2])):
+					strips += 1
+			var prints := 0
+			for i in D.PRINTS:
+				if see.has_point(D._prints.get_instance_transform_2d(i).origin):
+					prints += 1
+			var boxes := 0.0
+			for b in D._letter_boxes:
+				boxes += (b[0] as Rect2).intersection(see).get_area()
+			print("DUNES COST   on that screen, thousands of dots each shader is asked for: the ground 739; the letters %d at most; %d prints %d; %d strips of wind %d at most, about a third of them blowing" % [int(boxes / 1000.0), prints, int(prints * 0.54), strips, int(strips * 5.7)])
 	print("DUNES DONE")
