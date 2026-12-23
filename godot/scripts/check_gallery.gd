@@ -262,6 +262,16 @@ func _work() -> void:
 		_place_him(Vector2(67.6, 38.0))
 		P.show_trap(5, b[0], b[1], false)
 		await _shot("work_trap_%s%d" % [b[0], int(b[1] * 10)])
+	# her hall: a great light less with each third of her life
+	_place_him(Vector2(145.0, 47.5))
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			for k in [0.9, 0.55, 0.2]:
+				m.life = m.max_life * k
+				await _m._wait(1.2)
+				_h.life = _h.max_life
+				await _shot("work_hall_%d" % int(k * 100))
+				print("GALLERY WORK her life %.2f: %d of the hall's great lights out" % [k, P._panes.filter(func(q): return q["who"] >= 1000 and q["k"] >= 1.0).size()])
 	print("GALLERY WORK DONE")
 
 

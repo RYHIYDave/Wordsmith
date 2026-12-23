@@ -6,8 +6,8 @@
 ##   HE IS IN THEM TOO: his own picture, as far behind the glass as he is before it; not in the one she is in.
 ##   IT SNOWS: beyond the walls, behind the windows, and the flakes' shadows go over floor and walls where the light falls (all in the shaders: no
 ##     picture is drawn for a flake).
-##   A MIRROR THAT CRACKS LOSES ITS LIGHT (`_out`): the patch it lays on the floor goes out for good. In her hall three great ones go out, one with
-##     each third of her life.
+##   A MIRROR THAT CRACKS LOSES ITS LIGHT (`_out`): the patch it lays on the floor goes out for good. In her hall the first of three great ones goes
+##     out as she loses the first third of her life, the second with the second; the last stays, so that the fight is seen to its end.
 extends "res://scripts/solid_place.gd"
 
 const PlacesAnew := preload("res://scripts/places_anew.gd")
@@ -53,7 +53,7 @@ int flake(vec2 f) {
 	}
 	return d;
 }
-int shaded(int n) { int t = (n - 1) % 9; return t < 5 ? n : n - t + 2; }
+int shaded(int n) { int t = (n - 1) % 9; return t < 5 ? n : n - t + 3; }
 int lit_dot(int n, vec2 f) {
 	int t = (n - 1) % 9;
 	if (t < 5) return n;
@@ -275,10 +275,10 @@ func _nearest_out() -> Array:
 var _out_seen := Vector2.INF
 func _go_out(dt: float) -> void:
 	# (her hall: one great light less with each third of her life)
-	if monsters != null and _hall_gone < 3:
+	if monsters != null and _hall_gone < 2:
 		for m in monsters.list:
 			if is_instance_valid(m) and m.boss and m.kind == "gqueen":
-				var want: int = 3 if m.dead else QN.phase_of(m)
+				var want: int = QN.phase_of(m)
 				if want > _hall_gone and not m.dead:
 					_hall_gone += 1
 					_out(999 + _hall_gone)
