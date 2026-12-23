@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btqx61p688dyo"
-path="res://.godot/imported/canyon_golem-3.png-3278a1393cc7c1984f53af4b16962a61.ctex"
+uid="uid://cqfllwiaskhgw"
+path="res://.godot/imported/canyon_slabs-0.png-5a1c722360da1f678ff65c7e5b8d21cd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/canyonfolk/canyon_golem-3.png"
-dest_files=["res://.godot/imported/canyon_golem-3.png-3278a1393cc7c1984f53af4b16962a61.ctex"]
+source_file="res://assets/canyonfolk/canyon_slabs-0.png"
+dest_files=["res://.godot/imported/canyon_slabs-0.png-5a1c722360da1f678ff65c7e5b8d21cd.ctex"]
 
 [params]
 

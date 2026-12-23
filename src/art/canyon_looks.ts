@@ -17,7 +17,7 @@ const kind = <P>(k: Kind<P>): Kind<never> => k as unknown as Kind<never>;
 export const CANYON: Record<string, Kind<never>> = {
   bat: kind<BtPose>({ C: CB_CANVAS, yaws: SIDES, clips: CB_CLIPS, paint: brownBat, weapon: cbMouth, chest: cbChest, tall: () => 34 }),
   snake: kind<SnPose>({ C: SN_CANVAS, yaws: SIDES, clips: SN_CLIPS, paint: (y, p) => snake(y, p).px, weapon: snJaws, chest: snChest, tall: () => 40 }),
-  golem: kind<CgPose>({ C: CG_CANVAS, yaws: SIDES, clips: CG_CLIPS, more: CG_MORE, paint: (y, p) => canyonGolem(y, p).px, weapon: cgFist, chest: cgChest, tall: cgSkull, feet: (p) => ({ at: cgFeet(p), down: 7 }) }),
+  golem: kind<CgPose>({ C: CG_CANVAS, yaws: SIDES, clips: CG_CLIPS, more: { peel: CG_MORE.peel }, paint: (y, p) => canyonGolem(y, p).px, weapon: cgFist, chest: cgChest, tall: cgSkull, feet: (p) => ({ at: cgFeet(p), down: 7 }) }),
 };
 export function canyonFrame(name: string, move: string, f: number, side: number, bare = false): Px {
   const K = CANYON[name] as unknown as Kind<unknown>;
