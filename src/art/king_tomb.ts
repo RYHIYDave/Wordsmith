@@ -32,7 +32,7 @@ function day(c: RGB, i: number, m: number): RGB {
   const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mn(1, mx(0, (i - 4) / 2));
   const shade: RGB = [c[0] * 0.8 + 46, c[1] * 0.8 + 38, c[2] * 0.62 + 46], k = m === MARBLE || m === FLAG || m === WATER ? 1 : 0.55;
   const gold: RGB = [g * 1.06 * k + c[0] * 1.02 * (1 - k) + 24, g * 0.95 * k + c[1] * 0.96 * (1 - k) + 14, g * 0.72 * k + c[2] * 0.76 * (1 - k)];
-  if (m === MIST) return [c[0] * 0.9 + 52, c[1] * 0.9 + 46, c[2] * 0.6 + 50];
+  if (m === MIST) return i > 5 ? [[176, 158, 150], [226, 200, 156], [252, 232, 184]][i - 6] as RGB : [c[0] * 0.95 + 50, c[1] * 0.9 + 44, c[2] * 0.62 + 62]; // (it is the sun that lies in the water)
   return [0, 1, 2].map((q) => mn(255, shade[q] * (1 - sun) + gold[q] * sun)) as RGB;
 }
 
@@ -532,6 +532,8 @@ export function layTomb(q: Input): Laid {
     if (h2(a.a, a.p, 61) < 0.55) { const s = a.a * 31 + a.p; A.open(opening(a.alongX ? a.a + 2.5 : a.p + 1.6, a.alongX ? a.p + 1.6 : a.a + 2.5, 1.75, 'fallen', s)); }
   }
   for (const r of L.rooms) roomLight(r, at);
+  // (the long bend of the third laying has no room's light near it: one of its own)
+  if (q.name === 'floor1v4_n2') A.open(opening(129, 84, 2.7, 'ribs', 77));
   for (const t of q.things) thing(t);
   for (const p of L.props) {
     const G = A.groundAt(p.x, p.y);

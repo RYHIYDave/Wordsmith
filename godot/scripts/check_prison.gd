@@ -24,6 +24,9 @@ func run(M, hero, dir: String) -> void:
 	hero.walked = 500.0
 	M._touch.on = true
 	NewFloor.on = true
+	# (`--byday=1`: after the ride up from floor 5)
+	if M._arg("byday") == "1":
+		M.loot.morning = true
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else "floor1v4"
 	M.visit_keep = {"place": "floor1", "seed": 4242, "layout": lay}
 	await M.go_to("floor1", "down")
