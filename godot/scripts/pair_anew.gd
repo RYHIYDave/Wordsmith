@@ -20,6 +20,8 @@ const KEEP_MS := 1100
 ## On its back: how far from the Scraper's middle the Quill stands, tiles; how high its back is, game pixels; how long it takes to hop off, and how far.
 const WRITE_AHEAD := 0.45
 const PERCH := 15.0
+## (while it is sewn, its bar and its runes stand over the Quill's, not across the Quill)
+const SEWN := 78.0
 const HOP := 0.4
 const OFF := 1.85
 
@@ -52,7 +54,7 @@ static func shows(m, list: String, _i: int) -> void:
 	var name: String = m.art.name if m.art != null else ""
 	var mine: bool = TOP.has(name)
 	if mine:
-		s.set_meta("top", lerpf(top(s, name), float(TOP[name]) + float(HIGH.get(list, 0.0)), 0.18))
+		s.set_meta("top", lerpf(top(s, name), float(TOP[name]) + float(HIGH.get(list, 0.0)) + (SEWN if m.kind == "scraper" and m.h2 != null and int(m.h2.a1.get("written", 0)) == 1 else 0.0), 0.18))
 	if mine and str(s.get_meta("ink_of", "")) != name:
 		s.material = ink(name)
 		s.set_meta("ink_of", name)

@@ -70,15 +70,15 @@ function saWalk(t: number): SaPose {
 function saSnap(t: number): SaPose {
   const S = SR_SNAP, P = saFresh(), w1 = S.warn[1] + 0.02, tr = shake(t, S.warn[0], S.warn[1], 1.3, 1);
   const COCK: V3 = [12, 50, 44], HIT: V3 = [88, 6, 6], b1 = S.hit + 0.17;
-  const h = KV(t, [[0, HAND], [S.warn[0], COCK, 'out'], [w1, [6, 52, 47]], [S.hit - 0.066, [48, 60, 36], 'lin'], [S.hit, HIT, 'lin'], [b1, [90, 2, 4]], [S.long, HAND, 'out']]);
+  const h = KV(t, [[0, HAND], [S.warn[0], COCK, 'out'], [w1, [6, 52, 47]], [S.hit - 0.066, [48, 60, 36], 'lin'], [S.hit, HIT, 'lin'], [b1, [88.6, 5, 5]], [S.long, HAND, 'out']]);
   P.hands = [[h[0], h[1] + tr, h[2] + tr], KV(t, [[0, S0.hands[1]], [S.warn[0], [66, -26, 6]], [S.hit, [34, -46, 22], 'in'], [b1, [32, -46, 20]], [S.long, S0.hands[1]]])];
   P.open = [KN(t, [[0, S0.open[0]], [S.warn[0], 1.05, 'out'], [S.hit - 0.034, 1.15], [S.hit, 0, 'lin'], [b1 + 0.1, 0], [S.long, S0.open[0]]]), KN(t, [[0, S0.open[1]], [S.hit, 0.5], [S.long, S0.open[1]]])];
   P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [w1, 1], [S.hit, 1], [S.hit + 0.15, 0]]);
-  P.way = [KV(t, [[0, AHEAD], [S.warn[0], [0.1, 0.5, 1], 'out'], [w1, [-0.1, 0.55, 1]], [S.hit - 0.066, [0.7, 0.8, 0.4], 'lin'], [S.hit, [1, -0.12, -0.1], 'lin'], [b1, [1, -0.2, -0.12]], [S.long, AHEAD]]), KV(t, [[0, [1, 0.06, -0.16]], [S.warn[0], [1, 0.3, -0.1]], [S.hit, [0.7, -0.7, 0.4]], [S.long, [1, 0.06, -0.16]]])];
-  P.x = KN(t, [[0, 0], [S.warn[0], -15, 'out'], [w1, -17], [S.hit, 24, 'in'], [b1, 27], [S.long, 0]]);
-  P.z = KN(t, [[0, SR_BODY_Z], [S.warn[0], SR_BODY_Z + 11, 'out'], [w1, SR_BODY_Z + 12], [S.hit, SR_BODY_Z - 1, 'in'], [b1, SR_BODY_Z - 2.5], [S.long, SR_BODY_Z]]);
-  P.pitch = KN(t, [[0, 0], [S.warn[0], -26, 'out'], [w1, -28], [S.hit, 9, 'in'], [b1, 10], [S.long, 0]]);
-  P.yaw = KN(t, [[0, 0], [S.warn[0], 30, 'out'], [w1, 32], [S.hit, -10, 'in'], [b1, -13], [S.long, 0]]);
+  P.way = [KV(t, [[0, AHEAD], [S.warn[0], [0.1, 0.5, 1], 'out'], [w1, [-0.1, 0.55, 1]], [S.hit - 0.066, [0.7, 0.8, 0.4], 'lin'], [S.hit, [1, -0.12, -0.1], 'lin'], [b1, [1, -0.13, -0.1]], [S.long, AHEAD]]), KV(t, [[0, [1, 0.06, -0.16]], [S.warn[0], [1, 0.3, -0.1]], [S.hit, [0.7, -0.7, 0.4]], [S.long, [1, 0.06, -0.16]]])];
+  P.x = KN(t, [[0, 0], [S.warn[0], -15, 'out'], [w1, -17], [S.hit, 24, 'in'], [b1, 24.8], [S.long, 0]]);
+  P.z = KN(t, [[0, SR_BODY_Z], [S.warn[0], SR_BODY_Z + 11, 'out'], [w1, SR_BODY_Z + 12], [S.hit, SR_BODY_Z - 1, 'in'], [b1, SR_BODY_Z - 1.4], [S.long, SR_BODY_Z]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], -26, 'out'], [w1, -28], [S.hit, 9, 'in'], [b1, 9.4], [S.long, 0]]);
+  P.yaw = KN(t, [[0, 0], [S.warn[0], 30, 'out'], [w1, 32], [S.hit, -10, 'in'], [b1, -10.6], [S.long, 0]]);
   P.roll = KN(t, [[0, 0], [S.warn[0], -9], [w1, -10], [S.hit, 9, 'in'], [S.long, 0]]);
   steps(P, KN(t, [[0, 0], [S.warn[0], -8], [w1, -8], [S.hit, 20, 'in'], [S.long - 0.12, 8], [S.long, 0]]), KN(t, [[0, 0], [S.warn[0] / 2, 6], [S.warn[0], 0], [w1, 0], [S.hit - 0.05, 9], [S.hit, 0], [S.long - 0.3, 0], [S.long - 0.15, 6], [S.long, 0]]));
   P.feet = P.feet.map((f, i): V3 => (i < 2 ? [f[0], f[1], f[2] + KN(t, [[0, 0], [S.warn[0], 13], [w1, 14], [S.hit, 0, 'in']])] : f));
@@ -273,21 +273,21 @@ function qaWalk(t: number): QaPose {
 /** THE NIB STAB: a stitch. Drawn back over its own feet, wings up behind it, the needle over its back; then all of it goes in, and is hauled out. */
 function qaStab(t: number): QaPose {
   const S = Q.QL_STAB, P = qaFresh(), w1 = S.warn[1] + 0.03, tr = shake(t, S.warn[0], S.warn[1], 1.1, 1), out = S.held;
-  P.x = KN(t, [[0, 0], [S.warn[0], -17, 'out'], [w1, -20], [S.hit, 26, 'in'], [out, 28], [out + 0.2, 6, 'out'], [S.long, 0]]);
-  P.z = KN(t, [[0, BZ], [S.warn[0], BZ + 5], [w1, BZ + 7], [S.hit, BZ - 13, 'in'], [out, BZ - 14], [out + 0.2, BZ + 2, 'out'], [S.long, BZ]]);
-  P.pitch = KN(t, [[0, 0], [S.warn[0], -26, 'out'], [w1, -30], [S.hit, 36, 'in'], [out, 38], [out + 0.2, -10, 'out'], [S.long, 0]]);
-  P.spread = KN(t, [[0, 0], [S.warn[0], 0.75, 'out'], [w1, 0.85], [S.hit, 0.8, 'in'], [out, 0.7], [out + 0.2, 0.6], [S.long, 0]]);
-  P.lift = KN(t, [[0, 0], [S.warn[0], 48], [w1, 58], [S.hit, 40, 'in'], [out, 52], [out + 0.14, -12, 'in'], [S.long, 0]]);
-  P.bend = KN(t, [[0, 0], [S.warn[0], -10], [w1, 8], [S.hit, 34], [out, 12], [out + 0.14, 30], [S.long, 0]]);
+  P.x = KN(t, [[0, 0], [S.warn[0], -21, 'out'], [w1, -26], [S.hit, 26, 'in'], [out, 28], [out + 0.33, 6, 'out'], [S.long, 0]]);
+  P.z = KN(t, [[0, BZ], [S.warn[0], BZ + 6], [w1, BZ + 10], [S.hit, BZ - 13, 'in'], [out, BZ - 14], [out + 0.33, BZ + 2, 'out'], [S.long, BZ]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], -32, 'out'], [w1, -38], [S.hit, 36, 'in'], [out, 38], [out + 0.33, -10, 'out'], [S.long, 0]]);
+  P.spread = KN(t, [[0, 0], [S.warn[0], 0.75, 'out'], [w1, 0.85], [S.hit, 0.8, 'in'], [out, 0.7], [out + 0.33, 0.6], [S.long, 0]]);
+  P.lift = KN(t, [[0, 0], [S.warn[0], 48], [w1, 58], [S.hit, 40, 'in'], [out, 52], [out + 0.2, -12, 'in'], [S.long, 0]]);
+  P.bend = KN(t, [[0, 0], [S.warn[0], -10], [w1, 8], [S.hit, 34], [out, 12], [out + 0.2, 30], [S.long, 0]]);
   P.sweep = KN(t, [[0, 0], [w1, 12], [S.hit, -44, 'in'], [out, -36], [S.long, 0]]);
   P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [w1, 1], [S.hit, 1], [out, 0.6], [out + 0.1, 0]]);
   P.eye = 1 + 0.6 * P.glint;
   P.feet = [KV(t, [[0, FEET0[0]], [w1, [-4, 10, 0]], [S.long - 0.2, [0, 9, 0]], [S.long, FEET0[0]]]), KV(t, [[0, FEET0[1]], [S.warn[0], [-10, -10, 0]], [w1, [-10, -10, 0]], [S.hit - 0.06, [22, -10, 13]], [S.hit, [36, -10, 0], 'in'], [out, [36, -10, 0]], [S.long - 0.2, [10, -9, 9]], [S.long, FEET0[1]]])];
   P.ankle = [1.2, KN(t, [[0, 1], [S.warn[0], 1.5], [S.hit, 1.3], [S.long, 1]])];
-  const c = mixN(NECK_REST, COIL, KN(t, [[0, 0], [S.warn[0], 1, 'out'], [out + 0.2, 0.8], [S.long, 0]]));
+  const c = mixN(NECK_REST, COIL, KN(t, [[0, 0], [S.warn[0], 1, 'out'], [out + 0.33, 0.8], [S.long, 0]]));
   P.neck = c.map((p): V3 => [p[0] + tr * 0.5, p[1], p[2] + tr]);
-  P.headPitch = KN(t, [[0, 8], [S.warn[0], 26], [w1, 30], [out + 0.2, 0], [S.long, 8]]);
-  const k = KN(t, [[0, 0], [w1, 0], [S.hit, 1, 'in'], [out, 1], [out + 0.2, 0, 'out']]);
+  P.headPitch = KN(t, [[0, 8], [S.warn[0], 26], [w1, 30], [out + 0.33, 0], [S.long, 8]]);
+  const k = KN(t, [[0, 0], [w1, 0], [S.hit, 1, 'in'], [out, 1], [out + 0.33, 0, 'out']]);
   if (k > 0) { const G = { ...P }; aim(G, [Q.STAB_AT * T3, 0, 0.4], 3); P.neck = mixN(P.neck, G.neck, k); P.headPitch = mixn(P.headPitch, G.headPitch, k); }
   P.gape = KN(t, [[0, 0], [S.warn[0], 0.5], [w1, 0.7], [S.hit, 0], [S.long, 0]]);
   return P;

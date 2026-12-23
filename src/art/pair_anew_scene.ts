@@ -8,6 +8,7 @@ import { paint7 } from './anew_solid';
 import type { Solid7 } from './anew_solid';
 import { stage } from './skin';
 import type { V3 } from './skeleton';
+import { INK } from './pair_skins';
 import * as O from './pair_scene';
 import type { Held, Rake } from './pair_scene';
 import * as Q from './quill';
@@ -41,16 +42,21 @@ const swap = (px: Px, map: Record<string, string>): Px => {
 };
 const PULP = Object.fromEntries(O.PULPW.map((c, i) => [c, CLOTH[i]]));
 /** (a slit in the cloth: the wet floor in it, its lips frayed) */
-const SLIT = { ...PULP, '#3a3734': '#120e20', '#d6d1c0': '#4a4058', '#a7a294': '#342c42', '#8e897c': '#282236', '#6f6b61': '#1e192a', '#dcd7c7': '#fffdf0' };
+const SLIT = { ...PULP, '#3a3734': '#1a1630', '#d6d1c0': '#8c86a6', '#a7a294': '#5a5272', '#8e897c': '#463e60', '#6f6b61': '#342c4c', '#dcd7c7': '#fffdf0' };
 /** (a shaving: a strip cut off it, black where the thread ran) */
-const CURLS = { ...PULP, '#06050a': '#2e2556', '#16131d': '#4c457a', '#3a3448': '#8a84a4', '#2a2830': '#6a6488', '#0b0a10': '#1c1738' };
+const CURLS = { ...PULP, ...Object.fromEntries(INK.map((c, i) => [c, ['#6a6488', '#8a84a0', '#b4adb4', '#d2cabe', '#f0e8d4'][i]])), '#a9aebf': '#fffdf0', '#0b0a10': '#2e2556' };
 const re = (h: Held, map: Record<string, string>): Held => ({ ...h, px: swap(h.px, map) });
 
+/** How far within the sheet a dot of the floor is (0 off it, 1 well in): four sides and four corners, its hem not quite straight. */
+function within(x: number, y: number): number {
+  const u = (x + 0.12 * y) / (246 + 9 * O.lumps(y, 3, 40, 36)), v = (y - 0.05 * x) / (148 + 7 * O.lumps(x, 5, 46, 37));
+  return Math.max(0, Math.min(1, (1 - (Math.abs(u) ** 7 + Math.abs(v) ** 7) ** (1 / 7)) * 17));
+}
 /** THE SHEET: bleached linen lying wet on the stones: creased where it was folded, its hem sewn, the stones' courses showing where it lies tight. */
 export function pulpSheet(): Held {
   const px = new Px(FLOOR.w, FLOOR.h);
   for (let j = 0; j < FLOOR.h; j++) for (let i = 0; i < FLOOR.w; i++) {
-    const x = i - FLOOR.ax, y = j - FLOOR.ay, d = O.depthAt(x, y);
+    const x = i - FLOOR.ax, y = j - FLOOR.ay, d = within(x, y);
     if (d <= 0) continue;
     // (folded four times one way and twice the other: long straight creases, one side of each in the light; and small soft ones between)
     const a = x * 0.5 + y, b = x * 0.5 - y, fold = (v: number, w: number): number => { const q = ((v % w) + w) % w; return q < 2 ? 1.1 : q < 5 ? -0.7 : 0; };

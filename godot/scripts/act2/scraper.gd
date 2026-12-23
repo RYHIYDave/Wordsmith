@@ -433,7 +433,11 @@ func plan_strip(m, q, line: Dictionary) -> void:
 ## writeSpot: where the Quill stands to write over the Scraper: beside it, on the side nearer the Quill if it can, facing it.
 static func write_spot(m, q) -> Dictionary:
 	var a0: float = (q.world - m.world).angle()
-	var ahead_of: float = Pair.WRITE_AHEAD if Pair.PAIR_ANEW else WRITE_AHEAD
+	var ahead_of: float = WRITE_AHEAD
+	if Pair.PAIR_ANEW:
+		# (on its back; and turned toward us, that one sees it sew)
+		ahead_of = Pair.WRITE_AHEAD
+		a0 = PI if q.world.x - q.world.y < m.world.x - m.world.y else -PI / 2.0
 	for da in [0.0, 0.6, -0.6, 1.2, -1.2, PI]:
 		var p: Vector2 = m.world + Vector2(cos(a0 + da), sin(a0 + da)) * ahead_of
 		if not m.mgr.clear(p.x, p.y, 0.35):

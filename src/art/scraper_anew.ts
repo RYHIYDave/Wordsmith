@@ -39,9 +39,9 @@ const ANT_ROOT: V3 = [33, 5, 8], ANT_LEN = [16, 22, 26, 30];
 
 /** Where a strip is made fast on it (its own frame), and how long and wide it is. */
 export const STRIPS: readonly { on: 'body' | 'tail' | 'arm0' | 'arm1'; p: V3; n: number; seg: number; w: number }[] = [
-  { on: 'body', p: [-16, 18.5, 5], n: 11, seg: 5, w: 9 },
-  { on: 'body', p: [4, -19.5, 4], n: 12, seg: 5, w: 9.5 },
-  { on: 'tail', p: [2, -13, 6], n: 13, seg: 5, w: 10 },
+  { on: 'body', p: [-16, 18.5, 7], n: 7, seg: 4, w: 9 },
+  { on: 'body', p: [4, -19.5, 6], n: 7, seg: 4, w: 8.5 },
+  { on: 'tail', p: [2, -13, 7], n: 8, seg: 4, w: 9 },
 ];
 
 /** Its pose: that of art/scraper.ts, and which way each claw points (its own frame). */
@@ -103,8 +103,8 @@ export function scraperSolid(fr: SaFrame): Solid7 {
     if (s < edge) return wash(madP, t, p);
     return wash(indigo, t, p);
   };
-  const plateM = (seed: number, lip: number, front = false, low = 0.36): number => b.stuff({ ramp: INDIGO, gain: 1.5, lift: -0.11, gloss: seed > 12 && seed < 20 ? 0.991 : 0.986, shine: seed > 12 && seed < 20 ? 2 : 3, whole: 3, paint: shell(seed, lip, front, low) });
-  const indigo = b.stuff({ ramp: INDIGO, gain: 1.5, lift: -0.11, gloss: 0.986, shine: 3 });
+  const plateM = (seed: number, lip: number, front = false, low = 0.36): number => b.stuff({ ramp: INDIGO, gain: 1.45, lift: -0.17, gloss: seed > 12 && seed < 20 ? 0.993 : 0.99, shine: seed > 12 && seed < 20 ? 2 : 3, whole: 3, paint: shell(seed, lip, front, low) });
+  const indigo = b.stuff({ ramp: INDIGO, gain: 1.45, lift: -0.17, gloss: 0.99, shine: 3 });
   const body = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => plateM(11 + i, [0.07, 0.09, 0.13, 0.13, 0.13, 0.13, 0.14, 0.15][i], false, i > 1 ? 0.46 : 0.4));
   const redM = b.stuff({ ramp: MADDER, gain: 1.6, lift: -0.12, gloss: 0.985, shine: 1, whole: 3, bold: 1.2, paint: (_u, _v, t, p) => wash(madP, t, p) });
   const horn = b.stuff({ ramp: HORN, gain: 1.4, lift: 0.12, gloss: 0.9, shine: 1, bold: 1.5, paint: (_u, _v, t, p) => wash(hornP, t, p) });
@@ -254,7 +254,7 @@ export function scraperSolid(fr: SaFrame): Solid7 {
     b.loft('pool', pool, [R(0.02), R(0.5), R(1)], { open: false });
   }
   // --- THE DROWNED LINEN ------------------------------------------------------------------------------------------------------------------------------------------
-  fr.cloth.forEach((ps, i) => { const s = STRIPS[i]; strip(b, `linen${i}`, linen(i + 2), ps, (k) => s.w * (0.8 + 0.3 * Math.sin(k * 7 + i)) * (k > 0.8 ? 1 - (k - 0.8) * 3.6 : 1), i % 2 ? [0.3, -0.7, 1] : [0.2, 0.7, 1], 0.12, -1, i + 1); });
+  fr.cloth.forEach((ps, i) => { const s = STRIPS[i]; strip(b, `linen${i}`, linen(i + 2), ps, (k) => s.w * (0.95 - 0.2 * k + 0.12 * Math.sin(k * 7 + i)), i % 2 ? [0.3, -0.7, 1] : [0.2, 0.7, 1], 0.12, -1, i + 1); });
   return b;
 }
 void mixn; void sq; void hash;

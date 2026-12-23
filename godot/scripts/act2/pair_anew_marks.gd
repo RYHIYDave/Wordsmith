@@ -53,29 +53,44 @@ static func _bar(c: CanvasItem, a: Vector2, b: Vector2, wa: float, wb: float, co
 	_poly(c, PackedVector2Array([a + n * wa, b + n * wb, b - n * wb, a - n * wa]), col)
 
 
-## DYE SOAKING IN: the outline `out` (points [ahead, left] round their middle `mid`) filled from there to `k` of its size, its edge torn; at the full
-## (k 1) it is the outline to the dot, and its rim burns.
+## DYE SOAKING IN: the outline `out` (points [ahead, left] round their middle `mid`) filled from there to `k` of its size, its edge torn and run out in
+## tongues along the ground's seams; at the full (k 1) it is the outline, and its rim burns here and there.
 static func _soak(c: CanvasItem, o: Vector2, d: Vector2, out: Array, mid: Vector2, k: float, seed: int, a := 1.0) -> void:
 	if k <= 0.0:
 		return
-	var n := out.size()
 	var g := 0.25 + 0.75 * _sm(k)
+	# (its edge, a point every sixth of a tile)
+	var edge: Array[Vector2] = []
+	for i in out.size():
+		var p := Vector2(out[i][0], out[i][1])
+		var q := Vector2(out[(i + 1) % out.size()][0], out[(i + 1) % out.size()][1])
+		var m := maxi(1, int(p.distance_to(q) / 0.17))
+		for j in m:
+			edge.append(p.lerp(q, float(j) / m))
+	var n := edge.size()
+	var rim := PackedVector2Array()
 	for ring in 3:
-		# (how far out: the pale edge of the wet, the body of it, the deep middle)
-		var far: float = [1.0, 0.93, 0.62][ring]
 		var pts := PackedVector2Array()
+		var least: float = [0.0, 0.1, 0.34][ring]
 		for i in n:
-			var tongue := 1.0 - (1.0 - k) * 0.55 * GP.hash(i >> 1, 3 + ring, seed) - (0.05 + 0.03 * ring) * GP.hash(i, 7 + ring, seed) * (0.4 if ring == 0 else 1.0)
-			var p := mid.lerp(Vector2(out[i][0], out[i][1]), g * far * tongue)
+			var tangent := edge[(i + 1) % n] - edge[(i + n - 1) % n]
+			var way := (mid - edge[i])
+			var inward := Vector2(-tangent.y, tangent.x).normalized()
+			if inward.dot(way) < 0.0:
+				inward = -inward
+			# (broad waves, small teeth, and now and then a deep bite)
+			var bite := 0.1 * GP.hash(i / 5, 3 + ring, seed) + 0.11 * GP.hash(i, 7 + ring, seed) + (0.22 if GP.hash(i / 2, 13 + ring, seed) > 0.84 else 0.0)
+			var p := edge[i] + inward * minf(way.length() * 0.8, least + bite + (1.0 - k) * 0.5 * GP.hash(i / 3, 5, seed))
+			p = mid.lerp(p, g)
 			pts.append(_on(o, d, p.x, p.y))
-		_poly(c, pts, Color([DYE[3], DYE[1], DYE[0]][ring], [0.5 + 0.35 * k, 0.62, 0.6][ring] * a))
-	# (its rim, in torn pieces, hotter as it is full)
+		_poly(c, pts, Color([DYE[2], DYE[1], DYE[0]][ring], [0.3 + 0.2 * k, 0.42, 0.45][ring] * a))
+		if ring == 0:
+			rim = pts
 	for i in n:
-		if GP.hash(i, 11, seed) > 0.42 + 0.4 * k:
+		# (in runs: burning, then not)
+		if GP.hash(i / 4, 11, seed) > 0.3 + 0.3 * k or GP.hash(i, 12, seed) > 0.85:
 			continue
-		var p := mid.lerp(Vector2(out[i][0], out[i][1]), g * (1.0 - 0.05 * GP.hash(i, 7, seed)))
-		var q := mid.lerp(Vector2(out[(i + 1) % n][0], out[(i + 1) % n][1]), g * (1.0 - 0.05 * GP.hash(i + 1, 7, seed)))
-		_bar(c, _on(o, d, p.x, p.y), _on(o, d, q.x, q.y), 2.0, 1.0, Color(DYE[5] if k > 0.72 else DYE[4], a))
+		_bar(c, rim[i], rim[(i + 1) % n], 1.6, 1.0, Color(DYE[5] if k > 0.8 and GP.hash(i / 4, 14, seed) > 0.5 else DYE[4], a))
 
 
 static func _round(f: float, s: float, r: float, n := 26) -> Array:
@@ -303,8 +318,8 @@ const FOLDS := 9
 
 ## Where the sheet's edge is, `u` of the way along it (0 its near end), on side `s`; crooked, as it fell; `taut` 1: pulled straight.
 static func _hem(u: float, s: float, taut: float) -> float:
-	var loose := 0.12 * sin(u * 9.0 + s * 1.3) + 0.09 * sin(u * 23.0 + s * 4.0)
-	return s * SR.STRIP_HALF + loose * (1.0 - 0.75 * taut)
+	var loose := 0.17 * sin(u * 8.0 + s * 1.3) + 0.09 * sin(u * 21.0 + s * 4.0)
+	return s * SR.STRIP_HALF + loose * (1.0 - 0.45 * taut)
 
 
 static func _sheet_falls(c: CanvasItem, o: Vector2, d: Vector2, k: float) -> void:
@@ -351,7 +366,7 @@ static func _sheet(c: CanvasItem, o: Vector2, d: Vector2, t: float, written: flo
 	if written <= 0.0:
 		return
 	# THE SEAM: great cross stitches down its middle from its far end, drawn so hard that the cloth puckers; the dye runs along it
-	var n := 15
+	var n := 10
 	var w0 := 1.0 - clampf(written, 0.0, 1.0)
 	for i in n:
 		var u := (i + 0.5) / n
@@ -359,11 +374,12 @@ static func _sheet(c: CanvasItem, o: Vector2, d: Vector2, t: float, written: flo
 			continue
 		var f: float = SR.STRIP_FROM + SR.STRIP_TILES * u
 		var hot := clampf(1.0 - (u - w0) * 3.0, 0.0, 1.0)
-		var w := 0.42 + 0.1 * GP.hash(i, 1, 6431)
+		var w := 0.3 + 0.26 * GP.hash(i, 1, 6431)
 		_poly(c, PackedVector2Array([_on(o, d, f - 0.19, 0.0), _on(o, d, f, -w * 1.5), _on(o, d, f + 0.19, 0.0), _on(o, d, f, w * 1.5)]), Color(LINEN[1], 0.8 * a))
 		_poly(c, PackedVector2Array([_on(o, d, f - 0.22, -0.07), _on(o, d, f + 0.22, -0.1), _on(o, d, f + 0.22, 0.09), _on(o, d, f - 0.22, 0.12)]), Color(DYE[3 if hot > 0.4 else 2], a))
 		for s in [1.0, -1.0]:
-			_bar(c, _on(o, d, f - 0.15, -s * w), _on(o, d, f + 0.15, s * w), 1.6, 1.6, Color(DYE[4] if hot > 0.65 else THREAD, a))
+			var lean := 0.2 + 0.12 * GP.hash(i, 3 + int(s), 6431)
+			_bar(c, _on(o, d, f - lean, -s * w), _on(o, d, f + lean, s * w), 1.9, 1.5, Color(DYE[4] if hot > 0.65 else THREAD, a))
 
 
 
@@ -493,10 +509,10 @@ static func _thread(c: CanvasItem, o: Vector2, d: Vector2, i: int, t: float) -> 
 				continue
 			var z := sin(PI * kk) * (34.0 + 34.0 * GP.hash(j, 1, 6630 + i))
 			var f := ahead + slant * s / half
-			var w := 0.2 + 0.1 * GP.hash(j, 2, 6630 + i)
+			var w := 0.16 + 0.2 * GP.hash(j, 2, 6630 + i)
 			var e: float = 0.34 * (1.0 if GP.hash(j, 3, 6630 + i) > 0.5 else -1.0)
 			_poly(c, PackedVector2Array([_on(o, d, f, s - w), _on(o, d, f + e, s - w * 0.7, z), _on(o, d, f + e * 1.1, s + w * 0.5, z * 0.8), _on(o, d, f, s + w)]), EARTH[2 + j % 2])
-			_poly(c, PackedVector2Array([_on(o, d, f, s - w * 0.6), _on(o, d, f + e * 0.6, s, z * 0.62), _on(o, d, f, s + w * 0.6)]), DYE[4] if kk < 0.35 else DYE[1])
+			_poly(c, PackedVector2Array([_on(o, d, f, s - w * 0.6), _on(o, d, f + e * 0.5, s, z * 0.4), _on(o, d, f, s + w * 0.6)]), DYE[3] if kk < 0.2 else DYE[0])
 		var last2 := Vector2.ZERO
 		for j in 25:
 			var u := j / 24.0

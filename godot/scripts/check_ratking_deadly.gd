@@ -45,7 +45,7 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
-	var floor_n: int = {"cantor": 8, "crier": 11, "ratking": 12, "physician": 14, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19}[kind]
+	var floor_n: int = {"cantor": 8, "crier": 11, "ratking": 12, "physician": 14, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "scraper": 13}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
 	var fights := int(OS.get_environment("WS_RK_FIGHTS")) if OS.has_environment("WS_RK_FIGHTS") else 2
 	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]

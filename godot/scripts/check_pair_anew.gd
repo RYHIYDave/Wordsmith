@@ -1,0 +1,392 @@
+## THE PAIR PAINTED ANEW, IN THE RUNNING GAME (`--only=pairpainted --pairanew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 13, their ground.
+##   `--what=poses`  each of their moves begun and pictured at the seconds POSES says, the hero before them; the sheet, the sewing; both deaths (`--pose=<name>`: one)
+##   `--what=look`   the two and the hero side by side, standing (with `--pairanew=0` for today's); `--burn=1`: burning, poisoned, chilled
+##   `--what=fight`  a real fight, all three lives real, the hero played by `_play`: `--secs=70`. Prints PAIRFIGHT lines. For a film: `--frames=<dir>` keeps
+##     every picture as the phone shows it, the sound from --write-movie. `--hold=1`: neither falls before each of their moves has been seen
+extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
+const Save := preload("res://scripts/save.gd")
+const SR := preload("res://scripts/act2/scraper.gd")
+const QL := preload("res://scripts/act2/quill.gd")
+const Pair := preload("res://scripts/pair_anew.gd")
+
+## [name, whose, act, seconds into it, where the hero stands from it (tiles)]
+const POSES := [
+	["snap", "scraper", 0, [0.36, 0.47, 0.51, 0.62], Vector2(3.4, 0.3)], ["scour", "scraper", 2, [0.86, 0.96, 1.03, 1.2, 1.45, 1.8], Vector2(3.0, 0.9)],
+	["rush", "scraper", 1, [0.5, 0.68, 0.85, 1.05, 1.3], Vector2(4.4, 0.2)], ["stab", "quill", 0, [0.44, 0.56, 0.62, 0.86], Vector2(2.4, 0.0)],
+	["lines", "quill", 1, [0.55, 0.8, 1.12, 1.45, 1.7, 2.1], Vector2(3.3, 0.6)],
+]
+
+var M
+var h
+var boss
+var quill
+var dir := ""
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
+	M.set_class(M._arg("hero") if M._arg("hero") != "" else "warrior", true)
+	Save.restore_run(M, M.trial_run(M._arg("hero") if M._arg("hero") != "" else "warrior", 13))
+	M.loot.derive()
+	M.go_to("floor13", "down")
+	await M._wait(1.5)
+	h = M.hero
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.kind == "scraper":
+			boss = m
+		if is_instance_valid(m) and m.kind == "quill":
+			quill = m
+	if boss == null or quill == null:
+		print("PAIRPAINTED WRONG: no pair")
+		return
+	if M._touch != null:
+		M._touch.set_process(false)
+	match what:
+		"look":
+			await _look()
+		"fight":
+			await _fight()
+		_:
+			await _poses()
+
+
+func _snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _taught() -> void:
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	M.loot.words = {}
+	h.walked = 9999.0
+
+
+func _calm() -> void:
+	for m in [boss, quill]:
+		if is_instance_valid(m) and not m.dead:
+			m._cd = 99.0
+			for k in m.h2.cds.size():
+				m.h2.cds[k] = 99.0
+	if is_instance_valid(boss) and not boss.dead:
+		boss.h2.a1["combo"] = 99.0
+		boss.h2.a1["heal"] = 99.0
+
+
+func _wait_calm(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		_calm()
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+
+
+var home := Vector2.ZERO
+
+func _still() -> void:
+	h.unhurt = true
+	_taught()
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			home = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
+	for m in M._monsters.list.duplicate():
+		if m != boss and m != quill:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	for m in [boss, quill]:
+		m.waits = false
+		m.state = "chase"
+	boss.world = home
+	quill.world = home + Vector2(-2.0, 2.4)
+	h.world = home + Vector2(3.4, 0.6)
+	h._place()
+	await _wait_calm(3.6)
+
+
+func _look() -> void:
+	await _still()
+	for k in 3:
+		boss.world = home + Vector2(-1.4, -0.4)
+		quill.world = home + [Vector2(1.6, -2.4), Vector2(1.6, -2.4), Vector2(-2.4, 2.6)][k]
+		h.world = home + [Vector2(1.7, 0.9), Vector2(-0.6, 2.4), Vector2(2.0, 0.6)][k]
+		h._place()
+		if M._arg("burn") != "":
+			for m in [boss, quill]:
+				m.burn_t = 5.0 if k == 0 else 0.0
+				m.poison_t = 5.0 if k == 1 else 0.0
+				m.chill_t = 5.0 if k == 2 else 0.0
+		await _wait_calm(0.8)
+		await _snap("look%d" % k)
+	print("PAIRPAINTED LOOK done")
+
+
+func _want(name: String) -> bool:
+	return M._arg("pose") == "" or M._arg("pose") == name
+
+
+func _poses() -> void:
+	await _still()
+	for q in POSES:
+		if not _want(q[0]):
+			continue
+		var m = boss if q[1] == "scraper" else quill
+		var o = quill if q[1] == "scraper" else boss
+		m.world = home
+		o.world = home + Vector2(-3.6, 2.2) - (Vector2(2, 0) if q[0] == "rush" else Vector2.ZERO)
+		h.world = home + q[4]
+		h._place()
+		h.life = h.max_life
+		await _wait_calm(0.5)
+		m.world = home
+		m.face = q[4].normalized()
+		m.h2.start_act(m, SR.ACTS if q[1] == "scraper" else QL.ACTS, int(q[2]), h)
+		var i := 0
+		while m.h2.act != null and i < q[3].size():
+			_calm()
+			await M.get_tree().process_frame
+			if m.h2.act != null and float(m.h2.act["t"]) >= float(q[3][i]):
+				await _snap("%s_%d" % [q[0], i])
+				print("PAIRPAINTED %s at %.2f" % [q[0], m.h2.act["t"] if m.h2.act != null else -1.0])
+				i += 1
+		await M._wait(0.3)
+	if _want("sheet"):
+		boss.world = home + Vector2(-4.0, 0.0)
+		quill.world = home + Vector2(-1.0, 3.6)
+		h.world = home + Vector2(1.0, 0.4)
+		h._place()
+		await _wait_calm(0.6)
+		var line: Dictionary = boss.h2.combo_line(boss, h, true)
+		if line.is_empty():
+			print("PAIRPAINTED WRONG: no line for the sheet")
+		else:
+			boss.h2.plan_strip(boss, quill, line)
+			await _film("sheet", 3.4, 0.1)
+	if _want("sew"):
+		boss.world = home
+		quill.world = home + Vector2(1.0, 4.0)
+		h.world = home + Vector2(3.6, 1.2)
+		h._place()
+		await _wait_calm(0.6)
+		boss.life = boss.max_life * 0.5
+		var side: Dictionary = SR.write_spot(boss, quill)
+		SR.send_quill(quill, side["at"], side["face"], 2, boss)
+		await _film("sew", 4.6, 0.12)
+		quill.h2._struck = 0.0
+		await _film("off", 0.8, 0.08)
+	for m in [quill, boss]:
+		var name: String = "die_" + str(m.kind)
+		if not _want(name):
+			continue
+		m.world = home
+		(boss if m == quill else quill).world = home + Vector2(-4.4, 1.4)
+		h.world = home + Vector2(3.4, 1.8)
+		h._place()
+		await _wait_calm(0.9)
+		M._speech = null
+		m.hurt(1e9)
+		await _film(name, 4.4, 0.3)
+	print("PAIRPAINTED POSES done")
+
+
+func _film(name: String, secs: float, every: float) -> void:
+	var t := 0.0
+	var i := 0
+	while t < secs:
+		_calm()
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if t >= i * every:
+			await _snap("%s_%02d" % [name, i])
+			i += 1
+
+
+# --- a real fight ------------------------------------------------------------------------------------------------------------------------------
+
+var _shot := 0
+
+func _frame() -> void:
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+		_shot += 1
+
+
+func _go(way: Vector2) -> void:
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+
+
+func _fight() -> void:
+	h.unhurt = true
+	h.world = M._spot_near(boss.world, 8.2, boss.world)
+	h._place()
+	M.loot.derive()
+	_taught()
+	print("PAIRFIGHT WALKS IN %d" % _shot)
+	var w := 0.0
+	while w < 26.0 and (boss.waits or boss.cine != null):
+		h.unhurt = true
+		if boss.cine == null or boss.cine.waiting:
+			_go(boss.world - h.world)
+		await _frame()
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.unhurt = false
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	if M._arg("life") != "":
+		for m in [boss, quill]:
+			m.life = m.max_life * float(M._arg("life"))
+	M._monsters.used = {}
+	print("PAIRFIGHT FROM %d: their lives %d and %d, the hero's %d and %d" % [_shot, boss.life, quill.life, h.life, h.max_barrier])
+	var t := 0.0
+	var flasks := 0
+	var held := 0
+	var said := 0
+	var after := 0.0
+	var last: float = h.life
+	while t < secs and after < 4.6:
+		await _frame()
+		t += M.get_process_delta_time()
+		var now := 0
+		for m in [boss, quill]:
+			if is_instance_valid(m) and m.art != null:
+				for s in m.art.sheets:
+					if s != null:
+						now += s.get_width() * s.get_height() * (1 if Pair.PAIR_ANEW else 4)
+		held = maxi(held, now)
+		if h.life < last - 1.0:
+			print("PAIRFIGHT   %.1f s: the hero struck, %d left" % [t, h.life])
+		last = h.life
+		if M._arg("hold") == "1":
+			_hold(t, secs)
+		if floori(t / 5.0) != said:
+			said = floori(t / 5.0)
+			print("PAIRFIGHT   %d s (picture %d): lives %d%% and %d%%, the hero's %d; moves %s" % [roundi(t), _shot, _left(boss), _left(quill), h.life, M._monsters.used.keys()])
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+		if not h.alive:
+			print("PAIRFIGHT   he fell at %.1f s" % t)
+			break
+		if _left(boss) == 0 and _left(quill) == 0:
+			after += M.get_process_delta_time()
+			h.auto_attack = false
+			_go(Vector2.ZERO)
+			continue
+		_play()
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	print("PAIRFIGHT %.1f s: lives %d%% and %d%%; moves %s; flasks %d; the most of their pictures held %.1f MB" % [t, _left(boss), _left(quill), M._monsters.used.keys(), flasks, held / 1e6])
+
+
+func _left(m) -> int:
+	return 0 if not is_instance_valid(m) or m.dead else maxi(1, roundi(100.0 * m.life / m.max_life))
+
+
+## (for a film: the Quill falls no sooner than a time of its own, the Scraper no sooner than it, so that every move of theirs is in it; and both do fall)
+func _hold(t: float, secs: float) -> void:
+	var qk := clampf(1.0 - t / (secs * 0.66), 0.0, 1.0)
+	var sk := clampf(1.0 - t / (secs * 0.84), 0.0, 1.0)
+	if is_instance_valid(quill) and not quill.dead:
+		quill.life = clampf(quill.life, quill.max_life * qk * 0.9, maxf(2.0, quill.max_life * (qk + 0.06)))
+	if is_instance_valid(boss) and not boss.dead:
+		boss.life = clampf(boss.life, boss.max_life * sk * 0.9, maxf(2.0, boss.max_life * (sk + 0.12)))
+
+
+## Whether `p` will be struck within `soon` seconds by what they are at.
+func _hot(p: Vector2, soon: float) -> bool:
+	for q in M._monsters.perils.list:
+		var n := str(q.get("a1", ""))
+		var src = q.get("src")
+		if not (n.begins_with("scraper:") or n.begins_with("quill:")) or src == null or not is_instance_valid(src) or src.dead:
+			continue
+		if n == "scraper:aim" and src.h2.act != null:
+			var left: float = (float(q["dur"]) - float(q["t"]))
+			var r := SR.rel_of(src.world, src.face, p)
+			match int(q["c"]):
+				0:
+					if left < soon + 0.25 and r.distance_to(SR.SNAP_AT) < SR.SNAP_R + 0.4:
+						return true
+				1:
+					var b := SR.rel_of(Vector2(src.h2.act["x"], src.h2.act["y"]), src.face, p)
+					if b.x < 0.5 and b.x > -SR.RUSH_LANE - 0.4 and absf(b.y) < SR.RUSH_HALF + 0.35:
+						return true
+				2:
+					if left < soon + 0.7 and r.length() < SR.SCOUR_REACH + 0.4 and absf(atan2(r.y, r.x)) < deg_to_rad(SR.SCOUR_HALF) + 0.15:
+						return true
+				3:
+					if r.x > SR.STRIP_FROM - 0.4 and r.x < SR.STRIP_FROM + SR.STRIP_TILES + 0.4 and absf(r.y) < SR.STRIP_HALF + 0.35:
+						return true
+		elif n == "quill:aim" and p.distance_to(src.world + src.face * QL.STAB_AT) < QL.STAB_R + 0.4:
+			return true
+		elif n == "quill:line" and int(q["done"]) == 0 and float(q["t"]) < 1.2:
+			for e in [Vector2.ZERO, src.face * 0.25, src.face * -0.25]:
+				if QL.on_line(Vector2(q["x"], q["y"]), Vector2(q["fx"], q["fy"]), int(q["c"]), p + e):
+					return true
+		elif n == "scraper:strip" and int(q["done"]) != 2:
+			var r := SR.rel_of(Vector2(q["x"], q["y"]), Vector2(q["fx"], q["fy"]), p)
+			if r.x > SR.STRIP_FROM - 0.4 and r.x < SR.STRIP_FROM + SR.STRIP_TILES + 0.4 and absf(r.y) < SR.STRIP_HALF + 0.35:
+				return true
+	return false
+
+
+var _n := 0
+
+func _play() -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var p: Vector2 = h.world
+	# (a player with his wits about him, not a machine: he sees it late one time in three)
+	_n += 1
+	if _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+		var best := Vector2.ZERO
+		var best_d := INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 12):
+				var q := p + w * 0.3 * k
+				if not M.map.walkable(floori(q.x), floori(q.y)):
+					break
+				if not _hot(q, 0.5):
+					var cost := 0.3 * k - 0.15 * w.dot((boss.world - p).normalized() if is_instance_valid(boss) else Vector2.ZERO)
+					if cost < best_d:
+						best_d = cost
+						best = w
+					break
+		if best != Vector2.ZERO:
+			_go(best)
+			return
+	var foe = null
+	var near := INF
+	for o in [boss, quill]:
+		if is_instance_valid(o) and not o.dead:
+			# (the one who sews first; else the nearer)
+			var d: float = o.world.distance_to(p) - (3.0 if o == quill and Pair.perched(o) else 0.0)
+			if d < near:
+				near = d
+				foe = o
+	if foe == null:
+		return
+	var to: Vector2 = foe.world - p
+	h._turn(to.normalized())
+	var least: float = foe.r * 0.8 + 0.35
+	if to.length() < least:
+		_go(-to if to.length() > 0.1 else Vector2(1, 0.2))
+		h.auto_attack = true
+		return
+	if to.length() > least + 0.75:
+		if not _hot(p + to.normalized() * 0.6, 0.35):
+			var side := Vector2(1.0, -0.25) if p.x - p.y > foe.world.x - foe.world.y else Vector2(-0.25, 1.0)
+			_go(foe.world + side * (least + 0.4) - p if to.length() < 5.0 else to)
+		return
+	h.auto_attack = true

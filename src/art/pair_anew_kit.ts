@@ -34,10 +34,10 @@ export const PALE = ramp7('#4c4470', '#746c94', '#a09ab4', '#c8c2c8', '#e8e0d4',
 export const IRON = ramp7('#070619', '#0e0c26', '#171636', '#23264a', '#363e64', '#7486a6', '#f0f4f2');
 export const STEEL = ramp7('#17143a', '#34365e', '#5e6890', '#94a4be', '#c8d4dc', '#eef4ee', '#ffffff');
 /** Bleached linen, its shade blue; and the sun come through it. */
-export const LINEN = ramp7('#2e2556', '#4c457a', '#777299', '#aaa6bc', '#d8d2cc', '#f5edd8', '#fffdf0');
+export const LINEN = ramp7('#38305e', '#5e5688', '#908aac', '#bfbac8', '#e2dcd2', '#f8f1e0', '#fffef6');
 export const SUNNED = ramp7('#6a3a50', '#935650', '#bb7c54', '#dca866', '#f0cc88', '#fbe6b2', '#fff8dc');
 /** One thickness of it with the sun behind: its shade is gold. */
-export const FEATHER = ramp7('#3a2c5c', '#66506e', '#a07c74', '#d8b484', '#f0dcb4', '#fbf4e4', '#fffef8');
+export const FEATHER = ramp7('#4c3e6c', '#7c6c8c', '#b4a0a0', '#e0c8a0', '#f4e6c6', '#fcf7ea', '#fffefa');
 /** Black dye, wet on its legs; black thread. */
 export const DYE = ramp7('#07061c', '#0e0c2c', '#18173e', '#262a58', '#3e4a7c', '#7488ac', '#dce8ee');
 export const THREAD = ramp7('#0a0820', '#0a0820', '#100d28', '#1a1636', '#2a2648', '#444064', '#6e6c90');
