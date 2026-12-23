@@ -161,10 +161,10 @@ static func ghost_on(c: CanvasItem, x: float, y: float, fx: float, fy: float, t:
 			RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), _plates[hind].get_rid())
 
 
-## HER WARNINGS ARE HER SCALES, and nothing else: they come down on the stones in the shape of what she will strike and lie there dark and thick, up to
-## its very edge, and the rim of the drift is lit the enemy's pink; just before the blow they stir and lift. Where today's marks are and when
-## (act3/marks16.gd, garden_warn.gd: `pts` a closed run of floor points, `k` how far through the warning), kept to the top (`top`: its middle's x, y and
-## its breadth, tiles). The drift itself is one picture of scales laid over the shape (Drift), the rim is laid scale by scale.
+## HER WARNINGS ARE HER SCALES, and nothing else: they come snowing down over the whole of what she will strike and lie there, dark, thicker toward
+## its rim; where the field ends the snow ends, ragged, each scale at its own place: NO LINE. Near the rim some of them are lit the enemy's pink. Just
+## before the blow they stir and lift. Where today's marks are and when (act3/marks16.gd, garden_warn.gd: `pts` a closed run of floor points, `k` how
+## far through the warning), kept to the top (`top`: its middle's x, y and its breadth, tiles).
 class Drift extends Node2D:
 	const TILE := Vector2i(192, 128)
 	const CODE := """
@@ -174,7 +174,7 @@ varying vec4 how;
 void vertex() { how = COLOR; }
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y * 7.13 + p.x); }
 void fragment() {
-	// (r how far through, g how thick; from 0.80 on they stir)
+	// (r how far through, g how thick, b how far in from the rim, 1 half a tile and more; from 0.80 on they stir)
 	float k = how.r;
 	float up = smoothstep(0.80, 1.0, k);
 	vec2 uv = UV;
@@ -183,9 +183,12 @@ void fragment() {
 		uv += vec2(sin(TIME * 31.0 + 6.3 * h(c)), 1.6 + 1.6 * sin(TIME * 23.0 + 6.3 * h(c + 7.0))) * up * vec2(0.012, 0.030);
 	}
 	vec4 g = texture(TEXTURE, uv);
-	if (g.a < 0.5 || g.r > smoothstep(0.0, 0.42, k) * how.g) discard;
+	float own = h(vec2(floor(g.r * 255.0 + 0.5), 3.0));
+	float dense = mix(1.0, 0.80, smoothstep(0.35, 1.0, how.b));
+	if (g.a < 0.5 || g.r > smoothstep(0.0, 0.42, k) * how.g * dense || how.b < own * 0.55) discard;
 	float t = g.g + (g.r > 0.55 ? 0.16 * up : 0.0);
 	vec3 col = t < 0.2 ? vec3(0.071, 0.063, 0.122) : t < 0.4 ? vec3(0.118, 0.102, 0.169) : t < 0.6 ? vec3(0.188, 0.165, 0.247) : t < 0.8 ? vec3(0.282, 0.251, 0.329) : vec3(0.463, 0.416, 0.478);
+	if (h(vec2(floor(g.r * 255.0 + 0.5), 11.0)) > 0.80 + 0.5 * how.b && k > 0.25) col = t < 0.45 ? vec3(0.62, 0.10, 0.36) : vec3(0.94, 0.25, 0.55);
 	COLOR = vec4(col, 0.93);
 }
 """
@@ -224,12 +227,13 @@ void fragment() {
 		mat.shader = sh
 		material = mat
 
-	func lay(pts: PackedVector2Array, k: float, thick: float) -> void:
+	## (`rim` the field's edge, `inn` the same points half a tile in, the screen's dots)
+	func lay(rim: PackedVector2Array, inn: PackedVector2Array, k: float, thick: float) -> void:
 		var now := Engine.get_process_frames()
 		if frame != now:
 			shapes.clear()
 			frame = now
-		shapes.append([pts, k, thick])
+		shapes.append([rim, inn, k, thick])
 		queue_redraw()
 
 	func _process(_dt: float) -> void:
@@ -239,13 +243,21 @@ void fragment() {
 
 	func _draw() -> void:
 		for q in shapes:
-			var pts: PackedVector2Array = q[0]
-			if pts.size() < 3 or Geometry2D.triangulate_polygon(pts).is_empty():
-				continue
-			var uv := PackedVector2Array()
-			for p in pts:
-				uv.append(p / Vector2(TILE))
-			draw_colored_polygon(pts, Color(q[1], q[2], 0.0, 1.0), uv, made())
+			var rim: PackedVector2Array = q[0]
+			var inn: PackedVector2Array = q[1]
+			var edge := Color(q[2], q[3], 0.0, 1.0)
+			var deep := Color(q[2], q[3], 1.0, 1.0)
+			var S := Vector2(TILE)
+			if inn.size() >= 3 and not Geometry2D.triangulate_polygon(inn).is_empty():
+				var uv := PackedVector2Array()
+				for p in inn:
+					uv.append(p / S)
+				draw_colored_polygon(inn, deep, uv, made())
+			for i in rim.size():
+				var j := (i + 1) % rim.size()
+				for tri in [[rim[i], rim[j], inn[j], edge, edge, deep], [rim[i], inn[j], inn[i], edge, deep, deep]]:
+					if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 0.5:
+						draw_primitive(PackedVector2Array([tri[0], tri[1], tri[2]]), PackedColorArray([tri[3], tri[4], tri[5]]), PackedVector2Array([tri[0] / S, tri[1] / S, tri[2] / S]), made())
 
 
 static func warned(P, g: Pen, at: Callable, pts: Array, k: float, top: Array, thick := 1.0) -> void:
@@ -264,41 +276,44 @@ static func warned(P, g: Pen, at: Callable, pts: Array, k: float, top: Array, th
 		P.add_child(drift)
 	var was := g.alpha
 	var n := 0
+	var lift := _sm((k - 0.80) / 0.20)
 	for shape in shapes:
-		var seen := PackedVector2Array()
-		var mid := Vector2.ZERO
-		for q in shape:
-			var s: Array = at.call(q.x, q.y)
-			seen.append(Vector2(float(s[0]) * 2.0, float(s[1]) * 2.0))
-			mid += q / shape.size()
-		drift.lay(seen, k, thick)
-		var lift := _sm((k - 0.80) / 0.20)
+		# (its points half a tile in, along the middle of their corner)
+		var way := 1.0 if Geometry2D.is_polygon_clockwise(shape) else -1.0
+		var rim := PackedVector2Array()
+		var inn := PackedVector2Array()
+		var box := Rect2(shape[0], Vector2.ZERO)
 		for i in shape.size():
-			var a: Vector2 = shape[i]
-			var b: Vector2 = shape[(i + 1) % shape.size()]
-			var steps := maxi(1, roundi(a.distance_to(b) / 0.075))
-			for s in steps:
-				n += 1
-				var e := a.lerp(b, float(s) / steps)
-				var into := (mid - e).normalized()
-				for row in 3:
-					var h := GP.hash(n, row, 8201)
-					var due := 0.26 * GP.hash(n, row, 8202)
-					if k < due or (row == 2 and h < 0.4):
-						continue
-					var q := e + into * (0.02 + 0.13 * row + 0.09 * h)
-					var p: Array = at.call(q.x, q.y)
-					var fall := 1.0 - _c01((k - due) / 0.10)
-					var up := 26.0 * fall + lift * (2.0 + 9.0 * h) * (0.6 + 0.4 * sin(k * 90.0 + n))
-					g.set_alpha(was * (1.0 - 0.7 * fall))
-					if row == 0:
-						# (the rim: one unbroken bank of them, lit; no two of a length)
-						g.style = _c("flame", 2) if h > 0.35 - 0.3 * k else _c("flame", 1)
-						g.rect(roundf(float(p[0]) - 1.0), roundf(float(p[1]) - up), 3 + int(2.0 * h), 1)
-						g.style = _c("flame", 0)
-						g.rect(roundf(float(p[0])), roundf(float(p[1]) - up) + 1.0, 3, 1)
-					else:
-						scale(g, p[0], float(p[1]) - up, 1.0, 0.5 if h > 0.5 else -0.5, 3 + int(3.0 * h), int(2.6 * GP.hash(n, row, 8207)), 3)
+			var p0: Vector2 = shape[(i - 1 + shape.size()) % shape.size()]
+			var p1: Vector2 = shape[i]
+			var p2: Vector2 = shape[(i + 1) % shape.size()]
+			var n0 := (p1 - p0).normalized().orthogonal() * way
+			var n1 := (p2 - p1).normalized().orthogonal() * way
+			var m := (n0 + n1).normalized()
+			if m == Vector2.ZERO:
+				m = n0
+			var q := p1 + m * minf(1.0, 0.5 / maxf(0.35, m.dot(n0)))
+			box = box.expand(p1)
+			var a: Array = at.call(p1.x, p1.y)
+			var b: Array = at.call(q.x, q.y)
+			rim.append(Vector2(float(a[0]), float(a[1])) * 2.0)
+			inn.append(Vector2(float(b[0]), float(b[1])) * 2.0)
+		drift.lay(rim, inn, k, thick)
+		# (those still in the air: coming down, each in its own time, and torn up again just before the blow)
+		for i in clampi(int(box.get_area() * 7.0), 50, 420):
+			n += 1
+			var q := box.position + box.size * Vector2(GP.hash(n, 1, 8201), GP.hash(n, 2, 8201))
+			var due := 0.55 * GP.hash(n, 3, 8201)
+			var fall := (k - due) / 0.16
+			var falling := fall > 0.0 and fall < 1.0
+			if not falling and (lift <= 0.0 or n % 3 != 0) or not Geometry2D.is_point_in_polygon(q, shape):
+				continue
+			var h := GP.hash(n, 4, 8201)
+			var p: Array = at.call(q.x, q.y)
+			var up := 46.0 * (1.0 - fall) if falling else lift * (4.0 + 18.0 * h)
+			var rock := sin(k * 40.0 + n)
+			g.set_alpha(was * (minf(1.0, fall * 4.0) if falling else 1.0))
+			scale(g, float(p[0]) + rock * 3.0, float(p[1]) - up, 1.0, 0.6 * rock, 4 + int(3.0 * h), int(2.6 * GP.hash(n, 5, 8201)), 3)
 	g.set_alpha(was)
 
 
@@ -319,20 +334,29 @@ static func strip_of(at: Vector2, f: Vector2, from: float, to: float, left0: flo
 	return [at + f * from + l * left0, at + f * to + l * left0, at + f * to + l * left1, at + f * from + l * left1]
 
 
-## (the edge of her shadow: the same lit rim, set along dots of the screen already spaced; it lifts before the blow)
+## (the edge of her shadow, along dots of the screen already spaced: no line of its own; loose scales lie over it, in and out of the dark, a few of
+## them lit; they lift before the blow)
 static func warn_dots(g: Pen, pts: Array, k: float, _t: float) -> void:
+	if pts.is_empty():
+		return
 	var was := g.alpha
 	var lift := _sm((k - 0.80) / 0.20)
+	var mid := Vector2.ZERO
+	for p in pts:
+		mid += Vector2(p[0], p[1]) / pts.size()
 	for j in pts.size():
-		var h := GP.hash(j, 1, 8206)
-		if k < 0.22 * h:
-			continue
-		var up := lift * 8.0 * h
-		g.set_alpha(was)
-		g.style = _c("flame", 2) if h > 0.35 - 0.3 * k else _c("flame", 1)
-		g.rect(roundf(float(pts[j][0]) - 1.0), roundf(float(pts[j][1]) - up), 2 + int(2.0 * h), 1)
-		g.style = _c("flame", 0)
-		g.rect(roundf(float(pts[j][0])), roundf(float(pts[j][1]) - up) + 1.0, 2, 1)
+		for row in 2:
+			var h := GP.hash(j, row, 8206)
+			if k < 0.4 * h or GP.hash(j, row, 8208) > 0.7:
+				continue
+			var e := Vector2(pts[j][0], pts[j][1])
+			var q := e + (mid - e).normalized() * 9.0 * GP.hash(j, row, 8209)
+			g.set_alpha(was)
+			if GP.hash(j, row, 8210) > 0.82:
+				g.style = _c("flame", 1)
+				g.rect(roundf(q.x), roundf(q.y - lift * 12.0 * h), 3, 1)
+			else:
+				scale(g, q.x, q.y - lift * 12.0 * h, 1.0, 0.5 if h > 0.5 else -0.5, 3 + int(3.0 * h), int(2.6 * h), 3)
 	g.set_alpha(was)
 
 
