@@ -6,6 +6,7 @@
 ##   test      everything on: every flag as the table has it; TEST on the start screen; the copy of the hero there; he is taken down, falls, is
 ##             LET GO and is lost; the Demon begun; the page again: every row off, START
 ##   real      everything off: the real hero there, as he was
+##   again     (a computer) START WITH THESE closes the game and opens it again by itself, and it plays with them
 ##   broken    twice it did not get to the start screen: everything off at the third start
 extends "res://scripts/check_one_run.gd"
 
@@ -191,3 +192,15 @@ func _s_real() -> void:
 
 func _s_broken() -> void:
 	_line(not TP.on() and TP.kept().is_empty() and _all(false) and Save.PATH == "user://wordsmith_save.json", "two starts that never came up: everything off, his real heroes there")
+
+
+func _s_again() -> void:
+	if TP.on():
+		# (opened again by itself: nobody reads its lines, so it leaves a word)
+		var f := FileAccess.open("user://test/again", FileAccess.WRITE)
+		f.store_string("on %s, saves at %s" % [TP.chosen(), Save.PATH])
+		f.close()
+		return
+	TP.keep(["demon"])
+	_line(TP.can_restart(), "a computer: it can open itself again")
+	TP.restart(M)

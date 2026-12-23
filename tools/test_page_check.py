@@ -41,4 +41,12 @@ print('TESTPAGE the test folder:', sorted(os.listdir(t)))
 rows = ['run', 'paint', 'demon', 'turrets', 'cards', 'hands']
 json.dump({'rows': rows, 'starts': 2}, open(f'{t}/on.json', 'w')); step('broken')
 json.dump({'rows': rows, 'starts': 0}, open(f'{t}/on.json', 'w')); step('gate', 0)
+if not SEEN:
+    os.remove(f'{t}/on.json'); step('again')
+    import time
+    for i in range(90):
+        if os.path.exists(f'{t}/again'): break
+        time.sleep(1)
+    w = open(f'{t}/again').read() if os.path.exists(f'{t}/again') else 'it never came'; bad += 'demon' not in w
+    print('TESTPAGE again', 'OK' if 'demon' in w else 'WRONG', 'opened again by itself:', w)
 print(f'TESTPAGE ALL: {bad} WRONG')
