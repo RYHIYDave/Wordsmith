@@ -27,6 +27,7 @@ import { CANVAS3 } from './skin';
 import { bonesAt, solve } from './skeleton';
 import type { Posed, Skeleton } from './skeleton';
 import { paintRangerUp } from './ranger_up';
+import { RANGER_ANEW, paintRangerAnew } from './ranger_anew';
 import type { BowSkin, RuFrame, RuSide } from './ranger_up';
 import { WU_SIDES } from './warrior_up';
 import { RU_DRAW3, RU_FALL3, RU_LURCH3, RU_REEL3, RU_ROLL3, RU_RUN3, RU_SHOT3, RU_SIGHTING3, RU_SQUIRREL3, RU_STAND3, RU_TOWN3, RU_TOWN_RUN3, RU_TSIGHTING3, RU_TSQUIRREL3, RU_VOLLEY3, RU_SHOT_HIT, RU_VOLLEY_HIT, ruRunWays, ruSettle, ruStart } from './ranger_up_moves';
@@ -90,7 +91,8 @@ export function paintRuMove(m: Move3, t: number, view: RuSide, rim: string | nul
   const past = ruPosed(m, before(m, t, 3 * FRAME)).s;
   const ghost = ruSmeared(m, t) ? { q: prev.q, s: prev.s } : undefined;
   // (THE RANGER'S UNIQUE BOWS, art/bow_skins.ts: the bow in his hand, and the moment, for what of it moves of itself)
-  const f = paintRangerUp(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}) }, rim === undefined ? undefined : rim);
+  // (HIM PAINTED ANEW, behind his switch, off: art/ranger_anew.ts)
+  const f = (RANGER_ANEW.on ? paintRangerAnew : paintRangerUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}) }, rim === undefined ? undefined : rim);
   if (q.out > 0.01) return { ...f, ...lightsOut(f, q.out) };
   return f;
 }
