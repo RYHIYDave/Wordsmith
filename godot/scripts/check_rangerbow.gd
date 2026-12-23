@@ -1,9 +1,10 @@
 ## THE RANGER IS BOW AND TRAPS, CHECKED, MEASURED AND PICTURED (heroes/ranger_bow.gd):
 ##   --only=rangerbow --shots=<ABS dir> --phone=1266x585 --touch=1 [--part=rules|power|tree|film]   (rules when not given)
-## rules: with the switch off, his tree as it was; on, the three in their places, no companion, no Pack Collar, a saved Ranger's points
+## rules: with the switch off, his tree as it was; on, the three in their places, no companion, the Pack Collar his traps', a saved Ranger's points
 ##   back and told once; each of the three doing what its card says, on floor 3 among its own.
 ## power: how hard he hits, the switch off and on, the same points, the same playing (floor 10).
 ## tree: his tree and its three cards as the phone shows them. film: some 15 seconds of the three (with --write-movie).
+## play: him played with fingers, AUTO AIM, on floor 8 against its own packs of eight and more, one after another (the owner's film).
 ## Lines RANGERBOW ...; the last RANGERBOW DONE: n, m WRONG.
 extends "res://scripts/check_brawler2.gd"
 
@@ -70,10 +71,15 @@ func run(main, hero, d: String) -> void:
 	_bow_of(18.0, 30.0)
 	K = h.kit
 	var part: String = M._arg("part")
+	if part == "packs":
+		await _packs()
+		return
 	if part == "power":
 		await _power()
 	elif part == "tree":
 		await _tree_pics()
+	elif part == "play":
+		await _playthrough()
 	elif part == "film":
 		await _film()
 	else:
@@ -125,7 +131,7 @@ func _lay_out(at: Array) -> void:
 	h._turn(way)
 	K.clear()
 	K.swing_t = 0.0
-	K.bow.told = {"rip": 0, "leap": 0, "cross": 0, "carry": 0}
+	K.bow.told = {"rip": 0, "leap": 0, "cross": 0, "carry": 0, "pack": 0}
 	var left := Vector2(way.y, -way.x)
 	for i in pack.size():
 		var m = pack[i]
@@ -175,7 +181,7 @@ func _rules() -> void:
 		"a saved Ranger with all three: %s kept, 6 points to spend (3 before); told \"%s\"; his next save, nothing told" % [h.talents, " ".join(note)])
 	M.say_slot_note()
 	_line(M.loot.msgs.any(func(x): return x["text"] == RB.TOLD) and M.slot_note.is_empty(), "the lines are in the feed, once")
-	# (no companion, no Pack Collar)
+	# (no companion; the Pack Collar still found)
 	_line(M._companions.wanted().is_empty(), "no companion wanted")
 	var collar := 0
 	for q in 4000:
@@ -189,9 +195,11 @@ func _rules() -> void:
 		if it != null and it.get("unique") == "packcollar":
 			collar_off += 1
 	_take(["keeneye", "venom", "huntcompanion"])
-	_line(collar == 0 and collar_off > 0 and M._companions.wanted().size() == 1, "of 4000 amulets the Pack Collar %d times on, %d off; off, his companion is wanted again" % [collar, collar_off])
+	_line(collar > 0 and collar_off > 0 and M._companions.wanted().size() == 1, "of 4000 amulets the Pack Collar %d times on, %d off; off, his companion is wanted again" % [collar, collar_off])
 	_switch(true)
 	_take([])
+	# (a bow that always hits the same, so that what is compared is the rules and not the dice)
+	_bow_of(24.0, 24.0)
 	await _room(5)
 	if pack.size() < 5:
 		_line(false, "floor 3 has no five to set out (%d)" % pack.size())
@@ -242,6 +250,34 @@ func _rules() -> void:
 		lost.append([_lost(0), _lost(1), _lost(2), K.bow.told["cross"], K.bow.told["carry"], K.traps.size()])
 	_line(lost[0][1] == 0.0 and lost[0][2] == 0.0 and lost[0][5] == 1 and lost[1][3] == 1 and lost[1][4] == 1 and lost[1][5] == 0 and lost[1][1] > 0.0 and lost[1][2] > 0.0,
 		"Trap Shot: the trap set off by the arrow; one 2.7 from it, out of a trap's 2 tiles, %d; the one hit %d (%d without), the one beside it %d (0 without)" % [lost[1][2], lost[1][0], lost[0][0], lost[1][1]])
+
+
+	# --- THE PACK COLLAR: one trap bursts, the two others within 6 tiles leap at the same enemy, the one beyond stays
+	var collar_it = M.loot.unique_piece("packcollar")
+	M.loot.gear["amulet"] = collar_it
+	M.loot.derive()
+	h.stats["crit_chance"] = 0.0
+	var card: Array = M._inv.does_of(collar_it)
+	lost = []
+	for with in [[], ["fleet", "windrunner", "leapingtraps"]]:
+		_take(with)
+		h.stats["crit_chance"] = 0.0
+		await _lay_out([[3.0, 0.0]])
+		for q in [[0.0, 0.0], [0.0, 3.0], [0.0, -3.0], [-4.5, 0.0]]:
+			var p: Vector2 = home + way * (3.0 + float(q[0])) + Vector2(way.y, -way.x) * float(q[1])
+			K.traps.append({"x": p.x, "y": p.y, "arm": 0.0, "life": 25.0, "skill": 2, "frac": 1.2, "element": "phys"})
+		K.traps[3]["x"] = (home - way * 5.0).x
+		K.traps[3]["y"] = (home - way * 5.0).y
+		await _run(0.1)
+		if with.is_empty():
+			await _run(0.15)
+			await _snap("collar")
+		await _run(1.6)
+		lost.append([_lost(0), K.bow.told["pack"], K.bow.told["leap"], K.traps.size()])
+	M.loot.gear["amulet"] = null
+	M.loot.derive()
+	_line(card == RB.CARDS["packcollar"] and h.uniques != null and lost[0][1] == 2 and lost[0][2] == 0 and lost[0][3] == 1 and lost[1][1] == 2 and lost[1][2] == 3 and lost[1][0] > lost[0][0] * 1.6,
+		"the Pack Collar, \"%s\": without Leaping Traps two of the three others leapt, the one 8 tiles off stayed (%d in all); with it each leapt again after (%d leaps, %d in all)" % [" ".join(card), lost[0][0], lost[1][2], lost[1][0]])
 
 
 # --- HOW HARD HE HITS ---
@@ -542,3 +578,193 @@ func _shoot(secs: float, whom: Array) -> void:
 		t += M.get_process_delta_time()
 		h.life = h.max_life
 	h.touch_aim.erase(0)
+
+
+## The packs of a floor (`--place=`): how many of what in each, for choosing where to film.
+func _packs() -> void:
+	for f in ["floor6", "floor8"]:
+		await _floor(f)
+		var by := {}
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and not m.boss:
+				if not by.has(m.pack_id):
+					by[m.pack_id] = {}
+				by[m.pack_id][m.kind] = int(by[m.pack_id].get(m.kind, 0)) + 1
+		print("RANGERBOW PACKS %s start %s: %s" % [f, h.world, by])
+		await M._snap(dir + "/" + f + ".png")
+
+
+## A REAL SAVE, THE GAME CLOSED AND OPENED AGAIN: `write`, the switch off, a Ranger with Hunting Companion and Rally saved as the game
+## saves; `read`, a start of the game of its own, what came back and what was said.
+func saved(main, hero, step: String) -> void:
+	M = main
+	h = hero
+	if step == "write":
+		M.set_class("ranger", true)
+		M.loot.level = 35
+		M.loot.derive()
+		h.talents = ["keeneye", "venom", "huntcompanion", "fleet", "windrunner", "wildcompanion", "rally"]
+		h.talents_changed()
+		h.swap()
+	else:
+		await M._wait(0.5)
+	var lines: Array = M.loot.msgs.map(func(x): return x["text"])
+	var spare: int = Talents.points(M.loot.level) - Talents.spent(h.cls, h.talents)
+	var ok := preload("res://scripts/save.gd").write(M)
+	print("RANGERSAVE %s: %s, level %d, talents %s, %d to spend, his hold %s; the feed: %s; saved %s" % [step, h.cls, M.loot.level, h.talents, spare, h.loadout.id(1), lines, ok])
+
+
+# --- HIM PLAYED, FOR THE FILM ---
+
+## The game played as on a phone, by fingers told to the touch controls (touch.gd): the stick, taps, a hold, swipes; AUTO AIM. Floor 8's
+## own packs of eight and more, as the floor has them, one after another: he is set down some ten tiles off each and plays it out.
+func _playthrough() -> void:
+	_switch(true)
+	M.loot.level = 35
+	var lo: float = float(M._arg("bow")) if M._arg("bow") != "" else 18.0
+	_bow_of(lo, lo * 1.5)
+	M._touch.mode = "auto"
+	h.unhurt = false
+	await _floor("floor8")
+	_take(["keeneye", "venom", "barbedarrows", "fleet", "windrunner", "leapingtraps", "trapshot"])
+	h.loadout.front[0][0] = "twin"
+	h.loadout.front[2][0] = "frost"
+	h.loadout.refresh()
+	h.life = h.max_life
+	# (the floor's name and its quest's, said and gone)
+	await _live(9.0)
+	var by := {}
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss:
+			if not by.has(m.pack_id):
+				by[m.pack_id] = []
+			by[m.pack_id].append(m)
+	var ids: Array = by.keys().filter(func(k): return by[k].size() >= 8)
+	var only: String = M._arg("packs")
+	var done := 0
+	var spots: Array = []
+	for k in ids:
+		if only != "" and not only.split(",").has(str(k)):
+			continue
+		var mid := Vector2.ZERO
+		for m in by[k]:
+			mid += m.world / by[k].size()
+		var best := Vector2.INF
+		var bs := -1e9
+		for a in 32:
+			for r in [8.5, 9.5, 10.5]:
+				var p: Vector2 = mid + Vector2(cos(a * PI / 16.0), sin(a * PI / 16.0)) * r
+				if not h._clear(p.x, p.y) or not M._monsters.sees(p, mid):
+					continue
+				var room := 0.0
+				for b in 12:
+					var w := Vector2(cos(b * PI / 6.0), sin(b * PI / 6.0))
+					for q in range(1, 6):
+						if not h._clear(p.x + w.x * q, p.y + w.y * q):
+							break
+						room += 1.0
+				for m in M._monsters.list:
+					if is_instance_valid(m) and not m.dead and not by[k].has(m) and m.world.distance_to(p) < 13.0:
+						room -= 20.0
+				if room > bs:
+					bs = room
+					best = p
+		if best == Vector2.INF:
+			print("RANGERBOW PLAY pack %s: nowhere to stand" % k)
+			continue
+		# (those that come at him first: a bow's best sport)
+		spots.append([bs + 90.0 * by[k].filter(func(m): return not bool(m.def.get("ranged", false)) and not m.kind in ["cultist", "firepot", "chanter"]).size() / by[k].size(), k, best])
+	spots.sort_custom(func(a, b) -> bool: return a[0] > b[0])
+	for sp in spots:
+		var k = sp[1]
+		if not by[k].all(func(m): return is_instance_valid(m) and not m.dead):
+			continue
+		h.world = sp[2]
+		h._place()
+		K.clear()
+		K.charges[2] = K.max_charges[2]
+		K.cd = [0.0, 0.0, 0.0]
+		h.life = h.max_life
+		await _live(0.5)
+		var f0 := Engine.get_frames_drawn()
+		K.bow.told = {"rip": 0, "leap": 0, "cross": 0, "carry": 0, "pack": 0}
+		await _fingers(by[k], 13.0)
+		var left: int = by[k].filter(func(m): return is_instance_valid(m) and not m.dead).size()
+		print("RANGERBOW PLAY pack %s, %d of %s (life %d): frames %d to %d, %d left, his life %d of %d, %s" % [k, by[k].size(), by[k][0].kind if is_instance_valid(by[k][0]) else "?", 0 if not is_instance_valid(by[k][0]) else by[k][0].max_life, f0, Engine.get_frames_drawn(), left, h.life, h.max_life, K.bow.told])
+		done += 1
+		if done >= 5:
+			break
+
+
+func _fingers(foes: Array, most: float) -> void:
+	var T = M._touch
+	var W: Vector2 = T.view_size()
+	var thumb := Vector2(W.x * 0.17, W.y * 0.72)
+	var right := Vector2(W.x * 0.78, W.y * 0.62)
+	var t := 0.0
+	var tap := 0.0
+	var roll := 0.0
+	var hold := -1.0
+	var gone := 0.0
+	T._down(11, thumb)
+	while t < most and gone < 0.9 and h.life > h.max_life * 0.3:
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		tap -= dt
+		roll -= dt
+		var near = null
+		var close := Vector2.ZERO
+		var up := 0
+		for m in M._monsters.list:
+			if not is_instance_valid(m) or m.dead or m.world.distance_to(h.world) > 12.0:
+				continue
+			if foes.has(m) or m.world.distance_to(h.world) < 7.0:
+				up += 1
+				if near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world):
+					near = m
+				close += (h.world - m.world) / maxf(0.3, m.world.distance_squared_to(h.world))
+		gone = gone + dt if near == null else 0.0
+		var go := Vector2.ZERO
+		if near != null:
+			var d: float = near.world.distance_to(h.world)
+			# (away, along the most floor)
+			var away := Vector2.ZERO
+			var ws := -1e9
+			for a in 16:
+				var w := Vector2(cos(a * PI / 8.0), sin(a * PI / 8.0))
+				var far := 0.0
+				while far < 5.0 and h._clear(h.world.x + w.x * far, h.world.y + w.y * far):
+					far += 0.25
+				var sc := far + w.dot(close.normalized()) * 4.5
+				if sc > ws:
+					ws = sc
+					away = w
+			if d > 7.0:
+				go = (near.world - h.world).normalized()
+			elif d < 3.4:
+				go = away
+			if d < (5.6 if t < 4.0 else 4.2) and int(K.charges[2]) > 0 and roll <= 0.0 and hold < 0.0:
+				roll = 1.3
+				var s: Vector2 = Iso.to_screen(away.x, away.y).normalized()
+				T._down(12, right)
+				T._move(12, right + s * 30.0)
+				T._up(12)
+				tap = 0.27
+			elif t > 4.5 and up >= 3 and float(K.cd[1]) <= 0.0 and d < 8.0 and d > 3.0 and hold < 0.0 and roll < 0.6:
+				hold = 0.0
+				T._down(13, right)
+			elif hold < 0.0 and tap <= 0.0 and d < 9.5:
+				tap = 0.13
+				T._down(12, right)
+				T._up(12)
+		if hold >= 0.0:
+			hold += dt
+			if hold > 0.5:
+				T._up(13)
+				hold = -1.0
+		var sd: Vector2 = Iso.to_screen(go.x, go.y).normalized() * 24.0 if go != Vector2.ZERO else Vector2.ZERO
+		T._move(11, thumb + sd)
+		await M.get_tree().process_frame
+	if hold >= 0.0:
+		T._up(13)
+	T._up(11)

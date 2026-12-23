@@ -6,8 +6,9 @@
 ##     next enemy it hits.
 ## Before the companions came nothing stood in their two places, and Rally hung off Windrunner (src/game/talents.ts, COMPANIONS off).
 ## THE COMPANIONS SLEEP, nothing of them deleted: companions.gd, their pictures, rules and sounds, and Rally (ranger.gd, swap_draw.gd).
-## With the switch on none comes out (companions.gd wanted), and the Pack Collar, which brings one, is not
-## found any more (loot.gd make_pool_unique); one already owned keeps the rest of what it gives, its card saying so (CARDS).
+## With the switch on none comes out (companions.gd wanted), and THE PACK COLLAR, which brought one, makes
+## his traps the pack: one bursts, and his others within 6 tiles leap at the same enemy (pack_hunt; its card: CARDS), with Leaping
+## Traps or without; with it, each of them has its own second leap after. One already owned is changed the same.
 ## A saved Ranger who had one of the three has its point back (talents.gd clean lets go of what is not in the tree) and is told once
 ## (mend_save, main.gd). OFF: with it off the game is as it was. `--rangerbow=1` on for a run; check_rangerbow.gd.
 extends RefCounted
@@ -31,10 +32,12 @@ const RUNE := {
 }
 const TUNE := {
 	"barbed": {"n": 3, "r": 2.0, "share": 1.5, "wait": 0.1},
-	"leaping": {"reach": 5.0, "share": 1.0, "secs": 0.4},
+	"leaping": {"reach": 5.0, "share": 1.0, "secs": 0.46},
 	"trapshot": {"near": 0.8, "wide": 1.5},
 }
-const CARDS := {"packcollar": ["The Pack Collar calls no companion now."]}
+const CARDS := {"packcollar": ["Your traps hunt as a pack. When 1 trap bursts, your other traps within 6 tiles leap at the same enemy."]}
+## (THE PACK COLLAR: how far his other traps hear the one that burst)
+const PACK := 6.0
 const TOLD := "The Ranger fights with bow and traps now: no companions."
 
 
@@ -66,7 +69,9 @@ var barbs: Array = []
 ## Leaping Traps: those in the air: [{from, to, m, t, sk, rad, fr}]
 var leaps: Array = []
 ## (what has happened, for the check)
-var told := {"rip": 0, "leap": 0, "cross": 0, "carry": 0}
+var told := {"rip": 0, "leap": 0, "cross": 0, "carry": 0, "pack": 0}
+## (the Pack Collar: where a trap burst just now; answered once his traps have had their step)
+var _calls: Array = []
 
 
 func _init(k) -> void:
@@ -77,6 +82,7 @@ func _init(k) -> void:
 func clear() -> void:
 	barbs.clear()
 	leaps.clear()
+	_calls.clear()
 
 
 ## An arrow at where it is now: over a trap of his, the trap is set off and its burst goes on with the arrow (kit.gd _step_shots).
@@ -106,7 +112,7 @@ func arrow_hit(p: Dictionary, m) -> void:
 		told["carry"] += 1
 		var at: Vector2 = m.world
 		kit._say({"t": "trapBite", "x": at.x, "y": at.y, "r": b["rad"]})
-		h.sfx.play("trapBoom")
+		h.sfx.play("trapBoom", -2.0)
 		h._blast(int(b["sk"]), at, float(b["rad"]), float(b["fr"]), "blast", false, -4.0)
 	if h.has("barbedarrows"):
 		_stick(p, m)
@@ -139,8 +145,8 @@ func _stick(p: Dictionary, m) -> void:
 		barbs.erase(e)
 		told["rip"] += 1
 		kit._say({"t": "barbRip", "x": at.x, "y": at.y, "r": B["r"], "list": e["list"]})
-		h.sfx.play("arrowHit")
-		h.sfx.play("bleed_open", linear_to_db(0.9))
+		h.sfx.play("arrowHit", -2.0)
+		h.sfx.play("bleed_open", linear_to_db(0.9) - 2.0)
 		h.kick(2.4)
 		if h.monsters == null:
 			return
@@ -154,30 +160,62 @@ func _stick(p: Dictionary, m) -> void:
 
 ## A trap of move `sk` has burst at `at` (ranger.gd _fin_blast): it leaps. One it did not reach first, else the nearest there is.
 func trap_burst(sk: int, at: Vector2, rad: float, fr: float) -> void:
-	if not h.has("leapingtraps") or h.monsters == null:
+	if h.monsters == null:
 		return
-	var L: Dictionary = TUNE["leaping"]
+	if RANGER_BOW_TRAPS and h.uniques != null and h.uniques.wears("packcollar"):
+		_calls.append(at)
+	if h.has("leapingtraps"):
+		var m = _prey(at, rad, float(TUNE["leaping"]["reach"]))
+		if m != null:
+			told["leap"] += 1
+			_send(at, m, sk, rad, fr * float(TUNE["leaping"]["share"]), false)
+
+
+## Who a trap at `at` goes for within `reach`: the nearest awake and in its sight; one further off than `rad` first (0: the nearest).
+func _prey(at: Vector2, rad: float, reach: float):
 	var best = null
 	var bd := 1e9
 	for m in h.monsters.list:
 		if not is_instance_valid(m) or m.dead or m.state in ["rise", "sleep"] or not m.seen or h.monsters.shut_in(m) or not h.monsters.friend_hurts(m):
 			continue
 		var d: float = m.world.distance_to(at)
-		if d > float(L["reach"]) + m.r or not h.monsters.friend_sees(at, m):
+		if d > reach + m.r or not h.monsters.friend_sees(at, m):
 			continue
-		var by: float = d + (0.0 if d > rad + m.r else 100.0)
+		var by: float = d + (0.0 if rad <= 0.0 or d > rad + m.r else 100.0)
 		if by < bd:
 			bd = by
 			best = m
-	if best == null:
-		return
-	told["leap"] += 1
-	leaps.append({"from": at, "to": best.world, "m": best, "t": 0.0, "sk": sk, "rad": rad, "fr": fr * float(L["share"])})
-	h.sfx.play("trapSet")
+	return best
+
+
+func _send(at: Vector2, m, sk: int, rad: float, fr: float, pack: bool) -> void:
+	leaps.append({"from": at, "to": m.world, "m": m, "t": 0.0, "sk": sk, "rad": rad, "fr": fr, "pack": pack})
+	h.sfx.play("trapSet", -2.0)
 	kit._say({"t": "trapLeap", "x": at.x, "y": at.y})
 
 
+## (THE PACK COLLAR) One of his traps has burst at `at`: every other within 6 tiles leaps at the enemy nearest where it burst.
+func pack_hunt(at: Vector2) -> void:
+	var m = _prey(at, 0.0, PACK)
+	if m == null:
+		return
+	for t in kit.traps.duplicate():
+		var from := Vector2(t["x"], t["y"])
+		if from.distance_to(at) > PACK:
+			continue
+		kit.traps.erase(t)
+		var i: int = t["skill"]
+		var sn: bool = t.get("snare", false)
+		var rad: float = float(kit.T["swap"]["snare"]["r"]) if sn else float(kit._def(i)["radius"])
+		told["pack"] += 1
+		_send(from, m, i, rad * float(h.loadout.r(i)["size"]), float(t["frac"]) * (float(kit.T["swap"]["snare"]["share"]) if sn else 1.0), true)
+
+
 func step(dt: float) -> void:
+	var calls := _calls
+	_calls = []
+	for at in calls:
+		pack_hunt(at)
 	for x in barbs:
 		if is_instance_valid(x["m"]):
 			x["at"] = x["m"].world
@@ -194,7 +232,10 @@ func step(dt: float) -> void:
 			continue
 		leaps.remove_at(i)
 		var at: Vector2 = l["to"]
-		kit._say({"t": "trapLand", "x": at.x, "y": at.y, "r": l["rad"]})
-		h.sfx.play("trapBoom")
+		kit._say({"t": "trapLand", "x": at.x, "y": at.y, "r": l["rad"], "from": l["from"]})
+		h.sfx.play("trapBoom", -2.0)
 		h.kick(2.0)
 		h._blast(int(l["sk"]), at, float(l["rad"]), float(l["fr"]), "blast", false, -4.0)
+		# (one that came at the Pack Collar's call bursts as a trap of its own: it calls what has been laid since, and has its own leap)
+		if l["pack"]:
+			trap_burst(int(l["sk"]), at, float(l["rad"]), float(l["fr"]))
