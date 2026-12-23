@@ -42,7 +42,7 @@ export const CA_CANVAS = { w: 720, h: 760, ax: 360, ay: 560 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** His hide: wet slate. Violet black in the shade, blue grey in the middle, a green-white shine where it is wet. */
-const SLATE = ramp7('#2a2048', '#3a3060', '#484878', '#5c658c', '#778a9e', '#9fb0b0', '#dce4d2');
+const SLATE = ramp7('#30265a', '#443a72', '#5a5c92', '#7d8bb0', '#a9bac8', '#d0dcd8', '#f4f6e6');
 /** Its thin skin: palms, belly's scar, lips. */
 const LIP = ramp7('#22122e', '#3c2040', '#5e3450', '#845260', '#aa7a78', '#cea698', '#eed4c0');
 /** War paint: dull red, smeared. */
@@ -50,10 +50,15 @@ const RED = ramp7('#240c22', '#421228', '#641a2a', '#8a282a', '#aa3e30', '#c6644
 /** His belly and breast: the same hide where the light gets at it, warmer. */
 const BELLY = ramp7('#34264c', '#4a3c62', '#625c7c', '#7f8494', '#a0a8a6', '#c4c8b4', '#eeecd4');
 const OCHRE = ramp7('#3a1c30', '#5c2c30', '#864630', '#b06a34', '#d2923e', '#ecbc62', '#fce6a4');
-/** Turf: blades, their dry tips; the earth under it. */
-const GRASS = ramp7('#191a36', '#20303f', '#2f4840', '#4a6140', '#6e7a44', '#989452', '#c8bc78');
+/** The hill's long grass, dry by autumn: straw gold in the light, plum in the shade; the bracken burnt orange; moss in the folds only; the earth under it. */
+const STRAW = ramp7('#341a40', '#5a2e4a', '#8c5448', '#c0864a', '#e2b254', '#f6d67c', '#fff2bc');
+const RUST = ramp7('#34143c', '#5e1e40', '#923038', '#c44e2c', '#e8782c', '#f8a24c', '#ffd694');
+const FOLD = ramp7('#281a3c', '#3e2e44', '#544a44', '#706a44', '#92904c', '#b8b464', '#dcd894');
+/** Bone white stones, and what grows on them. */
+const PALE = ramp7('#38304e', '#5a5268', '#8a8286', '#b8b0a4', '#dcd6c2', '#f4f0de', '#fffff4');
+const LICHEN = ramp7('#4a2038', '#783430', '#ac5428', '#d87c2c', '#f0a040', '#fcc668', '#ffe8a8');
 const EARTH = ramp7('#1a1026', '#2c1a2e', '#452a34', '#62403a', '#835a44', '#a67c58', '#ceaa7c');
-const BERRY = ramp7('#4a0c28', '#781428', '#a81e28', '#d43a2c', '#f0603c', '#ffa070', '#ffe0c0');
+const BERRY = ramp7('#5a0c2c', '#8c102a', '#c41826', '#ee2a24', '#ff5030', '#ff9468', '#ffe0c0');
 const OLDBONE = ramp7('#2a1a30', '#40283a', '#5c4040', '#7c5c48', '#9c7c58', '#bc9e74', '#dcc69c');
 const MOSS = ramp7('#11152a', '#182636', '#243a38', '#375239', '#526c3c', '#78894a', '#a8ac68');
 /** The bear. */
@@ -76,7 +81,9 @@ const STONE = ramp7('#1e1c28', '#34323c', '#504e52', '#716e6a', '#959086', '#bab
 /** What his club tears out of the air: dust with fire at its edge. */
 const SWEEP = ramp7('#4a1e3c', '#7c2a4a', '#b83c58', '#e8646a', '#ffa078', '#ffd49a', '#fff4d0');
 /** The light on him where he stands against the dark, on the light's side. */
-const COLD: RGB = [186, 212, 216];
+const COLD: RGB = [216, 234, 230];
+/** And the sky's, down his shadow side. */
+const NIGHT: RGB = [128, 164, 226];
 
 // --- HOW HE STANDS ----------------------------------------------------------------------------------------------------------------------------
 /** One moment of him. `hip`: his pelvis from where it stands. `lean`: his chest pitched forward (his hips take a third of it); `twist` to his left, `roll` over to
@@ -236,10 +243,12 @@ function mats(b: Solid7, stone: number): Mats {
   S('limb', { ramp: SLATE, gain: 1.36, lift: -0.09, gloss: 0.985, shine: 1, whole: 9, paint: creased(8, 2) });
   S('belly', { ramp: BELLY, gain: 1.35, lift: 0.0, gloss: 0.985, shine: 1, whole: 9, least: 1, paint: creased(6, 3) });
   S('ochre', { ramp: OCHRE, gain: 1.3, lift: 0.0, least: 1 });
-  S('grass', { ramp: GRASS, gain: 1.45, lift: -0.05, bold: 1.15 });
-  // (bracken: rusted by autumn)
-  S('fern', { ramp: ramp7('#2a1830', '#4c2630', '#743c30', '#a05a34', '#c68240', '#e4b060', '#f8dc9c'), gain: 1.6, lift: 0.06, bold: 1.5 });
-  S('sod', { ramp: GRASS, gain: 0.8, lift: -0.12, paint: (u, v) => { const h1 = hash(Math.floor(v * 74 + 2 * Math.sin(u * 31)), Math.floor(u * 34 + 3 * hash(Math.floor(v * 74), 1, 80)), 80); return h1 > 0.74 ? 1 : h1 < 0.34 ? -1 : 0; } });
+  S('grass', { ramp: STRAW, gain: 1.3, lift: -0.03, whole: 5, glows: true });
+  S('fern', { ramp: RUST, gain: 1.35, lift: 0.0, whole: 5, glows: true });
+  S('fold', { ramp: FOLD, gain: 1.3, lift: -0.03, whole: 4, glows: true });
+  S('sod', { ramp: STRAW, gain: 1.15, lift: -0.2, whole: 6 });
+  S('lichen', { ramp: LICHEN, gain: 1.4, lift: 0.05 });
+  S('pale', { ramp: PALE, gain: 1.6, lift: 0.08, paint: (u, v, t) => (hash(Math.floor(u * 5), Math.floor(v * 6), 98) > 0.72 && t > 1 ? [M.lichen, t] : 0) });
   S('earth', { ramp: EARTH, gain: 1.5, lift: 0.0, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 40), 81) > 0.78 ? 1 : hash(Math.floor(u * 7), Math.floor(v * 30), 82) < 0.2 ? -1 : 0) });
   S('root', { ramp: EARTH, gain: 1.4, lift: 0.1, bold: 1.4 });
   S('berry', { ramp: BERRY, gain: 1.3, lift: 0.14, bold: 1.8, least: 2 });
@@ -504,22 +513,31 @@ export function solidOf(fr: CaFrame): Solid7 {
     };
     const ringOf = (k: number, off: number): V3[] => Array.from({ length: NV }, (_, j) => on((j / NV) * 360, k, off));
     const ks = Array.from({ length: NU }, (_, i) => i / (NU - 1));
-    b.loft('sod', M.sod, ks.map((k) => ringOf(k, 0)), { cap: [true, false], dk: (i, j) => (hash(i, j, 84) - 0.5) * 0.16 });
+    b.loft('sod', M.sod, ks.map((k) => ringOf(k, -0.6 - 1.5 * (1 - sm(k * 1.9)))), { cap: [true, false], dk: (i, j) => (hash(i, j, 84) - 0.5) * 0.16 });
     // (its torn edge: a hand's breadth of dark earth, and in under it)
     b.loft('soil', M.earth, [ringOf(0.97, 1.6), ringOf(1, 1.0).map((p0, j) => at3(p0, [0, 0, 1], -2.4 - 3.4 * hash(j, 2, 85))), ringOf(0.93, -6.5)], { dk: (i, j) => (i ? -0.12 : 0.02) + (hash(j, i, 86) - 0.5) * 0.14 });
-    // THE GRASS: hundreds of blades in tufts, lying down the hill, each its own light; long and dry along its edge, standing along its ridge
-    const blade = (n: number, m: number, p0: V3, way: V3, out: V3, L: number, w: number, dk: number): void => {
-      const sd = mul(norm(cross(way, out)), w), mid = at3(at3(p0, way, L * 0.5), out, L * 0.24), tip = at3(at3(p0, way, L), out, L * 0.06), z = (q: V3): V3 => [q[0], q[1], Math.max(0.9, q[2])];
-      b.tri(`gr${n % 7}`, m, sub(p0, sd), add(p0, sd), z(mid), dk);
-      b.tri(`gr${n % 7}`, m, z(sub(mid, mul(sd, 0.7))), z(add(mid, mul(sd, 0.7))), z(tip), dk + 0.05);
+    // THE GRASS: big tufts lying down the hill like thatch, each four or five dots broad; they take the HILL'S light, so that it is great masses of gold and
+    // plum first and tufts after. Burnt orange bracken in broad patches; moss only down in the folds
+    const grows = (deg: number, k: number): number => {
+      const br = Math.sin(deg * 0.047 + k * 4.2 + 0.6) + 0.55 * Math.sin(deg * 0.09 - k * 6 + 2.2), low = lump(deg, mixn(97.4, lowest(deg), k));
+      return low < -3.3 ? M.fold : br > 0.5 ? M.fern : M.grass;
     };
-    for (let i = 0; i < 1050; i++) {
-      const deg = i * 137.508 % 360, a = Math.abs(((deg + 540) % 360) - 180), k = a < 46 ? 0.04 + 0.94 * hash(i, 1, 87) : i % 5 === 0 ? 0.02 + 0.3 * hash(i, 1, 87) : 0.04 + 0.94 * hash(i, 1, 87) ** 0.85, p0 = on(deg, k, 0.2), dn = norm(sub(on(deg, Math.min(1, k + 0.05), 0.2), p0)), out = norm(sub(on(deg, k, 4), p0)), h1 = hash(i, 2, 87), h2 = hash(i, 3, 87), crest = 1 - sm(k * 3.4);
-      // (it grows one way, back over him, as wind and rain have combed it; in cowlicks; only its lip hangs forward)
-      const lick = Math.sin(deg * 0.052 + k * 7) + 0.6 * Math.sin(deg * 0.11 - k * 11 + 1), back = (1 - k) * 1.5 * (a < 60 && k > 0.6 ? 0.2 : 1);
-      const way = norm(at3(at3(at3(mul(dn, 0.35 + 0.65 * k), F, -back), Lf, lick * (1 - 0.6 * k) * 0.8), out, 0.34 + 0.7 * crest + (h1 - 0.5) * 0.5)), edge = k > 0.86;
-      if (edge && i % 3) continue;
-      blade(i, M.grass, p0, edge ? norm(at3(dn, [0, 0, -1], 0.7)) : way, out, (edge ? 4.5 : 5.2) + 4.2 * h2, 0.75 + 0.55 * h1, (hash(i, 4, 87) - 0.58) * 0.4 + (h2 > 0.86 ? 0.2 : 0));
+    // (laid in rows, the lowest first, each over the one below it; close enough that no bare earth shows)
+    const ROWS = 15, RN = 34;
+    for (let i = 0; i < ROWS * RN; i++) {
+      const ro = Math.floor(i / RN), h1 = hash(i, 2, 87), h2 = hash(i, 3, 87), deg = (((i % RN) + (ro % 2) * 0.5 + 0.7 * (h1 - 0.5)) / RN) * 360, a = Math.abs(((deg + 540) % 360) - 180), k = clamp(0.03 + (ro / (ROWS - 1)) ** 1.25 * 0.92 + 0.05 * (h2 - 0.5), 0.02, 0.97);
+      const p0 = on(deg, k, 0.5 + 0.6 * h1 + 1.6 * (1 - sm(k * 2.6))), dn = norm(sub(on(deg, Math.min(1, k + 0.05), 0.1), on(deg, k, 0.1))), out = norm(sub(on(deg, k, 4), on(deg, k, 0))), crest = 1 - sm(k * 3.4);
+      const lick = Math.sin(deg * 0.052 + k * 7) + 0.6 * Math.sin(deg * 0.11 - k * 11 + 1), back = (1 - k) * 1.5 * (a < 60 && k > 0.6 ? 0.2 : 1), edge = k > 0.86;
+      const way = edge ? norm(at3(dn, [0, 0, -1], 0.7)) : norm(at3(at3(at3(mul(dn, 0.35 + 0.65 * k), F, -back), Lf, lick * (1 - 0.6 * k) * 0.7), out, 0.12 + 0.7 * crest + (h1 - 0.5) * 0.2 + 0.16 * (1 - sm(k * 2))));
+      const L = (edge ? 6 : 10) + 5 * h2, w = (1.9 + 1.0 * h1) * (0.55 + 0.45 * sm(k * 4)), sd = norm(cross(way, out)), z = (q: V3): V3 => [q[0], q[1], Math.max(0.9, q[2])], m = grows(deg, k), dk = (hash(i, 4, 87) - 0.6) * 0.22 + (h1 > 0.88 ? 0.1 : 0);
+      const mid = at3(at3(p0, way, L * 0.45), out, L * 0.17), from = b.tris.length;
+      for (const q of [-1, 0, 1]) {
+        const tip = z(at3(at3(at3(p0, way, L * (q ? 0.74 + 0.5 * q * (h1 - 0.5) : 1.08)), sd, q * w * 0.95), out, L * 0.08));
+        b.tri(`gr${i % 7}`, m, at3(p0, sd, q * w * 0.6 - w * 0.6), at3(p0, sd, q * w * 0.6 + w * 0.6), z(at3(mid, sd, q * w * 0.7 + w * 0.6)), dk);
+        b.tri(`gr${i % 7}`, m, z(at3(mid, sd, q * w * 0.7 - w * 0.6)), z(at3(mid, sd, q * w * 0.7 + w * 0.6)), tip, dk + 0.02 * q);
+      }
+      // (the hill's own way to the light, a little of the tuft's)
+      for (const t of (b.tris as unknown as { n: V3 }[]).slice(from)) t.n = norm(at3(mul(out, 0.8), way, -0.18, sd, (h1 - 0.5) * 0.5));
     }
     // (tufts and roots hanging from its edge)
     for (let i = 0; i < 58; i++) {
@@ -530,12 +548,12 @@ export function solidOf(fr: CaFrame): Solid7 {
     }
     // THE STONES in it
     for (const [deg, k, R1] of [[164, 0.36, 7.0], [214, 0.42, 8.4], [136, 0.7, 5.8], [204, 0.86, 5.0], [262, 0.42, 4.8], [24, 0.55, 4.6], [318, 0.4, 4.0]] as const) {
-      const p0 = on(deg, k, -0.6), o = norm(sub(on(deg, k, 4), p0)), x = sq(Up, o), y = cross(o, x);
-      b.ball(`stone${deg}`, M.rock, p0, mul(o, R1 * 0.72), mul(norm(at3(x, y, 0.4)), R1), mul(norm(at3(y, x, -0.4)), R1 * 0.82), 4, 6, (hash(Math.round(deg), 1, 89) - 0.5) * 0.1);
+      const p0 = on(deg, k, 2.2), o = norm(sub(on(deg, k, 6), p0)), x = sq(Up, o), y = cross(o, x);
+      b.ball(`stone${deg}`, M.pale, p0, mul(o, R1 * 0.72), mul(norm(at3(x, y, 0.4)), R1), mul(norm(at3(y, x, -0.4)), R1 * 0.82), 4, 6, (hash(Math.round(deg), 1, 89) - 0.5) * 0.1);
     }
     // THE FERNS: three crowns of fronds, each a bent rib with leaflets both sides, less and less
     for (const [deg, k, big] of [[184, 0.6, 1.45], [118, 0.42, 1.0], [238, 0.74, 1.15]] as const) {
-      const p0 = on(deg, k, 0), o = norm(sub(on(deg, k, 4), p0)), x = sq(Up, o), y = cross(o, x);
+      const p0 = on(deg, k, 1.6), o = norm(sub(on(deg, k, 5), p0)), x = sq(Up, o), y = cross(o, x);
       for (let f = 0; f < 5; f++) {
         const an = (f / 5) * 360 + 30 * hash(f, 1, 90), w = at3(mul(x, Math.cos(an * D)), y, Math.sin(an * D)), L = (10 + 4 * hash(f, 2, 90)) * big, P = (t: number): V3 => add(at3(at3(p0, w, L * t), o, L * (0.95 * t - 1.05 * t * t) + 0.8), mul(hang.hide, 0.12 * t)), sd = cross(w, o);
         for (let q = 1; q < 8; q++) { const c = P(q / 8), c2 = P((q + 0.7) / 8), lw = 2.9 * big * (1 - (q / 8.6)) + 0.5; for (const z of [1, -1]) b.tri(`fern${deg}${f}`, M.fern, c, c2, at3(at3(c2, sd, z * lw), o, -0.3), 0.08 + 0.05 * z); }
@@ -550,8 +568,8 @@ export function solidOf(fr: CaFrame): Solid7 {
       for (const [n, [i, k, to]] of twig.entries()) {
         const a = lerp3(st[i], st[i + 1], k), m = at3(lerp3(a, to, 0.55), [0, 0, 1], -0.8);
         b.loft(`twig${n}`, M.bark, along([row(a, 0.8), row(m, 0.6), row(to, 0.25)], F, 5), { cap: [true, true] });
-        for (let q = 0; q < 9; q++) { const c = at3(at3(at3(lerp3(m, to, 0.35 + 0.85 * hash(q, n, 91)), F, 5 * (hash(q, n, 92) - 0.5)), Lf, 5 * (hash(q, n, 93) - 0.5)), [0, 0, 1], 3.6 * (hash(q, n, 94) - 0.6)), w = norm([hash(q, n, 95) - 0.5, hash(q, n, 96) - 0.5, -0.45]), sd = norm(cross(w, [0.3, 0.8, 0.4])); b.quad(`leaf${n}${q % 3}`, M.grass, c, at3(at3(c, w, 1.6), sd, 0.95), at3(c, w, 3.4), at3(at3(c, w, 1.6), sd, -0.95), (hash(q, n, 97) - 0.3) * 0.26); }
-        if (n !== 1) for (let q = 0; q < 4; q++) b.ball(`berry${n}${q}`, M.berry, at3(at3(at3(to, F, 1.5 * (q % 2) - 0.8), Lf, 1.4 * (q > 1 ? 1 : 0) - 0.6), [0, 0, 1], -2.6 - 0.7 * (q % 3)), [0.95, 0, 0], [0, 0.95, 0], [0, 0, 0.95], 3, 5);
+        for (let q = 0; q < 9; q++) { const c = at3(at3(at3(lerp3(m, to, 0.35 + 0.85 * hash(q, n, 91)), F, 5 * (hash(q, n, 92) - 0.5)), Lf, 5 * (hash(q, n, 93) - 0.5)), [0, 0, 1], 3.6 * (hash(q, n, 94) - 0.6)), w = norm([hash(q, n, 95) - 0.5, hash(q, n, 96) - 0.5, -0.45]), sd = norm(cross(w, [0.3, 0.8, 0.4])); b.quad(`leaf${n}${q % 3}`, M.fern, c, at3(at3(c, w, 1.6), sd, 0.95), at3(c, w, 3.4), at3(at3(c, w, 1.6), sd, -0.95), (hash(q, n, 97) - 0.3) * 0.26); }
+        for (let q = 0; q < 7; q++) b.ball(`berry${n}${q}`, M.berry, at3(at3(at3(to, F, 2.1 * (q % 3) - 2.1), Lf, 2.0 * ((q >> 1) % 2) - 0.9), [0, 0, 1], -2.2 - 1.1 * (q % 4)), [1.25, 0, 0], [0, 1.25, 0], [0, 0, 1.25], 3, 5);
       }
     }
     // (THE BEAR: its head on his left shoulder, out from under the turf; its forepaw across his breast)
@@ -615,19 +633,21 @@ export function solidOf(fr: CaFrame): Solid7 {
   return b;
 }
 
-/** THE EDGE OF LIGHT along whatever of him stands against the dark, on the light's side; no scrap of it. */
+/** THE EDGES OF LIGHT where he stands against the dark: along his hide on the light's side; and one cold line down his whole shadow side. No scrap of either. */
 function coldEdge(b: Solid7, dr: Drawn7): void {
-  const { w: W, h: H, d } = dr.px, { stuff, tone } = dr, on = new Uint8Array(W * H), seen = new Uint8Array(W * H);
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const k = y * W + x, s = stuff[k];
-    if (s >= 0 && b.stuffs[s].ramp === SLATE && tone[k] < 5 && (stuff[k - 1] < 0 || stuff[k - W] < 0)) on[k] = 1;
-  }
-  for (let k0 = 0; k0 < on.length; k0++) if (on[k0] && !seen[k0]) {
-    const own = [k0];
-    seen[k0] = 1;
-    for (let i = 0; i < own.length; i++) for (const q of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const j = own[i] + q; if (on[j] && !seen[j]) { seen[j] = 1; own.push(j); } }
-    if (own.length >= 5) for (const k of own) d.set(COLD, k * 4);
-  }
+  const { w: W, h: H, d } = dr.px, { stuff, tone } = dr;
+  const line = (is: (k: number, s: number) => boolean, c: RGB, least: number): void => {
+    const on = new Uint8Array(W * H), seen = new Uint8Array(W * H);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (stuff[k] >= 0 && is(k, stuff[k])) on[k] = 1; }
+    for (let k0 = 0; k0 < on.length; k0++) if (on[k0] && !seen[k0]) {
+      const own = [k0];
+      seen[k0] = 1;
+      for (let i = 0; i < own.length; i++) for (const q of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const j = own[i] + q; if (on[j] && !seen[j]) { seen[j] = 1; own.push(j); } }
+      if (own.length >= least) for (const k of own) d.set(c, k * 4);
+    }
+  };
+  line((k, s) => b.stuffs[s].ramp === SLATE && tone[k] < 5 && (stuff[k - 1] < 0 || stuff[k - W] < 0), COLD, 5);
+  line((k, s) => tone[k] < 4 && stuff[k + 1] < 0 && !b.stuffs[s].glows && b.stuffs[s].ramp !== SWEEP, NIGHT, 4);
 }
 export interface Shown { px: Px; ax: number; ay: number }
 export function paintSolid(b: Solid7, view: PaintView, C = CA_CANVAS, rim = true): Shown {
