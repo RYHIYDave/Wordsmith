@@ -10,6 +10,8 @@
 ## market stall, blown inside out, is as it was before the fight begins.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var CRIER_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -259,7 +261,7 @@ class Scene extends Node:
 
 	func _as(s: Sprite2D, key: String, i: int) -> void:
 		var f := pic(key, i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before")))
 
 	# --- his square, dressed ---
@@ -492,6 +494,7 @@ class Scene extends Node:
 			if e["rest"] and t < T.LIPS + 0.2:
 				var p: Vector2 = e["from"]
 				var f := pic(e["k"], int(e["i"]))
+				Ink.among(_ground, f["tex"], &"crier")
 				_ground.draw_texture(f["tex"], (Iso.to_screen(p.x, p.y) - Vector2(0, 4.0)).round() + f["offset"], Color(0.82, 0.8, 0.84))
 		if t < REACHES or not is_instance_valid(m) or m.cine == null:
 			return
@@ -531,6 +534,7 @@ class Scene extends Node:
 			on = _air
 		var f := pic(key, i)
 		on.draw_set_transform((p - on.position).round(), turn, Vector2.ONE)
+		Ink.among(on, f["tex"], &"crier")
 		on.draw_texture(f["tex"], f["offset"], Color(1, 1, 1, a))
 		on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -734,6 +738,7 @@ class Scene extends Node:
 			if (p.y > h.position.y) != near:
 				continue
 			var pc := pic("puff", int(e[3]) * 2 + int(e[4]) % 2)
+			Ink.among(on, pc["tex"], &"crier")
 			on.draw_texture(pc["tex"], (p - Vector2(0, float(e[2])) - on.position).round() + pc["offset"], Color(1, 1, 1, float(e[5]) * 0.92 * fx))
 
 	## THE LAST SLATE, off the eaves by itself, after all of it; and what is left of it on the stones.

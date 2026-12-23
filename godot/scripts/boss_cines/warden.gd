@@ -13,6 +13,8 @@
 ## In the laying floor1v4_n2 the hero's gate is by the far corner itself: there he comes along the wall (at_work).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var WARDEN_INTRO := false
 const W2 := preload("res://scripts/act1/warden2.gd")
 const Hall := preload("res://scripts/act1/warden2_hall.gd")
@@ -299,7 +301,7 @@ class Scene extends Node:
 		_sheet = name
 		_f = clampi(f, 0, pics[name]["pics"].size() - 1)
 		var p: Dictionary = pics[name]["pics"][_f]
-		him.texture = _sheet_of(name)
+		Ink.wear(him, _sheet_of(name))
 		him.region_rect = Rect2(p["r"][0], p["r"][1], p["r"][2], p["r"][3])
 		him.offset = Vector2(p["o"][0], p["o"][1])
 		him.position = at
@@ -320,7 +322,7 @@ class Scene extends Node:
 			s.visible = i < all.size() and float(all[i][3]) > 0.01
 			if not s.visible:
 				continue
-			s.texture = him.texture
+			Ink.wear(s, him.texture)
 			s.region_rect = him.region_rect
 			s.offset = him.offset
 			s.material.set_shader_parameter("lamp", all[i][0])

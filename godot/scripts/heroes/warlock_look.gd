@@ -18,6 +18,8 @@
 ## dark as the game's do (render.ts spot: his bolt).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const L := preload("res://scripts/fx_looks.gd")
 const Warlock := preload("res://scripts/heroes/warlock.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -190,7 +192,7 @@ func _place_bound() -> void:
 	else:
 		i = floori(t * float(C["idleFps"])) % maxi(1, n)
 	var f: Dictionary = art.frame(side, list, clampi(i, 0, maxi(0, n - 1)))
-	_bound_node.texture = f["tex"]
+	Ink.wear(_bound_node, f["tex"])
 	_bound_node.offset = f["offset"]
 	_bound_node.scale = Vector2(-1.0 if flip else 1.0, 1.0) * float(f["scale"])
 	_bound_node.position = Iso.to_screen(float(b["x"]), float(b["y"])) + Vector2(0, 0.32)
@@ -517,7 +519,7 @@ func _dissolver(demon: bool) -> ShaderMaterial:
 
 ## His picture as it is now onto `sp`, and its frame's region into its shader.
 func _copy_picture(sp: Sprite2D, src: Sprite2D) -> void:
-	sp.texture = src.texture
+	Ink.wear(sp, src.texture)
 	sp.centered = src.centered
 	sp.offset = src.offset
 	sp.scale = src.scale

@@ -11,6 +11,8 @@
 ## IT TOUCHES NOBODY. Its pictures (one hero's line at a time) are read as the hero comes near, and let go of as the fight begins.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var PAIR_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -270,7 +272,7 @@ void fragment() {
 		ready_up = true
 		J = JSON.parse_string(FileAccess.get_file_as_string(DIR + ".json"))
 		for f in J["sheets"]:
-			sheets.append(load("res://assets/monsters/" + str(f)))
+			sheets.append(load(Ink.path("res://assets/monsters/" + str(f))))
 		var cls: String = m.mgr.hero.cls
 		if not J["heroes"].has(cls):
 			cls = "warrior"
@@ -337,7 +339,7 @@ void fragment() {
 	## One of the baked pictures, its floor point at `at` (from the drawing's middle), sorted among what stands as if `front` nearer.
 	func _show(s: Sprite2D, list: String, i: int, at: Vector2, front := 0.0) -> void:
 		var f: Array = J["frames"][int(J["lists"][list]["f"][i])]
-		s.texture = sheets[int(f[0])]
+		Ink.wear(s, sheets[int(f[0])])
 		s.region_rect = Rect2(f[1], f[2], f[3], f[4])
 		s.position = MID + at.round() + Vector2(0, front)
 		s.offset = Vector2(f[5], float(f[6]) - front)

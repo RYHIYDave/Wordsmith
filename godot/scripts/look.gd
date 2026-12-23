@@ -30,6 +30,8 @@
 ## it. Laid out by `_ready2` and `_lighting2`, below.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const DIR := "res://assets/looks/"
 const Glow := preload("res://scripts/figure_glow.gd")
 ## (NIGHT IN THE TOWN AND ON FLOOR 1: night.gd, its switch; its dark and moonlight laid over the look as it is laid out)
@@ -2919,8 +2921,8 @@ func _one_scan(only: Array = []) -> void:
 		var id: int = n.get_instance_id()
 		if _ow.has(id) or not _one_ours(n):
 			continue
-		var m = n.material
-		if m != null and not (m is ShaderMaterial and (m as ShaderMaterial).shader == HideClip.shader()):
+		var m = Ink.base(n.material)
+		if m != null and not Ink.is_shader(m, HideClip.shader()):
 			continue
 		var box := _one_box(n)
 		var wi: int = wall_at.get(id, -1)
@@ -3047,7 +3049,7 @@ func _one_solid(n, imgs: Dictionary) -> float:
 	if _ow_solid.has(key):
 		return _ow_solid[key]
 	if not imgs.has(tex):
-		var img: Image = tex.get_image()
+		var img: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 		if img != null and img.is_compressed():
 			img.decompress()
 		if img != null and img.get_format() != Image.FORMAT_RGBA8:
@@ -3225,10 +3227,12 @@ func _one_window(dt: float) -> void:
 		if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0 and a3 <= 0.0:
 			if was:
 				n.material = e["clip"]
+				if n is Sprite2D:
+					Ink.dress(n, n.texture)
 				_ow_on.erase(id)
 			continue
 		var m: ShaderMaterial = n.material as ShaderMaterial
-		if not was or m == null or m.shader != one_shader():
+		if not was or m == null or not Ink.is_shader(m, one_shader()):
 			m = ShaderMaterial.new()
 			m.shader = one_shader()
 			m.set_shader_parameter("r", rr)
@@ -3241,6 +3245,8 @@ func _one_window(dt: float) -> void:
 				m.set_shader_parameter("n", clip.get_shader_parameter("n"))
 				m.set_shader_parameter("pts", clip.get_shader_parameter("pts"))
 			n.material = m
+			if n is Sprite2D:
+				Ink.dress(n, n.texture)
 			_ow_on[id] = true
 		m.set_shader_parameter("mid", to_g * mid)
 		m.set_shader_parameter("mid2", to_g * _ow_mid2)

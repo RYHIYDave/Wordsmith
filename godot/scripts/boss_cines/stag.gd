@@ -9,6 +9,8 @@
 ## fight begins, as the Chained One's are (chained.gd). His fight's files are not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 ## THE SWITCH, off till the owner has seen his film: `--stagintro=1` (main.gd; boss_cine.gd `switch`)
 static var ON := false
 ## THE WHOLE SCENE IN THE PAINTING OF HIS REAR, off: `--stagrear=1` (its art: src/art/stag_rear.ts, stag_rear_move.ts, baked by tools/bake_stag_rear.ts;
@@ -301,7 +303,7 @@ class Wood extends Node:
 
 	func _put(s: Sprite2D, i: int) -> void:
 		var f := _pic(i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.scale = Vector2.ONE * float(f["scale"])
 		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before"))) / float(f["scale"])
 
@@ -442,9 +444,9 @@ class Wood extends Node:
 				q["s"].queue_free()
 		# (the tree lies as he left it: its last picture kept, the scene's others let go of)
 		if is_instance_valid(tree) and tree.texture != null:
-			var img: Image = (tree.texture as AtlasTexture).get_image()
+			var img: Image = Ink.image(tree.texture) if Ink.listed(tree.texture) else (tree.texture as AtlasTexture).get_image()
 			if img != null:
-				tree.texture = ImageTexture.create_from_image(img)
+				Ink.wear(tree, ImageTexture.create_from_image(img))
 		if is_instance_valid(m):
 			m.remove_meta("branches")
 		queue_free()
@@ -633,7 +635,7 @@ void fragment() {
 		return s
 
 	func _as(s: Sprite2D, spr: Sprite2D) -> void:
-		s.texture = spr.texture
+		Ink.wear(s, spr.texture)
 		s.offset = spr.offset
 		s.flip_h = spr.flip_h
 

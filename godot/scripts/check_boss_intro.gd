@@ -23,6 +23,8 @@
 ## on and its framing was gone. A line a thing; the last, "BOSSINTRO: N checks, M wrong".
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Save := preload("res://scripts/save.gd")
 const BossGround := preload("res://scripts/act1/boss_ground.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
@@ -282,7 +284,7 @@ func _from_figure(boss, xf: Transform2D, r: Rect2) -> float:
 	elif sp.region_enabled:
 		at = Rect2i(sp.region_rect)
 	if not _pics.has(tex):
-		var im: Image = tex.get_image()
+		var im: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 		if im.is_compressed():
 			im.decompress()
 		_pics[tex] = im
@@ -481,7 +483,7 @@ func _drawn_sheets(nd: Node, out: Dictionary) -> Dictionary:
 func _entrance_in_hand(kind: String) -> Array:
 	var out: Array = []
 	for f in ResourceLoader.list_directory("res://assets/monsters"):
-		if f.begins_with(kind + "_entrance_") and f.ends_with(".png") and ResourceLoader.has_cached("res://assets/monsters/" + f):
+		if f.begins_with(kind + "_entrance_") and f.ends_with(".png") and ResourceLoader.has_cached(Ink.path("res://assets/monsters/" + f)):
 			out.append(f)
 	return out
 

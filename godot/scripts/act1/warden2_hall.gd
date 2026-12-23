@@ -4,6 +4,8 @@
 ## the lock through the joints of the floor to every one of them (`Joints`); the lock in the floor (`Lock`). Pictures only.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 
@@ -17,6 +19,8 @@ const AMBER := Color("#e07818")
 const BEHIND := """shader_type canvas_item;
 render_mode blend_add, unshaded;
 uniform sampler2D body : filter_nearest;
+uniform sampler2D body_list : filter_nearest, repeat_disable; // (ink.gd: his sheet's dots are places in this list)
+uniform bool body_listed = false;
 uniform vec2 at = vec2(0.0);
 uniform vec2 size = vec2(1.0);
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
@@ -24,7 +28,11 @@ varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 u = (w - at) / size;
-	if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) { COLOR.a *= 1.0 - step(0.5, texture(body, part.xy + u * part.zw).a); }
+	if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) {
+		vec4 b = texture(body, part.xy + u * part.zw);
+		if (body_listed) { b = texelFetch(body_list, ivec2(int(b.r * 255.0 + 0.5), textureSize(body_list, 0).y > 1 ? int(b.a * 255.0 + 0.5) : 0), 0); }
+		COLOR.a *= 1.0 - step(0.5, b.a);
+	}
 }"""
 const WASH := """shader_type canvas_item;
 render_mode blend_add, unshaded;
@@ -58,6 +66,9 @@ static func follow(m: ShaderMaterial, who: Sprite2D) -> void:
 	var all: Vector2 = who.texture.get_size()
 	var r := who.region_rect if who.region_enabled else Rect2(Vector2.ZERO, all)
 	m.set_shader_parameter("body", who.texture)
+	m.set_shader_parameter("body_listed", Ink.listed(who.texture))
+	if Ink.listed(who.texture):
+		m.set_shader_parameter("body_list", Ink.sheet_of(who.texture).get_meta(&"ink_list"))
 	m.set_shader_parameter("at", who.global_position + who.offset)
 	m.set_shader_parameter("size", r.size)
 	m.set_shader_parameter("part", Vector4(r.position.x / all.x, r.position.y / all.y, r.size.x / all.x, r.size.y / all.y))
@@ -66,7 +77,6 @@ static func follow(m: ShaderMaterial, who: Sprite2D) -> void:
 ## He is lit by what burns at `lamp`: laid over him and the dark, `strong`.
 static func wash(who: Sprite2D, lamp: Vector2, reach: float, c: Color, strong: float) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = who.texture
 	s.centered = false
 	s.offset = who.offset
 	s.region_enabled = who.region_enabled
@@ -79,6 +89,7 @@ static func wash(who: Sprite2D, lamp: Vector2, reach: float, c: Color, strong: f
 	m.set_shader_parameter("reach", reach)
 	m.set_shader_parameter("light", Color(c, strong))
 	s.material = m
+	Ink.wear(s, who.texture)
 	who.add_child(s)
 	return s
 

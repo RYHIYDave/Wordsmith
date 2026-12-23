@@ -15,6 +15,8 @@
 ## HIS PICTURES HERE ARE FIGURES OF THEIR OWN (censor_entrance, censor_entrance_props), as the Queen's are: his fight's files not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var CENSOR_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -225,7 +227,7 @@ void fragment() {
 		var f := pic(key, i)
 		var s := Sprite2D.new()
 		s.centered = false
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.region_enabled = true
 		s.region_rect = f["rect"]
 		s.offset = f["offset"]
@@ -426,6 +428,7 @@ void fragment() {
 	func _lay(f: Dictionary) -> void:
 		if f.is_empty():
 			return
+		Ink.among(_card, f["tex"], &"censor")
 		_card.draw_texture(f["tex"], f["offset"])
 
 	func _draw_card() -> void:
@@ -483,6 +486,7 @@ void fragment() {
 			end = lerpf(end, V.x + 40.0, clampf((s - T.OUT - T.ACROSS) / 0.04, 0.0, 1.0))
 		if end > 0.0:
 			var f := pic("stroke", 0)
+			Ink.among(_card, f["tex"], &"censor")
 			var R: Rect2 = f["rect"]
 			var o: Vector2 = f["offset"]
 			_card.draw_set_transform(Vector2(V.x / 2.0, mid) + J, 0.0, Vector2(2, 2) * g)
@@ -505,6 +509,7 @@ void fragment() {
 			_card.draw_set_transform_matrix(at_him)
 			var f: Array = art._frames[int(before[clampi(i, 0, before.size() - 1)])]
 			var p: Dictionary = art._parts[int(f[5])]
+			Ink.among(_card, art.sheets[int(f[0])], &"censor")
 			_card.draw_texture_rect_region(art.sheets[int(f[0])], Rect2(-Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)), Vector2(f[3], f[4])), Rect2(f[1], f[2], f[3], f[4]))
 		# (the white of its coming, and of the blow)
 		var white := clampf(1.0 - (u - 0.05) / 0.13, 0.0, 1.0) if u < 0.2 else 0.0

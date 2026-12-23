@@ -13,6 +13,8 @@
 ## IT TOUCHES NOBODY, and stands nothing in anyone's way: the dead man's table is the scene's alone and goes in the dark as his fight begins.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var PHYSICIAN_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -107,7 +109,7 @@ static func show_on(s: Sprite2D, art, i: int, off := Vector2.ZERO) -> void:
 	var k := int(f[0])
 	if art.sheets[k] == null:
 		art.sheets[k] = load(art._paths[k])
-	s.texture = art.sheets[k]
+	Ink.wear(s, art.sheets[k])
 	s.region_enabled = true
 	s.region_rect = Rect2(f[1], f[2], f[3], f[4])
 	s.offset = -Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)) + off
@@ -544,7 +546,7 @@ class Scene extends Node:
 	## As another sprite is this frame.
 	func _as(o: Sprite2D, s: Sprite2D) -> void:
 		o.visible = s.visible and s.texture != null
-		o.texture = s.texture
+		Ink.wear(o, s.texture)
 		o.centered = s.centered
 		o.offset = s.offset + s.position
 		o.region_enabled = s.region_enabled
@@ -617,7 +619,7 @@ class Scene extends Node:
 
 	func _shadow(o: Sprite2D, s: Sprite2D) -> void:
 		o.visible = s.visible
-		o.texture = s.texture
+		Ink.wear(o, s.texture)
 		o.offset = s.offset
 		o.region_enabled = s.region_enabled
 		o.region_rect = s.region_rect

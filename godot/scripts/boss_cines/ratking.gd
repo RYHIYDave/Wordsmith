@@ -11,6 +11,8 @@
 ## HIS PICTURES HERE ARE A FIGURE OF THEIR OWN (ratking_entrance), let go of as his fight begins: his fight's files not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var RATKING_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -230,7 +232,7 @@ class Scene extends Node:
 		var tex := AtlasTexture.new()
 		tex.atlas = art.sheets[int(f[0])]
 		tex.region = Rect2(f[1], f[2], f[3], f[4])
-		s.texture = tex
+		Ink.wear(s, tex)
 		s.scale = Vector2.ONE * 2.0 / d
 		s.offset = -Vector2(p["ax"], p["ay"]) * d - Vector2(0, float(s.get_meta("before")) * d / 2.0)
 

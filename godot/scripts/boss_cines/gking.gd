@@ -14,6 +14,8 @@
 ## scene's pictures of him, which is his fight's own first one.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var GKING_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -211,7 +213,7 @@ void fragment() {
 	func lay() -> void:
 		J = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 		for n in J["sheets"]:
-			tex.append(load(DIR + "/" + str(n)))
+			tex.append(load(Ink.path(DIR + "/" + str(n))))
 		var sh := Shader.new()
 		sh.code = SINK
 		for row in [["bed", 12.0], ["posts", 13.0], ["body", 14.0], ["curtains", 15.0], ["heap", 16.0]]:
@@ -250,7 +252,7 @@ void fragment() {
 	func _dress(s: Sprite2D, i: int) -> void:
 		var f: Array = J["frames"][i]
 		var p: Dictionary = J["parts"][int(f[5])]
-		s.texture = tex[int(f[0])]
+		Ink.wear(s, tex[int(f[0])])
 		s.region_rect = Rect2(f[1], f[2], f[3], f[4])
 		s.offset = -Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)) - Vector2(0, float(s.get_meta("sort")))
 

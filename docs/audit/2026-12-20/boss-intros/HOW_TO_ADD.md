@@ -270,3 +270,7 @@ WIDEST they are (the Mage's staff and the Ranger's bow reach 50 to a side), or a
 **No roar at the door.** The owner, 23 Dec 2026: “Why does every intro have a weird roar?” A boss with an entrance wakes without one (`monsters.gd` `_staged`); fought again after a fall,
 only a voice of his own is heard. No scene plays `boss_roar`: where a roar would stand, the sound of the thing that moves (cloth, steel, breath, floor), or nothing. A boss with a voice of his
 OWN uses it ONCE, in the one great moment it belongs to; not at the start, not twice. The check says WRONG if `boss_roar` is heard before the fight begins, and prints every sound (`BOSSINTRO HEARD`).
+
+**A figure's picture goes up through `ink.gd`.** Its sheets are kept one byte a dot, and shown any other way it comes out grey: `Ink.wear(sprite, tex)` in place of `sprite.texture = tex` (after a material
+is put on it, not before), `Ink.among(node, tex, &"<kind>")` before drawing it by hand, `Ink.image(tex)` to read it back, `Ink.path(png)` round a sheet loaded by its name. Look with `python3 tools/pack_pictures.py` once,
+then `--inkwatch=1` on the check: every `INKWATCH` line must end "0 unread" (it sees sprites only: what is drawn by hand is looked at in the pictures).

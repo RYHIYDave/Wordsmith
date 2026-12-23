@@ -22,6 +22,8 @@
 ##       aside and Staggered (a boss is struck only).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Words := preload("res://scripts/words.gd")
 
@@ -413,6 +415,7 @@ class _Fx extends Node2D:
 			var a := 0.42 * (1.0 - float(g["age"]) / GHOST_LIFE)
 			var at: Vector2 = Iso.to_screen(g["world"].x, g["world"].y) - here + Vector2(0, -float(g["lift"]))
 			draw_set_transform(at, 0.0, g["scale"])
+			Ink.among(self, g["tex"], &"roll")
 			draw_texture(g["tex"], g["off"], Color(CYAN.r, CYAN.g, CYAN.b, a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# (ITS WAIT: a thin cyan ring under his feet filling round as the roll comes back, gone once it is ready; nothing on the HUD)

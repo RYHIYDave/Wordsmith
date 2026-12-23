@@ -11,6 +11,8 @@
 ## His pictures here are a figure of their own (cantor_entrance), put on him as his floor is laid and taken off as his fight begins.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
@@ -343,7 +345,7 @@ class Choir extends Node:
 
 	func put(s: Sprite2D, name: String, i: int) -> void:
 		var f := pic(name, i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"]
 		s.scale = Vector2.ONE * float(f["scale"])
 

@@ -15,6 +15,8 @@
 ## own lurk is there already (`_lurk`), and on the scene's last frame his fight has its tentacles standing (`_hand_over`).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var EYE_INTRO := false
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
@@ -638,7 +640,7 @@ void fragment() {
 		var hs: Sprite2D = hero._sprite
 		lamp.visible = on_him > 0.0 and hs.texture != null and not hs.region_enabled
 		if lamp.visible:
-			lamp.texture = hs.texture
+			Ink.wear(lamp, hs.texture)
 			lamp.offset = hs.offset
 			lamp.scale = hs.scale
 			lamp.position = hero.position + Vector2(0, 0.5)

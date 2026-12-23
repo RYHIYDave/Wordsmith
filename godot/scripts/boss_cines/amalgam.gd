@@ -13,6 +13,8 @@
 ## of it drawn. Its pictures here are a figure of their own, put on it then and taken off as its fight begins.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -205,7 +207,7 @@ class Hall extends Node:
 			return
 		s.set_meta("pic", key)
 		var p: Dictionary = of._parts[int(f[5])]
-		s.texture = of.sheets[int(f[0])]
+		Ink.wear(s, of.sheets[int(f[0])])
 		s.region_enabled = true
 		s.region_rect = Rect2(f[1], f[2], f[3], f[4])
 		var d := float(p.get("density", 1))
