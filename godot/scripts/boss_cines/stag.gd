@@ -68,7 +68,7 @@ const LINE := "HRRAAAWWNN!"
 ## WHERE HE WAITS in each laying, and the side of the screen the hero comes from: at the rim of the clearing by the way down, nothing between
 ## him and the eye there or where he comes to stand (looked at in the game, each: docs/audit/2026-12-23/stag). A laying not here: his opening as it is today.
 const AT := {
-	"floor9": [Vector2(18.8, 94.6), "r"],
+	"floor9": [Vector2(19.3, 95.1), "r"],
 	"floor9_n1": [Vector2(18.6, 91.2), "r"],
 	"floor9_n2": [Vector2(110.9, 16.6), "l"],
 	"floor9_n3": [Vector2(102.2, 23.0), "l"],
