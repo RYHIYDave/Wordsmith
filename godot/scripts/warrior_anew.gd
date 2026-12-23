@@ -12,9 +12,20 @@ static func group(g: String, cls := "") -> String:
 	return g + "-anew" if ON and (g == "warrior" or g.begins_with("warrior-") or (g == "cards" and cls == "warrior")) else g
 
 
-## The file a monster's figure is read from (baked_figure.gd).
+## The file a monster's figure is read from (baked_figure.gd): his reflections of floor 18; and the Ranger's and the Mage's, each with its
+## own hero's switch (hero.gd RANGER_ANEW, baked_hero.gd MAGE_ANEW; read as it is asked for: those scripts read this one).
 static func figure(f: String) -> String:
-	return f + "_anew" if ON and f in ["reflection", "reflection_6", "reflection_7"] else f
+	if not f.begins_with("reflection"):
+		return f
+	var anew := false
+	match f:
+		"reflection", "reflection_6", "reflection_7":
+			anew = ON
+		"reflection_1":
+			anew = load("res://scripts/hero.gd").RANGER_ANEW
+		"reflection_2":
+			anew = load("res://scripts/baked_hero.gd").MAGE_ANEW
+	return f + "_anew" if anew else f
 
 
 ## The thrown axe's pictures (heroes/warrior_arms_look.gd).

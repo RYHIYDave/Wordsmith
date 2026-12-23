@@ -16,7 +16,8 @@ import { Px } from '../engine/px';
 import type { TailDef, TailRoot } from '../engine/tails';
 import { Sculpt } from '../dev/sculpt';
 import { MAGE_TAILS, mageLight } from './hero_mage';
-import { CYAN, SPARK, edge, hash } from './kit';
+import { told } from './anew_told';
+import { CYAN, INK, SPARK, edge, hash } from './kit';
 import { MU_BENT, MU_BRIM, MU_CAPE, MU_HEM, MU_POINT, PLAIN_STAFF } from './mage_up';
 import type { MuAround, MuFrame, MuSide, StaffAt } from './mage_up';
 import { STAFF_DOWN, STAFF_UP } from './moves3';
@@ -1144,9 +1145,16 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const [x, y] = st.at(t.p);
     return { id: t.id, x, y, over: st.near(t.p) > st.near(s.ribs) + 0.8, blast: gale > 0.02 ? gale * 1.4 : 0 };
   });
+  // (told as the old sculptor tells it, for her reflections of floor 18: art/reflections_up.ts)
+  const sc0 = told(new Sculpt(), spin, Array.from({ length: M.Ice + 1 }, (_, i) => MATS[i].r), M.Robe, [M.Glove, M.Steel, M.Hose, M.Boot, M.Sole, M.Wood, M.Cord, M.Hair], [
+    { c: ribs.c, u: mul(ribs.r[0], ribs.h[0] + 0.6), v: mul(ribs.r[1], ribs.h[1] + 0.5), w: mul(ribs.r[2], ribs.h[2] + 0.2) },
+    { c: belly.c, u: mul(belly.r[0], belly.h[0] + 0.5), v: mul(belly.r[1], belly.h[1] + 0.4), w: mul(belly.r[2], belly.h[2]) },
+    { c: pel.c, u: mul(pel.r[0], pel.h[0] + 0.9), v: mul(pel.r[1], pel.h[1] + 0.9), w: mul(pel.r[2], pel.h[2] * 0.95) },
+  ], { c: HC, u: mul(ff, R[0]), v: mul(fl, R[1]), w: mul(fu, R[2]) }, s.handR);
+  for (const k of [1, -1]) if (dot(sub(atF(0.84, k * 0.4, 0.03), HC), eye) > 0.35) sc0.mark(atF(0.84, k * 0.4, 0.03), INK, 1, 2, 0, -1, 4, M.Skin);
   return {
     px, lights, tails, charge: { x: tx, y: ty, heat: Math.max(0, burn - 1) },
-    drawn: { px, z, stuff, st: fresh }, sc: new Sculpt(), s, spin, ax, ay, staffMats: [M.Wood, M.Steel], seen: { hemZ, cuffZ }, legMats: { hose: M.Hose, robe: M.Robe, boot: M.Boot },
+    drawn: { px, z, stuff, st: fresh }, sc: sc0, s, spin, ax, ay, staffMats: [M.Wood, M.Steel], seen: { hemZ, cuffZ }, legMats: { hose: M.Hose, robe: M.Robe, boot: M.Boot },
   };
 }
 

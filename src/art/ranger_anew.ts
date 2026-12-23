@@ -10,7 +10,8 @@
 //   a short teal cloak in a few deep folds, its hood down; a quiver of glowing fletchings; a long indigo bow bound in cord.
 import type { Light } from '../engine/px';
 import type { TailRoot } from '../engine/tails';
-import { BROWN, CYAN } from './kit';
+import { told } from './anew_told';
+import { BROWN, CYAN, INK } from './kit';
 import { SQ_BUNCH, SQ_FLICK, SQ_RUN, SQ_SIT, squirrel } from './hero_ranger';
 import { squirrelOn } from './hero3_ranger';
 import { ARROW_LONG, BOW_BRACE, BOW_HALF, WILD } from './moves3';
@@ -80,7 +81,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const b = new Solid7();
   b.sun = 0.55;
   b.overOwn = true;
-  const [ribs, , pel] = trunkOf(B, s);
+  const [ribs, belly, pel] = trunkOf(B, s);
   const [cf, cl, cu] = s.chest;
   const [hf, hl, hu] = s.hips;
   const wind = around.wind ?? 0;
@@ -424,6 +425,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const F = norm(add(mul(ff, Math.cos(turn)), mul(fl, Math.sin(turn))));
   const Lf = norm(cross(fu, F));
   const at = (f: number, l: number, u: number): V3 => sum(HC, mul(F, f * R[0]), mul(Lf, l * R[1]), mul(fu, u * R[2]));
+  const eyeAt = (k: number): V3 => at(0.84, k * 0.42, 0.04);
   {
     // (forward and to the side, at each height: the middle, beside it, the cheek, its corner, the ear, behind it, the back)
     const H: readonly [number, readonly (readonly [number, number])[]][] = [
@@ -462,7 +464,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     // (his mouth: a short dark line in the skin under the moustache)
     for (const k of [0, 1]) b.dot(at(0.9, 0, -0.74), skin, 2, 'face', k);
     for (const k of [1, -1]) {
-      const e = at(0.84, k * 0.42, 0.04);
+      const e = eyeAt(k);
       if (dot(sub(e, HC), eye) > 0.4) b.dot(e, hair, 0, 'face');
     }
   }
@@ -740,5 +742,15 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const tails: TailRoot[] = [{ id: 'r-feather', x: qx, y: qy, over: true }];
   if (dead < 0.55) b.glows.push({ a: quillAt, b: add(quillAt, [0, 0, 6]), r: 2.4, k: 0.9 });
   const drawn = paint7(b, st, parts, CANVAS3.w, CANVAS3.h, rim);
-  return { px: drawn.px, lights, tails, drawn, sc, s, spin, ax, ay: CANVAS3.ay, bowMat: wood };
+  // (told as the old sculptor tells it, for his reflections of floor 18: art/reflections_up.ts. A unique bow leaves its own solids there)
+  if (bowSkin === PLAIN_BOW) {
+    const [hx, hy, hz] = [mul(ff, R[0]), mul(fl, R[1]), mul(fu, R[2])];
+    told(sc, spin, b.stuffs.map((w) => w.ramp), jerkin, [sleeve, brace, glove, hose, shaft, wood, ash, cuff], [
+      { c: ribs.c, u: mul(ribs.r[0], ribs.h[0] + 0.8), v: mul(ribs.r[1], ribs.h[1] + 0.8), w: mul(ribs.r[2], ribs.h[2] + 0.3) },
+      { c: belly.c, u: mul(belly.r[0], belly.h[0] + 0.8), v: mul(belly.r[1], belly.h[1] + 0.8), w: mul(belly.r[2], belly.h[2] * 1.05) },
+      { c: pel.c, u: mul(pel.r[0], pel.h[0] + 1.0), v: mul(pel.r[1], pel.h[1] + 1.0), w: mul(pel.r[2], pel.h[2] * 0.95) },
+    ], { c: HC, u: hx, v: hy, w: hz }, s.handR);
+    for (const k of [1, -1]) if (dot(sub(eyeAt(k), HC), eye) > 0.4) sc.mark(eyeAt(k), INK, 1, 2, 0, -1, 4, skin);
+  }
+  return { px: drawn.px, lights, tails, drawn: { ...drawn, st: raw }, sc, s, spin, ax, ay: CANVAS3.ay, bowMat: wood };
 }

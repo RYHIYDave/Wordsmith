@@ -65,7 +65,8 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   const f = assemble(s, q, side, B, around, around.steady?.s ?? null, false);
   // (another weapon is laid last and is not in the still pose: his own pieces are the same without it)
   const drawn = paint7(f.b, f.st, f.sheets, CANVAS3.w, CANVAS3.h, rim, still?.b);
-  return { px: drawn.px, lights: f.lights, tails: f.tails, drawn, sc: f.sc, s, spin: f.spin, ax: f.ax, ay: CANVAS3.ay, blade: f.blade };
+  // (the stage not yet turned, as his old painter hands it back: `sc` turns itself, so his reflections' cracks and eyes were turned twice)
+  return { px: drawn.px, lights: f.lights, tails: f.tails, drawn: { ...drawn, st: f.raw }, sc: f.sc, s, spin: f.spin, ax: f.ax, ay: CANVAS3.ay, blade: f.blade };
 }
 
 /** How far he has gone from one pose to another: the joint that has gone furthest, and how he is turned, as if ten dots out (picture dots). */
@@ -132,7 +133,7 @@ export function calmed<F extends WuFrame>(move: object, tag: string, t: number, 
   return { ...own, lights: own.lights.map((l) => ({ ...l })), px, drawn: { ...own.drawn, px } };
 }
 
-interface Assembled { b: Solid7; st: Stage; sheets: Sheet[]; lights: Light[]; tails: TailRoot[]; sc: Sculpt; spin: number; ax: number; blade: WuFrame['blade'] }
+interface Assembled { b: Solid7; st: Stage; raw: Stage; sheets: Sheet[]; lights: Light[]; tails: TailRoot[]; sc: Sculpt; spin: number; ax: number; blade: WuFrame['blade'] }
 /** `lit`: the figure whose light his helm takes. `bare`: only his pieces, for the light. */
 function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAround, lit: Skeleton | null, bare: boolean): Assembled {
   const { spin, camera: view, ax } = WU_SPIN[side];
@@ -448,7 +449,7 @@ function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAroun
   }
   const [kx, ky] = st.at(knot), behind = st.near(knot) < st.near(s.neck);
   const tails: TailRoot[] = [{ id: 'w-scarf-b', x: kx, y: ky + 0.5, over: !behind }, { id: 'w-scarf-a', x: kx, y: ky - 1, over: !behind }];
-  return { b, st, sheets, lights, tails, sc: sc0, spin, ax, blade: bladeAt };
+  return { b, st, raw, sheets, lights, tails, sc: sc0, spin, ax, blade: bladeAt };
 }
 
 /** Whether an iron is a pale one (its light tone nearly white): it is not lifted as a black one is, or it has no shape left. */
