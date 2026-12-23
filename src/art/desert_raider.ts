@@ -13,10 +13,10 @@ import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { draw } from '../dev/sculpt';
 import type { Drawn } from '../dev/sculpt';
-import { D, Fig, TAU, clamp01, dot3, hash, jointsOf, lerp3, mod, offRod, shadeOf } from './desert_kit';
-import type { Canvas, Frame, Joints, ManPose, Seg } from './desert_kit';
+import { D, Fig, TAU, clamp01, dot3, easeIn, easeOut, hash, jointsOf, keyed, lerp3, linear, mod, offRod, planted, seg, shadeOf, smooth, stride } from './desert_kit';
+import type { Canvas, Clip, Frame, Joints, ManPose, Seg } from './desert_kit';
 
-export const RD_CANVAS: Canvas = { w: 260, h: 220, ax: 130, ay: 160 };
+export const RD_CANVAS: Canvas = { w: 300, h: 260, ax: 150, ay: 180 };
 const INKBLUE: Ramp = ['#090a1c', '#141a3c', '#243062', '#3c4c8e', '#7488c6'];
 /** The archer's madder red, and the ochre woven into it. */
 const ROBE: Ramp = ['#1c0814', '#3a1020', '#64202c', '#94383a', '#c2604c'];
@@ -36,21 +36,26 @@ export interface RdPose extends ManPose {
   /** Where what hangs off him blows to (added to its fall, by how loose it is). */
   wind: V3;
   /** Its blade's path drawn behind it, how far round (degrees; none as a rule). */
-  swept?: number;
+  swept: number;
+  /** His loose cloth's ripple (turns). */
+  flap: number;
+  /** All of him toppled: forward, onto his left side (degrees); his eyes out. */
+  fall: readonly [number, number];
+  dead: number;
 }
 /** A RAIDER WAITING: his weight low between his feet, side-on and sly, his sword held down and out by his knee. */
 export const RD_STAND: RdPose = {
   hip: [0, 0, -3.4], hips: [6, 0, -18], chest: [14, 0, -10], head: [-12, 0, 26],
   handR: [7, -19, 26], handL: [13, 9, 34], footR: [-8, -9, 2.6], footL: [9, 6, 2.6], outR: -46, outL: 8,
   elbowR: [-0.8, -0.8, 0.1], elbowL: [-0.2, 1, -0.6],
-  sword: norm([0.3, -0.86, -0.3]), edge: norm([0.25, -0.1, -0.95]), wind: [-0.75, 0.1, 0.25],
+  sword: norm([0.3, -0.86, -0.3]), edge: norm([0.25, -0.1, -0.95]), wind: [-0.75, 0.1, 0.25], swept: 0, flap: 0, fall: [0, 0], dead: 0,
 };
 /** THE CUT AT FULL REACH: a lunge as long as his legs go, his hips and shoulders driven round after the blade, all of him one line. */
 export const RD_CUT: RdPose = {
   hip: [9, 0, -10], hips: [16, 0, 34], chest: [30, 4, 40], head: [-30, 0, -78],
   handR: [45, 2, 35], handL: [-19, 17, 44], footR: [-16, -8, 3.2], footL: [27, 5, 2.6], toeR: 44, outR: -30, outL: 6,
   elbowR: [-0.1, -0.9, 0.5], elbowL: [-0.3, 0.6, 0.8],
-  sword: norm([0.95, 0.1, -0.2]), edge: norm([-0.2, 0.25, -0.95]), wind: [-1.25, -0.3, 0.35], swept: 104,
+  sword: norm([0.95, 0.1, -0.2]), edge: norm([-0.2, 0.25, -0.95]), wind: [-1.25, -0.3, 0.35], swept: 104, flap: 0, fall: [0, 0], dead: 0,
 };
 
 /** A man's legs in wound cloth: baggy to the knee, bound below it, soft boots. */
@@ -102,6 +107,8 @@ function skirt(g: Fig, J: Joints, m: number, o: { from: number; r: number; hem: 
     g.strip(m, o.piece + (i % 2), pts, wide, across, 0.6, o.torn * (0.5 + hash(i, 2, 7)), 'skirt');
   }
 }
+/** (how far the ripple in all his loose cloth has run, turns: set as he is drawn) */
+const FLAP = { at: 0 };
 /** A loose end of cloth from `root`, blown along `way`, rippling. */
 function loose(g: Fig, m: number, piece: string, root: V3, way: V3, long: number, wide: number, across: V3, wave: number, torn: number, ph = 0): void {
   const pts: V3[] = [];
@@ -109,7 +116,7 @@ function loose(g: Fig, m: number, piece: string, root: V3, way: V3, long: number
   const up = norm(cross(way, across), [0, 0, 1]);
   for (let j = 0; j < 7; j++) {
     const k = j / 6;
-    pts.push(add(add(root, mul(way, long * k)), add(mul(up, Math.sin(k * 6 + ph) * wave * k), [0, 0, -k * k * long * 0.16])));
+    pts.push(add(add(root, mul(way, long * k)), add(mul(up, Math.sin(k * 6 + ph - FLAP.at * TAU) * wave * k), [0, 0, -k * k * long * 0.16])));
     w.push(wide * (0.65 + 0.5 * k));
   }
   g.strip(m, piece, pts, w, across, 0.5, torn, 'loose');
@@ -148,6 +155,8 @@ function scimitar(g: Fig, fist: V3, dir: V3, edge: V3, steel: number, brass: num
 export function raider(yaw: number, pose: Partial<RdPose> = {}, C: Canvas = RD_CANVAS): Drawn {
   const Q = { ...RD_STAND, ...pose };
   const g = new Fig(yaw);
+  g.whole = seg([0, 0, 0], Q.fall[0], Q.fall[1], 0, [0, 0, Math.max(Math.abs(Math.sin(Q.fall[0] * D)), Math.abs(Math.sin(Q.fall[1] * D))) * 6]);
+  FLAP.at = Q.flap;
   const J = jointsOf(FRAME, Q);
   const cloth = g.sc.mat({
     ramp: INKBLUE,
@@ -173,7 +182,7 @@ export function raider(yaw: number, pose: Partial<RdPose> = {}, C: Canvas = RD_C
   const cape = g.sc.mat({ ramp: INKBLUE, shade: 0.05 });
   const hide = g.sc.mat({ ramp: HIDE });
   const skin = g.sc.mat({ ramp: SKIN });
-  const eye = g.sc.mat({ ramp: FLAME, paint: (h) => shadeOf(FLAME, h.tone >= 2 ? 4 : 3) });
+  const eye = g.sc.mat({ ramp: FLAME, paint: (h) => (Q.dead > 0.5 ? SKIN[1] : shadeOf(FLAME, h.tone >= 2 ? 4 : 3)) });
   const steel = g.sc.mat({ ramp: STEEL, crease: 0 });
   const brass = g.sc.mat({ ramp: BRASS });
 
@@ -221,8 +230,8 @@ export function raider(yaw: number, pose: Partial<RdPose> = {}, C: Canvas = RD_C
   const ta = norm(cross(tw, J.chest.way([0, 1, 0])), [0, 0, 1]);
   loose(g, turban, 'tail1', H.to([-6, 2.4, 56]), tw, 27, 3.4, norm(add(ta, [0, 0.35, 0])), 3.2, 6, 0.4);
   loose(g, red, 'tail2', H.to([-6, -2.4, 55]), norm(add(tw, [0, -0.25, -0.3])), 21, 2.8, norm(add(ta, [0, -0.35, 0])), 2.6, 5, 2.2);
-  const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, ENEMY_RIM);
-  if (Q.swept) sweep(d, g, J.chest.to([2, 0, 45]), scimitarAt(J.arm.R.fist, norm(Q.sword), Q.edge, 0.55).p, scimitarAt(J.arm.R.fist, norm(Q.sword), Q.edge, 1).p, Q.swept);
+  const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead >= 1 ? null : ENEMY_RIM);
+  if (Q.swept > 2) sweep(d, g, J.chest.to([2, 0, 45]), scimitarAt(J.arm.R.fist, norm(Q.sword), Q.edge, 0.55).p, scimitarAt(J.arm.R.fist, norm(Q.sword), Q.edge, 1).p, Q.swept);
   return d;
 }
 /** THE BLADE'S PATH, a crescent behind its edge (Movement 9): from over his shoulder down to where it is, thickest at the blade, broken
@@ -262,13 +271,16 @@ export interface AhPose extends ManPose {
   drawn: number;
   arrow: boolean;
   wind: V3;
+  flap: number;
+  fall: readonly [number, number];
+  dead: number;
 }
 /** AN ARCHER WAITING: straight as a post, his bow stood on its end beside him, his other hand at his sash. */
 export const AH_STAND: AhPose = {
   hip: [0, 0, -0.8], hips: [0, 0, 0], chest: [4, 0, 6], head: [2, 0, -8],
-  handL: [11, 13, 41], handR: [7, -7, 35], footR: [-3, -5, 2.6], footL: [4, 4, 2.6], outR: -24, outL: 14,
+  handL: [-3, 21, 41], handR: [7, -7, 35], footR: [-3, -5, 2.6], footL: [4, 4, 2.6], outR: -24, outL: 14,
   elbowL: [-0.3, 0.6, -0.8], elbowR: [-0.7, -0.8, -0.1],
-  bow: norm([-0.06, 0.04, 1]), drawn: 0, arrow: false, wind: [-0.5, 0.1, 0.1],
+  bow: norm([-0.06, 0.04, 1]), drawn: 0, arrow: false, wind: [-0.5, 0.1, 0.1], flap: 0, fall: [0, 0], dead: 0,
 };
 /** FULL DRAW: side-on to his mark, leant back over his rear foot, the string at his jaw, the bow bent like a hoop. (His chest is turned
  *  away to his right, so that his left arm lies along the shot.) */
@@ -276,12 +288,14 @@ export const AH_DRAW: AhPose = {
   hip: [-3, 0, -5], hips: [0, 0, -58], chest: [-6, -8, -24], head: [0, 6, 78],
   handL: [27, 1.5, 56], handR: [-3.2, -3.0, 55.4], footR: [-19, -5, 2.6], footL: [15, 3, 2.6], outR: -84, outL: -14,
   elbowL: [0, 0.3, -1], elbowR: [-1, -0.5, 0.45], kneeR: [-0.3, -1, 0], kneeL: [1, -0.5, 0],
-  bow: norm([0.05, -0.16, 1]), drawn: 1, arrow: true, wind: [-0.95, 0.15, 0.3],
+  bow: norm([0.05, -0.16, 1]), drawn: 1, arrow: true, wind: [-0.95, 0.15, 0.3], flap: 0, fall: [0, 0], dead: 0,
 };
 
 export function archer(yaw: number, pose: Partial<AhPose> = {}, C: Canvas = RD_CANVAS): Drawn {
   const Q = { ...AH_STAND, ...pose };
   const g = new Fig(yaw);
+  g.whole = seg([0, 0, 0], Q.fall[0], Q.fall[1], 0, [0, 0, Math.max(Math.abs(Math.sin(Q.fall[0] * D)), Math.abs(Math.sin(Q.fall[1] * D))) * 6]);
+  FLAP.at = Q.flap;
   const J = jointsOf(TALL, Q);
   const folds = (h: { p: V3; tone: number; prim: { tag?: string } }): string | null => {
     const q = J.hips.back(g.own(h as never));
@@ -301,7 +315,7 @@ export function archer(yaw: number, pose: Partial<AhPose> = {}, C: Canvas = RD_C
   const red = g.sc.mat({ ramp: RED });
   const hide = g.sc.mat({ ramp: HIDE });
   const skin = g.sc.mat({ ramp: SKIN });
-  const eye = g.sc.mat({ ramp: FLAME, paint: (h) => shadeOf(FLAME, h.tone >= 2 ? 4 : 3) });
+  const eye = g.sc.mat({ ramp: FLAME, paint: (h) => (Q.dead > 0.5 ? SKIN[1] : shadeOf(FLAME, h.tone >= 2 ? 4 : 3)) });
   const wood = g.sc.mat({ ramp: HIDE, crease: 0 });
   const string = g.sc.mat({ ramp: ['#e8dcc8', '#e8dcc8', '#fffcf2', '#fffcf2', '#fffcf2'], crease: 0 });
   const steel = g.sc.mat({ ramp: STEEL });
@@ -371,7 +385,7 @@ export function archer(yaw: number, pose: Partial<AhPose> = {}, C: Canvas = RD_C
   // HIS BOW, taller than he is, its tips swept forward; bent as it is drawn
   const lf = J.arm.L.fist;
   const up = norm(Q.bow);
-  const fwd0: V3 = Q.drawn > 0 ? norm(sub(lf, J.arm.R.fist)) : J.chest.way([1, 0.2, 0]);
+  const fwd0: V3 = Q.drawn > 0 ? norm(sub(lf, J.arm.R.fist)) : [1, -0.1, 0];
   const fw = norm(sub(fwd0, mul(up, dot3(fwd0, up))));
   const b = Q.drawn;
   const tips: V3[] = [];
@@ -381,7 +395,7 @@ export function archer(yaw: number, pose: Partial<AhPose> = {}, C: Canvas = RD_C
     for (let i = 0; i <= 8; i++) {
       const k = i / 8;
       const y = 40 * k * (1 - b * 0.17 * k) * s;
-      const x = -(3 + b * 14) * k ** 1.9 + (k > 0.72 ? (k - 0.72) * (11 - b * 3) : 0);
+      const x = -(8.5 + b * 8.5) * k ** 1.9 + (k > 0.72 ? (k - 0.72) * (11 - b * 3) : 0);
       pts.push(add(add(lf, mul(up, y)), mul(fw, x)));
       r.push(1.35 - 0.75 * k);
     }
@@ -399,8 +413,180 @@ export function archer(yaw: number, pose: Partial<AhPose> = {}, C: Canvas = RD_C
     g.cone(steel, 'head', tip, add(tip, mul(way, 5)), 1.6, 0.2, 0.1);
     g.strip(red, 'fletch', [add(nock, mul(way, 1.5)), add(nock, mul(way, 6))], [3.2, 2], up, 0.4);
   }
-  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, ENEMY_RIM);
+  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead >= 1 ? null : ENEMY_RIM);
 }
 function len2(v: V3): number {
   return Math.hypot(v[0], v[1]);
 }
+
+// ------------------------------------------------------------------------------------------------ THEIR MOVES
+/** The point of his sword; the middle of his chest; his feet. */
+export const rdPoint = (Q: RdPose): V3 => { const J = jointsOf(FRAME, Q); const d = norm(Q.sword); return scimitarAt(J.arm.R.fist, d, Q.edge, 1).p; };
+export const rdChest = (Q: RdPose): V3 => jointsOf(FRAME, Q).chest.to([0, 0, 40]);
+/** The top of each one's skull (no turban, no hood), for the card. */
+export const rdSkull = (Q: RdPose): number => jointsOf(FRAME, Q).head.to([0.5, 0, 57])[2];
+export const ahSkull = (Q: AhPose): number => jointsOf(TALL, Q).head.to([0.5, 0, 61.2])[2];
+export const rdFeet = (Q: RdPose): V3[] => { const J = jointsOf(FRAME, Q); return [J.leg.R.ankle, J.leg.L.ankle]; };
+export const ahChest = (Q: AhPose): V3 => jointsOf(TALL, Q).chest.to([0, 0, 45]);
+export const ahFeet = (Q: AhPose): V3[] => { const J = jointsOf(TALL, Q); return [J.leg.R.ankle, J.leg.L.ankle]; };
+/** The arrow's nock on the string: at his drawing hand, or where the string hangs straight. */
+export const ahNock = (Q: AhPose): V3 => {
+  const J = jointsOf(TALL, Q);
+  const lf = J.arm.L.fist;
+  const up = norm(Q.bow);
+  const to: V3 = Q.drawn > 0 ? sub(lf, J.arm.R.fist) : [1, -0.1, 0];
+  const fw = norm(sub(to, mul(up, dot3(to, up))));
+  return Q.drawn > 0 ? add(J.arm.R.fist, mul(fw, 1.6)) : add(lf, mul(fw, -5.4));
+};
+
+/** His knees going: each foot dragged back under him in one short step, and still till he topples. */
+function buckle<P extends ManPose>(at: ManPose, r: V3, l: V3, pose: (f: number) => P): (f: number) => P {
+  const R = planted(at.footR, [[2, 8, r, 2]]);
+  const L = planted(at.footL, [[4, 11, l, 2]]);
+  return (f) => (f <= 18 ? { ...pose(f), footR: R(f), footL: L(f) } : pose(f));
+}
+const breathe = (f: number, n: number): number => Math.sin((f / n) * TAU);
+const RSTAND: Clip<RdPose> = {
+  frames: 60, loop: true,
+  pose: (f) => {
+    const b = breathe(f, 60);
+    return { ...RD_STAND, hip: [b * 0.8, breathe(f + 15, 60) * 0.7, -3.4 + b * 0.7], chest: [14 - b * 1.5, 0, -10 + b * 2], head: [-12, 0, 26 + breathe(f, 30) * 3], handR: [7, -19 - b, 26 + b * 1.6], sword: norm([0.3 + b * 0.05, -0.86, -0.3 + b * 0.07]), flap: f / 30, wind: [-0.75, 0.1 + b * 0.1, 0.25 + breathe(f, 30) * 0.08] };
+  },
+};
+/** HE CIRCLES, to his left, 24 frames a round: never turning his face from you, one foot crossing before the other, his knees deep, his
+ *  shoulders level, the sword out behind the way he goes and his cloth streaming after him. */
+export const RD_PACE = 1.4 * 39.19 / 30;
+const CIRCLE: Clip<RdPose> = {
+  frames: 24, loop: true,
+  carry: (f) => [0, f * RD_PACE],
+  pose: (f) => {
+    const p = f / 24;
+    const [r, ru, rd] = stride(p, 0.6, RD_PACE * 24, 4.5);
+    const [l, lu, ld] = stride(p + 0.5, 0.6, RD_PACE * 24, 4.5);
+    const low = Math.sin(p * TAU * 2);
+    return {
+      ...RD_STAND, hip: [0, Math.sin(p * TAU) * 1.2, -6 - low * 0.8], hips: [8, 3, -6 + Math.sin(p * TAU) * 10], chest: [15, 2, -8 - Math.sin(p * TAU) * 7], head: [-14, -4, 16],
+      footR: [6, -4 + r, 2.6 + ru], footL: [-4, 4 + l, 2.6 + lu], toeR: rd ? 0 : 20, toeL: ld ? 0 : 20, outR: 12, outL: 34, kneeR: [1, -0.1, 0], kneeL: [1, 0.5, 0],
+      handR: [4, -20, 27 + low], handL: [15, 9 - Math.sin(p * TAU) * 2, 36], sword: norm([0.16, -0.95, -0.12 + low * 0.03]), wind: [-0.4, -0.95, 0.2 + low * 0.1], flap: p * 2,
+    };
+  },
+};
+/** THE CUT, 48 frames: he sinks and winds back over his rear foot till his back is to you and the sword hangs behind him; holds it;
+ *  drives off that foot, hips, then shoulders, then the arm, the blade last and all the way over, at full stretch at frame 24; it carries on
+ *  down and round past him and drags his shoulders after it; he gathers himself and steps back. */
+export const RD_HIT = 24;
+const CUT: Clip<RdPose> = {
+  frames: 48, hit: RD_HIT,
+  pose: (() => {
+    const b = keyed<RdPose>(RD_STAND, [
+      [0, {}],
+      [7, { hip: [-5, -1, -6], hips: [4, 0, -40], chest: [8, 0, -30], head: [-8, 0, 58], handR: [-9, -25, 40], sword: norm([-0.55, -0.82, -0.05]), edge: norm([0.7, -0.45, 0.4]), handL: [18, 6, 44], wind: [-0.4, 0.1, 0.1] }],
+      [14, { hip: [-11, -1, -9], hips: [2, -4, -56], chest: [2, -8, -48], head: [-2, 0, 88], handR: [-24, -15, 58], sword: norm([-0.9, 0.12, -0.1]), edge: norm([-0.1, -0.1, 0.98]), handL: [16, 2, 52], wind: [-0.25, 0.1, 0] }],
+      [22, { hip: [-12.5, -1, -10], chest: [0, -9, -52], handR: [-26, -13, 59], sword: norm([-0.92, 0.2, -0.16]) }],
+      [23, { hip: [0, 0, -8], hips: [10, 0, -4], chest: [12, 0, -14], head: [-14, 0, 14], handR: [10, -16, 64], sword: norm([-0.1, -0.2, 0.97]), edge: norm([0.98, 0.1, 0.1]), handL: [2, 14, 48], swept: 30, wind: [-0.9, -0.2, 0.3] }, linear],
+      [24, { ...RD_CUT }, linear],
+      [25, { handR: [43, 9, 26], sword: norm([0.86, 0.34, -0.38]), edge: norm([-0.3, 0.6, -0.72]), swept: 80, chest: [36, 4, 48] }],
+      [27, { handR: [34, 19, 20], sword: norm([0.5, 0.78, -0.36]), edge: norm([-0.7, 0.5, -0.5]), swept: 0, chest: [40, 4, 58], hip: [10, 0, -12], head: [-32, 0, -86] }],
+      [31, { handR: [24, 24, 22], sword: norm([0.0, 0.97, -0.24]), edge: norm([-0.9, 0, -0.42]), chest: [38, 2, 60], wind: [-0.4, -0.6, 0.1] }, easeOut],
+      [34, {}],
+      [41, { hip: [3, 0, -6], hips: [8, 0, 0], chest: [18, 0, 10], head: [-14, 0, 4], handR: [22, -6, 28], sword: norm([0.88, -0.25, -0.4]), edge: norm([0.3, -0.1, -0.95]), handL: [11, 12, 36] }],
+      [48, { ...RD_STAND }],
+    ]);
+    const R = planted(RD_STAND.footR, [[3, 10, [-17, -8, 2.6], 4], [35, 43, RD_STAND.footR, 5]]);
+    const L = planted(RD_STAND.footL, [[7, 13, [3, 6, 2.6], 4], [22, 24, [27, 5, 2.6], 4], [37, 45, RD_STAND.footL, 5]]);
+    const toe = keyed<{ r: number }>({ r: 0 }, [[21, { r: 0 }], [24, { r: 44 }, linear], [33, { r: 40 }], [37, { r: 0 }]]);
+    return (f) => ({ ...b(f), footR: R(f), footL: L(f), toeR: toe(f).r, toeL: f > 22 && f < 24 ? -20 : 0, flap: f / 24 });
+  })(),
+};
+const RHURT: Clip<RdPose> = {
+  frames: 14,
+  pose: (() => {
+    const b = keyed<RdPose>(RD_STAND, [[0, {}], [2, { hip: [-8, 1, -5], hips: [-8, 0, 0], chest: [-26, 8, 26], head: [-30, 10, 30], handR: [-4, -26, 40], handL: [14, 22, 50], sword: norm([-0.2, -0.9, 0.4]), wind: [0.7, 0, 0.3] }, easeOut], [6, { hip: [-6, 0, -9], chest: [26, 0, 6], head: [14, 0, 10], handR: [6, -20, 24], handL: [14, 5, 32], wind: [-0.4, 0, 0] }], [14, { ...RD_STAND }]]);
+    const R = planted(RD_STAND.footR, [[0, 4, [-17, -10, 2.6], 4], [8, 13, RD_STAND.footR, 3]]);
+    return (f) => ({ ...b(f), footR: R(f), flap: f / 20 });
+  })(),
+};
+/** HIS DEATH, 44 frames: straightened by the blow, his knees go, he hangs there, then down on his side, his cloth settling over him. */
+const RDIE: Clip<RdPose> = {
+  frames: 44,
+  pose: buckle(RD_STAND, [-15, -8, 3], [-9, 8, 3], keyed<RdPose>(RD_STAND, [
+    [0, {}], [3, { hip: [-6, 0, -2], chest: [-24, 0, 14], head: [-34, 0, 10], handR: [-8, -24, 44], handL: [6, 24, 50], sword: norm([-0.5, -0.8, 0.3]), wind: [0.6, 0, 0.3] }, easeOut],
+    [11, { hip: [-3, 0, -17], hips: [4, 0, 0], chest: [8, 6, 0], head: [30, 0, 0], handR: [4, -19, 12], handL: [8, 13, 14], sword: norm([0.4, -0.85, -0.1]), footR: [-15, -8, 3], footL: [-9, 8, 3], toeR: 60, toeL: 60, wind: [-0.2, 0, 0.2] }, easeIn],
+    [17, { chest: [14, -6, 0] }], [25, { fall: [86, -12], hip: [0, 0, -4], hips: [0, 0, 0], chest: [2, 4, 0], head: [-6, 0, 50], footR: [-1, -7, 2.6], footL: [1, 6, 2.6], toeR: 50, toeL: 50, handR: [9, -24, 52], handL: [6, 15, 24], sword: norm([0.1, -0.55, 0.83]), edge: norm([0, 0.83, 0.55]), wind: [-0.3, 0.2, 0.4] }, easeIn], [27, { fall: [80, -12] }], [30, { fall: [87, -12] }], [44, { dead: 1, wind: [-0.5, 0, 0] }],
+  ])),
+};
+export const RD_CLIPS = { stand: RSTAND, walk: CIRCLE, attack: CUT, hurt: RHURT, die: RDIE };
+
+const ASTAND: Clip<AhPose> = {
+  frames: 60, loop: true,
+  pose: (f) => {
+    const b = breathe(f, 60);
+    return { ...AH_STAND, hip: [0, b * 0.6, -0.8 + b * 0.4], chest: [4 - b, 0, 6], head: [2 + b, 0, -8 + breathe(f + 20, 60) * 16], flap: f / 30, wind: [-0.5, 0.1, 0.1 + breathe(f, 30) * 0.06] };
+  },
+};
+/** HE RUNS TO A NEW PLACE, 16 frames a round, his bow levelled in his left hand, his robe flying. */
+export const AH_PACE = 4.2 * 39.19 / 30;
+const ARUN: Clip<AhPose> = {
+  frames: 16, loop: true,
+  carry: (f) => [f * AH_PACE, 0],
+  pose: (f) => {
+    const p = f / 16;
+    const [r, ru, rd] = stride(p, 0.3, AH_PACE * 16, 11, 5);
+    const [l, lu, ld] = stride(p + 0.5, 0.3, AH_PACE * 16, 11, 5);
+    const s = Math.sin((p - 0.1) * TAU);
+    return {
+      ...AH_STAND, hip: [0, 0, -5.4 - Math.cos((p - 0.15) * TAU * 2) * 1.8], hips: [12, 0, s * 12], chest: [16, 0, -s * 22], head: [-14, 0, s * 8],
+      footR: [r - 1, -3.4, 2.6 + ru], footL: [l - 1, 3.4, 2.6 + lu], toeR: rd ? (r < 0 ? -r * 2.6 : 0) : 46, toeL: ld ? (l < 0 ? -l * 2.6 : 0) : 46, outR: -4, outL: 4,
+      handL: [11 - s * 4, 14, 37 + s], handR: [8 + s * 13, -9, 39 - s * 3], elbowR: [-1, -0.4, -0.4], bow: norm([0.72, 0.05, 0.66 + s * 0.06]), wind: [-1.15, 0, 0.35], flap: p * 2,
+    };
+  },
+};
+/** THE SHOT, 64 frames: he sets his feet, takes an arrow over his shoulder, lays it on the string and opens the bow WITH HIS BACK, his
+ *  elbow going round behind him; holds, straining; looses (frame 36): the string is home in one, his hand flies back off it, the bow
+ *  rolls over in his fist and the kick of it sends him back half a step. */
+export const AH_HIT = 36;
+const SHOT: Clip<AhPose> = {
+  frames: 64, hit: AH_HIT,
+  pose: (() => {
+    const b = keyed<AhPose>(AH_STAND, [
+      [0, {}],
+      [8, { hip: [0, 0, -3], hips: [0, 0, -26], chest: [0, 0, -18], head: [0, 0, 40], handL: [20, 8, 42], bow: norm([0.3, 0.1, 0.95]), handR: [-3, -10, 62], elbowR: [0.6, -0.9, 0.6] }],
+      [11, { handR: [-7, -9, 60] }],
+      [17, { hip: [-1, 0, -4], hips: [0, 0, -50], chest: [6, -2, -18], head: [4, 2, 66], handL: [25, 2, 50], handR: [18.5, 1.5, 50], elbowR: [-0.5, -1, 0.2], bow: norm([0.12, -0.16, 1]) }],
+      [19, { arrow: true, drawn: 0.01 }],
+      [20, { drawn: 0.02 }],
+      [31, { ...AH_DRAW }, (k) => smooth(k) ** 1.25],
+      [35, { hip: [-4, 0, -5.6], chest: [-8, -9, -27], handR: [-4.4, -3.6, 55.4] }],
+      [36, { drawn: 0, arrow: false, handR: [-13, -9, 57], chest: [-10, -10, -34], handL: [28, 1.5, 56] }, linear],
+      [40, { hip: [-11, 0, -7], hips: [-4, 0, -56], chest: [-12, -8, -32], handR: [-19, -9, 48], handL: [18, 3, 52], bow: norm([0.62, -0.1, 0.78]), wind: [-0.2, 0.1, 0.3] }, easeOut],
+      [46, { hip: [-9, 0, -4], chest: [2, -2, -14], handR: [-8, -10, 38], handL: [17, 5, 46], bow: norm([0.4, 0, 0.92]), wind: [-0.6, 0.1, 0.1] }],
+      [64, { ...AH_STAND }],
+    ]);
+    const L = planted(AH_STAND.footL, [[2, 9, [15, 3, 2.6], 4], [43, 49, [6, 3, 2.6], 3], [56, 62, AH_STAND.footL, 2]]);
+    const R = planted(AH_STAND.footR, [[8, 16, [-19, -5, 2.6], 4], [36, 41, [-29, -6, 2.6], 4], [49, 56, AH_STAND.footR, 4]]);
+    return (f) => {
+      const q = b(f);
+      if (f < 19) q.drawn = 0;
+      const strain = f > 30 && f < 36 ? Math.sin(f * 2.9) * 0.35 : 0;
+      const side = smooth((f - 6) / 10) * (1 - smooth((f - 44) / 10));
+      return { ...q, handR: [q.handR[0], q.handR[1], q.handR[2] + strain] as V3, footL: L(f), footR: R(f), outR: -24 - 60 * side, outL: 14 - 28 * side, toeR: 0, toeL: 0, flap: f / 26 };
+    };
+  })(),
+};
+const AHURT: Clip<AhPose> = {
+  frames: 14,
+  pose: (() => {
+    const b = keyed<AhPose>(AH_STAND, [[0, {}], [2, { hip: [-8, 0, -4], hips: [-6, 0, 0], chest: [-24, 6, 20], head: [-26, 0, 24], handL: [6, 22, 44], bow: norm([-0.3, 0.3, 0.9]), handR: [12, -13, 52], wind: [0.7, 0, 0.2] }, easeOut], [6, { hip: [-7, 0, -8], chest: [28, 0, 0], head: [16, 0, 0], handR: [9, -4, 40], handL: [4, 20, 38], bow: norm([0.15, 0, 1]), wind: [-0.4, 0, 0] }], [14, { ...AH_STAND }]]);
+    const R = planted(AH_STAND.footR, [[0, 4, [-15, -6, 2.6], 4], [8, 13, AH_STAND.footR, 3]]);
+    return (f) => ({ ...b(f), footR: R(f), flap: f / 20 });
+  })(),
+};
+const ADIE: Clip<AhPose> = {
+  frames: 44,
+  pose: buckle(AH_STAND, [-18, -6, 3], [-12, 6, 3], keyed<AhPose>(AH_STAND, [
+    [0, {}], [3, { hip: [-6, 0, -2], chest: [-26, 0, -12], head: [-30, 0, -10], handL: [4, 24, 50], handR: [-2, -20, 52], bow: norm([-0.4, 0.4, 0.8]), wind: [0.6, 0, 0.3] }, easeOut],
+    [12, { hip: [-4, 0, -20], hips: [2, 0, 0], chest: [6, -4, 0], head: [30, 0, 0], handL: [9, 17, 24], handR: [6, -13, 18], bow: norm([0.3, 0.7, 0.6]), footR: [-18, -6, 3], footL: [-12, 6, 3], toeR: 60, toeL: 60, wind: [-0.2, 0, 0.2] }, easeIn],
+    [18, { chest: [12, -8, 0] }], [27, { fall: [86, 12], hip: [0, 0, -3], hips: [0, 0, 0], chest: [2, -4, 0], head: [-6, 0, -50], footR: [-1, -6, 2.6], footL: [1, 5, 2.6], toeR: 50, toeL: 50, handL: [8, 21, 58], handR: [6, -14, 30], bow: norm([0.05, 0.5, 0.86]), wind: [-0.3, -0.2, 0.4] }, easeIn], [29, { fall: [80, 12] }], [32, { fall: [87, 12] }], [44, { dead: 1, wind: [-0.5, 0, 0] }],
+  ])),
+};
+export const AH_CLIPS = { stand: ASTAND, walk: ARUN, attack: SHOT, hurt: AHURT, die: ADIE };

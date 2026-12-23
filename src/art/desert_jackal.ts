@@ -1,32 +1,32 @@
-// THE JACKALS OF THE OPEN DUNES (small, in big packs): sand-coloured, a black cape of hair from the neck to the tail; lean, high in the
-// shoulder and falling away to a narrow rump, ribs showing, a thin muzzle carried low, and the one thing to know them by: TWO GREAT
-// RAGGED EARS standing straight up. (The hounds are black, square and cropped; the fog wolves pale, their ears laid back, their legs
-// lost in fog.) Its paws are set by the pose, each leg bent to reach its own, so that they grip the floor when it walks.
+// THE JACKALS OF THE OPEN DUNES (small, in big packs): creatures of this desert and of no kennel. A starved thing on stilts: hide bare
+// and tight over its ribs and hips, the colour of dry clay and cracked like old mud; its shoulders a hump well above its rump, its head
+// slung low before them; a fox's thin muzzle that never closes over its teeth; ears as long as its head, torn; a stiff dark crest of
+// bristles down its spine and nowhere else; a bare rat's tail. (NO SADDLE, NO DARK LEGS, NO BRUSH: drawn so first, it was a sheepdog.)
+// Its paws are set by the pose and each leg bent to reach its own, so that they grip the floor.
 import type { Ramp } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
 import { add, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { draw } from '../dev/sculpt';
-import type { Drawn, Hit } from '../dev/sculpt';
-import { D, Fig, bend, hash, mod, reach, seg, shadeOf } from './desert_kit';
-import type { Canvas } from './desert_kit';
+import { draw, onCone } from '../dev/sculpt';
+import type { Cone, Drawn, Hit } from '../dev/sculpt';
+import { D, Fig, TAU, bend, clamp01, crack, easeIn, easeOut, hash, keyed, lerp, linear, mod, planted, reach, seg, shadeOf, smooth, stride } from './desert_kit';
+import type { Canvas, Clip, Seg } from './desert_kit';
 
-export const JK_CANVAS: Canvas = { w: 200, h: 170, ax: 100, ay: 120 };
-const FUR: Ramp = ['#5a3440', '#8e5a4c', '#c89468', '#ecca98', '#fbeccb'];
-const BLACK: Ramp = ['#0e0a16', '#191322', '#2a2133', '#433849', '#75697a'];
-const PALE: Ramp = ['#6e5058', '#a88a80', '#dcc6a8', '#f6ead0', '#fffaea'];
-const FANG: Ramp = ['#6a5a50', '#a89a86', '#d8ccb4', '#f6f0dc', '#ffffff'];
+export const JK_CANVAS: Canvas = { w: 240, h: 210, ax: 120, ay: 140 };
+const CLAY: Ramp = ['#38223a', '#744c56', '#b08674', '#e2bc9e', '#fae6cc'];
+const BRISTLE: Ramp = ['#0c0814', '#181020', '#281c30', '#42324a', '#6a5870'];
+const FANG: Ramp = ['#8a7a6a', '#c4b8a0', '#f0e8d0', '#ffffff', '#ffffff'];
 const MAW: Ramp = ['#2a0614', '#3e0a1c', '#5e142a', '#8a2438', '#b83a4a'];
 
 export interface JkPose {
-  /** Its body moved, pitched nose down (+), leant, turned (degrees); its back's middle arched up. */
+  /** Its body moved, pitched nose down (+), leant, twisted (degrees); its back's middle arched up; drawn out (1 as it stands). */
   at: V3;
   pitch: number;
   roll: number;
+  twist: number;
   arch: number;
-  /** Its body drawn out (1 as it stands). */
   long: number;
-  /** Its neck and head: bowed (+ down), turned; its jaws open 0 to 1; its ears laid back 0 to 1. */
+  /** Its neck and head: bowed (+ down), turned; its jaws open 0 to 1; its ears laid back 0 to 1; its tail's lift (degrees). */
   neck: number;
   turn: number;
   gape: number;
@@ -34,125 +34,233 @@ export interface JkPose {
   tail: number;
   /** Its paws: fore left, fore right, hind left, hind right. */
   paws: readonly [V3, V3, V3, V3];
+  /** All of it turned about up (a turn in the air) and fallen over onto its right side (degrees); its eyes out (0 to 1). */
+  spin: number;
+  fall: number;
+  dead: number;
 }
 export const JK_STAND: JkPose = {
-  at: [0, 0, 0], pitch: 0, roll: 0, arch: 0, long: 1, neck: 16, turn: 0, gape: 0.12, ears: 0, tail: -62,
-  paws: [[13, 3.6, 1.2], [8, -3.6, 1.2], [-15, 3.6, 1.2], [-19, -3.4, 1.2]],
+  at: [0, 0, 0], pitch: 0, roll: 0, twist: 0, arch: 0, long: 1, neck: 26, turn: 0, gape: 0.22, ears: 0.1, tail: -58,
+  paws: [[13, 3, 1.1], [7, -3, 1.1], [-14, 3, 1.1], [-19, -3, 1.1]], spin: 0, fall: 0, dead: 0,
 };
-/** ITS LEAP: stretched out flat in the air, forelegs flung at him, hind legs still driving, jaws wide. */
-export const JK_LEAP: JkPose = {
-  at: [4, 0, 17], pitch: -17, roll: 0, arch: 1.5, long: 1.14, neck: -8, turn: 0, gape: 1, ears: 0.55, tail: 14,
-  paws: [[50, 5, 47], [46, -5.5, 40], [-36, 4.4, 14], [-39, -4.4, 19]],
-};
-
-/** AT A RUN, belly to the sand. */
-export const JK_RUN: JkPose = {
-  at: [0, 0, -4], pitch: 2, roll: 0, arch: 1, long: 1.12, neck: 22, turn: 0, gape: 0.35, ears: 0.4, tail: -8,
-  paws: [[30, 3.6, 7], [24, -3.6, 2], [-30, 3.6, 6], [-23, -3.4, 1.2]],
-};
+const PIV: V3 = [0, 0, 26];
+const L_FORE = [12.6, 14] as const;
+const L_HIND = [11, 14.4] as const;
+function parts(Q: JkPose): { whole: Seg; T: Seg; H: Seg; J: Seg; h0: number } {
+  const whole = seg([0, -4, 0], 0, -Q.fall, Q.spin);
+  const T = seg(PIV, Q.pitch, Q.roll, Q.twist, Q.at);
+  const H = seg([11 * Q.long, 0, 31.5], Q.neck, 0, Q.turn, [0, 0, 0], T);
+  const h0 = 22 * Q.long;
+  return { whole, T, H, J: seg([h0 + 0.4, 0, 29.4], Q.gape * 44 + 3, 0, 0, [0, 0, 0], H), h0 };
+}
+/** Where its legs are at a pose: root, joint, paw. */
+export function jkLegs(Q: JkPose): { root: V3; mid: V3; to: V3 }[] {
+  const { T } = parts(Q);
+  return Q.paws.map((paw, i) => {
+    const s = i % 2 ? -1 : 1;
+    const fore = i < 2;
+    const root = T.to(fore ? [9 * Q.long, s * 2.5, 25.6] : [-12.4 * Q.long, s * 2.6, 22]);
+    const [a, b] = fore ? L_FORE : L_HIND;
+    const to = reach(root, paw, a + b - 0.3);
+    return { root, to, mid: bend(root, to, a, b, fore ? [-1, 0, 0.1] : [1, 0, 0.25]) };
+  });
+}
+/** The middle of its jaws and of its chest. */
+export const jkJaws = (Q: JkPose): V3 => { const p = parts(Q); return p.whole.to(p.H.to([p.h0 + 11, 0, 28.6])); };
+export const jkChest = (Q: JkPose): V3 => { const p = parts(Q); return p.whole.to(p.T.to([6, 0, 27])); };
 
 export function jackal(yaw: number, pose: Partial<JkPose> = {}, C: Canvas = JK_CANVAS): Drawn {
   const Q = { ...JK_STAND, ...pose };
   const g = new Fig(yaw);
-  const T = seg([0, 0, 22], Q.pitch, Q.roll, 0, Q.at);
+  const { whole, T, H, J, h0 } = parts(Q);
+  g.whole = whole;
   const k = Q.long;
-  const N: V3 = [12 * k, 0, 26];
-  const H = seg(N, Q.neck, 0, Q.turn, [0, 0, 0], T);
-  const back = (h: Hit): V3 => T.back(g.own(h));
-  const fur = g.sc.mat({
-    ramp: FUR,
-    crease: 0.26,
-    paint: (h) => {
+  const clay = g.sc.mat({
+    ramp: CLAY,
+    crease: 0.34,
+    paint: (h: Hit) => {
       const tag = h.prim.tag ?? '';
-      const [f, l, u] = back(h);
-      if (tag === 'leg') return u < 7 ? shadeOf(BLACK, h.tone) : null;
-      if (tag === 'head' || tag === 'muzzle') {
-        const q = H.back(g.own(h));
-        if (tag === 'muzzle' && q[2] < 25.6) return shadeOf(PALE, h.tone);
-        return q[2] > 29.4 && Math.abs(q[1]) < 1.6 ? shadeOf(BLACK, h.tone + 1) : null;
+      if (tag === 'leg') {
+        const c = h.prim as Cone;
+        const { t } = onCone(c, h.p, [0, 0, 1]);
+        return mod(t * 3 + c.ra, 1.5) < 0.16 ? shadeOf(CLAY, h.tone - 1.6) : null;
       }
-      // (THE BLACK CAPE: over its back and down its sides to a ragged edge, silver hairs in it)
-      const edge = 23.4 + (hash(Math.floor(f / 1.7), 3, 5) - 0.5) * 3 - Math.max(0, f - 4) * 0.12 + Math.max(0, -f - 8) * -0.12;
-      if (u > edge) return hash(Math.floor(f / 1.4), Math.floor((u - f * 0.3) / 1.6), 9) < 0.13 && h.tone > 1 ? BLACK[4] : shadeOf(BLACK, h.tone);
-      // (its ribs)
-      if (tag === 'chest' && f < 8 && f > -5 && u < 22 && mod(f + (u - 18) * 0.35, 2.9) < 0.95) return shadeOf(FUR, h.tone - 1.6);
-      if (u < 14.5 && Math.abs(l) < 3.4) return shadeOf(PALE, h.tone);
+      const q = (tag === 'head' ? H : T).back(g.own(h));
+      // (its ribs, standing out under the hide)
+      if (tag === 'chest' && q[0] < 9 && q[0] > -5 && q[2] < 31 && mod(q[0] + (q[2] - 24) * 0.4, 2.8) < 1.05) return shadeOf(CLAY, h.tone - 1.7);
+      if (crack(q, tag === 'head' ? 3.6 : 5.2) < 0.55) return shadeOf(CLAY, h.tone - 1.9);
       return null;
     },
   });
-  const black = g.sc.mat({ ramp: BLACK, meld: true });
-  const inner = g.sc.mat({ ramp: ['#4a2030', '#7a3a44', '#a85c58', '#c88070', '#e0a088'] });
+  const bristle = g.sc.mat({ ramp: BRISTLE });
+  const inner = g.sc.mat({ ramp: ['#2c1428', '#4a2034', '#6e3040', '#94484c', '#b46458'] });
   const maw = g.sc.mat({ ramp: MAW });
-  const fang = g.sc.mat({ ramp: FANG });
-  const eye = g.sc.mat({ ramp: FLAME, paint: (h) => shadeOf(FLAME, h.tone >= 2 ? 4 : 3) });
+  const fang = g.sc.mat({ ramp: FANG, crease: 0 });
+  const eye = g.sc.mat({ ramp: FLAME, paint: () => (Q.dead > 0.5 ? BRISTLE[1] : FLAME[3]) });
 
-  // ITS BODY: a deep narrow chest high at the shoulder, a waist drawn right up, a small rump lower than the shoulder
-  g.ell(fur, 'body', [7 * k, 0, 20.5], [8.4 * k, 4.7, 7.4], 2.2, 'chest', T);
-  g.cone(fur, 'body', [8 * k, 0, 24.6], [-3 * k, 0, 22.8 + Q.arch], 4.2, 3.2, 2.4, 'back', T);
-  g.cone(fur, 'body', [-3 * k, 0, 22.8 + Q.arch], [-13 * k, 0, 19.6], 3.2, 3.9, 2.4, 'back', T);
-  g.ell(fur, 'body', [-13.5 * k, 0, 18.8], [5, 3.9, 4.8], 2, 'rump', T);
-  for (const s of [1, -1]) g.cone(fur, 'body', [9.5 * k, s * 3, 26.6], [10 * k, s * 3.8, 18], 2.6, 2.4, 1.8, 'shoulder', T);
-  // (the hair along its neck and withers standing in ragged points)
-  for (let i = 0; i < 8; i++) {
-    const f = (16 - i * 3.3) * k;
-    const u = i < 2 ? 28 - i * 0.2 : 28.4 - (i - 2) * 1.0 + (i > 3 ? Q.arch * 0.7 : 0);
-    g.cone(black, 'crest', [f, 0, u - 1], [f - 3.4, (hash(i, 1, 4) - 0.5) * 1.4, u + 4.6 - i * 0.42], 1.5, 0.25, 0.5, 'crest', T);
-  }
-  // ITS NECK, ITS HEAD: a thin fox's muzzle
-  g.cone(fur, 'body', [11 * k, 0, 25], H.back(H.to([19 * k, 0, 27.4])), 4.3, 2.9, 2, 'neck', T);
-  g.cone(fur, 'body', [12 * k, 0, 25.6], [20 * k, 0, 27.4], 3.9, 2.9, 1.4, 'neck', H);
-  const h0 = 22 * k;
-  g.ell(fur, 'head', [h0, 0, 27.8], [4.2, 3.5, 3.4], 1.2, 'head', H);
-  g.cone(fur, 'head', [h0 + 2.6, 0, 27.2], [h0 + 10.4, 0, 25.9], 2.2, 1.15, 1.1, 'muzzle', H);
-  g.ell(black, 'nose', [h0 + 11.2, 0, 26.4], [1.1, 1.0, 0.9], 0.2, undefined, H);
-  const J = seg([h0 + 0.6, 0, 25.8], Q.gape * 38 + 2, 0, 0, [0, 0, 0], H);
-  g.cone(fur, 'jaw', [h0 + 1.4, 0, 25], [h0 + 8.8, 0, 24.7], 1.5, 0.8, 0.5, 'muzzle', J);
-  if (Q.gape > 0.3) g.cone(maw, 'maw', H.back(J.to([h0 + 2, 0, 26])), [h0 + 7, 0, 25.4 - Q.gape * 2.2], 1.6, 0.8, 0.2, undefined, H);
+  // ITS BODY: a thin deep keel of a chest slung from a hump of shoulder, next to no waist, the bones of its hips standing out
+  g.ell(clay, 'body', [6.5 * k, 0, 26.4], [7.4 * k, 3.3, 6.4], 1.8, 'chest', T);
+  g.cone(clay, 'body', [9 * k, 0, 32], [-1.5 * k, 0, 28.2 + Q.arch], 3.0, 2.3, 1.8, 'back', T);
+  g.cone(clay, 'body', [-1.5 * k, 0, 28.2 + Q.arch], [-12 * k, 0, 24], 2.3, 2.5, 1.8, 'back', T);
+  g.ell(clay, 'body', [-12.6 * k, 0, 23], [3.6, 2.6, 3.4], 1.4, 'rump', T);
   for (const s of [1, -1]) {
-    g.cone(fang, 'fang', [h0 + 9, s * 0.9, 25.4], [h0 + 9.1, s * 0.8, 22.9], 0.55, 0.15, 0.1, undefined, H);
-    if (Q.gape > 0.3) {
-      g.cone(fang, 'fang', [h0 + 6, s * 1.2, 25.4], [h0 + 6, s * 1.1, 24], 0.5, 0.15, 0.1, undefined, H);
-      g.cone(fang, 'fangj', [h0 + 8, s * 0.7, 25], [h0 + 8.1, s * 0.7, 27.4], 0.5, 0.15, 0.1, undefined, J);
-    }
-    // ITS EARS, the size of its head again, their edges torn
-    const E = seg([h0 - 1.4, s * 2, 30], -14 - Q.ears * 52, s * 16, 0, [0, 0, 0], H);
-    const a: V3 = [h0 + 0.8, s * 1.0, 29.6];
-    const b: V3 = [h0 - 3.2, s * 3.4, 29.4];
-    const tip: V3 = [h0 - 1.6, s * 2.6, 42.6];
-    const mid: V3 = [h0 - 3.9, s * 3.6, 35.2];
-    const nick: V3 = [h0 - 2.0, s * 3.0, 36.4];
-    g.tri(black, 'ear' + s, a, b, mid, 0.75, 0.3, 'ear', E);
-    g.tri(black, 'ear' + s, a, mid, nick, 0.75, 0.3, 'ear', E);
-    g.tri(black, 'ear' + s, a, nick, tip, 0.75, 0.3, 'ear', E);
-    g.tri(inner, 'in' + s, [a[0] + 0.5, a[1] + s * 0.4, 31], [b[0] + 1.6, b[1] - s * 0.4, 31], [tip[0] + 0.8, tip[1], 38.6], 0.75, 0.1, 'in', E);
-    g.ell(eye, 'eye' + s, [h0 + 2.4, s * 2.35, 28.8], [1.2, 0.9, 0.85], 0.1, undefined, H);
+    g.cone(clay, 'body', [8 * k, s * 1.8, 34], [9.4 * k, s * 2.9, 25], 1.9, 1.7, 1.2, 'shoulder', T);
+    g.cone(clay, 'body', [-10 * k, s * 1.9, 26.6], [-13.4 * k, s * 2.6, 23], 1.2, 1.7, 0.8, 'hip', T);
   }
-  // ITS TAIL: thin at the root, a bush, a black end; hung low
+  // THE CREST: stiff, dark, tallest over the shoulders, down the spine alone
+  for (let i = 0; i < 12; i++) {
+    const f = (13 - i * 2.35) * k;
+    const u = i < 3 ? 32.6 + i * 0.6 : lerp(34, 25.4, (i - 2) / 9) + (Q.arch * Math.max(0, 1 - Math.abs(f + 1.5) / 11));
+    const tall = 9.6 - Math.abs(i - 2.5) * 0.75 + (hash(i, 1, 4) - 0.5) * 2;
+    g.cone(bristle, 'crest', [f, 0, u - 0.6], [f - 2.6 - Q.ears * 2.5, (hash(i, 2, 4) - 0.5) * 1.6, u + tall * (1 - Q.ears * 0.25)], 1.05, 0.22, 0.3, undefined, T);
+  }
+  // ITS NECK, ITS HEAD: thin, slung low; a needle of a muzzle, its lips drawn back off its teeth
+  g.cone(clay, 'body', [9 * k, 0, 31], [18.5 * k, 0, 31], 3.0, 2.0, 1.4, 'head', H);
+  g.ell(clay, 'head', [h0, 0, 31.2], [3.8, 2.8, 2.8], 1, 'head', H);
+  g.cone(clay, 'head', [h0 + 2, 0, 31], [h0 + 12.6, 0, 29.6], 1.75, 0.75, 0.9, 'head', H);
+  g.ell(bristle, 'nose', [h0 + 13.2, 0, 29.9], [0.8, 0.8, 0.7], 0.1, undefined, H);
+  g.cone(clay, 'jaw', [h0 + 0.6, 0, 28.6], [h0 + 11, 0, 28.4], 1.15, 0.5, 0.4, 'head', J);
+  if (Q.gape > 0.3) g.cone(maw, 'maw', [h0 + 1, 0, 29.6 - Q.gape], [h0 + 7, 0, 29 - Q.gape * 2.4], 1.2 + Q.gape * 0.6, 0.7, 0.2, undefined, H);
+  for (const s of [1, -1]) {
+    for (const [f, l] of [[12, 2.9], [9.6, 1.7], [7.4, 1.9], [5.2, 1.5]] as const) g.cone(fang, 'fang', [h0 + f, s * (1.5 - f * 0.06), 29.4], [h0 + f + 0.2, s * (1.5 - f * 0.06), 29 - l], 0.6, 0.15, 0.05, undefined, H);
+    for (const [f, l] of [[10.6, 2.6], [8, 1.6], [6, 1.5]] as const) g.cone(fang, 'fangj', [h0 + f, s * (1.4 - f * 0.06), 28.6], [h0 + f, s * (1.4 - f * 0.06), 29 + l], 0.55, 0.15, 0.05, undefined, J);
+    // ITS EARS: as long as its head, narrow, torn along the back edge
+    const E = seg([h0 - 1.6, s * 1.6, 32.6], -20 - Q.ears * 62, s * 20, 0, [0, 0, 0], H);
+    const p = (f: number, u: number): V3 => [h0 - 1.6 + f, s * (1.8 + u * 0.06), 32 + u];
+    for (const [a, b, c] of [[p(1.9, 0), p(-1.9, 0), p(-3.0, 5.4)], [p(1.9, 0), p(-3.0, 5.4), p(0.9, 7)], [p(1.6, 4.6), p(-2.6, 8.8), p(-0.6, 9.4)], [p(1.5, 5), p(-0.9, 8.4), p(-1.4, 15.4)]] as const) g.tri(clay, 'ear' + s, a, b, c, 0.6, 0.3, 'head', E);
+    g.tri(inner, 'in' + s, [p(1.0, 1)[0], p(0, 1)[1] + s * 0.5, 33], [p(-1.4, 1)[0], p(0, 1)[1] + s * 0.5, 33.4], [p(-0.6, 9)[0], p(0, 9)[1] + s * 0.4, 41], 0.55, 0.1, undefined, E);
+    g.ell(eye, 'eye' + s, [h0 + 2.7, s * 1.95, 32], [0.95, 0.6, 0.6], 0.02, undefined, H);
+  }
+  // ITS TAIL: a rat's, bare and thin, a few bristles at its end
   const ta = Q.tail * D;
-  const tr: V3 = [-17.5 * k, 0, 20.4];
-  const tp = (n: number, sag = 0): V3 => T.to(add(tr, [-n * Math.cos(ta), Math.sin(n * 0.3) * 0.8, n * Math.sin(ta) - sag]));
-  g.rod(fur, 'tail', [tp(0), tp(5), tp(10)], [1.6, 2.2, 2.7], 1, 'tail');
-  g.rod(black, 'tail', [tp(10), tp(14), tp(18.5)], [2.7, 2.2, 0.4], 1, 'tail');
-  // ITS LEGS: long, thin, black to the knee
-  Q.paws.forEach((paw, i) => {
-    const s = i % 2 ? -1 : 1;
+  const tr: V3 = [-15.4 * k, 0, 24];
+  const tp = (n: number): V3 => T.to(add(tr, [-n * Math.cos(ta), Math.sin(n * 0.35) * 1.2, n * Math.sin(ta) + (n * n) / 46]));
+  g.rod(clay, 'tail', [tp(0), tp(5), tp(10), tp(14)], [1.3, 0.95, 0.75, 0.6], 0.6, 'tail');
+  for (const s of [1, 0, -1]) g.cone(bristle, 'tuft', tp(13), add(tp(18.5 - Math.abs(s) * 1.5), [0, s * 1.4, s * 1.2]), 0.8, 0.2, 0.2);
+  // ITS LEGS: stilts
+  jkLegs(Q).forEach(({ root, mid, to }, i) => {
     const fore = i < 2;
-    const root = T.to(fore ? [10 * k, s * 3.6, 18] : [-13.5 * k, s * 3.3, 18]);
-    const L1 = fore ? 9.4 : 9;
-    const L2 = fore ? 10.2 : 11;
-    const to = reach(root, paw, L1 + L2 - 0.3);
-    const mid = bend(root, to, L1, L2, fore ? [-1, 0, 0.1] : [1, 0, 0.2]);
     const piece = 'leg' + i;
-    g.cone(fur, piece, root, mid, fore ? 2.5 : 3.3, 1.5, 1.4, 'leg');
-    // (behind, its hock: the shin bent back over the foot)
-    const hock = fore ? to : add(add(mid, mul(sub(to, mid), 0.55)), mul(norm(sub(to, mid)), 0)), at = fore ? to : add(hock, [-2.2, 0, 0.6]);
-    if (fore) g.cone(black, piece, mid, to, 1.45, 1.05, 1, 'leg');
+    g.cone(clay, piece, root, mid, fore ? 1.7 : 2.4, 1.15, 1, 'leg');
+    if (fore) g.cone(clay, piece, mid, to, 1.15, 0.8, 0.6, 'leg');
     else {
-      g.cone(fur, piece, mid, at, 1.6, 1.15, 1, 'leg');
-      g.cone(black, piece, at, to, 1.2, 1.05, 0.8, 'leg');
+      const hock = add(add(mid, mul(sub(to, mid), 0.52)), [-2.6, 0, 0.4]);
+      g.cone(clay, piece, mid, hock, 1.2, 0.95, 0.6, 'leg');
+      g.cone(clay, piece, hock, to, 0.95, 0.8, 0.6, 'leg');
     }
-    const d = fore && Q.at[2] > 6 ? norm(sub(to, mid)) : ([1, 0, 0] as V3);
-    g.cone(black, piece, to, add(to, mul(d, 2.2)), 1.35, 1.0, 0.5, 'leg');
+    const d = to[2] > 4 ? norm(sub(to, mid)) : ([1, 0, 0] as V3);
+    g.cone(clay, piece, to, add(to, mul(d, 1.8)), 1.1, 0.9, 0.4, 'leg');
+    for (const s of [1, -1]) g.cone(bristle, 'claw' + i, add(to, add(mul(d, 1.8), [0, s * 0.7, 0])), add(to, add(mul(d, 3.6), [0, s * 0.9, -0.6])), 0.5, 0.2, 0.05);
   });
-  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, ENEMY_RIM);
+  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead >= 1 ? null : ENEMY_RIM);
 }
+
+// ------------------------------------------------------------------------------------------------ ITS MOVES
+/** STANDING, 60 frames: never easy: panting, its head swinging low from side to side, one ear flicking. */
+const STAND: Clip<JkPose> = {
+  frames: 60, loop: true,
+  pose: (f) => {
+    const a = (f / 60) * TAU;
+    return { ...JK_STAND, at: [0, 0, Math.sin(a * 2) * 0.5], neck: 26 + Math.sin(a) * 4, turn: Math.sin(a) * 20, gape: 0.22 + 0.1 * Math.sin(a * 6), ears: 0.1 + 0.35 * Math.max(0, Math.sin(a * 2 + 1)) ** 8, tail: -58 + Math.sin(a * 2) * 6 };
+  },
+};
+/** ITS RUN, flat out, 12 frames a bound, its belly to the sand: gathered under itself, then flung out its whole length. */
+export const JK_PACE = 5.6 * 39.19 / 30;
+const RUN: Clip<JkPose> = {
+  frames: 12, loop: true,
+  carry: (f) => [f * JK_PACE, 0],
+  pose: (f) => {
+    const p = f / 12;
+    const go = JK_PACE * 12;
+    const paw = (i: number, ph: number, x: number, l: number): V3 => {
+      const [d, u] = stride(p + ph, 0.2, go, 9, 11);
+      return [x + d, l, 1.1 + u];
+    };
+    const out = Math.sin((p - 0.12) * TAU);
+    return {
+      ...JK_STAND, at: [0, 0, -4.5 + 2 * Math.sin((p + 0.1) * TAU * 2) * 0.7], pitch: 3 - out * 6, arch: 1.4 - out * 2.6, long: 1.06 + out * 0.12, neck: 30 + out * 6, gape: 0.4, ears: 0.75, tail: -14 + out * 12,
+      paws: [paw(0, 0.45, 9, 2.6), paw(1, 0.33, 9, -2.6), paw(2, 0.98, -12, 2.6), paw(3, 0.88, -12, -2.6)],
+    };
+  },
+};
+/** THE LEAP, 64 frames: down into a crouch, held trembling; the bite two frames after its hind feet leave the sand (frame 20); on through
+ *  the air over him, down past him on its forefeet, its hind feet under it, and round to face him in one spring. */
+export const JK_HIT = 20;
+const FLY = keyed({ x: 0 }, [[0, { x: 0 }], [18, { x: 0 }, linear], [19, { x: 28 }, linear], [20, { x: 62 }, linear], [31, { x: 160 }, linear], [36, { x: 172 }, easeOut], [64, { x: 172 }]]);
+const LEAP: Clip<JkPose> = {
+  frames: 64, hit: JK_HIT,
+  carry: (f) => [FLY(f).x, 0],
+  pose: (() => {
+    const S = JK_STAND.paws;
+    const body = keyed<JkPose>(JK_STAND, [
+      [0, {}],
+      [10, { at: [-8, 0, -11.5], pitch: 9, arch: 3.4, long: 0.92, neck: 4, gape: 0.35, ears: 1, tail: -20 }],
+      [16, { at: [-10.5, 0, -13.5], pitch: 11, arch: 4.2, neck: -2, gape: 0.5 }],
+      [18, { at: [-11, 0, -14], pitch: 7 }, linear],
+      [19, { at: [2, 0, 5], pitch: -25, arch: -0.6, long: 1.16, neck: 4, gape: 1, tail: 10 }, linear],
+      [20, { at: [6, 0, 16], pitch: -15, long: 1.24, neck: 2, gape: 0.72, tail: 8 }, linear],
+      [21, { gape: 0.12, at: [4, 0, 21], pitch: -6 }],
+      [25, { at: [2, 0, 23], pitch: 8, long: 1.1, arch: 1.5, neck: 14, turn: 24, tail: 12 }],
+      [30, { at: [0, 0, 5], pitch: 24, neck: -4, turn: 0, arch: 2.5, long: 1 }, easeIn],
+      [33, { at: [0, 0, -9], pitch: 17, arch: 4, long: 0.92, gape: 0.4, neck: -4, tail: 16 }],
+      [36, { at: [-2, 0, -10], pitch: 3, arch: 4.4, tail: 0 }],
+      [42, { at: [0, 0, 9], pitch: -4, arch: 2, spin: 88, neck: 34, gape: 0.3 }, linear],
+      [48, { at: [0, 0, -7], pitch: 6, arch: 3, spin: 180, neck: 24, ears: 0.7 }, linear],
+      [64, { ...JK_STAND, spin: 180, paws: JK_STAND.paws }],
+    ]);
+    // (its paws: on the sand where they stood till it leaves; flung out in the air; down fore first, hind after)
+    const air = (f: number): JkPose['paws'] => keyed<{ p: JkPose['paws'] }>({ p: S }, [
+      [18, { p: S }],
+      [19, { p: [[24, 3, 26], [19, -3, 20], [-26, 3, 1.4], [-31, -3, 1.4]] }, linear],
+      [20, { p: [[36, 4, 44], [31, -4, 38], [-36, 3, 20], [-39, -3, 14]] }, linear],
+      [24, { p: [[27, 3.5, 38], [22, -3.5, 33], [-34, 3, 36], [-37, -3, 31]] }],
+      [30, { p: [[17, 3, 4], [11, -3, 6], [-20, 3, 24], [-25, -3, 20]] }],
+    ])(f).p;
+    // (down: places on the sand, told from where its body will have stopped)
+    const down = (at: V3, land: number, from: V3): ((f: number) => V3) => (f) => {
+      const x = FLY(f).x - 172;
+      if (f < land) return [lerp(from[0], at[0] - (FLY(land).x - 172), smooth((f - 30) / (land - 30))), at[1], lerp(from[2], 1.1, easeIn((f - 30) / (land - 30)))];
+      return [at[0] - x, at[1], 1.1];
+    };
+    const G = [down([13, 3, 1.1], 31, [17, 3, 4]), down([7, -3, 1.1], 32, [11, -3, 6]), down([-9, 3, 1.1], 35, [-20, 3, 24]), down([-14, -3, 1.1], 35, [-25, -3, 20])];
+    const hop = (f: number): JkPose['paws'] => {
+      const k = clamp01((f - 36) / 12);
+      const up = Math.sin(k * Math.PI) * 11;
+      return S.map((s, i): V3 => { const a = G[i](36); return [lerp(a[0], s[0], k), lerp(a[1], s[1], k), 1.1 + up]; }) as unknown as JkPose['paws'];
+    };
+    return (f: number): JkPose => {
+      const q = body(f);
+      const shake = f > 10 && f <= 18 ? Math.sin(f * 2.6) * 0.5 : 0;
+      const paws = f <= 18 ? S : f <= 30 ? air(f) : f <= 36 ? (G.map((p) => p(f)) as unknown as JkPose['paws']) : hop(f);
+      return { ...q, at: [q.at[0], q.at[1] + shake, q.at[2]], paws };
+    };
+  })(),
+};
+/** STRUCK, 14 frames: its whole thin body knocked round, all four feet off the sand, down again splayed. */
+const HURT: Clip<JkPose> = {
+  frames: 14,
+  pose: (() => {
+    const b = keyed<JkPose>(JK_STAND, [[0, {}], [2, { at: [-8, 3, 6], pitch: -20, twist: 26, neck: -24, turn: -46, gape: 0.9, ears: 1, tail: 30, arch: -2 }, easeOut], [6, { at: [-5, 1, -8], pitch: 6, twist: 10, turn: 10, arch: 3, gape: 0.5 }], [14, { ...JK_STAND }]]);
+    const P = JK_STAND.paws.map((p, i) => planted(p, [[0, 5, [p[0] - 7, p[1] * 2.1, 1.1], 7], [7 + (i % 2) * 2, 11 + (i % 2) * 2, p, 3]]));
+    return (f) => ({ ...b(f), paws: P.map((p) => p(f)) as unknown as JkPose['paws'] });
+  })(),
+};
+/** ITS DEATH, 34 frames: flung over onto its side, its legs run on a moment in the air, then draw up stiff as sticks. */
+const DIE: Clip<JkPose> = {
+  frames: 34,
+  pose: (() => {
+    const b = keyed<JkPose>(JK_STAND, [[0, {}], [3, { at: [-7, 0, 12], pitch: -16, turn: -50, neck: -30, gape: 1, ears: 1, fall: 24, tail: 40 }, easeOut], [10, { at: [-9, 0, -14], pitch: 0, fall: 88, neck: 6, turn: -10, arch: -2 }, easeIn], [12, { at: [-9, 0, -11], neck: 14 }], [15, { at: [-9, 0, -14], neck: -4, gape: 0.6 }], [34, { neck: -10, gape: 0.45, dead: 1, arch: -3 }]]);
+    return (f) => {
+      const run = clamp01((f - 5) / 4) * (1 - clamp01((f - 18) / 9));
+      const k = smooth((f - 1) / 7);
+      const stiff = smooth((f - 17) / 10);
+      const q = b(f);
+      return { ...q, paws: JK_STAND.paws.map((p, i): V3 => {
+        const s = Math.sin(f * 1.35 + i * 1.7) * 8 * run;
+        const at: V3 = [p[0] * 1.15 + q.at[0] + s - stiff * p[0] * 0.35, p[1], lerp(1.1, 4 + stiff * 5, k) + q.at[2] * 0.35 + Math.abs(s) * 0.3];
+        return [lerp(p[0], at[0], k), p[1], lerp(p[2] + q.at[2] * 0.6, at[2], k)];
+      }) as unknown as JkPose['paws'] };
+    };
+  })(),
+};
+export const JK_CLIPS = { stand: STAND, walk: RUN, attack: LEAP, hurt: HURT, die: DIE };

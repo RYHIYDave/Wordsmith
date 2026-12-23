@@ -98,9 +98,14 @@ export class Fig {
     this.F = add(mul(F0, Math.cos(a)), mul(L0, Math.sin(a)));
     this.L = add(mul(F0, -Math.sin(a)), mul(L0, Math.cos(a)));
   }
-  W = (q: V3): V3 => add(add(mul(this.F, q[0]), mul(this.L, q[1])), [0, 0, q[2]]);
+  /** All of it turned and moved as one (a body toppling, a turn in the air); the floor stays the floor. */
+  whole: Seg = STILL;
+  /** (a way, and a point, of its own lengths as the eye's stage has them) */
+  private V = (q: V3): V3 => add(add(mul(this.F, q[0]), mul(this.L, q[1])), [0, 0, q[2]]);
+  private X = (v: V3): V3 => this.V(this.whole.way(v));
+  W = (q: V3): V3 => this.V(this.whole.to(q));
   /** A point of it as painted, in its own lengths. */
-  own = (h: Hit): V3 => [dot3(h.p, this.F), dot3(h.p, this.L), h.p[2]];
+  own = (h: Hit): V3 => this.whole.back([dot3(h.p, this.F), dot3(h.p, this.L), h.p[2]]);
   private more(tag?: string, carve = false): Record<string, unknown> {
     return { tag, carve, cuts: this.floor ? [{ n: [0, 0, -1] as V3, o: 0 }] : undefined };
   }
@@ -108,14 +113,14 @@ export class Fig {
     this.sc.cone(m, piece, this.W(s.to(a)), this.W(s.to(b)), ra, rb, blend, this.more(tag));
   }
   ell(m: number, piece: string, c: V3, r: V3, blend = 1, tag?: string, s: Seg = STILL, carve = false): void {
-    this.sc.ell(m, piece, this.W(s.to(c)), [this.W(s.way([r[0], 0, 0])), this.W(s.way([0, r[1], 0])), this.W(s.way([0, 0, r[2]]))], blend, this.more(tag, carve));
+    this.sc.ell(m, piece, this.W(s.to(c)), [this.X(s.way([r[0], 0, 0])), this.X(s.way([0, r[1], 0])), this.X(s.way([0, 0, r[2]]))], blend, this.more(tag, carve));
   }
   /** (its three half-lengths along ways of their own) */
   boxOn(m: number, piece: string, c: V3, x: V3, y: V3, z: V3, round: number, blend = 0.6, tag?: string): void {
-    this.sc.box(m, piece, this.W(c), [this.W(x), this.W(y), this.W(z)], round, blend, this.more(tag));
+    this.sc.box(m, piece, this.W(c), [this.X(x), this.X(y), this.X(z)], round, blend, this.more(tag));
   }
   ellOn(m: number, piece: string, c: V3, x: V3, y: V3, z: V3, blend = 0.6, tag?: string): void {
-    this.sc.ell(m, piece, this.W(c), [this.W(x), this.W(y), this.W(z)], blend, this.more(tag));
+    this.sc.ell(m, piece, this.W(c), [this.X(x), this.X(y), this.X(z)], blend, this.more(tag));
   }
   box(m: number, piece: string, c: V3, r: V3, round: number, blend = 0.6, tag?: string, s: Seg = STILL): void {
     this.boxOn(m, piece, s.to(c), s.way([r[0], 0, 0]), s.way([0, r[1], 0]), s.way([0, 0, r[2]]), round, blend, tag);
@@ -239,4 +244,88 @@ export function offRod(p: V3, a: V3, b: V3): { d: number; out: V3 } {
   const t = clamp01(dot3(sub(p, a), ab) / (dot3(ab, ab) || 1));
   const v = sub(p, add(a, mul(ab, t)));
   return { d: len3(v), out: norm(v, [1, 0, 0]) };
+}
+
+// ------------------------------------------------------------------------------------------------ MOTION
+/** The game's tile in a figure's own lengths. */
+export const TILE3 = 39.191835884530846;
+export const FPS = 30;
+export type Ease = (k: number) => number;
+export const smooth: Ease = (k) => clamp01(k) ** 2 * (3 - 2 * clamp01(k));
+export const easeOut: Ease = (k) => 1 - (1 - clamp01(k)) ** 3;
+export const easeIn: Ease = (k) => clamp01(k) ** 2;
+export const linear: Ease = (k) => clamp01(k);
+/** Between two poses: every number and every point of them; what is no number is the first's till the second is reached. */
+export function mix<T>(a: T, b: T, k: number): T {
+  if (typeof a === 'number' && typeof b === 'number') return (a + (b - a) * k) as T;
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((v, i) => mix(v, b[i], k)) as T;
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) {
+    const o: Record<string, unknown> = {};
+    for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) o[n] = mix((a as Record<string, unknown>)[n], (b as Record<string, unknown>)[n], k);
+    return o as T;
+  }
+  return k >= 1 ? b : a;
+}
+/** Key poses, each said by what is new in it, at frames of the move. */
+export type Key<P> = readonly [number, Partial<P>, Ease?];
+export function keyed<P>(base: P, keys: readonly Key<P>[]): (f: number) => P {
+  let q = base;
+  const all = keys.map(([t, p, e]) => ({ t, q: (q = { ...q, ...p }), e: e ?? smooth }));
+  return (f) => {
+    if (f <= all[0].t) return all[0].q;
+    for (let i = 1; i < all.length; i++) if (f <= all[i].t) return mix(all[i - 1].q, all[i].q, all[i].e((f - all[i - 1].t) / (all[i].t - all[i - 1].t)));
+    return all[all.length - 1].q;
+  };
+}
+/** A FOOT THAT GRIPS (Movement 8): where it stands, and each step it takes: from one frame to another, to a place, so high. Between its
+ *  steps it does not move at all. */
+export type Step = readonly [from: number, till: number, to: V3, high?: number];
+export function planted(at: V3, steps: readonly Step[]): (f: number) => V3 {
+  return (f) => {
+    let p = at;
+    for (const [a, b, to, high] of steps) {
+      if (f >= b) { p = to; continue; }
+      if (f > a) {
+        const k = (f - a) / (b - a);
+        const q = lerp3(p, to, smooth(k));
+        return [q[0], q[1], q[2] + Math.sin(k * Math.PI) * (high ?? 5)];
+      }
+      break;
+    }
+    return p;
+  };
+}
+/** A foot in a walk at phase `p`: on the floor for `s` of the round, carried back under him at just the pace he goes forward (`go` a
+ *  round), then lifted through to the front. How far from under its hip, and how high. */
+export function stride(p: number, s: number, go: number, high: number, fling = 0): readonly [number, number, boolean] {
+  const k = mod(p, 1);
+  const half = (go * s) / 2;
+  if (k < s) return [half - go * k, 0, true];
+  const q = (k - s) / (1 - s);
+  return [-half + 2 * half * smooth(q) - Math.sin(q * TAU) * fling, Math.sin(q * Math.PI) * high, false];
+}
+/** ONE MOVE OF ONE FIGURE. */
+export interface Clip<P> {
+  frames: number;
+  loop?: boolean;
+  /** Its pose at a frame (30 a second). */
+  pose: (f: number) => P;
+  /** How far the game carries it by then, its own lengths: forward, to its left. */
+  carry?: (f: number) => readonly [number, number];
+  /** The frame its blow lands on. */
+  hit?: number;
+}
+/** DRY MUD: how near a point is to a crack between its plates (0 on it), plates about `size` across. */
+export function crack(q: V3, size: number): number {
+  const p: V3 = [q[0] / size, q[1] / size, q[2] / size];
+  const c = [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])];
+  let a = 9;
+  let b = 9;
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    const i = c[0] + x;
+    const j = c[1] + y + (c[2] + z) * 37;
+    const d = Math.hypot(i + hash(i, j, 1) - p[0], c[1] + y + hash(i, j, 2) - p[1], c[2] + z + hash(i, j, 3) - p[2]);
+    if (d < a) { b = a; a = d; } else if (d < b) b = d;
+  }
+  return (b - a) * size;
 }
