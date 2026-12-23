@@ -1,6 +1,7 @@
 ## THE OASIS TOWN'S OWN MONSTERS, CHECKED (townfolk/): --only=townfolk --oasis=1 --desert=1 --place=oasis_town --shots=<dir> --phone=1266x585
 ## --touch=1, by `--folk=`:
 ##   rules   how many there are and where; then on the open square each kind's rules in numbers (WS_LAYING: each of the three layings)
+##           (with `--djinn=0`: the open floor may lie near his lamp, and he sends the horde away as he comes)
 ##   play    `--trial=10 --cls=warrior|mage`: check_oasis_town.gd's walk through it to the square, and every blow on him weighed on the way
 ##   look    a picture of each kind at its work
 ##   film    `--part=`: a stretch of play for the film (with --write-movie), nobody protected
