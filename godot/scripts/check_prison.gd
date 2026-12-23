@@ -82,6 +82,9 @@ func run(M, hero, dir: String) -> void:
 					m.world = Vector2(20.5 + far % 6, 28.5)
 					far += 1
 					m._place()
+		if v == "yard_headsman" and M.prison_anew != null:
+			# (the moon is out over him)
+			M.prison_anew.run = Vector2(-150, -500)
 		await M._wait(1.4)
 		if M._hud != null:
 			M._hud.card = {}

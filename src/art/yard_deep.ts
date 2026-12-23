@@ -5,7 +5,7 @@
 import { h2, noise } from './solid/shapes';
 
 export const PW = 1792, PH = 800;
-export const MOON = { x: 420, y: 250, r: 104 };
+export const MOON = { x: 420, y: 250, r: 100 };
 type RGB = [number, number, number];
 export const COLOURS: RGB[] = [[0, 0, 0]];
 const lerp = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((q) => Math.round(a[q] + (b[q] - a[q]) * t)) as RGB;
@@ -51,19 +51,22 @@ export function lay(): void {
     for (let i = 0; i < m; i++) {
       const x = ((i + 0.15 + 0.7 * h2(i, r, 11)) / m) * PW, w = (4.5 + 4.5 * h2(i, r, 12)) * size, c = Math.round(x) % PW;
       if ((r > 1 && Math.abs(away(x, MOON.x)) < 210) || base[r] - top[c] < 8 * size) continue;
-      h.push({ x, w, y: top[c] - (30 + 44 * h2(i, r, 13)) * size, k: h2(i, r, 14) < 0.6 ? 1 : 0, cap: w * (2 + 0.9 * h2(i, r, 15)), s: i * 7 + r + 90 });
+      h.push({ x, w, y: top[c] - (30 + 44 * h2(i, r, 13)) * size, k: h2(i, r, 14) < 0.45 ? 0 : h2(i, r, 14) < 0.85 ? 3 : 1, cap: w * (0.7 + 0.3 * h2(i, r, 15)), s: i * 7 + r + 90 });
     }
     if (r === 1) for (let x = MOON.x - 190; x < MOON.x + 190; x++) top[wrap(x)] = Math.min(top[wrap(x)], 372 + Math.pow(Math.abs(x - MOON.x) / 190, 2) * 90 + hill(x, 60, 54) * 8);
-    // THE KEEP, before the moon: a great block, four turrets, one of them higher
-    if (r === 1) for (const [dx, w, y, k, cap] of [[6, 62, 300, 0, 0], [-62, 15, 268, 1, 40], [70, 17, 250, 0, 0], [22, 20, 222, 1, 58], [-24, 11, 282, 1, 28], [108, 22, 330, 2, 20], [-104, 24, 338, 2, 20]]) h.push({ x: MOON.x + dx, w, y, k, cap, s: 700 + dx });
     TOWN.push({ foot: base[r] + 46 * size, h, top });
   }
 }
+const mxx = Math.max;
 const par = (x: number, y: number): number => (x + y) & 1;
 const step = (at: number, n: number, v: number, x: number, y: number): number => { const i = Math.floor(v); return at + Math.max(0, Math.min(n - 1, v - i > 0.4 + 0.2 * par(x, y) ? i + 1 : i)); };
 
 function house(q: House, x: number, y: number, r: number): number {
   const u = away(x, q.x), a = Math.abs(u), R = ROWS[r], s = SIZE[r];
+  if (q.k === 3) { // (its head fallen in, in steps)
+    const lost = Math.floor(mxx((u * (q.s & 1 ? 1 : -1)) / q.w + 0.35, 0) * 3.2 + h2(Math.floor(u / (2.5 * s)), q.s, 9) * 0.9) * 4 * s;
+    if (y < q.y + lost) return 0;
+  }
   if (y < q.y) {
     if (q.k === 0) return y > q.y - 2.6 * s && ((Math.floor(((u + q.w * 3) / (2.3 * s))) & 1) === 0) && a < q.w ? R + (u < -q.w * 0.3 ? 2 : 1) : 0;
     const t = (y - q.y + q.cap) / q.cap;
@@ -78,6 +81,36 @@ function house(q: House, x: number, y: number, r: number): number {
   if (j > 0 && fx > 0.36 && fx < 0.68 && fy > 0.3 && fy < 0.72 && a < q.w * 0.86) { const l = h2(i, j, q.s); if (l < 0.05) return LAMP + (r > 1 ? 2 : r); if (l < 0.3 && r > 0) return R; }
   if (q.k === 1 && y < q.y + 1.6 * s) return R;
   return R + (u < -q.w * 0.42 ? 2 : u < q.w * 0.15 ? 1 : 0);
+}
+/** THE KEEP, across the moon's face: a prison, not a castle: blunt square towers of unlike height, one fallen in, a hoarding of timber under
+ *  another's head, and from that one a gibbet's arm out into the light. */
+const BLOCKS: [number, number, number, number][] = [ // (its left, its right, its top, how much of its head is gone toward the right)
+  [-128, -92, 318, 0], [-66, -26, 196, 34], [-98, 92, 298, 0], [4, 66, 232, 0], [88, 112, 268, 22], [112, 146, 332, 10],
+];
+function keep(x: number, y: number): number {
+  const u = away(x, MOON.x), R = ROWS[1];
+  if (Math.abs(u) > 170 || y < 170) return 0;
+  // the gibbet: its post on the great tower, its arm, a brace, a rope and what hangs in it
+  if ((u >= 54 && u < 58 && y > 186 && y < 236) || (y >= 187 && y < 191 && u >= 50 && u < 97) || (Math.abs(u - 58 - (206 - y)) < 2 && y > 190 && y < 206) || (u >= 91 && u < 93 && y >= 190 && y < 204)) return R;
+  const c = Math.hypot(u - 92, (y - 212) * 0.8);
+  if (c < 7.5 && c > 4.6) return R;
+  // ravens: two on the wall's head, one on the arm, two in the air
+  for (const [a, b] of [[-44, 193], [22, 229], [72, 184]]) if ((Math.abs(u - a) < 3 && Math.abs(y - b) < 2) || (Math.abs(u - a - 3) < 1.5 && Math.abs(y - b + 3) < 1.5) || (Math.abs(u - a + 4) < 2 && Math.abs(y - b - 1) < 1)) return R;
+  for (const [a, b] of [[-12, 176], [4, 186]]) if (Math.abs(Math.abs(u - a) * 0.55 - (y - b + 3)) < 1.1 && Math.abs(u - a) < 8) return R;
+  // the hoarding: boards on struts, broader than the tower
+  if (u >= -3 && u < 73 && y >= 246 && y < 268) return y < 249 ? R + 2 : y > 265 ? R : Math.floor((u + 3) / 5) % 4 === 1 && y > 254 && y < 260 ? R : R + ((Math.floor((u + 3) / 5) & 1) && u < 40 ? 1 : 0);
+  if (y >= 268 && y < 280 && ((Math.abs(u + 3 - (y - 268) * 0.6) < 1.6) || (Math.abs(u - 72 + (y - 268) * 0.6) < 1.6))) return R;
+  let at = 0;
+  for (const [a, b, top, gone] of BLOCKS) {
+    if (u < a || u >= b) continue;
+    const w = b - a, t = (u - a) / w, lost = gone ? Math.floor(mxx(0, t - 0.4) * 5.5 + h2(Math.floor(u / 5), a, 9) * 0.7) * (gone / 4) : 0;
+    const tooth = gone || top === 298 ? 0 : Math.floor((u - a) / 7) & 1 ? 7 : 0;
+    if (y < top + lost + tooth) continue;
+    // courses, only just; narrow slits, few lit
+    const j = Math.floor((y - top) / 21), i = Math.floor((u - a) / 15), slit = Math.abs(((u - a) % 15) - 7.5) < 1.6 && (y - top) % 21 > 9 && (y - top) % 21 < 16 && u - a > 8 && b - u > 6;
+    at = slit ? (h2(i, j, a) < 0.09 ? LAMP + 1 : R) : t < 0.16 ? R + 2 : t < 0.55 ? R + 1 : R;
+  }
+  return at;
 }
 /** THE BRIDGE: far below, from one rock to the other on tall arches. */
 export const BRIDGE = { x0: 250, x1: 1010, y: 548 };
@@ -98,6 +131,7 @@ export function dot(x: number, y: number): number {
     const T = TOWN[r], size = SIZE[r];
     let c = 0;
     for (const q of T.h) { if (Math.abs(away(x, q.x)) > q.w * 1.4 || y > T.top[x] + 5 * size) continue; const k = house(q, x, y, r); if (k) c = k; }
+    if (r === 1) { const k = keep(x, y); if (k && y < T.top[x] + 5) c = k; }
     if (!c && y > T.top[x]) {
       // bare rock: broken faces, the left of each catching a little light
       const e = T.top[wrap(x - 5)] - T.top[wrap(x + 5)], g = 13 * size, d = y - T.top[x];

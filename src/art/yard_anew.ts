@@ -22,7 +22,7 @@ const RAMPS: RGB[][] = [
   /* cobble */ [[17, 20, 44], [22, 31, 60], [29, 44, 76], [40, 62, 96], [56, 82, 114], [78, 104, 130], [112, 134, 148], [164, 176, 168], [236, 234, 204]],
   /* stone  */ [[23, 19, 44], [33, 30, 64], [47, 44, 84], [66, 64, 102], [88, 87, 120], [116, 114, 136], [150, 146, 150], [192, 185, 168], [244, 236, 208]],
   /* straw  */ [[32, 26, 48], [48, 39, 60], [68, 55, 66], [92, 74, 70], [120, 99, 74], [150, 126, 84], [180, 156, 104], [212, 192, 140], [240, 228, 188]],
-  /* moss   */ [[15, 24, 42], [19, 37, 54], [27, 54, 62], [40, 74, 66], [62, 98, 66], [96, 130, 74], [134, 156, 100], [176, 190, 136], [220, 224, 182]],
+  /* moss   */ [[15, 24, 42], [19, 37, 54], [27, 54, 62], [36, 66, 78], [46, 82, 88], [60, 100, 106], [84, 124, 124], [122, 154, 144], [180, 196, 172]],
   /* slate  */ [[15, 21, 44], [18, 33, 62], [24, 50, 80], [35, 71, 98], [48, 88, 114], [68, 108, 128], [98, 132, 142], [146, 168, 160], [222, 224, 198]],
   /* iron   */ [[18, 16, 36], [25, 24, 50], [35, 35, 66], [48, 50, 84], [68, 71, 102], [98, 102, 128], [142, 146, 158], [194, 196, 194], [244, 242, 224]],
   /* cloth  */ [[24, 11, 34], [38, 14, 44], [60, 18, 50], [88, 25, 54], [122, 37, 56], [158, 60, 62], [190, 96, 82], [216, 146, 118], [240, 200, 168]],
@@ -45,6 +45,8 @@ let rooms: Layout['rooms'] = [];
 /** The cell row (a floor's own `cellRow`): from outside one great house, its roof on; x0, y0, x1, y1 its tiles, and the ways out of it. */
 let row: number[] | null = null;
 type Pool = { x: number; y: number; rx: number; ry: number; s: number };
+let hung: number[][] = [], deck: { x: number; y: number; z: number; w: number; h: number; lit: string } | null = null;
+let bossAt: number[] | null = null;
 let pools: Pool[] = [], sunk = new Uint8Array(0), marks: number[][] = [];
 /** What is of the cell row's house carries a mark: Godot hides it while he is inside (cell_row.gd draws the inside). */
 const ofRow = (x: number, y: number): number => (row && x >= row[0] - 0.6 && x <= row[2] + 1.6 && y >= row[1] - 0.6 && y <= row[3] + 1.5 ? 1 : 0);
@@ -121,7 +123,7 @@ function battlements(): void {
   const { W, H } = A;
   for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
     const c = j * W + i;
-    if (!isWall(i, j)) continue;
+    if (!isWall(i, j) || rooms.some((q) => q.kind === 'boss' && i === q.x - 1 && j >= q.y && j < q.y + q.h)) continue; // (none on his grille)
     const h = A.wallHeight(i, j);
     for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
       if (isWall(i + a, j + b)) continue;
@@ -153,7 +155,7 @@ function cell(face: 'x' | 'y', p: number, c: number, z0: number, wide: number, h
     put(V((u, w, z) => mx(ab(u - c) - wide, ab(w + 0.33) - 0.03, ab(z - m) - high / 2)), FIRE, ubox(face, p, c - wide, -0.36, z0, c + wide, -0.29, z0 + high), false);
     A.lamp(face === 'y' ? c : p + 0.3, face === 'y' ? p + 0.3 : c, m, 2.2, 0.5, true);
   }
-  if (hand) for (const s of [-1, 1]) put(V((u, w, z) => mn(capsule(u, w, z, [c + s * 0.09, -0.2, m - 0.12], [c + s * 0.09, -0.03, m + 0.02], 0.04, 0.045), box(u, w, z, c + s * 0.09, -0.05, m + 0.05, 0.05, 0.035, 0.05))), BONE, ubox(face, p, c + s * 0.09 - 0.07, -0.25, m - 0.2, c + s * 0.09 + 0.07, 0, m + 0.11), false);
+  if (hand) for (const s of [-1, 1]) put(V((u, w, z) => mn(capsule(u, w, z, [c + s * 0.1, -0.2, m - 0.2], [c + s * 0.1, 0.0, m - 0.02], 0.05, 0.055), box(u, w, z, c + s * 0.1, 0.0, m + 0.03, 0.07, 0.05, 0.07))), BONE, ubox(face, p, c + s * 0.1 - 0.08, -0.26, m - 0.28, c + s * 0.1 + 0.08, 0.06, m + 0.11), false);
 }
 
 function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
@@ -176,7 +178,7 @@ function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
     if (r < 0.6) {
       // two storeys of cells
       const lit = Math.floor(r2 * 5);
-      [[-0.62, 1.72], [0.62, 1.72], [-0.62, 0.72], [0.62, 0.72]].forEach(([d, z], k) => cell(face, p, c + d * mn(1, wide / 3.2), z, 0.24, 0.6, k === lit || (k === 1 && r2 > 0.8), k === ((lit + 1) & 3) && r2 < 0.55));
+      [[-0.62, 1.72], [0.62, 1.72], [-0.62, 0.72], [0.62, 0.72]].forEach(([d, z], k) => cell(face, p, c + d * mn(1, wide / 3.2), z, 0.24, 0.6, k === lit || (k === 1 && r2 > 0.8), k === lit && r2 < 0.6));
     } else if (r < 0.76) {
       // a door, iron bound, under a round arch; a lamp over it
       A.carve(V((u, w, z) => mx(ab(u - c) - 0.5, -w - 0.3, z > 1.15 ? Math.hypot(u - c, z - 1.15) - 0.5 : -1)), ubox(face, p, c - 0.55, -0.35, 0, c + 0.55, 0.3, 1.7));
@@ -217,13 +219,17 @@ function tower(X: number, Y: number, r: number, h: number, cap: number, z0 = 0):
   const d = X + Y + r * 0.6, st = true;
   put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(oct(a, b, r), z - h, z0 - z), mx(oct(a, b, r + 0.14 - mx(0, h - 0.12 - z) * 0.5), h - 0.5 - z, z - h), mx(oct(a, b, r + 0.1), ab(z - h * 0.52) - 0.07)); }, STONE, [X - r - 0.15, Y - r - 0.15, z0, X + r + 0.15, Y + r + 0.15, h], st, d);
   if (cap) {
+    // (a hoarding of timber round its head, on struts; its battlements half fallen)
+    put((x, y, z) => { const a = x - X, b = y - Y, u = ab(a) > ab(b) ? b : a; return mn(mx(oct(a, b, r + 0.42), h - 1.25 - z, z - h + 0.3 + planks(0.26)(u) * 0), mx(oct(a, b, r + 0.52), ab(z - h + 0.27) - 0.06)) + planks(0.24)(u); }, (x, y, z) => { const a = x - X, b = y - Y, u = ab(a) > ab(b) ? b : a; return z < h - 0.62 && z > h - 0.92 && ab((((u + 9) / 0.62) % 1) - 0.5) < 0.17 && mx(ab(a), ab(b)) > r + 0.3 ? IRON : WOOD; }, [X - r - 0.55, Y - r - 0.55, h - 1.3, X + r + 0.55, Y + r + 0.55, h - 0.2], st, d + 0.02);
+    for (let i = 0; i < 8; i++) { const an = (i * Math.PI) / 4, cx = X + Math.cos(an) * (r - 0.1), cy = Y + Math.sin(an) * (r - 0.1), t = h + [0.55, 0.5, 0.1, 0, 0.3, 0.55, 0, 0.5][i]; if (t > h) put((x, y, z) => mx(ab(x - cx) - 0.3, ab(y - cy) - 0.3, z - t - (x - cx) * 0.2, h - 0.1 - z), STONE, [cx - 0.3, cy - 0.3, h, cx + 0.3, cy + 0.3, t + 0.06], st, d + 0.03); }
+  } else if (cap < 0) {
     put((x, y, z) => { const q = (z - h + 0.05) / cap; return mx(oct(x - X, y - Y, (r + 0.3) * (1 - q) + 0.02), h - 0.05 - z) * 0.72; }, SLATE, [X - r - 0.3, Y - r - 0.3, h - 0.05, X + r + 0.3, Y + r + 0.3, h + cap], st, d + 0.01);
     put((x, y, z) => mx(oct(x - X, y - Y, 0.035), z - h - cap - 0.7), IRON, [X - 0.05, Y - 0.05, h + cap - 0.2, X + 0.05, Y + 0.05, h + cap + 0.7], st, d + 0.02);
   } else for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4, cx = X + Math.cos(a) * (r - 0.02), cy = Y + Math.sin(a) * (r - 0.02), ca = Math.cos(a), sa = Math.sin(a);
     put((x, y, z) => mx(ab((x - cx) * ca + (y - cy) * sa) - 0.14, ab(-(x - cx) * sa + (y - cy) * ca) - r * 0.26, z - h - 0.45, h - 0.1 - z), STONE, [cx - 0.5, cy - 0.5, h, cx + 0.5, cy + 0.5, h + 0.45], st, d + 0.01);
   }
-  for (const [face, p, c] of [['x', X + r, Y], ['y', Y + r, X]] as ['x' | 'y', number, number][]) {
+  if (!cap) for (const [face, p, c] of [['x', X + r, Y], ['y', Y + r, X]] as ['x' | 'y', number, number][]) {
     const V = uw(face, p), lit = h2(Math.round(X * 3), Math.round(Y * 3), face === 'x' ? 81 : 82) < 0.6, z = h - 1.1;
     put(V((u, w, q) => mx(ab(u - c) - 0.12, ab(w) - 0.02, ab(q - z) - 0.3 + ab(u - c) * 0.8)), lit ? FIRE : IRON, ubox(face, p, c - 0.12, -0.03, z - 0.3, c + 0.12, 0.03, z + 0.3), st, d + 0.02);
     put(V((u, w, q) => mx(ab(ab(u - c) - 0.17) - 0.05, ab(w) - 0.06, ab(q - z) - 0.36)), STONE, ubox(face, p, c - 0.22, -0.05, z - 0.36, c + 0.22, 0.06, z + 0.36), st, d + 0.03);
@@ -237,7 +243,7 @@ function turrets(r: { id: number; x: number; y: number; w: number; h: number; ki
   let thick = 0;
   while (isWall(i - thick, j) && isWall(i - thick, j - 1) && isWall(i - thick, j + 1)) thick++;
   if (thick >= 4 && r.kind !== 'boss') tower(r.x - 1.32, j + 0.5, 1.2, 4.05, 0);
-  else if (thick && free[j * A.W + i] >= 8 && r.kind !== 'boss') tower(r.x - 1.3, j + 0.5, 1.25, 4.3, r.id & 1 ? 1.9 : 0, -6);
+  else if (thick && free[j * A.W + i] >= 8 && r.kind !== 'boss') tower(r.x - 1.3, j + 0.5, 1.25, 4.3, r.id & 1 ? 1 : 0, -6);
 }
 /** WHERE THE CARTS GO: from each way into a yard to the next, the stones sunk in two tracks. */
 function carts(L: Layout): void {
@@ -486,11 +492,17 @@ function tumbril(X: number, Y: number, d: number): void {
 }
 /** THE GREAT GALLOWS on the yard's west wall: nobody hangs in it; it hangs over everything. Its shadow lies across his ground. */
 export function greatGallows(r: { x: number; y: number; w: number; h: number }): void {
-  const X = r.x - 1.6, Y = r.y + r.h - 0.65;
+  const X = r.x - 1.6, Y = r.y + 8.8;
   // (its posts stand on two piers of their own outside the wall; the wall before it is an arcade with bars, so that the moon comes in)
   for (const e of [-1, 1]) put((x, y, z) => mn(mx(oct(x - X - 0.1, y - Y - e * 3.4, 0.5 - z * 0.05), z - 1.7), mx(oct(x - X - 0.1, y - Y - e * 3.4, 0.6), ab(z - 1.62) - 0.12)), STONE, [X - 0.9, Y + e * 3.4 - 1, -6.8, X + 1.1, Y + e * 3.4 + 1, 1.98], true, X + Y + e * 3.4 + 0.1);
-  for (let c = r.y + 1.3; c < r.y + r.h - 0.8; c += 1.7) arcade(r.x - 0.5, c, 0.62, 0.4, 1.05);
-  gallows(X + 0.1, Y, 'y', 3.4, 1.7, 6.2, 3, 1.7, X + Y - 2);
+  // (that wall is a railing of iron between posts of stone, a torch on every other post: the moon lies where he stands and fights)
+  for (let c = r.y + 0.5; c < r.y + r.h; c += 2) {
+    const a = mx(c, r.y + 0.6) - 0.84, b = mn(c + 0.84, r.y + r.h - 0.3), X0 = r.x - 0.5;
+    A.carve((x, y, z) => mx(a - y, y - b, ab(x - X0) - 0.8, 0.22 - z), [X0 - 0.7, a, 0.22, X0 + 0.7, b, 3]);
+    put((x, y, z) => mn(mx(oct((((y - c) / 0.42 + 40.5) % 1) * 0.42 - 0.21, x - X0, 0.032 - mx(0, z - 1.95) * 0.2), a - y, y - b), mx(oct(x - X0, z - 1.8, 0.03), a - y, y - b), mx(oct(x - X0, z - 0.45, 0.026), a - y, y - b)), IRON, [X0 - 0.05, a, 0.1, X0 + 0.05, b, 2.1], !A.isTall(Math.floor(X0), Math.floor(c)), Math.floor(X0) + Math.floor(c) + 1.02);
+  }
+  gallows(X + 0.1, Y, 'y', 3.4, 1.7, 6.2, 0, 1.7, X + Y - 2);
+  hung = [-1, 0, 1].map((k) => [X + 0.1, Y + k * 2.15, 6.1, 0.95 + 0.12 * ab(k)]);
 }
 /** An opening through a wall along y, one tile thick, its middle at X: an arch, with bars in it. */
 function arcade(X: number, c: number, half: number, z0: number, spring: number): void {
@@ -564,6 +576,8 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
       const u = px / g + k * 0.37 - i - 0.5, w = py / g + k * 0.61 - j - 0.5;
       if (ab(u * Math.sin(a) - w * Math.cos(a)) < 0.075 && ab(u * Math.cos(a) + w * Math.sin(a)) < 0.46) { S.m = STRAW; v = -0.6 + r; S.gloss = 0; }
     }
+    // (the moon lies strongest on the Headsman's own ground)
+    if (bossAt && px > bossAt[0] && px < bossAt[2] && py > bossAt[1] && py < bossAt[3]) v += 0.75;
     S.v = v;
     if (sunk[tile]) {
       let k = 9;
@@ -579,7 +593,7 @@ function stoneSkin(px: number, py: number, pz: number, flat: number, nx: number,
     q.m = SLATE;
     const u = ab(nx) > ab(ny) ? py : px, r = (pz - 1.7) / 0.13, c = Math.floor(r), w = u / 0.34 + (c & 1) * 0.5 + h2(c, 4) * 0.2, b = Math.floor(w);
     const s = h2(b, c, 41);
-    q.v = (s - 0.5) * 0.75 - 0.7;
+    q.v = (s - 0.5) * 0.7 - 2.4;
     if (r - c < 0.24) q.v -= 0.95; else if (r - c > 0.86) q.v += 0.4;
     if (w - b < 0.1) q.v -= 0.8;
     if (s > 0.97) q.v -= 1.6;
@@ -701,7 +715,7 @@ export function layYard(q: { layout: Layout; things: Thing[] }): Laid {
   A.setLight(1.9, -0.9, 7.6, -7);
   A.colours(stuffs(), TORCH, day);
   const L = { ...q.layout, tiles: q.layout.tiles.slice() }, cr = (L as any).cellRow;
-  row = null; pools = []; marks = [];
+  row = null; pools = []; marks = []; hung = [];
   const out: number[][] = [];
   if (cr) {
     // (the cell row from outside: one house over its whole block; only its ways out are open, in its front)
@@ -718,6 +732,7 @@ export function layYard(q: { layout: Layout; things: Thing[] }): Laid {
   for (const [x, y] of out) arch(x, y, 'y');
   if (row) rowRoof(row);
   const b = L.rooms.find((r) => r.kind === 'boss'), g = L.doors.find((d) => d.kind === 'bossgate'), st = L.rooms.find((r) => r.kind === 'start');
+  bossAt = b ? [b.x, b.y, b.x + b.w, b.y + b.h] : null;
   if (b) greatGallows(b);
   if (g) gate(g);
   if (st) arch(st.x + 3.2, st.y, 'y');
@@ -737,7 +752,11 @@ export function layYard(q: { layout: Layout; things: Thing[] }): Laid {
   for (const p of L.props) movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [box1(p.x, p.y, false), box1(p.x, p.y, true)] : [cask(p.x, p.y, p.kind === 'barrel', false), cask(p.x, p.y, false, true)] });
   L.stairs.forEach((s, i) => { const x = s.way === 'x'; movers.push({ kind: 'stair', i, x: s.x + (x ? 1.2 : 0.62), y: s.y + (x ? 0.62 : 1.2), steps: [null], well: { x0: s.x, y0: s.y, x1: s.x + (x ? 2.4 : 1.25), y1: s.y + (x ? 1.25 : 2.4), down: s.way, deep: 0.27 } }); });
   A.seal();
-  return { movers, more: { marks, perches: perches(L) } };
+  // (his nooses swing, and their shadows with them: Godot must know where, and which of the scaffold's boards the moon lies on)
+  const sc = q.things.find((t) => /scaffold/.test(t.what));
+  deck = null;
+  if (sc) { let lit = ''; for (let j = 0; j < 26; j++) for (let i = 0; i < 28; i++) lit += A.sees(sc.x - 1.7 + ((i + 0.5) * 3.4) / 28, sc.y - 1.6 + ((j + 0.5) * 3.2) / 26, 1.04, 0, 0, 1) ? '1' : '0'; deck = { x: sc.x - 1.7, y: sc.y - 1.6, z: 1.03, w: 28, h: 26, lit }; }
+  return { movers, more: { hung, deck, marks, perches: perches(L) } };
 }
 /** Where ravens may sit: on battlements a yard's far walls bear. */
 function perches(L: Layout): number[][] {

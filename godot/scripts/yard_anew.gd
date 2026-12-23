@@ -2,6 +2,7 @@
 ## it: read its head). Behind PRISON_ANEW with floor 1 (`--prisonanew=1`): off, nothing here is ever made. What only this place has:
 ##   THE WIND: straw and leaves driven over the stones, flames laid over, all one way. RAVENS on the battlements, that fly up as a fight begins.
 ##   A LANTERN that goes over the far bridge. THE WAYPOINT'S own light.
+##   HIS GREAT GALLOWS: its three nooses swing, and their shadows with them, over his ground and over the boards of his scaffold.
 ##   THE CELL ROW: from outside one great house (marked pieces); while he is inside cell_row.gd draws it, as today, and the house is not drawn.
 ##   WHAT THE GAME ASKS OF TODAY'S LOOK: where his scaffold and his gate stand (his entrance), the traps' small pictures.
 extends "res://scripts/solid_place.gd"
@@ -19,6 +20,9 @@ var _ravens: Array = []   # [node, perch (dots), depth, flown at (-1 sits), its 
 var _lantern: Node2D
 var _far: Image
 var _calm := 0.0
+var _ropes: Array = []
+var _rope_shade: Node2D
+var _deck_shade: Node2D
 
 
 ## Whether this laying of floor 2 is laid so now.
@@ -77,7 +81,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	in_light = Color(1.2, 1.18, 1.06)
 	wind = 3.4
 	run = Vector2(900, 200)
-	sky_at = Vector2(820, 309)
+	sky_at = Vector2(800, 283)
+	sky_slides = Vector2(0.02, 0.015)
+	gloom_every = 46.0
 	super(place, back, floor_layer)
 	_far = (_deep[0].texture as ImageTexture).get_image()
 	_lantern = Node2D.new()
@@ -89,6 +95,24 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_flat.add_child(_way)
 	if not head["more"]["marks"].is_empty():
 		_way.position = Iso.to_screen(head["more"]["marks"][0][0], head["more"]["marks"][0][1])
+	for h in head["more"]["hung"]:
+		var rope := Node2D.new()
+		rope.position = Vector2(0, (float(h[0]) + float(h[1]) - 1.9) * Iso.HH)
+		rope.set_meta("anew", true)
+		stands.add_child(rope)
+		rope.draw.connect(_draw_rope.bind(rope, h))
+		_ropes.append(rope)
+	if not _ropes.is_empty():
+		_rope_shade = Node2D.new()
+		_rope_shade.draw.connect(_draw_rope_shade.bind(false))
+		_cast.add_child(_rope_shade)
+		var D = head["more"]["deck"]
+		if D != null:
+			_deck_shade = Node2D.new()
+			_deck_shade.position = Vector2(0, (float(D["x"]) + float(D["y"]) + 3.3 + 0.32) * Iso.HH)
+			_deck_shade.set_meta("anew", true)
+			_deck_shade.draw.connect(_draw_rope_shade.bind(true))
+			stands.add_child(_deck_shade)
 	var n := 0
 	for p in head["more"]["perches"]:
 		var at := Iso.to_screen(p[0], p[1]) - Vector2(0, float(p[2]) * ZPX)
@@ -144,6 +168,14 @@ func _process(dt: float) -> void:
 	_way.visible = _way.position.distance_squared_to(_mid()) < 900000.0
 	if _way.visible:
 		_way.queue_redraw()
+	if not _ropes.is_empty():
+		var h0: Array = head["more"]["hung"][1]
+		var near: bool = hero.world.distance_squared_to(Vector2(h0[0], h0[1])) < 900.0 and not _indoors
+		for q in _ropes + [_rope_shade, _deck_shade]:
+			if q != null:
+				q.visible = near
+				if near:
+					q.queue_redraw()
 	# (a fight near them: a monster awake and at him)
 	var fight := false
 	if monsters != null:
@@ -207,6 +239,70 @@ func _draw_raven(e: Array) -> void:
 	for i in 4:
 		r.draw_rect(Rect2(o + Vector2(-3 - i, -2 + dy * (3 + i * 3) - (2 if dy < 0 else 0)), Vector2(7 - i, 4)), ink)
 	r.draw_rect(Rect2(o + Vector2(-3, -3), Vector2(8, 1)), lit)
+
+
+## The points of a noose as it hangs just now: x, y, z of each, and whether it is of the loop.
+func _hangs(h: Array) -> Array:
+	var a := 0.09 + 0.15 * sin(_t * 1.35 + float(h[1]) * 0.9) + 0.04 * sin(_t * 2.9 + float(h[1]))
+	var b := 0.12 * sin(_t * 1.1 + float(h[1]) * 1.7)
+	var down := Vector3(sin(a), sin(b), -cos(a) * cos(b))
+	var from := Vector3(h[0], h[1], h[2])
+	var out: Array = []
+	var l := float(h[3])
+	var s := 0.0
+	while s < l:
+		out.append([from + down * s, s > l - 0.24])
+		s += 0.055
+	var mid := from + down * (l + 0.3)
+	for i in 34:
+		var u := i * TAU / 34.0
+		out.append([mid + Vector3(0, cos(u) * 0.46, 0) - down * (sin(u) * 0.33), true])
+	return out
+
+
+func _draw_rope(node: Node2D, h: Array) -> void:
+	var dark := Color("#5c4a42") if not by_day else Color("#8a6c50")
+	var lit := Color("#b49c68") if not by_day else Color("#e6cc94")
+	for q in _hangs(h):
+		var p: Vector3 = q[0]
+		var at := (Iso.to_screen(p.x, p.y) - Vector2(0, p.z * ZPX) - node.position).round()
+		var w := 6.0 if q[1] else 4.0
+		node.draw_rect(Rect2(at - Vector2(w / 2.0, 2), Vector2(w, 4)), dark)
+	for q in _hangs(h):
+		var p: Vector3 = q[0]
+		var at := (Iso.to_screen(p.x, p.y) - Vector2(0, p.z * ZPX) - node.position).round()
+		node.draw_rect(Rect2(at - Vector2(3 if q[1] else 2, 2), Vector2(2, 3)), lit)
+
+
+## Their shadows: where the light through each point comes down, on the ground or on the scaffold's boards, if the moon lies there.
+func _draw_rope_shade(boards: bool) -> void:
+	var node := _deck_shade if boards else _rope_shade
+	var D = head["more"]["deck"]
+	var c := Color(0.12, 0.15, 0.31, 1.0) if not by_day else Color(0.33, 0.29, 0.36, 1.0)
+	if boards:
+		c = Color(0.27, 0.17, 0.25, 1.0) if not by_day else Color(0.42, 0.31, 0.3, 1.0)
+	for h in head["more"]["hung"]:
+		var pts := _hangs(h)
+		for i in pts.size():
+			var p: Vector3 = pts[i][0]
+			var on := false
+			if D != null:
+				var z := float(D["z"])
+				var w := Vector2(p.x, p.y) + FALL * (p.z - z)
+				var gx := int((w.x - float(D["x"])) / 3.4 * int(D["w"]))
+				var gy := int((w.y - float(D["y"])) / 3.2 * int(D["h"]))
+				on = w.x > float(D["x"]) and w.y > float(D["y"]) and gx < int(D["w"]) and gy < int(D["h"])
+				if on and boards and str(D["lit"])[gy * int(D["w"]) + gx] == "1" and not under_cloud(Iso.to_screen(w.x, w.y)):
+					_blot(node, Iso.to_screen(w.x, w.y) - Vector2(0, z * ZPX) - node.position, c, pts[i][1])
+			if not on and not boards:
+				var w := Vector2(p.x, p.y) + FALL * p.z
+				if at_floor(w).r > 0.5 and at_floor(w).b < 0.5:
+					_blot(node, Iso.to_screen(w.x, w.y), c, pts[i][1])
+
+
+func _blot(node: Node2D, at: Vector2, c: Color, loop: bool) -> void:
+	var w := 12.0 if loop else 9.0
+	node.draw_rect(Rect2((at - Vector2(w / 2.0, 2)).round(), Vector2(w, 5 if loop else 3)), c)
 
 
 ## The waypoint's light let into its stone, cyan: two rings and eight marks; asleep a thread of it, awake breathing; a column of it as he warps.

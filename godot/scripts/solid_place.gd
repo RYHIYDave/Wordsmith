@@ -40,6 +40,10 @@ var open_sky := false
 var cloudy := 0.6
 var run := Vector2.ZERO
 var run_by := Vector2(58, 11)
+## THE CLOCK OF AN OPEN PLACE: every so many seconds a great cloud closes over the whole of it and goes on again (0: never), and stays so long.
+var gloom_every := 0.0
+var gloom_stays := 6.0
+var gloom := 0.0
 ## (where the far picture stands to the glass: its dot at the middle of the screen, and how much of his way it slides)
 var sky_at := Vector2(820, 330)
 var sky_slides := Vector2(0.035, 0.03)
@@ -127,6 +131,7 @@ uniform vec2 slid = vec2(0.0);
 uniform vec2 moon = vec2(0.0);
 uniform int skies = 0;
 uniform float gone = 0.0;
+uniform float gloom = 0.0;
 uniform bool day = false;
 varying vec2 at;
 void vertex() { at = VERTEX; }
@@ -141,7 +146,7 @@ void fragment() {
 		float d = texture(clouds, vec2((g.x - gone) / 896.0, g.y / 330.0)).r;
 		float up = texture(clouds, vec2((g.x - gone) / 896.0, (g.y - 9.0) / 330.0)).r;
 		float m = clamp(1.0 - distance(g, moon) / 330.0, 0.0, 1.0);
-		float thin = 0.54 + 0.05 * m;
+		float thin = 0.54 + 0.05 * m - 0.42 * gloom * m;
 		if (d > thin) {
 			vec3 dark = day ? mix(vec3(0.60, 0.66, 0.74), vec3(0.80, 0.74, 0.70), floor(m * 5.0) / 5.0) : mix(vec3(0.10, 0.145, 0.275), vec3(0.23, 0.28, 0.40), floor(m * 5.0) / 5.0);
 			vec3 edge = day ? mix(vec3(0.90, 0.88, 0.84), vec3(1.0, 0.95, 0.82), m) : mix(vec3(0.19, 0.26, 0.41), vec3(0.88, 0.85, 0.70), floor(m * m * 6.0) / 6.0);
@@ -203,6 +208,7 @@ uniform vec3 shade = vec3(0.14, 0.17, 0.35);
 uniform float water = 0.0;
 uniform int sort = 0;
 varying vec2 at;
+//CLOUDED
 varying flat float lift;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; }
 void fragment() {
@@ -214,7 +220,7 @@ void fragment() {
 	float lit = g >= 128 ? 1.0 : 0.0;
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
 	if (water > 0.5) COLOR = vec4(c.rgb * vec3(0.42, 0.55, 0.85) + vec3(0.02, 0.05, 0.12), step(0.5, c.a) * 0.62 * wet);
-	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet) * 0.92);
+	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet) * 0.92 * (DIM));
 }
 """
 
@@ -248,11 +254,11 @@ static func _numbers(path: String, base: int, at: Array) -> Image:
 func _mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	var clouds := open_sky and (code == STANDS or code == NUMBERS)
+	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
-	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROW", "under(at) ? 1 : 0" if clouds else "0")
-	if code != CAST:
+	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROW", "under(at) ? 1 : 0" if clouds else "0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
+	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
 	if clouds:
 		m.set_shader_parameter("clouds", _clouds_tex)
@@ -356,12 +362,17 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	sky_more = sh[0]["sky_more"]
 
 
+## How thick a cloud must be just now to throw its shade.
+func cloud_at() -> float:
+	return cloudy * (1.0 - gloom) - 0.01 * gloom
+
+
 ## Whether a cloud is before the light at a place of the screen's own dots.
 func under_cloud(at: Vector2) -> bool:
 	if _clouds == null:
 		return false
 	var q := (at - run) / CLOUDS_WIDE * Vector2(_clouds.get_size())
-	return _clouds.get_pixel(posmod(int(q.x), _clouds.get_width()), posmod(int(q.y), _clouds.get_height())).r > cloudy
+	return _clouds.get_pixel(posmod(int(q.x), _clouds.get_width()), posmod(int(q.y), _clouds.get_height())).r > cloud_at()
 
 
 ## What of the place is marked (solid/world.ts `tag`) is not drawn while `hidden`.
@@ -588,8 +599,13 @@ func _process(dt: float) -> void:
 	var mid := _mid()
 	if open_sky:
 		run += run_by * dt
+		if gloom_every > 0.0:
+			var u := fposmod(_t, gloom_every) - (gloom_every - gloom_stays - 6.0)
+			gloom = smoothstep(0.0, 3.0, u) * (1.0 - smoothstep(gloom_stays + 3.0, gloom_stays + 6.0, u))
 		for m in _clouded:
 			m.set_shader_parameter("run", run.round())
+			m.set_shader_parameter("cloudy", cloud_at())
+		_deep[0].material.set_shader_parameter("gloom", gloom)
 		_deep[0].position = mid
 		_deep[0].material.set_shader_parameter("slid", (sky_at + mid * sky_slides).round())
 		_deep[0].material.set_shader_parameter("gone", _t * 9.0 + 300.0)
