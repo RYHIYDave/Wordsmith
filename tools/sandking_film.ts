@@ -88,7 +88,7 @@ type Name = keyof typeof SK_MOVES;
 interface Shot { side: MoreSide; move: Name; from?: number; to?: number; home: Home; hero: number; heroY?: number; cam: readonly [number, number]; still?: number }
 const A = 'front' as const, B = 'side' as const;
 const FILM: Shot[] = [
-  { side: A, move: 'stand', from: 32, to: 95, home: [-148, 0, 0], hero: 300, cam: [500, 400] },
+  { side: A, move: 'stand', from: 0, to: 59, home: [-148, 0, 0], hero: 300, cam: [500, 400] },
   { side: A, move: 'walkOn', home: [-148, 0, 0], hero: 300, cam: [470, 420] },
   { side: A, move: 'tail', home: [0, 0, 0], hero: 297, cam: [440, 440] },
   { side: A, move: 'snap', home: [0, 0, 0], hero: 360, cam: [440, 410] },

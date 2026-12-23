@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
+	# (THE OPEN DUNES' BOSS, off: `--sandking=1` lays him in their bowl: act4/sandking.gd SANDKING_ON)
+	if _arg("sandking") != "":
+		preload("res://scripts/act4/sandking.gd").SANDKING_ON = _arg("sandking") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -3098,6 +3101,10 @@ func _build(where: String, arrive: String) -> void:
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
+	# (THE OPEN DUNES' BOSS, behind his switch, in the bowl at their end: act4/sandking.gd)
+	if where == "dunes" and preload("res://scripts/act4/sandking.gd").SANDKING_ON and get("desert") != null:
+		var bowl: Array = get("desert").land["spots"]["boss"]
+		preload("res://scripts/act4/sandking.gd").lay(self, Vector2(bowl[0], bowl[1]), Vector2(0, 1))
 	# (FLOORS 6 TO 10 BESIDES THEIR FIGHTS: the floor's strongholds, its part of the quest line, the quest marks: act1/quest610.gd)
 	if quest610 != null:
 		quest610.enter(where)
@@ -5520,6 +5527,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE OPEN DUNES' BOSS: check_sandking.gd)
+	if _arg("only") == "sandking":
+		await load("res://scripts/check_sandking.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)

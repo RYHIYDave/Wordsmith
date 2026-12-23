@@ -909,6 +909,11 @@ function pouring(p: Ink, st: Stage, P: SkPose, ground: (x: number, y: number) =>
 // ---------------------------------------------------------------------------------------------
 // ONE FRAME OF HIM
 
+/** EVERY COLOUR HE AND HIS SAND ARE PAINTED IN, in a fixed order, for the bake (one byte a dot; tools/sandking_bake.ts): 0 is nothing, 1 the edge of light round him (ENEMY_RIM, as strong as `edge` lays it). */
+export function skPalette(): string[] {
+  const all = [INK, ...BRONZE, ...VIOLET, ...LIP, ...CRUST, ...HORN, ...BONE_TOOTH, ...WOOD, ...IRON, ...RAG, ...STONE, ...SAND, ...PINK, ...DARK, ...Object.values(WARMED)];
+  return [...new Set(all.map((c) => c.toLowerCase()))];
+}
 /** The stage he is painted on from a side: his front truly turned (art/warrior_up.ts turnedStage), never mirrored. */
 export function skStage(side: MoreSide, can: { w: number; h: number; ax: number; ay: number } = SK_CANVAS): Stage {
   return turnedStage(stage('front', can.ax, can.ay, can), MORE_TURN[side]);

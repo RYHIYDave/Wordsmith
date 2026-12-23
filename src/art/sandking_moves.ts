@@ -55,7 +55,7 @@ function lagged(at: (f: number) => SkPose, f: number, late: number): SkPose {
 }
 /** His breath and the slow wandering of his tail, as if it thought by itself: laid over any pose, `k` how much. */
 function alive(P: SkPose, t: number, k: number): SkPose {
-  const a = (t / 3.2) * TAU;
+  const a = (t / 2) * TAU;
   return {
     ...P, z: P.z + 1.8 * k * Math.sin(a), pitch: P.pitch + 0.9 * k * Math.sin(a - 0.5),
     tail: P.tail.map((d, i) => d + k * (3.4 * Math.sin(a - i * 0.55) * (0.4 + i / 5) + 2.2 * Math.sin(2 * a + 1 - i * 0.7) * (i / 6))),
@@ -126,7 +126,7 @@ export interface SkMove { name: string; frames: number; hit?: number; loop?: boo
 // ---------------------------------------------------------------------------------------------
 // STAND, WALK
 
-const stand: SkMove = { name: 'stand', frames: 96, loop: true, pose: (f) => ({ ...alive(BASE, f * F, 1), t: f * F, pour: 0.22 + 0.2 * Math.max(0, Math.sin((f / 96) * TAU)) }) };
+const stand: SkMove = { name: 'stand', frames: 60, loop: true, pose: (f) => ({ ...alive(BASE, f * F, 1), t: f * F, pour: 0.22 + 0.2 * Math.max(0, Math.sin((f / 60) * TAU)) }) };
 /** One cycle of his walk: a second and a tenth, 74 forward. */
 export const WALK = { period: 33 * F, stride: 74 };
 function walking(home: (t: number) => Home, t: number, k: number): SkPose {
@@ -167,17 +167,17 @@ const tailFore = track([
   { f: S_TOP + 3, e: 'lin', p: { x: 36, z: 52, pitch: 13, tail: [68, 46, 30, 22, 16, 6, -14], pour: 1 } },
   { f: S_HIT, e: 'lin', p: { x: 56, z: 47, pitch: 12, tail: [50, 26, 8, -6, -20, -36, -62], crusher: { elbow: [94, 122, 24], wrist: [96, 148, 20], way: [0.6, 0.78, 0.1], open: 1.2 }, spear: { elbow: [92, -120, 22], wrist: [92, -166, 20], way: [0.55, -0.82, 0.08], open: 1 } } },
   { f: S_HIT + 6, e: 'out', p: { x: 72, z: 41, pitch: 8, hot: 1.5 } },
-  { f: S_HIT + 9, p: { x: 74, z: 38, pitch: 6 } },
-  // (stuck fast: a heave that fails, then one that does not)
+  { f: S_HIT + 9, p: { x: 74, z: 38, pitch: 6, hot: 0.5 } },
+  // (stuck fast, the light in him sunk low: a heave that fails, S_LOOP, again and again if it missed him: the hero's chance; then one that does not)
   { f: S_HIT + 13, p: { x: 58, z: 44, pitch: -3 } },
   { f: S_HIT + 15, p: { x: 64, z: 41, pitch: 0 } },
-  { f: S_FREE, p: { x: 50, z: 34, pitch: 0, hot: 1.2 } },
+  { f: S_FREE, p: { x: 50, z: 34, pitch: 0, hot: 0.6 } },
 ]);
 const S_TIP = skSting(tailFore(S_HIT)).tip;
 const S_OUT = pin(tailFore(S_FREE), S_TIP);
 const tailAfter = track([
   { f: S_FREE, p: {} },
-  { f: S_FREE + 9, e: 'out', p: { x: 6, z: 44, pitch: -8, tail: [104, 78, 54, 34, 14, -8, -36], pour: 1 } },
+  { f: S_FREE + 9, e: 'out', p: { x: 6, z: 44, pitch: -8, tail: [104, 78, 54, 34, 14, -8, -36], pour: 1, hot: 0.9 } },
   { f: S_FREE + 21, p: { x: -4, z: 47, pitch: -4, tail: [132, 108, 82, 52, 18, -26, -66], pour: 0.6, hot: 1, crusher: BASE.crusher, spear: BASE.spear } },
   { f: S_END, p: BASE },
 ], S_OUT);
@@ -255,7 +255,7 @@ const thrust: SkMove = {
 // THE TAIL SWEPT RIGHT ROUND HIM: the tail laid down behind, his body turned against it, wound; then the whole of him round after it, the
 // tail a scythe a hand over the sand, and a wall of sand off it all the way
 
-const W_TOP = 27, W_HIT = 31, W_ROUND = 45, W_END = 74;
+const W_TOP = 27, W_HIT = 31, W_ROUND = 45, W_LIE = 51, W_UP = 63, W_END = 88;
 // (how far round he is, frame by frame: the first of the turn slow, the sweep itself some 50 degrees a frame, then dragged to a stop)
 const ROUND: [number, number][] = [[0, 0], [8, 7], [18, 17], [21, 18], [23, 16], [24, 12], [25, 6], [26, -1], [W_TOP, -11], [28, -58], [29, -108], [30, -157], [W_HIT, -206], [32, -229], [33, -249], [34, -268], [35, -285], [37, -311], [39, -331], [41, -345], [43, -355], [W_ROUND, -360]];
 const turned = (f: number): number => { for (let i = 1; i < ROUND.length; i++) if (f <= ROUND[i][0]) return mix(ROUND[i - 1][1], ROUND[i][1], i < 4 ? sm((f - ROUND[i - 1][0]) / (ROUND[i][0] - ROUND[i - 1][0])) : (f - ROUND[i - 1][0]) / (ROUND[i][0] - ROUND[i - 1][0])); return -360; };
@@ -267,8 +267,12 @@ const sweepAt = track([
   { f: W_TOP, e: 'in', p: { x: -16, y: -6, z: 28, roll: -6, bend: [4, 11, 19, 27, 35, 42, 47], pour: 1 } },
   { f: W_HIT, e: 'lin', p: { x: 10, y: 4, z: 26, bend: [5, 13, 21, 29, 37, 44, 49] } },
   { f: 38, e: 'out', p: { x: 6, y: 2, roll: -4, bend: [4, 9, 14, 19, 24, 28, 31], hot: 1.2 } },
-  { f: W_ROUND + 2, p: { x: 0, y: 0, z: 40, roll: 0, bend: [-1, -3, -5, -7, -9, -11, -12] } },
-  { f: W_ROUND + 14, p: { tail: [146, 128, 104, 74, 38, -4, -46], bend: BASE.bend, z: 44, pour: 0.6 } },
+  // (spent: down on his belly, his tail lying where it stopped, his claws on the sand, the light in him sunk low: the hero's chance)
+  { f: W_ROUND, p: { x: 0, y: 0, z: 27, roll: 0, bend: [0, -1, -2, -4, -6, -8, -9], hot: 0.8, pour: 0.7 } },
+  { f: W_LIE, p: { z: 21, pitch: 3, hot: 0.42, pour: 0.3, crusher: { ...BASE.crusher, elbow: [108, 104, 14], wrist: [140, 134, 4], open: 0.4 }, spear: { ...BASE.spear, wrist: [138, -138, 2], open: 0.15 } } },
+  { f: (W_LIE + W_UP) / 2, p: { z: 24, pitch: 2, hot: 0.5 } },
+  { f: W_UP, p: { z: 21, pitch: 3, hot: 0.42 } },
+  { f: W_UP + 13, p: { tail: [146, 128, 104, 74, 38, -4, -46], bend: BASE.bend, z: 44, pitch: -3, pour: 0.7, hot: 1 } },
   { f: W_END, p: BASE },
 ]);
 const sweepPose = (f: number): SkPose => {
@@ -504,6 +508,19 @@ const cleared = (m: SkMove): SkMove => ({ ...m, pose: (f) => skClear(skReach(m.p
 const ALL = { stand, walk, walkOn, tail, snap, thrust, sweep, hurt, burrow, travel, comeup, death };
 export const SK_MOVES = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, k === 'travel' ? m : cleared(m)])) as Readonly<Record<keyof typeof ALL, SkMove>>;
 /** The most any leg is asked to stretch at a moment (1: not at all), for the checks. */
+/** WHAT THE FIGHT READS OF HIM (tools/sandking_bake.ts writes it; the frames 30 to the second): when each blow lands, the stretch played round again while he is stuck or spent, how far off his floor point it lands (his own lengths). */
+export const SK_FIGHT = {
+  tail: { top: S_TOP, hit: S_HIT, loop: [S_HIT + 9, S_HIT + 15], at: S_TIP[0] },
+  snap: { top: C_TOP, hit: C_HIT, off: C_HIT + 13, at: 360 },
+  thrust: { top: P_TOP, hit: P_HIT, at: 424 },
+  sweep: { top: W_TOP, hit: W_HIT, round: W_ROUND, loop: [W_LIE, W_UP], tail: Array.from({ length: W_ROUND - 23 }, (_, i) => skTail(sweepPose(24 + i)).pts.slice(1).concat([skSting(sweepPose(24 + i)).tip]).map((q) => [Math.round(q[0]), Math.round(q[1])])), from: 24 },
+  burrow: { hole: HOLE[0], gone: 50 },
+  comeup: { out: U_OUT - 2, hit: U_OUT + 1, down: U_DOWN },
+  death: { cover: X_COVER, end: X_END },
+};
+/** The ripple baked: going along +x turned `yaw`, `i` of its four pictures (its slabs falling behind by a quarter each). */
+export const ripplePic = (yaw: number, i: number): SkPose => rippling({ x: 0, y: 0, yaw, turn: 0, high: 1 }, (i * 27) / 4, 12 + i);
+export const RIPPLE_PICS = 4;
 export const shortAt = (P: SkPose): number => skLimbs(P).short;
 
 /** A move's pose set down in the world: his floor point at `h` as it began. */
