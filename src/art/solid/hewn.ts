@@ -22,6 +22,8 @@ type Bit = { x0: number; y0: number; z0: number; x1: number; y1: number; z1: num
 export type Break = { x: number; y: number; z: number; foot: number; sx: number; sy: number; r: number };
 export type Hewn = {
   near: (x: number, y: number, z: number) => number; rim: (x: number, y: number) => number; level: (x: number, y: number) => number; height: (x: number, y: number) => number;
+  /** How far a spot of the floor is from the foot of what stands over it (tiles, to five). */
+  foot: (x: number, y: number) => number;
   /** One more box taken out of it. */
   cut: (...b: number[]) => void;
   /** Corners that broke: where, how high, how high what lies before them is, which way they look. */
@@ -234,6 +236,7 @@ export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => 
   };
   return {
     breaks, ledges, height,
+    foot: (x, y) => { const c = cell(x, y); return c < 0 ? 9 : at(bands.find((b) => b.hi > 0.5)!.d, x, y); },
     cut: (x0, y0, z0, x1, y1, z1) => lay({ x0, y0, z0, x1, y1, z1, cut: [0, 0, 0, 9] }),
     level: (x, y) => { const c = cell(x, y); if (c < 0 || top[c] < 0) return -1; const h = bands[top[c]].hi; let k = 0; while (k < HEWN.length - 1 && HEWN[k + 1] <= h + 0.01) k++; return k <= 4 ? mn(2, k) : k - 2; },
     rim: (x, y) => { const c = cell(x, y); return c < 0 || top[c] < 0 ? 9 : at(bands[top[c]].d, x, y); },

@@ -84,7 +84,8 @@ func small_pics() -> Array:
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
 	by_day = false
-	FALL = Vector2(1.62, -0.62)
+	# (what stands on the ground throws two thirds of the light's own way: solid/world.ts `low`)
+	FALL = Vector2(1.62, -0.62) * 0.667
 	in_shade = Color(0.80, 0.86, 1.02)
 	in_light = Color(1.14, 1.08, 0.96)
 	shade_colour = Vector3(0.227, 0.298, 0.427)

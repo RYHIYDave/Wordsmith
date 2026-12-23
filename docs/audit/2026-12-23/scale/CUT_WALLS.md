@@ -31,6 +31,29 @@ little, single blocks gone or proud, some top corners broken. Why: a round line 
 - A kerb (0.29 high) and a ledge are not walked on: two tones darker, rough, grass in the joints. On a floor without grass: rubble, sand, ice, but never the paving.
 - Half holes of the drill are a quarry's. Elsewhere leave them out. Natural rock (a canyon) wants fewer single blocks gone: lower the 0.4 and 0.02 at `atTop`.
 
+## Shade on the ground (every floor, cliffs or none)
+
+A SHADE ON WALKABLE GROUND IS THERE ONLY IF ITS THROWER STANDS ON THE SAME PHONE SCREEN, TOUCHES IT, AND IS PLAINLY TALLER THAN THE GROUND IT DARKENS.
+- Rims, kerbs and crests of a drop throw none on the floor: a rim that falls away reads as a mistake there, even where the sum is right.
+- For the ground alone the sun stands higher: a wall's shade reaches at most half as far as the wall is high to the eye. No field of shade lies out in the open.
+- Small things (carts, hoists, barrels, blocks, trees) keep a sharp shade of their own, a third shorter than the light's way. Figures the same.
+- The FACES of the walls keep the long light: as dark and as blue as they were.
+- A floor in the light is not flat: warm and warmer slabs, in broad pieces along the light's way. Never a grey veil.
+
+In the code: `low` in the place's `Skin` (world.ts): `{ land: 0.267, things: 0.667, from: 0.45, within }`. `land` is half over the light's own reach on the screen: for a
+light (AX, AY) the reach is `hypot((AX - AY) * 32, (AX + AY) * 16) / 39.2`, floor 6's 1.87, so 0.5 / 1.87. `within(x, y)`: false where the sun does not come at all (floor
+6: his hall, between its cliffs). In Godot: `FALL` times 0.667. What stands on a cliff or down in the pit throws nothing on the floor.
+Only the floor and its kerbs have this sun: ledges below the rim keep the long light, or they lie in the pit's dark wall as bright zigzag stripes.
+The floor's fifth tone must be blue in the shade (`DUST`, `WARM`): a lighter slab there turns pink if it is not.
+
+## The paving
+
+ONE CLEAR LAYING (quarry_anew.ts `bedAt`, `floorSkin`): rows a tile deep, slabs of three lengths (1, 1.5, 2; another floor: its own of today). The joints of one row lie on
+the halves, those of the next on the quarters between, so each ends in a T and none runs through a slab. Neighbours are one tone apart at most; one slab in twelve a tone
+darker, one in twenty lighter. Two stuffs for the lit floor, `DUST` and `WARM`, slab by slab, in pieces ten tiles long.
+Chips and dust only at the foot of walls (`G.footAway`) and at work places. NOT on the paving: sunk beds (only their two dark sides are seen, as an L), torn patches of rust,
+ruts of carts (long wavy lines), saw lines, rows of wedge holes, pools.
+
 ## The numbers (hewn.ts)
 
 | what | where | now |

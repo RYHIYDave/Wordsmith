@@ -88,6 +88,10 @@ export type Skin = {
   air?: (x: number, y: number) => boolean;
   /** Where its light may fall at all (not on what is outside such a place, nor on the heads of walls cut off for the eye). */
   within?: (x: number, y: number, z: number) => boolean;
+  /** THE GROUND'S OWN SUN (scale/CUT_WALLS.md, "Shade on the ground"): on what is walked on, and on what stands on it, a shade needs a thrower one sees. Land throws
+   *  `land` as far as the light's own way would, and only what stands higher than `from` over it; things that stand on the ground `things` as far; what
+   *  stands up on the cliffs or down in the pit throws none there. `within`: where it falls at all. Faces and tops of the land keep the long light. */
+  low?: { land: number; things: number; from: number; within: (x: number, y: number) => boolean };
   /** LAND in place of walls (a place out of doors: solid/land.ts): how far it is from a point, above the floor or below it; its dots are
    *  worked by `stone` (what 4: it sets its own stuff), are all of the ground's picture, and so must hide nobody. */
   land?: F3;
@@ -236,6 +240,9 @@ export const groundAt = (x: number, y: number): number => { const i = Math.floor
 // --- how far the nearest thing is ---
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing, 4 land
 let lampsAway = false;
+let part1 = 0; // (the ground's own sun asks after: 1 only the land and what is as great as it, 2 only the things that stand on the ground)
+/** Whether a thing stands on the ground, and whether it is as great as a wall. */
+const onGround = (o: Obj): boolean => o.z0 > -0.1 && o.z0 < 1.25, great = (o: Obj): boolean => o.z1 - o.z0 > 2.8 && (o.x1 - o.x0) * (o.y1 - o.y0) > 5;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
   let d = mx(ab(fx - 0.5), ab(fy - 0.5)) - 0.5;
@@ -248,6 +255,7 @@ function part(i: number, j: number, x: number, y: number, wall: boolean): number
 function near(x: number, y: number, z: number, ground: boolean): number {
   const i = Math.floor(x), j = Math.floor(y);
   hit = null; hitWhat = 0;
+  if (part1) return nearPart(i, j, x, y, z);
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return 0.9;
   const here = j * W + i;
   let d = 0.9;
@@ -309,6 +317,30 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     if (e < d) { d = e; hitWhat = 3; hit = o; }
   }
   return d;
+}
+function nearPart(i: number, j: number, x: number, y: number, z: number): number {
+  if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return 0.9;
+  let d = part1 === 1 && skin.land && z < HIGH ? mn(0.9, skin.land(x, y, z)) : 0.9;
+  for (const o of cells[j * W + i]) {
+    if (!onGround(o) || great(o) !== (part1 === 1)) continue;
+    const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1), e = e0 > 0.25 ? e0 : o.f(x, y, z);
+    if (e < d) d = e;
+  }
+  return d;
+}
+/** Whether the ground's own sun falls on a spot of it, or of what stands on it. */
+function seesLow(x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
+  const q = skin.low!;
+  if (!q.within(x, y)) return false;
+  let r = false;
+  for (const [k, p] of [[q.land, 1], [q.things, 2]]) {
+    const l = Math.hypot(AX * k, AY * k, 1), dx = (-AX * k) / l, dy = (-AY * k) / l, dz = 1 / l, up = p === 1 ? mx(0, q.from - mx(0, z)) : 0;
+    part1 = p;
+    r = march(x + nx * 0.02 + dx * 0.012, y + ny * 0.02 + dy * 0.012, z + nz * 0.02 + dz * 0.012 + up, dx, dy, dz, mx(0.1, ((p === 1 ? CEIL : 5) - z) / dz), false);
+    part1 = 0;
+    if (r) return false;
+  }
+  return true;
 }
 /** A wall that has fallen: what is left of its courses, block by block. */
 function brokenWall(i: number, j: number, x: number, y: number, z: number, p: number, h: number): number {
@@ -392,7 +424,8 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const amb = 0.68 + 1.35 * mx(0, nz) + 0.95 * mx(0, ny) - 0.35 * mx(0, nx) + 0.25 * mx(0, -ny);
   let v = (S.v * 0.8 + amb + edge * 1.1) * ao + 0.25;
   // THE LIGHT
-  const face = nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && !(well && pz < -0.02) && sees(px, py, pz, nx, ny, nz);
+  const face = nx * LX + ny * LY + nz * LZ, low = !!skin.low && (what === 1 || (what === 4 && nz > 0.7 && pz > -0.1 && pz < 0.5) || (what === 3 && onGround(o!))),
+    lit = face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
   if (lit) v = S.lit >= 0 ? S.lit : v + (flat ? 2 : 2) + 2.85 * Math.sqrt(face) + S.gloss * 0.9;
   else if (!flat && !skin.sky) {
     // (thrown back up from the floor it falls on)
@@ -435,7 +468,7 @@ const BACK = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [1.7, 1.2], [-1.5, 1.3]]
 /** STANDING WATER: what is above it, upside down, broken by rings; the light that falls on it. */
 function water(px: number, py: number, k: number, sx: number, sy: number, ground: boolean): number {
   const br = noise((px - py) * 0.9, (px + py) * 5, 51), rip = (br > 0.66 && Math.floor((px + py) * 8) % 3 === 0 ? 1 : 0) + skin.ripple(px, py);
-  const wob = rip * 0.012, lit = sees(px, py, 0, 0, 0, 1);
+  const wob = rip * 0.012, lit = skin.low ? seesLow(px, py, 0, 0, 0, 1) : sees(px, py, 0, 0, 0, 1);
   if (march(px, py, 0.03, EX + wob, EY - wob, -EZ, 6 * NN, ground)) {
     const t = mt, qx = px + (EX + wob) * t, qy = py + (EY - wob) * t, qz = 0.03 - EZ * t;
     near(qx, qy, qz, ground);
@@ -454,7 +487,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   S.water = 9;
   skin.floor(x, y, i, j);
   const z = groundAt(x, y);
-  return [sees(x, y, z + 0.01, 0, 0, 1) ? 1 : 0, mn(1, warm), S.water < 1 ? 1 : 0];
+  return [(skin.low ? seesLow(x, y, z + 0.01, 0, 0, 1) : sees(x, y, z + 0.01, 0, 0, 1)) ? 1 : 0, mn(1, warm), S.water < 1 ? 1 : 0];
 }
 /** The blocks of `B` dots that hold anything. */
 export function blocks(B: number): [number, number][] {

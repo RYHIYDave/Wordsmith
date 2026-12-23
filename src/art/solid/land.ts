@@ -120,6 +120,8 @@ export const plainHeight = (x: number, y: number): number => { const i = Math.fl
 export const heightAt = (x: number, y: number): number => {
   if (hewn) return fromFloor(x, y) === 0 ? -99 : hewn.height(x, y);
   const l = levelAt(x, y); return l < 0 ? -99 : zs[l]; };
+/** How far the foot of a cliff is (only where the benches are hewn). */
+export const footAway = (x: number, y: number): number => (hewn ? hewn.foot(x, y) : 9);
 /** How far inside its own level's edge a spot lies. */
 export function rim(x: number, y: number, k: number): number {
   if (hewn) return hewn.rim(x, y);
