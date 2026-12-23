@@ -548,6 +548,9 @@ func _play() -> void:
 			for G in P._mirrors:
 				if G["lit"] and G["turns"] and not G["caught"] and G["at"].distance_to(h.world) < 9.0:
 					glass = G
+			# (whoever is awake and in sight first: the game's own aim turns his blow to them, not to the glass)
+			if glass != null and M._monsters.list.any(func(m): return is_instance_valid(m) and not m.dead and not m.held_in and m.visible and m.state != "sleep" and m.world.distance_to(h.world) < 9.0 and M._monsters.sees(m.world, h.world)):
+				glass = null
 		if glass != null:
 			sun += dt
 			var to: Vector2 = glass["at"] - h.world
@@ -564,7 +567,7 @@ func _play() -> void:
 				continue
 			_go(glass["at"], dt, 3.0)
 		else:
-			_go(p, dt, 8.0)
+			_go(p, dt, 9.0 if curious else 8.0)
 		if _stuck > 4.0:
 			_is(false, "stuck at %s going for %s" % [h.world, p])
 			await M._snap_plain(dir + "/stuck.png")
