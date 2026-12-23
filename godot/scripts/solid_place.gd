@@ -1,0 +1,735 @@
+## A PLACE MADE SOLID, DRAWN (src/art/solid/ made it, tools/godot_solid.ts baked it: one file a laying, <DIR>/<laying>.solid, and
+## <DIR>/shared.solid; docs/audit/2026-12-23/prison/HOW.md says how one is made). It knows no place: a place is a script that says its DIR and
+## adds what only it has (prison_anew.gd is the model).
+##   IT STANDS IN FOR THE LOOK: main.gd gives it to look.gd as `anew`; the look then lays nothing of its own, and passes on what it is told
+##     (a door so far open, a chest opened, an urn broken, the stairs opened).
+##   EVERY DOT IS A NUMBER, one byte; one row of colours turns it into the night's or the day's (`tones`).
+##   THE DEEP: two pictures laid end to end under everything, each sliding slower than he goes.
+##   THE GROUND comes in by blocks round him, read and unpacked off to the side, and goes again behind him.
+##   WHAT STANDS is cut into pieces on one sheet, sorted among the figures. What hides him, the nearest monster, or something that lies
+##     dropped is seen through in a soft window (as look.gd SEE_ONE: the same rule, one material for all).
+##   WHAT MOVES IS IN THE SAME LIGHT: a small picture says of each eighth of a tile whether the light falls on it, how warm it is, whether it is
+##     water. He and every monster are tinted by it, throw their own picture as a long shadow where the light falls, and stand upside down in water.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
+const FALL := Vector2(1.25, -0.52)
+const ZPX := 39.2
+const BLOCK := 512.0
+## (how many of the light picture's dots to a tile)
+const FINE := 8.0
+
+var main = null
+var hero = null
+var monsters = null
+var stands: Node2D
+var loot = null
+## (where its files are, and which laying: set before `lay`)
+var dir := ""
+var laying := ""
+var by_day := false
+## (figures out of the light and in it; by day)
+var in_shade := Color(0.86, 0.87, 1.08)
+var in_light := Color(1.24, 1.23, 1.18)
+var day_shade := Color(0.96, 0.94, 0.98)
+var day_light := Color(1.16, 1.1, 0.98)
+## How far each of the deep's pictures slides with him (0 with the floor, 1 not at all), and from where.
+var deep_far := [0.5, Vector2.ZERO]
+var deep_near := [0.26, Vector2.ZERO]
+
+var head := {}
+var _path := ""
+var _base := 0
+var _t := 0.0
+var _tones: Texture2D
+var _under: Node2D
+var _flat: Node2D
+var _cast: Node2D
+var _air: Node2D
+var _deep: Array = []
+var _ground_mat: ShaderMaterial
+var _stand_mat: ShaderMaterial
+var _cast_mats := {}
+var _sheet: Texture2D
+var _floor: Image
+var _floor_tex: Texture2D
+var _shades := {}
+var _lit := {}
+var _flames: Array = []
+var _flame_tex: Array = []
+var _motes := {}
+var _blocks := {}      # Vector2i -> {rect, at, node, asked}
+var _ready_blocks: Array = []
+var _lock := Mutex.new()
+var _movers := {}      # "door3" -> {steps: [[Sprite2D]], shown}
+var _bins := {}        # what stands, by cells of 256 dots: [rect, depth]
+var _wins := PackedVector4Array()
+var _wins2 := PackedVector4Array()
+var _foe_open := 0.0
+var _foe_at := Vector3.ZERO
+var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, colour]
+var _stair := {}
+
+const NUMBERS := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
+}
+"""
+## (a window: where, x and y; the depth of what is to be seen; its half width, half height, how far open)
+const STANDS := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform vec4 win[6];
+uniform vec4 wide[6];
+varying vec2 at;
+varying flat float deep;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (n == 0) discard;
+	float a = 1.0;
+	for (int i = 0; i < 6; i++) {
+		if (wide[i].z > 0.0 && deep > win[i].z + 2.0) {
+			float q = length((at - win[i].xy) / wide[i].xy);
+			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
+		}
+	}
+	COLOR = vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, a);
+}
+"""
+## A deep's picture laid end to end, held to its own dots.
+const DEEP := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform vec2 slid = vec2(0.0);
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	ivec2 s = textureSize(TEXTURE, 0);
+	ivec2 p = ivec2(floor(at + slid));
+	p = ((p % s) + s) % s;
+	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
+	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
+}
+"""
+## A figure's own picture on the floor: `water` 0, its shadow, where the light would fall; 1, itself upside down, where water lies. `sort`: its
+## picture is colours (0), numbers with colours of their own `pal` (1), or this place's numbers (2). COLOR.r: how high its ground is.
+const CAST := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ground : filter_nearest;
+uniform sampler2D pal : filter_nearest;
+uniform vec2 size = vec2(1.0);
+uniform vec3 shade = vec3(0.14, 0.17, 0.35);
+uniform float water = 0.0;
+uniform int sort = 0;
+varying vec2 at;
+varying flat float lift;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
+	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
+	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
+	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
+	float lit = g >= 128 ? 1.0 : 0.0;
+	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
+	if (water > 0.5) COLOR = vec4(c.rgb * vec3(0.42, 0.55, 0.85) + vec3(0.02, 0.05, 0.12), step(0.5, c.a) * 0.62 * wet);
+	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet) * 0.92);
+}
+"""
+
+
+# --- its files ---
+
+## Whether laying `name` of the place whose files are in `where` has been made.
+static func made(where: String, name: String) -> bool:
+	return FileAccess.file_exists(where + name + ".solid") and FileAccess.file_exists(where + "shared.solid")
+
+
+## The head of a file, and where its pictures begin: [head, base].
+static func _open(path: String) -> Array:
+	var f := FileAccess.open(path, FileAccess.READ)
+	f.seek(4)
+	var n := f.get_32()
+	var whole := f.get_32()
+	return [JSON.parse_string(f.get_buffer(n).decompress(whole, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()), 12 + n]
+
+
+## One of a file's pictures, a byte a dot.
+static func _numbers(path: String, base: int, at: Array) -> Image:
+	var f := FileAccess.open(path, FileAccess.READ)
+	f.seek(base + int(at[0]))
+	var i := Image.new()
+	i.load_webp_from_buffer(f.get_buffer(int(at[1])))
+	i.convert(Image.FORMAT_R8)
+	return i
+
+
+func _mat(code: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code
+	if code != CAST:
+		m.set_shader_parameter("tones", _tones)
+	return m
+
+
+## What the look knows of the place now that it lays nothing (look.gd `anew`).
+func look_data() -> Dictionary:
+	return {"items": [], "doors": [], "props": [], "stairs": [], "lights": [], "pic_lights": {}, "vignette": 0.12}
+
+
+# --- laid out ---
+
+## Laid under and among what main.gd has built: `place`, the node all of it is in; `back`, its lowest layer; `flats`, what lies on the floor.
+func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	var sh: Array = _open(dir + "shared.solid")
+	var tones := Image.create(256, 1, false, Image.FORMAT_RGB8)
+	var row: Array = sh[0]["day" if by_day else "night"]
+	for i in row.size():
+		tones.set_pixel(i, 0, Color8(int(row[i][0]), int(row[i][1]), int(row[i][2])))
+	_tones = ImageTexture.create_from_image(tones)
+	_path = dir + laying + ".solid"
+	var own: Array = _open(_path)
+	head = own[0]
+	_base = own[1]
+	for f in ["far", "near"]:
+		var s := Polygon2D.new()
+		s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
+		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
+		s.material = _mat(DEEP)
+		place.add_child(s)
+		place.move_child(s, back.get_index() + _deep.size())
+		_deep.append(s)
+	_ground_mat = _mat(NUMBERS)
+	_stand_mat = _mat(STANDS)
+	_under = Node2D.new()
+	_flat = Node2D.new()
+	floor_layer.add_child(_under)
+	floor_layer.add_child(_flat)
+	_cast = Node2D.new()
+	place.add_child(_cast)
+	place.move_child(_cast, stands.get_index())
+	_air = Node2D.new()
+	_air.z_index = 2
+	_air.draw.connect(_draw_air)
+	place.add_child(_air)
+	for b in head["blocks"]:
+		_blocks[Vector2i(int(b[0] / BLOCK), int(b[1] / BLOCK))] = {"at": [b[2], b[3]], "node": null, "asked": false}
+	_sheet = ImageTexture.create_from_image(_numbers(_path, _base, head["sheet"]["at"]))
+	_floor = _numbers(_path, _base, head["floor"]["at"])
+	_floor_tex = ImageTexture.create_from_image(_floor)
+	for p in head["pieces"]:
+		_piece(p, stands)
+		_bin(p)
+	for m in head["movers"]:
+		var steps: Array = []
+		for st in m["steps"]:
+			var pics: Array = []
+			for p in st["pics"]:
+				var s := _piece(p, stands if st["stand"] else _flat)
+				s.visible = false
+				pics.append(s)
+			steps.append(pics)
+		var key := "%s%d" % [m["kind"], int(m["i"])]
+		_movers[key] = {"steps": steps, "shown": -1, "at": Vector2(m["x"], m["y"]), "shadow": null}
+		if m["kind"] != "stair":
+			_show(key, 0)
+		if m["kind"] == "prop":
+			_prop_shadow(_movers[key])
+	_make_flames()
+	head.erase("pieces")
+	head.erase("blocks")
+	head.erase("movers")
+	_stream(true)
+
+
+## A piece of the sheet where it belongs: [sheet x, y, wide, high, screen x, y, depth].
+func _piece(p: Array, on: Node2D) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = _sheet
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = Rect2(p[0], p[1], p[2], p[3])
+	if on == stands:
+		s.position = Vector2(0, float(p[6]) * Iso.HH)
+		s.material = _stand_mat
+	else:
+		s.material = _ground_mat
+	s.offset = Vector2(p[4], p[5]) - s.position
+	s.set_meta("anew", true)
+	on.add_child(s)
+	return s
+
+
+func _bin(p: Array) -> void:
+	var r := Rect2(p[4], p[5], p[2], p[3])
+	for y in range(floori(r.position.y / 256.0), floori(r.end.y / 256.0) + 1):
+		for x in range(floori(r.position.x / 256.0), floori(r.end.x / 256.0) + 1):
+			var k := Vector2i(x, y)
+			if not _bins.has(k):
+				_bins[k] = []
+			_bins[k].append([r, float(p[6]) * Iso.HH])
+
+
+## The ground's blocks: those near the screen in, those far from it gone. `now`: all that are seen at once, waited for.
+func _stream(now := false) -> void:
+	var see := Rect2(_mid() - Vector2(660, 320), Vector2(1320, 640)) if hero != null else Rect2()
+	if now and hero != null:
+		see = Rect2(Iso.to_screen(hero.world.x, hero.world.y) - Vector2(700, 380), Vector2(1400, 760))
+	var ask := see.grow(300.0)
+	var keep := see.grow(900.0)
+	for k in _blocks:
+		var b: Dictionary = _blocks[k]
+		var r := Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK))
+		if b["node"] == null and not b["asked"] and r.intersects(ask):
+			b["asked"] = true
+			if now:
+				_block_in(k, _numbers(_path, _base, b["at"]))
+			else:
+				WorkerThreadPool.add_task(_unpack.bind(k, b["at"]))
+		elif b["node"] != null and not r.intersects(keep):
+			b["node"].queue_free()
+			b["node"] = null
+			b["asked"] = false
+	_lock.lock()
+	var got := _ready_blocks
+	_ready_blocks = []
+	_lock.unlock()
+	for g in got:
+		_block_in(g[0], g[1])
+
+
+func _unpack(k: Vector2i, at: Array) -> void:
+	var i := _numbers(_path, _base, at)
+	_lock.lock()
+	_ready_blocks.append([k, i])
+	_lock.unlock()
+
+
+func _block_in(k: Vector2i, i: Image) -> void:
+	var s := Sprite2D.new()
+	s.texture = ImageTexture.create_from_image(i)
+	s.centered = false
+	s.position = Vector2(k) * BLOCK
+	s.material = _ground_mat
+	_under.add_child(s)
+	_blocks[k]["node"] = s
+
+
+# --- what the look is told ---
+
+func _show(key: String, k: int) -> void:
+	var m = _movers.get(key)
+	if m == null or m["shown"] == k:
+		return
+	for i in m["steps"].size():
+		for s in m["steps"][i]:
+			s.visible = i == k
+	m["shown"] = k
+
+
+func has_door(i: int) -> bool:
+	return _movers.has("door%d" % i)
+
+
+## Door `i` so far open: 0 shut, 1 open.
+func show_door(i: int, open: float) -> void:
+	var m = _movers.get("door%d" % i)
+	if m != null:
+		_show("door%d" % i, clampi(roundi(open * (m["steps"].size() - 1)), 0, m["steps"].size() - 1))
+
+
+func prop_opened(i: int) -> void:
+	_show("prop%d" % i, 1)
+
+
+func prop_broken(i: int) -> void:
+	_show("prop%d" % i, 1)
+	var m = _movers.get("prop%d" % i)
+	if m == null:
+		return
+	if m["shadow"] != null:
+		m["shadow"].visible = false
+	_burst(Iso.to_screen(m["at"].x, m["at"].y) - Vector2(0, 14), 14, 90.0)
+
+
+## THE STAIRS OPEN at place `k`: the floor's flags break loose one after another and fall into the dark, down onto the steps under them.
+## (Pieces that move, not a film: the picture is the stairwell alone; the flags are the floor's own, cut out of it here.)
+const FLAGS := 8
+func stair_opened(k: int) -> void:
+	var m = _movers.get("stair%d" % k)
+	if m == null or hero == null or main == null:
+		return
+	var st: Dictionary = main.map.stairs[k]
+	var way_x: bool = str(st["way"]) == "x"
+	var o := Vector2(float(st["x"]), float(st["y"]))
+	var size := Vector2(2.4, 1.25) if way_x else Vector2(1.25, 2.4)
+	var hole := Polygon2D.new()
+	hole.polygon = PackedVector2Array([Iso.to_screen(o.x, o.y), Iso.to_screen(o.x + size.x, o.y), Iso.to_screen(o.x + size.x, o.y + size.y), Iso.to_screen(o.x, o.y + size.y)])
+	hole.color = Color("#12122c")
+	hole.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	_flat.add_child(hole)
+	for s in m["steps"][0]:
+		s.get_parent().remove_child(s)
+		hole.add_child(s)
+		s.visible = true
+	var flags: Array = []
+	for n in FLAGS:
+		var a := float(n / 2) / (FLAGS / 2)
+		var b := float(n % 2) / 2.0
+		var p := o + (Vector2(a * size.x, b * size.y) if way_x else Vector2(b * size.x, a * size.y))
+		var q := Vector2(size.x / (FLAGS / 2), size.y / 2.0) if way_x else Vector2(size.x / 2.0, size.y / (FLAGS / 2))
+		var f := Polygon2D.new()
+		f.polygon = PackedVector2Array([Iso.to_screen(p.x, p.y), Iso.to_screen(p.x + q.x, p.y), Iso.to_screen(p.x + q.x, p.y + q.y), Iso.to_screen(p.x, p.y + q.y)])
+		var mid := Iso.to_screen(p.x + q.x / 2.0, p.y + q.y / 2.0)
+		var key := Vector2i((mid / BLOCK).floor())
+		var at: Dictionary = _blocks.get(key, {})
+		if at.get("node") != null:
+			f.texture = at["node"].texture
+			f.texture_offset = -Vector2(key) * BLOCK
+			f.material = _ground_mat
+		else:
+			f.color = Color("#2b3560")
+		hole.add_child(f)
+		flags.append({"node": f, "mid": mid, "goes": 0.35 + n * 0.3 + 0.12 * _rand(n, 5), "gone": false})
+	_stair = {"t": 0.0, "flags": flags, "hole": hole}
+
+
+func _step_stair(dt: float) -> void:
+	if _stair.is_empty():
+		return
+	_stair["t"] += dt
+	var t: float = _stair["t"]
+	var left := 0
+	for f in _stair["flags"]:
+		var u: float = t - float(f["goes"])
+		var n: Polygon2D = f["node"]
+		if u < 0.0:
+			left += 1
+			# (it works loose: shaken, a little more each moment)
+			n.position = Vector2(roundf(sin(t * 61.0 + f["goes"] * 9.0)), 0) if u > -0.4 else Vector2.ZERO
+			continue
+		if not f["gone"]:
+			f["gone"] = true
+			hero.kick(4.0 + 3.0 * _rand(int(f["goes"] * 100.0), 2))
+			if main.sfx != null:
+				main.sfx.play("slam", -6.0)
+			_burst(f["mid"], 16, 120.0)
+		n.position = Vector2(0, 900.0 * u * u).round()
+		n.modulate.a = 1.0
+		n.visible = u < 0.45
+		if n.visible:
+			left += 1
+	if left == 0:
+		for f in _stair["flags"]:
+			f["node"].queue_free()
+		_stair = {}
+
+
+# --- the light on what moves ---
+
+## Of a place on the floor: whether the light falls on it, how warm it is, whether it is water.
+func at_floor(w: Vector2) -> Color:
+	var x := int(w.x * FINE)
+	var y := int(w.y * FINE)
+	if _floor == null or x < 0 or y < 0 or x >= _floor.get_width() or y >= _floor.get_height():
+		return Color(0, 0, 0)
+	var n := int(_floor.get_pixel(x, y).r * 255.0 + 0.5)
+	return Color(1.0 if n >= 128 else 0.0, (n % 64) / 63.0, 1.0 if n % 128 >= 64 else 0.0)
+
+
+func _mid() -> Vector2:
+	return (get_viewport().get_canvas_transform().affine_inverse() * (get_viewport_rect().size * 0.5)).round()
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	if hero == null or not is_instance_valid(hero) or _under == null:
+		return
+	_stream()
+	var mid := _mid()
+	for i in 2:
+		var d: Array = deep_near if i == 1 else deep_far
+		_deep[i].position = mid
+		_deep[i].material.set_shader_parameter("slid", (mid * (1.0 - float(d[0])) + d[1]).round())
+	_windows(dt)
+	var seen := {}
+	_light_one(hero, dt, seen)
+	if monsters != null:
+		for m in monsters.list:
+			if is_instance_valid(m) and not m.dead and m.seen and m.is_visible_in_tree() and m.world.distance_squared_to(hero.world) < 500.0:
+				_light_one(m, dt, seen)
+	for k in _shades.keys():
+		if not seen.has(k):
+			for s in _shades[k]:
+				s.queue_free()
+			_shades.erase(k)
+			_lit.erase(k)
+	var n := int(_t * 9.0)
+	for f in _flames:
+		var on: bool = absf(f[0].x - mid.x) < 760.0 and absf(f[0].y - mid.y) < 420.0
+		f[1].visible = on
+		if on:
+			f[1].texture = _flame_tex[(n + int(f[2])) % _flame_tex.size()]
+	_step_stair(dt)
+	_air.queue_redraw()
+
+
+## (what he throws his shadow with: his picture's sort is told by the material it is drawn with)
+func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
+	var pal = null
+	if spr.material is ShaderMaterial and spr.material.shader.code.contains("uniform sampler2D pal"):
+		pal = spr.material.get_shader_parameter("pal")
+	return _cast_of(1 if pal != null else 0, pal, water)
+
+
+func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
+	var key := "%d%s" % [sort, "w" if water else ""]
+	if not _cast_mats.has(key):
+		var m := _mat(CAST)
+		m.set_shader_parameter("ground", _floor_tex)
+		m.set_shader_parameter("size", Vector2(_floor.get_size()))
+		m.set_shader_parameter("sort", sort)
+		m.set_shader_parameter("water", 1.0 if water else 0.0)
+		if pal != null:
+			m.set_shader_parameter("pal", pal)
+		if by_day:
+			m.set_shader_parameter("shade", Vector3(0.33, 0.29, 0.36))
+		_cast_mats[key] = m
+	return _cast_mats[key]
+
+
+## How a thing's height and breadth lie on the floor in this light.
+static func _laid(foot: Vector2, water: bool) -> Transform2D:
+	if water:
+		return Transform2D(Vector2(1, 0), Vector2(0, -1), foot)
+	return Transform2D(Vector2(-0.37, 0.45), Vector2(-(FALL.x - FALL.y) * 32.0, -(FALL.x + FALL.y) * 16.0) / ZPX, foot)
+
+
+## One figure in this light: its tint, its shadow, itself in the water.
+func _light_one(m, dt: float, seen: Dictionary) -> void:
+	var spr: Sprite2D = m._sprite
+	if spr == null or not spr.visible or spr.texture == null:
+		return
+	var id: int = m.get_instance_id()
+	seen[id] = true
+	# (the light on him: at his feet, his middle, his head)
+	var k := 0.0
+	for z in [0.05, 0.7, 1.3]:
+		k += at_floor(m.world + FALL * float(z)).r / 3.0
+	var here := at_floor(m.world)
+	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + Color(0.42, 0.14, -0.22, 0.0) * here.g
+	var now: Color = _lit.get(id, want)
+	now = now.lerp(want, minf(1.0, dt * 12.0))
+	_lit[id] = now
+	spr.modulate = Color(now.r, now.g, now.b, spr.modulate.a)
+	if not _shades.has(id):
+		var two: Array = []
+		for i in 2:
+			var s := Sprite2D.new()
+			_cast.add_child(s)
+			two.append(s)
+		_shades[id] = two
+	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
+	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
+	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
+	for i in 2:
+		var s: Sprite2D = _shades[id][i]
+		s.visible = spr.modulate.a > 0.5
+		if i == 0 and here.b < 0.5 and at_floor(m.world + Vector2(1.2, 1.2)).b < 0.5:
+			s.visible = false
+		if not s.visible:
+			continue
+		s.material = _cast_mat(spr, i == 0)
+		s.texture = spr.texture
+		s.region_enabled = spr.region_enabled
+		s.region_rect = spr.region_rect
+		s.hframes = spr.hframes
+		s.vframes = spr.vframes
+		s.frame = spr.frame
+		s.offset = spr.offset
+		s.centered = spr.centered
+		s.flip_h = spr.flip_h
+		s.self_modulate = Color(lift / 100.0, 1, 1)
+		s.transform = _laid(foot, i == 0) * home
+
+
+## A chest's, an urn's shadow: once, till it is broken.
+func _prop_shadow(m: Dictionary) -> void:
+	if m["steps"].is_empty() or m["steps"][0].is_empty():
+		return
+	var from: Sprite2D = m["steps"][0][0]
+	var w: Vector2 = m["at"]
+	var lift: float = main.map.lift_at(w.x, w.y) if main != null and main.map != null else 0.0
+	var foot := Iso.to_screen(w.x, w.y) - Vector2(0, lift)
+	var s := Sprite2D.new()
+	s.texture = _sheet
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = from.region_rect
+	s.offset = from.offset
+	s.material = _cast_of(2, _tones, false)
+	s.self_modulate = Color(lift / 100.0, 1, 1)
+	s.transform = _laid(foot, false) * Transform2D(0.0, from.position - foot)
+	_cast.add_child(s)
+	m["shadow"] = s
+
+
+# --- seen through ---
+
+## Whether something that stands is before `at` (dots), at depth `y`, over a box so wide and high round it.
+func _hidden(at: Vector2, y: float, half: Vector2) -> bool:
+	var r := Rect2(at - half, half * 2.0)
+	for cy in range(floori(r.position.y / 256.0), floori(r.end.y / 256.0) + 1):
+		for cx in range(floori(r.position.x / 256.0), floori(r.end.x / 256.0) + 1):
+			for e in _bins.get(Vector2i(cx, cy), []):
+				if e[1] > y + 2.0 and r.intersects(e[0]):
+					return true
+	return false
+
+
+## The windows of this frame: his own, the nearest hidden monster's, and those of what lies dropped or stands shut behind a wall.
+func _windows(dt: float) -> void:
+	var at: Array = []
+	var wide: Array = []
+	var hp := Iso.to_screen(hero.world.x, hero.world.y)
+	at.append(Vector4(hp.x, hp.y - 30.0, hero.position.y, 0))
+	wide.append(Vector4(132, 118, 1.0, 0.17))
+	var best := INF
+	var foe = null
+	if monsters != null:
+		for m in monsters.list:
+			if is_instance_valid(m) and not m.dead and m.seen and m.visible:
+				var d: float = m.position.distance_squared_to(hp)
+				if d < minf(best, 490000.0) and _hidden(m.position - Vector2(0, 36), m.position.y, Vector2(18, 26)):
+					best = d
+					foe = m
+	_foe_open = move_toward(_foe_open, 1.0 if foe != null else 0.0, dt / 0.2)
+	if foe != null:
+		_foe_at = Vector3(foe.position.x, foe.position.y - 36.0, foe.position.y)
+	at.append(Vector4(_foe_at.x, _foe_at.y, _foe_at.z, 0))
+	wide.append(Vector4(62, 80, _foe_open, 0.17))
+	var by: Array = []
+	if loot != null and is_instance_valid(loot):
+		for d in loot._drops:
+			if d.get("node") != null and is_instance_valid(d["node"]) and d["node"].is_visible_in_tree() and d.get("at") is Vector2:
+				by.append(d["at"])
+	if stands.map != null:
+		for p in stands.map.props:
+			if str(p.get("kind", "")) == "chest" and int(p.get("state", 1)) == 0:
+				by.append(Vector2(float(p["x"]), float(p["y"])))
+	var near_by: Array = []
+	for w in by:
+		var s := Iso.to_screen(w.x, w.y)
+		if s.distance_squared_to(hp) < 490000.0:
+			near_by.append([s.distance_squared_to(hp), s])
+	near_by.sort_custom(func(a, b): return a[0] < b[0])
+	for n in near_by:
+		if at.size() >= 6:
+			break
+		if _hidden(n[1] - Vector2(0, 12), n[1].y + 6.0, Vector2(14, 12)):
+			at.append(Vector4(n[1].x, n[1].y - 18.0, n[1].y + 6.0, 0))
+			wide.append(Vector4(56, 52, 1.0, 0.17))
+	while at.size() < 6:
+		at.append(Vector4.ZERO)
+		wide.append(Vector4(1, 1, 0, 1))
+	_stand_mat.set_shader_parameter("win", at)
+	_stand_mat.set_shader_parameter("wide", wide)
+
+
+# --- what burns, and what floats in the light ---
+
+const FIRE := [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a"), Color("#fffce8")]
+
+
+## A flame of torn tongues: eight pictures, made once.
+func _make_flames() -> void:
+	for n in 8:
+		var i := Image.create(20, 32, false, Image.FORMAT_RGBA8)
+		for c in 4:
+			var wide: int = [8, 6, 4, 2][c]
+			var high: float = [27.0, 19.0, 12.0, 6.0][c]
+			for x in range(-wide, wide, 2):
+				var h := roundf(high * (1.0 - absf(x + 1) / (wide + 1.0)) * (0.55 + 0.75 * _rand(x + 40, n)) / 2.0) * 2.0 + 2.0
+				var lean := int(roundf(_rand(n, 3) * 2.0 - 1.0)) * 2
+				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), FIRE[c])
+				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), FIRE[c])
+		_flame_tex.append(ImageTexture.create_from_image(i))
+	for l in head["lamps"]:
+		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
+		var s := Sprite2D.new()
+		s.centered = false
+		s.texture = _flame_tex[0]
+		s.scale = Vector2.ONE * (1.0 if float(l[3]) > 0.8 else 0.5)
+		s.position = Vector2(0, (float(l[0]) + float(l[1]) + 0.3) * Iso.HH)
+		s.offset = ((at - s.position - Vector2(10, 28) * s.scale) / s.scale).round()
+		s.set_meta("anew", true)
+		stands.add_child(s)
+		_flames.append([at, s, _rand(int(at.x), int(at.y)) * 8.0])
+
+
+static func _rand(a: int, b: int) -> float:
+	return fposmod(sin(a * 12.9898 + b * 78.233) * 43758.5453, 1.0)
+
+
+## (the motes of a square of eight tiles, those that hang where the light goes through: [place, height, one's own number])
+func _motes_of(c: Vector2i) -> Array:
+	if not _motes.has(c):
+		var out: Array = []
+		for i in 90:
+			var s := c.x * 7919 + c.y * 104729 + i
+			var p := Vector2(c.x + _rand(s, 1), c.y + _rand(s, 2)) * 8.0
+			var z := 0.2 + 3.9 * _rand(s, 3)
+			if at_floor(p + FALL * z).r > 0.5:
+				out.append([p, z, _rand(s, 4)])
+		_motes[c] = out
+	return _motes[c]
+
+
+## Dust that turns in the light, and a drip that flashes as it falls through it; and what has been thrown up.
+func _draw_air() -> void:
+	var here := Vector2i((hero.world / 8.0).floor())
+	var mid := _mid()
+	for cy in range(here.y - 3, here.y + 4):
+		for cx in range(here.x - 3, here.x + 4):
+			for m in _motes_of(Vector2i(cx, cy)):
+				var r: float = m[2]
+				var at := Iso.to_screen(m[0].x, m[0].y)
+				if absf(at.x - mid.x) > 700.0 or absf(at.y - mid.y) > 520.0:
+					continue
+				if r > 0.965:
+					var z := fposmod(_t * 0.7 + r * 90.0, 1.6) * 5.0
+					if z < 4.6:
+						_air.draw_rect(Rect2((at - Vector2(0, maxf(0.0, 4.0 - z) * ZPX)).round(), Vector2(2, 10 if z < 4.0 else 2)), Color(0.86, 0.95, 1.0, 0.9))
+					continue
+				# (each goes slowly round, and shows its bright side by turns)
+				var u := _t * (0.2 + 0.3 * r) + r * 60.0
+				at += Vector2(cos(u) * 9.0, sin(u) * 5.0 - float(m[1]) * ZPX)
+				var big := 2.0 if r > 0.4 else 1.0
+				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(0.9, 0.95, 1.0, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
+	var left: Array = []
+	for b in _bits:
+		var u: float = _t - b[2]
+		if u < b[3]:
+			left.append(b)
+			var s: float = b[4] * (1.0 + 1.5 * u / b[3])
+			_air.draw_rect(Rect2(((b[0] + b[1] * u + Vector2(0, 90.0 * u * u) - Vector2(s, s) / 2.0) / 2.0).round() * 2.0, Vector2(s, s).snapped(Vector2(2, 2))), Color(b[5], b[5].a * (1.0 - u / b[3])))
+	_bits = left
+
+
+## Dust and stones thrown up at a place.
+func _burst(at: Vector2, n: int, fast: float) -> void:
+	for i in n:
+		var r := _rand(int(at.x) + i * 7, int(_t * 60.0) + i)
+		var q := _rand(int(at.y) + i * 13, i)
+		var dust := i % 3 != 0
+		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(0.5, 0.52, 0.68, 0.45) if dust else Color(0.66, 0.68, 0.82, 1.0)])
