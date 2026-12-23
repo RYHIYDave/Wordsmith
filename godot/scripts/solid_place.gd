@@ -75,6 +75,8 @@ var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, 
 var _stair := {}
 ## (a place whose blocks carry, in 32 rows more, how high every fourth dot is: solid_places.ts `heights`; it gives its own `_ground_mat`)
 var heights := false
+## (how many dots past the screen a block of the ground is kept once it is in)
+var keep_by := 900.0
 ## (how many of the motes are drips, and what colour the dust is)
 var drips := 0.035
 var dust := Color(0.9, 0.95, 1.0)
@@ -304,7 +306,7 @@ func _stream(now := false) -> void:
 	if now and hero != null:
 		see = Rect2(Iso.to_screen(hero.world.x, hero.world.y) - Vector2(700, 380), Vector2(1400, 760))
 	var ask := see.grow(300.0)
-	var keep := see.grow(900.0)
+	var keep := see.grow(keep_by)
 	for k in _blocks:
 		var b: Dictionary = _blocks[k]
 		var r := Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK))

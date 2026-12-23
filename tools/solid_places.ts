@@ -10,7 +10,7 @@ import { MIST as CHAPEL_MIST, bits, chandelierShade, chandelierThings, layChapel
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => Laid;
-  /** (small things the game stands on the floor itself, each its own picture in colours: <out>/bits.png and bits.json) */
+  /** (small things the game stands on the floor itself, each its own picture in colours: <out>/bits.solid (a PNG) and bits_names.solid (JSON): so named that the export takes them) */
   bits?: { at: [number, number]; lay: () => void; things: () => { name: string; things: ReturnType<typeof chandelierThings> }[] }; deep: Deep; mist: number;
   /** (how high each fourth dot of its ground is, kept too: for a light that turns, solid_place.gd) */
   heights?: boolean;

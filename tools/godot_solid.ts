@@ -158,8 +158,8 @@ if (args[1] === 'bits') {
   for (const { name, p } of P) { if (x + p.w > SW) (x = 0), (y += row + 1), (row = 0); told2[name] = [x, y, p.w, p.h, ox - p.x, oy - p.y]; put.push([p, x, y]); x += p.w + 1; row = Math.max(row, p.h); }
   const h = y + row, d = new Uint8Array(SW * h * 4);
   for (const [p, a, b] of put) for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const c = p.c[j * p.w + i]; if (c) d.set([...A.NIGHT[c], 255], ((b + j) * SW + a + i) * 4); }
-  fs.writeFileSync(`${place.out}/bits.png`, encodePng(SW, h, d));
-  fs.writeFileSync(`${place.out}/bits.json`, JSON.stringify(told2));
+  fs.writeFileSync(`${place.out}/bits.solid`, encodePng(SW, h, d));
+  fs.writeFileSync(`${place.out}/bits_names.solid`, JSON.stringify(told2));
   console.log('bits', P.length, SW, h);
   process.exit(0);
 }

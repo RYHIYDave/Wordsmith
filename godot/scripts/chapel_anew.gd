@@ -58,9 +58,9 @@ var _bit := {}
 func look_data() -> Dictionary:
 	var d := super()
 	var i := Image.new()
-	i.load_png_from_buffer(FileAccess.get_file_as_bytes(HERE + "bits.png"))
+	i.load_png_from_buffer(FileAccess.get_file_as_bytes(HERE + "bits.solid"))
 	_bits_tex = ImageTexture.create_from_image(i)
-	var B: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERE + "bits.json"))
+	var B: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HERE + "bits_names.solid"))
 	for k in B:
 		_bit[k] = {"rect": Rect2(B[k][0], B[k][1], B[k][2], B[k][3]), "anchor": Vector2(B[k][4], B[k][5])}
 	var spots: Array = []
@@ -78,6 +78,7 @@ static func here(where: String, name: String) -> bool:
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
 	heights = true
+	keep_by = 480.0
 	deep_far = [0.5, Vector2(342, 61)]
 	deep_near = [0.26, Vector2(-188, 123)]
 	drips = 0.0

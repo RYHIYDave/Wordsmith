@@ -34,3 +34,10 @@ shapes.ts; openings.ts: what the light passes; deep.ts: what lies below), `tools
 What went wrong here first, so that you need not: light through a clean round window looks like a wheel laid on the floor; bars too fine turn a
 picture under them to noise; keys lying on the floor read as letters; a low noise over the floor becomes a map of clouds in the light; six slabs of
 one size are a pattern; loose dots at an edge are a cloud, not mist (give the distance a flat paler tone).
+
+**Added for the chapel of bones (floor 4), for whoever needs it:** `source(x, y, z, r, k)`: a place lit from within, one great light to a room, every
+shadow running away from it (no `open` then); sunk ground (`height` below 0); `lamp(..., cold)`; `S.glow`: what burns itself; `crisp: true`: no dither;
+a thing's own `v`; `heights`, `film`, `bits` and a mover's `again` (tools/solid_places.ts). The model: src/art/bone_chapel.ts, chapel_anew.gd.
+
+**NO `.gdignore` IN A PLACE'S FOLDER:** a folder with one is left out of an exported game whole, `*.solid` in the export list or not (tried 23 Dec with
+`--export-pack`). Name everything in it `.solid`, whatever is in it, and nothing there is imported.

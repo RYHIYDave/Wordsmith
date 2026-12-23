@@ -14,7 +14,7 @@ blob = bytearray()
 
 def webp(a):
     b = io.BytesIO()
-    Image.fromarray(np.dstack([a, a, a])).save(b, 'WEBP', lossless=True, quality=90, method=5)
+    Image.fromarray(np.dstack([a, a, a])).save(b, 'WEBP', lossless=True, quality=100, method=6)
     return b.getvalue()
 
 def pic(a):

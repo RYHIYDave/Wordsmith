@@ -39,6 +39,9 @@ func run(M, hero, dir: String) -> void:
 		"film":
 			await _film(C, M, hero)
 			return
+		"quests":
+			await _quests(M, hero, dir)
+			return
 	var only: Array = Array(M._arg("view").split(",", false))
 	var used: Array = []
 	# (`--at=x,y;x,y`: any other places, by themselves)
@@ -138,21 +141,21 @@ func _film(C, M, hero) -> void:
 		M.guide._speak = {}
 	C._mark("in")
 	await C._for(1.6)
-	await C._to(Vector2(214.8, 184.6))
-	await C._for(0.5)
-	await C._to(Vector2(222.5, 193.5))
-	await C._to(Vector2(213.5, 197.5))
+	await C._to(Vector2(216.5, 186.5), false, 5.0)
+	await C._to(Vector2(221.5, 193.5), false, 6.0)
+	await C._to(Vector2(214.5, 197.5), false, 5.0)
 	C._mark("first")
 	hero.world = Vector2(203.5, 189.5)
 	C._pack(Vector2(195.5, 189.5), [["skeleton", 0, 0], ["skeleton", 1.2, 1.6], ["skeleton", -1, -1.8], ["archer", -4.5, 0.5], ["dagger", -2.5, 3.5]])
 	await C._to(Vector2(193.5, 190.5), true, 13.0)
 	C._mark("pit")
-	hero.world = Vector2(90.5, 103.5)
+	hero.world = Vector2(88.5, 103.5)
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(95, 98)) < 13.0:
 			m.world = Vector2(190.5, 200.5)
-	await C._to(Vector2(101.5, 103.5))
-	await C._to(Vector2(101.5, 93.5))
+	await C._for(0.6)
+	await C._to(Vector2(95.5, 103.5), false, 6.0)
+	await C._to(Vector2(95.5, 91.5), false, 7.0)
 	C._mark("second")
 	hero.world = Vector2(75.5, 104.5)
 	for m in M._monsters.list:
@@ -172,3 +175,73 @@ func _film(C, M, hero) -> void:
 	await C._for(2.0)
 	C._mark("end")
 	print("CHAPEL FILM DONE")
+
+
+# --- the floor's quests, each once: the lever and its gate, the sealed door, the room that locks, the breach ---
+func _said(ok: bool, what: String) -> void:
+	print("QUEST %s: %s" % ["OK" if ok else "WRONG", what])
+
+
+## (which step of its picture door `i` shows, and of how many)
+func _pic(M, i: int) -> Array:
+	var m: Dictionary = M.prison_anew._movers["door%d" % i]
+	return [m["shown"], m["steps"].size()]
+
+
+func _shot(M, dir: String, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/quest_%s.png" % [dir, name])
+
+
+func _quests(M, hero, dir: String) -> void:
+	hero.unhurt = true
+	for i in M.map.doors.size():
+		var d: Dictionary = M.map.doors[i]
+		var mid := Vector2(d["middle"]["x"], d["middle"]["y"])
+		if d["kind"] == "gate":
+			_said(_pic(M, i)[0] == 0, "the lever's gate is seen down as he comes")
+			var L: Dictionary = M.map.levers[0]
+			hero.world = Vector2(float(L["x"]) + 0.5, float(L["y"]) + 1.6)
+			for k in 60:
+				await M._wait(0.05)
+				if float(d["open"]) >= 1.0:
+					break
+			await _shot(M, dir, "lever")
+			_said(float(d["open"]) >= 1.0 and _pic(M, i)[0] == _pic(M, i)[1] - 1, "the lever pulled: its gate up, and seen up")
+		elif d["kind"] == "worddoor":
+			_said(_pic(M, i)[0] == 0 and M.prison_anew._runes.size() == 2, "the sealed door is seen shut, its rune (%s) on it" % d["word"])
+			hero.world = mid + (Vector2(0, 1.6) if d["alongX"] else Vector2(1.6, 0))
+			await M._wait(0.3)
+			await _shot(M, dir, "sealed")
+			M._doors.unseal({"front": [d["word"]], "behind": []}, mid, 1.0)
+			await M._wait(1.5)
+			await _shot(M, dir, "unsealed")
+			_said(float(d["open"]) >= 1.0 and _pic(M, i)[0] == _pic(M, i)[1] - 1 and not M.prison_anew._runes[1][1].visible, "a blow with its word: open, and seen open, the rune gone")
+	for r in M.map.rooms:
+		if not r.get("locks", false):
+			continue
+		var gates: Array = []
+		for i in M.map.doors.size():
+			if M.map.doors[i]["kind"] == "trapgate" and int(M.map.doors[i]["room"]) == int(r["id"]):
+				gates.append(i)
+		hero.world = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+		await M._wait(1.6)
+		_said(not gates.is_empty() and gates.all(func(i): return _pic(M, i)[0] == 0), "the room that locks: its %d gates seen down" % gates.size())
+		await _shot(M, dir, "locked")
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.boss and m.world.x > float(r["x"]) and m.world.y > float(r["y"]) and m.world.x < float(r["x"]) + float(r["w"]) and m.world.y < float(r["y"]) + float(r["h"]):
+				m.hurt(999999.0)
+		await M._wait(2.2)
+		_said(gates.all(func(i): return _pic(M, i)[0] == _pic(M, i)[1] - 1), "its pack dead: they are seen up")
+	var B = M.breach
+	_said(B != null and B.bare and B.fm_m != null, "the breach laid over the drift of this place, the lesser fleshmancer at his heap")
+	hero.world = B.w(-11.0, -11.5)
+	await M._wait(3.0)
+	await _shot(M, dir, "breach")
+	await M._wait(3.0)
+	await _shot(M, dir, "breach_fight")
+	B.fm_m.hurt(9999999.0)
+	await M._wait(3.0)
+	await _shot(M, dir, "breach_fell")
+	_said(B.fell and int(B.box_prop["state"]) != 2, "he falls: the heap still, the miners' strongbox open to him (state %d)" % int(B.box_prop["state"]))
+	print("QUESTS DONE")
