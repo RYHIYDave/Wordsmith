@@ -87,17 +87,17 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const [aS, aE, aW] = B.armR;
   const [lH, lK, lA] = B.legR;
 
-  const wool = b.stuff({ ramp: WOOL, edge: true });
-  const sleeve = b.stuff({ ramp: SLEEVE });
+  const wool = b.stuff({ ramp: WOOL, edge: true, lift: 0.05 });
+  const sleeve = b.stuff({ ramp: SLEEVE, lift: 0.06 });
   const felt = b.stuff({ ramp: FELT, lift: 0.05, edge: true });
   const lining = b.stuff({ ramp: LINING });
-  const cloth = b.stuff({ ramp: CLOAK, edge: true });
-  const leather = b.stuff({ ramp: LEATHER, gain: 1.1, gloss: 0.985 });
+  const cloth = b.stuff({ ramp: CLOAK, edge: true, lift: 0.03 });
+  const leather = b.stuff({ ramp: LEATHER, lift: 0.02, gain: 1.1, gloss: 0.985 });
   // (a boot's leg: a sewn seam down the back of it)
   const shaft = b.stuff({ ramp: LEATHER, gain: 1.1, gloss: 0.985, paint: (u, v, t) => (u < 0.4 && Math.abs(v - 0.44) < 0.05 ? -Math.min(2, t - 1) : 0) });
   const cuff = b.stuff({ ramp: CUFF, edge: true });
   const glove = b.stuff({ ramp: GLOVE, gloss: 0.98, lift: 0.03 });
-  const hose = b.stuff({ ramp: HOSE });
+  const hose = b.stuff({ ramp: HOSE, lift: 0.03 });
   const pink = b.stuff({ ramp: PINKS, lift: 0.05 });
   const hair = b.stuff({ ramp: HAIR, lift: 0.07, least: 1 });
   const skin = b.stuff({ ramp: FACE, lift: 0.19, gain: 0.85, least: 2 });
@@ -109,7 +109,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const vane = b.stuff({ ramp: VANE.map((c, i) => c.map((v, j) => Math.round(v + (VANE_OUT[i][j] - v) * dead)) as unknown as (typeof VANE)[0]), lift: 0.12, takes: 0, bold: 1.3, least: 2 });
   // (the jerkin's body: its opening down the front, laced across; the wool otherwise as it hangs)
   const NT = 14;
-  const jerkin = b.stuff({ ramp: WOOL, edge: true, paint: (u, _v, t, p) => {
+  const jerkin = b.stuff({ ramp: WOOL, edge: true, lift: 0.07, paint: (u, _v, t, p) => {
     const w = sub(p, lerp3(s.pelvis, s.neck, 0.5));
     const across = dot(w, cl);
     if (dot(sub(p, s.ribs), cf) < 0.4 || u < 0.3) return 0;
@@ -291,10 +291,12 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       { p: lerp3(sh, el, 0.44), x: aS + 0.1, y: aS + 0.05 },
       { p: lerp3(sh, el, 0.6), x: aE + 0.75, y: aE + 0.7, o: 0.15 },
       { p: lerp3(sh, el, 0.78), x: aE + 0.35, y: aE + 0.4 },
-      { p: add(el, mul(ua, -0.3)), x: aE + 1.0, y: aE + 0.75, o: 0.3 },
-      { p: add(el, mul(fa, 1.5)), x: aE + 0.85, y: aE + 0.75, o: 0.2 },
-      { p: add(el, mul(fa, 2.6)), x: aE + 0.1, y: aE + 0.1 },
+      { p: add(el, mul(ua, 0.1)), x: aE + 0.8, y: aE + 0.7, o: 0.15 },
     ], bend, 8, 22.5), { cap: [true, true], dk: (i, j) => (i === 2 || i === 4 ? -0.15 : i === 3 && j % 3 === 0 ? 0.07 : 0) });
+    // (its elbow, the wool bagging on the outside of it, and the end of it running into the bracer: pieces of their own, so that an
+    // arm bent double does not turn its sleeve inside out)
+    { const [bx, by, bz] = frame(bend, cu); b.ball(`arm${sd}`, sleeve, add(el, mul(bend, 0.15)), mul(bx, aE + 1.1), mul(by, aE + 1.0), mul(bz, aE + 1.0), 4, 6); }
+    b.loft(`arm${sd}`, sleeve, along([{ p: el, x: aE + 0.8, y: aE + 0.75 }, { p: add(el, mul(fa, 1.5)), x: aE + 0.8, y: aE + 0.75 }, { p: add(el, mul(fa, 2.6)), x: aE + 0.1, y: aE + 0.1 }], bend, 8, 22.5), { cap: [true, true] });
     // (the jerkin's short cap over the point of the shoulder, open below, its edge standing off the sleeve)
     const [ca, cb, cc] = frame(norm(add(ua, mul(cl, sg * 0.5))), cu);
     const capR = (k: number, r: number): V3[] => ring(add(sh, add(mul(ca, k), mul(cu, 0.15))), mul(cb, r), mul(cc, r), 8, undefined, 22.5);

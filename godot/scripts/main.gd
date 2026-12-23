@@ -1377,6 +1377,8 @@ func _ready() -> void:
 	# (THE LEDGE ROAD'S LOOKOUTS' LOOK: `--lookouts=1` on for a run)
 	lookout_art_arg = _arg("lookouts") == "1"
 	city_town_clear_arg = _arg("citytownclear") == "1"
+	# (THE RANGER PAINTED ANEW: `--rangeranew=1` on for a run: hero.gd RANGER_ANEW)
+	Hero.RANGER_ANEW = _arg("rangeranew") == "1"
 	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
 	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
 	# (FLOOR 10'S WAY IN TO ITS BOSS: `--f10gate=1` on for a run, `=0` off: act1/f10_gate.gd F10_GATE)
@@ -2358,7 +2360,7 @@ func set_class(c: String, fresh: bool) -> void:
 	hero.cls = c
 	# (in his town, the camp and the rim, his weapon on his back: render.ts, the heroes' art `town: game.level.town`; the bake's
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
-	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, c), "town": BakedHero.new(HERO_DIR, c, "town")}
+	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.group_of(c)), "town": BakedHero.new(HERO_DIR, Hero.group_of(c), "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
 		hero.arts["blaze"] = BakedHero.new(HERO_DIR, c, "blaze")
@@ -4883,6 +4885,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)
 	if _arg("only") == "rangerrun":
 		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RANGER PAINTED ANEW, beside today's, on a dark floor and a light one: check_ranger_anew.gd, --only=rangeranew --cls=ranger)
+	if _arg("only") == "rangeranew":
+		await preload("res://scripts/check_ranger_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)

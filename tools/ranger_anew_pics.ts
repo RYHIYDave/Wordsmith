@@ -29,7 +29,7 @@ const crc = (b: Uint8Array): number => {
   for (let i = 0; i < b.length; i++) c = TABLE[(c ^ b[i]) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 };
-function png(px: Px): Uint8Array {
+export function pngOf(w: number, h: number, d: ArrayLike<number> & { subarray(a: number, b: number): ArrayLike<number> }): Uint8Array {
   const chunk = (type: string, data: Uint8Array): Uint8Array => {
     const o = new Uint8Array(12 + data.length), dv = new DataView(o.buffer);
     dv.setUint32(0, data.length);
@@ -38,11 +38,11 @@ function png(px: Px): Uint8Array {
     dv.setUint32(8 + data.length, crc(o.subarray(4, 8 + data.length)));
     return o;
   };
-  const raw = new Uint8Array((px.w * 4 + 1) * px.h);
-  for (let y = 0; y < px.h; y++) raw.set(px.d.subarray(y * px.w * 4, (y + 1) * px.w * 4), y * (px.w * 4 + 1) + 1);
+  const raw = new Uint8Array((w * 4 + 1) * h);
+  for (let y = 0; y < h; y++) raw.set(d.subarray(y * w * 4, (y + 1) * w * 4), y * (w * 4 + 1) + 1);
   const ih = new Uint8Array(13), dv = new DataView(ih.buffer);
-  dv.setUint32(0, px.w);
-  dv.setUint32(4, px.h);
+  dv.setUint32(0, w);
+  dv.setUint32(4, h);
   ih[8] = 8;
   ih[9] = 6;
   const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
@@ -82,13 +82,15 @@ function still(key: string, t: number, side: RuSide, anew: boolean): Px {
   return out;
 }
 
-const [dir, who, ...jobs] = process.argv.slice(2);
-mkdirSync(dir, { recursive: true });
-let ms = 0;
-for (const j of jobs) {
-  const [m, t, side] = j.split(':');
-  const t0 = performance.now();
-  writeFileSync(`${dir}/${who}_${m}_${t}_${side}.png`, png(still(m, +t, side as RuSide, who === 'anew')));
-  ms += performance.now() - t0;
+if (process.argv[1].endsWith('ranger_anew_pics.ts')) {
+  const [dir, who, ...jobs] = process.argv.slice(2);
+  mkdirSync(dir, { recursive: true });
+  let ms = 0;
+  for (const j of jobs) {
+    const [m, t, side] = j.split(':');
+    const t0 = performance.now();
+    writeFileSync(`${dir}/${who}_${m}_${t}_${side}.png`, pngOf(W, H, still(m, +t, side as RuSide, who === 'anew').d));
+    ms += performance.now() - t0;
+  }
+  console.log(who, jobs.length, 'pictures,', (ms / jobs.length / 13).toFixed(0), 'ms a frame');
 }
-console.log(who, jobs.length, 'pictures,', (ms / jobs.length / 13).toFixed(0), 'ms a frame');

@@ -112,6 +112,16 @@ const CLIP_FPS := 30.0
 ## class card in `cards`: art/ranger_up_moves.ts RANGER_RUN_REDRAW, on), so nothing here chooses it: this says only that it is in.
 ## (The films: check_ranger_run.gd, `--only=rangerrun --cls=ranger`.)
 const RANGER_RUN_REDRAW := true
+## THE RANGER PAINTED ANEW (src/art/ranger_anew.ts), OFF: with it on he is shown from `ranger_anew`, a copy of his pictures in which
+## his standing, his run and his shots in the dungeon are the new painter's and the rest today's (tools/ranger_anew_bake.ts): for the
+## pictures of him only, until he is baked whole. `--rangeranew=1` on for a run (main.gd; check_ranger_anew.gd, --only=rangeranew).
+static var RANGER_ANEW := false
+
+
+## The group of a hero's own pictures (assets/heroes).
+static func group_of(c: String) -> String:
+	return "ranger_anew" if RANGER_ANEW and c == "ranger" else c
+
 ## (wuFacing: k = round(angle / 45 degrees), 0 down and to the right on the screen, then round)
 const FACING := ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"]
 const STEP_EVERY := 0.25
@@ -3877,7 +3887,7 @@ func arms() -> String:
 ## group of its own, kept whatever book he wears).
 func _lay_arts(s: Dictionary) -> void:
 	var dir := "res://assets/heroes"
-	var group := cls
+	var group := group_of(cls)
 	var places := {"dungeon": "dungeon", "town": "town", "blaze": "blaze"}
 	if not s.is_empty():
 		group = s["group"]
