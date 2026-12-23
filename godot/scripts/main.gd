@@ -1414,6 +1414,9 @@ func _ready() -> void:
 	if _arg("tbuilds") != "":
 		preload("res://scripts/heroes/tinkerer_builds.gd").on = _arg("tbuilds") == "1"
 		preload("res://scripts/talents.gd").D = {}
+	# (THE TINKERER A TURRET HERO, heroes/tinkerer_turrets.gd: `--tinkturrets=1` on for a run)
+	if _arg("tinkturrets") != "":
+		preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = _arg("tinkturrets") == "1"
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -5198,6 +5201,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# between its steps, so it quits itself)
 	if _arg("only") == "stairsrule":
 		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
+		return
+	# (THE TINKERER A TURRET HERO: --only=tinkturrets, the rules; tinkdmg, both ways measured; tinkfilm, the film: check_tinkturrets.gd)
+	if _arg("only") in ["tinkturrets", "tinkdmg", "tinkfilm"]:
+		await load("res://scripts/check_tinkturrets.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":

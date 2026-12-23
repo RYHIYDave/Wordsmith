@@ -1511,6 +1511,16 @@ func _draw_plate(s: int, r: Rect2, pieces: Array, keys: Array, ready: Dictionary
 	# (a move that holds more than one charge: how many it has now, small, in its picture's corner: hud.ts maxCharges)
 	if ready.has("max") and int(ready["max"][s]) > 1:
 		_text(str(int(ready["have"][s])), r.position.x + 18, iy + 13, P["white"], {"align": "right", "font": "small", "shadow": ink})
+	# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: how many stand, a lamp each along the foot of its picture; with all
+	# standing the first beats: the next tap blows the oldest up)
+	if s == 0 and hero.cls == "tinkerer" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+		var lit: int = hero.kit.turrets_up()
+		var most: int = int(hero.kit._C()["most"])
+		for k in most:
+			var lx := r.position.x + 2 + k * 6
+			_rect(lx, iy + 15, 5, 4, ink)
+			var beat: bool = k == 0 and lit >= most and fmod(Time.get_ticks_msec() / 1000.0, 0.3) < 0.15
+			_rect(lx + 1, iy + 16, 3, 2, P["white"] if beat else (T["accent"] if k < lit else T["edge"]))
 	_draw_phrase(pieces[s], r.position.x + 20 + PAD, r.position.y, PH, pulse)
 	# (with a finger: TAP and HOLD over the plates, hud.ts `gestures`)
 	_text(keys[s] if not _touching() or _pad() else ["TAP", "HOLD"][s], r.position.x + 1, r.position.y - 6, T["dim"], {"font": "small", "shadow": ink})

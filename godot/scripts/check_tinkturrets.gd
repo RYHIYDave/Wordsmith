@@ -1,0 +1,425 @@
+## THE TINKERER A TURRET HERO, CHECKED, MEASURED AND FILMED (heroes/tinkerer_turrets.gd TINK_TURRETS).
+##   --only=tinkturrets --tinkturrets=1   the rules: from level 1 with no talent her tap is a turret; three stand; a fourth ends the
+##     oldest in a blast that strikes, and lands; mashed as fast as she can throw, every tap is taken; the Golem planted, never
+##     walking, his slam, his small shots, his big shot; planted again, he goes there. OK or WRONG a line.
+##   --only=tinkdmg --tinkturrets=0|1     THE MEASURE, the same both ways (one run each): at levels 1, 3, 20 and 50, no words, no
+##     talents, her starting gear: ONE, her tap held down and her hold as often as it is ready, 24 s into one that cannot die, damage
+##     a second after the first 4; PACK, into six held in a knot, all their damage; LIVE, eight of the floor's own, awake and coming
+##     from 8 tiles off, till all are dead: seconds, and the life she lost.
+##   --only=tinkfilm --tinkturrets=1 --phone=1266x585 --touch=1   the film: level 3, floor 2.
+extends RefCounted
+
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+const Dmg := preload("res://scripts/check_dmg.gd")
+const Iso := preload("res://scripts/iso.gd")
+
+var M
+var h
+var dir := ""
+var D
+var n := 0
+var bad: Array = []
+var shot := 0
+
+
+func _line(ok: bool, s: String) -> void:
+	n += 1
+	if not ok:
+		bad.append(n)
+	print("TINKTURRETS %02d %s: %s" % [n, "OK" if ok else "WRONG", s])
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	h.first_levels = true
+	M.set_class("tinkerer", true)
+	M.loot.level = 3
+	M.go_to("floor2", "down")
+	await M._wait(1.4)
+	_level(3)
+	h.walked = 100000.0
+	for f in ["met", "quick", "slow", "evade", "flask"]:
+		M.guide.set(f, true)
+	D = Dmg.new()
+	D.M = M
+	D.h = h
+	match M._arg("only"):
+		"tinkdmg":
+			await _measure()
+		"tinkfilm":
+			await _film()
+		_:
+			await _rules()
+
+
+func _level(lv: int) -> void:
+	M.loot.level = lv
+	M.loot.derive()
+	h.arm()
+	h.life = h.max_life
+	h.mana = h.max_mana
+
+
+func _set_out() -> void:
+	if M.sight != null:
+		M.sight.see_all()
+	D._arena()
+	await D._set_out()
+	D.way = _open_way(D.spot)
+
+
+func _open_way(at: Vector2) -> Vector2:
+	var best := Vector2.RIGHT
+	var far := 0
+	for a in 16:
+		var w := Vector2(cos(a * PI / 8.0), sin(a * PI / 8.0))
+		var st := 1
+		while st < 14 and h._clear((at + w * st).x, (at + w * st).y):
+			st += 1
+		if st > far:
+			far = st
+			best = w
+	return best
+
+
+func _knot(at: Vector2, k: int, of: int) -> Vector2:
+	var a := TAU * k / of
+	return at + Vector2(cos(a), sin(a)) * (0.55 if of > 1 else 0.0)
+
+
+## `count` held at `reach`, her tap held and her hold as often as it is ready: their damage a second, all together.
+func _dps(count: int, reach: float) -> float:
+	D._clear()
+	h.kit.clear()
+	h.kit.golems.clear()
+	await M._wait(0.8)
+	D._clear()
+	await M.get_tree().process_frame
+	var at: Vector2 = D.spot + D.way * reach
+	var ms: Array = []
+	for k in count:
+		var m = D._one(_knot(at, k, count))
+		m.max_life = 1e9
+		m.life = 1e9
+		m.seen = true
+		ms.append(m)
+	h.world = D.spot
+	h._place()
+	h._turn(D.way)
+	var t := 0.0
+	var from := -1.0
+	while t < 24.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.life = h.max_life
+		h.mana = h.max_mana
+		h.auto_attack = true
+		h.auto_whirl = true
+		h.world = D.spot
+		for k in count:
+			ms[k].world = _knot(at, k, count)
+			D._hold(ms[k])
+		if from < 0.0 and t >= 4.0:
+			from = _left(ms)
+	return (from - _left(ms)) / 20.0
+
+
+func _left(ms: Array) -> float:
+	var s := 0.0
+	for m in ms:
+		if is_instance_valid(m) and not m.dead:
+			s += m.life
+	return s
+
+
+## Eight of the floor's own, awake, coming for her from 8 tiles off: [seconds till all are dead, the life she lost, as a share].
+func _live(count: int) -> Array:
+	D._clear()
+	h.kit.clear()
+	h.kit.golems.clear()
+	await M._wait(0.8)
+	D._clear()
+	await M.get_tree().process_frame
+	var ms: Array = []
+	var side := Vector2(D.way.y, -D.way.x)
+	for k in count:
+		var m = M._monsters.call_up(D.kind, D.spot + D.way * (7.0 + 0.8 * (k / 4)) + side * ((k % 4) - 1.5) * 0.8, 900, -D.way)
+		m.xp = 0
+		m.seen = true
+		m.wake_up()
+		ms.append(m)
+	h.world = D.spot
+	h._place()
+	h._turn(D.way)
+	h.mana = h.max_mana
+	h.life = h.max_life
+	var lost := 0.0
+	var t := 0.0
+	while t < 60.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		lost += maxf(0.0, h.max_life - h.life)
+		h.life = h.max_life
+		h.auto_attack = true
+		h.auto_whirl = true
+		if ms.all(func(m): return not is_instance_valid(m) or m.dead):
+			break
+	return [t, lost / h.max_life]
+
+
+func _measure() -> void:
+	await _set_out()
+	var says: Array = []
+	# (`--lv=<n>`: one level only, so that the levels are run side by side)
+	for lv in ([int(M._arg("lv"))] if M._arg("lv") != "" else [1, 3, 20, 50]):
+		_level(lv)
+		seed(7)
+		var one: float = await _dps(1, 3.5)
+		var pack: float = await _dps(6, 3.5)
+		# (the life of floor 2's own is a new hero's to fight: live only at levels 1 and 3)
+		var ls := ""
+		if lv <= 3:
+			var ts := 0.0
+			var lost := 0.0
+			for k in 6:
+				var r: Array = await _live(8)
+				ts += r[0] / 6.0
+				lost += r[1] / 6.0
+			ls = "; LIVE %.1f s, %.0f%% of her life lost" % [ts, lost * 100.0]
+		var s := "TINKDMG %s level %d: ONE %.1f a second; PACK %.1f a second%s (her tap %.2f a second)" % ["TURRETS" if TK.TINK_TURRETS else "TODAY  ", lv, one, pack, ls, h.loadout.r(0)["rate"]]
+		print(s)
+		says.append(s)
+	var f := FileAccess.open("%s/tinkdmg_%s%s.txt" % [dir, "turrets" if TK.TINK_TURRETS else "today", M._arg("lv")], FileAccess.WRITE)
+	f.store_string("\n".join(says) + "\n")
+
+
+# ---------------------------------------------------------------------------------------------------------------- the rules
+
+func _wait(secs: float, held: Array = []) -> void:
+	var t := 0.0
+	while t < secs:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.life = h.max_life
+		h.mana = h.max_mana
+		for q in held:
+			if is_instance_valid(q[0]) and not q[0].dead:
+				q[0].world = q[1]
+				D._hold(q[0])
+
+
+func _tap(at: Vector2, held: Array = []) -> bool:
+	var u: int = h.uses[0]
+	for k in 40:
+		h.touch_aim[0] = at
+		h.auto_attack = true
+		await _wait(0.02, held)
+		if h.uses[0] > u:
+			h.touch_aim.erase(0)
+			return true
+	h.touch_aim.erase(0)
+	return false
+
+
+func _up() -> Array:
+	return h.kit.contraptions.filter(func(q): return float(q["broke"]) < 0.0)
+
+
+func _rules() -> void:
+	await _set_out()
+	_level(1)
+	h.talents = []
+	h.talents_changed()
+	var K = h.kit
+	var side := Vector2(D.way.y, -D.way.x)
+	var o: Vector2 = D.spot + D.way * 3.5
+	h.world = D.spot
+	h._place()
+	_line(h.loadout.id(0) == "contraption", "at level 1, no talent taken, her tap is \"%s\"" % h._skill_name(0) if h.has_method("_skill_name") else "at level 1, no talent taken, her tap is %s" % h.loadout.id(0))
+	var m = D._one(o)
+	m.max_life = 1e6
+	m.life = 1e6
+	m.seen = true
+	var held := [[m, o]]
+	await _tap(o - side * 1.2, held)
+	await _tap(o + D.way * 1.2, held)
+	await _tap(o + side * 1.2, held)
+	var three: int = _up().size()
+	var first: int = int(_up()[0]["id"])
+	var none = K.next_to_blow()
+	await _wait(1.5, held)
+	var l0: float = m.life
+	await _wait(1.5, held)
+	_line(three == 3 and none != null and int(none["id"]) == first, "three taps, %d standing, the first marked to go next" % three)
+	_line(m.life < l0, "standing, they strike the one among them (%.0f lost in 1.5 s, her thumb still)" % (l0 - m.life))
+	# (the fourth)
+	var b0: int = K.look.big_blasts.size()
+	K.vials.clear()
+	l0 = m.life
+	await _tap(o + D.way * 2.0, held)
+	var after: Array = _up()
+	_line(after.size() == 3 and not after.any(func(q): return int(q["id"]) == first) and m.life < l0 and K.look.big_blasts.size() > b0,
+		"a fourth: the oldest gone in a blast that struck (%.0f), the new one thrown, %d standing" % [l0 - m.life, after.size()])
+	# (mashed)
+	var u0: int = h.uses[0]
+	var id0: int = K._next_con
+	for k in 6:
+		await _tap(o + side * (k % 3 - 1), held)
+	_line(h.uses[0] - u0 == 6 and K._next_con - id0 == 6 and _up().size() == 3, "six more as fast as she throws: %d uses, %d turrets thrown, %d standing" % [h.uses[0] - u0, K._next_con - id0, _up().size()])
+	# (with nothing near, time up: it only falls apart)
+	K.clear()
+	D._clear()
+	await _tap(o)
+	var blew := false
+	var t := 0.0
+	while t < 14.0 and not _up().is_empty():
+		await _wait(0.1)
+		t += 0.1
+		blew = blew or K.look.big_blasts.size() > 0
+	_line(_up().is_empty() and not blew and K.contraptions.size() == 1, "its time up with nothing near, it falls apart, no blast (%.1f s)" % t)
+	# --- the Golem ---
+	_level(3)
+	m = D._one(o)
+	m.max_life = 1e6
+	m.life = 1e6
+	m.seen = true
+	held = [[m, o]]
+	K.clear()
+	h.touch_aim[1] = o - D.way * 1.0
+	h.auto_whirl = true
+	await _wait(0.4, held)
+	var one: bool = K.golems.size() == 1
+	l0 = m.life
+	await _wait(0.6, held)
+	_line(one and m.life < l0, "her hold: the Golem out, his slam as he lands struck (%.0f)" % (l0 - m.life))
+	var at := Vector2(K.golems[0]["x"], K.golems[0]["y"])
+	var small := 0
+	var big := 0
+	var was := ""
+	t = 0.0
+	while t < 9.0:
+		await _wait(0.03, held)
+		t += 0.03
+		var a: String = K.golems[0]["act"]
+		if a != was:
+			small += 1 if a == "cannon" else 0
+			big += 1 if a == "charge" else 0
+		was = a
+	h.world = D.spot + D.way * 0.0
+	_line(small >= 2 and big == 2 and at.distance_to(Vector2(K.golems[0]["x"], K.golems[0]["y"])) < 0.01, "nine seconds: %d small shots, %d big ones, and he has not moved" % [small, big])
+	var to: Vector2 = D.spot + side * 0.0 + D.way * 5.5
+	h.touch_aim[1] = to
+	h.auto_whirl = true
+	await _wait(2.4, held)
+	h.touch_aim.erase(1)
+	var now := Vector2(K.golems[0]["x"], K.golems[0]["y"])
+	_line(K.golems.size() == 1 and now.distance_to(to) < 0.8, "her hold again: the same Golem, %.1f tiles from where she pointed" % now.distance_to(to))
+	print("TINKTURRETS DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else ": " + str(bad)])
+
+
+# ----------------------------------------------------------------------------------------------------------------- the film
+
+var _film_t := 0.0
+
+
+func _mark(s: String) -> void:
+	print("TINKFILM %d %s" % [Engine.get_frames_drawn(), s])
+
+
+func _frame() -> void:
+	await M.get_tree().process_frame
+	_film_t += M.get_process_delta_time()
+
+
+func _go(way: Vector2, secs: float) -> void:
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+	var t := 0.0
+	while t < secs:
+		await _frame()
+		t += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+
+
+## A move pressed where she points it, while she walks `way` (none: she stands).
+func _press(i: int, at: Vector2, way := Vector2.ZERO) -> void:
+	var u: int = h.uses[i]
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way != Vector2.ZERO else Vector2.ZERO
+	for k in 45:
+		h.touch_aim[i] = at
+		if i == 0:
+			h.auto_attack = true
+		else:
+			h.auto_whirl = true
+		await _frame()
+		h.touch_aim[i] = at
+		if h.uses[i] > u:
+			break
+	h.touch_aim.erase(i)
+
+
+func _pack(at: Vector2, count: int, wide := 0.8) -> Array:
+	var side := Vector2(D.way.y, -D.way.x)
+	var ms: Array = []
+	for k in count:
+		var p: Vector2 = at + D.way * (0.8 * (k / 4)) + side * ((k % 4) - 1.5) * wide
+		if not h._clear(p.x, p.y):
+			p = at
+		var m = M._monsters.call_up(D.kind, p, 900, -D.way)
+		m.seen = true
+		m.wake_up()
+		ms.append(m)
+	return ms
+
+
+func _film() -> void:
+	await _set_out()
+	h.talents = []
+	h.talents_changed()
+	h.world = D.spot + D.way * 1.0
+	h._place()
+	h._turn(D.way)
+	var W: Vector2 = D.way
+	var S := Vector2(W.y, -W.x)
+	await M._wait(1.5)
+	_mark("START")
+	# (she sees them coming and sets three ahead of them)
+	_pack(h.world + W * 9.0, 8)
+	await _frame()
+	await _press(0, h.world + W * 4.6 - S * 1.3)
+	_mark("one")
+	await _press(0, h.world + W * 4.6 + S * 1.3)
+	await _press(0, h.world + W * 2.9)
+	_mark("three")
+	await _go(-W, 0.5)
+	h._turn(W)
+	await _go(Vector2.ZERO, 0.7)
+	# (the crowd is over the first: the fourth)
+	await _press(0, h.world + W * 1.9 + S * 0.8)
+	_mark("fourth")
+	await _go(-S, 0.45)
+	await _press(0, h.world + W * 2.2)
+	_mark("fifth")
+	await _press(1, h.world + W * 3.0)
+	_mark("golem")
+	await _go(-W * 0.6 - S, 0.7)
+	_pack(h.world + W * 9.0, 8)
+	for k in 5:
+		var m = M._monsters.nearest(h.world, 7.0)
+		var at: Vector2 = m.world if m != null else h.world + W * 3.5
+		await _press(0, at)
+		_mark("tap %d" % k)
+		await _go(Vector2([0.0, -0.4, 0.3, -0.2, 0.0][k] * W.x + S.x * [1, -1, 1, 1, -1][k], [0.0, -0.4, 0.3, -0.2, 0.0][k] * W.y + S.y * [1, -1, 1, 1, -1][k]), 0.35)
+	var m2 = M._monsters.nearest(h.world, 9.0)
+	await _press(1, m2.world if m2 != null else h.world + W * 4.0)
+	_mark("golem again")
+	while _film_t < 17.5:
+		var m = M._monsters.nearest(h.world, 7.0)
+		if m != null:
+			await _press(0, m.world)
+			await _go(-W if m.world.distance_to(h.world) < 2.5 else S, 0.3)
+		else:
+			await _frame()
+	_mark("END")
+	print("TINKFILM life %d of %d" % [h.life, h.max_life])

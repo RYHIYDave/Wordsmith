@@ -37,6 +37,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const MageLook := preload("res://scripts/heroes/mage_look.gd")
 const Paint := preload("res://scripts/heroes/golem_paint.gd")
@@ -235,7 +236,14 @@ func on_event(e: Dictionary, _fx) -> void:
 			var cx: float = e["x"]
 			var cy: float = e["y"]
 			_later.append([_t + 12.0 / 30.0, func() -> void: thuds.append({"x": cx, "y": cy, "t": 0.0})])
-			_later.append([_t + 38.0 / 30.0, func() -> void: lamps.append({"x": cx, "y": cy, "t": 0.0})])
+			_later.append([_t + (float(kit._C()["set"]) if TK.TINK_TURRETS else 38.0 / 30.0), func() -> void: lamps.append({"x": cx, "y": cy, "t": 0.0})])
+		# (HER TURRETS: the oldest blows up: her bomb's blast, bigger, its ring racing out, dust, and its brass flying)
+		"turretBlow":
+			big_blasts.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": "", "kind": "bomb", "k": float(e["k"])})
+			rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
+			if int(e.get("n", 0)) == 0:
+				thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
+				con_sparks.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"contraptionEnd":
 			con_sparks.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"contraptionBolt":
@@ -632,6 +640,9 @@ func _place() -> void:
 ## How far over the floor it is drawn (game pixels): dropping in as it is whistled out; up its rocket jump's arc.
 func _drop(g: Dictionary) -> float:
 	if g["act"] == "arrive":
+		if TK.TINK_TURRETS:
+			var fk := minf(1.0, float(g["act_t"]) / float(TK.PLANT["fall"]))
+			return (1.0 - fk * fk) * float(TK.PLANT["high"])
 		return maxf(0.0, 1.0 - float(g["act_t"]) / 0.25) * 40.0
 	if g["act"] == "jump":
 		return rocket_up(_rf(g) - float(RK["blast"]))
@@ -760,10 +771,14 @@ func _draw() -> void:
 		_piece(self, "%sF:%d" % [_blast_key(b), floori(float(b["t"]) * 30.0)], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]), 1.0, float(b.get("k", 1.0)))
 	# (her tree's CONTRAPTION: a ring of the friend's cyan round each set up: render.ts CON_SEEN; its lamp's ring as it is lit)
 	if kit != null:
+		var goes_next = kit.next_to_blow()
 		for c in kit.contraptions:
-			if float(c["broke"]) >= 0.0 or float(c["t"]) < 22.0 / 30.0:
+			var ring_at := 14.0 / 30.0 if TK.TINK_TURRETS else 22.0 / 30.0
+			if float(c["broke"]) >= 0.0 or float(c["t"]) < ring_at:
 				continue
-			var k := minf(1.0, (float(c["t"]) - 22.0 / 30.0) / 0.2)
+			var k := minf(1.0, (float(c["t"]) - ring_at) / 0.2)
+			if c == goes_next:
+				_draw_next(c)
 			var cx := roundf(_gx(c["x"], c["y"]))
 			var cy := roundf(_gy(c["x"], c["y"]))
 			draw_set_transform(Vector2(cx, cy) * 2.0, 0.0, Vector2(0.5 * 22.6, 0.5 * 11.3) * 2.0)
@@ -788,6 +803,38 @@ func _draw() -> void:
 			continue
 		var view := "back" if float(g["fx"]) + float(g["fy"]) < -0.2 else "front"
 		gpiece(self, "%s:atFloor:%d" % [view, _rf(g)], roundf(_gx(g["x"], g["y"])) * 2.0, roundf(_gy(g["x"], g["y"])) * 2.0, float(g["fx"]) - float(g["fy"]) < 0.0)
+
+
+## (HER TURRETS) Which goes next: the ring of its blast on the floor round the oldest of three, dashes of her cyan going round,
+## beating.
+func _draw_next(c: Dictionary) -> void:
+	var r: float = float(TK.BLOW["r"]) * float(kit.h.loadout.r(int(c["skill"]))["size"])
+	var beat := 0.5 + 0.5 * sin(_t * 9.0)
+	var cx := roundf(_gx(c["x"], c["y"])) * 2.0
+	var cy := roundf(_gy(c["x"], c["y"])) * 2.0
+	draw_set_transform(Vector2(cx, cy), 0.0, Vector2(r * 45.2, r * 22.6))
+	draw_circle(Vector2.ZERO, 1.0, Color(0.133, 0.816, 0.878, 0.06 + 0.07 * beat))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var col := Color(0.478, 0.957, 1.0, 0.55 + 0.45 * beat)
+	for j in 12:
+		var a0 := (j + _t * 0.8) / 12.0 * TAU
+		var pts := PackedVector2Array()
+		for q in 5:
+			var a := a0 + q / 4.0 * TAU / 12.0 * 0.6
+			pts.append(Vector2(cx + cos(a) * r * 45.2, cy + sin(a) * r * 22.6))
+		draw_polyline(pts, col, 4.0)
+
+
+## (HER TURRETS) Its fuse lit, spitting white and cyan over its top.
+func _draw_fuse(c: CanvasItem, x: float, y: float) -> void:
+	var step := floori(_t * 20.0)
+	for j in 7:
+		var a := float((step * 37 + j * 97) % 360) / 360.0 * TAU
+		var d := 4.0 + float((step * 13 + j * 29) % 13)
+		var z := 4.0 if j < 3 else 2.0
+		c.draw_rect(Rect2(roundf((x + cos(a) * d) / 2.0) * 2.0, roundf((y + sin(a) * d * 0.8 - 3.0) / 2.0) * 2.0, z, z), Color.WHITE if j % 2 == 0 else Color("#7af4ff"))
+	c.draw_rect(Rect2(x - 4.0, y - 4.0, 8.0, 8.0), Color("#7af4ff"))
+	c.draw_rect(Rect2(x - 2.0, y - 2.0, 4.0, 4.0), Color.WHITE)
 
 
 ## What is over everything (tinkerer_fx.ts drawAir): its rocket trail, her bomb's smoke along the way she flew, her bomb going off,
@@ -1117,6 +1164,12 @@ func draw_con(node: CanvasItem, c: Dictionary) -> void:
 	var LAND := 12.0 / 30.0
 	var SETTLE := 22.0 / 30.0
 	var OPEN0 := 24.0 / 30.0
+	var quick := 1.0
+	if TK.TINK_TURRETS:
+		# (HER TURRETS: down, one short bounce, and it springs open: set up by its `set`)
+		SETTLE = 16.0 / 30.0
+		OPEN0 = SETTLE
+		quick = (float(clips["open"]["n"]) / float(clips["open"]["fps"])) / (float(kit._C()["set"]) - OPEN0)
 	var tumble: int = clips["tumble"]["n"]
 	var clip := func(name: String, s: float) -> String:
 		var cl: Dictionary = clips[name]
@@ -1134,13 +1187,15 @@ func draw_con(node: CanvasItem, c: Dictionary) -> void:
 	elif t < OPEN0:
 		key = "%stumble:0" % pre
 	elif t < float(kit._C()["set"]):
-		key = clip.call("open", t - OPEN0)
+		key = clip.call("open", (t - OPEN0) * quick)
 	elif float(c["shot_age"]) < float(clips["shot"]["n"]) / float(clips["shot"]["fps"]):
 		key = clip.call("shot", float(c["shot_age"]))
 	else:
 		key = "%sstand:0" % pre
 	var at := _con_at(c)
 	fpiece(node, key, 0.0, -lift * 2.0 - _lift(at.x, at.y) - 0.16, float(c["fx"]) - float(c["fy"]) < 0.0)
+	if kit.next_to_blow() == c and t >= OPEN0:
+		_draw_fuse(node, 0.0, -46.0 - _lift(at.x, at.y))
 
 
 ## One of her effects' pieces, its anchor at (x, y) picture pixels on `c`, turned over about its anchor (flipSprite).
