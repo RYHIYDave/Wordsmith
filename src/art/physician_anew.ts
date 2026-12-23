@@ -37,7 +37,7 @@ const SCARF = ramp7('#100820', '#1c0f30', '#2e1840', '#46254e', '#643a5e', '#8c5
 export const BONE = ramp7('#2c2044', '#544262', '#867280', '#b8a48e', '#e0ceaa', '#f6ead0', '#fffcf0');
 const HAT = ramp7('#0a0720', '#130e2a', '#1f183c', '#302c56', '#4a5674', '#80b09c', '#ccf0c2');
 const LEG = ramp7('#0c0a20', '#171430', '#262446', '#3a3c62', '#566c84', '#8cb8a6', '#d2f2c8');
-const GLOVE = ramp7('#180c26', '#2e1a38', '#4c2e4a', '#70485a', '#9a6c6c', '#c89c88', '#f0d2b0');
+const GLOVE = ramp7('#1c0e28', '#38203e', '#5e3a50', '#8a5c62', '#b48274', '#dcb090', '#f8dcb8');
 export const BRASS = ramp7('#24102e', '#48243a', '#7a4636', '#b07634', '#dca844', '#f8dc7c', '#fffbd2');
 const SILVER = ramp7('#1c1a3a', '#343458', '#565c80', '#868ea8', '#b8c2cc', '#e2ecea', '#ffffff');
 const EBONY = ramp7('#180c1e', '#2e1826', '#4c2a30', '#70443c', '#986850', '#c89a74', '#f2d8ac');
@@ -73,6 +73,8 @@ export interface Extra {
   lid: number;
   gaze: number;
   flare: number;
+  /** How far the lens lies over the way his arm goes (0 upright in his fist, 1 half over). */
+  over: number;
   /** His instruments fanned out of his right fist. */
   fan: number;
   /** The two points behind his glasses: 0 out, 1, 2 blazing. */
@@ -99,7 +101,7 @@ export function caneOf(f: Pick<PaFrame, 's' | 'x'>): { knob: V3; tip: V3; way: V
   return { knob: k, tip: add(k, mul(w, CANE.long + CANE.knob)), way: w };
 }
 export function lensOf(f: Pick<PaFrame, 's' | 'x'>): { c: V3; n: V3; u: V3; v: V3; hand: V3 } {
-  const n = f.x.look, v = sq(norm(add([0, 0, 1], mul(norm(sub(f.s.handL, f.s.elbowL)), 0.35))), n), u = cross(v, n);
+  const n = f.x.look, v = sq(norm(add([0, 0, 1], mul(norm(sub(f.s.handL, f.s.elbowL)), 0.35 + 0.85 * f.x.over))), n), u = cross(v, n);
   return { c: add(f.s.handL, mul(v, LENS.handle + LENS.r)), n, u, v, hand: f.s.handL };
 }
 
@@ -221,7 +223,7 @@ export function solidOf(fr: PaFrame): { b: Solid7; head: { eyeL: V3; eyeR: V3; t
   const felt = b.stuff({ ramp: HAT, gain: 1.35, lift: -0.13, edge: true, whole: 5 });
   const under = b.stuff({ ramp: BLACK, takes: 0.5 });
   const legs = b.stuff({ ramp: LEG, gain: 1.4, lift: -0.09, whole: 3 });
-  const glove = b.stuff({ ramp: GLOVE, gain: 1.4, lift: 0.07, bold: 1.5 });
+  const glove = b.stuff({ ramp: GLOVE, gain: 1.5, lift: 0.15, least: 2, bold: 1.8, seam: 0.5 });
   const brass = b.stuff({ ramp: BRASS, gain: 1.7, lift: 0.04, gloss: 0.9, shine: 1, bold: 1.5 });
   const silver = b.stuff({ ramp: SILVER, gain: 1.6, lift: 0.06, gloss: 0.88, shine: 1, bold: 1.6 });
   const ebony = b.stuff({ ramp: EBONY, gain: 1.6, lift: 0.14, least: 2, bold: 2.1 });

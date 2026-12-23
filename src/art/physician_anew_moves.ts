@@ -25,7 +25,7 @@ export interface Pose {
   lhx: number; lhy: number; lhz: number; lo: number; lu: number; lb: number; rhx: number; rhy: number; rhz: number; ro: number; ru: number; rb: number;
   lfx: number; lfy: number; lfz: number; lfp: number; lft: number; rfx: number; rfy: number; rfz: number; rfp: number; rft: number; lk: number; rk: number;
   ca: number; ce: number; cp: number; cx: number; cy: number; sa: number; se: number; spin: number; wL: number; wR: number;
-  plunger: number; fill: number; eyes: number; fan: number; flare: number; lid: number; gaze: number;
+  plunger: number; fill: number; eyes: number; fan: number; flare: number; over: number; lid: number; gaze: number;
 }
 type Key = keyof Pose;
 type Ease = 'io' | 'lin' | 'out' | 'in' | 'jerk';
@@ -35,11 +35,11 @@ const EASE: Record<Ease, (u: number) => number> = { io: (u) => u * u * (3 - 2 * 
 /** HOW HE STANDS: stooped, his weight on his right leg, the cane set down before him, the syringe upright at his left like a candle. */
 export const REST: Pose = {
   px: -3, py: -1, pz: -1.6, yaw: -5, pitch: 7, roll: 0, twist: 3, bend: 22, side: 0,
-  nx: 11, ny: 0, nz: 16, hw: 0, hx: 27, hy: 0, hz: 88, ft: 2, fu: -8, fr: 0,
-  lhx: 11, lhy: 13, lhz: -12, lo: 0.9, lu: -0.6, lb: 0.4, rhx: 16, rhy: -7, rhz: -18, ro: 0.9, ru: -0.4, rb: 0.5,
+  nx: 11, ny: 0, nz: 16, hw: 0, hx: 27, hy: 0, hz: 88, ft: -19, fu: -4, fr: 0,
+  lhx: 12, lhy: 28, lhz: -15, lo: 0.9, lu: -0.6, lb: 0.4, rhx: 16, rhy: -7, rhz: -18, ro: 0.9, ru: -0.4, rb: 0.5,
   lfx: 7, lfy: 1, lfz: 0, lfp: 0, lft: 10, rfx: -5, rfy: -1, rfz: 0, rfp: 0, rft: -14, lk: 8, rk: -10,
-  ca: -10, ce: -84, cp: 1, cx: 33, cy: -17, sa: 20, se: 78, spin: 0, wL: 0, wR: 0,
-  plunger: 0, fill: 0, eyes: 1, fan: 0, flare: 0, lid: 1, gaze: 0,
+  ca: -10, ce: -84, cp: 1, cx: 33, cy: -17, sa: 92, se: 48, spin: 0, wL: 0, wR: 0,
+  plunger: 0, fill: 0, eyes: 1, fan: 0, flare: 0, over: 0, lid: 1, gaze: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
 const R = REST;
@@ -103,7 +103,7 @@ const idle: PaMove = {
     return {
       ...R, pz: R.pz + 0.7 * br + 1.6 * up, py: R.py - 4.6 * up, px: R.px - 1 * up, roll: 1.5 * up, bend: R.bend - 1.6 * br, side: 2 * up,
       lfz: 27 * up, lfx: R.lfx + 9 * up, lfp: 42 * up, lk: R.lk + 4 * up,
-      hw: 1, hx: 26 + 1.5 * look, hy: -1 + 2 * look - 2 * tip, hz: 88 - 1.5 * tip, ft: 3 + 24 * look - 6 * tip, fu: -8 - 3 * tip, fr: 46 * tip,
+      hw: 1, hx: 26 + 1.5 * look, hy: -1 + 2 * look - 2 * tip, hz: 88 - 1.5 * tip, ft: -19 - 22 * look - 3 * tip, fu: -4 - 5 * tip, fr: 46 * tip,
       lhz: R.lhz + 0.8 * br, se: R.se + 1.5 * Math.sin(a), wL: 0.05 * up, wR: 0.05 * up, eyes: 1 + 0.5 * tip,
     };
   },
@@ -130,11 +130,11 @@ const walk: PaMove = {
     const canePh = ((u + 0.42) % 1), C = wade(canePh);
     return {
       ...R, px: -1 + 1.5 * Math.sin(a * 2), py: 2.0 * Math.sin(a - 0.5), pz: -2.4 + 1.2 * Math.sin(a * 2 + 0.6), roll: -2.2 * Math.sin(a - 0.5), pitch: 11, bend: 24, yaw: -4 + 4 * Math.cos(a), twist: 3 - 5 * Math.cos(a),
-      hw: 1, hx: 29 + 14 * hold, hy: 0, hz: 86 - 1.2 * Math.abs(hold), ft: 0, fu: -10, fr: 0,
+      hw: 1, hx: 29 + 14 * hold, hy: 0, hz: 86 - 1.2 * Math.abs(hold), ft: -16, fu: -6, fr: 0,
       lfx: L.x, lfz: L.z, lfp: L.p, rfx: Rr.x, rfz: Rr.z, rfp: Rr.p, lk: 8, rk: -8, lft: 6, rft: -6,
       // (the cane set down with his left foot and gone past)
       cp: C.z > 0 ? 1 - sm(C.z / 4) * 0.999 : 1, cx: 24 + C.x * 0.72, cy: -18, ca: -8, ce: -84 + (C.z > 0 ? 24 * Math.sin((C.z / 25) * 1.57) : -C.x * 0.5),
-      rhx: 16 + C.x * 0.35, rhz: -17 + 0.16 * C.z, lhz: R.lhz + Math.sin(a * 2), se: 76 + 3 * Math.sin(a * 2),
+      rhx: 16 + C.x * 0.35, rhz: -17 + 0.16 * C.z, lhz: R.lhz + Math.sin(a * 2), se: 50 + 3 * Math.sin(a * 2),
     };
   },
 };
@@ -174,7 +174,7 @@ const FOLDED: Partial<Pose> = {
 };
 const LUNGED: Partial<Pose> = {
   px: 14, pz: -23, yaw: -26, pitch: 42, bend: 14, twist: -26, side: 0, nx: 12, ny: -3, nz: 15, ft: 0, fu: 2, fr: 0,
-  lhx: 33, lhy: 1, lhz: -8, lo: 1, lu: 0.1, lb: 0, sa: 0, se: 3, cp: 0, ca: 178, ce: 24, rhx: -22, rhy: -14, rhz: 12, ro: 1, ru: 0.4, rb: 0.6,
+  lhx: 33, lhy: 1, lhz: -8, lo: 1, lu: 0.1, lb: 0, sa: 0, se: 3, cp: 0, ca: 238, ce: 26, rhx: -10, rhy: -31, rhz: 9, ro: 1, ru: 0.4, rb: 0.6,
   lfx: 50, lfy: 2, lft: 4, rfx: -46, rfy: -4, rfz: 2.5, rft: -56, rfp: 24, lk: 2, rk: -40, wL: 1, wR: 1, eyes: 2,
 };
 const DR = [f(30), f(32)] as const, FILL = [f(34), f(48)] as const, PUSH = [f(68), f(76)] as const;
@@ -223,21 +223,21 @@ const diagnose: PaMove = {
 export const OP = { fan: [f(3), f(12)], strike: [f(40), f(42)], shut: [f(62), f(70)], away: f(86), unbelt: f(94), long: f(110) } as const;
 /** As tall as he goes: the lens flung up over his head, the fan of steel hauled back behind him, both wings out. */
 const RAISED: Partial<Pose> = {
-  px: -10, pz: 5, py: -2, yaw: -14, pitch: -16, bend: -22, twist: -26, side: 4, nx: 13, ny: 2, nz: 11, ft: 2, fu: -6, fr: 14, lhx: 7, lhy: 11, lhz: 32, lo: 1, lu: 0.3, lb: -0.2,
-  rhx: -14, rhy: -13, rhz: 22, ro: 1, ru: 0.7, rb: 0.2, cp: 0, ca: -14, ce: 140, lfx: 14, lfz: 0, rfx: -14, rft: -30, wL: 0.85, wR: 1, eyes: 2, flare: 0.5, fan: 1,
+  px: -10, pz: 1, py: -5, yaw: -14, pitch: -16, bend: -22, twist: -22, side: 11, nx: 12, ny: -5, nz: 9, ft: 6, fu: -8, fr: 12, lhx: 5, lhy: 33, lhz: 10, over: 1, lo: 0.3, lu: -1, lb: 0.2,
+  rhx: -14, rhy: -13, rhz: 22, ro: 1, ru: 0.7, rb: 0.2, cp: 0, ca: -14, ce: 140, lfx: 14, lfz: 0, rfx: -14, rft: -30, wL: 0.12, wR: 1, eyes: 2, flare: 0.5, fan: 1,
 };
 const SLASHED: Partial<Pose> = {
-  px: 9, pz: -19, py: 2, yaw: 16, pitch: 34, bend: 32, twist: 34, side: -4, nx: 17, ny: -2, nz: 5, ft: 0, fu: -6, fr: 0, lhx: 24, lhy: 13, lhz: 4, lo: 1, lu: 0.3, lb: 0,
+  px: 9, pz: -19, py: 2, yaw: 16, pitch: 34, bend: 32, twist: 34, side: -4, nx: 17, ny: -2, nz: 5, ft: 0, fu: -6, fr: 0, lhx: 8, lhy: 33, lhz: 3, over: 1, lo: 0.3, lu: -1, lb: 0.2,
   rhx: 25, rhy: 14, rhz: -13, ro: 0.4, ru: 0.8, rb: 0, cp: 0, ca: 26, ce: -21, lfx: 40, rfx: -36, rfz: 4.5, rfp: 30, rft: -22, wL: 0.9, wR: 1, eyes: 2, flare: 1, fan: 1,
 };
 const heldOp = (t: number): number => held(f(12), OP.strike[0])(t) * (0.5 + 0.9 * ramp(t, f(12), OP.strike[0]));
 const operate: PaMove = {
   long: OP.long, fps: 30, n: 111,
   pose: beats(OP.long, [
-    [OP.fan[0], { ...LOOKING, pz: -9, bend: 28, cp: 0, ca: -10, ce: -50, fan: 0 }], [OP.fan[1], { ...RAISED, pz: 3 }], [OP.strike[0], { ...RAISED, px: -12, bend: -27, ce: 150, twist: -30, flare: 0.95 }, 'lin'],
-    [f(41), { ...SLASHED, px: 0, pz: -8, pitch: 12, bend: 4, twist: 0, rhx: 10, rhy: -8, rhz: 21, ca: 4, ce: 92, lhz: 20, rfp: 14 }, 'lin'], [OP.strike[1], SLASHED, 'lin'],
+    [OP.fan[0], { ...LOOKING, pz: -9, bend: 28, cp: 0, ca: -10, ce: -50, fan: 0 }], [OP.fan[1], { ...RAISED, pz: -1 }], [OP.strike[0], { ...RAISED, px: -12, bend: -27, ce: 150, twist: -30, flare: 0.95 }, 'lin'],
+    [f(41), { ...SLASHED, px: 0, pz: -8, pitch: 12, bend: 4, twist: 0, rhx: 10, rhy: -8, rhz: 21, ca: 4, ce: 92, lhz: 8, rfp: 14 }, 'lin'], [OP.strike[1], SLASHED, 'lin'],
     [f(46), { ...SLASHED, pz: -21, bend: 36, twist: 40, rhy: 17, wL: 0.7, wR: 0.75, flare: 0.7 }, 'out'], [OP.shut[0], { flare: 0.2, wL: 0.25, wR: 0.25, fan: 1 }],
-    [OP.shut[1], { fan: 0, flare: 0.08 }], [f(78), { px: 3, pz: -6, pitch: 14, bend: 26, twist: 8, yaw: 0, rhx: 17, rhy: -5, rhz: -15, ca: -8, ce: -58, lfx: 14, rfx: -8, rfz: 0, rfp: 0, lhx: 16, lhy: 6, lhz: -8, wL: 0.04, wR: 0.04, flare: 0 }],
+    [OP.shut[1], { fan: 0, flare: 0.08 }], [f(78), { px: 3, pz: -6, pitch: 14, bend: 26, twist: 8, yaw: 0, rhx: 17, rhy: -5, rhz: -15, ca: -8, ce: -58, lfx: 14, rfx: -8, rfz: 0, rfp: 0, lhx: 16, lhy: 6, lhz: -8, over: 0, wL: 0.04, wR: 0.04, flare: 0 }],
     [OP.away, { ...IN_COAT, eyes: 1.1 }], [OP.unbelt, IN_COAT, 'lin'],
   ], { rhz: (t) => shiver(t, 0.8, 1) * heldOp(t), lhz: (t) => shiver(t, 0.8, 2) * heldOp(t), pz: (t) => shiver(t, 0.5, 4) * heldOp(t), ce: (t) => shiver(t, 1.6, 6) * heldOp(t) }, { start: LOOKING }),
   say: (t) => ({ lens: t < OP.away - 1e-6, syrOn: t >= OP.unbelt - 1e-6 }),
@@ -368,7 +368,7 @@ export function standAs(p: Pose, more?: Partial<Bones>, say?: (g: { s: Skeleton;
   const cw = p.cp > 0.5 && !more ? norm(sub([p.cx, p.cy, 0], s.handR)) : way;
   let x: Extra = {
     cane: p.cp > 0.5 ? norm(lerp3(way, cw, p.cp)) : way, caneAt: null, syr: heading(p.sa, p.se), syrAt: null, syrOn: true, plunger: clamp(p.plunger), fill: clamp(p.fill), lens: false,
-    look: norm([0.94, -0.22, -0.12]), lid: clamp(p.lid), gaze: p.gaze, flare: clamp(p.flare), fan: clamp(p.fan), eyes: Math.max(0, p.eyes), hat: null, watch: null,
+    look: norm([0.94, -0.22, -0.12]), lid: clamp(p.lid), gaze: p.gaze, flare: clamp(p.flare), over: clamp(p.over), fan: clamp(p.fan), eyes: Math.max(0, p.eyes), hat: null, watch: null,
   };
   if (say) x = { ...x, ...say({ s, x, head }) };
   let h2 = head;

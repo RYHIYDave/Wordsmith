@@ -197,6 +197,7 @@ func _fight() -> void:
 	var held := 0
 	var slow := 0.0
 	var said := 0
+	var was := ""
 	var last_life: float = h.life
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		var a := Time.get_ticks_usec()
@@ -208,6 +209,13 @@ func _fight() -> void:
 			if s != null:
 				now += s.get_width() * s.get_height()
 		held = maxi(held, now)
+		# (each of his moves as it begins, and the side of him that is seen)
+		var doing: String = str(PH.ACTS[boss.h2.act["i"]]["id"]) if boss.h2.act != null and boss.state == "act" else ""
+		if doing != was:
+			if doing != "":
+				var a0: float = rad_to_deg(boss.face.angle_to(Vector2(1, 1).normalized()))
+				print("PHYSFIGHT   %.1f s: %s, %s" % [t, doing, "FACING US" if absf(a0) < 68.0 else "turned from us"])
+			was = doing
 		if h.life < last_life - 1.0:
 			print("PHYSFIGHT   %.1f s: the hero struck, %d left" % [t, h.life])
 		last_life = h.life
@@ -302,26 +310,22 @@ func _play() -> void:
 		if p.distance_to(q) > 0.4:
 			_go(q - p)
 		return
-	var foe = null
-	for o in M._monsters.list:
-		if is_instance_valid(o) and not o.dead and o.visible and (o == boss or o.state != "rise"):
-			var d: float = o.world.distance_to(p) - (1.6 if o == boss else 0.0)
-			if d < 9.0 and (foe == null or d < foe.world.distance_to(p) - (1.6 if foe == boss else 0.0)):
-				foe = o
-	if foe == null:
-		foe = boss
-	if foe == boss and boss.waits:
+	# (he keeps below him on the screen, now on his one hand and now on the other, so that he is seen from before; whoever else stands at his elbow
+	# he strikes in passing)
+	var way := Vector2(1.0, 0.25).normalized() if posmod(_n / 330, 2) == 0 else Vector2(0.25, 1.0).normalized()
+	var spot: Vector2 = boss.world + way * 1.35
+	if not M.map.walkable(floori(spot.x), floori(spot.y)):
+		spot = boss.world + Vector2(1, 1).normalized() * 1.35
+	if boss.waits:
 		return
-	var to: Vector2 = foe.world - p
-	h._turn(to.normalized())
-	# (not on top of him: a blade's length off, and rather below him on the screen or beside him than before his face)
-	if foe == boss and to.length() < 1.0:
-		_go(-to if to.length() > 0.1 else Vector2(1, 0.2))
-		h.auto_attack = true
-		return
-	if to.length() > 1.45:
-		if not _hot(p + to.normalized() * 0.6, 0.35):
-			var side := Vector2(1.0, -0.25) if p.x - p.y > foe.world.x - foe.world.y else Vector2(-0.25, 1.0)
-			_go(foe.world + side * 1.3 - p if foe == boss and to.length() < 5.0 else to)
+	h._turn((boss.world - p).normalized())
+	if p.distance_to(spot) > 0.55 and not _hot(spot, 0.35):
+		# (round him, not through him)
+		var to: Vector2 = spot - p
+		var off: Vector2 = p - boss.world
+		if off.length() < 1.2 and off.dot(way) < 0.2:
+			to = to.normalized() + off.normalized() * 0.9
+		_go(to)
+		h.auto_attack = p.distance_to(boss.world) < 1.5
 		return
 	h.auto_attack = true
