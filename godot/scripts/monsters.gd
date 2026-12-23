@@ -368,6 +368,10 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	_flow.resize(map.w * map.h)
 
 
+## (the walking backs: jungle/herd_walk.gd HERD_WALK, off)
+var carried = null
+
+
 func _process(dt: float) -> void:
 	_run_later(dt)
 	if Monster.CREST_FEW == 1 or Monster.CREST_FEW == 2:
@@ -387,7 +391,11 @@ func _process(dt: float) -> void:
 	var dark = perils.look if perils != null else null
 	for m in list:
 		if is_instance_valid(m):
-			m.step(dt, hero)
+			# (on a beast's back that moves against the ground he stands on: jungle/herd_walk.gd, its switch off: null)
+			if carried != null:
+				carried.step(m, dt)
+			else:
+				m.step(dt, hero)
 			standing.append(m)
 			# (what its picture gives off lights the floor round it: render.ts light, monsterLit)
 			m.cut_lights(dark)
@@ -1045,6 +1053,8 @@ func _shut_doors() -> Array:
 ## this one; a corner only where it is not cut. Nothing where no neighbour is nearer, or the tile was not reached.
 func flow_dir(at: Vector2, field = null) -> Vector2:
 	var f: PackedInt32Array = _flow if field == null else field
+	if carried != null:
+		at = carried.laid(at)
 	var w := map.w
 	var h := map.h
 	var tx := floori(at.x)
@@ -1543,6 +1553,8 @@ func _fill_flow(f: PackedInt32Array, from: Vector2) -> void:
 	# (nav.ts flowField: every tile's walk to `from`, a step to a side 10 and to a corner 14, out to FLOW_REACH tiles; two
 	# queues, the sides' and the corners', each in order of its cost, the cheaper front taken; a corner only where both tiles
 	# beside it are walkable, and, where there are ledges, where it could be made either way round. -1: not reached.)
+	if carried != null:
+		from = carried.laid(from)
 	var w := map.w
 	var h := map.h
 	var sx := floori(from.x)

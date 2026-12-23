@@ -559,8 +559,8 @@ export function falling(long: number, low: number, high: number, near: number, r
   const g = new Fig(90), at = (t: number): V3 => [long * t, -near * t, lerp(low, high, t)], r = (t: number): number => r0 * (1 - 0.34 * t);
   const m = g.sc.mat({ ramp: BARK, paint: barky(1.35, 0.4, seed) }), raw = g.sc.mat({ ramp: RAW, crease: 0.2, paint: (h) => (vnoise([h.p[0] * 0.25, h.p[1] * 0.25, h.p[2] * 1.6], 3, seed) < 0.36 ? shadeOf(RAW, h.tone - 1) : null) }), v = g.sc.mat({ ramp: BARKG, paint: (h) => (mod(h.p[2] * 0.5 + h.p[0], 7) < 1.2 ? shadeOf(BARKG, h.tone - 1) : null) });
   g.floor = false;
-  g.log(m, 'trunk', at(0), at(0.3), r(0), r(0.3), 4, 'bark');
-  for (let i = 1; i < 6; i++) g.cone(m, 'trunk', at(i / 6), at((i + 1) / 6), r(i / 6), r((i + 1) / 6), 14);
+  { const A = g.W(at(0)), B = g.W(at(0.2)), w = norm(sub(B, A)); g.sc.cone(m, 'trunk', sub(A, mul(w, r0)), B, r(0), r(0.2), 14, { cuts: [{ n: mul(w, -1), o: -dot3(w, A) }] }); }
+  for (let i = 1; i < 5.5; i++) g.cone(m, 'trunk', at(i / 5.7), at((i + 1) / 5.7), r(i / 5.7), r((i + 1) / 5.7), 14);
   const ax = norm(sub(at(1), at(0))), S0 = norm(cross(ax, [0, 0, 1])), U = norm(cross(S0, ax));
   // (torn, not sawn through: raw wood ripped far up its side toward us, long splinters at the foot)
   g.ell(raw, 'heart', at(0.0), [r0 * 0.3, r0 * 0.95, r0 * 0.95], 2);
