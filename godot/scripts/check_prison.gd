@@ -44,6 +44,9 @@ func run(M, hero, dir: String) -> void:
 		"film":
 			await _film()
 			return
+		"whole":
+			await _whole()
+			return
 		"moves":
 			await _moves()
 			return
@@ -204,6 +207,35 @@ func _things(tag: String) -> void:
 			await RenderingServer.frame_post_draw
 			_m.get_viewport().get_texture().get_image().save_png("%s/things_%s_%s_%d.png" % [_dir, v, tag, i])
 	print("PRISON THINGS DONE (%s)" % tag)
+
+
+## NOTHING OF THE FLOOR LOST: in every laying, each trap and the waypoint of its map laid; and that the general part tells of both where a map has them.
+func _whole() -> void:
+	var M = _m
+	var bad := 0
+	for lay in ["floor1v4", "floor1v4_n1", "floor1v4_n2", "floor1v4_n3"]:
+		M.visit_keep = {"place": "floor1", "seed": 4242, "layout": lay}
+		await M.go_to("floor1", "down")
+		await M._wait(0.6)
+		var laid := 0
+		for n in M._place.get_children():
+			if n.get_script() == preload("res://scripts/traps.gd"):
+				laid = n._traps.size()
+		var way_ok: bool = (M._way != null) == (M.map.waypoint != null)
+		var ok: bool = laid == M.map.hazards.size() and way_ok and M.prison_anew != null
+		bad += 0 if ok else 1
+		print("PRISON WHOLE %s %s: traps of its map %d, laid %d; a waypoint on its map %s, standing %s" % [lay, "OK" if ok else "WRONG", M.map.hazards.size(), laid, M.map.waypoint != null, M._way != null])
+	var were: Array = M.map.hazards
+	var was = M.map.waypoint
+	M.map.hazards = [{"kind": "spikes"}]
+	M.map.waypoint = {"x": 3.5, "y": 4.5}
+	var d: Dictionary = M.prison_anew.look_data()
+	M.map.hazards = were
+	M.map.waypoint = was
+	var told: bool = d.has("traps") and d.has("waypoint") and not M.prison_anew.look_data().has("traps")
+	bad += 0 if told else 1
+	print("PRISON WHOLE the general part tells of both where a map has them: %s" % ("OK" if told else "WRONG"))
+	print("PRISON WHOLE DONE, %d wrong" % bad)
 
 
 ## WHAT MOVES: the stairs caving in behind him, a door, a chest, an urn, the stairwell in the Warden's hall.

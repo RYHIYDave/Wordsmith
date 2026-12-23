@@ -109,6 +109,8 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest;
 uniform vec2 slid = vec2(0.0);
+// (how much of it is there, 0 to 1: dot by dot, where a place has two deeps and he goes from one to the other)
+uniform float shown = 1.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
@@ -116,9 +118,11 @@ void fragment() {
 	ivec2 p = ivec2(floor(at + slid));
 	p = ((p % s) + s) % s;
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
-	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
+	COLOR = n == 0 || fract(sin(dot(vec2(p / 2), vec2(12.9898, 78.233))) * 43758.5453) >= shown ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 }
 """
+## (`every` 1: a place without the one light: his shadow falls wherever a lamp throws it, COLOR.g strong; `wet`, `wet2`: how what stands in water or
+## in polished stone is coloured)
 ## A figure's own picture on the floor: `water` 0, its shadow, where the light would fall; 1, itself upside down, where water lies. `sort`: its
 ## picture is colours (0), numbers with colours of their own `pal` (1), or this place's numbers (2). COLOR.r: how high its ground is.
 const CAST := """
@@ -130,19 +134,23 @@ uniform vec2 size = vec2(1.0);
 uniform vec3 shade = vec3(0.14, 0.17, 0.35);
 uniform float water = 0.0;
 uniform int sort = 0;
+uniform float every = 0.0;
+uniform vec3 wet_by = vec3(0.42, 0.55, 0.85);
+uniform vec3 wet_and = vec3(0.02, 0.05, 0.12);
 varying vec2 at;
 varying flat float lift;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; }
+varying flat float strong;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; strong = COLOR.g; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
 	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
 	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
-	float lit = g >= 128 ? 1.0 : 0.0;
+	float lit = max(every, g >= 128 ? 1.0 : 0.0);
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
-	if (water > 0.5) COLOR = vec4(c.rgb * vec3(0.42, 0.55, 0.85) + vec3(0.02, 0.05, 0.12), step(0.5, c.a) * 0.62 * wet);
-	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet) * 0.92);
+	if (water > 0.5) COLOR = vec4(c.rgb * wet_by + wet_and, step(0.5, c.a) * 0.62 * wet);
+	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet * (1.0 - every)) * 0.92 * strong);
 }
 """
 
@@ -184,7 +192,14 @@ func _mat(code: String) -> ShaderMaterial:
 
 ## What the look knows of the place now that it lays nothing (look.gd `anew`).
 func look_data() -> Dictionary:
-	return {"items": [], "doors": [], "props": [], "stairs": [], "lights": [], "pic_lights": {}, "vignette": 0.12}
+	var d := {"items": [], "doors": [], "props": [], "stairs": [], "lights": [], "pic_lights": {}, "vignette": 0.12}
+	# (main.gd lays the floor's traps and its waypoint only if its look knows of them: whatever the map has, it is told of)
+	var map = main.map if main != null else null
+	if map != null and not map.hazards.is_empty():
+		d["traps"] = {"steps": 6, "spots": [], "spikes": []}
+	if map != null and map.waypoint is Dictionary:
+		d["waypoint"] = {"wx": float(map.waypoint["x"]), "wy": float(map.waypoint["y"])}
+	return d
 
 
 # --- laid out ---
@@ -335,6 +350,41 @@ func _show(key: String, k: int) -> void:
 		for s in m["steps"][i]:
 			s.visible = i == k
 	m["shown"] = k
+
+
+## A state the ways, the quests or a door ask of the look by name (look.gd show_variant), `k` 0 to 1: a place shows what it has of it.
+func show_variant(_name: String, _k: float) -> void:
+	pass
+
+
+func has_variant(_name: String) -> bool:
+	return false
+
+
+func play_variant(_name: String, _from := 0.0, _loop := false) -> void:
+	pass
+
+
+## The floor's trap `i` (traps.gd): spikes `down`, about to come (`warn`, how far through) or `up` so far; or a plate, trodden or not.
+## Its pictures are the mover "trap<i>": spikes, 0 down, 1 and 2 as they are about to come, up to its last, high; a plate, 0 and trodden 1.
+func show_trap(i: int, beat: String, k: float, pressed: bool) -> void:
+	var m = _movers.get("trap%d" % i)
+	if m == null:
+		# (a trap nobody sees must never pass unnoticed)
+		if not _missed.has(i):
+			_missed[i] = true
+			push_error("solid_place.gd: %s has no picture for its trap %d" % [laying, i])
+		return
+	var most: int = m["steps"].size() - 1
+	if beat == "":
+		_show("trap%d" % i, 1 if pressed else 0)
+	elif beat == "up":
+		_show("trap%d" % i, clampi(ceili(k * most), 0, most))
+	else:
+		_show("trap%d" % i, (2 if int(_t * 14.0) % 2 == 0 else 1) if beat == "warn" else 0)
+
+
+var _missed := {}
 
 
 func has_door(i: int) -> bool:
