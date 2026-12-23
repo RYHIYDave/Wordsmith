@@ -78,7 +78,7 @@ const FOOT: BowPose = { nose: norm([0.12, 0, -1]), up: [-1, 0, 0], off: [3.5, 7,
 const HEAVE: BowPose = { ...FOOT, span: 0.62, man: { ...FOOT.man, hip: [-5, 0, -5], hips: [26, 0, 0], chest: [30, 0, 0], head: [-42, 0, 0], handR: [9, -7, 27], handL: [9, 7, 27], shout: 0.9 } };
 const DRAWN: BowPose = { ...FOOT, span: 1, man: { ...FOOT.man, hip: [-8, 0, -2], hips: [2, 0, 0], chest: [-4, 0, 0], head: [-14, 0, 0], handR: [5, -7, 34], handL: [5, 7, 34], shout: 1 } };
 const bowed = (p: BowPose): BowPose => ({ ...p, nose: norm(p.nose), up: norm(p.up) });
-const LOAD: FolkMove<BowPose> = { frames: 44, hold: 2, pose: (() => {
+const LOAD: FolkMove<BowPose> = { frames: 44, hold: 3, pose: (() => {
   const b = men<BowPose>({ off: [0, 0, 0], ...LOW, span: 0, bolt: false }, [
     [0, {}], [8, { ...FOOT, man: FOOT.man }], [13, {}], [20, { ...HEAVE, man: HEAVE.man }], [27, { ...DRAWN, man: DRAWN.man }, easeOut], [31, {}],
     [36, { off: [0, 0, 0], nose: norm([0.8, 0.4, -0.45]), up: [0, 0, 1], man: { ...LOW.man, handL: [-3, 12, 50], gripL: [0, 0, 1], chest: [6, 0, 10], head: [4, 0, -4] } }], [44, { ...LOW, man: LOW.man }],
@@ -86,7 +86,7 @@ const LOAD: FolkMove<BowPose> = { frames: 44, hold: 2, pose: (() => {
   return (f) => { const p = bowed(b(f)); return { ...p, span: f >= 27 ? 1 : p.span, bolt: f >= 40 }; };
 })() };
 export const SHOT_HIT = 30;
-const SHOOT: FolkMove<BowPose> = { frames: 52, hold: 2, sharp: [28, 35], hit: SHOT_HIT, pose: (() => {
+const SHOOT: FolkMove<BowPose> = { frames: 52, hold: 3, sharp: [30, 34], hit: SHOT_HIT, pose: (() => {
   const b = men<BowPose>(LOW, [
     [0, {}], [6, { nose: norm([0.9, 0.35, -0.35]), man: { hip: [-2, 0, -7], chest: [20, 0, -16] } }], [13, { ...AIM, man: AIM.man }], [20, { man: { hip: [0.6, 0, -5.4] } }], [29, { man: { hip: [1, 0, -6], chest: [9, 0, -23] } }],
     // (it kicks like a horse: he is thrown back on his heel, the bow up over him)
@@ -120,7 +120,7 @@ const xbow: Folk<BowPose> = {
 const WU: WallPose = { lean: 1, roll: 0, lift: 0, step: 0, go: 0, part: 0, shout: 0.3, head: 6, eyes: 1 };
 const WICE: WallPose = { ...WU, lean: 0, shout: 0.9, eyes: 0, drips: true };
 export const SLAM_HIT = 38;
-const SLAM: FolkMove<WallPose> = { frames: 88, hold: 2, sharp: [36, 43], hit: SLAM_HIT, pose: keyed<WallPose>(WU, [
+const SLAM: FolkMove<WallPose> = { frames: 88, hold: 3, sharp: [36, 43], hit: SLAM_HIT, pose: keyed<WallPose>(WU, [
   [0, {}], [6, { lean: 5, shout: 0.5 }], [16, { lean: -16, shout: 0.8, head: -4, roll: 2 }], [24, { lean: -25, roll: -1, head: -14, shout: 1 }], [36, { lean: -29, roll: 0 }],
   [37, { lean: 44, head: 22 }, linear], [38, { lean: 87, head: 26 }, linear], [40, { lean: 85, lift: 0.6 }, easeOut], [43, { lean: 86, lift: 0 }, easeIn], [56, { shout: 0.4 }],
   [62, { lean: 72, roll: 3, shout: 0.9 }], [66, { lean: 64, roll: 1 }], [73, { lean: 34, roll: -3 }], [77, { lean: 29, roll: 0 }], [84, { lean: -5, roll: 0, shout: 0.4, head: 6 }], [88, { ...WU }],
@@ -144,7 +144,7 @@ const RIDE: M = { hips: [16, 0, 0], chest: [28, 0, -6], head: [-22, 0, -8], hand
 const HR: HighPose = { rear: 68, neck: 30, hoof: [[30, -7, 78], [19, 7, 94], [-4, -14, 3], [-25, 14, 4]], lift: 0, roll: 0, seat: -2, rider: RIDE, awake: true };
 const HRICE: HighPose = { ...HR, rear: 64, neck: 40, hoof: [[21, -7, 88], [27, 7, 66], [-24, -14, 3], [-7, 14, 3]], seat: -4, rider: { ...RIDE, handR: [-3, -21, 56], arm: norm([-0.5, -0.35, 0.8]), shout: 1 }, awake: false, drips: true };
 export const DROP_HIT = 33;
-const DROP: FolkMove<HighPose> = { frames: 82, hold: 2, sharp: [31, 37], hit: DROP_HIT, pose: keyed<HighPose>(HR, [
+const DROP: FolkMove<HighPose> = { frames: 82, hold: 3, sharp: [31, 37], hit: DROP_HIT, pose: keyed<HighPose>(HR, [
   [0, {}],
   [8, { rear: 60, neck: 14, hoof: [[31, -7, 66], [24, 7, 80], [-4, -14, 3], [-25, 14, 4]], lift: 0 }],
   // (up, as high as it goes, its fore legs flung over everything)
@@ -214,7 +214,7 @@ const engine: Folk<EnginePose> = {
     idle: { frames: 40, hold: 10, pose: (f) => { const s = Math.sin((f / 40) * TAU); return { ...EU, arm: -44 + s * 2, roll: s * 0.7 }; } },
     walk: { frames: 32, hold: 4, pose: (f) => { const p = f / 32; return { ...EU, step: p, go: 9, roll: Math.sin(p * TAU) * 1.8, pitch: Math.cos(p * TAU * 2) * 1.2, arm: -44 + Math.cos(p * TAU * 2 - 1) * 3.5, shout: 0.6 }; } },
     throw: THROW, sweep: WHEEL,
-    die: { frames: 48, hold: 3, sharp: [16, 24], pose: keyed<EnginePose>(EU, [[0, {}], [6, { roll: 6, arm: -20, shout: 1, kneel: 0.3 }], [14, { roll: -7, arm: -60, kneel: 0.6, pitch: 4 }], [22, { fall: 1, roll: 8, pitch: -5, arm: -112, slack: 0.4 }, easeIn], [25, { arm: -100, fall: 0.96 }, easeOut], [29, { arm: -110, fall: 1, slack: 0 }, easeIn], [48, { shout: 0.2 }]]) },
+    die: { frames: 48, hold: 6, sharp: [16, 24], pose: keyed<EnginePose>(EU, [[0, {}], [6, { roll: 6, arm: -20, shout: 1, kneel: 0.3 }], [14, { roll: -7, arm: -60, kneel: 0.6, pitch: 4 }], [22, { fall: 1, roll: 8, pitch: -5, arm: -112, slack: 0.4 }, easeIn], [25, { arm: -100, fall: 0.96 }, easeOut], [29, { arm: -110, fall: 1, slack: 0 }, easeIn], [48, { shout: 0.2 }]]) },
   },
 };
 export const FOLK: Readonly<Record<string, Folk<never>>> = { half, xbow, wall, high, engine } as unknown as Record<string, Folk<never>>;

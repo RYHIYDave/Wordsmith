@@ -12,6 +12,6 @@ timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" godot --path godot --renderi
 grep -a 'FOLK\|SCRIPT ERROR' "$RUN/log" || true
 ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$RUN/w.avi"
 # (what is before the floor stands laid is cut: SKIP seconds)
-ffmpeg -v error -y -ss "${SKIP:-1}" -i "$RUN/w.avi" -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -crf 26 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$OUT"
+ffmpeg -v error -y -ss "${SKIP:-1.7}" -i "$RUN/w.avi" -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -crf 26 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$OUT"
 ffprobe -v error -show_entries format=duration,size -of csv=p=0 "$OUT"
 echo "run kept in $RUN"

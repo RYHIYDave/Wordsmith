@@ -18,8 +18,8 @@ const F := 1.0 / 30.0
 ## (what each is worth beside a common spearman: life, blow; how broad it stands; its pace)
 const DEFS := {
 	"half": {"name": "Half-Thawed", "life": 2.2, "dmg": 1.15, "radius": 0.45, "speed": 3.0}, "xbow": {"name": "Frozen Crossbowman", "life": 0.8, "dmg": 0.9, "radius": 0.3, "speed": 3.2},
-	"wall": {"name": "Shield Wall", "life": 7.0, "dmg": 1.6, "radius": 0.8, "speed": 1.5}, "high": {"name": "High Horse", "life": 7.0, "dmg": 1.7, "radius": 0.6, "speed": 1.9},
-	"engine": {"name": "Walking Catapult", "life": 14.0, "dmg": 1.5, "radius": 1.1, "speed": 1.1},
+	"wall": {"name": "Shield Wall", "life": 7.0, "dmg": 0.85, "radius": 0.8, "speed": 1.5}, "high": {"name": "High Horse", "life": 7.0, "dmg": 0.85, "radius": 0.6, "speed": 1.9},
+	"engine": {"name": "Walking Catapult", "life": 14.0, "dmg": 0.95, "radius": 1.1, "speed": 1.1},
 }
 const ACTS := {
 	"half": [{"id": "snow_half:slide", "clip": "shove", "long": 26 * F, "hit": 24 * F, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 9.0}],
@@ -342,18 +342,30 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if a1.has("burst"):
 		m.state = "chase"
 		a1["burst"] = float(a1["burst"]) + dt
-		if float(a1["burst"]) >= 14 * F:
-			var n := Vector2(-m.face.y, m.face.x)
-			for i in 5:
-				var p: Vector2 = m.world + n * (2 - i) * 0.6
-				var man = call_man(m.mgr, m.mgr.main.map, p, m.face, m.pack_id, i)
-				if man != null:
-					man._cd = 0.25 + 0.2 * randf()
-			m.mgr.take_off(m)
+		if float(a1["burst"]) >= 14 * F and not a1.has("gone"):
+			# (once the round of all monsters is over: the list of them changes)
+			a1["gone"] = true
+			_five_men.call_deferred(m)
 		return true
 	if who != "half":
 		return false
 	return _curls(m, dt, dist, hero)
+
+
+func _five_men(m) -> void:
+	if not is_instance_valid(m):
+		return
+	var n := Vector2(-m.face.y, m.face.x)
+	for i in 5:
+		var p: Vector2 = m.world + n * (2 - i) * 0.6
+		# (at the snow's edge: nearer in)
+		for q in [m.world + n * (2 - i) * 0.3, m.world]:
+			if not m.mgr.main.map.fits(p.x, p.y, 0.3):
+				p = q
+		var man = call_man(m.mgr, m.mgr.main.map, p, m.face, m.pack_id, i)
+		if man != null:
+			man._cd = 0.25 + 0.2 * randf()
+	m.mgr.take_off(m)
 
 
 ## THE HALF-THAWED between his slides: he stops, turns himself, and shoves off.

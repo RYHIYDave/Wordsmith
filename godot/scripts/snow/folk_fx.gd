@@ -236,19 +236,25 @@ func _draw_low() -> void:
 		if P.size() < 2:
 			continue
 		var fade := clampf((7.0 - w["t"]) / 2.0, 0.0, 1.0)
-		_low.draw_polyline(P, Color(0.5, 0.46, 0.76, 0.75 * fade), 34.0)
-		_low.draw_polyline(P, Color(0.72, 0.66, 0.9, 0.8 * fade), 25.0)
-		# (streaks in it, broken, and the snow it shouldered up on both sides)
+		# (THE POLISHED WAY: streaks of it, each lane broken where it likes, thin at its beginning; crumbs of snow shouldered up beside it)
 		for i in range(1, P.size()):
 			var a := P[i - 1]
 			var b := P[i]
-			var n := (b - a).normalized().orthogonal()
-			for k in 5:
-				if (i * 7 + k * 13) % 5 > 1:
-					_low.draw_line((a + n * (k * 5 - 10)).round(), (b + n * (k * 5 - 10)).round(), Color(0.93, 0.86, 0.97, fade) if (i + k) % 3 == 0 else Color(0.42, 0.4, 0.72, 0.8 * fade), 2.0)
+			var n := (b - a).normalized().orthogonal() * Vector2(1, 0.8)
+			var full := minf(1.0, i / 7.0)
+			for k in 13:
+				var o := (k - 6) * 2.4
+				var here := sin(i * 0.23 + k * 1.7) + sin(i * 0.071 + k * 3.1) * 0.8 - absf(k - 6.0) * 0.12
+				if here < 0.25 - full * 0.95 + absf(k - 6.0) * 0.1:
+					continue
+				var c := Color(0.94, 0.88, 0.98) if here > 1.15 else (Color(0.74, 0.69, 0.92) if here > 0.55 else (Color(0.55, 0.51, 0.8) if here > -0.1 else Color(0.4, 0.38, 0.7)))
+				_low.draw_line(a + n * o, b + n * o, Color(c, fade), 3.0)
 			for s in [-1, 1]:
-				var j := float((i * 31 + s * 7) % 9)
-				_low.draw_rect(Rect2((b + n * s * (16.0 + j * 0.5)).snapped(Vector2(2, 2)), Vector2(6 + int(j) % 4 * 2, 4)), Color(1.0, 0.93, 0.89, fade) if s < 0 else Color(0.62, 0.56, 0.84, fade))
+				var j := float((i * 31 + s * 7) % 11)
+				if j > 6.0:
+					continue
+				var at: Vector2 = (b + n * s * (14.0 + j * 1.3) * full).snapped(Vector2(2, 2))
+				_low.draw_rect(Rect2(at, Vector2(4 + int(j) % 4 * 2, 2 + int(j) % 3 * 2)), Color(1.0, 0.93, 0.89, fade) if s < 0 else Color(0.62, 0.56, 0.84, fade))
 	for q in shades:
 		var k: float = clampf(q["t"] / q["secs"], 0.0, 1.0)
 		if q["way"] == Vector2.ZERO:

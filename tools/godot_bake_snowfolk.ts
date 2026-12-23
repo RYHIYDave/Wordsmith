@@ -148,7 +148,7 @@ if (args[0] === '--hand') {
     for (let i = 0; i < 16; i++) put('bolt', flying(i * 22.5, 0));
     for (let i = 0; i < 16; i++) put('stuck', stuck(i * 22.5, i % 5));
     for (let i = 0; i < 12; i++) put('ball', flown(45, i * 30));
-    for (let i = 0; i < 12; i++) put('shard', shard(i));
+    for (const i of [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 2, 6]) put('shard', shard(i));
     for (let i = 0; i < 4; i++) put('splinter', shard(20 + i, true));
     pack('bits', pics, { cuts });
   }

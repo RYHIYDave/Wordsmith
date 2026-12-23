@@ -5,6 +5,7 @@
 ##   film     all of them, about 80 s (with --write-movie; tools/snow_folk_film.sh); `--from=N --till=M`: scenes N to M alone
 extends "res://scripts/snow/check_battle.gd"
 
+const Talents := preload("res://scripts/talents.gd")
 const Folk := preload("res://scripts/snow/folk.gd")
 var _says: Label
 var _field := Vector2.ZERO
@@ -50,6 +51,24 @@ func run(main, hero, d: String) -> void:
 	print("FOLK DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
 
+## (his talent points spent: no NEW TALENT over the film; as check_foreman.gd)
+func _spend() -> void:
+	M.loot.points = 0
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
+
+
 ## (over the screen's own ways: right, down)
 func _off(x: float, y: float) -> Vector2:
 	return Iso.to_world(Vector2(x, y))
@@ -61,6 +80,10 @@ func _clear() -> void:
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and m.world.distance_to(_field) < 22.0:
 			M._monsters.take_off(m)
+	for c in D.stands.get_children():
+		if c.get("kind") != null and c.world.distance_to(_field) < 9.0 and not c.is_queued_for_deletion():
+			print("FOLK   left standing: ", c.kind, " ", c.world, " dead ", c.dead, " in the list ", M._monsters.list.has(c))
+			c.queue_free()
 	if D.folk != null:
 		for q in D.folk.stuck:
 			q["s"].queue_free()
@@ -178,7 +201,11 @@ func _rules5() -> void:
 	_is(a.art.name == "snow_o" and not a.dead, "half: the second breaks it, and he has legs")
 	await _stand(_field)
 	var x = _put("xbow", 330, 0)
-	_is(await _till(func() -> bool: return D.folk != null and D.folk.stuck.size() >= 2, 12.0), "xbow: what misses stands in the snow (%s)" % [D.folk.stats if D.folk != null else {}])
+	for i in 22:
+		# (one who does not stand still)
+		await _go_to(h.world + _off(0, 60 if i % 2 else -60), 1.2)
+		await M._wait(0.2)
+	_is(D.folk != null and D.folk.stuck.size() >= 2, "xbow: what misses stands in the snow (%s)" % [D.folk.stats if D.folk != null else {}])
 	D.struck(D.folk.stuck[0]["p"], 0.5)
 	_is(D.folk.stats["broken"] > 0, "xbow: and breaks under a blow")
 	await _stand(_field)
@@ -241,6 +268,7 @@ func _stills5() -> void:
 
 
 func _film() -> void:
+	_spend()
 	M.loot.msgs.clear()
 	var from := int(M._arg("from")) if M._arg("from") != "" else 0
 	var till := int(M._arg("till")) if M._arg("till") != "" else 9
@@ -275,20 +303,22 @@ func _film() -> void:
 	if from <= 2 and till >= 2:
 		_say("The Crossbowman")
 		await _stand(_field)
-		var L := [_put("xbow", 235, -90, true), _put("xbow", 250, 70), _put("xbow", -260, -50)]
-		await M._wait(0.8)
-		for r in 6:
-			await _go_to(h.world + _off(-34 if r % 2 else 40, 24 if r % 3 else -26), 0.5)
-			await M._wait(1.15)
-		h._turn((L[1].world - h.world).normalized())
+		var L := [_put("xbow", 250, -90, true), _put("xbow", 250, 80), _put("xbow", -270, -40)]
+		L[0].h2.thaw(L[0])
+		L[0].h2.angry = true
+		# (up and down before them: what is aimed at him goes by, and stays standing)
+		for r in 11:
+			await _go_to(h.world + _off(18 if r % 4 < 2 else -18, 74 if r % 2 else -74), 1.0)
 		h.auto_attack = true
-		await M._wait(0.9)
+		await M._wait(1.4)
 		h.auto_attack = false
-		await _fight(L[1], 3.4)
+		await _fight(L[1], 3.2)
 	if from <= 3 and till >= 3:
 		_say("The Shield Wall")
-		await _stand(_field)
-		var w = _put("wall", 200, -80, true)
+		await _stand(_field + _off(-60, 110))
+		var w = _put("wall", 200, -85, true)
+		w.h2.thaw(w)
+		w.h2.angry = true
 		h._turn((w.world - h.world).normalized())
 		await _till(_in(w, "slam", 33.0), 4.0)
 		await _go_to(h.world + _off(-140, 50), 0.6)
@@ -313,7 +343,8 @@ func _film() -> void:
 		await _till(_in(g, "drop", 20.0), 6.0)
 		await _go_to(h.world + _off(-20, 130), 0.7)
 		await _fight(g, 2.0)
-		g.hurt(99999.0)
+		g.life = 1.0
+		await _fight(g, 3.0)
 		await M._wait(1.7)
 	if from <= 5 and till >= 5:
 		_say("The Walking Catapult")
@@ -333,17 +364,13 @@ func _film() -> void:
 		await _go_to(e.world + (h.world - e.world).normalized() * 2.4, 2.2)
 		await _till(_in(e, "sweep", 45.0), 4.0)
 		await _fight(e, 1.2)
-		e.hurt(99999.0)
+		e.life = 1.0
+		await _fight(e, 3.0)
 		await M._wait(1.8)
 	if till >= 6:
 		_say("All five")
 		await _stand(_field)
-		_put("wall", 230, -60, true)
-		_put("half", -230, -70, true)
-		_put("xbow", -190, 90, true)
-		_put("xbow", 60, -140, true)
-		_put("high", 150, 105, true)
-		_put("engine", -60, -190, true)
+		var all := [_put("wall", 215, -30, true), _put("half", -230, -60, true), _put("xbow", -200, 90, true), _put("high", 160, 120, true), _put("engine", 330, -150, true)]
 		for i in 7:
 			var p := Vector2.from_angle(i * 0.9 + 0.3) * 5.2
 			var m = Folk.call_man(M._monsters, M.map, h.world + p, -p.normalized(), 900)
@@ -351,7 +378,14 @@ func _film() -> void:
 				m.h2.frozen = true
 				m.h2.ice = 1.2
 				m.state = "sleep"
-		await M._wait(5.2)
+				all.append(m)
+		await M._wait(1.0)
+		for m in all:
+			if is_instance_valid(m) and m.h2.frozen:
+				m.h2.thaw(m)
+				m.h2.angry = true
+				await M._wait(0.12)
+		await M._wait(4.2)
 		await _go_to(h.world + _off(-330, 120), 2.6)
 		await M._wait(2.0)
 	_say("")
