@@ -4,7 +4,7 @@
 ##   THE DEAD painted anew (act1/dead2.gd DEAD_ANEW), THE CULT with its keybearers (cult_anew.gd CULT_ANEW), the edged words over them
 ##     (hud.gd HUD_WORDS_EDGED), and THE BOSSES PAINTED ANEW that are in (BOSSES).
 ## EACH OF THEM ALONE OFF, by its own flag, while the switch is on: `--floor1anew=0` to `--floor5anew=0`, `--deadanew=0`, `--cultanew=0`,
-## `--hudwordsedged=0`, and each boss by his (`--wardenredraw=0`, `--fleshanew=0`).
+## `--hudwordsedged=0`, and each boss by his (`--wardenredraw=0`, `--headsmananew=0`, `--fleshanew=0`).
 extends Object
 
 static var PRISON_ANEW := false
@@ -23,6 +23,7 @@ const ALONG := [
 	["cultanew", "res://scripts/cult_anew.gd", "CULT_ANEW"],
 	["hudwordsedged", "res://scripts/hud.gd", "HUD_WORDS_EDGED"],
 	["wardenredraw", "res://scripts/act1/warden2.gd", "WARDEN_REDRAW"],
+	["headsmananew", "res://scripts/headsman_anew.gd", "HEADSMAN_ANEW"],
 	["fleshanew", "res://scripts/fleshmancer_anew.gd", "FLESH_ANEW"],
 ]
 ## (the places kept as today, by a run's own flags)
