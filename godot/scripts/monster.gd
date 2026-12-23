@@ -566,7 +566,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = BOSS_AI[kind].new()
+		h2 = (BOSS_AI[kind] if kind != "moth" or not Anew.on("moth") else load("res://scripts/act3/moth_fight.gd")).new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

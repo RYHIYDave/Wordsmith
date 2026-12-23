@@ -14,11 +14,11 @@
 extends Node
 
 const TILE := 39.19
-const W := 1120
-const H := 1000
+const W := 1300
+const H := 1200
 ## (where the floor under her is in her picture)
-const AX := 560.0
-const AY := 770.0
+const AX := 650.0
+const AY := 900.0
 const LF := 372.0
 const LH := 276.0
 const DIR := "res://assets/act3/moth_anew/"
@@ -60,12 +60,15 @@ static var LIGHT := false
 
 static var _mesh: ArrayMesh = null
 static var _inks: Texture2D = null
+static var _black: Texture2D = null
 
 ## What she looks like now (set by who has her; `pose` puts it on her bones).
 var flame := Vector3(0, 24, 0)
 var warm := 0.0
 var wind := Vector3.ZERO
 var eyes := 0.0
+## (how far each wing has burned from its rim inward, 0 whole: fore left, hind left, fore right, hind right)
+var burn := Vector4.ZERO
 var fur_gone := 0.0
 var skin_gone := 0.0
 var body_gone := 0.0
@@ -80,6 +83,10 @@ var look_to := Vector3(200, 20, 0)
 var view: SubViewport
 var _sun: SubViewport
 var _mat: ShaderMaterial
+## HER SHADOW: she laid flat on the stones, straight under her, limb for limb: a picture of its own, half as fine (drawn while `cast` is on)
+var shade: SubViewport
+var cast := false
+var _flat_mat: ShaderMaterial
 var _sun_mat: ShaderMaterial
 var _b := PackedVector4Array()
 var _bone: Array[Transform3D] = []
@@ -95,6 +102,9 @@ uniform float fur_gone;
 uniform float skin_gone;
 uniform float body_gone;
 uniform float no_wings;
+uniform float lie = 0.0;
+uniform vec4 burn = vec4(0.0);
+varying flat float side_of;
 uniform sampler2D fore : filter_linear_mipmap, repeat_disable;
 uniform sampler2D hind : filter_linear_mipmap, repeat_disable;
 varying vec3 at;
@@ -122,6 +132,8 @@ void vertex() {
 		if (COLOR.b < fur_gone * 1.02) at = vec3(0.0, -9000.0, 0.0);
 	}
 	skin = UV;
+	side_of = float(k0);
+	at.y *= 1.0 - lie;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
 }
 // (Godot's compatibility renderer takes a colour through two rough curves on its way out, there and back, and bends the low ones: what goes in for `y`
@@ -134,10 +146,16 @@ vec3 raw(vec3 y) {
 }
 float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y * 7.13 + p.x); }
 vec4 wing_at() { return own.w > 1.5 ? texture(hind, skin) : texture(fore, skin); }
+// (a wing burning from its rim inward, like paper: over 0 it is gone, a little under it glows)
+float burnt() {
+	float w = side_of < 62.0 ? burn.x : side_of < 71.0 ? burn.y : side_of < 80.0 ? burn.z : burn.w;
+	if (w <= 0.0) return -1.0;
+	return max(skin.x, skin.y * 0.9) + 0.10 * sin(skin.y * 23.0 + skin.x * 9.0) + 0.05 * sin(skin.y * 61.0) + 0.10 * h21(floor(skin * 40.0)) - (1.18 - w);
+}
 // (what of her is gone, dying)
 bool lost(vec4 g) {
 	if (own.w > 0.5) {
-		if (g.a < 0.36 || no_wings > 0.5) return true;
+		if (g.a < 0.36 || no_wings > 0.5 || burnt() > 0.0) return true;
 		if (skin_gone > 0.0 && g.a < 0.90) {
 			vec2 c = floor(skin * vec2(46.0, 34.0));
 			if (h21(c) * 0.75 + 0.25 * (1.0 - g.b) < skin_gone) return true;
@@ -215,6 +233,13 @@ void fragment() {
 		heat = e > 0.40 ? 2.0 : e > 0.17 ? 1.0 : 0.0;
 		tone = min(6.0, tone + heat);
 	}
+	if (own.w > 0.5) {
+		float e = burnt();
+		if (e > -0.045) { tone = 6.0; heat = 2.0; clear = 0.0; }
+		else if (e > -0.085) { tone = 4.0; heat = 2.0; clear = 0.0; }
+		else if (e > -0.14) { tone = 2.0; heat = 2.0; }
+		else if (e > -0.22) tone = max(0.0, tone - 2.0);
+	}
 	if (m == 4.0) {
 		float go = own.y < 0.5 ? out_eye.x : out_eye.y;
 		if (go > 1.0 && h21(floor(at.xy * 0.45) + floor(at.z * 0.45)) < (go - 1.0) * 1.05) discard;
@@ -236,11 +261,20 @@ void fragment() {
 	ALBEDO = raw(vec3(place / 255.0, near, 1.0 - clear * 0.86));
 }
 """
+const FLAT := HEADER + """
+void fragment() {
+	vec4 g = own.w > 0.5 ? wing_at() : vec4(0.0);
+	if (lost(g)) discard;
+	ALBEDO = vec3(0.0);
+}
+"""
 ## HER SPRITE'S OWN (anew.gd HEAD before it): the place looked up; behind what stands nearer it goes dark along the edge; round her a dark line on the
 ## side away from the light, and the enemy's thin edge.
 const LOOK := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec4 edge : source_color = vec4(0.74, 0.22, 0.42, 1.0);
+uniform vec4 veil = vec4(0.0);     // (far off in the fog: its colour, how thick)
+uniform vec3 dark = vec3(1.0);     // (what the place takes from all that stands in it; what glows on her gives it back)
 void fragment() {
 	if (cut_off(world)) discard;
 	vec3 g = texture(TEXTURE, UV).rgb;
@@ -268,7 +302,9 @@ void fragment() {
 		}
 		c = texelFetch(ink, ivec2(k, 0), 0);
 		c.a *= clamp(1.0 - (1.0 - g.b) / 0.86 * 0.80, 0.0, 1.0);
+		if (((k - 1) - ((k - 1) / 21) * 21) / 7 == 2) c.rgb /= dark;
 	}
+	c.rgb = mix(c.rgb, veil.rgb, veil.a);
 	c *= tint;
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
@@ -293,6 +329,20 @@ static func inks() -> Texture2D:
 					im.set_pixel(1 + m * 21 + f * 7 + i, 0, c.lerp(Color(FIRE[i]), [0.0, 0.42, 0.78][f] if m != 4 or f == 0 else 1.0))
 		_inks = ImageTexture.create_from_image(im)
 	return _inks
+
+
+## Her last night's: the same list, black.
+static func black() -> Texture2D:
+	if _black == null:
+		var im: Image = inks().get_image().duplicate()
+		for i in range(1, 256):
+			var c := im.get_pixel(i, 0)
+			var m := (i - 1) / 21
+			if m != 4 and ((i - 1) % 21) / 7 == 0:
+				var g := c.get_luminance()
+				im.set_pixel(i, 0, Color(g * 0.36, g * 0.33, g * 0.50 + 0.02).lerp(c, 0.26 if m == 1 else 0.10))
+		_black = ImageTexture.create_from_image(im)
+	return _black
 
 
 # --- HER SOLID ----------------------------------------------------------------------------------------------------------------------------------------
@@ -615,6 +665,11 @@ func _ready() -> void:
 		M.set_shader_parameter("fore", load(DIR + "wing_fore.png"))
 		M.set_shader_parameter("hind", load(DIR + "wing_hind.png"))
 		M.set_shader_parameter("to_sun", sun)
+	_flat_mat = ShaderMaterial.new()
+	_flat_mat.shader = _shader(FLAT)
+	shade = _view(Vector2i(W / 2, H / 2), _flat_mat, EYE, cam_up, cam_up * (AY - H / 2.0) / 1.154701, H / 1.154701)
+	_flat_mat.set_shader_parameter("fore", load(DIR + "wing_fore.png"))
+	_flat_mat.set_shader_parameter("hind", load(DIR + "wing_hind.png"))
 	_mat.set_shader_parameter("sun", _sun.get_texture())
 	_mat.set_shader_parameter("sun_x", up.cross(sun).normalized())
 	_mat.set_shader_parameter("sun_y", up)
@@ -641,12 +696,17 @@ func draw() -> void:
 		M.set_shader_parameter("fur_gone", fur_gone)
 		M.set_shader_parameter("skin_gone", skin_gone)
 		M.set_shader_parameter("body_gone", body_gone)
+		M.set_shader_parameter("burn", burn)
 		M.set_shader_parameter("no_wings", 0.0 if wings else 1.0)
 	_mat.set_shader_parameter("flame", flame)
 	_mat.set_shader_parameter("warm", warm)
 	_mat.set_shader_parameter("out_eye", out_eye)
 	_mat.set_shader_parameter("eyes", eyes)
 	_mat.set_shader_parameter("flat_one", 1.0 if flat else 0.0)
+	if cast:
+		for q in [["b", _b], ["t", clock], ["burn", burn], ["skin_gone", skin_gone], ["fur_gone", fur_gone], ["body_gone", body_gone], ["no_wings", 0.0 if wings else 1.0], ["lie", 1.0]]:
+			_flat_mat.set_shader_parameter(q[0], q[1])
+		shade.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_sun.render_target_update_mode = SubViewport.UPDATE_ONCE
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -670,8 +730,11 @@ static func _ik(h: Vector3, t: Vector3, a: float, b: float, pole: Vector3) -> Ve
 
 ## HER POSE AT A MOMENT. `at`: a Callable, seconds to her pose's numbers (moth_anew_moves.gd: what each is stands there); `t` the moment; `yaw` the way
 ## she faces on the floor (radians, from +x toward +y of the floor).
-func pose(at: Callable, t: float, yaw: float) -> void:
+## `beat`: seconds to her wings' three numbers alone (else `at`); `limbs`: where a leg, a wing, her tongue is by its own word (`_limbs`).
+func pose(at: Callable, t: float, yaw: float, beat := Callable(), limbs := {}) -> void:
 	var P: Dictionary = at.call(t)
+	if not beat.is_valid():
+		beat = at
 	var turn := Basis(Vector3.UP, -yaw)
 	var F := turn * Vector3(1, 0, 0)
 	var Rt := turn * Vector3(0, 0, 1)
@@ -761,7 +824,7 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 	var beats: Array = [[], []]
 	for hd in 2:
 		for j in NODES:
-			beats[hd].append(at.call(t + lead * (1.0 - j / float(NODES - 1)) - (HIND_LATE if hd == 1 else 0.0)))
+			beats[hd].append(beat.call(t + lead * (1.0 - j / float(NODES - 1)) - (HIND_LATE if hd == 1 else 0.0)))
 	for wg in 4:
 		var hind := wg % 2 == 1
 		var s := -1.0 if wg < 2 else 1.0
@@ -788,11 +851,103 @@ func pose(at: Callable, t: float, yaw: float) -> void:
 			nn = c.cross(d) * s
 			_bone[B_WING + wg * NODES + j] = Transform3D(Basis(c, d, nn), p)
 			p += c * seg
+	if not limbs.is_empty():
+		_limbs(limbs, turn)
 	for i in BONES:
 		var T := _bone[i]
 		_b[i * 3] = Vector4(T.basis.x.x, T.basis.y.x, T.basis.z.x, T.origin.x)
 		_b[i * 3 + 1] = Vector4(T.basis.x.y, T.basis.y.y, T.basis.z.y, T.origin.y)
 		_b[i * 3 + 2] = Vector4(T.basis.x.z, T.basis.y.z, T.basis.z.z, T.origin.z)
+
+
+## What a move sets by hand over the pose: "legs" {leg: [foot (forward, up, right), how much of it 0 to 1]}, `leg_k` how far her legs unfold; "wings" {wing:
+## [Vector4(height, sweep, twist, bend), how much]}; "tongue": a run of points (forward, up, right), `thick`; "tilt": all of her turned over (degrees round
+## her length, her breadth, upright), about her trunk.
+func _limbs(q: Dictionary, turn: Basis) -> void:
+	var T0: Transform3D = _bone[B_TRUNK]
+	var lk0: float = q.get("leg_k", 1.0)
+	for leg in q.get("legs", {}):
+		var w: float = q["legs"][leg][1]
+		if w <= 0.001:
+			continue
+		var foot: Vector3 = turn * (q["legs"][leg][0] as Vector3)
+		var i: int = B_LEG + leg * 3
+		var lk := lerpf(1.0, lk0, w)
+		var L: Array = LEGS[leg % 3]
+		var coxa: Vector3 = _bone[i].origin
+		if w < 1.0:
+			foot = (_bone[i + 2] * Vector3(float(L[2]) * 0.8, 0, 0)).lerp(foot, w)
+		var out := (foot - coxa) * Vector3(1, 0, 1)
+		out = out.normalized() if out.length() > 1.0 else turn * Vector3(0, 0, 1)
+		# (the last joint comes down on its point)
+		var an := foot - (out * 0.35 + Vector3.DOWN).normalized() * float(L[2]) * lk
+		var most := (float(L[0]) + float(L[1])) * lk - 2.0
+		if (an - coxa).length() > most:
+			an = coxa + (an - coxa).normalized() * most
+		var kn := _ik(coxa, an, float(L[0]) * lk, float(L[1]) * lk, out * 0.8 + Vector3.UP * 1.6)
+		_bone[i] = Transform3D(_axes(kn - coxa, T0.basis.y).scaled_local(Vector3(lk, lk, lk)), coxa)
+		_bone[i + 1] = Transform3D(_axes(an - kn, (kn - coxa) + Vector3.UP * 0.1).scaled_local(Vector3(lk, lk, lk)), kn)
+		_bone[i + 2] = Transform3D(_axes(foot - an, Vector3.UP + out * 0.3).scaled_local(Vector3(clampf((foot - an).length() / float(L[2]), 0.5, 1.9), lk, lk)), an)
+	for wg in q.get("wings", {}):
+		var wk: float = q["wings"][wg][1]
+		if wk <= 0.001:
+			continue
+		var g: Vector4 = q["wings"][wg][0]
+		var hind: bool = wg % 2 == 1
+		var s := -1.0 if wg < 2 else 1.0
+		var p: Vector3 = _bone[B_WING + wg * NODES].origin
+		var at0 := p
+		var seg := (LH if hind else LF) / (NODES - 1)
+		for j in NODES:
+			var u := j / float(NODES - 1)
+			var el := deg_to_rad(g.x + g.w * u * u)
+			var sw := deg_to_rad(g.y)
+			var lat := T0.basis.z * s * cos(el) + T0.basis.y * sin(el)
+			var c := lat * cos(sw) + T0.basis.x * sin(sw)
+			var d := lat * sin(sw) - T0.basis.x * cos(sw)
+			var nn := c.cross(d) * s
+			d = d * cos(deg_to_rad(g.z)) + nn * sin(deg_to_rad(g.z))
+			nn = c.cross(d) * s
+			var k: int = B_WING + int(wg) * NODES + j
+			var B := Basis(c, d, nn)
+			if wk < 1.0:
+				# (between the two, turned and not squeezed)
+				var was := _bone[k].basis.orthonormalized()
+				B = Basis(was.get_rotation_quaternion().slerp(B.get_rotation_quaternion(), wk)) if was.determinant() > 0.0 and B.determinant() > 0.0 else _between(was, B, wk)
+			_bone[k] = Transform3D(B, at0)
+			at0 += B.x * seg
+			p += c * seg
+	if q.has("tongue"):
+		var P: Array = [_bone[B_HEAD] * Vector3(27, -17, 0)]
+		for v in q["tongue"]:
+			P.append(turn * (v as Vector3))
+		var cu := Curve3D.new()
+		for i in P.size():
+			var tn: Vector3 = (P[mini(i + 1, P.size() - 1)] - P[maxi(i - 1, 0)]) / 6.0
+			cu.add_point(P[i], -tn, tn)
+		var long := cu.get_baked_length()
+		tongue_way = PackedVector3Array()
+		for i in 41:
+			tongue_way.append(cu.sample_baked(long * i / 40.0, true))
+		for j in 8:
+			_bone[B_TONGUE + j] = Transform3D(Basis(Vector3.RIGHT * 0.01, Vector3.UP * 0.01, Vector3.BACK * 0.01), P[0])
+	else:
+		tongue_way = PackedVector3Array()
+	if q.has("tilt") and (q["tilt"] as Vector3).length() > 0.01:
+		var e: Vector3 = q["tilt"]
+		var R := Basis(turn * Vector3(1, 0, 0), deg_to_rad(e.x)) * Basis(turn * Vector3(0, 0, 1), deg_to_rad(e.y)) * Basis(Vector3.UP, deg_to_rad(e.z))
+		for i in BONES:
+			_bone[i] = Transform3D(R * _bone[i].basis, T0.origin + R * (_bone[i].origin - T0.origin))
+
+
+## Where her tongue lies when a move has it (its own drawing: moth_fight_fx.gd), 41 points; none, it is rolled up on her own bones.
+var tongue_way := PackedVector3Array()
+
+
+## (two ways a left wing stands, which are no turns but mirrored ones: the same between them)
+static func _between(a: Basis, b: Basis, k: float) -> Basis:
+	var m := Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
+	return Basis((a * m).orthonormalized().get_rotation_quaternion().slerp((b * m).orthonormalized().get_rotation_quaternion(), k)) * m
 
 
 ## (how far ahead of its tip a wing's root goes, seconds; how much later the hind wings come)

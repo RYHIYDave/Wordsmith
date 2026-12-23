@@ -95,11 +95,16 @@ static func shows(m, list: String, _i: int) -> void:
 	var due: float = float(rig.get_meta("due", 0.0)) + dt
 	var now := _now(m, list)
 	# (drawn thirty times a second and no more; and not at all while nothing of her is on the screen)
-	if rig.has_meta("was") and (due < float(EVERY[int(Rig.LIGHT)]) - 0.002 or not _in_sight(m)):
+	if rig.has_meta("was") and (due < float(EVERY[int(Rig.LIGHT)]) - 0.002 or not (_in_sight(m) or m.h2.has_method("pose_name"))):
 		rig.set_meta("due", due)
 		return
 	rig.set_meta("due", 0.0)
 	if m.frozen_t > 0.0 and not m.dead and rig.has_meta("was"):
+		return
+	if m.h2 != null and m.h2.has_method("pose_name") and m.h2.fx != null and not m.waits:
+		fight_step(rig, m, due)
+		s.set_meta("top", rig.get_meta("top"))
+		s.visible = s.visible and not (m.dead or m.h2.ended)
 		return
 	step(rig, m, str(now[0]), float(now[1]), due)
 	s.set_meta("top", rig.get_meta("top"))
@@ -116,10 +121,13 @@ static func _eye_up(m, rig) -> void:
 	var h = m.mgr.hero if m.mgr != null else null
 	if h == null or not is_instance_valid(h) or m.waits or m.state == "sleep" or h.scene_on or not h.alive or (m.dead and m._anim_t > 4.4):
 		return
-	if m.world.distance_to(h.world) > 13.0:
+	if m.world.distance_to(h.world) > 13.0 and not m.h2.has_method("pose_name"):
 		return
 	# (her brow and both eyes under the bar of her name, between the buttons on the left and the map on the right; he in the lower third if need be,
 	# never on the buttons; and where the two are too far apart for one picture, it stands a little further off)
+	if m.h2 != null and m.h2.has_method("pose_name"):
+		_eye_fight(m, rig, h)
+		return
 	var F := face_on(m, rig)
 	var V: Vector2 = m.get_viewport_rect().size
 	var top := 100.0
@@ -137,6 +145,29 @@ static func _eye_up(m, rig) -> void:
 	at.x = clampf(at.x, hp.x - (V.x * 0.5 - 90.0) / z, hp.x + (V.x * 0.5 - 90.0) / z)
 	h.look_want = at - c
 	h.look_zoom_want = 1.0 if z > 0.985 else z
+
+
+## In her new fight the picture stands further off, over the two of them; and while she is away in the fog, over him and her way back.
+static func _eye_fight(m, rig, h) -> void:
+	var F := face_on(m, rig)
+	var V: Vector2 = m.get_viewport_rect().size
+	var near := 1.0 - smoothstep(8.5, 12.5, float(m.h2._far))
+	var top := 96.0
+	var low := V.y - 82.0
+	var hp: Vector2 = h.position
+	var c := hp + Vector2(0, -24)
+	var z := clampf((low - top) / maxf(1.0, hp.y - F.position.y), 0.72, 0.86)
+	z = lerpf(0.74, z, near)
+	var want := Vector2(c.x + clampf((F.get_center().x - c.x) * 0.38, -190.0, 190.0), minf(c.y - 60.0, F.position.y + (V.y * 0.5 - top) / z))
+	want.y = clampf(want.y, hp.y - (low - V.y * 0.5) / z, hp.y + 60.0)
+	want.x = clampf(want.x, F.end.x - (V.x * 0.5 - 190.0) / z, F.position.x + (V.x * 0.5 - 245.0) / z)
+	want.x = clampf(want.x, hp.x - (V.x * 0.5 - 120.0) / z, hp.x + (V.x * 0.5 - 120.0) / z)
+	var away := c + Vector2(clampf((m.position.x + m.tug.x - c.x) * 0.45, -230.0, 230.0), clampf((m.position.y + m.tug.y - 230.0 - c.y) * 0.42, -215.0, 50.0))
+	# (never a jerk: what it looks at is eased before the camera eases it again)
+	var at: Vector2 = (rig.get_meta("eye", want) as Vector2).lerp(away.lerp(want, near), 1.0 - exp(-m.get_process_delta_time() * 5.0))
+	rig.set_meta("eye", at)
+	h.look_want = at - c
+	h.look_zoom_want = z
 
 
 ## Her brow and her two eyes, a box in the place's own dots.
@@ -238,6 +269,68 @@ static func step(rig, m, move: String, t: float, dt: float) -> void:
 	rig.set_meta("wing", P["wing"])
 	rig.lead = move_toward(rig.lead, float(Mv.LEADS.get(move, Rig.LEAD)), dt * 0.5)
 	rig.pose(at, t, yaw)
+	rig.draw()
+	rig.set_meta("was", P)
+	var up: float = (Rig.AY - Rig.dot_of(rig.bone(Rig.B_TRUNK).origin).y) * 0.5 + 52.0
+	rig.set_meta("top", lerpf(float(rig.get_meta("top", up)), up, 0.2))
+
+
+## HER NEW FIGHT (moth_fight.gd): her body as its move has it now.
+const Poses := preload("res://scripts/act3/moth_fight_poses.gd")
+
+
+static func fight_step(rig, m, dt: float) -> void:
+	var F = m.h2
+	rig.clock += dt
+	if rig.get_meta("move", "") != F.move:
+		rig.set_meta("from", rig.get_meta("was") if rig.has_meta("was") and rig.get_meta("was").has("wk") else {})
+		rig.set_meta("since", 0.0)
+		rig.set_meta("move", F.move)
+	var since: float = float(rig.get_meta("since", 1.0)) + dt
+	rig.set_meta("since", since)
+	var P: Dictionary = F.pose()
+	var from: Dictionary = rig.get_meta("from", {})
+	var k := clampf(since / 0.22, 0.0, 1.0)
+	if k < 1.0 and not from.is_empty():
+		# (turned over and over, she is not turned back the long way)
+		var turned: Vector3 = from["tilt"]
+		from["tilt"] = Vector3(fposmod(turned.x - P["tilt"].x + 180.0, 360.0) - 180.0 + P["tilt"].x, turned.y, turned.z)
+		P = Poses.mixed(from, P, k * k * (3.0 - 2.0 * k))
+	var yaw: float = rig.get_meta("yaw")
+	var to: float = atan2(m.face.y, m.face.x)
+	var turn := angle_difference(yaw, to)
+	yaw = yaw + clampf(turn * (1.0 - exp(-dt * 11.0)), -9.0 * dt, 9.0 * dt)
+	F._turn = turn
+	F._yaw = yaw
+	rig.set_meta("yaw", yaw)
+	var world: Vector2 = F.pos
+	var way := (world - (rig.get_meta("at") as Vector2)) * Rig.TILE
+	rig.set_meta("at", world)
+	var fwd := Vector3(cos(yaw), 0, sin(yaw))
+	var trunk := fwd * float(P["x"]) + Vector3.UP * float(P["z"])
+	var v: Vector3 = (trunk - (rig.get_meta("trunk", trunk) as Vector3) + Vector3(way.x, 0, way.y)) / maxf(dt, 0.001)
+	rig.set_meta("trunk", trunk)
+	rig.wind = rig.wind.lerp((v * -0.055).limit_length(34.0), 1.0 - exp(-dt * 12.0))
+	var h = m.mgr.hero
+	rig.look_to = Vector3((h.world.x - world.x) * Rig.TILE, 24.0, (h.world.y - world.y) * Rig.TILE)
+	var fl := flame_of(m)
+	if F.flare >= 0.0 or F.move == "claw":
+		rig.look_to = Vector3((fl[0].x - world.x) * Rig.TILE, 70.0, (fl[0].y - world.y) * Rig.TILE)
+	rig.warm = float(fl[1]) * 1.2
+	rig.flame = Vector3((fl[0].x - world.x) * Rig.TILE, 60.0, (fl[0].y - world.y) * Rig.TILE)
+	rig.eyes = clampf(float(P["eyes"]), 0.0, 1.0)
+	rig.burn = F.scars
+	rig.cast = true
+	# (far off, the fog has her)
+	var mat: ShaderMaterial = m._sprite.material
+	var far := smoothstep(9.5, 19.0, F._far)
+	mat.set_shader_parameter("veil", Color(0.88, 0.885, 0.91, 0.80 * far))
+	mat.set_shader_parameter("edge", Color(0.74, 0.22, 0.42, 1.0 - far))
+	var phase: float = F.beat_at
+	var rate: float = F.beat_rate
+	rig.lead = 0.13
+	rig.pose(func(_u: float) -> Dictionary: return P, 0.0, yaw, func(u: float) -> Dictionary: return Poses.wings_of(P, phase + u * rate), F.limbs(P))
+	rig.set_meta("posed", int(rig.get_meta("posed", 0)) + 1)
 	rig.draw()
 	rig.set_meta("was", P)
 	var up: float = (Rig.AY - Rig.dot_of(rig.bone(Rig.B_TRUNK).origin).y) * 0.5 + 52.0

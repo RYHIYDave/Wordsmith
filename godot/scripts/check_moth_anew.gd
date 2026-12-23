@@ -75,6 +75,8 @@ func run(main, hero, d: String) -> void:
 			_force()
 		"cost":
 			await _cost()
+		"new":
+			await load("res://scripts/check_moth_fight.gd").new().run(M, h, boss, top, dir)
 		"hands":
 			await _hands()
 		_:

@@ -60,6 +60,11 @@ var _her = null
 var _met := false
 var _home := -1.0
 var _home_k := Vector2.ZERO
+## HER FIGHT'S OWN (act3/moth_fight.gd): the hour (white: day), how high the flame burns (1 as ever), and the light in her belly (where, how far, how strong)
+var amb := Color.WHITE
+var lamp := 1.0
+var _dimmed := false
+var other := Vector4(0, 0, 1, 0)
 
 const AIR := """
 uniform sampler2D fog : filter_nearest, repeat_enable;
@@ -71,6 +76,8 @@ uniform vec2 wave = vec2(-3.0, 0.0);
 uniform vec4 flame = vec4(0.0, 0.0, 1.0, 0.0);
 uniform vec3 pale_a = vec3(0.8);
 uniform vec3 pale_b = vec3(0.9);
+uniform vec3 amb = vec3(1.0);      // (the hour: 1 the white day; act3/moth_fight.gd brings the evening and the night)
+uniform vec4 other = vec4(0.0, 0.0, 1.0, 0.0);      // (a light that is not the flame's: hers, who has drunk it)
 vec3 beaten(vec3 c, vec2 p, float n) {
 	float d = wave.x - (p.x - mid.x) / 633.0 - (p.y - mid.y) / 1500.0 - (n - 0.5) * 0.5;
 	float s = floor(smoothstep(0.0, 0.7, d) * (1.0 - smoothstep(1.4, 2.6, d)) * 6.0 + 0.5) / 6.0;
@@ -80,7 +87,15 @@ vec3 warmed(vec3 c, vec2 p, float n) {
 	if (flame.w <= 0.0) return c;
 	float q = length((p - flame.xy) * vec2(1.0, 2.0)) / flame.z + (n - 0.5) * 0.22;
 	float w = q < 0.36 ? 1.0 : q < 0.66 ? 0.62 : q < 1.0 ? 0.3 : 0.0;
-	return mix(c, c * vec3(1.42, 1.08, 0.66) + vec3(0.07, 0.03, 0.0), w * flame.w);
+	return mix(c, c * vec3(1.42, 1.08, 0.66) + vec3(0.07, 0.03, 0.0), w * min(flame.w, 1.35));
+}
+// (what the hour takes away, and what a light gives back round it, in four steps)
+vec3 houred(vec3 c, vec2 p, float n) {
+	if (amb.g > 0.995) return c;
+	float q = length((p - flame.xy) * vec2(1.0, 2.0)) / (flame.z * 1.5) + (n - 0.5) * 0.16;
+	float o = length((p - other.xy) * vec2(1.0, 1.8)) / other.z + (n - 0.5) * 0.16;
+	float k = max(floor(clamp(1.15 - q, 0.0, 1.0) * 4.0 + 0.5) / 4.0 * min(flame.w, 1.2), floor(clamp(1.15 - o, 0.0, 1.0) * 5.0 + 0.5) / 5.0 * other.w);
+	return c * mix(amb, vec3(1.12, 0.94, 0.78), clamp(k, 0.0, 1.0));
 }
 float fogged(vec2 p, vec2 s, float big) { return texture(fog, (floor(p / big) + s) / vec2(512.0, 256.0)).r; }
 """
@@ -92,7 +107,7 @@ const ON_GROUND := """
 		float n = (a + b) * 0.5;
 		COLOR.rgb = warmed(COLOR.rgb, p, a);
 		COLOR.rgb = mix(COLOR.rgb, pale_a, n > th + 0.07 ? 0.52 : n > th ? 0.26 : 0.0);
-		COLOR.rgb = beaten(COLOR.rgb, p, a);
+		COLOR.rgb = houred(beaten(COLOR.rgb, p, a), p, a);
 	}
 }
 """
@@ -100,7 +115,7 @@ const ON_STANDS := """
 	{
 		vec2 p = floor(at / 2.0) * 2.0;
 		float a = fogged(p, slide.xy, 2.0);
-		COLOR.rgb = beaten(warmed(COLOR.rgb, p, a), p, a);
+		COLOR.rgb = houred(beaten(warmed(COLOR.rgb, p, a), p, a), p, a);
 	}
 }
 """
@@ -111,7 +126,7 @@ const ON_DEEP := """
 		float a = fogged(p, slide.xy, 2.0);
 		float up = clamp(0.5 - at.y / 584.0 + (a - 0.5) * 0.12, 0.0, 1.0);
 		COLOR.rgb = mix(COLOR.rgb * mix(0.80, 1.0, smoothstep(0.0, 0.5, up)), pale_b * 1.035, floor(clamp(up * 1.05 - 0.2, 0.0, 0.72) * 8.0 + 0.5) / 8.0);
-		COLOR.rgb = beaten(COLOR.rgb, p, a);
+		COLOR.rgb = beaten(COLOR.rgb, p, a) * mix(amb, vec3(1.0), 0.18);
 	}
 }
 """
@@ -130,7 +145,7 @@ void fragment() {
 	float env = 1.0 - q.x * q.x * abs(q.x) - 0.9 * q.y * q.y;
 	float v = n * 0.8 + env * 0.9 - 1.45 + thick * 0.4 - 0.9 * (1.0 - smoothstep(66.0, 190.0, length((p - him) * vec2(1.0, 1.7))));
 	if (v < 0.0) discard;
-	COLOR = vec4(beaten(v < 0.09 ? pale_a : pale_b, p, n), v < 0.09 ? 0.42 : 0.74);
+	COLOR = vec4(beaten(v < 0.09 ? pale_a : pale_b, p, n) * amb, v < 0.09 ? 0.42 : 0.74);
 }
 """
 const SHRED := """
@@ -327,6 +342,9 @@ func _process(dt: float) -> void:
 	var scene: bool = sc != null and is_instance_valid(sc) and not sc._turned
 	_thick = move_toward(_thick, 0.0 if scene else (float(THICK.get(_room, 0.4)) * (0.5 if foes > 0 else 1.0) * (0.55 if _home >= 0.0 else 1.0)), dt * 0.35)
 	_step_beat(dt, mid, scene, foes > 0)
+	if amb != Color.WHITE or _dimmed:
+		_dimmed = amb != Color.WHITE
+		in_shade = Color(1.03, 1.02, 1.05) * amb
 	_wind = move_toward(_wind, 0.0, dt * 26.0)
 	var push := 1.0 + _wind * 0.16
 	_slide[0] += Vector2(-5.0 * push, -0.8) * dt
@@ -343,6 +361,8 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("thick", _thick)
 		m.set_shader_parameter("wave", _wave)
 		m.set_shader_parameter("flame", fl)
+		m.set_shader_parameter("amb", Vector3(amb.r, amb.g, amb.b))
+		m.set_shader_parameter("other", other)
 		m.set_shader_parameter("pale_a", Vector3(a.r, a.g, a.b))
 		m.set_shader_parameter("pale_b", Vector3(b.r, b.g, b.b))
 		m.set_shader_parameter("slide", Vector4(roundf(_slide[0].x), roundf(_slide[0].y), roundf(_slide[1].x), roundf(_slide[1].y)))
@@ -421,7 +441,7 @@ func _stand_at() -> Vector2:
 func _bell_now() -> Array:
 	var up := _stand_at() - Vector2(0, STAND_H * ZPX)
 	if _down < 0.0:
-		return [up, 0.0, 1.0]
+		return [up, 0.0, lamp]
 	var t := _t - _down
 	var k := clampf(t / 0.38, 0.0, 1.0)
 	# (it goes over in a high short arc, strikes, rolls on past and back, and lies; it gutters, and does not go out)
