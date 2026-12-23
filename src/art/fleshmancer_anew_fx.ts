@@ -150,33 +150,35 @@ export function paintArm(k: number, kind: number): Pic {
 export const STREAM_WAYS = 32, STREAM_N = 4;
 /** Where its root is, as he holds the staff while it pours: tiles before him, dots up. */
 export const STREAM_ROOT = { r: 0, z: 0 };
-export function paintStream(way: number, k: number): Pic {
+/** (his apprentice's: from his hand, half as far, thinner) */
+export const BOY_ROOT = { r: 0, z: 0, far: 3.75, w: 0.54, n: 24 };
+export function paintStream(way: number, k: number, o = { ...STREAM_ROOT, far: 7.0, w: 1, n: 40 }): Pic {
   const W = 720, H = 440, ax = 360, ay = 230, st = stage('front', ax, ay, { w: W, h: H });
   const fl = new Flames(W, H);
   const d: V3 = [Math.cos(way), -Math.sin(way), 0], s: V3 = [-d[1], d[0], 0];
-  const r0 = STREAM_ROOT.r * TILE3, r1 = 7.0 * TILE3, z0 = STREAM_ROOT.z;
+  const r0 = o.r * TILE3, r1 = o.far * TILE3, z0 = o.z, S0 = o.w, long0 = (r1 - r0) / ((7.0 - 1.62) * TILE3);
   // down from the jaws to the floor within two tiles, then along it, rolling up at its end
   const at = (u: number, side: number, lift: number): [number, number] => {
     const r = r0 + (r1 - r0) * u, land = clamp(u / 0.3), z = z0 * (1 - land) ** 1.4 + 3 + lift;
-    const w = side * (3 + 17 * Math.min(1, u * 1.9));
+    const w = side * S0 * (3 + 17 * Math.min(1, u * 1.9));
     // (behind as it is thrown round: its far end hangs back a little)
-    return st.at(at3([0, 0, 0], d, r, s, w - 13 * u * u, [0, 0, 1], z)) as [number, number];
+    return st.at(at3([0, 0, 0], d, r, s, w - 13 * S0 * u * u, [0, 0, 1], z)) as [number, number];
   };
-  const [ex, ey] = at(0.9, 0, 0), [sx, sy] = at(0.35, 0, 0), flat = clamp(Math.hypot(ex - sx, ey - sy) / 150, 0.3, 1), down = clamp((ey - sy) / 82);
+  const [ex, ey] = at(0.9, 0, 0), [sx, sy] = at(0.35, 0, 0), flat = clamp(Math.hypot(ex - sx, ey - sy) / (150 * long0), 0.3, 1), down = clamp((ey - sy) / (82 * long0));
   // (seen end on, its tongues stand up instead of lying along it: narrower, taller)
-  const N = 40, ph = k / STREAM_N;
+  const N = o.n, ph = k / STREAM_N;
   for (let j = 0; j < N; j++) {
     const lane = [0, -0.45, 0.5, -0.95, 1.0, 0.2, -0.2][j % 7], u0 = ((j / N) * 1.0 + ph / N * 7) % 1, long = (0.16 + 0.17 * hash(j % 7, j, 3)) * (1 + 0.7 * down);
-    const curl = (6 + 26 * hash(j, 7, 4) * (0.35 + 0.65 * u0)) * (1.9 - 0.9 * flat) * (1 - 1.05 * down), pts: [number, number][] = [];
+    const curl = S0 * (6 + 26 * hash(j, 7, 4) * (0.35 + 0.65 * u0)) * (1.9 - 0.9 * flat) * (1 - 1.05 * down), pts: [number, number][] = [];
     for (let i = 0; i <= 6; i++) {
       const q = i / 6, u = Math.min(1.03, u0 * 0.92 + long * q);
       pts.push(at(u, lane * (1 + 0.25 * q) + 0.14 * Math.sin(q * 5 + j + ph * TAU), curl * q ** 2.2 * (Math.abs(lane) > 0.4 ? 1.25 : 0.8)));
     }
-    fl.tongue(pts, (12 + 10 * Math.min(1, u0 * 2)) * (0.7 + 0.5 * hash(j, 5, 6)) * (0.55 + 0.45 * flat), 1.26 - 0.5 * u0 - 0.16 * Math.abs(lane), j * 3 + k * 41, 0.2);
+    fl.tongue(pts, S0 ** 0.75 * (12 + 10 * Math.min(1, u0 * 2)) * (0.7 + 0.5 * hash(j, 5, 6)) * (0.55 + 0.45 * flat), 1.26 - 0.5 * u0 - 0.16 * Math.abs(lane), j * 3 + k * 41, 0.2);
   }
   // its white root out of the jaws, and tongues torn off its end
-  for (const q of [-0.3, 0, 0.3]) fl.tongue([at(0, 0, 0), at(0.12, q * 0.4, 0), at(0.3, q, 2), at(0.46, q * 1.4, 6)], 17, 1.5, 90 + k * 7 + q * 10, 0.4);
-  for (let j = 0; j < 6; j++) { const l = -0.9 + j * 0.36, up = (16 + 22 * hash(j, k, 2)) * (1 - 1.2 * down); fl.tongue([at(0.86 + 0.05 * hash(j, k, 1), l, 0), at(0.95, l, up * 0.4), at(1.0, l * 1.05, up)], 13, 0.86, 200 + j + k * 9, 0.25); }
+  for (const q of [-0.3, 0, 0.3]) fl.tongue([at(0, 0, 0), at(0.12, q * 0.4, 0), at(0.3, q, 2), at(0.46, q * 1.4, 6 * S0)], 17 * S0 ** 0.6, 1.5, 90 + k * 7 + q * 10, 0.4);
+  for (let j = 0; j < 6; j++) { const l = -0.9 + j * 0.36, up = S0 * (16 + 22 * hash(j, k, 2)) * (1 - 1.2 * down); fl.tongue([at(0.86 + 0.05 * hash(j, k, 1), l, 0), at(0.95, l, up * 0.4), at(1.0, l * 1.05, up)], 13 * S0 ** 0.75, 0.86, 200 + j + k * 9, 0.25); }
   const px = new Px(W, H);
   fl.lay(px);
   edge(px, ENEMY_RIM);
@@ -320,15 +322,15 @@ export function flatRing(i: number): { dark: Px; glow: Px; ax: number; ay: numbe
   return { dark, glow, ax: half, ay: half };
 }
 /** WHAT THE FIRE LEAVES: stone burnt black along its lane, its edge torn, embers dying in it. */
-export function flatChar(kind: number): { dark: Px; glow: Px; ax: number; ay: number } {
-  const W = Math.round(6.3 * FLAT), H = 30, dark = new Px(W, H), glow = new Px(W, H);
+export function flatChar(kind: number, far = 6.3, H = 30): { dark: Px; glow: Px; ax: number; ay: number } {
+  const W = Math.round(far * FLAT), dark = new Px(W, H), glow = new Px(W, H);
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
-    const e = Math.min(1, x / 18, (W - x) / 26), hw = 9.5 * e * (0.72 + 0.5 * hash(x >> 3, y > 15 ? 1 : 0, kind)) + 1.5 * hash(x >> 1, y >> 1, kind + 4), d = Math.abs(y - 14.5), i = (y * W + x) * 4;
+    const e = Math.min(1, x / 18, (W - x) / 26), hw = (H / 30) * 9.5 * e * (0.72 + 0.5 * hash(x >> 3, y > H / 2 ? 1 : 0, kind)) + 1.5 * hash(x >> 1, y >> 1, kind + 4), d = Math.abs(y - H / 2 + 0.5), i = (y * W + x) * 4;
     if (d > hw) continue;
     const c: RGB = d > hw - 2 ? [34, 24, 44] : hash(x >> 1, y >> 1, kind + 9) > 0.8 ? [28, 18, 38] : [15, 9, 26];
     dark.d[i] = c[0]; dark.d[i + 1] = c[1]; dark.d[i + 2] = c[2]; dark.d[i + 3] = d > hw - 1 ? 150 : 225;
   }
-  crack(dark, glow, broken([8, 14], [W - 16, 15], 9, 4.5, kind + 31), (k) => 2.6 * (1 - 0.5 * k));
-  return { dark, glow, ax: 0, ay: 14.5 };
+  crack(dark, glow, broken([8, H / 2 - 1], [W - 16, H / 2], Math.max(5, Math.round(9 * far / 6.3)), 4.5 * H / 30, kind + 31), (k) => 2.6 * (1 - 0.5 * k));
+  return { dark, glow, ax: 0, ay: H / 2 - 0.5 };
 }
 void dot; void lerp3; void sub;

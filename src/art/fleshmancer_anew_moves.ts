@@ -8,7 +8,7 @@ import type { DeadArm, Extra, FaFrame, Hang } from './fleshmancer_anew';
 import { hash } from './kit';
 import { TILE3 } from './new_mobs3';
 import { add, cross, dot, heading, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
-import type { Bones, Rot, Skeleton, V3 } from './skeleton';
+import type { Bones, Build, Rot, Skeleton, V3 } from './skeleton';
 
 const D = Math.PI / 180;
 const f = (n: number): number => n / 30;
@@ -22,7 +22,7 @@ export interface Pose {
   px: number; py: number; pz: number; yaw: number; pitch: number; roll: number; twist: number; bend: number; side: number;
   faceTurn: number; faceUp: number; faceTilt: number; rhx: number; rhy: number; rhz: number; re: number; lhx: number; lhy: number; lhz: number; le: number;
   phi: number; lean: number; spin: number; lon: number; lat: number; rw: number; rg: number; lg: number; rl: number; lp: number;
-  jaw: number; heat: number; curl: number; wrist: number; turnh: number; palm: number; eyes: number;
+  jaw: number; heat: number; curl: number; wrist: number; turnh: number; palm: number; eyes: number; slv: number;
 }
 type Key = keyof Pose;
 type Ease = 'io' | 'lin' | 'out' | 'in';
@@ -34,16 +34,16 @@ export const REST: Pose = {
   px: 0, py: 0, pz: 4.5, yaw: -6, pitch: -1, roll: 0, twist: 6, bend: 2, side: 0, faceTurn: 4, faceUp: 5, faceTilt: 0,
   rhx: 5, rhy: -12.5, rhz: -10, re: 34, lhx: 12, lhy: 9, lhz: -6, le: 30,
   phi: 88, lean: -0.13, spin: 0, lon: 0, lat: 10, rw: 0, rg: 40, lg: 48, rl: 0, lp: 0,
-  jaw: 0.12, heat: 0.75, curl: 0.22, wrist: -58, turnh: 180, palm: 1, eyes: 1,
+  jaw: 0.12, heat: 0.75, curl: 0.22, wrist: -58, turnh: 180, palm: 1, eyes: 1, slv: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
 const R = REST;
 
-export function beats(long: number, list: readonly Beat[], more: Partial<Record<Key, (t: number) => number>> = {}, ends: { start?: Partial<Pose>; end?: Partial<Pose> } = {}): (t: number) => Pose {
-  const all: Beat[] = [[0, { ...REST, ...ends.start }], ...list, [long, { ...REST, ...ends.end }]];
+export function beats(long: number, list: readonly Beat[], more: Partial<Record<Key, (t: number) => number>> = {}, ends: { start?: Partial<Pose>; end?: Partial<Pose> } = {}, rest = REST): (t: number) => Pose {
+  const all: Beat[] = [[0, { ...rest, ...ends.start }], ...list, [long, { ...rest, ...ends.end }]];
   const tr = KEYS.map((k) => {
     const pts: [number, number, Ease][] = [];
-    let v = REST[k];
+    let v = rest[k];
     for (const [t, p, e] of all) { if (p[k] !== undefined) v = p[k] as number; pts.push([t, v, e ?? 'io']); }
     return pts;
   });
@@ -64,10 +64,15 @@ export function beats(long: number, list: readonly Beat[], more: Partial<Record<
   };
 }
 /** Held, trembling: 1 from `a` to `b`. */
-const held = (a: number, b: number) => (t: number): number => ramp(t, a, a + 2 / 30) * (1 - ramp(t, b - 1 / 30, b));
-const shiver = (t: number, a: number, k: number): number => a * (Math.sin(t * 61 + k) * 0.6 + Math.sin(t * 43 + 2 * k) * 0.4);
+export const held = (a: number, b: number) => (t: number): number => ramp(t, a, a + 2 / 30) * (1 - ramp(t, b - 1 / 30, b));
+export const shiver = (t: number, a: number, k: number): number => a * (Math.sin(t * 61 + k) * 0.6 + Math.sin(t * 43 + 2 * k) * 0.4);
 
+/** Whose move it is, where it is not his: the body, how high on the staff the hand is, the robe's links and how wide it falls (his apprentice). */
+export interface Body { build: Build; grip: number; links: number; link: number; wide: readonly number[] }
 export interface FaMove {
+  who?: Body;
+  /** Which picture is shown for picture `i` (one held for two where he is slow). */
+  hold?: (i: number) => number;
   long: number;
   fps: number;
   n: number;
@@ -321,10 +326,10 @@ export const FA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'setOff', 'hal
 
 // --- A POSE MADE A SKELETON ---------------------------------------------------------------------------------------------------------------------------
 const STAND = standing(FA_BODY);
-export function boned(p: Pose): Bones {
+export function boned(p: Pose, stand: Bones = STAND): Bones {
   const w = [Math.atan2(p.lean, -Math.cos(p.phi * D)) / D, Math.asin(clamp(Math.sin(p.phi * D) / Math.hypot(Math.cos(p.phi * D), p.lean, Math.sin(p.phi * D)), -1, 1)) / D];
   return {
-    ...STAND, px: p.px, py: p.py, pz: p.pz, yaw: p.yaw, pitch: p.pitch, roll: p.roll, twist: p.twist, bend: p.bend, side: p.side, faceTurn: p.faceTurn, faceUp: p.faceUp, faceTilt: p.faceTilt,
+    ...stand, px: p.px, py: p.py, pz: p.pz, yaw: p.yaw, pitch: p.pitch, roll: p.roll, twist: p.twist, bend: p.bend, side: p.side, faceTurn: p.faceTurn, faceUp: p.faceUp, faceTilt: p.faceTilt,
     lfz: p.pz + 6, rfz: p.pz + 6, lfx: p.px - 1, rfx: p.px - 1, lfp: 45, rfp: 45,
     rhIn: 1, rhx: p.rhx, rhy: p.rhy, rhz: p.rhz, re: p.re, lhIn: 1, lhx: p.lhx, lhy: p.lhy, lhz: p.lhz, le: p.le, wAz: w[0], wEl: w[1], wRoll: 0,
   } as Bones;
@@ -343,28 +348,29 @@ export function stoodAt(m: FaMove, t0: number): Stood {
   const t = m.loop ? ((t0 % m.long) + m.long) % m.long : clamp(t0, 0, m.long);
   if (m.stood) return m.stood(t);
   const p = m.pose(t);
-  const q = boned(p);
-  let s = solve(FA_BODY, q as never);
+  const body = m.who?.build ?? FA_BODY, GR = m.who?.grip ?? GRIP;
+  const q = boned(p, m.who ? standing(body) : STAND);
+  let s = solve(body, q as never);
   let staff: Extra['staff'] = null;
   const way0 = heading((q.wAz as number), (q.wEl as number));
-  let foot = add(s.handR, mul(way0, -GRIP)), way = way0, hr = s.handR, hl = s.handL;
+  let foot = add(s.handR, mul(way0, -GR)), way = way0, hr = s.handR, hl = s.handL;
   if (p.rw > 0) {
     foot = lerp3(foot, PLANT.foot, p.rw);
     way = norm(lerp3(way0, PLANT.way, p.rw));
     hr = lerp3(lerp3(hr, add(foot, mul(way, p.rg)), p.rw), s.handR, p.rl);
     staff = { foot, way };
   }
-  if (p.lon > 0) hl = lerp3(hl, add(foot, mul(way, GRIP - p.lat)), p.lon);
+  if (p.lon > 0) hl = lerp3(hl, add(foot, mul(way, GR - p.lat)), p.lon);
   if (p.lp > 0) hl = lerp3(hl, add(foot, mul(way, p.lg)), p.lp);
   if (p.rw > 0 || p.lon > 0 || p.lp > 0) {
-    s = solve(FA_BODY, { ...q, rhIn: 2, rhx: hr[0], rhy: hr[1], rhz: hr[2], lhIn: 2, lhx: hl[0], lhy: hl[1], lhz: hl[2] } as never);
+    s = solve(body, { ...q, rhIn: 2, rhx: hr[0], rhy: hr[1], rhz: hr[2], lhIn: 2, lhx: hl[0], lhy: hl[1], lhz: hl[2] } as never);
     if (!staff) {
       // (the staff goes with the hand as it came out)
-      foot = add(s.handR, mul(way, -GRIP));
+      foot = add(s.handR, mul(way, -GR));
     }
   }
   const x: Extra = {
-    jaw: clamp(p.jaw), heat: Math.max(0, p.heat), curl: clamp(p.curl), wrist: p.wrist, roll: p.turnh, palm: Math.max(0, p.palm), eyes: p.eyes,
+    jaw: clamp(p.jaw), heat: Math.max(0, p.heat), curl: clamp(p.curl), wrist: p.wrist, roll: p.turnh, palm: Math.max(0, p.palm), eyes: p.eyes, slv: p.slv,
     onStaff: p.lon > 0.93 || p.lp > 0.93 ? p.lat : null, staff,
   };
   if (p.spin) {
@@ -376,13 +382,14 @@ export function stoodAt(m: FaMove, t0: number): Stood {
 }
 
 // --- HIS CLOTH ----------------------------------------------------------------------------------------------------------------------------------------
-const LINKS = 5, LINK = 5.9;
-const WIDE = [8.6, 9.4, 10.5, 11.6, 12.8];
+const HIS_LINKS = 5, HIS_LINK = 5.9;
+const HIS_WIDE = [8.6, 9.4, 10.5, 11.6, 12.8];
 const HANGS = new Map<FaMove, Hang[]>();
 /** The robe through all of a move, a picture at a time. */
 export function hangsOf(m: FaMove): Hang[] {
   const have = HANGS.get(m);
   if (have) return have;
+  const LINKS = m.who?.links ?? HIS_LINKS, LINK = m.who?.link ?? HIS_LINK, WIDE = m.who?.wide ?? HIS_WIDE;
   const dt = 1 / 120, out: Hang[] = [];
   const lead = m.loop ? m.long * 3 : 1.6;
   const X = { v: 0 };

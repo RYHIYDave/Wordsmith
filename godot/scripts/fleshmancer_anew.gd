@@ -5,7 +5,9 @@
 extends RefCounted
 
 const DRAWN := "fleshmancer_anew"
-const LISTS := "res://assets/monsters/fleshmancer_anew_lists.json"
+## (HIS APPRENTICE, the mini fleshmancer of floors 4 and 5, painted anew behind the same switch: src/art/fleshmancer_boy.ts; the breach's stays as it is)
+const BOY := "minifm_anew"
+const BOY_TOP := 47.0
 
 static var FLESH_ANEW := false
 
@@ -43,20 +45,27 @@ static func top(sprite: CanvasItem) -> float:
 
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 2500
-static var _lists = null
+static var _lists := {}
 static var _shader: Shader = null
 static var _inks := {}
 
 
 ## The figure he is drawn from (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
+	if FLESH_ANEW and figure == "minifm":
+		return BOY
 	return DRAWN if FLESH_ANEW and figure == "fleshmancer" else figure
 
 
-static func lists_of() -> Variant:
-	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
-	return _lists
+static func lists_of(drawn := DRAWN) -> Variant:
+	if not _lists.has(drawn):
+		_lists[drawn] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/%s_lists.json" % drawn))[drawn]
+	return _lists[drawn]
+
+
+## Whether this one is drawn anew, he or his apprentice.
+static func anew(art) -> bool:
+	return art != null and (art.name == DRAWN or art.name == BOY)
 
 
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
@@ -107,8 +116,11 @@ void fragment() {
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure (his entrance's).
 static func dress(sprite: CanvasItem, art, list := "") -> void:
 	# (his runes ride up out of his way as he rises off the floor: `top`)
-	sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
-	var mine: bool = art != null and (art.name == DRAWN or art.name == "fleshmancer_anew_entrance")
+	if art != null and art.name == BOY:
+		sprite.set_meta("top", BOY_TOP + (8.0 if list == "raise" else 0.0))
+	else:
+		sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
+	var mine: bool = art != null and (anew(art) or art.name == "fleshmancer_anew_entrance")
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine and not has:
 		sprite.material = ink("res://assets/monsters/%s_ink.png" % art.name)
@@ -129,10 +141,10 @@ static func hold(m) -> void:
 		m.art.want("idle", m.art.side_of(m.face.x, m.face.y)[0])
 		return
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
-	for l in ["idle", "attack", "rings", "raise", "fire", "sink"]:
+	for l in ["idle", "attack", "raise"] if m.art.name == BOY else ["idle", "attack", "rings", "raise", "fire", "sink"]:
 		m.art.want(l, here)
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
-	if m.life < m.max_life * 0.3:
+	if m.life < m.max_life * (0.6 if m.art.name == BOY else 0.3):
 		m.art.want("die", here)

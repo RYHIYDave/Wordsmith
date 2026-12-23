@@ -29,22 +29,22 @@ export const FA_CANVAS = { w: 380, h: 330, ax: 190, ay: 232 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Old wool, wine gone violet. */
-const ROBE = ramp7('#120b2a', '#231440', '#3d1c55', '#5f2662', '#873a6c', '#b45a78', '#e09a94');
+export const ROBE = ramp7('#120b2a', '#231440', '#3d1c55', '#5f2662', '#873a6c', '#b45a78', '#e09a94');
 /** The mantle: hide, waxed and stiff, redder, brighter, worn pale along its edge. */
 const HIDE = ramp7('#1a0c30', '#331146', '#591850', '#86205a', '#b43662', '#da6070', '#f8a48c');
 /** The hood: the robe's wool dyed deeper. */
-const HOOD = ramp7('#0f0a26', '#1f123c', '#38184e', '#5b2160', '#87306a', '#b85076', '#e88e8a');
+export const HOOD = ramp7('#0f0a26', '#1f123c', '#38184e', '#5b2160', '#87306a', '#b85076', '#e88e8a');
 /** What shows of his linings. */
-const LINING = ramp7('#1c0820', '#380c32', '#5e1240', '#8a1e4e', '#b8345c', '#e0606c', '#ffa488');
+export const LINING = ramp7('#1c0820', '#380c32', '#5e1240', '#8a1e4e', '#b8345c', '#e0606c', '#ffa488');
 export const BONE = ramp7('#2a1c40', '#4c3856', '#7a6068', '#a98a7a', '#d2b694', '#efdfbe', '#fffaea');
 /** The bones of his hands: paler, colder. */
-const HAND = ramp7('#30244a', '#574664', '#877482', '#b9a49e', '#dccbb8', '#f4e8d6', '#fffdf4');
-const TRIM = ramp7('#3a0c34', '#6c1444', '#a8244e', '#e04a5c', '#ff8c62', '#ffc474', '#fff0ae');
-const BLACK = ramp7('#080414', '#080414', '#0a0518', '#0c061c', '#0c061c', '#0c061c', '#0c061c');
+export const HAND = ramp7('#30244a', '#574664', '#877482', '#b9a49e', '#dccbb8', '#f4e8d6', '#fffdf4');
+export const TRIM = ramp7('#3a0c34', '#6c1444', '#a8244e', '#e04a5c', '#ff8c62', '#ffc474', '#fff0ae');
+export const BLACK = ramp7('#080414', '#080414', '#0a0518', '#0c061c', '#0c061c', '#0c061c', '#0c061c');
 /** The enemy's fire: pink burning to gold (art/mkit.ts FLAME), white at its heart. */
 export const FIRE7 = ramp7('#4c0c46', '#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffbea');
 /** What that fire makes of a plane it lies on, by the plane's own tone. */
-const WARM = ramp7('#3c0c40', '#7a1652', '#bc2c60', '#f0586c', '#ff9470', '#ffcc90', '#fff2cc');
+export const WARM = ramp7('#3c0c40', '#7a1652', '#bc2c60', '#f0586c', '#ff9470', '#ffcc90', '#fff2cc');
 /** His dead's bones: colder and older than his. */
 export const DEAD = ramp7('#1c1836', '#363052', '#5a5470', '#86808e', '#b2aaa4', '#d8d0ba', '#f4eedc');
 export const RUBBLE = ramp7('#0e0b22', '#1c1834', '#322c4a', '#4e4664', '#70667e', '#98909c', '#c8c2c0');
@@ -63,6 +63,8 @@ export interface Extra {
   onStaff: number | null;
   /** The eyes: 0 dark, 1, 2 blazing. */
   eyes: number;
+  /** (his apprentice's: how far his left hand is up his sleeve, 0 out to 1 hidden) */
+  slv?: number;
   /** The right hand has let go of the staff, which stands or lies at `staff` (its foot, its way). */
   staff?: { foot: V3; way: V3; roll?: number } | null;
 }
@@ -98,15 +100,15 @@ export function staffOfAnew(s: Skeleton, x?: Extra): { foot: V3; way: V3; fwd: V
   return { foot, way, fwd, left, top, skull: add(add(top, mul(way, SKULL_UP - 1)), mul(fwd, 0.6)) };
 }
 
-const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => {
+export const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => {
   let p = add(c, mul(x, a));
   if (y) p = add(p, mul(y, b));
   if (z) p = add(p, mul(z, d));
   return p;
 };
-const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), norm(cross(to, Math.abs(to[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])));
+export const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), norm(cross(to, Math.abs(to[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])));
 /** Turned about `k` by `deg`. */
-const turn = (v: V3, k: V3, deg: number): V3 => {
+export const turn = (v: V3, k: V3, deg: number): V3 => {
   const c = Math.cos(deg * D), s = Math.sin(deg * D);
   return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c)));
 };
@@ -158,7 +160,7 @@ export function bonyHand(b: Solid7, name: string, m: number, tip: number, w: V3,
 }
 
 /** Fingers closed round a shaft: at `g` along `ax`, the hand come to it from `from`. */
-function gripHand(b: Solid7, name: string, m: number, tip: number, g: V3, ax: V3, from: V3, r: number, big: number): V3[] {
+export function gripHand(b: Solid7, name: string, m: number, tip: number, g: V3, ax: V3, from: V3, r: number, big: number): V3[] {
   const o = sq(from, ax), t = cross(ax, o);
   const P = (deg: number, k: number, h: number): V3 => at3(g, o, Math.cos(deg * D) * k, t, Math.sin(deg * D) * k, ax, h);
   // the back of the hand, over the shaft on the forearm's side

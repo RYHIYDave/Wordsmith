@@ -8,6 +8,8 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
+import { paintBoy } from '../src/art/fleshmancer_boy';
+import { BOY_LISTS, BOY_MOVES } from '../src/art/fleshmancer_boy_moves';
 import { FA_LISTS, FA_MOVES, frameOf } from '../src/art/fleshmancer_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { TILE3 } from '../src/art/new_mobs3';
@@ -16,7 +18,9 @@ import { encodeGrey } from './png_grey';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
-const lists = arg('lists')?.split(',') ?? [...FA_LISTS];
+// (`who=boy`: his apprentice, art/fleshmancer_boy.ts, into minifm_anew.json)
+const BOY = arg('who') === 'boy', LISTS: readonly string[] = BOY ? BOY_LISTS : FA_LISTS, MOVES = BOY ? BOY_MOVES : FA_MOVES;
+const lists = arg('lists')?.split(',') ?? [...LISTS];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
 interface Meta { list: string; i: number; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[] }
@@ -26,9 +30,11 @@ if (arg('worker')) {
   const metas: Meta[] = [], bufs: Buffer[] = [];
   let at = 0;
   for (const list of lists) {
-    const m = FA_MOVES[list];
+    const m = MOVES[list];
     for (let i = 0; i < m.n; i++) {
-      const p = paintFa(frameOf(m, i), EIGHT_VIEW[side as 'front']);
+      const was = m.hold && m.hold(i) !== i ? metas.find((q) => q.list === list && q.i === m.hold!(i)) : undefined;
+      if (was) { metas.push({ ...was, i }); continue; }
+      const p = (BOY ? paintBoy : paintFa)(frameOf(m, i), EIGHT_VIEW[side as 'front']);
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -61,7 +67,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   for (let s = queue.shift(); s; s = queue.shift()) {
     const side = s;
     await new Promise<void>((ok, no) => {
-      const c = spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${side}|${path.join(tmp, side)}`, `lists=${lists.join(',')}`], { stdio: 'inherit' });
+      const c = spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${side}|${path.join(tmp, side)}`, `lists=${lists.join(',')}`, ...(BOY ? ['who=boy'] : [])], { stdio: 'inherit' });
       c.on('exit', (code) => (code ? no(new Error(`${side}: ${code}`)) : ok()));
     });
     console.log(`${side} painted, ${Math.round((performance.now() - t0) / 1000)} s`);
@@ -84,43 +90,49 @@ const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + ((
 INK.forEach((c, i) => near.set(c, i + 1));
 for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
-const dir = 'godot/assets/monsters', NAME = 'fleshmancer_anew';
+const dir = 'godot/assets/monsters', NAME = BOY ? 'minifm_anew' : 'fleshmancer_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
 const QUIET = ['idle', 'walk', 'reel', 'setOff', 'halt'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
-const lens = ORDER.map(() => FA_LISTS.map(() => 0));
+const lens = ORDER.map(() => LISTS.map(() => 0));
 let mem = 0, disk = 0;
 const partOf = new Map<string, number>();
 for (const g of got) {
   const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
   const heaps = [QUIET.filter((l) => lists.includes(l)), ...lists.filter((l) => !QUIET.includes(l)).map((l) => [l])].filter((h) => h.length);
   for (const heap of heaps) {
-    const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at);
-    const area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
+    const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at || a.i - b.i);
+    // (a picture held for two is laid once)
+    const one = ms.filter((m, k) => !k || ms[k - 1].at !== m.at);
+    const area = one.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
     // (rows of like heights; of several widths the one that wastes least)
     let best: { w: number; h: number; pos: number[][] } | null = null;
     for (let w = Math.ceil(Math.sqrt(area) * 0.8); w <= Math.min(2048, Math.sqrt(area) * 1.6 + 200); w += 16) {
       let x = 0, y = 0, row = 0;
-      const pos = ms.map((m) => { if (x + m.w > w) { x = 0; y += row + 1; row = 0; } const q = [x, y]; x += m.w + 1; row = Math.max(row, m.h); return q; });
+      const pos = one.map((m) => { if (x + m.w > w) { x = 0; y += row + 1; row = 0; } const q = [x, y]; x += m.w + 1; row = Math.max(row, m.h); return q; });
       const h = y + row;
       if (h <= 2048 && (!best || w * h < best.w * best.h)) best = { w, h, pos };
     }
     if (!best) throw new Error(`no room: ${g.s} ${heap}`);
     const d = new Uint8Array(best.w * best.h), n = sheets.length;
-    ms.forEach((m, k) => {
-      const [X, Y] = best!.pos[k];
+    const no = new Map<number, number>();
+    ms.forEach((m) => {
+      const li = LISTS.indexOf(m.list);
+      lens[si][li] = Math.max(lens[si][li], m.i + 1);
+      const had = no.get(m.at);
+      if (had !== undefined) { at.push(si, li, m.i, had); return; }
+      const [X, Y] = best!.pos[no.size];
+      no.set(m.at, frames.length);
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const c = v[m.at / 4 + y * m.w + x]; if (!clear(c)) d[(Y + y) * best!.w + X + x] = near.get(c)!; }
       const part = { w: m.w / 2, h: m.h / 2, ax: m.ax / 2, ay: m.ay / 2, density: 2, lights: m.lights }, key = JSON.stringify(part);
       if (!partOf.has(key)) { partOf.set(key, parts.length); parts.push(part); }
-      const li = FA_LISTS.indexOf(m.list as 'idle');
       at.push(si, li, m.i, frames.length);
       frames.push([n, X, Y, m.w, m.h, partOf.get(key)!]);
-      lens[si][li] = Math.max(lens[si][li], m.i + 1);
     });
     const png = encodeGrey(best.w, best.h, d);
     sheets.push(`${NAME}-${n}.png`);
     writeFileSync(path.join(dir, `${NAME}-${n}.png`), png);
-    for (const l of heap) (groups[`${si}:${FA_LISTS.indexOf(l as 'idle')}`] ??= []).push(n);
+    for (const l of heap) (groups[`${si}:${LISTS.indexOf(l)}`] ??= []).push(n);
     mem += best.w * best.h; disk += png.length;
   }
 }
@@ -130,14 +142,16 @@ INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >>
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // --- his lists' names and paces, beside every monster's own
 const listsFile = path.join(dir, 'lists.json'), info = readFileSync(listsFile, 'utf8'), all = JSON.parse(info);
-const mine = { sides: 8, lists: FA_LISTS.map((l) => ({ name: l, fps: FA_MOVES[l].fps })) };
-if (JSON.stringify(all[NAME]) !== JSON.stringify(mine)) { all[NAME] = mine; writeFileSync(path.join(dir, 'fleshmancer_anew_lists.json'), JSON.stringify({ [NAME]: mine })); }
+const mine = { sides: 8, lists: LISTS.map((l) => ({ name: l, fps: MOVES[l].fps })) };
+if (JSON.stringify(all[NAME]) !== JSON.stringify(mine)) { all[NAME] = mine; writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: mine })); }
 // --- where the jaws are, a frame of his fire at a time: tiles before him, tiles to his left, picture dots up
+if (!BOY) {
 const J: string[] = [];
 for (let i = 0; i < FA_MOVES.fire.n; i++) {
   const fr = frameOf(FA_MOVES.fire, i), sf = staffOfAnew(fr.s, fr.x), c = sf.skull;
   J.push([c[0] / TILE3, c[1] / TILE3, c[2]].map((q) => q.toFixed(3)).join(', '));
 }
 writeFileSync('godot/scripts/fleshmancer_anew_jaws.gd', `## WRITTEN BY tools/fleshmancer_anew_bake.ts, never by hand: where the skull is in each picture of his fire (30 a second): tiles before him, tiles\n## to his left, picture dots up.\nextends RefCounted\n\nconst FIRE: Array[float] = [\n${J.map((l) => `\t${l},`).join('\n')}\n]\n`);
+}
 rmSync(tmp, { recursive: true });
 console.log(`${frames.length} pictures, ${sheets.length} sheets, ${cols.length} colours; ${(mem / 1e6).toFixed(1)} MB in memory if all were held (a side: ${(mem / 8e6).toFixed(1)}), ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((performance.now() - t0) / 1000)} s`);

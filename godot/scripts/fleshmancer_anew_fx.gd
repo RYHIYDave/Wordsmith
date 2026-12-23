@@ -15,8 +15,8 @@ const KINDS := ["fm_shards", "fm_rings", "fm_fire", "fm_rise", "fm_glow", "fm_pi
 const FLAT := 32.0
 const WAYS := 32
 
-static var _d := {}
-static var _sheets: Array = []
+## (his pictures, and his apprentice's own few: name to {its json, its sheets}; one list of colours for both)
+static var _sets := {}
 static var _ink: ShaderMaterial = null
 
 var perils
@@ -24,25 +24,31 @@ var floor_node: Node2D
 var light_node: Node2D
 
 
-static func data() -> Dictionary:
-	if _d.is_empty():
-		_d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "fleshanew.json"))
-		for s in _d["sheets"]:
-			_sheets.append(load(DIR + str(s)))
-		_ink = Anew.ink(DIR + "fleshanew_ink.png")
-	return _d
+static func data(boy := false) -> Dictionary:
+	var name := "fleshboy" if boy else "fleshanew"
+	if not _sets.has(name):
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + name + ".json"))
+		d["tex"] = []
+		for s in d["sheets"]:
+			d["tex"].append(load(DIR + str(s)))
+		_sets[name] = d
+	return _sets[name]
+
+
+static func _of(p: Dictionary) -> Dictionary:
+	return data(p.has("boy"))
 
 
 ## (his pictures let go of as the floor is left)
 static func drop() -> void:
-	_d = {}
-	_sheets.clear()
+	_sets.clear()
 	_ink = null
 
 
 func _init(p) -> void:
 	perils = p
-	data()
+	if _ink == null:
+		_ink = Anew.ink(DIR + "fleshanew_ink.png")
 	floor_node = Node2D.new()
 	floor_node.material = _ink
 	floor_node.draw.connect(_draw_floor)
@@ -54,7 +60,7 @@ func _init(p) -> void:
 
 
 static func mine(p: Dictionary) -> bool:
-	return Anew.FLESH_ANEW and p["kind"] in KINDS and not p.get("mini", false)
+	return Anew.FLESH_ANEW and p["kind"] in KINDS and (p.has("boy") or not p.get("mini", false))
 
 
 static func _hash(a: int, b: int) -> float:
@@ -90,15 +96,16 @@ func _hide(p: Dictionary, key) -> void:
 
 ## Picture `i` of a film at `at` on the floor, `high` dots over it, at that depth.
 func _put(p: Dictionary, key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0) -> Sprite2D:
-	var f: Array = _d["films"][film]
+	var D := _of(p)
+	var f: Array = D["films"][film]
 	var s := _spr(p, key)
 	s.visible = i >= 0 and i < int(f[1])
 	if not s.visible:
 		return s
-	var q: Array = _d["pics"][int(f[0]) + i]
+	var q: Array = D["pics"][int(f[0]) + i]
 	var scr := Iso.to_screen(at.x, at.y)
 	var y := (at.x + at.y + deeper) * 16.0
-	s.texture = _sheets[int(q[0])]
+	s.texture = D["tex"][int(q[0])]
 	s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 	s.position = Vector2(scr.x, y)
 	s.offset = Vector2(float(q[5]), float(q[6]) + scr.y - y - high)
@@ -210,14 +217,14 @@ func _way(p: Dictionary, a: float) -> float:
 
 
 func _stream(p: Dictionary, t: float, at: Vector2) -> void:
-	var a := FM.fire_way(t, false)
+	var a := FM.fire_way(t, p.has("boy"))
 	if is_nan(a) or p.get("dead", false):
 		_hide(p, "stream")
 		return
 	var w := _way(p, a)
 	var d := Vector2(cos(w), sin(w))
 	# (toward the eye it is before him, away from it behind)
-	_put(p, "stream", "stream", posmod(roundi(w / TAU * WAYS), WAYS) * 4 + posmod(floori(t * 24.0), 4), at, 0.0, (d.x + d.y) * 1.6)
+	_put(p, "stream", "stream", posmod(roundi(w / TAU * WAYS), WAYS) * 4 + posmod(floori(t * 24.0), 4), at, 0.0, (d.x + d.y) * (0.9 if p.has("boy") else 1.6))
 
 
 ## His dead come up behind him and at his sides, further off than those his own pictures have on him, so that he is seen to the last.
@@ -233,18 +240,21 @@ func _death(p: Dictionary, t: float, at: Vector2) -> void:
 
 # --- what lies on the floor -------------------------------------------------------------------------------------------------------------------------
 
+## (whose set is being laid: _draw_floor)
+var _now := {}
+
 ## A picture seen from straight above laid on the floor: its own point at `at` tiles, turned to `a`; `upto` of its length only.
 func _flat(film: String, at: Vector2, a: float, tint: Color, upto := 1.0, from := 0.0) -> void:
 	if tint.a <= 0.01 or upto <= from:
 		return
-	var q: Array = _d["pics"][int(_d["films"][film][0])]
+	var q: Array = _now["pics"][int(_now["films"][film][0])]
 	var o := Iso.to_screen(at.x, at.y)
 	var x: Vector2 = (Iso.to_screen(at.x + cos(a), at.y + sin(a)) - o) / FLAT
 	var y: Vector2 = (Iso.to_screen(at.x - sin(a), at.y + cos(a)) - o) / FLAT
 	floor_node.draw_set_transform_matrix(Transform2D(x, y, o))
 	var w0 := float(q[3]) * from
 	var w := float(q[3]) * (minf(1.0, upto) - from)
-	floor_node.draw_texture_rect_region(_sheets[int(q[0])], Rect2(float(q[5]) + w0, float(q[6]), w, float(q[4])), Rect2(float(q[1]) + w0, float(q[2]), w, float(q[4])), tint)
+	floor_node.draw_texture_rect_region(_now["tex"][int(q[0])], Rect2(float(q[5]) + w0, float(q[6]), w, float(q[4])), Rect2(float(q[1]) + w0, float(q[2]), w, float(q[4])), tint)
 	floor_node.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -253,7 +263,7 @@ func _flat(film: String, at: Vector2, a: float, tint: Color, upto := 1.0, from :
 func _over_floor(p: Dictionary, film: String, at: Vector2, a: float, tint: Color) -> void:
 	if tint.a <= 0.01:
 		return
-	var q: Array = _d["pics"][int(_d["films"][film][0])]
+	var q: Array = _now["pics"][int(_now["films"][film][0])]
 	var kept: Dictionary = p.get("cells", {})
 	p["cells"] = kept
 	var step := FLAT * 0.5
@@ -276,7 +286,7 @@ func _over_floor(p: Dictionary, film: String, at: Vector2, a: float, tint: Color
 	for g: Vector2 in kept[film]:
 		var w := minf(step, float(q[3]) - g.x)
 		var hh := minf(step, float(q[4]) - g.y)
-		floor_node.draw_texture_rect_region(_sheets[int(q[0])], Rect2(float(q[5]) + g.x, float(q[6]) + g.y, w, hh), Rect2(float(q[1]) + g.x, float(q[2]) + g.y, w, hh), tint)
+		floor_node.draw_texture_rect_region(_now["tex"][int(q[0])], Rect2(float(q[5]) + g.x, float(q[6]) + g.y, w, hh), Rect2(float(q[1]) + g.x, float(q[2]) + g.y, w, hh), tint)
 	floor_node.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -290,9 +300,9 @@ func _runs(p: Dictionary, key: String, on: Vector2, d: Vector2, long: float) -> 
 
 
 func _pic(film: String, i: int, at: Vector2, tint := Color.WHITE) -> void:
-	var q: Array = _d["pics"][int(_d["films"][film][0]) + i]
+	var q: Array = _now["pics"][int(_now["films"][film][0]) + i]
 	var o := Iso.to_screen(at.x, at.y)
-	floor_node.draw_texture_rect_region(_sheets[int(q[0])], Rect2(o + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]), tint)
+	floor_node.draw_texture_rect_region(_now["tex"][int(q[0])], Rect2(o + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]), tint)
 
 
 ## THE FIRE ON THE FLOOR: the skull's light lies under it wherever the staff goes, wider and fainter the higher it is held.
@@ -326,6 +336,7 @@ func _draw_floor() -> void:
 		var t: float = p["t"]
 		var at := Vector2(p.get("x", 0.0), p.get("y", 0.0))
 		var left := clampf((float(p.get("dur", 1.0)) - t) / 0.5, 0.0, 1.0)
+		_now = _of(p)
 		match p["kind"]:
 			"fm_shards":
 				_lanes(p, t, at, left)
@@ -381,19 +392,21 @@ func _cracks(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 ## WHERE HIS FIRE WENT: the stone burnt black, low tongues standing on it, dying back from its far end.
 func _burning(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 	var tufts: Array = []
-	var burn: float = FM.FIRE["burn"]
-	var die: float = FM.FIRE["die"]
-	var land: float = FM.FIRE["land"]
-	var reach: float = FM.FIRE["reach"]
+	var boy: bool = p.has("boy")
+	var size: Dictionary = FM.MINI_FIRE if boy else FM.FIRE
+	var burn: float = size["burn"]
+	var die: float = size["die"]
+	var land: float = size["land"]
+	var reach: float = size["reach"]
 	var n := 0
-	for l in FM.fire_lanes(false):
+	for l in FM.fire_lanes(boy):
 		n += 1
 		var on: float = t - float(l["at"])
 		if on <= 0.0:
 			continue
 		var w := _way(p, float(l["a"]))
 		var d := Vector2(cos(w), sin(w))
-		var out := minf(clampf(on / 0.12, 0.0, 1.0), _runs(p, "c%d" % n, at + d * land, d, 6.3))
+		var out := minf(clampf(on / 0.12, 0.0, 1.0), _runs(p, "c%d" % n, at + d * land, d, 3.1 if boy else 6.3))
 		_flat("char%dd" % (n % 2), at + d * land, w, Color(1, 1, 1, 0.9 * left), out)
 		_flat("char%dg" % (n % 2), at + d * land, w, Color(1, 0.85, 0.85, (1.0 - FM.smooth((on - burn) / 0.9)) * (0.7 + 0.3 * sin(t * 9.0 + n))), out)
 		if on > burn or p.get("dead", false):

@@ -1,0 +1,173 @@
+## THE FLESHMANCER'S APPRENTICE PAINTED ANEW, IN THE RUNNING GAME (`--only=fleshboy --fleshanew=1 --floor=4 --shots=<dir> --phone=1266x585 --touch=1`):
+## the first mini fleshmancer the floor has laid, with his own pack.
+##   `--what=poses`  he and the hero alone: standing, coming on, his fire, his call over two bodies, struck, dead, pictured
+##   `--what=fight`  he and two of his daggers, all lives real, the hero played (check_flesh_anew.gd `_play`): `--secs=25`, `--spare=14` seconds in which he cannot be hurt, `--frames=<dir>` for a film
+extends "res://scripts/check_flesh_anew.gd"
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	_season()
+	M.go_to("floor%s" % (M._arg("floor") if M._arg("floor") != "" else "4"), "down")
+	await M._wait(1.5)
+	h = M.hero
+	var n := 0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.kind == "minifm" and m.h2.breach == null:
+			n += 1
+			if boss == null:
+				boss = m
+	if boss == null:
+		print("FLESHBOY WRONG: none on the floor: %s" % [M._monsters.list.map(func(o): return o.kind if is_instance_valid(o) else "")])
+		return
+	print("FLESHBOY %d of them on the floor; the first drawn as %s, life %d, his pack %d" % [n, boss.art.name, boss.life, M._monsters.list.filter(func(o): return is_instance_valid(o) and o.pack_id == boss.pack_id).size()])
+	if M._touch != null:
+		M._touch.set_process(false)
+	if M._arg("what") == "fight":
+		await _pack()
+	else:
+		await _shown()
+
+
+func _held() -> int:
+	var now := 0
+	for s in boss.art.sheets:
+		if s != null:
+			now += s.get_width() * s.get_height()
+	return now
+
+
+func _wait_t(t: float) -> void:
+	while t > 0.0:
+		await M.get_tree().process_frame
+		t -= M.get_process_delta_time()
+
+
+## An act of his begun, and pictured at `at` seconds into it.
+func _act(name: String, i: int, at: Array) -> void:
+	boss._cd = 99.0
+	boss.h2._start(boss, i, h)
+	for T in at:
+		while boss.h2.act != null and float(boss.h2.act["t"]) < T:
+			await M.get_tree().process_frame
+		await _snap("%s_%d" % [name, roundi(T * 100)])
+	while boss.h2.act != null:
+		await M.get_tree().process_frame
+
+
+func _shown() -> void:
+	h.unhurt = true
+	var bodies: Array = []
+	for o in M._monsters.list.duplicate():
+		if o == boss or not is_instance_valid(o):
+			continue
+		if o.pack_id == boss.pack_id and o.kind in ["dagger", "cultist", "priest"] and bodies.size() < 2:
+			bodies.append(o)
+		else:
+			o.world += Vector2(500, 500)
+	h.world = M._spot_near(boss.world, 2.2, boss.world)
+	h._place()
+	_taught()
+	boss.state = "chase"
+	boss._cd = 99.0
+	for k in bodies.size():
+		bodies[k].world = M._free_near(boss.world + Vector2(1.6, 1.0 - 2.4 * k))
+		bodies[k].hurt(1e9)
+	M._speech = null
+	await _wait_t(1.2)
+	await _snap("stand")
+	# (all round him: his eight sides)
+	for k in 8:
+		var way := Vector2.from_angle(k * TAU / 8.0)
+		h.world = M._free_near(boss.world + way * 2.0)
+		h._place()
+		await _wait_t(0.35)
+		await _snap("side_%d" % k)
+	h.world = M._free_near(boss.world + Vector2(2.0, 0.6))
+	h._place()
+	await _wait_t(0.3)
+	await _act("fire", 0, [0.7, 0.9, 1.0, 1.15, 1.35, 1.65, 2.1])
+	await _wait_t(0.5)
+	await _act("raise", 1, [0.35, 0.66, 1.0, 1.12, 1.5])
+	await _wait_t(1.4)
+	await _snap("raised")
+	boss.hurt(1.0)
+	boss._cd = 99.0
+	boss.hurt(1e9)
+	for T in [0.15, 0.4, 0.45, 0.35, 0.8]:
+		await _wait_t(T)
+		await _snap("die_%d" % _shot)
+		_shot += 1
+	print("FLESHBOY POSES done; held %.1f MB of his pictures" % (_held() / 1e6))
+
+
+func _pack() -> void:
+	h.unhurt = false
+	# (he and two of his own daggers: the rest of the floor stays away)
+	var with := 0
+	for o in M._monsters.list:
+		if o != boss and is_instance_valid(o):
+			if o.pack_id == boss.pack_id and o.kind == "dagger" and with < 2:
+				with += 1
+			else:
+				o.world += Vector2(500, 500)
+	h.world = M._spot_near(boss.world, 6.5, boss.world)
+	h._place()
+	_taught()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	M._monsters.used = {}
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 25.0
+	print("FLESHBOY FROM %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
+	var t := 0.0
+	var held := 0
+	var fell := -1.0
+	while t < secs:
+		await _frame()
+		t += M.get_process_delta_time()
+		if is_instance_valid(boss):
+			# (he dies in four blows: for a film kept whole so long, to be seen at his work)
+			if t < float(M._arg("spare")):
+				boss.life = boss.max_life
+			held = maxi(held, _held())
+			if boss.dead and fell < 0.0:
+				fell = t
+				print("FLESHBOY   %.1f s: he is dead; moves %s" % [t, M._monsters.used])
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+		if fell >= 0.0 and t > fell + 3.5:
+			break
+		if not h.alive or not is_instance_valid(boss):
+			break
+		if fell < 0.0 and t < float(M._arg("spare")) and _alone():
+			_keep_off()
+		elif fell < 0.0:
+			_play()
+		else:
+			h.auto_dir = Vector2.ZERO
+			h.auto_attack = false
+	print("FLESHBOY %.1f s: %s; the hero %s, %d left; moves %s; the most of his pictures held %.1f MB" % [t, "HE IS DEAD" if fell >= 0.0 else "time", "alive" if h.alive else "dead", h.life, M._monsters.used, held / 1e6])
+
+
+## Whether only he is left standing near the hero.
+func _alone() -> bool:
+	return not M._monsters.list.any(func(o): return is_instance_valid(o) and o != boss and not o.dead and o.state != "rise" and o.world.distance_to(h.world) < 3.0)
+
+
+## (so that he is seen: two tiles and a half off, out of his fire, not struck)
+func _keep_off() -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var off: Vector2 = h.world - boss.world
+	if _hot(h.world, 0.4):
+		_play()
+		h.auto_attack = false
+		return
+	var want := Vector2(2.5, 0.9)
+	h._turn(-off.normalized())
+	if (want - off).length() > 0.5:
+		_go(want - off)

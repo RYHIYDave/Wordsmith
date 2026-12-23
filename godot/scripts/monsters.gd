@@ -251,7 +251,7 @@ func _fetch_lairs() -> void:
 			continue
 		# (floor 7's Carrion Queen, taken in a move at a time since the launch audit, 13 Dec 2026: her eight-sided pictures, 182 sheets,
 		# 2.5 GB whole: act1/queen.gd WANT_MOVES)
-		if m.kind == "fleshmancer" and m.art.name == FleshAnew.DRAWN:
+		if FleshAnew.anew(m.art):
 			if m.world.distance_to(hero.world) <= FETCH_NEAR:
 				FleshAnew.hold(m)
 			continue
@@ -1332,8 +1332,8 @@ static func redrawn_lists(drawn: String) -> Variant:
 	if drawn == Spawn2.DRAWN:
 		return Spawn2.lists_of()
 	# (the Fleshmancer painted anew, off: fleshmancer_anew.gd)
-	if drawn == FleshAnew.DRAWN:
-		return FleshAnew.lists_of()
+	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.BOY:
+		return FleshAnew.lists_of(drawn)
 	return null
 
 
