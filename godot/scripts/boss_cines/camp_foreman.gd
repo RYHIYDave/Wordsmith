@@ -7,6 +7,7 @@ extends RefCounted
 
 static var FOREMAN_INTRO := false
 
+const Iso := preload("res://scripts/iso.gd")
 const LINE := "I'm a man short."
 const MEET := 8.4
 ## (seconds: it groans; it goes; it lies; he looks up from the gloves; his line; his name; the saw up)
@@ -22,6 +23,7 @@ const OVER := 9.45
 const ENTRANCE := {
 	"switch": "FOREMAN_INTRO",
 	"meet": MEET,
+	"walk": {"to": "mark", "until": 1.9},
 	"cam": "cam",
 	"long": OVER,
 	"breath": 0.8,
@@ -40,6 +42,11 @@ const ENTRANCE := {
 
 static func ground(c):
 	return c.main.louse
+
+
+## The few steps he comes nearer: before it and a little to its left, so that he is in the picture and the saw's end is clear of him.
+static func mark(c) -> Vector2:
+	return Iso.to_world(ground(c).big["at"] + Vector2(-96, 118))
 
 
 static func groan(c, _b) -> void:
@@ -72,9 +79,9 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	var G = ground(c)
 	var t: float = c.t
 	var at: Vector2 = G.big["at"]
-	var near := at + Vector2(0, 26)
-	var wide := at + Vector2(60, 10)
-	var last := at + Vector2(0, 0)
+	var near := at + Vector2(0, 22)
+	var wide := at + Vector2(60, -20)
+	var last := at + Vector2(-10, -66)
 	var a := _e(1.5, 2.9, t)
 	var b := _e(LIES - 0.1, LIES + 1.0, t)
-	return {"at": near.lerp(wide, a).lerp(last, b), "zoom": lerpf(lerpf(2.0, 1.0, a), 1.6, b) if t < TAKES else lerpf(1.6, 1.0, _e(TAKES, OVER, t))}
+	return {"at": near.lerp(wide, a).lerp(last, b), "zoom": lerpf(lerpf(2.0, 1.0, a), 1.5, b) if t < TAKES else lerpf(1.5, 1.0, _e(TAKES, OVER, t))}

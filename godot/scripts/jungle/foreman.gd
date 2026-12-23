@@ -43,7 +43,9 @@ const WHIP2_R := 4.4
 const PUSH_R := [1.0, 9.9, 0.75]
 ## (he goes out with it, and is hauled home by it: tiles)
 const LUNGE := 1.0
-const TAUT_D := 9.0
+const TAUT_D := 8.6
+## (the middle of the open ground, dots from the clearing's: from here no giant is in the blade's way)
+const OPEN_AT := Vector2(-20, 40)
 const FAST := 1.26
 const SAWS := 191.5
 
@@ -314,7 +316,11 @@ func _walk(dt: float, off: float, to := Vector2.INF, speed := PACE) -> bool:
 	var way: Vector2 = S.round_about(me.world, goal, 0.72)
 	speed *= me.slow() * (1.2 if alone else 1.0)
 	var was: Vector2 = me.world
-	me.world = S.map.slide(me.world, 0.5, way * speed * dt)
+	# (come from behind the stump he arrives by, at the very bank: out of it first)
+	if S.monsters.clear(me.world.x, me.world.y, 0.5):
+		me.world = S.map.slide(me.world, 0.5, way * speed * dt)
+	else:
+		me.world += way * speed * dt
 	turn_to(Gear.plane(way).angle(), 4.5 * dt)
 	play_if("walk")
 	# (his feet do not slide: a round of the picture is 3.9 tiles)
@@ -722,7 +728,7 @@ func _saw(dt: float) -> void:
 		var full := 3 * STROKE
 		T["cut"] = minf(0.97, float(T["cut"]) + dt / full)
 		T["nodes"][0].queue_redraw()
-		if struck_sum >= me.max_life * BIND_AT:
+		if struck_sum >= me.max_life * BIND_AT and T["s"] == "stands":
 			_bind()
 			return
 		if T["s"] == "stands" and float(T["cut"]) >= 0.94:
@@ -841,7 +847,7 @@ func _anchor() -> float:
 func _taken(dt: float) -> void:
 	if clip == "walk":
 		# (well into the open first)
-		if _walk(dt, 1.6, Iso.to_world(S.mid() + Vector2(-10, 0)), PACE * 1.5) or at > 3.4:
+		if _walk(dt, 0.5, Iso.to_world(S.mid() + OPEN_AT), PACE * 1.8) or at > 4.5:
 			taut["a"] = _anchor()
 			at = 0.0
 			play("dragged")
@@ -875,7 +881,7 @@ func _taken(dt: float) -> void:
 
 
 func _root(A: Vector2) -> void:
-	var life: float = maxf(20.0, roundf(me.max_life * 0.045))
+	var life: float = maxf(20.0, roundf(me.max_life * 0.05))
 	var o = S.monsters.call_up_as({"kind": "camp_root", "name": "The Forest's Hold", "r": 0.7, "life": life, "maxLife": life, "dmgMin": 1.0, "dmgMax": 1.0, "speed": 0.0,
 		"elite": false, "champion": false, "boss": false, "figure": "skeleton", "words": [], "half": [], "carries": []}, A, 78, hero.world - A)
 	if o == null:
@@ -969,6 +975,8 @@ func _taut(dt: float) -> void:
 				dust(me.world, 1)
 			if at >= 1.2:
 				taut["s"] = "sweep" if taut["mode"] >= 0 else "rest"
+				if taut["mode"] < 0:
+					taut["swept"] = int(taut.get("swept", 0)) + 1
 				at = 0.0
 				hit = false
 				S.marks.off(mark)
@@ -1013,15 +1021,16 @@ func _taut(dt: float) -> void:
 					if u.length() / TILE > 1.3 and u.length() / TILE < TAUT_D and fposmod((u.angle() - a0) * sg, TAU) <= absf(a1 - a0):
 						S.between(null, o, o.life + 1.0)
 			if k >= 1.0:
+				taut["swept"] = int(taut.get("swept", 0)) + 1
 				taut["s"] = "rest"
 				at = 0.0
 				play("dragged")
 				gear.ring(5.0, 60.0)
 		"rest":
-			# (a clear place, moving: the creepers' end creeps along the ground)
-			var g := Gear.world(Vector2.from_angle(line + PI * 0.5)) * (0.5 if taut["n"] % 2 else -0.5) * dt
-			if S.mgr_clear(A + g * 8.0):
-				A += g
+			# (a clear place, moving: the creepers' end creeps along the ground, and he hauls the whole of it back to the open)
+			var g: Vector2 = (Iso.to_world(S.mid() + OPEN_AT) - me.world).limit_length(1.5) * dt
+			A += g
+			me.world += g
 			if at >= 1.5:
 				if taut["n"] >= 6:
 					# (it lets go of itself, and looks for another place)
@@ -1137,7 +1146,7 @@ func lay_now(dt: float) -> void:
 	var g: Array = C["grip"][i]
 	var a := side * PI / 4.0
 	var hand := Vector3(cos(a) * float(g[0]) + sin(a) * float(g[1]), sin(a) * float(g[0]) - cos(a) * float(g[1]), g[2])
-	if clip in ["set", "saw", "bind", "haul", "jerked", "taken", "behind"] and act != "arrive_free":
+	if clip in ["set", "saw", "bind", "haul", "jerked", "taken"]:
 		# (through the wood: level at the cut's own height, whatever his hands do)
 		var d := cos(a)
 		var z: float = float(S.G["cut"]) + 8.0
@@ -1282,8 +1291,10 @@ func paint(dt: float) -> void:
 		ahead_in.position = Vector2(0, me.position.y - ahead.position.y)
 	ahead_in.queue_redraw()
 	ahead.visible = me.visible
-	back.self_modulate = tone
-	front.self_modulate = tone
+	# (steel does not flash: only he does)
+	back.self_modulate = Color.WHITE if white else tone
+	front.self_modulate = back.self_modulate
+	ahead_in.self_modulate = back.self_modulate
 
 
 func _draw_body() -> void:

@@ -408,7 +408,7 @@ func halve(T: Dictionary, at: Vector2) -> void:
 		var n = T["nodes"][i]
 		var far: float = n.get_meta("sx") - here
 		var s := signf(far)
-		n.set_meta("v", [Vector2(s * (70.0 + 0.16 * absf(far)), randf_range(-16, 16)), 210.0 + 60.0 * clampf(1.0 - absf(far) / 200.0, 0.0, 1.0), 0.0])
+		n.set_meta("v", [Vector2(s * 120.0, 10.0 * s), 250.0, 0.0])
 		n.set_meta("up", 0.0)
 		var name := "go_%d_%d" % [T["way"], T["f"]]
 		for c in n.draw.get_connections():
@@ -485,6 +485,17 @@ func keep_off(w: Vector2, r: float) -> Vector2:
 func round_about(w: Vector2, to: Vector2, r: float) -> Vector2:
 	var a := Gear.plane(w)
 	var b := Gear.plane(to)
+	# (a trunk or a stump that stands between: round it, by the side that is nearer)
+	for T in trees:
+		var c := Vector2(T["at"].x, T["at"].y * 2.0)
+		var need := float(T.get("r", G["r"])) * 1.05 + r * TILE
+		var e := a - c
+		if e.length() > need + 1.6 * TILE or b.distance_to(c) < need or Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) > need * 0.98:
+			continue
+		var side := e.orthogonal().normalized()
+		if side.dot(b - a) < 0.0 or absf(side.dot((b - a).normalized())) < 0.12 and side.x < 0.0:
+			side = -side
+		return Gear.world(side + e.normalized() * clampf((need + 8.0 - e.length()) / 20.0, -0.15, 0.6)).normalized()
 	for T in trees:
 		if T["s"] != "lies":
 			continue
@@ -990,7 +1001,8 @@ func _big_draw() -> void:
 			var r: float = G["big"]
 			for x in range(-int(r), int(r), 2):
 				var y := -float(G["cut"]) * 0.866 + r * 0.5 * sqrt(maxf(0.0, 1.0 - pow(x / r, 2.0)))
-				st.draw_rect(Rect2(x, y - 2.0, 2, 4), Color(0.02, 0.02, 0.02)))
+				st.draw_rect(Rect2(x, y - 2.0, 2, 4), Color(0.02, 0.02, 0.02))
+				st.draw_rect(Rect2(x, y + 2.0, 2, 2), Color(0.55, 0.55, 0.55)))
 	stands.add_child(st)
 	_big_n.append(st)
 	if big["s"] in ["falls", "lies"]:
@@ -1022,11 +1034,19 @@ func _big_step(dt: float) -> void:
 	var c = m.cine
 	if not big["met"]:
 		m.waits = true
-		if hero.alive and hero.world.distance_to(Iso.to_world(big["at"])) < Cine.MEET and main._doors != null:
+		if hero.alive and hero.world.distance_to(Iso.to_world(big["at"])) < Cine.MEET:
 			big["met"] = true
-			m.waits = true
 			m.set_meta("met", true)
-			main._doors._intro(m)
+			# (a floor with no door of any kind has no doors.gd to begin it and to keep him waiting: so here)
+			if main._doors != null:
+				main._doors._intro(m)
+			else:
+				load("res://scripts/boss_cine.gd").begin(m, hero, main)
+			c = m.cine
+	if big["met"] and main._doors == null:
+		m.waits = c != null
+		if c == null and m.state == "sleep":
+			monsters.wake(m)
 	if big["s"] == "falls":
 		big["t"] += dt
 		var k := clampf(big["t"] / 1.12, 0.0, 1.0)
@@ -1049,7 +1069,7 @@ func _big_step(dt: float) -> void:
 				burst(p, 12 if wet else 5, [Color("#c4c0e8"), Color("#8f93c0"), Color("#5f669c")] if wet else [Color("#8e5636"), Color("#d8a262"), Color("#4a2a2e")], 60, 230 if wet else 120)
 			leaves(Iso.to_world(big["at"]) + Gear.world(v * 620.0), 50)
 	if big["s"] in ["falls", "lies"]:
-		light = move_toward(light, 1.0, dt * 0.7) if c != null else move_toward(light, 0.0, dt * 0.5)
+		light = move_toward(light, 0.55, dt * 0.5) if c != null else move_toward(light, 0.0, dt * 0.5)
 		light_at = big["at"] + Vector2(10, 4)
 		if light <= 0.0 and c == null:
 			_shaft.visible = false

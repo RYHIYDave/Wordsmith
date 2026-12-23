@@ -21,8 +21,9 @@ func head() -> float:
 	return 34.0
 
 
+## (not before it has pulled once: till then it has the whole forest behind it)
 func reachable(_m) -> bool:
-	return gone < 0.0
+	return gone < 0.0 and int(F.taut.get("swept", 0)) > 0
 
 
 func step(_m, dt: float, _h) -> void:

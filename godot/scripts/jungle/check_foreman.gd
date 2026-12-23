@@ -24,6 +24,9 @@ func run(main, _hero, to: String) -> void:
 		"film":
 			await fight(M._arg("cls") if M._arg("cls") != "" else "warrior")
 			await _film2()
+		"arrive":
+			await fight("warrior")
+			await _arrives()
 		"hands":
 			await _hands2()
 		_:
@@ -417,8 +420,9 @@ func _film2() -> void:
 	for i in 60:
 		B.state = "sleep"
 		B.world = spot(-120, -60)
-		await frame()
-	print("EVENT %d begin" % Engine.get_frames_drawn())
+		await M.get_tree().process_frame
+	_shot = 0
+	print("EVENT %d begin" % _shot)
 	W.monsters.wake(B)
 	var n := 0
 	var end := 0.0
@@ -438,13 +442,47 @@ func _film2() -> void:
 			h.auto_dir = scr(to) if to.length() > 0.4 and end < 5.0 else Vector2.ZERO
 			if to.length() <= 0.4:
 				h.face = (B.world - h.world).normalized()
-		await M.get_tree().process_frame
+		await count()
 		while n < F.made.size():
-			print("EVENT %d %s life %.2f him %.2f" % [Engine.get_frames_drawn(), F.made[n][1], B.life / B.max_life, h.life / h.max_life])
+			print("EVENT %d %s life %.2f him %.2f" % [_shot, F.made[n][1], B.life / B.max_life, h.life / h.max_life])
 			n += 1
 		if n == F.made.size() and B.dead:
 			n += 1
-			print("EVENT %d DEAD" % Engine.get_frames_drawn())
-	print("EVENT %d over" % Engine.get_frames_drawn())
+			print("EVENT %d DEAD" % _shot)
+	print("EVENT %d over" % _shot)
 	for q in F.log:
 		print("EVENT struck by %s %.2f at %.1f" % [q[1], q[2], q[0]])
+
+
+
+## (a picture of the film, counted whether it is kept or not)
+func count() -> void:
+	if M._arg("frames") != "":
+		await frame()
+		return
+	await M.get_tree().process_frame
+	_shot += 1
+
+
+## HIS ENTRANCE by itself, a picture every so often (`--foremanintro=1`): the hero comes in on foot.
+func _arrives() -> void:
+	h.unhurt = true
+	h.world = spot(330, 40)
+	var n := 0
+	var c0 := -1
+	while n < 600:
+		if B.cine == null and c0 < 0:
+			h.auto_dir = scr(Iso.to_world(W.big["at"]) - h.world)
+		else:
+			if B.cine == null:
+				h.auto_dir = Vector2.ZERO
+			c0 = maxi(c0, 0)
+		await frame()
+		if c0 >= 0:
+			if c0 % 12 == 0 and c0 < 380:
+				await RenderingServer.frame_post_draw
+				M.get_viewport().get_texture().get_image().save_png("%s/a_%03d.png" % [dir, c0])
+			c0 += 1
+			if c0 > 380:
+				return
+		n += 1
