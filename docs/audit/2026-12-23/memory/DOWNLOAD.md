@@ -34,8 +34,10 @@ them). Nothing here loses a dot.
 
 ## What else could go
 
-1. **Squeezing the places and the Colossus harder: about 45 MB.** Two lines in `project.godot` (WebP's `compression_method` 6 and
-   `lossless_compression_factor` 100); the same dots. The build's import takes longer; how much is not measured. Not done.
+1. **Squeezing the places and the Colossus harder: 26 MB, done** (two lines in `project.godot`: WebP's `compression_method` 4, `lossless_compression_factor`
+   90). All 5,633 pictures the same to the last dot. A whole import takes 4 min 2 s here in place of 2 min 49. The hardest there is (6 and 100) would give
+   some 20 to 60 MB more, but was at a third after 15 minutes: left alone. The column "at its best" above is reckoned with that hardest squeeze: for the places
+   and the Colossus about half of it is had.
 2. **Figures nobody can see any more: about 15 MB** (about 12 packed). The old Unfinished (7.1), the old Troll Chieftain (3.8), the Golem on legs
    (1.3), and the old bat, brute, guardian, chieftain, devil, spawn, golem, leech, inkling, rubbling and wolf (2.8): each has a redrawn one that is
    switched on. They are kept only so that a switch can be turned back; their lists of moves may still be read, so each is to be tried before it goes. Not done.
