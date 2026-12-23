@@ -469,7 +469,9 @@ func _play() -> void:
 		if comes or int(qa["i"]) == QL.I_WRITE and float(qa["t"]) < 2.2:
 			var off: Vector2 = p - boss.world
 			h._turn(-off.normalized())
-			if not comes and off.length() < 3.0:
+			if comes and off.length() > 1.0:
+				_go(-off)
+			elif not comes and off.length() < 3.0:
 				_go(off if off.length() > 0.1 else Vector2(1, 0))
 			return
 	var foe = null
