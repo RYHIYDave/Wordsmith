@@ -187,7 +187,8 @@ export function blaze(L: Lit, x: number, y: number, z: number, size: number, way
     const low = (0.22 - v) * long / (half * 1.05);
     const w = v < 0.22 ? half * Math.sqrt(Math.max(0, 1 - low * low)) : half * (1.02 - (v - 0.22) / 1.08) ** 0.85;
     if (!(w > 0)) continue;
-    const f = 1 - Math.abs(s - sway) / (w * 1.25) + (n - 0.55) * (0.35 + 1.5 * vv) + (n2 - 0.5) * 0.55 * vv - vv * 0.22;
+    let f = 1 - Math.abs(s - sway) / (w * 1.25) + (n - 0.55) * (0.35 + 1.5 * vv) + (n2 - 0.5) * 0.55 * vv - vv * 0.22;
+    if (low > 0) f -= 0.95 * low ** 4;
     if (f <= 0.1) continue;
     const X = Math.round(x) + i, Y = Math.round(y) + j;
     if (X < 0 || Y < 0 || X >= px.w || Y >= px.h || L.z[Y * px.w + X] > z) continue;

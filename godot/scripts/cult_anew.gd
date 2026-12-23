@@ -97,7 +97,7 @@ static func shown(m, list: String, art) -> Array:
 		var left: float = maxf(m.stun_t, m.stagger_t)
 		var n: int = art.count(0, "knee")
 		if left < KNEE_RISE:
-			return ["knee", clampi(n - 1 - int(left / KNEE_RISE * float(n - 1 - KNEE_HELD)), KNEE_HELD, n - 1]]
+			return ["knee", clampi(n - 1 - int(left / KNEE_RISE * float(n - 1 - KNEE_HELD)), KNEE_HELD, n - 1)]
 		if not m.has_meta("cult_knee"):
 			m.set_meta("cult_knee", Time.get_ticks_msec())
 			m.set_meta("cult_knee_t", left)

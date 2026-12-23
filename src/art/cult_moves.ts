@@ -70,10 +70,11 @@ const cThrow = clip(60, 30, 2, (() => {
     [13, { hip: [-3, 0, -6.5], chest: [32, 0, 0], handR: [13, -4.6, 29], handL: [13, 4.6, 29], fire: 1.8 }],
     [22, { hip: [-5, 0, 0], hips: [-8, 0, 0], chest: [-14, 0, -10], head: [-14, 0, 0], handR: [-1, -5, 60], handL: [1, 5, 60], fire: 2.9, elbowR: [0.6, -1, 0], elbowL: [0.6, 1, 0] }],
     [28, { hip: [-8, 0, -5], hips: [-14, 0, -14], chest: [-32, 0, -20], head: [-6, 0, 10], handR: [-14, -6, 53], handL: [-12, 4, 55], fire: 3.4 }, easeOut],
-    [32, { hip: [3, 0, -5], hips: [8, 0, 12], chest: [-8, 0, 0], head: [-10, 0, 0], handR: [2, -5, 60], handL: [4, 4, 60], fire: 3.2 }, easeIn],
-    [34, { hip: [9, 0, -7], hips: [24, 0, 16], chest: [34, 0, 14], head: [-16, 0, 0], handR: [29, -5, 42], handL: [30, 4, 42], fire: 2.8 }, linear],
-    [36, { hip: [11, 0, -11], hips: [20, 0, 14], chest: [42, 0, 22], head: [-34, 0, 0], handR: [26, -9, 9], handL: [27, 5, 10], palmR: 0.2, palmL: 0.2, fire: 2.2 }, linear],
-    [40, { hip: [11, 0, -13], chest: [47, 0, 26], head: [-30, 0, 0], handR: [16, -12, 6], handL: [21, 7, 7], fire: 0 }, easeOut],
+    [32, { hip: [-2, 0, -6], hips: [-6, 0, 0], chest: [-34, 0, -14], head: [-8, 0, 6], handR: [-15, -6, 52], handL: [-13, 4, 54], fire: 3.4 }, easeIn],
+    [34, { hip: [8, 0, -6], hips: [12, 0, 16], chest: [-14, 0, 2], head: [-14, 0, 0], handR: [-12, -5, 55], handL: [-10, 4, 56], fire: 3.2 }, linear],
+    [35, { hip: [10, 0, -8], hips: [18, 0, 16], chest: [16, 0, 14], head: [-20, 0, 0], handR: [12, -5, 64], handL: [14, 4, 64], fire: 3 }, linear],
+    [36, { hip: [11, 0, -11], hips: [20, 0, 14], chest: [42, 0, 22], head: [-34, 0, 0], handR: [35, -9, 17], handL: [38, 5, 17], palmR: 0.2, palmL: 0.2, fire: 2.4 }, linear],
+    [40, { hip: [11, 0, -13], chest: [47, 0, 26], head: [-30, 0, 0], handR: [16, -12, 5], handL: [19, 7, 5], fire: 0 }, easeOut],
     [46, { hip: [10, 0, -12], chest: [40, 0, 14], head: [-32, 0, 0] }],
     [53, { hip: [2, 0, -4], hips: [8, 0, 0], chest: [30, 0, 0], head: [-10, 0, 0], handR: [8, -8, 24], handL: [13, 9, 27], palmL: 1, palmR: 0, elbowR: C0.elbowR, elbowL: C0.elbowL }],
     [59, { ...C0 }],
@@ -81,15 +82,16 @@ const cThrow = clip(60, 30, 2, (() => {
   return (f) => {
     const p = k(f);
     // (the flame between his hands; then on its way, a torn streak of it)
-    const between: V3 = [(p.handR[0] + p.handL[0]) / 2 + (f > 28 && f < 35 ? 3 : 0.5), (p.handR[1] + p.handL[1]) / 2, (p.handR[2] + p.handL[2]) / 2 + 2.4];
+    const between: V3 = [(p.handR[0] + p.handL[0]) / 2 + (f > 28 && f < 36 ? 3 : 0.5), (p.handR[1] + p.handL[1]) / 2, (p.handR[2] + p.handL[2]) / 2 + 2.4];
     const own = clamp01(f / 6);
     const back = clamp01((f - 50) / 9);
     let fireAt: V3 | null = f === 0 || f >= 50 ? null : [lerp(C0.handL[0] + 1.2, between[0], own), lerp(C0.handL[1], between[1], own), lerp(C0.handL[2] + 1.6, between[2], own)];
     let stream: readonly [number, number] = f > 28 ? [-0.6, -0.8] : [0, -1];
     let fire = p.fire;
-    if (f === 35) { fireAt = [40, 0, 26]; fire = 2.9; stream = [-1.4, -0.9]; }
-    if (f === 36) { fireAt = [62, 0, 10]; fire = 2.3; stream = [-1.7, -1.1]; }
-    if (f > 36) fire = back;
+    if (f === 35) stream = [-1.2, -0.3];
+    if (f === 36) { fireAt = [50, 0, 16]; fire = 2.8; stream = [-1.5, -1.3]; }
+    if (f === 37) { fireAt = [80, 0, 3]; fire = 2.1; stream = [-1.7, -1.0]; }
+    if (f > 37) fire = back;
     return { ...p, footR: ft(f), footL: fl(f), toeR: f > 31 && f < 50 ? 50 : 0, fireAt, stream, fire, flick: mod(f / 15, 1) };
   };
 })(), { hit: 36 });
@@ -186,15 +188,15 @@ const kFrenzy = clip(82, 30, 2, (() => {
     [6, { hip: [-5, 0, -8], hips: [20, 0, -26], chest: [30, 0, -42], head: [-30, 0, 46], handR: [-15, -17, 15], blade: norm([-0.8, -0.4, -0.25]), handL: [16, 6, 30], elbowR: [-0.6, -0.6, 0.6] }, easeOut],
     [13, { hip: [-6, 0, -9.5], chest: [34, 0, -50], handR: [-18, -14, 14] }],
     [15, { hip: [6, 0, -4], hips: [14, 0, 26], chest: [8, 0, 44], head: [-14, 0, -30], handR: [22, 6, 46], blade: norm([0.7, 0.5, 0.75]), handL: [-8, 20, 28], elbowR: [-0.2, -1, -0.3] }, linear],
-    [18, { hip: [5, 0, -4], chest: [2, 0, 62], handR: [4, 20, 54], blade: norm([-0.35, 0.6, 0.8]), elbowR: [0.6, -0.5, 0.3] }, easeOut],
-    [20, { hip: [2, 0, -6], hips: [16, 0, 30] }],
+    [19, { hip: [5, 0, -4], chest: [2, 0, 62], handR: [4, 20, 54], blade: norm([-0.35, 0.6, 0.8]), elbowR: [0.6, -0.5, 0.3] }, easeOut],
+    [20.5, { hip: [2, 0, -6], hips: [16, 0, 30] }],
     [22, { hip: [6, 0, -7], hips: [20, 0, -20], chest: [26, 0, -34], head: [-22, 0, 30], handR: [17, -22, 26], blade: norm([0.55, -0.85, -0.1]), handL: [10, 16, 36], elbowR: [-0.5, -0.6, -0.6] }, linear],
     [25, { hip: [0, 0, -9], hips: [24, 0, -30], chest: [30, 0, -46], head: [-30, 0, 40], handR: [-13, -16, 26], blade: norm([0.95, 0.2, 0.12]), handL: [20, 6, 30] }, easeOut],
     [27, {}],
     [29, { hip: [11, 0, -10], hips: [34, 0, 24], chest: [38, 0, 34], head: [-50, 0, -20], handR: [37, -2, 29], blade: norm([1, 0.04, -0.05]), handL: [-9, 17, 34], elbowR: [-0.2, -1, -0.4] }, linear],
-    [31, { hip: [6, 0, -12], hips: [26, 0, 0], chest: [40, 0, 0], head: [-34, 0, 0], handR: [20, -4, 26], blade: norm([0.75, 0, 0.6]), both: 1 }, easeOut],
-    [33.4, { hip: [3, 0, 14], hips: [-10, 0, 0], chest: [-22, 0, 0], head: [-8, 0, 0], handR: [-4, -2, 71], blade: norm([-0.62, 0, 0.72]), both: 1, elbowR: [0.6, -1, 0.1], elbowL: [0.6, 1, 0.1] }, easeOut],
-    [34.6, { hip: [6, 0, 10], hips: [16, 0, 0], chest: [6, 0, 0], handR: [16, -2, 62], blade: norm([0.7, 0, 0.7]) }, easeIn],
+    [31.4, { hip: [5, 0, -9], hips: [22, 0, 0], chest: [22, 0, 0], head: [-30, 0, 0], handR: [19, -4, 47], blade: norm([0.55, 0, 0.8]), both: 1, elbowR: [0, -1, 0.2], elbowL: [0, 1, 0.2] }, easeOut],
+    [34, { hip: [3, 0, 15], hips: [-10, 0, 0], chest: [-24, 0, 0], head: [-8, 0, 0], handR: [-5, -2, 71], blade: norm([-0.62, 0, 0.72]), both: 1, elbowR: [0.6, -1, 0.1], elbowL: [0.6, 1, 0.1] }, easeOut],
+    [35, { hip: [6, 0, 9], hips: [10, 0, 0], chest: [-4, 0, 0], handR: [0, -2, 72], blade: norm([-0.3, 0, 0.95]) }, linear],
     [36, { hip: [6, 0, -13], hips: [36, 0, 0], chest: [46, 0, 0], head: [-46, 0, 0], handR: [30, -2, 19], blade: norm([0.55, 0, -0.85]), elbowR: [-0.4, -1, 0.3], elbowL: [-0.4, 1, 0.3] }, linear],
     [40, { hip: [5, 0, -17], hips: [50, 0, 0], chest: [44, 0, 0], head: [-34, 0, 0], handR: [33, -2, 16] }, easeOut],
     [47, { hip: [3, 0, -21], hips: [80, 0, 0], chest: [12, 0, -6], head: [-20, 0, 14], handR: [38, -11, 3.4], blade: norm([0.9, -0.45, 0.02]), both: 0, handL: [30, 17, 2.4] }],
@@ -252,13 +254,14 @@ const pBolt = clip(33, 30, 2, (() => {
     [0, {}] as K,
     [6, { hip: [-3, 0, -3], hips: [-4, 0, 22], chest: [4, 0, 30], head: [-14, 0, -40], handL: [-2, 22, 40], handR: [12, -16, 38], staff: norm([0.2, -0.05, 1]), under: 36, fire: 1.7, elbowL: [-0.6, 1, 0.1] }],
     [14, { hip: [-8, 0, -5], hips: [-14, 0, 34], chest: [-24, 0, 44], head: [-12, 0, -60], handL: [-17, 16, 55], handR: [17, -12, 46], staff: norm([0.42, 0, 1]), under: 38, fire: 2.9, elbowL: [-0.2, 1, 0.6] }, easeOut],
-    [18, { hip: [-5, 0, -6], chest: [-26, 0, 46], fire: 3.1 }],
-    [20, { hip: [4, 0, -5], hips: [10, 0, -4], chest: [6, 0, 0], head: [-16, 0, 0], handL: [6, 9, 62], fire: 3, elbowL: [0.5, 1, 0.2] }, easeIn],
-    [22, { hip: [10, 0, -8], hips: [18, 0, -26], chest: [30, 0, -38], head: [-34, 0, 34], handL: [33, -3, 33], handR: [-8, -18, 34], staff: norm([-0.45, -0.3, 1]), under: 34, palmL: 1, fire: 2.4 }, linear],
-    [25, { hip: [11, 0, -10], hips: [20, 0, -30], chest: [36, 0, -44], handL: [20, -10, 13], palmL: 0.2, fire: 0 }, easeOut],
+    [18, { hip: [-5, 0, -6], chest: [-28, 0, 48], fire: 3.1 }],
+    [20, { hip: [5, 0, -5], hips: [8, 0, 6], chest: [-14, 0, 22], head: [-14, 0, -20], handL: [-14, 14, 58], fire: 3, elbowL: [0.2, 1, 0.4] }, easeIn],
+    [21, { hip: [8, 0, -7], hips: [14, 0, -14], chest: [10, 0, -10], head: [-22, 0, 10], handL: [7, 9, 66], elbowL: [0.5, 1, 0.2] }, linear],
+    [22, { hip: [10, 0, -8], hips: [18, 0, -26], chest: [30, 0, -38], head: [-34, 0, 34], handL: [40, -4, 22], handR: [-8, -18, 34], staff: norm([-0.45, -0.3, 1]), under: 34, palmL: 1, fire: 2.4 }, linear],
+    [27, { hip: [11, 0, -10], hips: [20, 0, -30], chest: [36, 0, -44], handL: [20, -10, 13], palmL: 0.2, fire: 0 }, easeOut],
     [32, { ...P0, fire: 0.8 }],
   ]);
-  return (f) => ({ ...k(f), fire: f <= 22 ? k(f).fire : f < 27 ? 0 : ((f - 26) / 6) * 0.9, footR: fr(f), footL: fl(f), toeR: f > 19 && f < 28 ? 45 : 0, flick: mod(f / 15, 1), stream: f > 19 ? [-0.9, -0.7] : [0, -1] });
+  return (f) => ({ ...k(f), fire: f <= 22 ? k(f).fire : f < 28 ? 0 : ((f - 27) / 5) * 0.9, footR: fr(f), footL: fl(f), toeR: f > 19 && f < 28 ? 45 : 0, flick: mod(f / 15, 1), stream: f > 19 ? [-0.9, -0.7] : [0, -1] });
 })(), { hit: 22 });
 /** THE CENSER, 43 frames, its smoke let out on frame 24: the staff taken in both hands, swung back past him, once round over his head, and
  *  brought down before him, the skull on its chain cracking on the floor. */
@@ -268,9 +271,10 @@ const pCenser = clip(43, 30, 2, (() => {
   const k = keyed<CuPose>(P0, [
     [0, {}] as K,
     [7, { hip: [-6, 0, -6], hips: [2, 0, -34], chest: [8, 0, -46], head: [-20, 0, 50], handR: [-9, -20, 32], handL: [6, -8, 30], fire: 0.3, elbowR: [-0.6, -1, 0.2] }],
-    [15, { hip: [-6, 0, 0], hips: [-12, 0, -10], chest: [-22, 0, -16], head: [-10, 0, 10], handR: [-6, -8, 58], handL: [0, 2, 56], fire: 0, elbowR: [0.4, -1, 0.2], elbowL: [0.4, 1, 0.2] }],
-    [20, { hip: [-2, 0, 2], hips: [-10, 0, 10], chest: [-24, 0, 10], head: [-10, 0, -10], handR: [-6, -3, 62], handL: [2, 4, 60] }],
-    [22, { hip: [5, 0, -4], hips: [18, 0, 6], chest: [14, 0, 6], handR: [16, -3, 54], handL: [21, 4, 49] }, easeIn],
+    [14, { hip: [-6, 0, 0], hips: [-10, 0, -10], chest: [-18, 0, -16], head: [-10, 0, 10], handR: [-6, -8, 58], handL: [0, 2, 56], fire: 0, elbowR: [0.4, -1, 0.2], elbowL: [0.4, 1, 0.2] }],
+    [19, { hip: [-4, 0, 1], hips: [-10, 0, 8], chest: [-22, 0, 8], head: [-10, 0, -8], handR: [-7, -3, 61], handL: [-1, 4, 58] }],
+    [22, { hip: [3, 0, 0], hips: [-4, 0, 6], chest: [-22, 0, 6], head: [-12, 0, 0], handR: [-9, -3, 59], handL: [-3, 4, 60] }],
+    [23, { hip: [7, 0, -5], hips: [12, 0, 6], chest: [10, 0, 6], handR: [15, -3, 56], handL: [20, 4, 51] }, linear],
     [24, { hip: [10, 0, -12], hips: [22, 0, 4], chest: [40, 0, 4], head: [-46, 0, 0], handR: [23, -5, 21], handL: [28, 4, 16], elbowR: [-0.4, -1, 0.3], elbowL: [-0.4, 1, 0.3] }, linear],
     [31, { hip: [10, 0, -13], chest: [44, 0, 2], head: [-44, 0, 0] }, easeOut],
     [42, { ...P0, fire: 0.9 }],
@@ -278,7 +282,7 @@ const pCenser = clip(43, 30, 2, (() => {
   return (f) => {
     const p = k(f);
     // (which way the staff goes: back and low, then once round over him, then over and down)
-    const keys: [number, V3, number][] = [[0, P0.staff as V3, 33], [7, [-0.75, -0.75, 0.35], 26], [11, [-0.8, 0.5, 0.42], 24], [14, [0.3, 0.9, 0.4], 22], [17, [0.9, -0.2, 0.42], 20], [19.5, [-0.4, -0.85, 0.5], 20], [21, [-0.55, -0.1, 0.9], 20], [22.5, [0.6, 0, 0.9], 20], [24, [0.94, 0.02, -0.3], 20], [32, [0.94, 0.02, -0.3], 20], [42, P0.staff as V3, 33]];
+    const keys: [number, V3, number][] = [[0, P0.staff as V3, 33], [7, [-0.75, -0.75, 0.35], 26], [10, [-0.85, 0.2, 0.45], 24], [13, [0, 0.95, 0.42], 22], [16, [0.95, 0, 0.45], 20], [18.5, [0.1, -0.9, 0.5], 20], [20.5, [-0.7, -0.35, 0.65], 20], [22, [-0.85, -0.05, 0.6], 20], [23, [0.45, 0, 0.9], 20], [24, [0.94, 0.02, -0.3], 20], [32, [0.94, 0.02, -0.3], 20], [42, P0.staff as V3, 33]];
     let i = 1;
     while (i < keys.length - 1 && f > keys[i][0]) i++;
     const [a, A, ua] = keys[i - 1], [b, Bd, ub] = keys[i];
@@ -292,8 +296,8 @@ const pCenser = clip(43, 30, 2, (() => {
 
 const LISTS: Record<Who, Record<string, CultClip>> = {
   cultist: { idle: cIdle, walk: cWalk, attack: cThrow, die: flung('cultist', 30), reel: reel('cultist'), knee: knee('cultist'), burnt: burnt('cultist', 36) },
-  dagger: { idle: kIdle, walk: kRun, attack: kFrenzy, die: flung('dagger', 32), reel: reel('dagger'), knee: knee('dagger'), burnt: burnt('dagger', 36) },
-  priest: { idle: pIdle, walk: pWalk, attack: pBolt, die: flung('priest', 36), censer: pCenser, reel: reel('priest'), knee: knee('priest'), burnt: burnt('priest', 42) },
+  dagger: { idle: kIdle, walk: kRun, attack: kFrenzy, die: flung('dagger', 40), reel: reel('dagger'), knee: knee('dagger'), burnt: burnt('dagger', 36) },
+  priest: { idle: pIdle, walk: pWalk, attack: pBolt, die: flung('priest', 46), censer: pCenser, reel: reel('priest'), knee: knee('priest'), burnt: burnt('priest', 42) },
 };
 export const cultLists = (w: Who): Record<string, CultClip> => LISTS[w];
 const done = new Map<string, (f: number) => CuPose>();

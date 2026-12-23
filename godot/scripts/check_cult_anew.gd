@@ -60,6 +60,21 @@ func _empty() -> void:
 
 func _call(kind: String, at: Vector2, look: int, face: Vector2):
 	var m = null
+	# (a floor that lays no plain one of it: made as the floor's own plain cultist or knife man is, of its kind)
+	var G = M._monsters
+	if not G._plain.has(kind) or not G._defs.has(kind):
+		var F: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor4v3/monsters.json"))["defs"]
+		G._defs[kind] = F[kind]
+		var d: Dictionary = ((G._plain.values() + G._any.values())[0] as Dictionary).duplicate(true)
+		d["kind"] = kind
+		d["figure"] = kind
+		d["name"] = F[kind]["name"]
+		for w in ["speed", "dmgMin", "dmgMax"]:
+			d[w] = F[kind][w]
+		d["r"] = F[kind]["radius"]
+		G._plain[kind] = d
+		if kind == "priest" and not G._info.has(kind):
+			G._info[kind] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/lists.json"))[kind]
 	for i in 40:
 		m = M._monsters.call_up(kind, at, 900, face)
 		if m == null:
@@ -110,7 +125,7 @@ func _pack(dir: String) -> void:
 		var m = _call(q[0], at, q[1], c - at)
 		if m != null:
 			all.append([m, q])
-	for i in 40:
+	for i in 170:
 		CultAnew.tick(M._monsters.list, h, 0.02)
 		for a in all:
 			a[0]._cd = 9.0
@@ -130,16 +145,170 @@ func _pack(dir: String) -> void:
 		m._place()
 		m._show()
 		m.queue_redraw()
-	M._monsters.visible = true
 	await M._wait(0.3)
 	await _shot("%s/pack_%s_%s.png" % [dir, _arg("at", "floor4"), "new" if CultAnew.CULT_ANEW else "today"])
 	print("PACK at %s of eight: %d" % [c, all.size()])
 
 
 # ---------------------------------------------------------------------------------------------------------------- THE RULES
+## What the rules do with one of `kind` in six seconds of it at him, a line a frame, the switch as it is.
+func _fought(kind: String, dist: float) -> Array:
+	await M.go_to("town", "down")
+	await M._wait(0.2)
+	await M.go_to(_arg("at", "floor4"), "down")
+	await M._wait(0.4)
+	M.sight.see_all()
+	var c := _open()
+	_empty()
+	h.world = c
+	h.life = h.max_life
+	for i in 20:
+		await M.get_tree().process_frame
+	seed(77)
+	M._monsters._called = 0
+	var m = _call(kind, c + Vector2(dist, 0.0), 0, Vector2(-1, 0))
+	m.max_life = 100000.0
+	m.life = 100000.0
+	m._cd = 0.5
+	var out := []
+	var none := 0
+	var lists := {}
+	for i in 180:
+		if i % 23 == 12 and i < 145:
+			m.damage(5.0)
+		if i == 150:
+			m.stagger_from(h.world)
+		await M.get_tree().process_frame
+		out.append("%s %d %s %.4f %.4f %.4f %.3f" % [m.state, m._move, m._list, m._anim_t, m.world.x, m.world.y, m.life])
+		if CultAnew.CULT_ANEW:
+			var art = CultAnew.art_of(kind, CultAnew.look_of(m))
+			if m._sprite.texture == null:
+				none += 1
+			lists[CultAnew.shown(m, m._list, art)[0]] = true
+	m.life = 1.0
+	m.hurt(50.0)
+	for i in 40:
+		await M.get_tree().process_frame
+	out.append("%s %s" % [m.dead, m._list])
+	return [out, none, lists, m.art, CultAnew.art_of(kind, 0).held() if CultAnew.CULT_ANEW else 0]
+
+
 func _rules() -> void:
-	pass
+	for q in [["cultist", 5.0], ["dagger", 3.0], ["priest", 2.6]]:
+		# (`--who=`: one of the three only, so that they can be run beside one another)
+		if _arg("who") != "" and _arg("who") != q[0]:
+			continue
+		CultAnew.CULT_ANEW = false
+		var a := await _fought(q[0], q[1])
+		CultAnew.CULT_ANEW = true
+		var b := await _fought(q[0], q[1])
+		var off := -1
+		for i in a[0].size():
+			if a[0][i] != b[0][i]:
+				off = i
+				break
+		_line(off < 0, "%s: %d frames of a fight, its state, move, list, clock, place and life the same with the switch off and on%s" % [q[0], a[0].size(), "" if off < 0 else ": at %d %s / %s" % [off, a[0][off], b[0][off]]])
+		_line(b[3].name == q[0] and b[3].held() == 0, "%s: its rules read the figure they always did (%s), none of whose sheets is held (%d)" % [q[0], b[3].name, b[3].held()])
+		_line(int(b[1]) <= 12, "%s: its pictures there from the first (%d frames without, as they come in)" % [q[0], b[1]])
+		_line(b[2].has("attack") or b[2].has("censer"), "%s: shown %s" % [q[0], b[2].keys()])
+		_line(b[2].has("reel") and b[2].has("knee"), "%s: struck and staggered, it is seen to be" % q[0])
+		var old = a[3]
+		var new = CultAnew.art_of(q[0], 0)
+		var same := true
+		for l in ["walk", "attack", "die", "censer"]:
+			if old.has(l) and (not new.has(l) or absf(old.length(l) - new.length(l)) > 0.03):
+				same = false
+				print("    ", l, " ", old.length(l), " ", new.length(l) if new.has(l) else -1.0)
+		_line(same and absf(old.length("attack") - new.length("attack")) < 0.001, "%s: its new lists as long as the old" % q[0])
+	var looks := {}
+	var fires := 0
+	for i in 300:
+		var d := {"id": 100000 + i}
+		looks[CultAnew.look_of(d)] = int(looks.get(CultAnew.look_of(d), 0)) + 1
+		fires += 1 if CultAnew.lot(d, 100, 3) < 45 else 0
+	_line(looks.size() == 3 and looks.values().min() > 60, "the three looks fall evenly: %s; %d of 300 die by fire" % [looks, fires])
+
+
+# ---------------------------------------------------------------------------------------------------------------- THE FILM
+func _go(d: Vector2) -> void:
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = d != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = d.normalized().x * 40.0
+		t.stick["dy"] = d.normalized().y * 40.0
+	h.auto_dir = d
+
+
+func _fight(_home: Vector2) -> void:
+	var best = null
+	var bd := 1e9
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < bd:
+			bd = m.world.distance_to(h.world)
+			best = m
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	if best == null:
+		return
+	var to: Vector2 = best.world - h.world
+	if bd > 1.6:
+		_go(M.Iso.to_screen(to.x, to.y).normalized())
+	if bd <= 2.0:
+		h._turn(to.normalized())
+		h.auto_attack = true
 
 
 func _film() -> void:
-	pass
+	var c := _open()
+	_empty()
+	h.world = c
+	h.max_life = 4000.0
+	h.life = h.max_life
+	await M._wait(0.8)
+	var ways := [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, -0.7)]
+	# (each in turn: they come, they do what they do, he only stands; then he answers)
+	for q in [["cultist", 3, 4.6, 6.2], ["dagger", 3, 5.2, 7.0], ["priest", 1, 3.0, 6.4]]:
+		var all := []
+		for i in int(q[1]):
+			var w: Vector2 = ways[(i * 2) % 6]
+			var at: Vector2 = c + w * float(q[2])
+			if not M.map.fits(at.x, at.y, 0.35):
+				at = M._free_near(at)
+			var m = _call(q[0], at, i, c - at)
+			m._cd = 0.6 + 0.5 * i
+			m.max_life = 90.0
+			m.life = 90.0
+			all.append(m)
+		var t := 0.0
+		while t < float(q[3]):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if t > float(q[3]) * 0.55:
+				_fight(c)
+		_go(Vector2.ZERO)
+		h.auto_attack = false
+		for m in all:
+			if is_instance_valid(m) and not m.dead:
+				m.life = 1.0
+				m.hurt(12.0)
+				await M._wait(0.2)
+		await M._wait(1.2)
+	# A REAL FIGHT: a pack of them together
+	for i in 14:
+		var w := Vector2.from_angle(i * 2.4) * (5.0 + (i % 3))
+		var at: Vector2 = c + w
+		if not M.map.fits(at.x, at.y, 0.35):
+			at = M._free_near(at)
+		var m = _call(["dagger", "cultist", "dagger", "cultist", "dagger", "dagger", "priest"][i % 7], at, i % 3, c - at)
+		m.max_life = 46.0 if i % 7 != 6 else 120.0
+		m.life = m.max_life
+	var t := 0.0
+	while t < 14.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		_fight(c)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	await M._wait(0.6)
