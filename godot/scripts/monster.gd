@@ -2819,7 +2819,7 @@ func _die() -> void:
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)
 		if kind == "stag" and Stags.STAG_ANEW:
-			Stags.bellow(mgr, 0.74)
+			Stags.dies(self)
 		else:
 			mgr.sfx.play(BOSS_VOICE[kind] + "_death")
 	elif kind == "stoker" and mgr.sfx.new_on():

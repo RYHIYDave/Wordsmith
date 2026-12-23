@@ -85,6 +85,7 @@
 ##     on them.
 extends Node2D
 
+const Stags := preload("res://scripts/stag_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -2136,7 +2137,7 @@ func _process(dt: float) -> void:
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
 			var stp := step_sound()
-			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)))
+			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + Stags.steps_db(monsters))
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, LAND_LIST):

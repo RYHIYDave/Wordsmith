@@ -244,7 +244,7 @@ func start(m, a: Dictionary, hero) -> void:
 			if hero.world.distance_to(m.world) <= float(STARE["knock"]) and hero._act != "lunge" and hero.alive:
 				knock(hero, m.world, 0.8)
 			hero.kick(2.0)
-			sound(m, "slam", 0.45)
+			_else(m, "slam", 0.45)
 		"stag:gore":
 			peril(m, "stag:gore", m.world, {"dur": float(GORE9["hit"]) + 1.2})
 		"stag:close":
@@ -260,9 +260,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	match str(a["id"]):
 		"stag:gore":
 			if crossed(t0, t1, GORE9["paw"][2]):
-				sound(m, "slam", 0.3)
+				_else(m, "slam", 0.3)
 			if crossed(t0, t1, GORE9["held"]):
-				sound(m, "swing", 0.5)
+				_else(m, "swing", 0.5)
 			if not crossed(t0, t1, a["hit"]):
 				return
 			# (the sweep before him, GORE9.arc across, from near to its reach)
@@ -273,18 +273,18 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				blow(m, hero, a["dmg"])
 				knock(hero, m.world, GORE9["knock"])
 			hero.kick(3.0)
-			sound(m, "slam", 0.6)
+			_else(m, "slam", 0.6)
 		"stag:stare":
 			# (run on over his planted hoofs as he stops)
 			var c := _stare_carry(t1) - _stare_carry(t0)
 			if c > 0.0:
 				slide(m, m.face * c)
 			if crossed(t0, t1, STARE["snort"]):
-				sound(m, "gust", 0.3)
+				_else(m, "gust", 0.3)
 		"stag:charge":
 			for T in CHARGE9["paws"]:
 				if crossed(t0, t1, T):
-					sound(m, "slam", 0.15)
+					_else(m, "slam", 0.15)
 			if crossed(t0, t1, CHARGE9["hit"]):
 				if not Stags.STAG_ANEW:
 					m.mgr.sfx.play_new("stag_roar", linear_to_db(0.6), "boss_roar", linear_to_db(0.6))
@@ -336,8 +336,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					continue
 				p["name"] = "stump"
 			hero.kick(6.0)
-			sound(m, "slam", 1.0)
-			sound(m, "hit", 0.8)
+			_else(m, "slam", 1.0)
+			_else(m, "hit", 0.8)
 		"stag:close":
 			if crossed(t0, t1, CLOSE["roar"]):
 				if not Stags.STAG_ANEW:
@@ -385,7 +385,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if tm != null:
 				m.world = put_in(m.mgr.map, m.world, Vector2(cx, cy) + tm, minf(m.r, 0.42))
 			hero.kick(7.0)
-			sound(m, "slam", 1.0)
+			_else(m, "slam", 1.0)
 			sound(m, "explode", 0.6)
 		"stag:bellow":
 			if crossed(t0, t1, BELLOW["roar"]):
@@ -405,49 +405,50 @@ func end(m, a: Dictionary, _hero) -> void:
 		own(m)["bound"] = -1
 
 
-## (his rhythm: what he has begun)
+## (his sounds as they were: drawn anew he has his own, _begun and _heard)
+func _else(m, name: String, vol: float) -> void:
+	if not Stags.STAG_ANEW:
+		sound(m, name, vol)
+
+
+## (his rhythm: what he has begun; and what is heard as it begins)
 func _begun(m, id: String) -> void:
 	match id:
 		"stag:gore":
 			a1["gores"] = int(a1["gores"]) + 1
-			Stags.wood(m.mgr, -9.0, 0.62)
+			# (his wood creaks at every other one)
+			a1["creak"] = not a1.get("creak", false)
+			if a1["creak"]:
+				Stags.piece(m.mgr, "creak_a", -3.1)
 		"stag:charge":
 			a1["gores"] = 0
 			a1["since"] = 0.0
-			Stags.wood(m.mgr, -6.0, 0.46)
+			Stags.piece(m.mgr, "creak_b", -0.9)
 		"stag:bellow":
 			a1["gores"] = 0
 			a1["quiet"] = 0.0
-			Stags.wood(m.mgr, -4.0, 0.36)
 		"stag:close":
-			Stags.wood(m.mgr, -2.0, 0.32)
+			Stags.piece(m.mgr, "roots")
 		"stag:stare":
+			Stags.piece(m.mgr, "thud", -1.9)
 			Stags.blink(m.mgr)
 
 
-## (what is heard of him in it: wood, air, and the lids of the eye; his voice is kept: stag_anew.gd)
+## What is heard of him in each act: [the piece, its dB, when in the act's clock, and by how many true seconds before or after].
+const HEARD := {
+	"stag:gore": [["scrape", -1.9, 0.5, -0.25], ["sweep", 0.0, 0.5, -0.18], ["gore", 0.0, 0.9, 0.0]],
+	"stag:charge": [["scrape", 0.0, 0.28, -0.1], ["gallop", 0.0, 0.28, 0.32], ["crash", 0.0, 32.0 / 30.0 + 0.47, 0.0], ["down", 0.0, 32.0 / 30.0 + 0.47 + 0.62, 0.05]],
+	"stag:bellow": [["breath", 0.0, 0.75, 0.0], ["creak_a", -3.1, 1.1, 0.1]],
+	"stag:close": [["thud", 0.0, 1.4, 0.0], ["tear", 0.0, 2.15, 0.0]],
+	"stag:stare": [["snort", 0.0, 1.24, 0.0]],
+}
 func _heard(m, id: String, t0: float, t1: float) -> void:
-	match id:
-		"stag:bellow":
-			if crossed(t0, t1, 0.6):
-				Stags.blink(m.mgr, -4.0)
-			if crossed(t0, t1, BELLOW["roar"]):
-				Stags.wood(m.mgr, 1.0, 0.5, "gust")
-			if crossed(t0, t1, 1.1):
-				Stags.wood(m.mgr, -5.0, 0.5)
-		"stag:charge":
-			if crossed(t0, t1, CHARGE9["crash"]):
-				Stags.wood(m.mgr, 3.0, 0.8, "break_wood")
-			if crossed(t0, t1, float(CHARGE9["crash"]) + 0.3):
-				Stags.wood(m.mgr, -1.0, 0.44)
-			if crossed(t0, t1, float(CHARGE9["crash"]) + 0.62):
-				Stags.wood(m.mgr, -2.0, 0.9, "ledge_crumble")
-		"stag:close":
-			if crossed(t0, t1, float(CLOSE["hit"]) + 0.75):
-				Stags.wood(m.mgr, -4.0, 0.7, "break_wood")
-		"stag:stare":
-			if crossed(t0, t1, 0.5):
-				Stags.blink(m.mgr, -6.0)
+	var rate := float(act.get("rate", 1.0)) if act != null else 1.0
+	for q in HEARD.get(id, []):
+		if crossed(t0, t1, maxf(0.001, float(q[2]) + float(q[3]) * rate)):
+			Stags.piece(m.mgr, q[0], q[1])
+	if id == "stag:stare" and crossed(t0, t1, 0.5):
+		Stags.blink(m.mgr, -6.0)
 
 
 ## The wood lets go: the wall sinks away, the fence is gone.

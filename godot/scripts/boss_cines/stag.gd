@@ -43,26 +43,26 @@ const ENTRANCE := {
 		{"t": 0.0, "do": "own", "fn": "bird"},
 		{"t": T.HUSH, "do": "own", "fn": "hush"},
 		## (the branches: a creak, and boughs breaking off them one by one)
-		{"t": T.MOVE, "do": "own", "fn": "creak", "db": -5.0, "pitch": 0.6},
-		{"t": T.MOVE + 0.42, "do": "sound", "name": "break_wood", "db": -15.0},
-		{"t": T.MOVE + 0.72, "do": "sound", "name": "break_wood", "db": -12.0},
+		{"t": T.MOVE, "do": "own", "fn": "creak", "db": -5.0, "pitch": 0.6, "anew": ["creak_a", 2.3]},
+		{"t": T.MOVE + 0.42, "do": "own", "fn": "sounds", "name": "break_wood", "db": -15.0, "anew": ["tear", 0.0]},
+		{"t": T.MOVE + 0.72, "do": "own", "fn": "sounds", "name": "break_wood", "db": -12.0, "anew": []},
 		## (the tree forced apart)
-		{"t": T.OPEN, "do": "own", "fn": "creak", "db": 0.0, "pitch": 0.42},
-		{"t": T.OPEN + 0.12, "do": "sound", "name": "ledge_crumble", "db": -13.0},
-		{"t": T.OPEN + 0.62, "do": "sound", "name": "break_wood", "db": 0.0},
+		{"t": T.OPEN, "do": "own", "fn": "creak", "db": 0.0, "pitch": 0.42, "anew": ["creak_b", 2.3]},
+		{"t": T.OPEN + 0.12, "do": "own", "fn": "sounds", "name": "ledge_crumble", "db": -13.0, "softer": -3.0},
+		{"t": T.OPEN + 0.62, "do": "own", "fn": "sounds", "name": "break_wood", "db": 0.0, "anew": ["crash", -2.5]},
 		{"t": T.OPEN + 0.62, "do": "kick", "n": 2.4},
 		## (three steps, each heavier)
 		{"t": T.FALLS_1, "do": "own", "fn": "step", "db": -13.0, "n": 1.8},
 		{"t": T.FALLS_2, "do": "own", "fn": "step", "db": -11.0, "n": 2.2},
 		{"t": T.FALLS_3, "do": "own", "fn": "step", "db": -9.0, "n": 2.8},
 		## (the wood closing behind the hero)
-		{"t": T.FALLS_2 + 0.2, "do": "sound", "name": "ledge_crumble", "db": -9.0},
-		{"t": T.FALLS_2 + 0.35, "do": "sound", "name": "break_wood", "db": -8.0},
+		{"t": T.FALLS_2 + 0.2, "do": "own", "fn": "sounds", "name": "ledge_crumble", "db": -9.0, "softer": -3.0},
+		{"t": T.FALLS_2 + 0.35, "do": "own", "fn": "sounds", "name": "break_wood", "db": -8.0, "anew": []},
 		{"t": T.OUT, "do": "own", "fn": "stand_here"},
-		{"t": T.OUT + 0.2, "do": "own", "fn": "creak", "db": -9.0, "pitch": 0.5},
+		{"t": T.OUT + 0.2, "do": "own", "fn": "creak", "db": -9.0, "pitch": 0.5, "anew": ["creak_b", 2.3]},
 		## (his bellow on the way down)
 		{"t": T.DOWN - 0.04, "do": "own", "fn": "bellow", "secs": 1.35, "says": true},
-		{"t": T.HIT, "do": "sound", "name": "slam", "db": 3.0},
+		{"t": T.HIT, "do": "own", "fn": "sounds", "name": "slam", "db": 3.0, "anew": []},
 		{"t": T.HIT, "do": "sound", "name": "explode", "db": -2.0},
 		{"t": T.HIT, "do": "kick", "n": 8.0},
 		{"t": T.HIT, "do": "hold", "secs": 0.1},
@@ -148,8 +148,21 @@ static func hush(c, _b) -> void:
 		w.song = null
 
 
+## (a sound of the scene; drawn anew, `anew` in its place, a piece of his and its dB, or nothing; or the same, `softer`)
+static func sounds(c, b) -> void:
+	if not StagAnew.STAG_ANEW:
+		c.m.mgr.sfx.play(str(b["name"]), float(b["db"]))
+	elif not b.has("anew"):
+		c.m.mgr.sfx.play(str(b["name"]), float(b["db"]) + float(b["softer"]))
+	elif not b["anew"].is_empty():
+		StagAnew.piece(c.m.mgr, b["anew"][0], b["anew"][1])
+
+
 ## (the wood's groan: the gibbet's own creak, slowed)
 static func creak(c, b) -> void:
+	if StagAnew.STAG_ANEW:
+		StagAnew.piece(c.m.mgr, b["anew"][0], b["anew"][1])
+		return
 	var sfx = c.m.mgr.sfx
 	sfx.play("f2_gibbet", float(b["db"]))
 	if sfx.last_player != null:
@@ -157,9 +170,12 @@ static func creak(c, b) -> void:
 
 
 static func step(c, b) -> void:
-	c.m.mgr.sfx.play("slam", float(b["db"]))
-	if c.m.mgr.sfx.last_player != null:
-		c.m.mgr.sfx.last_player.pitch_scale = 0.8
+	if StagAnew.STAG_ANEW:
+		StagAnew.piece(c.m.mgr, "thud", -3.1)
+	else:
+		c.m.mgr.sfx.play("slam", float(b["db"]))
+		if c.m.mgr.sfx.last_player != null:
+			c.m.mgr.sfx.last_player.pitch_scale = 0.8
 	c.hero.kick(float(b["n"]))
 	var at: Vector2 = c._beside(float(c.spec["follow"]["fwd"]) * 0.7, float(c.spec["follow"]["left"]) * 0.7)
 	if c.m.mgr.fx != null:

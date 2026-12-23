@@ -155,18 +155,25 @@ static func look(s: Sprite2D, side: int, list: String, i: int, hero) -> void:
 	s.material.set_shader_parameter("gaze", gaze.round())
 
 
-# --- HIS VOICE: the deep bellow three times in a fight, as he comes, at half his life, as he dies. All else that is heard of him is wood, and a wet blink ---
+# --- HIS SOUNDS (docs/audit/2026-12-23/stag-sounds/HOW.md on the sound track he has the owner's yes with, 23 Dec 2026: pieces made for him, wood, hide, earth and
+# breath, no metal): each piece carries its own level, 0 dB as it is; the deep bellow is heard three times in a fight, as he comes, at half his life, as he dies ---
 
-## The wood of him: a creak as low as `pitch` has it (the gibbet's own, slowed), or a crack.
-static func wood(mgr, db: float, pitch: float, named := "f2_gibbet") -> void:
-	mgr.sfx.play(named, db)
-	if mgr.sfx.last_player != null:
+## A piece of his (assets/sound/stag_<name>_1.mp3), at `db`; `pitch` 0: the game's own for it.
+static func piece(mgr, name: String, db := 0.0, pitch := 0.0) -> void:
+	heard(mgr, "stag_" + name, db, pitch)
+
+
+## Any sound, tuned to `pitch` if it is heard (if it is not, the sound before it is left alone).
+static func heard(mgr, name: String, db: float, pitch := 0.0) -> void:
+	var n: int = mgr.sfx.played.get(name, 0)
+	mgr.sfx.play(name, db)
+	if pitch > 0.0 and int(mgr.sfx.played.get(name, 0)) > n:
 		mgr.sfx.last_player.pitch_scale = pitch
 
 
 ## The lids of the great eye, wet.
 static func blink(mgr, db := -9.0) -> void:
-	wood(mgr, db, 1.7, "bog_step")
+	heard(mgr, "bog_step", db, 1.7)
 
 
 ## The bellow itself.
@@ -183,4 +190,35 @@ static func struck(m) -> void:
 	if now - _rang < 1.2:
 		return
 	_rang = now
-	wood(m.mgr, -7.0, randf_range(0.7, 0.9), "break_wood")
+	piece(m.mgr, "ring")
+
+
+## He dies (monster.gd _die): his last bellow, and all the wood of him going down.
+static func dies(m) -> void:
+	m.set_meta("fell", m.mgr.sfx._clock)
+	bellow(m.mgr, 0.74)
+	var mgr = m.mgr
+	mgr.after(0.35, func() -> void: piece(mgr, "fall"))
+
+
+## HIS WOLVES, those his bellow calls: a bite is all that is heard of one, darker and softer than another wolf's (act1.gd start_act, wolf.gd).
+static func his_wolf(m) -> bool:
+	return STAG_ANEW and m.has_meta("stag_called")
+
+
+static func bite(m) -> void:
+	var n: int = m.mgr.sfx.played.get("stag_bite", 0)
+	m.mgr.voice("stag_bite", 0.25, linear_to_db(0.6) - 3.0)
+	if int(m.mgr.sfx.played.get("stag_bite", 0)) > n:
+		m.mgr.sfx.last_player.pitch_scale = 0.9
+
+
+## The hero's own steps while HIS fight runs, his entrance and his end with it: so many dB softer (hero.gd).
+const STEPS_DB := -4.0
+static func steps_db(mgr) -> float:
+	if not STAG_ANEW or mgr == null:
+		return 0.0
+	for m in mgr.list:
+		if is_instance_valid(m) and m.kind == "stag" and m.boss and (m.cine != null or not m.waits) and (not m.dead or mgr.sfx._clock - float(m.get_meta("fell", -99.0)) < 6.0):
+			return STEPS_DB
+	return 0.0

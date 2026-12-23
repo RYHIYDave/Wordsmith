@@ -26,6 +26,7 @@ const CWF := preload("res://scripts/class_words.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Facings := preload("res://scripts/facings.gd")
 const Chained := preload("res://scripts/chained.gd")
+const Stags0 := preload("res://scripts/stag_anew.gd")
 ## (defs.ts TUNE.heroRadius; HEAVY.knock: tiles a heavy blow's step knocks him; TUNE.poisonTime)
 const HERO_R := 0.3
 const HEAVY_KNOCK := 0.6
@@ -289,7 +290,9 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	# (a silent boss's act: the sound of what he does, sound_families.ts ACT_SOUND; else its attack, by its family: game.ts atkSound)
 	if ACT_SOUND.has(a["id"]):
 		m.mgr.voice(ACT_SOUND[a["id"]], 0.3, linear_to_db(0.9))
-	elif ATK.has(m.kind):
+	elif Stags0.his_wolf(m):
+		Stags0.bite(m)
+	elif ATK.has(m.kind) and not (m.kind == "stag" and Stags0.STAG_ANEW):
 		m.mgr.voice(ATK[m.kind], 0.25, linear_to_db(0.9 if m.boss else 0.6))
 	# (BY HIS PROFILE: his move's clock, and its pictures, run `rate` times as fast; his start may set a rate of its own over it)
 	var fr := float(fear_a(m, a, "rate"))
