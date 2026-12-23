@@ -180,8 +180,8 @@ export function farOne(ph: number, v: { w: number; h: number; ox: number; oy: nu
   const s = new Scene(), k = 0.115; s.sun = SUNSET;
   const fr = Frame.at([0, 0, 0], 172, k), hide = s.stuff(hideStuff({ size: 2.2, moss: 0, back: fr.back })), q = beast(s, fr, { step: ph }, { hide, gum: hide, flesh: hide, tooth: hide, eye: hide }), m = s.stuff(mossStuff), r = rng(77);
   for (let i = 0; i < 14; i++) { const e = drop(s, ...(fr.to(-12 + 22 * r(), -3 + 6 * r(), 0).slice(0, 2) as [number, number]), 20, -30, (p) => p.g === q.body); if (e) for (let j = 0; j < 160; j++) { const a = r() * 6.28, z = r(), t = k * (1.5 + 1.6 * h3(i, 3)); s.dot(add(e.p, [Math.cos(a) * t * 0.7 * Math.sqrt(1 - z * z), 0.05, t * (0.5 + z)]), norm([Math.cos(a), 0.4, z]), m, (r() - 0.5) * 0.3); } }
-  const p = render(s, { view: v, key: 0.72, sky: 0.1, ao: 0.07, mist: (_x, _y, z) => clamp(0.76 + 0.24 * step(-5 * k, -16 * k, z)), mistRamp: DUSK });
-  for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) { const j = (y * v.w + x) * 4; if (p.d[j + 3] && step(66, 112, y) > BAY[(y & 3) * 4 + (x & 3)] + 0.5) p.d[j + 3] = 0; }
+  const p = render(s, { view: v, key: 0.72, sky: 0.1, ao: 0.07, mist: (_x, _y, z) => clamp(0.7 + 0.25 * step(-6 * k, -22 * k, z)), mistRamp: DUSK });
+  for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) { const j = (y * v.w + x) * 4; if (p.d[j + 3] && step(100, 130, y) > BAY[(y & 3) * 4 + (x & 3)] + 0.5) p.d[j + 3] = 0; }
   return p;
 }
 export type { Look };

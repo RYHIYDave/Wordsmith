@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Save := preload("res://scripts/save.gd")
 const Ink := preload("res://scripts/jungle/louse_ink.gd")
 
 var h
@@ -24,7 +25,19 @@ func run(main, hero, dir: String) -> void:
 	if W == null or not W.has_method("pair_at"):
 		print("HERDWALK WRONG: the switch is off (--herdwalk=1 --place=herdwalk)")
 		return
+	# (the level select's own test hero for floor 4, the stand-ins being floors 1's and 2's; `--seed=` for the dice)
+	seed(int(main._arg("seed")) if main._arg("seed") != "" else 3)
+	main.set_class("warrior", true)
+	Save.restore_run(main, main.trial_run("warrior", 4))
+	main.loot.derive()
+	await main.go_to("herdwalk", "start")
+	h = main.hero
+	W = main.louse
 	main.loot.taught = true
+	main.loot.meld_taught = true
+	main.loot.points = 0
+	main.loot.derive()
+	h.life = h.max_life
 	h.walked = 9999.0
 	h.unhurt = false
 	if main._touch != null:
@@ -41,6 +54,7 @@ func run(main, hero, dir: String) -> void:
 	var lost := 0.0
 	var life: float = h.life
 	var told := ""
+	var saved := 0
 	print("HERDWALK FROM %d" % Engine.get_process_frames())
 	while t < secs:
 		var a := Time.get_ticks_usec()
@@ -59,14 +73,16 @@ func run(main, hero, dir: String) -> void:
 			told = now
 			print("HERDWALK   %.1f %s; he at %s; monsters by back %s" % [t, now, W.on_back(W.on, h.world).snappedf(0.1), _by_back()])
 		lost += maxf(0.0, life - h.life)
-		if h.life < h.max_life * 0.4:
+		# (a take is never cut short by his fall: made whole again, and counted)
+		if h.life < h.max_life * 0.15:
 			h.life = h.max_life
+			saved += 1
 		life = h.life
 		if n < at.size() and t >= at[n]:
 			await RenderingServer.frame_post_draw
 			main.get_viewport().get_texture().get_image().save_png("%s/walk_%d.png" % [dir, n])
 			n += 1
-	print("HERDWALK DONE: %.1f s; %d crossings; he lost %.0f of %d; standing %d of %d; pictures held %.1f MB; the longest frame %.0f ms" % [t, W.crossings, lost, h.max_life, M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).size(), 10, Ink.held() / 1e6, worst])
+	print("HERDWALK DONE: %.1f s; %d crossings; he lost %.0f of %d, made whole %d times; standing %d of %d; pictures held %.1f MB; the longest frame %.0f ms" % [t, W.crossings, lost, h.max_life, saved, M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).size(), 10, Ink.held() / 1e6, worst])
 	print("HERDWALK SLIP: a standing monster against its back %.2f dots at most (%d frames of them); the ground at a crossing jumped %.2f dots" % [slip, stood, jump])
 
 
@@ -112,6 +128,7 @@ func _to(i: int, f: float, l: float, near := 0.35) -> bool:
 
 
 var _over := -1
+var _out := 0.0
 
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
@@ -121,7 +138,7 @@ func _play() -> void:
 			_over = -1
 		else:
 			for m in M._monsters.list:
-				if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 1.3:
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 1.25 and (m.world - h.world).dot(W.spot(_over, float(W.P["backs"][_over]["near"]), 3.2) - h.world) > 0.0:
 					h.face = (m.world - h.world).normalized()
 					h.auto_attack = true
 					return
@@ -147,7 +164,13 @@ func _play() -> void:
 		return
 	if i == 2:
 		# (nothing beyond: he goes to the far side and looks out)
-		_to(2, 0.0, -3.6)
+		_out += 1.0 / 30.0
+		if _out < 7.0:
+			_to(2, 0.0, -3.6)
+		elif _out < 13.0:
+			_to(2, 8.6, -1.0)
+		else:
+			_to(2, -3.0, 0.4)
 		return
 	var f: float = B["far"]
 	if going:

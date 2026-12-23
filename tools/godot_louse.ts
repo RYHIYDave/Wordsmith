@@ -77,7 +77,7 @@ function jobs(): { name: string; sheet: string; make: () => Cut[] }[] {
   for (let q = 0; q < 6; q++) J.push({ name: `leg_${q}`, sheet: 'walkleg', make: () => Array.from({ length: STRIDE / 6 }, (_, i) => cut(`leg_${q * (STRIDE / 6) + i}`, 'walkleg', leg((q * (STRIDE / 6) + i) / STRIDE), legView())) });
   J.push({ name: 'walktree', sheet: 'walktree', make: () => [...new Set(BACKS.flatMap((b) => b.trees.map((t) => t[0])))].map((n) => { const v = { w: 300, h: 300, ox: 150, oy: 250 }; return cut(`tree_${n}`, 'walktree', render(tree(n), { view: v, key: 0.78, sky: 0.25, ao: 0.4 }), v, false, 7); }) });
   J.push({ name: 'walkfar', sheet: 'walkfar', make: () => [...Array.from({ length: STRIPS }, (_, i) => cut(`strip_${i}`, 'walkfar', strip(i), { ox: 0, oy: 70 })), cut('sky', 'walkfar', { w: 1400, h: 300, d: evening(1400, 300, 299, 420, 0, 1), z: new Float32Array(0), shade: new Uint8Array(0), g: new Int16Array(0) }, { ox: 0, oy: 299 })] });
-  J.push({ name: 'walkherd', sheet: 'walkherd', make: () => Array.from({ length: 24 }, (_, i) => { const v = { w: 230, h: 130, ox: 120, oy: 40 }; return cut(`far_${i}`, 'walkherd', farOne(i / 24, v), v); }) });
+  J.push({ name: 'walkherd', sheet: 'walkherd', make: () => Array.from({ length: 24 }, (_, i) => { const v = { w: 300, h: 130, ox: 180, oy: 40 }; return cut(`far_${i}`, 'walkherd', farOne(i / 24, v), v); }) });
   J.push({ name: 'back', sheet: 'back', make: () => { const p = behind(); return [cut('back', 'back', p, { ox: 990, oy: 470 })]; } });
   J.push({ name: 'herd', sheet: 'herd', make: () => [cut('herd', 'herd', herd(), HERD)] });
   return J;

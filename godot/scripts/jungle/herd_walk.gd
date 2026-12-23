@@ -241,9 +241,9 @@ func _horizon() -> float:
 func _draw_sky(n: Node2D) -> void:
 	var h := _horizon()
 	if h > -10.0:
-		put(n, "sky", Vector2(-60.0 - fmod(t * 1.2, 60.0) * 0.0, h + 2.0))
-	put(n, "strip_0", Vector2(-_wrap(0.10), h))
-	put(n, "strip_0", Vector2(-_wrap(0.10) + float(P["period"]), h))
+		put(n, "sky", Vector2(-60.0, h + 2.0))
+	for i in 3:
+		put(n, "strip_0", Vector2(-_wrap(0.10) + i * float(P["period"]), h))
 
 
 func _wrap(go: float) -> float:
@@ -255,7 +255,7 @@ func _draw_herd(n: Node2D) -> void:
 	if h < -120.0:
 		return
 	# (they go the same way at the same pace: they stay beside him, the forest goes by them)
-	for q in [[640.0, -34.0, 9.0], [1190.0, -30.0, 4.0], [290.0, -20.0, 0.0], [905.0, -16.0, 15.0]]:
+	for q in [[640.0, -22.0, 9.0], [1190.0, -19.0, 4.0], [290.0, -14.0, 0.0], [905.0, -16.0, 15.0]]:
 		var x: float = q[0] - (_cam_at.x - _home[2].x) * 0.12 + 7.0 * sin(t * 0.21 + q[2])
 		put(n, "far_%d" % (int(t * 24.0 / STRIDE_T + q[2]) % 24), Vector2(x, h + q[1]))
 
