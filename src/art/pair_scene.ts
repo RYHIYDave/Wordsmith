@@ -61,10 +61,10 @@ export const INKED = { k: 1.4, flat: 0.7, mid: [100, 94] } as const;
 export const toFloor = (x: number, y: number): [number, number] => [(x - INKED.mid[0]) * INKED.k, (y - INKED.mid[1]) * INKED.k * INKED.flat];
 
 /** Wet pulp, thin over the stones: pale, the light of the sky lying in it. */
-const PULPW: Ramp = ['#5b584f', '#77736a', '#969186', '#b0ab9d', '#cbc6b6'];
+export const PULPW: Ramp = ['#5b584f', '#77736a', '#969186', '#b0ab9d', '#cbc6b6'];
 
 /** How deep the pulp lies at a dot of the floor (0 none, 1 whole). */
-function depthAt(x: number, y: number): number {
+export function depthAt(x: number, y: number): number {
   const a = Math.atan2(y * 1.6, x);
   const edge = 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7 + 2.4) + 0.1 * (lumps(x, y * 2, 26, 61) - 0.5);
   const r = Math.hypot(x / 238, y / 146);
@@ -106,7 +106,7 @@ export interface Rake {
   seed: number;
 }
 /** How deep in a gouge a dot is (0 out of them all, up to 1 at the middle of one), and which side of its middle (+ toward the lower right). */
-function gougeAt(rakes: readonly Rake[], x: number, y: number): { k: number; side: number; lip: boolean } {
+export function gougeAt(rakes: readonly Rake[], x: number, y: number): { k: number; side: number; lip: boolean } {
   let k = 0;
   let side = 0;
   let lip = false;
@@ -635,7 +635,7 @@ function dressed(bits: readonly Bit[], big = 1): Bit[] {
   return out;
 }
 /** THE HOLE, and the floor thrown up round it, `u` 0 whole to 1 broken. With it, `mid`, what is in the hole (cut at its near lip), or nothing. */
-function broken(u: number, inside: Px | null): Px {
+export function broken(u: number, inside: Px | null): Px {
   const px = new Px(CAN.w, CAN.h);
   const w = RX * (0.35 + 0.65 * u);
   const h = RY * (0.35 + 0.65 * u);

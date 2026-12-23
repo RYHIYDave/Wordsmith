@@ -1,0 +1,477 @@
+// HOW THE PAIR PAINTED ANEW MOVE (floor 13: art/scraper_anew.ts, art/quill_anew.ts). THE SAME FIGHT: every move as long as it was, its warning, its blow and what it
+// reaches when and where they were (the times and lengths are read from art/scraper.ts and art/quill.ts; godot/scripts/act2/scraper.gd, quill.gd strike by them).
+// NEW: the body does the blow. The Scraper rears off the floor and throws all of itself after its shears; its eight legs carry it in a wave. The Quill holds its
+// head still in the air while the rest of it goes on; its wings beat from the shoulder, the hand after the arm. What hangs from them is stepped 120 times a second.
+import { hash } from './kit';
+import * as Q from './quill';
+import { KA, KN, KV, SR_BODY_Z, SR_DIE, SR_PACE, SR_REEL, SR_RUSH, SR_SCOUR, SR_SNAP, SR_STAND, SR_STRIP, SR_WALK, shake, sm, standPose, tailOf, worldOf } from './scraper';
+import type { PaintView } from './skin';
+import { add, lerp3, norm, sub } from './skeleton';
+import type { V3 } from './skeleton';
+import { SA_FEET, STRIPS, paintSa, rootOf, scraperSolid } from './scraper_anew';
+import type { Painted7, SaFrame, SaPose } from './scraper_anew';
+import { QA_HANGS, paintQa, quillSolid } from './quill_anew';
+import type { QaFrame, QaPose } from './quill_anew';
+import { D, clamp, hangs, mixn } from './pair_anew_kit';
+
+const T3 = 39.19;
+export interface Move {
+  n: number;
+  fps: number;
+  /** How the game carries it: lengths a second along its own way. */
+  carried?: (t: number) => number;
+  /** Where every picture is its own (seconds); elsewhere two go together. */
+  fine?: readonly (readonly [number, number])[];
+  loop?: number;
+}
+
+// ================================================================ THE SCRAPER ================================================================
+const HAND: V3 = [62, 34, 17];
+const REST = [-2, 6, 10, 13, 15, 16];
+/** Which way both claws point, the left one's said. */
+const ways = (v: V3): [V3, V3] => [v, [v[0], -v[1], v[2]]];
+const AHEAD: V3 = [1, -0.06, -0.16];
+const mirrored = (v: V3): [V3, V3] => [v, [v[0], -v[1], v[2]]];
+
+function saStand(t: number): SaPose {
+  const a = (Math.PI * 2 * t) / SR_STAND.period, s = Math.sin(a);
+  // (its whips feel about, one up as the other goes low; now and then one flicks)
+  const ant = (sd: number): [number, number][] => ([[10, 46], [36, 34], [74, 16], [116, 2]] as const).map(([r, u], i): [number, number] => [r + 16 * Math.sin(a + sd * 1.8 - i * 0.6) * (i / 3), u + (4 + 5 * i) * Math.sin(a + (sd > 0 ? 0 : 2.4) - i * 0.7) * 0.6]);
+  // (its shears: each opens slowly and shuts at once, by turns)
+  const jaw = (ph: number): number => { const u = ((t / SR_STAND.period + ph) % 1 + 1) % 1; return u < 0.72 ? 0.12 + 0.5 * sm(u / 0.72) : u < 0.78 ? 0.62 * (1 - sm((u - 0.72) / 0.05)) : 0.12 * sm((u - 0.78) / 0.22); };
+  return {
+    ...standPose(t), z: SR_BODY_Z + 0.9 * s, pitch: 1.1 * s, yaw: 0, feet: SA_FEET.map((f) => f), knee: SA_FEET.map((_, i) => 10 + 0.6 * Math.sin(a + i)),
+    abd: REST.map((d, i) => d + 2.6 * Math.sin(a - i * 0.5) * (i / 5)), fan: 0.8 + 0.12 * s,
+    hands: [[HAND[0], HAND[1], HAND[2] + 2 * s], [HAND[0], -HAND[1], HAND[2] - 2 * s]], open: [jaw(0), jaw(0.5)], glint: 0, ants: [ant(1), ant(-1)],
+    eyes: 1 + 0.12 * Math.sin(2 * a), stalk: 6 * s, alive: true, peel: 0, chips: [], flares: [],
+  };
+}
+const S0 = saStand(0);
+const saFresh = (): SaPose => ({ ...S0, feet: SA_FEET.map((f): V3 => [f[0], f[1], f[2]]), knee: SA_FEET.map(() => 10), ants: [S0.ants[0].map((q): [number, number] => [q[0], q[1]]), S0.ants[1].map((q): [number, number] => [q[0], q[1]])], chips: [], flares: [] });
+/** Its whips laid back by `k` (or thrown forward), and up by `u`. */
+const whips = (P: SaPose, k: number, u: number): void => { P.ants = P.ants.map((l) => l.map(([r, q], i): [number, number] => [r + k * (0.3 + i * 0.35), q + u * (0.5 + i * 0.2)])) as SaPose['ants']; };
+/** Its feet as its body goes `dx` (lengths, its own way): each steps after it, a set of four at a time, `up` off the floor while they do. */
+const steps = (P: SaPose, dx: number, up: number, wide = 1): void => { P.feet = SA_FEET.map((f, i): V3 => [f[0] + dx * (((i >> 1) + i) % 2 ? 1 : 0.75), f[1] * wide, Math.max(0, up * (((i >> 1) + i) % 2 ? 1 : 0.55))]); };
+
+function saWalk(t: number): SaPose {
+  const ph = (t / SR_WALK.period) % 1, a = Math.PI * 2 * ph, P = { ...saStand(((t / SR_WALK.period) % 1) * SR_STAND.period) };
+  // A WAVE from its last legs to its first, the two sides half a round apart
+  const half = (SR_PACE * T3 * SR_WALK.period) / 4;
+  P.feet = SA_FEET.map((r, i): V3 => { const u = (ph + (3 - (i >> 1)) * 0.25 * -1 + (i % 2 ? 0.5 : 0) + 2) % 1; if (u < 0.5) return [r[0] + half * (1 - 4 * u), r[1], 0]; const v = (u - 0.5) * 2; return [r[0] + half * (-1 + 2 * sm(v)), r[1] * (1 + 0.06 * Math.sin(Math.PI * v)), 9 * Math.sin(Math.PI * v)]; });
+  P.knee = P.feet.map((f) => 10 + 0.7 * f[2]);
+  P.z = SR_BODY_Z + 1.4 * Math.sin(2 * a); P.yaw = 4 * Math.sin(a); P.roll = 4 * Math.sin(a + 0.6); P.pitch = 1.6 * Math.sin(2 * a + 1);
+  P.abd = REST.map((d, i) => d + 5 * Math.sin(2 * a - i * 0.7) * (i / 5));
+  P.hands = [[HAND[0] + 5 * Math.sin(a), HAND[1] + 2, HAND[2] + 4 * Math.sin(a + 0.5)], [HAND[0] - 5 * Math.sin(a), -HAND[1] - 2, HAND[2] - 4 * Math.sin(a + 0.5)]];
+  P.open = [0.18 + 0.1 * Math.sin(a), 0.18 - 0.1 * Math.sin(a)];
+  return P;
+}
+
+/** CLAW SNAP: it rears round onto its right legs, the left shears drawn back over its shoulder, wide open; then all of it is thrown forward and they clap shut. */
+function saSnap(t: number): SaPose {
+  const S = SR_SNAP, P = saFresh(), w1 = S.warn[1] + 0.02, tr = shake(t, S.warn[0], S.warn[1], 1.3, 1);
+  const COCK: V3 = [12, 50, 44], HIT: V3 = [88, 6, 6], b1 = S.hit + 0.17;
+  const h = KV(t, [[0, HAND], [S.warn[0], COCK, 'out'], [w1, [6, 52, 47]], [S.hit - 0.066, [48, 60, 36], 'lin'], [S.hit, HIT, 'lin'], [b1, [90, 2, 4]], [S.long, HAND, 'out']]);
+  P.hands = [[h[0], h[1] + tr, h[2] + tr], KV(t, [[0, S0.hands[1]], [S.warn[0], [66, -26, 6]], [S.hit, [34, -46, 22], 'in'], [b1, [32, -46, 20]], [S.long, S0.hands[1]]])];
+  P.open = [KN(t, [[0, S0.open[0]], [S.warn[0], 1.05, 'out'], [S.hit - 0.034, 1.15], [S.hit, 0, 'lin'], [b1 + 0.1, 0], [S.long, S0.open[0]]]), KN(t, [[0, S0.open[1]], [S.hit, 0.5], [S.long, S0.open[1]]])];
+  P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [w1, 1], [S.hit, 1], [S.hit + 0.15, 0]]);
+  P.way = [KV(t, [[0, AHEAD], [S.warn[0], [0.1, 0.5, 1], 'out'], [w1, [-0.1, 0.55, 1]], [S.hit - 0.066, [0.7, 0.8, 0.4], 'lin'], [S.hit, [1, -0.12, -0.1], 'lin'], [b1, [1, -0.2, -0.12]], [S.long, AHEAD]]), KV(t, [[0, [1, 0.06, -0.16]], [S.warn[0], [1, 0.3, -0.1]], [S.hit, [0.7, -0.7, 0.4]], [S.long, [1, 0.06, -0.16]]])];
+  P.x = KN(t, [[0, 0], [S.warn[0], -15, 'out'], [w1, -17], [S.hit, 24, 'in'], [b1, 27], [S.long, 0]]);
+  P.z = KN(t, [[0, SR_BODY_Z], [S.warn[0], SR_BODY_Z + 11, 'out'], [w1, SR_BODY_Z + 12], [S.hit, SR_BODY_Z - 1, 'in'], [b1, SR_BODY_Z - 2.5], [S.long, SR_BODY_Z]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], -26, 'out'], [w1, -28], [S.hit, 9, 'in'], [b1, 10], [S.long, 0]]);
+  P.yaw = KN(t, [[0, 0], [S.warn[0], 30, 'out'], [w1, 32], [S.hit, -10, 'in'], [b1, -13], [S.long, 0]]);
+  P.roll = KN(t, [[0, 0], [S.warn[0], -9], [w1, -10], [S.hit, 9, 'in'], [S.long, 0]]);
+  steps(P, KN(t, [[0, 0], [S.warn[0], -8], [w1, -8], [S.hit, 20, 'in'], [S.long - 0.12, 8], [S.long, 0]]), KN(t, [[0, 0], [S.warn[0] / 2, 6], [S.warn[0], 0], [w1, 0], [S.hit - 0.05, 9], [S.hit, 0], [S.long - 0.3, 0], [S.long - 0.15, 6], [S.long, 0]]));
+  P.feet = P.feet.map((f, i): V3 => (i < 2 ? [f[0], f[1], f[2] + KN(t, [[0, 0], [S.warn[0], 13], [w1, 14], [S.hit, 0, 'in']])] : f));
+  P.abd = REST.map((d, i) => d + KN(t, [[0, 0], [S.warn[0], 10 + 5 * i], [w1, 10 + 5 * i], [S.hit, -8 - 2 * i, 'in'], [b1, -6], [S.long, 0]]));
+  P.fan = KN(t, [[0, 0.8], [S.warn[0], 1.1], [S.hit, 0.35], [S.long, 0.8]]);
+  P.eyes = 1 + 0.6 * P.glint;
+  whips(P, KN(t, [[0, 0], [w1, -14], [S.hit, 34, 'in'], [b1 + 0.1, 24], [S.long, 0]]), KN(t, [[0, 0], [w1, 16], [S.hit, -6], [S.long, 0]]));
+  return P;
+}
+
+/** THE SCOUR: up off the floor on its last legs and its tail, both shears wide over it; down at the fan's two edges; and dragged in across it till they clap. */
+function saScour(t: number): SaPose {
+  const S = SR_SCOUR, P = saFresh(), w1 = S.warn[1] + 0.06, end = S.sweep[1], tr = shake(t, S.warn[0], S.warn[1], 1.8, 2);
+  const arcAt = (u: number): V3 => { const g = (84 - 78 * u) * D, r = 84 + 6 * Math.sin(Math.PI * u); return [12 + Math.cos(g) * r, Math.sin(g) * r, 5]; };
+  let h: V3;
+  if (t < S.slam) h = KV(t, [[0, HAND], [S.warn[0], [36, 52, 42], 'out'], [w1, [34, 54, 46]], [S.slam - 0.066, [38, 78, 44], 'lin'], [S.slam, arcAt(0), 'lin']]);
+  else if (t < end) h = arcAt(sm((t - S.sweep[0]) / (end - S.sweep[0])));
+  else h = KV(t, [[end, arcAt(1)], [end + 0.16, add(arcAt(1), [6, -5, 1])], [S.long, HAND, 'out']]);
+  P.hands = [[h[0], h[1] + tr, h[2] + tr], [h[0], -h[1] - tr, h[2] + tr]];
+  const o = KN(t, [[0, 0.2], [S.warn[0], 1.1, 'out'], [S.slam, 0.9], [end - 0.06, 0.7], [end, 0, 'lin'], [end + 0.3, 0], [S.long, 0.12]]);
+  P.open = [o, o];
+  { const g = (84 - 78 * sm((t - S.sweep[0]) / (end - S.sweep[0]))) * D, along: V3 = [Math.cos(g), Math.sin(g), -0.06]; P.way = ways(t < S.slam ? KV(t, [[0, AHEAD], [S.warn[0], [0.45, 0.5, 1], 'out'], [w1, [0.3, 0.6, 1]], [S.slam - 0.066, [0.5, 1, 0.5], 'lin'], [S.slam, along, 'lin']]) : t < end ? along : KV(t, [[end, along], [S.long, AHEAD]])); }
+  P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [w1, 1], [end, 1], [end + 0.3, 0]]);
+  P.z = KN(t, [[0, SR_BODY_Z], [S.warn[0], SR_BODY_Z + 23, 'out'], [w1, SR_BODY_Z + 26], [S.slam, SR_BODY_Z - 3, 'in'], [end, SR_BODY_Z - 2], [end + 0.12, SR_BODY_Z + 3], [S.long, SR_BODY_Z]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], -44, 'out'], [w1, -50], [S.slam, 11, 'in'], [end, 6], [end + 0.12, -4], [S.long, 0]]);
+  P.x = KN(t, [[0, 0], [S.warn[0], -14], [w1, -18], [S.slam, 4, 'in'], [end, 12], [S.long, 0]]);
+  const up = KN(t, [[0, 0], [S.warn[0], 1, 'out'], [w1, 1.08], [S.slam, 0, 'in']]);
+  P.feet = SA_FEET.map((f, i): V3 => { const k = [1, 0.7, 0.1, 0][i >> 1] * up; return [f[0] - 8 * k + (t > S.slam ? KN(t, [[S.slam, 0], [end, 7], [S.long, 0]]) : 0), f[1] * (1 - 0.25 * k), 34 * k + 3 * k * Math.sin(t * 26 + i * 1.7)]; });
+  P.knee = P.feet.map((f) => 10 + 0.12 * f[2]);
+  P.abd = REST.map((d, i) => d + KN(t, [[0, 0], [S.warn[0], -34 + 5 * i], [w1, -38 + 5 * i], [S.slam, -10, 'in'], [end, 0], [S.long, 0]]));
+  P.fan = KN(t, [[0, 0.8], [S.warn[0], 1.3], [S.slam, 1.4], [S.long, 0.8]]);
+  P.eyes = 1 + 0.6 * P.glint;
+  whips(P, KN(t, [[0, 0], [S.warn[0], 26], [w1, 30], [S.slam, -20, 'in'], [end, 10], [S.long, 0]]), KN(t, [[0, 0], [S.warn[0], 26], [w1, 26], [S.slam, 0], [S.long, 0]]));
+  return P;
+}
+
+/** THE BACKWARD RUSH: gathered low, its tail cocked high over its back, the fan wide and shaking; the tail slaps down and under, and it is gone backward, its
+ * shears streaming before it; it comes down skidding. (The game carries it.) */
+function saRush(t: number): SaPose {
+  const S = SR_RUSH, P = saFresh(), tr = shake(t, S.warn[0], S.warn[1], 3.4, 3);
+  const COCKED = [-24, -34, -30, -22, -12, -2], UNDER = [30, 54, 70, 78, 74, 66];
+  P.abd = KA(t, [[0, REST], [S.warn[0], COCKED, 'out'], [S.warn[1], COCKED], [S.flip, UNDER, 'in'], [S.go + 0.12, UNDER], [S.stop - 0.12, [14, 22, 26, 26, 24, 22]], [S.stop + 0.22, REST.map((d) => d - 6), 'out'], [S.long, REST]]).map((d, i) => d + tr * (i / 5));
+  P.fan = KN(t, [[0, 0.8], [S.warn[0], 1.45], [S.flip, 1.5], [S.go + 0.1, 0.4], [S.stop, 1.3], [S.long, 0.8]]) + 0.05 * tr;
+  P.z = KN(t, [[0, SR_BODY_Z], [S.warn[0], SR_BODY_Z - 5], [S.warn[1], SR_BODY_Z - 6], [S.flip, SR_BODY_Z + 6, 'in'], [S.go + 0.16, SR_BODY_Z + 19], [S.stop - 0.05, SR_BODY_Z + 3], [S.stop + 0.12, SR_BODY_Z - 5], [S.stop + 0.35, SR_BODY_Z + 1], [S.long, SR_BODY_Z]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], 11], [S.warn[1], 12], [S.flip, -12, 'in'], [S.go + 0.16, -22], [S.stop, -6], [S.stop + 0.14, 7], [S.long, 0]]);
+  P.x = KN(t, [[0, 0], [S.warn[0], 7], [S.warn[1], 9], [S.go, 0, 'in']]);
+  P.hands = mirrored(KV(t, [[0, HAND], [S.warn[0], [40, 26, 12], 'out'], [S.warn[1], [38, 25, 11]], [S.go, [84, 22, 14], 'in'], [S.stop - 0.1, [90, 16, 17]], [S.stop + 0.14, [66, 48, 9], 'in'], [S.long, HAND, 'out']]));
+  const o = KN(t, [[0, 0.12], [S.warn[0], 0.05], [S.go, 0.5], [S.stop, 0.7], [S.stop + 0.3, 0.8], [S.long, 0.12]]);
+  P.open = [o, o];
+  const air = KN(t, [[0, 0], [S.flip, 0], [S.go + 0.06, 1, 'in'], [S.stop - 0.12, 1], [S.stop + 0.04, 0]]);
+  P.feet = SA_FEET.map((f, i): V3 => [f[0] + 26 * air + 3 * air * Math.sin(t * 40 + i), f[1] * (1 - 0.3 * air), (P.z - 12) * air * (0.75 + 0.1 * (i >> 1))]);
+  P.knee = P.feet.map(() => 10 - 3 * air);
+  P.eyes = KN(t, [[0, 1], [S.warn[0], 1.6], [S.stop, 1.4], [S.long, 1]]);
+  P.glint = KN(t, [[0, 0], [S.warn[0], 0.5], [S.flip, 0.5], [S.stop, 0.3], [S.long, 0]]);
+  whips(P, KN(t, [[0, 0], [S.warn[1], 20], [S.go, -40, 'in'], [S.stop, -46], [S.stop + 0.3, 16], [S.long, 0]]), KN(t, [[0, 0], [S.go, -16], [S.stop, -16], [S.long, 0]]));
+  return P;
+}
+
+/** THEIR ULTIMATE, ITS HALF: both shears shut and laid together, up over its head with all of its fore body; down as one, and leant on: the ground is held for the needle. */
+function saStrip(t: number): SaPose {
+  const S = SR_STRIP, P = saFresh(), w1 = S.warn[1] + 0.06, tr = shake(t, S.warn[0], S.warn[1], 1.8, 4);
+  const h = KV(t, [[0, HAND], [S.warn[0], [40, 17, 50], 'out'], [w1, [36, 16, 54]], [S.slam - 0.066, [66, 14, 46], 'lin'], [S.slam, [90, 12, 5], 'lin'], [S.run[1], [97, 11, 4]], [S.run[1] + 0.4, [98, 11, 4]], [S.long, HAND, 'out']]);
+  P.hands = [[h[0], h[1], h[2] + tr], [h[0], -h[1], h[2] + tr]];
+  const o = KN(t, [[0, 0.12], [S.warn[0], 0], [S.run[1] + 0.4, 0], [S.long, 0.12]]);
+  P.open = [o, o];
+  P.way = ways(KV(t, [[0, AHEAD], [S.warn[0], [0.5, -0.02, 1], 'out'], [w1, [0.2, -0.02, 1]], [S.slam - 0.066, [1, -0.03, 0.6], 'lin'], [S.slam, [1, -0.04, -0.12], 'lin'], [S.run[1] + 0.4, [1, -0.04, -0.12]], [S.long, AHEAD]]));
+  P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [w1, 1], [S.run[1], 1], [S.run[1] + 0.4, 0]]);
+  P.z = KN(t, [[0, SR_BODY_Z], [S.warn[0], SR_BODY_Z + 25, 'out'], [w1, SR_BODY_Z + 28], [S.slam, SR_BODY_Z - 2, 'in'], [S.run[1], SR_BODY_Z - 1], [S.long, SR_BODY_Z]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], -48, 'out'], [w1, -54], [S.slam, 14, 'in'], [S.run[1], 11], [S.run[1] + 0.4, 10], [S.long, 0]]);
+  P.x = KN(t, [[0, 0], [S.warn[0], -16], [w1, -20], [S.slam, 8, 'in'], [S.run[1], 14], [S.run[1] + 0.4, 14], [S.long, 0]]);
+  const up = KN(t, [[0, 0], [S.warn[0], 1, 'out'], [w1, 1.08], [S.slam, 0, 'in']]), dig = KN(t, [[S.slam, 0], [S.run[1], 1], [S.run[1] + 0.4, 1], [S.long, 0]]);
+  P.feet = SA_FEET.map((f, i): V3 => { const k = [1, 0.7, 0.1, 0][i >> 1] * up; return [f[0] - 8 * k + 5 * dig, f[1] * (1 - 0.25 * k), 36 * k]; });
+  P.abd = REST.map((d, i) => d + KN(t, [[0, 0], [S.warn[0], -36 + 5 * i], [w1, -40 + 5 * i], [S.slam, -14, 'in'], [S.run[1] + 0.4, -6], [S.long, 0]]));
+  P.fan = KN(t, [[0, 0.8], [S.warn[0], 1.3], [S.long, 0.8]]);
+  P.eyes = 1 + 0.6 * P.glint;
+  whips(P, KN(t, [[0, 0], [S.warn[0], 26], [w1, 30], [S.slam, -20, 'in'], [S.long, 0]]), KN(t, [[0, 0], [S.warn[0], 26], [w1, 26], [S.slam, 0], [S.long, 0]]));
+  return P;
+}
+function saReel(t: number): SaPose {
+  const R = SR_REEL, P = saFresh(), k = clamp((t - R.freeze) / (R.long - R.freeze)), a = Math.sin(Math.PI * Math.min(1, k * 1.25)) * (1 - 0.2 * k);
+  P.x = -12 * a; P.z = SR_BODY_Z + 8 * a; P.pitch = -20 * a; P.roll = 11 * Math.sin(3 * Math.PI * k) * (1 - k);
+  P.hands = [lerp3(S0.hands[0], [44, 50, 38], a), lerp3(S0.hands[1], [46, -52, 32], a)];
+  P.way = [lerp3(AHEAD, [0.5, 0.5, 0.9], a), lerp3([1, 0.06, -0.16], [0.6, -0.7, 0.7], a)];
+  P.open = [mixn(S0.open[0], 1, a), mixn(S0.open[1], 1, a)];
+  P.abd = REST.map((d, i) => d - 14 * a + 6 * Math.sin(k * 12 + i) * (1 - k) * k);
+  P.feet = SA_FEET.map((f, i): V3 => [f[0] - 4 * a, f[1], [14, 7, 0, 0][i >> 1] * a]);
+  P.eyes = 1.7 - 0.7 * k;
+  whips(P, 26 * a, 20 * a);
+  return P;
+}
+/** ITS DEATH: flung up once, its shears out wide; down; and from its tail forward the colour runs out of it, over the floor, till it is an empty shell. */
+function saDie(t: number): SaPose {
+  const Dd = SR_DIE, P = saFresh(), up = Math.sin(Math.PI * clamp(t / 0.62)), sag = sm((t - 0.42) / 0.5), drop = sm((t - 0.38) / 0.34), last = sm((t - 1.9) / 0.9);
+  P.z = SR_BODY_Z + 20 * up - 6.5 * sag; P.pitch = -38 * up + 5 * sag; P.roll = 9 * sag + 4 * last; P.x = -9 * up;
+  P.hands = [lerp3(lerp3(S0.hands[0], [36, 54, 46], up), [60, 46, 4], drop), lerp3(lerp3(S0.hands[1], [34, -52, 48], up), [54, -48, 4], drop)];
+  P.way = [lerp3(lerp3(AHEAD, [0.3, 0.6, 1], up), [1, 0.35, -0.05], drop), lerp3(lerp3([1, 0.06, -0.16], [0.2, -0.5, 1], up), [1, -0.5, -0.05], drop)];
+  P.open = [clamp(0.2 + up + 0.75 * drop), clamp(0.2 + up + 0.45 * drop)];
+  P.abd = REST.map((d, i) => d - 22 * up + (6 + 8 * i) * last); P.fan = 0.8 + 0.6 * up - 0.5 * last;
+  P.feet = SA_FEET.map((f, i): V3 => { const k = [1, 0.6, 0.1, 0][i >> 1] * up; return [f[0] * (1 + 0.1 * sag), f[1] * (1 + 0.16 * sag - 0.2 * k), 26 * k]; });
+  P.knee = SA_FEET.map((_, i) => 10 - 6.5 * sag - (i % 3) * 1.2 * last);
+  whips(P, 20 * up + 10 * sag, 20 * up - 26 * sag);
+  P.eyes = 1.7 * (1 - sm((t - 1.7) / 0.6)); P.alive = false;
+  void Dd;
+  return P;
+}
+export const SA_MOVES: Record<string, Move & { pose: (t: number) => SaPose }> = {
+  idle: { n: SR_STAND.frames, fps: SR_STAND.fps, loop: SR_STAND.period, pose: saStand },
+  walk: { n: SR_WALK.frames, fps: SR_WALK.fps, loop: SR_WALK.period, pose: saWalk, carried: () => SR_PACE * T3 },
+  attack: { n: 31, fps: 30, pose: saSnap, fine: [[0.34, 0.6]] },
+  die: { n: 97, fps: 30, pose: saDie, fine: [[0.3, 0.7]] },
+  reel: { n: 17, fps: 30, pose: saReel },
+  scour: { n: 79, fps: 30, pose: saScour, fine: [[0.84, 1.56]] },
+  rush: { n: 58, fps: 30, pose: saRush, fine: [[0.5, 1.34]], carried: (t) => (t > SR_RUSH.go && t < SR_RUSH.stop ? -400 : 0) },
+  strip: { n: 79, fps: 30, pose: saStrip, fine: [[0.84, 1.1]] },
+};
+/** The lowest of its shears and its tail kept on the floor. */
+function onFloor(P: SaPose, solid: (P: SaPose) => { p: V3; name: string }[]): SaPose {
+  const Q2 = { ...P, hands: [P.hands[0], P.hands[1]] as [V3, V3], abd: P.abd.slice() };
+  for (let pass = 0; pass < 4; pass++) {
+    const pts = solid(Q2);
+    let moved = false;
+    for (const k of [0, 1]) {
+      let low = 9;
+      for (const q of pts) if (q.name.startsWith(`arm${k}`)) low = Math.min(low, q.p[2]);
+      if (low < 0.3) { const h = Q2.hands[k]; Q2.hands[k] = [h[0], h[1], h[2] + 0.6 - low]; moved = true; }
+    }
+    // (its tail: the first ring that goes under is bent up, and the rest follow)
+    for (let i = 0; i < 6; i++) {
+      let low = 9;
+      for (const q of pts) if (q.name === `ring${i}` || (i === 5 && q.name.startsWith('fan'))) low = Math.min(low, q.p[2]);
+      if (low < 0.2) { Q2.abd[i] -= Math.min(14, 2 + 3.4 * (0.4 - low)); moved = true; break; }
+    }
+    if (!moved) break;
+  }
+  return Q2;
+}
+const saNamed = (P: SaPose): { p: V3; name: string }[] => {
+  const b = scraperSolid({ P, cloth: [], pale: 0, pool: 0, chew: 0 }), names = b.partNames();
+  return b.tris.flatMap((t) => t.p.map((p) => ({ p, name: names[t.g] })));
+};
+
+// ================================================================ THE QUILL ================================================================
+const BZ = Q.QL_BODY_Z, NLEN = 6, TIP = 3 + 5.6 + 27;
+const NECK_REST: V3[] = [[13, 0, 7], [19, 0, 15], [17, 0, 23], [12, 0, 30], [14, 0, 38], [20, 0, 44]];
+const COIL: V3[] = [[13, 0, 7], [15, 0, 14], [7, 0, 20], [-2, 0, 26], [-3, 0, 34], [3, 0, 40]];
+const TALL: V3[] = [[13, 0, 7], [17, 0, 16], [18, 0, 26], [16, 0, 36], [16, 0, 46], [19, 0, 56]];
+const FWD: V3[] = [[13, 0, 7], [21, 0, 13], [30, 0, 17], [38, 0, 19], [46, 0, 20], [53, 0, 20]];
+const FLYN: V3[] = [[12, 0, 6], [17, 0, 11], [12, 0, 15], [7, 0, 18], [11, 0, 22], [18, 0, 23]];
+/** AS A HERON STANDS: on one leg, the other drawn up under it; a move sets it down as it begins and takes it up again as it ends. */
+const FEET0: [V3, V3] = [[1, 5, 0], [-3, -8, 0]], TUCKED: V3 = [5, -6, 20];
+function onOne(P: QaPose, k: number): QaPose { if (k <= 0) return P; return { ...P, feet: [lerp3(P.feet[0], FEET0[0], k), lerp3(P.feet[1], add(TUCKED, [0, 0, P.z - BZ]), k)], ankle: [mixn(P.ankle[0], 1, k), mixn(P.ankle[1], 2.6, k)], spread: Math.max(P.spread, 0.1 * k) }; }
+/** (`from`, `to`: whether the move begins, and ends, standing so) */
+const stood = (f: (t: number) => QaPose, long: number, from = true, to = true) => (t: number): QaPose => onOne(f(t), Math.max(from ? 1 - sm(t / 0.13) : 0, to ? sm((t - long + 0.26) / 0.24) : 0));
+const mixN = (a: readonly V3[], b: readonly V3[], k: number): V3[] => a.map((p, i) => lerp3(p, b[i], k));
+const qaFresh = (): QaPose => ({ ...Q.standPose(0), neck: NECK_REST.map((p): V3 => [p[0], p[1], p[2]]), feet: [FEET0[0], FEET0[1]], ankle: [1, 1], headYaw: 0, headPitch: 8, chips: [], flares: [], bend: 0, sweep: 0 });
+/** Its neck laid out from its root toward `target` (over the floor), arched up by `bow`, its needle's point on it if it reaches. */
+function aim(P: QaPose, target: V3, bow = 3, most = 50): void {
+  const O = { ...P, x: 0, y: 0, z: 0 } as QaPose, e = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as V3[]).map((v) => Q.worldOf(O, v)), w = sub(target, Q.worldOf(P, NECK_REST[0]));
+  const d = norm(e.map((v) => v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) as unknown as V3), far = Math.hypot(w[0], w[1], w[2]), L = Math.max(12, Math.min(most, far - TIP));
+  const flat = Math.hypot(d[0], d[1]) || 1, up: V3 = [(-d[2] * d[0]) / flat, (-d[2] * d[1]) / flat, flat];
+  P.neck = Array.from({ length: NLEN }, (_, i): V3 => { const k = i / (NLEN - 1), b = bow * Math.sin(Math.PI * k); return [13 + d[0] * L * k + up[0] * b, d[1] * L * k + up[1] * b, 7 + d[2] * L * k + up[2] * b]; });
+  P.headPitch = -Math.asin(clamp(d[2], -1, 1)) / D; P.headYaw = Math.atan2(d[1], d[0]) / D;
+}
+/** Its head kept still in the air: its neck bent so that its top stays at `at` (over the floor) whatever the body does. */
+function headStill(P: QaPose, at: V3): void {
+  const O = { ...P, x: 0, y: 0, z: 0 } as QaPose, e = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as V3[]).map((v) => Q.worldOf(O, v)), w = sub(at, [P.x, P.y, P.z]);
+  const own = e.map((v) => v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) as unknown as V3, off = sub(own, P.neck[5]);
+  P.neck = P.neck.map((p, i): V3 => add(p, [off[0] * (i / 5) ** 1.5, off[1] * (i / 5) ** 1.5, off[2] * (i / 5) ** 1.5]));
+}
+function qaStand(t: number): QaPose {
+  const a = (Math.PI * 2 * t) / Q.QL_STAND.period, P = qaFresh(), u = (t / Q.QL_STAND.period) % 1;
+  P.z = BZ + 1.1 * Math.sin(a); P.pitch = 1.2 * Math.sin(a);
+  headStill(P, [20, 0, BZ + 44]);
+  // (its head: still; turned at once, as a bird's; still)
+  P.headYaw = KN(u, [[0, 18], [0.18, 18], [0.23, 34], [0.48, 34], [0.53, -28], [0.8, -28], [0.86, 18]]);
+  P.headPitch = KN(u, [[0, 8], [0.18, 8], [0.23, 14], [0.48, 14], [0.53, 4], [0.86, 8]]);
+  return onOne(P, 1);
+}
+function qaWalk(t: number): QaPose {
+  const W = Q.QL_WALK, ph = (t / W.period) % 1, a = Math.PI * 2 * ph, P = qaFresh(), half = (Q.QL_PACE * T3 * W.period) / 4;
+  // IT WADES: one leg lifted, folded, held, and set down without a sound
+  const foot = (k: number, u: number): V3 => { const r = FEET0[k]; if (u < 0.5) return [r[0] + half * (1 - 4 * u), r[1], 0]; const v = (u - 0.5) * 2; return [r[0] + half * (-1 + 2 * sm(clamp(v * 1.1))) - 6 * Math.sin(Math.PI * clamp(v * 1.3)), r[1], 25 * Math.sin(Math.PI * clamp(v)) ** 0.7]; };
+  P.feet = [foot(0, ph), foot(1, (ph + 0.5) % 1)];
+  P.ankle = [1 + 1.6 * clamp(P.feet[0][2] / 25), 1 + 1.6 * clamp(P.feet[1][2] / 25)];
+  P.z = BZ + 1.8 * Math.cos(2 * a); P.roll = 4 * Math.sin(a); P.yaw = 3 * Math.sin(a); P.pitch = 2 * Math.sin(2 * a);
+  // (its head stays where it is in the air while it goes under it, then is thrust on)
+  const hp = (ph * 2) % 1, held = hp < 0.72 ? hp / 0.72 : 1 - (hp - 0.72) / 0.28, step = (Q.QL_PACE * T3 * W.period) / 2;
+  headStill(P, [26 - step * 0.62 * sm(held) + 4, 0, BZ + 42]);
+  P.headPitch = 9;
+  return P;
+}
+/** THE NIB STAB: a stitch. Drawn back over its own feet, wings up behind it, the needle over its back; then all of it goes in, and is hauled out. */
+function qaStab(t: number): QaPose {
+  const S = Q.QL_STAB, P = qaFresh(), w1 = S.warn[1] + 0.03, tr = shake(t, S.warn[0], S.warn[1], 1.1, 1), out = S.held;
+  P.x = KN(t, [[0, 0], [S.warn[0], -17, 'out'], [w1, -20], [S.hit, 26, 'in'], [out, 28], [out + 0.2, 6, 'out'], [S.long, 0]]);
+  P.z = KN(t, [[0, BZ], [S.warn[0], BZ + 5], [w1, BZ + 7], [S.hit, BZ - 13, 'in'], [out, BZ - 14], [out + 0.2, BZ + 2, 'out'], [S.long, BZ]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], -26, 'out'], [w1, -30], [S.hit, 36, 'in'], [out, 38], [out + 0.2, -10, 'out'], [S.long, 0]]);
+  P.spread = KN(t, [[0, 0], [S.warn[0], 0.75, 'out'], [w1, 0.85], [S.hit, 0.8, 'in'], [out, 0.7], [out + 0.2, 0.6], [S.long, 0]]);
+  P.lift = KN(t, [[0, 0], [S.warn[0], 48], [w1, 58], [S.hit, 40, 'in'], [out, 52], [out + 0.14, -12, 'in'], [S.long, 0]]);
+  P.bend = KN(t, [[0, 0], [S.warn[0], -10], [w1, 8], [S.hit, 34], [out, 12], [out + 0.14, 30], [S.long, 0]]);
+  P.sweep = KN(t, [[0, 0], [w1, 12], [S.hit, -44, 'in'], [out, -36], [S.long, 0]]);
+  P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [w1, 1], [S.hit, 1], [out, 0.6], [out + 0.1, 0]]);
+  P.eye = 1 + 0.6 * P.glint;
+  P.feet = [KV(t, [[0, FEET0[0]], [w1, [-4, 10, 0]], [S.long - 0.2, [0, 9, 0]], [S.long, FEET0[0]]]), KV(t, [[0, FEET0[1]], [S.warn[0], [-10, -10, 0]], [w1, [-10, -10, 0]], [S.hit - 0.06, [22, -10, 13]], [S.hit, [36, -10, 0], 'in'], [out, [36, -10, 0]], [S.long - 0.2, [10, -9, 9]], [S.long, FEET0[1]]])];
+  P.ankle = [1.2, KN(t, [[0, 1], [S.warn[0], 1.5], [S.hit, 1.3], [S.long, 1]])];
+  const c = mixN(NECK_REST, COIL, KN(t, [[0, 0], [S.warn[0], 1, 'out'], [out + 0.2, 0.8], [S.long, 0]]));
+  P.neck = c.map((p): V3 => [p[0] + tr * 0.5, p[1], p[2] + tr]);
+  P.headPitch = KN(t, [[0, 8], [S.warn[0], 26], [w1, 30], [out + 0.2, 0], [S.long, 8]]);
+  const k = KN(t, [[0, 0], [w1, 0], [S.hit, 1, 'in'], [out, 1], [out + 0.2, 0, 'out']]);
+  if (k > 0) { const G = { ...P }; aim(G, [Q.STAB_AT * T3, 0, 0.4], 3); P.neck = mixN(P.neck, G.neck, k); P.headPitch = mixn(P.headPitch, G.headPitch, k); }
+  P.gape = KN(t, [[0, 0], [S.warn[0], 0.5], [w1, 0.7], [S.hit, 0], [S.long, 0]]);
+  return P;
+}
+/** THE LINES of thread: reared tall, wings half open; then three great casts of its neck, each with the body turned against it. */
+function qaLines(t: number): QaPose {
+  const S = Q.QL_LINES, P = qaFresh(), w1 = S.warn[1] + 0.06, s0 = S.strokes[0][0], sN = S.strokes[2][1], tr = shake(t, S.warn[0], S.warn[1], 1.1, 2), E = [-62, 62, -62, 62];
+  let g: number;
+  if (t < s0) g = E[0] * sm((t - w1 + 0.1) / (s0 - w1 + 0.1)); else if (t > sN) g = KN(t, [[sN, E[3]], [sN + 0.12, E[3] + 6], [S.long - 0.2, 0]]);
+  else { let i = 0; while (i < 2 && t > S.strokes[i][1]) i++; const [a, b] = S.strokes[i]; g = t < a ? E[i] + 5 * Math.sign(E[i]) * Math.sin(Math.PI * clamp((t - (i ? S.strokes[i - 1][1] : a)) / 0.1)) : mixn(E[i], E[i + 1], sm((t - a) / (b - a))); }
+  P.z = KN(t, [[0, BZ], [S.warn[0], BZ + 9, 'out'], [w1, BZ + 10], [s0, BZ, 'in'], [sN, BZ], [S.long, BZ]]);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], -28, 'out'], [w1, -32], [s0, 16, 'in'], [sN, 16], [S.long, 0]]);
+  const on = KN(t, [[0, 0], [w1, 0], [s0, 1], [sN, 1], [S.long - 0.3, 0]]);
+  P.yaw = 0.36 * g * on; P.roll = -0.2 * g * on;
+  P.spread = KN(t, [[0, 0], [S.warn[0], 0.8, 'out'], [w1, 0.9], [sN, 0.8], [S.long, 0]]);
+  P.lift = KN(t, [[0, 0], [S.warn[0], 52], [w1, 62], [s0, 12, 'in'], [sN, 20], [S.long, 0]]) + 3 * tr;
+  P.bend = KN(t, [[0, 0], [w1, 6], [s0, 34], [s0 + 0.2, 8], [S.long, 0]]);
+  P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [w1, 1], [sN, 1], [sN + 0.25, 0]]);
+  P.eye = 1 + 0.6 * P.glint; P.gape = KN(t, [[0, 0], [S.warn[0], 0.7], [s0, 0.1], [S.long, 0]]);
+  const up = KN(t, [[0, 0], [S.warn[0], 1, 'out'], [w1, 1], [s0, 0.1], [sN, 0.1], [S.long, 0]]), base = mixN(mixN(NECK_REST, TALL, up), FWD, on);
+  // (cast like a line: the root goes first, the head last)
+  P.neck = base.map((p, i): V3 => { const lag = i / 5, a = g * (0.35 + 0.29 * lag) * D * 1.0, c = Math.cos(a), s = Math.sin(a), dx = p[0] - 13; return [13 + dx * c, dx * s, p[2] + tr * lag]; });
+  P.headPitch = KN(t, [[0, 8], [S.warn[0], -14], [w1, -18], [s0, 36, 'in'], [sN, 36], [S.long, 8]]);
+  P.headYaw = g * 0.8;
+  P.feet = [[FEET0[0][0] + 5 * on, 12, 0], [FEET0[1][0] - 3 * on, -12, 0]];
+  return P;
+}
+function qaFlyAt(u: number): QaPose {
+  const a = Math.PI * 2 * u, P = qaFresh();
+  P.z = Q.QL_FLY_Z - 7 * Math.cos(a - 0.5); P.pitch = 2 + 5 * Math.sin(a);
+  // (the arm leads; the hand comes after it)
+  P.spread = 0.9 + 0.1 * Math.cos(a); P.lift = 12 + 46 * Math.cos(a); P.bend = -34 * Math.cos(a - Math.PI * 0.5) * -1 - 6; P.sweep = 6 * Math.sin(a);
+  P.neck = FLYN.map((p): V3 => [p[0], p[1], p[2]]); P.headPitch = 6;
+  headStill(P, [18, 0, Q.QL_FLY_Z + 23]);
+  P.feet = [[-40, 5, P.z - 22], [-43, -5, P.z - 24]]; P.ankle = [0.2, 0.2];
+  return P;
+}
+function qaTakeoff(t: number): QaPose {
+  const S = Q.QL_TAKEOFF, F = qaFlyAt(0), P = qaFresh(), k = sm((t - S.spring) / (S.long - S.spring)), g = S.spring;
+  P.z = KN(t, [[0, BZ], [S.crouch[1], BZ - 19, 'out'], [g, BZ - 20], [g + 0.18, BZ + 26, 'in'], [S.long, F.z, 'out']]);
+  P.pitch = KN(t, [[0, 0], [S.crouch[1], 20], [g, 22], [g + 0.18, -24], [S.long, F.pitch]]);
+  P.spread = KN(t, [[0, 0], [S.crouch[1], 0.95, 'out'], [g, 1], [S.long, F.spread]]);
+  P.lift = KN(t, [[0, 0], [S.crouch[1], 66, 'out'], [g, 72], [g + 0.16, -46, 'in'], [g + 0.36, 52], [S.long, F.lift]]);
+  P.bend = KN(t, [[0, 0], [g, -10], [g + 0.1, 42], [g + 0.2, 6], [g + 0.3, -34], [S.long, F.bend]]);
+  P.sweep = KN(t, [[0, 0], [g, 10], [g + 0.16, 22], [S.long, F.sweep]]);
+  P.neck = mixN(mixN(NECK_REST, COIL, sm(t / S.crouch[1])), F.neck, k); P.headPitch = mixn(8, F.headPitch, k);
+  const an = mixn(1 + 2 * sm(t / S.crouch[1]), F.ankle[0], k), l = sm((t - g - 0.05) / 0.3);
+  P.ankle = [an, an]; P.feet = [lerp3(FEET0[0], F.feet[0], l), lerp3(FEET0[1], F.feet[1], l)];
+  return P;
+}
+function qaLand(t: number): QaPose {
+  const S = Q.QL_LAND, F = qaFlyAt(0), P = qaFresh(), d = S.down;
+  P.z = KN(t, [[0, F.z], [d, BZ - 2, 'in'], [d + 0.08, BZ - 13], [S.long, BZ, 'out']]);
+  P.pitch = KN(t, [[0, F.pitch], [d - 0.1, -34], [d + 0.08, 14], [S.long, 0, 'out']]);
+  P.spread = KN(t, [[0, F.spread], [d, 1], [d + 0.12, 0.85], [S.long, 0]]);
+  P.lift = KN(t, [[0, F.lift], [0.16, -30], [0.3, 62], [d, 44], [d + 0.1, 62], [S.long, 0]]);
+  P.bend = KN(t, [[0, F.bend], [0.1, 26], [0.3, -10], [d, 20], [d + 0.1, -6], [S.long, 0]]);
+  P.sweep = KN(t, [[0, F.sweep], [0.3, 30], [d, 24], [S.long, 0]]);
+  P.neck = mixN(F.neck, NECK_REST, sm((t - 0.2) / (S.long - 0.2))); P.headPitch = mixn(F.headPitch, 8, sm(t / S.long));
+  const k = sm(t / d);
+  P.feet = [lerp3(F.feet[0], FEET0[0], k), lerp3(F.feet[1], FEET0[1], k)];
+  const an = KN(t, [[0, 0.2], [d, 1.1], [d + 0.08, 2.4], [S.long, 1]]);
+  P.ankle = [an, an];
+  return P;
+}
+/** How far before it the needle goes in as it sews, how far to each side, and how high: it stands on the Scraper's back (godot/scripts/pair_anew.gd PERCH). */
+export const SEW = { ahead: 33, side: 8, up: -3 } as const;
+/** SEWING ITS PLATES SHUT: a stitch a second: the needle driven down through the plate; and the thread pulled up with the whole neck, the wings thrown out to help. */
+function qaWrite(t: number): QaPose {
+  const u = (t / Q.QL_WRITE.period) % 1, P = qaFresh(), IN = 0.24, UP = 0.42, TOP = 0.74;
+  P.z = KN(u, [[0, BZ + 2], [0.12, BZ + 5], [IN, BZ - 11, 'in'], [UP, BZ - 11], [TOP, BZ + 7, 'out'], [1, BZ + 2]]);
+  P.pitch = KN(u, [[0, -8], [0.12, -16], [IN, 34, 'in'], [UP, 34], [TOP, -30, 'out'], [1, -8]]);
+  P.x = KN(u, [[0, -3], [0.12, -6], [IN, 6, 'in'], [UP, 6], [TOP, -11, 'out'], [1, -3]]);
+  P.spread = KN(u, [[0, 0.7], [IN, 0.55], [UP, 0.7], [TOP, 0.95], [1, 0.7]]);
+  P.lift = KN(u, [[0, 34], [0.12, 46], [IN, 14, 'in'], [UP, 26], [UP + 0.12, 60], [TOP, -6, 'in'], [1, 34]]);
+  P.bend = KN(u, [[0, 6], [IN, 28], [UP, 0], [TOP - 0.08, 32], [1, 6]]);
+  P.glint = 1; P.eye = 1.5;
+  const T = mixN(TALL, COIL, 0.35);
+  P.neck = mixN(NECK_REST, T, KN(u, [[0, 0.7], [0.12, 1], [IN, 0], [UP, 0], [TOP, 1], [1, 0.7]]));
+  P.headPitch = KN(u, [[0, 24], [0.12, 40], [UP, 40], [TOP, -26], [1, 24]]);
+  const k = KN(u, [[0, 0], [0.12, 0], [IN, 1, 'in'], [UP, 1], [UP + 0.16, 0]]);
+  if (k > 0) { const G = { ...P }; aim(G, [SEW.ahead, SEW.side, SEW.up], 9, 46); P.neck = mixN(P.neck, G.neck, k); P.headPitch = mixn(P.headPitch, G.headPitch, k); P.headYaw = G.headYaw * k; }
+  P.ankle = [1.5, 1.5]; P.feet = [[4, 11, 0], [-6, -11, 0]];
+  return P;
+}
+/** THEIR ULTIMATE, ITS HALF: gathered under its raised wings; and down the held ground, low, the needle running through it. (The game carries it.) */
+function qaSwoop(t: number): QaPose {
+  const S = Q.QL_SWOOP, P = qaFresh(), tr = shake(t, S.warn[0], S.warn[1], 1.4, 5), skim = t >= S.go && t <= S.stop, w = Math.sin((t - S.go) * 14);
+  P.z = KN(t, [[0, BZ], [S.warn[0], BZ - 17, 'out'], [S.spring, BZ - 19], [S.go, BZ + 6, 'in'], [S.go + 0.12, 44], [S.stop, 44], [S.down, BZ - 6, 'out'], [S.long, BZ]]) + (skim ? 2 * w : 0);
+  P.pitch = KN(t, [[0, 0], [S.warn[0], 14], [S.spring, 18], [S.go, 4], [S.go + 0.12, 18], [S.stop, 18], [S.down - 0.1, -32], [S.down, 8], [S.long, 0]]);
+  P.spread = KN(t, [[0, 0], [S.warn[0], 0.95, 'out'], [S.stop, 1], [S.down, 1], [S.long, 0]]);
+  P.lift = KN(t, [[0, 0], [S.warn[0] + 0.1, 72, 'out'], [S.spring, 76], [S.go, -34, 'in'], [S.go + 0.2, 20], [S.stop - 0.1, 14], [S.stop, 34], [S.down - 0.05, 62], [S.down + 0.1, 34], [S.long, 0]]) + (skim ? 9 * w : 0) + 3 * tr;
+  P.bend = KN(t, [[0, 0], [S.spring, -8], [S.go - 0.04, 40], [S.go + 0.2, 4], [S.stop, 10], [S.down, 20], [S.long, 0]]) + (skim ? 12 * Math.sin((t - S.go) * 14 - 1.2) : 0);
+  P.sweep = KN(t, [[0, 0], [S.spring, 12], [S.go + 0.1, -16], [S.stop, -12], [S.down, 26], [S.long, 0]]);
+  P.glint = KN(t, [[0, 0], [S.warn[0], 0.8], [S.warn[1], 1], [S.stop, 1], [S.stop + 0.3, 0]]);
+  P.eye = 1 + 0.6 * P.glint; P.gape = KN(t, [[0, 0], [S.warn[0], 0.6], [S.go, 0.1], [S.long, 0]]);
+  P.neck = mixN(NECK_REST, COIL, sm(t / S.warn[0])).map((p, i): V3 => [p[0], p[1], p[2] + tr * (i / 5)]);
+  P.headPitch = KN(t, [[0, 8], [S.warn[0], 16], [S.down, 14], [S.long, 8]]);
+  const k = KN(t, [[0, 0], [S.spring, 0], [S.go + 0.08, 1, 'in'], [S.lift, 1], [S.stop, 0.25, 'out'], [S.stop + 0.2, 0, 'out']]);
+  if (k > 0) { const G = { ...P }; aim(G, [P.x + 70, 0, 0.6], 4); P.neck = mixN(P.neck, G.neck, k); P.headPitch = mixn(P.headPitch, G.headPitch, k); }
+  if (t > S.stop) P.neck = mixN(P.neck, NECK_REST, sm((t - S.stop) / (S.long - S.stop)));
+  const off = sm((t - S.spring) / 0.15) * (1 - sm((t - S.stop) / (S.down - S.stop)));
+  P.feet = [lerp3(FEET0[0], [-38, 5, 24], off), lerp3(FEET0[1], [-41, -5, 22], off)];
+  const an = KN(t, [[0, 1], [S.warn[0], 2.6], [S.spring, 2.7], [S.go, 0.3], [S.stop, 0.3], [S.down, 2.2], [S.long, 1]]);
+  P.ankle = [an, an];
+  return P;
+}
+function qaReel(t: number): QaPose {
+  const R = Q.QL_REEL, P = qaFresh(), k = clamp((t - R.freeze) / (R.long - R.freeze)), a = Math.sin(Math.PI * Math.min(1, k * 1.2)) * (1 - 0.2 * k);
+  P.x = -12 * a; P.z = BZ + 5 * a; P.pitch = -22 * a; P.roll = 9 * Math.sin(3 * Math.PI * k) * (1 - k);
+  P.spread = 0.8 * a; P.lift = 50 * a; P.bend = 24 * Math.sin(k * 9) * (1 - k); P.neck = mixN(NECK_REST, COIL, a); P.headPitch = 8 - 30 * a; P.gape = 0.9 * a; P.eye = 1.7 - 0.7 * k;
+  P.feet = [FEET0[0], [FEET0[1][0] - 12 * a, FEET0[1][1], 5 * Math.sin(Math.PI * k)]];
+  return P;
+}
+/** ITS DEATH: the needle thrown up at the sky, the wings flung open, no sound; one thread is pulled, and it is strips of linen on the wind. The needle falls, and stands. */
+function qaDie(t: number): QaPose {
+  const P = qaFresh(), up = sm(t / 0.3) * (1 - sm((t - 0.5) / 0.6)), wide = sm(t / 0.28), sink = sm((t - 0.5) / 1.5);
+  P.z = BZ + 7 * up - 38 * sink; P.pitch = -26 * up + 10 * sink; P.spread = wide * (1 - 0.25 * sink); P.lift = KN(t, [[0, 0], [0.28, 58, 'out'], [0.6, 44], [1.6, 16]]); P.bend = KN(t, [[0, 0], [0.28, 18], [0.7, -4], [1.6, 26]]);
+  P.neck = mixN(mixN(NECK_REST, TALL, up), COIL, 0.4 * sink); P.headPitch = 8 - 62 * up + 26 * sink; P.headYaw = 14 * sink; P.gape = up; P.ankle = [1 + 3.4 * sink, 1 + 3.4 * sink]; P.feet = [[8 * sink, 9 + 8 * sink, 0], [-3 + 5 * sink, -9 - 8 * sink, 0]];
+  P.eye = 1.7 * (1 - sm((t - 1.3) / 0.5)); P.alive = false;
+  return P;
+}
+export const QA_MOVES: Record<string, Move & { pose: (t: number) => QaPose }> = {
+  idle: { n: Q.QL_STAND.frames, fps: Q.QL_STAND.fps, loop: Q.QL_STAND.period, pose: qaStand },
+  walk: { n: Q.QL_WALK.frames, fps: Q.QL_WALK.fps, loop: Q.QL_WALK.period, pose: qaWalk, carried: () => Q.QL_PACE * T3 },
+  attack: { n: 40, fps: 30, pose: stood(qaStab, Q.QL_STAB.long), fine: [[0.44, 0.68], [0.8, 0.96]] },
+  die: { n: 103, fps: 30, pose: stood(qaDie, 9, true, false) },
+  reel: { n: 16, fps: 30, pose: stood(qaReel, Q.QL_REEL.long) },
+  lines: { n: 79, fps: 30, pose: stood(qaLines, Q.QL_LINES.long), fine: [[0.56, 1.6]] },
+  takeoff: { n: 28, fps: 30, pose: stood(qaTakeoff, 9, true, false), fine: [[0.3, 0.9]] },
+  fly: { n: Q.QL_FLY.frames, fps: Q.QL_FLY.fps, loop: Q.QL_FLY.period, pose: (t) => qaFlyAt((t / Q.QL_FLY.period) % 1), carried: () => Q.QL_FLY_PACE * T3 },
+  land: { n: 25, fps: 30, pose: stood(qaLand, Q.QL_LAND.long, false, true), fine: [[0, 0.6]] },
+  write: { n: Q.QL_WRITE.frames, fps: Q.QL_WRITE.fps, loop: Q.QL_WRITE.period, pose: qaWrite, fine: [[0.1, 0.27], [0.4, 0.62]] },
+  swoop: { n: 79, fps: 30, pose: stood(qaSwoop, Q.QL_SWOOP.long), fine: [[0.5, 0.9]], carried: (t) => (t > Q.QL_SWOOP.go && t < Q.QL_SWOOP.stop ? 285 : 0) },
+};
+
+// ================================================================ THEIR PICTURES ================================================================
+export type Who = 'sa' | 'ql';
+export const MOVES_OF = { sa: SA_MOVES, ql: QA_MOVES } as const;
+export const LISTS_OF = { sa: ['idle', 'walk', 'attack', 'die', 'reel', 'scour', 'rush', 'strip'], ql: ['idle', 'walk', 'attack', 'die', 'reel', 'lines', 'takeoff', 'fly', 'land', 'write', 'swoop'] } as const;
+/** The picture shown for the `i`th of a move: itself, or (nothing quick going on) the one before it. */
+export function shownFor(m: Move, i: number): number {
+  if (m.loop && !m.fine) return i;
+  const t = i / m.fps;
+  return m.fine?.some(([a, b]) => t >= a - 1e-6 && t <= b + 1e-6) || i === m.n - 1 ? i : i - (i % 2);
+}
+/** A move's pictures, each a whole figure: posed, kept on the floor, and what hangs from it stepped through the whole of the move. */
+export function saFrames(m: Move & { pose: (t: number) => SaPose }, name: string, only?: readonly number[]): SaFrame[] {
+  const ts = Array.from({ length: m.n }, (_, i) => i / m.fps), posed = new Map<number, SaPose>();
+  const at = (t: number): SaPose => { const u = m.loop ? ((t % m.loop) + m.loop) % m.loop : Math.max(0, t), k = Math.round(u * 240); let p = posed.get(k); if (!p) posed.set(k, (p = m.pose(k / 240))); return p; };
+  const from = m.loop ? -Math.ceil(3 / m.loop) * m.loop : -1.5, dying = name === 'die';
+  const cloth = hangs(STRIPS.map((s, i) => ({ seg: s.seg, n: s.n, way: [-0.8, i % 2 ? -0.6 : 0.6, 0.1] as V3, heavy: 1.7, root: (t: number): V3 => rootOf(at(t), i) })), ts, from,
+    (t) => [-(m.carried?.(m.loop ? t : Math.max(0, t)) ?? 0) + 9 * Math.sin(t * 2.6), 7 * Math.sin(t * 2.1), 0], (t, p) => saKeep(at(t), p));
+  return (only ?? ts.map((_, i) => i)).map((i) => ({ P: onFloor(at(ts[i]), saNamed), cloth: cloth[i], pale: dying ? sm((ts[i] - 0.62) / 1.9) : 0, pool: dying ? sm((ts[i] - 0.8) / 2.1) : 0, chew: m.loop ? (ts[i] / m.loop) * 2 : ts[i] * 2 }));
+}
+/** Cloth kept out of its trunk, its tail and the floor. */
+function saKeep(P: SaPose, p: V3): V3 {
+  const o = worldOf(P, [0, 0, 0]), e = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as V3[]).map((v) => sub(worldOf(P, v), o)), w = sub(p, o), q = e.map((v) => v[0] * w[0] + v[1] * w[1] + v[2] * w[2]);
+  let out: V3 = p;
+  const push = (c: V3, ry: number, rz: number): void => { const y = q[1] - c[1], z = q[2] - c[2], k = Math.hypot(y / ry, z / rz); if (k < 1 && k > 1e-3) { const ny = c[1] + y / k, nz = c[2] + z / k; out = add(o, add(add([e[0][0] * q[0], e[0][1] * q[0], e[0][2] * q[0]], [e[1][0] * ny, e[1][1] * ny, e[1][2] * ny]), [e[2][0] * nz, e[2][1] * nz, e[2][2] * nz])); } };
+  if (q[0] > -28 && q[0] < 32) push([0, 0, 0], q[0] > 18 ? 15 : 20.6, q[0] > 18 ? 15 : 19.6);
+  else if (q[0] <= -28) { const { pts } = tailOf(P); for (let i = 0; i < 6; i++) if (Math.abs(q[0] - (pts[i][0] + pts[i + 1][0]) / 2) < 6) { push([0, 0, (pts[i][2] + pts[i + 1][2]) / 2], 18.4 - i * 1.6, 15 - i * 1.2); break; } }
+  return [out[0], out[1], Math.max(0.9, out[2])];
+}
+export function qaFrames(m: Move & { pose: (t: number) => QaPose }, name: string, only?: readonly number[]): QaFrame[] {
+  const ts = Array.from({ length: m.n }, (_, i) => i / m.fps), posed = new Map<number, QaPose>();
+  const at = (t: number): QaPose => { const u = m.loop ? ((t % m.loop) + m.loop) % m.loop : Math.max(0, t), k = Math.round(u * 240); let p = posed.get(k); if (!p) posed.set(k, (p = m.pose(k / 240))); return p; };
+  const from = m.loop ? -Math.ceil(3 / m.loop) * m.loop : -1.5, dying = name === 'die';
+  const hung = hangs(QA_HANGS.map((h) => ({ seg: h.seg, n: h.n, stiff: h.stiff, heavy: h.heavy, way: [-0.7, 0, -0.5] as V3, root: (t: number): V3 => h.root(at(t)), end: h.end ? (t: number): V3 => h.end!(at(t)) : undefined })), ts, from,
+    (t) => [-(m.carried?.(m.loop ? t : Math.max(0, t)) ?? 0) + 14 * Math.sin(t * 2.1), 9 * Math.sin(t * 4.2), 0], (_t, p) => [p[0], p[1], Math.max(0.8, p[2])]);
+  return (only ?? ts.map((_, i) => i)).map((i) => ({ P: at(ts[i]), hung: hung[i], undone: dying ? clamp((ts[i] - 0.42) / 2, 0, 1.6) : 0, since: Math.max(0, ts[i] - 0.42) }));
+}
+const kept = new Map<string, (SaFrame | QaFrame)[]>();
+export function framesOf(who: Who, mv: string): (SaFrame | QaFrame)[] {
+  const k = `${who}${mv}`;
+  let f = kept.get(k);
+  if (!f) kept.set(k, (f = who === 'sa' ? saFrames(SA_MOVES[mv], mv) : qaFrames(QA_MOVES[mv], mv)));
+  return f;
+}
+/** One picture: `i` of the move, seen from `view`. */
+export function pairPainted(who: Who, mv: string, i: number, view: PaintView): Painted7 {
+  const f = framesOf(who, mv)[i];
+  // (standing, its light is taken from its first picture: no plate's tone jumps as it breathes)
+  const still = mv === 'idle' && i ? framesOf(who, mv)[0] : null;
+  return who === 'sa' ? paintSa(f as SaFrame, view, still as SaFrame) : paintQa(f as QaFrame, view, null);
+}
+void hash; void quillSolid;

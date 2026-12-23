@@ -1,0 +1,169 @@
+## THE PAIR PAINTED ANEW (floor 13's double boss, the Scraper and the Quill): the switch, their pictures, their lists of colours. OFF till the owner's
+## yes; `--pairanew=1` turns it on for a run (anew.gd, `apart`: --bossesanew=1 leaves it alone). Their painters and their moves: src/art/scraper_anew.ts,
+## quill_anew.ts, pair_anew_moves.ts (baked by tools/pair_anew_bake.ts); what they send out: act2/pair_anew_marks.gd. Their rules, their times, reaches
+## and numbers are act2/scraper.gd's and act2/quill.gd's, switch on or off. ONE THING IS OTHERWISE: to write over the Scraper the Quill came down beside it;
+## now it comes down ON ITS BACK and sews its plates shut (WRITE_AHEAD, PERCH), and hops off again as it is done or struck (`step`).
+extends RefCounted
+
+const All := preload("res://scripts/anew.gd")
+
+static var PAIR_ANEW := false
+
+const FIGURES := {"scraper": "scraper_anew", "quill": "quill_anew"}
+const LISTS := "res://assets/monsters/pair_anew_lists.json"
+const DIR := "res://assets/monsters/"
+## The top of each as it stands, game pixels from the floor: over it go its bar, its runes, its line. And so much higher in a move.
+const TOP := {"scraper_anew": 34.0, "quill_anew": 55.0}
+const HIGH := {"scour": 26.0, "strip": 30.0, "attack": 12.0, "lines": 16.0, "takeoff": 34.0, "fly": 50.0, "land": 26.0, "write": 24.0, "swoop": 18.0}
+## How long their sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
+const KEEP_MS := 1100
+## On its back: how far from the Scraper's middle the Quill stands, tiles; how high its back is, game pixels; how long it takes to hop off, and how far.
+const WRITE_AHEAD := 0.45
+const PERCH := 15.0
+const HOP := 0.4
+const OFF := 1.85
+
+static var _lists = null
+static var _inks := {}
+
+
+static func figure_of(figure: String) -> String:
+	return FIGURES[figure] if PAIR_ANEW and FIGURES.has(figure) else figure
+
+
+static func lists_of(name := "") -> Variant:
+	if _lists == null:
+		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))
+	return _lists.get(name)
+
+
+static func top(sprite: CanvasItem, name := "") -> float:
+	return float(sprite.get_meta("top", TOP.get(name, 34.0)))
+
+
+static func ink(name: String) -> ShaderMaterial:
+	if not _inks.has(name):
+		_inks[name] = load("%s%s_ink.png" % [DIR, name])
+	return All.ink(_inks[name])
+
+
+static func shows(m, list: String, _i: int) -> void:
+	var s: Sprite2D = m._sprite
+	var name: String = m.art.name if m.art != null else ""
+	var mine: bool = TOP.has(name)
+	if mine:
+		s.set_meta("top", lerpf(top(s, name), float(TOP[name]) + float(HIGH.get(list, 0.0)), 0.18))
+	if mine and str(s.get_meta("ink_of", "")) != name:
+		s.material = ink(name)
+		s.set_meta("ink_of", name)
+	elif not mine and s.has_meta("ink_of"):
+		s.material = null
+		s.remove_meta("ink_of")
+
+
+## What each may show next, held while he is near (monsters.gd): its stand and walk from the side it is seen from and the two beside it; its moves from
+## the side it is seen from, those with a wait on them only as the wait runs out; its death once it is low.
+static func hold(m) -> void:
+	m.art.keep_ms = KEEP_MS
+	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
+	if m.h2 == null:
+		return
+	if m.h2.act != null:
+		m.art.want("idle", here)
+		var after: String = {"quill:takeoff": "fly", "quill:fly": "land", "quill:land": "write" if int(m.h2.a1.get("what", 0)) == 2 else "swoop"}.get(str(m.h2.acts()[m.h2.act["i"]]["id"]), "")
+		if after != "":
+			m.art.want(after, here)
+		return
+	for l in ["idle", "attack"]:
+		m.art.want(l, here)
+	var soon := func(i: int) -> bool: return m.h2.cds.size() <= i or float(m.h2.cds[i]) < 1.2
+	if m.kind == "scraper":
+		if soon.call(1):
+			# (it turns its tail on him to go)
+			m.art.want("rush", m.art.side_of(-m.face.x, -m.face.y)[0])
+		if soon.call(2):
+			m.art.want("scour", here)
+		if int(m.h2.a1.get("plan", 0)) != 0:
+			m.art.want("strip", m.art.side_of(float(m.h2.a1["ux"]), float(m.h2.a1["uy"]))[0])
+	elif soon.call(1):
+		m.art.want("lines", here)
+	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
+		var f: Vector2 = m.face.rotated(turn)
+		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
+	if m.life < m.max_life * 0.12:
+		m.art.want("die", here)
+
+
+# --- ON ITS BACK (act2/quill.gd asks) ---
+
+static func _sm(v: float) -> float:
+	var c := clampf(v, 0.0, 1.0)
+	return c * c * (3.0 - 2.0 * c)
+
+
+static func _doing(q) -> String:
+	return str(q.h2.acts()[q.h2.act["i"]]["id"]) if q.h2 != null and q.h2.act != null else ""
+
+
+## Up there, coming down on it, or hopping off: it is not jostled (monsters.gd _part, by act1.gd `away`).
+static func perched(q) -> bool:
+	return PAIR_ANEW and q.h2 != null and (float(q.h2.a1.get("perch", 0.0)) > 0.0 or _doing(q) == "quill:write")
+
+
+## How high it stands, game pixels.
+static func lift(q) -> float:
+	if not PAIR_ANEW:
+		return 0.0
+	var k: Dictionary = q.h2.a1
+	if q.dead:
+		# (felled up there: it comes down as it comes undone)
+		return PERCH * float(k.get("perch", 0.0)) * (1.0 - _sm(float(q._dead_for) / 0.5))
+	var id := _doing(q)
+	if id == "quill:land" and int(k["what"]) == 2:
+		k["perch"] = maxf(0.01, _sm(float(q.h2.act["t"]) / 0.45))
+	elif id == "quill:write":
+		k["perch"] = 1.0
+	if k.has("hop"):
+		var u: float = float(k["hop"]["t"]) / HOP
+		return PERCH * (1.0 - u * u) + 16.0 * sin(PI * clampf(u, 0.0, 1.0))
+	return PERCH * float(k.get("perch", 0.0))
+
+
+## Drawn over the Scraper while it is up there: so much later in depth, tiles (monster.gd `over`).
+static func over(q, s) -> float:
+	if s == null or not perched(q):
+		return 0.0
+	return maxf(0.0, (s.world.x + s.world.y) - (q.world.x + q.world.y) + 0.6)
+
+
+## It hops off, wings out, to beside it: true while it does (nothing else of it is stepped).
+static func step(q, dt: float) -> bool:
+	var k: Dictionary = q.h2.a1
+	if not PAIR_ANEW or float(k.get("perch", 0.0)) <= 0.0:
+		return false
+	if not k.has("hop"):
+		var to: Vector2 = q.world
+		var s = q.h2._partner(q)
+		if s != null:
+			var a0: float = (q.world - s.world).angle()
+			for da in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, PI]:
+				var p: Vector2 = s.world + Vector2.from_angle(a0 + da) * OFF
+				if q.mgr.clear(p.x, p.y, 0.35):
+					to = p
+					break
+		k["hop"] = {"t": 0.0, "from": q.world, "to": to}
+	var H: Dictionary = k["hop"]
+	H["t"] = float(H["t"]) + dt
+	q.world = (H["from"] as Vector2).lerp(H["to"], clampf(float(H["t"]) / HOP, 0.0, 1.0))
+	q.state = "chase"
+	if float(H["t"]) >= HOP:
+		k.erase("hop")
+		k["perch"] = 0.0
+	return true
+
+
+## What it shows as it hops: the end of its landing.
+static func shown(q) -> Dictionary:
+	if PAIR_ANEW and q.h2.a1.has("hop") and not q.dead:
+		return {"list": "land", "i": int(7.0 + 15.0 * float(q.h2.a1["hop"]["t"]) / HOP)}
+	return {}

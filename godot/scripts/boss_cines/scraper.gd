@@ -16,6 +16,9 @@ static var PAIR_INTRO := false
 const Iso := preload("res://scripts/iso.gd")
 const T := preload("res://scripts/pair_entrance_times.gd")
 const DIR := "res://assets/monsters/pair_entrance"
+## (THE PAIR PAINTED ANEW, off: the same scene and times, the new figures; he is sewn on a sheet and cut out of it: src/art/pair_anew_scene.ts)
+const Pair := preload("res://scripts/pair_anew.gd")
+const DIR_ANEW := "res://assets/monsters/pair_entrance_anew"
 const LINE := "Skrrrrrrrrtch."
 
 ## (the middle of the drawing, on the arena's paved floor, world units; from it: where the two stand at the end, and where the hero comes to,
@@ -229,6 +232,7 @@ void fragment() {
 	COLOR = vec4(c.rgb, now >= 0.0 && q.r * 3.0 <= now ? c.a : 0.0);
 }"""
 	const PULP := [Color("cbc6b6"), Color("b0ab9d"), Color("969186"), Color("77736a")]
+	const LINEN := [Color("f8f0dc"), Color("e0d8c6"), Color("c2bab6"), Color("9a93a4")]
 	## (where each shaving comes down, from the hole)
 	const LANDS := [Vector2(-62, 122), Vector2(112, 116), Vector2(22, 146)]
 	const FLIES := 0.62
@@ -263,12 +267,12 @@ void fragment() {
 		process_priority = 50
 
 	func _tex(name: String) -> Texture2D:
-		return load("%s%s.png" % [DIR, name])
+		return load("%s%s.png" % [DIR_ANEW if Pair.PAIR_ANEW else DIR, name])
 
 	## (read as the hero comes near: one hero's line, and what the scene shows)
 	func _load() -> void:
 		ready_up = true
-		J = JSON.parse_string(FileAccess.get_file_as_string(DIR + ".json"))
+		J = JSON.parse_string(FileAccess.get_file_as_string((DIR_ANEW if Pair.PAIR_ANEW else DIR) + ".json"))
 		for f in J["sheets"]:
 			sheets.append(load("res://assets/monsters/" + str(f)))
 		var cls: String = m.mgr.hero.cls
@@ -512,7 +516,7 @@ void fragment() {
 
 	func _spray(at: Vector2, n: int, speed: float, up: float) -> void:
 		var w: Vector2 = Iso.to_world(MID + at)
-		m.mgr.fx.spray(w.x, w.y, n, PackedColorArray(PULP), speed, up, 2.0)
+		m.mgr.fx.spray(w.x, w.y, n, PackedColorArray(LINEN if Pair.PAIR_ANEW else PULP), speed, up, 2.0)
 
 	# --- the shavings ---
 
@@ -678,7 +682,7 @@ void fragment() {
 			p += Vector2(260.0 * u + 420.0 * u * u, -70.0 * u - 90.0 * u * fposmod(i * 0.77, 1.0) + 14.0 * sin(u * 16.0 + i))
 			var big := 3.0 + 4.0 * fposmod(i * 0.53, 1.0)
 			var flat := absf(cos(u * 18.0 + i)) * big * 0.7 + 1.0
-			var col: Color = PULP[i % 3]
+			var col: Color = (LINEN if Pair.PAIR_ANEW else PULP)[i % 3]
 			col.a = 1.0 - clampf((u - 0.28) / 0.14, 0.0, 1.0)
 			_flakes.draw_rect(Rect2(p.round(), Vector2(big, flat).round()), col)
 

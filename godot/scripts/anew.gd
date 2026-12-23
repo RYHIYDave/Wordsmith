@@ -19,10 +19,13 @@ const ROWS := {
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
+	## (floor 13's pair, two of one switch. `apart`: not turned on by BOSSES_ANEW, till they too have the owner's yes)
+	"scraper": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["scraper_anew"], "quiet": 3.2, "apart": true},
+	"quill": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["quill_anew"], "quiet": 3.4, "apart": true},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
-	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "scraper": "scraper", "quill": "quill"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
 	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
@@ -48,17 +51,17 @@ static func flags(arg: Callable) -> void:
 		BOSSES_ANEW = arg.call("bossesanew") == "1"
 	for kind in ROWS:
 		var R: Dictionary = ROWS[kind]
-		_flag(arg, R["arg"], R["of"], R["on"])
-		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0])
+		_flag(arg, R["arg"], R["of"], R["on"], R.has("apart"))
+		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0], R.has("apart"))
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
 
 
-static func _flag(arg: Callable, name: String, path: String, on: String) -> void:
+static func _flag(arg: Callable, name: String, path: String, on: String, apart := false) -> void:
 	var said: String = arg.call(name)
 	if said != "":
 		_script(path).set(on, said == "1")
-	elif BOSSES_ANEW:
+	elif BOSSES_ANEW and not apart:
 		_script(path).set(on, true)
 
 

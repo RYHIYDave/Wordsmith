@@ -20,6 +20,8 @@ extends "res://scripts/act1/act1.gd"
 
 const QL := preload("res://scripts/act2/quill.gd")
 const FOE := Color("#ff8a3a")
+## (PAINTED ANEW, off: the Quill writes standing on its back: pair_anew.gd)
+const Pair := preload("res://scripts/pair_anew.gd")
 
 ## (pair.ts SR_PACE, SR_SNAP, SR_SCOUR, SR_RUSH, RUSH_TILES, SR_STRIP; the marks')
 const GAIT := {"pace": 1.0, "cycle": 1.0 / 12.0, "setOff": 0.0, "halt": 0.0, "stopAt": 3.2, "slack": 0.7, "trueBack": true}
@@ -431,11 +433,12 @@ func plan_strip(m, q, line: Dictionary) -> void:
 ## writeSpot: where the Quill stands to write over the Scraper: beside it, on the side nearer the Quill if it can, facing it.
 static func write_spot(m, q) -> Dictionary:
 	var a0: float = (q.world - m.world).angle()
+	var ahead_of: float = Pair.WRITE_AHEAD if Pair.PAIR_ANEW else WRITE_AHEAD
 	for da in [0.0, 0.6, -0.6, 1.2, -1.2, PI]:
-		var p: Vector2 = m.world + Vector2(cos(a0 + da), sin(a0 + da)) * WRITE_AHEAD
+		var p: Vector2 = m.world + Vector2(cos(a0 + da), sin(a0 + da)) * ahead_of
 		if not m.mgr.clear(p.x, p.y, 0.35):
 			continue
-		return {"at": p, "face": (m.world - p) / WRITE_AHEAD}
+		return {"at": p, "face": (m.world - p) / ahead_of}
 	return {}
 
 

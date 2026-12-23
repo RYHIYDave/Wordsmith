@@ -11,6 +11,8 @@
 extends "res://scripts/act1/act1.gd"
 
 const FOE := Color("#ff8a3a")
+## (PAINTED ANEW, off: it writes standing on the Scraper's back: pair_anew.gd)
+const Pair := preload("res://scripts/pair_anew.gd")
 
 ## (pair.ts QL_PACE, QL_STAB, STAB_AT, QL_LINES, QL_TAKEOFF, QL_LAND, QL_SWOOP, LINES_AT, LINE_*, STAB_*; PAIR_TUNE.quick, fly)
 const GAIT := {"pace": 1.1, "cycle": 1.0 / 8.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.5, "slack": 0.6, "trueBack": true}
@@ -70,13 +72,29 @@ func _id() -> String:
 
 ## aloft: in the air, or skimming down the strip (not felled; it does not jostle).
 func aloft(m) -> bool:
+	return _in_air(m) or Pair.perched(m)
+
+
+func _in_air(m) -> bool:
 	var id := _id() if m.state == "act" else ""
 	return id == "quill:takeoff" or id == "quill:fly" or id == "quill:land" or id == "quill:swoop"
 
 
 ## lifeFloor: in the air it is not felled (its death is painted from the floor).
 func life_floor(m) -> float:
-	return 1.0 if aloft(m) else 0.0
+	return 1.0 if _in_air(m) else 0.0
+
+
+func lift(m) -> float:
+	return Pair.lift(m)
+
+
+func over(m) -> float:
+	return Pair.over(m, _partner(m)) if Pair.PAIR_ANEW else 0.0
+
+
+func shown(m) -> Dictionary:
+	return Pair.shown(m)
 
 
 static func _partner(m):
@@ -122,6 +140,8 @@ static func on_line(at: Vector2, u: Vector2, i: int, h: Vector2) -> bool:
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	if m.state == "act" or act != null:
 		return false
+	if Pair.step(m, dt):
+		return true
 	var s = _partner(m)
 	var qm := int(a1["mode"])
 	# SENT: it takes off, toward where it is going
@@ -240,7 +260,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if s != null:
 				var r := Vector2(a1["ox"], a1["oy"]).length()
 				if r <= 0.0:
-					r = WRITE_AHEAD
+					r = Pair.WRITE_AHEAD if Pair.PAIR_ANEW else WRITE_AHEAD
 				var a0 := atan2(float(a1["oy"]), float(a1["ox"]))
 				for da in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, PI]:
 					var p: Vector2 = s.world + Vector2(cos(a0 + da), sin(a0 + da)) * r
