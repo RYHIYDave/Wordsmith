@@ -9,6 +9,7 @@ const Glass := preload("res://scripts/gqueen_anew.gd")
 const RUNS := [1.15, 1.55]
 const BREAKS := 1.88
 const NEXT := 0.19
+const LAST := 0.65
 const LIES := 1.6
 const GOES := 0.6
 const COLS := 2
@@ -47,9 +48,10 @@ var _panes: Array = []
 var _broke := false
 
 
-## Each of her copies still up put out of the fight and set in glass (act3/gqueen.gd died).
+## Each of her copies set in glass (act3/gqueen.gd died): those still up put out of the fight, and those he has struck down already, who stand there
+## grey a while.
 static func take(m) -> void:
-	var up: Array = m.mgr.list.filter(func(o): return is_instance_valid(o) and not o.dead and o.kind == "reflection" and o.pack_id == m.pack_id)
+	var up: Array = m.mgr.list.filter(func(o): return is_instance_valid(o) and o.kind == "reflection" and o.pack_id == m.pack_id and (not o.dead or (o.is_visible_in_tree() and o.modulate.a > 0.3)))
 	# (the nearest to her first)
 	up.sort_custom(func(a, b): return a.world.distance_to(m.world) < b.world.distance_to(m.world))
 	for p in m.mgr.perils.list:
@@ -60,17 +62,19 @@ static func take(m) -> void:
 		var S: Sprite2D = o._sprite
 		if S != null and S.texture is AtlasTexture and S.visible and o.is_visible_in_tree():
 			var g = load("res://scripts/gqueen_anew_fall.gd").new()
-			g.breaks = BREAKS + NEXT * i
+			g.breaks = BREAKS + minf(NEXT, LAST / up.size()) * i
 			g.sfx = m.mgr.sfx
 			g._from(o, S)
 			o.get_parent().add_child(g)
 		o.h2.a1["glass"] = true
-		o.life = 0.0
-		o._die()
+		if not o.dead:
+			o.life = 0.0
+			o._die()
 
 
 func _from(o, S: Sprite2D) -> void:
 	position = o.position
+	modulate = o.modulate
 	_s = Sprite2D.new()
 	_s.centered = false
 	_s.texture = S.texture

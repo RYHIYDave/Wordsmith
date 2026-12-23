@@ -168,6 +168,9 @@ func _fall(f: int) -> void:
 		for i in 4:
 			up[i].world = boss.world + [Vector2(2.4, -1.6), Vector2(-1.8, 2.2), Vector2(1.0, 3.6), Vector2(4.4, 0.6)][i]
 		await _wait(0.5)
+		# (one of them struck down a moment before)
+		up[0].hurt(1e9)
+		await _wait(0.4)
 	print("ANEW %s: as he falls %d called up, marks out %s" % [boss.kind, up.size(), marks])
 	# (what his blows may have left on the hero, put there each time)
 	for k in ["burn", "poison", "bleed"]:
@@ -211,12 +214,47 @@ class Rec extends Node:
 	var _was := ""
 	var _life := 0.0
 
+	## (in his entrance the hero's hands are still, whoever plays the hero; `--reclife=0.5`: the boss begins the fight at so much of his life)
+	func _process(_dt: float) -> void:
+		var b = null
+		for m in M._monsters.list if M._monsters != null and is_instance_valid(M._monsters) else []:
+			if is_instance_valid(m) and m.boss and Anew.ROWS.has(m.kind):
+				b = m
+		if b == null or b.dead:
+			return
+		if b.cine != null and not b.cine.waiting:
+			h.auto_attack = false
+			h.auto_whirl = false
+			h.auto_change = false
+		# (`--fallin=<his move>/<seconds>`: he is struck down in that move, once he is low: his last life taken by the next blow)
+		var fi: PackedStringArray = M._arg("fallin").split("/")
+		if fi.size() == 2 and b.life < b.max_life * 0.3 and b.h2.act != null and str(b.h2.acts()[b.h2.act["i"]]["id"]) == fi[0] and float(b.h2.act["t"]) >= float(fi[1]):
+			b.life = minf(b.life, 2.0)
+		if _was == "scene" and b.cine == null and M._arg("reclife") != "" and b.life > b.max_life * 0.9:
+			b.life = b.max_life * float(M._arg("reclife"))
+
 	func _ready() -> void:
+		process_priority = -100000
 		DirAccess.make_dir_recursive_absolute(dir + "/frames")
 		RenderingServer.frame_post_draw.connect(_keep)
 
+	## (as a player that far on: no talent point waiting, no button for one over the picture)
+	func _spend() -> void:
+		var T = load("res://scripts/talents.gd")
+		var more := true
+		while more and T.spent(h.cls, h.talents) < T.points(M.loot.talent_level()):
+			more = false
+			for tl in T.tree(h.cls)["talents"]:
+				if T.ported(h.cls, tl["id"]) and not h.talents.has(tl["id"]) and T.take_problem(h.cls, M.loot.talent_level(), h.talents, tl["id"]) == "":
+					h.talents.append(tl["id"])
+					h.talents_changed()
+					more = true
+					break
+
 	func _keep() -> void:
 		var f := Engine.get_frames_drawn()
+		if f % 10 == 0:
+			_spend()
 		M.get_viewport().get_texture().get_image().save_jpg("%s/frames/%05d.jpg" % [dir, f], 0.93)
 		var b = null
 		for m in M._monsters.list if M._monsters != null and is_instance_valid(M._monsters) else []:

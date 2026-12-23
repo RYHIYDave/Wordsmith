@@ -328,6 +328,10 @@ func _case(kind: String) -> void:
 		var as_first: bool = o.state == "sleep" or (o.kind == "eye" and (fi2 == null or fi2.mode == "idle"))
 		var ok: bool = not o.dead and absf(o.life - o.max_life) < 0.01 and recs.has(o.kind) and o.world.distance_to(recs[o.kind]) < 0.01 and as_first
 		whole = whole and ok
+		# (one painted again, his switch on: his new figure on him from the first, no picture of the old: anew.gd)
+		var New = preload("res://scripts/anew.gd")
+		if New.on(str(o.kind)):
+			_line(New.whose(o.art.name) == str(o.kind) or (str(o.kind) == "ratking" and o.art.has_method("pic")), "%s: come back in his new figure (%s, its pictures in the list's colours %s)" % [o.kind, o.art.name, o._sprite.texture == null or New.listed(o._sprite)])
 		rows.append("%s %.0f/%.0f %.2f off %s" % [o.kind, o.life, o.max_life, o.world.distance_to(recs.get(o.kind, o.world)), o.state])
 	_line(whole, "%s: every boss of the floor made again as laid (%d of %d): %s" % [kind, bosses.size(), recs.size(), "; ".join(PackedStringArray(rows))])
 	var left := 0
