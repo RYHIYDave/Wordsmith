@@ -35,6 +35,7 @@
 //     6. PHASE 2: his stand, from its first frame.
 //   The game's screen: `EYE_SCREEN` (rumble, shakes, darkening, the roar's sound) for the main chat and the sound chat.
 
+import { EYE_ANEW } from './eye_anew';
 import { ARMS_RISEN, ARMS_UNDER, ARM_LOOP, COLOSSUS, EYE_LOOP, EYE_RISEN, EYE_UNDER, GAZE_AT_YOU, STONE, TONGUE_RISEN, TONGUE_UNDER, armBelly, weaveTongue } from './eye_colossus';
 import type { ArmPose, ColossusAnim, ColossusPose } from './eye_colossus';
 
@@ -101,6 +102,12 @@ export function standTongue(t: number): { path: number[][]; eye: [number, number
   return { path, eye: [EYE_RISEN[0] + path[n][0] - R[0], EYE_RISEN[1] + path[n][1] - R[1], EYE_RISEN[2] + path[n][2] - R[2]] };
 }
 /** His stand at his clock `t`: what his jaws, his spittle and his tongue are doing. */
+/** (painted again: he blinks once a loop, a wet skin from both corners of his eye: shut in 0.1 s, held 0.05 s, open again in 0.13 s) */
+export const BLINK_AT = 2.07;
+export function blinkAt(t: number): number {
+  const u = t - Math.floor(t / EYE_LOOP) * EYE_LOOP - BLINK_AT;
+  return u <= 0 || u >= 0.28 ? 0 : u < 0.1 ? u / 0.1 : u < 0.15 ? 1 : 1 - (u - 0.15) / 0.13;
+}
 export function standAnim(t: number): ColossusAnim {
   const T = standTongue(t);
   return { t, open: standOpen(t), tongue: T.path, eye: T.eye, gaze: gazeAt(T.eye), lids: 1, glow: standGlow(t) };
@@ -627,7 +634,7 @@ function standLayers(k: number): Pick<EyeFrame, 'jaws' | 'spit' | 'tongue' | 'ar
   return {
     jaws: { key: `J.s.${pad(k)}`, pose: body({ ...an, parts: 'jaws' }), drop: 0, back: 0 },
     spit: { key: `S.s.${pad(k)}`, pose: body({ ...an, parts: 'spit' }), drop: 0, back: 0 },
-    tongue: { key: `T.s.${pad(k)}`, pose: body({ ...an, parts: 'tongue' }), drop: 0, back: 0 },
+    tongue: { key: `T.s.${pad(k)}`, pose: body({ ...an, parts: 'tongue', ...(EYE_ANEW.on ? { haw: blinkAt(t) } : {}) }), drop: 0, back: 0 },
     arms: [0, 1, 2].map((i) => armStandLayer(i, k)),
   };
 }

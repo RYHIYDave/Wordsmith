@@ -29,6 +29,8 @@
 // right pillar broken; q4 the near pillar put out and his shield broken; q5 the slam, just clear; q6 the slam, lying, struck; q7 the
 // gaze from his new place; q8 his eye struck.
 
+import { EYE_ANEW } from './eye_anew';
+import { blinkAt } from './eye_moves';
 import { STONE, TONGUE_RISEN, weaveTongue } from './eye_colossus';
 import type { ColossusAnim, ColossusPose } from './eye_colossus';
 import { QUAY, STONE_BOX, UNIT } from './eye_arms';
@@ -510,7 +512,7 @@ export function p3StandTongue(c: number): EyeLayer {
   const S = standAnim(t);
   const path = p3Tongue(t);
   const eye = tipEye(path);
-  return tongueLayer(`T.p.${pad(c)}`, { ...S, tongue: path, eye, gaze: lookAt(eye, null), lids: 1 });
+  return tongueLayer(`T.p.${pad(c)}`, { ...S, tongue: path, eye, gaze: lookAt(eye, null), lids: 1, ...(EYE_ANEW.on ? { haw: blinkAt(t) } : {}) });
 }
 /** His drool in phase 3: the spittle strung across his maw torn away by his tongue thrust out through it as he hauls himself up (long
  *  ago, never knitting again while it droops there); the rest of his drool and his drips as ever. */

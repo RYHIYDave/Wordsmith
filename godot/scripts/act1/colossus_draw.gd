@@ -24,19 +24,19 @@ const PINK := Color("#ff3d8b")
 const GOLD := Color("#ffc23d")
 const FLESH := Color("#2e3a2b")
 const FLESH_LIT := Color("#4b5a3e")
-const FOAM := Color(214 / 255.0, 226 / 255.0, 214 / 255.0, 0.85)
+static var FOAM := Color(214 / 255.0, 226 / 255.0, 214 / 255.0, 0.85)
 ## (colossus_fx.ts: game pixels up for each tile of height; its colours)
 const UP := 19.6
-const C_WATER := Color8(14, 22, 18)
-const C_DEEP := Color8(8, 14, 11)
-const C_WAVE := Color8(22, 36, 30)
-const C_LIT := Color8(58, 82, 70)
-const C_FOAM := [Color("#5a6a60"), Color("#8e9c92"), Color("#c4cec4"), Color("#e8eee6")]
+static var C_WATER := Color8(14, 22, 18)
+static var C_DEEP := Color8(8, 14, 11)
+static var C_WAVE := Color8(22, 36, 30)
+static var C_LIT := Color8(58, 82, 70)
+static var C_FOAM := [Color("#5a6a60"), Color("#8e9c92"), Color("#c4cec4"), Color("#e8eee6")]
 const C_STONE := [Color("#2a2830"), Color("#3c3944"), Color("#57525e"), Color("#77717e")]
 const C_CRACK := Color("#141218")
-const C_GOO := [Color("#1c2412"), Color("#2e3a1c"), Color("#4a5a2a"), Color("#6e7c3a")]
-const C_SLIME := Color8(70, 92, 44)
-const C_BILE := [Color("#0c0c06"), Color("#25270c"), Color("#4a4e14"), Color("#7a7c1e"), Color("#b4ac34")]
+static var C_GOO := [Color("#1c2412"), Color("#2e3a1c"), Color("#4a5a2a"), Color("#6e7c3a")]
+static var C_SLIME := Color8(70, 92, 44)
+static var C_BILE := [Color("#0c0c06"), Color("#25270c"), Color("#4a4e14"), Color("#7a7c1e"), Color("#b4ac34")]
 const C_BURN := [Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 const C_BEAM := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0"), Color("#fffbe8")]
 const C_SCORCH := Color8(24, 12, 16)
@@ -308,6 +308,26 @@ static func keep(f) -> void:
 
 # --- the mark's calls (marks.gd hands "eye:fight" here) ---
 
+## (HIM PAINTED AGAIN, eye_anew.gd: the colours of the water, the goo and the bile by the light under the water)
+const Anew := preload("res://scripts/act1/eye_anew.gd")
+const Fx := preload("res://scripts/act1/eye_anew_fx.gd")
+static var _lit := false
+
+
+static func _by_that_light() -> void:
+	if _lit or not Anew.EYE_ANEW:
+		return
+	_lit = true
+	FOAM = Color(0.95, 0.8, 0.45, 0.85)
+	C_DEEP = Color("#060a10")
+	C_WAVE = Color("#143029")
+	C_LIT = Color("#4a5832")
+	C_FOAM = [Color("#3c4630"), Color("#7f7440"), Color("#cfa650"), Color("#fbe4a0")]
+	C_GOO = [Color("#1a1626"), Color("#35333a"), Color("#7c7d4c"), Color("#cfcb88")]
+	C_SLIME = Color("#6e6a3c")
+	C_BILE = [Color("#0e0914"), Color("#2c2016"), Color("#5e4818"), Color("#a07c22"), Color("#f0cc58")]
+
+
 static func mine(p: Dictionary) -> bool:
 	return str(p.get("a1", "")) == "eye:fight"
 
@@ -370,6 +390,10 @@ static func draw(P, p: Dictionary) -> void:
 	var S: Vector2 = p.get("stone", Vector2.INF)
 	if S == Vector2.INF:
 		return
+	_by_that_light()
+	if Anew.EYE_ANEW:
+		var hero = P.hero
+		Anew.hero_x = Iso.to_screen(hero.world.x, hero.world.y).x / 2.0
 	var g := Cx.new(P)
 	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	if float(p["a"]) == 1.0:
@@ -737,6 +761,9 @@ static func _arm_pic(c: CanvasItem, f, a, mid: Vector2, in_entrance: bool, shove
 
 ## A polygon of the stone's points filled and stroked (a dashed stroke running as the clock goes).
 static func _poly(g: Cx, S: Vector2, pts: Array, fill: Color, stroke: Color, dash: Array, lw: float, t: float) -> void:
+	if Anew.EYE_ANEW and (not dash.is_empty() or stroke.a <= 0.0):
+		Fx.seep(g, S, pts, fill, stroke, t)
+		return
 	var p := PackedVector2Array()
 	for q in pts:
 		p.append(_P(S, q.x, q.y))
@@ -1054,11 +1081,12 @@ static func _rings(g: Cx, S: Vector2, at: Vector2, ru: float, rv: float, t: floa
 		var n := roundi((ru + rv + grow * 2) * 10)
 		for i in n:
 			var k := float(i) / n
-			if n1(k * 13, s) < 0.45:
+			var w := n1(k * 13, s)
+			if w < (0.6 if Anew.EYE_ANEW else 0.45):
 				continue
 			var ang := k * TAU
 			var q := _P(S, at.x + cos(ang) * (ru + grow), at.y + sin(ang) * (rv + grow * 0.6))
-			g.rect(roundf(q.x), roundf(q.y), 2, 1)
+			g.rect(roundf(q.x), roundf(q.y), 2 if not Anew.EYE_ANEW else 2 + int(w * 5.0), 1)
 		g.restore()
 
 
@@ -1080,7 +1108,9 @@ static func _air(g: Cx, S: Vector2, f, t: float, eye3: Vector2) -> void:
 		var la: Vector2 = s["line"]["a"]
 		var lb: Vector2 = s["line"]["b"]
 		var seed: float = s["seed"]
-		for i in 34:
+		if Anew.EYE_ANEW:
+			Fx.slap(g, S, s, age)
+		for i in (7 if Anew.EYE_ANEW else 34):
 			var k := h(seed, i, 21)
 			var u0 := la.x + (lb.x - la.x) * k
 			var v0 := la.y + (lb.y - la.y) * k
@@ -1224,6 +1254,10 @@ static func _air(g: Cx, S: Vector2, f, t: float, eye3: Vector2) -> void:
 		var fv: float = E.at.y + cos(r) * end
 		var nu := cos(r)
 		var nv := -sin(r)
+		if Anew.EYE_ANEW:
+			Fx.beam(g, S, Vector2(ex, ey), Vector2(lu, lv), Vector2(fu, fv), Vector2(nu, nv), gut, t)
+			g.alpha = 1.0
+			return
 		for q in [[1.5, C_BEAM[0], 0.3], [1.0, C_BEAM[2], 0.55], [0.55, C_BEAM[3], 0.8], [0.22, C_BEAM[5], 1.0]]:
 			var kk: float = q[0]
 			var flick := 0.9 + 0.2 * sin(t * 37 + kk * 9)
@@ -1306,6 +1340,9 @@ static func _wave(g: Cx, S: Vector2, from: String, s: float, meets: bool, t: flo
 		face.append(foot[i])
 	g.poly_grad(face, top, bottom, stops)
 	g.alpha = 1.0
+	if Anew.EYE_ANEW:
+		Fx.wave_skin(g, crest, foot, d, s, t)
+		return
 	# (its face's streaks of light, running down it)
 	for i in range(0, crest.size(), 2):
 		if n1(i * 0.7 + s * 3, 9) < 0.55:

@@ -36,6 +36,8 @@ import { Px } from '../engine/px';
 import type { Light } from '../engine/px';
 import { INK, RIM_ALPHA } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
+import { EYE_ANEW, HANG, paintSpot } from './eye_anew';
+import type { Spot } from './eye_anew';
 
 /** THE SWITCH, OFF: nothing of the game reads this file. */
 export const EYE2 = { on: false };
@@ -320,6 +322,8 @@ export interface ColossusAnim {
    *  far his iris is turned from the way his eye points (radians: across, and up). */
   pupil?: number;
   look?: readonly [number, number];
+  /** PAINTED AGAIN (art/eye_anew.ts; not drawn otherwise): a wet skin sliding over his eye from both its corners (0 none, 1 met in the middle). */
+  haw?: number;
   /** And his tentacles there, streaming (0 to 1, dithered in): seven tones, the dark ones turning to indigo, one broad dull shine along the side to
    *  the light; and another tentacle whose shadow falls on this one. */
   wet?: number;
@@ -404,7 +408,16 @@ function catmull(pts: ReadonlyArray<readonly number[]>, n: number): number[][] {
  * the water to a whip of a tip; his tongue: the radii its path gives, smoothly between them), and the way its underside faces carried
  * along it without a twist from the inside of its tip's curl (so its suckers run in two rows down one side of it, never jumping).
  */
-export function armOf(a: ArmPose, N = 120, margin = 36, suckers = true): Arm {
+/** How much thicker a tube is at `t` along it (0 its root, 1 its tip): `roll` its clock (in loops) and how much. */
+function musclesAt(t: number, roll: readonly [number, number]): number {
+  let k = 0;
+  for (let i = -1; i <= 1; i++) {
+    const c = roll[0] - Math.floor(roll[0]) + i;
+    for (const o of [0, 0.5]) k += Math.exp(-(((t - c - o) / 0.09) ** 2));
+  }
+  return 1 + roll[1] * k * Math.min(1, t * 6) * Math.min(1, (1 - t) * 7);
+}
+export function armOf(a: ArmPose, N = 120, margin = 36, suckers = true, roll?: readonly [number, number]): Arm {
   const withR = a.path[0].length > 3;
   const pts = catmull(a.path, N);
   const p = new Float64Array(N * 4);
@@ -416,7 +429,8 @@ export function armOf(a: ArmPose, N = 120, margin = 36, suckers = true): Arm {
   const box: [number, number, number, number, number, number] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (let i = 0; i < N; i++) {
     const t = s[i] / S;
-    const r = withR ? pts[i][3] : a.r * Math.pow(1 - t, 1.2) + 1.4;
+    // (painted again: muscle rolling under its skin, a swelling that begins at its root and runs out along it, two at a time)
+    const r = (withR ? pts[i][3] : a.r * Math.pow(1 - t, 1.2) + 1.4) * (roll ? musclesAt(t, roll) : 1);
     const q = pts[i];
     p[i * 4] = q[0];
     p[i * 4 + 1] = q[1];
@@ -1667,8 +1681,10 @@ function seamGlow(S: Scene, pose: ColossusPose, f: Found): number {
 }
 /** The frame being painted. */
 function nowOf(an: ColossusAnim): Now {
-  const WL = swingFull(-1, an.open, an.puff);
-  const WR = swingFull(1, an.open, an.puff);
+  // (painted again: standing open, his jaws grind against each other, one in as the other goes out, twice a breath)
+  const grind = EYE_ANEW.on && !an.melt ? 0.04 * Math.sin((an.t / EYE_LOOP) * Math.PI * 4 + 0.6) * sm01(0.75, 0.95, an.open) * (1 - sm01(1.1, 1.3, an.open)) : 0;
+  const WL = swingFull(-1, an.open + grind, an.puff);
+  const WR = swingFull(1, an.open - grind, an.puff);
   const mL = WL.m;
   const mR = WR.m;
   const { drips, gobs } = dripsNow(an, [mL, mR]);
@@ -1753,7 +1769,7 @@ class Scene {
   }
   constructor(pose: ColossusPose) {
     this.arms = pose.arms.map((a) => {
-      const A = armOf(a);
+          const A = armOf(a, 120, 36, true, EYE_ANEW.on && pose.anim ? [pose.anim.t / ARM_LOOP, 0.075] : undefined);
       if (pose.anim) A.flex = true;
       return A;
     });
@@ -1802,7 +1818,7 @@ class Scene {
     const path = an ? an.tongue : pose.tongue === 'under' ? TONGUE_UNDER : TONGUE_RISEN;
     const e = an ? an.eye : pose.tongue === 'under' ? EYE_UNDER : EYE_RISEN;
     this.eyeC = [e[0], e[1], e[2]];
-    this.tongue = pose.body && path && (!this.now || this.now.parts === 'tongue' || this.now.parts === 'all') ? armOf({ path, r: 30, belly: [0, 0, -1], seed: 9 }, 120, 30, false) : null;
+    this.tongue = pose.body && path && (!this.now || this.now.parts === 'tongue' || this.now.parts === 'all') ? armOf({ path, r: 30, belly: [0, 0, -1], seed: 9 }, 120, 30, false, EYE_ANEW.on && this.now ? [this.now.t / ARM_LOOP, 0.13] : undefined) : null;
     if (!pose.body) {
       // (a tentacle alone, moving: slime dripping off it)
       if (an) for (const A of this.arms) this.armDrips(A, an.t);
@@ -2723,9 +2739,32 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
   const toWorld = (a: number, b: number, c: number): [number, number, number] => [a * OX[0] + b * OY[0] + c * OZ[0], a * OX[1] + b * OY[1] + c * OZ[1], a * OX[2] + b * OY[2] + c * OZ[2]];
   const LF = toHis(L_FIG);
   const EV = toHis(EYE_V);
+  const dAt = (ax: number, ay: number, az: number): number => S.at(ax, ay, az, null);
+  // (painted again: where nothing of him comes near, no ray is cast: a square of dots at a time, tried by one ray as thick as the square)
+  const SQ = 8;
+  const SQW = Math.ceil(w / SQ);
+  const none = new Uint8Array(SQW * Math.ceil(h / SQ));
+  if (EYE_ANEW.on && raw && !S.melt) for (let j = 0; j < h; j += SQ) for (let i = 0; i < w; i += SQ) {
+    const thick = (SQ * 0.7072) / (SEEN * zoom) + 2;
+    const X = (i + SQ / 2 - ax) / (SEEN * zoom);
+    const sd = (j + SQ / 2 - ay) / (SEEN * zoom);
+    const R0 = toHis([X, sd * SIN30 + EYE_V[1] * T0, -sd * COS30 + EYE_V[2] * T0]);
+    let t = 0;
+    let near2 = false;
+    while (t < T0 * 2 && -sd * COS30 + EYE_V[2] * (T0 - t) > -125) {
+      const d = S.at(R0[0] - EV[0] * t, R0[1] - EV[1] * t, R0[2] - EV[2] * t, null);
+      if (d < thick) {
+        near2 = true;
+        break;
+      }
+      t += Math.max(1.5, (d - thick * 0.5) * 0.72);
+    }
+    if (!near2) none[(j / SQ) * SQW + i / SQ] = 1;
+  }
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
       if (box && (i < box[0] || i >= box[2] || j < box[1] || j >= box[3])) continue;
+      if (none[(j >> 3) * SQW + (i >> 3)]) continue;
       const X = (i + 0.5 - ax) / (SEEN * zoom);
       const sd = (j + 0.5 - ay) / (SEEN * zoom);
       // the ray: from in front of him, toward the plane of the picture and on through it (in his own space)
@@ -2825,6 +2864,7 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
       const Ny = ny / nl;
       const Nz = nz / nl;
       let lit = Nx * LF[0] + Ny * LF[1] + Nz * LF[2];
+      let lightK = lit > -0.1 ? 1 : 0;
       // (the light's shadow: a short march toward it; his eye, wet and burning, is never lost in it)
       if (lit > -0.1 && f.mat !== M_EYE) {
         let st = 3;
@@ -2843,6 +2883,7 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
           shade = Math.min(shade, (5 * q) / st);
           st += Math.max(1.5, (by && st >= 170 ? q / 4 : q) * 0.8);
         }
+        lightK = Math.max(0, Math.min(1, shade));
         lit = lit * (0.25 + 0.75 * Math.max(0, Math.min(1, shade))) - (1 - Math.max(0, Math.min(1, shade))) * 0.25;
       }
       // (the dark of his folds: how shut in this point is)
@@ -3096,6 +3137,48 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
           gloss = 0.75;
         }
       }
+      if (EYE_ANEW.on) {
+        // HIS NEW FLESH AND LIGHT (art/eye_anew.ts)
+        const w0 = toWorld(x, y, z);
+        const wn = toWorld(Nx, Ny, Nz);
+        let el = 0;
+        if (S.body && mat !== M_EYE && (!pose.anim || (pose.anim.tongue && pose.anim.lids > 0.3)) && S.burst < 0.5) {
+          const q = [E[0] - fx, E[1] - fy, E[2] - fz];
+          const l = Math.hypot(q[0], q[1], q[2]) || 1;
+          el = Math.max(0, (Nx * S.flip * q[0] + Ny * S.flip * q[1] + Nz * q[2]) / l) * Math.max(0, 1 - (l - COLOSSUS.eyeH * 1.4) / 130);
+        }
+        const sp: Spot = {
+          d: dAt, vn, m: SPOT_M[mat] ?? 'hide', p: [x, y, z], n: [Nx, Ny, Nz], wp: w0, wn, up: zw, l: LF, ev: EV, his: toHis as Spot['his'],
+          shade: lightK, occ, q: [f.lx, f.ly, f.lz], s: f.armS, phi: f.armPhi, suck: mat === M_ARM ? f.armR : 0, arm: f.arm, t: S.now ? S.now.t : 0,
+          fire: mat === M_THROAT || mat === M_MAW ? f.glowK * glowK : mat === M_LIP || mat === M_GUM ? (fz > 6 ? seamGlow(S, pose, f) * 1.6 : 0) : 0,
+          tooth: f.toothT, broken: f.broken, eyeLight: el, dither: bayer(i, j),
+        };
+        if (mat === M_EYE) {
+          const ex = [fx - E[0], fy - E[1], fz - E[2]];
+          let au = ex[0] * S.eyeA[0] + ex[1] * S.eyeA[1] + ex[2] * S.eyeA[2];
+          let av = ex[0] * S.eyeV[0] + ex[1] * S.eyeV[1] + ex[2] * S.eyeV[2];
+          let aw = ex[0] * S.gaze[0] + ex[1] * S.gaze[1] + ex[2] * S.gaze[2];
+          const u = au / (COLOSSUS.eyeW * S.eyeK);
+          const v2 = av / (COLOSSUS.eyeH * S.eyeK);
+          if (S.look) {
+            const deep = COLOSSUS.eyeW / COLOSSUS.eyeD;
+            const w2 = aw * deep;
+            const u0 = au;
+            au = u0 * Math.cos(S.look[0]) - w2 * Math.sin(S.look[0]);
+            aw = u0 * Math.sin(S.look[0]) + w2 * Math.cos(S.look[0]);
+            av -= S.look[1];
+          }
+          const ir = COLOSSUS.eyeH * S.eyeK - 1;
+          sp.eye = { u, v: v2, au, av, r: Math.hypot(au, av), ir, slit: S.pupil * Math.sqrt(Math.max(0, 1 - (av / (ir - 1)) ** 2)), front: aw > 0, seize: S.seize, lids: S.lids, haw: pose.anim?.haw ?? 0 };
+        }
+        // (his lids shut keep the old painter's fold and the fire through them)
+        if (mat !== M_SHUT || (!glow && col !== CO_RAW[0])) {
+          const P = paintSpot(sp);
+          col = P.c;
+          glow = P.glow;
+        }
+        gloss = 0;
+      }
       // HIS DEATH, MELTING: going to black sludge where he has run furthest and low down, all of him at the end; his teeth bone to the last
       if (S.melt && mat !== M_TOOTH && mat !== M_BURST) {
         const mk = S.melt.k;
@@ -3113,7 +3196,7 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
       // (wet: where the light is thrown straight back, a glint)
       if (gloss > 0.4 && Math.pow(spec, 26) * gloss * (0.75 + bayer(i, j)) > 0.5 && lit > 0.2 && mat !== M_EYE && f.armR === 0) col = CO_SHEEN;
       // HIS EYE'S GLOW on what is round it: pink, and gold nearest (while he moves, only while it is out and open)
-      if (S.body && pose.view === 'front' && mat !== M_EYE && onHead && (!pose.anim || (pose.anim.tongue && pose.anim.lids > 0.3))) {
+      if (!EYE_ANEW.on && S.body && pose.view === 'front' && mat !== M_EYE && onHead && (!pose.anim || (pose.anim.tongue && pose.anim.lids > 0.3))) {
         const ex = E[0] - fx;
         const ey = E[1] - fy;
         const ez = E[2] - fz;
@@ -3195,6 +3278,17 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
   }
   for (let k = 0; k < w * h; k++) {
     if (!seam[k]) continue;
+    if (EYE_ANEW.on) {
+      // (no ink: only where one part of him ends before another, its own colour gone to violet)
+      const i = k % w;
+      const ins = (kk: number): boolean => kind[kk] === 1 && near[kk] - near[k] > 9;
+      if ((i > 0 && ins(k - 1)) || (i < w - 1 && ins(k + 1)) || (k >= w && ins(k - w)) || (k < w * (h - 1) && ins(k + w))) {
+        D[k * 4] = D[k * 4] * 0.3 + 5;
+        D[k * 4 + 1] = D[k * 4 + 1] * 0.24 + 2;
+        D[k * 4 + 2] = D[k * 4 + 2] * 0.34 + 10;
+      }
+      continue;
+    }
     D[k * 4] = INK_RGB[0];
     D[k * 4 + 1] = INK_RGB[1];
     D[k * 4 + 2] = INK_RGB[2];
@@ -3246,6 +3340,11 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
  * off his lips, teeth, throat and tongue, swaying a little, a bead sliding down each; strings of slime off his tentacles. Each hangs
  * no further than the water under where it hangs from; how high each pixel of it is over the water goes in `zh`.
  */
+const SPOT_M: Record<number, Spot['m']> = { [M_FLESH]: 'hide', [M_EYE]: 'eye', [M_LID]: 'lid', [M_LIP]: 'lip', [M_TOOTH]: 'tooth', [M_MAW]: 'throat', [M_ARM]: 'arm', [M_BARN]: 'barn', [M_BOIL]: 'boil', [M_SORE]: 'sore', [M_GUM]: 'gum', [M_TONGUE]: 'tongue', [M_THROAT]: 'throat', [M_VEIN]: 'vein', [M_GOO]: 'melt', [M_BUBBLE]: 'bubble', [M_STRAND]: 'strand', [M_GOB]: 'melt', [M_SHUT]: 'shut', [M_BURST]: 'burst' };
+const SPIT_C = (): readonly RGB[] => (EYE_ANEW.on ? HANG.spit : CO_SPIT);
+const MELT_C = (): readonly RGB[] => (EYE_ANEW.on ? HANG.melt : CO_MELT);
+const SLUDGE_C = (): readonly RGB[] => (EYE_ANEW.on ? HANG.sludge : SLUDGE);
+const SHEEN_C = (): RGB => (EYE_ANEW.on ? HANG.sheen : CO_SHEEN);
 function hangingsMoving(px: Px, near: Float32Array, kind: Uint8Array, zh: Float32Array, mt: Uint8Array, cell: Int32Array, w: number, h: number, zoom: number, t: number): void {
   const D = px.d;
   const put = (i: number, j: number, c: RGB, n: number, z: number): boolean => {
@@ -3310,13 +3409,13 @@ function hangingsMoving(px: Px, near: Float32Array, kind: Uint8Array, zh: Float3
           for (let s = 1; s <= len; s++) {
             const x = i + dxs(s);
             if (between && j + s < h && kind[(j + s) * w + x] === 1 && near[(j + s) * w + x] > n - 25) return;
-            if (!put(x, j + s, s === beadAt ? CO_SPIT[4] : s % 13 === 4 ? CO_SPIT[3] : CO_SPIT[1 + ((s >> 3) & 1)], n, z0 - s / zoom)) return;
-            if (s === beadAt) put(x + 1, j + s, CO_SPIT[2], n, z0 - s / zoom);
+            if (!put(x, j + s, s === beadAt ? SPIT_C()[4] : s % 13 === 4 ? SPIT_C()[3] : SPIT_C()[1 + ((s >> 3) & 1)], n, z0 - s / zoom)) return;
+            if (s === beadAt) put(x + 1, j + s, SPIT_C()[2], n, z0 - s / zoom);
           }
           const xe = i + dxs(len);
-          put(xe, j + len + 1, CO_SPIT[3], n, z0 - (len + 1) / zoom);
-          put(xe + 1, j + len + 1, CO_SPIT[1], n, z0 - (len + 1) / zoom);
-          put(xe, j + len + 2, CO_SPIT[4], n, z0 - (len + 2) / zoom);
+          put(xe, j + len + 1, SPIT_C()[3], n, z0 - (len + 1) / zoom);
+          put(xe + 1, j + len + 1, SPIT_C()[1], n, z0 - (len + 1) / zoom);
+          put(xe, j + len + 2, SPIT_C()[4], n, z0 - (len + 2) / zoom);
         });
       } else {
         // A DRIP of his melting flesh: running longer, its bead swelling, until it lets go and falls; the neck springing back
@@ -3327,7 +3426,7 @@ function hangingsMoving(px: Px, near: Float32Array, kind: Uint8Array, zh: Float3
         const age = p < 0.8 ? -1 : (p - 0.8) * per;
         const fallTo = Math.round(full + 0.5 * FALL_G * zoom * age * age);
         todo.push(() => {
-          const CM = mk > 0.45 && h3(id, 9, 0, 112) < mk ? SLUDGE : CO_MELT;
+          const CM = mk > 0.45 && h3(id, 9, 0, 112) < mk ? SLUDGE_C() : MELT_C();
           for (let s = 1; s <= len; s++) if (!put(i, j + s, CM[s < 3 ? 2 : 1], n, z0 - s / zoom)) return;
           const bead = (y0: number, big: boolean): void => {
             const z = z0 - (y0 - j) / zoom;
@@ -3338,7 +3437,7 @@ function hangingsMoving(px: Px, near: Float32Array, kind: Uint8Array, zh: Float3
             put(i, y0 + 2, CM[1], n, z);
             if (big) put(i + 1, y0 + 2, CM[0], n, z);
             put(i, y0 + 3, CM[0], n, z);
-            put(i - (big ? 1 : 0), y0 + 1, CO_SHEEN, n, z);
+            put(i - (big ? 1 : 0), y0 + 1, SHEEN_C(), n, z);
           };
           // (its bead: on its end while it swells; let go, falling, until it meets the water under it)
           if (age < 0) bead(j + len, p > 0.35);
@@ -3378,25 +3477,25 @@ function hangings(px: Px, near: Float32Array, kind: Uint8Array, zh: Float32Array
       const bead = h3(i, s, 3, seed) < 0.06;
       // (between his jaws: a string stops where it meets what is below)
       if (jaw && j + s < h && kind[(j + s) * w + i] === 1 && near[(j + s) * w + i] > n - 25) return;
-      if (!put(i, j + s, s % 13 === 4 ? CO_SPIT[4] : CO_SPIT[bead ? 3 : 1 + ((s >> 3) & 1)], n)) return;
-      if (bead) put(i + 1, j + s, CO_SPIT[1], n);
+      if (!put(i, j + s, s % 13 === 4 ? SPIT_C()[4] : SPIT_C()[bead ? 3 : 1 + ((s >> 3) & 1)], n)) return;
+      if (bead) put(i + 1, j + s, SPIT_C()[1], n);
     }
-    put(i, j + len + 1, CO_SPIT[3], n);
-    put(i + 1, j + len + 1, CO_SPIT[1], n);
-    put(i, j + len + 2, CO_SPIT[4], n);
+    put(i, j + len + 1, SPIT_C()[3], n);
+    put(i + 1, j + len + 1, SPIT_C()[1], n);
+    put(i, j + len + 2, SPIT_C()[4], n);
   };
   const drip = (i: number, j: number, len: number, n: number): void => {
     // (a drip of his melting flesh: a neck running down, then its fat bead, lit on the left, a glint)
-    for (let s = 1; s <= len; s++) if (!put(i, j + s, CO_MELT[s < 3 ? 2 : 1], n)) return;
+    for (let s = 1; s <= len; s++) if (!put(i, j + s, MELT_C()[s < 3 ? 2 : 1], n)) return;
     const y0 = j + len;
-    put(i - 1, y0 + 1, CO_MELT[3], n);
-    put(i, y0 + 1, CO_MELT[2], n);
-    put(i + 1, y0 + 1, CO_MELT[1], n);
-    put(i - 1, y0 + 2, CO_MELT[2], n);
-    put(i, y0 + 2, CO_MELT[1], n);
-    put(i + 1, y0 + 2, CO_MELT[0], n);
-    put(i, y0 + 3, CO_MELT[0], n);
-    put(i - 1, y0 + 1, CO_SHEEN, n);
+    put(i - 1, y0 + 1, MELT_C()[3], n);
+    put(i, y0 + 1, MELT_C()[2], n);
+    put(i + 1, y0 + 1, MELT_C()[1], n);
+    put(i - 1, y0 + 2, MELT_C()[2], n);
+    put(i, y0 + 2, MELT_C()[1], n);
+    put(i + 1, y0 + 2, MELT_C()[0], n);
+    put(i, y0 + 3, MELT_C()[0], n);
+    put(i - 1, y0 + 1, SHEEN_C(), n);
   };
   for (let i = 1; i < w - 1; i++) {
     for (let j = 2; j < h - 2; j++) {

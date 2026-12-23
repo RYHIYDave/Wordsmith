@@ -6,6 +6,7 @@
 //   HIS JAWS under the water, still. HIS TWO TENTACLES coming up out of the water, slowly, higher than they stand, hung over the
 //     stone's middle; then back into their stand's first frame.
 // The light in the deep, the light in the stone's cracks and the water running off him are the game's (eye.gd).
+import { EYE_ANEW } from './eye_anew';
 import { paintColossus, rollOf } from './eye_colossus';
 import type { ArmPose, ColossusPose } from './eye_colossus';
 import { ARM_REST, EYE_FPS, armLayer, armStand, eyeFrame } from './eye_moves';
@@ -29,11 +30,13 @@ type Box = readonly [number, number, number, number];
 /** A pose of his painted and laid in the water as his fight's pictures are (tools/bake_colossus.ts layFrame, one layer): `sunk` 1 as he
  *  lurks, 0 as his tentacles; `clear`: how much less of the water is over it than his fight has (1: as his fight). */
 export function laid(pose: ColossusPose, drop: number, back: number, sunk: number, pulse: number, clear: number, box: Box): Pic {
-  const [x0, y0, x1, y1] = box;
+  // (painted again, art/eye_anew.ts: at the game's own dots, as his fight's new pictures are)
+  const Z = EYE_ANEW.on ? 0.5 : 1;
+  const [x0, y0, x1, y1] = box.map((v) => Math.floor(v * Z));
   const W = x1 - x0;
   const H = y1 - y0;
-  const dj = Math.round(drop - back / Math.sqrt(3));
-  const c = paintColossus(pose, { w: W, h: H, ax: -x0, ay: -y0 + dj, raw: true });
+  const dj = Math.round((drop - back / Math.sqrt(3)) * Z);
+  const c = paintColossus(pose, { w: W, h: H, ax: -x0, ay: -y0 + dj, raw: true, zoom: Z });
   const n = W * H;
   const d = new Uint8Array(n * 4);
   const z = new Float32Array(n);
@@ -71,6 +74,7 @@ export function laid(pose: ColossusPose, drop: number, back: number, sunk: numbe
 
 /** Half as fine, as his fight's pictures are. */
 export function halved(c: Pic): Pic {
+  if (EYE_ANEW.on) return c;
   const w = c.w >> 1;
   const h = c.h >> 1;
   const d = new Uint8Array(w * h * 4);

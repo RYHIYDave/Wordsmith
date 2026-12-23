@@ -1543,6 +1543,9 @@ func _ready() -> void:
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
 	# (THE DROWNED EYE'S ENTRANCE, off till his yes: `--eyeintro=1`: boss_cines/eye.gd)
+	# (HIM PAINTED AGAIN, off: `--eyeanew=1`: act1/eye_anew.gd)
+	if _arg("eyeanew") != "":
+		preload("res://scripts/act1/eye_anew.gd").EYE_ANEW = _arg("eyeanew") == "1"
 	if _arg("eyeintro") != "":
 		load("res://scripts/boss_cines/eye.gd").EYE_INTRO = _arg("eyeintro") == "1"
 	# (its pictures read ahead; `--eyeahead=0` for a run without, to time it)

@@ -48,6 +48,7 @@ import type { ColossusAnim } from '../src/art/eye_colossus';
 import { STONE as ART_STONE } from '../src/art/eye_colossus';
 import { P2_BAKE, P3_BAKE } from '../src/render/colossus_baked';
 import { ARM_BAKE } from '../src/render/colossus_baked';
+import { EYE_ANEW } from '../src/art/eye_anew';
 // @ts-ignore
 import { encodePng } from './png.mjs';
 
@@ -60,6 +61,13 @@ declare const process: { exit(n: number): never; argv: string[]; pid: number; en
 const zlib = nodeZlib as { deflateSync(b: Uint8Array, o?: { level: number }): Uint8Array; inflateSync(b: Uint8Array): Uint8Array };
 
 const SEEN = 2 / Math.sqrt(3);
+// HIM PAINTED AGAIN (23 Dec 2026, src/art/eye_anew.ts): the same tool with WS_EYE_ANEW=1 before it: his new flesh and light, painted at the game's
+// own dots (Z a half) instead of at twice them and halved, so that every dot of him is one of his tones.
+//   frames <cache> <out> <i> <n> move:k ...   worker i of n paints what those frames want; with n 0, lays them, a picture and its corner each
+EYE_ANEW.on = process.env.WS_EYE_ANEW === '1';
+const Z = EYE_ANEW.on ? 0.5 : 1;
+/** (a layer's box at this grain) */
+const grain = <T extends { w: number; h: number; ax: number; ay: number }>(b: T & { box?: readonly [number, number, number, number] }): T => (Z === 1 ? b : { ...b, w: Math.ceil(b.w * Z), h: Math.ceil(b.h * Z), ax: b.ax * Z, ay: b.ay * Z, zoom: Z, ...(b.box ? { box: b.box.map((v, k) => (k < 2 ? Math.floor(v * Z) : Math.ceil(v * Z))) } : {}) });
 const R3 = Math.sqrt(3);
 /** His layers' box on the picture, as the art chat's tool paints them (tools/eye_moves_pics.ts LAYER): his middle at the water at (ax, ay). */
 const LAYER_WAS = { w: 1100, h: 520, ax: 550, ay: 300 } as const;
@@ -98,7 +106,8 @@ function armBox(pose: ColossusPose, F: { w: number; h: number; ax: number; ay: n
   return [Math.max(0, Math.floor(i0 - P)), Math.max(0, Math.floor(j0 - P)), Math.min(F.w, Math.ceil(i1 + P)), Math.min(F.h, Math.ceil(j1 + P))];
 }
 /** The box a layer is painted in: his own, or a tentacle's round it. */
-const boxOf = (key: string, pose: ColossusPose): Box => {
+const boxOf = (key: string, pose: ColossusPose): Box => grain(boxOf0(key, pose));
+const boxOf0 = (key: string, pose: ColossusPose): Box => {
   if (key.startsWith('V')) return LAYER_SIDE;
   if (!key.startsWith('A')) return LAYER;
   const FR = key.startsWith('AH') ? LAYER_HEAD : key.startsWith('AB.l') ? LAYER_BODY_L : key.startsWith('AB.r') ? LAYER_BODY_R : LAYER_ARM;
@@ -173,6 +182,8 @@ interface FrameSpec {
   layers: Lay[];
   sunk: number;
   pulse: number;
+  /** (painted again) The water coming off him as he comes up out of it: how much of it (1 streaming), and the frame (it runs down him by it). */
+  pour?: readonly [number, number];
 }
 interface MoveSpec {
   name: string;
@@ -183,7 +194,11 @@ interface MoveSpec {
   ends?: boolean[];
   /** (his shovel) Each frame's scraping tentacles: each its head's or its body's layer, how far down, and how far across it lies. */
   hooks?: { key: string; drop: number; dx: number }[][];
+  /** (painted again) Each frame with his eye turned to each of `EYE_LOOKS`. */
+  looks?: FrameSpec[][];
 }
+/** (painted again) The sides his eye turns to besides straight on: radians, less to the left of the screen. */
+const EYE_LOOKS = [-0.5, -0.25, 0.25, 0.5];
 const pad = (n: number): string => String(n).padStart(3, '0');
 const AIR = { sunk: 0, pulse: 1 };
 const deg = (a: number): number => Math.round((a * 180) / Math.PI);
@@ -481,6 +496,30 @@ function plan(want: readonly string[]): { moves: MoveSpec[]; layers: { key: stri
       one(name, name, SMASH.frames, (g) => ({ ...at(g), smear: strikeAt(g, SMASH.wind, SMASH.hit) ? at(g - 1) : undefined }));
     }
   }
+  // (PAINTED AGAIN: THE WATER COMES OFF HIM IN SHEETS: as he rises at his entrance, as he comes up at the stone's end and goes back, and off each
+  // tentacle as it bursts up)
+  if (EYE_ANEW.on) for (const mv of moves) {
+    const e = /^entrance\.(\d)$/.exec(mv.name);
+    const v = /^shovel\.(\d)$/.exec(mv.name);
+    const falls = (k: number, a: number, b: number, end: number): number => (k < a ? 0 : k < b ? 1 : Math.max(0, 1 - (k - b) / (end - b)));
+    mv.frames.forEach((F, k) => {
+      const at = (e ? Number(e[1]) : v ? Number(v[1]) : 0) * ARM_BAKE.entrancePart + k;
+      const q = e ? falls(at, EYE_ENTRANCE.breaks, EYE_ENTRANCE.rise[1], 190) : v ? Math.max(falls(at, 56, 80, 130), falls(at, 312, 330, 360)) : /^a\d\.(burst|up)$/.test(mv.name) ? falls(k, 0, 20, 50) : 0;
+      if (q > 0.03) F.pour = [q, at];
+    });
+  }
+  // (PAINTED AGAIN: HIS EYE STAYS ON THE HERO, whatever his tongue does: standing, lying in wait and in his phase 3, each frame of his tongue with
+  // his eye turned to four more sides (`EYE_LOOKS`); the pack keeps only the dots that differ)
+  if (EYE_ANEW.on) for (const mv of moves) {
+    if (!['stand', 'lurk', 'p3tongue'].includes(mv.name)) continue;
+    mv.looks = EYE_LOOKS.map((yaw, j) => mv.frames.map((F) => ({ ...F, layers: F.layers.map((L) => {
+      const pose = seen.get(L.key) as ColossusPose;
+      if (L.hide || L.ghost || !pose.anim?.tongue || pose.anim.parts !== 'tongue') return L;
+      const key = `${L.key}.L${j}`;
+      if (!seen.has(key)) seen.set(key, { ...pose, anim: { ...pose.anim, look: [yaw, 0] as const } });
+      return { ...L, key };
+    }) })));
+  }
   return { moves, layers: [...seen.entries()].map(([key, pose]) => ({ key, pose })) };
 }
 /** Each tentacle's root, his space at the water, as picture pixels from his middle (the game turns its slams about it). */
@@ -531,7 +570,7 @@ interface Pic {
 /** A FRAME LAID as the art's tool lays it (tools/eye_moves_pics.ts merge, then him over and under the water, then the pink edge). */
 function layFrame(F: FrameSpec, get: (key: string) => Raw): Pic {
   if (F.layers.length === 0) return { w: 1, h: 1, ox: 0, oy: 0, rgba: new Uint8Array(4) };
-  const placed = F.layers.map((L) => ({ L, r: get(L.key), di: Math.round(L.dx * SEEN), dj: Math.round(L.drop - L.back / R3), dz: -L.drop, dn: -L.back * 0.8660254 - L.drop * 0.5 }));
+  const placed = F.layers.map((L) => ({ L, r: get(L.key), di: Math.round(L.dx * SEEN * Z), dj: Math.round((L.drop - L.back / R3) * Z), dz: -L.drop, dn: -L.back * 0.8660254 - L.drop * 0.5 }));
   // (the box round all of them, and a pixel round for the pink edge)
   let x0 = Infinity;
   let y0 = Infinity;
@@ -613,6 +652,28 @@ function layFrame(F: FrameSpec, get: (key: string) => Raw): Pic {
     if (him(q) && z[q] >= -0.5) rgba.set([col[q * 3], col[q * 3 + 1], col[q * 3 + 2], 255], q * 4);
   }
   if (hiding) for (let q = 0; q < n; q++) if (him(q) && hid[q]) rgba.fill(0, q * 4, q * 4 + 4);
+  // (painted again: WATER RUNNING OFF HIM, in cords that part and join, dark with light in them, bright at each one's head; never over his fire)
+  if (F.pour) {
+    const [much, k] = F.pour;
+    const hh = (a: number, b: number): number => { let q = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; q = Math.imul(q ^ (q >>> 13), 1274126177); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
+    const n1 = (x: number, b: number): number => { const f = Math.floor(x); const u = x - f; return hh(f, b) + (hh(f + 1, b) - hh(f, b)) * u * u * (3 - 2 * u); };
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const q = j * W + i;
+      if (!him(q) || z[q] < 0 || hid[q] || flags[q] & 1) continue;
+      const x = i + x0 + Math.round((n1((j + y0) * 0.11, 5) - 0.5) * 3);
+      const cord = n1(x * 0.31, 7) * 0.65 + hh(x, 3) * 0.35;
+      if (cord < 1 - much * 0.62) continue;
+      const long = 26 + 50 * hh(x, 11);
+      const ph = (((j + y0) - k * (5 + 3 * hh(x, 13)) + 900 * hh(x, 17)) % long + long) % long / long;
+      if (ph > 0.35 + 0.6 * much) continue;
+      const lit = (r: number, g: number, b: number, a: number): void => { col[q * 3] += (r - col[q * 3]) * a; col[q * 3 + 1] += (g - col[q * 3 + 1]) * a; col[q * 3 + 2] += (b - col[q * 3 + 2]) * a; };
+      const low = Math.exp(-z[q] / 110);
+      if (ph < 0.05) lit(255, 236, 178, 0.9);
+      else if (hh(x, 19) < 0.45) lit(150 + 90 * low, 168 + 10 * low, 150 - 60 * low, 0.55);
+      else lit(20 + 60 * low, 44 + 26 * low, 52 - 14 * low, 0.5);
+      if (F.pour && z[q] >= -0.5) rgba.set([col[q * 3], col[q * 3 + 1], col[q * 3 + 2], 255], q * 4);
+    }
+  }
   // (his fire shown over the water: where his eye glows)
   let fn = 0;
   let fx = 0;
@@ -632,7 +693,7 @@ function layFrame(F: FrameSpec, get: (key: string) => Raw): Pic {
     for (const nq of [q + 1, q - 1, q + W, q - W]) if (kind[nq] === 1 && z[nq] >= 0 && flags[nq] & 2 && !hid[nq]) by = true;
     if (by) over(q, RIM[0], RIM[1], RIM[2], RIM_ALPHA);
   }
-  return { ...crop({ w: W, h: H, ox: x0, oy: y0, rgba }), ...(fn >= 40 ? { fire: [fx / fn, fy / fn] as [number, number] } : {}) };
+  return { ...crop({ w: W, h: H, ox: x0, oy: y0, rgba }), ...(fn >= 40 * Z * Z ? { fire: [fx / fn, fy / fn] as [number, number] } : {}) };
 }
 function crop(p: Pic): Pic {
   let x0 = p.w;
@@ -688,6 +749,114 @@ function halved(c: Pic): Pic {
     }
   }
   return { w, h, ox, oy, rgba };
+}
+
+/** PAINTED AGAIN: ONE BYTE A DOT. A group's file: its list of 256 colours (1024 bytes, RGBA; the first is nothing), then its sheets, each packed (zstd);
+ *  the manifest says where each sheet lies in the file, and its size. */
+function packBytes(out: string, groupsOut: [string, (Pic & { id: number })[]][], manifest: { groups: Record<string, unknown> }): void {
+  let held = 0;
+  let disk = 0;
+  for (const [group, pics] of groupsOut) {
+    // its list of colours: the dots' own, cut at the middle of the longest side of the box with the most in it until there are 255
+    const seen2 = new Map<number, number>();
+    const code = (d: Uint8Array, o: number): number => (d[o] * 16777216 + d[o + 1] * 65536 + d[o + 2] * 256 + Math.round(d[o + 3] / 51) * 51);
+    for (const p of pics) for (let o = 0; o < p.rgba.length; o += 4) if (p.rgba[o + 3] > 25) {
+      const c = code(p.rgba, o);
+      seen2.set(c, (seen2.get(c) ?? 0) + 1);
+    }
+    type C = [number, number, number, number, number, number];
+    const all: C[] = [...seen2].map(([c, n]) => [Math.floor(c / 16777216), Math.floor(c / 65536) % 256, Math.floor(c / 256) % 256, c % 256, n, c]);
+    const W4 = [1, 1.2, 0.7, 1.6];
+    type B = { cs: C[]; ax: number; cost: number };
+    const boxed = (cs: C[]): B => {
+      let n = 0;
+      const m = [0, 0, 0, 0];
+      const q = [0, 0, 0, 0];
+      for (const c of cs) {
+        const w = Math.pow(c[4], 0.75);
+        n += w;
+        for (let k = 0; k < 4; k++) { m[k] += c[k] * w; q[k] += c[k] * c[k] * w; }
+      }
+      let ax = 0;
+      let cost = -1;
+      for (let k = 0; k < 4; k++) { const v = (q[k] - (m[k] * m[k]) / n) * W4[k]; if (v > cost) { cost = v; ax = k; } }
+      return { cs, ax, cost: cs.length > 1 ? cost : 0 };
+    };
+    const boxes: B[] = all.length ? [boxed(all)] : [];
+    while (boxes.length < 255) {
+      let b = 0;
+      for (let k = 1; k < boxes.length; k++) if (boxes[k].cost > boxes[b].cost) b = k;
+      if (!boxes.length || boxes[b].cost <= 0) break;
+      const { cs, ax } = boxes[b];
+      cs.sort((p, q) => p[ax] - q[ax]);
+      let n = 0;
+      let m = 0;
+      for (const c of cs) { const w = Math.pow(c[4], 0.75); n += w; m += c[ax] * w; }
+      m /= n;
+      let at = cs.findIndex((c) => c[ax] > m);
+      if (at <= 0) at = Math.max(1, cs.length >> 1);
+      boxes.splice(b, 1, boxed(cs.slice(0, at)), boxed(cs.slice(at)));
+    }
+    const inks = new Uint8Array(1024);
+    const of = new Map<number, number>();
+    boxes.forEach((b, k) => {
+      const m = [0, 0, 0, 0];
+      let n = 0;
+      for (const c of b.cs) { n += c[4]; for (let q = 0; q < 4; q++) m[q] += c[q] * c[4]; of.set(c[5], k + 1); }
+      for (let q = 0; q < 4; q++) inks[(k + 1) * 4 + q] = Math.round(m[q] / n);
+    });
+    // its sheets
+    const list = [...pics].sort((a, b) => (Math.abs(b.h - a.h) > 12 ? b.h - a.h : a.id - b.id));
+    const SW = 2048;
+    const SH = 2048;
+    type Row = { y: number; h: number; x: number };
+    type Sheet = { rows: Row[]; h: number; w: number; items: { c: Pic & { id: number }; x: number; y: number }[] };
+    let cur: Sheet = { rows: [], h: 0, w: 0, items: [] };
+    const sheets = [cur];
+    for (const c of list) {
+      let row = cur.rows.find((r) => r.x + c.w <= SW && c.h <= r.h && c.h > r.h * 0.6);
+      if (!row) {
+        if (cur.h + c.h > SH) sheets.push(cur = { rows: [], h: 0, w: 0, items: [] });
+        row = { y: cur.h, h: c.h, x: 0 };
+        cur.rows.push(row);
+        cur.h += c.h;
+      }
+      cur.items.push({ c, x: row.x, y: row.y });
+      row.x += c.w;
+      cur.w = Math.max(cur.w, row.x);
+    }
+    const parts: Uint8Array[] = [inks];
+    let at = 1024;
+    const where: number[][] = [];
+    const places: unknown[] = [];
+    sheets.forEach((S, s) => {
+      const w = Math.max(4, S.w);
+      const h = Math.max(4, S.h);
+      const px = new Uint8Array(w * h);
+      for (const it of S.items) {
+        for (let j = 0; j < it.c.h; j++) for (let i = 0; i < it.c.w; i++) {
+          const o = (j * it.c.w + i) * 4;
+          if (it.c.rgba[o + 3] > 25) px[(it.y + j) * w + it.x + i] = of.get(code(it.c.rgba, o)) as number;
+        }
+        places[it.c.id] = { s, x: it.x, y: it.y, w: it.c.w, h: it.c.h, ox: it.c.ox, oy: it.c.oy };
+      }
+      const z = (nodeZlib as unknown as { zstdCompressSync(b: Uint8Array, o: unknown): Uint8Array; constants: Record<string, number> });
+      const p = z.zstdCompressSync(px, { params: { [z.constants.ZSTD_c_compressionLevel]: 19, [z.constants.ZSTD_c_windowLog]: 23 } });
+      where.push([at, p.length, w, h]);
+      parts.push(p);
+      at += p.length;
+      held += w * h;
+    });
+    const file = new Uint8Array(at);
+    let o = 0;
+    for (const p of parts) { file.set(p, o); o += p.length; }
+    disk += at;
+    const name = `${group.replace(/[^A-Za-z0-9-]/g, '_')}.bin`;
+    fs.writeFileSync(path.join(out, name), file);
+    manifest.groups[group] = { file: name, sheets: where, pics: places };
+    process.stdout.write(`  ${group}: ${pics.length} pictures, ${sheets.length} sheets, ${(where.reduce((n, q) => n + q[2] * q[3], 0) / 1048576).toFixed(1)} MB held, ${(at / 1048576).toFixed(2)} MB on disk, ${all.length} colours\n`);
+  }
+  process.stdout.write(`${(held / 1048576).toFixed(0)} MB of dots, ${(disk / 1048576).toFixed(1)} MB on disk\n`);
 }
 
 const mode = process.argv[2];
@@ -790,6 +959,40 @@ if (mode === 'fire') {
   process.stdout.write(`${process.argv[4]}: ${n} fire pixels about ${(sx / n).toFixed(1)}, ${(sy / n).toFixed(1)}\n`);
   throw new Error('(fire)');
 }
+if (mode === 'frames') {
+  const [out, i, n, ...list] = process.argv.slice(4);
+  const specs = list.map((q) => q.split(':') as [string, string]);
+  const { moves, layers } = plan([...new Set(specs.map((q) => q[0]))]);
+  const poses = new Map(layers.map((L) => [L.key, L.pose]));
+  fs.mkdirSync(cache, { recursive: true });
+  fs.mkdirSync(out, { recursive: true });
+  const at = specs.map(([mv, k]) => {
+    const M = moves.find((m) => m.name === mv);
+    if (!M) throw new Error(`no move ${mv}`);
+    return { mv, k: Number(k), F: M.frames[Number(k)], hooks: M.hooks?.[Number(k)] ?? [] };
+  });
+  const need = [...new Set(at.flatMap((q) => [...q.F.layers.map((L) => L.key), ...q.hooks.map((h) => h.key)]))];
+  if (Number(n) > 0) {
+    need.forEach((key, idx) => {
+      if (idx % Number(n) !== Number(i) || fs.existsSync(fileOf(cache, key))) return;
+      const FR = boxOf(key, poses.get(key)!);
+      keep(fileOf(cache, key), rawOf(key, paintColossus(poses.get(key)!, FR), FR));
+    });
+  } else {
+    const get = (key: string): Raw => kept(fileOf(cache, key), key);
+    const info: Record<string, unknown> = {};
+    for (const q of at) {
+      const ps = [{ p: layFrame(q.F, get), dx: 0 }, ...q.hooks.map((h) => ({ p: layFrame({ layers: [{ key: h.key, drop: h.drop, back: 0, dx: 0 }], sunk: 0.62, pulse: 1 }, get), dx: Math.round(h.dx * SEEN * Z) }))];
+      info[`${q.mv}:${q.k}`] = ps.map(({ p, dx }, m) => {
+        const file = `${q.mv}_${q.k}_${m}.png`;
+        fs.writeFileSync(path.join(out, file), encodePng(p.w, p.h, p.rgba));
+        return [file, p.ox + dx, p.oy];
+      });
+    }
+    fs.writeFileSync(path.join(out, 'info.json'), JSON.stringify(info));
+  }
+  process.exit(0);
+}
 if (mode === 'look') {
   // (one frame of a move, painted where it is not yet and laid, its hooks with it, for looking at: `look <cache> <move> <k> <out.png>`)
   const [mv, kk, outPng] = process.argv.slice(4);
@@ -851,7 +1054,8 @@ if (mode === 'paint') {
   process.stdout.write(`worker ${i} of ${n} done: ${done} painted in ${((Date.now() - t0) / 60000).toFixed(1)} min\n`);
 } else {
   const out = process.argv[4];
-  const half = process.argv[5] === '1';
+  const half = process.argv[5] === '1' && !EYE_ANEW.on;
+  const one = half || EYE_ANEW.on;
   if (!out) throw new Error('pack <cache> <out> <half> [move ...]');
   fs.mkdirSync(out, { recursive: true });
   // (`ready`: every move whose layers are all painted)
@@ -870,8 +1074,8 @@ if (mode === 'paint') {
     return r;
   };
   type Placed = { s: number; x: number; y: number; w: number; h: number; ox: number; oy: number };
-  type MoveOut = { group: string; frames: number[]; ends?: boolean[]; hooks?: [number, number][][]; eyes?: ([number, number] | null)[] };
-  const manifest: { perGamePx: number; groups: Record<string, { sheets: string[]; pics: Placed[] }>; moves: Record<string, MoveOut>; roots: [number, number][] } = { perGamePx: half ? 1 : 2, groups: {}, moves: {}, roots: rootsPx().map(([x, y]) => [x / (half ? 2 : 1), y / (half ? 2 : 1)]) };
+  type MoveOut = { group: string; frames: number[]; ends?: boolean[]; hooks?: [number, number][][]; eyes?: ([number, number] | null)[]; looks?: number[][] };
+  const manifest: { perGamePx: number; groups: Record<string, { sheets: string[]; pics: Placed[] }>; moves: Record<string, MoveOut>; roots: [number, number][] } = { perGamePx: one ? 1 : 2, groups: {}, moves: {}, roots: rootsPx().map(([x, y]) => [x / (one ? 2 : 1), y / (one ? 2 : 1)]) };
   const scale = half ? 2 : 1;
   // (`merge`: into the pack already there, its other moves and groups kept)
   if (named.includes('merge') && fs.existsSync(path.join(out, 'colossus.json'))) {
@@ -925,12 +1129,34 @@ if (mode === 'paint') {
         frames,
         ...(eyed(mv.name) ? { eyes: frames.map((id) => fires.get(id) ?? null) } : {}),
         ...(mv.ends ? { ends: mv.ends } : {}),
-        ...(mv.hooks ? { hooks: mv.hooks.map((hk) => hk.map((h): [number, number] => [hookOf(h), Math.round(h.dx * SEEN) / scale])) } : {}),
+        ...(mv.looks && EYE_ANEW.on ? { looks: mv.looks.map((fs2) => fs2.map((F, k) => {
+          // (only the dots that differ from the frame looking straight on)
+          const A = layFrame(mv.frames[k], get);
+          const B = layFrame(F, get);
+          const rgba = new Uint8Array(B.w * B.h * 4);
+          for (let j = 0; j < B.h; j++) for (let i = 0; i < B.w; i++) {
+            const o = (j * B.w + i) * 4;
+            const x = i + B.ox - A.ox;
+            const y = j + B.oy - A.oy;
+            const q = (y * A.w + x) * 4;
+            const same = x >= 0 && y >= 0 && x < A.w && y < A.h && A.rgba[q] === B.rgba[o] && A.rgba[q + 1] === B.rgba[o + 1] && A.rgba[q + 2] === B.rgba[o + 2];
+            if (!same && B.rgba[o + 3] === 255) rgba.set(B.rgba.subarray(o, o + 4), o);
+          }
+          const id = pics.length;
+          pics.push({ ...crop({ ...B, rgba }), id });
+          return id;
+        })) } : {}),
+        ...(mv.hooks ? { hooks: mv.hooks.map((hk) => hk.map((h): [number, number] => [hookOf(h), Math.round(h.dx * SEEN * Z) / scale])) } : {}),
       };
     }
     groupsOut.push([group, pics]);
   }
   if (hookPics.length) groupsOut.push(['hooks', hookPics]);
+  if (EYE_ANEW.on) {
+    packBytes(out, groupsOut, manifest as unknown as { groups: Record<string, unknown> });
+    fs.writeFileSync(path.join(out, 'colossus.json'), JSON.stringify(manifest));
+    process.exit(0);
+  }
   for (const [group, pics] of groupsOut) {
     // THE SHEETS: the pictures in rows, tallest first, a new sheet whenever one would pass 16 MB of pixels (raw; packed it is far less)
     const list = [...pics].sort((a, b) => b.h - a.h);
