@@ -139,6 +139,8 @@ const BOSS_AI := {
 	"rshade": preload("res://scripts/act3/rshade.gd"), "moth": preload("res://scripts/act3/moth.gd"),
 	# (endless mode's final boss, at the bottom of the shaft: act3/wsboss.gd)
 	"wsboss": preload("res://scripts/act3/wsboss.gd"),
+	# (THE DESERT'S LAST FLOOR'S: the worm of the salt flat: salt_boss.gd, behind salt.gd FIGHT, off)
+	"saltworm": preload("res://scripts/salt_boss.gd"),
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
@@ -174,7 +176,7 @@ static func _static_init() -> void:
 
 ## (the kinds left as today under it: the Drowned Eye's death is drawn by his fight on its mark, 12.5 s, not by his own pictures,
 ## which have no "die": held for 0 s, his drops were laid round him at once, seen all through his death. Remove a kind to give it way 3.)
-const BOSS_DEATHS_NOT := ["eye"]
+const BOSS_DEATHS_NOT := ["eye", "saltworm"]
 const BODY_LIES := 30.0
 const BODY_FADES := 1.5
 const BAR_FOR := 4.0

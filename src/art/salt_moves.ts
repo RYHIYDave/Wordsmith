@@ -193,4 +193,14 @@ export function frames(group: string): Frame[] {
   }
   return out;
 }
+/** HIM UNDER THE MIRROR, all of him laid out straight with his head to the left, shut, his back and his crystals up: one picture, bent
+ * along the way he swims by the game (salt.gd THE DEEP). His point is at a = 0. */
+export const DEEP = 24;
+export function deep(o: Solid): void {
+  const P = ends([[DEEP + 4, 0, 3], [DEEP - 4, 0, 3], [DEEP / 2, 0, 3], [HEAD.long, 0, 3]], [0, 0.55, 1]);
+  const M = DEEP - HEAD.long - 2;
+  hide(o, P.w, P.S, { ...going(1.75, false), R: (m) => 1.75 * Math.min(1, Math.max(0.05, (M - m) / 7) ** 0.7), end: M,
+    reefs: Array.from({ length: 9 }, (_, i) => [1.4 + i * 1.85, i % 2 ? 0.3 : -0.3, 1.15 - 0.05 * i, i % 4] as [number, number, number, number]) });
+  head(o, P.w, P.S, 1.85, five(0), 0.5, 11, true);
+}
 export const GROUPS = ['rise', 'over1', 'over2', 'gate1', 'gate2', 'breath', 'spent', 'felled1', 'felled2', 'death', 'broken'] as const;

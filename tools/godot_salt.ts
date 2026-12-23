@@ -2,11 +2,12 @@
 //   layout.json, monsters.json   the floor's walk grid and what stands on it, as every floor's
 //   sky.bin, sky_inks.png, salt_<n>.png, pyramid.png, land.json   the sky, the patches of bare salt, the pyramid far off; where they lie
 //   worm_<group>.bin, worm_<group>.json, worm_inks.png   the worm's frames and what the water shows of each (at half the grain)
-//   npx tsx tools/godot_salt.ts [--sky] [--salt] [--data] [--worm [group]]   (nothing given: all of it)
+//   worm_deep.bin   him under the mirror, straight, his head to the left
+//   npx tsx tools/godot_salt.ts [--sky] [--salt] [--data] [--worm [group]] [--deep]   (nothing given: all of it)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { SKY, paintPyramid, paintSalt, paintSky, vn } from '../src/art/salt_flat';
-import { GROUPS, frames } from '../src/art/salt_moves';
+import { GROUPS, deep, frames } from '../src/art/salt_moves';
 import { INKS, PXZ, RIM_A, Solid, paint } from '../src/art/salt_worm';
 import { encodePng } from './png.mjs';
 
@@ -63,6 +64,13 @@ if (has('--sky')) {
   pack('sky', SKY.w, SKY.h, inks(d, L));
   fs.writeFileSync(`${OUT}/sky_inks.png`, encodePng(256, 1, L.row));
   console.log(`sky: ${seen.size} colours`);
+}
+if (has('--deep')) {
+  const o = new Solid();
+  deep(o);
+  const p = paint(o, false, false, 1), L = listOf([...INKS.flat(), [255, 79, 138, RIM_A]]);
+  pack('worm_deep', p.w, p.h, inks(p.d, L));
+  console.log(`deep: ${p.w} x ${p.h}, his point at ${-p.x}, his middle ${Math.round(-p.y - 3 * PXZ)} down`);
 }
 if (has('--worm')) {
   const rows = INKS.flat(), L = listOf([...rows, [255, 79, 138, RIM_A]]);

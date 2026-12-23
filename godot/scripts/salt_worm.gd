@@ -6,6 +6,8 @@
 ##   OVER    he hangs over a place, the five fingers part, the fire lights; he falls on it mouth first and goes on through, all of him
 ##   GATES   he swims as arches in a row, his body going by; the hero can run through under them; the last one comes down
 ##   BREATH  his neck out of the water; he draws in; a beam along the mirror, sweeping; then he is spent, his head on the ground
+##   STAND   he comes up beside the hero, looks after him with the hand open, `stay` seconds, and goes down (his fight's openings)
+##   (OVER on bare salt, his fight's: it does not break; he lies felled on it FELLED seconds, then it goes and he goes through)
 ##   DEATH   all of him out and full length along the flat; the crystals light from tail to head, and he goes to dust
 extends Node2D
 
@@ -28,6 +30,8 @@ var hero
 var sfx
 ## Every blow of his: [kind, place, how far round (or the line's other end, how wide), the time left to answer it].
 signal struck(kind: String, at: Vector2, far: float)
+## (the line the last arch came down along)
+var line: Array = []
 var moves: Array = []
 var _t := 0.0
 var _groups := {}
@@ -148,6 +152,12 @@ func _group(g: String) -> Dictionary:
 	return _groups[g]
 
 
+## These taken in now, so that none is read as its move begins.
+func ready_for(groups: Array) -> void:
+	for g in groups:
+		_group(g)
+
+
 func count(g: String, list: String) -> int:
 	return _group(g)["lists"][list].size()
 
@@ -254,6 +264,10 @@ func _step_slabs(dt: float) -> void:
 			s["node"].queue_free()
 			s["water"].queue_free()
 			_slabs.erase(s)
+			if s.has("strikes"):
+				_hit("slab", s["strikes"], 1.2)
+				_kick(3.0)
+				_say("slab_quake", -8.0)
 			salt.ring(s["at"], 30.0 if s["bit"] else 66.0)
 			if not s["bit"]:
 				# (it breaks like glass: its pieces hop on, and go in)
@@ -311,9 +325,12 @@ func _kick(k: float) -> void:
 	hero.kick(k)
 
 
+## (all of his sounds let down so much: several at once ran to the top)
+const QUIETER := -3.0
+
 func _say(n: String, db := 0.0) -> void:
 	if sfx != null:
-		sfx.play(n, db)
+		sfx.play(n, db + QUIETER)
 
 
 func _hit(kind: String, at: Vector2, far: float) -> void:
@@ -546,6 +563,24 @@ func _do_over(m: Dictionary, _dt: float) -> bool:
 	else:
 		t -= PART + HANG
 		var D: Vector2 = m["spot"]
+		# (HIS FIGHT: he has come down on bare salt, and it holds)
+		if t >= 0.225 and not m.has("salt"):
+			m["salt"] = salt.salt_at(D) if salt.FIGHT else null
+			if m["salt"] != null:
+				_fell(m, D)
+		if m.get("salt") != null:
+			var u := t - 0.225
+			if u < FELLED:
+				_lie_felled(m, u, _dt)
+				return false
+			if not m.has("broke"):
+				m["broke"] = true
+				m.erase("head")
+				tell("flash", 0.0)
+				_away(m["fig"])
+				m["fig"] = _figure(6, 0.0, 0.0, SPOT.x * m["side"], SPOT.y)
+				_break_salt(m["salt"])
+			t -= FELLED
 		if t < 0.42:
 			# (cut in pieces from here on: he stands across the depth of the floor)
 			if m.get("cut") == null:
@@ -569,7 +604,8 @@ func _do_over(m: Dictionary, _dt: float) -> bool:
 					_say("colossus_water_slam", -7.0)
 					m["left"] = m["t"]
 					salt.heal(m["hole2"], 4.5)
-			if _now(m, BULGE + RISEN + PART + HANG + 0.42 + 1.45):
+			if u >= 1.45 and not m.has("healed"):
+				m["healed"] = true
 				salt.heal(m["hole"], 2.4)
 			_ring_down(m, u - 1.45)
 		if t >= 0.225 and m.get("hole2") == null:
@@ -585,10 +621,149 @@ func _do_over(m: Dictionary, _dt: float) -> bool:
 			_say("colossus_water_slam", 2.0)
 			_say("mirror_break", 0.0)
 			_say("colossus_smash", 0.0)
-			_hit("fall", D, 2.6)
+			if not m.has("broke"):
+				_hit("fall", D, 2.6)
 		if m.get("crown2") != null:
 			_crown(m, "crown2", D, t - m["hit"], 0.9)
 	return m.get("left") != null and m["t"] > m["left"] + 0.3
+
+
+## (his fight:) how long he lies on the salt that felled him.
+const FELLED := 4.0
+
+func _fell(m: Dictionary, D: Vector2) -> void:
+	_away(m["fig"])
+	m["fig"] = _figure(6, 0.0, 0.0, -2.9 * m["side"], 4.9)
+	throw_slabs(D, 7, 5.0, 0.3)
+	_spray(D, 60, 6.0, Color("#fffaf2"), 2.4)
+	_kick(15.0)
+	_say("colossus_smash", 1.0)
+	_say("slab_quake", 1.0)
+	_say("colossus_retch", -2.0)
+	_hit("fall", D, 2.6)
+
+
+func _lie_felled(m: Dictionary, u: float, dt: float) -> void:
+	var g := "felled1" if m["side"] > 0 else "felled2"
+	var s: float = m["side"]
+	tell("heat", lerpf(1.6, -3.0, clampf(u / 0.5, 0.0, 1.0)))
+	m["head"] = off(m["at"], -3.6 * s, 5.9)
+	m["hurt"] = maxf(0.0, m.get("hurt", 0.0) - dt)
+	if u < 0.34:
+		_pose(m["fig"], g, "down", _by([0.07, 0.15, 0.24, 0.34], u), m["at"])
+	elif m["hurt"] > 0.0:
+		_pose(m["fig"], g, "hit", 0 if m["hurt"] > 0.12 else 1, m["at"])
+	else:
+		_pose(m["fig"], g, "lie", [0, 1, 2, 1][int(u * 5.0) % 4], m["at"])
+	tell("flash", 0.6 if m["hurt"] > 0.19 else 0.0)
+	# (the salt under him going, a crack at a time)
+	if u > FELLED - 1.1 and fmod(u, 0.24) < dt:
+		_say("mirror_crack", -6.0)
+		_spray(off(m["spot"], randf_range(-3, 3), randf_range(-1.5, 1.5)), 9, 3.0, Color("#fffaf2"), 0.4)
+
+
+func _break_salt(s: Dictionary) -> void:
+	var p: Vector2 = s["at"]
+	salt.unsalt(s)
+	var h: Dictionary = salt.shatter(p, 5.6)
+	salt.heal(h, 3.0)
+	for i in 5:
+		throw_slabs(off(p, randf_range(-2.6, 2.6), randf_range(-1.8, 1.8)), 3, randf_range(5.0, 8.5), 1.0 if i % 2 else 0.9)
+	_spray(p, 70, 6.5, Color("#fffaf2"), 2.8)
+	_say("break_glass", 0.0)
+
+
+# === STAND ===
+
+const LOOK_UP := 0.5
+
+func stand(at: Vector2, stay := 3.0) -> void:
+	_start("stand", {"at": at, "stay": stay, "look": 0.0})
+	salt.bulge(at, BULGE)
+	_say("mirror_crack", -4.0)
+	_say("colossus_boil", -8.0)
+
+
+func _do_stand(m: Dictionary, dt: float) -> bool:
+	var t: float = m["t"] - BULGE
+	if t < 0.0:
+		return false
+	var at: Vector2 = m["at"]
+	if t < 1.0:
+		_come_up(m, t, 0.85)
+	t -= RISEN
+	if t < 0.0:
+		return false
+	m["hurt"] = maxf(0.0, m.get("hurt", 0.0) - dt)
+	tell("flash", 0.4 if m["hurt"] > 0.19 else 0.0)
+	if t < LOOK_UP:
+		_pose(m["fig"], "breath", "turn", int(t / LOOK_UP * 6.0), at)
+		tell("heat", lerpf(-2.0, 0.0, t / LOOK_UP))
+		return false
+	t -= LOOK_UP
+	if t < m["stay"]:
+		if _now(m, BULGE + RISEN + LOOK_UP):
+			_say("colossus_growl", -1.0)
+		# (after the hero, no quicker than so big a neck can)
+		var d: Vector2 = hero.world - at
+		var want := clampf(rad_to_deg(atan2((d.x - d.y), (d.x + d.y))), -64.0, 64.0)
+		m["look"] = move_toward(m["look"], want, 95.0 * dt)
+		var back := clampf((m["stay"] - t) / 0.3, 0.0, 1.0)
+		_pose(m["fig"], "breath", "look", roundi(m["look"] * back / 16.0) + 4, at)
+		tell("heat", 0.7 * sin(t * 3.0))
+		return false
+	t -= m["stay"]
+	tell("flash", 0.0)
+	if t < 0.3:
+		_pose(m["fig"], "breath", "turn", 5 - int(t / 0.3 * 6.0), at)
+		return false
+	return _go_down(m, t - 0.3)
+
+
+## A slab heaved up out of the water by `from`, to come down on `to` in `secs`: it strikes there.
+func heave(from: Vector2, to: Vector2, secs: float) -> void:
+	var n := _slabs.size()
+	throw_slabs(from, 1, 8.0, 1.0)
+	if _slabs.size() > n:
+		var s: Dictionary = _slabs[-1]
+		s["list"] = "slab0"
+		s["at"] = from
+		s["v"] = (to - from) / secs
+		s["z"] = 0.6
+		s["vz"] = 10.5 * secs - 0.6 / secs
+		s["strikes"] = to
+	_spray(from, 16, 5.0, Color("#fff4e6"), 0.5)
+	_say("colossus_tentacle_slam", -7.0)
+
+
+# --- his fight: where he is ---
+
+## What of him stands over the water now, to be struck and not walked through: [place, how thick, a tile round].
+func body() -> Array:
+	var out: Array = []
+	for m in moves:
+		if m.get("fig") == null:
+			continue
+		var at: Vector2 = m["at"]
+		match m["kind"]:
+			"burst", "stand", "breath", "over":
+				out.append([at, 1.45])
+				if m["kind"] == "over" and m.get("hole2") != null:
+					out.append([m["spot"], 1.4])
+				if m.has("head"):
+					var h: Vector2 = m["head"]
+					out.append([at.lerp(h, 0.5), 1.2])
+					out.append([h, 1.35])
+			"gate":
+				var a1: float = absf(GATE.x) * m["way"]
+				var q := off(at, a1, GATE.y * m["way"])
+				out.append([at, 1.3])
+				if m.get("hole2") != null:
+					out.append([q, 1.3])
+				if m.has("down"):
+					for k in [0.25, 0.5, 0.75]:
+						out.append([at.lerp(q, k) + off(Vector2.ZERO, 0.0, 0.8), 1.2])
+	return out
 
 
 # === GATES ===
@@ -669,6 +844,7 @@ func _do_gate(m: Dictionary, _dt: float) -> bool:
 			_kick(12.0)
 			_say("colossus_smash", 1.0)
 			_say("slab_quake", 0.0)
+			line = [off(m["at"], 0.0, 0.8), off(m["at"], a1, b1 + 0.8)]
 			_hit("crush", mid, 3.4)
 	else:
 		var i := int((t - LEAD - pass_t) * 17.0)
@@ -805,7 +981,11 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 ## A blow on his head while he lies there.
 func flinch() -> void:
 	for m in moves:
-		if m.has("head"):
+		if m["kind"] == "stand" and not m.has("head") and m.get("hurt", 0.0) <= 0.0:
+			m["hurt"] = 0.24
+			_spray(off(m["at"], 0.0, 1.3), 9, 4.5, Color("#fffaf2"), 0.7)
+			_say("crystal", -9.0)
+		if m.has("head") and m.get("hurt", 0.0) <= 0.05:
 			m["hurt"] = 0.24
 			_spray(m["head"], 14, 4.5, Color("#fffaf2"), 0.7)
 			_spray(m["head"], 6, 4.0, Color("#cdbce4"), 0.7)

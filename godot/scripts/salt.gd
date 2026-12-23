@@ -13,10 +13,14 @@ extends Node2D
 static var DESERT := false
 ## A PLAINER WATER for a weak phone (`--plainsky=1`): the same sky, held still, no breath in the water and no threads of light on it.
 static var PLAIN_SKY := false
+## HIS FIGHT (`--saltfight=1`, with DESERT; and `--only=boss --floor=25`): the flat with him alone on it, fighting (salt_boss.gd). Off, the
+## place is as it was: the horde standing in for the desert's own, and his moves only for the checks.
+static var FIGHT := false
 
 const Iso := preload("res://scripts/iso.gd")
 const Ink := preload("res://scripts/salt_ink.gd")
 const Worm := preload("res://scripts/salt_worm.gd")
+const Deep := preload("res://scripts/salt_deep.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/salt/"
 const RINGS := 96
@@ -38,6 +42,17 @@ var wake := {}
 var broken: Array = []
 ## Where it swells before he comes: {at, long, t, node}.
 var _bulges: Array = []
+## (his fight:) him under the mirror; the salt that lies now {at, pic, flip, node, k (how far it has dried), big}; the places told before
+## a blow {at, to, r, secs, t}; how fast his time runs (Stilling, a chill).
+var deep = null
+var salts: Array = []
+var tells: Array = []
+var pace := 1.0
+## (he has fallen: the picture on him till he is dust, then back on the hero)
+var ended := false
+var _salt_n: Node2D
+var _tell_n: Node2D
+var _salt_img := {}
 var _t := 40.0
 var _mats: Array = []
 var _sky: Node2D
@@ -252,6 +267,26 @@ void fragment() {
 }
 """
 
+## SALT DRYING OUT: white and crackling, from its middle to its edge, its plates coming one after another.
+const DRY := """
+shader_type canvas_item;
+uniform float now = 0.0;
+uniform float k = 0.0;
+float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+void fragment() {
+	vec4 c = textureLod(TEXTURE, UV, 0.0);
+	if (c.a < 0.5) discard;
+	vec2 p = floor(UV / TEXTURE_PIXEL_SIZE);
+	float r = length((UV - 0.5) * 2.0) * 0.72 + 0.26 * r2(floor(p / vec2(22.0, 11.0))) + 0.06 * r2(floor(p / 2.0));
+	float in_by = k * 1.12 - r;
+	if (in_by < 0.0) discard;
+	// (its dark lines first, then white over it, then as it lies)
+	if (in_by < 0.05) c.rgb = vec3(1.0, 0.98, 0.94);
+	else if (k < 1.0) c.rgb = mix(c.rgb, vec3(1.0, 0.97, 0.93), 0.55 * (1.0 - smoothstep(0.05, 0.4, in_by)) + (r2(floor(p / 3.0) + floor(now * 14.0)) > 0.985 ? 0.8 : 0.0));
+	COLOR = c;
+}
+"""
+
 
 func _init() -> void:
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
@@ -277,6 +312,10 @@ func lay(ground: Node2D) -> void:
 	_sky.material.set_shader_parameter("plain", PLAIN_SKY)
 	_sky.draw.connect(func(): _sky.draw_rect(_seen(), Color.WHITE))
 	ground.add_child(_sky)
+	if FIGHT:
+		deep = Deep.new()
+		ground.add_child(deep)
+		deep.begin(_made(SKY + "uniform sampler2D worm_inks : filter_nearest;\n" + Deep.LOOK), load(DIR + "worm_inks.png"), JSON.parse_string(FileAccess.get_file_as_string(DIR + "worm_inks.json")))
 	# (the pyramid far off, and itself in the water: they go with the sky, not with the floor)
 	for up in [true, false]:
 		var s := Sprite2D.new()
@@ -307,11 +346,20 @@ func lay(ground: Node2D) -> void:
 	_glow.draw.connect(func(): _glow.draw_texture_rect(Glow.tex(), Rect2(-150, -75, 300, 150), false, Color(0.16, 0.86, 0.94, 0.3)))
 	ground.add_child(_glow)
 	_make_rings(ground)
+	_salt_n = Node2D.new()
+	ground.add_child(_salt_n)
 	for p in land["patches"]:
+		# (where he is fought the salt is what dries out as he is fought: `dry`)
+		if FIGHT and Vector2(p[1], p[2]).distance_to(_his_place()) < 27.0:
+			continue
 		var s := Sprite2D.new()
 		s.texture = load(DIR + "salt_%d.png" % int(p[0]))
 		s.position = Iso.to_screen(p[1], p[2]).round()
-		ground.add_child(s)
+		_salt_n.add_child(s)
+		salts.append({"at": Vector2(p[1], p[2]), "pic": int(p[0]), "flip": false, "node": s, "k": 1.0})
+	_tell_n = Node2D.new()
+	_tell_n.draw.connect(_draw_tells)
+	ground.add_child(_tell_n)
 	_drops = Node2D.new()
 	_drops.draw.connect(_draw_drops)
 	flats.add_child(_drops)
@@ -362,9 +410,15 @@ func _process(dt: float) -> void:
 		_walked(hero, 0.36)
 	if monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.kind != "vulture" and m.kind != "bat" and m.is_visible_in_tree():
+			if is_instance_valid(m) and not m.dead and m.kind != "saltworm" and m.kind != "vulture" and m.kind != "bat" and m.is_visible_in_tree():
 				_walked(m, m.r)
-	worm.step(dt)
+	worm.step(dt * pace)
+	if deep != null:
+		deep.step(dt * pace)
+	_step_tells(dt * pace)
+	_step_salt(dt)
+	if ended and hero != null and is_instance_valid(hero):
+		hero.lean = hero.lean.move_toward(Vector2(10, -70) if worm.busy("death") else Vector2.ZERO, 90.0 * dt).round()
 	_mend(dt)
 	for n in [_sky, _wake_n, _mirror, _drops]:
 		n.queue_redraw()
@@ -519,7 +573,7 @@ func _mend(dt: float) -> void:
 			_bulges.erase(b)
 
 
-func _drop(n: Node2D) -> void:
+func _drop(n) -> void:
 	_mats.erase(n.material)
 	n.queue_free()
 
@@ -545,3 +599,133 @@ func _draw_drops() -> void:
 		var p: Vector2 = wake["tip"] - d * along + d.orthogonal() * (g - 0.5) * (1.2 + 0.4 * along)
 		var s := (Iso.to_screen(p.x, p.y) - Vector2(0, (26.0 + 34.0 * g) * (1.0 - 0.5 * h) * 4.0 * u * (1.0 - u))).round()
 		_drops.draw_rect(Rect2(s, Vector2.ONE * (3.0 if i % 5 == 0 else 2.0)), Color("#fff4e0") if i % 3 else Color("#eab6a0"))
+
+
+# --- his fight: the salt ---
+
+func _his_place() -> Vector2:
+	var p: Array = land["spots"]["open"]
+	return Vector2(p[0], p[1])
+
+
+## The patch of bare salt at a place, or null (by its own picture: its edge is ragged). One still drying does not hold yet.
+func salt_at(p: Vector2):
+	var o := Iso.to_screen(p.x, p.y)
+	for s in salts:
+		if s["k"] < 0.7:
+			continue
+		var img: Image = _img(s["pic"])
+		var q: Vector2 = o - Iso.to_screen(s["at"].x, s["at"].y).round()
+		if s["flip"]:
+			q.x = -q.x
+		q += Vector2(img.get_size()) / 2.0
+		if q.x >= 0.0 and q.y >= 0.0 and q.x < img.get_width() and q.y < img.get_height() and img.get_pixelv(Vector2i(q)).a > 0.5:
+			return s
+	return null
+
+
+## Whether any salt lies within `r` of a place: he cannot come up there.
+func salted(p: Vector2, r := 1.6) -> bool:
+	for i in 9:
+		if salt_at(p + (Vector2.from_angle(i * TAU / 8.0) * r if i < 8 else Vector2.ZERO)) != null:
+			return true
+	return false
+
+
+func _img(pic: int) -> Image:
+	if not _salt_img.has(pic):
+		var im: Image = (load(DIR + "salt_%d.png" % pic) as Texture2D).get_image()
+		if im.is_compressed():
+			im.decompress()
+		_salt_img[pic] = im
+	return _salt_img[pic]
+
+
+## A new patch dries out at `p`.
+func dry(p: Vector2, pic := 1, flip := false) -> void:
+	var s := Sprite2D.new()
+	s.texture = load(DIR + "salt_%d.png" % pic)
+	s.flip_h = flip
+	s.position = Iso.to_screen(p.x, p.y).round()
+	s.material = _made(DRY)
+	_salt_n.add_child(s)
+	salts.append({"at": p, "pic": pic, "flip": flip, "node": s, "k": 0.0})
+	if sfx != null:
+		sfx.play("crystal", -9.0)
+
+
+## A patch gone.
+func unsalt(s: Dictionary) -> void:
+	if s["node"].material != null:
+		_mats.erase(s["node"].material)
+	s["node"].queue_free()
+	salts.erase(s)
+
+
+func _step_salt(dt: float) -> void:
+	for s in salts:
+		if s["k"] < 1.0:
+			s["k"] = minf(1.0, s["k"] + dt / 1.9)
+			s["node"].material.set_shader_parameter("k", s["k"])
+			if s["k"] >= 1.0:
+				_mats.erase(s["node"].material)
+				s["node"].material = null
+
+
+# --- his fight: the places told before a blow ---
+
+## A blow will fall on the round `r` tiles about `at` (or all along to `to`) in `secs`.
+func tell(at: Vector2, r: float, secs: float, to := Vector2.INF) -> Dictionary:
+	var q := {"at": at, "to": to, "r": r, "secs": secs, "t": 0.0}
+	tells.append(q)
+	return q
+
+
+func untell() -> void:
+	tells.clear()
+
+
+func _step_tells(dt: float) -> void:
+	for q in tells.duplicate():
+		q["t"] += dt
+		if q["t"] >= q["secs"] + 0.12:
+			tells.erase(q)
+	_tell_n.queue_redraw()
+
+
+## The outline of a told place, `r` tiles round it (seen flat: twice as wide as it is deep).
+func _round(q: Dictionary, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var a := Iso.to_screen(q["at"].x, q["at"].y)
+	var w := Vector2(r * 45.255, r * 22.627)
+	if q["to"] == Vector2.INF:
+		for i in 40:
+			out.append((a + Vector2.from_angle(i * TAU / 40.0) * w).round())
+		return out
+	var d: Vector2 = (q["to"] - q["at"]).normalized()
+	for e in [[q["to"], -PI / 2.0], [q["at"], PI / 2.0]]:
+		for i in 17:
+			var p: Vector2 = e[0] + d.rotated(e[1] + i * PI / 16.0) * r
+			out.append(Iso.to_screen(p.x, p.y).round())
+	return out
+
+
+## Pink and gold, his: its whole size from the first, a brighter one filling it till the blow; dark under its edge, so that it is read on
+## the white salt as on the water.
+func _draw_tells() -> void:
+	for q in tells:
+		var u: float = clampf(q["t"] / q["secs"], 0.0, 1.0)
+		var come := clampf(q["t"] / 0.12, 0.0, 1.0)
+		var last: float = q["secs"] - q["t"]
+		var beat := 1.0 if last < 0.3 and int(_t * 20.0) % 2 == 0 else 0.0
+		var rim := _round(q, q["r"])
+		_tell_n.draw_colored_polygon(rim, Color(0.42, 0.02, 0.22, 0.34 * come))
+		if u > 0.04:
+			_tell_n.draw_colored_polygon(_round(q, q["r"] * u), Color(1.0, 0.31, 0.54, 0.3 + 0.25 * beat))
+		var loop := rim.duplicate()
+		loop.append(rim[0])
+		_tell_n.draw_polyline(loop, Color(0.2, 0.02, 0.14, 0.8 * come), 7.0)
+		_tell_n.draw_polyline(loop, Color("#ff4f8a") if beat == 0.0 else Color("#fff0a0"), 3.0)
+		var gold := _round(q, q["r"] * 0.9)
+		for i in range(0, gold.size() - 1, 2):
+			_tell_n.draw_line(gold[i], gold[i + 1], Color(1.0, 0.78, 0.42, 0.85 * come), 2.0)
