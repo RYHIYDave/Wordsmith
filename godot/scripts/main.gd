@@ -1539,6 +1539,8 @@ func _ready() -> void:
 	# (THE BOSSES OF FLOORS 8 TO 19 PAINTED AGAIN, their entrances, the side bosses' arrivals, the city's small ones, all off: `--bossesanew=1` turns
 	# them on, and each its own flag: anew.gd ROWS, WITH)
 	preload("res://scripts/anew.gd").flags(_arg)
+	# (THE PHYSICIAN'S NEW FIGHT, off: `--physicianfight=1`: physician_fight.gd)
+	preload("res://scripts/physician_fight.gd").flags(_arg)
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -4927,7 +4929,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 
 
 const ANEW_CHECKS := {"cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
-	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew",
+	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "physicianfight": "check_physician_fight",
 	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew",
 	"gkinganew": "check_gking_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "sameoff": "check_same_off", "anew": "check_anew"}
 

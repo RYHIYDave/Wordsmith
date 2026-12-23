@@ -569,6 +569,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE PHYSICIAN'S NEW FIGHT, off: physician_fight.gd)
+		if kind == "physician" and load("res://scripts/physician_fight.gd").on():
+			h2 = load("res://scripts/act2/ph_fight.gd").new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
