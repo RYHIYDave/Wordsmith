@@ -194,3 +194,12 @@ SENT BACK IN THE NIGHT TO 23 DEC, so that it is not made again:
 - A film committed while it is still being written cannot be opened: play it back once before you push it.
 - HOW DEADLY. A hero has one life now and may rise once a floor. A boss of floors 1 to 20: with the two hands of how_deadly.md (feat/one-life, docs/audit/2026-12-23/one-life/), six heroes, two fights each, the middling one falls in at most 1 of 12, the one who never
   dodges in at most 3 of 12 and never twice in a fight. A boss after floor 20: a good hand falls in at most 1 of 6, a careless one in at least 3 of 6. No single blow over 30% (after floor 20: 45%). Never by less life, or by smaller or slower moves: by clear warnings and by pauses.
+- THE OUTLINE FIRST. Tall pipes, horns or spikes splayed over a narrow robe read as a HAND sticking out of the ground, five of them as its fingers. For every new figure: fill it with ONE flat colour, eight sides, at one times, and ask what it is before you paint it.
+- A headdress, helmet or crown that is only a cap from behind, the neck bare under it: what is on a head is drawn from all eight sides.
+- Dust and stones that stay: a carpet of outlined lumps in which boss and hero sink. Dust is back within half a second, a dozen stones a blow, none in front of a figure, no dark outline round them. Smoke as a heap of black balls with toothed rims: one torn shape, rags, thinning from its tail inward.
+- Fire under a grate as a honeycomb of many-cornered cells is lava or dried mud: coal is lumps, dark crust, a few white-hot seams. A floor of one plain violet grey is no material; blotches on stone are camouflage cloth.
+- A great hanging thing (a chandelier) that hides a fight: it thins to a third as soon as somebody is behind it. A shadow with barbs reads as roots or cracks.
+- A place painted again keeps what the owner once picked it for (floor 4: its walls of bones, its lit niches). A skull as a pale blob with flat discs for eyes is a cartoon: deep relief, dark holes, a torn jaw.
+- The enemy's pink as a bright line through the middle of a fight's ground: no warning can be read beside it.
+- A boss who is whirled round to a front side in the frame he dies. A life bar or a word sign lying on a boss's face: his true height goes into the table of tops.
+- With a new place switched on, the floor's traps and its waypoint must still be made (main.gd makes them only if the look's data has "traps" and "waypoint").
