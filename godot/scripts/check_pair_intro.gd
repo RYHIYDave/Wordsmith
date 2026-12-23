@@ -6,6 +6,7 @@ extends RefCounted
 
 const Intro := preload("res://scripts/check_boss_intro.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
+const Iso := preload("res://scripts/iso.gd")
 
 var M
 var h
@@ -52,6 +53,21 @@ func run(main, hero, dir: String) -> void:
 	C.M = main
 	C.h = hero
 	C.dir = dir
+	# THE CARD: 80 dots clear on either side, in every shape of screen
+	var was = M._hud.card
+	M._hud.card = {"name": Cine.spec_of("scraper")["names"], "t": 0.0, "secs": 1.0, "free": 80}
+	var said: Array = []
+	var clear := true
+	for W in [390.0, 512.0, 580.0, 633.0, 700.0, 800.0]:
+		var nm := str(M._hud.card["name"]).to_upper()
+		var side: float = W - M._hud._width(nm) * M._hud.card_scale(nm, W)
+		clear = clear and side >= 80.0
+		said.append("%d wide: %d" % [W * 2, side])
+	M._hud.card = was
+	_line(clear, "THE CARD, \"%s\": dots clear on either side, by the screen's width: %s" % [Cine.spec_of("scraper")["names"], ", ".join(said)])
+	if M._arg("pairstarts") == "1":
+		await _starts()
+		return
 	# CUT SHORT
 	var w := await _in("CUT")
 	var a = w["boss"]
@@ -93,24 +109,59 @@ func run(main, hero, dir: String) -> void:
 	_line(up > 0 and _left() == 0 and a.cine == null and b.cine == null and not a.waits and not b.waits, "WHOLE: over: %d of its pictures left 1.2 s into the fight; both let go of and awake (%s, %s)" % [_left(), a.state, b.state])
 	await C._secs(0.5)
 	print("PAIRINTRO memory: %.1f MB of pictures at most in it, %.1f MB after it (their fight's own come in meanwhile)" % [most, _mb()])
-	# THEIR FIGHT, to its end: he stands unhurt, and strikes the one that stands till it falls
+	# THEIR FIGHT, to its end, by the hero's own blows (he is steered at the nearer of the two and strikes; nothing hurts him)
 	h.unhurt = true
-	var acts := {}
 	var t := 0.0
 	var fell: Array = []
-	while t < 70.0 and (not a.dead or not b.dead):
+	var acts := {}
+	while t < 420.0 and (not a.dead or not b.dead):
+		var it = null
 		for m in [a, b]:
-			if is_instance_valid(m) and not m.dead:
+			if m.dead:
+				if not fell.has(m.kind):
+					fell.append(m.kind)
+			else:
 				acts["%s %s" % [m.kind, m._list]] = true
-		if t > 12.0 and fmod(t, 0.25) < 0.034:
-			var it = a if not a.dead else b
-			it.hurt(it.max_life * 0.03)
-		for m in [a, b]:
-			if m.dead and not fell.has(m.kind):
-				fell.append(m.kind)
+				if it == null or m.world.distance_to(h.world) < it.world.distance_to(h.world):
+					it = m
+		if it != null:
+			var d: Vector2 = it.world - h.world
+			C._stick(Vector2.ZERO if d.length() < it.r + 0.9 else (Iso.to_screen(d.x, d.y)).normalized())
+			h.auto_attack = d.length() < it.r + 1.6
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-	_line(a.dead and b.dead and h.alive, "FIGHT: both fallen after %.0f s (%s), the hero alive; what they did: %s" % [t, fell, ", ".join(acts.keys())])
+	C._stick(Vector2.ZERO)
+	h.auto_attack = false
+	_line(a.dead and b.dead and h.alive, "FIGHT: by the hero's own blows, %.0f s: the Scraper %s, the Quill %s, the hero alive %s; what they did: %s" % [t, "fallen" if a.dead else "at %.0f of %.0f" % [a.life, a.max_life], "fallen" if b.dead else "at %.0f of %.0f" % [b.life, b.max_life], h.alive, ", ".join(acts.keys())])
 	await C._secs(2.0)
 	_line(M._doors.intro_t == 0.0 and Cine._on == null and h.held <= 0.0 and h._cam.zoom == Vector2.ONE, "FIGHT: over, the hero free, the camera his own")
+	print("PAIRINTRO: %d checks, %d wrong" % [n, bad])
+
+
+## `--pairstarts=1`: HOW THE FIGHT BEGINS, five times over, the hero standing still: when the first blow lands on him, and when each of the two
+## begins its first act; never before 1.9 s, never both begun in the first second and a half.
+func _starts() -> void:
+	for k in 5:
+		var w := await _in("START %d" % (k + 1))
+		if Cine._on == null:
+			break
+		var a = w["boss"]
+		var b = M._doors._partner(a)
+		h.unhurt = false
+		while a.waits:
+			h.life = h.max_life
+			await M.get_tree().process_frame
+		var full: float = h.life + h.barrier
+		var S := {"hit": -1.0, "a": -1.0, "b": -1.0}
+		var t := 0.0
+		while t < 6.0 and (float(S["hit"]) < 0.0 or float(S["b"]) < 0.0 or float(S["a"]) < 0.0):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if float(S["hit"]) < 0.0 and h.life + h.barrier < full - 0.01:
+				S["hit"] = t
+			for e in [["a", a], ["b", b]]:
+				if float(S[e[0]]) < 0.0 and e[1].h2 != null and e[1].h2.act != null:
+					S[e[0]] = t
+		var both: bool = float(S["a"]) >= 0.0 and float(S["b"]) >= 0.0 and maxf(S["a"], S["b"]) < 1.5
+		_line((float(S["hit"]) < 0.0 or float(S["hit"]) >= 1.9) and not both, "START %d: %.1f tiles apart; the Scraper's first act %.2f s in, the Quill's %.2f; the first blow on him %.2f (-1: none in 6 s)" % [k + 1, h.world.distance_to(a.world), S["a"], S["b"], S["hit"]])
 	print("PAIRINTRO: %d checks, %d wrong" % [n, bad])

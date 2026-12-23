@@ -23,8 +23,10 @@ const LINE := "Skrrrrrrrrtch."
 const MID := Vector2(1945, 1876)
 const STANDS := Vector2(-6, 10)
 const HERON := Vector2(196, -40)
-const COMES := Vector2(-226, 30)
-const NEARER := Vector2(-194, 2)
+const COMES := Vector2(-252, 26)
+const NEARER := Vector2(-210, -10)
+## (the Mage's staff is long before her: she stops short, clear of its claw)
+const NEARER_OF := {"mage": Vector2(-236, -6)}
 const COMES_AT := 2.55
 const STEPS := 3.55
 
@@ -35,7 +37,10 @@ const ENTRANCE := {
 	"walk": {"to": "mark", "until": 4.3},
 	"cam": "cam",
 	"long": T.LONG,
-	"breath": 1.4,
+	## (it leaves him nearer them than their ground does: the first blow no sooner than without it, and never the two at once)
+	"breath": 1.75,
+	"breath_other": 1.6,
+	"names": "The Quill and the Scraper",
 	"no_ring": true,
 	## (out of the picture by the cut to the nib, into it again as the camera draws out)
 	"flips": 2,
@@ -103,7 +108,7 @@ static func world_at(p: Vector2) -> Vector2:
 
 
 static func mark(c) -> Vector2:
-	return c.hero.world if c.t < COMES_AT else world_at(COMES if c.t < STEPS else NEARER)
+	return c.hero.world if c.t < COMES_AT else world_at(COMES if c.t < STEPS else NEARER_OF.get(c.hero.cls, NEARER))
 
 
 ## (doors.gd, as the floor is laid) The Scraper under the floor, not to be seen; the Quill at the last of its line.
@@ -551,7 +556,11 @@ void fragment() {
 				if not e.has("down"):
 					e["down"] = true
 					m.mgr.sfx.play("page_turn", -9.0)
-				_show(s, "lain" + str(e["way"]), clampi(int(8.0 * (1.0 - exp(-(t - to - FLIES) * 1.3)) * 1.1), 0, 8), p1)
+				var lies: String = "lain" + str(e["way"])
+				if t >= T.CUT:
+					# (in the wide picture: one fallen on its side, half undone; the others the smaller for it)
+					lies = ["flat", "small", "small"][n]
+				_show(s, lies, clampi(int(8.0 * (1.0 - exp(-(t - to - FLIES) * 1.3)) * 1.1), 0, 8), p1)
 		for b in _bits:
 			var u: float = t - float(b["t0"])
 			var z: float = maxf(0.0, float(b["up"]) * u - 230.0 * u * u)

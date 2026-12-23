@@ -1855,12 +1855,18 @@ const ENEMY_INK := Color("#0d0716")
 const NAME_AT := 1.0
 
 
+## (how large a name is: the largest that leaves `free` of the screen's width clear, 40 unless its card says: half of it either side)
+func card_scale(name: String, W: float) -> int:
+	var scale := 3
+	while scale > 1 and _width(name) * scale > W - float(card.get("free", 40)):
+		scale -= 1
+	return scale
+
+
 func _boss_card(W: float, H: float) -> void:
 	var n: String = card["name"]
 	var name := n.to_upper() if n.to_lower().begins_with("the ") else "THE " + n.to_upper()
-	var scale := 3
-	while scale > 1 and _width(name) * scale > W - 40:
-		scale -= 1
+	var scale := card_scale(name, W)
 	var w := _width(name) * scale
 	var h := 9.0 * scale
 	var t: float = card["t"] - NAME_AT

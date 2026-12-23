@@ -77,6 +77,8 @@ for (const [n, w] of [['R', 1], ['L', -1]] as const) {
   list(`rolled${n}`, run(10).map((i) => i / 9), (k) => S.rolled(w, k));
   list(`lain${n}`, run(9).map((i) => i / 8), (k) => S.lain(w, k));
 }
+list('flat', run(9).map((i) => i / 8), S.flat);
+list('small', run(9).map((i) => i / 8), S.small);
 list('flung', run(12).map((i) => i / 12), S.flung);
 list('scrap', run(4), S.scrap);
 
