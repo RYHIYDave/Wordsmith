@@ -47,6 +47,10 @@ let standing: number[][] = [], perch: number[] = [0, 0], lanes: number[][] = [],
 let one = 0;
 /** (whether the walls are cut in blocks: solid/hewn.ts) */
 let hewn = false;
+/** (the holes cut for feet: dark within) */
+let feet: number[][] = [];
+/** (where the masons' things are, for whoever looks through a laying: x, y, which) */
+export let masonsAt: number[][] = [];
 const near2 = (x: number, y: number, p: number[]): number => Math.hypot(x - p[0], y - p[1]);
 const put = (f: F3, m: Obj['m'], b: number[], stand = true, d = b[0] + b[1]): Obj => A.add({ f, m, box: b, stand, d, id: stand && one ? one : undefined });
 
@@ -156,7 +160,14 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
     }
     const d = noise(x * 0.4, y * 0.4, 56);
     S.v = z < -0.5 ? -0.3 + z * 0.12 : d > 0.6 ? 0.45 : 0;
-    if (hewn && z < 0.5) S.v -= z > 0 ? 0.75 : 0.9; // (a kerb or a ledge is no floor: a tone darker)
+    if (hewn && z < 0.5) {
+      // (a kerb or a ledge is no floor: a tone darker, unswept, the pick's strokes still on it, a little grass in its joints)
+      const g = noise(x * 1.1, y * 1.1, 58), c = h2(Math.floor(x * 9), Math.floor(y * 9), 59);
+      S.v = -1 + (d > 0.6 ? 0.3 : 0);
+      if (ab((y / 0.21) % 1 - 0.5) > 0.4 && noise(x * 1.7, y * 5, 60) > 0.6) S.v -= 0.9;
+      else if (c > 0.93) S.v += 1.1;
+      if (g > 0.74 && c > 0.35 && S.m === LIME) { S.m = GRASS; S.v = c > 0.75 ? 0.2 : -0.7; }
+    }
     const i = Math.floor(x / 1.3 + Math.floor(y / 0.9) * 0.4), fx = (x / 1.3 + Math.floor(y / 0.9) * 0.4 - i) * 1.3, fy = y - Math.floor(y / 0.9) * 0.9;
     if (d < 0.6 && mn(fx, fy) < 0.03) S.v -= 1;
     // (the drill's holes along an edge where the next lift is to be split off)
@@ -169,6 +180,7 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
   // (what the blazing floor throws back into the shade)
   let v = right ? 1.5 : 0.1;
   if (land && hewn) {
+    for (const h of feet) if (z > h[2] - 0.01 && z < h[2] + 0.15 && ab(x - h[0]) < 0.6 && ab(y - h[1]) < 0.6 && G.near(x + (ab(nx) > 0.5 ? 0.1 : 0), y + (ab(ny) > 0.5 ? 0.1 : 0), z + 0.16) < 0) { S.v = -2; S.lit = 1; return; }
     v = right ? (z < 0 ? 0.95 : 0.35) : 0.85; // (a corner is seen: its side to the lower right is the dark one, in the shade as in the sun)
     // HEWN IN BLOCKS: what the shape does the skin leaves alone: joints on the shape's own, one block in fourteen another tone, the drill's half holes on few
     const co = course(z), q = Math.floor(z / co + 40), f0 = (z / co + 40 - q) * co, wide = blockLong(q, right), k = along / wide + (q & 1) * 0.5, i = Math.floor(k), f = (k - i) * wide, r = h2(i, q, right ? 62 : 63), big = noise(along * 0.33, z * 0.33, 67);
@@ -497,27 +509,36 @@ function thing(t: Thing): void {
 }
 
 /** WHAT TELLS HOW BIG A WALL IS: a mason's things, at the size they have beside him, on a ledge or a kerb where nobody walks. `face`: where the wall is (0 behind it to the upper left, 1 to the upper right). */
-function masons(kind: number, X: number, Y: number, z0: number, face: number, wall: number, s: number): void {
+function masons(kind: number, X: number, Y: number, z0: number, face: number, wall: number, cut: (...b: number[]) => void): void {
   const b = (r: number, h: number): number[] => [X - r, Y - r, z0, X + r, Y + r, z0 + h];
   const wedges = (): void => { // (a row of iron wedges in the stone, the mallet laid down beside them)
     const V = turn(X, Y, face ? 'x' : 'y');
     put(V((u, w, z) => mx(ab(((u + 8 * 0.15) / 0.15 % 1) - 0.5) * 0.15 - 0.032, ab(w + 0.08) - 0.045, z - z0 - 0.1, ab(u) - 0.37)), IRON, b(0.42, 0.12), false);
     put(V((u, w, z) => mn(mx(ab(u + 0.1) - 0.075, ab(w - 0.14) - 0.1, ab(z - z0 - 0.08) - 0.08), capsule(u, w, z, [-0.05, 0.14, z0 + 0.08], [0.34, 0.18, z0 + 0.04], 0.024, 0.024))), WOOD, b(0.42, 0.18), false);
   };
+  const wx = face ? X : X - 0.25, wy = face ? Y - 0.25 : Y; // (the wall's own foot)
+  const bucket = (x0: number, y0: number, h: number): Obj => put((x, y, z) => { const r = Math.hypot(x - x0, y - y0), t = z - h; return mn(mx(r - 0.1 - t * 0.14, t - 0.27, -mx(r - 0.08 - t * 0.14, 0.06 - t)), mx(ab(Math.hypot(x - x0, t - 0.27) - 0.13) - 0.014, ab(y - y0) - 0.014)); }, (_x, _y, z) => (ab(z - h - 0.2) < 0.022 || z - h > 0.275 ? IRON : WOOD), [x0 - 0.17, y0 - 0.17, h, x0 + 0.17, y0 + 0.17, h + 0.42], false);
   switch (kind) {
-    case 0: { const wx = face ? X : X - 0.25, wy = face ? Y - 0.25 : Y; return ladder(wx, wy, mn(wall + 0.3, 2.1), face ? 'y' : 'x', z0); }
-    case 1: return wedges();
-    case 2: // (a bucket, its rope in a coil by it)
-      put((x, y, z) => { const r = Math.hypot(x - X + 0.12, y - Y), t = z - z0; return mn(mx(r - 0.1 - t * 0.14, t - 0.27, -mx(r - 0.08 - t * 0.14, 0.06 - t)), mx(ab(Math.hypot(x - X + 0.12, t - 0.27) - 0.13) - 0.014, ab(y - Y) - 0.014)); }, (x, y, z) => (ab(z - z0 - 0.2) < 0.022 || z - z0 > 0.275 ? IRON : WOOD), b(0.36, 0.42), false);
-      put((x, y, z) => { const q = Math.hypot(x - X - 0.2, y - Y - 0.06); return mn(Math.hypot(q - 0.11, z - z0 - 0.035) - 0.036, Math.hypot(q - 0.1, z - z0 - 0.1) - 0.036); }, ROPE, b(0.4, 0.16), false);
+    case 0: { // (a ladder leaned at the wall)
+      const h = mn(wall + 0.3, 2.1);
+      put(turn(wx, wy, face ? 'x' : 'y')((u, w0, z) => { const t = z - z0, w = w0 - 0.42 + (t * 0.34) / h; return mn(mx(ab(ab(u) - 0.19) - 0.035, ab(w) - 0.04, t - h), mx(ab(u) - 0.19, ab(w) - 0.03, ab((((t + 0.1) / 0.27) % 1) - 0.5) * 0.27 - 0.03, t - h + 0.1)); }), WOOD, area(wx, wy, face ? 'x' : 'y', 0.24, 0.5, z0, z0 + h), false);
       return;
-    case 3: // (a stool of three legs, a chisel on it)
-      put((x, y, z) => { const p = x - X, q = y - Y, t = z - z0; let d = mx(Math.hypot(p, q) - 0.17, ab(t - 0.32) - 0.03); for (let k = 0; k < 3; k++) d = mn(d, capsule(p, q, t, [Math.cos(k * 2.1 + s) * 0.09, Math.sin(k * 2.1 + s) * 0.09, 0.3], [Math.cos(k * 2.1 + s) * 0.16, Math.sin(k * 2.1 + s) * 0.16, 0], 0.024, 0.024)); return d; }, WOOD, b(0.22, 0.36), false);
-      put((x, y, z) => capsule(x - X, y - Y, z - z0, [-0.1, 0.05, 0.37], [0.12, -0.02, 0.37], 0.02, 0.02), IRON, b(0.2, 0.42), false);
+    }
+    case 1: { // (a plank on two poles against the wall, a bucket on it)
+      const V = turn(wx, wy, face ? 'x' : 'y'), h = mn(1.15, wall * 0.7);
+      put(V((u, w, z) => { const t = z - z0; return mn(mx(ab(ab(u) - 0.62) - 0.035, ab(w - 0.4) - 0.035, t - h - 0.3), mx(ab(ab(u) - 0.62) - 0.03, ab(w - 0.2) - 0.24, ab(t - h + 0.06) - 0.035), mx(ab(u) - 0.86, ab(w - 0.2) - 0.18, ab(t - h) - 0.03)); }), WOOD, area(wx, wy, face ? 'x' : 'y', 0.9, 0.46, z0, z0 + h + 0.32), false);
+      bucket(face ? wx + 0.3 : wx + 0.2, face ? wy + 0.2 : wy + 0.3, z0 + h + 0.03);
       return;
-    default: { // (a basket of chips)
-      const f = (x: number, y: number, z: number): number => { const r = Math.hypot(x - X, y - Y), t = z - z0; return mn(mx(oct(x - X, y - Y, 0.13 + t * 0.2), t - 0.24), mx(r - 0.16, t - 0.36 + r * 0.6 - h2(Math.floor(x * 11), Math.floor(y * 11), 3) * 0.06) * 0.7); };
-      put(f, (_x, _y, z) => (z - z0 > 0.235 ? LIME : ROPE), b(0.26, 0.42), false);
+    }
+    case 2: return wedges();
+    case 3: { // (holes for a man's feet, cut one over another up the wall, to the left and to the right)
+      const top = mn(wall - 0.25, 2.6);
+      for (let k = 0; 0.35 + k * 0.32 < top; k++) { const u = (k & 1 ? 0.14 : -0.14), z = z0 + 0.3 + k * 0.32; if (face) cut(wx + u - 0.09, wy - 0.5, z, wx + u + 0.09, wy + 0.02, z + 0.14); else cut(wx - 0.5, wy + u - 0.09, z, wx + 0.02, wy + u + 0.09, z + 0.14); feet.push([wx, wy + 0, z]); }
+      return;
+    }
+    default: { // (a rope in a coil, its iron hook beside it)
+      put((x, y, z) => { const q = Math.hypot(x - X + 0.08, y - Y); let d = 9; for (let k = 0; k < 3; k++) d = mn(d, Math.hypot(q - 0.17 + k * 0.012, z - z0 - 0.04 - k * 0.07) - 0.04); return mn(d, capsule(x, y, z, [X + 0.06, Y + 0.12, z0 + 0.04], [X + 0.3, Y + 0.02, z0 + 0.04], 0.032, 0.032)); }, ROPE, b(0.42, 0.24), false);
+      put((x, y, z) => { const p = x - X - 0.4, q = y - Y + 0.03, r = Math.hypot(p, q); return mx(r - 0.11, 0.055 - r, ab(z - z0 - 0.045) - 0.035, mn(p + 0.02, q + 0.02) - 0.03 > 0 ? 0.04 : -1); }, IRON, [X + 0.27, Y - 0.16, z0, X + 0.53, Y + 0.1, z0 + 0.1], false);
     }
   }
 }
@@ -577,7 +598,7 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   for (const [x, y] of q.way) { const i = Math.floor(across(x, y) / WIDE); (wayC.get(i) ?? wayC.set(i, []).get(i)!).push(along(x, y)); }
   G.shape(LIFTS, lift, (x, y) => { const c = G.highest(G.sight(x, y, -1, 16)); let k = LIFTS.length - 1; while (k > 3 && LIFTS[k] > c) k--; return k; });
   // (THE WALLS CUT IN BLOCKS, solid/hewn.ts; `round`: smooth, as they were)
-  const cutWalls = !q.round ? G.cutInBlocks((x, y) => G.highest(G.sight(x, y, -1, 16)), (x, y) => near2(x, y, perch) < 5.5) : null;
+  const cutWalls = !q.round ? G.cutInBlocks((x, y) => G.highest(G.sight(x, y, -1, 16)), (x, y) => near2(x, y, perch) < 5.5, (x, y) => sunny(x, y, 0)) : null;
   hewn = !!cutWalls;
   // the pines, in stands with gaps between; none so high that it hides the floor
   G.strew(0.85, 101, (x, y, z, r) => {
@@ -587,8 +608,9 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
     if (hh < 1 || -G.rim(x, y, k) < 0.35) return;
     pine(x, y, z, kind, hh, Math.round(x * 31 + y * 17));
   });
+  const lying: number[][] = [];
   // blocks left lying on the benches, and scree at the walls' feet (`scree`: out of these the small ones come)
-  G.strew(2.7, 111, (x, y, z, r) => { if (z < 2 && z > -3.5 && z !== 0 && r < 0.4 && G.fromFloor(x, y) > 0.7 && z + 0.7 < G.highest(G.sight(x, y, -1, 16))) block(x, y, 0.3 + r * 0.7, 0.35 + r * 0.8, Math.round(r * 9999), z, false, hardAt(x, y, z) ? HARD : LIME); });
+  G.strew(2.7, 111, (x, y, z, r) => { if (z < 2 && z > -3.5 && z !== 0 && r < 0.4 && G.fromFloor(x, y) > 0.7 && z + 0.7 < G.highest(G.sight(x, y, -1, 16))) { block(x, y, 0.3 + r * 0.7, 0.35 + r * 0.8, Math.round(r * 9999), z, false, hardAt(x, y, z) ? HARD : LIME); lying.push([x, y]); } });
   // the great cranes at the open edges, an obelisk slung from each over the pit
   const cranes: number[][] = [];
   G.strew(1.1, 131, (x, y, z) => {
@@ -621,16 +643,21 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
       if (b.foot < -3 || b.z - b.foot > 3.2) return;
       for (let k = 0; k < 3; k++) { const x = b.x + 0.1 + 0.24 * h2(i, k, 151), y = b.y + 0.1 + 0.24 * h2(i, k, 152), z = G.fromFloor(x, y) === 0 ? 0 : G.heightAt(x, y); if (ab(z - b.foot) < 0.01) chip(x, y, z, 0.06 + 0.08 * h2(i, k, 153), i * 5 + k, hardAt(x, y, z) ? HARD : LIME); }
     });
-    // (the masons' things: a ladder where there is a wall to lean it on, the rest in turn, none near another)
-    const set: number[][] = [];
-    let turnOf = 0;
-    for (const l of cutWalls.ledges.sort((a, b) => (b.wall > 0.8 ? 1 : 0) - (a.wall > 0.8 ? 1 : 0) || a.r - b.r)) {
-      if (near2(l.x, l.y, perch) < 7 || near2(l.x, l.y, start) < 3 || G.fromFloor(l.x, l.y) > 2.5) continue;
-      const lean = l.wall > 0.8 && l.wall < 6 && l.z > 0;
-      if (set.some((p) => near2(l.x, l.y, p) < (lean && p[2] ? 13 : 3.6)) || heaps.some((p) => near2(l.x, l.y, p) < 2)) continue;
-      masons(lean && !set.some((p) => p[2] && near2(l.x, l.y, p) < 13) ? 0 : 1 + (turnOf++ % 4), l.x, l.y, l.z, l.face, l.wall, Math.round(l.r * 99));
-      set.push([l.x, l.y, lean ? 1 : 0]);
+    // (the masons' things, one a screen, where the way goes by: on a kerb or a ledge nobody walks on. What needs a wall behind it stands where one is)
+    feet = [];
+    const set: number[][] = [], count = [0, 0, 0, 0, 0], byWay = (l: { x: number; y: number }): number => { let d = 99; for (const w of q.way) d = mn(d, near2(l.x, l.y, w)); return d; };
+    // (nothing stands between it and the eye)
+    const seenAt = (x: number, y: number, z: number): boolean => { for (let k = 0.6; k < 9; k += 0.3) for (const u of [-0.25, 0.25]) if (G.heightAt(x + k + u, y + k - u) > z + (k * 2) / (2 * A.K)) return false; return true; };
+    const spots = cutWalls.ledges.filter((l) => near2(l.x, l.y, perch) > 9 && near2(l.x, l.y, start) > 3 && near2(l.x, l.y, hold) > 6 && G.fromFloor(l.x, l.y) < 2.2 && !heaps.some((p) => near2(l.x, l.y, p) < 2) && !q.things.some((t) => near2(l.x, l.y, [t.x, t.y]) < 1.6))
+      .filter((l) => !lying.some((p) => near2(l.x, l.y, p) < 1.1) && seenAt(l.x, l.y, l.z)).map((l) => ({ ...l, w: byWay(l) })).filter((l) => l.w < 13);
+    for (const l of spots.sort((a, b) => a.w + a.r * 5 - (a.wall > 1.2 ? 14 : 0) - b.w - b.r * 5 + (b.wall > 1.2 ? 14 : 0))) {
+      if (set.some((p) => ab(l.x - l.y - p[0] + p[1]) * 32 < 1000 && ab(l.x + l.y - p[0] - p[1]) * 16 < 470)) continue;
+      const can = l.z > 0 && l.wall > 1.1 && l.wall < 6 ? [[0, 1, 3], [3, 0, 1], [1, 3, 0]][Number(/_n(\d)/.exec(q.name)?.[1] ?? 0) % 3] : [2, 4], kind = can.reduce((a, b) => (count[b] < count[a] ? b : a));
+      count[kind]++;
+      masons(kind, l.x, l.y, l.z, l.face, l.wall, cutWalls.cut);
+      set.push([l.x, l.y, kind]);
     }
+    masonsAt = set;
   }
   // (chips in a low heap where a piece is half worked)
   for (const t of q.things) if (/obelisk|scaffolding|sledge/.test(t.what) && isFloor(Math.floor(t.x + 1.5), Math.floor(t.y + 1))) scree(t.x + 1.5, t.y + 1, 0, 0.95, 0.34, Math.round(t.x * 7 + t.y * 13));

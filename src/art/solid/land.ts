@@ -60,8 +60,8 @@ const onFloor = (i: number, j: number, x = (i + 0.5) / Q, y = (j + 0.5) / Q): bo
 };
 /** A place whose benches are hewn in blocks (hewn.ts) says so after `shape`; every other is as `shape` left it. */
 let hewn: Hewn | null = null;
-export function cutInBlocks(most: (x: number, y: number) => number, keep: (x: number, y: number) => boolean): Hewn {
-  hewn = hew(lev, w2, most, (x, y) => onFloor(Math.floor(x * Q), Math.floor(y * Q), x, y), keep);
+export function cutInBlocks(most: (x: number, y: number) => number, keep: (x: number, y: number) => boolean, bright: (x: number, y: number) => boolean = () => true): Hewn {
+  hewn = hew(lev, w2, most, (x, y) => onFloor(Math.floor(x * Q), Math.floor(y * Q), x, y), keep, bright);
   return hewn;
 }
 /** First: the floor is known (after world.begin). */

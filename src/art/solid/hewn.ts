@@ -22,6 +22,8 @@ type Bit = { x0: number; y0: number; z0: number; x1: number; y1: number; z1: num
 export type Break = { x: number; y: number; z: number; foot: number; sx: number; sy: number; r: number };
 export type Hewn = {
   near: (x: number, y: number, z: number) => number; rim: (x: number, y: number) => number; level: (x: number, y: number) => number; height: (x: number, y: number) => number;
+  /** One more box taken out of it. */
+  cut: (...b: number[]) => void;
   /** Corners that broke: where, how high, how high what lies before them is, which way they look. */
   breaks: Break[];
   /** Ledges out of the way with a wall behind them: a spot, its height, which way the wall looks (0 the lower right, 1 the lower left), how high it is. */
@@ -42,8 +44,20 @@ function cutUp(x: number, y: number, fw: number, fh: number, most: number, least
 }
 
 const box = (right: boolean, P: number, c0: number, c1: number, z0: number, z1: number, w0: number, w1: number): Bit => (right ? { x0: P + w0, x1: P + w1, y0: c0, y1: c1, z0, z1 } : { y0: P + w0, y1: P + w1, x0: c0, x1: c1, z0, z1 });
-/** `lev`: the levels of shape by halves of a tile (its own numbers: 0 to 2 below the floor, 3 the shelf, 4 on the cliffs); `most`: how high it may be there; `keep`: where no single block is touched. */
-export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => number, onFloor: (x: number, y: number) => boolean, keep: (x: number, y: number) => boolean): Hewn {
+/** The rim over a pit: fields of six tiles, two in five of them long slabs laid side by side (with one block gone out of each), the rest cut up small and
+ *  large, so that no two steps along it are alike. */
+type Slab = Rect & { long: boolean; gap: number };
+function rimPiece(x: number, y: number): Slab {
+  const i = Math.floor(x / 6), j = Math.floor((y + i * 2.25) / 6), r = h2(i, j, 401), x0 = i * 6, y0 = j * 6 - i * 2.25;
+  if (r < 0.4) {
+    const turned = r < 0.2, u = turned ? y - y0 : x - x0, v = turned ? x - x0 : y - y0, B = [0, 1.5, 2.5, 4.5, 6], n = v < 1.5 ? 0 : v < 2.5 ? 1 : v < 4.5 ? 2 : 3, q = h2(i * 4 + n, j, 402);
+    void u;
+    return { ...(turned ? { x0: x0 + B[n], x1: x0 + B[n + 1], y0, y1: y0 + 6 } : { x0, x1: x0 + 6, y0: y0 + B[n], y1: y0 + B[n + 1] }), r: q, long: true, gap: 1 + Math.floor(h2(i * 4 + n, j, 403) * 14) / 4 };
+  }
+  return { ...cutUp(x, y, 6, 6, 3.25, 0.75, 411), long: false, gap: 0 };
+}
+/** `lev`: the levels of shape by halves of a tile (its own numbers: 0 to 2 below the floor, 3 the shelf, 4 on the cliffs); `most`: how high it may be there; `keep`: where no single block is touched; `bright`: where the light falls (there the rim's big pieces go). */
+export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => number, onFloor: (x: number, y: number) => boolean, keep: (x: number, y: number) => boolean, bright: (x: number, y: number) => boolean): Hewn {
   const W = A.W * E, H = A.H * E, N = W * H;
   /** How many cells to the nearest that is set (by the longer side), to 40. */
   const far = (m: Uint8Array, on: number): Uint8Array => {
@@ -65,7 +79,7 @@ export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => 
     if (n) for (let q = 0; q < 16; q++) F[(j + (q >> 2)) * W + i + (q & 3)] = 1;
   }
   // --- the levels, told again rectangle by rectangle
-  const T = new Int8Array(N).fill(-1), seen = new Map<string, number>(), caps = new Map<string, number>();
+  const T = new Int8Array(N).fill(-1), seen = new Map<string, number>(), caps = new Map<string, number>(), rims = new Map<string, number>();
   const heightOk = (k: number, cap: number): number => { while (k > FLOOR && HEWN[k] > cap) k--; return k; };
   for (let j = 0; j < H; j += 2) for (let i = 0; i < W; i += 2) {
     const x = (i + 1) / E, y = (j + 1) / E, R = cutUp(x, y, 6, 5, 3.5, 1.25, 201), key = `${R.x0},${R.y0}`;
@@ -85,10 +99,22 @@ export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => 
       L.sort((a, b) => a - b);
       k = L.length ? L[L.length >> 1] : -1;
       if (k >= 0) k = k < 3 ? k : k + 2;
-      // (a block that lay half over the floor's edge is out: a kerb is left of it; where it goes down, a ledge one block lower, or two)
+      // (a block that lay half over the floor's edge is out: a kerb is left of it)
       if (take && part > 0.3 && k > FLOOR) k = FLOOR;
-      else if (take && part > 0.2 && k < FLOOR) k = R.r < 0.62 ? 4 : 3;
       seen.set(key, k);
+    }
+    // (where it goes down: what lay half over the edge is a kerb, or gone two blocks deep, or gone whole)
+    if (k >= 0 && k < FLOOR) {
+      const P = rimPiece(x, y), kp = `${P.x0},${P.y0}`;
+      let v = rims.get(kp);
+      if (v === undefined) {
+        let n = 0, all = 0;
+        for (let b = P.y0 + 0.25; b < P.y1; b += 0.5) for (let a = P.x0 + 0.25; a < P.x1; a += 0.5) { all++; n += F[Math.floor(b * E) * W + Math.floor(a * E)] ?? 0; }
+        const part = n / mx(1, all), sun = bright((P.x0 + P.x1) / 2, (P.y0 + P.y1) / 2), big = mx(P.x1 - P.x0, P.y1 - P.y0) > 1.6;
+        v = part < 0.14 ? -1 : P.r < (sun ? (big ? 0.76 : 0.34) : big ? 0.68 : 0.4) ? FLOOR : P.r < 0.9 ? 3 : -1;
+        rims.set(kp, v);
+      }
+      if (v >= 0) { const u = P.x1 - P.x0 > P.y1 - P.y0 ? x - P.x0 : y - P.y0; k = P.long && v === FLOOR && u > P.gap && u < P.gap + 0.75 ? 3 : mx(k, v); }
     }
     // (how high it may be is asked of a smaller piece of it: the lowest that any spot of that may have)
     if (k > FLOOR) {
@@ -194,7 +220,7 @@ export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => 
   // --- ledges with a wall behind them, out of the way
   for (let j = 4; j < H - 8; j += 2) for (let i = 4; i < W - 8; i += 2) {
     const c = j * W + i, z = top[c] < 0 ? -99 : bands[top[c]].hi;
-    if ((ab(z - 0.29) > 0.01 && ab(z + 0.36) > 0.01) || T[c] < 0) continue;
+    if ((ab(z - 0.29) > 0.01 && ab(z + 0.72) > 0.01) || T[c] < 0) continue;
     let ok = true;
     for (let q = 0; q < 4 && ok; q++) for (let p = 0; p < 5; p++) if (top[c + q * W + p] !== top[c]) ok = false;
     if (!ok) continue;
@@ -208,6 +234,7 @@ export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => 
   };
   return {
     breaks, ledges, height,
+    cut: (x0, y0, z0, x1, y1, z1) => lay({ x0, y0, z0, x1, y1, z1, cut: [0, 0, 0, 9] }),
     level: (x, y) => { const c = cell(x, y); if (c < 0 || top[c] < 0) return -1; const h = bands[top[c]].hi; let k = 0; while (k < HEWN.length - 1 && HEWN[k + 1] <= h + 0.01) k++; return k <= 4 ? mn(2, k) : k - 2; },
     rim: (x, y) => { const c = cell(x, y); return c < 0 || top[c] < 0 ? 9 : at(bands[top[c]].d, x, y); },
     near: (x, y, z) => {
