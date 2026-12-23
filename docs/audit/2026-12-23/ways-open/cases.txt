@@ -1,0 +1,458 @@
+WAYSOPEN OK floor1v4, FIRST, nothing begun (12 s): in and out
+WAYSOPEN OK floor1v4, FIRST, the stairs caved in (14 s): in and out
+WAYSOPEN OK floor1v4, BACK, nothing begun (12 s): in and out
+WAYSOPEN OK floor1v4, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor1v4, ENDLESS (18 s): in and out
+WAYSOPEN OK floor1v4_n1, FIRST, nothing begun (12 s): in and out
+WAYSOPEN OK floor1v4_n1, FIRST, the stairs caved in (11 s): in and out
+WAYSOPEN OK floor1v4_n1, BACK, nothing begun (12 s): in and out
+WAYSOPEN OK floor1v4_n1, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor1v4_n1, ENDLESS (18 s): in and out
+WAYSOPEN OK floor1v4_n2, FIRST, nothing begun (10 s): in and out
+WAYSOPEN OK floor1v4_n2, FIRST, the stairs caved in (8 s): in and out
+WAYSOPEN OK floor1v4_n2, BACK, nothing begun (6 s): in and out
+WAYSOPEN OK floor1v4_n2, REOPENED, nothing begun (0 s): in
+WAYSOPEN OK floor1v4_n2, ENDLESS (10 s): in and out
+WAYSOPEN OK floor1v4_n3, FIRST, nothing begun (7 s): in and out
+WAYSOPEN OK floor1v4_n3, FIRST, the stairs caved in (7 s): in and out
+WAYSOPEN OK floor1v4_n3, BACK, nothing begun (7 s): in and out
+WAYSOPEN OK floor1v4_n3, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor1v4_n3, ENDLESS (13 s): in and out
+WAYSOPEN: 20 cases, 0 wrong
+WAYSOPEN OK floor2v3, FIRST, nothing begun (22 s): in and out (sealed: ["A WORD, room 30 (power)"])
+WAYSOPEN OK floor2v3, BACK, nothing begun (22 s): in and out (sealed: ["A WORD, room 30 (power)"])
+WAYSOPEN OK floor2v3, REOPENED, nothing begun (1 s): in (sealed: ["A WORD, room 30 (power)"])
+WAYSOPEN OK floor2v3, ENDLESS (34 s): in and out (sealed: ["A WORD, room 30 (power)"])
+WAYSOPEN OK floor2v3_n1, FIRST, nothing begun (21 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n1, BACK, nothing begun (16 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n1, REOPENED, nothing begun (2 s): in (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n1, ENDLESS (22 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n2, FIRST, nothing begun (11 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n2, BACK, nothing begun (11 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n2, REOPENED, nothing begun (1 s): in (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n2, ENDLESS (18 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n3, FIRST, nothing begun (13 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n3, BACK, nothing begun (13 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n3, REOPENED, nothing begun (1 s): in (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN OK floor2v3_n3, ENDLESS (26 s): in and out (sealed: ["A WORD, room 29 (power)"])
+WAYSOPEN: 16 cases, 0 wrong
+WAYSOPEN OK floor3v4, FIRST, nothing begun (17 s): in and out (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, BACK, nothing begun (15 s): in and out (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, REOPENED, nothing begun (2 s): in (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, BACK, the task asked (15 s): in and out (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, REOPENED, the task asked (1 s): in (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, BACK, the gear his (17 s): in and out (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, REOPENED, the gear his (2 s): in (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, BACK, the crank turned (20 s): in and out (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, REOPENED, the crank turned (1 s): in (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, BACK, the task done (14 s): in and out (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, REOPENED, the task done (2 s): in (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4, ENDLESS (26 s): in and out (sealed: ["A WORD, room 16 (frost)"])
+WAYSOPEN OK floor3v4_n2, FIRST, nothing begun (20 s): in and out (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, BACK, nothing begun (18 s): in and out (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, REOPENED, nothing begun (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, BACK, the task asked (2 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, REOPENED, the task asked (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, BACK, the gear his (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, REOPENED, the gear his (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, BACK, the crank turned (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, REOPENED, the crank turned (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, BACK, the task done (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, REOPENED, the task done (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n2, ENDLESS (31 s): in and out (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, FIRST, nothing begun (15 s): in and out (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, BACK, nothing begun (15 s): in and out (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, REOPENED, nothing begun (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, BACK, the task asked (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, REOPENED, the task asked (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, BACK, the gear his (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, REOPENED, the gear his (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, BACK, the crank turned (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, REOPENED, the crank turned (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, BACK, the task done (1 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, REOPENED, the task done (2 s): in (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN OK floor3v4_n3, ENDLESS (24 s): in and out (sealed: ["A WORD, room 18 (frost)"])
+WAYSOPEN: 36 cases, 0 wrong
+WAYSOPEN OK floor4v4, FIRST, nothing begun (31 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4, BACK, nothing begun (32 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4, REOPENED, nothing begun (2 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4, BACK, the stone found (29 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4, REOPENED, the stone found (3 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4, BACK, the stone given (23 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4, REOPENED, the stone given (1 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4, ENDLESS (24 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n1, FIRST, nothing begun (20 s): in and out (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n1, BACK, nothing begun (19 s): in and out (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n1, REOPENED, nothing begun (1 s): in (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n1, BACK, the stone found (1 s): in (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n1, REOPENED, the stone found (2 s): in (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n1, BACK, the stone given (2 s): in (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n1, REOPENED, the stone given (1 s): in (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n1, ENDLESS (33 s): in and out (sealed: ["A WORD, room 20 (power)"])
+WAYSOPEN OK floor4v4_n2, FIRST, nothing begun (26 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n2, BACK, nothing begun (23 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n2, REOPENED, nothing begun (2 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n2, BACK, the stone found (2 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n2, REOPENED, the stone found (2 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n2, BACK, the stone given (2 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n2, REOPENED, the stone given (2 s): in (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n2, ENDLESS (34 s): in and out (sealed: ["A WORD, room 14 (frost)"])
+WAYSOPEN OK floor4v4_n3, FIRST, nothing begun (20 s): in and out (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN OK floor4v4_n3, BACK, nothing begun (27 s): in and out (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN OK floor4v4_n3, REOPENED, nothing begun (2 s): in (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN OK floor4v4_n3, BACK, the stone found (2 s): in (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN OK floor4v4_n3, REOPENED, the stone found (1 s): in (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN OK floor4v4_n3, BACK, the stone given (2 s): in (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN OK floor4v4_n3, REOPENED, the stone given (2 s): in (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN OK floor4v4_n3, ENDLESS (41 s): in and out (sealed: ["A WORD, room 20 (lightning)"])
+WAYSOPEN: 32 cases, 0 wrong
+WAYSOPEN OK floor5v4, FIRST, nothing begun (29 s): in and out
+WAYSOPEN OK floor5v4, BACK, nothing begun (29 s): in and out
+WAYSOPEN OK floor5v4, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor5v4, BACK, the stone found (29 s): in and out
+WAYSOPEN OK floor5v4, REOPENED, the stone found (2 s): in
+WAYSOPEN OK floor5v4, BACK, the stone given (24 s): in and out
+WAYSOPEN OK floor5v4, REOPENED, the stone given (2 s): in
+WAYSOPEN OK floor5v4, ENDLESS (31 s): in and out
+WAYSOPEN OK floor5v4_n1, FIRST, nothing begun (18 s): in and out
+WAYSOPEN OK floor5v4_n1, BACK, nothing begun (17 s): in and out
+WAYSOPEN OK floor5v4_n1, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor5v4_n1, BACK, the stone found (1 s): in
+WAYSOPEN OK floor5v4_n1, REOPENED, the stone found (1 s): in
+WAYSOPEN OK floor5v4_n1, BACK, the stone given (2 s): in
+WAYSOPEN OK floor5v4_n1, REOPENED, the stone given (1 s): in
+WAYSOPEN OK floor5v4_n1, ENDLESS (32 s): in and out
+WAYSOPEN OK floor5v4_n2, FIRST, nothing begun (19 s): in and out
+WAYSOPEN OK floor5v4_n2, BACK, nothing begun (24 s): in and out
+WAYSOPEN OK floor5v4_n2, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor5v4_n2, BACK, the stone found (2 s): in
+WAYSOPEN OK floor5v4_n2, REOPENED, the stone found (2 s): in
+WAYSOPEN OK floor5v4_n2, BACK, the stone given (2 s): in
+WAYSOPEN OK floor5v4_n2, REOPENED, the stone given (2 s): in
+WAYSOPEN OK floor5v4_n2, ENDLESS (42 s): in and out
+WAYSOPEN OK floor5v4_n3, FIRST, nothing begun (25 s): in and out
+WAYSOPEN OK floor5v4_n3, BACK, nothing begun (25 s): in and out
+WAYSOPEN OK floor5v4_n3, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor5v4_n3, BACK, the stone found (1 s): in
+WAYSOPEN OK floor5v4_n3, REOPENED, the stone found (2 s): in
+WAYSOPEN OK floor5v4_n3, BACK, the stone given (2 s): in
+WAYSOPEN OK floor5v4_n3, REOPENED, the stone given (2 s): in
+WAYSOPEN OK floor5v4_n3, ENDLESS (40 s): in and out
+WAYSOPEN: 32 cases, 0 wrong
+WAYSOPEN OK floor6v3, FIRST, nothing begun (14 s): in and out
+WAYSOPEN OK floor6v3, BACK, nothing begun (16 s): in and out
+WAYSOPEN OK floor6v3, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor6v3, BACK, roll asked (15 s): in and out
+WAYSOPEN OK floor6v3, REOPENED, roll asked (1 s): in
+WAYSOPEN OK floor6v3, BACK, roll found (19 s): in and out
+WAYSOPEN OK floor6v3, REOPENED, roll found (1 s): in
+WAYSOPEN OK floor6v3, BACK, roll given (20 s): in and out
+WAYSOPEN OK floor6v3, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor6v3, BACK, the mallet taken (17 s): in and out
+WAYSOPEN OK floor6v3, REOPENED, the mallet taken (1 s): in
+WAYSOPEN OK floor6v3, ENDLESS (25 s): in and out
+WAYSOPEN OK floor6v3_n1, FIRST, nothing begun (17 s): in and out
+WAYSOPEN OK floor6v3_n1, BACK, nothing begun (16 s): in and out
+WAYSOPEN OK floor6v3_n1, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor6v3_n1, BACK, roll asked (1 s): in
+WAYSOPEN OK floor6v3_n1, REOPENED, roll asked (1 s): in
+WAYSOPEN OK floor6v3_n1, BACK, roll found (2 s): in
+WAYSOPEN OK floor6v3_n1, REOPENED, roll found (1 s): in
+WAYSOPEN OK floor6v3_n1, BACK, roll given (1 s): in
+WAYSOPEN OK floor6v3_n1, REOPENED, roll given (2 s): in
+WAYSOPEN OK floor6v3_n1, BACK, the mallet taken (1 s): in
+WAYSOPEN OK floor6v3_n1, REOPENED, the mallet taken (1 s): in
+WAYSOPEN OK floor6v3_n1, ENDLESS (25 s): in and out
+WAYSOPEN OK floor6v3_n2, FIRST, nothing begun (19 s): in and out
+WAYSOPEN OK floor6v3_n2, BACK, nothing begun (22 s): in and out
+WAYSOPEN OK floor6v3_n2, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor6v3_n2, BACK, roll asked (1 s): in
+WAYSOPEN OK floor6v3_n2, REOPENED, roll asked (2 s): in
+WAYSOPEN OK floor6v3_n2, BACK, roll found (1 s): in
+WAYSOPEN OK floor6v3_n2, REOPENED, roll found (2 s): in
+WAYSOPEN OK floor6v3_n2, BACK, roll given (2 s): in
+WAYSOPEN OK floor6v3_n2, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor6v3_n2, BACK, the mallet taken (1 s): in
+WAYSOPEN OK floor6v3_n2, REOPENED, the mallet taken (1 s): in
+WAYSOPEN OK floor6v3_n2, ENDLESS (25 s): in and out
+WAYSOPEN OK floor6v3_n3, FIRST, nothing begun (17 s): in and out
+WAYSOPEN OK floor6v3_n3, BACK, nothing begun (17 s): in and out
+WAYSOPEN OK floor6v3_n3, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor6v3_n3, BACK, roll asked (1 s): in
+WAYSOPEN OK floor6v3_n3, REOPENED, roll asked (1 s): in
+WAYSOPEN OK floor6v3_n3, BACK, roll found (2 s): in
+WAYSOPEN OK floor6v3_n3, REOPENED, roll found (1 s): in
+WAYSOPEN OK floor6v3_n3, BACK, roll given (1 s): in
+WAYSOPEN OK floor6v3_n3, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor6v3_n3, BACK, the mallet taken (2 s): in
+WAYSOPEN OK floor6v3_n3, REOPENED, the mallet taken (1 s): in
+WAYSOPEN OK floor6v3_n3, ENDLESS (29 s): in and out
+WAYSOPEN: 48 cases, 0 wrong
+WAYSOPEN OK floor7v3, FIRST, nothing begun (14 s): in and out
+WAYSOPEN OK floor7v3, BACK, nothing begun (16 s): in and out
+WAYSOPEN OK floor7v3, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor7v3, BACK, feather asked (13 s): in and out
+WAYSOPEN OK floor7v3, REOPENED, feather asked (1 s): in
+WAYSOPEN OK floor7v3, BACK, feather got (15 s): in and out
+WAYSOPEN OK floor7v3, REOPENED, feather got (1 s): in
+WAYSOPEN OK floor7v3, BACK, feather given (16 s): in and out
+WAYSOPEN OK floor7v3, REOPENED, feather given (1 s): in
+WAYSOPEN OK floor7v3, BACK, roll given (17 s): in and out
+WAYSOPEN OK floor7v3, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor7v3, ENDLESS (20 s): in and out
+WAYSOPEN OK floor7v3_n1, FIRST, nothing begun (16 s): in and out
+WAYSOPEN OK floor7v3_n1, BACK, nothing begun (14 s): in and out
+WAYSOPEN OK floor7v3_n1, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor7v3_n1, BACK, feather asked (1 s): in
+WAYSOPEN OK floor7v3_n1, REOPENED, feather asked (1 s): in
+WAYSOPEN OK floor7v3_n1, BACK, feather got (1 s): in
+WAYSOPEN OK floor7v3_n1, REOPENED, feather got (1 s): in
+WAYSOPEN OK floor7v3_n1, BACK, feather given (1 s): in
+WAYSOPEN OK floor7v3_n1, REOPENED, feather given (1 s): in
+WAYSOPEN OK floor7v3_n1, BACK, roll given (1 s): in
+WAYSOPEN OK floor7v3_n1, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor7v3_n1, ENDLESS (25 s): in and out
+WAYSOPEN OK floor7v3_n2, FIRST, nothing begun (11 s): in and out
+WAYSOPEN OK floor7v3_n2, BACK, nothing begun (12 s): in and out
+WAYSOPEN OK floor7v3_n2, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor7v3_n2, BACK, feather asked (1 s): in
+WAYSOPEN OK floor7v3_n2, REOPENED, feather asked (1 s): in
+WAYSOPEN OK floor7v3_n2, BACK, feather got (1 s): in
+WAYSOPEN OK floor7v3_n2, REOPENED, feather got (1 s): in
+WAYSOPEN OK floor7v3_n2, BACK, feather given (1 s): in
+WAYSOPEN OK floor7v3_n2, REOPENED, feather given (1 s): in
+WAYSOPEN OK floor7v3_n2, BACK, roll given (1 s): in
+WAYSOPEN OK floor7v3_n2, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor7v3_n2, ENDLESS (32 s): in and out
+WAYSOPEN OK floor7v3_n3, FIRST, nothing begun (13 s): in and out
+WAYSOPEN OK floor7v3_n3, BACK, nothing begun (16 s): in and out
+WAYSOPEN OK floor7v3_n3, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor7v3_n3, BACK, feather asked (1 s): in
+WAYSOPEN OK floor7v3_n3, REOPENED, feather asked (1 s): in
+WAYSOPEN OK floor7v3_n3, BACK, feather got (1 s): in
+WAYSOPEN OK floor7v3_n3, REOPENED, feather got (1 s): in
+WAYSOPEN OK floor7v3_n3, BACK, feather given (1 s): in
+WAYSOPEN OK floor7v3_n3, REOPENED, feather given (1 s): in
+WAYSOPEN OK floor7v3_n3, BACK, roll given (1 s): in
+WAYSOPEN OK floor7v3_n3, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor7v3_n3, ENDLESS (20 s): in and out
+WAYSOPEN: 48 cases, 0 wrong
+WAYSOPEN OK floor8v3, FIRST, nothing begun (16 s): in and out
+WAYSOPEN OK floor8v3, BACK, nothing begun (15 s): in and out
+WAYSOPEN OK floor8v3, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor8v3, BACK, roll asked (20 s): in and out
+WAYSOPEN OK floor8v3, REOPENED, roll asked (2 s): in
+WAYSOPEN OK floor8v3, BACK, roll given (21 s): in and out
+WAYSOPEN OK floor8v3, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor8v3, BACK, pieces held (17 s): in and out
+WAYSOPEN OK floor8v3, REOPENED, pieces held (1 s): in
+WAYSOPEN OK floor8v3, ENDLESS (17 s): in and out
+WAYSOPEN OK floor8v3_n1, FIRST, nothing begun (18 s): in and out
+WAYSOPEN OK floor8v3_n1, BACK, nothing begun (19 s): in and out
+WAYSOPEN OK floor8v3_n1, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor8v3_n1, BACK, roll asked (1 s): in
+WAYSOPEN OK floor8v3_n1, REOPENED, roll asked (1 s): in
+WAYSOPEN OK floor8v3_n1, BACK, roll given (1 s): in
+WAYSOPEN OK floor8v3_n1, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor8v3_n1, BACK, pieces held (1 s): in
+WAYSOPEN OK floor8v3_n1, REOPENED, pieces held (1 s): in
+WAYSOPEN OK floor8v3_n1, ENDLESS (17 s): in and out
+WAYSOPEN OK floor8v3_n2, FIRST, nothing begun (13 s): in and out
+WAYSOPEN OK floor8v3_n2, BACK, nothing begun (14 s): in and out
+WAYSOPEN OK floor8v3_n2, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor8v3_n2, BACK, roll asked (1 s): in
+WAYSOPEN OK floor8v3_n2, REOPENED, roll asked (1 s): in
+WAYSOPEN OK floor8v3_n2, BACK, roll given (1 s): in
+WAYSOPEN OK floor8v3_n2, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor8v3_n2, BACK, pieces held (1 s): in
+WAYSOPEN OK floor8v3_n2, REOPENED, pieces held (1 s): in
+WAYSOPEN OK floor8v3_n2, ENDLESS (14 s): in and out
+WAYSOPEN OK floor8v3_n3, FIRST, nothing begun (14 s): in and out
+WAYSOPEN OK floor8v3_n3, BACK, nothing begun (20 s): in and out
+WAYSOPEN OK floor8v3_n3, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor8v3_n3, BACK, roll asked (1 s): in
+WAYSOPEN OK floor8v3_n3, REOPENED, roll asked (1 s): in
+WAYSOPEN OK floor8v3_n3, BACK, roll given (1 s): in
+WAYSOPEN OK floor8v3_n3, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor8v3_n3, BACK, pieces held (1 s): in
+WAYSOPEN OK floor8v3_n3, REOPENED, pieces held (1 s): in
+WAYSOPEN OK floor8v3_n3, ENDLESS (19 s): in and out
+WAYSOPEN: 40 cases, 0 wrong
+WAYSOPEN OK floor9, FIRST, nothing begun (34 s): in and out
+WAYSOPEN OK floor9, BACK, nothing begun (32 s): in and out
+WAYSOPEN OK floor9, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor9, BACK, roll asked (33 s): in and out
+WAYSOPEN OK floor9, REOPENED, roll asked (3 s): in
+WAYSOPEN OK floor9, BACK, roll given (34 s): in and out
+WAYSOPEN OK floor9, REOPENED, roll given (2 s): in
+WAYSOPEN OK floor9, BACK, pieces held (31 s): in and out
+WAYSOPEN OK floor9, REOPENED, pieces held (2 s): in
+WAYSOPEN OK floor9, ENDLESS (25 s): in and out
+WAYSOPEN OK floor9_n1, FIRST, nothing begun (24 s): in and out
+WAYSOPEN OK floor9_n1, BACK, nothing begun (28 s): in and out
+WAYSOPEN OK floor9_n1, REOPENED, nothing begun (3 s): in
+WAYSOPEN OK floor9_n1, BACK, roll asked (2 s): in
+WAYSOPEN OK floor9_n1, REOPENED, roll asked (2 s): in
+WAYSOPEN OK floor9_n1, BACK, roll given (3 s): in
+WAYSOPEN OK floor9_n1, REOPENED, roll given (2 s): in
+WAYSOPEN OK floor9_n1, BACK, pieces held (2 s): in
+WAYSOPEN OK floor9_n1, REOPENED, pieces held (3 s): in
+WAYSOPEN OK floor9_n1, ENDLESS (28 s): in and out
+WAYSOPEN OK floor9_n2, FIRST, nothing begun (26 s): in and out
+WAYSOPEN OK floor9_n2, BACK, nothing begun (27 s): in and out
+WAYSOPEN OK floor9_n2, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor9_n2, BACK, roll asked (2 s): in
+WAYSOPEN OK floor9_n2, REOPENED, roll asked (2 s): in
+WAYSOPEN OK floor9_n2, BACK, roll given (2 s): in
+WAYSOPEN OK floor9_n2, REOPENED, roll given (2 s): in
+WAYSOPEN OK floor9_n2, BACK, pieces held (3 s): in
+WAYSOPEN OK floor9_n2, REOPENED, pieces held (2 s): in
+WAYSOPEN OK floor9_n2, ENDLESS (29 s): in and out
+WAYSOPEN OK floor9_n3, FIRST, nothing begun (30 s): in and out
+WAYSOPEN OK floor9_n3, BACK, nothing begun (30 s): in and out
+WAYSOPEN OK floor9_n3, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor9_n3, BACK, roll asked (2 s): in
+WAYSOPEN OK floor9_n3, REOPENED, roll asked (2 s): in
+WAYSOPEN OK floor9_n3, BACK, roll given (2 s): in
+WAYSOPEN OK floor9_n3, REOPENED, roll given (3 s): in
+WAYSOPEN OK floor9_n3, BACK, pieces held (3 s): in
+WAYSOPEN OK floor9_n3, REOPENED, pieces held (3 s): in
+WAYSOPEN OK floor9_n3, ENDLESS (29 s): in and out
+WAYSOPEN: 40 cases, 0 wrong
+WAYSOPEN OK floor10v3, FIRST, nothing begun (33 s): in and out
+WAYSOPEN OK floor10v3, BACK, nothing begun (33 s): in and out
+WAYSOPEN OK floor10v3, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor10v3, BACK, roll given (31 s): in and out
+WAYSOPEN OK floor10v3, REOPENED, roll given (1 s): in
+WAYSOPEN OK floor10v3, BACK, the city seen (33 s): in and out
+WAYSOPEN OK floor10v3, REOPENED, the city seen (2 s): in
+WAYSOPEN OK floor10v3, ENDLESS (35 s): in and out
+WAYSOPEN OK floor10v3_n1, FIRST, nothing begun (34 s): in and out
+WAYSOPEN OK floor10v3_n1, BACK, nothing begun (32 s): in and out
+WAYSOPEN OK floor10v3_n1, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor10v3_n1, BACK, roll given (2 s): in
+WAYSOPEN OK floor10v3_n1, REOPENED, roll given (2 s): in
+WAYSOPEN OK floor10v3_n1, BACK, the city seen (2 s): in
+WAYSOPEN OK floor10v3_n1, REOPENED, the city seen (2 s): in
+WAYSOPEN OK floor10v3_n1, ENDLESS (38 s): in and out
+WAYSOPEN OK floor10v3_n3, FIRST, nothing begun (29 s): in and out
+WAYSOPEN OK floor10v3_n3, BACK, nothing begun (33 s): in and out
+WAYSOPEN OK floor10v3_n3, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor10v3_n3, BACK, roll given (2 s): in
+WAYSOPEN OK floor10v3_n3, REOPENED, roll given (3 s): in
+WAYSOPEN OK floor10v3_n3, BACK, the city seen (2 s): in
+WAYSOPEN OK floor10v3_n3, REOPENED, the city seen (2 s): in
+WAYSOPEN OK floor10v3_n3, ENDLESS (35 s): in and out
+WAYSOPEN OK floor10v3_n4, FIRST, nothing begun (37 s): in and out
+WAYSOPEN OK floor10v3_n4, BACK, nothing begun (34 s): in and out
+WAYSOPEN OK floor10v3_n4, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor10v3_n4, BACK, roll given (2 s): in
+WAYSOPEN OK floor10v3_n4, REOPENED, roll given (2 s): in
+WAYSOPEN OK floor10v3_n4, BACK, the city seen (2 s): in
+WAYSOPEN OK floor10v3_n4, REOPENED, the city seen (2 s): in
+WAYSOPEN OK floor10v3_n4, ENDLESS (34 s): in and out
+WAYSOPEN: 32 cases, 0 wrong
+WAYSOPEN OK floor11, FIRST, nothing begun (8 s): in and out
+WAYSOPEN OK floor11, BACK, nothing begun (8 s): in and out
+WAYSOPEN OK floor11, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor11, BACK, clapper asked (9 s): in and out
+WAYSOPEN OK floor11, REOPENED, clapper asked (1 s): in
+WAYSOPEN OK floor11, BACK, clapper got (10 s): in and out
+WAYSOPEN OK floor11, REOPENED, clapper got (1 s): in
+WAYSOPEN OK floor11, BACK, clapper given (10 s): in and out
+WAYSOPEN OK floor11, REOPENED, clapper given (1 s): in
+WAYSOPEN OK floor11, ENDLESS (10 s): in and out
+WAYSOPEN: 10 cases, 0 wrong
+WAYSOPEN OK floor12, FIRST, nothing begun (12 s): in and out
+WAYSOPEN OK floor12, BACK, nothing begun (12 s): in and out
+WAYSOPEN OK floor12, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor12, BACK, jar asked (15 s): in and out
+WAYSOPEN OK floor12, REOPENED, jar asked (1 s): in
+WAYSOPEN OK floor12, BACK, jar got (20 s): in and out
+WAYSOPEN OK floor12, REOPENED, jar got (1 s): in
+WAYSOPEN OK floor12, BACK, jar given (19 s): in and out
+WAYSOPEN OK floor12, REOPENED, jar given (1 s): in
+WAYSOPEN OK floor12, ENDLESS (16 s): in and out
+WAYSOPEN: 10 cases, 0 wrong
+WAYSOPEN OK floor13, FIRST, nothing begun (20 s): in and out
+WAYSOPEN OK floor13, BACK, nothing begun (18 s): in and out
+WAYSOPEN OK floor13, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor13, BACK, pages held (16 s): in and out
+WAYSOPEN OK floor13, REOPENED, pages held (1 s): in
+WAYSOPEN OK floor13, BACK, clapper got (17 s): in and out
+WAYSOPEN OK floor13, REOPENED, clapper got (1 s): in
+WAYSOPEN OK floor13, ENDLESS (26 s): in and out
+WAYSOPEN: 8 cases, 0 wrong
+WAYSOPEN OK floor14, FIRST, nothing begun (13 s): in and out
+WAYSOPEN OK floor14, BACK, nothing begun (12 s): in and out
+WAYSOPEN OK floor14, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor14, BACK, jar got (15 s): in and out
+WAYSOPEN OK floor14, REOPENED, jar got (1 s): in
+WAYSOPEN OK floor14, BACK, clapper given (18 s): in and out
+WAYSOPEN OK floor14, REOPENED, clapper given (1 s): in
+WAYSOPEN OK floor14, ENDLESS (16 s): in and out
+WAYSOPEN: 8 cases, 0 wrong
+WAYSOPEN OK floor15, FIRST, nothing begun (14 s): in and out
+WAYSOPEN OK floor15, BACK, nothing begun (14 s): in and out
+WAYSOPEN OK floor15, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor15, BACK, jar given (17 s): in and out
+WAYSOPEN OK floor15, REOPENED, jar given (1 s): in
+WAYSOPEN OK floor15, BACK, clapper asked (14 s): in and out
+WAYSOPEN OK floor15, REOPENED, clapper asked (1 s): in
+WAYSOPEN OK floor15, BACK, clapper given (14 s): in and out
+WAYSOPEN OK floor15, REOPENED, clapper given (1 s): in
+WAYSOPEN OK floor15, ENDLESS (16 s): in and out
+WAYSOPEN: 10 cases, 0 wrong
+WAYSOPEN OK floor16, FIRST, nothing begun (12 s): in and out
+WAYSOPEN OK floor16, BACK, nothing begun (13 s): in and out
+WAYSOPEN OK floor16, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor16, BACK, bird asked (12 s): in and out
+WAYSOPEN OK floor16, REOPENED, bird asked (1 s): in
+WAYSOPEN OK floor16, BACK, court asked (17 s): in and out
+WAYSOPEN OK floor16, REOPENED, court asked (1 s): in
+WAYSOPEN OK floor16, BACK, bird mended (15 s): in and out
+WAYSOPEN OK floor16, REOPENED, bird mended (1 s): in
+WAYSOPEN OK floor16, ENDLESS (18 s): in and out
+WAYSOPEN: 10 cases, 0 wrong
+WAYSOPEN OK floor17, FIRST, nothing begun (10 s): in and out
+WAYSOPEN OK floor17, BACK, nothing begun (10 s): in and out
+WAYSOPEN OK floor17, REOPENED, nothing begun (2 s): in
+WAYSOPEN OK floor17, BACK, bird asked (10 s): in and out
+WAYSOPEN OK floor17, REOPENED, bird asked (1 s): in
+WAYSOPEN OK floor17, BACK, court given (13 s): in and out
+WAYSOPEN OK floor17, REOPENED, court given (2 s): in
+WAYSOPEN OK floor17, BACK, bird mended (12 s): in and out
+WAYSOPEN OK floor17, REOPENED, bird mended (2 s): in
+WAYSOPEN OK floor17, ENDLESS (12 s): in and out
+WAYSOPEN: 10 cases, 0 wrong
+WAYSOPEN OK floor18, FIRST, nothing begun (7 s): in and out
+WAYSOPEN OK floor18, BACK, nothing begun (6 s): in and out
+WAYSOPEN OK floor18, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor18, BACK, bird asked (7 s): in and out
+WAYSOPEN OK floor18, REOPENED, bird asked (1 s): in
+WAYSOPEN OK floor18, BACK, captain's jar got (8 s): in and out
+WAYSOPEN OK floor18, REOPENED, captain's jar got (1 s): in
+WAYSOPEN OK floor18, BACK, captain's jar given (6 s): in and out
+WAYSOPEN OK floor18, REOPENED, captain's jar given (1 s): in
+WAYSOPEN OK floor18, ENDLESS (6 s): in and out
+WAYSOPEN: 10 cases, 0 wrong
+WAYSOPEN OK floor19v2, FIRST, nothing begun (9 s): in and out
+WAYSOPEN OK floor19v2, BACK, nothing begun (9 s): in and out
+WAYSOPEN OK floor19v2, REOPENED, nothing begun (1 s): in
+WAYSOPEN OK floor19v2, BACK, bird asked (6 s): in and out
+WAYSOPEN OK floor19v2, REOPENED, bird asked (1 s): in
+WAYSOPEN OK floor19v2, BACK, captain's jar got (7 s): in and out
+WAYSOPEN OK floor19v2, REOPENED, captain's jar got (1 s): in
+WAYSOPEN OK floor19v2, BACK, bird mended (8 s): in and out
+WAYSOPEN OK floor19v2, REOPENED, bird mended (1 s): in
+WAYSOPEN OK floor19v2, ENDLESS (9 s): in and out
+WAYSOPEN: 10 cases, 0 wrong
+WAYSOPEN OK floor20, FIRST, nothing begun (8 s): in and out
+WAYSOPEN OK floor20, BACK, nothing begun (10 s): in and out
+WAYSOPEN OK floor20, REOPENED, nothing begun (0 s): in
+WAYSOPEN OK floor20, BACK, bird mended (11 s): in and out
+WAYSOPEN OK floor20, REOPENED, bird mended (1 s): in
+WAYSOPEN OK floor20, BACK, all given (9 s): in and out
+WAYSOPEN OK floor20, REOPENED, all given (1 s): in
+WAYSOPEN OK floor20, ENDLESS (9 s): in and out
+WAYSOPEN: 8 cases, 0 wrong
