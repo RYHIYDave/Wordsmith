@@ -403,6 +403,9 @@ func died(m) -> void:
 ## Her picture in place of the one her gait gives (render/act1_fx/moth.ts sprite): struck, her flinch (on the book its own); else her
 ## beat, by its own clock, hovering and drifting the same frame for frame; on the book her perch.
 func shown(m) -> Dictionary:
+	# (her entrance's last moment, boss_cines/moth.gd: the picture it has her in)
+	if a1.has("cine_pose") and m.cine != null and is_instance_valid(m.cine):
+		return a1["cine_pose"]
 	if m.dead or m.state == "act":
 		return {}
 	var reel := "perchReel" if perched() else "reel"

@@ -58,6 +58,8 @@ const TOWARD := 0.9
 ##   `switch`  a static var of his file: off, he has no entrance (his opening as today)
 ##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)
 ##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
+##   `look`    the file's function (this entrance) -> which way on the floor the hero is turned while he is held, instead of toward the boss
+##   `quiet`   a boss out on his ground wakes without his roar as it begins (doors.gd)
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
@@ -540,7 +542,7 @@ func _process(dt: float) -> void:
 				hero.held = maxf(hero.held, 0.25)
 			# (the hero turned to face him, and held so)
 			if is_instance_valid(m) and not led:
-				var to_him: Vector2 = m.world - hero.world
+				var to_him: Vector2 = m.world - hero.world if not spec.has("look") else own.call(str(spec["look"]), self)
 				if to_him.length() > 0.01:
 					hero.face = to_him.normalized()
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long:

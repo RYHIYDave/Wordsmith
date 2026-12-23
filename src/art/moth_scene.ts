@@ -42,23 +42,23 @@ const kneeOf = (h: V3, t: V3, a: number, b: number, pole: V3): V3 => {
   return add(h, add(mul(ax, al), mul(norm(sub(pole, mul(ax, dot(pole, ax)))), hgt)));
 };
 /** Her legs, clung to the wall's top: the knee up and out, the shin down to the stone, the foot over its edge and down the wall's face. */
-function clung(G: MothGeom, holds: Holds): Bit[] {
+function clung(G: MothGeom, holds: Holds, dip: number): Bit[] {
   const bits: Bit[] = [];
   holds.forEach(([f, l, u], i) => {
     const side = l > 0 ? 1 : -1;
     const lg = G.legs[(side > 0 ? 0 : 3) + Math.floor(i / 2)];
     const part = `leg${i}`;
-    const ankle = add(G.TC, [f, l, u]);
+    const ankle = add(G.TC, [f, l, u - dip]);
     const lf = i < 2 ? 58 : 66;
     const lt = i < 2 ? 64 : 74;
     const knee = kneeOf(lg.coxa, ankle, lf, lt, [0.2, side * 0.7, 1]);
     const put = (piece: string, a: V3, b: V3, ra: number, rb: number, ramp: Ramp): void => void bits.push({ part, piece, shape: { k: 'rod', a, b, ra, rb, ramp } });
-    put('femur', lg.coxa, knee, 8, 5.4, FUR);
+    put('femur', lg.coxa, knee, 10.5, 7.2, FUR);
     for (let k = 1; k <= 7; k++) {
       const at = add(lg.coxa, mul(sub(knee, lg.coxa), k / 8));
       put('fringe', at, add(at, [1, side * 2, -11 - 3 * hash(k, i, 77)]), 2.4, 0.6, k % 2 ? FUR_PALE : FUR);
     }
-    put('tibia', knee, ankle, 4.8, 3.3, HORN);
+    put('tibia', knee, ankle, 6.8, 4.8, HORN);
     for (const k of [0.45, 0.62, 0.8]) {
       const at = add(knee, mul(sub(ankle, knee), k));
       put('spur', at, add(at, [2, side * 7, -5]), 1.5, 0.4, HORN);
@@ -68,7 +68,7 @@ function clung(G: MothGeom, holds: Holds): Bit[] {
     const way: V3[] = [[8, side * 2, 1], [8, side * 2, -4], [3, side * 1, -8], [2, 0, -8], [1, 0, -7]];
     way.forEach((w, k) => {
       const b = add(at, w);
-      put('tarsus', at, b, 3.1 - 0.35 * k, 2.8 - 0.35 * k, HORN);
+      put('tarsus', at, b, 4.3 - 0.45 * k, 3.9 - 0.45 * k, HORN);
       at = b;
     });
     for (const sd of [1, -1]) put('claw', at, add(at, [-3, sd * 4, -6]), 1.4, 0.4, HORN);
@@ -146,15 +146,18 @@ function litFromBehind(p: Px): Px {
   return p;
 }
 
-/** One picture of her body, facing the eye, her wings left out; `which`: what is over the wall's top (`fore`), or what hangs behind it (`aft`). */
-export function paintBody(P: Pose, holds: Holds | null, which: 'fore' | 'aft', lit = true): Px {
+/** One picture of her body, facing the eye, her wings and what hangs behind the wall left out. `holds`: her feet on the wall's top (none: her
+ *  own legs, hanging); `dip`: how far her thorax is over where it clings (her fight's lengths; her feet stay where they are). */
+export function paintBody(P: Pose, holds: Holds | null, dip = 0): Px {
   const m = momentOf(P);
   const G = geomOf(m);
   const can = BODY_CANVAS;
   const st = stage('toward', can.ax, can.ay, can);
-  const own = PAINT.bits(st, m).filter((b) => !b.part.startsWith('wing') && (!holds || !b.part.startsWith('legs')) && b.shape.k !== 'glow');
-  const bits = which === 'aft' ? own.filter((b) => b.part === 'abdomen') : own.filter((b) => b.part !== 'abdomen' && b.piece !== 'mane').concat(coat(G, st.eye), holds ? clung(G, holds) : []);
-  const O = mul(G.TC, -BIG);
+  const own = PAINT.bits(st, m).filter((b) => !b.part.startsWith('wing') && (!holds || !b.part.startsWith('legs')) && b.part !== 'abdomen' && b.piece !== 'mane' && b.shape.k !== 'glow');
+  // (hanging, her legs as stout as they are when they hold her)
+  const stout = own.map((b): Bit => (b.part.startsWith('legs') && b.shape.k === 'rod' ? { ...b, shape: { ...b.shape, ra: b.shape.ra * 1.45, rb: b.shape.rb * 1.45 } } : b));
+  const bits = stout.concat(coat(G, st.eye), holds ? clung(G, holds, dip) : []);
+  const O = add(mul(G.TC, -BIG), [0, 0, dip * BIG]);
   const moved = bits.map(doubled).map((b): Bit => {
     const s = b.shape;
     if (s.k === 'rod') return { ...b, shape: { ...s, a: add(s.a, O), b: add(s.b, O) } };
@@ -162,17 +165,62 @@ export function paintBody(P: Pose, holds: Holds | null, which: 'fore' | 'aft', l
     return b;
   });
   paintBits(st, moved, [0, 0, 0]);
-  const px = st.whole(null);
-  return lit ? litFromBehind(px) : px;
+  return litFromBehind(st.whole(null));
 }
 /** Clung over the wall's top, her head thrust out and down over the lectern, her feelers up. */
 export const CLUNG: Pose = { pitch: 40, pz: 40, pEl: 6, draw: 0.6, gale: 1, faceUp: 0, pAz: 0 };
 export const CLUNG_AT: Holds = [[44, 62, -14], [44, -62, -14], [36, 112, -20], [36, -112, -20]];
-
 /** Off the wall, on the beat: thrown up by it, her legs hanging, her feelers swept down by her own way up. */
 export const LIFTED: Pose = { pitch: 26, pz: 40, pEl: 22, draw: 0.6, gale: 0.42, faceUp: 0, pAz: 0, m_ax: 0, m_az: -34, m_sz: -16 };
 
+const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
+const ease = (k: number): number => k * k * (3 - 2 * k);
+/** HER BODY THROUGH THE SCENE, list by list: `open` (her head comes up out of her breast, her feelers unroll), `hold` (a slow round: her breath,
+ *  her feelers feeling), `gather` (down into her legs for the beat), `lift` (thrown up off the wall by it). */
+export const BODY_LISTS = { open: 7, hold: 8, gather: 3, lift: 3 } as const;
+export function bodyFrame(list: keyof typeof BODY_LISTS, i: number): Px {
+  if (list === 'open') {
+    const k = ease(i / (BODY_LISTS.open - 1));
+    // (rolled forward and down over her brow, and out)
+    return paintBody({ ...CLUNG, pitch: mix(58, 40, k), m_ax: mix(230, 0, k), m_az: mix(-190, 0, k) }, CLUNG_AT, mix(-10, 0, k));
+  }
+  if (list === 'hold') {
+    const a = (i / BODY_LISTS.hold) * Math.PI * 2;
+    return paintBody({ ...CLUNG, pitch: 40 - 1.6 * Math.sin(a), m_ax: 26 * Math.sin(a), m_az: -12 + 12 * Math.cos(a) }, CLUNG_AT, 1.6 * Math.sin(a - 0.6));
+  }
+  if (list === 'gather') {
+    const k = ease((i + 1) / BODY_LISTS.gather);
+    return paintBody({ ...CLUNG, pitch: mix(40, 60, k), m_ax: mix(0, -90, k), m_az: mix(0, 26, k) }, CLUNG_AT, mix(0, -13, k));
+  }
+  const k = i / (BODY_LISTS.lift - 1);
+  return paintBody({ ...LIFTED, pitch: mix(40, 22, k), gale: mix(0.8, 0.42, k), m_az: mix(-120, -40, k) }, null);
+}
+
 // ---- HER WINGS, LAID FLAT ------------------------------------------------------------------------------------------------------------
+
+/** ITS EYE-SPOT, made of the wing: rings of scales laid in dust, none of them a clean circle, worn off here and there; magenta in the middle, and
+ *  one small light in it. `ex`, `ey` from its middle, in its own radius; null: the wing's own scales show. No eye: no white, no lid, no pupil. */
+const SPOT_DARK = ['#0f0d12', '#17141b', '#211c26'];
+const SPOT_PALE = ['#6d665f', '#837b72', '#9a9187'];
+const SPOT_ASH = ['#2a2229', '#342833', '#3b2c39'];
+const SPOT_RED = ['#4a1838', '#651f4a', '#7d2558', '#8f2c64'];
+function spotAt(ex: number, ey: number, h: number, seed: number): string | null {
+  const a = Math.atan2(ey, ex);
+  // (its rings wander: long torn waves, and short teeth along the wing's own grain)
+  const wave = 0.075 * Math.sin(a * 3 + seed) + 0.05 * Math.sin(a * 7 + seed * 2) + 0.035 * Math.sin(a * 17 + seed);
+  const r = Math.hypot(ex, ey * 1.18) * (1 + wave) + (h - 0.5) * 0.09;
+  // (worn: whole patches of it gone, more toward its edge)
+  const worn = 0.5 + 0.5 * Math.sin(ex * 3.1 + seed * 1.7) * Math.sin(ey * 3.7 + seed) + 0.22 * Math.sin(ex * 9 + ey * 7 + seed);
+  if (worn > 1.02 - 0.12 * r && h < 0.8) return null;
+  const pick = (R: string[]): string => R[Math.min(R.length - 1, Math.floor(h * R.length))];
+  if (r > 1.3) return r < 1.55 && h < 0.42 * (1.55 - r) / 0.25 ? pick(SPOT_DARK) : null;
+  if (r > 0.98) return pick(SPOT_DARK);
+  if (r > 0.76) return h < 0.16 ? SPOT_ASH[2] : pick(SPOT_PALE);
+  if (r > 0.56) return pick(h < 0.5 ? SPOT_DARK : SPOT_ASH);
+  if (Math.hypot(ex + 0.16, ey + 0.18) < 0.105 + 0.03 * h) return '#b9a4b4';
+  if (r > 0.44) return h < 0.4 ? SPOT_DARK[2] : SPOT_RED[0];
+  return r < 0.13 ? SPOT_RED[0] : pick(SPOT_RED);
+}
 
 /** A wing's plate: `px`, its leading edge along the picture, its root at (`ox`, `oy`); each dot its own colour in flat light, its alpha how far
  *  in from its edge it is (1: the edge itself; 255: a tenth of its length in or more). `len`: dots to its whole length. */
@@ -203,20 +251,26 @@ export function plate(hind: boolean, len: number): Plate {
       const e = inWing(hind, u, v);
       if (e < 0) continue;
       let c: string | null = null;
-      // (its scales, each two dots by five, lie a little out of line: so that its marks have the soft broken edges of a moth's; its eye alone is clean)
+      // (its scales, each two dots by four, lie a little out of line: so that its marks have the soft broken edges of a moth's)
       const E = EYE_AT[hind ? 'hind' : 'fore'];
-      const inEye = Math.hypot(u - E.x, v - E.y) * w.len < E.r * 1.36;
       const sx = Math.floor(x / 4);
       const sy = Math.floor((y + 2 * (sx % 2)) / 2);
-      const ju = inEye || e < 0.03 ? 0 : (hash(sx, sy, 71) - 0.5) * 6;
-      const jv = inEye || e < 0.03 ? 0 : (hash(sx, sy, 72) - 0.5) * 6;
-      for (const b of mine) c ??= b.shape.skin(u * w.len - mx + ju, v * w.len - my + jv, true, 3);
+      const loose = e < 0.03 ? 0 : 1;
+      const ju = loose * (hash(sx, sy, 71) - 0.5) * 6;
+      const jv = loose * (hash(sx, sy, 72) - 0.5) * 6;
+      const ex = ((u - E.x) * w.len + ju * 0.9) / E.r;
+      const ey = ((v - E.y) * w.len + jv * 0.9) / E.r;
+      const inEye = Math.hypot(ex, ey) < 1.75;
+      if (inEye) c = spotAt(ex, ey, hash(sx, sy, 73), hind ? 5 : 9);
+      // (where nothing of the spot is, or it is worn off: the wing's plain scales, taken from beside it)
+      const far = inEye && !c ? E.r * 3.1 : 0;
+      for (const b of mine) c ??= b.shape.skin(u * w.len - mx + ju - far, v * w.len - my + jv, true, 3);
       for (const b of mine) c ??= b.shape.skin(u * w.len - mx, v * w.len - my, true, 3);
       if (!c) continue;
       // (its veins, out from its root to its edge: clean dark lines, thinner as they go)
       const r = Math.hypot(u, v);
       const deg = (Math.atan2(v, u) * 180) / Math.PI + 1.6 * Math.sin(r * 5);
-      if (!inEye && r > 0.16 && e > 0.004) for (const at of hind ? [6, 18, 31, 44, 57, 70, 82] : [2, 7, 12, 18, 25, 33, 41]) if (Math.abs(deg - at) * (Math.PI / 180) * r * len < 2.4 - 1.2 * r) c = '#17161a';
+      if (r > 0.16 && e > 0.004) for (const at of hind ? [6, 18, 31, 44, 57, 70, 82] : [2, 7, 12, 18, 25, 33, 41]) if (Math.abs(deg - at) * (Math.PI / 180) * r * len < 2.4 - 1.2 * r) c = '#17161a';
       const i = (y * W + x) * 4;
       const n = parseInt(c.slice(1), 16);
       // (finer than her fight's: each scale of it two dots by one, its own shade)
@@ -347,6 +401,8 @@ export function bookFlung(open: number, deg: number): Held {
   outlined(px);
   return { px, ax: W / 2, ay: W / 2 };
 }
+/** The turns of it as it is thrown: how far open, how far round. */
+export const FLUNG: readonly (readonly [number, number])[] = [[165, 8], [142, -26], [112, -74], [70, -128], [28, -176]];
 /** A leaf torn loose from it. */
 export function leafLoose(k: number): Held {
   const px = new Px(60, 60);

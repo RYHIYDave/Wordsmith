@@ -5775,9 +5775,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE MOTH'S ENTRANCE, STEP 1: --only=mothposes --mothart=<dir>, check_moth_poses.gd)
-	if _arg("only") == "mothposes":
-		await preload("res://scripts/check_moth_poses.gd").new().run(self, hero, dir)
+	# (THE MOTH'S ENTRANCE CUT SHORT: --only=mothcut --mothintro=1, check_moth_cut.gd)
+	if _arg("only") == "mothcut":
+		await preload("res://scripts/check_moth_cut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)

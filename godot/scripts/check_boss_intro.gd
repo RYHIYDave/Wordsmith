@@ -31,7 +31,7 @@ const UCine := preload("res://scripts/act1/unfinished_cine.gd")
 const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
-const OWN_WAY := ["eye", "moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
+const OWN_WAY := ["eye", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
 
 var M
 var h
@@ -309,6 +309,15 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
 		return {}
+	# (THE MOTH, floor 20: up her tower's own stair, by which she is met: act3/tower.gd)
+	if kind == "moth":
+		var up := {"boss": boss, "boss_at": boss.world, "working": false}
+		h.unhurt = false
+		if film:
+			_roll()
+		up["walked"] = await _up_tower()
+		up["said_before"] = boss._said_frame
+		return up
 	var ways := _ways_in(boss)
 	# (`--bossside=left` or `right`: in through his gate hugging that side of it, as the screen has it, not by its middle)
 	var side: String = M._arg("bossside")
@@ -347,6 +356,22 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	w["walked"] = walked
 	w["boss"] = boss
 	return w
+
+
+## From before the Quiet Tower's stair, up it on his own feet, till she is met on the top.
+func _up_tower() -> bool:
+	var S: Dictionary = M.tower.plan["stair"]
+	var stair := Vector2(S["x"], S["y"])
+	var back := Vector2(S["back"]["x"], S["back"]["y"])
+	h.world = M._free_near(stair + (back - stair).normalized() * 4.0)
+	h.face = (stair - h.world).normalized()
+	await _secs(1.0)
+	await _walk(stair, 8.0, func() -> bool: return M.tower._going)
+	var t := 0.0
+	while t < 8.0 and not M._doors._met:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	return M._doors._met
 
 
 func _pass(kind: String, on: bool, tag0 := "") -> void:
@@ -518,7 +543,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
 			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
-		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
+		# (one with no line in doors.gd says none: the Moth)
+		var mute: bool = load("res://scripts/doors.gd").LINES.get(kind, []).is_empty() and Cine.spec_of(kind).has("quiet")
+		_line(int(X["line"]) == 0 if mute else int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
@@ -592,7 +619,7 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		again["to"] = mid + (mid - h.world).normalized() * 4.0
 	else:
 		again["to"] = boss.world
-	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again))
+	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again)) if kind != "moth" else await _up_tower()
 	again["f_in"] = Engine.get_frames_drawn()
 	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
 	# from his ground with a clear way to him, as _go_in, the next if hemmed in there)

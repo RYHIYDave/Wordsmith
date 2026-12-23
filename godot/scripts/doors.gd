@@ -179,7 +179,11 @@ func _process(dt: float) -> void:
 			if main != null:
 				main.boss_fight_begun(_back_from(boss))
 			if boss.state == "sleep":
-				monsters.wake(boss)
+				# (BOSS INTROS, boss_cine.gd `quiet`: woken without a sound, his entrance's first)
+				if BossCine.takes(boss) and bool(BossCine.spec_of(str(boss.kind)).get("quiet", false)):
+					boss.wake_up()
+				else:
+					monsters.wake(boss)
 			# (FLOOR 13'S DOUBLE BOSS: the two wake together)
 			var other = _partner(boss)
 			if other != null and other.state == "sleep":

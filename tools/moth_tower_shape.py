@@ -71,6 +71,6 @@ tone = np.where(up, 4, np.where(edge, 0, tone))
 # (and the near wall under it, whole: the floor thins it away near him)
 C = np.zeros((H, W, 4), 'uint8'); wall = full & ~inner; C[wall, :3] = np.asarray(im.convert('RGB'))[wall]; C[wall, 3] = 255; C[ring, :3] = S[tone[ring]]; C[ring, 3] = 255
 Image.fromarray((full * 255).astype('uint8')).save(out + '/tower.png'); Image.fromarray(C).save(out + '/coping.png')
-info = json.load(open(out + '/moth_scene.json')); info['coping'] = {'w': W, 'h': H, 'ax': AX, 'ay': AY, 'density': 2}; json.dump(info, open(out + '/moth_scene.json', 'w'))
+
 if len(sys.argv) > 2:
     b = Image.new('RGBA', (W, H), (110, 114, 124, 255)); t = im.copy(); t.putalpha(Image.fromarray((full * 255).astype('uint8'))); b.alpha_composite(t); b.alpha_composite(Image.fromarray(C)); b.save(out + '/look.png')
