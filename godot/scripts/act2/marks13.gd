@@ -91,9 +91,9 @@ static func draw(P, p: Dictionary) -> void:
 			if src == null or not is_instance_valid(src) or src.h2 == null or src.h2.act == null:
 				return
 			var i := FH.curve_frame(src.h2.act["t"])
-			var name := "fh_curve_" + _view(src.face)
-			if i >= 0 and P.has_film(name):
-				P._film_pic(P, name, "floor", i, Iso.to_screen(src.world.x, src.world.y), _flip(src.face))
+			var as_he: Array = P.seen_as("fh_curve", _view(src.face), _flip(src.face))
+			if i >= 0 and P.has_film(as_he[0]):
+				P._film_pic(P, as_he[0], "floor", i, Iso.to_screen(src.world.x, src.world.y), as_he[1])
 		"carter:warn":
 			if not _acting(src, "carter:lashes"):
 				return
