@@ -46,7 +46,7 @@ static func here(where: String, name: String) -> bool:
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
-	in_shade = Color(0.8, 0.88, 1.16)
+	in_shade = Color(0.96, 1.04, 1.32)
 	day_shade = in_shade
 	deep_far = [0.5, Vector2(300, 40)]
 	deep_near = [0.24, Vector2(-289, -96)]
