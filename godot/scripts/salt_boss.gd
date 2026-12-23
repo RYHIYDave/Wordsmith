@@ -26,7 +26,7 @@ const N := {
 	"power": 21.0, "tough": 1.4675,
 	# (his kind's own, before that: beside the Moth's 780 x 1.5 x 0.8, 27 to 38)
 	"life": 1300.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
-	"r": 1.45,
+	"r": 1.45, "most": 0.55,
 	# (his phases, by his life)
 	"phases": [0.66, 0.33],
 	# EACH BLOW: its share of his roll; how far it throws whoever it strikes, tiles
@@ -680,7 +680,10 @@ func _strike(kind: String, from: Vector2) -> void:
 	var B: Dictionary = N[kind]
 	var before: float = hero.life + hero.barrier
 	m.fear_move = kind
-	blow(m, hero, B["dmg"])
+	# (whatever word he carries, no blow of his past MOST of a whole hero: the game's own rule for its bosses is three fifths, hero.gd
+	# BOSS_HIT_CAP)
+	var whole: float = (hero.max_life + hero.max_barrier) * float(N["most"])
+	blow(m, hero, minf(float(B["dmg"]), whole / maxf(1.0, m.dmg_max * (1.0 - hero.armour_cut()))))
 	m.fear_move = ""
 	var how: Dictionary = hero.last_blow
 	log.append([clock, kind, before - hero.life - hero.barrier, "blocked" if how.get("blocked", false) else ("dodged" if how.get("dodged", false) else "")])
