@@ -2561,6 +2561,9 @@ func _build(where: String, arrive: String) -> void:
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
 		# (THE SONGBIRD MADE PLAIN: `--songbirdsigns=1` for its pictures and the other checks with it on: act3/quest1620.gd)
+		# (THE RIFT: `--rift=1`: rift.gd, off; no floor deals one yet)
+		if _arg("rift") == "1":
+			preload("res://scripts/rift.gd").RIFT = true
 		if _arg("songbirdsigns") == "1":
 			preload("res://scripts/act3/quest1620.gd").signs_now = true
 		look.back_layer = back
@@ -5814,6 +5817,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 10'S WAY IN TO ITS BOSS: check_f10gate.gd)
 	if _arg("only") == "f10gate":
 		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RIFT'S LOOK, its stills: check_rift.gd, scripts/rift.gd)
+	if _arg("only") == "rift":
+		await load("res://scripts/check_rift.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CANYON WALLS, RUN ALONG: check_canyon_walls.gd, `--lay=<laying> --starts=<file>`)
