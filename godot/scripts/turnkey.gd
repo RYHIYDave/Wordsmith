@@ -15,6 +15,8 @@
 extends "res://scripts/keybearers.gd".Bearer
 
 const KB := preload("res://scripts/keybearers.gd")
+## (PAINTED ANEW, behind its switch, off: his pictures and what he sends out; none of his rules)
+const New := preload("res://scripts/turnkey_anew.gd")
 
 ## (his walk: the pace his pictures are painted for; he comes as near as 1.2 tiles, and sets off again past 1.6)
 const GAIT := {"pace": 1.6, "cycle": 1.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.2, "slack": 0.4}
@@ -31,6 +33,7 @@ var tm: Dictionary = {}
 
 
 func begun(m) -> void:
+	New.dress(m)
 	tm = _times()
 	var walk: float = m.art.length("walk") if m.art.has("walk") else 1.0
 	GAIT_NOW["cycle"] = walk if walk > 0.0 else 1.0
@@ -40,6 +43,13 @@ func begun(m) -> void:
 		{"id": "tk_irons", "clip": "irons", "long": maxf(1.2, m.art.length("irons")), "hit": float(tm.get("throw", 1.05)), "dmg": IRONS_SHARE,
 			"cooldown": IRONS_EVERY, "first": 1.0, "after": 0.5, "near": IRONS_NEAR, "far": IRONS_FAR},
 	]
+
+
+## What is shown of him (monster.gd _show): his own lists as ever.
+func shown(m) -> Dictionary:
+	if New.mine(m):
+		New.shows(m)
+	return {}
 
 
 var GAIT_NOW := GAIT.duplicate()
@@ -54,7 +64,7 @@ func _acts() -> Array:
 
 
 static func _times() -> Dictionary:
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/turnkey8.json"))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(New.moments()))
 	return d.get("cell_row", {}) if d is Dictionary else {}
 
 
@@ -77,6 +87,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		"tk_cosh":
 			if KB.Kit.at(t0, t1, a["hit"]):
 				m.mgr.sfx.play("swing", linear_to_db(0.5))
+				if New.mine(m) and _row(m) != null:
+					_row(m).thuds.append({"at": m.world + m.face * New.COSH_AT, "t": 0.0})
 				var d: Vector2 = hero.world - m.world
 				var l := d.length()
 				if l <= COSH_REACH + 0.3 and (l < 0.3 or d.dot(m.face) / l > -0.1) and KB.Kit.can_strike(hero):

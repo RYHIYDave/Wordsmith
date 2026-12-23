@@ -47,7 +47,7 @@ const HideClip := preload("res://scripts/hide_clip.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
-const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
+const CELL_ROW_FIGURES := ["irons8", "turnkey8", "turnkey_anew"]
 ## (FLOOR 2'S WALL CLIMBERS, painted truly from all eight sides: their lists their own (assets/climber/lists.json); climber.gd, behind
 ## main.gd WALL_CLIMBERS, off)
 const CLIMBER_FIGURES := ["climber8"]
