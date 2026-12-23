@@ -94,6 +94,8 @@ func pace() -> float:
 func begun(m) -> void:
 	m.max_life = roundf(m.max_life * LIFE)
 	m.life = m.max_life
+	# (no ring of dots under him: his warnings are the floor's own heat: shadows.gd)
+	m.set_meta("own_ring", true)
 
 
 func step(m, dt: float, hero) -> void:
@@ -316,8 +318,6 @@ func _go_on(m, dt: float, hero) -> void:
 			if _at(t0, t1, 0.12):
 				_sound(m, "furnace_out", 1.0)
 				Fx.lay(m, "ring", m.world, {"f": act["base"], "dur": 1.5})
-			if _at(t0, t1, 1.22) and act.get("shovel") != null:
-				act["shovel"]["gone"] = true
 			if t1 >= 1.62:
 				_done(m, a, 0.0)
 	if act != null:
@@ -437,13 +437,26 @@ func _falls(m, from: Vector2, to: Vector2) -> Vector2:
 
 # --- THE RUNAWAY ENGINE ---
 
-## How far he can run that way: [tiles, whether a wall ends it].
+## His hall; no hall (or he out of it, after a hero who left): Rect2().
+static func room(m) -> Rect2:
+	var a = m.mgr.map.arena
+	if a == null or not a.has("room"):
+		return Rect2()
+	var R: Dictionary = a["room"]
+	var q := Rect2(float(R["x"]), float(R["y"]), float(R["w"]), float(R["h"]))
+	return q if q.has_point(m.world) else Rect2()
+
+
+## How far he can run that way: [tiles, whether a wall ends it]. Out through a door of his hall he does not run: he brakes in it.
 func _open(m, f: Vector2) -> Array:
 	var far := 0.0
+	var hall := room(m)
 	while far < float(RUN["most"]):
 		var q: Vector2 = m.world + f * (far + 0.12)
 		if not m.mgr.clear(q.x, q.y, minf(m.r, 0.42)):
 			return [far, true]
+		if hall.has_area() and not hall.has_point(q):
+			return [maxf(0.0, far - 2.4), false]
 		far += 0.12
 	return [far, false]
 
@@ -564,9 +577,9 @@ func _swell(m, t0: float, t1: float, hero) -> void:
 		_sound(m, "slam", 0.6)
 		_sound(m, "anvil", 0.7)
 		hero.kick(2.0)
-	if _at(t0, t1, 0.4):
-		# (he is heard: as he overheats)
-		m.mgr.sfx.play_path("res://assets/sound/stoker_roar_2.mp3", 0.0)
+	if _at(t0, t1, 1.24 - BURSTS_AT * pace()):
+		# (he is heard: as he overheats: the whistle climbs, and bursts as his doors do)
+		m.mgr.sfx.play_path("res://assets/sound/stoker2_roar_2.mp3", 0.0)
 	for at in [0.62, 0.84, 1.02]:
 		if _at(t0, t1, at):
 			_sound(m, "chain_snap", 0.6)
@@ -630,7 +643,9 @@ func _jet(m, t0: float, t1: float, hero) -> void:
 	if t1 >= float(JET["round"]):
 		peril["gone"] = true
 		act["base"] = act["base0"]
-		_carry(m, (act["home"] as Vector2) - m.world)
+		m.world = act["home"]
+		# (from here his shovel is in his own pictures, where it stood)
+		act["shovel"]["gone"] = true
 		_list(m, "cough")
 
 
@@ -663,21 +678,31 @@ func died(m) -> void:
 
 # --- WHAT IS HEARD ---
 
-## A blow on him rings on iron: his own clangs when they are there, till then the game's anvil, far down. (In place of his moans: monster.gd _take.)
+## HIS OWN VOICE, of iron and steam, heard three times: as he comes (boss_cines/stoker.gd), as he overheats, as he dies; files of their own (stoker2_...), so that
+## today's still sound with his switch off. In the second his doors burst this long after its beginning.
+const BURSTS_AT := 0.88
+
+## A blow on him rings on iron, one of three, a semitone up or down by chance, no oftener than every 0.6 s. (In place of today's moans: monster.gd _take.)
 var _rang := -1.0
 func rings(m, dmg: float, crit: bool) -> void:
+	var hard: bool = crit or dmg >= m.max_life * 0.04
+	Fx.jerk(m, 1.0 if hard else 0.5)
 	var now := Time.get_ticks_msec() / 1000.0
-	if now - _rang < 0.12:
+	if now - _rang < 0.6:
 		return
 	_rang = now
-	var loud := -9.0 if crit or dmg >= m.max_life * 0.04 else -13.0
-	if ResourceLoader.exists("res://assets/sound/stoker_clang_1.mp3"):
-		m.mgr.sfx.play("stoker_clang", loud)
-	else:
-		m.mgr.sfx.play("anvil", loud - 4.0)
-	Fx.jerk(m, 1.0 if crit or dmg >= m.max_life * 0.04 else 0.5)
+	var sfx = m.mgr.sfx
+	sfx.play("stoker2_clang", -5.0 if hard else -8.0)
+	if sfx.last_player != null:
+		sfx.last_player.pitch_scale = pow(2.0, [-1.0, 0.0, 1.0].pick_random() / 12.0)
 
 
-## (his death: the one time more he is heard)
+## (his death: the iron sinks, and at 3.3 s, as the last of him lies still, the door falls shut)
 func dies_aloud(m) -> void:
-	m.mgr.sfx.play_path("res://assets/sound/stoker_death_1.mp3", 0.0)
+	m.mgr.sfx.play_path("res://assets/sound/stoker2_death_1.mp3", 0.0)
+
+
+## (stoker.gd died plays the game's own cry of one that has no voice: he has one)
+func _sound(m, sound: String, vol: float) -> void:
+	if sound != "monster_die":
+		super._sound(m, sound, vol)

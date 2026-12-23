@@ -413,6 +413,12 @@ func _film_hand(p: Vector2, to: Vector2) -> void:
 	h.auto_attack = true
 
 
+## (he fights him in his hall: he does not back out of its door)
+func _in_hall(q: Vector2) -> bool:
+	var R: Dictionary = M.map.arena["room"]
+	return q.x > float(R["x"]) and q.y > float(R["y"]) and q.x < float(R["x"]) + float(R["w"]) and q.y < float(R["y"]) + float(R["h"])
+
+
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
@@ -426,7 +432,7 @@ func _play() -> void:
 			var w := Vector2.from_angle(i * TAU / 16.0)
 			for k in range(1, 14):
 				var q := p + w * 0.3 * k
-				if not M.map.walkable(floori(q.x), floori(q.y)):
+				if not M.map.walkable(floori(q.x), floori(q.y)) or not _in_hall(q):
 					break
 				if not _hot(q, 0.5):
 					if 0.3 * k < best_d:

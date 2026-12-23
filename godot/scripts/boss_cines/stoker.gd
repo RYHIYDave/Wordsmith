@@ -193,7 +193,7 @@ class Scene:
 		# (painted anew he roars once, as he comes round with his own doors open)
 		if due("roar", 1.95 if STAnew.STOKER_ANEW else 1.72):
 			if STAnew.STOKER_ANEW:
-				m.mgr.sfx.play_path("res://assets/sound/stoker_roar_1.mp3", 2.0)
+				m.mgr.sfx.play_path("res://assets/sound/stoker2_roar_1.mp3", 2.0)
 			else:
 				sound("stoker_roar", 2.0)
 		for i in 2:

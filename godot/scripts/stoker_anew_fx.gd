@@ -197,6 +197,7 @@ static func _smoke(n: CanvasItem, p: Dictionary) -> void:
 		var tint := Color(0.96, 0.94, 0.95, 0.8 * (1.0 - u)) if white else Color(0.62, 0.55, 0.64, 0.9 * (1.0 - u * u))
 		if u < 0.05 and not white:
 			tint = Color(0.86, 0.46, 0.32, 0.9)
+		tint.a *= _off_him(n, at)
 		_pic(n, "puff", (own % 3) * 6 + clampi(int(u * (4.0 if white else 3.4)), 0, 5), at, tint, own % 2 == 1)
 
 
@@ -332,21 +333,24 @@ static func _lane(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone: floa
 			_heat(n, o + f * r + side * (0.34 if i % 2 == 0 else -0.34), clampf(0.25 + u * 0.95 - 0.25 * r / far, 0.05, 1.0), t, i, gone)
 		r += 0.62
 		i += 1
-	# (the bars, in short lengths, brightest by him; they shake as his doors do)
+	# (the bars: each one length of light, brightest by him, dying out along it; they shake as his doors do)
 	var a := done + 0.5
-	while a < grown:
-		var b := minf(a + 0.5, grown)
-		var k := (1.0 - 0.55 * a / far) * (0.8 + 0.2 * sin(t * 41.0 + a * 3.0)) * gone * clampf(u * 5.0, 0.0, 1.0)
-		for s in [-0.4, 0.4]:
-			for q in [[0.13, Color(0.98, 0.42, 0.1, 0.5 * k)], [0.055, Color(1.0, 0.86, 0.5, 0.85 * k)]]:
-				var w0: float = q[0] * (1.0 + 0.09 * a)
-				var w1: float = q[0] * (1.0 + 0.09 * b)
-				var pts := PackedVector2Array()
-				for e in [[a, s * (1.0 + 0.03 * a) - w0], [b, s * (1.0 + 0.03 * b) - w1], [b, s * (1.0 + 0.03 * b) + w1], [a, s * (1.0 + 0.03 * a) + w0]]:
-					var w: Vector2 = o + f * float(e[0]) + side * float(e[1])
-					pts.append(Iso.to_screen(w.x, w.y))
-				n.draw_colored_polygon(pts, q[1])
-		a = b
+	if grown <= a + 0.1:
+		return
+	var k := gone * clampf(u * 5.0, 0.0, 1.0)
+	for s in [-0.4, 0.4]:
+		var shake: float = 0.82 + 0.18 * sin(t * 41.0 + s * 9.0)
+		for q in [[0.13, Color(0.98, 0.42, 0.1, 0.5 * k * shake)], [0.055, Color(1.0, 0.86, 0.5, 0.85 * k * shake)]]:
+			var pts := PackedVector2Array()
+			var cols := PackedColorArray()
+			for e in [[a, -1.0], [grown, -1.0], [grown, 1.0], [a, 1.0]]:
+				var out: float = e[0]
+				var w: Vector2 = o + f * out + side * (float(s) * (1.0 + 0.03 * out) + float(e[1]) * float(q[0]) * (1.0 + 0.09 * out))
+				pts.append(Iso.to_screen(w.x, w.y))
+				var c: Color = q[1]
+				c.a *= 1.0 - 0.62 * out / far
+				cols.append(c)
+			n.draw_polygon(pts, cols)
 
 
 ## THE BLOWOUT's way: hot where it will come first, all the while he swells; then before its edge as it goes round to his right.
@@ -445,7 +449,16 @@ static func _put(s: Sprite2D, P: Array, w: Vector2, up: float) -> void:
 	s.offset = Vector2(-float(P[4]), -float(P[5]) + scr.y - s.position.y - up)
 
 
+## How much of what is laid over everyone is let be at `at`: none of it on the hero, so that he is never lost in it.
+static func _off_him(n: CanvasItem, at: Vector2) -> float:
+	var hero = n.get_parent().c.hero
+	if hero == null or not hero.alive:
+		return 1.0
+	return smoothstep(26.0, 74.0, ((at - Iso.to_screen(hero.world.x, hero.world.y) + Vector2(0, 30)) * Vector2(1.0, 0.8)).length())
+
+
 static func _puff(n: CanvasItem, own: int, u: float, at: Vector2, tint: Color) -> void:
+	tint.a *= _off_him(n, at)
 	if u >= 0.0 and u < 1.0:
 		_pic(n, "puff", (own % 3) * 6 + clampi(int(u * 6.0), 0, 5), at, tint, own % 2 == 1)
 

@@ -201,7 +201,6 @@ func _map() -> void:
 		var y0 := int(R["y"])
 		var x1 := x0 + int(R["w"])
 		var y1 := y0 + int(R["h"])
-		light.material.set_shader_parameter("room", Vector4(x0 - 1, y0 - 1, x1 + 1, y1 + 1))
 		for y in range(y0 + 1, y1 - 1):
 			for x in range(x0 + 1, x1 - 1):
 				if not map.walkable(x, y):
@@ -241,6 +240,9 @@ func _process(dt: float) -> void:
 		if light.visible:
 			var M: ShaderMaterial = light.material
 			M.set_shader_parameter("o", m.world + f * 0.35)
+			# (out of his hall, after a hero who left it: his light goes with him)
+			var hall: Rect2 = m.h2.room(m)
+			M.set_shader_parameter("room", Vector4(hall.position.x - 1.0, hall.position.y - 1.0, hall.end.x + 1.0, hall.end.y + 1.0) if hall.has_area() else Vector4(-1e5, -1e5, 1e5, 1e5))
 			M.set_shader_parameter("f", f)
 			M.set_shader_parameter("power", clampf(_open * (0.62 + 0.4 * _heat), 0.0, 1.25) * (1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.023)))
 			var occ: Array = []
@@ -261,7 +263,7 @@ func _process(dt: float) -> void:
 	if veil.visible:
 		if c.hero != null:
 			var h := Iso.to_screen(c.hero.world.x, c.hero.world.y)
-			spots.append(Vector4(h.x, h.y - 24.0, 110.0, 0.6))
+			spots.append(Vector4(h.x, h.y - 24.0, 124.0, 0.85))
 		if c.map.arena != null and c.map.arena.get("furnace") is Dictionary and c.map.arena["furnace"].has("x"):
 			var F: Dictionary = c.map.arena["furnace"]
 			var fq := Iso.to_screen(float(F["x"]) + float(F.get("w", 1)) / 2.0, float(F["y"]) + float(F.get("h", 1)) / 2.0)
