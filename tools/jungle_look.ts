@@ -1,4 +1,4 @@
-// THE LOGGING CAMP'S FIRST PICTURES (docs/audit/2026-12-23/jungle/): node --import tsx tools/jungle_look.ts parts <name>|<out dir>, or start|stand|swing|foreman|war|six|outline <out dir>, or check
+// THE LOGGING CAMP'S FIRST PICTURES (docs/audit/2026-12-23/jungle/): node --import tsx tools/jungle_look.ts parts <name>|<out dir>, or start|stand|swing|foreman|war|six|outline|anew_look|anew_poses|anew_outline <out dir>, or check
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -9,6 +9,7 @@ import * as K from '../src/art/jungle_who';
 import { hash } from '../src/art/jungle_kit';
 import { pierced } from './camp_through';
 import { STANDS, SWUNG, foreman } from '../src/art/jungle_foreman';
+import { FORE, FOREC, foremanAnew } from '../src/art/jungle_foreman_anew';
 
 export function png(w: number, h: number, d: Uint8ClampedArray | Uint8Array): Buffer {
   const T = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -148,7 +149,7 @@ function start(): C.Scene {
 }
 
 // ------------------------------------------------------------------------------------------------ 2: THE FOREMAN
-function boss(swing: boolean, glass = true): C.Scene {
+function boss(swing: boolean, glass = true, anew?: Thing): C.Scene {
   const S = new C.Scene(1266, 585);
   const land: C.Land = {
     out: (x, y) => x - (352 - 0.36 * y),
@@ -160,7 +161,7 @@ function boss(swing: boolean, glass = true): C.Scene {
   tree(s, 40, 420, 84, 23); tree(s, 214, 250, 58, 25); tree(s, 110, 190, 46, 26, 0.45); tree(s, 330, 130, 36, 28, 0.3); tree(s, 236, 90, 32, 29, 0.6);
   stand.push(put(C.mill(swing ? 14 : 7, swing ? 0.1 : 0.7), 660, 202), put(C.stack(7, 7, 13, 120, 14), 1010, 212), put(C.stack(5, 6, 13, 110, 15), 1210, 300));
   cutDown(s, 830, 500, 40, 20, 4); cutDown(s, 385, 520, 36, 20, 2, true); cutDown(s, 180, 540, 44, 22, 8, true); cutDown(s, 960, 566, 28, 16, 6);
-  const f = foreman(swing ? 78 : 58, swing ? SWUNG : STANDS), fx = swing ? 424 : 420, fy = swing ? 326 : 378;
+  const f = anew ?? foreman(swing ? 78 : 58, swing ? SWUNG : STANDS), fx = swing ? 424 : 420, fy = swing ? 326 : 378;
   const F = put(f, fx, fy);
   stand.push(F);
   const pose = swing ? 'hero_duck' : 'hero_ready';
@@ -331,6 +332,48 @@ function outline(): C.Scene {
   row(k('vine spirit').at, 0, 420, 146); row(k('felled one').at, 0, 680, 316); row((a) => foreman(a, STANDS), 0, 990, 316);
   return S;
 }
+// ------------------------------------------------------------------------------------------------ 5: THE FOREMAN ANEW
+const anew = (n: string, yaw: number): Thing => K.shown(foremanAnew(FORE[n]), yaw, FOREC);
+/** His outline in one flat colour, eight sides, one times, the hero beside: the old painting, the new one, and two of his moves. */
+function anewOutline(): C.Scene {
+  const S = sheet(3640, 1660, [150, 138, 128]), INK: C.RGB = [38, 30, 60], h = part('hero_stand');
+  ([[(a) => foreman(a, STANDS), 290], [(a) => anew('stands', a), 610], [(a) => anew('swing_lands', a), 1020], [(a) => anew('whip_loose', a), 1500]] as [(a: number) => Thing, number][]).forEach(([at, y]) => {
+    C.over(S, h.d, h.w, h.h, 50 - 105, y - FEET - 95, null);
+    for (let i = 0; i < 8; i++) { const t = at(i * 45); onSheet(S, t, Math.round(110 + i * 440 + (440 - box(t)[2]) / 2), y, 1, INK); }
+  });
+  return S;
+}
+/** The phone's screen, and under it him larger from four sides, and his face. */
+function anewLook(): C.Scene {
+  const top = boss(false, true, anew('stands', 58)), S = sheet(1266, 585 + 1260, [58, 66, 78]);
+  S.rgb.set(top.rgb);
+  onSheet(S, anew('stands', 52), 20, 585 + 520, 2); onSheet(S, anew('stands', 4), 720, 585 + 520, 2);
+  onSheet(S, anew('stands', -128), 20, 585 + 1120, 2);
+  // (the face, five times)
+  const f = K.shown(foremanAnew(FORE.stands), 12, FOREC), Z = 5;
+  const X = Math.round(FOREC.ax + FACE[0]), Y = Math.round(FOREC.ay + FACE[1]);
+  for (let j = 0; j < 100 * Z; j++) for (let i = 0; i < 106 * Z; i++) { const o = ((Y + Math.floor(j / Z)) * FOREC.w + X + Math.floor(i / Z)) * 4, d = f.d.px.d; S.put(716 + i, 585 + 690 + j, d[o + 3] ? [d[o], d[o + 1], d[o + 2]] : [40, 46, 60]); }
+  return S;
+}
+const FACE = [-48, -188] as const;
+/** HIS MOVES, each a pose, on the camp's own ground at the phone's own size, the hero where the blow is meant for him. */
+function anewPoses(): C.Scene {
+  const W = 1720, S = new C.Scene(W, 1590);
+  const land: C.Land = { out: () => 400, bank: () => 999, ruts: [], dust: [[260, 330, 150], [760, 330, 150], [330, 760, 200], [900, 760, 200], [1300, 760, 160], [400, 1120, 180], [1000, 1120, 200], [300, 1470, 220], [1250, 1470, 220]], pools: [[1160, 400, 50], [80, 880, 60], [1490, 1160, 60], [780, 1500, 70]] };
+  const s: Set = { S, land, stand: [], trees: [] };
+  const L: [string, number, number, number][] = [['cut_pull', 84, 130, 330], ['cut_push', 84, 610, 330], ['cut_goes', 84, 1340, 330],
+    ['swing_wound', 50, 400, 740], ['swing_mid', 50, 720, 720], ['swing_lands', 62, 980, 740], ['swing_on', 45, 1420, 760],
+    ['whip_drawn', 40, 130, 1140], ['whip_loose', 45, 410, 1140], ['whip_round', 62, 750, 1120], ['walks', 60, 1500, 1140], ['drags', 80, 520, 1470], ['dragged', 80, 1200, 1470]];
+  for (const [n, a, x, y] of L) s.stand.push(put(anew(n, a), x, y));
+  const heroes: [string, number, number][] = [['hero_duck', 1650, 376], ['hero_duck', 1240, 806], ['hero_duck', 1020, 1196], ['hero_ready', 850, 1486]];
+  for (const p of s.stand) C.castOf(S, p);
+  for (const [n, x, y] of heroes) heroShade(S, n, x, y);
+  C.paintGround(S, land);
+  for (const p of s.stand) C.oval(S, p.x, p.y, 40);
+  layAll(s);
+  for (const [n, x, y] of heroes) { const p = part(n); C.oval(S, x, y, 17); C.over(S, p.d, p.w, p.h, x - 105, y - FEET - 95, y); }
+  return S;
+}
 const save = (S: C.Scene, f: string): void => { mkdirSync(a3, { recursive: true }); writeFileSync(`${a3}/${f}.png`, png(S.w, S.h, S.rgb)); };
 /** Every pose of the stills, by the sum of tools/camp_through.ts. */
 function through(): void {
@@ -354,6 +397,9 @@ if (what === 'swing') save(boss(true), 'foreman_swing');
 if (what === 'war') save(war(), 'war');
 if (what === 'six') save(sixSheet(), 'six');
 if (what === 'outline') save(outline(), 'outline');
+if (what === 'anew_look') save(anewLook(), 'foreman_look');
+if (what === 'anew_poses') save(anewPoses(), 'foreman_poses');
+if (what === 'anew_outline') save(anewOutline(), 'foreman_outline');
 // (the two beside each other, each cut out of its own screen at the phone's own size, without the buttons, which stand in the two whole ones)
 if (what === 'foreman') {
   const S = new C.Scene(1266, 585);
