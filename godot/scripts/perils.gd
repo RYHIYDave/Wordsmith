@@ -17,6 +17,8 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const MM := preload("res://scripts/monster_moves.gd")
 ## (the Headsman's vault, as the game draws it: art/headsman2_shots.ts)
 const VaultFx := preload("res://scripts/vault_fx.gd")
+## (HE PAINTED ANEW, off: headsman_anew.gd)
+const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 
 const ENEMY := Color(0.96, 0.27, 0.47)
 ## (art/palette.ts P.bl3, bl4, bl5: the reds of the game's warning circle and of a charge's lane)
@@ -673,6 +675,11 @@ func _draw_air(c: CanvasItem) -> void:
 	for p in list:
 		if p["kind"] == "a1":
 			A1M.air(self, c, p)
+			continue
+		if p["kind"] == "vault_slam" and HeadsmanAnew.HEADSMAN_ANEW:
+			if not bool(p.get("behind", false)):
+				HeadsmanAnew.fire(c, _floor_px, p["x"], p["y"], p["t"])
+			HeadsmanAnew.over(c, _floor_px, p["x"], p["y"], p["t"])
 			continue
 		if p["kind"] == "vault_slam":
 			# (what flies from his slam and burns up out of the floor: drawVaultSlamOver)
@@ -1434,6 +1441,12 @@ func _draw() -> void:
 			"blast":
 				var k: float = p["t"] / 0.3
 				draw_polyline(_ring(p["x"], p["y"], p["r"] * (0.6 + 0.5 * k)), Color(1, 0.75, 0.8, 1.0 - k), 4.0)
+			"vault_mark" when HeadsmanAnew.HEADSMAN_ANEW:
+				HeadsmanAnew.mark(self, _floor_px, p["x"], p["y"], clampf(float(p["t"]) / maxf(0.01, float(p["dur"])), 0.0, 1.0), _clock)
+			"vault_slam" when HeadsmanAnew.HEADSMAN_ANEW:
+				HeadsmanAnew.slam(self, _floor_px, p["x"], p["y"], p["t"], VaultFx.FOR)
+				if bool(p.get("behind", false)):
+					HeadsmanAnew.fire(self, _floor_px, p["x"], p["y"], p["t"])
 			"vault_mark":
 				VaultFx.mark(self, _floor_px, p["x"], p["y"], clampf(float(p["t"]) / maxf(0.01, float(p["dur"])), 0.0, 1.0), _clock)
 			"vault_slam":

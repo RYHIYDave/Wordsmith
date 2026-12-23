@@ -64,6 +64,7 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
+const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
@@ -2938,6 +2939,8 @@ func _show() -> void:
 		_lights.queue_redraw()
 	if kind == "fleshmancer" or FleshAnew.anew(art):
 		FleshAnew.dress(_sprite, art, _list)
+	if kind == "headsman":
+		HeadsmanAnew.dress(_sprite, art)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]
 	if FleshAnew.anew(art):
@@ -3150,7 +3153,8 @@ func _altar_layout() -> void:
 			for b in placed:
 				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
 					clear = false
-					lift += ceilf((box.end.y - b.position.y) / k) + 1.0
+					# (by one at the least: two that touch to the hair are, by rounding, one apart, and it was lifted by nothing for ever: the game stood still)
+					lift += maxf(1.0, ceilf((box.end.y - b.position.y) / k) + 1.0)
 					box = o._altar_box(lift)
 					break
 		o._alift = lift
@@ -3517,7 +3521,8 @@ func _names_layout() -> void:
 					continue
 				if box.grow(k * 0.5).intersects(b.grow(k * 0.5)):
 					clear = false
-					lift += ceilf((box.end.y - b.position.y) / k) + 1.0
+					# (by one at the least: two that touch to the hair are, by rounding, one apart, and it was lifted by nothing for ever: the game stood still)
+					lift += maxf(1.0, ceilf((box.end.y - b.position.y) / k) + 1.0)
 					box = o._room_box(lift)
 					break
 		o._nlift = lift

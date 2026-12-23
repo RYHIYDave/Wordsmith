@@ -55,7 +55,8 @@ func _draw() -> void:
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
 			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
-			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene")
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") \
+					or (not asks.is_empty() and m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW)
 			if (m.named() or m.boss) and not bare:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
