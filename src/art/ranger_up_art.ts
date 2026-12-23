@@ -28,6 +28,8 @@ import { bonesAt, solve } from './skeleton';
 import type { Posed, Skeleton } from './skeleton';
 import { paintRangerUp } from './ranger_up';
 import { RANGER_ANEW, paintRangerAnew } from './ranger_anew';
+import { steady } from './anew_solid';
+import type { Drawn7 } from './anew_solid';
 import type { BowSkin, RuFrame, RuSide } from './ranger_up';
 import { WU_SIDES } from './warrior_up';
 import { RU_DRAW3, RU_FALL3, RU_LURCH3, RU_REEL3, RU_ROLL3, RU_RUN3, RU_SHOT3, RU_SIGHTING3, RU_SQUIRREL3, RU_STAND3, RU_TOWN3, RU_TOWN_RUN3, RU_TSIGHTING3, RU_TSQUIRREL3, RU_VOLLEY3, RU_SHOT_HIT, RU_VOLLEY_HIT, ruRunWays, ruSettle, ruStart } from './ranger_up_moves';
@@ -86,15 +88,45 @@ function before(m: Move3, t: number, back: number): number {
 /** HIM AT A MOMENT OF A MOVE, painted: with the figure a frame and three frames before (cloth follows), the wind, and at a
  * release the string and the arrow of the frame before as its after-image. */
 export function paintRuMove(m: Move3, t: number, view: RuSide, rim: string | null | undefined = undefined, bow?: BowSkin): RuFrame {
+  const f = RANGER_ANEW.on ? anewAt(m, t, view, rim, bow) : frameAt(m, t, view, rim, bow);
+  const { out } = ruPosed(m, t).q;
+  if (out > 0.01) return { ...f, ...lightsOut(f, out) };
+  return f;
+}
+function frameAt(m: Move3, t: number, view: RuSide, rim: string | null | undefined, bow?: BowSkin): RuFrame {
   const { q, s } = ruPosed(m, t);
   const prev = ruPosed(m, before(m, t, FRAME));
   const past = ruPosed(m, before(m, t, 3 * FRAME)).s;
   const ghost = ruSmeared(m, t) ? { q: prev.q, s: prev.s } : undefined;
   // (THE RANGER'S UNIQUE BOWS, art/bow_skins.ts: the bow in his hand, and the moment, for what of it moves of itself)
   // (HIM PAINTED ANEW, behind his switch, off: art/ranger_anew.ts)
-  const f = (RANGER_ANEW.on ? paintRangerAnew : paintRangerUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}) }, rim === undefined ? undefined : rim);
-  if (q.out > 0.01) return { ...f, ...lightsOut(f, q.out) };
-  return f;
+  return (RANGER_ANEW.on ? paintRangerAnew : paintRangerUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}) }, rim === undefined ? undefined : rim);
+}
+/** (HIM PAINTED ANEW) The frames painted last, kept: a list is painted in its order, and each frame looks at those beside it. */
+const RAW = new Map<string, RuFrame>();
+const MOVE_NO = new WeakMap<Move3, number>();
+let moves = 0;
+/** Him anew at a moment, his tones held still against the frames beside it (art/anew_solid.ts steady): two to each side while he stands,
+ * one while he moves. */
+function anewAt(m: Move3, t: number, view: RuSide, rim: string | null | undefined, bow?: BowSkin): RuFrame {
+  if (!MOVE_NO.has(m)) MOVE_NO.set(m, moves++);
+  const { end, from } = spanOf(m);
+  const wide = from !== undefined && m.stride === undefined ? 2 : 1;
+  const dt = m.stride !== undefined ? 1 / GRIP_FPS : FRAME;
+  const raw = (u: number): RuFrame => {
+    const at = from !== undefined && end > from ? from + ((((u - from) % (end - from)) + (end - from)) % (end - from)) : Math.max(0, Math.min(end, u));
+    const key = `${MOVE_NO.get(m)}|${view}|${bow?.id ?? ''}|${rim}|${Math.round(at * 1e4)}`;
+    let f = RAW.get(key);
+    if (!f) {
+      f = frameAt(m, at, view, rim, bow);
+      RAW.set(key, f);
+      if (RAW.size > 12) RAW.delete(RAW.keys().next().value as string);
+    }
+    return f;
+  };
+  const own = raw(t);
+  const near = Array.from({ length: 2 * wide + 1 }, (_, i) => (i === wide ? own : raw(t + (i - wide) * dt)).drawn as unknown as Drawn7);
+  return { ...own, lights: own.lights.map((l) => ({ ...l })), px: steady(near, wide, wide) };
 }
 
 /** A frame of a move as the game holds it: cut down to him, with his lights, his pool of light and where his feather is fixed. */

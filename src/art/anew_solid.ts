@@ -77,6 +77,10 @@ export class Solid7 {
     const f = n ?? norm(cross(sub(b, a), sub(c, a)), [0, 0, 1]);
     this.tris.push({ p: [a, b, c], n: f, uv, m, back, g: this.g(name), dk });
   }
+  /** The parts' names, by their numbers. */
+  parts(): string[] {
+    return [...this.names.keys()];
+  }
   /** One flat piece of four corners. */
   quad(name: string, m: number, a: V3, b: V3, c: V3, d: V3, dk = 0, back = -1, uv: readonly [number, number, number, number] = [0, 0, 1, 1]): void {
     const n = norm(cross(sub(c, a), sub(d, b)), [0, 0, 1]);
@@ -152,7 +156,7 @@ const GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2
 /** How near to the shadow's edge counts as lit (lengths). */
 const BIAS = 0.45;
 
-export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage }
+export interface Drawn7 { /** Which part each dot is of, and its tone (0 to 6), for the check that a tone stands still (tools/ranger_anew_flicker.ts). */ piece: Int32Array; tone: Int8Array; names: string[]; px: Px; z: Float32Array; stuff: Int32Array; st: Stage }
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. */
 export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null): Drawn7 {
@@ -216,7 +220,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
     // (by the sky a little, from above; by the light where it comes; a breath of cold light thrown back from the floor on the right)
     const back = Math.max(0, -dot(n, L)) * 0.05;
-    return [0.225 + 0.09 * n[2] + 0.05 * dot(n, eye) + back + (sun ? 0.5 * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(n, rx)) + t.dk * (sun ? 1 : 0.6), sun];
+    return [0.225 + 0.09 * n[2] + 0.05 * dot(n, eye) + back + (sun ? 0.55 * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(n, rx)) + t.dk * (sun ? 1 : 0.6), sun];
   };
   const own = new Map<number, number>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -359,9 +363,35 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (let k = 0; k < N; k++) {
     const i = k * 4;
     if (!o[i + 3] && ud[i + 3]) set(k, ud[i], ud[i + 1], ud[i + 2]);
-    if (vd[i + 3]) set(k, vd[i], vd[i + 1], vd[i + 2]);
+    if (vd[i + 3]) {
+      set(k, vd[i], vd[i + 1], vd[i + 2]);
+      piece[k] = -2;
+    }
   }
   if (rim) edge(out, rim);
-  return { px: out, z: zb, stuff, st };
+  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts() };
+}
+/**
+ * A TONE STANDS STILL: a frame with those just before and after it (`near`, in their order, itself among them): a dot that belongs to one
+ * and the same part in all of them takes the one of their colours whose brightness is the middle one, so that a plane that lies just at
+ * the edge of two tones does not blink between them. Nothing moves, nothing trails: only dots of a part that is there all the while. `wide`: how
+ * many frames to each side while they agree (else one).
+ */
+export function steady(near: readonly Drawn7[], self: number, wide: number): Px {
+  const me = near[self], out = new Px(me.px.w, me.px.h);
+  out.d.set(me.px.d);
+  const lum = (d: ArrayLike<number>, i: number): number => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  for (let k = 0; k < me.piece.length; k++) {
+    const g = me.piece[k];
+    if (g < 0 || g >= 100000) continue;
+    for (let w = wide; w > 0; w--) {
+      const fs = near.slice(Math.max(0, self - w), self + w + 1);
+      if (fs.length < 2 * w + 1 || !fs.every((f) => f.piece[k] === g)) continue;
+      const by = fs.map((f) => [lum(f.px.d, k * 4), f] as const).sort((a, b) => a[0] - b[0])[w][1];
+      for (let c = 0; c < 3; c++) out.d[k * 4 + c] = by.px.d[k * 4 + c];
+      break;
+    }
+  }
+  return out;
 }
 export { lerp3 };

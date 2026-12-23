@@ -7,7 +7,7 @@ import { deflateSync } from 'node:zlib';
 // @ts-ignore
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
-import { Tails } from '../src/engine/tails';
+import { FEATHER, Tails } from '../src/engine/tails';
 import { RANGER_TAILS } from '../src/art/hero_ranger';
 import { CANVAS3 } from '../src/art/skin';
 import { RANGER_ANEW } from '../src/art/ranger_anew';
@@ -62,7 +62,7 @@ function still(key: string, t: number, side: RuSide, anew: boolean): Px {
   const facing = side === 'frontL' || side === 'sideL' || side === 'backL' ? -1 : 1;
   let f = null as ReturnType<typeof paintRuMove> | null;
   for (let i = 12; i >= 0; i--) {
-    RANGER_ANEW.on = anew;
+    RANGER_ANEW.on = FEATHER.barbs = anew;
     f = paintRuMove(RU_MOVES[key], Math.max(0, t - i / 30), side);
     tails.step(1 / 30, f.tails!.map((r) => ({ ...r, x: r.x / 2, y: r.y / 2 })), f.ax / 2, f.ay / 2, facing, 0, 0);
   }

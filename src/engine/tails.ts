@@ -96,7 +96,19 @@ function rgb(hex: string): [number, number, number] {
 }
 
 /** The tails of one figure. */
+/** THE RANGER'S FEATHER PAINTED ANEW (art/ranger_anew.ts), off: the same feather, the same size, curve and swing, with a quill, barbs
+ * either side of it, a few notches and the light along its upper edge (`Tails.paint`). tails.gd BARBS is the same, line for line. */
+export const FEATHER = { barbs: false, id: 'r-feather' };
+/** Its tones, darkest first: the friend's cyan. */
+const BARB: readonly [number, number, number][] = [[12, 98, 124], [18, 136, 164], [34, 208, 224], [184, 255, 248], [26, 176, 200]];
+/** Where along it a notch is cut, and in which of its two sides. */
+const NOTCH: readonly (readonly [number, number])[] = [[0.36, 1], [0.58, -1], [0.8, 1]];
+
 export class Tails {
+  private near = new Float32Array(PW * PH);
+  private far = new Float32Array(PW * PH);
+  private wide = new Float32Array(PW * PH);
+  private sun = new Int8Array(PW * PH);
   private chains = new Map<string, Chain>();
   private clock = 0;
   private left = 0;
@@ -321,11 +333,16 @@ export class Tails {
     const tones: [number, number, number][] = [];
     const tips: ([number, number, number] | null)[] = [];
     let k = 0;
-    for (const c of this.chains.values()) {
+    let barb = 0;
+    for (const [id, c] of this.chains) {
       if (c.over !== over) continue;
       if (k === 0) mask.fill(0);
       k++;
       const d = c.def;
+      if (FEATHER.barbs && id === FEATHER.id) {
+        barb = k;
+        this.near.fill(1e9);
+      }
       tones.push(rgb(d.dark), rgb(d.mid), rgb(d.light));
       tips.push(d.tip ? rgb(d.tip) : null);
       // discs strung along the chain, half a picture pixel apart
@@ -350,6 +367,19 @@ export class Tails {
               if (ex * ex + ey * ey > r * r) continue;
               // (the last stretch of a fringed tail is marked apart: 100 + its number)
               mask[py * PW + px] = d.tip && t > 0.9 ? 100 + k : k;
+              // (of the feather: how far along it the dot is, and how far to which side of its quill)
+              if (barb === k) {
+                const e2 = ex * ex + ey * ey;
+                const m = py * PW + px;
+                if (e2 < this.near[m]) {
+                  const L = Math.hypot(bx - ax, by - ay) || 1;
+                  this.near[m] = e2;
+                  this.far[m] = t;
+                  this.wide[m] = (ex * (by - ay) - ey * (bx - ax)) / L;
+                  // (which of its two sides is the upper, toward the light, where it runs so)
+                  this.sun[m] = (bx - ax) * 0.8 - (by - ay) * 0.6 > 0 ? 1 : -1;
+                }
+              }
               if (px < x0) x0 = px;
               if (px > x1) x1 = px;
               if (py < y0) y0 = py;
@@ -364,6 +394,13 @@ export class Tails {
     y0 -= 1;
     x1 += 1;
     y1 += 1;
+    if (barb > 0) {
+      // (its notches: a bite out of its edge, slanting in toward the quill)
+      for (let i = 0; i < mask.length; i++) if (mask[i] === barb) for (const [at, sg] of NOTCH) {
+        const s = this.wide[i] * sg;
+        if (s > 0.75 && Math.abs(this.far[i] - at - s * 0.012) < 0.03) mask[i] = 0;
+      }
+    }
     const has = (i: number): boolean => mask[i] !== 0;
     for (let py = y0; py <= y1; py++) {
       for (let px = x0; px <= x1; px++) {
@@ -387,6 +424,20 @@ export class Tails {
           out[o] = tip[0];
           out[o + 1] = tip[1];
           out[o + 2] = tip[2];
+          out[o + 3] = 255;
+          continue;
+        }
+        if (barb > 0 && m === barb) {
+          // (its bare pale quill where it leaves the cap, a thin dark line on up the middle; the upper vane lit along its edge, the under
+          // one a tone down, parted between its barbs)
+          const s = this.wide[i] * this.sun[i];
+          const top = !has(i - PW) || !has(i - 1);
+          const band = (((this.far[i] * 34 - Math.abs(s) * 1.1) % 5) + 5) % 5 < 1;
+          const tone = this.far[i] < 0.14 ? (s > -0.4 ? 3 : 1) : top && s > 0 ? 3 : Math.abs(s) < 0.42 && this.far[i] < 0.86 ? 1 : s > 0 ? 2 : band ? 0 : 4;
+          const c = BARB[tone];
+          out[o] = c[0];
+          out[o + 1] = c[1];
+          out[o + 2] = c[2];
           out[o + 3] = 255;
           continue;
         }
