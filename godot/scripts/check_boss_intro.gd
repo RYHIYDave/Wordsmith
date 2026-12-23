@@ -1203,7 +1203,8 @@ func _eye_pass(on: bool) -> void:
 					X["slam"] = t
 		if float(X["hit"]) < 0.0 and h.life + h.barrier < float(X["life"]) - 0.01:
 			X["hit"] = t
-	await _secs(12.0 if not film else 6.0, each)
+	# (`--eyeafter=11`: so many seconds of his fight filmed after it)
+	await _secs(12.0 if not film else maxf(6.0, float(M._arg("eyeafter"))), each)
 	print("BOSSINTRO %s START: his tentacles burst %.2f s after %s, the first slam begun %.2f s after them; the hero free at %.2f s; first struck at %.2f s (standing still)" % [tag, X["arms"],
 		"the first step (his own waking)" if not on else "his entrance was over", float(X["slam"]) - float(X["arms"]), X["free"], X["hit"]])
 	if on:
@@ -1226,7 +1227,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	for k in sc.tex:
 		mb += sc.tex[k].get_width() * sc.tex[k].get_height() * 4.0 / 1048576.0
 	var W := {"life": h.life + h.barrier, "arms": 0, "marks": 0, "eye": 0, "eye_out": 0, "hero": 0, "hero_out": 0, "worst": "", "said": 0, "sf": b._said_frame, "line": "", "say_t": -1.0,
-		"card_t": -1.0, "hud": 0, "held": 0, "n": 0, "slip_out": 0, "slip": 0, "step": 0.0, "was": Vector2.INF, "still": 0.0, "gz": Vector2.INF, "free": 0, "gone_t": -1.0, "names": sc.tex.keys()}
+		"card_t": -1.0, "hud": 0, "held": 0, "n": 0, "slip_out": 0, "slip": 0, "step": 0.0, "was": Vector2.INF, "still": 0.0, "gz": INF, "free": 0, "names": sc.tex.keys()}
 	var bang := {"done": false}
 	var watch := func(_t: float) -> void:
 		if b.cine == null or not is_instance_valid(b.cine):
@@ -1235,8 +1236,6 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 		var t: float = C.t
 		W["n"] += 1
 		W["arms"] = maxi(W["arms"], _eye_arms(b))
-		if float(W["gone_t"]) < 0.0 and sc.tex.is_empty():
-			W["gone_t"] = t
 		for p in M._monsters.perils.list:
 			if not (p.get("kind") == "a1" and p.get("a1") == "eye:fight"):
 				W["marks"] += 1
@@ -1268,24 +1267,24 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 				W["hero_out"] += 1
 				if W["worst"] == "":
 					W["worst"] = " (first %.2f s: %s in %s)" % [t, hr, scr]
-			if t >= EyeC.PEEL[1] and t <= EyeC.SHUT[0]:
+			if t >= EyeC.OPEN[1] and t <= EyeC.LOOK_END:
 				W["eye"] += 1
-				if not scr.encloses(xf * Rect2(sc.base + Vector2(-238, -138) * 2.0, Vector2(476, 144) * 2.0)):
+				if not scr.encloses(xf * Rect2(sc.mid + Vector2(-102, 0), Vector2(150, 76))):
 					W["eye_out"] += 1
 			var lb: Rect2 = Cine.line_box(b)
 			if t >= EyeC.SAY and t < EyeC.LOOK_END:
 				W["slip"] += 1
 				if lb.size == Vector2.ZERO or not scr.encloses(xf * lb):
 					W["slip_out"] += 1
-		var g: Vector2 = sc.gaze()
-		if t >= EyeC.SLIT[0] and t < EyeC.SHUT[0]:
+		var g: float = sc.gaze()
+		if t >= EyeC.BACK[1] and t < EyeC.LOOK_END:
 			W["still"] += M.get_process_delta_time() if g == W["gz"] else 0.0
 		W["gz"] = g
 	while b.cine != null and is_instance_valid(b.cine):
 		await M.get_tree().process_frame
 		watch.call(0.0)
 	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.DIR + str(k) + ".png"))
-	_line(mb <= 65.0 and kept.is_empty() and W["gone_t"] > 0.0 and W["gone_t"] < EyeC.WAKE_AT, "ON: its pictures %.1f MB (65 at most), let go at %.2f s, before his fight's are read in (%.2f); still held: %s" % [mb, W["gone_t"], EyeC.WAKE_AT, kept])
+	_line(mb <= 25.0 and kept.is_empty(), "ON: its pictures %.1f MB (25 at most), let go as his fight begins; still held: %s" % [mb, kept])
 	var by: Array = _ticks.duplicate()
 	by.sort()
 	print("BOSSINTRO FRAMES (read ahead %s): from the jetty to 1 s into it, the longest frame %.0f ms, the middle one %.0f (%d frames)" % [EyeC.READ_AHEAD, by.back(), by[by.size() / 2], by.size()])

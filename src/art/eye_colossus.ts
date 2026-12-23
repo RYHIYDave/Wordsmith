@@ -307,6 +307,10 @@ export interface ColossusAnim {
    *  going to black sludge; his teeth dropping out of his gums one by one (`teeth`: how many of them gone, 0 to 1). */
   seize?: number;
   burst?: number;
+  /** HIS ENTRANCE (art/eye_scene.ts; absent, as in all his fight): half his pupil's width at its middle (4.4: his slit as he has it), and how
+   *  far his iris is turned from the way his eye points (radians: across, and up). */
+  pupil?: number;
+  look?: readonly [number, number];
   melt?: { k: number; floor: number; teeth: number };
 }
 
@@ -1683,6 +1687,8 @@ class Scene {
   /** A frame of a move: what of him it holds, how his jaws stand, what runs on him now (null: the still). */
   readonly now: Now | null = null;
   readonly lids: number = 1;
+  readonly pupil: number = 4.4;
+  readonly look: readonly [number, number] | null = null;
   /** How big his eye is now (1 as drawn). */
   readonly eyeK: number = 1;
   /** Leaning (`ColossusPose.lean`): how far forward his flesh at height `z` is carried; and his distances' bound's share, leaning. */
@@ -1726,6 +1732,8 @@ class Scene {
       if (an.melt && an.melt.k > 0) this.melt = an.melt;
       if (an.seize) this.seize = an.seize;
       if (an.burst) this.burst = an.burst;
+      if (an.pupil !== undefined) this.pupil = an.pupil;
+      if (an.look) this.look = an.look;
     } else NOW = null;
     const g = an ? an.gaze : pose.gaze;
     const gl = Math.hypot(g[0], g[1], g[2]) || 1;
@@ -2827,14 +2835,25 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
         const g = S.gaze;
         const EA = S.eyeA;
         const EV = S.eyeV;
-        const au = ex * EA[0] + ey * EA[1] + ez * EA[2];
-        const aw = ex * g[0] + ey * g[1] + ez * g[2];
-        const av = ex * EV[0] + ey * EV[1] + ez * EV[2];
+        let au = ex * EA[0] + ey * EA[1] + ez * EA[2];
+        let aw = ex * g[0] + ey * g[1] + ez * g[2];
+        let av = ex * EV[0] + ey * EV[1] + ez * EV[2];
+        // (his entrance: his iris turned in his eye. The ball is wider than it is deep: turned as if it were round)
+        const lk = S.look;
+        if (lk) {
+          const deep = COLOSSUS.eyeW / COLOSSUS.eyeD;
+          const w2 = aw * deep;
+          const u2 = au * Math.cos(lk[0]) - w2 * Math.sin(lk[0]);
+          const w3 = au * Math.sin(lk[0]) + w2 * Math.cos(lk[0]);
+          au = u2;
+          av -= lk[1];
+          aw = w3;
+        }
         const rI = Math.hypot(au, av);
         const IR = COLOSSUS.eyeH * S.eyeK - 1;
         const sz = S.seize;
         if (rI < IR && aw > 0) {
-          const slit = 4.4 * Math.sqrt(Math.max(0, 1 - (av / (IR - 1)) ** 2));
+          const slit = S.pupil * Math.sqrt(Math.max(0, 1 - (av / (IR - 1)) ** 2));
           const stria = vn(Math.atan2(av, au) * 7, rI * 0.22, 0, 61);
           // (seized: its pupil blown wide, a ragged black round; its iris a thin ring flaring white-gold)
           if (sz > 0 && rI < IR * 0.7 * sz * (0.92 + 0.16 * stria)) col = PUPIL;
