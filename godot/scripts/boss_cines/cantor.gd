@@ -16,6 +16,9 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const T := preload("res://scripts/cantor_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const NAME := "cantor_entrance"
+## ITS SWITCH, off till the owner has seen it: `--cantorintro=1` (main.gd).
+static var CANTOR_INTRO := false
+
 const LINE := "Your echo is mine now."
 const VOICE := "res://assets/voices/real/cantor_m1_1.ogg"
 
@@ -39,7 +42,7 @@ const RANKS := 6
 
 const ENTRANCE := {
 	"wait": {"at": "work_at", "clip": "idle", "sound": "bell_ring", "db": -9.0, "near": 6.0, "far": 26.0},
-	"at_once": true, "walks": true, "no_bar": true, "no_ring": true, "draws_back": 1,
+	"at_once": true, "walks": true, "no_bar": true, "no_ring": true, "flips": 2, "switch": "CANTOR_INTRO",
 	"long": OVER + 0.08,
 	"breath": 1.4,
 	"cam": "cam", "zoom": 1.5, "ease": 6.0, "line_beside": 20.0,
@@ -103,16 +106,16 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var K = choir(c)
 	var him: Vector2 = c.m.position
 	if K == null:
-		return {"aim": him + Vector2(0, -90), "zoom": 1.5}
+		return {"at": him + Vector2(0, -90), "zoom": 1.5}
 	var hb: float = roundf(V.y * c.BARS)
 	var high: float = V.y - 2.0 * hb
 	# (his feet a little over the lower bar, all the room over his head)
 	var on := func(z: float, x: float) -> Dictionary:
-		return {"aim": Vector2(x, him.y + 22.0 - high / 2.0 / z), "zoom": z}
+		return {"at": Vector2(x, him.y + 22.0 - high / 2.0 / z), "zoom": z}
 	var b: Dictionary = on.call(1.8, him.x)
 	# (first of all small, the whole of his haze round him)
 	var a: Dictionary = on.call(1.0, him.x)
-	a["aim"].y = him.y - 60.0
+	a["at"].y = him.y - 60.0
 	var H: Rect2 = c._hero_box().grow(10.0) if is_instance_valid(c.hero) else Rect2(him, Vector2.ZERO)
 	var his := Rect2(him + Vector2(-60, -190), Vector2(120, 206))
 	var room := Vector2(V.x, high)
@@ -121,7 +124,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	# (the three as close as holds them, their bells at the top of their swing)
 	var U3: Rect2 = K.box3
 	var z3: float = clampf(minf((V.x - 24.0) / U3.size.x, (high - 12.0) / U3.size.y), 1.5, 2.25)
-	var three := {"aim": U3.get_center(), "zoom": z3}
+	var three := {"at": U3.get_center(), "zoom": z3}
 	three = _whole(three, U3, H, room, true)
 	# (the choir, and the hero with it where that costs it nothing of its size; else the hero left out whole)
 	var U: Rect2 = K.box.merge(H)
@@ -129,7 +132,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	if z < 0.94:
 		U = K.box
 		z = clampf(minf((V.x - 24.0) / U.size.x, (high - 16.0) / U.size.y), 0.8, 1.6)
-	var all := {"aim": U.get_center(), "zoom": z}
+	var all := {"at": U.get_center(), "zoom": z}
 	all = _whole(all, U, H, room)
 	var end: Dictionary = on.call(1.45, him.x)
 	var out: Dictionary = _mix(a, b, (c.t - 0.45) / 1.0)
@@ -141,7 +144,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 ## The hero whole in a shot, or whole out of it: moved the least it can be, `hold` kept in it.
 static func _whole(d: Dictionary, hold: Rect2, H: Rect2, room: Vector2, out_only := false) -> Dictionary:
 	var half: Vector2 = room / 2.0 / float(d["zoom"])
-	var aim: Vector2 = d["aim"]
+	var aim: Vector2 = d["at"]
 	var view := Rect2(aim - half, half * 2.0)
 	if (view.encloses(H) and not out_only) or not view.intersects(H):
 		return d
@@ -155,12 +158,12 @@ static func _whole(d: Dictionary, hold: Rect2, H: Rect2, room: Vector2, out_only
 		if v2.encloses(hold) and s.length() < least:
 			least = s.length()
 			best = aim + s
-	return {"aim": best, "zoom": d["zoom"]}
+	return {"at": best, "zoom": d["zoom"]}
 
 static func _mix(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	var e := clampf(k, 0.0, 1.0)
 	e = e * e * (3.0 - 2.0 * e)
-	return {"aim": (a["aim"] as Vector2).lerp(b["aim"], e), "zoom": lerpf(a["zoom"], b["zoom"], e)}
+	return {"at": (a["at"] as Vector2).lerp(b["at"], e), "zoom": lerpf(a["zoom"], b["zoom"], e)}
 
 
 ## HIS GROUND READ: where he stops, the two places his first echoes come to, the walls' faces down either side. {} where it has not the room.
