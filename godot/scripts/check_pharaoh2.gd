@@ -7,6 +7,8 @@
 ##   film   the same fight, the good hand: the frames to <shots>/f (with --write-movie for the sound)
 ##   moves  every move of his from two sides, the tearing, his end: the frames to <shots>/f
 ##   stills one picture of each at its great moment: <shots>/<n>_<move>.png
+##   intro  his entrance (--pharaoh2intro=1), the hero walking in by himself: its stills (<shots>/i_<seconds>.png), what it leaves, and the game's
+##          retry; `introfilm`: its frames to <shots>/f
 ##   cost   the time of a frame with him and without
 extends RefCounted
 
@@ -56,7 +58,7 @@ func run(main, hero, to: String) -> void:
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and m != K.boss:
 			M._monsters.take_off(m)
-	h.world = K.at + (Vector2(1.0, 13.0) if M._arg("pharaoh2do") in ["", "fight", "film"] else Vector2(4.6, 4.9))
+	h.world = K.at + (Vector2(1.0, 13.0) if M._arg("pharaoh2do") in ["", "fight", "film", "intro", "introfilm"] else Vector2(4.6, 4.9))
 	h.home = h.world
 	P._stream(true)
 	P._trace()
@@ -66,12 +68,13 @@ func run(main, hero, to: String) -> void:
 		K.play("idle", 0)
 		await M._wait(4.6)
 	match M._arg("pharaoh2do"):
+		"intro", "introfilm": await _intro(M._arg("pharaoh2do") == "introfilm")
 		"moves": await _moves(true)
 		"stills": await _moves(false)
 		"cost": await _cost()
 		"film": await _fight(true)
 		_: await _fight(false)
-	print("PHARAOH2 DONE")
+	print("PHARAOH2 DONE, his room at %s" % (K.at if is_instance_valid(K) else "-"))
 
 
 func _way(d: Vector2) -> void:
@@ -154,6 +157,11 @@ func _fight(film: bool) -> void:
 		DirAccess.make_dir_recursive_absolute(dir + "/f")
 		RenderingServer.frame_post_draw.connect(_frame)
 	M.loot.msgs.clear()
+	if OS.has_environment("WS_GEAR"):
+		K.gear = float(OS.get_environment("WS_GEAR"))
+	var head_out := 0
+	var head_worst := 0.0
+	var head_all := 0
 	var m = K.boss
 	while t < cap and over < (3.0 if not film else 8.5):
 		await M.get_tree().process_frame
@@ -167,6 +175,17 @@ func _fight(film: bool) -> void:
 			half = t - begun
 		if K.state == "dead":
 			over += dt
+		if K.awake and K._busy == "blow" and K.clip != "":
+			# (his face and his raised hand: his picture's top now, the crook's far end left out of it)
+			var top := 0.0
+			var F: Array = K._frames()[maxi(0, K._pic_n)]
+			for i in range(0, F.size(), 6):
+				top = maxf(top, -float(F[i + 5]))
+			var y: float = (h.get_viewport().get_canvas_transform() * (K.seen(K.kp) - Vector2(0, minf(top, 330.0)))).y
+			head_all += 1
+			if y < 0.0:
+				head_out += 1
+				head_worst = maxf(head_worst, -y)
 		if K.state == "wound" and K.in_sun():
 			sunny += dt
 		if K.state == "bare":
@@ -208,6 +227,7 @@ func _fight(film: bool) -> void:
 	var w := []
 	for k in by:
 		w.append("%s %d (most %.0f%%)" % [k, by[k], worst[k] * 100.0])
+	print("PHARAOH2 FIGHT %s head and hand out of the picture in %d of %d frames of his blows, at most %.0f px" % [M._arg("cls"), head_out, head_all, head_worst])
 	var used := []
 	for k in K._told:
 		if str(k).begins_with("used:"):
@@ -350,6 +370,7 @@ func _moves(film: bool) -> void:
 	var L := [
 		["walk", Vector2(0.4, 3.4), 1, Vector2(6.4, 3.8), 1.2], ["walk", Vector2(5.6, 5.0), 5, Vector2(-1.6, 4.4), 1.2],
 		["flail", Vector2(2.6, 0.2), 0, Vector2(5.8, 4.2), 1.72], ["flail", Vector2(5.8, -2.6), 7, Vector2(5.2, 3.2), 1.72],
+		["sweep", Vector2(1.6, 1.6), 0, Vector2(3.6, 2.6), 0.98], ["sweep", Vector2(3.6, 5.6), 3, Vector2(4.2, 3.0), 0.98],
 		["crook", Vector2(1.2, 2.2), 0, Vector2(3.8, 6.6), 1.62], ["crook", Vector2(-2.6, 5.4), 1, Vector2(3.6, 3.9), 1.62],
 		["coffin", Vector2(5.0, 1.2), 0, Vector2(4.6, 6.4), 1.9], ["coffin", Vector2(1.2, 5.2), 0, Vector2(7.0, 5.0), 1.9],
 		["tear", Vector2(1.9, 1.9), 0, Vector2(5.4, 5.7), float(M._arg("tearat")) if M._arg("tearat") != "" else 1.95],
@@ -458,3 +479,103 @@ func _cost() -> void:
 	K.play("idle", 0)
 	await M._wait(0.5)
 	await _time("without him")
+
+
+# --- HIS ENTRANCE ---
+
+var _n := 0
+var _bad := 0
+func _line(ok: bool, what: String) -> void:
+	_n += 1
+	_bad += 0 if ok else 1
+	print("PHARAOH2 INTRO %s: %s" % ["ok" if ok else "WRONG", what])
+
+
+## Where the picture he is in is on the screen, px.
+func _him() -> Rect2:
+	var R := Rect2()
+	var F: Array = K._frames()[K._pic_n]
+	var xf: Transform2D = K._figure.get_global_transform_with_canvas()
+	for i in range(0, F.size(), 6):
+		var q: Rect2 = xf * Rect2(F[i + 4], F[i + 5], F[i + 2], F[i + 3])
+		R = q if i == 0 else R.merge(q)
+	return R
+
+
+func _intro(film: bool) -> void:
+	var Cine = load("res://scripts/boss_cine.gd")
+	if K.scene == null:
+		_line(false, "he stands as a statue as the floor begins (--pharaoh2intro=1)")
+		return
+	_line(true, "he stands as a statue as the floor begins (%s, his room at %s)" % [P.DIR if "DIR" in P else "", K.at])
+	h.world = K.at + Vector2(float(M._arg("introx")) if M._arg("introx") != "" else 1.0, 13.0)
+	# (the floor's name and the hero's first word are read and gone)
+	await M._wait(4.8)
+	if film:
+		DirAccess.make_dir_recursive_absolute(dir + "/f")
+		RenderingServer.frame_post_draw.connect(_frame)
+	M.loot.msgs.clear()
+	var life: float = h.life
+	var walls := [K._walls.get_child_count(), K._floor.get_child_count()]
+	var t := 0.0
+	var began := -1.0
+	var out := 0.0
+	var bars := 0
+	var seen_hero := 0
+	var frames := 0
+	var stills := [0.4, 1.0, 1.7, 2.6, 3.3, 4.0, 4.6, 5.4, 5.95, 6.3, 7.0, 7.35, 7.5, 8.0, 9.2] if not film else []
+	var V: Vector2 = M.get_viewport().get_visible_rect().size
+	while t < 24.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		var c = K.scene.c if K.scene != null else null
+		if c != null and is_instance_valid(c):
+			if began < 0.0:
+				began = t
+			_way(Vector2.ZERO) if h.scene_pace <= 0.0 and c.t < 0.05 else null
+			if not stills.is_empty() and c.t >= stills[0]:
+				await _shot("i_%04d" % int(stills.pop_front() * 100.0))
+			if c.t > 0.9:
+				frames += 1
+				var R := _him()
+				var hb: float = roundf(V.y * Cine.BARS)
+				var over: float = maxf(maxf(hb - R.position.y, R.end.y - V.y + hb), maxf(-R.position.x, R.end.x - V.x))
+				if c.t < 3.0 or c.t > 6.9:
+					out = maxf(out, over)
+				var p: Vector2 = h.get_global_transform_with_canvas().origin
+				if p.x > 20 and p.x < V.x - 20 and p.y > hb + 60 and p.y < V.y - hb:
+					seen_hero += 1
+				bars += 1 if h.held > 0.0 or h.scene_pace > 0.0 else 0
+		elif began >= 0.0:
+			break
+		elif not K.awake:
+			_way(Vector2(1.0, 8.2) - K.hero_at())
+	_way(Vector2.ZERO)
+	_line(began >= 0.0 and K.awake and K.state == "wound", "his fight begins %.1f s after his entrance" % (t - began))
+	_line(t - began >= 8.0 and t - began <= 10.0, "8 to 10 s long")
+	_line(is_equal_approx(h.life, life) or h.life > life, "the hero is not struck: %.0f of %.0f" % [h.life, life])
+	_line(is_equal_approx(K.boss.life, K.boss.max_life), "nor he")
+	_line(out <= 2.0, "all of him between the bars but where the camera goes in on his face: at most %.0f px out" % out)
+	_line(bars == frames, "the hero held or led all through: %d of %d frames; %d with the hero in the picture" % [bars, frames, seen_hero])
+	_line(K.clip == "idle" and K.kp.distance_to(Vector2(1.9, 1.9)) < 1.3 and K._stands(K.kp), "he stands at %s" % K.kp)
+	await M._wait(1.2)
+	if film:
+		for i in 45:
+			await M.get_tree().process_frame
+		RenderingServer.frame_post_draw.disconnect(_frame)
+		return
+	await _shot("i_9999")
+	await M._wait(5.0)
+	_line(K._walls.get_child_count() == walls[0] and K.P._ground_mat.get_shader_parameter("hall").w == 0.0 and K._body_mat.get_shader_parameter("stone") == Vector3.ZERO, "the hall's light is the fight's again")
+	_line(not K.boss.has_meta("king_scene") or not is_instance_valid(K.boss.get_meta("king_scene")), "nothing left of its stage")
+	_line(M.map.shut[int(K.at.y + 9.5) * M.map.w + int(P.land["front"]["door"][0])] == 1 and not h._clear(K.at.x, K.at.y + 10.0) and h._clear(K.at.x, K.at.y + 8.5), "the way out is shut")
+	# THE GAME'S RETRY of him: awake as the hero comes back
+	Cine.again["pharaoh2"] = true
+	await M.go_to("pyramid_floor", "start")
+	await M._wait(1.0)
+	P = M.pyramid
+	K = P.king2
+	Cine.again["pharaoh2"] = true
+	await M._wait(0.2)
+	_line(K.scene == null and K.clip == "idle", "on the game's retry he stands there awake: no statue, no entrance")
+	print("PHARAOH2 INTRO: %d checks, %d wrong" % [_n, _bad])

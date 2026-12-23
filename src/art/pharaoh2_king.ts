@@ -127,7 +127,7 @@ function hand(o: Solid, F: Frame, curl: number, thumb: 1 | -1, seed: number, wou
 }
 
 /** HIS HEADPIECE, one thing: the mask and the striped headcloth of gold and blue. `F`: middle of the head, y out of its face. `broken`: its corner gone. */
-export function headpiece(o: Solid, F: Frame, broken: boolean, chest: Frame | null): void {
+export function headpiece(o: Solid, F: Frame, broken: boolean, chest: Frame | null, late?: readonly [Frame, Frame]): void {
   const wide = (v: number): number => 0.60 * (1 - 0.4 * Math.max(0, -v - 0.05) ** 1.5) * (1 - 0.12 * Math.max(0, v - 0.4));
   const g = (x: number, z: number, cx: number, cz: number, sx: number, sz: number): number => Math.exp(-(((x - cx) / sx) ** 2) - ((z - cz) / sz) ** 2);
   const face = (U: number, V: number, d: number): V3 => {
@@ -189,7 +189,35 @@ export function headpiece(o: Solid, F: Frame, broken: boolean, chest: Frame | nu
   for (let i = 0; i < 7; i++) { const a = at(F, 0, 0.62 + 0.025 * i, -0.72 - i * 0.13), b = at(F, 0, 0.645 + 0.025 * i, -0.72 - (i + 1.05) * 0.13); o.rod(a, b, 0.15 - i * 0.004, 0.115, 6, i % 2 ? Mat.Lapis : Mat.Gold, 80 + i * 30, F.x); }
   o.rod(at(F, 0, 0.8, -1.62), at(F, 0, 0.9, -1.74), 0.15, 0.05, 6, Mat.Gold, 85, F.x);
   scarab(o, at(F, 0, 0.72, 0.82), dir(F, 0, -0.1, 1), dir(F, 0, 1, 0.1), 0.34, Mat.Gold, 5);
-  void chest;
+  // BEHIND: the cloth over his nape and shoulders, drawn together between them into a bound tail that comes after him
+  const way = (v: number): number => (v - 0.5) * Math.PI;
+  const back = (u0: number, v: number, d: number): V3 => {
+    const u = 1 - (1 - u0) ** 1.25, a = way(v), c = Math.cos(a), q = Math.sin(a);
+    const T = at(F, q * 0.7, -0.12 - c * 0.52, 0.84 - (1 - c) * 0.22), M = at(F, q * 0.98, -0.08 - c * 0.72, 0.02 - 0.3 * c * c);
+    const B = chest ? at(chest, q * 1.36, -0.34 - c * 0.66, 0.88 - 1.5 * c ** 1.4) : at(F, q * 1.12, -0.3 - 0.16 * c, -0.95 - 0.4 * c * c);
+    const p = add(add(mul(T, (1 - u) * (1 - 2 * u)), M, 4 * u * (1 - u)), B, u * (2 * u - 1));
+    // (out over the back of his skull)
+    const q0 = add(p, F.y, d - 0.3 * c * Math.exp(-(((u - 0.24) / 0.17) ** 2)));
+    return chest ? add(add(q0, chest.y, -0.12 * c * Math.exp(-(((u - 0.74) / 0.2) ** 2))), chest.z, 0.06 * Math.sin(u * 3.1)) : q0;
+  };
+  for (let i = 0; i < 17; i++) {
+    const f = (u: number, v: number, d: number): V3 => { const p = back((i + u * 1.15) / 17.15, v, d); return add(p, norm(sub(p, at(F, 0, 0.3, (0.8 - i * 0.107)))), 0.06 * (1 - u)); };
+    o.thick(2, 22, (u, v) => f(u, v, 0), (u, v) => f(u, v, 0.1), Mat.Stripe, Mat.Gold, i + 1);
+  }
+  if (chest) {
+    // (the tail: a gold clasp, then bound round and round, thinner downward, a gold end)
+    const [l1, l2] = late ?? [chest, chest], off = (p: V3): V3 => { const y = dot(sub(p, chest.o), chest.y); return y > -0.82 ? add(p, chest.y, -0.82 - y) : p; };
+    const pts: V3[] = [at(chest, 0, -1.0, -0.5), off(at(l1, 0, -1.0, -1.5)), off(at(l2, 0, -0.95, -2.55))];
+    const line = (t: number): V3 => add(add(mul(pts[0], (1 - t) * (1 - 2 * t)), pts[1], 4 * t * (1 - t)), pts[2], t * (2 * t - 1));
+    o.rod(line(-0.03), line(0.07), 0.44, 0.38, 9, Mat.Gold, 86, chest.x);
+    for (let i = 0; i < 10; i++) { const a = 0.06 + i * 0.086, r = 0.34 - i * 0.012; o.rod(line(a), line(a + 0.09), r, r - 0.045, 8, i % 2 ? Mat.Gold : Mat.Lapis, 90 + i * 30, chest.x); }
+    o.rod(line(0.91), line(1.0), 0.27, 0.12, 8, Mat.Gold, 87, chest.x);
+  }
+}
+/** Where his breast is in a pose: its frame, alone. */
+export function chestOf(P: Pose): Frame {
+  const pel = turned({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, P.hip, ...P.pelvis), half = turned(pel, at(pel, 0, 0.02, 1.0), P.chest[0] * 0.55, P.chest[1] * 0.5, P.chest[2] * 0.5);
+  return turned(pel, at(half, 0, 0.05, 0.98), ...P.chest);
 }
 
 /** A SCARAB at `p`, going `fwd`, its back toward `up`, `size` long. */
@@ -260,7 +288,7 @@ function gaunt(o: Solid, a: V3, b: V3, front: V3, fat: number, two: boolean, see
 }
 
 /** HIM. */
-export function king(o: Solid, P: Pose): Built {
+export function king(o: Solid, P: Pose, late?: readonly [Frame, Frame]): Built {
   const G: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
   const pel = turned(G, P.hip, ...P.pelvis);
   const mid = at(pel, 0, 0.02, 1.0);
@@ -310,7 +338,7 @@ export function king(o: Solid, P: Pose): Built {
   o.skin(8, 20, (u, v) => nk(u, v * TAU), Mat.Skin, 12);
   if (wound) wind(o, nk, 0.9, 0.05, 0.95, 0.22, 330);
   skull(o, HF, P.jaw ?? 0, bare);
-  if (P.masked) headpiece(o, HF, true, ch);
+  if (P.masked) headpiece(o, HF, true, ch, late);
 
   // --- HIS ARMS ---
   const hands = {} as Record<'L' | 'R', Frame>;
@@ -453,8 +481,9 @@ export function king(o: Solid, P: Pose): Built {
       return at(ch, sx * wx * q, 0.06 + cy * wy * q + (cy > 0 ? off * 0.8 : -off * 0.8), 0.98 - down + 0.12 * r * Math.abs(sx) + off * 0.6);
     };
     const rows = 5;
-    for (let i = rows - 1; i >= 0; i--) o.thick(3, 64, (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.12 + 0.07 * u), (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.04), Mat.Collar, Mat.Gold, i);
+    for (let i = rows - 1; i >= 0; i--) o.thick(3, 64, (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.12 + 0.07 * u), (u, v) => col((i + u * 1.12) / rows, v * TAU, 0.04), Mat.Collar, Mat.Gold, i, P.masked ? (_u, v) => Math.cos(v * TAU) > -0.3 : undefined);
     for (let j = 0; j < 44; j++) {
+      if (P.masked && Math.cos(((j + 0.5) / 44) * TAU) < -0.3) continue;
       const a = ((j + 0.5) / 44) * TAU, p = col(1.02, a, 0.16), q = add(p, ch.z, -0.24), out = norm(sub(q, at(ch, 0, 0, -0.1)));
       o.rod(p, add(q, out, 0.03), 0.05, 0.085, 5, j % 2 ? Mat.Gold : Mat.Lapis, 960 + j);
     }
