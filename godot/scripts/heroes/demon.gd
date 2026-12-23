@@ -18,9 +18,9 @@ extends "res://scripts/heroes/kit.gd"
 
 static var DEMON_HERO := false
 
-const N := {
+static var N := {
 	"burn": {"share": 0.4, "secs": 4.0, "tick": 0.5},
-	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "boss": 4.0, "sink": 5.0, "death": 0.08, "home": 0.42, "hot": 2.0, "less": 0.3, "cools": 0.9},
+	"ring": {"least": 2.0, "most": 5.0, "near": 8.0, "fill": 24.0, "each": 1.0, "boss": 4.0, "sink": 5.0, "death": 0.05, "home": 0.42, "hot": 2.0, "less": 0.3, "cools": 0.9},
 	"damning": {"pay": 1.5, "throw": 2.4},
 	"step": {"secs": 0.3, "slam": 0.067, "burst": 2.4, "groundR": 2.0, "groundSecs": 3.0, "land": 0.86},
 	"roar": {"secs": 1.4, "burst": 0.27, "held": 0.75, "first": 63},
@@ -44,6 +44,8 @@ var _ripping := false
 var burning := 0.0
 var roar_t := -1.0
 var _roar_due := false
+## (the floor fades in as he comes: he roars once it is to be seen)
+var _fade := 0.0
 var _land_t := -1.0
 var _deny := 0.0
 var _stopped := false
@@ -118,7 +120,8 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 		if _land_t >= float(N["step"]["land"]) or (_land_t > 0.36 and way != Vector2.ZERO) or not attack.is_empty():
 			_land_t = -1.0
 	_tick(dt)
-	if _roar_due and not h.in_town and h.alive and h._arrive_t < 0.0 and h.scene_pace <= 0.0:
+	_fade = maxf(0.0, _fade - dt)
+	if _roar_due and _fade <= 0.0 and not h.in_town and h.alive and h._arrive_t < 0.0 and h.scene_pace <= 0.0:
 		_roar_due = false
 		_roar_begins()
 	if roar_t >= 0.0:
@@ -139,7 +142,7 @@ func _step_own(dt: float) -> void:
 	burning = 0.0
 	for m in h.monsters.list:
 		if is_instance_valid(m) and not m.dead and m.burn_t > 0.0 and m.world.distance_to(h.world) <= float(R["near"]) + m.r:
-			burning += float(R["boss"]) if m.boss else 1.0
+			burning += float(R["boss"]) if m.boss else float(R["each"])
 	if burning > 0.0:
 		blaze += burning / float(R["fill"]) * dt
 	elif homes.is_empty():
@@ -555,6 +558,7 @@ func _clear_own() -> void:
 	_ran_from = -1.0
 	_rear_t = -1.0
 	_roar_due = true
+	_fade = 0.4
 	if not h.arts.is_empty() and not h.arts.has("roar"):
 		h.arts["roar"] = preload("res://scripts/baked_hero.gd").new("res://assets/heroes", "warlock", "dungeon")
 

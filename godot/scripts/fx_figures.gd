@@ -341,6 +341,9 @@ func _hero_tint() -> void:
 			tint = Color(L.P["bu4"], 0.3)
 		elif float(h.get("poison_t")) > 0.0:
 			tint = Color(L.P["vn4"], 0.3)
+		# (THE DEMON is black all over: a tint made for coloured clothes would be all there is to see of him: heroes/demon.gd)
+		if str(h.cls) == "demon":
+			tint.a *= 0.4
 	var over = h.get_node_or_null("StateTint")
 	if tint.a <= 0.0:
 		if over != null:
