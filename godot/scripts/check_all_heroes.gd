@@ -89,6 +89,7 @@ func _write() -> void:
 
 func _switches(on: bool) -> void:
 	preload("res://scripts/cards_true.gd").CARDS_TRUE = on
+	preload("res://scripts/talents_true.gd").TALENTS_TRUE = on
 	preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = on
 	M.DemonHero.DEMON_HERO = on
 	Talents.D = {}
