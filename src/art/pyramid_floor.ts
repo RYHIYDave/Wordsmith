@@ -326,7 +326,7 @@ export const STUFF: string[] = [
 const VOID = 31;
 /** The colours' nine tones, a row each (32 rows; the last the dark beyond everything). */
 /** THE HALF LIGHT IN HERE IS BLUE AND VIOLET, and what the sun lies on is gold: a colour as it is under each of nine lights. (The two waters
- * have their own: lapis, never cyan; where the beam lies on them the lines burn gold.) */
+ * have their own: lapis, never cyan; near one another in the half light, so that a fight on them is calm; where the beam lies on them the lines burn gold.) */
 const LIGHTS: readonly (readonly [number, number, number])[] = [[0.13, 0.14, 0.30], [0.2, 0.2, 0.42], [0.3, 0.29, 0.55], [0.44, 0.42, 0.7], [0.68, 0.64, 0.84], [1, 0.97, 0.94]];
 const HAZE: readonly number[] = [0.34, 0.28, 0.22, 0.16, 0.08, 0];
 const rgbOf = (c: string): RGB => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as unknown as RGB;
@@ -337,8 +337,8 @@ const under = (c: string): RGB[] => {
   return [...LIGHTS.map((l, i) => to(b.map((v, j) => v * l[j]) as unknown as RGB, c === '#7c6058' ? [30, 30, 70] : [58, 54, 124], Math.min(0.9, HAZE[i] * (COLD[c] ?? 1)))), to(b, [255, 214, 130], 0.34), to(b, [255, 230, 160], 0.62), to(b, [255, 246, 212], 0.86)];
 };
 const WATERS: Record<string, string[]> = {
-  [RIVER.deep]: ['#14173f', '#181d57', '#1b256c', '#203182', '#263d99', '#2d4bb2', '#3658c8', '#4068e0', '#7492f4'],
-  [RIVER.light]: ['#1c2150', '#242c6c', '#2e3b8a', '#3a4da8', '#4a60c4', '#6078dc', '#d8a45c', '#ffcb5e', '#ffefb4'],
+  [RIVER.deep]: ['#151942', '#1a205a', '#1e2971', '#243688', '#2c43a0', '#2d4bb2', '#3658c8', '#4068e0', '#7492f4'],
+  [RIVER.light]: ['#1b1f4d', '#222a68', '#2b3785', '#3648a2', '#445abd', '#6078dc', '#d8a45c', '#ffcb5e', '#ffefb4'],
 };
 export const NIGHT = '#1b1b42';
 export const TONES: RGB[][] = Array.from({ length: 32 }, (_, i) => (i >= STUFF.length ? Array(9).fill(rgbOf(NIGHT)) : WATERS[STUFF[i]] ? WATERS[STUFF[i]].map(rgbOf) : under(STUFF[i])));

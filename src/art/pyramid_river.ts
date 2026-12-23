@@ -171,6 +171,34 @@ export function river(G: Ground): River {
     if (v < 0.24 && Math.abs(Math.abs(u) - 0.1) < 0.05) return [RIVER.bark, -0.3];
     return null;
   };
+  /** IN GOLD the garden is of lotus, as tall as the trees: an open flower on its stalk between two buds; a leaf with its notch and its ribs. */
+  const lotus = (u: number, v: number, high: number, wide: number, n: number): Laid | null => {
+    if (n % 3 === 0) {
+      const R = wide * 0.46, c = high - R - 0.06, r = Math.hypot(u, v - c), w = Math.abs(Math.atan2(u, v - c));
+      // (the notch goes in to the middle, where the stalk is; its ribs run out from there)
+      if (r < R && w > 0.34 * (1 - (r / R) * 0.25)) {
+        if (r > R - 0.07) return [RIVER.gilt, 1.4];
+        if (r < 0.12) return [RIVER.gilt, 1.2];
+        return Math.abs((((w - 0.34) * 2.5) % 1) - 0.5) < 0.05 / Math.max(0.12, r) ? [RIVER.reed, -0.4] : [RIVER.leaf, 0.6];
+      }
+      return Math.abs(u) < 0.05 && v < c - R && v > 0.03 ? [RIVER.leaf, 0.4] : null;
+    }
+    const c = high * 0.4, r = Math.hypot(u, v - c), w = Math.atan2(u, v - c), long = Math.min(high - c - 0.03, wide * 0.56);
+    // (seven pointed petals, the outer ones behind; the three of the calyx green)
+    for (const [a, l, k] of [[0, 1, 0], [0.52, 0.97, 1], [-0.52, 0.97, 1], [1.0, 0.92, 0], [-1.0, 0.92, 0], [1.46, 0.84, 2], [-1.46, 0.84, 2]] as const) {
+      const s = Math.cos(w - a) * r / (long * l), o = Math.abs(Math.sin(w - a) * r);
+      if (Math.abs(w - a) > 1.2 || s < 0 || s > 1) continue;
+      const half = 0.2 * wide * 0.62 * Math.sin(Math.PI * Math.min(1, s * 0.86 + 0.14));
+      if (o < half) return o > half - 0.045 ? [PAINT.line, -0.6] : k === 2 ? [RIVER.leaf, 0.7] : k === 1 ? [PAINT.gold, 1.5] : [PAINT.white, 0.9];
+    }
+    if (v < c && v > 0.03 && Math.abs(u) < 0.06) return [RIVER.leaf, 0.5];
+    for (const s of [1, -1]) {
+      const x = s * u - wide * 0.36, b = high * 0.3;
+      if (Math.abs(x) < 0.1 * Math.sin(Math.PI * Math.max(0, Math.min(1, (v - b) / 0.42))) ) return v > b + 0.17 ? [PAINT.gold, 1.5] : [RIVER.leaf, 0.6];
+      if (v > 0.03 && v < b + 0.03 && Math.abs(s * u - wide * 0.36 * Math.sqrt(v / b)) < 0.05) return [RIVER.leaf, 0.4];
+    }
+    return null;
+  };
   const room = (P: (typeof plan)[number], x: number, y: number): { d: Laid; water: boolean } => {
     const { r, ring, path } = P, rich = r.skin === 'rich';
     const l = x - r.x, t = y - r.y, R = r.x + r.w - x, B = r.y + r.h - y;
@@ -202,8 +230,8 @@ export function river(G: Ground): River {
     }
     const flat = cy < cx, u = flat ? x - r.x - ring : y - r.y - ring, long = (flat ? r.w : r.h) - 2 * ring;
     const many = Math.max(1, Math.round(long / (wide * 1.08))), step = long / many, i = Math.max(0, Math.min(many - 1, Math.floor(u / step)));
-    const q = tree(u - (i + 0.5) * step, foot - (flat ? cy : cx), high, Math.min(wide, step * 0.98), i + (flat ? 0 : 1));
-    return { d: q ? gild(q, rich) : ground, water: false };
+    const at: [number, number, number, number, number] = [u - (i + 0.5) * step, foot - (flat ? cy : cx), high, Math.min(wide, step * 0.98), i + (flat ? 0 : 1)];
+    return { d: (rich ? lotus(...at) : tree(...at)) ?? ground, water: false };
   };
   // THE CROCODILE's stretch: the longest painted passage that has no trap in its floor
   const long = [...lanes].filter((l) => l.skin === 'paint' && !G.traps.some(([x, y]) => has(l, x, y))).sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))[0];

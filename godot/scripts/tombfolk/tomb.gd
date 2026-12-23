@@ -92,7 +92,7 @@ func shown(m) -> Dictionary:
 			return {"hide": true} if float(a1["taken"]) >= 1.0 else {}
 		m._sprite.material = crusted(m.art.name)
 		return {}
-	m._sprite.material = hot(m.art.name) if burns(m) else (linen(m) if m.kind == "tomb_mummy" and not m.dead else Ink.ink(TDIR, m.art.name))
+	m._sprite.material = hot(m.art.name) if burns(m) else (linen(m) if m.kind == "tomb_mummy" and not m.dead else (thinned(m.art.name) if m.kind != "tomb_guardian" and covers(m) else Ink.ink(TDIR, m.art.name)))
 	return {}
 
 
@@ -112,11 +112,29 @@ const LINENS := [[Color("#fff6e2"), 0.2], [Color("#e8c48e"), 0.0], [Color("#d9a6
 const HALL := Color("#0c0e30")
 const BEHIND := [[2.9, 0.0], [4.6, 0.16], [99.0, 0.29]]
 static var _linens := {}
+## HE IS SEEN IN THE THICKEST CROWD: whoever stands before him and covers him on the screen is half clear.
+const THIN := 0.42
+static func covers(m) -> bool:
+	var h = m.mgr.hero
+	if h == null or not h.alive or m.dead:
+		return false
+	var d := Iso.to_screen(m.world.x - h.world.x, m.world.y - h.world.y)
+	return absf(d.x) < 27.0 and d.y > -3.0 and d.y < 50.0
+
+
+static func thinned(figure: String) -> ShaderMaterial:
+	var key := figure + ":thin"
+	if not _linens.has(key) or not is_instance_valid(_linens[key]):
+		var M: ShaderMaterial = Ink.ink(TDIR, figure).duplicate()
+		M.set_shader_parameter("thin", THIN)
+		_linens[key] = M
+	return _linens[key]
 static func linen(m) -> ShaderMaterial:
 	var d: float = m.world.distance_to(m.mgr.hero.world) if m.mgr.hero != null else 0.0
 	var far := 0 if d < BEHIND[0][0] else (1 if d < BEHIND[1][0] else 2)
 	var one := int(fmod(m.own_seed * 61.7, 3.0))
-	var key := "%s:%d:%d" % [m.art.name, one, far]
+	var clear := covers(m)
+	var key := "%s:%d:%d:%s" % [m.art.name, one, far, clear]
 	if not _linens.has(key) or not is_instance_valid(_linens[key]):
 		var M: ShaderMaterial = Ink.ink(TDIR, m.art.name).duplicate()
 		var a: float = LINENS[one][1]
@@ -124,6 +142,7 @@ static func linen(m) -> ShaderMaterial:
 		var k := 1.0 - (1.0 - a) * (1.0 - b)
 		var c: Color = (LINENS[one][0] * a * (1.0 - b) + HALL * b) / maxf(k, 0.001)
 		M.set_shader_parameter("tint", Color(c.r, c.g, c.b, k))
+		M.set_shader_parameter("thin", THIN if clear else 1.0)
 		_linens[key] = M
 	return _linens[key]
 

@@ -10,6 +10,7 @@ uniform vec4 tint = vec4(0.0);
 uniform float sunk = 0.0;
 uniform float burns = 0.0;
 uniform float crust = 0.0;
+uniform float thin = 1.0;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 sand[4];
 uniform int n = 0;
@@ -50,7 +51,7 @@ void fragment() {
 		if (up < at - 0.16 || (a < 0.9 && r2(g + 9.0) < sunk * 1.6)) a = 0.0;
 		else if (up < at && a > 0.9) c = sand[int(r2(g + floor(sunk * 24.0)) * 3.99)];
 	}
-	COLOR = vec4(mix(c, tint.rgb, tint.a), a) * own;
+	COLOR = vec4(mix(c, tint.rgb, tint.a), a * thin) * own;
 }
 """
 const SANDS: Array[Color] = [Color("#8c5f68"), Color("#c48f5a"), Color("#e0b26c"), Color("#f4d69a")]

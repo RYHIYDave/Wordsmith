@@ -248,7 +248,7 @@ func shown(m) -> Dictionary:
 	var its := super.shown(m)
 	if in_tomb(m) and not (m.held_in and m._sprite.material.has_meta("cut")):
 		var T = load("res://scripts/tombfolk/tomb.gd")
-		m._sprite.material = T.hot("old_guard") if T.burns(m) else Ink.ink(T.TDIR, "old_guard")
+		m._sprite.material = T.hot("old_guard") if T.burns(m) else (T.thinned("old_guard") if T.covers(m) else Ink.ink(T.TDIR, "old_guard"))
 	if not its.is_empty():
 		return its
 	if float(a1["heap"]) >= 0.0:
