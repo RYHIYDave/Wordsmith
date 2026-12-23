@@ -13,7 +13,7 @@ const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const Dmg := preload("res://scripts/check_dmg.gd")
 const Iso := preload("res://scripts/iso.gd")
 
-const LIVES := 16.0
+const LIVES := 8.0
 
 var M
 var h
@@ -206,7 +206,7 @@ func _measure() -> void:
 	# (`--lv=<n>`: one level only, so that the levels are run side by side)
 	for lv in ([int(M._arg("lv"))] if M._arg("lv") != "" else [1, 3, 20, 50]):
 		_level(lv)
-		seed(7)
+		seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 		# (`--part=dps` or `--part=live`: one part only)
 		var part: String = M._arg("part")
 		var one: float = await _dps(1, 3.5) if part != "live" else 0.0
@@ -224,6 +224,7 @@ func _measure() -> void:
 				lost += r[1] / LIVES
 				near += r[2] / LIVES
 			ts.sort()
+			print("TINKLIVE all: %s" % [ts.map(func(q): return snappedf(q, 0.1))])
 			ls = "; LIVE %.1f s, the nearest came to %.1f tiles, %.0f%% of her life lost" % [(ts[int(LIVES / 2.0)] + ts[int(LIVES / 2.0) - 1]) / 2.0, near, lost * 100.0]
 		var s := "TINKDMG %s level %d: ONE %.1f a second; PACK %.1f a second%s (her tap %.2f a second)" % ["TURRETS" if TK.TINK_TURRETS else "TODAY  ", lv, one, pack, ls, h.loadout.r(0)["rate"]]
 		print(s)
@@ -929,6 +930,9 @@ func _film2() -> void:
 	var path_t := 0.0
 	var tap_t := 0.0
 	var hold_t := 0.0
+	# (her thumb lifted a moment between one hold and the next)
+	var up_t := 0.0
+	var swipe_t := 0.0
 	var fights := 0
 	while _film_t < 41.0:
 		await _frame()
@@ -968,13 +972,21 @@ func _film2() -> void:
 		D.spot = h.world
 		D.way = Vector2.ZERO
 		_stick(_off())
-		var near := awake.filter(func(m): return m.world.distance_to(h.world) < 2.8).size()
-		if near >= 2 and h.kit.charges[2] > 0 and h.kit.move.is_empty() and _way != Vector2.ZERO:
-			# (swiped away over their heads: Drop In, and they run after her into it)
+		var near := awake.filter(func(m): return m.world.distance_to(h.world) < 3.3).size()
+		swipe_t -= dt
+		if awake.size() >= 3 and swipe_t <= 0.0 and h.kit.charges[2] > 0 and h.kit.move.is_empty():
+			# (nobody near: in among them, a turret coming down with her; some near: away over their heads)
+			if near == 0 and T.lock != null:
+				_way = (T.lock.world - h.world).normalized()
+			elif _way == Vector2.ZERO:
+				_way = -(awake[0].world - h.world).normalized()
+			swipe_t = 7.0
+			# (swiped: Drop In)
 			T._flick = Iso.to_screen(_way.x, _way.y)
 			_mark("swipe")
 			continue
-		if hold_t <= 0.0 and h.kit.charges[1] > 0 and h.mana >= h.mana_of(1) and awake.size() >= 3 and T.lock != null:
+		up_t = 0.0 if hold_t > 0.0 else up_t + dt
+		if up_t > 0.2 and h.kit.move.is_empty() and h.kit.charges[1] > 0 and h.mana >= h.mana_of(1) and awake.size() >= 3 and T.lock != null:
 			T.aim.merge({"active": true, "id": 98, "x": 420.0, "y": 170.0, "sx": 420.0, "sy": 170.0, "held": true}, true)
 			hold_t = 0.45
 			_mark("hold")

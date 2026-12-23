@@ -1740,6 +1740,9 @@ func _blow_at(at: Vector2, i: int, frac: float, leaves: bool) -> void:
 			for m in h.monsters.list:
 				if is_instance_valid(m) and not m.dead and m.world.distance_to(at) <= rad + m.r:
 					m.throw_from(at, float(B["throw"]), 0.18)
+					# (and all it strikes reel, as from a landing)
+					if k == 0:
+						m.rare_stagger(float(TK.LAND["secs"]))
 					if big and k == 0:
 						m.stun_for(float(_T()["bigOne"]["down"]), "", true)
 	bang.call(0)

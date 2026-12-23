@@ -76,7 +76,7 @@ const DOES := {
 
 const SKILL := {
 	"contraption": {"name": "Turret", "verb": "THROW A TURRET",
-		"desc": "Throw a turret up to 6 tiles. The turret throws bombs at nearby enemies. Where it lands, enemies stagger. Up to 3 at once: throw another and the oldest blows up, hitting enemies within 2.3 tiles."},
+		"desc": "Throw a turret up to 6 tiles. The turret throws bombs at nearby enemies. Where it lands, enemies stagger. Up to 3 at once: throw another and the oldest blows up, hitting and staggering enemies within 2.3 tiles."},
 	"golem": {"range": 6.0, "verb": "PLANT THE GOLEM",
 		"desc": "Plant your Golem up to 6 tiles away. The Golem slams down, then stands and shoots at enemies, with a big shot every 6 seconds. HOLD again to plant the Golem somewhere else, or near the Golem to fire the big shot at once."},
 }
