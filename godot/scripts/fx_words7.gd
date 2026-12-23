@@ -4068,7 +4068,7 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 		if sprite.texture != null:
 			var img := _image_of(sprite.texture)
 			if Dead2.inked(sprite):
-				img = Dead2.in_colour(img)
+				img = Dead2.in_colour(img, sprite)
 			elif sprite.material != null and sprite.material.has_meta("figure"):
 				img = DesertInk.in_colour(img, sprite.material)
 			if sprite.flip_h:

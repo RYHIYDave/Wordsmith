@@ -18,6 +18,7 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const Dead2 := preload("res://scripts/act1/dead2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -306,6 +307,8 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
+		# (one whose pictures are numbers has no clear dots of its own: act1/dead2.gd flat)
+		over.material = Dead2.flat(sp) if Dead2.inked(sp) else _flat_material()
 		over.visible = true
 		over.texture = sp.texture
 		over.offset = sp.offset

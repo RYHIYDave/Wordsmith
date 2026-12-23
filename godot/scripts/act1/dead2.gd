@@ -247,12 +247,28 @@ static func clipped(S: CanvasItem, pts: PackedVector2Array) -> void:
 	S.material.set_shader_parameter("n", pts.size() / 6)
 
 
-## (a picture of theirs as it looks, for what cuts a body in two: fx_words7.gd _cut_show)
-static func in_colour(img: Image) -> Image:
+## (their outline filled with one colour, for what lies over a burning, chilled or poisoned one: fx_figures.gd; without it the numbers' whole
+## box was filled. As art/physician-anew mends it for the Physician)
+static var _flats := {}
+static func flat(c: CanvasItem) -> ShaderMaterial:
+	var key: String = c.get_meta("pal", "pal")
+	if not _flats.has(key):
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nuniform sampler2D pal : filter_nearest;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { COLOR = vec4(tint.rgb, tint.a * texelFetch(pal, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0).a); }\n"
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("pal", ink(key).get_shader_parameter("pal"))
+		_flats[key] = mat
+	return _flats[key]
+
+
+## (a picture of theirs as it looks, for what cuts a body in two: fx_words7.gd _cut_show; `of` whose, where it has colours of its own)
+static func in_colour(img: Image, of: CanvasItem = null) -> Image:
 	if _pal == null:
 		_pal = (load(DIR + "/pal.png") as Texture2D).get_image()
+	var p := _pal if of == null or not of.has_meta("pal") else (ink(of.get_meta("pal")).get_shader_parameter("pal") as Texture2D).get_image()
 	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
 	for y in img.get_height():
 		for x in img.get_width():
-			out.set_pixel(x, y, _pal.get_pixel(img.get_pixel(x, y).r8, 0))
+			out.set_pixel(x, y, p.get_pixel(img.get_pixel(x, y).r8, 0))
 	return out

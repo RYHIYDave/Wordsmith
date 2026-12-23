@@ -1333,6 +1333,9 @@ func _ready() -> void:
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
 	elif _arg("altarnames") == "0":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = false
+	# (THE MOUNTAIN'S SMALL ONES ANEW, act1/small_anew.gd MOUNTAIN_SMALL_ANEW, off: `--mountainsmall=1` for a run)
+	if _arg("mountainsmall") != "":
+		preload("res://scripts/act1/small_anew.gd").MOUNTAIN_SMALL_ANEW = _arg("mountainsmall") == "1"
 	# (THE PRISON'S DEAD ANEW, act1/dead2.gd DEAD_ANEW, off: `--deadanew=1` for a run)
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
@@ -5692,6 +5695,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FOG WOLF REDRAWN, behind act1/wolf2.gd WOLF_REDRAW: check_wolf2.gd)
 	if _arg("only") == "wolf2":
 		await load("res://scripts/check_wolf2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MOUNTAIN'S SMALL ONES ANEW, behind act1/small_anew.gd MOUNTAIN_SMALL_ANEW: check_small_anew.gd)
+	if _arg("only") == "smallanew":
+		await load("res://scripts/check_small_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRISON'S DEAD ANEW, behind act1/dead2.gd DEAD_ANEW: check_dead2.gd)
