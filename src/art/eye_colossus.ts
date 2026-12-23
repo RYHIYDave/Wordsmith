@@ -93,6 +93,11 @@ const RIPPLES = [7, 15, 26, 41, 60, 84];
 /** Scum on the water where he breaks it. */
 const SCUM: RGB = hex('#4a4a2a');
 /** Barnacles crusting him at the water: ancient. */
+/** And streaming, in his entrance (`ColossusAnim.wet`): seven tones, the dark ones indigo; and the wet's shine. */
+const seven = (...c: string[]): readonly RGB[] => c.map(hex);
+const WET_BACK = seven('#07080f', '#10121f', '#1a202e', '#2a3636', '#40503f', '#5f6d4c', '#858c62');
+const WET_PALE = seven('#0b0912', '#191623', '#2f2a35', '#524b47', '#787056', '#a0956c', '#c6bb8e');
+const WET_SHINE = seven('#8c9a92', '#bcc8bd');
 export const CO_BARNACLE = ramp('#2a2a28', '#46443e', '#6a665c', '#8e897c', '#b2ac9c');
 /** Raw flesh: his gums, the rim of flesh round his eye: wet, red, not glowing. */
 export const CO_RAW = ramp('#200a0c', '#3e1216', '#5e1e20', '#7e302e', '#a04840');
@@ -244,6 +249,10 @@ export interface ArmPose {
    *  Only what lies low, from `squashFrom` along it (0 its root, 1 its tip) out, is squashed; the rest of it is round. */
   squash?: number;
   squashFrom?: number;
+  /** HIS ENTRANCE (art/eye_scene.ts; absent in all his fight): the way its underside faces at its root said outright, radians round it (0 across
+   *  the screen, toward the camera from there), and how much further it is turned there than at its tip: so that it turns smoothly
+   *  from one pose to another, its suckers never jumping sides. */
+  roll?: readonly [number, number];
 }
 export interface ColossusPose {
   /** 'front', or 'back' (his back to the camera: the game's rulebook asks both). */
@@ -311,6 +320,10 @@ export interface ColossusAnim {
    *  far his iris is turned from the way his eye points (radians: across, and up). */
   pupil?: number;
   look?: readonly [number, number];
+  /** And his tentacles there, streaming (0 to 1, dithered in): seven tones, the dark ones turning to indigo, one broad dull shine along the side to
+   *  the light; and another tentacle whose shadow falls on this one. */
+  wet?: number;
+  caster?: ArmPose;
   melt?: { k: number; floor: number; teeth: number };
 }
 
@@ -516,8 +529,13 @@ export function armOf(a: ArmPose, N = 120, margin = 36, suckers = true): Arm {
       const a2 = wrap(ph - c);
       a0 = Math.abs(a1) < Math.abs(a2) ? a1 : a2;
     }
+    let turn = 0;
+    if (a.roll) {
+      turn = a.roll[0] - rollAt(inner, T);
+      a0 = a.roll[1];
+    }
     for (let i = 0; i < N; i++) {
-      const al = a0 * (1 - s[i] / S);
+      const al = turn + a0 * (1 - s[i] / S);
       const bx0 = inner[i * 3];
       const by0 = inner[i * 3 + 1];
       const bz0 = inner[i * 3 + 2];
@@ -558,6 +576,30 @@ export function armOf(a: ArmPose, N = 120, margin = 36, suckers = true): Arm {
     ch[c * 4 + 3] = rad;
   }
   return { p, inner, s, sig, n: N, box, seed: a.seed, margin, ch, suckers, ...(sq ? { sq } : {}) };
+}
+
+/** Which way the underside faces at the root (`ArmPose.roll`): radians round it. */
+function rollAt(inner: Float64Array, T: Float64Array): number {
+  const d = T[0];
+  const e = [1 - d * T[0], -d * T[1], -d * T[2]];
+  const n = [T[1] * e[2] - T[2] * e[1], T[2] * e[0] - T[0] * e[2], T[0] * e[1] - T[1] * e[0]];
+  return Math.atan2(inner[0] * n[0] + inner[1] * n[1] + inner[2] * n[2], inner[0] * e[0] + inner[1] * e[1] + inner[2] * e[2]);
+}
+/** A tentacle's roll as its pose has it with none said (art/eye_scene.ts: what it comes back to). */
+export function rollOf(a: ArmPose): [number, number] {
+  const at = (q: ArmPose): number => {
+    const A = armOf(q);
+    const [x, y, z] = [A.p[4] - A.p[0], A.p[5] - A.p[1], A.p[6] - A.p[2]];
+    const l = Math.hypot(x, y, z);
+    return rollAt(A.inner, new Float64Array([x / l, y / l, z / l]));
+  };
+  const whole = at(a);
+  // (said flat and with no turn: how far it is turned as it is carried)
+  let bare = 0;
+  const none = armOf(a, 120, 36, false);
+  const l = Math.hypot(none.p[4] - none.p[0], none.p[5] - none.p[1], none.p[6] - none.p[2]);
+  bare = rollAt(none.inner, new Float64Array([(none.p[4] - none.p[0]) / l, (none.p[5] - none.p[1]) / l, (none.p[6] - none.p[2]) / l]));
+  return [bare, Math.atan2(Math.sin(whole - bare), Math.cos(whole - bare))];
 }
 
 /** The way a tentacle's tip curls at rest: its suckers held to it as it moves (`ArmPose.fixed`), so that at rest it is as drawn. */
@@ -1689,6 +1731,7 @@ class Scene {
   readonly lids: number = 1;
   readonly pupil: number = 4.4;
   readonly look: readonly [number, number] | null = null;
+  readonly wet: number = 0;
   /** How big his eye is now (1 as drawn). */
   readonly eyeK: number = 1;
   /** Leaning (`ColossusPose.lean`): how far forward his flesh at height `z` is carried; and his distances' bound's share, leaning. */
@@ -1734,6 +1777,7 @@ class Scene {
       if (an.burst) this.burst = an.burst;
       if (an.pupil !== undefined) this.pupil = an.pupil;
       if (an.look) this.look = an.look;
+      if (an.wet) this.wet = an.wet;
     } else NOW = null;
     const g = an ? an.gaze : pose.gaze;
     const gl = Math.hypot(g[0], g[1], g[2]) || 1;
@@ -2646,6 +2690,8 @@ export function paintColossus(pose: ColossusPose, fr: Frame): ColossusPicture {
   }
 }
 function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
+  // (his entrance: another tentacle, for its shadow alone)
+  const by = pose.anim?.caster ? new Scene({ ...pose, arms: [pose.anim.caster], anim: { ...pose.anim, caster: undefined } }) : null;
   const S = new Scene(pose);
   const raw = !!fr.raw;
   const glowK = S.now ? S.now.glow : 1;
@@ -2786,14 +2832,16 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
         const sy = y + Ny * 2;
         const sz = z + Nz * 2;
         let shade = 1;
-        for (let n = 0; n < 28 && st < 170; n++) {
-          const q = S.at(sx + LF[0] * st, sy + LF[1] * st, sz + LF[2] * st, null);
+        for (let n = 0; n < (by ? 60 : 28) && st < (by ? 420 : 170); n++) {
+          let q = S.at(sx + LF[0] * st, sy + LF[1] * st, sz + LF[2] * st, null);
+          // (its edge sharp: it is another's, thrown from far)
+          if (by) q = Math.min(st < 170 ? q : 1e9, 4 * by.at(sx + LF[0] * st, sy + LF[1] * st, sz + LF[2] * st, null));
           if (q < 0.4) {
             shade = 0;
             break;
           }
           shade = Math.min(shade, (5 * q) / st);
-          st += Math.max(1.5, q * 0.8);
+          st += Math.max(1.5, (by && st >= 170 ? q / 4 : q) * 0.8);
         }
         lit = lit * (0.25 + 0.75 * Math.max(0, Math.min(1, shade))) - (1 - Math.max(0, Math.min(1, shade))) * 0.25;
       }
@@ -2891,6 +2939,20 @@ function paint0(pose: ColossusPose, fr: Frame): ColossusPicture {
         else if (f.armR === 2) col = CO_PALE[Math.max(0, Math.min(2, tn - 1))];
         else col = (band === 2 ? CO_PALE : band === 1 ? CO_ARMMID : CO_ARMBACK)[tn];
         gloss = 0.9;
+        if (S.wet > 0 && bayer(i, j) + 0.5 < S.wet) {
+          // (streaming: the light from the upper left obeyed, whole sides of it gone to the dark; the shine broad and dull, broken along it)
+          const by7 = bayer(i, j) * 0.11;
+          const v7 = lit * 0.92 - occ * 0.75 + by7 + (f.armR === 1 ? 0.16 : f.armR === 2 ? -0.3 : 0);
+          const t7 = v7 > 0.8 ? 6 : v7 > 0.6 ? 5 : v7 > 0.4 ? 4 : v7 > 0.2 ? 3 : v7 > 0.02 ? 2 : v7 > -0.2 ? 1 : 0;
+          col = (under > 0.62 + by7 ? WET_PALE : WET_BACK)[t7];
+          const streak = vn(phi * 3.2, z * 0.02, x * 0.02, 77);
+          const sh = Math.pow(spec, 5) * (0.72 + 0.5 * streak) + by7;
+          if (lit > 0.25 && f.armR !== 2) {
+            if (sh > 0.86) col = WET_SHINE[1];
+            else if (sh > 0.6) col = WET_SHINE[0];
+          }
+          gloss = 0;
+        }
       } else if (mat === M_TONGUE) {
         // HIS TONGUE: slick, smooth, paler along its underside; wet all over; veined where it swells round his eye
         const under = Math.max(0, -Nz) + bayer(i, j) * 0.5;

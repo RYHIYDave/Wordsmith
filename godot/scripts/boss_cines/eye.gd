@@ -18,6 +18,7 @@ extends RefCounted
 static var EYE_INTRO := false
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
+const Art := preload("res://scripts/act1/colossus_art.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/eye_entrance/"
@@ -25,31 +26,33 @@ const LINE := "You are seen."
 const NAME := "The Drowned Eye"
 
 # --- ITS TIMES, seconds from the first step onto the stone ---
-const HUSH := 0.9
-const RINGS := [0.2, 0.65]
+const HUSH := 0.8
+const RINGS := [0.15, 0.5]
 ## (the light: where it is, by the clock: seconds, tiles across the stone, tiles onto it; it goes out from OUT[0] to OUT[1])
-const LIGHT := [0.6, 4.1]
-const SWEEP := [[0.6, -9.0, -5.5], [1.45, 2.2, -2.6], [1.75, 2.2, -2.6], [2.1, 0.4, -2.9], [2.25, 0.4, -2.9], [2.95, 8.5, 1.5]]
-const OUT := [3.95, 4.1]
-const CLOSE := [3.95, 4.75]
-const OPEN := [4.6, 5.15]
-const FAR := [5.2, 5.42]
-const JERK := [5.7, 5.78]
-const BACK := [6.05, 6.7]
-const SLIT := [6.85, 7.1]
-const SAY := 6.95
-const ARMS := 7.55
-const LOOK_END := 8.05
-## (the tentacles: RISE of eye_scene.ts, frames at 30 a second)
-const OVER := ARMS + 64.0 / 30.0
+const LIGHT := [0.3, 3.2]
+const SWEEP := [[0.3, 0.6, -5.0], [1.0, 5.6, -1.2], [1.15, 5.7, -1.1], [1.5, 3.9, 0.9], [1.62, 3.9, 1.0], [2.3, 8.5, 2.7]]
+const OUT := [3.05, 3.2]
+const CLOSE := [3.05, 3.75]
+const OPEN := [3.55, 4.05]
+const FAR := [4.1, 4.3]
+const JERK := [4.5, 4.58]
+const BACK := [4.7, 5.2]
+const SLIT := [5.25, 5.5]
+const SAY := 5.25
+const ARMS := 6.5
+## (his line is there till LOOK_END, for a second and a half, and its fading over before his tentacles are as high as it stands)
+const LOOK_END := 6.95
+## (the tentacles: RISE of eye_scene.ts, frames at 30 a second: up, hung, back into their stand)
+const HANG := 47.0 / 30.0
+const OVER := ARMS + 73.0 / 30.0
 
-const MARK := Vector2(8.5, 1.7)
+const MARK := Vector2(8.5, 2.5)
 ## (from when to when he looks about him down the stone, at the light under him, his back to the water; then round, to his eye)
-const ROUND := [2.9, 6.55]
+const ROUND := [2.35, 5.0]
 
 const ENTRANCE := {
 	"switch": "EYE_INTRO",
-	"walk": {"to": "mark", "until": 2.6},
+	"walk": {"to": "mark", "until": 2.3},
 	"looks": "looks",
 	"cam": "cam",
 	"long": OVER,
@@ -68,7 +71,7 @@ const ENTRANCE := {
 		{"t": ARMS, "do": "own", "fn": "lifting"},
 		{"t": ARMS + 0.3, "do": "sound", "name": "colossus_pour", "db": -2.0},
 		## (his name comes up a second after it is asked for: hud.gd NAME_AT)
-		{"t": LOOK_END - 0.35, "do": "own", "fn": "his_name"},
+		{"t": ARMS + 0.2, "do": "own", "fn": "his_name"},
 	],
 }
 
@@ -179,13 +182,13 @@ static func beat_of_heart(c, _b) -> void:
 	_low(c, "colossus_water_slam", -5.0, 0.42)
 
 
-## Always this one of his three. Its slip stands in the water beside his eye.
+## Always this one of his three. Its slip stands in the water under his eye, between him and the hero: where neither tentacle comes.
 static func his_line(c, _b) -> void:
 	var sc = scene_of(c.m)
 	if sc == null:
 		return
 	c.m.call_line(LINE, LOOK_END - SAY)
-	var at: Vector2 = (sc.mid - c.m.position) / 2.0 + Vector2(66.0, 12.0)
+	var at: Vector2 = (sc.mid - c.m.position) / 2.0 + Vector2(7.0, 50.0)
 	c._line_at = at
 	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": at.x, "y": at.y, "tail": false}}
 
@@ -193,7 +196,7 @@ static func his_line(c, _b) -> void:
 ## His name alone, without the words he carries: with them it runs from edge to edge, over the hero.
 static func his_name(c, _b) -> void:
 	if c.main != null:
-		c.main.boss_card(NAME, 1.85)
+		c.main.boss_card(NAME, 2.0)
 		if c.main._hud != null:
 			c.main._hud.card["at"] = 0.8
 
@@ -234,59 +237,93 @@ bool on_stone(vec2 p) {
 	float b = 3.0 * h1(floor(p.x / 6.0) + 91.0);
 	return abs(p.x) < stone.x - a && p.y > b && p.y < stone.y - b;
 }
-// (how near a crack of the stone p is: 1 in the middle of one, 0 at `wide` of a slab from it)
-// (no two joints alike: some choked with moss, some gaping)
+// (how near a crack of the stone p is that lets light out: 1 in the middle of it, 0 at `wide` of a slab from it. Only the wide joints do, and a
+// few of the old cracks; the rest are choked)
 float crack(vec2 p, float wide) {
 	vec2 s = joint0 + vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5 / 0.62;
 	vec2 i = floor(s);
 	vec2 f = s - i;
-	vec2 d = min(abs(f - 0.035), 1.035 - f);
-	vec2 w = vec2(h1(i.x * 3.1 + i.y * 17.7), h1(i.x * 23.3 + i.y * 5.3 + 7.0));
-	w = 0.12 + 1.5 * w * w;
-	float k = min(d.x / w.x, d.y / w.y);
+	// (each side of a slab its own; and the way it gapes changes along it)
+	vec2 o = vec2(h1(i.x * 3.1 + i.y * 17.7), h1(i.x * 23.3 + i.y * 5.3 + 7.0));
+	vec2 g = vec2(n1(s.y * 2.3 + i.x * 9.1), n1(s.x * 2.3 + i.y * 13.7));
+	vec2 w = smoothstep(vec2(0.42), vec2(1.0), o) * (0.35 + 1.1 * g);
+	vec2 d = min(abs(f - 0.035), 1.035 - f) / max(w, vec2(0.001));
+	float k = min(d.x, d.y);
 	float a = texelFetch(slabs, ivec2(i), 0).r;
-	if (a >= 0.0) { k = min(k, abs((f.x - 0.5) * sin(a) - (f.y - 0.5) * cos(a) + 0.08 * sin(f.x * 9.0 + f.y * 7.0)) + 0.012); }
+	if (a >= 0.0 && h1(i.x * 7.7 + i.y * 31.3) > 0.62) {
+		k = min(k, (abs((f.x - 0.5) * sin(a) - (f.y - 0.5) * cos(a) + 0.08 * sin(f.x * 9.0 + f.y * 7.0)) + 0.008) / (0.35 + 0.5 * n1(f.x * 5.0 + i.y)));
+	}
 	return clamp(1.0 - k / wide, 0.0, 1.0);
 }
 void fragment() {
 	vec2 p = floor(at);
 	float by = (B[(int(p.y) & 3) * 4 + (int(p.x) & 3)] + 0.5) / 16.0 - 0.5;
 	vec2 q = p - light;
-	bool dry = on_stone(p);
-	if (!dry) { q.x += 7.0 * sin(p.y * 0.11 + clock * 3.1) + 4.0 * sin(p.y * 0.29 - clock * 4.7); }
-	float far = length(q / (dry ? vec2(265.0, 150.0) : vec2(250.0, 125.0)));
-	float near = pow(clamp(1.0 - far, 0.0, 1.0), 0.85) * strong;
 	vec3 c = vec3(0.0);
 	float a = gloom;
-	vec3 white = vec3(1.0, 0.965, 0.863);
-	vec3 pale = vec3(0.941, 0.80, 0.56);
-	vec3 pink = vec3(0.86, 0.20, 0.46);
-	vec3 deep = vec3(0.30, 0.06, 0.20);
-	if (!dry) {
-		float v = near * (0.86 + 0.28 * n2(vec2(p.x * 0.016 + clock * 0.4, p.y * 0.13 - clock * 0.5)));
-		v = floor(v * 11.0 + by * 0.95 + 0.5) / 11.0;
-		// (his light where his eye is, on the water round it)
-		float e = clamp(1.0 - length((p - eye + vec2(5.0 * sin(p.y * 0.17 + clock * 2.3), 0.0)) / vec2(250.0, 120.0)), 0.0, 1.0);
-		e = floor(e * e * eyed * 9.0 + by * 0.95 + 0.5) / 9.0;
-		c = v > 0.66 ? mix(pale, white, (v - 0.66) / 0.34) : v > 0.3 ? mix(pink, pale, (v - 0.3) / 0.36) : mix(deep, pink, v / 0.3);
-		c = c * v + vec3(0.62, 0.10, 0.34) * max(e, 0.0) * 0.9;
-		a = max(gloom, 0.9 * smoothstep(0.0, 0.5, v));
+	vec3 white = vec3(1.0, 0.95, 0.80);
+	vec3 gold = vec3(0.90, 0.66, 0.36);
+	vec3 rust = vec3(0.60, 0.29, 0.20);
+	vec3 plum = vec3(0.27, 0.10, 0.17);
+	if (!on_stone(p)) {
+		// (weed and mud in the water, drifting; long strands of it, and clots)
+		float weed = n2(vec2(p.x * 0.055 + 1.6 * sin(p.y * 0.035 + clock * 0.7) + clock * 0.16, p.y * 0.021 + 4.0));
+		weed = max(weed, 0.93 * n2(vec2(p.x * 0.021 - clock * 0.22, p.y * 0.06 + 40.0)));
+		float clear = 1.0 - smoothstep(0.52, 0.74, weed + by * 0.05);
+		// (the same light, seen dim through green water)
+		if (strong > 0.0) {
+			q.x += 9.0 * sin(p.y * 0.07 + clock * 1.9);
+			float l = exp(-dot(q / vec2(118.0, 60.0), q / vec2(118.0, 60.0))) * strong;
+			l *= 0.35 + 0.65 * clear;
+			l = floor(l * 7.0 + by * 0.9 + 0.5) / 7.0;
+			c += mix(vec3(0.10, 0.19, 0.12), vec3(0.42, 0.47, 0.25), l) * l;
+		}
+		// (HIS EYE'S LIGHT, in folds: a few broad slow ones, hanging down through the water from his eye toward the stone, each with an edge)
+		if (eyed > 0.0) {
+			vec2 e = (p - eye) / vec2(235.0, 150.0);
+			float near = clamp(1.0 - length(e), 0.0, 1.0);
+			float bend = p.x * 0.0155 + 0.9 * sin(p.y * 0.013 + clock * 0.55) + 0.35 * sin(p.y * 0.041 - clock * 0.8);
+			float fold = 0.5 + 0.5 * sin(bend * 2.4 + 1.3 * n1(p.y * 0.012 + clock * 0.2 + 5.0));
+			float edge = 0.5 + 0.5 * sin(bend * 2.4 + 1.3 * n1(p.y * 0.012 + clock * 0.2 + 5.0) + 0.55);
+			float v = near * (0.25 + 1.25 * smoothstep(0.35, 0.9, fold)) * eyed * (0.22 + 0.78 * clear);
+			v = floor(v * 6.0 + by * 0.8 + 0.5) / 6.0;
+			vec3 f = v > 0.8 ? vec3(0.72, 0.27, 0.31) : v > 0.6 ? vec3(0.50, 0.14, 0.24) : v > 0.4 ? vec3(0.33, 0.085, 0.185) : v > 0.2 ? vec3(0.19, 0.05, 0.13) : v > 0.0 ? vec3(0.09, 0.025, 0.07) : vec3(0.0);
+			c += f;
+			// (where a fold turns over, its rim)
+			if (edge > 0.93 && fold < edge && near * eyed * clear > 0.34 + by * 0.2) { c += vec3(0.30, 0.13, 0.13); }
+			a = max(a, 0.55 * min(1.0, near * 2.0) * eyed * (1.0 - clear));
+		}
 	} else {
-		// (the slabs black against it; what comes up through the cracks, wide and white over the light, thin and pink away from it)
-		float l = pow(clamp(1.05 - far, 0.0, 1.0), 1.15) * strong;
-		a = max(gloom, 0.9 * smoothstep(0.0, 0.35, l));
-		float rag = 0.55 + 0.9 * n2(p * 0.09);
-		float k = crack(p, 0.05 + 0.17 * l * rag);
-		float v = k * l * (0.75 + 0.5 * n2(vec2(p.x * 0.05, p.y * 0.05 - clock * 1.6)));
-		c = v > 0.42 ? white : v > 0.24 ? pale : v > 0.10 ? pink : v > 0.04 ? deep : vec3(0.0);
-		// (on the slabs' own edges, round each crack)
-		float rim = floor(crack(p, 0.42) * l * l * 5.0 + by * 0.95 + 0.4) / 5.0;
-		c = max(c, vec3(0.62, 0.27, 0.27) * clamp(rim, 0.0, 0.6));
-		// (and stands up out of them in the damp air)
-		float up = 0.0;
-		for (int i = 1; i < 11; i++) { up += crack(p + vec2(0.0, float(i) * 3.0), 0.09) * (1.0 - float(i) / 11.0); }
-		up = floor(up * l * l * 1.5 + by * 0.9 + 0.5) / 5.0;
-		c = max(c, pale * clamp(up, 0.0, 0.5));
+		// THE LIGHT FROM BELOW: strongest in one place no wider than his eye, and gone three or four tiles from it. The slabs keep their stone
+		float core = exp(-dot(q / vec2(58.0, 31.0), q / vec2(58.0, 31.0)));
+		float wide = clamp(1.0 - length(q / vec2(178.0, 96.0)), 0.0, 1.0);
+		float l = (0.70 * core + 0.72 * wide * wide * (3.0 - 2.0 * wide)) * strong;
+		// (and dying toward the stone's rim, raggedly, not cut off at it)
+		l *= 0.35 + 0.65 * smoothstep(2.0, 30.0, p.y + 14.0 * n1(p.x * 0.06));
+		if (l > 0.01) {
+			a = max(gloom, 0.28 * smoothstep(0.1, 0.7, l));
+			float k = crack(p, 0.055 + 0.10 * l);
+			float v = k * (0.35 + 0.9 * l) * smoothstep(0.02, 0.35, l) * (0.8 + 0.35 * n2(vec2(p.x * 0.05, p.y * 0.05 - clock * 1.3)));
+			// (each lit joint warms the edge of the slab beside it)
+			float warm = crack(p, 0.42) * l * 1.35;
+			warm = floor(warm * 5.0 + by * 0.9 + 0.35) / 5.0;
+			c = plum * min(1.0, warm * 1.5) + rust * 0.8 * smoothstep(0.2, 0.8, warm);
+			c = v > 0.60 ? white : v > 0.36 ? gold : v > 0.16 ? rust : v > 0.07 ? max(c, plum) : c;
+			// (and stands up out of the widest in the damp air: steam in it, rising)
+			float up = 0.0;
+			for (int i = 1; i < 13; i++) { up += crack(p + vec2(0.0, float(i) * 4.0), 0.045) * (1.0 - float(i) / 13.0); }
+			up *= l * l * (0.25 + 1.3 * smoothstep(0.35, 0.75, n2(vec2(p.x * 0.07 + 0.5 * sin(clock + p.y * 0.05), p.y * 0.035 + clock * 1.1))));
+			up = floor(up * 2.6 + by * 0.9 + 0.4) / 6.0;
+			c += gold * clamp(up, 0.0, 0.5);
+		}
+		// (his eye's light on the stone's edge, broken as water breaks it)
+		if (eyed > 0.0) {
+			float e = clamp(1.0 - length((p - vec2(eye.x, 0.0)) / vec2(300.0, 92.0)), 0.0, 1.0) * eyed;
+			float net = abs(sin(p.x * 0.035 + 1.7 * sin(p.y * 0.05 + clock * 0.6)) + sin(p.y * 0.075 + 1.4 * sin(p.x * 0.028 - clock * 0.5)));
+			e *= 0.45 + 0.9 * (1.0 - smoothstep(0.0, 0.5, net));
+			e = floor(e * 5.0 + by * 0.9 + 0.4) / 5.0;
+			c += vec3(0.24, 0.05, 0.14) * max(e, 0.0);
+		}
 	}
 	COLOR = vec4(c, max(a, 0.0));
 }
@@ -340,8 +377,12 @@ void fragment() {
 		spr["deep"] = deep
 		look.flat_layer.add_child(floor_)
 		him = Node2D.new()
-		him.position = mid
-		look.flat_layer.add_child(him)
+		# (over his fight's own lurk, which lies on the floor's marks: or his eye would go dim in one frame as that comes up)
+		him.position = Vector2(mid.x, base.y - 8.0)
+		look.stands.add_child(him)
+		var under := Node2D.new()
+		under.position = mid - him.position
+		him.add_child(under)
 		# (his tentacles among the figures, behind the hero: over his fight's own lurk, which lies on the floor's marks)
 		stood = Node2D.new()
 		stood.position = Vector2(mid.x, base.y - 4.0)
@@ -357,24 +398,15 @@ void fragment() {
 			s.region_enabled = true
 			s.scale = Vector2.ONE * 2.0 / float(J["sheets"][k]["per"])
 			s.visible = false
-			(him if k in ["jaws", "eye"] else arms).add_child(s)
+			(under if k in ["jaws", "eye"] else arms).add_child(s)
 			spr[k] = s
-		var fire := Sprite2D.new()
-		fire.texture = Glow.tex()
-		fire.material = Glow.added()
-		fire.position = EYE_AT
-		fire.visible = false
-		him.add_child(fire)
-		# (behind his eye: it lights the water, not the lids)
-		him.move_child(fire, 1)
-		spr["fire"] = fire
 		run = Node2D.new()
 		run.draw.connect(_draw_run)
 		arms.add_child(run)
 		# --- the light from under him, on the hero's boots ---
 		lamp = Sprite2D.new()
-		lamp.texture = Glow.tex()
-		lamp.material = Glow.added()
+		lamp.material = _under()
+		lamp.centered = false
 		lamp.visible = false
 		look.stands.add_child(lamp)
 		_set_out()
@@ -413,6 +445,32 @@ void fragment() {
 		mt.set_shader_parameter("joint0", w / 0.62 - from)
 		mt.set_shader_parameter("stone", Vector2(float(F.STONE["w"]) * 11.31 * 2.0, float(F.STONE["d"]) * 11.31 * 2.0))
 		mt.set_shader_parameter("eye", mid - base + EYE_AT)
+		return mt
+
+	func _under() -> ShaderMaterial:
+		var sh := Shader.new()
+		sh.code = """shader_type canvas_item;
+render_mode blend_premul_alpha, unshaded;
+uniform float lit = 0.0;
+uniform float side = 0.0;
+varying vec2 at;
+void vertex() { at = VERTEX * mat2(MODEL_MATRIX[0].xy, MODEL_MATRIX[1].xy); }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	// (how high on him, world units over his feet: 0 to 90; a crease or a plate that faces down catches it)
+	float h = clamp(-at.y / 84.0, 0.0, 1.0);
+	float below = texture(TEXTURE, UV + vec2(0.0, 2.0 * TEXTURE_PIXEL_SIZE.y)).a;
+	float beside = texture(TEXTURE, UV + vec2(2.0 * sign(side + 0.001) * TEXTURE_PIXEL_SIZE.x, 0.0)).a;
+	float rim = max(1.0 - below, (1.0 - beside) * abs(side));
+	float warm = lit * (0.75 * pow(1.0 - h, 2.2) + 0.5 * rim * (1.0 - 0.6 * h));
+	float dark = lit * 0.78 * smoothstep(0.16, 0.62, h) * (1.0 - 0.8 * rim);
+	warm = floor(warm * 6.0 + 0.5) / 6.0;
+	dark = floor(dark * 6.0 + 0.5) / 6.0;
+	COLOR = step(0.5, c.a) * vec4(vec3(0.95, 0.62, 0.30) * warm * (0.35 + 0.65 * c.rgb) + vec3(0.03, 0.02, 0.05) * dark, dark);
+}
+"""
+		var mt := ShaderMaterial.new()
+		mt.shader = sh
 		return mt
 
 	## (the middle of his eye from his middle at the water, world units)
@@ -479,7 +537,14 @@ void fragment() {
 			return
 		t = float(c.t)
 		_quiet()
+		# (his line down by LOOK_END, however long its voice runs on: the tentacles come where it stands)
+		if t > SAY + 0.3 and m._said_t > 0.0:
+			m._said_t = minf(m._said_t, maxf(0.0, LOOK_END - t))
 		_set_out()
+		if t >= CLOSE[0]:
+			# (his fight's own, read in behind the scene)
+			for k in ["lurk", "a3.stand", "a4.stand"]:
+				Art.has(k, 0)
 		if t >= ARMS + 0.5:
 			_lurk()
 
@@ -491,6 +556,9 @@ void fragment() {
 	## HIS FIGHT'S OWN LURK under his eye here, at the same frame: his fight begun and past its waking, not stepped (he waits), its tentacles
 	## not yet up.
 	func _lurk() -> void:
+		# (once its pictures are in: till then his fight would draw a plain round of pink where his eye is)
+		if not Art.has("lurk", 0) and t < OVER - 0.12:
+			return
 		var A: Dictionary = m.h2.a1
 		if not A.has("fight") or A["fight"].mode == "idle":
 			A["fight"] = F.new()
@@ -552,8 +620,8 @@ void fragment() {
 		# --- the light in the deep ---
 		var s := light_on()
 		var w := light_at()
-		var lit := Vector2((w.x - float(F.STONE["w"]) / 2.0) * 22.63, w.y * 22.63)
-		var back := _e(ARMS + 1.2, OVER, t)
+		var lit := Vector2((w.x - float(F.STONE["w"]) / 2.0) * 45.25, w.y * 22.63)
+		var back := _e(ARMS + HANG, OVER, t)
 		var gone := _e(OUT[0], OUT[1], t)
 		var o := opened()
 		deep_mat.set_shader_parameter("light", lit.round())
@@ -564,12 +632,19 @@ void fragment() {
 		deep_mat.set_shader_parameter("eyed", o * (0.45 + 0.55 * shut) * (1.0 - back))
 		if s > 0.0:
 			look.spot(g + lit / 2.0, 260.0, 0.95 * s)
-		lamp.visible = s > 0.0 and lit.distance_to(hero.position - base) < 260.0
+		# (THE HERO, LIT FROM UNDER HIM: his own picture again over him, warm at the boots and on the side the light is, dark above: his own shadow thrown up him)
+		var off: Vector2 = lit - (hero.position - base)
+		var on_him: float = s * clampf(1.0 - Vector2(off.x, off.y * 1.8).length() / 210.0, 0.0, 1.0)
+		var hs: Sprite2D = hero._sprite
+		lamp.visible = on_him > 0.0 and hs.texture != null and not hs.region_enabled
 		if lamp.visible:
-			lamp.position = hero.position + Vector2(0, 2)
-			lamp.offset = Vector2(0, -4)
-			lamp.scale = Vector2(100, 60) / 32.0
-			lamp.modulate = Color(1.0, 0.72, 0.5, 0.62 * s * (1.0 - lit.distance_to(hero.position - base) / 260.0))
+			lamp.texture = hs.texture
+			lamp.offset = hs.offset
+			lamp.scale = hs.scale
+			lamp.position = hero.position + Vector2(0, 0.5)
+			lamp.centered = hs.centered
+			lamp.material.set_shader_parameter("lit", on_him)
+			lamp.material.set_shader_parameter("side", clampf(off.x / 90.0, -1.0, 1.0))
 		# --- his eye, and his jaws under the water behind it ---
 		spr["eye"].visible = t >= OPEN[0] - 0.05
 		spr["jaws"].visible = spr["eye"].visible
@@ -590,17 +665,13 @@ void fragment() {
 				i = L.size() + roundi((gaze() + 1.0) / 2.0 * (N.size() - 1))
 			_frame("eye", i)
 			_frame("jaws", 0)
-			var see := _e(OPEN[0] - 0.05, OPEN[0] + 0.1, t) * (1.0 - _e(OVER - 0.7, OVER - 0.1, t))
+			var see := _e(OPEN[0] - 0.05, OPEN[0] + 0.1, t) * (1.0 - _e(OVER - 0.6, OVER - 0.1, t))
 			# (seen from close it burns brighter than from where his fight has it: and is as his fight has it by the end)
-			var hot := lerpf(1.0, 1.25 + 0.75 * shut, 1.0 - _e(ARMS + 0.2, ARMS + 1.4, t))
+			var hot := lerpf(1.0, 1.25 + 0.75 * shut, 1.0 - _e(ARMS + 0.2, ARMS + HANG, t))
 			spr["eye"].modulate = Color(hot, lerpf(1.0, hot, 0.5), lerpf(1.0, hot, 0.25), see)
-			spr["jaws"].modulate.a = _e(OPEN[1], BACK[0], t) * (1.0 - _e(OVER - 0.7, OVER - 0.1, t))
+			spr["jaws"].modulate.a = _e(OPEN[1], BACK[0], t) * (1.0 if not m.h2.a1.has("fight") or m.h2.a1["fight"].mode == "idle" else 0.0)
 			look.spot((mid + EYE_AT) / 2.0, 260.0, see)
 			look.spot((mid + EYE_AT) / 2.0, 120.0, see)
-			spr["fire"].visible = true
-			spr["fire"].position = EYE_AT + Vector2(gaze() * 44.0, 0)
-			spr["fire"].scale = Vector2(170, 96) / 32.0
-			spr["fire"].modulate = Color(1.0, 0.30, 0.52, (0.10 + 0.14 * shut) * o * see)
 			look.spot(mid / 2.0 + Vector2(0, -50), 170.0, 0.8 * spr["jaws"].modulate.a)
 			look.spot(hero.position / 2.0 + Vector2(0, -14), 70.0, 0.6 * see)
 		# --- his tentacles ---
@@ -610,7 +681,7 @@ void fragment() {
 			a.visible = k >= 0
 			if a.visible:
 				_frame("arm%d" % n, k)
-				var wet := lerpf(1.45, 1.0, _e(OVER - 0.5, OVER, t))
+				var wet := lerpf(1.3, 1.0, _e(ARMS + HANG, OVER - 0.1, t))
 				a.modulate = Color(wet, wet, wet)
 		if k >= 0:
 			var up := _e(ARMS, ARMS + 0.8, t)
@@ -621,55 +692,112 @@ void fragment() {
 		run.queue_redraw()
 		floor_.queue_redraw()
 
-	## THE WATER RUNNING OFF HIS TENTACLES as they come: threads of it falling from all along them, thick at first and thinner; white where they
-	## break the water, and where it lands.
+	## Where the underside of tentacle `n` is, `u` of the way along it, at frame `k`: game pixels from his middle at the water, and how high.
+	func _under_at(n: int, k: int, u: float) -> Vector3:
+		var S: Array = J["arms"]["spine"][n]
+		var L: Array = S[clampi(k, 0, S.size() - 1)]
+		var f := clampf(u, 0.0, 1.0) * (L.size() - 1)
+		var a: Array = L[floori(f)]
+		var b: Array = L[mini(floori(f) + 1, L.size() - 1)]
+		var fr := f - floorf(f)
+		var thick := 22.0 * pow(1.0 - u, 1.2)
+		return Vector3(lerpf(a[0], b[0], fr), lerpf(a[1], b[1], fr) + thick * 0.55, lerpf(a[2], b[2], fr) - thick * 0.5)
+
+	const W_BODY := [Color("#1d2a26"), Color("#2b3b34"), Color("#3e5046")]
+	const W_EDGE := [Color("#6f8578"), Color("#a9bbaa")]
+	const PULL := 330.0
+
+	## THE WATER THEY BRING UP: at first broad sheets hanging off them, that tear and fall; then strings; then drops. Each let go at its own time, falling
+	## as water falls; dull, only its edges bright; a ring where it lands.
 	func _draw_run() -> void:
-		var k := arms_k()
-		if k < 0 or not J.has("arms"):
+		if arms_k() < 0 or not J.has("arms"):
 			return
-		var foam := Color("#c4cec4")
-		var pale := Color("#8e9c92")
-		var dark := Color("#5a6a60")
-		var wet := 1.0 - _e(ARMS + 1.1, OVER, t)
+		var now := t - ARMS
 		for n in 2:
-			var S: Array = J["arms"]["spine"][n]
-			var L: Array = S[clampi(k, 0, S.size() - 1)]
+			for i in 74:
+				# (when it is let go; what it is, by when that is)
+				var born := 0.08 + 0.05 * n + 2.0 * pow((i + _h(i, 3 + n)) / 74.0, 1.35)
+				var age := now - born
+				if age < 0.0:
+					continue
+				var late := clampf((born - 0.55) / 0.75, 0.0, 1.0)
+				var u := 0.16 + 0.8 * _h(i, 5 + n)
+				var from := _under_at(n, roundi(born * 30.0), u)
+				if from.z < 12.0:
+					continue
+				var wide := roundi(lerpf(7.0 + 11.0 * _h(i, 7), 1.0, minf(1.0, late * 1.6)))
+				# (it hangs on for as long as it is long, stretching, before its top tears away)
+				var hold := lerpf(0.34 + 0.2 * _h(i, 8), 0.05, late)
+				var head := 0.5 * PULL * age * age + 26.0 * age
+				var tail := 0.5 * PULL * maxf(0.0, age - hold) * maxf(0.0, age - hold)
+				var land := sqrt(2.0 * from.z / PULL)
+				if tail > from.z:
+					_landed(Vector2(from.x, from.y + from.z), age - land - hold, wide, i + n * 80)
+					continue
+				# (it hangs from all along so much of the underside; where the tentacle stands upright it runs down it)
+				var now_k := arms_k() if age < hold else roundi((born + hold) * 30.0)
+				var way := _under_at(n, now_k, u + 0.03) - _under_at(n, now_k, u - 0.03)
+				var flat := clampf(absf(way.x) / maxf(1.0, Vector2(way.x, way.y).length()), 0.0, 1.0)
+				for q in wide:
+					# (torn at both ends, and into tongues as it falls)
+					var o := q - (wide - 1) / 2.0
+					var top := _under_at(n, now_k, u + o * flat * 0.0042 * signf(way.x + 0.001))
+					var x := roundf(top.x + o * (1.0 - flat) * 0.7)
+					var tongue := 0.5 + 0.5 * sin(q * 0.95 + i * 2.1) * sin(q * 0.41 + i)
+					var y0 := tail + (14.0 * tongue * minf(1.0, (age - hold) * 4.0) if age > hold else 0.0)
+					var y1 := minf(top.z, head * (0.35 + 0.65 * tongue) * (1.0 - 0.35 * absf(o) / maxf(1.0, wide * 0.5)))
+					if y1 - y0 < 2.0:
+						continue
+					var edge := q == 0 or q == wide - 1
+					var col: Color = W_BODY[int(clampf(tongue * 2.0 + 0.6 * _h(i, 12), 0.0, 2.0))]
+					if wide <= 2:
+						col = W_EDGE[0] if i % 3 == 0 else W_BODY[2]
+					elif edge:
+						col = W_BODY[2]
+					var hole := (age - hold * 0.45) * 90.0 * (0.62 - tongue)
+					var cy := lerpf(y0, y1, 0.42 + 0.2 * _h(i, 15))
+					if hole > 1.5 and y1 - y0 > 12.0:
+						# (a hole through it, growing; its lower lip bright)
+						var h0 := maxf(y0, cy - hole)
+						var h1 := minf(y1, cy + hole)
+						run.draw_rect(Rect2(Vector2(x, roundf(top.y + y0)) * 2.0, Vector2(2, roundf(h0 - y0) * 2.0)), col)
+						run.draw_rect(Rect2(Vector2(x, roundf(top.y + h1)) * 2.0, Vector2(2, roundf(y1 - h1) * 2.0)), col)
+						run.draw_rect(Rect2(Vector2(x, roundf(top.y + h1)) * 2.0, Vector2(2, 2)), W_EDGE[0])
+					else:
+						run.draw_rect(Rect2(Vector2(x, roundf(top.y + y0)) * 2.0, Vector2(2, roundf(y1 - y0) * 2.0)), col)
+					# (its lip, where it breaks into the air)
+					run.draw_rect(Rect2(Vector2(x, roundf(top.y + y1) - 1.0) * 2.0, Vector2(2, 4 if tongue > 0.7 else 2)), W_EDGE[1] if tongue > 0.6 else W_EDGE[0])
+				if head > from.z:
+					_landed(Vector2(from.x, from.y + from.z), age - land, wide, i + n * 80)
+			# (the water shouldered aside round its root: heaped, dark, its lip bright where it turns over)
+			var heave := _e(0.0, 0.3, now) * (1.0 - 0.8 * _e(1.1, OVER - ARMS, now))
 			var root := Vector2(-64.0 if n == 0 else 64.0, 74.0)
-			for i in 46:
-				var per := 0.42 + 0.3 * _h(i, 3 + n)
-				var ph := t / per + _h(i, 5 + n)
-				var f := ph - floorf(ph)
-				if _h(i, int(floorf(ph)) * 7 + n) > 0.25 + 0.7 * wet:
-					continue
-				var u := (0.12 + 0.86 * _h(i, int(floorf(ph)) * 3 + n + 60)) * (L.size() - 1)
-				var a: Array = L[floori(u)]
-				var b: Array = L[mini(floori(u) + 1, L.size() - 1)]
-				var fr := u - floorf(u)
-				var q := Vector2(lerpf(a[0], b[0], fr), lerpf(a[1], b[1], fr))
-				var hi := lerpf(a[2], b[2], fr)
-				if hi < 8.0:
-					continue
-				q.x += (_h(i, 9) - 0.5) * 16.0 * (1.0 - u / L.size())
-				# (it lets go of the underside, and falls faster and faster)
-				var fall := 6.0 + 260.0 * per * per * f * f
-				var long := (5.0 + 22.0 * f) * (0.5 + 0.8 * wet)
-				if fall < hi:
-					var top := maxf(0.0, fall - long)
-					run.draw_rect(Rect2((Vector2(q.x, q.y + top)).round() * 2.0, Vector2(2, roundf(minf(fall, hi) - top) * 2.0)), pale if i % 3 else foam)
-				elif fall < hi + 26.0:
-					var sp := (fall - hi) / 26.0
-					for d in [-1.0, 1.0]:
-						run.draw_rect(Rect2((Vector2(q.x + d * (2.0 + 6.0 * sp), q.y + hi - 5.0 * sin(sp * PI))).round() * 2.0, Vector2(2, 2)), pale)
-			# (the water heaped and broken round where it comes up)
-			var heave := _e(ARMS, ARMS + 0.35, t) * lerpf(0.35, 1.0, wet)
-			for i in 58:
-				var ang := TAU * i / 58.0 + 0.2 * _h(i, 31)
-				var r := (17.0 + 13.0 * _h(i + int(t * 9.0) * 61, 32 + n)) * heave
-				var q := root + Vector2(cos(ang) * r * 1.35, sin(ang) * r * 0.5 + 1.0)
-				if sin(ang) < -0.35:
-					continue
-				var c: Color = [foam, pale, dark][int(_h(i, 33) * 2.99)]
-				run.draw_rect(Rect2(q.round() * 2.0, Vector2(2.0 + 4.0 * roundf(_h(i, 34)), 2)), c)
+			for i in 72:
+				var ang := PI * (i / 71.0 * 1.3 - 0.15)
+				var wob := 0.5 + 0.5 * sin(ang * 5.0 + t * 5.0 + n * 2.0) * sin(ang * 11.0 - t * 3.0)
+				var r := (17.0 + 5.0 * wob) * heave
+				var q := (root + Vector2(cos(ang) * r * 1.35, sin(ang) * r * 0.5)).round()
+				var hi := roundf((1.0 + 2.6 * wob) * heave)
+				run.draw_rect(Rect2((q - Vector2(0, hi)) * 2.0, Vector2(4, hi * 2.0)), W_BODY[int(wob * 2.0)])
+				if wob > 0.45 and heave > 0.2 and _h(i, int(t * 8.0)) > 0.25:
+					run.draw_rect(Rect2((q - Vector2(0, hi)) * 2.0, Vector2(4, 2)), W_EDGE[1] if wob > 0.75 else W_EDGE[0])
+
+	## Where it lands: a low crown for a moment, and a ring going out.
+	func _landed(q: Vector2, s: float, wide: int, seed_: int) -> void:
+		if s < 0.0 or s > 0.75 or (q.y > 74.0 + 14.0):
+			return
+		if s < 0.2:
+			for d in [-1.0, 1.0]:
+				var o: Vector2 = Vector2(d * (wide * 0.5 + 30.0 * s), -(3.0 + wide * 0.35) * sin(s / 0.2 * PI))
+				run.draw_rect(Rect2((q + o).round() * 2.0, Vector2(2, 2)), W_EDGE[1])
+		if wide < 2 and seed_ % 2:
+			return
+		var r := 2.0 + wide * 0.4 + 22.0 * sqrt(s)
+		var a := 0.6 * (1.0 - s / 0.75)
+		for i in 26:
+			if _h(i, seed_) > 0.3:
+				var ang := TAU * i / 26.0
+				run.draw_rect(Rect2((q + Vector2(cos(ang) * r, sin(ang) * r * 0.42)).round() * 2.0, Vector2(4, 2)), Color(W_EDGE[0], a))
 
 	static func _oval(at: Vector2, r: Vector2, n := 48) -> PackedVector2Array:
 		var out := PackedVector2Array()
@@ -698,22 +826,39 @@ void fragment() {
 			for k in 4:
 				var s := t - ARMS - 0.05 * n - 0.32 * k
 				if s > 0.0 and s < 1.3:
-					_ring((mid - base) / 2.0 + Vector2(-64.0 if n == 0 else 64.0, 74.0), 22.0 + 80.0 * sqrt(s), Color(0.78, 0.84, 0.72, 0.6 * (1.0 - s / 1.3)))
-		# --- his eye's light on the stone, and the hero's shadow in it, long, down the stone, away from his eye ---
-		var o := opened() * (1.0 - _e(ARMS + 0.6, OVER, t))
+					_ring((mid - base) / 2.0 + Vector2(-64.0 if n == 0 else 64.0, 74.0), 22.0 + 80.0 * sqrt(s), Color(0.78, 0.84, 0.72, 0.4 * (1.0 - s / 1.3)))
+		# --- what his eye's light throws down the stone: the hero's shadow, and his tentacles' as they stand up before it ---
+		var o := opened() * (1.0 - _e(ARMS + HANG, OVER, t))
 		if o > 0.0:
 			var foot: Vector2 = m.mgr.hero.position - base
-			for k in 7:
-				var r := Vector2(150 - 19 * k, 44 - 6 * k)
-				var pts := PackedVector2Array()
-				for i in 25:
-					pts.append((Vector2(cos(PI * i / 24.0) * r.x - 13.0, sin(PI * i / 24.0) * r.y + 1.0)) * 2.0)
-				floor_.draw_colored_polygon(pts, Color(1.0, 0.24, 0.5, 0.034 * o))
 			for k in 3:
 				var w := (5.0 - k) * 2.0
 				var e := Vector2(20.0, 116.0 - 10.0 * k)
 				floor_.draw_colored_polygon(PackedVector2Array([foot + Vector2(-w, -4), foot + Vector2(w, -4), foot + e + Vector2(w * 3.0, -14), foot + e + Vector2(w * 1.5, 0),
 					foot + e + Vector2(-w * 1.5, 0), foot + e + Vector2(-w * 3.0, -14)]), Color(0.02, 0.015, 0.05, 0.3 * o))
+			var up := _e(ARMS + 0.15, ARMS + 1.0, t)
+			if up > 0.0:
+				for n in 2:
+					var d := -1.0 if n == 0 else 1.0
+					var x := d * 128.0
+					for k in 2:
+						var g := 6.0 * k
+						floor_.draw_colored_polygon(PackedVector2Array([Vector2(x - 40 + g, 4), Vector2(x + 40 - g, 4), Vector2(x + 40 - g + d * 96.0 * up, 4 + (176.0 - g) * up),
+							Vector2(x + d * 90.0 * up, 4 + (196.0 - g) * up), Vector2(x - 34 + g + d * 72.0 * up, 4 + (170.0 - g) * up)]), Color(0.02, 0.015, 0.05, 0.27 * o * up))
+		# --- dust in the light that comes up out of the stone ---
+		var s := light_on()
+		if s > 0.0:
+			var lw := light_at()
+			var c := Vector2((lw.x - float(F.STONE["w"]) / 2.0) * 45.25, lw.y * 22.63)
+			for i in 34:
+				var per := 1.1 + 1.2 * _h(i, 41)
+				var ph := t / per + _h(i, 42)
+				var f := ph - floorf(ph)
+				var j := int(floorf(ph))
+				var q := c + Vector2((_h(i, j + 43) + _h(i, j + 44) - 1.0) * 120.0 + 7.0 * sin(f * 5.0 + i), (_h(i, j + 45) - 0.5) * 70.0 - 52.0 * f)
+				if q.y + 52.0 * f < 8.0:
+					continue
+				floor_.draw_rect(Rect2((q / 2.0).round() * 2.0, Vector2(2, 2)), Color(0.98, 0.82, 0.55, 0.75 * s * sin(f * PI)))
 
 	## (where the camera looks, world units, and how close)
 	func view(V: Vector2) -> Array:
@@ -721,13 +866,13 @@ void fragment() {
 		var k := minf(V.x / 1266.0, V.y / 585.0)
 		# (the stone and the water round it, a little closer as the light stops under the hero)
 		var a := _e(SWEEP[-1][0] - 0.5, SWEEP[-1][0] + 0.6, t)
-		var at := Vector2(0, 40).lerp(Vector2(0, 40), a)
-		var z := lerpf(1.2, 1.5, a)
+		var at := Vector2(0, 40).lerp(Vector2(0, 30), a)
+		var z := lerpf(1.2, 1.7, a)
 		a = _e(CLOSE[0], CLOSE[1], t)
-		at = at.lerp(Vector2(0, -63), a)
-		z = lerpf(z, 1.9, a)
+		at = at.lerp(Vector2(0, -55), a)
+		z = lerpf(z, 1.82, a)
 		# (back to where his fight has it)
-		a = _e(ARMS - 0.1, ARMS + 1.15, t)
+		a = _e(ARMS + 0.2, ARMS + 0.98, t)
 		at = at.lerp(Vector2(0, -132), a)
 		z = lerpf(z, 0.86, a)
 		return [base + at, z * k]

@@ -22,7 +22,9 @@ test('its times are in order: the light out before his eye opens, each look at r
   const order = ['LIGHT', 'OUT', 'OPEN', 'FAR', 'JERK', 'BACK', 'SLIT', 'ARMS'];
   const T = Object.fromEntries(order.map((k) => [k, time(k)]));
   for (let i = 2; i < order.length; i++) assert.ok(T[order[i]][0] >= Math.max(...T[order[i - 1]]), `${order[i]} begins before ${order[i - 1]} is over`);
-  assert.ok(T.ARMS[0] + E.RISE.long / EYE_FPS < 10);
+  const long = T.ARMS[0] + E.RISE.long / EYE_FPS;
+  assert.ok(long >= 8 && long <= 9, `${long} s`);
+  assert.ok((E.RISE.long - E.RISE.hang) / EYE_FPS >= 0.8, 'back into their stand in no less than 0.8 s');
 });
 
 test('HE IS NO BIGGER THAN IN HIS FIGHT: his eye as wide, and where his lurk has it', () => {
@@ -70,4 +72,22 @@ test("his fight's pictures are not in it, and what it holds is within its measur
 test('nothing cyan on him', () => {
   for (const p of [E.eyePic(E.EYE_AT[E.EYE_AT.length - 3]), E.armPic(0, 45)])
     for (let k = 0; k < p.d.length; k += 4) if (p.d[k + 3]) assert.ok(!(p.d[k] < 110 && p.d[k + 1] > 170 && p.d[k + 2] > 170));
+});
+
+test('his tentacles never touch, never stand out over the picture, and turn smoothly: no sucker jumps sides', () => {
+  const far = (k: number): number => {
+    const [a, b] = [0, 1].map((i) => {
+      const p = E.armRise(i, k);
+      const n = p.path.length - 1;
+      return p.path.flatMap((q, j) => (j ? [0, 1, 2, 3].map((f) => { const u = (j - 1 + f / 4) / n; return [0, 1, 2].map((m) => p.path[j - 1][m] + ((q[m] - p.path[j - 1][m]) * f) / 4).concat(p.r * (1 - u) ** 1.2 + 1.4); }) : []));
+    });
+    return Math.min(...a.flatMap((q) => b.map((w) => Math.hypot(q[0] - w[0], (q[1] - w[1]) * 0.5 - (q[2] - w[2]) * 0.866) - q[3] - w[3])));
+  };
+  for (let k = 0; k < E.RISE.long; k++) {
+    assert.ok(far(k) > 4, `frame ${k}: ${far(k)}`);
+    for (const i of [0, 1]) {
+      assert.ok(Math.max(...E.armSpine(i, k).map((q) => -q[1])) < 125, `frame ${k}: up to ${Math.max(...E.armSpine(i, k).map((q) => -q[1]))}`);
+      if (k) assert.ok(Math.abs(E.armRise(i, k).roll![0] - E.armRise(i, k - 1).roll![0]) < 0.3, `frame ${k}: its suckers`);
+    }
+  }
 });

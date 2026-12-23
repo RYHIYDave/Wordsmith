@@ -6,9 +6,9 @@
 //   HIS JAWS under the water, still. HIS TWO TENTACLES coming up out of the water, slowly, higher than they stand, hung over the
 //     stone's middle; then back into their stand's first frame.
 // The light in the deep, the light in the stone's cracks and the water running off him are the game's (eye.gd).
-import { paintColossus } from './eye_colossus';
+import { paintColossus, rollOf } from './eye_colossus';
 import type { ArmPose, ColossusPose } from './eye_colossus';
-import { ARM_REST, EYE_FPS, armLayer, armStand, curlTip, eyeFrame } from './eye_moves';
+import { ARM_REST, EYE_FPS, armLayer, armStand, eyeFrame } from './eye_moves';
 
 const SEEN = 2 / Math.sqrt(3);
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -121,36 +121,73 @@ export function jawsPic(): Pic {
 // --- HIS TWO TENTACLES ---
 
 /** Their rise, frames at 30 a second: up out of the water till `up`; hung over the stone till `hang`; back into their stand by `long`. */
-export const RISE = { up: 40, hang: 50, long: 64 } as const;
+export const RISE = { up: 36, hang: 47, long: 73 } as const;
 /** Hung over the stone's middle, no two alike (his lengths): the left one arched right over whoever stands there, its tip hanging down;
  *  the right one reared straight up, highest, only its tip bent to look down at them. (Both arched in, their tips together, they were a heart.) */
-const LOOM: readonly (readonly (readonly number[])[])[] = [
+export const LOOM: readonly (readonly (readonly number[])[])[] = [
   [[-111, 256, -30], [-134, 262, 66], [-154, 268, 146], [-156, 276, 230], [-132, 290, 304], [-86, 308, 348], [-32, 326, 348], [10, 340, 314], [24, 348, 268], [14, 352, 238], [0, 354, 226]],
   [[111, 256, -30], [128, 260, 52], [140, 266, 134], [134, 276, 212], [120, 290, 284], [122, 306, 346], [118, 320, 388], [94, 332, 402], [74, 342, 382], [72, 348, 354], [84, 350, 344]],
 ];
+/** A path as it is bent: each length of it, how far it leans across the screen (radians, on from the one before it), and toward the camera. So
+ *  one pose goes into another by bending, never by shrinking through itself. */
+interface Bent { len: number[]; lean: number[]; fore: number[] }
+function bentOf(path: readonly (readonly number[])[]): Bent {
+  const B: Bent = { len: [], lean: [], fore: [] };
+  for (let j = 1; j < path.length; j++) {
+    const [x, y, z] = [0, 1, 2].map((m) => path[j][m] - path[j - 1][m]);
+    const l = Math.hypot(x, y, z);
+    const was = j > 1 ? B.lean[j - 2] : 0;
+    const a = Math.atan2(x, z);
+    B.len.push(l);
+    B.lean.push(was + Math.atan2(Math.sin(a - was), Math.cos(a - was)));
+    B.fore.push(Math.asin(y / l));
+  }
+  return B;
+}
+function unbent(root: readonly number[], B: Bent): number[][] {
+  const out = [[...root]];
+  B.len.forEach((l, j) => {
+    const q = out[j];
+    out.push([q[0] + l * Math.cos(B.fore[j]) * Math.sin(B.lean[j]), q[1] + l * Math.sin(B.fore[j]), q[2] + l * Math.cos(B.fore[j]) * Math.cos(B.lean[j])]);
+  });
+  return out;
+}
+const mixed = (A: Bent, B: Bent, k: (u: number) => number): Bent => {
+  const n = A.len.length - 1;
+  const m = (a: number[], b: number[]): number[] => a.map((v, j) => lerp(v, b[j], k(j / n)));
+  return { len: m(A.len, B.len), lean: m(A.lean, B.lean), fore: m(A.fore, B.fore) };
+};
+/** The way their undersides face as they hang: in toward the one who stands there, and a little to the camera. */
+const HUNG: readonly (readonly [number, number])[] = [[0.55, 0], [Math.PI - 0.55, 0]];
+const REST_ROLL = [0, 1].map((i) => rollOf(armStand(3 + i, 0)));
 /** Tentacle `i` (0 the left, 1 the right) at frame `k` of the rise. */
 export function armRise(i: number, k: number): ArmPose {
   const w = 3 + i;
-  const n = LOOM[i].length - 1;
-  // (the right one a little after the left)
-  const kk = Math.max(0, k - i * 3 * (1 - k / RISE.long));
-  const e = sm(0, 1, (kk / RISE.up) ** 0.85);
-  const loom = LOOM[i];
-  const root = loom[0];
-  const side = i ? 1 : -1;
-  const path = loom.map((q, j) => {
-    const u = j / n;
-    // (as it comes: near its root's own line, its tip leading, all of it that much further down)
-    const a = [root[0] + side * 34 * Math.sin(u * 4.2), root[1] + 26 * u, -30 + 395 * u - (u > 0.86 ? 420 * (u - 0.86) : 0)];
-    const open = sm(0.35 + 0.25 * (1 - u), 1, e);
-    const sway = 9 * u * Math.sin(kk * 0.09 + i * 2 - 2 * u);
-    return [lerp(a[0], q[0], open) + sway, lerp(a[1], q[1], open), lerp(a[2], q[2], open) - 400 * (1 - e) * (0.25 + 0.75 * u)];
-  });
   const rest = armStand(w, 0);
-  const back = sm(RISE.hang, RISE.long - 1, k);
-  const at = curlTip(path, -0.5 * (1 - e) + 0.12 * Math.sin(kk * 0.14)).map((q, j) => q.map((v, m) => lerp(v, rest.path[j][m], back)));
-  return { ...ARM_REST[w], path: at };
+  // (the right one a little after the left)
+  const kk = Math.max(0, k - i * 3 * (1 - sm(RISE.up, RISE.hang, k)));
+  const x = clamp01(kk / RISE.up);
+  const e = lerp(sm(0, 1, x), 1 - (1 - x) ** 2, 0.12);
+  const loom = bentOf(LOOM[i]);
+  // (as they come: nearly straight, their tips bent the one way, so that they never touch)
+  const low: Bent = { len: loom.len, fore: loom.fore.map((v) => v * 0.5), lean: loom.lean.map((v, j) => v * (i ? 0.1 : 0.03) + (i ? 0.14 : 0.08) * Math.max(0, j - 5)) };
+  // (back into their stand the right one a little before the left: so that they never meet)
+  const gone = (k - RISE.hang) / (RISE.long - 1 - RISE.hang);
+  const back = (): number => sm(0, 1, clamp01(gone * 1.3 - (i ? 0 : 0.3)));
+  const swayed = (B: Bent, much: number): Bent => ({ ...B, lean: B.lean.map((v, j) => v + much * 0.05 * (j / 9) * Math.sin(kk * 0.13 + i * 2 - j * 0.35)) });
+  const up = swayed(mixed(low, loom, (u) => (i ? sm(0.3 + 0.55 * u, 1, e) : sm(0.42 - 0.1 * u, 1, e))), 1 - back());
+  // (drawn down a little as they bend the other way, or straight they would stand out over the picture's top)
+  const dip = 130 * Math.sin(Math.PI * sm(RISE.hang, RISE.long - 1, k)) ** 1.5;
+  // (at first all of it is under the water)
+  const deep = loom.len.reduce((a, l) => a + l, 0) - 24;
+  const path = unbent(rest.path[0], mixed(up, bentOf(rest.path), back)).map((q) => [q[0], q[1], q[2] - deep * (1 - e) - dip]);
+  const to = REST_ROLL[i];
+  const near = HUNG[i][0] + Math.atan2(Math.sin(to[0] - HUNG[i][0]), Math.cos(to[0] - HUNG[i][0]));
+  const b = sm(RISE.hang, RISE.long - 1, k);
+  return { ...ARM_REST[w], path, roll: [lerp(HUNG[i][0], near, b), lerp(HUNG[i][1], to[1], b)] };
 }
+/** How wet it is painted, its light harder: till it goes back into its stand, painted there as his fight has it. */
+export const wetAt = (k: number): number => 1 - sm(RISE.hang + 4, RISE.long - 2, k);
 /** Its box: its spine's, on the picture. */
 export function armPic(i: number, k: number): Pic {
   const a = armRise(i, k);
@@ -165,7 +202,10 @@ export function armPic(i: number, k: number): Pic {
   y1 = Math.min(y1, 256 * 0.5 * SEEN + 60);
   y0 = Math.min(y0, y1 - 8);
   const two = (v: number): number => Math.round(v / 2) * 2;
-  return halved(laid(armLayer(a, k / EYE_FPS), 0, 0, 0, 1, 1, [two(x0), two(y0), two(x1), two(y1)]));
+  const L = armLayer(a, k / EYE_FPS);
+  const wet = wetAt(k);
+  const pose = wet > 0 ? { ...L, anim: { ...(L.anim as NonNullable<ColossusPose['anim']>), wet, ...(i ? { caster: armRise(0, k) } : {}) } } : L;
+  return halved(laid(pose, 0, 0, 0, 1, 1, [two(x0), two(y0), two(x1), two(y1)]));
 }
 /** Where its spine is, game pixels from his middle at the water: [x, y, how high over the water] (the game runs the water off it). */
 export const armSpine = (i: number, k: number): number[][] =>
