@@ -64,6 +64,7 @@ var _was := Vector2.INF
 var _heart := 0.0
 var _beats := 0
 var _torn_t := -1.0
+var _last_shade: Polygon2D
 ## (those who stand still on a line's own ground, asked for twice a second: the cloth lies over nobody)
 var _still: Array = []
 var _still_in := 0.0
@@ -113,6 +114,15 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var two: Array = _open(HERE + "shadows.solid")
 	_figs = two[0]["figures"]
 	var outlines := ImageTexture.create_from_image(_numbers(HERE + "shadows.solid", two[1], two[0]["at"]))
+	if _last >= 0:
+		# (the last sheet's shadow over the lane, till it is torn away)
+		var q: Dictionary = _lines[_last]
+		_last_shade = Polygon2D.new()
+		for c in [[0.25, 0.3], [float(q["long"]), 0.3], [float(q["long"]), 3.0], [0.25, 3.0]]:
+			var g: Vector2 = q["at"] + (Vector2(c[0], 0) if q["along"] == "x" else Vector2(0, c[0])) + FALL * float(c[1])
+			_last_shade.polygon += PackedVector2Array([Iso.to_screen(g.x, g.y)])
+		_last_shade.color = Color(night_cast.x, night_cast.y, night_cast.z, 0.66)
+		_flat.add_child(_last_shade)
 	for i in 2:
 		var m := _mat(SHADE)
 		m.set_shader_parameter("fig", outlines)
@@ -329,7 +339,7 @@ func _shadows(dt: float, foes: Array) -> void:
 func _wait_on_last(dt: float, foes: Array) -> void:
 	var l: Dictionary = _lines[_last]
 	line = _last
-	along = float(l["long"]) * 0.5
+	along = 2.7
 	_goes = -1.0
 	_stood = 0.0
 	_seen_k = move_toward(_seen_k, 1.0 if foes.is_empty() else 0.0, dt / 0.3)
@@ -347,6 +357,7 @@ func _tear(dt: float) -> void:
 	if _torn_t > 1.6:
 		return
 	_torn_t += dt
+	_last_shade.color.a = 0.66 * maxf(0.0, 1.0 - _torn_t / 0.5)
 	for n in _lines[_last]["sheets"]:
 		var s: Dictionary = _sheets[n]
 		s["torn"] = true
@@ -375,7 +386,7 @@ func _draw_shadows(moving: bool) -> void:
 	var used := 0
 	for i in 2:
 		# (the thin quick one skips round the other: before it, behind it, never still for long while they go)
-		var u := along + (0.0 if i == 0 else (3.3 * _goes * clampf(cos(_t * 0.55) * 4.0 + 1.2, -1.0, 1.0) if line != _last else -1.9))
+		var u := along + (0.0 if i == 0 else (4.7 * _goes * clampf(cos(_t * 0.4) * 5.0 + 2.0, -1.0, 1.0) if line != _last else 4.4))
 		var P: Array = _figs[["scraper", "quill"][i]]["%s_%s" % ["on" if _goes > 0.0 else "back", "walk" if moving else "idle"]]
 		var f: Array = P[int(_t * (12.0 if moving else 2.0) * (1.0 if i == 0 else 1.25)) % P.size()]
 		var w: Vector2 = l["at"] + axis * u

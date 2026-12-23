@@ -64,7 +64,7 @@ const HANGS = ['sheet', 'broad', 'sheet', 'runner', 'sheet', 'flag', 'broad', 'c
 export type Line = { x: number; y: number; along: Dir; hangs: string[] };
 export let LINES: Line[] = [];
 /** The last sheet of all, across the lane to the beating floor: the two stand behind it, and it is torn away. */
-const LAST: Line = { x: 79.25, y: 36.5, along: 'x', hangs: ['broad'] };
+const LAST: Line = { x: 79.25, y: 36.5, along: 'x', hangs: ['broad', 'broad'] };
 const GREAT: Line = { x: 71.5, y: 52.5, along: 'x', hangs: ['broad', 'broad', 'broad'] };
 /** Those laid by hand; the rest are dealt by `deal`, more and more of them toward the hall. */
 const BY_HAND: Line[] = [
@@ -196,6 +196,7 @@ function lie(): void {
     if (riverAt(x, y)[0] < 2.1 || raceAt(x, y)[0] < 1.05) LU[j * W + i] = WET;
   }
   for (let j = 15; j < 22; j++) for (let i = 91; i < 101; i++) LU[j * W + i] = GRASS; // (round the way on)
+  for (let j = 111; j < 117; j++) for (let i = 26; i < 32; i++) LU[j * W + i] = GRASS; // (round the gate he came in by)
   // (under and before a line of washing behind the edge: a green, so that it is seen to its foot)
   for (const l of LINES) for (let u = -0.6; u <= lengthOf(l) + 0.6; u += 0.5) for (let k = -0.6; k < 4; k += 0.5) {
     const x = (l.along === 'x' ? l.x + u : l.x) + k, y = (l.along === 'x' ? l.y : l.y + u) + k, c = Math.floor(y) * W + Math.floor(x);
@@ -284,9 +285,13 @@ function scarecrow(X: number, Y: number, seed: number): void {
 function willow(X: number, Y: number, seed: number): void {
   const lean = (h2(seed, 1) - 0.5) * 0.5;
   put((x, y, z) => { const a = x - X - lean * z * 0.4, b = y - Y; let e = mx(oct(a, b, 0.3 - z * 0.06 + 0.04 * Math.sin(Math.atan2(b, a) * 5)), z - 1.5); for (let i = 0; i < 5; i++) { const t = i * 1.257 + seed; e = mn(e, capsule(a, b, z, [0, 0, 1.4], [Math.cos(t) * 0.6, Math.sin(t) * 0.6, 2.2], 0.13, 0.05)); } return e * 0.9; }, WOOD, [X - 1, Y - 1, 0, X + 1, Y + 1, 2.3], true, X + Y);
-  const cx = X + lean * 0.9;
-  put((x, y, z) => { const a = x - cx, b = y - Y, r = hy(a, b), an = Math.atan2(b, a) / 6.28318 + 0.5, n = 13, k = Math.floor(an * n + seed * 0.31), f = ab(fr(an * n + seed * 0.31) - 0.5) * 2, R = 0.82 + 0.34 * h2(k, seed, 6) + mx(0, 2.1 - z) * 0.1;
-    return mx(r - R + 0.42 * f * f, z - 2.95 + r * r * 0.55 + 0.12 * f, 1.3 + 0.7 * h2(k, seed, 7) + 0.35 * f - z) * 0.5; }, LEAF, [X - 1.7, Y - 1.7, 0.8, X + 1.7, Y + 1.7, 3], true, X + Y + 0.6, (x, y, z) => (z - 1.2) * 1.7 + (fr((x - y) * 5.2 + 0.4 * Math.sin(z * 3 + x * 2)) < 0.4 ? -1 : 0.5));
+  // (five bells of hanging leaves, high and low, one before another)
+  const P = Array.from({ length: 5 }, (_, i) => { const t = i * 2.4 + seed, r = i ? 0.55 + 0.2 * h2(i, seed, 2) : 0; return [X + lean * 0.9 + Math.cos(t) * r, Y + Math.sin(t) * r, i ? 2.35 + 0.4 * h2(i, seed, 3) : 3.0, 0.5 + 0.16 * h2(i, seed, 4), i * 7 + seed]; });
+  put((x, y, z) => {
+    let e = 9;
+    for (const q of P) { const a = x - q[0], b = y - q[1], r = hy(a, b), an = Math.atan2(b, a) / 6.28318 + 0.5, u = an * 9 + q[4] * 0.31, k = Math.floor(u), f = ab(fr(u) - 0.5) * 2, R = q[3] * (0.9 + 0.3 * h2(k, q[4], 6)) + mx(0, q[2] - 0.7 - z) * 0.1; e = mn(e, mx(r - R + 0.24 * f * f, z - q[2] + r * r * 1.1 + 0.1 * f, q[2] - 1.0 - 0.55 * h2(k, q[4], 7) + 0.35 * f - z)); }
+    return e * 0.5;
+  }, LEAF, [X - 1.6, Y - 1.6, 0.6, X + 1.6, Y + 1.6, 3.05], true, X + Y + 0.6, (x, y, z) => (z - 1.5) * 1.6 + (fr((x - y) * 5.2 + 0.4 * Math.sin(z * 3 + x * 2)) < 0.4 ? -0.9 : 0.55));
 }
 function hedge(X: number, Y: number, seed: number): void {
   // (five bushes grown into one another, clipped by nobody)
@@ -514,7 +519,8 @@ export function layMillrace(layout: Layout, T: { things: [string, number, number
     for (const name of l.hangs) {
       const n = sheets.length, q = SHAPES[name], X = l.x + (l.along === 'x' ? u + q.w / 2 : 0), Y = l.y + (l.along === 'y' ? u + q.w / 2 : 0), from = u;
       M('sheet', n, X, Y, Array.from({ length: SWAYS + LIFTS }, (_, k) => cloth(l, from, name, k, (n & 1) * 1.7)));
-      for (const g of cloth(l, from, name, 0, (n & 1) * 1.7)) A.add({ ...g, ghost: true });
+      // (the last one's shadow is Godot's: it goes as the sheet is torn away)
+      if (l !== LAST) for (const g of cloth(l, from, name, 0, (n & 1) * 1.7)) A.add({ ...g, ghost: true });
       sheets.push([li, X, Y, l.along, q.w, q.l]);
       u += q.w + GAP;
     }

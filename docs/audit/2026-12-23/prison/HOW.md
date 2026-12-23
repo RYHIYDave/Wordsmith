@@ -115,3 +115,16 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 13 (the bleaching fields: src/art/millrace_anew.ts, godot/scripts/millrace_anew.gd)
+
+- **Cloth the light comes through:** `A.add({ thin: true, v })`: lit from behind it glows by its own folds (`v`), what stands behind it is a sharp shadow on it, and on
+  the ground under it lies a third of the light. The sun must come toward the eye: `setLight(2.5, 1.4, ...)` (both above 0).
+- **What moves and is there many times:** a mover with `own: true` is made by itself, unshaded by the place. Two alike are then one picture, and the packer keeps a picture
+  that comes twice only once. For that, put them on quarters of a tile. Its shadow on the ground: the same things once more with `ghost: true`.
+- **`SKIN.fine: true`** on open ground: no square shade round round things.
+- **Running water for nothing:** a stuff whose nine tones are nine beats of a wave; a dot says its beat (`S.glow`), the beat falls as one goes with the stream, and Godot moves
+  the nine colours on in the table (millrace_anew.gd `_run_water`). One stuff for the sun, one for the shade. Long thin streaks, or it is a chequerboard.
+- **Clouds without a sky:** an entry's `sky` with a small blank `far`; hide `_deep[0]` in `lay`.
+- **Large ground needs no wall:** `high` gives 0 (`tall`) where nothing stands and corn or a bank elsewhere; every tile no screen ever shows is taken out of the map first.
+- **A figure's shadow on a standing thing:** the thing's own pieces drawn once more with a material that keeps only the dots inside an outline, some tones down (`SHADE`).
