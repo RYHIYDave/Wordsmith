@@ -172,6 +172,12 @@ func aloft(_m) -> bool:
 	return hid != 0 and hid != LAND
 
 
+## (scene_safe.gd: on its way over the wall now, not to be stopped there)
+func midway(_m) -> bool:
+	var hid := int(a1.get("hid", 0))
+	return hid != 0 and hid != WAIT
+
+
 ## (no shadow on the floor under it while it is on the wall or behind it: shadows.gd)
 func shadowless(m) -> bool:
 	var hid := int(a1.get("hid", 0))

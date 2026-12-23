@@ -17,6 +17,8 @@ const EASE := 5.0
 ## (how long past his tearing out the camera stays on him)
 const HOLD := 0.7
 
+const SceneSafe := preload("res://scripts/scene_safe.gd")
+
 static var _on: Node = null
 
 var m
@@ -42,6 +44,8 @@ static func begin(boss, h, secs: float) -> void:
 	c.main = boss.mgr.main if boss.mgr != null else null
 	boss.mgr.add_child(c)
 	_on = c
+	# (NOBODY TOUCHES HIM while his tearing out holds the hero, and the others give way: scene_safe.gd)
+	SceneSafe.hold(c, boss, h)
 
 
 ## His name across the screen, as he roars.
@@ -64,8 +68,16 @@ func _ready() -> void:
 		_hud_was = [main._hud.visible, main._mini.visible if main._mini != null else true]
 
 
+func _exit_tree() -> void:
+	if load("res://scripts/boss_cine.gd").HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = false
+	SceneSafe.let_go(self)
+
+
 func _process(dt: float) -> void:
 	t += dt
+	if t >= long or not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive:
+		SceneSafe.let_go(self)
 	# (held on him a moment past his tearing out, as he settles and his name is read; then eased back to the hero)
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long + HOLD:
 		_out = true
@@ -81,6 +93,8 @@ func _process(dt: float) -> void:
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
+	if load("res://scripts/boss_cine.gd").HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = hero.scene_on and _k >= 0.05
 	if main != null:
 		if main._hud != null:
 			# (MENDED, act1/unfinished.gd UNF_INTRO_MENDS: the screen's writing put away but for his name, hud.gd card_only)

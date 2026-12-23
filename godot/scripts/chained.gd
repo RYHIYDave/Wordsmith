@@ -145,10 +145,12 @@ var _clock := 0.0
 var _last_call := -1000.0
 ## (his hook or his ball is out across the room, and drawn there: perils.gd co_flung)
 var _out := false
-## (the sheets of the figure he will be next, read one at a time while he fights so that the game does not stop to read them
-## as a chain breaks: render.ts keeps the next one ready the same way, `wanted`)
-var _to_read: Array = []
-var _kept: Array = []
+## (the figure he will be next, made ready while he fights so that the game does not stop to read it as a chain breaks: render.ts
+## keeps the next one ready the same way, `wanted`; `_making`: the task its lists are being read in, -1 none)
+var _next: BakedFigure = null
+var _next_name := ""
+var _making := -1
+var _made := {}
 var _read_in := 0.0
 
 
@@ -637,36 +639,62 @@ func _word(m, at: Vector2, text: String, color: Color) -> void:
 # --- his figure, as free as he is ---
 
 ## He is seen as `figure` from now on (art/bestiary.ts figureOf: chained, chained1 with his left chain gone, chained2 free of
-## the ball too), as monsters.gd load_floor gives a monster its figure; and the one after it is read ahead.
+## the ball too); and the one after it is read ahead. THE FORM HE LEAVES IS LET GO OF: he never takes it again (all three at once were
+## 1,462 MB). The first is the floor's (monsters.gd _figures), and stays there without its pictures, for him made again as the
+## hero fights him again (monsters.gd remake); the other two are his own, and gone with him.
 func _become(m, figure: String) -> void:
-	var mgr = m.mgr
-	if not mgr._figures.has(figure):
-		mgr._figures[figure] = BakedFigure.new(mgr._figures_dir, figure, mgr._info)
-	m.art = mgr._figures[figure]
-	_to_read.clear()
-	_kept.clear()
+	var was = m.art
+	if _next_name == figure:
+		_take_next(true)
+	var art: BakedFigure = _next if _next_name == figure and _next != null else BakedFigure.new(m.mgr._figures_dir, figure, m.mgr._info, false, true)
+	# (one of its sheets not come yet is taken in as it is first shown: baked_figure.gd _sheet)
+	art.near = false
+	m.art = art
+	_next = null
+	_next_name = ""
+	if was != null and not m.mgr.list.any(func(o): return is_instance_valid(o) and o != m and o.art == was):
+		was.let_go()
 	if figure == "chained1":
 		_want(m, "chained2")
 
 
-## The sheets of `figure` (<figure>-0.png, -1.png ...: baked_figure.gd) are to be read ahead.
+## `figure` is to be ready before he is it: its lists read beside the game now, its sheets then one after another (_read_ahead).
 func _want(m, figure: String) -> void:
-	if m.mgr._figures.has(figure):
+	var dir: String = m.mgr._figures_dir
+	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or not m.mgr._info.has(figure):
 		return
-	var i := 0
-	while ResourceLoader.exists("%s/%s-%d.png" % [m.mgr._figures_dir, figure, i]):
-		_to_read.append("%s/%s-%d.png" % [m.mgr._figures_dir, figure, i])
-		i += 1
+	var info := {figure: m.mgr._info[figure]}
+	var made := {"fig": null}
+	_next = null
+	_next_name = figure
+	_made = made
+	_making = WorkerThreadPool.add_task(func(): made["fig"] = BakedFigure.new(dir, figure, info, false, true))
 
 
-## One of them read every quarter of a second, and kept until he is that figure.
+## (its lists read: it is in hand; `now`: waited for)
+func _take_next(now := false) -> void:
+	if _making >= 0 and (now or WorkerThreadPool.is_task_completed(_making)):
+		WorkerThreadPool.wait_for_task_completion(_making)
+		_making = -1
+		_next = _made["fig"]
+		_made = {}
+
+
+## One of its sheets asked for every quarter of a second, off the game's thread, and those that have come kept until he is that figure.
 func _read_ahead(dt: float) -> void:
-	if _to_read.is_empty():
+	_take_next()
+	if _next == null:
 		return
 	_read_in -= dt
 	if _read_in <= 0.0:
 		_read_in = 0.25
-		_kept.append(load(_to_read.pop_front()))
+		_next.collect()
+		_next.fetch_next()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _making >= 0:
+		WorkerThreadPool.wait_for_task_completion(_making)
 
 
 # --- his pictures' own sums (art/chained_action.ts, art/chained_action_fx.ts, art/chained_look.ts; game/bosses.ts) ---

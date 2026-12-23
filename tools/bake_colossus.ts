@@ -56,16 +56,20 @@ import { encodePng } from './png.mjs';
 };
 const fs = nodeFs as { mkdirSync(p: string, o: { recursive: boolean }): void; writeFileSync(p: string, d: unknown): void; existsSync(p: string): boolean; readFileSync(p: string): Uint8Array; renameSync(a: string, b: string): void };
 const path = nodePath as { join(...p: string[]): string };
-declare const process: { argv: string[]; pid: number; env: Record<string, string | undefined>; stdout: { write(s: string): void } };
+declare const process: { exit(n: number): never; argv: string[]; pid: number; env: Record<string, string | undefined>; stdout: { write(s: string): void } };
 const zlib = nodeZlib as { deflateSync(b: Uint8Array, o?: { level: number }): Uint8Array; inflateSync(b: Uint8Array): Uint8Array };
 
 const SEEN = 2 / Math.sqrt(3);
 const R3 = Math.sqrt(3);
 /** His layers' box on the picture, as the art chat's tool paints them (tools/eye_moves_pics.ts LAYER): his middle at the water at (ax, ay). */
-const LAYER = { w: 1100, h: 520, ax: 550, ay: 300, raw: true } as const;
+const LAYER_WAS = { w: 1100, h: 520, ax: 550, ay: 300 } as const;
+/** (CUT PICTURES, 23 Dec 2026: taller, by eights: his eye was cut flat at the top as he threw his bile and at the bottom as it slammed) */
+const LAYER = { w: 1100, h: 760, ax: 550, ay: 380, raw: true } as const;
 /** A tentacle's layer: taller, for one lying slammed out across the stone toward the camera (its LAYER_ARM); painted only in the box
  *  round it (its armBox). */
-const LAYER_ARM = { w: 1100, h: 660, ax: 550, ay: 300, raw: true } as const;
+const LAYER_ARM_WAS = { w: 1100, h: 660, ax: 550, ay: 300 } as const;
+/** (CUT PICTURES, 23 Dec 2026: bigger, by eights: the tips of his slams lay past its bottom) */
+const LAYER_ARM = { w: 1500, h: 900, ax: 750, ay: 380, raw: true } as const;
 /** His shovel's layers, as the art's tool boxes them: him at an end, turned (`V`); a scraping tentacle's head and its body (`AH`, `AB`),
  *  painted where they lie across the stone's depth, at the front of the stone. */
 const LAYER_SIDE = { w: 760, h: 800, ax: 360, ay: 460, raw: true } as const;
@@ -699,6 +703,79 @@ if (mode === 'count') {
   throw new Error('(counted)');
 }
 const cache = process.argv[3];
+// CUT PICTURES MENDED (23 Dec 2026), only the frames that reached the edge of the boxes as they were (LAYER_WAS, LAYER_ARM_WAS):
+//   cutwhere <pack's colossus.json> <list.json>   which frames of which moves those are (look at them: a tentacle past his body's box
+//                                                 is no cut), written to the list
+//   cutpaint <cache> <list.json> <i> <n>          worker i of n paints their layers on the bigger boxes
+//   cutlay <cache> <list.json> <out>              lays them, a picture each, for tools/mend_cut_colossus.py to bring into the pack
+const wasBox = (key: string): { w: number; h: number; ax: number; ay: number } => {
+  const b = boxOf(key, { arms: [] } as unknown as ColossusPose);
+  return b.w === LAYER.w && b.h === LAYER.h && b.ay === LAYER.ay ? LAYER_WAS : b.w === LAYER_ARM.w && b.h === LAYER_ARM.h ? LAYER_ARM_WAS : b;
+};
+if (mode === 'cutpaint' || mode === 'cutlay') {
+  // cutpaint <cache> <list.json> <i> <n> | cutlay <cache> <list.json> <out>
+  const list = JSON.parse(new TextDecoder().decode(fs.readFileSync(process.argv[4]))) as Record<string, number[]>;
+  const { moves, layers } = plan([]);
+  const poses = new Map(layers.map((L) => [L.key, L.pose]));
+  fs.mkdirSync(cache, { recursive: true });
+  if (mode === 'cutpaint') {
+    const [i, n] = [Number(process.argv[5]), Number(process.argv[6])];
+    const need: string[] = [];
+    for (const name of Object.keys(list)) for (const k of list[name]) for (const L of moves.find((m) => m.name === name)!.frames[k].layers) if (!need.includes(L.key)) need.push(L.key);
+    need.forEach((key, idx) => {
+      if (idx % n !== i || fs.existsSync(fileOf(cache, key))) return;
+      const FR = boxOf(key, poses.get(key)!);
+      keep(fileOf(cache, key), rawOf(key, paintColossus(poses.get(key)!, FR), FR));
+      process.stdout.write(`${idx} of ${need.length} ${key}\n`);
+    });
+  } else {
+    const out = process.argv[5];
+    fs.mkdirSync(out, { recursive: true });
+    const memo = new Map<string, Raw>();
+    const get = (key: string): Raw => { let r = memo.get(key); if (!r) { r = kept(fileOf(cache, key), key); if (memo.size > 40) memo.clear(); memo.set(key, r); } return r; };
+    const info: Record<string, unknown> = {};
+    for (const name of Object.keys(list)) {
+      const M = moves.find((m) => m.name === name)!;
+      if (!list[name].every((k) => M.frames[k].layers.every((L) => fs.existsSync(fileOf(cache, L.key))))) { process.stdout.write(`not all painted: ${name}\n`); continue; }
+      for (const k of list[name]) {
+        const p = layFrame(M.frames[k], get);
+        const h = halved(p);
+        fs.writeFileSync(path.join(out, `${name}_${k}.png`), encodePng(h.w, h.h, h.rgba));
+        info[`${name}:${k}`] = { ox: h.ox, oy: h.oy, fire: p.fire ? [Math.round((p.fire[0] / 2) * 10) / 10, Math.round((p.fire[1] / 2) * 10) / 10] : null };
+      }
+    }
+    fs.writeFileSync(path.join(out, 'info.json'), JSON.stringify(info));
+  }
+  process.exit(0);
+}
+if (mode === 'cutwhere') {
+  const man = JSON.parse(new TextDecoder().decode(fs.readFileSync(process.argv[3]))) as { groups: Record<string, { pics: { w: number; h: number; ox: number; oy: number }[] }>; moves: Record<string, { group: string; frames: number[] }> };
+  const res: Record<string, number[]> = {};
+  const { moves, layers } = plan([]);
+  const poses = new Map(layers.map((L) => [L.key, L.pose]));
+  const need = new Set<string>();
+  for (const M of moves) {
+    const m = man.moves[M.name];
+    if (!m) { process.stdout.write(`not in the pack: ${M.name}\n`); continue; }
+    M.frames.forEach((F, k) => {
+      const q = man.groups[m.group].pics[m.frames[k]];
+      if (!q) { process.stdout.write(`no picture: ${M.name} ${k} ${m.frames[k]} of ${man.groups[m.group].pics.length}\n`); return; }
+      let hit = false;
+      for (const L of F.layers) {
+        const FR = wasBox(L.key);
+        const di = Math.round(L.dx * SEEN);
+        const dj = Math.round(L.drop - L.back / R3);
+        const f = Math.floor, c = Math.ceil;
+        if (q.oy <= f((dj - FR.ay) / 2) || q.oy + q.h >= c((dj + FR.h - FR.ay) / 2) || q.ox <= f((di - FR.ax) / 2) || q.ox + q.w >= c((di + FR.w - FR.ax) / 2)) hit = true;
+      }
+      if (hit) { (res[M.name] ??= []).push(k); F.layers.forEach((L) => need.add(L.key)); }
+    });
+  }
+  for (const [n, v] of Object.entries(res)) process.stdout.write(`${n}: ${v.length} (${v[0]}-${v[v.length - 1]})\n`);
+  process.stdout.write(`layers needed ${need.size}\n`);
+  fs.writeFileSync(process.argv[4], JSON.stringify(res));
+  process.exit(0);
+}
 if (mode === 'fire') {
   // (where a painted layer's fire is, its middle, picture pixels from his middle at the water: `fire <cache> <key>`)
   const r = kept(fileOf(cache, process.argv[4]), process.argv[4]);
