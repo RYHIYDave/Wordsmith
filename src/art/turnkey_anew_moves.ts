@@ -2,6 +2,13 @@
 // (art/cell_row_figs.ts 2: TURNKEY_COSH, TK_UNHOOK, TK_WHIRL, TK_HOLD, TK_THROW, TK_DIE; godot/scripts/turnkey.gd), the whole of him thrown into it.
 // Poses at moments (`Beat`), each reached by its own ease, as the Physician's (art/physician_anew_moves.ts): what is held is held, trembling; a blow is
 // two frames; what follows is long. PLODDING AND BRITTLE: slow to begin, a jolt when a foot comes down; and the keys arrive after him.
+// WHAT HIS BODY DOES NOW THAT IT DID NOT, an attack a line (today's: cell_row_figs.ts tkCosh, tkIrons):
+//   THE COSH. Today: both feet planted, the club tipped back over his shoulder, a short bow. Now: he goes back on to his right leg with the left lifted
+//   before him, his back bent the other way, the arm straight out behind; he stamps, the hips and the back go, the cosh comes last, and he lands in a
+//   lunge as long as he is, his back leg straight out; his own keys crash down over his head after it.
+//   THE IRONS. Today: he stands and circles one hand over his head, then steps. Now: he takes them off his shoulder, turns once round on his heels under
+//   them, the cosh arm out against their weight, the cloak flying; coils back to his left, and throws himself after them on to his right leg, the left
+//   kicked up behind; then he reaches into the cloak for the next pair.
 // HIS CLOAK (`cloaksOf`): thirteen strings of links hung from an iron yoke on his shoulders, stepped 240 times a second against his own bones; a key to
 // each link. Nothing in it is drawn by hand: what flings it is the way he moves.
 import { TA_BODY, TA_K, at3, clamp, mixn, sm, sq, turn } from './turnkey_anew';
