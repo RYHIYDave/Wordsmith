@@ -35,9 +35,9 @@ const EASE: Record<Ease, (u: number) => number> = { io: (u) => u * u * (3 - 2 * 
 export const REST: Pose = {
   px: -3, py: 0, pz: -2.2, yaw: -4, pitch: 9, roll: 0, twist: 4, bend: 16, side: 0, hunch: 22, shrug: 0.3,
   nx: 9, ny: 0, nz: 9.5, ft: -4, fu: 12, fr: 3,
-  lhx: 12, lhy: -6, lhz: -9, lo: 1, lu: -0.6, lb: 0.2, rhx: 9, rhy: -15, rhz: -9, ro: 0.9, ru: -0.7, rb: 0.4,
+  lhx: 12, lhy: -6, lhz: -9, lo: 1, lu: -0.6, lb: 0.2, rhx: 9, rhy: -16, rhz: -13, ro: 0.9, ru: -0.7, rb: 0.4,
   lfx: 5, lfy: 2, lfz: 0, lfp: 0, lft: 14, rfx: -4, rfy: -2, rfz: 0, rfp: 0, rft: -18, lk: 8, rk: -10,
-  ca: -100, ce: 34, spin: 0, jaw: 0.12, eyes: 1, lift: 0, over: 0,
+  ca: -96, ce: 22, spin: 0, jaw: 0.12, eyes: 1, lift: 0, over: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
 
@@ -120,7 +120,7 @@ const walk: TaMove = {
       ...REST, px: 0, py: -2.0 * Math.cos(a - 1.7), pz: -2.4 + drop, roll: -3 * Math.cos(a - 1.7), side: 3 * Math.cos(a - 1.7), pitch: 12, bend: 17 - drop * 0.7, yaw: -2 - 6 * Math.cos(a), twist: 4 + 10 * Math.cos(a),
       lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p, lft: 10, rft: -12,
       nz: 9.5 - drop * 0.35, fu: 11 + drop * 0.8, ft: -2, jaw: 0.12 + 0.16 * Math.exp(-w * 5),
-      lhx: 11 - 2 * Math.cos(a), lhy: -4, lhz: -11 + drop * 0.5, rhx: 8 + 4 * Math.cos(a), rhy: -15, rhz: -9 + drop * 0.6, ca: -98, ce: 34 - 8 * Math.cos(a) + drop * 2.5,
+      lhx: 11 - 2 * Math.cos(a), lhy: -4, lhz: -11 + drop * 0.5, rhx: 8 + 4 * Math.cos(a), rhy: -16, rhz: -13 + drop * 0.6, ca: -94, ce: 22 - 8 * Math.cos(a) + drop * 2.5,
     };
   },
 };
@@ -129,7 +129,7 @@ const walk: TaMove = {
 /** Hauled as far behind him as his arm goes: he stands back on his right leg, his back bent the other way, his left leg up before him, his left hand
  * out toward the hero; the cloak hangs clear of him behind. */
 const WOUND: Partial<Pose> = {
-  px: -13, pz: -3, py: -2, yaw: -26, pitch: -20, bend: -14, twist: -34, side: 6, hunch: -4, shrug: 0, nx: 7, ny: 2, nz: 9, ft: 6, fu: 6, fr: 6, jaw: 0.7, eyes: 2,
+  px: -13, pz: -3, py: -2, yaw: -26, pitch: -20, bend: -14, twist: -34, side: 6, hunch: -4, shrug: 0, nx: 7, ny: 2, nz: 9, ft: 6, fu: 18, fr: 6, jaw: 0.7, eyes: 2,
   rhx: -15, rhy: -7, rhz: 19, ro: 1, ru: 0.5, rb: 0.2, ca: 168, ce: 6, lhx: 24, lhy: 5, lhz: 4, lo: 1, lu: -0.2, lb: 0,
   lfx: 13, lfz: 15, lfp: -8, lfy: 1, rfx: -13, rfy: -3, rft: -40, lk: 4, rk: -20,
 };

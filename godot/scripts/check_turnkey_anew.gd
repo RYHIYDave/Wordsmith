@@ -2,6 +2,7 @@
 ## his own room, his warders sent off (but for the fight). With `--turnkeyanew=0`: today's, in the same places at the same moments.
 ##   `--what=look`   him and the hero side by side, from four of his sides
 ##   `--what=poses`  each move begun and pictured at the seconds POSES says; then his death
+##   `--what=ails`   burning, poisoned, chilled, tinted by a word, cut off by a block: none lays a box over him
 ##   `--what=rules`  his numbers, his blow's reach and moment, his irons', as counted in the running game: TKANEW lines
 ##   `--what=hands`  how deadly he is: `--hand=fair` steps out of what he sees, half of it late; `--hand=never` never does. Six heroes, twice each
 ##   `--what=fight`  a real fight, the hero played: `--secs=60`. The film's; prints TKFIGHT lines
@@ -39,6 +40,8 @@ func run(main, hero, d: String) -> void:
 	match M._arg("what"):
 		"poses":
 			await _poses()
+		"ails":
+			await _ails()
 		"rules":
 			await _rules()
 		"hands":
@@ -49,7 +52,19 @@ func run(main, hero, d: String) -> void:
 			await _look()
 
 
+## (the floor's chained foe, chained_rare.gd, is now and then he, and then he only stands: laid again till it is another)
 func _arrive(cls: String) -> void:
+	for k in 8:
+		await _once(cls)
+		if tk == null or tk.chained != 1:
+			return
+		print("TKANEW he is the floor's chained foe in this laying: laid again")
+		seed(1000 + k * 31 + randi() % 1000)
+		M.go_to("floor1", "start")
+		await M._wait(1.5)
+
+
+func _once(cls: String) -> void:
 	M.set_class(cls, true)
 	Save.restore_run(M, M.trial_run(cls, 2))
 	M.loot.derive()
@@ -190,6 +205,35 @@ func _poses() -> void:
 			await _snap("fall_%03d" % roundi(s * 100.0))
 
 
+func _ails() -> void:
+	const All := preload("res://scripts/anew.gd")
+	_alone()
+	await _runs()
+	_put(Vector2(2.6, -1.2))
+	await _frame()
+	tk.set_process(false)
+	tk.set_physics_process(false)
+	var S: Sprite2D = tk._sprite
+	for q in ["plain", "burn_t", "poison_t", "chill_t", "word", "cut_off"]:
+		for k in ["burn_t", "poison_t", "chill_t"]:
+			tk.set(k, 4.0 if k == q else 0.0)
+		tk._show()
+		var o: Vector2 = S.global_position
+		if q == "cut_off":
+			All.clipped(S, PackedVector2Array([o + Vector2(-90, -30), o + Vector2(0, -30), o + Vector2(90, -30), o + Vector2(90, 40), o + Vector2(0, 40), o + Vector2(-90, 40)]))
+		for i in 6:
+			await _frame()
+		if q == "word":
+			All.strike(S, [Color("#ffd8e8"), 0.4])
+		await _snap("ail_" + q)
+		var over = M.fx.figures._tints.get(tk.get_instance_id())
+		var ok: bool = over != null and over.visible and over.material == All.flat(S) if q.ends_with("_t") else All.listed(S)
+		print("TKANEW %s: %s" % [q, "OK" if ok else "WRONG"])
+		All.strike(S, null)
+		All.clipped(S, PackedVector2Array())
+	print("TKANEW his own picture, for the cull: %s" % All.picture(S).get_used_rect())
+
+
 func _rules() -> void:
 	_alone()
 	print("TKANEW he: life %s, blow %.1f to %.1f, pace %.2f, top %.1f, figure %s" % [tk.max_life, tk.dmg_min, tk.dmg_max, tk.speed, tk._head(), tk.art.name])
@@ -317,12 +361,20 @@ func _play() -> void:
 	if foe == null:
 		return
 	# (he keeps below him on the screen, now on one hand and now on the other; and goes off to the irons' reach and comes in again)
-	var turn := posmod(_n / 300, 4)
-	var off := 1.35 if turn != 2 or foe != tk else 4.0
-	var way := (Vector2(1.0, 0.3) if turn % 2 == 0 else Vector2(0.3, 1.0)).normalized()
+	var turn := posmod(_n / 190, 3)
+	# (once his irons are ready again he goes off to their reach, so that they are seen)
+	var far: bool = foe == tk and tk.h2.cds.size() > 1 and float(tk.h2.cds[1]) < 0.5 and (tk.h2.act == null or int(tk.h2.act["i"]) == 1)
+	var off := 4.2 if far else 1.35
+	var way := (Vector2(1.0, 0.3) if posmod(_n / 570 + turn, 2) == 0 else Vector2(0.3, 1.0)).normalized()
 	var spot: Vector2 = foe.world + way * off
 	if not _open(spot) or not M._monsters.sees(foe.world, spot):
 		spot = foe.world + (p - foe.world).normalized() * minf(off, 1.35)
+	# (a wall or a cell's corner between them: by the monsters' own way back, the middle of the room first)
+	if not M._monsters.sees(p, spot):
+		var r: Rect2i = CR.rooms["turnkey"]
+		var mid := Vector2(r.position) + Vector2(r.size) * 0.5
+		_go((mid if p.distance_to(mid) > 1.0 else spot) - p)
+		return
 	if p.distance_to(spot) > 0.45 and not (fair and _hot(spot, 0.35)):
 		var to := spot - p
 		var o: Vector2 = p - foe.world
@@ -385,6 +437,8 @@ func _hands() -> void:
 			var got: Array = await _bout(90.0)
 			fights += 1
 			fell += 0 if h.alive else 1
+			if not got[0] and h.alive:
+				print("TKHANDS   (the clock ran out: the hero at %s, he at %s, %s, seen %s, his life %d, held in %s)" % [h.world, tk.world, tk.state, M._monsters.sees(h.world, tk.world), tk.life, tk.held_in])
 			print("TKHANDS %s %s %d: %s in %.0f s, %d%% of his life left" % ["fair" if fair else "never", cls, k + 1, "won" if got[0] else ("FELL" if not h.alive else "time"), got[1], roundi(got[2] * 100.0)])
 			if not h.alive:
 				h.life = h.max_life
@@ -406,14 +460,17 @@ func _stage() -> void:
 func _fight() -> void:
 	_stage()
 	var r: Rect2i = CR.rooms["turnkey"]
-	h.world = Vector2(r.position.x - 5.0, r.position.y + 2.0)
+	# (down hall B's own middle, by its door into his room)
+	var hy := float((CR.rooms["hallA"] as Rect2i).position.y) + 2.0
+	h.world = Vector2(r.position.x - 5.0, hy)
 	h._place()
 	h.unhurt = true
 	for i in 20:
 		await _frame()
+	_n = 380
 	print("TKFIGHT FROM %d: he walks in; the room %s, he at %s" % [Engine.get_process_frames(), r, tk.world])
 	var t := 0.0
-	while t < 5.0 and h.world.x < r.position.x + 0.4:
+	while t < 5.0 and h.world.x < r.position.x + 1.2:
 		_go(Vector2(1, 0))
 		await _frame()
 		t += M.get_process_delta_time()

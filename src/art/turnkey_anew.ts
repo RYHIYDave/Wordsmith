@@ -268,14 +268,14 @@ export function solidOf(fr: TaFrame, torch?: V3): Solid7 {
     // (the face: brow, cheekbones, the muzzle of teeth; the sockets big, a point of fire far back in each)
     b.loft('cheek', face, [[H(5.6, 4.3, 1.6), H(5.6, -4.3, 1.6), H(1, -5.0, 1.6), H(1, 5.0, 1.6)], [H(6.4, 3.8, -1.6), H(6.4, -3.8, -1.6), H(1, -4.9, -1.6), H(1, 4.9, -1.6)], [H(5.8, 2.8, -4.2), H(5.8, -2.8, -4.2), H(1, -3.0, -4.2), H(1, 3.0, -4.2)]], { cap: [true, true] });
     const teeth = b.stuff({ ramp: BONE, gain: 0.6, lift: 0.36, bold: 1.7, takes: 0.3, paint: (_u, v) => ((v * 5) % 1 < 0.34 ? [black, 2] : 0) });
-    b.quad('teeth', teeth, H(6.4, 3.2, -4.2), H(6.2, 3.0, -6.6), H(6.2, -3.0, -6.6), H(6.4, -3.2, -4.2), 0, -1);
+    b.quad('teeth', teeth, H(7.0, 3.1, -4.3), H(6.9, 2.9, -6.7), H(6.9, -2.9, -6.7), H(7.0, -3.1, -4.3), 0, -1);
     for (const S of [1, -1]) {
       const c = [6.3, S * 2.45, 0.2] as const;
       const E = (r: number, o: number): V3[] => Array.from({ length: 8 }, (_, j) => { const a = ((j + 0.5) / 8) * Math.PI * 2; return H(c[0] + o - Math.abs(Math.sin(a) * r) * 0.12, c[1] + Math.sin(a) * r * 0.92, c[2] + Math.cos(a) * r * 1.05); });
       b.loft(`socket${S}`, black, [E(2.45, -0.6), E(2.3, 0.5)], { cap: [false, true] });
       if (x.eyes > 0.05) b.ball(`eye${S}`, fire, H(6.9, c[1], c[2] - 0.2), [0.7, 0, 0], [0, 0.7, 0], [0, 0, 0.7], 4, 6);
     }
-    b.tri('nose', black, H(7.0, 0, -1.4), H(6.9, 1.2, -3.4), H(6.9, -1.2, -3.4));
+    b.tri('nose', black, H(7.0, 0, -1.6), H(6.9, 0.85, -3.0), H(6.9, -0.85, -3.0));
     // (the jaw: hung from its hinge, never quite shut)
     const JP = (a: number, c: number, d: number): V3 => {
       const g = -(6 + 34 * x.jaw) * D, dx = a - 0.4, dz = d + 2.6;

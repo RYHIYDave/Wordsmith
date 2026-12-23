@@ -81,7 +81,9 @@ static func _sounds(m) -> void:
 		return
 	for q in SOUNDS:
 		if q[0] == m._list and from < q[1] and t >= q[1] and t < float(q[1]) + 0.2:
-			m.mgr.sfx.play(q[2], q[3], q[4])
+			m.mgr.sfx.play(q[2], q[3])
+			if m.mgr.sfx.last_player != null:
+				m.mgr.sfx.last_player.pitch_scale = q[4]
 
 
 ## THE VAULT'S KEY, left spinning where he fell, IS the one the hero takes: it lies where his pictures spin it, and is not drawn as the game's own till
@@ -96,7 +98,16 @@ static func key_at(m) -> Vector2:
 
 static func key_hid(key: Node2D) -> void:
 	key.modulate.a = 0.0
-	key.create_tween().tween_property(key, "modulate:a", 1.0, 0.05).set_delay(LAID)
+	# (its name, its light and its shaft with it: held back by one that stands in their place)
+	var none := Node2D.new()
+	key.add_child(none)
+	key._named = none
+	var laid := key.create_tween()
+	laid.tween_interval(LAID)
+	laid.tween_callback(func() -> void:
+		key.modulate.a = 1.0
+		key._named = null
+		none.queue_free())
 
 
 # --- WHAT HE SENDS OUT (cell_row.gd _draw_air) -------------------------------------------------------------------------------------------------
