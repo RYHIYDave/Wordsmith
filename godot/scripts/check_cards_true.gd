@@ -1577,6 +1577,7 @@ func _aftershock_r() -> float:
 ## now. The three longest of each pictured.
 func _fits() -> void:
 	var inv = M._inv
+	pin = false
 	for sw in [false, true]:
 		CT.CARDS_TRUE = sw
 		_level(20)
