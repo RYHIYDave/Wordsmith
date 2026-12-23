@@ -230,6 +230,18 @@ func _part3() -> void:
 	ts.cards.chosen = "mage"
 	await _go(1.0)
 	await _still("02_cards")
+	# (a saved hero in the middle of a floor: START OVER pressed once only warns; its box beside his words, the longest name)
+	M._restored["keep"] = {"place": "floor14"}
+	ts.saves["warrior"] = M.OneRun.line_of(M, M._restored)
+	ts.cards.saves = ts.saves
+	ts.cards.chosen = "warrior"
+	await _go(0.4)
+	var over: Rect2 = ts.cards._layout()["over"]
+	ts.cards.press_at(over.get_center())
+	await _go(0.4)
+	print("RUNFILM start over pressed once: nothing begun %s, \"%s\"" % [M._title != null and ts.cards.entering.is_empty(), ts.cards.note])
+	await _still("16_start_over")
+	M._restored.erase("keep")
 	M._resume()
 	await _go(2.0, func() -> bool: return M._mini.open == "onelife")
 	await _go(1.5)
