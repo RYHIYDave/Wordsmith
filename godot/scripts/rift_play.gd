@@ -54,7 +54,9 @@ const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8, "chief": 3.0}
 ## HOW HARD IT PULLS AT EACH HERO (times SHUT): measured, so that a steady hand holds it about two times in three with every one of them
-const PULL_AT := {"warrior": 1.3, "mage": 1.54, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.25, "ranger": 1.21}
+const PULL_AT := {"warrior": 1.3, "mage": 1.54, "brawler": 1.2, "tinkerer": 1.08, "warlock": 1.25, "ranger": 1.21, "demon": 1.12}
+## (THE TINKERER with her turrets, heroes/tinkerer_turrets.gd: they shoot on while she walks)
+const PULL_TURRETS := 1.38
 ## (and on the first floors softer, the same for all: SOFT of it on floor 2, all of it from floor 8)
 const SOFT := 0.9
 ## WHO STANDS STILL IS DRAWN IN ON: not gone STILL_R tiles from where he was for STILL_FOR seconds (his own blows carry him about by less), it pulls so much harder till he moves; the same for all
@@ -738,7 +740,11 @@ func pull() -> float:
 
 ## This hero's own number (PULL_AT), softer on the first floors (SOFT).
 func his_pull() -> float:
-	return (pull_for if pull_for > 0.0 else float(PULL_AT.get(hero.cls, 1.0))) * lerpf(SOFT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0)) * lerpf(1.0, still_for, clampf((_stood_t - STILL_FOR) / 0.5, 0.0, 1.0))
+	return (pull_for if pull_for > 0.0 else _pull_at()) * lerpf(SOFT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0)) * lerpf(1.0, still_for, clampf((_stood_t - STILL_FOR) / 0.5, 0.0, 1.0))
+
+
+func _pull_at() -> float:
+	return PULL_TURRETS if hero.cls == "tinkerer" and hero.kit != null and hero.kit.TK.TINK_TURRETS else float(PULL_AT.get(hero.cls, 1.0))
 
 
 ## How long he has not taken a step.
