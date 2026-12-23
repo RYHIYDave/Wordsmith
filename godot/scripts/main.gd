@@ -5816,6 +5816,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE DROWNED EYE'S ENTRANCE, ITS STILLS: check_eye_scene.gd)
+	if _arg("only") == "eyescene":
+		await load("res://scripts/check_eye_scene.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE CANYON WALLS, RUN ALONG: check_canyon_walls.gd, `--lay=<laying> --starts=<file>`)
 	if _arg("only") == "canyonwalls":
 		await load("res://scripts/check_canyon_walls.gd").new().run(self, hero, dir)
