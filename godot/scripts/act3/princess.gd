@@ -401,7 +401,7 @@ func _face_to(m, p: Vector2) -> void:
 		return
 	m.face = d.normalized()
 	if act != null:
-		act["hand"] = hand_of(true, m.face)
+		act["hand"] = hand_of(true, m.face, m.art)
 
 
 ## Where a leap's forehooves come down: before her landing point.
@@ -476,7 +476,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			var f: Vector2 = m.face
 			start_act(m, ACTS, UNRIDE_I, hero)
 			m.face = f
-			act["hand"] = hand_of(true, f)
+			act["hand"] = hand_of(true, f, m.art)
 			return true
 	if m.state == "act":
 		return false

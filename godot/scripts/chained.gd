@@ -39,6 +39,8 @@
 ##   it is ready and the hero in its reach and in sight, marked chained.
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Fear := preload("res://scripts/boss_fear.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -284,7 +286,7 @@ func _start(m, i: int, hero) -> void:
 	if dist > 0.01:
 		m.face = to / dist
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
+	act = {"i": i, "t": 0.0, "hand": hand_of(m.face, m.art), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
 		"rate": float(fear_of(i, "rate")), "ex": extra(), "long": long_of(a)}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
@@ -357,7 +359,7 @@ func _lash(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			var to: Vector2 = hero.world - m.world
 			if to.length() > 0.01:
 				m.face = to.normalized()
-				act["hand"] = hand_of(m.face)
+				act["hand"] = hand_of(m.face, m.art)
 				hand = act["hand"]
 		m.mgr.perils.co_crack(m, m.world, m.face, (f - cw) / rate)
 	if _at(t0, t1, f):
@@ -835,8 +837,9 @@ static func ring_strikes(d: Vector2, radius: float) -> bool:
 
 ## game/facing.ts handOf, for pictures from behind painted as the camera truly sees them: 1 if his left in his picture is the
 ## world's left of the way he faces, -1 if his right is (he is drawn turned over when he faces screen-left).
-static func hand_of(f: Vector2) -> int:
-	return -1 if f.x - f.y < 0.0 else 1
+## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+static func hand_of(f: Vector2, art = null) -> int:
+	return Facings.hand(art, f)
 
 
 ## A point `fwd` tiles before him and `left` tiles to the left he is drawn with (beside).

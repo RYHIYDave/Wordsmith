@@ -36,12 +36,15 @@ const smooth = (a: number, b: number, t: number): number => {
 };
 
 /** How the game shows him, and so his fire: from in front, or from behind (as it truly sees him, `trueBack`). */
-export type FxView = 'front' | 'back';
+export type FxView = 'front' | 'back' | 'frontL' | 'backL';
 /** A spot of the floor (tiles along the way he faces, and to his left) as the picture has it: picture pixels from his floor point. */
 export function fxAt(view: FxView, fwd: number, left: number, up = 0): [number, number] {
   const f = fwd * TILE3;
   const l = left * TILE3;
   if (view === 'front') return [GRID * (f + l), GRID * 0.5 * (f - l) - up];
+  // (truly turned to face screen-left, his own left his left: tools/godot_fx_true.ts)
+  if (view === 'frontL') return [GRID * (l - f), GRID * 0.5 * (f + l) - up];
+  if (view === 'backL') return [GRID * (-f - l), GRID * 0.5 * (l - f) - up];
   return [GRID * (f - l), GRID * 0.5 * (-f - l) - up];
 }
 /** The enemy's pink for what is marked; the fire's own colours. */
