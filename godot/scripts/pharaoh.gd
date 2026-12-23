@@ -1581,8 +1581,8 @@ func begun_in(mgr) -> void:
 
 
 ## (as the boss of the desert's fourth floor: made against floor 13's hero at 5,900 and 92 to 112, carried up to floor 24's)
-const LIFE := 17600
-const DMG := [276.0, 336.0]
+const LIFE := 16000
+const DMG := [150.0, 182.0]
 const DEF := {"kind": "pharaoh", "name": "The Pharaoh", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.15, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 
