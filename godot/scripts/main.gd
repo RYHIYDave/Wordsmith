@@ -2715,7 +2715,7 @@ func _build(where: String, arrive: String) -> void:
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
 		if salt != null and Salt.FIGHT:
-			preload("res://scripts/salt_boss.gd").lay(map, mdata)
+			preload("res://scripts/salt_boss.gd").lay(map, mdata, loot.words_found_at(20), Array(_arg("words").split(",", false)))
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)

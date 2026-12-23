@@ -80,7 +80,7 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	if boss == null:
 		print("SALTFIGHT WRONG: no worm on the flat")
 		return
-	print("SALTFIGHT %s, %s: the hero level %d, life %d, barrier %d, armour cut %.2f; his life %d, blows %d to %d" % [cls, player, int(R["level"]), h.max_life, h.max_barrier, h.armour_cut(), boss.max_life, boss.dmg_min, boss.dmg_max])
+	print("SALTFIGHT %s: %s, %s: the hero level %d, life %d, barrier %d, armour cut %.2f; his life %d, blows %d to %d" % [boss.title, cls, player, int(R["level"]), h.max_life, h.max_barrier, h.armour_cut(), boss.max_life, boss.dmg_min, boss.dmg_max])
 	var t := 0.0
 	var quiet := 0.0
 	var worst := 0.0
@@ -334,3 +334,19 @@ func _blows() -> void:
 		var r: Array = F.log.filter(func(q): return q[1] == k)
 		print("SALTFIGHT BLOW %s: %s" % [k, "NOT LANDED" if r.is_empty() else "struck %d time(s), %d harm, %.0f%% of a whole hero (life and barrier)" % [r.size(), r[0][2], 100.0 * float(r[0][2]) / (h.max_life + h.max_barrier)]])
 		F._begun = false
+	# (words that stun, freeze, throw or stagger do to him what they do to any boss: nothing; a chill slows him, burning burns him)
+	S.keep = false
+	W.clear()
+	W.stand(Vector2(65, 60), 6.0)
+	await hold.call(1.6, Vector2(65, 65))
+	boss.stun_for(3.0, "", true)
+	boss.freeze_now()
+	boss.throw_from(h.world, 4.0)
+	boss.stagger_from(h.world)
+	var there: Vector2 = boss.world
+	var free: bool = boss.stun_t <= 0.0 and boss.frozen_t <= 0.0 and boss.stagger_t <= 0.0 and boss.thrown.is_empty()
+	boss.chill_by(0.4)
+	var l0: float = boss.life
+	boss.set_alight(200.0, 3.0)
+	await hold.call(1.0, Vector2(65, 65))
+	print("SALTFIGHT WORDS on him: stun, freeze, throw, stagger take no hold %s; chilled, his time runs at %.2f; burning took %d; he stands where he stood %s; the words he carries %s" % [free, S.pace, l0 - boss.life, boss.world.distance_to(there) < 0.01, boss.words])
