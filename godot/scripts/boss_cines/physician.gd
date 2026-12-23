@@ -33,6 +33,7 @@ const ENTRANCE := {
 	"cam": "cam",
 	"long": OVER,
 	"breath": 1.5,
+	"line_one_size": true,
 	"no_ring": true, "no_shadow": true, "no_roar": true,
 	"zoom": 1.0, "ease": 7.0, "line_gap": 90,
 	"beats": [

@@ -80,6 +80,7 @@ const TOWARD := 0.9
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ##   `line_gap` how far from the nearest of his figure his line may stand, dots of the screen (for the check: 40 unless said)
+##   `line_one_size` true: LINE_ONE_SIZE for this scene alone, whatever the switch: one whose line was given its place at that size
 ##   `hero_seen` the file's function (this entrance) -> 0 to 1: how much of the hero is drawn: for a shot whose edge they stand on, or that they would
 ##             cover (the Warlock as the demon)
 ##   `alone`   true: the Warlock's Bound Demon, as big as a boss, out of the picture: it fades as the framing comes in and is back as it goes.
@@ -873,7 +874,7 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 			var near: float = float(spec.get("line_beside", m.SAY_BESIDE))
 			# (as monster.gd _say_place tries a line in an entrance: beside his head on the hero's side, the other side, over his head)
 			# (as big as it is drawn at this shot's zoom, from the end nearest him: monster.gd say_big, say_grown)
-			var big: float = LINE_BIG / Z if LINE_ONE_SIZE else 1.0
+			var big: float = LINE_BIG / Z if LINE_ONE_SIZE or spec.get("line_one_size", false) else 1.0
 			var box := func(from: Vector2, r: Rect2) -> Rect2:
 				return Rect2(m.position + 2.0 * (from + (r.position - from) * big), 2.0 * r.size * big)
 			var over_r: Rect2 = box.call(Vector2(0.0, -hd - 3.0), Rect2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0, lw, 25.0))
