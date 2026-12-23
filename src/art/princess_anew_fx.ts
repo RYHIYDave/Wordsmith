@@ -60,17 +60,17 @@ export function featherAt(i: number): Px {
 }
 
 // --- MIST AND TURF, thrown up where its hooves come down ------------------------------------------------------------------------------------------------------
-export const PUFF = { w: 56, h: 40 }, PUFF_KINDS = 3, PUFF_N = 5;
+export const PUFF = { w: 74, h: 44 }, PUFF_KINDS = 3, PUFF_N = 5;
 /** Moonlit mist in rags, leaning the way it goes (to the right), gone from its tail inward. */
 export function puffAt(kind: number, i: number): Px {
-  const { w: W, h: H } = PUFF, px = new Px(W, H), k = i / (PUFF_N - 1), rolls = Array.from({ length: 8 }, (_, j) => { const u = j / 7, r = (2.4 + 5 * hash(j, kind, 81)) * (0.7 + 0.6 * Math.sin(Math.PI * u)) * (0.75 + 0.35 * k); return { x: 6 + u * (W - 14), y: H - 5 - r * 0.7 - hash(j, kind, 82) * 9 * u - 5 * k * u, r }; });
+  const { w: W, h: H } = PUFF, px = new Px(W, H), k = i / (PUFF_N - 1), rolls = Array.from({ length: 8 }, (_, j) => { const u = j / 7, r = (3 + 6 * hash(j, kind, 81)) * (0.7 + 0.6 * Math.sin(Math.PI * u)) * (0.75 + 0.35 * k); return { x: 6 + u * (W - 14), y: H - 5 - r * 0.7 - hash(j, kind, 82) * 9 * u - 5 * k * u, r }; });
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     let lit = -9;
     for (const q of rolls) { const dx = (x + 0.5 - q.x) / (q.r * 1.8), dy = (y + 0.5 - q.y) / (q.r * 0.8), d = dx * dx + dy * dy; if (d < 1) lit = Math.max(lit, 3.4 - 2.4 * dy - 1.3 * dx); }
     if (lit < -5) continue;
     const n = 0.55 * hash((x + y) >> 2, y >> 1, kind * 7 + i) + 0.45 * hash(x >> 3, y >> 1, kind * 7 + 91);
     if (n < 0.27 + 0.6 * k * (1.25 - x / W)) continue;
-    const c = MIST7[Math.max(1, Math.min(6, Math.floor(lit)))], j = (y * W + x) * 4;
+    const c = MIST7[Math.max(3, Math.min(6, Math.floor(lit + 1.2)))], j = (y * W + x) * 4;
     px.d[j] = c[0]; px.d[j + 1] = c[1]; px.d[j + 2] = c[2]; px.d[j + 3] = n < 0.35 + 0.5 * k ? 150 : 225;
   }
   return px;
@@ -150,7 +150,7 @@ export const SWAN = { w: 150, h: 140, ax: 75, ay: 78 }, FLY_N = 12, DIVE_N = 8;
 /** One of her eleven brothers: `dive`: low and fast, its wings half shut, its neck a spear; else flying, a slow deep beat. */
 export function swanAt(dive: boolean, i: number, view: PaintView): Px {
   const b = new Solid7(), st = stage(view, SWAN.ax, SWAN.ay, { w: SWAN.w, h: SWAN.h }), white = b.stuff({ ramp: PLUME7, gain: 1.55, lift: 0.16, edge: true, whole: 2 }), under = b.stuff({ ramp: PLUME7, gain: 1.2, lift: -0.1 }), bill = b.stuff({ ramp: ramp7('#5a1a2c', '#8a2c28', '#c04a24', '#e87428', '#ffa040', '#ffce7a', '#fff0c0'), gain: 1.1, lift: 0.1 }), black = b.stuff({ ramp: ramp7('#07060f', '#0a0a18', '#101022', '#181830', '#2a2c48', '#4a4e70', '#8088a8') }), eye = b.stuff({ ramp: HOT, lift: 0.3 });
-  const ph = (i / (dive ? DIVE_N : FLY_N)) * TAU, beat = dive ? 24 + 5 * Math.sin(ph) : 34 * Math.cos(ph) + 6, late = dive ? 6 : 30 * Math.cos(ph - 0.9) - 4, K = 0.88;
+  const ph = (i / (dive ? DIVE_N : FLY_N)) * TAU, beat = dive ? 24 + 5 * Math.sin(ph) : 34 * Math.cos(ph) + 6, late = dive ? 6 : 30 * Math.cos(ph - 0.9) - 4, K = dive ? 0.86 : 0.7;
   const up = dive ? 0 : -2.2 * Math.cos(ph), tip = dive ? -9 : 2, rot = (p: V3): V3 => { const c = Math.cos(tip * D), s = Math.sin(tip * D); return [(p[0] * c - p[2] * s) * K, p[1] * K, (p[0] * s + p[2] * c + up) * K]; };
   const T = (name: string, m: number, rows: readonly (readonly [number, number, number, number])[]): void => b.loft(name, m, rows.map(([x, z, h, w]) => ring(rot([x, 0, z]), [0, w * K, 0], [0, 0, h * K], 8, undefined, 22)), { cap: [true, true], dk: (_i, j) => (j % 2 ? 0.02 : -0.02) });
   T('body', white, [[-19, 1.5, 0.8, 3.2], [-13, 0.8, 3.4, 4.6], [-5, 0, 5.4, 6.0], [4, 0, 5.8, 6.0], [11, 0.9, 4.2, 4.2], [15, 1.8, 2.8, 2.7]]);

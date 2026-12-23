@@ -18,17 +18,17 @@ export const smooth = (a: number, b: number, t: number): number => { const u = c
 export type P = Partial<Bones>;
 
 /** Her body: a grown young woman, a head and more over the knight; long in the leg and the neck, small in the head. */
-export const PW_BODY: Build = { ...buildOf(75, 1.22, { shoulders: 0.86, chest: 0.86, depth: 0.9, waist: 0.58, hips: 0.94, legs: 1.1, arms: 1.05, trunk: 1.0, limbs: 0.7 }), neck: 9.2 };
+export const PW_BODY: Build = { ...buildOf(69, 1.26, { shoulders: 0.86, chest: 0.86, depth: 0.9, waist: 0.58, hips: 0.94, legs: 1.1, arms: 1.05, trunk: 1.0, limbs: 0.7 }), neck: 8.6 };
 const B = PW_BODY;
 /** Each hand from its own shoulder, along her own forward, left and up. */
 const hands = (l: V3, r: V3, le = -30, re = 30): P => ({ lhIn: 1, lhx: l[0], lhy: l[1], lhz: l[2], le, rhIn: 1, rhx: r[0], rhy: r[1], rhz: r[2], re });
 /** Her ankles, moved from where she would stand: forward, left, up; her toes pointed down. */
 const feet = (l: V3, r: V3, lp = 60, rp = 66): P => ({ lfx: l[0], lfy: l[1], lfz: l[2], lfp: lp, lft: 4, rfx: r[0], rfy: r[1], rfz: r[2], rfp: rp, rft: -4 });
 /** How high she floats. */
-export const HOVER = 10;
+export const HOVER = 6;
 export const REST: Bones = {
   ...standing(B), px: 0, pz: HOVER, pitch: -3, bend: -6, roll: 0, side: 1, yaw: 4, twist: -4, hunch: 0, faceUp: 0, faceTilt: 7, faceTurn: -4, lk: 6, rk: -4, lkUp: 0, rkUp: 0,
-  ...feet([0, -1.6, 10.2], [-5.5, 1.6, 12.5]), ...hands([12, 16, -6], [8, -21, -3], -60, 60), out: 0,
+  ...feet([0, -1.6, 6.2], [-5.5, 1.6, 8.5]), ...hands([12, 16, -6], [8, -21, -3], -60, 60), out: 0,
 } as Bones;
 const R = REST;
 
@@ -47,6 +47,8 @@ export interface Extra {
   finger: number;
   /** Her steed, and how much of it is there. */
   steed: SteedAt | null;
+  /** What else her gown goes round (a seat): from, to, how thick. */
+  round?: readonly [V3, V3, number][];
 }
 const LIVE: Extra = { warn: 0, grey: 0, drop: 0, flare: 0, finger: 0, steed: null };
 export interface PwMove {
@@ -85,7 +87,7 @@ const STAND: PwMove = {
     return {
       ...R, pz: HOVER + 1.9 * u, py: 0.9 * q, bend: -6 - 1.4 * u, side: 1 + 1.6 * q, yaw: 4 + 3 * q, faceTurn: -4 + 9 * Math.sin(a + 0.8), faceTilt: 7 + 3 * q, faceUp: 0.5 + 2 * u,
       ...hands([12 + 0.8 * q, 16 + 0.8 * u, -6 + 1.8 * Math.sin(a - 0.7)], [8 + 1.2 * Math.sin(a - 0.9), -21 - 0.8 * q, -3 + 2.0 * Math.sin(a - 0.6)], -60, 60),
-      ...feet([0 - 1.0 * q, -1.6, 10.2 + 1.9 * Math.sin(a - 0.3)], [-5.5 - 1.4 * q, 1.6, 12.5 + 1.9 * Math.sin(a - 0.5)], 60 + 3 * u, 66 + 3 * u),
+      ...feet([0 - 1.0 * q, -1.6, 6.2 + 1.9 * Math.sin(a - 0.3)], [-5.5 - 1.4 * q, 1.6, 8.5 + 1.9 * Math.sin(a - 0.5)], 60 + 3 * u, 66 + 3 * u),
     };
   },
 };
@@ -98,7 +100,7 @@ const WALK: PwMove = {
     const a = (t / 0.6) * TAU, u = Math.sin(a);
     return {
       ...R, px: 7, pz: HOVER + 1.5 + 1.1 * u, pitch: 27, bend: -9 + 1.5 * Math.sin(a + 0.6), roll: 1.6 * u, side: 0, yaw: 0, twist: 0, faceUp: 6, faceTurn: 0, faceTilt: 3,
-      ...hands([-12 - 1.0 * u, 19, -8 + 1.8 * Math.sin(a + 0.5)], [-10 + 1.0 * u, -21, -6 + 1.8 * Math.sin(a + 1.2)], -50, 50), ...feet([-21, -1.4, 14.5 + 1.4 * Math.sin(a - 0.8)], [-29, 1.2, 19 + 1.6 * Math.sin(a - 1.1)], 78, 84), lk: 4, rk: -4,
+      ...hands([-12 - 1.0 * u, 19, -8 + 1.8 * Math.sin(a + 0.5)], [-10 + 1.0 * u, -21, -6 + 1.8 * Math.sin(a + 1.2)], -50, 50), ...feet([-21, -1.4, 10.5 + 1.4 * Math.sin(a - 0.8)], [-29, 1.2, 15 + 1.6 * Math.sin(a - 1.1)], 78, 84), lk: 4, rk: -4,
     };
   },
 };
@@ -144,13 +146,13 @@ const LASH: PwMove = {
 
 // --- THE SNARE: she pulls it up out of the ground with both hands and dashes it down ---------------------------------------------------------------------
 const SS: [number, number] = [f30(23), f30(25)];
-const RAISED: P = { px: -4, pz: 21, yaw: 0, twist: 0, pitch: -9, bend: -20, side: 0, faceTurn: 0, faceUp: 26, faceTilt: 0, ...hands([0, 7, 28], [0, -7, 28], -60, 60), ...feet([-7, -1.4, 23], [-13, 1.4, 27], 70, 78) };
-const DASHED: P = { px: 14, pz: -11, yaw: 0, twist: 0, pitch: 14, bend: 17, side: 0, faceTurn: 0, faceUp: 20, faceTilt: 0, ...hands([18, 9, -21], [18, -9, -21], -40, 40), ...feet([-5, 0, 2.5], [-17, 0, 4], 44, 58), lk: 16, rk: -16 };
+const RAISED: P = { px: -13, pz: 26, yaw: 0, twist: 0, pitch: -9, bend: -20, side: 0, faceTurn: 0, faceUp: 26, faceTilt: 0, ...hands([-10, 7, 25], [-10, -7, 25], -60, 60), ...feet([-3, -1.4, 27], [-9, 1.4, 31], 66, 74) };
+const DASHED: P = { px: 31, pz: -12, yaw: 0, twist: 0, pitch: 14, bend: 17, side: 0, faceTurn: 0, faceUp: 20, faceTilt: 0, ...hands([19, 9, -20], [19, -9, -20], -40, 40), ...feet([13, 0, 2.5], [0, 0, 4], 44, 58), lk: 16, rk: -16 };
 const SNARE: PwMove = {
   name: 'snare', fps: 30, n: 49, long: 1.6, strike: SS, x: (t) => ({ warn: smooth(0.2, 0.42, t) * (t < SS[0] ? 1 : 0) }),
   pose: through([
     [0, {}], [0.2, { px: 4, pz: 0, pitch: 14, bend: 17, faceUp: -8, faceTurn: 0, ...hands([13, 6, -23], [13, -6, -23], -40, 40), ...feet([-1, -1, 3], [-9, 1, 5], 50, 60) }],
-    [0.44, RAISED], [0.57, shake({ ...RAISED, pz: 22 }, 1)], [0.72, shake({ ...RAISED, pz: 23.5, bend: -22 }, 2)], [SS[0], { ...RAISED, pz: 22, bend: -27, pitch: -4 }], [SS[1], DASHED], [0.96, { ...DASHED, pz: -13, bend: 21 }], [1.06, { ...DASHED, pz: -12.5 }],
+    [0.44, RAISED], [0.57, shake({ ...RAISED, pz: 27.5 }, 1)], [0.72, shake({ ...RAISED, pz: 29.5, bend: -23, px: -15 }, 2)], [SS[0], { ...RAISED, pz: 29, bend: -30, pitch: -6, px: -14 }], [SS[1], DASHED], [0.96, { ...DASHED, pz: -13, bend: 21 }], [1.06, { ...DASHED, pz: -12.5 }],
     [1.34, { px: 4, pz: 3, pitch: 7, bend: 8, faceUp: 4, ...hands([15, 7, -17], [12, -12, -17], -30, 34), ...feet([-3, -1, 5], [-11, 1, 8], 56, 66) }], [1.6, {}],
   ], SS),
 };
@@ -209,12 +211,12 @@ const cl = (r: readonly number[]): readonly [number, number, number] => [r[0], r
 const legs = (keys: readonly (readonly [number, readonly number[]])[]): ((t: number) => readonly [number, number, number]) => { const a = [0, 1, 2].map((j) => track(keys.map(([t, l]) => [t, l[j]] as const))); return (t) => cl(a.map((f) => f(t))); };
 const FORE = STEED_READY.legs[0], HIND = STEED_READY.legs[2];
 const LP: [number, number] = [f30(24), f30(26)];
-const pZ = track([[0, 0], [0.08, -4], [0.17, -9], [0.27, -10], [0.36, 12], [0.46, 36], [0.57, 45], [0.68, 42], [LP[0], 30], [LP[1], 0], [0.93, -8], [1, 0]]);
-const pPitch = track([[0, 0], [0.17, 25], [0.27, 31], [0.36, 27], [0.48, 13], [0.6, 1], [0.7, -10], [LP[0], -19], [LP[1], -15], [0.93, -8], [1, 0]]);
+const pZ = track([[0, 0], [0.08, -4], [0.17, -9], [0.27, -10], [0.36, 12], [0.46, 38], [0.57, 49], [0.68, 57], [LP[0], 62], [LP[1], 0], [0.93, -8], [1, 0]]);
+const pPitch = track([[0, 0], [0.17, 25], [0.27, 31], [0.36, 27], [0.48, 13], [0.58, 2], [0.66, 0], [LP[0], 25], [LP[1], -15], [0.93, -8], [1, 0]]);
 const pX = track([[0, 0], [0.17, -9], [0.27, -12], [0.42, 4], [LP[1], 5], [1, 0]]);
 const pArch = track([[0, 1], [0.17, 0.95], [0.27, 0.9], [0.42, 0.25], [0.6, 0.05], [LP[0], 0.3], [LP[1], 0.55], [1, 1]]);
 const pTail = track([[0, 14], [0.2, 6], [0.4, 60], [0.6, 82], [LP[1], 60], [1, 14]]);
-const pFore = legs([[0, FORE], [0.04, FORE], [0.17, [58, -104, -30]], [0.27, [66, -118, -34]], [0.38, [74, -92, -14]], [0.5, [74, -22, 14]], [0.64, [66, -8, 18]], [LP[0], [34, -6, 22]], [LP[1], FORE], [1, FORE]]);
+const pFore = legs([[0, FORE], [0.04, FORE], [0.17, [58, -104, -30]], [0.27, [66, -118, -34]], [0.38, [74, -92, -14]], [0.48, [74, -22, 14]], [0.62, [70, -8, 18]], [LP[0], [94, -96, -14]], [LP[1], FORE], [1, FORE]]);
 const pHind = legs([[0, HIND], [0.27, HIND], [0.38, [-54, 26, 30]], [0.48, [-74, 18, 26]], [0.64, [-80, 12, 24]], [LP[1], [-46, 34, 26]], [0.95, HIND], [1, HIND]]);
 const gFore = track([[0, 1], [0.04, 1], [0.13, 0], [LP[0], 0], [LP[1], 1], [1, 1]]), gHind = track([[0, 1], [0.3, 1], [0.4, 0], [0.82, 0], [0.98, 1], [1, 1]]);
 const fZ = track([[0, -56], [0.3, -56], [0.5, -50], [0.82, -14], [1.08, 3], [1.2, 0], [1.4, 0]]), fThere = track([[0, 0], [0.3, 0.08], [0.55, 0.4], [0.9, 0.9], [1.1, 1], [1.4, 1]]), fPitch = track([[0, 0], [0.55, 12], [0.95, 16], [1.15, -3], [1.4, 0]]), fArch = track([[0, 1], [0.9, 0.7], [1.15, 0.5], [1.4, 1]]);
@@ -272,7 +274,7 @@ export const extraAt = (m: PwMove, t: number): Extra => ({ ...LIVE, ...(t < 0 &&
 // --- WHAT HANGS ON HER -----------------------------------------------------------------------------------------------------------------------------------
 export const COLS = 20, ROWS = 11, FEATHERS = 6, FL = 5, LOCKS = 9, HL = 9;
 /** How long her gown is from the waist, by where round her (0 before her): shorter in front, so that her feet are seen; a train behind. */
-export const longAt = (j: number): number => { const c = 0.5 - 0.5 * Math.cos((j / COLS) * TAU); return 44 + 24 * c ** 1.5; };
+export const longAt = (j: number): number => { const c = 0.5 - 0.5 * Math.cos((j / COLS) * TAU); return 40 + 21 * c ** 1.5; };
 /** Her sleeve's feathers: where along her arm each hangs (0 shoulder, 1 elbow, 2 wrist), how long. */
 export const WING: readonly (readonly [number, number])[] = [[0.45, 13], [0.8, 18], [1.15, 23], [1.45, 27], [1.75, 28], [1.97, 23]];
 export interface Cloth { skirt: V3[][]; wings: [V3[][], V3[][]]; hair: V3[][]; vine: V3[] }
@@ -295,10 +297,10 @@ export function clothOf(m: PwMove): Cloth[] {
   const wide = (i: number): number => { const k = i / (ROWS - 1); return (TAU * (9 + 21 * k ** 0.85)) / COLS; };
   const mk = (at: V3, way: V3, n: number, link: number): Chain => ({ p: Array.from({ length: n }, (_, i) => add(at, mul(way, i * link))), v: Array.from({ length: n }, () => [0, 0, 0] as V3), link });
   const wings = [true, false].map((L) => WING.map(([k, long]) => mk(armAt(s0, L, k), [-0.25, 0, -0.97], FL, long / (FL - 1))));
-  const hair = Array.from({ length: LOCKS }, (_, i) => { const r = lockRoot(s0, i); return mk(r.at, r.way, HL, 3.3 + 0.55 * Math.sin((i / (LOCKS - 1)) * Math.PI)); });
+  const hair = Array.from({ length: LOCKS }, (_, i) => { const r = lockRoot(s0, i); return mk(r.at, r.way, HL, 3.05 + 0.5 * Math.sin((i / (LOCKS - 1)) * Math.PI)); });
   const VN = 14, vine = mk(s0.handR, [-0.3, -0.4, -0.85], VN, 5.0);
   const vHome = (s: Skeleton, i: number, t: number): V3 => { const u = i / (VN - 1), a = -118 * D, w = Math.sin(t * TAU / 2.8 - u * 3); return add(s.handR, [Math.cos(a) * 30 * u + 5 * Math.sin(u * 5) * w * 0.4, Math.sin(a) * 34 * u + 2.5 * w * u, -30 * Math.sin(Math.PI * Math.min(1, u * 0.98)) + 9 * u * u + 2 * w * u]); };
-  let X = 0, next = 0, yaw0 = 0, om = 0, first = true;
+  let X = 0, wz = 0, next = 0, yaw0 = 0, om = 0, first = true;
   const cap = (v: V3, most: number): V3 => { const L = len(v); return L > most ? mul(v, most / L) : v; };
   const yawAt = (s: Skeleton): number => Math.atan2(s.hips[0][1], s.hips[0][0]);
   const steps = Math.round((lead + m.long) / dt) + 4;
@@ -311,6 +313,7 @@ export function clothOf(m: PwMove): Cloth[] {
     const caps: [V3, V3, number][] = ([[s.hipL, s.kneeL, 5.0], [s.kneeL, s.ankleL, 3.6], [s.hipR, s.kneeR, 5.0], [s.kneeR, s.ankleR, 3.6]] as [V3, V3, number][]).map(([a, b, r]) => [W(a), W(b), r]);
     const own = caps.length;
     if (horse) for (const [a, b, r] of bodyOf(horse)) caps.push([W(a), W(b), r]);
+    for (const [a, b, r] of x.round ?? []) caps.push([W(a), W(b), r]);
     const y1 = yawAt(s);
     if (!first) { let d = y1 - yaw0; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; om += (d / dt - om) * 0.1; }
     first = false; yaw0 = y1;
@@ -319,6 +322,11 @@ export function clothOf(m: PwMove): Cloth[] {
       for (let c = from; c < caps.length; c++) { const [a, b, r] = caps[c], ab = sub(b, a), u = clamp(dot(sub(q, a), ab) / (dot(ab, ab) || 1)), e = add(a, mul(ab, u)), d = sub(q, e), L = len(d); if (L < r) { const h = way && c < own ? norm(add(mul(d, 1 / (L || 1)), mul(way, 0.9))) : L > 0.01 ? mul(d, 1 / L) : [0, 0, 1] as V3; q = add(e, mul(h, r)); } }
       return q[2] < low ? [q[0], q[1], low] : q;
     };
+    // (dropped faster than cloth falls, it is dragged down with her, not left standing in the air over her)
+    const dz = n ? w.c[2] - wz : 0;
+    wz = w.c[2];
+    const drag0 = dz / dt < -260 ? dz * 0.86 : 0;
+    if (drag0) { const dn = (p: V3): V3 => [p[0], p[1], p[2] + drag0]; for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) g[i][j] = dn(g[i][j]); for (const c of [...wings[0], ...wings[1], ...hair, vine]) c.p = c.p.map(dn); }
     // ---- the skirt
     const old = g.map((r) => r.slice());
     for (let i = 1; i < ROWS; i++) for (let j = 0; j < COLS; j++) {

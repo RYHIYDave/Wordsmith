@@ -115,7 +115,7 @@ static func draw_bed(c: CanvasItem, b: Dictionary, k: float, cut := -1.0) -> voi
 			continue
 		var part := line.slice(0, n)
 		c.draw_polyline(part, Color(BARK, 0.85 * fade), 5.0)
-		c.draw_polyline(Transform2D(0.0, Vector2(0, -1)) * part, Color(STEM_HOT if hot else STEM, fade), 2.0)
+		c.draw_polyline(Transform2D(0.0, Vector2(0, -1)) * part, Color(STEM_HOT if hot and not b.has("cool") else STEM, fade), 2.0)
 	for q in b["up"]:
 		var s: Vector2 = q["s"]
 		if not V.has_point(s):
@@ -243,16 +243,16 @@ static func _eleven(M, P, p: Dictionary) -> void:
 		p["beds"] = []
 		for i in (p["lines"] as Array).size():
 			var l: Dictionary = p["lines"][i]
-			var ways: Array = []
-			for sd in [-1.0, 1.0]:
-				var a: Vector2 = o + v * (float(l["v"]) + sd * eh)
-				ways.append({"pts": _line(a + u * float(l["u0"]), a + u * float(l["u1"])), "late": 0.0, "span": 0.6})
-			p["beds"].append(bed(ways, [], 0.8, i * 7 + 1))
+			var a: Vector2 = o + v * float(l["v"])
+			p["beds"].append(bed([{"pts": _line(a + u * float(l["u0"]), a + u * float(l["u1"])), "late": 0.0, "span": 0.6}], [], 1.05, i * 7 + 1))
+			# (its burning is at its two edges: _strip)
+			p["beds"].back()["cool"] = true
 	for i in (p["lines"] as Array).size():
 		var l: Dictionary = p["lines"][i]
 		var ago := t - float(l["go"])
 		if ago > 0.55:
 			continue
+		_strip(P, l, o, u, v, eh, clampf((t + warn) / maxf(0.05, warn), 0.0, 1.0), ago)
 		draw_bed(P, p["beds"][i], clampf((t + warn) / maxf(0.05, warn), 0.0, 1.0), ago - 0.1 if ago > 0.1 else -1.0)
 	var V: Rect2 = (P.get_viewport().get_canvas_transform().affine_inverse() * P.get_viewport().get_visible_rect()).grow(16.0)
 	var tw := t + warn
@@ -263,7 +263,7 @@ static func _eleven(M, P, p: Dictionary) -> void:
 		var u0: float = l["u0"]
 		var L: float = float(l["u1"]) - u0
 		var swept := 0.0 if t < float(l["go"]) else (1.0 if is_nan(at) else (at - u0) / L)
-		var n := int(L / 0.42)
+		var n := int(L / 0.75)
 		for j in n:
 			var k := (j + _h(j, i)) / n
 			var fall := (tw - k * warn * 0.5) / (warn * 0.45)
@@ -284,6 +284,31 @@ static func _eleven(M, P, p: Dictionary) -> void:
 			var s := Iso.to_screen(q.x, q.y) - Vector2(5.0 * sin(tw * 5.0 + j) * (1.0 - minf(1.0, fall)), z)
 			if V.has_point(s):
 				_pic(P, "feather", posmod(hash(Vector2i(j, i)) + (int(tw * 9.0) if z > 1.0 else 0), 8), s, a)
+
+
+## A line as wide as it strikes: the grass parted and dark along it, its two edges torn, burning at the last; the way between two of them is bare lawn.
+static func _strip(P, l: Dictionary, o: Vector2, u: Vector2, v: Vector2, eh: float, k: float, ago: float) -> void:
+	var u0: float = l["u0"]
+	var to: float = lerpf(u0, l["u1"], clampf(k / 0.6, 0.0, 1.0))
+	if to - u0 < 0.4:
+		return
+	var a := (0.35 + 0.65 * k) * (1.0 if ago < 0.1 else clampf(1.0 - (ago - 0.1) / 0.4, 0.0, 1.0))
+	var n := maxi(2, ceili((to - u0) / 0.9))
+	var L := PackedVector2Array()
+	var R := PackedVector2Array()
+	for i in n + 1:
+		var q := o + u * lerpf(u0, to, float(i) / n) + v * float(l["v"])
+		var w := eh * (1.0 if i < n or k > 0.6 else 0.15)
+		var A := q + v * w * (0.9 + 0.1 * _h(i, 5))
+		var B := q - v * w * (0.9 + 0.1 * _h(i, 6))
+		L.append(Iso.to_screen(A.x, A.y))
+		R.append(Iso.to_screen(B.x, B.y))
+	var edge := Color(Color("#ff4f8a") if k > 0.74 else Color("#a8d060"), (0.9 if k > 0.74 else 0.4) * a)
+	var back := R.duplicate()
+	back.reverse()
+	P.draw_colored_polygon(L + back, Color(Color("#0b1022"), 0.64 * a))
+	P.draw_polyline(L, edge, 2.0)
+	P.draw_polyline(R, edge, 2.0)
 
 
 ## THE VOW'S RING OF SILENCE: the light goes out of the grass inside it; at its edge withered nettles come up out of the ground, and go down again as it moves on.

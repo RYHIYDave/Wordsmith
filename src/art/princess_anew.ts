@@ -12,12 +12,13 @@ import { edge, hash } from './kit';
 import { ENEMY_RIM, FLAME } from './mkit';
 import type { MobCanvas } from './new_mobs3';
 import { stage } from './skin';
-import type { PaintView, Stage } from './skin';
+import type { PaintView, Sheet, Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { Skeleton, V3 } from './skeleton';
 import { COLS, FEATHERS, PW_BODY, ROWS, armAt, bonesAt, clamp, clothOf, smooth, waistOf } from './princess_anew_moves';
 import type { PwFrame } from './princess_anew_moves';
 import { steedSolid } from './princess_anew_steed';
+import { spun } from './warrior_up';
 
 const B = PW_BODY, D = Math.PI / 180, TAU = Math.PI * 2;
 export const PW_CANVAS = { w: 700, h: 560, ax: 350, ay: 360 };
@@ -39,7 +40,7 @@ export const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 =
 const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), norm(cross(to, Math.abs(to[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])));
 
 /** A NETTLE'S LEAF: broad at its foot, drawn out to a point, its edge a saw; folded along its middle; hanging by `droop`. */
-export function leafSolid(b: Solid7, name: string, m: number, at: V3, out: V3, up: V3, long: number, wide = 0.3, droop = 0.3, teeth = 4): void {
+export function leafSolid(b: Solid7, name: string, m: number, at: V3, out: V3, up: V3, long: number, wide = 0.3, droop = 0.3, teeth = 4, veins = -1): void {
   const o = norm(out), n = sq(up, o), s = cross(n, o), w = (u: number): number => long * wide * (u < 0.3 ? Math.sqrt(u / 0.3) * 0.94 + 0.06 : ((1 - u) / 0.7) ** 0.8);
   const mid = (u: number): V3 => add(at3(at, o, long * u * (1 - 0.12 * droop * u)), [0, 0, -long * droop * u * u * 0.8]);
   for (const q of [1, -1]) {
@@ -48,13 +49,26 @@ export function leafSolid(b: Solid7, name: string, m: number, at: V3, out: V3, u
     for (let i = 0; i < teeth; i++) {
       const u1 = (i + 1) / teeth, tip = add(pt(Math.min(0.97, (i + 0.42) / teeth), 1.2), mul(o, long * 0.07)), e1 = i === teeth - 1 ? mid(1) : pt(u1, 0.7), p1 = mid(u1), dk = (q > 0 ? 0.05 : -0.07) + (i % 2 ? 0.03 : -0.02);
       b.tri(name, m, p0, e0, tip, dk); b.tri(name, m, p0, tip, p1, dk); if (i < teeth - 1) b.tri(name, m, p1, tip, e1, dk);
+      // (seen near: a pale vein out to each tooth)
+      if (veins >= 0) { const v = at3(lerp3(p0, tip, 0.86), n, 0.12), w0 = mul(o, long * 0.022); b.tri(name, veins, at3(add(p0, w0), n, 0.16), v, at3(sub(p0, w0), n, 0.16), dk + 0.16); if (q > 0) b.quad(name, veins, at3(at3(p0, s, long * 0.014), n, 0.2), at3(at3(p1, s, long * 0.011), n, 0.2), at3(at3(p1, s, -long * 0.011), n, 0.2), at3(at3(p0, s, -long * 0.014), n, 0.2), 0.2); }
       p0 = p1; e0 = e1;
     }
   }
 }
 /** A hand: a fist, or long open fingers, the palm toward `n`. */
-function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: number, open: number, k = 1): void {
+function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: number, open: number, k = 1, near = false): void {
   const a = norm(cross(n, d));
+  if (open < 0.3 && near) {
+    // (seen near: the back of the hand narrowing to the wrist, four knuckles, the fingers folded in under them, the thumb laid across)
+    b.loft(`${name}p`, m, [ring(at3(w, d, -0.6 * k), mul(a, 1.15 * k), mul(n, 0.95 * k), 8), ring(at3(w, d, 1.1 * k, n, 0.1), mul(a, 1.7 * k), mul(n, 1.05 * k), 8), ring(at3(w, d, 2.5 * k, n, 0.25), mul(a, 1.95 * k), mul(n, 1.1 * k), 8), ring(at3(w, d, 3.1 * k, n, 0.6), mul(a, 1.7 * k), mul(n, 0.8 * k), 8)], { cap: [true, true] });
+    for (let i = 0; i < 4; i++) {
+      const s = (i - 1.5) * 0.93 * k, long = [0.9, 1.05, 1, 0.8][i], K = at3(at3(w, d, 2.7 * k * (0.94 + 0.06 * long)), a, s, n, -0.35 * k), M = at3(K, d, 1.15 * k * long, n, 1.2 * k), E = at3(M, d, -1.3 * k, n, 1.25 * k);
+      b.loft(`${name}k${i}`, m, along([K, M, E].map((p, j) => ({ p, x: (0.62 - 0.06 * j) * k, y: (0.56 - 0.05 * j) * k })), a, 6), { cap: [true, true], dk: () => (i % 2 ? 0.03 : -0.03) });
+    }
+    const t0 = at3(at3(w, d, 0.7 * k), a, side * 1.35 * k, n, 0.7 * k);
+    b.loft(`${name}t`, m, along([t0, at3(t0, d, 1.5 * k, a, side * 0.35 * k, n, 0.9 * k), at3(t0, d, 2.2 * k, a, -side * 0.9 * k, n, 1.7 * k)].map((p, j) => ({ p, x: (0.68 - j * 0.09) * k, y: (0.62 - j * 0.09) * k })), n, 6), { cap: [true, true] });
+    return;
+  }
   if (open < 0.3) {
     b.block(`${name}p`, m, at3(w, d, 1.2 * k), mul(d, 2.0 * k), mul(a, 1.8 * k), mul(n, 1.3 * k));
     for (let i = 0; i < 4; i++) b.block(`${name}f`, m, at3(at3(w, d, 2.4 * k), n, 1.2 * k, a, (i - 1.5) * 1.0 * k), mul(d, 1.0 * k), mul(a, 0.46 * k), mul(n, 1.1 * k), i % 2 ? 0.05 : -0.03);
@@ -78,6 +92,10 @@ export interface Told {
   /** Laid with her: what a scene puts in her hands. */
   more?: (b: Solid7, s: Skeleton) => void;
   smile?: number;
+  /** Both her hands closed on what a scene gives them. */
+  grip?: boolean;
+  /** What is painted the old way with her (a scene's things), on the stage she is on. */
+  old?: (st: Stage) => Sheet[];
   /** Everything of her but her body: left out (her death's end, looked at bare). */
   noNettles?: boolean;
 }
@@ -89,14 +107,15 @@ export function build(fr: PwFrame, told: Told = {}): Built {
   const grey = x.grey, mixr = (a: readonly RGB[], z: readonly RGB[], k: number): readonly RGB[] => a.map((c, i) => c.map((v, j) => Math.round(v + (z[i][j] - v) * k)) as unknown as RGB);
   // (a few steps of the withering, so that her list of colours stays short)
   const G = Math.round(grey * 5) / 5;
-  const gown = b.stuff({ ramp: GOWN7, gain: 1.55, lift: 0.1, whole: 3 });
-  const plume = b.stuff({ ramp: PLUME7, gain: 1.5, lift: 0.14, edge: true });
-  const inner = b.stuff({ ramp: GOWN7, gain: 1.1, lift: -0.17, whole: 3 });
-  const leaf = b.stuff({ ramp: G ? mixr(LEAF7, DEAD7, G) : LEAF7, gain: 1.5, lift: 0.05, edge: true, whole: 3 });
-  const leaf2 = b.stuff({ ramp: G ? mixr(LEAF7, DEAD7, G) : LEAF7, gain: 1.35, lift: -0.06, edge: true, whole: 3 });
+  const gown = b.stuff({ ramp: GOWN7, gain: 1.42, lift: 0.26, whole: 3 });
+  const plume = b.stuff({ ramp: PLUME7, gain: 1.45, lift: 0.22, edge: true });
+  const inner = b.stuff({ ramp: GOWN7, gain: 1.1, lift: -0.1, whole: 3 });
+  const leaf = b.stuff({ ramp: G ? mixr(LEAF7, DEAD7, G) : LEAF7, gain: 1.5, lift: 0.11, edge: true, whole: 3 });
+  const leaf2 = b.stuff({ ramp: G ? mixr(LEAF7, DEAD7, G) : LEAF7, gain: 1.35, lift: 0.0, edge: true, whole: 3 });
+  const vein = b.stuff({ ramp: LEAF7, gain: 1.2, lift: 0.2, whole: 3 });
   const stem = b.stuff({ ramp: G ? mixr(STEM7, DEAD7, G) : STEM7, gain: 1.4, lift: 0.04, edge: true });
   const skin = b.stuff({ ramp: SKIN7, gain: 1.05, lift: 0.08, least: 2, whole: 3 });
-  const face = b.stuff({ ramp: SKIN7, gain: 0.8, lift: 0.33, least: 4, takes: 0.4, whole: 4 });
+  const face = b.stuff({ ramp: SKIN7, gain: 0.8, lift: 0.33, least: 4, takes: 0.4, whole: 4, ...(told.near ? { seam: 0.7 } : {}) });
   const hair = b.stuff({ ramp: HAIR7, gain: 1.5, lift: -0.02, edge: true, whole: 3 });
   const hairDark = b.stuff({ ramp: HAIR7, gain: 0.7, lift: 0.0, whole: 6 });
   const eye = b.stuff({ ramp: EYES, takes: 0, gain: 0 });
@@ -120,7 +139,7 @@ export function build(fr: PwFrame, told: Told = {}): Built {
       b.tris.length; leafSolid(b, `${name}`, mat, a, o, n, big, wide * (1 - 0.35 * g), droop * (1 - g));
       return;
     }
-    leafSolid(b, name, mat, a, o, n, big, wide, droop);
+    leafSolid(b, name, mat, a, o, n, big, wide, droop, 4, told.near ? vein : -1);
     if (w0 > 0.05) hot.push(at3(a, o, big * 0.92));
   };
   const S = (name: string, pts0: V3[], r0: number, r1: number): void => {
@@ -198,8 +217,12 @@ export function build(fr: PwFrame, told: Told = {}): Built {
     }
     const fing = !left && x.finger > 0.5, holds = !left && !told.bare && x.grey < 0.6;
     const palm = holds ? sq(cross(fa, [0, 0, 1]), fa) : fing ? sq(mul(cl, 1), fa) : sq(add(mul(ff, left ? -0.2 : -0.1), [0, 0, 0.9]), fa);
-    hand(b, `hand${q}`, skin, at3(h, fa, -0.9), fa, palm, left ? 1 : -1, holds && !fing ? 0 : fing ? 0 : 1, 1.05);
-    if (fing) b.loft('finger', skin, along([{ p: at3(h, fa, 1.0), x: 0.75, y: 0.75 }, { p: at3(at3(h, fa, 1.4), fu, 2.4), x: 0.7, y: 0.7 }, { p: at3(at3(h, fa, 1.2), fu, 5.0), x: 0.5, y: 0.5 }], ff, 5), { cap: [true, true] });
+    hand(b, `hand${q}`, skin, at3(h, fa, -0.9), fa, palm, left ? 1 : -1, told.grip || (holds && !fing) ? 0 : fing ? 0 : 1, 1.05, told.near);
+    if (fing) {
+      // (over her lips, wherever her hand is under them)
+      const [px, , pz] = B.headR, lips = at3(s.head, ff, px * 1.05 + 1.1, fu, -pz * 0.5), tip = at3(s.head, ff, px * 1.3 + 0.9, fu, pz * 0.02);
+      b.loft('finger', skin, along([{ p: at3(h, fa, 1.4, ff, 0.7), x: 0.74, y: 0.74 }, { p: lips, x: 0.7, y: 0.7 }, { p: tip, x: 0.45, y: 0.45 }], fl, 6), { cap: [true, true], dk: () => 0.12 });
+    }
   });
 
   // ================= HER HEAD: small on a long neck ==========================================================================================================================
@@ -280,7 +303,7 @@ export function build(fr: PwFrame, told: Told = {}): Built {
       b.loft(`crown${q}`, stem, along(pts.map((p) => ({ p, x: 1.35, y: 1.35 })), [0, 0, 1], 5), { dk: (i) => (i % 2 ? -0.05 : 0.04) });
     }
     // (no two alike in length or lean; low before the brow, so that her face is free; wide at the sides, high behind)
-    const CR: readonly (readonly [number, number, number])[] = [[-14, 1.9, 8.5], [24, 0.75, 8.5], [58, 1.5, 13.5], [88, 0.12, 14.5], [112, 0.95, 11], [146, 2.0, 15.5], [172, 0.35, 10.5], [203, 1.25, 13], [232, 0.05, 12.5], [262, 1.7, 14.5], [288, 0.25, 15], [326, 1.1, 10]];
+    const CR: readonly (readonly [number, number, number])[] = [[-14, 1.2, 7.5], [24, 0.6, 8], [58, 0.95, 12], [88, 0.12, 13.5], [112, 0.7, 10.5], [146, 1.35, 13], [172, 0.35, 10], [203, 0.9, 12], [232, 0.05, 12], [262, 1.15, 12.5], [288, 0.2, 14], [326, 0.8, 9.5]];
     // (small ones lying in over her hair)
     for (const [deg, long] of [[140, 7], [185, 8], [228, 7], [95, 6]] as const) { const a = deg * D, o = add(mul(ff, Math.cos(a)), mul(fl, Math.sin(a))); L(`ci${deg}`, at3(crownAt(a, 0.9), fu, 1.2), norm(add(mul(o, -1), mul(fu, 0.5))), fu, long, 400 + deg, leaf2, 0.36, 0.2, 0.1); }
     CR.forEach(([deg, el, long], k) => { const a = deg * D, o = add(mul(ff, Math.cos(a)), mul(fl, Math.sin(a))); L(`cr${k}`, crownAt(a, 0.98), norm(add(o, mul(fu, el))), norm(add(fu, mul(o, -0.5))), long, 230 + k, k % 3 === 1 ? leaf2 : leaf, 0.33, 0.16, 0.12); });
@@ -384,20 +407,23 @@ function fitted(fr: PwFrame, bl: Built, view: PaintView): MobCanvas {
 }
 
 export interface Painted { px: Px; ax: number; ay: number; face: [number, number]; top: number; z: Float32Array; piece: Int32Array; names: readonly string[]; vine: V3[] }
-export function paintPw(fr: PwFrame, view: PaintView, told: Told = {}, can0: MobCanvas | null = PW_CANVAS, rim: string | null = ENEMY_RIM, big = 1, turnTo?: (st: Stage) => Stage): Painted {
+export function paintPw(fr: PwFrame, view: PaintView, told: Told = {}, can0: MobCanvas | null = PW_CANVAS, rim: string | null = ENEMY_RIM, big = 1, deg = 0, off: V3 = [0, 0, 0]): Painted {
   const bl = build(fr, told), { b, hot } = bl, { s, x, m, t } = fr;
-  if (big !== 1) { for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, big)); }
+  if (big !== 1) for (const q of b.stuffs) if (q.whole) q.whole *= big * big * 0.7;
+  if (big !== 1 || deg) {
+    for (const q of b.tris) { (q as { p: unknown }).p = q.p.map((p) => mul(spun(p, deg), big)); q.n = spun(q.n, deg); }
+    b.dots.forEach((d) => { d.p = mul(spun(d.p, deg), big); });
+  }
   const can = can0 ?? fitted(fr, bl, view), { w: W, h: H, ax, ay } = can;
-  let st = stage(view, ax, ay, can);
-  if (turnTo) st = turnTo(st);
-  const dr = paint7(b, st, [], W, H, null), out = dr.px;
+  // (`off`: she stands so far from the middle of it)
+  const o0 = stage(view, 0, 0, { w: 4, h: 4 }).at(off), st = stage(view, ax + o0[0] * big, ay + o0[1] * big, can);
+  const dr = paint7(b, st, told.old ? told.old(st) : [], W, H, null), out = dr.px;
   if (rim) edge(out, rim);
   if (x.steed) thin(out, dr, st, x.steed.there, t);
   // --- what the blow leaves in the air, under and round her
   const wk = big === 1 ? wake(fr) : null;
   if (wk) {
-    let st2 = stage(view, ax, ay, can);
-    if (turnTo) st2 = turnTo(st2);
+    const st2 = stage(view, ax, ay, can);
     const w2 = paint7(wk, st2, [], W, H, null);
     for (let k = 0; k < W * H; k++) if (w2.stuff[k] >= 0 && (!out.d[k * 4 + 3] || (w2.z[k] > dr.z[k] + 1 && dr.stuff[k] >= 0))) { for (let c = 0; c < 4; c++) out.d[k * 4 + c] = w2.px.d[k * 4 + c]; dr.z[k] = Math.max(dr.z[k], w2.z[k]); }
   }
@@ -406,7 +432,7 @@ export function paintPw(fr: PwFrame, view: PaintView, told: Told = {}, can0: Mob
     const F = FLAME.map((q) => rgba(q)), tick = Math.floor(t * 15);
     hot.forEach((p0, i) => {
       if (hash(i, tick, 51) > 0.2 + 0.5 * x.warn) return;
-      const p = mul(p0, big), [X, Y] = st.at(p), k = Math.round(Y) * W + Math.round(X);
+      const p = mul(spun(p0, deg), big), [X, Y] = st.at(p), k = Math.round(Y) * W + Math.round(X);
       if (X < 2 || Y < 2 || X >= W - 2 || Y >= H - 2 || dr.z[k] > st.near(p) + 3) return;
       const q = F[i % 3 ? 3 : 4]; for (const d of i % 2 ? [0] : [0, 1]) { const e = (k + d) * 4; out.d[e] = q[0]; out.d[e + 1] = q[1]; out.d[e + 2] = q[2]; out.d[e + 3] = 255; }
     });

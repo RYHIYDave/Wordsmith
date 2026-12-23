@@ -13,7 +13,7 @@ const PR := preload("res://scripts/act3/princess.gd")
 ## [name, act, seconds into it (over 10: into what it has laid), where the hero stands from her (tiles)]
 const POSES := [
 	["lash", 0, [0.4, 0.69, 0.767, 0.8, 0.9], Vector2(4.2, 1.6)], ["snare", 1, [0.7, 0.834, 10.02, 10.2, 11.5], Vector2(4.0, 1.0)], ["eleven", 2, [0.85, 0.967, 10.12, 10.3], Vector2(4.4, 0.8)],
-	["vow", 3, [0.9, 1.0, 1.2, 11.6], Vector2(3.0, 1.6)], ["ride", 4, [0.4, 0.8, 1.35], Vector2(3.0, 1.0)], ["leap", 5, [0.25, 0.5, 0.67, 0.867, 0.95], Vector2(5.0, 1.4)],
+	["vow", 3, [0.9, 1.0, 1.2, 11.6], Vector2(3.0, 1.6)], ["ride", 4, [0.4, 0.8, 1.35], Vector2(3.0, 1.0)], ["leap", 5, [0.25, 0.5, 0.67, 0.867, 0.95], Vector2(3.7, -3.3)],
 ]
 
 var M
@@ -149,7 +149,7 @@ func _poses() -> void:
 				await _snap("%s_%d" % [q[0], i])
 				print("PRINCESSANEW %s at %.2f, %d marks, her picture %s" % [q[0], at, M._monsters.perils.list.size(), boss._list])
 				i += 1
-		if q[0] == "leap":
+		if q[0] == "leap" or q[0] == "ride":
 			boss.h2.a1["ri"] = 0
 			boss.h2.act = null
 			boss.state = "chase"

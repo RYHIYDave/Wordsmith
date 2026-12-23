@@ -9,7 +9,7 @@ import type { V3 } from './skeleton';
 
 const D = Math.PI / 180;
 /** Its size, over a horse of 50 at the withers. */
-export const STEED = 1.36;
+export const STEED = 1.28;
 const S = STEED;
 export type Leg = readonly [number, number, number];
 export interface SteedAt {

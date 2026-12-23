@@ -11,7 +11,7 @@ const DIR := "res://assets/monsters/"
 static var PRINCESS_ANEW := false
 
 ## The top of her as she hangs in the air, her crown too, game pixels from the floor: over it go the runes of what she carries (monster.gd _head).
-const TOP := 57.0
+const TOP := 50.0
 const HIGH := {"rideLeap": 46.0, "rideForm": 30.0, "rideEnd": 12.0, "vow": 8.0, "eleven": 8.0, "snare": 8.0}
 ## How long her sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 2500
