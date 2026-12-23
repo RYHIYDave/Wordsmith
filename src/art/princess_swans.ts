@@ -90,11 +90,24 @@ const scales = (rows: number, across: number, seed: number): Skin => (u, tone) =
   return DOWN[f < 0.17 && f > -0.02 ? Math.max(0, tone - 1) : tone];
 };
 const plain: Skin = (_u, tone) => DOWN[tone];
+/** Its body's own down: rows of soft scallops from the breast back, broken, so that seen near it is feathers and not a shell. */
+const downy = (seed: number): Skin => (u, tone) => {
+  const r = (u[0] + 1) * 6.5 + 0.35 * Math.sin(u[1] * 7 + seed);
+  const i = Math.floor(r);
+  const a = Math.atan2(u[2], u[1]) * 3.4 + (i % 2) * 0.5;
+  const c = Math.abs(a - Math.floor(a) - 0.5) * 2;
+  const f = r - i - 0.4 * (1 - c * c);
+  if (f > 0 && f < 0.13 && hash(i, Math.floor(a), seed) < 0.62) return DOWN[Math.max(0, tone - 1)];
+  return DOWN[tone];
+};
 
 const FOLDED: WingAt = { open: 0, up: [0, 0, 0], back: [0, 0, 0], fan: 0, tip: 0 };
 export const folded = (): readonly [WingAt, WingAt] => [FOLDED, FOLDED];
 
-export function swanSolids(P: SwanAt, put: Put, name = 'sw'): void {
+export function swanSolids(P: SwanAt, put0: Put, name = 'sw'): void {
+  // (asleep: one soft white heap, its parts not told apart by a line, its long feathers as white as the rest: it could be snow)
+  const put: Put = P.hid ? (_part, piece, shape) => put0(name, piece, shape) : put0;
+  const quill = P.hid ? DOWN : QUILL;
   const cy = Math.cos(P.yaw * D), sy = Math.sin(P.yaw * D), cp = Math.cos(P.pitch * D), sp = Math.sin(P.pitch * D), cr = Math.cos(P.roll * D), sr = Math.sin(P.roll * D);
   const T = (v: V3): V3 => {
     const y1 = v[1] * cr - v[2] * sr;
@@ -116,18 +129,19 @@ export function swanSolids(P: SwanAt, put: Put, name = 'sw'): void {
   const s0 = P.seed;
 
   // ITS BODY: a boat: deep breast, broad back, drawn up and in to the tail
-  ball('body', 'body', [-1, 0, 8.6], [[15.5, 0, 0.8], [0, 9.2, 0], [-0.4, 0, 8.0]], plain);
-  ball('body', 'breast', [9.5, 0, 8.6], [[8.2, 0, 1.4], [0, 7.8, 0], [-1.2, 0, 7.4]], plain);
+  ball('body', 'body', [-1, 0, 8.6], [[15.5, 0, 0.8], [0, 8.8, 0], [-0.4, 0, 8.0]], downy(s0));
+  ball('body', 'breast', [9.5, 0, 8.6], [[8.6, 0, 1.6], [0, 7.2, 0], [-1.2, 0, 7.4]], downy(s0 + 1));
   ball('body', 'rump', [-13.5, 0, 10.6], [[7.2, 0, 1.8], [0, 5.8, 0], [-0.8, 0, 4.6]], plain);
-  for (let i = -3; i <= 3; i++) blade('body', 'tail', [-15.5, i * 0.9, 11.6 - Math.abs(i) * 0.3], [-1, i * 0.13, 0.24], 10.5 - Math.abs(i) * 0.9, [0, 1, 0.12 * i], 1.7, QUILL, s0 + i + 9);
+  for (let i = -3; i <= 3; i++) blade('body', 'tail', [-15.5, i * 0.9, 11.6 - Math.abs(i) * 0.3], [-1, i * 0.13, 0.24], 10.5 - Math.abs(i) * 0.9, [0, 1, 0.12 * i], 1.7, quill, s0 + i + 9);
 
   // ITS NECK: thick at the breast, long, round, growing out of the body and into the head
-  const N = 26;
+  const N = 90;
   for (let i = 0; i <= N; i++) {
     const k = i / N;
     const r = 1.95 + 3.6 * Math.pow(1 - k, 2.6) + 0.22 * Math.pow(k, 6);
     const c = alongPts(P.neck, k);
-    ball('neck', 'neck', c, [[r, 0, 0], [0, r, 0], [0, 0, r]], plain);
+    // (its root one with the breast, no line between; flying, all of it)
+    ball(P.trail > 0 || k < 0.3 ? 'body' : 'neck', 'neck', c, [[r, 0, 0], [0, r, 0], [0, 0, r]], plain);
   }
   // ITS HEAD
   if (!P.hid) {
@@ -163,8 +177,8 @@ export function swanSolids(P: SwanAt, put: Put, name = 'sw'): void {
     const part = q > 0 ? 'wingL' : 'wingR';
     if (w.open < 0.02) {
       // (folded: the long feathers laid back along its side and crossed over the rump, the small ones in rows over them, a little lifted)
-      for (let i = 0; i < 6; i++) blade(part, 'prim', [-5 - i * 0.7, q * (6.9 - i * 0.75), 13.2 + i * 0.5], [-1, -q * (0.13 + 0.02 * i), 0.1 + 0.03 * i], 16.5 - i * 1.3, [0, q * 0.55, 0.8], 1.9, QUILL, s0 + i + 20 * j);
-      for (let i = 0; i < 6; i++) blade(part, 'sec', [1 - i * 1.4, q * (8.3 - i * 0.55), 9.2 + i * 1.25], [-1, -q * 0.1, 0.12], 13.5 - i * 0.7, [0, q * 0.35, 0.9], 2.0, QUILL, s0 + 6 + i + 20 * j);
+      for (let i = 0; i < 6; i++) blade(part, 'prim', [-5 - i * 0.7, q * (6.9 - i * 0.75), 13.2 + i * 0.5], [-1, -q * (0.13 + 0.02 * i), 0.1 + 0.03 * i], 16.5 - i * 1.3, [0, q * 0.55, 0.8], 1.9, quill, s0 + i + 20 * j);
+      for (let i = 0; i < 6; i++) blade(part, 'sec', [1 - i * 1.4, q * (8.3 - i * 0.55), 9.2 + i * 1.25], [-1, -q * 0.1, 0.12], 13.5 - i * 0.7, [0, q * 0.35, 0.9], 2.0, quill, s0 + 6 + i + 20 * j);
       ball(part, 'cover', [0.5, q * 5.8, 11.4], [[11.0, -q * 0.8, 0.5], [0, q * 4.1, -2.0], [0, q * 1.8, 5.0]], scales(3.4, 2.2, s0 % 7));
       continue;
     }
@@ -220,9 +234,9 @@ export function swanSolids(P: SwanAt, put: Put, name = 'sw'): void {
       row(Wr, X, 5, norm(add(tf, tg)), norm(add(tg, mul(g, 0.9))), 10.5, 1.7, sgn, 80);
     }
     const bone = (p0: V3, p1: V3, r0: number, r1: number): void => put(name + part, 'bone', { k: 'rod', a: W(p0), b: W(p1), ra: r0, rb: r1, ramp: DOWN });
-    bone(add(S, [-1, -q * 3, -0.6]), E, 3.0, 2.5);
-    bone(E, Wr, 2.5, 2.0);
-    bone(Wr, X, 2.0, 1.1);
+    bone(add(S, [-1, -q * 4.5, -2.6]), E, 2.3, 1.9);
+    bone(E, Wr, 1.9, 1.5);
+    bone(Wr, X, 1.5, 0.8);
   }
   // ITS FEET, black, trailed out under its tail
   if (P.trail > 0) for (const q of [1, -1]) {

@@ -98,7 +98,7 @@ const swan = (P: W.SwanAt, deg: number, K: number): number => {
     const bits: Bit[] = [];
     W.swanSolids(P, (part, piece, shape) => bits.push({ part, piece, shape }));
     return bits;
-  }, K, deg, can, [0, 0, 14]), can, K);
+  }, K, deg, can, [0, 0, 14], P.hid ? null : undefined), can, K);
 };
 const pics: Record<string, number[]> = {};
 const Z: readonly [number, number, number] = [0, 0, 0];
@@ -115,8 +115,8 @@ S.STORM.forEach((q, i) => (pics[`up${i}`] = [swan(W.flying(Z, 0, q.pitch, q.roll
 S.NEAR.forEach((q, i) => (pics[`near${i}`] = [swan(W.flying(Z, 0, q.pitch, q.roll, q.beat, i * 19 + 7, 0), q.deg, q.K)]));
 const lists: [string, number, number[]][] = [
   ['idle', 10, [her(S.knitting(0, 0.2), S.DEG_KNIT, 2)]],
-  ['fit', 10, [her(S.heldUp(0), S.DEG_HIM, 3)]],
-  ['hush', 10, [her(S.hushing(0), S.DEG_HIM, 3)]],
+  ['fit', 10, [her(S.heldUp(0), S.DEG_HIM, 4)]],
+  ['hush', 10, [her(S.hushing(0), S.DEG_HIM, 4)]],
   ['risen', 10, [her(S.risen(0), S.DEG_HIM, 2, 1.25)]],
 ];
 const name = 'princess_entrance';

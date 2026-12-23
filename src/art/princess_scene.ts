@@ -35,7 +35,7 @@ function placed(b: Bit, K: number, deg: number): Bit {
   else if (s.k === 'band') o = { ...s, ring: ring(s.ring), rows: Math.max(1, Math.round(s.rows * K)) };
   else if (s.k === 'panel') {
     const skin = s.skin;
-    o = { ...s, c: p(s.c), u: p(s.u), v: p(s.v), skin: (a, c, front, tone) => skin(a / K, c / K, front, tone) };
+    o = { ...s, c: p(s.c), u: p(s.u), v: p(s.v), skin: (a: number, c: number, front: boolean, tone: number): string | null => skin(a / K, c / K, front, tone) };
   } else if (s.k === 'thread') o = { ...s, a: p(s.a), b: p(s.b) };
   else if (s.k === 'dot') o = { ...s, p: p(s.p), facing: spun(s.facing, deg) };
   else if (s.k === 'mote') o = { ...s, p: p(s.p), size: Math.max(1, Math.round(s.size * K)) };
@@ -313,6 +313,7 @@ const MARBLE: Ramp = ['#38344a', '#5b566e', '#8a859a', '#b9b4c2', '#dcd8dd'];
 const HOVER = PRINCESS_REST;
 /** (her gown's own two: art/princess.ts GOWN, ROSE) */
 const GOWN: Ramp = ['#221a2c', '#382a46', '#544066', '#745a86', '#9a80a8'];
+const HAIRS: Ramp = ['#141012', '#221a1e', '#342830', '#4c3a42', '#644e54'];
 const SILK: Ramp = ['#3a3640', '#5e5a64', '#8e8a92', '#bcb8bc', '#dedad8'];
 type Pose = Partial<Bones>;
 const boned = (p: Pose): Posed => ({ ...PRINCESS_REST, ...p }) as unknown as Posed;
@@ -353,7 +354,22 @@ export function herBits(H: HerAt, st: Stage): Bit[] {
     const sh = b.shape;
     if ((b.piece === 'head' || b.piece === 'collar' || b.piece === 'neck') && sh.k === 'ball' && typeof sh.skin === 'function') {
       const skin = sh.skin;
-      return [{ ...b, shape: { ...sh, skin: (u, tone, x, y) => skin(u, Math.min(4, tone + 1), x, y) } }];
+      return [{ ...b, shape: { ...sh, skin: (u: V3, tone: number, x: number, y: number): string | null => {
+        // (her hair combed back from its parting, strand by strand)
+        // (her fight's one-dot lips left out: her mouth is drawn below)
+        const v: V3 = u[2] < -0.38 && u[2] > -0.54 && Math.abs(u[1]) < 0.24 ? [u[0], u[1], -0.36] : u;
+        const c = skin(v, tone, x, y);
+        if (c && HAIRS.includes(c)) {
+          const k = Math.sin(Math.atan2(u[1], 0.35 + Math.max(0, u[0] + 0.6)) * 15);
+          return Math.abs(u[1]) < 0.05 && u[0] > -0.2 ? HAIRS[0] : HAIRS[Math.max(0, Math.min(4, tone + (k > 0.65 ? 1 : k < -0.55 ? -1 : 0)))];
+        }
+        return skin(v, Math.min(4, tone + 1), x, y);
+      } } }];
+    }
+    if (b.piece === 'locks' && sh.k === 'rod') {
+      // (her two locks lie on her breast, not in it)
+      const on = (p: V3): V3 => add(p, mul(s.chest[0], 2.6 * Math.max(0, Math.min(1, (s.neck[2] + 3 - p[2]) / 5))));
+      return [{ ...b, shape: { ...sh, a: on(sh.a), b: on(sh.b) } }];
     }
     if (b.piece === 'sleeveL' || b.piece === 'sleeveR') {
       if (sh.k === 'rod') {
@@ -373,12 +389,16 @@ export function herBits(H: HerAt, st: Stage): Bit[] {
     return add(hc, add(mul(ff, x), add(mul(fl, y), mul(fu, z))));
   };
   for (const k of [-1, 1]) {
-    // (her brows lifted at the middle: kind)
-    put('head', 'brow', { k: 'rod', a: onFace(k * 0.2, 0.36, 0.02), b: onFace(k * 0.68, 0.27, 0.02), ra: 0.3, rb: 0.22, ramp: ['#221a1e', '#342830', '#4c3a42', '#5a464e', '#644e54'] });
-    put('head', 'eye', { k: 'ball', c: onFace(k * 0.4, 0.07, -0.15), ax: [mul(ff, 0.42), mul(fl, 0.88), mul(fu, 0.56)], skin: () => FLAME[1] });
-    put('head', 'iris', { k: 'ball', c: onFace(k * 0.38, 0.07, 0.1), ax: [mul(ff, 0.42), mul(fl, 0.44), mul(fu, 0.5)], skin: () => FLAME[2] });
-    put('head', 'dot', { k: 'dot', p: onFace(k * 0.38, 0.1, 0.4), c: FLAME[4], facing: ff });
-    put('head', 'lash', { k: 'rod', a: onFace(k * 0.18, 0.17, 0.05), b: onFace(k * 0.62, 0.17, 0.05), ra: 0.24, rb: 0.3, ramp: ['#141012', '#1a1416', '#221a1e', '#2a2024', '#342830'] });
+    // (her brows fine, high, lifted at the middle: kind; her lids a soft arch, lowest at their outer ends, never a frown)
+    const brow = ['#3a2c32', '#4c3a42', '#5e4a50', '#6e585e', '#7e666a'] as unknown as Ramp;
+    put('head', 'brow', { k: 'rod', a: onFace(k * 0.2, 0.395, 0), b: onFace(k * 0.44, 0.37, 0), ra: 0.2, rb: 0.2, ramp: brow });
+    put('head', 'brow', { k: 'rod', a: onFace(k * 0.44, 0.37, 0), b: onFace(k * 0.68, 0.24, 0), ra: 0.2, rb: 0.12, ramp: brow });
+    put('head', 'eye', { k: 'ball', c: onFace(k * 0.41, 0.03, -0.12), ax: [mul(ff, 0.4), add(mul(fl, 0.86), mul(fu, -0.1 * k)), mul(fu, 0.55)], skin: () => FLAME[1] });
+    put('head', 'iris', { k: 'ball', c: onFace(k * 0.39, 0.04, 0.12), ax: [mul(ff, 0.42), mul(fl, 0.46), mul(fu, 0.52)], skin: () => FLAME[2] });
+    put('head', 'dot', { k: 'dot', p: onFace(k * 0.37, 0.08, 0.5), c: FLAME[4], facing: ff });
+    const lash = ['#2a2024', '#342830', '#3e3036', '#4c3a42', '#4c3a42'] as unknown as Ramp;
+    put('head', 'lash', { k: 'rod', a: onFace(k * 0.2, 0.12, 0.04), b: onFace(k * 0.4, 0.17, 0.04), ra: 0.14, rb: 0.2, ramp: lash });
+    put('head', 'lash', { k: 'rod', a: onFace(k * 0.4, 0.17, 0.04), b: onFace(k * 0.7, 0.03, 0.04), ra: 0.2, rb: 0.16, ramp: lash });
   }
   for (const side of ['L', 'R'] as const) {
     const h = hung[`sleeve${side}`];
@@ -392,7 +412,7 @@ export function herBits(H: HerAt, st: Stage): Bit[] {
   const sm = H.smile ?? 0;
   const lip: Ramp = ['#4e2a34', '#6a3a46', '#8a4c58', '#a4606a', '#b87880'];
   const lipAt = (l: number): V3 => onFace(l, -0.46 + sm * 0.55 * l * l * 2.2, 0.02);
-  for (let i = 0; i < 6; i++) put('head', 'lips', { k: 'rod', a: lipAt(-0.27 + i * 0.09), b: lipAt(-0.18 + i * 0.09), ra: 0.26 + 0.1 * Math.sin((i + 0.5) / 6 * Math.PI), rb: 0.26 + 0.1 * Math.sin((i + 1) / 6 * Math.PI), ramp: lip });
+  for (let i = 0; i < 6; i++) put('head', 'lips', { k: 'rod', a: lipAt(-0.24 + i * 0.08), b: lipAt(-0.16 + i * 0.08), ra: 0.16 + 0.1 * Math.sin((i + 0.5) / 6 * Math.PI), rb: 0.16 + 0.1 * Math.sin((i + 1) / 6 * Math.PI), ramp: lip });
   if (H.sits) {
     // (her skirt over her lap: the painter's own, from her waist over her knees to her feet; the stool under her: a drum of the garden's marble)
     const c: V3 = [s.pelvis[0] - 1, s.pelvis[1], 0];
@@ -502,7 +522,7 @@ export const HOLD = { fwd: 21.5, half: 12.2, up: 53.5 } as const;
 export function heldUp(t: number, tilt = 16, swing: readonly [number, number] = [0, 0]): HerAt {
   return {
     pose: {
-      px: 1.5, pitch: 3, bend: 4, lfx: 3, rfx: -4, faceUp: -9, faceTilt: tilt, faceTurn: 3,
+      px: 1.5, pitch: 3, bend: 4, lfx: 3, rfx: -4, faceUp: 5, faceTilt: tilt, faceTurn: 3,
       lhIn: 2, lhx: HOLD.fwd, lhy: HOLD.half, lhz: HOLD.up, le: -20, rhIn: 2, rhx: HOLD.fwd, rhy: -HOLD.half, rhz: HOLD.up, re: 20,
     },
     t, smile: 1,
@@ -515,7 +535,7 @@ export function heldUp(t: number, tilt = 16, swing: readonly [number, number] = 
 }
 /** (d) ONE FINGER ON HER LIPS: the shirt let down over her other arm. */
 export function hushing(t: number): HerAt {
-  const base: Pose = { px: 0.8, pitch: 1, bend: 3, faceUp: -6, faceTilt: 13, faceTurn: 2, lhIn: 2, lhx: 15.5, lhy: 12.5, lhz: 51, le: -24, rhIn: 2, rhx: 6, rhy: -2.4, rhz: 58.5, re: -26 };
+  const base: Pose = { px: 0.8, pitch: 1, bend: 3, faceUp: 4, faceTilt: 13, faceTurn: 2, lhIn: 2, lhx: 15.5, lhy: 12.5, lhz: 51, le: -24, rhIn: 2, rhx: 6, rhy: -2.4, rhz: 58.5, re: 14 };
   const s0 = skeletonOf(base);
   const lips = add(add(s0.head, mul(s0.face[2], -0.2 - 0.46 * B.headR[2])), mul(s0.face[0], B.headR[0] * 0.9));
   const h = add(lips, add(mul(s0.face[2], -4.6), add(mul(s0.face[0], 1.4), mul(s0.face[1], -0.9))));
@@ -529,7 +549,7 @@ export function hushing(t: number): HerAt {
 /** (e) IN THE AIR over them, the nettle thread in her hand like a whip. */
 export function risen(t: number): HerAt {
   return {
-    pose: { pz: HOVER.pz, pitch: -4, bend: -5, faceUp: -12, faceTilt: 7, faceTurn: 4, lfp: 40, rfp: 48, lfz: 4, rfz: 7, rfx: -5, lhIn: 2, lhx: 11, lhy: 19, lhz: 48, le: -20, rhIn: 2, rhx: 3, rhy: -17, rhz: 71, re: 30 },
+    pose: { pz: HOVER.pz, pitch: -4, bend: -5, faceUp: -2, faceTilt: 7, faceTurn: 4, lfp: 40, rfp: 48, lfz: 4, rfz: 7, rfx: -5, lhIn: 2, lhx: 11, lhy: 19, lhz: 48, le: -20, rhIn: 2, rhx: 3, rhy: -17, rhz: 71, re: 30 },
     t, come: [0.4, 0, 1.2], smile: 0.8,
     more: (s, put) => {
       // (THE THREAD: two strands twisted, a leaf and a thorn left in it here and there, out in one great curl and back)
@@ -548,8 +568,8 @@ export function risen(t: number): HerAt {
 // WHERE EVERYTHING IS, from where she sits
 
 /** Where the hero is stood for it, tiles from her on the floor: down the screen and to its left, so that what she holds out to him is seen broad. */
-const HIM = 80;
-export const MARK: readonly [number, number] = [3.5 * Math.cos((HIM * Math.PI) / 180), 3.5 * Math.sin((HIM * Math.PI) / 180)];
+const HIM = 84;
+export const MARK: readonly [number, number] = [3.15 * Math.cos((HIM * Math.PI) / 180), 3.15 * Math.sin((HIM * Math.PI) / 180)];
 /** Her facings (paintFine `deg`): to him; and at her knitting, her back half to him and to us. */
 export const DEG_HIM = -HIM;
 export const DEG_KNIT = 38;
@@ -570,18 +590,18 @@ export interface UpAt {
 }
 /** THE STORM: each of the eleven as it goes up: its shadow's place from her on the screen, how high, its way, its wings' own moment. */
 export const STORM: ReadonlyArray<UpAt> = [
-  { x: -205, y: 62, z: 40, deg: -150, pitch: -24, roll: -8, beat: 0.02 },
-  { x: 150, y: 74, z: 34, deg: 10, pitch: -22, roll: 10, beat: 0.42, gape: 0.6 },
-  { x: -262, y: -10, z: 78, deg: 170, pitch: -30, roll: 14, beat: 0.3 },
-  { x: 236, y: 10, z: 66, deg: 40, pitch: -28, roll: -12, beat: 0.95 },
-  { x: -122, y: -40, z: 92, deg: 200, pitch: -34, roll: -10, beat: 0.12, gape: 0.8 },
-  { x: 122, y: -30, z: 96, deg: 25, pitch: -34, roll: 8, beat: 0.2 },
-  { x: -226, y: -60, z: 104, deg: 150, pitch: -26, roll: 6, beat: 0.6 },
-  { x: 250, y: -60, z: 100, deg: 60, pitch: -30, roll: -6, beat: 0.5 },
+  { x: -196, y: 58, z: 36, deg: -160, pitch: -35, roll: 14, beat: 0.95 },
+  { x: 168, y: 66, z: 30, deg: 20, pitch: -30, roll: -14, beat: 0.02, gape: 0.6 },
+  { x: -250, y: -20, z: 96, deg: 100, pitch: -38, roll: 10, beat: 0.45 },
+  { x: 236, y: 4, z: 96, deg: 60, pitch: -30, roll: 12, beat: 0.1 },
+  { x: -118, y: -48, z: 100, deg: -110, pitch: -30, roll: 10, beat: 0.12, gape: 0.8 },
+  { x: 128, y: -40, z: 118, deg: 160, pitch: -36, roll: 0, beat: 0.5 },
+  { x: -196, y: -84, z: 118, deg: 130, pitch: -36, roll: -15, beat: 0.02 },
+  { x: 262, y: -84, z: 122, deg: 30, pitch: -30, roll: -6, beat: 0.04 },
 ];
 /** The three that go up close by us, past the picture's edge: where, from the picture's middle (its half-width and half-height 1), and how big. */
 export const NEAR: ReadonlyArray<UpAt & { K: number }> = [
-  { x: -0.98, y: 0.55, z: 0, deg: -35, pitch: -38, roll: -20, beat: 0.04, K: 6 },
-  { x: 1.02, y: 0.2, z: 0, deg: -140, pitch: -34, roll: 18, beat: 0.55, K: 5 },
-  { x: 0.42, y: 1.12, z: 0, deg: -60, pitch: -40, roll: 6, beat: 0.98, K: 5 },
+  { x: -0.6, y: 1.0, z: 0, deg: 60, pitch: -30, roll: 12, beat: 0.06, K: 6 },
+  { x: 0.66, y: 1.12, z: 0, deg: -160, pitch: -32, roll: 14, beat: 0.96, K: 5 },
+  { x: 1.12, y: -0.5, z: 0, deg: 150, pitch: -36, roll: 0, beat: 0.5, K: 5 },
 ];

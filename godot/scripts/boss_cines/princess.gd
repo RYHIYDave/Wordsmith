@@ -84,8 +84,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var at: Vector2 = sc.at + Vector2(-6, -12)
 	var z := 2.0
 	var b := _e(STILL[2] - 0.3, STILL[2] + 0.1, t)
-	at = at.lerp(sc.at + Vector2(-42, -11), b)
-	z = lerpf(z, 3.0, b)
+	at = at.lerp(sc.at + Vector2(-46, -31), b)
+	z = lerpf(z, 4.0, b)
 	b = _e(STILL[4] - 0.3, STILL[4] + 0.1, t)
 	at = at.lerp(sc.at + Vector2(0, -52), b)
 	z = lerpf(z, 2.0, b)
