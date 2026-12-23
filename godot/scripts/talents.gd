@@ -384,6 +384,9 @@ static func tree(cls: String) -> Dictionary:
 	ready_up()
 	if cls == "brawler" and B2.on:
 		return _brawler2()
+	# (THE DEMON: his twenty talents are still to come: heroes/demon.gd)
+	if cls == "demon" and not D["trees"].has(cls):
+		return {"talents": [], "paths": [], "root": null, "room": [0.0, 0.0, 1.0, 1.0], "square": false}
 	return D["trees"].get(cls, D["trees"]["warrior"])
 
 

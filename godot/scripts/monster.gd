@@ -356,6 +356,8 @@ var own_seed := 0.0
 ##   stagger_t, stagger_cd            HEAVY behind's cracked ground: it reels; and how long before that ground can stagger it again
 var burn_t := 0.0
 var burn_dps := 0.0
+## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
+var burn_owed := 0.0
 var chill_t := 0.0
 var chill := 0.0
 var frozen_t := 0.0

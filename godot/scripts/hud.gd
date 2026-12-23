@@ -817,7 +817,7 @@ func _draw() -> void:
 			_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 			_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
 			prompt_y -= pbh + 3
-	elif loot != null and hero != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
+	elif loot != null and hero != null and hero.cls != "demon" and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		# THE SKILL TREES: a talent point is waiting (after the level's attribute, where both come at once)
 		var label := "NEW TALENT (UP)" if _pad() else "NEW TALENT"
 		var w := maxf(least_w, _width(label) + 12)
@@ -2021,6 +2021,9 @@ func _skills() -> Array:
 	# (THE WARLOCK AS THE DEMON: its three on his buttons)
 	if hero != null and hero.kit != null and hero.kit.get("form") == "demon" and of.has(hero.cls + ":demon"):
 		return of[hero.cls + ":demon"]
+	# (THE DEMON, a hero of his own: heroes/demon.gd; the same three signs)
+	if hero != null and hero.cls == "demon" and of.has("warlock:demon"):
+		return of["warlock:demon"]
 	# (THE WARRIOR'S BATTLE AXE AND WARHAMMER: their three on his buttons once his tree picks one: hero.gd arm)
 	if hero != null and hero.cls == "warrior" and of.has("warrior:" + str(hero.weapon)):
 		return of["warrior:" + str(hero.weapon)]

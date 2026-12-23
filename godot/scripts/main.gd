@@ -151,6 +151,7 @@ var _title: CanvasLayer = null
 var next_mode := "normal"
 ## (A NEW HERO OVER A SAVED ONE: the game begun again from its save, the saved run dropped, with this hero, {cls, mode}; once. A TEST
 ## HERO, the level select's: {cls, trial: the floor})
+const DemonHero := preload("res://scripts/heroes/demon.gd")
 static var new_hero := {}
 ## (A SAVE EACH, save.gd SAVE_EACH: another hero's own save made the one in play, the game begun again to bring him back as a save is
 ## brought back at the start: his class, carried over the begin-again; "" none)
@@ -1414,6 +1415,9 @@ func _ready() -> void:
 	if _arg("tbuilds") != "":
 		preload("res://scripts/heroes/tinkerer_builds.gd").on = _arg("tbuilds") == "1"
 		preload("res://scripts/talents.gd").D = {}
+	# (THE DEMON, a hero of his own, off: `--demonhero=1` on for a run, then `--cls=demon`: heroes/demon.gd)
+	if _arg("demonhero") != "":
+		DemonHero.DEMON_HERO = _arg("demonhero") == "1"
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -2348,6 +2352,9 @@ func _warp_in() -> void:
 ## scripts/heroes/<class>.gd), the attribute they grow with; and for a new hero (`fresh`) his starting attributes and weapon
 ## (items.ts starterWeapon).
 func set_class(c: String, fresh: bool) -> void:
+	# (THE DEMON, a hero of his own: heroes/demon.gd DEMON_HERO, off)
+	if DemonHero.on():
+		DemonHero.install(loot)
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
 	if fresh:
@@ -2358,7 +2365,12 @@ func set_class(c: String, fresh: bool) -> void:
 	hero.cls = c
 	# (in his town, the camp and the rim, his weapon on his back: render.ts, the heroes' art `town: game.level.town`; the bake's
 	# `town` key, art/heroes3.ts; anywhere else, the dungeon's)
-	hero.arts = {"dungeon": BakedHero.new(HERO_DIR, c), "town": BakedHero.new(HERO_DIR, c, "town")}
+	if c == "demon":
+		# (his pictures the Warlock's demon's, the same in a town)
+		var dm := BakedHero.new(HERO_DIR, "warlock-demon", "demon")
+		hero.arts = {"dungeon": dm, "town": dm}
+	else:
+		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, c), "town": BakedHero.new(HERO_DIR, c, "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
 		hero.arts["blaze"] = BakedHero.new(HERO_DIR, c, "blaze")
@@ -5202,6 +5214,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":
 		await preload("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE DEMON: --only=demonhero --demonhero=1, check_demon_hero.gd)
+	if _arg("only") == "demonhero":
+		await load("res://scripts/check_demon_hero.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARLOCK'S BUILDS: --only=wbuilds --wbuilds=1, check_wbuilds.gd)
