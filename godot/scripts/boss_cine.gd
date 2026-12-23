@@ -14,8 +14,8 @@ extends Node
 static var BOSS_INTROS := true
 ## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
 ## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
-## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. OFF; `--herobaroff=1` for a run (main.gd).
-static var HERO_BAR_OFF := false
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. `--herobaroff=0` for a run without (main.gd).
+static var HERO_BAR_OFF := true
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -59,6 +59,7 @@ const TOWARD := 0.9
 ## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
 ## entrance goes on out of it (`wait`, `begin`, below).
 ## NO RING (`no_ring`: true): the dotted ring of his words is not drawn under him while he waits and through his entrance (shadows.gd).
+## NO SHADOW (`no_shadow`: true, with `no_ring`): nor his shadow: a scene that lays its own (shadows.gd).
 ## KEYS OF A SCENE THAT STAGES ITSELF, each off unless said:
 ##   `switch`  a static var of his file: off, he has no entrance (his opening as today)
 ##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)

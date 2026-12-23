@@ -3754,7 +3754,7 @@ func _draw() -> void:
 	# And then once it's like double your health, you get something else”.)
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
-	# (a boss's entrance that asks it of him: boss_cines/ratking.gd; or every one, boss_cine.gd HERO_BAR_OFF)
+	# (put away in every boss's entrance: boss_cine.gd HERO_BAR_OFF)
 	if bar_off:
 		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null

@@ -1533,10 +1533,13 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, ON since 24 Dec 2026: `--queenintro=0` sets it off for a run: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (THE RAT KING'S ENTRANCE, off till his yes: `--ratkingintro=1`: boss_cines/ratking.gd)
+	if _arg("ratkingintro") != "":
+		load("res://scripts/boss_cines/ratking.gd").RATKING_INTRO = _arg("ratkingintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
-	# (his life bar and his thumb's mark put away in every entrance, off: `--herobaroff=1`: boss_cine.gd HERO_BAR_OFF)
+	# (his life bar and his thumb's mark put away in every entrance: `--herobaroff=0` for a run without: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
 	# (THE FLESHMANCER'S ENTRANCE, ON since 24 Dec 2026: `--fleshintro=0` sets it off for a run: boss_cines/fleshmancer.gd FLESH_INTRO)
@@ -5771,6 +5774,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "fall":
 		await preload("res://scripts/check_fall.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "ratkingposes":
+		await preload("res://scripts/check_ratking_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)

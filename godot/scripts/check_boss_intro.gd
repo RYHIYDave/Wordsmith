@@ -293,6 +293,10 @@ func _ways_in(boss) -> Array:
 		var out: Vector2 = M._doors._outside(g)
 		var mid := Vector2(g["middle"]["x"], g["middle"]["y"])
 		return [{"gate": g, "from": out, "to": mid + (mid - out).normalized() * 4.0}]
+	# (`WS_BOSSINTRO_FROM=x,y`: set down there, where his ground fills his hall and no straight way leads into it: floor 12)
+	if OS.get_environment("WS_BOSSINTRO_FROM") != "":
+		var f := OS.get_environment("WS_BOSSINTRO_FROM").split_floats(",")
+		return [{"from": Vector2(f[0], f[1]), "to": boss.world}]
 	# (out on open ground: a spot well back from his ground, the way from it to him clear, the nearest such)
 	var all: Array = []
 	# (nearer spots last, and more ways round: a narrow gorge (floor 8) may have none so far back)
