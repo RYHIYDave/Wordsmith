@@ -79,7 +79,7 @@ static func axis_of(f: Vector2) -> Vector2:
 func start(m, a: Dictionary, _hero) -> void:
 	if a["id"] == "fieldhand:boom":
 		m.face = axis_of(m.face)
-		act["hand"] = hand_of(true, m.face)
+		act["hand"] = hand_of(true, m.face, m.art)
 		# (the curve and the sickle drawn by the marks: act2/marks13.gd fieldhand:boom)
 		peril(m, "fieldhand:boom", m.world, {"dur": BOOM_CATCH})
 
