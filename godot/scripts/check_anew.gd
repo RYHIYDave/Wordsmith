@@ -46,6 +46,9 @@ func run(main, hero, d: String) -> void:
 	h._place()
 	h.face = Vector2(-1, 0)
 	boss.waits = false
+	# (as one who has played: no lesson over the picture)
+	h.walked = 9999.0
+	M.loot.taught = true
 	await _wait(2.0)
 	if M._arg("what") == "fall":
 		await _fall(floor_n)
@@ -74,8 +77,6 @@ func _crop(im: Image) -> Image:
 
 
 func _ails(f: int) -> void:
-	if M.guide != null:
-		M.guide.visible = false
 	boss.set_process(false)
 	boss.set_physics_process(false)
 	for q in ["plain", "burn_t", "poison_t", "chill_t", "word", "cut_off"]:
