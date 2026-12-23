@@ -158,10 +158,13 @@ func _film_6() -> void:
 	_h.world = Vector2(98.5, 56.0)
 	await _for(0.6)
 	await _to(Vector2(108.5, 66.5), false, 9.0)
-	await _for(8.5)
+	await _for(7.0)
+	# (out onto the floor, where all of the light is seen that falls through his hole)
 	var b = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
+	await _to(Vector2(114.5, 73.0), false, 6.0)
+	await _for(1.2)
 	var t := 0.0
-	while t < 13.0:
+	while t < 11.0:
 		var d: Vector2 = b.world - _h.world
 		_go(_screen(d) if d.length() > 2.6 else Vector2.ZERO)
 		if d.length() <= 2.9:
