@@ -109,10 +109,10 @@ const KEYS: readonly Key[] = [
   // (flung on, off the end of the cane)
   { t: T.FREE + 0.16, spin: 45, p: { px: 12, pz: Z - 6, pitch: 17, bend: 12, twist: 26, faceUp: 8, faceTurn: -8, lfx: -17, lfy: 3, rfx: 19, rfy: -3 }, l: [-15, 14, 42], r: [50, -8, 55], az: -4, el: 24, wl: [-0.4, 0.7, -0.4], wr: [0, -0.6, -0.8], ease: 'out' },
   // THE NEXT BED
-  { t: T.POINT, spin: 45, p: { px: 1, pz: Z + 1, pitch: 0, bend: -3, twist: 14, faceUp: 0, faceTurn: -10, faceTilt: 0, lfx: -6, lfy: 3, rfx: 6, rfy: -3 }, l: [-3, 9, 34], r: [36, -7, 62], az: -4, el: -10, wl: [-0.6, 0.7, -0.3], wr: [0, -0.5, -0.85] },
+  { t: T.POINT, spin: 45, p: { px: 1, pz: Z + 1, pitch: 0, bend: -3, twist: 14, faceUp: 0, faceTurn: -10, faceTilt: 0, lfx: -6, lfy: 3, rfx: 6, rfy: -3 }, l: [-3, 9, 34], r: [36, -7, 65], az: -4, el: -1, wl: [-0.6, 0.7, -0.3], wr: [0, -0.5, -0.85] },
   // (and his beak round to you, at last)
-  { t: T.POINT + 0.4, spin: 45, p: { px: 1, pz: Z + 1, pitch: 0, bend: -3, twist: 14, faceUp: -10, faceTurn: -50, faceTilt: -9, lfx: -6, lfy: 3, rfx: 6, rfy: -3 }, l: [-3, 9, 34], r: [36, -7, 62], az: -4, el: -11, wl: [-0.6, 0.7, -0.3], wr: [0, -0.5, -0.85] },
-  { t: T.STAND, spin: 45, p: { px: 1, pz: Z + 0.4, pitch: 0, bend: -2, twist: 14, faceUp: -10, faceTurn: -50, faceTilt: 4, lfx: -6, lfy: 3, rfx: 6, rfy: -3 }, l: [-3, 9, 34], r: [36, -7, 61], az: -4, el: -12, wl: [-0.6, 0.7, -0.3], wr: [0, -0.5, -0.85] },
+  { t: T.POINT + 0.4, spin: 45, p: { px: 1, pz: Z + 1, pitch: 0, bend: -3, twist: 14, faceUp: -10, faceTurn: -50, faceTilt: -9, lfx: -6, lfy: 3, rfx: 6, rfy: -3 }, l: [-3, 9, 34], r: [36, -7, 65], az: -4, el: -1, wl: [-0.6, 0.7, -0.3], wr: [0, -0.5, -0.85] },
+  { t: T.STAND, spin: 45, p: { px: 1, pz: Z + 0.4, pitch: 0, bend: -2, twist: 14, faceUp: -10, faceTurn: -50, faceTilt: 4, lfx: -6, lfy: 3, rfx: 6, rfy: -3 }, l: [-3, 9, 34], r: [36, -7, 64.5], az: -4, el: -2, wl: [-0.6, 0.7, -0.3], wr: [0, -0.5, -0.85] },
   // (his left hand into his coat; the cane down before him; his fight's stand)
   { t: T.STAND + 0.3, spin: 24, p: { px: 0, pz: Z, pitch: 2, bend: 3, twist: 4, faceUp: -4, faceTurn: -22, faceTilt: 2, lfx: -2, lfy: 3, rfx: 3, rfy: -3, rfz: 2 }, l: [9, 1, 48], r: [22, -8, 48], az: -8, el: -44, wl: [-0.3, 0.9, -0.2], wr: [-0.2, -0.7, -0.6] },
   { t: T.OVER, spin: 0, p: Object.fromEntries(FIELDS.map((f) => [f, STAND[f]])) as Partial<Bones>, l: standS.handL, r: standS.handR, az: R.wAz, el: R.wEl, wl: [-0.2, 0.75, -0.6], wr: [-0.4, -0.75, -0.5] },

@@ -65,7 +65,7 @@ const TABLE := Vector2(-2056, 1764)
 const TABLE_GLOW := Vector2(-2056, 1740)
 ## FROM IT, picture pixels: the dead man's table; the hero's mark, and the way there round the tables.
 const DEAD := Vector2(-190, 0)
-const MARK := Vector2(-76, 16)
+const MARK := Vector2(-68, 17)
 const ROUND := Vector2(-62, -26)
 ## The lamp's height over the floor, where its chain takes it: over the dead man; over the empty table; its mouth under that.
 const HIGH := 88.0
@@ -444,8 +444,8 @@ class Scene extends Node:
 				var from := _tip(t).x if t < Times.FREE else _rail(t)
 				# (and flung on, off the end of the cane)
 				if t >= Times.FREE and t - STEP < Times.FREE:
-					v += 130.0
-				v += ((from - x) * 24.0 - v * (2.4 if t < Times.FREE else 1.25)) * STEP
+					v = maxf(v, 0.0) * 0.4 + 130.0
+				v += ((from - x) * (85.0 if t < Times.FREE else 24.0) - v * (11.0 if t < Times.FREE else 1.25)) * STEP
 				x += v * STEP
 			t += STEP
 
