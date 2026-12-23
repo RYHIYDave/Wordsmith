@@ -397,6 +397,9 @@ class Scene extends Node:
 		m.face = -WAY
 		m._place()
 		m._show()
+		# (thrown into the shout he is a third lower than he stands: his line goes down with him)
+		if Anew.CRIER_ANEW and t >= T.SHOUT - 0.05 and t < T.SHOUT_END + 0.2:
+			m._sprite.set_meta("top", 42.0)
 		m._sprite.self_modulate = Color(1.12, 1.1, 1.08) if Anew.CRIER_ANEW else Color(1.4, 1.36, 1.32)
 		_sway(t)
 		_fronts_step()
