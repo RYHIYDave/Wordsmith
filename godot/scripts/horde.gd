@@ -60,8 +60,8 @@ const GAIT := {"rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fi
 ## (how many may stand right at him; the rings further out, tiles from him)
 const FRONT := 8
 const RINGS := [2.6, 3.8, 5.0, 6.2]
-## (floors whose packs are many and far off the way: this share of the plain ones is taken off, and comes as rabble)
-const TURNED := {3: 0.9, 4: 0.9, 9: 0.5, 10: 0.7, 11: 0.6, 19: 0.9}
+## (floors whose packs are many and far off the way, or fell too many: this share of the plain ones is taken off, and comes as rabble)
+const TURNED := {3: 0.9, 4: 0.9, 7: 0.6, 9: 0.85, 10: 0.7, 11: 0.6, 19: 0.9, 20: 0.9}
 ## (floors where he must fetch and open: fewer crowds; and how many times as many come in all as stand at once, where it is not WHOLE)
 const FEWER := {3: 3, 4: 4, 5: 4, 11: 4}
 const IN_ALL := {3: 2.0, 4: 2.2, 5: 2.2, 6: 2.7, 7: 1.7, 8: 2.2, 9: 2.1, 10: 1.8, 11: 3.7, 12: 2.6, 13: 2.4, 14: 2.2, 15: 2.1, 16: 2.2, 17: 2.4, 18: 2.5, 19: 2.4, 20: 2.1}
@@ -201,7 +201,8 @@ func _turn_packs(rng: RandomNumberGenerator) -> float:
 	var plain := 0
 	for m in mgr.list:
 		var ok: bool = not m.boss and not m.elite and not m.champion and m.rarity == "" and m.words.is_empty() and m.carries.is_empty() and m.pack_id >= 0 \
-			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward", "footman", "order", "xbow", "wolf", "firepot", "chanter", "deer", "leech", "drowned", "spawn", "watch", "hushed"]
+			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward", "footman", "order", "xbow", "wolf", "firepot", "chanter", "deer", "leech", "drowned", "spawn", "watch", "hushed", "crawler", "vulture",
+			"rshadow", "rshade", "hshape"]
 		if not packs.has(m.pack_id):
 			packs[m.pack_id] = [[], true]
 		packs[m.pack_id][0].append(m)
@@ -480,7 +481,7 @@ func tick(dt: float) -> void:
 		return
 	for c in crowds:
 		if c["state"] == "wait" and not _over:
-			if beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy():
+			if beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy() and not _named(hero):
 				var d: float = hero.world.distance_to(c["at"])
 				if d < 20.0:
 					_figure(c["kind"])
@@ -511,6 +512,14 @@ func _boss_up() -> bool:
 const OTHERS := 0.6
 func others(m) -> float:
 	return OTHERS if not m.rabble and not m.boss and _busy() else 1.0
+
+
+## A fight with one of the floor's named (the Troll Chieftain, the Mist Wolf) is its own: no crowd starts into it.
+func _named(hero) -> bool:
+	for m in mgr.list:
+		if is_instance_valid(m) and mgr.FETCH_AT.has(m.kind) and not m.dead and m.state != "sleep" and m.world.distance_to(hero.world) < 11.0:
+			return true
+	return false
 
 
 ## One crowd at a time.

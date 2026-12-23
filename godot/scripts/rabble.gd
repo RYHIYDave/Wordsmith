@@ -402,6 +402,12 @@ func _think(hero) -> void:
 		way = horde.way(world)
 		if way == Vector2.ZERO:
 			way = on
+	elif dist > 3.4:
+		# (no place for it, he stands where few can come at him: on to him all the same, it does not hang back where his blows do not reach)
+		way = horde.way(world)
+		if way == Vector2.ZERO:
+			way = on
+		slows = 0.7
 	else:
 		# (no place for it yet: it goes round, further out)
 		way = Vector2(-on.y, on.x) * goes_round * 0.5
