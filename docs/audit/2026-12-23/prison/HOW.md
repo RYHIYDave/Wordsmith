@@ -115,3 +115,19 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 19 (the Keep: src/art/keep_anew.ts the floor, keep_things.ts what stands on it, keep_vigil.ts its knights; godot/scripts/keep_anew.gd)
+
+- **One far, low lamp for a whole floor**: `A.setLight(-0.85, 2.9, ...)` first, then `A.open(gate('y' or 'x', line, from, to, low, high, f))` (openings.ts): an opening
+  IN A WALL. Its picture on the floor, the wall and whoever stands there follows from it, long; the light is followed back to the opening and no further, so what
+  lies behind that wall does not matter. The same `f` draws the window's own bars (`windowIn`).
+- **`Skin.gold`**: what that light falls on lies in the stuff's third row (`colours(..., { below: { ramp, mix } })` colours it). The table of colours alone then dims it, turns
+  it to copper or puts it out (keep_anew.gd `_shine`). Go from gold to blue by way of copper: straight across it is khaki.
+- **Room for a crowd where the map is only wall**: `plan()` in keep_anew.ts lays terraces behind a room's far walls, a knee high, and sets the wall back. The map is not
+  touched, nobody walks there. Walls then one tile thick over the night: two are a blank field.
+- **`within`** keeps light off the heads of walls that are cut low for the eye, and off their outer feet.
+- **Figures that change their stand** (a head turned, got up) are movers of three steps; a `ghost` of the first step throws the baked shadow.
+- **A wall too high for the room behind it**: `setTags` and `tag: 1` on its windows, `hide_marked` while he is in there; its torch flame goes too.
+- A kneeling man of the hero's own size reads as a child beside this floor's knights: half as big again. Blue cloaks before blue walls are not seen: pale ones are.
+- `stands_at` (look.gd asks the place, if it has one): scenes that look for a thing of the old look by its place find it.
+- tools/place_sheet.py makes the look sheet; tools/solid_numbers.py the numbers.
