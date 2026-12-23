@@ -36,8 +36,8 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 // THE CLOCK
 export const T = {
-  CURTAINS: 0.6, OPEN: 1.95, LOOK: 2.15, BEG: 2.45, BIRD: 4.35, TK1: 4.75, TK2: 5.15, SPRING: 5.6, BACK: 6.2, HAND: 6.4, GRIP: 6.85, HEAVE: 7.0, HIGH: 7.24,
-  TEAR: 7.42, CRUSH: 7.95, CATCH: 8.2, STAND: 8.55, HANDS: 9.3, FACE: 9.75, STEP: 9.95, FLOOR: 10.45, SINK: 10.45, FIGHT: 11.2, LONG: 11.5,
+  CURTAINS: 0.6, OPEN: 1.95, LOOK: 2.15, BEG: 2.45, BIRD: 4.3, TK1: 4.62, TK2: 4.98, SPRING: 5.38, BACK: 5.9, HAND: 6.05, GRIP: 6.5, HEAVE: 6.65, HIGH: 6.89,
+  TEAR: 7.07, CRUSH: 7.6, CATCH: 7.85, STAND: 8.2, HANDS: 8.95, FACE: 9.4, STEP: 9.95, FLOOR: 10.45, SINK: 10.45, FIGHT: 11.2, LONG: 11.5,
 } as const;
 /** Where his fight finds him, from the throne's place (his own lengths): the foot of the steps, facing down the hall. */
 export const FOOT: V3 = [0, -86.22, 0];
@@ -105,7 +105,8 @@ function standing(hand: V3, way: V3, left: V3, leftEl: V3 = [0.9, 0.3, -0.1]): P
   q = reachTo(q, true, left, leftEl);
   return { ...q, ...aim(way) };
 }
-const aim = (w: V3): Pose => ({ wAz: Math.atan2(w[1], w[0]) / D, wEl: Math.asin(Math.max(-1, Math.min(1, w[2]))) / D });
+/** The way his blade points, said so that he lets it down round behind him by his right, never over his head. */
+const aim = (w: V3): Pose => ({ wAz: Math.atan2(w[1], w[0]) / D - (w[1] > 0 ? 360 : 0), wEl: Math.asin(Math.max(-1, Math.min(1, w[2]))) / D });
 /** His fight's own stand turned to face down the hall, at the foot of the steps. */
 export function fightPose(): Pose {
   const q = { ...posedOfMob(KING, 'stand', 0) } as Posed;
@@ -117,6 +118,11 @@ export function fightPose(): Pose {
   out.py = py + FOOT[1];
   out.yaw = q.yaw - 90;
   out.faceTurn = q.faceTurn - 90;
+  // (a lean is measured along the scene's own axes, not his: turned a quarter to his right, his bow forward is a tip to the right)
+  out.pitch = -q.roll;
+  out.roll = q.pitch;
+  out.bend = -q.side;
+  out.side = q.bend;
   const foot = (x: number, y: number, side: number): [number, number] => {
     const [a, b] = R(x, y + side * st);
     return [a + FOOT[0], b + FOOT[1] - side * st];
@@ -128,8 +134,7 @@ export function fightPose(): Pose {
   out.lk = q.lk - 90;
   out.rk = q.rk - 90;
   // (his hands said from the floor, so that they come there from wherever they are)
-  out.wAz = q.wAz - 90 + 360;
-  if (out.wAz > 180) out.wAz -= 360;
+  out.wAz = q.wAz - 90;
   const s = solve(B, posed({ ...q }));
   const at = (h: V3): V3 => [h[1] + FOOT[0], -h[0] + FOOT[1], h[2]];
   const turnV = (v: V3): V3 => [v[1], -v[0], v[2]];
@@ -171,14 +176,15 @@ const KEYS: Key3[] = (() => {
   const F = fightPose();
   const st = B.stance;
   const A = keys[keys.length - 1].pose;
-  const lifted: Pose = { ...A, px: 0, py: -42, pz: 58 - hipH, yaw: -66, bend: 9, faceTurn: -66, rfx: -9, rfy: -56 + st, rfz: 13, rft: -86 };
-  const down: Pose = { ...A, px: -4, py: -56, pz: 46 - hipH, yaw: -74, pitch: 9, bend: 15, faceTurn: -76, faceUp: 4, rfx: -9, rfy: -66 + st, rfz: 0, rft: -92, lfx: 14, lfy: -30 - st, lfz: 9, lfp: 26, lft: -60, lk: -58 };
-  const over: Pose = { ...F, px: 0, py: -72, pz: (F.pz as number) + 1, pitch: 8, lfx: (F.lfx as number) + 1, lfy: (F.lfy as number) + 24, lfz: 9, lfp: 12, rfx: -9, rfy: -66 + st, rft: -92 };
+  const lifted: Pose = { ...A, px: 0, py: -42, pz: 58 - hipH, yaw: -66, bend: 5, side: 7, faceTurn: -66, rfx: -9, rfy: -56 + st, rfz: 13, rft: -86 };
+  const down: Pose = { ...A, px: -4, py: -56, pz: 46 - hipH, yaw: -74, pitch: 3, roll: 8, bend: 5, side: 14, faceTurn: -76, faceUp: 4, rfx: -9, rfy: -66 + st, rfz: 0, rft: -92, lfx: 14, lfy: -30 - st, lfz: 9, lfp: 26, lft: -60, lk: -58 };
+  const over: Pose = { ...F, px: 0, py: -72, pz: (F.pz as number) + 1, roll: 9, lfx: (F.lfx as number) + 1, lfy: (F.lfy as number) + 24, lfz: 9, lfp: 12, rfx: -9, rfy: -66 + st, rft: -92 };
   keys.push({ at: T.STEP + 0.26, pose: reachTo(reachTo({ ...lifted, ...aim(norm([-0.7, 0.05, 0.7])) }, false, [-36, -50, 80], [-0.7, 0.2, -0.7]), true, [29, -42, 62], [0.9, 0.3, 0]) });
   keys.push({ at: T.FLOOR, pose: reachTo(reachTo({ ...down, ...aim(norm([-0.8, 0.5, 0.2])) }, false, [-34, -60, 50], [-0.6, 0.4, -0.6]), true, [26, -62, 46], [0.9, 0.3, 0]), ease: 'in' });
   keys.push({ at: T.FLOOR + 0.35, pose: over });
-  keys.push({ at: T.FLOOR + 0.58, pose: { ...F, pz: (F.pz as number) - 2.5, bend: (F.bend as number) + 4 }, ease: 'in' });
-  keys.push({ at: T.FIGHT, pose: F });
+  keys.push({ at: T.FLOOR + 0.58, pose: { ...F, pz: (F.pz as number) - 2.5, side: (F.side as number) + 4 }, ease: 'in' });
+  // (his fight's own baked pictures of this side have his face and the Hush's turned further round to us: so they turn as he settles)
+  keys.push({ at: T.FIGHT, pose: { ...F, faceTurn: -46 } });
   return keys;
 })();
 /** His pose at a moment; lying, he breathes: slow, caught, and let go. */
@@ -294,7 +300,8 @@ export function bodies(st: Stage, t: number): Drawn {
     hush: () => (t >= T.HANDS ? climbing(solve(B, q), t, climb) : null),
   };
   const hold = t > T.GRIP - 0.06 && t < T.CATCH;
-  const H = himBits(st, q, t, say, (p) => (bed ? IN_BED(p) : false) || (hold && /^handR/.test(p)));
+  // (what sways on him by his fight's own beat, come round to its start as his fight begins)
+  const H = himBits(st, q, t < T.CATCH ? t : t - T.FIGHT, say, (p) => (bed ? IN_BED(p) : false) || (hold && /^handR/.test(p)));
   // (his mantle's hem lies on the step his heels are on, not down past it)
   const low = Math.min(H.s.heelL[2], H.s.heelR[2]);
   const up1 = 1 - sm(T.FLOOR + 0.12, T.FLOOR + 0.6, t);
@@ -360,11 +367,13 @@ function running(from: V3, t: number): [V3, string, number][] {
 }
 /** THE HUSH UP HIS BACK: first its hands, over his shoulders from behind; then its head, rising beside his crown to where it rides him. */
 function climbing(s: Skeleton, t: number, k: number): HushPose {
-  const h = hushRiding(s, t, [0, 0, 0]);
+  const h = hushRiding(s, t - T.FIGHT, [0, 0, 0]);
   const [cf, cl, cu] = s.chest;
   const hands = sm(T.HANDS, T.HANDS + 0.45, t);
   const face = sm(T.FACE - 0.1, T.FACE + 0.5, t);
   const settle = sm(T.STEP, T.FIGHT, t);
+  const round = 22 * sm(T.FLOOR + 0.3, T.FIGHT, t);
+  const face3 = h.face.map((v) => about(v, [0, 0, 1], round)) as unknown as typeof h.face;
   const low = (p: V3, by: number): V3 => add(p, add(mul(cu, -by * (1 - face)), mul(cf, -3 * (1 - face))));
   const over = (hand: V3, sh: V3, side: number): V3 => {
     // (from behind and below the shoulder, over its top, down to its hold)
@@ -375,6 +384,7 @@ function climbing(s: Skeleton, t: number, k: number): HushPose {
   void k;
   return {
     ...h,
+    face: face3,
     head: add(low(h.head, 44), mul(cl, 13 * (1 - settle))), shL: low(h.shL, 26), shR: low(h.shR, 26), chest: low(h.chest, 26), waist: low(h.waist, 14),
     elL: low(h.elL, 12 * (1 - hands)), elR: low(h.elR, 12 * (1 - hands)), handL: over(h.handL, s.shoulderL, 1), handR: over(h.handR, s.shoulderR, -1),
     bulk: mix(0.6, h.bulk, face),
@@ -390,15 +400,15 @@ function flung(st: Stage, t: number): void {
   const u = c01((t - T.HEAVE) / 1.05);
   if (u <= 0) return;
   const land = sm(0.55, 1, u);
-  const mid: V3 = [mix(30, 37, sm(0.2, 0.95, u)) + 26 * Math.sin(Math.PI * c01(u)), mix(8, -32, sm(0, 0.9, u)), 52 + 66 * 4 * u * (1 - u) * (1 - 0.3 * u) - 34 * land];
+  const mid: V3 = [mix(46, 37, sm(0.2, 0.95, u)) + 27 * Math.sin(Math.PI * c01(u)), mix(-46, -32, sm(0.4, 0.95, u)), 52 + 66 * 4 * u * (1 - u) * (1 - 0.3 * u) - 34 * land];
   const p = st.part();
   const a = mix(0.1, 1.5, sm(0, 0.8, u));
   surface(p, st, (x, y) => {
     const X = (x - 0.5) * 2;
     const Y = (y - 0.5) * 2;
     const wave = 11 * (1 - land) * Math.sin(X * 2.4 + u * 9) + 7 * (1 - land) * Math.sin(Y * 3.1 - u * 7 + 1);
-    const w = mix(33, 19, land);
-    const d = mix(26, 15.5, land);
+    const w = mix(29 * sm(0, 0.2, u) + 4, 19, land);
+    const d = mix(19 * sm(0, 0.16, u) + 4, 15.5, land);
     const px = mid[0] + X * w * Math.cos(a * 0.35) + Y * 6 * Math.sin(a);
     const py = mid[1] + Y * d;
     const drop = -((1 - land) * 14 * X * X);

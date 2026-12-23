@@ -61,7 +61,7 @@ const ENTRANCE := {
 		{"t": T.CRUSH, "do": "own", "fn": "low", "name": "smoke_puff", "db": 3.0, "pitch": 0.7},
 		{"t": T.CATCH, "do": "own", "fn": "low", "name": "atkSteel", "db": 0.0, "pitch": 0.75},
 		{"t": T.HANDS + 0.1, "do": "own", "fn": "low", "name": "hushed_aggro", "db": -5.0, "pitch": 0.6},
-		{"t": T.STEP - 0.9, "do": "name", "secs": 2.6, "at": 0.8},
+		{"t": T.STEP - 0.65, "do": "name", "secs": 2.6, "at": 0.8},
 		{"t": T.FLOOR, "do": "own", "fn": "low", "name": "step_stone", "db": 7.0, "pitch": 0.55},
 		{"t": T.FLOOR, "do": "kick", "n": 2.5},
 		{"t": T.SINK, "do": "own", "fn": "low", "name": "smoke_cloud", "db": -4.0, "pitch": 0.55},
@@ -162,9 +162,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 		at = O + Vector2(-10, -99)
 		z = 4.2
 	b = _e(T.GRIP - 0.05, T.HIGH - 0.04, t)
-	at = at.lerp(O + Vector2(-14, -84), b)
-	z = lerpf(z, 2.75, b)
-	z += 0.18 * _e(T.HIGH, T.CRUSH, t)
+	at = at.lerp(O + Vector2(-14, -80), b)
+	z = lerpf(z, 2.92, b)
+	z += 0.1 * _e(T.HIGH, T.CRUSH, t)
 	b = _e(T.CRUSH, T.STAND + 0.1, t)
 	at = at.lerp(O + Vector2(-16, -76), b)
 	# (in on his head and his shoulders: what comes over them)
