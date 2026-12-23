@@ -6,8 +6,15 @@ import type { Layout } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
+import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
+import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number };
+export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number;
+  /** (how high each fourth dot of its ground is, kept too: for a light that turns, solid_place.gd) */
+  heights?: boolean;
+  /** (a thing that turns, a film of its own: how many pictures, where it hangs while they are made, the dark it is laid in, the things it is at
+   *  each; and its shadow on its own plane, a picture so many tiles wide) */
+  film?: { name: string; n: number; at: [number, number, number]; lay: () => void; things: (n: number) => ReturnType<typeof chandelierThings>; shade: (u: number, v: number) => boolean; wide: number } };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
 /** What a floor of today has in it, by its own files: its map, and what stands where (its look's items). */
 export function today(name: string): { layout: Layout; things: Thing[]; arches: { alongX: boolean; a: number; p: number }[]; gate: any } {
@@ -32,6 +39,14 @@ export const PLACES: Record<string, Place> = {
     lay: (name) => {
       const t = today(name), ys = t.gate.tiles.map((q: number[]) => q[1]);
       return layTomb({ name, layout: t.layout, things: t.things, arches: t.arches, up: { x: t.gate.up.x, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } });
+    },
+  },
+  chapel: {
+    out: 'godot/assets/chapel_anew', layings: ['floor4v4', 'floor4v4_n1', 'floor4v4_n2', 'floor4v4_n3'], deep: CHAPEL_DEEP, mist: CHAPEL_MIST, heights: true,
+    film: { name: 'chandelier', n: 32, at: [20.5, 20.5, 2.5], lay: () => layFilm(20.5, 20.5, 2.5), things: (n) => chandelierThings(20.5, 20.5, 2.5, n, 32), shade: chandelierShade, wide: 6 },
+    lay: (name) => {
+      const t = read('tools/floor4_things.json')[name];
+      return layChapel({ name, layout: read(`godot/assets/${name}/layout.json`), things: t.things, tiles: t.tiles, wayIn: t.wayIn, breaks: t.breaks });
     },
   },
 };

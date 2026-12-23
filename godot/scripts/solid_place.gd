@@ -34,6 +34,9 @@ var in_shade := Color(0.86, 0.87, 1.08)
 var in_light := Color(1.24, 1.23, 1.18)
 var day_shade := Color(0.96, 0.94, 0.98)
 var day_light := Color(1.16, 1.1, 0.98)
+## (a shadow's colour)
+var night_cast := Vector3(0.14, 0.17, 0.35)
+var day_cast := Vector3(0.33, 0.29, 0.36)
 ## How far each of the deep's pictures slides with him (0 with the floor, 1 not at all), and from where.
 var deep_far := [0.5, Vector2.ZERO]
 var deep_near := [0.26, Vector2.ZERO]
@@ -70,6 +73,11 @@ var _foe_open := 0.0
 var _foe_at := Vector3.ZERO
 var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, colour]
 var _stair := {}
+## (a place whose blocks carry, in 32 rows more, how high every fourth dot is: solid_places.ts `heights`; it gives its own `_ground_mat`)
+var heights := false
+## (how many of the motes are drips, and what colour the dust is)
+var drips := 0.035
+var dust := Color(0.9, 0.95, 1.0)
 
 const NUMBERS := """
 shader_type canvas_item;
@@ -132,7 +140,7 @@ uniform float water = 0.0;
 uniform int sort = 0;
 varying vec2 at;
 varying flat float lift;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0 - 50.0; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
@@ -209,8 +217,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		place.add_child(s)
 		place.move_child(s, back.get_index() + _deep.size())
 		_deep.append(s)
-	_ground_mat = _mat(NUMBERS)
-	_stand_mat = _mat(STANDS)
+	_materials()
 	_under = Node2D.new()
 	_flat = Node2D.new()
 	floor_layer.add_child(_under)
@@ -250,6 +257,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	head.erase("blocks")
 	head.erase("movers")
 	_stream(true)
+
+
+## (what its ground and what stands are drawn with; a place may have its own)
+func _materials() -> void:
+	_ground_mat = _mat(NUMBERS)
+	_stand_mat = _mat(STANDS)
 
 
 ## A piece of the sheet where it belongs: [sheet x, y, wide, high, screen x, y, depth].
@@ -319,6 +332,9 @@ func _block_in(k: Vector2i, i: Image) -> void:
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(i)
 	s.centered = false
+	if heights:
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 0, BLOCK, BLOCK)
 	s.position = Vector2(k) * BLOCK
 	s.material = _ground_mat
 	_under.add_child(s)
@@ -502,17 +518,34 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 		m.set_shader_parameter("water", 1.0 if water else 0.0)
 		if pal != null:
 			m.set_shader_parameter("pal", pal)
-		if by_day:
-			m.set_shader_parameter("shade", Vector3(0.33, 0.29, 0.36))
+		m.set_shader_parameter("shade", day_cast if by_day else night_cast)
 		_cast_mats[key] = m
 	return _cast_mats[key]
 
 
 ## How a thing's height and breadth lie on the floor in this light.
-static func _laid(foot: Vector2, water: bool) -> Transform2D:
+func _laid(foot: Vector2, water: bool, w: Vector2) -> Transform2D:
 	if water:
 		return Transform2D(Vector2(1, 0), Vector2(0, -1), foot)
-	return Transform2D(Vector2(-0.37, 0.45), Vector2(-(FALL.x - FALL.y) * 32.0, -(FALL.x + FALL.y) * 16.0) / ZPX, foot)
+	var f := _fall_at(w)
+	return Transform2D(_breadth_at(w, f), Vector2(-(f.x - f.y) * 32.0, -(f.x + f.y) * 16.0) / ZPX, foot)
+
+
+## (a place lit from within has a way of its own at each spot)
+func _fall_at(_w: Vector2) -> Vector2:
+	return FALL
+
+
+func _breadth_at(_w: Vector2, _f: Vector2) -> Vector2:
+	return Vector2(-0.37, 0.45)
+
+
+## How much of the light is on one who stands here, 0 to 1: at his feet, his middle, his head.
+func _light_at(w: Vector2) -> float:
+	var k := 0.0
+	for z in [0.05, 0.7, 1.3]:
+		k += at_floor(w + FALL * float(z)).r / 3.0
+	return k
 
 
 ## One figure in this light: its tint, its shadow, itself in the water.
@@ -522,10 +555,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		return
 	var id: int = m.get_instance_id()
 	seen[id] = true
-	# (the light on him: at his feet, his middle, his head)
-	var k := 0.0
-	for z in [0.05, 0.7, 1.3]:
-		k += at_floor(m.world + FALL * float(z)).r / 3.0
+	var k := _light_at(m.world)
 	var here := at_floor(m.world)
 	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + Color(0.42, 0.14, -0.22, 0.0) * here.g
 	var now: Color = _lit.get(id, want)
@@ -559,8 +589,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.offset = spr.offset
 		s.centered = spr.centered
 		s.flip_h = spr.flip_h
-		s.self_modulate = Color(lift / 100.0, 1, 1)
-		s.transform = _laid(foot, i == 0) * home
+		s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+		s.transform = _laid(foot, i == 0, m.world) * home
 
 
 ## A chest's, an urn's shadow: once, till it is broken.
@@ -578,8 +608,8 @@ func _prop_shadow(m: Dictionary) -> void:
 	s.region_rect = from.region_rect
 	s.offset = from.offset
 	s.material = _cast_of(2, _tones, false)
-	s.self_modulate = Color(lift / 100.0, 1, 1)
-	s.transform = _laid(foot, false) * Transform2D(0.0, from.position - foot)
+	s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+	s.transform = _laid(foot, false, w) * Transform2D(0.0, from.position - foot)
 	_cast.add_child(s)
 	m["shadow"] = s
 
@@ -706,7 +736,7 @@ func _draw_air() -> void:
 				var at := Iso.to_screen(m[0].x, m[0].y)
 				if absf(at.x - mid.x) > 700.0 or absf(at.y - mid.y) > 520.0:
 					continue
-				if r > 0.965:
+				if r > 1.0 - drips:
 					var z := fposmod(_t * 0.7 + r * 90.0, 1.6) * 5.0
 					if z < 4.6:
 						_air.draw_rect(Rect2((at - Vector2(0, maxf(0.0, 4.0 - z) * ZPX)).round(), Vector2(2, 10 if z < 4.0 else 2)), Color(0.86, 0.95, 1.0, 0.9))
@@ -715,7 +745,7 @@ func _draw_air() -> void:
 				var u := _t * (0.2 + 0.3 * r) + r * 60.0
 				at += Vector2(cos(u) * 9.0, sin(u) * 5.0 - float(m[1]) * ZPX)
 				var big := 2.0 if r > 0.4 else 1.0
-				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(0.9, 0.95, 1.0, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
+				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(dust, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
 	var left: Array = []
 	for b in _bits:
 		var u: float = _t - b[2]

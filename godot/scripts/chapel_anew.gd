@@ -1,0 +1,294 @@
+## THE CHAPEL OF BONES ANEW: floor 4 by its candles (src/art/bone_chapel.ts made it; solid_place.gd draws it: read its head). Behind PRISON_ANEW
+## (prison_anew.gd ON, off; `--prisonanew=1`): off, nothing here is ever made. What only this place has:
+##   THE CHANDELIERS: one to a room (`more.hangs`), a film of 32 pictures, a sixth of a turn; it goes thin while anybody fights behind it.
+##   THEIR SHADOW TURNS WITH THEM, over the floor, up the walls and over whoever stands there: not baked. Each block of the ground carries how high
+##     every fourth dot of it is, so that a dot knows its place; from there toward the light, the plane the chandelier hangs in, and its shadow's
+##     picture there. In it a dot goes three tones down its own stuff's row (a dot lit by candles near by, not).
+##   SHADOWS OF WHOEVER MOVES run away from the nearest chandelier.
+##   CANDLES: some hundreds of small flames (`more.flames`); they lean as a figure runs by.
+extends "res://scripts/solid_place.gd"
+
+const HERE := "res://assets/chapel_anew/"
+const Prison := preload("res://scripts/prison_anew.gd")
+## How high the light is, how high the chandelier hangs in it, how wide its shadow's picture is on that plane (tiles), how long a sixth turn takes.
+const LIGHT := 7.0
+const HANG := 5.2
+const PLANE := 4.94
+const WIDE := 6.0
+const SIXTH := 9.0
+
+const TURNING := """
+uniform sampler2D shade : filter_nearest;
+uniform sampler2D whose : filter_nearest;
+uniform vec2 size = vec2(1.0);
+uniform vec4 hangs[32];
+uniform vec2 turn = vec2(1.0, 0.0);
+// n, the dot's number; p, its place on the floor's plane; z, how high it is
+int turned(int n, vec2 p, float z) {
+	int tone = (n - 1) % 9;
+	int row = (n - 1) / 9;
+	if (tone < 3 || (row < 21 && row % 3 == 2)) return n;
+	vec2 t = p / size;
+	if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return n;
+	int w = int(texture(whose, t).r * 255.0 + 0.5);
+	if (w == 0) return n;
+	vec2 q = (p - hangs[w - 1].xy) * ((7.0 - 4.94) / (7.0 - min(z, 4.6)));
+	q = vec2(q.x * turn.x + q.y * turn.y, -q.x * turn.y + q.y * turn.x) / 6.0 + 0.5;
+	if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 || texture(shade, q).r < 0.5) return n;
+	int down = tone >= 4 ? 2 : 1;
+	if (row < 21 && row % 3 == 1) down = 1;
+	return n - down;
+}
+"""
+
+var _hangs: Array = []         # [x, y, r, room]
+var _whose: Image
+var _lamps: Array = []         # each chandelier: {node, at, open}
+var _film: Array = []
+var _film_tex: Texture2D
+var _shade: Image
+var _turn := 0.0
+var _candles: Array = []       # [node, middle, its flames, how it leans]
+var _candle_tex: Texture2D
+var _candle_n := -1
+
+
+static func here(where: String, name: String) -> bool:
+	return Prison.ON and where == "floor4" and made(HERE, name)
+
+
+func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	dir = HERE
+	heights = true
+	deep_far = [0.5, Vector2(342, 61)]
+	deep_near = [0.26, Vector2(-188, 123)]
+	drips = 0.0
+	dust = Color(1.0, 0.88, 0.62)
+	in_shade = Color(0.84, 0.82, 1.0)
+	in_light = Color(1.22, 1.12, 0.94)
+	day_shade = in_shade
+	day_light = in_light
+	night_cast = Vector3(0.2, 0.165, 0.29)
+	day_cast = night_cast
+	super(place, back, floor_layer)
+	_hang_up(place)
+	_light_candles()
+
+
+func _materials() -> void:
+	_ground_mat = _mat(NUMBERS.replace("void fragment() {\n\tint n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);", TURNING + """
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	ivec2 t = ivec2(UV * vec2(textureSize(TEXTURE, 0)));
+	int n = int(texelFetch(TEXTURE, t, 0).r * 255.0 + 0.5);
+	if (n > 3 && textureSize(TEXTURE, 0).y == 544) {
+		int c = (t.y / 4) * 128 + t.x / 4;
+		float z = texelFetch(TEXTURE, ivec2(c % 512, 512 + c / 512), 0).r * 6.0 - 1.0;
+		vec2 w = at + vec2(0.0, z * 39.2);
+		n = turned(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5, z);
+	}"""))
+	_stand_mat = _mat(STANDS.replace("varying vec2 at;", TURNING + "varying vec2 at;").replace("	float a = 1.0;", """	float z = clamp((deep - at.y) / 39.2, 0.0, 4.6);
+	n = turned(n, vec2(at.x / 32.0 + deep / 16.0, deep / 16.0 - at.x / 32.0) * 0.5, z);
+	float a = 1.0;"""))
+
+
+func _hang_up(place: Node2D) -> void:
+	_hangs = head["more"]["hangs"]
+	var own: Array = _open(dir + "chandelier.solid")
+	_film = own[0]["frames"]
+	_film_tex = ImageTexture.create_from_image(_numbers(dir + "chandelier.solid", own[1], own[0]["sheet"]["at"]))
+	_shade = _numbers(dir + "chandelier.solid", own[1], own[0]["shade"]["at"])
+	# (whose light a tile lies in: the nearest, as the painter has it: solid/world.ts seal)
+	var w := int(_floor.get_width() / FINE)
+	var h := int(_floor.get_height() / FINE)
+	_whose = Image.create(w, h, false, Image.FORMAT_R8)
+	for i in _hangs.size():
+		var q: Array = _hangs[i]
+		var r: float = float(q[2]) + 1.5
+		for y in range(maxi(0, int(q[1] - r)), mini(h, int(q[1] + r) + 1)):
+			for x in range(maxi(0, int(q[0] - r)), mini(w, int(q[0] + r) + 1)):
+				var d := Vector2(x + 0.5 - float(q[0]), y + 0.5 - float(q[1])).length() / r
+				if d < 1.0:
+					var had := int(_whose.get_pixel(x, y).r * 255.0 + 0.5)
+					if had == 0 or d < Vector2(x + 0.5 - float(_hangs[had - 1][0]), y + 0.5 - float(_hangs[had - 1][1])).length() / (float(_hangs[had - 1][2]) + 1.5):
+						_whose.set_pixel(x, y, Color8(i + 1, 0, 0))
+	var at := PackedVector4Array()
+	for q in _hangs:
+		at.append(Vector4(q[0], q[1], q[2], 0))
+	at.resize(32)
+	var st := ImageTexture.create_from_image(_shade)
+	var wt := ImageTexture.create_from_image(_whose)
+	for m in [_ground_mat, _stand_mat]:
+		m.set_shader_parameter("shade", st)
+		m.set_shader_parameter("whose", wt)
+		m.set_shader_parameter("size", Vector2(w, h))
+		m.set_shader_parameter("hangs", at)
+	var mat := _mat(NUMBERS.replace("rgb, 1.0);\n}", "rgb, thin);\n}").replace("void fragment()", "varying float thin;\nvoid vertex() { thin = COLOR.a; }\nvoid fragment()"))
+	for q in _hangs:
+		var s := Sprite2D.new()
+		s.texture = _film_tex
+		s.centered = false
+		s.region_enabled = true
+		s.material = mat
+		s.z_index = 1
+		s.position = (Iso.to_screen(q[0], q[1]) - Vector2(0, HANG * ZPX)).round()
+		place.add_child(s)
+		# (what it hangs by goes up out of sight)
+		var c := Node2D.new()
+		c.draw.connect(_draw_stay.bind(c))
+		c.show_behind_parent = true
+		s.add_child(c)
+		_lamps.append({"node": s, "at": Vector2(q[0], q[1]), "open": 1.0})
+
+
+func _draw_stay(c: Node2D) -> void:
+	var y := -132.0
+	var i := 0
+	while y > -420.0:
+		var a := clampf((420.0 + y) / 230.0, 0.0, 1.0)
+		var big := i % 2 == 0
+		c.draw_rect(Rect2(-5 if big else -3, y - 14, 10 if big else 6, 16), Color("#241c36", a))
+		c.draw_rect(Rect2(-4 if big else -2, y - 13, 3 if big else 2, 13), Color("#a87c58", a) if y > -200.0 else Color("#6a5a68", a))
+		y -= 13.0
+		i += 1
+
+
+## The chandelier whose light lies on a place: [x, y, r, room], or null.
+func _hung_over(w: Vector2):
+	if _whose == null or w.x < 0 or w.y < 0 or w.x >= _whose.get_width() or w.y >= _whose.get_height():
+		return null
+	var n := int(_whose.get_pixel(int(w.x), int(w.y)).r * 255.0 + 0.5)
+	return _hangs[n - 1] if n > 0 else null
+
+
+func _fall_at(w: Vector2) -> Vector2:
+	var q = _hung_over(w)
+	if q == null:
+		return Vector2(0.5, 0.2)
+	var d := (w - Vector2(q[0], q[1])) / LIGHT
+	return d.normalized() * clampf(d.length() * 1.15, 0.35, 1.5) if d.length() > 0.01 else Vector2(0.35, 0)
+
+
+func _breadth_at(_w: Vector2, f: Vector2) -> Vector2:
+	var n := Vector2(-f.y, f.x).normalized() * 0.62
+	var b := Vector2(n.x - n.y, (n.x + n.y) * 0.5)
+	return b if b.x > 0.0 else -b
+
+
+## Whether the turning shadow lies on a place, so high up.
+func shaded(w: Vector2, z: float) -> bool:
+	var q = _hung_over(w)
+	if q == null:
+		return false
+	var p := ((w - Vector2(q[0], q[1])) * ((LIGHT - PLANE) / (LIGHT - z))).rotated(-_turn) / WIDE + Vector2(0.5, 0.5)
+	if p.x < 0.0 or p.y < 0.0 or p.x >= 1.0 or p.y >= 1.0:
+		return false
+	return _shade.get_pixel(int(p.x * _shade.get_width()), int(p.y * _shade.get_height())).r > 0.5
+
+
+func _light_at(w: Vector2) -> float:
+	var q = _hung_over(w)
+	if q == null or at_floor(w).r < 0.5:
+		return 0.0
+	var far: float = w.distance_to(Vector2(q[0], q[1])) / float(q[2])
+	return (1.0 if far < 0.5 else 0.8 if far < 0.76 else 0.5) * (0.35 if shaded(w, 0.8) else 1.0)
+
+
+func _process(dt: float) -> void:
+	_turn = fposmod(_turn + dt * TAU / 6.0 / SIXTH, TAU)
+	super(dt)
+	if hero == null or not is_instance_valid(hero) or _film.is_empty():
+		return
+	for m in [_ground_mat, _stand_mat]:
+		m.set_shader_parameter("turn", Vector2(cos(_turn), sin(_turn)))
+	var mid := _mid()
+	var f: Array = _film[int(fposmod(_turn, TAU / 6.0) / (TAU / 6.0) * _film.size()) % _film.size()]
+	for l in _lamps:
+		var s: Sprite2D = l["node"]
+		var on: bool = absf(s.position.x - mid.x) < 860.0 and absf(s.position.y - mid.y) < 560.0
+		s.visible = on
+		if not on:
+			continue
+		s.region_rect = Rect2(f[0], f[1], f[2], f[3])
+		s.offset = Vector2(f[4], f[5])
+		# (thin while he, or one who has seen him, is behind it)
+		var box := Rect2(s.position + Vector2(-172, -110), Vector2(344, 190))
+		var over := box.has_point(hero.position - Vector2(0, 30))
+		if not over and monsters != null:
+			for m in monsters.list:
+				if is_instance_valid(m) and not m.dead and m.seen and m.state != "sleep" and box.has_point(m.position - Vector2(0, 30)):
+					over = true
+					break
+		l["open"] = move_toward(l["open"], 0.22 if over else 1.0, dt * 2.5)
+		s.modulate.a = l["open"]
+	_step_candles(mid, dt)
+
+
+# --- its candles ---
+
+## (no torch burns here: what warms is told by the flames themselves)
+func _make_flames() -> void:
+	pass
+
+
+## The flames: eight pictures of a small tongue, each leaning left, upright, leaning right; those of a cluster drawn by one node.
+func _light_candles() -> void:
+	var i := Image.create(80, 48, false, Image.FORMAT_RGBA8)
+	for lean in 3:
+		for n in 8:
+			var h := 9 + int(_rand(n, 1) * 5.0)
+			for y in h:
+				var u := float(y) / h
+				var wide := 1 + int(2.2 * sin(minf(1.0, u * 1.5 + 0.22) * PI) + 0.5) if u < 0.85 else 1
+				var x := 5 + int(round((lean - 1) * u * u * 4.0 + (_rand(n, 2) - 0.5) * u * 2.2))
+				for a in range(-wide, wide):
+					var deep := absf(a + 0.5) / (wide + 0.01)
+					i.set_pixel(clampi(n * 10 + x + a, n * 10, n * 10 + 9), lean * 16 + 15 - y, FIRE[3] if deep < 0.55 and u > 0.12 and u < 0.62 else FIRE[2] if u > 0.08 and u < 0.86 else FIRE[1])
+	_candle_tex = ImageTexture.create_from_image(i)
+	var by := {}
+	for f in head["more"]["flames"]:
+		var at := (Iso.to_screen(f[0], f[1]) - Vector2(0, float(f[2]) * ZPX)).round()
+		var key := "%d,%d,%s" % [int(at.x / 72.0), int(at.y / 72.0), "w" if float(f[4]) < 0.0 else str(snappedf(f[4], 0.5))]
+		if not by.has(key):
+			by[key] = {"d": float(f[4]), "L": [], "w": Vector2(f[0], f[1])}
+		by[key]["L"].append([at, float(f[3]), int(_rand(int(at.x), int(at.y)) * 8.0)])
+	for k in by:
+		var g: Dictionary = by[k]
+		var n := Node2D.new()
+		n.set_meta("anew", true)
+		if g["d"] < 0.0:
+			_flat.add_child(n)
+		else:
+			n.position = Vector2(0, (float(g["d"]) + 0.1) * Iso.HH)
+			stands.add_child(n)
+		var c := [n, g["L"][0][0], g["L"], 1, g["w"]]
+		n.draw.connect(_draw_candles.bind(c))
+		_candles.append(c)
+
+
+func _draw_candles(c: Array) -> void:
+	for f in c[2]:
+		var k: float = f[1]
+		c[0].draw_texture_rect_region(_candle_tex, Rect2(f[0] - c[0].position - Vector2(5, 15) * k, Vector2(10, 16) * k).abs(), Rect2(((_candle_n + f[2]) % 8) * 10, c[3] * 16, 10, 16))
+
+
+func _step_candles(mid: Vector2, _dt: float) -> void:
+	var n := int(_t * 9.0)
+	if n == _candle_n:
+		return
+	_candle_n = n
+	# (they lean the way he runs, as he goes by)
+	var run := Vector2.ZERO
+	if hero.has_meta("anew_was"):
+		run = Iso.to_screen(hero.world.x, hero.world.y) - Vector2(hero.get_meta("anew_was"))
+	hero.set_meta("anew_was", Iso.to_screen(hero.world.x, hero.world.y))
+	for c in _candles:
+		var on: bool = absf(c[1].x - mid.x) < 720.0 and absf(c[1].y - mid.y) < 400.0
+		c[0].visible = on
+		if not on:
+			continue
+		c[3] = 1
+		if absf(run.x) > 6.0 and hero.world.distance_squared_to(c[4]) < 7.0:
+			c[3] = 2 if run.x > 0.0 else 0
+		c[0].queue_redraw()

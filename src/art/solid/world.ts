@@ -60,11 +60,13 @@ export type Skin = {
   stone: (x: number, y: number, z: number, u: number, nx: number, ny: number, nz: number, what: number) => void;
   worked: number[];
   other: (m: number, x: number, y: number, z: number, nz: number) => void;
+  /** (no dither where two tones meet: an edge, and a smaller file) */
+  crisp?: boolean;
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
 };
 let skin: Skin;
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; v?: F3 };
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
 export type Lamp = { x: number; y: number; z: number; r: number; k: number; cold?: boolean };
 /** A great light that hangs in the place: where, how far it reaches, how strong it is. */
@@ -134,10 +136,10 @@ export const faceBox = (face: 'x' | 'y', p: number, u0: number, w0: number, z0: 
   face === 'y' ? [u0, p + w0, z0, u1, p + w1, z1] : [p + w0, u0, z0, p + w1, u1, z1];
 
 /** A thing stood in the place: its shape, its stuff, the box it is in. `stand`: he can be behind it (it is a piece of its own, sorted by d);
- *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). */
-export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean }): Obj {
+ *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). `v`: how much lighter or darker it is at a place, by its own working. */
+export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; v?: F3 }): Obj {
   const [x0, y0, z0, x1, y1, z1] = o.box;
-  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: objs.length + 1 + W * H, lampSafe: !!o.lampSafe };
+  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: objs.length + 1 + W * H, lampSafe: !!o.lampSafe, v: o.v };
   objs.push(q);
   return q;
 }
@@ -317,7 +319,7 @@ function aim(x: number, y: number, z: number): Source | null {
   if (n < 0) return null;
   const q = sources[n], ax = q.x - x, ay = q.y - y, az = q.z - z;
   ld = Math.hypot(ax, ay, az); lx = ax / ld; ly = ay / ld; lz = az / ld;
-  const e = Math.hypot(ax, ay) / q.r + (noise(x * 0.8, y * 0.8, 61) - 0.5) * 0.09;
+  const e = Math.hypot(ax, ay) / q.r + (noise(x * 0.8, y * 0.8, 61) - 0.5) * 0.05;
   lk = q.k * (e < 0.5 ? 1 : e < 0.76 ? 0.7 : e < 1 ? 0.4 : 0);
   return lk > 0 ? q : null;
 }
@@ -338,7 +340,7 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
 export type Dot = { c: number; stand: boolean; id: number; d: number; z: number };
 const out: Dot = { c: 0, stand: false, id: 0, d: 0, z: 0 }; // (z: how high the place is that is seen)
 const par = (sx: number, sy: number): number => (sx + sy) & 1;
-const tone = (v: number, sx: number, sy: number): number => { const i = Math.floor(v); return mx(0, mn(8, v - i > 0.45 + 0.1 * par(sx, sy) ? i + 1 : i)); };
+const tone = (v: number, sx: number, sy: number): number => { const i = Math.floor(v); return mx(0, mn(8, v - i > (skin.crisp ? 0.5 : 0.45 + 0.1 * par(sx, sy)) ? i + 1 : i)); };
 const pack = (m: number, w: number, v: number, sx: number, sy: number): number => ROW[m][w] + tone(v, sx, sy);
 
 /** The eye's line of the dot (sx, sy), from high up down to the foot of everything. `ground`: only what lies or can never hide him. */
@@ -374,6 +376,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     const u = what === 3 ? NaN : ab(nx) > 0.9 ? py : ab(ny) > 0.9 ? px : ab(nx) > 0.5 && ab(ny) > 0.5 ? (nx * ny > 0 ? (px - py) * 0.7071 : (px + py) * 0.7071) : NaN;
     skin.stone(px, py, pz, u, nx, ny, nz, what);
   } else skin.other(S.m, px, py, pz, nz);
+  if (what === 3 && o!.v) S.v += o!.v(px, py, pz);
   if (S.glow >= 0) return pack(S.m, 0, S.glow, sx, sy);
   // edges and hollows, from the shape itself: an edge catches light, a hollow holds the dark
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;

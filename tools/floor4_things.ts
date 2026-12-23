@@ -17,7 +17,7 @@ for (const [name, seed] of [['floor4v4', 2101], ['floor4v4_n1', 105], ['floor4v4
   g.enterDungeon();
   const L = g.level as any;
   const off = own.tiles.filter((t: number, i: number) => t !== L.floor.tiles[i]).length;
-  const things = L.props.filter((p: any) => p.kind === 'piece').map((p: any) => [p.name, r2(p.x), r2(p.y), p.solid ? 1 : 0]);
+  const things = L.props.filter((p: any) => !['chest', 'urn', 'barrel', 'lever'].includes(p.kind)).map((p: any) => [p.kind === 'piece' ? p.name : p.kind, r2(p.x), r2(p.y), p.solid ? 1 : 0]);
   const d = L.dress ?? {};
   out[name] = { things, wall: d.wall.map((t: any) => [t.name, t.i, t.side]), tiles: d.tiles.map((t: any) => [t.name, t.i, t.frame ?? 0]), moments: d.moments, wayIn: L.chapel.wayIn, breaks: L.chapel.breaks };
   console.log(name, 'tiles that differ', off, 'walk', own.walk.filter((t: number, i: number) => t !== L.walk[i]).length, 'things', things.length, 'dress', 'wall', d.wall.length, 'tiles', d.tiles.length);

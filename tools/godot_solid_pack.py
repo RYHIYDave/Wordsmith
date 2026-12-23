@@ -8,7 +8,8 @@ import numpy as np
 from PIL import Image
 
 tmp, name, out, layings = sys.argv[1:5]
-H = [json.load(open(f'{tmp}/{name}_{k}.json')) for k in range(4)]
+import os
+H = [json.load(open(f'{tmp}/{name}_{k}.json' if os.path.exists(f'{tmp}/{name}_{k}.json') else f'{tmp}/film_{k}.json')) for k in range(4)]
 blob = bytearray()
 
 def webp(a):
@@ -55,6 +56,15 @@ if name == 'deep':
         head[f] = {'w': 1536, 'h': 768, 'at': pic(a)}
     head['night'], head['day'] = H[0]['night'], H[0]['day']
     name = 'shared'
+elif 'frames' in H[0]:
+    # (a film: its pictures on one sheet; of each [sheet x, y, wide, high, and where its corner is from the thing's middle])
+    F = sorted((f for h in H for f in h['frames']), key=lambda f: f['n'])
+    P = [raw(f['c'], f['w']) for f in F]
+    s, at = sheet(P)
+    ox, oy = H[0]['at']
+    head = {'sheet': {'w': s.shape[1], 'h': s.shape[0], 'at': pic(s)}, 'shade': {'w': 512, 'h': 512, 'at': pic(raw(H[0]['shade'], 512))},
+            'frames': [[at[i][0], at[i][1], f['w'], f['h'], f['x'] - round(ox), f['y'] - round(oy)] for i, f in enumerate(F)]}
+    print('film sheet', s.shape)
 else:
     head = {k: H[0][k] for k in ('lamps', 'more')}
     L = [b for h in H for b in h['blocks']]
