@@ -1,7 +1,7 @@
 # THE SLOT CANYON'S FOUR ON ONE SHEET: python3 tools/canyon_sheet.py <folder of bat.png, snake.png, golem.png, sides.png from tools/canyon_look.ts> <out.png>
 #   bat:   stand:0,47 walk:2,9 attack:5,11 die:10,25 --sides=0 --crop=15,20,140,125 --z=2
 #   snake: stand:0,41 attack:11,23,25,26,42,51,54 die:4,14,40 --sides=0,1 --crop=130,60,210,190
-#   golem: bulge:0 peel:12,18,24,30,38,46 attack:10,22,43,45,46,78 die:8,20,30,45,60,87 --sides=0 --crop=80,50,400,330;  sides: stand:0 --sides=0,1,2,3 --crop=140,90,280,260
+#   golem: peel:12,18,24,30,38,46 attack:10,22,43,45,46,78 die:8,20,30,45,60,87 --sides=0 --crop=80,50,400,330;  sides: stand:0 --sides=0,1,2,3 --crop=140,90,280,260
 import json, sys
 from PIL import Image, ImageDraw, ImageFont
 S, O = sys.argv[1:3]
@@ -36,7 +36,7 @@ rows = [
     ("DUST VULTURE, floor 7's own pictures in dust: on its perch; on the wing (twice); THE DIVE (three); falling, down", row(vult)),
     ("SAND SNAKE, from the front: in its crack; coming up; THE COIL; out in two frames; spent; the whip (twice); dying (three)", row(snake(0))),
     ("and from behind", row(snake(1))),
-    ("SANDSTONE GOLEM: his four sides; a bulge in the wall", row(cells('sides', 280, 260, [(0, y) for y in range(4)]) + cells('golem', 400, 330, [(0, 0)]))),
+    ("SANDSTONE GOLEM: his four sides", row(cells('sides', 280, 260, [(0, y) for y in range(4)]))),
     ("OFF THE WALL, like a page, and filling out", row(golem(1))),
     ("BOTH WALLS: folding shut (three); two frames; dragging them out", row(golem(2))),
     ("BED FROM BED", row(golem(3))),

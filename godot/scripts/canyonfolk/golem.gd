@@ -1,5 +1,6 @@
-## THE SANDSTONE GOLEM: HE WAS THE WALL. Until he is near he is a bulge in the rock and its shadow (list `bulge`); then he comes off it like the page
-## of a book, flat, fills out, and stands there, AND HIS SHAPE IS LEFT IN THE ROCK. He is slow. BOTH WALLS: he folds himself shut (the warning),
+## THE SANDSTONE GOLEM: HE WAS THE WALL. Until he is near he is a bulge in the rock and its shadow, the canyon's own rock; then he comes off it
+## like the page of a book, flat, fills out, and stands there, AND HIS SHAPE IS LEFT IN THE ROCK (both: wall_hole.gd, and what a place must have
+## for him: where the wall has none, he is not dealt). He is slow. BOTH WALLS: he folds himself shut (the warning),
 ## bursts open, a forearm into each side of the canyon at once, and what he has shaken loose comes down in one row across the way before him,
 ## from wall to wall. The row is marked from the moment he begins and does not move. IT FALLS ON WHOEVER IS UNDER IT, his own side too.
 ##   BOTH WALLS (list `attack`, 108 frames): his fists strike at 1.53 s; the row lands at FALLS_AT.
@@ -15,6 +16,11 @@ const BEFORE := 1.75
 const DEEP := 0.85
 const WIDE := 3.3
 const NEAR := 6.5
+const Hole := preload("res://scripts/canyonfolk/wall_hole.gd")
+## (the frames of `peel` in which it is still the rock that stirs, not he)
+const STIRS := 10.0
+## (how much of the sun's shafts' light he takes: a thing as pale and as big as he is goes yellow in the whole of it)
+const SUNLIT := 0.5
 const STONES_LIE := 14.0
 
 
@@ -27,76 +33,102 @@ func acts() -> Array:
 
 
 func spawned(_m) -> void:
-	a1 = {"peel": -1.0, "laid": false, "step": 0.0}
+	a1 = {"peel": -1.0, "laid": false, "step": 0.0, "hole": null}
 
 
-## INTO THE WALL behind the way (never the low rock before it, which would hide him): his back to it, his face to the open.
+func reachable(m) -> bool:
+	return m.dead or not _rock(m)
+
+
+## (struck, a body as big and as pale as his flashes at half: monster.gd)
+func flash_k(_m) -> float:
+	return 0.4
+
+
+## Whether he is rock still.
+func _rock(m) -> bool:
+	return a1["hole"] != null and float(a1["peel"]) * FPS < STIRS and (m.held_in or m.state == "sleep" or float(a1["peel"]) >= 0.0)
+
+
+## INTO THE WALL: the nearest there is behind the way that will do, looked for once, as he comes within sight of being seen.
 func _into(m) -> void:
 	a1["laid"] = true
-	var best := INF
-	for d in [Vector2(-1, 0), Vector2(0, -1), Vector2(-0.7071, -0.7071)]:
-		var l := 0.0
-		while l < 6.0 and m.mgr.clear(m.world.x + d.x * l, m.world.y + d.y * l, 0.5):
-			l += 0.1
-		if l < best:
-			best = l
-			m.face = -d
-	if best < 6.0:
-		m.world -= m.face * maxf(0.0, best - 0.1)
+	var D = m.mgr.main.get("desert") if m.mgr.main != null else null
+	if D == null or not (D.land is Dictionary) or not D.land.has("beams"):
+		return
+	var H := Hole.new()
+	D.flats.add_child(H)
+	D.flats.move_child(H, 0)
+	H.seek(D, m.world)
+	a1["hole"] = H
+	a1["set"] = false
+
+
+## (found: he stands before it; none: he is not dealt)
+func _settle(m) -> void:
+	var H = a1["hole"]
+	if H == null or bool(a1["set"]) or not is_instance_valid(H) or H.place.is_empty():
+		return
+	a1["set"] = true
+	if H.place.has("no"):
+		H.queue_free()
+		a1["hole"] = null
+		m.mgr.take_off.call_deferred(m)
+		return
+	var far := 14.0
+	while far < 60.0 and not m.mgr.clear(H.before(far).x, H.before(far).y, 0.5):
+		far += 4.0
+	m.world = H.before(far)
+	# (his face to the way: down the screen, to whichever side the wall leans)
+	m.face = Vector2(0.0, 1.0) if float(H.place["a"]) > 0.0 else Vector2(1.0, 0.0)
 
 
 func shown(m) -> Dictionary:
 	var its := super.shown(m)
+	# HALF THE SHAFTS' LIGHT (canyon.gd _light lays the whole of it on `modulate`): the rest taken off his own picture
+	var lit := clampf((m.modulate.r - 1.0) / 0.75, 0.0, 1.0) * (1.0 - SUNLIT)
+	m._sprite.modulate = Color(m.modulate.r - 0.75 * lit, m.modulate.g - 0.48 * lit, m.modulate.b + 0.02 * lit) / Color(m.modulate.r, m.modulate.g, m.modulate.b) if lit > 0.0 else Color.WHITE
 	if not its.is_empty() or m.dead:
 		return its
 	if m.held_in and not bool(a1["laid"]):
 		_into(m)
-	if float(a1["peel"]) < 0.0 and (m.held_in or m.state == "sleep"):
+	if a1["hole"] != null:
+		_settle(m)
+	if a1["hole"] == null:
+		return {}
+	if float(a1["peel"]) < 0.0 and m.held_in:
 		var h = m.mgr.hero
-		if m.held_in and h != null and h.alive and h.world.distance_to(m.world) < NEAR:
+		if bool(a1["set"]) and h != null and h.alive and h.world.distance_to(m.world) < NEAR:
 			_off_it(m)
-		else:
-			m._sprite.material = _asleep(m)
-			return {"list": "bulge", "i": 0}
+		return {"hide": true}
 	if float(a1["peel"]) >= 0.0 and float(a1["peel"]) * FPS < m.art.count(0, "peel"):
 		if m.held_in:
 			_peeling(m, m.get_process_delta_time())
+		if float(a1["peel"]) * FPS < STIRS:
+			return {"hide": true}
 		return {"list": "peel", "i": floori(float(a1["peel"]) * FPS)}
 	return {}
 
 
-## (the rock's own dimness on him while he is rock)
-static var _dim: ShaderMaterial = null
-func _asleep(m) -> ShaderMaterial:
-	if _dim == null:
-		_dim = Ink.ink(CANYON_DIR, m.kind).duplicate()
-		_dim.set_shader_parameter("tint", Color(0.34, 0.16, 0.33, 0.56))
-	return _dim
-
-
-## HIS SHAPE LEFT IN THE ROCK: himself as he lay there, dark, for as long as the floor is; and he is off it.
 func _off_it(m) -> void:
 	a1["peel"] = 0.0
-	var f: Dictionary = m.art.frame(m.face.x, m.face.y, "bulge", 0)
-	var S := Sprite2D.new()
-	S.centered = false
-	S.texture = f["tex"]
-	S.offset = f["offset"]
-	S.scale = Vector2.ONE * float(f["scale"]) * m.look
-	S.material = Ink.ink(CANYON_DIR, m.kind).duplicate()
-	S.material.set_shader_parameter("tint", Color(0.06, 0.035, 0.1, 0.93))
-	m.mgr.stands.add_child(S)
-	S.position = m.position + Vector2(0, -2) + Vector2(m._sprite.position.x, m._sprite.position.y)
-	a1["shape"] = S
 	sound(m, "ledge_crumble", 0.8)
+	if m.mgr.hero != null:
+		m.mgr.hero.kick(1.5)
 
 
 func _peeling(m, dt: float) -> void:
 	var t0: float = a1["peel"]
 	var t1 := t0 + dt
 	a1["peel"] = t1
+	if t0 * FPS < STIRS and int(t0 * 12.0) != int(t1 * 12.0):
+		puff(m, m.world + Vector2(randf_range(-0.9, 0.9), randf_range(-0.3, 0.3)), 14.0)
+	if crossed(t0, t1, STIRS / FPS):
+		if a1["hole"] != null and is_instance_valid(a1["hole"]):
+			a1["hole"].open()
+		puff(m, m.world, 44.0)
 	# (out from the wall as he swings: a step and a half of the way he faces)
-	var step := (smooth(clampf((t1 * FPS - 12.0) / 26.0, 0.0, 1.0)) - smooth(clampf((t0 * FPS - 12.0) / 26.0, 0.0, 1.0))) * 0.9
+	var step := (smooth(clampf((t1 * FPS - 12.0) / 26.0, 0.0, 1.0)) - smooth(clampf((t0 * FPS - 12.0) / 26.0, 0.0, 1.0))) * 1.3
 	if step > 0.0 and m.mgr.clear(m.world.x + m.face.x * step, m.world.y + m.face.y * step, 0.42):
 		m.world += m.face * step
 	if crossed(t0, t1, 12.0 / FPS):
@@ -110,9 +142,12 @@ func _peeling(m, dt: float) -> void:
 
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	if float(a1["peel"]) < 0.0:
-		# (woken some other way than by the wall's own: struck while he was rock)
-		if not bool(a1["laid"]):
+		# (never rock: called up on open floor; or woken before he had come near)
+		if a1["hole"] == null or not bool(a1["set"]):
 			a1["peel"] = 99.0
+			if a1["hole"] != null and is_instance_valid(a1["hole"]):
+				a1["hole"].queue_free()
+			a1["hole"] = null
 		else:
 			_off_it(m)
 	if float(a1["peel"]) * FPS < m.art.count(0, "peel"):
@@ -146,7 +181,7 @@ func start(m, _a: Dictionary, _hero) -> void:
 	var L := left_of(m.face)
 	var l := _reach(m, c, L)
 	var r := _reach(m, c, -L)
-	peril(m, "canyon:row", c + L * (l - r) * 0.5, {"hit": FALLS_AT, "dur": FALLS_AT + 3.4, "a": (l + r) * 0.5, "b": DEEP, "c": ACTS[0]["hit"], "d": randf() * 100.0, "roll": m._roll()})
+	peril(m, "canyon:row", c + L * (l - r) * 0.5, {"hit": FALLS_AT, "dur": FALLS_AT + 4.4, "a": (l + r) * 0.5, "b": DEEP, "c": ACTS[0]["hit"], "d": randf() * 100.0, "roll": m._roll()})
 	sound(m, "atkStone", 0.9)
 
 
