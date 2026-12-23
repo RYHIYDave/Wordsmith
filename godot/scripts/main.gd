@@ -9414,7 +9414,8 @@ func _boss_shots(h: Hero, dir: String) -> void:
 	await _wait(0.5)
 	await _snap(tag + "00_his_hall.png")
 	var t := 0.0
-	while boss.waits and t < 8.0:
+	# (an entrance of his own may take nine seconds and more: boss_cine.gd)
+	while boss.waits and t < 14.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	_monsters.used = {}
@@ -10775,8 +10776,8 @@ func _boss67_shots(h: Hero, dir: String, n: int) -> void:
 	var life0: float = boss.life
 	boss.hurt(50.0)
 	var not_yet: bool = boss.life == life0
-	await _b67_run(boss, 5.0, func() -> bool: return not boss.waits)
-	var intro := "it waits %s far off; met, its line and name, a blow on it %s" % [waited_far, "'Not yet'" if not_yet else "lands"]
+	await _b67_run(boss, 12.0, func() -> bool: return not boss.waits)
+	var intro := "it waits %s far off; met, its line and name, a blow on it %s, the fight begun %s" % [waited_far, "'Not yet'" if not_yet else "lands", not boss.waits]
 	var said := []
 	if boss.kind == "unfinished":
 		said = await _b67_unfinished(boss, perch, base)
