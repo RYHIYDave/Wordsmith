@@ -28,7 +28,7 @@ const N := {
 	"power": 21.0, "tough": 1.4675,
 	# (his kind's own, before that: beside the Moth's 780 x 1.5 x 0.8, 27 to 38)
 	"life": 1300.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
-	"r": 1.45, "most": 0.55,
+	"r": 1.45, "most": 0.28, "most_big": 0.42,
 	# (his phases, by his life)
 	"phases": [0.66, 0.33],
 	# EACH BLOW: its share of his roll; how far it throws whoever it strikes, tiles
@@ -703,15 +703,18 @@ func _struck_by(kind: String, at: Vector2, far: float) -> void:
 	_strike(kind, from)
 
 
+## The most a blow of his takes of a whole hero, whatever word he carries (hero.gd _hurt_by; Precise and Bleeding made every slab two fifths of
+## one, and five of them the hero's end): himself coming down on the hero, or a slab of what he throws.
+func most() -> float:
+	return N["most_big"] if m.fear_move in ["fall", "burst", "crush"] else N["most"]
+
+
 func _strike(kind: String, from: Vector2) -> void:
 	var p: Vector2 = hero.world
 	var B: Dictionary = N[kind]
 	var before: float = hero.life + hero.barrier
 	m.fear_move = kind
-	# (whatever word he carries, no blow of his past MOST of a whole hero: the game's own rule for its bosses is three fifths, hero.gd
-	# BOSS_HIT_CAP)
-	var whole: float = (hero.max_life + hero.max_barrier) * float(N["most"])
-	blow(m, hero, minf(float(B["dmg"]), whole / maxf(1.0, m.dmg_max * (1.0 - hero.armour_cut()))))
+	blow(m, hero, float(B["dmg"]))
 	m.fear_move = ""
 	var how: Dictionary = hero.last_blow
 	log.append([clock, kind, before - hero.life - hero.barrier, "blocked" if how.get("blocked", false) else ("dodged" if how.get("dodged", false) else "")])
