@@ -4,11 +4,12 @@
 // THE GROUND THEY STAND ON is blue stone at dusk with the lamps' peach on it: a cool middle tone. So the imps and the lizards are black
 // with their fire on them, the guards warm brass and oxblood, the camel pale straw.
 import type { Ramp } from './kit';
-import { add, cross, mul, norm } from './skeleton';
+import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import type { Drawn } from '../dev/sculpt';
 import { Fig, hash } from './desert_kit';
 import type { Seg } from './desert_kit';
+import type { Prim } from '../dev/sculpt';
 
 /** SOOT AND CRUST: black with a violet edge to its light, so that it is seen on dark stone. */
 export const SOOT: Ramp = ['#0b060e', '#1a0f1c', '#2e1e2c', '#4c3644', '#7c5e66'];
@@ -137,4 +138,44 @@ export function loose(g: Fig, m: number, piece: string, root: V3, way: V3, long:
     w.push(wide * (0.65 + 0.5 * k));
   }
   g.strip(m, piece, pts, w, across, 0.5, torn, 'loose');
+}
+/** A PART OF A FIGURE MOVED BY ITSELF after it was built (its solids from `from` on, up to `till`): fallen off, rolling. In its own lengths; `moved`
+ *  keeps which way back, so that what is painted on it stays on it. */
+export function apart(g: Fig, from: number, till: number, s: Seg, moved: Map<Prim, Seg>): void {
+  const P = (p: V3): V3 => g.W(s.to(g.own({ p } as never)));
+  for (const q of g.sc.prims.slice(from, till)) {
+    const w = q as unknown as Record<string, unknown>;
+    const c0 = (w.c ?? w.a) as V3;
+    const V = (v: V3): V3 => sub(P(add(c0, v)), P(c0));
+    if (w.axes) w.axes = (w.axes as V3[]).map(V);
+    const was: Record<string, V3> = {};
+    for (const k of ['a', 'b', 'c']) if (w[k]) was[k] = P(w[k] as V3);
+    Object.assign(w, was);
+    moved.set(q, s);
+  }
+}
+/** DUST AND GRIT thrown up: broken dots along each tongue's way, thick at its root, scattering, falling as it goes (never a cloud with an edge). */
+export function grit(d: Drawn, g: Fig, all: readonly Tongue[], colours: readonly string[], much: number): void {
+  const C = colours.map(rgb);
+  all.forEach((T, n) => {
+    const q = g.W(T.at);
+    const [x0, y0] = d.st.at(q);
+    const z = d.st.near(q);
+    const m = Math.round(T.w * 7 * much);
+    for (let i = 0; i < m; i++) {
+      const k = hash(i, n, 41) ** 1.4;
+      const off = (hash(i, n, 42) - 0.5) * T.w * (1 + k * 4);
+      const L = Math.hypot(T.way[0], T.way[1]) || 1;
+      const x = Math.round(x0 + T.way[0] * k * 1.2 - (T.way[1] / L) * off);
+      const y = Math.round(y0 + T.way[1] * k * 1.2 + (T.way[0] / L) * off * 0.6 - Math.sin(k * 3) * 5);
+      const size = k < 0.35 && i % 3 ? 2 : 1;
+      const c = C[Math.floor(hash(i, n, 43) * C.length)];
+      for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) {
+        const X = x + a;
+        const Y = y + b;
+        if (X < 1 || Y < 1 || X >= d.px.w - 1 || Y >= d.px.h - 1 || d.z[Y * d.px.w + X] > z) continue;
+        d.px.d.set([c[0], c[1], c[2], 255], (Y * d.px.w + X) * 4);
+      }
+    }
+  });
 }
