@@ -51,6 +51,12 @@ static var _fx2 = null
 static var _tex2: Texture2D = null
 
 
+## (the place left: main.gd _leave_nothing)
+static func forget() -> void:
+	_fx2 = null
+	_tex2 = null
+
+
 static func fx2() -> Dictionary:
 	if _fx2 == null:
 		_fx2 = JSON.parse_string(FileAccess.get_file_as_string(FX2 + ".json")) if FileAccess.file_exists(FX2 + ".json") else {"pics": {}}

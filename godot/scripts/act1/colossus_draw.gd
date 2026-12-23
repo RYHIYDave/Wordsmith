@@ -241,6 +241,12 @@ static func _kept(list: Array, who: int, start: float, by: float):
 	return null
 
 
+## (the place left: main.gd _leave_nothing)
+static func forget() -> void:
+	K = {}
+	STRUCK = {}
+
+
 ## What the fight leaves, looked at once a frame.
 static func keep(f) -> void:
 	if K.get("fight") != f:
