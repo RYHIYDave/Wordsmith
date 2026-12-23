@@ -203,8 +203,15 @@ static func hook_front(end: String, t: float) -> float:
 	var went: float = HOOK["speed"] * (t - HOOK["scrape"][0])
 	return STONE["w"] + HOOK["start"] - went if end == "l" else -HOOK["start"] + went
 
+## (his new body: his jaws shut round, deepest in their middle, as wide as they are drawn: eye_anew.gd)
+static var ROUND_JAWS := false
+
 static func in_snap(end: String, p: Vector2) -> bool:
 	var in_from: float = p.x if end == "l" else STONE["w"] - p.x
+	if ROUND_JAWS:
+		var half: float = (SNAP["across"][1] - SNAP["across"][0]) / 2.0
+		var off: float = maxf(0.0, absf(p.y - (SNAP["across"][0] + SNAP["across"][1]) / 2.0) - HERO_R) / half
+		return off < 1.0 and in_from - HERO_R < SNAP["deep"] * 1.12 * pow(1.0 - off * off, 0.3)
 	return in_from - HERO_R < SNAP["deep"] and p.y + HERO_R > SNAP["across"][0] and p.y - HERO_R < SNAP["across"][1]
 
 ## The baked spot nearest a place (its index).

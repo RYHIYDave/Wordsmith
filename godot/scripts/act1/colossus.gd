@@ -32,6 +32,7 @@ extends "res://scripts/act1/act1.gd"
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const BossCine := preload("res://scripts/boss_cine.gd")
+const Anew := preload("res://scripts/act1/eye_anew.gd")
 ## (defs.ts MSG.life: the line that says the flasks are refilled)
 const MSG_LIFE := Color("#ff9aa0")
 ## (defs.ts MONSTERS.eye.radius: his body's size at his place)
@@ -158,6 +159,23 @@ func _ward_sounds(m, f, dt: float) -> void:
 		sfx.play("colossus_ward_break", 0.0)
 
 
+## How much of its harm this blow of his has (his new body's; today's, all of it): the more of them have landed on the hero lately, the less, so that one who
+## stands still under him is beaten, not killed over and over.
+func _bite(now: float) -> float:
+	if not Anew.EYE_ANEW:
+		return 1.0
+	var late: Array = a1.get("landed", []).filter(func(t): return now - float(t) < Anew.LATELY)
+	var k: float = Anew.SOFTER * maxf(Anew.LEAST, 1.0 - Anew.EACH * late.size())
+	late.append(now)
+	a1["landed"] = late
+	return k
+
+
+## The most one blow of his takes of the hero, life and barrier together (hero.gd _hurt_by): his new body's, no single blow over 30%.
+func most_k() -> float:
+	return 0.29 if Anew.EYE_ANEW else 99.0
+
+
 ## (hittable) His bar comes up as his first tentacles stand, after his waking; and stays (game.ts bossShown).
 func hittable(_m) -> bool:
 	if a1.get("barUp", false):
@@ -183,6 +201,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if not a1.has("fight"):
 		a1["fight"] = F.new()
 	var f = a1["fight"]
+	F.ROUND_JAWS = Anew.EYE_ANEW
 	# (BY HIS PROFILE, boss_fear.gd "eye", his switch on: his slams, his eye's slam and his gazes so many times as fast; else 1, today)
 	f.slam_rate = float(fear_k(m, "slamRate", 1.0))
 	f.eye_rate = float(fear_k(m, "eyeRate", 1.0))
@@ -311,7 +330,7 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 				# (BY HIS PROFILE: which of his moves struck, for its own blow multiplier, `eye.<by>.hit`: hero.gd _boss_own; and for the checks)
 				m.fear_move = str(e["by"])
 				a1["lastBy"] = str(e["by"])
-				blow(m, hero, float(e["mult"]))
+				blow(m, hero, float(e["mult"]) * _bite(f.time))
 				m.fear_move = ""
 				hero.harder_off = was_off
 				if (float(e["du"]) != 0.0 or float(e["dv"]) != 0.0) and hero.life > 0.0:

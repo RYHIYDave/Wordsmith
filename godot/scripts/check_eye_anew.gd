@@ -9,10 +9,10 @@ const Art := preload("res://scripts/act1/colossus_art.gd")
 const Anew := preload("res://scripts/act1/eye_anew.gd")
 ## name: [phase, what is begun, seconds after it, where the hero stands (tiles of the stone)]
 const SHOTS := {
-	"p1": [1, "", 0.4, Vector2(6.0, 6.0)], "p1warn": [1, "slam", 0.7, Vector2(7.5, 6.0)], "p1slam": [1, "slam", 0.98, Vector2(7.5, 6.0)],
+	"p1": [1, "", 0.4, Vector2(6.0, 6.0)], "p1warn": [1, "slam", 0.7, Vector2(7.5, 6.0)], "p1slam": [1, "slam", 1.12, Vector2(7.5, 6.0)],
 	"p1lie": [1, "slam", 1.6, Vector2(7.5, 6.0)],
 	"p2": [2, "", 0.4, Vector2(8.5, 5.0)], "left": [2, "", 0.5, Vector2(1.5, 5.0)], "right": [2, "", 0.5, Vector2(15.5, 5.0)],
-	"slam": [2, "slam", 0.98, Vector2(8.0, 6.0)], "smash": [2, "smash", 1.05, Vector2(8.0, 7.0)], "wave": [2, "smash", 2.0, Vector2(12.5, 7.0)],
+	"slam": [2, "slam", 1.12, Vector2(8.0, 6.0)], "smash": [2, "smash", 1.05, Vector2(8.0, 7.0)], "wave": [2, "smash", 2.0, Vector2(12.5, 7.0)],
 	"bile": [2, "bile", 0.9, Vector2(8.5, 6.0)], "gaze2warn": [2, "gaze", 0.7, Vector2(6.5, 6.5)], "gaze2": [2, "gaze", 1.45, Vector2(6.5, 6.5)],
 	"shovel": [2, "shovel", 4.0, Vector2(9.0, 5.5)], "snap": [2, "snap", 0.34, Vector2(3.6, 5.5)], "enter": [1, "change", 2.2, Vector2(8.5, 7.0)],
 	"roar": [1, "change", 4.4, Vector2(8.5, 7.0)], "slide": [2, "change", 2.8, Vector2(8.5, 7.0)],

@@ -6,26 +6,18 @@
 extends RefCounted
 
 static var EYE_ANEW := false
+## (so much of his harm, his switch on: with all of it he felled the one who never dodges in 4 fights of 6, the Warlock 16 times in one)
+const SOFTER := 1.0
+## (each blow that landed on the hero in the last so many seconds makes the next one so much lighter, down to so much of it: act1/colossus.gd _bite)
+const LATELY := 12.0
+const EACH := 0.15
+const LEAST := 0.5
 
 const DIR := "res://assets/eye_anew/"
 const ROWS := 128
 ## (of these families, the last few wanted are held: colossus_art.gd KEPT)
 const KEPT := {"arms": 2, "p3": 6, "p2": 1}
-const CODE := """
-shader_type canvas_item;
-uniform sampler2D ink : filter_nearest, repeat_disable;
-varying flat vec4 tint;
-void vertex() {
-	tint = COLOR;
-}
-void fragment() {
-	if (tint.r > 1.5) {
-		int k = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
-		vec4 c = texelFetch(ink, ivec2(k, int(tint.g * 256.0)), 0);
-		COLOR = vec4(c.rgb, c.a * tint.a);
-	}
-}
-"""
+const SHADER := "res://scripts/act1/eye_giant.gdshader"
 static var _mat: ShaderMaterial = null
 static var _lists: Image = null
 static var _lists_tex: ImageTexture = null
@@ -39,13 +31,17 @@ static func scene_dir() -> String:
 	return DIR + "entrance/" if EYE_ANEW else "res://assets/eye_entrance/"
 
 
+## Which of them: his new body has his eye alone; his tentacles are moved and painted as his fight's are (act1/eye_giant.gd).
+static func scene_pictures(all: Array) -> Array:
+	return ["eye"] if EYE_ANEW else all
+
+
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		_lists = Image.create(256, ROWS, false, Image.FORMAT_RGBA8)
 		_lists_tex = ImageTexture.create_from_image(_lists)
 		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = CODE
+		_mat.shader = load(SHADER)
 		_mat.set_shader_parameter("ink", _lists_tex)
 	return _mat
 
@@ -58,7 +54,7 @@ static func fetch(group: String, G: Dictionary) -> Dictionary:
 	var h := {"sheets": [], "paths": [], "used": 0, "raw": [], "inks": PackedByteArray(), "row": _rows[group], "told": false}
 	for s in G["sheets"]:
 		h["sheets"].append(null)
-	h["job"] = WorkerThreadPool.add_task(_read.bind(h, DIR + str(G["file"]), G["sheets"]))
+	h["job"] = WorkerThreadPool.add_task(_read.bind(h, str(G.get("dir", DIR)) + str(G["file"]), G["sheets"]))
 	return h
 
 
@@ -151,10 +147,11 @@ static func look_from(x: float) -> int:
 
 ## How far over where he is (colossus.gd _body_where) the top of him is, game pixels: his word signs stand there, never on his eye.
 static func head(f) -> float:
+	# (over his crown's foot, between his jaws: eye_giant.gd; from the place the fight says his body is)
 	const TILE_DOWN := 11.31
-	if f.shovel != null and f.shovel.t >= 56.0 / 30.0:
-		return 138.0
+	if f.shovel != null and f.shovel.t >= 56.0 / 30.0 and f.shovel.t < 10.5:
+		return 190.0
 	if f.ph == 3 and f.mode == "fight":
 		var bs: Dictionary = f.body_struck()
-		return ((bs["at"].y if not bs.is_empty() else f.eye_home().y) + 7.9) * TILE_DOWN + 118.0
-	return 139.0 if f.ph > 1 or f.mode == "change" else 60.0
+		return ((bs["at"].y if not bs.is_empty() else f.eye_home().y) + 7.9) * TILE_DOWN + 196.0
+	return 196.0 if f.ph > 1 or f.mode == "change" else 120.0

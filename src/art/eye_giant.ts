@@ -70,15 +70,24 @@ export interface Pose {
   sick?: number;
   throat?: number;
   bulge?: number;
-  /** His clock, seconds. */
+  /** His clock, seconds: everything that moves of itself goes round once in LOOP, so that a loop of him closes. */
   t?: number;
+  /** His end: how far he has melted, 0 to 1; and how far the light in him has gone out. */
+  melt?: number;
+  /** A tone lower all over (under the water). */
+  dim?: number;
+  /** His small eyes only told (`anchors`), not painted: the game lays them on. */
+  lidsOnly?: boolean;
   /** His tongue, his eye and his tentacles alone (seen from inside him, or trailing). */
   only?: boolean;
+  /** The great eye without its tongue. */
+  bareEye?: boolean;
   /** Without what stands behind. */
   bare?: boolean;
 }
-export interface Pic { w: number; h: number; ax: number; ay: number; d: Uint8ClampedArray; z: Float32Array; eye?: [number, number]; mouth?: [number, number]; }
+export interface Pic { w: number; h: number; ax: number; ay: number; d: Uint8ClampedArray; z: Float32Array; eye?: [number, number]; mouth?: [number, number]; /** his small eyes: across, down, how large, their slant, which */ anchors?: number[][]; /** places of his own on the picture */ at?: Record<string, [number, number]>; }
 
+export const LOOP = 3.2;
 const C30 = Math.cos(Math.PI / 6);
 /** A point of the world on the picture, from his middle at the water. */
 export const seen = (p: V): [number, number] => [p[0], p[2] * 0.5 - p[1] * C30];
@@ -165,7 +174,10 @@ const MEN: Man[] = [
 
 export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pic {
   const t = pose.t ?? 0;
-  const open = pose.open;
+  const TT = (t / LOOP) * Math.PI * 2;
+  const melt = pose.melt ?? 0;
+  // (his jaws grind)
+  const open = pose.open > 0.3 ? pose.open + 0.035 * Math.sin(TT) + 0.018 * Math.sin(TT * 2 + 1) : pose.open;
   const yaw = pose.yaw ?? 0;
   const [lx, lz] = pose.lean ?? [0, 0];
   const sink = pose.sink ?? 0;
@@ -174,32 +186,38 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
   const into = (x: number, y: number, z: number, o: V): void => {
     const Y = y + sink;
     const k = cl(Y / 200, 0, 1.4);
-    const X = x - lx * k * k, Z = z - lz * k * k;
+    let X = x - lx * k * k;
+    const Z = z - lz * k * k;
+    // (melting, he spreads and sinks into himself, in runs)
+    const mm = melt > 0 ? melt * (0.75 + 0.5 * vn(X * 0.045, 3, Z * 0.045)) : 0;
+    if (mm) X /= 1 + 0.5 * mm * cl(1 - Y / 150);
     o[0] = X * cyw - Z * syw;
-    o[1] = Y;
+    o[1] = mm ? Y / Math.max(0.12, 1 - 0.8 * mm) : Y;
     o[2] = X * syw + Z * cyw;
   };
   const out = (p: V): V => {
     const k = cl(p[1] / 200, 0, 1.4);
     return [p[0] * cyw + p[2] * syw + lx * k * k, p[1] - sink, -p[0] * syw + p[2] * cyw + lz * k * k];
   };
-  const TH = 0.36 * open, PH = -0.8 * open;
+  const TH = 0.5 * open, PH = -0.72 * open;
+  // (opened, the halves of his head unfold: a sixth larger than shut)
+  const JS = 1 + 0.17 * cl(open);
   const [ct, st, cp, sp] = [Math.cos(TH), Math.sin(TH), Math.cos(PH), Math.sin(PH)];
   const HX = 12 * open, HY = 84;
   // (a jaw's own place: the shut head's right half; the left is its twin)
   const jaw = (ax0: number, y: number, z: number, o: V): void => {
     // ax0: across, away from the split on this side
-    const X = ax0 - HX, Y = y - HY;
+    const X = (ax0 - HX) / JS, Y = (y - HY) / JS;
     const x1 = X * ct - Y * st, y1 = X * st + Y * ct;
-    const zf = z - 20 * open;
+    const zf = 6 + (z - 6 - 20 * open) / JS;
     o[0] = x1 * cp + (zf - 6) * sp;
     o[1] = y1 + HY;
     o[2] = -x1 * sp + (zf - 6) * cp + 6;
   };
   const unjaw = (q: V, s: number): V => {
-    const x1 = q[0] * cp - (q[2] - 6) * sp, z = q[0] * sp + (q[2] - 6) * cp + 6 + 20 * open;
+    const x1 = q[0] * cp - (q[2] - 6) * sp, z = (q[0] * sp + (q[2] - 6) * cp) * JS + 6 + 20 * open;
     const y1 = q[1] - HY;
-    return [s * (x1 * ct + y1 * st + HX), -x1 * st + y1 * ct + HY, z];
+    return [s * ((x1 * ct + y1 * st) * JS + HX), (-x1 * st + y1 * ct) * JS + HY, z];
   };
   const skull = (x: number, y: number, z: number): number => {
     // (a long sagging hood: throat pouch, cheeks, a skull bowed over)
@@ -260,7 +278,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
   const boxes: { c: V; h: V; tilt: number; turn: number; mat: number; hollow?: boolean }[] = [];
   const sails: { a: V; b: V; w: number; h: number; seed: number }[] = [];
   if (!pose.bare) {
-    const sw = Math.sin(t * 1.3) * 2;
+    const sw = Math.sin(TT - 0.9) * 3 + Math.sin(TT * 2) * 0.8;
     // the siege tower's top, over his left
     boxes.push({ c: [-122 + sw, 196, -42], h: [25, 40, 20], tilt: 0.2, turn: 0.45, mat: M.wood, hollow: true });
     // two broken masts and a yard, over his right
@@ -297,6 +315,12 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
     const top = 116 - Math.abs(x) * 0.12;
     FLAPS.push([x, top, top - (12 + h3(i, 2, 31) * 44 + Math.abs(x) * 0.36) * (1 - 0.55 * mid), 12 + 58 * Math.sqrt(Math.max(0, 1 - (x / 92) ** 2)), 4 + h3(i, 3, 31) * 3.5]);
   }
+  // WHAT HANGS OFF HIS SHOULDERS down past his sides, into the water: strips of him, none alike
+  const RAGS: number[][] = [];
+  for (let i = 0; i < 11; i++) {
+    const s = i % 2 ? 1 : -1, u = 66 + h3(i, 1, 51) * 44;
+    RAGS.push([s * u, 128 - (u - 66) * 0.25, h3(i, 2, 51) < 0.4 ? -14 : 14 + h3(i, 3, 51) * 34, -8 + h3(i, 4, 51) * 46, 8 + h3(i, 5, 51) * 7, i, s * (4 + h3(i, 6, 51) * 16)]);
+  }
   const q: V = [0, 0, 0], j: V = [0, 0, 0];
   let mat = 0, jawS = 0, tubeI = -1;
   const bulge = pose.bulge ?? 0;
@@ -304,10 +328,10 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
   const sdMan = (x: number, y: number, z: number): number => {
     let best = 99;
     for (const m of MEN) {
-      const dx = x - m.c[0] - Math.sin(t * 0.5 + m.seed) * 2, dy = y - m.c[1] - Math.sin(t * 0.7 + m.seed * 2) * 2, dz = z - m.c[2];
+      const dx = x - m.c[0] - Math.sin(TT + m.seed) * 3, dy = y - m.c[1] - Math.sin(TT + m.seed * 2) * 3, dz = z - m.c[2];
       const far = Math.sqrt(dx * dx + dy * dy + dz * dz) - 27 * m.k;
       if (far > best) continue;
-      const a = m.tilt * 0.75 + Math.sin(t * 0.4 + m.seed * 3) * 0.06;
+      const a = m.tilt * 0.75 + Math.sin(TT + m.seed * 3) * 0.12;
       const ca = Math.cos(a), sa = Math.sin(a), cr = Math.cos(m.rot), sr = Math.sin(m.rot);
       let X = (dx * ca + dy * sa) / m.k;
       const Y = (-dx * sa + dy * ca) / m.k;
@@ -320,7 +344,8 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
         const k = cl(((X - ax1) * ux + (Y - ay1) * uy + (Z - az1) * uz) / (ux * ux + uy * uy + uz * uz));
         return Math.hypot(X - ax1 - ux * k, Y - ay1 - uy * k, Z - az1 - uz * k) - r;
       };
-      const g = h3(m.seed, 1, 9), g2 = h3(m.seed, 2, 9);
+      // (they tread: arms and legs go slowly)
+      const g = h3(m.seed, 1, 9) + 0.28 * Math.sin(TT * 2 + m.seed), g2 = h3(m.seed, 2, 9) + 0.28 * Math.sin(TT * 2 + 2 + m.seed * 2);
       let d = ell(X, Y, Z, 0, 2, 0, 5.4, 8, 3.8);
       let pt = 0;
       const head = ell(X, Y, Z, 0, 13.6, 0.8, 3.7, 4.6, 4);
@@ -345,7 +370,8 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
     let d = 1e9;
     if (!pose.only) {
     // HIS TRUNK: belly, waist, breast, hunched shoulders, his back
-    let b = ell(x, y, z, 0, 42, 14, 90, 62, 60);
+    const br = 1 + 0.03 * Math.sin(TT + 0.6);
+    let b = ell(x, y, z, 0, 42, 14, 90 * br, 62 * br, 60 * br);
     b = smin(b, ell(x, y, z, 0, -34, 4, 104, 50, 72), 26);
     b = smin(b, ell(x, y, z, 0, 118, -14, 78, 52, 44), 20);
     const sh = ell(X, y, z, 86, 138, -14, 42, 34, 38);
@@ -360,7 +386,18 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       const f2 = Math.abs(vn(x * 0.12, y * 0.03 + 9, z * 0.12) - 0.5) * 2;
       const f3 = vn(x * 0.03, y * 0.06, z * 0.03 + 5);
       b += (3.6 - Math.min(1, f * 3) * 6 - Math.min(1, f2 * 2.4) * 2.2 - f3 * 4) * (1 - 0.86 * clear) * 0.8;
-      if (bulge) for (const [mx, my] of [[-30, 60], [26, 46], [4, 84]]) b -= bulge * 7 * Math.exp(-((x - mx) ** 2 + (y - my) ** 2) / 90) * sm(0, 20, z);
+      if (bulge) {
+        // A FACE AND TWO HANDS PRESS OUT against the skin from within
+        const f1 = sm(0, 20, z) * bulge;
+        const hx = x + 30, hy = y - 64;
+        let p1 = 8 * Math.exp(-(hx * hx + hy * hy * 0.7) / 62);
+        p1 -= 3.4 * (Math.exp(-((hx - 3) ** 2 + (hy - 2) ** 2) / 3.4) + Math.exp(-((hx + 3) ** 2 + (hy - 2) ** 2) / 3.4) + Math.exp(-(hx ** 2 / 5 + (hy + 5) ** 2 / 3)));
+        for (const s of [-1, 1]) {
+          p1 += 6 * Math.exp(-((hx - s * 19) ** 2 + (hy + 5) ** 2) / 26);
+          for (let q = -1; q <= 1; q++) p1 += 3.4 * Math.exp(-((hx - s * 19 - q * 4) ** 2 / 2.2 + (hy - 3) ** 2 / 15));
+        }
+        b -= p1 * f1;
+      }
     }
     d = b;
     mat = M.hide;
@@ -378,13 +415,20 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
     jawS = 0;
     tubeI = -1;
     if (open > 0.05 && ell(x, y, z, 0, 128, 34, 40 * open + 5, 63, 49) < 0 && b > -8 && y > 72) mat = M.maw;
+    if (y < 140 && X > 40) for (const o of RAGS) {
+      if (Math.abs(x - o[0]) > 40) continue;
+      const h = cl((o[1] - y) / (o[1] - o[2]));
+      const w = lerp(o[4], 3.4, Math.pow(h, 0.8)) * (0.8 + 0.4 * vn(y * 0.07, o[5], 2));
+      const e = Math.hypot((x - o[0] - o[6] * h - Math.sin(y * 0.045 + o[5] + TT) * 3 * h) * 0.8, y - lerp(o[1], o[2], h), z - o[3]) - w - (h > 0.93 && o[2] > 0 ? 2.4 : 0);
+      if (e < d + 10) { if (e < d) { mat = M.hide; jawS = 0; } d = smin(d, e * 0.9, 10); }
+    }
     // HIS HEAD, one half after the other
     for (let s = -1; s <= 1; s += 2) {
       const xs = x * s;
       if (xs < -70 && open > 0.3) continue;
       jaw(xs, y, z, j);
       const jx = j[0], jy = j[1], jz = j[2];
-      let k = skull(jx, jy, jz);
+      let k = skull(jx, jy, jz) * JS;
       if (k > d + 24) continue;
       const cav = ell(jx, jy, jz, 0, 186, 22, 35, 80, 30);
       const skin = k;
@@ -463,7 +507,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       const top = o.a[1] + uy * h, px = o.a[0] + ux * h;
       const len = o.h * (0.35 + 0.65 * vn(h * 5.3, 1, o.seed)) * (vn(h * 11, 4, o.seed) > 0.24 ? 1 : 0.3);
       const dn = top - y;
-      const wob = Math.sin(dn * 0.09 + h * 7 + t * 1.5) * 3 * (dn / 40);
+      const wob = Math.sin(dn * 0.09 + h * 7 + TT * 2) * 3 * (dn / 40);
       const e = Math.max(Math.abs(z - o.a[2] - wob) - 1, dn - len, -dn, Math.abs(x - px)) * 0.6;
       if (e < d) { d = e; mat = M.rag; }
     }
@@ -512,6 +556,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
         if (c < e) e = c;
       }
       // (rings of muscle, gathered)
+      if (pose.bareEye) e = 99;
       if (e < d + 3) { d = Math.min(d, e); if (e <= d) { mat = M.tongue; tubeI = -2; } }
       if (e < 24) for (const o of barbs) {
         const ux = o.b[0] - o.a[0], uy = o.b[1] - o.a[1], uz = o.b[2] - o.a[2];
@@ -538,7 +583,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
     return d * 0.82;
   };
 
-  const pic: Pic = { w: W, h: H, ax, ay, d: new Uint8ClampedArray(W * H * 4), z: new Float32Array(W * H).fill(-1e9) };
+  const pic: Pic = { w: W, h: H, ax, ay, d: new Uint8ClampedArray(W * H * 4), z: new Float32Array(W * H).fill(-1e9), anchors: [] };
   const put = (i: number, k: number, c: RGB): void => {
     const o = (k * W + i) * 4;
     pic.d[o] = c[0]; pic.d[o + 1] = c[1]; pic.d[o + 2] = c[2]; pic.d[o + 3] = 255;
@@ -603,7 +648,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       const gl = Math.hypot(...LG);
       const under = (nx * LG[0] + ny * LG[1] + nz * LG[2]) / gl;
       const climbs = Math.exp(-Math.max(0, wy) / 105);
-      const w1 = t * 1.7;
+      const w1 = TT;
       const n1 = vn(wx * 0.04 + Math.cos(w1) * 0.4, wy * 0.045, wz * 0.03 + Math.sin(w1) * 0.4);
       const net = Math.max(0, 1 - Math.abs(n1 - 0.5) * 7);
       let gold = Math.max(0, under * 1.1 + 0.12) * climbs * (0.55 + 0.75 * net) * (1 - occ * 0.6);
@@ -782,7 +827,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
         const al = -(vy * RY + vz * RZ);
         const dx = vx, dy = vy + RY * al, dz = vz + RZ * al;
         const dist = Math.sqrt(dx * dx * 0.5 + dy * dy * 0.85 + dz * dz);
-        const cloud = vn(j[0] * 0.05 + t * 0.2, j[1] * 0.05, 5) * 0.6 + vn(j[0] * 0.12, j[1] * 0.12 - t * 0.3, 8) * 0.4;
+        const cloud = vn(j[0] * 0.05 + Math.cos(TT) * 0.45, j[1] * 0.05, 5 + Math.sin(TT) * 0.45) * 0.6 + vn(j[0] * 0.12 + Math.sin(TT) * 0.4, j[1] * 0.12, 8 + Math.cos(TT) * 0.4) * 0.4;
         let B = belly * 1.2 * Math.exp(-(dist * dist) / 3000) * (0.42 + 0.62 * cloud);
         let seenB = B, manPart = 0, manLit = 0;
         const front0 = (a: number, b: number, e: number, l: number): number => (a * -0.3 + b * 0.5 + e * 0.8) / l;
@@ -832,6 +877,9 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       }
       // into the water: he goes dark and gold under it
       if (seamFire) c = IRIS[5];
+      // (his end: the light gone out of him, he runs and goes brown and black)
+      if (melt > 0) { const g = (c[0] * 0.5 + c[1] * 0.4 + c[2] * 0.1) / 255; const q = seven('#050509 #0d0b12 #1b1419 #33221e #553625 #7e5530 #a97a42')[cl(Math.floor(g * 8 + dith * 6), 0, 6)]; c = mix(c, q, cl(melt * 1.5)); }
+      if (pose.dim) c = mix(c, [6, 14, 20], pose.dim);
       if (wy < 3) c = mix(c, mix(GOLD[2], GLASS[1], 0.5), sm(3, -20, wy) * 0.9);
       put(i, k, c);
       if (wy < -4) pic.d[(k * W + i) * 4 + 3] = Math.round(255 * sm(-22, -4, wy));
@@ -861,6 +909,8 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
     const l = Math.hypot(dirx, diry) || 1;
     const [ux, uy] = [dirx / l, diry / l];
     const op = cl(smallK * 1.6 - h3(seed, 3, 3) * 0.6) * (h3(seed, 8, 8) > 0.93 ? 0.3 : 1);
+    pic.anchors?.push([sx, sy, r, Math.atan2(uy, ux), seed]);
+    if (pose.lidsOnly) return;
     const R0 = Math.ceil(r + 3);
     for (let b = -R0; b <= R0; b++) for (let a = -R0; a <= R0; a++) {
       const [x, y] = [X + a, Y + b];
@@ -880,7 +930,7 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
         put(x, y, c);
       } else if (Math.abs(u) < 1.25 && Math.abs(v) < lens + 0.32) {
         // its lids: a dark seam, a swollen wet edge over it
-        put(x, y, Math.abs(v) < lens + 0.1 || Math.abs(u) > 1 ? hex('#0a0810') : v < 0 ? HIDE[5] : HIDE[2]);
+        put(x, y, Math.abs(v) < lens + (op < 0.12 ? 0.16 : 0.1) || Math.abs(u) > 1 ? hex('#0a0810') : v < 0 ? HIDE[op < 0.12 ? 6 : 5] : HIDE[4]);
       }
     }
   };
@@ -942,37 +992,43 @@ export function paintGiant(pose: Pose, W = 460, H = 340, ax = 230, ay = 270): Pi
       if ((f < 0.12 || f > 0.88 || Math.abs(f - 0.5) < 0.08) && fat && y + 1 < H) put(x, y + 1, R7.spit[3]);
     }
   };
-  if (open > 0.4 && !pose.only) {
+  if (open > 0.4 && !pose.only && melt < 0.12) {
     for (const [yl, yr, sag, fat] of [[104, 100, 5, 1], [122, 114, 9, 1], [138, 142, 14, 0], [170, 156, 20, 1], [196, 188, 26, 0]]) {
       const a = seen(out(unjaw([-3, yl, rimZ(yl) + 3], -1))), b = seen(out(unjaw([-3, yr, rimZ(yr) + 3], 1)));
       string(a, b, sag, fat);
     }
   }
-  const cols: [number, number][] = [];
-  for (let i = 3; i < W - 3; i++) for (let k = 2; k < H - 26; k++) {
-    const o = k * W + i;
-    if (mats[o] < 0) continue;
-    const below = mats[o + W];
-    const fall = below < 0 || pic.z[o] - pic.z[o + W] > 16;
-    if (fall && h3(i, k, 77) > (mats[o] === M.hide || mats[o] === M.arm ? 0.82 : 0.86)) cols.push([i, k]);
-  }
-  for (const [i, k] of cols) {
-    const m = mats[k * W + i];
-    if (m === M.eye || m < 0) continue;
-    if (k > ay - 4 && Math.abs(i - ax) < 90) continue;
-    if (k > ay + 14) continue;
-    const L = 3 + Math.floor(h3(i, k, 78) ** 3 * 26);
-    for (let e = 1; e <= L; e++) {
-      const y = k + e;
-      if (y >= H - 1) break;
-      const o = y * W + i;
-      if (mats[o] === M.eye || mats[o] === M.tooth) break;
-      const c = m === M.raw || m === M.tooth || m === M.maw ? R7.spit[e === L ? 6 : 3] : e === L ? hex('#b7cdb0') : HIDE[e < 3 ? 4 : 5];
-      if (h3(i, y >> 1, 79) > 0.16) put(i, y, c);
+  // WATER RUNS OFF HIM: threads at their own places, each drop falling down its own
+  for (let i = 3; i < W - 3; i++) {
+    if (h3(i, 0, 77) < 0.52) continue;
+    let ran = 0;
+    for (let k = 2; k < H - 26 && ran < 3; k++) {
+      const o = k * W + i;
+      const m = mats[o];
+      if (m < 0 || m === M.eye) continue;
+      const fall = mats[o + W] < 0 || pic.z[o] - pic.z[o + W] > 16;
+      if (!fall || h3(i, ran, 76) > 0.5) { if (fall) ran++; continue; }
+      ran++;
+      if (k > ay - 4) break;
+      const L = 5 + Math.floor(h3(i, ran, 78) ** 2 * 30);
+      const at0 = ((t / LOOP) * (1 + Math.floor(h3(i, ran, 80) * 3)) + h3(i, ran, 79)) % 1;
+      const drop = Math.floor(at0 * (L + 6));
+      for (let e = 1; e <= L; e++) {
+        const y = k + e;
+        if (y >= H - 1) break;
+        const q = y * W + i;
+        if (mats[q] === M.eye || mats[q] === M.tooth) break;
+        const spit = m === M.raw || m === M.tooth || m === M.maw;
+        if (e === drop || e === drop - 1) put(i, y, spit ? R7.spit[6] : hex('#b7cdb0'));
+        else if (e < drop && e > drop - 7 && h3(i, e, 81) > 0.25) put(i, y, spit ? R7.spit[3] : HIDE[5]);
+        else if (e < 3) put(i, y, spit ? R7.spit[2] : HIDE[4]);
+      }
+      k += 8;
     }
   }
   if (tongue) pic.eye = seen(EC);
   pic.mouth = seen(out([0, 110, 50]));
+  pic.at = { mouth: pic.mouth, root: seen(out([0, 92, 20])), shl: seen(out([-92, 138, 0])), shr: seen(out([92, 138, 0])), belly: seen(out([0, 40, 60])), back: seen(out([0, 180, -50])) };
   return pic;
 }
 

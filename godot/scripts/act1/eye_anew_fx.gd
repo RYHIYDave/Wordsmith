@@ -169,16 +169,16 @@ static func wave(g, crest: PackedVector2Array, foot: PackedVector2Array, back: P
 
 ## HIS GAZE: blades of fire side by side from his eye to the stone and along it, dark between them, torn at its sides, running out from him.
 static func beam(g, S: Vector2, eye: Vector2, land: Vector2, far: Vector2, across: Vector2, gut: float, t: float) -> void:
-	const FIRE := [Color("#4a0a36"), Color("#a3145c"), Color("#f03a72"), Color("#ff8a48"), Color("#ffd062"), Color("#fff6cc")]
+	const FIRE := [Color("#6e1022"), Color("#c02a20"), Color("#f0701c"), Color("#ffae34"), Color("#ffe27a"), Color("#fffdf0")]
 	var half: float = F.GAZE["width"] / 2.0
 	var a := _P(S, land.x, land.y)
 	var a_side := _P(S, land.x + across.x * half, land.y + across.y * half) - a
 	var f := _P(S, far.x, far.y)
-	var side2 := Vector2(maxf(5.0, absf(a_side.x)), 0.0)
+	var side2 := Vector2(maxf(9.0, absf(a_side.x)), 0.0)
 	for part in 2:
 		var p0 := eye if part == 0 else a
 		var p1 := a if part == 0 else f
-		var s0 := Vector2(4.0, 0.0) if part == 0 else a_side
+		var s0 := Vector2(8.0, 0.0) if part == 0 else a_side
 		var s1 := side2 if part == 0 else a_side
 		var long := p0.distance_to(p1)
 		var n := maxi(2, int(long / 9.0))

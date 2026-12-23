@@ -42,7 +42,7 @@ const THROUGH: readonly RGB[] = [hex('#4a0d1c'), hex('#8e2119'), hex('#d8501c'),
 const COLD_GLINT = hex('#dfeadb');
 const COLD_SHEEN = hex('#8fa79a');
 const WARM_GLINT = hex('#ffeeb8');
-const IRIS = seven('#3a0628 #86104e #e02a6e #ff5a5e #ff9a3e #ffd25a #fff3b0');
+const IRIS = seven('#2a0614 #6e1022 #c02a20 #f0601c #ffa02a #ffd650 #fff8c8');
 
 const cl = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 const sm = (a: number, b: number, v: number): number => {
