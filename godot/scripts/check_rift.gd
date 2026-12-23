@@ -67,6 +67,16 @@ func _borrow() -> void:
 			recs[kind] = q
 
 
+## The Chieftain as the game draws him now (monsters.gd load_floor does the same; call_up_as does not know his redrawn figure).
+func _chief() -> void:
+	var MM = M._monsters
+	var drawn: String = preload("res://scripts/act1/warchief.gd").figure_of("warchief")
+	if not MM._info.has(drawn):
+		MM._info[drawn] = MM._info["warchief"]
+	if not MM._figures.has("warchief"):
+		MM._figures["warchief"] = preload("res://scripts/baked_figure.gd").new(MM._figures_dir, drawn, MM._info)
+
+
 func _call(kind: String, at: Vector2, to: Vector2):
 	if not M.map.walkable(floori(at.x), floori(at.y)):
 		return null
@@ -77,7 +87,7 @@ func _call(kind: String, at: Vector2, to: Vector2):
 
 
 ## `n` of the horde on their feet in the circle, coming at him.
-func _horde(c: Vector2, n: int, near: float, far: float, him: Vector2, rng: RandomNumberGenerator) -> Array:
+func _horde(c: Vector2, n: int, near: float, far: float, him: Vector2, rng: RandomNumberGenerator, big := true) -> Array:
 	var out: Array = []
 	var stood: Array = []
 	for i in n * 30:
@@ -88,7 +98,7 @@ func _horde(c: Vector2, n: int, near: float, far: float, him: Vector2, rng: Rand
 		if at.distance_to(him) < 1.5 or stood.any(func(p): return p.distance_to(at) < 0.72):
 			continue
 		var k := out.size()
-		var m = _call("brute" if k % 11 == 5 else ("deer" if k % 5 == 2 else ("skeleton" if k % 5 == 4 else "wolf")), at, him)
+		var m = _call("brute" if big and k % 15 == 7 else ("deer" if big and k % 5 == 2 else ("skeleton" if k % 5 == 4 else "wolf")), at, him)
 		if m != null:
 			out.append(m)
 			stood.append(at)
@@ -101,6 +111,7 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	DirAccess.make_dir_recursive_absolute(dir + "/rooms")
 	h.unhurt = true
+	h.walked = 9999.0
 	M.loot.taught = true
 	M.loot.ring_lit = true
 	M.visit_roll = false
@@ -136,40 +147,49 @@ func run(main, hero, d: String) -> void:
 	await _snap("1_shimmer")
 	rip.queue_free()
 	# 2: torn open round him, the horde at him
-	_put(c + Vector2(0.9, 0.9), Vector2(-1, -1))
+	_put(c + Vector2(0.5, 0.5), Vector2(-1, -1))
 	await M._wait(0.8)
 	var R := Rift.new()
 	R.tear(M, c, 6.2)
-	_horde(c, 32, 1.6, 6.6, h.world, rng)
-	await M._wait(0.55)
+	_horde(c, 36, 1.6, 6.4, h.world, rng)
+	await M._wait(0.4)
 	_quiet()
 	await _snap("2_open")
 	# 3: nearly shut
 	_clear()
-	R.R = 1.9
+	R.R = 2.2
 	_put(c, Vector2(-1, 0.2))
 	await M._wait(0.8)
-	_horde(c, 6, 1.0, 2.0, h.world, rng)
+	_horde(c, 5, 1.7, 2.3, h.world, rng, false)
 	await M._wait(0.4)
 	_quiet()
 	await _snap("3_shut")
 	# 4: the guardian
 	_clear()
 	R.R = 6.2
-	_put(c + Vector2(2.4, 2.4), Vector2(-1, -1))
+	_put(c + Vector2(2.7, 0.6), Vector2(-1, 0.3))
 	await M._wait(0.8)
 	var g := Rift.Rip.new()
-	g.tall = 300.0
-	g.wide = 170.0
+	g.tall = 226.0
+	g.wide = 200.0
 	g.off = 0.0
-	g.curl = 46.0
-	g.glow = 0.75
-	var gp := c + Vector2(-1.9, -1.9)
+	g.curl = 44.0
+	g.glow = 0.5
+	var gp := c + Vector2(-1.9, 1.4)
 	g.position = Iso.to_screen(gp.x, gp.y)
 	M._monsters.stands.add_child(g)
-	_horde(c, 8, 3.2, 5.0, h.world, rng)
-	_call("warchief", gp + Vector2(0.7, 0.7), h.world)
-	await M._wait(0.35)
+	_horde(c, 11, 3.0, 5.2, h.world, rng, false)
+	_chief()
+	var boss = _call("warchief", gp + Vector2(0.4, 0.4), h.world)
+	# (his step through the tear, held for the picture: off the floor's list, so that nothing turns him; his own walk's frame)
+	if boss != null:
+		M._monsters.list.erase(boss)
+		boss.face = Vector2(1.0, 0.1).normalized()
+		boss._list = "walk"
+		boss._anim_t = 3.0 / 12.0
+	await M._wait(0.25)
+	if boss != null:
+		boss._show()
 	_quiet()
 	await _snap("4_guardian")
 	print("RIFT DONE: %d monsters on their feet, %d frames a second here" % [M._monsters.list.size(), Engine.get_frames_per_second()])

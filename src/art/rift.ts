@@ -4,7 +4,7 @@
 //   riftGroundAt   the ground inside the circle, its middle the rift's: dark ice, long pale cracks, snow blown over it in drifts
 //   riftWindowAt   what is seen through the tear standing in the air: the night sky, the far shore's pines, the ice below
 //   riftPine       a pine heavy with snow, black under it: what stands about in there
-import { bay, mixc, rnd } from './endless_splash';
+import { mixc, rnd } from './endless_splash';
 import type { C } from './endless_splash';
 import { CRACK, ICE, MERE_HORIZON, PINE, SKY, SNOW, band, shoreAt, skyAt, vn } from './frozen_mere';
 
@@ -17,7 +17,8 @@ function drift(x: number, y: number): number {
   const u = x - y;
   const v = x + y;
   const d = vn(u * 0.34 + 9, v * 0.8 + 3, 201) * 0.75 + vn(u * 0.9, v * 2.1, 202) * 0.35 + vn(u * 3, v * 5, 203) * 0.1;
-  return Math.max(0, d - 0.66);
+  // (thinner toward the middle, where the fight is)
+  return Math.max(0, d - 0.66 - 0.1 * Math.max(0, 1 - Math.hypot(x, y) / 5));
 }
 export function riftGroundAt(px: number, py: number): C {
   const U = (px + 0.5 - RIFT_GROUND.w / 2) / 32;
@@ -92,4 +93,3 @@ export function riftPineAt(px: number, py: number, seed: number): C | null {
   if (f < 1) return band(SNOW, 0.75 - 0.3 * (X / 20) - 0.2 * f, px, py);
   return null;
 }
-void bay;

@@ -5,9 +5,10 @@
 ##     (assets/rift/mere_ground.png, src/art/rift.ts), its trees and its falling snow; the rim torn paper: a white fibrous edge with
 ##     ink run along it, the page itself peeled back in flaps, letters come loose and blowing off.
 ##   WHAT COMES OUT (`pale`): the game's own monsters made pale for the cold, their eyes left burning.
-## WHAT IT COSTS: one picture-sized quad of ground (at most 780 by 390 picture pixels, three looks into a small noise picture and
-## one into the ground's for each), one mesh of flaps (about 700 points) and one of snow (about 400 flakes), all moved by their
-## shaders: nothing of the three is worked out on the phone's processor but the radius handed to them. No light, no screen read.
+## WHAT IT COSTS: one quad of ground, 806 by 402 picture pixels at the most whatever its radius (three or four looks into pictures
+## for each of its pixels, one blend), one mesh of flaps (600 points) and one of snow (1,680 points, 420 flakes), each one draw, moved
+## by their shaders: the processor only hands them the radius. The letters and scraps are drawn by hand each frame, 34 at most.
+## No light, no look back at the screen. Its pictures: 1.9 MB.
 extends Node2D
 
 static var RIFT := false
@@ -85,7 +86,9 @@ void vertex() {
 	float len = UV.y * size;
 	own = COLOR.r;
 	float wide = (0.42 + 0.60 * COLOR.g) * size;
-	float from = 1.25 + 0.45 * COLOR.b;
+	// (nearer the eye they are laid further over, their white side up)
+	float near = clamp((cos(a) + sin(a)) * 0.9, 0.0, 1.0);
+	float from = 1.25 + 0.45 * COLOR.b + 0.75 * near;
 	float roll = 1.7 + 1.9 * COLOR.b + 0.14 * sin(TIME * (3.0 + own * 4.0) + own * 40.0) * flutter;
 	// (the way it goes: 0 toward the middle, a quarter turn straight up, a half turn outward; summed along it)
 	float th = from + roll * s;
@@ -93,7 +96,7 @@ void vertex() {
 	float high = len * (cos(from) - cos(th)) / roll;
 	vec2 r = vec2(cos(a), sin(a));
 	vec2 t = vec2(-r.y, r.x);
-	float half_w = wide * pow(1.0 - s, 0.62) * (1.0 + 0.2 * sin(s * 17.0 + own * 30.0));
+	float half_w = wide * (0.10 + 0.90 * pow(1.0 - s, 0.42)) * (1.0 + 0.2 * sin(s * 17.0 + own * 30.0));
 	vec2 w = r * (rim(a) + 0.06 - inw) + t * (UV.x * half_w + 0.3 * (own - 0.5) * s * len);
 	VERTEX = vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0 - max(high, 0.0) * 39.0);
 	// (the way its underside, the white, faces)
@@ -116,7 +119,7 @@ void fragment() {
 		float word = texture(grain, vec2(k.y * 0.9 + own * 3.0, floor(k.x * k.z * 5.2) * 0.37 + own)).r;
 		if (row > 0.36 && row < 0.62 && word > 0.46 && abs(k.y) < 0.72 && k.x > 0.06) c = mix(c, vec3(0.09, 0.08, 0.13), 0.80);
 	} else {
-		c = mix(vec3(0.20, 0.10, 0.12), vec3(0.72, 0.40, 0.27), l);
+		c = mix(vec3(0.42, 0.33, 0.30), vec3(0.90, 0.76, 0.58), l);
 	}
 	if (abs(k.y) > 0.86) c *= 0.62;
 	COLOR = vec4(c, 1.0);
@@ -143,7 +146,7 @@ const PALE_SHADER := """shader_type canvas_item;
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	float hot = max(t.r - max(t.g, t.b * 0.75), 0.0);
-	float l = pow(clamp(dot(t.rgb, vec3(0.35, 0.45, 0.2)) * 1.5, 0.0, 1.0), 0.75) * 4.0;
+	float l = pow(clamp(dot(t.rgb, vec3(0.35, 0.45, 0.2)) * 1.95, 0.0, 1.0), 0.72) * 4.0;
 	vec3 c = mix(vec3(0.03, 0.045, 0.10), vec3(0.15, 0.21, 0.34), clamp(l, 0.0, 1.0));
 	c = mix(c, vec3(0.36, 0.47, 0.63), clamp(l - 1.0, 0.0, 1.0));
 	c = mix(c, vec3(0.67, 0.76, 0.87), clamp(l - 2.0, 0.0, 1.0));
@@ -278,7 +281,7 @@ func rim_at(a: float) -> float:
 func _stand_things() -> void:
 	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "mere.json"))
 	var tex: Texture2D = load(DIR + "mere_stands.png")
-	for q in [["pine0", -2.6, -3.6], ["pine1", -3.9, -1.7], ["pine2", -0.9, -4.6], ["ice2", 1.5, -4.0], ["pine1", -4.6, 0.9], ["ice1", -3.3, 2.7], ["ice0", 3.6, -2.2]]:
+	for q in [["pine0", -4.0, -3.2], ["pine1", -5.0, -1.1], ["pine2", -2.7, -4.3], ["ice2", 0.7, -4.6], ["ice1", -4.4, 2.3], ["ice0", 4.0, -2.9], ["ice2", 4.4, -2.5]]:
 		var b: Array = J["stands"][q[0]]
 		var s := Sprite2D.new()
 		s.texture = tex
@@ -361,7 +364,7 @@ class Letters extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		for i in N:
+		for i in int(clampf(N * rift.R / 5.0, 8.0, N)):
 			var own := fposmod(i * 0.61803, 1.0)
 			var k := fposmod(t * (0.22 + 0.16 * own) + i * 0.377, 1.0)
 			var a: float = i * TAU / N + own
@@ -378,7 +381,7 @@ class Letters extends Node2D:
 				draw_rect(Rect2(-w * 0.5, -1.5, w, 2.0), Color(0.09, 0.08, 0.13, fade * 0.8))
 			else:
 				draw_set_transform(p, turn, Vector2(2, 2))
-				PixelFont.draw(self, char(65 + (i * 7) % 26), -3.0, -4.0, Color(0.06, 0.05, 0.09, fade), {"scale": 1 if own < 0.7 else 2})
+				PixelFont.draw(self, char(65 + (i * 7) % 26), -3.0, -4.0, Color(0.06, 0.05, 0.09, fade), {"scale": 1 if own < 0.7 else 2, "shadow": Color(0.96, 0.94, 0.89, fade * 0.8)})
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -386,13 +389,13 @@ class Letters extends Node2D:
 ## Small, it is the shimmer; torn wide, what lets the guardian through.
 class Rip extends Node2D:
 	const STEPS := 22
-	const PAPER := [Color("#fffaee"), Color("#ddd6ca"), Color("#a39c9c"), Color("#6e6872")]
+	const PAPER := [Color("#fffcf4"), Color("#e6e2da"), Color("#aaa6aa"), Color("#6e6a78")]
 	const INK := Color("#0e0c16")
-	var tall := 96.0
-	var wide := 9.0
-	var off := 14.0
-	var curl := 9.0
-	var glow := 0.5
+	var tall := 124.0
+	var wide := 17.0
+	var off := 10.0
+	var curl := 21.0
+	var glow := 0.8
 	var t := 0.0
 	var _win: Texture2D
 	var _halo: Node2D
@@ -423,7 +426,7 @@ class Rip extends Node2D:
 		w *= 1.0 + 0.05 * sin(t * 2.2 + u * 5.0)
 		if i == 0 or i == STEPS:
 			w = 0.0
-		return [Vector2(mid - w - (_n(i, 1) - 0.5) * minf(w, 9.0), y), Vector2(mid + w + (_n(i, 2) - 0.5) * minf(w, 9.0), y + 1.0)]
+		return [Vector2(mid - w - (_n(i, 1) - 0.5) * minf(w, maxf(9.0, wide * 0.13)), y), Vector2(mid + w + (_n(i, 2) - 0.5) * minf(w, maxf(9.0, wide * 0.13)), y + 1.0)]
 
 	func _draw() -> void:
 		var L: Array = []
@@ -436,8 +439,8 @@ class Rip extends Node2D:
 			var pts := PackedVector2Array([L[i], Q[i], Q[i + 1], L[i + 1]])
 			var uv := PackedVector2Array()
 			for p in pts:
-				uv.append(Vector2(0.5 + p.x / 256.0, clampf(1.0 + (p.y * minf(1.0, 330.0 / tall)) / 384.0, 0.0, 1.0)))
-			var w := Color(1.25, 1.25, 1.25)
+				uv.append(Vector2(0.5 + p.x / 256.0, clampf(0.667 + (p.y + off + tall * 0.34) / 384.0, 0.0, 1.0)))
+			var w := Color(1.32, 1.3, 1.36)
 			draw_primitive(pts, PackedColorArray([w, w, w, w]), uv, _win)
 		# (its edges: the page peeled back from the rip each way, rolled: lit along the roll, dark where it turns under)
 		for side in 2:
@@ -459,9 +462,29 @@ class Rip extends Node2D:
 				draw_line(a, b, INK, 2.0)
 				draw_line(a + Vector2(way * ka, -ka * 0.35), b + Vector2(way * kb, -kb * 0.35), INK, 2.0)
 				# (writing on it)
-				if i % 2 == 1 and ka > 14.0:
-					var c := a + Vector2(way * ka * 0.28, -ka * 0.1)
-					draw_line(c, c + Vector2(way * ka * 0.34, -ka * 0.12), Color(INK, 0.75), 2.0)
+				for row in (3 if ka > 24.0 else 1):
+					if ka < 9.0 or _n(i * 3 + row, 41 + side) < 0.25:
+						continue
+					var c := a.lerp(b, (row + 0.5) / (3.0 if ka > 24.0 else 1.0)) + Vector2(way * ka * 0.24, -ka * 0.084)
+					var long := ka * (0.22 + 0.3 * _n(i * 5 + row, 43 + side))
+					draw_line(c, c + Vector2(way * long, -long * 0.35), Color(INK, 0.8), 2.0)
+
+		# (it runs on, a hair's width, past each end; letters and snow come out of it)
+		var top: Vector2 = L[0]
+		draw_polyline(PackedVector2Array([top, top + Vector2(5, -9), top + Vector2(1, -16), top + Vector2(6, -27)]), INK, 2.0)
+		draw_polyline(PackedVector2Array([L[STEPS], Vector2(L[STEPS].x - 4, -off * 0.5), Vector2(L[STEPS].x + 1, 0)]), INK, 2.0)
+		for i in 26:
+			var own := _n(i, 31)
+			var k := fposmod(t * (0.16 + 0.2 * own) + i * 0.377, 1.0)
+			var way := -1.0 if i % 2 == 0 else 1.0
+			var p := Vector2(way * (wide * 0.3 + k * (30.0 + 0.45 * tall * own)) + 14.0 * k, -off - tall * (0.2 + 0.6 * _n(i, 37)) + (k * k * 60.0 if i % 4 != 0 else -k * 50.0))
+			var fade := minf(1.0, (1.0 - k) * 3.0) * minf(1.0, k * 8.0)
+			if i % 4 == 0:
+				draw_set_transform(p, sin(t * 2.0 + i) * 0.8, Vector2(2, 2))
+				preload("res://scripts/pixel_font.gd").draw(self, char(65 + (i * 5) % 26), -3.0, -4.0, Color(INK, fade), {"shadow": Color(PAPER[0], fade * 0.8)})
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			else:
+				draw_rect(Rect2(p.floor(), Vector2(3, 3) if own > 0.4 else Vector2(2, 2)), Color(0.95, 0.97, 1.0, fade))
 
 	func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
 		draw_primitive(PackedVector2Array([a, b, c, d]), PackedColorArray([col, col, col, col]), PackedVector2Array())
