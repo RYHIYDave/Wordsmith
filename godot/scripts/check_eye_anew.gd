@@ -25,6 +25,7 @@ var h
 var b
 var f
 var S: Vector2
+var died := 0.0
 
 
 func run(main, hero, dir: String) -> void:
@@ -61,8 +62,15 @@ func run(main, hero, dir: String) -> void:
 		var q: Array = SHOTS[w]
 		h.world = F.stone_to_world(S, q[3].x, q[3].y)
 		h._place()
-		await _begin(int(q[0]), str(q[1]))
-		await _secs(float(q[2]))
+		# (his death's: all of one death)
+		if q[1] == "die" and b.dead:
+			await _secs(float(q[2]) - died)
+			died = float(q[2])
+		else:
+			await _begin(int(q[0]), str(q[1]))
+			await _secs(float(q[2]))
+			if q[1] == "die":
+				died = float(q[2])
 		var all := true
 		for g in Art.held:
 			for i in Art.held[g]["sheets"].size():
