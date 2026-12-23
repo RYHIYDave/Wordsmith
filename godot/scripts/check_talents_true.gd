@@ -5,7 +5,7 @@
 ##   look      the soul flying in and hitting, frame by frame, and Pyre's burst (his own weapon's numbers).
 ##   cards     the four cards of the owner's picture, as they are and with the true words.
 ##   strength  `--lv=10|20|50`: every hero (the level select's test hero of floor 6, 15 or 20; at 50 floor 20's with 25 levels more on what
-##             he grows with) against one enemy, six (each fallen one's place taken at once) and a boss, all held where they stand: tap, hold
+##             he grows with) against one enemy, six (the next six a second after the last of them is dead; that second not counted) and a boss, all held where they stand: tap, hold
 ##             and swipe as often as they are ready, his change or her Aura too; damage a second over SECS. `--cls=` one hero.
 extends "res://scripts/check_cards_true.gd"
 
@@ -162,6 +162,16 @@ func _chain() -> int:
 
 # --- seen ---
 
+## (plain skeletons all: no word's name over the one that is struck)
+func _plain_pack() -> void:
+	for m in pack:
+		m.queue_free()
+	M._monsters.list.clear()
+	pack = []
+	for k in 8:
+		pack.append(M._monsters.call_up("skeleton", home + way * 3.0, 900, -way))
+
+
 func _look() -> void:
 	TT.TALENTS_TRUE = M._arg("talentstrue") == "1"
 	var tag := "on" if TT.TALENTS_TRUE else "off"
@@ -169,6 +179,7 @@ func _look() -> void:
 	await M._wait(4.0)
 	pin = false
 	M.loot.derive()
+	_plain_pack()
 	await _demon([[1.6, 0.0], [5.4, 0.6]], ["damnedsouls"])
 	for m in pack:
 		m.max_life = 2000.0
@@ -192,6 +203,7 @@ func _look() -> void:
 	await _hall("warlock")
 	pin = false
 	M.loot.derive()
+	_plain_pack()
 	await M._wait(4.0)
 	await _lay([[2.6, 0.0], [3.4, 0.6], [3.2, -0.8]], ["pyre"])
 	for m in pack:
@@ -277,6 +289,10 @@ func _strength(l: int) -> void:
 				TT.TALENTS_TRUE = s[2]
 				h.talents = (Talents.starting(c) as Array) + (s[1] as Array)
 				h.picks["aura"] = "lightning"
+				# (`--pyre=`, `--souls=`: another share, for sizing it)
+				for k in ["pyre", "souls"]:
+					if M._arg(k) != "" and s[2]:
+						Talents.D["warlockTalents"][k]["share"] = float(M._arg(k))
 				h.talents_changed()
 				M.loot.derive()
 				_words("fire" if worded else null, "lightning" if worded else null)
@@ -331,6 +347,8 @@ func _fight(c: String, scene: String, life: float) -> float:
 	var t := 0.0
 	var done := 0.0
 	var since := 0.0
+	var fought := 0.0
+	var gone := 0.0
 	while t < SECS + WARM:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
@@ -338,21 +356,31 @@ func _fight(c: String, scene: String, life: float) -> float:
 		since += dt
 		h.life = h.max_life
 		h.mana = h.max_mana
+		# (a crowd: the next six a second after the last of the six before, that second not counted: a crowd that filled up again at once
+		# fed Pyre and the souls for ever)
+		var up := false
 		for k in n6:
 			var m = foes[k]
 			var now: float = m.life if is_instance_valid(m) and not m.dead else 0.0
 			if t > WARM:
 				done += maxf(0.0, was[k] - now)
-			if now <= 0.0:
-				foes[k] = _foe(spots[k], scene, life)
-				now = life
-			else:
+			if now > 0.0:
+				up = true
 				m.world = spots[k]
 				m.thrown = {}
 				# (a boss waits, unhurt, for his gate and his entrance: this one has none)
 				m.waits = false
 				_hold(m)
 			was[k] = now
+		if up:
+			fought += dt if t > WARM else 0.0
+			gone = 0.0
+		else:
+			gone += dt
+			if gone >= 1.0:
+				for k in n6:
+					foes[k] = _foe(spots[k], scene, life)
+					was[k] = foes[k].life
 		var close: bool = c in ["warrior", "brawler"] or (c == "warlock" and K.form == "demon")
 		var there: Vector2 = mid + way * hand * ((1.4 if n6 == 1 else 1.9) if close else 3.0)
 		var moving: bool = not K.move.is_empty() if K != null and c != "brawler" else (h._act == "lunge" or (c == "brawler" and not K.mv.is_empty()))
@@ -371,4 +399,8 @@ func _fight(c: String, scene: String, life: float) -> float:
 	h.auto_attack = false
 	h.auto_whirl = false
 	h.auto_lunge = Vector2.INF
-	return done / SECS
+	if done <= 0.0:
+		var m0 = foes[0]
+		print("STRENGTH ? %s %s: nothing struck; fought %.1f s, hero %s act %s lunge %s at %s, foes at %s, alive %s, shut in %s, state %s, life %s, paused %s" % [c, scene, fought, h.alive, h._act, h._lunge, h.world, mid,
+			is_instance_valid(m0) and not m0.dead, is_instance_valid(m0) and M._monsters.shut_in(m0), m0.state if is_instance_valid(m0) else "-", m0.life if is_instance_valid(m0) else 0.0, M.get_tree().paused])
+	return done / maxf(0.1, fought)
