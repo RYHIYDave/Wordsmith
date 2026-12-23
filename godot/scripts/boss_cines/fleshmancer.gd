@@ -36,14 +36,14 @@ const ENTRANCE := {
 	"alone": true,
 	"zoom": 2.0, "ease": 10.0,
 	"cam": "cam",
-	"line_beside": 16.0,
+	"line_beside": 24.0,
 	"light": {"r": 104.0, "a": 1.0, "up": 26.0, "pool": "#ff4f8a", "pool_a": 0.12, "pool_r": 62.0, "pool_from": -10.0, "pool_in": 0.2},
 	"beats": [
 		{"t": LIFT, "do": "clip", "clip": "lift"},
 		{"t": TORN, "do": "clip", "clip": "torn"},
 		{"t": STAND, "do": "own", "fn": "behind"},
 		{"t": SAY, "do": "own", "fn": "his_line", "secs": 2.4, "says": true},
-		{"t": SAY - 0.3, "do": "name", "secs": 3.4, "at": 0.85},
+		{"t": SAY - 0.3, "do": "name", "secs": 3.4, "at": 0.81},
 	],
 }
 
@@ -54,7 +54,7 @@ const RIGHT := [150.0, 160.0, 140.0, 170.0]
 const LEFT := [-245.0, -255.0, -235.0, -265.0]
 const DOWN := [5.0, 15.0, -5.0, 25.0, -15.0, 32.0, -25.0]
 ## Where he ends, behind his three from where the hero is.
-const BEHIND := {"right": Vector2(-158, -50), "left": Vector2(0, 0)}
+const BEHIND := {"right": Vector2(-52, -52), "left": Vector2(0, 0)}
 ## (so far clear of the hall's two walls toward the eye, tiles: nothing of them over the scene)
 const NEAR_WALL := 3.2
 
@@ -132,11 +132,15 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	# (close, three dots of the screen to one of theirs, while the hero is in it so; back to two as he comes round behind them)
 	var k: float = c._ease(clampf((c.t - STAND + 0.1) / 0.5, 0.0, 1.0))
 	var x := (minf(-190.0, h.x - 30.0) + maxf(48.0, h.x + 32.0)) / 2.0
-	return {"at": home + Vector2(x, lerpf(-32.0, -52.0, k)), "zoom": lerpf(3.0, 2.0, k)}
+	return {"at": home + Vector2(x, lerpf(-34.0, -44.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 
 
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b.get("secs", 2.4)))
+	var s = bones_of(c.m)
+	if s != null and s.side == "left":
+		# (toward the hero, but over the heads of his three)
+		c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": -(c.m.PF.width(LINE) + 10.0) / 2.0 - 18.0, "y": -70.0, "tail": false}}
 
 
 ## Round behind the three, his fight's own pictures on him, turned to the hero.
@@ -172,7 +176,7 @@ class Bones extends Node:
 			spr.append(_stand(w, 0.0))
 			var s := Sprite2D.new()
 			s.texture = Glow.tex()
-			s.modulate = Color(0.02, 0.0, 0.05, 0.6)
+			s.modulate = Color(0.0, 0.0, 0.02, 0.95)
 			s.position = Iso.to_screen(w.x, w.y) - Vector2(0, float(m.mgr.map.lift_at(w.x, w.y)))
 			look.flat_layer.add_child(s)
 			shade.append(s)
@@ -215,12 +219,14 @@ class Bones extends Node:
 		var k := ["idle", "lift", "torn"].find(now)
 		for i in spr.size():
 			var s: Sprite2D = spr[i]
-			shade[i].scale = (Vector2(62, 26) if k == 0 else Vector2(40, 17)) / Glow.tex().get_size()
+			shade[i].scale = (Vector2(62, 26) if k == 0 else Vector2(56, 26)) / Glow.tex().get_size()
 			if k >= 0:
 				_put(s, int(data["dead"][k][i]))
 				continue
 			var w: Vector2 = at + Iso.to_world(Vector2(data["places"][i][0], data["places"][i][1]))
-			var to: Vector2 = m.mgr.hero.world - w
+			# (four facings are all it has: the hero square to the side of it, or a little up the screen, it shows its face, not its back)
+			var on: Vector2 = m.mgr.hero.position - Iso.to_screen(w.x, w.y)
+			var to: Vector2 = Iso.to_world(Vector2(on.x, maxf(on.y, absf(on.x) * 0.2)))
 			var f: Dictionary = bone.frame(to.x, to.y, "idle", (int(t * bone.fps("idle")) + i * 4) % bone.count(0, "idle"))
 			s.texture = f["tex"]
 			s.scale = Vector2.ONE * float(f["scale"])
@@ -248,7 +254,8 @@ class Bones extends Node:
 		_show("stand" if given else str(m._list), t)
 		var c: Vector2 = Iso.to_screen(at.x, at.y)
 		look.spot((c + Vector2(-112, -30)) / 2.0, 92.0, 1.0)
-		look.spot((c + Vector2(-112, -30)) / 2.0, 60.0, 0.7)
+		for s in spr:
+			look.spot((s.position + Vector2(0, -40)) / 2.0, 46.0, 1.0)
 		look.spot((m.mgr.hero.position + Vector2(0, -24)) / 2.0, 40.0, 0.7)
 
 	func give_back() -> void:

@@ -45,8 +45,8 @@ export function faced(deg: number, c: { w: number; h: number; ax: number; ay: nu
 
 /** Where each lies, picture dots from his place (right, down); the way it faces as it lies, and as it hangs. The first is the nearest the eye. */
 export const DEAD: ReadonlyArray<{ at: readonly [number, number]; lie: number; hang: number }> = [
-  { at: [-72, 36], lie: -100, hang: -6 },
-  { at: [-162, 20], lie: 60, hang: 26 },
+  { at: [-72, 29], lie: -100, hang: -6 },
+  { at: [-162, 18], lie: 60, hang: 26 },
   { at: [-114, -24], lie: 25, hang: 2 },
 ];
 const DEAD_CANVAS = { w: 200, h: 190, ax: 100, ay: 150 };
@@ -76,9 +76,9 @@ const HANGS: readonly P[] = [
 ];
 /** TORN: jerked up and toward him by the breastbone, everything loose flung out behind. */
 const JERKED: readonly P[] = [
-  { pz: 17, px: 6, pitch: -30, bend: -26, faceUp: 34, faceTurn: -16, faceTilt: 14, rhx: -13, rhy: -17, rhz: 4, lhx: -9, lhy: 19, lhz: 8, re: 50, le: 50, lfx: -7, lfz: -6, lfy: 7, rfx: -20, rfz: 4, rfy: -6, lk: 14, rk: -18, draw: 1 },
-  { pz: 20, px: 5, pitch: -26, bend: -30, twist: 10, faceUp: 36, faceTurn: -30, faceTilt: -16, rhx: -8, rhy: -19, rhz: 11, lhx: -15, lhy: 14, lhz: -10, re: 60, le: 30, lfx: -22, lfz: 8, lfy: 7, rfx: -7, rfz: -4, rfy: -5, lk: 16, rk: -6, draw: 0.95 },
-  { pz: 17, px: 5, pitch: -28, bend: -24, twist: -10, faceUp: 32, faceTurn: -8, faceTilt: 10, rhx: -16, rhy: -14, rhz: -6, lhx: -6, lhy: 18, lhz: 14, re: 40, le: 60, lfx: -9, lfz: -6, lfy: 5, rfx: -19, rfz: 6, rfy: -7, lk: 10, rk: -12, draw: 0.9 },
+  { pz: 17, px: 6, pitch: -30, bend: -26, faceUp: 14, faceTurn: -20, faceTilt: 14, rhx: -13, rhy: -17, rhz: 4, lhx: -9, lhy: 19, lhz: 8, re: 50, le: 50, lfx: -7, lfz: -6, lfy: 7, rfx: -20, rfz: 4, rfy: -6, lk: 14, rk: -18, draw: 1 },
+  { pz: 20, px: 5, pitch: -26, bend: -30, twist: 10, faceUp: 12, faceTurn: -40, faceTilt: -16, rhx: -8, rhy: -19, rhz: 11, lhx: -15, lhy: 14, lhz: -10, re: 60, le: 30, lfx: -22, lfz: 8, lfy: 7, rfx: -7, rfz: -4, rfy: -5, lk: 16, rk: -6, draw: 0.95 },
+  { pz: 17, px: 5, pitch: -28, bend: -24, twist: -10, faceUp: 10, faceTurn: -20, faceTilt: 10, rhx: -16, rhy: -14, rhz: -6, lhx: -6, lhy: 18, lhz: 14, re: 40, le: 60, lfx: -9, lfz: -6, lfy: 5, rfx: -19, rfz: 6, rfy: -7, lk: 10, rk: -12, draw: 0.9 },
 ];
 const poseOf = (rest: Bones, ...ps: P[]): Posed => Object.assign({}, rest, ...ps) as Posed;
 const momentAt = (s: Skeleton, q: Posed, t: number, come: V3 = [0, 0, 0]): Moment => ({ s, q, t, come, wind: 0, blur: false, glint: 0, bare: false, skull: false }) as unknown as Moment;
@@ -257,7 +257,7 @@ function puff(px: Px, x: number, y: number, r: number, seed: number): void {
   }
 }
 /** Where each one's breast is as it is torn, and the skull's jaws, and his fist: picture dots from his place. */
-const FROM: readonly XY[] = [[-58, -30], [-148, -50], [-100, -90]];
+const FROM: readonly XY[] = [[-58, -36], [-148, -52], [-100, -90]];
 const JAWS: XY = [-34, -72];
 const FIST: XY = [37, -78];
 /** `u` 0 to 1: how far along it is (0.45: the great moment). */
