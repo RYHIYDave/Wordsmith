@@ -23,7 +23,7 @@ export function mixAg(a: AgPose, b: AgPose, k: number, hands = k): AgPose {
     mouth: { p: l3(a.mouth.p, b.mouth.p, k), d: l3(a.mouth.d, b.mouth.d, k), open: mixn(a.mouth.open, b.mouth.open, k), s: mixn(a.mouth.s, b.mouth.s, k) },
     heat: mixn(a.heat, b.heat, k), drift: mixn(a.drift ?? 0, b.drift ?? 0, k), look: mixn(a.look ?? 0, b.look ?? 0, k), jaws: mixn(a.jaws ?? 0.3, b.jaws ?? 0.3, k),
     arms: Object.fromEntries(Object.entries(b.arms).map(([n, q]) => [n, arm(a.arms[n], q)])),
-    ...(shot ? { shot: shot.map(([d, r], i) => [d, mixn(a.shot?.[i][1] ?? 60, b.shot?.[i][1] ?? 60, k)] as const) } : {}),
+    ...(shot ? { shot: shot.map(([d, r, z], i) => { const p = a.shot?.[i] ?? [d, 56, z * 0.4], q = b.shot?.[i] ?? [d, 56, z * 0.4]; void r; return [mixn(p[0], q[0], hands), mixn(p[1], q[1], hands), mixn(p[2], q[2], hands)] as const; }) } : {}),
     ...(loose ? { loose } : {}),
     ...(b.apart || a.apart ? { apart: mixn(a.apart ?? 0, b.apart ?? 0, k) } : {}),
   };
@@ -36,10 +36,11 @@ const but = (a: AgPose, o: Over): AgPose => ({
   arms: Object.fromEntries(Object.entries(a.arms).map(([n, v]) => [n, { ...v, ...(o.arms?.[n] ?? {}) }])),
 });
 
-/** DRAWN TOGETHER before the fan: hauled back and up on its hind hands, the mouth thrown high, its great hands curled in under its breast. */
+/** DRAWN TOGETHER before the fan: hauled back and up on its hind hands, the mouth thrown high; the eight arms it will shoot out cocked four to a side of the mouth, its own great hands curled in under its breast. */
 export const GATHERS: AgPose = but(STANDS, {
   trunk: [[4, 0, 0, 0, 0], [-2, 0, 6, 0, 0], [-8, 0, 16, 0, 0], [-14, 0, 30, 0, 2], [-18, 0, 44, 0, 2]],
   mouth: { p: [38, 0, 146], d: [0.86, 0, 0.5], open: 1 }, heat: 1.6, jaws: 0.9,
+  shot: [[-104, 116, 66], [-84, 126, 104], [-66, 124, 138], [-50, 112, 164], [50, 112, 160], [66, 124, 142], [84, 126, 100], [104, 116, 70]],
   arms: {
     frontL: { hand: [46, 40, 74], pole: [-0.3, 0.9, 0], d: [0.5, -0.3, -0.7], n: [0.8, 0, 0.5], curl: 0.45, floor: false }, frontR: { hand: [46, -40, 74], pole: [-0.3, -0.9, 0], d: [0.5, 0.3, -0.7], n: [0.8, 0, 0.5], curl: 0.45, floor: false },
     reachL: { hand: [34, 98, 190], d: [0.1, 0.4, 0.9], n: [-1, 0, 0.2] }, reachR: { hand: [34, -98, 190], d: [0.1, -0.4, 0.9], n: [-1, 0, 0.2] },
@@ -47,7 +48,7 @@ export const GATHERS: AgPose = but(STANDS, {
   },
 });
 /** The fan's arms still out, hauling back in: their fingers furrow the floor. */
-const FAN_BACK: AgPose = but(FAN, { trunk: [[0, 0, 0, 0, 0], [0, 0, 2, 0, 0], [-4, 0, 6, 0, 0], [-6, 0, 10, 0, 0], [-8, 0, 14, 0, 0]], mouth: { p: [56, 0, 76], open: 0.55 }, heat: 1.1, shot: (FAN.shot ?? []).map(([d, r]) => [d, r * 0.62] as const) });
+const FAN_BACK: AgPose = but(FAN, { trunk: [[0, 0, 0, 0, 0], [0, 0, 2, 0, 0], [-4, 0, 6, 0, 0], [-6, 0, 10, 0, 0], [-8, 0, 14, 0, 0]], mouth: { p: [56, 0, 76], open: 0.55 }, heat: 1.1, shot: (FAN.shot ?? []).map(([d, r]) => [d, r * 0.62, 0] as const) });
 /** COILED before it goes up: sunk on all four, the whole heap gathered low over its foot. */
 export const COILED: AgPose = but(STANDS, {
   trunk: [[22, 0, 0, 14, 12], [16, 0, 0, 6, 6], [10, 0, -14, 4, 6], [2, 0, -28, 0, 6], [-6, 0, -34, 0, 4]],
@@ -65,34 +66,87 @@ export const GAPES: AgPose = but(CROWN, { mouth: { p: [34, 0, 186], d: [0.72, 0,
 export const BITES: AgPose = but(DEVOUR, { trunk: [[8, 0, 0, 0, 0], [10, 0, -2, 0, 0], [14, 0, -6, 0, 0], [20, 0, -12, 0, 0], [28, 0, -14, -8, -10]], mouth: { p: [92, 0, 44], d: [0.95, 0, 0.3], open: 0.1, s: 74 }, heat: 1.2, jaws: 0,
   arms: { frontL: { hand: [96, 92, 12], pole: [-0.5, 0.6, 0.9] }, frontR: { hand: [96, -92, 12], pole: [-0.5, -0.6, 0.9] } } });
 /** It swallows: the head thrown up, the fire flaring in it. */
-const GULPS: AgPose = but(GATHERS, { mouth: { p: [44, 0, 142], d: [0.8, 0, 0.6], open: 0.45 }, heat: 2, arms: { frontL: { hand: [52, 74, 34], d: [0.8, 0.2, -0.5], n: [0.6, 0, 0.8] }, frontR: { hand: [52, -74, 34], d: [0.8, -0.2, -0.5], n: [0.6, 0, 0.8] } } });
+const GULPS: AgPose = but({ ...GATHERS, shot: undefined }, { mouth: { p: [44, 0, 142], d: [0.8, 0, 0.6], open: 0.45 }, heat: 2, arms: { frontL: { hand: [52, 74, 34], d: [0.8, 0.2, -0.5], n: [0.6, 0, 0.8] }, frontR: { hand: [52, -74, 34], d: [0.8, -0.2, -0.5], n: [0.6, 0, 0.8] } } });
 /** A BEAST BURSTS OUT behind its right flank: it swells there, */
 const SWELLS: AgPose = but(STANDS, { trunk: [[0, -4, 2, 8, 12], [-6, -30, 14, 18, 26], [-4, -38, 18, 18, 32], [0, -20, 10, 6, 12], [0, -4, 0, 0, 0]], mouth: { p: [62, 0, 100], open: 1.05, d: [0.85, 0.3, 0.55] }, heat: 1.9, jaws: 0.9, look: -40,
-  arms: { hindR: { hand: [-40, -128, 13] }, backR: { hand: [-60, -96, 170] }, topR: { hand: [10, -84, 190] }, backL: { hand: [-54, 60, 170] } } });
+  arms: { hindR: { hand: [-40, -128, 13] }, backR: { hand: [-54, -86, 150] }, topR: { hand: [10, -84, 190] }, backL: { hand: [-54, 60, 170] } } });
 /** and that much of it is gone: sunk in on that side, the rest of it thrown over to its left, its right hand flung up for its balance, bones flying out of the hole. */
 const HOLLOW: AgPose = { ...but(STANDS, { trunk: [[0, 18, -2, -3, -10], [2, 44, -12, -9, -18], [4, 50, -18, -9, -18], [2, 36, -10, -4, -8], [2, 18, -4, 0, -2]], mouth: { p: [62, 22, 82], open: 1, d: [0.86, 0.42, 0.3] }, heat: 1.6, look: -60,
   arms: { hindR: { hand: [-34, -52, 13] }, frontR: { hand: [64, -92, 96], pole: [-0.4, -0.8, -0.3], d: [0.6, -0.6, 0.5], n: [-0.6, 0, 0.8], floor: false }, backR: { hand: [-78, -62, 128] }, topR: { hand: [-6, -56, 160] }, frontL: { hand: [62, 108, 14] }, hindL: { hand: [-44, 122, 12] } } }),
-  loose: Array.from({ length: 22 }, (_, i) => { const h = (k: number): number => hash(i, k, 641), r = 70 + 100 * h(1); return [[-46 - r * 0.62 + 50 * (h(2) - 0.5), -40 - r * 0.8 + 50 * (h(3) - 0.5), 14 + 110 * h(4)] as V3, 0.8 + 0.5 * h(5), i] as const; }) };
+  loose: Array.from({ length: 22 }, (_, i) => { const h = (k: number): number => hash(i, k, 641), r = 20 + 120 * h(1); return [[-36 - r * 0.62 + 44 * (h(2) - 0.5), -34 - r * 0.8 + 44 * (h(3) - 0.5), 14 + 90 * h(4)] as V3, 0.8 + 0.5 * h(5), i] as const; }) };
 
-type Key = readonly [frame: number, pose: AgPose, ease?: 'in' | 'out' | 'hit'];
+/** IT RIPS ITSELF OPEN for the rain: half reared, its great hands sunk in its own breast, the others in its hump, hauling. */
+export const RIPS: AgPose = but({ ...GATHERS, shot: undefined }, { trunk: [[4, 0, 0, 2, 4], [2, 0, 2, 0, 0], [0, 0, 6, -2, -2], [2, 0, 4, -3, -4], [4, 0, 2, 0, -4]], mouth: { p: [44, 0, 152], d: [0.82, 0, 0.56], open: 0.7 }, heat: 1.1, jaws: 1, arms: {
+  frontL: { hand: [34, 66, 118], pole: [0.2, 1, -0.1], d: [-0.55, -0.8, 0.1], n: [0.7, -0.2, 0.7], curl: 0.75 }, frontR: { hand: [34, -66, 118], pole: [0.2, -1, -0.1], d: [-0.55, 0.8, 0.1], n: [0.7, 0.2, 0.7], curl: 0.75 },
+  reachL: { hand: [-10, 70, 168], pole: [0.2, 0.9, 0.6], d: [-0.4, -0.75, -0.4], n: [0, 0.3, 1], curl: 0.6 }, reachR: { hand: [-10, -70, 168], pole: [0.2, -0.9, 0.6], d: [-0.4, 0.75, -0.4], n: [0, -0.3, 1], curl: 0.6 },
+  topL: { hand: [-26, 36, 182], pole: [0, 0.6, 1], d: [-0.4, -0.5, -0.8], n: [-0.5, 0, 0.6], curl: 0.5 }, topR: { hand: [-34, -40, 178], pole: [0, -0.6, 1], d: [-0.4, 0.5, -0.8], n: [-0.5, 0, 0.6], curl: 0.5 },
+} });
+/** Flung open: the crown, thinner by what it threw. */
+const THROWS: AgPose = but(CROWN, { trunk: [[0, 0, 0, 0, 0], [0, 0, 2, -3, -5], [-2, 0, 4, -4, -7], [-4, 0, 6, -4, -8], [-6, 0, 6, -2, -6]], mouth: { d: [0.88, 0, 0.48], p: [40, 0, 186], open: 1.12 }, heat: 2, jaws: 1 });
+/** Its four arms buckle a moment after the slam: the elbows go out, the trunk drops between them. */
+const BUCKLED: AgPose = but(PRESSED, { arms: { frontL: { pole: [-0.1, 1, 0.35] }, frontR: { pole: [-0.1, -1, 0.35] }, hindL: { pole: [-0.3, 0.9, 0.3] }, hindR: { pole: [-0.3, -0.9, 0.3] } }, jaws: 1 });
+/** It heaves itself up again, one great arm first. */
+const HEAVES: AgPose = but(SLAM, { trunk: [[-4, 0, 0, -8, -10], [0, 3, 2, -4, 0], [-2, 6, 4, -1, 2], [-6, 8, 4, 0, 0], [-10, 8, 6, -2, -2]], mouth: { p: [64, 6, 74], open: 0.75, d: [0.92, 0.1, 0.36] }, heat: 0.9, jaws: 0.4,
+  arms: { frontL: STANDS.arms.frontL, reachL: { hand: [84, 90, 108] }, reachR: { hand: [92, -84, 92] } } });
+/** THE LAST OF THE DEVOURING: it rears off the floor with its jaws at their widest, over what it dragged there. */
+export const LOOMS: AgPose = but(GAPES, { trunk: [[-14, 0, 0, -20, -14], [-10, 0, 2, -6, -4], [-8, 0, 6, 0, 2], [-10, 0, 6, 0, 2], [-8, 0, 6, 0, 0]], mouth: { p: [10, 0, 206], d: [0.92, 0, 0.36], open: 1.35, s: 76 }, heat: 2 });
+/** Its hands raking the floor in toward the mouth, one and then the other. */
+const rakes = (k: number): AgPose => but(DEVOUR, { mouth: { p: [62, 3 * k, 60 + 2 * Math.abs(k)] }, arms: {
+  frontL: { hand: [k > 0 ? 88 : 44, 120, k > 0 ? 16 : 11], curl: k > 0 ? 0.05 : 0.4 }, frontR: { hand: [k > 0 ? 44 : 88, -120, k > 0 ? 11 : 16], curl: k > 0 ? 0.4 : 0.05 } } });
+
+type Key = readonly [frame: number, pose: AgPose, ease?: 'in' | 'out' | 'hit' | 'fall'];
 const swayed = (P: AgPose, k: number): AgPose => but(P, { trunk: P.trunk.map((_, i) => [0, 0.5 * i * k, 0.4 * i * k, 0, 0] as const), heat: P.heat * (1 + 0.08 * k), arms: Object.fromEntries(Object.entries(P.arms).filter(([, a]) => !a.floor).map(([n, a]) => [n, { hand: [a.hand[0] + 4 * k * (hash(n.length, 1, 3) - 0.3), a.hand[1] + 3 * k, a.hand[2] + 5 * k] as V3 }])) });
+/** From the slam on, the same for the rain and the floor arms: frames from it. */
+const DOWN: readonly Key[] = [[0, SLAM, 'hit'], [4, BUCKLED, 'out'], [16, BUCKLED], [29, HEAVES], [44, STANDS]];
+export const SLAMMED = { rain: 44, floorArms: 40 } as const;
 /** THE MOVES: whole poses at frames, 30 a second; the blow's frame is its rule's own. */
 export const AG_MOVES: Readonly<Record<string, readonly Key[]>> = {
-  fan: [[0, STANDS], [14, GATHERS, 'out'], [27, swayed(GATHERS, 1)], [32, FAN, 'hit'], [44, FAN], [64, FAN_BACK, 'in'], [78, STANDS, 'out']],
-  rain: [[0, STANDS], [11, COILED, 'out'], [25, CROWN, 'out'], [38, swayed(CROWN, 1)], [41, TIPS, 'in'], [44, SLAM, 'hit'], [50, PRESSED, 'out'], [66, PRESSED], [90, STANDS]],
-  floorArms: [[0, STANDS], [10, COILED, 'out'], [22, CROWN, 'out'], [34, swayed(CROWN, -1)], [37, TIPS, 'in'], [40, SLAM, 'hit'], [46, PRESSED, 'out'], [62, PRESSED], [84, STANDS]],
-  devour: [[0, STANDS], [10, COILED, 'out'], [24, GAPES, 'out'], [33, swayed(GAPES, 1)], [38, DEVOUR, 'hit'], [52, swayed(DEVOUR, 1)], [62, DEVOUR], [66, BITES, 'hit'], [72, BITES], [82, GULPS, 'out'], [96, STANDS]],
-  burst: [[0, STANDS], [12, SWELLS, 'in'], [18, HOLLOW, 'hit'], [21, HOLLOW], [30, { ...HOLLOW, loose: undefined }], [45, STANDS]],
-  falls: [[0, STANDS], [14, CROWN, 'out'], [30, swayed(CROWN, 1)], [31, but(CROWN, { apart: 0.02 })], [72, but(CROWN, { apart: 1.4 })]],
+  attack: [[0, STANDS], [14, GATHERS, 'out'], [27, swayed(GATHERS, 1)], [32, FAN, 'hit'], [44, FAN], [64, FAN_BACK, 'in'], [78, STANDS, 'out']],
+  rain: [[0, STANDS], [8, COILED, 'out'], [18, RIPS, 'out'], [27, swayed(RIPS, 1)], [32, THROWS, 'hit'], [40, swayed(THROWS, 1)], ...DOWN.map(([f, p, e]) => [f + 44, p, e] as const)],
+  floorArms: [[0, STANDS], [10, COILED, 'out'], [22, CROWN, 'out'], [36, swayed(CROWN, -1)], ...DOWN.map(([f, p, e]) => [f + 40, p, e] as const)],
+  devour: [[0, STANDS], [10, COILED, 'out'], [24, GAPES, 'out'], [34, swayed(GAPES, 1)], [38, DEVOUR, 'hit'], [44, rakes(1)], [50, rakes(-1)], [54, rakes(1)], [61, LOOMS, 'out'], [62, LOOMS], [66, BITES, 'hit'], [72, BITES], [82, GULPS, 'out'], [96, STANDS]],
+  burst: [[0, STANDS], [12, SWELLS, 'in'], [15, SWELLS], [18, HOLLOW, 'hit'], [28, HOLLOW], [45, STANDS]],
+  die: [[0, STANDS], [14, CROWN, 'out'], [30, swayed(CROWN, 1)], [31, but(CROWN, { apart: 0.02 }), 'fall'], [76, but(CROWN, { apart: 1.5 }), 'fall']],
 };
+/** STANDING IT IS NEVER STILL, `u` 0 to 1 round: its breath in the trunk and in the fire; a hand comes down and feels over the floor toward him, then the other; the skulls turn. */
+export function idleAt(u: number): AgPose {
+  const a = u * 2 * Math.PI, b = Math.sin(a), feel = (k: number): number => Math.max(0, Math.sin(a + k)) ** 0.8;
+  const hand = (sg: number, k: number): Partial<Arm> => { const f = feel(k); return { hand: [108 - 14 * f, sg * (82 - 22 * f), 88 - 52 * f], d: [0.95, sg * (-0.25 + 0.2 * f), -0.2 - 0.15 * f], curl: 0.12 + 0.12 * f }; };
+  return { ...but(STANDS, { trunk: [[0, 0, 0, 0, 0], [0, 0, 0.6 * b, 0.5 * b, 0.6 * b], [0, 0.6 * b, 1.6 * b, 1 * b, 1.4 * b], [0, 1.2 * b, 2.6 * b, 1.4 * b, 1.6 * b], [1 * b, 1.6 * b, 2.6 * b, 0.8 * b, 0.8 * b]],
+    mouth: { p: [62 + 1.5 * b, 1.8 * b, 90 + 2.2 * b], open: 0.62 + 0.14 * Math.sin(a - 0.8) }, heat: 0.62 + 0.26 * Math.sin(a - 0.8), look: 16 * Math.sin(a + 1), jaws: 0.25 + 0.2 * b,
+    arms: { reachL: hand(1, 0), reachR: hand(-1, Math.PI), topL: { hand: [36 + 6 * b, 40, 166 + 4 * Math.cos(a)] }, topR: { hand: [0 - 5 * b, -56, 164 + 4 * Math.sin(a + 2)] }, backL: { hand: [-58, 66 + 4 * b, 132 + 3 * Math.cos(a)] }, backR: { hand: [-70, -40 + 4 * b, 142 - 3 * b] } } }), t: u };
+}
+/** ITS CRAWL: 0.8 tiles a second, once round in WALK_FOR. */
+export const WALK_FOR = 1.6;
+const STRIDE = (0.8 * WALK_FOR * 39.19) / 0.82;
+/** Four arms set down one after another, each with its weight: the trunk drops onto a hand as it lands and is hauled over it; the drift drags. A hand on the floor stays where it is. */
+export function walkAt(u: number): AgPose {
+  const SW = 0.22, at = { frontL: 0, hindR: 0.25, frontR: 0.5, hindL: 0.75 } as const;
+  const arm = (n: keyof typeof at): Partial<Arm> => {
+    const w = (((u - at[n]) % 1) + 1) % 1, A = STANDS.arms[n], half = (STRIDE * (1 - SW)) / 2;
+    if (w >= SW) return { hand: [A.hand[0] + half - STRIDE * (w - SW), A.hand[1], A.hand[2]] };
+    const k = w / SW, e = k * k * (3 - 2 * k), up = Math.sin(Math.PI * k ** 0.8);
+    return { hand: [A.hand[0] - half + 2 * half * e, A.hand[1] * (1 + 0.05 * up), A.hand[2] + 34 * up], d: [A.d[0], A.d[1], A.d[2] - 0.55 * up], floor: k > 0.97, curl: 0.05 + 0.3 * up };
+  };
+  // (how far each hand has just landed: the drop onto it; and which side is off the floor)
+  const drop = (n: keyof typeof at): number => { const w = (((u - at[n] - SW) % 1) + 1) % 1; return Math.exp(-w * 13); }, off = (n: keyof typeof at): number => { const w = (((u - at[n]) % 1) + 1) % 1; return w < SW ? Math.sin((Math.PI * w) / SW) : 0; };
+  const fall = 13 * (drop('frontL') + drop('frontR')), hind = 11 * (drop('hindL') + drop('hindR')), side = 10 * (off('frontR') + off('hindR') - off('frontL') - off('hindL')), rise = 8 * (off('frontL') + off('frontR'));
+  const go = 5 * (drop('frontL') + drop('frontR') - drop('hindL') - drop('hindR'));
+  return { ...but(STANDS, { trunk: [[-go, 0, 0, 0, 0], [0, 0.3 * side, -0.6 * hind, 0, 0], [go * 0.4, 0.7 * side, -hind, 0, 1], [go, side, rise * 0.6 - 0.7 * fall - 0.3 * hind, 0, 1], [go, 1.2 * side, rise - fall, 0, 0]],
+    mouth: { p: [62 + go, 1.3 * side, 90 + rise - 1.1 * fall], open: 0.6 + 0.02 * fall }, heat: 0.7 + 0.03 * fall, look: 1.6 * side, jaws: 0.2 + 0.06 * fall,
+    arms: { frontL: arm('frontL'), frontR: arm('frontR'), hindL: arm('hindL'), hindR: arm('hindR'),
+      reachL: { hand: [108 + go, 80 + side, 70 + 2 * rise - fall] }, reachR: { hand: [108 + go, -80 + side, 74 + 2 * rise - fall] }, topL: { hand: [36 - go, 40 + 1.6 * side, 166 - 1.4 * fall] }, topR: { hand: [0 - go, -56 + 1.6 * side, 164 - 1.4 * fall] }, backL: { hand: [-58, 66 + side, 132 - hind] }, backR: { hand: [-70, -40 + side, 142 - hind] } } }), t: u };
+}
 /** Its pose at frame `f` of a move. */
 export function agAt(move: string, f: number): AgPose {
+  if (move === 'idle') return idleAt(f);
+  if (move === 'walk') return walkAt(f);
   const K = AG_MOVES[move];
   let i = 0;
   while (i + 2 < K.length && f >= K[i + 1][0]) i++;
   const [f0, a] = K[i], [f1, b, e] = K[i + 1], x = clamp((f - f0) / (f1 - f0));
-  const go = (y: number): number => (e === 'hit' ? y * y : e === 'in' ? y ** 1.8 : e === 'out' ? 1 - (1 - y) ** 2.2 : y * y * (3 - 2 * y));
-  // (the hands behind the trunk, but for a blow, which they land with it)
-  const P = mixAg(a, b, go(x), go(clamp(x * 1.15 - 0.15)));
+  const go = (y: number): number => (e === 'fall' ? y : e === 'hit' ? y * y : e === 'in' ? y ** 1.8 : e === 'out' ? 1 - (1 - y) ** 2.2 : y * y * (3 - 2 * y));
+  // (the hands behind the trunk, and in a blow they come last and land with it)
+  const P = mixAg(a, b, go(x), e === 'hit' ? x ** 2.4 : go(clamp(x * 1.15 - 0.15)));
   return { ...P, t: f / 30 };
 }

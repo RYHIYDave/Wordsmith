@@ -61,8 +61,8 @@ export interface AgPose {
   apart?: number;
   /** Time, for the fire. */
   t?: number;
-  /** THE GRASPING FAN: arms shot out over the floor from under it: each its way (degrees, + to its left) and how far its fingers reach. */
-  shot?: readonly (readonly [number, number])[];
+  /** THE GRASPING FAN: arms shot out over the floor from under it: each its way (degrees, + to its left), how far its fingers reach, and how high it is held (0: on the floor). */
+  shot?: readonly (readonly [number, number, number])[];
   /** Bones thrown up or dragged along: where, how big, and a number of its own (its kind, its turn). */
   loose?: readonly (readonly [V3, number, number])[];
   /** How far the loose bones lie round its foot (0 none, 1 as its foot is broad). */
@@ -134,7 +134,7 @@ export const FAN: AgPose = {
     { p: [28, 0, 70], r: 39, s: 58 },
   ],
   mouth: { p: [66, 0, 60], d: [0.95, 0, 0.32], open: 0.85, s: 54 }, heat: 1.7, drift: 0.9,
-  shot: [[-60, 206], [-43, 232], [-25, 212], [-8, 236], [9, 214], [26, 234], [43, 208], [60, 226]],
+  shot: [[-60, 206, 0], [-43, 232, 0], [-25, 212, 0], [-8, 236, 0], [9, 214, 0], [26, 234, 0], [43, 208, 0], [60, 226, 0]],
   arms: {
     ...both('front', { ...FRONT, u: 0.62, v: 74, hand: [48, 98, 15], pole: [-0.8, 0.6, 0.5], d: [0.75, 0.6, -0.3], n: [0.3, 0, 1], floor: true }),
     ...both('hind', { ...HIND, u: 0.33, v: 84, hand: [-62, 88, 13], pole: [-0.3, 0.8, 0.6], d: [0.1, 0.95, -0.28], n: [0, 0.3, 1], floor: true }),
@@ -371,19 +371,20 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
     deadHand(b, `${nm}h`, ivory, wr, norm(A.d), A.n, side, A.curl ?? 0.05, A.big, A.spread ?? 1, A.floor ? 0 : null);
   }
   // ---- the arms of the dead shot out over the floor from under it: forearm to forearm, hand over wrist, a broad hand clawed into the floor at the end ----
-  (P.shot ?? []).forEach(([deg, far], i) => {
+  (P.shot ?? []).forEach(([deg, far, high], i) => {
     // (not yet out from under it)
     if (far < 84) return;
+    const hi = clamp(high / 60);
     const w: V3 = [Math.cos(deg * D), Math.sin(deg * D), 0], sd: V3 = [-w[1], w[0], 0], h = (q: number): number => hash(i, q, 61), big = 5.6 + 0.9 * h(1), k = 7.6 + 1.6 * h(2);
     const from: V3 = [0, 0, 0], end = far - 8.6 * big, st = 34, seg = 2;
-    const at = (q: number): V3 => at3(from, w, mixn(st, end, q), sd, 9 * Math.sin(q * Math.PI * 1.1) * (i % 2 ? 1 : -1), UP, mixn(20, 15, q) + 13 * Math.sin(q * Math.PI));
+    const at = (q: number): V3 => at3(from, w, mixn(st, end, q), sd, 9 * Math.sin(q * Math.PI * 1.1) * (i % 2 ? 1 : -1), UP, mixn(20 + 0.62 * high, 15 + high, q) + 13 * Math.sin(q * Math.PI) - 0.24 * high * Math.sin(q * Math.PI));
     for (let g = 0; g < seg; g++) {
       const a = at(g / seg), c = at((g + 1) / seg), t = norm(sub(c, a)), y = norm(cross(UP, t));
       longBone(b, `x${i}a${g}`, g ? ivory : honey, at3(a, y, k * 0.6), at3(c, y, k * 0.55), k * 0.68, y, 2, 1.45);
       longBone(b, `x${i}b${g}`, g ? honey : old, at3(a, y, -k * 0.6), at3(c, y, -k * 0.55), k * 0.56, mul(y, -1), 2, 1.45);
       b.ball(`x${i}j${g}`, g ? ivory : honey, at3(a, UP, 1), mul(t, k * 1.3), mul(y, k * 1.45), mul(cross(t, y), k * 1.15), 5, 7);
     }
-    deadHand(b, `x${i}h`, ivory, at(1), norm(at3(w, UP, -0.1)), UP, deg > 0 ? -1 : 1, 0.16, big, 0.95, 0);
+    deadHand(b, `x${i}h`, ivory, at(1), norm(at3(w, UP, mixn(-0.1, 0.9, hi))), norm(at3(UP, w, -0.9 * hi)), deg > 0 ? -1 : 1, mixn(0.16, 0.42, hi), big, 0.95, hi > 0.12 ? null : 0);
   });
   // ---- the fire's light on all that faces it ----
   const g = P.heat * (0.55 + 0.6 * o);

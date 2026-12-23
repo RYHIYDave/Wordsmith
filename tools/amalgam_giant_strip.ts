@@ -6,7 +6,7 @@ import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 declare const process: { argv: string[] };
 const [, , dir, moves, view, flat] = process.argv;
-export const SHOWN: Record<string, readonly number[]> = { fan: [0, 7, 14, 29, 32, 54, 78], rain: [0, 11, 18, 30, 42, 44, 56], floorArms: [0, 10, 16, 28, 38, 40, 52], devour: [0, 24, 36, 38, 52, 66, 82], burst: [0, 6, 12, 16, 18, 30, 45], falls: [14, 28, 33, 38, 44, 52, 72] };
+export const SHOWN: Record<string, readonly number[]> = { attack: [0, 7, 14, 29, 32, 54, 78], rain: [8, 18, 27, 32, 42, 44, 52], floorArms: [10, 16, 28, 38, 40, 58, 69], devour: [24, 38, 44, 50, 61, 66, 82], burst: [6, 12, 15, 17, 18, 30, 45], die: [14, 28, 33, 38, 44, 56, 76], idle: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9], walk: [0, 0.12, 0.24, 0.37, 0.5, 0.62, 0.75, 0.87] };
 const C = G.AG_CANVAS, CW = 460, CH = 430, OX = C.ax - 195, OY = C.ay - 310;
 for (const m of moves.split(',')) {
   const fs = SHOWN[m], W = CW * fs.length, o = Buffer.alloc(W * CH * 4);
