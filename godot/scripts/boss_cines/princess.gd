@@ -39,17 +39,19 @@ const ENTRANCE := {
 		{"t": T.BITE, "do": "own", "fn": "low", "name": "chain_snap", "db": -13.0, "pitch": 2.1},
 		{"t": T.RISE + 0.1, "do": "own", "fn": "low", "name": "nettle", "db": -7.0, "pitch": 1.0},
 		{"t": T.SHAKE, "do": "own", "fn": "show", "clip": "shake"},
-		{"t": T.SHAKE + 0.18, "do": "own", "fn": "low", "name": "swing", "db": -5.0, "pitch": 0.62},
-		{"t": T.SHAKE + 0.28, "do": "own", "fn": "low", "name": "nettle", "db": 0.0, "pitch": 0.75},
+		{"t": T.SHAKE + 0.18, "do": "own", "fn": "low", "name": "swing", "db": 2.0, "pitch": 0.62},
+		{"t": T.SHAKE + 0.28, "do": "own", "fn": "low", "name": "nettle", "db": 6.0, "pitch": 0.75},
 		{"t": T.SHAKE + 0.3, "do": "kick", "n": 1.6},
 		{"t": T.HOLD, "do": "own", "fn": "show", "clip": "fit"},
+		{"t": T.HOLD + 0.55, "do": "own", "fn": "low", "name": "nettle", "db": -9.0, "pitch": 0.55},
+		{"t": T.NOD + 0.1, "do": "own", "fn": "low", "name": "nettle", "db": -8.0, "pitch": 0.7},
 		{"t": T.HUSH, "do": "own", "fn": "show", "clip": "hush"},
 		## (the hiss, all of them, low, swelling)
-		{"t": T.HUSH + 0.35, "do": "own", "fn": "low", "name": "atkSwan", "db": -17.0, "pitch": 0.62},
-		{"t": T.HUSH + 0.6, "do": "own", "fn": "low", "name": "swan_hurt", "db": -14.0, "pitch": 0.5},
-		{"t": T.HUSH + 0.8, "do": "own", "fn": "low", "name": "atkSwan", "db": -10.0, "pitch": 0.55},
-		{"t": T.HUSH + 0.95, "do": "own", "fn": "low", "name": "swan_aggro", "db": -9.0, "pitch": 0.5},
-		{"t": T.HUSH + 1.12, "do": "own", "fn": "low", "name": "atkSwan", "db": -5.0, "pitch": 0.6},
+		{"t": T.HUSH + 0.05, "do": "own", "fn": "low", "name": "atkSwan", "db": -13.0, "pitch": 0.62},
+		{"t": T.HUSH + 0.35, "do": "own", "fn": "low", "name": "swan_hurt", "db": -10.0, "pitch": 0.5},
+		{"t": T.HUSH + 0.65, "do": "own", "fn": "low", "name": "atkSwan", "db": -7.0, "pitch": 0.55},
+		{"t": T.HUSH + 0.88, "do": "own", "fn": "low", "name": "swan_aggro", "db": -6.0, "pitch": 0.5},
+		{"t": T.HUSH + 1.1, "do": "own", "fn": "low", "name": "atkSwan", "db": -3.0, "pitch": 0.6},
 		{"t": T.STILL, "do": "own", "fn": "show", "clip": "still"},
 		{"t": T.FALL, "do": "own", "fn": "show", "clip": "fall"},
 		{"t": T.FALL + 0.04, "do": "own", "fn": "low", "name": "swan_aggro", "db": 0.0, "pitch": 0.85},
@@ -62,7 +64,9 @@ const ENTRANCE := {
 		{"t": T.COVER - 0.25, "do": "name", "secs": 2.4, "at": 0.84},
 		{"t": T.FAR_FROM, "do": "own", "fn": "show", "clip": "wings"},
 		{"t": T.FALL + 0.66, "do": "own", "fn": "low", "name": "gust", "db": -2.0, "pitch": 1.0},
-		{"t": T.COVER + 0.75, "do": "own", "fn": "low", "name": "swan_aggro", "db": -15.0, "pitch": 0.7},
+		## (the vine come into her hand: the sound her fight opens with, kept for here: _still_now)
+		{"t": T.COVER + 0.6, "do": "own", "fn": "low", "name": "princess_roar", "db": -5.0, "pitch": 1.0},
+		{"t": T.COVER + 1.2, "do": "own", "fn": "low", "name": "swan_aggro", "db": -12.0, "pitch": 0.7},
 	],
 }
 
@@ -306,6 +310,8 @@ class Scene extends Node:
 			own_art.fetch()
 			if own_art.whole():
 				_own_held = own_art.sheets.duplicate()
+		if not c.waiting and t < 0.4:
+			_still_now()
 		_her_own(t)
 		_ticks(t, far_off)
 		m._sprite.self_modulate = Color(1.3, 1.3, 1.34) if t < T.NEAR_FROM else Color(1.12, 1.12, 1.14).lerp(Color.WHITE, _e(T.COVER, OVER, t))
@@ -313,6 +319,12 @@ class Scene extends Node:
 		_bed_step(t)
 		if t >= T.FALL:
 			_storm(t)
+
+	## (her vines' great rustle, which her fight opens with as the hero comes into her ground (monsters.gd): not now, for only her needles are heard)
+	func _still_now() -> void:
+		for p in m.mgr.sfx._voices:
+			if p.playing and p.stream != null and str(p.stream.resource_path).contains("princess_roar"):
+				p.stop()
 
 	## (her fight's own small swans, circling her always: not to be seen while these are)
 	func _her_own(t: float) -> void:
