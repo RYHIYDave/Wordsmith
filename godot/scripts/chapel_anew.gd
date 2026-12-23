@@ -82,6 +82,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	deep_far = [0.5, Vector2(342, 61)]
 	deep_near = [0.26, Vector2(-188, 123)]
 	drips = 0.0
+	warm_tint = Color(0.24, 0.1, -0.1, 0.0)
 	dust = Color(1.0, 0.88, 0.62)
 	in_shade = Color(0.84, 0.82, 1.0)
 	in_light = Color(1.22, 1.12, 0.94)

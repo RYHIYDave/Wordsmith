@@ -140,14 +140,20 @@ func _film(C, M, hero) -> void:
 	if M.guide != null:
 		M.guide._speak = {}
 	C._mark("in")
-	await C._for(1.6)
+	await C._for(2.6)
 	await C._to(Vector2(216.5, 186.5), false, 5.0)
 	await C._to(Vector2(221.5, 193.5), false, 6.0)
 	await C._to(Vector2(214.5, 197.5), false, 5.0)
 	C._mark("first")
-	hero.world = Vector2(203.5, 189.5)
-	C._pack(Vector2(195.5, 189.5), [["skeleton", 0, 0], ["skeleton", 1.2, 1.6], ["skeleton", -1, -1.8], ["archer", -4.5, 0.5], ["dagger", -2.5, 3.5]])
-	await C._to(Vector2(193.5, 190.5), true, 13.0)
+	var away := func(at: Vector2, r: float) -> void:
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.boss and m.world.distance_to(at) < r:
+				m.world = Vector2(20.5, 160.5)
+	away.call(Vector2(195, 189), 19.0)
+	hero.world = Vector2(201.5, 187.5)
+	C._pack(Vector2(195.0, 189.0), [["skeleton", 0, 0], ["skeleton", 1.2, 1.6], ["skeleton", -1, -1.8], ["archer", -4.5, 0.5], ["dagger", -2.5, 3.5]])
+	await C._to(Vector2(194.5, 190.0), true, 13.0)
+	await C._for(0.6)
 	C._mark("pit")
 	hero.world = Vector2(88.5, 103.5)
 	for m in M._monsters.list:
@@ -156,6 +162,15 @@ func _film(C, M, hero) -> void:
 	await C._for(0.6)
 	await C._to(Vector2(95.5, 103.5), false, 6.0)
 	await C._to(Vector2(95.5, 91.5), false, 7.0)
+	# (the miners' drift, and what lies at its end)
+	C._mark("mine")
+	var o := Vector2(M.map.breach["o"][0], M.map.breach["o"][1]) if M.map.get("breach") is Dictionary else Vector2(102, 37)
+	away.call(o + Vector2(-2, -10), 16.0)
+	hero.world = o + Vector2(5.5, 1.5)
+	await C._for(0.5)
+	await C._to(o + Vector2(5.5, -11.0), false, 6.0)
+	await C._to(o + Vector2(-8.5, -11.5), false, 6.0)
+	await C._for(0.8)
 	C._mark("second")
 	hero.world = Vector2(75.5, 104.5)
 	for m in M._monsters.list:

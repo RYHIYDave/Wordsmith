@@ -34,6 +34,8 @@ var in_shade := Color(0.86, 0.87, 1.08)
 var in_light := Color(1.24, 1.23, 1.18)
 var day_shade := Color(0.96, 0.94, 0.98)
 var day_light := Color(1.16, 1.1, 0.98)
+## (what a torch's warmth adds to a figure near it)
+var warm_tint := Color(0.42, 0.14, -0.22, 0.0)
 ## (a shadow's colour)
 var night_cast := Vector3(0.14, 0.17, 0.35)
 var day_cast := Vector3(0.33, 0.29, 0.36)
@@ -617,7 +619,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	seen[id] = true
 	var k := _light_at(m.world)
 	var here := at_floor(m.world)
-	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + Color(0.42, 0.14, -0.22, 0.0) * here.g
+	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
