@@ -460,6 +460,23 @@ function slabs(x: number, y: number): [number, number, number, number] {
   const Q = 0.62, [u, v] = toStone(x, y), i = Math.floor(x / Q), j = Math.floor(y / Q), fx = x - i * Q, fy = y - j * Q;
   return [i + j * 1013, mn(fx, Q - fx, fy, Q - fy), u, v];
 }
+/** How far a place of his stone is from the light's own way up through it (below 0: in it): two ragged cracks from the edge toward him, wide there,
+ *  thinning out down the stone; they run along the slabs' joints and jump from one to the next. */
+const CRACKS = [[4.6, 6.4, 0.085, 0.55], [12.3, 4.3, 0.07, -0.35]];
+function crackAt(x: number, y: number): number {
+  const [u, v] = toStone(x, y);
+  let d = 9;
+  CRACKS.forEach(([u0, long, wide, lean], n) => {
+    if (v > long || v < -0.4) return;
+    const at = (t: number): number => u0 + lean * t + (noise(t * 1.15, n * 7, 71) - 0.5) * 1.5 + (noise(t * 4.2, n * 7 + 3, 72) - 0.5) * 0.36, k = 1 - v / long;
+    d = mn(d, ab(u - at(v)) * 0.75 - wide * (0.12 + 1.9 * k * k * k) * (0.55 + 0.9 * noise(v * 3.3, n + 9, 73)) * mn(1, k * 5));
+    // (a side branch, short, from the first)
+    if (n === 0 && v > 2.1 && v < 3.9) d = mn(d, ab(u - at(2.1) + (v - 2.1) * 0.9 + (noise(v * 4, 5, 74) - 0.5) * 0.3) * 0.7 - 0.03 * (3.9 - v) / 1.8);
+  });
+  return d;
+}
+/** How much deeper than its neighbours a slab lies: most by a hair, one in nine sunk; and whether its corner is gone. */
+const sunkBy = (id: number): number => (h2(id, 8) - 0.4) * 0.04 - (h2(id, 9) > 0.89 ? 0.075 : 0);
 function hisStone(): void {
   if (!stoneAt) return;
   const { cx, cy } = stoneAt;
@@ -467,8 +484,8 @@ function hisStone(): void {
     if (z > 0.35) return z - 0.02;
     const [u, v] = toStone(x, y), side = mx(-u, u - SW, -v, v - SD), jet = mx(ab(u - SW / 2) - 1.1, SD - 0.5 - v, v - SD - 3.6), over = 0.1 * h2(Math.floor(u / 0.9), Math.floor(z / 0.3), 4) + 0.1 * h2(Math.floor(v / 0.9), Math.floor(z / 0.3), 5);
     let d = 9;
-    if (side < 1.2) { d = mx(side - over, z); if (d < 0.3 && side < 0) { const [id, e] = slabs(x, y); d = mx(d, z + (h2(id, 8) - 0.4) * 0.035 + (h2(id, 9) > 0.86 ? (e - 0.3) * 0.08 : 0), 0.017 - e - mx(0, -0.55 - z)); } }
-    if (jet < 1) { const k = Math.floor(v / 0.62), q = ((v / 0.62) % 1) * 0.62; d = mn(d, mx(jet - 0.08 * h2(k, 6), z + 0.03 * h2(k, 7), 0.018 - mn(q, 0.62 - q) - mx(0, -0.5 - z))); }
+    if (side < 1.2) { d = mx(side - over, z); if (d < 0.3 && side < 0) { const [id, e] = slabs(x, y); const Q = 0.62, fx = (x / Q - Math.floor(x / Q)) * Q, fy = (y / Q - Math.floor(y / Q)) * Q, lost = h2(id, 10) > 0.93 ? 0.2 + 0.12 * h2(id, 11) - fx - fy + 0.05 * noise(x * 9, y * 9, 75) : -1; d = mx(d, z - sunkBy(id) + (h2(id, 9) < 0.1 ? (fx - 0.3) * 0.09 : 0), mn(mx(0.018 - e, lost), z + 0.075 + 0.05 * h2(id, 12)), -crackAt(x, y)); } }
+    if (jet < 1) { const k = Math.floor(v / 0.62), q = ((v / 0.62) % 1) * 0.62; d = mn(d, mx(jet - 0.08 * h2(k, 6), z + 0.03 * h2(k, 7), mn(0.018 - mn(q, 0.62 - q), z + 0.08))); }
     return d * 0.85;
   };
   put(f, STONE, [cx - 10.4, cy - 10.4, FOOT, cx + 10.4, cy + 10.4, 0.06], false);
@@ -518,7 +535,7 @@ function stoneSkin(px: number, py: number, pz: number, _u: number, nx: number, n
   if (S.m === STONE) {
     if (nz > 0.75 && stoneAt && ab(px - stoneAt.cx) < 14 && ab(py - stoneAt.cy) < 14 && pz > -0.2) {
       const [id, e, u, v] = slabs(px, py), r = h2(id, 21);
-      S.v = (r > 0.87 ? 0.8 : r < 0.13 ? -0.8 : (r - 0.5) * 0.4) - 3.5 + (e < 0.05 ? 0.55 : 0);
+      S.v = pz < -0.05 && (e < 0.03 || pz < -0.07) ? -6 : (r > 0.87 ? 0.8 : r < 0.13 ? -0.8 : (r - 0.5) * 0.5) - 3.5 + (e < 0.05 ? 0.5 : 0); // (the joints: dark, quiet)
       // (worn hollow in the middle, one crack in five, moss along the back edge where the water comes over)
       if (h2(id, 22) > 0.86 && ab((u * 1.6 + Math.sin(v * 5 + r * 9) * 0.15) % 1 - 0.5) < 0.04) S.v -= 1;
       if (noise(u * 0.7, v * 0.9, 23) > 0.55 + mx(0, mn(v, SD - v, u, SW - u)) * 0.1) { S.m = MOSS; S.v = -3; }
@@ -548,8 +565,13 @@ function otherSkin(m: number, x: number, y: number, z: number, nz: number): void
   else if (m === LAMP) { S.v = 5.5; S.lit = 8; } else if (m === RUNE) { S.v = 3.6; S.lit = 6; }
 }
 /** How much a dot takes of the light under the water. */
-function takes(_x: number, _y: number, z: number, _nx: number, _ny: number, nz: number, m: number): number {
+function takes(x: number, y: number, z: number, _nx: number, _ny: number, nz: number, m: number): number {
   const h = z - WET, up = mx(0, nz);
+  // (his stone keeps it out: only its rim has it, and the lips of its two cracks)
+  if (stoneAt && m !== RUNE && z > -0.3 && z < 0.05 && ab(x - stoneAt.cx) < 11 && ab(y - stoneAt.cy) < 11) {
+    const [u, v] = toStone(x, y), rim = mn(u, SW - u, v, SD - v);
+    if (rim > 0.02) { const c = crackAt(x, y); return c < 0.02 ? 2 : c < 0.075 || (rim < 0.1 && v < 0.12) ? 1 : 0; }
+  }
   const k = 1.12 - h * 0.27 - up * (h < 0.1 ? 0.5 : 1.5) + mx(0, -nz) * 0.9 + (m === HIDE ? 0.15 : 0);
   return k > 1.0 ? 2 : k > 0.32 ? 1 : 0;
 }

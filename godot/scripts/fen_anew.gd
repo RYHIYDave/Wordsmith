@@ -13,6 +13,7 @@ const LOOKS := "res://assets/looks/"
 const Packed := preload("res://scripts/packed.gd")
 const Fight := preload("res://scripts/act1/colossus_fight.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
+const Draw := preload("res://scripts/act1/colossus_draw.gd")
 const Places := preload("res://scripts/places_anew.gd")
 ## HIS EYE AT THE GATEWAY, seconds from when the light has come to its place: drawn together to a slit; the lids part; it looks past him, then finds
 ## him; the crimson in it, its pupil closing; the lids again, and down; dark; over.
@@ -120,7 +121,12 @@ func small_pics() -> Array:
 	return [ImageTexture.create_from_image(i), out]
 
 
+func _exit_tree() -> void:
+	Draw.C_STONE = Draw.STONE_TODAY
+
+
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	Draw.C_STONE = [Color("#292742"), Color("#3d3b59"), Color("#555370"), Color("#77748c")]
 	dir = HERE
 	FALL = Vector2(1.55, -0.62)
 	in_shade = Color(0.84, 0.86, 1.06)
