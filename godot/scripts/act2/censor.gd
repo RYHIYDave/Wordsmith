@@ -29,6 +29,7 @@
 ##     mark's blow is his move's (`fear_move`): Strike-Through's line "strike", the page's lines "redact", his ink "ink".
 extends "res://scripts/act1/act1.gd"
 
+const Anew := preload("res://scripts/censor_anew.gd")
 const GAIT := {"pace": 0.8, "cycle": 1.0 / 8.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.0, "slack": 0.6, "trueBack": true}
 const SLASH := {"long": 1.8, "hit": 24.0 / 30.0, "reach": 2.55, "from": -40.0, "to": 35.0, "mark": 1.2}
 const STRIKE := {"long": 2.2, "warn": [0.26, 0.78], "hit": 27.0 / 30.0, "point": Vector2(2.457, -0.186), "speed": 16.0, "most": 12.0, "half": 0.4, "lie": 1.4}
@@ -558,8 +559,22 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["lx"] = hero.world.x
 	a1["ly"] = hero.world.y
 	_ink(m, dt, hero)
+	if Anew.CENSOR_ANEW:
+		_trail(m)
 	# (he moves: off his ink to clean floor)
 	return _walk_off(m, dt)
+
+
+## (HE PAINTED ANEW, off: his hem is ink, and leaves a wet trail that dries behind him; it harms nobody)
+func _trail(m) -> void:
+	var at := Vector2(a1.get("tx", m.world.x), a1.get("ty", m.world.y))
+	var d: float = m.world.distance_to(at)
+	if d > 0.3 or not a1.has("tx"):
+		a1["tx"] = m.world.x
+		a1["ty"] = m.world.y
+		if d > 0.3 and d < 1.5:
+			var f: Vector2 = (m.world - at).normalized()
+			peril(m, "censor:trail", (m.world + at) / 2.0 - f * 0.3, {"dur": 2.2, "done": 1, "fx": f.x, "fy": f.y, "row": randi() % 3})
 
 
 func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
@@ -580,6 +595,9 @@ func forced(m) -> int:
 
 
 func start(m, a: Dictionary, _hero) -> void:
+	# (HE PAINTED ANEW, off: truly turned to each side, never a mirror: his left is his left: censor_anew.gd)
+	if Anew.CENSOR_ANEW:
+		act["hand"] = 1
 	match str(a["id"]):
 		"censor:strike":
 			# (a row begun, or the next of it; the second where the hero is heading)
@@ -592,7 +610,7 @@ func start(m, a: Dictionary, _hero) -> void:
 				var to := _ahead(m)
 				if to != Vector2.INF and to.distance_to(m.world) > 0.5:
 					m.face = (to - m.world).normalized()
-					act["hand"] = hand_of(GAIT["trueBack"], m.face)
+					act["hand"] = 1 if Anew.CENSOR_ANEW else hand_of(GAIT["trueBack"], m.face)
 			# (the line he will draw: from his brush's line, the way he faces now, to the first wall)
 			act["a"] = strike_reach(m, act["hand"])
 			# (its aim marked through its warning: act2/censor_marks.gd)
@@ -768,6 +786,11 @@ func died(m) -> void:
 	# THE BOOK OF STOLEN WORDS BURSTS, where it lies on its lectern: the words fly home
 	var book = m.mgr.censor.get("book")
 	if book is Dictionary:
+		# (HE PAINTED ANEW, off: they come up out of the pool he leaves, as his robe falls in)
+		if Anew.CENSOR_ANEW:
+			peril(m, "censor:book", m.world, {"t": -1.7, "dur": BOOK_FLY, "done": 1})
+			sound(m, "pitch_pour", 0.8)
+			return
 		peril(m, "censor:book", Vector2(book["x"], book["y"]), {"dur": BOOK_FLY, "done": 1})
 		m.mgr.hero.kick(4.0)
 		sound(m, "explode", 0.6)

@@ -225,7 +225,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     const s = v - 0.5;
     for (let i = 0; i < bars.length; i++) {
       if (x.bare > 0 && u < x.bare * 1.3 - 0.1 * hash(i, 1, 3)) continue;
-      const mid = bars[i] + s * (hash(i, 1, 7) - 0.5) * 0.05, hf = (0.02 + 0.006 * hash(i, 2, 7)) * (1 - 0.35 * Math.abs(s));
+      const mid = bars[i] + s * (hash(i, 1, 7) - 0.5) * 0.03, hf = (0.02 + 0.006 * hash(i, 2, 7)) * (1 - 0.35 * Math.abs(s));
       if (Math.abs(u - mid) < hf && s > -0.46 + 0.16 * hash(i, 3, 7) && s < 0.48 - 0.2 * hash(i, 4, 7)) return [ink, u < mid - hf * 0.35 && tone > 3 ? 4 : 1];
     }
     return 0;
@@ -378,7 +378,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     const ribs = b.stuff({ ramp: LACQ, gain: 1.3, lift: -0.06, bold: 1.5 });
     const dead = b.stuff({ ramp: DEAD, gain: 1.5, lift: 0.1, least: 1, takes: 0, whole: 6, seam: 0.4, steps: [1, 1, 2, 4, 4, 5, 5] });
     const mark = b.stuff({ ramp: DEAD, takes: 0 });
-    const hollow = b.stuff({ ramp: DEAD, gain: 1.2, lift: -0.16 });
+    const hollow = b.stuff({ ramp: DEAD, gain: 1.6, lift: 0.0, seam: 0.4 });
     for (let i = 0; i < SL; i++) {
       const a = (-1 + (2 * i) / (SL - 1)) * spread, sa = Math.sin(a * D), ca = Math.cos(a * D);
       // (a shallow bowl round his head: the outer ones come forward; every other one a little further back)

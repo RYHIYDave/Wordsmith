@@ -254,6 +254,8 @@ function extOf(m: CaMove): Ext[] {
     const rope: Ext['rope'] = [], drops: Ext['drops'] = [], spill: Ext['spill'] = [];
     for (const b of bits) {
       const age = t - b.t, p = fly(b, age);
+      // (far out it is no more than a dot: gone)
+      if (Math.hypot(p[0], p[1]) > 165 || p[2] > 205) { if (!b.drop) rope.push({ p, r: 0 }); continue; }
       if (b.drop) {
         if (p[2] > 1) drops.push({ p, r: b.r, v: [b.v[0], b.v[1], b.v[2] - G * age] });
         else { const f = Math.max(0, (b.v[2] + Math.sqrt(b.v[2] ** 2 + 2 * G * Math.max(0, b.p[2]))) / G), gone = age - f; if (gone < 0.42 && b.r > 1.2) spill.push({ p: fly(b, Math.min(age, f)), r: b.r * 1.7 * (1 - gone / 0.42) + 0.6 }); }

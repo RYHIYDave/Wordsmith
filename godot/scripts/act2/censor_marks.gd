@@ -19,6 +19,9 @@ const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const CE := preload("res://scripts/act2/censor.gd")
+## (HE PAINTED ANEW, off: his marks drawn by act2/censor_anew_marks.gd)
+const Anew := preload("res://scripts/censor_anew.gd")
+const New := preload("res://scripts/act2/censor_anew_marks.gd")
 
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 ## (art/censor2_shots.ts INK, DRY, PALE)
@@ -156,6 +159,9 @@ static func stands(_P, _p: Dictionary) -> void:
 # --- on the floor, under the figures ---
 
 static func draw(P, p: Dictionary) -> void:
+	if Anew.CENSOR_ANEW:
+		New.draw(P, p)
+		return
 	var t: float = p["t"]
 	var src = p.get("src")
 	match str(p["a1"]):
