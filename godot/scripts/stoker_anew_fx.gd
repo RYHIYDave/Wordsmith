@@ -3,7 +3,7 @@
 ## soot. And his fire's light on the floor before him. Pictures: tools/stoker_anew_fx_bake.ts, one sheet. The layers they are drawn on: stoker_anew_hall.gd.
 ##   sweep  what the shovel's blade will pass       coal  one coal: in the air, and burning where it fell       lane  his run's two rails of light
 ##   jet    THE BLOWOUT's way                       shovel  his shovel standing in the floor                    ring  the cough's black smoke
-##   smoke  his chimney's
+##   smoke  his chimney's    shade  the shovel's shadow where THE SLAM will fall    slabs  the stones it breaks
 ##   sparks, dust, bricks  what they are            blast (st_blast, stoker.gd)  his death's
 extends RefCounted
 
@@ -169,7 +169,9 @@ static func smokes(m, dt: float) -> void:
 		p = lay(m, "smoke", m.world, {"puffs": [], "dur": 1e9, "due": 0.0, "was": at, "nth": 0})
 		m.set_meta("smoke", p)
 	var list := str(m.h2.act["list"])
-	var every: float = PUFFS["every"]
+	# (thin and soon gone while the shovel is up in it: that is to be seen)
+	var thin := list in ["slam", "slamB"]
+	var every: float = float(PUFFS["every"]) * (2.4 if thin else 1.0)
 	p["due"] = float(p["due"]) + dt
 	var n := int(float(p["due"]) / every)
 	p["due"] = float(p["due"]) - n * every
@@ -178,7 +180,7 @@ static func smokes(m, dt: float) -> void:
 		var w: Vector2 = (p["was"][0] as Vector2).lerp(at[0], u)
 		p["nth"] = int(p["nth"]) + 1
 		var white: bool = (list == "start" and float(m.h2.act["lt"]) > 0.08) or (list == "swell" and float(m.h2.act["lt"]) > 0.5) or (list == "wheel" and i % 2 == 0)
-		p["puffs"].append([w, lerpf(p["was"][1], at[1], u), float(p["t"]) - (1.0 - u) * dt, p["nth"], white, PUFFS["runs"] if list == "run" else PUFFS["lives"]])
+		p["puffs"].append([w, lerpf(p["was"][1], at[1], u), float(p["t"]) - (1.0 - u) * dt, p["nth"], white, PUFFS["runs"] if list == "run" else (0.34 if thin else PUFFS["lives"])])
 	p["was"] = at
 	while p["puffs"].size() > int(PUFFS["most"]):
 		p["puffs"].pop_front()
@@ -205,7 +207,7 @@ static func _smoke(n: CanvasItem, p: Dictionary) -> void:
 static func step(c, p: Dictionary, dt: float) -> bool:
 	var m = p["src"]
 	var there: bool = is_instance_valid(m) and not m.dead
-	if p.get("gone", false) or (not there and p["a"] in ["sweep", "lane", "jet"]):
+	if p.get("gone", false) or (not there and p["a"] in ["sweep", "lane", "jet", "shade"]):
 		p["fades"] = float(p.get("fades", 0.0)) + dt
 		return float(p["fades"]) < (0.0 if p["a"] == "shovel" else 0.3)
 	if not is_instance_valid(m):
@@ -228,6 +230,13 @@ static func step(c, p: Dictionary, dt: float) -> bool:
 			if t > float(p["flight"]) and c.look != null:
 				c.look.spot(Iso.to_screen(p["x"], p["y"]) / 2.0, 26.0, 0.85 * live(p))
 			return t < float(p["flight"]) + float(p["burns"]) + float(p.get("flare", 0.0)) + 0.9
+		"shade":
+			var doing = m.h2.act
+			if doing == null or not is_same(doing["peril"], p):
+				p["gone"] = true
+			else:
+				p["t"] = doing["lt"]
+			return float(p["t"]) < float(p["dur"])
 		"jet":
 			if p.get("on", false) and c.look != null:
 				var f: Vector2 = m.h2.facing(m)
@@ -254,14 +263,14 @@ static func _coal(c, p: Dictionary, t: float) -> void:
 	if not p.has("next"):
 		p["next"] = float(p["flight"]) + float(H["every"])
 		# (those that come down together strike him once between them)
-		if near and Time.get_ticks_msec() - int(c.get_meta("sa_hit", -9999)) > 400:
-			c.set_meta("sa_hit", Time.get_ticks_msec())
+		if near and float(c._clock) - float(c.get_meta("sa_hit", -9.0)) > 0.4:
+			c.set_meta("sa_hit", float(c._clock))
 			c._hurt(p, float(p["dmg"]) * float(H["coal"]), Vector2(p["x"], p["y"]), "fire")
 		return
 	if t >= float(p["next"]) and live(p) > 0.4:
 		p["next"] = t + float(H["every"]) if near else t
-		if near and Time.get_ticks_msec() - int(c.get_meta("sa_burn", -9999)) > 400:
-			c.set_meta("sa_burn", Time.get_ticks_msec())
+		if near and float(c._clock) - float(c.get_meta("sa_burn", -9.0)) > 0.4:
+			c.set_meta("sa_burn", float(c._clock))
 			c._hurt(p, float(p["dmg"]) * float(H["burn"]), Vector2(p["x"], p["y"]), "fire", true)
 
 
@@ -274,12 +283,16 @@ static func on_floor(n: CanvasItem, _c, p: Dictionary) -> void:
 	match p["a"]:
 		"sweep":
 			if not p.has("marks"):
-				p["marks"] = _sweep_marks(R, o, p["f"], t)
+				p["marks"] = _sweep_marks(R, o, p["f"], p)
 			for q in p["marks"]:
 				var till: float = float(q[1]) - t
 				if till < float(R.AHEAD) and till > -0.22:
 					var u := 1.0 - till / float(R.AHEAD) if till > 0.0 else 1.0
 					_heat(n, q[0], u, t, q[2], gone * (1.0 if till > 0.0 else 1.0 + till / 0.22))
+		"shade":
+			_shade(n, R, p, t, o, gone)
+		"slabs":
+			_slabs(n, p, t, o)
 		"lane":
 			_lane(n, p, t, o, gone)
 		"jet":
@@ -297,13 +310,16 @@ static func on_floor(n: CanvasItem, _c, p: Dictionary) -> void:
 
 
 ## Where the floor goes hot for his three swings: [where, when the blade is there, its own number]: two rows of it, under the blade and just inside.
-static func _sweep_marks(R, o: Vector2, f: Vector2, from: float) -> Array:
+static func _sweep_marks(R, o: Vector2, f: Vector2, p: Dictionary) -> Array:
 	var out: Array = []
-	var was: Vector2 = R.root_of("attack", from)
+	var was: Vector2 = R.root_of("attack", p["o_at"])
 	for s in R.SWINGS:
 		var t: float = s[1]
 		var last := INF
-		while t < minf(float(s[2]), 2.04):
+		while t < minf(minf(float(s[2]), 2.04), float(p["last"])):
+			if t < float(p["first"]):
+				t += 1.0 / 120.0
+				continue
 			var b: Array = R.blade(t)
 			if absf(float(b[0]) - last) > 24.0:
 				last = b[0]
@@ -314,6 +330,62 @@ static func _sweep_marks(R, o: Vector2, f: Vector2, from: float) -> Array:
 					out.append([at + w * float(b[2]) * 0.46, t, out.size() + 7])
 			t += 1.0 / 120.0
 	return out
+
+
+## THE SLAM's shadow: the shovel's own, falling where it will strike: wide and thin while it is high over him, gathering, black as it comes; a dull red along its
+## rim at the last. Nothing else marks it.
+static func _shade(n: CanvasItem, R, p: Dictionary, t: float, o: Vector2, gone: float) -> void:
+	var u := clampf((t - 0.16) / (R.HITS - 0.16), 0.0, 1.0)
+	if u <= 0.0:
+		return
+	var f: Vector2 = p["f"]
+	var side := Vector2(f.y, -f.x)
+	var act = p["src"].h2.act if is_instance_valid(p["src"]) else null
+	var list := str(act["list"]) if act != null and act["list"] in ["slam", "slamB"] else "slam"
+	var B: Array = R.table(list)["blade"][21]
+	var far: float = R.root_of(list, R.HITS).x
+	var heel: float = far + float(B[1])
+	var lip: float = far + float(B[2])
+	var wide := lerpf(1.55, 1.0, u)
+	var half := 0.4 * wide
+	for q in ([[1.3, Color(0.74, 0.12, 0.2, (0.22 + 0.6 * u) * gone)], [1.0, Color(0.02, 0.01, 0.05, (0.55 + 0.4 * u) * gone)]] as Array):
+		var k: float = q[0]
+		var g: float = (k - 1.0) * 0.3
+		# (the blade, its shoulders sloped to the shaft; the nearer half of the shaft)
+		_floor_poly(n, o, f, side, [[heel - 1.05 - g, -0.07 * k], [heel - 0.12, -0.07 * k], [heel - 0.02 - g, -half * 0.86 - g], [lip + g, -half - g], [lip + g, half + g], [heel - 0.02 - g, half * 0.86 + g], [heel - 0.12, 0.07 * k], [heel - 1.05 - g, 0.07 * k]], q[1])
+
+
+static func _floor_poly(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, at: Array, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for e in at:
+		var w: Vector2 = o + f * float(e[0]) + side * float(e[1])
+		pts.append(Iso.to_screen(w.x, w.y))
+	n.draw_colored_polygon(pts, col)
+
+
+## The slabs under it: broken along where it lay, thrown up and fallen back askew; the cracks fade.
+static func _slabs(n: CanvasItem, p: Dictionary, t: float, o: Vector2) -> void:
+	var f: Vector2 = p["f"]
+	var side := Vector2(f.y, -f.x)
+	var own: int = p["own"]
+	var left := 1.0 - ST.smooth(1.5, 2.4, t)
+	for i in 9:
+		var h := _own(own, i)
+		var h2 := _own(own, i + 20)
+		var mid := o + f * ((i % 5) * 0.3 - 0.62 + 0.12 * h) + side * ((-0.36 if i % 2 == 0 else 0.34) + 0.2 * (h2 - 0.5))
+		var up := maxf(0.0, (92.0 + 70.0 * h) * t - 560.0 * t * t)
+		var turn := (h - 0.5) * 0.9
+		var r := 0.17 + 0.09 * h2
+		var top := PackedVector2Array()
+		var low := PackedVector2Array()
+		for q in [[-1.0, -0.8], [0.9, -1.0], [1.0, 0.7], [-0.7, 1.0]]:
+			var c: Vector2 = mid + (f * float(q[0]) + side * float(q[1])).rotated(turn) * r
+			var s := Iso.to_screen(c.x, c.y)
+			low.append(s + Vector2(0, 2))
+			top.append(s - Vector2(0, up + 3.0 + 3.0 * h))
+		n.draw_colored_polygon(low, Color(0.02, 0.015, 0.05, 0.85 * left))
+		n.draw_colored_polygon(top, Color([Color("#3a3646"), Color("#4a4654"), Color("#2c2838")][i % 3], left))
+		n.draw_polyline(PackedVector2Array([top[0], top[1], top[2]]), Color(0.5, 0.47, 0.54, 0.8 * left), 1.0)
 
 
 ## HIS RAILS: through the two cracks of his doors light falls before him in two long bars; between them the floor goes hot, from him to the wall.

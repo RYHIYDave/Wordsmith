@@ -170,7 +170,7 @@ export function tableOf(list: string): Record<string, unknown> {
   const root = Array.from({ length: m.n }, (_, i) => rootAt(m, at(i)).slice(0, 2).map((v) => r3(v / T))), spin = Array.from({ length: m.n }, (_, i) => r3(m.fight?.spin?.(at(i)) ?? 0)), says = Array.from({ length: m.n }, (_, i) => m.say(at(i), bonesAt(m, at(i)))), out: Record<string, unknown> = { long: m.long, root, spin, door: says.map((q) => r3(q.doorL ?? 0)), heat: says.map((q) => r3(q.heat ?? 0)) };
   if (!m.fight) { delete out.root; delete out.spin; }
   if (m.fight) out.flue = Array.from({ length: m.n }, (_, i) => flueTop(bonesAt(m, at(i))).map((v, k) => (k < 2 ? r3(v / T) : Math.round(v))));
-  if (list === 'attack') {
+  if (list === 'attack' || list === 'slam' || list === 'slamB') {
     let was = 0;
     out.blade = Array.from({ length: m.n }, (_, i) => { const w = spadeOn(m, at(i), bonesAt(m, at(i)))!, a = Math.atan2(w.lip[1], w.lip[0]) * 180 / Math.PI, near = a + Math.round((was - a) / 360) * 360; was = near; return [r3(near), r3(Math.hypot(w.heel[0], w.heel[1]) / T), r3(Math.hypot(w.lip[0], w.lip[1]) / T), r3(w.lip[2] / T)]; });
   }

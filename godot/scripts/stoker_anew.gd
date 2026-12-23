@@ -80,12 +80,19 @@ static func hold(m) -> void:
 		m.art.want("idle", here)
 	if act == null:
 		var hero = m.mgr.hero
-		if hero != null and is_instance_valid(hero) and ai != null and ai.has_method("acts") and ai.cds.size() == 3:
+		if hero != null and is_instance_valid(hero) and ai != null and ai.has_method("acts") and ai.cds.size() == ai.MOVES.size():
 			var d: Vector2 = hero.world - m.world
 			var to: int = m.art.side_of(d.x, d.y)[0]
-			if d.length() < 5.5:
-				m.art.want("attack", to)
-			if (d.length() > 3.0 or ai._row.size() > 1) and ai.cds[1] < 0.8:
+			if d.length() < 5.0:
+				# (the slam, from the one of sixteen ways he would strike it)
+				var k := roundi(d.angle() / (PI / 8.0))
+				var f0 := Vector2.from_angle((k if posmod(k, 2) == 0 else k + 1) * PI / 8.0)
+				m.art.want("slam" if posmod(k, 2) == 0 else "slamB", m.art.side_of(f0.x, f0.y)[0])
+				if not ai._row.is_empty() and ai._row[-1] == ai.SLAM:
+					m.art.want("attack", to)
+				if ai._since >= int(ai.RARE["between"]) and ai.cds[ai.SPIN] < 0.8 and m.life < m.max_life * float(ai.RARE["below"]):
+					m.art.want("coil", to)
+			if (d.length() > 3.0 or ai._near >= ai.STAYS) and ai.cds[1] < 0.8:
 				m.art.want("start", to)
 			if m.life < m.max_life * 0.54 and ai.cds[2] < 0.8:
 				m.art.want("swell", to)
@@ -94,7 +101,7 @@ static func hold(m) -> void:
 			m.art.want("idle", m.art.side_of(f.x, f.y)[0])
 	else:
 		var b: Vector2 = act["base"]
-		var lists: Array = {"start": ["run"], "run": ["crash" if act.get("wall", true) else "brake"], "swell": ["jet"], "jet": ["cough", "jet"], "wheel": ["run"]}.get(str(act["list"]), [])
+		var lists: Array = {"start": ["run"], "run": ["crash" if act.get("wall", true) else "brake"], "swell": ["jet"], "jet": ["cough", "jet"], "wheel": ["run"], "coil": ["attack"], "attack": ["settle"]}.get(str(act["list"]), [])
 		for l in lists:
 			m.art.want(l, m.art.side_of(b.x, b.y)[0])
 		if act["list"] == "run" and act.get("wall", false) and (m.life < m.max_life * 0.5 or act.has("up")) and int(act["runs"]) == 1:

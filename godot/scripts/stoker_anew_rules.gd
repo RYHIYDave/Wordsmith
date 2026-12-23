@@ -1,13 +1,17 @@
-## THE STOKER'S FIGHT DONE OVER (STOKER_ANEW, stoker_anew.gd; off: he is stoker.gd's, to the dot): his rules beside today's. THREE MOVES, wild ones; his
+## THE STOKER'S FIGHT DONE OVER (STOKER_ANEW, stoker_anew.gd; off: he is stoker.gd's, to the dot): his rules beside today's. FIVE MOVES, one plain and heavy, the others wild; his
 ## pictures and their own numbers, src/art/stoker_anew_fight.ts (told the game a picture at a time: stoker_anew_lists.json `moves`); what he sends out and lays on
 ## the floor, and the light of the hall, stoker_anew_fx.gd.
 ##   HE COMES ON at 2.8 tiles a second, stamping; no more than 0.4 s between one move and the next, and in it he comes on.
-##   THE SHOVEL (shovel; within 3 tiles): into his own belly and out heaped; LEFT with a step at 0.74 s, RIGHT with another at 1.12, and from there ALL THE WAY
-##     ROUND to 2.17: whoever the blade passes, from his body out to its lip, is struck, once a swing. The coals leave the edge along the way it goes, and burn
-##     1.5 s where they fall. The shovel stuck in the floor, he hangs on it till 3.0: an opening.
+##   THE SLAM (slam; within 2.9 tiles), his everyday blow, half of all he does: the shovel up over his head in both fists, hung there; at 0.7 s its flat comes
+##     straight down: whoever is under the blade or the nearer half of its shaft is struck, a line before him, no more. It sticks till 1.2: an opening. Now and then
+##     a stamp and another at once. Its warning is his own winding up and the shovel's shadow on the floor. Aglow, two or three coals hop out of it.
+##   THE TWO SWIPES (swipes; within 3 tiles), now and then: into his own belly and out heaped; LEFT with a step at 0.74 s, RIGHT with another at 1.12: whoever the
+##     blade passes, from his body out to its lip, is struck, once a swing. The coals leave the edge along the way it goes, and burn 1.5 s where they fall.
+##   THE GREAT TURN (spin; within 3 tiles), an event: only once a quarter of his life is gone, never within 14 s of the last, at most every fifth move: a long coil,
+##     1.4 s, his back to you; then once and a half round; the shovel stuck in the floor, he hangs on it: an opening.
 ##   THE RUNAWAY ENGINE (engine; 3.5 tiles off or more; every 6 s): his lane is light on the floor and the floor going hot along it, his aim settled 0.45 s in;
 ##     from 0.8 s he runs 9.6 tiles a second. Into a wall: a heap of coals before him burns 2.5 s, he sits down and shakes his head (up at 2.6 s: his great opening);
-##     below half his life (or with no room to run at the hero, for a run-up) he first turns at the wall and comes back. No wall within 10 tiles: he brakes sideways into THE SHOVEL.
+##     below half his life (or with no room to run at the hero, for a run-up) he first turns at the wall and comes back. No wall within 10 tiles: he brakes sideways into THE TWO SWIPES.
 ##   THE BLOWOUT (blowout; below half his life, then every 9 s): swelling 1.3 s; then a jet of fire five tiles long, turning once round to his right in 1.6 s; a cough,
 ##     and he looks into himself (1.0 s): an opening. From then on he stays aglow, a quarter faster in everything.
 extends "res://scripts/stoker.gd"
@@ -15,18 +19,37 @@ extends "res://scripts/stoker.gd"
 const Fx := preload("res://scripts/stoker_anew_fx.gd")
 
 const MOVES := [
-	{"id": "shovel", "clip": "attack", "long": 3.4, "hit": 0.74, "cooldown": 0.0, "first": 0.3, "near": 0.0, "far": 3.0},
+	{"id": "slam", "clip": "slam", "long": 1.5, "hit": 0.7, "cooldown": 0.0, "first": 0.3, "near": 0.0, "far": 2.9},
 	{"id": "engine", "clip": "start", "long": 5.0, "hit": 0.8, "cooldown": 6.0, "first": 1.2, "near": 3.5, "far": 14.0},
 	{"id": "blowout", "clip": "swell", "long": 4.6, "hit": 1.32, "cooldown": 9.0, "first": 0.0, "near": 0.0, "far": 7.0},
+	{"id": "swipes", "clip": "attack", "long": 1.8, "hit": 0.74, "cooldown": 0.0, "first": 0.0, "near": 0.0, "far": 3.0},
+	{"id": "spin", "clip": "coil", "long": 3.7, "hit": 1.45, "cooldown": 14.0, "first": 0.0, "near": 0.0, "far": 3.0},
 ]
+const SLAM := 0
+const ENGINE := 1
+const BLOWOUT := 2
+const SWIPES := 3
+const SPIN := 4
+## (THE GREAT TURN: below this much of his life; so many other moves between two of them. A second slam at once: how often. How many near blows before he is
+## somewhere else: off on a run)
+const RARE := {"below": 0.75, "between": 5, "often": 0.5}
+const AGAIN := 0.3
+const STAYS := 3
+## (the slam: struck at; the pictures that lie between two of his ways, slamB; what it strikes, tiles to each side)
+const HITS := 0.7
+const BETWEEN_WAYS := 22.5
+const FLAT := 0.42
+## (THE SHOVEL's second swing: the swipes end there; the great turn's coil goes over into its beginning)
+const SWIPES_END := 1.27
+const COIL := {"long": 1.4, "into": 1.1}
 ## (how long he is between two moves, seconds; how much faster in everything once he has blown out)
 const BETWEEN := [0.22, 0.38]
 const FIERCE := 1.25
 const WALKS := 2.8
 ## (each blow, times his own; the burning's; no nearer than this is he to walk)
-const HARD := {"left": 1.1, "right": 1.1, "round": 1.25, "engine": 1.4, "jet": 1.45, "coal": 0.55, "burn": 0.28, "every": 0.5}
+const HARD := {"slam": 1.45, "left": 1.3, "right": 1.3, "round": 1.5, "engine": 1.6, "jet": 1.6, "coal": 0.6, "burn": 0.3, "every": 0.5}
 ## (his openings are longer than today's: so much more life, that he stands about 40 s)
-const LIFE := 1.3
+const LIFE := 1.75
 ## (the swings, from the picture each begins to the one it is done, the act's seconds: SHOVEL_T; `ahead`, how long before the blade the floor goes hot)
 const SWINGS := [["left", 0.74, 0.92], ["right", 1.12, 1.29], ["round", 1.29, 2.2]]
 const AHEAD := 0.25
@@ -76,11 +99,17 @@ static func eighth(d: Vector2) -> Vector2:
 
 ## (aglow since he first blew out)
 var fierce := false
+## (the last moves he made: two slams at once count as one; how many since the great turn; how many near ones since he ran)
 var _row: Array = []
+var _since := 0
+var _near := 0
 var _was := Vector2.ZERO
 var _safe := Vector2.INF
 ## (how long something low has held him up that he can see the hero over)
 var _held := 0.0
+## (another slam to follow at once)
+var _twice := false
+var _pair := false
 
 
 func acts() -> Array:
@@ -99,6 +128,7 @@ func begun(m) -> void:
 
 
 func step(m, dt: float, hero) -> void:
+	_of_life = float(hero.max_life) / maxf(1.0, float(hero.max_life) + float(hero.max_barrier))
 	if cds.is_empty():
 		for a in MOVES:
 			cds.append(float(a["first"]))
@@ -163,36 +193,52 @@ func _stamp(m, hero) -> void:
 func _pick(m, dist: float, los: bool) -> int:
 	if not los:
 		return -1
-	if cds[2] <= 0.0 and m.life < m.max_life * 0.5 and dist <= MOVES[2]["far"]:
-		return 2
+	if cds[BLOWOUT] <= 0.0 and m.life < m.max_life * 0.5 and dist <= MOVES[BLOWOUT]["far"]:
+		return BLOWOUT
 	# (held up: he goes at them from where he stands)
 	if _held > 0.7 and dist <= 6.0:
-		return 1 if cds[1] <= 0.0 else 0
-	var tired: bool = _row.size() >= 2 and _row[-1] == 0 and _row[-2] == 0
-	if cds[1] <= 0.0 and dist >= (0.0 if tired else MOVES[1]["near"]) and dist <= MOVES[1]["far"]:
-		return 1
-	# (never the same three times running: the next is the engine, from wherever the hero is)
-	if dist <= MOVES[0]["far"] and not tired:
-		return 0
-	if tired and dist < MOVES[1]["near"] and cds[1] < 3.0:
-		return 1
-	return 0 if tired and dist <= MOVES[0]["far"] and cds[1] >= 3.0 else -1
+		return ENGINE if cds[ENGINE] <= 0.0 else SLAM
+	if cds[ENGINE] <= 0.0 and dist <= MOVES[ENGINE]["far"] and (dist >= MOVES[ENGINE]["near"] or _near >= STAYS):
+		return ENGINE
+	if dist > MOVES[SLAM]["far"]:
+		return -1
+	if _since >= int(RARE["between"]) and cds[SPIN] <= 0.0 and m.life < m.max_life * float(RARE["below"]) and randf() < float(RARE["often"]):
+		return SPIN
+	# (never the same three times running)
+	var slams: bool = _row.size() >= 2 and _row[-1] == SLAM and _row[-2] == SLAM
+	if slams or _pair or (not _row.is_empty() and _row[-1] == SLAM and randf() < 0.3):
+		return SWIPES
+	return SLAM
 
 
 func _start(m, i: int, hero) -> void:
 	var a: Dictionary = MOVES[i]
 	var to: Vector2 = hero.world - m.world
-	_row.append(i)
-	if _row.size() > 4:
-		_row.pop_front()
+	var again: bool = _twice and i == SLAM
+	_twice = false
+	_pair = again
+	if not again:
+		_row.append(i)
+		_since = 0 if i == SPIN else _since + 1
+		_near = 0 if i in [ENGINE, BLOWOUT] else _near + 1
+		if _row.size() > 4:
+			_row.pop_front()
 	m.state = "act"
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	act = {"i": i, "t": 0.0, "list": "", "lt": 0.0, "base": eighth(to), "peril": null, "struck": {}, "dmg": m._roll()}
 	m.face = act["base"]
 	match a["id"]:
-		"shovel":
+		"slam":
+			act["again"] = again
+			_aim_slam(m, to, 0.0)
+		"swipes":
 			_list(m, "attack")
-			_lay_sweep(m, m.world, act["base"], 0.0)
+			_lay_sweep(m, m.world, act["base"], 0.0, 0.0, SWIPES_END)
+		"spin":
+			_list(m, "coil")
+			var turned_in: Vector2 = spot(Vector2.ZERO, act["base"], root_of("coil", 1.4))
+			_lay_sweep(m, m.world + turned_in, act["base"], float(COIL["into"]) - float(COIL["long"]), COIL["into"], 9.0)
+			_sound(m, "door", 0.7)
 		"engine":
 			act["runs"] = 1
 			_run_up(m, to)
@@ -225,6 +271,21 @@ func shown(m) -> Dictionary:
 	return {"list": list, "i": posmod(i, n) if list == "run" else mini(i, n - 1)}
 
 
+## No one blow of his takes more than this of the hero's life, whatever words are on him (hero.gd: a share of life and barrier together).
+const MOST := 0.22
+var _of_life := 1.0
+func most_k() -> float:
+	return MOST * _of_life
+
+
+## How high his name stands: over his head, and over the shovel while he has it up there (anew.gd top).
+var _high := 78.0
+func head_now() -> float:
+	var up: bool = act != null and str(act["list"]) in ["slam", "slamB"] and float(act["lt"]) < 0.62
+	_high = move_toward(_high, 106.0 if up else 78.0, 2.4)
+	return _high
+
+
 ## The top of his chimney now: [where over the floor, how high]; [] in no move.
 func flue(m) -> Array:
 	if act == null or str(act["list"]) == "":
@@ -246,6 +307,7 @@ func facing(m) -> Vector2:
 ## How wide his doors stand (0 to 1), and how high his fire is.
 func door(m) -> Vector2:
 	var list: String = str(act["list"]) if act != null and str(act["list"]) != "" else str(m._list)
+	table("idle")
 	if not _t.has(list):
 		return Vector2(0.0, 0.6)
 	if list == "jet":
@@ -271,8 +333,39 @@ func _go_on(m, dt: float, hero) -> void:
 		"attack":
 			_along(m, "attack", t1)
 			_shovel(m, t0, t1, hero)
-			if t1 >= 3.4:
+			if a["id"] != "spin" and t1 >= SWIPES_END:
+				var over: float = t1 - SWIPES_END
+				_list(m, "settle")
+				act["lt"] = over
+			elif t1 >= 3.4:
 				_done(m, a, -585.0)
+		"settle":
+			_along(m, "settle", t1)
+			if t1 >= 0.5:
+				_done(m, a, -45.0)
+		"slam", "slamB":
+			_along(m, str(act["list"]), t1)
+			var early: bool = float(act["since"]) == 0.0
+			_carry(m, (act["way"] as Vector2) * float(act["slide"]) * ((smooth(0.06, 0.5, t1) - smooth(0.06, 0.5, t0)) if early else (smooth(SETTLED, 0.5, t1) - smooth(SETTLED, 0.5, t0))))
+			# (his eye on the hero till it is on its way up; from then on it comes down where it hangs)
+			if early and t1 >= SETTLED:
+				_aim_slam(m, hero.world - m.world, t1)
+			_slam(m, t0, t1, hero)
+			if t1 >= 1.5:
+				_twice = not act["again"] and hero.alive and hero.world.distance_to(m.world) < 3.4 and randf() < AGAIN
+				_done(m, a, 0.0)
+		"coil":
+			_along(m, "coil", t1)
+			act["peril"]["t"] = t1 - float(COIL["long"]) + float(COIL["into"])
+			if _at(t0, t1, 0.13):
+				_sound(m, "door", 0.7)
+				_sound(m, "fire", 0.7)
+			for at in [0.86, 1.1, 1.3]:
+				if _at(t0, t1, at):
+					_sound(m, "chain_snap", 0.4)
+					hero.kick(0.8)
+			if t1 >= float(COIL["long"]):
+				_list(m, "attack", COIL["into"])
 		"start":
 			if t0 < 0.1 and t1 >= 0.1:
 				_sound(m, "door", 0.9)
@@ -332,15 +425,72 @@ func _done(m, a: Dictionary, turned: float) -> void:
 	m.state = "chase"
 	act = null
 	_to("stand")
-	m._cd = randf_range(BETWEEN[0], BETWEEN[1])
+	# (one step, stamped, and again)
+	m._cd = 0.2 if _twice else randf_range(BETWEEN[0], BETWEEN[1])
+	if _twice:
+		_stamp(m, m.mgr.hero)
 	m._set_list("idle", true)
+
+
+# --- THE SLAM ---
+
+## Where it will come down: one of sixteen ways, on whom he strikes at; he steps back from one close in, or in to one far off, so that the blade is over him.
+const SETTLED := 0.3
+func _aim_slam(m, to: Vector2, t: float) -> void:
+	var k := roundi(to.angle() / (PI / 8.0))
+	var f := Vector2.from_angle(k * PI / 8.0)
+	act["way"] = f
+	act["base"] = f if posmod(k, 2) == 0 else way(f, -BETWEEN_WAYS)
+	act["slide"] = clampf(to.length() - 2.95, -0.75, 0.3)
+	act["since"] = t
+	_list(m, "slam" if posmod(k, 2) == 0 else "slamB", t)
+	if act["peril"] == null:
+		act["peril"] = Fx.lay(m, "shade", m.world, {"f": f, "dur": HITS + 0.05})
+	var o: Vector2 = m.world + f * float(act["slide"]) - spot(Vector2.ZERO, act["base"], root_of(act["list"], t))
+	act["peril"]["f"] = f
+	act["peril"]["x"] = o.x
+	act["peril"]["y"] = o.y
+
+
+func _slam(m, t0: float, t1: float, hero) -> void:
+	if _at(t0, t1, 0.12):
+		_sound(m, "chain_snap", 0.3)
+	if _at(t0, t1, 0.6):
+		_sound(m, "swing", 1.0)
+	for at in [0.95, 1.13]:
+		if _at(t0, t1, at):
+			_sound(m, "chain_snap", 0.35)
+	if not _at(t0, t1, HITS):
+		return
+	hero.kick(4.0)
+	_sound(m, "slam", 1.0)
+	m.mgr.sfx.play("anvil", -4.0)
+	# (where its blade and the nearer half of its shaft lie, from his own pictures)
+	var f: Vector2 = act["way"]
+	var B: Array = table(act["list"])["blade"][21]
+	var o: Vector2 = m.world
+	var tip := o + f * float(B[2])
+	Fx.sparks(m, o + f * (float(B[1]) + 0.3), 9, 0.1)
+	Fx.lay(m, "slabs", o + f * ((float(B[1]) + float(B[2])) / 2.0), {"f": f, "own": randi() % 997, "dur": 2.4})
+	Fx.dust(m, tip - f * 0.3, 5, 0.45)
+	var d: Vector2 = hero.world - o
+	var ahead := d.dot(f)
+	if ahead > float(B[1]) - 1.05 and ahead < float(B[2]) + HERO_R * 0.6 and absf(d.cross(f)) < FLAT + HERO_R * 0.6:
+		_strike(m, hero, "slam")
+	if fierce:
+		for i in 2 + randi() % 2:
+			var side := f.orthogonal() * (1.0 if i % 2 == 0 else -1.0)
+			var to := _falls(m, tip, tip + side * randf_range(0.5, 1.1) + f * randf_range(-0.5, 0.4))
+			if to != Vector2.INF:
+				Fx.lay(m, "coal", to, {"from": tip, "high": 0.9, "flight": 0.34 + 0.05 * i, "burns": 1.2, "dmg": act["dmg"], "own": randi() % 1000, "dur": 3.4})
 
 
 # --- THE SHOVEL ---
 
 ## What the blade will pass, laid as he begins (stoker_anew_fx.gd sweep: the floor goes hot before the edge, and only there); `from`, how far in he is.
-func _lay_sweep(m, at: Vector2, f: Vector2, from: float) -> void:
-	act["peril"] = Fx.lay(m, "sweep", at, {"f": f, "t": from, "dur": 2.8})
+## `first`, `last`: the stretch of its seconds that will be struck.
+func _lay_sweep(m, at: Vector2, f: Vector2, from: float, first := 0.0, last := 9.0) -> void:
+	act["peril"] = Fx.lay(m, "sweep", at, {"f": f, "t": from, "o_at": maxf(from, first), "first": first, "last": last, "dur": minf(2.8, last + 0.4)})
 
 
 ## Where the blade is `t` seconds in: [the way on the floor (degrees to his left of where he began, going on), its heel, its lip (tiles from him)].
@@ -355,7 +505,11 @@ func _shovel(m, t0: float, t1: float, hero) -> void:
 		_sound(m, "fire", 0.6)
 	if _at(t0, t1, 0.38):
 		_sound(m, "fire", 0.4)
-	for s in SWINGS:
+	for S in SWINGS:
+		# (in the great turn the second swing is its beginning: one blow, not two)
+		var s: Array = ["round", S[1], S[2]] if MOVES[act["i"]]["id"] == "spin" else S
+		if MOVES[act["i"]]["id"] != "spin" and s[0] == "round":
+			continue
 		if t1 <= float(s[1]) or t0 >= float(s[2]):
 			continue
 		if t0 <= float(s[1]):
@@ -417,13 +571,14 @@ func _fling(m, name: String, f: Vector2, t0: float, t1: float) -> void:
 		var turn := signf(blade(t + 0.02)[0] - blade(t - 0.02)[0])
 		var out := way(f, b[0])
 		var go := way(f, b[0] + 90.0 * turn)
-		var far := randf_range(0.7, 1.5) if name != "round" else lerpf(0.8, 2.3, (t - 1.29) / 0.7)
+		# (each its own way off the blade, the same each time: no dice)
+		var far := lerpf(0.7, 1.5, Fx._own(n, 7)) if name != "round" else lerpf(0.8, 2.3, (t - 1.29) / 0.7)
 		var from: Vector2 = m.world + out * float(b[2])
 		var to: Vector2 = from + (go * 0.8 + out * 0.6) * far
 		to = _falls(m, from, to)
 		if to == Vector2.INF:
 			continue
-		Fx.lay(m, "coal", to, {"from": from, "high": at_of("attack", "blade", t, 3) * 0.82, "flight": 0.3 + 0.09 * far, "burns": 1.5, "dmg": act["dmg"], "own": randi() % 1000, "dur": 3.4})
+		Fx.lay(m, "coal", to, {"from": from, "high": at_of("attack", "blade", t, 3) * 0.82, "flight": 0.3 + 0.09 * far, "burns": 1.5, "dmg": act["dmg"], "own": int(Fx._own(n, 11) * 1000.0), "dur": 3.4})
 
 
 ## Where a coal flung from `from` toward `to` comes down: short of the wall, if one is in its way; INF: nowhere on the floor.
@@ -553,7 +708,7 @@ func _running(m, dt: float, hero) -> void:
 	_list(m, "crash")
 	# (his doors burst: a heap of his own coals before him)
 	for i in int(HEAP["n"]):
-		var o: Vector2 = m.world + f * (-0.85 + 0.85 * randf()) + f.orthogonal() * ((i + 0.5) / HEAP["n"] - 0.5) * 2.4
+		var o: Vector2 = m.world + f * (-0.85 + 0.85 * Fx._own(i, 13)) + f.orthogonal() * ((i + 0.5) / HEAP["n"] - 0.5) * 2.4
 		o = _falls(m, m.world, o)
 		if o == Vector2.INF:
 			continue
@@ -566,7 +721,7 @@ func _into_shovel(m, hero) -> void:
 	var want := eighth(hero.world - m.world)
 	act["next"] = want if want.dot(back) > 0.6 else (eighth(back.rotated(PI / 4.0)) if back.cross(want) > 0.0 else eighth(back.rotated(-PI / 4.0)))
 	var left: Vector2 = spot(Vector2.ZERO, act["base"], root_of("brake", 0.6) - root_of("brake", 0.3))
-	_lay_sweep(m, m.world + left, act["next"], COCKED - 0.3)
+	_lay_sweep(m, m.world + left, act["next"], COCKED - 0.3, 0.0, SWIPES_END)
 	act["dmg"] = m._roll()
 
 

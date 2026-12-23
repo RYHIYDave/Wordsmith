@@ -1,5 +1,6 @@
-// THE STOKER'S THREE MOVES (23 Dec 2026, the owner's pick: “Fewer moves, but wilder”), painted by art/stoker_anew.ts, played by godot/scripts/stoker_anew_rules.gd:
-//   THE SHOVEL (`attack`): into his own belly, out heaped; LEFT with a step, RIGHT with another, and once ALL THE WAY ROUND on one foot, leaning out against it
+// THE STOKER'S MOVES (23 Dec 2026, the owner's pick: “Fewer moves, but wilder”; then: “He needs just a shovel slam. That fire spin happens too often.”), painted by art/stoker_anew.ts, played by godot/scripts/stoker_anew_rules.gd:
+//   THE SLAM (`slam`; `slamB`, between two of his ways), his everyday blow: up over his head in both fists, on his toes; and its flat straight down with all of him.
+//   THE SHOVEL, in two: THE TWO SWIPES (`attack` to its second swing, `settle`), now and then; THE GREAT TURN (`coil`, then `attack` from its second swing), rare (`attack`): into his own belly, out heaped; LEFT with a step, RIGHT with another, and once ALL THE WAY ROUND on one foot, leaning out against it
 //     like a man who throws the hammer; the shovel sticks in the floor and he hangs on it.
 //   THE RUNAWAY ENGINE: his doors slam, a foot scrapes, he lies down on the air (`start`); runs (`run`); round on his heel at a wall and back (`wheel`); into it,
 //     thrown back, down on his backside (`crash`); or sideways on his iron soles to a halt (`brake`), the shovel cocked for the first of them.
@@ -135,6 +136,82 @@ const SHOVEL = ((): Fight => {
     },
   };
 })();
+
+// === THE SWIPES' END, AND THE COIL BEFORE THE GREAT TURN ===========================================================================================================
+const keyAt = (t: number): StKey => SHOVEL.plan.keys.find(([k]) => Math.abs(k - t) < 1e-6)![1];
+const mixFeet = (a: Record<string, number>, b: Record<string, number>, k: number): Record<string, number> => Object.fromEntries(Object.keys(a).map((n) => [n, mixn(a[n], b[n], k)]));
+/** THE TWO SWIPES by themselves: THE SHOVEL to its second swing (`from`), and out of it here: the blade carries him on a little, he sinks, stands. */
+export const SETTLE_T = { from: 1.27, long: 0.5, turned: -45 } as const;
+const SETTLE = ((): Fight => {
+  const T = SETTLE_T, k0 = keyAt(1.27), f0 = SHOVEL.feet(T.from) as Record<string, number>, home = { lfx: R.lfx, lfy: R.lfy, lft: R.lft, lfz: 0, lfp: 0, rfx: R.rfx, rfy: R.rfy, rft: R.rft, rfz: 0, rfp: 0 };
+  return {
+    long: T.long, spin: tr([[0, -47], [0.14, -66], [0.34, -54], [T.long, T.turned]]), root: (t) => [6 * ramp(t, 0, 0.3), 0], slow: [[0.12, 0.5]], smear: [],
+    plan: { long: T.long, keys: [[0, k0],
+      [0.12, { ...k0, body: { ...k0.body, pz: R.pz - 13, px: 6, pitch: 11, bend: 13, twist: -44, roll: -8, hunch: 18 }, grip: [24, -44, 48], az: 288, el: -16 }],
+      [0.3, { body: { pz: R.pz - 8, px: 2, pitch: 8, bend: 10, yaw: -4, twist: -18, side: -2, hunch: 17, faceUp: -2 }, grip: [16, -40, 50], az: 318, el: -28, hold: 10, face: [0, 0, 1], left: [26, 8, -30], wr: [-0.8, -0.8, -0.1] }],
+      [T.long, { az: (ST_KEY0.az as number) + 360 }]] },
+    feet: (t) => { const a = mixFeet(f0, home, ramp(t, 0.1, 0.42)); a.rfz += 5 * Math.sin(Math.PI * clamp((t - 0.06) / 0.18)); a.lfz += 4 * Math.sin(Math.PI * clamp((t - 0.26) / 0.18)); return a as P; },
+    say: (t) => ({ heat: 0.6, load: 0.25 * (1 - ramp(t, 0, 0.3)), hot: 0.8, gold: 1 - ramp(t, 0, 0.2), left: 0.2, up: 0.3 * (1 - ramp(t, 0, 0.3)), smoke: 0.8 }),
+  };
+})();
+/** THE GREAT TURN's own beginning: heaped as THE SHOVEL is; then he turns his back on you, winds himself up to his left, and holds it, shaking; its end is where
+ * THE SHOVEL's second swing begins (`into`), and that goes on into the whole turn. */
+export const COIL_T = { long: 1.4, into: 1.1, wound: 0.86 } as const;
+const COIL = ((): Fight => {
+  const T = COIL_T, end = keyAt(1.1), az = (end.az as number) - 360, spin = tr([[0, 0], [0.4, 0], [0.62, 34], [T.wound, 74], [1.1, 78], [T.long, 79]]), root = (t: number): [number, number] => [-9 * ramp(t, 0.5, 0.9), 0];
+  const WOUND = (k: number, i: number): StKey => { const q = i % 2 ? 1 : -1; return { ...end, az: az + 5 * k, body: { ...end.body, pz: R.pz - 18 - 3 * k + 0.45 * q * k, twist: 40 + 5 * k, bend: 12 + 3 * k, px: 2 - 2 * k }, el: -18 + 1.1 * q * k }; };
+  const F = feetOf(spin, root, [{ at: [0.06, 0.16], to: [6, 6, 14], up: 5 }, { at: [0.6, 0.76], to: [-8, 6, 26], up: 6, over: 0.3 }], [{ at: [0.42, 0.6], to: [10, -8, -4], up: 7, over: 0.3 }]), to = SHOVEL.feet(T.into) as Record<string, number>;
+  return {
+    long: T.long, spin, root, slow: [[0.17, 1.3]], smear: [], dig: (t) => t < 0.4,
+    plan: { long: T.long, keys: [...SHOVEL.plan.keys.filter(([t]) => t <= SHOVEL_T.out + 1e-6),
+      [0.54, { body: { pz: R.pz - 4, px: -7, pitch: -4, bend: -5, yaw: 4, twist: 12, side: 3, hunch: 8, faceUp: 6, faceTurn: -14 }, grip: [36, -14, 78], az: 118, el: 6, hold: 36, face: [0, 0, 1], left: [22, 6, -16], on: 0.4, al: 4, wl: [-0.2, 1, 0.1], wr: [-0.3, -0.9, -0.1] }],
+      [0.7, { body: { pz: R.pz - 12, px: 0, pitch: 4, bend: 6, yaw: 6, twist: 32, side: 6, roll: 4, hunch: 14, faceUp: 0, faceTurn: -40 }, grip: [30, 20, 60], az: 88, el: -8, hold: 30, face: [0, -0.2, 1], on: 1, al: 4, wl: [-0.2, 1, 0.1], wr: [-0.3, -0.9, -0.2] }],
+      [T.wound, WOUND(0.4, 0)], [0.94, WOUND(0.6, 1)], [1.02, WOUND(0.8, 0)], [1.1, WOUND(0.9, 1)], [1.18, WOUND(1, 0)], [1.26, WOUND(1, 1)], [1.33, WOUND(0.8, 0)], [T.long, { ...end, az }]] as [number, StKey][] },
+    feet: (t) => mixFeet(F(t) as Record<string, number>, to, ramp(t, 1.24, T.long)) as P,
+    say: (t) => { const door = ramp(t, 0.1, SHOVEL_T.in + 0.02) * (1 - ramp(t, 0.5, 0.62)); return { heat: 0.55 + 0.75 * ramp(t, 0.08, 0.2) * (1 - 0.5 * ramp(t, 0.5, 0.7)), doorL: door, doorR: door, load: ramp(t, 0.24, 0.36), hot: 0.7 + 0.3 * ramp(t, 0.36, 0.5), gold: ramp(t, 0.6, 0.8), left: 0.2, burst: first(since(t, 0.12, 1.4), since(t, SHOVEL_T.out - 0.04, 1)), smoke: 0.9 }; },
+  };
+})();
+
+// === THE SLAM: HIS EVERYDAY BLOW ===================================================================================================================================
+/** Heaved up over his head in both fists by `top`, on his toes; hung there to `go`; the flat of it on the floor at `hit`; two pictures of nothing; torn at; free. */
+export const SLAM_T = { top: 0.47, go: 0.6, hit: 0.7, free: 1.2, long: 1.5 } as const;
+/** `turned`: the same blow struck between two of his eight ways (so that it comes down on whom he strikes at). */
+const slamOf = (turned: number): Fight => {
+  const T = SLAM_T, spin = turned ? tr([[0, 0], [0.12, 0], [0.4, turned], [T.free, turned], [T.long, 0]]) : undefined, root = (t: number): [number, number] => [20 * ramp(t, 0.56, 0.7), 0];
+  // (both fists on the haft all the way: the right half way down it, the left at its end. The scoop's hollow goes to the floor, its back up)
+  const chop = (el: number, body: P, grip: readonly [number, number, number], more: Partial<StKey> = {}): StKey => ({ body, grip: [...grip], az: 0, el, hold: 24, face: [Math.sin(el * D), 0, -Math.cos(el * D)], on: 1, al: 5, wl: [0.1, 1, 0.1], wr: [0.1, -1, 0.1], ...more });
+  const HIT: P = { pz: R.pz - 25, px: 17, pitch: 36, bend: 41, yaw: 0, twist: 0, hunch: 24, shrug: 0.8, faceUp: -14, faceTurn: 0 }, DOWN = [60, -5, 17] as const;
+  const tug = (k: number): P => ({ ...HIT, pz: R.pz - 24 + 3 * k, px: 15 - 12 * k, pitch: 31 - 13 * k, bend: 36 - 12 * k, faceUp: -12 + 6 * k, hunch: 24 - 4 * k });
+  return {
+    long: T.long, spin, root, slow: [[0, 0.44], [0.78, 1.5, 3]], smear: [[T.go, T.hit + 0.05]], dig: (t) => t > T.hit - 0.02 && t < T.free - 0.02,
+    plan: { long: T.long, keys: [
+      [0, {}],
+      // (down under it first, the haft turned over in his fists as he takes it up)
+      [0.13, { body: { pz: R.pz - 13, px: 2, pitch: 14, bend: 16, twist: -8, hunch: 20, faceUp: -2 }, grip: [30, -24, 42], az: -6, el: -22, hold: 24, face: [0, 0.8, 0.6], on: 0.5, al: 5, left: [26, 2, -24], wl: [0, 1, 0.1], wr: [-0.2, -1, 0] }],
+      [0.24, { body: { pz: R.pz - 6, px: -1, pitch: 2, bend: 2, twist: -4, hunch: 10, faceUp: 6 }, grip: [40, -14, 78], az: -2, el: 26, hold: 24, face: [0.3, 0.95, -0.3], on: 1, al: 5, wl: [0, 1, 0], wr: [-0.1, -1, 0] }],
+      [0.36, chop(74, { pz: R.pz + 1, px: -5, pitch: -9, bend: -10, hunch: -2, shrug: 0.9, faceUp: 10 }, [30, -9, 122])],
+      // (up on his toes, bent back like a bow; the shovel hangs behind his head)
+      [T.top, chop(112, { pz: R.pz + 7, px: -5, pitch: -13, bend: -17, hunch: -10, shrug: 1, faceUp: 6 }, [8, -7, 141])],
+      [0.54, chop(119, { pz: R.pz + 8.5, px: -4, pitch: -14, bend: -19, hunch: -11, shrug: 1, faceUp: 4 }, [5, -7, 142])],
+      [T.go, chop(121, { pz: R.pz + 7, px: 0, pitch: -9, bend: -20, hunch: -10, shrug: 1, faceUp: 0 }, [8, -7, 142])],
+      [0.6334, chop(84, { pz: R.pz + 1, px: 8, pitch: 6, bend: -2, hunch: 2, shrug: 0.9, faceUp: -4 }, [38, -6, 130])],
+      [0.6667, chop(30, { pz: R.pz - 10, px: 14, pitch: 21, bend: 20, hunch: 16, shrug: 0.8, faceUp: -10 }, [64, -5, 82])],
+      [T.hit, chop(-7, HIT, DOWN)], [0.768, chop(-7, HIT, DOWN)],
+      // (it is in the stones: he hauls at it, twice)
+      [0.86, chop(-7, tug(0.1), DOWN)], [0.95, chop(-7, tug(0.8), DOWN)], [1.03, chop(-7, tug(0.25), DOWN)], [1.13, chop(-7, tug(1), DOWN)], [T.free - 0.02, chop(-6, tug(1.05), DOWN)],
+      [1.28, chop(6, { pz: R.pz - 4, px: -9, pitch: -5, bend: -6, twist: -6, hunch: 6, faceUp: 4 }, [36, -16, 62], { face: [0.2, 0.9, -0.3], on: 0.5, left: [22, 8, -20] })],
+      [T.long, {}],
+    ] },
+    feet: ((): ((t: number) => P) => {
+      const F = feetOf(spin ?? zero, root, [{ at: [0.04, 0.16], to: [5, 5, 14], up: 5 }, { at: [0.52, 0.68], to: [17, 5, 12], up: 9, over: 0.04 }, { at: [1.24, 1.38], to: HOME.L, up: 5 }], [{ at: [0.12, 0.26], to: [-3, -5, -16], up: 5 }, { at: [0.68, 0.76], to: [-15, -4, -18], up: 1, over: 0.1 }, { at: [1.34, 1.47], to: HOME.R, up: 5 }]);
+      // (his heels: up as he hangs; the hind one stays up while he lies over the blow)
+      return (t) => { const a = F(t) as Record<string, number>, toes = ramp(t, 0.32, 0.46) * (1 - ramp(t, 0.6, 0.69)), hind = ramp(t, 0.64, 0.7) * (1 - ramp(t, 0.86, 1.0)); a.lfp += 27 * toes; a.rfp += 27 * toes + 34 * hind; a.lfz += 5.5 * toes; a.rfz += 5.5 * toes + 6.5 * hind; return a as P; };
+    })(),
+    say: (t) => ({ cold: 1, heat: 0.55 + 0.35 * ramp(t, 0.2, 0.5) - 0.3 * ramp(t, 0.72, 1), gold: ramp(t, 0.2, 0.36) * (1 - ramp(t, 0.72, 0.85)), left: 0.2, up: 0.75 * ramp(t, 0.62, 0.7) * (1 - ramp(t, 0.8, 1.0)), burst: since(t, T.hit, 0.8), doorL: 0.22 * ramp(t, 0.69, 0.72) * (1 - ramp(t, 0.8, 1.05)), doorR: 0.3 * ramp(t, 0.69, 0.72) * (1 - ramp(t, 0.82, 1.1)), smoke: 0.9 }),
+  };
+};
+/** How far between two of his ways `slamB` is struck, degrees to his left. */
+export const SLAM_B = 22.5;
 
 // === THE RUNAWAY ENGINE ============================================================================================================================================
 /** A round of his run, seconds; how fast it is painted for, tiles a second. */
@@ -303,6 +380,6 @@ const COUGH = ((): Fight => {
   };
 })();
 
-export const FIGHT: Record<string, Fight> = { attack: SHOVEL, start: START, run: RUN, wheel: WHEEL, crash: CRASH, brake: BRAKE, swell: SWELL, jet: JET, cough: COUGH };
-export const FIGHT_LISTS = ['attack', 'start', 'run', 'wheel', 'crash', 'brake', 'swell', 'jet', 'cough'] as const;
+export const FIGHT: Record<string, Fight> = { attack: SHOVEL, start: START, run: RUN, wheel: WHEEL, crash: CRASH, brake: BRAKE, swell: SWELL, jet: JET, cough: COUGH, slam: slamOf(0), slamB: slamOf(SLAM_B), settle: SETTLE, coil: COIL };
+export const FIGHT_LISTS = ['attack', 'start', 'run', 'wheel', 'crash', 'brake', 'swell', 'jet', 'cough', 'slam', 'slamB', 'settle', 'coil'] as const;
 export const COCKED_AT = COCKED;

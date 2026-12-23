@@ -68,3 +68,14 @@ if sys.argv[1] == 'keys':
                 x0, y0 = ax - CW // 2, ay - 150; o.paste(im.crop((x0, y0, x0 + CW, y0 + CH)).resize((CW * K, CH * K), 0), (i * CW * K, y))
             y += CH * K
     o.save(out, optimize=True); print(o.size)
+#   slam <dir of `--what=keys --pose=slam`> <out>: the slam from four sides, eight moments of it, as the game shows it
+if sys.argv[1] == 'slam':
+    import glob
+    d, out = sys.argv[2:4]; CW, CH, K = 240, 250, 2
+    o = Image.new('RGB', (CW * K * 8, CH * K * 4 + 34), BG); t = ImageDraw.Draw(o)
+    for i, w in enumerate(['down under it', 'up', 'on his toes', 'it hangs', 'over', 'all of him behind it', 'the flat of it; the slabs jump', 'he hauls it free']): t.text((i * CW * K + 10, 6), w, font=F(18), fill=INK)
+    for r, v in enumerate(('front', 'left', 'back', 'right')):
+        for i in range(8):
+            f = glob.glob(f'{d}/slam_{v}_{i}_*.png')[0]; ax, ay = [int(q) for q in f[:-4].split('_')[-2:]]; x0, y0 = ax - CW // 2 + {'front': 24, 'left': -52, 'back': 24, 'right': 52}[v], ay - 186
+            o.paste(Image.open(f).convert('RGB').crop((x0, y0, x0 + CW, y0 + CH)).resize((CW * K, CH * K), 0), (i * CW * K, 34 + r * CH * K))
+    o.save(out, optimize=True); print(o.size)

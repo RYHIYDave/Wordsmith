@@ -86,8 +86,8 @@ export interface StokeSay {
   /** Fire thrown out of his mouth (0 to 1), how far; the shovel's lip scraping sparks off the floor; sparks out of his grate: how hard, how long since. */
   gout: number; reach: number; scrape: number; burst: { k: number; since: number } | null;
   smoke: number;
-  /** His skirt flung up by the wind of it (0 to 1). The sparks his shovel ploughs up to both sides as he runs; sparks off his iron soles; his shovel out of his hands and elsewhere. */
-  up?: number; bow?: number; soles?: number; gone?: number;
+  /** His skirt flung up by the wind of it (0 to 1). `cold`: what the blade tears is air and old iron, no fire. The sparks his shovel ploughs up to both sides as he runs; sparks off his iron soles; his shovel out of his hands and elsewhere. */
+  up?: number; cold?: number; bow?: number; soles?: number; gone?: number;
   /** His plates bursting (0 to 1): every seam white. */
   over: number;
   /** Where the lip was, these last moments (its heel and its lip, oldest first). */
@@ -468,15 +468,15 @@ export function solidOf(fr: SaFrame): { b: Solid7; mouth: Frame3; lamp: ReturnTy
   }
   // (sheets of torn air behind the blade, in his fire's own colours: broad, ragged, gone in frames)
   if (x.smear.length > 1) {
-    const n = x.smear.length - 1;
+    const n = x.smear.length - 1, torn = x.cold ? b.stuff({ ramp: IRON, takes: 0, glows: true, paint: (u, _v, tn) => clamp(Math.round(u), 0, 6) - tn }) : M.fire;
     // (torn into tongues along the way it went: broad at the blade, each of its own length, the outermost hottest)
     for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) {
-      const age = 1 - (i + 1) / n, h2 = hash(i, j, 113), len0 = [0.34, 0.56, 0.66, 0.6, 0.44][j] * (0.85 + 0.25 * hash(j, Math.round(t * 30), 112));
+      const age = 1 - (i + 1) / n, h2 = hash(i, j, 113), len0 = [0.34, 0.56, 0.66, 0.6, 0.44][j] * (x.cold ? 0.85 : 1) * (0.85 + 0.25 * hash(j, Math.round(t * 30), 112));
       if (age > len0) continue;
       // (each a torn tongue: ragged down both its sides, to a point where the air has closed again)
-      const rag = (k: number, w: number): number => { const a1 = clamp((len0 - k) / len0); return 0.17 * a1 ** 0.5 * (0.7 + 0.5 * hash(w, j, 114)); };
+      const rag = (k: number, w: number): number => { const a1 = clamp((len0 - k) / len0); return (x.cold ? 0.27 : 0.17) * a1 ** 0.5 * (0.7 + 0.5 * hash(w, j, 114)); };
       const v = clamp([1.4, 2.6, 3.4, 5, 6][j] - (age / len0) * 3.2 + (h2 > 0.7 ? -1 : 0), 0.6, 6), m = 0.1 + j * 0.205, hw = rag(age + 1 / n, i), hw1 = rag(age, i + 1), [g0, t0] = x.smear[i], [g1, t1] = x.smear[i + 1], q = (g: V3, e: V3, k: number): V3 => lerp3(g, e, k);
-      b.quad(`smear${j}`, M.fire, q(g0, t0, m - hw), q(g0, t0, m + hw), q(g1, t1, m + hw1), q(g1, t1, m - hw1), 0, -1, [v, 0, v, 0]);
+      b.quad(`smear${j}`, torn, q(g0, t0, m - hw), q(g0, t0, m + hw), q(g1, t1, m + hw1), q(g1, t1, m - hw1), 0, -1, [v, 0, v, 0]);
     }
   }
 

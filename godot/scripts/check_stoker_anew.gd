@@ -14,7 +14,8 @@ const Anew := preload("res://scripts/stoker_anew.gd")
 
 ## [name, act, seconds into it, where the hero stands from him (tiles), how much of his life he has]
 const POSES := [
-	["shovel", 0, [0.3, 0.72, 0.8, 0.86, 1.02, 1.18, 1.24, 1.45, 1.6, 1.75, 1.9, 2.05, 2.25, 2.7], Vector2(2.4, 0.6), 1.0],
+	["slam", 0, [0.2, 0.4, 0.55, 0.64, 0.7, 0.74, 0.9, 1.25], Vector2(2.2, 0.9), 1.0], ["swipes", 3, [0.3, 0.72, 0.8, 0.86, 1.02, 1.18, 1.24, 1.5], Vector2(2.4, 0.6), 1.0],
+	["spin", 4, [0.3, 0.6, 0.95, 1.3, 1.5, 1.7, 1.9, 2.1, 2.3, 2.6, 3.0], Vector2(2.4, 0.6), 0.7],
 	["engine", 1, [0.2, 0.5, 0.74, 0.86, 1.0, 1.15, 1.3, 1.5, 1.7, 2.0, 2.4, 2.9], Vector2(4.6, 1.4), 1.0],
 	["engine2", 1, [0.5, 0.95, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 3.0], Vector2(-0.6, 4.8), 0.45],
 	["blowout", 2, [0.3, 0.7, 1.1, 1.29, 1.4, 1.6, 1.8, 2.1, 2.4, 2.7, 2.98, 3.2, 3.6, 4.2], Vector2(3.4, 0.6), 0.45],
@@ -95,7 +96,7 @@ func _still() -> void:
 	boss.world = M._free_near(Vector2(float(R["x"]) + float(R["w"]) / 2.0, float(R["y"]) + float(R["h"]) / 2.0))
 	h.world = boss.world + Vector2(2.6, 0.8)
 	h._place()
-	boss.h2.cds = [0.0, 0.0, 0.0]
+	boss.h2.cds = [0.0, 0.0, 0.0, 0.0, 0.0]
 	await _wait_calm(0.6)
 
 
@@ -164,7 +165,7 @@ func _poses() -> void:
 
 ## `--what=keys`: each of them, from in front and from behind, pictured at KEYS' seconds (`--frames=<dir>`: filmed instead, twice at half speed and once at
 ## full, from in front, from behind, from in front).
-const KEYS := {"shovel": [0.26, 0.6, 0.8, 0.87, 1.2, 1.5, 1.77, 2.3], "engine": [0.12, 0.36, 0.72, 0.9, 1.12, 1.3, 1.5, 2.3], "blowout": [0.2, 0.75, 1.2, 1.42, 1.8, 2.3, 3.03, 3.6]}
+const KEYS := {"slam": [0.12, 0.26, 0.4, 0.55, 0.61, 0.645, 0.71, 1.12], "swipes": [0.26, 0.6, 0.8, 0.87, 1.0, 1.2, 1.26, 1.5], "spin": [0.3, 0.7, 1.2, 1.5, 1.8, 2.1, 2.36, 2.8], "engine": [0.12, 0.36, 0.72, 0.9, 1.12, 1.3, 1.5, 2.3], "blowout": [0.2, 0.75, 1.2, 1.42, 1.8, 2.3, 3.03, 3.6]}
 func _keys() -> void:
 	await _still()
 	var R: Dictionary = M.map.arena["room"]
@@ -179,14 +180,15 @@ func _keys() -> void:
 			c.visible = false
 	var film: bool = M._arg("frames") != ""
 	var only: String = M._arg("pose")
-	var nth := 0
 	for name in KEYS:
-		nth += 1
+		var nth: int = Rules.MOVES.find_custom(func(a): return a["id"] == name)
 		if only != "" and only != name:
 			continue
-		for go in (3 if film else 2):
-			var back: bool = go == 1
-			var f := Vector2(0, -1) if back else Vector2(1, 0)
+		# (the slam from four sides: in front, his left, behind, his right)
+		var four: bool = name == "slam" and not film
+		for go in (3 if film else (4 if four else 2)):
+			var back: bool = go == 1 and not four
+			var f: Vector2 = [Vector2(1, 0), Vector2(-1, 1).normalized(), Vector2(0, -1), Vector2(1, -1).normalized()][go] if four else (Vector2(0, -1) if back else Vector2(1, 0))
 			var mid := Vector2((x0 + x1) / 2.0, (y0 + y1) / 2.0)
 			var from := mid
 			if name == "engine":
@@ -199,7 +201,7 @@ func _keys() -> void:
 			from = boss.world
 			boss.face = f
 			# (the hero beside where it goes, so that he is seen whole)
-			h.world = M._free_near(from + f * (2.6 if name != "engine" else 3.8))
+			h.world = M._free_near(from + f * (2.3 if name != "engine" else 3.8))
 			h._place()
 			for l in ["attack", "start", "run", "crash", "swell", "jet", "cough"]:
 				boss.art.want(l, boss.art.side_of(f.x, f.y)[0])
@@ -207,14 +209,14 @@ func _keys() -> void:
 			boss.world = from
 			h._place()
 			Engine.time_scale = 0.5 if film and go < 2 else 1.0
-			boss.h2._start(boss, nth - 1, h)
+			boss.h2._start(boss, nth, h)
 			var t := 0.0
 			var i := 0
 			var look_at := Vector2.INF
 			while boss.h2.act != null:
 				h.life = h.max_life
 				h.unhurt = true
-				if t > 0.5:
+				if t > 0.5 and not four:
 					h.world = M._free_near(from + f.rotated(-PI / 4.0) * 3.9)
 					h._place()
 				await M.get_tree().process_frame
@@ -234,7 +236,7 @@ func _keys() -> void:
 					await RenderingServer.frame_post_draw
 					var im: Image = M.get_viewport().get_texture().get_image()
 					var at: Vector2 = boss.get_global_transform_with_canvas().origin * (Vector2(im.get_size()) / M.get_viewport().get_visible_rect().size)
-					im.save_png("%s/%s_%s_%d_%d_%d.png" % [dir, name, "back" if back else "front", i, roundi(at.x), roundi(at.y)])
+					im.save_png("%s/%s_%s_%d_%d_%d.png" % [dir, name, (["front", "left", "back", "right"][go] if four else ("back" if back else "front")), i, roundi(at.x), roundi(at.y)])
 					i += 1
 			Engine.time_scale = 1.0
 			await _wait_calm(0.2)
@@ -362,7 +364,12 @@ func _hot(p: Vector2, soon: float) -> bool:
 				if t > float(q["flight"]) - soon and p.distance_to(o) < 0.8 and t < float(q["flight"]) + float(q["burns"]):
 					return true
 			"sweep":
-				if t > 0.74 - soon * 1.6 and t < 2.2 and p.distance_to(boss.world) < 3.6:
+				if t > maxf(0.74, float(q["first"])) - soon * 1.6 and t < minf(2.2, float(q["last"]) + 0.1) and p.distance_to(boss.world) < 3.6:
+					return true
+			"shade":
+				var fs: Vector2 = q["f"]
+				var ds := p - o
+				if t > 0.62 - soon and ds.dot(fs) > 0.0 and ds.dot(fs) < 3.9 and absf(ds.cross(fs)) < 0.8:
 					return true
 			"lane":
 				var f: Vector2 = q["f"]
@@ -386,7 +393,7 @@ var _off := Vector2.INF
 func _film_hand(p: Vector2, to: Vector2) -> void:
 	var u := fmod(_n / 30.0, 11.0)
 	var act: Dictionary = {} if boss.h2.act == null else boss.h2.act
-	var open_: bool = not act.is_empty() and ((act["list"] == "attack" and act["lt"] > 2.2) or act["list"] in ["crash", "cough"])
+	var open_: bool = not act.is_empty() and ((act["list"] == "attack" and act["lt"] > 2.2) or (str(act["list"]).begins_with("slam") and act["lt"] > 0.75) or act["list"] in ["crash", "cough", "settle"])
 	var winds: bool = not act.is_empty() and not open_
 	if open_:
 		u = 0.0
