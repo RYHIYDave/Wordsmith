@@ -214,7 +214,7 @@ function cuts(name: string, i: number, hit: number): Splinter[] {
   const m = QA_MOVES[name], n = i - hit;
   if (n < -1 || n > 1) return [];
   const to = combIn(stoodAt(m, Math.min(i, hit) / m.fps).s).tips, from = combIn(stoodAt(m, (hit - 2 + (n === 1 ? 1.1 : 0)) / m.fps).s).tips;
-  return to.map((p, j) => [p, j] as const).filter(([, j]) => (n < 1 ? j !== 1 && j !== 4 : j === 2 || j === 5)).map(([p, j]) => ({ a: add(p, [0, 0, 1.1]), b: add(p, [0, 0, -1.1]), tip: add(from[j], mul(add(p, mul(from[j], -1)), n === 1 ? 0.8 : 0.52 + 0.08 * ((j * 2) % 5))), k: 0.7 }));
+  return to.map((p, j) => [p, j] as const).filter(([, j]) => (n < 1 ? j !== 1 && j !== 4 : j === 2 || j === 5)).map(([p, j]) => ({ a: add(p, [0, 0, 1.1]), b: add(p, [0, 0, -1.1]), tip: add(from[j], mul(add(p, mul(from[j], -1)), n === 1 ? 0.8 : 0.68 + 0.05 * ((j * 2) % 5))), k: 0.7 }));
 }
 
 // --- HER DEATH ---------------------------------------------------------------------------------------------------------------------------------------

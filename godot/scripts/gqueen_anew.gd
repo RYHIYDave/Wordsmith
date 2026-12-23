@@ -342,3 +342,198 @@ static func poison(c: CanvasItem, at: Vector2, t: float, r: float, long: float) 
 		var d := R * (0.4 + 0.8 * GP.hash(i, 6, 79)) * u
 		var q := at + Vector2(cos(a), sin(a) * 0.5) * d - Vector2(0, 40.0 * u * (1.0 - u))
 		c.draw_rect(Rect2((q / 2.0).floor() * 2.0, Vector2(4, 2 + 2 * (i % 2))), Color("#bc48cc") if i % 3 else Color("#ff6fa0"))
+
+
+# --- where she will strike: THE FLOOR TURNS TO GLASS ----------------------------------------------------------------------------------------------------
+
+const A1 := preload("res://scripts/act1/act1.gd")
+const WHITEN := 1.0 / 3.0
+const EDGE := Color("#ff4f8a")
+const EDGE_HOT := Color("#ffe0b0")
+## (what was glass a moment ago, by what it was the warning of: its edge on the screen, and when it was last drawn)
+static var _was := {}
+
+
+## A warning's floor, edge for edge the one garden_warn.gd draws (`fan`, `strip`): `shape` gives its rim drawn in by `u` (0 its edge, 1 nearly nothing), as many
+## points at every `u`; `k` how far through the warning, `left` the seconds to the blow.
+static func _glass(P, key: String, shape: Callable, k: float, left: float, white := 0.66) -> void:
+	var out: PackedVector2Array = shape.call(0.0)
+	_was[key] = {"pts": out, "at": P._clock}
+	var n := out.size()
+	var shown := clampf(k / 0.22, 0.0, 1.0)
+	# (the tiles go dark as a mirror)
+	P.draw_colored_polygon(out, Color(Color("#0b1034"), 0.78 * shown))
+	_sheen(P, out, shown)
+	_hero_in(P, out, shown)
+	# (and in the last third of a second whiten from the edge inward, the white's own edge broken)
+	var w := 1.0 - clampf(left / WHITEN, 0.0, 1.0)
+	if w > 0.0:
+		var a: PackedVector2Array = shape.call(w * 0.97)
+		var b: PackedVector2Array = shape.call(minf(1.0, w * 0.97 + 0.16))
+		for i in n:
+			var j := (i + 1) % n
+			var p := a[i].lerp(b[i], GP.hash(i, 1, 97))
+			var q := a[j].lerp(b[j], GP.hash(j, 1, 97))
+			_quad(P, out[i], out[j], q, p, Color(Color("#ccd6ff"), white * (0.86 + 0.28 * GP.hash(i, 4, 97))))
+	# (its edge a crack that runs round, with shoots into the glass)
+	var run := ceili(n * clampf(k / 0.2, 0.0, 1.0))
+	var line := PackedVector2Array()
+	for i in run + 1:
+		line.append(out[i % n])
+	if line.size() > 1:
+		P.draw_polyline(line, Color("#0a0618"), 7.0)
+		P.draw_polyline(line, EDGE.lerp(EDGE_HOT, w), 3.0)
+	_shoots(P, out, shape.call(0.3), run, Color(PALE, 0.85))
+
+
+static func _quad(c: CanvasItem, a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
+	c.draw_primitive(PackedVector2Array([a, b, d, e]), PackedColorArray([col, col, col, col]), PackedVector2Array())
+
+
+static func _shoots(c: CanvasItem, out: PackedVector2Array, inn: PackedVector2Array, run: int, col: Color) -> void:
+	for i in mini(run, out.size()):
+		var h := GP.hash(i, 2, 97)
+		if h > 0.2:
+			continue
+		var way := inn[i] - out[i]
+		if way.length() < 4.0:
+			continue
+		way = way.normalized() * minf(way.length(), 12.0 + 110.0 * h)
+		var side := Vector2(-way.y, way.x) * (GP.hash(i, 3, 97) - 0.5)
+		var m := out[i] + way * 0.45 + side * 0.6
+		c.draw_line(out[i], m, col, 2.0)
+		c.draw_line(m, out[i] + way - side * 0.3, Color(col, col.a * 0.6), 2.0)
+
+
+## (light lying across the glass: two slanted bands)
+static func _sheen(c: CanvasItem, out: PackedVector2Array, shown: float) -> void:
+	var r := Rect2(out[0], Vector2.ZERO)
+	for p in out:
+		r = r.expand(p)
+	for i in 3:
+		var x: float = r.position.x + r.size.x * float([0.22, 0.31, 0.7][i])
+		var w: float = [26.0, 7.0, 16.0][i]
+		var band := PackedVector2Array([Vector2(x, r.position.y - 4), Vector2(x + w, r.position.y - 4), Vector2(x + w - r.size.y * 0.7, r.end.y + 4), Vector2(x - r.size.y * 0.7, r.end.y + 4)])
+		for piece_ in Geometry2D.intersect_polygons(out, band):
+			if piece_.size() > 2:
+				c.draw_colored_polygon(piece_, Color(MID, 0.3 * shown))
+
+
+## THE HERO IN IT, upside down from his feet.
+static func _hero_in(P, out: PackedVector2Array, shown: float) -> void:
+	var h = P.hero
+	if h == null or not h.visible or h._sprite == null or h._sprite.texture == null:
+		return
+	var s: Sprite2D = h._sprite
+	var tex: Texture2D = s.texture
+	var from := Rect2(Vector2.ZERO, tex.get_size())
+	if tex is AtlasTexture:
+		from = tex.region
+		tex = tex.atlas
+	if tex == null:
+		return
+	var foot := Iso.to_screen(h.world.x, h.world.y)
+	var a: Vector2 = s.offset * s.scale
+	var size: Vector2 = from.size * s.scale.abs()
+	var box := Rect2(foot.x + a.x, foot.y - a.y - size.y, size.x, size.y)
+	var quad := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+	for bit in Geometry2D.intersect_polygons(out, quad):
+		if bit.size() < 3:
+			continue
+		var uv := PackedVector2Array()
+		var col := PackedColorArray()
+		for p in bit:
+			var u: float = (p.x - box.position.x) / size.x
+			if s.flip_h:
+				u = 1.0 - u
+			var v: float = 1.0 - (p.y - box.position.y) / size.y
+			uv.append((from.position + Vector2(u, v) * from.size) / tex.get_size())
+			col.append(Color(0.62, 0.7, 1.0, 0.72 * shown))
+		P.draw_polygon(bit, col, uv, tex)
+
+
+## A fan of it (garden_warn.gd fan: the same edge).
+static func glass_fan(P, key: String, at: Vector2, f: Vector2, hand: int, b0: float, b1: float, r: float, k: float, left: float) -> void:
+	if k < 0.0 or k > 1.0:
+		return
+	var round_ := b1 - b0 > 6.2
+	var arc := 44
+	var shape := func(u: float) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		var rr := r * (1.0 - u)
+		var add := func(fwd: float, side: float) -> void:
+			var w := A1.beside(at, f, hand, fwd, side)
+			o.append(Iso.to_screen(w.x, w.y))
+		if not round_:
+			# (its two straight sides, from its point out)
+			for i in 14:
+				var d := r * i / 14.0
+				add.call(lerpf(cos(b1) * d, r * 0.5, u), lerpf(sin(b1) * d, 0.0, u))
+		for i in (arc if round_ else arc + 1):
+			var b := lerpf(b1, b0, float(i) / arc)
+			if round_:
+				add.call(cos(b) * rr, sin(b) * rr)
+			else:
+				add.call(lerpf(cos(b) * r, r * 0.5, u), lerpf(sin(b) * r, 0.0, u))
+		if not round_:
+			for i in range(13, 0, -1):
+				var d := r * i / 14.0
+				add.call(lerpf(cos(b0) * d, r * 0.5, u), lerpf(sin(b0) * d, 0.0, u))
+		return o
+	_glass(P, key, shape, k, left)
+
+
+## A lane of it (garden_warn.gd strip).
+static func glass_lane(P, key: String, at: Vector2, f: Vector2, to: float, half: float, k: float, left: float) -> void:
+	if k < 0.0 or k > 1.0:
+		return
+	var shape := func(u: float) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		var in_ := half * u
+		var add := func(fwd: float, side: float) -> void:
+			var w := A1.beside(at, f, 1, fwd, side)
+			o.append(Iso.to_screen(w.x, w.y))
+		for i in 26:
+			add.call(lerpf(in_, to - in_, i / 25.0), -half + in_)
+		for i in 26:
+			add.call(lerpf(to - in_, in_, i / 25.0), half - in_)
+		return o
+	# (six of them over the whole hall: a softer white)
+	_glass(P, key, shape, k, left, 0.42)
+
+
+## HER WARNINGS (act3/hc.gd warn: `gqueen:warn`), as act3/marks16.gd draws every other's.
+static func warning(P, p: Dictionary, k: float) -> void:
+	var act: Dictionary = p["src"].h2.act
+	var left := (float(p["hit"]) - float(act["t"])) / float(act.get("rate", 1.0))
+	var i := 0
+	for fa in p["fans"]:
+		glass_fan(P, "fan%d" % i, p["src"].world, p["src"].face, act["hand"], fa[0], fa[1], fa[2], k, left)
+		i += 1
+
+
+## IT IS FLOOR AGAIN, a few cracks left in it that fade.
+static func healing(P) -> void:
+	for key in _was.keys():
+		var q: Dictionary = _was[key]
+		var t: float = P._clock - float(q["at"])
+		if t > 0.75 or t < 0.0:
+			_was.erase(key)
+			continue
+		if t < 0.02:
+			continue
+		var a := 1.0 - t / 0.75
+		var pts: PackedVector2Array = q["pts"]
+		var c := Vector2.ZERO
+		for v in pts:
+			c += v / pts.size()
+		for i in range(0, pts.size(), 3):
+			var h := GP.hash(i, 5, 97)
+			if h > 0.45 * a + 0.1:
+				continue
+			var from := pts[i].lerp(c, 0.15 + 0.5 * h)
+			var way := (c - pts[i]) * (0.16 + 0.3 * h)
+			var m := from + way * 0.5 + Vector2(-way.y, way.x) * (GP.hash(i, 6, 97) - 0.5) * 0.7
+			P.draw_line(from + Vector2(0, 2), m + Vector2(0, 2), Color(DARK, 0.7 * a), 2.0)
+			P.draw_line(from, m, Color(PALE, a), 2.0)
+			P.draw_line(m, from + way, Color(PALE, 0.7 * a), 2.0)

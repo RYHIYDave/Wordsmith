@@ -11,8 +11,8 @@ const QN := preload("res://scripts/act3/gqueen.gd")
 
 ## [name, act, seconds into it (her move's own clock), where the hero stands from her (tiles)]
 const POSES := [
-	["comb", 0, [0.62, 0.8, 0.9], Vector2(2.6, 0.3)], ["glass", 1, [0.62, 0.9, 1.05], Vector2(3.0, 1.4)], ["out", 5, [0.58, 0.64, 0.68, 0.74], Vector2(2.8, 0.4)], ["reflect", 2, [0.85, 1.0], Vector2(3.2, 1.0)],
-	["shatter", 3, [1.0, 1.2, 1.4, 1.56], Vector2(3.0, 1.6)], 
+	["comb", 0, [0.3, 0.52, 0.62, 0.72, 0.8, 0.9, 1.1], Vector2(2.6, 0.3)], ["glass", 1, [0.62, 0.9, 1.05], Vector2(3.0, 1.4)], ["out", 5, [0.58, 0.64, 0.68, 0.74], Vector2(2.8, 0.4)], ["reflect", 2, [0.85, 1.0], Vector2(3.2, 1.0)],
+	["shatter", 3, [0.6, 1.0, 1.2, 1.4, 1.56, 1.8], Vector2(3.0, 1.6)], 
 ]
 
 var M

@@ -29,7 +29,7 @@ const EASE: Record<Ease, (u: number) => number> = { io: (u) => u * u * (3 - 2 * 
 /** HOW SHE STANDS: very upright, her chin raised, the comb hung from her hand well out from her, teeth down; her left hand lifted a little, open. */
 export const REST: Pose = {
   px: 0, py: 0, pz: 3, yaw: 0, pitch: -2, roll: 0, twist: 4, bend: -3, side: 0, faceTurn: -6, faceUp: 3, faceTilt: -4,
-  rhx: 1, rhy: -21, rhz: -8, re: 6, lhx: 14, lhy: 10, lhz: -11, le: -10, az: -50, el: -72, cr: 60,
+  rhx: 1, rhy: -21, rhz: -8, re: 6, lhx: 14, lhy: 10, lhz: -11, le: -10, az: -24, el: -48, cr: 84,
   curl: 0.3, wrist: 20, turnh: 0, eyes: 1, hot: 0, flash: -1, crown: 0, crack: 0, wide: 0,
 };
 const KEYS = Object.keys(REST) as Key[];
@@ -99,7 +99,7 @@ const COCKED: Partial<Pose> = {
   lhx: 26, lhy: 4, lhz: 3, le: -10, curl: 0.05, wrist: 30, eyes: 2, hot: 1,
 };
 const STABBED: Partial<Pose> = {
-  pz: -9, px: LUNGE * 0.9, yaw: 30, twist: 32, pitch: 19, bend: 24, side: 0, faceTurn: 0, faceUp: 4, faceTilt: 0, rhx: 32, rhy: 5, rhz: -3, re: 0, az: 2, el: -7, cr: 80,
+  pz: -9, px: LUNGE * 0.9, yaw: 30, twist: 32, pitch: 19, bend: 24, side: 0, faceTurn: 0, faceUp: 4, faceTilt: 0, rhx: 29, rhy: -13, rhz: 2, re: 0, az: -4, el: 0, cr: 80,
   lhx: -22, lhy: 15, lhz: 10, le: 0, curl: 0, wrist: -10, eyes: 2, hot: 1,
 };
 const attack: QaMove = {
@@ -107,7 +107,7 @@ const attack: QaMove = {
   pose: beats(1.5, [
     [f(5), { pz: 0, px: 3, pitch: 4, bend: 5, yaw: -12, twist: -10, faceTurn: 4, rhx: 2, rhy: -18, rhz: -2, az: -30, el: -30, cr: 70, lhx: 20, lhz: -6, eyes: 1.5 }],
     [f(12), COCKED], [CB[0], { ...COCKED, px: -11, bend: -25, twist: -39, pz: 19 }, 'lin'], [CB[1], STABBED, 'lin'],
-    [f(32), { ...STABBED, px: LUNGE * 0.95, pz: -11, bend: 27, pitch: 21, twist: 37, rhx: 33, rhz: -6, hot: 0.6 }, 'out'],
+    [f(32), { ...STABBED, px: LUNGE * 0.95, pz: -11, bend: 27, pitch: 21, twist: 37, rhx: 30, rhz: -1, hot: 0.6 }, 'out'],
     [f(38), { px: LUNGE, pz: 0, yaw: 6, twist: 10, pitch: 8, bend: 9, faceUp: 4, rhx: 18, rhy: -12, rhz: -10, az: -20, el: -50, cr: 70, lhx: 4, lhy: 16, lhz: -10, eyes: 1.2, hot: 0 }],
   ], { rhz: (t) => shiver(t, 0.7, 2) * held(f(12), CB[0])(t), pz: (t) => shiver(t, 0.4, 4) * held(f(12), CB[0])(t), flash: flashes([f(6), f(15)], [f(22), f(29)]) }, { end: { px: LUNGE } }),
 };

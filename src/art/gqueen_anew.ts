@@ -35,10 +35,12 @@ export function qaStage(view: PaintView): Stage {
 /** Satin, nearly black: it gives back the light only in hard strips. */
 const GOWN = ramp7('#07051a', '#0f0a2c', '#1c1244', '#321f66', '#543790', '#8b68c4', '#d8c2f4');
 const SILVER = ramp7('#14122e', '#2c2a50', '#4e4e7a', '#7d80a8', '#adb3d2', '#dde2f4', '#ffffff');
+const BLACKSILVER = ramp7('#06061a', '#0c0d26', '#171a3a', '#272d54', '#3e4876', '#7684b4', '#c4d0f0');
+const TORTOISE = ramp7('#150a20', '#2a1228', '#46202e', '#6a3636', '#96604a', '#d8bca0', '#fff2dc');
 /** The underskirt: silver gone violet, soft. */
 const UNDER = ramp7('#141030', '#262048', '#413a68', '#655e8e', '#908bb6', '#bdbada', '#ecebfa');
 const SKIN = ramp7('#3a2a58', '#6c5880', '#a48eac', '#d6c4d4', '#f2e6ec', '#fffaf8', '#ffffff');
-const HAIR = ramp7('#04041a', '#080a26', '#0f153c', '#1c2a62', '#38509c', '#7c9cdc', '#cfe0ff');
+const HAIR = ramp7('#03031a', '#060822', '#0a0e30', '#101a46', '#1a2a60', '#28407e', '#3a5698');
 const PLUM = ramp7('#1c0424', '#340838', '#520e48', '#721a58', '#922c6a', '#b04a80', '#d080a4');
 /** A piece of mirror: black, or the light itself. */
 const MIRROR = ramp7('#0a0a24', '#141838', '#232a54', '#5a68a4', '#b8c8f4', '#eef4ff', '#ffffff');
@@ -82,8 +84,9 @@ export const turnV = (v: V3, k: V3, deg: number): V3 => {
 };
 
 // --- GLASS -----------------------------------------------------------------------------------------------------------------------------------
-export interface Splinter { a: V3; b: V3; tip: V3; k: number }
-const BLAZE = rgba('#ffffff'), BLAZE2 = rgba('#b9c8ff'), DARKS = rgba('#231c58'), BODY = rgba('#7f86d8'), FACET = rgba('#d3dcff');
+/** `clear`: seen through whole, only a tone colder; no sheen in it. */
+export interface Splinter { a: V3; b: V3; tip: V3; k: number; clear?: boolean }
+const BLAZE = rgba('#ffffff'), BLAZE2 = rgba('#b9c8ff'), DARKS = rgba('#231c58'), BODY = rgba('#7f86d8'), FACET = rgba('#d3dcff'), COLDER = rgba('#5a6ad0');
 /** Things of glass laid on a picture, each hidden by what stands before it: one edge blazing, one dark, and what is behind them seen between. */
 export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: readonly Splinter[]): void {
   const W = out.w, H = out.h, d = out.d;
@@ -121,6 +124,7 @@ export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: read
       if (bl < 0.72) mix(k, s.k > 0.35 || u > 0.55 ? BLAZE : BLAZE2, 1);
       else if (thin) continue;
       else if (dk < 0.72) mix(k, DARKS, 0.94);
+      else if (s.clear) mix(k, COLDER, 0.2);
       else mix(k, bl < 1.9 ? FACET : BODY, bl < 1.9 ? 0.5 : 0.24);
     }
   }
@@ -128,27 +132,25 @@ export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: read
 
 /** HER CROWN: frozen water, thrown: the way round it (0 her brow), how tall, how wide at its root, how far it leans out, and round after its neighbour. */
 const CROWN: readonly (readonly [number, number, number, number, number])[] = [
-  [4, 17, 5.0, 0.16, 6], [34, 25, 5.6, 0.34, 10], [66, 15, 5.0, 0.7, 8], [94, 29, 6.0, 0.56, 14], [124, 19, 5.2, 0.86, 10], [152, 32, 6.4, 0.66, 8], [184, 23, 5.6, 0.92, -8],
-  [216, 34, 6.8, 0.6, -10], [248, 21, 5.4, 0.86, -14], [278, 28, 6.0, 0.54, -12], [306, 14, 5.0, 0.7, -8], [335, 21, 5.4, 0.28, -8],
-  [19, 9, 4.6, 0.3, 0], [80, 10, 5, 0.8, 0], [138, 11, 5, 1, 0], [200, 12, 5, 1, 0], [262, 10, 5, 0.9, 0], [320, 9, 4.6, 0.5, 0],
+  [8, 23, 4.6, 0.12, 4], [58, 12, 4.4, 0.5, 6], [104, 33, 5.0, 0.42, 10], [156, 18, 4.8, 0.7, 6], [210, 41, 5.4, 0.46, -8], [262, 14, 4.6, 0.72, -6], [312, 29, 4.8, 0.36, -8],
 ];
 export function crownOf(s: Skeleton, gone = 0): Splinter[] {
   const [f, l, u] = s.face, c = at3(s.head, f, -1.0, u, 7.0), out: Splinter[] = [];
   CROWN.forEach(([deg, tall, w, lean, after], i) => {
     if (gone > 0 && hash(i, 3, 41) * 0.92 < gone) return;
     const o = (a: number): V3 => add(mul(f, Math.cos(a * D)), mul(l, Math.sin(a * D)));
-    const r = 6.4, out1 = o(deg), way = norm(at3(at3(u, out1, lean), o(deg + 90), after / 45, f, -0.16));
+    const r = 6.2, out1 = o(deg), way = norm(at3(at3(u, out1, lean), o(deg + 90), after / 45, f, -0.16));
     const m = at3(c, out1, r, u, 1.0), side = o(deg + 90);
-    out.push({ a: at3(m, side, -w), b: at3(m, side, w), tip: at3(m, way, tall), k: clamp(tall / 40) });
+    out.push({ a: at3(m, side, -w), b: at3(m, side, w), tip: at3(m, way, tall), k: clamp(tall / 40), clear: true });
   });
   return out;
 }
 
-export const COMB = { half: 7.4, long: 23, teeth: 6 } as const;
+export const COMB = { half: 4.7, long: 25, teeth: 6 } as const;
 export interface CombAt { back: V3; way: V3; across: V3; tips: V3[]; tip: V3 }
 export function combOf(at: V3, way: V3, across: V3): CombAt {
   const w = norm(way), a = sq(across, w), n = cross(a, w), tips: V3[] = [];
-  for (let i = 0; i < COMB.teeth; i++) { const k = (i / (COMB.teeth - 1)) * 2 - 1; tips.push(at3(at, a, k * COMB.half * 1.12, w, COMB.long * (1 - 0.16 * k * k), n, 3.4)); }
+  for (let i = 0; i < COMB.teeth; i++) { const k = (i / (COMB.teeth - 1)) * 2 - 1; tips.push(at3(at, a, k * COMB.half * 3.2, w, COMB.long * (1 - 0.16 * k * k), n, 4.4)); }
   return { back: at, way: w, across: a, tips, tip: at3(at, w, COMB.long) };
 }
 export const combIn = (s: Skeleton): CombAt => combOf(at3(s.handR, s.point, 1.6), s.point, s.across);
@@ -182,13 +184,14 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const lining = b.stuff({ ramp: LINING, gain: 1.1, lift: -0.1, whole: 4 });
   const under = b.stuff({ ramp: UNDER, gain: 1.4, lift: -0.02, whole: 4 });
   const silver = b.stuff({ ramp: SILVER, gain: 1.6, lift: 0.04, gloss: 0.8, shine: 1, edge: true });
+  const band = b.stuff({ ramp: BLACKSILVER, gain: 1.5, lift: -0.04, edge: true, gloss: 0.93, shine: 1 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.25, lift: 0.2, least: 2, whole: 3, takes: 0.5 });
   const face = b.stuff({ ramp: SKIN, gain: 0.95, lift: 0.27, least: 3, whole: 3, takes: 0.3 });
   const throat = b.stuff({ ramp: SKIN, gain: 1.2, lift: -0.02, least: 1, whole: 3 });
-  const hair = b.stuff({ ramp: HAIR, gain: 1.5, lift: -0.08, gloss: 0.88, shine: 2, whole: 3 });
+  const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: -0.06, whole: 3 });
   const flat = (r: typeof HAIR, tone: number, glows = false): number => b.stuff({ ramp: r, takes: 0, glows, bold: 1.8, paint: (_u, _v, tn) => tone - tn });
-  const ink = flat(HAIR, 0), lips = flat(PLUM, 3), pink = flat(PINK, x.eyes > 1.3 ? 5 : 3, true), white = flat(SKIN, 6), shade = flat(SKIN, 2);
-  const tooth = b.stuff({ ramp: TOOTH, gain: 1.4, lift: 0.16, bold: 1.5, edge: true, paint: (u) => (u > 0.62 ? [poison, u > 0.86 ? 4 : 3] as const : 0) });
+  const ink = flat(HAIR, 0), lips = flat(PLUM, 3), pink = flat(PINK, x.eyes > 1.3 ? 5 : 3, true), white = flat(SKIN, 6), shade = flat(SKIN, 2), drop = flat(POISON, 5, true);
+  const tooth = b.stuff({ ramp: TORTOISE, gain: 1.5, lift: 0.0, bold: 1.1, paint: (u, _v, tn) => (u > 0.86 ? [poison, 4] as const : u < 0.14 ? [silver, 4] as const : tn > 4 ? -1 : hash(Math.floor(u * 9), 3, 3) > 0.72 ? 1 : 0) });
   const poison = b.stuff({ ramp: POISON, bold: 1.4 });
 
   // --- THE MIRRORS: cells of broken pieces, by how far down her and how far across (dots) ---
@@ -319,18 +322,23 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const cm = x.comb ? combOf(x.comb.at, x.comb.way, x.comb.across) : combIn(s);
   if (!o.noComb) {
     const { back: c, way: w, across: a } = cm, n = cross(a, w);
-    const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * 1.25, w, h - 1.5 * k * k);
+    const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * 1.3, w, h - 1.2 - 1.2 * k * k);
     // (its back a crescent of silver, its horns curled)
-    b.loft('combback', silver, along([-1.12, -0.8, -0.4, 0, 0.4, 0.8, 1.12].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -4.4 : 0), x: Math.abs(k) > 1 ? 0.7 : 2.4 - 0.7 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.5 })), w, 5), { cap: [true, true] });
+    b.loft('combback', silver, along([-1.12, -0.8, -0.4, 0, 0.4, 0.8, 1.12].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -2.2 : 0), x: Math.abs(k) > 1 ? 0.7 : 1.7 - 0.5 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.4 })), w, 5), { cap: [true, true] });
     for (let i = 0; i < COMB.teeth; i++) {
       const k = (i / (COMB.teeth - 1)) * 2 - 1, L = COMB.long * (1 - 0.16 * k * k), r = at3(c, a, k * COMB.half, w, 1 - 1.5 * k * k);
-      b.loft(`tooth${i}`, tooth, along([{ p: r, x: 1.05, y: 1.05 }, { p: at3(r, w, L * 0.36, n, -1.4, a, k * 0.5), x: 1.05, y: 1.05 }, { p: at3(r, w, L * 0.7, n, 0.2, a, k * 0.9), x: 0.85, y: 0.85 }, { p: cm.tips[i], x: 0.3, y: 0.3 }], n, 4, 45), { cap: [true, true] });
+      b.loft(`tooth${i}`, tooth, along([{ p: r, x: 1.1, y: 1.4 }, { p: at3(r, w, L * 0.34, n, -4.2, a, k * 6.6), x: 1.35, y: 1.5 }, { p: at3(r, w, L * 0.7, n, -2.4, a, k * 9.6), x: 1.1, y: 1.1 }, { p: cm.tips[i], x: 0.35, y: 0.35 }], n, 4, 45), { cap: [true, true] });
     }
     if (!x.comb) {
       // her fist closed over its back
       const fd = norm(sub(s.handR, s.elbowR), [0, 0, -1]), k = sq(mul(fd, -1), a);
-      b.block('fist', skin, at3(c, k, 1.8, w, -0.6), mul(a, 3.0), mul(k, 1.7), mul(cross(a, k), 1.9));
-      for (let i = 0; i < 4; i++) b.loft(`knuckle${i}`, skin, along([{ p: at3(c, a, (i - 1.5) * 1.7, k, 3.0, w, 0.8), x: 0.95, y: 0.95 }, { p: at3(c, a, (i - 1.5) * 1.7, k, 0.8, w, 2.6), x: 0.9, y: 0.9 }, { p: at3(c, a, (i - 1.5) * 1.7, k, -2.0, w, 1.4), x: 0.7, y: 0.7 }], a, 4, 45), { cap: [true, true] });
+      b.block('fist', skin, at3(c, k, 1.8, w, -0.6), mul(a, 4.6), mul(k, 2.2), mul(cross(a, k), 1.9));
+      for (let i = 0; i < 4; i++) b.loft(`knuckle${i}`, skin, along([{ p: at3(c, a, (i - 1.5) * 2.3, k, 3.0, w, 0.8), x: 0.95, y: 0.95 }, { p: at3(c, a, (i - 1.5) * 2.3, k, 0.8, w, 2.6), x: 0.9, y: 0.9 }, { p: at3(c, a, (i - 1.5) * 2.3, k, -2.0, w, 1.4), x: 0.7, y: 0.7 }], a, 4, 45), { cap: [true, true] });
+    }
+    // (one drop, now and then, off the lowest of them)
+    if (!x.comb) {
+      const u = ((fr.t % 1.4) / 1.4 - 0.45) / 0.55, low = cm.tips.reduce((q, p) => (p[2] < q[2] ? p : q));
+      if (u > 0 && low[2] - 60 * u * u > 1) { const d: V3 = [low[0], low[1], low[2] - 60 * u * u], q = 1.1; b.quad('drop', drop, at3(d, hl, q), at3(d, [0, 0, 1], 1.9), at3(d, hl, -q), at3(d, [0, 0, 1], -1.3)); }
     }
     if (x.hot > 0.05) b.glows.push({ a: at3(c, w, 6), b: cm.tip, r: 13, k: 0.9 * x.hot });
   }
@@ -365,9 +373,10 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     b.loft('pin', silver, along([{ p: at3(knot, l, -7.6, u, 2.4), x: 0.8, y: 0.8 }, { p: at3(knot, l, 7.6, u, -1.6), x: 0.8, y: 0.8 }], f, 4), { cap: [true, true] });
     // the circlet the glass stands in
     if (x.crown < 0.98) {
-      const cc = at3(c, f, -1.0, u, 6.4), rg = (h: number, r: number): V3[] => ring(at3(cc, u, h), mul(f, r), mul(l, r * 0.98), 12);
-      b.loft('circlet', silver, [rg(-0.4, 6.9), rg(1.0, 7.2), rg(2.6, 6.8)]);
-      b.quad('gem', poison, at3(cc, f, 7.6, l, 1.3, u, 1), at3(cc, f, 7.6, u, 2.8), at3(cc, f, 7.6, l, -1.3, u, 1), at3(cc, f, 7.6, u, -1.6));
+      // (black silver, a hard narrow band on her brow: what parts the glass from the hair)
+      const cc = at3(c, f, -0.8, u, 5.2), rg = (h: number, r: number): V3[] => ring(at3(cc, u, h, f, h < 1 ? 0.5 : 0), mul(f, r), mul(l, r * 0.96), 12);
+      b.loft('circlet', band, [rg(-0.6, 7.2), rg(0.4, 7.8), rg(2.6, 7.8), rg(3.4, 7.1)], { cap: [false, true] });
+      b.quad('gem', poison, at3(cc, f, 8.6, l, 1.3, u, 1.4), at3(cc, f, 8.4, u, 3.2), at3(cc, f, 8.6, l, -1.3, u, 1.4), at3(cc, f, 8.6, u, -0.4));
     }
   }
   void white;
@@ -390,6 +399,11 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
 
 /** THE LIGHT HER CROWN THROWS on the floor: small torn pieces of it, which wander as she turns. Laid under her, over the floor. */
 export function tornLights(d: QaDrawn, fr: QaFrame): void {
+  for (const [i, sd] of [[0, 1], [1, -1], [2, 1], [3, -1], [4, 0]] as const) {
+    // (and on her shoulders and her breast)
+    const w = Math.sin(fr.t * 1.1 + i * 2) + Math.atan2(fr.s.face[0][1], fr.s.face[0][0]) * 2, p = at3(at3(fr.s.neck, fr.s.chest[1], sd * (4.5 + 2.4 * w)), fr.s.chest[2], -2.4 - 1.6 * i + w, fr.s.chest[0], i & 1 ? 5 : -5), [qx, qy] = d.st.at(p);
+    for (const [dx, dy] of [[0, 0], [1, 0], [2, -1], [1, 1]]) { const k = (Math.floor(qy) + dy) * d.px.w + Math.floor(qx) + dx, j = k * 4; if (d.px.d[j + 3] < 255 || d.z[k] - d.st.near(p) > 4) continue; for (let n = 0; n < 3; n++) d.px.d[j + n] += (([201, 210, 255][n] - d.px.d[j + n]) * 0.62) | 0; }
+  }
   const { px, st } = d, W = px.w, turn = Math.atan2(fr.s.face[0][1], fr.s.face[0][0]);
   const c = rgba('#c9d2ff');
   for (let i = 0; i < 11; i++) {

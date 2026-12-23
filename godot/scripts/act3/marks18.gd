@@ -329,6 +329,13 @@ static func _her_in_glass(P, p: Dictionary, key: String, gi: int, w: Vector2, qu
 
 static func draw(P, p: Dictionary) -> void:
 	var name := str(p["a1"])
+	if name == "gqueen:warn" and Anew.GQUEEN_ANEW:
+		# (SHE PAINTED ANEW: the floor turns to glass where she will strike, the same edge at the same times)
+		if M16._acting(p.get("src"), str(p["act_id"]), p):
+			var wk := GW.warn_k(float(p["src"].h2.act["t"]), float(p["w0"]), float(p["hit"]))
+			if wk >= 0.0:
+				Anew.warning(P, p, wk)
+		return
 	if name.ends_with(":warn"):
 		M16.draw(P, p)
 		return
@@ -361,10 +368,14 @@ static func draw(P, p: Dictionary) -> void:
 			# (as its time runs out: where his blow will fall, round him)
 			if int(p["c"]) == 0:
 				var k := GW.warn_k(t, float(QN.RING["long"]) - float(QN.RING["warn"]), QN.RING["long"])
-				if k >= 0.0:
+				if k >= 0.0 and Anew.GQUEEN_ANEW:
+					Anew.glass_fan(P, "ring", P.hero.world, Vector2(1, 0), 1, -PI, PI, 1.0, k, float(QN.RING["long"]) - t)
+				elif k >= 0.0:
 					GW.fan(P, P.hero.world, Vector2(1, 0), 1, -PI, PI, 1.0, k, P._clock)
 		"gqueen:hall":
 			var F := QN.hall_frame(_main(P))
+			if Anew.GQUEEN_ANEW:
+				Anew.healing(P)
 			if F.is_empty() or float(p["b"]) < 0.0:
 				return
 			# (on her move's clock, BY HER PROFILE; else real seconds, as today)
@@ -377,7 +388,10 @@ static func draw(P, p: Dictionary) -> void:
 				var v: Vector2 = F["v"]
 				for a in QN.HALL_AT:
 					var from := QN.hall_at(F, float(a) * QN.TILE3, QN.ARENA_B)
-					GW.strip(P, from, -v, 1, 0.0, across, -half, half, k, P._clock)
+					if Anew.GQUEEN_ANEW:
+						Anew.glass_lane(P, "lane%s" % a, from, -v, across, half, k, (float(QN.SHATTER["hit"]) - since) / float(p.get("r", 1.0)))
+					else:
+						GW.strip(P, from, -v, 1, 0.0, across, -half, half, k, P._clock)
 			if since > BURST0 + FLY:
 				_shatter_glass(P, P, F, since, false)
 
