@@ -196,6 +196,8 @@ export interface Emerge {
   wall?: number;
   /** How high the stone still clings, his own lengths from the floor: over it he is sound, under it stone running off him. 0: none. */
   stone: number;
+  /** How many rings run out over the wall's face round it (three, if not said). */
+  rings?: number;
   /** Going to dust, 0 not to 1 quite gone. */
   gone?: number;
 }
@@ -324,7 +326,7 @@ export function paintEcho(which: string, t: number, side: WuSide, e: Emerge = { 
       let q = 1e9;
       for (const [x, y] of from) q = Math.min(q, (x - gx) * (x - gx) + (y - gy) * (y - gy));
       q = Math.sqrt(q);
-      for (const [i, at] of [5, 11, 18].entries()) {
+      for (const [i, at] of [5, 11, 18].slice(0, e.rings ?? 3).entries()) {
         const o = q - at;
         if (o < 0 || o >= 2 || hash((Math.atan2(gy - from[0][1], gx - from[0][0]) * 9) | 0, i, seed) < 0.12 + i * 0.2) continue;
         dot(gx, gy, o < 1 ? SWELL[1] : i === 0 ? STONE[4] : SWELL[4]);

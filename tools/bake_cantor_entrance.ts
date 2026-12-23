@@ -88,7 +88,7 @@ for (const [k, side, seed] of sides) {
     return t < CS.round ? echo('march', t, e) : echo('stop', Math.min(CS.stop, t - CS.round), e);
   }) };
   const nRise = Math.round(CS.strike * E);
-  out[`rise${k}`] = { fps: E, frames: run(nRise + 1, (i) => echo('strike', Math.min(CS.strike, i / E), coming(riseOn(i / E), i / E, 0.12, 0.8))) };
+  out[`rise${k}`] = { fps: E, frames: run(nRise + 1, (i) => echo('strike', Math.min(CS.strike, i / E), { ...coming(riseOn(i / E), i / E, 0.12, 0.8), rings: 1 })) };
   out[`strike${k}`] = { fps: E, frames: run(nRise + 1, (i) => echo('strike', Math.min(CS.strike, i / E))) };
   out[`lift${k}`] = { fps: E, frames: run(Math.round(CS.lift * E) + 1, (i) => echo('lift', Math.min(CS.lift, i / E))) };
   out[`hold${k}`] = { fps: E, frames: run(Math.round(CS.hold * E), (i) => echo('hold', i / E)) };

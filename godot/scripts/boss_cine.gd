@@ -50,7 +50,8 @@ const TOWARD := 0.9
 ##          says each frame where the camera looks (world units) and how close, {"aim", "zoom"}, already eased: for a scene of more than
 ##          him and the hero; it keeps what it holds whole itself (SAFE FRAMING and the hero's whole-or-out are not asked). `at_once`: his
 ##          scene begins the moment his fight does, not as his work comes round (`wait`). `no_bar`: the hero's life bar put away with
-##          the rest of the screen's writing while the framing holds (hero.gd). (The check: `walks`, he walks in it: his place changes.)
+##          the rest of the screen's writing while the framing holds (hero.gd). (For the check: `walks`, he walks in it, his place
+##          changing; `draws_back`, the camera goes back once in it, and may take the hero in again.)
 ## THE CAMERA, where his own: `ease` (how quickly the framing comes in and goes, else EASE); `zoom` (a whole number keeps his
 ## pixels whole: no blur, no shimmer), `toward` (how far of the way from the hero to him it looks), `up` (game pixels up from his
 ## feet); `follow` {from, to, fwd, left}: his move carries him so far on in his pictures between those seconds (his place moves

@@ -519,7 +519,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
-		_line(int(X.get("flips", 0)) <= 1, "ON: the camera does not go to and fro: the hero came into the frame or left it %d time(s) (at most once)" % int(X.get("flips", 0)))
+		# (`draws_back`: an entrance whose camera goes back once, late in it, to take in more than him: the hero may come into the frame again by it)
+		var may: int = 1 + int(Cine.spec_of(kind).get("draws_back", 0))
+		_line(int(X.get("flips", 0)) <= may, "ON: the camera does not go to and fro: the hero came into the frame or left it %d time(s) (at most %d)" % [int(X.get("flips", 0)), may])
 		_line(W["held"] and W["bars"] and W["card"], "ON: in it, the hero held %s, the bars across the screen %s, the screen's writing put away %s" % [W["held"], W["bars"], W["card"]])
 		_line(int(W["framed"]) > 0 and int(W["out"]) == 0, "ON: framed safe: in %d frames of it (the framing in), his picture and his line inside the band between the bars in all but %d%s%s" % [W["framed"], W["out"], (" (first: %s)" % W["worst"]) if W["worst"] != "" else "", ("; in %d his picture alone was taller than the band, his %s kept inside it" % [int(W["tall"]), "feet" if str(Cine.spec_of(kind).get("tall", "top")) == "feet" else "top"]) if int(W.get("tall", 0)) > 0 else ""])
 	else:
