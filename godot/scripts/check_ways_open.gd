@@ -264,15 +264,23 @@ func _way_on(seen: Dictionary) -> String:
 	return "" if tiles.any(func(t): return seen.has(int(t))) else "the way on (%s) not reached" % w.way_kind()
 
 
-func _case(tag: String, out_too: bool) -> void:
+func _case(tag: String, out_too: bool, st := []) -> void:
 	where = tag
 	var ms := Time.get_ticks_msec()
 	cases += 1
 	h = M.hero
 	h.unhurt = true
+	# (WS_WAYS_IN=1: the way in alone, minutes shorter)
+	out_too = out_too and OS.get_environment("WS_WAYS_IN") != "1"
 	await _frames(20)
 	h.life = h.max_life
 	var bad: Array = _false_doors()
+	# (the state asked for is the state the floor was laid in: the save and the trip home have kept it)
+	if not st.is_empty():
+		var o = _of(st[0])
+		for k in st[1]:
+			if o == null or o.get(k) != st[1][k]:
+				bad.append("NOT IN THE STATE ASKED FOR: %s is %s, not %s" % [k, o.get(k) if o != null else "nowhere", st[1][k]])
 	var words: Array = []
 	var from: Vector2 = h.world
 	var seen := _reach(from)
@@ -386,7 +394,7 @@ func run(main, hero, _d: String) -> void:
 				await M.go_to("town", "start")
 				M.go_warp(place)
 				# (the way out in every state on today's laying; on the others with nothing begun)
-				await _case("%s, BACK, %s" % [nm, s], nm == base or st[s].is_empty())
+				await _case("%s, BACK, %s" % [nm, s], nm == base or st[s].is_empty(), st[s])
 				_hero(f, st[s])
 				var text := JSON.stringify(SaveS.run_of(M))
 				_hero(f, [])
@@ -395,7 +403,7 @@ func run(main, hero, _d: String) -> void:
 				await M.go_to(at[0], at[1])
 				if at[0] != place:
 					M.go_warp(place)
-				await _case("%s, REOPENED, %s" % [nm, s], false)
+				await _case("%s, REOPENED, %s" % [nm, s], false, st[s])
 			# an endless level laid on it
 			_hero(20, [])
 			M.endless = 1
