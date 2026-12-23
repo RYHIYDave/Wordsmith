@@ -228,6 +228,7 @@ func run(main, hero, d: String) -> void:
 			await _retry(kind, false, "NO FILE RETRY (BOSS_INTROS %s)" % Cine.BOSS_INTROS)
 			Cine.SWEEP_LOG = false
 			await _frames(2)
+			_ear("", "")
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
 		if not film and not only_retry:
@@ -239,6 +240,7 @@ func run(main, hero, d: String) -> void:
 			for at in M._arg("bosscut").split(","):
 				await _cut_at(kind, float(at))
 			Cine.SWEEP_LOG = false
+			_ear("", "")
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
 		if not only_retry:
@@ -247,6 +249,7 @@ func run(main, hero, d: String) -> void:
 		if M._arg("bossend") == "1":
 			await _to_the_end(kind)
 			Cine.SWEEP_LOG = false
+			_ear("", "")
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
 		# (NOTHING LEFT BEHIND, cut short: an entrance that lays marks of its own, the hero fallen in the middle of it)
@@ -261,6 +264,7 @@ func run(main, hero, d: String) -> void:
 	Cine.SWEEP_LOG = false
 	_rolling = false
 	await _frames(2)
+	_ear("", "")
 	print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 
 
@@ -398,6 +402,7 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		h.unhurt = false
 		if film:
 			_roll()
+		_ear(tag, kind)
 		up["walked"] = await _up_tower()
 		up["said_before"] = boss._said_frame
 		return up
@@ -448,6 +453,7 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		if OS.get_environment("WS_BOSSINTRO_DBG") == "1":
 			print("BOSSINTRO DBG way %d of %d from %s to %s; the hero at %s, met %s" % [i, ways.size(), w["from"], w["to"], h.world, M._doors._met])
 		w["said_before"] = boss._said_frame
+		_ear(tag, kind)
 		walked = await _walk(w["to"], 12.0, func() -> bool: return _begun(w))
 		if walked or not _stuck:
 			break
@@ -913,6 +919,7 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		again["to"] = mid + (mid - h.world).normalized() * 4.0
 	else:
 		again["to"] = boss.world
+	_ear("AGAIN, his entrance " + ("whole" if Cine.BOSS_INTROS_ON_RETRY else "not played"), kind)
 	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again)) if kind != "moth" else await _up_tower()
 	again["f_in"] = Engine.get_frames_drawn()
 	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back
@@ -1443,3 +1450,49 @@ func _eye_retry() -> void:
 		if float(T["arms"]) < 0.0 and _eye_arms(b) > 0:
 			T["arms"] = q)
 	_line(absf(float(T["arms"]) - 4.2) < 0.15, "RETRY: his tentacles burst %.2f s after the first step, as today" % T["arms"])
+
+
+## WHAT IS HEARD (sfx.gd `heard`), from the hero's first step toward him to 4 s into the fight, each sound with its second: by the scene's own clock
+## while it plays (in brackets from the first step). NO ROAR AT THE DOOR: `boss_roar`, the one roar all of them had, is in no entrance and
+## not where he is fought again: said WRONG if it is heard before the fight has begun. (His line is a voice of its own player: "LINE"; a sound a scene
+## plays by a player it made itself is not in the list.)
+var _ear_on := {}
+
+
+func _ear(tag: String, kind: String) -> void:
+	if not _ear_on.is_empty():
+		_ear_on["over"] = true
+		var L: Array = _ear_on["list"]
+		print("BOSSINTRO HEARD %s: %s" % [_ear_on["tag"], ", ".join(L.map(func(e): return "%s %s%s" % [e[0], e[1], "" if e[2] else " (fight)"]))])
+		var early: Array = L.filter(func(e): return e[2] and e[1] == "boss_roar")
+		if _ear_on["tag"] != "OFF":
+			_line(early.is_empty(), "%s: no `boss_roar` from the first step into his hall till the fight begins (%d)" % [_ear_on["tag"], early.size()])
+		_ear_on = {}
+	if tag == "":
+		return
+	var E := {"tag": tag, "list": [], "over": false}
+	_ear_on = E
+	M.sfx.heard.clear()
+	var t := 0.0
+	var fought := 0.0
+	var said := -1
+	while not E["over"] and fought < 4.0:
+		await M.get_tree().process_frame
+		if E["over"]:
+			break
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		var b = _boss(kind)
+		var before: bool = b == null or b.waits or b.state == "sleep"
+		if not before and b.state != "sleep":
+			fought += dt
+		var c = Cine._on
+		var at := "%.2f" % float(c.t) if c != null and is_instance_valid(c) and not c.waiting and not c._out else "[%.2f]" % t
+		if b != null:
+			if said >= 0 and b._said_frame != said:
+				E["list"].append([at, "LINE", before])
+			said = b._said_frame
+		for x in M.sfx.heard:
+			if not str(x[0]).begins_with("step_") or before and c != null:
+				E["list"].append([at, str(x[0]), before])
+		M.sfx.heard.clear()

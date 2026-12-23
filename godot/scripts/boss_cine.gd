@@ -75,7 +75,7 @@ const TOWARD := 0.9
 ##   `hero_whole`  [from, to]: seconds in which the hero's picture and shadow are whole between the bars (for the check)
 ##   `no_line` true: he has no line and says none, whatever doors.gd LINES has for him (for the check, which else asks for it)
 ##   `way`     (the check's) the file's function (the boss) -> {from, to}: where the hero is set down, and walks to, to come in as the game has him come
-##   `no_roar` true: a boss out on his ground wakes without his roar as it begins (doors.gd)
+##   `no_roar` does nothing more: every boss a scene takes wakes without a roar (monsters.gd _staged)
 ##   `gate_at` the second at which his gate falls behind the hero (doors.gd), for a scene whose own that blow is; without it, as it begins
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)

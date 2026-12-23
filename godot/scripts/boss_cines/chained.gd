@@ -41,8 +41,8 @@ const ENTRANCE := {
 		{"t": 0.0, "do": "clip", "clip": "scene"},
 		{"t": 0.02, "do": "sound", "name": "fire", "db": -8.0},
 		{"t": Times.FEET, "do": "sound", "name": "f3_chains", "db": -13.0},
-		## (the growl under the haul: his own roar, slowed and low, rising with it)
-		{"t": Times.HAUL, "do": "own", "fn": "growl"},
+		## (the iron drawn tight under the haul; his voice is kept for the great pose)
+		{"t": Times.HAUL, "do": "own", "fn": "strain"},
 		## (each jerk: the chains run out through the rings; at the third they catch, and the stone goes)
 		{"t": Times.JERK_1, "do": "sound", "name": "chain_snap", "db": -19.0},
 		{"t": Times.JERK_1, "do": "kick", "n": 1.0},
@@ -91,9 +91,9 @@ static func his_way(c, _b) -> void:
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b.get("secs", 2.4)))
 
-static func growl(c, _b) -> void:
+static func strain(c, _b) -> void:
 	var sfx = c.m.mgr.sfx
-	sfx.play("chained_roar", -17.0)
+	sfx.play("f3_chains", -11.0)
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = 0.62
 

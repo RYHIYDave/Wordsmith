@@ -70,7 +70,6 @@ const ENTRANCE := {
 		{"t": STEPS[1], "do": "own", "fn": "step", "n": 1},
 		{"t": STEPS[2], "do": "own", "fn": "step", "n": 2},
 		{"t": RISES, "do": "sound", "name": "rune", "db": 0.0},
-		{"t": RISES + 0.02, "do": "sound", "name": "boss_roar", "db": -7.0},
 		{"t": RISES + 0.05, "do": "kick", "n": 3.0},
 		{"t": RISES - 0.3, "do": "name", "secs": 3.0, "at": 0.8},
 		{"t": LINE, "do": "own", "fn": "his_line", "says": true},

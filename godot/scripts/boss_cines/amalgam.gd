@@ -503,18 +503,19 @@ class Hall extends Node:
 			_hear("break_bone", -4.0, 0.8)
 			_hear("ledge_crumble", -5.0, 0.8)
 		if _once("up", HEAP + Times.UP - 0.08):
-			_hear("amalgam_roar", -13.0, 0.85)
+			_hear("f4_bones", -7.0, 0.7)
 			m.mgr.hero.kick(3.0)
 		if _once("us", HEAP + Times.US):
 			_hear("break_bone", -11.0, 1.0)
 			m.mgr.hero.kick(2.0)
 		if _once("back", HEAP + Times.BACK):
-			_hear("amalgam_roar", -2.0, 0.85)
+			_hear("f4_bones", -1.0, 0.8)
 		for i in 6:
 			if _once("plant%d" % i, SETTLED + 0.12 + 0.067 * i):
 				_hear("slam", -13.0 + 1.4 * i, 1.35 - 0.05 * i)
 				m.mgr.hero.kick(0.9 + 0.25 * i)
 		if _once("heave", SETTLED + Times.HEAVES):
+			# (its voice, once, as it heaves itself up over him)
 			_hear("amalgam_roar", 3.0, 0.8)
 			m.mgr.hero.kick(3.0)
 		# (the long rattles let go of as it stands: the hall quiet for its words)
@@ -566,7 +567,6 @@ class Hall extends Node:
 			c.hand(P.list.back())
 		_hear("slam", 2.0)
 		_hear("explode", -1.0, 0.85)
-		_hear("boss_roar", -5.0)
 		if m.mgr.fx != null:
 			var FL = load("res://scripts/fx_looks.gd")
 			var dust := PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]])

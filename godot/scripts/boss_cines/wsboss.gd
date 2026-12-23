@@ -61,7 +61,6 @@ const ENTRANCE := {
 		{"t": PRESS + 0.24, "do": "kick", "n": 2.5},
 		{"t": PRESS + 0.62, "do": "own", "fn": "low", "name": "smoke_puff", "db": 4.0, "pitch": 0.55},
 		{"t": REAR + 0.22, "do": "own", "fn": "low", "name": "smoke_puff", "db": 5.0, "pitch": 0.45},
-		{"t": REAR + 0.34, "do": "own", "fn": "low", "name": "boss_roar", "db": -5.0, "pitch": 1.1},
 		## (hud.gd NAME_AT: it comes up a second after it is asked for)
 		## (low, as every boss's)
 		{"t": DOWN - 0.6, "do": "name", "secs": 2.3, "at": 0.8},
