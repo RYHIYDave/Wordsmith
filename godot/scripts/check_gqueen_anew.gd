@@ -166,6 +166,10 @@ func _fight() -> void:
 		# (THE WHOLE OF IT IN ONE: he walks into her hall as in the game, her entrance plays, and the fight goes on from it)
 		var way: Dictionary = load("res://scripts/boss_cines/gqueen.gd").door(boss)
 		_taught()
+		# (a floor cleared: none of its own monsters left but her)
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o) and not o.boss:
+				M._monsters.take_off(o)
 		h.world = way["from"]
 		h._place()
 		await M._wait(0.8)
