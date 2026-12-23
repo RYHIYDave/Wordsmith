@@ -438,7 +438,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     if (!lit) v += thick > 1.7 ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
   const wf = warm / (warm + (lit ? 3 : 0.55)) + (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07, w = wf > 0.62 ? 2 : wf > 0.39 ? 1 : 0;
-  if (skin.takes) return pack(S.m, ROW[S.m][1] === ROW[S.m][0] ? 0 : skin.takes(px, py, pz, nx, ny, nz, S.m), mx(0, v), sx, sy);
+  if (skin.takes) return pack(S.m, ROW[S.m][1] === ROW[S.m][0] ? 0 : skin.takes(px, py, pz, nx, ny, nz, S.m), mx(0, v), 0, 0); // (no mixed tones: broad flat pieces)
   if (well) v = v * 0.8 + 0.7 + pz * 1.7; // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
   if (pz < -0.12 && !well) {

@@ -193,9 +193,10 @@ vec3 open_water(vec2 q, float n, int st) {
 	if (st == 0) {
 		// (the evening lying on it: broad still lengths, a little lighter, and here and there one bright thread of sky)
 		float far = texture(net, (q + vec2(t * 3.0, 0.0)) / vec2(3300.0, 1100.0)).r;
-		float s = texture(net, vec2(q.x / 1500.0 + t * 0.004, q.y / 210.0 - t * 0.006)).r;
-		float a = far * 0.7 + s * 0.5;
-		return texelFetch(tones, ivec2(rows.z + (s > 0.9 && far > 0.5 ? 2 : a > 0.86 ? 6 : a > 0.62 ? 3 : a > 0.34 ? 4 : 5), 0), 0).rgb;
+		vec2 v = q + vec2(0.0, sin(q.x * 0.011 + t * 0.3) * 9.0);
+		float s = 0.5 * (texture(net, vec2(v.x / 1900.0 + t * 0.004, v.y / 170.0 - t * 0.006)).r + texture(net, vec2(v.x / 1300.0 - t * 0.003 + 0.37, v.y / 113.0 + 0.2)).r);
+		float a = far * 0.55 + s * 0.8;
+		return texelFetch(tones, ivec2(rows.z + (s > 0.74 && far > 0.4 ? 6 : a > 0.78 ? 3 : a > 0.44 ? 4 : 5), 0), 0).rgb;
 	}
 	vec2 e = q - glow.xy;
 	e.x += floor(sin(q.y * 0.07 + t * 1.5) * 2.0) * 2.0;
@@ -206,7 +207,7 @@ vec3 open_water(vec2 q, float n, int st) {
 		float lid = R * 0.8 * eye.y * (1.0 - pow(abs(e.x) / R, 2.3)), r = length(vec2(e.x, y)) / R;
 		int up = n > 0.78 ? 1 : 0;
 		if (eye.z <= 0.0) {
-			if (r + (n - 0.4) * 0.16 < 0.8 * eye.y) return texelFetch(tones, ivec2(rows.w + (r < 0.5 ? 8 : 7), 3), 0).rgb;
+			if (r + (n - 0.4) * 0.16 < 0.8 * eye.y) return texelFetch(tones, ivec2(rows.w + (r < 0.42 ? 8 : r < 0.62 ? 7 : 6), 3), 0).rgb;
 		} else if (abs(e.x) < R && abs(y) < lid) {
 			vec2 p = vec2(e.x - eye.w * R * 0.24, y);
 			float c = length(p) / (R * 0.8), a = atan(p.y, p.x);
@@ -269,10 +270,11 @@ void fragment() {
 			// (in the water: a shadow on it; a bank under it, a thing mirrored in it, streaks and net over both)
 			int k = n - rows.x;
 			if (n == rows.z) c = st == 0 ? c : open_water(q, w, st) * 0.72;
+			else if (k < 4 && st == 3 && length((q - glow.xy) * vec2(1.0, 1.75)) < eye.x) c = open_water(q, w, st);
 			else if (k < 9 && st > 0) c = texelFetch(tones, ivec2(rows.x + min(8, k + (w > 0.8 ? 3 : w > 0.68 ? 1 : 0)), st), 0).rgb;
 			else if (k < 18) {
 				vec3 o = open_water(q, w, st);
-				if (st == 0) { if (o.r > 0.25 && k > 9) c = o; } else c = mix(o, c, 0.62);
+				c = st == 0 ? (o.r > 0.3 && k > 9 ? o : c) : o * 0.88;
 			}
 		}
 		COLOR = vec4(c, 1.0);
@@ -1053,7 +1055,7 @@ func _motes_of(c: Vector2i) -> Array:
 func _draw_air() -> void:
 	var here := Vector2i((hero.world / 8.0).floor())
 	var mid := _mid()
-	for cy in range(here.y - 3, here.y + 4) if not open_sky else []:
+	for cy in range(here.y - 3, here.y + 4) if not open_sky and sea.is_empty() else []:
 		for cx in range(here.x - 3, here.x + 4):
 			for m in _motes_of(Vector2i(cx, cy)):
 				var r: float = m[2]

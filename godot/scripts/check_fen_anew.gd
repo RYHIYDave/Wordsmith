@@ -34,6 +34,9 @@ func run(M, hero, dir: String) -> void:
 		"walk":
 			await _walk(lay, tag)
 			return
+		"film":
+			await _film()
+			return
 		"onward":
 			await _onward(tag)
 			return
@@ -145,3 +148,60 @@ func _onward(tag: String) -> void:
 		_m.look.show_variant("onward", k)
 		await _m._wait(0.2)
 		await _shot("onward_%d_%s" % [int(k * 100.0), tag], true)
+
+
+# --- its film (tools/prison_film.sh's way: pictures frame by frame, the sound beside them; FILM_CHECK=fenanew) ---
+
+var _p
+
+## `n` of the floor's own set down asleep round a place, out of the way he has come.
+func _put(at: Vector2, n: int) -> void:
+	var L: Array = _m._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.has_meta("used") and m.world.distance_to(_h.world) > 14.0)
+	L.sort_custom(func(a, b): return a.world.distance_squared_to(at) < b.world.distance_squared_to(at))
+	for i in mini(n, L.size()):
+		L[i].set_meta("used", true)
+		L[i].world = at + RING[i] * 0.8
+		L[i].face = (_h.world - L[i].world).normalized()
+		L[i].state = "sleep"
+		L[i]._place()
+
+
+func _film() -> void:
+	_p = load("res://scripts/check_prison.gd").new()
+	_p._m = _m
+	_p._h = _h
+	_p._dir = _dir
+	_h.unhurt = false
+	_h.max_life = 900.0
+	_h.life = 900.0
+	_put(Vector2(37.0, 193.0), 5)
+	_h.world = VIEWS["first"]
+	await _p._for(6.5)
+	_quiet()
+	_p._mark("in")
+	await _p._for(1.6)
+	await _p._to(Vector2(37.0, 193.0), true, 13.0)
+	await _p._to(Vector2(51.5, 191.5), true, 9.0)
+	await _p._to(Vector2(58.4, 189.5), false, 4.0)
+	await _p._for(3.4)
+	_put(Vector2(87.4, 158.6), 6)
+	_p._mark("second")
+	_h.world = Vector2(82.2, 166.8)
+	_m.prison_anew.at = Vector2(84.5, 167.5)
+	await _p._for(0.3)
+	await _p._to(Vector2(87.4, 158.6), true, 12.0)
+	_p._mark("gate")
+	var G = _m.map.f10gate
+	_h.world = G.at(-8.5, -1.0)
+	_m.prison_anew.at = G.at(3.0, -8.0)
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(_h.world) < 18.0:
+			m.world = Vector2(20.0, 194.0)
+			m._place()
+	await _p._for(0.3)
+	await _p._to(G.at(-2.0), false, 4.0)
+	await _p._for(3.2)
+	await _p._to(G.at(12.6), false, 6.0)
+	await _p._for(20.0)
+	_p._mark("end")
+	print("FENANEW FILM DONE")

@@ -13,7 +13,7 @@ const Packed := preload("res://scripts/packed.gd")
 const Fight := preload("res://scripts/act1/colossus_fight.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
 ## (how far its light reaches, in dots: along the way; under the third walkway; in its hall)
-const REACH := 540.0
+const REACH := 590.0
 const REACH_UNDER := 680.0
 const REACH_HALL := 760.0
 

@@ -170,7 +170,7 @@ function lay(q: Fen): void {
     const torn = 0.14 + 0.5 * noise(x * 0.9, y * 0.9, 3) + 0.24 * (noise(x * 2.6, y * 2.6, 4) - 0.5), e = d - torn;
     let h = e <= 0 ? 0 : -0.2 * mn(1, e / 0.1) - e * (0.42 + 0.3 * noise(x * 0.4, y * 0.4, 5));
     const flat = noise(x * 0.21 + 9, y * 0.21, 6) - 0.52, reach = mn(1, mx(0, (flat * 14))) * (1.5 + 1.2 * noise(x * 0.7, y * 0.7, 7));
-    if (e > 0 && reach > 0) h = mx(h, -0.27 - 0.13 * mx(0, e - reach + 0.6) - mx(0, e - reach) * 1.1 - 0.05 * noise(x * 3, y * 3, 8));
+    if (e > 0 && reach > 0) h = mx(h, -0.27 * mn(1, e / 0.55) - 0.13 * mx(0, e - reach + 0.6) - mx(0, e - reach) * 1.1 - 0.05 * noise(x * 3, y * 3, 8));
     landH[c] = h;
   }
   // THE WALKWAYS, by their own curves
@@ -433,8 +433,8 @@ function keep(X: number, Y: number): void {
 }
 function keepDoor(X: number, Y: number, shut: boolean): Put[] {
   if (!shut) return [{ f: (x, y, z) => mx(ab(ab(x - X) - 0.98) - 0.05, ab(y - Y + 0.5) - 0.42, z - 1.9), m: WOOD, stand: true, d: X + Y - 0.86, box: [X - 1.1, Y - 1, 0, X + 1.1, Y, 2] }];
-  return [{ f: (x, y, z) => { const a = x - X, in1 = z > 1.25 ? hy(a, z - 1.25) - 1.0 : ab(a) - 1.0; return mn(mx(in1, ab(y - Y + 0.72) - 0.06, -0.012 + (ab((((a / 0.28) % 1) + 1.5) % 1 - 0.5) < 0.06 ? 0.03 : 0)), mx(in1, ab(ab(z - 1.0) - 0.55) - 0.09, ab(y - Y + 0.64) - 0.05), mx(ab(hy(a, z - 1.05) - 0.36) - 0.06, ab(y - Y + 0.61) - 0.05), mx(ab(a) - 0.05, ab(z - 1.05) - 0.62, ab(y - Y + 0.61) - 0.05)); },
-    m: (x, y, z) => { const a = x - X; return y > Y - 0.6 && (ab(hy(a, z - 1.05) - 0.36) < 0.07 || (ab(a) < 0.06 && ab(z - 1.05) < 0.63)) ? RUNE : ab(ab(z - 1.0) - 0.55) < 0.1 ? IRON : WOOD; }, stand: true, d: X + Y - 0.86, box: [X - 1.05, Y - 0.85, 0, X + 1.05, Y - 0.5, 2.3] }, altar(X, Y + 1.55)];
+  return [{ f: (x, y, z) => { const a = x - X, in1 = z > 1.25 ? hy(a, z - 1.25) - 1.0 : ab(a) - 1.0; return mn(mx(in1, ab(y - Y + 0.72) - 0.06, -0.012 + (ab((((a / 0.28) % 1) + 1.5) % 1 - 0.5) < 0.06 ? 0.03 : 0)), mx(in1, ab(ab(z - 1.0) - 0.55) - 0.09, ab(y - Y + 0.64) - 0.05), mx(ab(hy(a, z - 1.2) - 0.36) - 0.06, 0.95 - z, ab(y - Y + 0.61) - 0.05), mx(ab(a) - 0.3, ab(ab(z - 0.66) - 0.13) - 0.045, ab(y - Y + 0.61) - 0.05)); },
+    m: (x, y, z) => { const a = x - X; return y > Y - 0.6 && ((ab(hy(a, z - 1.2) - 0.36) < 0.07 && z > 0.94) || (ab(a) < 0.31 && ab(ab(z - 0.66) - 0.13) < 0.055)) ? RUNE : ab(ab(z - 1.0) - 0.55) < 0.1 ? IRON : WOOD; }, stand: true, d: X + Y - 0.86, box: [X - 1.05, Y - 0.85, 0, X + 1.05, Y - 0.5, 2.3] }, altar(X, Y + 1.55)];
 }
 /** The altar whose words open it: a block of black stone, a bowl of the cult's fire sunk in it. */
 const altar = (X: number, Y: number): Put => ({ f: (x, y, z) => { const a = ab(x - X), b = ab(y - Y); return mn(mx(a - 0.8 + z * 0.12, b - 0.36, z - 0.62), mx(a - 0.92, b - 0.46, ab(z - 0.68) - 0.08), mx(a - 0.95, b - 0.5, z - 0.12)) * 0.9; }, m: (x, y, z) => (z > 0.74 && ab(ab(x - X) - 0.4) < 0.24 && ab(ab(y - Y) - 0.0) < 0.06 ? RUNE : STONE), stand: true, d: X + Y, box: [X - 1, Y - 0.55, 0, X + 1, Y + 0.55, 0.8] });
