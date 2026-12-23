@@ -16,7 +16,8 @@ var _awake := false
 var _warp := -1.0
 var _way: Node2D
 var _ravens: Array = []   # [node, perch (dots), depth, flown at (-1 sits), its own number]
-var _lantern: Polygon2D
+var _lantern: Node2D
+var _far: Image
 var _calm := 0.0
 
 
@@ -78,6 +79,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	run = Vector2(900, 200)
 	sky_at = Vector2(820, 309)
 	super(place, back, floor_layer)
+	_far = (_deep[0].texture as ImageTexture).get_image()
+	_lantern = Node2D.new()
+	_lantern.draw.connect(_draw_lantern)
+	place.add_child(_lantern)
+	place.move_child(_lantern, _deep[0].get_index() + 1)
 	_way = Node2D.new()
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
@@ -120,6 +126,17 @@ func _process(dt: float) -> void:
 	if _indoors:
 		for f in _flames:
 			f[1].visible = false
+	# (somebody goes over the far bridge with a lantern, there and back; behind a nearer tower he is not seen)
+	var B: Array = sky_more["bridge"]
+	var u := pingpong(_t * 0.012 + 0.12, 1.0)
+	var on := Vector2(lerpf(B[0] + 12.0, B[1] - 12.0, u), float(B[2]))
+	var slid := (sky_at + _mid() * sky_slides).round()
+	var wide := float(_far.get_width())
+	_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, on.y - slid.y - 9.0)).round()
+	var under := int(_far.get_pixel(int(on.x), int(on.y) + 1).r * 255.0 + 0.5)
+	_lantern.visible = under >= BRIDGE_TONES.x and under <= BRIDGE_TONES.y and not _indoors
+	if _lantern.visible:
+		_lantern.queue_redraw()
 	if _warp >= 0.0:
 		_warp += dt
 		if _warp > 0.6:
@@ -148,6 +165,16 @@ func _process(dt: float) -> void:
 		r.visible = close and not _indoors or (e[3] >= 0.0 and _t - e[3] < 4.0 and not _indoors)
 		if r.visible:
 			r.queue_redraw()
+
+
+## (the far picture's numbers that are the bridge's own: yard_deep.ts ROWS[2])
+const BRIDGE_TONES := Vector2i(54, 58)
+func _draw_lantern() -> void:
+	var b := 0.8 + 0.2 * sin(_t * 7.0)
+	_lantern.draw_rect(Rect2(-4, -3, 9, 7), Color(1.0, 0.62, 0.26, 0.16 * b))
+	_lantern.draw_rect(Rect2(-2, -5, 5, 11), Color(1.0, 0.62, 0.26, 0.16 * b))
+	_lantern.draw_rect(Rect2(-3, -1, 2, 7), Color("#1a1a3a"))
+	_lantern.draw_rect(Rect2(0, 0, 2, 2), Color(1.0, 0.86, 0.5, b))
 
 
 ## A raven: a dark shape with one edge of light; it sits and turns its head, hops, and goes up with the wind when it must.
