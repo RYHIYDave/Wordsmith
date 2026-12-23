@@ -70,11 +70,11 @@ const TEAL = ramp7('#0c1032', '#10274a', '#124a5c', '#1a7470', '#46a284', '#94cc
 const RUST = ramp7('#1c0c2c', '#4a1634', '#8a2c34', '#c85430', '#ec8840', '#fbc06a', '#fff0be');
 const GLASS = ramp7('#4c5a7a', '#6c86a0', '#8cb0b4', '#b0d0c4', '#cfe6d2', '#e6f6dc', '#fffff0');
 const JET = ramp7('#0a0820', '#141236', '#241e48', '#3c3058', '#64506c', '#a08a92', '#f0dcc8');
-interface HornetPose { pitch: number; curl: number; beat: number; spread: number; legs: number; z: number; roll: number; sting: number }
+interface HornetPose { pitch: number; curl: number; beat: number; spread: number; legs: number; z: number; roll: number; sting: number; /** its warning: wings broad and full of light, legs drawn aside from its belly */ warn: number }
 function hornet(q: HornetPose, wings: boolean): Solid7 {
   const b = new Solid7();
-  const glass = b.stuff({ ramp: GLASS, glows: true, bold: 1.2, lift: 0.1, paint: (u, v, t) => (v < 0.13 || (Math.abs(v - 0.5) < 0.06 && u < 0.7) || Math.abs(u - 0.66) < 0.05 ? 6 - t : Math.min(0, 4 - t)) });
-  const teal = b.stuff({ ramp: TEAL, gloss: 0.93, shine: 2, lift: 0.05 }), rust = b.stuff({ ramp: RUST, gloss: 0.93, shine: 2, lift: 0.05 }), jet = b.stuff({ ramp: JET, gloss: 0.9, shine: 2, bold: 1.6 });
+  const glass = b.stuff({ ramp: GLASS, glows: true, bold: 1.2, lift: 0.1 + 0.16 * q.warn, paint: (u, v, t) => (v < 0.13 || (Math.abs(v - 0.5) < 0.06 && u < 0.7) || Math.abs(u - 0.66) < 0.05 ? 6 - t : Math.min(0, (q.warn ? 5 : 4) - t)) });
+  const teal = b.stuff({ ramp: TEAL, gloss: 0.93, shine: 2, lift: 0.06 + 0.13 * q.warn }), rust = b.stuff({ ramp: RUST, gloss: 0.93, shine: 2, lift: 0.06 + 0.13 * q.warn }), jet = b.stuff({ ramp: JET, gloss: 0.9, shine: 2, bold: 1.6 });
   const eye = b.stuff({ ramp: ramp7('#5a0c44', '#7a1058', '#c0206a', '#ff4f8a', '#ff7a80', '#ffb070', '#fff0a0'), lift: 0.12, gloss: 0.9, shine: 2 });
   const cp = Math.cos(q.pitch * D), sp = Math.sin(q.pitch * D), cr = Math.cos(q.roll * D), sr = Math.sin(q.roll * D);
   const at = (p: V3): V3 => { const y = p[1] * cr - p[2] * sr, z = p[1] * sr + p[2] * cr; return [p[0] * cp - z * sp, y, p[0] * sp + z * cp + q.z]; };
@@ -89,7 +89,7 @@ function hornet(q: HornetPose, wings: boolean): Solid7 {
     limb(b, `feel${e}`, jet, [at([15.4, e * 1.6, 4.4]), at([20, e * 4.4, 9]), at([25.4, e * 6, 7])], [0.9, 0.8, 0.6], 3);
     for (let i = 0; i < 3; i++) {
       const x = 5 - i * 4, l = q.legs, r = at([x, e * 4, -4]);
-      limb(b, `leg${i}${e}`, jet, [r, at([x + 1.5 - i * 2.4, e * (9 + l * 4), -5 - 3 * (1 - l)]), at([x - 1 - i * 3.6 + l * 3, e * (9.6 + l * 7), -13 + l * 1.5])], [1.4, 1.2, 0.6], 3);
+      limb(b, `leg${i}${e}`, jet, [r, at([x + 1.5 - i * 2.4, e * (9 + l * 4 + q.warn * 3), -5 - 3 * (1 - l) + q.warn * 5]), at([x - 1 - i * 3.6 + l * 3, e * (9.6 + l * 7 + q.warn * 4), -13 + l * 1.5 + q.warn * 8])], [1.4, 1.2, 0.6], 3);
     }
   }
   // ITS TAIL: seven rings that taper, each a colour of its own, bent under it by `curl`; the sting
@@ -105,14 +105,14 @@ function hornet(q: HornetPose, wings: boolean): Solid7 {
   limb(b, 'sting', jet, [at(e0), at(add(e0, mul(tip, 5 * q.sting))), at(add(e0, mul(tip, 12 * q.sting)))], [1.5, 1.1, 0.35], 4);
   // FOUR WINGS, long panes with a strong front edge, beaten up and down
   if (wings) for (const e of [-1, 1]) for (const back of [0, 1]) {
-    const root: V3 = [3 - back * 4, e * 3.4, 6.4], up = (back ? q.beat * 0.82 + 5 : q.beat) * D, sw = (q.spread + back * 24) * D, L = back ? 19 : 28, W = back ? 7.5 : 9;
+    const root: V3 = [3 - back * 4, e * 3.4, 6.4], up = (back ? q.beat * 0.82 + 5 : q.beat) * D, sw = (q.spread + back * 24) * D, L = (back ? 19 : 28) * (1 + 0.22 * q.warn), W = (back ? 7.5 : 9) * (1 + 0.5 * q.warn);
     const o: V3 = [-Math.sin(sw), e * Math.cos(sw) * Math.cos(up), Math.sin(up)], f: V3 = [Math.cos(sw), e * Math.sin(sw) * Math.cos(up), 0.12];
     const row = (u: number, a0: number, w: number): V3[] => [0, 0.5, 1].map((v) => at(add(add(root, mul(o, L * u)), mul(f, a0 - v * w))));
     b.loft(`w${back}${e}`, glass, [row(0, 1, 2.4), row(0.35, 2.4, W * 0.8), row(0.75, 2.6, W), row(1, -1.0, W * 0.45)], { open: true });
   }
   return b;
 }
-const H0: HornetPose = { pitch: 12, curl: 40, beat: 50, spread: 14, legs: 0, z: 0, roll: 0, sting: 1 };
+const H0: HornetPose = { pitch: 12, curl: 40, beat: 50, spread: 14, legs: 0, z: 0, roll: 0, sting: 1, warn: 0 };
 const beat = (f: number): number => [58, 12, -26, 14][f % 4];
 export const HORNET: Folk = {
   shade: [15, 8],
@@ -121,7 +121,7 @@ export const HORNET: Folk = {
     const K: Record<string, readonly Key<HornetPose>[]> = {
       fly: [[0, H0]],
       // (it rears up in the air till it stands on its tail, the tail drawn under it, wings wide)
-      wind: [[0, { ...H0, pitch: 20 }], [3, { ...H0, pitch: 62, curl: 105, legs: 0.8, spread: 2 }, 'out'], [5, { ...H0, pitch: 74, curl: 128, legs: 1, spread: -4, sting: 1.5 }]],
+      wind: [[0, { ...H0, pitch: 20 }], [3, { ...H0, pitch: 62, curl: 105, legs: 0.8, spread: 2, warn: 1 }, 'out'], [5, { ...H0, pitch: 74, curl: 128, legs: 1, spread: -6, sting: 1.6, warn: 1 }]],
       // (one straight line, sting foremost)
       sting: [[0, { ...H0, pitch: 128, curl: 30, legs: 1.2, spread: 62, sting: 1.8, z: 4 }]],
       // (the sting in the hide to its root, head up, all legs pushing)
@@ -130,8 +130,8 @@ export const HORNET: Folk = {
       die: [[0, { ...H0, pitch: -30, roll: 60, z: 26, spread: 40 }], [2, { ...H0, pitch: -10, roll: 150, z: 9, curl: 90, spread: 66, legs: 0.4 }, 'in'], [4, { ...H0, pitch: 0, roll: 172, z: 7.5, curl: 190, spread: 80, beat: 4, legs: -0.3 }]],
     };
     const q = { ...posed(K[clip], f) };
-    if (clip === 'fly' || clip === 'stuck') q.beat = beat(f); else if (clip === 'wind') q.beat = beat(f * 1 + 1); else if (clip === 'sting') q.beat = f ? 8 : 30;
+    if (clip === 'fly' || clip === 'stuck') q.beat = beat(f); else if (clip === 'wind') q.beat = f < 2 ? beat(f + 1) : f % 2 ? 34 : 14; else if (clip === 'sting') q.beat = f ? 8 : 30;
     void chance;
-    return shot((w) => hornet(q, w), side, 150, 150, 75, 94, rim, [0]);
+    return shot((w) => hornet(q, w), side, 170, 170, 85, 108, rim, [0]);
   },
 };

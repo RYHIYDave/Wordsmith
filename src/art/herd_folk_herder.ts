@@ -22,7 +22,7 @@ const LENS = ramp7('#5a0c44', '#c0206a', '#ff4f8a', '#ff7a80', '#ffb070', '#fff0
  * hand's place, which way it points (turned from ahead to his left, up), how far along it his left hand is (or its own place, `free` 1); the horn
  * at his mouth (`horn` 1). `roll`: all of him over about the ground's line across him; `hat` [off by, up, turned]; `hold` 0: the goad has left his hand. */
 export interface HerderPose { hip: V3; lean: number; twist: number; tip: number; nod: number; look: number; fl: readonly number[]; fr: readonly number[]; hand: V3; az: number; el: number; grip: number; free: number; left: V3; horn: number; roll: number; hat: readonly number[]; blow: number; goad: readonly number[]; hold: number; /** how far along it his right hand has slid, toward its hook */ slip: number }
-export const REST: HerderPose = { hip: [-1, 0, 36], lean: 9, twist: 14, tip: 0, nod: 4, look: -10, fl: [9, 6.5, 0, 0], fr: [-9, -6.5, 0, 0], hand: [10, -20, 49], az: 6, el: 82, grip: 0, free: 1, left: [6, 14, 40], horn: 0, roll: 0, hat: [0, 0, 0], blow: 0, goad: [0, 0, 0, 0, 0], hold: 1, slip: 0 };
+export const REST: HerderPose = { hip: [-1, 0, 36], lean: 9, twist: 14, tip: 0, nod: 4, look: -10, fl: [9, 6.5, 0, 0], fr: [-9, -6.5, 0, 0], hand: [22, -17, 48], az: 4, el: 81, grip: 0, free: 1, left: [6, 14, 40], horn: 0, roll: 0, hat: [0, 0, 0], blow: 0, goad: [0, 0, 0, 0, 0], hold: 1, slip: 0 };
 export const GOAD = { back: 44, on: 62 };
 /** (how far his hands are from where they should hold: for the check) */
 export const slack = { worst: 0, where: '' };
@@ -52,7 +52,7 @@ export function herder(q: HerderPose): Solid7 {
   loft('chest', wrap, [n8(waist, mul(F, 5.6), mul(L, 7.4)), n8(add(q.hip, mul(up, 13)), mul(F, 6.8), mul(L, 8.8)), n8(add(chest, mul(F, 0.6)), mul(F, 8.4), mul(L, 11.2)), n8(add(q.hip, mul(up, 26.5)), mul(F, 7.2), mul(L, 11.4)), n8(add(q.hip, mul(up, 30)), mul(F, 4.4), mul(L, 6))], { cap: [false, true] });
   // THE ROPE that is on everything: twice over his shoulder and across, a coil at his hip, the bone hook in it
   for (const k of [0, 1]) { const N = 14; const loop = Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * 6.283, y = Math.cos(a), x = Math.sin(a); return on(q.hip, x * (9.0 + k * 0.5) + 0.5, -y * 10.6 * (y > 0 ? 0.9 : 0.86), 17 - k * 3.2 + y * -11.5); }); line(`sash${k}`, rope, loop, loop.map(() => 1.35), 5, F); }
-  const coil = add(add(q.hip, mul(hl, 9.6)), [-1, 0, -4]);
+  const coil = add(add(q.hip, mul(hl, 6.5)), [-11 - 4 * q.blow, 0, -7]);
   for (const k of [0, 1, 2]) { const c = Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * 6.283; return add(coil, add(mul(hf, Math.cos(a) * (6.2 - k * 1.3)), [0, 0, Math.sin(a) * (7 - k * 1.5)])).map((v, j) => v + (j === 1 ? k * 0.8 : 0)) as unknown as V3; }); line(`coil${k}`, rope, c, c.map(() => 1.2), 4, hl); }
 
   // THE LEGS: wound to the foot, a plate on the shin, the foot broad
@@ -173,6 +173,15 @@ const CLIPS: Record<string, readonly Key<HerderPose>[]> = {
   reel: [[0, P({ hip: [-6, 0, 33], lean: -20, twist: 24, tip: -8, nod: -14, fl: [12, 7, 0, -14], fr: [-14, -7, 0, 0], hand: [4, -20, 54], el: 60, left: [2, 24, 58], blow: 0.7, hat: [2, 1.5, 12] })]],
   sit: [[0, SEAT], [2, P({ ...SEAT, lean: 13, nod: 10, look: 14 })], [4, SEAT]],
   sleep: [[0, P({ ...SEAT, lean: 24, nod: 44, look: 6, hat: [-3, -1, -10] })], [2, P({ ...SEAT, lean: 27, nod: 47, look: 6, hat: [-3, -1, -10] })], [4, P({ ...SEAT, lean: 24, nod: 44, look: 6, hat: [-3, -1, -10] })]],
+  // (up from the fire: a hand on the goad, a knee, his back last)
+  rise: [[0, SEAT], [2, P({ hip: [-3, 0, 17], lean: 38, twist: 10, nod: -14, fl: [14, 7, 0, 0], fr: [-10, -8, 0, 40], hand: [21, -16, 42], az: 4, el: 76, left: [15, 9, 28], blow: 0.3 }), 'out'], [4, P({ hip: [0, 0, 32], lean: 24, blow: 0.3 })], [5, REST]],
+  // HIS OWN ROPE brings him up short: arms and legs fly on, his middle does not; he comes down flat on his back
+  yank: [
+    [0, P({ hip: [4, 0, 33], lean: -10, twist: 0, nod: 24, fl: [22, 6, 9, -20], fr: [12, -6, 2, 0], hand: [20, -18, 60], el: 50, left: [24, 14, 58], blow: 1, hat: [-8, 4, -20] })],
+    [2, P({ hip: [-14, 0, 27], lean: -58, twist: 8, nod: -30, fl: [20, 8, 28, -50], fr: [15, -9, 22, -40], hand: [8, -24, 52], left: [6, 24, 54], hold: 0, goad: [18, -24, 40, 20, 50], blow: 1, hat: [6, 12, 60] }), 'line'],
+    [4, P({ hip: [-22, 0, 7], lean: -84, twist: 0, nod: -76, fl: [8, 10, 14, -60], fr: [4, -11, 9, -50], left: [-32, 24, 5], hold: 0, goad: [14, -26, 3, 24, 0], hat: [14, 1, 90], blow: 0.6 }), 'in'],
+    [6, P({ hip: [-22, 0, 6.2], lean: -83, twist: 0, nod: -78, fl: [11, 11, 0, -40], fr: [2, -11, 0, 0], left: [-32, 26, 4], hold: 0, goad: [14, -26, 2.2, 24, 0], hat: [15, -3, 90], blow: 0 })],
+  ],
   // THE FALL: his knees go, the goad out of his hand, he sits back and is laid out along the way he came, his hat beside him
   die: [
     [0, P({ hip: [-4, 0, 33], lean: -18, twist: 26, nod: -20, hand: [4, -20, 54], el: 62, left: [4, 22, 58], hat: [2, 3, 14], blow: 0.6 })],
@@ -197,6 +206,6 @@ function stake(): Solid7 {
 }
 export const HERDER: Folk = {
   shade: [20, 13],
-  clips: { idle: { frames: 4, fps: 4, loop: true, rim: true }, walk: { frames: 8, fps: 12, loop: true, rim: true }, goad: { frames: 14, fps: 15, rim: true }, call: { frames: 12, fps: 12, rim: true }, reel: { frames: 1, fps: 10, rim: true }, sit: { frames: 4, fps: 3, loop: true, rim: true }, sleep: { frames: 4, fps: 2, loop: true, rim: true }, die: { frames: 8, fps: 14 }, stake: { frames: 1, fps: 1, sides: [1] } },
+  clips: { idle: { frames: 4, fps: 4, loop: true, rim: true }, walk: { frames: 8, fps: 12, loop: true, rim: true }, goad: { frames: 14, fps: 15, rim: true }, call: { frames: 12, fps: 12, rim: true }, reel: { frames: 1, fps: 10, rim: true }, sit: { frames: 4, fps: 3, loop: true, rim: true }, sleep: { frames: 4, fps: 2, loop: true, rim: true }, rise: { frames: 6, fps: 11, rim: true }, yank: { frames: 7, fps: 15, rim: true }, die: { frames: 8, fps: 14 }, stake: { frames: 1, fps: 1, sides: [1] } },
   paint: (clip, f, side, rim) => clip === 'stake' ? shot(stake, side, 90, 80, 45, 55, false) : ((now = `${clip} ${f}`), shot(() => herder(herderPose(clip, f)), side, 280, 240, 140, 160, rim)),
 };

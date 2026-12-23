@@ -138,8 +138,10 @@ const PACKS: readonly Pack[] = [
   // 8 the nests
   { b: 8, who: 'hornet', wave: 0, how: 'lie', ones: some(4, 0.4, -1.3, 1.4, 0.3) }, { b: 8, who: 'hornet', wave: 0, how: 'lie', ones: some(4, -8.4, -1.0, 0.8, 1.4) }, { b: 8, who: 'hornet', wave: 0, how: 'lie', ones: some(3, 1.0, 1.6, 1.6, 0.2) }, { b: 8, who: 'crab', wave: 0, how: 'lie', ones: some(5, 7.6, 1.6, 2.6, 2.2) }, { b: 8, who: 'herder', wave: 1, how: 'climb', ones: some(3, -4, 0, 3, 0) }, { b: 8, who: 'louse', wave: 2, how: 'climb', ones: some(12, -1, 0, 2, 0) },
   // 9 the greatest: its road kept by herders
-  { b: 9, who: 'crab', wave: 0, how: 'lie', ones: some(5, -8.4, 2.4, 3.6, 2.6) }, { b: 9, who: 'louse', wave: 0, how: 'lie', ones: seam(-3.0, 4.2, (f) => 2.9 + 0.5 * Math.sin(f)) }, { b: 9, who: 'herder', wave: 0, how: 'lie', ones: [at1(8.6, 2.6, 'sit', -90, [9.8, 3.4]), at1(6.6, 2.0, 'sleep', 20, [5.6, 3.2]), at1(9.2, -1.8, 'watch', 180, [9.6, -3.2])] },
-  { b: 9, who: 'herder', wave: 0, how: 'lie', ones: [at1(16.2, 1.9, 'watch', 170, [17.0, 3.0]), at1(16.4, -1.6, 'watch', 190, [16.4, -2.8]), at1(13.4, 2.6, 'sit', -120, [14.6, 3.4])] }, { b: 9, who: 'hornet', wave: 1, how: 'fly', ones: some(5, 10, -1, 3, 1.4) }, { b: 9, who: 'herder', wave: 2, how: 'climb', ones: some(3, 8, 0, 3, 0) },
+  { b: 9, who: 'crab', wave: 0, how: 'lie', ones: some(5, -8.4, 2.4, 3.6, 2.6) }, { b: 9, who: 'louse', wave: 0, how: 'lie', ones: seam(-3.0, 4.2, (f) => 2.9 + 0.5 * Math.sin(f)) }, { b: 9, who: 'herder', wave: 0, how: 'lie', ones: [at1(-1.4, -2.2, 'sit', 90, [-2.6, -3.0]), at1(-3.4, -1.2, 'sleep', 20, [-4.8, -1.8]), at1(0.8, -2.8, 'watch', 0, [1.6, -4.0])] },
+  // (THE CALF everybody meets: on the long road to her neck, alone there; the greatest is its mother)
+  { b: 9, who: 'calf', wave: 0, how: 'lie', ones: [at1(12.6, 0.2, '', 180)] },
+  { b: 9, who: 'hornet', wave: 1, how: 'fly', ones: some(5, 4, -1, 3, 1.4) }, { b: 9, who: 'herder', wave: 2, how: 'climb', ones: some(3, 2, 0, 3, 0) },
 ];
 /** WHAT ELSE LIES THERE of theirs: cushions of moss that are only that, among the crabs; the ribs their ropes are tied to. [what, f, l, room] */
 const roomy = (i: number, f: number, l: number, m: number, more: readonly (readonly [string, number, number, number])[]): boolean => inside(HERD[i], f, l) > 0.12 && ![...HERD[i].things, ...more].some((t) => t[3] > 0 && Math.hypot(f - t[1], l - t[2]) < t[3] + m) && !(HERD[i].pool && Math.hypot((f - HERD[i].pool![0]) / HERD[i].pool![2], (l - HERD[i].pool![1]) / HERD[i].pool![3]) < 1.15);

@@ -17,6 +17,10 @@ const CALL_AGAIN := 11.0
 
 var caught := false
 var up_ := 0.0
+## THE ONE WHO SLEPT forgets that he is tied: at the rope's end it brings him up short and lays him on his back (`rib`: where it is tied, on his back).
+const ROPE := 2.5
+var roped := false
+var rib := Vector2.ZERO
 var rope: Node2D = null
 
 
@@ -45,27 +49,36 @@ func shown(m) -> Dictionary:
 		rope.draw.connect(_draw_rope)
 		m.add_child(rope)
 	if rope != null:
-		var on_it: bool = m.state == "sleep" and not m.dead
+		var on_it: bool = (m.state == "sleep" or _pulls()) and not m.dead
+		if _pulls():
+			rope.queue_redraw()
+			tied = S.now_at(m.get_meta("b", 0), rib.x, rib.y) - m.world
 		if rope.visible != on_it:
 			rope.visible = on_it
 	return super(m)
 
 
+## His rope runs with him, and is still on him while it lays him down.
+func _pulls() -> bool:
+	return roped or (act == "down" and at < 0.3)
+
+
 ## The rope from his hip to the rib: slack, its middle on the ground.
 func _draw_rope() -> void:
-	var a := Vector2(0, -30 if post != "sit" and post != "sleep" else -8)
+	var a := Vector2(0, -8 if post == "sit" or post == "sleep" else (-22 if act == "down" else -30))
 	var b := Iso.to_screen(tied.x, tied.y) + Vector2(-1, -10)
 	var c := int(a.distance_to(b) / 2.0)
 	for i in c:
 		var k := float(i) / c
-		var p := a.lerp(b, k) + Vector2(0, minf(30.0, a.distance_to(b) * 0.3) * 4.0 * k * (1.0 - k))
+		var p := a.lerp(b, k) + Vector2(0, minf(30.0, a.distance_to(b) * 0.3) * (0.03 if _pulls() and tied.length() > ROPE - 0.6 else 1.0) * 4.0 * k * (1.0 - k))
 		p.y = minf(p.y, lerpf(0.0, b.y + 10.0, k) + 1.0)
-		rope.draw_rect(Rect2(p.round(), Vector2(2, 3)), Color("#2c2038"))
-		rope.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color("#b89864") if i % 3 else Color("#7a5c4c"))
+		rope.draw_rect(Rect2(p.round() - Vector2(0, 1), Vector2(2, 5)), Color("#1c1430"))
+		rope.draw_rect(Rect2(p.round(), Vector2(2, 3)), Color("#e8d08c") if i % 3 else Color("#94704e"))
 
 
 func broken(m) -> void:
 	super(m)
+	roped = false
 	if S.caller == self:
 		S.caller = null
 	play("reel", true)
@@ -77,12 +90,29 @@ func acts(m, dt: float, hero) -> void:
 	var d := to.length()
 	if post != "":
 		# (up from where he sat or stood)
-		up_ = {"sleep": 0.7, "sit": 0.4}.get(post, 0.15)
+		up_ = {"sleep": 0.62, "sit": 0.5}.get(post, 0.15)
+		play("rise" if post in ["sit", "sleep"] else "idle", true)
+		look(to, 0.0)
+		if post == "sleep" and tied != Vector2.INF:
+			roped = true
+			rib = S.on_back(m.get_meta("b", 0), m.world + tied)
 		post = ""
-		play("idle")
 		S.sfx.play("watch_aggro" if n % 2 == 0 else "whistle", -9.0)
 	up_ -= dt
 	match act:
+		"down":
+			# (flat on his back; then up again, the rope torn)
+			if at < 0.22:
+				go(m, -way, 3.0, dt)
+			if at >= 0.27 and at - dt < 0.27:
+				S.sfx.play("heavyKick", -7.0)
+				dust(m.world, 9)
+			if at >= 1.5 and at - dt < 1.5:
+				play("rise", true)
+			if at >= 2.05:
+				end_act(m, 0.5)
+				play("idle")
+			return
 		"goad":
 			# (its fourteen pictures by their moments: back, a breath held there, out, hauled)
 			var f := at / 0.42 * 4.0 if at < 0.42 else (4.0 if at < LANDS - GOES else (4.0 + (at - LANDS + GOES) / GOES * 2.0 if at < LANDS else (6.0 + (at - LANDS) * 9.0 if at < LANDS + 0.12 else 7.0 + (at - LANDS - 0.12) / (HAULS - LANDS - 0.12) * 3.0 if at < HAULS else 10.0 + (at - HAULS) / (STANDS - HAULS) * 3.0)))
@@ -121,6 +151,20 @@ func acts(m, dt: float, hero) -> void:
 			return
 	if up_ > 0.0:
 		return
+	if roped and tied.length() > ROPE:
+		roped = false
+		look(-tied, 0.0)
+		begin_act(m, "down", "yank")
+		S.sfx.play("chain_snap", -3.0)
+		S.sfx.play("watch_hurt", -4.0)
+		S.leaves(m.world + tied, 8)
+		return
+	if roped:
+		# (straight at him, thinking of nothing)
+		go(m, to_him(m, hero), SPEED * 1.25, dt)
+		look(to)
+		play("walk")
+		return
 	if not hero.alive:
 		play("idle")
 		return
@@ -148,7 +192,13 @@ func acts(m, dt: float, hero) -> void:
 	play("walk")
 
 
+## (on his back he feels it more)
+func takes(_m) -> float:
+	return 1.5 if act == "down" and at < 1.5 else 1.0
+
+
 func died(m) -> void:
+	roped = false
 	if S.caller == self:
 		S.caller = null
 	S.sfx.play("watch_death" if n % 2 == 0 else "hushed_death", -7.0)

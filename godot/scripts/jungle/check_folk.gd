@@ -38,9 +38,9 @@ func run(c, what: String, cls: String, to: String) -> void:
 
 
 ## One of `kind` out of the store, set on back `b`.
-func take(store: Array, kind: String, b: int, f: float, l: float, to := Vector2.ZERO):
+func take(store: Array, kind: String, b: int, f: float, l: float, to := Vector2.ZERO, post := ""):
 	for m in store:
-		if m.h2.kind == kind and (kind != "herder" or m.h2.post in ["watch", ""]):
+		if m.h2.kind == kind and (kind != "herder" or m.h2.post == post or (post == "" and m.h2.post == "watch")):
 			store.erase(m)
 			m.set_meta("b", b)
 			m.set_meta("set", true)
@@ -141,7 +141,7 @@ func _play(secs: float, fight := true, each := Callable()) -> void:
 
 func _film(store: Array) -> void:
 	var scene: String = M._arg("scene")
-	var b := {"lice": 6, "hornets": 8, "crabs": 5, "herders": 4, "calf": 7, "over": 7, "home": 7}.get(scene, 1) as int
+	var b := {"lice": 6, "hornets": 8, "crabs": 5, "herders": 4, "calf": 7, "over": 7, "home": 7, "pour": 1, "fire": 4, "rope": 9, "far": 9}.get(scene, 1) as int
 	C.put_on(b)
 	W.call_cd = 99.0
 	W.u = float(M._arg("u")) if M._arg("u") != "" else 0.0
@@ -151,6 +151,48 @@ func _film(store: Array) -> void:
 	h.life = h.max_life
 	print("FOLKFILM %s from frame %d" % [scene, Engine.get_process_frames()])
 	match scene:
+		"pour":
+			# (as the floor sends them: one after another over the same edge)
+			h.world = W.now_at(1, -7.4, 0.6)
+			for i in 14:
+				var m = take(store, "louse", 1, -4.2 + 0.12 * (i % 3), W_edge(1, -4.2))
+				m.h2.idx = i
+				m.h2.post = ""
+				m.h2.next = Vector2.ZERO
+				m.pack_id = 901
+				W._climb[m] = {"t": -0.9 - 0.15 * i, "how": "climb", "said": false}
+				m.set_meta("row_hidden", true)
+				m.h2.seen = 0.0
+			await _play(3.6, false)
+			await _play(5.4)
+		"fire":
+			h.world = W.now_at(4, 7.0, 0.8)
+			for q in [[-4.6, -1.3, 30.0], [-2.8, 1.0, -90.0], [-1.4, -1.0, 180.0]]:
+				var m = take(store, "herder", 4, q[0], q[1], Vector2.ZERO, "sit")
+				var a := deg_to_rad(q[2])
+				m.h2.look(W.now_at(4, q[0] + cos(a), q[1] + sin(a)) - m.world, 0.0)
+				m.h2.play("sit")
+				m.state = "sleep"
+			await _play(1.6, false)
+			await _play(2.0, false, func(_t): C._go(W.now_at(4, 1.8, 0.9), 0.3))
+			await _play(5.0)
+		"rope":
+			# (the sleeper by the greatest's own road, at his own rib)
+			h.world = W.now_at(9, 2.6, -0.4)
+			var m = take(store, "herder", 9, -3.4, -1.2, scr(-1, 0.2), "sleep")
+			m.h2.tied = W.now_at(9, -4.8, -1.8) - m.world
+			m.h2.play("sleep")
+			m.state = "sleep"
+			await _play(1.4, false)
+			await _play(1.2, false, func(_t): C._go(W.now_at(9, 0.6, -0.6), 0.3))
+			await _play(5.4, false, func(t): C._go(W.now_at(9, 2.4, -0.2), 0.3) if t < 1.2 else null)
+		"far":
+			# (the calf everybody meets, on the greatest's long road)
+			h.world = W.now_at(9, 4.2, 0.2)
+			take(store, "calf", 9, 12.6, 0.2, scr(1, 0.0)).state = "sleep"
+			await _play(2.9, false)
+			await _play(1.0, false, func(t): h.auto_dir = Vector2(0.0, 1.0) if t > 0.1 and t < 0.75 else Vector2.ZERO)
+			await _play(5.4, false)
 		"lice":
 			h.world = W.now_at(6, -5.6, 3.6)
 			for i in 14:
@@ -211,6 +253,13 @@ func _film(store: Array) -> void:
 						m.hurt(200.0)
 				elif t > 5.2:
 					C._go(W.now_at(7, -0.8, -2.2), 0.3))
+
+func W_edge(i: int, f: float) -> float:
+	var l := 0.0
+	while W.inside(i, Vector2(f, l), 0.45):
+		l += 0.05
+	return l
+
 
 func W_lip(f: float) -> float:
 	var u := (f - 0.6) / 9.4

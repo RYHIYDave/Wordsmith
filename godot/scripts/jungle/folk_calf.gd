@@ -23,6 +23,7 @@ var struck := false
 var beaten := false
 var tries := 0
 var _trot := 0.0
+var _off := false
 var _thin := 1.0
 var _path := PackedInt32Array()
 var _path_t := 0.0
@@ -268,7 +269,14 @@ func _goes_home(m, dt: float, hero) -> void:
 		return
 	var e: int = S._edge_at["%d far 0" % i] if i != 9 else -1
 	var L: Dictionary = S.P["backs"][i]["far"][0] if i != 9 else {}
-	var target: Vector2 = S.now_at(9, 21.0, 0.0)
+	var target: Vector2 = S.now_at(9, 22.4, 0.0)
+	if i == 9 and (_off or m.world.distance_to(target) < 1.6):
+		# (down her neck, out of sight)
+		_off = true
+		seen = maxf(0.0, seen - dt * 1.4 - m.get_process_delta_time() * 5.0)
+		if seen <= 0.0:
+			S.send_off(m)
+		return
 	if i != 9:
 		var q: Vector2 = S.on_back(i, m.world)
 		target = S.now_at(i, L["f"], -2.6)
