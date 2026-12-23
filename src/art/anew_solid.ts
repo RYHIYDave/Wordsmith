@@ -216,7 +216,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
     // (by the sky a little, from above; by the light where it comes; a breath of cold light thrown back from the floor on the right)
     const back = Math.max(0, -dot(n, L)) * 0.05;
-    return [0.225 + 0.09 * n[2] + 0.05 * dot(n, eye) + back + (sun ? 0.5 * nl : 0.07 * Math.max(0, nl)) + t.dk * (sun ? 1 : 0.6), sun];
+    return [0.225 + 0.09 * n[2] + 0.05 * dot(n, eye) + back + (sun ? 0.5 * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(n, rx)) + t.dk * (sun ? 1 : 0.6), sun];
   };
   const own = new Map<number, number>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -342,8 +342,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     if (stuff[k] < 0) continue;
     if (stuff[k] >= 1000) { colour[k] = other[k]; continue; }
     const c = b.stuffs[who[k]].ramp[tone[k]];
-    const f = step[k] === 2 ? 0.66 : step[k] === 1 ? 0.36 : 0;
-    const e = GLOW[Math.min(6, tone[k] + (step[k] === 2 ? 1 : 0))];
+    const f = step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
+    const e = GLOW[Math.min(5, tone[k])];
     colour[k] = ((Math.round(c[0] + (e[0] - c[0]) * f) << 16) | (Math.round(c[1] + (e[1] - c[1]) * f) << 8) | Math.round(c[2] + (e[2] - c[2]) * f)) >>> 0;
   }
   // ---- the picture: him, a dark line outside him where he ends, then the friend's edge ----

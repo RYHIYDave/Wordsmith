@@ -44,11 +44,12 @@ const GLOVE = ramp7('#140d2c', '#24133a', '#3c1c44', '#57284c', '#763c54', '#a05
 const HOSE = ramp7('#100f30', '#1b1a4a', '#2a2868', '#3e3c86', '#5856a2', '#8480c0', '#c4bce0');
 const PINKS = ramp7('#320c44', '#640e56', '#a01a66', '#d6307a', '#f86490', '#ffa2a4', '#ffe0cc');
 const HAIR = ramp7('#1a1030', '#2e1830', '#4a2430', '#6c382c', '#925432', '#bc7e46', '#eab878');
-const FACE = ramp7('#2c1c4a', '#5c3462', '#945a70', '#c4857e', '#e8b092', '#fad6b0', '#fff0d8');
+const FACE = ramp7('#2c1c4a', '#5c3462', '#945a70', '#c4857e', '#e8b092', '#fad6b0', '#fde2c0');
 const BOWWOOD = ramp7('#12103a', '#221d62', '#342d8c', '#4a42b0', '#6a62d0', '#968eec', '#e0dafe');
 const ASH = ramp7('#24143a', '#4c2a40', '#7c4a3e', '#ac7446', '#d6a35c', '#f2cf8c', '#fff2cc');
 const STEEL = ramp7('#1c1a44', '#34356a', '#585e94', '#8790b8', '#b8c2d8', '#e2e8f0', '#ffffff');
-const VANE = ramp7('#0c4a6c', '#0c6a80', '#1494ac', '#22d0e0', '#6ce8ee', '#b8fff8', '#ffffff');
+const VANE = ramp7('#0c4a6c', '#0c6a80', '#1494ac', '#22d0e0', '#6ce8ee', '#b8fff8', '#dcfffa');
+const VANE_OUT = ramp7('#1a2040', '#242c50', '#333c62', '#454f76', '#5a658a', '#74809f', '#8e9ab4');
 
 const D = Math.PI / 180;
 const CAP_TIP = 16;
@@ -92,16 +93,20 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const lining = b.stuff({ ramp: LINING });
   const cloth = b.stuff({ ramp: CLOAK, edge: true });
   const leather = b.stuff({ ramp: LEATHER, gain: 1.1, gloss: 0.985 });
+  // (a boot's leg: a sewn seam down the back of it)
+  const shaft = b.stuff({ ramp: LEATHER, gain: 1.1, gloss: 0.985, paint: (u, v, t) => (u < 0.4 && Math.abs(v - 0.44) < 0.05 ? -Math.min(2, t - 1) : 0) });
   const cuff = b.stuff({ ramp: CUFF, edge: true });
   const glove = b.stuff({ ramp: GLOVE, gloss: 0.98, lift: 0.03 });
   const hose = b.stuff({ ramp: HOSE });
   const pink = b.stuff({ ramp: PINKS, lift: 0.05 });
-  const hair = b.stuff({ ramp: HAIR, lift: 0.04 });
-  const skin = b.stuff({ ramp: FACE, lift: 0.17, gain: 0.85, least: 1 });
+  const hair = b.stuff({ ramp: HAIR, lift: 0.07, least: 1 });
+  const skin = b.stuff({ ramp: FACE, lift: 0.19, gain: 0.85, least: 2 });
   const wood = b.stuff({ ramp: BOWWOOD, gloss: 0.985, bold: 1.5 });
   const ash = b.stuff({ ramp: ASH, bold: 1.6 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.4, gloss: 0.9, shine: 2, bold: 1.4 });
-  const vane = b.stuff({ ramp: VANE, lift: 0.1, gain: 0.7, takes: 0, bold: 1.5 });
+  // (the light goes out of what glows as it goes out of him, his fall's last pictures)
+  const dead = clamp(q.out);
+  const vane = b.stuff({ ramp: VANE.map((c, i) => c.map((v, j) => Math.round(v + (VANE_OUT[i][j] - v) * dead)) as unknown as (typeof VANE)[0]), lift: 0.12, takes: 0, bold: 1.3, least: 2 });
   // (the jerkin's body: its opening down the front, laced across; the wool otherwise as it hangs)
   const NT = 14;
   const jerkin = b.stuff({ ramp: WOOL, edge: true, paint: (u, _v, t, p) => {
@@ -131,7 +136,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     // THE BOOT: soft waxed leather, the calf in it, slouched into two folds over the ankle
     const boot = `boot${sd}`;
     const at = (k: number): V3 => lerp3(knee, ankle, k);
-    b.loft(boot, leather, along([
+    b.loft(boot, shaft, along([
       { p: at(0.24), x: lK + 0.6, y: lK + 0.55 },
       { p: at(0.42), x: lK + 0.65, y: lK + 0.45, o: -0.35 },
       { p: at(0.62), x: lK + 0.25, y: lK + 0.05, o: -0.2 },
@@ -289,7 +294,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       { p: add(el, mul(ua, -0.3)), x: aE + 1.0, y: aE + 0.75, o: 0.3 },
       { p: add(el, mul(fa, 1.5)), x: aE + 0.85, y: aE + 0.75, o: 0.2 },
       { p: add(el, mul(fa, 2.6)), x: aE + 0.1, y: aE + 0.1 },
-    ], bend, 8, 22.5), { cap: [true, true], dk: (i, j) => (i === 2 || i === 4 ? -0.09 : i === 3 && j % 3 === 0 ? 0.07 : 0) });
+    ], bend, 8, 22.5), { cap: [true, true], dk: (i, j) => (i === 2 || i === 4 ? -0.15 : i === 3 && j % 3 === 0 ? 0.07 : 0) });
     // (the jerkin's short cap over the point of the shoulder, open below, its edge standing off the sleeve)
     const [ca, cb, cc] = frame(norm(add(ua, mul(cl, sg * 0.5))), cu);
     const capR = (k: number, r: number): V3[] => ring(add(sh, add(mul(ca, k), mul(cu, 0.15))), mul(cb, r), mul(cc, r), 8, undefined, 22.5);
@@ -383,14 +388,14 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     b.loft('qband', cuff, [qr(0.24, 1.7), qr(0.25, 2.15), qr(0.34, 2.2), qr(0.35, 1.8)], { dk: () => -0.04 });
     b.loft('qband', cuff, [qr(0.62, 1.8), qr(0.63, 2.4), qr(0.72, 2.45), qr(0.73, 1.9)], { dk: () => -0.04 });
     b.loft('qrim', cuff, [qr(-0.05, 1.3), qr(-0.04, 1.8), qr(0.05, 1.95), qr(0.06, 1.6)], { cap: [true, false] });
-    for (const [k, longer] of [[-1.3, 0.2], [-0.6, 0.9], [0, 0.4], [0.7, 1.1], [1.35, 0]] as const) {
+    for (const [k, longer] of [[-1.35, 0.1], [0, 1.6], [1.35, 0.5]] as const) {
       const base = add(q0, add(mul(qs, k * 0.8), mul(qd, -0.4)));
-      const tip = add(base, add(mul(qs, k * 0.9), add(mul(qo, 0.3 * Math.abs(k)), mul(qd, 5.4 + longer))));
-      b.loft('shafts', ash, along([{ p: base, x: 0.32, y: 0.32 }, { p: tip, x: 0.3, y: 0.3 }], qo, 4));
+      const tip = add(base, add(mul(qs, k * 1.5), add(mul(qo, 0.3 * Math.abs(k)), mul(qd, 5.4 + longer))));
+      b.loft('shafts', ash, along([{ p: base, x: 0.36, y: 0.36 }, { p: lerp3(base, tip, 0.44), x: 0.34, y: 0.34 }], qo, 4));
       const v0 = lerp3(base, tip, 0.42), a = norm(sub(tip, base)), flat = norm(cross(a, qo), qs);
       for (const sg of [1, -1]) {
-        const sd = add(mul(flat, sg * 1.3), mul(qo, sg * 0.4));
-        const dk = (Math.round(k * 2) % 2 ? -0.16 : 0.1) - sg * 0.07;
+        const sd = add(mul(flat, sg * 1.35), mul(qo, sg * 0.4));
+        const dk = sg > 0 ? -0.3 : 0.02;
         b.tri(`vanes${k}`, vane, v0, add(tip, mul(a, -0.2)), add(lerp3(v0, tip, 0.3), sd), dk);
         b.tri(`vanes${k}`, vane, add(tip, mul(a, -0.2)), add(lerp3(v0, tip, 0.3), sd), add(lerp3(v0, tip, 0.8), sd), dk);
       }
@@ -436,7 +441,7 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       const a = (78 + (j * 204) / 8) * D;
       return at(Math.cos(a) * (1 + o) - 0.02, Math.sin(a) * (0.95 + o), u - (ragged ? lock[j] : 0) - (ragged ? 0.12 * Math.max(0, -Math.cos(a)) : 0));
     });
-    b.loft('hair', hair, [hs(0.7, 0.02, 0), hs(0.35, 0.12, 0), hs(-0.05, 0.13, 0), hs(-0.32, 0.03, 1)], { open: true, dk: (_, j) => (j % 2 ? -0.07 : 0.05) });
+    b.loft('hair', hair, [hs(0.7, 0.02, 0), hs(0.35, 0.13, 0), hs(-0.1, 0.15, 0), hs(-0.42, 0.06, 1)], { open: true, dk: (_, j) => (j % 2 ? -0.07 : 0.05) });
     // HIS MOUSTACHE: two full wings from under the nose, past the corners of his mouth, their ends down
     for (const k of [1, -1]) b.loft('tash', hair, along([{ p: at(1.04, k * 0.02, -0.38), x: 0.8, y: 0.75 }, { p: at(1.04, k * 0.32, -0.44), x: 0.95, y: 0.8 }, { p: at(0.9, k * 0.66, -0.54), x: 0.85, y: 0.65 }, { p: at(0.74, k * 0.84, -0.84), x: 0.35, y: 0.3 }], fu, 6), { cap: [true, true], dk: () => -0.05 });
     for (const k of [1, -1]) b.loft('brow', hair, along([{ p: at(1.0, k * 0.16, 0.2), x: 0.4, y: 0.4 }, { p: at(0.94, k * 0.5, 0.27), x: 0.42, y: 0.4 }, { p: at(0.76, k * 0.74, 0.2), x: 0.2, y: 0.2 }], fu, 4), { cap: [true, true], dk: () => -0.14 });
@@ -463,10 +468,11 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     const n = 16;
     const wide = 1 - 0.18 * slump;
     /** A ring of the cap: how high, how deep and wide, how far it slumps to his right and behind, how deep its folds. */
-    const r = (u: number, x: number, y: number, sl: number, fold: number): V3[] => ring(sum(capC, mul(wu, u * R[2]), mul(wl, -sl * R[1]), mul(wf, -sl * 0.5 * R[0])), mul(wf, x * R[0]), mul(wl, y * R[1]), n, (deg, j) => 1 + fold * ([0, 1, 0.3, -1, 0.2, 1, -0.6, 0.4, 1, -1, 0.5, 1, 0, -0.9, 0.7, -0.4][j]), 11.25)
-      .map((p) => { const a = clamp(dot(norm(sub(p, capC)), norm(add(mul(wl, -0.85), mul(wf, -0.5))))); return add(p, mul(wu, -a * a * sl * 4)); });
+    const r = (u: number, x: number, y: number, sl: number, fold: number): V3[] => ring(sum(capC, mul(wu, u * R[2]), mul(wl, -sl * R[1]), mul(wf, -sl * 0.5 * R[0])), mul(wf, x * R[0]), mul(wl, y * R[1]), n, (deg, j) => 1 + fold * ([0.2, 0.6, 1, -1, 0.6, 0.3, 0.4, 1, -1, 0.6, 0.2, 0.3, 1, -1, 0.6, 0.3][j]), 11.25)
+      .map((p) => { const a = clamp(dot(norm(sub(p, capC)), norm(add(mul(wl, -0.85), mul(wf, -0.5))))); // (its back edge sits up on the back of his head, so that his hair and the band are seen under it)
+        const bk = clamp(-dot(norm(sub(p, capC)), wf)); return add(p, add(mul(wu, -a * a * sl * 3.6 + bk * 2.6 * clamp((0.5 - u) * 1.8)), mul(wf, bk * (u < 0.3 ? 1.1 : 0.5)))); });
     b.loft('band', leather, [r(-0.34, 0.92, 1.02, 0, 0), r(-0.34, 1.1, 1.2, 0, 0), r(-0.1, 1.14, 1.26, 0, 0)], { dk: () => 0.02 });
-    b.loft('cap', felt, [r(-0.12, 1.1, 1.2, 0, 0), r(-0.08, 1.38 * wide, 1.66 * wide, 0.22, 0.03), r(0.1, 1.52 * wide, 1.86 * wide, 0.34, 0.05), r(0.3, 1.36 * wide, 1.68 * wide, 0.32, 0.06), r(0.46, 0.95 * wide, 1.2 * wide, 0.24, 0.1), r(0.42, 0.4, 0.5, 0.3, 0.1)], { cap: [false, true], dk: (i, j) => (i > 1 ? [0, 0.05, -0.02, -0.16, 0, 0.05, -0.12, 0, 0.04, -0.17, 0, 0.05, 0, -0.15, 0.03, -0.08][j] : 0) });
+    b.loft('cap', felt, [r(-0.12, 1.1, 1.2, 0, 0), r(-0.08, 1.38 * wide, 1.66 * wide, 0.22, 0.03), r(0.1, 1.52 * wide, 1.86 * wide, 0.34, 0.05), r(0.3, 1.36 * wide, 1.68 * wide, 0.32, 0.06), r(0.46, 0.95 * wide, 1.2 * wide, 0.24, 0.1), r(0.42, 0.4, 0.5, 0.3, 0.1)], { cap: [false, true], dk: (i, j) => (i > 1 ? [0, 0, 0.06, -0.15, 0, 0, 0, 0.06, -0.15, 0, 0, 0, 0.06, -0.15, 0, 0][j] : 0) });
   }
 
   // ---- THE BOW: two limbs of indigo wood, flat in the belly and paler along the edge, a horn nock on each curled tip, bound in cord
@@ -709,13 +715,14 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     }
   }
   // (the string's light on what is near it)
-  if (!away) {
+  if (dead > 0.55) b.glows.length = 0;
+  else if (!away) {
     if (strung) b.glows.push({ a: nocks[0], b: s.handR, r: 3, k: 0.95 }, { a: s.handR, b: nocks[1], r: 3, k: 0.95 });
     else b.glows.push({ a: nocks[0], b: nocks[1], r: 3, k: 0.95 });
   }
   const [qx, qy] = st.at(quillAt);
   const tails: TailRoot[] = [{ id: 'r-feather', x: qx, y: qy, over: true }];
-  b.glows.push({ a: quillAt, b: add(quillAt, [0, 0, 6]), r: 2.4, k: 0.9 });
+  if (dead < 0.55) b.glows.push({ a: quillAt, b: add(quillAt, [0, 0, 6]), r: 2.4, k: 0.9 });
   const drawn = paint7(b, st, parts, CANVAS3.w, CANVAS3.h, rim);
   return { px: drawn.px, lights, tails, drawn, sc, s, spin, ax, ay: CANVAS3.ay, bowMat: wood };
 }
