@@ -2775,6 +2775,7 @@ func _show() -> void:
 	# (THE WARDEN DRAWN ANEW: the scratch his maul leaves as he drags it: act1/warden2.gd)
 	if art.name == _Warden2F.DRAWN:
 		_Warden2F.drag(self)
+		_Warden2F.tidy(self)
 	var list := _list
 	# (FROZEN, it is its first standing picture, held: render.ts `m.frozenT > 0`; a Boneward whose spear is gone, its bare one)
 	var held := frozen_t > 0.0 and not dead

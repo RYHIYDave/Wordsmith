@@ -197,6 +197,24 @@ static func shown(m) -> Dictionary:
 	return {}
 
 
+## HIS PICTURES HELD, ONE GREAT MOVE AT A TIME (about 7 to 10 MB each from one side; the old one held 30 MB always): as a move begins, or he
+## turns in it, those of every other move and of every other side of this one are let go of at once (baked_figure.gd _trim), not 4 s after.
+static func tidy(m) -> void:
+	var a = m.art
+	if not a.lazy or not m._list in ["swing", "lockdown", "summon", "attack", "die"]:
+		return
+	var now := "%d:%d" % [a.side_of(m.face.x, m.face.y, true)[0], a._names[m._list]]
+	if m.get_meta("held", "") == now:
+		return
+	m.set_meta("held", now)
+	for g in a._groups:
+		if g == now or str(g).ends_with(":%d" % a._names["idle"]) or str(g).ends_with(":%d" % a._names["walk"]):
+			continue
+		for i in a._groups[g]:
+			a._used[int(i)] = 0
+	a._trimmed = 0
+
+
 ## HE DRAGS HIS MAUL as he walks: a scratch left along the flags under its head (warden2_scratch.gd), made for him the first time.
 static func drag(m) -> void:
 	if m._list != "walk" and not m.has_meta("scratch"):

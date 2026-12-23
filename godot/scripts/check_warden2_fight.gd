@@ -25,13 +25,22 @@ class Late extends Node:
 
 
 ## THE OLD ONE'S FIGHT BESIDE THE NEW ONE'S (`WS_W2_TALLY="1 2 3"`, headless, --fixed-fps 60; run it with --wardenredraw=0 and =1): the six
-## test heroes of his floor, careless and good, a fight each for every number given (its seed), his own life; one line a fight: seconds,
+## test heroes of his floor, careless and good, a fight each for every number given (its seed), his own life (WS_PROFILE_CLS, WS_PROFILE_PLAYERS narrow it); one line a fight: seconds,
 ## his moves, his blows that landed and what they took, as a share of that hero whole.
 ## (`WS_W2_NOFORCE=1`: he neither holds nor throws, so that what those two do is told from what the pictures do)
 func _tally(P, seeds: PackedStringArray) -> void:
+	var most := [0.0]
+	M.get_tree().process_frame.connect(func() -> void:
+		if P._boss != null and is_instance_valid(P._boss):
+			var n := 0.0
+			for t in P._boss.art.sheets:
+				if t != null:
+					n += t.get_width() * t.get_height() * 4.0 / 1048576.0
+			most[0] = maxf(most[0], n))
 	W2.answer = OS.get_environment("WS_W2_NOFORCE") != "1"
-	for player in ["careless", "good"]:
-		for cls in ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]:
+	var who: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
+	for player in (OS.get_environment("WS_PROFILE_PLAYERS") if OS.has_environment("WS_PROFILE_PLAYERS") else "careless good").split(" ", false):
+		for cls in who:
 			for n in seeds:
 				seed(hash("%s %s %s" % [player, cls, n]))
 				W2.force_n = 0
@@ -41,6 +50,7 @@ func _tally(P, seeds: PackedStringArray) -> void:
 					took += float(b["share"])
 				print("WARDEN2TALLY %s %s %s %s secs %.1f begun %d landed %d took %.3f falls %d thrown %d" % [("new" if W2.answer else "bare") if W2.WARDEN_REDRAW else "old", player, cls, n,
 					rec["t"], rec["begun_ids"].size(), rec["blows"].size(), took, rec["falls"], W2.force_n])
+	print("WARDEN2TALLY his pictures hold %.1f MB at the most" % most[0])
 	print("WARDEN2TALLY DONE")
 
 
@@ -101,19 +111,24 @@ func run(main, hero, dir: String) -> void:
 	M.get_tree().process_frame.connect(count)
 	var rec: Dictionary = await P._fight(cls, 1, player, secs, dir, secs)
 	hero.auto_dir = Vector2.ZERO
-	M.get_tree().process_frame.disconnect(hands)
-	M.get_tree().physics_frame.disconnect(hands)
+	# (he steps aside as the Warden falls, so that the fall is seen)
+	hero.auto_attack = false
+	hero.auto_whirl = false
+	hero.practice = true
 	var n := 0
 	while FileAccess.file_exists("%s/f%04d.png" % [dir, n]):
 		n += 1
 	var t := 0.0
-	while t < 4.0:
+	while t < 4.5:
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [dir, n])
 		n += 1
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+		hero.auto_dir = Vector2(-1.0, 0.25).normalized() if t < 0.75 else Vector2.ZERO
 	M.get_tree().process_frame.disconnect(count)
+	M.get_tree().process_frame.disconnect(hands)
+	M.get_tree().physics_frame.disconnect(hands)
 	print("WARDEN2FIGHT BEGIN ", Engine.get_process_frames() - n)
 	print("WARDEN2FIGHT drawn from %s; %s, %s player: %s in %.1f s; his moves %s; landed: %s" % ["warden2" if W2.WARDEN_REDRAW and W2.ready() else "warden", cls, player,
 		"won" if rec.get("won", false) else "not won", rec.get("t", 0.0), str(rec.get("begun_ids", [])),
