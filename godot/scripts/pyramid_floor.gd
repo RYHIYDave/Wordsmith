@@ -900,7 +900,7 @@ func _plunge(dt: float) -> void:
 
 
 const TICK := 0.2
-const GREAT := ["qgolem", "tomb_guardian"]
+const GREAT := ["qgolem", "tomb_guardian", "pharaoh_glass"]
 ## ITS OWN MONSTERS (tombfolk/in_pyramid.gd), where they are on.
 var _tomb = null
 ## WHAT STANDS IN IT BURNS, white and gold: monsters only, a tenth of its life each fifth of a second; the great ones a hundredth.

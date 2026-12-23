@@ -406,7 +406,7 @@ func _rules_pit() -> void:
 	var q: Dictionary = P.land["pits"][0]
 	var edge := Vector2(q["x"] - 0.9, q["y"] + q["h"] / 2.0)
 	await _at(edge - Vector2(2.4, 0), 0.4)
-	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab"])
+	var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.kind in ["qgolem", "tomb_guardian", "tomb_scarab", "pharaoh_glass"])
 	var a = L[-1]
 	var g = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind in ["qgolem", "tomb_guardian"])[0]
 	for m in [a, g]:
