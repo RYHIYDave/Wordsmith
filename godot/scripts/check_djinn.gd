@@ -78,9 +78,11 @@ func stills() -> void:
 	hero.life = hero.max_life
 	D.face(D.position + Vector2(100, 0))
 	await main._wait(0.6)
+	eye(212)
 	D.play("fists")
 	await till(24.9)
 	await shot("4_fists")
+	eye(330)
 	await till(28.0)
 	await shot("4b_landed")
 	await D.done("fists")

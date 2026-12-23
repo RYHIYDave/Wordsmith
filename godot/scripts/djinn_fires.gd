@@ -109,6 +109,7 @@ class Blaze:
 	var tones := 1
 	## he stands in it: what burns before him burns low, so that his face is seen
 	var low := false
+	var none := false
 	## hotter to white: the warning that he comes
 	var white := 0.0
 	var wide := 60.0
@@ -150,6 +151,8 @@ class Blaze:
 				kind = 2
 			if power < 0.55:
 				kind = 2
+			if none and (f["at"] as Vector2).y > 2.0:
+				continue
 			if low and (f["at"] as Vector2).y > 2.0:
 				kind = 2
 			var cell := kind * 12 + int(fmod(t * f["fps"] + f["ph"], 12.0))

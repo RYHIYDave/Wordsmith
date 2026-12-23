@@ -1,6 +1,6 @@
 // THE FIRE DJINN'S MOVES: key poses set on a clock of thirty to a second, and which of its moments are painted. Slow to gather, the blow
 // quick, long to settle. (art/djinn_body.ts paints a pose; tools/godot_djinn.ts bakes them; godot/scripts/djinn.gd plays them.)
-import { fly, joints, loose, mix, turn, vec } from './djinn_body';
+import { hornsOf, joints, mix, trail, vec } from './djinn_body';
 import type { Frame, Hand, Pose, V } from './djinn_body';
 import { BREATH, BURST, HEAVE, LOW, STAND } from './djinn_poses';
 import type { Set } from './djinn_fire';
@@ -12,7 +12,7 @@ const EASE: Record<Ease, (t: number) => number> = {
 };
 /** At `at` thirtieths he is in this pose, come to by this ease. */
 export interface Key { at: number; p: Pose; e?: Ease; /** a tremble while he goes there, units */ shake?: number }
-export interface Shot { /** thirtieths from the start */ at: number; pose: Pose; boil: number; ribbons: V[][]; stall: Set | null }
+export interface Shot { /** thirtieths from the start */ at: number; pose: Pose; boil: number; horns: V[][]; stall: Set | null }
 export interface Move { keys: Key[]; /** the thirtieths that are painted; each stays till the next */ show: number[]; end: number; loop?: boolean; /** when the stall is in his hands */ stall?: [number, number]; marks?: Record<string, number> }
 
 const H = (at: V, dir: V, palm: V, curl = 0.2, spread = 1, pole: V = [0, -0.6, -1]): Hand => ({ at, dir, palm, curl, spread, pole });
@@ -74,7 +74,7 @@ const STRUCK: Pose = { ...S0, mouth: 0.55, eyes: 0.45, heat: 2.4, waist: [0.2, 0
 
 // --- burnt low: he goes down like a tent with its pole cut ---
 const SAG: Pose = { ...mix(S0, LOW, 0.5), eyes: 0.6, heat: 0.4, chest: [0, 0.4, 4.9], head: [0, 1.9, 6.0], headTurn: [0.15, 0.25, -0.1], L: H([4.9, 2.6, 2.9], [0.6, 0.6, -0.5], [-0.2, 0.5, -0.8], 0.4, 0.7, [0.8, -0.4, 0.4]), R: H([-4.7, 2.5, 2.8], [-0.6, 0.6, -0.5], [0.2, 0.5, -0.8], 0.4, 0.7, [-0.8, -0.4, 0.4]) };
-const low = (t: number): Pose => { const a = t * Math.PI * 2, b = Math.sin(a); return { ...LOW, swell: 0.92 + 0.045 * b, chest: vec.add(LOW.chest, [0.03 * b, 0, 0.2 * b]), head: vec.add(LOW.head, [0.05 * Math.sin(a - 1), 0.02, 0.24 * Math.sin(a - 0.7)]), headTurn: [0.15 + 0.05 * Math.sin(a - 1), 0.4 - 0.08 * Math.sin(a - 0.7), -0.22] }; };
+const low = (t: number): Pose => { const a = t * Math.PI * 2, b = Math.sin(a); return { ...LOW, swell: 0.92 + 0.045 * b, chest: vec.add(LOW.chest, [0.03 * b, 0, 0.2 * b]), head: vec.add(LOW.head, [0.05 * Math.sin(a - 1), 0.02, 0.24 * Math.sin(a - 0.7)]), headTurn: [0.15 + 0.05 * Math.sin(a - 1), -0.2 - 0.08 * Math.sin(a - 0.7), -0.26] }; };
 
 // --- THE DEATH: he swells with every fire in the square, cannot hold it, and the lamp has him back ---
 const FULL = (k: number, t: number): Pose => { const j = (n: number): number => 0.09 * k * Math.sin(t * 97.3 + n * 4.1); return { ...S0, mouth: 0.4 + 0.5 * k, eyes: 1 + 0.12 * k, heat: 1 + 5.2 * k, swell: 1 + 0.5 * k, waist: [0.1 + j(1), 0.1, 3.0], chest: [j(2), -0.15 - 0.3 * k, 5.8 + 0.35 * k + j(3)], turn: [j(4) * 0.6, -0.1 - 0.25 * k, j(5) * 0.6], head: [j(6), 1.0 - 0.1 * k, 7.75 + 0.75 * k + j(7)], headTurn: [0.1 + j(8), -0.1 - 0.35 * k, j(9)],
@@ -131,20 +131,18 @@ function held(p: Pose): Set {
 /** Every picture of a move. */
 export function shots(name: string): Shot[] {
   const M = MOVES[name], out: Shot[] = [], want = new Map(M.show.map((s, i) => [Math.round(s * 10), i]));
-  let r = loose(poseAt(M, 0)), q = r;
-  const turns = M.loop ? 4 : 1, warm = M.loop ? 0 : 40;
-  for (let i = 0; i < warm; i++) { const s = fly(r, q, poseAt(M, 0), i / 30); q = r; r = s; }
-  for (let lap = 0; lap < turns; lap++) for (let i = 0; i < Math.round(M.end * 2); i++) {
+  const round = (at: number): number => (M.loop ? at / M.end : at / 30);
+  let r = hornsOf(poseAt(M, 0), 0), q = r;
+  for (let lap = 0; lap < (M.loop ? 4 : 1); lap++) for (let i = 0; i < Math.round(M.end * 2); i++) {
     // (twice each thirtieth, for a loop painted between them)
-    const at = i / 2, p = poseAt(M, at);
-    if (lap === turns - 1) for (const [k] of want) if (Math.round(k / 5) === i) {
-      const inHand = M.stall && at >= M.stall[0] && at <= M.stall[1] - 1;
-      out.push({ at: k / 10, pose: poseAt(M, k / 10), boil: M.loop ? (k / 10 / M.end) : ((k / 10) / 30) % 1, ribbons: r, stall: inHand ? held(p) : null });
+    const at = i / 2, last = !M.loop || lap === 3;
+    if (last) for (const [k] of want) if (Math.round(k / 5) === i) {
+      const p = poseAt(M, k / 10), inHand = M.stall && at >= M.stall[0] && at <= M.stall[1] - 1;
+      out.push({ at: k / 10, pose: p, boil: round(k / 10) % 1, horns: r, stall: inHand ? held(p) : null });
       want.delete(k);
     }
-    if (i % 2) { const s = fly(r, q, p, M.loop ? (at / M.end) * (Math.PI * 2 / 7.4) * Math.max(1, Math.round((M.end / 30) * 7.4 / (Math.PI * 2))) : 40 / 30 + at / 30); q = r; r = s; }
+    const s = trail(r, q, poseAt(M, at + 0.5), round(at + 0.5)); q = r; r = s;
   }
   if (out.length !== M.show.length) throw new Error(`${name}: ${out.length} of ${M.show.length}`);
   return out;
 }
-void turn;

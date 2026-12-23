@@ -26,7 +26,7 @@ if (process.argv[2] === '--hand') {
   for (const [m, n] of list) {
     if (!S.has(m)) S.set(m, shots(m));
     const s = S.get(m)![Number(n)], st = s.stall ? placed('stall', s.stall) : null;
-    const D = draw(s.pose, { yaw: YAW, boil: s.boil, ribbons: s.ribbons, hold: st?.f, holdBall: st?.ball });
+    const D = draw(s.pose, { yaw: YAW, boil: s.boil, horns: s.horns, hold: st?.f, holdBall: st?.ball });
     if (D.J.short > 0.3) console.log(`${m} ${n}: a hand ${D.J.short.toFixed(2)} short of its place`);
     const dots = (v: V): number[] => project(v, YAW).slice(0, 2).map(Math.round);
     const face: V = D.J.H[1], mouth: V = [D.J.head[0] + face[0] * 0.95, D.J.head[1] + face[1] * 0.95, D.J.head[2] - 0.6];

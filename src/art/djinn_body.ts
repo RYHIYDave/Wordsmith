@@ -7,8 +7,7 @@
 //   0        nothing
 //   1..128   smoke: 1 + heat * 8 + shade   (heat 0..15: how near the fire is under it; shade 0..7: the light on it)
 //   129..156 brass: 129 + tone + 7 * pink (0..1), copper: + 14
-//   157..191 dyed cloth: 157 + dye * 5 + light
-//   200..205 his own fire, cold to white; 206 the seam; 207 the edge of light round him
+//   206 the seam; 207 the edge of light round him
 
 import { clamp, rnd } from './oasis_trace';
 
@@ -124,12 +123,12 @@ function billow(X: number, Y: number, Z: number): number {
 // ---------------------------------------------------------------------------------------------------------------------------
 type Fn = (x: number, y: number, z: number) => number;
 type Coat = (x: number, y: number, z: number, n: V) => number;
-interface Part { f: Fn; c: V; r: number; id: number; paint: Coat; /** smoke: what it is of, so that a small square of the picture asks only for what can lie in it */ of?: readonly Puff[]; k?: number; amp?: number; fine?: number }
+interface Part { f: Fn; c: V; r: number; id: number; paint: Coat; /** smoke: what it is of, so that a small square of the picture asks only for what can lie in it */ of?: readonly Puff[]; k?: number; amp?: number; fine?: number; /** fire is not there at this point after all: what is behind it is seen */ bare?: Fn }
 /** A piece of smoke: how far from it, and where its own billows ride. */
 interface Puff { f: Fn; c: V; r: number; ride: V; hot: number }
 
-export interface Drawn { w: number; h: number; x: number; y: number; px: Uint8Array; depth: Float32Array; J: Joints; /** the ribbons' ends as they are now */ ribbons: V[][] }
-export interface Look { yaw: number; /** 0..1 round the boil */ boil: number; ribbons?: V[][]; /** a solid held before him: his dots behind it are left out */ hold?: Fn | null; holdBall?: [V, number]; seed?: number }
+export interface Drawn { w: number; h: number; x: number; y: number; px: Uint8Array; depth: Float32Array; J: Joints }
+export interface Look { yaw: number; /** 0..1 round the boil */ boil: number; /** his two horns as they trail */ horns?: V[][]; /** a solid held before him: his dots behind it are left out */ hold?: Fn | null; holdBall?: [V, number]; seed?: number }
 
 export const W0 = 820, H0 = 900;
 /** where (0, 0, 0) lies in the big picture */
@@ -141,11 +140,9 @@ export function project(p: V, yaw: number): [number, number, number] {
   return [u * U, d * U * NEAR - p[2] * U * UP, d * UP + p[2] * NEAR];
 }
 
-const DYES = 7;
 const smokeByte = (heat: number, shade: number): number => 1 + clamp(Math.floor(heat), 0, 15) * 8 + clamp(Math.floor(shade), 0, 7);
 const brassByte = (tone: number, pink: boolean, copper: boolean): number => 129 + clamp(Math.floor(tone), 0, 6) + (pink ? 7 : 0) + (copper ? 14 : 0);
-const clothByte = (dye: number, light: number): number => 157 + (((dye % DYES) + DYES) % DYES) * 5 + clamp(Math.floor(light), 0, 4);
-const SEAM = 206, EDGE = 207, FIRE = 200;
+const SEAM = 206, EDGE = 207;
 
 export function draw(p: Pose, look: Look): Drawn {
   const J = joints(p), { C, H } = J;
@@ -195,7 +192,7 @@ export function draw(p: Pose, look: Look): Drawn {
     for (let j = 0; j < 3; j++) {
       const t = (((look.boil + rnd(i, j, 5) * 0.3 + j / 3) % 1) + 1) % 1, r = big * (0.8 + 1.1 * t) * Math.sqrt(1 - t);
       if (r < 0.1) continue;
-      const a = i * 2.1 + t * 3.4, c = add(from, add(mul(away, t * 1.1), [0.4 * t * Math.sin(a), 0.2 * t * Math.cos(a), t * 1.9 - 0.25]));
+      const a = i * 2.1 + t * 3.4, c = add(from, add(mul(away, t * 1.1), [0.4 * t * Math.sin(a), 0.2 * t * Math.cos(a), t * 1.5 - 0.3]));
       lump(c, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], r * 1.15, r, r * 0.85, c, 0.6 - 2 * t);
       lump(add(c, [r * 0.75 * Math.cos(a * 1.7), 0, r * 0.3 * Math.sin(a * 1.7)]), [[1, 0, 0], [0, 1, 0], [0, 0, 1]], r * 0.7, r * 0.7, r * 0.6, c, 0.4 - 2 * t);
     }
@@ -305,60 +302,92 @@ export function draw(p: Pose, look: Look): Drawn {
     }, shine(true, (x, y, z) => { const q: V = [x - o[0], y - o[1], z - o[2]], t = dot(q, d) / L; return Math.abs(t - 0.2) < 0.035 || Math.abs(t - 0.74) < 0.03 ? -2.4 : Math.abs(t - 0.47) < 0.13 && Math.sin(Math.atan2(dot(q, sn), dot(q, sd)) * 10 + (t > 0.47 ? 1.57 : 0)) > 0.72 ? -1.7 : 0; }));
   });
 
-  // --- HIS HEAD: a face of black smoke, white-hot eyes, a grin ---
-  const hs = 1.3, hc = p.head, inHead = (x: number, y: number, z: number): V => { const q: V = [x - hc[0], y - hc[1], z - hc[2]]; return [dot(q, H[0]) / hs, dot(q, H[1]) / hs, dot(q, H[2]) / hs]; };
-  const gape = p.mouth;
-  put(10, [add(hc, out(H, [0, 0.1, -0.1])), 1.55], (x, y, z) => {
-    const [a, b, h] = inHead(x, y, z);
-    const skull = egg(a, b, h, 0.72, 0.68, 0.78), jaw = egg(a, b - 0.17, h + 0.48 + 0.26 * gape, 0.66, 0.6, 0.43 + 0.1 * gape), nose = rod(a, b, h, 0, 0.6, 0.1, 0, 0.72, -0.1, 0.09, 0.12);
-    const brow = Math.min(rod(a, b, h, -0.1, 0.64, 0.24, -0.5, 0.48, 0.42, 0.12, 0.09), rod(a, b, h, 0.1, 0.64, 0.24, 0.5, 0.48, 0.42, 0.12, 0.09));
-    const cheek = Math.min(egg(a - 0.46, b - 0.42, h + 0.06, 0.2, 0.2, 0.16), egg(a + 0.46, b - 0.42, h + 0.06, 0.2, 0.2, 0.16));
-    return melt(melt(melt(melt(skull, jaw, 0.18), nose, 0.07), brow, 0.06), cheek, 0.12) * 0.85 * hs;
-  }, (x, y, z, n) => {
-    const [a, b, h] = inHead(x, y, z);
-    if (b > 0.08) {
-      // THE MOUTH: a grin that goes on being a grin however wide it opens: corners up, fangs of fire above and below, a furnace behind them,
-      // its edge torn in the smoke (never a rim round it)
-      const g = gape, wide = 0.62, across = clamp(Math.abs(a) / wide), mid = -0.5 - 0.13 * g + (0.62 + 0.1 * g) * a * a, open = (0.29 + 0.17 * g) * (1 - across ** 2.2) ** 0.6;
-      const m = Math.abs(h - mid) - open - 0.02 * Math.sin(a * 23) * g;
-      if (Math.abs(a) < wide && m < 0) {
-        const row = open - Math.abs(h - mid), upper = h > mid, saw = Math.abs((((a * 5.4 + (upper ? 0 : 0.5) + 40) % 1) + 1) % 1 - 0.5) * 2;
-        const long = 1 + 0.35 * Math.sin(Math.floor(a * 5.4 + (upper ? 40 : 40.5)) * 2.3);
-        if (g < 0.3) {
-          const bite = open * (1.12 - 0.34 * saw ** 1.6 + 0.1 * Math.sin(Math.floor(a * 5.4 + 40) * 2.3));
-          return row > bite || saw > 0.9 ? FIRE + 1 : row > bite * 0.8 ? FIRE + 4 : m < -0.035 ? FIRE + 5 : FIRE + 4;
-        }
-        const fang = Math.min(open * 0.72, (0.11 + 0.07 * g) * long * (1 - across * 0.45)) * (1 - saw ** 1.4);
-        if (row < fang) return FIRE + (row > fang * 0.75 ? 4 : 5);
-        // between the fangs and behind them: dark, then his fire deep in his throat
-        const deep = Math.hypot(a / 0.36, (h - mid + 0.05) / (0.27 * g + 0.02)) + 0.18 * Math.sin(a * 17 + h * 9 + look.boil * 12);
-        return deep < 0.5 ? FIRE + 3 : deep < 0.74 ? FIRE + 2 : deep < 1 ? FIRE + 1 : deep < 1.25 ? FIRE : SEAM;
-      }
-      if (g < 0.3 && Math.abs(a) < wide + 0.05 && m < 0.06) return FIRE + 1;
-      const big = p.eyes, ex = Math.abs(a) - 0.31, ez = h - 0.1 - 0.42 * ex, q = (ex / (0.23 * (0.55 + 0.45 * big))) ** 2 + (ez / (0.125 * big)) ** 2;
-      if (q < 1) return FIRE + (q < 0.5 ? 5 : 4);
-      if (q < 1.75) return FIRE + 2;
-      const bl = Math.abs(h - 0.33 - 0.3 * (Math.abs(a) - 0.3));
-      if (big > 0.6 && b > 0.2 && Math.abs(a) > 0.08 && Math.abs(a) < 0.64 && bl < 0.06) return FIRE + (bl < 0.028 ? 4 : 2);
+  // --- HIS HEAD IS FIRE: a mask of it, white gold in its middle to magenta at its torn edges, licking up; in it dark holes, two long
+  // slanted eyes and a ragged mouth, black smoke behind them and an ember far back. (Nobody's face: no skin, no lips, no teeth, no nose.)
+  // On it the lamp's own lid, crooked; from under it two horns of smoke.
+  const hs = 1.45, hc = p.head, inHead = (x: number, y: number, z: number): V => { const q: V = [x - hc[0], y - hc[1], z - hc[2]]; return [dot(q, H[0]) / hs, dot(q, H[1]) / hs, dot(q, H[2]) / hs]; };
+  const outHead = (a: number, b: number, h: number): V => add(hc, out(H, [a * hs, b * hs, h * hs]));
+  const gape = p.mouth, sag = clamp((0.75 - p.eyes) / 0.35), rage = clamp(p.heat / 2.2, 0, 1.6), TAU = Math.PI * 2;
+  {
+    // the smoke behind the mask, a dark cowl that the fire stands before
+    const cowl: Puff[] = [], keep = puffsOf.length;
+    lump(outHead(0, -0.34, 0.02), H, 0.86 * hs, 0.62 * hs, 0.9 * hs, hc, -0.4);
+    for (const k of [-1, 1]) lump(outHead(k * 0.42, -0.5, -0.3), H, 0.5 * hs, 0.45 * hs, 0.5 * hs, hc, -0.4);
+    cowl.push(...puffsOf.splice(keep));
+    smoky(10, cowl, 0.25, 0.16, 0);
+    // the horns: smoke that holds its shape, out from under the lid and up, their points trailing when he moves
+    const horns = look.horns ?? hornsOf(p);
+    horns.forEach((R, i) => {
+      const of: Puff[] = [], from = puffsOf.length, n = R.length - 1;
+      for (let j = 0; j < n; j++) { const w0 = 0.5 * (1 - j / n) ** 0.7 + 0.03, w1 = 0.5 * (1 - (j + 1) / n) ** 0.7 + 0.03; limb(R[j], R[j + 1], w0, w1, R[0], 0.6 - 2.6 * (j / n)); }
+      of.push(...puffsOf.splice(from));
+      smoky(14 + i, of, 0.12, 0.09, 0);
+    });
+  }
+  // the mask: broad at the brow, drawn to a point below; tongues of fire off its sides and its foot, all of them licking up
+  const LICKS = [[0.44, -0.7, 1.02, -0.3, 0.2], [0.72, -0.34, 1.32, 0.2, 0.24], [0.8, 0.1, 1.3, 0.84, 0.26], [0.72, 0.5, 1.06, 1.5, 0.25], [0.4, 0.72, 0.6, 1.72, 0.22], [0.14, 0.86, 0.12, 1.34, 0.18], [0.14, -0.92, 0.5, -0.74, 0.12]];
+  const licks = [-1, 1].flatMap((k) => LICKS.map(([a, h, a1, h1, w], i) => {
+    const beat = 0.5 + 0.5 * Math.sin(TAU * (look.boil * (i % 2 ? 2 : 1) + i * 0.37 + (k > 0 ? 0.2 : 0))), L = (0.55 + 0.45 * beat + 0.55 * rage) * (1 - 0.62 * sag);
+    return [a * k, h, (a + (a1 - a) * L) * k, h + (h1 - h) * L, w * (1 - 0.3 * sag)];
+  }));
+  const small = 1 - 0.26 * sag;
+  const flat = (a: number, h: number): number => {
+    // how deep inside the mask's own outline, seen from before: 1 its middle, 0 its edge
+    const H1 = (h + 0.06) / small, wide = (0.42 + 0.56 * clamp((H1 + 0.98) / 1.3) ** 0.8) * small;
+    let v = 1 - Math.hypot(a / wide, H1 > 0 ? H1 / 1.02 : H1 / (1.0 + 0.24 * gape));
+    if (sag < 0.7) for (const [x0, h0, x1, h1, w] of licks) { const ux = x1 - x0, uh = h1 - h0, t = clamp(((a - x0) * ux + (h - h0) * uh) / (ux * ux + uh * uh)); v = Math.max(v, 0.46 * (1 - Math.hypot(a - x0 - ux * t, h - h0 - uh * t) / (w * (1 - t) ** 0.7 + 0.012)) * (1.1 - 0.7 * t)); }
+    // BURNT LOW: no mask any more, a few small tongues with gaps between them where the eyes were, open to the smoke above
+    if (sag > 0) {
+      const e = Math.abs(a), beat = 0.07 * Math.sin(TAU * look.boil + a * 5), top = -0.52 + Math.max((0.86 + beat) * Math.max(0, 1 - Math.abs(a + 0.03) / 0.24), (0.98 - beat) * Math.max(0, 1 - Math.abs(e - 0.68) / 0.2), 0.42 * Math.max(0, 1 - Math.abs(e - 0.36) / 0.17));
+      v = v * (1 - sag) + sag * Math.min(v * 0.8, (top - h) * 1.6);
     }
-    billow(a * 1.3, b * 1.3, h * 1.1 - rise);
-    const up = Math.max(0, dot(n, key)), under = dot(n, low);
-    const c = 1 - puffs.big / 0.17;
-    return smokeByte((c > 0 && (b < 0.5 || Math.abs(a) > 0.42) ? 5 + 6 * c : 1.5) + p.heat * 0.6 + under * 1.2, 0.4 + 3.4 * up + 0.9 * puffs.small * up);
+    return v;
+  };
+  put(13, [outHead(0, 0.3, 0.3), 2.0 * hs], (x, y, z) => {
+    const [a, b, h] = inHead(x, y, z), v = flat(a, h);
+    // (a shell of fire, bowed forward, thin at its edges)
+    const bow = 0.3 + 0.42 * Math.sqrt(Math.max(0, Math.min(1, v * 1.5)));
+    return Math.max(-v * 0.3, Math.abs(b - bow + 0.16) - 0.12 - 0.05 * Math.max(0, v)) * 0.62 * hs;
+  }, (x, y, z) => {
+    const [a, , h] = inHead(x, y, z), v = flat(a, h);
+    // THE HOLES. His looks are their shapes: the grin, the roar, the sag
+    const hole = (d: number): number => (d < 0.72 ? smokeByte(0, 0) : smokeByte(5.2, 0));
+    const big = 0.62 + 0.38 * Math.min(1.15, p.eyes) + 0.12 * rage;
+    const e = Math.abs(a), tl = clamp((e - 0.12) / 0.66), lean = -0.04 + (0.5 - 0.68 * sag) * tl ** 0.85 + 0.1 * sag;
+    const ed = Math.max(Math.abs(e - 0.45) / 0.34, Math.abs(h - lean) / (0.185 * big * (0.22 + 1.15 * Math.sin(Math.PI * clamp(tl * 0.86 + 0.1)) ** 0.8) * (1 + 0.16 * Math.sin(e * 31 + look.boil * TAU))));
+    if (ed < 1) { const c = Math.hypot((e - 0.4) / 0.07, (h - lean + 0.01) / 0.05); return c < 0.55 ? smokeByte(11.5, 0) : c < 1 ? smokeByte(8.2, 0) : hole(ed); }
+    const wide = 0.72 - 0.16 * sag, m = clamp(Math.abs(a + 0.02) / wide), mid = -0.57 - 0.05 * gape + (0.68 - 1.05 * sag) * a * a + 0.06 * sag;
+    // its edges are torn by the flames that lick across it, no two alike; it never closes to a line
+    const rag = 0.5 * Math.sin(a * 17.3 + look.boil * TAU) + 0.3 * Math.sin(a * 29.1 + 1.3 - look.boil * TAU) + 0.2 * Math.sin(a * 47.7 + 0.6);
+    const half = (0.17 + 0.27 * gape - 0.05 * sag) * (1 - m ** 2.4) ** 0.55, low2 = half * (1 - 0.62 * Math.max(0, rag) ** 0.8), top = half * (1 - 0.4 * Math.max(0, -rag));
+    const md = Math.max(m, h > mid ? (h - mid) / Math.max(0.01, top) : (mid - h) / Math.max(0.01, low2));
+    if (md < 1) { const deep = (mid - h) / Math.max(0.01, half); return gape > 0.35 && deep > 0.1 && md < 0.62 ? smokeByte(deep > 0.42 ? 6.5 : 5.2, 0) : hole(md); }
+    // the fire of it, running up
+    const run = noise(T1, PZ, a * 3.1 + 11, 3.3, h * 2 - look.boil * PZ) - 0.5, fine = noise(T2, PZ * 2, a * 7 + 5, 8.1, h * 4 - look.boil * PZ * 2) - 0.5;
+    return smokeByte(7.2 + 13 * Math.max(0, v) ** 0.8 + 6.5 * run + 3.5 * fine + 1.4 * sag + 1.2 * rage, 3);
   });
-  // THE TURBAN: the market's dyed cloths, wound round and round
-  const TZ = 0.88;
-  put(11, [add(hc, out(H, [0, -0.1, 1.25 * hs])), 2.0], (x, y, z) => {
-    const [a, b, h0] = inHead(x, y, z), h = h0 - TZ - 0.1 * a, q = b + 0.1, an = Math.atan2(q, a);
-    const wind = (h + 0.34 * Math.sin(an + 2.6 + h) + 0.1 * Math.sin(an * 2)) * 4.6;
-    return (melt(egg(a, q, h, 0.96, 0.9, 0.46), egg(a - 0.12, q + 0.12, h - 0.38, 0.68, 0.64, 0.42), 0.12) - 0.06 * Math.abs(Math.sin(wind * Math.PI))) * 0.7 * hs;
-  }, (x, y, z, n) => {
-    const [a, b, h0] = inHead(x, y, z), h = h0 - TZ - 0.1 * a, q = b + 0.1, an = Math.atan2(q, a);
-    const wind = (h + 0.34 * Math.sin(an + 2.6 + h) + 0.1 * Math.sin(an * 2)) * 4.6, k = Math.floor(wind), f = wind - k;
-    const light = 1.3 + 2.7 * Math.max(0, dot(n, key)) + 1.1 * Math.max(0, dot(n, low)) - (f < 0.13 ? 1.6 : 0) + (f > 0.84 ? 0.7 : 0);
-    const dye = [0, 1, 4, 2, 6][((k % 5) + 5) % 5], pat = ((an * 5 + k) % 1 + 1) % 1;
-    return clothByte(k % 3 === 0 && Math.abs(f - 0.55) < 0.12 ? 1 : k % 3 === 1 && pat < 0.2 && f > 0.35 && f < 0.75 ? 3 : dye, light);
-  });
+  parts[parts.length - 1].bare = (x, y, z) => { const [a, , h] = inHead(x, y, z); return flat(a, h); };
+  // THE LID OF HIS LAMP: a dented brass dome with its knob and its broken hinge, crooked; it rattles when he roars, and slides down over
+  // one eye when he is burnt low
+  {
+    const shake = gape > 0.4 ? Math.sin(look.boil * TAU * 7) * 0.09 * gape : 0;
+    const L = turn(p.headTurn[0], p.headTurn[1] - 0.3 - 0.16 * gape + 0.45 * sag, p.headTurn[2] + 0.3 + 0.2 * sag + shake);
+    const c = outHead(0.12 + 0.44 * sag, -0.02 + 0.42 * sag, 0.98 + 0.26 * gape + 0.6 * Math.abs(shake) - 0.36 * sag), k = hs * 0.7;
+    const loc = (x: number, y: number, z: number): V => { const q: V = [x - c[0], y - c[1], z - c[2]]; return [dot(q, L[0]) / k, dot(q, L[1]) / k, dot(q, L[2]) / k]; };
+    put(11, [add(c, mul(L[2], 0.4 * k)), 1.65 * k], (x, y, z) => {
+      const [a, b, h] = loc(x, y, z), R = Math.hypot(a, b);
+      const dent = 0.13 * Math.exp(-((a - 0.5) ** 2 + (b - 0.62) ** 2 + (h - 0.34) ** 2) / 0.05) + 0.09 * Math.exp(-((a + 0.62) ** 2 + (b - 0.4) ** 2 + (h - 0.3) ** 2) / 0.04);
+      const dome = Math.max(egg(a, b, h, 1.0, 0.96, 0.62) + dent, -h) , hollow = Math.max(egg(a, b, h, 0.9, 0.86, 0.5), -h - 0.2);
+      const rim = L3(Math.max(0, Math.abs(R - 1.02) - 0.07), h, 0) - 0.06, step = Math.max(Math.abs(R - 0.56) - 0.05, Math.abs(h - 0.52) - 0.05);
+      const knob = Math.min(rod(a, b, h, 0, 0, 0.58, 0, 0, 0.78, 0.13, 0.09), egg(a, b, h - 0.92, 0.19, 0.19, 0.17), rod(a, b, h, 0, 0, 1.02, 0.02, 0, 1.2, 0.07, 0.02));
+      const hinge = Math.min(Math.max(Math.abs(a - 1.24) - 0.2, Math.abs(b + 0.05) - 0.15 + 0.35 * Math.max(0, a - 1.24), Math.abs(h - 0.02 + 0.4 * (a - 1.1)) - 0.045), Math.hypot(Math.hypot(a - 1.42, h + 0.12) - 0.1, b + 0.05) - 0.04);
+      return Math.min(Math.max(dome, -hollow), rim, step, knob, hinge) * 0.78 * k;
+    }, (x, y, z, n) => {
+      const [a, b, h] = loc(x, y, z), an = Math.atan2(b, a), R = Math.hypot(a, b);
+      const mark = h > 0.1 && h < 0.42 && R > 0.6 ? (Math.abs(h - 0.13) < 0.022 || Math.abs(h - 0.4) < 0.02 ? -2.3 : Math.abs(Math.sin(an * 7)) < 0.16 + (h - 0.13) * 0.5 ? -1.7 : 0) : 0;
+      return shine(false, () => mark + (h < -0.02 ? -0.6 : 0))(x, y, z, n);
+    });
+  }
 
   // ---------------------------------------------------------------------------------------------------------------------------
   // LOOKING: each dot's line of sight, against the parts whose ball it crosses
@@ -387,14 +416,14 @@ export function draw(p: Pose, look: Look): Drawn {
       let t = far;
       let hit: Part | null = null;
       let P: V = [0, 0, 0];
-      for (let i = 0; i < 90 && t > close; i++) {
+      for (let i = 0; i < 260 && t > close; i++) {
         const d = v * NEAR + t * UP, z = -v * UP + t * NEAR;
         P = back(u, d, z);
         if (z < 0) break;
         let m = 9;
         for (const q of near) { const o = L3(P[0] - q.c[0], P[1] - q.c[1], P[2] - q.c[2]) - q.r; if (o > 0.3) { if (o < m) { m = o; hit = null; } continue; } const s = q.f(P[0], P[1], P[2]); if (s < m) { m = s; hit = q; } }
-        if (m < 0.012 && hit) break;
-        t -= Math.max(0.012, m * 0.92);
+        if (m < 0.012 && hit) { if (!hit.bare || hit.bare(P[0], P[1], P[2]) > 0) break; hit = null; t -= 0.035; continue; }
+        t -= Math.max(0.014, m * 0.92);
         hit = null;
       }
       if (!hit) continue;
@@ -405,10 +434,6 @@ export function draw(p: Pose, look: Look): Drawn {
       px[i] = hit.paint(P[0], P[1], P[2], [nn[0] / l, nn[1] / l, nn[2] / l]); depth[i] = t; ids[i] = hit.id;
     }
   }
-  // --- THE LOOSE ENDS of his turban: two long strips, laid in as they fly ---
-  const ribbons = look.ribbons ?? [];
-  ribbons.forEach((R, q) => ribbon(R, q, look.yaw, key, px, depth, ids));
-
   // --- what he holds before him hides him ---
   if (look.hold && holdAt) {
     const f = look.hold, r = look.holdBall![1];
@@ -426,7 +451,7 @@ export function draw(p: Pose, look: Look): Drawn {
     const i = y * W0 + x;
     if (!src[i]) continue;
     let seam = false, edge = false;
-    for (const k of [i - 1, i + 1, i - W0, i + W0]) { if (!src[k]) { if (depth[k] < -90) edge = true; continue; } const q = depth[k] - depth[i]; if (q > 0.42 || (q > 0.02 && ids[k] !== ids[i] && ids[i] !== 10 && !(ids[i] === 1 && ids[k] === 10))) seam = true; }
+    for (const k of [i - 1, i + 1, i - W0, i + W0]) { if (!src[k]) { if (depth[k] < -90) edge = true; continue; } const q = depth[k] - depth[i]; if (q > 0.42 || (q > 0.02 && ids[k] !== ids[i] && ids[i] !== 10 && ids[i] !== 13 && ids[i] < 14 && !(ids[i] === 1 && ids[k] === 10))) seam = true; }
     if (edge) px[i] = EDGE; else if (seam) px[i] = SEAM;
   }
   // his own box
@@ -436,62 +461,25 @@ export function draw(p: Pose, look: Look): Drawn {
   const ww = x1 - x0 + 1, hh = y1 - y0 + 1, o = new Uint8Array(ww * hh), od = new Float32Array(ww * hh);
   for (let y = 0; y < hh; y++) { o.set(px.subarray((y + y0) * W0 + x0, (y + y0) * W0 + x0 + ww), y * ww); od.set(depth.subarray((y + y0) * W0 + x0, (y + y0) * W0 + x0 + ww), y * ww); }
   void tips;
-  return { w: ww, h: hh, x: x0 - AX, y: y0 - AY, px: o, depth: od, J, ribbons };
+  return { w: ww, h: hh, x: x0 - AX, y: y0 - AY, px: o, depth: od, J };
 }
 
-/** Where the turban's two ends are tied on. */
-export const knots = (p: Pose): V[] => { const H = turn(...p.headTurn); return [out(H, [0.95, -0.55, 1.25]), out(H, [0.8, -0.8, 0.95])].map((v) => add(p.head, v)); };
-export const RIB = 9;
-/** The ends a thirtieth of a second later: they hang by their knots, his heat blows them up and back. */
-export function fly(R: V[][], old: V[][], p: Pose, tt: number, steps = 1): V[][] {
-  const K = knots(p), F = turn(p.headTurn[0], 0, 0);
+/** His horns as they stand when he is still: from under the lid, out, up, and a little in again at their points. */
+const HORN: V[] = [[0.6, -0.1, 0.5], [1.22, -0.14, 0.66], [1.76, -0.16, 0.94], [2.1, -0.2, 1.38], [2.14, -0.24, 1.84], [1.92, -0.26, 2.24]];
+export function hornsOf(p: Pose, tt = 0): V[][] {
+  const H = turn(...p.headTurn), sag = clamp((0.75 - p.eyes) / 0.35);
+  return [-1, 1].map((k) => HORN.map(([a, b, h], i): V => { const t = i / (HORN.length - 1), w = 0.09 * t * Math.sin(tt * Math.PI * 2 - i * 0.8 + k); return add(p.head, out(H, [(a + w) * k * 1.45, b * 1.45, (h - 0.55 * sag * t * t + w * 0.6) * 1.45])); }));
+}
+/** A sixtieth of a second later: smoke has no weight, but it is late: the points trail what the head does, and swing past it. `tt` round the boil. */
+export function trail(R: V[][], old: V[][], p: Pose, tt: number): V[][] {
+  const to = hornsOf(p, tt);
   return R.map((r, q) => {
-    const L = q ? 0.42 : 0.52, o = old[q];
-    let n = r.map((v, i): V => {
-      const vel = mul(sub(v, o[i]), 0.74), a = tt * (7.4 + q) - i * 0.82 + q * 2, d = i * L;
-      // where his heat would have it: out to one side and up, a wave running down it
-      const to = add(K[q], add(mul(F[0], d * 0.82), add(mul(F[1], -0.3 * d + 0.1 * d * Math.cos(a)), [0, 0, d * (q ? -0.02 : 0.42) + (0.12 + 0.13 * d) * Math.sin(a)])));
-      return add(add(v, vel), mul(sub(to, v), 0.13 * steps));
-    });
-    for (let it = 0; it < 6; it++) {
-      n[0] = K[q];
-      for (let i = 1; i < n.length; i++) { const d = sub(n[i], n[i - 1]), l = len(d) || 1e-6; n[i] = add(n[i - 1], mul(d, L / l)); const h = sub(n[i], p.head), hl = len(h); if (hl < 1.55) n[i] = add(p.head, mul(h, 1.55 / hl)); }
-    }
+    const n = r.map((v, i): V => (i < 1 ? to[q][i] : add(add(v, mul(sub(v, old[q][i]), 0.8)), mul(sub(to[q][i], v), 0.5 - 0.075 * i))));
+    for (let i = 1; i < n.length; i++) { const l = len(sub(to[q][i], to[q][i - 1])), d = sub(n[i], n[i - 1]); n[i] = add(n[i - 1], mul(d, l / (len(d) || 1e-6))); }
     return n;
   });
 }
-export const loose = (p: Pose): V[][] => { const F = turn(p.headTurn[0], 0, 0); return knots(p).map((k, q) => Array.from({ length: RIB }, (_, i) => add(k, add(mul(F[1], -0.1 * i), [i * 0.36, 0, i * (q ? 0.02 : 0.16)])))); };
 
-function ribbon(R: V[], q: number, yaw: number, key: V, px: Uint8Array, depth: Float32Array, ids: Uint8Array): void {
-  // a smooth line through its points, its breadth standing upright
-  const M = 8, pts: V[] = [];
-  const at = (i: number): V => R[clamp(i, 0, R.length - 1)];
-  for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < M; k++) {
-    const t = k / M, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
-    const g = (n: 0 | 1 | 2): number => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3);
-    pts.push([g(0), g(1), g(2)]);
-  }
-  const n = pts.length, wide = q ? 0.24 : 0.32;
-  const edge = pts.map((c, i) => { const d = unit(sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)])); const up: V = unit(sub([0, 0, 1], mul(d, d[2]))); const w = wide * (0.5 + 0.7 * Math.min(1, i / 18)) * Math.min(1, (n - i + 2) / 22); return [add(c, mul(up, w)), sub(c, mul(up, w)), d, up] as const; });
-  for (let i = 0; i < n - 1; i++) {
-    const a = project(edge[i][0], yaw), b = project(edge[i][1], yaw), c = project(edge[i + 1][0], yaw), d = project(edge[i + 1][1], yaw);
-    const nrm = cross(edge[i][2], edge[i][3]), li = 1.2 + 3.2 * Math.abs(dot(nrm, key)) + (dot(nrm, key) > 0 ? 0.4 : -0.4);
-    for (const [p0, p1, p2, v0, v1, v2] of [[a, b, c, 0, 1, 0], [b, d, c, 1, 1, 0]] as const) {
-      const area = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p2[0] - p0[0]) * (p1[1] - p0[1]);
-      if (Math.abs(area) < 1e-6) continue;
-      for (let y = Math.max(0, Math.floor(AY + Math.min(p0[1], p1[1], p2[1]))); y <= Math.min(H0 - 1, AY + Math.max(p0[1], p1[1], p2[1])); y++) for (let x = Math.max(0, Math.floor(AX + Math.min(p0[0], p1[0], p2[0]))); x <= Math.min(W0 - 1, AX + Math.max(p0[0], p1[0], p2[0])); x++) {
-        const X = x + 0.5 - AX, Y = y + 0.5 - AY;
-        const w0 = ((p1[0] - X) * (p2[1] - Y) - (p2[0] - X) * (p1[1] - Y)) / area, w1 = ((p2[0] - X) * (p0[1] - Y) - (p0[0] - X) * (p2[1] - Y)) / area, w2 = 1 - w0 - w1;
-        if (w0 < -0.01 || w1 < -0.01 || w2 < -0.01) continue;
-        const z = p0[2] * w0 + p1[2] * w1 + p2[2] * w2, k = Y0at(x, y);
-        if (z <= depth[k]) continue;
-        const v = v0 * w0 + v1 * w1 + v2 * w2, hem = v < 0.14 || v > 0.86;
-        px[k] = clothByte(hem ? 1 : q ? 2 : 0, li + (hem ? 0.4 : 0)); depth[k] = z; ids[k] = 12 + q;
-      }
-    }
-  }
-}
-const Y0at = (x: number, y: number): number => y * W0 + x;
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // THE COLOURS, as the game's shader gives them (a look at him without the game)
@@ -500,15 +488,10 @@ export const SMOKE = ['#0a0614', '#110a1d', '#1a1129', '#251a38', '#342649', '#4
 export const HEAT = ['#2c0c30', '#4a0f3c', '#7a1058', '#a01860', '#c0206a', '#e23a7c', '#ff4f8a', '#ff8078', '#ffb070', '#fff0a0', '#fffce4'];
 export const BRASS = ['#241226', '#4a2430', '#7c4426', '#b5762c', '#e0a83c', '#ffd870', '#fff8d0', '#2e0f2a', '#5e1c3c', '#983c40', '#cc6848', '#f09a58', '#ffd080', '#fff0c0'];
 export const COPPER = ['#220e22', '#48202c', '#7c3a2a', '#b0582c', '#dc8440', '#ffb870', '#ffecc8', '#2e0f2a', '#5e1838', '#943240', '#c85a48', '#ec8a5c', '#ffc088', '#ffe8c0'];
-export const DYE = ['#d0303a', '#f2a024', '#4c48c8', '#ecdcc0', '#8c3474', '#5c9440', '#cc5a26'];
-export const LIGHTS = [0.3, 0.5, 0.74, 0.98, 1.2];
-export const FIRES = ['#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffdf0'];
 export function colours(): Uint8Array {
   const t = new Uint8Array(256 * 3), set = (i: number, c: number[]): void => { for (let k = 0; k < 3; k++) t[i * 3 + k] = Math.min(255, Math.max(0, c[k])); };
   for (let h = 0; h < 16; h++) for (let s = 0; s < 8; s++) set(1 + h * 8 + s, h < 5 ? C(SMOKE[s]) : C(HEAT[h - 5]));
   BRASS.forEach((c, i) => set(129 + i, C(c))); COPPER.forEach((c, i) => set(143 + i, C(c)));
-  DYE.forEach((c, d) => LIGHTS.forEach((l, i) => { const q = C(c); set(157 + d * 5 + i, [q[0] * l + 10 * (1 - l), q[1] * l * (i < 2 ? 0.85 : 1), q[2] * l + 34 * Math.max(0, 1 - l)]); }));
-  FIRES.forEach((c, i) => set(200 + i, C(c)));
   set(SEAM, C('#0e0c24')); set(EDGE, C('#ff4f8a'));
   return t;
 }

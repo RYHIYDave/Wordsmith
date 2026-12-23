@@ -29,16 +29,24 @@ uniform float heat = 0.0;
 uniform float ash = 0.0;
 uniform float white = 0.0;
 uniform float t = 0.0;
+// HE LEANS TO WHERE THE HERO STANDS: each row of him slid whole dots aside, the higher the further; `cut` his picture on the sheet, `foot`
+// its row where he stands
+uniform float lean = 0.0;
+uniform vec4 cut;
+uniform float foot;
 void fragment() {
-	float b = floor(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec2 at = floor(UV / TEXTURE_PIXEL_SIZE);
+	at.x -= floor(lean * pow(clamp((foot - at.y) / 330.0, 0.0, 1.3), 1.4) + 0.5);
+	float b = at.x < cut.x || at.x >= cut.x + cut.z || at.y < cut.y || at.y >= cut.y + cut.w ? 0.0 : floor(texelFetch(TEXTURE, ivec2(at), 0).r * 255.0 + 0.5);
 	COLOR = vec4(0.0);
 	if (b > 0.5) {
-		vec2 q = floor(UV / TEXTURE_PIXEL_SIZE);
+		vec2 q = at;
 		float n = texture(boil, (q + vec2(0.0, floor(t * 90.0))) / 128.0).r * 0.65 + texture(boil, (q * 2.0 + vec2(31.0, floor(t * 150.0))) / 128.0).r * 0.35 - 0.5;
 		if (b < 128.5) {
 			float h = floor((b - 1.0) / 8.0);
 			float s = mod(b - 1.0, 8.0);
-			h = clamp(floor(h + 0.5 + n * (h > 4.5 ? 7.0 : 2.6) + heat), 0.0, 15.0);
+			// (the hotter, the steadier: his face stays the brightest thing of him)
+			h = clamp(floor(h + 0.5 + n * (h > 10.5 ? 3.4 : (h > 4.5 ? 6.5 : 2.6)) + (h > 10.5 ? 0.7 : 0.0) + heat), 0.0, 15.0);
 			b = 1.0 + h * 8.0 + s;
 		}
 		vec3 mine = texelFetch(tones, ivec2(int(b), 0), 0).rgb;
@@ -111,14 +119,14 @@ func begin(m, h, oasis) -> void:
 		var b := _thing()
 		add_child(a)
 		ring.append({"k": k, "far": a, "near": b, "spin": randf() * 8.0, "pace": [2.6, 4.2, 3.4, -3.8][ring.size()]})
-	# (behind his arms, before the rest of the square)
-	smear = Smear.new()
-	add_child(smear)
 	held = _thing()
 	add_child(held)
 	body = _thing()
 	body.material = mat
 	add_child(body)
+	# (before him, from his fists back: behind his head they would be ears)
+	smear = Smear.new()
+	add_child(smear)
 	for q in ring:
 		add_child(q["near"])
 	before = Fires.Air.new()
@@ -205,7 +213,10 @@ func _place_of(s: Sprite2D, name: String, p: Vector2, flip: float) -> void:
 
 ## A joint of his as this picture has it (0 left hand, 1 right, 2 head, 3 breast, 4 mouth), from his node.
 func joint(i: int) -> Vector2:
-	return Vector2(float(pic[8 + i * 2]) * side, float(pic[9 + i * 2]) + body.position.y) if pic.size() else Vector2.ZERO
+	if pic.is_empty():
+		return Vector2.ZERO
+	var up := clampf(-float(pic[9 + i * 2]) / 330.0, 0.0, 1.3)
+	return Vector2((float(pic[8 + i * 2]) + floorf(lean * side * pow(up, 1.4) + 0.5)) * side, float(pic[9 + i * 2]) + body.position.y)
 
 
 func play(name: String, then := "stand") -> void:
@@ -233,9 +244,12 @@ func _show() -> void:
 			pic = P[i]
 			n = i
 	body.texture = sheets[int(pic[1])]
-	body.region_rect = Rect2(pic[2], pic[3], pic[4], pic[5])
+	body.region_rect = Rect2(pic[2] - LEAN, pic[3], pic[4] + LEAN * 2, pic[5])
 	body.scale.x = side
-	body.offset = Vector2(pic[6], pic[7])
+	body.offset = Vector2(pic[6] - LEAN, pic[7])
+	mat.set_shader_parameter("cut", Vector4(pic[2], pic[3], pic[4], pic[5]))
+	mat.set_shader_parameter("foot", float(pic[3]) - float(pic[7]))
+	mat.set_shader_parameter("lean", lean * side)
 	var k := "%s_%d" % [move, n]
 	held.visible = map["things"].has(k)
 	if held.visible:
@@ -273,6 +287,7 @@ func _process(dt: float) -> void:
 	mat.set_shader_parameter("heat", (fire - 1.0) * 0.6)
 	mat.set_shader_parameter("ash", (1.0 - fire) * 0.7)
 	mat.set_shader_parameter("white", 0.8 if _hit > 0.05 else (0.35 if _hit > 0.0 else 0.0))
+	_lean(dt)
 	smear.step(joint(0), joint(1), body.visible and ((move == "fists" and at >= 24.0 and at < 31.0) or (move == "throw" and at >= 33.0 and at < 38.0)))
 	_burns(dt)
 	_turning(dt)
@@ -317,7 +332,13 @@ class Smear:
 					pts.append(b.cubic_interpolate(c, a, d, k / 10.0))
 			pts.append(p[n - 1])
 			var N := pts.size()
-			for band in [[46.0, Color("#7a1058"), 0], [37.0, Color("#ff4f8a"), 0], [25.0, Color("#ffb070"), 4], [13.0, Color("#fff0a0"), 9]]:
+			# (wide of his head, and no further than his knuckles: his face and his fists are what is seen)
+			var out := signf(pts[0].x - (past[0][0].x + past[1][0].x) / 2.0)
+			for i in N:
+				pts[i].x += out * 46.0 * sin(minf(1.0, float(i) / (N - 1) * 1.5) * PI)
+			pts = pts.slice(3)
+			N = pts.size()
+			for band in [[23.0, Color("#7a1058"), 0], [18.0, Color("#ff4f8a"), 0], [11.0, Color("#ffb070"), 3], [5.0, Color("#fff0a0"), 7]]:
 				var M: int = N - band[2]
 				if M < 3:
 					continue
@@ -327,7 +348,7 @@ class Smear:
 					var d: Vector2 = (pts[mini(N - 1, i + 1)] - pts[maxi(0, i - 1)]).normalized()
 					var u := float(i) / (M - 1)
 					# (torn at its edges, as fire is)
-					var w: float = band[0] * (1.0 - u) ** 0.8 * (1.0 + 0.22 * sin(i * 1.9 + band[0]))
+					var w: float = band[0] * minf(1.0, 0.25 + u * 5.0) * (1.0 - u) ** 0.7 * (1.0 + 0.22 * sin(i * 1.9 + band[0]))
 					L.append((pts[i] + d.orthogonal() * w).round())
 					R.append((pts[i] - d.orthogonal() * w).round())
 				for i in M - 1:
@@ -335,6 +356,21 @@ class Smear:
 
 
 var smear: Smear
+## how far his shoulders are leaned toward the hero, dots at his chest (+ to the right); most LEAN
+const LEAN := 84.0
+var lean := 0.0
+var _leaning := 0.0
+
+
+## He does not look past the hero: heavy, he comes round to him slowly and settles. In a blow he goes where the blow goes.
+func _lean(dt: float) -> void:
+	var to := 0.0
+	if hero != null and not dead and move in ["stand", "laugh", "draw", "blow", "fists", "burst", "unblow"]:
+		to = clampf((Iso.to_screen(hero.world.x, hero.world.y).x - position.x + side * 90.0) * 0.32, -56.0, 56.0)
+	if move in ["throw", "sink", "torn", "swell", "hurt", "fall", "low", "rise"]:
+		to = 0.0
+	_leaning += ((to - lean) * 26.0 - _leaning * 8.5) * dt
+	lean = clampf(lean + _leaning * dt, -64.0, 64.0)
 
 
 # --- what comes off him of itself ---
@@ -352,6 +388,11 @@ func _burns(dt: float) -> void:
 			before.spark(foot + Vector2(randf_range(-16, 16), randf_range(-20, 4)), Vector2(randf_range(-90, 90), randf_range(-260, -90)), randf_range(0.5, 1.1), 0, 60.0)
 			if randf() < 0.5:
 				before.spark(joint(randi() % 2) + Vector2(randf_range(-20, 20), randf_range(-14, 14)), Vector2(randf_range(-40, 40), randf_range(-150, -50)), randf_range(0.4, 0.9), 0, -40.0)
+			# (smoke and sparks out from under the lid)
+			if randf() < (0.8 if move in ["laugh", "blow", "swell"] else 0.35):
+				before.spark(joint(2) + Vector2(randf_range(-44, 44), -52), Vector2(randf_range(-120, 120), randf_range(-240, -90)), randf_range(0.4, 0.8), 0, 60.0)
+			if randf() < 0.14:
+				behind.gout(joint(2) + Vector2(randf_range(-30, 30), -50), Vector2(randf_range(-24, 24), -60), 1.0, 0, 0.0, 60.0, 0.4)
 			if randf() < 0.16:
 				behind.gout(joint(3) + Vector2(randf_range(-110, 110), randf_range(-60, -20)), Vector2(randf_range(-20, 20), -50), 1.3, 0, 0.0, 60.0, 0.42)
 			if randf() < 0.09 and not move in ["burst", "sink", "torn"]:
@@ -803,6 +844,9 @@ func _drinking(dt: float) -> void:
 func _lights(dt: float) -> void:
 	if town.lit.is_empty():
 		return
+	# (as he comes up out of his fire nothing burns before him; as he stands in it, low)
+	if home_fire != null:
+		home_fire.none = move in ["burst", "fall", "low"] and at < 24.0 or move == "low"
 	_shine = move_toward(_shine, ((0.35 + 0.65 * fire) * (1.0 + minf(1.0, _drink * 0.6)) * (1.0 if _over <= 0.0 else maxf(0.25, 1.0 - _over * 0.5))) if body.visible else 0.0, dt * 4.0)
 	var flick := 1.0 + 0.07 * sin(_t * 13.0) + 0.05 * sin(_t * 31.0)
 	var f: Array = [Vector4(position.x, position.y, 470.0, _shine * 1.7 * flick)]

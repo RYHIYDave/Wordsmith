@@ -170,10 +170,23 @@ NAMES.forEach((name, n) => {
   for (const [k, x, y] of q.foes) monsters.push({ ...KIND[k], id: monsters.length + 1, x: cx + x, y: cy + y, packId: monsters.length + 1, state: 'chase', words: [], carries: [], half: [] });
 });
 const defs = Object.assign({}, ...['floor1', 'floor8', 'floor10'].map((f) => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).defs));
+// THE DJINN'S SQUARE ON THE SMALL MAP: its own ways, not a flat field: the paving between the houses, the arches and the streets out of it
+const tiles = walk.map(() => 1);
+{
+  const n = NAMES.indexOf('arena'), [cx, cy] = [9.3, 1.5];
+  const WAYS = [[-13.6, -11, 12.8, 12.6, 1], [1.4, 12.6, 12.6, 19, 1], [12.8, -6, 19, -0.4, 1], [-1.4, -15.5, 1.6, -11, 0], [-18, -1, -13.6, 1.7, 0]];
+  const STALLS = [[-6.8, -10, -4, -8.6], [4.6, -10.1, 7.4, -8.7], [-12.6, -7.2, -11.2, -4.4], [-12.5, 5, -11.1, 7.8]];
+  const within = (r: number[], X: number, Y: number): boolean => X > r[0] && X < r[2] && Y > r[1] && Y < r[3];
+  for (let y = 0; y < SPAN; y++) for (let x = 0; x < SPAN; x++) {
+    const X = x - SPAN / 2 + 0.5 - cx, Y = y - SPAN / 2 + 0.5 - cy, i = y * w + n * SPAN + x, way = WAYS.find((r) => within(r, X, Y)), stall = STALLS.some((r) => within(r, X, Y));
+    tiles[i] = way && !stall ? 1 : 0;
+    if (!way || stall || !way[4]) walk[i] = 0;
+  }
+}
 const start = { x: SPAN / 2, y: SPAN / 2 }, zero = walk.map(() => 0);
 fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: start, monsters, defs }));
 fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify({
-  depth: 7, seed: 1, w, h, title: { name: 'The Oasis Town', level: '' }, ways: null, body: null, tiles: walk.map(() => 1), variant: zero, cut: null, height: null, walk, low: zero,
+  depth: 7, seed: 1, w, h, title: { name: 'The Oasis Town', level: '' }, ways: null, body: null, tiles, variant: zero, cut: null, height: null, walk, low: zero,
   stair: null, step: null, open: walk, start: { ...start, fx: 0.7071, fy: 0.7071 }, boss: start,
   rooms: [{ id: 0, x: 2, y: 2, w: w - 4, h: h - 4, kind: 'start', path: 0 }], props: [], doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: [], arena: null,
 }));
