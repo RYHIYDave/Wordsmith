@@ -27,6 +27,7 @@ const WARM := [Color("#b4481e"), Color("#f08a2c"), Color("#ffc45e"), Color("#fff
 const HOME := [5.0, 4.0, 6.0]
 
 var _fog: Texture2D
+var _top_shape: Texture2D
 var _airs: Array = []          # every material that knows the fog and the wingbeat
 var _tones_deep: Texture2D
 var _night: Image
@@ -186,6 +187,21 @@ func last_word() -> bool:
 	return true
 
 
+## The tower's top cut out of what it stands in, for her entrance (tools/quiet_shape.py).
+func top_shape() -> Texture2D:
+	if _top_shape == null:
+		_top_shape = _picture("top.solid")
+	return _top_shape
+
+
+func _picture(name: String) -> Texture2D:
+	var f := FileAccess.open(HERE + name, FileAccess.READ)
+	var i := Image.new()
+	i.load_webp_from_buffer(f.get_buffer(f.get_length()))
+	i.convert(Image.FORMAT_R8)
+	return ImageTexture.create_from_image(i)
+
+
 func look_data() -> Dictionary:
 	var d := super()
 	d["variants"] = {"lectern": {}, "trap": {}, "onway": {}, "onwarp": {}}
@@ -223,11 +239,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	night_cast = Vector3(0.27, 0.27, 0.36)
 	thrown = Color(0.72, 0.72, 0.77)
 	dust = Color(0.97, 0.97, 1.0)
-	var f := FileAccess.open(HERE + "fog.solid", FileAccess.READ)
-	var i := Image.new()
-	i.load_webp_from_buffer(f.get_buffer(f.get_length()))
-	i.convert(Image.FORMAT_R8)
-	_fog = ImageTexture.create_from_image(i)
+	_fog = _picture("fog.solid")
 	super(place, back, floor_layer)
 	var sh: Dictionary = _open(dir + "shared.solid")[0]
 	_night = _tones.get_image()
@@ -310,7 +322,9 @@ func _process(dt: float) -> void:
 					_met = true
 				if m.state != "sleep" and m.world.distance_squared_to(w) < 120.0:
 					foes += 1
-	var scene: bool = _her != null and _her.has_meta("moth_scene")
+	# (her entrance has its own flame and its own white, till the dust has gone over all of it)
+	var sc = _her.get_meta("moth_scene") if _her != null and _her.has_meta("moth_scene") else null
+	var scene: bool = sc != null and is_instance_valid(sc) and not sc._turned
 	_thick = move_toward(_thick, 0.0 if scene else (float(THICK.get(_room, 0.4)) * (0.5 if foes > 0 else 1.0) * (0.55 if _home >= 0.0 else 1.0)), dt * 0.35)
 	_step_beat(dt, mid, scene)
 	_wind = move_toward(_wind, 0.0, dt * 26.0)
