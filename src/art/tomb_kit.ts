@@ -11,7 +11,7 @@ import type { Hit } from '../dev/sculpt';
 import { Fig, TAU, dot3, hash, len3, lerp, lerp3, mod, shadeOf } from './desert_kit';
 
 /** Old linen, tea-brown: never clean, never white. */
-export const LINEN: Ramp = ['#24161e', '#573a34', '#92694a', '#c99c66', '#f0d49a'];
+export const LINEN: Ramp = ['#24161e', '#573a34', '#92694a', '#d8ac74', '#fce6b4'];
 /** The older layer under it. */
 export const UNDER: Ramp = ['#1a1018', '#3a2628', '#664634', '#94694a', '#bf9366'];
 export const BONES: Ramp = ['#3a2830', '#7c6458', '#bca588', '#ead9b4', '#fff6da'];

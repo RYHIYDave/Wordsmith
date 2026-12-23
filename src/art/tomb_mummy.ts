@@ -11,18 +11,19 @@ import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { draw } from '../dev/sculpt';
 import type { Drawn } from '../dev/sculpt';
-import { D, Fig, hash, jointsOf, lerp3, mod, seg, shadeOf } from './desert_kit';
-import type { Canvas, Frame, ManPose } from './desert_kit';
+import { D, Fig, TAU, clamp01, crack, easeIn, easeOut, hash, jointsOf, keyed, lerp, lerp3, linear, mod, planted, seg, shadeOf, smooth, stride } from './desert_kit';
+import type { Canvas, Clip, Frame, ManPose } from './desert_kit';
+import { chips, dustOut, letGo, smoke } from './tomb_show';
 import { BONES, GILT, HOLLOW, LAPIS, LINEN, UNDER, layers, linen, openHand, trail } from './tomb_kit';
 
-export const MU_CANVAS: Canvas = { w: 260, h: 200, ax: 130, ay: 140 };
+export const MU_CANVAS: Canvas = { w: 300, h: 280, ax: 150, ay: 190 };
 export const MU_BUILDS = ['bare', 'gilded', 'onearm', 'dragger', 'shroud'] as const;
 export type MuBuild = (typeof MU_BUILDS)[number];
 const FRAME: Frame = { hipU: 25, hipOut: 3.3, thigh: 12.8, shin: 12.4, waist: [0, 0, 28], shoulder: [0, 7.8, 41], neck: [0.8, 0, 43], armUp: 12, armFore: 12.5 };
 /** (each one's linen of its own age: so a crowd is not of one tone) */
 const AGE: Record<MuBuild, Ramp> = {
-  bare: LINEN, gilded: ['#2a1a20', '#644238', '#a47a52', '#dcb478', '#fae4ac'], onearm: ['#20151e', '#4e3a3a', '#847058', '#b8a27c', '#e2d0a4'],
-  dragger: ['#241420', '#5c3230', '#985a3e', '#cc8a56', '#f0c48a'], shroud: ['#1e1620', '#463844', '#786458', '#ac9474', '#dcc69c'],
+  bare: LINEN, gilded: ['#2a1a20', '#644238', '#a47a52', '#e6c288', '#fff0c4'], onearm: ['#20151e', '#4e3a3a', '#847058', '#c8b48c', '#f2e4bc'],
+  dragger: ['#241420', '#5c3230', '#985a3e', '#d89a62', '#fcd8a0'], shroud: ['#1e1620', '#463844', '#786458', '#bea684', '#f0dcb0'],
 };
 export interface MuPose extends ManPose {
   /** Its jaw, 0 shut to 1; how far its fingers are bent, 0 flat to 1. */
@@ -33,18 +34,31 @@ export interface MuPose extends ManPose {
   flap: number;
   fall: readonly [number, number];
   dead: number;
+  /** COMING OUT OF A WALL: how far before it (its own lengths) the wall's face is (-999: no wall); the plaster swollen, 0 to 1; its pieces
+   *  thrown, frames ago (under 0: none). */
+  wall: number;
+  bulge: number;
+  burst: number;
+  /** TORN OPEN, frames ago (under 0: whole). */
+  torn: number;
+  /** THE PRIEST'S BANDS on it, 0 slack to 1 tight (under 0: none). */
+  bands: number;
+  /** IT SMOKES: the moment (under 0: it does not). */
+  smoke: number;
 }
 /** WAITING: hung from its own shoulders, one higher than the other, its head too heavy for it; one hand come up before its chest. */
 export const MU_STAND: MuPose = {
   hip: [-1, 1.4, -1.6], hips: [-8, 6, 6], chest: [19, -11, -10], head: [-22, 15, 14], handR: [-3, -20, 27], handL: [18, 12, 33], footR: [-4, -5, 2.4], footL: [5, 4, 2.4], outR: -28, outL: 4,
-  elbowR: [-0.8, -0.7, 0], elbowL: [-0.2, 1, -0.4], jaw: 0.55, curl: 0.5, wind: [-0.7, 0.1, 0], flap: 0, fall: [0, 0], dead: 0,
+  elbowR: [-0.8, -0.7, 0], elbowL: [-0.2, 1, -0.4], jaw: 0.55, curl: 0.5, wind: [-0.7, 0.1, 0], flap: 0, fall: [0, 0], dead: 0, wall: -999, bulge: 0, burst: -1, torn: -1, bands: -1, smoke: -1,
 };
 /** THE LAST TWO STEPS: all of it thrown after its two hands, off the back foot, its skull laid back and its jaw dropped. */
 export const MU_LUNGE: MuPose = {
   hip: [8, 0, -7], hips: [16, 0, 10], chest: [30, 0, 8], head: [-60, 8, -4], handR: [46, -17, 40], handL: [44, 9, 57], footR: [-19, -5, 5], footL: [17, 5, 2.4], toeR: 50, outR: -14, outL: 4,
-  elbowR: [0, -1, -0.5], elbowL: [0, 0.8, -0.8], jaw: 1, curl: 0.62, wind: [-1.5, 0.1, 0.5], flap: 1, fall: [0, 0], dead: 0,
+  elbowR: [0, -1, -0.5], elbowL: [0, 0.8, -0.8], jaw: 1, curl: 0.62, wind: [-1.5, 0.1, 0.5], flap: 1, fall: [0, 0], dead: 0, wall: -999, bulge: 0, burst: -1, torn: -1, bands: -1, smoke: -1,
 };
 
+/** (its joints, for what is measured of it) */
+export const muJoints = (Q: MuPose): ReturnType<typeof jointsOf> => jointsOf(FRAME, Q);
 export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C: Canvas = MU_CANVAS): Drawn {
   const Q = { ...MU_STAND, ...pose };
   const g = new Fig(yaw);
@@ -160,8 +174,8 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
     g.ell(bone, 'skull', [0, 0, 51.6], [5.2, 4.6, 4.7], 0.8, 'skull', F2);
     g.box(bone, 'skull', [3.4, 0, 48], [2.3, 2.6, 2.1], 1, 1.4, 'skull', F2);
     for (const s of [1, -1]) {
-      g.ell(dark, 'soc' + s, [4.6, s * 2.05, 50.6], [1.35, 1.5, 1.6], 0.2, undefined, F2);
-      if (!(build === 'dragger' && s > 0)) g.ell(eye, 'eye' + s, [5.6, s * 2.05, 50.5], [0.9, 1, 1], 0.05, undefined, F2);
+      g.ell(dark, 'soc' + s, [4.6, s * 2.15, 50.6], [1.45, 1.85, 1.95], 0.2, undefined, F2);
+      if (!(build === 'dragger' && s > 0)) g.ell(eye, 'eye' + s, [5.9, s * 2.15, 50.5], [1.1, 1.5, 1.45], 0.05, undefined, F2);
     }
     g.ell(dark, 'nose', [5.7, 0, 48.7], [0.6, 0.7, 0.9], 0.1, undefined, F2);
     const jaw = seg([0.4, 0, 47.4], Q.jaw * 27, 0, 0, [0, 0, -Q.jaw * 0.7], F2);
@@ -205,5 +219,210 @@ export function mummy(yaw: number, build: MuBuild, pose: Partial<MuPose> = {}, C
       }
     }
   }
-  return draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead >= 1 ? null : ENEMY_RIM);
+  if (Q.bands >= 0) {
+    // THE BANDS THAT PULL IT UP, from its wrists, its shoulders and its back: slack on the floor, then as straight as strings
+    const k = Q.bands;
+    const to = (p: V3, i: number): V3 => [p[0] - 5 + i * 2.4, p[1] * 0.75, 92];
+    const pulled = [J.arm.R.fist, build === 'onearm' ? J.arm.L.top : J.arm.L.fist, T.to([-4, 5, 42]), T.to([-4, -5, 42]), J.hips.to([-4, 0, 27])];
+    pulled.forEach((p, i) => {
+      const e = to(p, i);
+      const pts: V3[] = [];
+      for (let j = 0; j <= 8; j++) {
+        const q = j / 8;
+        const u = lerp(p[2], e[2], q * (0.15 + 0.85 * k));
+        const sag = (1 - k) * Math.sin(q * 5 + i * 1.7) * 9;
+        pts.push([lerp(p[0], e[0], q) + sag, lerp(p[1], e[1], q) + sag * 0.6, Math.max(1, u * k + (1 - k) * Math.max(1, p[2] * (1 - q * 1.6)))]);
+      }
+      g.strip(band, 'pull' + i, pts, pts.map((_, j) => 2.2 + (1 - k) * 0.8 + (j % 2) * 0.3), norm([Math.cos(i), Math.sin(i), 0]), 0.45);
+    });
+  }
+  if (Q.torn >= 0) {
+    const t = Q.torn;
+    // IT TEARS OPEN: from the breast, the rest after it; the cloth goes to dust where it falls, the bones lie
+    letGo(g, t, [0, 0, 30], (p, i) => (/^(sash|sashb|chest|girdle|hole|rib)/.test(p.piece) ? 0 : /^(sho|fw|aw|tr|st)/.test(p.piece) ? 1.5 + hash(i, 1, 3) * 2 : /^(arm|hand|stump)/.test(p.piece) ? 3 : /^(leg|hips)/.test(p.piece) ? 8 + hash(i, 2, 3) * 4 : 5), { out: 62, up: 70, melts: (p) => p.mat === cloth || p.mat === under || p.mat === band || p.mat === dark || p.mat === eye });
+    for (let i = 0; i < 9; i++) {
+      // (its bands flung out, straightened by their own speed, then fallen)
+      const a = (i / 9) * TAU + hash(i, 1, 5);
+      const v = 50 + hash(i, 2, 5) * 80;
+      const s = t / 30;
+      const u = 34 + (50 + hash(i, 3, 5) * 70) * s - 150 * s * s;
+      if (u < -14) continue;
+      const w: V3 = [Math.cos(a), Math.sin(a), (u > 2 ? 0.7 - s * 2.4 : 0)];
+      trail(g, band, 'fly' + i, [Math.cos(a) * (3 + v * Math.min(s, 0.55)), Math.sin(a) * (3 + v * Math.min(s, 0.55)), Math.max(1, u)], mul(w, -1), Math.min(6 + t * 4, 15 + hash(i, 4, 5) * 13) * (1 - clamp01((t - 24) / 12)), 2.9, 3, 3, i + t * 0.3, 2);
+    }
+    // (the last band, let fall by the air itself)
+    const k = clamp01((t - 5) / 36);
+    const pts: V3[] = [];
+    for (let j = 0; j <= 9; j++) { const q = j / 9 - 0.5; pts.push([Math.sin(k * 9) * 7 * (1 - k) + q * 5, q * 25, Math.max(0.8, 58 * (1 - k) ** 1.15 + Math.sin(q * 5 + k * 12) * 4 * (1 - k))]); }
+    if (t > 4) g.strip(band, 'last', pts, pts.map(() => 3.2), norm([0.8, 0.1, Math.cos(k * 7) * (1 - k)]), 0.5, 2.5);
+  }
+  if (Q.wall > -900) {
+    const pl: Ramp = ['#4a3850', '#86707a', '#c4b09e', '#ece0c6', '#fffaea'];
+    const plaster = g.sc.mat({ ramp: pl, crease: 0.2, paint: (h) => { const c = crack(g.own(h), 9); return c < 0.35 + Q.bulge * 0.45 && Q.bulge > 0.2 ? HOLLOW[1] : c < 0.9 ? shadeOf(pl, h.tone - 1.4) : hash(h.x, h.y, 5) < 0.05 ? shadeOf(pl, h.tone - 1) : null; } });
+    if (Q.burst >= 0) chips(g, plaster, [Q.wall + 2, 0, 34], [1, 0, 0], Q.burst, 26, 3.6, 62, 3, 11, 20);
+    if (Q.bulge > 0.02) {
+      g.ell(plaster, 'bulge', [Q.wall, 0, 41], [8.5 * Q.bulge, 10.5, 15], 3);
+      g.ell(plaster, 'bulge', [Q.wall, -4, 24], [5.5 * Q.bulge, 9, 13], 5);
+      g.ell(plaster, 'bulge', [Q.wall, 8, 46], [10 * Q.bulge, 5, 6], 4);
+    }
+    // (nothing of it is seen that is still in the wall)
+    for (const p of g.sc.prims) (p as { cuts?: { n: V3; o: number }[] }).cuts = [{ n: [0, 0, -1], o: 0 }, { n: mul(g.F, -1), o: -Q.wall }];
+  }
+  const d = draw(g.sc, 'front', C.ax, C.ay, C, undefined, Q.dead >= 1 || Q.torn > 6 || Q.wall > -900 && Q.bulge > 0 ? null : ENEMY_RIM);
+  if (Q.torn >= 0) { dustOut(d.px, g, C, [-4, 0, 26], Q.torn, 34, 5, 0.6); dustOut(d.px, g, C, [-2, 0, 1], Q.torn - 9, 46, 6, 0.8); }
+  if (Q.burst >= 0) dustOut(d.px, g, C, [Q.wall + 3, 0, 2], Q.burst - 6, 34, 8, 0.8);
+  if (Q.smoke >= 0) smoke(d.px, g, C, [H.to([0, 0, 54]), H.to([2, 3, 49]), J.arm.R.top, J.arm.L.top, J.arm.R.elbow, J.arm.L.elbow, T.to([0, 0, 38])], Q.smoke, 40, 4);
+  return d;
 }
+
+// ------------------------------------------------------------------------------------------------ ITS MOVES
+const PACE_A = 0.46 * 39.19 / 30;
+const STAND: Clip<MuPose> = {
+  frames: 60, loop: true,
+  pose: (f) => {
+    const a = Math.sin((f / 60) * TAU);
+    const b = Math.sin((f / 60) * TAU + 1.3);
+    const c = Math.sin((f / 30) * TAU);
+    return { ...MU_STAND, hip: [-1, 1.4 + a * 1.2, -1.6 + b * 0.4], chest: [19 + b * 2.4, -11 + a * 3, -10 + b * 3], head: [-22 - b * 3, 15 + a * 6, 14 + c * 4], handR: [-3 + b * 1.4, -20, 27 + a], handL: [18 + a * 1.6, 12, 33 + b * 1.8], jaw: 0.5 + b * 0.2, flap: a * 0.5 };
+  },
+};
+/** SHUFFLING, one foot set and the other scraped after it; 46 frames a round. */
+const WALK: Clip<MuPose> = {
+  frames: 46, loop: true, carry: (f) => [f * PACE_A, 0],
+  pose: (f) => {
+    const p = f / 46;
+    const [r, ru] = stride(p, 0.58, PACE_A * 46, 3.4);
+    const [l, lu] = stride(p + 0.5, 0.66, PACE_A * 46, 2.4);
+    const side = Math.cos((p - 0.1) * TAU);
+    const drop = Math.max(0, Math.sin((p + 0.06) * TAU));
+    return {
+      ...MU_STAND, hip: [1.5, -side * 1.7, -1.4 - drop * 1.8], hips: [-2, side * 6, -side * 10], chest: [22 + drop * 6, -side * 8, side * 14 - 4], head: [-26 - drop * 4, 10 + side * 9, 8 - side * 8],
+      handR: [-3 + side * 4, -21, 28 - drop], handL: [18 - side * 6, 9, 35 + drop * 2], footR: [r, -4.6, 2.4 + ru], footL: [l - 1, 4.4, 2.4 + lu], toeR: ru > 1 ? 14 : 0, toeL: lu > 0.2 ? 26 : 0, outL: 22,
+      jaw: 0.5, wind: [-0.8, 0.1, 0], flap: Math.sin(p * TAU) * 0.8,
+    };
+  },
+};
+/** THE OTHER GAIT: a leg that does not bend, thrown round in a half circle, all of it pitching over the good one; 56 frames a round. */
+const LIMP: Clip<MuPose> = {
+  frames: 56, loop: true, carry: (f) => [f * PACE_A, 0],
+  pose: (f) => {
+    const p = f / 56;
+    const [r, ru, on] = stride(p, 0.52, PACE_A * 56, 2.2);
+    const [l, lu] = stride(p + 0.5, 0.7, PACE_A * 56, 4.4);
+    const side = Math.cos((p - 0.16) * TAU);
+    return {
+      ...MU_STAND, hip: [0, side * 3.2, -1.2 - Math.max(0, side) * 2.6], hips: [0, side * 11, side * 12], chest: [14 + Math.max(0, side) * 9, side * 12, -side * 16], head: [-16, -side * 15, side * 10],
+      handR: [-4 - side * 4, -22 - side * 2, 28 + side * 3], handL: [15 + side * 9, 13, 36 - side * 6], footR: [r, -5 - (on ? 0 : 6 * Math.sin((r / (PACE_A * 28) + 0.5) * Math.PI)), 2.4 + ru], footL: [l, 4.6, 2.4 + lu], kneeR: [0.4, -1, 0], outR: -40,
+      jaw: 0.4, curl: 0.35, wind: [-0.7, 0.2 * side, 0], flap: side,
+    };
+  },
+};
+/** THE LAST TWO STEPS, 54 frames: it sags back over its rear foot, both arms drawn behind it, its jaw falling (its warning, held and shaking
+ *  from 10 to 17); one step, its arms still behind; on the second all of it goes after its hands (they are on him at 22); its weight
+ *  hangs on what it has caught; it gathers its feet under it. */
+export const MU_HIT = 22;
+const GO: readonly number[] = [0, 3, 8, 14, 37, 62];
+const goes = (f: number): number => { const x = Math.max(0, Math.min(5, f - 17)); const i = Math.min(4, Math.floor(x)); return lerp(GO[i], GO[i + 1], x - i); };
+const RUSH: Clip<MuPose> = {
+  frames: 54, hit: MU_HIT, carry: (f) => [goes(f), 0],
+  pose: (() => {
+    const back: Partial<MuPose> = { hip: [-6, 0, -6], hips: [-10, 0, -10], chest: [-17, 0, -12], head: [4, 10, 8], handR: [-20, -15, 32], handL: [-19, 14, 35], elbowR: [-0.4, -1, 0.5], elbowL: [-0.4, 1, 0.5], jaw: 1, curl: 1, wind: [-0.3, 0, -0.3] };
+    const b = keyed<MuPose>(MU_STAND, [
+      [0, {}], [10, back], [17, { ...back, hip: [-8, 0, -7.5], chest: [-24, 0, -14], handR: [-22, -15, 36], handL: [-21, 14, 39] }],
+      [20, { hip: [4, 0, -5], hips: [12, 0, -6], chest: [8, 0, -10], head: [-26, 6, 4], handR: [-19, -17, 39], handL: [-18, 16, 43], wind: [-1.5, 0, 0.3] }, easeIn],
+      [21, { hip: [7, 0, -6], hips: [15, 0, 4], chest: [22, 0, 0], head: [-46, 8, 0], handR: [22, -18, 50], handL: [22, 13, 60] }, linear],
+      [22, { ...MU_LUNGE }, linear], [25, { hip: [11, 0, -11], chest: [38, 0, 4], handR: [43, -19, 33], handL: [43, 8, 42], wind: [-0.9, 0.1, 0] }, easeOut],
+      [32, { hip: [9, 0, -10], hips: [14, 0, 6], chest: [34, 0, 0], handR: [32, -22, 33], handL: [35, 9, 38], curl: 1, wind: [-0.5, 0.1, -0.2] }],
+      [44, { hip: [2, 0, -4], hips: [0, 4, 4], chest: [24, -6, -6], head: [-28, 12, 10], handR: [4, -24, 30], handL: [24, 11, 33], elbowR: MU_STAND.elbowR, elbowL: MU_STAND.elbowL, curl: 0.6 }], [54, { ...MU_STAND }],
+    ]);
+    const R = planted(MU_STAND.footR, [[17, 20, [43, -5, 2.4], 6], [34, 43, [58, -5, 2.4], 3]]);
+    const L = planted(MU_STAND.footL, [[20, 22, [79, 5, 2.4], 5], [44, 52, [67, 4, 2.4], 3]]);
+    return (f) => {
+      const q = b(f);
+      const c = goes(f);
+      const own = (p: V3): V3 => [p[0] - c, p[1], p[2]];
+      const shake = f > 9 && f < 18 ? Math.sin(f * 2.6) * 0.8 : 0;
+      return { ...q, handR: add(q.handR, [0, shake, 0]), handL: add(q.handL, [0, shake, shake * 0.5]), footR: own(R(f)), footL: own(L(f)), toeR: f > 20 && f < 34 ? 46 : f > 33 && f < 43 ? 20 : 0, toeL: 0, flap: f * 0.4 };
+    };
+  })(),
+};
+/** ON HIM: hung by both hands from what it has caught (his arm, his belt: 17 before it, 38 high), its weight thrown back and down, tearing. */
+export const MU_GRIP: V3 = [17, 0, 38];
+const jerk = (f: number, n: number): number => { const k = mod(f, n) / n; return k < 0.2 ? smooth(k / 0.2) : 1 - smooth((k - 0.2) / 0.8); };
+const HANG: Clip<MuPose> = {
+  frames: 28, loop: true,
+  pose: (f) => {
+    const j = jerk(f, 14);
+    const s = f < 14 ? 1 : -1;
+    return { ...MU_STAND, hip: [-7 - j * 5, s * j * 2, -9 - j * 2], hips: [10, s * j * 5, s * j * 12], chest: [26 - j * 13, s * j * 7, s * j * 16], head: [-30 + j * 10, s * 9 * j, s * j * 12], handR: [17, -3.4, 37], handL: [17, 3.6, 40], elbowR: [-0.3, -1, -0.4], elbowL: [-0.3, 1, -0.4], footR: [2, -6, 2.4], footL: [6, 5, 2.4], jaw: 0.4 + j * 0.6, curl: 1, wind: [-0.4 - j * 0.6, s * 0.3 * j, 0.2 * j], flap: f * 0.3 };
+  },
+};
+/** AT HIS LEGS: dragged along on its knees, both arms round his shin, its teeth in it. */
+const CLING: Clip<MuPose> = {
+  frames: 28, loop: true,
+  pose: (f) => {
+    const j = jerk(f, 14);
+    const s = f < 14 ? 1 : -1;
+    return { ...MU_STAND, hip: [-7 - j * 4, 0, -17.6], hips: [40, 0, s * j * 9], chest: [20 - j * 9, s * j * 7, s * j * 12], head: [-62 + j * 14, s * j * 15, 0], handR: [15, -4, 13], handL: [16, 4, 17], elbowR: [0, -1, 0.1], elbowL: [0, 1, 0.1], footR: [-27, -6, 3.4], footL: [-22, 6, 3.4], toeR: 76, toeL: 76, kneeR: [0.7, 0, -1], kneeL: [0.7, 0, -1], jaw: 1 - j * 0.8, curl: 1, wind: [-0.4, s * 0.3 * j, 0], flap: f * 0.3 };
+  },
+};
+/** STRUCK, 14 frames: folded round the blow, its arms left behind, its bands thrown forward. */
+const HURT: Clip<MuPose> = {
+  frames: 14,
+  pose: keyed<MuPose>(MU_STAND, [[0, {}], [2, { hip: [-6, 0, -4], hips: [-14, 6, 18], chest: [-20, 9, 24], head: [-32, -10, 20], handR: [18, -22, 44], handL: [22, 18, 48], jaw: 1, wind: [1.2, 0.3, 0.5] }, easeOut], [7, { hip: [-3, 0, -6], chest: [32, -6, -6], head: [-10, 16, 0], handR: [-2, -22, 25], handL: [17, 15, 27], wind: [-0.6, 0, -0.4] }], [14, { ...MU_STAND }]]),
+};
+/** TORN OPEN, 48 frames. */
+const DIE: Clip<MuPose> = {
+  frames: 48,
+  pose: (() => {
+    const b = keyed<MuPose>(MU_STAND, [[0, { hip: [-4, 0, -2], hips: [-16, 0, 10], chest: [-26, 4, 16], head: [-30, 0, 10], handR: [6, -30, 52], handL: [10, 29, 55], jaw: 1, wind: [-1.2, 0, 0.8] }], [12, { hip: [-3, 0, -12] }]]);
+    return (f) => ({ ...b(f), torn: f, dead: f > 3 ? 0.9 : 0 });
+  })(),
+};
+/** IN THE SUN, 48 frames a round: one arm thrown over its face, the other beating at the light, it reels on its heels and smokes. */
+const BURN: Clip<MuPose> = {
+  frames: 48, loop: true,
+  pose: (f) => {
+    const a = Math.sin((f / 48) * TAU);
+    const b = Math.sin((f / 24) * TAU + 0.6);
+    const R = planted([-9, -6, 2.4], [[2, 10, [-13, -8, 2.4], 4], [27, 35, [-9, -6, 2.4], 4]]);
+    const L = planted([6, 5, 2.4], [[14, 22, [2, 7, 2.4], 4], [38, 46, [6, 5, 2.4], 4]]);
+    return { ...MU_STAND, hip: [-5 + b, a * 2, -6 + b], hips: [-10, a * 7, a * 10], chest: [-14 + b * 5, a * 9, 14 + a * 13], head: [16, -10 + a * 8, -22], handL: [15, -4, 53 + b * 1.4], elbowL: [0.6, 1, 0.5], handR: [4 + b * 9, -30, 45 + a * 9], elbowR: [-0.3, -1, -0.2], footR: R(f), footL: L(f), jaw: 1, curl: 0.3, wind: [-0.7, a * 0.3, 0.3], flap: a, smoke: f * 0.75 };
+  },
+};
+/** PULLED UP BY THE PRIEST, 72 frames: it lies; its bands go tight first (6 to 14); it is drawn up by them backward, limp, its feet off the
+ *  floor; hangs and turns; is let down on its feet, and its head comes up last. */
+const RAISED: Clip<MuPose> = {
+  frames: 72,
+  pose: (() => {
+    const LIE: Partial<MuPose> = { hip: [0, 0, -21], hips: [84, 0, 0], chest: [4, 0, 8], head: [-8, 0, 60], handR: [20, -21, 2.4], handL: [28, 15, 2.4], footR: [-24, -7, 3], footL: [-23, 7, 3], toeR: 84, toeL: 84, kneeR: [0, -1, 0], kneeL: [0, 1, 0], jaw: 0.2, curl: 0.3, wind: [0, 0, -1], dead: 0.9, bands: 0 };
+    const b = keyed<MuPose>({ ...MU_STAND, ...LIE }, [
+      [0, LIE], [5, {}], [12, { bands: 1, handR: [13, -19, 10], handL: [18, 14, 9] }, easeIn], [15, { chest: [-6, 0, 0] }],
+      [30, { hip: [-3, 0, 2], hips: [22, 0, 0], chest: [10, 0, 0], head: [52, 16, 0], handR: [2, -17, 61], handL: [4, 15, 63], footR: [-8, -4, 10], footL: [-3, 4, 7], toeR: 62, toeL: 54, kneeR: [1, -0.3, 0], kneeL: [1, 0.3, 0], elbowR: [0, -1, 0.1], elbowL: [0, 1, 0.1], wind: [-0.2, 0, -1] }],
+      [38, { hips: [6, 0, 14], chest: [4, 6, 16], hip: [-1, 0, 4], footR: [-4, -4, 9], footL: [0, 4, 8] }], [46, { hips: [4, 0, -12], chest: [6, -6, -14], dead: 0.9 }],
+      [51, { hip: [0, 0, -6], hips: [0, 0, 0], chest: [22, 0, 0], footR: [-4, -5, 2.4], footL: [5, 4, 2.4], toeR: 0, toeL: 0, handR: [2, -18, 46], handL: [10, 14, 48], bands: 0.75 }, easeIn],
+      [58, { ...MU_STAND, head: [40, 14, 0], bands: 0.15 }], [61, { bands: 0, dead: 0 }], [72, { head: MU_STAND.head }],
+    ]);
+    return (f) => { const q = b(f); return { ...q, bands: f > 60 ? -1 : q.bands, dead: f < 60 ? 0.9 : 0, flap: f * 0.2 }; };
+  })(),
+};
+/** OUT OF THE PAINTED WALL, 84 frames, its floor point the place it ends on, 22 before the wall: the plaster swells and cracks (to 16); an arm
+ *  through it; then all of it falls out with the wall's face about it, onto its hands; lies; gets up on its arms, a knee, its feet. */
+const OUT: Clip<MuPose> = {
+  frames: 84,
+  pose: (() => {
+    const IN: Partial<MuPose> = { hip: [-33, 0, 0], hips: [0, 0, 0], chest: [4, 0, 0], head: [-6, 0, 0], handR: [-24, -12, 34], handL: [-23, 11, 47], footR: [-34, -5, 2.4], footL: [-31, 4, 2.4], wall: -22, jaw: 1, curl: 0.4 };
+    const ALL4: Partial<MuPose> = { hip: [-10, 0, -11], hips: [56, 0, 0], chest: [14, 0, 0], head: [-40, 10, 0], handR: [18, -10, 2.6], handL: [20, 10, 2.6], footR: [-31, -6, 3.4], footL: [-28, 6, 3.4], toeR: 74, toeL: 74, kneeR: [0.6, 0, -1], kneeL: [0.6, 0, -1], elbowR: [-0.5, -1, 0.2], elbowL: [-0.5, 1, 0.2] };
+    const b = keyed<MuPose>({ ...MU_STAND, ...IN }, [
+      [0, { bulge: 0 }], [6, { bulge: 0.45 }, easeOut], [9, { bulge: 0.4 }], [14, { bulge: 1 }, easeOut], [17, { bulge: 0.95, handL: [-22, 10, 48] }],
+      [19, { handL: [-6, 9, 50], bulge: 0.9 }, linear], [25, { handL: [-8, 13, 40], chest: [8, 0, -10] }], [29, { chest: [2, 0, 6], handL: [-10, 12, 46] }],
+      [33, { hip: [-23, 0, -2], hips: [16, 0, 0], chest: [30, 0, 0], head: [-20, 0, 0], handR: [4, -12, 40], handL: [6, 12, 42], bulge: 0 }, easeIn],
+      [38, { ...ALL4, hip: [-8, 0, -17], hips: [78, 0, 0], chest: [8, 0, 4], head: [-20, 0, 20] }, easeIn], [40, { hip: [-8, 0, -15] }], [42, { hip: [-8, 0, -18], hips: [84, 0, 0], chest: [4, 0, 6] }], [50, {}],
+      [59, ALL4], [66, { hip: [-6, 0, -9], hips: [26, 0, 0], chest: [24, 0, -8], handR: [14, -11, 8], handL: [17, 7, 21], footL: [5, 4, 2.4], toeL: 0, kneeL: [1, 0.3, 0] }],
+      [76, { ...MU_STAND, wall: -22, head: [16, 15, 0], footR: [-4, -5, 2.4], toeR: 0, bulge: 0 }], [84, { head: MU_STAND.head }],
+    ]);
+    return (f) => { const q = b(f); return { ...q, wall: f > 46 ? -999 : -22, burst: f >= 18 ? f - 18 : -1, footL: f > 59 && f < 66 ? add(q.footL, [0, 0, Math.sin(((f - 59) / 7) * Math.PI) * 3]) : q.footL, footR: f > 66 && f < 76 ? add(q.footR, [0, 0, Math.sin(((f - 66) / 10) * Math.PI) * 6]) : q.footR, flap: f * 0.2 }; };
+  })(),
+};
+export const MU_CLIPS = { stand: STAND, walk: WALK, limp: LIMP, attack: RUSH, hang: HANG, cling: CLING, hurt: HURT, die: DIE, burn: BURN, raised: RAISED, wall: OUT };
+void easeIn;

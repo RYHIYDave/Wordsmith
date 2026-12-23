@@ -1,11 +1,13 @@
 // THE PYRAMID'S FIVE, EACH STILL OF THEM BY NAME (tools/tomb_look.ts paints them to files): front 45, back 135, front left -45, back left 225.
 import { Px } from '../engine/px';
 import { Fig, hash } from './desert_kit';
-import type { Canvas } from './desert_kit';
+import type { Canvas, Clip } from './desert_kit';
 import { dot } from './desert_show';
 import { FLAME } from './mkit';
 import { project } from './skeleton';
-import { MU_BUILDS, MU_CANVAS, MU_LUNGE, MU_STAND, mummy } from './tomb_mummy';
+import type { V3 } from './skeleton';
+import { MU_BUILDS, MU_CANVAS, MU_CLIPS, MU_LUNGE, MU_STAND, muJoints, mummy } from './tomb_mummy';
+import type { MuPose } from './tomb_mummy';
 import { SC_CANVAS, running, scarabs, wave } from './tomb_scarabs';
 import { CO_CANVAS, CO_JAR, CO_OUT, CO_REAR, cobra } from './tomb_cobra';
 import { PR_CALL, PR_CANVAS, PR_RAISE, PR_STAND, priest } from './tomb_priest';
@@ -67,3 +69,38 @@ export function burningSign(r = 52, C: Canvas = SC_CANVAS): Px {
   return px;
 }
 TOMB_STILLS.sign = { C: SC_CANVAS, paint: () => burningSign() };
+
+// ------------------------------------------------------------------------------------------------ AS THE FILM, THE CARD AND THE BAKE ASK FOR THEM
+export interface TombKind<P> {
+  C: Canvas;
+  clips: Record<string, Clip<P>>;
+  /** How many frames a picture is held in a move (1 if not said), and the frames that are all pictures of their own. */
+  hold: Record<string, number>;
+  sharp?: Record<string, readonly [number, number]>;
+  paint: (yaw: number, pose: P) => Px;
+  weapon?: (pose: P) => V3;
+  chest?: (pose: P) => V3;
+  tall?: number;
+  feet?: (pose: P) => V3[];
+  /** (how high an ankle is over the floor it stands on: 2.4 if not said) */
+  down?: number;
+  /** What it strikes with in a move of its own. */
+  weapons?: Record<string, (pose: P) => V3>;
+  /** (only these of its four sides are ever seen in this move) */
+  sides?: Record<string, readonly number[]>;
+}
+const kind = <P>(k: TombKind<P>): TombKind<never> => k as unknown as TombKind<never>;
+const YAWS = [45, 135, -45, 225] as const;
+export const TOMB: Record<string, TombKind<never>> = {};
+const mid3 = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+for (const b of MU_BUILDS) TOMB[`mummy_${b}`] = kind<MuPose>({
+  C: MU_CANVAS, clips: MU_CLIPS, paint: (y, p) => mummy(y, b, p).px, tall: 53,
+  hold: { stand: 6, walk: 3, limp: 3, attack: 3, hang: 2, cling: 2, hurt: 2, die: 2, burn: 4, raised: 3, wall: 2 }, sharp: { attack: [16, 26] }, sides: { wall: [0, 2] },
+  weapon: (p) => { const J = muJoints(p); return mid3(J.arm.R.fist, J.arm.L.fist); }, chest: (p) => muJoints(p).chest.to([0, 0, 39]), feet: (p) => { const J = muJoints(p); return [J.leg.R.ankle, J.leg.L.ankle]; },
+});
+export function tombFrame(name: string, move: string, f: number, side: number): Px {
+  const K = TOMB[name] as unknown as TombKind<unknown>;
+  const c = K.clips[move];
+  if (!c) throw new Error(`${name} has no ${move}`);
+  return K.paint(YAWS[side], c.pose(f));
+}
