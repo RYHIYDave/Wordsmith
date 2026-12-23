@@ -1,6 +1,6 @@
 ## THE FLESHMANCER'S ENTRANCE (floor 5): WHERE HE SEWS (the scene: src/art/fleshmancer_sewing.ts). The slab lies square across the screen,
 ## he at its head, the dead man's feet and his finger toward the hero: to the right of the screen or the left of it, whichever the hall's
-## gate asks for. Nothing of the game reads this file yet: only the look at its moments (check_fleshmancer_poses.gd).
+## gate asks for. Read by his entrance's file (boss_cines/fleshmancer.gd).
 extends RefCounted
 
 ## (his own lengths to a tile)

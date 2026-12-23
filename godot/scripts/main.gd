@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
+	# (THE FLESHMANCER'S ENTRANCE, off till the owner's yes to its film: `--fleshintro=1` for a run with it: boss_cines/fleshmancer.gd FLESH_INTRO)
+	if _arg("fleshintro") != "":
+		load("res://scripts/boss_cines/fleshmancer.gd").FLESH_INTRO = _arg("fleshintro") == "1"
 	if _arg("wayhomeopen") != "":
 		preload("res://scripts/quest_guard.gd").WAYHOME_OPEN = _arg("wayhomeopen") == "1"
 	if _arg("piecescome") != "":
@@ -5767,11 +5770,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE FLESHMANCER'S ENTRANCE, its moments looked at in his hall: check_fleshmancer_poses.gd)
-	if _arg("only") == "fmposes":
-		await load("res://scripts/check_fleshmancer_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
