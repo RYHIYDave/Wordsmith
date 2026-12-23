@@ -22,6 +22,9 @@ const LIFT := {"stand": 125, "drawn": 180, "over": 165, "flood": 40, "sweep": 60
 
 
 func run(main, hero, dir: String) -> void:
+	if main._arg("cost") == "eye":
+		await _cost_eye(main, hero)
+		return
 	var D = main.desert
 	if D == null or not Spirit.FLOOD:
 		print("FLOOD WRONG: a switch is off (--desert=1 --place=canyon --flood=1)")
@@ -324,6 +327,15 @@ func _fight(main, hero, D, dir: String) -> void:
 	hero.barrier = hero.max_barrier
 	_dir = dir if main._arg("frames") != "" else ""
 	_every = maxi(1, int(main._arg("frames")))
+	if main._arg("cost") == "fight":
+		while hero.world.distance_to(boss.world) > 6.5:
+			_go(-boss.h2.spirit.room(hero.world))
+			await main.get_tree().process_frame
+		_let()
+		hero.unhurt = true
+		await main._wait(9.0)
+		print("FLOOD COST the flood spirit fighting: %.1f ms a picture, all of the game" % await _long(main))
+		return
 	print("FLOOD FIGHT %s %s: life %.0f, barrier %.0f; it %.0f; from frame %d" % [cls, "good" if good else "careless", hero.max_life, hero.max_barrier, boss.max_life, Engine.get_process_frames()])
 	var t := 0.0
 	var flasks := 0
@@ -482,3 +494,32 @@ static func _big(hits: Dictionary) -> int:
 		if not k in ["whirl", "eddy"]:
 			n += int(hits[k])
 	return n
+
+
+## A picture's whole time in a fight, the game as it is: the spirit's (`--cost=fight`), and floor 10's boss's beside it (`--cost=eye`,
+## with no `--desert`): ten seconds of each, from when it has stood a while.
+func _cost_eye(main, hero) -> void:
+	Save.restore_run(main, main.trial_run("warrior", 10))
+	main.loot.derive()
+	await main.go_to("floor10", "down")
+	await main._wait(1.5)
+	var B = preload("res://scripts/boss_fight.gd").new()
+	B.main = main
+	B.hero = hero
+	B.kind = "eye"
+	main.add_child(B)
+	B.begin()
+	hero.unhurt = true
+	# (onto his stone, by its own way across)
+	if main.map.stone != null and B.targets.size() > 0:
+		var S: Vector2 = B.targets[0].h2.stone_of(B.targets[0])
+		hero.world = preload("res://scripts/act1/colossus_fight.gd").stone_to_world(S, 0.0, 0.0)
+	await main._wait(9.0)
+	print("FLOOD COST floor 10's boss fighting (%s): %.1f ms a picture, all of the game" % [str(B.targets[0].h2.a1["fight"].mode) if B.targets.size() > 0 and B.targets[0].h2.a1.has("fight") else "?", await _long(main)])
+
+
+func _long(main) -> float:
+	var t0 := Time.get_ticks_usec()
+	for i in 200:
+		await main.get_tree().process_frame
+	return (Time.get_ticks_usec() - t0) / 200000.0
