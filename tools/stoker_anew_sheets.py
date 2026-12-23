@@ -44,3 +44,13 @@ if sys.argv[1] == 'poses':
         x, y = (n % 4) * (W + 10), (n // 4) * (H + 40); t.text((x + 8, y + 8), word, font=F(19), fill=INK)
         im = Image.open(f'{d}/{name}.png' if n < 16 else f'{e.split(",")[0]}/{name}.png').convert('RGB'); o.paste(im.crop((300, 60, 940, 500)) if n < 16 else im.resize((953, 440)).crop((156, 0, 796, 440)), (x, y + 34))
     o.save(out, optimize=True); print(o.size)
+#   moves <new.png: 18 cells of 270, six a move> <out>: each attack, today's keys above the new
+if sys.argv[1] == 'moves':
+    new, out = Image.open(sys.argv[2]).convert('RGB'), sys.argv[3]
+    M = [('THE SHOVEL OF COALS', 2, [15, 26, 45, 55, 60, 67]), ('THE FIRE RAKE', 5, [9, 21, 31, 37, 45, 52]), ('THE FURNACE BURSTS', 6, [8, 24, 36, 44, 51, 78])]
+    o = Image.new('RGB', (270 * 6, (540 + 34) * 3), BG); t = ImageDraw.Draw(o)
+    for r, (w, lst, fr) in enumerate(M):
+        y = r * 574; t.text((8, y + 7), w + ': today above, new below, at the same moments', font=F(17), fill=INK)
+        for i, f in enumerate(fr): o.paste(today(0, lst, f, 1, (270, 270), (135, 200)), (i * 270, y + 34))
+        o.paste(new.crop((0, r * 270, 1620, r * 270 + 270)), (0, y + 304))
+    o.save(out, optimize=True); print(o.size)

@@ -71,13 +71,13 @@ static func _fires(c, patches: Array) -> void:
 		var live: float = float(q[1]) * beat
 		if live <= 0.07 or not c._fm_floor(q[0]):
 			continue
-		var mass: float = live * (0.35 + 0.85 * float(q[4])) + 0.22 * (_own(own, 22) - 0.5)
+		var mass: float = (0.12 + 0.95 * float(q[4])) * lerpf(0.5, 1.0, clampf(live * 1.5, 0.0, 1.0)) + 0.24 * (_own(own, 22) - 0.5)
 		var kind := 0
-		if mass > 0.78:
-			kind = 4 if _own(own, 23) < 0.5 else 3
-		elif mass > 0.52:
+		if mass > 0.7:
+			kind = 4 if _own(own, 23) < 0.6 else 3
+		elif mass > 0.46:
 			kind = [3, 2, 1][int(_own(own, 23) * 2.99)]
-		elif mass > 0.27:
+		elif mass > 0.25:
 			kind = 1 if _own(own, 23) < 0.55 else 2
 		if kind == last:
 			kind = [1, 0, 1, 4, 3][kind] if mass > 0.6 else [1, 2, 1, 1, 2][kind]
@@ -181,7 +181,10 @@ static func _rake(c, p: Dictionary, t: float, k: int, o: Vector2) -> void:
 				live = 0.55 * (1.0 - ST.smooth(burns - dies, burns, age))
 			# (it lies thickest along the middle of the band; leant the way the blade went; at its two edges rags)
 			var drag: Vector2 = c._st_dir(k, way + 90.0)
-			var thick: float = [0.2, 0.9, 0.4][row] * (0.55 + 0.6 * _own(nth, 51))
+			var thick: float = [0.12, 1.0, 0.35][row] * (0.5 + 0.7 * _own(nth, 51))
+			# (and here and there it has not caught)
+			if row != 1 and _own(nth, 58) < 0.25:
+				continue
 			fires.append([w, live, age + 2.0 * _own(nth, 52), nth * 3, thick, _across(drag)])
 			if _own(nth, 53) < 0.62:
 				var a := TAU * _own(nth, 54)
