@@ -5,26 +5,30 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { HERD, herd } from '../src/art/beasts_herd';
+import { HERD, evening, farOne, herd } from '../src/art/beasts_herd';
 import { Scene, fbm, norm, ramp, vn } from '../src/art/beasts_ink';
 import type { Picture, V3 } from '../src/art/beasts_ink';
 import { FR, LIGHT, SUN, behind, isHers, isLow, isUp, mouth, render } from '../src/art/louse_mouth';
 import { POSE, emberStuff, limbStuff, moves, queen, shellStuff, young } from '../src/art/louse_queen';
+import { BACKS, DEPTH, PERIOD, STRIDE, STRIPS, WALK, WFR, APART, back, leg, legView, strip, tree } from '../src/art/beasts_walk';
 import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/louse', RIM: readonly [number, number, number] = [255, 79, 138];
 /** How far the mouth is open in each of its pictures (degrees). */
 const OPEN = [0, 3, 7, 12, 18, 23.5, 28.5, 31.5, 33], WIDE = 33;
 const V = { w: 1240, h: 860, ox: 790, oy: 400 }, HV = { w: 860, h: 560, ox: 640, oy: 240 }, YV = { w: 72, h: 60, ox: 36, oy: 40 };
+/** A back's picture (its middle at 0 0). */
+const WV = { w: 1870, h: 620, ox: 1160, oy: 230 };
 const cmd = process.argv[2], a = Object.fromEntries(process.argv.slice(3).map((q) => q.split('=')));
 interface Cut { name: string; sheet: string; x: number; y: number; w: number; h: number; d: Buffer }
 const SHADE: readonly number[] = [9, 8, 30, 118];
 /** What is painted of a picture, cut to its own edges, placed from the stage's middle. */
-function cut(name: string, sheet: string, p: Picture, v: { ox: number; oy: number }, shade = false): Cut {
+function cut(name: string, sheet: string, p: Picture, v: { ox: number; oy: number }, shade = false, pad = 0): Cut {
   const { w, h, d } = p;
   if (shade) for (let j = 0; j < w * h; j++) if (!d[j * 4 + 3] && p.shade[j]) d.set(SHADE, j * 4);
   let x0 = w, x1 = -1, y0 = h, y1 = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+  x0 = Math.max(0, x0 - pad); x1 = Math.min(w - 1, x1 + pad);
   const W = x1 - x0 + 1, H = y1 - y0 + 1, o = Buffer.alloc(W * H * 4);
   for (let y = 0; y < H; y++) for (let i = 0; i < W * 4; i++) o[y * W * 4 + i] = d[((y + y0) * w + x0) * 4 + i];
   return { name, sheet, x: x0 - v.ox, y: y0 - v.oy, w: W, h: H, d: o };
@@ -68,6 +72,12 @@ function jobs(): { name: string; sheet: string; make: () => Cut[] }[] {
     }
     return cut(`steam_${i}`, 'steam', { w, h, d, z: new Float32Array(0), shade: new Uint8Array(0), g: new Int16Array(0) }, { ox: w / 2, oy: h / 2 });
   }) });
+  // FROM BACK TO BACK (art/beasts_walk.ts): the three backs, the leg's stride, the trees apart, the forest's strips, the far herd's walk
+  BACKS.forEach((_, i) => J.push({ name: `walk_${i}`, sheet: `walk${i}`, make: () => { const b = back(i); return [cut(`walk_${i}`, `walk${i}`, render(b.s, { ...b.look, view: WV, keep: b.keep }), WV)]; } }));
+  for (let q = 0; q < 6; q++) J.push({ name: `leg_${q}`, sheet: 'walkleg', make: () => Array.from({ length: STRIDE / 6 }, (_, i) => cut(`leg_${q * (STRIDE / 6) + i}`, 'walkleg', leg((q * (STRIDE / 6) + i) / STRIDE), legView())) });
+  J.push({ name: 'walktree', sheet: 'walktree', make: () => [...new Set(BACKS.flatMap((b) => b.trees.map((t) => t[0])))].map((n) => { const v = { w: 300, h: 300, ox: 150, oy: 250 }; return cut(`tree_${n}`, 'walktree', render(tree(n), { view: v, key: 0.78, sky: 0.25, ao: 0.4 }), v, false, 7); }) });
+  J.push({ name: 'walkfar', sheet: 'walkfar', make: () => [...Array.from({ length: STRIPS }, (_, i) => cut(`strip_${i}`, 'walkfar', strip(i), { ox: 0, oy: 70 })), cut('sky', 'walkfar', { w: 1400, h: 300, d: evening(1400, 300, 299, 420, 0, 1), z: new Float32Array(0), shade: new Uint8Array(0), g: new Int16Array(0) }, { ox: 0, oy: 299 })] });
+  J.push({ name: 'walkherd', sheet: 'walkherd', make: () => Array.from({ length: 24 }, (_, i) => { const v = { w: 230, h: 130, ox: 120, oy: 40 }; return cut(`far_${i}`, 'walkherd', farOne(i / 24, v), v); }) });
   J.push({ name: 'back', sheet: 'back', make: () => { const p = behind(); return [cut('back', 'back', p, { ox: 990, oy: 470 })]; } });
   J.push({ name: 'herd', sheet: 'herd', make: () => [cut('herd', 'herd', herd(), HERD)] });
   return J;
@@ -111,7 +121,7 @@ function pack(tmp: string, only: string[]): void {
       return b + 1;
     };
     row.set([SHADE[0], SHADE[1], SHADE[2], SHADE[3]], (solid.length + 1) * 4); row.set([...RIM, 255], (solid.length + 2) * 4);
-    const W = Math.max(sheet === 'her' ? 2048 : sheet === 'young' ? 512 : sheet === 'up' ? 2700 : sheet === 'low' ? 2700 : 0, ...C.map((c) => c.w));
+    const W = Math.max(sheet === 'her' ? 2048 : sheet === 'young' ? 512 : sheet === 'up' ? 2700 : sheet === 'low' ? 2700 : sheet === 'walkleg' ? 2048 : sheet === 'walktree' || sheet === 'walkherd' ? 1200 : 0, ...C.map((c) => c.w));
     let x = 0, y = 0, high = 0;
     const spots = [...C].sort((p, q) => q.h - p.h).map((c) => { if (x + c.w > W) (x = 0), (y += high + 1), (high = 0); const s = { c, x, y }; x += c.w + 1; high = Math.max(high, c.h); return s; });
     const H = y + high, img = new Uint8Array(W * H);
@@ -155,11 +165,41 @@ function card(): void {
   fs.mkdirSync('docs/art/attacks/louse_queen/lunge', { recursive: true });
   fs.writeFileSync('docs/art/attacks/louse_queen/lunge/force.json', JSON.stringify({ move: 'The Louse Queen: out of the mouth along the lower jaw, her hooks into the moss (a proof)', class: 'BOSS', made: 'new', view: 'down and to the left, the only way she lies in the mouth', points: 'from the sculpt: tools/godot_louse.ts card', H: 68, struckH: 62, gameHitFrame: contact, beats: { start: 0, contact, end: weapon.length - 1 }, endsOn: 'buried', weapon, chest, target: weapon[contact], notes: { weapon: 'the point of her left hook', chest: 'the middle of her body', target: 'the ground on her line, where the hooks go in (the blow takes a lane: louse.gd _land)', H: 'the floor to the top of her head as she sits' } }));
 }
+/** THE WALKED HERD'S PLACE: three backs as they touch, what may be walked on, who stands on the second. */
+function walk(): void {
+  const G = 84, k = WFR.k, O: V3[] = [[1.5, 11.4, 0]];
+  for (let i = 1; i < 3; i++) O.push([0, 1, 2].map((q) => O[i - 1][q] - WFR.L[q] * APART * k + WFR.F[q] * (BACKS[i - 1].far! - BACKS[i].near!) * k) as unknown as V3);
+  const world = (p: V3): { x: number; y: number } => ({ x: G / 2 + (p[0] + p[1]) / Math.SQRT2, y: G / 2 + (p[1] - p[0]) / Math.SQRT2 });
+  const at = (i: number, f: number, l: number): { x: number; y: number } => world(O[i].map((v, q) => v + (WFR.F[q] * f + WFR.L[q] * l) * k) as unknown as V3);
+  const nav: number[] = [], tiles: number[] = [];
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+    const X = x + 0.5 - G / 2, Y = y + 0.5 - G / 2, a = (X - Y) / Math.SQRT2, b = (X + Y) / Math.SQRT2;
+    let on = 0, near = 0;
+    O.forEach((o, i) => {
+      const d = [a - o[0], b - o[1]], f = (d[0] * WFR.F[0] + d[1] * WFR.F[1]) / k, l = (d[0] * WFR.L[0] + d[1] * WFR.L[1]) / k, e = Math.hypot((f + 0.6) / WALK.half[0], l / WALK.half[1]);
+      const ledge = (B: number | null, s: number): boolean => B !== null && Math.abs(f - B) < WALK.lip.long - 0.5 && l * s > 0 && l * s < WALK.lip.l + WALK.lip.out + 0.4;
+      if (e < 0.93 || ledge(BACKS[i].near, 1) || ledge(BACKS[i].far, -1)) on = 1;
+      if (e < 1.0 || ledge(BACKS[i].near, 1) || ledge(BACKS[i].far, -1)) near = 1;
+    });
+    nav.push(on); tiles.push(near ? 1 : 3);
+  }
+  const zero = nav.map(() => 0), one = nav.map(() => 1), start = at(0, -9.2, 0.6), D = 'godot/assets/herdwalk';
+  fs.mkdirSync(D, { recursive: true });
+  fs.writeFileSync(`${D}/layout.json`, JSON.stringify({ depth: 2, seed: 1, w: G, h: G, title: { name: 'From Back to Back', level: '' }, ways: null, body: null, tiles, variant: zero, cut: null, height: null, walk: one, low: zero, stair: null, step: null, open: one, start: { ...start, fx: 0, fy: -1 }, boss: start, rooms: [{ id: 0, x: 2, y: 2, w: G - 4, h: G - 4, kind: 'start', path: 0 }], props: [], doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: [], arena: null }));
+  // (the game's own, standing in for the jungle's: as they are laid on their own floors)
+  const all = ['floor1', 'floor2', 'floor9'].map((f) => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')) as { defs: Record<string, unknown>; monsters: Record<string, unknown>[] }), defs = Object.assign({}, ...all.map((a) => a.defs));
+  const of = (kind: string): Record<string, unknown> => ({ ...(all.flatMap((a) => a.monsters).find((m) => m.kind === kind && !m.elite && !m.champion && !(m.words as unknown[])?.length) ?? { ...all.flatMap((a) => a.monsters).find((m) => m.kind === kind)!, life: 70, maxLife: 70 }), elite: false, champion: false, rarity: undefined, words: [], half: [], carries: [] });
+  const WHO: [string, number, number][] = [['skeleton', -1, 0.5], ['skeleton', 2.6, -1.2], ['archer', 6, 0.8], ['skeleton', -4, -1.5], ['cultist', 3.8, 1.8], ['archer', -7, 0.4], ['skeleton', -6, 2.2], ['skeleton', 5.2, -2.6], ['brute', -2.6, -2.6], ['skeleton', 0.6, 2.6]];
+  fs.writeFileSync(`${D}/monsters.json`, JSON.stringify({ hero: start, defs, monsters: WHO.map(([kind, f, l], i) => ({ ...of(kind), id: i + 1, packId: i + 1, ...at(1, f, l), state: 'sleep' })) }));
+  fs.writeFileSync(`${D}/walk.json`, JSON.stringify({ mid: G / 2, k, F: WFR.F, L: WFR.L, at: O.map((o) => [o[0], o[1]]), half: WALK.half, lip: WALK.lip, backs: BACKS, nav, depth: DEPTH, period: PERIOD, stride: STRIDE }));
+}
 if (cmd === 'card') card();
+else if (cmd === 'walk') walk();
 else if (cmd === 'data') data();
 else if (cmd === 'look') {
   const t0 = Date.now();
   let p: Picture;
+  if (a.walk) { const b = back(Number(a.walk)); p = render(b.s, { ...b.look, view: WV, keep: b.keep }); fs.writeFileSync(a.out, encodePng(p.w, p.h, p.d)); console.log(a.out, Date.now() - t0); process.exit(0); }
   if (a.herd) p = herd(a.herd === 'fast'); else if (a.back) p = behind();
   else { const b = mouth({ open: Number(a.open ?? 36), lid: Number(a.lid ?? 0), pose: a.pose ? (POSE[a.pose] ?? moves()[a.pose.split('_')[0]][Number(a.pose.split('_')[1])]) : undefined, spit: Number(a.spit ?? 0) }); p = render(b.s, { ...LIGHT, view: { w: Number(a.w ?? V.w), h: Number(a.h ?? V.h), ox: Number(a.ox ?? V.ox), oy: Number(a.oy ?? V.oy) } }); }
   fs.writeFileSync(a.out, encodePng(p.w, p.h, p.d));

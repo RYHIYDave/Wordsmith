@@ -368,6 +368,10 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	_flow.resize(map.w * map.h)
 
 
+## (the walking backs: jungle/herd_walk.gd HERD_WALK, off)
+var carried = null
+
+
 func _process(dt: float) -> void:
 	_run_later(dt)
 	if Monster.CREST_FEW == 1 or Monster.CREST_FEW == 2:
@@ -387,7 +391,11 @@ func _process(dt: float) -> void:
 	var dark = perils.look if perils != null else null
 	for m in list:
 		if is_instance_valid(m):
-			m.step(dt, hero)
+			# (on a beast's back that moves against the ground he stands on: jungle/herd_walk.gd, its switch off: null)
+			if carried != null:
+				carried.step(m, dt)
+			else:
+				m.step(dt, hero)
 			standing.append(m)
 			# (what its picture gives off lights the floor round it: render.ts light, monsterLit)
 			m.cut_lights(dark)

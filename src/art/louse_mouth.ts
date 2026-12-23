@@ -118,7 +118,7 @@ export function mouth(o: Shot): Built {
 export const LIGHT: Partial<Look> = { key: 0.7, sky: 0.27, seam: 0.14, gaps };
 /** Of the lower jaw, or of the upper head, or of her. */
 export const isLow = (b: Built) => (g: number, tag: number): boolean => g === -1 ? tag === LOW : g === b.parts.low || g === b.parts.gum || g === b.parts.teeth || g === b.parts.throat;
-export const isUp = (b: Built) => (g: number, tag: number): boolean => g === -1 ? tag === UP || tag === DROOL : g === b.parts.up || g === b.parts.roof || g === b.parts.fangs || g === b.parts.eye || g === b.parts.lid;
+export const isUp = (b: Built) => (g: number, tag: number): boolean => g === -1 ? tag === UP || tag === DROOL : g === b.parts.up || g === b.parts.roof || g === b.parts.fangs || g === b.parts.eye || g === b.parts.lid || g === b.parts.corner;
 export const isHers = (b: Built) => (g: number): boolean => b.hers.includes(g);
 /** WHAT LIES BEHIND THE HEAD: treetops far down in the mist, the beast's own neck and back going up into it, great trunks. */
 export function behind(): Picture {

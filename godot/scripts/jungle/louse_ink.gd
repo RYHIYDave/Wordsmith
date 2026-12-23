@@ -32,14 +32,16 @@ static func sheet(name: String) -> Texture2D:
 	return _kept[name]
 
 
-static func mat(name: String) -> ShaderMaterial:
-	if not _mats.has(name):
+## `code`: a look of its own in place of LOOK (herd_walk.gd: a tree that sways, a flank that works), kept under `as`.
+static func mat(name: String, code := LOOK, as_ := "") -> ShaderMaterial:
+	var key := name if as_ == "" else as_
+	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
-		m.shader.code = LOOK
+		m.shader.code = code
 		m.set_shader_parameter("inks", ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(DIR + name + "_inks.png"))))
-		_mats[name] = m
-	return _mats[name]
+		_mats[key] = m
+	return _mats[key]
 
 
 static func held() -> int:

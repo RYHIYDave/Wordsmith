@@ -1323,6 +1323,9 @@ func _ready() -> void:
 	# (THE WALKING BEASTS, a proof, off: jungle/louse.gd LOUSE_PROOF: `--louseproof=1`; its pictures and film, --only=louse)
 	if _arg("louseproof") != "":
 		Louse.LOUSE_PROOF = _arg("louseproof") == "1"
+	# (FROM BACK TO BACK, a proof, off: jungle/herd_walk.gd HERD_WALK: `--herdwalk=1 --place=herdwalk`; its film, --only=herdwalk)
+	if _arg("herdwalk") != "":
+		HerdWalk.HERD_WALK = _arg("herdwalk") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
@@ -2419,13 +2422,14 @@ func _armed() -> void:
 
 ## THE WALKING BEASTS, a proof (jungle/louse.gd LOUSE_PROOF, off): the place "louse", while he is on it; else null.
 const Louse := preload("res://scripts/jungle/louse.gd")
+const HerdWalk := preload("res://scripts/jungle/herd_walk.gd")
 var louse = null
 
 
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
-	louse = Louse.new() if Louse.LOUSE_PROOF and where == "louse" else null
+	louse = Louse.new() if Louse.LOUSE_PROOF and where == "louse" else (HerdWalk.new() if HerdWalk.HERD_WALK and where == "herdwalk" else null)
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
@@ -2591,8 +2595,13 @@ func _build(where: String, arrive: String) -> void:
 	if louse != null:
 		louse.hero = hero
 		louse.sfx = hero.sfx
-		louse.herd = _arg("herd") == "1"
-		louse.lay(floor_layer, _place)
+		if louse is Louse:
+			louse.herd = _arg("herd") == "1"
+			louse.lay(floor_layer, _place)
+		else:
+			louse.map = map
+			louse.stands = stands
+			louse.lay(floor_layer, _place)
 		_place.add_child(louse)
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -4875,6 +4884,10 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 func _shoot(hero: Hero, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
+	if _arg("only") == "herdwalk":
+		await load("res://scripts/jungle/check_herd_walk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "louse":
 		await load("res://scripts/jungle/check_louse.gd").new().run(self, hero, dir)
 		get_tree().quit()

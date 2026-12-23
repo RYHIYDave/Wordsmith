@@ -2,7 +2,7 @@
 // moss for a beard; hide of bark and slate. Nothing of the game imports this file (tools/godot_louse.ts bakes from it).
 // A head's own measures: f forward out of its mouth, l to its left, u up; a tile each at the size of the mouth's fight; 0 0 0 on the chin's
 // own floor, under the jaw's hinge. The lower jaw is the floor he stands on: it is the UPPER head that lifts as the mouth opens.
-import { Scene, add, clamp, cross, dot, fbm, h3, hang, leaf, mix, mul, norm, plates, cell, ramp, rng, step, sub, tuft, vn, frond, drop } from './beasts_ink';
+import { Scene, add, clamp, cross, dot, fbm, h3, hang, leaf, mix, mix3, mul, norm, plates, cell, ramp, rng, step, sub, tuft, vn, frond, drop } from './beasts_ink';
 import type { Ctx, Opt, Prim, V3 } from './beasts_ink';
 
 export const D = Math.PI / 180;
@@ -73,7 +73,7 @@ export const stoneStuff = {
 };
 
 // ---- THE HEAD -------------------------------------------------------------------------------------------------------------------------
-export interface HeadParts { low: number; gum: number; teeth: number; up: number; roof: number; fangs: number; eye: number; lid: number; throat: number }
+export interface HeadParts { low: number; gum: number; teeth: number; up: number; roof: number; fangs: number; eye: number; lid: number; throat: number; corner: number }
 /** The row of teeth: where one stands at `t` (-1 its right end to 1 its left), in the head's measures. */
 export const ROW = (t: number): [number, number] => [9.7 * Math.sqrt(1 - 0.62 * t * t * Math.abs(t)) , 5.5 * t];
 /** The gap in the middle of the lower row, worn by her: half as wide as this. */
@@ -143,6 +143,7 @@ export function head(s: Scene, fr: Frame, open: number, lid: number, m: { hide: 
     E(up, 0.8, e * 5.3, 2.4, 3.1, 1.6, 1.5, { ...G, blend: 1.1 }, e * 6);
     R(up, [4.6, e * 2.4, 5.0], [8.6, e * 2.0, 4.5], 0.75, 0.6, { ...G, blend: 1.0 });
     E(up, 9.6, e * 2.5, 4.05, 1.55, 1.45, 1.0, { ...G, blend: 0.8 }, e * 18);
+    E(up, 5.0, e * 5.45, 2.2, 1.3, 0.75, 1.5, { ...G, blend: 0.8 });
     // (knobs of old bone along its crown)
     for (let i = 0; i < 4; i++) E(up, 1.8 - i * 1.7, e * (1.5 + 0.35 * i), 6.05 + 0.15 * i, 0.75, 0.6, 0.62, { ...G, blend: 0.5 });
   }
@@ -187,6 +188,23 @@ export function head(s: Scene, fr: Frame, open: number, lid: number, m: { hide: 
     s.rod(a, c, (0.95 - 0.09 * i) * k, (0.6 - 0.07 * i) * k, { ...G, blend: 0.55 * k, tag: 9 });
     s.rod(c, b, (0.6 - 0.07 * i) * k, (0.95 - 0.09 * i) * k, { ...G, blend: 0.55 * k, tag: 9 });
   }
+  // THE MOUTH'S CORNERS: cheek stretched between the jaws in folds, the foremost bowed back like a drawn curtain, each behind it deeper in
+  // the dark; wet threads across them. They go with the jaws: slack and folded away when it is shut, drawn thin when it is wide.
+  const corner = s.group({ disp: rough(0.16, 0.4) }), pull = step(0, 26, open);
+  if (deep && open > 4) for (const e of [-1, 1]) {
+    const F = 4, tuck = 1.5 * (1 - pull), at = (i: number, v: number): V3 => {
+      const a = fr.to(6.3 - 0.95 * i - tuck, e * (5.25 - 0.28 * i - 0.5 * tuck), -0.5), b = up.to(6.5 - 0.95 * i - tuck, e * (5.0 - 0.3 * i - 0.5 * tuck), 1.1), bow = Math.pow(Math.sin(Math.PI * v), 0.8);
+      return add(add(mix3(a, b, v), fr.F, -(0.35 + 2.1 * pull) * (1 - 0.07 * i) * bow * k), fr.L, -e * (0.15 + 0.34 * (i % 2)) * bow * k);
+    };
+    for (let i = 0; i < F; i++) for (let j = 0; j < 7; j++) {
+      const v = j / 7, w = (j + 1) / 7, r = (t: number): number => (i % 2 ? 0.24 : 0.36) * (1 + 0.8 * Math.pow(Math.abs(2 * t - 1), 2)) * mix(1.25, 0.9, pull) * k;
+      s.rod(at(i, v), at(i, w), r(v), r(w), { mat: m.gum, g: corner, blend: 0.13 * k, tag: 120 + i });
+    }
+    for (let i = 0; i < 7; i++) {
+      const v0 = 0.12 + 0.11 * h3(i, 3), v1 = 0.62 + 0.3 * h3(i, 5), a = at(-0.2 + i * 0.55, v1), b = at(-0.6 + i * 0.3 - 0.5 * h3(i, 7), v0), c = add(add(mix3(a, b, 0.5), fr.U, -0.2 * k), fr.F, (0.5 + 0.5 * h3(i, 9)) * k);
+      s.line([a, c, b], [0.04 * k, 0.014 * k, 0.035 * k], { mat: m.gum, g: corner, blend: 0.05 * k, tag: 13 });
+    }
+  }
   // THE THROAT: a gullet going back and down into the dark, ring behind ring
   const throat = s.group({ disp: (x, y, z) => { const q = fr.back([x, y, z]); return (Math.sin(q[0] * 5.2 + 2 * vn(q[1] * 0.8, q[2] * 0.8, 1)) * 0.13 + (fbm(q[0], q[1], q[2]) - 0.5) * 0.3) * k; } });
   if (deep) {
@@ -194,7 +212,7 @@ export function head(s: Scene, fr: Frame, open: number, lid: number, m: { hide: 
     s.rod(fr.to(3.4, 0, 1.6), fr.to(-3.6, 0, 0.2), 3.4 * k, 1.5 * k, { mat: m.flesh, g: throat, carve: true, blend: 0.6 * k, tag: 10 });
     s.ell(fr.to(-4.4, 0, 0.2), fr.way(1, 0, 0), fr.way(0, 3, 0), fr.way(0, 0, 3), { mat: m.flesh, g: throat, tag: 10 });
   }
-  return { parts: { low, gum, teeth, up: ug, roof, fangs, eye, lid: lidg, throat }, up };
+  return { parts: { low, gum, teeth, up: ug, roof, fangs, eye, lid: lidg, throat, corner }, up };
 }
 
 /** The mouth's wet stuffs, given the lower jaw's frame. */
@@ -217,6 +235,8 @@ export const gumStuff = (fr: Frame): { ramp: typeof RAMPS.gum; paint: (c: Ctx) =
   paint: (c) => {
     const q = fr.back([c.x, c.y, c.z]);
     c.bump = (vn(q[0] * 4, q[1] * 4, q[2] * 4) - 0.5) * 0.24; c.wet = 0.5;
+    if (c.tag >= 120) { const i = c.tag - 120; c.k = mix(1.5, 0.35, i / 3); c.add = i % 2 ? -0.05 : 0.1 - 0.02 * i; c.wet = 1.1; c.bump *= 0.7; }
+    if (c.tag === 13) { c.add = 0.42; c.wet = 0.9; }
     // (the lip's outer side is hide again, moss coming in over it)
     if (c.tag === 3 && fbm(q[0] * 1.1, q[1] * 1.1, 5) + c.nz * 0.12 > 0.5) { c.ramp = vn(q[0] * 1.7, q[1] * 1.7, 2) > 0.5 ? RAMPS.moss : RAMPS.hide; c.wet = 0.1; }
   },

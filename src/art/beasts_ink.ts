@@ -260,6 +260,8 @@ export function render(s: Scene, L: Look): Picture {
       const a = Math.floor((px * SU[0] + py * SU[1] + pz * SU[2] - lu0) * 24), b = Math.floor((px * SV[0] + py * SV[1] + pz * SV[2] - lv0) * 24);
       if (a >= 0 && b >= 0 && a < LN && b < LN) leaf[b * LN + a] = Math.max(leaf[b * LN + a], px * sun[0] + py * sun[1] + pz * sun[2]);
     }
+    // (only its shade: it stands in a picture of its own)
+    if (D[i + 6] < 0) continue;
     const x = Math.floor(px * T + ox), y = Math.floor(oy - (py * EU[1] + pz * EU[2]) * T);
     if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const z = py * EO[1] + pz * EO[2], j = y * w + x;
