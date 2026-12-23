@@ -642,8 +642,12 @@ var _show_due := false
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and _show_due and visible:
+		# (where its own step last placed it: the others' jostling since, monsters.gd _part, shows from its next step, as for everyone)
+		var now := world
+		world = _placed
 		_place()
 		_show()
+		world = now
 
 
 func step(dt: float, hero) -> void:
@@ -2755,7 +2759,12 @@ var _cut_at := Vector2.INF
 var _cut_mat: Material = null
 
 
+## (where it was when it was last placed)
+var _placed := Vector2.ZERO
+
+
 func _place() -> void:
+	_placed = world
 	position = Iso.to_screen(world.x, world.y)
 	# (the ground's lift under it asked for again only when it has moved)
 	if mgr == null or mgr.map == null:
