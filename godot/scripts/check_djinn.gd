@@ -45,7 +45,7 @@ func run(m, h, d: String) -> void:
 	D = Djinn.new()
 	D.begin(main, hero, main.oasis)
 	put(Vector2(-60, 250))
-	await main._wait(2.0 if B != null else 6.0)
+	await main._wait(5.0 if B != null else 6.0)
 	if B != null:
 		await B.run(self)
 	else:

@@ -12,7 +12,7 @@ const Monster := preload("res://scripts/monster.gd")
 
 ## HOW HARD EACH OF HIS BLOWS IS, before what the hero withstands of it
 const HARM := {"fists": 142.0, "stall": 134.0, "breath": 122.0, "burst": 108.0, "burning": 18.0}
-const LIFE := 4900.0
+const LIFE := 5200.0
 ## how long the stones tell of a blow, beyond his own wind-up; how long he stands open after; how long he is low
 const TELLS := [0.35, 0.22, 0.12]
 const OPEN := [1.15, 0.85, 0.65]
@@ -22,7 +22,7 @@ const FREE_AT := Vector2(0, 95)
 const FREE := Vector2(560, 246)
 const SHRUNK := 0.816
 ## the jars about the square, and those by the walls
-const JARS := [Vector2(-265, 60), Vector2(-300, 235), Vector2(80, 235), Vector2(200, 40), Vector2(-100, -60),
+const JARS := [Vector2(-265, 60), Vector2(-300, 235), Vector2(80, 235), Vector2(200, 40),
 	Vector2(-455, -20), Vector2(-190, -135), Vector2(250, -110), Vector2(470, 70)]
 const MOST_DOORS := 8
 
@@ -53,6 +53,7 @@ var TELL := 0.35
 var force := ""
 var _twice := false
 var _turn_of := 0
+var _been: Array = []
 var _last_acts: Array = []
 var _burnt_at := -9.0
 var _hurt_at := -9.0
@@ -211,7 +212,7 @@ func _spill(j: Dictionary) -> void:
 
 func _steam(p: Vector2, n: int, wide: float) -> void:
 	for i in n:
-		D.air.gout(p - A + Vector2(randf_range(-wide, wide), randf_range(-26, 8)), Vector2(randf_range(-50, 50), randf_range(-150, -30)), randf_range(1.2, 2.6), 3, -1.0, 46.0, 0.12)
+		D.air.gout(p - A + Vector2(randf_range(-wide, wide), randf_range(-26, 8)), Vector2(randf_range(-50, 50), randf_range(-150, -30)), randf_range(1.2, 2.6), 3, -9.0 if randf() < 0.6 else -3.0, 46.0, 0.3)
 
 
 func _run_water(dt: float) -> void:
@@ -235,8 +236,9 @@ func _run_water(dt: float) -> void:
 	for b in D.doors + ring:
 		if b.wet > 8.8 and randf() < dt * 9.0:
 			_steam(b.position, 1, b.wide)
-	if st == "low" and t < 3.4 and randf() < dt * 22.0:
-		_steam(D.position + Vector2(0, 14), 1, 150.0)
+	# (off his back and his arms, behind the hero who strikes him)
+	if st == "low" and t < 4.2 and randf() < dt * 15.0:
+		D.behind.gout(Vector2(randf_range(-210, 210), randf_range(-170, -40)), Vector2(randf_range(-30, 30), -90), randf_range(1.2, 2.2), 3, -9.0 if randf() < 0.6 else -3.0, 40.0, 0.25)
 	waters = waters.filter(func(q): return q["t"] < 1.3)
 
 
@@ -257,7 +259,9 @@ func _douse(b) -> void:
 	D.fire_to = 0.0
 	D.fire = minf(D.fire, 0.45)
 	D.play("fall", "low")
-	_steam(b.position, 26, 130.0)
+	_steam(b.position + Vector2(0, -30), 9, 170.0)
+	for i in 14:
+		D.behind.gout(Vector2(randf_range(-190, 190), randf_range(-190, -20)), Vector2(randf_range(-50, 50), randf_range(-170, -50)), randf_range(1.4, 2.6), 3, -9.0 if i % 2 else -3.0, 46.0, 0.25)
 	D._say("gate_fire_out", 5.0)
 	D._say("chained_hurt", 2.0)
 	main.fx.kick(4.0)
@@ -300,7 +304,7 @@ func _sink() -> void:
 
 
 ## Which fire he comes out of: one that burns, the hero before it and not far, and not the one he went into.
-func _choose(not_these: Array):
+func _choose(not_these: Array, ghost_room := false):
 	var h := hero_at()
 	var best = null
 	var most := -1e9
@@ -308,11 +312,25 @@ func _choose(not_these: Array):
 		if b.wet > 0.0 or b in not_these or edge(b.position) > 0.96:
 			continue
 		var o: Vector2 = h - b.position
-		var s := randf() * 110.0
+		# (never the same corner over and over: where he was lately, no)
+		if b in _been:
+			continue
+		if ghost_room and not_these.any(func(n): return n != null and is_instance_valid(n) and absf(n.position.x - b.position.x) < 330.0):
+			continue
+		var s := randf() * 130.0
 		s -= absf(o.y - (95.0 if phase == 1 else 56.0)) * (1.4 if o.y > 10.0 else 4.0)
 		s -= maxf(0.0, absf(o.x) - 150.0) * 0.7
 		if s > most:
 			most = s
+			best = b
+	return best
+
+
+## (the nearest that burns at all, when none is as he would have it)
+func _any(not_these: Array):
+	var best = null
+	for b in D.doors:
+		if b.wet <= 0.0 and not b in not_these and edge(b.position) < 1.0 and (best == null or hero_at().distance_to(b.position) < hero_at().distance_to(best.position)):
 			best = b
 	return best
 
@@ -348,6 +366,7 @@ func _process(dt: float) -> void:
 		if int(j["prop"]["state"]) != 0 and not j.has("spilt"):
 			_spill(j)
 	_run_water(dt)
+	m.seen = D.body.visible and not over
 	if over:
 		return
 	_physics_like(dt)
@@ -371,6 +390,8 @@ func _process(dt: float) -> void:
 			if not D.body.visible:
 				var was = D.home_fire
 				door = _choose([was])
+				if door == null:
+					door = _any([was])
 				if door == null:
 					# (every door shut: he waits under the stones for one to burn again)
 					D.home_fire = null
@@ -431,6 +452,9 @@ func _process(dt: float) -> void:
 func _warn() -> void:
 	_go("warn")
 	count("out")
+	_been.append(door)
+	if _been.size() > 2:
+		_been.pop_front()
 	door.pace = 3.0
 	door.to = 1.9
 	D._say("fire_pop", 2.0)
@@ -438,7 +462,7 @@ func _warn() -> void:
 	tell(0, door.position + Vector2(0, 10), 138.0, 0.7 + 11.0 / 30.0)
 	_stand_there(door.position)
 	if phase == 3 and ghost == null and not _twice:
-		var other = _choose([door, D.home_fire])
+		var other = _choose([door], true)
 		if other != null:
 			ghost = Ghost.new(self, other)
 			town.stands.add_child(ghost)
@@ -486,10 +510,10 @@ func _next_act() -> void:
 	_go("tell")
 	match a:
 		"fists":
-			_omen = tell(0, D.position + Vector2(-120.0 * D.side, 113.0), 195.0, TELL + 27.0 / 30.0)
+			_omen = tell(0, D.position + Vector2(-120.0 * D.side, 113.0), 205.0, TELL + 27.0 / 30.0)
 		"draw":
 			D.aim = hero_at()
-			_omen = tell(1, D.position, 78.0, TELL + 24.0 / 30.0)
+			_omen = tell(1, D.position, 84.0, TELL + 24.0 / 30.0)
 			_lane()
 		"throw":
 			D.aim = hero_at()
@@ -509,8 +533,20 @@ func _aim_on(dt: float) -> void:
 		return
 	if edge(h) > 0.86:
 		h = A + FREE_AT + (h - A - FREE_AT) / edge(h) * 0.86
+	if acts[0] == "throw":
+		h = _clear(h)
 	D.aim = (D.aim as Vector2).move_toward(h, dt * 260.0)
 	_omen.move_to(D.aim)
+
+
+## Where a stall may come down: not on another fire, nor on his lamp's heap (one door apart from the next).
+func _clear(p: Vector2) -> Vector2:
+	for n in 3:
+		for q in D.doors.map(func(b): return b.position) + [A + D.HEAP]:
+			var o: Vector2 = (p - q) * Vector2(1, Ground.DEEP)
+			if o.length() < 175.0:
+				p = q + (o.normalized() if o.length() > 1.0 else Vector2(0.6, 0.8)) * 178.0 / Vector2(1, Ground.DEEP)
+	return p
 
 
 func _lane() -> void:
@@ -550,7 +586,7 @@ func _phase(n: int) -> void:
 
 
 func hurt(dmg: float) -> void:
-	D._hit = maxf(D._hit, 0.07)
+	D._hit = maxf(D._hit, 0.05)
 	_taken += dmg
 	var k := m.life / m.max_life
 	if phase < 2 and k < 0.65:
@@ -573,11 +609,13 @@ func _end() -> void:
 	D._blow = 0.0
 	for b in ring:
 		b.to = 0.0
+	# (out of the reach of the thumb's aim while he is torn down)
+	m.world = _world(Vector2(0, -2600))
 	await D.die()
 	m.world = Iso.to_world(D.lamp.position)
 	gone = true
 	m._take(99.0, "phys", false, false, [], false, true)
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(1.3).timeout
 	left = true
 
 
@@ -706,8 +744,8 @@ class Eye:
 		if f.over:
 			him = f.D.lamp.position
 		var box := Rect2(h - Vector2(150, 90), Vector2(300, 100))
-		box = box.merge(Rect2(him - Vector2(190, 424), Vector2(380, 440)))
-		if f.ghost != null and absf(f.ghost.position.x - h.x) < 520.0:
+		box = box.merge(Rect2(him - Vector2(190, 462), Vector2(380, 478)))
+		if f.ghost != null and absf(f.ghost.position.x - h.x) < 1000.0:
 			box = box.merge(Rect2(f.ghost.position - Vector2(120, 400), Vector2(240, 400)))
 		if f.over and f.D.lamp_down:
 			box = Rect2(h - Vector2(260, 210), Vector2(520, 230))

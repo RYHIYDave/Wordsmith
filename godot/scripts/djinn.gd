@@ -528,7 +528,7 @@ func _land_fists() -> void:
 	for i in 60:
 		var a := randf() * TAU
 		before.spark(p + Vector2(randf_range(-80, 80), 0), Vector2(cos(a) * 340.0, sin(a) * 120.0 - randf_range(160, 520)), randf_range(0.6, 1.3))
-	_strike(position + (Vector2(-120.0 * side, 113.0) if fight != null else p), 195.0, 18.0, "fists")
+	_strike(position + (Vector2(-120.0 * side, 113.0) if fight != null else p), 205.0, 18.0, "fists")
 
 
 var _cracks: Array = []
@@ -674,7 +674,7 @@ func _blowing(dt: float) -> void:
 					b.thin = _hides(b.position)
 					b.stand_in(town.stands)
 					_street.append({"b": b, "t": 0.0})
-					if not _scorched and _strike(p, 78.0, 6.0, "breath"):
+					if not _scorched and _strike(p, 84.0, 6.0, "breath"):
 						_scorched = true
 					main.fx.kick(2.2)
 					for i in 3:

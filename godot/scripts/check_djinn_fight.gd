@@ -1,14 +1,14 @@
 ## THE FIRE DJINN FOUGHT, by one who looks and by one who does not (check_djinn.gd --fight=careful|careless --cls=warrior|mage|ranger
 ## --seed=n; tools/djinn_fights.sh for all of them, a table; `--film=1` with the pictures and the sound). The hero is the one the game
 ## tries floor 7 with (main.gd trial_run), his life his own, no flask drunk. He walks, lunges and strikes as a hand on the glass has him do;
-## the careful one knows of a blow what the stones tell, 0.4 s after they begin to; one blow in four he does not see at all.
+## the careful one knows of a blow what the stones tell, 0.4 s after they begin to; one blow in three he does not see at all.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Ground := preload("res://scripts/djinn_ground.gd")
 const Save := preload("res://scripts/save.gd")
 const SEES := 0.4
-const LATE := 4
+const LATE := 3
 const PACE := 200.0
 var C
 var D
@@ -95,7 +95,7 @@ func _dodge() -> bool:
 	return true
 
 
-## (one blow in four he looks elsewhere)
+## (one blow in three he looks elsewhere)
 func _dreams(q: Dictionary) -> bool:
 	if not q.has("late"):
 		q["late"] = randi() % LATE == 0
@@ -182,6 +182,18 @@ func play(dt: float) -> void:
 			hero.auto_whirl = true
 
 
+## (after the glass has been read, before he takes his step)
+class Hand:
+	extends Node
+	var b
+
+	func _process(dt: float) -> void:
+		b.play(dt)
+
+
+var _hand
+
+
 func begin(c) -> void:
 	C = c
 	main = c.main
@@ -200,29 +212,41 @@ func run(c) -> void:
 	whole = hero.max_life + hero.max_barrier
 	hero.unhurt = false
 	hero.practice = false
-	main._touch.on = false
+	main.loot.points = 0
+	hero.walked = 9999.0
+	main.loot.taught = true
+	var Talents = load("res://scripts/talents.gd")
+	for i in 40:
+		for tl in Talents.tree(cls)["talents"]:
+			if Talents.ported(cls, tl["id"]) and not hero.talents.has(tl["id"]) and Talents.take_problem(cls, main.loot.talent_level(), hero.talents, tl["id"]) == "":
+				hero.talents.append(tl["id"])
+				break
+	hero.talents_changed()
+	_hand = Hand.new()
+	_hand.b = self
+	_hand.process_priority = -50
+	main.add_child(_hand)
 	hero.blow_log = []
 	var film: bool = main._arg("film") == "1"
 	if film:
 		DirAccess.make_dir_recursive_absolute(C.dir + "/film")
 		RenderingServer.frame_post_draw.connect(_keep)
-		print("DJINN FILM FROM %d" % Engine.get_process_frames())
+		# (his first moments in the lamp are cut)
+		print("DJINN FILM FROM %d" % (Engine.get_process_frames() + 10))
 	var end := -1.0
-	var top := {}
+	var taken := 0.0
 	var kept := 1.0
 	var life0: float = hero.max_life
 	while t < 200.0:
-		play(main.get_process_delta_time())
 		if OS.get_environment("DJINN_TRACE") == "2" and int(t * 3.0) != int((t - 0.0334) * 3.0):
 			print("DJINN bot %.1f at %s he %s %s %s life %d; dir %s strike %s act %s doing %s mana %d" % [t, (at() - F.A).round(), F.st, D.move, (D.position - F.A).round(), F.m.life, hero.auto_dir.snapped(Vector2(0.1, 0.1)), hero.auto_attack, hero._act, doing, hero.mana])
-		var on = F._last_acts[-1] if not F._last_acts.is_empty() else "burst"
 		for q in hero.blow_log:
 			var share: float = (float(q.get("dmg", 0.0)) + float(q.get("barrier", 0.0))) / whole
 			if share <= 0.0:
 				continue
 			var k := "%d" % roundi(share * 100.0)
 			by[k] = by.get(k, 0) + 1
-			top[on] = maxf(top.get(on, 0.0), share)
+			taken += share
 		hero.blow_log = []
 		if not F.over:
 			kept = clampf(hero.life / life0, 0.0, 1.0)
@@ -239,12 +263,12 @@ func run(c) -> void:
 			break
 		await main.get_tree().process_frame
 	if film:
-		for i in 45:
+		for i in 15:
 			await main.get_tree().process_frame
 		RenderingServer.frame_post_draw.disconnect(_keep)
 		print("DJINN FILM TO %d" % Engine.get_process_frames())
-	print("DJINN FIGHT | %s | %s | %s | %.0f s | life kept %d%% (least %d%%) | he had %d%% left | phase %d | low %d x | %s | shares %s | lunges %d | hero %d+%d" % [cls, "careful" if careful else "careless",
-		"WON" if F.over else ("fell" if hero.life <= 0.0 or not hero.alive else "no end"), end if end > 0.0 else t, roundi(kept * 100.0), roundi(low_at * 100.0), roundi(100.0 * F.m.life / F.m.max_life),
+	print("DJINN FIGHT | %s | %s | %s | %.0f s | life kept %d%% (least %d%%) | blows took %d%% of the whole | he had %d%% left | phase %d | low %d x | %s | shares %s | lunges %d | hero %d+%d" % [cls, "careful" if careful else "careless",
+		"WON" if F.over else ("fell" if hero.life <= 0.0 or not hero.alive else "no end"), end if end > 0.0 else t, roundi(kept * 100.0), roundi(low_at * 100.0), roundi(taken * 100.0), roundi(100.0 * F.m.life / F.m.max_life),
 		F.phase, F.low_n, str(F.tally), str(by), lunges, hero.max_life, hero.max_barrier])
 
 
