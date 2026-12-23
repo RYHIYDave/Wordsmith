@@ -1,0 +1,76 @@
+## (scratch) The Chained One's gateway after the crank is turned, home by the waypoint and back: is it open?
+extends "res://scripts/check_boss_intro.gd"
+
+
+func _say(tag: String) -> bool:
+	var g := {}
+	for d in M.map.doors:
+		if d["kind"] == "bossgate":
+			g = d
+	var W: Array = g["tiles"].map(func(t): return int(M.map.walk[int(t)]))
+	var S: Array = g["tiles"].map(func(t): return int(M.map.shut[int(t)]))
+	var F = M.furnace
+	# (walked by the stick, straight through its middle)
+	var mid := Vector2(g["middle"]["x"], g["middle"]["y"])
+	var room: Dictionary = M.map.room(int(g["room"]))
+	var hall := Vector2(float(room["x"]) + float(room["w"]) / 2.0, float(room["y"]) + float(room["h"]) / 2.0)
+	var into: Vector2 = Vector2(0.0, signf(hall.y - mid.y)) if g["alongX"] else Vector2(signf(hall.x - mid.x), 0.0)
+	print("GATEWAY %s: can the hall be walked to from where he came in: %s" % [tag, M._walks_to(h.world, room)])
+	h.world = mid - into * 2.5
+	h.unhurt = true
+	await _secs(0.3)
+	await _walk(mid + into * 3.0, 5.0, func() -> bool: return false)
+	var through: float = (h.world - mid).dot(into)
+	print("GATEWAY %s: laying %s, quest '%s', furnace step %s gone %s; its tiles walk %s shut %s want %s; walked at: %s (%.2f tiles past its middle)" % [tag, load("res://scripts/new_floor.gd").pick, M.loot.furnace, F.step if F != null else "none", F.gone if F != null else "-", W, S, g["want"], "THROUGH" if through > 0.8 else "STOPPED", through])
+	return through > 0.8
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	M.loot.taught = true
+	await _onto(3)
+	h = M.hero
+	h.unhurt = true
+	var F = M.furnace
+	if M._arg("probe") == "endless":
+		M.open_endless(20)
+		M.in_endless = true
+		M.endless_floor = 3
+		await M.go_to("floor3", "down")
+		await _secs(1.5)
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o) and not o.boss:
+				M._monsters.take_off(o)
+		await _say("an endless level laid on floor 3 (story here %s)" % M.story_here())
+		print("GATEWAY DONE")
+		return
+	await _say("1 the furnace burning")
+	# THE CRANK, as he turns it: the gear his, he walks up to it
+	F._taken("gear", h.world)
+	h.world = M._free_near(Vector2(F._crank["x"], F._crank["y"]))
+	await _secs(6.0)
+	print("GATEWAY the crank turned by him: step %s, quest '%s'" % [F.step, M.loot.furnace])
+	if M._arg("probe") != "walkfirst":
+		pass
+	else:
+		await _say("2 the crank turned, the same visit")
+		M.go_warp("town")
+		await _secs(2.0)
+		M.go_warp("floor3")
+		await _secs(2.0)
+		await _say("3 home by the waypoint and back, the boss alive")
+		print("GATEWAY DONE")
+		return
+	M.go_warp("town")
+	await _secs(2.0)
+	print("GATEWAY in %s" % M.place)
+	M.go_warp("floor3")
+	await _secs(2.0)
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+	await _say("2 home by the waypoint and back, the boss alive, never having been in")
+	await M._snap(dir.path_join("gateway.png"))
+	print("GATEWAY DONE")

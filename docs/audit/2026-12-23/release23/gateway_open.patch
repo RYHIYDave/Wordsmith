@@ -1,0 +1,13 @@
+--- a/godot/scripts/main.gd
++++ b/godot/scripts/main.gd
+@@ -2890,6 +2890,10 @@
+ 	# (floor 3 while its furnace burns: the fire in the Chained One's gateway, the forge crank: furnace.gd)
+ 	furnace = null
+ 	# (ENDLESS MODE, NO STORY: an endless level's floor 3 without its furnace burning: game.ts furnaceBurns, storyHere)
++	# (the floor's file has the Chained One's gateway barred: opened; a furnace that burns bars it itself, furnace.gd _ready)
++	if map.furnace != null and int(map.furnace.get("gate", -1)) >= 0:
++		for t in map.doors[int(map.furnace["gate"])]["tiles"]:
++			map.walk[int(t)] = 1
+ 	if map.furnace != null and story_here():
+ 		furnace = Furnace.new()
+ 		furnace.main = self

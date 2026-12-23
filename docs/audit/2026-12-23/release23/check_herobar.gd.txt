@@ -1,0 +1,238 @@
+## (scratch, never in the game) His bar and his thumb's mark, frame by frame, round a boss's entrance: --only=herobar --bosskind= --probe=
+extends "res://scripts/check_boss_intro.gd"
+
+var T
+var rows: Array = []
+var tracing := false
+var mark := ""
+
+
+func _ev(down: bool, idx: int, gp: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = idx
+	e.pressed = down
+	e.position = gp * 2.0
+	T._input(e)
+
+
+func _drag(idx: int, gp: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = idx
+	e.position = gp * 2.0
+	T._input(e)
+
+
+func _cine():
+	if UCine._on != null and is_instance_valid(UCine._on):
+		return UCine._on
+	if Cine._on != null and is_instance_valid(Cine._on):
+		return Cine._on
+	return null
+
+
+func _trace() -> void:
+	tracing = true
+	while tracing:
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(h):
+			rows.append([Engine.get_frames_drawn(), "nohero"])
+			continue
+		var c = _cine()
+		rows.append([Engine.get_frames_drawn(), int(h.scene_on), int(h.bar_off), snappedf(c._k, 0.01) if c != null else -1.0, snappedf(h.held, 0.01), int(T.stick["active"]), int(M.get_tree().paused), str(h._act), h.world, int(h.alive), mark, M.place])
+
+
+func _tell(tag: String) -> void:
+	var first := -1
+	var last := -1
+	var f_bar := -1
+	var f_back := -1
+	var prev = null
+	for r in rows:
+		if r.size() < 5:
+			continue
+		if r[1] == 1 and first < 0:
+			first = r[0]
+		if r[1] == 1:
+			last = r[0]
+		if r[2] == 1 and f_bar < 0:
+			f_bar = r[0]
+		if r[2] == 1:
+			f_back = r[0] + 1
+		if prev == null or r[1] != prev[1] or r[2] != prev[2] or r[6] != prev[6] or r[7] != prev[7] or r[9] != prev[9] or r[10] != prev[10] or r[11] != prev[11] or r[5] != prev[5]:
+			print("HB %s f%d held_by_scene %d bar_off %d k %.2f held %.2f stick %d paused %d act '%s' alive %d mark '%s' %s at %s" % [tag, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[9], r[10], r[11], r[8]])
+		prev = r
+	print("HB %s SUM scene f%d..f%d, bar away f%d, bar back f%d (%d frames after the scene let go); last frame bar_off %s" % [tag, first, last, f_bar, f_back, f_back - last - 1, h.bar_off])
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	T = M._touch
+	T.on = true
+	_clock()
+	Cine.BOSS_INTROS = true
+	M.loot.taught = true
+	var kind: String = M._arg("bosskind")
+	for p in M._arg("probe").split(","):
+		rows = []
+		mark = p
+		await _one(kind, p)
+		tracing = false
+		await _frames(3)
+		_tell("%s/%s" % [kind, p])
+		var end_ok: bool = not h.bar_off and not h.scene_on
+		_line(end_ok, "%s %s: at the end his bar is not put away (%s) and no scene holds him (%s)" % [kind, p, h.bar_off, h.scene_on])
+	print("HEROBAR: %d checks, %d wrong" % [n, bad])
+
+
+func _one(kind: String, p: String) -> void:
+	M.get_tree().paused = false
+	await _onto(int(Door.entry(kind)[1]))
+	h = M.hero
+	M.loot.taught = true
+	var boss = _boss(kind)
+	var to: Vector2
+	if kind == "unfinished":
+		h.world = M._free_near(boss.world + boss.face * 19.0)
+		to = boss.world
+	else:
+		var w: Dictionary = _ways_in(boss)[0]
+		h.world = w["from"]
+		to = w["to"]
+	h.unhurt = p != "dieafter"
+	h.life = h.max_life * 0.7
+	await _secs(0.6)
+	_trace()
+	if p == "film":
+		_roll()
+	# (a real thumb: put down, pushed the way he has to go, never lifted)
+	var V: Vector2 = T.view_size()
+	var o := Vector2(70.0, V.y - 60.0)
+	_ev(true, 5, o)
+	var t := 0.0
+	while not h.scene_on and t < 14.0:
+		var dw: Vector2 = to - h.world
+		var s: Vector2 = (Iso.to_screen(dw.x, dw.y) - Iso.to_screen(0, 0)).normalized()
+		_drag(5, o + s * 17.0)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	_line(h.scene_on, "%s %s: the scene holds him, his thumb down (%.2f s walked)" % [kind, p, t])
+	if p in ["pause", "bag", "map"]:
+		await _secs(1.5)
+		mark = p + " open"
+		if p == "bag":
+			M._inv.toggle()
+		else:
+			M._mini.show_panel(p)
+		for i in 30:
+			await M.get_tree().process_frame
+		await M._snap(dir.path_join("hb_%s_%s_open.png" % [kind, p]))
+		if p == "bag":
+			M._inv.toggle()
+		else:
+			M._mini.show_panel("")
+		mark = p + " shut"
+	if p == "warp":
+		await _secs(1.5)
+		mark = "warp"
+		M.go_warp("town")
+		await _secs(2.5)
+		await M._snap(dir.path_join("hb_%s_warp_town.png" % kind))
+		_ev(false, 5, o)
+		return
+	if p == "stairs":
+		await _secs(1.5)
+		mark = "stairs"
+		await M.go_to("floor%d" % int(Door.entry(kind)[1]), "down")
+		await _secs(2.5)
+		_ev(false, 5, o)
+		return
+	if p == "bosscut":
+		await _secs(1.5)
+		boss.waits = false
+		boss.hurt(1e9)
+		if not boss.dead:
+			boss.life = 0.0
+			boss._die()
+		await _secs(3.0)
+		_ev(false, 5, o)
+		return
+	if p == "fallin":
+		await _secs(1.5)
+		await _die(kind, to)
+		_ev(false, 5, o)
+		return
+	while h.scene_on:
+		await M.get_tree().process_frame
+	# THE FIRST FRAME OF THE FIGHT
+	mark = "fight"
+	var at0: Vector2 = h.world
+	if p == "dieafter":
+		await _frames(3)
+		await _die(kind, to)
+		_ev(false, 5, o)
+		return
+	if p == "warpafter":
+		await _frames(3)
+		M.go_warp("town")
+		await _secs(2.5)
+		_ev(false, 5, o)
+		return
+	# (a tap of the other thumb at so many frames in: 0.1 s down)
+	var moved := -1.0
+	var struck := -1.0
+	var tt := 0.0
+	var tapped := false
+	var up := false
+	var tap_at := 0.2
+	while tt < 1.6:
+		await M.get_tree().process_frame
+		tt += M.get_process_delta_time()
+		if moved < 0.0 and h.world.distance_to(at0) > 0.05:
+			moved = tt
+		if not tapped and tt >= tap_at:
+			tapped = true
+			_ev(true, 6, Vector2(V.x * 0.72, V.y * 0.55))
+		elif tapped and not up and tt >= tap_at + 0.08:
+			up = true
+			_ev(false, 6, Vector2(V.x * 0.72, V.y * 0.55))
+		if struck < 0.0 and h._act != "" and tapped:
+			struck = tt
+	_line(moved >= 0.0 and moved <= 0.5, "%s %s: the thumb never lifted: he goes %.2f s after he is let go" % [kind, p, moved])
+	_line(struck >= 0.0 and struck <= 0.75, "%s %s: a tap %.2f s into the fight strikes %.2f s in" % [kind, p, tap_at, struck])
+	if p == "film":
+		await _secs(1.5)
+		_rolling = false
+	_ev(false, 5, o)
+
+
+func _die(kind: String, _to: Vector2) -> void:
+	mark = "fallen"
+	h.stays_down = true
+	h.unhurt = false
+	h._invuln = 0.0
+	h.life = 0.0
+	h._fall()
+	var t := 0.0
+	while t < 5.0 and M._mini.open != "death":
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	print("HB death screen '%s', bar_off %s, scene_on %s" % [M._mini.open, h.bar_off, h.scene_on])
+	if M._mini.open == "death":
+		M._mini._press("death")
+	mark = "again"
+	await _secs(2.0)
+	h = M.hero
+	h.life = h.max_life * 0.7
+	await _secs(0.5)
+	await M._snap(dir.path_join("hb_%s_again.png" % kind))
+
+
+## (the touches' clock by the game's own time, not the wall's: a film's frames are slow to write)
+func _clock() -> void:
+	var ms := 1000.0
+	while true:
+		T.fake_now = int(ms)
+		await M.get_tree().process_frame
+		ms += M.get_process_delta_time() * 1000.0
