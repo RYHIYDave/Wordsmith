@@ -45,7 +45,8 @@ function painted(what: string): Pic[] {
   if (what === 'shared') {
     M.BURST.forEach((b, i) => out.push(trim(paintAt('unknot', b.t, 45, 1, { w: 760, h: 640, ax: 380, ay: 430 }), 380, 430, `burst:${i}`)));
     ALONE.forEach((t, i) => out.push(trim(paintAt('die', t + 1e-4, 0, 1, { w: 200, h: 200, ax: 100, ay: 130 }), 100, 130, `alone:${i}`)));
-    for (const k of ['rat', 'king', 'thief'] as const) for (let w = 0; w < 8; w++) for (let u = 0; u < 6; u++) out.push(trim(runnerAt(k, w, u / 6, w), 100, 135, `${k}${w}:${u}`));
+    // (a rat in each of three coats: black, chestnut, dun; the odd cream one shown for a dun)
+    for (const [k, name, coat] of [['rat', 'rata', 0], ['rat', 'ratb', 1], ['rat', 'ratc', 2], ['rat', 'ratd', 3], ['king', 'king', 0], ['thief', 'thief', 1]] as const) for (let w = 0; w < 8; w++) for (let u = 0; u < 6; u++) out.push(trim(runnerAt(k, w, u / 6, coat), 100, 135, `${name}${w}:${u}`));
     return out;
   }
   const yaw = Number(what) * 45;

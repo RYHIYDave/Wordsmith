@@ -1,7 +1,7 @@
 // ONE PICTURE OF THE GIANT RAT KING IN HIS FIGHT: move `list`, `t` seconds into it by its own clock, turned `yaw`; `fx` 0: the body bare.
-import { ENEMY_RIM } from './mkit';
 import type { Px } from '../engine/px';
-import { Comp, about, add, placedBits } from './ratking_parts';
+import { about, add, placedBits } from './ratking_parts';
+import { COATS, Skin } from './ratking_skin';
 import * as F from './ratking_fight';
 import * as M from './ratking_fight_moves';
 import * as H from './ratking_herald';
@@ -10,6 +10,8 @@ import type { V3 } from './skeleton';
 /** The middle of him, snout to rump, over the point the game knows him by. */
 export const BACK = 20;
 const Z: V3 = [0, 0, 1];
+/** (a line of the enemy's pink round him, all but dark: enough to part him from the floor) */
+const RIM = '#4a1c3c';
 export const poseAt = (list: string, t: number): F.FightPose => {
   switch (list) {
     case 'idle': return M.idle(t);
@@ -32,7 +34,7 @@ const FAST: Record<string, readonly [number, number][]> = { attack: [[0.8, 1.3]]
 const FLOOR_TAIL: V3[] = [[-3.4, 0, 3], [-7, 0.8, 1.5], [-11, 2.4, 0.9], [-15, 2.6, 0.8], [-18.6, 1, 0.8]];
 export interface Box { w: number; h: number; ax: number; ay: number }
 export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = { w: 560, h: 480, ax: 280, ay: 330 }): Px {
-  const c = new Comp(B.w, B.h, B.ax, B.ay, 1);
+  const c = new Skin(B.w, B.h, B.ax, B.ay, 1);
   const at = about([-BACK, 0, 0], Z, yaw);
   const ride = (p: V3, P: H.HeraldPose, turn = 0): void => F.riderInto(c, add(at, about(p, Z, yaw)), yaw - 12, P, turn);
   if (list === 'roll' && t >= M.ROLLED && t < M.OPENS) {
@@ -41,7 +43,7 @@ export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = {
     const u = t * 22;
     F.riderInto(c, about([-4, 0, F.BALL_R * 2 + 1 + 1.6 * Math.abs(Math.sin(u))], Z, yaw), yaw - 12, { ...CLING, lean: 6, hands: [[2, 8, 12], [1, -8.4, 11]], fists: undefined, feet: [[2.4 * Math.sin(u), 2.6, 1.4 * Math.max(0, Math.cos(u))], [-2.4 * Math.sin(u), -2.7, 1.4 * Math.max(0, -Math.cos(u))]] });
     F.litIn(c, null, [0, 0, 0], yaw, 0);
-    return c.done(ENEMY_RIM);
+    return c.done(RIM);
   }
   if (list === 'unknot' && t > 1.001) {
     const b = [...M.BURST].reverse().find((q) => t >= q.t - 1e-6) ?? M.BURST[0];
@@ -49,7 +51,7 @@ export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = {
     const up = Math.max(0, 176 + 60 * (b.t - 1) - 900 * (b.t - 1) ** 2);
     if (b.t < 1.25) F.riderInto(c, [0, 0, up], yaw - 25, H.FLUNG, -20 - 200 * (b.t - 1));
     F.litIn(c, null, [0, 0, 0], yaw, 0);
-    return c.done(ENEMY_RIM);
+    return c.done(RIM);
   }
   if (list === 'die' && t >= M.ALONE - 1e-6) {
     // THE LAST OF HIM: the small one, dropped out of the air where the King was; his crown gone; he feels for it, and looks up at you
@@ -61,10 +63,10 @@ export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = {
     const Q: H.HeraldPose = u < 0.16 ? { ...H.FLUNG, crown: undefined } : u < 0.42 ? FLAT : u < 0.54 ? SITS : u < 0.72 ? FEELS : u < 0.84 ? { ...FEELS, hy: 34 } : u < 0.96 ? { ...FEELS, hy: -34 } : { ...SITS, hp: 22, hunch: 20, gape: 0.1, lids: 0.35, brow: -1, look: [0, 0.3] };
     const n0 = 0;
     const bits = H.heraldBits(Q).filter((b) => b.piece !== 'crown');
-    c.add(placedBits(bits, [0, 0, u < 0.16 ? 34 * (1 - (u / 0.16) ** 2) : 0], 0, H.HERALD_S * 1.12), { shade: 1.15 });
+    c.bits(placedBits(bits, [0, 0, u < 0.16 ? 34 * (1 - (u / 0.16) ** 2) : 0], 0, H.HERALD_S * 1.12), F.smallOne, 0.7);
     void n0;
     F.litIn(c, null, [0, 0, 0], 0, 0);
-    return c.done(ENEMY_RIM);
+    return c.done(RIM);
   }
   const P = poseAt(list, t);
   const loop = list === 'idle' || list === 'walk';
@@ -83,26 +85,23 @@ export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = {
     ride(add(brow, [0, 0, drop]), drop > 4 ? H.FLUNG : holds ? CLING : H.CROWNED, drop > 4 ? -20 : 0);
   }
   F.litIn(c, P, at, yaw, P.jaw > 40 && (P.keepHead ?? 1) > 0.5 ? (list === 'words' ? 1.5 : 0.7) : 0);
-  return c.done(ENEMY_RIM);
+  return c.done(RIM);
 }
 
 /** The rats he is made of, running each by itself (`kind` 'rat'); the small one running with his crown on ('king'); the one that makes off with the crown ('thief'). `way` eighths round, `u` round its stride. */
 export function runnerAt(kind: 'rat' | 'king' | 'thief', way: number, u: number, seed: number): Px {
-  const c = new Comp(200, 180, 100, 135, 1);
+  const c = new Skin(200, 180, 100, 135, 1);
   const w = about([1, 0, 0], Z, way * 45);
-  const crown = (at: V3, k: number, lean: number): void => {
-    const bits = placedBits(H.heraldBits({ ...H.CROWNED, crown: { tilt: lean, up: 0 } }).filter((b) => b.piece === 'crown'), [0, 0, 0], 0, 1);
-    c.add(placedBits(bits, at, way * 45, H.HERALD_S * k), { shade: 1.5 });
-  };
-  if (kind === 'rat') c.add(F.runner(w, u, 2.15, seed), { shade: 0.98 });
-  else if (kind === 'thief') { c.add(F.runner(w, u, 2.5, seed), { shade: 1.05 }); crown(add([0, 0, -26 + 2 * Math.abs(Math.sin(u * 2 * Math.PI))], about([24, 0, 0], Z, way * 45)), 1.15, 40); }
-  else {
+  const crown = (at: V3, k: number, lean: number): void => c.bits(placedBits(placedBits(H.heraldBits({ ...H.CROWNED, crown: { tilt: lean, up: 0 } }).filter((b) => b.piece === 'crown'), [0, 0, 0], 0, 1), at, way * 45, H.HERALD_S * k), F.smallOne, 1.2);
+  if (kind !== 'king') F.loose(c, [0, 0, 0], 0, { p: [0, 0, (kind === 'rat' ? 1.6 : 1.9) * (4 + 0.7 * Math.abs(Math.sin(u * 2 * Math.PI)))], f: w, s: kind === 'rat' ? 1.6 : 1.9, coat: COATS[kind === 'rat' ? seed : 1], u });
+  if (kind === 'thief') crown(add([0, 0, -26 + 2 * Math.abs(Math.sin(u * 2 * Math.PI))], about([24, 0, 0], Z, way * 45)), 1.15, 40);
+  if (kind === 'king') {
     const a = u * Math.PI * 2;
     const P: H.HeraldPose = { ...H.CROWNED, lean: 30, hunch: 8, hp: 24, gape: 0.8, lids: 0, brow: -1, hips: [0, 0, 4 + 0.5 * Math.abs(Math.sin(a))], hands: [[3.4 + 3 * Math.sin(a), 5.6, 9], [1.8, -3.6, 17.6]], elbows: [[-0.4, 1, 0.1], [-0.3, -1, 0.3]], fists: [true, true], feet: [[1 + 4.6 * Math.cos(a), 2.6, Math.max(0, 2.4 * Math.sin(a))], [1 - 4.6 * Math.cos(a), -2.7, Math.max(0, -2.4 * Math.sin(a))]], heels: [20, 20], crown: { tilt: 14, up: 0.2 }, tail: FLOOR_TAIL };
     const bits = H.heraldBits(P);
-    c.add(placedBits(bits.filter((b) => b.piece !== 'crown'), [0, 0, 0], way * 45, H.HERALD_S * 1.3), { shade: 1.35 });
-    c.add(placedBits(bits.filter((b) => b.piece === 'crown'), [0, 0, 0], way * 45, H.HERALD_S * 1.3), { shade: 1.75 });
+    c.bits(placedBits(bits.filter((b) => b.piece !== 'crown'), [0, 0, 0], way * 45, H.HERALD_S * 1.3), F.smallOne, 0.8);
+    c.bits(placedBits(bits.filter((b) => b.piece === 'crown'), [0, 0, 0], way * 45, H.HERALD_S * 1.3), F.smallOne, 1.6);
   }
   F.litIn(c, null, [0, 0, 0], 0, 0);
-  return c.done(kind === 'rat' ? null : ENEMY_RIM);
+  return c.done(kind === 'rat' ? null : RIM);
 }

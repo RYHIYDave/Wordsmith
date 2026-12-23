@@ -65,7 +65,7 @@ func _rat(kind: String, move: Callable, dur: float) -> Dictionary:
 		s = _spare.pop_back()
 	s.texture = art._sheet(8)
 	s.visible = false
-	var r := {"s": s, "kind": kind, "move": move, "t": 0.0, "dur": dur, "was": Vector2.INF, "gone": 0.0, "u": randf(), "way": randi() % 8}
+	var r := {"s": s, "kind": ["rata", "rata", "rata", "ratb", "ratb", "ratc", "ratc", "ratd"].pick_random() if kind == "rat" else kind, "move": move, "t": 0.0, "dur": dur, "was": Vector2.INF, "gone": 0.0, "u": randf(), "way": randi() % 8}
 	_rats.append(r)
 	return r
 

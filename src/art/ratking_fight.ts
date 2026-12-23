@@ -9,8 +9,10 @@ import { FLAME } from './mkit';
 import { CORD, SKIN } from './rat_king';
 import type { Bit } from './new_mobs3';
 import type { V3 } from './skeleton';
-import { Comp, about, add, cross, dot, lerp, lerpV, mul, norm, placedBits, sub, RAD } from './ratking_parts';
-import { EYE, ratAt, ratSolids } from './ratking_knot';
+import { about, add, cross, dot, lerp, lerpV, mul, norm, placedBits, sub, RAD } from './ratking_parts';
+import { EYE } from './ratking_knot';
+import { COATS, EARS, IVORY, LIGHT, pieceOf, ratInto } from './ratking_skin';
+import type { Ramp7, RatLie, Skin, Vtx } from './ratking_skin';
 import { rope } from './ratking_giant';
 import type { GiantPose, Part } from './ratking_giant';
 import * as H from './ratking_herald';
@@ -19,8 +21,6 @@ const COAT: Ramp = ['#0d0b10', '#151218', '#1e1a1f', '#2a2528', '#383134'];
 const BONE: Ramp = ['#5a5244', '#94886e', '#c4b898', '#e8deBE', '#fffaea'].map((c) => c.toLowerCase()) as unknown as Ramp;
 const PIT: Ramp = ['#040206', '#060308', '#0a040c', '#10060f', '#180814'];
 const MAW: Ramp = ['#1a0409', '#2c070f', '#420c18', '#5e1222', '#7c1a2c'];
-/** The hall's light, from over the screen's upper left (a way in the world, he turned however he is). */
-const HALL: V3 = norm([0, -0.55, 0.84]);
 const Z: V3 = [0, 0, 1];
 /** How far his burst throws the furthest of him: the ring it strikes (4.3 tiles). */
 export const FAR = 172;
@@ -47,92 +47,128 @@ function deep(P: Part, p: V3): number {
   const q = Math.max(0, Math.min(1, dot(sub(p, P.a), ab) / (dot(ab, ab) || 1)));
   return Math.hypot(...sub(p, lerpV(P.a, P.b, q))) / lerp(P.ra, P.rb, q);
 }
-interface FightPart extends Part { roll?: boolean; spin?: number; head?: boolean; rest?: FightPart }
+interface FightPart extends Part { roll?: boolean; spin?: number; head?: boolean; rest?: FightPart; back?: boolean }
 
-/** THE RATS ON HIM, as art/ratking_giant.ts lays them, lit by the hall. */
-function cover(c: Comp, parts: FightPart[], place: (b: Bit[]) => Bit[], yaw: number, P0: { upTo?: number; burst?: { from: V3; k: number; fall?: number; dive?: number; far?: number }; keep?: number; keepHead?: number }, late: FightPart[][] = []): void {
+/** A rat of his, laid where he stands, turned as he is. */
+function laid(c: Skin, at: V3, yaw: number, R: RatLie): void {
+  const q = (v: V3): V3 => about(v, Z, yaw);
+  ratInto(c, { ...R, c: add(at, q(R.c)), f: q(R.f), u: q(R.u), lie: { n: q(R.lie.n), k: R.lie.k }, tail: R.tail.map((v) => add(at, q(v))) });
+}
+/** A slow noise through his body, 0 to 1: his coats lie in patches. */
+function patch(p: V3, seed: number): number {
+  const i = p.map(Math.floor), f = p.map((v, k) => { const t = v - i[k]; return t * t * (3 - 2 * t); });
+  let v = 0;
+  for (let n = 0; n < 8; n++) { const o = [n & 1, (n >> 1) & 1, n >> 2]; v += hash(i[0] + o[0] + 91 * (i[2] + o[2]), i[1] + o[1] + 57, seed) * (o[0] ? f[0] : 1 - f[0]) * (o[1] ? f[1] : 1 - f[1]) * (o[2] ? f[2] : 1 - f[2]); }
+  return v;
+}
+/** Which coat a rat has by where it lies: black, chestnut, dun, and a few cream; on his head no black (the lightest of him). */
+function coatAt(p: V3, id: number, head: boolean): Ramp7 {
+  const v = patch(mul(p, 1 / 36), 61) + 0.13 * (hash(id, 30, 40) - 0.5);
+  if (head) return COATS[v < 0.4 ? 1 : v < 0.66 ? 2 : hash(id, 31, 40) < 0.4 ? 3 : 2];
+  return COATS[v < 0.46 ? 0 : v < 0.59 ? 1 : v < 0.77 ? 2 : 3];
+}
+
+/** THE RATS ON HIM, lying as fur lies, in streams from his nose back over him into his tail, and down his limbs to the paws. */
+function cover(c: Skin, parts: FightPart[], at: V3, yaw: number, P0: { upTo?: number; burst?: { from: V3; k: number; fall?: number; dive?: number; far?: number }; keep?: number; keepHead?: number }, late: FightPart[][] = []): void {
   const eye = about(EYE, Z, -yaw);
-  const light = about(HALL, Z, -yaw);
+  const place = (b: Bit[]): Bit[] => placedBits(b, at, yaw);
   for (const P of parts) {
     if (P.ra < 1) continue;
     const kept = P.head ? P0.keepHead ?? P0.keep ?? 1 : P0.keep ?? 1;
-    // (the same part a beat and two beats ago: a third of his fur is still there)
     const was = late.map((L) => L.find((q) => q.id === P.id) ?? P);
+    const s = P.head ? 0.66 : P.ra < 20 ? 0.95 : 1.22;
     if (!P0.burst && kept > 0.2) {
-      const top = P0.upTo ?? Infinity;
-      const lo = Math.min(P.a[2], P.b[2]);
-      if (lo > top) continue;
-      // (his dark under-coat, no higher than he is)
-      const U = 0.82 * (0.3 + 0.7 * kept);
-      const cut = (p: V3, q: V3): V3 => (p[2] <= top - 34 || p[2] <= q[2] ? p : lerpV(q, p, Math.max(0, Math.min(1, (top - 34 - q[2]) / (p[2] - q[2])))));
-      const a = cut(P.a, P.b), b = cut(P.b, P.a);
-      const ball = (at: V3, r: number): Bit => ({ part: `u${P.id}`, piece: 'coat', shape: { k: 'ball', c: at, ax: [[r, 0, 0], [0, r, 0], [0, 0, r]], skin: COAT } });
-      if (P.id === 30) c.add(place([ball([-2, 0, P.ra * 0.62], P.ra * 0.6)]));
-      else c.add(place([{ part: `u${P.id}`, piece: 'coat', shape: { k: 'rod', a, b, ra: P.ra * U, rb: P.rb * U, ramp: COAT } }, ball(a, P.ra * U), ball(b, P.rb * U)]));
+      // (under them, dark fur)
+      const U = 0.93 * (0.3 + 0.7 * kept);
+      const ball = (o: V3, q: number): Bit => ({ part: 'u', piece: 'coat', shape: { k: 'ball', c: o, ax: [[q, 0, 0], [0, q, 0], [0, 0, q]], skin: COAT } });
+      c.bits(place(P.id === 30 ? [ball([-2, 0, P.ra * 0.62], P.ra * 0.6)] : [{ part: 'u', piece: 'coat', shape: { k: 'rod', a: P.a, b: P.b, ra: P.ra * U, rb: P.rb * U, ramp: COAT } }, ball(P.a, P.ra * U), ball(P.b, P.rb * U)]), P.head ? () => ({ r: COATS[1] }) : pieceOf, P.head ? -0.5 : -1.1);
     }
     const ax = norm(sub(P.b, P.a));
     const e1 = norm(cross(ax, Math.abs(ax[2]) > 0.9 ? [0, 1, 0] : Z));
     const e2 = cross(ax, e1);
     const L = Math.hypot(...sub(P.b, P.a));
-    const gap = P.gap ?? 8.2 * P.s;
-    // (as many rats on it whatever he does: counted off him as he stands)
     const R0 = P.rest ?? P;
-    const L0 = Math.hypot(...sub(R0.b, R0.a));
-    const rows = Math.max(1, Math.round((L0 + (R0.ra + R0.rb) * 1.1) / (gap * 1.15)));
+    const ax0 = norm(sub(R0.b, R0.a)), f1 = norm(cross(ax0, Math.abs(ax0[2]) > 0.9 ? [0, 1, 0] : Z)), f2 = cross(ax0, f1);
+    // (his arms reach further than they stand: enough for that)
+    const L0 = Math.hypot(...sub(R0.b, R0.a)) * (P.id >= 15 && P.id <= 18 ? 1.5 : 1);
+    // (as many on it whatever he does: counted off him as he stands; a row to two thirds of a rat, as fur laps)
+    const rows = Math.max(1, Math.round((L0 + (R0.ra + R0.rb) * 1.1) / ((P.head ? 10.4 : 12.8) * s)));
     for (let r = 0; r <= rows; r++) {
       const run0 = lerp(-R0.ra * 0.92, L0 + R0.rb * 0.92, r / rows);
-      const many = Math.max(3, Math.round((2 * Math.PI * lerp(R0.ra, R0.rb, Math.max(0, Math.min(1, run0 / (L0 || 1)))) * Math.sqrt(Math.max(0.02, 1 - (run0 < 0 ? run0 / R0.ra : run0 > L0 ? (run0 - L0) / R0.rb : 0) ** 2))) / gap));
+      const q0 = Math.max(0, Math.min(1, run0 / (L0 || 1))), past0 = run0 < 0 ? run0 / R0.ra : run0 > L0 ? (run0 - L0) / R0.rb : 0;
+      const w0 = Math.sqrt(Math.max(0.02, 1 - past0 * past0)), r0 = lerp(R0.ra, R0.rb, q0);
+      const many = Math.max(3, Math.round((2 * Math.PI * r0 * w0) / ((P.head ? 6.3 : 5.6) * s)));
       const run = lerp(-P.ra * 0.92, L + P.rb * 0.92, r / rows);
       const q = Math.max(0, Math.min(1, run / (L || 1)));
       const R = lerp(P.ra, P.rb, q);
       const past = run < 0 ? run / P.ra : run > L ? (run - L) / P.rb : 0;
       const w = Math.sqrt(Math.max(0.02, 1 - past * past));
       for (let i = 0; i < many; i++) {
-        const id = P.id * 1000 + r * 50 + i;
-        const a = ((i + (r % 2) * 0.5 + 0.3 * (hash(id, 1, 40) - 0.5)) / many) * Math.PI * 2 + (P.spin ?? 0) * RAD;
+        const id = P.id * 4000 + r * 130 + i;
+        if (hash(id, 13, 40) > kept) continue;
+        const a = ((i + (r % 2) * 0.5 + 0.5 * (hash(id, 1, 40) - 0.5)) / many) * Math.PI * 2 + (P.spin ?? 0) * RAD;
         const nrm = norm(add(add(mul(e1, Math.cos(a) * w), mul(e2, Math.sin(a) * w)), mul(ax, past)));
         const facing = dot(nrm, eye);
-        if (facing < -0.32 && !P0.burst) continue;
+        if (facing < -0.3 && !P0.burst) continue;
         let on = add(lerpV(P.a, P.b, q), mul(nrm, R));
+        if (on[2] < 1.5 || parts.some((M) => M !== P && M.id !== 30 && deep(M, on) < 0.95)) continue;
         const beat = hash(id, 21, 40);
-        if (hash(id, 13, 40) > kept) continue;
-        if (on[2] < 1.5 || parts.some((M) => M !== P && deep(M, on) < 0.93)) continue;
         if (was.length && beat > 0.45) { const W = was[beat > 0.78 ? Math.min(1, was.length - 1) : 0]; on = add(lerpV(W.a, W.b, q), mul(nrm, lerp(W.ra, W.rb, q))); if (on[2] < 1.5) on = [on[0], on[1], 1.5]; }
-        if (on[2] > (P0.upTo ?? Infinity) + 16 * (hash(id, 14, 40) - 0.5)) continue;
-        const rim = Math.abs(facing) < 0.42;
-        const s = P.s * (rim ? P.big * (0.9 + 0.2 * hash(id, 2, 40)) : 0.85 + 0.25 * hash(id, 2, 40));
-        if (rim && hash(id, 3, 40) < 0.28) continue;
-        const out = rim ? 0.75 + 0.35 * hash(id, 4, 40) : 0.12;
-        const along = P.roll ? norm(cross(ax, nrm)) : ax;
-        let f = norm(add(add(along, mul(nrm, out)), mul(cross(along, nrm), 0.7 * (hash(id, 5, 40) - 0.5))));
-        let p = add(on, mul(nrm, rim ? -1.2 * s : -1.6 * s));
-        let up = nrm;
-        let tail = add(p, add(mul(f, -11 * s), mul(nrm, rim ? 1.5 * s : -s)));
+        const a0 = a - (P.spin ?? 0) * RAD;
+        const home = add(lerpV(R0.a, R0.b, q0), mul(add(add(mul(f1, Math.cos(a0) * w0), mul(f2, Math.sin(a0) * w0)), mul(ax0, past0)), r0));
+        const coat = coatAt(home, id, !!P.head);
         const B = P0.burst;
         if (B) {
-          // (flung out from the middle of him, each its own way, head first; one in three left out: gaps between them)
-          if (hash(id, 15, 40) < 0.6) continue;
-          // (half of him pours down over whoever stands there, half goes up and out)
+          if (hash(id, 15, 40) < 0.78 || (P.ra < 20 && hash(id, 19, 40) < 0.5)) continue;
           const dives = hash(id, 22, 40) < 0.5;
           const o: V3 = [on[0] - B.from[0], on[1] - B.from[1], (on[2] - B.from[2]) * (dives ? 0.5 : 1)];
           const l0 = Math.hypot(...o) || 1;
           const far = Math.min(B.far ?? FAR, Math.max(34, Math.min(74, l0)) * B.k * (0.55 + 0.8 * hash(id, 16, 40))) / l0;
-          p = add(B.from, mul(o, far));
-          p = [p[0], p[1], p[2] * (1 - ((dives ? B.dive : B.fall) ?? 0))];
-          if (P.s < 1.3 && hash(id, 19, 40) < 0.6) continue;
-          f = norm(add(norm(o), [0.5 * (hash(id, 17, 40) - 0.5), 0.5 * (hash(id, 18, 40) - 0.5), 0.1]));
-          up = Z;
+          let p = add(B.from, mul(o, far));
+          p = [p[0], p[1], Math.max(7, p[2] * (1 - ((dives ? B.dive : B.fall) ?? 0)))];
+          const f = norm(add(norm(o), [0.5 * (hash(id, 17, 40) - 0.5), 0.5 * (hash(id, 18, 40) - 0.5), 0.1]));
+          loose(c, at, yaw, { p, f, s: 1.35 + 0.7 * hash(id, 20, 40), coat, u: hash(id, 23, 40), reach: 1 });
+          continue;
         }
-        if (p[2] < 3.8 * s) p = [p[0], p[1], 3.8 * s];
-        if (B) tail = add(p, mul(f, -15 * s));
-        const awake = B ? hash(id, 6, 40) < 0.7 : rim ? hash(id, 6, 40) < 0.34 : hash(id, 6, 40) < (P.lit ?? 0.2);
-        const rat = ratAt(p, f, up, { s: B ? Math.max(1.7, s) * (0.85 + 0.5 * hash(id, 20, 40)) : s, look: awake && !B ? add(eye, [0, 0, 0.1]) : add(f, mul(up, 0.2)), gape: B ? 0.9 : rim && awake ? 0.95 : awake ? 0.5 : 0.05, claw: !!B || (rim && hash(id, 7, 40) < 0.6), tailTo: tail, bow: mul(up, 1.2 * s), seed: id % 19 });
-        const k = 0.4 + 0.72 * Math.max(0, Math.min(1, 0.28 + 0.78 * dot(nrm, light))) + (rim ? 0.2 : 0);
-        c.add(place(ratSolids(rat, `${id}`, 1, { eyes: false })), { shade: Math.min(1.45, k * (P.tone ?? 1)) });
-        if (awake) c.add(place(ratSolids(rat, `${id}`, 1, { body: false })));
+        // (along him as fur lies, the streams swinging a little; a head here and there lifted out of it)
+        const rim = Math.abs(facing) < 0.36;
+        const along = P.roll ? norm(cross(ax, nrm)) : mul(ax, P.back ? -1 : 1);
+        const swing = 0.5 * Math.sin(home[0] * 0.07 + home[2] * 0.05 + P.id) + 0.45 * (hash(id, 5, 40) - 0.5);
+        const up = P.head ? 0.03 : rim ? 0.16 + 0.5 * (hash(id, 4, 40) < 0.4 ? 1 : 0) : 0.1 + (hash(id, 4, 40) < 0.2 ? 0.4 : 0);
+        const f = norm(add(add(along, mul(nrm, up)), mul(cross(along, nrm), P.head ? swing * 0.35 : swing)));
+        const big = s * (0.88 + 0.3 * hash(id, 2, 40)) * (rim && !P.head ? 1.12 : 1);
+        let p = add(on, mul(nrm, P.head ? -0.9 * big : -0.4 * big));
+        if (p[2] < 3 * big) p = [p[0], p[1], 3 * big];
+        const l = cross(nrm, f);
+        const awake = !P.head && hash(id, 6, 40) < 0.22;
+        const sd = dot(eye, l) > 0 ? 1 : -1;
+        const root = add(p, add(mul(f, -9 * big), mul(nrm, 1.0 * big)));
+        // (its tail along him; over his lower edge it hangs: a fringe)
+        const hang = nrm[2] < 0.12 && !P.head && facing > -0.3 ? Math.min(1, (0.12 - nrm[2]) * 3) : 0;
+        const len = (8 + 6 * hash(id, 8, 40)) * big;
+        const bow = (hash(id, 9, 40) - 0.5) * 7 * big;
+        const back: V3 = norm(add(mul(f, -(1 - hang)), mul(Z, -1.2 * hang)));
+        const tail = P.head ? [] : [root, add(root, add(mul(back, len * 0.5), add(mul(l, bow * 0.5), mul(nrm, 0.7 * big)))), add(root, add(mul(back, len), add(mul(l, bow * 0.3), mul(nrm, 0.2 * big))))].map((v): V3 => (v[2] < 0.8 ? [v[0], v[1], 0.8] : v));
+        laid(c, at, yaw, { c: p, f, u: nrm, s: big, coat, lie: { n: nrm, k: P.head ? 0.8 : 0.56 }, tail, ears: !P.head, eye: awake, turn: awake ? sd * (0.5 + 0.5 * hash(id, 7, 40)) : 0.4 * (hash(id, 7, 40) - 0.5), ao: P.head ? 0.95 : rim ? 0.1 : 0 });
       }
     }
   }
+}
+
+/** One of them by itself, all of it seen: at `p`, its way `f`, `u` round its stride; `reach`: flung, its legs out. */
+export function loose(c: Skin, at: V3, yaw: number, o: { p: V3; f: V3; s: number; coat: Ramp7; u: number; reach?: number; eye?: boolean }): void {
+  const f = norm(o.f), s = o.s;
+  const l = norm(cross(Z, f)), u = cross(f, l);
+  const w = (x: number, y: number, z: number): V3 => add(o.p, add(add(mul(f, x * s), mul(l, y * s)), mul(u, z * s)));
+  const legs: Bit[] = [];
+  [[3, 1, 0], [3, -1, 0.5], [-4, 1, 0.5], [-4, -1, 0]].forEach(([x, y, ph], i) => {
+    const q = (o.u + ph) % 1, k = q < 0.5 ? lerp(3, -3, q * 2) : lerp(-3, 3, (q - 0.5) * 2), up = q < 0.5 ? 0 : 1.6 * Math.sin((q - 0.5) * 2 * Math.PI);
+    const a = w(x, y * 2.2, -1.2), b = o.reach ? w(x + (x > 0 ? 5 : -5), y * 4, -2) : w(x + k, y * 2.9, -4 + up);
+    legs.push({ part: `lg${i}`, piece: 'coat', shape: { k: 'rod', a, b, ra: 1.3 * s, rb: 0.7 * s, ramp: COAT } }, { part: `lg${i}`, piece: 'tail', shape: { k: 'rod', a: b, b: add(b, mul(f, 1.7 * s)), ra: 0.75 * s, rb: 0.4 * s, ramp: COAT } });
+  });
+  c.bits(placedBits(legs, at, yaw), (n) => (n === 'coat' ? { r: o.coat } : pieceOf(n)), -0.4);
+  const sway = Math.sin(o.u * Math.PI * 2);
+  laid(c, at, yaw, { c: o.p, f, u, s, coat: o.coat, lie: { n: Z, k: 0 }, whole: true, ears: true, eye: o.eye !== false, turn: 0, ao: 0.7, tail: [w(-9, 0, 0.4), w(-13, 1.2 * sway, 0.6), w(-17, 2.4 * sway, 0), w(-21, 1.4 * sway, -1.6)] });
 }
 
 /** A point of his head: x before him, y to his left (so many times as broad), z up. */
@@ -165,8 +201,8 @@ function partsOf(P: FightPose): FightPart[] {
   for (const sd of [1, -1]) {
     const F = P.feet[sd === 1 ? 0 : 1];
     const n = sd === 1 ? 4 : 6;
-    part(n, add(P.hips, [2, sd * 26, -4]), [F[0] - 8, F[1] + sd * 2, F[2] + 36], 27, 17, 1.6, 1.4, { tone: 1.06 });
-    part(n + 1, [F[0] - 26, F[1], F[2] + 9], [F[0] + 14, F[1] + sd * 3, F[2] + 7], 9, 8, 1.2, 1.2, { tone: 1.06 });
+    part(n, add(P.hips, [2, sd * 26, -4]), [F[0] - 8, F[1] + sd * 2, F[2] + 36], 27, 17, 1.6, 1.4, { back: true });
+    part(n + 1, [F[0] - 26, F[1], F[2] + 9], [F[0] + 14, F[1] + sd * 3, F[2] + 7], 9, 8, 1.2, 1.2, { back: true });
   }
   // (his head the lightest of him, its fur lying smooth)
   const HD = { tone: 1.22, lit: 0, head: true };
@@ -180,8 +216,8 @@ function partsOf(P: FightPose): FightPart[] {
   for (const sd of [1, -1]) part(sd === 1 ? 13 : 14, jaw(0, 0, sd * 14), jaw(44, 0, sd * 8), 10, 6, 1.05, 1.1, { ...HD, tone: 1.16 });
   P.arms.forEach(([el, hd], i) => {
     const sd = i === 0 ? 1 : -1;
-    part(15 + i * 2, add(P.chest, [4, sd * 22, -8]), el, 17, 12, 1.35, 1.25, { tone: 1.12, lit: 0.1 });
-    part(16 + i * 2, el, hd, 12, 8.5, 1.15, 1.2, { tone: 1.2, lit: 0.1 });
+    part(15 + i * 2, add(P.chest, [4, sd * 22, -8]), el, 17, 12, 1.35, 1.25, { back: true });
+    part(16 + i * 2, el, hd, 12, 8.5, 1.15, 1.2, { back: true });
   });
   (P.swell ?? []).forEach((S, i) => { if (S.r > 1) part(20 + i, add(S.at, [0, 0, -2]), add(S.at, [0, 0, 2]), S.r, S.r, 1.6, 1.4, { tone: 1.2, lit: 0.4 }); });
   if ((P.mound ?? 0) > 1) part(30, [-14, 0, 2], [10, 0, 4], P.mound!, P.mound! * 0.96, 1.7, 1.5, { tone: 1.1, lit: 0.45 });
@@ -193,7 +229,7 @@ const jawOf = (P: FightPose, h: (x: number, y: number, z: number) => V3) => {
 };
 let REST: Map<number, FightPart> | null = null;
 /** THE KING, painted into `c`, standing at `at`, turned `yaw`; `late`: his poses a beat and two beats ago (his fur runs after him). */
-export function kingInto(c: Comp, P: FightPose, at: V3, yaw: number, late: FightPose[] = []): void {
+export function kingInto(c: Skin, P: FightPose, at: V3, yaw: number, late: FightPose[] = []): void {
   const place = (b: Bit[]): Bit[] => placedBits(b, at, yaw);
   const eye = about(EYE, Z, -yaw);
   const h = headFrame(P);
@@ -201,10 +237,10 @@ export function kingInto(c: Comp, P: FightPose, at: V3, yaw: number, late: Fight
   const top = P.upTo ?? Infinity;
   const jaw = jawOf(P, h);
   REST ??= new Map(partsOf(PROWL).map((q) => [q.id, q]));
-  const parts = partsOf(P).map((q) => (q.id < 20 ? { ...q, rest: REST!.get(q.id) } : { ...q, rest: { ...q, ra: 34, rb: 34 } }));
-  cover(c, parts, place, yaw, P, late.map(partsOf));
+  const parts = partsOf(P).map((q) => (q.id < 20 ? { ...q, rest: REST!.get(q.id) } : { ...q, rest: { ...q, ra: 44, rb: 44 } }));
+  cover(c, parts, at, yaw, P, late.map(partsOf));
   if (P.burst) return;
-  const put = (bits: Bit[], shade = 1): void => c.add(place(bits), { shade });
+  const put = (bits: Bit[], shade = 1): void => c.bits(place(bits), burns, (shade - 1) * 3);
   const body = P.keep ?? 1;
   // --- the claws of his hands and his feet: tails wound to points ---
   P.arms.forEach(([el, hd], i) => {
@@ -238,18 +274,27 @@ export function kingInto(c: Comp, P: FightPose, at: V3, yaw: number, late: Fight
     const eu = norm(sub(eu0, mul(ef, dot(eu0, ef))));
     const ew = norm(cross(ef, eu));
     const R = 23;
-    const n0 = dot(ef, eye) > 0;
-    put([{ part: `ear${sd}`, piece: 'ear', shape: { k: 'ball', c: e, ax: [mul(ef, 3), mul(ew, R), mul(eu, R)], skin: ['#1c1216', '#2a1a1f', '#38242a', '#462e34', '#54383e'] } },
-      ...(n0 ? [0, 1, 2, 3].map((i): Bit => ({ part: `vein${sd}`, piece: 'tail', shape: { k: 'rod', a: add(e, add(mul(ef, 3), mul(eu, -R * 0.7))), b: add(e, add(mul(ef, 3.4), add(mul(eu, R * 0.62), mul(ew, (i - 1.5) * 8)))), ra: 1.7, rb: 0.8, ramp: SKIN } })) : [])]);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const d = add(mul(ew, Math.cos(a)), mul(eu, Math.sin(a)));
-      const t = add(mul(ew, -Math.sin(a)), mul(eu, Math.cos(a)));
-      if (dot(d, eu) < -0.6) continue;
-      const s = 1.05;
-      const p = add(e, mul(d, R));
-      put(ratSolids(ratAt(p, add(t, mul(d, 0.12)), d, { s, tailTo: add(p, mul(t, -12)), gape: 0.05, seed: i }), `er${sd}${i}`, 1, { eyes: false }), 1.15);
+    // (a leaf, not a round: narrow where it grows, broad above, its tip leaning out, nicked in old fights; cupped, dark at the root, its
+    // edge catching the light, the veins standing in it)
+    const q = (v: V3): V3 => add(at, about(v, Z, yaw)), way = (v: V3): V3 => about(v, Z, yaw);
+    const face = dot(ef, eye) >= 0 ? 1 : -1;
+    const N = 18;
+    const edge = (i: number, k: number): V3 => {
+      const t = (i / N) * Math.PI * 2;
+      const nick = sd === 1 && (i === 6 || i === 7) ? 0.74 : sd === -1 && i === 11 ? 0.78 : 1;
+      const up = -Math.cos(t), out = Math.sin(t) * sd;
+      const wide = 0.42 + 0.62 * Math.sin(Math.PI * Math.min(1, (up + 1) / 2 + 0.12)) ** 1.1;
+      return add(e, add(add(mul(eu, up * R * 1.12 * k * nick), mul(ew, (out * wide + 0.16 * (up + 1) * sd) * R * k * nick)), mul(ef, -4.5 * (1 - k * k) * face + 1.5 * k * k)));
+    };
+    const vx = (i: number, k: number, ao: number): Vtx => { const t = (i / N) * Math.PI * 2; return { p: q(edge(i, k)), n: way(norm(add(mul(ef, face * 0.85), add(mul(eu, 0.5 * Math.cos(t) * k), mul(ew, -0.5 * Math.sin(t) * sd * k))))), ao }; };
+    for (let i = 0; i < N; i++) {
+      const rim = face > 0 ? EARS : COATS[1];
+      const low = (j: number): number => (Math.cos((j / N) * Math.PI * 2) > 0.2 ? -1.6 : 0);
+      c.tri({ ...vx(0, 0, 0.1 + low(i)), p: q(edge(0, 0)) }, vx(i, 0.55, 0.3 + low(i)), vx(i + 1, 0.55, 0.3 + low(i)), rim);
+      c.quad(vx(i, 0.55, 0.7 + low(i)), vx(i, 0.9, 1.3 + low(i)), vx(i + 1, 0.9, 1.3 + low(i)), vx(i + 1, 0.55, 0.7 + low(i)), rim);
+      c.quad(vx(i, 0.9, 2.4), vx(i, 1, 2.4), vx(i + 1, 1, 2.4), vx(i + 1, 0.9, 2.4), COATS[1]);
     }
+    if (face > 0) for (let i = 0; i < 4; i++) put([{ part: 'vein', piece: 'tail', shape: { k: 'rod', a: add(edge(0, 0.6), mul(ef, 1)), b: add(edge(6 + i * 2, 0.74), mul(ef, 1.4)), ra: 0.9, rb: 0.35, ramp: SKIN } }], 0.75);
   }
   // --- his eyes: a dark hollow, one great burning eye in it and the crowd of small ones round it; his brow slanting over ---
   for (const sd of [1, -1]) {
@@ -257,34 +302,32 @@ export function kingInto(c: Comp, P: FightPose, at: V3, yaw: number, late: Fight
     const o = norm(sub(e, h(12, 0, 2)));
     const a = norm(cross(o, Z));
     const b = cross(a, o);
-    put([{ part: `sock${sd}`, piece: 'eye', shape: { k: 'ball', c: e, ax: [mul(o, 6), mul(a, 13), mul(b, 10.5)], skin: PIT } }]);
-    for (let i = 0; i < 9; i++) {
-      const w = i * 0.785;
-      const r = i === 0 ? 6.6 : 1.7;
-      const p = add(add(e, mul(o, i === 0 ? 3.4 : 4.4)), add(mul(a, Math.cos(w) * (i ? 9.8 : 0)), mul(b, Math.sin(w) * (i ? 7.8 : 0))));
-      put([{ part: `ey${sd}${i}`, piece: 'eye', shape: { k: 'ball', c: p, ax: [[r, 0, 0], [0, r, 0], [0, 0, r]], skin: i === 0 ? [FLAME[2], FLAME[2], FLAME[3], FLAME[3], FLAME[4]] : [FLAME[1], FLAME[1], FLAME[2], FLAME[2], FLAME[2]] } }]);
-    }
+    put([{ part: `sock${sd}`, piece: 'eye', shape: { k: 'ball', c: e, ax: [mul(o, 5), mul(a, 12), mul(b, 9)], skin: PIT } }]);
+    const ey = (q: V3, r: number, k: number): void => c.bits(place([{ part: 'ey', piece: 'eye', shape: { k: 'ball', c: q, ax: [[r, 0, 0], [0, r, 0], [0, 0, r]], skin: k === 0 ? [FLAME[1], FLAME[2], FLAME[2], FLAME[2], FLAME[2]] : [FLAME[3], FLAME[3], FLAME[4], FLAME[4], '#fffbe0'] } }]), burnt);
+    // (one great eye that burns, gold in the pink of it; and at its corner the eyes of two who lie there)
+    c.bits(place([{ part: 'ey', piece: 'eye', shape: { k: 'ball', c: add(e, mul(o, 1.6)), ax: [mul(o, 5.4), mul(a, 8.4), mul(b, 6.8)], skin: [FLAME[1], FLAME[1], FLAME[2], FLAME[2], FLAME[2]] } }, { part: 'ey', piece: 'eye', shape: { k: 'ball', c: add(e, mul(o, 4)), ax: [mul(o, 4.2), mul(a, 6.2), mul(b, 5.2)], skin: [FLAME[3], FLAME[3], FLAME[4], FLAME[4], '#fffbe0'] } }]), burnt);
+    ey(add(e, add(mul(o, 4), add(mul(a, 10.4 * (dot(a, h(1, 0, 0)) > dot(a, h(0, 0, 0)) ? -1 : 1)), mul(b, -3)))), 1.5, 1);
     const br = add(e, add(mul(o, 3), mul(b, 10)));
-    put(ratSolids(ratAt(br, sub(h(40, sd * 4, 6), h(16, sd * 24, 24)), b, { s: 1.6, tailTo: add(br, [-16, sd * 8, 4]), gape: 0.05, seed: 3 }), `br${sd}`, 1, { eyes: false }), 1.05);
+    laid(c, at, yaw, { c: br, f: sub(h(40, sd * 4, 6), h(16, sd * 24, 24)), u: b, s: 1.25, coat: COATS[2], lie: { n: norm(add(b, o)), k: 0.5 }, tail: [], ears: false, eye: false, ao: 0.5 });
   }
   // --- his nose, the red of his mouth, the tongue of tails, and his teeth: two long bones above, two below, short ones along his jaws ---
   put([{ part: 'nose', piece: 'nose', shape: { k: 'ball', c: h(96, 0, -7), ax: [[6.5, 0, 0], [0, 8, 0], [0, 0, 6.5]], skin: ['#5a3640', '#7c4e58', '#a86c74', '#cc9090', '#e8b4ae'] } }]);
   if (P.jaw > 9) {
     const gum = lerpV(h(46, 0, -14), jaw(34, 5), 0.5);
     const r = Math.min(15, 5 + P.jaw * 0.2);
-    put([{ part: 'maw', piece: 'maw', shape: { k: 'rod', a: h(14, 0, -14), b: gum, ra: 12, rb: r, ramp: MAW } }, ...(true ? [1, -1].map((sd): Bit => ({ part: 'maw', piece: 'maw', shape: { k: 'rod', a: h(12, sd * 8, -14), b: lerpV(h(40, sd * 9, -14), jaw(28, 5, sd * 9), 0.5), ra: 11, rb: r * 0.85, ramp: MAW } })) : [])], 1.1);
+    put([{ part: 'maw', piece: 'maw', shape: { k: 'rod', a: h(14, 0, -14), b: gum, ra: 12, rb: r, ramp: MAW } }, ...(true ? [1, -1].map((sd): Bit => ({ part: 'maw', piece: 'maw', shape: { k: 'rod', a: h(12, sd * 8, -14), b: lerpV(h(40, sd * 9, -14), jaw(28, 5, sd * 9), 0.5), ra: 11, rb: r * 0.85, ramp: MAW } })) : [])], 1.5);
     put(rope('tongue', [jaw(6, 8), jaw(26, 13), jaw(48, 9), jaw(62, 1)], 6, 1.6, 3, 1.5), 1.1);
   }
   for (const sd of [1, -1]) {
     const T0 = h(89, (sd * 4.4) / W, -13);
-    put([{ part: `in${sd}`, piece: 'tooth', shape: { k: 'rod', a: T0, b: add(T0, sub(h(-6, 0, -30), h(0, 0, 0))), ra: 4.2, rb: 2, ramp: BONE } }]);
+    put([{ part: `in${sd}`, piece: 'tooth', shape: { k: 'rod', a: T0, b: add(T0, sub(h(-6, 0, -30), h(0, 0, 0))), ra: 4.2, rb: 2, ramp: BONE } }], 1.75);
     const U0 = jaw(56, 5, (sd * 3.4) / W);
-    put([{ part: `dn${sd}`, piece: 'tooth', shape: { k: 'rod', a: U0, b: add(U0, sub(jaw(4, 20), jaw(0, 0))), ra: 3.4, rb: 1.6, ramp: BONE } }]);
+    put([{ part: `dn${sd}`, piece: 'tooth', shape: { k: 'rod', a: U0, b: add(U0, sub(jaw(4, 20), jaw(0, 0))), ra: 3.4, rb: 1.6, ramp: BONE } }], 1.75);
     for (let k = 0; k < 4; k++) {
       const p = h(28 + k * 12, sd * lerp(17, 9, k / 3), -13);
-      put([{ part: `up${sd}${k}`, piece: 'tooth', shape: { k: 'rod', a: p, b: add(p, sub(h(1, 0, -12), h(0, 0, 0))), ra: 3.4, rb: 0.7, ramp: BONE } }]);
+      put([{ part: `up${sd}${k}`, piece: 'tooth', shape: { k: 'rod', a: p, b: add(p, sub(h(1, 0, -12), h(0, 0, 0))), ra: 3.4, rb: 0.7, ramp: BONE } }], 1.6);
       const q = jaw(12 + k * 10, 6, sd * lerp(12, 6, k / 3));
-      put([{ part: `lo${sd}${k}`, piece: 'tooth', shape: { k: 'rod', a: q, b: add(q, sub(jaw(1, 12), jaw(0, 0))), ra: 3, rb: 0.7, ramp: BONE } }]);
+      put([{ part: `lo${sd}${k}`, piece: 'tooth', shape: { k: 'rod', a: q, b: add(q, sub(jaw(1, 12), jaw(0, 0))), ra: 3, rb: 0.7, ramp: BONE } }], 1.6);
     }
     for (let k = 0; k < 3; k++) {
       const r = h(79, (sd * 9) / W, -5 - k * 2);
@@ -293,15 +336,21 @@ export function kingInto(c: Comp, P: FightPose, at: V3, yaw: number, late: Fight
   }
 }
 /** THE SMALL ONE with the crown, on his brow (or wherever he is just then). */
-export function riderInto(c: Comp, at: V3, yaw: number, P: H.HeraldPose = H.CROWNED, turn = 0): void {
-  c.add(placedBits(H.heraldBits(P), at, yaw, H.HERALD_S, (v) => about(v, [0, 1, 0], turn)), { shade: 0.92 });
+export function riderInto(c: Skin, at: V3, yaw: number, P: H.HeraldPose = H.CROWNED, turn = 0): void {
+  c.bits(placedBits(H.heraldBits(P), at, yaw, H.HERALD_S, (v) => about(v, [0, 1, 0], turn)), smallOne, 0.5);
 }
-/** The hall's light on him and the low red of his own eyes and mouth: `glow`, how strong. */
-export function litIn(c: Comp, P: FightPose | null, at: V3, yaw: number, glow: number, own?: number): void {
+const burnt = (): { lit: boolean } => ({ lit: false });
+/** What of the small one is what: his fur dun, that he stands out on the great one's brow; what burns, burns. */
+export const smallOne = (piece: string): { r?: Ramp7; lit?: boolean } | null => (piece === 'tail' || piece === 'hand' || piece === 'finger' ? pieceOf('tail') : piece === 'crown' ? { r: GREEN } : piece === 'eye' ? { lit: false } : /teeth|mouth|whisker|brow/.test(piece) ? null : piece === 'chest' ? { r: COATS[3] } : piece === 'nose' ? pieceOf('nose') : { r: COATS[2] });
+const GREEN: Ramp7 = ['#143024', '#1f4c34', '#357548', '#55a05e', '#86c97e', '#c0eea8', '#f4ffe4'];
+const burns = (piece: string): { r?: Ramp7; lit?: boolean } | null => (piece === 'eye' || piece === 'word' ? { lit: false } : pieceOf(piece));
+/** The low red of his own mouth and eyes on what is about them: `glow`, how strong. */
+export function litIn(c: Skin, P: FightPose | null, at: V3, yaw: number, glow: number): void {
+  if (!P) return;
   const w = (p: V3): V3 => add(at, about(p, Z, yaw));
-  const h = P && headFrame(P);
-  const pts = P && h && glow > 0 ? [{ p: w(add(mouthOf(P), [0, 0, 0])), r: 62, c: [226, 60, 52] as V3, k: 0.55 * glow }, { p: w(h(30, 34, 14)), r: 34, c: [205, 34, 46] as V3, k: 0.45 * glow }, { p: w(h(30, -34, 14)), r: 34, c: [205, 34, 46] as V3, k: 0.45 * glow }] : [];
-  c.light({ points: pts, edge: { c: [120, 130, 158], w: 3.2, k: 0.62 }, lift: 1.25, own });
+  const h = headFrame(P);
+  if (glow > 0) c.glow(w(add(mouthOf(P), [-10, 0, 0])), 52, [120, 22, 16], glow);
+  for (const sd of [1, -1]) c.glow(w(h(27, sd * 26, 13)), 22, [110, 40, 40], 0.9);
 }
 
 // --- his poses ---
@@ -319,30 +368,30 @@ export const heaped = (z: number): FightPose => ({ ...SITS, swell: [], jaw: 0, u
 /** HIS BALL's half height; how he lies in it. */
 export const BALL_R = 58;
 /** THE ROLL: he has fallen together into a ball of rats, his plait wound round it, his face going over with it; `spin` degrees round. */
-export function ballInto(c: Comp, at: V3, yaw: number, spin: number): void {
+export function ballInto(c: Skin, at: V3, yaw: number, spin: number): void {
   const place = (b: Bit[]): Bit[] => placedBits(b, at, yaw);
   const M: V3 = [0, 0, BALL_R];
   const R = BALL_R - 5;
   // (a point on his near side: `a` degrees round, `k` of the way out)
   const side = (a: number, k: number): V3 => { const t = (a - spin) * RAD; return add(M, [Math.cos(t) * R * k, -R * Math.sqrt(1 - k * k) * 1.02 - 5, Math.sin(t) * R * k]); };
-  cover(c, [{ id: 91, a: [0, -10, BALL_R], b: [0, 10, BALL_R], ra: R, rb: R, s: 1.8, big: 1.6, tone: 1.02, lit: 0.26, roll: true, spin }, { id: 92, a: side(152, 0.6), b: side(108, 0.52), ra: 25, rb: 23, s: 1.35, big: 1.1, tone: 1.45, lit: 0 }, { id: 93, a: side(92, 0.52), b: side(18, 0.78), ra: 19, rb: 10, s: 1.15, big: 1.1, tone: 1.5, lit: 0 }], place, yaw, {});
+  cover(c, [{ id: 91, a: [0, -10, BALL_R], b: [0, 10, BALL_R], ra: R, rb: R, s: 1.8, big: 1.6, tone: 1.02, lit: 0.26, roll: true, spin }, { head: true, id: 92, a: side(152, 0.6), b: side(108, 0.52), ra: 25, rb: 23, s: 1.35, big: 1.1, tone: 1.45, lit: 0 }, { head: true, id: 93, a: side(92, 0.52), b: side(18, 0.78), ra: 19, rb: 10, s: 1.15, big: 1.1, tone: 1.5, lit: 0 }], at, yaw, {});
   // (his head tucked down his own near side, his snout after it, his eye and his ear and his long teeth: he is curled up, not gone)
   const O: V3 = [0, -1, 0];
   const ball = (id: string, p: V3, ax: [V3, V3, V3], skin: Ramp): Bit => ({ part: id, piece: 'eye', shape: { k: 'ball', c: p, ax, skin } });
   const eyeAt = add(side(96, 0.56), [0, -20, 0]);
-  c.add(place([ball('bs', eyeAt, [[13, 0, 0], [0, 5, 0], [0, 0, 11]], PIT), ball('be', add(eyeAt, mul(O, 4)), [[7, 0, 0], [0, 6, 0], [0, 0, 7]], [FLAME[2], FLAME[2], FLAME[3], FLAME[3], FLAME[4]])]));
+  c.bits(place([ball('bs', eyeAt, [[13, 0, 0], [0, 5, 0], [0, 0, 11]], PIT), ball('be', add(eyeAt, mul(O, 4)), [[7, 0, 0], [0, 6, 0], [0, 0, 7]], [FLAME[2], FLAME[2], FLAME[3], FLAME[3], FLAME[4]])]), burns);
   const ear = add(side(150, 0.74), [0, -30, 0]);
-  c.add(place([ball('bear', ear, [[18, 0, 0], [0, 4, 0], [0, 0, 18]], ['#1c1216', '#2a1a1f', '#38242a', '#462e34', '#54383e'])]));
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; const d: V3 = [Math.cos(a), 0, Math.sin(a)]; const p = add(ear, mul(d, 18)); c.add(place(ratSolids(ratAt(p, [-d[2], 0, d[0]], d, { s: 1.35, tailTo: add(p, [12 * d[2], 0, -12 * d[0]]), gape: 0.05, seed: i }), `ber${i}`, 1, { eyes: false })), { shade: 1.1 }); }
+  c.bits(place([ball('bear', ear, [[18, 0, 0], [0, 4, 0], [0, 0, 18]], ['#1c1216', '#2a1a1f', '#38242a', '#462e34', '#54383e'])]), burns);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; const d: V3 = [Math.cos(a), 0, Math.sin(a)]; laid(c, at, yaw, { c: add(ear, mul(d, 18)), f: [-d[2], 0, d[0]], u: d, s: 0.72, coat: COATS[1], lie: { n: norm([d[0], -1, d[2]]), k: 0.5 }, tail: [], ears: false, eye: false, ao: 0.4 }); }
   const tip = add(side(8, 0.88), [0, -3, 0]);
-  c.add(place([ball('bn', tip, [[6, 0, 0], [0, 7, 0], [0, 0, 6]], ['#5a3640', '#7c4e58', '#a86c74', '#cc9090', '#e8b4ae']), ...[0, 1].map((i): Bit => ({ part: `bt${i}`, piece: 'tooth', shape: { k: 'rod', a: add(side(12 - i * 8, 0.72), [0, -8, 0]), b: add(side(-16 - i * 12, 0.42), [0, -12, 0]), ra: 4.4, rb: 1.8, ramp: BONE } }))]));
+  c.bits(place([ball('bn', tip, [[6, 0, 0], [0, 7, 0], [0, 0, 6]], ['#5a3640', '#7c4e58', '#a86c74', '#cc9090', '#e8b4ae']), ...[0, 1].map((i): Bit => ({ part: `bt${i}`, piece: 'tooth', shape: { k: 'rod', a: add(side(12 - i * 8, 0.72), [0, -8, 0]), b: add(side(-16 - i * 12, 0.42), [0, -12, 0]), ra: 4.4, rb: 1.8, ramp: BONE } }))]), burns);
   // (a point on it: `a` degrees round from its front going over the top backward, `y` to its left, `k` out)
   const on = (a: number, y: number, k = 1): V3 => { const w = Math.sqrt(Math.max(0, 1 - (y / R) ** 2)); const t = (a - spin) * RAD; return add(M, [Math.cos(t) * R * w * k, y * k, Math.sin(t) * R * w * k]); };
   const T: V3[] = Array.from({ length: 15 }, (_, i) => on(i * 23, -6 + i * 2.4, 1.1));
-  c.add(place(rope('bplait', T, 11, 4, 5, 6)), { shade: 1 });
+  c.bits(place(rope('bplait', T, 11, 4, 5, 6)));
 }
 /** THE WORD he has stolen, caught shining between his teeth: the enemy's fire, torn tongues of it, its heart white. */
-export function wordInto(c: Comp, P: FightPose, yaw: number, big = 1, now = 0): void {
+export function wordInto(c: Skin, P: FightPose, yaw: number, big = 1, now = 0): void {
   const m = mouthOf(P);
   const bits: Bit[] = [];
   const ball = (id: string, p: V3, r: number, sk: Ramp): void => { bits.push({ part: id, piece: 'word', shape: { k: 'ball', c: p, ax: [[r, 0, 0], [0, r, 0], [0, 0, r]], skin: sk } }); };
@@ -355,44 +404,33 @@ export function wordInto(c: Comp, P: FightPose, yaw: number, big = 1, now = 0): 
     bits.push({ part: `wt${i}`, piece: 'word', shape: { k: 'rod', a: add(m, mul(o, 6 * big)), b: bend, ra: 5.5 * big, rb: 3.4 * big, ramp: [FLAME[2], FLAME[2], FLAME[3], FLAME[3], FLAME[4]] } });
     bits.push({ part: `wt${i}`, piece: 'word', shape: { k: 'rod', a: bend, b: add(add(m, mul(o, l)), [-3, 0, 9]), ra: 3.4, rb: 0.6, ramp: [FLAME[1], FLAME[1], FLAME[2], FLAME[2], FLAME[3]] } });
   }
-  c.add(placedBits(bits, [0, 0, 0], yaw), { shade: 1 });
+  c.bits(placedBits(bits, [0, 0, 0], yaw), burnt);
 }
-/** One rat running along `w` (a way on the floor), `u` round its stride; `s` how big. */
-export function runner(w: V3, u: number, s: number, seed: number, leap = 0): Bit[] {
-  const l: V3 = [-w[1], w[0], 0];
-  const c: V3 = [0, 0, 4.4 * s + 1.4 * Math.abs(Math.sin(u * 2 * Math.PI)) + leap];
-  const foot = (fx: number, fy: number, ph: number): V3 => { const q = (u + ph) % 1; const k = q < 0.5 ? lerp(3, -3, q * 2) : lerp(-3, 3, (q - 0.5) * 2); return add(add(mul(w, (fx + k) * s), mul(l, fy * s)), [0, 0, leap + (q < 0.5 ? 0 : 5 * Math.sin((q - 0.5) * 2 * Math.PI))]); };
-  return ratSolids(ratAt(c, add(w, [0, 0, leap ? 0.25 : 0]), Z, { s, gape: 0.7, tailTo: add(c, add(mul(w, -13 * s), add(mul(l, (seed % 5 - 2) * 3 * s), [0, 0, leap ? 6 : -3]))), feet: [foot(4, 2.6, 0), foot(4, -2.6, 0.5), foot(-3, 3, 0.5), foot(-3, -3, 0)], seed }), 'run');
-}
-/** One rat going up the heap, its forefeet reaching: at `p` of him, he turned `yaw`. */
-export function climber(p: V3, yaw: number, s: number, seed: number): Bit[] {
-  const f = norm([0.7 * (hash(seed, 1, 60) - 0.5), 0.9 * (hash(seed, 2, 60) - 0.5), 1]);
-  return placedBits(ratSolids(ratAt(p, f, [1, 0, 0.1], { s, gape: 0.6, claw: true, tailTo: add(p, mul(f, -15 * s)), seed: seed % 19 }), `cb${seed}`), [0, 0, 0], yaw);
-}
-/** THE STRIKE'S OWN TEARS: what his claws and his long teeth pull through the air from one pose to the next: torn, three tones, gone in a frame or two. */
-export function tearsInto(c: Comp, from: FightPose, mid: FightPose, to: FightPose, at: V3, yaw: number): void {
-  const bits: Bit[] = [];
+/** THE STRIKE'S OWN TEARS: what his claws and his long teeth pull through the air from one pose to the next: thin torn streaks along the blow, ivory, a dim pink at their edge; gone in a frame or two. */
+export function tearsInto(c: Skin, from: FightPose, mid: FightPose, to: FightPose, at: V3, yaw: number): void {
   const tips = (P: FightPose): V3[] => {
     const h = headFrame(P);
     const l: V3[] = [];
-    for (const [, hd] of P.arms) for (let k = 0; k < 4; k++) l.push(add(hd, [22, (k - 1.5) * 9 * P.claws, -2]));
-    for (const sd of [1, -1]) l.push(h(84, sd * 6, -32));
+    for (const [, hd] of P.arms) for (let k = 0; k < 4; k++) l.push(add(hd, [22, (k - 1.5) * 10 * P.claws, -2]));
+    for (const sd of [1, -1]) l.push(h(90, sd * 6, -36));
     return l;
   };
   const [A, M, B] = [tips(from), tips(mid), tips(to)];
+  const EDGE: Ramp7 = ['#6a2a4c'], CORE: Ramp7 = ['#f4e4c4'], TIP: Ramp7 = ['#fffaea'];
+  const toEye = about(EYE, Z, -yaw);
   A.forEach((a, i) => {
     const g = (q: number): V3 => add(add(mul(a, (1 - q) * (1 - q)), mul(M[i], 2 * q * (1 - q))), mul(B[i], q * q));
-    // (rags of it, each its own length and thickness, thrown a little out of the way; the oldest dark)
-    const N = 11;
-    for (let k = 3; k < N; k++) {
-      if (hash(i, k, 71) < 0.34) continue;
-      const w = (0.5 + 0.5 * (k / N)) * (i >= 8 ? 6 : 4.6) * (0.4 + 1.0 * hash(i, k, 72));
-      const j = (n: number): V3 => mul([hash(i, k, n) - 0.5, hash(i, k, n + 1) - 0.5, hash(i, k, n + 2) - 0.5], 9);
-      const p = add(g(k / N), j(73)), q = add(g((k + 0.55 + 0.9 * hash(i, k, 79)) / N), j(76));
-      if (p[2] < 3 || q[2] < 3) continue;
-      const R: Ramp = k / N > 0.8 ? [FLAME[2], FLAME[2], FLAME[3], FLAME[3], FLAME[4]] : k / N > 0.5 ? [FLAME[1], FLAME[1], FLAME[2], FLAME[2], FLAME[3]] : ['#2a0a22', '#4a0e36', FLAME[0], FLAME[0], FLAME[1]];
-      bits.push({ part: `tr${i}`, piece: 'tear', shape: { k: 'rod', a: p, b: q, ra: w * 0.35, rb: w, ramp: R } });
+    let q = 0.12 + 0.2 * hash(i, 1, 71);
+    for (let k = 0; q < 1 && k < 9; k++) {
+      const e = Math.min(1, q + 0.09 + 0.17 * hash(i, k, 72));
+      const w = (0.4 + 1.1 * ((q + e) / 2)) * (i >= 8 ? 1.3 : 1);
+      const j = mul([hash(i, k, 73) - 0.5, hash(i, k, 74) - 0.5, hash(i, k, 75) - 0.5], 3.4);
+      const [p, r] = [add(g(q), j), add(g(e), j)].map((v) => about(v, Z, yaw)).map((v) => add(at, v));
+      if (p[2] > 2 && r[2] > 2) {
+        c.rod(add(p, mul(toEye, -2)), add(r, mul(toEye, -2)), w * 0.6, w * 1.5, EDGE, false, 0, 4);
+        c.rod(p, r, w * 0.2, w * 0.72, q > 0.6 ? TIP : CORE, false, 0, 4);
+      }
+      q = e + 0.03 + 0.1 * hash(i, k, 76);
     }
   });
-  c.add(placedBits(bits, at, yaw), { soft: true });
 }
