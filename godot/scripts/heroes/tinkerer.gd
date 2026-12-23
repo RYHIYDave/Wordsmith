@@ -653,6 +653,8 @@ func _plant(i: int, to: Vector2, frac: float) -> void:
 	var P: Dictionary = TK.PLANT
 	var p := _stand_near(_short_of(h.world, _reach_point(to, float(P["range"]))))
 	var up := _up()
+	if up.size() < golems_most() or not up.any(func(q): return Vector2(q["x"], q["y"]).distance_to(p) <= float(P["stay"])):
+		p = _stand_near(_room_by(p, 1.2))
 	var g = null
 	if up.size() < golems_most():
 		golems = up
@@ -1580,7 +1582,7 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 	var p := _reach_point(from + h.face * 2.0, reach) if to.distance_to(from) < 0.6 else _reach_point(to, reach)
 	var handed := false
 	if TK.TINK_TURRETS:
-		p = to if there else _short_of(from, p)
+		p = _room_by(to if there else _short_of(from, p))
 	var standing: Array = contraptions.filter(func(q): return float(q["broke"]) < 0.0)
 	var ready: float = float(C["set"]) + float(C["first"])
 	while standing.size() >= int(C["most"]):
@@ -1651,6 +1653,29 @@ func _short_of(from: Vector2, p: Vector2) -> Vector2:
 			var ahead: float = TK.SHORT + (m.speed * float(TK.AHEAD) if m.state == "chase" else 0.0)
 			var q: Vector2 = p.lerp(from, minf(ahead, d * 0.6) / d)
 			return q if _open(q) else p
+	return p
+
+
+## (HER TURRETS) `p`, or the nearest open spot to it clear of her other turrets (the oldest of three, on its way out, not counted) and
+## of her Golems: nothing of hers comes down on another.
+func _room_by(p: Vector2, wide := 0.9) -> Vector2:
+	var goes = next_to_blow()
+	var free := func(q: Vector2) -> bool:
+		for c in contraptions:
+			if c != goes and float(c["broke"]) < 0.0 and q.distance_to(Vector2(c["x"], c["y"])) < wide:
+				return false
+		for g in _up():
+			var at := Vector2(g["ax"], g["ay"]) if g["act"] == "jump" else Vector2(g["x"], g["y"])
+			if q.distance_to(at) < 1.2:
+				return false
+		return true
+	if free.call(p):
+		return p
+	for r in [0.5, 0.9, 1.3, 1.7]:
+		for a in 12:
+			var q := p + Vector2.from_angle(a / 12.0 * TAU) * float(r)
+			if _open(q) and free.call(q):
+				return q
 	return p
 
 

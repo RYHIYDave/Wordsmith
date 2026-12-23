@@ -52,6 +52,8 @@ func run(main, hero, d: String) -> void:
 			await _measure()
 		"tinkfilm":
 			await _film()
+		"tinkfilm2":
+			await _film2()
 		"tinktree":
 			await _tree()
 		"tinkwords":
@@ -875,3 +877,112 @@ func _film() -> void:
 	await M._wait(1.0)
 	_mark("END")
 	print("TINKFILM life %d of %d" % [h.life, h.max_life])
+
+
+# --------------------------------------------------------------------------------------------------- the second film, her tree
+#   --only=tinkfilm2 --tinkturrets=1 --floor=8 --phone=1266x585 --touch=1: the level select's hero for the floor, at level 12, with
+#   Drop In, Cluster Bombs, Energy Turrets and Tesla Fence (four points: what level 20 has), Lightning in front of her tap; the floor's own
+#   packs where they lie; played as most play, AUTO aim, a thumb on the stick and a thumb that taps, holds and swipes. First her tree's
+#   own screen (tree.png), then the film's marks. `--still=1`: the place only, a picture of it.
+
+const PLAN := ["bombsaway", "clustervials", "contraptions", "teslafence"]
+
+
+func _film2() -> void:
+	var f := int(M._arg("floor"))
+	M.set_class("tinkerer", true)
+	preload("res://scripts/save.gd").restore_run(M, M.trial_run("tinkerer", f))
+	M.loot.level = 12
+	M.loot.derive()
+	await M.go_to("floor%d" % f, "down")
+	await M._wait(1.5)
+	h.loadout.put(0, "front", "lightning")
+	M.loot.derive()
+	_take(PLAN)
+	h.life = h.max_life
+	M.loot.gold = 180
+	if M._arg("still") != "":
+		await M._snap("%s/still%d.png" % [dir, f])
+		return
+	var T = M._touch
+	T.on = true
+	T.mode = "auto"
+	M.loot.level = 20
+	M.loot.derive()
+	var inv = M._inv
+	inv.toggle()
+	inv._page = "talents"
+	inv._tal.sel = "teslafence"
+	inv.queue_redraw()
+	await M._wait(0.5)
+	await M._snap("%s/tree.png" % dir)
+	inv.toggle()
+	M.loot.level = 12
+	M.loot.derive()
+	h.life = h.max_life
+	await M._wait(0.5)
+	print("TINKFILM floor %d, level %d, life %d, talents %s, tap %s" % [f, h.loadout.level, h.max_life, h.talents, h.loadout.fronts(0)])
+	_mark("START")
+	_film_t = 0.0
+	var path := PackedVector2Array()
+	var at := 0
+	var path_t := 0.0
+	var tap_t := 0.0
+	var hold_t := 0.0
+	var fights := 0
+	while _film_t < 41.0:
+		await _frame()
+		T.on = true
+		var dt: float = M.get_process_delta_time()
+		tap_t -= dt
+		path_t -= dt
+		if hold_t > 0.0:
+			hold_t -= dt
+			if hold_t <= 0.0:
+				T.aim["active"] = false
+				T.aim["held"] = false
+		var awake: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.seen and not m.state in ["sleep", "rise"] and m.world.distance_to(h.world) < 7.5)
+		if awake.is_empty():
+			# (on to the next pack, along its way)
+			if path_t <= 0.0 or at >= path.size():
+				var next = null
+				var bd := 1e9
+				for m in M._monsters.list:
+					if is_instance_valid(m) and not m.dead and not m.boss and not M._monsters.shut_in(m) and m.world.distance_to(h.world) < bd:
+						bd = m.world.distance_to(h.world)
+						next = m
+				if next == null:
+					break
+				path = T._path_to(next.world)
+				at = 0
+				path_t = 2.0
+			while at < path.size() - 1 and h.world.distance_to(path[at]) < 0.4:
+				at += 1
+			_stick(path[at] - h.world if at < path.size() else Vector2.ZERO)
+			fights = 0
+			continue
+		if fights == 0:
+			fights = 1
+			_mark("fight, %d awake" % awake.size())
+		path_t = 0.0
+		D.spot = h.world
+		D.way = Vector2.ZERO
+		_stick(_off())
+		var near := awake.filter(func(m): return m.world.distance_to(h.world) < 2.8).size()
+		if near >= 2 and h.kit.charges[2] > 0 and h.kit.move.is_empty() and _way != Vector2.ZERO:
+			# (swiped away over their heads: Drop In, and they run after her into it)
+			T._flick = Iso.to_screen(_way.x, _way.y)
+			_mark("swipe")
+			continue
+		if hold_t <= 0.0 and h.kit.charges[1] > 0 and h.mana >= h.mana_of(1) and awake.size() >= 3 and T.lock != null:
+			T.aim.merge({"active": true, "id": 98, "x": 420.0, "y": 170.0, "sx": 420.0, "sy": 170.0, "held": true}, true)
+			hold_t = 0.45
+			_mark("hold")
+			continue
+		if tap_t <= 0.0 and hold_t <= 0.0:
+			T._tap = Vector2(430.0, 180.0)
+			tap_t = 0.2 if _up().size() < 3 else 0.75
+	_stick(Vector2.ZERO)
+	await M._wait(0.8)
+	_mark("END")
+	print("TINKFILM life %d of %d, fell %s" % [h.life, h.max_life, not h.alive])
