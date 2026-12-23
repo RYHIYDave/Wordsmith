@@ -34,8 +34,8 @@ export const SKY = { w: 2048, h: 1280 } as const;
 /** From the horizon up. The rose is a dusty one: the enemy's hard pink is never to be taken for it. */
 const AIR = ramp('#f3d59c', '#ecc088', '#dfa57c', '#cb8a78', '#b1747c', '#956480', '#7a5680', '#62497a', '#4e3f71', '#3f3766', '#34305b', '#2b2a50');
 const AIR_AT = [0, 26, 62, 112, 180, 270, 380, 510, 660, 830, 1020, 1240];
-const CLOUD_LOW = ramp('#7d5480', '#a5687e', '#cf8a7c', '#ecb283', '#f8d79c', '#fdeec4');
-const CLOUD_HIGH = ramp('#443a6c', '#614a7c', '#87597f', '#b5747f', '#dd9c84', '#f4c896');
+const CLOUD_LOW = ramp('#84588a', '#ad6f8a', '#d9948a', '#f2bb90', '#fbdca6', '#fff0ca');
+const CLOUD_HIGH = ramp('#4a3f78', '#6b5189', '#966694', '#c4849c', '#e9aea6', '#fbdcbc');
 type Cloud = { x: number; y: number; w: number; h: number; s: number };
 /** Curdled noise, 0 to 1, wrapping with the sky's width; `c` dots to its biggest curd (a power of two). */
 function curd(x: number, y: number, c: number, seed: number): number {
@@ -86,9 +86,9 @@ export function paintSky(): Uint8Array {
     const body = (x: number, y: number): number => {
       const dx = (x - cl.x) / (cl.w / 2), up = (y - cl.y) / cl.h;
       // (two or three towers of it, the rest low)
-      const tall = Math.sqrt(Math.max(0, 1 - dx * dx)) * (0.25 + 0.95 * vn(x / (cl.h * 0.8), 5, cl.s) ** 1.4);
-      const foot = Math.min(0, up - 0.05 * vn(x / 23, 6, cl.s)) * 9;
-      return Math.min(0.55, 1.1 * (tall - up)) + foot + 0.62 * (curd(x, y, cell, 60 + (cl.s % 7) * 5) - 0.5);
+      const tall = Math.sqrt(Math.max(0, 1 - dx * dx)) * (0.3 + 0.75 * vn(x / (cl.h * 1.5), 5, cl.s));
+      const foot = Math.min(0, up - 0.16 * vn(x / (cl.h * 0.55), 6, cl.s) - 0.05 * vn(x / 11, 7, cl.s)) * 5;
+      return Math.min(0.5, 1.25 * (tall - up)) + foot + 0.95 * (curd(x, y, cell, 60 + (cl.s % 7) * 5) - 0.5);
     };
     const far = Math.round(step(120, 520, cl.y) * 4) / 4;
     const R = [0, 1, 2, 3, 4, 5].map((i) => [0, 1, 2].map((j) => Math.round(CLOUD_LOW[i][j] + (CLOUD_HIGH[i][j] - CLOUD_LOW[i][j]) * far)) as unknown as RGB);
@@ -107,7 +107,7 @@ export function paintSky(): Uint8Array {
 
 // --- THE SALT --------------------------------------------------------------------------------------------------------------
 
-export const SALT = ramp('#4c4169', '#6b5c85', '#93819f', '#b9a5b3', '#d5c4c3', '#eaddd0', '#f8f0e4');
+export const SALT = ramp('#4c4169', '#66587f', '#84739a', '#a190ad', '#baabbb', '#d2c5c8', '#ebe0d8');
 const CELL = 1.55;
 /** The plates at (x, y) tiles: how far to the nearest plate's edge (tiles), and which plate. */
 export function plateAt(x: number, y: number, seed: number): { edge: number; id: number } {
@@ -148,7 +148,7 @@ export function paintSalt(w: number, h: number, seed: number): Uint8Array {
       H[o] = 0.15 * rim + 0.02 * vn(x * 7, y * 7, seed + 8) + 0.035 * ((id % 7) / 7);
       E[o] = e;
       const r = Math.hypot((i - w / 2) / (w / 2), (j - h / 2) / (h / 2));
-      W[o] = -0.05 + 0.24 * step(0.34, 0.97, r + 0.62 * (vn(x / 2.1, y / 2.1, seed + 9) - 0.5));
+      W[o] = -0.05 + 0.27 * step(0.3, 0.86, r + 0.55 * (vn(x / 2.1, y / 2.1, seed + 9) - 0.5)) + (r > 0.9 ? 1 : 0);
     }
   for (let j = 1; j < h - 1; j++)
     for (let i = 1; i < w - 1; i++) {

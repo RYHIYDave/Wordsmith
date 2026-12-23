@@ -22,7 +22,6 @@ func run(main, hero, dir: String) -> void:
 	hero.world = Vector2(90, 6)
 	hero.home = hero.world
 	await main._wait(6.0)
-	var cam: Vector2 = hero._cam.offset
 	for k in ["flat", "horde", "warning", "burst", "open"]:
 		if main._arg("pic") != "" and main._arg("pic") != k:
 			continue
@@ -35,30 +34,30 @@ func run(main, hero, dir: String) -> void:
 			if is_instance_valid(m) and not m.dead and (m.get_meta("spot") as Vector2).distance_to(at) < 14.0:
 				m.world = m.get_meta("spot")
 				here += 1
-		hero._cam.offset = cam
+		hero.lean = Vector2.ZERO
 		S.wake = {}
 		match k:
 			"warning":
 				S.wake = {"tip": _at(at, 1.75, -0.55), "dir": Vector2(at - _at(at, 1.75, -0.55)).normalized(), "len": 11.5}
 			"burst":
-				S.shatter(_at(at, 3.9, 0.4), 6.2)
+				S.shatter(_at(at, 3.9, 0.4), 7.6)
 				S.stand("burst", at)
-				hero._cam.offset = cam + Vector2(70, -96)
+				hero.lean = Vector2(60, -104)
 			"open":
 				S.shatter(_at(at, 3.6, -6.4), 4.6)
 				for e in [[6.6, -5.6], [12.2, -4.0], [-5.2, -7.6], [-10.3, -6.4], [-11.6, -5.2]]:
 					S.shatter(_at(at, e[0], e[1]), 3.4)
 				for p in ["gate3", "gate2", "gate1", "open"]:
 					S.stand(p, at)
-				hero._cam.offset = cam + Vector2(0, -132)
+				hero.lean = Vector2(0, -132)
 		await main._wait(0.75)
 		hero.life = hero.max_life
 		# (rings where he has just stepped, and where nobody walked)
 		for i in 4:
 			S.ring(hero.world - Vector2(0.55, -0.1) * i, 44.0, 0.12 + 0.3 * i)
 		if k == "warning":
-			for i in 9:
-				S.ring(_at(at, 3.0 + 1.1 * i + 1.3 * sin(i * 2.3), -1.0 - 0.42 * i + 1.7 * cos(i * 3.1)), 70.0, 0.15 + 0.11 * fmod(i * 3.7, 7.0))
+			for i in 6:
+				S.ring(_at(at, 3.0 + 1.6 * i + 1.1 * sin(i * 2.3), -1.0 - 0.6 * i + 3.4 * cos(i * 3.1)), 70.0, 0.15 + 0.11 * fmod(i * 3.7, 7.0))
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
 		await RenderingServer.frame_post_draw

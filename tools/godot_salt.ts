@@ -19,9 +19,9 @@ const LAND = 96, FAR = 40, NEAR = 45;
 const SPOTS: Record<string, [number, number]> = { flat: [26.5, 26.5], horde: [45, 45], warning: [23, 67], burst: [67, 23], open: [65, 65] };
 /** The patches of bare salt: which picture, its middle (tiles). */
 const PATCHES: [number, number, number][] = [
-  [0, 32, 21], [1, 20, 37], [2, 38, 36], [1, 50.5, 37.5], [0, 38, 50.5], [2, 53, 52], [1, 13, 60], [0, 30.5, 73], [2, 22, 78], [0, 60, 14], [2, 78, 21], [1, 68, 34], [1, 56, 71], [0, 74, 58], [2, 70, 76],
+  [0, 36.5, 23.5], [1, 22, 37], [2, 37, 39.5], [1, 53, 44], [1, 45, 54.5], [0, 17, 66], [1, 34, 70], [0, 47, 9], [1, 61, 30.5], [2, 80, 26], [1, 60, 73], [1, 73.5, 64], [2, 78, 78],
 ];
-const SIZES: [number, number][] = [[760, 380], [560, 300], [900, 440]];
+const SIZES: [number, number][] = [[620, 300], [400, 200], [760, 360]];
 
 if (has('--sky')) {
   fs.writeFileSync(`${OUT}/sky.png`, encodePng(SKY.w, SKY.h, paintSky()));
@@ -38,12 +38,12 @@ if (has('--worm')) {
       head(o, w, 1.72, [0, 0, 0, 0, 0], 0.4, 11);
       broken(o, 3.9, 0.4, 1.75, 11, 5, 1.4);
       thrown(o, 3.9, 0.4, 5.6, 7.6, 34, 8, [0, -30, 62]);
-      crown(o, 3.9, 0.4, 1.8, 4.6, 6500, 4);
+      crown(o, 3.9, 0.4, 1.75, 4.4, 44, 4);
     } },
     open: { at: -6.2, make: (o) => {
-      const w = way([[3.4, -6.4, -2], [3.6, -6.4, 0], [3.5, -6.3, 2.8], [2.7, -5.6, 5.2], [1.4, -4.2, 6.1], [0.3, -2.7, 5.6]], [0.7, -0.8, 0.8]);
+      const w = way([[3.4, -6.4, -2], [3.6, -6.4, 0], [3.5, -6.3, 2.8], [2.8, -6.0, 5.0], [1.6, -4.9, 6.0], [0.5, -3.1, 6.0]], [0.7, -0.8, 0.8]);
       body(o, w, (k) => 1.6 + 0.1 * k, 0.3, 9, [[0.3, 0.2, 1], [0.5, 0.5, 1.15], [0.66, -0.3, 1.15], [0.84, 0.3, 1.05]]);
-      head(o, w, 1.75, [1, 0.94, 1, 0.88, 1], 0.3, 11);
+      head(o, w, 1.75, [1, 0.92, 1, 0.9, 1], 0.95, 11);
       broken(o, 3.6, -6.4, 1.75, 11, 5, 1.2);
     } },
   };
@@ -91,7 +91,7 @@ if (has('--data')) {
   };
   const defs = Object.assign({}, ...['floor1', 'floor2', 'floor7', 'floor8', 'floor10'].map((f) => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).defs));
   const KIND: Record<string, Record<string, unknown>> = { skeleton: from('floor1', 'skeleton'), archer: from('floor1', 'archer'), brute: from('floor1', 'brute'), scorpion: from('floor8', 'scorpion'), vulture: from('floor7', 'vulture'), dagger: from('floor10', 'dagger') };
-  const PACK = ['skeleton', 'skeleton', 'brute', 'skeleton', 'dagger', 'scorpion', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'scorpion', 'brute', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'brute', 'vulture'];
+  const PACK = ['skeleton', 'skeleton', 'brute', 'skeleton', 'dagger', 'scorpion', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'scorpion', 'brute', 'skeleton', 'archer', 'skeleton', 'dagger', 'skeleton', 'brute', 'dagger'];
   // (how many at each spot, and round which way on the screen, degrees from the right going down: from, to; how near and far, tiles)
   const COME: Record<string, [number, number, number, number, number]> = {
     flat: [20, -8, 62, 5.5, 12], horde: [20, 0, 360, 3.6, 9.5], warning: [20, 100, 330, 4.6, 10.5], burst: [12, 95, 215, 4.5, 11], open: [10, 30, 150, 6, 11],

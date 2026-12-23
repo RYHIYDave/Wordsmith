@@ -13,6 +13,7 @@ extends Node2D
 static var DESERT := false
 
 const Iso := preload("res://scripts/iso.gd")
+const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/salt/"
 const RINGS := 96
 const RING_LIFE := 1.5
@@ -40,6 +41,7 @@ var _next := 0
 var _walkers := {}
 var _far_things: Array = []
 var _drops: Node2D
+var _glow: Node2D
 
 ## The sky as the water shows it at a place on the ground (or above the horizon, as it is), the same in every sheet.
 const SKY := """
@@ -54,7 +56,7 @@ float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33
 vec3 water(vec2 p) {
 	float v = max(p.y - far, 1.0) - slid.y;
 	vec3 c = textureLod(sky, vec2((p.x - slid.x) / 2048.0, 1.0 - (v + 0.5) / 1280.0), 0.0).rgb;
-	return c * vec3(0.83, 0.77, 0.88);
+	return c * vec3(0.87, 0.82, 0.92);
 }
 """
 
@@ -75,7 +77,7 @@ void fragment() {
 		if (on > 0.985 && fract(p.x / 38.0 + r2(vec2(g.y, 7.0)) * 9.0) < 0.35 + 0.4 * r2(g.yx) && mod(p.y, 3.0) < 1.0) c = min(c * 1.32 + 0.03, vec3(1.0));
 		// (the horizon's own line, and the far salt under it, white and thin)
 		if (d < 2.0) c = vec3(0.42, 0.31, 0.44);
-		else if (d < 60.0 && r2(vec2(floor(p.x / (50.0 + d * 3.0)), floor(d / 2.0))) > 0.86) c = mix(c, vec3(0.96, 0.89, 0.82), 0.6);
+		else if (d < 60.0 && r2(vec2(floor((p.x + 9000.0) / 90.0 + r2(vec2(floor(d / 2.0), 3.0)) * 7.0), floor(d / 2.0))) > 0.86) c = mix(c, vec3(0.96, 0.89, 0.82), 0.6);
 		COLOR = vec4(c, 1.0);
 	}
 }
@@ -101,26 +103,27 @@ void fragment() {
 }
 """
 
-## One ring going out over the water: the sky bent in it, its crest lit on the side of the sun.
+## One ring going out over the water: a thread of light on the side toward the sun, a thread of shade on the other.
 const RING := """
+shader_type canvas_item;
+uniform float now = 0.0;
 varying flat vec4 what;
 varying vec2 q;
-void vertex() { what = INSTANCE_CUSTOM; q = VERTEX - vec2(75.0, 37.5); wp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void vertex() { what = INSTANCE_CUSTOM; q = VERTEX - vec2(75.0, 37.5); }
 void fragment() {
 	float age = (now - what.x) / 1.5;
 	if (age < 0.0 || age > 1.0) discard;
 	vec2 p = floor(q) + 0.5;
 	float r = length(vec2(p.x, p.y * 2.0));
 	float at = what.y * (0.18 + 0.82 * sqrt(age));
-	float off = r - at, wide = 5.0;
-	float two = r - at * 0.6;
-	float w = abs(off) < wide ? off / wide : (abs(two) < 3.0 && age < 0.7 ? two / 3.0 : 9.0);
-	if (w > 1.0) discard;
-	float side = dot(normalize(p + 0.001), vec2(-0.78, -0.62));
-	vec3 c = water(floor(wp) + 0.5 + vec2(0.0, 26.0 * w));
-	if (abs(w) < 0.34) c = side > -0.15 ? mix(c, vec3(1.0, 0.92, 0.78), 0.75) : c * 0.72;
-	else c *= w > 0.0 ? 0.86 : 1.1;
-	COLOR = vec4(c, (1.0 - age * age) * what.z);
+	// (seen flatter than it is round, its thread is as thick up and down as across)
+	float thick = 1.0 + 0.9 * abs(p.y * 2.0) / max(r, 1.0);
+	float off = abs(r - at), two = abs(r - at * 0.58);
+	float k = off < thick ? 1.0 : (two < thick * 0.8 && age < 0.55 ? 0.55 : 0.0);
+	if (k == 0.0) discard;
+	float side = dot(p / max(length(p), 1.0), vec2(-0.55, -0.83));
+	if (abs(side) < 0.12) discard;
+	COLOR = vec4(side > 0.0 ? vec3(1.0, 0.92, 0.82) : vec3(0.2, 0.14, 0.34), k * what.z * (side > 0.0 ? 0.7 : 0.6) * (1.0 - age * age));
 }
 """
 
@@ -129,26 +132,45 @@ const WAKE := """
 uniform vec2 tip;
 uniform vec2 dir;
 uniform float len = 9.0;
+float nz(vec2 p) {
+	vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(r2(i), r2(i + vec2(1, 0)), f.x), mix(r2(i + vec2(0, 1)), r2(i + vec2(1, 1)), f.x), f.y);
+}
+float heap(float along, float over) {
+	// (the finest chop lies level on the screen, as slivers on water do)
+	vec2 q2 = vec2(dir.x * -along - dir.y * over, dir.y * -along + dir.x * over);
+	vec2 p2 = vec2((q2.x - q2.y) * 32.0, (q2.x + q2.y) * 16.0);
+	float v = along * 4.2 - sqrt(over * over + 0.12) * 4.0 + 5.0 * nz(vec2(along * 0.8, over * 0.9 + 40.0)) - now * 6.0;
+	return 0.45 * sin(v) + 1.05 * (nz(vec2(along * 2.6 + now, over * 2.6 + 70.0)) - 0.5) + 0.5 * (nz(vec2(p2.x, p2.y) * vec2(0.055, 0.17) + vec2(-now * 2.0, 0.0)) - 0.5) + 0.9 * exp(-1.6 * (along * along + over * over));
+}
 void fragment() {
 	vec2 p = floor(wp) + 0.5;
 	vec2 f = (vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5) - tip;
 	float along = -dot(f, dir), over = dot(f, vec2(-dir.y, dir.x)), side = abs(over);
-	float wide = 0.75 + 0.27 * max(along, 0.0) + 0.16 * (r2(vec2(floor(along * 2.3), sign(over))) - 0.5);
-	if (along < -0.9 || along > len || side > wide || length(vec2(min(along, 0.0) * 1.0, side)) > 0.95 && along < 0.0) discard;
+	float wide = 1.0 + 0.3 * max(along, 0.0);
+	if (along < -0.9 || along > len || side > wide || length(vec2(along, side)) > 1.0 && along < 0.0) discard;
 	float k = 1.0 - side / wide;
-	float fade = 1.0 - smoothstep(len * 0.45, len, along);
-	// (crest behind crest, each a V that points the way he goes; between them the sky thrown out of its place, in level slivers)
-	float wave = along * 1.15 - side * 1.5 + 0.13 * sin(over * 9.0 + now * 7.0) - now * 1.5;
-	float s = fract(wave), n = floor(wave);
-	float row = floor(p.y / 3.0);
-	vec2 shift = vec2((r2(vec2(row, n)) - 0.5) * 190.0, (s - 0.5) * 210.0 + (r2(vec2(n, 3.0)) - 0.5) * 170.0) * (0.35 + 0.65 * fade);
-	vec3 c = water(p + shift);
-	if (s > 0.86) c = mix(c, vec3(1.0, 0.94, 0.82), 0.85 * fade * (0.45 + 0.55 * k));
-	else if (s < 0.24) c = mix(c, vec3(0.13, 0.09, 0.24), 0.68 * fade);
-	else if (r2(vec2(floor(p.x / 9.0 + row * 3.1), row + floor(now * 8.0))) > 0.9) c = mix(c, vec3(1.0, 0.92, 0.78), 0.7 * fade);
-	// (its two edges, bow waves running off to either side)
-	if (side > wide - 0.13 && along > -0.2) c = mix(c, vec3(1.0, 0.95, 0.86), 0.8 * fade);
-	else if (r2(vec2(row, floor(p.x / 14.0))) > k * 5.0 + 0.25 + 0.4 * fade) discard;
+	float fade = 1.0 - smoothstep(len * 0.5, len, along);
+	// (the water as it is heaped: a V of waves behind his head, chop over them; the sky is seen where its slope throws it)
+	float e = 0.09;
+	float h = heap(along, over), ha = heap(along + e, over) - h, ho = heap(along, over + e) - h;
+	vec2 slope = vec2(ha, ho) / e * fade * smoothstep(0.0, 0.22, k);
+	float up = slope.x * -0.7 + slope.y * dir.x * 0.4;
+	vec3 c = water(p + vec2(slope.y * 60.0 + slope.x * 24.0, slope.x * 78.0));
+	// (a face turned to the sun takes the gold from low on the horizon; one turned away, the dark overhead)
+	vec3 low = textureLod(sky, vec2((p.x + h * 90.0) / 2048.0, 1.0 - (135.0 + 80.0 * h + 40.0 * r2(floor(p / 5.0))) / 1280.0), 0.0).rgb;
+	if (up > 1.7) c = mix(c, low, 0.95);
+	else if (up > 0.9) c = mix(c, low, 0.45);
+	else if (up < -1.9) c = c * vec3(0.62, 0.58, 0.74);
+	else if (up < -1.0) c = c * vec3(0.82, 0.78, 0.88);
+	if (h > 0.98 && fade > 0.15) c = mix(c, vec3(1.0, 0.96, 0.9), 0.9);
+	// (his two bow waves, running off to either side)
+	float bow = side - (wide - 0.2);
+	float run = 1.0 - along / 5.5;
+	if (abs(bow + 0.12 * (nz(vec2(along * 3.0, 9.0)) - 0.5)) < 0.03 + 0.05 * run && r2(vec2(floor(along * 7.0), sign(over))) < 0.25 + 1.2 * run) c = mix(c, vec3(1.0, 0.95, 0.88), 0.85);
+	else if (bow < 0.0 && bow > -0.3) c *= mix(vec3(1.0), vec3(0.62, 0.57, 0.7), max(run, 0.0));
+	// (toward its sides it is only a shiver of the picture that lies there)
+	else if (bow > 0.0) c = water(p + vec2(0.0, 10.0 * sin(along * 9.0)));
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -171,7 +193,6 @@ void fragment() {
 	for (int j = 0; j < 5; j++) { float nx = ring * (1.42 + 0.3 * r2(vec2(n, float(j) + 9.0))); if (r < ring) break; inside = ring; ring = nx; i += 1.0; }
 	float reach = wide * (0.62 + 0.38 * r2(vec2(n, 2.0)));
 	if (r > reach) discard;
-	if (r < 1.55) { COLOR = vec4(0.09, 0.06, 0.17, 1.0); return; }
 	vec2 h = vec2(r2(vec2(n, i)), r2(vec2(i + 4.0, n))) - 0.5;
 	vec3 c = water(p + h * vec2(420.0, 300.0));
 	c *= 0.78 + 0.5 * r2(vec2(n + 3.0, i));
@@ -179,6 +200,8 @@ void fragment() {
 	float pale = 1.0 - 0.55 * r / wide;
 	if (edge < 0.035) c = mix(c, vec3(1.0, 0.95, 0.87), pale);
 	else if (edge < 0.075) c = mix(c, vec3(0.16, 0.11, 0.27), 0.7 * pale);
+	// (the hole itself, black water)
+	if (r < 1.55) c = vec3(0.09, 0.06, 0.17);
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -214,8 +237,9 @@ func lay(ground: Node2D) -> void:
 		s.centered = false
 		s.flip_v = not up
 		if not up:
-			s.modulate = Color(0.95, 0.86, 0.95, 0.72)
-		s.set_meta("at", Vector2(150, far - 70.0 if up else far + 1.0))
+			s.material = _made(MIRROR)
+			s.modulate = Color(0.32, 1, 1, 0.62)
+		s.set_meta("at", Vector2(150, far - 70.0 if up else far + 7.0))
 		ground.add_child(s)
 		_far_things.append(s)
 	_marks = Node2D.new()
@@ -230,6 +254,11 @@ func lay(ground: Node2D) -> void:
 	_mirror.material = _made(MIRROR)
 	_mirror.draw.connect(_draw_mirror)
 	ground.add_child(_mirror)
+	# (the hero's own cyan light lying on the water round him)
+	_glow = Node2D.new()
+	_glow.material = Glow.added()
+	_glow.draw.connect(func(): _glow.draw_texture_rect(Glow.tex(), Rect2(-150, -75, 300, 150), false, Color(0.16, 0.86, 0.94, 0.3)))
+	ground.add_child(_glow)
 	_make_rings(ground)
 	for p in land["patches"]:
 		var s := Sprite2D.new()
@@ -287,6 +316,7 @@ func _draw_mirror() -> void:
 				_turned(m, m._sprite)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree():
 		var p: Vector2 = hero.position
+		_glow.position = p
 		_mirror.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), p))
 		var how := Color(shiver(hero.world), 1, 1, 0.8)
 		hero.tails.draw_on(_mirror, 0.0, -hero._lift, false, 2.0, how)
@@ -346,7 +376,7 @@ func _make_rings(ground: Node2D) -> void:
 		_rings.set_instance_custom_data(i, Color(-1000, 0, 0, 0))
 	var n := MultiMeshInstance2D.new()
 	n.multimesh = _rings
-	n.material = _made((SKY + RING).replace("void vertex() { wp = VERTEX; }", ""))
+	n.material = _made(RING)
 	ground.add_child(n)
 
 

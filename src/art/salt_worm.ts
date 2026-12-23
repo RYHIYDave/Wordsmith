@@ -33,7 +33,7 @@ const ROSE = ramp('#3a2146', '#663a62', '#96587a', '#c48794', '#e8bcb4', '#fff0e
 const VIOLET = ramp('#271e4a', '#43357a', '#6c55a2', '#9c84c6', '#cdbce4', '#f8f2ff');
 const SALTY = ramp('#4c4169', '#6b5c85', '#93819f', '#bba8b4', '#dccdc9', '#f2e8da', '#fffaf0');
 const SKYFACE = ramp('#4e3f71', '#7a5680', '#a8687e', '#cf8a7c', '#ecb888', '#fdeec4');
-const DROPS = ramp('#a5768c', '#d9a99a', '#f3d9bc', '#fff8ea');
+const DROPS = ramp('#b093b4', '#dcc3cc', '#f6e6dc', '#fffdf6');
 /** The enemy's fire (art/mkit.ts FLAME), its deepest gold white-hot. */
 const FIRE = ramp('#3a0d2c', '#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffbe0');
 const INK = hex('#0e0c24');
@@ -277,15 +277,21 @@ export function head(o: Solid, w: Way, R: number, open: readonly number[], turn:
   // (THE FIRE seen in the seams while he is shut)
   if (most < 0.35) o.skin(30, 30, (u, v) => add(add(root, T, u * L * 0.96), rdir(v * Math.PI * 2), prof(u) * 0.9), Mat.Fire, 1);
   // (HIS THROAT, going down and back into him in rings, burning at its end)
-  const deep = 3.4;
+  const deep = 3.1;
   o.skin(60, 40, (u, v) => {
     const s = clamp(Math.round(e - (u * deep) / STEP), 0, e), a = v * Math.PI * 2;
     const rr = (R * (0.97 - 0.62 * Math.pow(u, 0.75))) * (1 + 0.075 * Math.sin(u * 52)) * (1 + 0.05 * Math.sin(a * 5));
     // (straight back along his own point, not round his neck's bend: it is looked into)
     void s;
-    return add(add(root, T, -u * deep), rdir(a), rr);
+    // (and sinking as it goes back, down into his neck: so what burns at its end is seen from above)
+    return add(add(add(root, T, -u * deep), rdir(a), rr), [0, 0, -0.85 * u ** 1.3]);
   }, Mat.Fire, 2);
-  o.skin(6, 24, (u, v) => add(add(root, T, -deep), rdir(v * Math.PI * 2), R * 0.4 * u), Mat.Fire, 3);
+  // (the flesh the fingers are rooted in, a thick lip round his throat)
+  if (most > 0.2) o.skin(36, 10, (u, v) => {
+    const a = u * Math.PI * 2, b = v * Math.PI * 2;
+    return add(add(root, rdir(a), R * 1.02 + 0.27 * Math.cos(b)), T, 0.02 + 0.27 * Math.sin(b));
+  }, Mat.Inner, 9);
+  o.skin(6, 24, (u, v) => add(add(add(root, T, -deep), rdir(v * Math.PI * 2), R * 0.4 * u), [0, 0, -0.85]), Mat.Fire, 3);
 }
 
 // --- THE BURST ------------------------------------------------------------------------------------------------------------
@@ -315,16 +321,21 @@ export function thrown(o: Solid, a: number, b: number, wide: number, high: numbe
     o.slab(c, norm([h(4) - 0.5, h(5) * 0.9 - 0.2, h(6) - 0.4]), h(7) * 6, size, 0.2, seed * 10 + i);
   }
 }
-/** The water flung up in a crown round (a, b): drops along their arcs, thick at the foot. */
+/** The water flung up in a crown round (a, b): torn blades of it leaping up and out, `high` at the most, and the drops off their points. */
 export function crown(o: Solid, a: number, b: number, r: number, high: number, n: number, seed: number): void {
   for (let i = 0; i < n; i++) {
     const h = (k: number): number => rnd(i, k, seed);
-    const jet = Math.floor(h(0) * 26), t = ((jet + 0.42 * (h(1) + h(2) - 1)) / 26) * Math.PI * 2;
-    const v = high * (0.35 + 0.65 * rnd(jet, 9, seed)), u = Math.pow(h(3), 1.25);
-    const out = r + 0.2 + u * (1.5 + 0.7 * rnd(jet, 8, seed));
-    const z = v * (4 * u * (1 - u) * 0.6 + 0.62 * u);
-    if (z < 0.02) continue;
-    o.dots.push({ p: [a + Math.cos(t) * out, b + Math.sin(t) * out, z], r: h(4) < 0.16 ? 3 : h(4) < 0.5 ? 2 : 1, k: h(5) });
+    const t = ((i + 0.7 * (h(0) - 0.5)) / n) * Math.PI * 2, tall = high * (0.3 + 0.7 * h(1) ** 1.3), out = 0.5 + 0.9 * h(2), wide = 0.16 + 0.2 * h(3);
+    const at = (u: number, v: number): V3 => {
+      const w = wide * (1 - u) ** 0.7 * (v * 2 - 1), far = r + out * u ** 1.7;
+      return [a + Math.cos(t) * far - Math.sin(t) * w, b + Math.sin(t) * far + Math.cos(t) * w, tall * (1 - (1 - u) ** 1.8)];
+    };
+    o.skin(14, 4, at, Mat.Drop, i);
+    for (let j = 0; j < 26; j++) {
+      const q = (k: number): number => rnd(i * 50 + j, k, seed + 1);
+      const p = at(0.55 + 0.45 * q(0), 0.5), l = q(1) * 0.9;
+      o.dots.push({ p: [p[0] + Math.cos(t) * l + (q(2) - 0.5) * 0.5, p[1] + Math.sin(t) * l + (q(3) - 0.5) * 0.5, p[2] + 0.5 * l * q(4) + 0.2], r: q(5) < 0.2 ? 4 : q(5) < 0.6 ? 3 : 2, k: q(4) });
+    }
   }
 }
 
@@ -404,7 +415,7 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
         const dz = B.z[Y * W + X] - B.z[q];
         if (dz > 0.12 && dz < 2.2) occ += 1 / 12;
       }
-      const diff = Math.max(0, dot(N, LIGHT)) * (shade ? 1 : 0.12);
+      const diff = Math.max(0, dot(N, LIGHT)) * (shade ? 1 : 0.3);
       let k = 0.2 + 0.7 * diff + 0.17 * (N[2] * 0.5 + 0.5) - 0.34 * occ;
       let c: RGB;
       const spec = shade ? Math.max(0, dot(N, halfway)) : 0;
@@ -421,13 +432,13 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
         }
         case Mat.Flesh: c = band(FLESH, k, x, y); break;
         case Mat.Inner: {
-          const root = 1 - step(0.02, 0.5, uv[0]);
+          const root = t.s === 9 ? 0.6 : 1 - step(0.02, 0.5, uv[0]);
           k = 0.12 + 0.95 * (k - 0.1) + 0.12 * Math.sin(uv[0] * 60) + 0.22 * root;
           if (Math.abs(uv[1] - 0.5) < 0.03) k -= 0.2;
           c = band(INNER, k, x, y, 0.25);
           if (spec > 0.95) c = INNER[5];
           // (lit from below by what burns in his throat)
-          if (uv[0] < 0.17 && Math.sin(uv[0] * 60 + Math.abs(uv[1] - 0.5) * 3) > 0.62) c = FIRE[uv[0] < 0.06 ? 3 : 2];
+          if (t.s !== 9 && uv[0] < 0.17 && Math.sin(uv[0] * 60 + Math.abs(uv[1] - 0.5) * 3) > 0.62) c = FIRE[uv[0] < 0.06 ? 3 : 2];
           break;
         }
         case Mat.Fire: {
@@ -435,7 +446,11 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
           else if (t.s === 3) c = FIRE[uv[0] < 0.75 ? 6 : 5];
           else {
             const rib = Math.sin(uv[0] * 52);
-            c = band(FIRE, 0.03 + 0.95 * uv[0] ** 0.85 + (rib > 0.2 ? 0.07 : rib < -0.5 ? -0.1 : 0), x, y, 0.2);
+            // (his gullet's own dark flesh, ribbed; the fire far down it, its tongues running up between the folds)
+            const lick = 0.3 * (vn(uv[1] * 11, 1.5, 86, 11) - 0.5) + 0.16 * (vn(uv[1] * 29, uv[0] * 6, 87, 29) - 0.5);
+            const f = uv[0] + lick;
+            if (f < 0.3) c = band(INNER, 0.1 + 0.3 * k + (rib > 0.2 ? 0.2 : rib < -0.4 ? -0.12 : 0) + 0.45 * uv[0], x, y, 0.2);
+            else c = band(FIRE, 0.14 + 1.3 * (f - 0.3) + (rib > 0.2 ? 0.08 : rib < -0.5 ? -0.12 : 0), x, y, 0.2);
           }
           break;
         }
@@ -451,17 +466,24 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
           c = band(SKYFACE, g, x, y, 0.3);
           break;
         }
+        case Mat.Drop: {
+          // (torn along its length, brightest at its edge and its point)
+          const g = vn(uv[1] * 7 + t.s * 5, uv[0] * 2.2, 85);
+          if (g < 0.16 + 0.5 * uv[0]) continue;
+          c = band(DROPS, 0.12 + 0.75 * uv[0] + 0.55 * (g - 0.45) + (Math.abs(uv[1] - 0.5) > 0.4 ? 0.3 : 0), x, y, 0.3);
+          break;
+        }
         case Mat.Horn: c = band(PLATE, k + 0.12, x, y, 0.2); break;
         default: c = band(SALTY, k + 0.1 + 0.14 * (vn(P[0] * 6, P[1] * 6 + P[2] * 6, 84) - 0.5), x, y, 0.3);
       }
       // (the thin seam of ink where one part of him ends in front of another)
       const r = B.z[q + 1], l = B.z[q - 1], up = B.z[q - W], dn = B.z[q + W];
-      if (t.m !== Mat.Fire && (r > B.z[q] + 0.42 || l > B.z[q] + 0.42 || up > B.z[q] + 0.42 || dn > B.z[q] + 0.42)) c = INK;
+      if (t.m !== Mat.Fire && t.m !== Mat.Drop && (r > B.z[q] + 0.42 || l > B.z[q] + 0.42 || up > B.z[q] + 0.42 || dn > B.z[q] + 0.42)) c = INK;
       put(q, c);
     }
   // (an enemy's edge of light, one pixel)
   if (rim) {
-    const worm = (q: number): boolean => B.t[q] >= 0 && ![Mat.Salt, Mat.Sky].includes(o.tris[B.t[q]].m);
+    const worm = (q: number): boolean => B.t[q] >= 0 && ![Mat.Salt, Mat.Sky, Mat.Drop].includes(o.tris[B.t[q]].m);
     for (let y = 1; y < H - 1; y++)
       for (let x = 1; x < W - 1; x++) {
         const q = y * W + x;
@@ -474,7 +496,7 @@ export function paint(o: Solid, mirror = false, rim = true): Picture {
       for (let i = 0; i < (e.r > 2 && (j === 0 || j === e.r - 1) ? e.r - 1 : e.r); i++) {
         const q = (Y + j) * W + X + i;
         if (X + i < 0 || X + i >= W || Y + j < 0 || Y + j >= H || p[2] < B.z[q]) continue;
-        put(q, DROPS[Math.min(3, Math.floor(e.k * 2 + (j === 0 ? 2 : 0)))]);
+        put(q, DROPS[1 + Math.min(2, Math.floor(e.k * 3))]);
       }
   }
   return { w: W, h: H, x: ox, y: oy, d };
