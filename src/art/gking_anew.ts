@@ -12,7 +12,7 @@ import type { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
-import type { Lay } from './anew_solid';
+import type { Drawn7, Lay } from './anew_solid';
 import { royalSwan } from './king';
 import { stage } from './skin';
 import type { PaintView } from './skin';
@@ -60,14 +60,20 @@ const ERMINE = ramp7('#2c263e', '#4a4258', '#6e6676', '#968e96', '#bab2b2', '#dc
 const TAIL = ramp7('#0e0a1a', '#0e0a1a', '#161022', '#1e1628', '#2a2032', '#3a2e3e', '#4e404c');
 /** His skin: hollow, white; his hair and his beard. */
 const SKIN = ramp7('#3a2a44', '#644c5c', '#94767a', '#c4a49a', '#e6cbb8', '#fae8d4', '#fffaee');
-const HAIR = ramp7('#3c3654', '#68627c', '#9a96a6', '#c6c4c8', '#e6e6e2', '#fbfbf4', '#ffffff');
+const HAIR = ramp7('#3c3654', '#68627c', '#9a96a6', '#c6c4c8', '#e6e6e2', '#fbfbf4', '#fefffc');
 /** The great sword: old iron. */
 const IRON = ramp7('#16162e', '#2c2e4e', '#4a4e70', '#767c9a', '#aab2c4', '#dee6ec', '#ffffff');
 const LEATHER = ramp7('#150c1c', '#2a1826', '#462a30', '#6a443c', '#90644e', '#bc9270', '#e8cca4');
 const SAPPHIRE = ramp7('#0a0a34', '#14187a', '#2432b4', '#4460e4', '#86a4fa', '#ccdcff', '#ffffff');
 /** The Hush: ash, and what is inside its hollow. */
 export const ASH = ramp7('#161022', '#292136', '#40364c', '#5e5266', '#827586', '#ab9ea6', '#dcd2ce');
-const HOLLOW = ramp7('#150f20', '#261e32', '#40354a', '#665868', '#93868e', '#beb2b2', '#e6ded6');
+const HOLLOW = ramp7('#4c4056', '#6c5e70', '#8e808a', '#afa2a4', '#cdc2be', '#e2d9d2', '#f1ebe3');
+/** THE COLD EDGE: the light along whatever of him stands against the dark, on the light's side: on metal; on cloth, fur and ash. */
+const COLD_METAL = [214, 226, 250] as const, COLD_CLOTH = [148, 160, 206] as const;
+/** WHAT KEEPS ITS LIGHT WHATEVER THE ROOM DOES (gk_anew_light.gd draws it again over the dark, this much of it): the Hush's face; his beard; the cold edge. */
+export const KEEPS: readonly (readonly [readonly [number, number, number], number])[] = [
+  ...HOLLOW.map((c, i) => [c, i < 2 ? 0.5 : 0.8] as const), ...HAIR.slice(3).map((c) => [c, 0.62] as const), [COLD_METAL, 0.6], [COLD_CLOTH, 0.5],
+];
 /** Sparks and hot iron. */
 export const FIRE7 = ramp7('#4c0c46', '#7a1058', '#c0206a', '#ff4f8a', '#ffb070', '#fff0a0', '#fffbea');
 const WARM = ramp7('#3c0c40', '#7a1652', '#bc2c60', '#f0586c', '#ff9470', '#ffcc90', '#fff2cc');
@@ -80,6 +86,8 @@ export interface HushPose {
   fingL: V3; fingR: V3; claw: number;
   /** Its fog, dragged; how much of it has gone (0 to 1); how much of its legs is fog (0: they hold him; 1: it hangs in the air). */
   drag: V3; gone: number; hangs: number;
+  /** Going as breath goes off glass (0 to 1): from its ends in toward its face, which goes last. */
+  breath?: number;
 }
 /** What a pose says that the bones do not. `sunk`: how much of the blade is in the stones. */
 export interface Extra {
@@ -196,7 +204,7 @@ function mats(b: Solid7, plates: PlateOf[], touch: readonly { p: V3; r: number }
     return h1 > 0.88 ? 1 : h1 < 0.13 && t > 1 ? -2 : 0;
   } });
   M.fog = b.stuff({ ramp: ASH, gain: 1.4, lift: -0.04, glows: true });
-  M.hollow = b.stuff({ ramp: HOLLOW, gain: 1.7, lift: 0.24, least: 2 });
+  M.hollow = b.stuff({ ramp: HOLLOW, gain: 1.5, lift: 0.3, least: 2, takes: 0.3 });
   return M;
 }
 
@@ -351,7 +359,7 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
   b.fire = WARM;
   const B = KA_BODY, U = s.upper;
   const [cf, cl] = s.chest, [uf, ul, uu] = U, [hf, hl, hu] = s.hips;
-  const touch = h && h.hangs < 0.5 && h.gone < 0.7 ? [{ p: h.footL, r: 11 }, { p: h.footR, r: 11 }, { p: lerp3(h.kneeL, h.footL, 0.4), r: 9 }, { p: lerp3(h.kneeR, h.footR, 0.4), r: 9 }, { p: h.kneeL, r: 11 }, { p: h.kneeR, r: 11 }, { p: h.handL, r: 9 }, { p: h.handR, r: 9 }] : [];
+  const touch = h && h.hangs < 0.5 && h.gone < 0.7 && (h.breath ?? 0) < 0.6 ? [{ p: h.footL, r: 11 }, { p: h.footR, r: 11 }, { p: lerp3(h.kneeL, h.footL, 0.4), r: 9 }, { p: lerp3(h.kneeR, h.footR, 0.4), r: 9 }, { p: h.kneeL, r: 11 }, { p: h.kneeR, r: 11 }, { p: h.handL, r: 9 }, { p: h.handR, r: 9 }] : [];
   const M = mats(b, plates, touch);
   /** A plate of enamel: its rings from its upper edge down; its trim of brass along its lower edge (and its upper). */
   const plate = (name: string, rings: readonly (readonly V3[])[], o: Lay & { trim?: number; both?: boolean; off?: number; dome?: boolean } = {}): void => {
@@ -428,10 +436,12 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
     const N: V3[] = cs.map((c, i) => { const t = norm(sub(cs[Math.min(n - 1, i + 1)], cs[Math.max(0, i - 1)]), [0, 0, -1]); return norm(cross(ls[i], t)); });
     const back: V3 = norm([-hf[0], -hf[1], 0], [-1, 0, 0]);
     for (let i = 0; i < n; i++) if (dot(N[i], add(back, [0, 0, 0.8])) < 0) N[i] = mul(N[i], -1);
+    // (he lies on his side: it falls down both ways off him)
+    const laid = clamp((0.4 - uu[2]) / 0.2) * clamp((Math.abs(uf[1]) - 0.45) / 0.3);
     const P = (i: number, j: number): V3 => {
       const u = (j / (COL - 1)) * 2 - 1, e = Math.min(1, i / 3), c = cs[i];
       // (round his back above; flat on the stones below)
-      const low = clamp((16 - c[2]) / 12), wrap = (i === 0 ? 9 : Math.max(3, 15 - 0.6 * i)) * (1 - low);
+      const low = clamp((16 - c[2]) / 12), wrap = (i === 0 ? 9 : Math.max(3, 15 - 0.6 * i)) * (1 - low) * (i > 4 ? 1 + laid : 1);
       // (four or five great folds, none like the next, one running into another lower down)
       const w1 = Math.sin(u * 7.3 + 0.9 + i * 0.055) + 0.75 * Math.sin(u * 12.1 + 2.6 - i * 0.08) + 0.4 * (hash(j, 1, 53) - 0.5), fold = Math.max(-half(MANTLE.fold, i) * w1 < 0 ? -9 : i < 9 ? -0.8 : -4, half(MANTLE.fold, i) * w1);
       let p = at3(c, ls[i], u * half(MANTLE.wide, i), N[i], fold - wrap * u * u * (0.7 + 0.3 * u * u));
@@ -532,7 +542,9 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
     plate(`fore${S}`, along([{ p: lerp3(el, wr, 0.2), x: 5.8, y: 5.6 }, { p: lerp3(el, wr, 0.5), x: 6.0, y: 5.6 }, { p: lerp3(el, wr, 0.74), x: 4.8, y: 4.5 }], r2, 8, 22), { cap: [true, true], trim: 0 });
     b.loft(`cuff${S}`, M.brass, along([{ p: lerp3(el, wr, 0.52), x: 7.4, y: 6.9 }, { p: lerp3(el, wr, 0.58), x: 7.6, y: 7.1 }, { p: lerp3(el, wr, 0.98), x: 4.4, y: 4.2 }], r2, 8, 22), { cap: [true, true], dk: (i, j) => (i ? 0 : 0.1) + (hash(j, i, 64) - 0.5) * 0.1 });
     const from = sub(el, hd), wield = !left && !x.sword.at;
-    if (!left && x.fist) grip(b, 'handR', M.under, hd, x.fist, from, 2.6, 1.5);
+    const holds = !left && !!x.sword.at && len(sub(x.sword.at, hd)) < 6; // (his hand on it where it lies)
+    if (holds) grip(b, 'handR', M.under, x.sword.at as V3, x.sword.way, from, 1.6, 1.5);
+    else if (!left && x.fist) grip(b, 'handR', M.under, hd, x.fist, from, 2.6, 1.5);
     else if (wield) grip(b, 'handR', M.under, hd, x.sword.way, from, 1.6, 1.5);
     else if (left && x.left === 2) grip(b, 'handL', M.under, hd, x.sword.way, from, 1.6, 1.5);
     else openHand(b, `hand${S}`, M.under, at3(hd, fd, -2), fd, sq(at3(mul(ul, q), uf, 0.4), fd), left ? 1 : -1, left ? mixn(0.62, 0.12, clamp(x.left)) : 0.5, 1.5);
@@ -593,6 +605,8 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
     }
   }
   if (h && h.gone < 0.995) hushSolid(b, M, h, fr.t);
+  // (he lies: nothing of him is under the stones)
+  if (uu[2] < 0.4) for (const t of b.tris) if (t.p.some((p) => p[2] < 0.4)) (t as { p: readonly [V3, V3, V3] }).p = t.p.map((p) => [p[0], p[1], Math.max(0.4, p[2])] as V3) as unknown as [V3, V3, V3];
   return { b };
 }
 /** The Hush by itself (his last phase). */
@@ -607,11 +621,57 @@ export function hushSmall(b: Solid7, h: HushPose, t: number, to: V3, k: number):
   hushSolid(b, mats(b, [], []), h, t);
   for (let i = n; i < b.tris.length; i++) { const q = b.tris[i] as unknown as { p: V3[] }; q.p = q.p.map((p) => lerp3(to, p, k)); }
 }
-export function paintSolid(b: Solid7, view: PaintView, C = KA_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
+/** The cold edge along the dots of him that have nothing of him to their left or above them, or him much further off (an arm before his body). */
+function coldEdge(b: Solid7, dr: Drawn7): void {
+  const { w: W, h: H, d } = dr.px, { stuff, z } = dr;
+  const kind = b.stuffs.map((s) => (s.glows || s.ramp === SKIN || s.ramp === HAIR || s.ramp === HOLLOW ? 0 : [ENAMEL, UNDER, BRASS, IRON, GONE].includes(s.ramp as typeof ENAMEL) ? 2 : 1));
+  const on = new Uint8Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x, s = stuff[k];
+    if (s < 0 || !kind[s]) continue;
+    for (const j of [k - 1, k - W]) if (stuff[j] < 0 || (kind[s] === 2 && !b.stuffs[stuff[j]].glows && z[k] - z[j] > 12)) on[k] = kind[s];
+  }
+  // (a scrap of it is no edge)
+  const seen = new Uint8Array(W * H);
+  for (let k0 = 0; k0 < on.length; k0++) if (on[k0] && !seen[k0]) {
+    const own = [k0];
+    seen[k0] = 1;
+    for (let i = 0; i < own.length; i++) for (const q of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const j = own[i] + q; if (on[j] && !seen[j]) { seen[j] = 1; own.push(j); } }
+    if (own.length >= 5) for (const k of own) d.set(on[k] === 2 ? COLD_METAL : COLD_CLOTH, k * 4);
+  }
+}
+/** The Hush going off him as breath goes off glass: what is left of `full` round its face, the rest as it is without it (`bare`). */
+function breathOff(full: Drawn7, bare: Drawn7, face: readonly [number, number], gone: number): void {
+  const W = full.px.w, H = full.px.h, a = full.px.d, c = bare.px.d;
+  const its = full.names.map((n) => /^h(leg|toe|trunk|rib|sh|arm|hand|neck|skull|face|rag|fog|flake)[^a-z]*$|^hhand|^h(neck|skull|face|trunk)$/.test(n) && !/^hand/.test(n));
+  const rough = (x: number, y: number): number => { const g = (q: number, r: number, s: number): number => { const i = Math.floor(q), j = Math.floor(r), u = sm(q - i), v = sm(r - j); return mixn(mixn(hash(i, j, s), hash(i + 1, j, s), u), mixn(hash(i, j + 1, s), hash(i + 1, j + 1, s), u), v); }; return g(x / 11, y / 11, 91) * 0.7 + g(x / 4, y / 4, 92) * 0.3; };
+  const R = 1.3 * (1 - gone) ** 1.25 - 0.03;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x, i = k * 4, p = full.piece[k], mine = full.stuff[k] >= 0 && its[p];
+    if (full.stuff[k] >= 0 && !mine) continue;
+    const o = Math.hypot(x - face[0], (y - face[1]) * 0.9) / 120 + 0.34 * (1 - gone) ** 0.5 * (rough(x, y) - 0.35);
+    if (mine && o < R) { if (o > R - 0.05 && hash(x, y, 93) > 0.45) a.set(ASH[4], i); continue; }
+    for (let q = 0; q < 4; q++) a[i + q] = c[i + q];
+    full.stuff[k] = -1;
+  }
+}
+export function paintSolid(b: Solid7, view: PaintView, C = KA_CANVAS, going?: { h: HushPose; bare: Solid7 }): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
   const st = stage(view, C.ax, C.ay, C), dr = paint7(b, st, [], C.w, C.h, null);
+  coldEdge(b, dr);
+  if (going) {
+    const bare = paint7(going.bare, stage(view, C.ax, C.ay, C), [], C.w, C.h, null);
+    coldEdge(going.bare, bare);
+    breathOff(dr, bare, st.at(at3(going.h.head, going.h.face[0], 5)) as [number, number], going.h.breath as number);
+  }
   edge(dr.px, ENEMY_RIM);
   return { px: dr.px, ax: C.ax, ay: C.ay, at: (p) => st.at(p) as [number, number] };
 }
 /** HIM, one moment, from one side. */
-export const paintKa = (fr: KaFrame, view: PaintView): ReturnType<typeof paintSolid> => paintSolid(solidOf(fr).b, view);
+export const paintKa = (fr: KaFrame, view: PaintView): ReturnType<typeof paintSolid> => {
+  const g = fr.hush?.breath ?? 0;
+  if (g >= 0.995) return paintSolid(solidOf({ ...fr, hush: null }).b, view);
+  return paintSolid(solidOf(fr).b, view, KA_CANVAS, g > 0 ? { h: fr.hush!, bare: solidOf({ ...fr, hush: null }).b } : undefined);
+};
+/** THE HUSH BY ITSELF, one moment, from one side. */
+export const paintHush = (h: HushPose, t: number, view: PaintView): ReturnType<typeof paintSolid> => paintSolid((h.breath ?? 0) >= 0.995 ? new Solid7() : hushAlone(h, t), view, KA_CANVAS, h.breath ? { h, bare: new Solid7() } : undefined);
 export { reach };

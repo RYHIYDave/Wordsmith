@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { hushAlone, paintKa, paintSolid } from '../src/art/gking_anew';
+import { KEEPS, paintHush, paintKa } from '../src/art/gking_anew';
 import type { Slow } from '../src/art/gking_anew_moves';
 import { HU_LISTS, HU_MOVES, KA_LISTS, KA_MOVES, frameOf, hushFrame, shownAs } from '../src/art/gking_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
@@ -31,7 +31,7 @@ if (arg('worker')) {
     const m = move(fig, list);
     for (let i = 0; i < m.n; i++) {
       if (shownAs(m, i) !== i) continue;
-      const hf = fig === 2 ? hushFrame(list, i) : null, p = hf ? paintSolid(hushAlone(hf.h, hf.t), view) : paintKa(frameOf(KA_MOVES[list], i, fig === 0), view);
+      const hf = fig === 2 ? hushFrame(list, i) : null, p = hf ? paintHush(hf.h, hf.t, view) : paintKa(frameOf(KA_MOVES[list], i, fig === 0), view);
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -118,9 +118,11 @@ for (const f of figs) {
   disk += js.length;
   writeFileSync(path.join(dir, `${NAME}.json`), js);
 }
-const ink = new Uint8Array(256 * 4);
+// (its second row: how much of each keeps its light whatever the room does)
+const ink = new Uint8Array(256 * 2 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
-writeFileSync(path.join(dir, 'gking_anew_ink.png'), encodePng(256, 1, Buffer.from(ink)));
+INK.forEach((c, i) => { const q = KEEPS.find(([k]) => k[0] === (c & 255) && k[1] === ((c >> 8) & 255) && k[2] === ((c >> 16) & 255)), o = (256 + i + 1) * 4; ink[o] = Math.round((q?.[1] ?? 0) * 255); ink[o + 3] = 255; });
+writeFileSync(path.join(dir, 'gking_anew_ink.png'), encodePng(256, 2, Buffer.from(ink)));
 writeFileSync(path.join(dir, 'gking_anew_lists.json'), JSON.stringify(Object.fromEntries(NAMES.map((n, f) => [n, { sides: 8, lists: LISTS[f].map((l) => ({ name: l, fps: move(f, l).fps })) }]))));
 rmSync(tmp, { recursive: true });
 console.log(`${pics} pictures, ${nsheets} sheets, ${cols.length} colours; ${(mem / 1e6).toFixed(1)} MB in memory if all were held, the largest sheet ${(Math.max(...fight) / 1e6).toFixed(2)}; ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((performance.now() - t0) / 1000)} s`);

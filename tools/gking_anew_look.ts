@@ -2,7 +2,7 @@
 // alone, after `h:` the Hush; FLAT=1: the outline in one colour; CROP=x0,x1,y0,y1; COLS=n: the first row's cells wrapped)
 import { writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
-import { KA_CANVAS, hushAlone, paintKa, paintSolid } from '../src/art/gking_anew';
+import { KA_CANVAS, paintHush, paintKa } from '../src/art/gking_anew';
 import { KA_MOVES, frameOf, hushFrame } from '../src/art/gking_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
@@ -13,7 +13,7 @@ const rows = COLS ? Array.from({ length: Math.ceil(rows0[0].split(',').length / 
 const cells = rows.map((r) => r.split(',').map((c) => {
   const w = c.split(':'), who = w.length > 3 ? w.shift() : '0', [mv, i, side] = w, view = EIGHT_VIEW[side as keyof typeof EIGHT_VIEW], t0 = performance.now();
   const h = who === 'h' ? hushFrame(mv, Number(i)) : null;
-  const p = h ? paintSolid(hushAlone(h.h, h.t), view) : paintKa(frameOf(KA_MOVES[mv], Number(i), who === '0'), view);
+  const p = h ? paintHush(h.h, h.t, view) : paintKa(frameOf(KA_MOVES[mv], Number(i), who === '0'), view);
   if (process.env.MS) console.log(c, Math.round(performance.now() - t0), 'ms');
   return p.px;
 }));

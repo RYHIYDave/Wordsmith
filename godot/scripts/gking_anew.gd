@@ -84,6 +84,23 @@ void fragment() {
 	return m
 
 
+const Light := preload("res://scripts/act3/gk_anew_light.gd")
+
+
+## WHAT OF HIM KEEPS ITS LIGHT WHATEVER THE ROOM DOES (the Hush's face, his beard, the cold edge down his light side): drawn once more over the dark
+## (act3/gk_anew_light.gd), as much of each as the second row of his colours says. `m`: he; `body`: it is he and not
+## the Hush by itself: a little of the dark is taken off him too.
+static func keep_light(sprite: Sprite2D, m, body := true) -> void:
+	var l = sprite.get_node_or_null("KeepsLight")
+	if l == null:
+		l = Light.new()
+		l.name = "KeepsLight"
+		sprite.add_child(l)
+	l.of = m
+	l.body = body
+	l.asked = Engine.get_process_frames()
+
+
 static var _flat: ShaderMaterial = null
 
 

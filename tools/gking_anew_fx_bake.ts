@@ -22,6 +22,7 @@ const FACE = run(4, (k) => [1, -1].flatMap((s) => run(3, (f) => cut(face(k, s, f
 const K = 5;
 const CROWN = run(12, (i) => cut(crown(K, i * 30, 7, i * 30 + 40))), CROWN_GROW = [1, 1.9, 3, 4.1].map((k, i) => cut(crown(k, i * 20, 8 - i, 30)));
 const CROWN_ROCK = [18, 6, 13, 3, 8, 1, 4, 0].map((t, i) => cut(crown(K, 40 + i * 3, t, i % 2 ? 200 : 20)));
+const CROWN_OPEN = [0.12, 0.34, 0.62, 0.86, 1].map((o) => cut(crown(K, 48, 1, 0, o)));
 // --- rows of like heights
 const W = 1024, pos: [number, number][] = [];
 let x = 0, y = 0, row = 0;
@@ -35,6 +36,6 @@ if (look) {
 } else {
   const png = encodePng(W, H, out), at = (i: number): string => `[${[pos[i][0], pos[i][1], cuts[i].w, cuts[i].h, cuts[i].ax, cuts[i].ay].join(', ')}]`, list = (a: number[]): string => `[${a.map(at).join(', ')}]`;
   writeFileSync('godot/assets/fx/gking_anew.png', png);
-  writeFileSync('godot/scripts/act3/gk_anew_fx.gd', `## WRITTEN BY tools/gking_anew_fx_bake.ts, never by hand: where each picture of what the King painted anew sends out lies in its sheet:\n## [x, y, wide, high, its floor point across, down], picture dots.\nextends RefCounted\n\nconst SHEET := "res://assets/fx/gking_anew.png"\n## (his knights by the way they march: down right, up right, down left, up left; twelve to a round)\nconst KNIGHT := [${KNIGHT.map(list).join(', ')}]\n## (the faces: each three pictures turned to the right of the screen, three to the left)\nconst FACE := [${FACE.map(list).join(', ')}]\nconst CROWN := ${list(CROWN)}\nconst CROWN_GROW := ${list(CROWN_GROW)}\nconst CROWN_ROCK := ${list(CROWN_ROCK)}\n`);
+  writeFileSync('godot/scripts/act3/gk_anew_fx.gd', `## WRITTEN BY tools/gking_anew_fx_bake.ts, never by hand: where each picture of what the King painted anew sends out lies in its sheet:\n## [x, y, wide, high, its floor point across, down], picture dots.\nextends RefCounted\n\nconst SHEET := "res://assets/fx/gking_anew.png"\n## (his knights by the way they march: down right, up right, down left, up left; twelve to a round)\nconst KNIGHT := [${KNIGHT.map(list).join(', ')}]\n## (the faces: each three pictures turned to the right of the screen, three to the left)\nconst FACE := [${FACE.map(list).join(', ')}]\nconst CROWN := ${list(CROWN)}\nconst CROWN_GROW := ${list(CROWN_GROW)}\nconst CROWN_ROCK := ${list(CROWN_ROCK)}\n## (cracked in two on whom it fell, its halves thrown open: gk_anew_marks.gd _crown)\nconst CROWN_OPEN := ${list(CROWN_OPEN)}\n`);
   console.log(`${cuts.length} pictures, ${W} x ${H}, ${((W * H * 4) / 1e6).toFixed(1)} MB in memory, ${(png.length / 1e3).toFixed(0)} kB on disk`);
 }

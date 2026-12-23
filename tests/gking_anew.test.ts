@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SWORD, swordOf } from '../src/art/gking_anew';
-import { KA_LISTS, KA_MOVES, shownAs, stoodAt } from '../src/art/gking_anew_moves';
+import { KA_LISTS, KA_MOVES, frameOf, shownAs, stoodAt } from '../src/art/gking_anew_moves';
 import { kingAt } from '../src/art/gking_anew_scene';
 import { T } from '../src/art/king_scene';
 import { len, lerp3, sub } from '../src/art/skeleton';
@@ -33,4 +33,12 @@ test('his entrance ends as he stands in his fight, and nothing of him leaps on t
   const a = kingAt(T.FIGHT).s, b = stoodAt(KA_MOVES.idle, 0).s;
   for (const k of ['pelvis', 'neck', 'handL', 'handR', 'kneeL', 'kneeR', 'toeL', 'toeR'] as const) assert.ok(len(sub(a[k], b[k])) < 1.5, `${k} ${len(sub(a[k], b[k])).toFixed(2)}`);
   for (let t = T.STAND; t < T.FIGHT; t += 1 / 30) { const p = kingAt(t).s, q = kingAt(t + 1 / 30).s; assert.ok(len(sub(p.pelvis, q.pelvis)) < 8 && len(sub(p.handL, q.handL)) < 16 && len(sub(p.handR, q.handR)) < 16, `at ${t.toFixed(2)}`); }
+});
+test('he falls on his side, his hand on his sword; the Hush goes from its ends in, its face to whom he fought to the last', () => {
+  const n = KA_MOVES.die.n - 1, g = frameOf(KA_MOVES.die, n);
+  assert.ok(Math.abs(g.s.upper[1][2]) > 0.8, `his shoulders one over the other (${g.s.upper[1][2].toFixed(2)})`);
+  assert.ok(g.x.sword.at && len(sub(g.s.handR, g.x.sword.at)) < 6, 'his hand on the grip');
+  let was = 0;
+  for (let i = 0; i < n; i++) { const h = frameOf(KA_MOVES.die, i).hush!, b = h.breath ?? 0; assert.ok(b >= was, `${i}`); was = b; if (i > 40) assert.ok(h.face[0][0] > 0.9, `${i}: it looks away`); }
+  assert.ok(was > 0.95, `${was}`);
 });

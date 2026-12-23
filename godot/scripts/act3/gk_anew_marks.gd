@@ -357,15 +357,66 @@ static func _warn(P, p: Dictionary) -> void:
 		var b := float(s[1])
 		var l0 := float(s[2])
 		var l1 := float(s[3])
-		_joints(P, PackedVector2Array([q.call(a, l0), q.call(b, l0), q.call(b, l1), q.call(a, l1)]), k, hot, P._clock)
+		_lane(P, q, a, b, l0, l1, k, _e(hit - 0.5, hit - 0.06, t))
 		_score(P, PackedVector2Array([q.call(a, l0), q.call(b, l0), q.call(b, 0.0)]), k, hot, 3, 1.15, 0.07)
 		_score(P, PackedVector2Array([q.call(a, l1), q.call(b, l1), q.call(b, 0.0)]), k, hot, 5, 1.15, 0.07)
-		# (and the way he will come: three long strokes down the middle, each further)
-		for i in 3:
-			var f0 := lerpf(a + 1.2, b - 1.0, i / 3.0)
-			if k > i / 3.0:
-				_stroke(P, q.call(f0, 0.24), q.call(f0 + 0.95, 0.0), 0.06, hot, 40 + i)
-				_stroke(P, q.call(f0, -0.24), q.call(f0 + 0.95, 0.0), 0.06, hot, 43 + i)
+
+## THE LANE'S GREAT SLABS, two across and as long as they are wide, none quite the next: their joints open black in the stones; as the moment nears they
+## burn, from his side forward (`fire` 0 to 1), and each slab knocks in its bed as the fire goes under it.
+static func _lane(P, q: Callable, a: float, b: float, l0: float, l1: float, k: float, fire: float) -> void:
+	if k <= 0.0:
+		return
+	var n := maxi(2, roundi((b - a) / 1.55))
+	var from := a
+	var mid := lerpf(l0, l1, 0.5)
+	_poly(P, PackedVector2Array([_at(q.call(a, l0)), _at(q.call(b, l0)), _at(q.call(b, l1)), _at(q.call(a, l1))]), Color(STONE[0], 0.3 * k))
+	for i in n:
+		var to := b if i == n - 1 else a + (b - a) * (i + 1.0) / n + (_h(i, 1, 61) - 0.5) * 0.5
+		var born := clampf(k * (n + 2.0) - i, 0.0, 1.0)
+		if born <= 0.0:
+			break
+		# (where the fire is: past this slab, 1; not come to it, 0)
+		var f := clampf(fire * (n + 1.5) - i, 0.0, 1.0)
+		var m := mid + (_h(i, 2, 61) - 0.5) * 0.34 * absf(l1 - l0)
+		var up := 2.0 * born + (5.0 * sin(f * PI) + (1.5 if f >= 1.0 else 0.0)) * (0.6 + 0.8 * _h(i, 3, 61))
+		for s in 2:
+			var e0 := l0 if s == 0 else m
+			var e1 := m if s == 0 else l1
+			var g := 0.09
+			var sg := signf(e1 - e0)
+			var z := up * (1.0 if (i + s) % 2 else 0.45)
+			var A := _at(q.call(from + g, e0 + g * sg), z)
+			var B := _at(q.call(to - g, e0 + g * sg), z)
+			var C := _at(q.call(to - g, e1 - g * sg), z)
+			var E := _at(q.call(from + g, e1 - g * sg), z)
+			_poly(P, PackedVector2Array([A, B, C, E]), Color(STONE[2].lerp(STONE[3], _h(i, 4 + s, 61)), 0.5 * born))
+		# (its joints: the one across at its far end, the one down the middle)
+		for w in [[q.call(to, l0), q.call(to, l1)], [q.call(from, m), q.call(to, m)]]:
+			if w[0] == q.call(to, l0) and i == n - 1:
+				continue
+			_joint(P, w[0], w[0].lerp(w[1], born), f, i)
+		from = to
+
+
+## One great joint, black and open; hot, it burns wide, its middle white.
+static func _joint(c: CanvasItem, a: Vector2, b: Vector2, f: float, seed: int) -> void:
+	var o := (b - a).normalized().orthogonal()
+	var n := 4
+	for i in n:
+		var p := a.lerp(b, float(i) / n)
+		var r := a.lerp(b, float(i + 1) / n)
+		var j0 := (_h(i, seed, 62) - 0.5) * 0.09 if i > 0 else 0.0
+		var j1 := (_h(i + 1, seed, 62) - 0.5) * 0.09 if i < n - 1 else 0.0
+		p += o * j0
+		r += o * j1
+		var w := 0.055
+		_quad(c, _at(p - o * w), _at(r - o * w), _at(r + o * w), _at(p + o * w), Color(STONE[0], 0.9))
+		if f > 0.02:
+			w = 0.05 * minf(1.0, f * 2.0)
+			_quad(c, _at(p - o * w), _at(r - o * w), _at(r + o * w), _at(p + o * w), HOT[2].lerp(HOT[4], f))
+			if f > 0.5:
+				w = 0.022
+				_quad(c, _at(p - o * w), _at(r - o * w), _at(r + o * w), _at(p + o * w), HOT[5].lerp(HOT[6], f))
 
 
 ## THE LINE OF SPARKS: the furrow his sword ploughs in the stones as he runs, its bottom running hot; held, it swells; then its sparks tear out of it and burst.
@@ -390,7 +441,7 @@ static func _sparks(P, p: Dictionary) -> void:
 		var b: Vector2 = L[1] + way * lr
 		var k := _e(float(p["d"]), float(p["d"]) + 0.3, t)
 		var hot := _e(-0.35, 0.1, since)
-		_joints(P, PackedVector2Array([a - o * lr, b - o * lr, b + o * lr, a + o * lr]), k, hot, P._clock)
+		_lane(P, func(f: float, l: float) -> Vector2: return a + way * f + o * l, 0.0, (b - a).dot(way), -lr, lr, k, hot)
 		_score(P, PackedVector2Array([a - o * lr, b - o * lr, b + o * lr]), k, hot, 7, 1.15, 0.06)
 		_score(P, PackedVector2Array([b + o * lr, a + o * lr, a - o * lr]), k, hot, 9, 1.15, 0.06)
 	# the furrow: its two lips thrown up in broken stone, its bottom
@@ -680,7 +731,7 @@ static func _crown(P, p: Dictionary, t: float, at: Vector2) -> void:
 	var up := 118.0
 	var z := up
 	var big := Fx.CROWN_GROW.size()
-	var tilt := -1
+	var open := -1
 	if t < float(W["fly"]):
 		var e := _e(0.0, W["fly"], t)
 		z = lerpf(head, up, e) + 34.0 * sin(PI * e)
@@ -692,22 +743,24 @@ static func _crown(P, p: Dictionary, t: float, at: Vector2) -> void:
 	elif t < float(W["drop"][1]):
 		z = lerpf(up + 16.0, 0.0, clampf((t - float(W["drop"][0])) / (float(W["drop"][1]) - float(W["drop"][0])), 0.0, 1.0))
 	elif t < float(W["home"][0]):
-		# (it bounces once, rocks on its rim, lies)
+		# (whole for two pictures: the blow; then it cracks, and its halves spring open and away from the hero, and lie)
 		var s := t - float(W["drop"][1])
-		z = 22.0 * maxf(0.0, sin(clampf(s / 0.16, 0.0, 1.0) * PI))
-		tilt = floori(s * 15.0)
+		z = 0.0
+		open = -1 if s < 0.06 else mini(floori((s - 0.06) * 30.0), Fx.CROWN_OPEN.size() - 1)
 	else:
 		var e := _e(W["home"][0], W["home"][1], t)
 		z = lerpf(0.0, head, e) + 60.0 * sin(PI * e)
+		# (its halves leap together as it goes home)
+		open = Fx.CROWN_OPEN.size() - 1 - floori((t - float(W["home"][0])) * 30.0)
 		big = clampi(floori((1.0 - _e(0.45, 1.0, e)) * (Fx.CROWN_GROW.size() + 0.99)), 0, Fx.CROWN_GROW.size())
 	var pic: Array
-	if big < Fx.CROWN_GROW.size():
+	if open >= 0:
+		pic = Fx.CROWN_OPEN[open]
+	elif big < Fx.CROWN_GROW.size():
 		pic = Fx.CROWN_GROW[big]
-	elif tilt >= 0 and tilt < Fx.CROWN_ROCK.size():
-		pic = Fx.CROWN_ROCK[tilt]
 	else:
 		pic = Fx.CROWN[posmod(floori(t * 6.0), Fx.CROWN.size())]
-	_stand(P, p, "gk_crown", pic, at, at.x + at.y + (2.0 if z > 30.0 else 0.4), z, 1.0 if t < float(W["home"][1]) else 0.0)
+	_stand(P, p, "gk_crown", pic, at, at.x + at.y + (2.0 if z > 30.0 else 0.4 if open < 1 else -0.3), z, 1.0 if t < float(W["home"][1]) else 0.0)
 
 
 ## THE HUSH at his side: hanging in the air; hauling its arms back and flinging them; breathing in, and out; wrapped round him; going.
@@ -778,6 +831,7 @@ static func _hush(P, p: Dictionary) -> void:
 	s.position = Vector2(scr.x, depth * 16.0)
 	s.offset = fr["offset"] + Vector2(0.0, (scr.y - depth * 16.0) / k)
 	s.modulate.a = 1.0
+	Anew.keep_light(s, p.get("src"), false)
 
 
 # --- over what stands ---

@@ -26,6 +26,8 @@ export interface Pose {
   lhx: number; lhy: number; lhz: number; lo: number; lu: number; lb: number; rhx: number; rhy: number; rhz: number; ro: number; ru: number; rb: number;
   lfx: number; lfy: number; lfz: number; lfp: number; lft: number; rfx: number; rfy: number; rfz: number; rfp: number; rft: number; lk: number; rk: number;
   wa: number; we: number; wr: number; fl: number; gr: number; sunk: number; op: number;
+  /** His right hand on the grip of the sword where it lies. */
+  og: number;
   hb: number; hs: number; hz: number; hf: number; hh: number; hu: number; hr: number; cL: number; cR: number;
   aLx: number; aLy: number; aLz: number; aRx: number; aRy: number; aRz: number; claw: number;
 }
@@ -40,7 +42,7 @@ export const REST: Pose = {
   nx: 18, ny: 0, nz: 3, ft: 2, fu: 2, fr: 0,
   lhx: 13, lhy: 9, lhz: -42, lo: 1, lu: -0.4, lb: 0.6, rhx: 0, rhy: -13, rhz: -38, ro: 1, ru: -0.2, rb: 0.7,
   lfx: 10, lfy: 5, lfz: 0, lfp: 0, lft: 14, rfx: -9, rfy: -6, rfz: 0, rfp: 0, rft: -20, lk: 14, rk: -18,
-  wa: -156, we: -30, wr: 60, fl: 1, gr: 0, sunk: 0, op: 0,
+  wa: -156, we: -30, wr: 60, fl: 1, gr: 0, sunk: 0, op: 0, og: 0,
   hb: 16, hs: 0, hz: 0, hf: 0, hh: 0, hu: 6, hr: 0, cL: 1, cR: 1, aLx: 20, aLy: 14, aLz: -10, aRx: 20, aRy: -14, aRz: -10, claw: 0.4,
 };
 const KEYS = Object.keys(REST) as Key[];
@@ -304,7 +306,10 @@ const climbOff: KaMove = {
 // --- HIS DEATH: a tower comes down ------------------------------------------------------------------------------------------------------------------------------------------------
 export const DIE = { long: 3.6, sword: 0.42, knees: 1.0, fall: 2.45, crown: 1.9 } as const;
 const KNELT: Partial<Pose> = { px: -2, pz: -31, pitch: 10, bend: 20, roll: 0, side: 0, twist: 0, yaw: 0, lfx: -32, lfy: 2, lfz: 1.5, lfp: 78, lft: 4, rfx: -32, rfy: -2, rfz: 1.5, rfp: 78, rft: -4, lk: 8, rk: -8, lhx: 10, lhy: 9, lhz: -44, rhx: 10, rhy: -9, rhz: -44, fl: 0, op: 0.2 };
-const LAIN: Partial<Pose> = { px: 14, pz: -51, pitch: 82, bend: 6, hunch: 2, roll: 0, side: 0, twist: 0, nx: 14, ny: 4, nz: 1, ft: 62, fu: 0, fr: 0, lhx: 30, lhy: 12, lhz: -9, rhx: 8, rhy: -26, rhz: -9, lfx: -44, lfz: 2, lfp: 84, rfx: -46, rfz: 2, rfp: 84, op: 0.4 };
+/** (where his sword lies, its grip) */
+const LIES: V3 = [30, -44, 2.8];
+/** ON HIS LEFT SIDE, his knees drawn up a little, his cheek on his arm, his sword hand on the grip. */
+const LAIN: Partial<Pose> = { px: 10, pz: -50, yaw: -62, pitch: 84, bend: 14, hunch: 6, roll: 0, side: 0, twist: 0, nx: 15, ny: -3, nz: -1, ft: -20, fu: 0, fr: -70, lhx: 26, lhy: -14, lhz: -4, lo: 0.2, lu: -0.4, lb: 0.2, og: 1, ro: 1, ru: 0.8, rb: 0, lfx: -36, lfy: -8, lfz: 2, lfp: 70, rfx: -30, rfy: -22, rfz: 4, rfp: 60, lk: -40, rk: -46, op: 0.5 };
 const die: KaMove = {
   long: DIE.long, fps: 20, n: 73, slow: [[0.1, 0.5], [1.1, 2.1, 3], [2.7, 3.6, 6]],
   pose: beats(DIE.long, [
@@ -319,20 +324,24 @@ const die: KaMove = {
     const o: Partial<Extra> = {};
     if (t >= DIE.sword) {
       const b = tipAt(die, DIE.sword - 1e-6), k = clamp((t - DIE.sword) / 0.34), q = clamp((t - DIE.sword - 0.34) / 0.2), hop = q > 0 && q < 1 ? 4 * Math.sin(q * Math.PI) : 0;
-      const to = norm([-0.88, -0.47, 0]), at: V3 = [mixn(b.s.handR[0], 4, k), mixn(b.s.handR[1], -46, k), mixn(b.s.handR[2], 2.6, k * k) + hop];
+      const to = norm([-0.88, -0.47, 0]), at: V3 = [mixn(b.s.handR[0], LIES[0], k), mixn(b.s.handR[1], LIES[1], k), mixn(b.s.handR[2], LIES[2], k * k) + hop];
       o.sword = { way: norm(lerp3(b.x.sword.way, to, sm(k))), across: norm(lerp3(b.x.sword.across, [0.47, -0.88, 0.05], sm(k))), at, sunk: 0 };
-      if (t > 0.72 && t < 1.2) o.burst = { at: [-24, -58, 1], t: t - 0.74, n: 20, far: 24 };
+      if (t > 0.72 && t < 1.2) o.burst = { at: [LIES[0] - 28, LIES[1] - 12, 1], t: t - 0.74, n: 20, far: 24 };
     }
     if (t >= DIE.crown) {
       // (his crown slides off as his head goes down, rings on the stones, spins, lies)
       const c0 = crownOn(tipAt(die, DIE.crown - 1e-6).head), k = clamp((t - DIE.crown) / 0.34), v = clamp((t - DIE.crown - 0.34) / 0.9), out = 1 - (1 - v) ** 2;
       const a = 620 * out * D, tip = 52 * (1 - v) ** 1.4, up = norm([Math.sin(tip * D) * Math.cos(a), Math.sin(tip * D) * Math.sin(a), Math.cos(tip * D)]);
-      o.crown = { c: [mixn(c0.c[0], 66, k) + 12 * out, mixn(c0.c[1], -16, k) - 10 * out, mixn(c0.c[2], 3.4, k * k) + 5.4 * Math.sin(tip * D)], up: k < 1 ? norm(lerp3(c0.up, up, k)) : up, fwd: [1, 0, 0] };
+      o.crown = { c: [mixn(c0.c[0], 80, k) + 16 * out, mixn(c0.c[1], -26, k) - 14 * out, mixn(c0.c[2], 3.4, k * k) + 5.4 * Math.sin(tip * D)], up: k < 1 ? norm(lerp3(c0.up, up, k)) : up, fwd: [1, 0, 0] };
     }
     void g;
     return o;
   },
-  hush: (t, h) => ({ ...moved(h, [0, 0, 30 * ramp(t, 0.3, 2.4)]), gone: clamp((t - 0.25) / 2.3) }),
+  // THE HUSH HAS NO BACK TO SIT ON: it stays on the air where his was, its face to whom he fought, and goes as breath goes off glass, its face last
+  hush: (t, h) => {
+    const k = ramp(t, 1.75, 2.15), stay = k > 0 ? moved(rider(tipAt(die, 1.75)), [4 * k, 0, -7 * ramp(t, 2.0, 3.4)]) : h, q = k > 0 ? mixHush(h, stay, Math.min(1, k * 3)) : h, u = ramp(t, 1.2, 1.9);
+    return { ...q, drag: h.drag, face: mixHush(q, { ...q, face: orient(0, 4, 9 * Math.sin(t * 1.4)) }, u).face, breath: clamp((t - 0.9) / 2.6) };
+  },
 };
 
 export const KA_MOVES: Readonly<Record<string, KaMove>> = { idle, walk, attack, die, reel, decree, weight, curtains, climbOff };
@@ -346,12 +355,14 @@ const NECK_LONG = 22;
 export function standAs(p: Pose, more?: Partial<Bones>, say?: (g: Got) => Partial<Extra>): Stood {
   // (a foot tipped on its toes stands on them, not under the stones)
   const lift = (z: number, tip: number): number => Math.max(z, B.ankle * Math.cos(tip * D) + B.ball * Math.sin(Math.max(0, tip) * D) - B.ankle - 0.5);
+  let rh: V3 = [p.rhx, p.rhy, p.rhz];
   const bones = (we: number): Posed => ({
     ...STAND, px: p.px, py: p.py, pz: p.pz, yaw: p.yaw, pitch: p.pitch, roll: p.roll, twist: p.twist, bend: p.bend, side: p.side, hunch: p.hunch,
     lfx: p.lfx, lfy: p.lfy, lfz: lift(p.lfz, p.lfp), lfp: p.lfp, lft: p.lft, rfx: p.rfx, rfy: p.rfy, rfz: lift(p.rfz, p.rfp), rfp: p.rfp, rft: p.rft, lk: p.lk, rk: p.rk,
-    lhIn: 1, lhx: p.lhx, lhy: p.lhy, lhz: p.lhz, rhIn: 1, rhx: p.rhx, rhy: p.rhy, rhz: p.rhz, wAz: p.wa, wEl: we, wRoll: p.wr, ...more,
+    lhIn: 1, lhx: p.lhx, lhy: p.lhy, lhz: p.lhz, rhIn: 1, rhx: rh[0], rhy: rh[1], rhz: rh[2], wAz: p.wa, wEl: we, wRoll: p.wr, ...more,
   } as Posed);
   let q = bones(p.we);
+  if (p.og > 1e-3) { rh = lerp3(rh, sub(LIES, solve(B, q).shoulderR), clamp(p.og)); q = bones(p.we); }
   const re = elbowFor(B, q, false, norm([-p.rb, -p.ro, p.ru]));
   q = { ...q, re } as Posed;
   let s = solve(B, q);
@@ -455,7 +466,7 @@ function free(q: Free): HushPose {
   const h = hushOf({ seat: [q.x, 0, q.z], yaw: q.yaw, lean: q.lean, side: q.side, turn: q.turn, up: q.up, roll: q.roll, handL: null, handR: null, aL: [q.lx, q.ly, q.lz], aR: [q.rx, q.ry, q.rz], claw: q.claw, hangs: 1 });
   const F: V3 = [Math.cos(q.yaw * D), Math.sin(q.yaw * D), 0], Lf: V3 = [-F[1], F[0], 0];
   h.kneeL = at3(at3(h.seat, Lf, 5.5, F, 6), [0, 0, 1], -22); h.kneeR = at3(at3(h.seat, Lf, -4.5, F, 1), [0, 0, 1], -22);
-  h.footL = at3(at3(h.kneeL, F, -9), [0, 0, 1], -23); h.footR = at3(at3(h.kneeR, F, -12), [0, 0, 1], -21); h.gone = q.gone;
+  h.footL = at3(at3(h.kneeL, F, -9), [0, 0, 1], -23); h.footR = at3(at3(h.kneeR, F, -12), [0, 0, 1], -21); h.breath = q.gone;
   return h;
 }
 const keyed = (list: readonly (readonly [number, Partial<Free>, Ease?])[]) => (t: number): Free => {
@@ -480,7 +491,7 @@ export const HU_MOVES: Readonly<Record<string, HushMove>> = {
   fog: { long: 1.6, fps: 30, n: 49, slow: [[0, 0.76], [1.0, 1.6]], pose: keyed([[0.4, { x: -7, z: 98, lean: -30, up: 40, lx: -4, ly: 40, lz: 10, rx: -4, ry: -40, rz: 10, claw: 0 }], [0.8, { x: -9, z: 101, lean: -36 }, 'lin'], [0.867, { x: 8, z: 82, lean: 58, up: -10, lx: 26, ly: 30, lz: -30, rx: 26, ry: -30, rz: -30 }, 'lin'], [1.15, { z: 78, lean: 66 }, 'out'], [1.6, {}]]) },
   // (wrapped round him: painted over him from his stand)
   wrap: { long: 1.8, fps: 10, n: 18, loop: true, pose: (t) => ({ ...FREE, z: FREE.z + 0 * t }) },
-  die: { long: 2.9, fps: 20, n: 58, pose: keyed([[0.5, { z: 104, lean: -26, up: 46, lx: 4, ly: 26, lz: 40, rx: 4, ry: -26, rz: 40, claw: 0, gone: 0.06 }], [2.8, { z: 118, lean: -34, gone: 1 }, 'lin']]) },
+  die: { long: 2.9, fps: 20, n: 58, pose: keyed([[0.5, { z: 104, lean: -26, up: 10, lx: 4, ly: 26, lz: 40, rx: 4, ry: -26, rz: 40, claw: 0, gone: 0.06 }], [1.3, { z: 100, lean: 8, up: 0, lx: 14, ly: 22, lz: 4, rx: 14, ry: -22, rz: 4 }], [2.8, { z: 96, gone: 1 }, 'lin']]) },
 };
 export const HU_LISTS = ['idle', 'attack', 'fog', 'wrap', 'die'] as const;
 export const freeHush = (t: number): HushPose => free(HU_MOVES.idle.pose(t));
@@ -554,7 +565,11 @@ export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = '', ground:
         if (have2 < need) { const by = (need - have2) * 0.12 * ramp(q.uu[2], 0.2, 0.55); N[i] = at3(N[i], bf, by); P[i] = at3(P[i], bf, by * 0.92); }
       } else {
         // (he lies: it lies on him)
-        const over = clamp(1 - Math.abs(N[i][1] - q.pel[1]) / 40), px = N[i][0] - X, on = px > s.pelvis[0] - 60 && px < s.neck[0] + 10 ? (px > s.pelvis[0] - 8 ? 17 : 11) : 1.5;
+        // (on his side: it falls over him from behind, across his hip and his knees)
+        const aside = clamp((Math.abs(q.uf[1]) - 0.45) / 0.3);
+        if (aside > 0 && i > 2) { const y = mixn(N[i][1], q.pel[1] - (i > 5 ? 14 : 5), 0.07 * aside); N[i] = [N[i][0], y, N[i][2]]; }
+        const over = clamp(1 - Math.abs(N[i][1] - q.pel[1]) / 40), px = N[i][0] - X, on = aside > 0 ? mixn(11, px > s.pelvis[0] + 14 ? 37 : px > s.pelvis[0] - 12 ? 45 : px > s.pelvis[0] - 32 ? 42 : px > s.pelvis[0] - 50 ? 31 : 2, aside) : px > s.pelvis[0] - 60 && px < s.neck[0] + 10 ? (px > s.pelvis[0] - 8 ? 17 : 11) : 1.5;
+        if (aside > 0 && i > 2 && N[i][2] > on) N[i] = [N[i][0], N[i][1], mixn(N[i][2], on, 0.04 * aside)];
         if (N[i][2] < on * over) N[i] = [N[i][0], N[i][1], on * over];
         // (and back along him, never over his head)
         const bx = N[i - 1][0] - LINK[i] * 0.55;
@@ -562,7 +577,7 @@ export function hangsOf(m: KaMove, at0?: (t: number) => Stood, key = '', ground:
       }
       // (it is heavy: nothing of it goes higher than what it hangs from; only in the charge does it lie out level on the air)
       const top = N[i - 1][2] + (go > 100 ? 1 - i * 0.2 : -LINK[i] * (i < 5 ? 0.42 : 0.16));
-      if (N[i][2] > top && top > 1.5) N[i] = [N[i][0], N[i][1], mixn(N[i][2], top, 0.6)];
+      if (N[i][2] > top && top > 1.5 && !(lie && Math.abs(q.uf[1]) > 0.5)) N[i] = [N[i][0], N[i][1], mixn(N[i][2], top, 0.6)];
       const fl = 1.5 + ground(N[i][0] - X);
       if (N[i][2] < fl) N[i] = [N[i][0], N[i][1], fl];
     }

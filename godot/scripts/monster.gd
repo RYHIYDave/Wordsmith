@@ -2918,6 +2918,7 @@ func _show() -> void:
 	# (THE KING PAINTED ANEW, off: his pictures are places in a list of colours, and the floor feels his steps: gking_anew.gd)
 	if kind == "gking" and KingAnew.GKING_ANEW:
 		KingAnew.dress(_sprite, art, list)
+		KingAnew.keep_light(_sprite, self)
 		KingAnew.steps(self, list, i)
 	_sprite.texture = f["tex"]
 	_sprite.offset = f["offset"]

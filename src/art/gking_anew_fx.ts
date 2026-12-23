@@ -98,7 +98,7 @@ export function face(kind: number, s: number, f: number): Pic {
 }
 
 /** HIS CROWN, `k` times as big, turned `spin` and tipped `tip` degrees toward `to`; its ring's lower rim on the point it stands on. */
-export function crown(k: number, spin: number, tip = 0, to = 0): Pic {
+export function crown(k: number, spin: number, tip = 0, to = 0, open = 0): Pic {
   const b = new Solid7();
   const worn = ramp7('#1a0e26', '#381e30', '#5e3634', '#8c5834', '#ba8440', '#e8be72', '#fff6d6');
   const gold = b.stuff({ ramp: worn, gain: 1.7, lift: 0.02, gloss: 0.9, shine: 1, edge: true, paint: (u, v, t) => { const h = hash(Math.floor(u * 11), Math.floor(v * 15), 8); return h > 0.9 ? (t >= 3 ? 2 : 1) : h < 0.1 ? -1 : 0; } });
@@ -106,6 +106,12 @@ export function crown(k: number, spin: number, tip = 0, to = 0): Pic {
   const dark = b.stuff({ ramp: ramp7('#0e0818', '#180e24', '#28182e', '#402638', '#5c3a40', '#805648', '#a87c5c'), gain: 1.4, lift: -0.06 });
   const t: V3 = [Math.cos(to * D), Math.sin(to * D), 0], ax = cross([0, 0, 1], t), up = turn([0, 0, 1], ax, tip), fwd = turn(turn([1, 0, 0], [0, 0, 1], spin), ax, tip);
   crownSolid(b, { gold, gem, dark }, [0, 0, 1.6 * k + 6.6 * k * Math.sin(tip * D)], up, fwd, k);
-  return shot(b, 'toward', 150, 200, 75, 145);
+  // (SPRUNG OPEN, `open` 0 to 1: cracked in two down the middle, each half thrown over outward on its foot, till it lies with its points away from whom it fell on)
+  if (open > 0) for (const t of b.tris as unknown as { p: V3[]; n: V3 }[]) {
+    const S = t.p[0][1] + t.p[1][1] + t.p[2][1] > 0 ? 1 : -1, a = S * open * 78 * D, foot = 7.4 * k, c = Math.cos(a), s = Math.sin(a);
+    const go = (p: V3): V3 => { const y = p[1] - S * foot, z = p[2]; return [p[0] * (1 + 0.1 * open), S * (foot + 2.2 * k * open) + y * c + z * s, Math.max(0.5, z * c - y * s)]; };
+    t.p = t.p.map(go); t.n = [t.n[0], t.n[1] * c + t.n[2] * s, t.n[2] * c - t.n[1] * s];
+  }
+  return shot(b, 'toward', open > 0 ? 320 : 150, 200, open > 0 ? 160 : 75, 145);
 }
 void mixn; void sm; void add; void norm; void sub;
