@@ -3,7 +3,7 @@
 # (CUT_ONLY=1: only cut again what is there; FILM_ARGS: more of the game's own flags.)
 set -euo pipefail
 out=$1; w=$(realpath -m "$2"); mkdir -p "$w"
-[ -n "${CUT_ONLY:-}" ] || { rm -f "$w"/f*.jpg; XDG_DATA_HOME="$w/data" timeout 1500 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$w/s.avi" -- --only=houseanew --part=film --placesanew=14 --bossintros=1 --physicianintro=1 --hudwordsedged=1 ${FILM_ARGS:-} --shots="$w" --phone=1266x585 --touch=1 > "$w/log.txt" 2>&1; }
+[ -n "${CUT_ONLY:-}" ] || { rm -f "$w"/f*.jpg; XDG_DATA_HOME="$w/data" timeout 1500 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$w/s.avi" -- --only=houseanew --part=film --placesanew=14 --bossintros=1 --physicianintro=1 --hudwordsedged=1 ${FILM_ARGS:-} --shots="$w" --phone=1266x585 --touch=1 > "$w/log.txt" 2>&1 || true; }
 python3 - "$w" "$out" <<'P'
 import re,subprocess,sys,os
 w,out=sys.argv[1:]

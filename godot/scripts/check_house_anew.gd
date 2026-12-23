@@ -176,14 +176,22 @@ func _film_house() -> void:
 	var Save := preload("res://scripts/save.gd")
 	Save.restore_run(_m, _m.trial_run("warrior", 14))
 	_m.loot.derive()
+	_m.loot.taught = true
+	_h.walked = 500.0
 	_h.life = _h.max_life
+	# (nothing opens over the film: a word found shows itself in the bag at once)
+	var shut := func():
+		if is_instance_valid(_m) and _m._inv.visible:
+			_m._inv.toggle()
+			print("HOUSE FILM: the bag shut at %d" % Engine.get_frames_drawn())
+	RenderingServer.frame_pre_draw.connect(shut)
 	_still(Vector2(50, 100), 400.0)
 	_h.world = Vector2(39.6, 14.5)
 	_h._place()
 	await _for(5.0)
 	_quiet()
 	_mark("in")
-	await _for(2.4)
+	await _for(3.4)
 	await _to(Vector2(45.5, 17.5), false)
 	await _for(0.6)
 	_mark("ward")
@@ -192,8 +200,9 @@ func _film_house() -> void:
 	await _for(0.4)
 	await _to(Vector2(44.5, 64.0), true, 13.0)
 	_mark("vein")
-	_h.world = Vector2(46.5, 141.5)
-	await _for(0.5)
+	_h.world = Vector2(40.0, 142.5)
+	await _for(0.8)
+	await _to(Vector2(45.5, 142.5), false)
 	await _to(Vector2(45.5, 151.0), false)
 	await _for(1.0)
 	_mark("second")
@@ -226,6 +235,19 @@ func _film_house() -> void:
 			_h._turn(d.normalized())
 		_h.auto_attack = d.length() <= 2.8 and not off
 		t += await _frame()
+	# (the end of the fight brought near for the film: all but the last of his life taken; the hero's own blow fells him)
+	while is_instance_valid(b) and not b.dead and t < 24.0:
+		b.life = minf(b.life, b.max_life * 0.004)
+		var d: Vector2 = b.world - _h.world
+		_go(_screen(d) if d.length() > 2.0 else Vector2.ZERO)
+		if d.length() <= 2.6:
+			_h._turn(d.normalized())
+		_h.auto_attack = d.length() <= 2.6
+		t += await _frame()
+	_h.auto_attack = false
 	_go(Vector2.ZERO)
+	print("HOUSE FILM: his fall, dead %s" % (not is_instance_valid(b) or b.dead))
+	await _for(8.0)
 	_mark("end")
+	RenderingServer.frame_pre_draw.disconnect(shut)
 	print("HOUSE FILM DONE")

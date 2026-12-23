@@ -30,7 +30,8 @@ uniform vec3 lamp = vec3(0.0, 0.0, 150.0);
 // far it has come; below 0: not)
 uniform vec3 wave = vec3(0.0, 0.0, -1.0);
 int waved(int n, vec2 w) {
-	if (wave.z < 0.0 || n < 1 || (n < rows.x && ((n - 1) / 9) % 3 != 2)) return n;
+	int r = (n - 1) / 9;
+	if (wave.z < 0.0 || n < 1 || (n < rows.x ? r % 3 != 2 : r != rows.y / 9 && r != rows.z / 9 && r != rows.w / 9)) return n;
 	float d = length((w - wave.xy) * vec2(1.0, 2.0)) - wave.z;
 	int t = (n - 1) % 9;
 	return n + min(8 - t, d > 0.0 || d < -420.0 ? 0 : (d > -240.0 ? 2 : 1));
@@ -154,7 +155,7 @@ func _tell(m: ShaderMaterial) -> void:
 	var r: Dictionary = head["more"]["rows"]
 	m.set_shader_parameter("runs", _runs)
 	m.set_shader_parameter("turns", _turns)
-	m.set_shader_parameter("rows", Vector4i(int(r["lit"]) + 1, int(r["pane"]), 0, 0))
+	m.set_shader_parameter("rows", Vector4i(int(r["lit"]) + 1, int(r["pane"]), int(r["glass"]), int(r["lamp"])))
 
 
 ## THE WATER, made once: sixteen tiles across and as many units long, 32 dots to each. Red: the slow runs, a band of four fifths of a tile to each family: a fat one that
@@ -385,12 +386,14 @@ func _draw_bulb() -> void:
 	var n := _bulb_node
 	var since := _t - _burst_at
 	if _burst_at >= 0.0:
-		# (it bursts: two torn flashes, then its glass comes down)
+		# (it bursts: two frames of light in rags, then its glass comes down)
 		if since < 0.1:
-			for i in 9:
-				var u := TAU * _rand(i, 3)
-				var r := 18.0 + 34.0 * _rand(i, 4)
-				n.draw_line(_bulb + Vector2(cos(u), sin(u)) * 8.0, _bulb + Vector2(cos(u), sin(u)) * r, Color(1.0, 0.95, 0.8), 6.0)
+			var k := 0 if since < 0.045 else 1
+			for i in 34:
+				var u := TAU * _rand(i, 3 + k)
+				var r := (15.0 + 13.0 * k) * sqrt(_rand(i, 11 + k))
+				var w := 2.0 * roundf(1.0 + (3.0 - k) * _rand(i, 17))
+				n.draw_rect(Rect2((_bulb + Vector2(cos(u) * r, sin(u) * r * 1.1)).snapped(Vector2(2, 2)), Vector2(w, 2.0 * roundf(1.0 + 2.0 * _rand(i, 19)))), [Color(1.0, 0.97, 0.86), Color(1.0, 0.8, 0.5), Color(0.8, 0.9, 1.0)][i % 3])
 		if since < 1.3:
 			for i in 26:
 				var u := TAU * _rand(i, 5)

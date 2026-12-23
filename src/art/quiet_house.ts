@@ -155,7 +155,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
       if (!whole || top < 2.3 || !free(face, p, c - w / 2 - 0.15, c + w / 2 + 0.15) || (r.id === 11 && c < 45)) { c -= gap - 0.5; continue; }
       const z = 1.12, q: K.Window = { face, p, c, z, w, h: top - 0.32 - z }, ox = face === 'x' ? p - 1.75 : c, oy = face === 'x' ? c : p - 1.75;
       const out = [-1, 0, 1].every((e) => A.kindAt(Math.floor(ox + e * 0.4), Math.floor(oy)) === 0 && A.kindAt(Math.floor(ox), Math.floor(oy + e * 0.4)) === 0);
-      K.window(q, out && h2(Math.round(c * 3), p, 5) < 0.6);
+      K.window(q, out && h2(Math.round(c * 3), p, 5) < 0.3);
       take(face, p, c - w / 2 - 0.2, c + w / 2 + 0.2);
       throwsOne(q);
     }
