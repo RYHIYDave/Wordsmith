@@ -24,6 +24,8 @@ const GW := preload("res://scripts/act3/garden_warn.gd")
 const FT := preload("res://scripts/act3/footman.gd")
 const OD := preload("res://scripts/act3/order.gd")
 const PC := preload("res://scripts/act3/prince.gd")
+## (THE PRINCE PAINTED ANEW, off: what he sends out shown by a file of its own: prince_anew_fx.gd)
+const PrinceFx := preload("res://scripts/prince_anew_fx.gd")
 
 const RED := Color("#5a0e12")
 const GILT := Color("#e0b860")
@@ -138,6 +140,9 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 
 
 static func stands(P, p: Dictionary) -> void:
+	if PrinceFx.mine(str(p["a1"])):
+		PrinceFx.stands(load("res://scripts/act3/marks17.gd"), P, p)
+		return
 	var t: float = p["t"]
 	var src = p.get("src")
 	match str(p["a1"]):
@@ -199,6 +204,9 @@ static func stands(P, p: Dictionary) -> void:
 
 static func draw(P, p: Dictionary) -> void:
 	var name := str(p["a1"])
+	if PrinceFx.mine(name):
+		PrinceFx.draw(P, p)
+		return
 	if name.ends_with(":warn"):
 		M16.draw(P, p)
 		return
