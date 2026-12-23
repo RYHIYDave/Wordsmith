@@ -27,7 +27,7 @@ What changes in `godot/scripts/amalgam.gd` behind AMALGAM_GIANT (a table laid ov
 | ACTS devour far | 4.2 | 4.8 | with its reach |
 | GAIT cycle, setOff, halt | 0.8, 0.7, 0.5 | 1.6, none, none | its crawl is one round of four hands; the pace, 0.8 tiles a second, is today's |
 | GAIT straight | (2.5, in the code) | 12 | so near, in its sight, it goes straight at him: by the flow field its eight sides flicked to and fro |
-| blows, in shares of its own: fan, rain, floor arms, devour | 1.0, 0.45, 0.75, 1.8 | 0.8, 0.55, 0.75, 1.55 | first softened to 0.5, 0.35, 0.45, 1.0, then raised twice (below) |
+| blows, in shares of its own: fan, rain, floor arms, devour | 1.0, 0.45, 0.75, 1.8 | 0.5, 0.35, 0.45, 1.0 | with today's its average blow took 26 to 29% of a hero; raised twice on trial and set back (below) |
 | the most one blow may take | none | 29% of the hero whole | as the giant Rat King |
 | BURST spot | -1.17, -1.38 | -1.9, -2.2 | outside the new body, the same way |
 
@@ -39,9 +39,10 @@ Measured (`tools/amalgam_deadly.sh`: the two hands, six heroes, two fights each)
 |---|---|---|---|
 | 0.5, 0.35, 0.45, 1.0 (`deadly/result.txt`) | fell 0 of 12 | fell 0 of 12, 24 blows | 17%, 28% |
 | 0.65, 0.45, 0.6, 1.25 (`deadly/raised_once.txt`) | fell 0 of 12, 2 blows | fell 0 of 12, 20 blows | 21%, 29% |
-| 0.8, 0.55, 0.75, 1.55, AS IT STANDS (`deadly/raised_twice.txt`) | fell 0 of 12, 3 blows | fell 0 of 12, 23 blows | 25%, 29% |
+| 0.8, 0.55, 0.75, 1.55 (`deadly/raised_twice.txt`) | fell 0 of 12, 3 blows | fell 0 of 12, 23 blows | 25%, 29% |
+| 0.5, 0.35, 0.45, 1.0, AS IT STANDS, all else done (`deadly/done.txt`) | fell 0 of 12, 3 blows | fell 0 of 12, 20 blows | 17%, 29% |
 
-- the aim, the never-dodger falling in 1 to 3 of 12, is not reached and cannot be by harder blows: about two land in a fight, and no one of them may take more than 29%. In these fights only the fan and devour struck; the rain and the floor arms never did.
+- decided: left at the milder blows, felt but seldom deadly. Harder ones would not fell the never-dodger either: about two land in a fight, and no one of them may take more than 29%. In these fights only the fan and devour struck; the rain and the floor arms never did.
 - least warning: fan 1.29 s, floor arms 1.23 s, devour 1.18 s.
 - the bites of its mites and beasts are not in these numbers.
 

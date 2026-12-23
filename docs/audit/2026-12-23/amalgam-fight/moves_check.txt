@@ -14,6 +14,6 @@ AMMOVES ok   burning, the colour over it is its own shape
 AMMOVES ok   a copy of its picture has its colours, and nothing round it
 AMMOVES ok   its hands at their highest 48 dots down the screen (its name and its life take 40)
 AMMOVES ok   its pictures hold 109.3 MB
-AMMOVES FILM TO 2201
+AMMOVES FILM TO 2199
 AMMOVES: 14 ok, 0 bad
-68.700000,24074571
+68.633333,24115816
