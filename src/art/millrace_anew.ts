@@ -7,6 +7,8 @@
 //     shadow on it (Godot's), and everything throws its long blue shadow toward us over gold stubble.
 //   THE WAY: open fields and one line of washing; then more; before the hall, lanes of it. EVERY PIECE OF CLOTH IS IN ONE LIST, `LINES`, and
 //     what shapes there are in another, `SHAPES`: change those and nothing else.
+//   THE SIZES are the old look's, against the hero (docs/audit/2026-12-23/scale/THE_SCALE.md): setts, slates, planks, wheel, walls. A line of washing is one
+//     and a half times as high as he is; only the great row and the last sheet are larger, that the two may be seen on them whole.
 //   A SHEET IS NO WALL: it lifts for whoever comes near, and stays up while there is a fight (its steps: the first SWAYS hang, the rest fly up).
 //   THE WATER runs by its colours alone: a dot of it says at which of nine beats it is, and Godot moves the colours on (`FLOWS`).
 import * as A from './solid/world';
@@ -51,41 +53,56 @@ export const FLOWS = [RUN, RUND, RED, REDD, YEL, YELD];
 /** (widths and places by quarters of a tile: two sheets of one kind are then one picture, and are kept once)
  *  What hangs: how wide, how long, how low its foot is at a place along it (0 to 1; 1 its whole length), and where it begins at the sides. */
 export const SHAPES: Record<string, { w: number; l: number; foot?: (t: number) => number; side?: (r: number) => number }> = {
-  sheet: { w: 3.0, l: 2.7 },
-  broad: { w: 4.25, l: 2.8 },
-  runner: { w: 1.25, l: 2.75 },
+  sheet: { w: 2.25, l: 2 },
+  broad: { w: 3.25, l: 2.05 },
+  /** (the great ones) */
+  great: { w: 4, l: 2.8 },
+  runner: { w: 1, l: 2 },
   /** (a shop's sign cloth or a flag, its foot cut in two) */
-  flag: { w: 1.75, l: 2.4, foot: (t) => 0.72 + 0.56 * ab(t - 0.5) },
+  flag: { w: 1.25, l: 1.8, foot: (t) => 0.72 + 0.56 * ab(t - 0.5) },
   /** (a coat, its sleeves hanging) */
-  coat: { w: 2, l: 1.75, foot: (t) => (ab(t - 0.5) < 0.27 ? 1 : 0.62), side: (r) => (r > 0.5 && r < 0.62 ? 0.06 : 0) },
+  coat: { w: 1.5, l: 1.3, foot: (t) => (ab(t - 0.5) < 0.27 ? 1 : 0.62), side: (r) => (r > 0.5 && r < 0.62 ? 0.06 : 0) },
 };
 const HANGS = ['sheet', 'broad', 'sheet', 'runner', 'sheet', 'flag', 'broad', 'coat'];
 /** A line of washing: where it begins, which way it runs, what hangs on it one after another. */
-export type Line = { x: number; y: number; along: Dir; hangs: string[] };
+export type Line = { x: number; y: number; along: Dir; hangs: string[]; big?: boolean };
 export let LINES: Line[] = [];
 /** The last sheet of all, across the lane to the beating floor: the two stand behind it, and it is torn away. */
-const LAST: Line = { x: 79.25, y: 36.5, along: 'x', hangs: ['broad', 'broad'] };
-const GREAT: Line = { x: 71.5, y: 52.5, along: 'x', hangs: ['broad', 'broad', 'broad'] };
+const LAST: Line = { x: 78.5, y: 37.5, along: 'x', hangs: ['great', 'great'], big: true };
+const GREAT: Line = { x: 71.5, y: 52.5, along: 'x', hangs: ['great', 'great', 'great'], big: true };
 /** Those laid by hand; the rest are dealt by `deal`, more and more of them toward the hall. */
 const BY_HAND: Line[] = [
   // (the mill's own drying green: six short lines where the map has them)
   ...([[33, 28.5], [37, 28.5], [27, 31.5], [25, 34.5], [26, 37.5], [29, 40.5]] as const).map(([x, y], i) => ({ x, y, along: 'x' as Dir, hangs: ['sheet'] })),
   // (the first he sees, coming in)
-  { x: 28, y: 100.5, along: 'x', hangs: ['broad', 'sheet'] },
+  { x: 28.5, y: 100.5, along: 'x', hangs: ['broad', 'sheet'] },
+  { x: 35.5, y: 104.5, along: 'x', hangs: ['sheet'] },
   // (behind the hall, whole rows; and the last sheet of all, before it)
-  { x: 82.25, y: 16.25, along: 'x', hangs: ['broad', 'flag', 'broad'] },
+  { x: 82.5, y: 16, along: 'x', hangs: ['broad', 'flag', 'broad'] },
   { x: 77.25, y: 20.5, along: 'y', hangs: ['broad', 'sheet'] },
+  { x: 80, y: 12.5, along: 'x', hangs: ['sheet', 'broad', 'runner', 'sheet'] },
   // (the great row before the hall: here the two are seen best)
   GREAT,
   LAST,
 ];
-const GAP = 0.25, TOPZ = 3.05;
+const GAP = 0.25, topOf = (l: Line): number => (l.big ? 3.05 : 2.3);
 export const SWAYS = 3, LIFTS = 4;
-const lengthOf = (l: Line): number => l.hangs.reduce((s, h) => s + SHAPES[h].w + GAP, GAP);
+/** Where each piece begins along its line, and where its poles stand: every pole in the middle of a tile (which Godot then shuts), one after every second piece. */
+export function spread(l: Line): { from: number[]; poles: number[]; long: number } {
+  const from: number[] = [], poles = [0];
+  let u = GAP;
+  l.hangs.forEach((h, i) => { if (i && i % 2 === 0) { const c = Math.ceil(u); poles.push(c); u = c + GAP; } from.push(u); u += SHAPES[h].w + GAP; });
+  const long = Math.ceil(u - 0.01);
+  poles.push(long);
+  return { from, poles, long };
+}
+const lengthOf = (l: Line): number => spread(l).long;
 
-let L0: Layout, land: any, LU = new Uint8Array(0), rowsX = new Uint8Array(0), shutThings: { x: number; y: number }[] = [];
+/** (the tiles somebody begins on: no pole there) */
+let begins = new Set<string>();
+let L0: Layout, land: any, LU = new Uint8Array(0), rowsX = new Uint8Array(0), shutThings: { x: number; y: number }[] = [], willowsAt: { x: number; y: number }[] = [];
 let riverAt: (x: number, y: number) => number[], raceAt: (x: number, y: number) => number[], trackAt: (x: number, y: number) => number;
-const RIVER = 1.06, RACE = 0.42;
+const RIVER = 0.86, RACE = 0.42;
 const FIELD = 0, GRASS = 1, CUT = 2, WET = 3, WALLED = 4;
 const HALL = [88.5, 28.5];
 
@@ -121,6 +138,7 @@ function deal(): Line[] {
       for (const s of shutThings) if (ab(s.x - x) < 1.3 && ab(s.y - y) < 1.3) { ok = false; break; }
       all++; if (tile(x, y) === 1) floor++;
     }
+    for (const p of spread(l).poles) if (begins.has(along === 'x' ? `${i + p},${j}` : `${i},${j + p}`)) ok = false;
     // (wholly on the open ground, or wholly behind its far edge and in sight of it; never half of each)
     if (!ok || (floor > 0 && floor < all)) continue;
     if (!floor) { const [x, y] = mid(l); if (!(tile(x + 1.5, y + 1.5) === 1 || tile(x + 2.5, y + 2.5) === 1) || tile(x + 0.5, y + 0.5) === 1) continue; }
@@ -128,7 +146,7 @@ function deal(): Line[] {
   }
   spots.sort((a, b) => b.p - a.p);
   for (const { l } of spots) {
-    const [x, y] = mid(l), t = onward(x, y), r = 14.8 - 6.6 * t;
+    const [x, y] = mid(l), t = onward(x, y), r = 12.6 - 6 * t;
     if (out.every((o) => { const [a, b] = mid(o); const du = ab(x - a - (y - b)) / 1.7, dv = ab(x - a + y - b) / 1.15; return hy(du, dv) > (o === GREAT ? 15 : r) * (o.along === l.along ? 0.93 : 1.05); })) out.push(l);
   }
   return out;
@@ -141,7 +159,7 @@ function cloth(l: Line, from: number, name: string, k: number, seed: number): Pu
   const q = SHAPES[name], T = l.along === 'x', out: Put[] = [], n = mx(2, Math.round(q.w / 0.75)), lift = k < SWAYS ? 0 : (k - SWAYS + 1) / LIFTS;
   const beat = k < SWAYS ? k * 2.09 : k * 0.9, up = [0, 0.42, 0.9, 1.32, 1.6][lift ? k - SWAYS + 1 : 0];
   const f = (x: number, y: number, z: number): number => {
-    const u = (T ? x - l.x : y - l.y) - from, w = T ? y - l.y : x - l.x, t = u / q.w, top = TOPZ - 0.34 * t * (1 - t);
+    const u = (T ? x - l.x : y - l.y) - from, w = T ? y - l.y : x - l.x, t = u / q.w, top = topOf(l) - 0.3 * t * (1 - t);
     const r = hy(w, top - z), rr = r / q.l, a = Math.atan2(w, top - z);
     // (it flies from its foot up: the foot first, its middle after it; folds run through it)
     const th = up * (0.55 + 0.45 * mn(1, rr * 1.1)) + (0.05 + 0.1 * lift) * Math.sin(u * 2.4 + beat + seed) * mn(1, rr * 1.6) + 0.035 * Math.sin(u * 8.5 + seed * 3) * mn(1, rr * 2) + lift * 0.16 * Math.sin(rr * 5 + u * 1.3 + beat);
@@ -149,7 +167,7 @@ function cloth(l: Line, from: number, name: string, k: number, seed: number): Pu
     return mx(ab(a - th) * r - 0.024, r - foot, ab(u - q.w / 2) - q.w / 2 + side + 0.02 * Math.sin(r * 5 + seed)) * 0.58;
   };
   const v = (x: number, y: number, z: number): number => {
-    const u = (T ? x - l.x : y - l.y) - from, w = T ? y - l.y : x - l.x, t = u / q.w, r = hy(w, TOPZ - 0.34 * t * (1 - t) - z), rr = r / (q.l * (q.foot ? q.foot(t) : 1));
+    const u = (T ? x - l.x : y - l.y) - from, w = T ? y - l.y : x - l.x, t = u / q.w, r = hy(w, topOf(l) - 0.3 * t * (1 - t) - z), rr = r / (q.l * (q.foot ? q.foot(t) : 1));
     const rim = mn(u, q.w - u, (1.02 - rr) * q.l), fold = fr(u * (1.1 + 0.25 * h2(seed, 3)) + 0.1 * Math.sin(r * 2.2 + seed) + h2(seed, 1)), deep = mn(1, 0.35 + rr);
     // (warm white in its middle, gold and rose to its edges; three or four long folds from the line down; a doubled hem)
     const e = mn(rim / 0.62, 1) + 0.18 * Math.sin(u * 3 + r * 2 + seed);
@@ -160,7 +178,7 @@ function cloth(l: Line, from: number, name: string, k: number, seed: number): Pu
     return s;
   };
   for (let i = 0; i < n; i++) {
-    const a = from + (q.w * i) / n, b = from + (q.w * (i + 1)) / n, reach = lift ? q.l + 0.12 : 0.45;
+    const a = from + (q.w * i) / n, b = from + (q.w * (i + 1)) / n, reach = lift ? q.l + 0.12 : 0.45, TOPZ = topOf(l);
     const bx = T ? [l.x + a, l.y - 0.45, 0.05, l.x + b, l.y + reach, TOPZ + 0.25] : [l.x - 0.45, l.y + a, 0.05, l.x + reach, l.y + b, TOPZ + 0.25];
     out.push({ f: T ? (x, y, z) => mx(f(x, y, z), bx[0] - x, x - bx[3]) : (x, y, z) => mx(f(x, y, z), bx[1] - y, y - bx[4]), m: LINEN, v, thin: true, stand: true, d: l.x + l.y + (a + b) / 2 + (lift ? 0.25 * lift : 0), box: bx });
   }
@@ -168,19 +186,16 @@ function cloth(l: Line, from: number, name: string, k: number, seed: number): Pu
 }
 /** A line's poles and its rope. */
 function posts(l: Line): void {
-  const T = l.along === 'x', n = lengthOf(l), ends: number[] = [0];
-  let u = GAP / 2; for (const h of l.hangs) { u += SHAPES[h].w + GAP; ends.push(u); }
-  ends[ends.length - 1] = n;
+  const T = l.along === 'x', ends = spread(l).poles, TOPZ = topOf(l);
   const at = (q: number): number[] => (T ? [l.x + q, l.y] : [l.x, l.y + q]);
-  ends.forEach((q, i) => {
-    if (i && i < ends.length - 1 && i % 2) return;
+  ends.forEach((q) => {
     const [X, Y] = at(q), lean = (h2(Math.round(X * 9), Math.round(Y * 9), 3) - 0.5) * 0.12;
-    put((x, y, z) => { const a = x - X - lean * (z - 1), b = y - Y; return mn(mx(oct(a, b, 0.055 - z * 0.006), z - TOPZ - 0.12), capsule(a, b, z, [0, 0, TOPZ], [T ? 0.02 : 0.13, T ? 0.13 : 0.02, TOPZ + 0.2], 0.035, 0.03), mx(oct(a, b, 0.11), z - 0.1)); }, WOOD, [X - 0.35, Y - 0.35, 0, X + 0.35, Y + 0.35, TOPZ + 0.3], true, X + Y);
+    put((x, y, z) => { const a = x - X - lean * (z - 1), b = y - Y; return mn(mx(oct(a, b, 0.045 - z * 0.005), z - TOPZ - 0.12), capsule(a, b, z, [0, 0, TOPZ], [T ? 0.02 : 0.13, T ? 0.13 : 0.02, TOPZ + 0.2], 0.035, 0.03), mx(oct(a, b, 0.11), z - 0.1)); }, WOOD, [X - 0.35, Y - 0.35, 0, X + 0.35, Y + 0.35, TOPZ + 0.3], true, X + Y);
   });
   const A0 = 0.1;
   for (let i = 0; i < ends.length - 1; i++) {
     const [ax, ay] = at(ends[i]), [bx, by] = at(ends[i + 1]);
-    put((x, y, z) => { const t = T ? (x - ax) / (bx - ax) : (y - ay) / (by - ay), h = TOPZ + 0.02 - 0.34 * t * (1 - t); return mx(hy(T ? y - ay : x - ax, z - h) - 0.022, -t, t - 1); }, WOOD, [ax - (T ? 0 : A0), ay - (T ? A0 : 0), TOPZ - 0.2, bx + (T ? 0 : A0), by + (T ? A0 : 0), TOPZ + 0.1], true, (ax + ay + bx + by) / 2);
+    put((x, y, z) => { const t = T ? (x - ax) / (bx - ax) : (y - ay) / (by - ay), h = TOPZ + 0.02 - 0.3 * t * (1 - t); return mx(hy(T ? y - ay : x - ax, z - h) - 0.022, -t, t - 1); }, WOOD, [ax - (T ? 0 : A0), ay - (T ? A0 : 0), TOPZ - 0.2, bx + (T ? 0 : A0), by + (T ? A0 : 0), TOPZ + 0.1], true, (ax + ay + bx + by) / 2);
   }
 }
 
@@ -196,6 +211,7 @@ function lie(): void {
     if (riverAt(x, y)[0] < 2.1 || raceAt(x, y)[0] < 1.05) LU[j * W + i] = WET;
   }
   for (let j = 15; j < 22; j++) for (let i = 91; i < 101; i++) LU[j * W + i] = GRASS; // (round the way on)
+  for (const t of willowsAt) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const c = (Math.floor(t.y) + j) * W + Math.floor(t.x) + i; if (hy(i, j) < 2.3 && LU[c] === FIELD) LU[c] = GRASS; }
   for (let j = 111; j < 117; j++) for (let i = 26; i < 32; i++) LU[j * W + i] = GRASS; // (round the gate he came in by)
   // (under and before a line of washing behind the edge: a green, so that it is seen to its foot)
   for (const l of LINES) for (let u = -0.6; u <= lengthOf(l) + 0.6; u += 0.5) for (let k = -0.6; k < 4; k += 0.5) {
@@ -214,9 +230,10 @@ function high(k: number, i: number, j: number): [number, boolean] {
 function head(c: number, x: number, y: number, z: number, p: number, h: number): number {
   if (p > 0.5) return p;
   if (h < 0.5) return mx(p, z - h * (0.5 + 1.1 * noise(x * 1.1, y * 1.1, 81)) - 0.05 * ab(fr((x - y) * 4.6) - 0.5)) * 0.8;
-  const a = (rowsX[c] ? y : x) + 0.25 * noise(x * 0.4, y * 0.4, 85), b = rowsX[c] ? x : y, ri = Math.floor(a / 0.56), row = ab(fr(a / 0.56) - 0.5) * 2, w = 0.2 + 0.16 * h2(ri, 3, 82), at = b / w + h2(ri, 1, 82) * 7, ear = ab(fr(at) - 0.5) * 2;
-  const top = h + 0.5 * (corn(x, y) - 0.45) - 0.16 * row * row - 0.34 * ear * (0.35 + 0.65 * h2(ri, Math.floor(at), 84));
-  return mx(p + 0.05 * ear, z - top) * 0.55;
+  // (thin ears, upright, half as wide as a hand, close together; the rows only a slow swell under them)
+  const a = (rowsX[c] ? y : x) + 0.25 * noise(x * 0.4, y * 0.4, 85), row = ab(fr(a / 0.56) - 0.5) * 2, gi = Math.floor((x - y) / 0.13), gj = Math.floor((x + y) / 0.24 + h2(gi, 1, 82)), u = ab(fr((x - y) / 0.13) - 0.5) * 2, w = ab(fr((x + y) / 0.24 + h2(gi, 1, 82)) - 0.5) * 2;
+  const top = h + 0.5 * (corn(x, y) - 0.45) - 0.1 * row * row - 0.2 * mx(u * 0.8, w) * (0.5 + 0.5 * h2(gi, gj, 84)) + 0.12 * h2(gi, gj, 86);
+  return mx(p + 0.03 * u, z - top) * 0.42;
 }
 /** How the corn stands over a field: high here, laid by the wind there. */
 const corn = (x: number, y: number): number => noise(x * 0.42, y * 0.42, 83) * 0.7 + noise(x * 1.1, y * 1.1, 86) * 0.3;
@@ -281,17 +298,17 @@ function scarecrow(X: number, Y: number, seed: number): void {
     return mn(e, mx(ab(g) - 0.13 + mx(0, z - 1.72) * 0.6, ab(k) - 0.12, ab(z - 1.64) - 0.18), mx(hy(a - 0.03, b) - 0.05 - 0.12 * ab(fr(Math.atan2(b, a) * 1.6) - 0.5) - mx(0, z - 1.8) * 0.5, ab(z - 1.86) - 0.1 - 0.1 * ab(fr(Math.atan2(b, a) * 1.1) - 0.5))) * 0.8;
   }, (x, y, z) => { const a = x - X - 0.1 * s * (z - 0.6), b = y - Y + 0.05 * (z - 0.6); return z > 1.8 ? CORN : z > 1.44 ? (z < 1.6 && z > 1.5 ? LIME : EARTH) : z < 0.35 || hy(a, b) < 0.05 ? WOOD : M; }, [X - 0.75, Y - 0.75, 0, X + 0.75, Y + 0.75, 2.1], true, X + Y, (_x, _y, z) => (z > 1.44 && z < 1.8 ? 0.9 : 0.3));
 }
-/** A pollard willow: a thick bent trunk, its head a fist, long thin leaves in a few hanging masses. */
+/** A pollard willow: a short thick trunk, its head a knuckled fist, and straight thin rods standing up out of it like a brush, some bent by the wind. */
 function willow(X: number, Y: number, seed: number): void {
-  const lean = (h2(seed, 1) - 0.5) * 0.5;
-  put((x, y, z) => { const a = x - X - lean * z * 0.4, b = y - Y; let e = mx(oct(a, b, 0.3 - z * 0.06 + 0.04 * Math.sin(Math.atan2(b, a) * 5)), z - 1.5); for (let i = 0; i < 5; i++) { const t = i * 1.257 + seed; e = mn(e, capsule(a, b, z, [0, 0, 1.4], [Math.cos(t) * 0.6, Math.sin(t) * 0.6, 2.2], 0.13, 0.05)); } return e * 0.9; }, WOOD, [X - 1, Y - 1, 0, X + 1, Y + 1, 2.3], true, X + Y);
-  // (five bells of hanging leaves, high and low, one before another)
-  const P = Array.from({ length: 5 }, (_, i) => { const t = i * 2.4 + seed, r = i ? 0.55 + 0.2 * h2(i, seed, 2) : 0; return [X + lean * 0.9 + Math.cos(t) * r, Y + Math.sin(t) * r, i ? 2.35 + 0.4 * h2(i, seed, 3) : 3.0, 0.5 + 0.16 * h2(i, seed, 4), i * 7 + seed]; });
+  const lean = (h2(seed, 1) - 0.5) * 0.3, HZ = 1.4, hx = X + lean * HZ;
   put((x, y, z) => {
-    let e = 9;
-    for (const q of P) { const a = x - q[0], b = y - q[1], r = hy(a, b), an = Math.atan2(b, a) / 6.28318 + 0.5, u = an * 9 + q[4] * 0.31, k = Math.floor(u), f = ab(fr(u) - 0.5) * 2, R = q[3] * (0.9 + 0.3 * h2(k, q[4], 6)) + mx(0, q[2] - 0.7 - z) * 0.1; e = mn(e, mx(r - R + 0.24 * f * f, z - q[2] + r * r * 1.1 + 0.1 * f, q[2] - 1.0 - 0.55 * h2(k, q[4], 7) + 0.35 * f - z)); }
-    return e * 0.5;
-  }, LEAF, [X - 1.6, Y - 1.6, 0.6, X + 1.6, Y + 1.6, 3.05], true, X + Y + 0.6, (x, y, z) => (z - 1.5) * 1.6 + (fr((x - y) * 5.2 + 0.4 * Math.sin(z * 3 + x * 2)) < 0.4 ? -0.9 : 0.55));
+    const a = x - X - lean * z, b = y - Y, an = Math.atan2(b, a), r = hy(a, b);
+    let e = mx(r - 0.21 - 0.09 * mx(0, 1 - z * 2.2) - 0.04 * mx(0, z - 0.7) - 0.03 * Math.sin(an * 5 + z * 2), z - HZ);
+    for (let i = 0; i < 7; i++) { const t = i * 0.9 + seed, q = i ? 0.2 : 0; e = mn(e, hy(x - hx - Math.cos(t) * q, y - Y - Math.sin(t) * q, z - HZ - 0.05 * (i % 3)) - 0.15 - 0.03 * (i & 1)); }
+    return e * 0.85;
+  }, WOOD, [X - 0.6, Y - 0.6, 0, X + 0.6, Y + 0.6, HZ + 0.35], true, X + Y, (x, y, z) => (fr((x - y) * 4 + z * 0.6) < 0.35 ? -0.7 : 0.3));
+  const R: number[][] = Array.from({ length: 34 }, (_, i) => { const t = i * 2.4 + seed, q = Math.sqrt((i + 0.5) / 34), l = 0.8 + 0.5 * h2(i, seed, 2), wind = i % 5 === 0 ? 0.5 : 0.12; return [hx + Math.cos(t) * q * 0.24, Y + Math.sin(t) * q * 0.24, HZ + 0.08, hx + Math.cos(t) * q * 0.62 + wind, Y + Math.sin(t) * q * 0.62 + wind * 0.4, HZ + l * (1.15 - 0.35 * q)]; });
+  put((x, y, z) => { let e = 9; for (const q of R) e = mn(e, capsule(x, y, z, [q[0], q[1], q[2]], [q[3], q[4], q[5]], 0.036, 0.026)); return e; }, (_x, _y, z) => (z > HZ + 0.42 ? LEAF : WELD), [X - 1.1, Y - 1.1, HZ, X + 1.4, Y + 1.2, HZ + 1.55], true, X + Y + 0.05, (_x, _y, z) => (z - HZ) * 1.6);
 }
 function hedge(X: number, Y: number, seed: number): void {
   // (five bushes grown into one another, clipped by nobody)
@@ -317,16 +334,16 @@ function mill(): void {
     const e = mx(ab(x - 42) - 1.95, ab(y - ym) - 1.45, z - 2.3 - mx(0, 1.45 - ab(y - ym)) * 1.02), door = mx(ab(x - 41.1) - 0.42, y1 - 0.35 - y, z - 1.25), loft = mx(ab(x - 42.7) - 0.62, y1 - 0.4 - y, ab(z - 1.95) - 0.3), win = mx(ab(y - 35.0) - 0.26, x1 - 0.3 - x, ab(z - 1.4) - 0.3);
     return mx(e, -door, -loft, -win);
   }, (x, y, z) => (y < y1 - 0.2 && x < x1 - 0.2 ? (ab(z - 1.4) < 0.32 && x > 43 ? FIRE : EARTH) : z < 0.95 ? STONE : (ab(x - 42) > 1.8 && ab(y - ym) > 1.28) || ab(z - 1.0) < 0.07 || ab(z - 2.24) < 0.06 || ab(fr((x + y) / 0.98) - 0.5) < 0.05 ? WOOD : LIME), [x0, y0, 0, x1, y1, 3.9], true, d);
-  put((x, y, z) => mx(ab(x - 42) - 2.2, ab(y - ym) - 1.85, ab(z - 3.88 + ab(y - ym) * 1.02) - 0.075), SLATE, [x0 - 0.2, y0 - 0.4, 1.9, x1 + 0.2, y1 + 0.4, 4.0], true, d + 0.02, (x, y) => (fr(ab(y - ym) / 0.3) < 0.16 ? -1.1 : (h2(Math.floor(x / 0.42 + (Math.floor(ab(y - ym) / 0.3) & 1) * 0.5), Math.floor(ab(y - ym) / 0.3), 3) - 0.5) * 0.9));
+  put((x, y, z) => mx(ab(x - 42) - 2.2, ab(y - ym) - 1.85, ab(z - 3.88 + ab(y - ym) * 1.02) - 0.075), SLATE, [x0 - 0.2, y0 - 0.4, 1.9, x1 + 0.2, y1 + 0.4, 4.0], true, d + 0.02, (x, y) => (fr(ab(y - ym) / 0.15) < 0.24 ? -0.8 : fr(x / 0.2 + (Math.floor(ab(y - ym) / 0.15) & 1) * 0.5) < 0.16 ? -0.5 : (h2(Math.floor(x / 0.2 + (Math.floor(ab(y - ym) / 0.15) & 1) * 0.5), Math.floor(ab(y - ym) / 0.15), 3) > 0.84 ? 0.9 : 0.1)));
   put((x, y, z) => mx(ab(x - 40.7) - 0.24, ab(y - 35) - 0.24, z - 4.3), STONE, [40.4, 34.7, 3, 41, 35.3, 4.3], true, d + 0.03);
   put((x, y, z) => { const e = y - y1 - 0.1 - 0.05 * Math.sin(x * 11 + z); return mx(ab(x - 42.7) - 0.5, ab(e) - 0.03, z - 1.72, 0.72 + 0.12 * Math.sin(x * 9) - z) * 0.7; }, (x) => (x < 42.55 ? MADDER : x < 42.95 ? WOAD : WELD), [42.1, y1, 0.5, 43.3, y1 + 0.3, 1.8], true, d + 0.04);
 }
 /** The great wheel in its race, high as a house, at one of its steps. */
-const WX = 44.55, WY = 35.5, WZ = 1.5, WR = 2.0;
+const WX = 44.55, WY = 35.5, WZ = 0.95, WR = 1.35;
 export const TURNS = 6;
 function wheel(n: number): Put[] {
   const t0 = (n / TURNS) * (6.28318 / 12), C = Math.cos(t0), Sn = Math.sin(t0);
-  return [{ f: (x, y, z) => { const u0 = y - WY, z0 = z - WZ, u = u0 * C - z0 * Sn, w = u0 * Sn + z0 * C, q = hy(u, w), g = ab(x - WX); return mn(mx(ab(q - WR + 0.14) - 0.09, ab(g - 0.3) - 0.055), mx(spokes(u, w, WR - 0.1, 6, 0.055), ab(g - 0.3) - 0.04), mx(spokes(u, w, WR + 0.08, 12, 0.035), WR - 0.42 - q, g - 0.34), mx(q - 0.17, g - 0.5)); }, m: WOOD, stand: true, d: WX + WY + 1.6, box: [WX - 0.55, WY - WR - 0.1, 0.02, WX + 0.55, WY + WR + 0.1, WZ + WR + 0.1] }];
+  return [{ f: (x, y, z) => { const u0 = y - WY, z0 = z - WZ, u = u0 * C - z0 * Sn, w = u0 * Sn + z0 * C, q = hy(u, w), g = ab(x - WX); return mn(mx(ab(q - WR + 0.1) - 0.065, ab(g - 0.3) - 0.055), mx(spokes(u, w, WR - 0.1, 6, 0.04), ab(g - 0.3) - 0.04), mx(spokes(u, w, WR + 0.08, 12, 0.03), WR - 0.3 - q, g - 0.34), mx(q - 0.17, g - 0.5)); }, m: WOOD, stand: true, d: WX + WY + 1.6, box: [WX - 0.55, WY - WR - 0.1, 0.02, WX + 0.55, WY + WR + 0.1, WZ + WR + 0.1] }];
 }
 /** Tenterhooks that spring out of the boards by the wheel, where the wet cloth was stretched. */
 function hooks(q: any, k: number): Put[] {
@@ -337,15 +354,15 @@ function hooks(q: any, k: number): Put[] {
 const byWheel = (q: any): boolean => hy(q.x - WX, q.y - WY) < 3;
 /** The fulling hammers over a stretch he walks through: up, shaking, down. */
 function hammers(h: any, k: number): Put[] {
-  const T = h.w >= h.h, n = T ? h.w : h.h, z = [1.75, 1.66, 1.84, 1.1, 0.5, 0.06, 0.0][k];
+  const T = h.w >= h.h, n = T ? h.w : h.h, z = [1.55, 1.47, 1.62, 1.0, 0.45, 0.05, 0.0][k];
   const X = h.x + h.w / 2, Y = h.y + h.h / 2, out: Put[] = [];
-  for (let i = 0; i < n; i++) { const a = T ? h.x + i + 0.5 : X, b = T ? Y : h.y + i + 0.5; out.push({ f: (x, y, q) => mn(mx(ab(x - a) - 0.36, ab(y - b) - 0.36, ab(q - z - 0.27) - 0.27), mx(oct(x - a, y - b, 0.075), z + 0.4 - q, q - 2.75)), m: (_x, _y, q) => (q < z + 0.12 ? IRON : WOOD), v: (_x, _y, q) => (q > z + 0.5 ? 0 : 0.6), stand: true, d: a + b + 0.35, box: [a - 0.4, b - 0.4, z, a + 0.4, b + 0.4, 2.75] }); }
+  for (let i = 0; i < n; i++) { const a = T ? h.x + i + 0.5 : X, b = T ? Y : h.y + i + 0.5; out.push({ f: (x, y, q) => mn(mx(ab(x - a) - 0.27, ab(y - b) - 0.27, ab(q - z - 0.21) - 0.21), mx(oct(x - a, y - b, 0.055), z + 0.3 - q, q - 2.2)), m: (_x, _y, q) => (q < z + 0.12 ? IRON : WOOD), v: (_x, _y, q) => (q > z + 0.5 ? 0 : 0.6), stand: true, d: a + b + 0.35, box: [a - 0.4, b - 0.4, z, a + 0.4, b + 0.4, 2.2] }); }
   return out;
 }
 function hammerFrame(h: any): void {
   const T = h.w >= h.h, X = h.x + h.w / 2, Y = h.y + h.h / 2, l = (T ? h.w : h.h) / 2 + 0.12;
-  put((x, y, z) => { const u = T ? x - X : y - Y, w = T ? y - Y : x - X; return mn(mx(ab(ab(u) - l) - 0.09, ab(w) - 0.12, z - 2.7), mx(ab(u) - l - 0.2, ab(w) - 0.13, ab(z - 2.55) - 0.1)); }, WOOD, T ? [X - l - 0.2, Y - 0.15, 0, X + l + 0.2, Y + 0.15, 2.7] : [X - 0.15, Y - l - 0.2, 0, X + 0.15, Y + l + 0.2, 2.7], true, X + Y + 0.45);
-  put((x, y, z) => mx(ab(x - X) - h.w / 2 + 0.05, ab(y - Y) - h.h / 2 + 0.05, z - 0.05), WOOD, [h.x, h.y, 0, h.x + h.w, h.y + h.h, 0.06], false, X + Y, (x, y) => (fr((T ? x : y) * 2) < 0.08 ? -1.4 : -0.5));
+  put((x, y, z) => { const u = T ? x - X : y - Y, w = T ? y - Y : x - X; return mn(mx(ab(ab(u) - l) - 0.09, ab(w) - 0.1, z - 2.2), mx(ab(u) - l - 0.15, ab(w) - 0.11, ab(z - 2.1) - 0.08)); }, WOOD, T ? [X - l - 0.2, Y - 0.15, 0, X + l + 0.2, Y + 0.15, 2.7] : [X - 0.15, Y - l - 0.2, 0, X + 0.15, Y + l + 0.2, 2.7], true, X + Y + 0.45);
+  put((x, y, z) => mx(ab(x - X) - h.w / 2 + 0.05, ab(y - Y) - h.h / 2 + 0.05, z - 0.05), WOOD, [h.x, h.y, 0, h.x + h.w, h.y + h.h, 0.06], false, X + Y, (x, y) => (fr((T ? x : y) * 5) < 0.15 ? -1.2 : -0.5));
 }
 function lantern(X: number, Y: number): void {
   put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(oct(a, b, 0.05), z - 1.6), mx(oct(a, b, 0.16 - mx(0, z - 1.95) * 0.7), ab(z - 1.85) - 0.24), mx(oct(a, b, 0.13), z - 0.12)); }, (x, y, z) => (z > 1.66 && z < 1.98 && mn(ab(ab(x - X) - 0.13), ab(ab(y - Y) - 0.13)) > 0.025 ? FIRE : IRON), [X - 0.25, Y - 0.25, 0, X + 0.25, Y + 0.25, 2.1], true, X + Y);
@@ -356,7 +373,7 @@ function jars(X: number, Y: number, n: number, seed: number): void {
 /** The way on, at the hall's far end: a postern in an old wall, its door swung in as the two have fallen. */
 const ON = { x: 95.5, y: 19.45 };
 function postern(): void {
-  put((x, y, z) => { const a = ab(x - ON.x), b = y - ON.y; return mn(mx(a - 2.5, ab(b) - 0.3, z - 1.75 + 0.35 * noise(x * 1.3, 2, 6) + mx(0, a - 1.2) * 0.35, -mx(a - 0.48, z > 1.2 ? hy(a, z - 1.2) - 0.48 : -1)), mx(a - 0.95, ab(b) - 0.38, z - 2.35 + a * 0.3, -mx(a - 0.48, z > 1.2 ? hy(a, z - 1.2) - 0.48 : -1))); }, STONE, [ON.x - 2.5, ON.y - 0.4, 0, ON.x + 2.5, ON.y + 0.4, 2.4], true, ON.x + ON.y, (x, y, z) => { const row = Math.floor(z / 0.32), u = x / 0.62 + (row & 1) * 0.5; return fr(z / 0.32) < 0.13 || fr(u) < 0.07 ? -1.4 : (h2(Math.floor(u), row, 8) - 0.5) * 0.9 + (y > 9 ? 0 : 0); });
+  put((x, y, z) => { const a = ab(x - ON.x), b = y - ON.y; return mn(mx(a - 2.5, ab(b) - 0.3, z - 1.75 + 0.35 * noise(x * 1.3, 2, 6) + mx(0, a - 1.2) * 0.35, -mx(a - 0.48, z > 1.2 ? hy(a, z - 1.2) - 0.48 : -1)), mx(a - 0.95, ab(b) - 0.38, z - 2.35 + a * 0.3, -mx(a - 0.48, z > 1.2 ? hy(a, z - 1.2) - 0.48 : -1))); }, STONE, [ON.x - 2.5, ON.y - 0.4, 0, ON.x + 2.5, ON.y + 0.4, 2.4], true, ON.x + ON.y, (x, y, z) => { const row = Math.floor(z / 0.25), u = x / 0.55 + (row & 1) * 0.5; void y; return fr(z / 0.25) < 0.14 || fr(u) < 0.07 ? -1.0 : (h2(Math.floor(u), row, 8) - 0.5) * 0.7; });
 }
 function leaf(k: number): Put[] {
   const t = k * 1.45, C = Math.cos(t), Sn = Math.sin(t);
@@ -410,8 +427,8 @@ function running(d: number, w: number, s: number, half: number, wave: number, dy
 function floorSkin(px: number, py: number, i: number, j: number): void {
   const c = j * A.W + i, floor = isFloor(i, j), br = bridgeOf[c];
   if (br) {
-    const u = br === 1 ? px : py, k = Math.floor(u / 0.34);
-    S.m = WOOD; S.v = (h2(k, 1, 21) - 0.5) * 1.1 - (fr(u / 0.34) < 0.12 ? 1.7 : 0) + 0.2;
+    const u = br === 1 ? px : py, k = Math.floor(u / 0.18);
+    S.m = WOOD; S.v = (h2(k, 1, 21) - 0.5) * 0.9 - (fr(u / 0.18) < 0.2 ? 1.0 : 0) + 0.1;
     return;
   }
   const R = riverAt(px, py), Q = raceAt(px, py);
@@ -427,11 +444,10 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   if (!floor && LU[c] === GRASS) { S.m = LEAF; S.v = (noise(px * 0.8, py * 0.8, 25) - 0.5) * 1.6 + (noise(px * 3.2, py * 3.2, 26) > 0.68 ? 0.8 : 0) - 0.2; return; }
   const yard = land.yards.some((q: number[]) => px > q[0] + noise(py, 1, 27) - 0.5 && px < q[2] + noise(py, 2, 27) - 0.5 && py > q[1] + noise(px, 3, 27) - 0.5 && py < q[3] + noise(px, 4, 27) - 0.5);
   if (yard && floor) {
-    // (the beating floor: great worn flags)
-    const row = Math.floor(py / 0.95), u = px / 1.35 + (row & 1) * 0.5 + h2(row, 5) * 0.3, k = Math.floor(u), gap = mn(fr(py / 0.95) * 0.95, (1 - fr(py / 0.95)) * 0.95, fr(u) * 1.35, (1 - fr(u)) * 1.35), r = h2(k, row, 28);
-    S.m = STONE; S.v = (r - 0.5) * 0.9 - 0.5 - (gap < 0.045 ? 1.6 : gap < 0.1 ? -0.35 : 0);
-    if (gap < 0.05 && r > 0.6) (S.m = LEAF), (S.v = -0.6);
-    if (r > 0.86 && ab(fr(u) - 0.5 - 0.3 * (noise(py * 3, k, 29) - 0.5)) < 0.02) S.v -= 1.3;
+    // (the beating floor: small worn setts in courses, as the old look had them; their joints quiet)
+    const wob = 0.05 * noise(px * 2.1, py * 2.1, 30), row = Math.floor((py + wob) / 0.26), a = fr((py + wob) / 0.26), u = px / (0.36 + 0.08 * h2(row, 5)) + h2(row, 6), k = Math.floor(u), b = fr(u), r = h2(k, row, 28);
+    S.m = STONE; S.v = (r > 0.87 ? 0.65 : r < 0.12 ? -0.65 : (r - 0.5) * 0.25) - 0.35 + (noise(px * 0.5, py * 0.5, 29) - 0.5) * 0.7;
+    if (a < 0.13 || b < 0.1) { S.v -= 0.75; if (h2(k, row, 32) < 0.1) (S.m = LEAF), (S.v = -0.8); } else if (a > 0.85) S.v += 0.3;
     return;
   }
   const t = trackAt(px, py);
@@ -465,7 +481,7 @@ function stoneSkin(px: number, py: number, pz: number, _u: number, nx: number, n
   // (the light comes through its ears; its foot is in its own shade)
   const hh = h + 0.5 * (corn(px, py) - 0.45), k = (pz - hh + 0.62) / 0.62, side = nz < 0.5;
   S.v = mx(-1.2, mn(2.6, k * 2.9)) - 0.5 + (noise(px * 0.16, py * 0.16, 87) - 0.45) * 2.6;
-  if (fr((px - py) * 4.3 + 0.5 * noise(px * 2.1, py * 2.1, 88)) < 0.34) S.v -= 1.1;
+  { const gi = Math.floor((px - py) / 0.13), e = fr((px - py) / 0.13); S.v += e < 0.3 ? -1.0 : e > 0.7 ? 0.35 : 0; if (h2(gi, Math.floor((px + py) / 0.24 + h2(gi, 1, 82)), 89) > 0.8) S.v += 0.35; }
   if (side) { const u = rowsX[c] ? px - py * 0.3 : py - px * 0.3; S.v += fr((ab(nx) > ab(ny) ? py : px) / 0.15 + 0.2 * Math.sin(pz * 5 + u)) < 0.4 ? -0.8 : 0.35; }
 }
 let bridgeOf = new Uint8Array(0);
@@ -473,7 +489,7 @@ const SKIN: Skin = { water: RUN, mist: RUND, floor: floorSkin, stone: stoneSkin,
 export const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, steady: m === LINEN || m === FIRE }));
 
 /** The floor laid: its map as the game has it, and every named thing of it (tools/floor13_things.ts). */
-export function layMillrace(layout: Layout, T: { things: [string, number, number, number, string][]; land: any }, _step = 0): Laid {
+export function layMillrace(layout: Layout, T: { things: [string, number, number, number, string][]; land: any }, stand: number[][] = []): Laid {
   A.setLight(2.5, 1.4, 7.2, -0.8, 2.3);
   A.colours(stuffs(), RAMPS[FIRE], (c) => c);
   L0 = layout; land = T.land;
@@ -481,6 +497,8 @@ export function layMillrace(layout: Layout, T: { things: [string, number, number
   const tr = land.tracks.map(bent); trackAt = (x, y) => mn(...tr.map((f: (x: number, y: number) => number[]) => f(x, y)[0]));
   const L = { ...layout, tiles: layout.tiles.slice(), height: null as any, stair: null as any }, { w, h } = L;
   shutThings = [...T.things.filter((t) => t[3] || t[0].includes('stamping')).map((t) => ({ x: t[1], y: t[2] })), ...(layout as any).hazards.map((q: any) => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 }))];
+  willowsAt = T.things.filter((t) => t[0].includes('willow')).map((t) => ({ x: t[1], y: t[2] }));
+  begins = new Set(stand.map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`));
   LINES = deal();
   // (what no screen ever shows is not there)
   const seen = new Uint8Array(w * h);
@@ -496,7 +514,7 @@ export function layMillrace(layout: Layout, T: { things: [string, number, number
     const X = b.tiles.map((t: number) => t % w), Y = b.tiles.map((t: number) => Math.floor(t / w)), x0 = mn(...X), x1 = mx(...X) + 1, y0 = mn(...Y), y1 = mx(...Y) + 1;
     for (const s of [0, 1]) {
       const p = b.alongX ? (s ? y1 + 0.08 : y0 - 0.08) : s ? x1 + 0.08 : x0 - 0.08, q0 = b.alongX ? x0 : y0, q1 = b.alongX ? x1 : y1;
-      for (let u = q0; u < q1; u++) put((x, y, z) => { const a = b.alongX ? x : y, e = b.alongX ? y : x; return mx(mn(mx(ab(e - p) - 0.04, ab(z - 0.62) - 0.05), mx(ab(e - p) - 0.055, ab(a - u - 0.5) - 0.06, z - 0.72)), u - a, a - u - 1); }, WOOD, b.alongX ? [u, p - 0.08, 0, u + 1, p + 0.08, 0.75] : [p - 0.08, u, 0, p + 0.08, u + 1, 0.75], true, u + 0.5 + p);
+      for (let u = q0; u < q1; u++) put((x, y, z) => { const a = b.alongX ? x : y, e = b.alongX ? y : x; return mx(mn(mx(ab(e - p) - 0.03, ab(z - 0.46) - 0.035), mx(ab(e - p) - 0.04, ab(a - u - 0.5) - 0.04, z - 0.54)), u - a, a - u - 1); }, WOOD, b.alongX ? [u, p - 0.08, 0, u + 1, p + 0.08, 0.75] : [p - 0.08, u, 0, p + 0.08, u + 1, 0.75], true, u + 0.5 + p);
     }
   }
   const solid = new Set(layout.props.map((p: any) => `${Math.floor(p.x)},${Math.floor(p.y)}`));
@@ -512,18 +530,19 @@ export function layMillrace(layout: Layout, T: { things: [string, number, number
   heaps.forEach(([x, y, r], k) => { coats(x, y, r, r * 0.95, k + 40); });
   const movers: Mover[] = [], M = (kind: string, i: number, x: number, y: number, steps: (Put[] | null)[]): void => { movers.push({ kind: kind as Mover['kind'], i, x, y, steps, own: kind === 'sheet' }); };
   // THE WASHING
-  const sheets: (number | string)[][] = [];
+  const sheets: (number | string)[][] = [], poles: number[][] = [];
   LINES.forEach((l, li) => {
     posts(l);
-    let u = GAP;
-    for (const name of l.hangs) {
+    const at = spread(l);
+    l.hangs.forEach((name, hi) => {
+      const u = at.from[hi];
       const n = sheets.length, q = SHAPES[name], X = l.x + (l.along === 'x' ? u + q.w / 2 : 0), Y = l.y + (l.along === 'y' ? u + q.w / 2 : 0), from = u;
       M('sheet', n, X, Y, Array.from({ length: SWAYS + LIFTS }, (_, k) => cloth(l, from, name, k, (n & 1) * 1.7)));
       // (the last one's shadow is Godot's: it goes as the sheet is torn away)
       if (l !== LAST) for (const g of cloth(l, from, name, 0, (n & 1) * 1.7)) A.add({ ...g, ghost: true });
       sheets.push([li, X, Y, l.along, q.w, q.l]);
-      u += q.w + GAP;
-    }
+    });
+    for (const p of at.poles) { const x = Math.floor((l.along === 'x' ? l.x + p : l.x) - (p ? 0.01 : 0)), y = Math.floor(l.along === 'x' ? l.y : l.y + p); if (isFloor(x, y) && layout.walk[y * w + x]) poles.push([x, y]); }
   });
   for (const p of layout.props as any[]) M('prop', p.i, p.x, p.y, p.kind === 'chest' ? [strongbox(p.x, p.y, false), strongbox(p.x, p.y, true)] : [basket(p.x, p.y, false), basket(p.x, p.y, true)]);
   M('wheel', 0, WX, WY, Array.from({ length: TURNS }, (_, k) => wheel(k)));
@@ -535,5 +554,5 @@ export function layMillrace(layout: Layout, T: { things: [string, number, number
   postern();
   M('onward', 0, ON.x, ON.y, Array.from({ length: 8 }, (_, k) => leaf(k / 7)));
   A.seal();
-  return { movers, more: { sheets, sways: SWAYS, lifts: LIFTS, turns: TURNS, top: TOPZ, flows: FLOWS.map((m) => A.rowOf(m)), last: LINES.indexOf(LAST), linen: A.rowOf(LINEN), heaps, lines: LINES } };
+  return { movers, more: { sheets, sways: SWAYS, lifts: LIFTS, turns: TURNS, poles, great: LINES.indexOf(GREAT), corn: A.rowOf(CORN), flows: FLOWS.map((m) => A.rowOf(m)), last: LINES.indexOf(LAST), linen: A.rowOf(LINEN), heaps, lines: LINES } };
 }

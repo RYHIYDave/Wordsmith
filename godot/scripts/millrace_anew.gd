@@ -5,6 +5,9 @@
 ##   THE SHADOWS ON THE SHEETS (`_shadows`): the Scraper's and the Quill's own outlines (tools/millrace_shadows.py), as large as they are, dark on lit cloth, one row further on
 ##     than he is. They keep step with him; he stops, they stop; then the wind lifts the cloth, and nobody is there. Never while anything is at him.
 ##     On the last sheet, before the beating floor, they stand and wait; it is torn away: there they are, and their entrance is their own.
+##   THE GREAT MOMENT, once, on the great row before the hall as he goes by it: the Scraper lifts one claw and opens it, slowly; the Quill bends down to it, and its
+##     beak opens and shuts once. Then a gust, and nobody is there. Nothing else moves big while it lasts (`_great`).
+##   THE CORN: now and then one long slow wave of light goes through a whole field (`CORN`). THE POLES that stand on open ground are shut tiles.
 ##   THE WATER runs: its nine beats' colours moved on (`_run_water`); the great wheel goes round; clouds' shade runs over the fields.
 ##   THE HAMMERS, heard like a heart, nearer the further on he is.
 extends "res://scripts/solid_place.gd"
@@ -12,7 +15,26 @@ extends "res://scripts/solid_place.gd"
 const HERE := "res://assets/millrace_anew/"
 const HALL := Vector2(88.5, 28.5)
 ## (what hangs of a shadow below its feet's own height, in dots: they stand a step behind the cloth, the sun behind them)
-const LOW := 5.0
+const LOW := 34.0
+const LOW_BIG := -4.0
+## The great moment's times: the claw up, the bending, the claw open, the beak open and shut, the gust; and where on the row the two are.
+const G_UP := 0.7
+const G_BENDS := 1.5
+const G_OPENS := 2.2
+const G_BEAK := 4.5
+const G_GUST := 5.7
+const G_AT := [9.4, 2.9]
+## The corn's light: a broad band, its edge torn, that goes over the field from where the sun is.
+const CORN := """
+uniform int corn = 1000;
+uniform float wave = -9999.0;
+int lit(int n, vec2 w) {
+	if (n < corn || n > corn + 8) return n;
+	vec2 g = floor(w / 2.0) * 2.0;
+	float d = g.x * 0.42 + g.y - wave + (texture(clouds, g / vec2(700.0, 420.0)).r - 0.5) * 150.0;
+	return d > 0.0 || d < -190.0 ? n : min(corn + 8, n + (d > -70.0 ? 2 : 1));
+}
+"""
 ## A sheet's dot where a shadow falls on it: the same cloth, seven tones down; whatever else it is, nothing.
 const SHADE := """
 shader_type canvas_item;
@@ -64,6 +86,13 @@ var _was := Vector2.INF
 var _heart := 0.0
 var _beats := 0
 var _torn_t := -1.0
+var _row := -1
+var _great := -1.0
+var _great_done := false
+var _klak := false
+var _wave := -1.0
+var _wave_in := 6.0
+var _wave_from := 0.0
 var _last_shade: Polygon2D
 ## (how near the camera was as it was torn: once it comes in for their entrance, nothing of the cloth is left in the air)
 var _near_by := 1.0
@@ -109,6 +138,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		L["long"] = maxf(L["long"], (mid - L["at"]).length() + float(q[4]) * 0.5)
 		_sheets.append({"at": mid, "along": str(q[3]), "half": float(q[4]) * 0.5, "line": int(q[0]), "key": "sheet%d" % n, "up": 0.0, "torn": false})
 	_last = int(more.get("last", -1))
+	_row = int(more["great"])
+	for m in [_ground_mat, _stand_mat]:
+		m.set_shader_parameter("corn", int(more["corn"]))
+	# (a pole that stands on open ground is a thing one goes round, as a basket is)
+	for p in more["poles"]:
+		main.map.walk[int(p[1]) * main.map.w + int(p[0])] = 0
 	_way = Node2D.new()
 	_way.position = Iso.to_screen(float(main.map.waypoint["x"]) + 0.5, float(main.map.waypoint["y"]) + 0.5) if main.map.get("waypoint") is Dictionary else Vector2.INF
 	_way.draw.connect(_draw_way)
@@ -137,6 +172,18 @@ func _breadth_at(_w: Vector2, _f: Vector2) -> Vector2:
 	return Vector2(1.0, 0.0)
 
 
+## (the corn's wave is the same dots, a tone or two lighter: in the ground's picture and in what stands)
+func _materials() -> void:
+	super()
+	for m in [_ground_mat, _stand_mat]:
+		var code: String = m.shader.code
+		code = code.replace("void vertex()", CORN + "void vertex()")
+		code = code.replace("	COLOR = n == 0 ? vec4(0.0)", "	n = lit(n, at);\n	COLOR = n == 0 ? vec4(0.0)").replace("	float a = 1.0;", "	if (live == 0) n = lit(n, at);\n	float a = 1.0;")
+		var sh := Shader.new()
+		sh.code = code
+		m.shader = sh
+
+
 func held() -> String:
 	return "%.1f MB held (ground %d blocks %.1f, what stands %.1f, the light and the clouds %.1f)" % [(_most * BLOCK * BLOCK + _sheet.get_width() * _sheet.get_height() + _floor.get_width() * _floor.get_height() + 131072.0) / 1048576.0, _most, _most * BLOCK * BLOCK / 1048576.0, _sheet.get_width() * _sheet.get_height() / 1048576.0, (_floor.get_width() * _floor.get_height() + 131072.0) / 1048576.0]
 
@@ -150,6 +197,7 @@ func _process(dt: float) -> void:
 	_wash(dt, foes)
 	_shadows(dt, foes)
 	_hammers(dt)
+	_corn(dt)
 	_show("wheel0", int(_t * 8.0) % int(head["more"]["turns"]))
 	if _way.position != Vector2.INF and _way.position.distance_squared_to(_mid()) < 640000.0:
 		_way.queue_redraw()
@@ -179,11 +227,33 @@ func _run_water() -> void:
 	_tones.update(_tone_img)
 
 
+# --- the corn ---
+
+func _corn(dt: float) -> void:
+	if _wave < 0.0:
+		_wave_in -= dt
+		if _wave_in > 0.0 or _great >= 0.0:
+			return
+		_wave = 0.0
+	_wave += dt
+	var mid := _mid()
+	# (it is the world's, not the screen's: begun beyond the screen's upper edge, it goes on whatever he does)
+	if _wave <= dt:
+		_wave_from = mid.x * 0.42 + mid.y - 700.0
+	var at := _wave_from + _wave * 210.0
+	if _wave > 8.0:
+		_wave = -1.0
+		_wave_in = 9.0 + 7.0 * _rand(int(_t), 5)
+		at = -99999.0
+	for m in [_ground_mat, _stand_mat]:
+		m.set_shader_parameter("wave", at)
+
+
 # --- the washing ---
 
 func _wash(dt: float, foes: Array) -> void:
 	_gust_in -= dt
-	if _gust_in < 0.0:
+	if _gust_in < 0.0 and _great < 0.0:
 		_gust_in = 13.0 + 6.0 * _rand(int(_t), 3)
 		_gust = 0.0
 	if _gust >= 0.0:
@@ -218,6 +288,8 @@ func _wash(dt: float, foes: Array) -> void:
 				want = maxf(want, 0.75 * sin(u * PI))
 		if s["line"] == line and _rest_for > 0.0 and _seen_k > 0.0 and _stood > 0.0:
 			want = 1.0
+		if s["line"] == _row and _great >= 0.0:
+			want = 1.0 if _great > G_GUST else 0.0
 		s["up"] = move_toward(s["up"], want, dt / (0.34 if want > s["up"] else 0.75))
 		var k := int(_t * 1.5 + _rand(n, 4) * 3.0) % _sways
 		if s["up"] > 0.04:
@@ -264,7 +336,7 @@ func _pick() -> int:
 	var bd := INF
 	for i in _lines.size():
 		var l: Dictionary = _lines[i]
-		if i == _last or l["sheets"].is_empty() or float(l["long"]) < 2.9 or _sheets[l["sheets"][0]]["torn"]:
+		if i == _last or i == _row or l["sheets"].is_empty() or float(l["long"]) < 2.9 or _sheets[l["sheets"][0]]["torn"]:
 			continue
 		var m: Vector2 = l["at"] + (Vector2(l["long"], 0) if l["along"] == "x" else Vector2(0, l["long"])) * 0.5
 		var p := Iso.to_screen(m.x, m.y)
@@ -291,6 +363,9 @@ func _shadows(dt: float, foes: Array) -> void:
 		return
 	if _torn_t >= 0.0:
 		_tear(dt)
+	if _great >= 0.0 or (not _great_done and foes.is_empty() and _by_row()):
+		_great_goes(dt, foes)
+		return
 	_rest_for -= dt
 	if line >= 0 and (not foes.is_empty() or near_hall):
 		_seen_k = move_toward(_seen_k, 0.0, dt / 0.2)
@@ -335,6 +410,59 @@ func _shadows(dt: float, foes: Array) -> void:
 		else:
 			_rest_for = 0.3
 	_draw_shadows(moving)
+
+
+## Whether he goes by the great row, before it, the whole of it on his screen.
+func _by_row() -> bool:
+	if _row < 0 or _boss("scraper") == null:
+		return false
+	var d: Vector2 = hero.world - _lines[_row]["at"]
+	return d.y > 1.7 and d.y < 7.5 and d.x > 2.0 and d.x < 13.0
+
+
+func _great_goes(dt: float, foes: Array) -> void:
+	if _great < 0.0:
+		_great = 0.0
+		_klak = false
+		_seen_k = 0.0
+	_great += dt
+	if not foes.is_empty() or hero.world.distance_to(HALL) < 17.0:
+		# (never while anything is at him: another time, if he comes by again)
+		_great = -1.0
+		_rest_for = 4.0
+		line = -1
+		_seen_k = 0.0
+		_draw_shadows(false)
+		return
+	line = _row
+	_seen_k = clampf(_great / 0.3, 0.0, 1.0) if _great < G_GUST + 0.12 else maxf(0.0, 1.0 - (_great - G_GUST - 0.12) / 0.16)
+	if not _klak and _great > G_BEAK + 0.32:
+		_klak = true
+		if main.sfx != null:
+			main.sfx.play("scraper_claw", -4.0)
+			if main.sfx.last_player != null:
+				main.sfx.last_player.pitch_scale = 1.5
+	if _great > G_GUST and _great - dt <= G_GUST and main.sfx != null:
+		main.sfx.play("gust", 0.0)
+	_draw_shadows(false)
+	if _great > G_GUST + 2.2:
+		_great = -1.0
+		_great_done = true
+		line = -1
+		_seen_k = 0.0
+		_rest_for = 5.0
+
+
+## Which picture of the great moment: the Scraper's ten (rest, rising, risen, the claw opening in five), the Quill's seven (up, bending, bent and shut, the beak parting).
+func _great_pic(i: int) -> int:
+	if i == 0:
+		if _great < G_OPENS:
+			return clampi(int((_great - G_UP) / (G_OPENS - G_UP) * 5.0) + 1, 0, 5)
+		return clampi(5 + int((_great - G_OPENS) / 0.42), 5, 9)
+	if _great < G_BEAK:
+		return clampi(int((_great - G_BENDS) / 0.3) + 1, 0, 3)
+	var u := _great - G_BEAK
+	return 3 + (clampi(int(u / 0.08), 0, 3) if u < 0.32 else 0)
 
 
 ## Before the beating floor: on the last sheet they stand; as he comes to it, it is torn away.
@@ -395,15 +523,22 @@ func _draw_shadows(moving: bool) -> void:
 		var P: Array = _figs[["scraper", "quill"][i]]["%s_%s" % ["on" if _goes > 0.0 else "back", "walk" if moving else "idle"]]
 		var f: Array = P[int(_t * (12.0 if moving else 2.0) * (1.0 if i == 0 else 1.25)) % P.size()]
 		var w: Vector2 = l["at"] + axis * u
-		var foot := Iso.to_screen(w.x, w.y) + Vector2(0, LOW)
+		var turned := not x
+		if _great >= 0.0:
+			# (the two face one another: the Scraper turned about)
+			P = _figs[["scraper", "quill"][i]]["great"]
+			f = P[_great_pic(i)]
+			w = l["at"] + axis * float(G_AT[i])
+			turned = i == 0
+		var foot := Iso.to_screen(w.x, w.y) + Vector2(0, (LOW_BIG - (10.0 if _great >= 0.0 else 0.0)) if line in [_row, _last] else LOW)
 		var k: float = f[6]
 		var size := Vector2(f[2], f[3]) * k
 		var m: ShaderMaterial = _mats2[i]
 		# (along the other way of the map they go the other way of the screen: turned over)
-		var at := foot + Vector2(f[4] if x else -f[4] - f[2], f[5]) * k
+		var at := foot + Vector2(-f[4] - f[2] if turned else f[4], f[5]) * k
 		m.set_shader_parameter("reg", Vector4(f[0], f[1], f[2], f[3]))
 		m.set_shader_parameter("box", Vector4(at.x, at.y, size.x, size.y))
-		m.set_shader_parameter("flip", not x)
+		m.set_shader_parameter("flip", turned)
 		m.set_shader_parameter("strong", _seen_k)
 		var r := Rect2(at, size)
 		for q in l["sheets"]:
