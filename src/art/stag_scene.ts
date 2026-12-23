@@ -36,7 +36,7 @@ export function hiddenPose(): StagPose {
 }
 /** Stepping out: a forefoot high, the other three down, his weight going on to it, his antlers put down through the boughs. */
 export function stepPose(): StagPose {
-  const P = fromKey(keyed({ x: 4, y: 0.5, z: -3, yaw: 3, pitch: 4, roll: -2, neck: 12, hy: -8, hp: 6, hr: -3, ears: -30, glow: 1.5, breath: 1 }));
+  const P = fromKey(keyed({ x: 4, y: 0.5, z: -3, yaw: 3, pitch: 1, roll: -2, neck: -6, hy: -8, hp: 4, hr: -3, ears: -30, glow: 1.5, breath: 1 }));
   P.feet = [[36, -6, 25], [11, 7.5, 0], [-15, -7.5, 0], [-40, 7.5, 0]];
   P.fold = [78, -8, -4, 16];
   return P;
@@ -226,7 +226,7 @@ export function scenePainted(which: Shown, view: PaintView, eyes = 1): { him: Pa
         if (Math.abs(dy) > eyes * 1.5) continue;
         px.set(X + dx, Y + dy, dx === 0 && dy === 0 ? FLAME[4] : Math.abs(dx) === 2 ? FLAME[2] : FLAME[3]);
       }
-      lights.push({ x: X, y: Y, r: 13, color: FLAME[3], a: 0.5 * eyes });
+      lights.push({ x: X, y: Y, r: 10, color: FLAME[3], a: 0.3 * eyes });
     }
     const T: Bit[] = [];
     cleft((part, piece, shape) => T.push({ part, piece, shape }), 34, 104);
