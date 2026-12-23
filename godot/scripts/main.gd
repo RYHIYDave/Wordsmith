@@ -1566,8 +1566,11 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
+	# (THE WARRIOR PAINTED ANEW, hero.gd WARRIOR_ANEW: off till his yes)
+	if _arg("warrioranew") != "":
+		preload("res://scripts/hero.gd").WARRIOR_ANEW = _arg("warrioranew") == "1"
 	hero = Hero.new()
-	hero.art = BakedHero.new(HERO_DIR, "warrior")
+	hero.art = BakedHero.new(HERO_DIR, "warrior-anew" if preload("res://scripts/hero.gd").WARRIOR_ANEW else "warrior")
 	hero.sfx = sfx
 	# (what he carries, wears and knows, from place to place: loot.gd)
 	loot = Loot.new()
@@ -4878,6 +4881,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 3'S FURNACE STEP BY STEP, its pictures for his yes: check_furnace_steps.gd)
 	if _arg("only") == "furnacesteps":
 		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARRIOR PAINTED ANEW beside today's, the same moment of the running game: check_warrior_anew.gd, --only=warrioranew --place=floor1)
+	if _arg("only") == "warrioranew":
+		await preload("res://scripts/check_warrior_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)

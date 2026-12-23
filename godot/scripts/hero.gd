@@ -3885,6 +3885,8 @@ func _lay_arts(s: Dictionary) -> void:
 	elif arms() != "":
 		group = "warrior-" + arms()
 		places = {"dungeon": arms(), "town": arms() + "Town"}
+	elif cls == "warrior" and WARRIOR_ANEW:
+		group = "warrior-anew"
 	skin = str(s.get("group", ""))
 	var demon = arts.get("demon")
 	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"]), "town": BakedHero.new(dir, group, places["town"])}
@@ -4135,6 +4137,9 @@ func change_move(slot: int) -> bool:
 ## move it took the place of is kept (picks "@was:<id>") and put back if the talent is undone. She may still set tap and hold
 ## herself. ON at his yes of 19 Dec 2026 (`--moveonlearn=0` gives the game as before for a run; main.gd). Where the move is, the
 ## talent's own card says (learn_lines), as long as it shows.
+## (THE WARRIOR PAINTED ANEW, src/art/warrior_anew.ts, off: `--warrioranew=1`: his own great sword's pictures from the group
+## `warrior-anew`, tools/warrior_anew_bake.ts: his guard, run and strike in a dungeon; the rest of it is still today's)
+static var WARRIOR_ANEW := false
 static var MOVE_ON_LEARN := true
 const LEARN_PUTS := {"beam": 1, "ball": 0, "spear": 0}
 const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."

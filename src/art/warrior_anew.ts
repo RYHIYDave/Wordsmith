@@ -90,7 +90,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
     const k = metal(d) - (d.tag === T.Lame && d.u > 0.72 ? 0.16 : 0);
     if (k < 0.34 && d.lit < 0.5 && d.n[1] > 0 && d.p[2] > 15 && d.p[2] < 30) return mixRGB(WA_STEEL[k < 0.18 ? 1 : 2], WA_RED[2], 0.14);
     // (never so dark that a leg is lost on a dark floor)
-    return Math.max(0.17, k);
+    return k < 0.34 ? 0.17 + Math.max(0, k) * 0.5 : k;
   } });
   const mail = h.stuff({ tones: WA_MAIL, rim: 0.6, grain: true, paint: (d) => {
     // (rows of rings: a lit dot and a dark gap by turns, each row half a ring on from the last, and the dark under the row)
@@ -100,7 +100,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   const red = h.stuff({ tones: WA_RED, rim: 0.8, tint: [132, 62, 142], paint: (d) => {
     // (earth and wear along the hem)
     if (d.tag === T.Hem) return d.k * 0.86;
-    return d.lit < 0.5 ? Math.max(0.17, 0.16 + d.k * 0.95) : d.k * 0.93;
+    return d.lit < 0.5 ? Math.max(0.2, 0.2 + d.k * 0.95) : d.k * 0.97;
   } });
   const wine = h.stuff({ tones: WA_WINE, rim: 1, seam: 0.24, tint: [110, 50, 130], paint: (d) => d.k * 0.9 - 0.02 });
   const plum = h.stuff({ tones: WA_PLUM, rim: 0.9, seam: 0.2, tint: [92, 104, 186], paint: (d) => (d.tag === T.Crease ? d.k * 0.9 - 0.14 : d.k * 0.9) });
@@ -580,7 +580,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
     // (its own light painted over everything stands nearest)
     for (let i = 0; i < sheet.z.length; i++) if (sheet.d[i * 4 + 3] > 0 && sheet.z[i] === -Infinity) sheet.z[i] = -999;
   }
-  const seen = paintHeap(h, st, turn, CANVAS3.w, CANVAS3.h, { glow, sheets, rim });
+  const seen = paintHeap(h, st, turn, CANVAS3.w, CANVAS3.h, { glow, sheets, rim, out: lamp < 0.4 });
   return { px: seen.px, lights, tails, drawn: { px: seen.px, z: seen.z, stuff: seen.part, st }, sc: sc0, s, spin, ax, ay: CANVAS3.ay, blade: bladeAt };
 }
 
@@ -601,12 +601,15 @@ function smear(st: Stage, part: (w: V3 | number) => Sheet, lights: Light[], trai
     // (in strips along its way, each torn off at an age of its own)
     const N = 7;
     for (let j = 0; j < N; j++) {
-      const age = (i - 0.5) / (n - 1), end = 0.5 + 0.5 * hash(j, 3, 11) + (j === N - 1 ? 0.3 : 0);
+      const age = (i - 0.5) / (n - 1), end = 0.64 + 0.36 * hash(j, 3, 11) + (j >= N - 2 ? 0.3 : 0);
       if (age > end) continue;
       const k0 = j / N, k1 = (j + 1) / N, I = (e: readonly [V3, V3], ag: number, k: number): V3 => lerp3(inner(e, ag), e[1], k);
-      const ag0 = i / (n - 1), ag1 = (i - 1) / (n - 1), tone = age / end;
-      fan.poly([I(a, ag0, k0), I(a, ag0, k1), I(b, ag1, k1), I(b, ag1, k0)].map((p) => st.at(p)), j === N - 1 && tone < 0.5 ? BLADE[4] : tone < 0.3 ? BLADE[3] : tone < 0.68 ? BLADE[2] : BLADE[1]);
+      const ag0 = i / (n - 1), ag1 = (i - 1) / (n - 1), old = age + (j & 1 ? 0.07 : -0.03);
+      fan.poly([I(a, ag0, k0), I(a, ag0, k1), I(b, ag1, k1), I(b, ag1, k0)].map((p) => st.at(p)), j === N - 1 && old < 0.5 ? BLADE[4] : old < 0.36 ? BLADE[3] : old < 0.72 ? BLADE[2] : BLADE[1]);
     }
+    // (its outermost edge, a line of white light along the way of the point, as today)
+    const [x0, y0] = st.at(b[1]), [x1, y1] = st.at(a[1]), age = i / (n - 1);
+    fan.line(Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), age < 0.5 ? BLADE[4] : age < 0.8 ? BLADE[3] : BLADE[2]);
   }
   const [lx, ly] = st.at(mid(trail[1][0], trail[1][1], 0.8));
   lights.push({ x: lx, y: ly, r: 15, color: BLADE[3], a: 0.34 });

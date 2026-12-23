@@ -124,12 +124,14 @@ export interface Seen { px: Px; z: Float32Array; part: Int32Array }
 const G = 3;
 /** The colour of a gap: the seam of deep indigo where one part ends well in front of another. */
 export const GAP: RGB = [22, 16, 48];
+/** The one-dot seam round the outside of him, and round what glows. */
+export const OUTSIDE: { him: RGB; glow: RGB } = { him: [33, 25, 74], glow: [10, 70, 98] };
 
 /**
  * THE HEAP PAINTED. `st` the game's stage, `turn` how he is turned on it (a point of him to the stage's own space). `glow`: the weapon's
- * light, a line of it (two points of him) and how far it falls. `sheets`: parts of the old kind, each dot as near as it says.
+ * light, a line of it (two points of him) and how far it falls; `out`: it has gone out. `sheets`: parts of the old kind, each dot as near as it says.
  */
-export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H: number, o: { glow?: { a: V3; b: V3; far: number } | null; sheets?: Sheet[]; rim?: string | null; gap?: number } = {}): Seen {
+export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H: number, o: { glow?: { a: V3; b: V3; far: number } | null; sheets?: Sheet[]; rim?: string | null; gap?: number; out?: boolean } = {}): Seen {
   const n = h.part.length;
   // --- where every corner is: across and down the picture, and toward the eye, all in the figure's lengths for the light's sums
   const X = new Float32Array(n * 3), Y = new Float32Array(n * 3), Z = new Float32Array(n * 3);
@@ -351,6 +353,18 @@ export function paintHeap(h: Heap, st: Stage, turn: (p: V3) => V3, W: number, H:
     put(i, c);
   }
   for (const [i, c] of flat) { partOut[i] = 1000; put(i, c); }
+  // (HIS OUTSIDE, one dot of deep indigo round the whole of him and of deep teal round what glows: on a pale floor his lit side would be lost
+  // without it. Never black, and never between two parts of him)
+  {
+    const ring: [number, RGB][] = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      if (d8[i * 4 + 3] > 0) continue;
+      const js = [i - 1, i + 1, i - W, i + W].filter((j) => d8[j * 4 + 3] > 0);
+      if (js.length) ring.push([i, !o.out && js.every((j) => partOut[j] === 1000 || h.stuffs[h.parts[partOut[j]].stuff].glows) ? OUTSIDE.glow : OUTSIDE.him]);
+    }
+    for (const [i, c] of ring) put(i, c);
+  }
   // (what lies under everything, and what over)
   const lay = (s: Px, over: boolean): void => {
     for (let i = 0; i < W * H; i++) if (s.d[i * 4 + 3] > 0 && (over || d8[i * 4 + 3] === 0)) put(i, [s.d[i * 4], s.d[i * 4 + 1], s.d[i * 4 + 2]]);
