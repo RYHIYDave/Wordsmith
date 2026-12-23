@@ -189,7 +189,8 @@ func _fight() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.life = h.max_life
 	h.barrier = h.max_barrier
-	M.loot.potions = M.loot.POTIONS
+	# (`--flasks=5`, `--hand=good` who never sees a blow late: so many on him, for a film that must come to its end)
+	M.loot.potions = int(M._arg("flasks")) if M._arg("flasks") != "" else M.loot.POTIONS
 	h.unhurt = false
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	if M._arg("life") != "":
@@ -209,19 +210,18 @@ func _fight() -> void:
 		slow = maxf(slow, (Time.get_ticks_usec() - a) / 1000.0)
 		t += M.get_process_delta_time()
 		var now := 0
-		for n in (["stag_anew"] if Anew.STAG_ANEW else ["stag"]):
-			if M._monsters._figures.has(n):
-				for s in M._monsters._figures[n].sheets:
-					if s != null:
-						now += s.get_width() * s.get_height() * (1 if Anew.STAG_ANEW else 4)
+		for q in boss.art.sheets:
+			if q != null:
+				now += q.get_width() * q.get_height() * (1 if Anew.STAG_ANEW else 4)
 		held = maxi(held, now)
 		if h.life < last_life - 1.0:
-			print("STAGFIGHT   %.1f s: the hero struck, %d left" % [t, h.life])
+			if last_life - h.life > 12.0:
+				print("STAGFIGHT   %.1f s: the hero struck for %d, %d left (%s)" % [t, last_life - h.life, h.life, boss._list])
 		last_life = h.life
 		if floori(t / 5.0) != said:
 			said = floori(t / 5.0)
 			print("STAGFIGHT   %d s: his life %d, the hero's %d, %.1f tiles apart, he %s; moves %s" % [roundi(t), boss.life, h.life, h.world.distance_to(boss.world), "waits" if boss.waits else boss._list, M._monsters.used])
-		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+		if h.life < h.max_life * 0.5 and M.loot.potions > 0 and h.alive:
 			M.loot.drink()
 			flasks += 1
 		if not h.alive:
@@ -266,7 +266,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 	var id := str(SG.ACTS[boss.h2.act["i"]]["id"])
 	var r: Vector2 = p - boss.world
 	if id == "stag:gore" and t < 0.95 and t > 0.9 - soon * 1.7:
-		return r.length() < 3.4 and absf(angle_difference(r.angle(), boss.face.angle())) < 1.5
+		return r.length() < 3.5 and absf(angle_difference(r.angle(), boss.face.angle())) < 1.55
 	if id == "stag:charge" and t < 1.56 and t > 1.0 - soon * 2.0:
 		var on: Vector2 = p - Vector2(boss.h2.act["x"], boss.h2.act["y"])
 		return absf(on.cross(boss.face)) < 1.35 and on.dot(boss.face) > -0.6
@@ -284,14 +284,14 @@ func _play() -> void:
 	var p: Vector2 = h.world
 	# (a player with his wits about him, not a machine: he sees it late as often as not)
 	_n += 1
-	if _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+	if _hot(p, 0.52 if posmod(_n / 80, 6) > 0 or M._arg("hand") == "good" else 0.12):
 		var best := Vector2.ZERO
 		var best_d := INF
 		for i in 16:
 			var w := Vector2.from_angle(i * TAU / 16.0)
 			for k in range(1, 16):
 				var q := p + w * 0.3 * k
-				if not M.map.walkable(floori(q.x), floori(q.y)):
+				if not M.map.fits(q.x, q.y, 0.4):
 					break
 				if not _hot(q, 0.5):
 					if 0.3 * k < best_d:
@@ -300,6 +300,13 @@ func _play() -> void:
 					break
 		if best != Vector2.ZERO:
 			_go(best)
+			return
+	# (now and then he gives ground, and the stag has room to run at him)
+	if posmod(_n, 330) > (250 if h.life > h.max_life * 0.4 else 130) and boss.h2.act == null and p.distance_to(boss.world) < 5.0:
+		var mid := Vector2(boss.h2.a1.get("cx", p.x), boss.h2.a1.get("cy", p.y))
+		var off: Vector2 = (p - boss.world).normalized() + (mid - p) * 0.12
+		if M.map.fits(p.x + off.normalized().x * 0.6, p.y + off.normalized().y * 0.6, 0.4):
+			_go(off)
 			return
 	var foe = null
 	for o in M._monsters.list:
