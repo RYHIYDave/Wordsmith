@@ -16,11 +16,13 @@ const Turnkey := preload("res://scripts/turnkey.gd")
 
 ## [name, act, seconds into it, where the hero stands from him (tiles)]
 const POSES := [
-	["cosh_a", 0, [0.0, 0.7, 0.767, 0.8, 0.9, 1.1], Vector2(0.4, 1.35)], ["cosh_b", 0, [0.7, 0.8, 0.9], Vector2(1.35, -0.2)], ["cosh_c", 0, [0.7, 0.8], Vector2(-1.2, -0.6)],
-	["irons_a", 1, [0.2, 0.45, 0.6, 0.75, 0.9, 1.03, 1.1, 1.2, 1.6], Vector2(1.4, 4.2)], ["irons_b", 1, [0.5, 0.8, 1.0, 1.12], Vector2(4.4, 0.2)],
+	["key_a", 0, [0.4, 0.767, 0.8, 0.834, 0.9, 1.1, 1.134, 1.167, 1.3], Vector2(1.3, 0.1)], ["key_b", 0, [0.767, 0.8, 0.834, 1.134], Vector2(0.2, 1.3)],
+	["haul_a", 1, [0.5, 0.8, 1.04, 1.12, 1.24, 1.4, 1.55, 1.7, 1.9, 2.3, 2.46, 2.6], Vector2(4.1, 0.3)], ["haul_b", 1, [0.8, 1.14, 1.55, 1.75, 2.46], Vector2(-0.6, 3.4)],
+	["lock_a", 2, [0.3, 0.7, 0.9, 0.95, 1.2, 1.36, 1.45, 1.7, 1.95, 2.2], Vector2(2.6, -0.4)], ["lock_b", 2, [0.7, 0.95, 1.4, 1.7, 2.2], Vector2(-0.3, 1.2)],
+	["wake", 3, [0.2, 0.55, 0.9, 1.2, 1.5], Vector2(3.4, 0.6)],
 ]
-## (`--pose=side`: both blows from four facings, ten pictures a second round the blow: body and what it sends out side by side)
-const SIDED := [Vector2(1.0, 1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0), Vector2(1.0, 0.35), Vector2(-0.4, 1.0)]
+## (`--pose=side`: the blows from six facings, thirty pictures a second round the blow: body and what it sends out side by side)
+const SIDED := [Vector2(1.0, 1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0)]
 const FALLS := [0.1, 0.3, 0.6, 0.8, 1.0, 1.25, 1.45, 1.7, 2.1, 2.7, 3.6]
 
 var M
@@ -112,7 +114,8 @@ func _alone() -> void:
 ## Till his own rules have begun to run (the floor's first moments hold everybody).
 func _runs() -> void:
 	tk.wake_up()
-	tk.h2.cds = [99.0, 99.0]
+	tk.h2.cds = [99.0, 99.0, 99.0, 99.0]
+	tk.h2.woken = true
 	var t := 0.0
 	while t < 20.0 and float(tk.h2.cds[0]) > 98.9:
 		_put(Vector2(2.2, 0.6))
@@ -129,7 +132,7 @@ func _snap(name: String) -> void:
 func _calm() -> void:
 	tk.h2.act = null
 	tk.state = "chase"
-	tk.h2.cds = [99.0, 99.0]
+	tk.h2.cds = [99.0, 99.0, 99.0, 99.0]
 	tk.life = tk.max_life
 	h.life = h.max_life
 
@@ -158,7 +161,7 @@ func _look() -> void:
 		_calm()
 		_put(rel)
 		for i in 40:
-			tk.h2.cds = [99.0, 99.0]
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0]
 			tk.world = h.world - rel
 			tk.face = rel.normalized()
 			await _frame()
@@ -172,8 +175,9 @@ func _poses() -> void:
 	if M._arg("pose").begins_with("side"):
 		all = []
 		for k in SIDED.size():
-			all.append(["side_c%d" % k, 0, [0.7, 0.767, 0.8, 0.9], SIDED[k].normalized() * 1.35])
-			all.append(["side_i%d" % k, 1, [1.0, 1.034, 1.067, 1.1, 1.134, 1.167, 1.2], SIDED[k].normalized() * 3.4])
+			all.append(["side_c%d" % k, 0, [0.767, 0.8, 0.834, 0.867, 1.1, 1.134, 1.167], SIDED[k].normalized() * 1.35])
+			all.append(["side_h%d" % k, 1, [1.07, 1.14, 1.2, 1.3, 1.6, 2.4, 2.434, 2.467], SIDED[k].normalized() * 3.4])
+			all.append(["side_l%d" % k, 2, [0.867, 0.9, 0.934], SIDED[k].normalized() * 2.6])
 	var home: Vector2 = tk.world
 	for P in all:
 		if M._arg("pose") != "" and not str(P[0]).begins_with(M._arg("pose")):
@@ -183,17 +187,11 @@ func _poses() -> void:
 		_calm()
 		_put(P[3])
 		for i in 12:
-			tk.h2.cds = [99.0, 99.0]
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0]
 			tk.face = P[3].normalized()
 			await _frame()
-		var cds := [99.0, 99.0]
-		cds[P[1]] = 0.0
-		tk.h2.cds = cds
-		var t := 0.0
-		while tk.h2.act == null and t < 3.0:
-			_put(P[3])
-			await _frame()
-			t += M.get_process_delta_time()
+		_put(P[3])
+		tk.h2._start(tk, tk.h2.acts, P[1], h)
 		if tk.h2.act == null:
 			print("TKANEW WRONG: %s never began: %s" % [P[0], [tk.state, tk.stun_t, tk.stagger_t, tk.frozen_t, tk.waits, tk._cd, tk.h2.cds, tk.h2.mode, tk.world, h.world, tk.sees_hero(h), h.alive, M.get_tree().paused]])
 			continue
@@ -201,9 +199,15 @@ func _poses() -> void:
 			while tk.h2.act != null and float(tk.h2.act["t"]) < s - 1e-4:
 				await _frame()
 			await _snap("%s_%03d" % [P[0], roundi(s * 100.0)])
+		if M._arg("pose").begins_with("side"):
+			tk.h2._ended(tk, {})
+			tk.h2.act = null
+			if tk.h2.lock != null:
+				tk.h2.lock.open()
 		while tk.h2.act != null:
 			await _frame()
 		for i in 30:
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0]
 			await _frame()
 	if M._arg("pose") == "" or M._arg("pose") == "fall":
 		_calm()
@@ -286,58 +290,84 @@ func _ails() -> void:
 
 func _rules() -> void:
 	_alone()
+	preload("res://scripts/swipe_hold.gd").on = true
 	print("TKANEW he: life %s, blow %.1f to %.1f, pace %.2f, top %.1f, figure %s" % [tk.max_life, tk.dmg_min, tk.dmg_max, tk.speed, tk._head(), tk.art.name])
-	for l in ["idle", "walk", "attack", "irons", "reel", "die"]:
+	for l in (["idle", "walk", "wake", "cut", "haul", "miss", "lock", "reel", "die"] if New.TURNKEY_ANEW else ["idle", "walk", "attack", "irons", "reel", "die"]):
 		print("TKANEW list %s: %.2f s" % [l, tk.art.length(l)])
 	print("TKANEW acts: %s" % [tk.h2.acts.map(func(a): return [a["id"], snappedf(a["long"], 0.01), a["hit"], a["dmg"], a["near"], a["far"]])])
+	if not New.TURNKEY_ANEW:
+		return
 	await _runs()
 	h.unhurt = false
-	for d in [1.0, 1.5, 1.85, 2.1]:
-		_calm()
-		var landed := -1.0
-		h.life = h.max_life
-		h.barrier = 0.0
-		_put(Vector2(d, 0))
+	var home: Vector2 = tk.world
+	for d in ([1.0, 1.5, 1.85, 2.0] if M._arg("part") != "2" else []):
+		await _one(home, 0, Vector2(d, 0))
+	for d in ([2.4, 3.0, 4.2, 4.7] if M._arg("part") != "2" else []):
+		await _one(home, 1, Vector2(0.2, 1).normalized() * d)
+	# (a roll as the irons shut; and the lock left at once, 0.3 s and 0.5 s after the bars rise, and not at all, his swings through it taken)
+	await _one(home, 1, Vector2(0.2, 1).normalized() * 3.6, "roll")
+	for w in ([1.0, 1.34 + 0.3, 1.34 + 0.4, 1.34 + 0.6, 99.0] if M._arg("part") != "2" else []):
+		await _one(home, 2, Vector2(2.6, 0.2), "leave", w)
+	await _one(home, 2, Vector2(2.6, 0.2), "bars")
+
+
+## One of his moves made at the hero standing `rel` from him: what it takes, and when.
+func _one(home: Vector2, i: int, rel: Vector2, how := "", when := 0.0) -> void:
+	for k in 200:
+		tk.h2.cds = [99.0, 99.0, 99.0, 99.0]
+		if tk.h2.act == null and tk.h2.lock == null:
+			break
 		await _frame()
-		tk.h2.cds = [0.0, 99.0]
-		_put(Vector2(minf(d, 1.5), 0))
-		var t := 0.0
-		while tk.h2.act == null and t < 2.0:
-			await _frame()
-			t += M.get_process_delta_time()
-		while tk.h2.act != null:
-			h.world = tk.world + tk.face * d
-			var was: float = h.life + h.barrier
-			await _frame()
-			if h.life + h.barrier < was - 0.5 and landed < 0.0 and tk.h2.act != null:
-				landed = tk.h2.act["t"]
-		print("TKANEW the cosh at %.2f tiles: %s" % [d, "lands at %.2f s" % landed if landed >= 0.0 else "misses"])
-	for d in [3.0, 5.0]:
-		_calm()
-		h.life = h.max_life
-		h.barrier = 0.0
-		_put(Vector2(0, d))
+	tk.world = home
+	_calm()
+	h.life = h.max_life
+	h.barrier = 0.0
+	h.root_t = 0.0
+	if h.roll != null:
+		h.roll.cd = 0.0
+	_put(rel)
+	await _frame()
+	_put(rel)
+	tk.h2._start(tk, tk.h2.acts, i, h)
+	var t := 0.0
+	var told: Array = []
+	var was: float = h.life
+	var out := ""
+	var began := false
+	while t < 7.0 and (tk.h2.act != null or tk.h2.lock != null):
+		if i != 2:
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0]
+		var L = tk.h2.lock
+		if how == "roll" and tk.h2.irons != null and is_instance_valid(tk.h2.irons) and tk.h2.irons.on and not began:
+			began = true
+			h.auto_roll = h.world + Vector2(-1, 0.2)
+		if how == "leave" and L != null and L.t >= when and not L.caught and L.down < 0.0:
+			_go(Vector2.from_angle(L.gap))
+		elif how == "bars" and L != null and L.t > 1.4:
+			_go(Vector2.ZERO)
+			if h.world.distance_to(L.at) < 0.4:
+				_go(Vector2(0, 1))
+			else:
+				h._turn(Vector2(0, 1))
+				h.auto_attack = true
+				h.auto_whirl = L.t > 1.8 and not L.broken
+		else:
+			_go(Vector2.ZERO)
+		h._barrier_wait = 9.0
 		await _frame()
-		tk.h2.cds = [99.0, 0.0]
-		var t := 0.0
-		while tk.h2.act == null and t < 2.0:
-			_put(Vector2(0, d))
-			await _frame()
-			t += M.get_process_delta_time()
-		var act = tk.h2.act
-		var got := -1.0
-		var took := 0.0
-		t = 0.0
-		while t < 2.5 and got < 0.0 and act != null:
-			var was: float = h.life + h.barrier
-			await _frame()
-			t += M.get_process_delta_time()
-			if h.life + h.barrier < was - 0.5:
-				got = t
-				took = was - h.life - h.barrier
-		print("TKANEW the irons at %.1f tiles: %s" % [d, "on his ankles %.2f s after he reached for them, %.1f taken" % [got, took] if got >= 0.0 else "miss"])
-		for i in 90:
-			await _frame()
+		t += M.get_process_delta_time()
+		if h.life < was - 0.5:
+			told.append("%.1f at %.2f s" % [was - h.life, t])
+		was = h.life
+		if L != null and is_instance_valid(L):
+			if L.t > L.SHUT and out == "":
+				out = "caught" if L.caught else "out of it"
+			if L.broken and not "broken" in out:
+				out += ", its bars broken %.2f s after it shut" % (L.t - L.SHUT)
+	_go(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	print("TKANEW %s, the hero at %.2f tiles%s: takes %s of %.0f%s; he ends %.2f tiles off" % [tk.h2.acts[i]["id"], rel.length(), (", " + how + (" at %.2f" % when if when > 0.0 else "")) if how != "" else "", told, h.max_life, ("; " + out) if out != "" else "", h.world.distance_to(tk.world)])
 
 
 # --- THE FIGHT, played ----------------------------------------------------------------------------------------------------------------------------------
@@ -345,8 +375,8 @@ func _rules() -> void:
 var _n := 0
 var _late := 0
 var fair := true
-## (the film's: his first irons take the hero, that it is seen what they do; every later one he steps out of)
-var takes_first := false
+## (the film's: which of his irons and which of his locks take the hero, that it is seen what they do; he steps out of the others)
+var film := false
 
 
 func _go(way: Vector2) -> void:
@@ -361,20 +391,50 @@ func _open(p: Vector2) -> bool:
 func _hot(p: Vector2, soon: float) -> bool:
 	if is_instance_valid(tk) and not tk.dead and tk.h2.act != null and tk.state == "act":
 		var a: Dictionary = tk.h2.acts[tk.h2.act["i"]]
-		var left: float = float(a["hit"]) - float(tk.h2.act["t"])
+		var at: float = tk.h2.act["t"]
 		var d: Vector2 = p - tk.world
-		if a["id"] == "tk_cosh" and left > -0.03 and left < soon and d.length() < 2.05 and d.dot(tk.face) > -0.2 * d.length():
-			return true
-		if a["id"] == "tk_irons" and not _first() and left > -0.03 and left < soon * 0.8 and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.75:
-			return true
-	if not CR.irons.is_empty() and CR.irons["state"] == "fly" and not _first():
-		var d2: Vector2 = p - Vector2(CR.irons["pos"])
-		return d2.dot(CR.irons["dir"]) > 0.0 and absf(d2.cross(CR.irons["dir"])) < 0.65
+		if a["id"] == "tk_key":
+			for w in [0.8, 1.14]:
+				if w - at > -0.03 and w - at < soon and d.length() < 2.1 and d.dot(tk.face) > -0.25 * d.length():
+					return true
+		if a["id"] == "tk_haul" and not tk.h2.act.get("short", false):
+			if at < 1.26 and not _takes(1) and 1.05 - at < soon and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.75:
+				return true
+			if at > 1.86 and at < 2.5 and 2.46 - at < soon and d.length() < 2.3 and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.95:
+				return true
 	return false
 
 
-func _first() -> bool:
-	return takes_first and int(M._monsters.used.get("tk_irons", 0)) <= 1
+## (the film: the first of his irons and every other after it; the second of his locks)
+func _takes(i: int) -> bool:
+	if not film:
+		return false
+	var n := int(M._monsters.used.get("tk_haul" if i == 1 else "tk_lock", 0))
+	return n % 2 == (1 if i == 1 else 0)
+
+
+## In his lock: out by the gap while there is one; shut in, to the far side from him as he swings, and else at the bars or at him. Whether it had a say.
+func _locked(p: Vector2) -> bool:
+	var L = tk.h2.lock if is_instance_valid(tk) else null
+	if L == null or not is_instance_valid(L) or L.down >= 0.0 or p.distance_to(L.at) > L.R + 0.15:
+		return false
+	if L.t < L.SHUT:
+		# (half of the time he is late to see it)
+		if (fair and L.t > (1.05 if posmod(_n / 75, 2) == 0 else 1.45)) and not _takes(2):
+			var out: Vector2 = L.at + Vector2.from_angle(L.gap) * 1.9 - p
+			var by := out.normalized()
+			# (past the Turnkey, not into him)
+			_go(by)
+			return true
+		return not _takes(2) and fair
+	if fair and _hot(p, 0.45):
+		var far: Vector2 = L.at + (L.at - tk.world).normalized() * 1.05
+		if p.distance_to(far) > 0.12:
+			_go(far - p)
+		return true
+	h._turn((tk.world - p).normalized())
+	h.auto_attack = tk.world.distance_to(p) < 2.2
+	return true
 
 
 func _nearest():
@@ -394,6 +454,8 @@ func _play() -> void:
 	h.auto_attack = false
 	_n += 1
 	var p: Vector2 = h.world
+	if _locked(p):
+		return
 	if fair and _hot(p, 0.5 if posmod(_n / 75, 2) == 0 else 0.16):
 		var best := Vector2.ZERO
 		var most := INF
@@ -419,8 +481,8 @@ func _play() -> void:
 	# (he keeps beside him on the screen, now on one hand and now on the other, that both are seen; and goes off to the irons' reach and comes in again)
 	var turn := posmod(_n / 190, 3)
 	# (once his irons are ready again he goes off to their reach, so that they are seen)
-	var far: bool = foe == tk and tk.h2.cds.size() > 1 and float(tk.h2.cds[1]) < 0.5 and (tk.h2.act == null or int(tk.h2.act["i"]) == 1)
-	var off := 4.2 if far else 1.35
+	var far: bool = foe == tk and tk.h2.cds.size() > 1 and float(tk.h2.cds[1]) < 0.4 and (tk.h2.act == null or (int(tk.h2.act["i"]) == 1 and float(tk.h2.act["t"]) < 1.9) or int(tk.h2.act["i"]) == 3)
+	var off := 3.7 if far else 1.35
 	var way := (Vector2(1.0, -0.35) if posmod(_n / 570 + turn, 2) == 0 else Vector2(-0.35, 1.0)).normalized()
 	var spot: Vector2 = foe.world + way * off
 	if not _open(spot) or not M._monsters.sees(foe.world, spot):
@@ -524,7 +586,7 @@ func _fight() -> void:
 	for i in 20:
 		await _frame()
 	_n = 380
-	takes_first = true
+	film = true
 	M._monsters.used = {}
 	# (for the film two of his four warders are sent off: all four at his elbow hide him; `--warders=4` keeps them)
 	var keep := int(M._arg("warders")) if M._arg("warders") != "" else 2

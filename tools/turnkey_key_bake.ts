@@ -1,16 +1,18 @@
-// THE TURNKEY PAINTED ANEW, BAKED FOR GODOT (src/art/turnkey_anew.ts, _moves.ts):
-//   npx tsx tools/turnkey_anew_bake.ts            all of him; `lists=attack,draw` or `sides=front` only for a look (the rest as it stands is lost)
+// THE TURNKEY PAINTED ANEW, HIM OF THE GREAT KEY, BAKED FOR GODOT (src/art/turnkey_key.ts, _moves.ts):
+//   npx tsx tools/turnkey_key_bake.ts            all of him; `lists=attack,draw` or `sides=front` only for a look (the rest as it stands is lost)
 // Makes godot/assets/monsters/turnkey_anew.json and its sheets, a figure as baked_figure.gd reads one, held a move and a side at a time (`groups`),
 // ONE BYTE A DOT: each a place in his list of colours (turnkey_anew_ink.png, 256 by 1; godot/scripts/turnkey_anew.gd has the shader).
-// `cell_row` in his json: the moments the game needs, as tools/godot_bake_cell_row_figs.ts gives them for today's.
+// `cell_row` in his json: the moments the game needs; `hand`: where his left hand is once the irons have left it, by side and picture; `paths`: the ways the key's
+// bit takes, as numbers (tiles from him: ahead, to his left, up), of which the sheets it sweeps are made (painted in his own pictures).
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { paintTa } from '../src/art/turnkey_anew';
-import { DIE, TA_LISTS, TA_MOVES, frameOf, throwFrom } from '../src/art/turnkey_anew_moves';
+import { KEY, TK_CANVAS, keyAt, paintTk } from '../src/art/turnkey_key';
+import { CUT, FALL, HAUL, LOCK, TILE3, TK_LISTS as TA_LISTS, TK_MOVES as TA_MOVES, WAKE, frameOf, stoodAt } from '../src/art/turnkey_key_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { TK_DIE, TK_HOLD, TK_THROW, TK_UNHOOK, TK_WHIRL, TURNKEY_COSH } from '../src/art/cell_row_figs';
+import { shrunk } from '../src/art/turnkey_key';
+import { stage } from '../src/art/skin';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 
@@ -28,7 +30,7 @@ if (arg('worker')) {
   for (const list of lists) {
     const m = TA_MOVES[list];
     for (let i = 0; i < m.n; i++) {
-      const fr = frameOf(m, i), p = paintTa(fr, EIGHT_VIEW[side as 'front']);
+      const fr = frameOf(m, i), p = paintTk(fr, EIGHT_VIEW[side as 'front']);
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -36,17 +38,10 @@ if (arg('worker')) {
       if (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1) console.log(`CUT by its canvas: ${side} ${list} ${i}`);
       const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
       for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
-      // (the two points in his sockets, as today's: game pixels from the picture's corner)
       const L: unknown[] = [], r2 = (v: number): number => Math.round(v * 50) / 100;
-      const f = fr.head.r, look = p.at([0, 0, 0]);
-      void look;
-      if (fr.x.eyes > 0.5 && p.names.includes('eye1')) for (const S of [1, -1]) {
-        const n = p.names.indexOf(`eye${S}`);
-        let sx = 0, sy = 0, c = 0;
-        for (let k = 0; k < p.piece.length; k++) if (p.piece[k] === n && p.stuff[k] >= 0) { sx += k % W; sy += Math.floor(k / W); c++; }
-        if (c) L.push({ x: r2(sx / c - x0), y: r2(sy / c - y0), r: 2.1, color: '#ff4f8a', a: 0.4 });
-      }
-      void f;
+      // (what light his coals give off: a point before his face, when his face is to be seen)
+      const e = p.at([fr.head.c[0] + fr.head.r[0][0] * 7, fr.head.c[1] + fr.head.r[0][1] * 7, fr.head.c[2] + fr.head.r[0][2] * 7]);
+      if (!fr.fall && fr.eyes > 0.5 && !['back', 'away', 'backL'].includes(side)) L.push({ x: r2(e[0] - x0), y: r2(e[1] - y0), r: 2.6, color: '#ff4f8a', a: 0.4 });
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
       bufs.push(b);
       at += b.length;
@@ -54,6 +49,22 @@ if (arg('worker')) {
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs));
   writeFileSync(`${out}.json`, JSON.stringify(metas));
+  process.exit(0);
+}
+
+const dir = 'godot/assets/monsters', NAME = 'turnkey_anew';
+// --- his left hand at each picture of the haul and of the throw that falls short: dots of the picture from his feet
+const handOf = (side: string, list: string): number[][] => Array.from({ length: TA_MOVES[list].n }, (_, i) => { const p = AT[side](stoodAt(TA_MOVES[list], i / TA_MOVES[list].fps).s.handL); return [Math.round(p[0]), Math.round(p[1])]; });
+const AT = Object.fromEntries(ORDER.map((s) => { const w = shrunk(stage(EIGHT_VIEW[s], 0, 0, TK_CANVAS)); return [s, (q: readonly [number, number, number]) => w.at(q as never) as unknown as number[]]; }));
+const hand = Object.fromEntries((['haul', 'miss'] as const).map((l) => [l, ORDER.map((s) => handOf(s, l))]));
+// --- how high the top of his cap is, a move at a time (as bars_by_figure.gd counts it: half dots, and room for the bar): his name stands over it, never on it
+const tops = Object.fromEntries((['wake', 'cut', 'haul', 'lock'] as const).map((l) => [l, Array.from({ length: TA_MOVES[l].n }, (_, i) => { const h = stoodAt(TA_MOVES[l], i / TA_MOVES[l].fps).head, c = h.c, u = h.r[2]; return Math.max(44, Math.round(-AT.side([c[0] + u[0] * 8, c[1] + u[1] * 8, c[2] + u[2] * 8])[1] / 2 + 8)); })]));
+const path1 = (list: string, a: number, b: number): number[][] => Array.from({ length: Math.round((b - a) * 60) + 1 }, (_, i) => { const p = keyAt(stoodAt(TA_MOVES[list], a + i / 60).key, (KEY.bit0 + KEY.bit1) / 2); return p.map((v) => +(v / TILE3).toFixed(3)); });
+const paths = Object.fromEntries((['cut', 'haul', 'lock'] as const).map((l) => [l, (TA_MOVES[l].sheet ?? []).map(([a, b]) => ({ from: a, to: b, every: 1 / 60, bit: path1(l, a, b) }))]));
+if (process.argv.includes('numbers')) {
+  // (`numbers`: only these written again, his pictures left as they are)
+  const f = path.join(dir, `${NAME}.json`);
+  writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), hand, tops, paths }));
   process.exit(0);
 }
 
@@ -87,9 +98,8 @@ const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + ((
 INK.forEach((c, i) => near.set(c, i + 1));
 for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
-const dir = 'godot/assets/monsters', NAME = 'turnkey_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-const QUIET = ['idle', 'walk', 'reel'];
+const QUIET = ['idle', 'walk', 'reel', 'miss'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = ORDER.map(() => TA_LISTS.map(() => 0));
 let mem = 0, disk = 0;
@@ -127,8 +137,7 @@ for (const g of got) {
     mem += best.w * best.h; disk += png.length;
   }
 }
-const from = throwFrom();
-writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, cell_row: { hit: TURNKEY_COSH, unhook: TK_UNHOOK, whirl: TK_WHIRL, hold: TK_HOLD, throw: TK_THROW, from: [from[1], from[2], from[0]], clank: DIE.still, key_out: DIE.last, die: TK_DIE } }));
+writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, hand, tops, paths, cell_row: { cut: CUT, haul: HAUL, lock: LOCK, wake: WAKE, fall: FALL } }));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));

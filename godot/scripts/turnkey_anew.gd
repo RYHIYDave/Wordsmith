@@ -1,7 +1,7 @@
-## THE TURNKEY PAINTED ANEW (floor 2's Cell Row, a pack's leader: turnkey.gd): the switch, his pictures, his list of colours, and what he sends out.
+## THE TURNKEY PAINTED ANEW, HIM OF THE GREAT KEY (floor 2's Cell Row, a pack's leader): the switch, his pictures, his list of colours, and what he sends out.
 ## OFF till the owner's yes; `--turnkeyanew=1` turns it on for a run (anew.gd WITH: `--bossesanew=1` turns him on with the others). His painter and his
-## moves: src/art/turnkey_anew.ts, _moves.ts (baked by tools/turnkey_anew_bake.ts); his irons off his hand: tools/turnkey_anew_fx_bake.ts.
-## His rules, their times, reaches and numbers are turnkey.gd's and cell_row.gd's, switch on or off.
+## moves: src/art/turnkey_key.ts, _moves.ts (baked by tools/turnkey_key_bake.ts); his lock's floor and bars: tools/turnkey_key_fx_bake.ts.
+## His rules with the switch on: turnkey_key.gd (off: turnkey.gd, as ever).
 extends RefCounted
 
 const All := preload("res://scripts/anew.gd")
@@ -14,16 +14,16 @@ const DRAWN := "turnkey_anew"
 const DIR := "res://assets/monsters"
 const ROW := "res://assets/cellrow/"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 3000
-## Where the cosh comes down, tiles before him.
-const COSH_AT := 1.35
-## Where his irons leave his hand, tiles before him the way his picture faces; and how long till they are on their line from there.
-const HAND_AT := 2.0
-const TO_LINE := 0.2
+const KEEP_MS := 1500
 const PINK := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ff9a62"), Color("#ffe08a")]
 const DUST := [Color("#2c2c4a"), Color("#474a68"), Color("#6c7288"), Color("#969eac")]
 static var _tex := {}
 static var _fx = null
+
+
+## His rules, as he is made (monster.gd setup).
+static func rules():
+	return load("res://scripts/turnkey_key.gd").new()
 
 
 static func moments() -> String:
@@ -62,7 +62,7 @@ static func shows(m) -> void:
 		return
 	m.set_meta("held_ms", now + 400)
 	var here: int = m.art.side_of(m.face.x, m.face.y, true)[0]
-	for l in ["idle", "attack", "irons"]:
+	for l in ["idle", "cut", "haul", "lock"]:
 		m.art.want(l, here)
 	for turn in [PI / 4.0, -PI / 4.0]:
 		var f: Vector2 = m.face.rotated(turn)
@@ -71,9 +71,10 @@ static func shows(m) -> void:
 		m.art.want("die", here)
 
 
-## His keys, heard: as he whirls, as the cosh comes down on them, and as the cloak pours. [list, seconds, sound, how loud (dB), how high]
-const SOUNDS := [["irons", 0.34, "f3_chains", -7.0, 1.35], ["irons", 0.7, "f3_chains", -8.0, 1.6], ["attack", 0.84, "f3_chains", -9.0, 1.5], ["die", 0.14, "chain_snap", -7.0, 1.6],
-	["die", 1.16, "f3_chains", -3.0, 1.2], ["die", 1.42, "coin", 0.0, 0.6], ["die", 1.6, "coin", -4.0, 0.8]]
+## His fall, heard: the key driven in, the coat let go, the mantle off it key by key. [list, seconds, sound, how loud (dB), how high] (his other sounds: turnkey_key.gd)
+const SOUNDS := [["die", 0.05, "f3_chains", -5.0, 1.5], ["die", 0.2, "anvil", -3.0, 0.6], ["die", 0.8, "chain_snap", -6.0, 1.5], ["die", 1.02, "f3_chains", -6.0, 1.3],
+	["die", 1.3, "coin", -2.0, 0.55], ["die", 1.45, "coin", -4.0, 0.7], ["die", 1.52, "coin", -3.0, 0.62], ["die", 1.68, "coin", -5.0, 0.8], ["die", 1.82, "coin", -2.0, 0.58],
+	["die", 1.98, "coin", -4.0, 0.74], ["die", 2.12, "coin", -3.0, 0.66], ["die", 2.28, "coin", 0.0, 0.5]]
 
 
 static func _sounds(m) -> void:
@@ -90,17 +91,17 @@ static func _sounds(m) -> void:
 				m.mgr.sfx.last_player.pitch_scale = q[4]
 
 
-## THE VAULT'S KEY, left spinning where he fell, IS the one the hero takes: it lies where his pictures spin it, and is not drawn as the game's own till
-## they have laid it flat. (When it may be taken is as ever.)
-const SPUN := 0.76
-const LAID := 2.36
+## THE VAULT'S KEY is one of those that slid off him: it lies before the heap his coat makes, and is not seen till the last of them is down. (When it may be taken
+## is as ever.)
+const SPUN := 1.05
+const LAID := 2.4
 
 
 static func key_at(m) -> Vector2:
 	return m.world + axis(m) * SPUN
 
 
-## The way his picture faces: one of eight, where he himself faces any way. What leaves his hand or his cosh begins there.
+## The way his picture faces: one of eight, where he himself faces any way. What leaves his hand or his key begins there.
 static func axis(m) -> Vector2:
 	return Facings.axis(m.art, m.face)
 
@@ -176,7 +177,7 @@ static func line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 			air.draw_line(c - w * step * 0.5 - Vector2(0, 1), c + w * step * 0.5 - Vector2(0, 1), Color(hot, fade), 2.0)
 
 
-## THE COSH ON THE FLOOR: torn dust in the floor's own colours, low, gone in a third of a second, and a dozen chips of stone. `at` tiles, `t` seconds since.
+## THE KEY ON THE FLOOR, and a bar up through it: torn dust in the floor's own colours, low, gone in a third of a second, and a dozen chips of stone. `at` tiles, `t` seconds since.
 static func thud(air: CanvasItem, at: Vector2, t: float) -> void:
 	var o := Iso.to_screen(at.x, at.y)
 	var k := t / 0.34
@@ -203,56 +204,3 @@ static func thud(air: CanvasItem, at: Vector2, t: float) -> void:
 		var s := 2.0 + floorf(2.0 * _h(i, 12))
 		air.draw_rect(Rect2(p + Vector2(0, 1), Vector2(s, s)), DUST[0])
 		air.draw_rect(Rect2(p, Vector2(s, s - 1.0)), DUST[2 + i % 2])
-
-
-## HIS IRONS off his hand: in the air, on the hero's ankles, lying where they fell. `R`: the row (cell_row.gd).
-static func irons(air: CanvasItem, R) -> void:
-	if _fx == null:
-		_fx = JSON.parse_string(FileAccess.get_file_as_string(ROW + "irons_anew.json"))
-	var I: Dictionary = R.irons
-	var C: Dictionary = _fx["canvas"]
-	var size := Vector2(float(C["w"]), float(C["h"]))
-	var anchor := Vector2(float(C["ax"]), float(C["ay"]))
-	var w: Vector2 = I["pos"]
-	var t := float(I["t"])
-	# (OUT OF HIS HAND: drawn from where his picture lets them go, and on to their line before they can be on anybody. Where they are, and whom they
-	# strike, is the row's: `pos`)
-	if I["state"] == "fly" and I.has("hand"):
-		var till := clampf((float(I["aim"]) - 0.5) / float(R.IRONS_FLY), 0.03, TO_LINE)
-		w += (Vector2(I["hand"]) - Vector2(I["start"])) * maxf(0.0, 1.0 - t / till)
-	var at := Iso.to_screen(w.x, w.y)
-	match I["state"]:
-		"fly":
-			var n := int(_fx["spin_frames"])
-			var turn := t * float(_fx["spin_turns"]) * n
-			var lift := Vector2(0, float(I["h"]) - 8.0)
-			var back := -(Iso.to_screen(w.x + I["dir"].x, w.y + I["dir"].y) - at).normalized()
-			# (its shade on the floor, two bars that turn with it)
-			var g := TAU * turn / n + PI / 4.0
-			var e := Vector2(cos(g) * 24.0, sin(g) * 12.0)
-			air.draw_line(at - e, at + e, Color(0.03, 0.02, 0.08, 0.45), 5.0)
-			for j in [2, 1, 0]:
-				var f := posmod(int(turn) - j * 2, n)
-				if t < j * 0.03:
-					continue
-				air.draw_texture_rect_region(_pic("irons_anew_fly"), Rect2((at - lift - anchor + back * 17.0 * j).round(), size), Rect2(f * size.x, 0, size.x, size.y), Color(1, 1, 1, [1.0, 0.34, 0.14][j]))
-		"ankles":
-			var moving: bool = R.hero.walked > float(I.get("walked", -1.0))
-			I["walked"] = R.hero.walked
-			var feet := Iso.to_screen(R.hero.world.x, R.hero.world.y)
-			var f := (int(t * 8.0) % int(_fx["ankle_frames"])) if moving else 0
-			var on := clampf((float(R.IRONS_SLOW_T) - t) / 0.4, 0.0, 1.0)
-			air.draw_texture_rect_region(_pic("irons_anew_ankles"), Rect2((feet - anchor + Vector2(0, 2)).round(), size), Rect2(f * size.x, 0, size.x, size.y), Color(1, 1, 1, on))
-			# (they snap shut: chips of hot iron, thrown up and falling)
-			if t < 0.4:
-				for i in 14:
-					var a := TAU * _h(i, 21)
-					var go := 50.0 + 110.0 * _h(i, 22)
-					var up := (60.0 + 150.0 * _h(i, 23)) * t - 620.0 * t * t
-					if up < 0.0 or t > 0.2 + 0.2 * _h(i, 24):
-						continue
-					var p := (feet + Vector2(cos(a) * go * t, sin(a) * go * t * 0.5 - 6.0 - up)).round()
-					air.draw_rect(Rect2(p, Vector2(2.0 + i % 2, 2.0)), PINK[4] if t < 0.14 else PINK[3])
-		"lie":
-			var fade := 1.0 - clampf((t - float(R.IRONS_LIE) * 0.5) / (float(R.IRONS_LIE) * 0.5), 0.0, 1.0)
-			air.draw_texture_rect(_pic("irons_anew_lie"), Rect2((at - anchor).round(), size), false, Color(0.86, 0.86, 0.94, fade))

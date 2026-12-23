@@ -1227,9 +1227,7 @@ func _draw_air() -> void:
 		TurnkeyNew.thud(air, q["at"], float(q["t"]))
 	# THE IRONS: in flight, on his ankles, lying where they fell. (Painted to the figures' measure, where a shackle is a few pixels;
 	# shown twice that, IRONS_SHOW, so that on a phone the pair can be followed through the air and seen on his feet)
-	if not irons.is_empty() and TurnkeyNew.TURNKEY_ANEW:
-		TurnkeyNew.irons(air, self)
-	elif not irons.is_empty():
+	if not irons.is_empty():
 		var w: Vector2 = irons["pos"]
 		var at := scr(w.x, w.y)
 		var C: Dictionary = fx["canvas"]

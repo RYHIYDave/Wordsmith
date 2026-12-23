@@ -39,6 +39,20 @@ export interface TkFrame {
   jaw: number; eyes: number;
   /** His irons, if they are out: the chain's joints from his hand, the shackle's middle, its axis. */
   irons: { path: V3[]; c: V3; ax: V3 } | null;
+  /** The sheet the key's bit sweeps: bands along the bit's own path, each from behind to where the bit is now; how hot each is (0 to 1). */
+  sheet?: { a: V3[]; b: V3[]; hot: number[] }[];
+  /** He falls: his coat's rows where the cloth has got to, his sleeves, nobody in them any more. */
+  fall?: { rows: V3[][]; sleeves: V3[][] } | null;
+}
+/** The coat's rows above his belt. */
+export function coatTop(s: Skeleton, N: number): V3[][] {
+  const [cf, cl, cu] = s.chest, [hf, hl] = s.hips, rows: V3[][] = [];
+  const row = (c: V3, f: V3, l: V3, rx: number, ry: number): void => { rows.push(Array.from({ length: N }, (_, j) => { const a = (j / N) * Math.PI * 2, k = j % 2 ? 0.94 : 1.05; return at3(c, f, Math.cos(a) * rx * k, l, Math.sin(a) * ry * k); })); };
+  row(at3(s.neck, cu, 1.5, cf, 1), cf, cl, 3.8, 4.4);
+  row(at3(s.neck, cu, -4), cf, cl, 6.4, 9.6);
+  row(lerp3(s.ribs, s.neck, 0.4), cf, cl, 7.4, 8.6);
+  row(s.waist, norm(add(cf, hf)), norm(add(cl, hl)), 5.4, 6.2);
+  return rows;
 }
 export const keyAt = (k: GreatKey, h: number): V3 => at3(k.g, k.way, h);
 
@@ -95,10 +109,10 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   const face = b.stuff({ ramp: BONE, gain: 1.2, lift: 0.22, least: 2, bold: 1.8, whole: 2, takes: 0.25 });
   const black = b.stuff({ ramp: ramp7('#05040e', '#05040e', '#05040e', '#07060f', '#07060f', '#07060f', '#07060f'), takes: 0, bold: 1.2 });
   const coal = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 3.4, paint: (_u, _v, tn) => (fr.eyes > 1.4 ? 4 : 3) - tn });
-  const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
+  const [cf, , cu] = s.chest;
 
   // --- HIS LEGS: seen only when the coat flies ------------------------------------------------------------------------------------------------------
-  for (const S of ['L', 'R'] as const) {
+  if (!fr.fall) for (const S of ['L', 'R'] as const) {
     const left = S === 'L', hip = left ? s.hipL : s.hipR, knee = left ? s.kneeL : s.kneeR, ank = left ? s.ankleL : s.ankleR, heel = left ? s.heelL : s.heelR, toe = left ? s.toeL : s.toeR;
     const fw = norm(sub(toe, heel)), sh = norm(sub(ank, knee)), kf = norm(add(sq(fw, norm(sub(knee, hip))), sq(fw, sh)));
     b.loft(`leg${S}`, coatIn, along([{ p: hip, x: 3.4, y: 3.2 }, { p: at3(knee, kf, 0.5), x: 3.0, y: 2.8 }, { p: ank, x: 2.2, y: 2.1 }], kf, 6, 30), { cap: [true, true] });
@@ -107,15 +121,10 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   }
   // --- THE COAT, one piece: narrow from the neck to the belt, then few long folds to the ankles --------------------------------------------------------------
   {
-    const N = fr.coat.length, deg = (j: number): number => (j / N) * 360, rows: V3[][] = [];
-    const row = (c: V3, f: V3, l: V3, rx: number, ry: number): void => { rows.push(Array.from({ length: N }, (_, j) => { const a = deg(j) * D, k = j % 2 ? 0.94 : 1.05; return at3(c, f, Math.cos(a) * rx * k, l, Math.sin(a) * ry * k); })); };
-    row(at3(s.neck, cu, 1.5, cf, 1), cf, cl, 3.8, 4.4);
-    row(at3(s.neck, cu, -4), cf, cl, 6.4, 9.6);
-    row(lerp3(s.ribs, s.neck, 0.4), cf, cl, 7.4, 8.6);
-    row(s.waist, norm(add(cf, hf)), norm(add(cl, hl)), 5.4, 6.2);
-    for (let i = 0; i < fr.coat[0].length; i++) rows.push(fr.coat.map((c) => c[i]));
+    const rows = fr.fall ? fr.fall.rows : [...coatTop(s, fr.coat.length), ...fr.coat[0].map((_, i) => fr.coat.map((c) => c[i]))];
     b.loft('coat', coat, rows, { cap: [true, false], back: coatIn, dk: (i, j) => (i > 2 ? (j % 2 ? -0.07 : 0.06) : 0) });
-    for (const S of ['L', 'R'] as const) {
+    if (fr.fall) fr.fall.sleeves.forEach((q, i) => b.loft(`sleeve${'LR'[i]}`, coat, along(q.map((p, k) => ({ p, x: [3.4, 2.6, 2.4, 2.8][k], y: [3.4, 2.6, 2.4, 2.8][k] })), [0, 0, 1], 6, 30), { cap: [true, true] }));
+    else for (const S of ['L', 'R'] as const) {
       const left = S === 'L', sd = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, h = left ? s.handL : s.handR, fa = norm(sub(h, el)), wr = at3(h, fa, -4.6);
       b.loft(`sleeve${S}`, coat, along([{ p: at3(sd, cu, 0.5), x: 3.9, y: 3.9 }, { p: lerp3(sd, el, 0.6), x: 2.9, y: 2.9 }, { p: el, x: 3.1, y: 3.0 }, { p: lerp3(el, wr, 0.6), x: 2.5, y: 2.5 }, { p: wr, x: 3.5, y: 3.4 }], cu, 6, 30), { cap: [true, true] });
       b.loft(`wrist${S}`, bone, along([{ p: at3(h, fa, -5), x: 1.2, y: 1.2 }, { p: at3(h, fa, -1.5), x: 1.3, y: 1.3 }], cu, 5), { cap: [true, true] });
@@ -126,11 +135,16 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   // --- THE MANTLE ---------------------------------------------------------------------------------------------------------------------------------------------------
   fr.mantle.forEach((k, i) => plume(b, `plume${i}`, iron, tip, k));
   greatKey(b, great, fr.key);
+  if (fr.sheet) {
+    const heat = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 1.2, paint: (u, _v, tn) => Math.round(u) - tn });
+    fr.sheet.forEach((q, k) => { for (let i = 0; i + 1 < q.a.length; i++) if (q.hot[i + 1] > 0.05) b.quad(`sheet${k}`, heat, q.a[i], q.a[i + 1], q.b[i + 1], q.b[i], 0, -1, [6 * q.hot[i], 0, 6 * q.hot[i + 1], 1]); });
+  }
 
   // --- HIS HEAD on its long neck ----------------------------------------------------------------------------------------------------------------------------------------
   {
     const [f, l, u] = fr.head.r, hc = fr.head.c, H = (a: number, c: number, d: number): V3 => at3(hc, f, a, l, c, u, d);
     const mid = at3(lerp3(s.neck, hc, 0.5), f, -1.5);
+    if (!fr.fall) {
     b.loft('neck', bone, along([{ p: at3(s.neck, cu, -1), x: 2.4, y: 2.4 }, { p: mid, x: 1.7, y: 1.7 }, { p: H(-1, 0, -2), x: 1.8, y: 1.9 }], cf, 6), { cap: [true, true] });
     const O = (cx: number, z: number, rx: number, ry: number): V3[] => Array.from({ length: 10 }, (_, j) => { const a = ((j + 0.5) / 10) * Math.PI * 2; return H(cx + Math.cos(a) * rx, Math.sin(a) * ry, z); });
     b.loft('skull', face, [O(0, -3.5, 2.8, 2.4), O(-0.2, -1, 5.0, 4.2), O(-0.4, 3, 5.4, 4.7)], { cap: [true, true] });
@@ -144,7 +158,8 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
       b.loft(`socket${S}`, black, [E(2.2, -0.6), E(2.05, 0.5)], { cap: [false, true] });
       b.ball(`eye${S}`, coal, H(7.0, S * 2.3, 0.1), [1.05, 0, 0], [0, 1.05, 0], [0, 0, 1.05], 4, 6);
     }
-    b.glows.push({ a: H(9.5, 2.2, 0), b: H(9.5, -2.2, 0), r: 4 + 2 * fr.eyes, k: 0.5 });
+    }
+    if (!fr.fall) b.glows.push({ a: H(9.5, 2.2, 0), b: H(9.5, -2.2, 0), r: 4 + 2 * fr.eyes, k: 0.5 });
     // THE CAP, down to the coals: a low band, a broad flat top, a short peak
     const Q = (z: number, rx: number, ry: number, o = 0): V3[] => Array.from({ length: 12 }, (_, i) => { const a = ((i + 0.5) / 12) * Math.PI * 2; return H(o + Math.cos(a) * rx, Math.sin(a) * ry, z - Math.cos(a) * 0.5); });
     b.loft('band', cap, [Q(2.2, 6.0, 5.4), Q(5.4, 6.2, 5.6)]);

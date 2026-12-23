@@ -1,10 +1,10 @@
-// HOW THE TURNKEY OF THE GREAT KEY STANDS, WALKS AND STRIKES (art/turnkey_key.ts paints him). STILLS: none of it is in the game. Poses at moments, each
+// HOW THE TURNKEY OF THE GREAT KEY STANDS, WALKS AND STRIKES (art/turnkey_key.ts paints him). Poses at moments, each
 // reached by its own ease; his key is told by its grip from the root of his neck, the way it lies and the way its bit stands; both hands go to it.
 // THE KEY, BOTH WAYS: swung flat from behind his right side to his left, landing at 0.8 s as the cosh does, and at once back again.
 // THE IRONS: thrown from his left hand at 1.05 s as today's; they close on the hero's foot, and he hauls him in by the chain, a foot against his key.
 // THE LOCK: he leaps, drives the key into the floor to the ring, and turns it with his whole weight.
 // HIS CLOTH AND HIS MANTLE are stepped 240 times a second against his own bones: the coat strings from his belt, the mantle keys on pins.
-import { KEY, TK_BODY, TK_K } from './turnkey_key';
+import { KEY, TK_BODY, TK_K, coatTop } from './turnkey_key';
 import type { GreatKey, MantleKey, TkFrame } from './turnkey_key';
 import { at3, clamp, sm, sq } from './turnkey_anew';
 import { hash } from './kit';
@@ -53,25 +53,51 @@ function beats(long: number, list: readonly Beat[], start: Partial<Pose> = {}): 
     return [k, pts[pts.length - 1][1]];
   })) as unknown as Pose;
 }
-export interface TkMove { long: number; fps: number; n: number; loop?: boolean; go?: number; pose: (t: number) => Pose; irons?: (t: number, s: Skeleton) => TkFrame['irons'] }
+export interface TkMove {
+  long: number; fps: number; n: number; loop?: boolean; go?: number; pose: (t: number) => Pose; irons?: (t: number, s: Skeleton) => TkFrame['irons'];
+  /** When the bit cuts the air so hard that it leaves a sheet: from, to (seconds). */
+  sheet?: readonly (readonly [number, number])[];
+  /** The mantle thrown up by a blow: how hard, at a moment. */
+  gust?: (t: number) => number;
+  /** From when nobody is in the coat any more. */
+  empties?: number;
+}
 
 const IDLE = 2.8, idle: TkMove = {
   long: IDLE, fps: 15, n: 42, loop: true,
   pose: (t) => { const a = (t / IDLE) * Math.PI * 2, br = Math.sin(a); return { ...LEAN, pz: LEAN.pz + 0.8 * br, gz: LEAN.gz - 0.8 * br, bend: LEAN.bend - 2 * br, ft: LEAN.ft + 10 * Math.sin(a * 0.5) ** 2 - 14 * sm((t - 1.6) / 0.3) * (1 - sm((t - 2.3) / 0.4)), eyes: 1 }; },
 };
-const PACE = 1.6 * TILE3, WALK = 8 / 11 * 1.35;
+// HIS PACE: a lope, 3 tiles a second, bent under the key, long thin legs thrown out before him; one leg a little longer in it than the other.
+const PACE = 3 * TILE3, WALK = 0.8, LONG = 0.36, LAG = 0.46;
 const step = (u0: number): { x: number; z: number; p: number } => {
-  const u = ((u0 % 1) + 1) % 1, ST = 0.6, far = PACE * WALK * ST;
-  if (u < ST) return { x: far * (0.5 - u / ST), z: 0, p: u > ST - 0.12 ? 22 * ((u - ST + 0.12) / 0.12) : 0 };
-  const k = (u - ST) / (1 - ST);
-  return { x: far * (-0.5 + sm(k)), z: 9 * Math.sin(Math.PI * k), p: 22 * (1 - sm(k)) - 10 * Math.sin(Math.PI * k) * k };
+  const u = ((u0 % 1) + 1) % 1, far = PACE * WALK * LONG;
+  if (u < LONG) return { x: far * (0.56 - u / LONG), z: 0, p: u > LONG * 0.6 ? 34 * ((u / LONG - 0.6) / 0.4) : -8 * (1 - clamp(u / 0.06)) };
+  const k = (u - LONG) / (1 - LONG), e = k * k * (3 - 2 * k);
+  return { x: far * (-0.44 + e) - 9 * Math.sin(Math.PI * k) * (1 - k), z: 20 * Math.sin(Math.PI * Math.min(1, k * 1.05)) * (1 - 0.45 * k), p: 34 + 26 * Math.sin(Math.PI * k) - 42 * sm(k) };
 };
 const walk: TkMove = {
-  long: WALK, fps: 16.3, n: 16, loop: true, go: PACE,
+  long: WALK, fps: 20, n: 16, loop: true, go: PACE,
   pose: (t) => {
-    const u = t / WALK, L = step(u), R = step(u + 0.5), a = u * Math.PI * 2, w = (u * 2) % 1, drop = -2.4 * Math.exp(-w * 5) + 1.2 * Math.sin(w * Math.PI);
-    return { ...LEAN, ...CARRY, pz: -3 + drop, py: -1.8 * Math.cos(a - 1.7), roll: -3 * Math.cos(a - 1.7), yaw: -4 - 5 * Math.cos(a), twist: 6 + 7 * Math.cos(a), lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p, lft: 8, rft: -10, ke: 54 + drop * 1.6, lhx: 6 - 8 * Math.cos(a), lhz: -24 };
+    const u = t / WALK, L = step(u), R = step(u - LAG), a = u * Math.PI * 2, land = (q: number): number => { const v = (((u - q) % 1) + 1) % 1; return v < 0.5 ? Math.sin(Math.PI * Math.min(1, v / 0.3)) : 0; };
+    const sink = 5.5 * land(0) + 7.5 * land(LAG), up = 3.5 * (1 - Math.max(land(0), land(LAG)));
+    return { ...LEAN, ...CARRY, px: 4, pz: -6 - sink + up, py: -2.4 * Math.cos(a - 1.0), roll: -5 * Math.cos(a - 1.0), yaw: -4 - 11 * Math.cos(a), twist: 6 + 14 * Math.cos(a), pitch: 26 + sink * 0.5, bend: 20, fu: 20, lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p, lft: 6, rft: -8, ke: 50 - sink * 1.4 + up, gz: 7.5 - sink * 0.25, eyes: 1.2 };
   },
+};
+/** THE SAME LOPE STRUCK? No: he reels where he is. The key held across him, thrown back a step, every key on him flung up. */
+const BRACE: Partial<Pose> = { px: -2, pz: -9, yaw: -10, twist: -14, pitch: 6, bend: 6, hunch: 16, gx: 13, gy: -5, gz: -14, ka: -96, ke: -58, ba: -20, be: 0, hr: -8, hl: -20, two: 1, lfx: 12, lfy: 3, rfx: -12, rfy: -4, rft: -34, nx: 9, nz: 12, ft: 0, jaw: 0.3, eyes: 1.4 };
+const reel: TkMove = {
+  long: 0.42, fps: 24, n: 10, gust: (t) => (t < 0.12 ? 1 : 0),
+  pose: beats(0.42, [[0.07, { px: -11, pz: -9, pitch: -16, bend: -14, twist: 16, yaw: 4, hunch: 6, fu: -14, ft: 16, nx: 5, nz: 13, gx: 15, gz: -10, ke: -52, jaw: 0.9, eyes: 2 }, 'out'], [0.2, { px: -9, pz: -12, pitch: 2, bend: 6, twist: 0 }], [0.42, BRACE]], BRACE),
+};
+/** THE COMING: he looks up from his key, sees who has come, cries out, and heaves it on to his shoulder. */
+export const WAKE = { cry: 0.5, up: 1.15 } as const;
+const wake: TkMove = {
+  long: 1.6, fps: 20, n: 32, gust: (t) => (t > 0.46 && t < 0.56 ? 0.7 : 0),
+  pose: beats(1.6, [
+    [0.22, { ft: 6, fu: -8, eyes: 2, hunch: 20 }, 'out'], [0.4, { pz: -8, bend: 24, hunch: 30, fu: 6, jaw: 0 }],
+    [WAKE.cry, { px: 2, pz: 1, pitch: 2, bend: -8, hunch: 2, twist: 4, nx: 12, nz: 12, fu: -8, ft: 0, jaw: 1, eyes: 2 }, 'out'], [0.82, { px: 3, bend: -10, jaw: 1 }, 'lin'],
+    [WAKE.up, { ...CARRY, pz: -13, gx: 10, gz: 0, ka: 178, ke: 20, ba: 100, lfx: 14, rfx: -10, jaw: 0.4, eyes: 1.4 }, 'in'], [1.3, { ...CARRY, pz: -9, ke: 60, pitch: 24, fu: 18 }, 'out'], [1.6, { ...CARRY, px: 6, pz: -6, pitch: 26, bend: 20, fu: 20, lfx: 16, rfx: -14, rfp: 26, rfz: 2 }],
+  ]),
 };
 
 // --- 1 THE KEY, LEFT AND AT ONCE BACK AGAIN -------------------------------------------------------------------------------------------------------------------
@@ -83,28 +109,36 @@ const THROUGH: Partial<Pose> = {
   px: 8, py: 0, pz: -15, yaw: 6, pitch: 22, bend: 14, twist: 14, side: 0, hunch: 12, nx: 11, ny: -1, nz: 9, ft: 0, fu: 14, jaw: 1, eyes: 2,
   gx: 21, gy: 1, gz: -17, ka: -5, ke: -8, ba: 85, be: 0, hr: 4, hl: -9, two: 1, lfx: 26, lfy: 5, rfx: -24, rfy: -4, rfz: 3, rfp: 26, rft: -30,
 };
-const WRUNG: Partial<Pose> = { ...THROUGH, px: 7, pz: -16, yaw: 38, twist: 50, pitch: 14, bend: 10, gx: 6, gy: 21, gz: -13, ka: 128, ke: 2, ba: 218, be: 0, ft: -4, rfx: -12, rfz: 2, rft: 6, rfp: 34 };
+const WRUNG: Partial<Pose> = { ...THROUGH, px: -2, pz: -16, yaw: 38, twist: 50, pitch: 14, bend: 10, gx: 6, gy: 21, gz: -13, ka: 128, ke: 2, ba: 218, be: 0, ft: -4, rfx: -12, rfz: 2, rft: 6, rfp: 34 };
 const BACK: Partial<Pose> = {
-  ...THROUGH, px: 15, pz: -19, yaw: -10, twist: -18, pitch: 24, bend: 18, gx: 21, gy: -5, gz: -15, ka: -16, ke: -7, ba: -106, be: 0, lfx: -14, lfz: 3, lfp: 30, lfy: 5, rfx: 34, rfy: -4, rfz: 0, rfp: 0, rft: -6, ft: 2,
+  ...THROUGH, px: 18, pz: -19, yaw: -10, twist: -18, pitch: 24, bend: 18, gx: 21, gy: -5, gz: -15, ka: -16, ke: -7, ba: -106, be: 0, lfx: -14, lfz: 3, lfp: 30, lfy: 5, rfx: 34, rfy: -4, rfz: 0, rfp: 0, rft: -6, ft: 2,
 };
 const OUT: Partial<Pose> = { ...BACK, px: 14, yaw: -44, twist: -46, pitch: 12, bend: 8, gx: 2, gy: -23, gz: -8, ka: -140, ke: 12, ba: -230, be: 0, ft: 14 };
 export const CUT = { first: 0.8, second: 1.14 } as const;
 const cut: TkMove = {
-  long: 1.8, fps: 30, n: 54,
+  long: 1.8, fps: 30, n: 54, sheet: [[0.735, CUT.first + 0.07], [CUT.second - 0.067, CUT.second + 0.08]],
   pose: beats(1.8, [
     [0.2, { ...REAR, px: -3, pz: -11, gx: 14, gy: -14, gz: -14, ka: -80, ke: -20, ba: -10, twist: -20 }], [0.44, REAR, 'out'], [0.73, { ...REAR, px: -12, twist: -54, ka: -166 }, 'lin'],
-    [CUT.first, THROUGH, 'lin'], [CUT.first + 0.07, WRUNG, 'lin'], [CUT.second - 0.067, { ...WRUNG, twist: 56, ka: 136, pz: -18 }, 'out'], [CUT.second, BACK, 'lin'], [CUT.second + 0.07, OUT, 'lin'], [CUT.second + 0.25, { ...OUT, pz: -15 }, 'out'], [1.8, LEAN],
+    [CUT.first, THROUGH, 'lin'], [CUT.first + 0.134, WRUNG, 'lin'], [CUT.second - 0.067, { ...WRUNG, twist: 62, ka: 158, gx: 0, gy: 22, pz: -18 }, 'out'], [CUT.second, BACK, 'lin'], [CUT.second + 0.134, OUT, 'lin'], [CUT.second + 0.3, { ...OUT, pz: -15 }, 'out'], [1.8, LEAN],
   ]),
 };
 
 // --- 2 THE IRONS, THE HAUL -------------------------------------------------------------------------------------------------------------------------------------------
-export const HAUL = { throw: 1.05, on: 1.24, pull: 1.36, here: 1.86, over: 2.14 } as const;
+export const HAUL = { throw: 1.05, on: 1.24, pull: 1.36, here: 1.86, over: 2.14, down: 2.46 } as const;
 /** How far before him the hero's foot is, tiles. */
 export const heroAt = (t: number): number => 4.2 - 2.75 * sm((t - HAUL.pull) / (HAUL.here - HAUL.pull));
+/** In his left hand, whirled at his side and over his head; once they are flung the chain is the game's to draw, from his hand to where they are. */
+const whirl = (t: number, s: Skeleton): TkFrame['irons'] => {
+  if (t < 0.3 || t >= HAUL.throw - 1e-6) return null;
+  const h = s.handL, w = clamp((t - 0.3) / 0.3), g = heading(150 - 720 * (t - 0.4), 6), e = at3(h, norm(lerp3([0, 0, -1], g, w)), 24), d = norm(sub(e, h));
+  return { path: [0, 0.33, 0.66, 1].map((k) => lerp3(h, e, k)), c: at3(e, d, 7), ax: cross(d, [0, 0, 1]) };
+};
 /** The key stood upright by his right side, his right hand on it. */
 const POST: Partial<Pose> = { gx: 4, gy: -20, gz: -14, ka: -90, ke: -84, ba: 0, be: 0, hr: -12, two: 0 };
+/** The key brought down from behind his back over his head, his whole length after it. */
+const SPLIT: Partial<Pose> = { px: 9, py: 0, pz: -25, yaw: 0, twist: 0, pitch: 46, bend: 34, hunch: 24, nx: 12, ny: 0, nz: 6, fu: 26, ft: 0, two: 1, gx: 16, gy: 0, gz: -33, ka: 0, ke: -22, ba: 0, be: -68, hr: 4, hl: -10, lfx: 30, lfy: 4, lfz: 0, lfp: 0, rfx: -24, rfy: -3, rfz: 3, rfp: 34, rft: -14, jaw: 1, eyes: 2 };
 const haul: TkMove = {
-  long: 2.5, fps: 30, n: 75,
+  long: 3.0, fps: 30, n: 90, sheet: [[2.38, HAUL.down + 0.034]],
   pose: beats(2.5, [
     [0.35, { ...POST, px: -8, pz: -6, yaw: 26, twist: 30, pitch: -4, bend: -2, hunch: 6, lhx: -14, lhy: 10, lhz: 4, ft: -8, nz: 12, eyes: 1.6, jaw: 0.4 }],
     [0.95, { px: -12, twist: 40, yaw: 34, lhx: -20, lhy: 12, lhz: 10, bend: -8 }, 'lin'],
@@ -114,21 +148,21 @@ const haul: TkMove = {
     [HAUL.pull + 0.16, { px: -20, pz: -21, yaw: 30, twist: 34, pitch: -24, bend: -14, hunch: 0, lhx: 2, lhy: 12, lhz: -4, lfx: 14, lfy: 2, lfz: 0, rfx: -22, rfz: 0, rfp: 0, rft: -40, gx: 16, gy: -22, gz: -4, ke: -80, ka: -40, nz: 13, nx: 8, ft: -10 }, 'out'],
     [HAUL.here, { px: -23, pz: -23, lhx: -14, lhy: 14, lhz: 2, twist: 46 }], 
     [HAUL.over, { px: 0, pz: 0, yaw: -6, twist: -10, pitch: -16, bend: -16, hunch: -4, two: 1, gx: -2, gy: -3, gz: 22, ka: 180, ke: 34, ba: 0, be: 56, hr: 4, hl: -10, lfx: 10, lfz: 12, rfx: -10, rft: -20, nx: 8, nz: 11, fu: 4, ft: 0 }, 'out'],
+    [2.394, { px: -5, pz: 3, ka: 176, ke: 22, bend: -24, lfx: 14, lfz: 16, jaw: 1, eyes: 2 }, 'lin'], [HAUL.down, SPLIT, 'lin'], [HAUL.down + 0.1, { ...SPLIT, pz: -28, gz: -35 }, 'out'], [2.66, { ...SPLIT, pz: -26, jaw: 0.4 }, 'lin'], [3.0, BRACE],
   ]),
-  irons: (t, s) => {
-    if (t < 0.3 || t > HAUL.here + 0.12) return null;
-    const h = s.handL;
-    if (t < HAUL.throw) { const w = clamp((t - 0.3) / 0.3), g = heading(150 - 720 * (t - 0.4), 6), e = at3(h, norm(lerp3([0, 0, -1], g, w)), 24), d = norm(sub(e, h)); return { path: [0, 0.33, 0.66, 1].map((k) => lerp3(h, e, k)), c: at3(e, d, 7), ax: cross(d, [0, 0, 1]) }; }
-    const f = clamp((t - HAUL.throw) / (HAUL.on - HAUL.throw)), foot: V3 = [heroAt(t) * TILE3, 0, 5], c = lerp3([h[0] + 24, h[1], h[2]], foot, f), slack = t < HAUL.on ? 9 * Math.sin(f * 2.6) : t < HAUL.pull ? 7 : 1.5;
-    const from = f < 1 ? 0 : 0;
-    void from;
-    const d = norm(sub(c, h)), e = at3(c, d, -7), path = Array.from({ length: 13 }, (_, i) => { const u = i / 12, p = lerp3(h, e, u); return [p[0], p[1] + (t < HAUL.on ? 5 * Math.sin(u * 9 + f * 5) * Math.sin(u * Math.PI) : 0), Math.max(1.5, p[2] - slack * Math.sin(u * Math.PI))] as V3; });
-    return { path, c, ax: t < HAUL.on ? norm([0.3, 0.6, 0.8]) : [0, 0, 1] };
-  },
+  irons: whirl,
+};
+/** THROWN SHORT: they close on nothing; he snatches them back by the chain, and is on his way. (From the moment they would have closed.) */
+const miss: TkMove = {
+  long: 0.76, fps: 30, n: 23,
+  pose: ((f) => (t: number): Pose => { const a = haul.pose(HAUL.on), b = f(t), k = sm(t / 0.12); return Object.fromEntries(KEYS.map((q) => [q, a[q] + (b[q] - a[q]) * k])) as unknown as Pose; })(beats(0.76, [
+    [0.12, { ...POST, px: 10, pz: -14, yaw: -14, twist: -20, pitch: 20, bend: 10, hunch: 12, lhx: 24, lhy: 0, lhz: -4, lfx: 26, rfx: -18, rfp: 20, gx: -10, gy: -18, gz: -6 }],
+    [0.3, { px: -6, pz: -12, yaw: 20, twist: 26, pitch: -6, bend: -4, lhx: -10, lhy: 14, lhz: 6, lfx: 14, rfx: -14, rfp: 0, jaw: 0.6 }, 'out'], [0.76, BRACE],
+  ], POST)),
 };
 
 // --- 3 THE LOCK -----------------------------------------------------------------------------------------------------------------------------------------------------------
-export const LOCK = { leap: 0.42, top: 0.72, in: 0.92, turn0: 1.06, turn1: 1.5, bars: 1.34, come: 2.1 } as const;
+export const LOCK = { leap: 0.42, top: 0.72, in: 0.92, turn0: 1.06, turn1: 1.5, bars: 1.34, come: 2.02 } as const;
 const CROUCH: Partial<Pose> = { px: -6, pz: -26, pitch: 34, bend: 26, hunch: 20, yaw: 0, twist: 0, two: 1, gx: 16, gy: -4, gz: -4, ka: 0, ke: -60, ba: 0, be: 20, hr: -4, hl: -14, lfx: 6, rfx: -8, jaw: 0.4, eyes: 1.5, ft: 0 };
 const ALOFT: Partial<Pose> = {
   px: 4, pz: 42, pitch: -18, bend: -22, hunch: -4, nx: 9, nz: 10, fu: -14, two: 1, gx: 13, gy: 0, gz: 19, ka: 0, ke: -84, ba: 0, be: 0, hr: -8, hl: -18, lfx: 14, lfz: 56, lfp: 30, rfx: -12, rfz: 42, rfp: 48, lfy: 5, rfy: -5, jaw: 1, eyes: 2,
@@ -139,14 +173,33 @@ const DRIVEN: Partial<Pose> = {
 };
 const TURNED: Partial<Pose> = { ...DRIVEN, px: -8, py: 13, pz: -23, yaw: 44, twist: 34, pitch: 34, bend: 28, side: -14, roll: -14, gx: 15, gy: -14, gz: -50, ba: 50, lfx: 8, lfy: 26, rfx: -26, rfy: -8, rfp: 34, rfz: 3, ft: -30, fr: 8 };
 const lock: TkMove = {
-  long: 2.6, fps: 30, n: 78,
+  long: 2.3, fps: 30, n: 69, sheet: [[LOCK.in - 0.09, LOCK.in + 0.034]],
   pose: beats(2.6, [
-    [0.3, CROUCH], [LOCK.leap, { ...CROUCH, pz: -28 }, 'lin'], [0.56, { ...ALOFT, pz: 20, lfz: 26, rfz: 16 }, 'out'], [LOCK.top, ALOFT, 'out'], [LOCK.in - 0.067, { ...ALOFT, pz: 20, pitch: 10, bend: 6, lfz: 24, rfz: 18, gz: 8 }, 'in'],
-    [LOCK.in, DRIVEN, 'lin'], [LOCK.turn0, { ...DRIVEN, pz: -27 }], [LOCK.turn1, TURNED], [1.72, TURNED, 'lin'],
-    [LOCK.come, { ...REAR, px: -4, sunk: 0, gx: 2, gy: -14, gz: 8, ka: 190, ke: 52, ba: 20, be: 38, lfx: 22, lfz: 8, rfx: -16 }, 'io'], [2.6, { ...REAR }],
+    [0.3, CROUCH], [LOCK.leap, { ...CROUCH, pz: -28 }, 'lin'], [0.56, { ...ALOFT, pz: 20, lfz: 26, rfz: 16 }, 'out'], [LOCK.top, ALOFT, 'out'], [LOCK.in - 0.0533, { ...ALOFT, pz: 37, pitch: 2, bend: -4, lfz: 44, rfz: 36, gz: 17 }, 'in'],
+    [LOCK.in, DRIVEN, 'lin'], [LOCK.turn0, { ...DRIVEN, pz: -27 }], [LOCK.turn1, TURNED], [1.68, TURNED, 'lin'],
+    [LOCK.come, { ...REAR, px: -4, sunk: 0, gx: 2, gy: -14, gz: 8, ka: 190, ke: 52, ba: 20, be: 38, lfx: 22, lfz: 8, rfx: -16 }, 'io'], [2.3, { ...CARRY, px: 6, pz: -6, pitch: 24, bend: 20, fu: 18, lfx: 16, lfz: 0, rfx: -14, rfp: 26, rfz: 2, jaw: 0.3, eyes: 1.4 }],
   ]),
 };
-export const TK_MOVES: Readonly<Record<string, TkMove>> = { idle, walk, cut, haul, lock };
+
+// --- HE FALLS: like a bunch of keys -------------------------------------------------------------------------------------------------------------------------------------
+/** He drives the key upright into the floor, hangs from its ring by both hands and swings round it; then there is nobody in the coat: it drops, and the mantle, caught on
+ * the key, slides off it key by key. The key stands. */
+export const FALL = { stuck: 0.2, empty: 0.74, first: 1.0, every: 0.075, still: 2.45 } as const;
+const HUNG_ON: Partial<Pose> = { gx: 17, gy: 0, gz: 0, ka: 0, ke: -88, ba: 0, be: 0, hr: -27, hl: -32, two: 1 };
+const FOOT: V3 = [22, 0, 45.5];
+const die: TkMove = {
+  long: 2.6, fps: 24, n: 62, gust: (t) => (t < 0.14 ? 1.2 : 0), empties: FALL.empty,
+  pose: beats(2.6, [
+    [0.08, { ...BRACE, ...HUNG_ON, px: -12, pz: -3, pitch: -14, bend: -18, hunch: 0, twist: 0, yaw: 0, fu: -20, jaw: 1, eyes: 2, lfx: 10, rfx: -14, nx: 6, nz: 13 }, 'out'],
+    [FALL.stuck, { px: -4, pz: -10, pitch: 10, bend: 4, hunch: 10, fu: 4 }, 'in'],
+    // (his legs are gone from under him; round it he swings, his boots dragging)
+    [0.4, { px: 2, py: 17, pz: -22, yaw: -46, pitch: -8, bend: -8, twist: -10, roll: 8, lfx: -8, lfy: 20, rfx: -16, rfy: 24, lfp: 50, rfp: 50, lfz: 2, rfz: 2, fu: -10, ft: -30, jaw: 0.6, eyes: 1 }],
+    [FALL.empty, { px: 24, py: 21, pz: -31, yaw: -100, pitch: -10, bend: -4, twist: -10, roll: 0, lfx: 22, lfy: 30, rfx: 14, rfy: 34, lfp: 60, rfp: 60, fu: 26, ft: -96, fr: 20, jaw: 0.2, eyes: 0.4 }],
+  ], BRACE),
+};
+export const TK_MOVES: Readonly<Record<string, TkMove>> = { idle, walk, reel, die, wake, cut, haul, miss, lock };
+export const TK_LISTS = ['idle', 'walk', 'reel', 'die', 'wake', 'cut', 'haul', 'miss', 'lock'] as const;
+void FOOT;
 
 // --- A POSE MADE A SKELETON ----------------------------------------------------------------------------------------------------------------------------------------------
 const STAND = standing(B);
@@ -204,7 +257,7 @@ export function hungOf(m: TkMove): Hung[] {
       N[j][0] = A[j];
       for (let i = 1; i <= ROWS; i++) { const v = V[j][i], q = 1 - 2.6 * dt; V[j][i] = [v[0] * q + (o[0] * (j % 2 ? 50 : 135) - go * 1.2) * dt, v[1] * q + o[1] * (j % 2 ? 50 : 135) * dt, v[2] * q - 720 * dt]; N[j][i] = add(N[j][i], mul(V[j][i], dt)); }
     }
-    for (let i = 0; i < Q.length; i++) { const v = W[i], q = 1 - 3.0 * dt; W[i] = [v[0] * q - go * 0.6 * dt, v[1] * q, v[2] * q - 820 * dt]; Q[i] = add(Q[i], mul(W[i], dt)); }
+    for (let i = 0; i < Q.length; i++) { const v = W[i], q = 1 - 3.0 * dt; const G = (m.gust?.(t) ?? 0) * (0.7 + 0.6 * hash(i, 5, 2)), o = ways[i]; W[i] = [v[0] * q + (o[0] * 2600 * G - go * 0.6) * dt, v[1] * q + o[1] * 2600 * G * dt, v[2] * q + (3400 * G - 820) * dt]; Q[i] = add(Q[i], mul(W[i], dt)); }
     for (let it = 0; it < 6; it++) {
       for (let j = 0; j < FOLDS; j++) for (let i = 1; i <= ROWS; i++) {
         const up = N[j][i - 1], d = sub(N[j][i], up), L = len(d) || 1;
@@ -241,7 +294,54 @@ export function hungOf(m: TkMove): Hung[] {
   HUNG.set(m, out);
   return out;
 }
+/** THE SHEET THE BIT SWEEPS: the key's own bit at each hundredth of a second behind this one, in bands from its root to its edge, torn, hot at the edge and at the bit. */
+const BANDS = [[41.5, 48.5, 1, 0.1], [35, 40.6, 0.86, 0.085], [28.5, 34, 0.66, 0.066], [21, 26.5, 0.48, 0.05], [11, 17, 0.32, 0.034]] as const;
+export function sheetOf(m: TkMove, t: number): TkFrame['sheet'] {
+  const w = m.sheet?.find(([a, b]) => t >= a - 1e-6 && t <= b + 0.034);
+  if (!w) return undefined;
+  return BANDS.map(([h0, h1, hot, back], bi) => {
+    // (each band ends at the bit as it is now, and begins where the bit was; the blow over, it is gone but for its hottest)
+    const t1 = Math.min(t, w[1]), t0 = Math.max(w[0], t - back), n = Math.max(1, Math.round((t1 - t0) * 300)), a: V3[] = [], b: V3[] = [], h: number[] = [], over = t > w[1] + 1e-6;
+    for (let i = 0; i <= n; i++) {
+      const u = t0 + ((t1 - t0) * i) / n, k = keyOf(m, u), f = i / n, q = Math.round(u * 100), wide = Math.min(1, 0.12 + f * 1.15);
+      // (its inner side ragged: the tail comes apart into threads along the outer side)
+      // (driven down its own length, it is as wide as the bit stands out; and nothing of it is under the floor)
+      const at = (z: number): V3 => { const p = m === lock ? at3(k.g, k.way, KEY.bit0 + 2, k.bit, (z - 14) * 0.6) : at3(k.g, k.way, z, k.bit, KEY.wide * 0.55); return p[2] < 0.6 ? [p[0], p[1], 0.6] : p; }, out = h1 - (h1 - h0) * 0.25 * hash(q, bi, 4) * (1 - f), inn = out - (h1 - h0) * wide * (0.7 + 0.3 * hash(q, bi, 7));
+      a.push(at(inn)); b.push(at(out)); h.push(hash(q >> 1, bi, 6) < 0.3 * (1 - f) ? 0 : hot * (0.25 + 0.75 * f) * (over ? 0.55 : 1));
+    }
+    return { a, b, hot: h };
+  });
+}
+const KEYM = new Map<string, GreatKey>();
+const keyOf = (m: TkMove, t: number): GreatKey => { const n = `${m.long}:${m.n}:${t.toFixed(4)}`; let k = KEYM.get(n); if (!k) KEYM.set(n, (k = stoodAt(m, t).key)); return k; };
+
+/** What is left of him `t` seconds into his fall, once nobody is in the coat. */
+function fallen(m: TkMove, t: number): Pick<TkFrame, 'fall' | 'mantle' | 'head' | 'coat'> {
+  const T0 = m.empties as number, i0 = Math.round(T0 * m.fps), g0 = stoodAt(m, i0 / m.fps), h0 = hungOf(m)[i0], N = h0.coat.length, k = g0.key, foot: V3 = [k.g[0], k.g[1], 0], s = t - T0;
+  const base = [...coatTop(g0.s, N), ...h0.coat[0].map((_, i) => h0.coat.map((c) => c[i]))], n = base.length, lie: V3 = [g0.s.pelvis[0] * 0.5 + foot[0] * 0.5, g0.s.pelvis[1] * 0.6 + foot[1] * 0.4, 0];
+  const drop = (p: V3, to: V3, late: number, bounce = 0): V3 => { const u = clamp((s - late) / 0.4), v = s - late - 0.4, q = v > 0 && v < 0.16 ? bounce * Math.sin((v / 0.16) * Math.PI) : 0; return [p[0] + (to[0] - p[0]) * sm(u), p[1] + (to[1] - p[1]) * sm(u), p[2] + (to[2] - p[2]) * u * u + q]; };
+  const rows = base.map((r, i) => r.map((p, j) => {
+    const q = i / (n - 1), a = (j / N) * Math.PI * 2 + g0.pose.yaw * D, R = (4 + 19 * q ** 0.75) * (0.7 + 0.6 * hash(j, i >> 1, 8)) * (j % 2 ? 0.82 : 1.1);
+    return drop(p, [lie[0] + Math.cos(a) * R * 1.15, lie[1] + Math.sin(a) * R, 1 + (1 - q) * 8 * (0.5 + hash(j, i, 9)) + (j % 2 ? 0 : 2.2 * (1 - q * 0.6))], 0.05 * q + 0.02 * hash(j, 1, 3), 1.5 * (1 - q));
+  }));
+  const sleeves = (['L', 'R'] as const).map((S, z) => { const sd = S === 'L' ? g0.s.shoulderL : g0.s.shoulderR, el = S === 'L' ? g0.s.elbowL : g0.s.elbowR, hd = S === 'L' ? g0.s.handL : g0.s.handR, a = (z ? -50 : 120) * D; return [sd, lerp3(sd, el, 0.6), el, lerp3(el, hd, 0.8)].map((p, i) => drop(p, [lie[0] + Math.cos(a + i * 0.25) * (6 + i * 7), lie[1] + Math.sin(a + i * 0.25) * (6 + i * 7), 6 - i * 1.1], 0.04 + 0.05 * i)); });
+  // (the mantle is caught on the key's shaft, under the ring, and slides off it one by one)
+  const order = [3, 11, 6, 0, 9, 13, 4, 8, 1, 10, 5, 12, 2, 7];
+  const mantle = h0.mantle.map((q, i) => {
+    const w = order.indexOf(i), a = (i / h0.mantle.length) * Math.PI * 2, o: V3 = [Math.cos(a), Math.sin(a), 0], jig = 0.1 * Math.sin(s * 34 + i) * Math.exp(-3 * Math.max(0, s - 0.2)), hook: MantleKey = { ...q, c: at3([foot[0], foot[1], 61 - (i % 3) * 3], o, 3.4), d: norm(at3([0, 0, -1], o, 0.16 + jig)), n: o };
+    const u = sm(s / 0.22), T = FALL.first - T0 + w * FALL.every, f = s - T, on: MantleKey = { ...hook, c: lerp3(q.c, hook.c, u), d: norm(lerp3(q.d, hook.d, u)), n: norm(lerp3(q.n, hook.n, u)) };
+    if (f <= 0) return on;
+    // (off it: down the shaft and away, turned flat as it strikes the floor, one short hop)
+    const R = 13 + 17 * hash(i, 2, 7), b = a + (hash(i, 4, 7) - 0.5) * 1.6, flat = heading((a + hash(i, 6, 7) * 5) / D, 0), z1 = 1.4 + (w > 8 ? 2.6 : 0), L = 0.3, v = clamp(f / L), hop = f > L && f < L + 0.18 ? 5 * Math.sin(((f - L) / 0.18) * Math.PI) : 0;
+    const to: V3 = [foot[0] + Math.cos(b) * R - flat[0] * q.L * 0.5, foot[1] + Math.sin(b) * R - flat[1] * q.L * 0.5, z1];
+    return { ...q, c: [on.c[0] + (to[0] - on.c[0]) * v, on.c[1] + (to[1] - on.c[1]) * v, on.c[2] + (to[2] - on.c[2]) * v * v + hop] as V3, d: norm(lerp3(on.d, flat, sm(v * 1.1))), n: norm(lerp3(on.n, [0, 0, 1], sm(v * 1.1)), [0, 0, 1]) };
+  });
+  // (the cap, last down, rolls off the heap)
+  const u = clamp(s / 0.46), r = clamp((s - 0.46) / 0.4), c0 = g0.head.c, c1: V3 = [lie[0] + 4, lie[1] + 6, 13], c2: V3 = [lie[0] + 16, lie[1] + 20, 0.5];
+  const c = s < 0.46 ? [c0[0] + (c1[0] - c0[0]) * u, c0[1] + (c1[1] - c0[1]) * u, c0[2] + (c1[2] - c0[2]) * u * u] as V3 : [c1[0] + (c2[0] - c1[0]) * r, c1[1] + (c2[1] - c1[1]) * r, c1[2] + (c2[2] - c1[2]) * r * r] as V3;
+  return { fall: { rows, sleeves }, mantle, head: { c, r: orient(g0.pose.ft + 60 * s * (s < 0.86 ? 1 : 0.86 / s), 30 - 60 * u + 45 * r, 20 + 24 * r) }, coat: h0.coat };
+}
 export function frameOf(m: TkMove, i: number): TkFrame {
   const t = i / m.fps, g = stoodAt(m, t), h = hungOf(m)[Math.min(i, m.n - 1)];
-  return { s: g.s, head: g.head, key: g.key, handL: g.pose.two > 0.6, coat: h.coat, mantle: h.mantle, jaw: g.pose.jaw, eyes: g.pose.eyes, irons: m.irons?.(t, g.s) ?? null };
+  return { s: g.s, head: g.head, key: g.key, handL: g.pose.two > 0.6, coat: h.coat, mantle: h.mantle, jaw: g.pose.jaw, eyes: g.pose.eyes, irons: m.irons?.(t, g.s) ?? null, sheet: sheetOf(m, t), ...(m.empties !== undefined && t > m.empties + 1e-6 ? fallen(m, t) : {}) };
 }

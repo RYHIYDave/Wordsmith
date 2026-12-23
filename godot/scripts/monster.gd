@@ -77,6 +77,7 @@ const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
 const Turnkey := preload("res://scripts/turnkey.gd")
+const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
 ## THE BOSSES THAT FIGHT BY THEIR OWN RULES (game/bosses.ts BossRules), each a script of its own with `step(m, dt, hero)`, handed
 ## the monster every frame it is awake in place of the common rules below (and `died(m)`, if it has one, as it falls): by kind.
 const BOSS_AI := {
@@ -572,7 +573,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			h2.begun(self)
 	# (FLOOR 2 LONGER, THE CELL ROW: the turnkey fights by his own rules, the champion's kind under them: turnkey.gd)
 	if str(m.get("row", "")) == "turnkey":
-		h2 = Turnkey.new()
+		h2 = TurnkeyNew.rules() if TurnkeyNew.TURNKEY_ANEW else Turnkey.new()
 		h2.begun(self)
 	if CitySmall.CITY_SMALL_ANEW:
 		CitySmall.dress(self)
@@ -1796,6 +1797,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
 		if crit or dmg >= max_life * 0.04:
 			mgr.voice("stoker_hurt", 2.5, -1.0)
+	elif h2 != null and h2.has_method("own_voice"):
+		# (the Turnkey of the great key: three cries and no more, turnkey_key.gd)
+		h2.own_voice(self, "hurt")
 	elif not boss and VOICE.has(kind):
 		mgr.hurt_tick = (mgr.hurt_tick + 1) % 6
 		if crit or dmg >= max_life * 0.25 or mgr.hurt_tick == 0:
@@ -2816,6 +2820,8 @@ func _die() -> void:
 		mgr.sfx.play(BOSS_VOICE[kind] + "_death")
 	elif kind == "stoker" and mgr.sfx.new_on():
 		mgr.sfx.play("stoker_death")
+	elif h2 != null and h2.has_method("own_voice"):
+		h2.own_voice(self, "death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):
 		mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):
@@ -3092,7 +3098,7 @@ func _head() -> float:
 		if his >= 0.0:
 			return his
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
-	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
+	var own: float = h2.top(self) if h2 != null and h2.has_method("top") else (BarsByFigure.top_of(art.name) if art != null else -1.0)
 	if own >= 0.0:
 		return own
 	var size = Looks.FIGURE_SIZE.get(art.name if art != null else kind, Looks.FIGURE_SIZE.get(kind))

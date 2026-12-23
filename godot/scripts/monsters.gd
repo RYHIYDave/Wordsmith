@@ -843,6 +843,8 @@ func wake(m: Monster) -> void:
 	elif m.kind == "stoker" and sfx.new_on():
 		# (THE STOKER's own roar as he wakes: the new sound batch, sfx.gd NEW_SOUNDS)
 		sfx.play("stoker_roar")
+	elif m.h2 != null and m.h2.has_method("own_voice"):
+		m.h2.own_voice(m, "wake")
 	elif voice != "":
 		sfx.play(voice + "_aggro", -4.0)
 	elif m.boss:

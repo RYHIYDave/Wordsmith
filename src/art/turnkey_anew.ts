@@ -1,5 +1,5 @@
 // THE TURNKEY PAINTED ANEW: the jailer of floor 2's Cell Row, as a solid of flat pieces under one light (art/anew_solid.ts). How he MOVES, and how his
-// cloak hangs, is art/turnkey_anew_moves.ts; the bake, tools/turnkey_anew_bake.ts. In the game behind TURNKEY_ANEW (godot/scripts/turnkey_anew.gd), off.
+// cloak hangs, is gone from the tree: he is drawn a second time (art/turnkey_key.ts), which takes its solids (chain, shackle, at3 and the rest) from here.
 // WHO HE IS stays (art/cell_row_figs.ts 2; docs/gameplay/cell_row_and_diggers_breach.md 1f): the jailer of the Cell Row, dead at his post; the cosh in
 // his right hand; the irons he whirls overhead with his left and throws; the vault's key. A skeleton: plodding, brittle.
 // WHAT IS NEW: A CLOAK OF KEYS. Every key he was ever given hangs from his shoulders in rows like scales, iron, brass and rust, from as long as his hand
