@@ -142,12 +142,13 @@ export function quillSolid(fr: QaFrame): Solid7 {
     const PR = 7, SE = 6;
     for (let i = PR - 1; i >= 0; i--) {
       const k = i / (PR - 1), r = lerp3(tip, wrist, k * 0.9), open = norm(at3(mul(outD, Math.cos((14 + 62 * k) * D)), [-1, 0, 0], Math.sin((14 + 62 * k) * D)));
-      const shut = norm([-0.94, side * (0.02 + 0.02 * k), -0.36 + 0.1 * k]);
-      feather('prim', at3(r, nO, -0.9 + 0.35 * k + (1 - sp) * (1.4 - 1.2 * k)), norm(lerp3(shut, open, op)), nO, mixn(24 - 6 * k, 38 - 7 * k, sp), 8.6, tipM, at3(lag, outD, 0), 0.3);
+      // (folded, their black ends stand one behind another like a stair, down the wing's under edge: one black end alone makes a snout of it)
+      const shut = norm([-0.94 + 0.22 * k, side * (0.02 + 0.05 * k), -0.3 - 0.62 * k]);
+      feather('prim', at3(r, nO, -0.9 + 0.35 * k + (1 - sp) * (1.4 - 1.2 * k)), norm(lerp3(shut, open, op)), nO, mixn(27 - 7 * k, 38 - 7 * k, sp), mixn(6.4, 8.6, sp), tipM, at3(lag, outD, 0), 0.3);
     }
     for (let i = SE - 1; i >= 0; i--) {
-      const k = i / (SE - 1), r = lerp3(wrist, sh, k * 0.94), open = norm(at3([-1, 0, 0], inD, 0.24 - 0.2 * k)), shut = norm([-0.93, side * 0.05, -0.34 + 0.12 * k]);
-      feather('sec', at3(r, nI, -0.4 + (1 - sp) * (1.6 + 0.6 * k)), norm(lerp3(shut, open, op)), nI, mixn(23, 28 - 3 * k, sp), 9.6, i % 3 ? featherM : tipM, mul(lag, 0.7), 0.3);
+      const k = i / (SE - 1), r = lerp3(wrist, sh, k * 0.94), open = norm(at3([-1, 0, 0], inD, 0.24 - 0.2 * k)), shut = norm([-0.8 + 0.1 * k, side * 0.07, -0.5 - 0.35 * k]);
+      feather('sec', at3(r, nI, -0.4 + (1 - sp) * (1.6 + 0.6 * k)), norm(lerp3(shut, open, op)), nI, mixn(21 - 4 * k, 28 - 3 * k, sp), 9.6, i % 3 ? featherM : tipM, mul(lag, 0.7), 0.3);
     }
     // two rows of short ones over their roots
     for (const [row, L] of [[1, 16], [2, 10]] as const) for (let i = 5; i >= 0; i--) {
