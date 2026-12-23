@@ -22,6 +22,8 @@
 ## gives where there is none, a fully modded rare: tools/godot_loot.ts fullRares.)
 extends Node
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Loot := preload("res://scripts/loot.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
@@ -714,7 +716,7 @@ class _Captain extends Node2D:
 		if n <= 0:
 			return
 		var f: Dictionary = art.frame(d.x, d.y, "idle", int(_t * art.fps("idle")) % n)
-		_s.texture = f["tex"]
+		Ink.wear(_s, f["tex"])
 		_s.offset = f["offset"]
 		_s.flip_h = f["flip"]
 		_s.scale = Vector2.ONE * float(f["scale"])
