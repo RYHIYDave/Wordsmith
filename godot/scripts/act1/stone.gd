@@ -21,6 +21,8 @@ const Art := preload("res://scripts/act1/colossus_art.gd")
 const Anew := preload("res://scripts/act1/eye_anew.gd")
 const Giant := preload("res://scripts/act1/eye_giant.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
+const Belly := preload("res://scripts/act1/eye_belly.gd")
+const Inside := preload("res://scripts/act1/eye_belly_draw.gd")
 const BossCine := preload("res://scripts/boss_cine.gd")
 
 ## (game.ts STONE_LANDING: how near the landing carries him across)
@@ -86,6 +88,16 @@ func _process(dt: float) -> void:
 		for c in _under:
 			if is_instance_valid(c):
 				c.visible = false
+		# (in his belly nothing of the hall is seen; and whatever ends that, his third act or the hero's, the hall comes back)
+		if not Inside.now.is_empty():
+			var b = _boss()
+			var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
+			if f == null or not f.mode in ["swallow", "belly", "retch"]:
+				Inside.close()
+				hero.ride_lift = 0.0
+			elif main.look != null:
+				var q6 = main.get("quest610")
+				Inside.hide_hall(main.look.stands, [main.look.get("_glow_root"), q6.get("pillars") if q6 != null else null])
 
 
 ## (him painted again: the water's plants where he comes up go under as he rises: they stood before him, laid over his eye)
@@ -239,7 +251,7 @@ func _camera(dt: float) -> void:
 	var cam: Camera2D = hero._cam
 	if cam == null:
 		return
-	var here := on_stone()
+	var here := on_stone() or not Inside.now.is_empty()
 	var want := minf(1.0, minf(SCREEN.y / VIEW["h"], SCREEN.x / VIEW["w"])) if here else 1.0
 	# (HIM PAINTED AGAIN, eye_anew.gd: HIS EYE ON THE PICTURE. On a phone the top of the screen and his bar cut it off in all of his phase 2, and in his phase 3 as it is wound up: there
 	# the picture is drawn back so far, by where the hero stands, that all of him is under his bar, the hero well over the buttons)
@@ -251,6 +263,9 @@ func _camera(dt: float) -> void:
 			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + (ALL_OF_HIM if f0.ph == 2 else CLOSE_BY)
 			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 452.0))
+		if f0 != null and f0.mode in ["swallow", "belly", "retch"]:
+			if _belly_view(f0, dt):
+				return
 		if f0 == null and float(Giant.G.get("end", -1.0)) >= 0.0 and float(Giant.G["end"]) < 9.0:
 			# (and through his end, to the last of him)
 			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
@@ -292,11 +307,44 @@ func _camera(dt: float) -> void:
 		cam.offset = (out[0] as Vector2) - cam.global_position
 
 
+## HE SWALLOWS YOU (act1/eye_belly.gd): the picture goes after the hero into his jaws; within, it stands still on all of his belly; out again, on all of him.
+## True: it has been seen to.
+func _belly_view(f, dt: float) -> bool:
+	var cam: Camera2D = hero._cam
+	var o := Vector2(hero.world.x - hero.world.y, (hero.world.x + hero.world.y) * 0.5) * 16.0
+	var to := func(w: Vector2) -> Vector2: return Vector2(w.x - w.y, (w.x + w.y) * 0.5) * 16.0
+	if f.mode == "swallow" and Inside.now.is_empty():
+		var t: float = f.shovel.t
+		var k := smoothstep(1.6, 3.0, t)
+		var left: bool = f.shovel.end == "l"
+		var maw: Vector2 = to.call(F.stone_to_world(stone, 1.2 if left else F.STONE["w"] - 1.2, 4.4))
+		var all: Vector2 = to.call(F.stone_to_world(stone, 5.0 if left else F.STONE["w"] - 5.0, 1.6))
+		var in_it := smoothstep(4.1, 5.0, t)
+		zoom += (lerpf(SCREEN.y / 400.0, 1.5, in_it) - zoom) * (1.0 - exp(-dt * 4.0))
+		lean += (Vector2.ZERO.lerp(all.lerp(maw, in_it) - o, k) - lean) * (1.0 - exp(-dt * 6.0))
+	elif not Inside.now.is_empty():
+		zoom = SCREEN.y / 424.0
+		var m: Vector2 = to.call(F.stone_to_world(stone, Belly.MID.x, Belly.MID.y))
+		lean = m + Vector2(0, -36.0) - o + Vector2(0, 12.0)
+	else:
+		# (out again: at once on all of him)
+		var at: Vector2 = to.call(F.stone_to_world(stone, 8.5, 1.6))
+		var want := SCREEN.y / 420.0
+		zoom = want if f.ph_t < F.Belly.RETCH["out"] + 0.1 else zoom + (want - zoom) * (1.0 - exp(-dt * 2.5))
+		var way := at + Vector2(0, -34.0) - o
+		lean = way if f.ph_t < F.Belly.RETCH["out"] + 0.1 else lean + (way - lean) * (1.0 - exp(-dt * 9.0))
+	cam.zoom = Vector2(zoom, zoom)
+	RenderingServer.set_default_clear_color(Color("#0e1a17") if Inside.now.is_empty() else Color("#0b0610"))
+	cam.offset += lean * 2.0 + Vector2(0, roundf(Giant.tip) * (2.0 if Inside.now.is_empty() else 0.0))
+	return true
+
+
 ## Gone with its floor: the picture as ever, and his pictures let go (a phone holds only what the fight wants while it is on).
 func _exit_tree() -> void:
 	if Anew.EYE_ANEW:
 		RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color.BLACK))
 	if hero != null and is_instance_valid(hero) and hero._cam != null:
 		hero._cam.zoom = Vector2.ONE
+	Inside.close()
 	Art.let_go_all()
 	Giant.let_go_all()

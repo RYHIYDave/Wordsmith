@@ -196,7 +196,8 @@ static func _step(f, boss, dt: float, hero: Vector2) -> void:
 		spots.sort_custom(func(p, q): return absf(p - hx) < absf(q - hx))
 		G["to"] = spots[0] if randf() < 0.65 else spots[spots.size() - 1]
 		G["go"] = 0.0
-	if f.mode == "change" or f.shovel != null:
+	# (before his change, his shovel, his gaze he comes back to the middle: they are laid from there)
+	if f.mode == "change" or f.shovel != null or (B != null and B.kind == "gaze") or (E != null and E.kind == "gaze"):
 		if absf(G["to"]) > 0.1:
 			G["from"] = G["bx"]
 			G["to"] = 0.0
@@ -263,9 +264,16 @@ static func _body(f) -> Array:
 		if q >= 1.0:
 			return ["last", int(t * 15.0) % 36]
 		return ["haul", int(q * 15.0)]
-	if f.ph == 3:
-		return ["last", int(t * 15.0) % 36]
 	var sh = f.shovel
+	if f.ph == 3 and f.mode == "retch":
+		return ["heave", int((f.ph_t - F.Belly.RETCH["out"]) * 15.0)]
+	if f.ph == 3 and f.last:
+		return ["droop", int(t * 12.0) % 32]
+	if f.ph == 3 and sh == null:
+		return ["last", int(t * 15.0) % 36]
+	if f.ph == 3 and sh.t < 1.3:
+		# (he lets go of the edge, falls back off it, and is gone)
+		return ["haul", 15 - int(sh.t * 15.0 / 0.45)] if sh.t < 0.45 else ["dive", int((sh.t - 0.45) * 15.0)]
 	if sh != null:
 		if sh.t < 0.85:
 			return ["dive", int(sh.t * 15.0)]
@@ -655,6 +663,11 @@ static func _eye_target(f, root: Vector3, base: Vector3, hero: Vector2) -> Array
 	var E = f.eye
 	if f.ph == 3:
 		home += Vector3(0, -10.0, 34.0)
+	if f.last or f.mode == "retch":
+		# (half dead: it lies on the stone, drags itself about there a little, lifts, falls back)
+		var on_it := W(f.LIES.x, f.LIES.y, 15.0) + Vector3(16.0 * sin(t * 0.9) + hx * 0.5, 9.0 * maxf(0.0, sin(t * 2.1)), 9.0 * sin(t * 0.67))
+		home = on_it if f.last else home.lerp(on_it, sm(1.5, 2.6, f.ph_t))
+		lids = 0.7 + 0.2 * sin(t * 1.3)
 	if f.ph == 2 and f.mode == "change":
 		home += Vector3(0, -10.0, 34.0) * clampf(f.ph_t / 4.0, 0.0, 1.0)
 	if f.ph == 1 and f.mode == "change":
@@ -682,6 +695,9 @@ static func _eye_target(f, root: Vector3, base: Vector3, hero: Vector2) -> Array
 		var spot := W(E.at.x, E.at.y, 20.0)
 		var hit: float = F.EYE_SLAM["hit"]
 		var rear := base + Vector3(-signf(spot.x - base.x + 0.1) * 66.0, 268.0, 34.0)
+		if f.last:
+			# (no strength left to lift it: it is dragged aside, low, and swung round over the stone)
+			rear = Vector3(base.x - signf(spot.x - base.x + 0.1) * 168.0, 74.0, 150.0)
 		if E.t < hit:
 			var k := sm(0.0, 1.0, E.t / (hit * 0.62))
 			var fall := pow(clampf((E.t - hit * 0.7) / (hit * 0.3), 0.0, 1.0), 1.7)
@@ -759,7 +775,7 @@ static func draw(g, S: Vector2, f, boss, hero_w: Vector2, clock: float) -> void:
 	var lay := _lay(f, base)
 	# (what of this picture hangs where)
 	G["at"] = {}
-	if not B.is_empty() and man["groups"].has(B[0]):
+	if not B.is_empty() and man["groups"].has(B[0]) and man["groups"][B[0]].has("at"):
 		var A: Array = man["groups"][B[0]]["at"]
 		var q: Dictionary = A[clampi(int(B[1]), 0, A.size() - 1)]
 		for n in q:
@@ -773,7 +789,7 @@ static func draw(g, S: Vector2, f, boss, hero_w: Vector2, clock: float) -> void:
 		var T := _arm(f, a, base, dt, boss)
 		if not T.is_empty():
 			limbs.append(T)
-	if (f.ph == 3 or (f.ph == 2 and f.mode == "change")) and f.arms.all(func(a): return a.state == "dead" or a.state == "dying"):
+	if (f.ph == 3 or (f.ph == 2 and f.mode == "change")) and not at_end(f) and not B.is_empty() and f.arms.all(func(a): return a.state == "dead" or a.state == "dying"):
 		limbs.append_array(_grips(f, base, dt))
 	for T in limbs:
 		if T["arm"]:
@@ -787,7 +803,7 @@ static func draw(g, S: Vector2, f, boss, hero_w: Vector2, clock: float) -> void:
 	# HIS TONGUE AND THE GREAT EYE (in phase 1 the eye alone, under the water, going to and fro with him)
 	if f.ph == 1 and f.mode != "change":
 		_lurk(g, c, O, f, base, hero)
-	elif not at_end(f) and not B.is_empty() and (f.ph > 1 or f.ph_t > 4.6) and (f.shovel == null or f.shovel.t < 0.3 or f.shovel.t > F.SHOVEL["back"] + 1.15):
+	elif not at_end(f) and not B.is_empty() and (f.ph > 1 or f.ph_t > 4.6) and (f.shovel == null or f.shovel.t < 0.3 or (f.shovel.t > F.SHOVEL["back"] + 1.15 and f.mode != "swallow")):
 		var r: Vector2 = G["at"].get("root", Vector2(0, -70))
 		var root := base + Vector3(r.x, (10.0 - r.y) / C30, 20.0)
 		if float(G["t"]) - float(G["seen"].get("tongue", -9.0)) > 0.3:
@@ -842,8 +858,15 @@ static func _wants(f) -> void:
 			w = ["stand", "retch"] + (["dive", "burst", "gape", "snap", "down"] if f.shovel_in < 3.0 else [])
 	elif f.ph == 2:
 		w = ["stand", "haul", "last"]
+	elif f.last or f.mode == "retch":
+		w = ["heave", "droop", "end"]
+	elif f.mode == "belly":
+		w = ["room", "gullet", "cart", "drowned"] + (["teeth"] if f.ph_t < 1.0 else []) + (["heave", "droop"] if f.ph_t > 6.0 else [])
 	else:
-		w = ["last", "end"]
+		w = ["last", "haul", "dive", "burst", "gape", "snap", "teeth"]
+		if f.mode == "swallow":
+			w = ["last", "haul", "dive"] if f.shovel.t < 1.3 else []
+			w += ["burst", "gape", "snap", "teeth", "room", "gullet", "cart", "drowned"]
 	want(w)
 
 
@@ -1080,7 +1103,7 @@ static func _hooks(c: CanvasItem, O: Vector2, f, hero: Vector2, dt: float) -> vo
 		var front := INF
 		var reach := 0.0
 		var rest := 5.2
-		for q in F.SHOVEL["hooks"]:
+		for q in F.SHOVEL["hooks"] if f.mode != "swallow" else [{"at": F.Belly.SWALLOW["scrape"], "edge": edge}]:
 			if q["edge"] != edge:
 				continue
 			var dtm: float = sh.t - q["at"]
@@ -1399,13 +1422,14 @@ static func death(g, S: Vector2, s: float, clock: float) -> void:
 	G["tip"] += float(G["tip_v"]) * dt
 	tip = G["tip"]
 	G["dark"] = move_toward(G["dark"], 0.0, dt)
-	want(["last", "end"])
+	var hung: bool = G.get("f") != null and G["f"].last
+	want(["droop" if hung else "last", "end"])
 	var fk := s * 30.0
 	var D: Dictionary = F.DEATH
 	var O: Vector2 = G["O"]
 	G["bx"] = lerpf(G["bx"], 0.0, 1.0 - exp(-dt * 1.4))
 	var base := Vector3(G["bx"], 0, 0)
-	var B: Array = ["last", int(float(G["t"]) * (15.0 + 20.0 * sm(0.0, 1.0, s))) % 36]
+	var B: Array = ["droop" if hung else "last", int(float(G["t"]) * (15.0 + 20.0 * sm(0.0, 1.0, s))) % (32 if hung else 36)]
 	var e0: float = float(D["burst"]) + 6.0
 	if fk >= e0:
 		B = ["end", int(clampf((fk - e0) / (float(D["gone"]) - e0), 0.0, 1.0) * 43.0)]

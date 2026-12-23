@@ -2805,6 +2805,21 @@ func _target(boss) -> Dictionary:
 		return {"at": boss.world, "r": float(boss.r), "real": true}
 	var f = boss.h2.a1.get("fight")
 	var S: Vector2 = Colossus.stone_of(boss)
+	if f != null and f.mode == "belly":
+		# (in his belly: his eye where it sticks; while it looks, behind the cart from it, where its light does not reach; else the nearest of the drowned)
+		if f.belly.eye == "stuck":
+			return {"at": boss.world, "r": float(boss.r), "real": true}
+		if f.belly.eye in ["down", "look", "aim", "strike"]:
+			var by: Vector2 = CF.Belly.to_stone(CF.Belly.CART + (CF.Belly.CART - Vector2(f.belly.eye_at(f.belly.light).x, f.belly.eye_at(f.belly.light).z)).normalized() * 52.0)
+			return {"at": CF.stone_to_world(S, by.x, by.y), "r": -1.4, "real": false}
+		var man = null
+		for t in boss.h2.a1.get("men", {}).values():
+			if t != null and is_instance_valid(t) and not t.dead and t.h2.reachable(t) and (man == null or h.world.distance_to(t.world) < h.world.distance_to(man.world)):
+				man = t
+		if man != null:
+			return {"at": man.world, "r": float(man.r), "real": true}
+		var dry: Vector2 = CF.Belly.to_stone(Vector2(104, 80))
+		return {"at": CF.stone_to_world(S, dry.x, dry.y), "r": -1.0, "real": false}
 	if f != null and f.ph == 3 and f.mode == "fight" and boss.h2.reachable(boss):
 		return {"at": boss.world, "r": float(boss.r), "real": true}
 	var best = null
@@ -2820,11 +2835,15 @@ func _target(boss) -> Dictionary:
 
 ## His fight's threats this frame, each a danger kept by its key (born as first read; its strike, as it moves, read again every
 ## frame); the moves begun this frame, by name.
+var _eye_mode := ""
 func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 	var f = boss.h2.a1.get("fight")
 	var begun: Array = []
 	if f == null or f.mode == "idle":
 		return begun
+	if OS.has_environment("WS_PROFILE_MODES") and _eye_mode != "%d %s" % [f.ph, f.mode]:
+		print("BOSSPROFILE at %.1f s: %d %s, his bar %.2f, the hero's life %.2f" % [t, f.ph, f.mode, boss.life / boss.max_life, h.life / h.max_life])
+		_eye_mode = "%d %s" % [f.ph, f.mode]
 	var S: Vector2 = Colossus.stone_of(boss)
 	var st := func(p: Vector2) -> Vector2: return CF.world_to_stone(S, p.x, p.y)
 	var hs: Vector2 = st.call(h.world)
@@ -2850,6 +2869,23 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 			d["until"] = t + 0.15
 			if not dangers.any(func(x): return is_same(x, d)):
 				dangers.append(d)
+	# (IN HIS BELLY: his eye's strike where it has found him, the drowned men's blows, the bile he stands in)
+	if f.mode == "belly":
+		var Q = f.belly
+		if Q.eye == "aim" or Q.eye == "strike":
+			var sp: Vector2 = Q.spot
+			var bk0 := "eyebelly@%.1f" % (f.time - Q.eye_t - (float(CF.Belly.EYE["aim"]) if Q.eye == "strike" else 0.0))
+			put.call(bk0, "eye strike", float(CF.Belly.EYE["aim"]) + float(CF.Belly.EYE["strike"]) - Q.eye_t if Q.eye == "aim" else float(CF.Belly.EYE["strike"]) - Q.eye_t,
+				func(p): return CF.Belly.to_px(st.call(p)).distance_to(sp) < (float(CF.Belly.EYE["hit"]) + R) * CF.Belly.TILE, bk0)
+		for q in Q.men:
+			if q.state == "strike" and not q.hit:
+				var mp: Vector2 = q.p
+				put.call("man%d@%.1f" % [q.id, f.time - q.t], "soldier", float(CF.Belly.MEN["wind"]) - q.t, func(p): return CF.Belly.to_px(st.call(p)).distance_to(mp) < (float(CF.Belly.MEN["reach"]) + 0.1) * CF.Belly.TILE)
+		var lv: float = Q.level
+		if lv > -5.0:
+			put.call("bath", "bile bath", 0.4, func(p):
+				var pp: Vector2 = CF.Belly.to_px(st.call(p))
+				return CF.Belly.ground(pp) < lv - 1.0 and not CF.Belly.on_cart(pp))
 	# (his tentacles' slams: the line laid toward him, struck at its hit)
 	for a in f.arms:
 		if a.state == "slam" and a.line != null and not a.landed:

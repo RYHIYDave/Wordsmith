@@ -3,6 +3,7 @@
 //  red 3: A TUBE of living flesh (act1/eye_giant.gd): his tentacles, his tongue, his bile, painted dot by dot from where their joints are now. Green: its row in
 //         `tubes`, blue: the first of the joints this piece is painted from. The texture's place is the dot's place, from his middle at the water.
 //  red 4: that tube's shadow on the ground.
+//  red 5: a sheet of his bile, running: UV its place (64 dots to one), green how fast it runs down, blue the time.
 // The light is the painter's own (src/art/eye_giant.ts): a cold dusk from the upper left, gold from under the water, seven tones a material.
 shader_type canvas_item;
 uniform sampler2D ink : filter_nearest, repeat_disable;
@@ -26,7 +27,15 @@ vec3 ramp(int m, float v) {
 }
 
 void fragment() {
-	if (tint.r > 3.5) {
+	if (tint.r > 4.5) {
+		vec2 p = floor(UV * 64.0 + 0.5);
+		vec2 run = vec2(0.0, tint.b * tint.g * 64.0);
+		float str = gn(vec2(p.x * 0.13, (p.y - run.y) * 0.022));
+		float clot = gn(vec2(p.x * 0.05 + 21.0, (p.y - run.y * 0.8) * 0.045 + 9.0));
+		float fine = gn(vec2(p.x * 0.31 + 5.0, (p.y - run.y * 1.2) * 0.06));
+		float v = 0.1 + str * 0.5 + (fine - 0.5) * 0.34 + (clot > 0.62 ? -0.26 : 0.0) + (mod(p.x + p.y, 2.0) - 0.5) * 0.03;
+		COLOR = vec4(ramp(4, v), tint.a);
+	} else if (tint.r > 3.5) {
 		vec2 p = floor(UV * 4.0) + 0.5;
 		int row = int(tint.g * 64.0 + 0.5);
 		int i0 = int(tint.b * 64.0 + 0.5);

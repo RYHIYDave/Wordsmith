@@ -389,6 +389,18 @@ static func spots(P, p: Dictionary) -> void:
 		P.look.spot(at + Vector2(0, -60), wide, 0.75 * up)
 
 
+## (his new body's third act: act1/eye_belly_draw.gd)
+static var _belly = null
+static func _inside():
+	if _belly == null:
+		_belly = load("res://scripts/act1/eye_belly_draw.gd")
+	return _belly
+
+
+static func _within(f) -> bool:
+	return f.mode == "belly" or (f.mode == "retch" and f.ph_t < F.Belly.RETCH["out"])
+
+
 ## Under the figures.
 static func draw(P, p: Dictionary) -> void:
 	var f = _fight(p)
@@ -403,6 +415,8 @@ static func draw(P, p: Dictionary) -> void:
 	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	if float(p["a"]) == 1.0:
 		_death(g, S, float(p["t"]) - float(p["c"]), P._clock, "ground")
+	elif f != null and Anew.EYE_ANEW and _within(f):
+		_inside().draw(g, S, f, P.hero.world, P._clock)
 	elif f != null and Anew.EYE_ANEW:
 		_draw_giant(g, S, f, p["boss"], P.hero.world, P._clock)
 	elif f != null:
@@ -420,6 +434,8 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	if float(p["a"]) == 1.0:
 		_death(g, S, float(p["t"]) - float(p["c"]), P._clock, "air")
+	elif f != null and _within(f):
+		_inside().air(g, S, f)
 	elif f != null:
 		var hx := _P(S, F.HIS_PLACE.x, F.HIS_PLACE.y)
 		var eye := _eye3(f, hx) if f.ph == 3 else _eye2(f, hx)
@@ -431,6 +447,13 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		_air(g, S, f, P._clock, eye)
 		if (f.ph == 2 and f.mode == "change") or f.ph == 3:
 			_p3(g, S, f, p["boss"], hx, eye, P._clock, "air")
+	if f != null and f.ph == 3 and Anew.EYE_ANEW and float(p["a"]) != 1.0:
+		if not _within(f):
+			_inside().spew(g, S, f, true)
+		var seen: Rect2 = c.get_canvas_transform().affine_inverse() * c.get_viewport_rect()
+		seen = Rect2(seen.position / 2.0, seen.size / 2.0)
+		_inside().jaws(c, S, seen, f)
+		_inside().flood(c, seen, f)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -454,11 +477,13 @@ static func _eye2(f, hx: Vector2) -> Vector2:
 static func _draw_giant(g: Cx, S: Vector2, f, boss, hero: Vector2, t: float) -> void:
 	keep(f)
 	_ground(g, S, f, t)
+	if f.ph == 3:
+		_inside().spew(g, S, f, false)
 	var warn := func(k: float) -> Color: return GOLD if k > 0.75 else PINK
 	var sh = f.shovel
 	if sh != null and sh.t >= F.SHOVEL["tell"][0] and sh.t < F.SHOVEL["tell"][1]:
 		_boil(g, S, -F.SHOVEL["out"] if sh.end == "l" else F.STONE["w"] + F.SHOVEL["out"], t)
-	if sh != null and sh.snapping:
+	if sh != null and sh.snapping and f.mode != "swallow":
 		# (his jaws' own width, round, where they will shut)
 		var pts: Array = []
 		var m: float = (F.SNAP["across"][0] + F.SNAP["across"][1]) / 2.0

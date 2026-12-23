@@ -5,6 +5,7 @@ import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import * as zlib from 'node:zlib';
 import { LOOP, paintGiant } from '../src/art/eye_giant';
+import { ISLES, ground } from '../src/art/eye_inside';
 
 const DIR = 'godot/assets/eye_giant';
 type Group = { file: string; sheets: number[][]; pics: number[][]; fps: number; at?: Record<string, number[]>[]; eyes?: number[][][] };
@@ -43,4 +44,17 @@ test('held in no phase over 60 MB, on disk under 45', () => {
   const always = ['eye', 'small', 'wave', 'bolt', 'men'];
   for (const phase of [['rise', 'split', 'stand', 'retch'], ['stand', 'retch', 'dive', 'burst', 'gape', 'snap', 'down'], ['stand', 'haul', 'last'], ['last', 'end']]) assert.ok(held([...always, ...phase]) < 60, phase.join());
   assert.ok(Object.values(man.groups).reduce((n, G) => n + statSync(`${DIR}/${G.file}`).size, 0) / 1048576 < 45);
+});
+
+test('his belly: at its highest the bile leaves three islands, each wide enough to stand and turn on', () => {
+  const rules = readFileSync('godot/scripts/act1/eye_belly.gd', 'utf8');
+  const steps = JSON.parse((rules.match(/const STEPS := (\[[^\]]+\])/) as RegExpMatchArray)[1]) as number[];
+  const top = steps[steps.length - 1];
+  assert.equal(steps.length, 6);
+  const dry = ISLES.filter(([x, z]) => {
+    // (a tile and more each way from its middle)
+    for (let a = 0; a < 16; a++) if (ground(x + 26 * Math.cos((a / 8) * Math.PI), z + 26 * Math.sin((a / 8) * Math.PI)) <= top - 1.5) return false;
+    return true;
+  });
+  assert.ok(dry.length >= 3, `${dry.length} dry`);
 });

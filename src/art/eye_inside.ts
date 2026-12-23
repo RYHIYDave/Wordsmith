@@ -1,4 +1,4 @@
-// INSIDE THE DROWNED EYE (floor 10, his third act; a drawing, not in the game): his belly from within. A round hall of living flesh: ribs, wreck he
+// INSIDE THE DROWNED EYE (floor 10, his third act; baked by tools/bake_giant.ts, brought alive by godot/scripts/act1/eye_belly_room.gdshader): his belly from within. A round hall of living flesh: ribs, wreck he
 // swallowed, walls one sees light through; beyond them the fen, the obelisks and his own tentacles, huge and blurred; bile that rises from below.
 // The same space and camera as src/art/eye_giant.ts: X across, Y up, Z toward the camera; a length across is a dot.
 import { h3, type Pic } from './eye_giant';
@@ -25,9 +25,10 @@ const IRON = seven('#08080e #14161e #242832 #3c3c44 #61503f #93603a #cf935a');
 const GLOW = seven('#120d14 #2c1a18 #5a3018 #965a1c #d18f2c #f4c24e #ffeda0');
 const OUT = seven('#090c16 #101c28 #15303a #1e4a4a #35685a #6f9468 #b9c486');
 const SICK = seven('#0e160c #1d3412 #365c16 #62901c #9cc42c #d6ea58 #fbffc8');
-const DEAD = seven('#0a0c12 #17201f #2a3a32 #465a44 #6f8360 #a3ad80 #dcdcb0');
+const DEAD = seven('#0d1410 #1d2f22 #34523a #557a4a #82a45c #b4cc7c #ecf4c0');
 
-export interface Man { c: [number, number, number]; face: number; tilt?: number; arms?: [number, number]; k?: number; seed: number; legs?: number }
+export interface Man { c: [number, number, number]; face: number; tilt?: number; arms?: [number, number]; k?: number; seed: number; legs?: number;
+  /** Where he is in his step, 0 to 1 (none: he stands). */ stride?: number; /** What of him is under the ground is not painted. */ cut?: boolean }
 export interface Room {
   /** The bile's level (his floor lies about 0), its light 0 to 1. */
   bile: number;
@@ -37,9 +38,13 @@ export interface Room {
   gullet: number;
   /** The men alone, nothing round them (thrown out of him). */
   only?: boolean;
+  /** Baked for the game: no bile, his walls bare; what the shader wants of each dot beside it (`data`). */
+  bare?: boolean;
   /** The light that comes through his skin. */
   day?: number;
 }
+/** Where one can stand to the last: [x, z, how wide, how high]; the first three stay dry whatever comes. */
+export const ISLES: [number, number, number, number][] = [[-124, 40, 92, 35], [104, 66, 96, 36], [-4, -78, 82, 34], [206, -44, 72, 28], [-236, -62, 72, 26], [-14, 148, 70, 27], [246, 92, 60, 22], [-248, 94, 60, 21]];
 export const GULLET: [number, number, number] = [24, 166, -214];
 const [RX, RY, RZ] = [372, 262, 262];
 const CY = 16;
@@ -51,12 +56,12 @@ export const ground = (x: number, z: number): number => {
   // folds of his belly's floor, higher toward the walls; hummocks that stay dry the longest
   const e = Math.hypot(x / RX, z / RZ);
   let h = (vn(x * 0.022, 1, z * 0.03) - 0.5) * 22 + (vn(x * 0.06, 2, z * 0.08) - 0.5) * 8 + 62 * Math.max(0, e - 0.62) ** 1.3;
-  for (const [a, b, r, q] of [[-118, 34, 74, 26], [92, 62, 72, 27], [-8, -64, 62, 20], [196, -40, 60, 28], [-226, -60, 60, 24], [-10, 150, 56, 20], [236, 96, 50, 22], [-240, 96, 50, 20]]) h += q * sm(r, r * 0.35, Math.hypot(x - a, (z - b) * 1.15));
+  for (const [a, b, r, q] of ISLES) h += q * sm(r, r * 0.42, Math.hypot(x - a, (z - b) * 1.15));
   return h;
 };
-export function paintInside(room: Room, W: number, H: number, ax: number, ay: number): Pic & { lit: Float32Array } {
+export function paintInside(room: Room, W: number, H: number, ax: number, ay: number): Pic & { lit: Float32Array; data: Uint8Array; mat: Uint8Array } {
   const t = room.t ?? 0;
-  const pic = { w: W, h: H, ax, ay, d: new Uint8ClampedArray(W * H * 4), z: new Float32Array(W * H).fill(-1e9), lit: new Float32Array(W * H) };
+  const pic = { w: W, h: H, ax, ay, d: new Uint8ClampedArray(W * H * 4), z: new Float32Array(W * H).fill(-1e9), lit: new Float32Array(W * H), data: new Uint8Array(W * H * 2), mat: new Uint8Array(W * H) };
   const cap = (x: number, y: number, z: number, a: readonly number[], b: readonly number[], r: number): number => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const k = cl(((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz));
@@ -85,6 +90,12 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
   const G = GULLET;
   const gr = lerp(10, 40, room.gullet);
   let mat = 0, tag = 0;
+  // (a dead man's walk: one foot dragged, the other thrown out before him)
+  const leg = (s: number, g: number, X: number, Y: number, Z: number, st?: number): number[] => {
+    if (st === undefined) return s < 0 ? [cap(X, Y, Z, [-3, 17, 0], [-4 - g * 2, 8, 3], 2.7), cap(X, Y, Z, [-4 - g * 2, 8, 3], [-4, 0, 0], 2.3)] : [cap(X, Y, Z, [3, 17, 0], [4 + g * 2, 8, 2], 2.7), cap(X, Y, Z, [4 + g * 2, 8, 2], [5, 0, -2], 2.3)];
+    const p = st * Math.PI * 2 + (s > 0 ? Math.PI : 0), f = Math.sin(p) * 9, up = Math.max(0, Math.cos(p)) * (s > 0 ? 6 : 2.5);
+    return [cap(X, Y, Z, [s * 3, 17, 0], [s * 4.5, 8.5 + up * 0.7, f * 0.5 + 3.5], 2.8), cap(X, Y, Z, [s * 4.5, 8.5 + up * 0.7, f * 0.5 + 3.5], [s * 4.5, up, f], 2.4)];
+  };
   const wallAt = (x: number, y: number, z: number): number => {
     const a = x / RX, b = (y - CY) / RY, c = z / RZ;
     const k0 = Math.hypot(a, b, c), k1 = Math.hypot(a / RX, b / RY, c / RZ);
@@ -192,19 +203,22 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
       X -= Math.max(0, Y0 - 12) * tl * 0.5;
       const g1 = h3(m.seed, 1, 7), g2 = h3(m.seed, 2, 7);
       const [a1, a2] = m.arms ?? [g1, g2];
-      let e = Math.min(cap(X, Y, Z, [0, 19, 0], [0, 28, 0], 5.6), cap(X, Y, Z, [-3, 17, 0], [-4 - g1 * 2, 8, 3], 2.7), cap(X, Y, Z, [-4 - g1 * 2, 8, 3], [-4, 0, 0], 2.3), cap(X, Y, Z, [3, 17, 0], [4 + g2 * 2, 8, 2], 2.7), cap(X, Y, Z, [4 + g2 * 2, 8, 2], [5, 0, -2], 2.3));
+      let e = Math.min(cap(X, Y, Z, [0, 19, 0], [0, 28, 0], 5.6), ...leg(-1, g1, X, Y, Z, m.stride), ...leg(1, g2, X, Y, Z, m.stride));
       e = Math.min(e, cap(X, Y, Z, [-6.5, 29, 0], [-11, 24 + a1 * 10, 5], 2.3), cap(X, Y, Z, [-11, 24 + a1 * 10, 5], [-9, 20 + a1 * 24, 15], 1.9));
       e = Math.min(e, cap(X, Y, Z, [6.5, 29, 0], [11, 23 + a2 * 9, 5], 2.3), cap(X, Y, Z, [11, 23 + a2 * 9, 5], [9, 18 + a2 * 22, 16], 1.9));
       // (a rusted sword in some hands)
       let part: number = M.man;
       if (m.seed % 3 !== 0) { const s = cap(X, Y, Z, [9, 18 + a2 * 22, 16], [13, 36 + a2 * 20, 27], 1.1); if (s < e) { e = s; part = M.helm; } }
+      // (what is left of his coat about his hips, a strap across him)
+      if (part === M.man && Math.abs(X) < 7) { if (Y > 11 && Y < 18.5) part = M.wood; else if (Math.abs(X * 0.9 + Y - 24) < 1.2) part = M.helm; }
       const hd = Math.max(Math.hypot(X, (Y - 37) * 0.86, Z - 3) - 4.8, -99);
       if (hd < e) { e = hd; part = M.face; }
       const hl = Math.min(Math.max(Math.hypot(X, Y - 39, Z - 2) - 6, 38 - Y), cap(X, Y, Z, [-6.5, 38.6, 3], [6.5, 38.6, 3], 1.1));
       if (hl < e) { e = hl; part = M.helm; }
       if (e * k < d) { d = e * k; mat = part; tag = m.seed; }
     }
-    if (room.only) return d * 0.86;
+    if (room.only) return d * 0.5;
+    if (room.bare) return d * 0.86;
     const B = room.bile + 0.7 * Math.sin(x * 0.06 + t * 2) * Math.cos(z * 0.07 - t);
     if (y - B < d) { d = y - B; mat = M.bile; }
     return d * 0.86;
@@ -251,16 +265,18 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
       const c = f < 0.5 ? FLESH[4] : f < 0.95 ? FLESH[3] : f < 1.6 ? FLESH[2] : f < 2.6 ? FLESH[1] : FLESH[0];
       pic.d.set([c[0], c[1], c[2], 255], o * 4);
       pic.z[o] = -1e8;
+      pic.data[o * 2 + 1] = 255;
       continue;
     }
     let s = room.only ? 0 : (-B - Math.sqrt(q)) / A + 14;
     if (!room.only) {
       // (where the cut goes through his floor: skin, fat, dark meat; the bile stands in it as behind glass)
       const y0 = oy + RYY * s, z0 = oz + RZZ * s, g0 = ground(ox, z0);
-      if (y0 < g0 || y0 < room.bile) {
-        const dn = Math.max(g0, room.bile) - y0;
+      if (y0 < g0 || (!room.bare && y0 < room.bile)) {
+        const dn = Math.max(g0, room.bare ? -99 : room.bile) - y0;
+        pic.data[o * 2 + 1] = 255;
         const wet = y0 > g0;
-        const f = dn + (vn(i * 0.08, k * 0.08, 4) - 0.5) * 7;
+        const f = (room.bare ? g0 - y0 : dn) + (vn(i * 0.08, k * 0.08, 4) - 0.5) * 7;
         const c = wet ? SICK[dn < 1.5 ? 5 : f < 7 ? 3 : 2] : dn < 1.6 ? FLESH[5] : f < 6 ? FLESH[3] : f < 13 ? FLESH[4] : f < 22 ? FLESH[2] : f < 44 ? FLESH[1] : FLESH[0];
         pic.d.set([c[0], c[1], c[2], 255], o * 4);
         pic.z[o] = -1e8;
@@ -268,13 +284,13 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
       }
     }
     let hit = false;
-    for (let n = 0; n < 130; n++) {
+    for (let n = 0; n < (room.only ? 280 : 130); n++) {
       const d = D(ox, oy + RYY * s, oz + RZZ * s);
       if (d < 0.3) { hit = true; break; }
       s += Math.max(0.4, d);
       if (s > 1000) break;
     }
-    if (room.only && !hit) continue;
+    if (room.only && (!hit || (room.men[0]?.cut && oy + RYY * s < 0))) continue;
     const x = ox, y = oy + RYY * s, z = oz + RZZ * s;
     D(x, y, z);
     const m = hit ? mat : M.wall, tg = tag;
@@ -289,10 +305,12 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
     const back = Math.max(0, -nz * 0.7 + ny * 0.25 + 0.25), side = Math.abs(nx) * 0.5;
     const lit = Math.max(0, nx * LD[0] + ny * LD[1] + nz * LD[2]);
     let v = 0.1 + (back * 0.42 + side * 0.4) * day + lit * 0.34 - occ * 0.45 + dith;
-    const green = Math.exp(-Math.max(0, y - room.bile) / 26) * cl(0.55 - ny * 0.5) * sm(-6, 26, room.bile);
+    const green = room.bare ? 0 : Math.exp(-Math.max(0, y - room.bile) / 26) * cl(0.55 - ny * 0.5) * sm(-6, 26, room.bile);
     const tone = (w: number): number => (w > 0.92 ? 6 : w > 0.72 ? 5 : w > 0.52 ? 4 : w > 0.34 ? 3 : w > 0.18 ? 2 : w > 0.04 ? 1 : 0);
     const spec = Math.max(0, ny * 0.86 + nz * 0.5) ** 26;
     let c: RGB;
+    pic.mat[o] = m === M.wood && tg === 3 ? 99 : m;
+    if (room.bare) pic.data[o * 2] = y < 44 ? cl((y + 20) * 3, 0, 191) : cl(192 + (y - 44) / 3.4, 192, 255);
     if (m === M.wall) {
       const b = beyond(x, y, z);
       const vein = Math.abs(vn(x * 0.03 + 3, y * 0.026, z * 0.03) - 0.5), v2 = Math.abs(vn(x * 0.075, y * 0.06, z * 0.075 + 7) - 0.5);
@@ -307,6 +325,11 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
       if (sk > 0.3) c = mix(c, hex('#ff5a7a'), 0.4 * sk);
       if (vein < 0.018) c = mix(c, FLESH[2], 0.72); else if (vein < 0.03) c = mix(c, FLESH[4], 0.4); else if (v2 < 0.016) c = mix(c, FLESH[3], 0.55);
       pic.lit[o] = b;
+      if (room.bare) {
+        // (what of the fen shines through there the shader says; here only his skin's own folds and veins)
+        const k0 = cl((fold - occ * 0.3 + 0.5) * 59, 0, 59);
+        pic.data[o * 2 + 1] = gq < gr + 26 ? 0 : 1 + Math.round(k0) + 60 * (vein < 0.018 ? 1 : vein < 0.03 ? 2 : v2 < 0.016 ? 3 : 0);
+      }
     } else if (m === M.bile) {
       // THE BILE: its own light, scum, bubbles; a bright rim where it eats
       const dep = room.bile - ground(x, z);
@@ -333,11 +356,12 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
       } else if (m === M.rib) { R = BONE; v += 0.02 + (vn(y * 0.03, tg, 2) - 0.5) * 0.34; if (vn(x * 0.09, y * 0.022, z * 0.09) > 0.72) { R = FLESH; v += 0.04; } wet = 0.5; }
       else if (m === M.wood) { R = WOOD; v += 0.06 + (h3(Math.floor(x * 0.3), Math.floor(z * 0.25), 3) - 0.5) * 0.16; wet = 0.15; }
       else if (m === M.iron) { R = tg ? IRON : WOOD; v += 0.1 + (vn(x * 0.3, y * 0.3, z * 0.3) - 0.5) * 0.3; wet = 0.5; }
-      else if (m === M.man) { R = DEAD; v += 0.1 + (vn(x * 0.3, y * 0.2, z * 0.3) - 0.5) * 0.25; wet = 0.3; }
+      else if (m === M.man) { R = DEAD; v += (room.only ? 0.07 - Math.max(0, -nz) * 0.16 : 0.2) + (vn(x * 0.3, y * 0.2, z * 0.3) - 0.5) * 0.25; wet = 0.3; }
       else if (m === M.face) { R = DEAD; v += 0.34; wet = 0.2; }
       else if (m === M.helm) { R = IRON; v += 0.16 + (vn(x * 0.4, y * 0.4, z * 0.4) - 0.5) * 0.3; wet = 0.6; }
       else if (m === M.bone) { R = BONE; v += 0.3; } else if (m === M.gul) { v += 0.02 + room.gullet * 0.1; wet = 1; }
       c = R[tone(v)];
+      if (room.only && (m === M.man || m === M.helm || m === M.face) && nx * -0.7 + ny * 0.62 + nz * 0.2 > 0.8) c = mix(c, hex('#dcefa8'), 0.5);
       if (green > 0.16) c = mix(c, SICK[green > 0.5 ? 4 : 3], Math.round(cl(green * 0.75) * 5) / 5);
       if (spec > 0.72 && wet > 0.4 && occ < 0.4 && vn(x * 0.2, y * 0.2, z * 0.2) > 0.52) c = mix(c, hex('#f0dcb4'), 0.6 * wet);
     }

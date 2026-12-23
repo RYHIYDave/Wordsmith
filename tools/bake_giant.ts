@@ -9,6 +9,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as zlib from 'node:zlib';
 import { LOOP, MAT, h3, paintGiant, type Pic, type Pose } from '../src/art/eye_giant';
 import { giantBits } from '../src/art/eye_giant_bits';
+import { DOES, LAND, ROOM, TURNS, bellyBits, land, room } from '../src/art/eye_belly_bits';
+import { ISLES } from '../src/art/eye_inside';
 
 const OUT = 'godot/assets/eye_giant';
 const TMP = process.env.WS_GIANT_CACHE ?? '/tmp/eye_giant';
@@ -39,8 +41,12 @@ export const GROUPS: Record<string, { fps: number; poses: Pose[] }> = {
   // HIS LAST STAND: he hauls himself forward over the stone's edge; torn wider, his light hotter, his breath quicker
   haul: { fps: 15, poses: Array.from({ length: 16 }, (_, i) => { const k = i / 15; return body({ t: 0, open: lerp(1, 1.16, sm(0, 1, k)), lean: [8 * Math.sin(k * Math.PI * 2), lerp(0, 52, sm(0.1, 0.8, k)) + 14 * Math.sin(k * Math.PI)], throat: lerp(0.8, 1.5, k), belly: lerp(1, 1.35, k) }); }) },
   last: { fps: 15, poses: loop(36, (k) => ({ open: 1.16, lean: [6 * Math.sin(k * Math.PI * 2), 52 + 5 * Math.sin(k * Math.PI * 4)], throat: 1.5, belly: 1.35, bulge: sm(0.1, 0.2, k) * (1 - sm(0.36, 0.5, k)) })) },
+  // THE LAST STRETCH, what is left when he has thrown up all he had: he hangs over the stone, slack, his light low; the wreck still stands on his back
+  droop: { fps: 12, poses: loop(32, (k) => ({ open: 1.02 + 0.05 * Math.sin(k * Math.PI * 2), sink: 26 + 4 * Math.sin(k * Math.PI * 2 + 0.6), lean: [-10 + 4 * Math.sin(k * Math.PI * 2), 84 + 6 * Math.sin(k * Math.PI * 2)], throat: 0.7, belly: 0.42 })) },
+  // he throws up all he has: gathered back, then thrown forward over the stone, and he stays down
+  heave: { fps: 15, poses: Array.from({ length: 30 }, (_, i) => { const t = i / 15; const g = sm(0, 0.35, t) * (1 - sm(0.35, 0.6, t)), o = sm(0.38, 0.62, t) * (1 - sm(1.3, 1.9, t)), d = sm(0.5, 1.9, t); return body({ t: (i / 30) * LOOP, open: 1.05 + 0.27 * o - 0.2 * g, sink: 26 * d, sick: sm(0, 0.3, t) * (1 - sm(1.1, 1.8, t)), throat: lerp(1.5, 0.7, d) + o, belly: lerp(1.35, 0.42, d) + 0.5 * g, lean: [-10 * d, lerp(20, 84, d) - 34 * g + 40 * o] }); }) },
   // his end: the light runs out of him, he runs down into himself
-  end: { fps: 10, poses: Array.from({ length: 44 }, (_, i) => { const k = i / 43; return body({ t: k * LOOP, open: 1.16 + 0.16 * sm(0, 0.12, k) - 0.3 * sm(0.3, 0.9, k), lean: [0, 52 - 30 * sm(0, 0.12, k) + 20 * sm(0.2, 0.5, k)], throat: 1.5 * (1 - sm(0.05, 0.4, k)), belly: 1.35 * (1 - sm(0.12, 0.6, k)), melt: sm(0.18, 1, k) * 0.92, sink: 40 * sm(0.45, 1, k) }); }) },
+  end: { fps: 10, poses: Array.from({ length: 44 }, (_, i) => { const k = i / 43; return body({ t: k * LOOP, open: 1.02 + 0.2 * sm(0, 0.12, k) - 0.2 * sm(0.3, 0.9, k), lean: [-10, 84 - 30 * sm(0, 0.12, k) + 12 * sm(0.2, 0.5, k)], throat: 0.7 * (1 - sm(0.05, 0.4, k)), belly: 0.42 * (1 - sm(0.12, 0.6, k)), melt: sm(0.18, 1, k) * 0.92, sink: 26 + 24 * sm(0.45, 1, k) }); }) },
 };
 
 type Cut = { w: number; h: number; ox: number; oy: number; rgba: Uint8Array; at?: Record<string, [number, number]>; eyes?: number[][] };
@@ -73,7 +79,7 @@ if (args[0] === '--part') {
   }
   process.exit(0);
 }
-const all = [...Object.keys(GROUPS), ...Object.keys(giantBits())];
+const all = [...Object.keys(GROUPS), ...Object.keys(giantBits()), ...Object.keys(bellyBits())];
 const want = args.length ? args : all;
 const paint = want.filter((g) => GROUPS[g]);
 const t0 = Date.now();
@@ -156,6 +162,16 @@ for (const g of paint) {
 }
 const bits = giantBits();
 for (const g of want) if (bits[g]) man.groups[g] = { ...pack(g, bits[g].map((p) => cut(p))), fps: 0 };
+const inner = bellyBits();
+for (const g of want) if (inner[g]) man.groups[g] = { ...pack(g, inner[g]().map((p) => cut(p))), fps: 0 };
+if (want.includes('room')) {
+  // (what the belly's shader wants of each dot, then how high its floor lies)
+  const z = zlib as unknown as { zstdCompressSync(b: Uint8Array, o: unknown): Uint8Array; constants: Record<string, number> };
+  const pk = (b: Uint8Array): Uint8Array => z.zstdCompressSync(b, { params: { [z.constants.ZSTD_c_compressionLevel]: 19 } });
+  const [a, b] = [pk(room().data), pk(land())];
+  writeFileSync(`${OUT}/belly.bin`, Buffer.concat([a, b]));
+  man.belly = { file: 'belly.bin', room: ROOM, data: [0, a.length], land: { ...LAND, at: [a.length, b.length] }, isles: ISLES, does: DOES, turns: TURNS.length };
+}
 writeFileSync(file, JSON.stringify(man));
 console.log(`${Object.keys(man.groups).length} groups, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 void MAT; void h3;
