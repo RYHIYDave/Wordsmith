@@ -169,6 +169,8 @@ function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
     return mn(mx(ab(u - (a + b) / 2) - (b - a) / 2, w - 0.13, -w - 0.3, ab(z - top0 + 0.07) - 0.07), mx(cb - 0.06, w - 0.11 - (z - top0 + 0.4) * 0.05, -w - 0.3, ab(z - top0 + 0.21) - 0.09, w - 0.12 + (top0 - 0.14 - z) * 0.5));
   }), STONE, ubox(face, p, a, 0, top0 - 0.44, b, 0.14, top0), false);
   const arcade = face === 'x' && rooms.some((r) => r.kind === 'start' && r.x === p && a >= r.y - 1 && a < r.y + r.h) && free[a * A.W + p - 1] >= 8;
+  // (his yard's west wall is cut open for the moon, `greatGallows`: a window there would hang in the air)
+  if (face === 'x' && rooms.some((r) => r.kind === 'boss' && r.x === p && a >= r.y - 1 && a < r.y + r.h)) return;
   if (arcade || (face === 'y' && rooms.some((r) => r.kind === 'start' && r.y === p && a >= r.x - 1 && a < r.x + r.w))) return;
   for (let i = 1; i < n; i++) {
     const c = a + i * wide;
