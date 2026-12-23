@@ -41,6 +41,8 @@ const ENTRANCE := {
 	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
 	"open": [[T.FROM, T.LONG]],
 	"flips": 2,
+	## (she is in her glass, her line beside its frame)
+	"line_gap": 115,
 	"beats": [
 		{"t": T.LINE, "do": "own", "fn": "her_line", "secs": 6.4, "says": true},
 		{"t": T.FROM, "do": "clip", "clip": "scene", "from": 0.004},
