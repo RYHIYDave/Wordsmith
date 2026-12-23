@@ -700,7 +700,7 @@ func _saw(dt: float) -> void:
 func _done_cut() -> void:
 	tree = null
 	since_cut = 0.0
-	done(1.3)
+	done(2.5)
 
 
 ## Which way it goes: where the hero is, of the six; never over himself, nor out into the forest if another will do.

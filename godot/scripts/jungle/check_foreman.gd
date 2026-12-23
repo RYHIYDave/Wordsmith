@@ -5,6 +5,7 @@ extends "res://scripts/jungle/check_camp.gd"
 
 const Gear := preload("res://scripts/jungle/foreman_gear.gd")
 const Marks := preload("res://scripts/jungle/foreman_marks.gd")
+const Talents := preload("res://scripts/talents.gd")
 const Mon := preload("res://scripts/monster.gd")
 var F = null
 var B = null
@@ -42,6 +43,7 @@ func fight(cls: String) -> void:
 	M.loot.taught = true
 	M.loot.meld_taught = true
 	M.loot.points = 0
+	_spend()
 	M.loot.derive()
 	h.life = h.max_life
 	h.walked = 9999.0
@@ -52,6 +54,21 @@ func fight(cls: String) -> void:
 	for m in M._monsters.list:
 		if m.kind == "camp_foreman":
 			B = m
+
+
+## (his talents taken, as a player that far on: no NEW TALENT on the screen)
+func _spend() -> void:
+	for g in 40:
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
 
 
 func spot(x: float, y: float) -> Vector2:
@@ -156,8 +173,82 @@ func _moves() -> void:
 		await shoot("l_end", 640, [10, 60, 110, 130, 145, 155, 165, 180, 215, 230, 240, 265, 280, 290, 300, 320, 335, 350, 365, 380, 400, 420, 440, 470, 520, 600])
 
 
+## The great moments: each made and stopped where it is broadest.
 func _stills2() -> void:
-	pass
+	h.unhurt = true
+	h._invuln = 999.0
+	W.monsters.wake(B)
+	for i in 170:
+		F.rest = 99.0
+		await frame()
+	var only: String = M._arg("still")
+	if only in ["", "1"]:
+		set_down(140, 60, -70, -40)
+		F.turn = 0.7
+		await shoot("1_clearing", 40, [39], func(_t): F.turn = 0.7)
+	if only in ["", "2"]:
+		set_down(30, 30, 110, -150)
+		F._cut_go()
+		F.tree = [W.trees[3], 1]
+		await until("2_saw", func(): return F.act == "saw" and F.clip == "saw" and F.ct > 1.0, func(): h.world = spot(150, -70))
+		await until("2_shade", func(): return F.clip == "tear" and F.ct > 0.75, func(): h.world = spot(90, -80))
+		await until("2_falls", func(): return W.trees[3]["s"] == "falls" and W.trees[3]["f"] >= 4, func(): h.world = spot(90, 0))
+	if only in ["", "3"]:
+		set_down(130, 40, -70, -20)
+		F._swing_go()
+		await until("3_wound", func(): return F.at > 1.2, func(): pass)
+		await until("3_swing", func(): return F.clip == "swing" and F.ct > 0.12, func(): pass)
+		for i in 60:
+			F.rest = 99.0
+			await frame()
+		set_down(150, 60, -110, -40)
+		F._whip_go()
+		await until("4_hoop", func(): return F.at > 1.2, func(): pass)
+		await until("4_whip", func(): return F.clip == "lash" and F.ct > 0.13, func(): pass)
+	if only in ["", "4"]:
+		set_down(150, 90, -110, -20)
+		F._push_go()
+		await until("5_set", func(): return F.at > 0.9, func(): pass)
+		await until("5_push", func(): return F.clip == "out" and F.ct > 0.2, func(): pass)
+		await until("5_home", func(): return F.clip == "home" and F.ct > 0.1, func(): pass)
+	if only in ["", "5"]:
+		set_down(40, 110, -130, -20)
+		B.life = B.max_life * 0.45
+		F.called = 1
+		F._taut_go(false)
+		await until("6_brace", func(): return F.act == "taut" and F.taut["s"] == "brace" and F.at > 0.8, func(): pass)
+		await until("6_taut", func(): return F.act == "taut" and F.taut["s"] == "sweep" and F.at > 0.25, func(): pass)
+	if only in ["", "6"]:
+		set_down(80, 10, -60, -60)
+		B.damage(1e9)
+		await until("7_hauls", func(): return F.ended["s"] == "hauls" and F.ended["t"] > 2.3, func(): pass)
+		await until("7_end", func(): return F.ended["s"] == "taken" and F.ended["t"] > 1.4, func(): pass)
+		await until("7_gone", func(): return F.ended["s"] == "gone" and F.ended["t"] > 0.35, func(): pass)
+		await until("7_rings", func(): return F.ended["s"] == "rings" and F.ended["t"] > 1.0, func(): pass)
+	if only in ["", "7"]:
+		# (the four small things)
+		h.world = spot(-60, 130)
+		for q in [["8_front", "stand", 0.3, 2], ["8_back", "stand", 0.3, 6], ["8_side", "stand", 0.3, 1], ["8_lands", "swing", 0.14, 1], ["8_whip", "lash", 0.17, 1]]:
+			B.world = spot(-30, 40)
+			F.turn = q[3] * PI / 4.0
+			F.clip = q[1]
+			F.posed = [q[1], q[2]]
+			F.held_still_ = true
+			for i in 40:
+				await frame()
+			await snap(q[0])
+
+
+## On till `when`, and its picture.
+func until(name: String, when: Callable, each: Callable) -> void:
+	for i in 500:
+		h.auto_dir = Vector2.ZERO
+		each.call()
+		if when.call():
+			break
+		await frame()
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 
 
 func _film2() -> void:

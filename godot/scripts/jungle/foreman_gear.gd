@@ -246,15 +246,21 @@ func pieces(pick: Callable, sunk := Vector2(-1, -1)) -> void:
 		var short: bool = s > sunk.x and s < sunk.y
 		var low := 2 if short else 1
 		var v1 := (BM + 2.0) if short else BH
-		body.append([h, q[i][0], q[i + 1][0], q[i + 1][low], q[i][low], _uv(at, x0, 0), _uv(at, x1, 0), _uv(at, x1, v1), _uv(at, x0, v1)])
-	for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-		for b in body:
-			b[0].quad(b[1] + o, b[2] + o, b[3] + o, b[4] + o, b[5], b[6], b[7], b[8], PINK)
-	for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-		for b in body:
-			b[0].quad(b[1] + o, b[2] + o, b[3] + o, b[4] + o, b[5], b[6], b[7], b[8], INK)
+		var way2: Vector2 = (q[i + 1][0] - q[i][0] + q[i + 1][1] - q[i][1]).normalized()
+		body.append([h, q[i][0], q[i + 1][0], q[i + 1][low], q[i][low], _uv(at, x0, 0), _uv(at, x1, 0), _uv(at, x1, v1), _uv(at, x0, v1), way2.orthogonal(), way2, i])
+	# (its edges: to both sides, and along it only where the same heap goes on, so that no line is drawn across it where one heap ends)
+	for w in [[2.0, PINK], [1.0, INK]]:
+		for j in body.size():
+			var b: Array = body[j]
+			var L: Array = [b[9] * w[0], b[9] * -w[0]]
+			if (j > 0 and body[j - 1][0] == b[0] and body[j - 1][11] == b[11] - 1) or b[11] == 0:
+				L.append(b[10] * -w[0])
+			if (j < body.size() - 1 and body[j + 1][0] == b[0] and body[j + 1][11] == b[11] + 1) or b[11] == N - 1:
+				L.append(b[10] * w[0])
+			for o in L:
+				b[0].quad(b[1] + o, b[2] + o, b[3] + o, b[4] + o, b[5], b[6], b[7], b[8], w[1])
 	for b in body:
-		b[0].quad(b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], Color.WHITE)
+		b[0].quad(b[1] - b[10], b[2] + b[10], b[3] + b[10], b[4] - b[10], b[5], b[6], b[7], b[8], Color.WHITE)
 
 
 ## The two gloves of an end into a heap; `sleeves` with what is left of his sleeves (the far end's only).
@@ -265,15 +271,16 @@ func hands(h: Heap, sleeves := true, near := false) -> void:
 	if near:
 		var b: Array = line[0]
 		G = [_glove(b[0] - b[1] * 4.0, -b[1], b[2], 2.6, 1.0), _glove(b[0] - b[1] * 4.0, -b[1], b[2], 10.0, -1.0)]
-	if sleeves and closed < 0.5:
-		for k in 2:
-			var pts: Array = [G[k]["at"].lerp(G[k]["cuff"], 0.7)]
-			for q in _sl[k]:
-				pts.append(q[0])
-			strip(h, pts, 14.0, "sleeve%d" % k, 74.0, 30.0, 1.0, true)
 	for k in ([1, 0] if (G[1]["at"] as Vector3).y < (G[0]["at"] as Vector3).y else [0, 1]):
 		sprite(h, G[k]["pic"], scr(G[k]["at"]))
 
+	# (the sleeves out of the gloves' mouths, over them: cloth is all one sees there)
+	if sleeves and closed < 0.5:
+		for k in 2:
+			var pts: Array = [G[k]["at"].lerp(G[k]["cuff"], 0.74)]
+			for q in _sl[k]:
+				pts.append(q[0])
+			strip(h, pts, 15.0, "sleeve%d" % k, 74.0, 30.0, 1.0, true)
 
 static func sprite(h: Heap, pic: String, at: Vector2, col := Color.WHITE) -> void:
 	var s: Array = info()["at"][pic]

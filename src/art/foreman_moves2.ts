@@ -53,7 +53,7 @@ const clang2 = P({ hip: [-3, 0, -6], hips: [-4, 0, 6], chest: [2, 0, 8], head: [
 const hoop = P({ hip: [-3, 0, 2], hips: [-6, 0, 0], chest: [-12, 0, 0], head: [14, 0, 0], handR: [10, -22, 64], handL: [10, 22, 64], footR: [-8, -15, 3], footL: [8, 15, 3], outR: -44, outL: 44, left: 2, peg: [0.9, -0.1, 0.4], elbowR: [-0.2, -1, -0.5], elbowL: [-0.2, 1, -0.5], yaw: 90, up: 160, by: 0, bu: -320, roll: 0 });
 const hoop2 = P({ hip: [-7, 0, -4], hips: [-12, 0, 0], chest: [-20, 0, -4], head: [24, 0, 4], handR: [0, -21, 66], handL: [0, 21, 66], ring: 5 }, hoop);
 const loose = P({ hip: [4, 0, -2], hips: [10, 0, -12], chest: [16, 0, -20], head: [-8, 0, 20], handR: [24, -22, 58], handL: [10, 26, 56], footR: [-16, -14, 3], footL: [20, 13, 3], toeR: 24, left: 0, yaw: 6, up: 96, by: -10, bu: -60, roll: -78, peg: [0.8, 0, 0.6], elbowR: [-0.2, -1, -0.4], elbowL: [-0.3, 1, 0.1] });
-const lash = P({ hip: [14, 0, -9], hips: [24, 0, 10], chest: [38, 4, 18], head: [-38, 0, -16], handR: [42, -10, 24], handL: [-12, 27, 48], footR: [-28, -12, 3], footL: [30, 12, 3], toeR: 46, left: 0, yaw: 0, up: -3, by: 0, bu: -6, roll: -40, ring: 6, peg: [0.2, 0.1, 0.97], elbowR: [0, -1, -0.3], elbowL: [-0.8, 0.7, 0.2] });
+const lash = P({ hip: [14, 0, -9], hips: [24, 0, 10], chest: [38, 4, 18], head: [-38, 0, -16], handR: [42, -10, 24], handL: [-12, 27, 48], footR: [-28, -12, 3], footL: [30, 12, 3], toeR: 46, left: 0, yaw: 0, up: -3, by: 0, bu: -6, roll: 4, ring: 6, peg: [0.2, 0.1, 0.97], elbowR: [0, -1, -0.3], elbowL: [-0.8, 0.7, 0.2] });
 
 // ---- PUSH AND DRAW: the blade flat on the ground
 const FLAT = { up: 0, by: 0, bu: 0, roll: 0 };

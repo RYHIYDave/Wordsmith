@@ -602,7 +602,7 @@ func _process(dt: float) -> void:
 		return
 	# (a giant between the eye and him, or between it and the Foreman, is broken into dots; its foot stays)
 	var who: Array = [hero.position]
-	if boss != null and boss.me != null and is_instance_valid(boss.me):
+	if boss != null and boss.me != null and is_instance_valid(boss.me) and boss.ended.is_empty():
 		who.append(boss.me.position)
 	for T in trees:
 		var want := 0.0
@@ -619,7 +619,7 @@ func _process(dt: float) -> void:
 		# (and the leaves of one that lies)
 		if T["s"] == "lies":
 			var hid := false
-			var crown: Array = T["nodes"].slice(1).filter(func(n): return float(n.get_meta("x")) >= 0.6)
+			var crown: Array = T["nodes"].slice(1).filter(func(n): return float(n.get_meta("x")) >= 0.68)
 			for n in crown:
 				for q in who:
 					if n.position.y > q.y - 8.0 and n.position.y < q.y + 190.0 and absf(T["at"].x + float(n.get_meta("sx")) - q.x) < 60.0:
@@ -680,6 +680,8 @@ const GREEN := -395.0
 var _end_saw: Node2D
 var _vines: Node2D
 var _vh = Gear.Heap.new()
+var _wraps: Node2D
+var _wh = Gear.Heap.new()
 var _eh = Gear.Heap.new()
 var _g0 := Vector3.ZERO
 var end_t := -1.0
@@ -718,6 +720,10 @@ func end_go(F) -> void:
 	_vines.material = Gear.mat()
 	_vines.draw.connect(func(): _vh.draw(_vines))
 	stands.add_child(_vines)
+	_wraps = Node2D.new()
+	_wraps.material = Gear.mat()
+	_wraps.draw.connect(func(): _wh.draw(_wraps))
+	stands.add_child(_wraps)
 
 
 func end_step(F, dt: float) -> void:
@@ -732,6 +738,7 @@ func end_step(F, dt: float) -> void:
 	var at: Vector2 = F.stand_at(T, 1)
 	var base := Vector2(T["at"].x, T["at"].y * 2.0)
 	_vh.clear()
+	_wh.clear()
 	match E["s"]:
 		"reels":
 			if t > 0.5:
@@ -860,8 +867,12 @@ func end_step(F, dt: float) -> void:
 		if fmod(r, 1.1 + r * 0.25) < dt and r < 7.0:
 			F.low("anvil", -8.0 - r * 2.0, 0.6 - r * 0.02)
 	m.position = Iso.to_screen(m.world.x, m.world.y)
-	_vines.position = m.position + Vector2(0, 1)
+	# (what drags him comes from behind him, so that he is seen; only its turns round him lie over him)
+	_vines.position = m.position - Vector2(0, 1)
 	_vines.queue_redraw()
+	_wraps.position = m.position + Vector2(0, 1)
+	_wraps.visible = _vines.visible
+	_wraps.queue_redraw()
 	# THE LIGHT where the giant stood, and the picture drawn over to him
 	if T["s"] != "stands":
 		light = move_toward(light, 1.0, dt * 0.8)
@@ -909,7 +920,7 @@ func _reach(F, k: float) -> void:
 			for i in 7:
 				var a := PI * i / 6.0
 				pts.append(Vector3(-40.0 - 16.0 * cos(a) + j * 9.0, 24.0 * sin(a), 52.0 + j * 15.0 - 10.0 * cos(a)))
-			Gear.strip(_vh, pts, 4.2, "creeper%d" % j, 96.0, 16.0)
+			Gear.strip(_wh, pts, 4.2, "creeper%d" % j, 96.0, 16.0)
 
 
 ## From now the saw is nobody's: it stands in the stump.

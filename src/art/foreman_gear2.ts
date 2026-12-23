@@ -13,7 +13,7 @@ export interface Piece { name: string; w: number; h: number; x: number; y: numbe
 const STEEL = ramp7('#141232', '#2a2a52', '#474c74', '#6a7490', '#929caa', '#c0c6c4', '#f4f0e0'), RUSTY = ramp7('#3a1a30', '#6a2c34', '#9a4c38', '#c47a44', '#e6ac64', '#f8d694', '#fff2cc');
 const PITCH = ramp7('#160a18', '#2e1622', '#4e2830', '#743e36', '#9a5e42', '#c28a58', '#e6bc80'), DUST = ramp7('#6a3c4a', '#94584a', '#c07c44', '#e4a44c', '#f8c868', '#ffe49a', '#fff8d4');
 const GLOVE = ramp7('#38162c', '#6e2c2a', '#a85426', '#dc8a2c', '#fab644', '#ffdc7c', '#fff6c8'), ROPE = ramp7('#22163a', '#46304a', '#76584e', '#a88656', '#d2b270', '#f0dca0', '#fff8d8'), HOLE = ramp7('#0c0418', '#0f061c', '#160a22', '#200e28', '#2c142e', '#3a1c34', '#4a263c');
-const RED = ramp7('#2a0e2a', '#4e1a30', '#7a2a36', '#a2423c', '#c0604a', '#da8a66', '#f0b890'), CREAM = ramp7('#30223e', '#5a4454', '#8a7068', '#b89e84', '#d8c2a0', '#eedebc', '#fcf4dc');
+const RED = ramp7('#4a1a34', '#7a2838', '#a43a3e', '#c25246', '#d66e54', '#e89474', '#f6c0a0'), CREAM = ramp7('#6a5464', '#988078', '#c0a88e', '#dcc8a6', '#eedebe', '#f8eed6', '#fffaee');
 const VINE = ramp7('#0a1030', '#142a4a', '#22504c', '#407440', '#78983e', '#b4bc54', '#ecea9c'), WOODY = ramp7('#100e2a', '#221e40', '#3e3448', '#665048', '#94744e', '#c49e62', '#eed094'), LEAFY = ramp7('#08102c', '#10244a', '#175058', '#28784a', '#5ca042', '#a8c848', '#f0f08c');
 const cl = (v: number): number => Math.max(0, Math.min(6, Math.round(v)));
 const sheet = (name: string, w: number, h: number, at: (x: number, y: number) => RGB | null): Piece => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = at(x, y); if (c) d.set([c[0], c[1], c[2], 255], (y * w + x) * 4); } return { name, w, h, x: 0, y: 0, d }; };
@@ -75,7 +75,7 @@ const sleeve = (n: number): Piece => sheet(`sleeve${n}`, SL, SH, (x, y) => {
   if (Math.abs(v) > wide || t > torn) return null;
   // (a hole worn through it, two folds along it)
   if (Math.hypot((t - 0.6) * 9, (v + 0.1) * 14) < 0.62 + 0.3 * hash(x, y, 44)) return null;
-  const fold = Math.sin((v / wide) * 5.2 + t * 2.4 + n), k = 3.2 + fold * 1.15 - (v / wide) * 1.1 + (vnoise([x, y, n], 5, 45) - 0.5) * 1.2, stripe = mod(x + 3 * Math.sin(v * 9 + n) , 15) < 8;
+  const fold = Math.sin((v / wide) * 5.2 + t * 2.4 + n), k = 3.3 + fold * 0.95 - (v / wide) * 1.1 + (vnoise([x, y, n], 5, 45) - 0.5) * 1.2, stripe = mod(x + 2 * Math.sin(v * 9 + n), 18) < 9;
   return (stripe ? RED : CREAM)[cl(k - (t > torn - 0.05 ? 1 : 0))];
 });
 /** A CREEPER, laid along a line; its upper edge in the light. Three kinds. */
