@@ -37,8 +37,9 @@ static func info() -> Dictionary:
 
 
 ## A monster of a floor's file (`path`) as this floor has it: one of the six in its stand-in's place, on the dunes only.
+## (its layings lie in folders of their own: dunes, dunes_n1, dunes_n2, ...)
 static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
-	if not ON or not path.contains("/dunes/") or not STANDS_IN.has(m["kind"]):
+	if not ON or not path.contains("/assets/dunes") or not STANDS_IN.has(m["kind"]):
 		return m
 	return as_one(m, STANDS_IN[m["kind"]], defs)
 

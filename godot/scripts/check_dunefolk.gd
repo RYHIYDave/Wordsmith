@@ -154,6 +154,7 @@ func _crowd() -> void:
 		for k in began:
 			count[k] = began[k].size()
 		print("DUNEFOLK CROWD of %d: attacks in 14 s %s; at it at once at most %s; %d blows landed; drawing calls %d with nobody, %.0f on the whole, %d at most; the scripts' longest frame %.1f ms here" % [all.size(), str(count), str(most), hits, bare, sum / maxf(1, n), calls, slow * 1000.0])
+		_is(began.size() == (5 if more else 3), "every kind of the pack fought (%d)" % began.size())
 		_is(int(most.get("dune_jackal", 0)) <= 2 and int(most.get("dune_raider", 0)) <= 2, "at most two jackals leaping, two raiders in")
 		_is(second <= 2, "at most two archers loose within one second (%d)" % second)
 		if more:
@@ -182,6 +183,7 @@ func _rules() -> void:
 		if Folk.STANDS_IN.has(m.kind):
 			left += 1
 	_is(left == 0 and SIX.all(func(k): return n.has(k)), "the packs are the six: %s" % str(n))
+	_is(["dunes", "dunes_n1", "dunes_n2"].all(func(d): return Folk.dress({"kind": "hound"}, "res://assets/%s/monsters.json" % d, {"hound": {}})["kind"] == "dune_jackal"), "on every laying of the dunes")
 	_is(Folk.dress({"kind": "hound"}, "res://assets/act2/floor11/monsters.json", {})["kind"] == "hound", "floor 11's hounds are floor 11's")
 	_clear()
 	await _stand()
