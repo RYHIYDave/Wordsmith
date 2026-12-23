@@ -8,6 +8,7 @@
 extends RefCounted
 
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Dead2 := preload("res://scripts/act1/dead2.gd")
 const MOST := 8
 
 static var _shader: Shader = null
@@ -131,6 +132,10 @@ static func outline(map: FloorMap, i: int, floor_at: float) -> PackedVector2Arra
 
 ## What of `node` falls inside the blocks `pts` is not drawn (none: drawn whole). Its material made once and kept.
 static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
+	# (the prison's dead anew, whose pictures are numbers: cut off by their own shader, act1/dead2.gd)
+	if Dead2.inked(node):
+		Dead2.clipped(node, pts)
+		return
 	if pts.is_empty():
 		if node.material is ShaderMaterial and node.material.shader == shader():
 			node.material.set_shader_parameter("n", 0)

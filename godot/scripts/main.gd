@@ -1330,6 +1330,9 @@ func _ready() -> void:
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
 	elif _arg("altarnames") == "0":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = false
+	# (THE PRISON'S DEAD ANEW, act1/dead2.gd DEAD_ANEW, off: `--deadanew=1` for a run)
+	if _arg("deadanew") != "":
+		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -5641,6 +5644,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FOG WOLF REDRAWN, behind act1/wolf2.gd WOLF_REDRAW: check_wolf2.gd)
 	if _arg("only") == "wolf2":
 		await load("res://scripts/check_wolf2.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PRISON'S DEAD ANEW, behind act1/dead2.gd DEAD_ANEW: check_dead2.gd)
+	if _arg("only") == "dead2":
+		await load("res://scripts/check_dead2.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CAVE BAT REDRAWN, behind act1/bat2.gd BAT_REDRAW: check_bat2.gd)
