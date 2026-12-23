@@ -4,19 +4,22 @@
 // WHO HE IS stays: lean and wiry, a tall blood-red hood with nobody in it, a long close coat, a long axe with a broad solid blade.
 // WHAT IS NEW: old leather in few great folds, worn pale where it bends, lined blood-red; hands with fingers, closed round the haft; a blade
 // that takes the light as one clean plane, with a ground edge; and THE PEAK of his hood, heavy cloth that falls over and hangs behind him.
-import type { Px } from '../engine/px';
+import { Px } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
-import { AXE2_LEN, BLADE_OUT, BLADE_TALL, D, H2_BODY as B, H2_CANVAS, HAFT_TOP, SPIKE, axe2Of } from './headsman2';
+import { AXE2_LEN, BLADE_OUT, BLADE_TALL, D, H2_BODY as B, HAFT_TOP, SPIKE, axe2Of } from './headsman2';
 import type { Hung } from './headsman_anew_cloth';
 import { COLS, LINKS, ROWS, beltOf } from './headsman_anew_cloth';
 import type { Moment } from './new_mobs3';
+import { stage } from './skin';
 import type { Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 
+/** His canvas: today's (art/headsman2.ts H2_CANVAS), with room on every side for what his blade leaves in the air. */
+export const HA_CANVAS = { w: 756, h: 600, ax: 348, ay: 392 };
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
 const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
 const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => {
@@ -38,10 +41,10 @@ const HOOD = ramp7('#160522', '#2e082e', '#520c34', '#821236', '#b41c36', '#dc3c
 const WRAP = ramp7('#060316', '#0d0822', '#181032', '#291e44', '#433456', '#6a566c', '#a08c90');
 const WOOD = ramp7('#140a26', '#2a1634', '#4a2a40', '#744a48', '#a27256', '#cea070', '#f2d2a0');
 const IRON = ramp7('#0e0c28', '#1e1c42', '#383860', '#5c607e', '#8a92a4', '#bcc6ca', '#f0f4ec');
-export const STEEL7 = ramp7('#141238', '#22224e', '#363a68', '#525c88', '#7888a8', '#a8bac8', '#e4eee8');
+export const STEEL7 = ramp7('#141238', '#262858', '#3c4274', '#58648e', '#7888a8', '#a8bac8', '#e4eee8');
 const GROUND = ramp7('#8088ac', '#98a4c0', '#b4c2d2', '#d2dee0', '#eaf2ea', '#fafcf2', '#fffff8');
 const BLACK = ramp7('#070314', '#070314', '#090416', '#0b0518', '#0b0518', '#0b0518', '#0b0518');
-export const HOT7 = ramp7('#4c0c46', '#8c1058', '#d0206a', '#ff4f8a', '#ff9a9c', '#ffd8b0', '#fff8e4');
+export const HOT7 = ramp7('#4c0c46', '#8c1058', '#d0206a', '#ff4f8a', '#ff8a94', '#ffb8a0', '#fff0dc');
 const WARM = ramp7('#3c0c40', '#7a1652', '#bc2c60', '#f0586c', '#ff9470', '#ffcc90', '#fff2cc');
 
 export interface HaExtra {
@@ -142,19 +145,19 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const { s, q } = m;
   const b = new Solid7();
   b.fire = WARM;
-  const coat = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.115, edge: true, whole: 5 });
-  const sleeve = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.1, edge: true, whole: 4 });
+  const coat = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.075, edge: true, whole: 5 });
+  const sleeve = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.06, edge: true, whole: 4 });
   const lining = b.stuff({ ramp: LINING, gain: 1.2, lift: -0.09, whole: 4 });
-  const hood = b.stuff({ ramp: HOOD, gain: 1.4, lift: -0.09, edge: true, whole: 5 });
-  const wrap = b.stuff({ ramp: WRAP, gain: 1.3, lift: -0.09, edge: true, whole: 3 });
+  const hood = b.stuff({ ramp: HOOD, gain: 1.4, lift: -0.06, edge: true, whole: 5 });
+  const wrap = b.stuff({ ramp: WRAP, gain: 1.35, lift: -0.02, edge: true, whole: 3 });
   const hands = b.stuff({ ramp: WRAP, gain: 1.35, lift: 0.11, bold: 1.6, edge: true });
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: -0.08, bold: 1.7 });
   const iron = b.stuff({ ramp: IRON, gain: 1.3, lift: -0.08, gloss: 0.9, shine: 1, bold: 1.3 });
-  const steel = b.stuff({ ramp: STEEL7, gain: 1.15, lift: -0.03, gloss: 0.985, shine: 1, whole: 6 });
+  const steel = b.stuff({ ramp: STEEL7, gain: 1.15, lift: -0.03, gloss: 0.985, shine: 1, whole: 6, least: 2 });
   const ground = b.stuff({ ramp: GROUND, gain: 1.1, lift: 0.25, bold: 2.4, least: 3, takes: 0 });
   const black = b.stuff({ ramp: BLACK, takes: 0 });
   const hot = b.stuff({ ramp: HOT7, takes: 0, glows: true, bold: 1.8, paint: (u, _v, tn) => Math.round(u) - tn });
-  const gone = x.gone ?? 0, man = gone < 0.02;
+  const gone = x.gone ?? 0, slack = 1 + 0.45 * gone, man = gone < 0.02;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   const eyes: V3[] = [];
 
@@ -164,7 +167,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     const heel = S === 'L' ? s.heelL : s.heelR, toe = S === 'L' ? s.toeL : s.toeR;
     const ud = norm(sub(knee, hip), [0, 0, -1]), sd = norm(sub(ankle, knee), [0, 0, -1]), ref = norm(sub(toe, heel), hf);
     if (man) {
-      b.loft(`leg${S}`, wrap, [limbRing(hip, ud, ref, 6.2, 5.8, 6, 30), limbRing(lerp3(hip, knee, 0.5), ud, ref, 5.8, 5.2, 6, 30), limbRing(at3(knee, ud, -1), norm(add(ud, sd)), ref, 5.0, 4.6, 6, 30), limbRing(at3(knee, sd, 3), sd, ref, 4.6, 4.3, 6, 30)], { cap: [true, true], dk: (i) => (i === 1 ? 0.05 : -0.02) });
+      b.loft(`leg${S}`, sleeve, [limbRing(hip, ud, ref, 6.2, 5.8, 6, 30), limbRing(lerp3(hip, knee, 0.5), ud, ref, 5.8, 5.2, 6, 30), limbRing(at3(knee, ud, -1), norm(add(ud, sd)), ref, 5.0, 4.6, 6, 30), limbRing(at3(knee, sd, 3), sd, ref, 4.6, 4.3, 6, 30)], { cap: [true, true], dk: (i) => (i === 1 ? 0.05 : -0.02) });
     }
     // (the boot: its cuff, the calf, the ankle)
     b.loft(`boot${S}`, wrap, [limbRing(lerp3(knee, ankle, 0.2), sd, ref, 5.4, 5.1, 7), limbRing(lerp3(knee, ankle, 0.45), sd, ref, 5.0, 4.6, 7), limbRing(lerp3(knee, ankle, 0.86), sd, ref, 3.6, 3.3, 7), limbRing(at3(ankle, sd, 1), sd, ref, 4.0, 3.5, 7)], { back: black, cap: [man, true], dk: (_i, j) => (j === 0 ? 0.05 : 0) });
@@ -200,11 +203,11 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   const c0 = beltOf(s), be = s.belly;
   const N = 12, flat = (j: number): number => (j === 0 ? 0.97 : 1);
   const rows: V3[][] = [
-    ring(at3(c0, hu, -3.5), mul(hf, 7.3), mul(hl, 9.9), N, undefined, 15),
+    ring(at3(c0, hu, -3.5), mul(hf, 7.3 + 5 * gone), mul(hl, 9.9 + 5 * gone), N, undefined, 15),
     ring(at3(c0, hu, 1.0), mul(hf, 6.2), mul(hl, 8.6), N, undefined, 15),
     ring(at3(s.waist, be[2], 2), mul(be[0], 6.6), mul(be[1], 8.8), N, undefined, 15),
-    ring(at3(s.ribs, cu, 1.5), mul(cf, 8.4), mul(cl, 11.2), N, (_d, j) => flat(j), 15),
-    ring(lerp3(s.ribs, s.neck, 0.62), mul(cf, 8.2), mul(cl, 13.4), N, undefined, 15),
+    ring(at3(s.ribs, cu, 1.5), mul(cf, 8.4 * slack), mul(cl, 11.2 * slack), N, (_d, j) => flat(j), 15),
+    ring(lerp3(s.ribs, s.neck, 0.62), mul(cf, 8.2 * slack), mul(cl, 13.4 * slack), N, undefined, 15),
     ring(at3(s.neck, cu, -1.0), mul(cf, 5.6), mul(cl, 9.8), N, undefined, 15),
     ring(at3(s.neck, cu, 2.0), mul(cf, 4.8), mul(cl, 5.4), N, undefined, 15),
   ];
@@ -255,12 +258,19 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     }
   }
 
+  // (nobody in it: the sleeves hang empty from the shoulders and lie where they come to the floor)
+  if (!man) for (const S of [1, -1]) {
+    const sh = S > 0 ? s.shoulderL : s.shoulderR, o = mul(cl, S), fall = (d: number): V3 => { const z = sh[2] - d, over = Math.max(0, 2.4 - z); return at3([sh[0], sh[1], Math.max(2.4, z)], o, 2 + over * 0.8, cf, over * 0.35); };
+    const pts = [0, 7, 15, 23, 31].map(fall);
+    b.loft(`arm${S}`, lining, along(pts.map((p, i) => ({ p, x: [5.2, 5.4, 4.8, 4.8, 5.4][i], y: [4.6, 3.6, 2.8, 2.4, 2.4][i] })), cf, 7), { back: sleeve, cap: [true, false], dk: (i) => (i % 2 ? -0.05 : 0.04) });
+  }
+
   // --- THE HOOD'S SHOULDER CAPE: heavy red cloth over his shoulders, its hem torn in few big tongues --------------------------------------------------
   if (gone < 0.98) {
-    const M = 14, k0 = 1 - 0.35 * gone;
+    const M = 14, k0 = 1 - 0.45 * gone, k1 = 1 - 0.2 * gone;
     const edgeAt = (drop: number, fx: number, wy: number, z0: number): V3[] => Array.from({ length: M }, (_, j) => {
       const a = ((j + 0.5) / M) * 360 * D, c = Math.cos(a), r = Math.sin(a);
-      let p = at3(s.neck, cf, c * fx - 0.4, cl, r * wy, cu, z0 - drop * (0.72 + 0.28 * Math.abs(r)));
+      let p = at3(s.neck, cf, c * fx * k1 - 0.4, cl, r * wy * k1, cu, z0 - drop * (0.72 + 0.28 * Math.abs(r)));
       if (man) for (const S of [1, -1]) {
         const g = clamp(r * S - 0.25) / 0.75;
         if (g <= 0) continue;
@@ -278,7 +288,7 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   {
     const H = x.hood;
     let [ff, fl, fu] = H ? [H.f, H.l, H.u] : s.face;
-    if (eye && !H) {
+    if (eye && !H && gone < 0.02) {
       // (the hood's mouth a little round toward whoever looks on, as today's: the dark in it and its two points are his face)
       const cam = Math.atan2(dot(eye, fl), dot(eye, ff)) / D, k = Math.max(-34, Math.min(34, cam * 0.6)) * clamp((112 - Math.abs(cam)) / 30);
       ff = turn(ff, fu, k); fl = turn(fl, fu, k);
@@ -291,13 +301,25 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
     });
     const DK = [0.05, -0.04, 0.02, 0.03, -0.05, -0.02, 0, 0, 0, -0.02, -0.05, 0.03, 0.02, -0.04];
     // (the mouth of it cut back at the brow, so that the dark and the two points in it are seen from above; the crown high behind it)
-    b.loft('hood', hood, [O(-6.6, 6.0, 13.6, 8.6, 1.6, -1.0, 0.1), O(-3.6, 7.8, 17.0, 9.8, 1.0, -1.4, 0.16), O(0.6, 8.5, 15.6, 10.2, 0.6, -2.0, 0.2), O(4.6, 8.2, 12.2, 9.8, 0.2, -2.4, 0.2), O(7.6, 6.9, 8.6, 8.8, -0.4, -2.6, 0.12)].reverse(), { cap: [false, true], dk: (i, j) => (i < 4 ? DK[j] : 0) });
+    b.loft('hood', hood, [O(-6.6, 6.6, 10.4, 8.6, 1.6, -1.0, 0.1), O(-3.6, 8.1, 12.9, 9.8, 1.0, -1.4, 0.1), O(0.6, 8.7, 13.2, 10.2, 0.6, -2.0, 0.2), O(4.6, 8.3, 11.6, 9.8, 0.2, -2.4, 0.2), O(7.6, 6.9, 8.6, 8.8, -0.4, -2.6, 0.12)].reverse(), { cap: [false, true], dk: (i, j) => (i < 4 ? DK[j] : 0) });
     b.loft('brim', hood, [O(7.0, 7.5, 9.6, 9.3, -0.4, -2.5, 0.12), O(8.6, 7.1, 9.0, 9.0, -0.4, -2.5, 0.12), O(8.3, 5.7, 7.2, 7.9, -0.5, -2.5, 0.12)], { dk: (_i, j) => (j > 4 && j < 10 ? 0 : 0.1) });
     b.loft('dark', black, [O(8.1, 5.8, 7.3, 8.0, -0.5, -2.5, 0.12), O(4.4, 5.4, 7.0, 7.4, -0.6, -2.0, 0.12)], { cap: [false, true] });
     // the peak: as thick as the hood where it leaves it, a flat heavy tail at its end; it goes where the chain goes
     const R = [[6.6, 6.2], [6.0, 5.2], [5.3, 4.2], [4.6, 3.4], [3.9, 2.8], [3.2, 2.2], [2.3, 1.6], [0.8, 0.7]] as const;
-    const pk = w.peak, ref = fl;
-    const mid = at3(c, ff, 0.5, fu, 7.4);
+    // (AND IN NO PICTURE DOES IT STAND UP: flat out behind him, seen from before, it would go up the picture like a spire; so a link that would rise
+    // there hangs lower, till it does not)
+    const pk = w.peak.slice(), ref = fl;
+    if (eye && fu[2] > 0.2) {
+      const up = norm(sub([0, 0, 1], mul(eye, eye[2])));
+      for (let i = 1; i < pk.length; i++) {
+        let d = sub(w.peak[i], w.peak[i - 1]);
+        const L = len(d);
+        for (let k = 0; k < 14 && dot(d, up) > -0.12 * L; k++) d = mul(norm(add(d, [0, 0, -0.14 * L])), L);
+        pk[i] = add(pk[i - 1], d);
+        if (pk[i][2] < 1.4) pk[i] = [pk[i][0], pk[i][1], 1.4];
+      }
+    }
+    const mid = at3(c, ff, 0.5, fu, 5.0);
     const line = [{ p: mid, x: 7.0, y: 7.4 }, ...pk.map((p, i) => ({ p, x: R[i][0], y: R[i][1] }))];
     b.loft('peak', hood, along(line, ref, 8, 22.5, (i, d) => (i > 2 && Math.abs(Math.cos(d * D)) > 0.9 ? 1.08 : 1)), { cap: [true, true], dk: (i, j) => (i < 1 ? 0 : [0.05, -0.07, 0.02, 0.04, -0.06, 0.03, -0.03, 0.02][j]) });
     void LINKS;
@@ -321,10 +343,19 @@ export function buildHa(m: Moment, w: Hung, x: HaExtra = {}, eye?: V3): Built {
   return { b, axe, eyes };
 }
 
-/** HIM, PAINTED on a stage turned to his side. */
-export function paintHa(g: Built, st: Stage, still?: Built | null, rim: string | null = ENEMY_RIM, can = H2_CANVAS): { px: Px; dr: Drawn7 } {
-  const dr = paint7(g.b, st, [], can.w, can.h, null, still?.b ?? null);
-  if (rim) edge(dr.px, rim);
-  return { px: dr.px, dr };
+/** HIM, PAINTED on a stage turned to his side (painted on no more of a canvas than he takes, and laid on his own). */
+export function paintHa(g: Built, st: Stage, still?: Built | null, rim: string | null = ENEMY_RIM, can = HA_CANVAS): { px: Px; dr: Drawn7 } {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const t of g.b.tris) for (const p of t.p) { const [x, y] = st.at(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const ox = Math.max(0, Math.floor(x0) - 4), oy = Math.max(0, Math.floor(y0) - 4), w = Math.min(can.w - ox, Math.ceil((x1 - ox + 6) / 64) * 64), h = Math.min(can.h - oy, Math.ceil((y1 - oy + 6) / 64) * 64);
+  const small = paint7(g.b, stage(st.view, can.ax - ox, can.ay - oy, { w, h }), [], w, h, null, still?.b ?? null);
+  if (rim) edge(small.px, rim);
+  const N = can.w * can.h, px = new Px(can.w, can.h), dr: Drawn7 = { ...small, px, st, z: new Float32Array(N).fill(-Infinity), stuff: new Int32Array(N).fill(-1), piece: new Int32Array(N).fill(-1), tone: new Int8Array(N) };
+  for (let y = 0; y < h; y++) {
+    const a = y * w, b = (y + oy) * can.w + ox;
+    px.d.set(small.px.d.subarray(a * 4, (a + w) * 4), b * 4);
+    dr.z.set(small.z.subarray(a, a + w), b); dr.stuff.set(small.stuff.subarray(a, a + w), b); dr.piece.set(small.piece.subarray(a, a + w), b); dr.tone.set(small.tone.subarray(a, a + w), b);
+  }
+  return { px, dr };
 }
 void hash;

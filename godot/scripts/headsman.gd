@@ -36,6 +36,7 @@
 extends RefCounted
 
 const Fear := preload("res://scripts/boss_fear.gd")
+const Anew := preload("res://scripts/headsman_anew.gd")
 
 const GAIT := {"pace": 1.6, "cycle": 10.0 / 15.0, "setOff": 0.34064691833451377, "halt": 0.4073135850011804, "stopAt": 2.6, "slack": 0.6}
 const ACTS := [
@@ -439,7 +440,8 @@ func _walkable(m, p: Vector2) -> bool:
 ## game/facing.ts handOf, for pictures from behind painted as the camera truly sees them: 1 if his left in his picture is the
 ## world's left of the way he faces, -1 if his right is (he is drawn turned over when he faces screen-left).
 static func hand_of(f: Vector2) -> int:
-	return -1 if f.x - f.y < 0.0 else 1
+	# (painted anew he is truly turned, never a mirror: his left is his left whichever way he faces: headsman_anew.gd)
+	return -1 if f.x - f.y < 0.0 and not Anew.HEADSMAN_ANEW else 1
 
 
 ## A point `fwd` tiles before him and `left` tiles to the left he is drawn with (beside).

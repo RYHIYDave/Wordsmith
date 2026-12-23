@@ -34,7 +34,7 @@ function cut(side: 1 | -1, c: V3, f: V3, l: V3, u: V3): V3[][] {
 /** Where the peak is sewn on: high on the back of the crown; and the way the hood's back runs there. */
 export function crownOf(s: Skeleton): { c: V3; back: V3 } {
   const [ff, , fu] = s.face;
-  return { c: add(s.head, add(mul(ff, -5.6), mul(fu, 11.4))), back: norm(add(mul(ff, -1), mul(fu, -0.15))) };
+  return { c: add(s.head, add(mul(ff, -6.6), mul(fu, 6.6))), back: norm(add(mul(ff, -1), mul(fu, -0.15))) };
 }
 /** Out of a limb from `a` (`ra`) to `b` (`rb`). */
 function outOf(p: V3, a: V3, b: V3, ra: number, rb: number, hint: V3): V3 {
@@ -88,6 +88,11 @@ class Cloth {
           const a = angOf(this.side, j), out = norm(add(mul(flat, Math.cos(a)), mul([-flat[1], flat[0], 0], Math.sin(a))));
           for (const [q, r, ra, rb] of legs) p = outOf(p, q, r, ra, rb, out);
         }
+        if (gone > 0.5 && p[2] < 6) {
+          // (with nobody in it, it spreads as it comes down)
+          const a = angOf(this.side, j), R2 = 9 + i * 3.2, q: V3 = [c[0] + (flat[0] * Math.cos(a) - flat[1] * Math.sin(a)) * R2, c[1] + (flat[1] * Math.cos(a) + flat[0] * Math.sin(a)) * R2, p[2]];
+          p = lerp3(p, q, 0.012);
+        }
         const low = 1.0 + (gone ? (ROWS - 1 - i) * 0.9 : 0);
         if (p[2] < low) { p = [p[0], p[1], low]; const o = this.O[i][j]; this.O[i][j] = lerp3(o, p, 0.25); }
         this.P[i][j] = p;
@@ -131,13 +136,13 @@ class Peak {
     }
     this.P[0] = c;
     // (at rest it lies down the middle of his back, to the shoulder blades and past them: a weak pull, so that it is always the last to arrive)
-    const drop = norm([-cu[0], -cu[1], -Math.abs(cu[2]) - 0.6]), nape = add(add(s.neck, mul(cu, 1)), mul(cf, -13.6));
+    const drop = norm([-cu[0], -cu[1], -Math.abs(cu[2]) - 0.6]), nape = add(add(add(s.neck, mul(cu, 1)), mul(cf, -13.4)), mul(s.chest[1], 5));
     for (let i = 2; i < LINKS; i++) this.P[i] = lerp3(this.P[i], i === 2 ? lerp3(c, nape, 0.55) : add(nape, mul(drop, (i - 3.4) * LINK)), 0.022);
     const flatBack = norm([back[0], back[1], Math.min(0, back[2])], [-1, 0, 0]);
     for (let it = 0; it < 8; it++) {
       // (its root leaves the crown backward: thick there, and slow to bend)
       this.P[1] = lerp3(this.P[1], add(c, mul(flatBack, LINK)), 0.35);
-      this.P[2] = lerp3(this.P[2], add(this.P[1], mul(norm(add(flatBack, [0, 0, -0.9])), LINK)), 0.05);
+      this.P[2] = lerp3(this.P[2], add(this.P[1], mul(norm(add(flatBack, [0, 0, -1.3])), LINK)), 0.08);
       for (let i = 1; i < LINKS; i++) {
         let p = this.P[i];
         if (i > 1) {
@@ -164,6 +169,8 @@ export interface ClothWay {
   /** The cloth's state it begins from (another move's, at its last or a picture of it), and the one it must end as (the stand's first). */
   from?: { L: V3[][]; R: V3[][]; peak: V3[] };
   to?: Hung;
+  /** He stands at a work of his: the wind a little less. */
+  still?: boolean;
   /** Where the game sets him down as it ends (his lengths). */
   shift?: readonly [number, number];
   /** A push on the peak alone, `t` seconds in (struck: it goes round over his face). */

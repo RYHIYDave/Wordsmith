@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
 import { H2_CANVAS } from '../src/art/headsman2';
+import { HA_CANVAS } from '../src/art/headsman_anew';
 import { paintHaAt, paintOldAt } from '../src/art/headsman_anew_moves';
 import { encodePng } from './png.mjs';
 const [out, k0, ...rows0] = process.argv.slice(2);
@@ -18,7 +19,9 @@ const d = Buffer.alloc(W * H * 4);
 for (let i = 0; i < W * H; i++) { d[i * 4] = BG[0]; d[i * 4 + 1] = BG[1]; d[i * 4 + 2] = BG[2]; d[i * 4 + 3] = 255; }
 cells.forEach((r, ri) => r.forEach((p: Px, ci) => {
   for (let y = 0; y < ch * K; y++) for (let x = 0; x < cw * K; x++) {
-    const i = ((Math.floor(y / K) + y0) * H2_CANVAS.w + Math.floor(x / K) + x0) * 4, a = p.d[i + 3] / 255, o = ((ri * ch * K + y) * W + ci * cw * K + x) * 4;
+    const old = p.w === H2_CANVAS.w, X = Math.floor(x / K) + x0 + (old ? 0 : HA_CANVAS.ax - H2_CANVAS.ax), Y = Math.floor(y / K) + y0 + (old ? 0 : HA_CANVAS.ay - H2_CANVAS.ay);
+    if (X < 0 || Y < 0 || X >= p.w || Y >= p.h) continue;
+    const i = (Y * p.w + X) * 4, a = p.d[i + 3] / 255, o = ((ri * ch * K + y) * W + ci * cw * K + x) * 4;
     if (a) for (let c = 0; c < 3; c++) d[o + c] = p.d[i + c] * a + d[o + c] * (1 - a);
   }
 }));
