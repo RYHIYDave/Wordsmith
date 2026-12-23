@@ -23,6 +23,7 @@ const Unfinished := preload("res://scripts/act1/unfinished.gd")
 const Queen := preload("res://scripts/act1/queen.gd")
 const Brute2 := preload("res://scripts/act1/brute2.gd")
 const Warden2 := preload("res://scripts/act1/warden2.gd")
+const WardenAnew := preload("res://scripts/act1/warden_anew.gd")
 const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
 const Bat2 := preload("res://scripts/act1/bat2.gd")
 const Wolf2 := preload("res://scripts/act1/wolf2.gd")
@@ -1311,13 +1312,15 @@ func arrive(m: Monster) -> void:
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
 ## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd, devil2.gd, spawn2.gd, act2/inkling2.gd).
 static func redrawn(figure: String) -> String:
-	return FleshAnew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(figure)))))))))))
+	return FleshAnew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(WardenAnew.figure_of(figure))))))))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
 static func redrawn_lists(drawn: String) -> Variant:
 	if Brute2.is_drawn(drawn):
 		return Brute2.lists_of(drawn)
+	if drawn == WardenAnew.DRAWN:
+		return WardenAnew.lists_of()
 	if drawn == Warden2.DRAWN:
 		return Warden2.lists_of()
 	if drawn == Qgolem2.DRAWN:

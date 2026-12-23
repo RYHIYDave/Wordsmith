@@ -79,7 +79,8 @@ func _look() -> void:
 					explored[idx] = 1
 					fresh.append(idx)
 			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, sight goes on over open water and the drop)
-			if not map.sight_at(tx, ty):
+			# (a gate of bars holds a body and a shot, not the eye: act1/warden_gate.gd)
+			if not map.sight_at(tx, ty) and not map.bars.has(idx):
 				break
 			s += STEP
 	if look != null and not fresh.is_empty():

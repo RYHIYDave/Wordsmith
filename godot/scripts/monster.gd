@@ -73,6 +73,8 @@ const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
+## (THE WARDEN WEARS THE PRISON, off: act1/warden_anew.gd WARDEN_ANEW)
+const WardenAnew := preload("res://scripts/act1/warden_anew.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -570,6 +572,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
+	# (THE WARDEN WEARS THE PRISON, off: his own rules: act1/warden_anew.gd)
+	if WardenAnew.WARDEN_ANEW and kind == "warden":
+		h2 = WardenAnew.new()
+		h2.begun(self)
 	# (FLOOR 2 LONGER, THE CELL ROW: the turnkey fights by his own rules, the champion's kind under them: turnkey.gd)
 	if str(m.get("row", "")) == "turnkey":
 		h2 = Turnkey.new()
@@ -2942,6 +2948,8 @@ func _show() -> void:
 	_sprite.offset = f["offset"]
 	if FleshAnew.anew(art):
 		FleshAnew.part(self, mgr.hero if mgr != null else null)
+	if art.name == WardenAnew.DRAWN:
+		WardenAnew.dress(self)
 	if dead and kind == "fleshmancer":
 		_sprite.offset.y -= FleshAnew.still_up(self, _dead_for)
 	_sprite.flip_h = f["flip"]

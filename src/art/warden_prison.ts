@@ -179,10 +179,9 @@ export function gateSolid(long: number, up: number): Solid7 {
   return b;
 }
 /** THE GREAT GATE that cuts his hall in two, a stretch of it `long` lengths: `door`: the one small door standing open in it; `lift`: still so far up. */
-export function greatGate(long: number, door: boolean, lift: number): Solid7 {
+export function greatGate(long: number, door: boolean, lift: number, W2 = 21, DH = 74): Solid7 {
   const b = new Solid7(), rust = b.stuff({ ramp: RUST, gain: 1.4, lift: 0.0 }), iron = b.stuff({ ramp: IRON, gain: 1.5, lift: 0.05, least: 1, paint: (_u, _v, t, p) => (hash(Math.floor((p[0] - p[1]) / 5), Math.floor(p[2] / 7), 19) < 0.13 && hash(Math.floor(p[0] - p[1]), Math.floor(p[2]), 20) < 0.75 ? [rust, Math.min(4, t)] : 0) }), bright = b.stuff({ ramp: WORN, gain: 1.4, lift: 0.02, bold: 1.3 }), st = b.stuff({ ramp: STONE, gain: 1.25, lift: 0.06, least: 1 }), oak = b.stuff({ ramp: OAK, gain: 1.45, lift: 0.12 }), link = b.stuff({ ramp: WORN, gain: 1.4, lift: -0.06, least: 1, bold: 1.6 }), warm = b.stuff({ ramp: WARM, gain: 1.3, lift: 0.3, least: 2, bold: 1.4 });
-  const H = 150, n = 6, L = long, B = (nm: string, m: number, x0: number, x1: number, z0: number, z1: number, t: number, y = 0): void => { if (z1 + lift > 0) b.block(nm, m, [(x0 + x1) / 2, y, (Math.max(0.2, z0 + lift) + z1 + lift) / 2], [(x1 - x0) / 2, 0, 0], [0, t, 0], [0, 0, (z1 + lift - Math.max(0.2, z0 + lift)) / 2]); };
-  const W2 = 21, DH = 74;
+  const H = 150, n = Math.round(long / 13), L = long, B = (nm: string, m: number, x0: number, x1: number, z0: number, z1: number, t: number, y = 0): void => { if (z1 + lift > 0) b.block(nm, m, [(x0 + x1) / 2, y, (Math.max(0.2, z0 + lift) + z1 + lift) / 2], [(x1 - x0) / 2, 0, 0], [0, t, 0], [0, 0, (z1 + lift - Math.max(0.2, z0 + lift)) / 2]); };
   for (let i = 0; i < n; i++) {
     const x = ((i + 0.5) / n - 0.5) * L, m = iron, z0 = door && Math.abs(x) < W2 + 3 ? DH : 0;
     B(`u${i}`, m, x - 3.2, x + 3.2, z0, H, 3);
@@ -193,9 +192,12 @@ export function greatGate(long: number, door: boolean, lift: number): Solid7 {
   if (door) {
     // (its frame lit from beside; the leaf thrown open toward us)
     B('dj1', warm, -W2 - 3, -W2 + 3, 0, DH + 4, 5); B('dj2', warm, W2 - 3, W2 + 3, 0, DH + 4, 5); B('dl', warm, -W2 - 3, W2 + 3, DH - 2, DH + 5, 5);
-    const hx = -W2, a = 118 * D, ex: V3 = [Math.cos(a), Math.sin(a), 0], en: V3 = [-ex[1], ex[0], 0], P = (u: number, z: number, o = 0): V3 => at3([hx, 5, z + lift], ex, u, en, o);
-    for (let i = 0; i < 4; i++) b.block(`lf${i}`, oak, P(5 + i * 9.6, 36), mul(ex, 4.6), mul(en, 1.8), [0, 0, 35], (hash(i, 2, 9) - 0.5) * 0.14);
-    for (const z of [12, 40, 62]) b.block(`ls${z}`, iron, P(19.5, z), mul(ex, 20), mul(en, 2.7), [0, 0, 2.6]);
+    // (a leaf to each side, thrown open toward us)
+    for (const e of W2 > 30 ? [-1, 1] : [-1]) {
+      const wide = W2 > 30 ? W2 - 3 : 38, a = (e < 0 ? 112 : 68) * D, ex: V3 = [Math.cos(a), Math.sin(a), 0], en: V3 = [-ex[1], ex[0], 0], P = (u: number, z: number, o = 0): V3 => at3([e * W2, 5, z + lift], ex, u, en, o);
+      for (let i = 0; i < 4; i++) b.block(`lf${e}${i}`, oak, P((i + 0.5) * (wide / 4), DH / 2 - 1), mul(ex, wide / 8 - 0.2), mul(en, 1.8), [0, 0, DH / 2 - 2], (hash(i, 2, 9) - 0.5) * 0.14);
+      for (const z of [12, 40, DH - 12]) b.block(`ls${e}${z}`, iron, P(wide / 2, z), mul(ex, wide / 2 + 0.6), mul(en, 2.7), [0, 0, 2.6]);
+    }
   }
   for (const s of [1, -1]) for (let i = 0; i < 12; i++) { const z = H + lift + 4 + i * 9, f: V3 = i % 2 ? [1, 0, 0] : [0, 1, 0]; b.loft(`c${s}${i}`, link, along(Array.from({ length: 9 }, (_, j) => { const q = (j / 8) * 2 * Math.PI; return { p: at3([s * L * 0.3, 0, z], [0, 0, 1], Math.cos(q) * 6.4, f, Math.sin(q) * 3.6), x: 1.6, y: 1.6 }; }), cross([0, 0, 1], f), 4, 45)); }
   return b;
@@ -211,6 +213,22 @@ export function spikeWall(T: number, lift: number, seed: number): Solid7 {
     b.loft(`sp${i}`, iron, [R(TOP, 10), R(112, 12)], { cap: [true, false] });
     b.loft(`st${i}`, bright, [R(112, 13.4), R(lift > 0 ? 0 : 0.2, lift > 0 ? 0.3 : 2.6)], { cap: [true, false] });
     if (lift <= 0) for (let j = 0; j < 7; j++) { const a = (j / 7) * 6.283 + h, q = hash(j, seed + i, 32), d: V3 = [Math.cos(a), Math.sin(a), 0], s: V3 = [-d[1], d[0], 0]; b.block(`sl${i}${j}`, st, at3(c, d, 11 + 4 * q, [0, 0, 1], 2.6 + 3 * q), add(mul(d, 5 + 2 * q), [0, 0, 3.4 + 2 * q]), mul(s, 3.6 + 2 * q), [-0.8 * d[0], -0.8 * d[1], 1.6], (q - 0.5) * 0.12); }
+  }
+  return b;
+}
+/** ONE POINT OF THE WALL OF SPIKES, two tiles of its frame about it: a great bright head on a thin shaft, so that from above the points are seen and not what
+ *  carries them. `up`: hanging, its tip on the floor's own height; or driven into the floor to half its head, the flags heaved up round it. */
+export function wallPoint(T: number, up: boolean, seed: number): Solid7 {
+  const b = new Solid7(), rust = b.stuff({ ramp: RUST, gain: 1.4 }), iron = b.stuff({ ramp: IRON, gain: 1.6, lift: 0.1, least: 1, paint: (_u, _v, t, p) => (hash(Math.floor((p[0] - p[1]) / 5), Math.floor(p[2] / 7), 19 + seed) < 0.13 ? [rust, Math.min(4, t)] : 0) }), bright = b.stuff({ ramp: WORN, gain: 1.5, lift: 0.1, least: 1 }), st = b.stuff({ ramp: STONE, gain: 1.25, lift: 0.06, least: 1 }), hot = b.stuff({ ramp: FIRE, takes: 0, glows: true, paint: (u, _v, t) => Math.round(u) - t });
+  const S = up ? 0 : 27, TOP = 138 - S, R = (z: number, r: number): V3[] => ring([0, 0, z], [r, 0, 0], [0, r, 0], 4, undefined, 45);
+  for (const [x, y] of [[1, 0], [0, 1]] as const) b.block(`b${x}`, iron, [0, 0, TOP + x * 4], [x * T + y * 2.6, 0, 0], [0, y * T + x * 2.6, 0], [0, 0, 2.4]);
+  b.loft('shaft', iron, [R(TOP, 4.4), R(70 - S, 4.4)], { cap: [true, false] });
+  b.loft('collar', bright, [R(74 - S, 6.5), R(68 - S, 7.6), R(66 - S, 5)], { cap: [true, false] });
+  if (up) b.loft('head', bright, [R(67, 5), R(50, 14.5), R(0.2, 0.3)]);
+  else {
+    b.loft('head', bright, [R(67 - S, 5), R(50 - S, 14.5), R(0.2, 8.4)]);
+    for (let j = 0; j < 9; j++) { const a = (j / 9) * 6.283 + hash(seed, 1, 31) * 6, q = hash(j, seed, 32), d: V3 = [Math.cos(a), Math.sin(a), 0], s: V3 = [-d[1], d[0], 0]; b.block(`sl${j}`, st, at3([0, 0, 2.4 + 3.4 * q], d, 14 + 6 * q), add(mul(d, 5.4 + 3 * q), [0, 0, 4.4 + 3 * q]), mul(s, 4 + 2.6 * q), [-0.8 * d[0], -0.8 * d[1], 1.8], (q - 0.5) * 0.14); }
+    b.quad('h', hot, [-11, -11, 0.2], [11, -11, 0.2], [11, 11, 0.2], [-11, 11, 0.2], 0, -1, [1, 0, 1, 0]);
   }
   return b;
 }
