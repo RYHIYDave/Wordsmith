@@ -8,7 +8,7 @@
 //   a_<n>.png        an arch, the same four numbers, clear where it is not (alpha 0): drawn over whoever walks under it
 // Its other layings, WS_CANYON=1 (the dry falls) and 2 (the arches), go to godot/assets/canyon_n1/ and canyon_n2/. What hangs on a laying here:
 // PACKS, BEAMS, CHESTS and the rest of LAID below; its way and its rock are art/canyon_slot.ts's PLANS.
-//   npx tsx tools/godot_canyon.ts [--data] [--ground [--rough]] [--spirit]   (nothing given: all; the ground takes four hands about two minutes)
+//   npx tsx tools/godot_canyon.ts [--data] [--ground [--rough] [--hall]] [--spirit]   (nothing given: all; the ground takes four hands about two minutes)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
@@ -24,6 +24,8 @@ const args = process.argv.slice(2);
 const all = args.length === 0;
 const BLOCK = 512;
 const HANDS = 4;
+/** (--hall: only the blocks about the hall, x 4 and on, the same rock in every laying) */
+const HALL_ONLY = args.includes('--hall');
 /** The ground's height is written this many times to a tile. */
 const HG = FALLS.length ? 4 : 1;
 const { w, h } = LAND;
@@ -66,9 +68,9 @@ if (args.includes('--hand')) {
   const hand = Number(args[args.indexOf('--hand') + 1]);
   // (--rough: a dot in four, for a quick look)
   const G = args.includes('--rough') ? 2 : 1;
-  ARCHES.forEach((_, k) => { if (k % HANDS === hand) arches(k); });
+  if (!HALL_ONLY) ARCHES.forEach((_, k) => { if (k % HANDS === hand) arches(k); });
   blocks().forEach(([bx, by], n) => {
-    if (n % HANDS !== hand) return;
+    if (n % HANDS !== hand || (HALL_ONLY && bx < 4)) return;
     const d = new Uint8Array(BLOCK * BLOCK * 4);
     for (let j = 0; j < BLOCK; j++) for (let i = 0; i < BLOCK; i++) {
       const q = (j * BLOCK + i) * 4;
@@ -381,7 +383,7 @@ if (all || args.includes('--ground')) {
   const kept = new Set(blocks().map(([x, y]) => `g_${x}_${y}.png`));
   for (const f of fs.readdirSync(OUT)) if (/^g_-?\d+_-?\d+\.png$/.test(f) && !kept.has(f)) fs.rmSync(`${OUT}/${f}`), fs.rmSync(`${OUT}/${f}.import`, { force: true });
   await Promise.all(Array.from({ length: HANDS }, (_, i) => new Promise<void>((ok, no) => {
-    spawn('npx', ['tsx', 'tools/godot_canyon.ts', '--hand', String(i), ...(args.includes('--rough') ? ['--rough'] : [])], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`hand ${i}: ${c}`)) : ok()));
+    spawn('npx', ['tsx', 'tools/godot_canyon.ts', '--hand', String(i), ...(args.includes('--rough') ? ['--rough'] : []), ...(HALL_ONLY ? ['--hall'] : [])], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`hand ${i}: ${c}`)) : ok()));
   })));
   console.log(`ground: ${kept.size} blocks in ${Math.round((Date.now() - t0) / 1000)} s`);
 }
