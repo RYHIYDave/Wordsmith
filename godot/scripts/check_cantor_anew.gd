@@ -9,7 +9,7 @@ const DR := Vector2(1, 0.5)
 const DL := Vector2(-1, 0.5)
 const LOOK := {
 	"stand": [-1, DL, 2.2, 0.6], "walk": [9, DR, 7.0, 1.12], "strike_held": [0, R, 2.6, 0.86], "strike_fall": [0, R, 3.4, 1.0], "strike_blow": [0, R, 2.6, 1.05], "strike_dl": [0, DL, 2.4, 1.05], "strike_echo": [0, R, 3.4, 1.5],
-	"shout_breath": [1, DR, 3.6, 0.88], "shout_let": [1, DR, 3.6, 1.07], "shout_out": [1, DR, 4.2, 1.2], "shout_wall": [1, R, 4.2, 1.42], "shout_back": [1, DR, 3.0, 1.66],
+	"shout_breath": [1, DR, 3.6, 0.88], "shout_let": [1, DR, 3.6, 1.07], "shout_front": [1, Vector2(0, 1), 3.4, 1.2], "shout_out": [1, DR, 4.2, 1.2], "shout_wall": [1, R, 4.2, 1.42], "shout_back": [1, DR, 3.0, 1.66],
 	"copies_ring": [2, Vector2(0, 1), 3.4, 0.8], "copies_torn": [2, Vector2(0, 1), 3.4, 1.05], "rock_ram": [3, DR, 3.4, 0.44], "rock_sing": [3, DR, 3.4, 1.2], "rock_fall": [3, Vector2(0, 1), 3.4, 1.72],
 	"struck": [8, DR, 1.6, 0.1], "death_note": [7, DR, 3.6, 0.75], "death_torn": [7, DR, 3.6, 1.26], "death_gone": [7, DR, 3.6, 1.5], "death_bell": [7, DR, 3.6, 2.4],
 }
@@ -128,9 +128,18 @@ func _film() -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
 	# (Godot's movie is of a size of its own: kept for its sound; every picture as the phone shows it in <shots>/frames/, named by its frame)
 	DirAccess.make_dir_recursive_absolute(dir + "/frames")
+	var said := {"v": "-"}
 	RenderingServer.frame_post_draw.connect(func():
 		var img: Image = M.get_viewport().get_texture().get_image()
-		img.save_jpg("%s/frames/%05d.jpg" % [dir, Engine.get_frames_drawn()], 0.92))
+		img.save_jpg("%s/frames/%05d.jpg" % [dir, Engine.get_frames_drawn()], 0.92)
+		# (what he is doing, for the film's captions)
+		var bs = Pf._boss
+		var now := "" if bs == null or not is_instance_valid(bs) else ("dead" if bs.dead else ("" if bs.h2.act == null else str(bs.h2.acts()[bs.h2.act["i"]]["id"])))
+		if bs != null and is_instance_valid(bs) and not bs.dead and now == "" and bs.h2.mode == "walk":
+			now = "walk"
+		if now != said["v"]:
+			said["v"] = now
+			print("CANTORANEW CAPTION %d %s" % [Engine.get_frames_drawn(), now]))
 	# (the thumb's marks as the phone draws them, while the hands are the check's: on only as the frame is drawn)
 	if M._touch != null:
 		var off := func(): M._touch.on = false

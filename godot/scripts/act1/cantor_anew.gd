@@ -7,6 +7,8 @@ extends RefCounted
 ## ITS SWITCH, off: `--cantoranew=1` (main.gd).
 static var CANTOR_ANEW := false
 const FIGURE := "cantor_anew"
+## (how far over the floor the marks over him stand, game pixels: over his tallest pipe; today's 58)
+const HEAD := 90.0
 const INKS := "res://assets/monsters/cantor_anew_inks.png"
 ## (a blow of so much of his life, or half his life gone, cracks a pipe for good)
 const HEAVY := 0.04

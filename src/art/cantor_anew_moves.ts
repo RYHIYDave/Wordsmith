@@ -11,7 +11,7 @@ import type { Mob, MobMove, Moment } from './new_mobs3';
 import { LOOK0, bellAt, paintAnew } from './cantor_anew';
 import type { AnewPicture, Look } from './cantor_anew';
 import type { Stage } from './skin';
-import { add, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
+import { add, dot, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Motion, Posed, V3 } from './skeleton';
 
 const B = CANTOR_BODY, R = CANTOR_REST, D = Math.PI / 180;
@@ -38,7 +38,7 @@ function strike(): Motion {
   const pz = c([[0, 0], [0.14, -7], [warn, 4.5], [G, 6], [hit, -15], [H1, -15.5], [skid, -15], [1.5, -13], [1.86, -3], [long, 0]]);
   const pitch = c([[0, 0], [0.14, 10], [warn, -6], [G, -9], [0.955, 6], [hit, 27], [H1, 28], [skid, 29], [1.5, 25], [1.86, 6], [long, 0]]);
   const bend = c([[0, 0], [0.14, 14], [warn, -10], [G, -15], [0.96, 4], [hit, 27], [H1, 28], [skid, 29], [1.5, 24], [1.86, 4], [long, 0]]);
-  const up = c([[0, 0], [0.14, -8], [warn, 14], [G, 16], [hit, 34], [H1, 34], [skid, 32], [1.5, 24], [1.86, 4], [long, 0]]);
+  const up = c([[0, 0], [0.14, -8], [warn, 14], [G, 16], [hit, 48], [H1, 52], [skid, 50], [1.5, 34], [1.86, 4], [long, 0]]);
   const turn = c([[0, 0], [warn, -q0('faceTurn')], [1.9, -q0('faceTurn')], [long, 0]]);
   const lfx = c([[0, 0], [G, 0], [hit, 40], [1.52, 40], [1.88, 0], [long, 0]]);
   const lfz = c([[0, 0], [G, 0], [0.95, 9], [hit, 0], [1.52, 0], [1.7, 8], [1.88, 0], [long, 0]]);
@@ -92,7 +92,7 @@ function shout(): Motion {
   const pz = c([[0, 0], [warn, 2], [G, 1], [hit, -14], [1.12, -16], [1.5, -14], [1.8, -4], [long, 0]]);
   const pitch = c([[0, 0], [warn, -12], [G, -19], [hit, 31], [1.12, 33], [1.44, 32], [1.52, 22], [1.8, 6], [long, 0]]);
   const bend = c([[0, 0], [warn, -26], [G, -37], [hit, 33], [1.12, 36], [1.44, 35], [1.52, 24], [1.8, 5], [long, 0]]);
-  const up = c([[0, 0], [warn, 26], [G, 34], [hit, 46], [1.12, 50], [1.44, 50], [1.8, 6], [long, 0]]);
+  const up = c([[0, 0], [warn, 26], [G, 34], [hit, 62], [1.12, 70], [1.44, 70], [1.8, 6], [long, 0]]);
   const turn = c([[0, 0], [0.3, -q0('faceTurn')], [1.8, -q0('faceTurn')], [long, 0]]);
   const lfx = c([[0, 0], [G, 0], [hit, 30], [1.6, 30], [1.88, 0], [long, 0]]);
   const lfz = c([[0, 0], [G, 0], [0.95, 8], [hit, 0], [1.6, 0], [1.74, 7], [1.88, 0], [long, 0]]);
@@ -263,9 +263,15 @@ function fallen(u: number, L: Look, cl: V3): Partial<Look> {
 }
 const upTo = (t: number, a: number, b: number): number => smooth((t - a) / (b - a));
 const bump = (t: number, a: number, b: number, c1: number, d: number): number => upTo(t, a, b) * (1 - upTo(t, c1, d));
+/** THE CROWN HAS WEIGHT: it goes where his back was a moment ago (to his left, and back), as far as so long a thing hangs behind. */
+function lagOf(move: string, m: Moment): readonly [number, number] {
+  const was = momentAnew(move, m.t - 0.09).s.chest[2], [cf, cl] = m.s.chest;
+  const k = (v: number): number => Math.max(-0.42, Math.min(0.42, v * 0.75));
+  return [k(dot(was, cl)), k(-dot(was, cf))];
+}
 export function lookOf(move: string, m: Moment): Look {
   const { s, q, t } = m;
-  const L: Look = { ...LOOK0, t, come: m.come, sing: q.draw, staff: staffOf(s, q), flutter: t };
+  const L: Look = { ...LOOK0, t, come: m.come, lag: lagOf(move, m), sing: q.draw, staff: staffOf(s, q), flutter: t };
   const breath = Math.sin((t / CANTOR_STAND_LONG) * Math.PI * 2 - 0.4);
   const fwd: V3 = [s.hips[0][0], s.hips[0][1], 0];
   switch (move) {
@@ -279,13 +285,13 @@ export function lookOf(move: string, m: Moment): Look {
       const S = CANTOR_STRIKE, held = bump(t, S.warn, S.warn + 0.1, STRIKE_LET - 0.02, STRIKE_LET);
       return { ...L, leftOn: t > 0.12 && t < 1.55, jaw: 0.75 * bump(t, STRIKE_LET, S.hit, 1.25, 1.6), open: 0.1 + 0.5 * held - 0.35 * bump(t, STRIKE_LET, S.hit, 1.1, 1.3), shake: 0.25 * held + (t > S.hit ? Math.exp(-(t - S.hit) * 7) : 0) + (t > 1.45 ? 0.8 * Math.exp(-(t - 1.45) * 8) : 0),
         swing: held * 0.3 * Math.sin(t * 50) + ring(t - S.hit, 0.4) + ring(t - S.hit - S.echo, 0.4), clap: held * Math.sin(t * 50 - 1) + (t >= S.hit ? Math.cos((t - S.hit) * 26) * Math.exp(-(t - S.hit) * 3) : 0),
-        fling: 0.75 * bump(t, STRIKE_LET - 0.02, 0.96, 1.5, 1.8), nod: [0, 0.18 * bump(t, STRIKE_LET, 0.97, 1.4, 1.7) - 0.1 * Math.max(0, ring(t - S.hit, 1))] };
+        fling: 0.75 * bump(t, STRIKE_LET - 0.02, 0.96, 1.5, 1.8), nod: [0, 0.5 * bump(t, S.hit + 0.02, 1.1, 1.4, 1.75) - 0.12 * ring(t - S.hit, 1)] };
     }
     case 'shout': {
       const S = CANTOR_SHOUT, fill = bump(t, 0.05, S.warn, 0.93, 0.98), out = bump(t, 0.95, 1.0, 1.38, 1.5);
       return { ...L, jaw: 0.12 * fill + bump(t, 0.94, 1.0, 1.4, 1.6), open: 0.1 + 0.95 * fill + 0.45 * out, shake: 0.25 * upTo(t, S.warn, 0.9) * (t < 0.95 ? 1 : 0) + 1.2 * out + (t > S.back ? 0.8 * Math.exp(-(t - S.back) * 8) : 0),
         swing: 0.08 * Math.sin(t * 6) - 0.5 * out * Math.abs(Math.sin(t * 30)), clap: out * Math.sin(t * 34) + ring(t - S.back, 1),
-        nod: [0, 0.2 * bump(t, 0.6, 0.9, 0.93, 0.975) + 0.08 * bump(t, 0.97, 1.04, 1.4, 1.6)], wind: add(mul(fwd, -11 * out), mul(fwd, 3.2 * fill * (t < 0.93 ? 1 : 0) + 7 * (t > S.back ? Math.exp(-(t - S.back) * 6) : 0))) };
+        nod: [0, 0.2 * bump(t, 0.6, 0.9, 0.93, 0.975) - 0.5 * bump(t, 0.94, 0.995, 1.005, 1.06) + 0.62 * bump(t, 1.02, 1.1, 1.38, 1.62)], wind: add(mul(fwd, -11 * out), mul(fwd, 3.2 * fill * (t < 0.93 ? 1 : 0) + 7 * (t > S.back ? Math.exp(-(t - S.back) * 6) : 0))) };
     }
     case 'copies': {
       const C = CANTOR_COPIES, up = bump(t, 0.3, C.raise, 1.2, 1.6);

@@ -3018,6 +3018,7 @@ const YELLOW_NAME := Color("#ffe070")
 const Looks := preload("res://scripts/fx_looks.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
+const Anew8 := preload("res://scripts/act1/cantor_anew.gd")
 var _over: _Over
 
 
@@ -3025,6 +3026,9 @@ var _over: _Over
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE CANTOR PAINTED AGAIN: his pipes stand far over him, act1/cantor_anew.gd HEAD)
+	if art != null and art.inked:
+		return Anew8.HEAD
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own

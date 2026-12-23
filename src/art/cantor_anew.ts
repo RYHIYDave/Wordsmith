@@ -59,6 +59,8 @@ export interface Look {
   shake: number;
   /** How far the crown nods to his left, and back. */
   nod?: readonly [number, number];
+  /** And how far it hangs behind his own turning. */
+  lag?: readonly [number, number];
   /** How far each pipe is gone (0 whole, 1 burst away). */
   burst?: readonly number[];
   /** The bell: out to his right (a share of a right angle), flung along the staff (0 hangs), and the clapper's own way (-1 to 1). */
@@ -82,37 +84,30 @@ export interface Look {
 export const LOOK0: Look = { t: 0, come: [0, 0, 0], jaw: 0, sing: 0.4, open: 0, shake: 0, swing: 0, fling: 0, clap: 0, wind: [0, 0, 0], flutter: 0, torn: 0, staff: { foot: [0, 0, 0], up: [0, 0, 1] }, leftOn: false };
 
 /** His canvas, his floor point on it. */
-export const ANEW_CANVAS = { w: 460, h: 460, ax: 230, ay: 320 } as const;
+export const ANEW_CANVAS = { w: 520, h: 480, ax: 260, ay: 340 } as const;
 
 // =============================================================================================
 // HIS PIPES
-const P_LONG = [27, 36, 38, 47, 54, 44, 43, 33, 28];
-const P_R = [1.9, 2.4, 2.1, 2.7, 3.2, 2.5, 2.5, 2.2, 2.0];
-/** (broken off at the top: how ragged) */
-const P_RAG = [2.2, 0, 3.4, 0.4, 0, 2.6, 0.3, 0, 3.0];
+// IN ORDER, as an organ's: the back row tall (his 0th, 2nd, 4th, 6th, 8th), the front row short between them, both climbing evenly to the middle.
+const P_LONG = [56, 36, 70, 47, 84, 47, 70, 36, 56];
+const P_R = [2.5, 2.1, 2.7, 2.3, 3.0, 2.3, 2.7, 2.1, 2.5];
 export interface Pipe { pts: V3[]; r: number; dir: V3; top: V3 }
-export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'nod'>): Pipe[] {
+export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'nod' | 'lag'>): Pipe[] {
   const [cf, cl, cu] = s.chest;
   const back = mul(cf, -1);
   const at = add(add(s.ribs, mul(back, B.ribDeep + 0.4)), mul(cu, B.chest * 0.3));
-  const wide = 1 + 0.85 * L.open;
-  const nod = L.nod ?? [0, 0];
+  const wide = 1 + 1.1 * L.open;
+  const nod = [(L.nod?.[0] ?? 0) + (L.lag?.[0] ?? 0), (L.nod?.[1] ?? 0) + (L.lag?.[1] ?? 0)];
   return P_LONG.map((long, n) => {
     const i = n - 4, k = Math.abs(i), front = (k & 1) === 1;
-    const foot = add(add(at, mul(cl, i * 3.9)), add(mul(back, (front ? 0.4 : 4.2) - 0.25 * k), mul(cu, -0.5 * k)));
+    const foot = add(add(at, mul(cl, i * 3.25)), add(mul(back, (front ? 0.4 : 4.6) - 0.25 * k), mul(cu, -0.4 * k)));
     const j1 = L.shake * 0.07 * Math.sin(L.t * 67 + n * 2.3), j2 = L.shake * 0.05 * Math.cos(L.t * 53 + n * 1.7);
-    const out = i * 0.125 * wide + (h1(n, 3) - 0.5) * 0.06 + j1 + nod[0];
-    const lean = 0.15 + (front ? 0 : 0.1) + 0.12 * L.open + j2 + nod[1];
-    const pts: V3[] = [foot];
-    let p = foot;
-    let dir: V3 = cu;
-    const N = 5;
-    for (let q = 0; q < N; q++) {
-      const u = (q + 0.5) / N;
-      dir = norm(add(add(cu, mul(cl, out * (0.45 + 1.0 * u))), mul(back, lean * (1.25 - 0.7 * u))));
-      p = add(p, mul(dir, long / N));
-      pts.push(p);
-    }
+    const out = i * 0.052 * wide + j1 + nod[0];
+    const lean = 0.2 + (front ? 0 : 0.07) + 0.1 * L.open + j2 + nod[1];
+    // (straight, each)
+    const dir = norm(add(add(cu, mul(cl, out)), mul(back, lean)));
+    const N = 5, pts = Array.from({ length: N + 1 }, (_, q) => add(foot, mul(dir, (long * q) / N)));
+    const p = pts[N];
     return { pts, r: P_R[n], dir, top: p };
   });
 }
@@ -344,42 +339,55 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     if (burst >= 1) return;
     const { r } = pp;
     const name = `pipe${n}`;
+    const long = P_LONG[n], sounds = sing > 0.62;
+    // (AN ORGAN PIPE'S MOUTH, low on it, before and behind: the dark slit, the lit lip over it, the flat below)
+    const m0 = n % 2 ? 15 : 24;
     const BONE = st(RAMPS.bone, { gain: 1.28, lift: 0.02, whole: 4, paint: (u, v, tone) => {
-      // (a long crack or two, and the split where it was struck)
-      const z = 0.31 + 0.05 * Math.sin(u * 23 + n) + 0.02 * Math.sin(u * 61);
-      if (h1(n, 5) > 0.35 && u > 0.55 && Math.abs(v - z) < 0.035) return -2;
-      if (n === 5 && u > 0.28 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * (u - 0.28)) return [CRACK, tone];
-      // (the slot of an organ's pipe, seen from behind)
-      if (u > 0.3 && u < 0.4 && (v < 0.1 || v > 0.9)) return sing > 0.5 ? [FIRE2, 3] : [HOLLOW, 2];
+      const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
+      if (n === 5 && d > 20 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
+      if (face < 0.14) {
+        if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : [HOLLOW, 1];
+        if (d >= m0 + 3 && d < m0 + 5) return [BONE, Math.min(5, tone + 1)];
+        if (d > m0 - 3 && d <= m0) return [BONE, Math.max(1, tone - 1)];
+      }
       return tone;
     } });
     b.stuffs[BONE].paint = wrapTone(b.stuffs[BONE].paint as NonNullable<Stuff['paint']>);
     const N = pp.pts.length;
-    const rag = P_RAG[n];
-    const prof = [0.86, 0.98, 0.9, 0.92, 1.0, 1.16];
+    const rag = n === 1 || n === 6 ? 2.2 : 0.3;
+    const prof = [0.92, 0.98, 1, 1, 1, 1.1];
     const rings = along(pp.pts.map((p, i) => ({ p, x: r * prof[i], y: r * prof[i] })), back, 9, 12);
     rings[N - 1] = rings[N - 1].map((p, j) => add(p, mul(pp.dir, rag * (h1(n * 9 + j, 1) - 0.62))));
     b.loft(name, BONE, rings);
     // (its wall, and what is in it)
     const c = pp.top;
     const inn = (k: number, d: number): V3[] => rings[N - 1].map((p, j) => { const o = add(c, mul(pp.dir, dot(sub(p, c), pp.dir))); return add(lerp3(o, d ? add(lerp3(c, rings[N - 1][j], 1), mul(pp.dir, -dot(sub(p, c), pp.dir))) : p, k), mul(pp.dir, -d)); });
-    b.loft(`${name}lip`, BONE, [rings[N - 1], inn(0.68, 0)], { dk: () => 0.1 });
-    b.loft(`${name}in`, FIRE, [inn(0.68, 0), inn(0.62, 2.2)]);
+    b.loft(`${name}lip`, BONE, [rings[N - 1], inn(0.68, 0)]);
+    b.loft(`${name}in`, HOLLOW, [inn(0.68, 0), inn(0.62, 2.2)]);
     const deep = inn(0.62, 2.2), mid = add(c, mul(pp.dir, -2.6));
-    for (let j = 0; j < deep.length; j++) b.tri(`${name}in`, FIRE3, mid, deep[j], deep[(j + 1) % deep.length]);
-    // (iron round it)
-    for (const [u, w] of (n % 2 ? [[0.5, 1.5]] : [[0.36, 1.3], [0.74, 1.6]]) as [number, number][]) {
-      const q = u * (N - 1), i0 = Math.floor(q), p = lerp3(pp.pts[i0], pp.pts[i0 + 1], q - i0), d = norm(sub(pp.pts[i0 + 1], pp.pts[i0]));
-      const rr = r * (0.92 + 0.28);
-      b.loft(`${name}b${u}`, IRON, along([{ p: add(p, mul(d, -w)), x: rr, y: rr }, { p: add(p, mul(d, w)), x: rr, y: rr }], back, 9, 12), { cap: [true, true] });
-    }
+    for (let j = 0; j < deep.length; j++) b.tri(`${name}in`, sounds ? FIRE3 : HOLLOW, mid, deep[j], deep[(j + 1) % deep.length]);
   });
-  // (the great bone they grow out of, through the mantle, between his shoulder blades: knuckled, no two alike)
-  const root = add(add(s.ribs, mul(back, B.ribDeep + 2.4)), mul(cu, B.chest * 0.3 - 1));
-  const KNUCKLE = st(RAMPS.bone, { gain: 1.25, edge: true });
-  for (let i = -2; i <= 2; i++) b.ball(`root${i}`, KNUCKLE, add(add(root, mul(cl, i * 6.2)), add(mul(cu, -1.2 * Math.abs(i) + 0.6 * h1(i + 5)), mul(back, 1.2 - 0.5 * Math.abs(i)))), mul(cl, 4.4), mul(back, 4.4), mul(cu, 3.8), 4, 7);
+  // (the iron rail that holds each row, before and behind it, bent as the fan is)
+  for (const [row, d, o] of [[[0, 2, 4, 6, 8], 37, 0], [[1, 3, 5, 7], 25, 0]] as const) {
+    void o;
+    const on = row.filter((n) => (L.burst?.[n] ?? 0) < 1);
+    if (on.length < 2) continue;
+    for (const s2 of [1, -1]) {
+      const ps = on.map((n) => ({ p: add(add(pipes[n].pts[0], mul(pipes[n].dir, d)), mul(back, s2 * (pipes[n].r + 0.5))), x: 1.05, y: 0.7 }));
+      const e0 = norm(sub(ps[0].p, ps[1].p)), e1 = norm(sub(ps[ps.length - 1].p, ps[ps.length - 2].p));
+      ps.unshift({ ...ps[0], p: add(ps[0].p, mul(e0, 3.4)) }); ps.push({ ...ps[ps.length - 1], p: add(ps[ps.length - 1].p, mul(e1, 3.4)) });
+      b.loft(`rail${d}${s2}`, IRON, along(ps, cu, 4, 45), { cap: [true, true] });
+    }
+  }
+  // (a bone's knuckle at the foot of each, where they come through the mantle between his shoulder blades)
+  const KNUCKLE = st(RAMPS.bone, { gain: 1.25, whole: 4 });
+  pipes.forEach((pp, n) => {
+    if ((L.burst?.[n] ?? 0) >= 1) return;
+    const r = pp.r * 1.75;
+    b.ball(`root${n}`, KNUCKLE, add(pp.pts[0], mul(pp.dir, 2.2)), mul(cl, r), mul(back, r), mul(pp.dir, r * 0.95), 4, 7);
+  });
 
-  headSolid(b, s, L, { SKIN: FACE, HOLLOW, FIRE2, FIRE3, EYE });
+  headSolid(b, s, L, { SKIN: FACE, HOLLOW, FIRE2, FIRE3, EYE, TOOTH: st(RAMPS.bone, { gain: 0.4, lift: 0.5, bold: 2.4, takes: 0 }) });
 
   // ---- his light ----
   if (L.jaw > 0.12 || sing > 0.6) {
@@ -495,7 +503,7 @@ function handSolid(b: Solid7, m: number, side: 'L' | 'R', hand: V3, fore: V3, L:
 
 const HEAD_K = 1.18;
 /** HIS HEAD: long, gaunt, hairless: a high forehead, hollow cheeks, a heavy brow, a jaw that drops too far. */
-function headSolid(b: Solid7, s: Skeleton, L: Look, m: { SKIN: number; HOLLOW: number; FIRE2: number; FIRE3: number; EYE: number }): void {
+function headSolid(b: Solid7, s: Skeleton, L: Look, m: { SKIN: number; HOLLOW: number; FIRE2: number; FIRE3: number; EYE: number; TOOTH: number }): void {
   const [ff, fl, fu] = s.face;
   const K = HEAD_K;
   const P = (f: number, l: number, u: number): V3 => add(s.head, add(mul(ff, f * K), add(mul(fl, l * K * 0.92), mul(fu, u * K))));
@@ -527,8 +535,8 @@ function headSolid(b: Solid7, s: Skeleton, L: Look, m: { SKIN: number; HOLLOW: n
   }
   for (const sd of [1, -1]) b.block(`ear${sd}`, m.SKIN, P(-0.6, sd * 4.5, 1.0), mul(ff, 0.9), mul(fl, 0.5), mul(fu, 2.0));
   // (his jaw: on its hinge before his ears)
-  const ang = (4 + 40 * L.jaw) * D, co = Math.cos(ang), si = Math.sin(ang), hf = -0.4, hu = -0.6, drop = 1.6 * L.jaw;
-  const J = (f: number, l: number, u: number): V3 => { const x = f - hf, y = u - hu; return P(hf + x * co + y * si, l * (1 - 0.08 * L.jaw), hu - x * si + y * co - drop); };
+  const ang = (4 + 52 * L.jaw) * D, co = Math.cos(ang), si = Math.sin(ang), hf = -0.4, hu = -0.6, drop = 4 * L.jaw;
+  const J = (f: number, l: number, u: number): V3 => { const x = f - hf, y = u - hu; return P(hf + x * co + y * si, l * (1 + 0.26 * L.jaw), hu - x * si + y * co - drop); };
   const half = (h: Half, u: number[]): V3[] => [...h.map(([f, l], i) => J(f, l, u[i])), ...h.slice(1, -1).map(([f, l], i) => J(f, -l, u[i + 1])).reverse()];
   const lipJ: Half = [[4.7, 0], [4.2, 1.45], [2.5, 2.4], [0.2, 3.1], [-1.6, 2.9], [-1.8, 0]];
   b.loft('jaw', m.SKIN, [
@@ -538,17 +546,24 @@ function headSolid(b: Solid7, s: Skeleton, L: Look, m: { SKIN: number; HOLLOW: n
   ], { cap: [false, true] });
   // (what is between: his throat, burning when he sings; strings of skin at the corners)
   const lipU: Half = [[4.3, 0], [3.9, 1.3], [2.3, 2.3], [0, 2.9]];
-  const mouthM = L.sing > 0.5 || L.jaw > 0.2 ? m.FIRE2 : m.HOLLOW;
+  const mouthM = m.HOLLOW;
   for (const sd of [1, -1]) for (let i = 0; i < 3; i++) {
     const a = P(lipU[i][0] - 0.5 - 1.6 * L.jaw, sd * lipU[i][1] * 0.95, -2.2), c = P(lipU[i + 1][0] - 0.5 - (i < 1 ? 1.2 * L.jaw : 0), sd * lipU[i + 1][1] * 0.95, -2.2);
     const a2 = J(lipJ[i][0] - 0.5 - 1.2 * L.jaw, sd * lipJ[i][1] * 0.95, -3.0), c2 = J(lipJ[i + 1][0] - 0.5, sd * lipJ[i + 1][1] * 0.95, -3.0);
     b.quad('throat', i < 2 ? mouthM : m.HOLLOW, a, c, c2, a2);
   }
   if (L.jaw > 0.25) {
-    // (the hottest of it, deep in; and the cheeks stretched thin)
-    const q = lerp3(P(3.2, 0, -2.2), J(3.4, 0, -3.0), 0.5);
-    b.block('throat2', m.FIRE3, q, mul(ff, 0.5), mul(fl, 1.0), mul(fu, 0.6 + 2.2 * L.jaw));
-    for (const sd of [1, -1]) b.quad('cheek', m.SKIN, P(1.6, sd * 3.0, -2.4), P(-1.4, sd * 3.2, -2.2), J(-1.2, sd * 2.8, -2.2), J(0.9, sd * 2.8, -2.4), -0.12);
+    // (A SINGER'S MOUTH, torn wide: a dark round, his long teeth above, the light behind the teeth; the cheeks stretched thin)
+    const w = 2.9 + 0.7 * L.jaw, high = 1.6 + 1.7 * L.jaw;
+    const row = (f: number, u: number, k: number): V3[] => [-1, -0.62, -0.22, 0.22, 0.62, 1].map((x) => P(f - 1.5 * x * x, x * w * k, u));
+    const up = row(4.1, -2.4, 1), lo = row(3.5, -2.4 - high, 0.94);
+    for (let i = 0; i < 5; i++) b.quad('throat2', m.FIRE2, up[i], up[i + 1], lo[i + 1], lo[i]);
+    // (four of them, long, apart)
+    for (const [i, x] of [-1.95, -0.7, 0.55, 1.8].entries()) {
+      const f0 = 5.3 - 0.16 * x * x, long = i % 3 ? 2.7 : 1.9;
+      b.quad(`tooth${i}`, m.TOOTH, P(f0, x - 0.44, -2.1), P(f0, x + 0.44, -2.1), P(f0 - 0.2, x + 0.34, -2.1 - long), P(f0 - 0.2, x - 0.34, -2.1 - long), 0.5);
+    }
+    for (const sd of [1, -1]) b.quad('cheek', m.SKIN, P(1.2, sd * 3.2, -2.4), P(-1.4, sd * 3.2, -2.2), J(-1.2, sd * 2.8, -2.2), J(0.6, sd * 2.8, -2.4), -0.12);
   }
   for (const sd of [1, -1]) for (const e of [1.7, 2.6]) b.dot(P(3.7, sd * e, 1.95), m.EYE, 3, 'head', 0, 0, e > 2 ? 0.4 : 1.8);
 }

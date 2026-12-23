@@ -41,14 +41,14 @@ const save = (o: Px): void => writeFileSync(out, Buffer.from(encodePng(o.w, o.h,
 if (what === 'look') {
   const ss = (rest[0] ? rest[0].split(',') : SIDES) as WuSide[];
   const rows = rest[1] === 'new' ? [ss.map((s) => anew(s, 'stand', 0))] : [ss.map((s) => now(s, 'stand', 0)), ss.map((s) => anew(s, 'stand', 0))];
-  save(sheet(rows, 104, 168, 150, K));
+  save(sheet(rows, 120, 212, 194, K));
 } else if (what === 'one') {
   const [move, t] = (rest[1] ?? 'stand:0').split(':');
-  save(sheet([[(rest[2] === 'today' ? now : anew)(rest[0] as WuSide, move, Number(t))]], 120, 170, 152, K));
+  save(sheet([[(rest[2] === 'today' ? now : anew)(rest[0] as WuSide, move, Number(t))]], 130, 214, 196, K));
 } else if (what === 'strip') {
   const [side, move, a, z, n, w = '200', cols = '6'] = rest;
   const cells = Array.from({ length: Number(n) }, (_, i) => anew(side as WuSide, move, Number(a) + ((Number(z) - Number(a)) * i) / Math.max(1, Number(n) - 1)));
   const rows: Cell[][] = [];
   for (let i = 0; i < cells.length; i += Number(cols)) rows.push(cells.slice(i, i + Number(cols)));
-  save(sheet(rows, Number(w), 230, 200, K));
+  save(sheet(rows, Number(w), 270, 235, K));
 }

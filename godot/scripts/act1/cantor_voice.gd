@@ -220,6 +220,60 @@ static func _walls(P, p: Dictionary, c: Vector2, base: float) -> Array:
 	return out
 
 
+## A RIDGE OF SAND standing on an arc round `c`, `r` tiles off and `half` to either side of `base`: columns two dots wide, thrown up `tall` dots at the
+## crest and leaning the way it runs, lit from the upper left, a thin hot thread of pink along the crest and nowhere else. One drawing for the whole of it.
+const DUNE: Array[Color] = [Color("#4a2c46"), Color("#8a5a54"), Color("#b8805e"), Color("#deb082"), Color("#fce0b4")]
+static func _ridge(L: Lay, c: Vector2, base: float, half: float, r: float, tall: float, k: float, run: float, seed: int, copy: bool) -> void:
+	var n := clampi(ceili(r * half * 2.0 * 45.0 / 3.0), 10, 170)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var see := 0.72 if copy else 1.0
+	for i in n:
+		var q := (i + 0.5) / n
+		var a := base + half * (2.0 * q - 1.0)
+		var at := c + _dir(a) * r
+		var g := Iso.to_screen(at.x, at.y)
+		var over := g.y > L.line
+		if over != L.over or not _open(L.P, at):
+			continue
+		var along := q * n
+		# (its crest: long swells, a tongue thrown higher here and there; its ends run out to nothing)
+		var w := 0.62 + 0.2 * sin(along * 0.21 + seed) + 0.12 * sin(along * 0.57 + seed * 2.0) + (0.5 * _h(i / 2, seed) if _h(i / 3, seed + 1.0) > 0.78 else 0.0)
+		# (nearer the eye than the hero it stands low)
+		var h := tall * w * pow(sin(PI * clampf(q * 0.96 + 0.02, 0.0, 1.0)), 0.45) * (0.66 if over else 1.0)
+		if h < 2.0:
+			continue
+		var way := Iso.to_screen(cos(a), sin(a)).normalized() * run
+		var lit := 0.5 - 0.5 * way.x
+		var x := roundf(g.x / 2.0) * 2.0
+		var y := roundf(g.y / 2.0) * 2.0
+		var lean := roundf(way.x * h * 0.16) * 2.0
+		# (from the foot: its shade on the bare ground, the dark of its foot, its flank, its lit shoulder, the thread at the crest)
+		var bands := [[0.0, 0.2, DUNE[0]], [0.2, 0.55, DUNE[1] if lit < 0.35 else DUNE[2]], [0.55, 0.86, DUNE[2] if lit < 0.35 else DUNE[3]], [0.86, 1.0, DUNE[4]]]
+		for b in bands:
+			_col(pts, cols, idx, x + lean * float(b[0]), y - h * float(b[1]), y - h * float(b[0]), Color(b[2], see))
+		if k > 0.15 and _h(i / 4, seed + 3.0) < 0.55 + 0.45 * k:
+			_col(pts, cols, idx, x + lean, y - h - (4.0 if k > 0.8 and i % 7 < 3 else 2.0), y - h, Color(PINK[3] if k > 0.8 and _h(i / 3, seed + 4.0) > 0.7 else PINK[2], minf(1.0, 0.4 + k)))
+		# (grains flung off the crest)
+		if _h(i, seed + 5.0) > 0.8:
+			_col(pts, cols, idx, x + lean * 1.5 + way.x * 6.0, y - h * 1.3 - 6.0 * _h(i, seed + 6.0), y - h * 1.3 - 6.0 * _h(i, seed + 6.0) + 2.0, Color(DUNE[3], see))
+	if not pts.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(L.c.get_canvas_item(), idx, pts, cols)
+
+
+static func _col(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, x: float, y0: float, y1: float, col: Color) -> void:
+	var o := pts.size()
+	y0 = roundf(y0 / 2.0) * 2.0
+	y1 = roundf(y1 / 2.0) * 2.0
+	x = roundf(x / 2.0) * 2.0 - 2.0
+	if y1 <= y0:
+		return
+	pts.append_array([Vector2(x, y0), Vector2(x + 4.0, y0), Vector2(x + 4.0, y1), Vector2(x, y1)])
+	cols.append_array([col, col, col, col])
+	idx.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+
+
 ## (`copy`: one of his sound-copies': an echo, half as much of it)
 static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false) -> void:
 	var P = L.P
@@ -272,14 +326,37 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 					continue
 				var across := (i - 4) * 0.17
 				var on: Vector2 = c + s["f"] * (1.05 + 1.9 * ph) + side * across * (1.0 + 0.8 * ph)
-				L.put("breath%d" % ((i + q) % 3), int(ph * 6.0), on, 62.0 - 9.0 * absf(i - 4) - 26.0 * ph, 1.0, i < 4)
-	# THE FRONT: each place of the ground as it passes; and again as it comes back off the wall
+				L.put("breath%d" % ((i + q) % 3), int(ph * 6.0), on, 92.0 - 8.0 * absf(i - 4) - 40.0 * ph, 1.0, i < 4)
+	# THE SOUND ITSELF, STANDING IN THE SAND: clean ridges one behind the other, bare ground between, racing out; and off the wall again, weaker.
+	# The first of them is where it strikes (CN.shout_out, shout_back); the rest are what follows it.
+	var ridges := 2 if copy else 4
+	for back in 2:
+		var u: float = (T - (1.0 if back == 0 else float(H["back"]))) / float(H["out"])
+		if u < 0.0:
+			continue
+		for j in (ridges if back == 0 else ridges - 1):
+			var r: float
+			if back == 0:
+				# (at its end the first stands and sinks; those behind run on up to it)
+				r = float(H["r0"]) + float(H["reach"]) * (1.0 - pow(1.0 - minf(u, 1.0), 2.0)) - 0.78 * j
+				if r < 0.45:
+					continue
+			else:
+				r = float(H["reach"]) + float(H["r0Back"]) - float(H["reach"]) * (1.0 - pow(1.0 - minf(u, 1.0), 2.0)) + 0.78 * j
+				if r > far + 0.35:
+					continue
+			var gone := clampf(1.0 - (u - 1.0) / 0.34, 0.0, 1.0) if u > 1.0 else 1.0
+			if gone <= 0.0:
+				continue
+			var tall: float = [46.0, 34.0, 24.0, 16.0][j] * (1.0 if back == 0 else 0.62) * (0.7 if copy else 1.0) * gone * minf(1.0, 0.45 + 2.5 * u)
+			_ridge(L, c, base, float(H["half"]) if back == 0 else float(H["halfBack"]), r, tall, (1.0 if back == 0 else 0.6) * gone, 1.0 if back == 0 else -1.0, 200 + j * 17 + back * 5, copy)
+	# (what each ridge throws from its crest: stones, brush; and the last of the dust, low, where it has gone by)
 	for g in _ground():
 		var a: float = base + float(g[0])
 		var r: float = g[1]
 		var n: int = g[2]
 		var at := c + _dir(a) * r
-		if copy and _h(n, 99.0) < 0.5:
+		if n % (7 if copy else 4) != 0:
 			continue
 		for back in 2:
 			if back == 1 and absf(float(g[0])) > float(H["halfBack"]):
@@ -288,17 +365,9 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 			if tau < 0.0 or tau > 0.8 or not _open(P, at):
 				continue
 			var way := _dir(a) * (1.0 if back == 0 else -1.0)
-			var scr := way.x - way.y
-			# (nearer the eye than the hero: fewer, and gone sooner, so that he is never lost in it)
-			var near := Iso.to_screen(at.x, at.y).y > L.line
-			if tau < (0.2 if near else 0.26) and _h(n, 90.0 + back) < ((0.62 if near else 0.92) if back == 0 else (0.45 if near else 0.75)):
-				L.put("front%d" % ((n + back) % 4 if back == 0 else (1 if n % 2 else 3)), int(tau / 0.043), at + way * tau * 1.6, 0.0, 1.0, scr < 0.0)
-			if n % 6 == back or (not near and not copy and n % 6 == back + 2):
-				L.puff(n, at + way * 0.3, way * 1.4, tau - 0.12, 0.34 if near else 0.5, 8.0)
-			if n % 4 == 0:
-				L.thrown("stone%d" % (n % 3) if n % 2 else "pebble%d" % (n % 3), at, way * (1.5 + 2.0 * _h(n, 92.0)), 110.0 + 130.0 * _h(n, 93.0), tau, 18.0, 0.15)
-			if n % 11 == 5:
-				L.thrown("twig%d" % (n % 2), at, way * 3.0, 170.0, tau, 20.0, 0.1)
+			L.thrown("stone%d" % (n % 3) if n % 8 == 0 else "pebble%d" % (n % 3), at, way * (1.5 + 2.0 * _h(n, 92.0)), 110.0 + 130.0 * _h(n, 93.0), tau, 18.0, 0.12)
+			if n % 12 == 0:
+				L.thrown("twig%d" % (n / 12 % 2), at, way * 3.0, 170.0, tau, 20.0, 0.1)
 	for w in _walls(P, p, c, base):
 		var tau: float = T - float(w[2])
 		if tau < 0.0:
@@ -306,8 +375,8 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 		var i := int(float(w[1]) * 100.0)
 		for q in 5:
 			L.thrown(("rock%d" if q == 0 else "stone%d") % (q % 3), w[0], -_dir(float(w[1]) + (_h(q, i) - 0.5)) * (0.5 + 1.8 * _h(q, i + 1.0)), 40.0 + 60.0 * _h(q, i + 2.0), tau - 0.04 * q, 13.0, 0.5, 40.0 + 46.0 * _h(q, i + 3.0))
-		for q in 3:
-			L.puff(q + absi(i), w[0], -_dir(w[1]) * 1.0, tau - 0.05 * q, 0.6, 20.0 + 14.0 * q)
+		if absi(i) % 3 == 0:
+			L.puff(absi(i), w[0], -_dir(w[1]) * 1.0, tau, 0.34, 24.0)
 
 
 # --- THE ROCKFALL ---
@@ -329,7 +398,7 @@ static func _rockfall(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 				continue
 			var x := (_h(i, 31.0) - 0.5) * 1.3
 			var scr := Iso.to_world(Vector2(x * 45.0 * (1.0 + ph), 0.0))
-			L.put("breath%d" % (i % 3), int(ph * 6.0), at + scr, 104.0 + 170.0 * ph, 1.0, i % 2 == 0, 1)
+			L.put("breath%d" % (i % 3), int(ph * 6.0), at + scr, 150.0 + 150.0 * ph, 1.0, i % 2 == 0, 1)
 
 
 ## A ROCK of his: a block of the rim, turning; the ground under it dark and trembling; it breaks where it lands.
@@ -381,10 +450,10 @@ static func _wrong(L: Lay, at: Vector2, f: Vector2, tau: float, cracks: bool) ->
 	var side := Iso.to_world(Vector2(1, 0)).normalized()
 	for i in 9:
 		if tau < 0.3:
-			L.put("breath%d" % (i % 3), int(tau / 0.05), at - f * 0.5 + side * (i - 4) * (0.12 + 0.3 * tau), 96.0 - 6.0 * absf(i - 4) + 90.0 * tau * _h(i, 3.0), 1.0, i % 2 == 0, 1)
+			L.put("breath%d" % (i % 3), int(tau / 0.05), at - f * 0.5 + side * (i - 4) * (0.12 + 0.3 * tau), 140.0 - 12.0 * absf(i - 4) + 90.0 * tau * _h(i, 3.0), 1.0, i % 2 == 0, 1)
 	if cracks:
 		for i in 6:
-			L.thrown("shard%d" % (1 + i % 2), at - f * 0.3, _dir(TAU * _h(i, 17.0)) * (1.0 + 1.5 * _h(i, 18.0)), 60.0 + 120.0 * _h(i, 19.0), tau, 15.0, 0.6, 92.0)
+			L.thrown("shard%d" % (1 + i % 2), at - f * 0.3, _dir(TAU * _h(i, 17.0)) * (1.0 + 1.5 * _h(i, 18.0)), 60.0 + 120.0 * _h(i, 19.0), tau, 15.0, 0.6, 120.0)
 
 
 # --- HIS DEATH ---
@@ -403,7 +472,7 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 	for i in 9:
 		var t: float = T - (0.36 + 0.085 * BURST.find(i))
 		var root := at - f * 0.75 + side * (4 - i) * -0.2
-		var high := 112.0 - 8.0 * absf(i - 4)
+		var high := 146.0 - 13.0 * absf(i - 4)
 		if t >= 0.0 and t < 0.2:
 			for q in 3:
 				L.put("breath%d" % q, int(t / 0.034), root + _dir(q * 2.1 + i) * 0.7 * t, high - 14.0 * q + 60.0 * t, 1.0, q == 1, 1)
