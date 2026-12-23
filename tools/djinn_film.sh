@@ -3,7 +3,7 @@
 set -e
 OUT=$(realpath -m "$1"); ROOT=$(cd "$(dirname "$0")/.." && pwd); RUN=$(mktemp -d)
 cd "$ROOT"
-timeout 900 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$RUN/f.avi" -- \
+timeout 1800 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$RUN/f.avi" -- \
   --only=djinn --fight=${KIND:-careful} --cls=${CLS:-warrior} --seed=${SEED:-1} --film=1 --desert=1 --place=${LAY:-town} --shots="$RUN" --phone=1266x585 --touch=1 > "$RUN/log" 2>&1 || true
 grep -E "^DJINN|SCRIPT ERROR|SHADER ERROR" "$RUN/log" | sort | uniq -c | sort -k5n | head -40
 FROM=$(grep -oE "FILM FROM [0-9]+" "$RUN/log" | grep -oE "[0-9]+$"); TO=$(grep -oE "FILM TO [0-9]+" "$RUN/log" | grep -oE "[0-9]+$")

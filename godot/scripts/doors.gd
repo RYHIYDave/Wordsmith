@@ -507,9 +507,9 @@ func _open_ground() -> bool:
 
 
 ## (BOSS INTROS, boss_cine.gd `meet`) How near him, tiles, the hero must come for his entrance to begin, where it says so (nearer than his
-## ground does), on any floor out in the open; 0, his ground's own rule, as ever: no entrance, its switch off, or none said.
+## ground does), or he himself (his own `meet`, djinn_place.gd), on any floor out in the open; 0, his ground's own rule, as ever: no entrance, its switch off, or none said.
 func _meets_at(boss) -> float:
-	return float(BossCine.spec_of(str(boss.kind)).get("meet", 0.0)) if BossCine.takes(boss) else 0.0
+	return float(BossCine.spec_of(str(boss.kind)).get("meet", 0.0)) if BossCine.takes(boss) else float(boss.get_meta("meet", 0.0))
 
 
 ## Whether the hero has come into the boss's ground: well inside his area (assets/floor<N>/boss.json), or within 6 tiles of him.

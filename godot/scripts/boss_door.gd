@@ -47,6 +47,8 @@ const ROWS := [
 ]
 ## THE FINALE, last and marked: the Warped Wordsmith at the bottom of the shaft (final_arena.gd), fought by floor 20's hero.
 const FINALE := ["wsboss", 0, "The Warped Wordsmith"]
+## THE DESERT'S (desert.gd DESERT, off): [kind, floor, name], known by `entry` only while it is on, and not on the door's list.
+const DESERT := [["djinn", 23, "The Fire Djinn"]]
 ## (side bosses: elites of floor 9, not its boss; the pair: one fight of two)
 const SIDE := ["warchief", "mistwolf"]
 const PAIR := {"scraper": "quill", "quill": "scraper"}
@@ -94,7 +96,7 @@ static func all() -> Array:
 
 
 static func entry(kind: String) -> Array:
-	for b in all():
+	for b in all() + (DESERT if load("res://scripts/desert.gd").DESERT else []):
 		if b[0] == kind:
 			return b
 	return []

@@ -138,6 +138,10 @@ func _onto(f: int, place := "") -> void:
 	M.loot.derive()
 	M.hero_mode = "normal"
 	M.in_endless = false
+	# (`--place=`: that laying of one of the desert's, which have names of their own)
+	var D = load("res://scripts/desert.gd")
+	if place == "" and D.DESERT and f >= D.FIRST_FLOOR:
+		place = D.asked(M._arg("place")) if M._arg("place") != "" else D.place_at(f)
 	await M.go_to("floor%d" % f if place == "" else place, "down" if place == "" else "start")
 	await M._wait(1.0)
 	M.loot.derive()
@@ -621,12 +625,16 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			if kind == "sandking" and boss.has_meta("sandking_scene") and is_instance_valid(boss.get_meta("sandking_scene")):
 				sp = boss.get_meta("sandking_scene").him
 				stood = Vector2.ZERO
-			if sp != null and sp.visible and sp.texture != null:
+			# (one drawn by something of his own: he says himself where his picture is, `drawn_box`, a function without anything to ask)
+			var his_own: bool = boss.has_meta("drawn_box")
+			if sp != null and (sp.visible or his_own) and sp.texture != null:
 				var sz: Vector2 = (sp.region_rect.size if sp.region_enabled else sp.texture.get_size()) * sp.scale
 				var pic := Rect2(stood + sp.position + sp.offset * sp.scale, sz)
 				if stood == Vector2.ZERO and sp != boss._sprite:
 					var own := _own_box(sp)
 					pic = Rect2(pic.position + own.position, own.size)
+				if his_own:
+					pic = boss.get_meta("drawn_box").call()
 				var lb: Rect2 = Cine.line_box(boss)
 				W["framed"] = int(W["framed"]) + 1
 				var bad := ""
@@ -835,7 +843,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	var own_lean: bool = kind == "saltworm" and bool(boss.h2._lean)
 	# (THE KING OF THE OPEN DUNES' fight has a camera of its own, act4/sandking_eye.gd: drawn back and leaned to him as his fight goes on)
 	# (and the flood spirit's, drawn back as every great boss's: flood_spirit.gd)
-	var own_eye: bool = kind == "flood" or (M._monsters.get_node_or_null("SandkingEye") != null and M._monsters.get_node("SandkingEye").held)
+	var own_eye: bool = kind == "flood" or boss.has_meta("own_eye") or (M._monsters.get_node_or_null("SandkingEye") != null and M._monsters.get_node("SandkingEye").held)
 	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or (not own_eye and ((h.lean != Vector2.ZERO and not own_lean) or (h._cam != null and h._cam.zoom != Vector2.ONE))) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
 	await _secs(1.0)

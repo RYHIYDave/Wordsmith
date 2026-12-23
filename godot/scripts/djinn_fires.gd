@@ -161,6 +161,8 @@ class Blaze:
 	## knee high (the square's middle, so that the fight is seen); `thin`: one that stands before the hero, a third of it left
 	var knee := false
 	var thin := false
+	## all its flames in one drawing (nobody stands in it: a lantern's, the breath's, the ring round the square)
+	var one := false
 	## how long it is still under water
 	var wet := 0.0
 	## hotter to white: the warning that he comes
@@ -218,7 +220,7 @@ class Blaze:
 			var p: Vector2 = f["at"]
 			var m: MultiMesh
 			var i: int
-			if p.y > 2.0:
+			if p.y > 2.0 and not one:
 				m = front.multimesh
 				i = nf
 				nf += 1

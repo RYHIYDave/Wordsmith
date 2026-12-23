@@ -1,6 +1,7 @@
 ## THE FIRE DJINN'S FIGHT (djinn.gd is his body; behind DJINN, off). He goes into one fire and comes out of another; every stall he flings
 ## burns where it lands: one more door. THE HERO'S ANSWER IS WATER: a blow breaks one of the bazaar's jars, its water runs out the way of
 ## the blow and shuts the doors it comes to for 12 s; if he stands in one, or is coming out of it, he burns LOW: to be struck for double.
+##   WHO STANDS STILL HAS HIM UNDER HIS FEET: a fire opens there, with the same white warning, and he comes up out of it.
 ##   To 65%: four doors; fists, breath. To 30%: stalls too, up to eight doors, and out twice in a row. Under 30%: the market burns all
 ##   round, the free square a third less; he stands up in two fires at once, and the one without a lid is smoke.
 extends Node
@@ -12,7 +13,7 @@ const Monster := preload("res://scripts/monster.gd")
 
 ## HOW HARD EACH OF HIS BLOWS IS, before what the hero withstands of it
 const HARM := {"fists": 345.0, "stall": 322.0, "breath": 292.0, "burst": 260.0, "lantern": 280.0, "burning": 43.0}
-const LIFE := 17500.0
+const LIFE := 19000.0
 ## how long the stones tell of a blow, beyond his own wind-up; how long he stands open after; how long he is low
 const TELLS := [0.35, 0.22, 0.12]
 const OPEN := [1.15, 0.85, 0.65]
@@ -54,12 +55,14 @@ var clock := 0.0
 ## (for the checks: what he began, what landed)
 var tally := {}
 var TELL := 0.35
-## THE CALL: at these shares of his life he goes home to his lamp and lights the lanterns again, a string or two at a time; what burns
-## in them comes down along the string. Nothing strikes him while they burn for him, but the water does. Afterwards every door burns.
+## THE CALL: at these shares of his life he goes home to his lamp and lights the lanterns again, two strings at a time that cross over
+## him, the one over the hero always among them; what burns in them comes down along the string. Nothing strikes him while they burn for him, but the water does. Afterwards every door burns.
 const CALLS := [0.88, 0.72, 0.54, 0.36, 0.18]
-const VOLLEYS := [5, 6, 6]
-const STRINGS := [2, 2, 3]
-const VOLLEY := {"tell": 1.15, "every": 1.5, "r": 62.0}
+const VOLLEYS := [6, 7, 7]
+const VOLLEY := {"tell": 1.1, "every": 1.2, "r": 64.0, "from": 44.0}
+## so long in one place, and he comes up there
+const STILL := 2.2
+const SWING := 0.36
 var called := 0
 var volleys: Array = []
 var _volley_in := 0.0
@@ -69,6 +72,8 @@ var force := ""
 var _twice := false
 var _turn_of := 0
 var _been: Array = []
+var _stood := 0.0
+var _stood_at := Vector2.INF
 var _last_acts: Array = []
 var _burnt_at := -9.0
 var _hurt_at := -9.0
@@ -120,7 +125,13 @@ func begin(p, out := false) -> void:
 			j["spilt"] = true
 	D.fight = self
 	D.wake()
-	add_child(Eye.new(self))
+	var eye := Eye.new(self)
+	# (his entrance's eye goes on into the fight's: no going back to the hero between)
+	if place.eye_from.size() == 2:
+		eye.at = place.eye_from[0]
+		eye.zoom = place.eye_from[1]
+		place.eye_from = []
+	add_child(eye)
 	if out:
 		t = 1.5
 	else:
@@ -129,6 +140,7 @@ func begin(p, out := false) -> void:
 	var L: Sprite2D = D.town_lamp()
 	if L != null:
 		L.visible = false
+	town.town.gather(room)
 
 
 ## The double's own monster: what the hero's blows know him by, his picture his own.
@@ -141,6 +153,7 @@ func _made(kind: String, name: String, life: float, r: float) -> Monster:
 		"speed": 0.0, "packId": -77, "boss": false, "xp": 0.0}, {"ranged": false, "windup": 1.0, "element": "fire", "name": name}, M._figures.values()[0])
 	x.h2.fight = self
 	x.set_meta("no_shadow", true)
+	x.set_meta("no_lock_ring", true)
 	town.stands.add_child(x)
 	return x
 
@@ -163,6 +176,7 @@ func _shut() -> void:
 			if i % 3 == 0 and map.walkable(q.x, q.y) and map.walkable(q.x + out.x * 2, q.y + out.y * 2):
 				var b = Fires.Blaze.new(Iso.to_screen(q.x + 0.5, q.y + 0.5), 30.0, 4, 500 + n)
 				n += 1
+				b.one = true
 				b.power = 0.0
 				b.to = 1.2
 				b.stand_in(town.stands)
@@ -177,7 +191,7 @@ func _strings() -> void:
 	for i in L.size():
 		var o := Vector2(L[i][0], L[i][1]) - c
 		if o.length() < 19.0 and o.length() > 1.0 and float(L[i][2]) > 2.4 and room.grow(3.0).has_point(c + o):
-			all.append({"i": i, "o": o, "a": o.angle(), "up": float(L[i][2]) * 39.2})
+			all.append({"i": i, "o": o, "a": o.angle(), "up": 14.0 if place.low.has(i) else float(L[i][2]) * 39.2})
 	all.sort_custom(func(p, q): return p["a"] < q["a"])
 	for q in all:
 		if strings.is_empty() or absf(angle_difference(strings[-1]["a"], q["a"])) > 0.13:
@@ -195,6 +209,7 @@ func _strings() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(town) and is_instance_valid(town.town):
 		town.town.calm(false)
+		town.town.gather()
 	for b in ring + gates:
 		if is_instance_valid(b):
 			b.gone()
@@ -422,6 +437,37 @@ func _choose(not_these: Array, ghost_room := false):
 	return best
 
 
+## WHO STANDS STILL: a fire of its own under his feet (it burns only while the djinn has to do with it).
+func _under(was):
+	if _stood < STILL:
+		return null
+	var h := hero_at()
+	if edge(h) > 0.9:
+		return null
+	count("under him")
+	for b in D.doors:
+		if b != was and b.wet <= 0.0 and ((b.position - h) * Vector2(1, Ground.DEEP)).length() < 90.0:
+			return b
+	if ((A + D.HEAP - h) * Vector2(1, Ground.DEEP)).length() < 130.0:
+		return null
+	var b = D._door(h - A, 40.0, 6)
+	b.power = 0.0
+	b.set_meta("brief", true)
+	D.doors.append(b)
+	return b
+
+
+func _shut_brief(b) -> bool:
+	if b == null or not b.has_meta("brief"):
+		return false
+	D.doors.erase(b)
+	_been.erase(b)
+	D.home_fire = null
+	b.to = 0.0
+	b.create_tween().tween_callback(b.gone).set_delay(1.0)
+	return true
+
+
 ## (the nearest that burns at all, when none is as he would have it)
 func _any(not_these: Array):
 	var best = null
@@ -481,6 +527,10 @@ func _process(dt: float) -> void:
 				D.play("laugh", "laugh")
 			D._say("stoker_roar", 1.0)
 		return
+	_stood += dt
+	if _stood_at.distance_to(hero_at()) > 70.0:
+		_stood_at = hero_at()
+		_stood = 0.0
 	_step_volleys(dt)
 	for f in D._street:
 		if is_instance_valid(f["b"]) and f["b"].to > 0.0 and f["b"].wet <= 0.0 and f["t"] > 0.25 and Ground.inside({"kind": 0, "at": f["b"].position, "r": 42.0}, hero_at()):
@@ -488,15 +538,19 @@ func _process(dt: float) -> void:
 			break
 	match st:
 		"lamp":
-			if t > 1.9:
+			if t > 1.9 and not m.waits:
 				_sink()
 		"sink":
 			if not D.body.visible:
 				var was = D.home_fire
+				if _shut_brief(was):
+					was = null
 				if called < CALLS.size() and m.life / m.max_life < CALLS[called]:
 					_call(was)
 					return
-				door = _choose([was])
+				door = _under(was)
+				if door == null:
+					door = _choose([was])
 				if door == null:
 					door = _any([was])
 				if door == null:
@@ -702,17 +756,19 @@ func _calling(dt: float) -> void:
 	_volley_in -= dt
 	if _volley_in <= 0.0 and _volleys_left > 0:
 		_volleys_left -= 1
-		_volley_in = VOLLEY["every"]
+		_volley_in = VOLLEY["every"] + (0.2 if phase == 1 else 0.0)
 		var n := strings.size()
-		var k: int = STRINGS[phase - 1]
-		# (every other string or third, and never the same two volleys running; the first of them the nearest to the hero)
+		# (the one over the hero, and one that crosses it: the next on the side he stands, then the one across the lamp, by turns)
 		var o: Vector2 = Iso.to_world(hero_at() - (A + D.HEAP))
 		var first := 0
 		for i in n:
 			if absf(angle_difference(strings[i]["a"], o.angle())) < absf(angle_difference(strings[first]["a"], o.angle())):
 				first = i
-		for i in k:
-			_light((first + _volleys_left % 2 + i * maxi(1, n / k)) % n)
+		var on := 1 if angle_difference(strings[first]["a"], o.angle()) > 0.0 else -1
+		# (from his second part on, every other time, its fire is blown over to where the hero stands, as far as SWING: between two strings is no place to rest)
+		_light(first, clampf(angle_difference(strings[first]["a"], o.angle()), -SWING, SWING) if phase > 1 and _volleys_left % 2 == 0 else 0.0)
+		if n > 1:
+			_light(posmod(first + (on if _volleys_left % 2 else on * maxi(1, n / 2)), n))
 	if _volleys_left <= 0 and volleys.is_empty() and _volley_in < 0.3:
 		for b in D.doors:
 			b.wet = 0.0
@@ -720,13 +776,13 @@ func _calling(dt: float) -> void:
 
 
 ## A string of lanterns lit again, from over the lamp outward: the stones under it glow; then their fire comes down.
-func _light(i: int) -> void:
+func _light(i: int, turn := 0.0) -> void:
 	var S: Dictionary = strings[i]
-	var far: Vector2 = S["of"][-1]["o"]
+	var far: Vector2 = (S["of"][-1]["o"] as Vector2).rotated(turn)
 	var end: Vector2 = Iso.to_screen(far.x, far.y)
 	var way: Vector2 = (end * Vector2(1, Ground.DEEP)).normalized()
-	var o = tell(1, A + D.HEAP + end.normalized() * 118.0, VOLLEY["r"], VOLLEY["tell"], way, (end * Vector2(1, Ground.DEEP)).length() - 118.0)
-	volleys.append({"s": S, "t": 0.0, "o": o, "q": o.q, "end": end, "fell": 0.0, "hit": false})
+	var o = tell(1, A + D.HEAP + end.normalized() * VOLLEY["from"], VOLLEY["r"], VOLLEY["tell"], way, (end * Vector2(1, Ground.DEEP)).length() - VOLLEY["from"])
+	volleys.append({"s": S, "t": 0.0, "o": o, "q": o.q, "end": end, "turn": turn, "fell": 0.0, "hit": false})
 	D._say("fire_pop", 0.0)
 
 
@@ -759,11 +815,14 @@ func _step_volleys(dt: float) -> void:
 			for q in L:
 				var at: float = q["o"].length() / L[-1]["o"].length()
 				if at > was and at <= v["fell"]:
-					var g: Vector2 = Iso.to_screen(q["o"].x, q["o"].y) + D.HEAP
+					var o: Vector2 = (q["o"] as Vector2).rotated(v["turn"])
+					var g: Vector2 = Iso.to_screen(o.x, o.y) + D.HEAP
+					var from: Vector2 = Iso.to_screen(q["o"].x, q["o"].y) + D.HEAP - Vector2(0, q["up"])
 					for i in 3:
-						D.air.gout(g - Vector2(randf_range(-12, 12), q["up"] * (0.3 + 0.3 * i)), Vector2(randf_range(-20, 20), 620), 0.3, 1, 2.0, 0.0, 0.05, 0.7, 1)
+						D.air.gout(from.lerp(g, 0.7 - 0.3 * i) + Vector2(randf_range(-12, 12), 0), (g - from).normalized() * 620.0 + Vector2(randf_range(-20, 20), 0), 0.3, 1, 2.0, 0.0, 0.05, 0.7, 1)
 					var b = Fires.Blaze.new(A + g, 30.0, 4, int(g.x))
 					b.tones = 1
+					b.one = true
 					b.power = 1.5
 					b.white = 0.3
 					b.knee = true
@@ -786,6 +845,7 @@ func _phase(n: int) -> void:
 	if n == 3:
 		for i in 14:
 			var b = Fires.Blaze.new(A + FREE_AT, 34.0, 4, 300 + i)
+			b.one = true
 			b.power = 0.0
 			b.to = 1.15
 			b.pace = 0.5

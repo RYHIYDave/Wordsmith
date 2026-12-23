@@ -43,7 +43,7 @@ const HANGS := {
 	"flood": ["flood_spirit.gd", "FLOOD"], "djinn": ["djinn.gd", "DJINN"], "pharaoh2": ["pharaoh2.gd", "PHARAOH_2"],
 	# (the bosses' entrances, boss_cines/)
 	"sandkingintro": ["boss_cines/sandking.gd", "SANDKING_INTRO"], "floodintro": ["boss_cines/flood.gd", "FLOOD_INTRO"],
-	"saltintro": ["boss_cines/saltworm.gd", "SALT_INTRO"],
+	"djinnintro": ["boss_cines/djinn.gd", "DJINN_INTRO"], "saltintro": ["boss_cines/saltworm.gd", "SALT_INTRO"],
 }
 ## (the place that is there only while its own switch is on)
 const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}

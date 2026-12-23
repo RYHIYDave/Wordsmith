@@ -31,6 +31,8 @@ uniform float t = 0.0;
 uniform float smoke = 0.0;
 // (the lid not yet on his head)
 uniform float bare = 0.0;
+// (his face brighter than all the rest of him: his entrance)
+uniform float face = 0.0;
 // HE LEANS TO WHERE THE HERO STANDS: each row of him slid whole dots aside, the higher the further; `cut` his picture on the sheet, `foot`
 // its row where he stands
 uniform float lean = 0.0;
@@ -56,6 +58,10 @@ void fragment() {
 			float s = mod(b - 1.0, 8.0);
 			// (the hotter, the steadier: his face stays the brightest thing of him)
 			h = clamp(floor(h + 0.5 + n * (h > 10.5 ? 3.4 : (h > 4.5 ? 6.5 : 2.6)) + (h > 10.5 ? 0.7 : 0.0) + heat), 0.0, 15.0);
+			if (face > 0.0) {
+				float d = distance(at, head) / 56.0;
+				h = clamp(floor(h + face * (d < 1.0 ? (h > 6.5 ? 3.0 : 0.0) : -clamp((d - 1.0) * 6.0, 0.0, 2.6) * step(5.5, h)) + 0.5), h > 4.5 ? 5.0 : 0.0, 15.0);
+			}
 			b = 1.0 + h * 8.0 + s;
 		}
 		vec3 mine = texelFetch(tones, ivec2(int(b), 0), 0).rgb;
@@ -748,6 +754,7 @@ func _blowing(dt: float) -> void:
 				var p := position + hits + n * _step
 				if fight == null or fight.in_room(p):
 					var b := Fires.Blaze.new(p + across * randf_range(-wide, wide), 30.0, 4, int(_step))
+					b.one = true
 					b.tones = 0
 					b.power = 1.7
 					b.to = 1.0

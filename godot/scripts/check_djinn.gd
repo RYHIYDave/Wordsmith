@@ -56,6 +56,7 @@ func run(m, h, d: String) -> void:
 		await main._wait(6.0)
 		var n0: int = P.stands.get_child_count()
 		main._monsters.take_off(P.m)
+		main._doors._met = false
 		main._monsters.remake(main._monsters.boss_recs.filter(func(r): return r["m"]["kind"] == "djinn")[0])
 		await main._wait(0.6)
 		print("DJINN again: his body gone %s, asleep %s, whole life %s, %d jars whole, %d things fewer in the square, the light off %s" % [P.D == null, P.m.state == "sleep", P.m.life == P.m.max_life, P.jars.filter(func(j): return int(j["prop"]["state"]) == 0).size(),
@@ -65,6 +66,9 @@ func run(m, h, d: String) -> void:
 		await main._wait(6.0)
 		print("DJINN again: he fights %s, out of %d fires" % [P.F != null and P.F.st != "lamp", P.D.doors.size()])
 		print("DJINN DONE")
+		return
+	if main._arg("still") == "draws":
+		await draws()
 		return
 	if main._arg("still") == "entrance":
 		await entrance()
@@ -188,7 +192,9 @@ func entrance() -> void:
 	load("res://scripts/boss_cine.gd").HERO_BAR_OFF = true
 	main._touch.on = true
 	hero.unhurt = true
-	hero.world = Iso.to_world(A + Vector2(-330, 250))
+	# (`--from=x,y`: from where he comes, dots from the square's middle)
+	var from := main._arg("from").split(",") as PackedStringArray
+	hero.world = Iso.to_world(A + (Vector2(float(from[0]), float(from[1])) if from.size() == 2 else Vector2(-330, 250)))
 	hero.home = hero.world
 	await main._wait(4.0)
 	var way: Vector2 = (P.end - hero.world).normalized()
@@ -206,12 +212,83 @@ func entrance() -> void:
 			await main.get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		main.get_viewport().get_texture().get_image().save_png(dir + "/e_%05.2f.png" % float(q))
+		print("DJINN the hero at %s" % (Iso.to_screen(hero.world.x, hero.world.y) - A).round())
 		print("DJINN entrance at %.2f: %d draw calls, %.1f MB of pictures" % [c.t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1e6])
 	while P.F == null:
 		await main.get_tree().process_frame
 	print("DJINN the fight has begun")
+	# (`--life=0.8`: and the first call of the lanterns after it, the burnt strings lying on the stones)
+	if main._arg("life") != "":
+		P.F.m.life = P.F.m.max_life * float(main._arg("life"))
+		while P.F.st != "call":
+			await main.get_tree().process_frame
+		for k in 6:
+			await main._wait(0.55)
+			await RenderingServer.frame_post_draw
+			main.get_viewport().get_texture().get_image().save_png(dir + "/e_call%d.png" % k)
+		print("DJINN DONE")
+		return
 	while P.F.clock < 9.5 or P.F.st != "act" or P.D.at < 12.0 or P.D.at > 22.0:
 		await main.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	main.get_viewport().get_texture().get_image().save_png(dir + "/e_fight10.png")
+	print("DJINN DONE")
+
+
+## WHERE THE DRAWINGS GO (`--still=draws`): the square at his fight's distance without him, with him, and with each kind of thing of his out of sight.
+func draws() -> void:
+	var tell := func(what: String) -> void:
+		var most := 0
+		for i in 20:
+			await RenderingServer.frame_post_draw
+			most = maxi(most, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+		print("DJINN draws %4d %s" % [most, what])
+	hero.unhurt = true
+	put(Vector2(-60, 250))
+	await main._wait(3.0)
+	await tell.call("the square, the hero's own camera")
+	hero._cam.zoom = Vector2.ONE * 0.66
+	await main._wait(2.0)
+	await tell.call("the square at 0.66")
+	# (its stands gathered into a few drawings: the same picture, dot for dot)
+	P.town.set_process(false)
+	for k in 2:
+		main.get_tree().paused = true
+		if k:
+			P.town.gather(P.room)
+			await tell.call("the square at 0.66, gathered")
+		await RenderingServer.frame_post_draw
+		main.get_viewport().get_texture().get_image().save_png(dir + "/square%d.png" % k)
+	main.get_tree().paused = false
+	P.town.set_process(true)
+	P.meet()
+	D = P.D
+	var F = P.F
+	await main._wait(3.0)
+	await tell.call("he in the first part")
+	F.phase = 3
+	F._phase(3)
+	F.shrink = 0.83
+	await main._wait(5.0)
+	await tell.call("under 30%")
+	# (the most of all: two strings coming down in the ring of fire, eight stalls burning)
+	F.m.life = F.m.max_life * 0.2
+	F.hurt(1.0)
+	F.called = 3
+	var most := 0
+	var secs := 0.0
+	while secs < 14.0:
+		await RenderingServer.frame_post_draw
+		secs += main.get_process_delta_time()
+		most = maxi(most, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+	print("DJINN draws %4d the most in 14 s under 20%%, the call of the lanterns among them (%d calls)" % [most, F.tally.get("call", 0)])
+	var parts := {"fires": func(on): for b in D.doors + D.burning + F.gates + F.ring: b.visible = on; b.front.visible = on,
+		"jars": func(on): for j in P.jars: j["n"].visible = on,
+		"him": func(on): D.visible = on,
+		"air": func(on): D.air.visible = on,
+		"the town's slices": func(on): for k in P.town._blocks: for n in P.town._blocks[k]["nodes"]: n.visible = on}
+	for k in parts:
+		parts[k].call(false)
+		await tell.call("without " + k)
+		parts[k].call(true)
 	print("DJINN DONE")

@@ -7,7 +7,7 @@ const Monster := preload("res://scripts/monster.gd")
 const BossCine := preload("res://scripts/boss_cine.gd")
 const NAME := "The Fire Djinn"
 const NEAR := 30.0
-const MEETS := 11.5
+const MEETS := 9.5
 const DEF := {"kind": "djinn", "name": NAME, "life": 100, "dmgMin": 10, "dmgMax": 10, "speed": 0.0, "radius": 1.25, "range": 10, "windup": 1.0, "cooldown": 1.0,
 	"xp": 1350, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "fire", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
 const XP := 8600.0
@@ -33,6 +33,11 @@ var room := Rect2()
 var _asked := false
 var jars: Array = []
 var _map := {}
+## the strings his entrance has let fall: their pieces and how far, and which lanterns lie with them (boss_cines/djinn.gd)
+var fallen: Array = []
+var low := {}
+## where his entrance's camera stood as it ended: [place, zoom]
+var eye_from: Array = []
 
 
 static func lay(main_, at: Vector2) -> Node:
@@ -64,6 +69,8 @@ static func lay(main_, at: Vector2) -> Node:
 
 func _mine() -> void:
 	m.set_meta("no_shadow", true)
+	m.set_meta("no_lock_ring", true)
+	m.set_meta("own_eye", true)
 	m.held_in = true
 	m.h2.place = self
 
@@ -80,6 +87,7 @@ func _process(_dt: float) -> void:
 				_mine()
 				_jars_again()
 		return
+	m.set_meta("meet", 0.01 if held else MEETS)
 	if D != null or m.dead:
 		return
 	var far: float = hero.world.distance_to(end)
@@ -93,15 +101,17 @@ func _process(_dt: float) -> void:
 		if F == null and int(j["prop"]["state"]) != 0 and not j.has("spilt"):
 			j["spilt"] = true
 			_pic(j["s"], "shard_%d" % j["k"])
-	# (with his entrance on, the floor's doors open it: doors.gd, boss_cine.gd; again after a fall, without it)
+	# (the floor's doors say when he is met, and open his entrance: doors.gd, boss_cine.gd; without it, and again after a fall, he is up out
+	# of his lamp at once, and waits till they let him)
 	if BossCine.takes(m):
 		return
-	if far < MEETS and hero.alive and not held and room.grow(-1.0).has_point(hero.world):
+	if main._doors._met and hero.alive and not held:
 		meet()
 
 
 ## He is met: his body made, his fires lit, and the fight begun.
 func meet(out := false) -> void:
+	main._doors._met = true
 	if D == null:
 		make()
 	F = load("res://scripts/djinn_fight.gd").new()
@@ -114,7 +124,20 @@ func make() -> void:
 	D.begin(main, hero, self)
 
 
+func strings_back() -> void:
+	for q in fallen:
+		if is_instance_valid(q["n"]):
+			q["n"].offset.y = q["was"]
+			q["n"].visible = true
+	if is_instance_valid(town):
+		for i in low:
+			town.lamp_down(i, false)
+	fallen = []
+	low = {}
+
+
 func _away() -> void:
+	strings_back()
 	if D != null and is_instance_valid(D):
 		D.leave()
 	D = null
