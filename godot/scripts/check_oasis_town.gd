@@ -212,6 +212,18 @@ func _rules() -> void:
 	# THE WAYS ROUND: each shut by itself, the other still goes
 	for q in D.land["round"]:
 		_is(S.has(Vector2i(int(q[5]), int(q[6]))) and _flood(M.map.start, Rect2(q[1], q[2], q[3], q[4])).has(Vector2i(int(q[5]), int(q[6]))), "a way round: " + str(q[0]))
+	# DEALT ONE A VISIT, never the same twice running
+	var NF := preload("res://scripts/new_floor.gd")
+	var dealt := {}
+	var twice := 0
+	if not OS.has_environment("WS_LAYING"):
+		var before := ""
+		for i in 60:
+			var nm: String = NF.enter("oasis_town", "oasis_town", i * 7919 + 13)
+			twice += 1 if nm == before else 0
+			before = nm
+			dealt[nm] = int(dealt.get(nm, 0)) + 1
+		_is(dealt.size() == 3 and twice == 0, "sixty visits: %s, the same twice running %d times" % [dealt, twice])
 	# THE STALLS
 	var T: Dictionary = D._stalls.filter(func(v): return v["market"])[6]
 	var tile: Dictionary = T["props"][1]
@@ -353,8 +365,11 @@ func _go(film: bool) -> void:
 		M.loot.msgs.clear()
 		M._hud.floor_card_for("oasis_town")
 		await M._wait(1.5)
-	while t < (film_secs if film else 900.0):
+	while t < (film_secs if film else (float(M._arg("secs")) if M._arg("secs") != "" else 900.0)):
 		await M.get_tree().process_frame
+		if not h.alive:
+			print("TOWN   he fell at %d s, at %s, %d tiles along" % [int(t), h.world.round(), int(s)])
+			break
 		if M._inv != null and M._inv.visible:
 			M._inv.toggle()
 		var dt: float = M.get_process_delta_time()
@@ -379,7 +394,8 @@ func _go(film: bool) -> void:
 				continue
 			if not m.boss:
 				awake += 1
-			if d < best and M.map.walkable(floori(m.world.x), floori(m.world.y)):
+			# (never one beyond a wall: he would run at the wall for ever)
+			if d < best and M.map.walkable(floori(m.world.x), floori(m.world.y)) and M._monsters.sees(h.world, m.world):
 				best = d
 				target = m
 		worst = maxi(worst, awake)
@@ -422,6 +438,8 @@ func _go(film: bool) -> void:
 			stuck = 0.0
 			s += 3.0
 		last = h.world
+		if not film and int(t / 10.0) != int((t - dt) / 10.0) and t > 60.0:
+			print("TOWN   .. %d s at %s, %d along, life %d, %d awake, after %s" % [int(t), h.world.round(), int(s), int(100.0 * h.life / h.max_life), awake, "nobody" if target == null else "%s (%s) at %s, %.1f off, life %d, %s" % [target.name_ if "name_" in target else target.kind, target.state, target.world.round(), best, int(target.life), "held" if target.held_in else "free"]])
 		if marks.size() < int(s / 40.0):
 			marks.append("%d tiles at %d s" % [marks.size() * 40 + 40, int(t)])
 			print("TOWN   %s, %d still up" % [marks[-1], M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()])
