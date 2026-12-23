@@ -8,13 +8,16 @@ A = json.load(open(f'{S}/act/actors.json'))
 HERO = 'godot/assets/heroes/'
 HJ = json.load(open(HERO + 'warrior.json')); HS = [Image.open(HERO + n).convert('RGBA') for n in HJ['sheets']]
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
-W3, H = 790, 340
+W3, H = 790, 334
 FIRE = [(76, 12, 60), (150, 24, 84), (255, 79, 138), (255, 176, 112), (255, 244, 200)]
 LAMP = [(60, 30, 10), (120, 70, 20), (230, 150, 60), (255, 200, 110), (255, 240, 200)]
 HEART = [(60, 6, 40), (130, 14, 60), (240, 60, 90), (255, 120, 110), (255, 220, 180)]
 WAX = [(44, 26, 68), (85, 48, 88), (135, 80, 110), (184, 122, 132), (219, 162, 146), (241, 204, 174)]
 STONE = [(24, 20, 40), (44, 38, 62), (74, 66, 92), (112, 104, 126), (170, 164, 180)]
 HALL = {k: np.asarray(Image.open(f'{S}/hall/hall{k}.png').convert('RGB')).astype(np.float32) for k in range(5)}
+# (the hidden hero's own reflection lies in the wet floor at the middle of each picture: that spot is taken from the picture shot ten half tiles further up, 160 dots off)
+_a, _b = HALL[0], HALL[1]; HALL[0] = _a.copy(); HALL[0][290:392, 575:680] = _b[450:552, 575:680]
+print('hall patched; round the patch the two pictures differ by', float(np.abs(_a[290:392, 560:575] - _b[450:552, 560:575]).mean()))
 SH = (0.7, -0.32); SL = (-0.7, -0.32)
 # (the hero: his ways, by the picture)
 GL, GR, DL, DR, CL, CR, RUNR, BACK = 1924, 2176, 1100, 1140, 1210, 1166, 1386, 1756
@@ -23,11 +26,13 @@ def nz(x, y, s):
     return v - np.floor(v)
 class Panel:
     """One moment, in the game's own dots; `z`: how many of the page's to one. `mid`: where on the hall's picture its middle is; `amb`: how light the hall is of itself."""
-    def __init__(p, z=1.5, k=0, mid=(633, 330), amb=1.5, seed=1, w=W3, tint=(1, 1, 1)):
+    def __init__(p, z=1.5, k=0, mid=(633, 330), amb=1.85, seed=1, w=W3, tint=(1, 1, 1), out=0.0):
         p.z = z; p.ow = w; p.W = math.ceil(w / z); p.H = math.ceil(H / z); p.R = random.Random(seed)
         g = HALL[k]; hh, ww, _ = g.shape; p.yy, p.xx = np.mgrid[0:p.H, 0:p.W]
         x0, y0 = mid[0] - p.W // 2, mid[1] - p.H // 2
         p.bg = g[np.clip(p.yy + y0, 0, hh - 1), np.clip(p.xx + x0, 0, ww - 1)].copy()
+        # (`out`: the hall's own lamps are out)
+        if out: f = (np.clip((p.bg[..., 0] - p.bg[..., 2]) / 50, 0, 1) * out)[..., None]; p.bg = p.bg * (1 - f) + p.bg.mean(-1, keepdims=True) * np.array([0.44, 0.38, 0.62]) * f
         p.lit = np.ones((p.H, p.W, 3), np.float32) * amb * np.array(tint, np.float32); p.shad = Image.new('L', (p.W, p.H), 0); p.lay = Image.new('RGBA', (p.W, p.H)); p.d = ImageDraw.Draw(p.lay)
     def light(p, x, y, r, k=1.0, col=FIRE, flat=0.5):
         dx, dy = (p.xx - x) / r, (p.yy - y) / r; d = np.minimum(np.sqrt(dx * dx + (dy / flat) ** 2), np.where(p.yy < y - 16, np.sqrt(dx * dx + dy * dy) * 0.95 + 0.25, 9))
@@ -134,29 +139,29 @@ def act1():
     c = Panel(seed=3); c.light(160, 190, 170, 0.7); c.flags(262, 200, 26, 7, 6); c.put('arm3', 175, 188); c.put('lumps', 300, 176, sh=None); c.hero(CL, 318, 206); c.sparks(268, 172, 16, 26, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('1', 'THE ARM', 'One great arm of borrowed flesh, flung out flat and hard. His everyday blow.', 'It lies there a moment. Every cut takes flesh off it, and his reach is shorter.', 'middling: a new arm that grows and shrinks; its blow', [(a, 'Its shade lies on the floor before it comes down.'), (b, 'Down: the floor jumps where the hand lands.'), (c, 'Cut it while it lies: it withers, and so does his reach.')]))
     # 2 body to body
-    a = Panel(seed=4); a.light(170, 190, 180, 1.0); a.bodies([(0, 400, 190), (1, 455, 110)]); a.put('sinks', 170, 190); a.hero(GL, 305, 200)
-    b = Panel(seed=5); b.light(330, 180, 110, 0.75, HEART); b.bodies([(1, 90, 120), (2, 120, 205)]); b.put('forearm', 345, 172, sh=None); b.put('hung0_16', 330, 190); b.sparks(338, 120, 14, 40); b.crack(300, 190, 2.8, 60); b.crack(360, 192, 0.4, 60); b.hero(RUNR, 225, 196)
-    c = Panel(seed=6); c.light(300, 185, 170, 0.7); c.bodies([(1, 90, 120)]); c.dust(300, 196, 46, 14, 5, 10); c.put('onback', 300, 196, sh=SL); c.hero(CR, 205, 204); c.sparks(262, 160, 18, 30, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
+    a = Panel(seed=4, mid=(420, 235), amb=1.6); a.light(170, 190, 180, 1.0); a.bodies([(0, 400, 190), (1, 455, 110)]); a.put('sinks', 170, 190); a.hero(GL, 305, 200)
+    b = Panel(seed=5, mid=(420, 235), amb=1.6); b.light(330, 180, 110, 0.75, HEART); b.bodies([(1, 90, 120), (2, 120, 205)]); b.put('forearm', 345, 172, sh=None); b.put('hung0_16', 330, 190); b.sparks(338, 120, 14, 40); b.crack(300, 190, 2.8, 60); b.crack(360, 192, 0.4, 60); b.hero(RUNR, 225, 196)
+    c = Panel(seed=6, mid=(420, 235), amb=1.6); c.light(300, 185, 170, 0.7); c.bodies([(1, 90, 120)]); c.dust(300, 196, 46, 14, 5, 10); c.put('onback', 300, 196, sh=SL); c.hero(CR, 205, 204); c.sparks(262, 160, 18, 30, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('2', 'BODY TO BODY', 'His dead lie about the hall. He sinks into one, and tears his way out of another.', 'One gets up by itself and swells: be there first, and he comes out on his back. Each body you smash is a door less.', 'middling: his sinking and rising stand; the bodies as doors, and the fall, are new', [(a, 'Down into one of his dead.'), (b, 'Another gets up, and a hand comes out of its back. Run there.'), (c, 'You are there: he comes out on his back.')]))
     # 3 the rib
     a = Panel(seed=7); a.light(150, 190, 190, 1.0); a.bodies([(2, 440, 125)]); a.put('rib1', 180, 196); a.hero(GL, 380, 196)
-    b = Panel(1, seed=8, mid=(633, 330)); b.light(170, 235, 220, 1.0); b.bodies([(1, 560, 170), (0, 660, 300)])
+    b = Panel(1, seed=8, mid=(560, 230), amb=1.6); b.light(170, 235, 220, 1.0); b.bodies([(1, 560, 170), (0, 660, 300)])
     for i in range(5): b.crack(320 + i * 78, 236 + (i % 2) * 6, 0.1, 60)
     b.put('rib2', 150, 262); q = [((250 + i * 28, 188 + i * 1.6), (250 + i * 28, 200 + i * 1.6)) for i in range(9)]; b.sweep(q, FIRE, 0.9); b.put('spear', 500, 214, sh=None, turn=-4); b.hero(DL, 560, 300, sh=SH)
     c = Panel(seed=9); c.light(110, 190, 170, 0.9); c.put('rib3', 120, 190); c.flags(360, 196, 18, 6, 5); c.put('planted', 362, 196); c.hero(CR, 296, 204); c.sparks(336, 160, 18, 28, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('3', 'THE RIB', 'He breaks a rib off the cage round his own hood and throws it the length of the hall.', 'It stands in the floor till he calls it home. Break it, and that side of his hood stays bare.', 'middling: the throw and the call; the ribs over his hood that can be lost', [(a, 'The great hand closes on one of his ribs.'), (b, 'Right through the hall. The floor splits under it.'), (c, 'He holds out his hand for it. Break it before it goes.')]))
     # 4 he takes the flesh
-    a = Panel(seed=10); a.light(150, 190, 170, 1.0); a.put('takes1', 150, 190); k = (214, 150)
+    a = Panel(seed=10, mid=(840, 200), amb=1.6); a.light(150, 190, 170, 1.0); a.put('takes1', 150, 190); k = (214, 150)
     a.put('robed0', 400, 196, sh=None); a.cord((372, 188), k, 5, 3, 16, 5, seed=2, lit=(255, 176, 150)); a.cord((385, 182), (212, 144), 3.4, 2, 6, 7, seed=5); a.cord((362, 192), (216, 156), 3, 2, 26, 4, seed=8); a.hero(GR, 330, 100)
-    b = Panel(seed=11); b.light(150, 190, 200, 1.15); b.put('takes2', 160, 200); b.put('up1', 330, 190); b.put('link1', 408, 186); b.dust(330, 194, 26, 8, 4, 7); b.hero(GL, 470, 206)
-    c = Panel(seed=12); c.light(120, 190, 150, 0.55); c.put('takes3', 140, 190); c.put('robed0', 410, 196, sh=None); c.cord((386, 188), (180, 176), 4.6, 2.6, 12, 5, cut=0.46, seed=2); c.cord((380, 192), (184, 184), 3, 2, 14, 4, cut=0.5, seed=8); c.hero(CL, 300, 200); c.sparks(282, 180, 22, 34, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
+    b = Panel(seed=11, mid=(840, 200), amb=1.6); b.light(150, 190, 200, 1.15); b.put('takes2', 160, 200); b.put('up1', 330, 190); b.put('link1', 408, 186); b.dust(330, 194, 26, 8, 4, 7); b.hero(GL, 470, 206)
+    c = Panel(seed=12, mid=(840, 200), amb=1.6); c.light(120, 190, 150, 0.55); c.put('takes3', 140, 190); c.put('robed0', 410, 196, sh=None); c.cord((386, 188), (180, 176), 4.6, 2.6, 12, 5, cut=0.46, seed=2); c.cord((380, 192), (184, 184), 3, 2, 14, 4, cut=0.5, seed=8); c.hero(CL, 300, 200); c.sparks(282, 180, 22, 34, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('4', 'HE TAKES THE FLESH', 'His arm drinks a body empty and swells again. The bones that are left get up and fight.', 'Cut the cord. Better still: leave him no body to drink from.', 'middling: the cords; his raising of the dead stands', [(a, 'Three cords, from the dead to his hand.'), (b, 'The arm is greater than before. “Fall, and rise for me.”'), (c, 'Cut in time: it withers, and he doubles over.')]))
     # the change
-    a = Panel(1, seed=13, w=1192); a.light(596, 225, 330, 1.0)
-    for i, (n, x, y) in enumerate([(0, 230, 130), (1, 180, 250), (2, 860, 130), (0, 960, 260), (1, 760, 300)]): a.put(f'robed{n}', x, y, sh=None, flip=x > 596, tone=(0.95, 0.85, 0.95)); s = 1 if x > 596 else -1; a.cord((x - s * 20, y - 6), (596 + s * 26, 176), 5, 3.4, 20, 7, seed=i, lit=(255, 176, 150)); a.cord((x - s * 8, y - 2), (596 + s * 22, 196), 3, 2.4, 34, 6, seed=i + 20)
+    a = Panel(1, seed=13, w=1192, mid=(633, 250)); a.light(596, 225, 330, 1.0)
+    for i, (n, x, y) in enumerate([(0, 230, 130), (1, 180, 250), (2, 860, 130), (0, 950, 230), (1, 480, 306)]): a.put(f'robed{n}', x, y, sh=None, flip=x > 596, tone=(0.95, 0.85, 0.95)); s = 1 if x > 596 else -1; a.cord((x - s * 20, y - 6), (596 + s * 26, 176), 5, 3.4, 20, 7, seed=i, lit=(255, 176, 150)); a.cord((x - s * 8, y - 2), (596 + s * 22, 196), 3, 2.4, 34, 6, seed=i + 20)
     a.put('change1', 596, 272); a.hero(GL, 700, 318)
-    b = Panel(1.5, seed=14, w=1191); b.light(397, 190, 290, 1.15); b.flags(306, 206, 34, 9, 9); b.flags(488, 206, 34, 9, 9); b.put('tall', 397, 200); b.hero(GL, 640, 206)
-    rows.append(('', 'HE PUTS THE DEAD ON', 'Every body still in the hall is dragged to him at once. “Your bones will serve.”', None, 'large: his second body; but it takes the place of five smaller ones', [(a, 'All of them, from all sides.'), (b, 'Two arms of his dead carry him now, and he is twice as tall as you.')]))
+    b = Panel(1.5, seed=14, w=1191); b.light(397, 190, 290, 1.15); b.flags(306, 194, 34, 9, 9); b.flags(488, 194, 34, 9, 9); b.put('tall', 397, 186); b.hero(GL, 610, 196)
+    rows.append(('', 'HE PUTS THE DEAD ON', 'Every body still in the hall is dragged to him at once. “Your bones will serve.”', None, 'large: his second body, how it walks and how it falls', [(a, 'All of them, from all sides.'), (b, 'Two arms of his dead carry him now, and he is more than twice your height.')]))
     return rows
 # --- ACT 2 ------------------------------------------------------------------------------------------------------------------------------------
 def act2a():
@@ -178,20 +183,20 @@ def act2b():
             j = (i + 1) % n
             if i in skip or j in skip or ((P[i][1] + P[j][1]) / 2 > cy) != front: continue
             (x, y), (x2, y2) = P[i], P[j]; L = math.hypot(x2 - x, y2 - y) or 1; g = min(0.36, 15 / L); p.cord((x + (x2 - x) * g, y + (y2 - y) * g - 23), (x2 - (x2 - x) * g, y2 - (y2 - y) * g - 23), 2.6, 2.6, 5, 1, seed=i)
-    a = Panel(1, seed=18); a.light(395, 200, 300, 0.95); ring(a, 395, 210, 330, 92, False); a.put('tall', 395, 176); a.hero(GR, 480, 260); ring(a, 395, 210, 330, 92, True)
+    a = Panel(1, seed=18, mid=(585, 262)); a.light(395, 200, 300, 0.95); ring(a, 395, 210, 330, 92, False); a.put('tall', 395, 176); a.hero(GR, 480, 260); ring(a, 395, 210, 330, 92, True)
     b = Panel(1.5, seed=19); b.light(262, 130, 230, 0.95); ring(b, 262, 146, 150, 52, False, n=10); b.hero(GL, 262, 158); ring(b, 262, 146, 150, 52, True, n=10)
     c = Panel(1.5, seed=20); c.light(262, 130, 230, 0.8); ring(c, 262, 146, 180, 56, False, (3, 4, 5), n=11); c.put('fallen', 420, 190); c.hero(CR, 350, 178); ring(c, 262, 146, 180, 56, True, (3, 4, 5), n=11); c.sparks(396, 146, 26, 40, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('6', 'THE RING CLOSES', 'His dead, tied to one another with cords of flesh, tread inward from the walls. “The cult thanks you for the flesh.”', 'Do not fight the dead: cut the cord between two of them, and the whole ring whips open and lies down.', 'middling: the dead stand; the ring, its tread and its breaking are new', [(a, 'Tied together, from wall to wall.'), (b, 'Nearer with every step.'), (c, 'One cord cut: the whole ring flies open.')]))
-    a = Panel(seed=21); a.light(170, 185, 190, 1.0); a.put('limps', 175, 172); a.put('walkhandF', 330, 196); a.dust(330, 200, 40, 11, 4, 9); a.sparks(262, 110, 20, 34, WAX); a.cord((236, 104), (300, 142), 4, 2.4, 14, 5, cut=0.5, seed=3); a.hero(GL, 455, 204)
-    b = Panel(seed=22); b.light(90, 185, 180, 0.9); b.put('limps', 92, 150)
+    a = Panel(seed=21, mid=(500, 260), amb=1.7); a.light(170, 185, 190, 1.0); a.put('limps', 175, 172); a.put('walkhandF', 330, 196); a.dust(330, 200, 40, 11, 4, 9); a.sparks(262, 110, 20, 34, WAX); a.cord((236, 104), (300, 142), 4, 2.4, 14, 5, cut=0.5, seed=3); a.hero(GL, 455, 204)
+    b = Panel(seed=22, mid=(500, 260), amb=1.7); b.light(90, 185, 180, 0.9); b.put('limps', 92, 150)
     for i in range(4): b.crack(196 + i * 26, 206 - i * 3, 0.2, 16)
     b.dust(232, 206, 26, 8, 6, 8); b.put('walkhandR', 300, 196); b.hero(RUNR, 420, 196)
-    c = Panel(seed=23); c.light(170, 185, 210, 1.0); c.flags(300, 190, 50, 15, 13); c.put('walkhandL', 312, 208, sh=None, tone=(0.8, 0.75, 0.85)); c.put('crushes', 175, 156); c.dust(300, 200, 58, 15, 7, 12); c.sparks(306, 190, 30, 70, WAX, up=0.7); c.hero(DR, 430, 216, sh=SH)
+    c = Panel(seed=23, mid=(500, 260), amb=1.7); c.light(170, 185, 210, 1.0); c.flags(300, 190, 50, 15, 13); c.put('walkhandL', 312, 208, sh=None, tone=(0.8, 0.75, 0.85)); c.put('crushes', 175, 156); c.dust(300, 200, 58, 15, 7, 12); c.sparks(306, 190, 30, 70, WAX, up=0.7); c.hero(DR, 430, 216, sh=SH)
     rows.append(('7', 'THE HAND THAT WALKS', 'He shakes one of his hands off, and it runs after you on its fingers.', 'It goes wherever you go. Lead it under the hand he strikes with: he has only the one from then on.', 'large: a creature of its own, on five legs; he on one arm', [(a, 'Off it comes, and it is up at once.'), (b, 'You run. It runs faster.'), (c, 'Stand under his blow, and step out: he crushes his own hand.')]))
     # the second change
-    a = Panel(seed=24, amb=1.2); a.light(262, 140, 230, 0.9, HEART); a.put('gives', 230, 212); a.light(286, 70, 70, 0.9, HEART); a.put('heartS', 300, 104, sh=None); a.sparks(300, 70, 16, 50, HEART); a.hero(GL, 400, 210)
-    b = Panel(1, seed=25, amb=1.1, w=1587); b.light(793, 220, 420, 1.15, HEART); b.put('cords', 793, 236, sh=None); b.put('ribsHalf', 793, 236, sh=None); b.put('heartS', 793, 120, sh=None); b.put('doubled', 730, 280, sh=SH); b.hero(GL, 880, 300)
-    rows.append(('', 'HE GIVES THE HALL HIS HEART', 'His last arm falls to pieces. So he takes out the last thing he has, and it goes up under the roof.', None, 'large: the ribs, the cords and the heart, once for the whole act', [(a, 'Out from under his robe, burning.'), (b, 'Ribs break up round the walls. Cords run through the floor to every one of them. The braziers are out: only the heart gives light.')]))
+    a = Panel(seed=24, mid=(560, 280), out=0.6, amb=1.2, w=1127); a.light(375, 140, 230, 0.9, HEART); a.put('gives', 335, 212); a.light(395, 70, 70, 0.9, HEART); a.put('heartS', 408, 104, sh=None); a.sparks(408, 70, 16, 50, HEART); a.hero(GL, 520, 210)
+    b = Panel(1, seed=25, mid=(633, 262), out=1.0, amb=1.15, w=1250); b.light(625, 220, 420, 1.15, HEART); b.put('cords', 625, 236, sh=None); b.put('ribsHalf', 625, 236, sh=None); b.put('heartS', 625, 120, sh=None); b.put('doubled', 560, 280, sh=SH); b.hero(GL, 720, 300)
+    rows.append(('', 'HE GIVES THE HALL HIS HEART', 'His last arm falls to pieces. So he takes out the last thing he has, and it goes up over the hall.', None, 'large: the ribs, the cords and the heart, once for the whole act', [(a, 'Out from under his robe, burning.'), (b, 'Ribs and cords break out of the floor. Only the heart gives light.')]))
     return rows
 # --- ACT 3 ------------------------------------------------------------------------------------------------------------------------------------
 CY = 252
@@ -203,39 +208,39 @@ def hung(p, x, y, name='heartS', skip=()):
     p.put(name, x, y, sh=None)
 def act3():
     rows = []
-    a = Panel(1.5, seed=26, amb=1.0); a.light(262, 90, 260, 0.75, HEART); a.put('cordsL', 262, 120, sh=None); a.light(200, 172, 60, 0.9); a.hero(GL, 330, 190)
-    b = Panel(1.5, seed=27, amb=1.0); b.light(262, 90, 260, 0.65, HEART); b.put('cords', 262, 120, sh=None); b.light(230, 180, 170, 1.0); m = b.put('rises', 200, 190)['skull']
+    a = Panel(1.5, seed=26, out=1.0, amb=1.0); a.light(262, 90, 260, 0.75, HEART); a.put('cordsL', 262, 120, sh=None); a.light(200, 172, 60, 0.9); a.hero(GL, 330, 190)
+    b = Panel(1.5, seed=27, out=1.0, amb=1.0); b.light(262, 90, 260, 0.65, HEART); b.put('cords', 262, 120, sh=None); b.light(230, 180, 170, 1.0); m = b.put('rises', 200, 190)['skull']
     b.curtain(200, 178, 92, -215, 20, 30, True); b.put('rises', 200, 190, sh=None); b.curtain(200, 178, 92, -215, 20, 30, False)
     b.hero(DL, 400, 190, sh=SH)
-    c = Panel(1.5, seed=28, amb=1.0); c.light(262, 90, 260, 0.75, HEART); c.put('cords', 262, 120, sh=None); c.light(330, 190, 90, 0.35); c.put('stuck', 330, 196, sh=SL); c.hero(CR, 200, 208); c.sparks(268, 176, 20, 30, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
+    c = Panel(1.5, seed=28, out=1.0, amb=1.0); c.light(262, 90, 260, 0.75, HEART); c.put('cords', 262, 120, sh=None); c.light(330, 190, 90, 0.35); c.put('stuck', 330, 196, sh=SL); c.hero(CR, 200, 208); c.sparks(268, 176, 20, 30, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('8', 'OUT OF THE FLOOR', 'He swims in the cords, comes up to the waist and pours his skull’s fire round him. His everyday blow.', 'He can only come where a cord runs. Stand on bare stone: he falls short, and hangs there.', 'middling: his sweeping fire stands; coming up out of a cord is new', [(a, 'A lump runs along the cord toward you.'), (b, 'Up, and the fire goes round.'), (c, 'Too short: his staff is stuck, and he with it.')]))
-    a = Panel(1, seed=29, amb=0.62); a.light(395, 130, 170, 0.9, HEART); a.put('cords0', 395, CY, sh=None); a.put('ribs', 395, CY, sh=None); hung(a, 395, 168, 'heartC'); a.hero(GL, 560, 292)
-    b = Panel(1, seed=30, amb=0.8); b.light(395, 130, 300, 0.7, HEART)
+    a = Panel(1, seed=29, mid=(585, 262), out=1.0, amb=0.62); a.light(395, 130, 170, 0.9, HEART); a.put('cords0', 395, CY, sh=None); a.put('ribs', 395, CY, sh=None); hung(a, 395, 168, 'heartC'); a.hero(GL, 560, 292)
+    b = Panel(1, seed=30, mid=(585, 262), out=1.0, amb=0.8); b.light(395, 130, 300, 0.7, HEART)
     b.put('cords1', 395, CY, sh=None)
     for x, y in ((300, 212), (500, 236), (340, 278), (430, 196)): b.light(x, y, 74, 0.8, HEART); b.flags(x, y, 24, 7, 8)
     b.put('ribs', 395, CY, sh=None); hung(b, 395, 168); b.hero(DR, 560, 300, up=10)
-    c = Panel(1, seed=31, amb=0.72); c.light(395, 130, 200, 0.5, HEART); c.put('cords2', 395, CY, sh=None)
+    c = Panel(1, seed=31, mid=(585, 262), out=1.0, amb=0.72); c.light(395, 130, 200, 0.5, HEART); c.put('cords2', 395, CY, sh=None)
     for x, y in ((200, 230), (590, 250), (250, 292)): c.light(x, y, 70, 0.7, HEART)
     c.put('ribs', 395, CY, sh=None); hung(c, 395, 168); c.hero(RUNR, 450, 292, flip=True); c.put('link6', 610, 296, sh=None, tone=(0.5, 0.42, 0.55), alpha=0)
     rows.append(('9', 'THE BEAT', 'The heart clenches, and the beat runs out through the floor along every cord.', 'Between two beats the cords lie flat. Count, and cross then.', 'middling: the wave that runs along the cords; it needs no figure', [(a, 'It clenches: the hall goes dark.'), (b, 'Out it runs. Where it passes, the floor leaps.'), (c, 'It has gone by. Now go.')]))
-    a = Panel(1, seed=32, amb=0.8); a.light(395, 130, 300, 0.85, HEART); a.put('cords', 395, CY, sh=None); t = A['biteUp']['keys']['to']; a.dark(395 + t[0], CY + t[1], 64, 25, 0.6); a.put('ribsLess', 395, CY, sh=None); hung(a, 395, 168); a.hero(RUNR, 395 + t[0] + 6, CY + 4 + t[1], flip=True); a.put('biteUp', 395, CY, sh=None)
-    b = Panel(1, seed=33, amb=0.8); b.light(395, 170, 300, 0.85, HEART); b.put('cords', 395, CY, sh=None); b.put('ribsLess', 395, CY, sh=None); hung(b, 372, 226, skip=('t52',)); b.put('biteDown', 395, CY, sh=None); b.sparks(395 + t[0], CY - 6 + t[1], 30, 60, STONE); b.dust(395 + t[0], CY + 2 + t[1], 44, 12, 4, 10); b.hero(DL, 640, 306, sh=SH)
-    c = Panel(1, seed=34, amb=0.95); c.light(372, 190, 340, 1.1, HEART); c.put('cords', 395, CY, sh=None); c.put('ribsLess', 395, CY, sh=None); hung(c, 372, 236, skip=('t52',)); c.put('biteDown', 395, CY, sh=None); c.put('doubled', 190, 296); c.hero(CR, 312, 252); c.sparks(362, 186, 60, 90, HEART); c.sparks(350, 198, 22, 34, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
+    a = Panel(1, seed=32, mid=(585, 262), out=1.0, amb=0.8); a.light(395, 130, 300, 0.85, HEART); a.put('cords', 395, CY, sh=None); t = A['biteUp']['keys']['to']; a.dark(395 + t[0], CY + t[1], 64, 25, 0.6); a.put('ribsLess', 395, CY, sh=None); hung(a, 395, 168); a.hero(RUNR, 395 + t[0] + 6, CY + 4 + t[1], flip=True); a.put('biteUp', 395, CY, sh=None)
+    b = Panel(1, seed=33, mid=(585, 262), out=1.0, amb=0.8); b.light(395, 170, 300, 0.85, HEART); b.put('cords', 395, CY, sh=None); b.put('ribsLess', 395, CY, sh=None); hung(b, 372, 226, skip=('t52',)); b.put('biteDown', 395, CY, sh=None); b.sparks(395 + t[0], CY - 6 + t[1], 30, 60, STONE); b.dust(395 + t[0], CY + 2 + t[1], 44, 12, 4, 10); b.hero(DL, 640, 306, sh=SH)
+    c = Panel(1, seed=34, mid=(585, 262), out=1.0, amb=0.95); c.light(372, 190, 340, 1.1, HEART); c.put('cords', 395, CY, sh=None); c.put('ribsLess', 395, CY, sh=None); hung(c, 372, 236, skip=('t52',)); c.put('biteDown', 395, CY, sh=None); c.put('doubled', 190, 296); c.hero(CR, 312, 252); c.sparks(362, 186, 60, 90, HEART); c.sparks(350, 198, 22, 34, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('10', 'THE HALL BITES', 'One of the great ribs bends down and drives its point into the floor where you stand.', 'The heart hangs from its tip. Let it bite, and it pulls the heart down to you: strike it, and he doubles over wherever he is.', 'large: ribs that bend; the heart that comes down', [(a, 'Its shade first, where the point will land.'), (b, 'It bites, and is stuck. Look what it has dragged down.'), (c, 'Strike the heart. He feels it across the hall.')]))
     # his end
-    a = Panel(1, seed=35, amb=0.5); a.light(395, 200, 170, 0.4, HEART); a.put('cords', 395, CY, sh=None, tone=(0.6, 0.6, 0.75)); a.put('ribs', 395, CY, sh=None, tone=(0.62, 0.58, 0.75)); hung(a, 395, 186, 'heartC'); a.light(230, 280, 90, 0.8); a.put('doubled', 220, 296); a.hero(GL, 330, 306)
-    b = Panel(1.5, seed=36, amb=0.75, w=590); b.light(196, 185, 170, 1.0); b.put('die1', 190, 192); b.hero(GL, 330, 206)
-    c = Panel(1.5, seed=37, amb=0.6, w=590); c.light(196, 185, 160, 0.95); c.put('die2', 190, 192); c.hero(GL, 330, 206)
-    d = Panel(1.5, seed=38, amb=0.42, w=590); d.light(180, 185, 80, 0.55); d.put('die3', 190, 192); d.hero(GL, 330, 206)
+    a = Panel(1, seed=35, mid=(585, 262), out=1.0, amb=0.5); a.light(395, 200, 170, 0.4, HEART); a.put('cords', 395, CY, sh=None, tone=(0.6, 0.6, 0.75)); a.put('ribs', 395, CY, sh=None, tone=(0.62, 0.58, 0.75)); hung(a, 395, 186, 'heartC'); a.light(230, 280, 90, 0.8); a.put('doubled', 220, 296); a.hero(GL, 330, 306)
+    b = Panel(1.5, seed=36, out=1.0, amb=0.75, w=590); b.light(196, 185, 170, 1.0); b.put('die1', 190, 192); b.hero(GL, 330, 206)
+    c = Panel(1.5, seed=37, out=1.0, amb=0.6, w=590); c.light(196, 185, 160, 0.95); c.put('die2', 190, 192); c.hero(GL, 330, 206)
+    d = Panel(1.5, seed=38, out=1.0, amb=0.42, w=590); d.light(180, 185, 80, 0.55); d.put('die3', 190, 192); d.hero(GL, 330, 206)
     a.ow = 590; a.W = 590
     rows.append(('', 'HIS END', 'The heart stops, and his dead come for what is theirs. ', None, 'small: his own dead dragging him down stands as it is; the heart that stops and the ribs that fall are new', [(a, 'One beat that does not come.'), (b, 'Hands, out of his own floor.'), (c, 'He holds on to his staff.'), (d, 'It is still standing when its fire goes out.')]))
     return rows
 # --- the strip at the top, and the page --------------------------------------------------------------------------------------------------------
 def look(o, y):
-    d = ImageDraw.Draw(o); T = [('TODAY', 'old_toward', 600), ('NEW, AS HE BEGINS', 'look', 700), ('NEW, WHEN HE HAS PUT HIS DEAD ON', 'tall', 1070)]; x = 8; h = 372
+    d = ImageDraw.Draw(o); T = [('TODAY', 'old_toward', 600), ('NEW, AS HE BEGINS', 'look', 700), ('NEW, WHEN HE HAS PUT HIS DEAD ON', 'tall', 1070)]; x = 8; h = 404
     for t, n, w in T:
-        p = Panel(2, seed=40, amb=1.6); p.W = w // 2; p.H = h // 2; g = HALL[0]; p.yy, p.xx = np.mgrid[0:p.H, 0:p.W]; p.bg = g[p.yy + 240, p.xx + 633 - p.W // 2].copy(); p.lit = np.ones((p.H, p.W, 3), np.float32) * 1.6; p.shad = Image.new('L', (p.W, p.H), 0); p.lay = Image.new('RGBA', (p.W, p.H)); p.d = ImageDraw.Draw(p.lay); p.ow = w
-        X = {'old_toward': 125, 'look': 125, 'tall': 210}[n]; Y = {'tall': 164}.get(n, 168); p.light(X, Y - 10, 170, 1.0); p.put(n, X, Y); p.hero(GL, {'tall': 440}.get(n, X + 125), Y + 8)
+        p = Panel(2, seed=40, amb=1.9); p.W = w // 2; p.H = h // 2; g = HALL[0]; p.yy, p.xx = np.mgrid[0:p.H, 0:p.W]; p.bg = g[p.yy + 226, p.xx + 633 - p.W // 2].copy(); p.lit = np.ones((p.H, p.W, 3), np.float32) * 1.9; p.shad = Image.new('L', (p.W, p.H), 0); p.lay = Image.new('RGBA', (p.W, p.H)); p.d = ImageDraw.Draw(p.lay); p.ow = w
+        X = {'old_toward': 125, 'look': 125, 'tall': 210}[n]; Y = {'tall': 168}.get(n, 180); p.light(X, Y - 10, 170, 1.0); p.put(n, X, Y); p.hero(GL, {'tall': 440}.get(n, X + 125), Y + 8)
         im = p.done(); im = Image.new('RGB', (w, h)); s = np.asarray(p.shad).astype(np.float32)[..., None] / 255; b = p.bg * np.clip(p.lit, 0, 4.5) * (1 - 0.55 * s); b = np.where(b > 130, 130 + 110 * (1 - np.exp(-(b - 130) / 140)), b); q = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).convert('RGBA'); q.alpha_composite(p.lay); im = q.convert('RGB').resize((w, h), 0)
         o.paste(im, (x, y + 24)); d.text((x + 2, y), t, font=FN(18), fill=(28, 24, 40)); x += w + 7
     return y + 24 + h + 6
