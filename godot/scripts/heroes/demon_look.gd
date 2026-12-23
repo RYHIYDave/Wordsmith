@@ -39,7 +39,9 @@ class _Ring extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_ring(self)
+		# (the floor thrown away, and his look with it, in the frame this is still to be drawn in: the engine falls over a thing freed)
+		if is_instance_valid(look):
+			look.draw_ring(self)
 
 
 class _Body extends Node2D:
@@ -47,7 +49,9 @@ class _Body extends Node2D:
 	var front := false
 
 	func _draw() -> void:
-		look.draw_body(self, front)
+		# (the floor thrown away, and his look with it, in the frame this is still to be drawn in: the engine falls over a thing freed)
+		if is_instance_valid(look):
+			look.draw_body(self, front)
 
 
 func _ready() -> void:
@@ -732,7 +736,9 @@ class _Rags extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_rags(self)
+		# (the floor thrown away, and his look with it, in the frame this is still to be drawn in: the engine falls over a thing freed)
+		if is_instance_valid(look):
+			look.draw_rags(self)
 
 
 func _torn_begins(e: Dictionary) -> void:

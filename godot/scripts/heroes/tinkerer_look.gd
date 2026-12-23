@@ -142,7 +142,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the floor thrown away, and his look with it, in the frame this is still to be drawn in: the engine falls over a thing freed)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 ## A Golem standing among the figures: its picture drawn by the look, its pool of light behind it.
@@ -152,7 +154,9 @@ class _Golem extends Node2D:
 	var aura: Sprite2D
 
 	func _draw() -> void:
-		look.draw_golem(self, g)
+		# (the floor thrown away, and his look with it, in the frame this is still to be drawn in: the engine falls over a thing freed)
+		if is_instance_valid(look):
+			look.draw_golem(self, g)
 
 
 ## A piece of a take-off or a landing that stands among the figures (tinkerer_fx.ts rocketStands).
@@ -1242,7 +1246,9 @@ class _Con extends Node2D:
 	var c: Dictionary
 
 	func _draw() -> void:
-		look.draw_con(self, c)
+		# (the floor thrown away, and his look with it, in the frame this is still to be drawn in: the engine falls over a thing freed)
+		if is_instance_valid(look):
+			look.draw_con(self, c)
 
 
 ## (art/golem_shots_fx.ts radiusOf) Which of the big blasts' pictures: the shell's at its radius, or her bomb's.

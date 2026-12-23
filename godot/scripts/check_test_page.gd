@@ -39,7 +39,7 @@ func run(main, hero, d: String) -> void:
 	bad = was[1]
 	if M._touch != null and M._arg("step") != "gate":
 		M._touch.on = M.practice
-	await call("_" + M._arg("step"))
+	await call("_s_" + M._arg("step"))
 	if is_instance_valid(M) and M.is_inside_tree():
 		print("TESTPAGE %s DONE: %d things, %d WRONG %s" % [M._arg("step"), n, bad.size(), bad])
 		M.get_tree().quit()
@@ -58,7 +58,7 @@ func _all(v: bool) -> bool:
 	return _flags_on().all(func(q): return q == v)
 
 
-func _gate() -> void:
+func _s_gate() -> void:
 	_line(FileAccess.file_exists("user://test/on.json") and FileAccess.file_exists("user://test/tester"), "the page's files lie there, everything on in them")
 	_line(not TP.gate() and not TP.on() and _all(false) and Save.PATH == "user://wordsmith_save.json", "without the gate nothing of it is on: %s, saves at %s" % [_flags_on(), Save.PATH])
 	_line(str(M._restored.get("cls")) == "warrior" and not DP.layout(_title()).has("nt"), "the real hero; no NEW THINGS on the hidden page")
@@ -86,7 +86,7 @@ func _press(p, what: String, id := "") -> void:
 	await _go(0.2)
 
 
-func _find() -> void:
+func _s_find() -> void:
 	if stage == 0:
 		_line(TP.gate() and not TP.on() and _all(false), "the gate open, nothing on")
 		var ts = _title()
@@ -127,7 +127,7 @@ func _find() -> void:
 	await _shot("page_saved")
 
 
-func _test() -> void:
+func _s_test() -> void:
 	if stage == 0:
 		_line(TP.on() and _all(true) and M.Daily.on() and OneLife.on(), "everything on by the file alone: %s" % [_flags_on()])
 		_line(Save.PATH == "user://test/wordsmith_save.json" and Daily.FILE == "user://test/daily.json", "its saves at %s, its days at %s" % [Save.PATH, Daily.FILE])
@@ -176,11 +176,11 @@ func _test() -> void:
 	_line(TP.kept().is_empty(), "every row off, START: written down")
 
 
-func _real() -> void:
+func _s_real() -> void:
 	_line(not TP.on() and _all(false) and Save.PATH == "user://wordsmith_save.json", "everything off: %s, saves at %s" % [_flags_on(), Save.PATH])
 	_line(str(M._restored.get("cls")) == "warrior" and _title() != null, "his real hero: %s" % Save.line_of(M._restored))
 	await _shot("title_real")
 
 
-func _broken() -> void:
+func _s_broken() -> void:
 	_line(not TP.on() and TP.kept().is_empty() and _all(false) and Save.PATH == "user://wordsmith_save.json", "two starts that never came up: everything off, his real heroes there")

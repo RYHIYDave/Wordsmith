@@ -1,12 +1,13 @@
 #!/bin/bash
 # THE DAILY FLOOR'S CHECKS (godot/scripts/daily/check_daily.gd):  tools/daily_check.sh <out dir> [chain|proof]
+# (MORE: flags for every one of its starts, e.g. MORE="--demonhero=1 --tinkturrets=1")
 # chain: a day through several runs of the app, truly closed and opened between them; off; the clock at 20 and 60 pictures a second.
 # proof: the same day dealt in two apps with two different saves (a new one, no hero bought, 20 pictures a second; one with everything,
 #        every paid hero counted as bought, 60 a second, mouse in place of touch): each floor's list equal, letter for letter.
 OUT=$(realpath -m "$1"); mkdir -p "$OUT"; ROOT=$(cd "$(dirname "$0")/.." && pwd); WHAT=${2:-chain}
 at() { echo $((20810*86400+7*3600+($1-1)*86400+${2:-3600})); }
 one() { # <home> <log> <now> <fps> <only> <flags>
-  XDG_DATA_HOME=$1 timeout 280 godot --headless --path "$ROOT/godot" --fixed-fps $4 -- --only=$5 --run=1 --splash=0 --phone=1266x585 --now=$3 --shots="$OUT" "${@:6}" > "$OUT/$2.txt" 2>&1; }
+  XDG_DATA_HOME=$1 timeout 280 godot --headless --path "$ROOT/godot" --fixed-fps $4 -- --only=$5 --run=1 --splash=0 --phone=1266x585 --now=$3 --shots="$OUT" "${@:6}" $MORE > "$OUT/$2.txt" 2>&1; }
 save() { # <home> <everything?>
   local U="$1/godot/app_userdata/Wordsmith"; mkdir -p "$U"
   python3 - "$ROOT" "$U" "$2" <<'P'

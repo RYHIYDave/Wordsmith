@@ -39,12 +39,12 @@ def home(d):
 def run(x, log, flags):
     g = ['timeout', '900'] + (['xvfb-run', '-a'] if SEEN else []) + ['godot'] + (['--rendering-driver', 'opengl3'] if SEEN else ['--headless'])
     p = f'{OUT}/{log}.txt'
-    subprocess.run(g + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=playjoin', '--run=1', '--splash=0', '--phone=1266x585', '--touch=1', '--shop=fake', '--ad=fake',
-                        '--whirl1=1', f'--shots={OUT}'] + flags + MORE, stdout=open(p, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
+    end = subprocess.run(g + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=playjoin', '--run=1', '--splash=0', '--phone=1266x585', '--touch=1', '--shop=fake', '--ad=fake',
+                        '--whirl1=1', f'--shots={OUT}'] + flags + MORE, stdout=open(p, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x}).returncode
     out = [l.rstrip() for l in open(p, errors='replace') if l.startswith('PLAYJOIN') or 'SCRIPT ERROR' in l or (' at: ' in l and '.gd' in l)]
     # (each error of a script once, with where)
     seen = set(); out = [l for i, l in enumerate(out) if l.startswith(('PLAYJOIN', 'TESTPAGE')) or not (l in seen or seen.add(l))]; out = [l for l in out if l.startswith(('PLAYJOIN', 'TESTPAGE'))] + [l for l in out if not l.startswith(('PLAYJOIN', 'TESTPAGE'))][:12]
-    if not any(' DONE: ' in l and 'first part' not in l for l in out): out.append(f'PLAYJOIN {log} WRONG: it did not come to its end')
+    if not any(' DONE: ' in l and 'first part' not in l for l in out): out.append(f'PLAYJOIN {log} WRONG: it did not come to its end (it stopped with {end})')
     return out
 
 
