@@ -30,7 +30,7 @@ export function cubePaint(r: Ramp) {
     const e = b.axes.map((a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [Math.abs(dot3(v, a)) / (l * l), l] as const; }).sort((p, q) => q[0] - p[0]);
     // (one dot of bright edge, whatever its size)
     if (e[1][0] > 1 - 1.1 / e[1][1]) return shadeOf(r, h.tone + 1.3);
-    if (e[0][1] > 3 && e[1][0] < 0.56 && e[1][0] > 0.56 - 1 / e[1][1]) return shadeOf(r, h.tone - 1);
+    if (Math.min(e[1][1], e[2][1]) > 4.4 && e[1][0] < 0.56 && e[1][0] > 0.56 - 1 / e[1][1]) return shadeOf(r, h.tone - 1);
     return null;
   };
 }
@@ -189,7 +189,8 @@ export function ripples(px: Px, x: number, y: number, yaw: number, long: number,
   for (let b = 0; b < 2; b++) {
     let l = 0;
     for (let f = 14; f < 14 + 24 - b * 6; f += 0.6) {
-      if (hash(Math.floor(f / 4), b, seed + 5) > 0.5) l += (b - 0.5) * 0.5 + 0.35; else l += (b - 0.5) * 0.5 - 0.35;
+      l += (b - 0.5) * 0.3 + (hash(Math.floor(f / 3), b, seed + 5) > 0.5 ? 0.42 : -0.42);
+      if (hash(Math.floor(f / 2), b, seed + 8) < 0.2) continue;
       const [X, Y] = at(f, l);
       dot(px, X, Y, '#f1e4dd', f < 24 ? 2 : 1, 190);
       dot(px, X, Y + 1, '#33264e', 1);

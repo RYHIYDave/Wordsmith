@@ -30,7 +30,7 @@ export interface BwPose {
 /** SWIMMING, the hump of it over the water: its back and its crystals, no more. */
 export const BW_SWIM: BwPose = { spine: [[-38, 0, -9], [-25, 0, -2], [-10, 0, 5], [5, 0, 4], [18, 0, -4], [27, 0, -13]], look: [1, 0, -0.4], open: 0, turn: 0, back: [0, 0, 1], fat: 1 };
 /** REARED OUT OF THE WATER, looking for him: its bud of a head swung to one side. */
-export const BW_REAR: BwPose = { spine: [[-8, 0, -10], [-9, 1, 2], [-8, 2, 13], [-3, 1, 23], [4, -1, 29], [11, -2, 30]], look: [1, -0.15, -0.12], open: 0.42, turn: 0.5, back: [-1, 0, 0.6], fat: 1.1, show: 0.5 };
+export const BW_REAR: BwPose = { spine: [[-8, 0, -10], [-9, 1, 2], [-8, 2, 13], [-3, 1, 23], [4, -1, 29], [11, -2, 30]], look: [1, -0.15, -0.12], open: 0.6, turn: 0.5, back: [-1, 0, 0.6], fat: 1.1, show: 0.5 };
 /** THE LEAP at its top: all of it out of the water, bent like a bow, its mouth thrown open down on him. */
 export const BW_LEAP: BwPose = { spine: [[-39, 0, 9], [-29, 3, 25], [-15, 2, 38], [2, -1, 43], [18, -2, 40], [30, -1, 32]], look: [0.95, 0, -0.35], open: 1, turn: 0.5, back: [0, 0, 1], fat: 1.12, show: 0.75 };
 /** CAUGHT OUT OF THE WATER: on its side, bent double, beating. */

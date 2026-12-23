@@ -1,6 +1,6 @@
 // THE WORM'S CULTISTS (medium): people who pray to what is under the flat, and have stood in its water so long that their robes are white
 // and stiff with salt to the hips. Black above, white below. The mask is made of the dead leaves of a young worm's mouth: the greatest hung
-// over the face from brow to breast, teeth down its edges, a crack of fire down its middle, NO EYES, as the worm has none; four more in a
+// over the face from brow to breast, teeth down its edges, a jagged crack of fire across it, NO EYES, as the worm has none; four more in a
 // fan behind the head. (Never a tall shut point of a hood, never white cloth above, and never a face, dark or pale.) A long pole with a
 // gaff's hook, hung with shells and bells. One of them opens his robe, and there the mouth is, alive.
 import type { Ramp } from './kit';
@@ -155,8 +155,8 @@ export function saltCultist(yaw: number, pose: Partial<WcPose> = {}, C: Canvas =
   const M = flowerMats(g, stone ? SALT : DEADSKIN, stone ? SALT : DRIED);
   // (four leaves in a fan behind his head, to the sides and never straight up)
   flower(g, M, { at: H.to([-1, 0, 59]), F, U: Up, r: 7, long: 19, open: 0.92, angles: [-104, -46, 46, 104], teeth: 0.7 }, 'fan');
-  // (and the greatest of them hung over his face from brow to breast: no eyes in it; down its middle a crack, and fire in the crack)
-  const bone = g.sc.mat({ ramp: stone ? SALT : DEADSKIN, crease: 0.3, paint: (h) => (hash(h.x, Math.floor(h.y / 2), 8) < 0.1 ? shadeOf(stone ? SALT : DEADSKIN, h.tone - 1) : null) });
+  // (and the greatest of them hung over his face from brow to breast: no eyes in it; it is cracked, and there is fire in the crack)
+  const bone = g.sc.mat({ ramp: stone ? SALT : DEADSKIN, crease: 0.3, paint: (h) => (hash(h.x, Math.floor(h.y / 2), 8) < 0.1 ? shadeOf(stone ? SALT : DEADSKIN, h.tone - 1) : h.tone < 2 ? (stone ? SALT : DEADSKIN)[2] : null) });
   const line = (k: number): V3 => H.to([6.4 + 3.4 * Math.sin(k * 2.6) - 0.6 * k + 2.4 * k * k, 0, 67.5 - 27 * k]);
   const wide = (k: number): number => 7.8 * Math.sin(Math.PI * (0.24 + 0.74 * k)) ** 0.85;
   for (let i = 0; i < 10; i++) {
@@ -173,8 +173,11 @@ export function saltCultist(yaw: number, pose: Partial<WcPose> = {}, C: Canvas =
         g.cone(shell, 'mt' + s, e, add(e, add(mul(w, 2.6), mul(d, 2.6))), 1.05, 0.2, 0);
       }
     }
-    if (i > 1 && i < 8) g.ellOn(eye, 'glint', add(line(k), mul(out, 0.75)), mul(d, 1.7), mul(Lt, 0.55), mul(out, 0.5), 0);
   }
+  // (the crack: a jag of it from one edge of his brow across to the other side, forked, never straight down the middle)
+  const on = (k: number, l: number): V3 => { const n = norm(cross(Lt, sub(line(k + 0.05), line(k - 0.05)))); return add(add(line(k), mul(Lt, l)), mul(dot3(n, F) < 0 ? mul(n, -1) : n, 1.05 - Math.abs(l) * 0.4)); };
+  for (const run of [[[0.03, 4.4], [0.17, 1.2], [0.27, 3.0], [0.43, -1.4], [0.53, 0.6], [0.72, -3.4]], [[0.43, -1.4], [0.36, -4.6]], [[0.27, 3.0], [0.36, 5.6]]] as const)
+    for (let i = 0; i + 1 < run.length; i++) g.cone(eye, 'glint', on(run[i][0], run[i][1]), on(run[i + 1][0], run[i + 1][1]), 0.75, 0.6, 0);
   // HIS POLE, taller than he is: a gaff's hook at its head, under it a ring of shells and bells
   if (Q.pole) {
     const p = norm(Q.pole);
