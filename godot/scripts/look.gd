@@ -2230,6 +2230,9 @@ func _show_variant(name: String, v: Dictionary, k: float) -> void:
 ## A state played by the clock (the warp's column of light on the waypoint: its frames at its own pace from `from` seconds in);
 ## once, and then it is gone; or round and round (`loop`).
 func play_variant(name: String, from := 0.0, loop := false) -> void:
+	if anew != null:
+		anew.show_state(name, from)
+		return
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
 		return

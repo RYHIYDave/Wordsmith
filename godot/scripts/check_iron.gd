@@ -34,6 +34,9 @@ func run(M, hero, dir: String) -> void:
 		M.furnace._shown = "open"
 		M.furnace._show_t = 0.0
 	var tag := "new" if Anew.ON else "today"
+	if M._arg("part") != "":
+		await _part(M, hero, dir, lay, tag)
+		return
 	var only: Array = Array(M._arg("view").split(",", false))
 	var spots: Dictionary = VIEWS.duplicate()
 	if M._arg("at") != "":
@@ -90,3 +93,157 @@ func run(M, hero, dir: String) -> void:
 		for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 			n.visible = true
 	print("IRON DONE (%s)" % tag)
+
+
+func _snap(M, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png(name)
+
+
+## `--part=walk`: every screen of the way to him, measured (check_prison.gd's own). `--part=states`: what changes on the floor, each at rest and
+## changed: the furnace and its crank, his gateway, the way out, the traps, a sealed door, a cell come near. `--part=film`: the film.
+func _part(M, hero, dir: String, lay: String, tag: String) -> void:
+	var P = load("res://scripts/check_prison.gd").new()
+	P._m = M
+	P._h = hero
+	P._dir = dir
+	match M._arg("part"):
+		"walk":
+			await P._walk(lay, tag)
+		"states":
+			await _states(M, hero, dir, tag)
+		"film":
+			await _film(M, hero, P)
+
+
+func _quiet(M, hero) -> void:
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss:
+			m.state = "sleep"
+			m.world = Vector2(hero.world.x + 60.0, hero.world.y + 60.0)
+	if M.furnace != null:
+		M.furnace._show_t = 0.0
+	if M._hud != null:
+		M._hud.floor_card = {}
+
+
+func _states(M, hero, dir: String, tag: String) -> void:
+	var map = M.map
+	var spots: Array = []
+	var A: Dictionary = map.arena["room"] if map.get("arena") is Dictionary else {}
+	if A.is_empty():
+		A = map.furnace["room"]
+	var mid := Vector2(float(A["x"]) + 5.5, float(A["y"]) + 5.5)
+	var gate := Vector2.ZERO
+	var into := Vector2.ZERO
+	var seal := Vector2.ZERO
+	for d in map.doors:
+		var out := (Vector2(0, 1) if d["alongX"] else Vector2(1, 0)) * float(d["out"])
+		var at := Vector2(float(d["middle"]["x"]), float(d["middle"]["y"]))
+		if d["kind"] == "bossgate":
+			gate = at + out * 3.4
+			into = at - out * 6.0
+		elif d["kind"] == "worddoor":
+			seal = at + out * 2.0
+	var trap := Vector2.ZERO
+	for h in map.hazards:
+		if h["kind"] == "spikes" and trap == Vector2.ZERO:
+			trap = Vector2(float(h["x"]) + float(h["w"]) / 2.0, float(h["y"]) + float(h["h"]) + 1.6)
+	for q in [["furnace", mid], ["gate", gate], ["seal", seal], ["trap", trap]]:
+		hero.world = q[1]
+		hero._place()
+		_quiet(M, hero)
+		await M._wait(1.2)
+		if q[0] == "trap":
+			# (till its spikes stand)
+			for i in 90:
+				await M.get_tree().process_frame
+				var up := false
+				for t in M._place.get_children():
+					if t.get("_traps") != null:
+						for z in t._traps:
+							if z["spot"]["kind"] == "spikes" and t._on(z["spot"], trap - Vector2(0, 1.7)) and int(z["k"]) == 7:
+								up = true
+				if up:
+					break
+		await _snap(M, "%s/state_%s_%s.png" % [dir, q[0], tag])
+	# (the crank turned)
+	if M.furnace != null:
+		M.furnace.step = "out"
+		M.furnace.turned = 0.0
+		for k in [["turning", 0.7], ["dying", 1.3], ["out", 1.4]]:
+			hero.world = mid
+			await M._wait(k[1])
+			_quiet(M, hero)
+			await _snap(M, "%s/state_furnace_%s_%s.png" % [dir, k[0], tag])
+		hero.world = gate
+		await M._wait(1.2)
+		_quiet(M, hero)
+		await _snap(M, "%s/state_gate_out_%s.png" % [dir, tag])
+	var X: Dictionary = map.ways["exit"]
+	var ex := Vector2(float(X["a"]) + 1.0, float(X["line"]) + 4.6) if X["alongX"] else Vector2(float(X["line"]) + 4.6, float(X["a"]) + 1.0)
+	hero.unhurt = true
+	hero.world = ex
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			m.state = "sleep"
+	await M._wait(1.0)
+	M.look.show_variant("exit", 1.0)
+	await _snap(M, "%s/state_exit_%s.png" % [dir, tag])
+	print("IRON STATES DONE (%s)" % tag)
+
+
+# --- the film: from the first step through two fights to his door ---
+func _film(M, hero, P) -> void:
+	hero.unhurt = false
+	hero.max_life = 900.0
+	hero.life = 900.0
+	M.loot.furnace = ""
+	await P._for(4.5)
+	if M.guide != null:
+		M.guide._speak = {}
+	P._mark("in")
+	await P._for(1.0)
+	await P._to(Vector2(60.5, 58.5))
+	await P._to(Vector2(58.6, 60.5))
+	await P._for(1.6)
+	await P._to(Vector2(66.5, 66.5))
+	await P._to(Vector2(70.5, 72.5))
+	P._mark("first")
+	hero.world = Vector2(74.5, 80.5)
+	P._pack(Vector2(66.5, 83.5), [["skeleton", 0, 0], ["skeleton", 1.4, 1.4], ["skeleton", -0.6, 2.4], ["archer", 1.5, -4.5], ["archer", 3.5, 5.5]])
+	await P._to(Vector2(64.9, 83.4), true, 13.0)
+	await P._for(1.2)
+	P._mark("river")
+	hero.world = Vector2(133.5, 163.2)
+	P._pack(Vector2(141.5, 163.0), [["skeleton", 0, 0], ["skeleton", 1.6, -1.0], ["skeleton", 2.2, 1.0], ["archer", 6.5, 0.0]])
+	await P._to(Vector2(143.5, 163.0), true, 13.0)
+	await P._to(Vector2(143.5, 158.8), true, 6.0)
+	P._mark("edge")
+	hero.world = Vector2(78.5, 185.5)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(hero.world) < 18.0:
+			m.world = Vector2(150.5, 8.5)
+	await P._to(Vector2(86.5, 186.8), false, 6.0)
+	P._mark("furnace")
+	hero.world = Vector2(136.5, 36.5)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(hero.world) < 18.0:
+			m.world = Vector2(150.5, 8.5)
+	if M.furnace != null:
+		M.furnace.step = "gear"
+		M.look.show_variant("crank_set", 1.0)
+	await P._for(0.8)
+	await P._to(Vector2(133.2, 40.2), false, 6.0)
+	await P._for(4.2)
+	P._mark("door")
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.world.distance_to(Vector2(140, 211)) < 20.0:
+			m.world = Vector2(150.5, 8.5)
+	hero.world = Vector2(147.5, 205.5)
+	await P._to(Vector2(136.0, 212.5), false, 8.0)
+	await P._for(0.6)
+	await P._to(Vector2(126.5, 213.5), false, 5.0)
+	await P._for(3.0)
+	P._mark("end")
+	print("IRON FILM DONE")

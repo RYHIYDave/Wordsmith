@@ -75,9 +75,9 @@ export type Skin = {
   kerb?: boolean;
 };
 let skin: Skin;
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; ghost: boolean };
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
-export type Lamp = { x: number; y: number; z: number; r: number; k: number; fall?: number };
+export type Lamp = { x: number; y: number; z: number; r: number; k: number; fall?: number; /** its light lies in a fire's own rows of colour (`under`) */ hot?: boolean; /** no flame is drawn for it */ dark?: boolean };
 /** A fire under a hole in the floor: the hole, whether a place in it is open, where the fire is, how strong, how far it reaches. */
 export type Under = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; at: [number, number, number]; k: number; r: number; spill?: number };
 export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; hull: (x: number, y: number) => boolean };
@@ -139,10 +139,11 @@ export const faceBox = (face: 'x' | 'y', p: number, u0: number, w0: number, z0: 
   face === 'y' ? [u0, p + w0, z0, u1, p + w1, z1] : [p + w0, u0, z0, p + w1, u1, z1];
 
 /** A thing stood in the place: its shape, its stuff, the box it is in. `stand`: he can be behind it (it is a piece of its own, sorted by d);
- *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). */
-export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean }): Obj {
+ *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). `ghost`: not seen, but it throws its
+ *  shadow (the eye sees the one that moves, drawn over it). */
+export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; ghost?: boolean }): Obj {
   const [x0, y0, z0, x1, y1, z1] = o.box;
-  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: objs.length + 1 + W * H, lampSafe: !!o.lampSafe };
+  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: objs.length + 1 + W * H, lampSafe: !!o.lampSafe, ghost: !!o.ghost };
   objs.push(q);
   return q;
 }
@@ -151,7 +152,7 @@ export const under = (u: Under): void => { unders.push(u); };
 export const undersNow = (): Under[] => unders;
 /** A hollow cut in the walls. */
 export const carve = (f: F3, b: number[]): void => { carves.push({ f, x0: b[0], y0: b[1], x1: b[3], y1: b[4] }); };
-export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1, fall?: number): void => { lamps.push({ x, y, z, r, k, fall }); };
+export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1, fall?: number, hot?: boolean, dark = hot): void => { lamps.push({ x, y, z, r, k, fall, hot, dark }); };
 export const lampList = (): Lamp[] => lamps;
 export const open = (o: Opening): void => { openings.push(o); };
 export const openingsNow = (): Opening[] => openings;
@@ -220,7 +221,7 @@ export const groundAt = (x: number, y: number): number => { const i = Math.floor
 
 // --- how far the nearest thing is ---
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing
-let lampsAway = false;
+let lampsAway = false, toLight = false;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
   let d = mx(ab(fx - 0.5), ab(fy - 0.5)) - 0.5;
@@ -285,7 +286,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > 0.25) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -365,11 +366,13 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
   if (flat) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + 0.62, ground) / 0.62) * 1.05));
-  const edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
+  let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
+  if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)
   // what the night itself gives: from above and from the left most
   const amb = 0.68 + 1.35 * mx(0, nz) + 0.95 * mx(0, ny) - 0.35 * mx(0, nx) + 0.25 * mx(0, -ny);
   let v = (S.v * 0.8 + amb + edge * 1.1) * ao + 0.25;
   // THE LIGHT
+  toLight = true;
   const face = nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && sees(px, py, pz, nx, ny, nz);
   if (lit) v = S.lit >= 0 ? S.lit : v + (flat ? 2 : 2) + 2.85 * Math.sqrt(face) + S.gloss * 0.9;
   else if (!flat) {
@@ -379,18 +382,18 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     v += n0 * 0.13 * (pz < 2.4 ? 1 : 0.4);
   }
   // THE TORCHES
-  let warm = 0;
+  let warm = 0, hot = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az);
     if (q > l.r) continue;
     let k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (ax * nx + ay * ny + az * nz)) / q)) / (1 + (q * q) / (l.fall ?? 1.1))) * mn(1, (l.r - q) / 0.9);
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
-    warm += k;
+    if (l.hot) hot += k; else warm += k;
   }
   if (unders.length) warm = mn(warm, 2.4);
   v += warm * 1.1;
   // THE FIRE FROM BELOW
-  let fire = 0;
+  let fire = mn(2.2, hot);
   const U = ucells[Math.floor(py) * W + Math.floor(px)] ?? NOU;
   for (const l of U) {
     if (flat || pz < 0.06) {
@@ -407,6 +410,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     fire = mx(fire, g);
   }
   v += fire * 1.15;
+  toLight = false;
   // THE AIR between the eye and it, where the light goes through: a shaft in two flat steps, its top lost under the vault
   if (!mirrored && pz > -0.2 && openings.length) {
     let air = 0;

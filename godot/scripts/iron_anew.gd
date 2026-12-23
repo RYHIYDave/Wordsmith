@@ -36,15 +36,18 @@ static func here(where: String, name: String) -> bool:
 
 ## The table of colours looked up with two lines: the place as it burns, and, within the hall, the place with its fire out.
 const LOOKUP := """
-uniform vec4 hall = vec4(0.0);
+uniform vec4 parts[3];
 uniform float dead = 0.0;
 vec3 tone(int n, vec2 w) {
 	vec3 c = texelFetch(tones, ivec2(n, 0), 0).rgb;
 	if (dead > 0.0) {
 		vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-		float lo = max(max((hall.x - p.x) / 1.225, (hall.y - p.y) / 1.225), -0.6);
-		float hi = min(min((hall.z - p.x) / 1.225, (hall.w - p.y) / 1.225), 9.0);
-		if (lo <= hi) c = mix(c, texelFetch(tones, ivec2(n, 1), 0).rgb, dead);
+		for (int i = 0; i < 3; i++) {
+			vec4 q = parts[i];
+			float lo = max(max((q.x - p.x) / 1.225, (q.y - p.y) / 1.225), -0.6);
+			float hi = min(min((q.z - p.x) / 1.225, (q.w - p.y) / 1.225), 9.0);
+			if (lo <= hi) { c = mix(c, texelFetch(tones, ivec2(n, 1), 0).rgb, dead); break; }
+		}
 	}
 	return c;
 }
@@ -81,9 +84,23 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_out_line()
 	_table_tex = ImageTexture.create_from_image(_table)
 	var h: Array = head["more"]["hall"]
+	var parts := PackedVector4Array([Vector4(h[0] - 0.6, h[1] - 0.6, h[0] + h[2] + 0.6, h[1] + h[3] + 0.6), Vector4.ZERO, Vector4.ZERO])
+	_dead_parts = [Rect2(h[0], h[1], h[2], h[3])]
+	var e = head["more"].get("arena")
+	if e != null:
+		parts[1] = Vector4(e[0] - 0.95, e[1] - 0.95, e[0] + e[2] + 0.6, e[1] + e[3] + 0.6)
+		_dead_parts.append(Rect2(e[0], e[1], e[2], e[3]))
+	var d = head["more"].get("gate")
+	if d != null:
+		_gate_at = Vector2(d[0], d[1])
+		_gate_x = int(d[2]) == 1
+		parts[2] = Vector4(d[0] - 4.6, d[1] - 4.6, d[0] + 4.6, d[1] + 4.6)
+	var f = head["more"].get("mouth")
+	if f != null:
+		_mouth = [int(f[0]) == 1, float(f[1]), float(f[2])]
 	for m in _mats:
 		m.set_shader_parameter("tones", _table_tex)
-		m.set_shader_parameter("hall", Vector4(h[0] - 0.6, h[1] - 0.6, h[0] + h[2] + 0.6, h[1] + h[3] + 0.6))
+		m.set_shader_parameter("parts", parts)
 	for s in _deep:
 		s.material.set_shader_parameter("tones", _table_tex)
 	var W: Array = head["more"]["walls"]
@@ -94,6 +111,16 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_rivers.append(Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]))
 	for l in head["lamps"]:
 		_lamps.append([Vector2(l[0], l[1]), float(l[2]), float(l[3])])
+	for k in _movers:
+		var m: Dictionary = _movers[k]
+		var kind: String = str(k).rstrip("0123456789")
+		if kind in ["held", "wheel", "sway"]:
+			_alive.append([kind, k, m["at"], _rand(int(m["at"].x * 7.0), int(m["at"].y * 3.0)), 0.0])
+	if _gate_at != Vector2.INF:
+		_wall_of_fire = Node2D.new()
+		_wall_of_fire.position = Vector2(0, (_gate_at.x + _gate_at.y + 0.35) * Iso.HH)
+		_wall_of_fire.draw.connect(_draw_wall_of_fire)
+		stands.add_child(_wall_of_fire)
 	_way = Node2D.new()
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
@@ -108,6 +135,8 @@ func look_data() -> Dictionary:
 	if main != null and main.map != null and main.map.waypoint != null:
 		d["waypoint"] = {"wx": float(main.map.waypoint["x"]), "wy": float(main.map.waypoint["y"])}
 		_way_at = Vector2(d["waypoint"]["wx"], d["waypoint"]["wy"])
+	if main != null and main.look != null:
+		d["traps"] = _trap_pics(main.look)
 	return d
 
 
@@ -130,6 +159,15 @@ func _draw_way() -> void:
 		var k := fposmod(i / 12.0 - _t * 0.45, 1.0)
 		var w := Vector2(cos(a), sin(a)) * 0.67
 		_way.draw_rect(Rect2((o + Iso.to_screen(w.x, w.y) - Vector2(2, 1)).round(), Vector2(5, 3)), CYAN[0] if k < 0.35 else CYAN[1] if k < 0.8 else CYAN[2])
+	for i in 32:
+		var a := TAU * i / 32.0
+		if i % 4 != 3:
+			var w := Vector2(cos(a), sin(a)) * 0.4
+			_way.draw_rect(Rect2((o + Iso.to_screen(w.x, w.y) - Vector2(1, 1)).round(), Vector2(3, 2)), CYAN[1 if fposmod(i / 8.0 + _t * 0.6, 1.0) < 0.6 else 2])
+		if i % 4 == 0:
+			for r in 3:
+				var w := Vector2(cos(a), sin(a)) * (0.47 + 0.055 * r)
+				_way.draw_rect(Rect2((o + Iso.to_screen(w.x, w.y) - Vector2(1, 1)).round(), Vector2(2, 2)), CYAN[1])
 	for r in 3:
 		_way.draw_rect(Rect2((o - Vector2(8 - r * 2, 4 - r)).round(), Vector2(16 - r * 4, 8 - r * 2)), CYAN[r + (1 if sin(_t * 2.2) > 0.4 and r == 2 else 0)])
 
@@ -167,10 +205,18 @@ func _out_line() -> void:
 
 ## The crank turned: from its first turn done the fire sinks, and is out as the one in the hall's gateway is (furnace.gd TURN, FURNACE_OUT).
 func show_state(name: String, k: float) -> void:
-	if name == "warp":
-		_warp = k
-	elif name == "furnace":
-		dead = clampf((k * 2.8 - 1.2) / 1.6, 0.0, 1.0)
+	match name:
+		"warp":
+			_warp = k
+		"exit":
+			_show("exit0", clampi(roundi(k * 8.0), 0, 8))
+		"crank_set":
+			_show("crank0", 1)
+		"furnace":
+			# (its one turn, by sixths of the way from one cog to the next; then the fire sinks)
+			var t := k * 2.8
+			dead = clampf((t - 1.2) / 1.6, 0.0, 1.0)
+			_show("crank0", 1 + (int(t * 14.0) % 6 if t < 1.2 else 0))
 
 
 func _set_dead() -> void:
@@ -189,6 +235,12 @@ func _process(dt: float) -> void:
 	if _way_at != Vector2.INF and hero.world.distance_squared_to(_way_at) < 700.0:
 		_way.queue_redraw()
 		_column.queue_redraw()
+	_live(dt)
+	if _wall_of_fire != null:
+		_wall_of_fire.visible = main != null and main.furnace != null and dead < 1.0 and hero.world.distance_squared_to(_gate_at) < 900.0
+		if _wall_of_fire.visible:
+			_wall_of_fire.queue_redraw()
+	_pillars_light()
 	_set_dead()
 	_beat -= dt
 	if _beat <= 0.0:
@@ -201,6 +253,17 @@ func _process(dt: float) -> void:
 		if not _shades.has(k):
 			_fires_seen[k].queue_free()
 			_fires_seen.erase(k)
+
+
+## The two pillars of his entrance (boss_cines/chained.gd) are cut from this hall: the same violet, the same red from below.
+func _pillars_light() -> void:
+	if monsters == null:
+		return
+	for m in monsters.list:
+		if is_instance_valid(m) and m.has_meta("pillars") and is_instance_valid(m.get_meta("pillars")):
+			for s in m.get_meta("pillars").spr.values():
+				if is_instance_valid(s):
+					s.modulate = Color(0.98, 0.8, 1.0)
 
 
 ## The bellows under the floor: a slow swell, a quick flicker in it; the coals' brightest run a little ahead of it.
@@ -219,6 +282,117 @@ func _breathe() -> void:
 	for i in 9:
 		_table.set_pixel(int(_rows["deep"]) + i, 0, _night[int(_rows["deep"]) + i].darkened(0.08).lerp(_night[int(_rows["deep"]) + mini(8, i + 1)], k * 0.8))
 	_table_tex.update(_table)
+
+
+# --- what is alive in its walls ---
+
+var _alive: Array = []     # [kind, its mover, where, its own number, how far along]
+var _dead_parts: Array = []
+var _gate_at := Vector2.INF
+var _gate_x := true
+var _mouth: Array = []
+var _wall_of_fire: Node2D
+const NEAR_CELL := 5.0
+
+
+## Who is held behind the bars draws back into the dark as he comes by, and comes to the bars again when he has gone; the winches' wheels turn, a
+## cog at a time, stop, and turn again; the cages sway.
+func _live(dt: float) -> void:
+	for a in _alive:
+		if absf(a[2].x - hero.world.x) + absf(a[2].y - hero.world.y) > 40.0:
+			continue
+		match a[0]:
+			"held":
+				a[4] = move_toward(a[4], 1.0 if a[2].distance_to(hero.world) < NEAR_CELL + a[3] else 0.0, dt * (2.6 if a[4] > 0.0 else 1.1))
+				_show(a[1], roundi(a[4] * 2.0))
+			"wheel":
+				var u := fposmod(_t * 0.35 + a[3] * 5.0, 5.0)
+				if u < 3.2:
+					a[4] += dt * 7.0
+				_show(a[1], int(a[4]) % 6)
+			"sway":
+				_show(a[1], clampi(roundi(2.0 + 2.0 * sin(_t * 1.1 + a[3] * 6.0)), 0, 4))
+
+
+## THE FURNACE'S FIRE IN HIS GATEWAY: torn sheets of flame from pier to pier, three deep, taller than a man, low and gone as the furnace dies.
+func _draw_wall_of_fire() -> void:
+	if main == null or main.furnace == null or dead >= 1.0:
+		return
+	var along := Iso.to_screen(1, 0) if _gate_x else Iso.to_screen(0, 1)
+	if along.x < 0.0:
+		along = -along
+	var o := Iso.to_screen(_gate_at.x, _gate_at.y) - _wall_of_fire.position
+	var beat := int(_t * 11.0)
+	var c := _wall_of_fire
+	for deep in 3:
+		var col: Color = [Color("#8e2430"), Color("#e0561e"), Color("#ffb648")][deep]
+		var tall: float = [138.0, 104.0, 64.0][deep] * (1.0 - dead) * (1.0 - 0.3 * dead)
+		for i in 33:
+			var u := (i - 16) / 16.0 * 1.42
+			var n := _rand(i * 5 + deep * 71, beat) * 0.45 + _rand(i / 3 + deep * 13, beat / 2) * 0.55
+			var h := tall * (0.35 + 0.85 * n) * (1.0 - 0.18 * absf(u))
+			if deep == 2 and n < 0.34:
+				continue
+			var at := (o + along * u + Vector2(0, 8 - deep * 3)).round()
+			var lean := roundf((_rand(i, beat + 3) - 0.5) * 6.0)
+			c.draw_rect(Rect2(at + Vector2(-2, -h * 0.55), Vector2(4, h * 0.55)), col)
+			c.draw_rect(Rect2(at + Vector2(-2 + lean, -h * 0.85), Vector2(3, h * 0.36)), col)
+			c.draw_rect(Rect2(at + Vector2(-1 + lean * 1.8, -h), Vector2(2, h * 0.2)), col)
+	for i in 16:
+		var u := fposmod(_t * (0.5 + 0.5 * _rand(i, 8)) + _rand(i, 9), 1.0)
+		var at := o + along * ((_rand(i, int(_t + i)) - 0.5) * 2.6) + Vector2(sin(u * 8.0 + i) * 6.0, -40.0 - 120.0 * u * (1.0 - dead))
+		c.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffd98a") if u < 0.4 else Color("#f0682a"))
+
+
+## (no pale dust here: what floats is spark and ash)
+func _motes_of(_c: Vector2i) -> Array:
+	return []
+
+
+# --- a trap's pieces, for traps.gd: its spikes step by step, the glint in its holes, a plate trodden down ---
+
+var _pieces: Image
+func _trap_pics(look) -> Dictionary:
+	var I := Image.create(256, 128, false, Image.FORMAT_RGBA8)
+	var pics := {}
+	var dark := Color("#1f1a3c")
+	var mid := Color("#4a4c80")
+	var lit := Color("#c2cae0")
+	# (the holes are in the floor itself: at rest nothing; before they rise a glint of ember in each)
+	pics["h0"] = {"rect": Rect2(0, 0, 1, 1), "anchor": Vector2.ZERO}
+	for a in 3:
+		for b in 3:
+			var q := Iso.to_screen((a - 1) / 3.0, (b - 1) / 3.0) + Vector2(32, 16)
+			I.fill_rect(Rect2i(int(q.x) - 2, int(q.y) - 1, 5, 3), Color("#e0561e"))
+			I.fill_rect(Rect2i(int(q.x) - 1, int(q.y), 3, 1), Color("#ffd98a"))
+	pics["h1"] = {"rect": Rect2(0, 0, 64, 32), "anchor": Vector2(32, 16)}
+	for k in 7:
+		var h := 4 + k * 4
+		var x := 70 + k * 10
+		for y in h:
+			var w := 1 if y < h * 0.3 else 2 if y < h * 0.65 else 3
+			I.fill_rect(Rect2i(x + 4 - w, 34 - h + y, w, 1), lit)
+			I.fill_rect(Rect2i(x + 4, 34 - h + y, w, 1), mid)
+			I.fill_rect(Rect2i(x + 4 + w, 34 - h + y, 1, 1), dark)
+		pics["s%d" % k] = {"rect": Rect2(x, 0, 9, 35), "anchor": Vector2(4, 34)}
+	# (a dart's plate: raised, and trodden flush)
+	for k in 2:
+		var o := Vector2i(150 + k * 50, 0)
+		for y in 24:
+			var half := (y + 1) * 2 if y < 12 else (24 - y) * 2
+			I.fill_rect(Rect2i(o.x + 24 - half, o.y + y + (3 if k else 0), half * 2, 1), Color("#74443e") if k == 0 else Color("#2c1430"))
+			I.fill_rect(Rect2i(o.x + 24 - half, o.y + y + (3 if k else 0), 2, 1), Color("#dca888") if k == 0 else Color("#58304a"))
+			if y >= 12 and k == 0:
+				I.fill_rect(Rect2i(o.x + 24 - half, o.y + y + 1, half * 2, 3), Color("#40203a"))
+		pics["p%d" % k] = {"rect": Rect2(o.x, 0, 48, 30), "anchor": Vector2(24, 15 if k == 0 else 12)}
+	pics["none"] = {"rect": Rect2(250, 120, 1, 1), "anchor": Vector2.ZERO}
+	look._sheet = ImageTexture.create_from_image(I)
+	look._pics = pics
+	var spots: Array = []
+	for a in 3:
+		for b in 3:
+			spots.append([(a - 1) / 3.0, (b - 1) / 3.0])
+	return {"holes": ["h0", "h1"], "spikes": ["s0", "s1", "s2", "s3", "s4", "s5", "s6"], "plate": ["p0", "p1"], "slot": {"x": "none", "y": "none"}, "spots": spots, "steps": 7}
 
 
 # --- whoever moves in this light ---
@@ -310,10 +484,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	seen[id] = true
 	var here := at_floor(m.world)
 	var g := grate_at(m.world)
-	var in_hall := false
-	if g >= 0 and dead > 0.0:
-		var h: Array = head["more"]["hall"]
-		in_hall = Rect2(h[0], h[1], h[2], h[3]).has_point(m.world)
+	var in_hall: bool = dead > 0.0 and _dead_parts.any(func(r): return r.has_point(m.world))
 	var burns := (1.0 - dead if in_hall else 1.0) if g >= 0 else 0.0
 	var want: Color = in_shade.lerp(in_light, minf(1.0, here.g * 1.5)) + Color(0.12, -0.04, -0.2, 0.0) * burns
 	var now: Color = _lit.get(id, want)
@@ -415,12 +586,13 @@ func _sparks(c: Rect2, n: int, seed: int, tall: float, mid: Vector2) -> void:
 
 func _draw_air() -> void:
 	var mid := _mid()
-	var h: Array = head["more"]["hall"]
-	var hall := Rect2(h[0], h[1], h[2], h[3])
 	for i in _grates.size():
-		if dead > 0.4 and hall.intersects(_grates[i][0]):
+		if dead > 0.4 and _dead_parts.any(func(r): return r.intersects(_grates[i][0])):
 			continue
 		_sparks(_grates[i][0], 13, i + 1, 5.2, mid)
 	for i in _rivers.size():
 		_sparks(_rivers[i], 16, i + 50, 3.4, mid)
+	if not _mouth.is_empty() and dead < 0.4:
+		var o := Vector2(_mouth[2] - 1.0, _mouth[1] + 0.1) if _mouth[0] else Vector2(_mouth[1] + 0.1, _mouth[2] - 1.0)
+		_sparks(Rect2(o, Vector2(2.0, 0.9) if _mouth[0] else Vector2(0.9, 2.0)), 18, 77, 3.0, mid)
 	super()

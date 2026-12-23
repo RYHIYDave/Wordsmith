@@ -248,7 +248,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		# (a door as it stands: a boss's gate is open till he comes in)
 		if m["kind"] == "door" and main != null and main.map != null and int(m["i"]) < main.map.doors.size():
 			show_door(int(m["i"]), float(main.map.doors[int(m["i"])]["open"]))
-		if m["kind"] == "prop":
+		if m["kind"] == "prop" and not m["steps"].is_empty():
 			_prop_shadow(_movers[key])
 	_make_flames()
 	head.erase("pieces")
