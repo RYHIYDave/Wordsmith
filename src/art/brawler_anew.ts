@@ -34,8 +34,8 @@ const HAIR = ramp7('#1a1632', '#322e50', '#54526e', '#807e8e', '#aeacb0', '#d8d5
 const BAND = ramp7('#2a0726', '#5a0f30', '#941d2e', '#c6332a', '#e6563a', '#fb8856', '#ffbc8c');
 const VEST = ramp7('#130a20', '#281430', '#442432', '#643b34', '#8a5a40', '#b58454', '#e2ba86');
 const STRAP = ramp7('#0f0818', '#22112a', '#3a1f2e', '#583432', '#7a4e3a', '#a27450', '#cfa676');
-const LINEN = ramp7('#1e1638', '#40345e', '#6e6488', '#9a94a8', '#c4bfc0', '#e6e2d6', '#fffdf2');
-const CLOTH = ramp7('#16122e', '#28264e', '#434670', '#666c8c', '#9096a6', '#bec0c2', '#e8e5d8');
+const LINEN = ramp7('#22183a', '#483a56', '#7c6c78', '#a89890', '#d0bfa2', '#ecdcba', '#fff8e0');
+const CLOTH = ramp7('#16122e', '#28264e', '#40446c', '#5a6288', '#7a84a2', '#a0a8b8', '#d8dad8');
 const DUST = ramp7('#1c1430', '#36284a', '#5a4a5e', '#84746e', '#ae9c84', '#d2c2a0', '#efe4c4');
 const IRON = ramp7('#120f28', '#26243e', '#44445e', '#6c6e84', '#9ca0ae', '#d6d8dc', '#ffffff');
 const EYES = ramp7('#0c0616', '#2a1428', '#6e6c80', '#a6a8b8', '#d2d4dc', '#eceef0', '#ffffff');
@@ -58,12 +58,16 @@ const rampOf = new Map<string, number>();
 type Look = (h: Hit, d: Dot) => void;
 /** (`tilt`: the way it faces, leaned by a fold; `own`: a colour of its own, as a unique's wraps have) */
 type Dot = SkinDot & { tilt?: V3; own?: string };
-/** (`refs`: for a rod of a hand, the way that turns with the hand, by the solid's number) */
-interface Built { sc: Sculpt; looks: Look[]; s: Skeleton; refs: Map<number, V3> }
-type Stuffs = Record<'skin' | 'face' | 'hair' | 'band' | 'bandIn' | 'vest' | 'strap' | 'linen' | 'cloth' | 'dust' | 'iron' | 'eye', number>;
+/** (`hands`: from which solid on it is his bracers, his hands and what they wear; `refs`: for a rod of a hand, the way that turns with the hand, by the solid's number) */
+interface Built { sc: Sculpt; looks: Look[]; s: Skeleton; refs: Map<number, V3>; hands: number }
+/** Points on a line drawn between two fingers: a tone darker than the finger, whatever light is on it. */
+const LINED = new WeakSet<object>();
+type Stuffs = Record<'skin' | 'hand' | 'face' | 'hair' | 'band' | 'bandIn' | 'vest' | 'strap' | 'linen' | 'cloth' | 'dust' | 'iron' | 'eye', number>;
 
+/** His pose, and where the cloth of each leg hangs behind it (`lag`: canvas swings a picture late). */
+export type Hung = VetPose & { lag?: { L: V3; R: V3 } };
 /** HIM, sculpted in a pose, not yet turned. `m`: the stuffs' numbers in the solid that paints him. */
-function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
+function sculptAnew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
   const B = VET_BUILD;
   const q: Posed = { ...standing(B), ...p.bones } as Posed;
   const s = solve(B, q);
@@ -312,9 +316,9 @@ function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
   // ---- THE TROUSERS: heavy grey canvas, full to the knee, hacked off below it; three or four great folds a leg ----
   const legOf = (side: 'L' | 'R') => {
     const hip = side === 'L' ? s.hipL : s.hipR, knee = side === 'L' ? s.kneeL : s.kneeR, ankle = side === 'L' ? s.ankleL : s.ankleR;
-    const td = norm(sub(knee, hip)), d = norm(sub(ankle, knee)), to = sq(f, td), ts = norm(cross(td, to), l), so = sq(f, d), ss = norm(cross(d, so), l);
+    const td = norm(sub(knee, hip)), d = norm(sub(ankle, knee)), to = sq(f, td), ts = norm(cross(td, to), l), so = sq(f, d), ss = norm(cross(d, so), l), lag = p.lag?.[side] ?? ([0, 0, 0] as V3);
     const crook = sub(d, td);
-    return { hip, knee, ankle, td, d, to, ts, so, ss, hem: lerp3(knee, ankle, 0.14), crook: len(crook) > 0.2 ? norm(crook) : null, bend: Math.acos(clamp(dot(td, d), -1, 1)) };
+    return { hip, knee, ankle, td, d, to, ts, so, ss, lag, hem: lerp3(knee, ankle, 0.14), crook: len(crook) > 0.2 ? norm(crook) : null, bend: Math.acos(clamp(dot(td, d), -1, 1)) };
   };
   const legs = { L: legOf('L'), R: legOf('R') };
   const [lH, lK, lA] = B.legR;
@@ -331,7 +335,7 @@ function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
       const run = under ? 1 + dot(v, lg.d) / 9 : t, a = Math.atan2(dot(r, y), dot(r, x)) / D * sg, round = norm(add(mul(x, -Math.sin(a * sg * D)), mul(y, Math.cos(a * sg * D))));
       for (const [a0, a1, from, to, w] of FOLDS) {
         if (run < from || run > to) continue;
-        const ends = Math.min(1, (run - from) / 0.12, (to - run) / 0.12), off = (((a - (a0 + (a1 - a0) * run)) % 360) + 540) % 360 - 180, u1 = off * D * rr;
+        const ends = Math.min(1, (run - from) / 0.12, (to - run) / 0.12), off = (((a - (a0 + (a1 - a0) * run + dot(lg.lag, y) * sg * 9)) % 360) + 540) % 360 - 180, u1 = off * D * rr;
         if (Math.abs(u1) > w * ends) continue;
         d.tilt = mul(round, (u1 > 0 ? 1 : -1) * sg * 0.95);
         break;
@@ -349,14 +353,14 @@ function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
   sc.ell(cloth, 'seat', pel.c, [mul(pel.r[0], pel.h[0] + 0.9), mul(pel.r[1], pel.h[1] + 0.8), mul(pel.r[2], pel.h[2] + 0.5)], 1.2, { tag: 'seat' });
   sc.ell(cloth, 'seat', waistC, [mul(belly.r[0], belly.h[0] * 0.95 + 0.6), mul(belly.r[1], belly.h[1] * 0.95 + 0.6), mul(belly.r[2], belly.h[2] * 0.5)], 1.2, { tag: 'seat' });
   for (const side of ['L', 'R'] as const) {
-    const lg = legs[side], { hip, knee, ankle, td, d, to, ts, so, ss, hem } = lg, piece = `leg${side}`, sg = side === 'L' ? 1 : -1;
+    const lg = legs[side], { hip, knee, ankle, td, d, to, ts, so, ss, hem, lag } = lg, piece = `leg${side}`, sg = side === 'L' ? 1 : -1;
     const slack = 1.0, atKnee = below(td, knee), kneeR = lK * 1.06 + 1.25, hemC = below(d, hem), r0 = lH * 1.08 + slack, r1 = lK * 1.02 + slack + 0.1;
     sc.cone(cloth, piece, add(hip, mul(s.hips[2], 1.0)), knee, lH * 1.08 + 0.85, r1, 1.2, { tag: 'leg', cuts: [atKnee] });
     sc.cone(cloth, piece, hip, knee, r0, r1, 1.2, { tag: 'leg', cuts: [atKnee] });
     sc.ell(cloth, piece, add(lerp3(hip, knee, 0.42), mul(to, 1.2)), [mul(td, 4.8 + slack), mul(to, 2.8 + slack), mul(ts, 3.0 + slack)], 1.4, { tag: 'leg', cuts: [atKnee] });
     const k2 = norm(sub(d, mul(td, dot(d, td))), to), k3 = norm(cross(td, k2), l);
     sc.ell(cloth, piece, knee, [mul(td, kneeR), mul(k2, kneeR), mul(k3, kneeR * 0.96)], 1.0, { tag: 'bag', cuts: [hemC] });
-    sc.cone(cloth, piece, knee, add(hem, mul(d, 2)), lK * 1.06 + 1.1, lK * 1.06 + 1.1, 1.2, { tag: 'shank', cuts: [hemC] });
+    sc.cone(cloth, piece, knee, add(hem, add(mul(d, 2), lag)), lK * 1.06 + 1.1, lK * 1.06 + 1.1, 1.2, { tag: 'shank', cuts: [hemC] });
     sc.ell(cloth, piece, add(lerp3(knee, ankle, 0.3), mul(so, -1.2)), [mul(d, 3.6 + slack), mul(so, 2.4 + slack), mul(ss, 2.3 + slack)], 1.0, { tag: 'shank', cuts: [hemC] });
     // THE FOLDS: ropes of cloth lying in its surface. Down the thigh from the hip, slanting round it; round the crook of a bent knee; pleats at the hem
     if (lg.crook) for (const a of [-52, 0, 52]) {
@@ -365,10 +369,10 @@ function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
     }
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * 360 + (side === 'L' ? 15 : 40), dir = add(mul(so, Math.cos(a * D)), mul(ss, Math.sin(a * D))), rr = lK * 1.06 + 0.75;
-      sc.cone(cloth, piece, add(lerp3(knee, hem, 0.35), mul(dir, rr - 0.2)), add(hem, add(mul(dir, rr + 0.25), mul(d, 1))), 0.55, 0.8, 0.4, { tag: 'pleat', cuts: [hemC] });
+      sc.cone(cloth, piece, add(lerp3(knee, hem, 0.35), mul(dir, rr - 0.2)), add(add(hem, lag), add(mul(dir, rr + 0.25), mul(d, 1))), 0.55, 0.8, 0.4, { tag: 'pleat', cuts: [hemC] });
       // (torn where he cut them)
-      const root = add(hem, mul(dir, rr + 0.1));
-      sc.cone(cloth, `leg${side}`, root, add(root, add(mul(d, 1.3 + ((i * 5 + (side === 'L' ? 1 : 3)) % 4) * 0.5), mul(dir, 0.15))), 0.7, 0.3, 0.4, { tag: 'tatter' });
+      const root = add(add(hem, lag), mul(dir, rr + 0.1));
+      sc.cone(cloth, `leg${side}`, root, add(add(root, mul(lag, 0.8)), add(mul(d, 1.3 + ((i * 5 + (side === 'L' ? 1 : 3)) % 4) * 0.5), mul(dir, 0.15))), 0.7, 0.3, 0.4, { tag: 'tatter' });
     }
   }
   const belt = mat((_h, d) => { d.m = m.strap; });
@@ -414,10 +418,10 @@ function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
   });
   const plain = wrap === PLAIN_WRAPS;
   const hand = mat((h, d) => {
-    d.m = m.skin;
+    d.m = m.hand;
     const w = at2[h.prim.piece.endsWith('L') ? 0 : 1], v = sub(h.p, w.ha), k = dot(v, w.top) / F;
     // (a dark line between each two fingers)
-    if (h.prim.tag !== 'thumb' && dot(v, w.d) / F > 2.3 && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < 0.33)) d.tone = 2;
+    if (h.prim.tag !== 'thumb' && dot(v, w.d) / F > 2.3 && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < 0.33)) LINED.add(d.p);
   });
   const strap = mat((h, d) => {
     d.m = m.strap;
@@ -434,7 +438,7 @@ function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
     // (laced on its inner side)
     if (Math.abs(Math.abs(around) - 2.7) < 0.2) d.lift = Math.floor(t * 9) % 2 ? 1 : -2;
   });
-  const refs = new Map<number, V3>();
+  const refs = new Map<number, V3>(), hands = sc.prims.length;
   for (const w of at2) {
     const first = sc.prims.length;
     const { ha, el, d, top, inw, piece } = w, long = len(sub(ha, el));
@@ -468,7 +472,7 @@ function sculptAnew(p: VetPose, wrap: WrapSkin, m: Stuffs): Built {
     sc.prims.slice(first).forEach((q, i) => { if (q.k === 'cone') refs.set(first + i, Math.abs(dot(norm(sub(q.b, q.a)), inw)) < 0.8 ? inw : top); });
   }
   if (wrap.extras) for (const w of at2) wrap.extras(sc, w, p.phase);
-  return { sc, looks, s, refs };
+  return { sc, looks, s, refs, hands };
 }
 
 /** The folds of a trouser leg, by the leg's own measure: the angle round it at the hip and at the knee (0 the front, 90 outside), from where to where down it
@@ -505,15 +509,22 @@ function shades(b: Solid7, sc: Sculpt): void {
   }
 }
 
-export interface BrawlerDrawn extends Drawn7 { s: Skeleton }
+/** (`sc`: his solids, not yet turned, as his old painter hands them back: his copy in floor 18's glass is cracked by them) */
+export interface BrawlerDrawn extends Drawn7 { s: Skeleton; sc: Sculpt }
+/** His eyes' own colours (his copy's turn the Hush's: art/reflections_up.ts). */
+export const ANEW_EYES: readonly string[] = [EYES[0], EYES[5], EYES[4]].map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`);
+/** His body's dots and his band's ends, kept a while by `key` (his pose and his side): the same whatever his fists wear, so that seven sets of him are not
+ * marched seven times (tools/brawler_anew_bake.ts paints them one after another). */
+const BODY = new Map<string, { dots: SkinDot[]; tails: V3[][] }>();
 /** HIM, at a pose, truly turned: what dev/sculpt_veteran.ts paintVeteran gives, painted anew. `lit`: the pose his light is taken from, if not this one. */
-export function paintBrawlerAnew(p: VetPose, turn = 0, wrap: WrapSkin = PLAIN_WRAPS, lit: VetPose | null = null, view: GameView = 'front', rim: string | null = CYAN[2]): BrawlerDrawn {
+export function paintBrawlerAnew(p: VetPose, turn = 0, wrap: WrapSkin = PLAIN_WRAPS, lit: VetPose | null = null, view: GameView = 'front', rim: string | null = CYAN[2], key = ''): BrawlerDrawn {
   const b = new Solid7();
   b.sun = 0.47;
   // (the palest tone is sweat's shine and nothing else's; held to its tones a stuff takes no half shade, which would tip a plane from one to the next as he breathes)
   const HELD = [0, 1, 2, 3, 4, 5, 5];
   const m: Stuffs = {
     skin: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, gloss: 0.978, shine: 1, whole: 4, seam: 2.4 }),
+    hand: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, gloss: 0.985, shine: 1, whole: 4, seam: 2.4, paint: (_u, _v, t, q) => (LINED.has(q) ? [m.hand, Math.max(1, t - (t > 4 ? 2 : 1))] : 0) }),
     face: b.stuff({ ramp: FACE, steps: HELD, gain: 0.9, lift: 0.1, least: 2, seam: 1.6 }),
     hair: b.stuff({ ramp: HAIR, steps: HELD, gain: 1.2, lift: -0.06, whole: 2, seam: 2 }),
     band: b.stuff({ ramp: BAND, steps: HELD, gain: 1.05, lift: -0.03, least: 1, whole: 3, seam: 3 }),
@@ -542,7 +553,7 @@ export function paintBrawlerAnew(p: VetPose, turn = 0, wrap: WrapSkin = PLAIN_WR
   for (const n of ['tailB', 'tailA']) b.named(n);
   const st = stage(view as PaintView, VET_CANVAS.ax, VET_CANVAS.ay, VET_CANVAS);
   const owns = new Map<string, number>();
-  marched(b, turned, view as PaintView, st, VET_CANVAS.ax, VET_CANVAS.ay, VET_CANVAS, '', (d, hit, mat, own) => {
+  const each = (d: SkinDot, hit: Hit, mat: number, own: string | null): void => {
     const i = number.get(hit.prim) ?? 0;
     d.name = partOf(hit.prim.piece);
     const look = now.looks[mat], colour = (c: string): number => { let k = owns.get(c); if (k === undefined) owns.set(c, (k = b.stuff({ ramp: seven([c, c, c, c, c]).map((_, n, r) => r[3]), takes: 0, glows: true }))); return k; };
@@ -564,15 +575,31 @@ export function paintBrawlerAnew(p: VetPose, turn = 0, wrap: WrapSkin = PLAIN_WR
       // (the sweat's shine is of that pose too)
       d.n = d.ln as V3;
     }
-  }, );
-  ends(b, m, p, turn, go);
+  };
+  // (his hands touch no stuff of his body's, so the two are marched one after the other, and the nearer dot wins)
+  const some = (from: number, to: number): SkinDot[] => {
+    const part = new Sculpt(), was0 = b.skins.length;
+    part.mats.push(...turned.mats.map((q) => ({ ...q })));
+    part.prims.push(...turned.prims.slice(from, to));
+    marched(b, part, view as PaintView, st, VET_CANVAS.ax, VET_CANVAS.ay, VET_CANVAS, '', each);
+    return b.skins.slice(was0);
+  };
+  let body = key ? BODY.get(key) : undefined;
+  if (body) b.skins.push(...body.dots);
+  else {
+    body = { dots: some(0, now.hands), tails: sculptVeteran(p, turn).tails };
+    if (key) BODY.set(key, body);
+    if (BODY.size > 16) BODY.delete(BODY.keys().next().value as string);
+  }
+  some(now.hands, turned.prims.length);
+  ends(b, m, p, turn, go, body.tails);
   eyes(b, m, now.s, go);
-  return { ...paint7(b, st, [], VET_CANVAS.w, VET_CANVAS.h, rim), s: now.s };
+  return { ...paint7(b, st, [], VET_CANVAS.w, VET_CANVAS.h, rim), s: now.s, sc: Object.assign(now.sc, { spin: turn }) };
 }
 
 /** THE HEADBAND'S TWO ENDS: strips of cloth with a fold along them, their lines today's own; torn at the end in two tongues. */
-function ends(b: Solid7, m: Stuffs, p: VetPose, turn: number, go: (v: V3) => V3): void {
-  const lines = sculptVeteran(p, turn).tails, hl = p.bones ? solve(VET_BUILD, { ...standing(VET_BUILD), ...p.bones } as Posed).face[1] : [0, 1, 0] as V3;
+function ends(b: Solid7, m: Stuffs, p: VetPose, turn: number, go: (v: V3) => V3, lines: V3[][]): void {
+  const hl = p.bones ? solve(VET_BUILD, { ...standing(VET_BUILD), ...p.bones } as Posed).face[1] : [0, 1, 0] as V3;
   const a = (-turn * Math.PI) / 180, e: V3 = norm([0.612, -0.612, 0.5]), eye: V3 = [e[0] * Math.cos(a) - e[1] * Math.sin(a), e[0] * Math.sin(a) + e[1] * Math.cos(a), e[2]];
   lines.forEach((pts, i) => {
     const which = i === 0 ? 1 : 0, phase = p.phase + which * 1.7, N = pts.length - 1, name = which ? 'tailB' : 'tailA';
@@ -593,10 +620,23 @@ function ends(b: Solid7, m: Stuffs, p: VetPose, turn: number, go: (v: V3) => V3)
 function eyes(b: Solid7, m: Stuffs, s: Skeleton, go: (v: V3) => V3): void {
   const [hf, hl, hu] = s.face, R = VET_BUILD.headR;
   const at = (fw: number, lf: number, up: number): V3 => go(add(s.head, add(mul(hf, R[0] * fw), add(mul(hl, R[1] * lf), mul(hu, R[2] * up)))));
-  for (const [dx, dy, tone] of [[0, 0, 0], [1, 0, 0]] as const) b.dot(at(0.8, -0.36, 0.06), m.eye, tone, 'face', dx, dy, 2);
-  for (const [dx, dy, tone] of [[0, 0, 5], [1, 0, 4]] as const) b.dot(at(0.8, 0.38, 0.06), m.eye, tone, 'face', dx, dy, 2);
+  // (whichever part of the face lies there: the cheek, the brow over it, the side of the nose)
+  for (const on of ['face', 'brow', 'nose']) {
+    for (const [dx, dy, tone] of [[0, 0, 0], [1, 0, 0]] as const) b.dot(at(0.86, -0.36, 0.06), m.eye, tone, on, dx, dy, 2.4);
+    for (const [dx, dy, tone] of [[0, 0, 5], [1, 0, 4]] as const) b.dot(at(0.86, 0.38, 0.06), m.eye, tone, on, dx, dy, 2.4);
+  }
 }
 export type { Box };
+
+/** His pose at a frame, the canvas of his trousers behind it: where his knees were a picture before, against his hips. */
+function hung(m: VetMotion, k: number, round: number): Hung {
+  const now = vetAt(m, k), was = vetAt(m, round ? (k - 1 + round) % round : Math.max(0, k - 1));
+  const lag = (a: 'kneeL' | 'kneeR'): V3 => {
+    const v = mul(sub(sub(was.s[a], was.s.pelvis), sub(now.s[a], now.s.pelvis)), 0.4), n = len(v);
+    return n > 0.9 ? mul(v, 0.9 / n) : v;
+  };
+  return { ...now, lag: { L: lag('kneeL'), R: lag('kneeR') } };
+}
 
 const LIT_AT = new Map<object, (VetPose & { s: Skeleton })[]>(), RAW = new Map<string, BrawlerDrawn>(), NUMBER = new WeakMap<object, number>();
 let numbers = 0;
@@ -617,8 +657,8 @@ export function brawlerDrawn(m: VetMotion, f: number, side: number, wrap: WrapSk
       const i = Math.floor(k + 1e-6), lit = BRAWLER_ANEW.calm ? stillPose(LIT_AT, m, i, round, (n) => vetAt(m, n)) : undefined;
       // (while he turns round the light goes over him as it does)
       const turns = Math.abs(spinAt(m, k) - spinAt(m, Math.max(0, i - 1))) > 0.5;
-      RAW.set(key, (d = paintBrawlerAnew(vetAt(m, k), side + spinAt(m, k), wrap, lit && !turns ? lit : null)));
-      if (RAW.size > 24) RAW.delete(RAW.keys().next().value as string);
+      RAW.set(key, (d = paintBrawlerAnew(hung(m, k, round), side + spinAt(m, k), wrap, lit && !turns ? lit : null, 'front', CYAN[2], `${id}|${side}|${k}`)));
+      if (RAW.size > 160) RAW.delete(RAW.keys().next().value as string);
     }
     return d;
   };

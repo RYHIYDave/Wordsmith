@@ -46,6 +46,11 @@ const PACK_KEEP := 6000
 ## the six others, in a dungeon and in town, her class card, her doll in the inventory, and her braids' ends (tails_of).
 static var MAGE_ANEW := false
 const ANEW_DIR := "res://assets/heroes_anew"
+## THE BRAWLER PAINTED ANEW (src/art/brawler_anew.ts; every list and pack of his baked by tools/brawler_anew_bake.ts into a folder of its own, laid
+## out as today's): off; `--brawleranew=1` on for a run (main.gd), before his pictures are first asked for. All of him: his own wraps and the six
+## others, in a dungeon and in town, his class card, his doll in the inventory (his copy of floor 18: monster_art.gd).
+static var BRAWLER_ANEW := false
+const BRAWLER_DIR := "res://assets/brawler_anew"
 
 
 ## The heroes' tails (clips.json `tails`), the Mage's braids as she is painted now.
@@ -61,6 +66,8 @@ static func tails_of(tails: Dictionary) -> Dictionary:
 func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
 	if MAGE_ANEW and (group == "mage" or group.begins_with("mage-") or (group == "cards" and cls == "mage")):
 		dir = ANEW_DIR
+	elif BRAWLER_ANEW and (group == "brawler" or group.begins_with("brawler-") or (group == "cards" and cls == "brawler")):
+		dir = BRAWLER_DIR
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.group(group, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load("%s/%s" % [dir, s]))
