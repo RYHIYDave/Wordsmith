@@ -6,6 +6,7 @@ extends RefCounted
 
 const All := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 
 static var TURNKEY_ANEW := false
 
@@ -16,6 +17,9 @@ const ROW := "res://assets/cellrow/"
 const KEEP_MS := 3000
 ## Where the cosh comes down, tiles before him.
 const COSH_AT := 1.35
+## Where his irons leave his hand, tiles before him the way his picture faces; and how long till they are on their line from there.
+const HAND_AT := 2.0
+const TO_LINE := 0.2
 const PINK := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ff9a62"), Color("#ffe08a")]
 const DUST := [Color("#2c2c4a"), Color("#474a68"), Color("#6c7288"), Color("#969eac")]
 static var _tex := {}
@@ -93,7 +97,12 @@ const LAID := 2.36
 
 
 static func key_at(m) -> Vector2:
-	return m.world + Vector2.from_angle(snappedf(m.face.angle(), PI / 4.0)) * SPUN
+	return m.world + axis(m) * SPUN
+
+
+## The way his picture faces: one of eight, where he himself faces any way. What leaves his hand or his cosh begins there.
+static func axis(m) -> Vector2:
+	return Facings.axis(m.art, m.face)
 
 
 static func key_hid(key: Node2D) -> void:
@@ -203,8 +212,13 @@ static func irons(air: CanvasItem, R) -> void:
 	var size := Vector2(float(C["w"]), float(C["h"]))
 	var anchor := Vector2(float(C["ax"]), float(C["ay"]))
 	var w: Vector2 = I["pos"]
-	var at := Iso.to_screen(w.x, w.y)
 	var t := float(I["t"])
+	# (OUT OF HIS HAND: drawn from where his picture lets them go, and on to their line before they can be on anybody. Where they are, and whom they
+	# strike, is the row's: `pos`)
+	if I["state"] == "fly" and I.has("hand"):
+		var till := clampf((float(I["aim"]) - 0.5) / float(R.IRONS_FLY), 0.03, TO_LINE)
+		w += (Vector2(I["hand"]) - Vector2(I["start"])) * maxf(0.0, 1.0 - t / till)
+	var at := Iso.to_screen(w.x, w.y)
 	match I["state"]:
 		"fly":
 			var n := int(_fx["spin_frames"])

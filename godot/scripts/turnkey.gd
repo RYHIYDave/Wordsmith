@@ -88,7 +88,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if KB.Kit.at(t0, t1, a["hit"]):
 				m.mgr.sfx.play("swing", linear_to_db(0.5))
 				if New.mine(m) and _row(m) != null:
-					_row(m).thuds.append({"at": m.world + m.face * New.COSH_AT, "t": 0.0})
+					_row(m).thuds.append({"at": m.world + New.axis(m) * New.COSH_AT, "t": 0.0})
 				var d: Vector2 = hero.world - m.world
 				var l := d.length()
 				if l <= COSH_REACH + 0.3 and (l < 0.3 or d.dot(m.face) / l > -0.1) and KB.Kit.can_strike(hero):
@@ -110,6 +110,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if KB.Kit.at(t0, t1, a["hit"]) and r != null:
 				var from: Array = tm.get("from", [0.0, 66.0, 0.0])
 				r.irons_fly(m, float(from[1]), m._roll() * float(a["dmg"]))
+				if New.mine(m):
+					r.irons["hand"] = m.world + New.axis(m) * New.HAND_AT
 				m.mgr.sfx.play("lunge", linear_to_db(0.5))
 
 
