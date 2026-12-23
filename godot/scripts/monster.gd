@@ -74,6 +74,7 @@ const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
+const FleshFight := preload("res://scripts/flesh_fight.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -568,6 +569,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE FLESHMANCER'S NEW FIGHT, off: rules of its own beside today's: flesh_fight.gd)
+		if kind == "fleshmancer" and FleshFight.on():
+			h2 = FleshFight.rules()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -1736,6 +1740,12 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			# ton of lightning damage, it should come back at me as lightning damage”)
 			var back_el: String = {"fire": "fire", "frost": "frost", "lightning": "light", "poison": "poison"}.get(el, "phys")
 			mgr.hero.hurt_by(back, back_el, [], {}, null, world)
+	# (THE FLESHMANCER'S NEW FIGHT, off: how much of a blow reaches him through the flesh he has borrowed, and what it does to his things)
+	if h2 != null and h2.has_method("takes"):
+		dmg = h2.takes(self, dmg, skill, dot or poison)
+		if dmg <= 0.0:
+			_flash = 0.12 if not poison and not dot else _flash
+			return
 	# (the trace: the harm as it lands, and how much of it came of what made it more)
 	if tracing:
 		trace[key0] = float(trace.get(key0, 0.0)) + dmg
@@ -2754,7 +2764,7 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			if art != null and art.name == FleshAnew.DRAWN:
+			if art != null and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
 				# (the hero holds his tongue till the pit has closed: his line stood over the whole of that death)
 				var talk = mgr.main._speech
 				get_tree().create_timer(FleshAnew.QUIET).timeout.connect(func() -> void:
@@ -2924,7 +2934,7 @@ func _show() -> void:
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
 	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
 	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
-	if dead and art.name == FleshAnew.DRAWN:
+	if dead and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
 		FleshAnew.fallen(self, _dead_for)
 	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	if anew and f.is_empty():

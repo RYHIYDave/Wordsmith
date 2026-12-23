@@ -1367,7 +1367,7 @@ static func redrawn_lists(drawn: String) -> Variant:
 	if drawn == Spawn2.DRAWN:
 		return Spawn2.lists_of()
 	# (the Fleshmancer painted anew, off: fleshmancer_anew.gd)
-	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE:
+	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE or drawn == "flesh_fight":
 		return FleshAnew.lists_of(drawn)
 	return null
 

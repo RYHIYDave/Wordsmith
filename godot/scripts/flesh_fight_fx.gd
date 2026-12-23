@@ -1,0 +1,563 @@
+## WHAT LIES ON THE FLOOR AND STANDS IN THE HALL IN THE FLESHMANCER'S NEW FIGHT (flesh_fight.gd, off). It decides nothing: flesh_fight_rules.gd says what is
+## where, this draws it. Two kinds of picture: those baked (assets/fx/fleshfight.*, one byte a dot: tools/flesh_fight_props.ts), and those painted here as the
+## game runs, because no two of them go the same way: his cords of flesh, the cords in the floor with the beat in them, the great ribs, the broken floor.
+## Those are laid as triangles in the pictures' own dots, in four tones across, lit from the upper left like everything he is made of. NO DISC, NO DASH: a
+## warning is a limb's own shade, a crack, a lump that runs.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const Anew := preload("res://scripts/fleshmancer_anew.gd")
+const DIR := "res://assets/fx/"
+## (dots a tile in his painter's own measure: src/art/new_mobs3.ts TILE3)
+const T3 := 39.19
+const WAX := ["2c1a44", "553058", "87506e", "b87a84", "dba292", "f1ccae"]
+const DIM := ["160c28", "24143a", "3c1f4c", "5a2f5a", "7a4064", "9a586e"]
+const HOT := ["5a1048", "96205a", "d23a68", "f4687a", "ffa884", "ffe0ac"]
+const BONE := ["2a1c40", "4c3856", "7a6068", "a98a7a", "d2b694", "efdfbe"]
+const FIRE := ["7a1058", "c0206a", "ff4f8a", "ffb070", "fff0a0"]
+const DARK := Color("120f2c")
+const STONE := ["18142a", "2c2640", "46405c", "625a76"]
+static var _data = null
+static var _tex: Texture2D = null
+static var _tones := {}
+
+var perils
+var stands: Node2D
+var _ink: ShaderMaterial
+var _all := {}
+var _seen := {}
+## (floor: {k, x, y, r, a, t, dur ...}) shades, holes in the floor
+var marks: Array = []
+var net: Node2D = null
+var pulse: Node2D = null
+var veil: Node2D = null
+var paths: Array = []
+var centre := Vector2.ZERO
+var dark := 0.0
+var dark_to := 0.0
+var t := 0.0
+## (the beat: how far out it is, 0 to 1; -1 none.  the cord he swims in: which path, how far along; -1 none)
+var beat := -1.0
+var lump := Vector2(-1, 0)
+var lights: Array = []
+
+
+func _init(p) -> void:
+	perils = p
+	stands = p.stands
+	if _data == null:
+		_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "fleshfight.json"))
+		_tex = load(DIR + "fleshfight.png")
+	_ink = Anew.ink(DIR + "fleshfight_ink.png")
+	p.add_child(self)
+
+
+static func drop() -> void:
+	_data = null
+	_tex = null
+
+
+func over() -> void:
+	for s in _all.values():
+		if is_instance_valid(s):
+			s.queue_free()
+	_all.clear()
+	for n in [net, pulse, veil]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	queue_free()
+
+
+static func tones(list: Array) -> PackedColorArray:
+	var key := str(list[0])
+	if not _tones.has(key):
+		var out := PackedColorArray()
+		for c in list:
+			out.append(Color(str(c)))
+		_tones[key] = out
+	return _tones[key]
+
+
+static func h1(a: float, b: float) -> float:
+	return fposmod(sin(a * 12.9898 + b * 78.233) * 43758.5453, 1.0)
+
+
+# --- pictures among what stands --------------------------------------------------------------------------------------------------------------------
+
+func begin(dt: float) -> void:
+	t += dt
+	_seen.clear()
+
+
+## Picture `i` of film `film`, its floor point at `at`, `high` dots up; `deeper`: how much nearer the eye it is laid than it stands (tiles).
+func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tint := Color.WHITE) -> Sprite2D:
+	var f: Array = _data["films"][film]
+	var q: Array = _data["pics"][int(f[0]) + clampi(i, 0, int(f[1]) - 1)]
+	var s = _all.get(key)
+	if s == null or not is_instance_valid(s):
+		s = Sprite2D.new()
+		s.centered = false
+		s.region_enabled = true
+		s.texture = _tex
+		s.material = _ink
+		stands.add_child(s)
+		_all[key] = s
+	_seen[key] = true
+	s.visible = true
+	var scr := Iso.to_screen(at.x, at.y)
+	var y := (at.x + at.y + deeper) * 16.0
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.position = Vector2(scr.x, y)
+	s.offset = Vector2(float(q[4]), float(q[5]) + scr.y - y - high)
+	s.modulate = tint
+	return s
+
+
+static func film_long(film: String) -> int:
+	return int(_data["films"][film][1])
+
+
+## A thing painted here, standing at `at`: a node of its own among the figures, whose triangles `paint` lays (points from `at` on the screen).
+func solid(key, at: Vector2, deeper: float, paint: Callable) -> void:
+	var n = _all.get(key)
+	if n == null or not is_instance_valid(n):
+		n = Node2D.new()
+		stands.add_child(n)
+		_all[key] = n
+	_seen[key] = true
+	n.visible = true
+	var y := (at.x + at.y + deeper) * 16.0
+	n.position = Vector2(Iso.to_screen(at.x, at.y).x, y)
+	n.modulate = Color.WHITE
+	RenderingServer.canvas_item_clear(n.get_canvas_item())
+	paint.call(n.get_canvas_item(), Vector2(0.0, 0.0) - n.position)
+
+
+func end(dt: float) -> void:
+	for k in _all.keys():
+		if not _seen.has(k):
+			if is_instance_valid(_all[k]):
+				_all[k].queue_free()
+			_all.erase(k)
+	for q in marks:
+		q["t"] += dt
+	marks = marks.filter(func(q): return q["t"] < q["dur"])
+	queue_redraw()
+	if pulse != null:
+		pulse.queue_redraw()
+	dark = move_toward(dark, dark_to, dt * 0.7)
+	if veil != null:
+		veil.queue_redraw()
+
+
+# --- a tube of flat planes -------------------------------------------------------------------------------------------------------------------------
+
+## Along `P` (the screen), `R` dots thick at each: four planes of it across, each in the tone the light gives it, and a dark line outside. `off`: added to all.
+static func tube(ci: RID, P: PackedVector2Array, R: PackedFloat32Array, col: PackedColorArray, off := Vector2.ZERO, seed_ := 0.0, lift := 0.0, line := true) -> void:
+	var n := P.size()
+	if n < 2:
+		return
+	const O := [-1.0, -0.5, 0.05, 0.55, 1.0]
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var N := PackedVector2Array()
+	for i in n:
+		var d := (P[mini(n - 1, i + 1)] - P[maxi(0, i - 1)])
+		N.append(Vector2(-d.y, d.x).normalized())
+	if line:
+		for i in n:
+			for s in [-1.0, 1.0]:
+				pts.append((P[i] + N[i] * (R[i] + 1.0) * s + off + Vector2(0.4, 0.6)).round())
+				cols.append(DARK)
+			if i > 0:
+				var b := i * 2
+				idx.append_array([b - 2, b - 1, b, b - 1, b + 1, b])
+	for i in range(1, n):
+		var nn := (N[i - 1] + N[i]).normalized()
+		for k in 4:
+			var o: float = (O[k] + O[k + 1]) / 2.0
+			var l := nn.dot(Vector2(-0.62, -0.78)) * o
+			var v := 2.7 + lift + 2.3 * l + 0.9 * (1.0 - absf(o)) + 0.9 * (h1(i + seed_, k) - 0.5)
+			var c := col[clampi(int(v), 1, 5)]
+			var b := pts.size()
+			pts.append_array([(P[i - 1] + N[i - 1] * R[i - 1] * O[k] + off).round(), (P[i - 1] + N[i - 1] * R[i - 1] * O[k + 1] + off).round(), (P[i] + N[i] * R[i] * O[k] + off).round(), (P[i] + N[i] * R[i] * O[k + 1] + off).round()])
+			cols.append_array([c, c, c, c])
+			idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
+	RenderingServer.canvas_item_add_triangle_array(ci, idx, pts, cols)
+
+
+static func curve(Q: Array, n: int) -> Array:
+	var out: Array = []
+	var m := Q.size() - 1
+	for k in n + 1:
+		var u := float(k) / n * m
+		var a := mini(m - 1, floori(u))
+		var v := u - a
+		var A = Q[maxi(0, a - 1)]
+		var B = Q[a]
+		var C = Q[a + 1]
+		var E = Q[mini(m, a + 2)]
+		out.append((B * 2.0 + (C - A) * v + (A * 2.0 - B * 5.0 + C * 4.0 - E) * v * v + (B * 3.0 - A - C * 3.0 + E) * v * v * v) * 0.5)
+	return out
+
+
+static func scr(p: Vector3) -> Vector2:
+	var s := Iso.to_screen(p.x, p.y)
+	return Vector2(s.x, s.y - p.z)
+
+
+## A CORD OF FLESH from `a` to `b` (the floor, and dots up), a lump of it running along at `run` (0 to 1; -1 none), torn at `cut`.
+func cord(key, a: Vector3, b: Vector3, run := -1.0, thick := 4.2, cut := -1.0, sag := 9.0) -> void:
+	var mid := Vector2(a.x + b.x, a.y + b.y) / 2.0
+	var A := scr(a)
+	var B := scr(b)
+	var L := A.distance_to(B)
+	var n := clampi(int(L / 9.0), 4, 40)
+	var sd := float(hash(str(key)) % 97)
+	solid(key, mid, 0.0, func(ci: RID, off: Vector2) -> void:
+		var side := (B - A).orthogonal().normalized()
+		for strand in 3:
+			var P := PackedVector2Array()
+			var R := PackedFloat32Array()
+			for i in n + 1:
+				var u := float(i) / n
+				var w := 0.0 if cut < 0.0 else maxf(0.0, 1.0 - absf(u - cut) * 4.0)
+				var g := 1.0 + (1.3 * exp(-pow((u - run) / 0.07, 2.0)) if run >= 0.0 else 0.0) + 0.16 * sin(u * 19.0 + sd)
+				var far := 1.0 + 2.2 * maxf(0.0, 0.12 - u) / 0.12
+				P.append(A.lerp(B, u) + Vector2(0, sag * 4.0 * u * (1.0 - u) + w * w * 22.0) + side * (sin(u * L / 34.0 + strand * 2.1 + sd + t * 1.5) * thick * 0.62 * far + 2.5 * sin(u * 7.0 + sd + t * 2.0) * sin(PI * u)))
+				R.append(maxf(0.8, thick * [0.7, 0.55, 0.5][strand] * g * (1.0 if cut < 0.0 else clampf(absf(u - cut) * 7.0 - 0.3, 0.0, 1.0))))
+			tube(ci, P, R, tones(WAX), off, sd + strand * 7.0, 0.3 * strand, true))
+
+
+# --- the hall's ribs -------------------------------------------------------------------------------------------------------------------------------
+
+const RIM := 5.8
+const ROOTS := [-20.0, 20.0, -52.0, 52.0, -86.0, 86.0]
+## (up the screen, and to its right, on the floor)
+const UP := Vector2(-0.70711, -0.70711)
+const RIGHT := Vector2(0.70711, -0.70711)
+
+
+func root(i: int) -> Vector2:
+	var a := deg_to_rad(ROOTS[i])
+	return centre + (UP * cos(a) + RIGHT * sin(a)) * RIM
+
+
+## Rib `i`, risen by `k`; `to`: the floor it bites at, by `down` (0 as it stands, 1 driven in).
+func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
+	var r := root(i)
+	var u := (centre - r).normalized()
+	var P := func(o: float, z: float) -> Vector3: var q: Vector2 = r + u * (o / T3); return Vector3(q.x, q.y, z * k)
+	var Q: Array = [P.call(4.0, -8.0), P.call(-16.0, 46.0), P.call(4.0, 104.0), P.call(62.0 * k, 146.0), P.call(118.0 * k, 153.0)]
+	if to != Vector2.INF and down > 0.0:
+		var d := to - r
+		var M := func(q: float, z: float) -> Vector3: var w: Vector2 = r + d * q; return Vector3(w.x, w.y, z)
+		var Z: Array = [M.call(0.0, -8.0), M.call(-0.1, 50.0), M.call(0.2, 110.0), M.call(0.72, 112.0 - 34.0 * down), M.call(1.0, 118.0 * (1.0 - down) - 5.0)]
+		for j in 5:
+			Q[j] = (Q[j] as Vector3).lerp(Z[j], clampf(down * 1.6, 0.0, 1.0))
+	var C := curve(Q, 16)
+	solid("rib%d" % i, r, -0.2 if ROOTS[i] * ROOTS[i] < 6400.0 else 0.0, func(ci: RID, off: Vector2) -> void:
+		var S := PackedVector2Array()
+		var R := PackedFloat32Array()
+		for j in C.size():
+			var q := float(j) / 16.0
+			S.append(scr(C[j]))
+			R.append(10.0 * (1.25 - q * 2.0 if q < 0.12 else 1.0) * lerpf(1.0, 0.16, pow(clampf((q - 0.35) / 0.65, 0.0, 1.0), 1.5)) * minf(1.0, 0.4 + k))
+		tube(ci, S, R, tones(BONE), off, i * 5.0, 0.55))
+	return C[16]
+
+
+# --- the cords in the floor -------------------------------------------------------------------------------------------------------------------------
+
+## Laid once round `at`: from under the heart to every rib and two more, each with its branches; none where nobody can stand.
+func lay_net(at: Vector2, map) -> void:
+	centre = at
+	paths = []
+	var degs := ROOTS + [128.0, -142.0]
+	for i in degs.size():
+		var a := deg_to_rad(degs[i])
+		var e := (UP * cos(a) + RIGHT * sin(a)) * RIM * (1.35 if i >= 6 else 1.12)
+		var s := e.orthogonal()
+		var Q: Array = [at]
+		for j in range(1, 6):
+			Q.append(at + e * [0.16, 0.34, 0.54, 0.74, 1.0][j - 1] + s * (h1(i * 3.7, j) - 0.5) * [0.12, 0.42, 0.4, 0.4, 0.1][j - 1])
+		var P: Array = []
+		for p in curve(Q, 30):
+			if not map.walkable(floori(p.x), floori(p.y)):
+				break
+			P.append(p)
+		if P.size() > 6:
+			paths.append({"p": P, "r0": 6.2, "r1": 2.4, "k0": 0.0, "k1": float(P.size() - 1) / 30.0, "main": true})
+			for w in [[12, 0.17, 1.0], [20, 0.2, -1.0]]:
+				if w[0] + 3 >= P.size():
+					continue
+				var c: Vector2 = P[w[0]]
+				var f: Vector2 = (P[w[0] + 3] - c).normalized()
+				var g := f.orthogonal() * float(w[2]) * (1.0 if i % 2 == 0 else -1.0)
+				var L: float = w[1] * RIM * 1.6
+				var B: Array = []
+				for p in curve([c, c + (f * 0.5 + g * 0.3) * L * 0.6, c + (f * 0.8 + g * 0.8) * L], 8):
+					if not map.walkable(floori(p.x), floori(p.y)):
+						break
+					B.append(p)
+				if B.size() > 3:
+					paths.append({"p": B, "r0": 3.0, "r1": 1.2, "k0": w[0] / 30.0, "k1": w[0] / 30.0 + 0.2, "main": false})
+	if net == null:
+		net = Node2D.new()
+		add_child(net)
+		net.draw.connect(_draw_net)
+		pulse = Node2D.new()
+		add_child(pulse)
+		pulse.draw.connect(_draw_pulse)
+	net.queue_redraw()
+
+
+## (how far they have grown out: 0 to 1)
+var grown := 0.0:
+	set(v):
+		if v != grown and net != null:
+			net.queue_redraw()
+		grown = v
+
+
+func _strip(q: Dictionary, near: Callable, hot: bool, ci: RID) -> void:
+	var P: Array = q["p"]
+	var S := PackedVector2Array()
+	var R := PackedFloat32Array()
+	var n := P.size() - 1
+	for j in n + 1:
+		var u := float(j) / n
+		var k: float = lerpf(q["k0"], q["k1"], u)
+		if k > grown:
+			break
+		var h: float = near.call(k)
+		if hot and h <= 0.05:
+			if S.size() > 1:
+				tube(ci, S, R, tones(HOT), Vector2.ZERO, n * 3.0, 0.5)
+			S = PackedVector2Array()
+			R = PackedFloat32Array()
+			continue
+		var c := Iso.to_screen(P[j].x, P[j].y)
+		var r: float = lerpf(q["r0"], q["r1"], u) * (1.0 + 0.18 * sin(j * 2.3 + float(q["r0"]))) * (1.0 + 1.5 * h)
+		S.append(Vector2(c.x, c.y - r * 0.5))
+		R.append(r)
+	if S.size() > 1:
+		tube(ci, S, R, tones(HOT if hot else DIM), Vector2.ZERO, n * 3.0, 0.5 if hot else -0.2)
+
+
+func _draw_net() -> void:
+	for q in paths:
+		_strip(q, func(_k): return 0.0, false, net.get_canvas_item())
+
+
+## (only the beat, and the cord he swims in, are lit)
+func _draw_pulse() -> void:
+	if beat >= 0.0:
+		for q in paths:
+			_strip(q, func(k): return clampf(1.0 - absf(k - beat) / 0.12, 0.0, 1.0), true, pulse.get_canvas_item())
+	if lump.x >= 0.0 and int(lump.x) < paths.size():
+		_strip(paths[int(lump.x)], func(k): return clampf(1.0 - absf(k - lump.y) / 0.09, 0.0, 1.0), true, pulse.get_canvas_item())
+
+
+## The nearest place on a cord to `p`: {path, k, at, d}; `from`: no nearer the heart than this share of its way; `off`: no nearer to `off_of` than so many tiles.
+func on_cord(p: Vector2, off_of := Vector2.INF, off := 0.0) -> Dictionary:
+	var best := {"d": INF}
+	for i in paths.size():
+		var q: Dictionary = paths[i]
+		var P: Array = q["p"]
+		for j in range(1 if not q["main"] else 4, P.size()):
+			if off > 0.0 and P[j].distance_to(off_of) < off:
+				continue
+			var d: float = P[j].distance_to(p)
+			if d < float(best["d"]):
+				best = {"path": i, "k": lerpf(q["k0"], q["k1"], float(j) / (P.size() - 1)), "at": P[j], "d": d}
+	return best
+
+
+# --- the floor ---------------------------------------------------------------------------------------------------------------------------------------
+
+## A shade lying where a limb will come down: from `a` to `b`, `wide` tiles to either side; it is whole at `whole` seconds and gone at `dur`.
+func shade(a: Vector2, b: Vector2, wide: float, whole: float, dur: float) -> Dictionary:
+	marks.append({"k": "shade", "a": a, "b": b, "r": wide, "whole": whole, "dur": dur, "t": 0.0})
+	return marks.back()
+
+
+func hole(at: Vector2, r: float, dur := 7.0) -> void:
+	marks.append({"k": "hole", "a": at, "r": r, "dur": dur, "t": 0.0, "s": randf() * 90.0})
+	if marks.size() > 26:
+		marks.pop_front()
+
+
+## The floor splitting along a way, from `a`, `far` tiles, run out over `secs`.
+func split(a: Vector2, way: Vector2, far: float, secs: float, dur: float) -> void:
+	marks.append({"k": "split", "a": a, "f": way, "r": far, "whole": secs, "dur": dur, "t": 0.0, "s": randf() * 90.0})
+
+
+func flame(at: Vector2, face: Vector2, from: float, to: float, r: float) -> void:
+	marks.append({"k": "burnt", "a": at, "f": face, "from": from, "to": to, "r": r, "dur": 1.6, "t": 0.0})
+
+
+func _draw() -> void:
+	for q in marks:
+		match q["k"]:
+			"shade":
+				var k := clampf(q["t"] / q["whole"], 0.0, 1.0)
+				var out := clampf((q["dur"] - q["t"]) / 0.12, 0.0, 1.0)
+				var a: Vector2 = q["a"]
+				var b: Vector2 = q["b"]
+				var f := (b - a).normalized() if a.distance_to(b) > 0.01 else Vector2(1, 0)
+				var s := f.orthogonal()
+				for ring in [[1.0, 0.24], [0.8, 0.24], [0.55, 0.22]]:
+					var w: float = q["r"] * ring[0] * (0.45 + 0.55 * k)
+					var P := PackedVector2Array()
+					for j in 9:
+						var an := -PI / 2.0 + PI * j / 8.0
+						var p: Vector2 = b + (f * cos(an) + s * sin(an)) * w * (0.94 + 0.12 * h1(j, 3.0))
+						P.append(Iso.to_screen(p.x, p.y).round())
+					for j in 9:
+						var an := PI / 2.0 + PI * j / 8.0
+						var p: Vector2 = a + (f * cos(an) + s * sin(an)) * w * (0.94 + 0.12 * h1(j, 5.0)) * (0.6 if a != b else 1.0)
+						P.append(Iso.to_screen(p.x, p.y).round())
+					draw_colored_polygon(P, Color(0.035, 0.02, 0.10, ring[1] * (0.35 + 0.65 * k) * out * 1.25))
+			"hole":
+				_draw_hole(q)
+			"split":
+				var k := clampf(q["t"] / q["whole"], 0.0, 1.0)
+				var al := clampf((q["dur"] - q["t"]) / 0.4, 0.0, 1.0)
+				var P := PackedVector2Array()
+				var n := int(q["r"] * 2.6)
+				var side: Vector2 = (q["f"] as Vector2).orthogonal()
+				for j in n + 1:
+					if float(j) / n > k:
+						break
+					var p: Vector2 = q["a"] + (q["f"] as Vector2) * (0.8 + float(j) / n * q["r"]) + side * (h1(j, q["s"]) - 0.5) * 0.34
+					P.append(Iso.to_screen(p.x, p.y).round())
+				if P.size() > 1:
+					draw_polyline(P, Color(DARK, al), 4.0)
+					draw_polyline(P, Color(Color("d23a68"), al * (1.0 if q["t"] < q["whole"] + 0.3 else 0.3)), 2.0)
+			"burnt":
+				var al := clampf((q["dur"] - q["t"]) / 1.2, 0.0, 1.0)
+				var P := PackedVector2Array()
+				for j in 25:
+					var an: float = lerpf(q["from"], q["to"], j / 24.0)
+					var p: Vector2 = q["a"] + Vector2.from_angle(an) * q["r"] * (0.95 + 0.1 * h1(j, 9.0))
+					P.append(Iso.to_screen(p.x, p.y).round())
+				draw_polyline(P, Color(Color("3c0c40"), al), 5.0)
+				draw_polyline(P, Color(Color("96205a"), al * al), 2.0)
+	for l in lights:
+		_draw_light(l)
+
+
+## The floor broken in: a torn hollow, cracks out of it, slabs on end, all sizes.
+func _draw_hole(q: Dictionary) -> void:
+	var al := clampf((q["dur"] - q["t"]) / 0.8, 0.0, 1.0)
+	var c := Iso.to_screen(q["a"].x, q["a"].y)
+	var R: float = q["r"] * 45.0
+	var s: float = q["s"]
+	var P := PackedVector2Array()
+	var I := PackedVector2Array()
+	for j in 13:
+		var an := TAU * j / 13.0
+		var k := 0.72 + 0.4 * h1(j, s)
+		P.append((c + Vector2(cos(an), sin(an) * 0.5) * R * k).round())
+		I.append((c + Vector2(cos(an), sin(an) * 0.5) * R * k * 0.8 + Vector2(0, 2)).round())
+	for j in range(0, 13, 2):
+		var an := TAU * j / 13.0
+		var e := P[j] + Vector2(cos(an + 0.5), sin(an + 0.5) * 0.5) * R * (0.2 + 0.4 * h1(j, s + 1.0))
+		draw_polyline(PackedVector2Array([P[j], e, e + Vector2(cos(an - 0.4), sin(an - 0.4) * 0.5) * R * 0.3]), Color(DARK, al), 2.0)
+	draw_colored_polygon(P, Color(0.07, 0.05, 0.13, al))
+	draw_colored_polygon(I, Color(0.125, 0.095, 0.19, al))
+	var hop := 1.0 + 1.6 * maxf(0.0, 1.0 - q["t"] / 0.16)
+	for j in 11:
+		var an := TAU * h1(j, s + 2.0)
+		var rr := R * (0.55 + 0.6 * h1(j, s + 3.0))
+		var o := (c + Vector2(cos(an), sin(an) * 0.5) * rr).round()
+		var w := (4.0 + 8.0 * h1(j, s + 4.0)) * (0.6 + R / 110.0)
+		var u := (2.0 + 9.0 * h1(j, s + 5.0)) * hop
+		var tl := h1(j, s + 6.0) - 0.5
+		var A := o + Vector2(-w, -u * (0.4 + tl))
+		var B := o + Vector2(-w * 0.2, -w * 0.42 - u)
+		var C := o + Vector2(w * 0.85, -u * (0.6 - tl))
+		var D := o + Vector2(w * 0.1, w * 0.42 - u * 0.2)
+		draw_colored_polygon(PackedVector2Array([A + Vector2(0, 3), A, D, C, C + Vector2(0, 3), D + Vector2(0, 4)]), Color(Color(STONE[0]), al))
+		draw_colored_polygon(PackedVector2Array([A, B, C, D]), Color(Color(STONE[1 + int(h1(j, s + 7.0) * 2.99)]), al))
+
+
+## (a light of his on the floor, in torn steps: {at, r, col, k})
+func _draw_light(l: Dictionary) -> void:
+	var c := Iso.to_screen(l["at"].x, l["at"].y)
+	for ring in [1.0, 0.76, 0.54, 0.34]:
+		var P := PackedVector2Array()
+		for j in 20:
+			var an := TAU * j / 20.0
+			P.append((c + Vector2(cos(an), sin(an) * 0.5) * l["r"] * ring * (0.95 + 0.1 * h1(j, ring * 9.0))).round())
+		draw_colored_polygon(P, Color(l["col"], 0.085 * l["k"]))
+
+
+# --- his fire going round ------------------------------------------------------------------------------------------------------------------------------
+
+## The sheet the skull has swept round `at`, from way `a0` to way `a1` on the floor (radians; as it goes), `r` tiles out, highest where the skull is.
+func curtain(key: String, at: Vector2, a0: float, a1: float, r: float, high: float) -> void:
+	var n := clampi(int(absf(a1 - a0) * r * 15.0), 2, 260)
+	for back in [true, false]:
+		solid(key + ("b" if back else "f"), at, -1.6 if back else 1.6, func(ci: RID, off: Vector2) -> void:
+			for i in n:
+				var u := float(i) / n
+				if u < 0.0:
+					continue
+				var an := lerpf(a0, a1, u)
+				var w := r + 0.08 * sin(i * 0.17)
+				var p := at + Vector2.from_angle(an) * w
+				if (p.x + p.y < at.x + at.y) != back:
+					continue
+				var f := 0.5 + 0.28 * sin(i * 0.31 + t * 9.0) + 0.22 * sin(i * 0.83 + 1.0 - t * 13.0) + 0.25 * h1(i, floorf(t * 15.0))
+				var H := high * (0.1 + 0.9 * pow(u, 0.8)) * f
+				var q := (Iso.to_screen(p.x, p.y) + off).round()
+				for l in [[1.0, 0], [0.8, 1], [0.52, 2], [0.26, 3 if u < 0.5 else 4]]:
+					RenderingServer.canvas_item_add_line(ci, q + Vector2(0, 1), q + Vector2(-4.0 * f * l[0], -H * l[0]), Color(FIRE[l[1]]), 2.0))
+
+
+# --- the dark of the last act ----------------------------------------------------------------------------------------------------------------------------
+
+const VEIL := """
+shader_type canvas_item;
+varying vec2 px;
+uniform float dark = 0.0;
+uniform vec4 spots[8];
+uniform int spot_n = 0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 g = floor(px / 2.0) * 2.0;
+	float a = 1.0;
+	for (int i = 0; i < spot_n; i++) {
+		vec2 q = (g - spots[i].xy) / vec2(spots[i].z, spots[i].z * 0.66);
+		a *= 1.0 - spots[i].w * (1.0 - smoothstep(0.3, 1.0, length(q)));
+	}
+	a = floor(a * 7.0 + 0.7 * h(g)) / 7.0;
+	COLOR = vec4(0.05, 0.02, 0.11, clamp(a, 0.0, 1.0) * dark);
+}
+"""
+## (spots: [where on the floor, how far up, how wide (dots), how strong])
+func shut_out(spots: Array) -> void:
+	if veil == null:
+		veil = Node2D.new()
+		veil.z_index = 49
+		var M := ShaderMaterial.new()
+		M.shader = Shader.new()
+		M.shader.code = VEIL
+		veil.material = M
+		veil.draw.connect(func() -> void:
+			var c := Iso.to_screen(centre.x, centre.y)
+			veil.draw_rect(Rect2(c - Vector2(1400, 1000), Vector2(2800, 2000)), Color.WHITE))
+		add_child(veil)
+	var L: Array = []
+	for s in spots.slice(0, 8):
+		var p := Iso.to_screen(s[0].x, s[0].y)
+		L.append(Vector4(p.x, p.y - s[1], s[2], s[3]))
+	while L.size() < 8:
+		L.append(Vector4.ZERO)
+	veil.material.set_shader_parameter("spots", L)
+	veil.material.set_shader_parameter("spot_n", mini(8, spots.size()))
+	veil.material.set_shader_parameter("dark", dark)
