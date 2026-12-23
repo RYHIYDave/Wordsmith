@@ -12,6 +12,7 @@ extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const MM := preload("res://scripts/monster_moves.gd")
 ## (the Headsman's vault, as the game draws it: art/headsman2_shots.ts)
@@ -315,7 +316,37 @@ func _ready() -> void:
 		_fx = {"films": {}, "pics": [], "sheets": []}
 		if FileAccess.file_exists(FX_DIR + "fx.json"):
 			_fx = JSON.parse_string(FileAccess.get_file_as_string(FX_DIR + "fx.json"))
+			if Facings.TRUE_HAND and FileAccess.file_exists(FX_DIR + "fx_true.json"):
+				_add_true(JSON.parse_string(FileAccess.get_file_as_string(FX_DIR + "fx_true.json")))
 			_fx_sheets.resize(_fx["sheets"].size())
+
+
+## (LEFT AND RIGHT, facings.gd TRUE_HAND) The films that differ left from right, painted from the two sides that face screen-left
+## (tools/godot_fx_true.ts), added to the others.
+static func _add_true(T: Dictionary) -> void:
+	var s0: int = _fx["sheets"].size()
+	var p0: int = _fx["pics"].size()
+	_fx["sheets"].append_array(T["sheets"])
+	for q in T["pics"]:
+		q[0] = int(q[0]) + s0
+		_fx["pics"].append(q)
+	for s in T["sets"]:
+		_fx["sets"][s] = T["sets"][s].map(func(i): return int(i) + s0)
+	for k in T["kinds"]:
+		_fx["kinds"][k] = _fx["kinds"].get(k, []) + T["kinds"][k]
+	for f in T["films"]:
+		for L in T["films"][f]["layers"]:
+			T["films"][f]["layers"][L] = T["films"][f]["layers"][L].map(func(i): return int(i) + p0 if int(i) >= 0 else -1)
+		_fx["films"][f] = T["films"][f]
+
+
+## The film `name` seen from `view` ("front", "back"), turned over or not: [its name, turned over]. For one who faces screen-left
+## and is drawn truly, its own film from there if it has one (LEFT AND RIGHT, facings.gd TRUE_HAND).
+func seen_as(name: String, view: String, flip: bool) -> Array:
+	var film := "%s_%s" % [name, view]
+	if flip and Facings.TRUE_HAND and Facings.FACINGS and has_film(film + "L"):
+		return [film + "L", false]
+	return [film, flip]
 
 
 ## A sheet of the films' pictures: loaded when first wanted, if the floor did not fetch it as it began.
@@ -2153,7 +2184,8 @@ func _draw_co_left(p: Dictionary) -> void:
 	var way: Vector2 = p["way"]
 	var hand: int = p["hand"]
 	var v := _view_of(way)
-	var film := "co_left_%d_%s" % [int(p["which"]), v[0]]
+	v = seen_as("co_left_%d" % int(p["which"]), v[0], v[1])
+	var film: String = v[0]
 	if has_film(film):
 		# (THE GAME'S OWN picture of what his breaking chain left lying, as he was seen then: art/bosses3.ts makeLeftBehindArt)
 		_film_pic(self, film, "floor", 0, Iso.to_screen(o.x, o.y), v[1])
@@ -2750,7 +2782,8 @@ func _draw_st(p: Dictionary) -> void:
 			for i in int(ST.COALS["n"]):
 				_film_floor("st_coal_%d" % i, t, ST.coal_spot(k, o, p["aim"], i), flip)
 		else:
-			_film_floor("%s_%s" % [p["kind"], "front" if k < 2 else "back"], t, o, flip)
+			var as_he := seen_as(p["kind"], "front" if k < 2 else "back", flip)
+			_film_floor(as_he[0], t, o, as_he[1])
 		return
 	match p["kind"]:
 		"st_coals":

@@ -261,7 +261,7 @@ func _cn_copies(m, hero) -> void:
 			var f: Vector2 = (hero.world - p).normalized()
 			var dmg: float = m._roll() * float(CN["roll"]) * float(CN["hit"])
 			m.h2.peril(m, "cantor:copy", p, {"a": which, "b": from, "c": j, "d": tail, "dmg": dmg, "fx": f.x, "fy": f.y,
-				"dur": tail + long / cr + float(CNS.COPIES["fade"]), "hit": 1e9, "hand": CNS.hand_of(true, f), "fear_move": "choir", "cr": cr,
+				"dur": tail + long / cr + float(CNS.COPIES["fade"]), "hit": 1e9, "hand": CNS.hand_of(true, f, m.art), "fear_move": "choir", "cr": cr,
 				"choir": true})
 			var from_pts: Array = []
 			for o in cn["choir"]:

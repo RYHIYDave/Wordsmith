@@ -181,7 +181,8 @@ static func draw(P, p: Dictionary) -> void:
 		if _boss(p) == "warchief" and chief_warn(P, p):
 			return
 		if _live9(p) and P.has_film(name):
-			P._film_floor(name, t, at, bool(int(p["a"]) % 2 == 1))
+			var as_he: Array = P.seen_as(name.get_slice("_", 0) + "_" + _move(p), name.get_slice("_", 2), int(p["a"]) % 2 == 1)
+			P._film_floor(as_he[0], t, at, as_he[1])
 
 
 ## THE TROLL CHIEFTAIN'S WARNINGS AS BIG AS HIS BLOWS (part t; his pick, 5 Dec 2026: “Blows cover more ground (Recommended)”):
@@ -286,7 +287,8 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	var name := _film9(p)
 	var flip := int(p["a"]) % 2 == 1
 	if P.has_film(name):
-		P._film_pic(c, name, "air", P._film_frame(name, t), Iso.to_screen(p["x"], p["y"]), flip)
+		var as_he: Array = P.seen_as(name.get_slice("_", 0) + "_" + _move(p), name.get_slice("_", 2), flip)
+		P._film_pic(c, as_he[0], "air", P._film_frame(as_he[0], t), Iso.to_screen(p["x"], p["y"]), as_he[1])
 	# (its claws flashing out of its cloud where the hero is, each of its blows that struck him)
 	if _boss(p) == "mistwolf" and _move(p) == "cloud":
 		var h: Vector2 = P.hero.world

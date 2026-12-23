@@ -83,7 +83,7 @@ func start(m, a: Dictionary, _hero) -> void:
 	elif a["id"] == "spawn:gaze":
 		# (turned to the way its picture faces it: its beam goes where its picture burns)
 		m.face = picture_way(m.face)
-		act["hand"] = hand_of(false, m.face)
+		act["hand"] = hand_of(false, m.face, m.art)
 
 
 
