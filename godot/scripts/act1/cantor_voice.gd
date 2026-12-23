@@ -61,12 +61,12 @@ class Lay:
 
 	## A cloud of dust going up and thinning in `long` seconds, carried `v` tiles a second.
 	func puff(i: int, at: Vector2, v: Vector2, tau: float, long: float, up := 0.0, side := 0) -> void:
-		# (dust is down again in half a second)
-		long = minf(long, 0.5)
+		# (it is down again well within half a second, thinning all the way, and never in front of a figure: no heaps)
+		long = minf(long, 0.36)
 		if tau < 0.0 or tau >= long:
 			return
 		var u := tau / long
-		put("puff%d" % (i % 6), int(u * 8.0), at + v * long * (1.0 - pow(1.0 - u, 2.2)) / 2.2, up * u, 1.0, i % 2 == 1, side)
+		put("puff%d" % (i % 6), int(u * 8.0), at + v * long * (1.0 - pow(1.0 - u, 2.2)) / 2.2, up * u, 0.85 * (1.0 - u * u), i % 2 == 1, -1 if side == 0 else side)
 
 
 static func _lay(P, c: CanvasItem, over: bool) -> Lay:
@@ -165,7 +165,7 @@ static func _strike(L: Lay, s: Dictionary, T: float) -> void:
 			for i in 4:
 				L.put("breath%d" % (i % 3), int(t / 0.024) + 1, spot + _dir(i * 1.6 + q) * 0.35, 4.0)
 		var f := atan2(s["f"].y, s["f"].x)
-		for i in int(9 * k):
+		for i in int(6 * k):
 			# (most of it on ahead, the way the blow came)
 			var a := f + (_h(i, q + 5.0) - 0.5) * (2.2 if i % 3 else 6.0)
 			L.puff(i + q, spot + _dir(a) * 0.25, _dir(a) * (3.4 + 3.4 * _h(i, q + 6.0)) * k, t - 0.02 * _h(i, 8.0), 0.45 + 0.3 * _h(i, q + 7.0), 12.0)
@@ -288,7 +288,7 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 	# HE DRAWS BREATH: the dust of all the ground he is about to shout over runs to him (so far will it reach)
 	if T > 0.12 and T < 1.0:
 		var k := smoothstep(0.12, 0.7, T)
-		for i in 90:
+		for i in 44:
 			if _h(i, 60.0) > k:
 				continue
 			var a := base + (_h(i, 61.0) - 0.5) * 2.3
@@ -299,12 +299,10 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 			if not _open(P, at):
 				continue
 			var up := 3.0 + 60.0 * pow(ph, 5.0) + 5.0 * _h(i, 64.0)
-			if i % 6 == 0:
-				L.put("puff%d" % (i % 5), 5 + int(ph * 3.0), at, up, 0.9, i % 4 == 0)
-			else:
-				var step := _dir(a) * (0.05 + 0.2 * ph)
-				for q in 4:
-					L.dot(at + step * q, up, Color("#f0cc9c") if q < 2 else Color("#c8946a"), 4.0 if i % 5 == 0 and q == 0 else 2.0)
+			# (thin streaks, longer the faster they run: no clouds, the ground stays bare for the ridges)
+			var step := _dir(a) * (0.05 + 0.2 * ph)
+			for q in 4:
+				L.dot(at + step * q, up, Color("#f0cc9c") if q < 2 else Color("#c8946a"), 2.0)
 		# (its edge: the ground there trembling, a torn thread of his light in it)
 		for i in 58:
 			var a := base + float(H["half"]) * (2.0 * i / 57.0 - 1.0)
@@ -316,8 +314,6 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false
 			L.dot(at + Vector2(0.03, 0.03), 0.0, Color(PINK[0], k), 6.0)
 			if i % 3 == 0:
 				L.put("pebble%d" % (i / 3 % 3), i, at, 8.0 * k * absf(sin(T * 36.0 + i)))
-			if i % 5 == 2:
-				L.put("puff%d" % (i % 5), 6 + int(T * 14.0 + i) % 2, at, 0.0, k, i % 2 == 0)
 	if T < 1.0 or T > 2.6:
 		return
 	# (out of nine pipes and his mouth)
@@ -440,9 +436,9 @@ static func rock(L: Lay, p: Dictionary) -> void:
 		return
 	if tau < 0.05:
 		L.put(name, 1, at, 9.0)
-	for i in 5:
-		var a := TAU * (i + _h(i, n)) / 5.0
-		L.puff(i + n, at + _dir(a) * 0.15, _dir(a) * (1.7 + 1.9 * _h(i, n + 5.0)), tau - 0.015 * (i % 3), 0.5 + 0.25 * _h(i, n + 6.0), 10.0)
+	for i in 3:
+		var a := TAU * (i + _h(i, n)) / 3.0
+		L.puff(i + n, at + _dir(a) * 0.1, _dir(a) * (1.4 + 1.0 * _h(i, n + 5.0)), tau - 0.015 * i, 0.32, 8.0)
 	for i in 2:
 		L.thrown("rock%d" % ((i + n) % 3), at, _dir(TAU * _h(i, n + 7.0)) * (0.5 + 0.7 * _h(i, n + 8.0)), 60.0 + 90.0 * _h(i, n + 9.0), tau, 9.0, 0.8)
 	for i in 3:
