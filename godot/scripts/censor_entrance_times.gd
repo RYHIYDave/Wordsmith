@@ -21,17 +21,17 @@ const TURNED := 4.8200
 const NAME := 4.9600
 ## the brush hauled out
 const HAUL := 5.9100
-## the stroke: the brush goes out to the edge
-const STRIKE := 6.6300
-## how long that takes
-const OUT := 0.0700
-## how long from edge to edge
+## the stroke: the brush comes round from behind him
+const STRIKE := 6.7500
+## how long till it is on the first letter
+const OUT := 0.1000
+## how long from the first to the last
 const ACROSS := 0.1500
-## how long back to his hand
-const BACK := 0.1000
-## it is there
-const HELD := 6.9500
+## how long it runs on
+const BACK := 0.1500
+## it is spent: he comes up
+const HELD := 7.1500
 ## the ink begins to run off the screen
-const MELT := 7.8000
+const MELT := 8.3500
 ## his fight's own stand
-const LONG := 8.6000
+const LONG := 9.1500
