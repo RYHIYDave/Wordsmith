@@ -27,23 +27,24 @@ What changes in `godot/scripts/amalgam.gd` behind AMALGAM_GIANT (a table laid ov
 | ACTS devour far | 4.2 | 4.8 | with its reach |
 | GAIT cycle, setOff, halt | 0.8, 0.7, 0.5 | 1.6, none, none | its crawl is one round of four hands; the pace, 0.8 tiles a second, is today's |
 | GAIT straight | (2.5, in the code) | 12 | so near, in its sight, it goes straight at him: by the flow field its eight sides flicked to and fro |
-| blows, in shares of its own: fan, rain, floor arms, devour | 1.0, 0.45, 0.75, 1.8 | 0.5, 0.35, 0.45, 1.0 | with today's its average blow took 26 to 29% of a hero; now 17%, the fan 14% |
+| blows, in shares of its own: fan, rain, floor arms, devour | 1.0, 0.45, 0.75, 1.8 | 0.8, 0.55, 0.75, 1.55 | first softened to 0.5, 0.35, 0.45, 1.0, then raised twice (below) |
 | the most one blow may take | none | 29% of the hero whole | as the giant Rat King |
 | BURST spot | -1.17, -1.38 | -1.9, -2.2 | outside the new body, the same way |
 
 Not touched: every clock and warning, its life, how often, the floor arms' places (they go by the hero), the skulls' marks and moments, the beasts and mites.
 
-Measured (`tools/amalgam_deadly.sh`: the two hands, six heroes, two fights each; `deadly/result.txt`, and with today's blows `deadly/before.txt`):
-- middling: fell in 0 of 12 (at most 1), struck by none of its marked moves. Never dodges: fell in 0 of 12 (at most 3); 24 blows, on average 17%, the biggest 28%.
+Measured (`tools/amalgam_deadly.sh`: the two hands, six heroes, two fights each):
+
+| blows (fan, rain, floor arms, devour) | middling | never dodges | the never-dodger's average blow, and biggest |
+|---|---|---|---|
+| 0.5, 0.35, 0.45, 1.0 (`deadly/result.txt`) | fell 0 of 12 | fell 0 of 12, 24 blows | 17%, 28% |
+| 0.65, 0.45, 0.6, 1.25 (`deadly/raised_once.txt`) | fell 0 of 12, 2 blows | fell 0 of 12, 20 blows | 21%, 29% |
+| 0.8, 0.55, 0.75, 1.55, AS IT STANDS (`deadly/raised_twice.txt`) | fell 0 of 12, 3 blows | fell 0 of 12, 23 blows | 25%, 29% |
+
+- the aim, the never-dodger falling in 1 to 3 of 12, is not reached and cannot be by harder blows: about two land in a fight, and no one of them may take more than 29%. In these fights only the fan and devour struck; the rain and the floor arms never did.
 - least warning: fan 1.29 s, floor arms 1.23 s, devour 1.18 s.
-- the average is over the 12% aimed at, because devour is most of the blows (18%). Nobody falls: it may be too kind rather than too hard.
 - the bites of its mites and beasts are not in these numbers.
 
 The fan's gaps: at 4.3 tiles two lines are 1.28 apart and each strikes 0.6 to either side: between two arms there is as good as no gap, as today.
 
-PICTURES, baked: 1,456, 106.0 MB in its fight at one byte a dot (limit 110; today's sheets 515), 12.8 MB on disk (its entrance with it, 11.0 MB more in memory only while that plays).
-
-Measured again with everything in (the new hall's branch merged, the camera, the entrance; `deadly/after_the_merge.txt`):
-- middling: fell in 0 of 12; 2 blows, both devour, on average 28%, the biggest 29%. Never dodges: fell in 0 of 12; 21 blows, on average 18%, the biggest 29%.
-- least warning: devour 1.18 s, rain 1.22 s, floor arms 1.23 s, fan 1.29 s.
-- its moves (`moves_check.txt`): 13 ok, 1 bad. The floor arms' raised hands come to 39 dots from the top of the screen, one inside the 40 its name and life take, for three pictures.
+PICTURES, baked: 1,551, 109.3 MB in its fight at one byte a dot (limit 110; today's sheets 515), 13.5 MB on disk (its entrance with it, 10.5 MB more in memory only while that plays).

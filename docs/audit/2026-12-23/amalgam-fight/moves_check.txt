@@ -1,7 +1,7 @@
 AMMOVES ok   it is the giant (AMALGAM_GIANT true)
 AMMOVES ok   with the switch off every number is today's
-AMMOVES its pictures in hand after 11 frames
-AMMOVES FILM FROM 141
+AMMOVES its pictures in hand after 10 frames
+AMMOVES FILM FROM 140
 AMMOVES ok   the fan lands on one who stands
 AMMOVES ok   the fan is stepped back out of
 AMMOVES ok   the floor arms land on one who stands
@@ -12,8 +12,8 @@ AMMOVES ok   once round it, close: it goes thin wherever it stands over him (0 f
 AMMOVES ok   the hero's own blows reach it from 2.5 tiles
 AMMOVES ok   burning, the colour over it is its own shape
 AMMOVES ok   a copy of its picture has its colours, and nothing round it
-AMMOVES FAIL its hands at their highest 39 dots down the screen (its name and its life take 40)
-AMMOVES ok   its pictures hold 106.0 MB
-AMMOVES FILM TO 2101
-AMMOVES: 13 ok, 1 bad
-65.333333,22553014
+AMMOVES ok   its hands at their highest 48 dots down the screen (its name and its life take 40)
+AMMOVES ok   its pictures hold 109.3 MB
+AMMOVES FILM TO 2201
+AMMOVES: 14 ok, 0 bad
+68.700000,24074571
