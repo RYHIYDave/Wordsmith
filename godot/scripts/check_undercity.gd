@@ -1,9 +1,11 @@
 ## FLOOR 12 ANEW, LOOKED AT (`--only=undercity --placesanew=0|12 --shots=<dir> --phone=1266x585 --touch=1 [--view=first,fight,river,hall] [--at=x,y;x,y]
-## [--part=walk|things|moving|film]`): the same places with the switch off and on, the same figures in them; `walk`: sixteen screens of the floor, told in
-## numbers by tools/solid_numbers.py; `things`: warnings and gold on its floors; `moving`: each thing that moves, at a step of its own.
+## [--part=walk|things|moving|flood|film]`): the same places with the switch off and on, the same figures in them; `walk`: sixteen screens of the floor, told in
+## numbers by tools/solid_numbers.py; `things`: warnings and gold on its floors; `moving`: each thing that moves, at a step of its own;
+## `flood`: the sluices' water at nine moments of its clock.
 extends "res://scripts/check_lair.gd"
 
 const Places := preload("res://scripts/places_anew.gd")
+const RK := preload("res://scripts/act2/ratking.gd")
 const PLACES12 := {"first": Vector2(17.0, 59.5), "fight": Vector2(88.5, 40.5), "river": Vector2(141.0, 55.2), "hall": Vector2(116.0, 82.5), "pipes": Vector2(112.5, 76.5)}
 const COMPANY := {
 	"fight": [["dredger", -2.2, -0.6], ["rat", 1.4, 0.7], ["rat", 0.4, 1.5], ["scribe", 5.0, -1.0], ["dredger", 2.6, -0.4], ["rat", -1.0, 1.2], ["hushed", -3.0, 0.9], ["rat", 2.2, 1.4]],
@@ -40,6 +42,8 @@ func run(M, hero, dir: String) -> void:
 			await _cost(tag)
 		"rats":
 			_m.prison_anew.bake_rats(_m.prison_anew.RATS)
+		"flood":
+			await _flooded()
 		"voices":
 			await _voices()
 		_:
@@ -195,6 +199,34 @@ func _moving() -> void:
 		await _shot("moving_%s_b" % q[0])
 		P.set_process(true)
 		_m.get_tree().paused = false
+
+
+## His sluices' water, stopped at nine moments of its clock (`--part=flood`): it breaks out, runs, breaks on the wall, stands, drains, dries.
+func _flooded() -> void:
+	var P = _m.prison_anew
+	_h.world = Vector2(118.0, 84.5)
+	_h._place()
+	_away(24.0)
+	await _m._wait(1.4)
+	_quiet()
+	var boss = _his()
+	boss.world = Vector2(112.5, 86.0)
+	boss._place()
+	var C: Dictionary = RK.cistern_of(boss)
+	_glass(false)
+	await _m._wait(0.3)
+	_m.get_tree().paused = true
+	P.set_process(false)
+	for t in [2.12, 2.24, 2.42, 2.8, 3.6, 4.6, 5.4, 6.0, 7.0]:
+		var dried: bool = t > 6.0
+		P._sluice = null if dried else {"t": t, "x": C["x"], "y": C["y"], "wx": C["x"], "wy": C["y"], "w": Vector2(C["x"], C["y"]), "a": C["half"], "b": C["across"], "c": 1 if C["alongY"] else 0}
+		P._ft = t
+		P._flood_goes(0.0)
+		P._air.queue_redraw()
+		await RenderingServer.frame_post_draw
+		await _shot("flood_%03d" % roundi(t * 100.0))
+	P.set_process(true)
+	_m.get_tree().paused = false
 
 
 # --- the rats that stop and fall, the jars that turn, the voices that go home ---

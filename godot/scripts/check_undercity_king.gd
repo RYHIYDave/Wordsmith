@@ -98,3 +98,42 @@ func run(main, hero, d: String) -> void:
 	print("RKKING most draw calls in the hall with him %d" % _most)
 	print("RKKING done")
 	await M.get_tree().process_frame
+
+
+# --- his hand, for the film ---
+
+## (the ledges between the lanes, where no water comes)
+const LEDGES := [78.75, 83.58, 88.42, 93.25]
+const APART := [20.5, 30.5]
+var _spot = null
+
+
+## Out of what is coming, as before. But he is not to fight hidden behind the King: he goes round to the side he is seen from. And for the second
+## flood he stands far off on a ledge, so that it is seen whole: THE KING IS HELD where he is for that long (the one thing here that is staged).
+func _escape(boss, dangers: Array, t: float) -> Dictionary:
+	var esc := super(boss, dangers, t)
+	var apart: bool = t > APART[0] and t < APART[1]
+	if apart and _act(boss) == null:
+		boss.h2._open = maxf(boss.h2._open, 0.4)
+	if not esc.is_empty():
+		return esc
+	if apart and (_act(boss) == null or _spot != null):
+		if _spot == null:
+			for y in LEDGES:
+				for x in [110.0, 114.0, 118.0, 121.0]:
+					var p := Vector2(x, y)
+					if boss.mgr.clear(x, y, 0.4) and (_spot == null or absf(p.distance_to(boss.world) - 8.5) < absf(_spot.distance_to(boss.world) - 8.5)):
+						_spot = p
+			print("RKKING %5.1f stands off at %s, the King at %s" % [t, _spot, boss.world])
+		var o: Vector2 = _spot - h.world
+		return {"way": o.normalized() if o.length() > 0.25 else Vector2.ZERO, "dist": 0.1, "left": 99.0}
+	var off: Vector2 = h.world - boss.world
+	var near := Vector2(1, 1).normalized()
+	# (while the King stands open and he is by him, he strikes from where he is, but for right behind)
+	if off.length() < 5.0 and off.normalized().dot(near) < (-0.6 if boss.h2._open > 0.25 and off.length() < 1.6 + float(boss.r) else -0.1):
+		# (round him by the shorter way)
+		var side := off.normalized().rotated(PI / 2.0)
+		if side.dot(near) < 0.0:
+			side = -side
+		return {"way": (side + off.normalized() * (0.7 if off.length() < 2.8 else -0.1)).normalized(), "dist": 0.1, "left": 99.0}
+	return {}

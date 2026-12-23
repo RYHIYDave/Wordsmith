@@ -12,7 +12,7 @@ python3 - "$RUN" "$OUT" <<'P'
 import re,subprocess,sys
 run,out=sys.argv[1:]; g=open(run+'/log').read(); n=lambda k:int(re.search(k+r'\D*(\d+)',g)[1])
 a,c,o,f,to=n('FILM FROM'),n('RKKING CUT'),n('RKKING ON'),n('his fight begins at frame'),n('FILM TO')
-end=min(to,f+int(30*30)); P=[(a,c),(o,end)]
+end=min(to,f+int(31.4*30)); P=[(a,c),(o,end)]
 v=''.join(f"[0:v]trim=start_frame={x}:end_frame={y},setpts=PTS-STARTPTS,crop=1266:584:0:0[v{i}];[0:a]atrim=start={x/30}:end={y/30},asetpts=PTS-STARTPTS[a{i}];" for i,(x,y) in enumerate(P))
 subprocess.run(['ffmpeg','-v','error','-y','-i',run+'/f.avi','-filter_complex',v+'[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]','-map','[v]','-map','[a]','-c:v','libx264','-crf','21','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',out],check=True)
 print('walk %.1f s, hall %.1f s, his fight from %.1f s on'%((c-a)/30,(end-o)/30,(c-a+f-o)/30))

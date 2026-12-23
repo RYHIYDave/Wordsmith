@@ -32,6 +32,10 @@ var _boss = null
 var _onward := -1.0
 var _giant := false
 var _flood: Node2D
+var _heads: Array = []       # the wave at its front, HEAD pieces a lane, each standing where it stands
+var _head_paint: ShaderMaterial
+var _ft := -1.0              # the flood's clock, the peril's own and on till the floor is dry
+var _fc := {}
 var _sluice = null         # his sluices' peril, while it runs
 var _ink = null            # the giant's own shader, given back as this place goes
 var _side := Vector2(1, 0)
@@ -101,6 +105,15 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_flood.material = _flood_mat()
 	_flood.draw.connect(_draw_flood)
 	_flat.add_child(_flood)
+	_head_paint = _head_mat()
+	for n in 5 * HEAD:
+		var w := Node2D.new()
+		w.visible = false
+		w.set_meta("anew", true)
+		w.material = _head_paint
+		w.draw.connect(_draw_head.bind(n))
+		stands.add_child(w)
+		_heads.append(w)
 	RP.water_elsewhere = true
 	_stops = Node2D.new()
 	_stops.draw.connect(_draw_stops)
@@ -127,7 +140,7 @@ func _process(dt: float) -> void:
 	_turn_to(dt)
 	_go_home(dt)
 	_sluices()
-	_flood.queue_redraw()
+	_flood_goes(dt)
 	if _onward >= 0.0:
 		_onward += dt
 		_show("onward0", clampi(int(_onward * 9.0), 0, 3))
@@ -187,8 +200,24 @@ func _sluices() -> void:
 		_show("sluice%d" % i, clampi(roundi(RK.gate_up(t, i if i < 2 else i + 1) * 4.0), 0, 4) if t >= 0.0 else 0)
 
 
-## THE WATER THAT COMES OUT OF THEM (where and when it runs is the peril's: act2/ratking.gd flood_span): this floor's green, torn along by its own
-## speed, honey in it where a light falls, a ragged pale front, white where it meets him, the King and the pillars.
+## THE WATER THAT COMES OUT OF THEM (where and when it runs is the peril's: act2/ratking.gd flood_span; all here goes by its clock).
+##   THE BODY: dark emerald, nearly one tone; two or three long tongues of a lighter green run down it, quick, and bend round what stands in it.
+##   THE HEAD: a wave up to his knee, a dark hollow under a torn white lip; it goes as fast as the harm does (the whole hall in a third of a second),
+##     breaks on the far wall and falls back.
+##   ITS EDGES: no rim; foam where it strikes and behind that, a few rests of it that go slower; here and there a thin sheet run out over the floor.
+##   HONEY: a few broken gleams, only where a lamp's light lies on the floor.
+##   AFTER: when the gates are shut it breaks into puddles that shrink, and the floor stays dark and wet about two seconds.
+const WET := 2.1
+const HEAD := 3
+const NOISE := """
+float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+"""
+
 func _flood_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
@@ -197,86 +226,222 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D ground : filter_nearest;
 uniform vec2 size = vec2(1.0);
-uniform float t = 0.0;
-// (each lane: where across the hall its near side is, how far its tail and its front have come, tiles)
+// (each lane: its near side across the hall; its own clock since it burst; how far its front has come)
 uniform vec4 lane[5];
 uniform float from = 0.0;
+uniform float len = 26.0;
+uniform float runs = 3.0;
+uniform float drain = 0.8;
+uniform float wet = 2.0;
 // (what stands in it: where, how thick)
 uniform vec3 stands[3];
 varying flat int me;
-float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
-}
+""" + NOISE + """
 void vertex() { me = int(COLOR.r * 8.0 + 0.5); }
-void fragment() {
-	// (its place on the floor, held to dots of two)
-	vec2 s = floor(vec2((UV.x - UV.y) * 32.0, (UV.x + UV.y) * 16.0) / 2.0) * 2.0 + 1.0;
+float warm_at(vec2 w) { int g = int(texture(ground, w * 8.0 / size).r * 255.0 + 0.5); return float(g % 64) / 63.0; }
+// (nothing there: a clear dot)
+const vec4 NONE = vec4(0.0);
+vec4 water(vec2 uv, int l) {
+	vec2 s = floor(vec2((uv.x - uv.y) * 32.0, (uv.x + uv.y) * 16.0)) + 0.5;
 	vec2 w = vec2(s.x / 32.0 + s.y / 16.0, s.y / 16.0 - s.x / 32.0) * 0.5;
-	float u = w.x - from, v = w.y - lane[me].x, tail = lane[me].y, front = lane[me].z, seed = float(me) * 17.0;
-	float run = u - t * 7.0;
-	// (torn: tongues at the front, holes at the tail, a bitten line along each side)
-	float tongue = (noise(vec2(v * 2.3 + seed, t * 3.0)) - 0.35) * 1.5 + (noise(vec2(v * 7.0, t * 9.0 + seed)) - 0.5) * 0.5;
-	float side = min(v, 3.0 - v) - 0.16 * noise(vec2(run * 1.6, seed + floor(v)));
-	float back = front + min(0.0, tongue) - u, begun = u - tail - 1.4 * noise(vec2(run * 0.8, v * 3.0 + seed));
-	bool ahead = back < 0.0 && back > -0.5 * noise(vec2(v * 5.0, t * 5.0 + seed)) && noise(w * 9.0 + t) > 0.5;
-	if (side < 0.0 || u < 0.0 || (back < 0.0 && !ahead) || (tail > 0.0 && begun < 0.0)) discard;
-	int g = int(texture(ground, w * 8.0 / size).r * 255.0 + 0.5);
-	float warm = float(g % 64) / 63.0;
-	// (long streaks along it, broken; a swell that goes down it)
-	float a = noise(vec2(run * 0.55, v * 6.0 + seed)), b = noise(vec2(run * 1.7 + 9.0, v * 11.0 + seed)), swell = sin(run * 1.9 + a * 4.0) * 0.5 + 0.5;
-	float k = a * 0.6 + swell * 0.3 + b * 0.25;
-	vec3 c = k < 0.36 ? vec3(0.075, 0.212, 0.216) : k < 0.56 ? vec3(0.11, 0.298, 0.267) : k < 0.76 ? vec3(0.173, 0.404, 0.322) : vec3(0.298, 0.533, 0.384);
-	if (b > 0.66 && a > 0.38) c = vec3(0.486, 0.675, 0.471);
-	// (the honey light on it, in pieces, torn long)
-	float gl = noise(vec2(run * 0.9 + 3.0, v * 13.0));
-	if (gl > 0.8 - 0.42 * warm) c = gl > 0.95 - 0.36 * warm ? vec3(1.0, 0.84, 0.5) : vec3(0.93, 0.6, 0.24);
-	// (white: at its front, along its sides, where it leaves the gate)
-	float foam = max(max(1.0 - back / 0.85, 0.75 - side / 0.16), 1.0 - u / 0.7);
-	foam += (noise(vec2(run * 3.0, v * 9.0)) - 0.5) * 0.9;
-	// (and round what stands in it: heaped before it, a wake behind)
-	for (int i = 0; i < 3; i++) {
-		if (stands[i].z <= 0.0) continue;
-		vec2 d = w - stands[i].xy;
-		float r = stands[i].z;
-		float bow = 1.0 - abs(length(d) - r - 0.12) / 0.2;
-		if (d.x < 0.25 * r) foam = max(foam, bow + (b - 0.5) * 0.7);
-		else foam = max(foam, 0.95 - abs(abs(d.y) - r * 0.8 - d.x * 0.16) / 0.12 - d.x / (r * 4.5) + (b - 0.5) * 0.9);
+	float u = w.x - from, v = w.y - lane[l].x, t = lane[l].y, front = lane[l].z, seed = float(l) * 17.31;
+	if (u < 0.0 || u > len || u > front) return NONE;
+	float gone = t - runs - drain * u / len;
+	// (its sides wander a little, slow and long, each lane's in its own way)
+	float side = min(v + 0.16 * (noise(vec2(u * 0.45, seed)) - 0.3), 3.0 - v + 0.16 * (noise(vec2(u * 0.4, seed + 5.0)) - 0.3));
+	// THIN SHEETS that have run out over the floor beside it, and stopped
+	bool sheet = false, brim = false;
+	if (side < 0.0) {
+		float up = v < 1.5 ? 0.0 : 1.0, S = seed + up * 6.1, cell = floor((u + 5.0 * h2(vec2(S, 2.0))) / 6.5), at = (cell + 0.3 + 0.4 * h2(vec2(cell, S))) * 6.5 - 5.0 * h2(vec2(S, 2.0)), big = h2(vec2(cell, S + 3.0));
+		// (few, and no two alike: most of its side has none)
+		if (big < 0.52) return NONE;
+		big = (big - 0.52) / 0.48;
+		float grown = 1.0 - exp(-4.0 * max(0.0, t - at / 80.0 - 0.1)), a = (u - at - 0.5 * grown) / (0.6 + 1.3 * big);
+		float out_to = (0.25 + 0.5 * big) * sqrt(max(0.0, 1.0 - a * a)) * (0.55 + 0.9 * noise(vec2(u * 1.5, S))) * grown;
+		if (abs(a) > 1.0 || -side > out_to) return NONE;
+		sheet = true;
+		brim = -side > out_to - 0.055 && gone < 0.3;
 	}
-	if (ahead) c = vec3(0.722, 0.816, 0.604);
-	else if (foam > 0.72) c = vec3(0.925, 0.941, 0.808);
-	else if (foam > 0.42) c = vec3(0.722, 0.816, 0.604);
-	else if (foam > 0.2) c = vec3(0.486, 0.675, 0.471);
-	COLOR = vec4(c, 1.0);
+	if (gone > 0.0) {
+		// (over the pool there is nothing left to see: it is water already)
+		if (mod(floor(texture(ground, w * 8.0 / size).r * 255.0 + 0.5), 128.0) >= 64.0) return NONE;
+		// IT IS GONE FROM HERE: puddles that shrink, the floor dark under them, drying from its edges in
+		float n = noise(vec2(u * 0.75, v * 1.25 + seed)) * 0.75 + noise(vec2(u * 2.1 + 7.0, v * 2.6 + seed)) * 0.25;
+		float need = 0.3 + 0.42 * gone / wet;
+		if (!sheet && n > need && side > 0.12) {
+			return n < need + 0.012 && n * 7.0 - floor(n * 7.0) < 2.0 && noise(w * 1.3) > 0.55 ? vec4(0.173, 0.404, 0.322, 1.0) : vec4(0.06, 0.18, 0.184, 1.0);
+		}
+		float dry = gone / wet + (n - 0.5) * 0.5 + (side < 0.35 ? 0.12 : 0.0);
+		if (dry > 1.0) return NONE;
+		return vec4(0.05, 0.055, 0.11, dry > 0.8 ? 0.2 : dry > 0.55 ? 0.36 : 0.5);
+	}
+	if (sheet) return brim ? vec4(0.298, 0.533, 0.384, 1.0) : vec4(0.045, 0.11, 0.135, 0.62);
+	// (the way it takes round what stands in it: round each a stream line's own bend)
+	float bent = v, foam = 0.0;
+	float run2 = u - t * 2.6;
+	for (int i = 0; i < 3; i++) {
+		float r = stands[i].z;
+		if (r <= 0.0) continue;
+		vec2 d = w - stands[i].xy;
+		float q = length(d), torn = noise(vec2(d.x * 3.5 - t * 8.0, d.y * 5.0 + seed));
+		if (q < r * 5.0) bent -= d.y * min(1.0, r * r / max(q * q, 0.01)) * (1.0 - smoothstep(r * 3.0, r * 5.0, q));
+		// (heaped before it; two arms of foam that go off behind, and come apart)
+		if (d.x < r * 0.35) foam = max(foam, 1.0 - abs(q - r - 0.1) / (0.13 + 0.16 * torn));
+		else {
+			float arm = abs(abs(d.y) - r * 0.95 - (d.x - 0.35 * r) * 0.2), far = d.x / (r * 2.2 + 2.2);
+			if (far < 0.95) foam = max(foam, 1.0 - arm / (0.2 * (1.0 - far)) - far * 0.5 - (torn > 0.55 - 0.1 * far ? 0.0 : 0.8 * far));
+			if (abs(d.y) < r * 0.8 && far < 0.7) foam = max(foam, noise(vec2(d.x * 1.8 - t * 3.0, d.y * 3.0)) - 0.2 - far * 0.6);
+		}
+	}
+	vec3 c = vec3(0.062, 0.196, 0.196);
+	if (noise(vec2((u - t * 5.0) * 0.16, bent * 0.8 + seed)) > 0.62) c = vec3(0.048, 0.16, 0.172);
+	// THE TONGUES: long, smooth, thin at both ends
+	for (int k = 0; k < 3; k++) {
+		float K = float(k), L = 9.0 + 4.0 * h2(vec2(K, seed)), x = u - t * (7.6 + 1.2 * K) + 40.0 * h2(vec2(K + 3.0, seed)), n = floor(x / L), f = x / L - n;
+		if (h2(vec2(n + K * 7.0, seed + 1.0)) < 0.34) continue;
+		float mid = 0.55 + 0.95 * K + 0.5 * (h2(vec2(n, seed + K)) - 0.5) + 0.3 * sin(u * 0.55 + seed + K * 2.0 - t * 1.6) + 0.12 * sin(u * 1.3 + seed * 2.0 - t * 3.0);
+		float wide = (0.19 + 0.2 * h2(vec2(n + 9.0, seed + K))) * pow(sin(f * 3.14159), 0.7), e = abs(bent - mid);
+		if (e < wide) c = e < wide * 0.4 && f > 0.35 && f < 0.93 && wide > 0.24 ? vec3(0.225, 0.47, 0.35) : vec3(0.125, 0.33, 0.28);
+	}
+	// HONEY: in each stretch of the lane at most one gleam, and only where a lamp's light lies there
+	{
+		float cell = floor(u / 2.4), cu = (cell + 0.4 + 0.2 * h2(vec2(cell, seed + 11.0))) * 2.4, cv = 0.6 + 1.8 * h2(vec2(cell, seed + 12.0));
+		vec2 C = vec2(from + cu, lane[l].x + cv);
+		if (warm_at(C) > 0.17 && h2(vec2(cell, seed + 13.0)) > 0.25) {
+			vec2 o = vec2((w.x - w.y - C.x + C.y) * 32.0, (w.x + w.y - C.x - C.y) * 16.0);
+			float row = floor((o.y + 17.0) / 5.0), beat = floor(t * 9.0);
+			if (row >= 0.0 && row < 7.0 && mod(o.y + 17.0, 5.0) < 2.0) {
+				float half_w = (10.0 - 1.9 * abs(row - 2.5)) * (0.55 + 0.6 * h2(vec2(row + beat * 3.0, cell + seed))), off = (h2(vec2(row, beat + cell + seed)) - 0.5) * 7.0;
+				if (abs(o.x - off) < half_w) c = row > 0.5 && row < 4.5 && abs(o.x - off) < half_w * 0.6 ? vec3(1.0, 0.84, 0.5) : vec3(0.85, 0.55, 0.25);
+			}
+		}
+	}
+	// (rests of foam, few, slower than the tongues: a bent thread here and there)
+	float th = noise(vec2(run2 * 0.5, bent * 1.1 + seed)), some = noise(vec2(run2 * 0.32 + 20.0, bent * 0.55 + seed));
+	if (some > 0.64 && abs(th - 0.5) < 0.6 * abs(th - noise(vec2(run2 * 0.5 + 0.03, bent * 1.1 + 0.09 + seed)))) c = vec3(0.486, 0.675, 0.471);
+	// (white and broken for a breath where its head has just gone over; at the gate it leaps from)
+	float past = t - u / 80.0;
+	foam = max(foam, noise(vec2((u - t * 14.0) * 0.7, bent * 3.0 + seed)) + 0.3 - past * 2.0);
+	foam = max(foam, 1.0 - u / (0.35 + 0.5 * noise(vec2(v * 3.0, t * 5.0 + seed))));
+	if (side < 0.05 && noise(vec2(run2 * 0.6, seed + 3.0)) > 0.6) foam = max(foam, 0.5);
+	if (foam > 0.72) c = vec3(0.925, 0.941, 0.808);
+	else if (foam > 0.5) c = vec3(0.722, 0.816, 0.604);
+	else if (foam > 0.34) c = vec3(0.298, 0.533, 0.384);
+	return vec4(c, 1.0);
 }
+void fragment() { COLOR = water(UV, me); }
 """
 	m.set_shader_parameter("ground", _floor_tex)
 	m.set_shader_parameter("size", Vector2(_floor.get_size()))
+	m.set_shader_parameter("runs", float(RK.FLOOD["runs"]))
+	m.set_shader_parameter("drain", float(RK.FLOOD["drain"]))
+	m.set_shader_parameter("wet", WET)
 	return m
 
 
+## THE HEAD of it, seen from before: painted on the upright sheet that stands across the lane where the front is.
+func _head_mat() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+// (COLOR: which lane; how high it stands, 1 its whole height; UV: how far across the lane, how high, tiles)
+varying flat vec4 told;
+uniform float t = 0.0;
+""" + NOISE + """
+void vertex() { told = COLOR; }
+void fragment() {
+	float seed = floor(told.r * 8.0 + 0.5) * 9.7, y = UV.x, z = UV.y, up = told.g * 1.6;
+	// (its middle ahead of its sides, and torn)
+	float o = 0.3 * sin(clamp(y / 3.0, 0.0, 1.0) * 3.14159) - 0.2 + 0.3 * (noise(vec2(y * 1.3 + seed, t * 5.0)) - 0.5);
+	y += o; z += 0.816 * o;
+	if (y < 0.0 || y > 3.0) discard;
+	float ends = min(1.0, min(y, 3.0 - y) / 0.5);
+	float H = (0.4 + 0.16 * (noise(vec2(y * 1.7 + seed, t * 6.0)) - 0.4)) * up * sqrt(ends);
+	float rag = noise(vec2(y * 6.0 + seed, t * 9.0));
+	if (z > H - 0.05 * rag || z < -0.05 - 0.12 * rag) discard;
+	// (the lip, its fingers hanging into the hollow)
+	float lip = H * (0.66 - 0.34 * smoothstep(0.35, 0.9, noise(vec2(y * 4.2 + seed, floor(t * 15.0) * 0.7))));
+	vec3 c = vec3(0.036, 0.098, 0.13);
+	if (abs(noise(vec2(y * 2.4 + seed, z * 3.0 - t * 4.0)) - 0.5) < 0.05) c = vec3(0.11, 0.298, 0.267);
+	if (z < H * 0.14) c = rag > 0.45 ? vec3(0.722, 0.816, 0.604) : vec3(0.298, 0.533, 0.384);
+	if (z > lip) c = z > lip + 0.05 ? vec3(0.965, 0.965, 0.86) : vec3(0.56, 0.72, 0.54);
+	COLOR = vec4(c, 1.0);
+}
+"""
+	return m
+
+
+## Its clock: the peril's while there is one; and after it, till the floor is dry.
+func _flood_goes(dt: float) -> void:
+	var dries := float(RK.SLUICES["burst"]) + float(RK.FLOOD["runs"]) + float(RK.FLOOD["drain"]) + 0.2 + WET
+	if _sluice != null:
+		_ft = float(_sluice["t"])
+		_fc = RK.cistern_of_peril(_sluice)
+	elif _ft >= 0.0:
+		# (he fell while it ran: the gates shut at once)
+		_ft = maxf(_ft + dt, float(RK.SLUICES["burst"]) + float(RK.FLOOD["runs"])) if _ft > float(RK.SLUICES["burst"]) else -1.0
+		if _ft > dries:
+			_ft = -1.0
+	_flood.visible = _ft > float(RK.SLUICES["burst"])
+	if _flood.visible:
+		_flood.queue_redraw()
+	# (the head: from the gates to the far wall, and there it breaks)
+	var L := RK.lanes_for(_fc["across"]) if not _fc.is_empty() else []
+	for n in _heads.size():
+		var on := false
+		var i := n / HEAD
+		if _flood.visible and i < L.size():
+			var s := _ft - float(RK.SLUICES["burst"]) - i * float(RK.FLOOD["stagger"])
+			var end := 2.0 * float(_fc["half"]) / float(RK.FLOOD["front"])
+			on = s > 0.0 and s < end + 0.42
+			if on:
+				var x := float(_fc["x"]) - float(_fc["half"]) + minf(2.0 * float(_fc["half"]) - 0.1, float(RK.FLOOD["front"]) * s)
+				var y := float(_fc["y"]) + float(L[i]["y"]) - float(L[i]["half"]) + 3.0 * (n % HEAD + 0.5) / HEAD
+				_heads[n].position = Iso.to_screen(x, y).round()
+				# (it heaps up on the wall, half as high again, and falls)
+				var w := (s - end) / 0.42
+				_heads[n].set_meta("up", minf(1.0, 0.5 + s * 8.0) if w < 0.0 else (1.0 + 0.6 * sin(minf(1.0, w * 2.4) * PI * 0.5)) * (1.0 - w * w))
+				_heads[n].queue_redraw()
+		_heads[n].visible = on
+	if _ft >= 0.0:
+		_head_paint.set_shader_parameter("t", _ft)
+
+
+func _draw_head(n: int) -> void:
+	var a := float(n % HEAD) / HEAD * 3.0
+	var b := a + 3.0 / HEAD
+	# (the first and the last a little over the lane's sides, for the wave's bent front)
+	a -= 0.5 if n % HEAD == 0 else 0.0
+	b += 0.5 if n % HEAD == HEAD - 1 else 0.0
+	var mid := 3.0 * (n % HEAD + 0.5) / HEAD
+	var P := PackedVector2Array([Vector2(a, -0.6), Vector2(b, -0.6), Vector2(b, 1.1), Vector2(a, 1.1)])
+	var at := PackedVector2Array()
+	for q in P:
+		at.append(Vector2(-(q.x - mid) * 32.0, (q.x - mid) * 16.0 - q.y * ZPX))
+	var c := Color(float(n / HEAD) / 8.0, minf(1.0, float(_heads[n].get_meta("up", 1.0)) / 1.6), 0)
+	_heads[n].draw_polygon(at, PackedColorArray([c, c, c, c]), P, null)
+
+
 func _draw_flood() -> void:
-	if _sluice == null:
+	if _ft < 0.0 or _fc.is_empty():
 		return
-	var C := RK.cistern_of_peril(_sluice)
-	var L := RK.lanes_for(C["across"])
-	var long := 2.0 * float(C["half"])
-	var x0 := float(C["x"]) - float(C["half"])
+	var L := RK.lanes_for(_fc["across"])
+	var long := 2.0 * float(_fc["half"])
+	var x0 := float(_fc["x"]) - float(_fc["half"])
 	var told := PackedVector4Array()
 	for i in 5:
 		if i >= L.size():
 			told.append(Vector4.ZERO)
 			continue
-		var y0 := float(C["y"]) + float(L[i]["y"]) - float(L[i]["half"])
-		var sp := RK.flood_span(float(_sluice["t"]), i, long)
-		told.append(Vector4(y0, sp.x, sp.y if sp.y < long else long + 3.0, 0))
-		if sp.y <= sp.x:
+		var y0 := float(_fc["y"]) + float(L[i]["y"]) - float(L[i]["half"])
+		var s := _ft - float(RK.SLUICES["burst"]) - i * float(RK.FLOOD["stagger"])
+		var front := minf(long, float(RK.FLOOD["front"]) * s)
+		told.append(Vector4(y0, s, front, 0))
+		if s <= 0.0:
 			continue
-		var a := x0 + maxf(0.0, sp.x)
-		var b := x0 + minf(long, sp.y + 0.6)
-		var P := PackedVector2Array([Vector2(a, y0), Vector2(b, y0), Vector2(b, y0 + 3.0), Vector2(a, y0 + 3.0)])
+		var P := PackedVector2Array([Vector2(x0, y0 - 0.8), Vector2(x0 + front, y0 - 0.8), Vector2(x0 + front, y0 + 3.8), Vector2(x0, y0 + 3.8)])
 		var c := Color(i / 8.0, 0, 0)
 		var at := PackedVector2Array()
 		for q in P:
@@ -285,29 +450,36 @@ func _draw_flood() -> void:
 	var m: ShaderMaterial = _flood.material
 	m.set_shader_parameter("lane", told)
 	m.set_shader_parameter("from", x0)
-	m.set_shader_parameter("t", float(_sluice["t"]))
+	m.set_shader_parameter("len", long)
 	var his := Vector3.ZERO
 	if _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss._sprite.visible:
-		his = Vector3(_boss.world.x, _boss.world.y, 1.5 if _giant else 0.9)
-	m.set_shader_parameter("stands", PackedVector3Array([Vector3(hero.world.x, hero.world.y, 0.34), his, Vector3(x0 + 16.6, float(C["y"]) - float(C["across"]) / 2.0 + 3.5, 0.6)]))
+		his = Vector3(_boss.world.x, _boss.world.y, 1.3 if _giant else 0.9)
+	m.set_shader_parameter("stands", PackedVector3Array([Vector3(hero.world.x, hero.world.y, 0.3), his, Vector3(x0 + 16.6, float(_fc["y"]) - float(_fc["across"]) / 2.0 + 3.5, 0.6)]))
 
 
-## Spray where it strikes what stands in it.
+## Spray: a few drops thrown ahead of its head; and where it strikes what stands in it.
 func _draw_spray() -> void:
-	if _sluice == null:
+	if _ft < float(RK.SLUICES["burst"]) or _fc.is_empty():
 		return
-	var C := RK.cistern_of_peril(_sluice)
-	var L := RK.lanes_for(C["across"])
-	var t := float(_sluice["t"])
-	var S: Array = [[hero.world, 0.3, 26, 34.0]]
+	for n in _heads.size():
+		if not _heads[n].visible:
+			continue
+		for i in 3:
+			var r := _rand(n * 3 + i, 71)
+			var u := fposmod(_ft * (4.0 + 2.0 * r) + _rand(n * 3 + i, 73), 1.0)
+			var at: Vector2 = _heads[n].position + Vector2((r - 0.5) * 32.0 + u * 26.0, u * 13.0 - 15.0 - 40.0 * (0.4 + r) * u * (1.0 - u))
+			var b := 2.0 if i else 3.0
+			_air.draw_rect(Rect2(at.round(), Vector2(b, b)), Color(0.965, 0.965, 0.86))
+	var L := RK.lanes_for(_fc["across"])
+	var S: Array = [[hero.world, 0.3, 14, 30.0]]
 	if _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss._sprite.visible:
-		S.append([_boss.world, 1.3 if _giant else 0.8, 40, 46.0])
+		S.append([_boss.world, 1.2 if _giant else 0.8, 22, 40.0])
 	var n := 0
 	for e in S:
 		n += 1
 		var w: Vector2 = e[0]
-		var q := RK.in_cistern(C, w.x, w.y)
-		if not RK.flooded(q.x, q.y, t, C["half"], L):
+		var q := RK.in_cistern(_fc, w.x, w.y)
+		if not RK.flooded(q.x, q.y, _ft, _fc["half"], L):
 			continue
 		for i in int(e[2]):
 			var r := _rand(i, 91 + n)
@@ -316,8 +488,8 @@ func _draw_spray() -> void:
 			# (from its near side, thrown up and back along the current)
 			var o := Vector2(-cos(a), sin(a)) * float(e[1]) + Vector2(u * 0.9, 0)
 			var at := Iso.to_screen(w.x + o.x, w.y + o.y) - Vector2(0, float(e[3]) * (0.5 + r) * 4.0 * u * (1.0 - u))
-			var s := 4.0 if i % 3 == 0 else 2.0
-			_air.draw_rect(Rect2((at / 2.0).round() * 2.0, Vector2(s, s)), Color(0.93, 0.95, 0.82, 0.95) if i % 2 else Color(0.62, 0.78, 0.56, 0.9))
+			var s := 3.0 if i % 3 == 0 else 2.0
+			_air.draw_rect(Rect2(at.round(), Vector2(s, s)), Color(0.93, 0.95, 0.82, 0.95) if i % 2 else Color(0.62, 0.78, 0.56, 0.9))
 
 
 # --- the giant in this light ---
