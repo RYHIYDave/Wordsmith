@@ -39,6 +39,7 @@ static var light := -1.0
 ## THE MIST BETWEEN HIM AND A BACK: a list may be asked for under a name of its own ("back4", "stand|4"), each with its own share of the
 ## hour's mist (`haze`): the back he is on stands clear, those beyond it paler. A few lists are coloured anew a frame, never all.
 const MISTS := [Color("#9fd0b4"), Color("#a6d0a6"), Color("#a9c698"), Color("#b4bd8c"), Color("#c8b283"), Color("#d3a274"), Color("#c98a72"), Color("#b87a78")]
+const FOLK_HOUR := 0.22
 const A_FRAME := 3
 static var haze := {}
 static var _stale := {}
@@ -46,8 +47,13 @@ static var _stale := {}
 static var most := 0
 
 
+## (who lives on the herd has a folder of its own: "folk_crab" is herdfolk/crab; folk.gd)
+static func path_of(name: String) -> String:
+	return "res://assets/herdfolk/" + name.substr(5) if name.begins_with("folk_") else DIR + name
+
+
 static func _read(name: String) -> void:
-	var b := FileAccess.get_file_as_bytes(DIR + name + ".bin")
+	var b := FileAccess.get_file_as_bytes(path_of(name) + ".bin")
 	var w := b.decode_u32(0)
 	var h := b.decode_u32(4)
 	_asked[name]["img"] = Image.create_from_data(w, h, false, Image.FORMAT_L8, b.slice(8).decompress(w * h, FileAccess.COMPRESSION_DEFLATE))
@@ -86,7 +92,7 @@ static func drop(name: String) -> void:
 static func inks(key: String) -> ImageTexture:
 	var name := key.get_slice("|", 0)
 	if not _inks.has(key):
-		_raw[key] = Image.load_from_file(ProjectSettings.globalize_path(DIR + name + "_inks.png")) if FileAccess.file_exists(ProjectSettings.globalize_path(DIR + name + "_inks.png")) else (load(DIR + name + "_inks.png") as Texture2D).get_image()
+		_raw[key] = Image.load_from_file(ProjectSettings.globalize_path(path_of(name) + "_inks.png")) if FileAccess.file_exists(ProjectSettings.globalize_path(path_of(name) + "_inks.png")) else (load(path_of(name) + "_inks.png") as Texture2D).get_image()
 		(_raw[key] as Image).convert(Image.FORMAT_RGBA8)
 		_inks[key] = ImageTexture.create_from_image(_lit(key))
 	return _inks[key]
@@ -117,6 +123,9 @@ static func _lit(key: String) -> Image:
 		var own: float = lerpf(1.0, OWN[name], clampf((v - 4.0) / 2.0, 0.0, 1.0))
 		k *= own
 		bright = lerpf(1.0, bright, own)
+	# (those who live here take the hour, but stand out from the ground they stand on)
+	if name.begins_with("folk_"):
+		k *= FOLK_HOUR
 	var tones: Array = [(a[2] as Color).lerp(b[2], u), (a[3] as Color).lerp(b[3], u), (a[4] as Color).lerp(b[4], u), (a[5] as Color).lerp(b[5], u)]
 	var hz: float = haze.get(key, 0.0)
 	var mist: Color = (MISTS[i] as Color).lerp(MISTS[i + 1], u) * 0.72
@@ -128,7 +137,7 @@ static func _lit(key: String) -> Image:
 		var q := c.lerp(t, k) * bright
 		if hz > 0.0:
 			q = q.lerp(mist, hz * (1.0 - 0.45 * l))
-		q.a = 1.0
+		q.a = c.a
 		out.set_pixel(x, 0, q)
 	return out
 

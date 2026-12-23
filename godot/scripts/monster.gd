@@ -1665,6 +1665,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		else:
 			_told_word("Shielded", 0.4)
 		return
+	# (one whose own rules say how much of a blow it feels now: a moss crab shut or open, jungle/folk_crab.gd takes)
+	if h2 != null and h2.has_method("takes"):
+		dmg = maxf(1.0, roundf(dmg * h2.takes(self)))
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)
@@ -2742,6 +2745,11 @@ func _place() -> void:
 
 
 func _show() -> void:
+	# (drawn wholly by its own rules, from pictures of its own: no figure of the game's taken in for it: jungle/folk.gd)
+	if h2 != null and h2.has_method("draws_itself"):
+		h2.shown(self)
+		_sprite.visible = false
+		return
 	# (FLOOR 9'S SIDE BOSSES: none of their pictures taken in, nor any shown, until they are fetched as their lairs are entered,
 	# far beyond what he can see of them: monsters.gd FETCH_AT)
 	if art.deferred and not art.fetched:
@@ -2916,6 +2924,8 @@ var _over: _Over
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
+	if h2 != null and h2.has_method("head"):
+		return h2.head()
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0

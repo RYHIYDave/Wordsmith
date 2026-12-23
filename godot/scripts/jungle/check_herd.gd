@@ -31,6 +31,9 @@ func run(main, _hero, dir: String) -> void:
 	if main._arg("do") == "leap":
 		await _leap(cls)
 		return
+	if main._arg("do").begins_with("folk"):
+		await load("res://scripts/jungle/check_folk.gd").new().run(self, main._arg("do"), cls, dir)
+		return
 	if main._arg("do") == "carry":
 		await _carry(cls)
 		return
@@ -75,6 +78,7 @@ func run(main, _hero, dir: String) -> void:
 	var was_on: int = W.on
 	var here := 0.0
 	var had := _left()
+	_all = had
 	var halted := 0
 	var clock_was := -1.0
 	print("HERD FROM %d" % Engine.get_process_frames())
@@ -109,14 +113,14 @@ func run(main, _hero, dir: String) -> void:
 			print("HERD   %.1f made whole on %s" % [t, W.P["backs"][W.on]["id"]])
 		life = h.life
 		if W.on != was_on:
-			print("HERD   %.1f from %s to %s after %.1f s; %d of them down there; %d awake; held %.1f MB" % [t, W.P["backs"][was_on]["id"], W.P["backs"][W.on]["id"], t - came, had - _left(), W.awake(), Ink.held() / 1e6])
+			print("HERD   %.1f from %s to %s after %.1f s; %d of them down there; %.1f awake; held %.1f MB" % [t, W.P["backs"][was_on]["id"], W.P["backs"][W.on]["id"], t - came, had - _left(), W.awake(), Ink.held() / 1e6])
 			was_on = W.on
 			came = t
 			had = _left()
 			if W.on > last:
 				break
 		if int(roundf(t * 30)) % int(main._arg("tell") if main._arg("tell") != "" else "900") == 0:
-			print("HERD   . %.0f s on %s, at %s, %d awake, %d still to come, life %.0f, %s" % [t, W.P["backs"][W.on]["id"], W.on_back(W.on, h.world).snappedf(0.1), W.awake(), W._waiting.size(), h.life, _doing])
+			print("HERD   . %.0f s on %s, at %s, %.1f awake, %d still to come, life %.0f, %s" % [t, W.P["backs"][W.on]["id"], W.on_back(W.on, h.world).snappedf(0.1), W.awake(), W._waiting.size(), h.life, _doing])
 		if n < at.size() and t >= at[n]:
 			await RenderingServer.frame_post_draw
 			main.get_viewport().get_texture().get_image().save_png("%s/herd_%d.png" % [dir, n])
@@ -139,7 +143,7 @@ func run(main, _hero, dir: String) -> void:
 		pr.append("%s %.2f" % [k, W.prof[k] / 1000.0 / maxi(1, frames)])
 	print("HERD TIME, ms a frame: ", ", ".join(pr), "; cells ", W.cargo._cells.size(), " hot ", W.cargo._hot.size(), "; process ", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	print("HERD HOT: ", W.cargo._hot.filter(func(q): return q[0] != null and is_instance_valid(q[0])).map(func(q): return [q[2], q[0].get(q[1]).size() if not q[0].get(q[1]) is Vector2 else 0]), " mon ", W.cargo._mon_keys)
-	print("HERD DONE: %s, %s way, %s player: %.0f s; %s; %d crossings; %d down, %d stand; he lost %.0f of %d, made whole %d times, netted %d" % [cls, "short" if short else "long", "late" if late else "plain", t, "the end reached" if W.done else "stopped on " + str(W.P["backs"][W.on]["id"]), W.crossings, 392 - _left(), _left(), lost, h.max_life, saved, W.netted])
+	print("HERD DONE: %s, %s way, %s player: %.0f s; %s; %d crossings; %d down, %d stand; he lost %.0f of %d, made whole %d times, netted %d" % [cls, "short" if short else "long", "late" if late else "plain", t, "the end reached" if W.done else "stopped on " + str(W.P["backs"][W.on]["id"]), W.crossings, _all - _left(), _left(), lost, h.max_life, saved, W.netted])
 
 
 func _enter(cls: String) -> void:
@@ -194,6 +198,7 @@ func _frame() -> void:
 	_shot += 1
 
 
+var _all := 0
 var _seen := {}
 var _cross_was := 0
 
@@ -203,7 +208,7 @@ var whys := {}
 func _measure() -> void:
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and m.state != "sleep" and not W._climb.has(m) and m.world.distance_to(h.world) < 6.0 and not W._waiting.has(m):
-			var why := "hidden" if not m.visible else "no louse" if m.kind == "lousey" and m.h2.node == null else "louse put out" if m.kind == "lousey" and not m.h2.node.visible else "no picture" if m.h2 == null and m._sprite.texture == null else ""
+			var why := "hidden" if not m.visible else "no picture" if m.h2.node == null or m.h2._pic.is_empty() else "faint" if m.h2.seen < 0.3 else ""
 			if why != "":
 				whys[m.kind + " " + why + " " + str(m.get_meta("row_hidden", false))] = int(whys.get(m.kind + " " + why + " " + str(m.get_meta("row_hidden", false)), 0)) + 1
 				unseen += 1
@@ -269,7 +274,7 @@ func _play() -> void:
 	var foe = null
 	var best := 4.6
 	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.dead and not W._waiting.has(m) and not W._climb.has(m) and m.get_meta("b", -1) == i and (m.state != "sleep" or m.world.distance_to(h.world) < 7.0):
+		if is_instance_valid(m) and not m.dead and not m.h2.get("beaten") and not W._waiting.has(m) and not W._climb.has(m) and m.get_meta("b", -1) == i and (m.state != "sleep" or m.world.distance_to(h.world) < 7.0):
 			var d: float = m.world.distance_to(h.world) - (3.0 if m.state != "sleep" else 0.0)
 			if d < best:
 				foe = m

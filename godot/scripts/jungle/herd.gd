@@ -19,7 +19,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Ink := preload("res://scripts/jungle/herd_ink.gd")
 const Cargo := preload("res://scripts/jungle/herd_cargo.gd")
 const Walk := preload("res://scripts/jungle/herd_walk.gd")
-const Louse := preload("res://scripts/jungle/herd_louse.gd")
+const Folk := preload("res://scripts/jungle/folk.gd")
 
 ## How far apart two backs go, tiles.
 const WIDE := 5.2
@@ -35,10 +35,9 @@ const PACE := 46.0
 const RISE := 5.0
 const WORK := 8.0
 ## At most so many are awake at once; the next wave comes when so few of the last are left.
-const AWAKE := 14
-const THIN := 4
+const AWAKE := 8.0
+const THIN := 2.2
 ## A sleeper on his own back does not know of him till he is so near; nor while so many are awake.
-const NOTICE := 8.5
 const FAR_OFF := Vector2(300, 300)
 
 var hero = null
@@ -94,6 +93,17 @@ var _low_t := -1.0
 var _on_t := 0.0
 var _mustered := -1
 var _climb := {}
+## A clock that runs whether they walk or not (what lies asleep still lives by it).
+var t2 := 0.0
+## How flat the ferns lie on the back he is on, and to which side (the calf's sign: folk_calf.gd).
+var lie := 0.0
+var lie_way := 1.0
+## THE CALL (folk_herder.gd): who is at it, when one may again, how long since the shell sounded.
+var caller = null
+var call_cd := 6.0
+var _call_t := -1.0
+var _turns: Array = []
+var _flung: Array = []
 ## (for the check: where its time goes, microseconds)
 var prof := {}
 var _pt := 0
@@ -299,9 +309,16 @@ func lay(ground: Node2D, place: Node2D) -> void:
 		for g in P["backs"][i]["things"]:
 			var w := spot(i, g[1], g[2])
 			var name: String = g[0]
+			if name.begins_with("cushion") or name == "stake":
+				# (what is theirs and only lies there: a cushion of moss that is no crab, the rib a rope is tied to)
+				var fk := "crab" if name != "stake" else "herder"
+				var fp: Array = Folk.info(fk)["at"][(name if name != "stake" else "stake_0") + "_1"]
+				var fnode := _node(stands, Ink.mat("folk_%s|%d" % [fk, i], Folk.LOOK), func(q): q.draw_texture_rect_region(Ink.sheet(Folk.sheet_of(fk, int(fp[0]))), Rect2(fp[5], fp[6], fp[3], fp[4]), Rect2(fp[1], fp[2], fp[3], fp[4])))
+				_things.append({"n": fnode, "i": i, "at": Iso.to_screen(w.x, w.y).round(), "soft": false, "f": float(g[1]), "birds": false, "tall": 1.0})
+				continue
 			var soft: bool = name.begins_with("broad") or name.begins_with("fern") or name.begins_with("old") or name.begins_with("bloom") or name == "poles"
 			var n := _node(stands, Ink.mat("stand|%d" % i, Walk.SWAYS, "tree%d_%s" % [i, g]) if soft else Ink.mat("stand|%d" % i), func(q): put(q, "st_" + name))
-			var T := {"n": n, "i": i, "at": Iso.to_screen(w.x, w.y).round(), "soft": soft, "f": float(g[1]), "birds": name.begins_with("broad") or name.begins_with("old") or name.begins_with("nest"), "tall": 0.5 if name.begins_with("old") else 1.0}
+			var T := {"n": n, "i": i, "at": Iso.to_screen(w.x, w.y).round(), "soft": soft, "f": float(g[1]), "birds": name.begins_with("broad") or name.begins_with("old") or name.begins_with("nest"), "tall": 0.5 if name.begins_with("old") else 1.0, "low": name.begins_with("fern") or name.begins_with("bloom")}
 			_things.append(T)
 			if name == "fire":
 				var fire := Node2D.new()
@@ -337,10 +354,16 @@ func people() -> void:
 		if w == null:
 			continue
 		m.set_meta("b", int(w[0]))
-		if w[3] == "louse":
-			m.h2 = Louse.new()
-			m.h2.S = self
-			m.h2.n = m.id
+		var F = Folk.of(w[3])
+		F.S = self
+		F.n = m.id
+		F.idx = int(w[4])
+		F.post = w[5]
+		F.next = Vector2(w[6], w[7])
+		if w[8] != 0.0 or w[9] != 0.0:
+			F.tied = Vector2(w[8], w[9])
+		m.h2 = F
+		F.begin(m)
 		_folk.append(m)
 		if int(w[1]) > 0:
 			_waiting[m] = {"b": int(w[0]), "wave": int(w[1]), "how": w[2], "at": m.world}
@@ -371,8 +394,6 @@ func _muster() -> void:
 			list.append(m)
 			m.set_meta("row_hidden", false)
 			m.visible = true
-			if m.art != null and m.art.has_method("fetch") and not m.art.fetched and not m.art.deferred:
-				m.art.fetch()
 		else:
 			m.visible = false
 			if m.has_meta("set"):
@@ -588,6 +609,7 @@ func _process(dt: float) -> void:
 	if on == 1 and not left and absf(on_back(1, hero.world).y) < 5.2:
 		_set_off()
 	_on_t += dt
+	t2 += dt
 	t += dt * maxf(gait, 0.02)
 	# (in the middle of a leap from one to the other the two do not part: the gaps' clock waits the third of a second it takes)
 	var fast: bool = dt > 0.0 and hero.world.distance_to(_hero_was) / dt > LEAPS and hero.world.distance_to(_hero_was) < 4.0
@@ -599,6 +621,8 @@ func _process(dt: float) -> void:
 			by_one = by_one or ((P["ways"][e][0] == on or P["ways"][e][2] == on) and touching(e))
 	u += dt * (1.0 if left and not by_one else 0.0)
 	_net(dt)
+	_called(dt)
+	_fly_off(dt)
 	if left:
 		gait = minf(1.0, gait + dt / 2.6)
 		_walked += PACE * gait * dt
@@ -683,7 +707,7 @@ func _set_off() -> void:
 	_flock(1)
 
 
-var _awake := 0
+var _awake := 0.0
 
 func _carry(was: Array) -> void:
 	_awake = awake()
@@ -734,7 +758,7 @@ func _step(m, dt: float) -> void:
 	_who = m.get_meta("b", on)
 	if _climb.has(m):
 		_climbs(m, dt)
-	elif m.state == "sleep" and not m.dead and (not _wakes(_who) or _awake >= AWAKE or m.world.distance_to(hero.world) > (NOTICE if _who == on else 14.0)):
+	elif m.state == "sleep" and not m.dead and (not _wakes(_who) or _awake >= AWAKE or m.world.distance_to(hero.world) > (m.h2.notice() if _who == on else 14.0)):
 		m.set_meta("row_hidden", not _near(_who))
 		if _near(_who):
 			# (it knows nothing of him yet)
@@ -745,20 +769,14 @@ func _step(m, dt: float) -> void:
 		if m.get_meta("row_hidden", false):
 			m.set_meta("row_hidden", false)
 		m.step(dt, hero)
-		# (at the edge, and he over there: it hops and beats its blade)
-		if not m.dead and _who != on and m.state == "chase" and m.h2 == null and m.world.distance_to(hero.world) < 9.0:
-			m._lift += roundf(maxf(0.0, sin(t * 7.0 + m.id * 1.7)) * 7.0)
-	# (a louse is drawn by the floor's own pictures: it never waits for the stand-in's, which is not shown)
-	if m.h2 != null and m.h2.has_method("shown") and not m.dead:
-		m.h2.shown(m)
 	_who = -1
 
 
-func awake() -> int:
-	var n := 0
+func awake() -> float:
+	var n := 0.0
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and not _waiting.has(m) and m.state != "sleep":
-			n += 1
+			n += m.h2.weight() if not m.h2.get("beaten") else 0.0
 	return n
 
 
@@ -770,7 +788,7 @@ func _waves(dt: float) -> void:
 	var here := 0
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and not _waiting.has(m) and m.get_meta("b", -1) == on and m.state != "sleep":
-			here += 1
+			here += m.h2.weight() if not m.h2.get("beaten") else 0.0
 	if here > THIN or awake() >= AWAKE:
 		return
 	var next := 99
@@ -793,8 +811,6 @@ func _waves(dt: float) -> void:
 		m.world = W["at"] + off_w[on]
 		m.set_meta("set", true)
 		m.position = Iso.to_screen(m.world.x, m.world.y)
-		if m.art != null and m.art.has_method("fetch") and not m.art.fetched and not m.art.deferred:
-			m.art.fetch()
 		_climb[m] = {"t": -0.13 * k, "how": W["how"], "said": false}
 		k += 1
 	_wave_t = 3.0
@@ -900,9 +916,14 @@ func _mist(dt: float) -> void:
 		Ink.set_haze("stand|%d" % i, _hz[i])
 		if P["backs"][i]["turner"]:
 			Ink.set_haze("turn", _hz[i])
+		for k in Folk.KINDS:
+			Ink.set_haze("folk_%s|%d" % [k, i], _hz[i] * 0.8)
 
 
 func shaken() -> Vector2:
+	if _call_t > SLIDES and _call_t < SLIDES + 1.0:
+		var c := sin((_call_t - SLIDES) * PI)
+		return Vector2(roundf(10.0 * c * sin(_call_t * 33.0)), roundf(4.0 * c * sin(_call_t * 49.0)))
 	if _shake_t < 0.9 or _shake_t > 2.1:
 		return Vector2.ZERO
 	var k := sin((_shake_t - 0.9) / 1.2 * PI)
@@ -927,6 +948,16 @@ func _fetch() -> void:
 				Ink.drop("turn")
 	if row(on) >= 5:
 		Ink.drop("trunk")
+	for k in ["louse", "hornet", "crab", "herder"]:
+		Ink.ask("folk_" + k)
+	# (the calf's, the largest: from two backs before it until it is out of sight)
+	var calf := row(on) >= 4 and _folk.any(func(m): return is_instance_valid(m) and m.h2.kind == "calf")
+	if row(on) >= 4:
+		for j in int(Folk.info("calf")["sheets"]):
+			if calf:
+				Ink.ask(Folk.sheet_of("calf", j))
+			else:
+				Ink.drop(Folk.sheet_of("calf", j))
 	for n in ["herd", "leg", "stand", "far"]:
 		if n != "herd" or row(on) >= 5:
 			Ink.ask(n)
@@ -971,6 +1002,12 @@ func _show() -> void:
 			var s := shaken().x if T["i"] == on else 0.0
 			n.material.set_shader_parameter("lean", (7.0 * sin(v * TAU / (STRIDE_T * 0.5)) + 2.0 * sin(v * 0.9)) * T["tall"] * maxf(gait, 0.2) + s)
 			n.material.set_shader_parameter("shiver", 0.7 + absf(s) * 0.4)
+			if T["low"] and (lie > 0.0 or n.scale.y < 1.0):
+				# (the ferns lie down before the calf)
+				var flat := lie if T["i"] == on else 0.0
+				n.scale.y = 1.0 - 0.5 * flat
+				if flat > 0.0:
+					n.material.set_shader_parameter("lean", 230.0 * flat * lie_way)
 		if T.has("fire"):
 			(T["fire"] as Node2D).queue_redraw()
 	for c in _chests:
@@ -1140,3 +1177,113 @@ func _draw_birds() -> void:
 		for k in range(-n, n + 1):
 			var y := roundf(-absf(k) / n * up * 1.6)
 			_birds_n.draw_rect(Rect2(p + Vector2(k, y), Vector2(1, 2 if absi(k) < 2 else 1)), Color("#fff0c8") if k < 1 else Color("#c9b9a0"))
+
+
+# --- what those who live here ask of the floor (folk_*.gd) ---
+
+## May `m` strike now, its blow falling `secs` from now? At most `most` at him at a time, and never two in the same third of a second.
+func turn(m, secs: float, most := 2) -> bool:
+	_turns = _turns.filter(func(q): return q[1] > t2 and is_instance_valid(q[0]) and not q[0].dead)
+	if _turns.size() >= most:
+		return false
+	for q in _turns:
+		if absf(q[1] - t2 - secs) < 0.3:
+			return false
+	_turns.append([m, t2 + secs])
+	return true
+
+
+## A body thrown, `by` tiles in `secs`, in a low arc.
+func flung(m, by: Vector2, secs: float) -> void:
+	_flung.append([m, by, secs, 0.0])
+
+
+func _fly_off(dt: float) -> void:
+	for q in _flung:
+		var m = q[0]
+		if not is_instance_valid(m):
+			q[3] = 9.0
+			continue
+		q[3] += dt
+		var k := minf(1.0, float(q[3]) / float(q[2]))
+		m.world = map.slide(m.world, 0.05, (q[1] as Vector2) * dt / float(q[2]))
+		m.position = Iso.to_screen(m.world.x, m.world.y)
+		m.h2.high = roundf(15.0 * sin(k * PI))
+	_flung = _flung.filter(func(q): return q[3] < q[2])
+
+
+func leaves(w: Vector2, n: int) -> void:
+	var p := Iso.to_screen(w.x, w.y)
+	for i in n:
+		_bits.append({"p": p + Vector2(randf_range(-16, 16), randf_range(-6, 6)), "z": randf_range(8, 34), "v": Vector2(randf_range(-80, 80), randf_range(-26, 26)), "up": randf_range(30, 150), "c": [Color("#2a6b45"), Color("#80a044"), Color("#4d8543"), Color("#15504a")][i % 4], "s": 2 + i % 3, "t": 0.0, "fall": false})
+
+
+## Earth and moss thrown up at `w`, the way `d`.
+func kicked_up(w: Vector2, d: Vector2, n: int) -> void:
+	var p := Iso.to_screen(w.x, w.y)
+	var s := Iso.to_screen(d.x, d.y).normalized()
+	for i in n:
+		_bits.append({"p": p + Vector2(randf_range(-20, 20), randf_range(-9, 9)), "z": 2.0, "v": s * randf_range(40, 170) + Vector2(randf_range(-40, 40), randf_range(-16, 16)), "up": randf_range(60, 210), "c": [Color("#654548"), Color("#ab8156"), Color("#4d8543"), Color("#452e42")][i % 4], "s": 2 + i % 4, "t": 0.0, "fall": false})
+
+
+## The way to the nearer long edge of the back he is on.
+func edge_way(w: Vector2) -> Vector2:
+	var e := 1.0 if on_back(on, w).y >= 0.0 else -1.0
+	return (now_at(on, 0.0, e) - now_at(on, 0.0, 0.0)).normalized()
+
+
+## (one alone does not call, nor while the back shakes of itself)
+func can_call(m) -> bool:
+	if _call_t >= 0.0 or (_shake_t >= 0.0 and _shake_t < 3.0) or P["backs"][on]["id"] == "ribs":
+		return false
+	for o in monsters.list:
+		if is_instance_valid(o) and o != m and not o.dead and o.state != "sleep" and not _waiting.has(o) and o.world.distance_to(m.world) < 9.0:
+			return true
+	return false
+
+
+## THE SHELL SOUNDS: a rumble under his feet for `SLIDES` seconds, then the back shakes itself; whoever is not hooked in slides to its edge.
+const SLIDES := 0.8
+
+func call_shake(_who_) -> void:
+	_call_t = 0.0
+	caller = null
+	sfx.play("colossus_call" if not sfx._takes_of("colossus_call").is_empty() else "colossus_growl", 0.0)
+
+
+func _called(dt: float) -> void:
+	call_cd = maxf(0.0, call_cd - dt)
+	if caller != null and (caller.act != "call"):
+		caller = null
+	if _call_t < 0.0:
+		return
+	var was := _call_t
+	_call_t += dt
+	if _call_t < SLIDES:
+		if randf() < 0.5:
+			_leaf_fall(on)
+		hero.kick(0.8)
+		return
+	if was < SLIDES:
+		sfx.play("slab_quake", 1.0)
+		_flock(on)
+	if _call_t > SLIDES + 1.0:
+		_call_t = -1.0
+		return
+	var by := 3.6 * sin((_call_t - SLIDES) * PI) * dt
+	if hero.alive and not hero._act in ["lunge", "roll"]:
+		hero.world = map.slide(hero.world, 0.3, edge_way(hero.world) * by)
+		if randf() < 0.5:
+			landed(hero.world, 1)
+	for m in monsters.list:
+		if is_instance_valid(m) and not m.dead and m.state != "sleep" and not _waiting.has(m) and not _climb.has(m) and m.get_meta("b", -1) == on and not m.h2.kind in ["herder", "calf", "hornet"]:
+			m.world = map.slide(m.world, 0.2, edge_way(m.world) * by)
+	if randf() < 0.5:
+		_leaf_fall(on)
+
+
+## (the calf, gone after its mother)
+func send_off(m) -> void:
+	_folk.erase(m)
+	monsters.list.erase(m)
+	m.queue_free()

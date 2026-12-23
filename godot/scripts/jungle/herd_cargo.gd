@@ -159,7 +159,7 @@ func _holds(x, deep: int) -> bool:
 		return _place(x)
 	if x is Array:
 		for a in x.slice(0, 6):
-			if (a is Object and is_instance_valid(a) and not _mob(a) and _place(a.get("world"))) or ((a is Dictionary or a is Array or a is Vector2) and _holds(a, deep + 1)):
+			if (typeof(a) == TYPE_OBJECT and is_instance_valid(a) and not _mob(a) and _place(a.get("world"))) or (typeof(a) in [TYPE_DICTIONARY, TYPE_ARRAY, TYPE_VECTOR2] and _holds(a, deep + 1)):
 				return true
 		return false
 	if x is Dictionary:
@@ -169,7 +169,8 @@ func _holds(x, deep: int) -> bool:
 			if x.has(q[0]) and x.has(q[1]) and _pair(x, q):
 				return true
 		for k in x:
-			if (x[k] is Vector2 or x[k] is Dictionary or x[k] is Array) and _holds(x[k], deep + 1):
+			# (asked by its type: a thing let go of since cannot be asked what it is)
+			if typeof(x[k]) in [TYPE_VECTOR2, TYPE_DICTIONARY, TYPE_ARRAY] and _holds(x[k], deep + 1):
 				return true
 	return false
 

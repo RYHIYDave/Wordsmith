@@ -223,6 +223,18 @@ export function floorBack(i: number, only?: 'head', turn = 0): { s: Scene; keep:
     for (let j = 0; j < 4; j++) E(mix(tip + 2, h.f, j / 3.4), 0.3 * Math.sin(j * 2), mix(-0.2, h.u + 3.9 * z, j / 3), 0.9 * z, 0.8 * z, 0.8 * z, 0.5);
     hdf = Frame.at(fr.to(h.f, 0, h.u), YAW - 30 * yaw, k * h.k);
     const H = head(s, hdf, 1.2, only === 'head' ? mix(0.55, -0.35, yaw) : b.id === 'wound' ? 0.85 : b.id === 'great' ? 0.1 : 0.25, m, false); up = H.up; parts = H.parts;
+    // THREE SKULLS OF ONE FAMILY: the broad one, as beasts_body.ts has it; a LONG one, its snout drawn out, a keel down the middle of it and a stump
+    // of horn on its nose; and a HIGH one, domed in front, heavy in the cheek, a frill of slates standing up behind.
+    const sk = { mat: m.hide, blend: 0.9 * hdf.k }, G = H.parts.up, V = (F: Frame, g: number, c: V3, x: number, y: number, z0: number, bl = 0.9): void => { s.ell(F.p(c), F.way(x, 0, 0), F.way(0, y, 0), F.way(0, 0, z0), { ...sk, g, blend: bl * hdf.k }); };
+    if (['stair', 'ribs', 'nests'].includes(b.id)) {
+      V(up, G, [10.6, 0, 3.0], 4.6, 3.9, 1.7, 1.6); V(hdf, H.parts.low, [14.6, 0, -1.7], 4.0, 4.4, 1.7, 1.4);
+      for (let j = 0; j < 6; j++) V(up, G, [-2.4 + j * 2.2, 0, 6.9 - 0.42 * j], 1.5, 0.75, 1.15 - 0.08 * j, 0.5);
+      s.rod(up.p([12.2, 0, 4.0]), up.p([13.6, 0, 7.4]), 1.0 * hdf.k, 0.28 * hdf.k, { mat: bone, g: G, blend: 0.4 * hdf.k });
+    } else if (['village', 'young'].includes(b.id)) {
+      V(up, G, [-0.6, 0, 6.0], 5.0, 4.9, 3.2, 1.8); V(up, G, [3.6, 0, 5.6], 2.6, 3.4, 1.7, 1.4);
+      for (const e of [-1, 1]) V(up, G, [-1.6, e * 6.2, 1.6], 3.4, 1.7, 2.9, 1.2);
+      for (let j = -3; j <= 3; j++) V(up, G, [-5.6 - 0.25 * Math.abs(j), j * 2.0, 8.4 - 0.55 * j * j], 0.85, 1.25, 2.5 - 0.16 * Math.abs(j), 0.35);
+    }
     // (horns: long and branched on the one that carries nests, broken stumps on the one with the pillars, a crown of them on the greatest)
     const horn = (e: number, pts: V3[], ra: number): void => { const g = H.parts.up; for (let j = 0; j + 1 < pts.length; j++) s.rod(up.p([pts[j][0], e * pts[j][1], pts[j][2]]), up.p([pts[j + 1][0], e * pts[j + 1][1], pts[j + 1][2]]), ra * (1 - j / pts.length) * hdf.k, ra * (1 - (j + 1) / pts.length) * hdf.k, { mat: b.id === 'great' ? bark : bone, g, blend: 0.2 * hdf.k }); };
     for (const e of [-1, 1]) {
