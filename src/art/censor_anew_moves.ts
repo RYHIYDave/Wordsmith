@@ -112,18 +112,18 @@ const reel: CaMove = {
   pose: beats(0.3, [[0.07, { lean: -17, twist: 16, headUp: 14, headTurn: 24, tilt: -10, hx: -7, hz: 2, ruff: 0.8, rx: 18, ry: -34, rz: 62, lx: 16, ly: 32, lz: 60 }, 'out']]),
 };
 const attack: CaMove = {
-  long: 1.8, fps: 30, n: 54, throws: [0.735, 0.875],
+  long: 1.8, fps: 30, n: 54, throws: [0.735, 0.98],
   pose: beats(1.8, [
     // (wound round and down, the brush laid behind him; still)
-    [0.36, { hx: -12, hy: -3, hz: -12, lean: 20, twist: -62, headTurn: 54, headUp: 10, rx: -12, ry: -30, rz: 46, az: -150, el: -27, grip: 0.3, two: -0.62, on: 1, ruff: 0.9, flare: 0.35, eRx: -0.3, eRy: -0.8, eRz: 0.3, eLx: 0.3, eLy: 0.2, eLz: -1 }, 'io'],
+    [0.36, { hx: -12, hy: -3, hz: -12, lean: 20, twist: -62, headTurn: 54, headUp: 10, rx: -8, ry: -34, rz: 62, az: -150, el: -39, grip: 0.3, two: -0.62, on: 1, ruff: 0.9, flare: 0.35, eRx: -0.3, eRy: -0.8, eRz: 0.3, eLx: 0.3, eLy: 0.2, eLz: -1 }, 'io'],
     // (one breath)
     [0.62, { hz: -13, breath: 0 }, 'lin'],
     [0.7, { hx: -15, hz: -17, lean: 24, twist: -68, headTurn: 58, breath: 1, ruff: 1 }, 'io'],
     // (the hips, then the back, the arm and the hair last: low before him, and up)
-    [0.767, { hx: 8, hy: -2, hz: -10, lean: 24, twist: -18, headTurn: 16, rx: 28, ry: -30, rz: 42, az: -46, el: -24, eRx: -0.6, eRz: -0.6 }, 'in'],
-    [0.8, { hx: 20, hy: 0, hz: -3, lean: 12, twist: 16, headTurn: -4, headUp: 0, rx: 38, ry: -2, rz: 62, az: -2, el: -13 }, 'lin'],
-    [0.834, { hx: 22, hy: 3, hz: 6, lean: -2, twist: 44, headTurn: -26, rx: 26, ry: 26, rz: 92, az: 50, el: 26, flare: 0.7 }, 'lin'],
-    [0.9, { hx: 20, hy: 5, hz: 13, lean: -14, twist: 62, headTurn: -46, headUp: 6, rx: 10, ry: 30, rz: 120, az: 112, el: 66, ruff: 0.75 }, 'out'],
+    [0.767, { hx: 2, hy: -2, hz: -12, lean: 24, twist: -24, headTurn: 20, rx: 24, ry: -38, rz: 60, az: -56, el: -35, eRx: -0.6, eRz: -0.6 }, 'in'],
+    [0.8, { hx: 14, hy: 0, hz: -4, lean: 13, twist: 14, headTurn: -4, headUp: 0, rx: 34, ry: -26, rz: 72, az: 15, el: -25 }, 'lin'],
+    [0.92, { hx: 21, hy: 3, hz: 6, lean: -2, twist: 44, headTurn: -26, rx: 30, ry: 12, rz: 98, az: 52, el: 24, flare: 0.7 }, 'lin'],
+    [1.1, { hx: 20, hy: 5, hz: 13, lean: -14, twist: 62, headTurn: -46, headUp: 6, rx: 10, ry: 30, rz: 120, az: 112, el: 66, ruff: 0.75 }, 'out'],
     // (still: as tall as he goes)
     [1.32, { hx: 19, hz: 12, lean: -13, az: 118, el: 70, breath: 0, flare: 0.3 }, 'out'],
     [1.5, { hx: 12, hz: 3, twist: 26, headTurn: -20, lean: -2, rx: 26, ry: 2, rz: 92, az: 40, el: 40, on: 0, ruff: 0.5, two: -0.4 }, 'io'],
@@ -132,14 +132,14 @@ const attack: CaMove = {
 const strike: CaMove = {
   long: 2.2, fps: 30, n: 66, throws: [0.85, 0.93],
   pose: beats(2.2, [
-    [0.3, { hx: -16, hz: -7, lean: 8, twist: -66, headTurn: 62, rx: -24, ry: -22, rz: 72, az: 0, el: 0, grip: 0.36, two: 0.95, on: 1, ruff: 1, flare: 0.3, eRx: -0.8, eRy: -0.6, eRz: 0.5, eLx: 0.2, eLy: 0.5, eLz: -1 }, 'io'],
-    [0.72, { hx: -21, hz: -9, breath: 0 }, 'lin'],
-    [0.8, { hx: -26, hz: -12, lean: 12, twist: -74, headTurn: 68, breath: 1 }, 'io'],
+    [0.3, { hx: -16, hz: -7, lean: 8, twist: -66, headTurn: 62, rx: -20, ry: -28, rz: 84, az: 3, el: -3, grip: 0.36, two: 0.95, on: 1, ruff: 1, flare: 0.3, eRx: -0.8, eRy: -0.6, eRz: 0.5, eLx: 0.2, eLy: 0.5, eLz: -1 }, 'io'],
+    [0.72, { hx: -24, hz: -9, breath: 0 }, 'lin'],
+    [0.8, { hx: -45, hz: -13, lean: 4, twist: -76, headTurn: 70, grip: 0.5, two: 0.6, breath: 1 }, 'io'],
     // (everything down the line)
-    [0.85, { hx: 2, hz: -8, lean: 22, twist: -30, headTurn: 28, rx: 14, ry: -18, rz: 68, el: -2, grip: 0.3, on: 0.97, lx: 30, ly: 8, lz: 70 }, 'in'],
-    [0.9, { hx: 36, hz: -10, lean: 36, twist: 30, headTurn: -26, headUp: 20, rx: 42, ry: -12, rz: 70, el: -5, grip: 0.2, on: 0, lx: -26, ly: 42, lz: 82, flare: 0.8, ruff: 0.7, eLx: -1, eLy: 0.6, eLz: 0.4 }, 'lin'],
-    [0.98, { hx: 40, lean: 39, twist: 36, headTurn: -32 }, 'out'],
-    [1.42, { hx: 38, lean: 36, lz: 76, flare: 0.3 }, 'io'],
+    [0.85, { hx: -6, hz: -8, lean: 20, twist: -32, headTurn: 30, rx: 12, ry: -27, rz: 84, az: 4, el: -7, grip: 0.4, on: 0.97, lx: 30, ly: 8, lz: 70 }, 'in'],
+    [0.9, { hx: 20, hz: -10, lean: 36, twist: 30, headTurn: -26, headUp: 20, rx: 40, ry: -27, rz: 82, az: 8, el: -20, grip: 0.3, on: 0, lx: -26, ly: 42, lz: 82, flare: 0.8, ruff: 0.7, eLx: -1, eLy: 0.6, eLz: 0.4 }, 'lin'],
+    [0.98, { hx: 24, lean: 39, twist: 36, headTurn: -32 }, 'out'],
+    [1.42, { hx: 22, lean: 36, lz: 76, flare: 0.3 }, 'io'],
     [1.8, { hx: 16, hz: -2, lean: 10, twist: 6, headTurn: 0, headUp: 0, rx: 24, ry: -26, rz: 62, az: -10, el: -40, grip: 0.34, lx: 4, ly: 26, lz: 52, ruff: 0.5, flare: 0.1, eLx: -0.7, eLy: 0.12, eLz: -1 }, 'io'],
   ]),
 };
@@ -152,8 +152,8 @@ const redact: CaMove = {
     [0.8, { hx: -5, hz: 28, lean: -20, el: 98 }, 'lin'],
     [0.88, { hx: -8, hz: 31, lean: -26, headUp: -2, rx: 4, rz: 120, el: 126, breath: 1 }, 'io'],
     // (and down with all of him)
-    [0.95, { hx: 6, hz: 14, lean: 14, rx: 38, ry: -8, rz: 104, el: 44 }, 'in'],
-    [1.0, { hx: 20, hz: -7, lean: 38, headUp: 30, rx: 38, ry: -7, rz: 53, el: -36, flare: 1, press: 1, ruff: 0.85, eRz: -0.3, eLz: -0.3 }, 'lin'],
+    [0.95, { hx: 6, hz: 14, lean: 14, rx: 38, ry: -14, rz: 104, az: 4, el: 44 }, 'in'],
+    [1.0, { hx: 20, hz: -7, lean: 38, headUp: 30, rx: 38, ry: -20, rz: 60, az: 8, el: -42, flare: 1, press: 1, ruff: 0.85, eRz: -0.3, eLz: -0.3 }, 'lin'],
     [1.5, { hx: 18, hz: -8, lean: 39, headUp: 32, flare: 0.5, breath: 0 }, 'out'],
     [2.05, { hx: 6, hz: 2, lean: 10, headUp: 0, rx: 20, ry: -24, rz: 62, az: -16, el: -58, press: 0, ruff: 0.5, flare: 0.1, on: 0, grip: 0.4 }, 'io'],
   ]),

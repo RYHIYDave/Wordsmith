@@ -14,7 +14,7 @@ import type { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
-import { BRUSH_LONG, CENSOR_STAND, nearer } from './censor2_sculpt';
+import { BRISTLES, BRUSH_LONG, CENSOR_STAND, bristlesOf, nearer } from './censor2_sculpt';
 import type { CensorPose } from './censor2_sculpt';
 import { stage } from './skin';
 import type { PaintView } from './skin';
@@ -253,8 +253,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     // (below the hips: its middle goes from the hips to where the hem lies)
     const top = T([0, 0, 50]), w = sm(k);
     const lag = z > 25 ? lerp3([0, 0, 0], x.knee, (50 - z) / 25) : lerp3(x.knee, x.hem, (25 - z) / 25);
-    const g = Q.turn && yaw ? 0 : 0;
-    const tw = (z > 25 ? mixn(Q.twist * 0.4, x.kneeTurn, (50 - z) / 25) : mixn(x.kneeTurn, x.hemTurn, (25 - z) / 25)) + g;
+    const tw = (z > 25 ? mixn(Q.twist * 0.4, x.kneeTurn, (50 - z) / 25) : mixn(x.kneeTurn, x.hemTurn, (25 - z) / 25));
     const cx = mixn(top[0], Q.hip[0] * 0.62, w) + lag[0], cy = mixn(top[1], Q.hip[1] * 0.62, w) + lag[1];
     const ct = Math.cos((a + tw) * D), st = Math.sin((a + tw) * D);
     const up = z + low + rise * (0.55 + 0.45 * (z / 50)) + lag[2] * k;
@@ -269,7 +268,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       const a = (j / M) * 360, e = on(0, a - x.hemTurn, 0, 1), d = norm(sub([e[0], e[1], 0], [c[0], c[1], 0]), [1, 0, 0]);
       const drag = Math.max(0, dot(d, x.hem)) * 0.9, t = j % 2 ? 1.2 + 2 * hash(j, 1, 31) : 3.4 + 5.2 * hash(j, 2, 31);
       const off = (t + drag * (j % 2 ? 0.5 : 1)) * (1 - 0.5 * clamp(rise / 16)) + slump * (9 + 12 * hash(j, 3, 31));
-      return [e[0] + d[0] * off - x.hem[0] * 0 , e[1] + d[1] * off, 0.35];
+      return [e[0] + d[0] * off, e[1] + d[1] * off, 0.35];
     });
     const mid = out.map((p) => lerp3(c, p, 0.78)).map((p): V3 => [p[0], p[1], 1.0]);
     const pool = b.stuff({ ramp: INKY, gain: 0.2, lift: -0.24, bold: 1.2, paint: (u, v) => { const n = Math.floor(v * M); return [pool0(), u > 0.86 && u < 0.97 && (n > 13 && n < 27) && hash(n, 4, 3) > 0.3 ? 5 : u > 0.72 && hash(n, 6, 3) > 0.7 ? 3 : 1]; } });
@@ -461,7 +460,8 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
 
   // --- THE BRUSH: bamboo banded in black lacquer, brass, and a head of hair as thick as the hero, soaked ------------------------------------------------------------
   if (!Q.noBrush) {
-    const yaw1 = yaw + (Q.turn ?? 0) - 45 + 45, near = Q.near ?? 0;
+    // (his entrance says its ways from square to the eye; this figure's own 0 is a quarter of a turn's half from that)
+    const yaw1 = yaw + (Q.turn ?? 0) + 45, near = Q.near ?? 0;
     const far = (q: V3): { p: V3; k: number } => (near > 0 ? nearer(q, handR, yaw1, near) : { p: q, k: 1 });
     const ref = sq([0, 0, 1], br.axis), shaft = BRUSH_LONG - HAIR - FERRULE;
     const seg = (nm: string, m: number, a: number, c: number, ra: number, rc: number, n = 6): void => {
@@ -481,14 +481,17 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     const fan = Q.fan ?? 0, go = Q.drag ?? [0, 1, 0], back = fan > 0 ? norm(sub(mul(br.axis, dot(go, br.axis)), go), ref) : norm(x.hair, ref);
     const side = norm(cross(br.axis, back), ref), bk = sq(back, br.axis);
     const pull = len(x.hair);
+    // (pressed on the letters of his name it goes the way it was passed: art/censor2_sculpt.ts bristlesOf)
+    const old = fan > 0 ? bristlesOf(Q).line : [], K0 = (HAIR - BRISTLES) / HAIR;
     const line = (v: number): V3 => (fan > 0
-      ? at3(at3(br.base, br.axis, HAIR * (v - 0.3 * fan * v * v)), back, HAIR * 0.8 * fan * v ** 1.8)
+      ? (v <= K0 ? at3(br.base, br.axis, HAIR * v) : ((k: number): V3 => { const i = Math.min(5, Math.floor(k)); return lerp3(old[i], old[i + 1], k - i); })(((v - K0) / (1 - K0)) * 6))
       : add(at3(br.base, br.axis, Math.sqrt(Math.max(HAIR * HAIR * 0.2, HAIR * HAIR - (pull * 0.8) ** 2)) * v + (1 - v) * 0), mul(x.hair, v ** 1.7)));
     const V = [0, 0.1, 0.24, 0.42, 0.6, 0.78, 0.91, 1], RR = [5.6, 7.4, 9.0, 9.4, 8.2, 5.6, 2.9, 0.35], splay = clamp(x.splay + fan);
-    const N = 14;
+    // (come round before the eye it is seen near: no thicker for that than the hair it is made of, and every lock of it plain)
+    const N = near > 0 || fan > 0 ? 30 : 14, big = 1 - 0.36 * clamp(near + fan);
     const rows = V.map((v, i) => {
       const { p, k } = far(line(v)), t = norm(sub(line(Math.min(1, v + 0.05)), line(Math.max(0, v - 0.05))), br.axis), X = sq(side, t), Y = cross(t, X);
-      const wd = RR[i] * (1 + splay * (0.25 + 1.25 * v)), th = RR[i] * (1 - 0.3 * splay * v);
+      const wd = big * RR[i] * (1 + splay * (0.25 + (fan > 0 ? 0.7 : 1.25) * v)), th = big * RR[i] * (1 - 0.3 * splay * v);
       return ring(p, mul(X, wd * k), mul(Y, th * k), N, (_d, j) => (j % 2 ? 0.86 - 0.1 * v : 1.05)).map((q): V3 => (near > 0 ? q : [q[0], q[1], Math.max(0.7 + 0.2 * i, q[2])]));
     });
     const hair = b.stuff({ ramp: INKY, gain: 1.75, lift: -0.05, whole: 2, bold: 1.1, paint: lines(N / 2, 21, 0.8) });

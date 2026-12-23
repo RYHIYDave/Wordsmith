@@ -78,7 +78,7 @@ static func shows(m, _shown: String, _i: int) -> void:
 			s.get_meta("strokes").queue_free()
 			s.remove_meta("strokes")
 		return
-	if not s.has_meta("strokes") or not is_instance_valid(s.get_meta("strokes")):
+	if not m.dead and (not s.has_meta("strokes") or not is_instance_valid(s.get_meta("strokes"))):
 		var st = load("res://scripts/censor_anew_strokes.gd").new()
 		st.m = m
 		s.add_child(st)

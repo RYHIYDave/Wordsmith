@@ -21,6 +21,13 @@ const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/censor_entrance_times.gd")
 const DIR := "res://assets/monsters"
+## (HE PAINTED ANEW, off: the same scene, beat for beat, by the new figure; and in place of the page a slab of marble with three living faces in it:
+## censor_anew.gd, src/art/censor_anew_page.ts)
+const Anew := preload("res://scripts/censor_anew.gd")
+
+
+static func figure(name: String) -> String:
+	return name.replace("censor_", "censor_anew_") if Anew.CENSOR_ANEW else name
 ## (the ink across the name from edge to edge between these)
 const LAID := T.STRIKE + T.OUT + T.ACROSS
 
@@ -81,7 +88,7 @@ const OFF := Vector2(-4.0, 7.0)
 static func place(m) -> Dictionary:
 	if not CENSOR_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
-	if not FileAccess.file_exists(DIR + "/censor_entrance.json"):
+	if not FileAccess.file_exists("%s/%s.json" % [DIR, figure("censor_entrance")]):
 		return {}
 	var sc := Scene.new()
 	sc.m = m
@@ -89,13 +96,13 @@ static func place(m) -> Dictionary:
 	sc.world = m.world + OFF
 	sc.at = Iso.to_screen(sc.world.x, sc.world.y) - Vector2(0, float(m.mgr.map.lift_at(sc.world.x, sc.world.y)))
 	sc.own_art = m.art
-	var him := json("censor_entrance")
-	var things := json("censor_entrance_props")
-	sc.art = BakedFigure.new(DIR, "censor_entrance", him["info"])
+	var him := json(figure("censor_entrance"))
+	var things := json(figure("censor_entrance_props"))
+	sc.art = BakedFigure.new(DIR, figure("censor_entrance"), him["info"])
 	sc.tips = him["tips"]
 	sc.before = him["before"]
 	sc.ink = him["ink"]
-	sc.props = BakedFigure.new(DIR, "censor_entrance_props", things["info"])
+	sc.props = BakedFigure.new(DIR, figure("censor_entrance_props"), things["info"])
 	sc.pics = things["pics"]
 	sc.runs = things["runs"]
 	m.art = sc.art

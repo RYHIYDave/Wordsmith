@@ -85,17 +85,20 @@ static func _bent(c: CanvasItem, m: Vector2, r: float, half: float, a0: float, a
 static func _thrown(c: CanvasItem, a: Vector2, b: Vector2, out: Vector2, q: float, high: float, seed: int) -> void:
 	if q <= 0.0 or q >= 1.0:
 		return
-	var n := maxi(2, ceili(a.distance_to(b) / 0.42))
+	var n := maxi(2, ceili(a.distance_to(b) / 0.5))
 	var up := sin(PI * minf(1.0, q * 1.15 + 0.12))
 	for i in n:
 		var r := _h(i, seed, 21)
 		var p := a.lerp(b, (i + 0.2 + 0.6 * _h(i, seed, 22)) / n)
-		var h := high * (0.35 + 0.65 * r * r) * up
-		if h < 2.0:
+		# (in clumps, with bare places between; few high ones)
+		if _h(i / 3, seed, 25) < 0.42:
+			continue
+		var h := high * (0.2 + 1.1 * r * r * r) * up
+		if h < 3.0:
 			continue
 		var foot := _at(p + out * 0.25 * q)
 		var tip := _at(p + out * (0.2 + 0.7 * r) * (0.3 + q), h)
-		var wd := (3.0 + 5.0 * _h(i, seed, 23)) * (1.0 - 0.5 * q)
+		var wd := (4.0 + 9.0 * _h(i, seed, 23)) * (1.0 - 0.5 * q)
 		var mid := foot.lerp(tip, 0.5) + Vector2(2.0 * (r - 0.5), -h * 0.12)
 		_tri(c, foot - Vector2(wd, 0), foot + Vector2(wd, 0), mid, BLACK)
 		_tri(c, foot - Vector2(wd * 0.5, h * 0.2), mid + Vector2(wd * 0.45, 0), tip, DEEP)
@@ -243,7 +246,7 @@ static func _bars(c: CanvasItem, p: Dictionary, t: float) -> void:
 			for sd in [-1.0, 1.0]:
 				var a: Vector2 = L[0] + u * long * (s if sd > 0.0 else 1.0 - s) + w * sd * half * 0.94
 				var b: Vector2 = a + u * 0.5 * sd
-				var on := (b - L[0]).dot(u)
+				var on: float = (b - (L[0] as Vector2)).dot(u)
 				if on > 0.1 and on < long - 0.1:
 					c.draw_line(_at(a), _at(b), Color(PINK, 0.9 * fade), 2.0)
 		if t < 0.5:

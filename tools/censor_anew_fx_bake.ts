@@ -17,16 +17,16 @@ for (let r = 0; r < ROWS; r++) {
     // (its ends hair by hair; it begins blunt and leaves ragged)
     const from = 5 + 16 * hash(hair, r, 11) * (0.4 + a) + 26 * Math.max(0, a - 0.55), to = W - 4 - (70 * hash(hair, r, 13) ** 1.4 + 40 * a * a) * (warn ? 0.35 : 1);
     if (x < from || x > to) continue;
-    if (a > 0.9 + 0.1 * wave(x / 34 + hair, r + 20) - 0.05 * wave(x / 11, r + 30)) continue;
+    if (a > 0.82 + 0.18 * wave(x / 40 + hair * 2.7, r + 20) - 0.07 * wave(x / 13, r + 30)) continue;
     // (where the hairs part: long thin gaps, more of them toward its end)
     const gap = wave(x / 60 + hair * 5.1, r + 40);
     if (gap < (dry ? 0.62 : warn ? 0 : 0.3 * Math.max(0, u - 0.6) / 0.4 + 0.05 * a) && a > 0.12) continue;
-    let t = wave(x / 90 + hair * 1.7, r + 50) > 0.62 ? 2 : 1;
-    if (hair % 5 === 0 && wave(x / 40 + hair, r + 60) > 0.5) t = 0;
-    // (wet: the hall's light lies along its upper side, broken)
-    const sh = Math.abs(v + 0.42 + 0.06 * Math.sin(x / 50)), on = wave(x / 48, r + 70);
-    if (sh < 0.1 && on > 0.36) t = on > 0.62 && sh < 0.055 ? 6 : 4;
-    if (Math.abs(v - 0.3) < 0.04 && wave(x / 37, r + 80) > 0.7) t = 4;
+    // (combed by the hairs: every hair its own dark, long streaks of a wetter one)
+    const c0 = wave(x / 110 + hair * 3.7, r + 50);
+    let t = c0 > 0.7 ? 3 : c0 > 0.5 ? 2 : c0 > 0.26 ? 1 : 0;
+    // (wet: the light catches here and there on a ridge between two hairs, thin, never in one line)
+    const ridge = (v * 0.5 + 0.5) * 30 - hair < 0.45;
+    if (!warn && ridge && v < 0.35 && wave(x / 46 + hair * 9.1, r + 70) > 0.8) t = wave(x / 21 + hair * 2.3, r + 75) > 0.66 && v < 0 ? 5 : 4;
     own[y * W + x] = dry ? Math.min(2, t) : t;
   }
   const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : own[y * W + x]);
