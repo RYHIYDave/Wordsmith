@@ -7,7 +7,7 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 
 | floor | place, layings | its monsters | its boss (kind) | his entrance | to the boss, s | he lives, s |
 | --- | --- | --- | --- | --- | --- | --- |
-| 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | 65 |
+| 21 | the open dunes: `dunes`, `_n1`, `_n2`; the fallen giant in them (`src/art/dunes_giant.ts`) | its own six (`dunefolk/`; how they wait: `waiting.gd`) | The Buried Crown (`sandking`) | in | 281 | 65 |
 | 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | 114 to 116 |
 | 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | in | 292 | 119 to 129 |
 | 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian), the town's guards dead longer; its ground a painted river (`pyramid_river.gd`) | The Pharaoh (`pharaoh2`) | in (`pharaoh2intro`) | 257, 258, 222 (its three layings), no flask | 98 to 104 |
