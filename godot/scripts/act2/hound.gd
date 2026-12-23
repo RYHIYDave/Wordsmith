@@ -51,7 +51,7 @@ static func master_of(m, hero):
 
 ## heelOf: its place at his heels, behind him and to its side of him.
 static func heel_of(m, master) -> Vector2:
-	return beside(master.world, master.face, hand_of(true, master.face), -float(HEEL["at"]), (1.0 if m.own_seed < 0.5 else -1.0) * float(HEEL["side"]))
+	return beside(master.world, master.face, hand_of(true, master.face, master.art), -float(HEEL["at"]), (1.0 if m.own_seed < 0.5 else -1.0) * float(HEEL["side"]))
 
 
 func tick(m, dt: float, _dist: float, hero) -> bool:
