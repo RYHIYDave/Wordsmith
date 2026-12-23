@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { SUNSET, evening, farOne } from '../src/art/beasts_herd';
-import { render } from '../src/art/beasts_ink';
+import { render, rng } from '../src/art/beasts_ink';
 import type { Picture } from '../src/art/beasts_ink';
 import { DEPTH, PERIOD, STRIDE, STRIPS, leg, legView, strip } from '../src/art/beasts_walk';
 import { FL, HERD, K, OVER, STAND_V, WAYS, edge, floorBack, inside, laid, standing } from '../src/art/beasts_floor';
@@ -36,9 +36,9 @@ function cut(name: string, sheet: string, p: Picture, v: { ox: number; oy: numbe
 }
 const back = (i: number): Picture => { const b = floorBack(i); return render(b.s, { ...b.look, view: viewOf(i), keep: b.keep }); };
 /** The head that turns (the mushrooms' beast): from looking on ahead round to him, `TURNS` pictures. */
-const TURNS = 8, TURN_TO = 74;
+const TURNS = 8;
 function turned(i: number, q: number): { p: Picture; v: { w: number; h: number; ox: number; oy: number } } {
-  const b = floorBack(i, 'head', (TURN_TO * q) / (TURNS - 1)), v = viewOf(i);
+  const b = floorBack(i, 'head', q / (TURNS - 1)), v = viewOf(i); v.h += 120; v.oy += 60; v.ox += 60; v.w += 60; v.h += 60;
   return { p: render(b.s, { ...b.look, view: v, keep: b.keep }), v };
 }
 interface Job { name: string; sheet: string; make: () => Cut[] }
@@ -47,7 +47,7 @@ function jobs(): Job[] {
   HERD.forEach((b, i) => J.push({ name: `back_${i}`, sheet: `back${i}`, make: () => [cut(`back_${i}`, `back${i}`, back(i), viewOf(i))] }));
   const turner = HERD.findIndex((b) => b.head?.apart);
   for (let q = 0; q < TURNS; q++) J.push({ name: `turn_${q}`, sheet: 'turn', make: () => { const t = turned(turner, q); return [cut(`turn_${q}`, 'turn', t.p, t.v)]; } });
-  for (const n of new Set(HERD.flatMap((b) => b.things.map((t) => t[0])))) J.push({ name: `st_${n}`, sheet: 'stand', make: () => [cut(`st_${n}`, 'stand', standing(n), STAND_V, 7)] });
+  for (const n of new Set([...HERD.flatMap((b) => b.things.map((t) => t[0])), 'chest1', 'chest2'])) J.push({ name: `st_${n}`, sheet: 'stand', make: () => [cut(`st_${n}`, 'stand', standing(n), STAND_V, 7)] });
   for (let q = 0; q < 6; q++) J.push({ name: `leg_${q}`, sheet: 'leg', make: () => Array.from({ length: STRIDE / 12 }, (_, i) => { const n = q * (STRIDE / 12) + i; return cut(`leg_${n}`, 'leg', leg(n / (STRIDE / 2)), legView()); }) });
   J.push({ name: 'far', sheet: 'far', make: () => [...Array.from({ length: STRIPS }, (_, i) => cut(`strip_${i}`, 'far', strip(i), { ox: 0, oy: 70 })), cut('sky', 'far', { w: 1400, h: 300, d: evening(1400, 300, 299, 420, 0, 1), ...none }, { ox: 0, oy: 299 })] });
   J.push({ name: 'trunk', sheet: 'trunk', make: () => Array.from({ length: TRUNKS }, (_, i) => { const t = trunk(i); return cut(`trunk_${i}`, 'trunk', t.p, t.v); }) });
@@ -85,7 +85,7 @@ function pack(tmp: string): void {
       let b = 0, v = 1e9; L.forEach((c, j) => { const q = (d[i] - c[0]) ** 2 + (d[i + 1] - c[1]) ** 2 + (d[i + 2] - c[2]) ** 2; if (q < v) (v = q), (b = j); });
       memo.set(k, b + 1); return b + 1;
     };
-    const W = Math.max({ leg: 1400, stand: 1200, herd: 1200, turn: 1400 }[sheet] ?? 0, ...C.map((c) => c.w));
+    const W = Math.max({ leg: 1400, stand: 1200, herd: 1200, turn: 2150 }[sheet] ?? 0, ...C.map((c) => c.w));
     let x = 0, y = 0, high = 0;
     const spots = [...C].sort((p, q) => q.h - p.h).map((c) => { if (x + c.w > W) (x = 0), (y += high + 1), (high = 0); const s = { c, x, y }; x += c.w + 1; high = Math.max(high, c.h); return s; });
     const H = y + high, img = new Uint8Array(W * H);
@@ -100,6 +100,28 @@ function pack(tmp: string): void {
   fs.writeFileSync(J, JSON.stringify(at));
   console.log(`all: ${(all / 1e6).toFixed(1)} MB held, ${(disk / 1e6).toFixed(1)} MB on disk`);
 }
+/** THE CHESTS: [back, f, l]. */
+const CHESTS: readonly (readonly [number, number, number])[] = [[4, -11.0, 1.6], [8, -10.4, 1.2], [9, -13.4, -1.0]];
+/** WHO LIVES HERE, one word a kind; the game's own monsters stand in till the jungle's are drawn: change a line here and bake `land`.
+ *  [the stand-in's kind, the floor's file it is taken from, life, blow least and most]. `lousey`: the small lice, this floor's own. */
+const WHO: Record<string, readonly [string, string, number, number, number]> = {
+  louse: ['lousey', 'louse', 24, 7, 10], crab: ['wolf', 'floor9', 40, 9, 14], herder: ['dagger', 'floor9', 48, 10, 16], slinger: ['chanter', 'floor9', 40, 9, 14],
+  charger: ['brute', 'floor9', 150, 20, 30], hornet: ['bat', 'floor2', 22, 7, 11], vine: ['cultist', 'floor9', 48, 10, 17],
+};
+/** THE PACKS: [back, who, how many, f, l, how they come: `lie` in plain sight, `climb` up over its near side, `pop` out of the hide, `fly` in
+ *  from the trees; which wave of that back: the next comes when the one before is thinned]. */
+type Pack = readonly [number, string, number, number, number, 'lie' | 'climb' | 'pop' | 'fly', number];
+const PACKS: readonly Pack[] = [
+  [1, 'crab', 6, 2, -1.6, 'lie', 0], [1, 'hornet', 6, -4, -3, 'fly', 1], [1, 'crab', 8, -5, 5, 'climb', 1], [1, 'herder', 6, -8, 0, 'lie', 0],
+  [2, 'slinger', 4, 1, -2.8, 'lie', 0], [2, 'herder', 8, 6, 0, 'lie', 0], [2, 'crab', 12, -2, 5, 'climb', 1], [2, 'hornet', 10, 3, -4, 'fly', 2],
+  [3, 'louse', 12, -6, 0, 'lie', 0], [3, 'charger', 2, -1, 0, 'lie', 0], [3, 'louse', 14, 0, 3, 'climb', 1], [3, 'vine', 4, 5, 0, 'lie', 0], [3, 'crab', 6, 2, 3, 'climb', 2],
+  [4, 'herder', 10, 5, 1, 'lie', 0], [4, 'slinger', 5, -5, -2, 'lie', 0], [4, 'crab', 12, 0, 5, 'climb', 1], [4, 'charger', 2, -8, 0, 'lie', 0], [4, 'herder', 10, -9, 2, 'lie', 0], [4, 'hornet', 10, -4, -4, 'fly', 2],
+  [5, 'vine', 5, 2, -3, 'lie', 0], [5, 'crab', 10, 8, 0, 'lie', 0], [5, 'crab', 8, -9, 1, 'lie', 0], [5, 'louse', 14, 0, 5, 'climb', 1], [5, 'charger', 2, 0, 0, 'lie', 0], [5, 'hornet', 6, 4, -4, 'fly', 2],
+  [6, 'louse', 14, 1, 0, 'lie', 0], [6, 'louse', 16, 2, 0.4, 'pop', 1], [6, 'herder', 6, 7, 2, 'lie', 0], [6, 'louse', 16, -2, 0.2, 'pop', 2],
+  [7, 'hornet', 12, 0, -3, 'fly', 1], [7, 'charger', 2, 3, 0, 'lie', 0], [7, 'crab', 10, 1, 1, 'lie', 0], [7, 'louse', 12, 0, 4, 'climb', 2],
+  [8, 'hornet', 12, 2, -2, 'lie', 0], [8, 'crab', 10, 5, 2, 'lie', 0], [8, 'slinger', 5, -6, -3, 'lie', 0], [8, 'charger', 2, -7, 1, 'lie', 0], [8, 'hornet', 14, -2, -4, 'fly', 1], [8, 'herder', 8, -4, 5, 'climb', 2],
+  [9, 'herder', 12, 9, 1, 'lie', 0], [9, 'slinger', 6, 5, -4, 'lie', 0], [9, 'crab', 12, -6, 2, 'lie', 0], [9, 'charger', 3, 13, 0, 'lie', 0], [9, 'louse', 14, 9, 6, 'climb', 1], [9, 'hornet', 8, 12, -3, 'fly', 2], [9, 'vine', 6, 16, 0.6, 'lie', 0],
+];
 /** THE FLOOR: every back's place as they touch, its outline, ledges and things; the ways; the grid the monsters find their way on. */
 function land(): void {
   const { at, miss } = laid(); if (miss.length) throw new Error(miss.join('; '));
@@ -115,17 +137,41 @@ function land(): void {
     HERD.forEach((b, i) => {
       const d = [p - O[i][0], q - O[i][1]], f = (d[0] * FL.F[0] + d[1] * FL.F[1]) / K, l = (d[0] * FL.L[0] + d[1] * FL.L[1]) / K;
       if (Math.abs(f) > 30 || Math.abs(l) > 18) return;
-      const ok = inside(b, f, l) > 0.06 || [...b.near, ...b.far].some((g) => Math.abs(f - g.f) < Math.max(0.75, g.half - 0.45) && l * Math.sign(g.end) > 0 && Math.abs(l) < Math.abs(g.end) + 0.3);
-      if (ok && !b.things.some((t) => t[3] > 0.45 && Math.hypot(f - t[1], l - t[2]) < t[3] + 0.25)) on = 1;
+      const ok = b.lobes.some(([cf, cl, x1, w1]) => Math.hypot((f - cf) / (x1 - 0.62), (l - cl) / (w1 - 0.62)) < 1) || [...b.near, ...b.far].some((g) => Math.abs(f - g.f) < Math.max(0.72, g.half - 1.05) && l * Math.sign(g.end) > 0 && Math.abs(l) < Math.abs(g.end) + 0.3);
+      if (ok && !b.things.some((t) => t[3] > 0 && Math.hypot(f - t[1], (l - t[2]) * 1.1) < t[3] + 0.42)) on = 1;
     });
     nav.push(on);
   }
   const zero = nav.map(() => 0), one = nav.map(() => 1), spot = (i: number, f: number, l: number): { x: number; y: number } => { const v = W([O[i][0] + (FL.F[0] * f + FL.L[0] * l) * K, O[i][1] + (FL.F[1] * f + FL.L[1] * l) * K]); return { x: v[0] + mx, y: v[1] + my }; };
   const start = spot(0, 3, 4.4);
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify({ depth: 9, seed: 1, w, h, title: { name: 'The Walking Herd', level: '' }, ways: null, body: null, tiles: nav.map((v) => (v ? 1 : 3)), variant: zero, cut: null, height: null, walk: one, low: zero, stair: null, step: null, open: one, start: { ...start, fx: 0, fy: -1 }, boss: start, rooms: [{ id: 0, x: 2, y: 2, w: w - 4, h: h - 4, kind: 'start', path: 0 }], props: [], ...rest() }));
+  fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify({ depth: 9, seed: 1, w, h, title: { name: 'The Walking Herd', level: '' }, ways: null, body: null, tiles: nav.map((v) => (v ? 1 : 3)), variant: zero, cut: null, height: null, walk: one, low: zero, stair: null, step: null, open: one, start: { ...start, fx: 0, fy: -1 }, boss: start, rooms: [{ id: 0, x: 2, y: 2, w: w - 4, h: h - 4, kind: 'start', path: 0 }], props: CHESTS.map(([i, f, l], j) => { const c = spot(i, f, l); return { i: j, kind: 'chest', ...c, tx: Math.floor(c.x), ty: Math.floor(c.y), state: 0, solid: false }; }), ...rest() }));
   fs.writeFileSync(`${OUT}/land.json`, JSON.stringify({ k: K, over: OVER, F: [FL.F[0], FL.F[1]], L: [FL.L[0], FL.L[1]], mid: [mx, my], at: O, ways: WAYS, depth: DEPTH, period: PERIOD, stride: STRIDE / 2, turns: TURNS,
     backs: HERD.map((b, i) => ({ id: b.id, lobes: b.lobes, near: b.near, far: b.far, legs: b.legs.map((f) => [f, edge(b, f, 1), edge(b, f, -1)]), things: b.things, pool: b.pool ?? null, head: b.head, turner: !!b.head?.apart, row: [0, 1, 2, 3, 3, 4, 5, 6, 6, 7][i] })), nav: nav.join('') }));
+  // who stands where
+  const files = new Map<string, { defs: Record<string, Record<string, unknown>>; monsters: Record<string, unknown>[] }>(), defs: Record<string, unknown> = {}, monsters: unknown[] = [], who: Record<string, unknown[]> = {}, r = rng(41);
+  const open = (i: number, f: number, l: number): boolean => inside(HERD[i], f, l) > 0.13 && !HERD[i].things.some((t) => t[3] > 0 && Math.hypot(f - t[1], l - t[2]) < t[3] + 0.5);
+  let id = 0, packId = 0;
+  for (const [i, word, n, pf, pl, how, wave] of PACKS) {
+    const [kind, file, life, lo, hi] = WHO[word];
+    if (!files.has(file)) files.set(file, JSON.parse(fs.readFileSync(`godot/assets/${file}/monsters.json`, 'utf8')));
+    const F = files.get(file)!, plain = F.monsters.find((m) => m.kind === kind && !m.elite && !m.champion && !(m.words as unknown[])?.length) ?? F.monsters.find((m) => m.kind === kind)!;
+    defs[kind] = { ...F.defs[kind], life, dmgMin: lo, dmgMax: hi, minDepth: 99 };
+    packId++;
+    const put: [number, number][] = [];
+    for (let j = 0; j < n; j++) {
+      let f = pf, l = pl;
+      for (let q = 0; q < 200; q++) { const s = 0.8 + q * 0.03, a = r() * 6.28, d = Math.sqrt(r()) * s * 1.6; f = pf + Math.cos(a) * d * 1.5; l = pl + Math.sin(a) * d; if (how === 'climb') { l = edge(HERD[i], f, 1) - 0.8; if (Math.abs(f) < HERD[i].lobes[0][2] - 2) break; } else if (open(i, f, l) && !put.some((p) => Math.hypot(p[0] - f, p[1] - l) < (kind === 'brute' ? 1.6 : 0.85))) break; }
+      put.push([f, l]);
+      const at = spot(i, f, l); id++;
+      monsters.push({ ...plain, id, packId, ...at, r: Math.min(0.45, plain.r as number), life, maxLife: life, dmgMin: lo, dmgMax: hi, elite: false, champion: false, boss: false, rarity: undefined, words: [], half: [], carries: [], state: 'sleep', dead: false, seen: false, seed: r(), xp: kind === 'brute' ? 30 : 9 });
+      who[id] = [i, wave, how, word];
+    }
+  }
+  fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: start, defs, monsters }));
+  fs.writeFileSync(`${OUT}/who.json`, JSON.stringify(who));
+  const by = HERD.map((b, i) => `${b.id} ${PACKS.filter((p) => p[0] === i).reduce((v, p) => v + p[2], 0)}`);
+  console.log(`packs: ${PACKS.length}, monsters ${id} (${by.join(', ')})`);
   console.log(`land: ${w} x ${h}, ${nav.filter((v) => v).length} tiles to walk on`);
 }
 /** (what a floor's file has besides: as the proof's had it) */

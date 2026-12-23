@@ -1053,6 +1053,8 @@ func _shut_doors() -> Array:
 ## this one; a corner only where it is not cut. Nothing where no neighbour is nearer, or the tile was not reached.
 func flow_dir(at: Vector2, field = null) -> Vector2:
 	var f: PackedInt32Array = _flow if field == null else field
+	if carried != null:
+		at = carried.laid(at)
 	var w := map.w
 	var h := map.h
 	var tx := floori(at.x)
@@ -1551,6 +1553,8 @@ func _fill_flow(f: PackedInt32Array, from: Vector2) -> void:
 	# (nav.ts flowField: every tile's walk to `from`, a step to a side 10 and to a corner 14, out to FLOW_REACH tiles; two
 	# queues, the sides' and the corners', each in order of its cost, the cheaper front taken; a corner only where both tiles
 	# beside it are walkable, and, where there are ledges, where it could be made either way round. -1: not reached.)
+	if carried != null:
+		from = carried.laid(from)
 	var w := map.w
 	var h := map.h
 	var sx := floori(from.x)

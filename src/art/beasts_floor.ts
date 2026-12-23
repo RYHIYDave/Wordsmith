@@ -35,25 +35,25 @@ export const HERD: Beast[] = [
     things: [['pillar1', 4.4, -4.6, 0.6], ['pillar2', 1.4, -5.0, 0.6], ['pillar3', -1.6, -4.7, 0.6], ['stair', -4.6, -0.3, 1.5], ['fern2', 12.0, -1.6, 0.4], ['fern1', -12.4, -1.0, 0.4], ['fern2', -3.4, 5.4, 0.4], ['broad2', 12.0, 2.0, 0.5]] },
   // 3 THE THIN ONE, its ribs showing: long and narrow (short, and hard)
   { id: 'ribs', lobes: [[0, 0, 14, 3.6], [6, 0.2, 6, 4.0]], near: [B(-11, 6.2, 2.2)], far: [B(-5.6, -14.0, 1.1, 'root')], seed: 29, moss: -0.75, slab: 0.8, head: { f: 18, u: -4.8, k: 0.6 }, legs: [8.4, -0.6, -9],
-    things: [['rib1', 9.0, -3.7, 0.3], ['rib2', 6.2, -3.9, 0.3], ['rib1', 3.4, -3.9, 0.3], ['rib2', 0.6, -3.7, 0.3], ['rib3', -7.6, -3.2, 0.3], ['rib1', -10.2, -2.7, 0.3], ['dead1', 11.8, -1.0, 0.4]] },
+    things: [['rib1', 9.0, -3.7, 0], ['rib2', 6.2, -3.9, 0], ['rib1', 3.4, -3.9, 0], ['rib2', 0.6, -3.7, 0], ['rib3', -7.6, -3.2, 0], ['rib1', -10.2, -2.7, 0], ['dead1', 11.8, -1.0, 0.4]] },
   // 4 THE VILLAGE that people once built up here (long, and rich)
   { id: 'village', lobes: [[0, 0, 13.4, 6.2], [-8, -0.6, 7.6, 6.4]], near: [B(10, 9.2)], far: [B(4.4, -8.6)], seed: 41, moss: -0.02, slab: 1.05, head: { f: 16.0, u: -5.4, k: 0.52 }, legs: [7.6, -1.6, -10],
-    things: [['hut1', 1.6, -4.0, 1.5], ['awning1', 6.0, -4.2, 0.9], ['hut2', -11.4, -2.6, 1.4], ['awning2', -1.6, 3.6, 0.9], ['poles', 4.4, 0.0, 0.3], ['fire', -3.0, -0.4, 0.6], ['fern2', 11.4, -1.8, 0.4], ['totem', -9.6, 3.6, 0.5], ['fern2', -14.2, 1.6, 0.4]] },
+    things: [['hut1', 1.6, -4.0, 1.5], ['awning1', 6.0, -4.2, 0.9], ['hut2', -11.4, -2.6, 1.4], ['awning2', -1.6, 3.6, 0.9], ['poles', 4.4, 0.0, 0.3], ['fire', -3.0, -0.4, 0.6], ['fern2', 11.4, -1.8, 0.4], ['totem', -8.4, 4.4, 0.5], ['fern2', -14.2, 1.6, 0.4]] },
   // 5 MUSHROOMS IN THE SHADE OF THE SHOULDER; the two ways meet
-  { id: 'shroom', lobes: [[0, 0, 16.8, 5.8], [-6, 0.4, 9, 6.4]], near: [B(14.0, 7.6), B(-14.0, 8.6)], far: [B(2.4, -8.0)], seed: 53, moss: 0.0, slab: 1, head: { f: 21.6, u: -4.2, k: 0.7, apart: true }, legs: [10.5, -1, -12.4],
+  { id: 'shroom', lobes: [[0, 0, 16.8, 5.8], [-6, 0.4, 9, 6.4]], near: [B(14.0, 7.6), B(-14.0, 8.6)], far: [B(2.4, -8.0)], seed: 53, moss: 0.0, slab: 1, head: { f: 22.4, u: -4.4, k: 0.92, apart: true }, legs: [10.5, -1, -12.4],
     things: [['cap1', 7.4, -4.0, 0.7], ['cap2', 9.6, -2.6, 0.5], ['cap1', -4.2, -4.3, 0.7], ['cap3', -1.4, -4.8, 0.4], ['cap2', -6.6, -4.6, 0.5], ['cap3', 5.4, -5.2, 0.4], ['cap2', -12.2, -2.2, 0.5], ['cap3', 3.6, 2.4, 0.4], ['cap3', -3.0, 3.4, 0.4], ['cap2', 1.4, 5.2, 0.5], ['cap3', -13.4, 1.6, 0.4]] },
   // 6 AN OLD WOUND, full of small lice; the way forks again
   { id: 'wound', lobes: [[0, 0, 13, 5.8], [4, 0.8, 7.6, 6.2]], near: [B(-4, 8.4)], far: [B(9, -8.4), B(-9, -9.8)], seed: 67, moss: -0.3, slab: 0.95, head: { f: 17.8, u: -4.4, k: 0.66 }, legs: [7.8, -1.2, -9.8],
     things: [['dead1', 5.4, -5.0, 0.4], ['dead2', -11.2, -2.4, 0.4], ['spear', 3.4, -2.9, 0.2], ['spear', -2.8, 3.0, 0.2], ['fern2', 12.2, 0.6, 0.4], ['dead2', -3.6, -5.2, 0.4]] },
   // 7 THE YOUNG ONE, low and restless (short, and hard)
-  { id: 'young', lobes: [[0, 0, 8.6, 4.6]], near: [B(-6, 6.8, 2.0)], far: [B(-0.4, -12.6, 1.1, 'root')], seed: 71, moss: 0.3, slab: 0.7, head: { f: 11.6, u: -2.6, k: 0.56 }, legs: [5, -0.8, -6.2],
+  { id: 'young', lobes: [[0, 0, 8.6, 4.6]], near: [B(-6, 6.8, 2.0)], far: [B(-4.6, -12.6, 1.1, 'root')], seed: 71, moss: 0.3, slab: 0.7, head: { f: 11.6, u: -2.6, k: 0.56 }, legs: [5, -0.8, -6.2],
     things: [['fern2', 6.6, -2.6, 0.4], ['bloom', 3.6, -3.8, 0.3], ['bloom', -6.6, -2.4, 0.3], ['bloom', 5.6, 2.8, 0.3]] },
   // 8 THE NESTS (long, and rich)
-  { id: 'nests', lobes: [[0, 0, 13, 6], [-6, -0.8, 8, 6.4]], near: [B(9.4, 9.2)], far: [B(2, -8.8)], seed: 83, moss: -0.1, slab: 1, head: { f: 15.8, u: -5.2, k: 0.54 }, legs: [7.6, -1.4, -9.8],
-    things: [['nest1', 1.8, -3.6, 1.7], ['nest2', -10.6, -1.6, 1.5], ['nest2', 0.4, 3.6, 1.4], ['dead1', 6.6, -4.9, 0.4], ['broad2', -13.0, -3.0, 0.5], ['egg', -5.0, 1.2, 0.5], ['egg', 5.0, 0.6, 0.5], ['fern2', 11.6, -1.0, 0.4]] },
+  { id: 'nests', lobes: [[0, 0, 13, 6], [-6, -0.8, 8, 6.4]], near: [B(9.4, 9.2)], far: [B(6, -8.8)], seed: 83, moss: -0.1, slab: 1, head: { f: 15.8, u: -5.2, k: 0.54 }, legs: [7.6, -1.4, -9.8],
+    things: [['nest1', 0.4, -3.4, 1.7], ['nest2', -10.6, -1.6, 1.5], ['nest2', 0.4, 3.6, 1.4], ['dead1', 9.4, -3.9, 0.4], ['broad2', -13.0, -3.0, 0.5], ['egg', -5.0, 1.2, 0.5], ['egg', 5.0, 0.6, 0.5], ['fern2', 11.6, -1.0, 0.4]] },
   // 9 THE BIGGEST: old trees, a road between standing stones to its neck; before it hangs the mouth
-  { id: 'great', lobes: [[0, 0, 21, 7.6], [10, -0.4, 11, 7.8], [-9, 0.6, 10, 8.0]], near: [B(15.5, 9.6), B(-15.5, 9.6)], far: [], seed: 97, moss: -0.04, slab: 1.5, head: { f: 27.5, u: -6.4, k: 1.12 }, legs: [13, -1, -14.5],
-    things: [['old1', -4.4, -6.4, 1.0], ['old2', 7.4, -6.8, 1.0], ['broad1', -15.6, -4.6, 0.5], ['menhir1', 11.0, -3.6, 0.6], ['menhir2', 14.6, -3.4, 0.6], ['menhir1', 18.0, -2.8, 0.6], ['menhir2', 18.2, 3.2, 0.6], ['menhir1', 4.6, -4.8, 0.6], ['fern1', 0.8, -6.6, 0.4], ['fern1', -19.4, -1.4, 0.4], ['broad2', -11.4, -6.4, 0.5], ['fern2', 2.4, 6.9, 0.4]] },
+  { id: 'great', lobes: [[0, 0, 21, 7.6], [10, -0.4, 11, 7.8], [-9, 0.6, 10, 8.0]], near: [B(4.4, 9.6), B(-18.4, 9.6)], far: [], seed: 97, moss: -0.04, slab: 1.5, head: { f: 27.5, u: -6.4, k: 1.12 }, legs: [13, -1, -14.5],
+    things: [['old1', -4.4, -6.4, 1.0], ['old2', 9.0, -6.8, 1.0], ['broad1', -15.6, -4.6, 0.5], ['menhir1', 11.0, -3.6, 0.6], ['menhir2', 14.6, -3.4, 0.6], ['menhir1', 18.0, -2.8, 0.6], ['menhir2', 18.2, 3.2, 0.6], ['menhir1', 4.6, -4.8, 0.6], ['fern1', 0.8, -6.6, 0.4], ['fern1', -19.6, -2.4, 0.4], ['broad2', -11.4, -6.4, 0.5], ['fern2', -4.4, 7.3, 0.4]] },
 ];
 /** Who comes after whom: [from, which far ledge, to, which near ledge]. */
 export const WAYS: readonly (readonly [number, number, number, number])[] = [[0, 0, 1, 0], [1, 0, 2, 0], [2, 0, 3, 0], [2, 1, 4, 0], [3, 0, 5, 0], [4, 0, 5, 1], [5, 0, 6, 0], [6, 0, 7, 0], [6, 1, 8, 0], [7, 0, 9, 0], [8, 0, 9, 1]];
@@ -157,7 +157,7 @@ export function floorBack(i: number, only?: 'head', turn = 0): { s: Scene; keep:
     const q = fr.back([c.x, c.y, c.z]), top = c.nz > 0.8 && q[2] > -0.75 && (inside(b, q[0], q[1]) > -0.12 || all.some((g) => Math.abs(q[0] - g.f) < g.half + 0.4 && q[1] * Math.sign(g.end) > 0));
     if (!top) { flank(c, q, b); return; }
     const [f, l] = q;
-    for (const g of all) if (g.look !== 'blade' && Math.abs(f - g.f) < g.half + 0.3 && Math.abs(l) > Math.abs(edge(b, g.f, Math.sign(g.end))) - 0.2) { c.ramp = R.hide; return; }
+    for (const g of all) if (g.look !== 'blade' && Math.abs(f - g.f) < g.half + 0.3 && l * Math.sign(g.end) > Math.abs(edge(b, g.f, Math.sign(g.end))) - 0.2) { c.ramp = R.hide; return; }
     if (b.pool) {
       const w = Math.hypot((f - b.pool[0]) / b.pool[2], (l - b.pool[1]) / b.pool[3]) + 0.45 * (fbm(f * 0.9, l * 1.1, sd) - 0.5);
       if (w < 0.8) { const v = vn(f * 0.8 + l * 0.6, l * 2.6, 3); c.ramp = R.water; c.k = 0.22; c.bump = w > 0.7 ? 0.04 : 0.16 + (v > 0.62 ? 0.42 : v > 0.5 ? 0.18 : 0) + (w < 0.25 ? 0.14 : 0); return; }
@@ -204,24 +204,27 @@ export function floorBack(i: number, only?: 'head', turn = 0): { s: Scene; keep:
     c.bump += (wild - 0.42) * -0.5;
     if (b.id === 'shroom') c.bump -= 0.1;
   } });
-  const m = { hide, gum: s.stuff({ ...gumStuff(fr), paint: (c) => gumStuff(up).paint(c) }), flesh: s.stuff(fleshStuff(fr)), tooth: s.stuff(toothStuff), eye: s.stuff({ ...eyeStuff(fr), paint: (c) => eyeStuff(up).paint(c) }) };
+  const m = { hide, gum: s.stuff({ ...gumStuff(fr), paint: (c) => gumStuff(up).paint(c) }), flesh: s.stuff(fleshStuff(fr)), tooth: s.stuff(toothStuff), eye: s.stuff({ ...eyeStuff(fr), paint: (c) => { eyeStuff(up, only === 'head' ? -0.42 * turn : 0).paint(c); if (only === 'head') c.glow = Math.max(c.glow, c.k > 0.5 ? c.glow + 0.16 * turn : 0); } }) };
   const body = s.group({ disp: (x, y, z) => { const q = fr.back([x, y, z]), flat = step(-0.9, -0.25, q[2]); return ((fbm(q[0] * 0.5 + sd, q[1] * 0.5, q[2] * 0.5) - 0.5) * mix(1.5, 0.1, flat) + 0.15 * Math.sin(q[2] * 2.9 + 3 * vn(q[0] * 0.5 + sd, q[1] * 0.5, 1)) * step(-1.2, -2.4, q[2])) * k; } });
   const O = (bl: number, mat = hide, g = body) => ({ mat, g, blend: bl * k });
   const E = (f: number, l: number, u: number, x: number, y: number, z: number, bl: number): void => { s.ell(fr.to(f, l, u), fr.way(x, 0, 0), fr.way(0, y, 0), fr.way(0, 0, z), O(bl)); };
   const lf = s.stuff({ ramp: R.leaf, paint: leafStuff.paint }), moss = s.stuff({ ramp: R.moss }), dead = s.stuff(deadStuff), st = s.stuff(stoneStuff), bark = s.stuff({ ramp: R.wood, paint: (c) => { const q = fr.back([c.x, c.y, c.z]), v = vn(q[0] * 5.5 + 0.5 * Math.sin(q[1]), q[1] * 0.9, q[2] * 5.5), top = c.nz > 0.8 ? 1 : 0; c.bump = (v - 0.5) * 0.44 - (v < 0.24 ? 0.14 : 0) + 0.04 * top; if (c.nz > 0.25 && fbm(q[0] * 0.9, q[1] * 0.8, 6) > 0.56) { c.ramp = R.moss; c.bump = (vn(q[0] * 6, q[1] * 6, 1) - 0.5) * 0.3; } } }), bone = s.stuff(plain(R.bone, [4, 4, 4], 0.2)), stick = s.stuff(plain(R.pelt, [9, 9, 9], 0.3));
   let parts: ReturnType<typeof head>['parts'] | null = null;
-  const neck = (h: NonNullable<Beast['head']>, yaw: number): void => {
+  const neck = (h0: NonNullable<Beast['head']>, yaw: number): void => {
+    // (turned: `yaw` 0 to 1, the head lifted and brought round, its lid drawn up, its eye rolled back to him)
+    const h = { ...h0, u: h0.u + 2.6 * yaw, f: h0.f - 1.2 * yaw };
     const hl = b.lobes[0][2], z = h.k / 0.66, tip = hl - 2;
     s.rod(fr.p([tip, 0, -2.9]), fr.p([h.f - 0.9 * z, 0, h.u + 0.7]), 3.3 * Math.min(1.5, z) * k, 2.9 * z * k, O(2.2));
     for (let j = 0; j < 4; j++) E(mix(tip + 2, h.f, j / 3.4), 0.3 * Math.sin(j * 2), mix(-0.2, h.u + 3.9 * z, j / 3), 0.9 * z, 0.8 * z, 0.8 * z, 0.5);
-    hdf = Frame.at(fr.to(h.f, 0, h.u), YAW + yaw, k * h.k);
-    const H = head(s, hdf, 1.2, b.id === 'wound' ? 0.85 : b.id === 'great' ? 0.1 : 0.25, m, false); up = H.up; parts = H.parts;
+    hdf = Frame.at(fr.to(h.f, 0, h.u), YAW - 30 * yaw, k * h.k);
+    const H = head(s, hdf, 1.2, only === 'head' ? mix(0.55, -0.35, yaw) : b.id === 'wound' ? 0.85 : b.id === 'great' ? 0.1 : 0.25, m, false); up = H.up; parts = H.parts;
     // (horns: long and branched on the one that carries nests, broken stumps on the one with the pillars, a crown of them on the greatest)
     const horn = (e: number, pts: V3[], ra: number): void => { const g = H.parts.up; for (let j = 0; j + 1 < pts.length; j++) s.rod(up.p([pts[j][0], e * pts[j][1], pts[j][2]]), up.p([pts[j + 1][0], e * pts[j + 1][1], pts[j + 1][2]]), ra * (1 - j / pts.length) * hdf.k, ra * (1 - (j + 1) / pts.length) * hdf.k, { mat: b.id === 'great' ? bark : bone, g, blend: 0.2 * hdf.k }); };
     for (const e of [-1, 1]) {
-      if (b.id === 'nests') { horn(e, [[-1.5, 3, 6], [-4, 5.5, 8.6], [-5.5, 7.8, 12], [-4.5, 8.8, 15.5]], 1.0); horn(e, [[-4.4, 6.1, 9.6], [-1.5, 7.6, 12], [0.4, 8, 14.6]], 0.6); horn(e, [[-5.3, 7.6, 11.6], [-8.4, 8.2, 13.6]], 0.5); }
+      if (b.id === 'nests') { horn(e, e < 0 ? [[-1.5, 3, 6], [-4, 5.5, 8.6], [-5.5, 7.8, 12], [-4.5, 8.8, 15.5]] : [[-1.5, 3, 6], [-2.6, 5.5, 8.2], [-1.2, 7.4, 9.6], [1.4, 8.2, 10.4]], 1.0); if (e < 0) { horn(e, [[-4.4, 6.1, 9.6], [-1.5, 7.6, 12], [0.4, 8, 14.6]], 0.6); horn(e, [[-5.3, 7.6, 11.6], [-8.4, 8.2, 13.6]], 0.5); } }
       if (b.id === 'stair') horn(e, [[-1.6, 3, 6], [-3.6, 4.8, 8.2], [-4.4, 5.6, 9.6], [-4.6, 5.8, 10]], 1.1);
-      if (b.id === 'great') horn(e, [[0, 2.8, 5.6], [-2.6, 4.6, 9], [-6.4, 6.2, 11.4], [-10.6, 6.8, 11.8], [-14, 6.2, 9.8], [-15.6, 5.2, 7.4]], 1.35);
+      // (the near one broken off long ago: nothing hangs over the road he walks)
+      if (b.id === 'great') horn(e, e < 0 ? [[0, 2.8, 5.6], [-2.6, 4.8, 9], [-6.4, 7.6, 11.6], [-10.6, 9.6, 12.4], [-14, 9.8, 11], [-15.6, 9.2, 8.8]] : [[0, 2.8, 5.6], [-1.6, 4.2, 7.8], [-2.8, 5.0, 9.2], [-3.1, 5.1, 9.6]], 1.35);
       if (b.id === 'village') horn(e, [[-2, 4, 5.8], [-3, 7, 6.6], [-1.6, 9.4, 5.6], [0.8, 10.4, 5.2]], 0.9);
     }
   };
@@ -394,7 +397,15 @@ function build(name: string): Scene {
     s.box([0.1, 0.4, 0.2], [0.4, 0, 0], [0, 0.28, 0], [0, 0, 0.22], 0.03, { mat: s.stuff({ ramp: R.wood, paint: (c) => { c.add = 0.2; c.bump = Math.abs((c.x * 4) % 1) < 0.14 ? -0.16 : 0; } }), g: s.group(), blend: 0 }); s.ell([-0.55, 0.5, 0.22], [0.2, 0, 0], [0, 0.2, 0], [0, 0, 0.26], { mat: s.stuff(plain(R.cloth, [3, 3, 6], 0.2)), g: s.group(), blend: 0 });
   } else if (kind === 'poles') { pole([0, 0, -0.1], [0.1, 0, 2.9], 0.08); pole([-0.5, 0, 2.3], [0.6, 0, 2.5], 0.05); sheet([[-0.45, 0.03, 2.3], [0.05, 0.03, 2.4], [0.02, 0.03, 1.2], [-0.42, 0.03, 1.35]], 0.02, 0.4, 8); sheet([[0.16, 0.03, 2.42], [0.56, 0.03, 2.48], [0.6, 0.03, 1.7], [0.2, 0.03, 1.5]], 0.02, 0.5, 11); }
   else if (kind === 'fire') { const g = s.group(); for (let j = 0; j < 9; j++) { const a = j * 0.7; s.box([Math.cos(a) * 0.52, Math.sin(a) * 0.52, 0.06], [0.15 + 0.05 * h3(j, 2), 0, 0], [0, 0.13, 0], [0, 0, 0.12], 0.05, { mat: st, g, blend: 0 }); } for (let j = 0; j < 5; j++) { const a = j * 1.3; s.rod([Math.cos(a) * 0.36, Math.sin(a) * 0.36, 0.05], [Math.cos(a + 2.6) * 0.1, Math.sin(a + 2.6) * 0.1, 0.24], 0.075, 0.06, { mat: s.stuff({ ramp: R.wood, paint: (c) => { c.k = 0.4; } }), g: s.group(), blend: 0 }); } }
-  else if (kind === 'totem') { const g = s.group({ disp: rough(0.08, 5) }); s.rod([0, 0, -0.1], [0.06, 0, 2.2], 0.24, 0.2, { mat: wood, g, blend: 0 }); for (let j = 0; j < 3; j++) s.slab([0.02 * j, 0.03, 0.55 + j * 0.62], [0.33, 0, 0], [0, 0.31, 0], [0, 0, 0.1], 0.05, { mat: wood, g, blend: 0.03 }); s.rod([-0.62, 0, 2.05], [0.72, 0, 2.2], 0.09, 0.09, { mat: bone, g, blend: 0 }); for (let j = 0; j < 5; j++) hang(s, [-0.55 + j * 0.28, 0.08, 2.05 + j * 0.03], 0.3 + 0.5 * r(), stick, { wide: 0.04 }); }
+  else if (kind === 'chest') {
+    // (a chest of dark wood bound with bronze, left by those who lived up here; 2: its lid thrown back)
+    const br = s.stuff(plain(R.cloth, [4, 4, 4], 0.2)), g = s.group(), box = s.stuff({ ramp: R.wood, paint: (c) => { c.add = 0.06; c.bump = Math.abs(((c.z * 4.4) % 1) - 0.5) < 0.09 ? -0.2 : (vn(c.x * 3, c.y * 3, c.z * 14) - 0.5) * 0.2; } });
+    s.box([0, 0, 0.26], [0.52, 0, 0], [0, 0.32, 0], [0, 0, 0.28], 0.04, { mat: box, g, blend: 0 });
+    if (n === 1) s.ell([0, 0, 0.5], [0.54, 0, 0], [0, 0.34, 0], [0, 0, 0.24], { mat: box, g, blend: 0 });
+    else { s.box([0, 0, 0.5], [0.44, 0, 0], [0, 0.25, 0], [0, 0, 0.12], 0.02, { mat: s.stuff({ ramp: R.wood, paint: (c) => { c.k = 0.08; } }), g, carve: true, blend: 0 }); s.box([0, -0.42, 0.74], [0.54, 0, 0], [0, 0.07, 0.02], [0, -0.08, 0.3], 0.05, { mat: box, g: s.group(), blend: 0 }); }
+    for (const x of [-0.38, 0.38]) { const g1 = s.group(); s.box([x, 0, 0.27], [0.07, 0, 0], [0, 0.35, 0], [0, 0, 0.29], 0.02, { mat: br, g: g1, blend: 0 }); if (n === 1) s.ell([x, 0, 0.5], [0.07, 0, 0], [0, 0.37, 0], [0, 0, 0.27], { mat: br, g: g1, blend: 0 }); }
+    s.box([0, 0.34, 0.46], [0.1, 0, 0], [0, 0.03, 0], [0, 0, 0.11], 0.02, { mat: br, g: s.group(), blend: 0 });
+  } else if (kind === 'totem') { const g = s.group({ disp: rough(0.08, 5) }); s.rod([0, 0, -0.1], [0.06, 0, 2.2], 0.24, 0.2, { mat: wood, g, blend: 0 }); for (let j = 0; j < 3; j++) s.slab([0.02 * j, 0.03, 0.55 + j * 0.62], [0.33, 0, 0], [0, 0.31, 0], [0, 0, 0.1], 0.05, { mat: wood, g, blend: 0.03 }); s.rod([-0.62, 0, 2.05], [0.72, 0, 2.2], 0.09, 0.09, { mat: bone, g, blend: 0 }); for (let j = 0; j < 5; j++) hang(s, [-0.55 + j * 0.28, 0.08, 2.05 + j * 0.03], 0.3 + 0.5 * r(), stick, { wide: 0.04 }); }
   else if (kind === 'nest') {
     const w = n === 1 ? 1.6 : 1.25, high = 0.62;
     for (let j = 0; j < 210; j++) { const a = r() * 6.28, u = r(), q = w * (0.78 + 0.3 * Math.sin(u * 2.6)), t = a + 0.5 + 0.4 * r(), z = u * high; s.rod([Math.cos(a) * q, Math.sin(a) * q, z], [Math.cos(t) * q * (0.96 + 0.14 * r()), Math.sin(t) * q * (0.96 + 0.14 * r()), z + (r() - 0.4) * 0.26], 0.055 + 0.03 * r(), 0.03, { mat: r() > 0.86 ? bone : stick, g: j % 3 === 0 ? s.group() : Math.max(0, s.groups.length - 1), blend: 0 }); }

@@ -163,6 +163,11 @@ func _fence(x: float, y: float, r: float) -> bool:
 	return (touching(_who) and _held(_who + 1, w, m)) or (touching(_who - 1) and _held(_who - 1, w, m))
 
 
+## (monsters.gd: each is in its own back's measures here already)
+func laid(w: Vector2) -> Vector2:
+	return w
+
+
 ## Which back a place of the map is on: the nearer middle.
 func back_of(w: Vector2) -> int:
 	var best := 0

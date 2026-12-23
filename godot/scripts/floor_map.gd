@@ -74,6 +74,8 @@ var key_gate = null
 ## of radius r may stand at (x, y); null, none. `fits` asks it first, as game.ts free does.
 var land = null
 var fence = null
+## (the walking herd, jungle/herd.gd: its edge is a wall to bodies, and shots fly over it)
+var fence_low := false
 ## (THE SHAFT'S RIM: a step one of its round things refused, taken round it: rim.gd round_step; hero.gd _slide)
 var rounder := Callable()
 ## THE CANYON WALLS ROUND (his words, 18 Dec 2026, from play: “The collision on canyon walls is bad”): on the floors whose rock is
@@ -310,6 +312,8 @@ func flies(x: float, y: float, r: float) -> bool:
 		return true
 	if not SHOOT_OVER:
 		return false
+	if fence_low:
+		return x > r and y > r and x < w - r and y < h - r
 	if not _gaps_made:
 		_make_gaps()
 	if fence != null and not fence.call(x, y, r):

@@ -1324,6 +1324,8 @@ func _ready() -> void:
 	if _arg("louseproof") != "":
 		Louse.LOUSE_PROOF = _arg("louseproof") == "1"
 	# (FROM BACK TO BACK, a proof, off: jungle/herd_walk.gd HERD_WALK: `--herdwalk=1 --place=herdwalk`; its film, --only=herdwalk)
+	# (THE JUNGLE'S PLACES, each behind its own switch, off: jungle/jungle.gd: `--herd=1 --place=herd`)
+	Jungle.hang(_arg)
 	if _arg("herdwalk") != "":
 		HerdWalk.HERD_WALK = _arg("herdwalk") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
@@ -2422,6 +2424,7 @@ func _armed() -> void:
 
 ## THE WALKING BEASTS, a proof (jungle/louse.gd LOUSE_PROOF, off): the place "louse", while he is on it; else null.
 const Louse := preload("res://scripts/jungle/louse.gd")
+const Jungle := preload("res://scripts/jungle/jungle.gd")
 const HerdWalk := preload("res://scripts/jungle/herd_walk.gd")
 var louse = null
 
@@ -2429,7 +2432,7 @@ var louse = null
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
-	louse = Louse.new() if Louse.LOUSE_PROOF and where == "louse" else (HerdWalk.new() if HerdWalk.HERD_WALK and where == "herdwalk" else null)
+	louse = Louse.new() if Louse.LOUSE_PROOF and where == "louse" else (HerdWalk.new() if HerdWalk.HERD_WALK and where == "herdwalk" else Jungle.make(where))
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
@@ -2596,11 +2599,13 @@ func _build(where: String, arrive: String) -> void:
 		louse.hero = hero
 		louse.sfx = hero.sfx
 		if louse is Louse:
-			louse.herd = _arg("herd") == "1"
+			louse.herd = _arg("louseherd") == "1"
 			louse.lay(floor_layer, _place)
 		else:
 			louse.map = map
 			louse.stands = stands
+			if Jungle.has(where):
+				louse.main = self
 			louse.lay(floor_layer, _place)
 		_place.add_child(louse)
 	hero.map = map
@@ -3125,6 +3130,8 @@ func _build(where: String, arrive: String) -> void:
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
 		if louse != null:
 			louse.monsters = monsters
+			if louse.has_method("people"):
+				louse.people()
 			_veil.material.set_shader_parameter("deep", 0.3)
 			_veil.material.set_shader_parameter("veil_a", 0.0)
 	if is_home(where):
@@ -3480,7 +3487,15 @@ func _music_place() -> String:
 	# boss's arena, the title theme: music.gd `final`)
 	if place == "final":
 		return "final"
+	if Jungle.has(place):
+		return Jungle.PLACES[place]["song"]
 	return "town" if place == "town" else "vellum" if place == "camp" else "f%d" % depth_of(place)
+
+
+## (THE WALKING HERD'S END, jungle/herd.gd: the mouth, while its own switch is on; else the floor simply ends there)
+func herd_end() -> void:
+	if Louse.LOUSE_PROOF:
+		go_to(Jungle.PLACES[place]["next"], "start")
 
 
 ## Is there a fight on: something awake within reach of him (game.ts inFight; no doors here yet to shut one in)?
@@ -4884,6 +4899,10 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 func _shoot(hero: Hero, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
+	if _arg("only") == "herd":
+		await load("res://scripts/jungle/check_herd.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "herdwalk":
 		await load("res://scripts/jungle/check_herd_walk.gd").new().run(self, hero, dir)
 		get_tree().quit()
