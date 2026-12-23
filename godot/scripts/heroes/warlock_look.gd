@@ -471,7 +471,9 @@ class _Mover extends Sprite2D:
 	var look
 
 	func _process(_dt: float) -> void:
-		look._mover_follows(self)
+		# (his old look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look._mover_follows(self)
 
 
 func _step_nodes() -> void:

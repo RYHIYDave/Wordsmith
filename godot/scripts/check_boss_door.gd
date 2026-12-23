@@ -279,6 +279,7 @@ func _fight() -> void:
 		stage = 3
 		await M._d_kill(F.targets[0])
 	else:
+		await M.scene_over()
 		await _until(func(): return F.begun, 5.0)
 		expect = "You left the fight."
 		stage = 3

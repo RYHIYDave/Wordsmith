@@ -453,6 +453,8 @@ var _y1 := -(1 << 30)
 var _ax := 0.0
 var _ay := 0.0
 var _turned := false
+## (the stream cut short at this second of the fire's clock: fire_painted)
+var stopped := INF
 var _fx := 1.0
 var _fy := 0.0
 var _fxh := 1.0
@@ -835,7 +837,7 @@ func fire(t: float, cx: float, cy: float, aim: float, mouth: bool, mx: float, my
 	# THE LANES LEFT BURNING
 	for li in lanes.size() >> 1:
 		var since := t - lanes[li * 2 + 1]
-		if since < 0.0 or since > burn + scorch:
+		if since < 0.0 or since > burn + scorch or lanes[li * 2 + 1] > stopped:
 			continue
 		var d := land
 		while d <= reach:
@@ -983,7 +985,7 @@ func _flames(t: float, cx: float, cy: float, aim: float, mouth: bool, mx: float,
 	for li in lanes.size() >> 1:
 		var la := lanes[li * 2]
 		var since := t - lanes[li * 2 + 1]
-		if since < 0.0 or since > burn:
+		if since < 0.0 or since > burn or lanes[li * 2 + 1] > stopped:
 			continue
 		# (it dies back from its end toward him)
 		var out := reach if since < burn - die else land + (reach - land) * clamp01(1.0 - (since - (burn - die)) / die)
@@ -1007,7 +1009,7 @@ func _flames(t: float, cx: float, cy: float, aim: float, mouth: bool, mx: float,
 			var tall := big * (17.0 + 13.0 * hash3(sd, 3, 586)) * flick * (1.0 + 0.6 * fresh) * end
 			_flame(qx, qy, tall, big * (11.0 + 5.0 * hash3(sd, 4, 587)) * (0.8 + 0.2 * end), t, sd, 0.5 + 0.5 * fresh)
 	var now := fire_way(t, mini)
-	if is_nan(now) or not mouth:
+	if is_nan(now) or not mouth or t >= stopped:
 		return
 	var hit := MINI_HIT if mini else FIRE_HIT
 	# THE STREAM: the whip's after-images, low and dull, then the stream itself, a roaring river of flame thick near him
@@ -1104,9 +1106,11 @@ static func rings_painted(t: float, aim: float) -> RefCounted:
 
 
 ## His fire, or a mini fleshmancer's (`mini`), painted in the frame of one facing (fx, fy), drawn with `hand`; its mouth at
-## the skull's jaws (a mini's: between his claws, a fixed place).
-static func fire_painted(t: float, fx: float, fy: float, hand: int, mini: bool, air: bool) -> RefCounted:
+## the skull's jaws (a mini's: between his claws, a fixed place). `stop`: when the stream was cut short, NAN if it was not (perils.gd fm_cut).
+static func fire_painted(t: float, fx: float, fy: float, hand: int, mini: bool, air: bool, stop := NAN) -> RefCounted:
 	var c := new(MINI_ROOM if mini else FIRE_ROOM)
+	if not is_nan(stop):
+		c.stopped = stop
 	c.facing(fx, fy, hand)
 	if not air:
 		c.fire(t, 0.0, 0.0, 0.0, false, 0.0, 0.0, false, mini)
@@ -1130,7 +1134,8 @@ static func picture(kind: String, k: int, air: bool, aim: float, aim2: float, fx
 		"rings":
 			c = rings_painted(t, aim)
 		_:
-			c = fire_painted(t, fx, fy, hand, mini, air)
+			# (his fire has no second aim: `aim2` is when it was cut short)
+			c = fire_painted(t, fx, fy, hand, mini, air, aim2)
 	var got: Array = c.cut()
 	got[1] = Vector2(got[1]) - Vector2(c._ax, c._ay)
 	return got

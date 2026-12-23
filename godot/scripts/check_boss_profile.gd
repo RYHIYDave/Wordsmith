@@ -414,6 +414,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		boss.wake_up()
 		mate.wake_up()
 	h._place()
+	await M.scene_over()
 	# (what the record keeps of each, read now: the one who falls first is gone from the floor before the fight ends)
 	var b_life: float = boss.max_life
 	var b_basic := _basic_id(boss)
