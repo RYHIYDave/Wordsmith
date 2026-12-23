@@ -10,7 +10,7 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | 21 | the open dunes: `dunes`, `_n1`, `_n2` | its own six (`dunefolk/`) | The Buried Crown (`sandking`) | in | 281 | 65 |
 | 22 | the slot canyon: `canyon`, `_n1`, `_n2` | its own four and three of the dunes' (`canyonfolk/`) | The Drowned Drover (`flood`) | in | 236 | 114 to 116 |
 | 23 | the oasis town: `oasis_town`, `_n1`, `_n2` | its own four, a rider, two of the canyon's (`townfolk/`) | The Fire Djinn (`djinn`) | in | 292 | 119 to 129 |
-| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh2`) | none yet | 360, five flasks | 104 to 127 |
+| 24 | the pyramid: `pyramid_floor`, `_n1`, `_n2` | its own five (`tombfolk/`: mummies, scarabs, cobras, priests, the guardian); STAND-INS for the guards and bowmen of its packs (boneward, archer) | The Pharaoh (`pharaoh2`) | in (`pharaoh2intro`) | 360, five flasks | 98 to 105 |
 | 25 | the salt flat: `salt`, one | its own three (`saltfolk/`), the dunes' giant; the dunes' JACKALS stand in for the scarabs and jackal priests | The Thirst (`saltworm`) | in | he comes as the hero walks in | 73 to 116; the hero won three fights of four when last weighed |
 
 "To the boss" is the first laying walked and fought by the level select's Warrior of that floor on the autopilot; "he lives" a careful Warrior.
@@ -20,7 +20,7 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 | 21 dunes | 156 | 13.0, the king 47.6, his entrance 2.8 |
 | 22 canyon | 145 | 28.0, the flood spirit 1.6 |
 | 23 town | 134 | 19.2, the djinn 7.0 |
-| 24 pyramid | 185 | 18.7, the pharaoh 12.9 |
+| 24 pyramid | 185 | 18.7, the pharaoh 14.7 |
 | 25 salt flat | 146 | 10.7, the worm in it |
 
 (From the practice room's door, the check's own print. A boss's pictures come in as he is met: the king at most 46 MB, the worm 41, the djinn 43.)
@@ -29,7 +29,7 @@ One switch: `desert.gd DESERT`, off. `--desert=1 --place=dunes|canyon|town|pyram
 
 | `--ownfolk=0` every floor's own monsters (the stand-ins) | `--sandking=0` `--flood=0` `--djinn=0` `--pharaoh2=0` `--saltfight=0` the bosses |
 | --- | --- |
-| `--sandkingintro=0` `--floodintro=0` `--djinnintro=0` `--saltintro=0` their entrances | `--oasis=0` `--saltflat=0` the two places themselves |
+| `--sandkingintro=0` `--floodintro=0` `--djinnintro=0` `--pharaoh2intro=0` `--saltintro=0` their entrances | `--oasis=0` `--saltflat=0` the two places themselves |
 
 Not the desert's: HERO_BAR_OFF is on, LINE_ONE_SIZE and every other boss's
 entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss_cines/`).
@@ -63,7 +63,12 @@ entrance but the Headsman's and the Chained One's are off (`boss_cine.gd`, `boss
 - STAND-INS LEFT: the dunes' jackals for the salt flat's 46 scarabs and 17 jackal priests (`place` in `assets/salt/monsters.json`): the pyramid has
   both now, but its scarabs go by the pyramid's own swarm (`pyramid_floor.gd _tomb`), so they do not simply move over. The pyramid's guards, bowmen.
 - THE FIRST PHARAOH (art/desert-pharaoh) IS TURNED DOWN AND OUT: nothing of him comes back in. The one that stands there is art/desert-pharaoh-2
-  2fb5cc96. No entrance of his is made. He cannot be fought again after a fall yet.
+  953a326b ("PHARAOH 2: DONE"). Tuned there for floor 13's hero (`pharaoh2.gd` HARD 1.35, LIFE 13,600); here 1.5 and 30,000: to be set again if
+  floor 24's hero changes. He cannot be fought again after a fall yet: he is laid by his room, not by the floor's list, and `remake` does not know him.
 - Songs of the desert's own: borrowed from floors 7, 8, 11, 13, 15.
 - The town's first look (`assets/oasis`, 3.2 MB) is still there, and no floor uses it.
-- The pharaoh's entrance: stills only on art/desert-pharaoh-2 (f8ac30b9), its switch off there; not merged.
+
+## If a phone is slow
+
+The pyramid is the heaviest: `tombfolk/in_pyramid.gd` AWAKE (58, the most of its dead up at once) and CALLS_TILL (16, none is called while more than
+these are up) are the numbers to lower.
