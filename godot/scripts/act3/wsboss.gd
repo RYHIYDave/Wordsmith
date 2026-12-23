@@ -557,7 +557,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if t1 > float(CS[0]) and t1 < float(SK[1]) and int(a1.get("struck", 0)) == 0 and open_to(hero):
 				var r := rel_of(m.world.x, m.world.y, fx, fy, hero.world.x, hero.world.y)
 				# (BY HIS PROFILE, his switch on: as wide as his entry's "charge.half"; else today's)
-				if r.x > -1.4 and r.x < 1.9 and absf(r.y) < sz(m, "charge", "half", float(TU("charge")["half"])):
+				if r.x > -1.4 and r.x < 1.9 and absf(r.y) < sz(m, "charge", "half", AR.WIDE if AR.on() else float(TU("charge")["half"])):
 					a1["struck"] = 1
 					blow(m, hero, float(a["dmg"]))
 					var side := 1.0 if r.y >= 0.0 else -1.0
@@ -605,7 +605,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			hero.kick(7.0)
 			meld_begins(m, mi, fx, fy, hero)
 			var now := float(a1.get("clock", 0.0))
-			a1["meldUntil"] = now + float(D()["melds"][mi]["dodge"])
+			a1["meldUntil"] = now + float(D()["melds"][mi]["dodge"]) + (float(AR.MORE.get(mi, 0.0)) if AR.on() else 0.0)
 			a1["floorUntil"] = now + float(D()["melds"][mi]["end"])
 		"wsboss:death":
 			var DE: Dictionary = A("DEATH")
@@ -631,7 +631,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var r := rel_of(m.world.x, m.world.y, fx, fy, hero.world.x, hero.world.y)
 			var d := r.length()
 			# (BY HIS PROFILE, his switch on: as far as his entry's "gore.reach"; else today's)
-			if d <= sz(m, "gore", "reach", float(TU("gore")["reach"])) and (d < 1.2 or absf(atan2(r.y, r.x)) <= float(TU("gore")["half"])):
+			if d <= sz(m, "gore", "reach", float(TU("gore")["reach"])) and (d < 1.2 or absf(atan2(r.y, r.x)) <= (AR.GORE_HALF if AR.on() else float(TU("gore")["half"]))):
 				blow(m, hero, float(a["dmg"]))
 				knock(hero, m.world, float(TU("gore")["throw"]))
 		"wsboss:stomp":
@@ -652,7 +652,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var slams: Array = D()["slams"]
 			var lock := false
 			for s in slams:
-				if t1 > float(s) - float(TU("power")["lock"]) and t1 <= float(s) + 0.25:
+				if t1 > float(s) - (float(AR.HAMMER["lock"]) if AR.on() else float(TU("power")["lock"])) and t1 <= float(s) + 0.25:
 					lock = true
 			if not lock and t1 > float(PW["cast"]):
 				var third: bool = t1 > float(slams[1])
@@ -753,6 +753,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var c := Vector2(float(a1.get("cx", hero.world.x)), float(a1.get("cy", hero.world.y)))
 			for pod in A("SPORE_PODS"):
 				var q := c + Vector2(float(pod["at"][0]), float(pod["at"][1])) / tile()
+				if AR.on() and is_same(pod, A("SPORE_PODS")[0]):
+					q = AR.ahead(self, hero, 0.7)
 				if not on_arena(q.x, q.y, 0.4):
 					continue
 				peril(m, "wsboss:trap", q, _named(m, "poison", {"t": -(float(pod["land"]) - float(SP["burst"])), "dur": float(TU("spore")["lie"]), "dmg": roll, "el": "phys", "b": c.x, "c": c.y}))
@@ -793,7 +795,9 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 	var fits := func(q: Vector2, r: float) -> bool: return on_arena(q.x, q.y, r)
 	match id:
 		"eruption":
-			for v in A("ERUPT_VENTS"):
+			if AR.on():
+				lay["spots"] = AR.vents(m.world, (AR.ahead(self, hero, 0.5) - m.world).normalized(), 0)
+			for v in (A("ERUPT_VENTS") if not AR.on() else []):
 				var w := own(m.world.x, m.world.y, fx, fy, float(v["at"][0]), float(v["at"][1]))
 				if fits.call(w, 0.4):
 					lay["spots"].append({"x": w.x, "y": w.y, "t": float(v["t"]) - S, "k": float(v["fan"]) * 10.0 + float(v["j"])})
@@ -829,6 +833,9 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 			for c in A("FUMES_CLOUDS"):
 				var w := own(m.world.x, m.world.y, fx, fy, float(c["at"][0]), float(c["at"][1]))
 				var R := float(c["R"]) / tile()
+				if AR.on() and i in [0, 3]:
+					# (two of them out of the floor under the hero)
+					w = AR.ahead(self, hero, 0.3 + 0.4 * i) + Vector2(randf_range(-0.4, 0.4), randf_range(-0.4, 0.4))
 				var d := w.distance_to(C)
 				var most := float(P["floor"]) - R * 0.6
 				if d > most:
@@ -844,7 +851,12 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 				var ang := randf_range(0.0, TAU)
 				var r := sqrt(randf()) * (float(P["floor"]) - 0.7)
 				var q := C + Vector2(cos(ang), sin(ang)) * r
-				if q.distance_to(m.world) < 1.6 or (lay["spots"] as Array).any(func(o): return Vector2(o["x"], o["y"]).distance_to(q) < 2.2):
+				if AR.on() and tries <= 3:
+					# (the first of them about the hero)
+					q = AR.ahead(self, hero, 0.35) + Vector2.from_angle(TAU * randf()) * (0.0 if tries == 1 else 2.3)
+					if not fits.call(q, 0.5):
+						continue
+				if q.distance_to(m.world) < (1.6 if not AR.on() or tries > 1 else 0.9) or (lay["spots"] as Array).any(func(o): return Vector2(o["x"], o["y"]).distance_to(q) < 2.2):
 					continue
 				lay["spots"].append({"x": q.x, "y": q.y, "t": float(WF["first"]) + float(WF["over"]) * i / float(WF["spots"]), "k": i})
 				i += 1
@@ -910,7 +922,7 @@ func _contagion(lay: Dictionary, m, hero, C: Vector2, P: Dictionary) -> void:
 		at[k] = minf(at[k], float(sd[2]))
 		open.append(k)
 		lay["spots"].append({"x": sd[0], "y": sd[1], "t": sd[2], "k": lay["spots"].size()})
-	var step: Array = CO["step"]
+	var step: Array = CO["step"] if not AR.on() else [float(CO["step"][0]) * AR.SICK, float(CO["step"][1]) * AR.SICK]
 	while not open.is_empty():
 		var bi := 0
 		for q in range(1, open.size()):

@@ -44,6 +44,10 @@ static func _moving(hero) -> bool:
 
 
 ## `tick`: his ground that hurts again and again while he stays in it (BOSSES HIT HARDER, hero.gd: as today).
+## (a check's own: what struck, by the name of what laid it; null in the game)
+static var heard = null
+
+
 static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := true, tick := false) -> bool:
 	var hero = P.hero
 	if dodge and _moving(hero):
@@ -52,6 +56,8 @@ static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := tru
 	var of = p.get("of") if tick else null
 	if of != null:
 		p.erase("of")
+	if heard != null:
+		heard.append([str(p["a1"]).substr(7), mult])
 	P._hurt(p, float(p["dmg"]) * mult, at if at != Vector2.INF else Vector2(p["x"], p["y"]), str(p.get("el", "")), tick)
 	if of != null:
 		p["of"] = of
@@ -238,7 +244,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			if t < float(SP["sprout"]):
 				return t < float(p["dur"])
 			if float(p["a"]) == 0.0:
-				if t <= float(p["dur"]) - 1.0 and h.distance_to(at) <= float(S["near"]):
+				if t <= float(p["dur"]) - 1.0 and h.distance_to(at) <= (AR.SNAP if AR.on() else float(S["near"])):
 					p["a"] = t
 					_snd(P, "wsn_thorns_shut", "poison", 0.6)
 					p["dur"] = minf(float(p["dur"]), t + float(S["swell"]) + float(S["long"]) + 0.1)
@@ -353,6 +359,9 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				_hurt(P, p, float(T2["ring"]["dmg"]), at, false)
 		"eruption":
 			var E: Dictionary = WS.A("ERUPT")
+			var him = _him(p)
+			if him != null and t0 < float(AR.ERUPT["again"]) and t >= float(AR.ERUPT["again"]):
+				(lay["spots"] as Array).append_array(AR.vents(at, (AR.ahead(him.h2, hero, 0.55) - at).normalized(), 1))
 			for v in lay.get("spots", []):
 				if int(v.get("done", 0)) != 0 or t < float(v["t"]) or t > float(v["t"]) + float(E["burst"]) + float(E["hold"]):
 					continue
@@ -364,11 +373,13 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			for s in lay.get("spots", []):
 				var r := int(s.get("r", 0))
 				if r == 1 and t0 < float(s["t"]) - float(H["fall"]) - float(H["warn"]) and t >= float(s["t"]) - float(H["fall"]) - float(H["warn"]):
-					s["x"] = h.x + randf_range(-0.4, 0.4)
-					s["y"] = h.y + randf_range(-0.4, 0.4)
+					var q0: Vector2 = AR.ahead(_him(p).h2, hero, 0.6) if _him(p) != null else h
+					s["x"] = q0.x + randf_range(-0.4, 0.4)
+					s["y"] = q0.y + randf_range(-0.4, 0.4)
 				if r == 2 and t0 < float(s["t"]) - float(H["boltWarn"]) and t >= float(s["t"]) - float(H["boltWarn"]):
-					s["x"] = h.x
-					s["y"] = h.y
+					var q0: Vector2 = AR.ahead(_him(p).h2, hero, 0.35) if _him(p) != null else h
+					s["x"] = q0.x
+					s["y"] = q0.y
 				if int(s.get("done", 0)) != 0 or t0 >= float(s["t"]) or t < float(s["t"]):
 					continue
 				s["done"] = 1

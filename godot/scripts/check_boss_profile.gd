@@ -2469,7 +2469,7 @@ func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, w
 	var d := {"shape": "fn", "act": act, "label": id}
 	match id:
 		"wsboss:charge":
-			var half: float = float(TU["charge"]["half"]) + PAD
+			var half: float = WSB.AR.WIDE + PAD
 			d["fn"] = func(q: Vector2) -> bool:
 				var u: Vector2 = (q - o).rotated(-(face.call() as Vector2).angle())
 				return absf(u.y) <= half and u.x >= -1.4 - PAD and u.x <= float(a1.get("lane", 6.0)) + 1.9 + PAD
@@ -2478,7 +2478,7 @@ func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, w
 			d["left_fn"] = func() -> float: return _ws_charge_left(boss, act, o, face.call())
 		"wsboss:gore":
 			var hit := float(WSB.A("GORE")["hit"])
-			d["fn"] = func(q: Vector2) -> bool: return _ws_gore(q, o, face.call(), float(TU["gore"]["reach"]) + PAD, float(TU["gore"]["half"]) + 0.1)
+			d["fn"] = func(q: Vector2) -> bool: return _ws_gore(q, o, face.call(), float(TU["gore"]["reach"]) + PAD, WSB.AR.GORE_HALF + 0.1)
 			d["len"] = hit / rate
 			d["until"] = t + (hit + 0.05) / rate
 		"wsboss:stomp":

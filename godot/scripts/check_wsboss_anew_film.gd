@@ -319,6 +319,7 @@ func _direct() -> void:
 ## HOW OFTEN EACH MOVE HITS (`--film=casts --hand=good|careless --part=saddle|foot --class=<c> --cap=<s> [--kite=6]`): his moves in turn, his life and the hero's held; of every one
 ## how many were used and how many struck him.
 var _casts := []
+var _hits := []
 var _pool := []
 
 
@@ -327,6 +328,13 @@ func _cast() -> void:
 		return
 	_t += M.get_process_delta_time()
 	h.life = maxf(h.life, h.max_life * 0.8)
+	if WSM.heard == null:
+		WSM.heard = []
+	for q in WSM.heard:
+		var mv: String = {"rings": "stomp", "meteor": "flame", "ice": "frost", "orb": "lightning", "trap": "poison"}.get(q[0], q[0])
+		if mv != "slamring":
+			_hits.append([_t, mv, q[1] * 0.17, 0.0])
+	WSM.heard = []
 	var foot: bool = M._arg("part") == "foot"
 	var A: Dictionary = _b.h2.a1
 	if foot and _b.h2.in_saddle():
@@ -350,6 +358,9 @@ func _cast() -> void:
 		if not is_same(act, _was):
 			_was = act
 			var id: String = _b.h2._id().trim_prefix("wsboss:")
+			# (struck out of his hands: no meld)
+			if act.has("down") and not _casts.is_empty():
+				_casts.pop_back()
 			_casts.append([id if id != "meld" else _b.h2.meld_of(), _bt()])
 		return
 	var L: Array = ["charge", "charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"] if not foot else WX.D()["meldIds"].duplicate()
@@ -395,25 +406,24 @@ func casts() -> void:
 	for c in _casts:
 		N[c[0]] = N.get(c[0], [0, 0, 0.0, 0.0])
 		N[c[0]][0] += 1
+	# (the boar's and the hammer's blows from the hero's own list; what his marks did from theirs)
 	for q in rec["blows"]:
 		var mv := str(q["mv"]).trim_prefix("wsboss:")
-		mv = {"zap": "lightning", "burning": "flame"}.get(mv, mv)
+		if mv in ["charge", "gore", "power"]:
+			_hits.append([float(q["t"]), mv, float(q["share"]), float(q["top"])])
+	_hits.sort_custom(func(a, b): return a[0] < b[0])
+	for q in _hits:
 		var last = null
 		for c in _casts:
-			if float(c[1]) <= float(q["t"]) + 0.05 and (c[0] == mv or (mv == "slam" and N.has(c[0]) and not c[0] in ["spent", "winded"])):
+			if float(c[1]) <= float(q[0]) + 0.05 and c[0] == q[1]:
 				last = c
 		if last == null:
-			N[mv] = N.get(mv, [0, 0, 0.0, 0.0])
-			continue
-		if mv == "slam":
-			N["(the slam's ring)"] = N.get("(the slam's ring)", [0, 0, 0.0, 0.0])
-			N["(the slam's ring)"][1] += 1
 			continue
 		if last.size() < 3:
 			last.append(1)
-			N[mv][1] += 1
-		N[mv][2] += float(q["share"])
-		N[mv][3] = maxf(N[mv][3], float(q["top"]))
+			N[q[1]][1] += 1
+		N[q[1]][2] += q[2]
+		N[q[1]][3] = maxf(N[q[1]][3], q[3])
 	print("WSCASTS " + JSON.stringify({"hand": M._arg("hand"), "class": M._arg("class"), "kite": M._arg("kite"), "secs": rec["t"], "broken": _b.h2.a1.get("brokeN", 0) if is_instance_valid(_b) else 0, "turned": _b.h2.a1.get("turnedBy", []) if is_instance_valid(_b) else [], "n": N}))
 
 

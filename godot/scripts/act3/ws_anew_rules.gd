@@ -2,7 +2,7 @@
 ## saddle one word makes one attack, the boar's own moves between; at half his life the boar dies; on foot two words, his and his shade's, make a meld, and the meld the attack.
 ##   1. WHAT A WORD MAKES DOES NOT CARE WHOM IT HITS: the hammer's third blow, a burning stone, the storm's ball (it strikes at whoever is nearer), the thorns, the ice (the boar slides
 ##      on it past you). Led onto him or his boar it hurts HIM, and he reels TURNED.secs (`turned`). At most once a word.
-##   2. THE MELD CAN BE STRUCK while the two words hang (MELD.hold): three blows, or one great one, and it goes off in his own hands: down BROKEN.secs, his shade blown apart. The next
+##   2. THE MELD CAN BE STRUCK while the two words hang (MELD.hold): struck half as hard again as this hero strikes as a rule (three quick blows, or one great one), it goes off in his own hands: down BROKEN.secs, his shade blown apart. The next
 ##      comes quicker and is held up out of reach: never twice running.
 ##   3. A MOVE CAN HIT: he turns with the hero until LOCK (seconds into the move), what is thrown is thrown ahead of the way the hero runs (`ahead`).
 extends RefCounted
@@ -13,17 +13,27 @@ const AN := preload("res://scripts/act3/wsboss_anew.gd")
 const MELD := {"write": [0.1, 0.62], "up": 0.62, "its": [0.4, 0.95], "hold": [0.95, 1.95], "meet": 2.12, "melded": 2.16, "raise": [1.83, 2.12], "slam": 68.0 / 30.0, "long": 3.3}
 const ART := {"MELD": MELD}
 const TURNED := {"secs": 2.0, "life": 0.03}
-const BROKEN := {"secs": 2.5, "life": 0.03, "blows": 3, "blow": 0.0011, "great": 0.0105, "quick": 1.35}
+const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.5, "least": 0.011, "most": 0.03, "quick": 1.35}
 ## (until when he turns with the hero, seconds into each move; his melds till a third of a second before the slam)
-const LOCK := {"charge": 0.62, "gore": 0.36, "stomp": 0.5, "frost": 0.56, "meld": 1.93}
+const LOCK := {"charge": 0.96, "gore": 0.56, "stomp": 0.5, "frost": 0.66, "meld": 1.93}
 const TURN := 5.2
 ## The hammer: how much quicker it follows for the third blow, and how near him the first two may come (he pulls them off himself).
-const HAMMER := {"lag": 2.1, "third": 3.0, "off": 2.5, "near": 1.75}
+const HAMMER := {"lag": 2.1, "third": 3.6, "lock": 0.2, "off": 2.5, "near": 1.75}
 ## The stones: how many are thrown at the hero, how long before they land they are, how near him one must land to strike him.
-const STONES := {"aimed": 8, "lead": 0.68, "near": 1.9}
+const STONES := {"aimed": 6, "lead": 0.68, "near": 1.9}
 ## The storm's ball: pushed off from his hand, harmless so long; how fast; each strike shown so long before it falls, as far round; how often; how near him it takes him for the nearer.
 const BALL := {"from": 1.7, "calm": 0.9, "pace": 2.15, "mark": 0.42, "zap": 0.95, "every": 0.85, "near": 2.0}
 const THORN := 1.05
+## His charge strikes as far to either side of its middle; a thorn shuts on what comes so near it (the first of them thrown where the hero runs to).
+const WIDE := 1.6
+const GORE_HALF := 1.05
+const SNAP := 1.05
+## Eruption: the splits (degrees off his way to the hero); the second lot shows `again` seconds after the slam, at where the hero runs to by then, and blows `after` the first; each split's vents, tiles from him.
+const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from": 1.0, "step": 1.05, "vents": 5, "blow": 0.62, "every": 0.17}
+## Contagion spreads so much quicker (its steps shorter).
+const SICK := 0.78
+## (what comes of a meld lasts so much longer than today's: the next waits for it)
+const MORE := {"eruption": 1.0}
 
 static var _acts: Array = []
 
@@ -49,6 +59,18 @@ static func ahead(w, hero, secs: float) -> Vector2:
 	return hero.world + (v * secs).limit_length(1.5)
 
 
+## One lot of splits out of `at`, the middle one the way `f`; `w` 0 the first, 1 the second, which is aimed anew when the first is about to blow and stands where the hero stepped to.
+static func vents(at: Vector2, f: Vector2, w: int) -> Array:
+	var out := []
+	var fan := 3 * w
+	for a in ERUPT["fans"]:
+		for j in int(ERUPT["vents"]):
+			var q: Vector2 = at + f.rotated(deg_to_rad(float(a))) * (float(ERUPT["from"]) + float(ERUPT["step"]) * j)
+			out.append({"x": q.x, "y": q.y, "t": float(ERUPT["blow"]) + float(ERUPT["every"]) * j + float(ERUPT["after"]) * w, "k": fan * 10.0 + j})
+		fan += 1
+	return out.filter(func(v): return preload("res://scripts/act3/wsboss.gd").on_arena(v["x"], v["y"], 0.4))
+
+
 ## Each step, whatever he does (wsboss.gd tick): how the hero runs; blows on the meld he holds. True: it is broken.
 static func tick(w, m, dt: float, hero) -> bool:
 	var A: Dictionary = w.a1
@@ -60,17 +82,18 @@ static func tick(w, m, dt: float, hero) -> bool:
 		A["hv"] = (A.get("hv", Vector2.ZERO) as Vector2).lerp(v if v.length() < 9.0 else Vector2.ZERO, minf(1.0, dt * 9.0))
 	var had := float(A.get("lifeWas", m.life))
 	A["lifeWas"] = m.life
+	# (how hard this hero strikes him as a rule, a share of his life a second: what is struck out of his hands is struck harder than that)
+	var lost: float = clampf((had - m.life) / m.max_life, 0.0, 0.03)
+	A["hard"] = lerpf(float(A.get("hard", 0.009)), lost / maxf(dt, 0.001), minf(1.0, dt / 12.0))
 	if w.act == null or w._id() != "wsboss:meld":
 		return false
 	var t := float(w.act["t"])
 	if int(A.get("high", 0)) != 0 or t < float(MELD["hold"][0]) or t > float(MELD["hold"][1]):
 		return false
-	var lost: float = (had - m.life) / m.max_life
-	if lost < float(BROKEN["blow"]):
-		return false
-	w.act["blows"] = int(w.act.get("blows", 0)) + 1
-	w.act["struckAt"] = t
-	if int(w.act["blows"]) < int(BROKEN["blows"]) and lost < float(BROKEN["great"]):
+	w.act["lost"] = float(w.act.get("lost", 0.0)) + lost
+	if lost > 0.0:
+		w.act["struckAt"] = t
+	if float(w.act["lost"]) < clampf(float(A["hard"]) * float(BROKEN["share"]), float(BROKEN["least"]), float(BROKEN["most"])):
 		return false
 	broken(w, m, hero)
 	return true

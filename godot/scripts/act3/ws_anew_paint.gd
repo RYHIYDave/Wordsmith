@@ -153,9 +153,9 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 			var hit := float(WS.A("CHARGE_STRIKE")[1])
 			if t > 0.12 and t < hit + 0.5:
 				var from := Vector2(float(a.get("x0", m.world.x)), float(a.get("y0", m.world.y)))
-				var half := WS.sz(m, "charge", "half", float(WS.TU("charge")["half"]))
+				var half := WS.sz(m, "charge", "half", AR.WIDE)
 				var lock := t >= float(AR.LOCK["charge"])
-				var k := c01((t - 0.12) / (float(AR.LOCK["charge"]) - 0.12)) * 0.45 + (0.55 * c01((t - float(AR.LOCK["charge"])) / 0.24) if lock else 0.0)
+				var k := c01((t - 0.12) / (float(AR.LOCK["charge"]) - 0.12)) * 0.8 + (0.2 * c01((t - float(AR.LOCK["charge"])) / 0.08) if lock else 0.0)
 				for s in [-1.0, 1.0]:
 					var o: Vector2 = from + f * 1.5 + f.orthogonal() * s * half * 0.8
 					g.fissure(K.rift(o, o + f * maxf(1.0, float(a.get("lane", 6.0)) - 0.4), 11.0 + s), 9.0, K.FIRE, 1.0 if lock else 0.4 + 0.15 * sin(t * 40.0), k, c01((hit + 0.5 - t) / 0.4))
@@ -164,7 +164,7 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 			if t > 0.16 and t < hit + 0.3:
 				var r := WS.sz(m, "gore", "reach", float(WS.TU("gore")["reach"]))
 				for i in 5:
-					var w := f.rotated((i - 2) * 0.36)
+					var w := f.rotated((i - 2) * 0.48)
 					g.fissure(K.rift(m.world + w * 1.0, m.world + w * r, 30.0 + i, 0.1), 6.0, K.FIRE, 0.9, c01((t - 0.16) / (hit - 0.2)), c01((hit + 0.3 - t) / 0.3))
 		"stomp":
 			var hit := float(WS.A("STOMP")["hit"])
@@ -204,7 +204,8 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 		"eruption":
 			# (three splits run out through where the fire will stand)
 			var cuts: Dictionary = p.get_or_add("cuts", {})
-			if cuts.is_empty():
+			if int(p.get("cut_n", 0)) != spots.size():
+				p["cut_n"] = spots.size()
 				var fans := {}
 				for v in spots:
 					(fans.get_or_add(roundi((float(v["k"]) - fposmod(float(v["k"]), 10.0)) / 10.0), []) as Array).append(v)
@@ -219,7 +220,7 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 						from = to
 					cuts[k] = q
 			for k in cuts:
-				g.fissure(cuts[k], 13.0, K.FIRE, end, c01(t / 0.55), end)
+				g.fissure(cuts[k], 13.0, K.FIRE, end, c01((t - (0.7 if int(k) >= 3 else 0.0)) / 0.45), end)
 			for v in spots:
 				var u := t - float(v["t"])
 				if u > 0.0 and u < 0.35:
