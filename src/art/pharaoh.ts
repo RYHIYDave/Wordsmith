@@ -157,7 +157,7 @@ export const KING_K = 1.06;
 export const KING_CANVAS = { w: 1180, h: 640, ax: 590, ay: 420 } as const;
 
 /** HIS FACE, `at` its middle, `up` and `fwd` its ways: laid into `sc`. A mask 21 wide and 40 tall. */
-export function face(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number, empty: boolean, mouth = 0, bearded = true): void {
+export function face(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number, empty: boolean, mouth = 0, bearded = true, shut = false): void {
   const loc = (p: V3): V3 => {
     const v = sub(p, at);
     return [dot(v, fwd) / k, dot(v, left) / k, dot(v, up) / k];
@@ -185,6 +185,8 @@ export function face(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number, e
       const a = Math.abs(l);
       // the eyes: long, painted round in lapis, burning in the dark
       const ey = 5.6 + (a - 4.6) * 0.16;
+      // (closed: a lid, and its long lashes' line)
+      if (shut && a > 1 && a < 10 && Math.abs(u - ey) < 3) return Math.abs(u - (ey - 1 + (a - 5) ** 2 * 0.06)) < 0.8 ? LAPIS[1] : null;
       if (a > 1.7 && a < 8 && Math.abs(u - ey) < 1.9 * Math.sqrt(Math.max(0, 1 - ((a - 4.8) / 3.3) ** 2))) return a > 3.2 && a < 6.6 && Math.abs(u - ey) < 1.05 ? (a > 4 && a < 5.7 ? FLAME[4] : FLAME[2]) : '#1c0a20';
       if (a > 1.3 && a < 10 && Math.abs(u - ey) < 2.9 * Math.sqrt(Math.max(0, 1 - ((a - 5.4) / 4.6) ** 2))) return LAPIS[1];
       if (a > 1.6 && a < 9 && Math.abs(u - (10.4 + a * 0.1 - (a - 5) ** 2 * 0.05)) < 0.75) return LAPIS[1];
@@ -246,7 +248,7 @@ export function sunDisc(sc: Sculpt, at: V3, fwd: V3, left: V3, up: V3, k: number
 }
 
 /** THE KING, wound. `yaw` 0 faces the eye. */
-export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = KING_CANVAS, rim: string | null = null, k = KING_K): Drawn {
+export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = KING_CANVAS, rim: string | null = null, k = KING_K, shut = false): Drawn {
   const sc = new Sculpt();
   const { F, L, P: P0 } = ways(yaw);
   const P = (f: number, l: number, u: number): V3 => P0(f * k, l * k, u * k);
@@ -375,7 +377,7 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
   }
   sc.cone(gold, 'brow', h3(4.6, -11, 15.5), h3(4.6, 11, 15.5), 1.7 * k, 1.7 * k, 0);
   sc.cone(gold, 'brow', h3(6.4, 0, 16), h3(9.5, 0, 22), 1.5 * k, 1.0 * k, 1);
-  face(sc, h3(4, 0, -1), hf, L, hu, k, false);
+  face(sc, h3(4, 0, -1), hf, L, hu, k, false, 0, true, shut);
   for (const s of [1, -1]) {
     sc.cone(gold, 'horn', h3(-1, s * 4, 24), h3(-1, s * 12.5, 30), 1.8 * k, 1.6 * k, 1);
     sc.cone(gold, 'horn', h3(-1, s * 12.5, 30), h3(-1, s * 15.5, 41), 1.6 * k, 1.1 * k, 1.4);

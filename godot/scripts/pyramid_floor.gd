@@ -520,6 +520,9 @@ func _show_beam() -> void:
 	for s in _segs:
 		var a: Vector3 = s[0]
 		var b: Vector3 = s[1]
+		# (his own leg of it he draws himself: pharaoh.gd)
+		if s.size() > 3:
+			continue
 		_strip(Iso.to_screen(a.x, a.y) - Vector2(0, a.z * ZPX), Iso.to_screen(b.x, b.y) - Vector2(0, b.z * ZPX), a.x + a.y, b.x + b.y, 1.0 if s[2] else 1.5)
 	_sky_at()
 	for M in _mirrors:
@@ -531,6 +534,7 @@ func _show_beam() -> void:
 
 ## Where the beam ends: on the disc, his or the door's; or on the wall that was cut away there, a small round of light.
 func _sky_at() -> void:
+	_sky.visible = _segs[-1].size() < 4
 	var last: Vector3 = _segs[-1][1]
 	_sky.scale = Vector2.ONE * (1.0 if last.z > 3.0 else 0.45)
 	_glare_at(_sky, Iso.to_screen(last.x, last.y) - Vector2(0, last.z * ZPX), last.x + last.y + 0.6)
@@ -594,6 +598,8 @@ func _off(s: Array, h: Vector2) -> float:
 
 ## A BLOW NEAR A MIRROR turns it one notch, if it is one that turns (hero.gd _break_props and bells_at_wall).
 func struck(at: Vector2, rad: float) -> void:
+	if king != null:
+		king.struck(at, rad)
 	for M in _mirrors:
 		if not M["turns"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.55:
 			continue

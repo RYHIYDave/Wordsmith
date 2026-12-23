@@ -8,8 +8,9 @@ import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { Sculpt, draw } from '../dev/sculpt';
 import type { Drawn, Hit } from '../dev/sculpt';
-import { GOLD, INSIDE, KING_K, LAPIS, LINEN, MALACHITE, OCHRE, bend, face, hand, sunDisc, ways, wound } from './pharaoh';
+import { GOLD, INSIDE, KING_K, LAPIS, LINEN, MALACHITE, OCHRE, bend, face, hand, ribbon, sunDisc, ways, wound } from './pharaoh';
 import { viewOf } from './skin';
+import type { Stage } from './skin';
 
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const lerp3 = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -18,45 +19,109 @@ const D = Math.PI / 180;
 
 export interface Grip { at: V3; to: V3; palm: V3; open: number; hint: V3 }
 export interface KingAs {
-  up: boolean;
+  /** 0 seated, 1 on his feet. */
+  up: number;
   hip: V3;
   chest: V3;
   /** The head's place from the neck, its nod (forward) and its tilt (to his left), degrees. */
   head: V3;
   nod: number;
   tilt: number;
-  mouth?: number;
+  mouth: number;
+  /** His shoulders turned to his left (degrees): his right one comes forward. */
+  twist: number;
   /** His right hand and his left. */
   hands: readonly [Grip, Grip];
   feet: readonly [V3, V3];
-  /** His breast pulled open, and nobody in it. */
-  open?: boolean;
-  /** His gold gone grey: the light has left him. */
-  grey?: boolean;
+  /** His breast pulled open, and nobody in it: how far. */
+  open: number;
 }
 /** Where his breast is torn open: a hollow this wide and deep, from the throat to the belt. */
 const SLIT = { at: [13, 0, -7] as V3, r: [20, 12.5, 22] as V3 };
-const SEAT = { up: false, hip: [-9, 0, 40] as V3, feet: [[24, -11, 4.4], [24, 11, 4.4]] as const };
-const REST = (s: number): Grip => ({ at: [9, s * 27, 52], to: [1, 0, -0.55], palm: [0, 0, -1], open: 0.75, hint: [-0.7, s * 0.9, 0] });
+const SIT: KingAs = { up: 0, hip: [-9, 0, 40], feet: [[24, -11, 4.4], [24, 11, 4.4]], chest: [-6, 0, 83], head: [3, 0, 26], nod: 2, tilt: 0, mouth: 0, twist: 0, open: 0, hands: [-1, 1].map((s): Grip => ({ at: [9, s * 27, 52], to: [1, 0, -0.55], palm: [0, 0, -1], open: 0.75, hint: [-0.7, s * 0.9, 0] })) as unknown as readonly [Grip, Grip] };
+const G = (at: V3, to: V3, palm: V3, open: number, hint: V3): Grip => ({ at, to, palm, open, hint });
+const [RR, RL] = SIT.hands;
+const HELD: readonly [Grip, Grip] = [G([24, -17, 80], [0.3, 0.85, -0.1], [-0.8, 0.3, 0.2], 0, [-0.4, -1, 0.1]), G([42, 22, 74], [0.3, 0.85, -0.1], [-0.8, 0.3, 0.3], 0, [-0.2, 0.7, -0.9])];
+const STAND = { up: 1, hip: [-3, 0, 61] as V3, chest: [-3, 0, 103] as V3, feet: [[16, -31, 4.4], [2, 31, 4.4]] as readonly [V3, V3] };
+const limp = (s: number, u = 56): Grip => G([8, s * 27, u], [0.2, 0, -1], [0.2, -s, 0], 0.55, [-0.6, s, 0]);
 /** HIS POSES. */
-export const KING: Record<string, KingAs> = {
-  // on his throne, one hand lifted: the bands stand up to it
-  rule: { ...SEAT, chest: [-6, 0, 83], head: [3, 0, 26], nod: 2, tilt: 0, hands: [REST(-1), { at: [26, 42, 96], to: [0.25, 0.25, 1], palm: [0.6, -0.5, 0.35], open: 1, hint: [-0.3, 0.8, -1] }] },
-  // the whip cracked: all of him thrown after his arm, half off his seat
-  crack: { ...SEAT, hip: [-4, 0, 41], chest: [15, 7, 78], head: [8, 4, 25], nod: 5, tilt: 11, mouth: 0.5, hands: [{ at: [-16, -46, 72], to: [-0.5, -0.8, 0.1], palm: [0, 0, -1], open: 0.9, hint: [-0.6, -0.7, 0.8] }, { at: [68, 50, 66], to: [0.8, 0.62, -0.3], palm: [0, 0, -1], open: 0.15, hint: [0, 0.4, 0.9] }], feet: [[14, -14, 4.4], [34, 15, 4.4]] },
-  // he hauls: laid back against the pull, both fists on the band
-  haul: { ...SEAT, chest: [-10, -13, 79], head: [1, -3, 25], nod: -5, tilt: -13, mouth: 0.35, hands: [{ at: [24, -17, 80], to: [0.3, 0.85, -0.1], palm: [-0.8, 0.3, 0.2], open: 0, hint: [-0.4, -1, 0.1] }, { at: [42, 22, 74], to: [0.3, 0.85, -0.1], palm: [-0.8, 0.3, 0.3], open: 0, hint: [-0.2, 0.7, -0.9] }], feet: [[30, -15, 4.4], [34, 17, 4.4]] },
+export const KING = {
+  sit: SIT,
+  sit2: { ...SIT, chest: [-7.4, 0, 84.6], head: [2.6, 0.6, 26.4], nod: 0, tilt: 2.5, hands: [RR, { ...RL, open: 0.45 }] },
+  // the whip: the arm flung back over his shoulder; and all of him thrown after it
+  back: { ...SIT, chest: [-11, 4, 81], head: [3, -2, 26], nod: -4, tilt: -9, twist: -30, hands: [{ ...RR, open: 0.2 }, G([-10, 58, 130], [-0.5, 0.5, 0.8], [0.6, 0, 0.5], 0, [-0.2, 1, -0.5])] },
+  back2: { ...SIT, chest: [-14, 6, 80], head: [2, -3, 26], nod: -8, tilt: -13, twist: -40, mouth: 0.3, hands: [{ ...RR, open: 0 }, G([-24, 60, 134], [-0.7, 0.5, 0.5], [0.6, 0, 0.5], 0, [-0.2, 1, -0.4])] },
+  crack: { ...SIT, hip: [-4, 0, 41], chest: [15, 7, 78], head: [8, 4, 25], nod: 5, tilt: 11, twist: 22, mouth: 0.6, hands: [G([-16, -46, 72], [-0.5, -0.8, 0.1], [0, 0, -1], 0.9, [-0.6, -0.7, 0.8]), G([68, 50, 66], [0.8, 0.62, -0.3], [0, 0, -1], 0.15, [0, 0.4, 0.9])], feet: [[14, -14, 4.4], [34, 15, 4.4]] },
+  // the two that sweep: his arms thrown wide and high, and swept in across him
+  wide: { ...SIT, chest: [-11, 0, 85], nod: -9, mouth: 0.4, hands: [G([2, -45, 140], [0, -0.4, 1], [0.8, 0.4, 0], 0.9, [0.1, -0.7, -1]), G([2, 45, 140], [0, 0.4, 1], [0.8, -0.4, 0], 0.9, [0.1, 0.7, -1])] },
+  cross: { ...SIT, chest: [8, 0, 79], head: [6, 0, 25], nod: 9, mouth: 0.2, hands: [G([48, 4, 100], [0.6, 0.8, -0.2], [-0.4, 0.4, -0.7], 0.3, [0, -1, 0.2]), G([54, -4, 112], [0.6, -0.8, -0.2], [-0.4, -0.4, -0.7], 0.3, [0, 1, 0.3])] },
+  part: { ...SIT, chest: [0, 0, 82], nod: 4, hands: [G([30, -36, 92], [0.7, -0.3, 0], [0, 0.3, -1], 0.8, [-0.3, -1, 0.2]), G([30, 36, 92], [0.7, 0.3, 0], [0, -0.3, -1], 0.8, [-0.3, 1, 0.2])] },
+  // the catch: thrown from low, and hauled on with both fists
+  low: { ...SIT, chest: [-6, 8, 80], tilt: 7, nod: 6, twist: -26, hands: [RR, G([-14, 50, 60], [-0.4, 0.5, -0.8], [0.5, 0, 0.6], 0.1, [-0.8, 0.6, 0.2])] },
+  thrown: { ...SIT, chest: [9, 5, 80], head: [6, 3, 25], nod: 4, tilt: 7, twist: 18, mouth: 0.3, hands: [RR, G([66, 42, 84], [0.8, 0.5, 0.2], [0.1, -0.5, 0.8], 1, [0, 0.5, -0.9])] },
+  reach: { ...SIT, chest: [5, 0, 80], head: [5, 1, 25], nod: 7, tilt: 3, twist: 8, hands: [{ ...HELD[0], at: [44, 0, 82] }, { ...HELD[1], at: [62, 26, 74] }], feet: [[30, -15, 4.4], [34, 17, 4.4]] },
+  haul: { ...SIT, chest: [-11, -13, 79], head: [1, -3, 25], nod: -5, tilt: -13, twist: -10, mouth: 0.45, hands: HELD, feet: [[30, -15, 4.4], [34, 17, 4.4]] },
+  freed: { ...SIT, chest: [-15, -5, 79], head: [-1, -2, 26], nod: -20, tilt: -12, mouth: 0.8, hands: [G([4, -36, 126], [0, -0.4, 1], [0.8, 0.2, 0], 1, [0, -0.7, -1]), G([12, 38, 134], [0, 0.4, 1], [0.8, -0.2, 0], 1, [0, 0.7, -1])] },
+  // the throw: his right hand lifts it up, and brings it over
+  lift: { ...SIT, chest: [-9, -3, 85], head: [3, -1, 26], nod: -7, tilt: -8, twist: 24, mouth: 0.2, hands: [G([-6, -40, 142], [0, -0.2, 1], [0.8, 0.3, 0.2], 0.35, [-0.3, -1, -0.4]), RL] },
+  hurl: { ...SIT, chest: [13, -3, 78], head: [8, -2, 25], nod: 7, tilt: -8, twist: -20, mouth: 0.6, hands: [G([68, -36, 70], [0.8, -0.3, -0.4], [0, 0.2, -1], 1, [0, -0.5, 0.9]), RL] },
   // the light gone from him: he hangs in his own bandages
-  sag: { ...SEAT, chest: [0, 8, 75], head: [9, 11, 17], nod: 19, tilt: 34, grey: true, hands: [{ at: [20, -30, 30], to: [0.35, -0.1, -1], palm: [0.3, 0.8, 0.2], open: 0.55, hint: [-0.5, -0.9, 0.2] }, { at: [30, 39, 28], to: [0.35, 0.2, -1], palm: [0.3, -0.8, 0.2], open: 0.55, hint: [-0.4, 0.9, 0.2] }] },
-  // THE GREAT MOMENT: up on his feet, his breast torn open with both hands
-  tear: { up: true, hip: [-3, 0, 61], chest: [-4, 0, 102], head: [-1, 0, 27], nod: -15, tilt: -6, mouth: 1, open: true, hands: [{ at: [26, -36, 114], to: [0.35, -0.75, 0.35], palm: [-0.5, -0.5, -0.6], open: 0, hint: [-0.3, -0.75, 1] }, { at: [26, 37, 106], to: [0.35, 0.8, 0.25], palm: [-0.5, 0.5, -0.6], open: 0, hint: [-0.3, 0.75, 1] }], feet: [[16, -31, 4.4], [2, 31, 4.4]] },
+  sag: { ...SIT, chest: [0, 8, 75], head: [9, 11, 17], nod: 19, tilt: 34, hands: [G([20, -30, 30], [0.35, -0.1, -1], [0.3, 0.8, 0.2], 0.55, [-0.5, -0.9, 0.2]), G([30, 39, 28], [0.35, 0.2, -1], [0.3, -0.8, 0.2], 0.55, [-0.4, 0.9, 0.2])] },
+  sag2: { ...SIT, chest: [2, 7, 73], head: [11, 10, 15], nod: 23, tilt: 29, hands: [G([21, -29, 27], [0.3, 0, -1], [0.3, 0.8, 0.2], 0.5, [-0.5, -0.9, 0.2]), G([31, 38, 25], [0.3, 0.1, -1], [0.3, -0.8, 0.2], 0.5, [-0.4, 0.9, 0.2])] },
+  struck: { ...SIT, chest: [-12, -4, 78], head: [2, -5, 24], nod: -14, tilt: -20, twist: 20, mouth: 0.7, hands: [G([10, -42, 50], [0.4, -0.6, -0.6], [0.3, 0.8, 0.2], 0.9, [-0.5, -0.9, 0.3]), G([22, 52, 54], [0.4, 0.7, -0.5], [0.3, -0.8, 0.2], 0.9, [-0.4, 0.9, 0.3])] },
+  // borne up off his throne by his own bands, his feet hanging; set down
+  heavy: { ...SIT, chest: [2, 0, 84], head: [4, 0, 26], nod: 9, hands: [{ ...RR, open: 0.3 }, { ...RL, open: 0.3 }] },
+  borne: { ...SIT, ...STAND, chest: [-4, 0, 102], head: [3, 0, 25], nod: 15, hands: [limp(-1), limp(1)], feet: [[8, -8, -7], [0, 9, -11]] },
+  down: { ...SIT, ...STAND, hip: [-7, 0, 52], chest: [4, 0, 92], head: [6, 0, 24], nod: 18, hands: [limp(-1, 44), limp(1, 44)] },
+  // THE GREAT MOMENT: both hands into his breast; he strains; it is torn open
+  clutch: { ...SIT, ...STAND, hip: [-4, 0, 57], chest: [-1, 0, 98], head: [5, 0, 25], nod: 12, hands: [G([17, -8, 104], [0.1, 0.8, -0.5], [-1, 0, 0], 0.2, [-0.1, -1, 0.3]), G([17, 8, 98], [0.1, -0.8, -0.5], [-1, 0, 0], 0.2, [-0.1, 1, 0.3])] },
+  strain: { ...SIT, ...STAND, hip: [-8, 0, 51], chest: [5, 0, 90], head: [9, 0, 21], nod: 30, tilt: 5, mouth: 0.3, open: 0.12, hands: [G([25, -12, 94], [0.1, 0.5, -0.4], [-1, 0, 0], 0, [-0.1, -1, 0.6]), G([25, 12, 88], [0.1, -0.5, -0.4], [-1, 0, 0], 0, [-0.1, 1, 0.6])] },
+  tear: { ...SIT, up: 1, hip: [-3, 0, 61], chest: [-4, 0, 102], head: [-1, 0, 27], nod: -15, tilt: -6, mouth: 1, open: 1, hands: [G([26, -36, 114], [0.35, -0.75, 0.35], [-0.5, -0.5, -0.6], 0, [-0.3, -0.75, 1]), G([26, 37, 106], [0.35, 0.8, 0.25], [-0.5, 0.5, -0.6], 0, [-0.3, 0.75, 1])], feet: STAND.feet },
+  tear2: { ...SIT, up: 1, hip: [-5, 0, 62], chest: [-9, 0, 104], head: [-3, 0, 27], nod: -21, tilt: 4, mouth: 0.75, open: 1.08, hands: [G([20, -43, 118], [0.25, -0.85, 0.35], [-0.5, -0.5, -0.6], 0, [-0.3, -0.75, 1]), G([20, 44, 110], [0.25, 0.9, 0.25], [-0.5, 0.5, -0.6], 0, [-0.3, 0.75, 1])], feet: STAND.feet },
+} satisfies Record<string, KingAs>;
+type Pose = keyof typeof KING;
+/** Between two poses, `k` of the way. */
+export function between(a: KingAs, b: KingAs, k: number): KingAs {
+  const n = (x: number, y: number): number => x + (y - x) * k;
+  const g = (p: Grip, q: Grip): Grip => ({ at: lerp3(p.at, q.at, k), to: lerp3(p.to, q.to, k), palm: lerp3(p.palm, q.palm, k), open: n(p.open, q.open), hint: lerp3(p.hint, q.hint, k) });
+  return { up: n(a.up, b.up), hip: lerp3(a.hip, b.hip, k), chest: lerp3(a.chest, b.chest, k), head: lerp3(a.head, b.head, k), nod: n(a.nod, b.nod), tilt: n(a.tilt, b.tilt), mouth: n(a.mouth, b.mouth), twist: n(a.twist, b.twist), open: n(a.open, b.open), hands: [g(a.hands[0], b.hands[0]), g(a.hands[1], b.hands[1])], feet: [lerp3(a.feet[0], b.feet[0], k), lerp3(a.feet[1], b.feet[1], k)] };
+}
+type Ease = 'io' | 'in' | 'out' | 'over';
+const EASE: Record<Ease, (t: number) => number> = { io: (t) => t * t * (3 - 2 * t), in: (t) => t * t * t, out: (t) => 1 - (1 - t) ** 3, over: (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2 };
+/** HIS MOVES: [seconds, pose, how it goes there]; pictures a second (`fast`: from, to, that many instead). `fists`: he holds a band. */
+export const CLIPS: Record<string, { keys: [number, Pose, Ease?][]; fps: number; fast?: [number, number, number]; fists?: ('right' | 'left')[] }> = {
+  rest: { fps: 9, keys: [[0, 'sit'], [1.4, 'sit2'], [2.8, 'sit']] },
+  whip: { fps: 18, fast: [1.0, 1.24, 40], fists: ['left'], keys: [[0, 'sit'], [0.5, 'back'], [1.0, 'back2'], [1.12, 'crack', 'in'], [1.6, 'crack'], [2.5, 'sit']] },
+  sweep: { fps: 18, fast: [1.0, 1.5, 28], keys: [[0, 'sit'], [0.6, 'wide'], [1.0, 'wide'], [1.42, 'cross', 'io'], [1.8, 'cross'], [2.15, 'part'], [2.6, 'sit']] },
+  cast: { fps: 18, fast: [0.7, 0.9, 36], fists: ['left'], keys: [[0, 'sit'], [0.45, 'low'], [0.7, 'low'], [0.82, 'thrown', 'in'], [1.1, 'thrown'], [1.4, 'reach']] },
+  heave: { fps: 18, fists: ['right', 'left'], keys: [[0, 'reach'], [0.2, 'haul', 'in'], [0.5, 'haul'], [0.95, 'reach']] },
+  freed: { fps: 18, keys: [[0, 'haul'], [0.16, 'freed', 'out'], [0.5, 'freed'], [0.85, 'part'], [1.2, 'sit']] },
+  hurl: { fps: 18, fast: [1.05, 1.25, 36], keys: [[0, 'sit'], [0.6, 'lift'], [1.05, 'lift'], [1.17, 'hurl', 'in'], [1.6, 'hurl'], [2.4, 'sit']] },
+  slump: { fps: 18, keys: [[0, 'sit'], [0.14, 'struck', 'out'], [0.7, 'sag2', 'in'], [1.0, 'sag']] },
+  sag: { fps: 9, keys: [[0, 'sag'], [1.1, 'sag2'], [2.2, 'sag']] },
+  flinch: { fps: 24, keys: [[0, 'sag'], [0.08, 'struck', 'out'], [0.4, 'sag']] },
+  wake: { fps: 18, keys: [[0, 'sag'], [0.5, 'struck'], [1.0, 'sit']] },
+  rise: { fps: 18, keys: [[0, 'sit'], [0.4, 'heavy'], [1.1, 'borne'], [2.0, 'borne'], [2.2, 'down', 'out'], [2.6, 'clutch']] },
+  tear: { fps: 18, fast: [0.9, 1.06, 50], keys: [[0, 'clutch'], [0.9, 'strain', 'in'], [1.0, 'tear2', 'out'], [1.2, 'tear'], [1.6, 'tear2'], [2.1, 'tear'], [2.6, 'tear2']] },
 };
+export function clip(name: string): { t: number; as: KingAs }[] {
+  const c = CLIPS[name], end = c.keys[c.keys.length - 1][0], out: { t: number; as: KingAs }[] = [];
+  for (let t = 0; t < end - 1e-6; t += 1 / (c.fast && t >= c.fast[0] - 1e-6 && t < c.fast[1] ? c.fast[2] : c.fps)) {
+    if (c.fast && out.length && out[out.length - 1].t < c.fast[0] - 1e-6 && t > c.fast[0]) t = c.fast[0];
+    let i = 0;
+    while (i < c.keys.length - 2 && c.keys[i + 1][0] <= t + 1e-6) i++;
+    const [t0, a] = c.keys[i], [t1, b, e] = c.keys[i + 1];
+    out.push({ t, as: between(KING[a], KING[b], EASE[e ?? 'io']((t - t0) / (t1 - t0))) });
+  }
+  out.push({ t: end, as: KING[c.keys[c.keys.length - 1][1]] });
+  return out;
+}
 export const SEEN_AS = { w: 420, h: 380, ax: 210, ay: 300 } as const;
 export interface Made { d: Drawn; at: Record<string, V3> }
 
 /** THE KING in one of his poses; and where his bands come from. */
 export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: number } = SEEN_AS): Made {
-  const k = KING_K, up = as.up;
+  const k = KING_K, up = as.up > 0.45, open = as.open > 0.02;
   const sc = new Sculpt();
   const { F, L, P: P0 } = ways(0);
   const P = (f: number, l: number, u: number): V3 => P0(f * k, l * k, u * k);
@@ -68,10 +133,13 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
   // the trunk's own way up, from his hips to his breast; its side
   const ax0 = norm(sub(chest, hip));
   const T = W(ax0);
-  const TL = norm(sub(L, mul(T, dot(L, T))));
+  const tw = as.twist * D;
+  const TL0 = add(mul(L, Math.cos(tw)), mul(F, -Math.sin(tw)));
+  const TL = norm(sub(TL0, mul(T, dot(TL0, T))));
   const TF = cross(TL, T);
   const B = (f: number, l: number, u: number): V3 => add(V(chest), add(mul(TF, f * k), add(mul(TL, l * k), mul(T, u * k))));
   const BA = (rf: number, rl: number, ru: number): readonly [V3, V3, V3] => [mul(TF, rf * k), mul(TL, rl * k), mul(T, ru * k)];
+  const R3 = SLIT.r.map((r, i) => (i === 2 ? r * Math.min(1, 0.6 + 0.4 * as.open) : r * as.open)) as unknown as V3;
   const inB = (p: V3): V3 => { const q = sub(p, V(chest)); return [dot(q, TF) / k, dot(q, TL) / k, dot(q, T) / k]; };
 
   const turns = wound((h) => inB(h.p)[2], (h) => Math.atan2(inB(h.p)[1], inB(h.p)[0] + 14) * 0.9, 5.6, 11);
@@ -79,9 +147,9 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
     ramp: LINEN,
     crease: 0.4,
     paint: (h) => {
-      if (as.open) {
+      if (open) {
         const q = inB(h.p);
-        if (q.reduce((v, c, i) => v + ((c - SLIT.at[i]) / (SLIT.r[i] + 0.7)) ** 2, 0) < 1) {
+        if (q.reduce((v, c, i) => v + ((c - SLIT.at[i]) / (R3[i] + 0.7)) ** 2, 0) < 1) {
           // (the back of his own wrappings, from within)
           const t = (q[2] + q[1] * 0.3 + 60) / 4.2;
           return t - Math.floor(t) < 0.3 ? '#0c0818' : INSIDE[clamp(h.tone - 1, 0, 2)];
@@ -101,11 +169,11 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
   // THE TRUNK: a cage of ribs and no belly
   sc.ell(linen, 'body', V([hip[0], hip[1], hip[2] + 2]), A(6.8, 10.6, 8), 4);
   sc.cone(linen, 'body', V([hip[0], hip[1], hip[2] + 4]), B(-1.5, 0, -13), 5.6 * k, 6.4 * k, 6 * k);
-  sc.ell(linen, 'body', B(0, 0, -3), BA(as.open ? 10.5 : 8.6, as.open ? 16 : 13, as.open ? 17 : 14.5), 7 * k);
+  sc.ell(linen, 'body', B(0, 0, -3), BA(8.6 + 1.9 * as.open, 13 + 3 * as.open, 14.5 + 2.5 * as.open), 7 * k);
   sc.cone(linen, 'body', B(0, -15.5, 8), B(0, 15.5, 8), 4.6 * k, 4.6 * k, 7 * k);
-  if (as.open) {
+  if (open) {
     // (cut open from the throat to the belt: the back of his own wrappings, from within, and a glow far down)
-    sc.ell(linen, 'body', B(...SLIT.at), BA(...SLIT.r), 0.8 * k, { carve: true });
+    sc.ell(linen, 'body', B(...SLIT.at), BA(...R3), 0.8 * k, { carve: true });
   }
 
   // THE COLLAR: rows of the four colours, lying on his shoulders
@@ -122,8 +190,8 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
       return [GOLD, LAPIS, OCHRE, LAPIS, MALACHITE, LAPIS, GOLD][i % 7][clamp(h.tone, 1, 4)];
     },
   });
-  sc.ell(collar, 'collar', B(2.6, 0, as.open ? 9 : 6.5), BA(9, 18.5, as.open ? 9 : 10.5), 0);
-  if (as.open) sc.ell(collar, 'collar', B(12, 0, -3), BA(18, 9.5, 14), 0.5 * k, { carve: true });
+  sc.ell(collar, 'collar', B(2.6, 0, 6.5 + 2.5 * as.open), BA(9, 18.5, 10.5 - 1.5 * as.open), 0);
+  if (open) sc.ell(collar, 'collar', B(12, 0, -3), BA(18 * as.open, 9.5 * as.open, 14), 0.5 * k, { carve: true });
   const belt = sc.mat({ ramp: GOLD, paint: (h) => (Math.floor((loc(h.p)[1] + 60) / 3) % 3 === 0 ? LAPIS[clamp(h.tone, 1, 3)] : null) });
   sc.ell(belt, 'belt', V([hip[0] + 0.4, hip[1], hip[2] + 8]), A(7.8, 9.8, 2.6), 0);
 
@@ -167,12 +235,12 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
     sc.cone(gold, `cuff${s}`, lerp3(e, w, 0.6), lerp3(e, w, 0.9), 4.1 * k, 3.6 * k, 0);
     at[s < 0 ? 'right' : 'left'] = hand(sc, gold, `hand${s}`, w, W(norm(g.to)), W(norm(g.palm)), g.open, s < 0 ? 1 : -1, k * 1.3);
     at[s < 0 ? 'rcuff' : 'lcuff'] = lerp3(e, w, 0.6);
-    if (as.open) {
+    if (open) {
       // (the breast of his wrappings in his fist, drawn out from its edge)
       const flap = sc.mat({ ramp: LINEN, crease: 0.3, paint: (h: Hit) => { const q = dot(sub(h.p, a), T) / k / 5 + 9; const v = q - Math.floor(q); return LINEN[clamp(h.tone - (v < 0.3 ? 1 : 0), 1, 4)]; } });
       const fist = at[s < 0 ? 'right' : 'left'];
-      sc.tri(flap, `flap${s}`, B(6, s * 10.5, 7), B(7.5, s * 11, -13), fist, 1.1 * k, 1.5);
-      sc.tri(flap, `flap${s}`, B(7.5, s * 11, -13), B(4.5, s * 8, -23), add(fist, mul(T, -4 * k)), 1.0 * k, 1.5);
+      sc.tri(flap, `flap${s}`, B(6, s * 10.5 * as.open, 7), B(7.5, s * 11 * as.open, -13), fist, 1.1 * k, 1.5);
+      sc.tri(flap, `flap${s}`, B(7.5, s * 11 * as.open, -13), B(4.5, s * 8 * as.open, -23), add(fist, mul(T, -4 * k)), 1.0 * k, 1.5);
     }
   });
   at.back = B(-9, 0, 4);
@@ -198,11 +266,11 @@ export function king(as: KingAs, size: { w: number; h: number; ax: number; ay: n
   sc.ell(hood, 'hood', h3(-4, 0, 9), [mul(hf, 11 * k), mul(hl, 13.5 * k), mul(hu, 16 * k)], 0);
   for (const s of [1, -1]) {
     sc.tri(hood, 'hood', h3(-3, s * 9, 18), h3(-4, s * 21, -17), h3(-2, s * 8, -17), 2.4 * k, 4);
-    if (!as.open) sc.box(hood, `lap${s}`, h3(5, s * 11, -26), [mul(hf, 1.7 * k), mul(hl, 3.7 * k), mul(hu, 11 * k)], 1.2, 2);
+    if (as.open < 0.5) sc.box(hood, `lap${s}`, h3(5, s * 11, -26), [mul(hf, 1.7 * k), mul(hl, 3.7 * k), mul(hu, 11 * k)], 1.2, 2);
   }
   sc.cone(gold, 'brow', h3(4.6, -11, 15.5), h3(4.6, 11, 15.5), 1.7 * k, 1.7 * k, 0);
   sc.cone(gold, 'brow', h3(6.4, 0, 16), h3(9.5, 0, 22), 1.5 * k, 1.0 * k, 1);
-  face(sc, h3(4, 0, -1), hf, hl, hu, k, false, as.mouth ?? 0);
+  face(sc, h3(4, 0, -1), hf, hl, hu, k, false, as.mouth);
   for (const s of [1, -1]) {
     sc.cone(gold, 'horn', h3(-1, s * 4, 24), h3(-1, s * 12.5, 30), 1.8 * k, 1.6 * k, 1);
     sc.cone(gold, 'horn', h3(-1, s * 12.5, 30), h3(-1, s * 15.5, 41), 1.6 * k, 1.1 * k, 1.4);
@@ -252,7 +320,7 @@ export function loose(to: V3, palm: V3, open: number, thumb: 1 | -1): Drawn {
 }
 
 /** THE WEIGHT at a band's end: a heavy bud of gold, its point the way the band runs; `a`: that way on the picture, from the right going down. */
-export const WEIGHT = { w: 80, h: 80, ax: 40, ay: 40 } as const;
+export const WEIGHT = { w: 60, h: 60, ax: 30, ay: 30 } as const;
 export function weight(a: number): Drawn {
   const sc = new Sculpt();
   const { back, eye } = viewOf('front');
@@ -263,16 +331,41 @@ export function weight(a: number): Drawn {
   const q = norm(cross(d, eye)), r = cross(d, q);
   const paint = (h: Hit): string | null => {
     const t = dot(h.p, d), w = Math.atan2(dot(h.p, r), dot(h.p, q));
-    if (t > -9 && t < -5.5) return LAPIS[clamp(h.tone, 1, 4)];
-    if (t > -4.4 && t < -2.6) return OCHRE[clamp(h.tone, 1, 4)];
+    if (t > -5.6 && t < -3.4) return LAPIS[clamp(h.tone, 1, 4)];
+    if (t > -2.7 && t < -1.6) return OCHRE[clamp(h.tone, 1, 4)];
     const l = (w / (Math.PI * 2)) * 8 + 8.25;
-    return t > -1 && l - Math.floor(l) < 0.17 ? GOLD[clamp(h.tone - 2, 0, 4)] : null;
+    return t > -0.6 && l - Math.floor(l) < 0.17 ? GOLD[clamp(h.tone - 2, 0, 4)] : null;
   };
   const gold = sc.mat({ ramp: GOLD, crease: 0.2, paint });
-  sc.cone(gold, 'w', mul(d, -8), mul(d, 2), 5.2, 11.4, 0);
-  sc.cone(gold, 'w', mul(d, 2), mul(d, 17), 11.4, 2.2, 5);
-  sc.cone(gold, 'ring', add(mul(d, -13), mul(q, -6.5)), add(mul(d, -13), mul(q, 6.5)), 2.4, 2.4, 1);
+  const z = 0.62;
+  sc.cone(gold, 'w', mul(d, -8 * z), mul(d, 2 * z), 5.2 * z, 11.4 * z, 0);
+  sc.cone(gold, 'w', mul(d, 2 * z), mul(d, 17 * z), 11.4 * z, 2.2 * z, 5 * z);
+  sc.cone(gold, 'ring', add(mul(d, -12 * z), mul(q, -4 * z)), add(mul(d, -12 * z), mul(q, 4 * z)), 2.4 * z, 2.4 * z, 1);
   return draw(sc, 'front', WEIGHT.ax, WEIGHT.ay, WEIGHT);
+}
+
+/**
+ * WHAT HE WINDS ROUND A HERO: five turns of linen, one after another from the hips to the ribs, each a picture of its own laid over the
+ * hero's; head and arms stay out. The same for every hero. Its point is the hero's feet.
+ */
+export const WRAP = { w: 80, h: 100, ax: 40, ay: 84 } as const;
+export function wrapTurn(i: number): Drawn {
+  const sc = new Sculpt();
+  const { P } = ways(0);
+  const u = 17 + i * 5.4, r = [11, 12.2, 11.8, 13.2, 12.6][i], slant = (i % 2 ? -1 : 1) * 2.4;
+  // (a strip laid round the near side of him, open above and below; its loose end hangs off one side)
+  const hid = sc.mat({ ramp: LINEN });
+  sc.ell(hid, 'x', P(0, 0, u), [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0);
+  const E = (st: Stage): void => {
+    const pts: V3[] = [];
+    for (let q = 0; q <= 12; q++) {
+      const a = (-104 + (208 * q) / 12) * D;
+      pts.push(P(Math.cos(a) * r * 0.86, Math.sin(a) * r, u + (slant * Math.sin(a)) + (q % 3 ? 0 : 0.5)));
+    }
+    if (i % 2 === 0) pts.push(P(-4, r + 3, u - 3), P(-3, r + 5, u - 8));
+    ribbon(st, { pts, w: 8.6, seed: 60 + i, torn: i % 2 === 0, across: () => [0, 0, 1], out: (_q, at) => [at[0], at[1], 0], lit: 0.22 });
+  };
+  return draw(sc, 'front', WRAP.ax, WRAP.ay, WRAP, E);
 }
 
 /** ONE OF HIS OWN DEAD lying on the floor, bound from head to foot, his arms crossed; `turn`: which way he lies. */

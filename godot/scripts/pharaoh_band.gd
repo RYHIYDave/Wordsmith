@@ -1,11 +1,14 @@
-## ONE OF THE PHARAOH'S BANDS (pharaoh.gd): a strip of linen as broad as a man, laid live. It is given a few places to run through
-## (tiles from the middle of his room, z up) and is laid along them in JOINTS pieces of even length; every three of them are one item
+## ONE OF THE PHARAOH'S BANDS (pharaoh.gd): a strip of linen as broad as a man, laid live. It is moved by HOLD places along it (tiles
+## from the middle of his room, z up): led through shapes (`go`), by a sum (`follow`), or let go, and then it falls as cloth does (`drop`).
+## It is laid along them in JOINTS pieces of even length; every three of them are one item
 ## among the figures at their own depth, so that it passes behind one and before another as it should; what lies on the floor is laid
 ## under them all. Its cloth, its folds, its frayed edges and its torn end are the shader's: no picture is held for it.
 extends RefCounted
 
 const JOINTS := 42
 const EACH := 3
+## The places it is moved by: this many, even along it.
+const HOLD := 13
 const HW := 32.0
 const HH := 16.0
 const ZPX := 39.2
@@ -15,43 +18,66 @@ const EYE := Vector3(0.61237, 0.61237, 0.5)
 const RIGHT := Vector3(0.70711, -0.70711, 0.0)
 const UP := Vector3(-0.35355, -0.35355, 0.86603)
 const EDGE := 9.0
+const CORD := 0.42
 
-## The places it runs through; how broad it is at its root, its middle and its end (dots); how it lies turned at its root (radians) and
-## how many times it turns over along the way; how tight it is drawn (0 slack, 1 a rope).
-var pts: Array = []
-var wide := Vector3(16, 30, 26)
-var turn := 0.0
-var turns := 0.6
-var tight := 0.0
-## (all its turning over is done this far along it)
+## Where it runs (HOLD places). How it is worn, all of it eased from what it was to what is asked (`wear`): breadth at its root, middle
+## and end (dots); how it lies turned at its root (radians), how many times it turns over and how far along that is done; how tight it
+## is drawn (0 slack, 1 a rope); light of its own.
+var pts: Array[Vector3] = []
+var wide := Vector3(16, 28, 26)
+var turn := 0.15
+var turns := 0.1
 var by := 1.0
+var tight := 0.0
+var lit := 0.15
+var _ask := {}
 ## Where a fist is closed round it (tiles): it is gathered there.
 var grips: Array = []
-var lit := 0.12
-var shaded := true
-## (how far along it is let out: 1, all of it)
-var out := 1.0
+## It has a weight, hung from a cord at its end.
 var weight := true
-var shown := true
-## (the figures' own places: the room's middle, tiles; the sum of its two)
+var shaded := true
+## A fold running along it (how far, how strong), after a crack.
+var ripple := -1.0
+var ripple_k := 0.0
+## (let go: it falls; or it is led: by `_keys`, or by `led`, a Callable (seconds) -> its places)
+var free := false
+var pinned := false
+var _keys: Array = []
+var _t := 0.0
+var led := Callable()
+var _blend := 1.0
+var _from: Array[Vector3] = []
+var _vel: Array[Vector3] = []
+var _seg := 0.5
+var still := false
+## What it is fast to (-> a place): his cuff, his fist, his back.
+var fast := Callable()
+var _fast_k := 1.0
+var _stir := 0.0
+
 var home := Vector2.ZERO
 var end_at := Vector3.ZERO
-var end_way := Vector2.RIGHT
-
+var tip := Vector3.ZERO
+var _tip_v := Vector3.ZERO
 var _up: Array = []
 var _low: Array = []
 var _shade: Node2D
 var _tip: Sprite2D
+var _cord: Node2D
 var _mat: ShaderMaterial
 var _king
+var _n := 0
+var hidden := false
+var resting := false
 
 
-func _init(king, seed_of: float) -> void:
+func _init(king, n: int) -> void:
 	_king = king
+	_n = n
 	home = king.at
 	_mat = ShaderMaterial.new()
 	_mat.shader = king.linen()
-	_mat.set_shader_parameter("own", seed_of)
+	_mat.set_shader_parameter("own", 3.0 + n * 5.0)
 	_shade = Node2D.new()
 	king.floor_of(_shade)
 	for i in ceili(float(JOINTS) / EACH):
@@ -63,22 +89,213 @@ func _init(king, seed_of: float) -> void:
 		b.material = _mat
 		king.floor_of(b)
 		_low.append(b)
+	_cord = Node2D.new()
+	king.P.stands.add_child(_cord)
+	_cord.draw.connect(func() -> void:
+		_cord.draw_line(_seen(end_at) - _cord.position, _seen(tip) - _cord.position, Color("#1a1228"), 4.0)
+		_cord.draw_line(_seen(end_at) - _cord.position, _seen(tip) - _cord.position, Color("#c89a4a"), 2.0))
 	_tip = king.pic("weight0", Vector2.ZERO, 0.0)
 
 
-func free_all() -> void:
-	for n in _up + _low + [_shade, _tip]:
-		n.queue_free()
-
-
 func hide() -> void:
-	for n in _up + _low + [_shade, _tip]:
+	hidden = true
+	for n in _up + _low + [_shade, _tip, _cord]:
 		n.visible = false
 
 
 func grey(k: float) -> void:
 	_mat.set_shader_parameter("grey", k)
 	_tip.material = _king._mat("grey", 1.0) if k > 0.5 else _king._mat("own")
+
+
+## Any number of places made HOLD, even along the way.
+static func even(p: Array) -> Array[Vector3]:
+	var fine: Array[Vector3] = []
+	var run := PackedFloat32Array()
+	var n := p.size() * 10
+	for i in n + 1:
+		fine.append(curve(p, float(i) / n))
+		run.append(0.0 if i == 0 else run[i - 1] + fine[i].distance_to(fine[i - 1]))
+	var out: Array[Vector3] = []
+	var j := 0
+	for i in HOLD:
+		var want := run[n] * i / (HOLD - 1)
+		while j < n - 1 and run[j + 1] < want:
+			j += 1
+		out.append(fine[j].lerp(fine[j + 1], clampf((want - run[j]) / maxf(0.0001, run[j + 1] - run[j]), 0.0, 1.0)))
+	return out
+
+
+## LED THROUGH SHAPES: [seconds from now, places, ease ("io", "in", "out")]; `lag`: how much later its end goes than its root.
+func go(keys: Array, lag := 0.0) -> void:
+	free = false
+	led = Callable()
+	still = false
+	hidden = false
+	resting = false
+	_t = 0.0
+	_keys = [[0.0, pts.duplicate(), "io"]]
+	for k in keys:
+		_keys.append([k[0], even(k[1]), k[2] if k.size() > 2 else "io"])
+	_from = []
+	_blend = lag
+
+
+## LED BY A SUM, from now on (`f`: seconds -> HOLD places), eased to over `secs`.
+func follow(f: Callable, secs := 0.5) -> void:
+	free = false
+	still = false
+	hidden = false
+	_keys = []
+	_t = 0.0
+	resting = false
+	led = f
+	_from = pts.duplicate()
+	_blend = secs
+
+
+## LET GO: cloth falls. `hold`: its root still fast to him.
+func drop(hold := false, push := Vector3.ZERO) -> void:
+	free = true
+	still = false
+	resting = false
+	pinned = hold
+	led = Callable()
+	_keys = []
+	_t = 0.0
+	_vel = []
+	for i in HOLD:
+		_vel.append(push * randf_range(0.6, 1.3))
+	_seg = 0.0
+	for i in HOLD - 1:
+		_seg += pts[i].distance_to(pts[i + 1]) / (HOLD - 1)
+
+
+func wear(how: Dictionary, secs := 0.25) -> void:
+	_ask = {"t": 0.0, "secs": maxf(0.001, secs), "from": {"wide": wide, "turn": turn, "turns": turns, "by": by, "tight": tight, "lit": lit}, "to": how}
+
+
+static func eased(k: float, e: String) -> float:
+	k = clampf(k, 0.0, 1.0)
+	return k * k * k if e == "in" else (1.0 - pow(1.0 - k, 3.0) if e == "out" else k * k * (3.0 - 2.0 * k))
+
+
+func hold_to(f: Callable) -> void:
+	fast = f
+	_fast_k = 0.0
+
+
+## A STEP of it. `dt` seconds.
+func step(dt: float) -> void:
+	if hidden or pts.is_empty():
+		return
+	_t += dt
+	if not _ask.is_empty():
+		_ask["t"] += dt
+		var k := eased(_ask["t"] / _ask["secs"], "io")
+		for n in _ask["to"]:
+			set(n, lerp(_ask["from"][n], _ask["to"][n], k))
+		if k >= 1.0:
+			_ask = {}
+	if ripple >= 0.0:
+		ripple += dt * 1.5
+		still = false
+		if ripple > 1.4:
+			ripple = -1.0
+	if free:
+		_fall(dt)
+	elif led.is_valid():
+		var to: Array = led.call(_t)
+		var k := eased(_t / maxf(0.01, _blend), "io")
+		for i in HOLD:
+			pts[i] = _from[i].lerp(to[i], k)
+	elif not _keys.is_empty():
+		var last := true
+		for i in HOLD:
+			var t := _t - _blend * float(i) / (HOLD - 1)
+			var q := 0
+			while q < _keys.size() - 2 and _keys[q + 1][0] <= t:
+				q += 1
+			var A: Array = _keys[q]
+			var B: Array = _keys[q + 1]
+			if t < B[0]:
+				last = false
+			pts[i] = A[1][i].lerp(B[1][i], eased((t - A[0]) / maxf(0.001, B[0] - A[0]), B[2]))
+			var g: float = _king.ground(pts[i]) + 0.02
+			if pts[i].z < g:
+				pts[i].z = g
+		if last:
+			_keys = []
+	else:
+		# (lying: only its torn end lifts and stirs, as cloth does in a draught)
+		still = ripple < 0.0 and _ask.is_empty()
+		_stir += dt
+	if fast.is_valid() and not (free and not pinned):
+		var r: Vector3 = fast.call()
+		_fast_k = minf(1.0, _fast_k + dt * 6.0)
+		var was := pts[0]
+		pts[0] = pts[0].lerp(r, _fast_k)
+		pts[1] += (pts[0] - was) * 0.5
+	_hang(dt)
+	if not still or (Engine.get_process_frames() + _n) % 3 == 0:
+		lay()
+
+
+func _fall(dt: float) -> void:
+	var n := minf(dt, 0.034) / 2.0
+	var moved := 0.0
+	for r in 2:
+		var was := pts.duplicate()
+		for i in HOLD:
+			if i == 0 and pinned:
+				continue
+			# (it sails: broad cloth falls slowly at first, and swings from side to side)
+			_vel[i].z -= 9.0 * n
+			_vel[i] *= 1.0 - 1.9 * n
+			_vel[i].x += sin(_t * 5.0 + i * 0.7 + _n) * 1.6 * n
+			_vel[i].y += cos(_t * 4.3 + i * 0.6 + _n) * 1.6 * n
+			pts[i] += _vel[i] * n
+		for q in 3:
+			for i in HOLD - 1:
+				var d := pts[i + 1] - pts[i]
+				var l := maxf(0.001, d.length())
+				if l > _seg:
+					var m := d * (0.5 * (l - _seg) / l)
+					if i == 0 and pinned:
+						pts[1] -= m * 2.0
+					else:
+						pts[i] += m
+						pts[i + 1] -= m
+		for i in HOLD:
+			var g: float = _king.ground(pts[i]) + 0.02 + 0.004 * _n
+			if pts[i].z <= g:
+				pts[i].z = g
+				pts[i].x = lerpf(was[i].x, pts[i].x, 0.35)
+				pts[i].y = lerpf(was[i].y, pts[i].y, 0.35)
+			_vel[i] = (pts[i] - was[i]) / n
+			moved = maxf(moved, pts[i].distance_to(was[i]) / n)
+	if _t > 1.2 and moved < 0.12:
+		free = false
+
+
+## Its weight, swinging after it on its cord.
+func _hang(dt: float) -> void:
+	var d := minf(dt, 0.034)
+	var e := pts[HOLD - 1]
+	if tip == Vector3.ZERO or tip.distance_to(e) > 3.0:
+		tip = e
+	_tip_v.z -= 14.0 * d
+	var was := tip
+	tip += _tip_v * d
+	var v := tip - e
+	if v.length() > CORD:
+		tip = e + v.normalized() * CORD
+	var g: float = _king.ground(tip) + 0.13
+	if tip.z < g:
+		tip.z = g
+		tip.x = lerpf(was.x, tip.x, 0.5)
+		tip.y = lerpf(was.y, tip.y, 0.5)
+	_tip_v = (tip - was) / maxf(0.001, d) * 0.985
 
 
 static func curve(p: Array, t: float) -> Vector3:
@@ -101,11 +318,11 @@ func lay() -> void:
 	# (even steps along its own length)
 	var fine: Array[Vector3] = []
 	var run := PackedFloat32Array()
-	var n := pts.size() * 14
+	var n := HOLD * 6
 	for i in n + 1:
 		fine.append(curve(pts, float(i) / n))
 		run.append(0.0 if i == 0 else run[i - 1] + fine[i].distance_to(fine[i - 1]))
-	var long := run[n] * out
+	var long := run[n]
 	var at: Array[Vector3] = []
 	var j := 0
 	for i in JOINTS + 1:
@@ -113,6 +330,17 @@ func lay() -> void:
 		while j < n - 1 and run[j + 1] < want:
 			j += 1
 		at.append(fine[j].lerp(fine[j + 1], clampf((want - run[j]) / maxf(0.0001, run[j + 1] - run[j]), 0.0, 1.0)))
+	if ripple >= 0.0:
+		for i in range(1, JOINTS + 1):
+			var o := (float(i) / JOINTS - ripple) / 0.13
+			at[i].z += ripple_k * exp(-o * o) * (0.6 + 0.4 * cos(o * 3.0))
+	elif still:
+		for i in range(JOINTS - 9, JOINTS + 1):
+			var o := float(i - JOINTS + 9) / 9.0
+			at[i].z += o * o * 0.30 * maxf(0.0, sin(_stir * 1.3 + _n * 1.9) * 0.7 + 0.3 * sin(_stir * 3.1 + o * 3.0 + _n))
+	var floor_z := PackedFloat32Array()
+	for p in at:
+		floor_z.append(_king.ground(p))
 	var v := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
@@ -122,20 +350,20 @@ func lay() -> void:
 		var k := float(i) / JOINTS
 		var p := at[i]
 		var way := (at[mini(JOINTS, i + 1)] - at[maxi(0, i - 1)]).normalized()
-		var w := lerpf(wide.x, wide.y, smoothstep(0.0, 0.3, k)) if k < 0.5 else lerpf(wide.y, wide.z, smoothstep(0.5, 1.0, k))
+		var w := lerpf(wide.x, wide.y, smoothstep(0.12 if resting else 0.0, 0.36 if resting else 0.3, k)) if k < 0.5 else lerpf(wide.y, wide.z, smoothstep(0.5, 1.0, k))
 		# (in the air it turns as it goes; on the floor it lies flat, as cloth does)
 		# (gathered into the ring of its weight)
 		if weight:
-			w = lerpf(w, 11.0, smoothstep(0.90, 1.0, k))
+			w = lerpf(w, w * 0.55, smoothstep(0.90, 1.0, k))
 		for g in grips:
 			w *= lerpf(0.42, 1.0, smoothstep(0.05, 0.6, p.distance_to(g)))
 		# (it lies broad for as long as it can and turns over quickly, as a ribbon does)
 		var a := turn + turns * TAU * minf(1.0, k / by)
-		a -= 0.42 * sin(2.0 * a)
+		a -= 0.34 * sin(2.0 * a)
 		var side := way.cross(EYE).normalized()
 		var over := (EYE - way * way.dot(EYE)).normalized()
 		var across := side * cos(a) + over * sin(a)
-		var lie := 1.0 - smoothstep(0.03, 0.55, p.z)
+		var lie := 1.0 - smoothstep(0.04, 0.28, p.z - floor_z[i])
 		var face := cos(a)
 		if lie > 0.0:
 			var flat := way.cross(Vector3.BACK)
@@ -148,6 +376,9 @@ func lay() -> void:
 		if m.dot(EYE) < 0.0:
 			m = -m
 		var nl := -0.52 * m.dot(RIGHT) + 0.62 * m.dot(UP) + 0.59 * m.dot(EYE) + lit
+		# (at rest what hangs from him is narrow, and in his own shade; what lies on the steps is broad and takes the light)
+		if resting:
+			nl -= 0.75 * (1.0 - smoothstep(0.10, 0.34, k))
 		var s := _seen(p)
 		var h := Vector2(across.dot(RIGHT), -across.dot(UP)) * w * 0.5
 		var hl := h.length()
@@ -167,7 +398,7 @@ func lay() -> void:
 		col.append(c)
 		col.append(c)
 		deep.append(p.x + p.y + home.x + home.y)
-		var g := _seen(Vector3(p.x, p.y, 0.0))
+		var g := _seen(Vector3(p.x, p.y, floor_z[i]))
 		var gw := (Vector2(way.x, way.y).orthogonal().normalized() if Vector2(way.x, way.y).length() > 0.05 else Vector2(1, 0)) * w * 0.42 / TILE
 		var gs := Vector2((gw.x - gw.y) * HW, (gw.x + gw.y) * HH)
 		sh.append(g - gs)
@@ -179,29 +410,32 @@ func lay() -> void:
 		var low := true
 		var d := 0.0
 		for i in range(i0, i1 + 1):
-			low = low and at[i].z < 0.09
+			low = low and at[i].z < 0.12
 			d += deep[i] / (i1 - i0 + 1)
 		var on: Node2D = _low[q] if low else _up[q]
 		(_up[q] if low else _low[q]).visible = false
-		on.visible = shown
+		on.visible = true
 		var y := 0.0 if low else d * HH
 		on.position = Vector2(0, y)
 		var ps := v.slice(i0 * 2, i1 * 2 + 2)
 		for i in ps.size():
 			ps[i].y -= y
 		_strip(on, ps, uv.slice(i0 * 2, i1 * 2 + 2), col.slice(i0 * 2, i1 * 2 + 2))
-	_shade.visible = shown and shaded
+	_shade.visible = shaded
 	var dark := PackedColorArray()
 	for i in JOINTS + 1:
-		var c := Color(0.03, 0.015, 0.09, 0.55 / (1.0 + at[i].z * 0.42))
+		var c := Color(0.03, 0.015, 0.09, 0.5 / (1.0 + (at[i].z - floor_z[i]) * 0.5))
 		dark.append(c)
 		dark.append(c)
 	_strip(_shade, sh, PackedVector2Array(), dark)
 	end_at = at[JOINTS]
-	end_way = (_seen(at[JOINTS]) - _seen(at[JOINTS - 2])).normalized()
-	_tip.visible = shown and weight
+	_tip.visible = weight
+	_cord.visible = weight
 	if weight:
-		_king.turn_to(_tip, "weight%d" % posmod(roundi(end_way.angle() / (TAU / 16.0)), 16), _seen(end_at) + end_way * 9.0, deep[JOINTS] + 0.35)
+		var way := (_seen(tip) - _seen(end_at)).normalized()
+		_king.turn_to(_tip, "weight%d" % posmod(roundi(way.angle() / (TAU / 16.0)), 16), _seen(tip) + way * 5.0, tip.x + tip.y + home.x + home.y + 0.1)
+		_cord.position = Vector2(0, _tip.position.y - 1.0)
+		_cord.queue_redraw()
 
 
 ## (drawn on an item of its own under the node: a node's own is wiped whenever it is shown again)
