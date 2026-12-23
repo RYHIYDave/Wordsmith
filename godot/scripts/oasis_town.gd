@@ -37,7 +37,7 @@ const BURN_HIM := 0.035
 const BURN_THEM := 13.0
 ## (how near him a foe under a cloth is seen: further than any of them can strike or shoot from)
 const CLEAR_TO := 11.0
-const HOLES := 10
+const HOLES := 16
 
 var DIR := "res://assets/oasis_town/"
 var main = null
@@ -447,7 +447,7 @@ uniform float zb = 2.6;
 uniform float burn = 0.0;
 uniform float drop = 0.0;
 uniform vec4 him;
-uniform vec2 holes[10];
+uniform vec2 holes[16];
 uniform int n_holes = 0;
 varying vec2 world;
 varying float slope;
@@ -492,9 +492,11 @@ void fragment() {
 	}
 	float cut = him.w * (1.0 - smoothstep(0.55, 1.0, length((world - him.xy) / vec2(190.0, 118.0))));
 	for (int k = 0; k < n_holes; k++) {
-		cut = max(cut, 1.0 - smoothstep(0.55, 1.0, length((world - holes[k]) / vec2(62.0, 56.0))));
+		cut = max(cut, 1.0 - smoothstep(0.55, 1.0, length((world - holes[k]) / vec2(76.0, 66.0))));
 	}
-	COLOR = vec4(c, a * (1.0 - 0.215 * floor(cut * 4.0 + 0.5)));
+	// (right over him it is quite gone: two of them hang one over the other in the covered row; over a foe, all but gone)
+	float own = floor(him.w * (1.0 - smoothstep(0.35, 0.8, length((world - him.xy) / vec2(190.0, 118.0)))) * 4.0 + 0.5) / 4.0;
+	COLOR = vec4(c, a * (1.0 - max(own, 0.215 * floor(cut * 4.0 + 0.5))));
 }
 """
 
