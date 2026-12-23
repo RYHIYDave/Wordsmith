@@ -38,6 +38,7 @@ extends Node2D
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -94,6 +95,8 @@ const BOSS_AI := {
 	"leech": preload("res://scripts/act1/leech.gd"), "spawn": preload("res://scripts/act1/spawn.gd"),
 	"drowned": preload("res://scripts/act1/drowned.gd"),
 	"warchief": preload("res://scripts/act1/warchief.gd"), "mistwolf": preload("res://scripts/act1/mistwolf.gd"),
+	# (THE RIFT'S GUARDIAN: rift_play.gd, behind rift.gd RIFT, off)
+	"winterwolf": preload("res://scripts/rift_wolf.gd"),
 	# (THE QUARRY'S FOREMAN, the carvers' floor's champion, his own fight: act1/foreman.gd, behind its switch FOREMAN, off)
 	"foreman": preload("res://scripts/act1/foreman.gd"),
 	# (THE BOSSES OF FLOORS 8 AND 9, each by his own rules: game/act1_rules/cantor.ts, stag.ts; scripts/act1/)
@@ -142,6 +145,13 @@ const BOSS_AI := {
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
+	# (THE OPEN DUNES' SIX, the desert's first floor, behind its switch, off: dunefolk/folk.gd)
+	"dune_jackal": preload("res://scripts/dunefolk/jackal.gd"), "dune_devil": preload("res://scripts/dunefolk/devil.gd"),
+	"dune_grub": preload("res://scripts/dunefolk/grub.gd"), "dune_raider": preload("res://scripts/dunefolk/raider.gd"),
+	"dune_archer": preload("res://scripts/dunefolk/archer.gd"), "dune_giant": preload("res://scripts/dunefolk/giant.gd"),
+	# (the slot canyon's four: canyonfolk/)
+	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
+	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -184,7 +194,7 @@ const VOICE := {
 	"brute": "troll", "bat": "bat", "shade": "spirit",
 	"vulture": "vulture", "crawler": "bug", "scorpion": "bug", "rubbling": "stone", "qgolem": "stone", "foreman": "stone", "devil": "devil",
 	# (floors 9 and 10's, and floor 9's side bosses)
-	"wolf": "wolf", "mistwolf": "wolf", "deer": "deer", "leech": "leech", "spawn": "leech", "drowned": "spirit", "warchief": "troll",
+	"wolf": "wolf", "mistwolf": "wolf", "winterwolf": "wolf", "deer": "deer", "leech": "leech", "spawn": "leech", "drowned": "spirit", "warchief": "troll",
 	# (the city's: sound_families.ts VOICE, its third batch the silent ones)
 	"rat": "rat", "inkling": "ink", "bookwarden": "book", "hound": "hound", "hushed": "hushed", "fieldhand": "hushed", "patient": "hushed", "watch": "watch",
 	# (the High City's)
@@ -199,12 +209,15 @@ const VOICE := {
 	"cultist": "cult", "dagger": "cult", "priest": "cult", "chanter": "cult", "firepot": "cult",
 	# (floor 2's wall climbers, of the cult: climber.gd)
 	"climber": "cult",
+	# (the open dunes' six: dunefolk/folk.gd)
+	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
+	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",
 	"dagger": "atkDagger", "cultist": "atkHex", "priest": "atkHex", "boneward": "atkShield", "shade": "atkSpirit", "climber": "atkDagger",
 	"chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting", "rubbling": "atkStone", "qgolem": "atkStone", "foreman": "atkStone", "firepot": "atkFirepot",
-	"wolf": "atkBite", "mistwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
+	"wolf": "atkBite", "mistwolf": "atkBite", "winterwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
 	# (the city's)
 	"rat": "atkRat", "ratking": "atkRat", "hushed": "atkClub", "watch": "atkClub", "inkling": "atkInk", "bookwarden": "atkBook",
 	# (the High City's)
@@ -698,6 +711,13 @@ func step(dt: float, hero) -> void:
 		if not still and (state != "sleep" or (hero.alive and d0 <= 32.0 and mgr.sees(world, hero.world))):
 			_turn_to(hero.world - world, d0)
 		_set_list("idle")
+		_place()
+		_show()
+		queue_redraw()
+		return
+	# (a boss's entrance holds the hero: it gives way and looks on, what is on it standing still; frozen, stunned or staggered, it comes
+	# round first: scene_safe.gd)
+	if frozen_t <= 0.0 and stun_t <= 0.0 and stagger_t <= 0.0 and SceneSafe.stand_by(self, dt):
 		_place()
 		_show()
 		queue_redraw()
@@ -2302,7 +2322,7 @@ func break_off() -> void:
 ## SURGE.monsterRadius round it after a warning (a minion's, of its leader's Surging, for less).
 func _surge(dt: float) -> void:
 	var sk := word_share("surging")
-	if sk <= 0.0:
+	if sk <= 0.0 or SceneSafe.on():
 		return
 	var S: Dictionary = Words.data()["last"]["surge"]
 	if surge_t < 0.0:
@@ -2830,6 +2850,9 @@ func _show() -> void:
 		_sprite.offset = Vector2(f["offset"].x, -above)
 		_sprite.self_modulate = Color.WHITE.lerp(Color("#160a1c"), 0.85 * (1.0 - up))
 		_sprite.self_modulate.a = minf(1.0, 0.35 + up)
+		# (THE RIFT, rift_play.gd: one climbing in over its stones is lit as it is, and cut off by them alone)
+		if has_meta("climbs"):
+			_sprite.self_modulate = Color.WHITE
 	# (THE LAST WORDS' LOOKS, render/words7.ts lookW7: its own picture changed by a word: tinted, held, cut in two)
 	if mgr.fx != null and mgr.fx.get("w7") != null:
 		mgr.fx.w7.look_on(self, _sprite)
@@ -2919,6 +2942,9 @@ var _over: _Over
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE RIFT's figures: as high as the picture it is in, rift_play.gd)
+	if has_meta("ink_top"):
+		return float(get_meta("ink_top"))
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own

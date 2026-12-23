@@ -132,7 +132,11 @@ static func eight_side(fx: float, fy: float) -> int:
 
 ## Figures of four sides drawn truly whatever FACINGS says: already so behind switches of their own (floor 7's centipede,
 ## act1/crawler.gd CENTIPEDE).
-const TRUE_ALREADY := ["centipede"]
+const TRUE_ALREADY := ["centipede",
+	# (the open dunes' six: dunefolk/folk.gd)
+	"dune_jackal", "dune_devil", "dune_grub", "dune_raider", "dune_archer", "dune_giant",
+	# (the slot canyon's four: canyonfolk/)
+	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].
@@ -261,6 +265,15 @@ func fetch() -> void:
 			continue
 		if ResourceLoader.load_threaded_request(_paths[n], "Texture2D") == OK:
 			_asked[n] = true
+
+
+## One of its sheets not yet in hand asked for off the game's thread (chained.gd: his next form, a sheet at a time).
+func fetch_next() -> void:
+	for n in _paths.size():
+		if sheets[n] == null and not _asked.has(n):
+			if ResourceLoader.load_threaded_request(_paths[n], "Texture2D") == OK:
+				_asked[n] = true
+			return
 
 
 ## The sheets of a list asked for off the game's thread, to be in hand when it is played: seen from `side` (0 its front, 1 its

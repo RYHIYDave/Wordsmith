@@ -33,7 +33,7 @@ const POISON_TIME := 4.0
 ## atkSound, enemyRec)
 const ATK := {"qgolem": "atkStone", "rubbling": "atkStone", "foreman": "atkStone", "firepot": "atkFirepot", "chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting",
 	# (floors 9 and 10's, and floor 9's two side bosses: act1/wolf.gd, deer.gd, leech.gd, spawn.gd, drowned.gd, warchief.gd, mistwolf.gd)
-	"wolf": "atkBite", "mistwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
+	"wolf": "atkBite", "mistwolf": "atkBite", "winterwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
 	# (floor 9's boss; a boss's heard at 0.9; the Cantor has none)
 	"stag": "atkAntler",
 	# (the city's: sound_families.ts ATK)
@@ -161,14 +161,7 @@ func step(m, dt: float, hero) -> void:
 	# hurt, its acts' own waits and its pace too: bosses.ts step `rage`)
 	var rage: float = m.rage()
 	m._cd -= dt * rage
-	# (put to sleep in the middle of an act, as the hero fell, or stopped in it, and woken again: it is broken off)
-	if act != null and m.state != "act":
-		var was: Dictionary = act
-		act = null
-		var A0 := acts()
-		if int(was.get("i", -1)) >= 0 and int(was["i"]) < A0.size():
-			broken(m, A0[int(was["i"])], hero)
-		_to("stand")
+	_drop_act(m, hero)
 	if tick(m, dt, dist, hero):
 		_show(m)
 		return
@@ -232,6 +225,33 @@ func step(m, dt: float, hero) -> void:
 			_to("halt")
 	elif gt >= float(G["halt"]):
 		_to("stand")
+	_show(m)
+
+
+## (put to sleep in the middle of an act, as the hero fell, or stopped in it, and woken again: it is broken off)
+func _drop_act(m, hero) -> void:
+	if act != null and m.state != "act":
+		var was: Dictionary = act
+		act = null
+		var A0 := acts()
+		if int(was.get("i", -1)) >= 0 and int(was["i"]) < A0.size():
+			broken(m, A0[int(was["i"])], hero)
+		_to("stand")
+
+
+## (A BOSS'S ENTRANCE holds the hero, scene_safe.gd) Set aside: its act, broken off, is over; its pictures walking at `sp` tiles a
+## second, or standing.
+func aside(m, dt: float, sp: float, hero) -> void:
+	_struck = m.struck_t
+	_drop_act(m, hero)
+	if sp > 0.0:
+		if mode != "walk":
+			_to("walk")
+		gt += dt * sp / float(gait().get("pace", 2.0))
+	else:
+		if mode != "stand":
+			_to("stand")
+		gt += dt
 	_show(m)
 
 

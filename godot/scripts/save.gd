@@ -195,8 +195,16 @@ static func run_of(main) -> Dictionary:
 	# (ONE RUN, one_run.gd: the step of difficulty his floors past the last built go on from; with its switch off never written)
 	if main.OneRun.on() and int(main.endless) > 0:
 		run["steps"] = main.steps.duplicate()
+		# (at the bottom of the shaft, its boss not yet beaten: brought back into its landing: main.gd _ready)
+		if main.place == "final" and main.final_open:
+			run["atBottom"] = true
 	if main.risen_on != "":
 		run["risenOn"] = main.risen_on
+	# (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: written only with its switch on)
+	preload("res://scripts/quests_one_floor.gd").save(main, run)
+	# (THE RIFT: its one line told: written only once it has been: rift_play.gd)
+	if loot.rift_told:
+		run["riftTold"] = true
 	return run
 
 
@@ -515,6 +523,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
+	loot.rift_told = s.get("riftTold", false) == true
 	loot.mallet_taken = s.get("malletTaken", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []
 	if q != null:
@@ -592,6 +601,7 @@ static func restore_run(main, s: Dictionary) -> void:
 			var g: Array = h.loadout.slots(clampi(int(p[0]), 0, 2), p[1])
 			if int(p[0]) >= 0 and int(p[0]) <= 2 and int(p[2]) >= 0 and int(p[2]) < g.size() and g[int(p[2])] == null:
 				h.loadout.fresh[str(key)] = true
+	preload("res://scripts/quests_one_floor.gd").restore(main, s)
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

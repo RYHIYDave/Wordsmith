@@ -226,6 +226,13 @@ func _step(p: Dictionary, dt: float) -> void:
 		if float(p["act_t"]) >= 0.3:
 			p["act"] = "stand"
 		return
+	# (a boss's entrance holds him, scene_safe.gd: they stand and look on)
+	if hero.scene_on:
+		if p["act"] != "stand":
+			p["act"] = "stand"
+			p["act_t"] = 0.0
+		p["f"] = hero.face
+		return
 	if p["act"] == "bite":
 		if not p["did"] and float(p["act_t"]) >= float(C["bite"]["hit"]):
 			p["did"] = true

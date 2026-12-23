@@ -184,7 +184,8 @@ func _process(dt: float) -> void:
 		_step_in(dt)
 	_clock += dt
 	if state == "":
-		if not _boss_down():
+		# (THE QUESTS, ONE FLOOR EACH: floor 9 is won when all three beasts of the ward-stone's hunt are down: act1/quest610.gd)
+		if not _boss_down() or (main.quest610 != null and main.quest610.hunt_holds()):
 			return
 		if not won:
 			won = true
@@ -499,6 +500,9 @@ func _choose() -> void:
 			boss = m
 	if boss != null:
 		body = boss.world
+	# (the hunt's last beast fallen far from him: by that one)
+	if main.quest610 != null and main.quest610.fell_at != Vector2.INF:
+		body = main.quest610.fell_at
 	var best := INF
 	for clear in [3.4, 2.8, 2.2]:
 		for pad in [2, 1]:

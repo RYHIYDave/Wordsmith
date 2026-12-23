@@ -12,6 +12,25 @@ import type { V3 } from './skeleton';
 /** Where a point of a figure's ground is on the picture: its own lengths forward, to its left, up. */
 export type Pr = (f: number, l: number, u: number) => readonly number[];
 
+/**
+ * WHERE THE GRAIN IS MEASURED FROM (CUT PICTURES, 23 Dec 2026): what thins or speckles here does it by where a dot is on the picture.
+ * A figure given more room on its canvas (`withRoom`: how many dots more on its left and its top, by eights, the thinning's own
+ * pattern) is painted inside its old canvas to the dot as it was. None given, as it has always been.
+ */
+let GX = 0;
+let GY = 0;
+export function withRoom<T>(left: number, top: number, paint: () => T): T {
+  const [x, y] = [GX, GY];
+  GX = left;
+  GY = top;
+  try {
+    return paint();
+  } finally {
+    GX = x;
+    GY = y;
+  }
+}
+
 /** A pixel set if it is on the picture. */
 export const put = (px: Px, x: number, y: number, c: string): void => {
   const X = Math.round(x);
@@ -128,7 +147,7 @@ export function dust(px: Px, pr: Pr, cf: number, cl: number, k: number, seed: nu
       const q = Math.hypot(x / 1.4, y) / r;
       if (q > 1) continue;
       if ((Math.round(c[0] + x) + Math.round(c[1] + y)) % 2 && k > 0.35) continue;
-      if (hash(Math.round(c[0] + x), Math.round(c[1] + y), seed + i) < k * 0.9 + q * 0.3) continue;
+      if (hash(Math.round(c[0] + x) - GX, Math.round(c[1] + y) - GY, seed + i) < k * 0.9 + q * 0.3) continue;
       put(px, c[0] + x, c[1] + y, DUST[q < 0.5 ? 3 : 2]);
     }
   }
@@ -229,11 +248,11 @@ export function rage(px: Px, body: Px, f: number, amt: number, ox = 0, oy = 0): 
   for (let y = 1; y < body.h - 1; y++) {
     for (let x = 1; x < body.w - 1; x++) {
       if (!a(x, y) || a(x, y - 1)) continue;
-      if (hash(x, y + Math.floor(f / 2) * 7, 9401) > amt * 0.9) continue;
-      const tall = 3 + Math.floor(hash(x, Math.floor(f / 2), 9403) * 8);
+      if (hash(x - GX, y - GY + Math.floor(f / 2) * 7, 9401) > amt * 0.9) continue;
+      const tall = 3 + Math.floor(hash(x - GX, Math.floor(f / 2), 9403) * 8);
       for (let k = 1; k <= tall; k++) {
         if (a(x, y - k)) break;
-        put(px, ox + x + Math.round(Math.sin((y - k + f) * 0.7) * 0.6), oy + y - k, k < tall * 0.4 ? FLAME[3] : k < tall * 0.8 ? FLAME[2] : FLAME[1]);
+        put(px, ox + x + Math.round(Math.sin((y - GY - k + f) * 0.7) * 0.6), oy + y - k, k < tall * 0.4 ? FLAME[3] : k < tall * 0.8 ? FLAME[2] : FLAME[1]);
       }
     }
   }
@@ -241,7 +260,7 @@ export function rage(px: Px, body: Px, f: number, amt: number, ox = 0, oy = 0): 
   for (let y = 2; y < body.h - 2; y++) {
     for (let x = 2; x < body.w - 2; x++) {
       if (a(x, y) || (x + y + f) % 2) continue;
-      if (a(x - 2, y) || a(x + 2, y) || a(x, y - 2) || a(x, y + 2)) if (hash(x, y, 9405 + (f >> 2)) < amt * 0.8) put(px, ox + x, oy + y, FLAME[1]);
+      if (a(x - 2, y) || a(x + 2, y) || a(x, y - 2) || a(x, y + 2)) if (hash(x - GX, y - GY, 9405 + (f >> 2)) < amt * 0.8) put(px, ox + x, oy + y, FLAME[1]);
     }
   }
 }
@@ -257,7 +276,7 @@ export function mistCloud(px: Px, pr: Pr, cf: number, cl: number, R: number, k: 
     for (let x = Math.floor(c[0] - rx); x < c[0] + rx; x++) {
       const q = Math.hypot((x - c[0]) / rx, (y - c[1]) / ry);
       // (soft billows rolling through it, drifting: smooth noise at two sizes, never a pattern)
-      const swirl = 0.62 * vnoise(x / 22 + t * 0.5, y / 13 - t * 0.2, 9501) + 0.38 * vnoise(x / 9 - t * 0.7, y / 6 + t * 0.3, 9502);
+      const swirl = 0.62 * vnoise((x - GX) / 22 + t * 0.5, (y - GY) / 13 - t * 0.2, 9501) + 0.38 * vnoise((x - GX) / 9 - t * 0.7, (y - GY) / 6 + t * 0.3, 9502);
       const d = (1 - q) * 1.6 + (swirl - 0.5) * 0.5 - thin;
       if (d <= 0) continue;
       const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)];
@@ -289,7 +308,7 @@ export function ghost(px: Px, fig: Px, ramp: readonly string[], k: number, seed:
       if (!a(x, y)) continue;
       // (a checker of it, thinning as it fades: the body a step darker, its outline its colour)
       if ((ox + x + oy + y) % 2) continue;
-      if (hash(x >> 2, y >> 2, seed) > k * 1.1) continue;
+      if (hash((x - GX) >> 2, (y - GY) >> 2, seed) > k * 1.1) continue;
       const edge = !a(x - 2, y) || !a(x + 2, y) || !a(x, y - 2) || !a(x, y + 2);
       put(px, ox + x, oy + y, edge ? ramp[ramp.length - 3] : ramp[Math.max(0, ramp.length - 4)]);
     }
@@ -399,7 +418,7 @@ export function flamePillars(px: Px, pr: Pr, cf: number, cl: number, r: number, 
     for (let y = 0; y < tall; y++) {
       const wv = Math.max(1, Math.round((1 - y / tall) * 5));
       for (let x = -wv; x <= wv; x++) {
-        if (hash(Math.round(b[0] + x), Math.round(b[1] - y) + f, 9905) < y / tall * 0.7) continue;
+        if (hash(Math.round(b[0] + x) - GX, Math.round(b[1] - y) - GY + f, 9905) < y / tall * 0.7) continue;
         put(px, b[0] + x + Math.sin((y + f) * 0.5) * 1.5, b[1] - y, y < tall * 0.3 ? FLAME[4] : y < tall * 0.6 ? FLAME[3] : FLAME[2]);
       }
     }
@@ -442,7 +461,7 @@ export function mistBurst(px: Px, pr: Pr, cf: number, cl: number, k: number, see
     for (let y = -s; y <= s; y++) for (let x = -s * 1.3; x <= s * 1.3; x++) {
       if (Math.hypot(x / 1.3, y) > s) continue;
       if ((Math.round(c[0] + x) + Math.round(c[1] + y)) % 2 && k > 0.3) continue;
-      if (hash(Math.round(c[0] + x), Math.round(c[1] + y), seed + i) < k * 0.85) continue;
+      if (hash(Math.round(c[0] + x) - GX, Math.round(c[1] + y) - GY, seed + i) < k * 0.85) continue;
       put(px, c[0] + x, c[1] + y, k < 0.4 ? MIST[4] : MIST[3]);
     }
   }
@@ -500,18 +519,18 @@ export function puff(px: Px, x: number, y: number, r: number, ramp: readonly str
       if (q > 1) continue;
       const X = Math.round(x + i);
       const Y = Math.round(y + j);
-      if (fade > 0 && hash(X, Y, seed) < fade * 1.1 - (1 - q) * 0.2) continue;
+      if (fade > 0 && hash(X - GX, Y - GY, seed) < fade * 1.1 - (1 - q) * 0.2) continue;
       if (fade > 0.45 && (X + Y) % 2) continue;
       // (dust: soft, no rim; its edge a dither thinning out, lit on top, a shade under)
       if (ramp === DUSTY) {
-        if (q > 0.62 && ((X + Y) % 2 || hash(X >> 1, Y >> 1, seed + 5) < (q - 0.62) * 2.2)) continue;
+        if (q > 0.62 && ((X + Y) % 2 || hash((X - GX) >> 1, (Y - GY) >> 1, seed + 5) < (q - 0.62) * 2.2)) continue;
         const up = -j / r * 0.7 - i / r * 0.3;
         put(px, X, Y, ramp[up > 0.3 ? 3 : up > -0.25 ? 2 : 1]);
         continue;
       }
       // (mist: soft, a dither thinning to its edge, no rim)
       if (ramp === MISTY) {
-        if ((X + Y) % 2 || hash(X >> 1, Y >> 1, seed + 3) < q * q * 0.9) continue;
+        if ((X + Y) % 2 || hash((X - GX) >> 1, (Y - GY) >> 1, seed + 3) < q * q * 0.9) continue;
         put(px, X, Y, ramp[q < 0.5 && -j / r > 0 ? 3 : 2]);
         continue;
       }
@@ -717,7 +736,7 @@ export function fireRing(px: Px, pr: Pr, cf: number, cl: number, R: number, k: n
       const sway = Math.sin((y + f * 3) * 0.12 + i) * 4 * v;
       for (let x = -w; x <= w; x++) {
         const e = Math.abs(x) / Math.max(1, w);
-        if (v > 0.55 && hash(Math.round(b[0] + x), Math.round(b[1] - y) + f, 9915) < (v - 0.55) * 1.6) continue;
+        if (v > 0.55 && hash(Math.round(b[0] + x) - GX, Math.round(b[1] - y) - GY + f, 9915) < (v - 0.55) * 1.6) continue;
         const c = e < 0.3 && v < 0.35 ? '#fff6d0' : e < 0.55 && v < 0.6 ? FLAME[4] : e < 0.8 && v < 0.8 ? FLAME[3] : v < 0.92 ? FLAME[2] : FLAME[1];
         put(px, b[0] + x + sway, b[1] - y, c);
       }
@@ -815,7 +834,7 @@ export function flung(px: Px, pr: Pr, f: number, l: number, ang: number, spread:
       const p = at(land);
       const c = kind === 'mist' ? MIST_DROP[1] : DUSTY[1];
       for (let j = -s * 1.4; j <= s * 1.4; j++) for (let k = -s * 0.5; k <= s * 0.5; k++) {
-        if ((j / (s * 1.4)) ** 2 + (k / (s * 0.5)) ** 2 > 1 || hash(Math.round(p[0] + j), Math.round(p[1] + k), seed) < fade) continue;
+        if ((j / (s * 1.4)) ** 2 + (k / (s * 0.5)) ** 2 > 1 || hash(Math.round(p[0] + j) - GX, Math.round(p[1] + k) - GY, seed) < fade) continue;
         put(px, p[0] + j, p[1] + k, c);
       }
     }
@@ -905,7 +924,7 @@ export function pawPrint(px: Px, pr: Pr, cf: number, cl: number, s: number, ang:
       const rim = !deep && inside(u, v, 1.35);
       if (!deep && !rim) continue;
       const p = at(u, v);
-      if (hash(Math.round(p[0]), Math.round(p[1]), seed + 3) < fade) continue;
+      if (hash(Math.round(p[0]) - GX, Math.round(p[1]) - GY, seed + 3) < fade) continue;
       put(px, p[0], p[1], deep ? '#140c10' : (v * ca + u * sa) < 0 ? STONEY[3] : STONEY[2]);
     }
   }
@@ -924,7 +943,7 @@ export function fangSnap(px: Px, x: number, y: number, k: number, s: number, see
   const gap = s * 0.6 * (1 - shut);
   const grow = 1 + 0.25 * Math.max(0, k - 0.3);
   const gone = Math.max(0, (k - 0.35) / 0.65);
-  const keep = (X: number, Y: number): boolean => gone <= 0 || hash(Math.round(X) >> 1, Math.round(Y) >> 1, seed) > gone;
+  const keep = (X: number, Y: number): boolean => gone <= 0 || hash((Math.round(X) - GX) >> 1, (Math.round(Y) - GY) >> 1, seed) > gone;
   for (const up of [true, false]) {
     const sg = up ? -1 : 1;
     // (the jaw: a curve, its middle drawn back)
@@ -983,9 +1002,9 @@ export function mistRise(px: Px, pr: Pr, cf: number, cl: number, t: number, seed
   for (let y = Math.floor(c[1] - ry); y <= c[1] + ry; y++) {
     for (let x = Math.floor(c[0] - rx); x <= c[0] + rx; x++) {
       const q = Math.hypot((x - c[0]) / rx, (y - c[1]) / ry);
-      const nz = vnoise(x / 9 + t * 0.6, y / 6 - t * 0.4, seed);
+      const nz = vnoise((x - GX) / 9 + t * 0.6, (y - GY) / 6 - t * 0.4, seed);
       const d = (1 - q) * 1.5 + (nz - 0.5) * 0.6;
-      if (d <= 0 || (x + y) % 2 || hash(x >> 1, y >> 1, seed + 1) > env * Math.min(1, d * 1.4)) continue;
+      if (d <= 0 || (x + y) % 2 || hash((x - GX) >> 1, (y - GY) >> 1, seed + 1) > env * Math.min(1, d * 1.4)) continue;
       put(px, x, y, nz > 0.6 ? MIST_DROP[2] : MIST_DROP[1]);
     }
   }

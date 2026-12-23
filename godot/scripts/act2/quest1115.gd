@@ -29,6 +29,7 @@ const QuestLook := preload("res://scripts/quest_look.gd")
 const JarSeen := preload("res://scripts/jar_seen.gd")
 const Censor := preload("res://scripts/act2/censor.gd")
 const Words := preload("res://scripts/words.gd")
+const QOF := preload("res://scripts/quests_one_floor.gd")
 
 const MSG_QUEST := Color("#7af8f0")
 const PIECE := Color("#e8dcc0")
@@ -47,6 +48,8 @@ var T := {}
 ## laidOut.armourer)
 var jar := ""
 var pages := 0
+## (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: `pages` counts the city's seals; the mystic has asked for them: "" / "asked")
+var seals := ""
 var clapper := ""
 var laid_out: Array = []
 ## THIS FLOOR'S: the pages laid here (game.ts Level.pagesUsed); the jar while it lies untaken (the layout's `jar`); what lies
@@ -108,8 +111,15 @@ func enter(where: String) -> void:
 	if depth == 12 and jar != "got" and jar != "given" and main.map.jar != null:
 		_jar = main.map.jar
 		_jar_name = JarSeen.name_jar(main, _jar, _t("jarLabel"))
-		if jar == "asked":
+		if QOF.on():
+			jar = "asked"
+			main.loot.say(QOF.t("jarHere"), MSG_QUEST)
+		elif jar == "asked":
 			main.loot.say(_t("jarHere"), MSG_QUEST)
+	if QOF.on():
+		if depth == QOF.SEALS:
+			_lay_seals()
+		return
 	if (depth == 13 and wants_page(0)) or (depth == 14 and wants_page(1)):
 		main.loot.say(_t("pagesHere"), MSG_QUEST)
 	if depth == 15 and wants_page(2) and main.map.land != null:
@@ -128,6 +138,19 @@ func enter(where: String) -> void:
 			main.loot.say(_t("pagesHere"), MSG_QUEST)
 
 
+## (QUESTS_ONE_FLOOR) The city's three seals, those not yet his, in three side rooms of floor 15, the three furthest from the Censor.
+func _lay_seals() -> void:
+	var boss: Vector2 = main.hero.world
+	for m in main._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m.world
+	var rooms: Array = QOF.side_rooms(main, boss)
+	for n in mini(3, rooms.size()):
+		_drop_page(n, rooms[n])
+	if not _things.is_empty():
+		main.loot.say(QOF.t("sealsHere"), MSG_QUEST)
+
+
 # --- the mystic and the armourer (game.ts jarDue, clapperDue, handIn1115) ---
 
 ## What the mystic has for this hero of these: her ask for a bottled voice (floor 11 cleared), or the jar taken from him; "".
@@ -136,6 +159,10 @@ func jar_due() -> String:
 		return ""
 	if jar == "got":
 		return "jarGive"
+	if QOF.on():
+		if jar == "" and QOF.ask(main, QOF.JAR):
+			return "jarAsk"
+		return "sealsAsk" if seals == "" and taken() < 3 and QOF.ask(main, QOF.SEALS) else ""
 	if jar == "" and int(main.loot.cleared) >= 11 and not main.OneRun.lost(main, "jar"):
 		return "jarAsk"
 	return ""
@@ -154,7 +181,7 @@ func clapper_due() -> String:
 
 func prompt_of(due: String) -> String:
 	match due:
-		"jarAsk":
+		"jarAsk", "sealsAsk":
 			return _t("jarAskPrompt")
 		"jarGive":
 			return _t("jarGivePrompt")
@@ -168,13 +195,18 @@ func prompt_of(due: String) -> String:
 ## The mystic or the armourer, at `at`: asks, or takes what was asked for and rewards it.
 func hand_in(due: String, at: Vector2) -> void:
 	var loot = main.loot
+	if due == "sealsAsk":
+		seals = "asked"
+		main.sfx.play("power", linear_to_db(0.6))
+		main.giver_says("mystic", QOF.t("sealsAsk"), MSG_QUEST)
+		return
 	if due == "jarAsk" or due == "clapperAsk":
 		if due == "jarAsk":
 			jar = "asked"
 		else:
 			clapper = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
-		main.giver_says("mystic" if due == "jarAsk" else "armourer", _t(due), MSG_QUEST)
+		main.giver_says("mystic" if due == "jarAsk" else "armourer", QOF.t("jarAsk") if QOF.on() and due == "jarAsk" else _t(due), MSG_QUEST)
 		return
 	if due == "jarGive":
 		# (her reward: one of the city's words, at random: the main chat's pick, his to change)
@@ -185,7 +217,8 @@ func hand_in(due: String, at: Vector2) -> void:
 		loot._know(w)["found"] = true
 		loot.gain_word(w)
 		main.sfx.play("rare")
-		main.giver_says("mystic", _t("jarGiven", -1, str(Words.word(w)["name"]).to_upper()), MSG_QUEST)
+		var named: String = str(Words.word(w)["name"]).to_upper()
+		main.giver_says("mystic", QOF.t("jarGiven", {"w": named}) if QOF.on() else _t("jarGiven", -1, named), MSG_QUEST)
 		return
 	if due != "clapperGive":
 		return
@@ -338,7 +371,7 @@ func in_hand() -> int:
 
 ## Is the hero after the unstruck pages (the jar brought), and has he not yet page `n`?
 func wants_page(n: int) -> bool:
-	return on() and jar == "given" and (pages & (1 << n)) == 0
+	return on() and (jar == "given" or QOF.on()) and (pages & (1 << n)) == 0
 
 
 func _drop_page(n: int, at: Vector2) -> void:
@@ -353,6 +386,14 @@ func _drop_page(n: int, at: Vector2) -> void:
 ## (loot.gd on_kill) A boss fallen: floor 13's page (the oldest, as the last of its pair falls), the Physician's (from his ledger).
 func killed(m) -> void:
 	if not on() or not m.boss:
+		return
+	# (QUESTS_ONE_FLOOR: the pair and the Physician leave nothing; the Censor down, the seals not found are not wanted any more)
+	if QOF.on():
+		if m.kind == "censor":
+			for t in _things:
+				if t["what"] == "page" and is_instance_valid(t["node"]):
+					t["node"].queue_free()
+			_things = _things.filter(func(t): return t["what"] != "page")
 		return
 	if m.kind in ["palimpsest", "scraper", "quill"] and main.loot._partner_of(m) == null:
 		_drop_page(0, m.world)
@@ -382,7 +423,7 @@ func _thing(what: String, at: Vector2, n: int) -> void:
 	node.position = Iso.to_screen(at.x, at.y)
 	main.hero.get_parent().add_child(node)
 	var label := Loot._Tag.new()
-	label.text = _t("clapperLabel") if what == "clapper" else _t("pageLabel")
+	label.text = _t("clapperLabel") if what == "clapper" else (QOF.t("sealLabel") if QOF.on() else _t("pageLabel"))
 	label.color = PIECE
 	label.z_index = 60
 	node.add_child(label)
@@ -401,8 +442,8 @@ func _took(t: Dictionary) -> void:
 		return
 	pages |= 1 << int(t["n"])
 	var k := taken()
-	main.loot.say(_t("pageGot", k), MSG_QUEST)
-	main.fx.float_text(h.world.x, h.world.y, "UNSTRUCK PAGE %d / 3" % k, QuestLook.name_color(PIECE))
+	main.loot.say(QOF.t("sealGot", {"k": k}) if QOF.on() else _t("pageGot", k), MSG_QUEST)
+	main.fx.float_text(h.world.x, h.world.y, QOF.t("sealFloat", {"k": k}) if QOF.on() else "UNSTRUCK PAGE %d / 3" % k, QuestLook.name_color(PIECE))
 
 
 # --- each frame ---
@@ -416,7 +457,7 @@ func _process(dt: float) -> void:
 	_jar_tick()
 	_take_things(dt)
 	if page_ready():
-		_prompt = ["E: " + _t("pagePrompt", in_hand()), "page"]
+		_prompt = ["E: " + (QOF.t("sealPrompt", {"n": in_hand()}) if QOF.on() else _t("pagePrompt", in_hand())), "page"]
 		if Input.is_action_just_pressed("interact") and main.hero.alive and not main._inv.visible:
 			lay_page()
 
@@ -472,7 +513,7 @@ func lay_page() -> void:
 	main.fx.event({"t": "bells", "what": "ring", "x": h.world.x, "y": h.world.y, "k": 0, "n": 0})
 	main.fx.event({"t": "spark", "x": h.world.x, "y": h.world.y, "el": "frost", "n": 24})
 	main.sfx.play("power", linear_to_db(0.8))
-	main.loot.say(_t("pageLaid", in_hand()), MSG_QUEST)
+	main.loot.say(QOF.t("sealLaid", {"n": in_hand()}) if QOF.on() else _t("pageLaid", in_hand()), MSG_QUEST)
 
 
 func _take_things(dt: float) -> void:
@@ -508,6 +549,7 @@ class _Thing extends Node2D:
 	var age := 0.0
 	var _pic
 	var _mote := 0.0
+	var _own: Sprite2D
 
 	func _ready() -> void:
 		_pic = Loot._FilmPic.new()
@@ -522,7 +564,14 @@ class _Thing extends Node2D:
 			return
 		var d := position.y / 16.0
 		var pop := sin(age / 0.4 * PI) * 9.0 if age < 0.4 else 0.0
-		_pic.put("q11_clapper" if what == "clapper" else "q11_page", 0, position, d - 0.2, pop * 2.0)
+		if what == "page" and QOF.on():
+			_pic.visible = false
+			if _own == null:
+				_own = QOF.picture("seal")
+				add_child(_own)
+			_own.position.y = -roundf(pop) * 2.0
+		else:
+			_pic.put("q11_clapper" if what == "clapper" else "q11_page", 0, position, d - 0.2, pop * 2.0)
 		var w := at
 		if what == "page" and q.main.look != null:
 			q.main.look.spot(position / 2.0 + Vector2(0, -2), 12.0, 0.3)

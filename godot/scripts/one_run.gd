@@ -14,6 +14,8 @@
 ## are one depth of it (1.1 x 1.1 x 1.1 = 1.33; three levels' finds; 15 magic find), so a hero who had delved goes on from the step his
 ## depth was (steps_of), his floor's number his own; `steps` in his run keeps it. He may rise there as anywhere.
 ##   A QUEST WHOSE FLOOR IS BEHIND HIM is not asked, and its line is not shown (lost).
+##   WHAT IT TURNS ON: ONE_FLOOR 2, ONE_LIFE, BOSS_FALLEN, QUESTS_ONE_FLOOR, DAILY, RIFT. Off alone: `--questsonefloor=0`, `--daily=0`,
+## `--rift=0`, `--bossfallen=0`.
 ##   RUN: OFF; `--run=1` for a run. The single switches (`--onefloor=`, `--onelife=`) stay for their checks, and are read after it.
 ## Its check, one long chain through several runs of the app: tools/one_run_check.sh (check_one_run.gd).
 extends RefCounted
@@ -29,8 +31,18 @@ static func begin(main) -> void:
 		preload("res://scripts/one_floor.gd").ONE_FLOOR = 2
 		preload("res://scripts/one_life.gd").ONE_LIFE = true
 		preload("res://scripts/boss_fallen.gd").BOSS_FALLEN = true
+		# (THE WHOLE OF IT: the quests in one floor, the daily floor, the rift; each off alone by its own flag, `=0`)
+		QOF.QUESTS_ONE_FLOOR = true
+		preload("res://scripts/daily/daily.gd").DAILY = true
+		preload("res://scripts/rift.gd").RIFT = true
+	if main._arg("questsonefloor") != "":
+		QOF.QUESTS_ONE_FLOOR = main._arg("questsonefloor") == "1"
+	if main._arg("rift") != "":
+		preload("res://scripts/rift.gd").RIFT = main._arg("rift") == "1"
 	if main._arg("bossfallen") != "":
 		preload("res://scripts/boss_fallen.gd").BOSS_FALLEN = main._arg("bossfallen") == "1"
+	# (THE DAILY FLOOR: only with RUN on)
+	preload("res://scripts/daily/daily.gd").begin(main)
 
 
 static func on() -> bool:
@@ -38,6 +50,7 @@ static func on() -> bool:
 
 
 const PW := preload("res://scripts/phone_words.gd")
+const QOF := preload("res://scripts/quests_one_floor.gd")
 
 
 # --- the floors past the last built ---
@@ -88,9 +101,18 @@ static func line_of(main, s: Dictionary) -> String:
 	if e > 0:
 		return "level %d, floor %d" % [lv, number(main, e)]
 	var n := maxi(int(s.get("way", 1)), int(s.get("cleared", 0)) + 1)
-	if n >= 20 and int(s.get("way", 1)) < 20 and str(s.get("bird", "")) != "mended":
+	if n >= 20 and int(s.get("way", 1)) < 20 and str(s.get("bird", "")) != "mended" and (not QOF.on() or QOF.TOWER_LOCKED):
 		n = 19
 	return "level %d, %s" % [lv, name_at(main, clampi(n, 1, main.last_built()))]
+
+
+## The floor a saved hero of class `cls` stands in the middle of, by name; "" if he is in his town.
+static func mid_floor(main, cls: String) -> String:
+	var s = main._restored if str(main._restored.get("cls", "")) == cls else main.Save.others.get(cls, {})
+	var k = s.get("keep") if s is Dictionary else null
+	if not (k is Dictionary) or not str(k.get("place", "")).begins_with("floor"):
+		return ""
+	return name_at(main, int(str(k["place"]).trim_prefix("floor")), int(s.get("endless", 0)) if k.get("endless", false) else 0)
 
 
 # --- the quests of floors behind him ---
@@ -126,6 +148,9 @@ static func lost(main, what: String) -> bool:
 		"clapper":
 			return past(main, 15)
 		"bird":
+			# (QUESTS_ONE_FLOOR: the bird alone, all of it on 19)
+			if QOF.on():
+				return false
 			var q = main.quest1620
 			for b in [["key", 17], ["spring", 18]]:
 				if (int(q.bird_parts) & int(q.Q["bits"][b[0]])) == 0 and past(main, b[1]):

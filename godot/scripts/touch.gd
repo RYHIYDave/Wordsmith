@@ -42,7 +42,7 @@ const MODES := ["auto", "tap", "face", "one"]
 const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "face": "ATTACKS: THE WAY YOU FACE", "one": "ATTACKS: ONE HAND"}
 ## (main.ts SPOT_SIZE: how wide either side and how tall a thing is touched, game pixels)
 const SPOT_SIZE := {"way": [24, 26], "body": [22, 20], "wordsmith": [18, 54], "armourer": [18, 54], "mystic": [34, 40], "lexicon": [18, 44],
-	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62]}
+	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62], "rift": [22, 66]}
 const KEEP := "user://touch.cfg"
 ## SWAP SIDES (his idea, 15 Dec 2026: “In the options, I need a toggle or control option so that you can control the character on the
 ## right side of the screen and tap on the left.”): MOVE: LEFT THUMB (as ever) or MOVE: RIGHT THUMB, the player's pick in OPTIONS and
@@ -765,7 +765,7 @@ func _process(dt: float) -> void:
 		var dd: float = h.world.distance_to(at)
 		if moving or float(errand["t"]) > 12.0 or (aim["active"] and aim["held"]):
 			errand = {}
-		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else 1.6)))):
+		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else (0.7 if errand["kind"] == "rift" else 1.6))))):
 			if errand["kind"] != "body":
 				_press("interact")
 				_after_interact = true
@@ -927,6 +927,10 @@ func _spot_at(p: Vector2) -> Dictionary:
 		if town == null and cr != null and is_instance_valid(cr) and cr.held():
 			var c: Vector2 = cr.m.world
 			test.call("chained", "chained", c, c)
+	# (THE RIFT's shimmer: touched, he walks into it: rift_play.gd)
+	var rf = main.get("rift")
+	if town == null and rf != null and is_instance_valid(rf) and rf.phase == "shimmer":
+		test.call("rift", "rift", rf.at, rf.at)
 	return found["best"]
 
 
@@ -954,6 +958,9 @@ func _draw() -> void:
 func _draw_screen(c: CanvasItem) -> void:
 	var h = _hero()
 	if not on or h == null or not _playing():
+		return
+	# (a boss's entrance holds him: none of it on the picture; the thumb read as ever: boss_cine.gd HERO_BAR_OFF)
+	if h.scene_on and load("res://scripts/boss_cine.gd").HERO_BAR_OFF:
 		return
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO

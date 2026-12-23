@@ -48,7 +48,7 @@ static func floor_laid(main) -> void:
 # --- written ---
 
 static func of(main) -> Dictionary:
-	if not OneFloor.here(main) or main.map == null or main.hero == null or main.trial > 0 or laid.is_empty():
+	if not OneFloor.here(main) or main.map == null or main.hero == null or (main.trial > 0 and main.daily == null) or laid.is_empty():
 		return {}
 	var h = main.hero
 	var map = main.map
@@ -423,7 +423,8 @@ static func _clear(q) -> void:
 ## The boss dead before the game was closed: the way out open, or the waypoint risen, as it stood, nothing of it played again.
 static func _way_back(main, k: Dictionary) -> void:
 	var W = main.home_way
-	if W == null:
+	# (THE QUESTS, ONE FLOOR EACH: its boss down, a beast of the hunt still up: the way home still to come)
+	if W == null or (main.quest610 != null and main.quest610.hunt_holds()):
 		return
 	if OneFloor.ONE_FLOOR == 1:
 		var st = main._stairs

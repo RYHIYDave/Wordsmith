@@ -95,9 +95,17 @@ func _on(what: String, file: Dictionary) -> void:
 		_line(M.way_down() == 2, "the way down leads to floor 2")
 		M.save_now()
 		return
+	if what == "bottom_again":
+		_line(M.place == "final" and M.in_endless and M.final_open and M.risen_on == "final", "opens in the landing at the bottom of the shaft, risen there already")
+		_line(M._mini.open == "" and M._mini.held_in() and not R.can_offer(), "no way out, no second rise")
+		await _go(4.0)
+		_line(M._monsters.list.any(func(m): return is_instance_valid(m) and m.kind == "wsboss" and not m.dead and m.state != "sleep"), "the boss awake before him")
+		await _close()
+		return
 	_line(M.is_home(M.place), "opens in %s" % M.place)
 	await _told()
-	_same(Save.run_of(M), had, [])
+	# (QUESTS_ONE_FLOOR: a quest whose floor is behind him is closed as he is brought back: quests_one_floor.gd from_old)
+	_same(Save.run_of(M), had, ["feather", "roll", "jar", "bird", "captainJar", "pieces", "rollPages"] if M.QuestsOneFloor.on() else [])
 	_line(Save.run_of(M).get("mode") == had["mode"] and Save.run_of(M).get("oneLife") == true, "his old way kept in the save (%s), and that he was told" % had["mode"])
 	var e := int(had.get("endless", 0))
 	if e > 0:
@@ -116,6 +124,13 @@ func _on(what: String, file: Dictionary) -> void:
 		M.go_to(M.home_place(), "start")
 		await _go(3.0, func() -> bool: return M.is_home(M.place) and not M._going)
 		_line(M.risen_on == "final", "and not again by going up and down")
+	if what == "at_bottom":
+		M.enter_final()
+		await _go(3.0, func() -> bool: return M.place == "final" and not M._going)
+		await _go(1.0)
+		await _close()
+		_line(_run_kept().get("atBottom", false) == true, "closed at the bottom of the shaft: written")
+		return
 	var to: int = int(M.endless_floor) if e > 0 else M.way_down()
 	h.world = M._way.at
 	h._place()
@@ -157,7 +172,7 @@ func _off(what: String, file: Dictionary) -> void:
 	M._resume()
 	await _go(1.0)
 	_line(M.place == M.open_at()[0] and M._mini.open == "", "opens in %s, told nothing" % M.place)
-	_same(Save.run_of(M), had, ["steps", "risenOn", "fallen"])
+	_same(Save.run_of(M), had, ["steps", "risenOn", "fallen", "atBottom", "citySeals", "oneFloorQuests", "wardHunt"])
 	_line(not Save.run_of(M).has("steps") and M.delve == maxi(1, int(had.get("delve", 1))) and M.delve_on(), "nothing of the rule written; depth %d" % M.delve)
 	if M.is_home(M.place) and M._way != null and M._way.awake:
 		h.world = M._way.at
