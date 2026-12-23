@@ -1,6 +1,7 @@
 ## THE SLOT CANYON'S CHECKS AND PICTURES (`--only=canyon --desert=1 --place=canyon --shots=<dir> --phone=1266x585 --touch=1`), by `--canyon=`:
 ##   stills   (or none given; `--which=a,b`) pictures along the way, and the hall in the sun, in the rain and with the spirit's still
 ##   rules    everything reached, nobody in the rock; the packs' ways of waiting; the shafts; the turn's beats
+##            (`--flood=0`: the turn is the canyon's own only while the spirit is not there)
 ##   play     `--trial=10`: a hero as the level select makes him walks and fights it to the hall: how long, how many awake at once
 ##   film     a minute, from the glare to the hall gone dark (with --write-movie)
 ##   cost     its worst screens: draw calls, frame times, and how many of the screen's dots each part touches, whole and plain
@@ -291,7 +292,7 @@ func _falls() -> void:
 		await _at(f["lip"] - D.DOWN * 1.6, 0.3)
 		var was: int = D._step
 		# (three of the packs below him, set down behind him and woken)
-		var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "dagger" and m.held_in and not D._after.any(func(q): return q["who"] == m)).slice(0, 3)
+		var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind in ["dagger", "dune_raider"] and m.held_in and not D._after.any(func(q): return q["who"] == m)).slice(0, 3)
 		for k in 3:
 			D._let_go(L[k])
 			L[k].world = M._free_near(f["lip"] - D.DOWN * (4.0 + k))

@@ -20,7 +20,10 @@ const NAME := "The Drowned Drover"
 ## life), a notch on; its
 ## blows a share of its roll each (the king's roll, by his profile: 284 to 393).
 const LIFE := 16800.0
-const DMG := [345.0, 465.0]
+const DMG := [300.0, 400.0]
+## (one blow of its arms landed, the one that would have run into it is let go, and the next waits so long: a thin hero is not struck twice
+## before he has his feet again)
+const BREATH := 1.1
 const HITS := {"slam": 1.0, "both": 1.0, "sweep": 0.85, "rock": 0.8, "reach": 1.05, "up": 0.85, "flood": 1.15, "whirl": 0.055, "eddy": 0.045}
 const WIDE := {"slam": 1.7, "both": 1.75, "rock": 1.55, "reach": 1.75, "up": 3.0, "sweep": 6.9}
 ## how far off its hand comes down; how far from the hall's middle it may drift
@@ -446,7 +449,11 @@ func _strike(m, hero, what: String, way: Vector3, far: float) -> void:
 	hero.knock(w if w.length() > 0.1 else Vector2(0.7, 0.7), far)
 	var had: float = hero.life + hero.barrier
 	blow(m, hero, HITS[what], false)
-	told.append({"t": t, "hit": what, "share": (had - hero.life - hero.barrier) / (hero.max_life + hero.max_barrier)})
+	var took: float = (had - hero.life - hero.barrier) / (hero.max_life + hero.max_barrier)
+	told.append({"t": t, "hit": what, "share": took})
+	if took > 0.1 and what in ["slam", "both", "sweep", "rock"]:
+		_next_up = []
+		_gap = maxf(_gap, BREATH)
 
 
 ## The flood's front is at `x`: once each, whoever it finds with no stone before him.
