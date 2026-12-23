@@ -18,6 +18,19 @@ const DOWN := 40
 const PW := HW * 2
 const PH := UP + DOWN
 
+## THE RANGER'S FEATHER PAINTED ANEW (hero.gd RANGER_ANEW sets it; engine/tails.ts FEATHER), off: the same feather, the same size, curve
+## and swing, with a quill, barbs either side of it, a few notches and the light along its upper edge.
+static var BARBS := false
+const BARB_ID := "r-feather"
+const BARB := [[12, 98, 124], [18, 136, 164], [34, 208, 224], [184, 255, 248], [26, 176, 200]]
+## (where along it a notch is cut, and in which of its two sides)
+const NOTCH := [[0.36, 1.0], [0.58, -1.0], [0.8, 1.0]]
+## (of each dot of the feather: how near the middle of it, how far along it, how far to which side of its quill, which side is upper)
+var _near := PackedFloat32Array()
+var _far := PackedFloat32Array()
+var _wide := PackedFloat32Array()
+var _sun := PackedFloat32Array()
+
 var defs: Dictionary = {}
 ## id -> {p, q (PackedFloat32Array, x, y pairs, world pixels: now and one step ago), over, def, rx, ry (where its fixed end was)}
 var chains: Dictionary = {}
@@ -272,12 +285,23 @@ func paint(over: bool) -> Rect2i:
 	var tips: Array = []
 	var cloths: Array = []
 	var k := 0
-	for c in chains.values():
+	var barb := 0
+	for id_ in chains:
+		var c: Dictionary = chains[id_]
 		if bool(c["over"]) != over:
 			continue
 		if k == 0:
 			mask.fill(0)
 		k += 1
+		var barbed: bool = BARBS and id_ == BARB_ID
+		if barbed:
+			barb = k
+			if _near.is_empty():
+				_near.resize(PW * PH)
+				_far.resize(PW * PH)
+				_wide.resize(PW * PH)
+				_sun.resize(PW * PH)
+			_near.fill(1e9)
 		var d: Dictionary = c["def"]
 		tones.append(_rgb(d["dark"]))
 		tones.append(_rgb(d["mid"]))
@@ -318,6 +342,14 @@ func paint(over: bool) -> Rect2i:
 						mask[py * PW + px] = tipped_k if t > 0.9 else k
 						if cloth_on:
 							along[py * PW + px] = int(t * 255.0)
+						if barbed:
+							var e2 := ex * ex + ey * ey
+							var m_ := py * PW + px
+							if e2 < _near[m_]:
+								_near[m_] = e2
+								_far[m_] = t
+								_wide[m_] = (ex * (by - ay) - ey * (bx - ax)) / maxf(0.0001, sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
+								_sun[m_] = 1.0 if (bx - ax) * 0.8 - (by - ay) * 0.6 > 0.0 else -1.0
 						if px < x0:
 							x0 = px
 						if px > x1:
@@ -328,6 +360,17 @@ func paint(over: bool) -> Rect2i:
 							y1 = py
 	if k == 0 or x1 < 0:
 		return Rect2i()
+	if barb > 0:
+		# (its notches: a bite out of its edge, slanting in toward the quill)
+		for py in range(y0, y1 + 1):
+			for px in range(x0, x1 + 1):
+				var i := py * PW + px
+				if mask[i] != barb:
+					continue
+				for nt in NOTCH:
+					var s: float = _wide[i] * float(nt[1])
+					if s > 0.75 and absf(_far[i] - float(nt[0]) - s * 0.012) < 0.03:
+						mask[i] = 0
 	x0 -= 1
 	y0 -= 1
 	x1 += 1
@@ -361,6 +404,19 @@ func paint(over: bool) -> Rect2i:
 				work[o] = tip[0]
 				work[o + 1] = tip[1]
 				work[o + 2] = tip[2]
+				work[o + 3] = 255
+				continue
+			if barb > 0 and m == barb:
+				# (its bare pale quill where it leaves the cap, a thin dark line on up the middle; the upper vane lit along its edge, the under
+				# one a tone down, parted between its barbs)
+				var s := _wide[i] * _sun[i]
+				var top: bool = mask[i - PW] == 0 or mask[i - 1] == 0
+				var band := fposmod(_far[i] * 34.0 - absf(s) * 1.1, 5.0) < 1.0
+				var tn := (3 if s > -0.4 else 1) if _far[i] < 0.14 else (3 if top and s > 0.0 else (1 if absf(s) < 0.42 and _far[i] < 0.86 else (2 if s > 0.0 else (0 if band else 4))))
+				var bc: Array = BARB[tn]
+				work[o] = bc[0]
+				work[o + 1] = bc[1]
+				work[o + 2] = bc[2]
 				work[o + 3] = 255
 				continue
 			# lit from the upper left as the kit lights cloth: how many diagonal steps to the edge on the lit side and on the shaded side

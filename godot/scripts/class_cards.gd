@@ -117,7 +117,9 @@ func _ready() -> void:
 	_back.draw.connect(_draw_back)
 	add_child(_back)
 	for c in K["order"]:
-		_art[c] = BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else "cards", "card", c)
+		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
+		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
+		_art[c] = BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
