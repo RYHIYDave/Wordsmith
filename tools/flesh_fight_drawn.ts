@@ -37,7 +37,7 @@ const arm = (q: Arm) => (b: Solid7, m: Record<string, number>, s: Skeleton): voi
   const f = q.fat ?? 1, wax = waxStuff(b), P = (v: V3): V3 => [s.shoulderL[0] + v[0], s.shoulderL[1] + v[1], s.shoulderL[2] + v[2]];
   const e = P(q.el), w = P(q.wr), R = 8.2 * f + 1.6;
   // (it swells out from under his mantle, a hump of it on his shoulder)
-  const L = limb(b, 'great', wax, [P([-2, -5, -3]), P([0, 2, 1]), [(P([0, 2, 1])[0] + e[0]) / 2, (P([0, 2, 1])[1] + e[1]) / 2 + 1, (P([0, 2, 1])[2] + e[2]) / 2 + 1.5], e, [(e[0] + w[0]) / 2, (e[1] + w[1]) / 2, (e[2] + w[2]) / 2 + 0.5], w], [R * 0.8, R * 1.12, R * 1.0, R * 0.86, R * 1.05, R * 0.66], [0, 0, 1], 2, 14);
+  const L = limb(b, 'great', wax, [P([-5, -4, -6]), P([-3, 4, -3.5]), [(P([-3, 4, -3.5])[0] + e[0]) / 2, (P([-3, 4, -3.5])[1] + e[1]) / 2 + 1, (P([-3, 4, -3.5])[2] + e[2]) / 2 + 1.5], e, [(e[0] + w[0]) / 2, (e[1] + w[1]) / 2, (e[2] + w[2]) / 2 + 0.5], w], [R * 0.8, R * 1.12, R * 1.0, R * 0.86, R * 1.05, R * 0.66], [0, 0, 1], 2, 14);
   wrap(b, 'gw1', m.trim, L, 6, R * 1.12, [0, 0, 1], 1.5);
   wrap(b, 'gw2', m.wool, L, 12, R * 0.98, [0, 0, 1], 2.4);
   wrap(b, 'gw3', m.wool, L, 9, R * 1.14, [0, 0, 1], 1.3);
@@ -46,7 +46,7 @@ const arm = (q: Arm) => (b: Solid7, m: Record<string, number>, s: Skeleton): voi
 };
 const ACT1: FaMore = { noLeft: true };
 /** The hand up beside his hood, open, its palm to whoever looks from `v`. */
-const RAISED = (n: V3 = [-1, 0.15, 0.1]): Arm => ({ el: [5, 24, -10], wr: [10, 33, 10], hand: { d: [0.12, 0.1, 1], n, curl: [0.22, 0.12, 0.18, 0.3], thumb: 0.15 } });
+const RAISED = (n: V3 = [-1, 0.15, 0.1]): Arm => ({ el: [3, 27, -13], wr: [8, 36, 8], hand: { d: [0.12, 0.1, 1], n, curl: [0.22, 0.12, 0.18, 0.3], thumb: 0.15 } });
 const armed = (p: Partial<Pose>, side: Side, a: Arm, o: FaMore = {}, go = 0): Actor => him(p, side, { ...ACT1, ...o, add: arm(a) }, go);
 
 // --- ACT 2: two arms that carry him ----------------------------------------------------------------------------------------------------------
@@ -155,7 +155,7 @@ const THROWN: Partial<Pose> = { pz: 1, px: 8, pitch: 20, bend: 20, twist: 26, he
 const A: Record<string, () => Actor> = {
   old_toward: () => him({}, 'toward', { k: 1 }), old_front: () => him({}, 'front', { k: 1 }), look: () => armed({}, 'toward', RAISED()), look_front: () => armed({}, 'front', RAISED([-0.8, 0.9, 0])),
   // 1 the arm
-  arm1: () => armed(CAST, 'front', { el: [-10, 33, 6], wr: [-10, 42, 36], hand: { d: [-0.35, 0.1, 1], n: [-0.8, 0.7, 0], curl: 0.1, thumb: 0.1 }, big: 20 }),
+  arm1: () => armed({ ...CAST, twist: 12, bend: -4, faceTurn: 12 }, 'front', { el: [-10, 33, 6], wr: [-10, 42, 36], hand: { d: [-0.35, 0.1, 1], n: [-0.8, 0.7, 0], curl: 0.1, thumb: 0.1 }, big: 20 }),
   arm2: () => armed(THROWN, 'front', { el: [24, 14, 2], wr: [52, 4, -34], hand: { d: [0.9, -0.1, -0.3], n: [0.3, 0.1, 1], curl: 0.08, thumb: 0.05, spread: 1.2 }, big: 21 }),
   arm3: () => armed({ ...THROWN, bend: 26, heat: 0.7, jaw: 0.3 }, 'front', { el: [22, 12, -6], wr: [44, 4, -32], hand: { d: [0.9, -0.1, -0.35], n: [0.3, 0.1, 1], curl: 0.5 }, big: 19, fat: 0.42 }),
   // 2 body to body
@@ -164,7 +164,7 @@ const A: Record<string, () => Actor> = {
   burst: () => pitted({ pz: 6, bend: -24, pitch: -16, heat: 2, jaw: 1, eyes: 2, rhx: 0, rhz: 14, phi: 80 }, 'frontL', 23, { ...ACT1, add: arm({ el: [4, 24, 14], wr: [8, 34, 42], hand: { d: [0.1, 0.3, 1], n: [-0.9, -0.7, 0], curl: 0.05, spread: 1.2 }, big: 21 }) }),
   onback: () => him({ pz: -21, pitch: -58, bend: -16, faceUp: 24, heat: 0.4, jaw: 0.9, eyes: 0.7, rhx: -2, rhy: -16, rhz: 6, phi: 130, lean: -0.6 }, 'frontL', { ...ACT1, add: arm({ el: [8, 22, 2], wr: [14, 28, 22], hand: { d: [0.3, 0.2, 1], n: [-0.9, -0.7, 0], curl: 0.45 }, big: 17, fat: 0.8 }) }),
   // 3 the rib
-  rib1: () => armed({ ...CAST, bend: -6, twist: 8 }, 'front', { el: [2, 20, 10], wr: [4, 13, 30], hand: { d: [0.1, -0.55, 0.8], n: [-0.6, 0.9, 0.3], curl: 0.8, thumb: 0.7 }, big: 15 }, {}),
+  rib1: () => armed({ ...CAST, bend: -4, twist: 14, faceTurn: 10 }, 'front', { el: [2, 20, 10], wr: [4, 13, 30], hand: { d: [0.1, -0.55, 0.8], n: [-0.6, 0.9, 0.3], curl: 0.8, thumb: 0.7 }, big: 15 }, {}),
   rib2: () => armed({ ...THROWN, bend: 14 }, 'front', { el: [20, 16, 6], wr: [40, 12, 8], hand: { d: [1, -0.1, 0.05], n: [0, 0.6, 1], curl: 0.05, spread: 1.1 }, big: 18 }, { gone: [0] }),
   rib3: () => armed({ heat: 0.6, faceUp: 0, eyes: 1.6, twist: 20 }, 'front', { el: [12, 18, -8], wr: [30, 16, 4], hand: { d: [0.9, 0, 0.45], n: [0, 0.8, 0.8], curl: 0.35 }, big: 17 }, { gone: [0, 1, 2] }),
   spear: () => prop({ w: 260, h: 120, ax: 130, ay: 60 }, 'side', (b, m) => { greatRib(b, 'r', m.bone, [[-44, 0, -10], [-24, 0, 6], [10, 0, 9], [54, 0, -6]], 4.4, [0, 0, 1]); }),
@@ -185,7 +185,7 @@ const A: Record<string, () => Actor> = {
   pulls: () => carried({ pz: 22, roll: -14, bend: -10, faceTurn: 30 }, 'front', { el: [10, 46, 92], wr: [44, 66, 62], d: [0.8, 0.3, -0.5], n: [0.1, 0.7, 0.8], curl: 0.4, gone: true }, FLAT(-1)),
   limps: () => carried({ pz: 20, roll: -14, bend: 12, pitch: 14, faceUp: 4 }, 'front', { el: [0, 0, 0], wr: [0, 0, 0], d: [1, 0, 0], n: [0, 0, 1], curl: 0, gone: true }, { ...FLAT(-1, -4, 36), el: [-8, -50, 78] }),
   crushes: () => carried({ pz: 24, roll: 10, bend: 16, pitch: 22, twist: 26, heat: 0.6 }, 'front', { el: [0, 0, 0], wr: [0, 0, 0], d: [1, 0, 0], n: [0, 0, 1], curl: 0, gone: true }, { el: [36, -40, 72], wr: [70, -22, 24], d: [0.95, 0.1, -0.26], n: [0.25, 0, 1], curl: 0.1 }),
-  walkhand: () => prop({ w: 320, h: 260, ax: 160, ay: 190 }, 'side', (b, m) => walkingHand(b, m, 27, 0.5)), walkhandF: () => prop({ w: 320, h: 260, ax: 160, ay: 190 }, 'front', (b, m) => walkingHand(b, m, 27, 2.2, 0.7)), walkhandL: () => prop({ w: 320, h: 260, ax: 160, ay: 190 }, 'frontL', (b, m) => walkingHand(b, m, 27, 1.2, 0)),
+  walkhand: () => prop({ w: 320, h: 260, ax: 160, ay: 190 }, 'side', (b, m) => walkingHand(b, m, 27, 0.5)), walkhandF: () => prop({ w: 320, h: 260, ax: 160, ay: 190 }, 'front', (b, m) => walkingHand(b, m, 27, 2.2, 0.7)), walkhandR: () => prop({ w: 320, h: 260, ax: 160, ay: 190 }, 'front', (b, m) => walkingHand(b, m, 29, 0.6, 0.15)), walkhandL: () => prop({ w: 320, h: 260, ax: 160, ay: 190 }, 'frontL', (b, m) => walkingHand(b, m, 27, 1.2, 0)),
   // the second change; act 3
   gives: () => him({ pz: 2, bend: -26, pitch: -14, faceUp: -20, twist: 0, heat: 0.3, jaw: 0.9, eyes: 2, lhx: 10, lhy: 8, lhz: 24, le: 60, curl: 0, wrist: 20, turnh: 0, palm: 2.2, phi: 82, lean: -0.5 }, 'toward', { gone: [0, 1, 2, 3, 4, 5] }),
   heart0: () => prop(SM, 'toward', (b, m) => heartOf(b, m, [0, 0, 60], 30, 0, 1)), heart1: () => prop(SM, 'toward', (b, m) => heartOf(b, m, [0, 0, 60], 30, 1, 0.35)), heartS: () => prop(SM, 'toward', (b, m) => heartOf(b, m, [0, 0, 40], 24, 0, 1)), heartC: () => prop(SM, 'toward', (b, m) => heartOf(b, m, [0, 0, 40], 24, 1, 0.35)),

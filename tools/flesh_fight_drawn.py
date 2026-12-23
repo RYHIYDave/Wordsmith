@@ -60,13 +60,15 @@ class Panel:
         for _ in range(n):
             a = (way if way is not None else -math.pi / 2) + (p.R.random() - 0.5) * 2 * spread; d = r * p.R.random() ** 0.7; q = (x + math.cos(a) * d, y + math.sin(a) * d * up); L = 1 + 6 * p.R.random() * (1 - d / r / 1.3)
             p.d.line([q, (q[0] + math.cos(a) * L, q[1] + math.sin(a) * L)], fill=col[2 + int(p.R.random() * 3)] + (255,), width=p.R.choice([1, 1, 2]))
-    def flags(p, x, y, r, n=14, h=11, arc=(0, math.tau)):
-        """The floor thrown up where something heavy lands."""
-        for i in sorted(range(n), key=lambda i: math.sin(arc[0] + (arc[1] - arc[0]) * i / n)):
-            a = arc[0] + (arc[1] - arc[0]) * i / n + p.R.uniform(-0.1, 0.1); da = (arc[1] - arc[0]) / n * p.R.uniform(0.25, 0.5); u = h * p.R.uniform(0.2, 1.1); t = p.R.uniform(-4, 4); w = p.R.uniform(1.1, 1.3); e = lambda b, k, up: (x + math.cos(b) * r * k, y + math.sin(b) * r * 0.5 * k - up)
-            p.d.polygon([e(a - da, 0.9, 0), e(a - da, w, 0), e(a + da, w, 0), e(a + da, 0.9, 0)], fill=(10, 6, 20, 255)); top = [e(a - da, 0.9, u + t), e(a - da, w, u * 0.5 + t), e(a + da, w, u * 0.5 - t), e(a + da, 0.9, u - t)]
-            for j in range(4): q, v = top[j], top[(j + 1) % 4]; p.d.polygon([q, v, (v[0], v[1] + 4), (q[0], q[1] + 4)], fill=STONE[0] + (255,))
-            p.d.polygon(top, fill=STONE[p.R.choice([1, 2, 2])] + (255,)); p.d.line([top[0], top[3]], fill=STONE[3] + (255,))
+    def flags(p, x, y, r, n=14, h=11):
+        """The floor broken in where something heavy lands: a torn hollow, cracks out of it, slabs of all sizes on end, none in a row."""
+        R = p.R; m = 13; rad = [R.uniform(0.72, 1.12) for _ in range(m)]; e = lambda k, dy=0: [(x + math.cos(i / m * math.tau) * r * rad[i] * k, y + math.sin(i / m * math.tau) * r * 0.5 * rad[i] * k + dy) for i in range(m)]
+        for i in range(0, m, 2): a = i / m * math.tau; q = e(1)[i]; p.crack(q[0], q[1], a, r * R.uniform(0.3, 0.9), 1)
+        p.d.polygon(e(1), fill=(20, 14, 34, 255)); p.d.polygon(e(0.82, 2), fill=(34, 26, 50, 255)); L = []
+        for i in range(n): a = R.uniform(0, math.tau); k = R.uniform(0.55, 1.15); L.append((x + math.cos(a) * r * k, y + math.sin(a) * r * 0.5 * k, R.uniform(0.35, 1.0) * (0.5 + r / 70), a))
+        for X, Y, q, a in sorted(L, key=lambda v: v[1]):
+            w, t, u = 11 * q, R.uniform(-0.5, 0.5), h * q * R.uniform(0.3, 1.2); P = [(X - w, Y - u * (0.4 + t)), (X - w * 0.2, Y - w * 0.42 - u), (X + w * R.uniform(0.7, 1), Y - u * (0.6 - t)), (X + w * 0.1, Y + w * 0.42 - u * 0.2)]
+            p.d.polygon([(P[0][0], P[0][1] + 3), P[0], P[3], P[2], (P[2][0], P[2][1] + 3), (P[3][0], P[3][1] + 4)], fill=STONE[0] + (255,)); p.d.polygon(P, fill=STONE[R.choice([1, 2, 2, 3])] + (255,)); p.d.line([P[0], P[1]], fill=STONE[4] + (255,)); p.d.line([P[1], P[2]], fill=STONE[3] + (255,))
     def crack(p, x, y, way, L, w=2, col=None):
         q = [(x, y)]
         for _ in range(int(L / 9)): a = way + p.R.uniform(-0.8, 0.8); q.append((q[-1][0] + math.cos(a) * 9, q[-1][1] + math.sin(a) * 9 * 0.55))
@@ -74,17 +76,18 @@ class Panel:
         if col: p.d.line(q, fill=col + (255,), width=w)
         p.d.line([(a, b + w) for a, b in q], fill=STONE[2] + (255,), width=1)
     def cord(p, a, b, r0=4, r1=2.4, sag=10, wob=5, cut=None, seed=0, lit=None):
-        """Flesh drawn out like wool on a wheel, from `a` to `b`: three strands twisted, thick where a lump of it runs along; `cut`: torn there (0 to 1)."""
+        """Flesh drawn out like wool on a wheel, from `a` to `b`: strands half grown together, thick where a lump of it runs along, spreading like roots at the body; `cut`: torn there (0 to 1)."""
         R = random.Random(seed); n = 90; ph = R.uniform(0, 6); L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; nx, ny = -(b[1] - a[1]) / L, (b[0] - a[0]) / L; lump = R.uniform(0.3, 0.6)
         def at(u): return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + sag * 4 * u * (1 - u) + wob * math.sin(u * 7 + ph) * math.sin(math.pi * u) + (0 if cut is None else max(0, 1 - abs(u - cut) * 4) ** 2 * 18))
-        q = []
+        q = []; n = max(90, int(L)); k2 = R.uniform(0.1, 0.9)
         for i in range(n + 1):
             u = i / n
             if cut is not None and abs(u - cut) < 0.05: continue
-            x, y = at(u); r = (r0 + (r1 - r0) * u) * (1 + 0.9 * math.exp(-((u - lump) / 0.07) ** 2)) * (1 if cut is None else min(1, 0.25 + abs(u - cut) * 6)); w = u * L / 13
-            for j in range(3): t = w * 2 + j * math.tau / 3; q.append((math.cos(t), x + nx * math.sin(t) * r * 0.75, y + ny * math.sin(t) * r * 0.75, r * 0.62, u))
+            x, y = at(u); r = (r0 + (r1 - r0) * u) * (1 + 1.1 * math.exp(-((u - lump) / 0.06) ** 2) + 0.35 * math.exp(-((u - k2) / 0.05) ** 2) + 0.12 * math.sin(u * 23 + ph)) * (1 if cut is None else min(1, 0.2 + abs(u - cut) * 6))
+            q.append((0.35, x, y, r * 0.8, u))
+            for j, (f, o, rr) in enumerate(((1.0, 0, 0.42), (1.7, 2.1, 0.32), (0.6, 4.0, 0.36))): t = u * L / 60 * math.tau * f + o + ph; sp = r * 0.75 * (1 + 1.6 * max(0, 0.12 - u) / 0.12); q.append((0.5 + 0.5 * math.cos(t), x + nx * math.sin(t) * sp, y + ny * math.sin(t) * sp - 0.3, r * rr, u))
         for z, x, y, r, u in q: p.d.ellipse([x - r - 1, y - r, x + r + 1, y + r + 1.4], fill=WAX[0] + (255,))
-        for z, x, y, r, u in sorted(q): c = WAX[max(1, min(5, int(2.7 + 1.9 * z)))]; c = tuple(int(c[k] + (lit[k] - c[k]) * 0.6) for k in range(3)) if lit and abs(u - lump) < 0.09 else c; p.d.ellipse([x - r, y - r, x + r, y + r - 0.4], fill=c + (255,))
+        for z, x, y, r, u in sorted(q, key=lambda e: (round(e[0] * 4), e[4])): c = WAX[max(1, min(5, int(2.2 + 2.7 * z)))]; c = tuple(int(c[k] + (lit[k] - c[k]) * 0.6) for k in range(3)) if lit and abs(u - lump) < 0.09 else c; p.d.ellipse([x - r, y - r, x + r, y + r - 0.4], fill=c + (255,))
     def sweep(p, pts, col=FIRE, k=1.0):
         """The sheet a hand or a skull swept: `pts` its inner and outer end, oldest first."""
         t = Image.new('RGBA', (p.W, p.H)); d = ImageDraw.Draw(t); n = len(pts) - 1
@@ -99,6 +102,16 @@ class Panel:
             pts = []
             for s in (-1, 1): side = [(x + s * w * b * k + lean * h * u + 1.8 * math.sin(u * 7 + seed), y - h * u * (0.35 + 0.65 * k)) for u, b in ((0, 0.6), (0.25, 1), (0.55, 0.62), (0.8, 0.28), (1, 0))]; pts += side if s < 0 else side[::-1]
             p.d.polygon(pts, fill=FIRE[c] + (255,))
+    def curtain(p, x, y, r, a0, a1, h, back):
+        """His fire where the skull has just gone round: one torn sheet on the floor, highest where the skull is now (`a1`)."""
+        n = int(abs(a1 - a0) * r / 40)
+        for i in range(n):
+            u = i / n; an = math.radians(a0 + (a1 - a0) * u)
+            if (math.sin(an) < 0) != back: continue
+            f = 0.5 + 0.28 * math.sin(i * 0.31) + 0.22 * math.sin(i * 0.83 + 1) + 0.25 * nz(i, 3, 7); H_ = h * (0.12 + 0.88 * u ** 0.8) * f; w = math.sin(i * 0.17) * 3
+            X, Y = x + math.cos(an) * (r + w), y + math.sin(an) * (r + w) * 0.5; ln = -5 * math.cos(an + 1.57)
+            for k, c in ((1, 1), (0.8, 2), (0.52, 3), (0.24, 4 if u > 0.45 else 3)): p.d.line([(X, Y + 1), (X + ln * k * f, Y - H_ * k)], fill=FIRE[c] + (255,), width=2)
+        if not back: p.light(x + r * 0.6, y, r * 1.2, 0.6)
     def dust(p, x, y, rx, ry, seed=0, n=16):
         """Dust in the floor's own colour, low, torn, seen through."""
         d = np.sqrt(((p.xx - x) / (rx * 1.35)) ** 2 + ((p.yy - y) / (ry * 1.5)) ** 2); v = 0.6 * nz(p.xx / 9, p.yy / 4, seed) + 0.4 * nz(p.xx / 4, p.yy / 2, seed + 1); f = (1 - np.abs(d - 0.72) * 1.7) * 0.8 + (v - 0.62) * 0.9
@@ -117,7 +130,7 @@ def act1():
     rows = []
     # 1 the arm
     a = Panel(seed=1); a.light(150, 190, 190, 1.0); a.dark(330, 186, 62, 26, 0.42); a.bodies([(1, 452, 120)]); a.put('arm1', 185, 198); a.hero(GL, 345, 194)
-    b = Panel(seed=2); b.light(150, 190, 200, 1.0); b.flags(300, 196, 46, 15, 13); b.put('arm2', 185, 170); b.dust(300, 194, 52, 15, 3, 9); b.sparks(300, 190, 26, 60, STONE, up=0.8); b.hero(DL, 405, 176, sh=SH)
+    b = Panel(seed=2); b.light(150, 190, 200, 1.0); b.flags(282, 198, 50, 17, 13); b.put('arm2', 185, 170); b.dust(300, 194, 52, 15, 3, 9); b.sparks(300, 190, 26, 60, STONE, up=0.8); b.hero(DL, 405, 176, sh=SH)
     c = Panel(seed=3); c.light(160, 190, 170, 0.7); c.flags(262, 200, 26, 7, 6); c.put('arm3', 175, 188); c.put('lumps', 300, 176, sh=None); c.hero(CL, 318, 206); c.sparks(268, 172, 16, 26, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('1', 'THE ARM', 'One great arm of borrowed flesh, flung out flat and hard. His everyday blow.', 'It lies there a moment. Every cut takes flesh off it, and his reach is shorter.', 'middling: a new arm that grows and shrinks; its blow', [(a, 'Its shade lies on the floor before it comes down.'), (b, 'Down: the floor jumps where the hand lands.'), (c, 'Cut it while it lies: it withers, and so does his reach.')]))
     # 2 body to body
@@ -149,7 +162,7 @@ def act1():
 def act2a():
     rows = []
     a = Panel(seed=15); a.light(170, 185, 200, 1.0); a.dark(350, 190, 66, 27, 0.45); a.put('two1', 175, 172); a.hero(RUNR, 356, 200, flip=True)
-    b = Panel(seed=16); b.light(190, 185, 210, 1.05); b.flags(330, 194, 54, 16, 16); b.put('two2', 175, 158); b.dust(336, 200, 60, 15, 8, 10); b.sparks(330, 180, 34, 70, STONE, up=0.8); b.hero(DR, 172, 222, sh=SH)
+    b = Panel(seed=16); b.light(190, 185, 210, 1.05); b.flags(306, 198, 58, 18, 16); b.put('two2', 175, 158); b.dust(336, 200, 60, 15, 8, 10); b.sparks(330, 180, 34, 70, STONE, up=0.8); b.hero(DR, 172, 222, sh=SH)
     c = Panel(seed=17); c.light(200, 185, 180, 0.6); c.put('two3', 240, 160); c.dust(250, 196, 90, 18, 9, 12); c.hero(CR, 118, 214); c.sparks(168, 206, 18, 28, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('5', 'THE TWO HANDS', 'One hand up, one hand down, and he comes on over you. His everyday blow now.', 'While one hand is up he stands on the other. Strike that one, and he falls on his face.', 'middling: goes with his second body', [(a, 'One goes up. Look at the other.'), (b, 'Down it comes, and the floor stays broken there.'), (c, 'The hand he stood on is struck away.')]))
     return rows
@@ -172,7 +185,7 @@ def act2b():
     a = Panel(seed=21); a.light(170, 185, 190, 1.0); a.put('limps', 175, 172); a.put('walkhandF', 330, 196); a.dust(330, 200, 40, 11, 4, 9); a.sparks(262, 110, 20, 34, WAX); a.cord((236, 104), (300, 142), 4, 2.4, 14, 5, cut=0.5, seed=3); a.hero(GL, 455, 204)
     b = Panel(seed=22); b.light(90, 185, 180, 0.9); b.put('limps', 92, 150)
     for i in range(4): b.crack(196 + i * 26, 206 - i * 3, 0.2, 16)
-    b.dust(232, 206, 26, 8, 6, 8); b.put('walkhand', 290, 198); b.hero(RUNR, 420, 196)
+    b.dust(232, 206, 26, 8, 6, 8); b.put('walkhandR', 300, 196); b.hero(RUNR, 420, 196)
     c = Panel(seed=23); c.light(170, 185, 210, 1.0); c.flags(300, 190, 50, 15, 13); c.put('walkhandL', 312, 208, sh=None, tone=(0.8, 0.75, 0.85)); c.put('crushes', 175, 156); c.dust(300, 200, 58, 15, 7, 12); c.sparks(306, 190, 30, 70, WAX, up=0.7); c.hero(DR, 430, 216, sh=SH)
     rows.append(('7', 'THE HAND THAT WALKS', 'He shakes one of his hands off, and it runs after you on its fingers.', 'It goes wherever you go. Lead it under the hand he strikes with: he has only the one from then on.', 'large: a creature of its own, on five legs; he on one arm', [(a, 'Off it comes, and it is up at once.'), (b, 'You run. It runs faster.'), (c, 'Stand under his blow, and step out: he crushes his own hand.')]))
     # the second change
@@ -192,10 +205,7 @@ def act3():
     rows = []
     a = Panel(1.5, seed=26, amb=1.0); a.light(262, 90, 260, 0.75, HEART); a.put('cordsL', 262, 120, sh=None); a.light(200, 172, 60, 0.9); a.hero(GL, 330, 190)
     b = Panel(1.5, seed=27, amb=1.0); b.light(262, 90, 260, 0.65, HEART); b.put('cords', 262, 120, sh=None); b.light(230, 180, 170, 1.0); m = b.put('rises', 200, 190)['skull']
-    pts = []
-    for i in range(15): u = i / 14; an = math.radians(-215 + 235 * u); pts.append(((200 + math.cos(an) * 34, 166 + math.sin(an) * 18), (200 + math.cos(an) * (92 + 18 * u), 172 + math.sin(an) * (46 + 8 * u))))
-    b.sweep(pts); 
-    for i in range(6): an = math.radians(-100 + 24 * i); b.fire(200 + math.cos(an) * 104, 176 + math.sin(an) * 50, 12 + 3 * i, 5, i)
+    b.curtain(200, 178, 92, -215, 20, 30, True); b.put('rises', 200, 190, sh=None); b.curtain(200, 178, 92, -215, 20, 30, False)
     b.hero(DL, 400, 190, sh=SH)
     c = Panel(1.5, seed=28, amb=1.0); c.light(262, 90, 260, 0.75, HEART); c.put('cords', 262, 120, sh=None); c.light(330, 190, 90, 0.35); c.put('stuck', 330, 196, sh=SL); c.hero(CR, 200, 208); c.sparks(268, 176, 20, 30, [(20, 90, 110), (60, 180, 210), (90, 220, 240), (170, 246, 255), (255, 255, 255)])
     rows.append(('8', 'OUT OF THE FLOOR', 'He swims in the cords, comes up to the waist and pours his skull’s fire round him. His everyday blow.', 'He can only come where a cord runs. Stand on bare stone: he falls short, and hangs there.', 'middling: his sweeping fire stands; coming up out of a cord is new', [(a, 'A lump runs along the cord toward you.'), (b, 'Up, and the fire goes round.'), (c, 'Too short: his staff is stuck, and he with it.')]))
@@ -245,7 +255,7 @@ def page(parts, name, no, top=False):
     o = o.crop((0, 0, 2400, y + 2)); o.save(f'{OUT}/{name}', optimize=True); print(name, o.size)
 # --- his black shapes --------------------------------------------------------------------------------------------------------------------------
 def shapes():
-    N = [('today', ['old_toward']), ('1 the arm', ['arm1']), ('2 body to body', ['burst']), ('3 the rib', ['rib2', ('spear', 160, -62)]), ('4 takes the flesh', ['takes1', ('robed0', 150, 4)]), ('5 the two hands', ['two1']), ('6 the ring', [('link9', 0, 0), ('link0', 52, 8), ('link1', 104, 12)]), ('7 the hand that walks', ['walkhand']), ('his second body', ['tall']), ('8 out of the floor', ['rises']), ('9, 10 the heart', ['heart0']), ('10 the hall bites', ['ribsLess', 'biteDown']), ('his end', ['die2'])]
+    N = [('today', ['old_toward']), ('1 the arm', ['arm1']), ('2 body to body', ['burst']), ('3 the rib', ['rib2', ('spear', 160, -62)]), ('4 takes the flesh', ['takes1', ('robed0', 150, 4)]), ('5 the two hands', ['two1']), ('6 the ring', [('link9', 0, 0), ('link0', 52, 8), ('link1', 104, 12)]), ('7 the hand that walks', ['walkhandR']), ('his second body', ['tall']), ('8 out of the floor', ['rises']), ('9, 10 the heart', ['heart0']), ('10 the hall bites', ['ribsLess', 'biteDown']), ('his end', ['die2'])]
     o = Image.new('RGB', (2400, 900), (236, 235, 240)); d = ImageDraw.Draw(o); d.text((8, 6), 'THE FLESHMANCER, AS BLACK SHAPES', font=FN(24), fill=(28, 24, 40)); x = 8; y = 44; w = 2392 // 7
     for i, (t, L) in enumerate(N):
         c = Image.new('RGBA', (1000, 700))
