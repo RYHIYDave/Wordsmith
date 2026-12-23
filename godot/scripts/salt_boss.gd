@@ -7,8 +7,10 @@
 ##   PHASE 1: HUNT (the wake; where it has the hero, or has lost its breath, the burst, and he stands there), FALL, ARCHES (each arch laid at
 ##     the hero as it comes), never the same twice running; after each he stands up beside the hero for STAND seconds, heaving slabs at him.
 ##   Every blow is told on the floor before it falls (`salt.tell`): the rounds drawn there are the rounds that strike.
-##   PHASE 2 (from 66%): the same, and THE BREATH, doubled: his reflection breathes too, its own way, and both beams go over the water
-##     together; the hero stands between them. He draws whoever is loose toward him first; spent, his head lies on the water, open. HIS
+##   PHASE 2 (from 66%): the same, and THE BREATH: he draws whoever is loose toward him, and his beam (salt_beam.gd) goes over the lake; what it
+##     has burnt glows and bites a second after it. Never one plain sweep: BACK (there, and back past where it began), AGAIN (it stops, and
+##     begins again beside the hero the other way), ON (it slows, and goes on round as far as he can turn). Each turn is told: his neck goes
+##     back and fills, the lake splits that way, the line is laid where it goes next. Spent, his head lies on the water, open. HIS
 ##     YOUNG come up out of the broken places (the game's bog leeches in white, standing in), and slabs come from there between his moves.
 ##   PHASE 3 (from 33%): he waits no more. THE RUSH, every other move: arches, and out of the last straight into the breath. What he breaks
 ##     stays broken (salt.gd `keep`): black water, burning at its edge, that slows and bites; the salt over it holds.
@@ -42,8 +44,11 @@ const N := {
 	"beam": {"dmg": 1.7, "throw": 1.2}, "crack": {"dmg": 0.45, "throw": 0.0}, "beam_again": 0.8,
 	# (the water boiling under his chin while he breathes: so far round him, so often)
 	"boil": {"dmg": 0.7, "throw": 0.9}, "boil_r": 4.1, "boil_every": 0.6, "crack_every": 0.6, "beam_half": 0.75,
-	# THE BREATH: how far apart the two beams are (degrees), how far they go round, how long they take, how hard he draws (tiles a second)
-	"twin": 52.0, "round": 74.0, "sweep": [3.4, 3.4, 2.9], "draw": 2.3, "spent": [3.0, 3.0, 2.0],
+	# (what his beam has burnt bites as long as it glows: salt_beam.gd GLOWS)
+	"burnt": {"dmg": 0.45, "throw": 0.0}, "burnt_every": 0.6,
+	# THE BREATH: how far beside the hero it begins, and how far it goes (degrees), how fast (degrees a second, by phase; ON, once it has slowed);
+	# how far past its beginning it comes BACK; how long each turn is told, and how long it is out before it comes AGAIN; how hard he draws
+	"beside": 26.0, "round": 46.0, "pace": [34.0, 34.0, 38.0], "slow": 24.0, "past": 22.0, "turn_told": 0.55, "again_told": 0.85, "draw": 2.3, "spent": [3.0, 3.0, 2.0],
 	# HIS YOUNG: how many at most, and how often he sends for them, by phase; their life and blows, shares of his own
 	"young": [0, 3, 4], "young_every": 8.0, "young_life": 0.022, "young_hit": 0.3,
 	# (slabs out of the broken places while he is at something else: how often, by phase)
@@ -71,6 +76,8 @@ var _lean := false
 var _way := 0
 var _rush := false
 var _beam_at := -9.0
+var _burnt_at := -9.0
+var _ways: Array = []
 var _crack_at := -9.0
 var _boil_at := -9.0
 var _young_at := 0.0
@@ -228,7 +235,7 @@ func _sheets() -> void:
 func _between() -> void:
 	if not _begun or not hero.alive:
 		return
-	# (both beams)
+	# (his beam)
 	if clock - _beam_at >= float(N["beam_again"]):
 		for q in W.rays():
 			var c := Geometry2D.get_closest_point_to_segment(hero.world, q[0], q[1])
@@ -236,6 +243,9 @@ func _between() -> void:
 				_beam_at = clock
 				_strike("beam", c)
 				break
+	if clock - _burnt_at >= float(N["burnt_every"]) and clock - _beam_at >= float(N["burnt_every"]) and W.beam.hot(hero.world) and open_to(hero):
+		_burnt_at = clock
+		_strike("burnt", hero.world + Vector2(0.01, 0.0))
 	for q in W.moves:
 		if q["kind"] == "breath" and q.get("beam", 0.0) > 0.12:
 			W._spray(q["at"] + Vector2.from_angle(randf() * TAU) * randf_range(1.8, float(N["boil_r"])), 3, 3.0, Color("#ff9ab4") if randf() < 0.5 else Color("#fff6f0"), 0.3)
@@ -472,7 +482,7 @@ func _change() -> void:
 	_then(0.85, _next)
 
 
-## THE BREATH, doubled. He comes up well up the screen from the hero, draws in, and the two beams go over the water with a way between.
+## THE BREATH. He comes up well up the screen from the hero, draws in, and his beam goes over the water, one way and then otherwise.
 func _breath() -> void:
 	var at := _place_by(hero.world, [[0.6, -7.4], [-0.6, -7.4], [3.0, -7.0], [-3.0, -7.0], [0.0, -9.0], [5.5, -6.0], [-5.5, -6.0]])
 	if at == Vector2.INF:
@@ -484,32 +494,70 @@ func _breath() -> void:
 		_then(float(N["lock"]), func(): _breathe(at)))
 
 
-func _breathe(at: Vector2) -> void:
-	# (whichever way: the way between begins where the hero is, and goes round)
+## (which way round `at` the hero is, degrees)
+func _here(at: Vector2) -> float:
 	var d: Vector2 = hero.world - at
-	var here := clampf(rad_to_deg(atan2(d.x - d.y, d.x + d.y)), -40.0, 40.0)
+	return clampf(rad_to_deg(atan2(d.x - d.y, d.x + d.y)), -40.0, 40.0)
+
+
+func _breathe(at: Vector2) -> void:
+	if _ways.is_empty():
+		_ways = ["back", "again", "on"] if phase < 3 else ["again", "back"]
+	var how: String = W.salt.get_meta("breath") if W.salt.has_meta("breath") else _ways.pop_front()
+	made.append([clock, how])
+	# (it begins beside the hero and comes toward him: whichever way there is more room to go)
+	var here := _here(at)
 	var s := 1.0 if here < 0.0 else -1.0
-	var tw: float = N["twin"]
-	# (his own beam behind the way between, his reflection's before it)
-	var from := here - s * tw * 0.5
-	var to := from + s * float(N["round"])
-	var over := maxf(0.0, maxf(absf(from), absf(to)) - 64.0)
-	if over > 0.0:
-		var by := -signf(from if absf(from) > absf(to) else to) * over
-		from += by
-		to += by
-	var sweep := _of("sweep")
-	W.breath2(at, from, to, s * tw, sweep, _of("spent"))
+	var from := clampf(here - s * float(N["beside"]), -64.0, 64.0)
+	var to := clampf(from + s * float(N["round"]), -64.0, 64.0)
+	var pace := _of("pace")
+	var go := func(a: float, b: float, v: float) -> Dictionary: return {"secs": maxf(0.1, absf(b - a) / v), "from": a, "to": b, "on": true}
+	var plan: Array = [{"secs": 0.22, "from": from, "to": from, "on": true}, go.call(from, to, pace)]
+	var turn: float = N["turn_told"]
+	match how:
+		"back":
+			var past := clampf(from - s * float(N["past"]), -64.0, 64.0)
+			plan.append({"secs": turn, "from": to, "to": to, "on": true, "then": past})
+			plan.append(go.call(to, past, pace))
+		"on":
+			plan.append({"secs": turn, "from": to, "to": to, "on": true, "then": s * 64.0})
+			plan.append(go.call(to, s * 64.0, float(N["slow"])))
+		"again":
+			turn = N["again_told"]
+			# (where it begins again is settled as it goes out: beside the hero, wherever he is by then)
+			plan.append({"secs": turn, "from": to, "to": to, "on": false, "then": to})
+			plan.append(go.call(to, to - s * float(N["round"]), pace))
+	plan.append({"secs": 0.2, "from": plan[-1]["to"], "to": plan[-1]["to"], "on": true})
+	var m2: Dictionary = W.breath_as(at, plan, _of("spent"))
 	_then(Worm.BULGE, func(): S.deep.want = 0.0)
 	var t0 := Worm.BULGE + Worm.RISEN + Worm.TURN
 	_then(t0, func():
-		# (where both begin, told while he draws in)
-		for q in W.rays(0.001):
-			S.tell(q[0], float(N["beam_half"]), Worm.SUCK + 0.1, q[1])
-		# (and the water under his chin, told, and boiling as long as he breathes)
+		# (where it begins, told while he draws in; and the water under his chin, told, and boiling as long as he breathes)
+		_tell_line(at, from, Worm.SUCK + 0.1)
 		S.tell(at, float(N["boil_r"]), Worm.SUCK))
-	_then(t0 + Worm.SUCK, func(): S.tell(at, float(N["boil_r"]), sweep))
-	_then(t0 + Worm.SUCK + sweep + 0.55 + _of("spent") + 0.7, _next)
+	t0 += Worm.SUCK
+	_then(t0, func(): S.tell(at, float(N["boil_r"]), m2["long"]))
+	_then(t0 + float(plan[0]["secs"]) + float(plan[1]["secs"]), func():
+		if how == "again":
+			var now := _here(at)
+			var a := clampf(now + s * float(N["beside"]), -64.0, 64.0)
+			var b := clampf(a - s * float(N["round"]), -64.0, 64.0)
+			plan[2]["to"] = a
+			plan[2]["then"] = b
+			plan[3]["from"] = a
+			plan[3]["to"] = b
+			plan[4]["from"] = b
+			plan[4]["to"] = b
+			_tell_line(at, a, turn + 0.1)
+		else:
+			var w := signf(float(plan[2]["then"]) - to)
+			_tell_line(at, to + w * 11.0, turn))
+	_then(t0 + float(m2["long"]) + 0.55 + _of("spent") + 0.7, _next)
+
+
+func _tell_line(at: Vector2, deg: float, secs: float) -> void:
+	var q: Array = Worm.line_at(at, deg)
+	S.tell(q[0], float(N["beam_half"]), secs, q[1])
 
 
 ## THE RUSH: arches, and out of the last of them straight into the breath.

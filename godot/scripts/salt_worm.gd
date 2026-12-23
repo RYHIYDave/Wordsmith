@@ -5,7 +5,8 @@
 ##   BURST   under a place: the mirror bulges, cracks, he comes out shut and winding; the slabs go up, turn, fall and break
 ##   OVER    he hangs over a place, the five fingers part, the fire lights; he falls on it mouth first and goes on through, all of him
 ##   GATES   he swims as arches in a row, his body going by; the hero can run through under them; the last one comes down
-##   BREATH  his neck out of the water; he draws in; a beam along the mirror, sweeping; then he is spent, his head on the ground
+##   BREATH  his neck out of the water; he draws in, and glows; his beam (salt_beam.gd) goes over the lake as its `plan` has it: there and back,
+##           or on and on, or it stops and begins again the other way; then he is spent, his head on the ground
 ##   STAND   he comes up beside the hero, looks after him with the hand open, `stay` seconds, and goes down (his fight's openings)
 ##   (OVER on bare salt, his fight's: it does not break; he lies felled on it FELLED seconds, then it goes and he goes through)
 ##   DEATH   all of him out and full length along the flat; the crystals light from tail to head, and he goes to dust
@@ -14,6 +15,7 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const Ink := preload("res://scripts/salt_ink.gd")
 const DIR := "res://assets/salt/"
+const Beam := preload("res://scripts/salt_beam.gd")
 ## (a tile across the screen, toward the eye and up, picture pixels: salt_worm.ts)
 const PXA := 45.255
 const PXB := 22.627
@@ -40,7 +42,7 @@ var _water: Array = []
 var _slabs: Array = []
 var _motes: Array = []
 var _dust: Node2D
-var _beams: Node2D
+var beam: Beam
 var _under: Node2D
 var _loops := {}
 
@@ -58,6 +60,11 @@ uniform float gone = 1e6;
 uniform float water = 0.0;
 // (where the hero is, and by how much this piece of him is seen through round there)
 uniform vec2 him = vec2(1e6);
+// (his breath: how far up his neck the glow within him has come, a place down the screen, and how strong; where his fire is and where it
+// comes down, and how bright it is: what of him is near it is lit by it, the rest goes darker)
+uniform vec2 rise = vec2(1e6, 0.0);
+uniform vec4 glare = vec4(0.0);
+uniform float bright = 0.0;
 varying vec2 at;
 varying flat float through;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; through = 1.0 - COLOR.r; }
@@ -70,7 +77,39 @@ void fragment() {
 	if (v < 0.5) discard;
 	// (what burns: each tone of it goes up and down the fire's own list, in tongues)
 	if (v >= fire.x && v <= fire.y) v = clamp(v + floor(0.5 + heat + 0.9 * sin(now * 13.0 + q.y * 0.17 + 1.6 * sin(q.x * 0.13 + now * 5.0))), fire.x, fire.y);
+	float inside = 0.0, lit_by = 0.0;
+	if (rise.y > 0.0 && water < 0.5 && v < 19.0 || v == 55.0 && rise.y > 0.0 && water < 0.5) {
+		// (it comes up plate by plate: strongest where it is now, a glow left behind it)
+		float up = at.y + 10.0 * r2(vec2(floor(q.x / 9.0), floor(q.y / 11.0))) - rise.x;
+		inside = up < 0.0 ? 0.0 : rise.y * (up < 34.0 ? 1.0 : 0.62);
+	}
+	if (bright > 0.0 && water < 0.5) {
+		vec2 g = glare.zw - glare.xy, h = at - glare.xy;
+		float far = length(h - g * clamp(dot(h, g) / max(dot(g, g), 1.0), 0.0, 1.0));
+		lit_by = bright * (1.0 - smoothstep(30.0, 190.0, far + 22.0 * r2(floor(q / 3.0))));
+		// (its own tones, one or two lighter by it, one darker away from it)
+		float step_ = lit_by > 0.62 ? 2.0 : (lit_by > 0.3 ? 1.0 : (lit_by < 0.06 ? -bright : 0.0));
+		if (v <= 7.0) v = clamp(v + step_, 1.0, 7.0);
+		else if (v <= 12.0) v = clamp(v + min(step_, 1.0), 8.0, 12.0);
+		else if (v <= 18.0) v = clamp(v + min(step_, 1.0), 13.0, 18.0);
+		// (the petals are lit from behind, at their roots; their ends hang dark before it)
+		if (rise.y < 0.5) inside *= 1.0 - smoothstep(50.0, 130.0, length(h));
+		else if (v >= 26.0 && v <= 31.0) v = clamp(v + step_, 26.0, 31.0);
+		else if (v >= 32.0 && v <= 37.0) v = clamp(v + step_, 32.0, 37.0);
+	}
 	vec4 c = texelFetch(inks, ivec2(int(v), 0), 0);
+	if (lit_by > 0.12 && !(v >= 8.0 && v <= 18.0)) c.rgb *= lit_by > 0.45 ? vec3(1.10, 0.90, 0.66) : vec3(1.05, 0.84, 0.76);
+	if (inside > 0.0) {
+		// (what lies between his plates, and the flesh of his petals: the light is behind it)
+		// (his own shading kept: five tones of it, only hotter)
+		float l = v >= 8.0 && v <= 12.0 ? (v - 8.0) / 4.0 : (v >= 13.0 && v <= 18.0 ? (v - 13.0) / 5.0 : -1.0);
+		if (l >= 0.0) {
+			l += inside > 0.8 ? 0.42 : (inside > 0.5 ? 0.16 : 0.0);
+			vec3 h = l < 0.15 ? vec3(0.30, 0.04, 0.20) : (l < 0.35 ? vec3(0.50, 0.08, 0.26) : (l < 0.55 ? vec3(0.74, 0.17, 0.29) : (l < 0.75 ? vec3(0.94, 0.38, 0.30) : (l < 1.05 ? vec3(1.0, 0.66, 0.38) : vec3(1.0, 0.92, 0.62)))));
+			c.rgb = mix(c.rgb, h, inside > 0.5 ? 1.0 : min(1.0, inside * 2.0));
+		} else if (v == 1.0 || v == 55.0) c.rgb = inside > 0.8 ? vec3(1.0, 0.80, 0.44) : (inside > 0.5 ? vec3(0.94, 0.38, 0.30) : vec3(0.40, 0.07, 0.26));
+		else if (v == 2.0 || v == 3.0) c.rgb = mix(c.rgb, vec3(0.78, 0.22, 0.36), 0.5 * inside);
+	}
 	float edge = 26.0 * r2(vec2(floor(q.y / 3.0), 1.0)) + 10.0 * sin(q.y * 0.21);
 	if (at.x + edge > lit) {
 		bool gem = v >= gems.x && v <= gems.y;
@@ -128,10 +167,9 @@ func begin(s, h, snd) -> void:
 	_dust.z_index = 2
 	_dust.draw.connect(_draw_motes)
 	add_child(_dust)
-	_beams = Node2D.new()
-	_beams.z_index = 1
-	_beams.draw.connect(_draw_beam)
-	add_child(_beams)
+	beam = Beam.new()
+	add_child(beam)
+	beam.begin(self)
 
 
 func _made(water: bool) -> ShaderMaterial:
@@ -423,7 +461,7 @@ func step(dt: float) -> void:
 	_step_slabs(dt)
 	_step_motes(dt)
 	_dust.queue_redraw()
-	_beams.queue_redraw()
+	beam.step(dt)
 
 
 ## The slabs stood up round his hole lie down on the water once he is up, clear of his face.
@@ -456,6 +494,8 @@ func clear() -> void:
 	for s in _slabs:
 		s["node"].queue_free()
 		s["water"].queue_free()
+	beam.clear()
+	_unlit()
 	_slabs.clear()
 	_motes.clear()
 	salt.wake = {}
@@ -957,30 +997,52 @@ const REACH := 17.0
 
 ## His neck out at `at`; the beam goes from `from` to `to` (degrees round from straight at the eye, 64 at the most either way).
 func breath(at: Vector2, from := -60.0, to := 60.0, spent := 2.6) -> void:
-	_start("breath", {"at": at, "from": from, "to": to, "spent": spent, "sweep": SWEEP, "twin": 0.0})
+	breath_as(at, [{"secs": 0.22, "from": from, "to": from, "on": true}, {"secs": SWEEP - 0.42, "from": from, "to": to, "on": true}, {"secs": 0.2, "from": to, "to": to, "on": true}], spent)
+
+
+## His breath by its `plan`, one part after another: {secs, from, to, on (whether it burns), then (degrees it will go to next, told by the lake
+## splitting that way and by his neck drawn back)}.
+func breath_as(at: Vector2, plan: Array, spent: float) -> Dictionary:
+	var long := 0.0
+	for q in plan:
+		long += q["secs"]
 	salt.bulge(at, BULGE)
 	_say("mirror_crack", -4.0)
+	return _start("breath", {"at": at, "from": plan[0]["from"], "plan": plan, "long": long, "spent": spent})
 
 
-## (his fight's: DOUBLED IN THE MIRROR. His reflection breathes too, `twin` degrees round from him, and both burn: the two go over the
-## water together, slowly, and the hero stands between them)
-func breath2(at: Vector2, from: float, to: float, twin: float, sweep: float, spent: float) -> void:
-	breath(at, from, to, spent)
-	moves[-1]["twin"] = twin
-	moves[-1]["sweep"] = sweep
+## What he is at, `t` after his fire first comes: the part of his plan, how long it has run, which way the beam lies, how long it has burnt.
+static func part_at(m: Dictionary, t: float) -> Dictionary:
+	var since := 0.0
+	for i in m["plan"].size():
+		var q: Dictionary = m["plan"][i]
+		if t < q["secs"] or i == m["plan"].size() - 1:
+			var u := clampf(t / float(q["secs"]), 0.0, 1.0)
+			return {"q": q, "i": i, "t": t, "ang": lerpf(q["from"], q["to"], lerpf(u, smoothstep(0.0, 1.0, u), 0.4)), "since": since + t}
+		t -= q["secs"]
+		since = since + float(q["secs"]) if q["on"] else 0.0
+	return {}
 
 
-## What burns now: each beam along the water, [from, to]; and where they will be `soon` from now.
+## The beam's own line over the lake, lying `ang` degrees round `at`.
+static func line_at(at: Vector2, ang: float) -> Array:
+	var d := _way(ang)
+	return [off(at, d.x * 4.4, d.y * 4.4), off(at, d.x * REACH, d.y * REACH)]
+
+
+## What burns now: his beam along the water, [from, to]; or where it will be `soon` from now (before it burns at all: where it begins).
 func rays(soon := 0.0) -> Array:
 	var out: Array = []
 	for m in moves:
 		if m["kind"] != "breath" or (m.get("beam", 0.0) <= 0.12 and not (soon > 0.0 and not m.has("line"))):
 			continue
-		var a: float = m.get("ang", m["from"]) if m.get("beam", 0.0) > 0.12 else m["from"]
-		a += soon * (m["to"] - m["from"]) / m["sweep"]
-		for e in ([0.0, m["twin"]] if m["twin"] != 0.0 else [0.0]):
-			var d := _way(a + e)
-			out.append([off(m["at"], d.x * 4.4, d.y * 4.4), off(m["at"], d.x * REACH, d.y * REACH)])
+		if m.get("beam", 0.0) <= 0.12:
+			out.append(line_at(m["at"], m["from"]))
+			continue
+		var t: float = m["burning"] + soon
+		var p := part_at(m, t)
+		if t < m["long"] and p["q"]["on"]:
+			out.append(line_at(m["at"], p["ang"]))
 	return out
 
 
@@ -1021,43 +1083,86 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 			_pose(m["fig"], "breath", "suck", 0 if ang < 0.0 else 1, at)
 		else:
 			_pose(m["fig"], "breath", "look", roundi(a / 16.0) + 4, at)
-		_twin_look(m, a)
 		tell("heat", lerpf(0.0, 3.0, u * u))
+		# (it glows deep down first, then up his neck, plate by plate, then behind the petals of his mouth)
+		_glow_up(at, u, 1.0)
+		if u > 0.55:
+			_light(at, a, 0.55 * smoothstep(0.55, 1.0, u))
 		m["pull"] = 3.4 * smoothstep(0.0, 0.25, u)
-		for i in 3:
-			var b := off(at, 0, 1.0) + Vector2.from_angle(randf() * TAU) * randf_range(3.5, 9.0)
-			var mouth := _mouth(at, a)
-			_motes.append({"at": b, "v": (mouth[0] - b) / 0.55, "z": 0.1, "vz": 3.6 / 0.55, "g": 0.0, "t": 0.0, "life": 0.55, "c": Color("#fff4e6") if i else Color("#f0b0a8"), "s": 3.0})
+		beam.drink(at, a, 3 if u < 0.9 else 0)
+		if fmod(t, 0.12) < dt:
+			salt.ring(off(at, randf_range(-6.0, 6.0), randf_range(2.0, 8.0)), 40.0)
+		# (and the lake begins to split, the way it will go)
+		var first := 0.0
+		for q in m["plan"]:
+			first = q["to"] - q["from"]
+			if first != 0.0:
+				break
+		beam.set_to(at, a, ang, 0.0, 0.0, 22.0 * smoothstep(0.35, 1.0, u), signf(first) if first != 0.0 else 1.0)
 		return false
 	t -= SUCK
-	var SW: float = m["sweep"]
+	var SW: float = m["long"]
 	if t < SW:
-		var u := t / SW
-		if _now(m, BULGE + RISEN + TURN + SUCK):
-			_say("colossus_gaze_beam", 3.0)
-			_say("beam", 0.0)
-		ang = lerpf(m["from"], m["to"], clampf((t - 0.22) / (SW - 0.42), 0.0, 1.0))
+		m["burning"] = t
+		var p := part_at(m, t)
+		var q: Dictionary = p["q"]
+		ang = p["ang"]
 		m["ang"] = ang
-		m["beam"] = minf(1.0, minf(t / 0.09, (SW - t) / 0.12))
-		_pose(m["fig"], "breath", "look", roundi(ang / 16.0) + 4, at)
-		_twin_look(m, ang)
-		tell("heat", 3.0)
+		var next: Dictionary = m["plan"][p["i"] + 1] if p["i"] + 1 < m["plan"].size() else {}
+		if q["on"]:
+			var stops: bool = next.is_empty() or not next["on"]
+			m["beam"] = minf(1.0, minf(float(p["since"]) / 0.09, (float(q["secs"]) - float(p["t"])) / 0.12 if stops else 1.0))
+			if not m.get("lit", false):
+				m["lit"] = true
+				_say("colossus_gaze_beam", 3.0)
+				_say("beam", 0.0)
+				_say("colossus_burst", -3.0)
+				_kick(8.0)
+			elif fmod(float(p["since"]), 0.8) < dt:
+				_say("beamHum", -2.0)
+				_say("break_glass", -10.0)
+				_kick(2.0)
+		else:
+			m["lit"] = false
+		var way := signf(float(q["to"]) - float(q["from"]))
+		var ahead := 16.0
+		var shown := ang
+		var u := clampf(float(p["t"]) / float(q["secs"]), 0.0, 1.0)
+		if q.has("then"):
+			# (HE IS ABOUT TO DO OTHERWISE: his head goes back, he fills again from below, and the lake splits the new way)
+			way = signf(float(q["then"]) - ang) if q["on"] else signf(float(q["then"]) - float(q["to"]))
+			ahead = 26.0 * smoothstep(0.0, 0.7, u)
+			shown = clampf(ang - way * 17.0 * sin(u * PI), -64.0, 64.0)
+			_glow_up(at, u, 1.0)
+			if fmod(float(p["t"]), 0.3) < dt:
+				_say("mirror_crack", -6.0)
+			if not q["on"]:
+				beam.drink(at, shown, 2)
+		else:
+			tell("rise", Vector2(-1e6, 0.34))
+		if way == 0.0:
+			way = signf(float(next.get("to", ang + 1.0)) - ang)
+			ahead = 0.0 if next.is_empty() else ahead
+		var i := roundi(shown / 16.0)
+		_pose(m["fig"], "breath", "look", i + 4, at)
+		tell("heat", 3.0 if q["on"] else 1.0)
+		beam.set_to(at, i * 16.0, ang if q["on"] else float(q["to"]), m["beam"], p["since"], ahead, way if way != 0.0 else 1.0)
+		if not q["on"]:
+			_light(at, shown, 0.5)
+			return false
+		_light(at, i * 16.0, m["beam"])
 		var d := _way(ang)
 		var L := off(at, d.x, d.y) - at
-		for i in 2:
-			var far := randf_range(5.0, REACH)
-			_spray(at + L * far, 2, 3.4, Color("#ffe0b0") if i else Color("#fff4e6"), 0.5)
 		if fmod(t, 0.09) < dt:
 			salt.ring(at + L * randf_range(5.0, REACH), 60.0)
-		m["line"] = [at + L * 4.6, at + L * REACH]
-		_spit(at + L * 5.6)
-		if m["twin"] != 0.0:
-			var L2 := off(Vector2.ZERO, _way(ang + m["twin"]).x, _way(ang + m["twin"]).y)
-			_spit(at + L2 * 5.6)
-		if u < 0.96:
+		m["line"] = line_at(at, ang)
+		if SW - t > 0.1:
 			_hit("beam", at + L * 4.6, REACH - 4.6)
 		return false
 	t -= SW
+	if _now(m, BULGE + RISEN + TURN + SUCK + SW):
+		beam.set_to(at, ang, m["ang"], 0.0, 0.0, 0.0, 1.0)
+		_unlit()
 	if t < 0.55:
 		const D := [0.13, 0.22, 0.28, 0.34, 0.42, 0.55]
 		_pose(m["fig"], "spent", "down", _by(D, t), at)
@@ -1095,13 +1200,23 @@ func _do_breath(m: Dictionary, dt: float) -> bool:
 	return _go_down(m, t - 0.35)
 
 
-## His reflection turned its own way: its own frame of the water's.
-func _twin_look(m: Dictionary, ang: float) -> void:
-	if m["twin"] == 0.0:
-		return
-	var w: Piece = m["fig"]["water"]
-	w.f = _group("breath")["water"]["look"][clampi(roundi((ang + m["twin"]) / 16.0) + 4, 0, 8)]
-	w.queue_redraw()
+## The glow within him, `u` of its way up from the water to the petals of his mouth.
+func _glow_up(at: Vector2, u: float, k: float) -> void:
+	var y := Iso.to_screen(at.x, at.y).y
+	tell("rise", Vector2(y + 20.0 - 330.0 * smoothstep(0.0, 0.86, u), k))
+
+
+## His fire's light on him, his head turned `deg`: from his mouth to where it comes down.
+func _light(at: Vector2, deg: float, k: float) -> void:
+	var d := _way(deg)
+	var o := Iso.to_screen(at.x, at.y)
+	tell("glare", Vector4(o.x + d.x * 2.7 * PXA, o.y + d.y * 2.7 * PXB - 4.2 * PXZ, o.x + d.x * 5.4 * PXA, o.y + d.y * 5.4 * PXB))
+	tell("bright", k)
+
+
+func _unlit() -> void:
+	tell("rise", Vector2(1e6, 0.0))
+	tell("bright", 0.0)
 
 
 ## A blow on his head while he lies there.
@@ -1119,126 +1234,8 @@ func flinch() -> void:
 			_say("stone_hurt", -2.0)
 
 
-## Where his mouth is, and how high, his head turned `deg`.
-func _mouth(at: Vector2, deg: float) -> Array:
-	var d := _way(deg)
-	return [off(at, d.x * 2.9, d.y * 2.9), 4.2]
-
-
 static func _way(deg: float) -> Vector2:
 	return Vector2(sin(deg_to_rad(deg)), cos(deg_to_rad(deg)))
-
-
-const FIRE := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0"), Color("#fffbe8")]
-
-func _draw_beam() -> void:
-	for m in moves:
-		if m["kind"] != "breath" or m.get("beam", 0.0) <= 0.12:
-			continue
-		var k: float = m["beam"]
-		var at: Vector2 = m["at"]
-		var d := _way(m["ang"])
-		var o := Iso.to_screen(at.x, at.y)
-		var px := func(far: float, z: float) -> Vector2: return o + Vector2(d.x * far * PXA, d.y * far * PXB - z * PXZ)
-		var mouth: Vector2 = px.call(2.7, 4.2)
-		var strike: Vector2 = px.call(5.6, 0.0)
-		var end: Vector2 = px.call(REACH, 0.0)
-		var under: Vector2 = px.call(2.7, -4.2)
-		# (the mirror doubles it: the same beam coming up at the same place from below)
-		if m["twin"] != 0.0:
-			# (the reflection's own: up out of its mouth, under the water, and along it another way)
-			var e := _way(m["ang"] + m["twin"])
-			var qx := func(far: float, z: float) -> Vector2: return o + Vector2(e.x * far * PXA, e.y * far * PXB - z * PXZ)
-			var s2: Vector2 = qx.call(5.6, 0.0)
-			_ray(qx.call(2.7, -4.2), s2, 2.0 * k, 36.0 * k, 0.6)
-			_tear(s2, qx.call(REACH, 0.0), 40.0 * k, 17.0 * k)
-			_burn(s2, k)
-		_ray(under, strike, 20.0 * k, 34.0 * k, 0.42 if m["twin"] == 0.0 else 0.0)
-		_tear(strike, end, 42.0 * k, 18.0 * k)
-		_ray(mouth, strike, 24.0 * k, 44.0 * k, 1.0)
-		_burn(strike, k)
-
-
-## WHERE IT STRIKES, THE LAKE MELTS: a ragged patch, white hot in its middle, boiling; its edge never the same twice; it spits, and steams.
-func _burn(at: Vector2, k: float) -> void:
-	var tick := floorf(_t * 18.0)
-	for i in 5:
-		var r: float = [64.0, 50.0, 39.0, 28.0, 17.0][i] * k
-		var pts := PackedVector2Array()
-		for a in 26:
-			# (tongues of it: long ones and short, each frame others; the inner ones slower than the outer)
-			var h := fposmod(sin(a * 12.9898 + (tick + i * 3.0) * 78.233) * 43758.5453, 1.0)
-			var slow := 0.5 + 0.5 * sin(a * 2.4 + _t * (7.0 - i) + i * 1.9)
-			var out: float = r * (0.62 + 0.34 * slow + (0.55 if i < 3 else 0.3) * h * h)
-			pts.append((at + Vector2.from_angle(TAU * a / 26.0) * out * Vector2(1.0, 0.5) + Vector2(0, 3.0 * sin(_t * 23.0 + a))).round())
-		var c: Color = [Color(0.36, 0.05, 0.26, 0.8), Color("#c0206a"), Color("#ff6f7a"), Color("#ffd08a"), Color("#fffbe8")][i]
-		if Geometry2D.triangulate_polygon(pts).size() > 0:
-			_beams.draw_colored_polygon(pts, c)
-	# (bubbles of it swelling and bursting, off its middle)
-	for i in 7:
-		var u := fposmod(_t * (2.2 + 0.4 * i) + i * 0.37, 1.0)
-		var p := at + Vector2.from_angle(i * 2.4 + floorf(_t * (2.2 + 0.4 * i) + i * 0.37) * 1.7) * (14.0 + 5.0 * i) * Vector2(1.0, 0.5)
-		var rr := (3.0 + 8.0 * u) * k
-		if u < 0.8:
-			_beams.draw_rect(Rect2((p - Vector2(rr, rr * 0.7)).round(), Vector2(rr * 2.0, rr * 1.2).round()), Color("#ffe9b0") if i % 2 else Color("#ff8a80"))
-
-
-## (what it spits, and its steam: from the water's own clock, once a step: `_do_breath`)
-func _spit(p: Vector2) -> void:
-	_spray(p, 3, 6.5, Color("#fff0b8") if randf() < 0.5 else Color("#ff8f94"), 0.8)
-	for i in 2:
-		_motes.append({"at": p + Vector2.from_angle(randf() * TAU) * randf() * 1.1, "v": Vector2(0.4, -0.4) * randf_range(-0.6, 1.2), "z": randf_range(0.1, 0.5), "vz": randf_range(1.6, 3.4), "g": 0.0, "t": 0.0,
-			"life": randf_range(0.5, 1.1), "c": Color(0.98, 0.86, 0.88, 0.6), "s": randf_range(5.0, 11.0)})
-
-
-## THE LENGTH THAT RUNS OUT OF IT along the lake: no shaft but a tear, burning: broad and ragged where it is torn out of the patch, thinning as it
-## goes, its two edges jagged, each its own way, pieces of it left behind.
-func _tear(a: Vector2, b: Vector2, wa: float, wb: float) -> void:
-	var side := (b - a).normalized().orthogonal() * Vector2(1.0, 1.0)
-	const N := 30
-	var tick := floorf(_t * 20.0)
-	for i in 5:
-		var w: float = [1.0, 0.76, 0.54, 0.34, 0.17][i]
-		var l := PackedVector2Array()
-		var r := PackedVector2Array()
-		for j in N + 1:
-			var u := float(j) / N
-			var h1 := fposmod(sin(j * 12.9898 + (tick + i) * 78.233) * 43758.5453, 1.0)
-			var h2 := fposmod(sin(j * 39.425 + (tick + i) * 11.135) * 24634.6345, 1.0)
-			var wide := lerpf(wa, wb, pow(u, 0.7)) * w * (1.0 if u < 0.93 else 1.0 - (u - 0.93) * 11.0)
-			var c := a.lerp(b, u) + side * sin(u * 26.0 - _t * 17.0) * 2.5
-			l.append(c + side * maxf(0.8, wide * (0.55 + 0.9 * h1 * h1 + 0.25 * sin(u * 40.0 - _t * 30.0))))
-			r.append(c - side * maxf(0.8, wide * (0.55 + 0.9 * h2 * h2 + 0.25 * sin(u * 34.0 - _t * 26.0 + 2.0))))
-		r.reverse()
-		l.append_array(r)
-		var col: Color = [Color(0.36, 0.05, 0.26, 0.6), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff6cc")][i]
-		_beams.draw_colored_polygon(l, col)
-
-
-## A shaft of it from `a` to `b`, `wa` and `wb` half as wide at its ends, burning from pink at its edge to gold and white within.
-func _ray(a: Vector2, b: Vector2, wa: float, wb: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var side := (b - a).normalized().orthogonal()
-	const N := 18
-	for i in 6:
-		var w := 1.0 - i * 0.165
-		var l := PackedVector2Array()
-		var r := PackedVector2Array()
-		for j in N + 1:
-			var u := float(j) / N
-			var c := a.lerp(b, u)
-			var wob := 1.0 + 0.16 * sin(u * 21.0 - _t * 46.0 + i * 1.3) + 0.1 * sin(u * 53.0 - _t * 71.0)
-			var h: float = lerpf(wa, wb, u) * w * wob * (1.0 if u < 0.9 else 1.0 - (u - 0.9) * 6.0)
-			# (never so thin that its two sides meet: a shape that cannot be drawn)
-			h = maxf(h, 0.7)
-			l.append((c + side * h).round() if h > 3.0 else c + side * h)
-			r.append((c - side * h).round() if h > 3.0 else c - side * h)
-		r.reverse()
-		l.append_array(r)
-		var c: Color = FIRE[i]
-		c.a = alpha * (0.55 if i == 0 else 1.0)
-		_beams.draw_colored_polygon(l, c)
 
 
 # === DEATH ===

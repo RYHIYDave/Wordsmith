@@ -28,6 +28,8 @@ var boss
 var dir := ""
 var film := ""
 var n := 0
+var _ways: Array = []
+var now := false
 
 
 func run(main, hero, d: String) -> void:
@@ -102,6 +104,9 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	var young_hits := 0
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
+	# (`--ways=back,again,on`: how his beam turns, in this order; `--from=300 --till=420 --every=4`: those frames kept as pictures in <shots>)
+	if M._arg("ways") != "":
+		_ways = Array(M._arg("ways").split(","))
 	print("SALTFIGHT FROM %d" % Engine.get_process_frames())
 	if M._arg("walkin") != "":
 		await _walk_in()
@@ -115,6 +120,21 @@ func _fight(cls: String, player: String, secs: float) -> void:
 			slow = took
 			slow_at = t
 		most = maxi(most, Ink.held())
+		# (`--now=2`: straight to his breath, in that phase of his)
+		if M._arg("now") != "" and boss.h2._begun and not now:
+			now = true
+			boss.h2._later.clear()
+			W.clear()
+			S.untell()
+			boss.h2.phase = int(M._arg("now"))
+			boss.h2._drew = true
+			boss.h2._ways = _ways.duplicate()
+			boss.h2._breath()
+		if not _ways.is_empty():
+			boss.h2._ways = _ways.duplicate()
+			if boss.h2.made.size() > 0 and str(boss.h2.made[-1][1]) == _ways[0]:
+				_ways.pop_front()
+				print("SALTFIGHT   he breathes, %s, at frame %d" % [boss.h2.made[-1][1], n])
 		if boss.h2.phase != ph:
 			ph = boss.h2.phase
 			print("SALTFIGHT   phase %d at %.1f s; the hero's life %d; pictures of him held %.1f MB" % [ph, t, h.life, Ink.held() / 1e6])
@@ -227,6 +247,9 @@ func _frame() -> void:
 	if film != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [film, n], 0.94)
+	if M._arg("till") != "" and n >= int(M._arg("from")) and n <= int(M._arg("till")) and n % int(M._arg("every")) == 0:
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/b_%04d.png" % [dir, n])
 	n += 1
 
 
@@ -293,6 +316,10 @@ func _seen() -> Array:
 	var out: Array = S.tells.filter(func(q): return q["t"] >= REACT and q["t"] < q["secs"])
 	for q in W.rays() + (W.rays(0.4) if not W.rays().is_empty() else []):
 		out.append({"at": q[0], "to": q[1], "r": 1.0})
+	# (and what still glows of where it was)
+	for t in ([-0.25, -0.5, -0.75] if not W.rays().is_empty() else []):
+		for q in W.rays(t):
+			out.append({"at": q[0], "to": q[1], "r": 0.9})
 	for b in S.broken:
 		if S.open_of(b) > 0.3:
 			out.append({"at": b["at"], "to": Vector2.INF, "r": S.open_of(b)})
@@ -374,7 +401,7 @@ func _blows() -> void:
 			"gate_in", "crush":
 				W.gates(W.off(at, 5.9 if k == "gate_in" else 2.95, 0.5 if k == "gate_in" else -0.6), 1, -1)
 			"beam":
-				W.breath2(W.off(at, 0.0, -8.0), -30.0, 30.0, 52.0, 2.0, 0.4)
+				W.breath(W.off(at, 0.0, -8.0), -30.0, 30.0, 0.4)
 			"crack":
 				S.keep = true
 				S.heal(S.shatter(at, 6.4), 1.0)
