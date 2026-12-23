@@ -134,6 +134,53 @@ Cost: a material a figure can split what is now drawn together, and each dot tak
 holds what is asked for and not taken. The same habit found and mended: the Unfinished's sheet of pieces (23 MB) and the Warped Wordsmith's (22 MB), each in a static
 var. Left as it is: the King's three forms, all held to the end of his fight (592 MB), gone with his floor.
 
+## Step 3: all of it (23 Dec 2026, PICTURE_LISTS on)
+
+Every monster's, boss's and hero's sheets, the class cards, the companions, the Foreman, the Golem and the effects are one byte a dot (two for
+19 sheets with more colours). Measured as in step 1, true megabytes, the Warrior; walks 30 s, fights 20 or 45 s; which laying a floor has
+is chance, so a few MB up or down mean nothing (and the endless level was another one: that is why it is higher). "Before" is step 1's worst,
+taken before the two leaks were mended (floor 3 was about 1,050 after them).
+
+| place | at the start | the worst on the way | in the boss's fight | the worst before | the worst now |
+|---|---|---|---|---|---|
+| town | 88 | 88 | - | 124 | 88 |
+| rim | 119 | 119 | - | 154 | 119 |
+| endless | 182 | 212 | - | 160 | 212 |
+| floor1 | 28 | 28 | warden 35 | 138 | 35 |
+| floor2 | 123 | 125 | headsman 200 | 533 | 200 |
+| floor3 | 83 | 84 | chained 344 | 1677 | 344 |
+| floor4 | 92 | 96 | amalgam 220 | 811 | 220 |
+| floor5 | 61 | 128 | fleshmancer 99 | 329 | 128 |
+| floor6 | 99 | 118 | unfinished 252 | 720 | 252 |
+| floor7 | 156 | 177 | queen 437 | 1414 | 437 |
+| floor8 | 96 | 139 | cantor 231 | 871 | 231 |
+| floor9 | 202 | 212 | stag 331; warchief 238; mistwolf 304 | 1094 | 331 |
+| floor10 | 156 | 173 | eye 225 | 392 | 225 |
+| floor11 | 92 | 182 | crier 175 | 537 | 182 |
+| floor12 | 81 | 94 | ratking 160 | 520 | 160 |
+| floor13 | 100 | 110 | scraper 278; quill 281 | 874 | 281 |
+| floor14 | 66 | 69 | physician 105 | 263 | 105 |
+| floor15 | 78 | 78 | censor 248 | 842 | 248 |
+| floor16 | 80 | 93 | princess 109 | 320 | 109 |
+| floor17 | 150 | 154 | prince 183 | 581 | 183 |
+| floor18 | 78 | 90 | gqueen 102 | 275 | 102 |
+| floor19 | 100 | 242 | gking 234 | 831 | 242 |
+| floor20 | 125 | 136 | moth 382 | 1302 | 382 |
+| final | - | - | wsboss 61 | 177 | 61 |
+
+**What is still at four bytes, and why.** The places (their main sheet 15 to 37 MB, their ground 10 to 23 MB in hand at a time): their colours are too
+many for one byte, so it would be half and not a quarter, 15 to 30 MB on a floor; and their sheets are drawn by hand and read back by about a
+dozen scripts (the cutaway round the hero, the full walls, the night's glass, the traps). Much risk for little. The Colossus (over 5,000
+colours a sheet, two over 65,536). Four effect sheets with over 256 colours (36 MB together, seldom in hand at once). The people of the town (30 MB).
+
+**What bit.** Godot's import gives any dot fainter than 20 of 255 the colour of its nearest neighbour: what the game shows is not quite what the PNG
+says. The packing does the same (17 sheets have such dots; 0 differ from Godot's own import).
+
+**For whoever adds a figure:** go on writing PNGs. To show a figure's picture write `Ink.wear(sprite, tex)` and not `sprite.texture = tex`; drawn by
+hand, say `Ink.among(node, tex)` first; after giving its sprite a material, `Ink.dress(sprite, sprite.texture)`. The head of `scripts/ink.gd` says it in
+a line each. `--inkwatch=1` beside any check names every sprite that forgot; `--only=inksame` holds the screen against the PNGs. A figure that
+is one byte a dot by a way of its own (the salt worm, the Physician painted anew) is not touched by any of this and keeps its own.
+
 ## The plan for step 2
 
 1. (done) The two leaks (e1, e2), in a commit of their own.
