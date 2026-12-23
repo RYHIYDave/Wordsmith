@@ -45,7 +45,7 @@ export interface TailDef {
   /** The last pixels of the free end in another colour (a fringe), or none. */
   tip?: string;
   /**
-   * CLOTH PAINTED ANEW (the heroes painted anew, art/solid_anew.ts): five tones, dark to light, in place of the three and of the dark seam round it:
+   * CLOTH PAINTED ANEW (the heroes painted anew, art/anew_solid.ts): five tones, dark to light, in place of the three and of the dark seam round it:
    * its upper edge lit, its under side dark, two folds running slantwise down it, dark where it comes out from under the knot.
    */
   cloth?: readonly [string, string, string, string, string];
