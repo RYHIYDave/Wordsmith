@@ -74,3 +74,19 @@ Image.fromarray((full * 255).astype('uint8')).save(out + '/tower.png'); Image.fr
 
 if len(sys.argv) > 2:
     b = Image.new('RGBA', (W, H), (110, 114, 124, 255)); t = im.copy(); t.putalpha(Image.fromarray((full * 255).astype('uint8'))); b.alpha_composite(t); b.alpha_composite(Image.fromarray(C)); b.save(out + '/look.png')
+
+# HER FIGHT'S OWN PICTURES, WINGS OPEN TO US, as the dust tears open on her, and from there up into her hover (her `eyes` list seen from in front, its
+# first half, every other picture; dot for dot): laid on a sheet of the scene's own, so that her fight's great sheets of that move are not taken in.
+D = 'godot/assets/monsters/'
+moth = json.load(open(D + 'moth.json')); li = [l['name'] for l in json.load(open(D + 'lists.json'))['moth']['lists']].index('eyes')
+at = {moth['at'][i + 2]: moth['at'][i + 3] for i in range(0, len(moth['at']), 4) if moth['at'][i] == 2 and moth['at'][i + 1] == li}
+got = []
+for i in (0, 2, 4, 6, 8, 10, 12, 15):
+    f = moth['frames'][at[i]]; q = moth['parts'][f[5]]
+    got.append((Image.open(D + moth['sheets'][f[0]]).convert('RGBA').crop((f[1], f[2], f[1] + f[3], f[2] + f[4])), q['ax'] * 2, q['ay'] * 2))
+scene = json.load(open(out + '/scene.json')); x = y = h = w = 0; at = []
+for n, (p, ax, ay) in enumerate(got):
+    if x + p.width > 2048: x, y, h = 0, y + h + 2, 0
+    at.append((p, x, y)); scene['pics']['fight%d' % n] = ['fight', x, y, p.width, p.height, ax, ay]; x += p.width + 2; h = max(h, p.height); w = max(w, x)
+S2 = Image.new('RGBA', (w, y + h)); [S2.paste(p, (a, b)) for p, a, b in at]; S2.save(out + '/fight.png')
+json.dump(scene, open(out + '/scene.json', 'w')); print('fight.png', S2.size, S2.size[0] * S2.size[1] * 4 / 1e6, 'MB')

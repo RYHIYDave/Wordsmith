@@ -19,9 +19,9 @@ const DIR := "res://assets/act3/moth_entrance"
 
 ## THE TIMES (seconds): he stands, walks, is there; the first line goes, one after another; dark; it parts; she opens; she gathers; the beat;
 ## the dust over all of it, and torn open; the fight.
-const WALK := [0.9, 2.3]
-const CLOSE := [1.35, 2.2]
-const FIRST := 2.25
+const WALK := [0.65, 2.05]
+const CLOSE := [1.1, 1.95]
+const FIRST := 2.0
 const EACH := 0.32
 const DARKNESS := FIRST + EACH * 6.0
 const PART := DARKNESS + 0.85
@@ -383,6 +383,7 @@ class Scene extends Node2D:
 	var _sky: Polygon2D
 	var _dark: Polygon2D
 	var _fore: Sprite2D
+	var _hers: Sprite2D
 	var _open: Sprite2D
 	var _lines: Array = []
 	var _fly: Sprite2D
@@ -462,6 +463,8 @@ class Scene extends Node2D:
 		_dark = _quad(DARK, 60)
 		_fore = _pic("open0", 61)
 		_fore.visible = false
+		_hers = _pic("fight7", 61)
+		_hers.visible = false
 		_open = _pic("bookOpen", 62)
 		for i in LINES:
 			_lines.append(_pic("line%d" % i, 62))
@@ -538,8 +541,6 @@ class Scene extends Node2D:
 			main.hero.tails.pull = Vector2.ZERO
 		if is_instance_valid(m):
 			m.visible = true
-			if m.h2 != null:
-				m.h2.a1.erase("cine_pose")
 			if m.has_meta("moth_scene"):
 				m.remove_meta("moth_scene")
 
@@ -572,19 +573,22 @@ class Scene extends Node2D:
 			else:
 				_at(t)
 		if _turned:
-			m.visible = true
-			# (her own wings, square to us, coming up from her beat: her fight's own clock goes on from here)
+			# HER FIGHT'S OWN BODY, in its place: open to us as she was, and from there up into her hover, at the top of its beat as her fight begins
+			# (the first of these pictures is that beat's own first, dot for dot)
 			m.face = Vector2(1, 1).normalized()
-			# (open to us as she was, and from there back up into her hover, at the top of its beat as her fight begins)
-			var up := _e(TEAR + 0.72, OVER - 0.03, t)
-			m.h2.a1["cine_pose"] = {"list": "eyes", "i": clampi(roundi(15.0 * (1.0 - up)) + (int(t * 7.0) % 2 if up <= 0.0 else 0), 0, 17)}
 			m.h2.a1["beat"] = 0.0
+			var up := _e(TEAR + 0.72, OVER - 0.2, t)
+			var there := t >= OVER - 0.2
+			m.visible = there
+			_hers.visible = not there
+			if there:
+				m._sprite.visible = true
+			else:
+				m._sprite.visible = false
+				_show(_hers, "fight%d" % roundi(7.0 * (1.0 - up)))
+				_hers.position = (m.position + m._sprite.position - foot) / 2.0
 			_moon.visible = true
 			_moon.modulate.a = 1.0 - _e(OVER - 0.6, OVER, t)
-		elif t > DARKNESS:
-			# (that picture of hers asked for ahead, off the game's thread)
-			m.art.want("eyes", m.art.side_of(1.0, 1.0)[0])
-			m.art.collect()
 		_sheets_of_dust(t)
 		var small: bool = main.hero._cam != null and main.hero._cam.zoom.x < 0.99
 		get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR if small and not _turned else _was_grain

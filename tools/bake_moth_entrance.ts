@@ -1,7 +1,7 @@
 // THE MOTH'S ENTRANCE, BAKED FOR GODOT (src/art/moth_scene.ts; played by godot/scripts/boss_cines/moth.gd). Pictures of its own, read only as he
 // climbs to her and let go of as her fight begins; nothing of her fight's files is opened.
 //   npx tsx tools/bake_moth_entrance.ts          (run again, the same bytes)
-//   python3 tools/moth_tower_shape.py godot/assets/act3/moth_entrance      (the tower's own shape: after it)
+//   python3 tools/moth_tower_shape.py godot/assets/act3/moth_entrance      (the tower's own shape, and her fight's open wings: after it)
 //   godot --headless --path godot --import
 // Makes godot/assets/act3/moth_entrance/: body-<n>.png (her body, frame by frame), wing_fore.png, wing_hind.png, book.png, and scene.json (each
 // picture: its sheet, where on it, its anchor; two dots to a game pixel).

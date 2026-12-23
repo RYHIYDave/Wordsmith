@@ -37,7 +37,7 @@ func _left() -> Array:
 	if h.tails.pull != Vector2.ZERO:
 		out.append("his scarf's wind")
 	var m = M.tower._moth() if M.tower.on() else null
-	if m != null and (not m.visible or m.h2.a1.has("cine_pose")):
+	if m != null and not m.visible:
 		out.append("she is not herself")
 	return out
 
