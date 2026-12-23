@@ -48,6 +48,8 @@ func run(main, hero, dir: String) -> void:
 	h.max_life = 100000.0
 	h.life = h.max_life
 	h.unhurt = true
+	# (no obelisks of the cult: while one burns he cannot be struck dead)
+	M.practice = true
 	h.walked = 9999.0
 	M.loot.taught = true
 	h.world = Vector2(float(M.map.landing["x"]), float(M.map.landing["y"]))
