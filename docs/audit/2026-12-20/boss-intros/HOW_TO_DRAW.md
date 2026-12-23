@@ -296,4 +296,6 @@ The second try at his scene, built on the first try's moves (round two, above). 
   its `modulate`. No second copy of anything.
 - **A flood is a few painted rollers** (`wavePainted`: a head and a body, 8 pictures round), many to a stream, each on a way laid out beforehand; the loose bones leap off their backs.
 - **A skull is not a ball**: without its cheeks and jaw it was taken for a football. And lit eyes need dim bone round them, not a bigger glow.
-- **A line that stands by a great body, not by a head**: `line_beside` and `line_gap` (how far from his head the check lets it stand).
+- **A line that stands by a great body, not by a head**: `line_beside`; the check measures it from the nearest painted dot of the figure (40 px).
+- **End on the boss, not on the hall**: after a great shape falls, the camera goes in on the fight's own body for one last word, its name over that, and only then out to the fight.
+- **Its light stays with it** (`amalgam.gd` `MawLight`, `MAW_LIGHT`): the scene's own light is handed over to its fight's as the camera eases out.
