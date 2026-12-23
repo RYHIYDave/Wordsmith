@@ -38,7 +38,7 @@ function line(P: Pose): V3[] {
   return L;
 }
 /** How thick it is along itself: narrow at the neck, its tail's sucker broad, a leaf in between; what it has drunk sits behind its middle. */
-const thick = (s: number, P: Pose): number => (2 + 6.2 * Math.sin(Math.PI * clamp(0.08 + s * 0.86) ** 0.8) ** 1.25 * (1 - 0.3 * s)) * (1 + (P.girth - 1) * Math.exp(-(((s - 0.42) / 0.3) ** 2)) * 1.25) * (1 - P.limp * 0.35);
+const thick = (s: number, P: Pose): number => (2 + 6.2 * Math.sin(Math.PI * clamp(0.08 + s * 0.86) ** 0.8) ** 1.25 * (1 - 0.3 * s)) * (1 + (P.girth - 1) * Math.exp(-(((s - 0.42) / 0.3) ** 2)) * 0.95) * (1 - P.limp * 0.35);
 
 /** Its folds, at no even distance. */
 const fold = (i: number): boolean => [7, 13, 20].includes(i);
@@ -56,7 +56,7 @@ function build(P: Pose): Body {
   const red = P.flush;
   o.loft(rings, (i, j) => {
     const a = ((j + 0.5) / SEC) * 360 + 18, s = i / N, side = a > 90 ? 1 : 2;
-    if (red > 0.25 && Math.abs(s - 0.42) < 0.42 * red && a > 0 && a < 190) return X.gum;
+    if (red > 0.25 && Math.abs(s - 0.42) < 0.42 * red && a > 0 && a < 190) return X.fed;
     if (a > 200 && a < 340) return X.belly;
     // (its rust, two broken stripes)
     if (((a > 22 && a < 50) || (a > 130 && a < 158)) && hash(i >> 1, side, 7) > 0.42 && !fold(i)) return X.rust;
@@ -92,8 +92,8 @@ const walk = (f: number): Pose => { const a = (f / 8) * Math.PI * 2; return { ..
 // out long; clamped; the swallow running down it; off, fat; down with a slap)
 const latch = keyed(idle(0), [
   [0, {}], [4, { x: -3, len: 34, rear: 6, amp: 4.4, mouth: 0.3 }, 'out'], [9, { x: -7, len: 44, from: 0.2, rear: 13.6, over: 0.55, back: 0.32, amp: 1, mouth: 1, sway: 0, drip: 0.6 }, 'out'], [14, { back: 0.44, drip: 1 }, 'lin'],
-  [16, { hang: 0.55, len: 52, mouth: 1.15, back: 0, x: 2, girth: 0.86 }, 'in'], [18.8, { hang: 1, x: 0, mouth: 1.1, girth: 0.86 }, 'lin'], [19.3, { mouth: 0.25, girth: 0.95 }, 'lin'], [31, { girth: 1.5, flush: 1 }], [34, { gulp: 1, girth: 1.62 }], [37, { gulp: 0, girth: 1.5 }],
-  [38, { mouth: 0.6 }], [42, { hang: 0, rear: 1, from: 0.6, amp: 3, x: 8, len: 40, mouth: 0.7, girth: 1.66 }, 'in'], [44, { girth: 1.8, len: 36 }, 'out'], [47, { girth: 1.45, len: 42 }], [58, { ...idle(0) }],
+  [16, { hang: 0.55, len: 52, mouth: 1.15, back: 0, x: 2, girth: 0.86 }, 'in'], [18.8, { hang: 1, x: 0, mouth: 1.1, girth: 0.86 }, 'lin'], [19.3, { mouth: 0.25, girth: 0.95 }, 'lin'], [31, { girth: 1.24, flush: 0.8 }], [34, { gulp: 1, girth: 1.34 }], [37, { gulp: 0, girth: 1.24 }],
+  [38, { mouth: 0.6 }], [42, { hang: 0, rear: 1, from: 0.6, amp: 3, x: 8, len: 40, mouth: 0.7, girth: 1.36 }, 'in'], [44, { girth: 1.5, len: 36 }, 'out'], [47, { girth: 1.25, len: 42 }], [58, { ...idle(0) }],
 ]);
 const reel = keyed(idle(0), [[0, {}], [1.4, { x: -7, rear: 13, back: 0.9, over: 0.2, mouth: 1.1, len: 36, sway: 26, drip: 0.5 }, 'snap'], [4, { x: -9, back: 0.6, sway: -14, drip: 0.9 }], [8, { back: 0, rear: 7, len: 38, x: -3 }], [12, { ...idle(0) }]]);
 const die = keyed(idle(0), [[0, {}], [2, { rear: 13, back: 1, mouth: 1.2, curl: 0.2, x: -4 }, 'snap'], [5, { rear: 4, curl: -0.75, back: 0, sway: 30, mouth: 0.8 }], [8, { curl: 0.9, rear: 5, sway: -30, mouth: 1 }], [12, { curl: 0.7, rear: 0.4, sway: 0, mouth: 0.7, eyes: 0 }, 'in'], [18, { limp: 1, mouth: 0.4, girth: 0.9, amp: 1 }], [21, {}]]);

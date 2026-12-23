@@ -50,6 +50,7 @@ const S: Record<string, Stuff> = {
   rust: { r: ['#1c0c22', '#3a1626', '#662a22', '#9c4a20', '#cc7628', '#f0ac48', '#fff2b8'], wet: 0.3, soak: -0.2, hard: 30 },
   belly: { r: ['#16142c', '#2a2c3e', '#48503f', '#6e7648', '#9aa05e', '#c8c888', '#f6f4cc'], wet: 0.3, soak: -0.14, hard: 22 },
   ring: { r: ['#3c1a3c', '#6e2f48', '#a8545a', '#d88470', '#f2b48c', '#ffdcb0', '#fff6e0'], wet: 0.3, soak: 0.02, hard: 22 },
+  fed: { r: ['#12081e', '#260a26', '#430f2a', '#651a30', '#8c2c34', '#bc5444', '#f8c09c'], wet: 0.7, soak: -0.12, hard: 28 },
   water: { r: ['#1c4a6a', '#2c6a80', '#4a9498', '#7cc0b8', '#b0e4d0', '#e0faec', '#ffffff'], own: 0.7, bare: true, a: 220 },
 };
 const NAMES = Object.keys(S);

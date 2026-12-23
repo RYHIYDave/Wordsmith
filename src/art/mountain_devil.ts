@@ -10,7 +10,7 @@ import { Body, TILE, X, add, clamp, cross, hash, keyed, lerp, mul, norm, ofFloor
 import type { Clip, M, Pose, V3 } from './mountain_solid';
 
 const TAU = Math.PI * 2, H = Math.SQRT1_2;
-const REST: Pose = { high: 43, foot: 1.6, top: 13.5, n: 4, turns: 1.35, band: 0.17, spin: 0, lean: 0, sway: 4.2, wob: 0, bell: 23.5, tilt: 0, tiltd: 0, glow: 0.8, torn: 0.1, fall: 0, flat: 0, bx: 0, skirt: 1, heap: 0, ring: 0, grains: 16, lit: 1 };
+const REST: Pose = { high: 43, foot: 2.4, top: 13.5, n: 4, turns: 1.35, band: 0.17, spin: 0, lean: 0, sway: 2.6, wob: 0, bell: 23.5, tilt: 0, tiltd: 0, glow: 0.8, torn: 0.1, fall: 0, flat: 0, bx: 0, skirt: 1, heap: 0, ring: 0, grains: 16, lit: 1 };
 function build(P: Pose, v: number, f: number, t = -1): Body {
   const o = new Body(), W = (a: number, b: number, u: number): V3 => ofFloor(a, b, u, v);
   // (its line: swaying, and leant back as it travels)
@@ -44,11 +44,11 @@ function build(P: Pose, v: number, f: number, t = -1): Body {
   }
   // STREAMERS: tongues of sand flung off it, along the way it turns, the longest at its top; no rim is whole
   if (P.fall < 0.4) for (let i = 0; i < 11; i++) {
-    const k = i < 6 ? 0.86 + 0.16 * hash(i, 51) : 0.3 + 0.5 * hash(i, 51), u = k * P.high, a = (hash(i, 52) + P.spin * 1.0) * TAU, r = rad(u), [mx, my] = mid(u), big = P.high > 60 ? 2 : 1, l = (7 + 8 * hash(i, 53)) * k * big, near = Math.sin(a) > 0;
+    const k = i < 6 ? 0.8 + 0.036 * i : 0.3 + 0.5 * hash(i, 51), u = k * P.high, a = ((i < 6 ? i / 6 + 0.08 * hash(i, 52) : hash(i, 52)) + P.spin * 1.0) * TAU, r = rad(u), [mx, my] = mid(u), big = P.high > 60 ? 2 : 1, l = (7 + 8 * hash(i, 53)) * k * big, near = Math.sin(a) > 0;
     const q = (d: number, r1: number, z: number): V3 => lean(W(mx + Math.cos(a + d) * r1, my + Math.sin(a + d) * r1, u + z), u), w = 2.4 * big, d1 = l / r;
     if (i >= 6 && (near || Math.sin(a + d1) > -0.1)) continue;
     o.s = 700 + i; o.k = near ? 0.14 : 0; const m = near ? X.sand : X.sandin;
-    o.quad(q(0, r, -w), q(0, r, w), q(d1 * 0.5, r * 1.12 + l * 0.12, w * 1.3 + l * 0.12), q(d1 * 0.5, r * 1.12 + l * 0.12, -w * 0.5 + l * 0.1), m); o.tri(q(d1 * 0.5, r * 1.12 + l * 0.12, -w * 0.5 + l * 0.1), q(d1 * 0.5, r * 1.12 + l * 0.12, w * 1.3 + l * 0.12), q(d1, r * 1.3 + l * 0.45, l * 0.42), m);
+    o.quad(q(0, r, -w), q(0, r, w), q(d1 * 0.5, r * 1.1 + l * 0.1, w * 1.1 + l * 0.02), q(d1 * 0.5, r * 1.1 + l * 0.1, -w * 0.7 + l * 0.02), m); o.tri(q(d1 * 0.5, r * 1.1 + l * 0.1, -w * 0.7 + l * 0.02), q(d1 * 0.5, r * 1.1 + l * 0.1, w * 1.1 + l * 0.02), q(d1, r * 1.25 + l * 0.38, l * 0.06), m);
   }
   // THE BELL: a cast bell with a crown, a waist and a wide lip, its clapper; hung from nothing, swinging
   {

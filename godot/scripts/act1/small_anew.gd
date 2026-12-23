@@ -63,9 +63,13 @@ static func shown(m, own: Dictionary) -> Dictionary:
 	if not Dead2.inked(S):
 		S.set_meta("pal", d["pal"])
 		S.material = Dead2.own_ink(S)
+	# (its twister stands taller than the hero: while he is in it, it thins, so that he is never lost)
+	if m.kind == "devil":
+		var hides: bool = not m.dead and m._list == "attack" and m._anim_t > 0.8 and m._anim_t < 5.0 and m.mgr.hero != null and m.world.distance_to(m.mgr.hero.world) < 2.0
+		S.modulate.a = move_toward(S.modulate.a, 0.5 if hides else 1.0, 0.06)
 	if m.dead:
 		# (what has fallen is two tones darker and colder within the second: never taken for what stands)
-		var k: Color = Color.WHITE.lerp(Color(0.6, 0.6, 0.72), clampf((m._dead_for - 0.7) / 0.5, 0.0, 1.0))
+		var k: Color = Color.WHITE.lerp(Color(0.68, 0.68, 0.78), clampf((m._dead_for - 0.7) / 0.5, 0.0, 1.0))
 		S.modulate = Color(k.r, k.g, k.b, S.modulate.a)
 		return own
 	if m.frozen_t > 0.0 or m.state == "rise":

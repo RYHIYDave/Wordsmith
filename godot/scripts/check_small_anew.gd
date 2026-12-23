@@ -16,6 +16,8 @@ var home := Vector2.ZERO
 var n := 0
 var bad: Array = []
 var _next := 7000
+var _on := false
+var _to := ""
 
 
 func _line(ok: bool, what: String) -> void:
@@ -52,6 +54,7 @@ func run(main, hero, dir: String) -> void:
 			"burn":
 				await _burn(who, dir)
 			"film":
+				_to = dir
 				await _film(who)
 			_:
 				await _rules(who)
@@ -248,15 +251,19 @@ func _rules(who: String) -> void:
 func _for(secs: float, each := Callable()) -> void:
 	var t := 0.0
 	while t < secs:
+		await RenderingServer.frame_post_draw
+		# (the picture as the phone shows it: Godot's own film is the project's size; its sound is used)
+		if _on:
+			M.get_viewport().get_texture().get_image().save_jpg("%s/f%06d.jpg" % [_to, Engine.get_frames_drawn()], 0.97)
 		if each.is_valid():
 			each.call()
 		h.life = maxf(h.life, h.max_life * 0.6)
-		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 
 
-func _go(v: Vector2) -> void:
-	M.touch.stick = v
+func _mark(what: String) -> void:
+	_on = what != "end"
+	print("FILM %s %d" % [what, Engine.get_frames_drawn()])
 
 
 func _stop() -> void:
@@ -283,8 +290,9 @@ func _film(who: String) -> void:
 	h.life = 4000.0
 	h.unhurt = false
 	home = h.world
-	await _for(4.0)
-	print("MARK %s_sleep %d" % [who, Engine.get_frames_drawn()])
+	# (the place's own words gone first)
+	await _for(16.0)
+	_mark("near")
 	# ASLEEP, then they wake and come
 	var count := {"rubbling": 9, "vulture": 5, "devil": 4, "wolf": 6, "leech": 8}[who] as int
 	var at := _round(count, 3.2, 1.0)
@@ -293,11 +301,11 @@ func _film(who: String) -> void:
 		m.held_in = true
 		m.max_life = 400.0
 		m.life = 400.0
-	await _for(2.0)
+	await _for(1.7)
 	for m in M._monsters.list:
 		m.held_in = false
 		m.state = "chase"
-	await _for(6.0 if who in ["devil", "vulture"] else 4.4)
+	await _for({"devil": 5.6, "vulture": 5.6, "wolf": 4.6, "leech": 4.4}.get(who, 3.6))
 	# STRUCK, THROWN
 	for m in M._monsters.list:
 		if not m.dead and m.world.distance_to(h.world) < 3.4 and m._lift < 9.0:
@@ -305,9 +313,10 @@ func _film(who: String) -> void:
 			m.stun_for(1.5, "", true)
 	await _for(2.1)
 	# HE FIGHTS THEM, they die
+	_mark("fight")
 	for m in M._monsters.list:
 		m.life = minf(m.life, 30.0)
-	await _for(3.0, _fight)
+	await _for(2.4, _fight)
 	_stop()
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead:
@@ -315,4 +324,4 @@ func _film(who: String) -> void:
 			m.hurt(9.0)
 			await _for(0.16)
 	await _for(1.6)
-	print("MARK %s_end %d" % [who, Engine.get_frames_drawn()])
+	_mark("end")

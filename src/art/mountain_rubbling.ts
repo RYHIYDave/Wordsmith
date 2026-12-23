@@ -29,7 +29,7 @@ const STRIDE = 2 * TILE * (1 / 3) * 0.5;
 
 /** Where a chip of it is when it is no longer whole: flung (`t` seconds since it burst), or lying in its pile. */
 function flung(F: Fr, i: number, half: V3, t: number, a0: V3): Fr {
-  const a = hash(i, 1, 41) * Math.PI * 2, out = 34 + 46 * hash(i, 2, 41), up = 62 + 70 * hash(i, 3, 41), g = 330;
+  const a = hash(i, 1, 41) * Math.PI * 2, out = 20 + 26 * hash(i, 2, 41), up = 62 + 70 * hash(i, 3, 41), g = 330;
   const low = Math.min(...half) * 0.9 + 0.3, dir: V3 = [Math.cos(a) * 0.8 - 0.35 + a0[0], Math.sin(a) + a0[1], 0];
   // (up, down; one short hop; then it lies)
   const land = (up + Math.sqrt(up * up + 2 * g * Math.max(0, F.o[2] - low))) / g, hop = 0.13;
