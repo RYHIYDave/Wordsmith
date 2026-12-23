@@ -237,7 +237,7 @@ const stood = (f: (t: number) => QaPose, long: number, from = true, to = true) =
 const mixN = (a: readonly V3[], b: readonly V3[], k: number): V3[] => a.map((p, i) => lerp3(p, b[i], k));
 const qaFresh = (): QaPose => ({ ...Q.standPose(0), z: BZ, neck: NECK_REST.map((p): V3 => [p[0], p[1], p[2]]), feet: [FEET0[0], FEET0[1]], ankle: [1, 1], headYaw: 0, headPitch: 8, chips: [], flares: [], bend: 0, sweep: 0 });
 /** Its neck laid out from its root toward `target` (over the floor), arched up by `bow`, its needle's point on it if it reaches. */
-function aim(P: QaPose, target: V3, bow = 3, most = 60): void {
+export function aim(P: QaPose, target: V3, bow = 3, most = 60): void {
   const O = { ...P, x: 0, y: 0, z: 0 } as QaPose, e = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as V3[]).map((v) => Q.worldOf(O, v)), w = sub(target, Q.worldOf(P, NECK_REST[0]));
   const d = norm(e.map((v) => v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) as unknown as V3), far = Math.hypot(w[0], w[1], w[2]), L = Math.max(12, Math.min(most, far - TIP));
   const flat = Math.hypot(d[0], d[1]) || 1, up: V3 = [(-d[2] * d[0]) / flat, (-d[2] * d[1]) / flat, flat];

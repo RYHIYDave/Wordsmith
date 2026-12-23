@@ -3,6 +3,7 @@
 ##   `--what=look`   the two and the hero side by side, standing (with `--pairanew=0` for today's); `--burn=1`: burning, poisoned, chilled
 ##   `--what=sides`  blade and torn cloth side by side: `--pose=snap|scour|stab` from six ways it may face (two of them midway between two of its painted
 ##     sides, the worst there is), some ten pictures a second round the blow; cut to what is round it: sides_<move>_<way>_<n>.png
+##   `--what=bare`   the hall with nobody in it, from nine places (tools/pair_fight_drawn.ts paints over them)
 ##   `--what=fight`  a real fight, all three lives real, the hero played by `_play`: `--secs=70`. Prints PAIRFIGHT lines. For a film: `--frames=<dir>` keeps
 ##     every picture as the phone shows it, the sound from --write-movie. `--hold=1`: neither falls before each of their moves has been seen
 extends RefCounted
@@ -53,6 +54,24 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look":
 			await _look()
+		"bare":
+			await _still()
+			for q in [boss, quill]:
+				M._monsters.list.erase(q)
+				q.queue_free()
+			boss = null
+			quill = null
+			for c in M.get_children():
+				if c is CanvasLayer: c.visible = false
+			M._hud.visible = false
+			for i in 9:
+				h.world = home + [Vector2(0, 0), Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3), Vector2(-5, -1), Vector2(4, -4), Vector2(-3, 4), Vector2(-5, -5)][i]
+				h._place()
+				for k in 50:
+					h.modulate.a = 0.0
+					await M.get_tree().process_frame
+				await _snap("bare_%d" % i)
+				print("BARE %d hero at screen %s zoom %s" % [i, M.get_viewport().get_canvas_transform() * h.global_position, M.get_viewport().get_canvas_transform().get_scale()])
 		"sides":
 			await _sides()
 		"fight":
