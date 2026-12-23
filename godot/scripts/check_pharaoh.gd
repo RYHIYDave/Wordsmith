@@ -394,11 +394,35 @@ func _time(what: String) -> void:
 		for i in 60:
 			K._process(1.0 / 60.0)
 		own = (Time.get_ticks_usec() - b) / 1000.0 / 60.0
-	var pieces := 0
-	for b in K.bands:
-		pieces += (b._up + b._low).filter(func(q: Node2D) -> bool: return q.visible).size()
+	var pieces: int = ([K._lain] + K._stood).filter(func(q: Node2D) -> bool: return q.visible).size()
 	print("PHARAOH COST   (%s: his bands in %d pieces, %d of the dead up, %d things for a while)" % [what, pieces, K.risen.filter(func(e: Dictionary) -> bool: return not e["gone"]).size(), K._fx.size()])
 	print("PHARAOH COST %s: %.1f ms a frame, %d draw calls, his own reckoning %.2f ms, pictures held %d MB" % [what, ms, int(draws / n), own, int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6)])
+
+
+## What each part of him costs: hidden one after another, the draw calls that go with each.
+func _parts() -> void:
+	var was := await _drawn()
+	var gone: Array = []
+	var parts := {"his dead": K.risen.map(func(e: Dictionary): return e["n"]), "cloth stood": K._stood, "cloth on the floor": [K._lain], "weights": K.bands.map(func(b): return b._tip), "the ray": K._ray, "face and hands": [K.face["n"], K.hands[0]["n"], K.hands[1]["n"]], "body, fists": [K._body, K._fists, K._spark, K._foot_shade, K._glint_node], "round shades": [K._rounds], "cloth's shade": [K._shades], "the rest on the floor": [K._under], "on the walls": [K._gone, K._shut]}
+	for k in parts:
+		for n in parts[k]:
+			if n != null and is_instance_valid(n) and n.visible:
+				n.visible = false
+				gone.append(n)
+		var now := await _drawn()
+		print("PHARAOH COST   %s: %d" % [k, was - now])
+		was = now
+	for n in gone:
+		n.visible = true
+
+
+func _drawn() -> int:
+	var sum := 0.0
+	for i in 12:
+		await M.get_tree().process_frame
+		if i > 3:
+			sum += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME) / 8.0
+	return roundi(sum)
 
 
 func _cost() -> void:
@@ -413,9 +437,11 @@ func _cost() -> void:
 	await M._wait(9.0)
 	await _time("the storm")
 	K.set_process(false)
+	await _parts()
 	K._under.visible = false
 	for b in K.bands:
 		b.hide()
+	K._weave()
 	for e in [K._body, K._fists, K._spark, K._foot_shade, K.face["n"], K.hands[0]["n"], K.hands[1]["n"]] + K._ray:
 		e.visible = false
 	for e in K.risen:

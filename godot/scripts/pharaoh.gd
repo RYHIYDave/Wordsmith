@@ -80,6 +80,14 @@ var glass = null
 var threats: Array = []
 var shades_changed := false
 var _shades: Node2D
+## THE CLOTH, ALL BANDS TOGETHER: one linen; pieces as near as each other are one mesh (`_weave`).
+var longs := PackedFloat32Array([])
+var greys := PackedFloat32Array([])
+var _linen_mat: ShaderMaterial
+var _stood: Array = []
+var _lain: Node2D
+## How much nearness one mesh may span (tiles).
+const WOVEN := 1.6
 
 
 func lay(floor_of_it) -> void:
@@ -128,6 +136,13 @@ func lay(floor_of_it) -> void:
 	P.stands.add_child(_glint_node)
 	_shades = Node2D.new()
 	_under.add_child(_shades)
+	longs.resize(16)
+	greys.resize(16)
+	_linen_mat = ShaderMaterial.new()
+	_linen_mat.shader = linen()
+	_lain = Node2D.new()
+	_lain.material = _linen_mat
+	_under.add_child(_lain)
 	for i in BANDS:
 		var b = Band.new(self, i)
 		bands.append(b)
@@ -141,6 +156,55 @@ func lay(floor_of_it) -> void:
 			b.lay()
 	_show()
 	_turn_glass()
+
+
+## His cloth laid: what lies on the floor in one mesh, what stands in as few as its nearness lets it be, whichever band it is of: each
+## still passes behind one and before another as it should.
+func _weave() -> void:
+	_linen_mat.set_shader_parameter("longs", longs)
+	_linen_mat.set_shader_parameter("greys", greys)
+	var low: Array = []
+	var up: Array = []
+	for b in bands:
+		for q in b.pieces:
+			(low if q[0] else up).append(q)
+	_lain.visible = not low.is_empty()
+	if _lain.visible:
+		_sew(_lain, low, 0.0)
+	up.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	var used := 0
+	var i := 0
+	while i < up.size():
+		var j := i
+		while j < up.size() and up[j][1] - up[i][1] <= WOVEN * Band.HH:
+			j += 1
+		if used == _stood.size():
+			var n := Node2D.new()
+			n.material = _linen_mat
+			P.stands.add_child(n)
+			_stood.append(n)
+		_stood[used].visible = true
+		_sew(_stood[used], up.slice(i, j), (up[i][1] + up[j - 1][1]) * 0.5)
+		used += 1
+		i = j
+	for q in range(used, _stood.size()):
+		_stood[q].visible = false
+
+
+func _sew(on: Node2D, of: Array, y: float) -> void:
+	on.position = Vector2(0, y)
+	var v := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var col := PackedColorArray()
+	for q in of:
+		if not v.is_empty():
+			v.append_array([v[-1], v[-1], q[2][0], q[2][0]])
+			uv.append_array([uv[-1], uv[-1], q[3][0], q[3][0]])
+			col.append_array([col[-1], col[-1], q[4][0], q[4][0]])
+		v.append_array(q[2])
+		uv.append_array(q[3])
+		col.append_array(q[4])
+	Band._strip(on, Transform2D(0.0, Vector2(0, -y)) * v, uv, col)
 
 
 func linen() -> Shader:
@@ -1883,6 +1947,31 @@ func _warn(life: float, f: Callable) -> void:
 	_fx_new(life, f, true)
 
 
+## Flat shapes and lines gathered, to be laid in one go.
+class Heap:
+	var v := PackedVector2Array()
+	var c := PackedColorArray()
+	var i := PackedInt32Array()
+
+	func poly(p: PackedVector2Array, col: Color) -> void:
+		var o := v.size()
+		for q in p:
+			v.append(q)
+			c.append(col)
+		for k in range(2, p.size()):
+			i.append_array([o, o + k - 1, o + k])
+
+	func line(p: PackedVector2Array, col: Color, w: float) -> void:
+		for k in p.size() - 1:
+			var d := (p[k + 1] - p[k]).normalized() * w * 0.5
+			var s := d.orthogonal()
+			poly(PackedVector2Array([p[k] - s, p[k] + s, p[k + 1] + d * 0.5 + s, p[k + 1] + d * 0.5 - s]), col)
+
+	func lay(n: Node2D) -> void:
+		if not i.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(n.get_canvas_item(), i, v, c)
+
+
 ## A piece of floor told in the enemy's pink: its places (tiles), how strong.
 func _lane(n: Node2D, q: Array, a: float) -> void:
 	var p := PackedVector2Array()
@@ -1928,6 +2017,7 @@ func _broken(p: Vector3, way: Vector2, long: float, round_it := false) -> void:
 			tipped.append([c, rng.randi() % 4, rng.randf_range(0.16, 0.34)])
 	var LIFE := 5.5
 	_fx_new(LIFE, func(n: Node2D, t: float) -> void:
+		var m_ := Heap.new()
 		var fade := clampf((LIFE - t) / 1.4, 0.0, 1.0)
 		var up := Band.eased(t / 0.09, "out") * (0.75 + 0.25 * fade)
 		if not round_it:
@@ -1938,20 +2028,20 @@ func _broken(p: Vector3, way: Vector2, long: float, round_it := false) -> void:
 			var v := PackedVector2Array()
 			for q in g:
 				v.append(seen(Vector3(q.x, q.y, 0)))
-			n.draw_colored_polygon(v, Color(0.055, 0.04, 0.12, 0.82 * fade))
-			n.draw_polyline(PackedVector2Array([v[0], v[1], v[2]]), Color(0.62, 0.60, 0.86, 0.9 * fade), 2.0)
-			n.draw_polyline(PackedVector2Array([v[4], v[3], v[2]]), Color(0.03, 0.02, 0.08, fade), 2.0)
+			m_.poly(v, Color(0.055, 0.04, 0.12, 0.82 * fade))
+			m_.line(PackedVector2Array([v[0], v[1], v[2]]), Color(0.62, 0.60, 0.86, 0.9 * fade), 2.0)
+			m_.line(PackedVector2Array([v[4], v[3], v[2]]), Color(0.03, 0.02, 0.08, fade), 2.0)
 			for q in 5:
 				var m := a.lerp(o, 0.15 + q * 0.19)
-				n.draw_line(seen(Vector3(m.x, m.y, 0) + Vector3(s.x, s.y, 0) * 0.7), seen(Vector3(m.x + way.x * 0.5, m.y + way.y * 0.5, 0)), Color(0.03, 0.02, 0.08, 0.7 * fade), 1.0)
+				m_.line(PackedVector2Array([seen(Vector3(m.x, m.y, 0) + Vector3(s.x, s.y, 0) * 0.7), seen(Vector3(m.x + way.x * 0.5, m.y + way.y * 0.5, 0))]), Color(0.03, 0.02, 0.08, 0.7 * fade), 1.0)
 		for l in joints:
 			var v := PackedVector2Array()
 			for q in l:
 				v.append(seen(Vector3(q.x, q.y, 0)))
 			if t < 0.5:
-				n.draw_polyline(v, Color(PINK, 0.8 * (1.0 - t / 0.5)), 6.0)
-			n.draw_polyline(v, Color(0.047, 0.031, 0.094, fade), 4.0)
-			n.draw_polyline(v, Color(0.5, 0.48, 0.74, 0.5 * fade), 1.0)
+				m_.line(v, Color(PINK, 0.8 * (1.0 - t / 0.5)), 6.0)
+			m_.line(v, Color(0.047, 0.031, 0.094, fade), 4.0)
+			m_.line(v, Color(0.5, 0.48, 0.74, 0.5 * fade), 1.0)
 		for e in tipped:
 			# (a tile: the hole under it, its broken side, its face, the gold of its edge)
 			var c: Vector2 = e[0] * TILE
@@ -1963,28 +2053,31 @@ func _broken(p: Vector3, way: Vector2, long: float, round_it := false) -> void:
 				h0.append(seen(Vector3(k[q].x, k[q].y, 0)))
 				var m: Vector2 = k[q].lerp(c + Vector2.ONE * TILE * 0.5, 0.05)
 				top.append(seen(Vector3(m.x, m.y, z)))
-			n.draw_colored_polygon(h0, Color(0.03, 0.02, 0.08, fade))
+			m_.poly(h0, Color(0.03, 0.02, 0.08, fade))
 			var a: int = e[1]
 			var b2: int = (a + 1) % 4
-			n.draw_colored_polygon(PackedVector2Array([h0[a], h0[b2], top[b2], top[a]]), Color(0.10, 0.09, 0.24, fade))
+			m_.poly(PackedVector2Array([h0[a], h0[b2], top[b2], top[a]]), Color(0.10, 0.09, 0.24, fade))
 			var lit := 1.18 if a >= 2 or a == 1 else 0.86
 			var base := Color("#3a3f8c") if (int(e[0].x) + int(e[0].y)) % 2 else Color("#2e2f70")
-			n.draw_colored_polygon(top, Color(base.r * lit, base.g * lit, base.b * lit, fade))
+			m_.poly(top, Color(base.r * lit, base.g * lit, base.b * lit, fade))
 			top.append(top[0])
-			n.draw_polyline(top, Color(0.80, 0.60, 0.24, fade), 1.5), true)
+			m_.line(top, Color(0.80, 0.60, 0.24, fade), 1.5)
+		m_.lay(n), true)
 	var sd := randi()
 	_fx_new(0.16, func(n: Node2D, t: float) -> void:
 		rng.seed = sd
+		var m_ := Heap.new()
 		var u := seen(p) - n.position
 		var k := 1.0 - 0.5 * t / 0.16
 		for i in 13:
 			var d := Vector2.from_angle(-PI * (0.04 + 0.92 * i / 12.0))
 			var s := d.orthogonal() * rng.randf_range(3.0, 6.0) * k
-			n.draw_colored_polygon(PackedVector2Array([u - s, u + d * rng.randf_range(40, 96), u + s]), Color("#ffb070") if i % 2 else PINK)
+			m_.poly(PackedVector2Array([u - s, u + d * rng.randf_range(40, 96), u + s]), Color("#ffb070") if i % 2 else PINK)
 		for i in 11:
 			var d := Vector2.from_angle(-PI * (0.02 + 0.96 * i / 10.0))
 			var s := d.orthogonal() * 4.0 * k
-			n.draw_colored_polygon(PackedVector2Array([u - s, u + d * rng.randf_range(20, 50), u + s]), Color("#fff6d0")), false, p.x + p.y + 0.9)
+			m_.poly(PackedVector2Array([u - s, u + d * rng.randf_range(20, 50), u + s]), Color("#fff6d0"))
+		m_.lay(n), false, p.x + p.y + 0.9)
 	for c in ["#3a4490", "#dc9a34", "#5a64b0"]:
 		burst(p + Vector3(0, 0, 0.1), 7, c, 190.0)
 	for q in 3:
@@ -2285,6 +2378,7 @@ func _process(dt: float) -> void:
 			_told["greyed"] = _lit < 1.0
 		bands[i].step(dt)
 	if shades_changed:
+		_weave()
 		# (the bands' shades on the floor, all in one)
 		shades_changed = false
 		var sv := PackedVector2Array()
@@ -2304,8 +2398,7 @@ func _process(dt: float) -> void:
 	if state != "throne":
 		var hp: Vector2 = P.hero.position
 		him = Vector3(hp.x, hp.y - 34.0, hp.y + 1.0)
-	for b in bands:
-		b._mat.set_shader_parameter("him", him)
+	_linen_mat.set_shader_parameter("him", him)
 	_mat("face").set_shader_parameter("him", him)
 	if _glint_t > 0.0:
 		_glint_t -= dt
