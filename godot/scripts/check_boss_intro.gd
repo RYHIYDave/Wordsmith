@@ -24,6 +24,7 @@
 extends RefCounted
 
 const Save := preload("res://scripts/save.gd")
+const BossGround := preload("res://scripts/act1/boss_ground.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Door := preload("res://scripts/boss_door.gd")
@@ -337,6 +338,27 @@ func _ways_in(boss) -> Array:
 					break
 			if ok:
 				all.append({"from": p, "to": boss.world})
+	# (A HALL HE IS NOT IN A STRAIGHT LINE FROM (floor 19's: its doorway is at one end of its near wall): in by the doorway, straight up the
+	# hall to where he is beside him)
+	var hall = M.map.area("boss") if M.map.land != null else null
+	if all.is_empty() and hall != null:
+		var into := func(q: Vector2) -> float: return load("res://scripts/floor_map.gd").blob_dist(hall["blob"], q)
+		for ty in range(int(boss.world.y) - 24, int(boss.world.y) + 25):
+			for tx in range(int(boss.world.x) - 24, int(boss.world.x) + 25):
+				var p := Vector2(tx + 0.5, ty + 0.5)
+				if not h._clear(p.x, p.y) or into.call(p) < 1.25:
+					continue
+				for w4 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+					var far: float = (boss.world - p).dot(w4)
+					if far < 9.0 or absf((boss.world - p).dot(w4.orthogonal())) > 6.0:
+						continue
+					var j := 0.0
+					while j < far and h._clear(p.x + w4.x * j, p.y + w4.y * j):
+						j += 0.25
+					if j >= far:
+						all.append({"from": p, "to": p + w4 * far})
+		# (the doorway he comes by first, not the one the way on leaves by)
+		all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["from"].distance_to(M.map.start) < b["from"].distance_to(M.map.start))
 	# (`--bossfrom=above` or `below`: the spots on that side of him on the screen first, so that he is met from there)
 	var want: String = M._arg("bossfrom")
 	if want == "above" or want == "below":

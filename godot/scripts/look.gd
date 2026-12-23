@@ -2182,6 +2182,19 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 	return n
 
 
+## (THE KING'S ENTRANCE, boss_cines/gking.gd) What stands or lies with its anchor at `p` (as hide_stands_at), its nodes, nothing done to them.
+func stands_at(p: Vector2, tol := 0.75) -> Array:
+	var out: Array = []
+	var items: Array = data.get("items", [])
+	for si in mini(items.size(), _s_node.size()):
+		var it: Dictionary = items[si]
+		if it.has("g") or _s_node[si] == null:
+			continue
+		if Vector2(float(it["x"]), float(it["y"])).distance_to(p) <= tol:
+			out.append(_s_node[si])
+	return out
+
+
 func show_variant(name: String, k: float) -> void:
 	var V: Dictionary = data.get("variants", {})
 	if not V.has(name):
