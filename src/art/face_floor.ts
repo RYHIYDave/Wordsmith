@@ -266,7 +266,7 @@ function niche(face: 'x' | 'y', p: number, c: number, w: number, s: number, room
   A.add({ m: (x, y, z) => (ab(inn(face === 'y' ? x : y, z) - 0.05) < 0.035 ? GILT : STONE), f: T((u, q, z) => mn(mx(ab(inn(u, z) - 0.08) - 0.08, q - 0.08, -q - 0.1, z0 - z), mx(ab(u - c) - hw - 0.2, ab(z - z0 + 0.09) - 0.09, q - 0.26, -q - 0.6))), box: A.faceBox(face, p, c - hw - 0.2, -0.6, z0 - 0.18, c + hw + 0.2, 0.26, top + 0.17) });
   const n = own ? 1 : mx(2, Math.round(w / 0.95));
   for (let i = 0; i < n; i++) {
-    const u = c - hw + ((i + 0.5) * 2 * hw) / n, k = own ? 1.36 : 1.18, q = -0.2, g = Math.floor(h2(Math.round(u * 5), p, 51) * 97), turn = own ? 0.5 : 0.35 + 0.2 * h2(g, 4);
+    const u = c - hw + ((i + 0.5) * 2 * hw) / n, k = own ? 1.24 : 1.18, q = own ? -0.04 : -0.2, g = Math.floor(h2(Math.round(u * 5), p, 51) * 97), turn = own ? 0.5 : 0.35 + 0.2 * h2(g, 4);
     out.push({ f: { x: face === 'y' ? u : p + q, y: face === 'y' ? p + q : u, z: z0, k, turn: face === 'y' ? turn : Math.PI / 2 - turn, who: g, seed: Math.round(u * 31 + p * 17), room, stand: false, d: c + p, own: own ? 0 : undefined } });
   }
   void s;
