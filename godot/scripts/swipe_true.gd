@@ -6,6 +6,9 @@
 ##   ghost()   the same sheet swept by somebody who is not there (the Twin's second cut, an echo, a reflection): fx.gd
 ##   floor_way()   the places of the floor under the blade's tip in the blow, for what the words strew along it: fx.gd
 ## THE TRUE REACH: where the rules reach further than the painted sword the sheet flies out past the blade's tip along the blade's own line, in FLY seconds.
+## EVERY HERO'S: what a clip says of itself (tools/swing_paths.ts) makes the difference: several paths side by side (the Demon's claws), its KIND (which strip of the
+## burn map: a blade's, a fist's and a foot's thick and blunt, a claw's thin and torn, a staff's), `half` (a fist driven straight, a claw: laid along its own way, so
+## many dots to either side, in place of from root to tip) and `force` (what a blow throws on past the limb, as far as it strikes).
 ## Painted: assets/attacks/swipe.png (tools/attack_sheets.ts) says where it tears; sheet.gdshader draws it in the game's dots; the colours are a row of TONES.
 extends Node2D
 
@@ -29,6 +32,16 @@ const THIN := 17.0
 ## A lunge's wake: how far to either side it opens, and how long it hangs.
 const WAKE := 32.0
 const WAKE_LIFE := 0.34
+## What a straight blow throws on past the fist: in how long it is as far as the blow strikes, and in how many places. A ring's own time to open.
+const THROWN := 0.09
+const THROWN_IN := 22
+## (it is a blunt lump of air, so many dots long, not a beam)
+const SLUG := 50.0
+const RING := 0.12
+## Who has a sheet, and of those whose old swipe it takes the place of (the others' blows were never told as a swing: fx.gd).
+const WHO := ["warrior", "brawler", "demon", "mage", "tinkerer"]
+const CUTS := ["warrior", "demon"]
+const KINDS := 4
 ## How many dots of the way the burn map is long.
 const LONG := 230.0
 ## Pieces out along the blade (each is before him or behind him by itself).
@@ -70,6 +83,15 @@ class Stroke:
 	## (a sheet of fire: it hangs longer, rises, rolls over and goes out as soot)
 	var fire := false
 	var life := LIFE
+	## (which strip of the burn map; laid along its own way, so many dots to either side; a ring along the floor)
+	var kind := 0
+	var half := 0.0
+	var ring := false
+	var arc := 360.0
+	var slug := false
+	var wide := PackedFloat32Array()
+	var sent := false
+	var nth := 0
 	## (where he stood when the last place was laid: he is carried on between two pictures, and the blade with him)
 	var feet := Vector2.ZERO
 	var at := PackedVector2Array()
@@ -88,6 +110,8 @@ var clock := 0.0
 var strokes: Array[Stroke] = []
 ## The lines of wind that leave the blade: {at, way (dots a second), born, life, long, broad, row}.
 var winds: Array = []
+## (the strokes being made now, one to a path; `_now` the first of them)
+var _nows: Array = []
 var _now: Stroke = null
 var _pic := [-1, 0, 0]
 var _list := -1
@@ -98,6 +122,9 @@ var _fire_back: Node2D
 var _fire_front: Node2D
 ## (for the check: the front edge as it was last drawn, on the screen)
 var edge := []
+var edges := {}
+## (for the checks: the list and the picture he was last shown in, and his side)
+var at_now := []
 
 
 static func ready_up() -> void:
@@ -112,6 +139,7 @@ static func ready_up() -> void:
 	_mat.shader = load("res://scripts/sheet.gdshader")
 	_mat.set_shader_parameter("burn", load("res://assets/attacks/swipe.png"))
 	_mat.set_shader_parameter("tones", _tones)
+	_mat.set_shader_parameter("kinds", float(KINDS))
 
 
 ## His swipe, made when it is first wanted.
@@ -126,7 +154,7 @@ static func of(hero) -> Node2D:
 
 ## He is shown in picture `i` of `list`, from `side`.
 static func seen(hero, list: int, side: int, i: int) -> void:
-	if hero.cls == "warrior":
+	if str(hero.cls) in WHO:
 		of(hero)._pic = [list, side, i]
 
 
@@ -158,10 +186,12 @@ func _init() -> void:
 
 ## Whether this hero's swipe is his blade's own: what fx.gd asks before it leaves the old one out.
 static func covers(hero) -> bool:
-	return ON and hero != null and is_instance_valid(hero) and hero.get("swipe") != null and str(hero.cls) == "warrior" and not Path.of(group_of(hero)).is_empty()
+	return ON and hero != null and is_instance_valid(hero) and hero.get("swipe") != null and str(hero.cls) in CUTS and not Path.of(group_of(hero)).is_empty()
 
 
 static func group_of(hero) -> String:
+	if str(hero.cls) != "warrior":
+		return str(hero.cls)
 	var a: String = hero.arms()
 	if a != "":
 		return "warrior-" + a
@@ -169,7 +199,9 @@ static func group_of(hero) -> String:
 
 
 ## Which of his three moves a list is seen in.
-func _move(list: int) -> int:
+func _move(list: int, clip = null) -> int:
+	if clip != null and clip.m >= 0:
+		return clip.m
 	return 2 if list == 39 or list == 45 else (1 if list == 44 or list == 41 or (list == 20 and h.arms() == "hammer") else 0)
 
 
@@ -189,6 +221,9 @@ func row_of(i: int, second := false, echo := false) -> int:
 
 ## How far this move's blow reaches by the rules, in tiles; 0 where it is no matter of the blade's length.
 func _reach(i: int) -> float:
+	# (the others' clips say it themselves)
+	if str(h.cls) != "warrior":
+		return 0.0
 	var r: Dictionary = h.loadout.r(i)
 	var def: Dictionary = h.Words.skill(h.loadout.id(i))
 	if i == 0 and not def.has("spot"):
@@ -204,7 +239,9 @@ func _stroke(clip, side: int, row: int, reach: float) -> Stroke:
 	s.side = side
 	s.row = row
 	s.seed_u = randf()
-	s.fire = Kit.ON and NAMES[row] == "fire"
+	s.kind = clip.kind
+	s.half = clip.half
+	s.fire = Kit.ON and NAMES[row] == "fire" and str(h.cls) == "warrior"
 	if s.fire:
 		s.row = NAMES.find("sail")
 		s.life = Kit.SAIL
@@ -213,12 +250,17 @@ func _stroke(clip, side: int, row: int, reach: float) -> Stroke:
 	for k in clip.places():
 		var v: Vector3 = clip.point(k, 1, side)
 		far = maxf(far, Vector2(v.x, v.y).length() / clip.tile)
-	s.k = clampf(reach / maxf(far, 0.1), PAST, FURTHEST)
+	# (a staff tears no more air than it goes through)
+	var least := 1.02 if clip.kind == 3 else PAST
+	s.k = clampf((clip.reach / clip.tile if clip.reach > 0.0 else reach) / maxf(far, 0.1), least, FURTHEST)
 	return s
 
 
 ## The blade at place `k` of its path, `feet` where he stands on the screen, at the moment `when`.
 func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
+	if s.half > 0.0:
+		_put_along(s, s.clip.point(k, 1, s.side), s.clip.point(k, 2, s.side), s.half, feet, when)
+		return
 	var c = s.clip
 	var r3: Vector3 = c.point(k, 0, s.side)
 	var t3: Vector3 = c.point(k, 1, s.side)
@@ -244,7 +286,7 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 		var on := (t - s.t[n - 1]).normalized()
 		var thick := line.cross(on)
 		# (a blade of fire throws it wider: a cut seen edge on is as big a fire as any)
-		var thin := 46.0 if s.fire else THIN
+		var thin := 46.0 if s.fire else (6.0 if s.kind == 3 else THIN)
 		if absf(thick) < thin:
 			# (to the side it leans to already, or up)
 			var up := Vector2(-on.y, on.x) if thick < -0.5 or (absf(thick) <= 0.5 and on.x < 0.0) else Vector2(on.y, -on.x)
@@ -253,6 +295,7 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 	s.nr.append(r2.z - body)
 	s.nt.append(t2.z - body)
 	s.born.append(when)
+	s.wide.append(0.0)
 	if n > 0:
 		var secs := maxf(when - s.born[n - 1], 0.001)
 		var quick := gone / secs
@@ -265,6 +308,95 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 			_wind(s, n, (t - s.t[n - 1]).normalized(), when)
 		if t3.z < 14.0 and quick > 700.0 and h.fx != null and is_instance_valid(h.fx):
 			_dust(s, t3, c.point(k - 1, 1, s.side) if k > 0 else t3, feet)
+
+
+## The same of a fist, a foot or a claw: `at` its place, `half` so many dots to either side of the way it goes on the screen.
+func _put_along(s: Stroke, at: Vector3, body: Vector3, half: float, feet: Vector2, when: float) -> void:
+	var c3: Vector3 = s.clip.seen(at)
+	var t := feet + Vector2(c3.x, c3.y)
+	var n := s.t.size()
+	var gone := s.t[n - 1].distance_to(t) if n > 0 else 0.0
+	s.u.append(s.u[n - 1] + gone / LONG if n > 0 else s.seed_u)
+	s.r.append(t)
+	s.t.append(t)
+	s.out.append(Vector2.ZERO)
+	s.at.append(feet)
+	var near: float = c3.z - s.clip.seen(body).z
+	s.nr.append(near)
+	s.nt.append(near)
+	s.born.append(when)
+	s.wide.append(half)
+	# (lines of wind are an edge's: a fist's sheet is blunt)
+	if s.kind == 2 and n > 0 and gone / maxf(when - s.born[n - 1], 0.001) > 1100.0 and n % 3 == 0 and when <= clock + 0.001:
+		_wind(s, n, (t - s.t[n - 1]).normalized(), when)
+
+
+## The blow is home: what it throws on past the limb, as far as it strikes: the sheet goes on the way the fist went, opening; or a ring along the floor.
+func _throw(s: Stroke, feet: Vector2) -> void:
+	s.sent = true
+	var c = s.clip
+	var F: Dictionary = c.force
+	var k: int = c.place(c.hit)
+	var a: Vector3 = c.point(k, 1, s.side)
+	var shape := str(F["shape"])
+	_puff(feet, a, 12 if shape in ["ring", "round"] else 7)
+	if shape in ["ring", "round", "crescent"]:
+		var q := _stroke(c, s.side, s.row, 0.0)
+		q.over = true
+		q.ring = true
+		q.half = 0.0
+		q.life = LIFE + (RING if shape == "ring" else 0.05)
+		# (a hammer's along the floor from under the fist; a round blow's at its own height, from him, as wide as it strikes)
+		var flat := shape == "ring"
+		q.arc = minf(float(F["deg"]), 360.0)
+		var mid := Vector3(a.x, a.y, 0.0) if flat else Vector3(0.0, 0.0, a.z)
+		var at: Vector3 = c.seen(mid)
+		var body: float = c.seen(c.point(k, 2, s.side)).z
+		# (the middle of it before him: the way he faces, turned for his side)
+		var ahead := deg_to_rad(c.spin[s.side])
+		for i in 41:
+			var w := Vector2.from_angle(ahead + deg_to_rad(q.arc) * (i / 40.0 - 0.5))
+			var o: Vector3 = c.seen(Vector3(w.x, w.y, 0.0) * float(F["reach"]))
+			var near: float = -1.0 if flat else c.seen(mid + Vector3(w.x, w.y, 0.0) * 30.0).z - body
+			q.r.append(feet + Vector2(at.x, at.y))
+			q.t.append(q.r[i])
+			q.out.append(Vector2(o.x, o.y))
+			q.at.append(feet)
+			q.u.append(q.seed_u + i / 40.0 * q.arc / 180.0)
+			q.nr.append(near)
+			q.nt.append(near)
+			q.born.append(clock)
+			q.wide.append(0.0)
+		strokes.append(q)
+		return
+	var b: Vector3 = c.point(k, 2, s.side)
+	var was: Vector3 = c.point(maxi(0, k - 5), 1, s.side)
+	var way := (a - was).normalized()
+	# (a straight one along the floor whatever the arm's own last inch did; one that rises, up)
+	if float(F["up"]) <= 0.0:
+		var f := Vector2(a.x, a.y).normalized()
+		way = Vector3(f.x, f.y, way.z * 0.35).normalized()
+	var more: float = float(F["up"]) if float(F["up"]) > 0.0 else maxf(10.0, float(F["reach"]) - Vector2(a.x, a.y).length())
+	var open := s.half * (1.9 if float(F["deg"]) > 30.0 else 1.6)
+	var t := _stroke(c, s.side, s.row, 0.0)
+	t.over = true
+	t.slug = true
+	t.life = LIFE * 0.8
+	for i in THROWN_IN + 1:
+		var x := float(i) / THROWN_IN
+		_put_along(t, a + way * more * (1.0 - (1.0 - x) * (1.0 - x)), b, lerpf(s.half, open, x), feet, clock + THROWN * x)
+	strokes.append(t)
+
+
+## The floor's dust, kicked up under the foot he strikes from.
+func _puff(feet: Vector2, a: Vector3, n: int) -> void:
+	if h.fx == null or not is_instance_valid(h.fx):
+		return
+	var at: Vector2 = Iso.to_world(feet + Vector2(0.0, h._lift))
+	var way := floor_of(a).normalized()
+	for i in n:
+		var v := way.rotated(randf_range(-2.4, 2.4)) * randf_range(0.6, 2.4)
+		h.fx.add(at.x + v.x * 0.06, at.y + v.y * 0.06, 1.0, v.x, v.y, randf_range(10.0, 46.0), randf_range(0.25, 0.5), L.P[["st6", "st5"][randi() % 2]], 2.0, 220.0)
 
 
 ## The place of the floor (tiles) under a point of his room.
@@ -293,7 +425,23 @@ func _dust(s: Stroke, t3: Vector3, was: Vector3, feet: Vector2) -> void:
 ## Which picture he is shown in now (list -1: none that is known).
 func shown(list: int, side: int, i: int, dt: float) -> void:
 	clock += dt
-	var clip = Path.of(group_of(h)).get(list)
+	at_now = [list, i, side]
+	var clips: Array = Path.of(group_of(h)).get(list, [])
+	for n in maxi(_nows.size(), clips.size()):
+		if n >= _nows.size():
+			_nows.append(null)
+		_now = _nows[n]
+		_go(clips[n] if n < clips.size() else null, list, side, i, dt)
+		_nows[n] = _now
+		if _now != null:
+			_now.nth = n
+	_now = _nows[0] if not _nows.is_empty() else null
+	_list = list
+	_draw_all()
+
+
+## One path of it.
+func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 	var lunging: bool = clip != null and i >= clip.thrust
 	var same := _now != null and not _now.over and _now.side == side and (list == _list or (lunging and _list == 39)) and _now.thrust == lunging
 	if clip == null or i < clip.from or i > clip.to:
@@ -304,7 +452,7 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 		if not same or (i < _now.last and not turned):
 			if _now != null:
 				_now.over = true
-			var m := _move(list)
+			var m := _move(list, clip)
 			# (one turn given over to the whirlwind: the same blade goes on, it does not begin again)
 			_now = _stroke(clip, side, row_of(m), _reach(m))
 			_now.thrust = lunging
@@ -318,6 +466,9 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 			# (his flight's pictures lead on to his landing's)
 			_now.clip = clip
 			_now.last = clip.from - 1
+		# (what it throws on past the fist is laid: it goes no further with the arm)
+		if _now.sent and str(clip.force["shape"]) == "cone":
+			return
 		if lunging and i == _now.last:
 			# (the point goes on with him between two pictures)
 			_put(_now, clip.place(i), _feet(), clock)
@@ -341,8 +492,8 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 				_put(_now, ks[n], _now.feet.lerp(_feet(), float(n + 1) / ks.size()), clock - span * (1.0 - float(n + 1) / ks.size()))
 			_now.feet = _feet()
 			_now.last = i
-	_list = list
-	_draw_all()
+		if not _now.sent and i >= clip.hit and not clip.force.is_empty():
+			_throw(_now, _feet())
 
 
 func _feet() -> Vector2:
@@ -351,10 +502,12 @@ func _feet() -> Vector2:
 
 ## The sheet of a blow made by one who is not there: `list` as he makes it, from `at` (tiles) the way `way`, `wait` seconds from now.
 func ghost(list: int, at: Vector2, way: Vector2, move: int, second: bool, wait := 0.0) -> void:
-	var clip = Path.of(group_of(h)).get(list)
-	if clip == null:
-		return
 	var side := side_of(way)
+	for clip in Path.of(group_of(h)).get(list, []):
+		_ghost(clip, side, at, move, second, wait)
+
+
+func _ghost(clip, side: int, at: Vector2, move: int, second: bool, wait: float) -> void:
 	var s := _stroke(clip, side, row_of(move, second, not second), _reach(move))
 	s.over = true
 	strokes.append(s)
@@ -376,9 +529,10 @@ static func floor_of(v: Vector3) -> Vector2:
 ## `n` places of the floor (tiles, from where he stands) under the blade's tip through the blow of `list`; `reach` as far out as the blow goes.
 func floor_way(list: int, side: int, n: int, reach: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var clip = Path.of(group_of(h)).get(list)
-	if clip == null:
+	var clips: Array = Path.of(group_of(h)).get(list, [])
+	if clips.is_empty():
 		return out
+	var clip = clips[0]
 	for i in n:
 		var v: Vector3 = clip.point(roundi(lerpf(clip.sub, clip.places() - 1, float(i) / maxf(1.0, n - 1.0))), 1, side)
 		var q: Vector2 = floor_of(v) / clip.tile
@@ -394,6 +548,7 @@ func clear() -> void:
 	strokes = []
 	winds = []
 	_now = null
+	_nows = []
 	_list = -1
 	_draw_all()
 
@@ -402,10 +557,11 @@ func clear() -> void:
 
 func _draw_all() -> void:
 	edge = []
+	edges = {}
 	position = -h.position
 	for i in range(strokes.size() - 1, -1, -1):
 		var s := strokes[i]
-		if s != _now or s.over:
+		if s.over or not _nows.has(s):
 			if s.born.is_empty() or clock - s.born[s.born.size() - 1] > s.life:
 				strokes.remove_at(i)
 	winds = winds.filter(func(w): return clock - w["born"] < w["life"])
@@ -452,8 +608,11 @@ func _lay(s: Stroke, m: Array) -> void:
 		n -= 1
 	if n - first < 2:
 		return
-	if s == _now:
-		edge = [s.r[n - 1], s.t[n - 1], s.r[n - 2], s.t[n - 2]]
+	if not s.over and _nows.has(s):
+		edges[s.nth] = [s.r[n - 1], s.t[n - 1], s.r[n - 2], s.t[n - 2]]
+		if s == _now:
+			edge = edges[s.nth]
+	var strip := s.kind * 0.025
 	# (a wake lies along his blade)
 	var along := (s.t[n - 1] - s.r[n - 1]).normalized()
 	var across := along.orthogonal()
@@ -482,6 +641,28 @@ func _lay(s: Stroke, m: Array) -> void:
 					h.fx.kit.ember(root + line * randf_range(0.6, 1.1), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(30.0, 120.0))
 				top = 1.42
 				inner = 0.1 + 0.4 * clampf(age, 0.0, 1.0)
+			elif s.ring:
+				var open := clampf((clock - s.born[i]) / RING, 0.0, 1.0)
+				# (an arc's two ends run out thin)
+				var end := 1.0 if s.arc >= 360.0 else pow(maxf(sin(PI * float(i) / (n - 1)), 0.0), 0.6)
+				line = s.out[i] * (0.3 + 0.7 * (1.0 - (1.0 - open) * (1.0 - open))) * (0.93 + 0.07 * end)
+				inner = lerpf(1.0, 0.52 + 0.34 * clampf(age, 0.0, 1.0), end)
+			elif s.wide[i] > 0.0:
+				# (to either side of its own way, its front end round, thinner as it goes out)
+				var go := (s.t[mini(i + 1, n - 1)] - s.t[maxi(i - 1, first)]).normalized()
+				var w := s.wide[i] * (1.0 - (0.45 if s.kind == 1 else 0.75) * age * age)
+				if s.kind == 1:
+					# (a fist is blunt: round before, and round behind)
+					var to_front := minf((s.u[n - 1] - s.u[i]) * LONG / (w * 0.85), 1.0)
+					var back := s.u[first]
+					if s.slug:
+						back = maxf(back, s.u[n - 1] - SLUG * (1.0 - 0.8 * clampf((clock - s.born[n - 1]) / s.life, 0.0, 1.0)) / LONG)
+					var to_back := clampf((s.u[i] - back) * LONG / (w * (1.6 if s.slug else 2.4)), 0.0, 1.0)
+					w *= maxf(sqrt(1.0 - (1.0 - to_front) * (1.0 - to_front)), 0.12) * sqrt(1.0 - (1.0 - to_back) * (1.0 - to_back))
+				root = s.t[i] - go.orthogonal() * w
+				line = go.orthogonal() * w * 2.0
+				inner = 0.0
+				top = 1.0
 			for b in BANDS + 1:
 				if s.thrust:
 					# (from his point back through all the places he flew through; closed at the point however long ago that was there)
@@ -494,7 +675,8 @@ func _lay(s: Stroke, m: Array) -> void:
 				var v := lerpf(inner - 0.03, top, float(b) / BANDS)
 				q.pts.append(root + line * v)
 				q.uvs.append(Vector2(s.u[i], v))
-				q.cols.append(Color(age, row, 0.0, inner))
+				# (an arc flung out: white at its front, older the further behind it)
+				q.cols.append(Color(age * 0.75 + 0.5 * (1.0 - v) / maxf(1.0 - inner, 0.05) if s.ring else age, row, strip, inner))
 		for i in range(first, n - 1):
 			for b in BANDS:
 				var v := (b + 0.5) / BANDS * 0.7 + 0.3

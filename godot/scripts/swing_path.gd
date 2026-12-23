@@ -13,6 +13,12 @@ class Clip:
 	var hit := 0
 	var loop := -1
 	var thrust := 9999
+	## (of the other heroes': swing_paths.ts, `kind`, `half`, `m`, `reach`, `force`)
+	var kind := 0
+	var half := 0.0
+	var m := -1
+	var reach := 0.0
+	var force := {}
 	var tile := 39.19
 	var cam := []
 	var spin := PackedFloat32Array()
@@ -40,7 +46,7 @@ class Clip:
 static var _groups := {}
 
 
-## The clips of a group, by the bake's list; {} where it has none.
+## The clips of a group, by the bake's list, each an array: its paths, side by side; {} where it has none.
 static func of(group: String) -> Dictionary:
 	if _groups.has(group):
 		return _groups[group]
@@ -51,19 +57,29 @@ static func of(group: String) -> Dictionary:
 		for r in d["cam"]:
 			cam.append(Vector3(r[0], r[1], r[2]))
 		for key in d["clips"]:
-			var c: Dictionary = d["clips"][key]
-			var q := Clip.new()
-			q.n = int(c["n"])
-			q.sub = int(c["sub"])
-			q.from = int(c["at"][0])
-			q.to = int(c["at"][1])
-			q.hit = int(c["hit"])
-			q.loop = int(c.get("loop", -1))
-			q.thrust = int(c.get("thrust", 9999))
-			q.tile = d["tile"]
-			q.cam = cam
-			q.spin = PackedFloat32Array(d["spin"])
-			q.p = PackedFloat32Array(c["p"])
-			out[int(key)] = q
+			out[int(key)] = []
+			for c: Dictionary in (d["clips"][key] if d["clips"][key] is Array else [d["clips"][key]]):
+				out[int(key)].append(_clip(c, d, cam))
 	_groups[group] = out
 	return out
+
+
+static func _clip(c: Dictionary, d: Dictionary, cam: Array) -> Clip:
+	var q := Clip.new()
+	q.kind = int(c.get("kind", 0))
+	q.half = float(c.get("half", 0.0))
+	q.m = int(c.get("m", -1))
+	q.reach = float(c.get("reach", 0.0))
+	q.force = c.get("force", {})
+	q.n = int(c["n"])
+	q.sub = int(c["sub"])
+	q.from = int(c["at"][0])
+	q.to = int(c["at"][1])
+	q.hit = int(c["hit"])
+	q.loop = int(c.get("loop", -1))
+	q.thrust = int(c.get("thrust", 9999))
+	q.tile = d["tile"]
+	q.cam = cam
+	q.spin = PackedFloat32Array(d["spin"])
+	q.p = PackedFloat32Array(c["p"])
+	return q

@@ -1553,7 +1553,7 @@ func _burst(e: Dictionary) -> void:
 	elif second and el == "phys":
 		colors = L.MIRROR
 	# (the one-turn Whirl's ring is his blade's own sheet: swipe_true.gd)
-	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().arms()) == ""
+	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
 	if turn and (echo or second):
 		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
 	if area and not turn and not (el == "fire" and Kit.ON) and not (style == "land" and Swipe.covers(hero())):

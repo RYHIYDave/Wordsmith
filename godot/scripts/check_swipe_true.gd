@@ -29,6 +29,10 @@ func run(main, hero, to: String) -> void:
 	h.walked = 9999.0
 	arms = M._arg("arms")
 	match M._arg("film"):
+		"all", "allfilm", "allmeasure":
+			await _place_him(1.3 if h.cls == "demon" else 2.0)
+			var F = load("res://scripts/film_swipe_heroes.gd").new(self)
+			await {"all": F.stills, "allfilm": F.film, "allmeasure": F.measure}[M._arg("film")].call()
 		"stills":
 			await _place_him(2.0)
 			await _stills()
@@ -158,7 +162,8 @@ func back(way: Vector2) -> void:
 	h._lunge_cd = 0.0
 	h._last_swing = -10.0
 	h._combo_next = false
-	h.moves.moved()
+	if h.moves != null:
+		h.moves.moved()
 
 
 func frames(n: int, each := Callable()) -> void:

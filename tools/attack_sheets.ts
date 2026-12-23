@@ -46,4 +46,34 @@ export function swipe(): At {
     return [s.life * c.life * (1 - 0.26 * off * off) * (0.72 + 0.28 * Math.sqrt(end)), s.on];
   };
 }
-save('swipe', swipe());
+/** A FIST'S or a FOOT'S: thick and blunt: four broad rolls of air, whole for a long time, each with a round end. */
+export function fist(): At {
+  const r = rnd(19), rolls = [[0, 0.27, 0.86, 0.02], [0.27, 0.55, 1, -0.12], [0.55, 0.78, 0.94, 0.06], [0.78, 1, 0.82, -0.02]].map(([a, b, life, on]) => ({ a, b, life, on, at: r(), long: 0.42 + r() * 0.3 }));
+  return (u, v) => {
+    const w = clamp(v + 0.02 * Math.sin(u * Math.PI * 4 + v * 5), 0, 0.9999), s = rolls.find((q) => w >= q.a && w < q.b)!, k = Math.abs((w - s.a) / (s.b - s.a) - 0.5) * 2;
+    const d = ((((u - s.at) % 1) + 1) % 1) / s.long, e = d < 1 ? Math.min(d, 1 - d) * 2 : 0.5;
+    return [s.life * (1 - 0.2 * k ** 4) * (0.8 + 0.2 * Math.sqrt(1 - (1 - e) ** 2)), s.on];
+  };
+}
+/** A CLAW'S: one thin rent, white down its middle, ragged at both sides, that frays and snaps. */
+export function claw(): At {
+  const r = rnd(41), nicks = Array.from({ length: 26 }, () => ({ at: r(), deep: 0.25 + r() * 0.75, long: 0.012 + r() * 0.03, up: r() < 0.5 }));
+  return (u, v) => {
+    const k = Math.abs(v - 0.5) * 2;
+    let bite = 0;
+    for (const n of nicks) { const d = (((u - n.at) % 1) + 1) % 1; if (d < n.long && v < 0.5 === n.up) bite = Math.max(bite, n.deep * (1 - d / n.long)); }
+    return [k > 1 - bite * 0.7 ? 0 : (1 - 0.5 * k) * (0.8 + 0.2 * Math.sin(u * Math.PI * 2 * 5)), k < 0.3 ? -0.22 : k > 0.72 ? 0.22 : 0];
+  };
+}
+/** A STAFF'S: thin strips, far apart, the air between them bare. */
+export function staff(): At {
+  const lines = [[0.52, 0.05, 0.6], [0.68, 0.035, 0.75], [0.8, 0.05, 0.85], [0.95, 0.06, 1]];
+  return (u, v) => {
+    const w = v + 0.012 * Math.sin(u * Math.PI * 6);
+    for (const [c, half, life] of lines) { const d = Math.abs(w - c) / half; if (d < 1) return [life * (1 - 0.35 * d * d) * (0.86 + 0.14 * Math.sin(u * Math.PI * 2 * 3 + c * 40)), d < 0.4 ? -0.1 : 0.06]; }
+    return [0, 0];
+  };
+}
+// (the four under each other: sheet.gdshader `kinds`)
+const four = [swipe(), fist(), claw(), staff()];
+save('swipe', (u, v) => { const k = Math.min(3, Math.floor(v * 4)); return four[k](u, v * 4 - k); }, W, H * 4);

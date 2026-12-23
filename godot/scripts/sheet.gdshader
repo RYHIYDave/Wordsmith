@@ -2,13 +2,14 @@ shader_type canvas_item;
 render_mode unshaded;
 // A SHEET LAID ALONG A PATH (swipe_true.gd): flat pieces with hard edges, in the game's own dots, however it is bent. Each corner carries, as its colour:
 //   r  how old it is, of the sheet's life (0 the blade itself, 1 gone)     g  which row of colours (row + 0.5) / 16
-//   b  0 a sheet, burnt by its map; 0.2 a painted picture (its place in `pics`, one byte a dot: which tone); 0.4 a flat piece; 1 a splinter of one flat tone (its age the tone), drawn to a point at both ends    a  how far out its inner edge is at that age
+//   b  0 a sheet, burnt by its map (0, 0.025, 0.05, 0.075: by which of the `kinds` that lie under each other in it); 0.2 a painted picture (its place in `pics`, one byte a dot: which tone); 0.4 a flat piece; 1 a splinter of one flat tone (its age the tone), drawn to a point at both ends    a  how far out its inner edge is at that age
 // and as its place in the map: how far along the way (u), how far out along the blade (v).
 uniform sampler2D burn : filter_nearest, repeat_enable;
 uniform sampler2D tones : filter_nearest, repeat_disable;
 uniform sampler2D pics : filter_nearest, repeat_disable;
 // (how far out past the blade's tip the map goes: 1 the tip itself, and its tongues only come out there as it ages)
 uniform float past = 1.0;
+uniform float kinds = 1.0;
 uniform float dot_size = 1.0;
 varying vec2 at;
 varying vec4 info;
@@ -44,7 +45,7 @@ void fragment() {
 		if (uv.y > 1.0 + (past - 1.0) * min(1.0, c.r * 4.0) || uv.y < c.a || c.r > 1.0) {
 			discard;
 		}
-		vec4 m = texture(burn, vec2(uv.x, uv.y / past));
+		vec4 m = texture(burn, vec2(uv.x, (clamp(uv.y / past, 0.0, 0.999) + min(floor(info.b * 40.0 + 0.5), kinds - 1.0)) / kinds));
 		float age = max(c.r, 0.0);
 		if (age > m.r) {
 			discard;

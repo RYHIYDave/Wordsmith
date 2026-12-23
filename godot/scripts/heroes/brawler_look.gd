@@ -19,6 +19,8 @@ var kit
 var loot
 var air: Node2D
 const B2 := preload("res://scripts/heroes/brawler2.gd")
+## (THE SWIPE IS THE SHEET HIS LIMB SWEEPS, swipe_true.gd, its switch off: his painted action lines and his coloured after-images then go)
+const Swipe := preload("res://scripts/swipe_true.gd")
 ## (THE GLOBE COMBO, heroes/brawler4.gd: the globe being filled shown in thirds; behind its switch, as the game is, pictures first)
 const B4 := preload("res://scripts/heroes/brawler4.gd")
 ## (THE GLOBE COMBO: how full the globe being filled is shown, easing to its thirds)
@@ -253,6 +255,8 @@ func _piece(c: CanvasItem, key: String, x: float, y: float) -> void:
 ## A layer of a play's action lines at its frame (0 the floor's, 1 behind him, 2 over everything), at where he stood (`at`, picture
 ## pixels on `c`).
 func _layer(c: CanvasItem, p: Dictionary, layer: int, at: Vector2) -> void:
+	if Swipe.ON:
+		return
 	var art = kit.h.art
 	var F := floori(float(p["f"]))
 	# (his action lines' lists after his moves' and their halves' in the bake (art/heroes3.ts): 58 + twice as many as his moves)
@@ -295,7 +299,7 @@ func _place_ghosts() -> void:
 		g.visible = false
 	var h = kit.h
 	var mv: Dictionary = kit.mv
-	if mv.is_empty():
+	if mv.is_empty() or Swipe.ON:
 		return
 	var live = null
 	for p in plays:
