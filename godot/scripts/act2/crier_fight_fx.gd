@@ -12,7 +12,7 @@ const STONE: Array[Color] = [Color("#221e2c"), Color("#3e384a"), Color("#60586c"
 const RED: Array[Color] = [Color("#2e0e28"), Color("#561832"), Color("#802236"), Color("#aa343a"), Color("#ce5c4e")]
 const GOLD: Array[Color] = [Color("#3c1a1e"), Color("#784220"), Color("#c8842c"), Color("#ffce5c"), Color("#fff6c4")]
 const HUSH: Array[Color] = [Color("#383250"), Color("#605a76"), Color("#928ea6"), Color("#ceccda")]
-const RAIN: Array[Color] = [Color(0.36, 0.41, 0.54, 0.42), Color(0.47, 0.53, 0.68, 0.38)]
+const RAIN: Array[Color] = [Color(0.42, 0.48, 0.62, 0.62), Color(0.55, 0.61, 0.76, 0.5)]
 const DROP: Array[Color] = [Color("#42546f"), Color("#96b0ce"), Color("#fafeff")]
 ## The houses' windows that stand dark (the foot of the wall under each, tiles; how high up it is, picture dots; how it leans), the first to light first; measured from his square's only laying.
 const WINDOWS := [[98.07, 41.93, 77, 0.5], [99.54, 41.9, 75, 0.5], [81.83, 53.81, 82, -0.5], [95.26, 41.98, 81, 0.5], [82.0, 49.67, 84, -0.5], [102.06, 41.85, 75, 0.5], [94.43, 42.0, 28, 0.5], [103.22, 41.82, 76, 0.5], [102.36, 41.84, 25, 0.5], [105.88, 41.77, 80, 0.5], [81.86, 63.56, 25, -0.5], [81.88, 65.85, 26, -0.5], [79.52, 57.78, 110, 0.5]]
@@ -23,6 +23,7 @@ var F
 var m
 var t := 0.0
 var _air: Node2D
+var _night: Node2D
 var _stones: Array = []
 var _rings: Array = []
 var _dents: Array = []
@@ -67,11 +68,19 @@ func _ready() -> void:
 	_air.z_index = 6
 	_air.draw.connect(_draw_air)
 	add_child(_air)
+	# (the dark in the bell, over everybody, smooth)
+	_night = Node2D.new()
+	_night.z_index = 6
+	_night.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_night.show_behind_parent = true
+	_night.draw.connect(_draw_night)
+	_air.add_child(_night)
+	_night.z_as_relative = false
 	for i in _rain_n:
 		_rain.append(Vector3(randf(), randf(), randf_range(20.0, 150.0)))
 	Kit.hang = _hangs
 	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.05, 0.075, 0.12, 1.0])
+	g.offsets = PackedFloat32Array([0.0, 0.03, 0.055, 0.1, 1.0])
 	g.colors = PackedColorArray([Color(0.02, 0.02, 0.05, 0.0), Color(0.02, 0.02, 0.05, 0.12), Color(0.02, 0.02, 0.05, 0.5), Color(0.02, 0.02, 0.05, 0.8), Color(0.02, 0.02, 0.05, 0.84)])
 	_dark = GradientTexture2D.new()
 	_dark.gradient = g
@@ -201,7 +210,7 @@ func _throw_stones(at: Vector2, r: float, n: int) -> void:
 	for i in n:
 		var a := TAU * (i + randf()) / n
 		var w := Vector2.from_angle(a)
-		_stones.append({"at": at + w * r * randf_range(0.55, 1.0), "v": w * randf_range(0.4, 2.0), "z": 0.0, "vz": randf_range(70.0, 190.0), "t": 0.0, "life": randf_range(0.42, 0.62), "r": randf_range(6.0, 13.0), "c": randi() % 3 + 1, "w": randf() * 6.0})
+		_stones.append({"at": at + w * r * randf_range(0.55, 1.0), "v": w * randf_range(0.4, 2.0), "z": 0.0, "vz": randf_range(70.0, 190.0), "t": 0.0, "life": randf_range(0.42, 0.62), "r": randf_range(8.0, 17.0), "c": randi() % 2 + 2, "w": randf() * 6.0})
 
 
 ## The handbell on the stones.
@@ -260,7 +269,7 @@ func _make_drops(at: Vector2, way: Vector2, half: float, n: int, far := 10.5) ->
 	_drops = []
 	for i in n:
 		var d: float = 1.0 + (far - 1.0) * sqrt(randf())
-		_drops.append({"at": at + way.rotated(deg_to_rad(randf_range(-half, half))) * d, "z": randf_range(6.0, 46.0 + 9.0 * d), "r": [1.5, 2.0, 2.0, 2.6, 3.4].pick_random(), "v": 0.0, "hung": false, "gone": false})
+		_drops.append({"at": at + way.rotated(deg_to_rad(randf_range(-half, half))) * d, "z": randf_range(6.0, 46.0 + 9.0 * d), "r": [2.0, 2.6, 2.6, 3.4, 4.4].pick_random(), "v": 0.0, "hung": false, "gone": false})
 
 
 ## Whether what is at `p` hangs.
@@ -279,6 +288,9 @@ func _hangs(p: Vector2, was: bool) -> int:
 
 ## His breath ends: everything that hung lets go.
 func silence_falls() -> void:
+	if _sil.is_empty():
+		_hush_to = 0.0
+		return
 	_sil["fell"] = []
 	for d in _drops:
 		if d["hung"]:
@@ -373,7 +385,7 @@ func _step_end() -> void:
 	if s > 0.45 and not _end.has("b"):
 		_end["b"] = true
 		if _brass == null:
-			lay_brass(at + f.rotated(0.9) * 1.0, f, F.bent)
+			lay_brass(at + f.rotated(-1.0) * 1.5, f, F.bent)
 	if s > 1.55 and not _end.has("c"):
 		_end["c"] = true
 		if _end["bell"]:
@@ -478,6 +490,7 @@ func _process(dt: float) -> void:
 			_panes[i].modulate.a = _lit[i]
 	queue_redraw()
 	_air.queue_redraw()
+	_night.queue_redraw()
 	cost[0] += Time.get_ticks_usec() - us
 	cost[1] += 1
 
@@ -487,11 +500,11 @@ func _bell_at() -> Vector2:
 
 
 func _step_birds(dt: float) -> void:
-	if F.move == "shout" and F.t < 0.1 and _birds.is_empty():
+	if F.move == "shout" and F.t > 0.3 and F.t < 0.4 and _birds.is_empty():
 		# (startled off the roofs and the stones as he fills himself)
-		for i in 6:
+		for i in 5:
 			var way: Vector2 = F.out_way(m).rotated(randf_range(-0.3, 0.3))
-			_birds.append({"at": m.world + way * randf_range(3.0, 7.5) + way.orthogonal() * randf_range(-1.6, 1.6), "z": randf_range(4.0, 20.0), "v": way.rotated(randf_range(-0.6, 0.6)) * randf_range(0.8, 1.6), "vz": randf_range(55.0, 95.0), "k": randf_range(0.75, 1.05), "beat": randf(), "hung": false, "t": 0.0})
+			_birds.append({"at": m.world + way * randf_range(4.2, 8.0) + way.orthogonal() * randf_range(-1.6, 1.6), "z": randf_range(10.0, 34.0), "v": way.rotated(randf_range(-0.6, 0.6)) * randf_range(0.8, 1.6), "vz": randf_range(48.0, 90.0), "k": randf_range(0.85, 1.15), "beat": randf(), "hung": false, "t": 0.0})
 	for b in _birds:
 		b["hung"] = hung(b["at"]) and not _sil.has("off")
 		if b["hung"]:
@@ -506,6 +519,10 @@ func _step_birds(dt: float) -> void:
 # --- DRAWN ON THE FLOOR ---
 
 func _quad(c: CanvasItem, pts: Array, col: Color) -> void:
+	if pts.size() <= 4:
+		# (thin or folded over itself it is still drawn, and there is nothing to cut into triangles)
+		c.draw_primitive(PackedVector2Array(pts), PackedColorArray([col]), PackedVector2Array())
+		return
 	c.draw_colored_polygon(PackedVector2Array(pts), col)
 
 
@@ -552,7 +569,7 @@ func _draw() -> void:
 				continue
 			var at: Vector2 = q["from"] + L * u + L.normalized().orthogonal() * (h(i, 3) - 0.5) * 0.5
 			_hole(at, 0.34 + 0.12 * u, i, 1.0)
-			_stone(self, px(at, (16.0 + 34.0 * u) * sin(age / 0.42 * PI)), 15.0 + 9.0 * h(i, 5), (h(i, 7) - 0.5) * 18.0, 6.0, 1 + i % 3)
+			_stone(self, px(at, (16.0 + 34.0 * u) * sin(age / 0.42 * PI)), 19.0 + 11.0 * h(i, 5), (h(i, 7) - 0.5) * 22.0, 7.0, 2 + i % 2)
 		# (and where it will come up the stones already tremble)
 		if s > 0.1:
 			for i in 7:
@@ -560,6 +577,7 @@ func _draw() -> void:
 				var at: Vector2 = q["to"] + Vector2.from_angle(an) * 0.95
 				_stone(self, px(at, 2.0 + 5.0 * s * absf(sin(q["t"] * 38.0 + i * 2.0))), 13.0 + 5.0 * h(i, 9), (h(i, 4) - 0.5) * 9.0 * s, 4.0, 2 + i % 2)
 	_draw_rug()
+	_aimed()
 	# (his bell's shadow, where it will come down)
 	if F.move == "heave" and F.K.has("to") and _bell == null:
 		var u := clampf((F.t - float(F.BELL["shade"])) / 0.9, 0.0, 1.0)
@@ -587,21 +605,34 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 
 
+## The gold ring of whoever is aimed at, under him, as broad as he stands.
+func _aimed() -> void:
+	if m.dead or m.mgr.main == null or m.mgr.main.get("_touch") == null or m.mgr.main._touch.get("lock") != m or m.mgr.main._touch.get("mode") == "tap":
+		return
+	var o := px(m.world)
+	for s in [0.0, PI]:
+		var P := PackedVector2Array()
+		for i in 13:
+			var a: float = s + 0.45 + (PI - 0.9) * i / 12.0
+			P.append(o + Vector2(cos(a) * 58.0, sin(a) * 27.0))
+		draw_polyline(P, Color(GOLD[3], 0.55), 2.0)
+
+
 func _crest(q: Dictionary) -> void:
 	var u: float = q["t"] / 0.55
 	var r: float = (0.8 + 3.2 * sqrt(u)) * float(q["big"])
 	var o := px(q["at"])
-	var n := 40
-	for i in n:
-		var v := h(i / 2, q["k"])
-		if v < 0.34:
+	# (torn: a heap here, a rag there, none of them at quite the same distance)
+	for i in 26:
+		var v := h(i, q["k"])
+		if v < 0.3:
 			continue
-		var a0 := TAU * i / n
-		var a1 := TAU * (i + 1) / n
-		var w: float = r * 0.13 * v * (1.0 - u)
-		var e := func(a: float, rr: float) -> Vector2: return o + Vector2(cos(a) * rr * 45.0, sin(a) * rr * 22.5)
-		_quad(self, [e.call(a0, r), e.call(a1, r), e.call(a1, r + w), e.call(a0, r + w)], Color(STONE[3], 0.75 * (1.0 - u)))
-		_quad(self, [e.call(a0, r - w), e.call(a1, r - w), e.call(a1, r), e.call(a0, r)], Color(STONE[4], 0.6 * (1.0 - u)))
+		var a := TAU * (i + 0.7 * h(i, 3)) / 26.0
+		var rr: float = r * (0.84 + 0.3 * h(i, int(q["k"]) + 9))
+		var long: float = 0.05 + 0.13 * v
+		var w: float = r * 0.16 * v * (1.0 - 0.8 * u)
+		var e := func(an: float, d: float) -> Vector2: return o + Vector2(cos(an) * d * 45.0, sin(an) * d * 22.5)
+		_quad(self, [e.call(a - long, rr), e.call(a - long * 0.3, rr + w), e.call(a + long, rr + w * 0.2), e.call(a + long * 0.2, rr - w * 0.7)], Color(STONE[3 if i % 3 else 4], 0.55 * (1.0 - u)))
 
 
 func _draw_rug() -> void:
@@ -615,7 +646,7 @@ func _draw_rug() -> void:
 	if _rug["off"] >= 0.0:
 		a = 1.0
 	var pull: float = _rug["pull"]
-	var n := maxi(2, int(out / 0.3))
+	var n := maxi(2, int(out / 0.22))
 	var W := float(F.CARPET["half"])
 	var end := out
 	var heap := 0.0
@@ -623,7 +654,7 @@ func _draw_rug() -> void:
 		heap = minf(1.0, pull * 4.0)
 	var at := func(i: int, side: float) -> Vector2:
 		var d := 0.4 + (end - 0.4) * i / n
-		var fold: float = 3.0 * (h(int(d * 1.4), _rug["k"]) - 0.4)
+		var fold: float = 3.0 * (0.5 + 0.5 * sin(d * 1.7 + float(_rug["k"])) - 0.4)
 		if heap > 0.0:
 			fold += heap * 26.0 * maxf(0.0, sin(d * 2.9 + float(_rug["k"])))
 		return px(_rug["from"] + f * (d + heap * 0.5 * (d / end)) + s * side * W * (1.0 + 0.04 * (h(i, 6) - 0.5)), fold * (0.8 + 0.2 * side))
@@ -631,7 +662,8 @@ func _draw_rug() -> void:
 		var p0: Vector2 = at.call(i, 0.0)
 		var p1: Vector2 = at.call(i + 1, 0.0)
 		var slope: float = (p1.y - p0.y) - (px(_rug["from"] + f * 0.3) - px(_rug["from"])).y
-		var tone := 2 + (1 if slope < -2.0 or h(i / 3, 11) > 0.7 else 0) - (1 if slope > 2.0 or h(i / 3, 11) < 0.22 else 0)
+		var fold := h(i, 11)
+		var tone := 3 if slope < -2.0 or fold > 0.86 else (1 if slope > 2.0 or fold < 0.1 else 2)
 		if slope < -6.0:
 			tone = 4
 		for b in [[-1.0, -0.86, RED[1]], [-0.86, -0.72, GOLD[2]], [-0.72, 0.72, RED[clampi(tone, 0, 4)]], [0.72, 0.86, GOLD[2]], [0.86, 1.0, RED[1]]]:
@@ -719,12 +751,12 @@ func _veil() -> void:
 		var far: float = full * [1.0, 0.62, 0.3][k]
 		var P := PackedVector2Array()
 		for i in 5:
-			var d := 1.5 + (far - 1.5) * i / 4.0
+			var d := 2.5 + (far - 2.5) * i / 4.0
 			for s in [-1.0, 1.0]:
 				var p: Vector2 = m.world + way.rotated(half * s) * d
 				var j := 1.0 + 0.10 * (h(i + int(s) * 7 + k * 3, 21) - 0.5)
 				P.append(px(m.world + (p - m.world) * j))
-				P.append(px(m.world + (p - m.world) * j, 34.0 + 10.0 * d + 10.0 * h(i, 31 + int(s))))
+				P.append(px(m.world + (p - m.world) * j, 4.0 if i == 0 else 40.0 + 10.0 * d + 10.0 * h(i, 31 + int(s))))
 		var hull := Geometry2D.convex_hull(P)
 		_air.draw_colored_polygon(hull, Color(0.60, 0.67, 0.80, [0.26, 0.13, 0.12][k] * a))
 		if k == 0:
@@ -752,9 +784,10 @@ func _draw_drops() -> void:
 			var L := minf(46.0, float(d["v"]) * 0.05 + 8.0)
 			_quad(_air, [p + Vector2(0, -L), p + Vector2(r * 0.8, 0), p + Vector2(0, r), p + Vector2(-r * 0.8, 0)], DROP[1])
 			continue
-		_air.draw_rect(Rect2(p - Vector2(r, r * 1.3), Vector2(r * 2.0, r * 2.6)), DROP[0])
-		_air.draw_rect(Rect2(p - Vector2(r * 0.7, r * 1.1), Vector2(r * 1.3, r * 1.7)), DROP[1])
-		_air.draw_rect(Rect2(p - Vector2(r * 0.5, r * 0.8), Vector2(1.5, 1.5)), DROP[2])
+		_quad(_air, [p + Vector2(0, -r * 2.0), p + Vector2(r * 0.9, -r * 0.3), p + Vector2(0, r * 0.6), p + Vector2(-r * 0.9, -r * 0.3)], DROP[0])
+		_air.draw_circle(p, r, DROP[0])
+		_air.draw_circle(p + Vector2(-0.3, -0.3), r * 0.7, DROP[1])
+		_air.draw_rect(Rect2(p - Vector2(r * 0.5, r * 0.6), Vector2(1.5, 1.5)), DROP[2])
 
 
 func _draw_rain(V: Rect2) -> void:
@@ -793,7 +826,7 @@ func _draw_rain(V: Rect2) -> void:
 		a[i % 2].append(p + to)
 	for k in 2:
 		if a[k].size() > 1:
-			_air.draw_multiline(a[k], RAIN[k] if breath <= 0.0 else Color(RAIN[k], 0.7), 2.0 if still else 1.0)
+			_air.draw_multiline(a[k], RAIN[k] if breath <= 0.0 else Color(RAIN[k], 0.7), 2.0 if still else 1.4)
 
 
 ## A clang: the rain blown off on every side of it (or, small: a drop come down on the stones).
@@ -824,7 +857,8 @@ func _bird(at: Vector2, k: float, beat: float, v: Vector2, _hung: bool) -> void:
 		var z := PackedVector2Array()
 		for p in pts:
 			z.append(at + Vector2(p[0] * way, p[1]) * k)
-		_air.draw_colored_polygon(z, c)
+		for i in range(1, z.size() - 1):
+			_air.draw_primitive(PackedVector2Array([z[0], z[i], z[i + 1]]), PackedColorArray([c]), PackedVector2Array())
 		if ink:
 			z.append(z[0])
 			_air.draw_polyline(z, D[4], 1.5)
@@ -846,11 +880,15 @@ func _window(n: Node2D, w: Array) -> void:
 	n.draw_line(o + Vector2(-6, -6.0 * sl), o + Vector2(6, 6.0 * sl), Color("#46221e"), 1.5)
 
 
+func _draw_night() -> void:
+	if _shut <= 0.0 or not is_instance_valid(m) or F.bell == null:
+		return
+	var o := px(F.bell, 34.0)
+	_night.draw_texture_rect(_dark, Rect2(o - Vector2(1700, 1700), Vector2(3400, 3400)), false, Color(1, 1, 1, _shut))
+
+
 ## Under the great bell: dark all round but for the hero's own glow; the bell's edge; the cracks his blows have made, and light in them.
 func _inside(V: Rect2) -> void:
-	var o := px(F.bell, 34.0)
-	var size := 3400.0
-	_air.draw_texture_rect(_dark, Rect2(o - Vector2(size, size) * 0.5, Vector2(size, size)), false, Color(1, 1, 1, _shut))
 	var e := px(F.bell)
 	var R := 34.0 * 1.0
 	var c := Color(0.6, 0.76, 0.66, 0.9 * _shut)
@@ -890,9 +928,9 @@ func _pours() -> void:
 			var u := i / 14.0
 			var y := -330.0 * u * minf(1.0, s * 2.4)
 			var w: float = (5.0 + 120.0 * pow(u, 1.5)) * [1.0, 0.76, 0.52, 0.26][k]
-			var mid := 16.0 * sin(u * 5.0 - s * 2.0) * u + 46.0 * u * u
+			var mid := 26.0 * sin(u * 6.5 - s * 3.0) * u + 60.0 * u * u
 			var j := int(i - s * 9.0)
-			lf.append(o + Vector2(mid - w * (0.72 + 0.56 * h(j, 50 + k)), y))
-			rt.append(o + Vector2(mid + w * (0.72 + 0.56 * h(j, 60 + k)), y))
+			lf.append(o + Vector2(mid - w * (0.45 + 1.05 * h(j, 50 + k)), y))
+			rt.append(o + Vector2(mid + w * (0.45 + 1.05 * h(j, 60 + k)), y))
 		for i in 14:
-			_air.draw_colored_polygon(PackedVector2Array([lf[i], rt[i], rt[i + 1], lf[i + 1]]), Color(HUSH[k], a * (1.0 - 0.5 * i / 14.0) * 0.9))
+			_quad(_air, [lf[i], rt[i], rt[i + 1], lf[i + 1]], Color(HUSH[k], a * (1.0 - 0.5 * i / 14.0) * 0.9))

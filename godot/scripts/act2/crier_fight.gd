@@ -47,6 +47,7 @@ const SOUNDS := {
 
 var move := ""
 var t := 0.0
+var t0 := 0.0
 var K := {}
 var clock := 0.0
 var rest := 0.5
@@ -98,11 +99,17 @@ func begun(m) -> void:
 	m.max_life = maxf(1.0, roundf(m.max_life * LIFE_K))
 	m.life = m.max_life
 	m.speed = GAIT2["pace"]
+	m.set_meta("own_ring", true)
 
 
 ## (a plain hit lights him only where the blade lands: fx `glint`)
 func flash_k(_m) -> float:
 	return 0.0
+
+
+## (the gold ring of whoever is aimed at lies UNDER him: fx)
+func own_ring() -> bool:
+	return true
 
 
 ## (how high his head is: for his bar and his name)
@@ -140,8 +147,14 @@ func step(m, dt: float, hero) -> void:
 			_next(m, hero)
 		return
 	m.state = "act"
+	t0 = t
 	t += dt
 	call("_" + move, m, dt, hero)
+
+
+## Whether this step passes the moment `when` of his move.
+func at(when: float) -> bool:
+	return t0 < when and t >= when
 
 
 func _first(m) -> void:
@@ -160,6 +173,7 @@ func go(m, next: String, more := {}) -> void:
 	_count_up()
 	move = next
 	t = 0.0
+	t0 = 0.0
 	K = more
 	if next in ["toll", "shout", "heave", "kick"]:
 		var id: String = {"kick": "carpet", "heave": "bell"}.get(next, next)
@@ -212,13 +226,13 @@ func _next(m, hero) -> void:
 		go(m, "toll")
 
 
-func show(list: String, at: float) -> void:
+func show(list: String, when: float) -> void:
 	_list = list
-	_i = maxi(0, int(at * float(At.FPS[list]) + 0.001))
+	_i = maxi(0, int(when * float(At.FPS[list]) + 0.001))
 
 
 func shown(_m) -> Dictionary:
-	return {} if move == "" else {"list": _list, "i": _i}
+	return {} if move == "" or move == "end" else {"list": _list, "i": _i}
 
 
 func _show(m) -> void:
@@ -325,17 +339,17 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 
 func _toll(m, dt: float, hero) -> void:
 	show("toll", t)
-	if t < 0.52:
-		turn(m, hero, 260.0, dt)
-	if crossed(t - dt, t, 0.7):
+	if t < 0.45:
+		turn(m, hero, 150.0, dt)
+	if at(0.7):
 		snd(m, "cf_swing")
-	if crossed(t - dt, t, float(STROKE["hit"])):
+	if at(float(STROKE["hit"])):
 		var to: Vector2 = hero.world - m.world
 		var d := to.length()
 		var ang := absf(rad_to_deg(m.face.angle_to(to))) if d > 0.05 else 0.0
 		var behind: bool = to.normalized().dot(m.face) < 0.25
-		var at: Vector2 = m.world + to.limit_length(float(STROKE["far"]))
-		tolls.append({"from": m.world + m.face * 1.7, "to": at, "t": 0.0, "boots": behind and d <= float(STROKE["boots"])})
+		var where: Vector2 = m.world + to.limit_length(float(STROKE["far"]))
+		tolls.append({"from": m.world + m.face * 1.7, "to": where, "t": 0.0, "boots": behind and d <= float(STROKE["boots"])})
 		snd(m, "cf_club")
 		hero.kick(4.0)
 		fx.clubbed(m.world + m.face * 1.75)
@@ -396,14 +410,14 @@ func _shout(m, dt: float, hero) -> void:
 		show("shout", t)
 		if t < B - 0.12:
 			turn(m, hero, 190.0, dt)
-		if crossed(t - dt, t, 0.12):
+		if at(0.12):
 			snd(m, "cf_breath")
 		return
 	if bent == 3:
 		go(m, "still")
 		fx.self_still()
 		return
-	if crossed(t - dt, t, B):
+	if at(B):
 		_still_left = float(SILENCE["holds"])
 		hero.kick(3.0)
 		fx.silence_begins()
@@ -418,10 +432,10 @@ func _shout(m, dt: float, hero) -> void:
 			if _still_left <= 0.0:
 				fx.tears_loose(hero.world)
 		return
-	if crossed(t - dt, t, E):
+	if at(E):
 		fx.silence_falls()
 		K["under"] = true
-	if crossed(t - dt, t, E + float(SILENCE["falls"])):
+	if at(E + float(SILENCE["falls"])):
 		snd(m, "cf_silence_ends")
 		hero.kick(5.0)
 		if fx.fell_on(hero.world):
@@ -442,7 +456,7 @@ func _torn(m, hero) -> void:
 
 func _ears(m, dt: float, _hero) -> void:
 	# (his trumpet lies before him till he picks it up)
-	if t <= dt:
+	if t0 <= 0.0:
 		fx.lay_brass(m.world + m.face.rotated(0.7) * 0.9, m.face, bent)
 	var L := float(At.LONG["ears"])
 	var tail := 0.7
@@ -456,7 +470,7 @@ func _ears(m, dt: float, _hero) -> void:
 ## The trumpet bent right round: he shouts himself still.
 func _still(m, dt: float, _hero) -> void:
 	show("shout", 0.95)
-	if crossed(t - dt, t, STILL):
+	if at(STILL):
 		fx.silence_falls()
 		snd(m, "cf_silence_ends", -4.0)
 		windows += 1
@@ -466,7 +480,7 @@ func _still(m, dt: float, _hero) -> void:
 func _beat(m, dt: float, _hero) -> void:
 	show("beat", t)
 	for b in [0.42, 0.62, 0.82, 1.0]:
-		if crossed(t - dt, t, b):
+		if at(b):
 			snd(m, "cf_beat")
 	if t >= 1.3:
 		bent = 0
@@ -486,7 +500,7 @@ func _heave(m, dt: float, hero) -> void:
 	show("heave", minf(t, 1.49))
 	if t < 0.9:
 		turn(m, hero, 220.0, dt)
-	if crossed(t - dt, t, 0.2):
+	if at(0.2):
 		fx.lay_brass(m.world + m.face.rotated(0.9) * 0.8, m.face, bent)
 		snd(m, "cf_heave")
 	if t < float(BELL["shade"]):
@@ -497,10 +511,10 @@ func _heave(m, dt: float, hero) -> void:
 	if t < lands - 0.45:
 		# (its shadow goes after him, no faster than he walks)
 		K["to"] = (K["to"] as Vector2).move_toward(_aim(m, hero, 0.35), 2.6 * dt)
-	if crossed(t - dt, t, float(BELL["gone"])):
+	if at(float(BELL["gone"])):
 		bell = K["to"]
 		fx.throw_bell(m.world + m.face * 0.9, bell, float(BELL["falls"]))
-	if crossed(t - dt, t, lands):
+	if at(lands):
 		_lands(m, hero)
 	if t >= 1.5:
 		var had := K
@@ -567,7 +581,7 @@ func _grab(m, _dt: float, _hero) -> void:
 func _stalk(m, dt: float, hero) -> void:
 	var to: Vector2 = bell - m.world
 	var d := to.length()
-	var near := 1.85 if shut else 1.25
+	var near := 2.9 if shut else 1.25
 	if d > 0.05:
 		m.face = to / d
 	if d > near:
@@ -588,7 +602,7 @@ func _stalk(m, dt: float, hero) -> void:
 
 func _ringing(m, dt: float, hero) -> void:
 	show("ring", t)
-	if crossed(t - dt, t, 0.4):
+	if at(0.4):
 		snd(m, "cf_rung")
 		hero.kick(8.0)
 		windows += 1
@@ -599,7 +613,7 @@ func _ringing(m, dt: float, hero) -> void:
 			strike(m, hero, "ring", m.world)
 			knock(hero, m.world, 1.0)
 	if t >= 1.0:
-		go(m, "take", {"to": bell})
+		go(m, "stalk", {"to": bell})
 
 
 ## Before the hole in it, and nobody inside.
@@ -610,14 +624,14 @@ func _gape(m, _dt: float, _hero) -> void:
 
 
 func _take(m, dt: float, _hero) -> void:
-	if t <= dt:
+	if t0 <= 0.0:
 		fx.lay_brass(m.world + m.face.rotated(1.3) * 0.9, m.face, bent)
 		var to: Vector2 = bell - m.world
 		if to.length() > 0.05:
 			m.face = to.normalized()
 	if t < 1.1:
 		show("take", t)
-		if crossed(t - dt, t, 0.24):
+		if at(0.24):
 			fx.bell_up()
 		if t >= 0.86:
 			bell = null
@@ -643,7 +657,7 @@ func _kick(m, dt: float, hero) -> void:
 	show("kick", t)
 	if t < 0.34:
 		turn(m, hero, 260.0, dt)
-	if crossed(t - dt, t, float(CARPET["kick"])):
+	if at(float(CARPET["kick"])):
 		m.face = _lane(m, hero).normalized()
 		var L := _lane(m, hero)
 		K["from"] = m.world
@@ -653,9 +667,9 @@ func _kick(m, dt: float, hero) -> void:
 		fx.carpet_out(m.world, K["end"], float(CARPET["roll"]))
 	if t > float(CARPET["kick"]):
 		var L: Vector2 = K["end"] - K["from"]
-		var at: float = 1.0 + (t - float(CARPET["kick"])) * float(CARPET["roll"])
+		var gone: float = 1.0 + (t - float(CARPET["kick"])) * float(CARPET["roll"])
 		var r := from_figure(K["from"], L.normalized(), 1, hero.world)
-		if not K.has("rolled") and at < L.length() + 0.4 and absf(r.x - at) < 0.7 and absf(r.y) < float(CARPET["half"]):
+		if not K.has("rolled") and gone < L.length() + 0.4 and absf(r.x - gone) < 0.7 and absf(r.y) < float(CARPET["half"]):
 			K["rolled"] = true
 			strike(m, hero, "roll", m.world, 0.5)
 	if t >= float(CARPET["off"]):
@@ -692,7 +706,7 @@ func _pull(m, hero) -> void:
 func _slip(m, dt: float, _hero) -> void:
 	show("slip", t)
 	slide(m, (K["f"] as Vector2) * 2.4 * dt)
-	if t <= dt:
+	if t0 <= 0.0:
 		fx.fling_brass(m.world, m.world + (K["f"] as Vector2).rotated(0.8) * 1.9, bent)
 	if t >= 0.5:
 		snd(m, "cf_on_bell")

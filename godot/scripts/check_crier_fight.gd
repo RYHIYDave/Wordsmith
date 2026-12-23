@@ -12,6 +12,7 @@ const MOVES := {
 	"toll": ["toll", [0.45, 0.7, 0.8, 0.95, 1.2, 1.5, 1.62], Vector2(2.0, 0.4)], "boots": ["toll", [0.8, 1.45, 1.6, 1.75, 1.95, 2.3], Vector2(-1.1, 0.2)], "shout": ["shout", [0.5, 0.86, 1.0, 1.6, 2.6, 2.95, 3.08, 3.3], Vector2(5.0, 0.6)],
 	"torn": ["shout", [1.2, 1.5, 1.62, 1.8, 2.4, 3.6], Vector2(-1.5, 0.1)], "heave": ["heave", [0.4, 0.8, 1.1, 1.35, 1.5, 2.2, 3.4, 4.02, 4.1, 5.0, 5.6], Vector2(4.4, 0.4)], "carpet": ["kick", [0.3, 0.55, 0.8, 1.2, 1.7, 2.3], Vector2(4.0, 0.2)],
 	"pull": ["kick", [1.6, 1.9, 2.15, 2.6, 3.4, 5.6], Vector2(8.4, 0.0)], "dent": ["shout", [0.75, 1.3, 2.0], Vector2(2.0, 0.0)],
+	"end": ["end", [0.3, 0.7, 1.2, 1.7, 2.1, 2.6, 3.2, 3.7, 4.4, 5.0], Vector2(3.6, 0.8)],
 }
 
 var boss
@@ -67,11 +68,21 @@ func _begin(cls: String, intro := false) -> void:
 	if intro:
 		return
 	boss.waits = false
-	var home: Vector2 = boss.world
-	boss.world = M._free_near(home + Vector2(-1.5, 1.0)) if M.has_method("_free_near") else home
+	# (in the middle of his square, the houses behind him)
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			boss.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0) + Vector2(-3.0, -5.5))
 	h.world = boss.world + Vector2(4.5, 1.5)
 	h._place()
 	boss.wake_up()
+	# (the game holds him still a moment as the hero comes in, his line said: doors.gd)
+	var w := 0.0
+	while (boss.waits or w < 0.6) and w < 12.0:
+		h.life = h.max_life
+		h.barrier = h.max_barrier
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+	print("CRF he is let go after %.1f s, waits %s" % [w, boss.waits])
 
 
 ## (as a player that far on: every point spent, no word waiting)
@@ -110,6 +121,7 @@ func _moves() -> void:
 		if M._arg("pose") != "" and not id in M._arg("pose").split(","):
 			continue
 		var Q: Array = MOVES[id]
+		print("CRF POSE %s" % id)
 		F.tolls.clear()
 		F.go(boss, "")
 		F.bell = null
@@ -127,13 +139,24 @@ func _moves() -> void:
 		h._turn((home - h.world).normalized())
 		await M._wait(0.7)
 		boss.face = way
-		F.go(boss, Q[0])
 		var at0: float = F.clock
+		if id == "end":
+			F.windows = 5
+			M._speech = null
+			boss.hurt(1e9)
+			print("CRF END dead %s life %s state %s waits %s" % [boss.dead, boss.life, boss.state, boss.waits])
+		else:
+			F.go(boss, Q[0])
 		var i := 0
-		while i < Q[1].size() and F.clock - at0 < 9.0:
+		var spins := 0
+		while i < Q[1].size() and spins < 300:
+			spins += 1
 			await M.get_tree().process_frame
 			F.rest = 99.0
-			var u: float = F.clock - at0
+			var u: float = F.clock - at0 if id != "end" else boss._dead_for
+			if id == "torn" and u > 1.0 and u < 1.1:
+				h.world = boss.world - boss.face * 1.5
+				h._turn(boss.face)
 			if id == "torn" and u > 1.45 and F.move == "shout" or id == "dent" and u > 0.55 and u < 0.9 or id == "pull" and u > 1.8 and F.move == "stride":
 				h.auto_attack = true
 			if u >= float(Q[1][i]):
