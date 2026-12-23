@@ -9,10 +9,10 @@ import { alongPath } from './boss_chains';
 import { FEET, GO, HAUL_AT, ROAR_END, SCENE_LONG, SETTLE_LONG, STRODE, WAIT_LONG, chainedEntrance, linkAt, strain } from './chained_scene';
 import type { SceneView } from './chained_pillars';
 import { skeletonAt } from './new_mobs3';
-import { add, bonesAt, lerp3, mul, norm, sub } from './skeleton';
+import { add, bonesAt, lerp3, mul, norm, project, sub } from './skeleton';
 import type { Bones, Posed, Skeleton, V3 } from './skeleton';
 const smooth = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
-const B = CA_BONES, KEEP = 1 / 120, IDLE_FPS = 10;
+const B = CA_BONES, KEEP = 1 / 120, HIGH = 221, IDLE_FPS = 10;
 export interface CaList { name: string; fps: number; frames: CoFrame[]; /** hung from where he has come to stand, not from where he hung */ on: boolean }
 export function caEntrance(view: SceneView): { lists: CaList[]; shift: { fwd: number; left: number }; dots: readonly [number, number]; at: V3 } {
   const { mob, ropesAt, shift, dots } = chainedEntrance(view), move = (n: string) => (mob.more as Record<string, { motion: { keys: readonly unknown[] }; feet?: (t: number) => object; glint?: (t: number) => number }>)[n];
@@ -49,7 +49,9 @@ export function caEntrance(view: SceneView): { lists: CaList[]; shift: { fwd: nu
     const k = n === 'settle' ? smooth(t / (SETTLE_LONG - 0.1)) : 0, shut = n === 'scene' && t > FEET ? 1 : 0.35;
     const x: CoExtra = { eyes: n === 'idle' ? 0.22 + 0.06 * Math.sin((t / WAIT_LONG) * 6.283) : Math.max(1, 1 + gl), roar, curlL: shut + (0.8 - shut) * k, curlR: shut + (0.42 - shut) * k, wristL: 0, wristR: 0, hotL: 0, hotR: 0, hotBall: 0, lamp: 1 };
     const w = n === 'settle' ? smooth((t - 0.1) / (SETTLE_LONG - 0.14)) : 0;
-    const line = (nm: 'L' | 'R' | 'ball'): V3[] => { const g = goal.ropes[nm].pts, a = alongPath(R[nm] as V3[], g.length - 1); return w > 0 ? a.map((p, i) => lerp3(p, add(g[i], AT), w)) : a; };
+    // (as he hauls, and once they have snapped, their ends whip no higher than the screen between the bars can hold with his feet)
+    const over = n === 'scene' ? smooth((t - 0.9) / 0.3) : 0, high = HIGH - 5 * (n === 'scene' ? smooth((t - STRODE + 0.1) / 0.3) : 0), rise = (p: V3): number => project(AT, view as never)[1] - project(p, view as never)[1], low = (l: V3[]): V3[] => l.map((p) => { const q = rise(p) - high; return q > 0 ? [p[0], p[1], p[2] - q * 0.85 * over] : p; });
+    const line = (nm: 'L' | 'R' | 'ball'): V3[] => { const g = goal.ropes[nm].pts, a = low(alongPath(R[nm] as V3[], g.length - 1)); return w > 0 ? a.map((p, i) => lerp3(p, add(g[i], AT), w)) : a; };
     const heat = t > HAUL_AT && st > 0.2 ? 1.15 * smooth((st - 0.2) / 0.7) : 0, ring = clamp(linkAt(t) / 20);
     const bl = line('ball'), e = bl[bl.length - 1], c: V3 = [e[0], e[1], BALL_R], up = norm(add(norm(sub(bl[bl.length - 4], c)), [0, 0, 0.5]));
     const gc = goal.ball as { c: V3; up: V3 };

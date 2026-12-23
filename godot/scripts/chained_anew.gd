@@ -118,6 +118,11 @@ static func hold(m) -> void:
 	art.keep_ms = KEEP_MS
 	art.collect()
 	var here: int = art.side_of(m.face.x, m.face.y)[0]
+	# (as he tears loose he turns no more and does nothing else as free as he is now: the rest of it is let go of, room for what he will be)
+	if m.h2 != null and m.h2.get("act") != null and m.h2.ACTS[int(m.h2.act["i"])].get("forced", false):
+		art.keep_ms = 100
+		art.want(m.h2.ACTS[int(m.h2.act["i"])]["clip"], here)
+		return
 	art.want("idle", here)
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
@@ -125,21 +130,30 @@ static func hold(m) -> void:
 	var co = m.h2
 	if co == null:
 		return
+	if m.life < m.max_life * 0.16:
+		art.want("die", here)
 	if co.get("act") != null:
 		var id: String = co.ACTS[int(co.act["i"])]["id"]
+		if co.form < 2 and m.life < m.max_life * (float(co.BREAK_AT[co.form]) + 0.12):
+			art.want(co.ACTS[4 + int(co.form)]["clip"], here)
 		if id == "lash":
 			art.want("attack", here)
 			art.want("hook", here)
 		elif id == "ball":
 			art.want("hook", here)
+		# (and what he may go straight on to)
+		for i in 3:
+			if float(co.cds[i]) < 1.0:
+				art.want(co.ACTS[i]["clip"], here)
 		return
 	art.want("attack", here)
+	# (near where a chain goes: how he tears it)
+	if co.form < 2 and m.life < m.max_life * (float(co.BREAK_AT[co.form]) + 0.12):
+		art.want(co.ACTS[4 + int(co.form)]["clip"], here)
 	# (the moves whose wait is nearly over)
 	for i in co.cds.size():
 		if float(co.cds[i]) < 1.2 and i < 4 and art.has(co.ACTS[i]["clip"]):
 			art.want(co.ACTS[i]["clip"], here)
-	if m.life < m.max_life * 0.12:
-		art.want("die", here)
 
 
 ## The state he will be in next: made ready as he tears loose (chained.gd _read_ahead), his stand from the side he is seen from and the two beside it.

@@ -1,13 +1,14 @@
 ## THE CHAINED ONE PAINTED ANEW, IN THE RUNNING GAME (`--only=chainedanew --chainedanew=1 --bossintros=0 --shots=<dir> --phone=1266x585 --touch=1`): floor 3, his hall.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, as free as it says, the hero before him; then his death (`--pose=<name>` one of them)
 ##   `--what=look`   him and the hero side by side, standing and walking, in each of his three states (with `--chainedanew=0` for today's)
-##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CHAINFIGHT lines. For a film: --write-movie
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--ahead=8` (the hero's gear of floor 8), `--in=60` (of every 270 pictures, how many he presses in), `--opens=ball` (his first move). Prints CHAINFIGHT lines. For a film: --write-movie
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
 const CO := preload("res://scripts/chained.gd")
 const Anew := preload("res://scripts/chained_anew.gd")
+const Talents := preload("res://scripts/talents.gd")
 
 ## [name, act, how free, seconds of its own clock, where the hero stands from him (tiles)]
 const POSES := [
@@ -31,7 +32,13 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	M.set_class("warrior", true)
-	Save.restore_run(M, M.trial_run("warrior", 3))
+	var him: Dictionary = M.trial_run("warrior", 3)
+	# (`--ahead=<floor>`: the hero as he would be come that far, so that the fight can go to its end)
+	if M._arg("ahead") != "":
+		var far: Dictionary = M.trial_run("warrior", int(M._arg("ahead")))
+		for k in ["level", "attrs", "gear"]:
+			him[k] = far[k]
+	Save.restore_run(M, him)
 	M.loot.derive()
 	M.go_to("floor3", "down")
 	await M._wait(1.5)
@@ -189,23 +196,47 @@ func _fight() -> void:
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
 	h._place()
 	_taught()
+	# (as a player that far on: his talent points spent)
+	for g in 40:
+		var free := ""
+		for tl in Talents.tree(h.cls)["talents"]:
+			if free == "" and Talents.ported(h.cls, tl["id"]) and not h.talents.has(tl["id"]) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, tl["id"]) == "":
+				free = tl["id"]
+		if free == "" or Talents.spent(h.cls, h.talents) >= Talents.points(M.loot.talent_level()):
+			break
+		h.talents.append(free)
+	h.talents_changed()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
 	h.unhurt = false
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	M._monsters.used = {}
+	# (`--film=1`: every picture of it kept as the phone shows it, <shots>/film/f<frame>.png)
+	if M._arg("film") == "1":
+		DirAccess.make_dir_recursive_absolute(dir + "/film")
+		RenderingServer.frame_post_draw.connect(func():
+			M.get_viewport().get_texture().get_image().save_png("%s/film/f%06d.png" % [dir, Engine.get_frames_drawn()]))
+	# (`--opens=ball`: his first move the ball, the others his own to choose from then on)
+	var opens: bool = M._arg("opens") == "ball"
 	print("CHAINFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0
 	var held := 0
 	var said := 0
 	var late0: int = preload("res://scripts/baked_figure.gd").at_once
+	var late_was := late0
 	var seen := {}
 	var last_life: float = h.life
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
+		if opens and not boss.waits:
+			if M._monsters.used.is_empty():
+				for k in boss.h2.cds.size():
+					boss.h2.cds[k] = 0.0 if k == 3 else 2.0
+			elif boss.h2.act == null:
+				opens = false
 		var now := 0
 		var figs := [boss.art]
 		if boss.h2._next != null:
@@ -214,7 +245,18 @@ func _fight() -> void:
 			for s in a.sheets:
 				if s != null:
 					now += s.get_width() * s.get_height() * (1 if Anew.is_his(a.name) else 4)
+		if now > held and now > 26_000_000:
+			var what := []
+			for a in figs:
+				for i in a.sheets.size():
+					if a.sheets[i] != null:
+						what.append("%s-%d %.1f" % [str(a.name).right(1), i, a.sheets[i].get_width() * a.sheets[i].get_height() / 1e6])
+			print("CHAINFIGHT   %.1f s, he %s: %.1f MB held: %s" % [t, boss._list, now / 1e6, what])
 		held = maxi(held, now)
+		var late1: int = preload("res://scripts/baked_figure.gd").at_once
+		if late1 != late_was:
+			late_was = late1
+			print("CHAINFIGHT   %.1f s: a sheet waited for, he %s, %s" % [t, boss._list, boss.art.name])
 		if not seen.has(boss.art.name):
 			seen[boss.art.name] = snappedf(t, 0.1)
 		if boss._sprite.texture == null:
@@ -236,7 +278,7 @@ func _fight() -> void:
 	h.auto_attack = false
 	print("CHAINFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; each of his three first seen at %s; the most of his pictures held %.1f MB; sheets waited for %d" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, seen, held / 1e6, preload("res://scripts/baked_figure.gd").at_once - late0])
 	var u := 0.0
-	while u < 6.5:
+	while u < 4.6:
 		await M.get_tree().process_frame
 		u += M.get_process_delta_time()
 	await _snap("after")
@@ -262,6 +304,11 @@ func _hot(p: Vector2, soon: float) -> bool:
 		var t: float = a["t"]
 		if id == "whirl" and t > 0.5 and t < 2.3 and p.distance_to(boss.world) < 4.0:
 			return true
+		# (the hook, seen coming: out of its line)
+		if id == "hook" and t > 0.9 and t < 1.95:
+			var hk := CO.from_figure(boss.world, boss.face, a["hand"], p)
+			if hk.x > 1.2 and absf(hk.y) < 1.3:
+				return true
 		if id == "lash":
 			for H in [CO.LASH_HITS[0], CO.LASH_HITS[1]]:
 				if t < H + 0.05 and t > H - soon * 1.45:
@@ -271,14 +318,14 @@ func _hot(p: Vector2, soon: float) -> bool:
 	return false
 
 
-var _n := 0
+var _n := 150
 
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	var p: Vector2 = h.world
 	_n += 1
-	if _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.1):
+	if _hot(p, 0.42 if posmod(_n / 80, 3) != 1 else 0.1):
 		var best := Vector2.ZERO
 		var best_d := INF
 		for i in 16:
@@ -297,6 +344,26 @@ func _play() -> void:
 			return
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
+	# (in, a few blows, and out of his reach again: he flings the hook and the ball only at one who stands off)
+	if posmod(_n, 270) > int(M._arg("in") if M._arg("in") != "" else "120"):
+		if to.length() < 4.4:
+			var best2 := Vector2.ZERO
+			var far2 := -1.0
+			for i in 16:
+				var w2 := Vector2.from_angle(i * TAU / 16.0)
+				var q2 := p
+				var near2 := INF
+				for k in range(1, 13):
+					var q3 := p + w2 * 0.45 * k
+					if not M.map.walkable(floori(q3.x), floori(q3.y)):
+						break
+					q2 = q3
+					near2 = minf(near2, q3.distance_to(boss.world))
+				if q2 != p and near2 > to.length() - 0.5 and q2.distance_to(boss.world) > far2:
+					far2 = q2.distance_to(boss.world)
+					best2 = w2
+			_go(best2)
+		return
 	if to.length() > 1.5:
 		if not _hot(p + to.normalized() * 0.6, 0.3):
 			_go(to)

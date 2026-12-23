@@ -742,8 +742,8 @@ func _read_ahead(dt: float, m) -> void:
 	if _next == null:
 		return
 	if _next.lazy:
-		# (painted anew he is read a side and a move at a time: of the next of him only his stand, and only as he is about to be it)
-		if act != null and ACTS[int(act["i"])].get("forced", false) or form < 2 and m.life / m.max_life < float(BREAK_AT[form]) + 0.05:
+		# (painted anew he is read a side and a move at a time: of the next of him only his stand, and only as he tears loose)
+		if act != null and ACTS[int(act["i"])].get("forced", false) and float(act["t"]) > 0.5:
 			Anew.ready_next(m, _next)
 		return
 	_read_in -= dt
