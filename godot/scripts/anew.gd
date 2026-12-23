@@ -11,7 +11,7 @@ static var BOSSES_ANEW := false
 ## script draws (monsters.gd redrawn): none, he is drawn by his own rules (the Rat King: act2/ratking.gd); `quiet` how long after his fall the
 ## hero's word on it waits, seconds. His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
 const ROWS := {
-	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew"], "quiet": 2.6},
+	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew", "cantor_fight", "cantor_singer0", "cantor_singer1", "cantor_singer2", "cantor_singer3"], "quiet": 2.6},
 	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance"], "quiet": 2.9},
 	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next"], "quiet": 3.3},
@@ -52,6 +52,9 @@ static func flags(arg: Callable) -> void:
 		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0])
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
+	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
+	if arg.call("cantorfight") != "":
+		_script("act1/cantor_anew").set("CANTOR_FIGHT", arg.call("cantorfight") == "1")
 
 
 static func _flag(arg: Callable, name: String, path: String, on: String) -> void:

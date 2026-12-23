@@ -53,10 +53,16 @@ func run(main, hero, d: String, w: String) -> void:
 # --- THE FIGHT SET UP ---
 
 ## The boss of floor `f` with the floor's test Warrior before him, the rest of the floor gone; the hero whole, not to fall for good.
+var lay := ""
+
+
 func _setup(f: int) -> void:
 	M.set_class("warrior", true)
 	Save.restore_run(M, M.trial_run("warrior", f))
 	M.loot.derive()
+	# (`lay`: the floor laid so)
+	if lay != "":
+		M.visit_keep = {"place": "floor%d" % f, "layout": lay}
 	await M.go_to("floor%d" % f, "down")
 	await M._wait(1.0)
 	if M.sight != null:

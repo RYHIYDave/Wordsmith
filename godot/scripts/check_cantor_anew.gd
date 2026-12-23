@@ -96,8 +96,7 @@ func run(main, hero, d: String, _w := "") -> void:
 ## middle, hall_0.png; where the middle is in it.
 func _hall() -> void:
 	# (`--lay=<name>`: the floor laid so, floor8v3 and its _n1 to _n3; the drawings are made over floor8v3_n2)
-	if M._arg("lay") != "":
-		M.visit_keep = {"place": "floor8", "layout": M._arg("lay")}
+	lay = M._arg("lay")
 	await _setup(8)
 	var c: Vector2 = boss.world
 	var a = M.map.area("boss") if M.map.has_method("area") else null

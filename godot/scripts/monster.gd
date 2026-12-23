@@ -47,6 +47,7 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
 const Anew := preload("res://scripts/anew.gd")
+const CantorAnew := preload("res://scripts/act1/cantor_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
 const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
@@ -569,6 +570,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE CANTOR'S FIGHT DONE OVER, off: by rules of its own beside these: act1/cantor_fight.gd)
+		if kind == "cantor" and CantorAnew.fights():
+			h2 = CantorAnew.rules()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

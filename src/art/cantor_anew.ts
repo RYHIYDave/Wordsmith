@@ -89,7 +89,13 @@ export interface Look {
   rise?: number;
   /** Pipes whose voice is gone (0 to 8): dark, whatever he sings. */
   mute?: readonly number[];
+  /** Each pair of pipes in a bone of its own, a step of one colour off the bone (`VOICE_BONE`), so that the game's list of colours can put out one pair alone. */
+  coded?: boolean;
 }
+/** The bone of each voice's two pipes (0 the deepest voice: the two beside the middle one; the middle one is his own), and what it becomes once that voice is gone. */
+const OFFS = [[1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 1]] as const;
+export const VOICE_BONE: readonly (readonly RGB[])[] = OFFS.map((o) => RAMPS.bone.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
+export const DEAD_BONE = ramp7('#0c0618', '#120a22', '#1a1030', '#261a40', '#32244e', '#40305c', '#52406c');
 export const LOOK0: Look = { t: 0, come: [0, 0, 0], jaw: 0, sing: 0.4, open: 0, shake: 0, swing: 0, fling: 0, clap: 0, wind: [0, 0, 0], flutter: 0, torn: 0, staff: { foot: [0, 0, 0], up: [0, 0, 1] }, leftOn: false };
 
 /** His canvas, his floor point on it. */
@@ -366,9 +372,10 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const { long } = pp, sounds = sing > 0.62 && n < 9 && !L.mute?.includes(n);
     // (AN ORGAN PIPE'S MOUTH, low on it, before and behind: the dark slit, the lit lip over it, the flat below)
     const m0 = pp.drop + 25;
-    const BONE = st(RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
+    const voice = Math.round(n < 9 ? Math.abs(n - 4) - 1 : Math.abs(n - 12.5) - 0.5);
+    const BONE = st(L.coded && voice >= 0 ? VOICE_BONE[voice] : RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
-      if (n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
+      if (!L.coded && n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
       if (face < 0.14) {
         if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : [HOLLOW, 1];
         if (d >= m0 + 3 && d < m0 + 5) return [BONE, Math.min(5, tone + 1)];

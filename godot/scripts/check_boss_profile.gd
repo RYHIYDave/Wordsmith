@@ -661,7 +661,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 					mark_t = t
 		if kind == "warden":
 			_warden_bolts(boss, t, dangers, warned)
-		if kind == "cantor":
+		if b_on and boss.h2 != null and "told" in boss.h2:
+			for d in boss.h2.told:
+				d["until"] = t + float(d["lasts"])
+				_born(boss, d, t, dangers, warned)
+			boss.h2.told.clear()
+		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
 		if kind == "ratking":
 			_ratking_words(boss, t, dangers, warned)
@@ -814,6 +819,9 @@ static func _basic_id(boss) -> String:
 
 ## A move of his begun: what it will strike, as a player reads it from his start.
 func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
+	# (one that tells his dangers himself: `told`)
+	if boss.h2 != null and "told" in boss.h2:
+		return
 	var A := _acts(boss)
 	var i := int(act.get("i", -1))
 	if i < 0 or i >= A.size():
