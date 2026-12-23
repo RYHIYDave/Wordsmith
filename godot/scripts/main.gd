@@ -1604,6 +1604,9 @@ func _ready() -> void:
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
 	if _arg("warriormoves") != "":
 		preload("res://scripts/warrior_moves.gd").ON = _arg("warriormoves") == "1"
+	# (FIRE ANEW, attack_kit.gd: off till his yes; with the swipe's own switch)
+	if _arg("fireanew") != "":
+		preload("res://scripts/attack_kit.gd").ON = _arg("fireanew") == "1"
 	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: off till his yes)
 	if _arg("swipetrue") != "":
 		preload("res://scripts/swipe_true.gd").ON = _arg("swipetrue") == "1"

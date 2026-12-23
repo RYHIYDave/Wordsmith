@@ -1,5 +1,6 @@
 ## THE SWIPE IS THE SHEET THE BLADE SWEEPS (swipe_true.gd), in the running game (--only=swipetrue --cls=warrior --warrioranew=1 --warriormoves=1 --place=floor6):
 ##   --film=stills [--ways=0,3] [--both=1]   every picture round every blow, cut out round him: <dir>/<today|new>_<way>_<move>_<nn>.png (tools/swipe_stills.py lays them out)
+##   --film=fire --cases=cuts,whirl,lunge,erupt,crowd   the same of FIRE_ANEW (attack_kit.gd): <dir>/<today|new>_<case>_<nnn>.png and blows.json (tools/fire_stills.py)
 ##   --film=two       (under Godot's movie writer: tools/swipe_film.sh) today's swipe and the new, the same moves by the same clock
 ##   --film=fight     a real fight with the new one
 ##   (nothing more)   THE MEASURE: how far the sheet's front edge lies from the blade as the painter painted it, every weapon, side and blow. SWIPE <what>: OK or WRONG
@@ -14,6 +15,8 @@ var h
 var spot: Vector2
 var dir := ""
 var arms := ""
+## (some of the floor's own plain ones, kept out of sight till they are struck)
+var pack := []
 
 
 func run(main, hero, to: String) -> void:
@@ -28,6 +31,9 @@ func run(main, hero, to: String) -> void:
 		"stills":
 			await _place_him(2.0)
 			await _stills()
+		"fire":
+			await _place_him(2.0, 12)
+			await _fire(M._arg("cases").split(","))
 		"two":
 			await preload("res://scripts/film_swipe_true.gd").new().run(self)
 		"fight":
@@ -37,9 +43,14 @@ func run(main, hero, to: String) -> void:
 
 
 ## An empty piece of floor, nothing of the screen's own on it.
-func _place_him(zoom: float) -> void:
+func _place_him(zoom: float, keep := 0) -> void:
 	M.go_to("floor6", "start")
 	await M._wait(4.0)
+	# (hooded men with daggers first, then whoever else of the plain ones is there)
+	for first in [true, false]:
+		for o in M._monsters.list:
+			if pack.size() < keep and is_instance_valid(o) and not pack.has(o) and (str(o.kind) == "dagger" or not first) and not o.boss and not o.dead and not o.elite and not o.champion and o.words.is_empty():
+				pack.append(o)
 	empty()
 	var finder = preload("res://scripts/check_ranger_run.gd").new()
 	finder.M = M
@@ -58,7 +69,7 @@ func arm_him(what: String) -> void:
 
 func empty() -> void:
 	for o in M._monsters.list.duplicate():
-		if is_instance_valid(o):
+		if is_instance_valid(o) and not pack.has(o):
 			M._monsters.list.erase(o)
 			o.queue_free()
 	bare()
@@ -150,3 +161,89 @@ func _stills() -> void:
 	f.store_string(JSON.stringify(at))
 	f.close()
 	print("STILLS done ", at)
+
+
+## `n` to strike, standing still: one before him, or a dozen round him; the rest out of the way.
+func targets(n: int, way: Vector2) -> Array:
+	var out := []
+	for k in pack.size():
+		var m = pack[k]
+		m.speed = 0.0
+		m.max_life = 99999.0
+		m.life = 99999.0
+		m.state = "recover"
+		m._t = 1e9
+		m._cd = 1e9
+		m._move = -1
+		m._set_list("idle")
+		m.burn_t = 0.0
+		m.world = spot + (way.rotated(TAU * k / maxf(1.0, n)) * (1.35 if n == 1 or k % 2 == 0 else 1.85) if k < n else Vector2(60.0 + k, -60.0))
+		m.face = -way
+		m._place()
+		if k < n:
+			out.append(m)
+	return out
+
+
+func _fire(cases: PackedStringArray) -> void:
+	var Kit = preload("res://scripts/attack_kit.gd")
+	h.fx.holds = false
+	h.fx.timing = true
+	var blows := {}
+	for on in [false, true]:
+		Swipe.ON = on
+		Kit.ON = on
+		for c in cases:
+			var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.25 if c == "erupt" else 0.0).normalized()).normalized()
+			empty()
+			h.fx.kit.clear()
+			back(way)
+			h.talents = []
+			h.arm()
+			var mv: int = {"whirl": 1, "lunge": 2, "crowd": 1}.get(c, 0)
+			M._w_put(h, mv, "front", ["eruption" if c == "erupt" else "fire"])
+			await frames(100)
+			back(way)
+			var foes := targets({"crowd": 12, "lunge": 0}.get(c, 1), way)
+			await frames(8)
+			back(way)
+			if c == "erupt":
+				h.melds.heat[0] = 99
+			if c == "lunge":
+				h.world = spot - way * 1.4
+				h._place()
+				h.auto_lunge = h.world + way * 2.8
+			var was := false
+			var hits := []
+			var worst := 0
+			var all := 0
+			var some := 0
+			var most := 0
+			for k in {"cuts": 92, "whirl": 44, "lunge": 44, "erupt": 64, "crowd": 40}[c]:
+				h.auto_attack = (c == "cuts" and k < 64) or (c == "erupt" and k < 4)
+				h.auto_whirl = (c == "whirl" or c == "crowd") and k < 3
+				await RenderingServer.frame_post_draw
+				if h._landed and not was:
+					hits.append(k)
+				if c == "lunge" and h._landing and hits.is_empty():
+					hits.append(k)
+				was = h._landed
+				worst = maxi(worst, h.fx.kit.spent)
+				if h.fx.kit.laid > 0:
+					all += h.fx.kit.spent
+					some += 1
+				most = maxi(most, h.fx.kit.laid)
+				var img: Image = M.get_viewport().get_texture().get_image()
+				var o: Vector2 = h.get_global_transform_with_canvas().origin
+				var w := 760 if c in ["erupt", "crowd"] else 560
+				img.convert(Image.FORMAT_RGBA8)
+				var shot := Image.create(w, 560, false, Image.FORMAT_RGBA8)
+				shot.blit_rect(img, Rect2i(maxi(0, int(o.x) - w / 2 + 40), maxi(0, int(o.y) - 420), w, 560), Vector2i.ZERO)
+				shot.save_png("%s/%s_%s_%03d.png" % [dir, "new" if on else "today", c, k])
+				await M.get_tree().process_frame
+			blows["%s|%s" % ["new" if on else "today", c]] = hits
+			print("FIRE %s %s: blows at %s; %d struck; the kit %d us a frame, at worst %d, %d triangles" % ["new" if on else "today", c, str(hits), foes.size(), all / maxi(1, some), worst, most])
+	var f := FileAccess.open(dir + "/blows_%s.json" % "_".join(cases), FileAccess.WRITE)
+	f.store_string(JSON.stringify(blows))
+	f.close()
+	print("FIRE done")

@@ -13,6 +13,7 @@ const Path := preload("res://scripts/swing_path.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Moves := preload("res://scripts/warrior_moves.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Kit := preload("res://scripts/attack_kit.gd")
 
 static var ON := false
 
@@ -44,9 +45,14 @@ const TONES := {
 	"lightning": ["#ffffff", "#fffff0", "#ffffa8", "#fff060", "#e8c83c", "#8e9ad8", "#4c5cb0", "#28306c"],
 	"poison": ["#ffffff", "#f6ffd0", "#dcf070", "#b4cc24", "#84a01c", "#587618", "#385018", "#202e18"],
 	"leech": ["#ffffff", "#ffe4e4", "#ffa8a8", "#ee5a5a", "#c02c3c", "#8a1c34", "#58142c", "#300e20"],
+	# (FIRE_ANEW, attack_kit.gd: a sheet of fire, his own edge cyan; the painted fires' eight tones; its light on the floor; stone, from white hot to cold)
+	"sail": ["#fffbe6", "#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#2c1a26", "#d8481a"],
+	"blaze": ["#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#96221a", "#2c1a26", "#d8481a"],
+	"light": ["#ffb04a66", "#ff8a2e4c", "#e8541c38", "#c03a1828", "#0e0a1290", "#0e0a1260", "#0e0a1230", "#00000000"],
+	"stone": ["#ffe98a", "#ff8a1e", "#c03a18", "#5e2a30", "#3a2c3a", "#241a28", "#120c16", "#0a0710"],
 	"volatile": ["#ffffff", "#f8e8ff", "#dcb4ff", "#b47cf4", "#8a4cd8", "#6434a8", "#442474", "#281644"],
 }
-const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile"]
+const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone"]
 
 static var _tones: ImageTexture
 static var _mat: ShaderMaterial
@@ -61,6 +67,8 @@ class Stroke:
 	var over := false
 	## (a lunge, the blade going along its own length: the wake of its point, a cone that opens behind it along his flight; `at` where he was at each place)
 	var thrust := false
+	## (a sheet of fire: it hangs longer, rises, rolls over and goes out as soot)
+	var fire := false
 	var life := LIFE
 	## (where he stood when the last place was laid: he is carried on between two pictures, and the blade with him)
 	var feet := Vector2.ZERO
@@ -85,6 +93,9 @@ var _pic := [-1, 0, 0]
 var _list := -1
 var _back: Node2D
 var _front: Node2D
+## (the same two for a sheet of fire: attack_kit.gd)
+var _fire_back: Node2D
+var _fire_front: Node2D
 ## (for the check: the front edge as it was last drawn, on the screen)
 var edge := []
 
@@ -136,8 +147,12 @@ func _init() -> void:
 	_front = Node2D.new()
 	_front.z_as_relative = false
 	_front.z_index = Z_FRONT
-	for n in [_back, _front]:
-		n.material = _mat
+	_fire_back = Node2D.new()
+	_fire_front = Node2D.new()
+	_fire_front.z_as_relative = false
+	_fire_front.z_index = Z_FRONT
+	for n in [_back, _fire_back, _fire_front, _front]:
+		n.material = Kit.material() if n == _fire_back or n == _fire_front else _mat
 		add_child(n)
 
 
@@ -189,6 +204,10 @@ func _stroke(clip, side: int, row: int, reach: float) -> Stroke:
 	s.side = side
 	s.row = row
 	s.seed_u = randf()
+	s.fire = Kit.ON and NAMES[row] == "fire"
+	if s.fire:
+		s.row = NAMES.find("sail")
+		s.life = Kit.SAIL
 	# (how much longer than the painted blade the blow is: measured where it is furthest out)
 	var far := 0.0
 	for k in clip.places():
@@ -235,10 +254,18 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 	if n > 0:
 		var secs := maxf(when - s.born[n - 1], 0.001)
 		var quick := gone / secs
-		if quick > 1100.0 and k % 3 == 0:
+		if s.fire:
+			if quick > 700.0 and k % 2 == 0 and h.fx != null and is_instance_valid(h.fx) and when <= clock + 0.001:
+				h.fx.kit.swept(s.r[n].lerp(t, randf_range(0.5, 1.05)), (t - s.t[n - 1]).normalized(), at_floor(s, t3, feet))
+		elif quick > 1100.0 and k % 3 == 0:
 			_wind(s, n, (t - s.t[n - 1]).normalized(), when)
 		if t3.z < 14.0 and quick > 700.0 and h.fx != null and is_instance_valid(h.fx):
 			_dust(s, t3, c.point(k - 1, 1, s.side) if k > 0 else t3, feet)
+
+
+## The place of the floor (tiles) under a point of his room.
+func at_floor(s: Stroke, p: Vector3, feet: Vector2) -> Vector2:
+	return Iso.to_world(feet + Vector2(0.0, h._lift)) + floor_of(p) / s.clip.tile
 
 
 ## A line of wind leaves the blade the way it goes just there.
@@ -277,7 +304,8 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 			# (one turn given over to the whirlwind: the same blade goes on, it does not begin again)
 			_now = _stroke(clip, side, row_of(m), _reach(m))
 			_now.thrust = lunging
-			_now.life = WAKE_LIFE if lunging else LIFE
+			if not _now.fire:
+				_now.life = WAKE_LIFE if lunging else LIFE
 			_now.last = maxi(i - 1, clip.from - 1) if clip.loop >= 0 or lunging else clip.from - 1
 			strokes.append(_now)
 			_now.feet = _feet()
@@ -290,6 +318,8 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 			# (the point goes on with him between two pictures)
 			_put(_now, clip.place(i), _feet(), clock)
 			_now.feet = _feet()
+		if lunging and _now.fire and h.fx != null and is_instance_valid(h.fx) and list == 39:
+			h.fx.kit.trail(h.world)
 		if i != _now.last:
 			var ks := []
 			if turned:
@@ -376,16 +406,23 @@ func _draw_all() -> void:
 				strokes.remove_at(i)
 	winds = winds.filter(func(w): return clock - w["born"] < w["life"])
 	RenderingServer.canvas_item_clear(_back.get_canvas_item())
-	RenderingServer.canvas_item_clear(_front.get_canvas_item())
+	for q in [_front, _fire_back, _fire_front]:
+		RenderingServer.canvas_item_clear(q.get_canvas_item())
 	if strokes.is_empty() and winds.is_empty():
 		return
 	var m := [Mesh7.new(), Mesh7.new()]
+	var hot := [Mesh7.new(), Mesh7.new()]
 	for s in strokes:
-		_lay(s, m)
+		_lay(s, hot if s.fire else m)
 	for w: Dictionary in winds:
 		_lay_wind(w, m[1])
+	# (a blade of fire stays his: its own edge, cyan, over the sheet)
+	if _now != null and _now.fire and not _now.over and not _now.t.is_empty():
+		var e := _now.t.size() - 1
+		_edge(_now, e, m[1 if _now.nt[e] >= 0.0 else 0])
 	for q in 2:
 		m[q].draw_on([_back, _front][q])
+		hot[q].draw_on([_fire_back, _fire_front][q])
 
 
 ## The corners of one layer.
@@ -427,6 +464,16 @@ func _lay(s: Stroke, m: Array) -> void:
 			var tip := s.t[i] + s.out[i] * g
 			var inner := 0.06 + 0.56 * clampf(age, 0.0, 1.0)
 			var line := tip - s.r[i]
+			var root := s.r[i]
+			var top := 1.03
+			if s.fire:
+				# (it goes on a little the way the blade went, rises, and its outer edge falls behind: it rolls over)
+				var a2 := age * age
+				var on := (s.t[mini(i + 1, n - 1)] - s.t[maxi(i - 1, 0)]).normalized()
+				root += on * 9.0 * a2 + Vector2(0.0, -15.0 * a2)
+				line += on * -13.0 * a2 + Vector2(0.0, -9.0 * a2)
+				top = 1.42
+				inner = 0.1 + 0.4 * clampf(age, 0.0, 1.0)
 			for b in BANDS + 1:
 				if s.thrust:
 					# (from his point back through all the places he flew through; closed at the point however long ago that was there)
@@ -436,8 +483,8 @@ func _lay(s: Stroke, m: Array) -> void:
 					q.cols.append(Color(age, row, 0.0, 0.0))
 					continue
 				# (a little past the edge, so that the edge is the map's and lies in dots)
-				var v := lerpf(inner - 0.03, 1.03, float(b) / BANDS)
-				q.pts.append(s.r[i] + line * v)
+				var v := lerpf(inner - 0.03, top, float(b) / BANDS)
+				q.pts.append(root + line * v)
 				q.uvs.append(Vector2(s.u[i], v))
 				q.cols.append(Color(age, row, 0.0, inner))
 		for i in range(first, n - 1):
@@ -455,6 +502,19 @@ func _lay(s: Stroke, m: Array) -> void:
 			q.pts.resize(base)
 			q.uvs.resize(base)
 			q.cols.resize(base)
+
+
+func _edge(s: Stroke, e: int, q: Mesh7) -> void:
+	var along := s.t[e] - s.r[e]
+	var base := q.pts.size()
+	for lay in 2:
+		var side := along.orthogonal().normalized() * (3.0 if lay == 0 else 1.3)
+		q.pts.append_array([s.t[e] + side, s.t[e] - side, s.r[e] + side, s.r[e] - side])
+		q.uvs.append_array([Vector2(0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1)])
+		var a := Color((3.5 if lay == 0 else 0.5) / 8.0, 0.5 / 16.0, 1.0, 0.0)
+		q.cols.append_array([a, a, a, a])
+		var b := base + lay * 4
+		q.ids.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
 
 
 func _lay_wind(w: Dictionary, q: Mesh7) -> void:

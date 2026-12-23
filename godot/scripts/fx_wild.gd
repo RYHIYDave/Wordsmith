@@ -62,6 +62,18 @@ static func _rate(dt: float, per_sec: float) -> int:
 	return int(floorf(dt * per_sec + randf()))
 
 
+## The monster nearest (x, y), within a tile; null for none.
+func monster_at(x: float, y: float):
+	var best = null
+	var near := 1.0
+	if fx.monsters != null and is_instance_valid(fx.monsters):
+		for m in fx.monsters.list:
+			if is_instance_valid(m) and not m.dead and m.world.distance_to(Vector2(x, y)) < near:
+				near = m.world.distance_to(Vector2(x, y))
+				best = m
+	return best
+
+
 ## What is at (x, y): the figure of the monster nearest it, within a tile; "" for none (wild.ts figureAt).
 func _figure_at(x: float, y: float) -> String:
 	var best := ""
@@ -371,8 +383,9 @@ func hit(x: float, y: float) -> bool:
 ## and a kick (wild.ts slamHit).
 func _slam_hit(x: float, y: float, a: float, force: float) -> bool:
 	var white: Color = L.P["white"]
-	fx.flash(x, y, 14.0, 0.45 + 0.15 * force, 0.1, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
-	fx.slash(x, y, a + PI * 0.5, 0.4, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2]]), true)
+	if not fx.kit.his():
+		fx.flash(x, y, 14.0, 0.45 + 0.15 * force, 0.1, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
+		fx.slash(x, y, a + PI * 0.5, 0.4, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2]]), true)
 	_debris(x, y, a, force)
 	fx.kick(1.2 + force)
 	fx.glow(x, y, 40.0, 0.1, 40)
@@ -384,9 +397,12 @@ func _slam_hit(x: float, y: float, a: float, force: float) -> bool:
 func _blow_hit(x: float, y: float, a: float) -> bool:
 	var white: Color = L.P["white"]
 	# (the cut and the burst are white, not the blade's blue: what flies off a hit is the struck's)
-	fx.flash(x, y, 14.0, 0.6, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
+	var hot: bool = fx.kit.his()
+	if not hot:
+		fx.flash(x, y, 14.0, 0.6, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
 	var pale := PackedColorArray([white, L.AIR[1], L.AIR[2]])
-	fx.slash(x, y, a + PI * 0.5, 0.42, 0.12, pale, true)
+	if not hot:
+		fx.slash(x, y, a + PI * 0.5, 0.42, 0.12, pale, true)
 	if not fx.Swipe.covers(fx.hero()):
 		fx.ring(x, y, 0.7, 0.14, pale, false)
 	_debris(x, y, a, 1.4)
