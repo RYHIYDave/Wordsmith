@@ -29,6 +29,10 @@ var loot = null
 var dir := ""
 var laying := ""
 var by_day := false
+## (ground held ready besides what is round him, in dots: empty, none)
+var also := Rect2()
+## (water drips where the light goes through)
+var drips := true
 ## (figures out of the light and in it; by day)
 var in_shade := Color(0.86, 0.87, 1.08)
 var in_light := Color(1.24, 1.23, 1.18)
@@ -348,7 +352,10 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_movers[key] = {"steps": steps, "shown": -1, "at": Vector2(m["x"], m["y"]), "shadow": null}
 		if m["kind"] != "stair":
 			_show(key, 0)
-		if m["kind"] == "prop":
+		# (a door as it stands: a boss's gate is open till he comes in)
+		if m["kind"] == "door" and main != null and main.map != null and int(m["i"]) < main.map.doors.size():
+			show_door(int(m["i"]), float(main.map.doors[int(m["i"])]["open"]))
+		if m["kind"] == "prop" and not m["steps"].is_empty():
 			_prop_shadow(_movers[key])
 	_make_flames()
 	head.erase("pieces")
@@ -460,16 +467,17 @@ func _stream(now := false) -> void:
 		see = Rect2(Iso.to_screen(hero.world.x, hero.world.y) - Vector2(700, 380), Vector2(1400, 760))
 	var ask := see.grow(300.0)
 	var keep := see.grow(900.0)
+	# (`also`: somewhere the camera is about to go)
 	for k in _blocks:
 		var b: Dictionary = _blocks[k]
 		var r := Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK))
-		if b["node"] == null and not b["asked"] and r.intersects(ask):
+		if b["node"] == null and not b["asked"] and (r.intersects(ask) or r.intersects(also)):
 			b["asked"] = true
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
 			else:
 				WorkerThreadPool.add_task(_unpack.bind(k, b["at"]))
-		elif b["node"] != null and not r.intersects(keep):
+		elif b["node"] != null and not r.intersects(keep) and not r.intersects(also):
 			b["node"].queue_free()
 			b["node"] = null
 			b["asked"] = false
@@ -510,7 +518,8 @@ func _show(key: String, k: int) -> void:
 	m["shown"] = k
 
 
-## A state the ways, the quests or a door ask of the look by name (look.gd show_variant), `k` 0 to 1: a place shows what it has of it.
+## A state of the place by its name (a furnace going out, a way opening, a warp): the ways, the quests or a door ask for it of the look (look.gd
+## show_variant and its three fellows), `k` 0 to 1 so far along: a place shows what it has of it.
 func show_variant(_name: String, _k: float) -> void:
 	pass
 
@@ -950,7 +959,7 @@ func _draw_air() -> void:
 				var at := Iso.to_screen(m[0].x, m[0].y)
 				if absf(at.x - mid.x) > 700.0 or absf(at.y - mid.y) > 520.0:
 					continue
-				if r > 0.965:
+				if r > 0.965 and drips:
 					var z := fposmod(_t * 0.7 + r * 90.0, 1.6) * 5.0
 					if z < 4.6:
 						_air.draw_rect(Rect2((at - Vector2(0, maxf(0.0, 4.0 - z) * ZPX)).round(), Vector2(2, 10 if z < 4.0 else 2)), Color(0.86, 0.95, 1.0, 0.9))

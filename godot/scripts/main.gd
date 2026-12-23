@@ -1628,9 +1628,9 @@ func _ready() -> void:
 	if _arg("vialatlock") != "":
 		preload("res://scripts/touch.gd").VIAL_AT_LOCK = _arg("vialatlock") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
-	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_anew.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
+	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_whole.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
 	if _arg("prisonanew") != "":
-		PrisonAnew.ON = _arg("prisonanew") == "1"
+		PrisonWhole.PRISON_ANEW = _arg("prisonanew") == "1"
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -2495,6 +2495,11 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## THE PRISON ANEW (prison_whole.gd PRISON_ANEW, off; `--prisonanew=1`): a floor's new place while he is on it; null anywhere else.
+const PrisonWhole := preload("res://scripts/prison_whole.gd")
+var prison_anew = null
+
+
 ## WHAT A PLACE LEAVES BEHIND IS LET GO OF WITH IT: what the bosses' own scripts keep between frames, not in the place itself, and so not
 ## gone with it: the Censor's ink (each of its marks holds his whole figure, 663 MB: act2/censor.gd pool), the Colossus's pictures, those
 ## asked for and not yet come too (act1/colossus_art.gd), the Unfinished's and the Warped Wordsmith's sheets of pieces.
@@ -2504,12 +2509,6 @@ func _leave_nothing() -> void:
 	preload("res://scripts/act1/colossus_draw.gd").forget()
 	preload("res://scripts/act1/unfinished_marks.gd").forget()
 	preload("res://scripts/act3/ws_paint.gd").forget()
-
-
-## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
-const PrisonAnew := preload("res://scripts/prison_anew.gd")
-const YardAnew := preload("res://scripts/yard_anew.gd")
-var prison_anew = null
 
 
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
@@ -2671,9 +2670,8 @@ func _build(where: String, arrive: String) -> void:
 		look.flat_layer = look_flats
 		look.stands = stands
 		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
-		# (and floor 2, the Headsman's yard under the open sky, yard_anew.gd, by the same switch)
-		if PrisonAnew.here(where, look.place) or YardAnew.here(PrisonAnew.ON, where, look.place):
-			prison_anew = (PrisonAnew if where == "floor1" else YardAnew).new()
+		prison_anew = PrisonWhole.place(where, look.place)
+		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
 			prison_anew.stands = stands
@@ -6308,6 +6306,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
+	if _arg("only") == "iron":
+		# (THE BLACK IRON PRISON ANEW, floor 3's stills: check_iron.gd)
+		await load("res://scripts/check_iron.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "prison":
 		await load("res://scripts/check_prison.gd").new().run(self, hero, dir)
 		get_tree().quit()

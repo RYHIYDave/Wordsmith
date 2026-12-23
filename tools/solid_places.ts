@@ -6,8 +6,16 @@ import type { Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
+import { DEEP, HOT, layIron } from '../src/art/iron_prison';
+import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky };
+export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky;
+  /** Rows of colours Godot must know by name. */
+  rows?: Record<string, number>; 
+  /** What turns in its near deep: so many steps of it, each drawn whole within a box of that picture; -1: the picture without it. */
+  wheel?: { steps: number; box: number[]; at: (n: number) => void }; 
+  /** More that Godot must know of the deep. */
+  deepMore?: unknown };
 /** An open place's own pictures, in place of a deep: each its name, how wide and high, and a dot of it; their colours by night and by day. */
 export type Sky = { pictures: [string, number, number, (x: number, y: number) => number][]; tones: () => { night: RGB[]; day: RGB[] }; more: Record<string, unknown> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
@@ -51,6 +59,11 @@ export const PLACES: Record<string, Place> = {
       pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
     },
+  },
+  iron: {
+    out: 'godot/assets/iron_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], deep: IRON_DEEP, mist: DEEP, rows: { hot: HOT, deep: DEEP }, wheel: { steps: TURNS, box: WHEEL, at: turned }, deepMore: { doors: DOORS },
+    // (its look has pictures without names: what stands where is written down by tools/iron_prison_things.ts)
+    lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things }) as Laid,
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

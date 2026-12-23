@@ -29,11 +29,6 @@ var _rope_shade: Node2D
 var _deck_shade: Node2D
 
 
-## Whether this laying of floor 2 is laid so now.
-static func here(on: bool, where: String, name: String) -> bool:
-	return on and where == "floor2" and made(HERE, name)
-
-
 ## His entrance asks where his scaffold and his gate stand (boss_cines/headsman.gd `_piece`); the waypoint and the traps where they are.
 func look_data() -> Dictionary:
 	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))

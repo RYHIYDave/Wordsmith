@@ -4,16 +4,10 @@
 extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/prison_anew/"
-static var ON := false
 
 var _swing := Vector2.ZERO
 var _chain: Node2D
 var _chain_shade: Node2D
-
-
-## Whether this laying of floor 1 is laid so now.
-static func here(where: String, name: String) -> bool:
-	return ON and where == "floor1" and made(HERE, name)
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:

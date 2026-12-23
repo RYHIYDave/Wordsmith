@@ -24,8 +24,8 @@ let lined: { face: 'x' | 'y'; p: number; u: number; z: number; n: number; s: num
 let straws: number[][] = [], outs: number[] = []; // (straw heaped; the middles of the ways out)
 
 /** How high a wall stands: as high as it may without hiding a whole tile of floor behind it. */
-function high(line: number, ends: number[][]): (i: number, j: number) => [number, boolean] {
-  return (i, j) => {
+function high(line: number, ends: number[][]): (k: number, i: number, j: number) => [number, boolean] {
+  return (_k, i, j) => {
     let k = 1;
     for (; k < 8; k++) if (isFloor(i - k, j - k) || isFloor(i - k, j - k + 1) || isFloor(i - k + 1, j - k)) break;
     // (the halls' back wall whole, over the necks of the cells too)
@@ -79,7 +79,7 @@ function niche(p: number, c: number, half: number, s: number): void {
   if (what !== 2) bowl(c + 0.55, p - 0.5);
 }
 /** A torch at a wall along x (it burns higher than the yards': there is no moon by it). */
-const flare = (X: number, Y: number, z: number): void => { torch(X, Y, z, 'y'); A.lamp(X, Y + 0.45, z + 0.3, 4.6, 0.95, true); };
+const flare = (X: number, Y: number, z: number): void => { torch(X, Y, z, 'y'); A.lamp(X, Y + 0.45, z + 0.3, 4.6, 0.95, { dark: true }); };
 /** A pilaster at a wall, and the rib of the vault that sprang from it, broken off. */
 function rib(face: 'x' | 'y', p: number, c: number, s: number, h: number): void {
   const V = uw(face, p), out = 0.55 + 0.5 * h2(s, 7), d = face === 'y' ? c + p + 0.05 : c + p + 0.05;
@@ -107,7 +107,7 @@ function shoe(X: number, Y: number, a: number): void {
 /** An ember pot: clay on three feet, what glows in it seen from above. */
 function pot(X: number, Y: number, d = X + Y): void {
   put((x, y, z) => { const a = x - X, b = y - Y, r = Math.hypot(a, b); return mx(r - 0.2 - 0.09 * Math.sin(mx(0, z) * 7), z - 0.36, -mx(r - 0.17, 0.24 - z), (z < 0.07 ? 0.12 - r : -1)) * 0.8; }, (x, y, z) => (Math.hypot(x - X, y - Y) < 0.185 && z < 0.31 && z > 0.2 ? FIRE : IRON), [X - 0.32, Y - 0.32, 0, X + 0.32, Y + 0.32, 0.36], true, d);
-  A.lamp(X, Y, 0.62, 3.1, 1.15, true);
+  A.lamp(X, Y, 0.62, 3.1, 1.15, { dark: true });
 }
 function pail(X: number, Y: number): void {
   put((x, y, z) => mn(mx(oct(x - X, y - Y, 0.15 + 0.05 * z), z - 0.32, -mx(oct(x - X, y - Y, 0.13), 0.1 - z)), mx(ab(Math.hypot(x - X, z - 0.3) - 0.2) - 0.015, ab(y - Y) - 0.02, 0.3 - z)), (x, y, z) => (ab(ab(z - 0.16) - 0.1) < 0.025 || z > 0.33 ? IRON : WOOD), [X - 0.24, Y - 0.24, 0, X + 0.24, Y + 0.24, 0.52], true);
@@ -132,7 +132,7 @@ function stool(X: number, Y: number, over: boolean): void {
 /** A lantern standing at (X, Y, z): four posts of iron round a flame. */
 function light(X: number, Y: number, z0: number, d: number, k = 1): void {
   put((x, y, z) => { const a = ab(x - X), b = ab(y - Y), t = z - z0; return mn(mx(a - 0.1, b - 0.1, ab(t - 0.02) - 0.03), mx(ab(a - 0.085) - 0.018, ab(b - 0.085) - 0.018, ab(t - 0.15) - 0.13), mx(oct(a, b, 0.14 - mx(0, t - 0.28) * 0.8), 0.27 - t, t - 0.4), mx(ab(Math.hypot(x - X, t - 0.46) - 0.07) - 0.014, b - 0.016), mx(a - 0.05, b - 0.05, ab(t - 0.13) - 0.08)); }, (x, y, z) => (ab(x - X) < 0.06 && ab(y - Y) < 0.06 && z - z0 < 0.24 && z - z0 > 0.04 ? FIRE : IRON), [X - 0.15, Y - 0.15, z0, X + 0.15, Y + 0.15, z0 + 0.56], true, d);
-  A.lamp(X, Y, z0 + 0.45, 4.2, 1.25 * k, true);
+  A.lamp(X, Y, z0 + 0.45, 4.2, 1.25 * k, { dark: true });
 }
 /** THE GUARDS' TABLE: what they left when the row broke loose: a lantern, mugs, a loaf with a knife in it, a throw of bones. */
 function table(X: number, Y: number): void {

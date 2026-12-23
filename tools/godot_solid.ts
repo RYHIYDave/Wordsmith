@@ -54,6 +54,14 @@ if (args[1] === 'hand') {
       }
       out.sky = place.sky.tones(); out.sky_more = place.sky.more;
     }
+    if (place.wheel) {
+      // (what turns in the deep: hand k its steps, every fourth)
+      const [x0, y0, w, h] = place.wheel.box;
+      D.layDeep(place.deep!, false, A.rowOf(place.mist));
+      out.wheel = [];
+      for (let n = k; n < place.wheel.steps; n += HANDS) { place.wheel.at(n); const a = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = D.deepDot(x0 + x, y0 + y); out.wheel.push({ n, x: x0, y: y0, w, h, c: Buffer.from(a).toString('base64') }); }
+      place.wheel.at(-1);
+    }
     if (place.deep) for (const far of [false, true]) {
       D.layDeep(place.deep, far, A.rowOf(place.mist));
       const a = new Uint8Array(D.PW * D.PH / HANDS);
@@ -63,6 +71,8 @@ if (args[1] === 'hand') {
     }
     out.night = A.NIGHT; out.day = A.DAY;
     if (place.sky) (out.cloud = A.CLOUD), (out.cloud_day = A.CLOUD_DAY);
+    if (place.deepMore) out.more = place.deepMore;
+    if (place.rows) out.rows = { ...Object.fromEntries(Object.entries(place.rows).map(([k, m]) => [k, A.rowOf(m)])), all: A.rowsNow() };
   } else {
     const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
     if (!again) out.blocks = [];
@@ -109,7 +119,8 @@ if (args[1] === 'hand') {
 }
 if (args[1] === 'look') {
   const [, , name, x, y, k] = args, cx = Math.round((Number(x) - Number(y)) * 32), cy = Math.round((Number(x) + Number(y)) * 16), w = 1266, h = 584;
-  place.lay(name);
+  // (what moves, at its first step; WS_LAST=1: at its last)
+  for (const m of place.lay(name).movers) { const q = m.steps[process.env.WS_LAST ? m.steps.length - 1 : 0]; if (q) A.stood(q); }
   const a = new Uint8Array((w * h) / HANDS + w * 8);
   let r = 0;
   for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = A.look(cx - 633 + i, cy - 292 + j, false).c; r++; }

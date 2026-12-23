@@ -2287,6 +2287,9 @@ func _step_plays(dt: float) -> void:
 
 ## A state taken away again: what it put in is taken out, what it hid is shown.
 func clear_variant(name: String) -> void:
+	if anew != null:
+		anew.clear_variant(name)
+		return
 	var was: Dictionary = _shown.get(name, {})
 	if was.is_empty():
 		return

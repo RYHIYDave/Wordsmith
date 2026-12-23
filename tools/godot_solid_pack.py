@@ -65,6 +65,13 @@ if name == 'deep':
             a[[y for y in range(768) if (y >> 3) % 4 == k]] = r
         head[f] = {'w': 1536, 'h': 768, 'at': pic(a)}
     head['night'], head['day'] = H[0]['night'], H[0]['day']
+    if 'rows' in H[0]:
+        head['rows'] = H[0]['rows']
+    if 'more' in H[0]:
+        head['more'] = H[0]['more']
+    if 'wheel' in H[0]:
+        W = sorted((q for h in H for q in h['wheel']), key=lambda q: q['n'])
+        head['wheel'] = {**{k: W[0][k] for k in 'xywh'}, 'steps': [pic(raw(q['c'], q['w'])) for q in W]}
     name = 'shared'
 else:
     head = {k: H[0][k] for k in ('lamps', 'more')}

@@ -61,7 +61,7 @@ export const put = (f: F3, m: Obj['m'], b: number[], stand = true, d = b[0] + b[
 
 // --- the walls ---
 /** How high the wall on a tile stands, and whether nobody can be behind it. */
-function high(i: number, j: number): [number, boolean] {
+function high(_k: number, i: number, j: number): [number, boolean] {
   const { W } = A, c = j * W + i;
   let k = 1;
   for (; k < 14; k++) if (isFloor(i - k, j - k) || isFloor(i - k, j - k + 1) || isFloor(i - k + 1, j - k)) break;
@@ -155,7 +155,7 @@ function cell(face: 'x' | 'y', p: number, c: number, z0: number, wide: number, h
   put(V((u, w, z) => mn(mx(oct(((u - c) / 0.17 + 40.5) % 1 * 0.17 - 0.085, w + 0.09, 0.028), ab(u - c) - wide), mx(oct(w + 0.09, z - m, 0.026), ab(u - c) - wide))), IRON, ubox(face, p, c - wide, -0.13, z0, c + wide, -0.05, z0 + high), false);
   if (lit) {
     put(V((u, w, z) => mx(ab(u - c) - wide, ab(w + 0.33) - 0.03, ab(z - m) - high / 2)), FIRE, ubox(face, p, c - wide, -0.36, z0, c + wide, -0.29, z0 + high), false);
-    A.lamp(face === 'y' ? c : p + 0.3, face === 'y' ? p + 0.3 : c, m, 2.2, 0.5, true);
+    A.lamp(face === 'y' ? c : p + 0.3, face === 'y' ? p + 0.3 : c, m, 2.2, 0.5, { dark: true });
   }
   if (hand) for (const s of [-1, 1]) put(V((u, w, z) => mn(capsule(u, w, z, [c + s * 0.1, -0.2, m - 0.2], [c + s * 0.1, 0.0, m - 0.02], 0.05, 0.055), box(u, w, z, c + s * 0.1, 0.0, m + 0.03, 0.07, 0.05, 0.07))), BONE, ubox(face, p, c + s * 0.1 - 0.08, -0.26, m - 0.28, c + s * 0.1 + 0.08, 0.06, m + 0.11), false);
 }
@@ -340,7 +340,7 @@ function rubble(X: number, Y: number, s: number): void {
     put((x, y, z) => { const u = x - X - p, v = y - Y - q, a = u * Math.cos(t) - v * Math.sin(t), b = u * Math.sin(t) + v * Math.cos(t); return mx(ab(a) - r, ab(b) - r * 0.8, z - r * 0.9 - a * k * 0.6); }, STONE, [X + p - 0.25, Y + q - 0.25, 0, X + p + 0.25, Y + q + 0.25, 0.3], false);
   }
 }
-export const lantern = (X: number, Y: number): void => A.lamp(X, Y, 0.3, 2.2, 0.55, true);
+export const lantern = (X: number, Y: number): void => A.lamp(X, Y, 0.3, 2.2, 0.55, { dark: true });
 export const planks = (w0: number) => (u: number): number => (ab(((u / w0 + 60) % 1) - 0.5) > 0.44 ? 0.02 : 0);
 function thing(t: Thing): void {
   const { x: X, y: Y, what } = t, s = Math.round(X * 31 + Y * 17), d = X + Y;
@@ -531,7 +531,7 @@ export function arch(X: number, Y: number, face: 'x' | 'y'): void {
   A.carve(V((u, w, z) => mx(ab(u - c) - r, -w - 1.9, z > 1.35 ? Math.hypot(u - c, z - 1.35) - r : -1)), ubox(face, p, c - r, -2, 0, c + r, 0.3, 2.4));
   put(V((u, w, z) => mx(ab(Math.hypot(u - c, z > 1.35 ? z - 1.35 : 0) - r - 0.16) - 0.17, w - 0.26, -w - 0.2)), STONE, ubox(face, p, c - r - 0.35, 0, 0, c + r + 0.35, 0.26, 2.7), false);
   put(V((u, w, z) => mx(ab(u - c) - r, z - 0.02 - mx(0, Math.floor(-w / 0.36)) * 0.26, w, -w - 1.9) * 0.7), STONE, ubox(face, p, c - r, -1.9, 0, c + r, 0, 1.5), false);
-  A.lamp(face === 'y' ? c : p - 0.6, face === 'y' ? p - 0.6 : c, 1.7, 3.6, 1.1, true);
+  A.lamp(face === 'y' ? c : p - 0.6, face === 'y' ? p - 0.6 : c, 1.7, 3.6, 1.1, { dark: true });
 }
 
 // --- what a dot is made of ---
