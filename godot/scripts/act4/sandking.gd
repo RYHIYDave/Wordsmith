@@ -1,4 +1,4 @@
-## THE BOSS OF THE OPEN DUNES (the desert's first floor): a giant king of scorpions. No name of his is chosen yet. Behind SANDKING_ON
+## THE BOSS OF THE OPEN DUNES (the desert's first floor): a giant king of scorpions. His name is NAME, for now. Behind SANDKING_ON
 ## (`--sandking=1`): off, he is laid nowhere and nothing of this is read but by the checks (check_sandking.gd).
 ## HIS PLACE: the bowl at the end of the open dunes (main.gd _build, the place "dunes": `lay`); any open ground will do.
 ## HIS PICTURES: assets/sandking/ (tools/sandking_bake.ts, from src/art/sandking.ts and sandking_moves.ts): one byte a dot, coloured by a
@@ -29,15 +29,18 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## (his own lengths to a tile)
 const U := 39.191835884530846
 ## His life and his blows by his place, the floor after the story's last: a little over the Moth's as she is fought (20,124 x 0.8; 140 to 197).
-const DEF := {"kind": "sandking", "name": "", "life": 780, "dmgMin": 29, "dmgMax": 41, "speed": 2.1, "radius": 1.7, "range": 10, "windup": 0.9,
+## (his blows are far over hers because each is so long told: weighed on careless heroes, who are to drink their flasks and now and then fall)
+## (his name on his bar and as he comes, for now: the one place it is written)
+const NAME := "The Buried Crown"
+const DEF := {"kind": "sandking", "name": NAME, "life": 780, "dmgMin": 29, "dmgMax": 41, "speed": 2.1, "radius": 1.7, "range": 10, "windup": 0.9,
 	"cooldown": 1.0, "xp": 1350, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
-const LAID := {"life": 17000.0, "dmg": [148.0, 206.0], "xp": 7600.0}
+const LAID := {"life": 17000.0, "dmg": [256.0, 356.0], "xp": 7600.0}
 ## (each blow's share of his blow; what it covers, tiles; the game's answer to it: held, kicked, thrown: ATTACK_STANDARD 4.2 part 2)
 const SPEAR := {"dmg": 1.25, "from": 1.8, "to": 11.4, "half": 0.8}
 const CRUSH := {"dmg": 1.5, "from": 1.8, "to": 9.8, "half": 1.35, "hold": 0.85}
 const TAIL := {"dmg": 2.1, "r": 1.5, "near": 5.2, "far": 9.8, "slide": 2.2}
 const SWEEP := {"dmg": 2.2, "from": 3.4, "to": 12.4, "slow": 0.68}
-const UP := {"dmg": 2.1, "r": 3.1}
+const UP := {"dmg": 1.95, "r": 3.1}
 const RUN := {"dmg": 0.45, "r": 1.15, "every": 1.4}
 ## (HE LINES HIMSELF UP: his pictures strike eight ways and no other, so he sidles till the hero lies on one of them, `pace` tiles a
 ## second, and slides what is left as he winds up, `most` tiles: where his claw is seen to fall, it falls, and there the mark is)
@@ -117,7 +120,7 @@ static func lay(main, at: Vector2, face := Vector2(1, 0)):
 		var info := {"sandking": {"sides": 8, "lists": FX.data()["lists"]}}
 		_art = BakedFigure.new("res://assets/sandking", "sandking", info)
 		_art.keep_ms = 700
-	var d := {"id": 990021, "kind": "sandking", "name": "", "x": at.x, "y": at.y, "r": DEF["radius"], "fx": face.x, "fy": face.y, "life": LAID["life"], "maxLife": LAID["life"],
+	var d := {"id": 990021, "kind": "sandking", "name": NAME, "x": at.x, "y": at.y, "r": DEF["radius"], "fx": face.x, "fy": face.y, "life": LAID["life"], "maxLife": LAID["life"],
 		"dmgMin": LAID["dmg"][0], "dmgMax": LAID["dmg"][1], "speed": DEF["speed"], "elite": false, "champion": false, "boss": true, "state": "sleep", "packId": -2, "xp": LAID["xp"],
 		"words": [], "half": [], "carries": ["heavy"], "a1": {}}
 	var m = preload("res://scripts/monster.gd").new()

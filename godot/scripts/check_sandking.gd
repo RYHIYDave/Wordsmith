@@ -5,12 +5,14 @@
 ##   moth     the Moth fought the same way on her own floor, for the longest frame beside his (her marks not read)
 ##   film     about a minute of him, for --write-movie: the ripple, the coming up, each blow, one taken, one chance used, the sinking sand, his death
 ##   off      the switch off: where he would lie, no king, and none of his pictures taken in
+##   poses    his entrance's five stills (WS_SK_SCENE: where tools/sandking_scene.ts and .py left their pictures), laid in the bowl
 ##   look     stills of each move and mark
 ##   With `--desert=1 --sandking=1`, where the open dunes are: in their bowl. Without: on the practice room's floor.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const SK := preload("res://scripts/act4/sandking.gd")
+const Eye := preload("res://scripts/act4/sandking_eye.gd")
 const FX := preload("res://scripts/act4/sandking_fx.gd")
 const BF := preload("res://scripts/baked_figure.gd")
 const Talents := preload("res://scripts/talents.gd")
@@ -34,6 +36,7 @@ func run(main, hero, d: String) -> void:
 		"look": await _look()
 		"moth": await _moth()
 		"off": await _off()
+		"poses": await _poses()
 		_:
 			var cl := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior ranger mage warlock brawler tinkerer"
 			for c in cl.split(" "):
@@ -43,6 +46,10 @@ func run(main, hero, d: String) -> void:
 
 ## The test hero of the story's end, on his ground, the boss before him.
 func _begin(cls: String, wake := true) -> void:
+	# (the bag, opened by the first word taken up from the last king: shut, or nothing goes on)
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
+		await M.get_tree().process_frame
 	M.set_class(cls, true)
 	Save.restore_run(M, M.trial_run(cls, 20))
 	M.loot.derive()
@@ -242,6 +249,15 @@ var evades := 0
 
 func _fight(cls: String, player: String) -> void:
 	await _begin(cls)
+	# (WS_SK_BLOW: his blows so many times as hard, to weigh them)
+	var blow := float(OS.get_environment("WS_SK_BLOW")) if OS.has_environment("WS_SK_BLOW") else 1.0
+	boss.dmg_min *= blow
+	boss.dmg_max *= blow
+	Eye.cut = 0
+	Eye.seen = 0
+	Eye.cut_in = {}
+	Eye.least = 1.0
+	var low := 1.0
 	h.stats["dodge"] = 0.0
 	h.stats["block_chance"] = 0.0
 	h.blow_log = []
@@ -305,6 +321,7 @@ func _fight(cls: String, player: String) -> void:
 		if h.life >= h.max_life - 0.5 and was < h.max_life * 0.5:
 			falls += 1
 		was = h.life
+		low = minf(low, h.life / h.max_life)
 		_play(t, player == "good", cls)
 	_still()
 	frames.sort()
@@ -325,11 +342,125 @@ func _fight(cls: String, player: String) -> void:
 	print("SANDKING   his sheets' formats (0: one byte a dot): %s; held once he lies under the sand: %.1f MB" % [kinds.keys(), SK.held(boss) / 1e6 if is_instance_valid(boss) else 0.0])
 	print("SANDKING %s %-8s %s in %.0f s (his life %d; by phase %s); falls %d, flasks %d, evades %d" % [player, cls, "won" if won else "NOT WON (his life %d left)" % boss.life, t, life0,
 		", ".join(phases.keys().map(func(k): return "%.0f" % phases[k])), falls, flasks, evades])
+	print("SANDKING   blows x%.2f; his life lowest %.0f%%; the camera: he was cut by the edge %d frames of %d within 8 tiles %s, drawn back to %.2f" % [blow, low * 100.0, Eye.cut, Eye.seen, Eye.cut_in, Eye.least])
 	print("SANDKING   begun %s; landed %s; the most of him a blow took %s" % [begun, landed, ", ".join(share.keys().map(func(k): return "%s %.0f%%" % [k, share[k] * 100.0]))])
 	print("SANDKING   held at most %.1f MB (%s); frames: longest %.0f ms (%s), 99 in 100 under %.0f, half under %.0f; sheets waited for: his %d (%.0f ms), his sand %d (%.0f ms); moves that waited for their pictures %d (%.2f s at most)" % [
 		most / 1e6, most_at, longest, longest_at, frames[int(frames.size() * 0.99)], frames[frames.size() / 2], BF.at_once, BF.at_once_ms, FX.at_once, FX.at_once_ms, SK.waits, SK.wait_longest])
 	print("SANDKING   his sand waited for: ", FX.why)
 	h.practice = false
+
+
+# --- HIS ENTRANCE'S STILLS ---
+
+func _picture(name: String, at: Vector2, sort := 0.0) -> Sprite2D:
+	var d := OS.get_environment("WS_SK_SCENE")
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [d, name]))
+	var s := Sprite2D.new()
+	s.centered = false
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.texture = ImageTexture.create_from_image(Image.load_from_file("%s/%s.png" % [d, name]))
+	s.position = Iso.to_screen(at.x, at.y) + Vector2(0, sort)
+	s.offset = Vector2(j["off"][0], float(j["off"][1]) - sort)
+	M._monsters.stands.add_child(s)
+	for l in j["lights"]:
+		var g := _round_light(Color(str(l["color"]), float(l["a"]) * 0.32), float(l["r"]) * 1.5)
+		g.position = Vector2(float(l["x"]) - float(j["ax"]), float(l["y"]) - float(j["ay"]) - sort)
+		s.add_child(g)
+	return s
+
+
+func _round_light(c: Color, r: float) -> Sprite2D:
+	var gr := Gradient.new()
+	gr.set_color(0, c)
+	gr.set_color(1, Color(c, 0.0))
+	var t := GradientTexture2D.new()
+	t.gradient = gr
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 256
+	var s := Sprite2D.new()
+	s.texture = t
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	s.scale = Vector2.ONE * r / 128.0
+	s.material = CanvasItemMaterial.new()
+	s.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return s
+
+
+func _poses() -> void:
+	await _begin("warrior", false)
+	_seasoned()
+	h.unhurt = true
+	h.practice = false
+	var c: Vector2 = boss.world
+	boss.queue_free()
+	await M._wait(0.3)
+	M._hud.visible = false
+	M._mini.visible = false
+	var V: Vector2 = M.get_viewport().get_visible_rect().size
+	var over := CanvasLayer.new()
+	over.layer = 60
+	M.add_child(over)
+	var dark := TextureRect.new()
+	var gr := Gradient.new()
+	gr.set_color(0, Color.WHITE)
+	gr.set_color(1, Color("#5a3f66"))
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.02, 0.62)
+	dark.texture = gt
+	dark.size = V
+	dark.material = CanvasItemMaterial.new()
+	dark.material.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	over.add_child(dark)
+	for y in [0.0, V.y - roundf(V.y * 0.09)]:
+		var b := ColorRect.new()
+		b.color = Color.BLACK
+		b.position = Vector2(0, y)
+		b.size = Vector2(V.x, roundf(V.y * 0.09))
+		over.add_child(b)
+	# (each: its pictures, where the hero stands from them and which way he looks, how near the camera is and where it looks, from them)
+	var S := [
+		{"pics": [["relics", 0.0], ["field", 0.0]], "hero": Vector2(5.9, 2.3), "zoom": 1.45, "look": Vector2(14, 0), "dark": 0.35},
+		{"pics": [["wander", -40.0]], "hero": Vector2(0, 0), "zoom": 1.7, "look": Vector2(0, 0), "face": Vector2(0.85, 0.53), "dark": 0.45},
+		{"pics": [["gone", -60.0]], "hero": Vector2(0.4, 5.6), "zoom": 2.0, "look": Vector2(-56, 10), "dark": 0.7},
+		{"pics": [["claw", 0.0]], "hero": Vector2(-1.9, 4.1), "zoom": 1.6, "look": Vector2(-44, -92), "dark": 1.0, "sun": true},
+		{"pics": [["whole", 0.0]], "hero": Vector2(-3.6, 5.9), "zoom": 1.15, "look": Vector2(22, -92), "dark": 0.55, "name": true},
+	]
+	for i in S.size():
+		var q: Dictionary = S[i]
+		var made: Array = []
+		for p in q["pics"]:
+			made.append(_picture(p[0], c, p[1]))
+		if q.has("sun"):
+			var sun := _round_light(Color("#ffc878", 0.62), 300.0)
+			sun.position = Iso.to_screen(c.x, c.y) + Vector2(30, -30)
+			sun.offset = Vector2(0, -90) / sun.scale
+			M._monsters.stands.add_child(sun)
+			made.append(sun)
+		gr.set_color(1, Color.WHITE.lerp(Color("#5a3f66"), float(q["dark"])))
+		h.world = c + q["hero"]
+		h._place()
+		var f: Vector2 = q.get("face", -(q["hero"] as Vector2)).normalized()
+		if q.has("name"):
+			M._hud.visible = true
+			M._hud.card_only = true
+			M.boss_card(SK.NAME, 4.0)
+			M._hud.card["at"] = 0.8
+		for n in (50 if q.has("name") else 12):
+			h._turn(f)
+			h.held = 0.3
+			h._cam.zoom = Vector2.ONE * float(q["zoom"])
+			h.lean = Iso.to_screen(c.x, c.y) + Vector2(q["look"]) - h.position - Vector2(0, -24)
+			M._mini.visible = false
+			await M.get_tree().process_frame
+		await _shot("pose%d" % (i + 1))
+		for s in made:
+			s.queue_free()
 
 
 func _off() -> void:
@@ -506,7 +637,8 @@ var filming := false
 
 
 func _film() -> void:
-	await _begin("warrior", false)
+	var who := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior"
+	await _begin(who, false)
 	_seasoned()
 	filming = true
 	seed(int(OS.get_environment("WS_SK_SEED")) if OS.has_environment("WS_SK_SEED") else 11)
@@ -544,7 +676,7 @@ func _film() -> void:
 		await M.get_tree().process_frame
 	await _dodge_till_up()
 	while H.act != null:
-		_hands(99.0, true, "warrior")
+		_hands(99.0, true, h.cls)
 		await M.get_tree().process_frame
 	_still()
 	await _make("sweep")
@@ -553,7 +685,7 @@ func _film() -> void:
 	boss.life = boss.max_life * 0.3
 	while H.a1.get("under") == null:
 		H.a1["again"] = 0
-		_hands(99.0, true, "warrior")
+		_hands(99.0, true, h.cls)
 		await M.get_tree().process_frame
 	await _dodge_till_up()
 	H.a1["again"] = 0
@@ -575,7 +707,7 @@ func _fight_for(secs: float) -> void:
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_hands(t, true, "warrior")
+		_hands(t, true, h.cls)
 
 
 func _stand_off(d: float) -> void:
@@ -600,7 +732,7 @@ func _dodge_act(after: bool) -> void:
 	while boss.h2.act != null and t < 8.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_hands(t, true, "warrior")
+		_hands(t, true, h.cls)
 		if not after and h.auto_attack:
 			h.auto_attack = false
 			h.auto_whirl = false
@@ -613,7 +745,7 @@ func _dodge_till_up() -> void:
 	while t < 16.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		_hands(t, true, "warrior")
+		_hands(t, true, h.cls)
 		if boss.h2.a1.get("under") != null:
 			gone = true
 		elif gone and boss.h2._id() == "comeup" and float(boss.h2.act["t"]) > 1.2:
