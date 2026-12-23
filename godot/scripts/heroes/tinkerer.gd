@@ -967,7 +967,7 @@ func _step_own(dt: float) -> void:
 	if h.monsters != null:
 		for k in range(h.monsters.decoys.size() - 1, -1, -1):
 			var d: Dictionary = h.monsters.decoys[k]
-			d["t"] = float(d["t"]) - dt
+			d["t"] = float(d["t"]) - (0.0 if h.scene_on else dt)
 			var g = d.get("golem")
 			if g != null and (g["act"] == "down" or not golems.has(g)):
 				d["t"] = 0.0
@@ -978,7 +978,7 @@ func _step_own(dt: float) -> void:
 				h.monsters.decoys.remove_at(k)
 	# (her tree's TAR: its puddles dry up)
 	for k in range(tars.size() - 1, -1, -1):
-		tars[k]["t"] = float(tars[k]["t"]) + dt
+		tars[k]["t"] = float(tars[k]["t"]) + (0.0 if h.scene_on else dt)
 		if float(tars[k]["t"]) >= float(_T()["tar"]["secs"]):
 			tars.remove_at(k)
 
@@ -996,6 +996,13 @@ func fallen(dt: float) -> void:
 
 ## (game.ts stepGolem) Her Golem `g`, each step.
 func _step_golem(g: Dictionary, dt: float) -> void:
+	# (a boss's entrance holds her, scene_safe.gd: it stands and holds its fire, its time standing still)
+	if h.scene_on and not g["act"] in ["down", "arrive", "jump"]:
+		if g["act"] != "stand":
+			_golem_idle(g)
+		g["held"] = -1.0
+		g["act_t"] = float(g["act_t"]) + dt
+		return
 	# (her tree's OVERDRIVE: it moves and strikes twice as fast, its time `gdt`; and GROWTH SERUM runs out)
 	var over: float = g.get("over_t", 0.0)
 	var gdt := dt * (float(_T()["overdrive"]["fast"]) if over > 0.0 and g["act"] != "down" else 1.0)
@@ -1025,7 +1032,7 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 		return
 	# (her tree's GUN ARM: its tesla coil zaps the enemy nearest it every second, from range)
 	var arm := arm_of()
-	if arm == "tesla" and g["act"] != "charge":
+	if arm == "tesla" and g["act"] != "charge" and not h.scene_on:
 		_tesla_coil(g, gdt)
 	if g["act"] == "charge":
 		_step_charge(g, gdt)
@@ -1408,6 +1415,9 @@ func _break_contraption(c: Dictionary) -> void:
 ## (game.ts updateTinkerer) Her Contraptions, each step: set up, they fire; their time up (LASTING and FLEETING: longer or shorter),
 ## they fall apart. Her tap's Swift and her Frenzied pace quicken their shots.
 func _step_contraptions(dt: float) -> void:
+	# (a boss's entrance holds her, scene_safe.gd: they hold their fire, their time standing still)
+	if h.scene_on:
+		return
 	var C := _C()
 	# (THE TINKERER'S BUILDS: Tesla Fence, lightning between every two set up near each other)
 	if TB.on and h.has("teslafence"):

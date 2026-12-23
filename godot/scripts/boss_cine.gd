@@ -12,9 +12,20 @@
 extends Node
 
 static var BOSS_INTROS := true
+## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
+## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. OFF: `--herobaroff=1` for a run (main.gd).
+static var HERO_BAR_OFF := false
+
+## ONE SIZE FOR THE SPOKEN LINE on the glass, in every entrance, whatever its camera does (monster.gd say_big): as big as the game's own
+## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). `--lineonesize=0` for
+## a run without (main.gd): each as big as its camera makes it.
+static var LINE_ONE_SIZE := true
+const LINE_BIG := 2.0
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
+const SceneSafe := preload("res://scripts/scene_safe.gd")
 
 ## (as unfinished_cine.gd: how long the framing takes to come in and to go; how much of the screen each bar takes; how close the
 ## camera comes; where on him it looks, game pixels up from his feet, and how far of the way from the hero to him)
@@ -36,7 +47,7 @@ const TOWARD := 0.9
 ##          the hero as it begins
 ##   idle   back to his stand
 ##   sound  the game's sound `name` at `db`
-##   kick   the screen kicked `n`
+##   kick   the screen kicked `n` (`down`: true: the picture thrown down only, never up)
 ##   hold   the game held `secs` (fx.gd hold_for: the art rulebook's Movement 7)
 ##   still  the picture he is in held `secs` (the beats after it are told their times with it in)
 ##   slam   (`behind`: its fire behind him, not over him) the Headsman's slam on the floor (perils.gd vault_slam), `fwd` tiles before him and `left` to his left as he is drawn
@@ -54,13 +65,28 @@ const TOWARD := 0.9
 ## HIS WAIT AT HIS WORK (`wait`): from the moment his floor is laid, at a place of his own and at his work, his list going round; the
 ## entrance goes on out of it (`wait`, `begin`, below).
 ## NO RING (`no_ring`: true): the dotted ring of his words is not drawn under him while he waits and through his entrance (shadows.gd).
+## NO SHADOW (`no_shadow`: true, with `no_ring`): nor his shadow: a scene that lays its own (shadows.gd).
 ## KEYS OF A SCENE THAT STAGES ITSELF, each off unless said:
 ##   `switch`  a static var of his file: off, he has no entrance (his opening as today)
 ##   `meet`    a boss with no gate: his fight begins as the hero comes within so many tiles of him, no sooner (doors.gd)
 ##   `walk`    {to, until}: till then the hero walks to where the file's function `to`(this entrance) says, instead of being held where he is
-##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
+##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business;
+##             {} for the stage's own. `cam_out`: true: asked as the framing goes out too (else the stage takes it out itself)
+##   `hero_whole`  [from, to]: seconds in which the hero's picture and shadow are whole between the bars (for the check)
+##   `no_line` true: he has no line and says none, whatever doors.gd LINES has for him (for the check, which else asks for it)
+##   `way`     (the check's) the file's function (the boss) -> {from, to}: where the hero is set down, and walks to, to come in as the game has him come
+##   `no_roar` true: a boss out on his ground wakes without his roar as it begins (doors.gd)
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
+##   `line_gap` how far from the nearest of his figure his line may stand, dots of the screen (for the check: 40 unless said)
+##   `hero_seen` the file's function (this entrance) -> 0 to 1: how much of the hero is drawn: for a shot whose edge they stand on, or that they would
+##             cover (the Warlock as the demon)
+##   `alone`   true: the Warlock's Bound Demon, as big as a boss, out of the picture: it fades as the framing comes in and is back as it goes.
+##             Only its picture: where it is and what it does are as they were
+##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
+##   `at_once` true: his scene begins the moment his fight does, not as his work comes round (`wait`)
+##   `walks`   true: he himself walks in it, his place going on with his steps (for the check, which else asks that it change once at most)
+##   `no_sound` {from, to}: every sound in the game cut dead between those seconds, and given back whole, whatever becomes of the scene (Silence)
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -139,6 +165,71 @@ class Mark:
 	var dead := false
 
 
+## EVERY SOUND CUT DEAD (`no_sound`): the music, the effects and the voices, on their own buses, by a gain of its own laid on each and
+## taken off again: the player's own levels (audio_opts.gd: the buses' volumes and mutes) are never touched. Out in FALL; back over RISE, the
+## square's own sounds first and the music MUSIC_LATE after. IT ALWAYS COMES BACK: at once while the game is paused or the app is put away (and
+## out again as the scene goes on), as the scene is cut short, and with this node, whatever takes it (the floor left, the game closed).
+class Silence:
+	extends Node
+	const BUSES := ["Effects", "Voices", "Music"]
+	const FALL := 0.05
+	const RISE := 0.3
+	const MUSIC_LATE := 0.15
+	var c
+	var away := false
+	var _gain := {}
+	var _k := {"Effects": 0.0, "Voices": 0.0, "Music": 0.0}
+	var _since := 0.0
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _process(dt: float) -> void:
+		if away or get_tree().paused:
+			_off()
+			return
+		var S: Dictionary = c.spec["no_sound"]
+		var on: bool = not c._out and not c.waiting and c.t >= float(S["from"]) and c.t < float(S["to"])
+		_since = 0.0 if on else _since + dt
+		for b in BUSES:
+			var was: float = _k[b]
+			if on:
+				_k[b] = move_toward(was, 1.0, dt / FALL)
+			elif b != "Music" or _since > MUSIC_LATE:
+				_k[b] = move_toward(was, 0.0, dt / RISE)
+			if _k[b] <= 0.0:
+				_drop(b)
+				continue
+			if not _gain.has(b):
+				_gain[b] = AudioEffectAmplify.new()
+				AudioServer.add_bus_effect(AudioServer.get_bus_index(b), _gain[b])
+			_gain[b].volume_db = maxf(-80.0, linear_to_db(maxf(0.0001, 1.0 - float(_k[b]))))
+
+	func _drop(b: String) -> void:
+		if not _gain.has(b):
+			return
+		var bus := AudioServer.get_bus_index(b)
+		for i in range(AudioServer.get_bus_effect_count(bus) - 1, -1, -1):
+			if AudioServer.get_bus_effect(bus, i) == _gain[b]:
+				AudioServer.remove_bus_effect(bus, i)
+		_gain.erase(b)
+
+	func _off() -> void:
+		for b in BUSES:
+			_k[b] = 0.0
+			_drop(b)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			away = true
+			_off()
+		elif what == NOTIFICATION_APPLICATION_RESUMED:
+			away = false
+
+	func _exit_tree() -> void:
+		_off()
+
+
 static var SWEEP_LOG := false
 ## (for the check: the last sweep, {kinds, handed, before, after, t, long, why}; empty before any)
 static var last_sweep := {}
@@ -186,7 +277,12 @@ func _sweep(why: String) -> void:
 
 
 func _exit_tree() -> void:
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = false
+	SceneSafe.let_go(self)
 	_fling_off()
+	_demon_seen(1.0)
+	_hero_seen(1.0)
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -216,6 +312,7 @@ var _moved := false
 var _pool: Node2D
 ## (his own file, for `own` beats)
 var own = null
+var _silence: Silence = null
 ## (SAFE FRAMING: the box all his entrance's pictures take, round his feet, world units; where his line goes over him, game pixels
 ## from his feet, worked out once; the longest of his lines' widths)
 var _box := Rect2()
@@ -315,7 +412,7 @@ static func begin(boss, h, mn) -> float:
 		# (`out`: how far round his work, seconds, the scene takes over; without it, at the round's end)
 		var out_at: float = float(w.spec["wait"].get("out", L))
 		w.lead = 0.0
-		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0:
+		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0 and not w.spec.get("at_once", false):
 			w.lead = fposmod(out_at - fmod(float(boss._anim_t), L), L)
 			if w.lead >= L - 0.001:
 				w.lead = 0.0
@@ -328,6 +425,7 @@ static func begin(boss, h, mn) -> float:
 		frame_on = Engine.get_frames_drawn()
 		frame_off = -1
 		last_sweep = {}
+		SceneSafe.hold(w, boss, h)
 		return w.long + w.lead
 	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
@@ -345,10 +443,16 @@ static func begin(boss, h, mn) -> float:
 	boss.cine = c
 	boss.mgr.add_child(c)
 	_on = c
+	# (NOBODY TOUCHES HIM while it holds him, and the others give way: scene_safe.gd)
+	SceneSafe.hold(c, boss, h)
 	return c.long
 
 
 func _ready() -> void:
+	if spec.has("no_sound") and _silence == null:
+		_silence = Silence.new()
+		_silence.c = self
+		add_child(_silence)
 	if main != null and main._hud != null:
 		_hud_was = [main._hud.visible, main._mini.visible if main._mini != null else true]
 
@@ -384,6 +488,8 @@ func _beat(b: Dictionary) -> void:
 			m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
 		"kick":
 			hero.kick(float(b["n"]))
+			# (`down`: true: it throws the picture down only, the ground toward us, never up: hero.gd kick_down)
+			hero.kick_down = bool(b.get("down", false))
 		"hold":
 			if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
 				m.mgr.fx.hold_for(float(b["secs"]))
@@ -541,6 +647,9 @@ func _process(dt: float) -> void:
 			# (the hero turned to face him, and held so)
 			if is_instance_valid(m) and not led:
 				var to_him: Vector2 = m.world - hero.world
+				# (`looks`: the hero turned to where his file's function says, not to him)
+				if spec.has("looks") and own != null:
+					to_him = Vector2(own.call(str(spec["looks"]), self)) - hero.world
 				if to_him.length() > 0.01:
 					hero.face = to_him.normalized()
 	if not is_instance_valid(m) or m.dead or not is_instance_valid(hero) or not hero.alive or t >= long:
@@ -548,6 +657,7 @@ func _process(dt: float) -> void:
 			m.cine = null
 			m.loop_list = ""
 		if not _out:
+			SceneSafe.let_go(self)
 			_fling_off()
 			if spec.has("walk") and is_instance_valid(hero):
 				hero.scene_pace = 0.0
@@ -565,6 +675,10 @@ func _process(dt: float) -> void:
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
 		_k = 0.0
+	if spec.has("hero_seen") and own != null:
+		_hero_seen(clampf(float(own.call(str(spec["hero_seen"]), self)), 0.0, 1.0) if not _out else 1.0)
+	if bool(spec.get("alone", false)):
+		_demon_seen(1.0 - _k if _k < 0.98 else 0.0)
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
 	if cam != null:
 		# (ZOOM, a beat's own (`zoom`): eased to it, as the framing comes in and goes)
@@ -594,9 +708,9 @@ func _process(dt: float) -> void:
 				aim = fa.lerp(ta, ks)
 				_zoom_now = lerpf(fz, tz, ks)
 		# (`cam`: the scene's own camera)
-		var free: bool = spec.has("cam") and is_instance_valid(m) and not _out
+		var F: Dictionary = own.call(str(spec["cam"]), self, V0) if spec.has("cam") and is_instance_valid(m) and (not _out or bool(spec.get("cam_out", false))) else {}
+		var free := not F.is_empty()
 		if free:
-			var F: Dictionary = own.call(str(spec["cam"]), self, V0)
 			aim = F["at"]
 			_zoom_now = float(F["zoom"])
 			_last_aim = aim
@@ -630,6 +744,8 @@ func _process(dt: float) -> void:
 		m.say_off = base + (_line_at if _line_at != null else Vector2.ZERO)
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
+	if HERO_BAR_OFF and is_instance_valid(hero):
+		hero.bar_off = _k >= 0.05
 	if main != null:
 		# (the screen's writing put away while the framing holds, his name alone drawn: hud.gd card_only)
 		if main._hud != null:
@@ -714,9 +830,13 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 			# (over his head; else beside it, its near edge SAY_BESIDE from his middle, on his left then his right: as _say_place tries)
 			var near: float = float(spec.get("line_beside", m.SAY_BESIDE))
 			# (as monster.gd _say_place tries a line in an entrance: beside his head on the hero's side, the other side, over his head)
-			var over_r := Rect2(m.position + 2.0 * Vector2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0), 2.0 * Vector2(lw, 25.0))
-			var left_r := Rect2(m.position + 2.0 * Vector2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
-			var right_r := Rect2(m.position + 2.0 * Vector2(near, -hd - 4.0 - 7.0 - 4.0), 2.0 * Vector2(lw + 4.0, 25.0))
+			# (as big as it is drawn at this shot's zoom, from the end nearest him: monster.gd say_big, say_grown)
+			var big: float = LINE_BIG / Z if LINE_ONE_SIZE else 1.0
+			var box := func(from: Vector2, r: Rect2) -> Rect2:
+				return Rect2(m.position + 2.0 * (from + (r.position - from) * big), 2.0 * r.size * big)
+			var over_r: Rect2 = box.call(Vector2(0.0, -hd - 3.0), Rect2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0, lw, 25.0))
+			var left_r: Rect2 = box.call(Vector2(-near, -hd), Rect2(-near - lw - 4.0, -hd - 4.0 - 7.0 - 4.0, lw + 4.0, 25.0))
+			var right_r: Rect2 = box.call(Vector2(near, -hd), Rect2(near, -hd - 4.0 - 7.0 - 4.0, lw + 4.0, 25.0))
 			var hero_right: bool = is_instance_valid(hero) and hero.position.x >= m.position.x
 			for r in ([right_r, left_r, over_r] if hero_right else [left_r, right_r, over_r]):
 				# (kept as far from the screen's edges and the bars as the line itself keeps: monster.gd SLIP_EDGE, game pixels)
@@ -880,6 +1000,23 @@ func _shot_aim(V: Vector2, Z: float) -> Vector2:
 		var B := _now_box().merge(_hero_box())
 		return Vector2(m.position.x + side * V.x / 6.0 / Z, B.get_center().y)
 	return _shot_box(false).get_center()
+
+
+## (`hero_seen`) How much of the hero is drawn, 0 to 1, his shadow and his light with him (shadows.gd asks whether he is seen).
+func _hero_seen(a: float) -> void:
+	if not is_instance_valid(hero) or not spec.has("hero_seen"):
+		return
+	hero.visible = a > 0.02
+	hero.modulate.a = a
+
+
+## (`alone`) How much of the Warlock's Bound Demon is seen, 0 to 1 (heroes/warlock_look.gd keeps `modulate` for its own coming and going).
+func _demon_seen(a: float) -> void:
+	if not is_instance_valid(hero) or hero.kit == null or hero.kit.get("look") == null or not is_instance_valid(hero.kit.look):
+		return
+	var d = hero.kit.look.get("_bound_node")
+	if d != null and is_instance_valid(d):
+		d.self_modulate.a = a
 
 
 ## IN NO FRAME IS THE HERO HALF CUT: where the frame would cut his picture at its side, it is moved, the least it can be, to take him
@@ -1068,7 +1205,8 @@ static func line_box(boss) -> Rect2:
 	# (a line that stands by his head (monster.gd _say_place, every boss's entrance): its slip where it is drawn)
 	if bool(boss._say_clear) and boss.say_over:
 		var at: Dictionary = boss._say_place()
-		return Rect2(boss.position + 2.0 * Vector2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0), 2.0 * Vector2(w, 17.0))
+		var r: Rect2 = boss.say_grown(Rect2(float(at["x"]) - floorf(w / 2.0), float(at["y"]) - rise - 3.0, w, 17.0), at, boss.say_big())
+		return Rect2(boss.position + 2.0 * r.position, 2.0 * r.size)
 	var y: float = float(boss.say_off.y) - float(boss._said_lift) - rise
 	return Rect2(boss.position + 2.0 * Vector2(float(boss.say_off.x) - floorf(w / 2.0), y - 3.0), 2.0 * Vector2(w, 17.0))
 

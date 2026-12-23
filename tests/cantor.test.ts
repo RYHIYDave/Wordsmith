@@ -65,6 +65,8 @@ function hue(r: number, g: number, b: number): [number, number] {
 test('he is in the game through art/act1_figs/cantor.ts alone, and his switch goes on with the descent', () => {
   // (who of the game imports this file: by where each import leads, not by its name)
   const users: string[] = [];
+  // (his entrance's drawing, art/cantor_scene.ts, is painted from by tools alone: it may read him, and nothing in src may read it)
+  const sceneUsers: string[] = [];
   for (const f0 of fs.readdirSync('src', { recursive: true })) {
     const f = f0.split('\\').join('/');
     if (!f.endsWith('.ts') || f.startsWith('dev') || f === 'art/cantor.ts') continue;
@@ -75,10 +77,12 @@ test('he is in the game through art/act1_figs/cantor.ts alone, and his switch go
         if (bit === '..') parts.pop();
         else if (bit !== '.') parts.push(bit);
       }
-      if (parts.join('/') === 'art/cantor') users.push(f);
+      if (parts.join('/') === 'art/cantor' && f !== 'art/cantor_scene.ts') users.push(f);
+      if (parts.join('/') === 'art/cantor_scene') sceneUsers.push(f);
     }
   }
   assert.equal(users.sort().join(', '), 'art/act1_figs/cantor.ts', 'only his figure imports him');
+  assert.equal(sceneUsers.join(', '), '', 'nothing of the game imports his entrance\'s drawing');
   assert.ok(FIG !== null && (FIG.switches ?? []).includes(CANTOR_ON), 'his figure holds his switch');
   useAct1Figs(true);
   assert.equal(CANTOR_ON.on, true, 'on with the descent');
