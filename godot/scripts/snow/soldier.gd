@@ -2,7 +2,10 @@
 ## Painted by src/art/snow_soldier.ts, baked by tools/godot_bake_snow.ts (godot/assets/snowfolk/), run on act1.gd's rules.
 ##   FROZEN he is scenery: asleep (monster.gd "sleep"), costing next to nothing, but he can be struck. battle.gd says when he thaws and when
 ##     he freezes: he keeps the picture he froze in, and what he has lost of his life stays lost.
-##   HE THAWS: he shivers in his ice (SHIVER), it bursts off him, and he comes, his colours coming back as he runs.
+##   HE THAWS: he shivers in his ice (SHIVER); the frost runs off him from his head down (THAWS), it bursts off his feet; he draws one breath,
+##     his eyes light (`w0`..: the wake of each frozen pose, 14 pictures), and he finishes the very blow he was struck still in.
+##   HE FREEZES AGAIN: he stops where he is, the frost climbs from his feet (FROSTS), and what he was doing goes on, slower and slower, till it
+##     is over his head.
 ##   ANGRY: struck in his ice, he and those by him come wherever the thaw is; CALM seconds with the hero past REACH tiles and he is ice again.
 ##   THE THRUST (frames 0 to 38): drawn back and held; home at frame 20: whoever stands before his point. The officer cuts.
 ##   A CHARGE (a shout broken): off down his line, straight, over whoever is in the way.
@@ -10,7 +13,14 @@ extends "res://scripts/act1/act1.gd"
 
 const DIR := "res://assets/snowfolk"
 const FIGURES := ["snow_a", "snow_b", "snow_c", "snow_d", "snow_o"]
-const SHIVER := 0.42
+const Ink := preload("res://scripts/snow/ink.gd")
+const SHIVER := 0.16
+const THAWS := 0.5
+const FROSTS := 0.55
+const WAKE := 14.0 / 30.0
+## (all of him under it; none of it left)
+const ALL := 1.2
+const NONE := -0.2
 const CALM := 3.0
 const REACH := 13.0
 ## (how long a dead man lies as he fell; how long till he is under the snow)
@@ -23,9 +33,14 @@ const CHARGE_PACE := 7.0
 const CHARGE_LONG := 1.5
 
 var frozen := true
-var ice := 1.0
+var ice := ALL
 ## (seconds left shivering before his ice bursts; less than 0: not thawing)
 var shiver := -1.0
+## (seconds into his waking, his ice gone; less than 0: not waking)
+var waking := -1.0
+var _quick := 1.0
+var _go_t := 0.0
+var _thawing := false
 var angry := false
 var calm := 0.0
 ## (stopped by HALT: seconds it still holds him, whatever is warm)
@@ -72,9 +87,15 @@ func wakes_alone() -> bool:
 
 ## (monster.gd step, asleep: nothing to do and nothing to draw anew but while the ice comes over him)
 func iced(m, dt: float) -> bool:
-	if ice < 1.0:
-		ice = minf(1.0, ice + dt * 2.2)
+	if ice < ALL:
+		ice = minf(ALL, ice + dt * (ALL - NONE) / FROSTS)
+		# (he labours on in it, slower and slower)
+		_go_t += dt * maxf(0.0, 1.0 - (ice - NONE) / (ALL - NONE))
+		var n: int = m.art.count(0, _froze[0])
+		var i := int(_go_t * m.art.fps(_froze[0]))
+		_froze[1] = i % n if _froze[0] in ["idle", "walk"] else mini(i, n - 1)
 		_wear(m)
+		return false
 	halted = maxf(0.0, halted - dt)
 	# (off his screen he is not drawn)
 	if not near(m):
@@ -99,7 +120,9 @@ func thaw(m, by_blow := false) -> void:
 	calm = 0.0
 	frozen = false
 	halted = 0.0
-	shiver = SHIVER * (0.35 if by_blow else 0.8 + 0.5 * m.own_seed)
+	shiver = SHIVER * (0.3 if by_blow else 0.6 + 0.8 * m.own_seed)
+	_quick = 2.2 if by_blow else 1.0
+	waking = -1.0
 	m.state = "chase"
 	m._cd = randf_range(0.0, 0.35)
 
@@ -111,15 +134,24 @@ func freeze(m, for_secs := 0.0) -> void:
 		broken(m, acts()[int(act["i"])], null)
 		act = null
 	# (the picture he is in, held)
-	var n: int = m.art.count(0, m._list)
-	var i := int(m._anim_t * m.art.fps(m._list))
-	_froze = [m._list, i % n if m._list in ["idle", "walk"] else mini(i, n - 1)] if shiver < 0.0 else _froze
+	if shiver >= 0.0 or (ice > NONE and waking < 0.0 and _froze[0].begins_with("p") and _thawing):
+		pass
+	elif waking >= 0.0:
+		_froze = ["w" + pose.substr(1), mini(int(waking * 30.0), 13)]
+		_go_t = waking
+	else:
+		var n: int = m.art.count(0, m._list)
+		var i := int(m._anim_t * m.art.fps(m._list))
+		_froze = [m._list, i % n if m._list in ["idle", "walk"] else mini(i, n - 1)]
+		_go_t = float(_froze[1]) / m.art.fps(m._list)
+	waking = -1.0
+	_thawing = false
 	frozen = true
 	angry = false
 	shiver = -1.0
 	charge = {}
 	halted = for_secs
-	ice = maxf(ice, 0.05)
+	ice = maxf(ice, NONE + 0.02)
 	m.state = "sleep"
 
 
@@ -130,6 +162,17 @@ func run_off(m, way: Vector2) -> void:
 	shiver = 0.12 + 0.25 * m.own_seed
 	# (each a little his own way, and some further than others: a rank let go, not one block)
 	charge = {"way": way.rotated((fmod(m.own_seed * 53.0, 1.0) - 0.5) * 0.42), "t": 0.0, "struck": {}, "long": CHARGE_LONG * (0.55 + 0.75 * fmod(m.own_seed * 17.0, 1.0))}
+
+
+## The blow he was struck still in, from where it stopped; its way is the way he was going.
+func _on_with_it(m, t: float, hero) -> void:
+	var f: Vector2 = m.face
+	if t >= 34.0 / 30.0:
+		return
+	start_act(m, acts(), 0, hero)
+	m.face = f
+	if act != null:
+		act["t"] = t
 
 
 func step(m, dt: float, hero) -> void:
@@ -146,12 +189,33 @@ func step(m, dt: float, hero) -> void:
 		if shiver >= 0.0:
 			m.state = "chase"
 			return
-		ice = 0.75
+		_thawing = true
 		if m.mgr.main != null and m.mgr.main.snow != null:
 			m.mgr.main.snow.bursts(m.world)
-	if ice > 0.0:
-		ice = maxf(0.0, ice - dt * 1.6)
+	if _thawing:
+		# THE FROST RUNS OFF HIM, from his head down
+		m.state = "chase"
+		ice = maxf(NONE, ice - dt * _quick * (ALL - NONE) / THAWS)
 		_wear(m)
+		if ice <= NONE:
+			_thawing = false
+			# (one frozen in a pose of the charge wakes out of it; one frozen in his running or his blow goes on with it)
+			waking = 0.0 if _froze[0].begins_with("p") else -1.0
+			if m.mgr.main != null and m.mgr.main.snow != null and near(m):
+				m.mgr.main.snow.breath(m)
+			if waking < 0.0 and _froze[0] == "attack":
+				_on_with_it(m, float(_froze[1]) / 30.0, hero)
+		return
+	if waking >= 0.0:
+		m.state = "chase"
+		waking += dt * _quick
+		if waking >= WAKE:
+			waking = -1.0
+			# (nobody near: he does not strike the air, he comes)
+			if charge.is_empty() and m.world.distance_to(hero.world) < 5.5:
+				_on_with_it(m, 16.0 / 30.0, hero)
+		else:
+			return
 	if not charge.is_empty():
 		_charging(m, dt, hero)
 		return
@@ -226,99 +290,39 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 # --- his colours ---
 
-## (coat, trim, felt, fur, hide: the red, the gold, the wine and the dun, each with its own caps)
+## (coat, trim, felt, fur: rust, undyed wool, slate and the dun, by the names their slots have; and three skins to each)
+const DUN := ["#22142a", "#40263a", "#614044", "#866052", "#a88464", "#caa882", "#f0d6ac"]
+const GREY := ["#1c1a34", "#343250", "#504e68", "#74727e", "#989490", "#bcb4a4", "#e8dcc4"]
 const COATS := [
-	{}, {"coat": "trim", "trim": "wine"}, {"coat": "wine"}, {"felt": ["#141430", "#24264c", "#3c406e", "#626894", "#9498bc"]},
-	{"coat": "trim", "trim": "wine", "felt": ["#1c1424", "#3a2a34", "#5e463e", "#8a6a52", "#bc9a74"]}, {"coat": "wine", "felt": ["#141430", "#24264c", "#3c406e", "#626894", "#9498bc"], "fur": ["#2a2436", "#4a4458", "#726a7e", "#a49cac", "#d8d0da"]},
-	{"coat": ["#2a1424", "#54283a", "#8a4240", "#bc6c4c", "#e6a270"], "fur": ["#2a2436", "#4a4458", "#726a7e", "#a49cac", "#d8d0da"]},
+	{}, {"coat": "trim", "trim": "wine"}, {"coat": "wine"}, {"felt": "wine", "trim": GREY},
+	{"coat": "trim", "trim": "coat", "felt": DUN}, {"coat": "wine", "trim": DUN, "felt": GREY, "fur": GREY}, {"coat": DUN, "trim": "wine", "fur": GREY},
 ]
-const SKINS := [["#6c4048", "#a26a5c", "#cc9478", "#e8b896", "#fcdcbc"], ["#5c363e", "#8c5a4e", "#b88066", "#d8a480", "#f0c8a4"], ["#4c2c36", "#744840", "#9c6a54", "#c08e70", "#dcb494"]]
-const INK := """
-shader_type canvas_item;
-uniform sampler2D pal : filter_nearest;
-uniform float ice = 0.0;
-uniform float coat = 0.0;
-uniform float edge = 1.0;
-uniform float seed = 0.0;
-varying vec4 own;
-const vec3 LYING[5] = vec3[5](vec3(0.329, 0.298, 0.58), vec3(0.498, 0.439, 0.698), vec3(0.706, 0.58, 0.769), vec3(0.918, 0.722, 0.706), vec3(1.0, 0.894, 0.808));
-const vec3 ICE[5] = vec3[5](vec3(0.251, 0.227, 0.486), vec3(0.431, 0.408, 0.714), vec3(0.643, 0.612, 0.863), vec3(0.855, 0.804, 0.949), vec3(1.0, 0.949, 0.918));
-float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float vn(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(r2(i), r2(i + vec2(1, 0)), f.x), mix(r2(i + vec2(0, 1)), r2(i + vec2(1, 1)), f.x), f.y);
-}
-void vertex() { own = COLOR; }
-void fragment() {
-	int d = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
-	if (d == 0) discard;
-	if (d == 3) { COLOR = vec4(1.0, 0.31, 0.541, 0.43 * edge * (1.0 - min(1.0, ice * 2.0))); }
-	else if (d == 1) { COLOR = vec4(vec3(0.055, 0.047, 0.141) * own.rgb, own.a); }
-	else {
-		vec3 c = texelFetch(pal, ivec2(d, int(coat + 0.5)), 0).rgb;
-		if (ice > 0.0) {
-			int tone = ((d - 10) % 10) / 2;
-			bool up = d % 2 == 1;
-			vec2 p = floor(UV / TEXTURE_PIXEL_SIZE) + seed * 97.0;
-			float n = vn(p / 6.0) * 0.7 + vn(p / 2.6) * 0.3;
-			if (n + (up ? 0.42 : 0.0) > 1.14 - 0.5 * ice) c = up ? LYING[min(4, tone + (n > 0.6 ? 1 : 0))] : ICE[tone];
-			else c = mix(c, ICE[min(4, tone + 1)], ice * 0.3);
-		}
-		COLOR = vec4(c * own.rgb, own.a);
-	}
-}
-"""
-## (one material to a coat and a tenth of ice, shared by all who are so: no number of a man's own is asked of the shader)
-static var _mats := {}
-static var _mat: ShaderMaterial = null
+static var _ink = null
 
 
-static func ink(coat: int, tenth: int) -> ShaderMaterial:
-	var key := coat * 16 + tenth
-	if not _mats.has(key):
-		var m: ShaderMaterial = _first().duplicate()
-		m.set_shader_parameter("coat", float(coat))
-		m.set_shader_parameter("seed", float(coat) * 0.37)
-		m.set_shader_parameter("ice", 0.0 if tenth > 10 else tenth / 10.0)
-		m.set_shader_parameter("edge", 0.0 if tenth > 10 else 1.0)
-		_mats[key] = m
-	return _mats[key]
-
-
-static func _first() -> ShaderMaterial:
-	if _mat == null:
-		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = INK
-		var S: Dictionary = info()["slots"]
-		var names := S.keys()
-		var img := Image.create(256, COATS.size() * 3, false, Image.FORMAT_RGBA8)
+static func ink():
+	if _ink == null:
+		var L := []
 		for v in COATS.size() * 3:
-			var C: Dictionary = COATS[v % COATS.size()]
-			for s in names.size():
-				var ramp = C.get(names[s], S[names[s]])
-				if ramp is String:
-					ramp = S[ramp]
-				if names[s] == "skin":
-					ramp = SKINS[v / COATS.size()]
-				for t in 5:
-					for u in 2:
-						img.set_pixel(10 + s * 10 + t * 2 + u, v, Color(str(ramp[t])))
-		_mat.set_shader_parameter("pal", ImageTexture.create_from_image(img))
-	return _mat
+			var c: Dictionary = COATS[v % COATS.size()].duplicate()
+			c["skin"] = info()["skins"][v / COATS.size()]
+			L.append(c)
+		_ink = Ink.new(info()["slots"], L, 76.0)
+	return _ink
 
 
 func _wear(m) -> void:
 	if m._sprite == null or not near(m):
 		return
 	_dressed = true
-	var k := 11 if m.dead else ceili(ice * 10.0)
-	# (the cold takes the dead: ice over him, and then the snow)
-	if m.dead and m._dead_for > COLD:
-		k = clampi(ceili((m._dead_for - COLD) * 7.0), 1, 10)
+	var h := ice
+	if m.dead:
+		# (the cold takes the dead: ice over him, and then the snow)
+		h = NONE if m._dead_for < COLD else NONE + (m._dead_for - COLD) * 1.6
+	var k: int = Ink.step_of(h) * 2 + (1 if m.dead else 0)
 	if k != _shown_ice:
 		_shown_ice = k
-		m._sprite.material = ink(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k)
+		m._sprite.material = ink().of(_coat + COATS.size() * (int(m.own_seed * 331.0) % 3), k >> 1, m.dead)
 
 
 func _undress(m) -> void:
@@ -344,5 +348,9 @@ func shown(m) -> Dictionary:
 		# (his ice cracking: he shakes in it)
 		m._sprite.position.x += 1.0 if fmod(shiver * 34.0, 2.0) < 1.0 else -1.0
 		return {"list": _froze[0], "i": _froze[1]}
+	if _thawing:
+		return {"list": _froze[0], "i": _froze[1]}
+	if waking >= 0.0:
+		return {"list": "w" + str(_froze[0]).substr(1), "i": mini(int(waking * 30.0), 13)}
 	return {}
 

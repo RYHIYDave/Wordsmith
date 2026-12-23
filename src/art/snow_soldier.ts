@@ -1,7 +1,7 @@
 // THE COMMON SOLDIER OF THE FROZEN ARMY, in motion, and his officer: what tools/godot_bake_snow.ts bakes. The figure is art/snow_army.ts's.
 import { norm } from './skeleton';
 import type { V3 } from './skeleton';
-import { TAU, easeIn, easeOut, keyed, linear, planted, stride } from './snow_kit';
+import { TAU, clamp01, easeIn, easeOut, keyed, linear, mix, planted, smooth, stride } from './snow_kit';
 import { POSES } from './snow_army';
 import type { ManLook } from './snow_army';
 
@@ -69,6 +69,16 @@ const DIE: Move = {
   ]),
 };
 const IDLE: Move = { frames: 40, hold: 10, pose: (f) => { const b = Math.sin((f / 40) * TAU); return { ...GUARD, hip: [0, 0, -5 + b * 0.7], handR: [-5, -10, 33 + b * 0.8], head: [-18, 0, 22 + b * 3] }; } };
+/** HE WAKES (14 frames): thawed, but in the pose he was struck still in; he draws one breath, all of his breast in it; his eyes light; and he
+ *  goes from there into the very blow he was making, drawn back as far as the blow itself draws him (frame 16 of it). */
+export const WAKE = 14, WAKE_INTO = 16;
+const loose = (p: P, held: boolean): P => { const w = norm(p.arm ?? [1, 0, 0.2]), h = p.handR ?? [6, -9, 33]; return { ...p, arm: w, handR: h, handL: p.both ? [h[0] + w[0] * p.both, h[1] + w[1] * p.both, h[2] + w[2] * p.both] : p.handL ?? [8, 10, 36], both: 0, ...(held ? { gripL: w } : {}) }; };
+const wake = (from: Omit<P, 'seed' | 'ice'>, into: Move): Move => ({ frames: WAKE, hold: 2, pose: (f) => {
+  const two = !!into.pose(WAKE_INTO).both, a = loose({ ...from, toeR: from.toeR ?? 0, toeL: from.toeL ?? 0, outR: from.outR ?? -10, outL: from.outL ?? 8, head: from.head ?? [0, 0, 0], wind: from.wind ?? [-0.9, 0.15, 0.22], shout: 0.8 } as P, two), b = loose({ toeL: 0, outR: -26, outL: 6, ...into.pose(WAKE_INTO) }, two);
+  const breath = Math.sin(clamp01(f / 7) * Math.PI), k = smooth((f - 5) / 8);
+  const q = mix(a, b, k), up = Math.sin(k * Math.PI) * 4, add3 = (v: V3, d: V3): V3 => [v[0] + d[0], v[1] + d[1], v[2] + d[2]];
+  return { ...q, chest: add3(q.chest as V3, [-13 * breath, 0, 0]), head: add3(q.head as V3, [-9 * breath, 0, 0]), hip: add3(q.hip as V3, [0, 0, 1.8 * breath]), footR: add3(q.footR as V3, [0, 0, up]), footL: q.footL, shout: breath > 0.4 ? 1 : q.shout, eyes: f < 6 ? 'shut' : 'awake' };
+} });
 const still = (p: Omit<P, 'seed' | 'ice'>, k = 0): Move => ({ frames: 1, hold: 1, pose: () => ({ ...p, drips: true, look: undefined, head: [(p.head ?? [0, 0, 0])[0], 0, (p.head ?? [0, 0, 0])[2] + k] }) });
 
 // THE OFFICER: the same man with a sabre
@@ -82,7 +92,7 @@ const OFF: Record<string, Move> = {
       [13, { hip: [-12, 0, -9], hips: [0, 0, -48], chest: [-6, -6, -40], head: [-4, 0, 78], handR: [-20, -12, 62], arm: norm([-0.9, -0.05, 0.35]) }], [18, { hip: [-13, 0, -10], handR: [-22, -11, 63] }],
       [19, { hip: [1, 0, -8], hips: [10, 0, -4], chest: [14, 0, -8], head: [-16, 0, 14], handR: [10, -15, 64], arm: norm([0.1, -0.2, 0.97]), shout: 1, wind: [-1, 0, 0.2] }, linear],
       [20, { hip: [12, 0, -11], hips: [16, 0, 30], chest: [32, 0, 36], head: [-30, 0, -56], handR: [33, -1, 36], arm: norm([0.94, 0.12, -0.24]) }, linear],
-      [22, { hip: [14, 0, -13], chest: [38, 0, 44], handR: [27, 12, 22], arm: norm([0.5, 0.8, -0.3]) }, easeOut], [27, { handR: [24, 15, 23], arm: norm([0.3, 0.92, -0.2]) }],
+      [22, { hip: [14, 0, -13], chest: [38, 0, 44], handR: [25, 17, 22], arm: norm([0.3, 0.92, -0.22]) }, easeOut], [27, { handR: [21, 19, 23], arm: norm([0.12, 0.98, -0.12]) }],
       [38, { ...EN }],
     ]);
     const R = planted(EN.footR as V3, [[2, 8, [-19, -6, 2.6], 4], [28, 35, EN.footR as V3, 4]]), L = planted(EN.footL as V3, [[17, 20, [27, 5, 2.6], 5], [30, 37, EN.footL as V3, 4]]);
@@ -92,10 +102,12 @@ const OFF: Record<string, Move> = {
   reel: { ...REEL, pose: (f) => ({ ...REEL.pose(f), kind: 'officer', both: 0 }) },
   p0: still({ ...POSES.point, handR: [-15, -14, 36], arm: [-0.72, -0.5, 0.1], handL: [12, 9, 44], hips: [4, 0, 0], chest: [8, 0, 0] }), p1: still(POSES.point), p2: still(POSES.halt),
 };
+for (const n of ['p0', 'p1', 'p2']) OFF['w' + n[1]] = wake(OFF[n].pose(0), OFF.attack);
 const MEN: Record<string, Move> = {
   idle: IDLE, walk: RUN, attack: THRUST, die: DIE, reel: REEL,
   p0: still(POSES.level), p1: still(POSES.drive), p2: still(POSES.high), p3: still(POSES.stoop), p4: still(POSES.gape), p5: still(POSES.reach),
 };
+for (let i = 0; i < 6; i++) MEN['w' + i] = wake(MEN['p' + i].pose(0), THRUST);
 export interface Shape { look: Partial<P>; moves: Record<string, Move> }
 /** Four men by head, beard and breadth, and the officer. */
 export const SOLDIERS: Readonly<Record<string, Shape>> = {

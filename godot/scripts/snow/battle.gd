@@ -227,7 +227,7 @@ func _warm(dt: float) -> void:
 			continue
 		# (one struck in his ice comes for as long as the hero is anywhere he might reach)
 		s.calm = 0.0 if s.angry and m.world.distance_squared_to(hero.world) < s.REACH * s.REACH else s.calm + dt
-		if s.calm > (s.CALM if s.angry else 0.12):
+		if s.calm > (s.CALM if s.angry else 0.12) and not (s._thawing or s.shiver >= 0.0):
 			s.freeze(m)
 			stats["froze"] += 1
 	stats["awake_most"] = maxi(stats["awake_most"], awake)
@@ -315,8 +315,12 @@ func _break(q: Dictionary, at: Vector2) -> void:
 
 
 func _bits_go(dt: float) -> void:
-	if _bits.is_empty():
+	if _bits.is_empty() and _breaths.is_empty():
 		return
+	for b in _breaths:
+		b["t"] += dt
+		b["p"] += b["v"] * dt * (1.0 - b["t"]) + Vector2(0, -16.0 * dt)
+	_breaths = _breaths.filter(func(b): return b["t"] < 0.8)
 	for b in _bits:
 		b["t"] += dt
 		if b["t"] > 0.0:
@@ -332,6 +336,8 @@ func _bits_go(dt: float) -> void:
 
 
 func _draw_bits() -> void:
+	_draw_breaths()
+	_bits_n.draw_set_transform(Vector2.ZERO)
 	var tex: Texture2D = load(DIR + "shouts.png")
 	for b in _bits:
 		_bits_n.draw_set_transform((b["p"] as Vector2).round() + b["r"].size / 2.0, snappedf(b["a"], 0.4), Vector2.ONE)
@@ -495,6 +501,24 @@ func grains(s: Vector2, n: int, force: float, high := 0.0) -> void:
 		_grains.set_instance_transform_2d(_next_grain, Transform2D(0.0, (s + Vector2(randf_range(-10, 10), randf_range(-4, 4) - randf() * high)).round()))
 		_grains.set_instance_custom_data(_next_grain, Color(_t + randf() * 0.05, randf_range(-1, 1) * force, -randf_range(0.2, 1.0) * force * 1.3, randf()))
 		_next_grain = (_next_grain + 1) % GRAINS
+
+
+## His breath as he wakes: a soft heap of steam, gone upward and thinner (seen against the cold: the shader of the grains is not for it).
+var _breaths: Array = []
+func breath(m) -> void:
+	var f: Vector2 = Iso.to_screen(m.face.x, m.face.y).normalized()
+	_breaths.append({"p": Iso.to_screen(m.world.x, m.world.y) + Vector2(0, -56) + f * 11.0, "v": f * 26.0, "t": 0.0, "s": randf() * 9.0})
+
+
+func _draw_breaths() -> void:
+	for b in _breaths:
+		var k: float = b["t"] / 0.8
+		for i in 5:
+			var r := (2.0 + 5.5 * sqrt(k)) * (1.0 - 0.14 * i)
+			var at: Vector2 = b["p"] + Vector2(sin(b["s"] + i * 2.1) * r * 0.8, -i * 2.2 * k - cos(b["s"] + i * 1.7) * r * 0.35)
+			var c := Color(1.0, 0.94, 0.9) if i > 2 else Color(0.86, 0.78, 0.86)
+			_bits_n.draw_rect(Rect2((at - Vector2(r, r * 0.6)).snapped(Vector2(2, 2)), Vector2(r * 2, r * 1.2).snapped(Vector2(2, 2))), Color(c, 0.5 * (1.0 - k)))
+			_bits_n.draw_rect(Rect2((at - Vector2(r * 0.65, r * 0.95)).snapped(Vector2(2, 2)), Vector2(r * 1.3, r * 1.9).snapped(Vector2(2, 2))), Color(c, 0.35 * (1.0 - k)))
 
 
 var _crack_t := 0.0

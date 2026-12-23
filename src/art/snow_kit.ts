@@ -14,7 +14,19 @@ export const len3 = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
 export const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const lerp3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-export const shadeOf = (r: Ramp, k: number): string => r[Math.max(0, Math.min(4, Math.round(k)))];
+/** SEVEN TONES (snow_light.ts): a list of five and the seven it stands for. Named ones have colours of their own; others go between their own. */
+export const SEVEN = { on: false };
+const SEVENS = new Map<Ramp, readonly string[]>();
+export function ramp7(...c: string[]): Ramp { const five = [c[0], c[1], c[3], c[4], c[6]] as unknown as Ramp; SEVENS.set(five, c); return five; }
+export function seven(r: Ramp): readonly string[] {
+  let s = SEVENS.get(r);
+  if (!s) {
+    s = Array.from({ length: 7 }, (_, i) => { const k = (i * 2) / 3, a = Math.min(3, Math.floor(k)), t = k - a; return '#' + [1, 3, 5].map((o) => Math.round(parseInt(r[a].slice(o, o + 2), 16) * (1 - t) + parseInt(r[a + 1].slice(o, o + 2), 16) * t).toString(16).padStart(2, '0')).join(''); });
+    SEVENS.set(r, s);
+  }
+  return s;
+}
+export const shadeOf = (r: Ramp, k: number): string => (SEVEN.on ? seven(r)[Math.max(0, Math.min(6, Math.round(k * 1.5)))] : r[Math.max(0, Math.min(4, Math.round(k)))]);
 export const hash = (a: number, b: number, s: number): number => {
   const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453;
   return v - Math.floor(v);
