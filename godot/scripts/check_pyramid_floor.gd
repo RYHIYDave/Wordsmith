@@ -9,7 +9,9 @@
 ##   film    (the first laying) about a minute: the heads, the rank, a mirror struck, a trap used on a pack, the gold door (with --write-movie)
 ##   tempt   ten seconds of the first mirror, restless till it is struck (with --write-movie)
 ##   pit     (the second laying) some thrown into the pit (with --write-movie)
-##   statues the rows' places, statues stood in each for the picture: `--seated=<folder>` with y.png, x.png and at.json
+##   statues the rows' places, statues stood in each for the picture: `--seated=<folder>` with <who>_y.png, <who>_x.png and at.json
+##   walls   every painting with him before it, and the wall half way to the next
+##   heads   (the first laying) past the pharaoh's wall and the boat's, nobody else there (with --write-movie)
 ##   cost    the worst screens' draw calls and pictures held
 extends RefCounted
 
@@ -49,6 +51,8 @@ func run(main, hero, d: String) -> void:
 		"mirrors": await _mirrors_film()
 		"cost": await _cost()
 		"tempt": await _tempt_film()
+		"walls": await _walls()
+		"heads": await _heads_film()
 		"statues": await _statues()
 		"pit": await _pit_film()
 		_: await _stills()
@@ -209,11 +213,11 @@ func _rules() -> void:
 	var pink := 0
 	var hid := 0
 	for f in P._fig:
-		pink += 1 if f["k"] == "spear" else 0
+		pink += 1 if str(f["k"]).begins_with("guard") else 0
 	for id in P._packs:
 		if P._packs[id]["how"] in ["wall", "rank"]:
 			hid += P._packs[id]["all"].size()
-	_is(pink == hid, "%d painted spearmen with pink eyes, %d monsters in the walls" % [pink, hid])
+	_is(pink == hid, "%d painted guards with pink eyes, %d monsters in the walls" % [pink, hid])
 	# the door is shut
 	_is(not _flood(M.map.start, false).has(_gold_tile()), "the gold room is shut at first")
 	# heads
@@ -223,16 +227,28 @@ func _rules() -> void:
 	for id in P._packs:
 		if P._packs[id]["how"] == "rank":
 			P._packs[id]["how"] = "wait"
-	await _at(Vector2(R["at"].x + 4.0, y), 0.4)
-	await _at(Vector2(R["at"].x - 4.0, y), 0.4)
+	await _at(Vector2(R["at"].x + 4.0, y), 2.8)
+	await _at(Vector2(R["at"].x - 4.0, y), 1.2)
 	R["how"] = "rank"
 	_is(int(P.told.get("heads", 0)) - had > 6, "%d heads turned as he went by" % (int(P.told.get("heads", 0)) - had))
+	await _rules_walls()
 	# the rank
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.held_in:
 			m.damage(999999.0)
 	await _at(_past_rank(), 1.9)
 	_is(int(P.told.get("stepped out", 0)) >= R["figs"].size(), "the rank: %d of %d stepped out at once behind him" % [int(P.told.get("stepped out", 0)), R["figs"].size()])
+	# one killed half out of the wall leaves nothing standing in it
+	var W: Dictionary = P._packs.values().filter(func(q): return q["how"] == "wall" and not q["out"])[0]
+	h.world = M._free_near(W["at"] + Vector2(1.0, 1.0) * 1.5)
+	W["out"] = true
+	P._begin_coming(W)
+	await M._wait(0.3)
+	var half: Array = W["line"].filter(func(q): return q["is"] == 1 and q["pic"] != null)
+	for q in half:
+		q["m"].damage(999999.0)
+	await M._wait(0.2)
+	_is(not half.is_empty() and half.all(func(q): return q["pic"] == null), "%d killed half out of the wall: gone from it" % half.size())
 	# the beam: it burns them and not him
 	# (lifted off, not killed: a body that falls by a mirror turns it)
 	for m in M._monsters.list.duplicate():
@@ -828,13 +844,91 @@ func _statues() -> void:
 	for i in P.land["statues"].size():
 		var S: Dictionary = P.land["statues"][i]
 		var w: String = S["wall"]
-		var tex := ImageTexture.create_from_image(Image.load_from_file("%s/%s.png" % [from, w]))
-		var made: Array = []
-		for a in S["seats"]:
-			var p := Vector2(a, S["at"] + S["off"]) if w == "y" else Vector2(S["at"] + S["off"], a)
-			made.append(P._stand(tex, [0, 0, tex.get_width(), tex.get_height(), -float(J[w][0]), -float(J[w][1])], Iso.to_screen(p.x, p.y), p.x + p.y))
+		for k in S["kings"]:
+			var key: String = "%s_%s" % [k["who"], w]
+			if not J.has(key):
+				continue
+			var tex := ImageTexture.create_from_image(Image.load_from_file("%s/%s.png" % [from, key]))
+			var p := Vector2(k["along"], S["at"] + S["off"]) if w == "y" else Vector2(S["at"] + S["off"], k["along"])
+			P._stand(tex, [0, 0, tex.get_width(), tex.get_height(), -float(J[key][0]), -float(J[key][1])], Iso.to_screen(p.x, p.y), p.x + p.y)
 		var mid := (float(S["from"]) + float(S["to"])) / 2.0
 		await _at(Vector2(mid, S["at"] + 5.4) if w == "y" else Vector2(S["at"] + 5.4, mid), 0.1)
 		_kill_near(16.0)
 		await M._wait(0.8)
 		await _snap("statues_%d" % i)
+
+
+## The paintings: before the pharaoh's, no two heads in three turn together, and his the last; in one hall nobody looks; by the last door
+## all look to it.
+func _rules_walls() -> void:
+	for q in P._paint:
+		if q["mode"] == "look" and q["heads"].is_empty():
+			continue
+		var mid := (float(q["from"]) + float(q["to"])) / 2.0
+		if q["mode"] == "door":
+			_is(q["heads"].all(func(H): return H["look"] in ["a", "b"]), "%s: all have turned to the door" % q["s"])
+			continue
+		await _at(Vector2(float(q["at"]) + 3.2, mid) if q["x"] else Vector2(mid, float(q["at"]) + 3.2), 0.1)
+		h._turn(Vector2(1, 0) if q["x"] else Vector2(0, 1))
+		var was: Array = q["heads"].map(func(H): return H["look"])
+		var times := {}
+		for t in 130:
+			await M.get_tree().process_frame
+			for i in was.size():
+				if q["heads"][i]["look"] != was[i]:
+					was[i] = q["heads"][i]["look"]
+					if not times.has(i):
+						times[i] = t / 6
+		if q["mode"] == "none":
+			_is(times.is_empty(), "%s: nobody looks" % q["s"])
+			continue
+		var most := 0
+		for a in times.values():
+			most = maxi(most, times.values().count(a))
+		_is(times.size() >= mini(3, was.size() - 3) and most <= 2, "%s: %d of %d heads turned, at most %d at once" % [q["s"], times.size(), was.size(), most])
+		for i in was.size():
+			if q["heads"][i]["way"] == "last" and times.has(i):
+				_is(times[i] == times.values().max(), "%s: the last is the last" % q["s"])
+
+
+func _walls() -> void:
+	h.unhurt = true
+	await M._wait(5.5)
+	for i in P._paint.size():
+		var q: Dictionary = P._paint[i]
+		var mid := (float(q["from"]) + float(q["to"])) / 2.0 + 1.0
+		await _at(Vector2(float(q["at"]) + 3.4, mid) if q["x"] else Vector2(mid, float(q["at"]) + 3.4), 0.1)
+		_kill_near(18.0)
+		h._turn(Vector2(0, 1))
+		await M._wait(2.4)
+		await _snap("wall_%d_%s" % [i, q["s"]])
+
+
+func _heads_film() -> void:
+	h.unhurt = true
+	DirAccess.make_dir_recursive_absolute(dir + "/film")
+	M.loot.msgs.clear()
+	var shot := false
+	for name in ["pharaoh", "boat"]:
+		var q: Dictionary = P._paint.filter(func(p): return p["s"] == name)[0]
+		var y: float = float(q["at"]) + 3.0
+		var a: float = float(q["to"]) + 7.0
+		var b: float = float(q["from"]) + 1.0
+		await _at(Vector2(a, y), 0.1)
+		_kill_near(26.0)
+		await M._wait(5.0 if not shot else 0.6)
+		_kill_near(26.0)
+		if not shot:
+			RenderingServer.frame_post_draw.connect(_frame)
+			shot = true
+		await _until(2.4, Vector2((float(q["from"]) + float(q["to"])) / 2.0 + 1.0, y), 0.0)
+		_push(Vector2.ZERO)
+		h._turn(Vector2(0, 1))
+		await M._wait(3.6)
+		h._turn(Vector2(0, -1))
+		await M._wait(1.6)
+		await _until(1.8, Vector2(b - 3.0, y), 0.0)
+		_push(Vector2.ZERO)
+		await M._wait(0.8)
+	RenderingServer.frame_post_draw.disconnect(_frame)
+	print("PYRAMID told %s" % P.told)
