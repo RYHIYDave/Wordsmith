@@ -164,6 +164,9 @@ func _life() -> void:
 
 func _rift() -> void:
 	var r = M.rift
+	if not preload("res://scripts/rift.gd").RIFT:
+		_line(r == null, "its switch off: no rift")
+		return
 	if r == null:
 		_line(false, "no rift was laid on floor 5")
 		return
@@ -236,6 +239,24 @@ func _left() -> void:
 	await _close()
 	var r := _run_kept()
 	_line(r.get("keep", {}).get("place") == "floor4" and r.has("fallen") == (M._arg("fell") == "1"), "THE APP CLOSED: the floor kept, %d dead; his talents %s" % [_dead_in(r.get("keep", {})), r.get("talents")])
+
+
+## (--step=look: pictures: the cards, one chosen after another, and the day's panel, `--now=` the day)
+func _look() -> void:
+	var ts = M._title.get_child(0)
+	await _go(0.5)
+	ts.open_cards()
+	await _go(1.5)
+	for c in M._arg("cards").split(",", false):
+		ts.cards.chosen = c
+		await _go(1.5)
+		await M._snap("%s/card_%s.png" % [dir, c])
+	M._resume()
+	await _go(1.0)
+	var P2 := preload("res://scripts/daily/daily_panel.gd")
+	P2.open(M, M.Daily.today())
+	await _go(1.0)
+	await M._snap("%s/day_%d.png" % [dir, M.Daily.today()])
 
 
 func _back() -> void:

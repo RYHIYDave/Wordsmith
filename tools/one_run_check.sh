@@ -4,7 +4,7 @@
 OUT=$(realpath -m "$1"); mkdir -p "$OUT"; ROOT=$(cd "$(dirname "$0")/.." && pwd); HOME_=$(mktemp -d)
 one() { # <save home> <log> <more flags>
   local X=$1 L=$2; shift 2
-  XDG_DATA_HOME=$X timeout 280 godot --headless --path "$ROOT/godot" --fixed-fps 30 -- --only=onerun --run=1 --splash=0 --phone=1266x585 --touch=1 --shots="$OUT" "$@" > "$OUT/$L.txt" 2>&1
+  XDG_DATA_HOME=$X timeout 280 godot --headless --path "$ROOT/godot" --fixed-fps 30 -- --only=onerun --run=1 --splash=0 --phone=1266x585 --touch=1 --shots="$OUT" "$@" $MORE > "$OUT/$L.txt" 2>&1
 }
 old() { # <normal|hardcore>
   local X; X=$(mktemp -d); local F="$ROOT/docs/audit/2026-12-23/one-life/old_saves/$1.json"

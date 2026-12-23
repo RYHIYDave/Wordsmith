@@ -20,7 +20,7 @@ def marks(): return {f: hashlib.sha256(open(f'{u}/{f}', 'rb').read()).hexdigest(
 bad = 0
 def step(name, testpage=1):
     global bad
-    g = ['timeout', '240'] + (['xvfb-run', '-a', 'godot', '--rendering-driver', 'opengl3'] if SEEN else ['godot', '--headless'])
+    g = ['timeout', '400'] + (['xvfb-run', '-a', 'godot', '--rendering-driver', 'opengl3'] if SEEN else ['godot', '--headless'])
     log = f'{OUT}/{name}.txt'
     subprocess.run(g + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=testpage', f'--step={name}', '--splash=0', '--phone=1266x585', '--touch=1', f'--shots={OUT}', '--shop=fake', '--ad=fake']
                    + (['--testpage=1'] if testpage else []), stdout=open(log, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})

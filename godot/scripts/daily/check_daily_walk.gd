@@ -35,7 +35,8 @@ func race(main, hero) -> Dictionary:
 	h.unhurt = OS.get_environment("WS_WALK_SAFE") == "1"
 	h.practice = false
 	h.blow_log = []
-	if M._touch != null:
+	# (filmed, the phone's own buttons stay on the glass, their hands off him: check_play_film.gd)
+	if M._touch != null and over == null:
 		M._touch.on = false
 	if OS.has_environment("WS_WALK_PROBE"):
 		# (which doors, levers and bosses he can reach from where he comes in, every lever's gate raised)

@@ -75,6 +75,13 @@ func _at_board():
 	h._place()
 	await _go(0.4)
 	_line(M.prompt()[1] == "testboard", "at it: \"%s\"" % M.prompt()[0])
+	if DisplayServer.get_name() != "headless":
+		# (beside it for its picture, so that it is seen whole; the lines said as he comes in gone)
+		h.world = b.spot() + Vector2(1.2, -0.7)
+		h._place()
+		await _go(1.0)
+		M.loot.msgs = []
+		await _go(3.5)
 	await _shot("board_%s" % M._arg("step"))
 	return b.open_page()
 

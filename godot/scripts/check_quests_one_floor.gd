@@ -54,7 +54,7 @@ func run(main, hero, d: String) -> void:
 func _hero(c: int, home := true) -> void:
 	M.endless = 0
 	M.in_endless = false
-	var r: Dictionary = M.trial_run("warrior", clampi(c + 1, 2, 20))
+	var r: Dictionary = M.trial_run(M._arg("hero") if M._arg("hero") != "" else "warrior", clampi(c + 1, 2, 20))
 	for k in ["feather", "roll", "jar", "bird", "captainJar", "court", "clapper", "wardHunt", "citySeals"]:
 		r[k] = ""
 	for k in ["pieces", "rollPages", "pages", "birdParts"]:
@@ -746,7 +746,7 @@ func _p_royals() -> void:
 # --- the old saves ---
 
 func _old(c: int, with: Dictionary) -> Array:
-	var r: Dictionary = M.trial_run("warrior", clampi(c + 1, 2, 20))
+	var r: Dictionary = M.trial_run(M._arg("hero") if M._arg("hero") != "" else "warrior", clampi(c + 1, 2, 20))
 	for k in ["feather", "roll", "jar", "bird", "captainJar", "court"]:
 		r[k] = ""
 	for k in ["pieces", "rollPages", "pages", "birdParts"]:
@@ -806,7 +806,7 @@ func _p_old() -> void:
 
 ## The line said as he comes into town.
 func _p_oldlate() -> void:
-	var r: Dictionary = M.trial_run("warrior", 10)
+	var r: Dictionary = M.trial_run(M._arg("hero") if M._arg("hero") != "" else "warrior", 10)
 	r.merge({"cleared": 9, "way": 10, "feather": "given", "pieces": 3, "roll": "given", "meld": "open", "ring": true, "furnace": "done"}, true)
 	Save.restore_run(M, r)
 	M.trial = 0

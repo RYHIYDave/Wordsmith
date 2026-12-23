@@ -118,7 +118,8 @@ if __name__ == '__main__':
     others = {'demonhero': {}, 'tinkturrets': {}}
     for i, day in enumerate(DAYS):
         if day[2] == 'warlock':
-            e, b = make((day[0], day[1], 'demon', AS_DEMON[day[3]]) + tuple(day[4:]))
+            # (made ready two floors lower than another hero: on the Warlock's footing he was home in under three minutes)
+            e, b = make((day[0], day[1], 'demon', AS_DEMON[day[3]], max(2, (day[4] if len(day) > 4 else max(4, day[0])) - 2)))
             bad += [f'day {i + 1}, the Demon: {x}' for x in b]
             others['demonhero'][str(i + 1)] = {k: v for k, v in e.items() if v != out[i][k]}
         if day[2] == 'tinkerer':

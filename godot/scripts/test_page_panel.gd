@@ -187,8 +187,9 @@ func _draw() -> void:
 		if b["do"] == "row":
 			var on: bool = rows.has(b["id"])
 			_box(r, T["bg2"], CYAN if on else T["edge"])
-			PF.draw(self, str(b["row"][1]), r.position.x + 8.0, r.position.y + floorf(r.size.y / 2.0) - 9.0, P["white"] if on else T["text"], {})
-			PF.draw(self, str(b["row"][2]), r.position.x + 8.0, r.position.y + floorf(r.size.y / 2.0) + 3.0, T["dim"], {"font": "small"})
+			PF.draw(self, str(b["row"][1]), r.position.x + 8.0, r.position.y + floorf(r.size.y / 2.0) - 11.0, P["white"] if on else T["text"], {})
+			PF.draw(self, str(b["row"][2]), r.position.x + 8.0, r.position.y + floorf(r.size.y / 2.0) + 2.0, T["dim"],
+				{"font": "normal" if PF.width(str(b["row"][2])) < r.size.x - 76.0 else "small"})
 			var sw := Rect2(r.end.x - 58.0, r.position.y + 3.0, 55.0, r.size.y - 6.0)
 			_box(sw, Color("#0f4a56") if on else T["slot"], CYAN if on else T["edgeHi"])
 			PF.draw(self, "ON" if on else "OFF", sw.position.x + floorf(sw.size.x / 2.0), my, CYAN if on else T["dim"], {"align": "center"})

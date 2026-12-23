@@ -9,9 +9,10 @@ if what == 'play':
     u = f'{x}/godot/app_userdata/' + re.search(r'config/name="([^"]+)"', open(f'{ROOT}/godot/project.godot').read())[1]; os.makedirs(u)
     d = json.load(open(f'{ROOT}/docs/audit/2026-12-23/one-life/old_saves/normal.json')); r = d['run']
     kit = json.load(open(f'{ROOT}/godot/assets/loot/trials.json'))['trials']['warrior'][os.environ.get('KIT', '5')]
-    r.update(cls='warrior', level=kit['level'], attrs=kit['attrs'], gear=kit['gear'], bag=[], front=[['fire'], ['power'], [None]], behind=[['leech'], ['vast'], [None]], words={}, picks={}, points=0,
-             talents=['greatsword', 'gswhirlwind'], way=2, cleared=1, depth=2, oneLife=True, caved=True, b5Mended=True, furnace='', meld='', gold=120, bird='', birdParts=0)
+    r.update(cls='warrior', level=kit['level'], attrs=kit['attrs'], gear=kit['gear'], bag=[], front=[['fire'], ['power'], [None]], behind=[['leech'], ['vast'], [None]], picks={}, points=0,
+             talents=['greatsword', 'sweepingcut'], way=2, cleared=1, depth=2, oneLife=True, caved=True, b5Mended=True, furnace='asked', asked=True, body=True, burnTut='done', words={}, meld='', gold=120, bird='', birdParts=0)
     for k in ('visit', 'endless', 'keep'): r.pop(k, None)
+    d['meta'].update(classWords=['warlock', 'tinkerer', 'brawler'], taught=True)
     json.dump(d, open(f'{u}/wordsmith_save.json', 'w'))
     open(f'{u}/owned.cfg', 'w').write('[owned]\n\nclasses=["warlock", "tinkerer", "brawler"]\n')
     now = 20810 * 86400 + 8 * 3600 + (int(os.environ.get('DAY', '5')) - 1) * 86400

@@ -34,7 +34,7 @@ def run(row, half, src):
     old = f'{OUT}/{row}.{half}.json'; json.dump(src, open(old, 'w')); json.dump(src, open(f'{u}/wordsmith_save.json', 'w'))
     log = f'{OUT}/{row}.{half}.txt'
     subprocess.run(['timeout', '280', 'godot', '--headless', '--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=runsaves', f'--run={int(half == "on")}', f'--row={row}',
-        f'--half={half}', f'--old={old}', '--cavein=1', '--whirl1=1', '--splash=0', '--phone=1266x585', '--touch=1', f'--shots={OUT}'], stdout=open(log, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
+        f'--half={half}', f'--old={old}', '--cavein=1', '--whirl1=1', '--splash=0', '--phone=1266x585', '--touch=1', f'--shots={OUT}'] + os.environ.get('MORE', '').split(), stdout=open(log, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
     return json.load(open(f'{u}/wordsmith_save.json')), [l.rstrip() for l in open(log, errors='replace') if l.startswith('RUNSAVES') or 'SCRIPT ERROR' in l or ' at: ' in l and '.gd' in l]
 import re
 NAME = re.search(r'config/name="([^"]+)"', open(f'{ROOT}/godot/project.godot').read())[1]
