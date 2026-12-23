@@ -90,6 +90,9 @@ func one(cls: String, hand: String, n: int, cap: float) -> void:
 		if boss.waits:
 			continue
 		t += dt
+		if M._arg("walks") != "":
+			# (as if she walked up to him: what is thrown at her is thrown short, as it was)
+			boss.speed = float(boss.def.get("speed", 2.0))
 		frames += 1
 		acts[P.F.stage] += dt
 		if P.F.move != was:

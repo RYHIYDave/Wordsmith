@@ -2437,6 +2437,9 @@ func _badges_hidden() -> bool:
 	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
 	if boss and _in_entrance():
 		return true
+	# (the Moth painted anew: her words go with her, as the last of her is ash: moth_fight.gd _last)
+	if boss and kind == "moth" and h2 != null and "bare" in h2 and (dead or h2.bare > 0.9):
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
