@@ -154,12 +154,17 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var his := Rect2(him + Vector2(-80, -190), Vector2(160, 206))
 	var room := Vector2(V.x, high)
 	a = _whole(a, his, H, room)
-	b = _whole(b, his, H, room, true)
+	# (THE MAGE turns to look at him at 1.57 s and her staff comes 16 dots nearer the edge in that one frame: the camera hopped after it a frame late, a
+	# corner of her in the picture. So the shots without the hero keep clear of the widest she is, from the first)
+	var Hw := H
+	if is_instance_valid(c.hero) and str(c.hero.cls) == "mage":
+		Hw = H.merge(Rect2(c.hero.position.x - 60.0, H.position.y, 120.0, H.size.y))
+	b = _whole(b, his, Hw, room, true)
 	# (the three as close as holds them, their bells at the top of their swing)
 	var U3: Rect2 = K.box3
 	var z3: float = clampf(minf((V.x - 24.0) / U3.size.x, (high - 12.0) / U3.size.y), 1.5, 2.25)
 	var three := {"at": U3.get_center(), "zoom": z3}
-	three = _whole(three, U3, H, room, true)
+	three = _whole(three, U3, Hw, room, true)
 	# (the choir, and the hero with it where that costs it nothing of its size; else the hero left out whole)
 	var U: Rect2 = K.box.merge(H)
 	var z: float = clampf(minf((V.x - 24.0) / U.size.x, (high - 16.0) / U.size.y), 0.8, 1.35)
