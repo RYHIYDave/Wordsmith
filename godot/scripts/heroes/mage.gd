@@ -213,6 +213,9 @@ func _orb_wave(i: int, at: Vector2, rad: float, frac: float, echo: bool, leaves:
 
 ## (game.ts updateOrbs) Every orb that is out sends its waves, and goes when its time is up.
 func _step_orbs(dt: float) -> void:
+	# (a boss's entrance holds her, scene_safe.gd: they hang as they are)
+	if h.scene_on:
+		return
 	for k in range(orbs.size() - 1, -1, -1):
 		var o: Dictionary = orbs[k]
 		var i: int = o["skill"]
@@ -433,7 +436,7 @@ func _step_tree(dt: float) -> void:
 				_spark_t = float(C["spark"])
 				h._tell({"t": "spark", "x": h.world.x, "y": h.world.y, "el": "lightning", "n": 3})
 	# (Stormcaller: every two seconds, lightning strikes an enemy near her)
-	if h.has("stormcaller") and not town and h.monsters != null:
+	if h.has("stormcaller") and not town and h.monsters != null and not h.scene_on:
 		_storm_t -= dt
 		if _storm_t <= 0.0:
 			var T: Dictionary = _TT()["stormcaller"]
@@ -618,6 +621,8 @@ func aura_kind() -> String:
 
 
 func _step_aura(dt: float, town: bool) -> void:
+	if h.scene_on:
+		return
 	var A: Dictionary = Talents.D["swapTune"]["aura"]
 	var kind := aura_kind()
 	var asked: bool = Input.is_action_just_pressed("change") or h.get("auto_change") == true
