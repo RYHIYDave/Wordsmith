@@ -20,7 +20,7 @@ const WOOD: Ramp = ['#1c1018', '#3a2228', '#5e3c38', '#8c6250', '#c09a78'];
 const IRON: Ramp = ['#14101e', '#2e2a40', '#565270', '#9a94b0', '#efe8f4'];
 const BRASS: Ramp = ['#3a200e', '#6e4414', '#b07c24', '#e8bc4a', '#fff0a0'];
 const HAND: Ramp = ['#2a1c30', '#52405a', '#847088', '#b8a4b0', '#e8d8d8'];
-const DRIED: Ramp = ['#3a1c34', '#6a3a4c', '#9c6464', '#cc9a88', '#f0d0b4'];
+const DRIED: Ramp = ['#2a1228', '#4c2438', '#74404a', '#9a5e5a', '#c48a78'];
 const DEADSKIN: Ramp = ['#4c3450', '#8c6a7c', '#c8a8a4', '#ecd8c8', '#fff8ea'];
 
 const MAN: Frame = { hipU: 30, hipOut: 3.4, thigh: 15.2, shin: 14.6, waist: [0, 0, 34], shoulder: [0, 8.6, 49], neck: [0.8, 0, 52], armUp: 13, armFore: 13 };
@@ -58,8 +58,8 @@ export const WC_BEAT: WcPose = {
 };
 /** DYING: down on his knees, his hands open before him, and the salt up over him. */
 export const WC_SALT: WcPose = {
-  ...WC_STAND, hip: [-2, 0, -15], hips: [4, 0, 0], chest: [10, -4, 6], head: [-22, 6, 6],
-  handR: [17, -16, 33], handL: [19, 14, 37], footR: [-15, -6, 2.4], footL: [-14, 6, 2.4], kneeR: [1, 0, -0.4], kneeL: [1, 0, -0.4],
+  ...WC_STAND, hip: [-2, 0, -15], hips: [4, 0, 0], chest: [-6, -4, 6], head: [-24, 6, 6],
+  handR: [13, -17, 54], handL: [16, 14, 59], footR: [-15, -6, 2.4], footL: [-14, 6, 2.4], kneeR: [1, 0, -0.4], kneeL: [1, 0, -0.4],
   pole: null, salted: 1, sway: [-1, 0, 0],
 };
 

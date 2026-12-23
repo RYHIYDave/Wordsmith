@@ -3,12 +3,12 @@ import { Px } from '../engine/px';
 import { BW_CANVAS, BW_LEAP, BW_REAR, BW_STRANDED, BW_SWIM, babyWorm } from './saltfolk_worm';
 import { CR_CANVAS, CR_DOWN, CR_NAKED, CR_SHUT, CR_STAND, CR_TOP, saltCrab } from './saltfolk_crab';
 import { WC_BEAT, WC_CANVAS, WC_OPEN, WC_SALT, WC_STAND, saltCultist } from './saltfolk_cultist';
-import { drip, floorAt, ripples, splash, splinters } from './saltfolk_kit';
+import { drip, floorAt, ripples, splash, splinters, waterline } from './saltfolk_kit';
 import type { Canvas } from './desert_kit';
 
 type Paint = (yaw: number) => { px: Px };
 export const SALT_POSES: Record<string, { C: Canvas; paint: Paint }> = {
-  worm_swim: { C: BW_CANVAS, paint: (y) => babyWorm(y, BW_SWIM) },
+  worm_swim: { C: BW_CANVAS, paint: (y) => { const { px } = babyWorm(y, BW_SWIM); waterline(px, 3, 2); return { px }; } },
   worm_rear: { C: BW_CANVAS, paint: (y) => babyWorm(y, BW_REAR) },
   worm_leap: { C: BW_CANVAS, paint: (y) => {
     const { px } = babyWorm(y, BW_LEAP);
@@ -35,7 +35,7 @@ export const SALT_POSES: Record<string, { C: Canvas; paint: Paint }> = {
   cult_beat: { C: WC_CANVAS, paint: (y) => saltCultist(y, WC_BEAT) },
   cult_salt: { C: WC_CANVAS, paint: (y) => saltCultist(y, WC_SALT) },
   crab_naked: { C: CR_CANVAS, paint: (y) => saltCrab(y, CR_NAKED) },
-  fx_ripples: { C: { w: 200, h: 120, ax: 100, ay: 60 }, paint: (y) => { const px = new Px(200, 120); ripples(px, 100, 60, y, 66, 2); return { px }; } },
+  fx_ripples: { C: { w: 240, h: 150, ax: 120, ay: 75 }, paint: (y) => { const px = new Px(240, 150); ripples(px, 120, 75, y, 84, 2); return { px }; } },
 };
 export function saltPose(name: string, yaw: number): { px: Px; C: Canvas } {
   const p = SALT_POSES[name];

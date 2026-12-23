@@ -28,9 +28,10 @@ export interface BwPose {
   show?: number;
 }
 /** SWIMMING, the hump of it over the water: its back and its crystals, no more. */
-export const BW_SWIM: BwPose = { spine: [[-38, 0, -9], [-25, 0, -2], [-10, 0, 5], [5, 0, 4], [18, 0, -4], [27, 0, -13]], look: [1, 0, -0.4], open: 0, turn: 0, back: [0, 0, 1], fat: 1 };
-/** REARED OUT OF THE WATER, looking for him: its bud of a head swung to one side. */
-export const BW_REAR: BwPose = { spine: [[-8, 0, -10], [-9, 1, 2], [-8, 2, 13], [-3, 1, 23], [4, -1, 29], [11, -2, 30]], look: [1, -0.15, -0.12], open: 0.6, turn: 0.5, back: [-1, 0, 0.6], fat: 1.1, show: 0.5 };
+export const BW_SWIM: BwPose = { spine: [[-34, 0, -12], [-22, 0, -3], [-9, 0, 7], [4, 0, 6], [15, 0, -4], [23, 0, -14]], look: [1, 0, -0.4], open: 0, turn: 0, back: [0, 0, 1], fat: 1 };
+/** REARED OUT OF THE WATER, scenting for him, its mouth spread. (OUT OF THE WATER ITS MOUTH IS NEVER SHUT, and its neck never bare of
+ *  crystals: pale, smooth and shut it is taken for something it is not.) */
+export const BW_REAR: BwPose = { spine: [[-10, 0, -12], [-15, 2, 1], [-12, 5, 14], [-2, 4, 22], [6, -1, 30], [15, -4, 39]], look: [1, -0.2, 0.15], open: 0.92, turn: 0.5, back: [-0.8, 0, 0.8], fat: 1.0, show: 0.6 };
 /** THE LEAP at its top: all of it out of the water, bent like a bow, its mouth thrown open down on him. */
 export const BW_LEAP: BwPose = { spine: [[-39, 0, 9], [-29, 3, 25], [-15, 2, 38], [2, -1, 43], [18, -2, 40], [30, -1, 32]], look: [0.95, 0, -0.35], open: 1, turn: 0.5, back: [0, 0, 1], fat: 1.12, show: 0.75 };
 /** CAUGHT OUT OF THE WATER: on its side, bent double, beating. */
@@ -82,8 +83,8 @@ export function babyWorm(yaw: number, pose: Partial<BwPose> = {}, C: Canvas = BW
   // ITS FIRST CRYSTALS, biggest behind the neck
   const rose = g.sc.mat({ ramp: ROSE, crease: 0, paint: cubePaint(ROSE) });
   const vio = g.sc.mat({ ramp: VIOLET, crease: 0, paint: cubePaint(VIOLET) });
-  for (let i = 0; i < 8; i++) {
-    const t = 0.3 + 0.075 * i;
+  for (let i = 0; i < 11; i++) {
+    const t = 0.2 + 0.07 * i;
     const w = norm(sub(at(Math.min(1, t + 0.03)), at(t - 0.03)));
     const b = norm(sub(Q.back, mul(w, dot3(Q.back, w))));
     const s = cross(w, b);

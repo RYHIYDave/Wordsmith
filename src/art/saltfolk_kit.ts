@@ -178,12 +178,12 @@ export function ripples(px: Px, x: number, y: number, yaw: number, long: number,
   const at = (f: number, l: number): readonly [number, number] => { const q = floorAt(yaw, f, l); return [x + q[0], y + q[1]]; };
   for (const s of [1, -1]) for (let k = 0; k < 4; k++) for (let t = 0; t < long; t += 1.2) {
     const q = t / long;
-    if (hash(Math.floor(t / 7), k * 3 + s, seed) < 0.25 + q * 0.5 + k * 0.1) continue;
-    const l = s * (4 + t * (0.42 - k * 0.09));
+    if (hash(Math.floor(t / 7), k * 3 + s, seed) < 0.1 + q * 0.4 + k * 0.1) continue;
+    const l = s * (4 + t * (0.5 - k * 0.1));
     const [X, Y] = at(18 - t - k * 7, l + Math.sin(t * 0.3 + k) * 0.8);
-    const a = Math.round(235 * (1 - q) ** 0.8);
-    dot(px, X, Y, k % 2 ? '#f6e6dc' : '#ecb888', q < 0.4 ? 2 : 1, a);
-    dot(px, X, Y + 2, '#2f2147', q < 0.5 ? 2 : 1, a);
+    const a = Math.round(235 * (1 - q) ** 0.5);
+    dot(px, X, Y, k % 2 ? '#ecb888' : '#f6e6dc', q < 0.75 ? 2 : 1, a);
+    if (k < 2) dot(px, X, Y + 2, '#2f2147', q < 0.5 ? 2 : 1, a);
   }
   // (the crack: it runs before it, forked)
   for (let b = 0; b < 2; b++) {
@@ -211,5 +211,17 @@ export function drip(px: Px, seed = 1): void {
     if (low[x] < 0) continue;
     const n = hash(Math.floor(x / 5), 1, seed) < 0.55 ? 1 : 3;
     for (let i = 0; i < n; i++) if (hash(x, i + 2, seed) < 0.4) dot(px, x, low[x] + 2 + hash(x, i + 9, seed) ** 1.6 * 34, DROPS[Math.floor(hash(x, i, seed) * 4)], hash(x, i + 20, seed) < 0.35 ? 2 : 1, 255, true);
+  }
+}
+/** WHERE IT GOES INTO THE WATER: its lowest dots broken up by the water's own, so that it lies in it and not on it. */
+export function waterline(px: Px, deep: number, seed = 1): void {
+  for (let x = 0; x < px.w; x++) {
+    let y = px.h - 1;
+    while (y >= 0 && !px.d[(y * px.w + x) * 4 + 3]) y--;
+    if (y < 0) continue;
+    const cut = Math.round(deep * (0.5 + 0.5 * Math.sin(x * 0.55 + seed)) + 2);
+    for (let i = 0; i < cut; i++) px.d[((y - i) * px.w + x) * 4 + 3] = 0;
+    if (hash(Math.floor(x / 3), 1, seed) < 0.7) dot(px, x, y - cut + 1, DROPS[1 + Math.floor(hash(x, 2, seed) * 3)], hash(x, 3, seed) < 0.3 ? 2 : 1);
+    if (hash(x, 4, seed) < 0.16) dot(px, x, y - cut - 3 - hash(x, 5, seed) * 9, DROPS[Math.floor(hash(x, 6, seed) * 4)], 2);
   }
 }

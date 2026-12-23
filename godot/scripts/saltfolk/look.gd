@@ -52,6 +52,9 @@ func run(main, hero, dir: String) -> void:
 				under.move_child(s, S._mirror.get_index() + 1)
 				continue
 			S.stands.add_child(s)
+			# (what lies in the water to its back has nothing under it to be mirrored)
+			if n.begins_with("worm_swim"):
+				continue
 			var r := Sprite2D.new()
 			r.texture = s.texture
 			r.centered = false
