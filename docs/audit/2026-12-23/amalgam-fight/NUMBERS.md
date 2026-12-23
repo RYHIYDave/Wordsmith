@@ -42,3 +42,8 @@ Measured (`tools/amalgam_deadly.sh`: the two hands, six heroes, two fights each;
 The fan's gaps: at 4.3 tiles two lines are 1.28 apart and each strikes 0.6 to either side: between two arms there is as good as no gap, as today.
 
 PICTURES, baked: 1,456, 106.0 MB in its fight at one byte a dot (limit 110; today's sheets 515), 12.8 MB on disk (its entrance with it, 11.0 MB more in memory only while that plays).
+
+Measured again with everything in (the new hall's branch merged, the camera, the entrance; `deadly/after_the_merge.txt`):
+- middling: fell in 0 of 12; 2 blows, both devour, on average 28%, the biggest 29%. Never dodges: fell in 0 of 12; 21 blows, on average 18%, the biggest 29%.
+- least warning: devour 1.18 s, rain 1.22 s, floor arms 1.23 s, fan 1.29 s.
+- its moves (`moves_check.txt`): 13 ok, 1 bad. The floor arms' raised hands come to 39 dots from the top of the screen, one inside the 40 its name and life take, for three pictures.
