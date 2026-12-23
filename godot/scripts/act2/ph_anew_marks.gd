@@ -669,7 +669,7 @@ static func _operation(P, c: CanvasItem, p: Dictionary) -> void:
 	var M = load("res://scripts/act2/ph_marks.gd")
 	var coat := (Iso.to_screen(src.world.x, src.world.y) if him else mid) - Vector2(0, 74)
 	var coat_floor: Vector2 = src.world if him else Vector2(p["x"], p["y"])
-	for tl in M._tools(float(p["x"]), float(p["y"]), t, coat, coat_floor, FR):
+	for tl in M._tools(float(p["x"]), float(p["y"]), t, coat, coat_floor, FR, FR * 0.5, FR * 0.56):
 		if tl["smear"] != null:
 			# (torn sheets of light behind each as it closes)
 			var a: Vector2 = tl["smear"][0]

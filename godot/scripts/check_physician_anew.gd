@@ -13,7 +13,7 @@ const PH := preload("res://scripts/act2/physician.gd")
 ## [name, act, seconds into it, where the hero stands from him (tiles)]
 const POSES := [
 	["rap", 0, [0.55, 0.84, 0.94, 1.02], Vector2(2.6, 0.3)], ["draw", 1, [0.8, 1.07, 1.12, 1.4, 2.5], Vector2(3.0, 0.6)], ["rounds", 4, [0.8, 0.96, 1.1, 2.3], Vector2(3.4, 1.6)],
-	["diagnose", 2, [1.0, 1.6], Vector2(4.2, 1.2)], ["operate", 3, [0.5, 1.1, 1.41, 1.5, 1.9], Vector2(4.2, 1.2)],
+	["diagnose", 2, [1.0, 1.6], Vector2(4.2, 1.2)], ["operate", 3, [0.5, 1.1, 1.36, 1.41, 1.5, 1.9], Vector2(4.2, 1.2)],
 ]
 
 var M

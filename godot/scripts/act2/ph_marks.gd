@@ -782,7 +782,8 @@ static func _operation(P, c: CanvasItem, p: Dictionary) -> void:
 
 ## toolsAt: where each of his instruments is `t` seconds into his operation, round the spotlight at (x, y) (picture pixels: the
 ## art's own), the way its point faces, its glint along it (or none, -99), its smear (from, to) or null.
-static func _tools(x: float, y: float, t: float, coat: Vector2, coat_floor: Vector2, field := -1.0) -> Array:
+## (`meet`, `sink`: how far from the middle they close to, and stand in the boards; he painted anew: a ring wide enough to see the hero in)
+static func _tools(x: float, y: float, t: float, coat: Vector2, coat_floor: Vector2, field := -1.0, meet := 0.3, sink := 0.62) -> Array:
 	var out: Array = []
 	var fly0: float = OP["fly"][0]
 	var fly1: float = OP["fly"][1]
@@ -827,20 +828,19 @@ static func _tools(x: float, y: float, t: float, coat: Vector2, coat_floor: Vect
 		var from := _at(x + ca * rb, y + sa * rb, high)
 		if t <= PH.OP_HIT + 1e-6:
 			var u := _c01((t - strike0) / (PH.OP_HIT - strike0))
-			var rr := rb + (float(OP["meet"]) - rb) * u
+			var rr := rb + (meet - rb) * u
 			var rP := _at(x + ca * rr, y + sa * rr, high * (1.0 - 0.25 * u))
 			out.append({"kind": kind, "P": rP, "dir": mid - from, "glint": 0.0, "smear": [from, rP]})
 			continue
 		# (slammed point-down into the boards round the middle, leaning out, quivering)
 		var s := t - PH.OP_HIT
-		var sink: float = OP["sink"]
 		var tip := _at(x + ca * sink, y + sa * sink, 0.0)
 		var handle := _at(x + ca * (sink + 0.4), y + sa * (sink + 0.4), 40.0)
 		var lean0 := atan2(tip.y - handle.y, tip.x - handle.x)
 		var lean := lean0 + 0.2 * sin(s * 44.0 + i) * exp(-s * 3.5)
 		var dirS := Vector2(cos(lean), sin(lean))
 		var stuck_mid := tip - dirS * TOOL_LONG * size * 0.4
-		var met := _at(x + ca * float(OP["meet"]), y + sa * float(OP["meet"]), high * 0.75)
+		var met := _at(x + ca * meet, y + sa * meet, high * 0.75)
 		if t < float(OP["pull"]):
 			var u := _sm(s / float(OP["stuck"]))
 			var Pp := met + (stuck_mid - met) * u
