@@ -21,6 +21,11 @@ var _now: Image
 var _breath := 0.6
 var _hush := 0.0
 var _bright := 0.0
+var _fight := 0.0         # 0 to 1: he is being fought, and the rift burns at half
+var _boss = null
+var _wide := -1.0          # how long ago the hero came through the threshold, seconds; -1, not now
+var _was_part := 0
+var _wide_at := Vector2.ZERO
 var _deep2: Array = []
 var _in_temple := 0.0
 var _temple_door := -1
@@ -90,9 +95,10 @@ func _process(dt: float) -> void:
 		_deep2[i].material.set_shader_parameter("slid", _deep[i].material.get_shader_parameter("slid"))
 		_deep2[i].material.set_shader_parameter("shown", _in_temple)
 	_breathe(dt)
+	_come_through(dt)
 	var mid := _mid()
 	for l in _hung:
-		var on: bool = absf(l[4].x - mid.x) < 700.0 and absf(l[4].y - mid.y) < 420.0
+		var on: bool = absf(l[4].x - mid.x) < 800.0 and absf(l[4].y - mid.y) < 500.0
 		l[2].visible = on
 		if on:
 			l[2].rotation = snappedf(_swing(l[3]) * 0.2, 0.02)
@@ -162,19 +168,19 @@ func _draw_way() -> void:
 	var dark := PackedVector2Array()
 	for i in 24:
 		dark.append(up + Vector2(cos(TAU * i / 24.0) * 32.0, sin(TAU * i / 24.0) * 16.0))
-	_way.draw_colored_polygon(dark, Color(0.05, 0.1, 0.17, 0.72))
+	_way.draw_colored_polygon(dark, Color(0.03, 0.08, 0.15, 0.82))
 	for i in 72:
 		var u := TAU * i / 72.0
-		var c := Color(0.42, 0.95, 1.0, a) if i % 9 < 7 else Color(0.85, 1.0, 1.0, a)
+		var c := Color(0.08, 0.72, 0.86, a) if i % 9 < 7 else Color(0.5, 0.95, 1.0, a)
 		_way.draw_rect(Rect2((up + Vector2(cos(u) * 28.0, sin(u) * 14.0)).snapped(Vector2(2, 2)) - Vector2(1, 1), Vector2(4, 2)), c)
 	for i in 8:
 		var u := TAU * (i + 0.5) / 8.0
 		for r in range(8, 22, 3):
-			_way.draw_rect(Rect2((up + Vector2(cos(u) * r, sin(u) * r * 0.5)).snapped(Vector2(2, 2)), Vector2(2, 2)), Color(0.25, 0.75, 0.86, a))
+			_way.draw_rect(Rect2((up + Vector2(cos(u) * r, sin(u) * r * 0.5)).snapped(Vector2(2, 2)), Vector2(2, 2)), Color(0.06, 0.56, 0.72, a))
 	for i in 9:
 		var r := _rand(i, 77)
 		var u := fposmod(_t * (0.25 + 0.2 * r) + r * 5.0, 1.0)
-		_way.draw_rect(Rect2((up + Vector2(cos(r * 40.0) * 26.0, sin(r * 40.0) * 13.0 - u * 58.0)).round(), Vector2(2, 2 if r < 0.5 else 4)), Color(0.55, 0.97, 1.0, (1.0 - u) * 0.9))
+		_way.draw_rect(Rect2((up + Vector2(cos(r * 40.0) * 26.0, sin(r * 40.0) * 13.0 - u * 58.0)).round(), Vector2(2, 2 if r < 0.5 else 4)), Color(0.16, 0.78, 0.92, (1.0 - u) * 0.95))
 
 
 # --- the rift ---
@@ -183,13 +189,20 @@ func _breathe(dt: float) -> void:
 	var held := false
 	if monsters != null and _in_temple > 0.0 and monsters.perils != null:
 		for p in monsters.perils.list:
-			if p is Dictionary and str(p.get("kind", "")) in ["warn", "lane"]:
+			if p is Dictionary and str(p.get("kind", "")) in ["warn", "lane", "fm_shards", "fm_rings", "fm_fire", "fm_circle", "fm_pit"]:
 				held = true
 				break
 	_hush = move_toward(_hush, 1.0 if held else 0.0, dt / 0.25)
 	var b := (0.5 + 0.5 * sin(_t * 1.05)) * 0.8 + 0.2 * (0.5 + 0.5 * sin(_t * 2.6 + 1.0))
 	b = snappedf(b, 0.04)
-	var k := snappedf(lerpf(0.9 + 0.2 * b, 0.6, _hush), 0.01)
+	# (HE FIGHTS: it goes down to half and stays there, and under a warning lower still: what he sends is the brightest thing there)
+	if _boss == null and monsters != null:
+		for m in monsters.list:
+			if is_instance_valid(m) and m.boss:
+				_boss = m
+	var fought: bool = is_instance_valid(_boss) and not _boss.dead and not _boss.waits and _boss.world.distance_to(hero.world) < 24.0
+	_fight = move_toward(_fight, 1.0 if fought else 0.0, dt / 1.0)
+	var k := snappedf(lerpf(lerpf(0.9 + 0.2 * b, 0.6, _hush), lerpf(0.47 + 0.06 * b, 0.4, _hush), _fight), 0.01)
 	if is_equal_approx(k, _bright):
 		return
 	_breath = b
@@ -200,6 +213,36 @@ func _breathe(dt: float) -> void:
 			# (dimmer it goes to violet, not to grey)
 			_now.set_pixel(int(r) + i, 0, Color(minf(1.0, c.r * k), minf(1.0, c.g * k * k), minf(1.0, c.b * lerpf(k, 1.0, 0.35))))
 	(_tones as ImageTexture).update(_now)
+
+
+# --- the threshold ---
+
+const WIDE := 0.84
+
+## HE COMES THROUGH THE THRESHOLD: the view draws back a little and up to the two who bear it, stays a breath and comes in again. Nothing stops
+## for it, he goes on as he likes; whatever else moves the camera (an entrance, the bag) has the word before it.
+func _come_through(dt: float) -> void:
+	var cam: Camera2D = hero._cam
+	var part := part_at(hero.world)
+	if part == 2 and _was_part == 1 and _wide < 0.0 and cam != null and cam.zoom == Vector2.ONE and hero.lean == Vector2.ZERO:
+		for w in head["more"]["ways"]:
+			var to := Vector2(float(w["a"]) + 1.5, float(w["line"]) + 0.5) if w["alongX"] else Vector2(float(w["line"]) + 0.5, float(w["a"]) + 1.5)
+			if to.distance_to(hero.world) < 4.0:
+				_wide = 0.0
+				_wide_at = Iso.to_screen(to.x, to.y) - Vector2(0, 3.0 * ZPX)
+	_was_part = part
+	if _wide < 0.0:
+		return
+	_wide += dt
+	var k := smoothstep(0.0, 0.55, _wide) * (1.0 - smoothstep(1.7, 2.7, _wide))
+	if _wide >= 2.7 or cam.zoom.x > 1.0 or part != 2 and _wide > 0.6:
+		_wide = -1.0 if _wide >= 2.7 or cam.zoom.x > 1.0 else maxf(_wide, 1.7)
+		if _wide < 0.0:
+			cam.zoom = Vector2.ONE if cam.zoom.x <= 1.0 else cam.zoom
+			hero.lean = Vector2.ZERO
+			return
+	cam.zoom = Vector2.ONE * lerpf(1.0, WIDE, k)
+	hero.lean = ((_wide_at - hero.position - Vector2(0, -24)) * 0.55).limit_length(150.0) * k
 
 
 # --- the light on whoever moves ---

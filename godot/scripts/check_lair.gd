@@ -44,6 +44,9 @@ func run(M, hero, dir: String) -> void:
 	if M._arg("part") == "film":
 		await _story()
 		return
+	if M._arg("part") == "warnings":
+		await _warnings()
+		return
 	var only: Array = Array(M._arg("view").split(",", false))
 	var spots: Dictionary = LAIR.duplicate()
 	if M._arg("at") != "":
@@ -181,6 +184,62 @@ func _moving() -> void:
 	print("LAIR MOVING DONE: %d" % L.size())
 
 
+# --- his warnings beside the rift ---
+
+func _his() -> Object:
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			return m
+	return null
+
+
+## He makes the act of this name now, whatever he was about to do.
+func _act(boss, id: String) -> void:
+	var B = boss.h2
+	for i in B.ACTS.size():
+		if B.ACTS[i]["id"] == id:
+			B._start(boss, i, _h)
+	for i in B.cds.size():
+		B.cds[i] = 30.0
+	B._blink_in = 60.0
+	B._crowd = 0.0
+
+
+## (`--part=warnings`: he and the hero in the corner the rift goes round, the worst place there is for it; each of his three warnings at its fullest)
+func _warnings() -> void:
+	var boss = _his()
+	var r: Dictionary = {}
+	for q in _m.map.rooms:
+		if q["kind"] == "boss":
+			r = q
+	_h.unhurt = true
+	_h.world = Vector2(r["x"] + 11.0, r["y"] + 11.0)
+	_h._place()
+	_clear(_h.world, 40.0)
+	boss.waits = false
+	var t := 0.0
+	while t < 14.0 and (boss.waits or _m.get_viewport().get_camera_2d().zoom != Vector2.ONE or t < 3.0):
+		t += await _frame()
+	for q in [["fire", 1.9], ["rings", 1.05], ["shards", 0.62]]:
+		boss.world = Vector2(r["x"] + 5.5, r["y"] + 5.5)
+		_h.world = Vector2(r["x"] + 9.5, r["y"] + 8.5)
+		_h.face = Vector2(-1, -1)
+		_h._place()
+		boss._place()
+		_m._monsters.perils.list.clear()
+		await _for(0.6)
+		_act(boss, q[0])
+		await _for(q[1])
+		if _m._hud != null:
+			_m._hud.card = {}
+		await RenderingServer.frame_post_draw
+		_m.get_viewport().get_texture().get_image().save_png("%s/warn_%s.png" % [_dir, q[0]])
+		var P = _m.prison_anew
+		print("LAIR WARNING %s: the rift at %.2f of itself" % [q[0], P._bright if P != null else 1.0])
+		await _for(1.6)
+	print("LAIR WARNINGS DONE")
+
+
 # --- the film ---
 ## (`--part=film`, its frames saved to <shots>, its sound from --write-movie; tools/lair_film.sh cuts it: "FILM <name> <frame>" tells where to cut. He comes in, sees the pit, fights in the mine, unlocks the
 ## temple's door, goes through, fights in the temple, comes to the Fleshmancer's gate and into his hall.)
@@ -258,6 +317,17 @@ func _story() -> void:
 	_jump(Vector2(131.5, 45.5))
 	await _walk_to(Vector2(121.5, 42.5), false, 6.0)
 	await _walk_to(Vector2(113.5, 43.5), false, 4.0)
-	await _for(8.0)
+	await _for(7.0)
+	var boss = _his()
+	var w := 0.0
+	while boss.waits and w < 12.0:
+		w += await _frame()
+	_h.unhurt = true
+	for q in [["fire", 4.2], ["rings", 3.6], ["shards", 3.0]]:
+		_act(boss, q[0])
+		await _for(0.8)
+		await _to(_m._free_near(boss.world + (_h.world - boss.world).normalized().rotated(0.9) * 5.0), true, q[1] - 0.8)
+		_go(Vector2.ZERO)
+	await _to(_m._free_near(boss.world), true, 3.0)
 	_mark("end")
 	print("LAIR FILM DONE")
