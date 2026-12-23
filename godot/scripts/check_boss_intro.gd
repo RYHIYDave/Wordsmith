@@ -16,7 +16,7 @@
 ##   it, whether his figure is drawn and his life; then his retry, as his own switch has it (act1/unfinished.gd UNF_NO_REPLAY, on
 ##   since 21 Dec 2026: out of the wall at once, the short opening; off: his whole opening again) and then the other way.
 ##   NOT WALKED HERE (each has a way in of its own: left to its own helper): the Drowned Eye (the stone's rule, floor 10), the Moth
-##   (her tower, floor 20), the Warped Wordsmith (the shaft's bottom), the pairs (the Scraper and the Quill; the Keybearers), floor
+##   (her tower, floor 20), the Warped Wordsmith (the shaft's bottom), the Keybearers (the Scraper is walked, the Quill with it), floor
 ##   9's side bosses (no fight's opening today), the Stoker (no opening today).
 ## WS_BOSSINTRO_FILM=1: for the film (Godot's own `--write-movie`, tools/boss_intro_film.sh): no blow struck, the OFF pass and the
 ## retries left out, every frame kept (shots dir/film). Lines BOSSINTRO FRAME and BOSSINTRO BARS give the frames the entrance began
@@ -32,7 +32,7 @@ const UCine := preload("res://scripts/act1/unfinished_cine.gd")
 const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
-const OWN_WAY := ["wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
+const OWN_WAY := ["wsboss", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
 
 var M
 var h
@@ -656,7 +656,16 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			if lb2.size != Vector2.ZERO and bar_h > 0.0:
 				# (HOW FAR HIS LINE STANDS FROM HIM: from the nearest painted dot of his figure as it is drawn this frame, an open hand or what
 				# he holds as much as his hood)
-				var gap := _from_figure(boss, xf, xf * lb2)
+				var gap: float
+				if C.own != null and C.own.has_method("head_at"):
+					# (his own scene has him drawn, not in the place he stands on, its `head_at`: from his hood there, 8 game px either side of
+					# the top of his head and 20 down)
+					var k2: float = xf.get_scale().x * 2.0
+					var hood: Rect2 = Rect2(xf * C.own.head_at(C) - Vector2(8.0 * k2, 0.0), Vector2(16.0 * k2, 20.0 * k2))
+					var r2: Rect2 = xf * lb2
+					gap = Vector2(maxf(0.0, maxf(hood.position.x - r2.end.x, r2.position.x - hood.end.x)), maxf(0.0, maxf(hood.position.y - r2.end.y, r2.position.y - hood.end.y))).length()
+				else:
+					gap = _from_figure(boss, xf, xf * lb2)
 				if gap > float(X.get("figure_gap", -1.0)):
 					X["figure_gap"] = gap
 					X["figure_gap_t"] = t

@@ -1566,6 +1566,9 @@ func _ready() -> void:
 	# (and his rear painted anew, off: `--stagrear=1`: boss_cines/stag.gd REAR)
 	if _arg("stagrear") != "":
 		load("res://scripts/boss_cines/stag.gd").REAR = _arg("stagrear") == "1"
+	# (THE PAIR'S ENTRANCE, the Scraper and the Quill, off till his yes: `--pairintro=1`: boss_cines/scraper.gd)
+	if _arg("pairintro") != "":
+		load("res://scripts/boss_cines/scraper.gd").PAIR_INTRO = _arg("pairintro") == "1"
 	# (THE KING'S ENTRANCE, off till his yes: `--gkingintro=1`: boss_cines/gking.gd)
 	if _arg("gkingintro") != "":
 		load("res://scripts/boss_cines/gking.gd").GKING_INTRO = _arg("gkingintro") == "1"
@@ -5877,6 +5880,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (BOSS INTROS: --only=bossintro [--bosskind=unfinished], check_boss_intro.gd)
 	if _arg("only") == "bossintro":
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PAIR'S ENTRANCE cut short, and their fight to its end: --only=pairintro, check_pair_intro.gd)
+	if _arg("only") == "pairintro":
+		await load("res://scripts/check_pair_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)

@@ -87,6 +87,10 @@ const TOWARD := 0.9
 ##   `at_once` true: his scene begins the moment his fight does, not as his work comes round (`wait`)
 ##   `walks`   true: he himself walks in it, his place going on with his steps (for the check, which else asks that it change once at most)
 ##   `no_sound` {from, to}: every sound in the game cut dead between those seconds, and given back whole, whatever becomes of the scene (Silence)
+##   (`head_at`, a static function of his file, (this entrance) -> where the top of his head is drawn, if not over the place he stands on: the check's)
+##   `pair`    true: two bosses in the one scene (doors.gd _partner): the other (`other`) held and posed with him from his wait on, both
+##             names on the card, both let go as it ends. Without it a pair has its opening as today. `names`: what the card says instead
+##             of their names with the words they carry (80 dots clear either side); `breath_other`: so much longer than `breath` for the other
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -294,6 +298,8 @@ static var frame_off := -1
 static var _on: Node = null
 
 var m
+## (`pair`: the other of the two, null for one alone)
+var other = null
 var hero
 var main
 var spec: Dictionary = {}
@@ -363,6 +369,20 @@ var _list_changed := false
 static var last_lead := 0.0
 
 
+## (`pair`) The other of the two taken into the scene with him.
+func _take_other() -> void:
+	if spec.get("pair", false) and main != null:
+		other = main._doors._partner(m)
+		if other != null:
+			other.cine = self
+
+
+## (`pair`) And let go of with him.
+func _let_other() -> void:
+	if other != null and is_instance_valid(other) and other.cine == self:
+		other.cine = null
+
+
 static func wait(boss, h, mn) -> void:
 	if not BOSS_INTROS or boss == null or not is_instance_valid(boss) or boss.dead or boss.cine != null or short_now(boss):
 		return
@@ -395,6 +415,7 @@ static func wait(boss, h, mn) -> void:
 	boss.loop_list = str(W["clip"])
 	boss._set_list(str(W["clip"]), true)
 	boss.cine = c
+	c._take_other()
 	boss.mgr.add_child(c)
 	_on = c
 
@@ -441,6 +462,7 @@ static func begin(boss, h, mn) -> float:
 	frame_off = -1
 	last_sweep = {}
 	boss.cine = c
+	c._take_other()
 	boss.mgr.add_child(c)
 	_on = c
 	# (NOBODY TOUCHES HIM while it holds him, and the others give way: scene_safe.gd)
@@ -459,7 +481,7 @@ func _ready() -> void:
 
 ## (monster.gd, while he waits) He is posed by his entrance: true while it has him (his pictures, his facing are its own).
 func pose(boss, _dt: float) -> bool:
-	if boss != m or _out or t >= long:
+	if (boss != m and (other == null or boss != other)) or _out or t >= long:
 		return false
 	return true
 
@@ -541,10 +563,12 @@ func _beat(b: Dictionary) -> void:
 			_shot["Z"] = _shot_fit(get_viewport().get_visible_rect().size) if str(_shot["zoom"]) == "fit" else float(_shot["zoom"])
 		"name":
 			if main != null:
-				main.boss_card(m.title, float(b["secs"]))
+				main.boss_card(str(spec.get("names", load("res://scripts/doors.gd").both_names(m, other))), float(b["secs"]))
 				# (low on the screen, just over the bottom bar, so that its band is clear of him: hud.gd `at`)
 				if main._hud != null:
 					main._hud.card["at"] = float(b.get("at", 0.8))
+					if spec.has("names"):
+						main._hud.card["free"] = 80
 		"move":
 			var to := _beside(float(b["fwd"]), float(b["left"]))
 			# (where his move leaves him brushing a thing by a little, the hero having come in at one side of the gate: the nearest
@@ -606,6 +630,7 @@ func _process(dt: float) -> void:
 			if is_instance_valid(m):
 				m.cine = null
 				m.loop_list = ""
+			_let_other()
 			queue_free()
 			return
 		_pool_at()
@@ -658,6 +683,7 @@ func _process(dt: float) -> void:
 			m.loop_list = ""
 		if not _out:
 			SceneSafe.let_go(self)
+			_let_other()
 			_fling_off()
 			if spec.has("walk") and is_instance_valid(hero):
 				hero.scene_pace = 0.0
@@ -670,7 +696,9 @@ func _process(dt: float) -> void:
 	# (once he is awake: waking sets his first wait itself, monster.gd wake_up)
 	if _breath_due and is_instance_valid(m) and m.state != "sleep":
 		_breath_due = false
-		m._cd = maxf(float(m._cd), float(spec["breath"]))
+		for b in [m, other]:
+			if b != null and is_instance_valid(b):
+				b._cd = maxf(float(b._cd), float(spec["breath"]) + (float(spec.get("breath_other", 0.0)) if b == other else 0.0))
 	var want := 0.0 if _out else 1.0
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
