@@ -31,7 +31,7 @@ const PLACES := {
 	"dunes": {"say": "dunes", "n": 0, "name": "THE OPEN DUNES", "script": "desert.gd", "own": true, "boss": "sandking", "song": "f7", "fog": true, "corners": 0.1},
 	"canyon": {"say": "canyon", "n": 1, "name": "THE SLOT CANYON", "script": "canyon.gd", "own": true, "boss": "", "song": "f8", "fog": true, "corners": 0.42},
 	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": false, "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
-	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": false, "boss": "", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
+	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": true, "boss": "", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
 	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
 	# (the town's first look, five stills: no floor)
 	"oasis": {"say": "oasis", "n": -1, "script": "oasis.gd", "song": "", "fog": false, "corners": 0.3, "veil": 0.0},
@@ -46,7 +46,7 @@ const HANGS := {
 const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
 const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
 	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd",
-	"canyonfolk": "check_canyonfolk.gd", "tombfolk": "check_tombfolk.gd", "tombmoves": "check_tombmoves.gd", "desert": "check_desert.gd"}
+	"canyonfolk": "check_canyonfolk.gd", "tombfolk": "check_tombfolk.gd", "tombmoves": "check_tombmoves.gd", "tomb": "check_tomb.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
 ## blow, assets/floor20), carried on up the game's own line (life 0.35 a floor, blows 0.22) to its own floor; and, there being three
 ## times as many of them, at HORDE of that (weighed by the open dunes walked by the level select's hero: at 0.73 of the life he was 335 s to the bowl). Each kind keeps how it

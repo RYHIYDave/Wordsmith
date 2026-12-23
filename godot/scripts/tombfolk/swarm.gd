@@ -21,6 +21,8 @@ var speed := 2.7
 var walls: Array = []
 ## Who it is on: his place each frame, and how far off the floor he is.
 var prey := Vector2.INF
+## Whether a beetle may be at a place (none: anywhere); those of it that are still under the floor have `late`, seconds till they are up.
+var free := Callable()
 var state := RUN
 var t := 0.0
 var _tex: Texture2D
@@ -28,15 +30,15 @@ var _J: Dictionary
 var _rng := RandomNumberGenerator.new()
 
 
-func _init(on: Node2D, dir: String, p: Vector2, going: Vector2, seed_ := 7) -> void:
+func _init(on: Node2D, dir: String, p: Vector2, going: Vector2, seed_ := 7, many := N) -> void:
 	_rng.seed = seed_
 	_J = JSON.parse_string(FileAccess.get_file_as_string(dir + "/scarab.json"))
 	var path := dir + "/scarab.png"
 	_tex = load(path) if ResourceLoader.exists(path) else ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(path)))
 	lead = p
 	way = going.normalized()
-	var slots := _spill()
-	for i in N:
+	var slots := _spill().slice(0, many)
+	for i in slots.size():
 		var s := Sprite2D.new()
 		s.texture = _tex
 		s.centered = false
@@ -76,12 +78,12 @@ func strike(at: Vector2) -> void:
 	way = (at - lead).normalized()
 	state = HEAP
 	t = 0.0
-	var order: Array = range(N)
+	var order: Array = range(B.size())
 	order.sort_custom(func(a, b): return (B[a]["p"] - lead).dot(way) < (B[b]["p"] - lead).dot(way))
-	for n in N:
+	for n in B.size():
 		var b: Dictionary = B[order[n]]
 		b["m"] = HEAP
-		b["c"] = maxf(0.0, (n / float(N - 1) - 0.32) / 0.68)
+		b["c"] = maxf(0.0, (n / float(maxi(1, B.size() - 1)) - 0.32) / 0.68)
 		b["lane"] = ((n % 6) - 2.5) * 9.6 + _rng.randf_range(-2, 2)
 		b["from"] = b["p"]
 
@@ -115,6 +117,27 @@ func fling(from: Vector2) -> void:
 			b["wait"] = _rng.randf_range(0.8, 2.0) if n % 3 else INF
 
 
+## Those of one part of it (`who`) struck dead: thrown off their feet for good.
+func lose(who: int, from: Vector2) -> void:
+	for b in B:
+		if b.get("who", 0) == who and b["m"] != GONE:
+			var o: Vector2 = Vector2(b["p"]) - from
+			b["m"] = FLY
+			b["v"] = Vector2.from_angle((o.angle() if o.length() > 0.05 else _rng.randf() * TAU) + _rng.randf_range(-0.7, 0.7)) * _rng.randf_range(1.2, 4.0)
+			b["vz"] = _rng.randf_range(70, 170)
+			b["wait"] = INF
+
+
+## Off him, all that hold on, and running again.
+func off() -> void:
+	fling(prey if prey != Vector2.INF else lead)
+	for b in B:
+		if b["m"] in [ON, CREST, HEAP]:
+			b["m"] = RUN
+	state = RUN
+	prey = Vector2.INF
+
+
 ## Its end: every one of them to a crack of its own.
 func scatter() -> void:
 	state = FLEE
@@ -142,8 +165,8 @@ func points() -> Array:
 	var c := Vector2.ZERO
 	var cz := 0.0
 	for b in B:
-		c += b["p"] / N
-		cz += b["z"] / N
+		c += b["p"] / B.size()
+		cz += b["z"] / B.size()
 		if b.get("c", 0.0) > 0.55:
 			w += b["p"]
 			wz += b["z"]
@@ -175,10 +198,22 @@ func step(dt: float) -> void:
 	if state in [CREST, ON] and prey != Vector2.INF:
 		lead = prey
 	for b in B:
+		if b.get("late", 0.0) > 0.0:
+			b["late"] -= dt
+			b["s"].visible = false
+			continue
+		var was: Vector2 = b["p"]
 		_one(b, dt)
-	_apart()
+		if free.is_valid() and b["m"] in [RUN, FLY, BACK, FLEE] and not free.call(b["p"]):
+			b["p"] = was
+			b["v"] = -Vector2(b["v"]) * 0.3
+	# (every other step will do: they are many)
+	_odd = not _odd
+	if _odd:
+		_apart()
 	for b in B:
-		_draw(b)
+		if b.get("late", 0.0) <= 0.0:
+			_draw(b)
 
 
 func _one(b: Dictionary, dt: float) -> void:
@@ -256,13 +291,14 @@ func _one(b: Dictionary, dt: float) -> void:
 				b["t"] = 0.0
 
 
+var _odd := false
 ## None stands in another.
 func _apart() -> void:
-	for i in N:
+	for i in B.size():
 		var a: Dictionary = B[i]
 		if a["m"] != RUN and a["m"] != BACK:
 			continue
-		for j in range(i + 1, N):
+		for j in range(i + 1, B.size()):
 			var b: Dictionary = B[j]
 			if b["m"] != RUN and b["m"] != BACK:
 				continue

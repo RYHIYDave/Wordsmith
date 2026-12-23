@@ -13,6 +13,8 @@ const STANDS_IN := {"hound": "dune_jackal", "devil": "dune_devil", "rubbling": "
 ## THE SLOT CANYON'S KINDS (the desert's second floor), by its own stand-ins (assets/canyon*/monsters.json, tools/godot_canyon.ts KINDS): the
 ## jackals, raiders and archers of the dunes, and four of its own: canyonfolk/bat.gd, vulture.gd, snake.gd, golem.gd.
 const IN_CANYON := {"hound": "dune_jackal", "dagger": "dune_raider", "archer": "dune_archer", "bat": "canyon_bat", "vulture": "canyon_vulture", "leech": "canyon_snake", "qgolem": "canyon_golem"}
+## THE PYRAMID'S FIVE (the desert's fourth floor): tombfolk/kinds.gd, their figures from their own sheets.
+const Tomb := preload("res://scripts/tombfolk/kinds.gd")
 const CANYON_DIR := "res://assets/canyonfolk"
 ## (what of its kind is its own, not the stand-in's: its body's half across, tiles; its pace, tiles a second)
 const OWN := {
@@ -55,6 +57,8 @@ static func dir_of(kind: String) -> String:
 static func dress(m: Dictionary, path: String, defs: Dictionary) -> Dictionary:
 	if not ON:
 		return m
+	if path.contains("/assets/pyramid_floor"):
+		return Tomb.dress(m, defs)
 	var here: Dictionary = STANDS_IN if path.contains("/assets/dunes") else (IN_CANYON if path.contains("/assets/canyon") else {})
 	return as_one(m, here[m["kind"]], defs) if here.has(m["kind"]) else m
 

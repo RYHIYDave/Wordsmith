@@ -153,6 +153,10 @@ const BOSS_AI := {
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
 	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
+	# (the pyramid's five: tombfolk/)
+	"tomb_mummy": preload("res://scripts/tombfolk/mummy.gd"), "tomb_scarab": preload("res://scripts/tombfolk/scarab.gd"),
+	"tomb_cobra": preload("res://scripts/tombfolk/cobra.gd"), "tomb_priest": preload("res://scripts/tombfolk/priest.gd"),
+	"tomb_guardian": preload("res://scripts/tombfolk/guardian.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -213,6 +217,7 @@ const VOICE := {
 	# (the open dunes' six: dunefolk/folk.gd)
 	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
 	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
+	"tomb_mummy": "hushed", "tomb_scarab": "bug", "tomb_cobra": "bug", "tomb_priest": "spirit", "tomb_guardian": "stone",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",

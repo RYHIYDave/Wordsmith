@@ -39,3 +39,8 @@ static func of(kind: String) -> Dictionary:
 		J["ink"] = ink
 		_had[kind] = J
 	return _had[kind]
+
+
+## (the floor left: what it held is let go of)
+static func forget() -> void:
+	_had = {}

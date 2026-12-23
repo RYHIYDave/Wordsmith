@@ -336,6 +336,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
+		if not _figures.has(figure) and Dunefolk.Tomb.is_one(figure):
+			_figures[figure] = Dunefolk.Tomb.figure(figure)
 		if not _figures.has(figure) and Dunefolk.is_one(figure):
 			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
