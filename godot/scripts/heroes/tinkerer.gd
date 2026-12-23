@@ -670,6 +670,20 @@ func _plant(i: int, to: Vector2, frac: float) -> void:
 			return
 		free.sort_custom(func(a, b): return int(a.get("set_n", 0)) < int(b.get("set_n", 0)))
 		g = free[0]
+		# (asked to where he stands: he keeps his ground, and his big shot comes now)
+		if Vector2(g["x"], g["y"]).distance_to(p) <= float(P["stay"]) and g["act"] != "arrive":
+			_next_set += 1
+			g["set_n"] = _next_set
+			g["skill"] = i
+			g["big_cd"] = 0.0
+			_sfx("whistle", 0.6)
+			_plant_over()
+			return
+		# (his big shot charging: he fires it first, and then goes)
+		if g["act"] == "charge" and not g["did"]:
+			g["go"] = p
+			_sfx("whistle", 0.5)
+			return
 		var at := Vector2(g["x"], g["y"])
 		_turn_golem(g, p)
 		g["act_t"] = 0.0
@@ -691,6 +705,11 @@ func _plant(i: int, to: Vector2, frac: float) -> void:
 	g["ch_frac"] = frac
 	g["big_cd"] = float(P["first"])
 	_sfx("whistle", 0.7)
+	_plant_over()
+
+
+## (HER TURRETS, Overdrive) As he is planted: he and her turrets twice as fast for a while.
+func _plant_over() -> void:
 	_overdrive()
 	if h.has("overdrive"):
 		_over_turrets = float(_T()["overdrive"]["secs"])
@@ -943,6 +962,11 @@ func _step_charge(g: Dictionary, gdt: float) -> void:
 			g["y"] = now.y
 			var moved := now.distance_to(was)
 			g["skid"] = float(g["skid"]) + moved + (stp if moved < stp * 0.5 else 0.0)
+	if g.has("go") and g["did"] and float(g["act_t"]) >= fire_t + 0.35:
+		var to: Vector2 = g["go"]
+		g.erase("go")
+		_plant(int(g["skill"]), to, float(g["ch_frac"]))
+		return
 	if float(g["act_t"]) >= fire_t + float(C["shellEnd" if kind == "shell" else "beamEnd"]):
 		g["held"] = -1.0
 		g["skid"] = 0.0
@@ -1577,7 +1601,7 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 		_break_contraption(standing.pop_front())
 	_next_con += 1
 	var c := {"id": _next_con, "x0": from.x, "y0": from.y, "x": p.x, "y": p.y, "t": 0.0, "next": float(C["first"]), "shot_age": 9.0,
-		"fx": h.face.x, "fy": h.face.y, "broke": -1.0, "echo": 0.0, "woke": false, "skill": i, "frac": frac}
+		"fx": h.face.x, "fy": h.face.y, "broke": -1.0, "echo": 0.0, "woke": TK.TINK_TURRETS, "skill": i, "frac": frac}
 	contraptions.append(c)
 	# (UNIQUE ITEMS: the Foreman's Wrench, HER TURRETS: each Golem throws a bomb where she throws one)
 	if TK.TINK_TURRETS and h.uniques != null and h.uniques.wears("foremanswrench"):
@@ -1605,8 +1629,9 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 				if is_instance_valid(m) and not m.dead and m.world.distance_to(q) <= float(TK.LAND["reel"]) + m.r:
 					m.rare_stagger(float(TK.LAND["secs"]))
 			if handed:
-				_blow_at(q, i, frac, true)
-				c["woke"] = true
+				_blow_at(q, i, frac, false)
+			# (what the words behind her tap leave)
+			h._wake(i, q, float(_def(i)["radius"]) * float(h.loadout.r(i)["size"]), frac * float(TK.LEAVES))
 			_sfx("anvil", 0.35))
 		_after(0.62, func() -> void: _sfx("trapSet", 0.7))
 		return

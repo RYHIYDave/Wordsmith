@@ -52,6 +52,10 @@ func run(main, hero, d: String) -> void:
 			await _measure()
 		"tinkfilm":
 			await _film()
+		"tinktree":
+			await _tree()
+		"tinkwords":
+			await _words()
 		_:
 			await _rules()
 
@@ -357,6 +361,346 @@ func _rules() -> void:
 	var now := Vector2(K.golems[0]["x"], K.golems[0]["y"])
 	_line(K.golems.size() == 1 and now.distance_to(to) < 0.8, "her hold again: the same Golem, %.1f tiles from where she pointed" % now.distance_to(to))
 	print("TINKTURRETS DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else ": " + str(bad)])
+
+
+# ------------------------------------------------------------------------------------------------ her tree, and her uniques
+#   --only=tinktree --tinkturrets=1: each talent at work, and each unique that names a bomb, a Golem or the whistle
+
+const Talents := preload("res://scripts/talents.gd")
+
+
+func _take(list: Array) -> void:
+	h.talents = list.duplicate()
+	h.talents_changed()
+	h.arm()
+
+
+## A fresh field: `n` held at `at`, none of hers standing.
+func _field(at: Vector2, count := 1) -> Array:
+	h.kit.clear()
+	D._clear()
+	if M.wakes != null:
+		M.wakes.list.clear()
+	await _wait(0.1)
+	h.world = D.spot
+	h._place()
+	h._turn(D.way)
+	var held: Array = []
+	for k in count:
+		var p := _knot(at, k, count)
+		var m = D._one(p)
+		m.max_life = 1e6
+		m.life = 1e6
+		m.seen = true
+		held.append([m, p, m.life])
+	h.fx.seen = {}
+	return held
+
+
+## A turret blown up at `at`: set there, and three more by it.
+func _blow(at: Vector2, held: Array, times := 1) -> void:
+	var K = h.kit
+	var b0: int = K.blown
+	for k in 40:
+		K._throw_contraption(0, D.spot, at, 1.0, true)
+		await _wait(0.5, held)
+		if K.blown >= b0 + times:
+			return
+
+
+func _tree() -> void:
+	await _set_out()
+	M._touch.set_process(false)
+	_level(50)
+	var K = h.kit
+	var L = M.loot
+	var o: Vector2 = D.spot + D.way * 3.5
+	var side := Vector2(D.way.y, -D.way.x)
+	# --- the stones: the same ids, prices and places
+	var now: Array = Talents.tree("tinkerer")["talents"].duplicate(true)
+	TK.TINK_TURRETS = false
+	Talents.D = {}
+	var was: Array = Talents.tree("tinkerer")["talents"].duplicate(true)
+	# (what a Tinkerer had bought before: Coin Toss with ten points; and Contraption, its pick made)
+	var saved := [["bombsaway", "fortune", "cointoss", "clustervials", "tar", "lightningrod", "shrapnel", "markii", "prospector", "overdrive"],
+		["bombsaway", "clustervials", "contraptions", "teslafence", "tar", "madmixture", "alchemy", "thebigone", "growthserum", "smokescreen"]]
+	var kept0: Array = saved.map(func(q): return Talents.clean("tinkerer", 50, q))
+	TK.TINK_TURRETS = true
+	Talents.D = {}
+	Talents.ready_up()
+	var same := now.size() == was.size()
+	for k in now.size():
+		same = same and now[k]["id"] == was[k]["id"] and now[k]["at"] == was[k]["at"] and now[k]["from"] == was[k]["from"] and now[k]["big"] == was[k]["big"]
+	_line(same, "her tree: %d stones, as many as before, by the same ids in the same places, joined the same way" % now.size())
+	var kept: Array = saved.map(func(q): return Talents.clean("tinkerer", 50, q))
+	_line(kept == kept0 and kept[0].size() == 10 and kept[1].size() == 10, "two saved Tinkerers of ten points brought in: %d and %d still bought, none lost" % [kept[0].size(), kept[1].size()])
+	var odd: Array = []
+	for t in now:
+		for q in ["TAP becomes", "whistle", "Contraption", "Coin Toss", "HOLD to charge"]:
+			if q in str(t["text"]) or q in str(t["name"]):
+				odd.append(t["name"])
+	_line(odd.is_empty(), "no card speaks of what is gone (%s)" % [odd])
+	# --- Drop In
+	_take(["bombsaway"])
+	var held: Array = await _field(o + D.way * 4.0)
+	K._use_evasive(o, D.way)
+	await _wait(1.4, held)
+	_line(_up().size() == 1 and Vector2(_up()[0]["x"], _up()[0]["y"]).distance_to(h.world) < 1.2, "Drop In: %d turret where she lands" % _up().size())
+	# --- the three on their bombs, and the bolts
+	for q in [["clustervials", "Cluster Bombs"], ["tar", "Tar"], ["madmixture", "Mad Mixture"]]:
+		_take([q[0]])
+		held = await _field(o)
+		await _tap(o, held)
+		var got := false
+		for k in 120:
+			await _wait(0.034, held)
+			match q[0]:
+				"clustervials":
+					got = got or K.vials.any(func(v): return v.get("little", false))
+				"tar":
+					got = got or not K.tars.is_empty()
+				_:
+					var m = held[0][0]
+					got = got or m.chill_t > 0.0 or m.burn_t > 0.0 or m.poison_t > 0.0
+			if got:
+				break
+		_line(got, "%s: a turret's bomb does it" % q[1])
+	_take(["contraptions"])
+	held = await _field(o)
+	await _tap(o, held)
+	await _wait(2.0, held)
+	_line(int(h.fx.seen.get("contraptionBolt", 0)) > 0 and K.vials.is_empty() and h.loadout.grows[0] == "int", "Energy Turrets: %d bolts, no bombs, growing with %s" % [int(h.fx.seen.get("contraptionBolt", 0)), h.loadout.grows[0]])
+	_take(["contraptions", "teslafence"])
+	held = await _field(o)
+	K._throw_contraption(0, D.spot, o + side * 1.6, 1.0, true)
+	K._throw_contraption(0, D.spot, o - side * 1.6, 1.0, true)
+	await _wait(2.0, held)
+	_line(int(h.fx.seen.get("arc", 0)) > 0, "Tesla Fence: lightning between two turrets (%d)" % int(h.fx.seen.get("arc", 0)))
+	# --- how they end
+	_take(["cointoss"])
+	held = await _field(o)
+	L.gold = 100
+	await _blow(o, held)
+	var coins: int = K.shots.filter(func(s): return s.get("look", "") == "coin").size() + int(0)
+	var g1: int = L.gold
+	L.gold = 3
+	K.shots.clear()
+	await _blow(o, held)
+	_line(g1 == 95 and L.gold == 3 and K.shots.is_empty(), "Jackpot: a blast's coins for 5 gold (100 to %d); with 3 gold, no coins and none spent (%d)" % [g1, L.gold])
+	_take(["thebigone"])
+	held = await _field(o)
+	K.blown = 0
+	await _blow(o, held, 2)
+	var s2: float = held[0][0].stun_t
+	await _blow(o, held, 1)
+	_line(K.blown == 3 and s2 <= 0.0 and held[0][0].stun_t > 0.5, "The Big One: the 3rd blast stuns (%.1f s left; the 2nd, %.1f)" % [held[0][0].stun_t, s2])
+	_take(["smokescreen"])
+	held = await _field(o)
+	await _blow(o, held)
+	_line(M.wakes.list.any(func(w): return str(w.get("kind", "")) == "smoke"), "Smoke Screen: a cloud where one blew up")
+	_take(["alchemy"])
+	var golds := 0
+	for k in 6:
+		held = await _field(o)
+		for q in held:
+			q[0].life = 1.0
+			# (the floor's own, not one called up: those leave nothing)
+			q[0].summoned = false
+		L._drops = L._drops.filter(func(q): return q["kind"] != "gold")
+		L.kill_fly = false
+		K._blow_at(o, 0, 5.0, false)
+		await _wait(0.1)
+		golds += 1 if L._drops.any(func(q): return q["kind"] == "gold") else 0
+	_line(golds == 6, "Alchemy: 6 blasts that killed, gold from %d" % golds)
+	# --- the Golem's
+	_take(["growthserum"])
+	held = await _field(o)
+	K._plant(1, o - side * 1.2, 1.0)
+	await _wait(1.0, held)
+	await _blow(o, held)
+	_line(float(K.golems[0]["grow_t"]) > 0.0, "Growth Serum: a blast beside him and he grows")
+	var paces: Array = []
+	for list in [[], ["overdrive"]]:
+		_take(list)
+		held = await _field(o)
+		await _tap(o + side, held)
+		await _wait(0.8, held)
+		K._plant(1, o - side * 2.0, 1.0)
+		h.fx.seen = {}
+		await _wait(4.5, held)
+		paces.append(int(h.fx.seen.get("vial", 0)))
+	_line(paces[1] >= paces[0] * 1.6, "Overdrive: %d bombs from a turret in 4.5 s as he is planted, %d without" % [paces[1], paces[0]])
+	_take(["markii"])
+	held = await _field(o)
+	for k in 3:
+		K._plant(1, o + side * (k - 1) * 1.8, 1.0)
+		await _wait(2.2, held)
+	_line(K._up().size() == 2, "Mark II: planted three times, %d stand" % K._up().size())
+	_take(["gunarm", "lightningrod", "shrapnel", "prospector"])
+	held = await _field(o)
+	K._plant(1, o - side * 2.0, 1.0)
+	await _wait(3.2, held)
+	_line(int(h.fx.seen.get("golemCharged", 0)) > 0 and not h.monsters.decoys.is_empty(), "Gun Arm and Lightning Rod: the beam fired (%d), and he draws them" % int(h.fx.seen.get("golemCharged", 0)))
+	_take(["bodyguard"])
+	held = await _field(o)
+	K._plant(1, D.spot + D.way * 1.5, 1.0)
+	await _wait(1.0, held)
+	_line(K.bodyguard(10.0) == 5.0, "Bodyguard: beside him she takes %.0f of 10" % K.bodyguard(10.0))
+	# --- the mends: the oldest with nobody by it
+	_take([])
+	held = await _field(o)
+	var far: Vector2 = D.spot - D.way * 0.0 + side * 0.0
+	var b0: int = K.blown
+	for k in 3:
+		K._throw_contraption(0, D.spot, far, 1.0, true)
+		await _wait(0.1, held)
+	var l0: float = held[0][0].life
+	K._throw_contraption(0, D.spot, o, 1.0, true)
+	var folded: bool = K.contraptions.any(func(q): return float(q["broke"]) >= 0.0)
+	await _wait(0.6, held)
+	_line(folded and K.blown == b0 + 1 and held[0][0].life < l0, "the oldest far from any enemy folds up, and the new one, thrown at them, lands with the blast")
+	b0 = K.blown
+	D._clear()
+	await _wait(0.1)
+	K._throw_contraption(0, D.spot, o, 1.0, true)
+	await _wait(0.6)
+	_line(K.blown == b0, "with no enemy by either, no blast")
+	held = await _field(o)
+	await _tap(o, held)
+	var reeled := false
+	for k in 20:
+		await _wait(0.034, held)
+		reeled = reeled or held[0][0].stagger_t > 0.0
+	_line(reeled, "a turret landing by one staggers it")
+	# --- her uniques
+	h.uniques.told = [] if h.uniques.get("told") != null else null
+	for q in [["stickywrench", "the Tarwrench"], ["foremanswrench", "the Foreman's Wrench"], ["secondwhistle", "the Second Whistle"], ["companyscrip", "the Company Scrip"], ["towline", "the Tow Line"]]:
+		var piece = L.unique_piece(q[0])
+		var gear0: Dictionary = L.gear.duplicate()
+		L.gear[piece["slot"] if L.gear.has(piece["slot"]) else str(piece["slot"]) + "1"] = piece
+		L.derive()
+		held = await _field(o)
+		var ok := false
+		var says: Array = M._inv.does_of(piece)
+		match q[0]:
+			"stickywrench":
+				await _tap(o, held)
+				for k in 90:
+					await _wait(0.034, held)
+					ok = ok or K.vials.any(func(v): return v.has("stuck"))
+			"foremanswrench":
+				K._plant(1, o - side * 2.0, 1.0)
+				await _wait(1.2, held)
+				await _tap(o, held)
+				ok = K.vials.any(func(v): return v.get("foreman", false))
+			"secondwhistle":
+				K._plant(1, o + side * 1.5, 1.0)
+				await _wait(1.2, held)
+				K._plant(1, o - side * 1.5, 1.0)
+				await _wait(1.2, held)
+				ok = K._up().size() == 2
+			"companyscrip":
+				L.gold = 10000
+				K.charges[1] = 1
+				h.touch_aim[1] = o
+				h.auto_whirl = true
+				await _wait(0.6, held)
+				h.touch_aim.erase(1)
+				ok = K.charges[1] == 1 and K._up().size() == 1
+			"towline":
+				K._plant(1, o + side * 1.5, 1.0)
+				await _wait(2.8, held)
+				for k in 60:
+					if K._up()[0]["act"] == "stand":
+						break
+					await _wait(0.034, held)
+				K.charges[2] = 1
+				K._use_evasive(D.spot - D.way * 0.0 + side * 4.0, side)
+				await _wait(2.2, held)
+				ok = Vector2(K._up()[0]["x"], K._up()[0]["y"]).distance_to(h.world) < 2.5
+		_line(ok, "%s: \"%s\"" % [q[1], " ".join(says)])
+		L.gear = gear0
+		L.derive()
+	print("TINKTURRETS DONE %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else ": " + str(bad)])
+
+
+# ------------------------------------------------------------------------------------------------ the words on them
+#   --only=tinkwords --tinkturrets=0|1 --slot=0|1 --side=front|behind: each word a new hero finds on floors 1 to 5, and Smoking, and each
+#   meld of two of them, alone on her tap (0) or her hold (1): the damage a second into four held in a knot, against none, and what is
+#   told that is not told without it, how often.
+
+func _words() -> void:
+	await _set_out()
+	M._touch.set_process(false)
+	_level(20)
+	h.loadout.set_level(20, true)
+	var slot := int(M._arg("slot"))
+	var side: String = M._arg("side")
+	var WD = preload("res://scripts/words.gd")
+	var found: Array = M.loot.words_found_at(5).duplicate()
+	# (and Volatile, the furnace's gift to her, and her own)
+	for q in ["volatile", "smoking"]:
+		if not found.has(q):
+			found.append(q)
+	var list: Array = [""]
+	list.append_array(found)
+	var of: Dictionary = WD.data()["melds"]["of"]
+	if M._arg("melds") != "0":
+		for m in of:
+			if of[m].all(func(q): return found.has(q)):
+				list.append(m)
+	# (`--words=a,b`: these only)
+	if M._arg("words") != "":
+		list = [""]
+		list.append_array(Array(M._arg("words").split(",")))
+	var base := {}
+	var base_d := 1.0
+	var o: Vector2 = D.spot + D.way * 3.0
+	for w in list:
+		for s in 3:
+			for k in h.loadout.front[s].size():
+				h.loadout.front[s][k] = null
+			for k in h.loadout.behind[s].size():
+				h.loadout.behind[s][k] = null
+		if w != "":
+			(h.loadout.front if side == "front" else h.loadout.behind)[slot][0] = w
+		h.loadout.refresh()
+		h.arm()
+		seed(11)
+		var held: Array = await _field(o, 4)
+		var t := 0.0
+		while t < 9.0:
+			if slot == 0:
+				h.auto_attack = true
+			else:
+				h.auto_whirl = true
+				if h.kit.get("hold_auto") != null and not TK.TINK_TURRETS:
+					_hold_as_played()
+			h.touch_aim[slot] = o
+			await _wait(0.034, held)
+			t += 0.034
+			for q in held:
+				# (the hall's own trap, a share of the life of what stands on it, given back)
+				if q[0].life < float(q[2]) - 1e4:
+					q[0].life = float(q[2])
+				q[2] = q[0].life
+		var lost := 0.0
+		for q in held:
+			lost += 1e6 - q[0].life
+		if w == "":
+			base = h.fx.seen
+			base_d = maxf(1.0, lost)
+			print("TINKWORD %s %d - : %.1f a second, %s" % [side, slot, lost / 9.0, base])
+			continue
+		var more: Array = []
+		for k in h.fx.seen:
+			var x: int = h.fx.seen[k]
+			if not base.has(k):
+				more.append("%s %d" % [k, x])
+			elif x > int(base[k]) * 1.5 + 2:
+				more.append("%s %d (not %d)" % [k, x, base[k]])
+		print("TINKWORD %s %d %s: %.0f%% damage; %s" % [side, slot, w, lost / base_d * 100.0, ", ".join(more)])
+	print("TINKWORDS DONE")
 
 
 # ----------------------------------------------------------------------------------------------------------------- the film

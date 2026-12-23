@@ -5204,7 +5204,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
 		return
 	# (THE TINKERER A TURRET HERO: --only=tinkturrets, the rules; tinkdmg, both ways measured; tinkfilm, the film: check_tinkturrets.gd)
-	if _arg("only") in ["tinkturrets", "tinkdmg", "tinkfilm"]:
+	if _arg("only") in ["tinkturrets", "tinkdmg", "tinkfilm", "tinktree", "tinkwords", "tinkfilm2"]:
 		await load("res://scripts/check_tinkturrets.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
