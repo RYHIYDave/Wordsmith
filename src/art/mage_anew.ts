@@ -13,9 +13,9 @@
 // Lengths are the figure's own units (art/skeleton.ts); a unit standing up is a dot of the picture.
 import type { Light } from '../engine/px';
 import { Px } from '../engine/px';
-import type { TailRoot } from '../engine/tails';
+import type { TailDef, TailRoot } from '../engine/tails';
 import { Sculpt, draw } from '../dev/sculpt';
-import { book, bookShut, mageLight } from './hero_mage';
+import { MAGE_TAILS, book, bookShut, mageLight } from './hero_mage';
 import { SPARK, edge, hash } from './kit';
 import { MU_BENT, MU_BRIM, MU_CAPE, MU_HEM, MU_POINT, PLAIN_STAFF, streakAt } from './mage_up';
 import type { MuAround, MuFrame, MuSide, StaffAt } from './mage_up';
@@ -26,6 +26,11 @@ import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from './skeleton
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { WU_RIM, WU_SPIN, frame, turnedStage } from './warrior_up';
 
+/** Her braids' ends: the game's own chains, no link or weight of them changed; only woven, and in the colours of the rest of her hair. */
+export const ANEW_TAILS: Record<string, TailDef> = {
+  'm-braid-a': { ...MAGE_TAILS['m-braid-a'], w0: 2.7, w1: 2.3, dark: '#9c1a64', mid: '#d82e7a', light: '#ff92ae', seam: '#4a0c46', weave: 3 },
+  'm-braid-b': { ...MAGE_TAILS['m-braid-b'], w0: 2.7, w1: 2.3, dark: '#660f52', mid: '#9c1a64', light: '#d82e7a', seam: '#380a40', weave: 3 },
+};
 /** THE SWITCH: off. */
 export const MAGE_ANEW = { on: false };
 
@@ -58,21 +63,21 @@ const MATS: Record<number, Stuff> = {
   // felt: soft, dull, the light sinks in; its lit side goes to a warm lilac
   [M.Felt]: { r: st7('#1d1240', '#301a62', '#4b2894', '#6d3cc0', '#9160de', '#b78cec', '#e2c0f0'), gain: 1.0, lift: 0.0, takes: 0.8 },
   // the robe's wool, a little deeper and bluer than the hat
-  [M.Robe]: { r: st7('#170f38', '#28185a', '#3f2488', '#5c35b2', '#7d50d2', '#a478e2', '#d2a8ec'), gain: 1.05, lift: 0.0, takes: 0.9 },
+  [M.Robe]: { r: st7('#170f38', '#28185a', '#3f2488', '#5c35b2', '#7d50d2', '#a478e2', '#d2a8ec'), gain: 1.05, lift: 0.05, takes: 0.5 },
   [M.Lining]: { r: st7('#120c2c', '#1b1140', '#281858', '#382270', '#4a2e88', '#5c3c9c', '#7450b0'), gain: 0.8, lift: -0.08, takes: 0.7 },
-  [M.Teal]: { r: st7('#0e1838', '#12304e', '#164f62', '#1c7474', '#349a88', '#6cc09c', '#b6e0b4'), gain: 1.1, lift: 0.0, takes: 0.7 },
-  [M.TealIn]: { r: st7('#0c1230', '#10203e', '#13324c', '#16465a', '#1b5c66', '#267272', '#3a8a80'), gain: 0.7, lift: -0.08, takes: 0.6 },
-  [M.Hair]: { r: st7('#380a40', '#660f52', '#9c1a64', '#d23274', '#f0608a', '#ff94a0', '#ffd2c4'), gain: 1.15, lift: 0.02, takes: 0.5 },
-  [M.Skin]: { r: st7('#43204a', '#74395a', '#ac6064', '#d68a74', '#f0b08e', '#fdd2ae', '#fff0d6'), gain: 0.95, lift: 0.14, takes: 0.7 },
-  [M.Boot]: { r: st7('#1a0e2a', '#301838', '#4e2646', '#743850', '#9a525a', '#c47c6a', '#ecb48e'), gain: 1.1, lift: 0.02, glint: 0.975, takes: 0.7 },
+  [M.Teal]: { r: st7('#0e1838', '#113354', '#145670', '#187c8c', '#2fa2a4', '#62c4ba', '#a4dfcc'), gain: 1.0, lift: 0.01, takes: 0.45 },
+  [M.TealIn]: { r: st7('#0c1230', '#0f2040', '#113250', '#144662', '#185c74', '#227486', '#368c98'), gain: 0.7, lift: -0.08, takes: 0.6 },
+  [M.Hair]: { r: st7('#380a40', '#660f52', '#9c1a64', '#d82e7a', '#f25e94', '#ff92ae', '#ffd0d0'), gain: 1.15, lift: 0.02, takes: 0.5 },
+  [M.Skin]: { r: st7('#43204a', '#74395a', '#ac6064', '#d68a74', '#f0b08e', '#fdd2ae', '#fff0d6'), gain: 0.9, lift: 0.28, takes: 0.5 },
+  [M.Boot]: { r: st7('#1a1034', '#321a48', '#4e285a', '#6e3a68', '#8e5078', '#ac708c', '#d2a0ac'), gain: 1.05, lift: 0.0, takes: 0.7 },
   [M.Sole]: { r: st7('#140b1e', '#20122a', '#2e1a34', '#40263e', '#563448', '#704854', '#8c6060'), gain: 0.8, lift: 0, takes: 0.4 },
-  [M.Glove]: { r: st7('#1a0d2c', '#30163c', '#4e224a', '#743454', '#9c4e60', '#c87872', '#eeb090'), gain: 1.1, lift: 0.04, takes: 1.1, w: 1.2 },
+  [M.Glove]: { r: st7('#1a0d2c', '#2e163e', '#46204c', '#642e5a', '#86446c', '#aa6484', '#d090a4'), gain: 1.05, lift: 0.02, takes: 0.9, w: 1.2 },
   [M.Hose]: { r: st7('#110e2a', '#1b183c', '#2a2652', '#3e3a6a', '#585286', '#7a74a4', '#a8a0c0'), gain: 0.9, lift: 0, takes: 0.6 },
   [M.Belt]: { r: st7('#1e0f20', '#381a28', '#5e2e2c', '#884a2e', '#b06e3e', '#d69c5c', '#f4d090'), gain: 1.1, lift: 0.04, glint: 0.97, takes: 0.7 },
   [M.Steel]: { r: st7('#171538', '#2b2a5a', '#4b4e86', '#767cb0', '#a8b0d2', '#dcdee8', '#fffaf0'), gain: 1.35, lift: 0.0, glint: 0.93, takes: 1.3 },
   [M.Wood]: { r: st7('#151236', '#241f58', '#373080', '#504aa6', '#726cc4', '#a09cdc', '#d4cced'), gain: 1.05, lift: 0.04, takes: 1.2, w: 1.5 },
   [M.Cord]: { r: st7('#1e0f20', '#40202a', '#6a3830', '#965a3a', '#c08450', '#e2b276', '#f8dca8'), gain: 1.0, lift: 0.06, takes: 0.8, w: 1.3 },
-  [M.Gem]: { r: st7('#0b4a7c', '#0f78a4', '#18a8c4', '#34d8ec', '#86f2f4', '#d2fff8', '#ffffff'), gain: 1.0, lift: 0.0, takes: 0, w: 1.6, burns: true },
+  [M.Gem]: { r: st7('#0b4a7c', '#0f78a4', '#18a8c4', '#34d8ec', '#86f2f4', '#d2fff8', '#ffffff'), gain: 1.25, lift: -0.17, takes: 0, w: 1.6, burns: true },
   [M.Glow]: { r: st7('#0f6c90', '#1490ac', '#1cb4cc', '#30d6e6', '#74f0f2', '#b8fff8', '#eafffc'), gain: 0.8, lift: 0.14, takes: 0.4, w: 1.7, burns: true },
   [M.Patch]: { r: st7('#1a1444', '#2a2266', '#40368a', '#5c50ac', '#8074c6', '#aaa0da', '#d6ccec'), gain: 1.0, lift: 0.02, takes: 0.8, w: 1.2 },
 };
@@ -227,9 +232,14 @@ function raster(o: Solid, w: number, h: number, at: Float64Array, seen: boolean)
 
 /** Where her crystal burns, as the eye sees it, and how strongly. */
 interface Lamp { at: V3; s: number }
+/** What burns, gone cold: a dead stone, a thread with no light in it. */
+const COLD: Partial<Record<M, readonly RGB[]>> = {
+  [M.Gem]: st7('#1a1e4a', '#28306a', '#3c4686', '#5862a2', '#7a84be', '#a0a8d6', '#c4c8e8'),
+  [M.Glow]: st7('#1c1c48', '#2a2c62', '#3c4080', '#525898', '#6c72b0', '#8c92c6', '#b0b4da'),
+};
 interface Settled { px: Px; z: Float32Array; stuff: Int32Array }
 
-function settle(o: Solid, W: number, H: number, lamp: Lamp | null): Settled {
+function settle(o: Solid, W: number, H: number, lamp: Lamp | null, out: number): Settled {
   const NP = o.p.length;
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (const p of o.p) {
@@ -284,10 +294,10 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null): Settled {
         const a = Math.floor((dot(P, lx) - u0) * LS + 2 + N[0] * 0), b = Math.floor((dot(P, ly) - v0) * LS + 2);
         if (a >= 0 && b >= 0 && a < sw && b < sh && Sh.z[b * sw + a] > dot(P, L) + 0.75) sun = 0;
       }
-      const diff = Math.max(0, nl) * (sun ? 1 : 0.16);
+      const diff = Math.max(0, nl) * (sun ? 1 : 0.2);
       // (the sky's own light from above, and a breath of violet from the floor)
       const up = -0.866 * N[1] + 0.5 * N[2];
-      let k = 0.13 + 0.74 * diff + 0.13 * (0.5 + 0.5 * up) + (nl < 0 ? 0.1 * nl : 0);
+      let k = 0.17 + 0.72 * diff + 0.13 * (0.5 + 0.5 * up) + (nl < 0 ? 0.1 * nl : 0);
       k = 0.42 + (k - 0.42) * s.gain + s.lift + o.k[t.a] * u + o.k[t.b] * v + o.k[t.c] * r;
       if (s.glint !== undefined && sun && dot(N, half) > s.glint) sumG[g]++;
       if (lamp && s.takes > 0) {
@@ -340,6 +350,8 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null): Settled {
   }
   const lum = (m: number, t: number): number => { const c = MATS[m].r[t]; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
   const done = tone.slice();
+  // (her light goes out in three steps, as art/kit.ts lightsOut has it)
+  const dead = out >= 0.85 ? 1 : out >= 0.55 ? 0.66 : out >= 0.25 ? 0.33 : 0;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const q = y * W + x;
     if (stuff[q] < 0) continue;
@@ -360,9 +372,11 @@ function settle(o: Solid, W: number, H: number, lamp: Lamp | null): Settled {
       }
     }
     let c = MATS[stuff[q]].r[t];
+    const cold = dead > 0 ? COLD[stuff[q] as M] : undefined;
+    if (cold) c = [0, 1, 2].map((i) => Math.round(c[i] + (cold[t][i] - c[i]) * dead)) as unknown as RGB;
     const g = cyan[q];
-    if (g > 0.13) {
-      const [to, a] = g > 0.3 ? [CY_NEAR, 0.5] : [CY_FAR, 0.34];
+    if (g > 0.17) {
+      const [to, a] = g > 0.4 ? [CY_NEAR, 0.5] : [CY_FAR, 0.34];
       c = [0, 1, 2].map((i) => Math.round(c[i] + (to[i] - c[i]) * a)) as unknown as RGB;
     }
     px.d[q * 4] = c[0]; px.d[q * 4 + 1] = c[1]; px.d[q * 4 + 2] = c[2]; px.d[q * 4 + 3] = 255;
@@ -398,7 +412,7 @@ function folds(x: number, at: readonly number[], round: number): number {
 }
 
 const HEAD_K = 1.22, HEAD_UP = 0.6, BRIM_TIP = 18;
-const PLEATS = [14, 58, 97, 141, 183, 226, 262, 318];
+const PLEATS = [6, 47, 90, 131, 175, 217, 259, 312];
 const CAPE_FOLDS = [34, 74, 112, 150, 187, 226, 262, 300, 326];
 /** Her cape's torn hem: how far each stretch of it hangs lower than the cloth it is cut from. */
 const RAGS = [0.4, 2.2, 0.7, 1.5, 3.1, 0.6, 1.0, 2.8, 1.2, 0.2, 2.4, 3.3, 0.9, 1.7, 0.3, 2.9, 1.1, 2.1, 0.5, 3.2, 1.4, 0.7, 2.6, 0.9, 1.9, 0.3, 2.7, 1.2, 0.5, 2.0, 0.8, 1.4, 0.3];
@@ -441,16 +455,16 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       [0.88, lA + 0.35, -lA - 0.35, lA + 0.3, -0.16],
       [1.0, lA + 0.6, -lA - 0.5, lA + 0.45, 0.02],
     ];
-    o.tube(shaft.map(([t, f, b, w, k]) => ({ c: add(lerp3(knee, ankle, t), mul(sf, (f + b) / 2)), u: mul(sf, (f - b) / 2), v: mul(so, w), k })), 10, M.Boot, `boot${sd}`, { flat: 0.55 });
+    o.tube(shaft.map(([t, f, b, w, k]) => ({ c: add(lerp3(knee, ankle, t), mul(sf, (f + b) / 2)), u: mul(sf, (f - b) / 2), v: mul(so, w), k })), 10, M.Boot, `boot${sd}`, { flat: 0.3 });
     // the cuff: the leather turned down, wider at its lower edge, dipped behind the knee and cut to a point before it
     {
       const N = 14;
       const c0 = lerp3(knee, ankle, 0.05);
       const ring = (g: number, drop: number, pt: number): V3[] => Array.from({ length: N }, (_, j) => {
         const a = (j / N) * Math.PI * 2;
-        return add(add(c0, mul(sh, drop + pt * Math.max(0, Math.cos(a)) ** 3 - 0.5 * Math.max(0, -Math.cos(a)))), add(mul(sf, Math.cos(a) * (lK + g)), mul(so, Math.sin(a) * (lK + g))));
+        return add(add(c0, mul(sh, drop + pt * Math.max(0, Math.cos(a)) ** 3 - 0.5 * Math.max(0, -Math.cos(a)))), add(mul(sf, Math.cos(a) * (lK + g)), mul(so, -Math.sin(a) * (lK + g))));
       });
-      o.grid([ring(0.1, 0.3, -0.5), ring(0.75, -0.1, -0.5), ring(1.15, 1.2, 0.2), ring(1.3, 2.5, 0.9)], M.Boot, `cuff${sd}`, { round: true, back: M.Sole, flat: 0.6, tint: (i) => [0.05, 0.2, 0.1, 0.12][i] });
+      o.grid([ring(0.1, 0.3, -0.5), ring(0.75, -0.1, -0.5), ring(1.15, 1.2, 0.2), ring(1.3, 2.5, 0.9)], M.Boot, `cuff${sd}`, { round: true, back: M.Sole, flat: 0.6, tint: (i) => [0, 0.1, 0.02, 0.1][i] });
     }
     if (sd === nearLeg) cuffZ = lerp3(knee, ankle, 0.06)[2];
     // the foot, heel to toe: (how far along, half its width, how high it stands, how high its underside is)
@@ -472,7 +486,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     F.unshift(F[0].map(() => add(add(heel, mul(fd, -0.5)), mul(fu, 1.4))));
     F.push(F[0].map(() => add(add(toe, mul(fd, 0.5)), mul(fu, 0.8))));
     // (its sole a line of dark leather; its toe scuffed pale; a crease where it bends at the ball)
-    o.grid(F, M.Boot, `boot${sd}`, { round: true, flat: 0.5, stuff: (_, j) => (j >= 7 && j <= 10 ? M.Sole : M.Boot), tint: (i, j) => (i >= 7 && j < 7 ? 0.1 : i === 5 && j < 7 ? -0.08 : 0) });
+    o.grid(F, M.Boot, `boot${sd}`, { round: true, flat: 0.5, stuff: (_, j) => (j >= 7 && j <= 10 ? M.Sole : M.Boot), tint: (i, j) => (i >= 8 && j < 7 ? -0.13 : i === 6 && j < 7 ? -0.24 : -0.16) });
   }
 
   // ---- HER BODICE: purple cloth cut close over her ribs, a seam down each side of its front, closed on a line of light ----
@@ -529,10 +543,20 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     });
     const ease = (v: number[]): number[] => {
       let w = v;
-      for (let n = 0; n < 5; n++) w = w.map((x, i) => Math.max(v[i], 0.5 * x + 0.25 * w[(i + C - 1) % C] + 0.25 * w[(i + 1) % C]));
+      for (let n = 0; n < 14; n++) w = w.map((x, i) => Math.max(v[i], 0.5 * x + 0.25 * w[(i + C - 1) % C] + 0.25 * w[(i + 1) % C]));
       return w;
     };
-    const hemR = ease(need.map((n) => n.out)), hemUp = ease(need.map((n) => n.lift));
+    // (and drawn taut from one thigh to the other, most of the way: cloth does not go in between them)
+    const own = ease(need.map((n) => n.out));
+    const taut = own.map((v, i) => {
+      let best = v;
+      for (let a = 1; a < C / 2; a++) for (let b = 1; a + b < C / 2; b++) {
+        const A = own[(i + a) % C], Z = own[(i - b + C) % C], wa = (a / C) * 2 * Math.PI, wb = (b / C) * 2 * Math.PI;
+        best = Math.max(best, (A * Z * Math.sin(wa + wb)) / (A * Math.sin(wa) + Z * Math.sin(wb)));
+      }
+      return best;
+    });
+    const hemR = own.map((v, i) => v + 0.85 * (taut[i] - v)), hemUp = ease(need.map((n) => n.lift));
     const over = (p: V3, out3: V3, room: number): V3 => {
       let r = p;
       for (const [hip, knee] of legs) {
@@ -621,7 +645,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const point = squareTo(sub(ud, fd), ud);
     const root = add(sh, mul(out, -1.4));
     o.rod([root, add(sh, mul(ud, 0.3)), lerp3(sh, el, 0.28), lerp3(sh, el, 0.55), lerp3(sh, el, 0.74), lerp3(sh, el, 0.88), add(el, mul(point, 0.15)), add(el, mul(fd, 1.3)), add(el, mul(fd, 2.1))],
-      [aS + 0.3, aS + 0.6, aS + 0.5, aE + 0.75, aE + 0.95, aE + 0.5, aE + 0.75, aE + 0.75, aE + 0.35], point, 9, M.Robe, `arm${sd}`,
+      [aS + 0.2, aS + 0.4, aS + 0.4, aE + 0.7, aE + 0.95, aE + 0.5, aE + 0.75, aE + 0.75, aE + 0.35], point, 9, M.Robe, `arm${sd}`,
       { flat: 0.7, ks: [0, 0.05, 0, 0, 0.05, -0.13, 0.04, 0.1, -0.05], shape: (a, i) => (i === 4 || i === 6 ? 1 + 0.08 * Math.cos(a * 3) : 1) });
     // the vambrace: flat plates round her forearm, a ridge down its outside, its two edges rolled; dark leather straps show between
     const [, fb0] = frame(fd, squareTo(sub(el, lerp3(sh, ha, 0.5)), fd));
@@ -646,12 +670,12 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const clear = (p: V3, room: number): V3 => {
       let r = p;
       for (const [sh, el] of [[s.shoulderL, s.elbowL], [s.shoulderR, s.elbowR]] as const) {
-        const c = nearestOn(r, sh, el), d = sub(r, c), dd = len(d), want = aS + 0.35 + room;
+        const c = nearestOn(r, sh, el), d = sub(r, c), dd = len(d), want = aS + 0.7 + room;
         if (dd < want) r = add(c, mul(dd > 1e-3 ? mul(d, 1 / dd) : cu, want));
       }
       return r;
     };
-    const G: V3[][] = Array.from({ length: 7 }, () => []);
+    const G: V3[][] = Array.from({ length: 8 }, () => []);
     const fold: number[] = [];
     for (let i = 0; i < C; i++) {
       const deg = OPEN + (i * (360 - 2 * OPEN)) / (C - 1);
@@ -659,24 +683,25 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       fold.push(w);
       const e = Math.max(0, 1 - Math.min(i, C - 1 - i) / 2) * 0.6, back = Math.max(0, -Math.cos(deg * D));
       const a = add(at(c0, r0, deg, 0.3 * back), mul(cu, -1.7 * back ** 1.5));
-      const b = clear(at(c1, r1, deg, 0.1 + w * 0.3 - e * 0.3), 0.45);
-      const c = clear(add(at(c2, r2, deg, 0.2 + w * 0.9 - e), [0, 0, -1.9 * back]), 0.6);
+      const b = clear(at(c1, r1, deg, 0.1 + w * 0.3 - e * 0.3), 0.5 + 0.2 * w);
+      const c = clear(add(at(c2, r2, deg, 0.2 + w * 0.9 - e), [0, 0, -1.9 * back]), 0.85 + 0.6 * w);
       // (torn: a tooth of cloth, a notch, a tooth, none like the next)
-      const rag = RAGS[i % RAGS.length] * 1.05 * (0.75 + 0.35 * back) + 0.35 * Math.sin((wind + i / 9) * Math.PI * 2);
+      const rag = RAGS[i % RAGS.length] * 1.3 * (0.75 + 0.35 * back) + 0.35 * Math.sin((wind + i / 9) * Math.PI * 2);
       const out3 = norm(sub([c[0], c[1], 0], [s.neck[0], s.neck[1], 0]), cf);
-      const h = clear(add(c, add([0, 0, -rag], mul(out3, 0.12 * rag))), 0.65);
+      const h = clear(add(c, add([0, 0, -rag], mul(out3, 0.12 * rag))), 0.8 + 0.6 * w);
       // (a roll of it round her neck, standing a little)
       G[0].push(add(a, mul(cu, -0.3)));
       G[1].push(add(a, add(mul(cu, 0.35), mul(sub(b, a), 0.12))));
-      G[2].push(add(lerp3(a, b, 0.4), mul(cu, 0.35)));
-      G[3].push(b);
-      G[4].push(clear(lerp3(b, c, 0.5), 0.55));
-      G[5].push(c);
-      G[6].push(h);
+      G[2].push(clear(add(lerp3(a, b, 0.38), mul(cu, 0.35)), 0.35));
+      G[3].push(clear(add(lerp3(a, b, 0.72), mul(cu, 0.45)), 0.45));
+      G[4].push(b);
+      G[5].push(clear(lerp3(b, c, 0.5), 0.7 + 0.45 * w));
+      G[6].push(c);
+      G[7].push(h);
     }
     o.grid(G, M.Teal, 'cape', { back: M.TealIn, flat: 0.6, tint: (i, j) => {
-      const d = clamp((i - 1) / 3);
-      return (i === 0 ? -0.15 : i === 1 ? 0.1 : i === 2 ? -0.08 : 0) + (fold[j] < -0.4 ? -0.14 * d : fold[j] > 0.7 ? 0.1 * d : 0) + (i === 6 ? 0.12 : 0);
+      const d = clamp((i - 1) / 4);
+      return (i === 0 ? -0.15 : i === 1 ? 0.1 : i === 2 ? -0.08 : 0) + (fold[j] < -0.35 ? -0.2 * d : fold[j] > 0.7 ? 0.08 * d : fold[j] < 0.2 ? -0.07 * d : 0) + (i === 7 ? 0.2 : 0);
     } });
     const ca = G[1][0], cb = G[1][C - 1], cm = add(mid(ca, cb), mul(cf, 0.35));
     o.rod([ca, cm, cb], [0.5, 0.5, 0.5], cu, 5, M.Teal, 'cord', {});
@@ -718,8 +743,8 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       const v = i / (rows - 1);
       G.push(Array.from({ length: N }, (_, j): V3 => {
         // (from beside one eye, round the back, to beside the other)
-        const a = (68 + (j * (360 - 136)) / (N - 1)) * D;
-        const el = 0.95 - 1.55 * v;
+        const a = (84 + (j * (360 - 168)) / (N - 1)) * D;
+        const el = 0.95 - 1.4 * v;
         const w = Math.sqrt(Math.max(0.12, 1 - Math.min(1, Math.abs(el)) ** 2.4));
         const g = 1.0 + 0.045 * lock(j) + (v > 0.6 ? 0.03 : 0);
         const back = Math.max(0, -Math.cos(a));
@@ -728,8 +753,8 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     }
     o.grid(G, M.Hair, 'hair', { back: M.Hair, flat: 0.5, tint: (i, j) => 0.1 * lock(j) + (j === 12 ? -0.25 : 0) + (i === rows - 1 ? -0.1 : 0) + (i === 3 || i === 4 ? 0.06 : 0) });
     // (a lock come loose before each ear, and one across her brow: she is only just in control)
-    for (const sg of [1, -1]) o.rod([atF(0.5, sg * 0.86, 0.5), atF(0.62, sg * 0.98, 0.1), atF(0.6, sg * 0.96, -0.3), atF(0.7, sg * 0.82, -0.68)], [0.8, 0.8, 0.62, 0.2], F, 5, M.Hair, `lock${sg}`, { flat: 0.6, ks: [-0.05, 0.05, 0.08, 0.1] });
-    o.rod([atF(0.8, 0.3, 0.62), atF(0.98, 0.0, 0.42), atF(0.98, -0.36, 0.24), atF(0.86, -0.62, 0.1)], [0.6, 0.72, 0.6, 0.2], F, 5, M.Hair, 'fringe', { flat: 0.6, ks: [0, 0.06, 0.06, 0] });
+    for (const sg of [1, -1]) o.rod([atF(0.3, sg * 0.92, 0.5), atF(0.34, sg * 1.04, 0.1), atF(0.3, sg * 1.06, -0.35), atF(0.42, sg * 1.0, -0.8)], [0.7, 0.75, 0.6, 0.2], F, 5, M.Hair, `lock${sg}`, { flat: 0.6, ks: [-0.05, 0.05, 0.08, 0.1] });
+    o.rod([atF(0.8, 0.55, 0.62), atF(0.95, 0.2, 0.6), atF(0.92, -0.3, 0.52), atF(0.74, -0.76, 0.3)], [0.6, 0.6, 0.5, 0.2], F, 5, M.Hair, 'fringe', { flat: 0.6, ks: [0, 0.06, 0.06, 0] });
   }
   // her braids: from behind each ear forward over her collar bone, three strands woven; the game hangs the rest
   const tailsAt: { id: string; p: V3 }[] = [];
@@ -755,7 +780,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const U = tippedFrom(st, fu, BRIM_TIP);
     const Fh = norm(sub(ff, mul(U, dot(ff, U))), ff), Lh = cross(U, Fh);
     const C0 = add(HC, mul(fu, R[2] * 1.08));
-    const wide = MU_BRIM * B.tall;
+    const wide = MU_BRIM * B.tall + 1.1;
     const C = 30;
     const brim = (r: number, dz: number, wave: number): V3[] => Array.from({ length: C }, (_, j): V3 => {
       const a = (j / C) * Math.PI * 2;
@@ -772,17 +797,22 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const tip = add(add(C0, add(mul(U, MU_POINT * 0.8), add(mul(Fh, -MU_BENT * 1.3), mul(Lh, 0.8)))), nod);
     const at = (k: number): V3 => (k <= 0.7 ? lerp3(base, bendAt, k / 0.7) : bez(bendAt, add(bendAt, mul(U, 1.6)), tip, (k - 0.7) / 0.3));
     // (up the cone: how far, how much thicker or thinner than a straight cone, lighter or darker)
-    const up: [number, number, number][] = [[0, 1, 0], [0.12, 1.0, 0], [0.24, 1.02, 0.03], [0.33, 0.93, -0.13], [0.38, 1.06, 0.07], [0.48, 1.06, 0.02], [0.56, 0.92, -0.14], [0.61, 1.1, 0.08], [0.7, 1.06, 0], [0.78, 0.9, -0.12], [0.85, 1.05, 0.04], [0.93, 1.0, 0.05], [1.0, 1.0, 0.05]];
+    const up: [number, number, number][] = [[0, 1.02, 0], [0.12, 1.04, 0], [0.24, 1.06, 0], [0.33, 1.02, 0], [0.39, 1.06, 0], [0.48, 1.08, 0], [0.56, 1.0, 0], [0.61, 1.12, 0], [0.7, 1.1, 0], [0.78, 0.95, -0.1], [0.85, 1.1, 0.05], [0.93, 1.1, 0.03], [1.0, 1.0, 0.05]];
     const rings = up.map(([k, g, t]) => {
       const c = at(k);
       const d = norm(sub(at(Math.min(1, k + 0.05)), at(Math.max(0, k - 0.05))), U);
       const u = norm(sub(Fh, mul(d, dot(Fh, d))), Fh), v = norm(cross(d, u));
-      const r = Math.max(0.35, R[1] * 1.28 * (1 - k) ** 0.9 + 0.3) * g;
+      const r = Math.max(0.35, R[1] * 1.38 * (1 - k) ** 0.85 + 0.35) * g;
       return { c, u: mul(u, r), v: mul(v, r), k: t };
     });
     // (the dents run aslant: deep on one side of her hat, gone on the other)
-    o.tube(rings, 14, M.Felt, 'hat', { flat: 0.5, shape: (a, i) => 1 + (i === 3 ? -0.07 * Math.cos(a - 0.9) : i === 6 ? -0.09 * Math.cos(a + 1.4) : i === 4 ? 0.04 * Math.cos(a * 2) : 0) });
-    o.tube([[0.35, 1.0, 0], [0.55, 1.05, 0.05], [1.35, 1.0, 0.08], [1.6, 0.94, 0]].map(([h2, g, k]) => ({ c: add(C0, mul(U, h2)), u: mul(Fh, R[1] * 1.36 * g), v: mul(Lh, R[1] * 1.36 * g), k })), 16, M.Glow, 'band', { flat: 0.5 });
+    const dent = (a: number, to: number): number => Math.max(0, Math.cos(a - to));
+    o.tube(rings, 16, M.Felt, 'hat', { flat: 0.5, shape: (a, i) => 1 - (i === 3 ? 0.12 * dent(a, 0.7) : i === 6 ? 0.16 * dent(a, -1.5) : i === 2 ? 0.05 * dent(a, 3.4) : 0),
+      tint: (i, j) => {
+        const a = (j / 16) * Math.PI * 2;
+        return i === 3 ? -0.16 * dent(a, 0.7) : i === 4 ? 0.1 * dent(a, 0.7) : i === 6 ? -0.18 * dent(a, -1.5) : i === 7 ? 0.12 * dent(a, -1.5) : i === 2 ? -0.1 * dent(a, 3.4) : 0;
+      } });
+    o.tube([[0.35, 1.0, 0], [0.55, 1.05, 0.05], [1.35, 1.0, 0.08], [1.6, 0.94, 0]].map(([h2, g, k]) => ({ c: add(C0, mul(U, h2)), u: mul(Fh, R[1] * 1.46 * g), v: mul(Lh, R[1] * 1.46 * g), k })), 16, M.Glow, 'band', { flat: 0.5 });
     {
       // the patch, on the left of her hat
       const c = at(0.24), r = R[1] * 1.28 * 0.76 ** 0.9 + 0.55;
@@ -828,13 +858,13 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const FACE = [0.18, -0.12, 0.1, -0.22, 0.02, -0.06];
     for (let j = 0; j < 6; j++) {
       const rows = [rg(-long * 0.38, 0.05), rg(-long * 0.18, half), rg(long * 0.2, half * 1.05), rg(long * 0.62, 0.05)].map((r) => [r[j], lerp3(r[j], r[(j + 1) % 6], 0.2), r[(j + 1) % 6]]);
-      o.grid(rows, M.Gem, 'gem', { flat: 1, cast: 0, tint: (i, c) => FACE[j] + (c === 0 ? 0.3 : 0) + (i >= 2 ? 0.14 : i === 0 ? -0.12 : 0) + 0.22 * hot + 0.06 });
+      o.grid(rows, M.Gem, 'gem', { flat: 1, cast: 0, tint: (i, c) => FACE[j] + (c === 0 ? 0.24 : 0) + (i >= 2 ? 0.08 : i === 0 ? -0.12 : 0) + 0.08 * hot });
     }
   }
 
   // ---- settled, and her light on her ----
   const lamp: Lamp | null = skin && q.out < 0.5 ? { at: o.see(gem3), s: 0.85 + 0.45 * Math.min(2, burn - 1) } : null;
-  const done = settle(o, CANVAS3.w, CANVAS3.h, lamp);
+  const done = settle(o, CANVAS3.w, CANVAS3.h, lamp, q.out);
   const { px, z, stuff } = done;
   const W = CANVAS3.w, Hh = CANVAS3.h;
 
@@ -894,6 +924,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const d = draw(sc, view, ax, ay, CANVAS3, (r) => skin.extras?.(turnedStage(r, spin), staffAt, lights), null);
     lay(d.px, (k) => d.z[k], 900);
   }
+  const glints: [number, number, string][] = [];
   const parts: ReturnType<Stage['part']>[] = [];
   const fresh = stage(view, ax);
   const before = fresh.part;
@@ -908,12 +939,13 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const heat = Math.max(0, burn - 1);
     const k = clamp((heat - 1.2) / 1.8), sm = k * k * (3 - 2 * k);
     lights.push({ x: tx, y: ty, r: 24 + 24 * sm + 3 * hash(Math.round(tx), Math.round(ty), Math.round(heat * 40)), color: SPARK[3], a: 0.44 + 0.28 * sm });
-    if (burn >= 1.5) {
+    if (burn >= 1.5 && q.out < 0.25) {
       const rays = Math.max(1, Math.min(6, Math.round((burn - 1) * 3)));
-      for (let i = 2; i <= rays + 4; i++) for (const [rx, ry] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const far = (rx !== 0 ? 3 : 9) + i;
-        if (i > rays + (rx !== 0 ? 2 : 0)) continue;
-        fresh.over.set(Math.round(tx - 0.5 + rx * far), Math.round(ty - 0.5 + ry * far), i <= rays ? '#ffffff' : SPARK[2]);
+      // (a glint off the stone: four thin rays from its own edge, along it and across it, white at the root)
+      const [gx, gy] = st.seen(p3), gl = Math.hypot(gx, gy);
+      const e: [number, number] = gl > 0.4 ? [gx / gl, gy / gl] : [0, -1];
+      for (const [dx, dy, from] of [[e[0], e[1], 10 * Math.max(0.35, gl / S)], ...(burn >= 2.6 ? [[-e[1], e[0], 3.5], [e[1], -e[0], 3.5]] : [])]) for (let i = 0; i < rays; i++) {
+        glints.push([Math.floor(tx + dx * (from + i)), Math.floor(ty + dy * (from + i)), i < rays * 0.4 ? '#eafffc' : i < rays * 0.75 ? SPARK[3] : SPARK[2]]);
       }
     }
   }
@@ -948,6 +980,7 @@ export function paintMageAnew(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   parts.forEach((p, i) => lay(p, (k) => (Number.isNaN(p.z[k]) ? p.near : p.z[k]), 1000 + i));
   lay(fresh.over, () => 1e6, 1999);
   if (rim) edge(px, rim);
+  for (const [x, y, c] of glints) px.set(x, y, c);
   const tails: TailRoot[] = tailsAt.map((t) => {
     const [x, y] = st.at(t.p);
     return { id: t.id, x, y, over: st.near(t.p) > st.near(s.ribs) + 0.8, blast: gale > 0.02 ? gale * 1.4 : 0 };

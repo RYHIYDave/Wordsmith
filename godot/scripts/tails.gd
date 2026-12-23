@@ -27,6 +27,7 @@ var ox := 0.0
 var oy := 0.0
 var placed := false
 var mask := PackedByteArray()
+var cross := PackedByteArray()
 ## (the two patches as last painted: their pictures, and the box of each that was painted, or an empty Rect2i)
 var tex := {false: null, true: null}
 var box := {false: Rect2i(), true: Rect2i()}
@@ -258,6 +259,9 @@ func paint(over: bool) -> Rect2i:
 	var y1 := -1
 	var tones: Array = []
 	var tips: Array = []
+	# (a braid of the Mage painted anew, src/engine/tails.ts `seam` and `weave`: its own seam, and its crossings)
+	var seams: Array = []
+	var weaves: Array = []
 	var k := 0
 	for c in chains.values():
 		if bool(c["over"]) != over:
@@ -270,6 +274,11 @@ func paint(over: bool) -> Rect2i:
 		tones.append(_rgb(d["mid"]))
 		tones.append(_rgb(d["light"]))
 		tips.append(_rgb(d["tip"]) if d.has("tip") else null)
+		seams.append(_rgb(d["seam"]) if d.has("seam") else INK)
+		var weave := int(d.get("weave", 0))
+		weaves.append(weave)
+		if weave > 0 and cross.is_empty():
+			cross.resize(PW * PH)
 		var n := int(d["n"])
 		var w0 := float(d["w0"])
 		var w1 := float(d["w1"])
@@ -301,6 +310,10 @@ func paint(over: bool) -> Rect2i:
 							continue
 						# (the last stretch of a fringed tail marked apart: 100 + its number)
 						mask[py * PW + px] = tipped_k if t > 0.9 else k
+						if weave > 0:
+							var l := maxf(0.001, sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
+							var down := (i + u) * float(d["seg"]) * 2.0 + (ex * (bx - ax) + ey * (by - ay)) / l
+							cross[py * PW + px] = int(floorf(down + absf(ex * (by - ay) - ey * (bx - ax)) / l + 60.0)) % weave
 						if px < x0:
 							x0 = px
 						if px > x1:
@@ -323,9 +336,11 @@ func paint(over: bool) -> Rect2i:
 			if m == 0:
 				# the seam: an empty pixel beside a filled one
 				if mask[i - 1] != 0 or mask[i + 1] != 0 or mask[i - PW] != 0 or mask[i + PW] != 0:
-					work[o] = INK[0]
-					work[o + 1] = INK[1]
-					work[o + 2] = INK[2]
+					var beside := mask[i - 1] if mask[i - 1] != 0 else (mask[i + 1] if mask[i + 1] != 0 else (mask[i - PW] if mask[i - PW] != 0 else mask[i + PW]))
+					var ink: Array = seams[beside % 100 - 1]
+					work[o] = ink[0]
+					work[o + 1] = ink[1]
+					work[o + 2] = ink[2]
 					work[o + 3] = 255
 				else:
 					work[o + 3] = 0
@@ -344,6 +359,8 @@ func paint(over: bool) -> Rect2i:
 			var a := 1 if (mask[i - PW - 1] == 0 or (mask[i - 1] == 0 and mask[i - PW] == 0)) else (2 if (mask[i - 2 * PW - 2] == 0 or (mask[i - PW - 2] == 0 and mask[i - 2 * PW - 1] == 0)) else 3)
 			var b := 1 if (mask[i + PW + 1] == 0 or (mask[i + 1] == 0 and mask[i + PW] == 0)) else (2 if (mask[i + 2 * PW + 2] == 0 or (mask[i + PW + 2] == 0 and mask[i + 2 * PW + 1] == 0)) else 3)
 			var tone := 0 if (b <= 1 and a > 1) else (2 if a <= 1 else (0 if (b <= 2 and a > 2) else (2 if (a <= 2 and b > 2) else 1)))
+			if int(weaves[id - 1]) > 0:
+				tone = 0 if cross[i] == 0 else (mini(2, tone + 1) if cross[i] == 1 else tone)
 			var col: Array = tones[(id - 1) * 3 + tone]
 			work[o] = col[0]
 			work[o + 1] = col[1]

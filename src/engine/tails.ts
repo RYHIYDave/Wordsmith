@@ -44,6 +44,9 @@ export interface TailDef {
   glow?: { color: string; r: number; a: number; at?: number };
   /** The last pixels of the free end in another colour (a fringe), or none. */
   tip?: string;
+  /** The colour of the seam round it, where it is not the style's ink; and, for a plait, how many pixels long each crossing of it is. */
+  seam?: string;
+  weave?: number;
 }
 
 /** Where a tail is fixed on a frame. */
@@ -108,6 +111,7 @@ export class Tails {
   private cg: CanvasRenderingContext2D | null = null;
   private buf: ImageData | null = null;
   private mask = new Uint8Array(PW * PH);
+  private cross: Uint8Array | null = null;
 
   constructor(private defs: Readonly<Record<string, TailDef>>) {}
 
@@ -320,6 +324,9 @@ export class Tails {
     let y1 = -1;
     const tones: [number, number, number][] = [];
     const tips: ([number, number, number] | null)[] = [];
+    const seams: [number, number, number][] = [];
+    const weaves: number[] = [];
+    const cross = (this.cross ??= new Uint8Array(PW * PH));
     let k = 0;
     for (const c of this.chains.values()) {
       if (c.over !== over) continue;
@@ -328,6 +335,9 @@ export class Tails {
       const d = c.def;
       tones.push(rgb(d.dark), rgb(d.mid), rgb(d.light));
       tips.push(d.tip ? rgb(d.tip) : null);
+      seams.push(d.seam ? rgb(d.seam) : [INK[0], INK[1], INK[2]]);
+      const weave = d.weave ?? 0;
+      weaves.push(weave);
       // discs strung along the chain, half a picture pixel apart
       for (let i = 0; i < d.n; i++) {
         const ax = (c.p[i * 2] - this.ox) * 2 + HW;
@@ -350,6 +360,12 @@ export class Tails {
               if (ex * ex + ey * ey > r * r) continue;
               // (the last stretch of a fringed tail is marked apart: 100 + its number)
               mask[py * PW + px] = d.tip && t > 0.9 ? 100 + k : k;
+              // (a plait: how far down its crossing a pixel is, each crossing a chevron with its point down the middle)
+              if (weave) {
+                const l = Math.hypot(bx - ax, by - ay) || 1;
+                const down = (i + u) * d.seg * 2 + (ex * (bx - ax) + ey * (by - ay)) / l;
+                cross[py * PW + px] = Math.floor(down + Math.abs(ex * (by - ay) - ey * (bx - ax)) / l + 60) % weave;
+              }
               if (px < x0) x0 = px;
               if (px > x1) x1 = px;
               if (py < y0) y0 = py;
@@ -373,9 +389,11 @@ export class Tails {
         if (m === 0) {
           // the seam: an empty pixel beside a filled one
           if (has(i - 1) || has(i + 1) || has(i - PW) || has(i + PW)) {
-            out[o] = INK[0];
-            out[o + 1] = INK[1];
-            out[o + 2] = INK[2];
+            const by = has(i - 1) ? i - 1 : has(i + 1) ? i + 1 : has(i - PW) ? i - PW : i + PW;
+            const ink = seams[(mask[by] % 100) - 1];
+            out[o] = ink[0];
+            out[o + 1] = ink[1];
+            out[o + 2] = ink[2];
             out[o + 3] = 255;
           } else out[o + 3] = 0;
           continue;
@@ -394,7 +412,8 @@ export class Tails {
         // the lit side and on the shaded side decide the tone (two pixels of each, when it is thick enough)
         const a = !has(i - PW - 1) || (!has(i - 1) && !has(i - PW)) ? 1 : !has(i - 2 * PW - 2) || (!has(i - PW - 2) && !has(i - 2 * PW - 1)) ? 2 : 3;
         const b = !has(i + PW + 1) || (!has(i + 1) && !has(i + PW)) ? 1 : !has(i + 2 * PW + 2) || (!has(i + PW + 2) && !has(i + 2 * PW + 1)) ? 2 : 3;
-        const tone = b <= 1 && a > 1 ? 0 : a <= 1 ? 2 : b <= 2 && a > 2 ? 0 : a <= 2 && b > 2 ? 2 : 1;
+        const plain = b <= 1 && a > 1 ? 0 : a <= 1 ? 2 : b <= 2 && a > 2 ? 0 : a <= 2 && b > 2 ? 2 : 1;
+        const tone = !weaves[id - 1] ? plain : cross[i] === 0 ? 0 : cross[i] === 1 ? Math.min(2, plain + 1) : plain;
         const c = tones[(id - 1) * 3 + tone];
         out[o] = c[0];
         out[o + 1] = c[1];
