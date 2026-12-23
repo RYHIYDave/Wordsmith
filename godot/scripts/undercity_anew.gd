@@ -5,6 +5,8 @@
 ##   THE RIVER OF RATS in its trough along the far walls, all one way, never one that turns: one strip of pictures that slides, three deep near the
 ##     King. It is not to be fought, and it stops for nobody. In his hall they pour out of four pipes and are gone into the wall's foot. AS HE COMES OUT
 ##     THE RIVER RUNS DRY: he is made of them; it stays dry.
+##     Now and then one stops at the edge and looks down; one falls off by the hero's feet, looks at him and runs back up.
+##   THE NEAREST JARS turn to him as he goes by, a little brighter; when the King is dead the voices go home, from his hall outward.
 ##   HIS SLUICES' iron goes up and down with their beat (act2/ratking.gd).
 ##   THE WATER goes the way the rats go; what stands by it is seen in it, upside down.
 extends "res://scripts/solid_place.gd"
@@ -28,6 +30,18 @@ var _warp := -9.0
 var _boss = null
 var _onward := -1.0
 var _giant := false
+var _stances: Texture2D
+var _stops: Node2D
+var _fell: Node2D
+var _fall := {}           # the one that has fallen: how long ago, where to, the wall's foot
+var _fall_in := 9.0
+var _turned := {}         # the jars that turn to him: how far, 0 to 1
+var _murmur: AudioStreamPlayer
+var _murmur_in := 6.0
+var _home := -1.0         # how long ago the King died, seconds; -1: he has not
+var _lived := false
+var _homing: Array = []
+var _gone := {}
 var _streaks := {}        # the lights that go down the water, by cells of eight tiles
 
 
@@ -78,6 +92,18 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_rats.material = _rat_mat()
 	_rats.draw.connect(_draw_rats)
 	_flat.add_child(_rats)
+	_stops = Node2D.new()
+	_stops.draw.connect(_draw_stops)
+	_flat.add_child(_stops)
+	_fell = Node2D.new()
+	_fell.visible = false
+	_fell.set_meta("anew", true)
+	_fell.draw.connect(_draw_fell)
+	stands.add_child(_fell)
+	_murmur = AudioStreamPlayer.new()
+	_murmur.volume_db = -27.0
+	_murmur.bus = &"Effects"
+	add_child(_murmur)
 
 
 func _process(dt: float) -> void:
@@ -86,6 +112,10 @@ func _process(dt: float) -> void:
 		return
 	_whisper(dt)
 	_river(dt)
+	_stops.queue_redraw()
+	_faller(dt)
+	_turn_to(dt)
+	_go_home(dt)
 	_sluices()
 	if _onward >= 0.0:
 		_onward += dt
@@ -174,74 +204,110 @@ func _whisper(dt: float) -> void:
 
 # --- the river of rats ---
 
-const PERIOD := 512
-const HIGH := 30
+const PERIOD := 768
+const HIGH := 36
 const FRAMES := 4
+## (a rat's own picture: how wide and high its cell is; six stances: four of the run, looking down over the edge, looking up at him; three sizes)
+const CELL := Vector2i(64, 40)
+const SIZES := [0.78, 1.0, 1.24]
+const RATS := HERE + "rats.solid"
 ## (each colour: its dark edge, its back, the honey on it, its tail and feet, its eye)
 const FUR := [Color("#160b14"), Color("#54332d"), Color("#93603e"), Color("#b8806c"), Color("#ffe6a4")]
 const FUR_BACK := [Color("#120a13"), Color("#382229"), Color("#4d302f"), Color("#74504e"), Color("#d8a060")]
 
 
-## A RAT AT THE RUN, forty-four dots long, its picture `f` of four: gathered under itself, thrown forward; what of it is at (x, y): 0 nothing, 1 to 5.
+## A RAT, forty-four dots long, in stance `f`; what of it is at (x, y): 0 nothing, 1 to 5.
 static func _cap(p: Vector2, a: Vector2, b: Vector2, ra: float, rb: float) -> float:
 	var t := clampf((p - a).dot(b - a) / maxf(0.01, (b - a).length_squared()), 0.0, 1.0)
 	return p.distance_to(a.lerp(b, t)) - lerpf(ra, rb, t)
 
 
-static func _rat_body(p: Vector2, hump: float) -> float:
-	return minf(minf(_cap(p, Vector2(14, 15), Vector2(21, 13.0 - hump), 6.4, 6.2), _cap(p, Vector2(21, 13.0 - hump), Vector2(28, 14.5), 6.2, 4.9)), minf(_cap(p, Vector2(28, 14.5), Vector2(33, 14.5), 4.6, 3.9), _cap(p, Vector2(33, 14.0), Vector2(41, 16.5), 3.9, 1.2)))
+static func _rat_body(p: Vector2, hump: float, nose: Vector2) -> float:
+	return minf(minf(_cap(p, Vector2(14, 15), Vector2(21, 13.0 - hump), 6.4, 6.2), _cap(p, Vector2(21, 13.0 - hump), Vector2(28, 14.5), 6.2, 4.9)), minf(_cap(p, Vector2(28, 14.5), Vector2(33, 14.5), 4.6, 3.9), _cap(p, Vector2(33, 14.0), nose, 3.9, 1.2)))
 
 
 static func _rat_at(x: float, y: float, f: int) -> int:
-	var st: float = [0.0, 0.55, 1.0, 0.5][f]
+	var st: float = [0.0, 0.55, 1.0, 0.5, 0.35, 0.2][f]
+	var nose: Vector2 = [Vector2(41, 16.5), Vector2(41, 16.5), Vector2(41, 16.5), Vector2(41, 16.5), Vector2(39, 22.5), Vector2(40.5, 9.0)][f]
+	var eye: Vector2 = Vector2(33, 14).lerp(nose, 0.46) + Vector2(0, -1.4)
+	var ear_at := Vector2(32.5, 9.6)
 	var p := Vector2(x, y)
 	var hump := (1.0 - st) * 3.0
-	var ear := p.distance_to(Vector2(32.5, 9.6)) - 2.5
-	if p.distance_to(Vector2(36.5, 13.6)) < 1.1:
+	if p.distance_to(eye) < 1.1:
 		return 5
-	var d := minf(_rat_body(p, hump), ear)
+	var d := minf(_rat_body(p, hump, nose), p.distance_to(ear_at) - 2.5)
 	if d < 0.0:
-		if p.distance_to(Vector2(32.5, 9.8)) < 1.3:
+		if p.distance_to(ear_at) < 1.3:
 			return 4
-		if _rat_body(Vector2(x, y - 2.6), hump) > 0.0:
+		if _rat_body(Vector2(x, y - 2.6), hump, nose) > 0.0:
 			return 3
 		return 1 if y > 18.0 else 2
 	# (its tail, that streams behind it; its feet, thrown out or drawn in)
 	var tail := minf(_cap(p, Vector2(9, 15), Vector2(3, 12.0 + 3.0 * st), 1.3, 0.9), _cap(p, Vector2(3, 12.0 + 3.0 * st), Vector2(-4, 14.0 - 4.0 * st), 0.9, 0.5))
-	var legs := minf(_cap(p, Vector2(14, 19), Vector2(19.0 - 13.0 * st, 25), 1.8, 1.0), _cap(p, Vector2(28, 18), Vector2(24.0 + 12.0 * st, 24.5), 1.5, 0.9))
-	legs = minf(legs, _cap(p, Vector2(16, 19), Vector2(23.0 - 13.0 * st, 25), 1.6, 0.9))
+	var hind := Vector2(19.0 - 13.0 * st, 25) if f < 4 else Vector2(16, 25)
+	var fore := Vector2(24.0 + 12.0 * st, 24.5) if f < 4 else Vector2(29, 25)
+	var legs := minf(_cap(p, Vector2(14, 19), hind, 1.8, 1.0), _cap(p, Vector2(28, 18), fore, 1.5, 0.9))
+	legs = minf(legs, _cap(p, Vector2(16, 19), hind + Vector2(4, 0), 1.6, 0.9))
 	if minf(tail, legs) < 0.0:
 		return 4
 	return 1 if minf(d, minf(tail, legs)) < 1.1 else 0
 
 
-## Its strip: FRAMES pictures one under another, each two rows of rats laid end to end, the nearer over the further.
-func _rat_mat() -> ShaderMaterial:
-	var i := Image.create(PERIOD, HIGH * FRAMES * 2, false, Image.FORMAT_RGBA8)
-	var one: Array = []
-	for f in FRAMES:
-		var R := PackedByteArray()
-		R.resize(50 * HIGH)
-		for y in HIGH:
-			for x in 50:
-				R[y * 50 + x] = _rat_at(x - 5.0, y + 2.0, f)
-		one.append(R)
+## THE RATS' PICTURES MADE, once, into RATS (check_undercity.gd --part=rats): the strip that slides, and each stance in each size.
+static func bake_rats(path: String) -> void:
+	var one := {}
+	var sheet := Image.create(CELL.x * 6, CELL.y * 3, false, Image.FORMAT_RGBA8)
+	for z in 3:
+		for f in 6:
+			var R := PackedByteArray()
+			R.resize(CELL.x * CELL.y)
+			for y in CELL.y:
+				for x in CELL.x:
+					var c := _rat_at((x - 6.0) / SIZES[z] - 5.0, 27.0 - (CELL.y - 2 - y) / float(SIZES[z]), f)
+					R[y * CELL.x + x] = c
+					if c > 0:
+						sheet.set_pixel(f * CELL.x + x, z * CELL.y + y, FUR[c - 1])
+			one[z * 6 + f] = R
+	var strip := Image.create(PERIOD, HIGH * FRAMES * 2, false, Image.FORMAT_RGBA8)
 	for r in 2:
+		var pal: Array = FUR if r == 1 else FUR_BACK
 		var x := 0
 		var n := 0
-		var pal: Array = FUR if r == 1 else FUR_BACK
-		while x < PERIOD - 30:
-			var up := int(_rand(n, 31 + r) * 4.0)
+		while x < PERIOD - 44:
+			# (small ones, middling ones, now and then a great one; two or three close, then a gap)
+			var q := _rand(n, 71 + r)
+			var z := 0 if q < 0.36 else 1 if q < 0.8 else 2
+			var up := int(_rand(n, 31 + r) * 3.0)
 			var own := int(_rand(n, 33 + r) * 4.0)
 			for f in FRAMES:
-				var P: PackedByteArray = one[(f + own) % 4]
-				for y in range(up, HIGH):
-					for a in 50:
-						var c := P[y * 50 + a]
+				var P: PackedByteArray = one[z * 6 + (f + own) % 4]
+				for y in HIGH:
+					var from := y + CELL.y - HIGH + up
+					if from >= CELL.y:
+						continue
+					for a in CELL.x:
+						var c := P[from * CELL.x + a]
 						if c > 0:
-							i.set_pixel(posmod(x + a, PERIOD), (r * FRAMES + f) * HIGH + y - up, pal[c - 1])
-			x += 31 + int(_rand(n, 35 + r) * 17.0)
+							strip.set_pixel(posmod(x + a, PERIOD), (r * FRAMES + f) * HIGH + y, pal[c - 1])
+			x += int(34.0 * SIZES[z]) + int(_rand(n, 35 + r) * 14.0) + (int(26.0 + 46.0 * _rand(n, 37 + r)) if _rand(n, 36 + r) < 0.3 else 0)
 			n += 1
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	for i in [strip, sheet]:
+		var b: PackedByteArray = i.save_webp_to_buffer(false)
+		out.store_32(b.size())
+		out.store_buffer(b)
+
+
+## Its strip: FRAMES pictures one under another, each two rows of rats laid end to end, the nearer over the further.
+func _rat_mat() -> ShaderMaterial:
+	if not FileAccess.file_exists(RATS) or FileAccess.get_file_as_bytes(RATS).is_empty():
+		bake_rats(RATS)
+	var from := FileAccess.open(RATS, FileAccess.READ)
+	var i := Image.new()
+	i.load_webp_from_buffer(from.get_buffer(from.get_32()))
+	var one := Image.new()
+	one.load_webp_from_buffer(from.get_buffer(from.get_32()))
+	_stances = ImageTexture.create_from_image(one)
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = """
@@ -323,8 +389,224 @@ func _draw_rats() -> void:
 		var long := B.x - A.x
 		# (face y: x grows to the right along it; face x: it runs the other way on the screen)
 		var way := int(r["way"]) if fy else -int(r["way"])
-		var c := Color(1.0 if way > 0 else 0.0, (int(r["rows"]) - 1) / 3.0 + 0.01, n / 255.0, 1.0 - _dry)
+		var c := Color(1.0 if way > 0 else 0.0, (int(r["rows"]) - 1) / 3.0 + 0.01, n / 255.0, (1.0 - _dry) * (0.7 + 0.1 * int(r["rows"])))
 		_rats.draw_polygon(PackedVector2Array([A - h, B - h, B, A]), PackedColorArray([c, c, c, c]), PackedVector2Array([Vector2(0, HIGH - h.y), Vector2(long, HIGH - h.y), Vector2(long, HIGH), Vector2(0, HIGH)]), null)
+
+
+## Rat of size `z` in stance `f`, its feet's middle at `at`, `along` the way its nose points on the screen (its length, its lean), kept between
+## `lo` and `hi` across the screen.
+func _rat_on(on: CanvasItem, z: int, f: int, at: Vector2, along: Vector2, lo := -INF, hi := INF) -> void:
+	var s := signf(along.x) if along.x != 0.0 else 1.0
+	var x0 := 0.0
+	var x1 := float(CELL.x)
+	if s > 0.0:
+		x0 = clampf(lo - at.x + 32.0, 0.0, 64.0)
+		x1 = clampf(hi - at.x + 32.0, 0.0, 64.0)
+	else:
+		x0 = clampf(32.0 - (hi - at.x), 0.0, 64.0)
+		x1 = clampf(32.0 - (lo - at.x), 0.0, 64.0)
+	if x1 - x0 < 2.0:
+		return
+	on.draw_set_transform_matrix(Transform2D(along, Vector2(0, 1), at.round()))
+	on.draw_texture_rect_region(_stances, Rect2(x0 - 32.0, 1.0 - CELL.y, x1 - x0, CELL.y), Rect2(f * CELL.x + x0, z * CELL.y, x1 - x0, CELL.y))
+	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## THOSE THAT STOP: now and then one runs along the very edge, stops, looks down at who goes there, and runs on.
+func _draw_stops() -> void:
+	if _dry > 0.1:
+		return
+	var mid := _mid()
+	var see := Rect2(mid - Vector2(760, 420), Vector2(1520, 840))
+	var n := 0
+	for r in head["more"]["river"]:
+		n += 1
+		var fy: bool = str(r["face"]) == "y"
+		var p := float(r["p"]) + 0.4
+		var A: Vector2 = Iso.to_screen(float(r["a"]) + 0.34, p) if fy else Iso.to_screen(p, float(r["b"]) - 0.34)
+		var B: Vector2 = Iso.to_screen(float(r["b"]) - 0.34, p) if fy else Iso.to_screen(p, float(r["a"]) + 0.34)
+		var up := Vector2(0, (float(r["z"]) + 0.06) * ZPX)
+		A -= up
+		B -= up
+		if not see.intersects(Rect2(Vector2(A.x, minf(A.y, B.y) - 60), Vector2(B.x - A.x, absf(A.y - B.y) + 80))):
+			continue
+		var long := B.x - A.x
+		var way := float(r["way"]) if fy else -float(r["way"])
+		for q in 2:
+			var own := _rand(n * 7 + q, 81)
+			var runs := long / 190.0
+			var turn := runs + 7.0 + 5.0 * own
+			var t := _t + own * 40.0
+			var k := int(t / turn)
+			t = fposmod(t, turn)
+			var stop := long * (0.2 + 0.6 * _rand(k * 13 + n + q * 5, 82))
+			var stays := 2.2 + 1.6 * _rand(k * 13 + n, 83)
+			var at := t * 190.0
+			var f := int(_t * 13.0) % 4
+			if at > stop:
+				at = maxf(stop, (t - stays) * 190.0)
+				if at <= stop:
+					f = 4
+			if at > long:
+				continue
+			var x := at if way > 0.0 else long - at
+			_rat_on(_stops, 1 + (k + q) % 2, f, A + (B - A) * (x / long), Vector2(way, way * (B.y - A.y) / long), A.x, B.x)
+
+
+## ONE THAT FALLS OFF, where he walks near the wall and nobody is after him: down, by his feet; it looks at him; and up the wall again.
+func _faller(dt: float) -> void:
+	if _fall.is_empty():
+		_fall_in -= dt
+		if _fall_in > 0.0 or _dry > 0.0 or hero._cam == null or hero._cam.zoom != Vector2.ONE:
+			return
+		_fall_in = 1.0
+		if monsters != null:
+			for m in monsters.list:
+				if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(hero.world) < 11.0:
+					return
+		for r in head["more"]["river"]:
+			var fy: bool = str(r["face"]) == "y"
+			var u: float = hero.world.x if fy else hero.world.y
+			var w: float = (hero.world.y if fy else hero.world.x) - float(r["p"])
+			if u < float(r["a"]) + 1.5 or u > float(r["b"]) - 1.5 or w < 0.4 or w > 3.6:
+				continue
+			var to: Vector2 = hero.world + (Vector2(1.35 * float(r["way"]), -0.45) if fy else Vector2(-0.45, 1.35 * float(r["way"])))
+			var i := int(to.y) * int(main.map.w) + int(to.x)
+			if to.x < 1.0 or to.y < 1.0 or i >= main.map.walk.size() or main.map.walk[i] != 1:
+				continue
+			var foot := Vector2(to.x, float(r["p"]) + 0.12) if fy else Vector2(float(r["p"]) + 0.12, to.y)
+			# (nothing but floor between the place it lands on and the wall)
+			var j := int((to.y + foot.y) / 2.0) * int(main.map.w) + int((to.x + foot.x) / 2.0)
+			if main.map.walk[j] != 1:
+				continue
+			_fall = {"t": 0.0, "to": to, "foot": foot, "z": float(r["z"]), "cried": false}
+			_fall_in = 16.0 + 14.0 * _rand(int(_t * 10.0), 84)
+			break
+		return
+	_fall["t"] += dt
+	var run: float = (_fall["to"] as Vector2).distance_to(_fall["foot"]) / 5.5
+	if _fall["t"] > 0.5 and not _fall["cried"]:
+		_fall["cried"] = true
+		if main.sfx != null:
+			main.sfx.play("rat_aggro", -20.0)
+	if _fall["t"] > 2.0 + run + 0.55:
+		_fall = {}
+		_fell.visible = false
+		return
+	var t: float = _fall["t"]
+	var w: Vector2 = _fall["to"]
+	if t < 0.5:
+		w = (_fall["foot"] as Vector2).lerp(w, t / 0.5)
+	elif t > 2.0:
+		w = w.lerp(_fall["foot"], minf(1.0, (t - 2.0) / maxf(0.01, run)))
+	_fall["w"] = w
+	_fell.visible = true
+	_fell.position = Iso.to_screen(w.x, w.y).round()
+	_fell.queue_redraw()
+
+
+func _draw_fell() -> void:
+	if _fall.is_empty() or not _fall.has("w"):
+		return
+	var t: float = _fall["t"]
+	var run: float = (_fall["to"] as Vector2).distance_to(_fall["foot"]) / 5.5
+	if t < 0.5:
+		# (it turns over once as it falls)
+		var z := float(_fall["z"]) * (1.0 - (t / 0.5) * (t / 0.5))
+		var a := roundf(t / 0.5 * 8.0) / 8.0 * TAU
+		_fell.draw_set_transform_matrix(Transform2D(a, Vector2(0, -z * ZPX - 14.0).round()))
+		_fell.draw_texture_rect_region(_stances, Rect2(-32, -26, CELL.x, CELL.y), Rect2(2 * CELL.x, CELL.y, CELL.x, CELL.y))
+		_fell.draw_set_transform_matrix(Transform2D.IDENTITY)
+	elif t < 2.0:
+		var to: float = Iso.to_screen(hero.world.x, hero.world.y).x - _fell.position.x
+		_rat_on(_fell, 1, 5, Vector2(0, 2.0 - 6.0 * maxf(0.0, sin((t - 0.5) * 12.0)) * maxf(0.0, 1.0 - (t - 0.5) * 3.0)), Vector2(1.0 if to >= 0.0 else -1.0, 0.0))
+	elif t < 2.0 + run:
+		var d: float = (Iso.to_screen(_fall["foot"].x, _fall["foot"].y) - Iso.to_screen(_fall["to"].x, _fall["to"].y)).x
+		_rat_on(_fell, 1, int(t * 13.0) % 4, Vector2(0, 2), Vector2(1.0 if d >= 0.0 else -1.0, 0.0))
+	else:
+		# (straight up the brick)
+		var z := float(_fall["z"]) * minf(1.0, (t - 2.0 - run) / 0.5)
+		_fell.draw_set_transform_matrix(Transform2D(-PI / 2.0, Vector2(8, -z * ZPX - 6.0).round()))
+		_fell.draw_texture_rect_region(_stances, Rect2(-32, -26, CELL.x, CELL.y), Rect2((int(t * 13.0) % 4) * CELL.x, CELL.y, CELL.x, CELL.y))
+		_fell.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+# --- the voices ---
+
+## THE NEAREST SIX TURN TO HIM as he goes by: they grow brighter, and die down behind him; and very low, now and then, one is heard.
+func _turn_to(dt: float) -> void:
+	var at := Iso.to_screen(hero.world.x, hero.world.y) - Vector2(0, 24)
+	var near: Array = []
+	if _home < 0.0:
+		for cy in range(floori((at.y - 210.0) / 512.0), floori((at.y + 210.0) / 512.0) + 1):
+			for cx in range(floori((at.x - 210.0) / 512.0), floori((at.x + 210.0) / 512.0) + 1):
+				for j in _jars.get(Vector2i(cx, cy), []):
+					if j[2] == 0:
+						var d: float = at.distance_squared_to(j[0])
+						if d < 44100.0:
+							near.append([d, j[0]])
+		near.sort_custom(func(a, b): return a[0] < b[0])
+		near.resize(mini(6, near.size()))
+	var on := {}
+	for n in near:
+		on[n[1]] = true
+		if not _turned.has(n[1]):
+			_turned[n[1]] = 0.0
+	for k in _turned.keys():
+		_turned[k] = move_toward(_turned[k], 1.0 if on.has(k) else 0.0, dt / (0.35 if on.has(k) else 1.3))
+		if _turned[k] <= 0.0:
+			_turned.erase(k)
+	_murmur_in -= dt
+	if _murmur_in <= 0.0 and near.size() >= 4 and hero.alive and not (_boss != null and is_instance_valid(_boss) and not _boss.waits and not _boss.dead):
+		_murmur_in = 9.0 + 7.0 * _rand(int(_t * 10.0), 85)
+		_murmur.stream = load("res://assets/sound/censor_whisper_%s.ogg" % ["a", "b", "c"][int(_t) % 3])
+		_murmur.pitch_scale = 0.86 + 0.2 * _rand(int(_t * 10.0), 86)
+		_murmur.play()
+
+
+## HE IS DEAD: the voices go home. From the jars nearest his hall outward, one after another, the light goes up out of the glass and is gone.
+const HOME_ONE := 0.045
+const HOME_UP := 3.4
+func _go_home(dt: float) -> void:
+	if _home >= 0.0:
+		_home += dt
+		return
+	if _boss == null or not is_instance_valid(_boss):
+		return
+	if not _boss.dead:
+		_lived = true
+	elif _lived:
+		_home = 0.0
+		var at: Vector2 = Iso.to_screen(_boss.world.x, _boss.world.y)
+		for c in _jars:
+			for j in _jars[c]:
+				if at.distance_squared_to(j[0]) < 1210000.0:
+					_homing.append(j[0])
+		_homing.sort_custom(func(a, b): return at.distance_squared_to(a) < at.distance_squared_to(b))
+		for i in _homing.size():
+			_gone[_homing[i]] = 2.2 + i * HOME_ONE
+
+
+func _draw_home(see: Rect2) -> void:
+	for at in _homing:
+		var t: float = _home - float(_gone[at])
+		if t < 0.0 or not see.grow(260.0).has_point(at):
+			continue
+		# (the glass it leaves, dark)
+		_air.draw_rect(Rect2(at - Vector2(5, 8), Vector2(10, 15)), Color(0.09, 0.17, 0.18, 0.82 * minf(1.0, t * 2.0)))
+		if t > HOME_UP:
+			continue
+		var u := t / HOME_UP
+		for q in 9:
+			var v := u - q * 0.028
+			if v < 0.0:
+				break
+			var up := 300.0 * v * v + 70.0 * v
+			var x := sin(v * 9.0 + at.x) * 13.0 * v
+			var s := 10.0 if q == 0 else 6.0 if q < 3 else 4.0 if q < 6 else 2.0
+			if q == 0:
+				_air.draw_rect(Rect2(((at + Vector2(x, -up)) / 2.0).round() * 2.0 - Vector2(8, 10), Vector2(16, 20)), Color(1.0, 0.72, 0.3, 0.3 * (1.0 - u * u)))
+			_air.draw_rect(Rect2(((at + Vector2(x, -up) - Vector2(s, s) / 2.0) / 2.0).round() * 2.0, Vector2(s, s)), Color(1.0, 0.95 - 0.04 * q, 0.72 - 0.05 * q, (1.0 - u * u) * (1.0 - 0.1 * q)))
 
 
 # --- the light on whoever moves ---
@@ -495,12 +777,23 @@ func _draw_air() -> void:
 			var w: float = roundf(c[0] * (1.0 - u0) / 2.0) * 2.0
 			if w > 0.0:
 				_air.draw_rect(Rect2(_way.position - Vector2(w, 230.0), Vector2(w * 2.0, 224.0)), c[1])
+	var me := Iso.to_screen(hero.world.x, hero.world.y)
+	if _home >= 0.0:
+		_draw_home(see)
 	# THE GRAIN IN EACH JAR goes round, slowly; every few breaths one of them speaks: it flares, and is quiet
 	for cy in range(floori(see.position.y / 512.0), floori(see.end.y / 512.0) + 1):
 		for cx in range(floori(see.position.x / 512.0), floori(see.end.x / 512.0) + 1):
 			for j in _jars.get(Vector2i(cx, cy), []):
-				if not see.has_point(j[0]):
+				if not see.has_point(j[0]) or (_home >= 0.0 and _home > float(_gone.get(j[0], INF))):
 					continue
+				# (not over him, where he stands before it)
+				var off: Vector2 = j[0] - me
+				if absf(off.x) < 16.0 and off.y < 4.0 and off.y > -66.0:
+					continue
+				if _turned.has(j[0]):
+					var g: float = _turned[j[0]]
+					_air.draw_rect(Rect2(j[0] - Vector2(6, 9), Vector2(12, 16)), Color(1.0, 0.74, 0.34, 0.34 * g))
+					_air.draw_rect(Rect2(j[0] - Vector2(4, 7), Vector2(8, 13)), Color(1.0, 0.93, 0.66, 0.62 * g))
 				var r: float = j[1]
 				var dim: float = 1.0 - 0.85 * _hush if j[2] == 1 else 1.0
 				var u := _t * (0.9 + 0.8 * r) + r * 50.0

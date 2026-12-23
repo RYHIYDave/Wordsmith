@@ -38,6 +38,10 @@ func run(M, hero, dir: String) -> void:
 			await _story()
 		"cost":
 			await _cost(tag)
+		"rats":
+			_m.prison_anew.bake_rats(_m.prison_anew.RATS)
+		"voices":
+			await _voices()
 		_:
 			await _views(tag)
 	if M.prison_anew != null:
@@ -193,6 +197,35 @@ func _moving() -> void:
 		_m.get_tree().paused = false
 
 
+# --- the rats that stop and fall, the jars that turn, the voices that go home ---
+
+func _voices() -> void:
+	_clear(_h.world, 40.0)
+	var P = _m.prison_anew
+	_h.world = Vector2(142.0, 53.6)
+	_h._place()
+	_clear(_h.world, 40.0)
+	await _m._wait(1.0)
+	P._fall_in = 0.0
+	for i in 12:
+		await _m._wait(0.25)
+		_quiet()
+		await _shot("voices_fall_%02d" % i)
+	print("UNDERCITY FALL: one fell %s" % str(P._fall_in > 2.0))
+	_h.world = Vector2(115.0, 82.0)
+	_h._place()
+	var boss = _his()
+	boss.waits = false
+	await _m._wait(1.5)
+	var n: int = P._homing.size()
+	boss._die() if boss.has_method("_die") else boss.set("dead", true)
+	for i in 8:
+		await _m._wait(1.2)
+		_quiet()
+		await _shot("voices_home_%02d" % i)
+	print("UNDERCITY HOME: %d before he died, %d jars go home after, %.1f s" % [n, P._homing.size(), P._home])
+
+
 # --- what it costs ---
 
 ## (`--part=cost`: a quiet hall and a cistern, nobody else on the floor: the whole frame of script here, the middle one of ninety, and of it this place's own)
@@ -243,6 +276,8 @@ func _story() -> void:
 	await _for(1.6)
 	_mark("river")
 	_jump(Vector2(131.0, 55.6))
+	if _m.prison_anew != null:
+		_m.prison_anew._fall_in = 99.0
 	_pack(Vector2(140.5, 53.6), [["rat", 0, 0], ["rat", 1.2, 1.0], ["rat", 1.0, -1.0], ["dredger", 2.6, 0.2], ["scribe", 5.5, 0.6], ["rat", 2.0, 1.2], ["rat", 3.0, -1.4], ["dredger", 4.0, 1.0]])
 	await _to(_m._free_near(Vector2(141.5, 54.0)), true, 13.0)
 	await _his_hall()
@@ -264,5 +299,10 @@ func _his_hall() -> void:
 	_go(Vector2.ZERO)
 	# (nothing fells him here: a film of the hall, not of how the fight goes)
 	_h.unhurt = true
-	await _to(_m._free_near(boss.world), true, 13.0)
+	await _to(_m._free_near(boss.world), true, 12.0)
+	# (he is felled here by the check, so that the voices are seen to go home)
+	_go(Vector2.ZERO)
+	if is_instance_valid(boss) and not boss.dead:
+		boss._die()
+	await _for(8.5)
 	_mark("end")
