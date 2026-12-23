@@ -373,7 +373,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let v = (S.v * 0.8 + amb + edge * 1.1) * ao + 0.25;
   // THE LIGHT
   toLight = true;
-  const face = nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && sees(px, py, pz, nx, ny, nz);
+  const face = nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && !(well && pz < -0.02) && sees(px, py, pz, nx, ny, nz);
   if (lit) v = S.lit >= 0 ? S.lit : v + (flat ? 2 : 2) + 2.85 * Math.sqrt(face) + S.gloss * 0.9;
   else if (!flat) {
     // (thrown back up from the floor it falls on)
@@ -419,7 +419,8 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     const thick = air * 0.09;
     if (!lit) v += thick > 1.7 ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
-  const wf = warm / (warm + (lit ? 3 : 0.55)) + (h2(sx, sy, 33) - 0.5) * 0.05, w = unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > 0.63 ? 2 : wf > 0.36 ? 1 : 0;
+  const wf = warm / (warm + (lit ? 3 : 0.55)) + (unders.length ? 0 : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07), w = unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > 0.62 ? 2 : wf > 0.39 ? 1 : 0;
+  if (well) v = v * 0.8 + 0.7 + pz * 1.7; // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
   if (pz < -0.12 && !well) {
     const k = pz / FOOT;

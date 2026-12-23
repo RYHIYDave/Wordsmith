@@ -3,6 +3,7 @@
 //                          step, how its floor is lit; every dot one byte. <out>/shared.solid: the colours, the deep. (Packed by
 //                          tools/godot_solid_pack.py; `*.solid` is in every export's own list.)
 //   npx tsx tools/godot_solid.ts <place> [laying ...] [deep]          all of it, on four hands: some five minutes a laying
+//   WS_MOVERS=1 before it: only what moves baked again, the rest as it was last (seconds)
 //   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -41,7 +42,7 @@ const onScreen = (b: number[]): [number, number, number, number] => {
 };
 
 if (args[1] === 'hand') {
-  const name = args[2], k = Number(args[3]), out: any = {};
+  const name = args[2], k = Number(args[3]), again = process.env.WS_MOVERS === '1', out: any = again ? JSON.parse(fs.readFileSync(`${TMP}/${name}_${k}.json`, 'utf8')) : {};
   if (name === 'deep') {
     A.colours([], [], (c) => c);
     place.lay(place.layings[0]);
@@ -56,10 +57,10 @@ if (args[1] === 'hand') {
     if (place.rows) out.rows = { ...Object.fromEntries(Object.entries(place.rows).map(([k, m]) => [k, A.rowOf(m)])), all: A.rowsNow() };
   } else {
     const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
-    out.blocks = [];
+    if (!again) out.blocks = [];
     // (dealt out one after another, so that each hand has near ones and far ones)
     blocks.forEach(([bx, by], n) => {
-      if (n % HANDS !== k) return;
+      if (again || n % HANDS !== k) return;
       const g = new Uint8Array(B * B);
       let any = false;
       for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
@@ -70,7 +71,7 @@ if (args[1] === 'hand') {
       }
       if (any) out.blocks.push({ x: bx * B, y: by * B, c: Buffer.from(g).toString('base64') });
     });
-    out.pieces = told(cut.out());
+    if (!again) out.pieces = told(cut.out());
     out.movers = [];
     laid.movers.forEach((m, n) => {
       if (n % HANDS !== k) return;
