@@ -4,6 +4,9 @@
 ##   sheets    the frames for the pictures of the ring at four sizes, the rake, Damning (for tools of one's own to lay together)
 ##   film      a played run through the floor's hordes, then its boss (with --write-movie)
 ##   strength  him and the Warrior, the same gear and attributes, by the same player: one enemy, a pack, a horde, at levels 2, 10, 20
+##   cards     each of his twenty talents alone: what its card says, and what the game does (docs/audit/2026-12-23/demon-tree/CARDS.md)
+##   tour      his tree in play, a scene a run (--scene=1 to 5, with --write-movie; docs/audit/2026-12-23/demon-tree/his_tree.mp4)
+##   tree      his tree as the phone shows it; a point spent and taken back; his tree kept in a saved game
 ##   hot       two frames: one enemy alone, burning hot; a horde, with the one number for all its Burn
 ##   fall      the roar, and his fall
 ##   town      in town: no ring, no roar; his gear page and his (empty) talents page
@@ -13,6 +16,7 @@ const Demon := preload("res://scripts/heroes/demon.gd")
 const Words := preload("res://scripts/words.gd")
 const Save := preload("res://scripts/save.gd")
 const Iso := preload("res://scripts/iso.gd")
+const PF := preload("res://scripts/pixel_font.gd")
 
 var M
 var h
@@ -54,6 +58,12 @@ func run(main, hero, d: String) -> void:
 			await _film()
 		"strength":
 			await _strength()
+		"tour":
+			await _tour(int(str(M._arg("scene"))))
+		"cards":
+			await _cards()
+		"tree":
+			await _tree_page()
 		"hot":
 			await _hot_pictures()
 		"fall":
@@ -67,8 +77,9 @@ func run(main, hero, d: String) -> void:
 
 # --- setting out ---
 
-func _hero_at(cls: String, floor_n: int, lay := "") -> void:
-	Save.restore_run(M, M.trial_run(cls, floor_n))
+func _hero_at(cls: String, floor_n: int, lay := "", gear := "") -> void:
+	# (`gear`: another's test hero's attributes and gear on him)
+	Save.restore_run(M, M.trial_run(gear if gear != "" else cls, floor_n))
 	M.set_class(cls, false)
 	M.loot.derive()
 	h.loadout.set_level(M.loot.level, true)
@@ -214,7 +225,7 @@ func _rules() -> void:
 		was = h.uses[0]
 		h.world = home
 	_line(hits.size() >= 4 and hits.size() <= 6 and b.burn_t <= 0.0, "CLAW RAKE: %d blows in 5 s, the first at %.2f s; the one 3.6 tiles off struck, the one 5.2 off not" % [hits.size(), hits[0] if not hits.is_empty() else -1.0])
-	var want: float = h.avg_hit(0, 0.4 / float(Words.skill("dmrake")["dmg"]), "fire")
+	var want: float = K.plain_burn()
 	_line(a.burn_t > 2.5 and absf(a.burn_dps - want * 2.0) < want * 0.04 + 0.01, "it BURNS, the game's own Burn: %.1f a second for %.1f s more (40%% of attack damage: %.1f; alone, twice that)" % [a.burn_dps, a.burn_t, want])
 	# the fewer that burn, the hotter each one burns
 	var heat: Array = []
@@ -496,6 +507,25 @@ func _play(ms: Array) -> void:
 			h.auto_lunge = best.world
 
 
+## A sensible tree for a level: as many points as the game gives it.
+const PLANS := {
+	"warrior": ["greatsword", "sweepingcut", "gswhirlwind", "honededge", "mastertop", "drilledleap", "giantslayer", "executioner", "thickskin", "bulwark", "secondwind"],
+	"demon beast": ["dmpursuit", "dmfours", "dmlust", "dmpounce", "dmwave", "dmsouls", "dmdevour", "dmfeast", "dmfan", "dmtwice"],
+	"demon damnation": ["dmfeast", "dmfan", "dmdrag", "dmpyre", "dmearth", "dmtwice", "dmrites", "dmhide", "dmcloser", "dmdread"],
+	"demon bonfire": ["dmfeast", "dmhide", "dmdread", "dmcloser", "dmroar", "dmward", "dmunquench", "dmfan", "dmdrag", "dmpyre"],
+	"demon none": [],
+}
+func _tree_for(who: String, lv: int) -> Array:
+	const T := preload("res://scripts/talents.gd")
+	var cls: String = who.split(" ")[0]
+	var out: Array = T.starting(cls).duplicate()
+	for n in 3:
+		for id in PLANS[who]:
+			if T.take_problem(cls, lv, out, id) == "":
+				out.append(id)
+	return out
+
+
 func _strength() -> void:
 	var rows: Array = []
 	# (`--tune=burn.share:0.5,ring.boss:6`: his numbers tried, for this run)
@@ -511,7 +541,7 @@ func _strength() -> void:
 		else:
 			Demon.N[at[0]][at[1]] = float(kv[1])
 		_say("STRENGTH tried with %s" % q)
-	var by := {2: 2, 10: 6, 20: 15}
+	var by := {2: 2, 10: 6, 20: 15, 50: 20}
 	if str(M._arg("lv")) != "":
 		var lv := int(str(M._arg("lv")))
 		by = {lv: by[lv]}
@@ -521,13 +551,22 @@ func _strength() -> void:
 		# (the same monster at the same life for both, whatever the floor was laid with the second time)
 		kind = ""
 		var life := 0.0
-		for cls in ["warrior", "demon"]:
+		# (`--trees=1`: the Warrior with a sensible tree for the level, then the Demon with each of his talons, and with none)
+		var trees: bool = str(M._arg("trees")) == "1"
+		var who: Array = ["warrior", "demon beast", "demon damnation", "demon bonfire", "demon none"] if trees else ["warrior", "demon"]
+		if str(M._arg("who")) != "":
+			who = ["warrior", "demon " + str(M._arg("who"))]
+		for w in who:
+			var cls: String = w.split(" ")[0]
 			seed(lv)
-			await _hero_at(cls, by[lv])
+			await _hero_at(cls, by[lv], "", "warrior")
 			M.loot.level = lv
 			h.loadout.set_level(lv, true)
 			# (the same attributes and the same gear, the Warrior's test hero's; no talents but his greatsword, no words)
 			h.talents = ["greatsword"] if cls == "warrior" else []
+			if w.contains(" ") or trees:
+				h.talents = _tree_for(w, lv)
+				_say("STRENGTH level %d %s: %s" % [lv, w, ", ".join(h.talents)])
 			h.talents_changed()
 			K = h.kit
 			_bare()
@@ -585,10 +624,11 @@ func _strength() -> void:
 					secs.append(t)
 					_walk(Vector2.ZERO)
 				secs.sort()
-				res[cls + what[0]] = secs[goes / 2]
-				_say("STRENGTH level %d %s, %s of %d (%s, %d life each): dead in %.1f s (goes: %s)" % [lv, cls, what[0], what[1], kind, int(what[2]), secs[goes / 2], ", ".join(secs.map(func(s): return "%.1f" % s))])
+				res[w + what[0]] = secs[goes / 2]
+				_say("STRENGTH level %d %s, %s of %d (%s, %d life each): dead in %.1f s (goes: %s)" % [lv, w, what[0], what[1], kind, int(what[2]), secs[goes / 2], ", ".join(secs.map(func(s): return "%.1f" % s))])
 		if only != "":
-			_say("STRENGTH level %d, %s, the Demon beside the Warrior: %.2f" % [lv, only, res["warrior" + only] / res["demon" + only]])
+			for w in who.slice(1):
+				_say("STRENGTH level %d, %s, the %s beside the Warrior: %.2f" % [lv, only, w, res["warrior" + only] / res[w + only]])
 		if only == "":
 			rows.append("STRENGTH level %d, the Demon beside the Warrior (1.00 is level, more is faster): one %.2f, one boss %.2f, a pack of 8 %.2f, a horde of 30 %.2f" % [lv, res["warriorone"] / res["demonone"], res["warriorboss"] / res["demonboss"], res["warriorpack"] / res["demonpack"], res["warriorhorde"] / res["demonhorde"]])
 	for r in rows:
@@ -597,6 +637,445 @@ func _strength() -> void:
 		var f := FileAccess.open(dir + "/strength_%s.txt" % (str(M._arg("lv")) if str(M._arg("lv")) != "" else "all"), FileAccess.WRITE)
 		f.store_string("\n".join(out) + "\n")
 		f.close()
+
+
+# --- his tree in play ---
+
+## [floor, level, his talents, how many, how tough, seconds, the words over it (in the film only)]
+const SCENES := {
+	1: [1, 1, [], 8, 5.0, 7.5, "LEVEL 1, NO TALENTS"],
+	2: [4, 30, ["dmpursuit", "dmfours", "dmlust", "dmwave", "dmsouls", "dmfeast"], 22, 6.0, 8.5, "THE BEAST: DAMNED SOULS"],
+	3: [6, 30, ["dmfeast", "dmfan", "dmdrag", "dmpyre", "dmearth", "dmtwice"], 20, 11.0, 8.5, "THE DAMNATION: HELL ON EARTH"],
+	4: [9, 35, ["dmfeast", "dmhide", "dmdread", "dmcloser", "dmroar", "dmward", "dmunquench"], 20, 11.0, 8.5, "THE BONFIRE: TERRIBLE ROAR"],
+	5: [15, 20, ["dmfeast", "dmhide", "dmcloser", "dmroar"], 30, 4.0, 9.0, "LEVEL 20, FLOOR 15"],
+}
+
+
+func _tour(k: int) -> void:
+	var q: Array = SCENES[k]
+	seed(40 + k)
+	await _hero_at("demon", int(q[0]))
+	M.loot.level = q[1]
+	h.loadout.set_level(int(q[1]), true)
+	h.talents = (q[2] as Array).duplicate()
+	h.talents_changed()
+	_bare()
+	M.loot.points = 0
+	var boss = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	_arena(boss)
+	var side := _widest_way()
+	var own: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and not m.boss and not m.elite)
+	own.shuffle()
+	var all: Array = own.slice(0, int(q[3]))
+	# (a floor with fewer of its own: more of them called up)
+	kind = ""
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not all.has(m):
+			m.queue_free()
+	M._monsters.list = M._monsters.list.filter(func(m): return is_instance_valid(m) and all.has(m))
+	# (some tougher than others, so that they fall one after another and not all at one blow)
+	for i in all.size():
+		all[i].max_life = maxf(1.0, all[i].max_life * float(q[4]) * (0.4 + 1.8 * float((i * 7) % all.size()) / all.size()))
+		all[i].life = all[i].max_life
+	h.world = M._free_near(home - side * 5.5)
+	h._place()
+	h._turn(side)
+	for i in all.size():
+		all[i].world = M._free_near(home + side * 1.5 + Vector2(0.62 * sqrt(float(i)), 0).rotated(i * 2.39996))
+		all[i]._place()
+		all[i].set_meta("pace", all[i].speed)
+		_hold(all[i])
+	K._roar_due = false
+	K.roar_t = -1.0
+	K.charges = [1, 1, 1]
+	K.cd = [0.0, 0.0, 0.0]
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	var said := Node2D.new()
+	layer.add_child(said)
+	M.add_child(layer)
+	var words: String = q[6]
+	said.draw.connect(func() -> void:
+		var w: float = said.get_viewport_rect().size.x
+		said.draw_set_transform(Vector2.ZERO, 0.0, Vector2(3, 3) if w < 1500.0 else Vector2(6, 6))
+		PF.draw(said, words, w / (3.0 if w < 1500.0 else 6.0) / 2.0, 3.0, Color("#b8fff8"), {"align": "center", "font": "normal", "shadow": Color("#06131c")}))
+	# (the place's name gone from the screen before it begins)
+	await _go(4.6)
+	for m in all:
+		m.speed = float(m.get_meta("pace"))
+		m.state = "sleep"
+		m._t = 0.0
+		m._cd = 0.0
+		M._monsters.wake(m)
+	K.homes.clear()
+	print("DEMON TOUR from frame %d" % Engine.get_frames_drawn())
+	# (white-hot soon: what the scene is of is seen in it)
+	K.blaze = 0.0 if k == 1 else 0.55
+	_no_dive = true
+	await _fight(all, 1.6)
+	# (one smoke step to begin with: after it he is seen at his claws, not in his smoke)
+	K.max_charges[2] = 0
+	K.charges[2] = 0
+	K.cd[2] = 99.0
+	await _fight(all, float(q[5]) - 1.6)
+	print("DEMON TOUR to frame %d; left %d" % [Engine.get_frames_drawn(), all.filter(func(m): return is_instance_valid(m) and not m.dead).size()])
+
+
+# --- the cards ---
+
+var _rows: Array = []
+func _card(id: String, ok: bool, says: String, does: String) -> void:
+	_line(ok, "%s: %s | %s" % [Demon.Tree20.NODES[id][0].to_upper(), says, does])
+	_rows.append("| %s | %s | %s |" % [str(Demon.Tree20.NODES[id][0]).to_upper(), says, does])
+
+
+func _only(id: String) -> void:
+	await _fresh()
+	h.talents = [id] if id != "" else []
+	h.talents_changed()
+	h.alive = true
+	K._clear_tree()
+	K._rites_cd = 0.0
+	K._roar_cd = 0.0
+
+
+func _near(a: float, b: float, by := 0.04) -> bool:
+	return absf(a - b) <= maxf(absf(b) * by, 0.011)
+
+
+## (one rake, struck now at whoever stands before him; `way` east)
+func _rake_now() -> void:
+	K._deliver(0, h.world, h.world + Vector2(2, 0), 1.0, true)
+
+
+func _cards() -> void:
+	await _hero_at("demon", 6)
+	_bare()
+	_arena()
+	h.unhurt = true
+	# (no criticals, no spread in his weapon's roll: what is left is the number itself)
+	h.stats["crit"] = 0.0
+	h.stats["crit_chance"] = 0.0
+	for pair in [["dmg_min", "dmg_max"]]:
+		var mid: float = (float(h.stats[pair[0]]) + float(h.stats[pair[1]])) / 2.0
+		h.stats[pair[0]] = mid
+		h.stats[pair[1]] = mid
+	var L := 1e6
+	await _only("")
+	var m = _put(home + Vector2(1.6, 0), true, L)
+	_rake_now()
+	# (100% of attack damage, on this monster)
+	var U: float = (L - m.life) / 0.8
+	_say("CARDS: the rake's 80%% took %.0f: 100%% is %.1f" % [L - m.life, U])
+	var pct := func(took: float) -> float: return took / U * 100.0
+	# --- the palm
+	await _only("dmfeast")
+	h.life = h.max_life * 0.5
+	m = _put(home + Vector2(8, 0), true, L)
+	m.set_alight(1.0, 3.0)
+	m.damage(L * 2.0)
+	var got: float = (h.life / h.max_life - 0.5) * 100.0
+	_card("dmfeast", _near(got, 2.0, 0.06), "a Burning enemy's death heals 2% of maximum life", "%.1f%%" % got)
+	await _only("dmpursuit")
+	for k in 2:
+		_put(home + Vector2(2.0 + k * 1.5, 0), true, L).set_alight(1.0, 9.0)
+	_put(home + Vector2(5.0, 0), true, L)
+	h.auto_lunge = home + Vector2(6, 0)
+	await M.get_tree().process_frame
+	var cd0: float = K.cd[2]
+	var t := M.get_process_delta_time() as float
+	var tt := 0.0
+	await _go(0.4, func(): tt += M.get_process_delta_time())
+	got = cd0 - K.cd[2]
+	var left: float = K.cd[2]
+	await _only("dmpursuit")
+	h.auto_lunge = home + Vector2(6, 0)
+	await M.get_tree().process_frame
+	await _go(0.4)
+	_card("dmpursuit", _near(K.cd[2] - left, 2.0, 0.08), "through two that burn and one that does not: 1 second each", "%.2f s off the cooldown of %.1f" % [K.cd[2] - left, float(h.loadout.r(2)["cooldown"])])
+	# --- the beast
+	await _only("dmfours")
+	m = _put(home + Vector2(2.6, 0), true, L)
+	var stood: Vector2 = m.world
+	K.N["ring"]["least"] = 0.01
+	_walk(Vector2(1, 0))
+	await _go(1.1)
+	_walk(Vector2.ZERO)
+	K.N["ring"]["least"] = 2.0
+	_card("dmfours", m.burn_t > 0.0 and h.world.x > stood.x + 1.0 and m.world.distance_to(stood) < 0.05, "he runs through it and it Burns (his ring put out for this)", "he %.1f tiles past it, it moved %.2f, burning %s" % [h.world.x - stood.x, m.world.distance_to(stood), str(m.burn_t > 0.0)])
+	await _only("dmlust")
+	var rates: Array = []
+	for c in [5, 7]:
+		for k in c:
+			_put(home + Vector2(1.5, 0).rotated(TAU * k / c + c), true, L).set_alight(1.0, 9.0)
+		rates.append((K.rate_k() - 1.0) * 100.0)
+	var r0: float = h.rate() / K.rate_k()
+	_card("dmlust", _near(rates[0], 20.0) and _near(rates[1], 40.0), "4% for each, up to 40%", "five burning: %.0f%%; twelve: %.0f%%" % rates)
+	await _only("dmwave")
+	var far_one = _put(home + Vector2(5.0, 0), true, L)
+	var too_far = _put(home + Vector2(7.2, 0), true, L)
+	for k in 2:
+		_rake_now()
+		await _go(0.6)
+	var after2: float = far_one.life
+	_rake_now()
+	await _go(0.8)
+	got = pct.call(after2 - far_one.life - 0.0)
+	# (its Burn bites too: a wave alone is measured by what it takes as it comes)
+	var burnt: float = 0.0
+	await _only("dmwave")
+	K.N["burn"]["share"] = 0.0001
+	far_one = _put(home + Vector2(5.0, 0), true, L)
+	too_far = _put(home + Vector2(7.2, 0), true, L)
+	for k in 3:
+		_rake_now()
+	await _go(0.8)
+	got = pct.call(L - far_one.life)
+	_card("dmwave", _near(got, 60.0) and far_one.burn_t > 0.0 and too_far.life >= L and after2 >= L, "every 3rd rake, 5 tiles, 60%, Burn", "at 5 tiles %.0f%% and burning, by the third rake only; at 7.2 nothing" % got)
+	await _only("dmsouls")
+	m = _put(home + Vector2(8, 0), true, 1.0)
+	var near_one = _put(home + Vector2(12, 0), true, L)
+	m.damage(5.0)
+	var n1: int = K.souls.size()
+	await _go(1.2)
+	got = pct.call(L - near_one.life)
+	var lit_one: bool = near_one.burn_t > 0.0
+	await _only("dmsouls")
+	m = _put(home + Vector2(-6, 0), true, 1.0)
+	near_one = _put(home + Vector2(4, 0), true, L)
+	var apart: float = m.world.distance_to(near_one.world)
+	m.damage(5.0)
+	_card("dmsouls", n1 == 1 and _near(got, 60.0, 0.06) and lit_one and K.souls.is_empty(), "one soul a kill, within 6 tiles, 60%, Burn", "%d soul, %.0f%%, burning %s; none rose for one %.1f tiles away" % [n1, got, str(lit_one), apart])
+	await _only("dmpounce")
+	m = _put(home + Vector2(-1, 0), true, L)
+	K.ran = 4.9
+	h._turn(Vector2(-1, 0))
+	var early: bool = K.pounce_ready()
+	K.ran = 0.0
+	_walk(Vector2(1, 0))
+	await _go(1.3)
+	_walk(Vector2.ZERO)
+	var run_far: float = K.ran
+	_clear()
+	m = _put(h.world + Vector2(1.6, 0), true, L)
+	stood = m.world
+	h._turn(Vector2(1, 0))
+	K._deliver(0, h.world, m.world, 1.0, true)
+	got = pct.call(L - m.life)
+	await _go(0.4)
+	_card("dmpounce", not early and run_far >= 5.0 and _near(got, 160.0) and _near(m.world.distance_to(stood), 2.0, 0.08), "after 5 tiles, 100% more (80% made 160%), knocked back 2 tiles", "not at 4.9 tiles, after %.1f; %.0f%%; %.1f tiles" % [run_far, got, m.world.distance_to(stood)])
+	await _only("dmdevour")
+	h.life = h.max_life * 0.5
+	var ends: Array = []
+	for q in [[0.17, true], [0.145, true], [0.145, false]]:
+		_clear()
+		await M.get_tree().process_frame
+		m = _put(home + Vector2(1.6, 0), true, L)
+		m.life = L * float(q[0])
+		if q[1]:
+			m.set_alight(1.0, 9.0)
+		_rake_now()
+		ends.append(m.dead)
+	got = (h.life / h.max_life - 0.5) * 100.0
+	_clear()
+	await M.get_tree().process_frame
+	m = _put(home + Vector2(1.6, 0), true, L)
+	m.boss = true
+	m.life = L * 0.1
+	m.set_alight(1.0, 9.0)
+	_rake_now()
+	var b_took: float = pct.call(L * 0.1 - m.life)
+	_card("dmdevour", ends == [false, true, false] and _near(got, 3.0, 0.06) and _near(b_took, 160.0), "a Burning one below 15% dies, 3% healed; a Boss takes 100% more (80% made 160%)", "at 17%% lived, at 14.5%% died, at 14.5%% and not burning lived; %.1f%%; the Boss %.0f%%" % [got, b_took])
+	# --- the damnation
+	await _only("dmfan")
+	K.N["burn"]["share"] = 0.4
+	for k in 4:
+		_put(home + Vector2(-1.5, 0).rotated(0.7 * (k - 1.5)), true, L)
+	m = _put(home + Vector2(1.6, 0), true, L)
+	await _go(1.3)
+	K.blaze = 0.0
+	var steps: Array = []
+	var base: float = m.burn_dps
+	for k in 6:
+		_rake_now()
+		steps.append(roundi((m.burn_dps / base - 1.0) * 100.0))
+	_card("dmfan", steps == [25, 50, 75, 100, 100, 100], "25% stronger a rake, up to 100%", "six rakes: %s%%" % str(steps))
+	await _only("dmdrag")
+	m = _put(home + Vector2(1.5, 0), true, L)
+	var r1: float = K.ring_r()
+	var in_reach = _put(home + Vector2(0, r1 + 1.8 + m.r), true, L)
+	var out_reach = _put(home + Vector2(0, -(r1 + 2.4 + m.r)), true, L)
+	await _go(0.6)
+	h.auto_whirl = true
+	await _go(0.6)
+	var dd: float = in_reach.world.distance_to(home) - in_reach.r
+	_card("dmdrag", dd <= K.ring_r() and in_reach.burn_t > 0.0 and out_reach.burn_t <= 0.0, "those within 2 tiles of the ring dragged into it, and Burn", "one 1.8 beyond it now %.1f inside, burning; one 2.4 beyond left" % (K.ring_r() - dd))
+	await _go(1.2)
+	await _only("dmpyre")
+	K.N["burn"]["share"] = 0.0001
+	m = _put(home + Vector2(1.2, 0), true, 1.0)
+	m.set_alight(1.0, 9.0)
+	near_one = _put(home + Vector2(1.2 + 1.5 + m.r, 0), true, L)
+	too_far = _put(home + Vector2(1.2 + 2.0 + m.r * 2.0, 1.6), true, L)
+	K._rip(home, 1.3, 1.0, 0, false)
+	var killed: bool = m.dead
+	var l1: float = near_one.life
+	await _go(0.3)
+	got = pct.call(l1 - near_one.life)
+	_card("dmpyre", killed and _near(got, 100.0) and near_one.burn_t > 0.0 and too_far.life >= L, "one it kills explodes within 1.6 tiles for 100%, Burn", "%.0f%% and burning; one %.1f tiles away nothing" % [got, too_far.world.distance_to(home + Vector2(1.2, 0)) - too_far.r])
+	K.N["burn"]["share"] = 0.4
+	await _only("dmearth")
+	m = _put(home + Vector2(1.4, 0), true, L)
+	await _go(0.6)
+	K.blaze = 0.9
+	K._rip(home, K.ring_r(), 1.0, 0, false)
+	_card("dmearth", m.burn_t > 0.0 and _near(K.blaze, 0.45), "Burns stay, the ring shrinks by only 50%", "still burning %s; the ring's way from %.2f to %.2f" % [str(m.burn_t > 0.0), 0.9, K.blaze])
+	await _only("dmtwice")
+	m = _put(home + Vector2(1.4, 0), true, L)
+	K.N["burn"]["share"] = 0.0001
+	await _go(0.6)
+	l1 = m.life
+	K._deliver(1, home, home + Vector2(1, 0), 1.0, true)
+	var first: float = l1 - m.life
+	l1 = m.life
+	var when := 0.0
+	while m.life > l1 - first * 0.3 and when < 2.0:
+		await M.get_tree().process_frame
+		when += M.get_process_delta_time()
+	_card("dmtwice", _near((l1 - m.life) / first * 100.0, 50.0, 0.08) and _near(when, 1.0, 0.07), "again after 1 second for 50% of the damage", "after %.2f s, %.0f%% of the first" % [when, (l1 - m.life) / first * 100.0])
+	K.N["burn"]["share"] = 0.4
+	await _only("dmrites")
+	m = _put(home + Vector2(4.6, 0), true, L)
+	h.life = h.max_life * 0.36
+	await _go(0.2)
+	var before: bool = m.life < L
+	h.life = h.max_life * 0.34
+	await _go(0.1)
+	var gone: bool = m.life < L
+	_card("dmrites", not before and gone and K._rites_cd > 29.0, "below 35% life, by itself, 5 tiles, every 30 seconds", "not at 36%%, at 34%% yes; one 4.6 tiles away struck; %.0f s to the next" % ceilf(K._rites_cd))
+	h.life = h.max_life
+	# --- the bonfire
+	await _only("dmhide")
+	h.knock(Vector2(1, 0), 2.0)
+	await _go(0.3)
+	var moved: float = h.world.distance_to(home)
+	K.blaze = 0.0
+	h.unhurt = false
+	h._invuln = 0.0
+	h.life = h.max_life
+	m = _put(home + Vector2(9, 0), true, L)
+	h.hurt(1.0)
+	var wide: float = K.blaze
+	h.unhurt = true
+	_card("dmhide", moved < 0.05 and _near(wide, 0.1), "not knocked back; each hit widens the ring by 10% (of its way from 2 tiles to 5)", "moved %.2f tiles; %.0f%% wider" % [moved, wide * 100.0])
+	await _only("dmdread")
+	m = _put(home + Vector2(1.5, 0), true, L)
+	var mo = _put(home + Vector2(6, 0), true, L)
+	var ks: Array = [K.dread_pace(m), K.dread_pace(mo), m.rage(), mo.rage()]
+	m.boss = true
+	ks.append(K.dread_pace(m))
+	_card("dmdread", _near(ks[2] / ks[3], 0.75) and ks[1] == 1.0 and ks[4] == 1.0, "25% slower to move and act in the ring; no Bosses", "in it %.0f%% of its pace, outside %.0f%%, a Boss %.0f%%" % [ks[2] / ks[3] * 100.0, ks[1] * 100.0, ks[4] * 100.0])
+	await _only("")
+	var gear: float = h.max_barrier
+	await _only("dmward")
+	h.set_max_barrier(0.0)
+	var own: float = h.max_barrier / h.max_life * 100.0
+	h.barrier = h.max_barrier * 0.5
+	var bs: Array = []
+	for k in 25:
+		m = _put(home + Vector2(1.4, 0), true, L)
+		m.set_alight(1.0, 9.0)
+		m.damage(L * 2.0)
+		if k == 0 or k == 24:
+			bs.append(h.barrier / h.max_barrier * 100.0)
+	_card("dmward", _near(own, 20.0) and _near(bs[0], 55.0) and _near(bs[1], 150.0), "5% of the Barrier each, up to 150%; without one, one of 20% of life", "50%% made %.0f%%; after 25 dead %.0f%%; %.0f%% of life (his gear here gives %.0f)" % [bs[0], bs[1], own, gear])
+	await _only("dmunquench")
+	K.N["burn"]["share"] = 0.0001
+	await _go(6.0)
+	wide = K.blaze
+	m = _put(home + Vector2(4.6, 0), true, L)
+	await _go(0.3)
+	l1 = m.life
+	m.world = home + Vector2(2.5, 0)
+	await _go(0.2)
+	got = pct.call(l1 - m.life)
+	_card("dmunquench", _near(wide, 0.5) and l1 >= L and _near(got, 60.0) and m.burn_t > 0.0, "never below 50% (3.5 tiles); who steps in takes 60% and Burns", "after 6 s with no fire %.0f%%, %.1f tiles; %.0f%%, burning" % [wide * 100.0, K.ring_r(), got])
+	await _only("dmcloser")
+	m = _put(home + Vector2(3.0, 0), true, L)
+	stood = m.world
+	_rake_now()
+	await _go(0.4)
+	_card("dmcloser", _near(stood.distance_to(home) - m.world.distance_to(home), 1.0, 0.08), "1 tile toward him", "%.2f tiles" % (stood.distance_to(home) - m.world.distance_to(home)))
+	K.N["burn"]["share"] = 0.4
+	await _only("dmroar")
+	m = _put(home + Vector2(2.5, 0), true, L)
+	mo = _put(home + Vector2(-2.5, 0), true, L)
+	mo.elite = true
+	await _go(0.7)
+	K.blaze = 1.0
+	var st: Array = [0.0, 0.0]
+	var safe := 0.0
+	await _go(1.9, func():
+		st[0] = maxf(st[0], m.stun_t)
+		st[1] = maxf(st[1], mo.stun_t)
+		if K.roar_t >= 0.0 and h._invuln > 0.0:
+			safe += M.get_process_delta_time())
+	_card("dmroar", _near(st[0], 1.0, 0.05) and _near(st[1], 0.5, 0.08) and K._roar_cd > 17.0 and K._roar_cd < 20.0, "at full size: stunned 1 second, Elites half, again after 20", "%.2f s, an Elite %.2f; %.1f s to the next" % [st[0], st[1], K._roar_cd])
+	if dir != "":
+		var f := FileAccess.open(dir + "/CARDS.md", FileAccess.WRITE)
+		f.store_string("# The numbers on his cards, measured in the running game\n\n100% damage is what Claw Rake's own 80% took, over 0.8. Criticals and the spread of his weapon taken out. `--only=demonhero --part=cards`.\n\n| Card | It says | The game does |\n|---|---|---|\n" + "\n".join(_rows) + "\n")
+		f.close()
+
+
+## His tree as the phone shows it; a point spent and taken back; saved, and read again.
+func _tree_page() -> void:
+	const T := preload("res://scripts/talents.gd")
+	await _hero_at("demon", 15)
+	M.loot.level = 50
+	h.loadout.set_level(50, true)
+	var ids: Array = Demon.Tree20.NODES.keys()
+	var runes := {}
+	for id in ids:
+		runes[str(Demon.Tree20.RUNES[id])] = true
+	_line(ids.size() == 20 and runes.size() == 20, "%d stones, %d runes" % [ids.size(), runes.size()])
+	# every stone can be reached, taken with ten points, and undone
+	var fails: Array = []
+	for id in ids:
+		var path: Array = [id]
+		while not (T.of("demon", path[0])["from"] as Array).is_empty():
+			path.push_front(T.of("demon", path[0])["from"][0])
+		var took: Array = []
+		for x in path:
+			if T.take_problem("demon", 50, took, x) != "":
+				fails.append(id)
+			took.append(x)
+		if T.unlearn_problem("demon", took, id) != "" or T.clean("demon", 50, took).size() != took.size():
+			fails.append(id)
+	_line(fails.is_empty(), "each can be reached, taken, undone and read back; %s" % str(fails))
+	h.talents = ["dmfeast", "dmhide", "dmdread", "dmward", "dmunquench", "dmfan"]
+	h.talents_changed()
+	# (saved to the file, read again, put back on a hero without them)
+	Save.write(M, true)
+	var all: Dictionary = Save.read()
+	var run = all.get("run")
+	h.talents = []
+	M.set_class("warrior", true)
+	if run is Dictionary:
+		# (as the game does it as it opens: main.gd _ready)
+		Save.restore_run(M, run)
+		M.set_class(str(run["cls"]), false)
+		M.restore_talents(run)
+	_line(run is Dictionary and h.cls == "demon" and h.talents == ["dmfeast", "dmhide", "dmdread", "dmward", "dmunquench", "dmfan"] and M.loot.level == 50, "saved and opened again: %s, level %d, %s" % [h.cls, M.loot.level, str(h.talents)])
+	h.talents = ["dmfeast", "dmhide", "dmdread", "dmward", "dmunquench", "dmfan", "dmdrag"]
+	h.talents_changed()
+	M._inv.toggle()
+	await M._wait(0.4)
+	M._inv._page = "talents"
+	await _go(0.4)
+	await M._snap(dir + "/tree_screen.png")
 
 
 ## One alone at its hottest beside him, and a horde of thirty with its one number, fresh risen.

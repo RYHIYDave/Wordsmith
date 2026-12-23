@@ -1505,13 +1505,15 @@ func _fly(dt: float) -> void:
 ## Amalgamation: a boss is not jostled by the small fry about him, the other gives way the whole way; and a monster is held off
 ## the hero by four fifths of its own radius and his, so that the hero can be dragged to a maw 1.15 before a body 1.1 round.)
 func _part() -> void:
+	# (THE DEMON: On All Fours, running he goes through them and pushes none aside: heroes/demon.gd)
+	var through: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon" and hero.kit != null and hero.kit.runs_through()
 	for i in list.size():
 		var a := list[i]
 		# (nor one up in the air or under the lip, floors 6 to 8's: it neither jostles nor is jostled, nor is held off the hero)
 		if a.dead or a.state == "sleep" or a.state == "rise" or Monster.Act1.away(a):
 			continue
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall gives way to nothing, as a boss to his small fry)
-		if hero != null and hero.alive and a.carvers != "held":
+		if hero != null and hero.alive and a.carvers != "held" and not through:
 			var h: Vector2 = a.world - hero.world
 			var hl := h.length()
 			var hneed := a.r * 0.8 + HERO_R
