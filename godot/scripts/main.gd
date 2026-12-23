@@ -1723,7 +1723,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") in ["autorun", "dunes"] and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "dunes", "pyramidfloor"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -2420,6 +2420,8 @@ const Desert := preload("res://scripts/desert.gd")
 var desert = null
 ## THE PYRAMID (the same switch): the desert's fourth floor, the place "pyramid", while he is on it; null anywhere else.
 const Pyramid := preload("res://scripts/pyramid.gd")
+## (the floor as it is walked, the place "pyramid_floor": pyramid_floor.gd; `pyramid` is whichever of the two he is on)
+const PyramidFloor := preload("res://scripts/pyramid_floor.gd")
 var pyramid = null
 
 
@@ -2508,6 +2510,8 @@ func _build(where: String, arrive: String) -> void:
 		desert = Desert.new(dir + "/")
 	if Desert.DESERT and where == "pyramid":
 		pyramid = Pyramid.new()
+	elif Desert.DESERT and where == "pyramid_floor":
+		pyramid = PyramidFloor.new()
 	if looked or desert != null or pyramid != null:
 		floor_layer = Node2D.new()
 	else:
@@ -2596,7 +2600,11 @@ func _build(where: String, arrive: String) -> void:
 		pyramid.flats = flats
 		pyramid.stands = stands
 		pyramid.hero = hero
-		pyramid.lay(floor_layer)
+		if where == "pyramid_floor":
+			pyramid.main = self
+			pyramid.lay(floor_layer, map)
+		else:
+			pyramid.lay(floor_layer)
 		_place.add_child(pyramid)
 	if desert != null:
 		map.dunes = desert
@@ -3132,6 +3140,8 @@ func _build(where: String, arrive: String) -> void:
 		# (the pyramid: its dark is in its own painting; only the screen's corners fall away)
 		if pyramid != null:
 			pyramid.monsters = monsters
+			if where == "pyramid_floor":
+				pyramid.begin()
 			_veil.material.set_shader_parameter("veil_a", 0.0)
 			_veil.material.set_shader_parameter("deep", 0.45)
 		# (the open dunes: the brightest floor, the screen's corners all but clear)
@@ -5563,6 +5573,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (SEEN THROUGH THE SAME WAY ON EVERY FLOOR, its films: check_see_one.gd, --floor=N [--seeone=1] [--route=...])
 	if _arg("only") == "seeone":
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "pyramidfloor":
+		await load("res://scripts/check_pyramid_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "pyramid":

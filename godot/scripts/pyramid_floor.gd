@@ -1,0 +1,1156 @@
+## THE PYRAMID, the desert's fourth floor, as it is walked (src/art/pyramid_floor.ts laid and painted it, tools/godot_pyramid_floor.ts
+## baked it: assets/pyramid_floor/). Behind the desert's switch (desert.gd DESERT, off: `--desert=1`; main.gd _build, the place
+## "pyramid_floor"). (The first look's five stills are pyramid.gd's, the place "pyramid".)
+##   THE GROUND comes in by blocks round him, a picture of numbers: what a dot is made of, its own light, its height, its face. ONE
+##     SHADER colours it and puts the beam's light to it, so the beam lights what it passes wherever it is turned.
+##   THE PAINT IS ALIVE: every painted figure and every head is one instance of one MultiMesh; a head is dealt again as he passes. A
+##     figure with pink eyes is one that will step out: a wall's pack is as many as are painted on it. Its white shape stays.
+##   THE BEAM falls on the first mirror and goes from mirror to mirror (`_trace`). A turning mirror that is struck goes round one
+##     notch. What stands in the beam burns: monsters only. On the disc over the gold room's door it opens it; so does the last hall
+##     cleared.
+##   THE TRAPS hurt whoever is in them, him and them alike: plates (spears), blades, the painted archers.
+##   THE PACKS wait held: in sight, under the floor, in a wall, a whole rank behind him; the great guardian by the last door.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const HideClip := preload("res://scripts/hide_clip.gd")
+const Arrow := preload("res://scripts/arrow.gd")
+const DIR := "res://assets/pyramid_floor/"
+const AWAKE_MOST := 46
+const GIVE_UP := 24.0
+const HERO_R := 0.3
+const ZPX := 39.2
+const SEGS := 6
+const FIRST := {"up": 13.0, "z": 1.6}
+
+var main = null
+var hero = null
+var monsters = null
+var map = null
+var flats: Node2D
+var stands: Node2D
+var land := {}
+## (for the checks: what has happened, how often)
+var told := {}
+var _t := 0.0
+var _ground: Node2D
+var _mats: Array[ShaderMaterial] = []
+var _ground_mat: ShaderMaterial
+var _front_mat: ShaderMaterial
+var _tones: Texture2D
+var _blocks := {}
+var _coming := {}
+var _all_blocks := {}
+var _things: Texture2D
+var _thing := {}
+var _wall_at := {}
+var _figs: MultiMesh
+var _fig: Array = []
+var _look_in := 0.0
+var _mirrors: Array = []
+var _segs: Array = []
+var _beam_key := ""
+var _beam_nodes: Array = []
+var _beam_mat: ShaderMaterial
+var _burn_in := 0.0
+var _burning := {}
+var _burn_mat: ShaderMaterial
+var _glares: Array = []
+var _packs := {}
+var _plates: Array = []
+var _blades: Array = []
+var _bows := {"t": 0.0, "at": "rest", "left": 0}
+var _shots: Array = []
+var _props := {}
+var _bits: Array = []
+var _bit_node: Node2D
+var _leaves: Array = []
+var _door := 0.0
+var _door_open := false
+var _clear := 0.0
+
+
+static func _json(f: String):
+	return JSON.parse_string(FileAccess.get_file_as_string(DIR + f + ".json"))
+
+
+func _init() -> void:
+	land = _json("floor")
+	for b in land["blocks"]:
+		_all_blocks[Vector2i(int(b[0]), int(b[1]))] = true
+
+
+func _say(what: String) -> void:
+	told[what] = int(told.get(what, 0)) + 1
+
+
+# --- the light ---
+
+## What every lit thing here shares: the beam's pieces, the hero's own pool, a stuff's nine tones.
+const LIGHT := """
+uniform sampler2D tones : filter_nearest;
+uniform vec4 seg_a[6];
+uniform vec4 seg_b[6];
+uniform int segs = 0;
+uniform vec2 him = vec2(0.0);
+float lit(vec3 p, vec3 n) {
+	float v = 0.0;
+	for (int i = 0; i < segs; i++) {
+		vec3 a = seg_a[i].xyz;
+		vec3 d = seg_b[i].xyz - a;
+		float t = clamp(dot(p - a, d) / max(0.001, dot(d, d)), 0.0, 1.0);
+		vec3 w = a + d * t - p;
+		float l2 = dot(w, w);
+		if (l2 < 60.0) {
+			float face = max(0.0, dot(w, n) / sqrt(l2 + 0.0001));
+			v += min(4.4, 3.5 * (0.25 + 0.75 * face) * step(0.001, face) / (1.0 + l2 / 1.82));
+		}
+		vec3 e = seg_b[i].xyz + vec3(0.25, 0.25, 0.0) - p;
+		float m2 = dot(e, e);
+		v += seg_b[i].w * max(0.0, 0.3 + 0.7 * dot(e, n) / sqrt(m2 + 0.0001)) / (1.0 + m2 / 3.4);
+	}
+	return v + 1.0 * max(0.0, 1.0 - distance(him, p.xy) / 3.8);
+}
+"""
+const NUMBERS := """
+shader_type canvas_item;
+render_mode unshaded;
+%s
+uniform float see = 1.0;
+varying vec2 world;
+void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	int r = int(c.r * 255.0 + 0.5);
+	int stuff = r / 8;
+	int f = r - stuff * 8;
+	float v = c.g * 255.0 / 28.0;
+	float z = c.b * 255.0 / 32.0;
+	if (stuff < 31) {
+		vec2 w = floor(world) + 0.5;
+		vec2 q = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 + 1.225 * z;
+		vec3 n = f == 0 ? vec3(0.0, 0.0, 1.0) : (f == 1 ? vec3(0.0, 1.0, 0.0) : (f == 2 ? vec3(1.0, 0.0, 0.0) : vec3(0.7071, 0.7071, 0.0)));
+		float add = lit(vec3(q, z), n);
+		v += stuff == 13 ? min(add, 1.6) * 0.5 : add;
+		float par = mod(floor(w.x) + floor(w.y), 2.0);
+		v = clamp(v, 0.0, 8.0);
+		float i = floor(v);
+		i += (v - i) > 0.41 + 0.18 * par ? 1.0 : 0.0;
+		COLOR = vec4(texelFetch(tones, ivec2(int(min(8.0, i)), stuff), 0).rgb, c.a * see);
+	} else {
+		COLOR = vec4(0.0588, 0.0431, 0.1137, c.a * see);
+	}
+}
+"""
+## A painted figure: lit as the plaster it is on is lit there. INSTANCE_CUSTOM: its picture on the sheet; COLOR: (where its wall is,
+## which wall, whether it is bare plaster).
+const PAINTED := """
+shader_type canvas_item;
+render_mode unshaded;
+%s
+uniform vec2 sheet = vec2(512.0);
+varying vec2 world;
+varying vec2 uv;
+varying flat vec4 what;
+void vertex() {
+	what = COLOR;
+	uv = (INSTANCE_CUSTOM.xy + VERTEX * INSTANCE_CUSTOM.zw) / sheet;
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+void fragment() {
+	vec4 c = texture(TEXTURE, uv);
+	vec3 p;
+	vec3 n;
+	float own;
+	if (what.g < 0.5) {
+		p.y = what.r; p.x = world.x / 32.0 + p.y; n = vec3(0.0, 1.0, 0.0); own = 2.55;
+	} else {
+		p.x = what.r; p.y = p.x - world.x / 32.0; n = vec3(1.0, 0.0, 0.0); own = 1.75;
+	}
+	p.z = ((p.x + p.y) * 16.0 - world.y) / 39.2;
+	float v = clamp(own + lit(p, n) + what.b * 1.1, 0.0, 7.99);
+	v = floor(v * 2.0) / 2.0;
+	int i = int(v);
+	vec3 k = mix(texelFetch(tones, ivec2(i, 0), 0).rgb, texelFetch(tones, ivec2(min(8, i + 1), 0), 0).rgb, v - float(i)) / texelFetch(tones, ivec2(5, 0), 0).rgb;
+	COLOR = vec4(min(vec3(1.0), c.rgb * k), c.a);
+}
+"""
+
+
+func _mat(code: String, light := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code % LIGHT if light else code
+	if light:
+		m.set_shader_parameter("tones", _tones)
+		_mats.append(m)
+	return m
+
+
+# --- laid ---
+
+func lay(ground: Node2D, on) -> void:
+	map = on
+	_ground = ground
+	_tones = load(DIR + "tones.png")
+	_things = load(DIR + "things.png")
+	_thing = _json("things")
+	_ground_mat = _mat(NUMBERS, true)
+	_front_mat = _mat(NUMBERS, true)
+	_lay_people()
+	_lay_stands()
+	_lay_props()
+	_lay_mirrors()
+	_lay_traps()
+	_lay_king()
+	for x in range(int(land["front"]["door"][0]), int(land["front"]["door"][1])):
+		map.shut[(int(land["front"]["y"]) - 1) * map.w + x] = 1
+	_bit_node = Node2D.new()
+	_bit_node.draw.connect(_draw_bits)
+	_bit_node.z_index = 1
+	add_child(_bit_node)
+
+
+func _quad() -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, a)
+	return m
+
+
+## THE PROCESSION: two instances a figure, its body and its head.
+func _lay_people() -> void:
+	var W: Dictionary = _json("wall")
+	_wall_at = W["at"]
+	_figs = MultiMesh.new()
+	_figs.transform_format = MultiMesh.TRANSFORM_2D
+	_figs.use_colors = true
+	_figs.use_custom_data = true
+	_figs.mesh = _quad()
+	_figs.instance_count = land["figures"].size() * 2
+	for i in land["figures"].size():
+		var f: Array = land["figures"][i]
+		var onx: bool = f[1] == "x"
+		var at := Iso.to_screen(f[3] if onx else f[2], f[2] if onx else f[3]) - Vector2(0, float(f[6]) * ZPX)
+		_fig.append({"k": f[0], "x": onx, "along": float(f[2]), "at": float(f[3]), "dir": int(f[4]), "pack": f[5], "px": at.round(), "look": "", "gone": false})
+		_dress(i, f[0], "on")
+	var n := MultiMeshInstance2D.new()
+	n.multimesh = _figs
+	n.texture = load(DIR + "wall.png")
+	n.material = _mat(PAINTED, true)
+	n.material.set_shader_parameter("sheet", Vector2(W["size"][0], W["size"][1]))
+	_ground.add_child(n)
+	n.z_index = 0
+	_people = n
+
+
+var _people: Node2D
+
+
+func _piece(n: int, key: String, f: Dictionary, bare := 0.0) -> void:
+	var r: Array = _wall_at[key]
+	_figs.set_instance_transform_2d(n, Transform2D(Vector2(r[2], 0), Vector2(0, r[3]), f["px"] + Vector2(r[4], r[5])))
+	_figs.set_instance_custom_data(n, Color(r[0], r[1], r[2], r[3]))
+	_figs.set_instance_color(n, Color(f["at"], 1.0 if f["x"] else 0.0, bare))
+
+
+## Figure `i` as `kind` with its head turned `look`; "gone": only its white shape.
+func _dress(i: int, kind: String, look: String) -> void:
+	var f: Dictionary = _fig[i]
+	var side: String = "_" + ("x" if f["x"] else "y") + ("" if f["dir"] < 0 else "r")
+	f["look"] = look
+	if kind == "gone":
+		f["gone"] = true
+		_piece(i * 2, str(f["k"]) + "_gone" + side, f, 1.0)
+		_figs.set_instance_transform_2d(i * 2 + 1, Transform2D(Vector2.ZERO, Vector2.ZERO, f["px"]))
+		return
+	_piece(i * 2, kind + side, f)
+	_piece(i * 2 + 1, ("bow" if kind == "bow2" else kind) + "_" + look + side, f)
+
+
+## THE PAINTED HEADS GO AFTER HIM, ten times a second, those within a screen of him.
+func _turn_heads(dt: float) -> void:
+	_look_in -= dt
+	if _look_in > 0.0:
+		return
+	_look_in = 0.1
+	var h: Vector2 = hero.world
+	for i in _fig.size():
+		var f: Dictionary = _fig[i]
+		if f["gone"] or f.has("up"):
+			continue
+		var past: float = (h.y if f["x"] else h.x) - float(f["along"])
+		if absf(past) > 26.0 or absf((h.x if f["x"] else h.y) - float(f["at"])) > 14.0:
+			continue
+		# (a head does not dither at the edge of a turn: it holds till he is well over it)
+		var out := 2.3 if f["look"] == "out" else 1.7
+		var look: String = "out" if absf(past) < out else ("on" if past * int(f["dir"]) > 0.0 else "back")
+		if look != f["look"]:
+			_dress(i, f["k"], look)
+			_say("heads")
+
+
+func _stand(tex: Texture2D, r: Array, at: Vector2, d: float) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = Rect2(r[0], r[1], r[2], r[3])
+	s.position = Vector2(0, d * Iso.HH)
+	s.offset = at.round() + Vector2(r[4], r[5]) - s.position
+	stands.add_child(s)
+	return s
+
+
+func _put(key: String, x: float, y: float, d := 0.0) -> Sprite2D:
+	return _stand(_things, _thing[key], Iso.to_screen(x, y), x + y + d)
+
+
+## A thing's picture changed for another, where it stands.
+func _swap(s: Sprite2D, key: String, x: float, y: float, d := 0.0) -> void:
+	var r: Array = _thing[key]
+	s.region_rect = Rect2(r[0], r[1], r[2], r[3])
+	s.position = Vector2(0, (x + y + d) * Iso.HH)
+	s.offset = Iso.to_screen(x, y).round() + Vector2(r[4], r[5]) - s.position
+
+
+func _lay_stands() -> void:
+	var sheet: Texture2D = load(DIR + "stands.png")
+	for e in _json("stands"):
+		var s := _stand(sheet, [e["sx"], e["sy"], e["w"], e["h"], 0, 0], Vector2(e["x"], e["y"]), e["d"])
+		s.material = _ground_mat if e["id"] == "stump" else _front_mat
+		if str(e["id"]).begins_with("leaf"):
+			_leaves.append([s, -1.0 if e["id"] == "leaf1" else 1.0, s.offset])
+
+
+func _lay_props() -> void:
+	var chest: Texture2D = load("res://assets/dunes/chest.png")
+	for p in map.props:
+		if p["kind"] == "chest":
+			_props[int(p["i"])] = [p, _stand(chest, [0, 0, 56, 64, -28, -48], Iso.to_screen(p["x"], p["y"]), p["x"] + p["y"])]
+		else:
+			_props[int(p["i"])] = [p, _put("jar%d" % int(p["pic"]), p["x"], p["y"])]
+
+
+func _watch_props() -> void:
+	for i in _props.keys():
+		var p: Dictionary = _props[i][0]
+		if int(p["state"]) == 0:
+			continue
+		var s: Sprite2D = _props[i][1]
+		if p["kind"] == "chest":
+			s.region_rect.position.x = 56
+		else:
+			_swap(s, "shards%d" % int(p["pic"]), p["x"], p["y"], -0.4)
+			burst(Vector2(p["x"], p["y"]), 7, 80.0, ["#b8623c", "#3558bc", "#2f8a64"][int(p["pic"])])
+			_say("jars")
+		_props.erase(i)
+
+
+## HIS THRONE'S KING, asleep on it, and his picture over him: the first look's own (assets/pyramid), till his fight is in.
+func _lay_king() -> void:
+	var K: Dictionary = _json("king")
+	var g := Vector2(land["gold"][0], land["gold"][1])
+	var mid := float(land["apse"]) / 2.0
+	var p := Sprite2D.new()
+	p.texture = load(DIR + "paint_seated.png")
+	p.centered = false
+	p.position = (Iso.to_screen(g.x + mid, g.y + mid) - Vector2(0, 0.74 * ZPX)).round() + Vector2(K["paint_seated"]["x"], K["paint_seated"]["y"])
+	p.modulate = Color(0.94, 0.86, 0.78)
+	_ground.add_child(p)
+	_kings = [p]
+	var m: Dictionary = K["king_seated"]
+	var tex: Texture2D = load(DIR + "king_seated.png")
+	_stand(tex, [0, 0, m["w"], m["h"], m["x"], m["y"]], Iso.to_screen(g.x, g.y) - Vector2(0, float(land["dais"]) * ZPX), g.x + g.y - 0.2)
+
+
+var _kings: Array = []
+
+
+# --- the ground by blocks ---
+
+func _stream(now := false) -> void:
+	var cam := get_viewport().get_camera_2d()
+	var c: Vector2 = Iso.to_screen(hero.world.x, hero.world.y) if now or cam == null else cam.get_screen_center_position()
+	var half := get_viewport_rect().size / 2.0
+	var size := float(land["block"])
+	var a := ((c - half - Vector2(190, 150)) / size).floor()
+	var b := ((c + half + Vector2(190, 150)) / size).floor()
+	for y in range(int(a.y), int(b.y) + 1):
+		for x in range(int(a.x), int(b.x) + 1):
+			var k := Vector2i(x, y)
+			if _blocks.has(k) or not _all_blocks.has(k):
+				continue
+			var path := DIR + "g_%d_%d.png" % [x, y]
+			if now:
+				_put_block(k, load(path))
+			elif not _coming.has(k):
+				_coming[k] = path
+				ResourceLoader.load_threaded_request(path)
+	var put := 0
+	for k in _coming.keys():
+		if put >= 2:
+			break
+		var st := ResourceLoader.load_threaded_get_status(_coming[k])
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			_put_block(k, ResourceLoader.load_threaded_get(_coming[k]))
+			_coming.erase(k)
+			put += 1
+		elif st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_coming.erase(k)
+	var far := Rect2(c - half, half * 2.0).grow(size * 1.05)
+	for k in _blocks.keys():
+		if not far.intersects(Rect2(Vector2(k) * size, Vector2(size, size))):
+			_blocks[k].queue_free()
+			_blocks.erase(k)
+
+
+func _put_block(k: Vector2i, tex: Texture2D) -> void:
+	if _blocks.has(k):
+		return
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.material = _ground_mat
+	s.position = Vector2(k) * float(land["block"])
+	_ground.add_child(s)
+	# (under the painted people, who are on it)
+	_ground.move_child(s, 0)
+	_blocks[k] = s
+
+
+# --- the beam ---
+
+func _lay_mirrors() -> void:
+	_beam_mat = _mat(BEAM)
+	_burn_mat = _mat(BURNS)
+	for q in land["mirrors"]:
+		var outs: Array = []
+		for o in q["outs"]:
+			outs.append(Vector2(o[0], o[1]))
+		var M := {"at": Vector2(q["x"], q["y"]), "outs": outs, "i": int(q["start"]), "right": int(q["right"]), "turns": q["turns"], "way": outs[int(q["start"])], "from": Vector2.ZERO, "swing": 1.0, "rest": 0.0, "lit": false, "back": Vector2.ZERO}
+		M["pic"] = _put("mirror0", q["x"], q["y"])
+		M["glare"] = _glare(105.0 if q["turns"] else 70.0)
+		_mirrors.append(M)
+	_sky = _glare(0.0)
+	_trace()
+
+
+var _sky
+
+
+func _open(p: Vector2) -> bool:
+	return map.tile(floori(p.x), floori(p.y)) == 1 and map.shut[floori(p.y) * map.w + floori(p.x)] == 0
+
+
+## THE WAY OF THE LIGHT, from the first mirror on: each piece [from, to, whether it burns].
+func _trace() -> void:
+	var up: float = land["beam_up"]
+	for M in _mirrors:
+		M["lit"] = false
+	var a0: Vector2 = _mirrors[0]["at"]
+	_segs = [[Vector3(a0.x - 0.25, a0.y - 0.25, FIRST["up"]), Vector3(a0.x, a0.y, FIRST["z"]), false]]
+	_mirrors[0]["back"] = Vector2.ZERO
+	var k := 0
+	var n := 0
+	while k >= 0 and n < _mirrors.size():
+		n += 1
+		var M: Dictionary = _mirrors[k]
+		M["lit"] = true
+		var p: Vector2 = M["at"]
+		var way: Vector2 = M["way"]
+		var next := -1
+		var g := 0.0
+		var end := p
+		var high := up
+		while g < 90.0:
+			g += 0.1
+			end = p + way * g
+			for j in _mirrors.size():
+				if j != k and not _mirrors[j]["lit"] and end.distance_to(_mirrors[j]["at"]) < 0.3:
+					next = j
+					end = _mirrors[j]["at"]
+			if next >= 0:
+				break
+			# (its own disc over the door: straight up to it from the last mirror, and in through the open door to the king's)
+			if k == _mirrors.size() - 1 and way.y < -0.99:
+				if not _door_open and end.y <= float(land["front"]["y"]):
+					end.y = float(land["front"]["y"])
+					high = 4.35
+					if M["swing"] >= 1.0:
+						open_door("the sun")
+					break
+				var gold := Vector2(land["gold"][0], land["gold"][1])
+				if _door_open and end.y <= gold.y + 0.3:
+					end = gold + Vector2(0.25, 0.25)
+					high = 5.36
+					_say("the king lit")
+					break
+			if not _open(end) and not (_door_open and end.y > 90.0 and end.y < 92.1):
+				break
+		_segs.append([Vector3(p.x, p.y, up), Vector3(end.x, end.y, high), true])
+		if next >= 0:
+			_mirrors[next]["back"] = -way
+		k = next
+	_show_beam()
+
+
+## (which of the eight pictures of a mirror faces between where the light comes from and where it goes)
+func _facing(M: Dictionary) -> int:
+	var v: Vector2 = M["way"] + (M["back"] if M["back"] != Vector2.ZERO else M["way"] * 0.01)
+	if v.length() < 0.2:
+		v = (M["way"] as Vector2).orthogonal()
+	return posmod(roundi(v.angle() / (PI / 4.0)), 8)
+
+
+func _show_beam() -> void:
+	for n in _beam_nodes:
+		n.queue_free()
+	_beam_nodes = []
+	for s in _segs:
+		var a: Vector3 = s[0]
+		var b: Vector3 = s[1]
+		_strip(Iso.to_screen(a.x, a.y) - Vector2(0, a.z * ZPX), Iso.to_screen(b.x, b.y) - Vector2(0, b.z * ZPX), a.x + a.y, b.x + b.y, 1.0 if s[2] else 1.5)
+	for M in _mirrors:
+		_swap(M["pic"], "mirror%d" % _facing(M), M["at"].x, M["at"].y)
+		M["pic"].self_modulate = Color.WHITE if M["lit"] else Color(0.42, 0.36, 0.44)
+		M["glare"].visible = M["lit"]
+		_glare_at(M["glare"], Iso.to_screen(M["at"].x, M["at"].y) - Vector2(0, 1.6 * ZPX), M["at"].x + M["at"].y + 0.6)
+	var last: Vector3 = _segs[-1][1]
+	_sky.visible = last.z > 3.0
+	if _sky.visible:
+		_sky.material.set_shader_parameter("size", 90.0)
+		_glare_at(_sky, Iso.to_screen(last.x, last.y) - Vector2(0, last.z * ZPX), last.x + last.y + 0.6)
+
+
+func _strip(a: Vector2, b: Vector2, da: float, db: float, wide: float) -> void:
+	var n := maxi(1, int(ceilf(absf(db - da) / 1.5)))
+	var side := (b - a).normalized().orthogonal() * 12.0 * wide
+	var long := a.distance_to(b)
+	for i in n:
+		var k0 := float(i) / n
+		var k1 := float(i + 1) / n
+		var p0 := a.lerp(b, k0)
+		var p1 := a.lerp(b, k1)
+		var pos := Vector2(0, lerpf(da, db, (k0 + k1) / 2.0) * Iso.HH)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = PackedVector2Array([p0 - side - pos, p1 - side - pos, p0 + side - pos, p1 + side - pos])
+		arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(k0 * long, -1), Vector2(k1 * long, -1), Vector2(k0 * long, 1), Vector2(k1 * long, 1)])
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arr)
+		var node := MeshInstance2D.new()
+		node.mesh = m
+		node.material = _beam_mat
+		node.position = pos
+		stands.add_child(node)
+		_beam_nodes.append(node)
+
+
+## The beam's pieces nearest him are the ones the walls are lit by: SEGS of them.
+func _light() -> void:
+	var h := Vector2(hero.world.x, hero.world.y)
+	var L := _segs.duplicate()
+	if L.size() > SEGS:
+		L.sort_custom(func(p, q): return _off(p, h) < _off(q, h))
+	var a: Array[Vector4] = []
+	var b: Array[Vector4] = []
+	for i in SEGS:
+		if i < L.size() and _off(L[i], h) < 34.0:
+			var p: Vector3 = L[i][0]
+			var q: Vector3 = L[i][1]
+			a.append(Vector4(p.x, p.y, p.z, 1.0))
+			b.append(Vector4(q.x, q.y, q.z, 2.6))
+	var n := a.size()
+	while a.size() < SEGS:
+		a.append(Vector4.ZERO)
+		b.append(Vector4.ZERO)
+	for m in _mats:
+		m.set_shader_parameter("seg_a", a)
+		m.set_shader_parameter("seg_b", b)
+		m.set_shader_parameter("segs", n)
+		m.set_shader_parameter("him", h)
+
+
+func _off(s: Array, h: Vector2) -> float:
+	return Geometry2D.get_closest_point_to_segment(h, Vector2(s[0].x, s[0].y), Vector2(s[1].x, s[1].y)).distance_to(h)
+
+
+## A BLOW NEAR A MIRROR turns it one notch, if it is one that turns (hero.gd _break_props and bells_at_wall).
+func struck(at: Vector2, rad: float) -> void:
+	for M in _mirrors:
+		if not M["turns"] or M["rest"] > 0.0 or M["at"].distance_to(at) > rad + 0.55:
+			continue
+		M["i"] = (int(M["i"]) + 1) % M["outs"].size()
+		M["from"] = M["way"]
+		M["swing"] = 0.0
+		M["rest"] = 0.6
+		main.sfx.play("mirror_swing", -2.0)
+		main.sfx.play("bell_ring", -14.0)
+		burst(M["at"] + Vector2(0.3, 0.3), 8, 120.0, "#fff0b0", 50.0)
+		hero.kick(0.7)
+		_say("mirrors struck")
+
+
+func _swing(dt: float) -> void:
+	var moved := false
+	for M in _mirrors:
+		M["rest"] = maxf(0.0, M["rest"] - dt)
+		if M["swing"] >= 1.0:
+			continue
+		M["swing"] = minf(1.0, M["swing"] + dt / 0.42)
+		var k: float = M["swing"]
+		k = 1.0 - pow(1.0 - k, 3.0)
+		var to: Vector2 = M["outs"][M["i"]]
+		M["way"] = to if M["swing"] >= 1.0 else M["from"].rotated(wrapf(to.angle() - M["from"].angle(), -PI, PI) * k)
+		moved = true
+	if moved:
+		_trace()
+
+
+const TICK := 0.2
+## WHAT STANDS IN IT BURNS, white and gold: monsters only, a tenth of its life each fifth of a second; the great ones a hundredth.
+func _burn(dt: float) -> void:
+	_burn_in -= dt
+	if _burn_in > 0.0:
+		return
+	_burn_in = TICK
+	var now := {}
+	for m in monsters.list:
+		if not is_instance_valid(m) or m.dead or m.held_in or m._sprite == null or m.world.distance_squared_to(hero.world) > 900.0:
+			continue
+		for s in _segs:
+			if s[2] and _off(s, m.world) < 0.36 + m.r * 0.4 and not (s[1].z > 3.0 and m.world.distance_to(Vector2(s[1].x, s[1].y)) < _off(s, m.world) + 5.0):
+				now[m] = true
+				break
+	for m in now:
+		if not _burning.has(m):
+			m._sprite.material = _burn_mat
+			_say("burned")
+			if fmod(_t, 0.6) < 0.25:
+				main.sfx.play("seal_burn", -12.0)
+		m.damage(maxf(1.0, m.max_life * (0.012 if m.boss or m.kind == "qgolem" else 0.1)), "fire", false, false, [], false, true)
+		burst(m.world, 2, 40.0, "#fff0b0", 34.0)
+	for m in _burning:
+		if is_instance_valid(m) and not now.has(m) and m._sprite != null and m._sprite.material == _burn_mat:
+			m._sprite.material = null
+	_burning = now
+
+
+const BURNS := """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float l = dot(c.rgb, vec3(0.4, 0.45, 0.15));
+	float flick = 0.06 * sin(TIME * 40.0 + UV.y * 300.0);
+	COLOR = vec4(mix(vec3(0.98, 0.62, 0.16), vec3(1.0, 0.99, 0.90), smoothstep(0.05, 0.42, l + flick)), c.a);
+}
+"""
+const BEAM := """
+shader_type canvas_item;
+render_mode blend_add, unshaded;
+varying vec2 at;
+void vertex() { at = UV; }
+float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+void fragment() {
+	float now = mod(TIME, 600.0);
+	float v = abs(at.y);
+	float body = v < 0.17 ? 0.74 : (v < 0.42 ? 0.40 : (v < 0.7 ? 0.17 : 0.06));
+	float a = body * (0.86 + 0.14 * sin(at.x / 37.0 - now * 1.3) * sin(at.x / 17.0 + now * 0.7));
+	float m = r2(vec2(floor(at.x / 2.0 - now * 3.0), floor(at.y * 6.0)) + 7.0);
+	a += m > 0.955 ? 0.8 * step(0.35, fract(m * 91.0 + now * 0.4)) : 0.0;
+	COLOR = vec4(vec3(1.0, 0.89, 0.62) * a, 1.0);
+}
+"""
+const GLARE := """
+shader_type canvas_item;
+render_mode blend_add, unshaded;
+uniform float size = 100.0;
+varying vec2 at;
+void vertex() { at = UV; }
+void fragment() {
+	vec2 p = floor(at * size / 2.0) * 2.0 / size;
+	float d = length(p);
+	float w = atan(p.y, p.x);
+	float a = 0.42 * pow(max(0.0, 1.0 - d * 1.2), 2.0) + 0.4 * (pow(abs(cos(w * 3.0 + 0.5)), 26.0) + 0.7 * pow(abs(cos(w * 4.0 + 1.3)), 40.0)) * pow(max(0.0, 1.0 - d), 1.5);
+	COLOR = vec4(vec3(1.0, 0.86, 0.55) * floor(a * 14.0 + 0.5) / 14.0, 1.0);
+}
+"""
+
+
+func _glare(r: float) -> MeshInstance2D:
+	r = maxf(r, 90.0)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(-r, -r), Vector2(r, -r), Vector2(-r, r), Vector2(r, r)])
+	arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arr)
+	var n := MeshInstance2D.new()
+	n.mesh = m
+	n.material = _mat(GLARE)
+	n.material.set_shader_parameter("size", r)
+	var hold := Node2D.new()
+	hold.add_child(n)
+	stands.add_child(hold)
+	n.set_meta("hold", hold)
+	return n
+
+
+func _glare_at(n: MeshInstance2D, at: Vector2, d: float) -> void:
+	var hold: Node2D = n.get_meta("hold")
+	hold.position = Vector2(0, d * Iso.HH)
+	n.position = at.round() - hold.position
+
+
+# --- the gold room's door ---
+
+func open_door(why: String) -> void:
+	if _door_open:
+		return
+	_door_open = true
+	_say("door by " + why)
+	main.sfx.play("gate_rise")
+	main.sfx.play("sealed_door", -4.0)
+	hero.kick(2.2)
+	for x in range(int(land["front"]["door"][0]), int(land["front"]["door"][1])):
+		map.shut[(int(land["front"]["y"]) - 1) * map.w + x] = 0
+		burst(Vector2(x + 0.5, 92.2), 6, 90.0, "#dc9a34", 40.0)
+	_trace.call_deferred()
+
+
+func _slide_door(dt: float) -> void:
+	if _door_open and _door < 1.0:
+		_door = minf(1.0, _door + dt / 1.7)
+		var k := _door * _door * (3.0 - 2.0 * _door)
+		for l in _leaves:
+			l[0].offset = l[2] + (Vector2(32, 16) * 2.62 * k * l[1]).round()
+	# (the door's front turns clear while he is behind it)
+	var h: Vector2 = hero.world
+	var y := float(land["front"]["y"])
+	var behind: bool = h.y < y + 0.1 and h.y > y - 7.0 and h.x > 96.0
+	_clear = move_toward(_clear, 1.0 if behind else 0.0, dt / 0.3)
+	_front_mat.set_shader_parameter("see", 1.0 - 0.86 * _clear)
+
+
+func _watch_hall() -> void:
+	if _door_open or _packs.is_empty():
+		return
+	for id in _packs:
+		var P: Dictionary = _packs[id]
+		if str(P["name"]).begins_with("hall3") or P["name"] == "guardian":
+			for m in P["all"]:
+				if is_instance_valid(m) and not m.dead:
+					return
+	open_door("the hall cleared")
+
+
+# --- the traps ---
+
+func _lay_traps() -> void:
+	for q in land["plates"]:
+		var P := {"at": Rect2(q["x"], q["y"], q["w"], q["h"]), "is": "rest", "t": 0.0, "hit": [], "spears": [], "cover": []}
+		for ty in range(int(q["y"]), int(q["y"] + q["h"])):
+			for tx in range(int(q["x"]), int(q["x"] + q["w"])):
+				var c := Polygon2D.new()
+				c.polygon = PackedVector2Array([Iso.to_screen(tx, ty), Iso.to_screen(tx + 1, ty), Iso.to_screen(tx + 1, ty + 1), Iso.to_screen(tx, ty + 1)])
+				c.color = Color(0.08, 0.02, 0.08, 0.55)
+				c.visible = false
+				flats.add_child(c)
+				P["cover"].append(c)
+				for uv in [Vector2(0.3, 0.3), Vector2(0.7, 0.3), Vector2(0.5, 0.5), Vector2(0.3, 0.7), Vector2(0.7, 0.7)]:
+					var s := _put("spear", tx + uv.x, ty + uv.y)
+					s.visible = false
+					P["spears"].append([s, s.offset, s.region_rect])
+		_plates.append(P)
+	for q in land["blades"]:
+		var s := _put("blade4", q["x"], q["y"])
+		var rope := Line2D.new()
+		rope.width = 3.0
+		rope.default_color = Color("#6e3c24")
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color("#6e3c24"), Color(0.24, 0.13, 0.12, 0.0)])
+		rope.gradient = g
+		var hold := Node2D.new()
+		hold.add_child(rope)
+		stands.add_child(hold)
+		_blades.append({"at": Vector2(q["x"], q["y"]), "reach": q["reach"], "phase": q["phase"], "pic": s, "rope": rope, "hold": hold, "hit": {}, "side": 0.0})
+
+
+## Who is in the way of a trap: the hero, unless he lunges or cannot be hurt; and every monster that is up.
+func _in_way(p: Vector2) -> bool:
+	return hero.alive and hero._act != "lunge" and hero._invuln <= 0.0 and p != Vector2.INF
+
+
+func _harm(m, share: float) -> void:
+	m.damage(maxf(1.0, roundf(m.max_life * (share * 0.12 if m.boss or m.kind == "qgolem" else share))))
+	_say("traps on them")
+
+
+func _spears(dt: float) -> void:
+	for P in _plates:
+		var R: Rect2 = P["at"]
+		P["t"] += dt
+		var near: bool = R.get_center().distance_to(hero.world) < 12.0
+		match P["is"]:
+			"rest":
+				if P["t"] < 1.5:
+					continue
+				var on: bool = hero.alive and R.has_point(hero.world)
+				if not on and near:
+					for m in monsters.list:
+						if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep" and R.has_point(m.world):
+							on = true
+							break
+				if on:
+					P["is"] = "sunk"
+					P["t"] = 0.0
+					for c in P["cover"]:
+						c.visible = true
+					main.sfx.play("trap_plate", -1.0)
+			"sunk":
+				if P["t"] >= 0.62:
+					P["is"] = "up"
+					P["t"] = 0.0
+					P["hit"] = []
+					main.sfx.play("trap_spikes", -3.0)
+					if near:
+						hero.kick(0.6)
+			"up":
+				var k := clampf(P["t"] / 0.07, 0.0, 1.0) if P["t"] < 0.55 else clampf(1.0 - (P["t"] - 0.55) / 0.16, 0.0, 1.0)
+				for q in P["spears"]:
+					var s: Sprite2D = q[0]
+					var r: Rect2 = q[2]
+					var hi := roundf(r.size.y * k)
+					s.visible = hi > 1.0
+					s.region_rect = Rect2(r.position, Vector2(r.size.x, hi))
+					s.offset = q[1] + Vector2(0, r.size.y - hi)
+				if P["t"] < 0.5:
+					if not P["hit"].has(0) and R.has_point(hero.world) and _in_way(hero.world):
+						P["hit"].append(0)
+						hero.hurt(hero.max_life * 0.18, true)
+						_say("traps on him")
+					for m in monsters.list:
+						if is_instance_valid(m) and not m.dead and not m.held_in and R.has_point(m.world) and not P["hit"].has(m):
+							P["hit"].append(m)
+							_harm(m, 0.45)
+				elif P["t"] > 0.72:
+					P["is"] = "rest"
+					P["t"] = 0.0
+					for c in P["cover"]:
+						c.visible = false
+
+
+const ROPE := 5.6
+const HUNG := 6.2
+func _cut(dt: float) -> void:
+	for B in _blades:
+		var c: Vector2 = B["at"]
+		if c.distance_squared_to(hero.world) > 900.0:
+			continue
+		var th := 0.545 * sin((_t / 2.7 + float(B["phase"])) * TAU)
+		var s := ROPE * sin(th)
+		var z := HUNG - ROPE * cos(th)
+		var at := Vector2(c.x, c.y + s)
+		var i := clampi(roundi(th / 0.545 * 4.0) + 4, 0, 8)
+		_swap(B["pic"], "blade%d" % i, at.x, at.y, 0.2)
+		B["pic"].offset.y -= roundf(z * ZPX)
+		var top := Iso.to_screen(c.x, c.y) - Vector2(0, (HUNG + 0.6) * ZPX)
+		var low := Iso.to_screen(c.x, c.y + (ROPE - 2.1) * sin(th)) - Vector2(0, (HUNG - (ROPE - 2.1) * cos(th)) * ZPX)
+		B["hold"].position = Vector2(0, (at.x + at.y + 0.1) * Iso.HH)
+		B["rope"].points = PackedVector2Array([low - B["hold"].position, top - B["hold"].position])
+		if signf(s) != signf(B["side"]):
+			if c.distance_to(hero.world) < 11.0:
+				main.sfx.play("swing", -7.0)
+			B["side"] = s
+		for k in B["hit"].keys():
+			if _t - B["hit"][k] > 0.9:
+				B["hit"].erase(k)
+		if absf(hero.world.x - at.x) < 0.42 and absf(hero.world.y - at.y) < 0.72 and not B["hit"].has(0) and _in_way(hero.world):
+			B["hit"][0] = _t
+			hero.hurt(hero.max_life * 0.2, true)
+			_say("traps on him")
+		for m in monsters.list:
+			if is_instance_valid(m) and not m.dead and not m.held_in and absf(m.world.x - at.x) < 0.3 + m.r * 0.6 and absf(m.world.y - at.y) < 0.85 and not B["hit"].has(m):
+				B["hit"][m] = _t
+				_harm(m, 0.5)
+				burst(m.world, 5, 90.0, "#e9dcc4", 24.0)
+
+
+## THE PAINTED ARCHERS: he comes into their stretch, their bows go up, and then they really shoot, straight across.
+func _shoot(dt: float) -> void:
+	var A: Dictionary = land["archers"]
+	_bows["t"] = float(_bows["t"]) + dt
+	var h: Vector2 = hero.world
+	match _bows["at"]:
+		"rest":
+			if _bows["t"] > 2.4 and hero.alive and h.x > A["at"] and h.x < A["to"] and h.y > A["near"][0] and h.y < A["near"][1]:
+				_bows["at"] = "up"
+				_bows["t"] = 0.0
+				main.sfx.play("trap_plate", -4.0)
+				_raise(true)
+		"up":
+			if _bows["t"] > 0.8:
+				_bows["at"] = "loose"
+				_bows["t"] = 0.0
+				_bows["left"] = A["along"].size()
+		"loose":
+			if _bows["left"] > 0 and _bows["t"] > 0.09:
+				_bows["t"] = 0.0
+				_bows["left"] -= 1
+				var n := Arrow.new()
+				n.dir = Vector2(1, 0)
+				var from := Vector2(A["at"] + 0.25, A["along"][_bows["left"]])
+				n.position = Iso.to_screen(from.x, from.y)
+				stands.add_child(n)
+				_shots.append({"at": from, "node": n, "hit": []})
+				main.sfx.play("shot", -5.0)
+				_say("painted arrows")
+			elif _bows["left"] <= 0 and _bows["t"] > 0.5:
+				_bows["at"] = "rest"
+				_bows["t"] = 0.0
+				_raise(false)
+	for s in _shots.duplicate():
+		s["at"].x += 13.0 * dt
+		var p: Vector2 = s["at"]
+		s["node"].position = Iso.to_screen(p.x, p.y)
+		var gone := not _open(p)
+		if not gone and p.distance_to(h) < 0.16 + HERO_R and _in_way(h):
+			hero.hurt(hero.max_life * 0.12, true)
+			_say("traps on him")
+			gone = true
+		if not gone:
+			for m in monsters.list:
+				if is_instance_valid(m) and not m.dead and not m.held_in and p.distance_to(m.world) < 0.16 + m.r and not s["hit"].has(m):
+					s["hit"].append(m)
+					_harm(m, 0.3)
+		if gone:
+			s["node"].queue_free()
+			_shots.erase(s)
+
+
+func _raise(up: bool) -> void:
+	for i in _fig.size():
+		if _fig[i]["k"] == "bow":
+			if up:
+				_fig[i]["up"] = true
+			else:
+				_fig[i].erase("up")
+			_dress(i, "bow2" if up else "bow", "out" if up else "on")
+
+
+# --- the packs ---
+
+## Begun once everyone is on the floor: each pack held where it waits.
+func begin() -> void:
+	_packs = {}
+	for m in monsters.list:
+		if not is_instance_valid(m) or not land["packs"].has(str(m.pack_id)):
+			continue
+		var id: int = m.pack_id
+		if not _packs.has(id):
+			var w: Dictionary = land["packs"][str(id)]
+			_packs[id] = {"name": w["name"], "how": w["how"], "at": Vector2(w["x"], w["y"]), "figs": w["figs"], "all": [], "out": false}
+		_packs[id]["all"].append(m)
+		m.held_in = true
+		if _packs[id]["how"] in ["under", "wall", "rank"]:
+			m.set_meta("row_hidden", true)
+	_stream(true)
+	_light()
+
+
+func _wait_and_wake(dt: float) -> void:
+	var awake := 0
+	for m in monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.held_in and m.state != "sleep":
+			awake += 1
+	var h: Vector2 = hero.world
+	for id in _packs:
+		var P: Dictionary = _packs[id]
+		if P["out"]:
+			if P.has("coming"):
+				_come(P, dt)
+			elif not P["all"].is_empty():
+				var L: Array = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
+				P["all"] = L
+				if not L.is_empty() and L.all(func(m): return m.world.distance_squared_to(h) > GIVE_UP * GIVE_UP):
+					_rest(P)
+			continue
+		var near := 99.0
+		var who = null
+		for m in P["all"]:
+			if is_instance_valid(m) and not m.dead and m.world.distance_to(h) < near:
+				near = m.world.distance_to(h)
+				who = m
+		if who == null or near > 26.0:
+			continue
+		var go := false
+		match P["how"]:
+			"stand":
+				go = near < 4.5 or (near < 11.0 and monsters.sees(who.world, h))
+			"under":
+				go = near < 3.0 and P["at"].distance_to(h) < 5.0
+			"wall":
+				go = near < 3.6 or (P["at"].distance_to(h) < 6.5 and monsters.sees(who.world, h))
+			"rank":
+				# (when he has all but gone by the whole of it, and none of it is before him)
+				go = near < 9.0 and h.y > 32.0 and h.y < 37.0 and P["all"].all(func(m): return m.world.x > h.x - 1.0)
+			"guard":
+				# (he sits as he is gone by; and gets up behind him)
+				if near < 6.5:
+					P["met"] = true
+				go = P.has("met") and (near > 8.0 or h.y < 93.0)
+		if not go or (awake + P["all"].size() > AWAKE_MOST and near > 3.5 and P["how"] != "guard"):
+			continue
+		P["out"] = true
+		awake += P["all"].size()
+		_say("pack " + str(P["how"]))
+		if P["how"] in ["under", "wall", "rank"]:
+			_begin_coming(P)
+			continue
+		for m in P["all"]:
+			if is_instance_valid(m):
+				m.held_in = false
+		monsters.wake(who)
+		for m in P["all"]:
+			if is_instance_valid(m):
+				m.wake_up()
+
+
+## A pack gives him up: held again where its own stand, in plain sight.
+func _rest(P: Dictionary) -> void:
+	P["out"] = false
+	P["how"] = "stand"
+	var c := Vector2.ZERO
+	for m in P["all"]:
+		m.state = "sleep"
+		m.held_in = true
+		c += m.world
+	P["at"] = c / maxi(1, P["all"].size())
+
+
+func _begin_coming(P: Dictionary) -> void:
+	P["coming"] = 0.0
+	var h: Vector2 = hero.world
+	var L: Array = P["all"].filter(func(m): return is_instance_valid(m))
+	var figs: Array = P["figs"]
+	var order: Array = range(L.size())
+	order.sort_custom(func(a, b): return L[a].world.distance_squared_to(h) < L[b].world.distance_squared_to(h))
+	var gap: float = {"under": 0.04, "wall": 0.26, "rank": 0.045}[P["how"]]
+	P["line"] = []
+	for n in order.size():
+		P["line"].append({"m": L[order[n]], "fig": int(figs[order[n]]) if order[n] < figs.size() else -1, "at": n * gap, "pic": null, "is": 0})
+	if P["how"] == "rank":
+		hero.kick(2.6)
+		main.sfx.play("ledge_crumble", -1.0)
+	elif P["how"] == "under":
+		hero.kick(1.0)
+		main.sfx.play("break_pottery", -6.0)
+
+
+const STEP := 0.72
+func _come(P: Dictionary, dt: float) -> void:
+	P["coming"] = float(P["coming"]) + dt
+	var done := true
+	for q in P["line"]:
+		if q["is"] == 2:
+			continue
+		var m = q["m"]
+		if not is_instance_valid(m) or m.dead:
+			q["is"] = 2
+			continue
+		var k: float = (float(P["coming"]) - q["at"]) / (STEP if q["fig"] >= 0 else 0.34)
+		if k < 0.0:
+			done = false
+			continue
+		if q["is"] == 0:
+			q["is"] = 1
+			if q["fig"] >= 0:
+				var f: Dictionary = _fig[q["fig"]]
+				_dress(q["fig"], "gone", "")
+				var foot := Vector2(f["at"], f["along"]) if f["x"] else Vector2(f["along"], f["at"])
+				q["foot"] = foot
+				q["pic"] = _put("mummy_%s0" % ("x" if f["x"] else "y"), foot.x, foot.y, 0.5)
+				burst(foot + (Vector2(0.25, 0) if f["x"] else Vector2(0, 0.25)), 9, 80.0, "#fff3d6", 60.0)
+				if P["how"] == "wall" or fmod(q["at"], 0.18) < 0.05:
+					main.sfx.play("f1_stone", -7.0)
+				_say("stepped out")
+			else:
+				# (never on top of him: those nearest stand off a step)
+				var off: Vector2 = m.world - hero.world
+				if off.length() < 1.6:
+					m.world = main._free_near(hero.world + (off.normalized() if off.length() > 0.05 else Vector2.RIGHT.rotated(q["at"] * 60.0)) * 1.8)
+				burst(m.world, 7, 90.0, "#d6a765")
+				m.set_meta("row_hidden", false)
+		if k < 1.0:
+			done = false
+			if q["fig"] >= 0:
+				var i := mini(3, int(k * 4.0))
+				_swap(q["pic"], "mummy_%s%d" % ["x" if _fig[q["fig"]]["x"] else "y", i], q["foot"].x, q["foot"].y, 0.5)
+			else:
+				m.pop = -22.0 * (1.0 - k) * (1.0 - k)
+				var s := Iso.to_screen(m.world.x, m.world.y) + Vector2(0, 3)
+				HideClip.apply(m._sprite, PackedVector2Array([s + Vector2(-90, 0), s, s + Vector2(90, 0), s + Vector2(90, 130), s + Vector2(0, 130), s + Vector2(-90, 130)]))
+			continue
+		q["is"] = 2
+		if q["pic"] != null:
+			q["pic"].queue_free()
+			q["pic"] = null
+			burst(m.world, 5, 60.0, "#fff3d6", 30.0)
+		else:
+			m.pop = 0.0
+			HideClip.apply(m._sprite, PackedVector2Array())
+		m.set_meta("row_hidden", false)
+		m.held_in = false
+		m.wake_up()
+	if done:
+		P.erase("coming")
+
+
+# --- dust and flakes ---
+
+## `n` flakes thrown up at `p`, `up` picture pixels off the floor.
+func burst(p: Vector2, n: int, power: float, colour := "#d6a765", up := 6.0) -> void:
+	var s := Iso.to_screen(p.x, p.y) - Vector2(0, up)
+	for i in n:
+		if _bits.size() > 220:
+			return
+		var a := randf() * TAU
+		_bits.append([s + Vector2(randf_range(-9, 9), randf_range(-9, 9)), Vector2(cos(a), sin(a) * 0.6 - 0.8) * power * randf_range(0.4, 1.0), randf_range(0.3, 0.62), Color(colour).darkened(randf() * 0.25), 2.0 if randf() < 0.6 else 4.0])
+
+
+func _fall(dt: float) -> void:
+	if _bits.is_empty():
+		return
+	for b in _bits:
+		b[2] -= dt
+		b[1].y += 330.0 * dt
+		b[0] += b[1] * dt
+	_bits = _bits.filter(func(b): return b[2] > 0.0)
+	_bit_node.queue_redraw()
+
+
+func _draw_bits() -> void:
+	for b in _bits:
+		_bit_node.draw_rect(Rect2((b[0] as Vector2).snapped(Vector2(2, 2)), Vector2(b[4], b[4])), b[3])
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	if hero == null or not is_instance_valid(hero) or monsters == null:
+		return
+	_stream()
+	_turn_heads(dt)
+	_swing(dt)
+	_light()
+	_burn(dt)
+	_slide_door(dt)
+	_watch_props()
+	_spears(dt)
+	_cut(dt)
+	_shoot(dt)
+	_wait_and_wake(dt)
+	_watch_hall()
+	_fall(dt)

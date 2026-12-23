@@ -7,9 +7,6 @@
 ##   THE KING: a picture for each of the three stills, his painting behind him another.
 extends Node2D
 
-## PICTURES FIRST: off until the yes.
-static var DESERT := false
-
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/pyramid/"
 

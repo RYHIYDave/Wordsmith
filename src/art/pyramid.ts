@@ -16,12 +16,12 @@ import { rnd } from './endless_splash';
 export const ZPX = 39.2;
 export const SIGHT = ZPX / 32;
 export type RGB = readonly [number, number, number];
-const hex = (s: string): RGB => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
+export const hex = (s: string): RGB => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+export const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 const smooth = (t: number): number => t * t * (3 - 2 * t);
-const step = (a: number, b: number, v: number): number => smooth(clamp((v - a) / (b - a)));
+export const step = (a: number, b: number, v: number): number => smooth(clamp((v - a) / (b - a)));
 const mixc = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-function vn(x: number, y: number, seed: number): number {
+export function vn(x: number, y: number, seed: number): number {
   const xi = Math.floor(x), yi = Math.floor(y);
   const u = smooth(x - xi), v = smooth(y - yi);
   const a = rnd(xi, yi, seed), b = rnd(xi + 1, yi, seed), c = rnd(xi, yi + 1, seed), d = rnd(xi + 1, yi + 1, seed);
@@ -58,7 +58,7 @@ export const PAINT = { plaster: '#ead2a0', white: '#fff3d6', line: '#5a2c22', la
 // ---------------------------------------------------------------------------------------------------------------------------
 // BLOCKS
 
-type Mat = 'stone' | 'wall' | 'goldwall' | 'gold' | 'mass' | 'jar' | 'bronze' | 'glass' | 'step' | 'frame';
+export type Mat = 'stone' | 'wall' | 'goldwall' | 'gold' | 'mass' | 'jar' | 'bronze' | 'glass' | 'step' | 'frame';
 export interface Block {
   mat: Mat;
   planes: { n: V3; o: number }[];
@@ -75,13 +75,13 @@ export interface Block {
 }
 let ids = 0;
 const block = (mat: Mat, planes: { n: V3; o: number }[], c: V3, r: number, more: Partial<Block> = {}): Block => ({ mat, planes, c, r, id: ids++, ...more });
-const box = (mat: Mat, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, more: Partial<Block> = {}): Block =>
+export const box = (mat: Mat, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, more: Partial<Block> = {}): Block =>
   block(mat, [
     { n: [1, 0, 0], o: x1 }, { n: [-1, 0, 0], o: -x0 }, { n: [0, 1, 0], o: y1 }, { n: [0, -1, 0], o: -y0 }, { n: [0, 0, 1], o: z1 }, { n: [0, 0, -1], o: -z0 },
   ], [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2, more);
 const H = Math.SQRT1_2;
 /** A block turned to face the eye: `f` toward it, `l` to the picture's right, from (x, y). */
-const facing = (mat: Mat, x: number, y: number, f0: number, f1: number, l0: number, l1: number, z0: number, z1: number, more: Partial<Block> = {}): Block => {
+export const facing = (mat: Mat, x: number, y: number, f0: number, f1: number, l0: number, l1: number, z0: number, z1: number, more: Partial<Block> = {}): Block => {
   const F: V3 = [H, H, 0], L: V3 = [H, -H, 0];
   const a = (x + y) * H, b = (x - y) * H;
   const m = (n: V3): V3 => [-n[0], -n[1], -n[2]];
@@ -90,7 +90,7 @@ const facing = (mat: Mat, x: number, y: number, f0: number, f1: number, l0: numb
     [x + (cf + cl) * H, y + (cf - cl) * H, (z0 + z1) / 2], Math.hypot(f1 - f0, l1 - l0, z1 - z0) / 2, { u: L, ...more });
 };
 /** A round thing standing: its radius `r0` at `z0`, `r1` at `z1`. */
-const round = (mat: Mat, x: number, y: number, r0: number, r1: number, z0: number, z1: number, more: Partial<Block> = {}, n = 14): Block => {
+export const round = (mat: Mat, x: number, y: number, r0: number, r1: number, z0: number, z1: number, more: Partial<Block> = {}, n = 14): Block => {
   const planes: { n: V3; o: number }[] = [{ n: [0, 0, 1], o: z1 }, { n: [0, 0, -1], o: -z0 }];
   const lean = (r1 - r0) / (z1 - z0);
   const k = Math.hypot(1, lean);
@@ -102,7 +102,7 @@ const round = (mat: Mat, x: number, y: number, r0: number, r1: number, z0: numbe
   return block(mat, planes, [x, y, (z0 + z1) / 2], Math.hypot(Math.max(r0, r1), (z1 - z0) / 2), more);
 };
 /** A disc `r` wide and thin, its middle at `c`, facing `n`: a mirror. */
-const disc = (mat: Mat, c: V3, n: V3, r: number, half: number, more: Partial<Block> = {}): Block => {
+export const disc = (mat: Mat, c: V3, n: V3, r: number, half: number, more: Partial<Block> = {}): Block => {
   const l = Math.hypot(...n);
   const N: V3 = [n[0] / l, n[1] / l, n[2] / l];
   const h = Math.hypot(N[0], N[1]);
@@ -117,12 +117,12 @@ const disc = (mat: Mat, c: V3, n: V3, r: number, half: number, more: Partial<Blo
   }
   return block(mat, planes, c, Math.hypot(r, half), more);
 };
-const jar = (x: number, y: number, k: number, hue: string): Block[] => {
+export const jar = (x: number, y: number, k: number, hue: string): Block[] => {
   const free = `jar${x.toFixed(1)}_${y.toFixed(1)}`;
   return [round('jar', x, y, 0.16 * k, 0.34 * k, 0, 0.42 * k, { free, hue }), round('jar', x, y, 0.34 * k, 0.17 * k, 0.42 * k, 0.72 * k, { free, hue }), round('jar', x, y, 0.13 * k, 0.2 * k, 0.72 * k, 0.86 * k, { free, hue })];
 };
 /** A mirror on its stand: bronze, tilted to face `n`. */
-const mirror = (name: string, x: number, y: number, z: number, n: V3, r: number): Block[] => {
+export const mirror = (name: string, x: number, y: number, z: number, n: V3, r: number): Block[] => {
   const l = Math.hypot(...n);
   const back: V3 = [x - (n[0] / l) * 0.07, y - (n[1] / l) * 0.07, z - (n[2] / l) * 0.07];
   return [
@@ -151,7 +151,7 @@ export interface Room {
   walls: { k: FigureKind; wall: 'x' | 'y'; along: number; at: number; gone?: boolean; up?: number }[];
   view: { x: number; y: number; w: number; h: number };
 }
-const TALL = 4.5;
+export const TALL = 4.5;
 const GTALL = 7.3;
 const LOW = 0.42;
 export const FIG_UP = 0.62;
@@ -258,9 +258,9 @@ export const ROOMS = [CORRIDOR, MIRRORS, GOLDROOM] as const;
 // ---------------------------------------------------------------------------------------------------------------------------
 // SIGHT AND LIGHT
 
-interface Met { b: Block | null; x: number; y: number; z: number; n: V3; pl: number }
+export interface Met { b: Block | null; x: number; y: number; z: number; n: V3; pl: number }
 /** What the line of sight whose floor point is (X, Y) meets first. */
-function meet(X: number, Y: number, list: readonly Block[]): Met {
+export function meet(X: number, Y: number, list: readonly Block[]): Met {
   let best = 0;
   let who: Block | null = null;
   let pl = -1;
@@ -331,9 +331,9 @@ export function lightAt(R: Room, p: V3, n: V3): number {
 // ---------------------------------------------------------------------------------------------------------------------------
 // WHAT IT IS MADE OF
 
-type Paint = readonly [string, number];
+export type Paint = readonly [string, number];
 /** Stone laid in courses: which stone, and whether (a, z) is a joint. */
-function courses(a: number, z: number, high: number, long: number, seed: number): { joint: boolean; edge: boolean; k: number } {
+export function courses(a: number, z: number, high: number, long: number, seed: number): { joint: boolean; edge: boolean; k: number } {
   const row = Math.floor(z / high);
   const off = rnd(row, 1, seed);
   const q = a / long + off;
@@ -342,7 +342,7 @@ function courses(a: number, z: number, high: number, long: number, seed: number)
   return { joint: jz < 1.1 || ja < 1.1, edge: jz > high * ZPX - 1.6 || (ja >= 1.1 && ja < 2.2), k: rnd(row, i, seed + 1) - 0.5 };
 }
 /** The painted wall behind the procession, `a` along it and `z` up it. */
-function mural(a: number, z: number, high: number): Paint {
+export function mural(a: number, z: number, high: number): Paint {
   const P = PAINT;
   const px = a * 32;
   const zp = z * ZPX;
@@ -385,7 +385,7 @@ function mural(a: number, z: number, high: number): Paint {
   }
   return [P.plaster, wear + 0.1];
 }
-function goldwall(a: number, z: number, throne: boolean): Paint {
+export function goldwall(a: number, z: number, throne: boolean): Paint {
   const zp = z * ZPX;
   const m = mural(a, z, 7.2);
   if (z < 0.62) return m;
@@ -508,6 +508,34 @@ function colour(R: Room, m: Met, px: number, py: number, deep = 0): RGB {
     default: { const c = courses(along, z, 0.5, 0.8, 93); return tone('#b08a5c', v + (n[2] > 0.5 ? 0.6 : 0) + c.k * 0.4, px, py); }
   }
 }
+/** WHAT A BLOCK IS MADE OF where it was met, as numbers: its colour, and how much lighter or darker than its light says. (art/pyramid_floor.ts) */
+export function stuff(m: Met): Paint {
+  const { x, y, z, n } = m;
+  const b = m.b!;
+  const along = b.u ? (x * b.u[0] + y * b.u[1]) * Math.SQRT2 : Math.abs(n[1]) > 0.5 ? x : -y;
+  switch (b.mat) {
+    case 'goldwall': return goldwall(along, z, !!b.u);
+    case 'wall': return mural(along, z, TALL);
+    case 'frame': {
+      const c = courses(Math.abs(n[1]) > 0.5 ? x : y, z, 0.75, 9, 91);
+      if (n[2] > 0.5) return ['#a88358', -0.4];
+      const k = Math.floor((z + 0.1) / 0.75) % 3;
+      return c.joint ? [PAINT.line, -1] : [k === 0 ? PAINT.ochre : k === 1 ? '#c8a26a' : PAINT.lapis, c.k * 0.4];
+    }
+    case 'step': {
+      if (n[2] > 0.5) { const c = courses(along, (x + y) * H, 0.5, 1.1, 92); return ['#dc9a34', 0.3 + (c.joint ? -1.3 : c.k * 0.5)]; }
+      const q = ((along * 32) % 22 + 22) % 22;
+      return [q < 2 ? '#f4bc4a' : Math.floor((along * 32) / 22) % 2 ? PAINT.lapis : PAINT.ochre, -0.2];
+    }
+    case 'gold': {
+      const st = b.u ? 0 : Math.sin(Math.atan2(y - b.c[1], x - b.c[0]) * 9);
+      const band = Math.floor(z / 0.34);
+      const e = b.u && n[2] < 0.5 ? (Math.abs(((along * 32) % 13 + 13) % 13 - 6.5) < 1 || (z * ZPX) % 11 < 1.4 ? -1.2 : 0) : 0;
+      return [!b.u && band % 4 === 1 ? PAINT.lapis : !b.u && band % 8 === 3 ? PAINT.ochre : PAINT.gold, st * 0.8 + e];
+    }
+    default: { const c = courses(along, z, 0.5, 0.8, 93); return ['#b08a5c', (n[2] > 0.5 ? 0.6 : 0) + (c.joint ? -1.2 : c.k * 0.4)]; }
+  }
+}
 function floorAt(R: Room, x: number, y: number, px: number, py: number, deep: number): RGB {
   const v = lightAt(R, [x, y, 0], [0, 0, 1]);
   // (what stands on it keeps the light off its foot)
@@ -576,7 +604,7 @@ export function figureLight(R: Room, wall: 'x' | 'y', along: number, at: number,
 // ---------------------------------------------------------------------------------------------------------------------------
 // THE PROCESSION: flat, bright, a red-brown line round every colour. All walk to the picture's left.
 
-export type FigureKind = 'bearer' | 'dancer' | 'spear' | 'ox';
+export type FigureKind = 'bearer' | 'dancer' | 'spear' | 'ox' | 'bow' | 'bow2';
 export const FIGURES: readonly FigureKind[] = ['bearer', 'dancer', 'spear', 'ox'];
 /** Its canvas: the ground at `foot`, its middle at `mid`. */
 export const FIG = { w: 84, h: 128, mid: 42, foot: 120 } as const;
@@ -675,6 +703,27 @@ export function figure(kind: FigureKind): Flat {
     b.limb([[-10, 65], [-16, 54], [-22, 48]], 5.4, 4, C.dark);
     b.poly([[-24, 50], [-19, 50], [-17, 34], [-21, 28], [-26, 36]], C.lapis);
     b.poly([[-26, 48], [-22, 50], [-25, 37], [-31, 33]], C.green);
+  } else if (kind === 'bow' || kind === 'bow2') {
+    const up = kind === 'bow2';
+    legs(b, C.skin, 9);
+    if (up) b.limb([[10, 65], [21, 70], [7, 70]], 5.4, 4, C.skin);
+    else b.limb([[10, 65], [18, 54], [12, 46]], 5.4, 4, C.skin);
+    chest(b, C.skin);
+    b.poly([[-7, 50], [8, 50], [12, 27], [-9, 30]], C.white);
+    b.poly([[-7, 51], [8, 51], [8, 46], [-6, 46]], C.green);
+    collar(b, C.ochre, C.gold);
+    // (the bow: hanging low; or up and drawn to the cheek, its arrow level)
+    if (up) {
+      b.limb([[-10, 65], [-18, 69], [-29, 70]], 5.4, 4, C.skin);
+      b.limb([[-20, 98], [-30, 86], [-33, 70], [-30, 54], [-20, 42]], 3, 3, C.gold);
+      b.limb([[-20, 97], [6, 70], [-20, 43]], 1.2, 1.2, C.line, null);
+      b.limb([[6, 71], [-36, 71]], 2.2, 2.2, C.dark, null);
+      b.poly([[-35, 75], [-42, 71], [-35, 67]], '#ff4f8a');
+    } else {
+      b.limb([[-10, 64], [-16, 50], [-19, 40]], 5.4, 4, C.skin);
+      b.limb([[-13, 64], [-22, 54], [-25, 40], [-23, 26], [-14, 14]], 3, 3, C.gold);
+      b.limb([[-13, 63], [-14, 15]], 1.2, 1.2, C.line, null);
+    }
   } else if (kind === 'dancer') {
     // one knee drawn up, her back bent, both arms over her head
     b.limb([[2, 42], [9, 24], [10, 4]], 7, 4, C.skin);
@@ -706,7 +755,7 @@ export function figure(kind: FigureKind): Flat {
   return b.d;
 }
 /** Where a head sits on each. */
-const headAt: Record<FigureKind, P2> = { spear: [-1, 78], bearer: [-3, 78], dancer: [-1, 79], ox: [-27, 63] };
+const headAt: Record<FigureKind, P2> = { bow: [-1, 78], bow2: [-1, 78], spear: [-1, 78], bearer: [-3, 78], dancer: [-1, 79], ox: [-27, 63] };
 export type Look = 'on' | 'out' | 'back';
 /** ITS HEAD: going on its way, turned out of the wall, or turned back over its shoulder; its eye always wide. `burn`: the eye of one about to come. */
 export function head(kind: FigureKind, look: Look): Flat {
@@ -715,7 +764,7 @@ export function head(kind: FigureKind, look: Look): Flat {
   const [hx, hy] = headAt[kind];
   const s = look === 'back' ? -1 : 1;
   const at = (l: readonly P2[]): P2[] => l.map(([x, y]) => [hx + x * s, hy + y]);
-  const pupil = kind === 'spear' ? '#ff4f8a' : '#1a0c18';
+  const pupil = kind === 'spear' || kind === 'bow' || kind === 'bow2' ? '#ff4f8a' : '#1a0c18';
   if (kind === 'ox') {
     b.poly([[-22, 57], [-16, 66], [-20, 48]], C.white, null);
     if (look === 'out') {
@@ -754,7 +803,7 @@ export function head(kind: FigureKind, look: Look): Flat {
     b.oval(hx - 2.6 * s, hy + 1.6, 3.4, 2.4, '#fffdf0', '#1a0c18');
     b.dot(Math.round(hx - 3 * s) - (s > 0 ? 1 : 0), hy + 3, pupil, 2, 2);
   }
-  b.poly([[hx - 8, hy + 8], [hx + 8, hy + 8], [hx + 8, hy + 5], [hx - 8, hy + 5]], kind === 'spear' ? C.ochre : C.gold);
+  b.poly([[hx - 8, hy + 8], [hx + 8, hy + 8], [hx + 8, hy + 5], [hx - 8, hy + 5]], kind === 'spear' ? C.ochre : kind === 'bow' || kind === 'bow2' ? C.green : C.gold);
   return b.d;
 }
 /** THE WHITE SHAPE one leaves behind it: bare plaster, its edge broken, cracks going out from it. */
