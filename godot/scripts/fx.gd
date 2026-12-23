@@ -1049,6 +1049,9 @@ func _handle(e: Dictionary) -> void:
 				streaks(e["x1"], e["y1"], 4, L.VOLT, 4.0, 2.0, {"up": 30.0, "grav": 120.0, "life": 0.22, "z": 12.0})
 		"buff":
 			_buff(e)
+		"ignite" when demon_fire():
+			# (his fire is cyan, and his own look's: heroes/demon_look.gd)
+			pass
 		"ignite":
 			flames(e["x"], e["y"], 0.3, 7)
 			flash(e["x"], e["y"], 10.0, 0.3, 0.08, PackedColorArray([L.P["fr6"], L.P["fr5"]]))
@@ -1229,6 +1232,12 @@ func _cast(e: Dictionary) -> void:
 
 
 ## A blow landed (fx.ts case 'hit').
+## (THE DEMON, heroes/demon.gd) Whether all that burns here burns with his fire, which is cyan.
+func demon_fire() -> bool:
+	var h = hero()
+	return h != null and is_instance_valid(h) and str(h.cls) == "demon"
+
+
 func _hit(e: Dictionary) -> void:
 	var x: float = e["x"]
 	var y: float = e["y"]
@@ -1247,6 +1256,8 @@ func _hit(e: Dictionary) -> void:
 	var of_poison: bool = e.get("kind", "") == "poison"
 	if of_poison:
 		ramp = L.VENOM
+	elif el == "fire" and not on_hero and demon_fire():
+		ramp = PackedColorArray([Color("#0c6a80"), Color("#22d0e0"), Color("#7af8f0"), Color("#e8ffff")])
 	var crit: bool = e.get("crit", false)
 	var heavy: bool = e.get("heavy", false)
 	# (big and wild: what his blade hits is struck hard, and what it is made of flies off it)
@@ -1648,7 +1659,8 @@ func ambient(list: Array, dt: float) -> void:
 			shock.seen(m, amb, lit)
 		# on fire: flames off it, and its light
 		if burning:
-			if randf() < 0.55 * amb:
+			# (THE DEMON's fire is cyan, his own look's: heroes/demon_look.gd)
+			if randf() < 0.55 * amb and not demon_fire():
 				flames(at.x, at.y, 0.22, 1, 0.9)
 			if lit:
 				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7)

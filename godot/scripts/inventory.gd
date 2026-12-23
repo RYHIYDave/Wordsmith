@@ -117,7 +117,7 @@ const ATTR_NAME := {"str": "STRENGTH", "dex": "DEXTERITY", "int": "INTELLIGENCE"
 const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Color("#58a8f0")}
 const Tails := preload("res://scripts/tails.gd")
 ## (defs.ts CLASSES: who he is, under his level beside the bag)
-const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran"}
+const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran", "demon": "Demon"}
 const BakedHero := preload("res://scripts/baked_hero.gd")
 ## THE SKILL TREES' PAGE (ui/talents.ts: talents_page.gd), and its talents' rules (talents.gd)
 const TalentsPage := preload("res://scripts/talents_page.gd")
@@ -1791,6 +1791,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var h := float(p["h"])
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
 	var u := 2.0 * K
+	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
+	if hero.cls == "demon":
+		u = K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"])
 	if _t - _doll_t > 0.5 or _t < _doll_t:

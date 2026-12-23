@@ -627,15 +627,25 @@ func _shock_beat(dt: float) -> void:
 
 ## BURNING AND POISON BITE, twice a second (game.ts updateDots): what burns takes half its burning a second, what is poisoned
 ## half its poison a second; neither flashes it.
+var _dot_odd := false
 func _dots(dt: float) -> void:
 	_dot_t -= dt
 	if _dot_t > 0.0:
 		return
 	_dot_t += 0.5
+	# (THE DEMON: one Burn number an enemy a second, both halves of it: heroes/demon.gd)
+	var whole: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon"
+	_dot_odd = not _dot_odd
 	for m in list:
 		if not is_instance_valid(m) or m.dead:
 			continue
-		if m.burn_t > 0.0:
+		if whole:
+			m.burn_owed += m.burn_dps * 0.5 if m.burn_t > 0.0 else 0.0
+			if m.burn_owed > 0.0 and (_dot_odd or m.burn_t <= 0.0 or m.burn_owed >= m.life):
+				var owed: float = maxf(1.0, roundf(m.burn_owed))
+				m.burn_owed = 0.0
+				m.damage(owed, "fire", false, false, [], false, true)
+		elif m.burn_t > 0.0:
 			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
 			var tick := maxf(1.0, roundf(m.poison_dps * 0.5))

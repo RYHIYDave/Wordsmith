@@ -1899,6 +1899,10 @@ func _process(dt: float) -> void:
 	if not alive:
 		_down_for += dt
 		_sprite.modulate.a = clampf(1.0 - _down_for, 0.0, 1.0)
+		# (one whose fall is drawn: the Demon's, heroes/demon.gd)
+		if kit != null and kit.has_method("fall_alpha"):
+			_sprite.modulate.a = kit.fall_alpha(_down_for)
+			_show()
 		if _down_for >= BACK_AFTER and not stays_down:
 			_back()
 		return
@@ -3887,6 +3891,9 @@ func _lay_arts(s: Dictionary) -> void:
 		group = "warrior-" + arms()
 		places = {"dungeon": arms(), "town": arms() + "Town"}
 	skin = str(s.get("group", ""))
+	# (THE DEMON is drawn the same whatever he holds: heroes/demon.gd)
+	if cls == "demon":
+		return
 	var demon = arts.get("demon")
 	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"]), "town": BakedHero.new(dir, group, places["town"])}
 	if cls == "warlock":
