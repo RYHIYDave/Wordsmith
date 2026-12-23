@@ -40,22 +40,29 @@ func run(main, hero, dir: String) -> void:
 	h.world = M._free_near(b.world + Vector2(3.0, 0.0))
 	var shown := false
 	var t := 0.0
-	while t < 3.0 and not shown:
+	# (HIS ENTRANCE in the game, boss_cines/prince.gd: his line comes out of his bow, and his name after it)
+	var scene: bool = load("res://scripts/boss_cine.gd").takes(b)
+	while t < (14.0 if scene else 3.0) and not shown:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		shown = b._said == LINE and b._said_t > 0.0
 	# (the line risen into its place)
 	await M._wait(0.25)
 	var said: Array = M._monsters.said_aloud.slice(met)
-	var card: Dictionary = M._hud.card.duplicate()
+	var left: float = b._said_t
 	await M._snap(dir + "/line.png")
+	t = 0.0
+	while scene and t < 8.0 and str(M._hud.card.get("name", "")) != b.title:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var card: Dictionary = M._hud.card.duplicate()
 	print("PRINCELINE as the picture is taken: him visible %s, seen %s, drawn alpha %.2f, his act %s, state %s, %.1f tiles from the hero" % [b.visible, b.seen, b.modulate.a * b.self_modulate.a, b.h2.act if b.h2 != null else null, b.state, b.world.distance_to(h.world)])
 	await M._wait(1.0)
 	await M._snap(dir + "/line_later.png")
 	print("PRINCELINE 1 s later (line_later.png): him visible %s, seen %s, his act %s, the line '%s' %.2f s left, the name card %s" % [b.visible, b.seen, b.h2.act if b.h2 != null else null, b._said, b._said_t, M._hud.card.get("name", "")])
 	var st = load("res://assets/voices/real/prince_m0_1.ogg")
 	var secs: float = st.get_length() if st != null else 0.0
-	_ok(shown and b._said_t > 0.0, "the line over him: '%s', up for %.2f s in all (%.2f s left)" % [b._said, b._said_secs, b._said_t])
+	_ok(shown and left > 0.0, "the line over him: '%s', up for %.2f s in all (%.2f s left)" % [b._said, b._said_secs, left])
 	_ok(said.has(["prince", LINE]), "the take heard: speak() played it, said aloud %s; the take %.2f s long" % [said, secs])
 	_ok(str(card.get("name", "")) == b.title, "his name across the screen: '%s' (his title '%s')" % [card.get("name", ""), b.title])
 	_ok(absf(b._said_secs - maxf(Doors.SAY_FOR, secs)) < 0.05, "the line shown as long as the longer of SAY_FOR %.1f s and the take %.2f s: %.2f s" % [Doors.SAY_FOR, secs, b._said_secs])
