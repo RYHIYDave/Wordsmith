@@ -22,6 +22,8 @@
 ##       aside and Staggered (a boss is struck only).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Words := preload("res://scripts/words.gd")
 
@@ -409,6 +411,7 @@ class _Fx extends Node2D:
 	func _draw() -> void:
 		var h = r.h
 		var here: Vector2 = h.position
+		Ink.hand(self, r.ghosts.map(func(g): return g["tex"]))
 		for g in r.ghosts:
 			var a := 0.42 * (1.0 - float(g["age"]) / GHOST_LIFE)
 			var at: Vector2 = Iso.to_screen(g["world"].x, g["world"].y) - here + Vector2(0, -float(g["lift"]))

@@ -20,6 +20,8 @@
 ## Left out: his tree (the talents: the game's switch for them is off).
 extends "res://scripts/heroes/kit.gd"
 
+const Ink := preload("res://scripts/ink.gd")
+
 const PF := preload("res://scripts/pixel_font.gd")
 ## (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: Embrace, Devour, Soul Link; off, he is as he was)
 const WB := preload("res://scripts/heroes/warlock_builds.gd")
@@ -809,6 +811,7 @@ func _shadow_of(d: Dictionary) -> void:
 		sp.scale = h._sprite.scale
 		sp.position = h._sprite.position + Vector2([-2.0, 2.0, 0.0][k], 0.0)
 		sp.material = FigureFx._flat_material()
+		Ink.dress(sp, sp.texture)
 		sp.modulate = Color("#22d0e0") if k < 2 else Color("#0c0e22")
 		node.add_child(sp)
 	holder.add_child(node)

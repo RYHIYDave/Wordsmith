@@ -14,6 +14,8 @@
 ## playing are taken in (`want` reads a move's ahead, off the game's thread), and those not shown for KEEP_MS are let go of.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Facings := preload("res://scripts/facings.gd")
 
 var name := ""
@@ -62,7 +64,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	deferred = defer and not lazy
 	near = near_him and not lazy and not deferred
 	for s in data["sheets"]:
-		var path := "%s/%s" % [dir, s]
+		var path := Ink.path("%s/%s" % [dir, s])
 		_paths.append(path)
 		sheets.append(null if lazy or deferred or near else load(path))
 	if lazy or deferred or near:

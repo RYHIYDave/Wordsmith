@@ -57,6 +57,13 @@ jobs:
           VER
           grep -n '^config/version=' godot/project.godot || true
 
+      - name: The figures' sheets packed small (godot/scripts/ink.gd; does nothing while its PICTURE_LISTS is off)
+        run: |
+          if grep -qE '^static var PICTURE_LISTS := true' godot/scripts/ink.gd; then
+            python3 -m venv ink-venv
+            ink-venv/bin/pip install -q "numpy>=2,<3" "pillow>=11" "zstandard>=0.23"
+            ink-venv/bin/python tools/pack_pictures.py --build
+          fi
       - name: The game's data brought in
         run: |
           ./godot-bin --headless --path godot --import > import.log 2>&1 || true

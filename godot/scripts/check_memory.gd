@@ -11,6 +11,7 @@
 ## bytes a dot of its own format. What is made while the game runs (light maps, the fog, letters) is not in it.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
 const Profile := preload("res://scripts/check_boss_profile.gd")
 const BYTES := {Image.FORMAT_L8: 1, Image.FORMAT_LA8: 2, Image.FORMAT_R8: 1, Image.FORMAT_RG8: 2, Image.FORMAT_RGB8: 3, Image.FORMAT_RGBA8: 4}
 
@@ -56,7 +57,11 @@ static func engine() -> float:
 ## {file: bytes} of all in hand.
 func held() -> Dictionary:
 	var by := {}
-	for p in files:
+	for png in files:
+		# (its packed file, where there is one and they are used: ink.gd)
+		var p := png
+		if not ResourceLoader.has_cached(p):
+			p = Ink.path(png)
 		if ResourceLoader.has_cached(p):
 			if not size_of.has(p):
 				var t = ResourceLoader.load(p)
@@ -77,7 +82,7 @@ static func sum(by: Dictionary) -> float:
 
 ## A file's figure or folder: monsters/<figure>, heroes/<look>, looks/<place>'s sheets or its ground, colossus, any other folder.
 static func family(p: String) -> String:
-	var rel := p.trim_prefix("res://assets/")
+	var rel := p.trim_prefix("res://assets/ink/").trim_prefix("res://assets/")
 	var top := rel.get_slice("/", 0)
 	var f := rel.get_file().get_basename()
 	if top == "monsters" or top == "heroes":

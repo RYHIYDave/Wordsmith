@@ -29,6 +29,8 @@
 ## that comes back shines UNLOCKED, and a line over the foot says what came back.
 extends Control
 
+const Ink := preload("res://scripts/ink.gd")
+
 signal picked(cls: String, mode: String)
 signal back
 ## (A SAVE EACH, save.gd SAVE_EACH: a hero who has a save of his own, carried on with: CONTINUE on his card chosen)
@@ -844,6 +846,7 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 	var w := float(p["w"])
 	var h := float(p["h"])
 	var mod := Color(1, 1, 1, clampf(1.0 - gone * gone, 0.0, 1.0))
+	Ink.hand(n, [tex])
 	F["tails"].draw_on(n, 0.0, 0.0, false, u, mod)
 	if gone > 0.0:
 		var phase := 0.15 + gone * 0.85

@@ -15,6 +15,8 @@
 ##   queen:fall     her death off the edge, the way round with the drop at her back (`fx`, `fy`).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const QR := preload("res://scripts/act1/queen.gd")
@@ -115,7 +117,7 @@ static func stands(P, p: Dictionary) -> void:
 	var scr := Iso.to_screen(at.x, at.y)
 	var depth := at.x + at.y
 	var tex: AtlasTexture = fr["tex"]
-	s.texture = tex
+	Ink.wear(s, tex)
 	s.flip_h = fr["flip"]
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Vector2(scr.x, depth * 16.0)
@@ -345,6 +347,7 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			var tex: Texture2D = fr["tex"]
 			var size: Vector2 = tex.get_size() * float(fr["scale"])
 			var o: Vector2 = Iso.to_screen(w.x, w.y) + Vector2(0.0, -2.0 * up) + fr["offset"] * float(fr["scale"])
+			Ink.hand(c, [tex])
 			c.draw_texture_rect(tex, Rect2(o.x + size.x, o.y, -size.x, size.y) if fr["flip"] else Rect2(o, size), false)
 
 

@@ -12,6 +12,8 @@
 ## hundreds of megabytes).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
 const IDLE := 0
 const WALK := 2
@@ -42,7 +44,7 @@ const PACK_KEEP := 6000
 func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group]))
 	for s in data["sheets"]:
-		sheets.append(load("%s/%s" % [dir, s]))
+		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	_frames = data["frames"]
 	_parts = data["parts"]
 	_dir = dir
@@ -129,7 +131,7 @@ func _pack_frame(at: Vector2i) -> Dictionary:
 	if cache.has(at.y):
 		return cache[at.y]
 	if not _ptex.has(pi):
-		_ptex[pi] = load("%s/%s" % [_dir, _packs[pi]["sheet"]])
+		_ptex[pi] = load(Ink.path("%s/%s" % [_dir, _packs[pi]["sheet"]]))
 	var f: Array = _packs[pi]["frames"][at.y]
 	var p: Dictionary = _parts[int(f[4])]
 	var d := float(p.get("density", 1))

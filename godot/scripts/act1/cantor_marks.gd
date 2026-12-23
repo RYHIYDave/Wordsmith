@@ -14,6 +14,8 @@
 ## (Painters that draw on the game's canvas lay game pixels: here each is two picture pixels square.)
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const CN := preload("res://scripts/act1/cantor.gd")
 
@@ -122,7 +124,7 @@ static func stands(P, p: Dictionary) -> void:
 		p["fx_stand"] = s
 	var f: Dictionary = fig.frame(float(p["fx"]), float(p["fy"]), list, i)
 	s.visible = true
-	s.texture = f["tex"]
+	Ink.wear(s, f["tex"])
 	s.flip_h = f["flip"]
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(p["x"], p["y"])
