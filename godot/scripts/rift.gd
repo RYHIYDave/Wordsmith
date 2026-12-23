@@ -539,7 +539,7 @@ class Rip extends Node2D:
 			var uv := PackedVector2Array()
 			for p in pts:
 				uv.append(Vector2(0.5 + p.x / 256.0, clampf(0.667 + (p.y + off + tall * 0.34) / 384.0, 0.0, 1.0)))
-			var w := Color(1.32, 1.3, 1.36)
+			var w := Color(1.32, 1.3, 1.36) if place == "mere" else Color.WHITE
 			draw_primitive(pts, PackedColorArray([w, w, w, w]), uv, _win)
 		# (its edges: the page peeled back from the rip each way, rolled: lit along the roll, dark where it turns under)
 		for side in 2:

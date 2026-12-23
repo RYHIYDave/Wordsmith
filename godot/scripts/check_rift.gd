@@ -81,7 +81,7 @@ func run(main, hero, d: String) -> void:
 		if M._arg("hold") != "":
 			Play.hold_for = float(M._arg("hold"))
 		await _go(where, 1)
-		_line(M.rift != null, "%s (%s): laid" % [where, M.files_of(where)])
+		_line(M.rift != null, "%s (%s): laid, at %.0f s of the clock" % [where, M.files_of(where), Time.get_ticks_msec() / 1000.0])
 		if M.rift != null:
 			var r = M.rift
 			print("RIFT     at %.0f, %.0f; %.0f%% of its circle the floor's own ground; %.0f tiles from where he comes in" % [r.at.x, r.at.y, r.share_floor * 100.0, r.at.distance_to(M.map.start)])
@@ -94,6 +94,10 @@ func run(main, hero, d: String) -> void:
 					await _cost(r)
 				"win":
 					await _win(r)
+				"rest":
+					await _rest(where)
+				"sims":
+					await _sims(where)
 				_:
 					await _win(r)
 					await _go(where, 2)
@@ -150,6 +154,18 @@ func _hand() -> void:
 		else:
 			to = r.at
 	h.auto_dir = Vector2.ZERO
+	if not h.cls in ["warrior", "brawler"]:
+		# (from afar: off whoever is near, round the middle; at the nearest, all the while)
+		if best != null and bd < 6.5:
+			h.face = (best.world - h.world).normalized()
+			h.auto_attack = true
+			h.auto_whirl = near >= 2 or Engine.get_process_frames() % 40 == 0
+		if best != null and bd < 2.6 and r != null:
+			var off: Vector2 = (h.world - best.world).normalized() + (r.at - h.world) * 0.35 + (h.world - best.world).normalized().rotated(1.3) * 0.5
+			h.auto_dir = Iso.to_screen(off.x, off.y).normalized()
+		elif r != null and h.world.distance_to(r.at) > 1.5:
+			h.auto_dir = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y).normalized()
+		return
 	if best != null and bd > 1.5 or best == null and h.world.distance_to(to) > 1.0:
 		var s: Vector2 = Iso.to_screen(to.x - h.world.x, to.y - h.world.y)
 		h.auto_dir = s.normalized()
@@ -313,6 +329,186 @@ func _shown(r) -> int:
 	for t in S:
 		n += S[t].filter(func(q): return q.visible).size()
 	return n
+
+
+func _until(what: Callable, most: float) -> bool:
+	var t := 0.0
+	while t < most:
+		if what.call():
+			return true
+		await M.get_tree().process_frame
+		t += DT
+	return what.call()
+
+
+## Opened, and fought a moment.
+func _opened(r, secs: float) -> bool:
+	_beside(r, 3.0)
+	await M._wait(0.8)
+	await _walk_to(r.at, 1.2, 9.0)
+	await _until(func(): return r.phase == "open", 6.0)
+	if r.phase != "open":
+		print("RIFT     (not opened: %s, he %.1f from it, figures %s, his way %s)" % [r.phase, h.world.distance_to(r.at), r.figs.whole() if r.figs != null else "-", h.auto_dir])
+	var t := 0.0
+	while t < secs and r.phase == "open" and h.alive:
+		_hand()
+		t += DT
+		await M.get_tree().process_frame
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	return r.phase == "open"
+
+
+## `--part=rest`: a tap on the shimmer; the app put away in the middle; the game brought back onto the floor; an endless level; his death in it.
+func _rest(where: String) -> void:
+	h.unhurt = true
+	# A TAP
+	var r = M.rift
+	_beside(r, 5.0)
+	# (the shimmer on the right of the screen, where a tap is a tap: the left is the stick's)
+	for a in 24:
+		var q: Vector2 = r.at + Vector2.from_angle(a * TAU / 24.0) * 4.0
+		if M.map.fits(q.x, q.y, 0.4) and Iso.to_screen(r.at.x - q.x, r.at.y - q.y).x > 60.0 and M._monsters.sees(q, r.at):
+			h.world = q
+			h.home = q
+			break
+	await M._wait(1.0)
+	M._touch.on = true
+	M._touch.set_process(true)
+	var p: Vector2 = M._touch.to_view(r.at) * 2.0 - Vector2(0, 60)
+	print("RIFT     before the tap: mini '%s'" % M._mini.open)
+	M._touch._down(3, p / 2.0)
+	M._touch._up(3)
+	print("RIFT     after it: tap %s, mini '%s'" % [M._touch._tap, M._mini.open])
+	var went: bool = await _until(func(): return r.phase in ["ripping", "open"], 6.0)
+	if not went:
+		print("RIFT     mini %s talents %s" % [M._mini.open if M._mini != null else "-", M.get("_talents_page")])
+		print("RIFT     (he is %.1f from it, his way %s, pace %s, held %s, paused %s, the gear %s, errand %s, touch on %s, at %s of %s)" % [h.world.distance_to(r.at), h.auto_dir, h.scene_pace, h.held, M.get_tree().paused, M._inv.visible if M._inv != null else "-", M._touch.errand, M._touch.on, p, M.get_viewport().get_visible_rect().size])
+		if DisplayServer.get_name() != "headless":
+			await _snap("tap")
+	_line(went, "a tap on the shimmer from 5 tiles: he walks to it and it opens (%s; asked %s)" % [r.phase, M._touch.asked])
+	M._touch.set_process(false)
+	await _until(func(): return r.phase == "open" and r.held > 3.0, 6.0)
+	# THE APP PUT AWAY
+	r.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	r.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	_line(r.phase == "snapping", "the app put away and brought back in the middle of it: it shuts (%s)" % r.phase)
+	await _until(func(): return r.phase == "done", 4.0)
+	await _as_it_was(r)
+	# THE GAME BROUGHT BACK from its save, in the middle of another
+	await _go(where, 3)
+	r = M.rift
+	var was: bool = await _opened(r, 2.0)
+	var run: Dictionary = preload("res://scripts/save.gd").run_of(M)
+	var text := JSON.stringify(run)
+	Play.sure = false
+	var v: Dictionary = run.get("visit", {})
+	M.visit_keep = {"place": str(v.get("place", "")), "seed": int(v.get("seed", -1)), "layout": str(v.get("layout", ""))}
+	M.go_to(where, "start")
+	await M._wait(2.5)
+	_line(was and str(v.get("place", "")) == where and not text.contains("winterwolf") and M.rift == null, "brought back from a save made in the middle: the same floor (%s, visit %s), none on it" % [v.get("place", "-"), v.get("seed", "-")])
+	_line(h.get_node_or_null("Him") == null and h.get_children().filter(func(q): return q.get_script() == Play.Him).is_empty(), "his rim gone with it")
+	Play.sure = true
+	# AN ENDLESS LEVEL
+	M.endless = 6
+	M.endless_floor = 8
+	M.in_endless = true
+	Play.place_for = ""
+	await _go("floor8", 4)
+	r = M.rift
+	_line(r != null, "an endless level (6, made of floor 8): laid, %s" % (r.place if r != null else "-"))
+	if r != null:
+		var plain: float = r._plain["life"]
+		var ok: bool = await _opened(r, 5.0)
+		var small: Array = r.out.filter(func(o): return o["gives"] == "small").map(func(o): return o["m"].max_life)
+		_line(ok and not small.is_empty() and small[0] > plain, "opened there: one of its small ones has %.0f life, a plain one on floor 8's file %.0f; the level's strength on them" % [small[0] if not small.is_empty() else 0.0, plain])
+		r._snap()
+		await _until(func(): return r.phase == "done", 4.0)
+		await _as_it_was(r)
+	M.in_endless = false
+	# HIS DEATH IN IT
+	await _go(where, 5)
+	r = M.rift
+	await _opened(r, 1.5)
+	h.unhurt = false
+	h.hurt_by(99999.0, "phys", [], {}, null, h.world, true)
+	var fell: bool = await _until(func(): return not h.alive, 2.0)
+	var card: bool = await _until(func(): return M._mini != null and M._mini.open == "death", 8.0)
+	var pull0: float = r.R() if is_instance_valid(r) else 0.0
+	_line(fell and card, "he falls in it: the card comes up; the ice draws in without him (%.1f tiles)" % pull0)
+	# (a test hero's card begins the game again, and this check with it: pressed only for one who is not)
+	if M.trial == 0:
+		M._mini._press("death")
+		await M._wait(4.0)
+		_line(h.alive and M.rift == null and M.is_home(M.place), "he wakes in %s, nothing of it about him" % M.place)
+
+
+## Played `--runs=N` times over, without pictures (run it `--headless`): how often he holds it, how it went.
+func _sims(where: String) -> void:
+	var n := maxi(1, int(M._arg("runs")))
+	var won := 0
+	var fell := 0
+	var says: Array = []
+	for i in n:
+		if i > 0:
+			h.life = h.max_life
+			M.loot.potions = 3
+			M.visit_seed = -1
+			await _go(where, i)
+		var r = M.rift
+		if r == null:
+			continue
+		h.unhurt = false
+		_beside(r, 4.0)
+		var t := 0.0
+		var lo := 9.0
+		var hi := 0.0
+		var turns := 0
+		var was := 0.0
+		var way := 0
+		var flasks := 0
+		var held_r := 0.0
+		var hurt := 0.0
+		var had: float = h.life
+		var chief_at := -1.0
+		while t < 160.0 and not r.phase in ["chest", "done"] and h.alive:
+			t += DT
+			if r.phase == "shimmer":
+				h.auto_dir = Iso.to_screen(r.at.x - h.world.x, r.at.y - h.world.y).normalized()
+			elif r.phase in ["open", "chief"]:
+				_hand()
+			else:
+				h.auto_dir = Vector2.ZERO
+			if h.life < had:
+				hurt += had - h.life
+			had = h.life
+			if h.life < h.max_life * 0.4 and M.loot.potions > 0:
+				M.loot.drink()
+				flasks += 1
+			if r.phase == "open" and r.held > 2.0:
+				lo = minf(lo, r.R())
+				hi = maxf(hi, r.R())
+				if absf(r.R() - was) > 0.5:
+					var w := 1 if r.R() > was else -1
+					if w != way:
+						turns += 1
+					way = w
+					was = r.R()
+			if r.phase == "chief" and chief_at < 0.0:
+				chief_at = r.held
+				held_r = r.R()
+			await M.get_tree().process_frame
+		var end: String = "FELL" if not h.alive else r.ending
+		won += 1 if end == "sealed" else 0
+		fell += 1 if end == "FELL" else 0
+		says.append("%s %.0fs k%d R%.1f-%.1f turns%d hurt%.0f%% fl%d wolf%.0fs" % [end, r.held, r.kills, lo, hi, turns, hurt / h.max_life * 100.0, flasks, r.held - chief_at if chief_at >= 0.0 else 0.0])
+		print("RIFT SIM  .. %s %s at %.0f s of the clock" % [h.cls, says[-1], Time.get_ticks_msec() / 1000.0])
+		if not h.alive:
+			break
+		h.auto_attack = false
+		h.auto_whirl = false
+	print("RIFT SIM %s %s (%s) level %d life %.0f: held %d of %d%s | %s" % [h.cls, where, Play.place_for, M.loot.level, h.max_life, won, says.size(), ", FELL" if fell > 0 else "", " | ".join(says)])
 
 
 func _frames(r) -> void:

@@ -11,7 +11,8 @@
 ##     Fewer as it draws in; one off the ice melts, and gives nothing.
 ##   HELD OPEN for HOLD seconds: its guardian. The rim holds still while it lives. Beaten, the page mends itself and leaves a chest.
 ##   SHUT TOO EARLY (under GONE tiles): it snaps shut and what came out of it melts. Nothing is lost.
-##   NOTHING OF IT IS SAVED: a game brought back onto the floor has none (main.gd _visit_kept).
+##   NOTHING OF IT IS SAVED: a game brought back onto the floor has none (main.gd _visit_kept); the app only put away, it is shut as he
+##     comes back.
 ## WHAT IT PAYS (the floor's fairness): no gold and no things from what comes out. Of the experience of a plain one of the floor's: a SHARE
 ##   for each of the first PAID kills and none after; the guardian CHIEF_XP. In all at most 12 plain ones' worth. The chest is the prize: a
 ##   rare piece or better, a word, and a vault's chest's gold.
@@ -30,10 +31,12 @@ const OPEN := 6.2
 const OPEN_IN := 0.5
 const SHUT := 0.3
 ## (and so much more by HARD seconds: the longer it is held the harder it pulls)
-const SHUT_MORE := 0.3
+const SHUT_MORE := 0.38
 const HARD := 25.0
+## (a wide tear mends harder than a narrow one: so much more, a share, for each tile past 4, and less under it)
+const WIDE := 0.16
 ## (between two waves, once no more than FEW of the last are left: it draws in meanwhile)
-const LULL := 1.4
+const LULL := 4.5
 const FEW := 4
 const MOST := 7.5
 const GIVES := {"small": 0.2, "big": 0.4, "rare": 0.8}
@@ -42,6 +45,7 @@ const HOLD := 35.0
 const AT_ONCE := 24
 const WAVE := 36
 const SHARE := 0.15
+const LIGHT := 0.6
 const PAID := 40
 const CHIEF_XP := 6.0
 const HEAR := 13.0
@@ -57,12 +61,12 @@ const PLACES := {
 		"line": "A tear in the page. It is cold in there.",
 		"films": ["wolf", "deer", "brute", "skeleton"],
 		"kinds": [
-			{"kind": "wolf", "of": "floor9", "fig": "riftwolf", "n": 18, "life": 0.45, "dmg": 0.45, "wide": 0.95, "gives": "small"},
-			{"kind": "skeleton", "of": "floor1v4", "fig": "riftbones", "n": 10, "life": 0.45, "dmg": 0.45, "wide": 0.8, "gives": "small"},
-			{"kind": "deer", "of": "floor9", "fig": "riftdeer", "n": 5, "life": 0.8, "dmg": 0.6, "wide": 1.15, "gives": "small"},
-			{"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 2, "life": 1.8, "dmg": 0.8, "wide": 1.5, "gives": "big"},
+			{"kind": "wolf", "of": "floor9", "fig": "riftwolf", "n": 18, "life": 0.45, "dmg": 0.75, "wide": 0.95, "gives": "small"},
+			{"kind": "skeleton", "of": "floor1v4", "fig": "riftbones", "n": 10, "life": 0.45, "dmg": 0.75, "wide": 0.8, "gives": "small"},
+			{"kind": "deer", "of": "floor9", "fig": "riftdeer", "n": 5, "life": 0.8, "dmg": 0.95, "wide": 1.15, "gives": "small"},
+			{"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 2, "life": 1.8, "dmg": 1.2, "wide": 1.5, "gives": "big"},
 		],
-		"rare": {"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 1, "life": 4.0, "dmg": 1.0, "wide": 1.6, "gives": "rare", "name": "Winter Troll"},
+		"rare": {"kind": "brute", "of": "floor1v4", "fig": "riftbrute", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.6, "gives": "rare", "name": "Winter Troll"},
 		"chief": {"kind": "winterwolf", "fig": "winterwolf", "life": 24.0, "dmg": 1.9, "wide": 2.0, "gives": "rare", "name": "The Winter Wolf",
 			"def": {"kind": "winterwolf", "name": "The Winter Wolf", "life": 320, "dmgMin": 14, "dmgMax": 20, "speed": 2.4, "radius": 0.9, "range": 2.4,
 				"windup": 0.66, "cooldown": 1.6, "xp": 240, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "size": "boss"}},
@@ -73,13 +77,13 @@ const PLACES := {
 		"line": "A tear in the page. The heat pours out of it.",
 		"films": ["devil"],
 		"kinds": [
-			{"kind": "dune_jackal", "fig": "riftjackal", "n": 14, "life": 0.45, "dmg": 0.4, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_raider", "fig": "riftraider", "n": 9, "life": 0.6, "dmg": 0.6, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_grub", "fig": "riftgrub", "n": 5, "life": 0.5, "dmg": 0.55, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_archer", "fig": "riftarcher", "n": 5, "life": 0.5, "dmg": 0.5, "wide": 0.95, "gives": "small"},
-			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.6, "wide": 1.2, "gives": "big"},
+			{"kind": "dune_jackal", "fig": "riftjackal", "n": 14, "life": 0.45, "dmg": 0.7, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_raider", "fig": "riftraider", "n": 9, "life": 0.6, "dmg": 0.9, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_grub", "fig": "riftgrub", "n": 5, "life": 0.5, "dmg": 0.85, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_archer", "fig": "riftarcher", "n": 5, "life": 0.5, "dmg": 0.75, "wide": 0.95, "gives": "small"},
+			{"kind": "dune_devil", "fig": "riftdevil", "n": 2, "life": 1.4, "dmg": 0.95, "wide": 1.2, "gives": "big"},
 		],
-		"rare": {"kind": "dune_raider", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.0, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
+		"rare": {"kind": "dune_raider", "fig": "riftraider", "n": 1, "life": 4.0, "dmg": 1.5, "wide": 1.3, "gives": "rare", "name": "Raider Captain", "look": 1.35},
 		"chief": {"kind": "dune_giant", "fig": "riftgiant", "life": 24.0, "dmg": 1.9, "wide": 2.2, "gives": "rare", "name": "The Sand Giant", "speed": 1.35},
 	},
 }
@@ -580,7 +584,7 @@ func _come_out(dt: float) -> void:
 
 ## How hard it draws shut now, tiles a second.
 func pull() -> float:
-	return SHUT + SHUT_MORE * clampf(held / HARD, 0.0, 1.0)
+	return (SHUT + SHUT_MORE * clampf(held / HARD, 0.0, 1.0)) * maxf(0.4, 1.0 + (R() - 4.0) * WIDE)
 
 
 ## How many may be on their feet: AT_ONCE on the whole circle, fewer as it draws in, so that the ice and its edge are seen to the last.
@@ -607,7 +611,8 @@ func _make(q: Dictionary, p: Vector2):
 	var kind: String = q["kind"]
 	var D: Dictionary = monsters._defs[kind]
 	var way: Vector2 = (hero.world - p).normalized()
-	var life := maxf(1.0, roundf(float(_plain["life"]) * float(q["life"])))
+	# (lighter on the first floors, where he has not the reach of his words yet: LIGHT of it on floor 2, all of it from floor 8)
+	var life := maxf(1.0, roundf(float(_plain["life"]) * float(q["life"]) * lerpf(LIGHT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0))))
 	var dmg := float(_plain["dmg"]) * float(q["dmg"])
 	var rare: bool = q["gives"] == "rare"
 	# (no `xp`: the game's own mark of one that was called up, which leaves nothing)
@@ -821,6 +826,7 @@ func landed(p: Vector2) -> void:
 
 func _snap() -> void:
 	_to("snapping")
+	chief = null
 	ending = "shut"
 	hero.kick(6.0)
 	_play("page_turn", 3.0, 0.7)
@@ -911,6 +917,11 @@ func _over() -> void:
 	_hold_in()
 	look.queue_free()
 	look = null
+	for q in [rip, _gate]:
+		if q != null and is_instance_valid(q):
+			q.queue_free()
+	rip = null
+	_gate = null
 	for q in _melt:
 		if is_instance_valid(q[0]):
 			q[0].queue_free()
@@ -1027,6 +1038,16 @@ func _hold_in() -> void:
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and m.state != "rise" and m.world.distance_to(at) < MOST + 1.0 and not map.walkable(floori(m.world.x), floori(m.world.y)):
 			m.world = _in(m.world, 0.3)
+
+
+## THE APP PUT AWAY while it is open: it is shut when he comes back (and the floor laid again from a save has none: `wanted`).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and phase in ["ripping", "open", "chief"]:
+		if look == null:
+			# (not yet ripped to the ground: as if never touched)
+			_to("shimmer")
+		else:
+			_snap()
 
 
 func _exit_tree() -> void:
@@ -1261,16 +1282,16 @@ class Strip extends Control:
 class Him extends Node2D:
 	const CODE := """shader_type canvas_item;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
-float solid(sampler2D t, vec2 u) {
-	return all(greaterThanEqual(u, part.xy)) && all(lessThanEqual(u, part.zw)) ? step(0.5, texture(t, u).a) : 0.0;
-}
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
-	float me = solid(TEXTURE, UV);
+	float me = 0.0;
 	float by = 0.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 9; i++) {
 		float a = float(i) * 0.7853982;
-		by = max(by, solid(TEXTURE, UV + vec2(cos(a), sin(a)) * px * 2.4));
+		vec2 u = i == 8 ? UV : UV + vec2(cos(a), sin(a)) * px * 2.4;
+		float is = all(greaterThanEqual(u, part.xy)) && all(lessThanEqual(u, part.zw)) ? step(0.5, texture(TEXTURE, u).a) : 0.0;
+		if (i == 8) me = is;
+		else by = max(by, is);
 	}
 	COLOR = vec4(0.35, 0.95, 1.0, (1.0 - me) * by);
 }
