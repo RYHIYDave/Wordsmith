@@ -20,7 +20,7 @@ import { ENEMY_RIM, FLAME, SOCKET } from './mkit';
 import { FM_BODY, FM_HOOD, FM_LINING, FM_MANTLE, FM_REST, FM_ROBE, PALE, add2, fleshmancerBits, linePix, rot2, screenStep, stamp, staffOf, unit2, withFmLook } from './fleshmancer';
 import type { P2 } from './fleshmancer';
 import { FM_ACT_LOOK, fleshmancerActionMob } from './fleshmancer_action';
-import { along1 } from './headsman2_scene';
+import { along1 } from './along_keys';
 import { sideCanvas } from './mob_turned';
 import { paintBits, paintMobOn, partOrder, posedOfMob, sphere } from './new_mobs3';
 import type { Bit, Moment, Put } from './new_mobs3';
