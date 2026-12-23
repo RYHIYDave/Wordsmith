@@ -1,14 +1,14 @@
-// THE CARRION QUEEN'S PERCH in her entrance (floor 7), and what she breaks of it: her nest, great as she is, of sticks and bones; the same
-// burst flat as she comes down in it; the stone that breaks off the edge; the long black feather that falls before the hero. The
-// Ledge Road's own rock, sticks and bone (art/floor7.ts). Each on its floor point (`ax`, `ay`). Nothing of the game imports this file.
+// WHAT THE CARRION QUEEN BREAKS OF HER PERCH in her entrance (floor 7; the nest and the bones are the place's own): the rock cracked
+// under her; the stone that breaks off the edge; the long black feather that falls before the hero. The
+// Ledge Road's own rock and bone (art/floor7.ts). Each on its floor point (`ax`, `ay`). Nothing of the game imports this file.
 
 import { Px } from '../engine/px';
-import { Scene, XYZ, toneAt } from './floor4';
+import { Scene, toneAt } from './floor4';
 import type { V3 } from './floor4';
-import { add, cross, dot, mul, norm, sub } from './floor6';
-import { BONE, FEATHER, LROCK, STICK } from './floor7';
+import { add, dot, mul, norm } from './floor6';
+import { BONE, FEATHER, LROCK } from './floor7';
 import { hash } from './kit';
-import { PLUMAGE } from './carrion_queen2';
+import { PLUMAGE, UNDER } from './carrion_queen2';
 
 /** Which way the eye is (floor4.ts EYE). */
 const EYE: V3 = [1, 1, 0.8];
@@ -17,61 +17,29 @@ const done = (S: Scene, px: Px, ax: number, ay: number): Held => {
   S.seams();
   return { px, ax, ay };
 };
-function bone(S: Scene, a: V3, b: V3, r: number, id: number): void {
-  S.rod(a, b, r, r * 0.85, BONE, id);
-  S.ball(a, r * 1.5, BONE, id, undefined, 0.05);
-  S.ball(b, r * 1.35, BONE, id, undefined, 0.05);
-}
-
-/** Her nest's half across, in this kit's lengths (40 a tile along the floor). */
-const R = 62;
-/** HER NEST: a great ragged ring of dead branches, ribs and long bones woven in, a skull or two; the back of it, or the front (which stands
- *  before her). `burst`: come down on, flung flat and wide. */
-export function nest(half: 'back' | 'front' | 'burst'): Held {
-  const W = half === 'burst' ? 420 : 280;
-  const H = half === 'burst' ? 240 : 190;
+/** THE ROCK CRACKED under her where she comes down: great cracks run out from her talons, split and split again, their lips lit on one side. */
+export function cracks(): Held {
+  const W = 640;
+  const H = 330;
   const px = new Px(W, H);
-  const S = new Scene(px, W / 2, H / 2 + 10);
-  const flat = half === 'burst';
-  const mine = (a: number): boolean => flat || (Math.cos(a) + Math.sin(a) < 0) === (half === 'back');
-  for (let i = 0; i < 230; i++) {
-    const a = (i / 230) * Math.PI * 2 + hash(i, 1, 1967) * 0.3;
-    if (!mine(a)) continue;
-    const out = flat ? 1 + 0.55 * hash(i, 7, 1967) ** 2 : 1;
-    const r = (R - 12 + hash(i, 2, 1967) * 20) * out;
-    const z = flat ? 1 + (i % 3) * 1.4 : 2 + (i % 6) * 4.2 + hash(i, 3, 1967) * 3;
-    const t = a + Math.PI / 2 + (hash(i, 4, 1967) - 0.5) * (flat ? 2.6 : 1.1);
-    const l = 12 + hash(i, 5, 1967) * 16;
-    const c: V3 = [Math.cos(a) * r, Math.sin(a) * r, z];
-    const d: V3 = [Math.cos(t) * l, Math.sin(t) * l, (hash(i, 6, 1967) - 0.5) * (flat ? 1.5 : 9)];
-    S.rod(sub(c, d), add(c, d), 1.7, 1.0, STICK, 1 + (i % 7));
-  }
-  // (ribs and long bones, stood in it; flung out when it bursts)
-  for (let k = 0; k < 13; k++) {
-    const a = 0.35 + (k / 13) * Math.PI * 2;
-    if (!mine(a)) continue;
-    const u: V3 = [Math.cos(a), Math.sin(a), 0];
-    const r = flat ? R * (1.05 + 0.6 * hash(k, 1, 1968)) : R - 2;
-    const base = add(mul(u, r), [0, 0, flat ? 3 : 14]);
-    if (k % 4 === 1) {
-      // (a skull)
-      const c = add(base, [0, 0, flat ? 3 : 8]);
-      S.egg(c, XYZ, [7, 6.4, 6.4], (n, w) => (Math.hypot(w[0] - c[0] - 4, w[1] - c[1] - 1) < 2.4 && n[2] < 0.55 ? '#1d1a20' : toneAt(n, BONE, 0.08)), 20 + k);
-      S.egg(add(c, [5, 4, -3.4]), XYZ, [4, 3.4, 2.6], (n) => toneAt(n, BONE, 0), 40 + k);
-    } else if (flat) {
-      const t = hash(k, 2, 1968) * 6;
-      bone(S, base, add(base, [Math.cos(t) * 26, Math.sin(t) * 26, 0]), 2, 20 + k);
-    } else {
-      // (a rib, curving up and in)
-      let p = base;
-      for (let q = 0; q < 6; q++) {
-        const d = add(mul(u, 3.4 - 2.1 * q), [0, 0, 7.4 - 0.7 * q]);
-        S.rod(p, add(p, d), 2.2 - 0.25 * q, 2.0 - 0.27 * q, BONE, 20 + k);
-        p = add(p, d);
-      }
+  const dotAt = (x: number, y: number, w: number): void => {
+    const X = 2 * Math.round((W / 2 + (x - y) * 0.8) / 2);
+    const Y = 2 * Math.round((H / 2 + (x + y) * 0.4) / 2);
+    for (let b = 0; b < w; b++) for (let a = -w; a < w; a++) px.set(X + a, Y + b, '#1b1624');
+    for (let a = -w; a < w; a++) if (px.d[((Y + w) * W + X + a) * 4 + 3] === 0) px.set(X + a, Y + w, '#b8adb0');
+  };
+  const run = (x: number, y: number, a: number, len: number, w: number, s: number): void => {
+    let q = a;
+    for (let k = 0; k < len; k += 1.2) {
+      if (Math.floor(k / 9) !== Math.floor((k - 1.2) / 9)) q = a + (hash(Math.floor(k / 9), s, 1995) - 0.5) * 1.5;
+      x += Math.cos(q) * 1.2;
+      y += Math.sin(q) * 1.2;
+      dotAt(x, y, Math.max(1, Math.round(w * (1 - k / len))));
+      if (w > 1.6 && Math.floor(k / 34) !== Math.floor((k - 1.2) / 34) && k > 20) run(x, y, a + (hash(Math.floor(k), s, 1996) > 0.5 ? 0.8 : -0.8), len * 0.4, w * 0.5, s * 7 + Math.floor(k));
     }
-  }
-  return done(S, px, W / 2, H / 2 + 10);
+  };
+  for (let i = 0; i < 9; i++) run(Math.cos(i * 0.7) * 16, Math.sin(i * 0.7) * 16, i * 0.7 + hash(i, 1, 1997) * 0.4, 90 + 95 * hash(i, 2, 1997), 4.4, i + 1);
+  return { px, ax: W / 2, ay: H / 2 };
 }
 
 /** A PIECE OF THE EDGE broken off: the mountain's rock, split along flat faces and hard edges (never round), raw where it broke. `k` which,
@@ -115,74 +83,72 @@ export function chunk(k: number, r: number): Held {
   return done(S, px, s / 2, s / 2);
 }
 
-/** THE FEATHER: long as the hero's arm and more, black, its sheen violet; lying, or turning in the air (`tilt`, degrees up; `turn`, round). */
-export function feather(len: number, turn: number, tilt: number): Held {
-  const s = Math.ceil(len * 2.4);
+/**
+ * ONE OF HER FEATHERS, flat to the eye: a bowed quill, bare at its foot; a broad vane one side and a narrow the other, combed toward its tip,
+ * torn open in two or three places; black, its edge catching the light. `len` its length, dots; `turn` which way it points, `bow` how much it
+ * is bent, `flat` how much of its breadth is seen (1 all); `silver`: its underside, as her flight feathers are from below.
+ */
+export function feather(len: number, turn: number, bow = 0.12, flat = 1, silver = false): Held {
+  const vane = silver ? UNDER : PLUMAGE;
+  const s = Math.ceil(len * 1.5);
   const px = new Px(s, s);
-  const S = new Scene(px, s / 2, s / 2);
-  const T = (tilt * Math.PI) / 180;
-  const A = norm([Math.cos(turn) * Math.cos(T), Math.sin(turn) * Math.cos(T), Math.sin(T)]);
-  const B = norm(cross([0, 0, 1], A));
-  const C = norm(cross(A, B));
-  const wide = len * 0.24;
-  S.egg([0, 0, 1.5], [A, B, C], [len, wide, 0.8], (n, w) => {
-    const q = sub(w, [0, 0, 1.5]);
-    const along = dot(q, A) / len;
-    const across = dot(q, B) / wide;
-    if (Math.abs(across) < 0.13) return along < -0.72 ? BONE[3] : FEATHER[4];
-    if (along < -0.72) return null;
-    if (along > 0.1 && Math.abs(((along * 7 + across * 0.6) % 1) - 0.5) < 0.07) return null;
-    return Math.abs(across) > 0.8 ? PLUMAGE[3] : PLUMAGE[across < 0 ? 2 : 1];
-  }, 1);
-  return done(S, px, s / 2, s / 2);
+  const c = Math.cos(turn);
+  const sn = Math.sin(turn);
+  for (let y = 0; y < s; y += 2) {
+    for (let x = 0; x < s; x += 2) {
+      const X = x + 1 - s / 2;
+      const Y = y + 1 - s / 2;
+      const u = (X * c + Y * sn) / len + 0.5;
+      if (u < 0 || u > 1) continue;
+      const v = ((-X * sn + Y * c) / len - bow * Math.sin(Math.PI * u) + bow * 0.6) / flat;
+      const q = Math.max(0, (u - 0.16) / 0.84);
+      const wide = (v < 0 ? 0.085 : 0.14) * Math.min(1, q * 5) ** 0.6 * Math.sqrt(Math.max(0, 1 - q ** 5)) * (1 - 0.25 * q);
+      const quill = Math.max(0.9 / len, 0.013 * (1 - 0.7 * u));
+      let col: string | null = null;
+      if (Math.abs(v) < quill) col = u < 0.3 ? BONE[3] : FEATHER[4];
+      else if (q > 0 && Math.abs(v) < wide) {
+        // (its barbs lie toward its tip; where two let go of each other, it is torn open)
+        const comb = u - Math.abs(v) * 0.9;
+        const k = Math.floor(comb * 26);
+        const torn = len > 80 && hash(k, v < 0 ? 1 : 2, Math.round(len) + 1998) > 0.9 && Math.abs(v) > wide * 0.35;
+        if (!torn) col = Math.abs(v) > wide - 2.4 / len ? vane[4] : vane[(v < 0 ? 3 : 2) - (hash(k, 3, 1999) > 0.6 ? 1 : 0)];
+      }
+      if (col) for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) px.set(x + a, y + b, col);
+    }
+  }
+  return { px, ax: s / 2, ay: s / 2 };
 }
 
 /** THE DUST she drives off her perch: billows rolling out along the rock from under her, `k` (0 to 1) through its going. `near`: what rolls
  *  toward the eye, before her; else what is behind her. */
-const DUST: readonly string[] = ['#575064', '#6c6476', '#837a88', '#9c929c', '#b8adb0'];
-/** A smooth noise, 0 to 1. */
-function vn(x: number, y: number, s: number): number {
-  const i = Math.floor(x);
-  const j = Math.floor(y);
-  const f = (t: number): number => t * t * (3 - 2 * t);
-  const u = f(x - i);
-  const v = f(y - j);
-  const a = hash(i, j, s) * (1 - u) + hash(i + 1, j, s) * u;
-  const b = hash(i, j + 1, s) * (1 - u) + hash(i + 1, j + 1, s) * u;
-  return a * (1 - v) + b * v;
-}
+const DUST: readonly string[] = ['#6f6570', '#8d8289', '#ab9f9f', '#c6bab5', '#ddd2ca'];
 export function dust(near: boolean, k: number): Held {
-  const W = 1200;
-  const H = 480;
-  const ax = 600;
-  const ay = 250;
-  const px = new Px(W, H);
-  const lead = 130 + 230 * Math.sqrt(k);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      // (sheets of it one behind another, each a ring of the floor with the dust stood up on it: the nearest that is there is seen)
-      const dx = (x - ax) / 2;
-      const X = Math.floor(dx) * 2;
-      const Y = Math.floor((y - ay) / 2) * 2;
-      let c: string | null = null;
-      for (let q = 0; q < 26 && !c; q++) {
-        const up = q * 3.2;
-        const fy = (Y + up) * 2;
-        if (fy > 0 !== near) continue;
-        const r = Math.hypot(X, fy);
-        if (r < 40 || r > lead * 1.25) continue;
-        const a = Math.atan2(X, fy); // (its seam straight behind her)
-        // (driven out in jets: long along its way, narrow across it)
-        const jet = vn(a * 5.5 + 20, r / 190, 1991);
-        const body = 0.62 * jet + 0.38 * vn(a * 17 + 60, r / 46 - up / 22, 1992);
-        const high = (16 + 74 * (r / lead) ** 1.5) * (0.35 + 1.1 * jet);
-        const edge = Math.max(0, 1 - Math.abs(r / lead - 0.78) / 0.5) * (1 - up / high);
-        if (up > high || body * edge < 0.23) continue;
-        const t = 1.0 + 3.6 * (up / high) * 0.75 + 2.4 * (vn(a * 26, r / 24 - up / 11, 1993) - 0.5) + (X < 0 ? 0.35 : -0.25);
-        c = DUST[Math.max(0, Math.min(4, Math.round(t)))];
-      }
-      if (c) px.set(x, y, c);
+  const px = new Px(1200, 480);
+  const S = new Scene(px, 600, 250);
+  const V = norm(EYE);
+  const lead = 90 + 210 * Math.sqrt(k);
+  let id = 1;
+  // (driven out in jets: small and thick by her, blown up and thin at their heads, the heads curling up off the rock)
+  for (let j = 0; j < 34; j++) {
+    const a = ((j + 0.7 * hash(j, 1, 1980)) / 34) * Math.PI * 2;
+    if (Math.cos(a) + Math.sin(a) > 0 !== near) continue;
+    // (none straight at the eye: her talons on the stone, and the cracks under them, are to be seen)
+    if (near && Math.abs(a - Math.PI / 4) < 0.62) continue;
+    if (near && hash(j, 3, 1980) < 0.2) continue;
+    const far = lead * (near ? 0.9 : 1) * (0.6 + 0.55 * hash(j, 2, 1980));
+    for (let i = 0; i < 15; i++) {
+      const u = 0.42 + 0.58 * (i / 14);
+      if (hash(j, i, 1981) < 0.18) continue;
+      const r = far * u;
+      const m = (4 + 17 * u * u) * (0.65 + 0.6 * hash(j, i, 1982));
+      const b = a + (hash(j, i, 1983) - 0.5) * 0.17;
+      const c: V3 = [Math.cos(b) * r, Math.sin(b) * r, m * 0.5 + 34 * u ** 3 * hash(j, i, 1984)];
+      S.egg(c, [[Math.cos(b), Math.sin(b), 0], [-Math.sin(b), Math.cos(b), 0], [0, 0, 1]], [m * 1.35, m, m * 0.9], (n, w) => {
+        const g = hash(Math.floor((w[0] - w[1]) / 2.5), Math.floor((w[0] + w[1] - 2 * w[2]) / 2.5), 1985);
+        const e = dot(n, V);
+        return e < 0.5 && g > e * 1.5 ? null : toneAt(n, DUST as never, -0.12 + 0.22 * (g - 0.5) + 0.25 * u - 0.12);
+      }, id++);
     }
   }
-  return { px, ax, ay };
+  return { px, ax: 600, ay: 250 };
 }

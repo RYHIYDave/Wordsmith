@@ -45,7 +45,7 @@ export function landPose(): QueenPose {
 /** SHE SCREAMS: folded forward over the edge, her weight on her toes, her neck run out long and low at you, her beak as wide as it
  *  goes; her wings hunched high behind her, half shut, every feather on end. */
 export function screamPose(): QueenPose {
-  const hunch: WingPose = { arm: [-0.5, 0.6, 0.75], fore: [-0.2, 0.75, 0.62], hand: [-0.1, 0.9, -0.35], top: [-0.85, 0, -0.1], tipTop: [-0.9, 0.2, -0.2], open: 1, fan: 1 };
+  const hunch: WingPose = { arm: [-0.55, 0.5, 0.62], fore: [-0.45, 0.8, 0.3], hand: [-0.2, 0.75, -0.62], top: [-0.85, 0, -0.1], tipTop: [-0.9, 0.2, -0.2], open: 1, fan: 1 };
   return {
     ...standPose(0),
     body: [8, 0, 70],
