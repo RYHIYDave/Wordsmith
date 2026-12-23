@@ -307,6 +307,14 @@ func _play() -> void:
 				d = d.normalized() + off.normalized().orthogonal() * (1.2 if off.orthogonal().dot(d) >= 0.0 else -1.2)
 			_go(d)
 		return
+	# (his banner comes at one who stands off: so back, now and then, till he has flung it)
+	if boss.h2.act == null and not M._monsters.used.has("crier_proclaim") and boss.life < boss.max_life * 0.33 and p.distance_to(boss.world) < 4.6:
+		var mid := Vector2.ZERO
+		for r in M.map.rooms:
+			if r["kind"] == "boss":
+				mid = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+		_go((p - boss.world).normalized() + (mid - p).normalized() * 0.8)
+		return
 	var foe = null
 	for o in M._monsters.list:
 		if is_instance_valid(o) and not o.dead and o.visible and (o == boss or o.state != "rise"):

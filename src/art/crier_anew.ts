@@ -308,13 +308,14 @@ export function solidOf(fr: CnFrame): { b: Solid7 } {
     const ringAt = (k: number, j: number): V3 => {
       const i = Math.min(n - 1, Math.floor(k)), u = k - i;
       const c0 = i ? hang.c[i - 1] : top, c1 = hang.c[i], c = lerp3(c0, c1, u);
-      const up = norm(sub(c0, c1), [0, 0, 1]);
+      // (streaming out behind him it lies along the wind, and its rings stay nearer level than the line it hangs by: else it stands up like two boards)
+      const up = norm(lerp3(norm(sub(c0, c1), [0, 0, 1]), [0, 0, 1], 0.5 * Math.max(0, hu[2])), [0, 0, 1]);
       const tn = mixn(i ? hang.turn[i - 1] : hang.turn[0], hang.turn[i], u) * D;
       const fx = sq([Math.cos(tn), Math.sin(tn), 0], up), fy = cross(up, fx);
       const r = mixn(i ? hang.flare[i - 1] : 16.6, hang.flare[i], u) * (1 + (j % 4 === 0 ? 0.09 : j % 4 === 2 ? -0.13 : -0.02) * Math.min(1, k * 0.6));
       const a = degs[j] * D, d = add(mul(fx, Math.cos(a) * (Math.cos(a) > 0 ? 1.06 : 0.92)), mul(fy, Math.sin(a) * 1.08));
       let R = r;
-      for (const S of ['L', 'R'] as const) { const q = sub(legAt(S, c[2]), c), need = dot(q, norm(d)) + 8.4; if (need > R && k > 0.15) R = Math.min(need, r + 34); }
+      for (const S of ['L', 'R'] as const) { const q = sub(legAt(S, c[2]), c), need = dot(q, norm(d)) + 10; if (need > R && k > 0.04) R = Math.min(need, r + 34); }
       const p = add(c, mul(d, R));
       return [p[0], p[1], Math.max(1.2, p[2])];
     };
