@@ -165,6 +165,9 @@ static func _e(a: float, b: float, t: float) -> float:
 static func cam(c, V: Vector2) -> Dictionary:
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var u := _e(Times.TAKE, Times.HOOK, c.t)
+	# (HE PAINTED ANEW, off: he is a quarter taller: a little further off and higher, his hat in it)
+	if Anew.PHYSICIAN_ANEW:
+		return {"at": TABLE * 2.0 + Vector2(-108, -48).lerp(Vector2(-92, -52), u), "zoom": lerpf(3.4, 3.0, u) * k}
 	return {"at": TABLE * 2.0 + Vector2(-108, -43).lerp(Vector2(-92, -45), u), "zoom": lerpf(3.7, 3.25, u) * k}
 
 
@@ -175,8 +178,9 @@ const LINE_AT := Vector2(11, -49)
 static func his_line(c, b: Dictionary) -> void:
 	c.m.call_line(LINE, float(b["secs"]))
 	var w: float = load("res://scripts/monster.gd").PF.width(LINE) + 10.0
-	var up := 13.0 if Anew.PHYSICIAN_ANEW else 0.0
-	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": LINE_AT.x + w / 2.0, "y": LINE_AT.y + 7.0 - up, "tail": false, "put": true}}
+	# (HE PAINTED ANEW: clear of his broad hat, over his beak and his cane)
+	var at := LINE_AT + (Vector2(24, -8) if Anew.PHYSICIAN_ANEW else Vector2.ZERO)
+	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": at.x + w / 2.0, "y": at.y + 7.0, "tail": false, "put": true}}
 
 
 ## A figure's picture lit by the lamp: `lamp`, where its mouth is from the figure's feet (picture pixels, y down) and how far before it (z).
@@ -593,6 +597,11 @@ class Scene extends Node:
 		# (he is the one to be seen, black as he is: the light finds him from further off, and over its shade)
 		var near := _e(Times.MID, Times.POINT, t)
 		var him := {"reach": lerpf(125.0, 195.0, near), "over": lerpf(0.55, 0.8, near), "power": lerpf(1.5, 1.75, near), "base": 0.3, "edge": 0.36}
+		if Anew.PHYSICIAN_ANEW:
+			# (HE PAINTED ANEW, off: painted with a light of his own on him, bone and wax: he asks for less of the lamp's)
+			him["power"] *= 0.66
+			him["base"] = 0.36
+			him["edge"] = 0.2
 		_light("him", him)
 		_light("arms", him)
 		_light("dead", {"reach": 92.0, "power": 1.45})

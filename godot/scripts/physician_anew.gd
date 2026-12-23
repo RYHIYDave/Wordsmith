@@ -11,10 +11,12 @@ const Lens := preload("res://scripts/physician_anew_lens.gd")
 static var PHYSICIAN_ANEW := false
 
 ## The top of him as he stands, game pixels from the floor (the crown of his hat): over it go his bar, his runes, the word he holds.
-const TOP := 53.0
+const TOP := 50.0
 const HIGH := {"draw": 6.0, "operate": 25.0, "rounds": 8.0, "attack": 8.0}
 ## The word he drew, over the crown of his hat (act2/physician.gd HELD "up", for one a quarter taller).
 const WORD_UP := 72.0
+## How long after his fall the hero's word on it waits, seconds.
+const QUIET := 3.3
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 2500
 static var _lists = null

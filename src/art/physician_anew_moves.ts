@@ -169,7 +169,7 @@ const attack: PaMove = {
 // --- THE DRAW: folded small; then a straight line from his back heel to the quill ------------------------------------------------------------------------------
 const FOLDED: Partial<Pose> = {
   px: -14, pz: -25, yaw: -34, pitch: 26, bend: 34, twist: -18, side: 0, nx: 10, ny: 0, nz: 13, ft: 0, fu: -4, fr: 0,
-  lhx: 6, lhy: 7, lhz: -7, lo: 0.6, lu: 0.1, lb: 1, sa: 0, se: 2, cp: 0, ca: 178, ce: 18, rhx: -9, rhy: -8, rhz: -14, ro: 0.8, ru: 0, rb: 0.6,
+  lhx: -7, lhy: 8, lhz: 0, lo: 0.6, lu: 0.1, lb: 1, sa: 0, se: 2, cp: 0, ca: 178, ce: 18, rhx: -9, rhy: -8, rhz: -14, ro: 0.8, ru: 0, rb: 0.6,
   lfx: 14, lfy: 2, lft: 4, rfx: -20, rfy: -4, rft: -62, lk: 2, rk: -48, wL: 0, wR: 0, eyes: 1.8,
 };
 const LUNGED: Partial<Pose> = {
@@ -187,8 +187,8 @@ const heldDr = held(f(11), DR[0]);
 const draw: PaMove = {
   long: f(100), fps: 30, n: 101,
   pose: beats(f(100), [
-    [f(4), { px: -4, pz: -6, cp: 0, ca: -20, ce: -50, se: 40, lhz: -8 }], [f(11), FOLDED], [DR[0], { ...FOLDED, px: -17, pz: -28, bend: 38, lhx: 0 }, 'lin'],
-    [f(31), { ...LUNGED, px: 2, pz: -22, pitch: 36, lhx: 18, lhz: -7, rfp: 12, wL: 0.5, wR: 0.5, lfx: 36 }, 'lin'], [DR[1], LUNGED, 'lin'], [f(35), { ...LUNGED, px: 16, pz: -25, lhx: 34 }, 'out'],
+    [f(4), { px: -4, pz: -6, cp: 0, ca: -20, ce: -50, se: 40, lhz: -8 }], [f(11), FOLDED], [DR[0], { ...FOLDED, px: -17, pz: -28, bend: 38, lhx: -12 }, 'lin'],
+    [f(31), { ...LUNGED, px: 2, pz: -22, pitch: 36, lhx: 15, lhz: -8, rfp: 12, wL: 0.5, wR: 0.5, lfx: 36 }, 'lin'], [DR[1], LUNGED, 'lin'], [f(35), { ...LUNGED, px: 16, pz: -25, lhx: 34 }, 'out'],
     [FILL[1], { px: 13, lhx: 30, lhz: -6, wL: 0.5, wR: 0.5, nz: 14, fr: 22 }], [f(58), { ...HIGH, px: 0, pz: -6, lhz: 14, lhx: 16, se: 60, fu: 8, wL: 0.3, wR: 0.2, bend: 6 }], [f(66), HIGH], [PUSH[1], { ...HIGH, bend: -17, fu: 36 }],
     [f(88), { cp: 0, bend: 14, pitch: 6, fu: 0, fr: 0, nx: 12, nz: 10, lhx: 12, lhy: 8, lhz: -4, se: 82, ca: -16, ce: -72, rhx: 14, rhy: -9, wL: 0.04, wR: 0.04 }],
   ], { lhz: (t) => shiver(t, 0.5, 2) * heldDr(t), pz: (t) => shiver(t, 0.5, 4) * heldDr(t), se: (t) => shiver(t, 1.0, 1) * heldDr(t), plunger: drawPl, fill: drawPl }),

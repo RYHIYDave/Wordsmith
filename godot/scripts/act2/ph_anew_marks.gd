@@ -66,18 +66,17 @@ static func _h(i: int, j: int, k: int) -> float:
 
 
 static func _poly(c: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
-	# (never one with no width: the engine will not cut it into triangles)
-	var a := 0.0
-	for i in pts.size():
-		a += pts[i].cross(pts[(i + 1) % pts.size()])
-	if absf(a) > 1.5:
+	if pts.size() == 3:
+		c.draw_primitive(pts, PackedColorArray([col, col, col]), PackedVector2Array())
+	elif Geometry2D.triangulate_polygon(pts).size() > 0:
 		c.draw_colored_polygon(pts, col)
 
 
+## (two triangles: right whichever way round it lies, and with no width too)
 static func _quad(c: CanvasItem, a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
-	# (two triangles: right whichever way round it lies)
-	_poly(c, PackedVector2Array([a, b, d]), col)
-	_poly(c, PackedVector2Array([a, d, e]), col)
+	var k := PackedColorArray([col, col, col])
+	c.draw_primitive(PackedVector2Array([a, b, d]), k, PackedVector2Array())
+	c.draw_primitive(PackedVector2Array([a, d, e]), k, PackedVector2Array())
 
 
 static func _e(a: float, b: float, t: float) -> float:
@@ -614,7 +613,7 @@ static func _beam(P, c: CanvasItem, src) -> void:
 		var k := 0.27 if w > 0.72 else (0.19 if w > 0.34 else 0.07)
 		if i == 0 or i == n - 1:
 			k = 0.36
-		c.draw_colored_polygon(PackedVector2Array([L0, A, B]), Color(WARM, k * on))
+		_poly(c, PackedVector2Array([L0, A, B]), Color(WARM, k * on))
 	# (through the air to you: two thin blades from the glass)
 	var h := Iso.to_screen(P.hero.world.x, P.hero.world.y) - Vector2(0, 16)
 	var o := (h - lens).normalized().orthogonal()
@@ -666,7 +665,7 @@ static func _operation(P, c: CanvasItem, p: Dictionary) -> void:
 		var n := 9
 		for i in n:
 			var w := _h(i, int(t * 6.0), 98)
-			c.draw_colored_polygon(PackedVector2Array([lens, mid + e * lerpf(-1.0, 1.0, float(i) / n), mid + e * lerpf(-1.0, 1.0, float(i + 1) / n)]), Color(WHITE, (0.05 + (0.12 if w > 0.6 else 0.03)) * dark))
+			_poly(c, PackedVector2Array([lens, mid + e * lerpf(-1.0, 1.0, float(i) / n), mid + e * lerpf(-1.0, 1.0, float(i + 1) / n)]), Color(WHITE, (0.05 + (0.12 if w > 0.6 else 0.03)) * dark))
 	var M = load("res://scripts/act2/ph_marks.gd")
 	var coat := (Iso.to_screen(src.world.x, src.world.y) if him else mid) - Vector2(0, 74)
 	var coat_floor: Vector2 = src.world if him else Vector2(p["x"], p["y"])

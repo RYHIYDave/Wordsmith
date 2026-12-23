@@ -39,8 +39,8 @@ function toldAt(k: Key): Told {
     ...(k.wl ? { lb: -k.wl[0], lo: k.wl[1], lu: k.wl[2] } : { lb: 0, lo: 0.75, lu: -0.65 }), ...(k.wr ? { rb: -k.wr[0], ro: -k.wr[1], ru: k.wr[2] } : { rb: 0.2, ro: 0.6, ru: -0.8 }),
   };
   const z = (v: V3): V3 => (up ? [v[0] * BIG, v[1] * BIG, v[2] * BIG] : v);
-  // (the watch under his eyes, so that he looks down into it)
-  return { pose, l: z(k.l), r: k.t === T.TAKE ? GRIPPED : k.t <= T.LID + 0.13 ? [37, -13, 45] : z(k.r) };
+  // (the watch under his eyes, against his dark coat, so that he looks down into it)
+  return { pose, l: z(k.l), r: k.t === T.TAKE ? GRIPPED : k.t <= T.LID + 0.13 ? [33, -14, 40] : z(k.r) };
 }
 const END = stoodAt(PA_MOVES.idle, 0);
 const ALL: { k: Key; told: Told }[] = KEYS.map((k) => ({ k, told: toldAt(k) }));

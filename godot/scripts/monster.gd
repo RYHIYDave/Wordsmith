@@ -2737,7 +2737,14 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			mgr.main._speech.killed(self)
+			if art != null and art.name == PhysAnew.DRAWN:
+				# (the hero holds his tongue till the words have gone up: his line stood over the whole of that death)
+				var talk = mgr.main._speech
+				get_tree().create_timer(PhysAnew.QUIET).timeout.connect(func() -> void:
+					if is_instance_valid(self) and is_instance_valid(mgr):
+						talk.killed(self))
+			else:
+				mgr.main._speech.killed(self)
 	# (THE WARLOCK: a cursed one dying spreads every burn on it to those near it: game.ts kill, spreadBurns)
 	if curse_t > 0.0:
 		mgr.spread_burns(self)

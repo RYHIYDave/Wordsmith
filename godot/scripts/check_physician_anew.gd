@@ -160,10 +160,23 @@ func _season() -> void:
 
 func _fight() -> void:
 	h.unhurt = true
-	h.world = M._spot_near(boss.world, 6.0, boss.world)
+	h.world = M._spot_near(boss.world, 8.2, boss.world)
 	h._place()
 	M.loot.derive()
 	_taught()
+	# (a word set in his moves, for the Draw to take)
+	print("PHYSFIGHT his word set: '%s'" % h.loadout.put(0, "front", "fire"))
+	# (with his entrance's switch on: walked in to it, and the fight from its end)
+	print("PHYSFIGHT WALKS IN %d" % Engine.get_process_frames())
+	var w := 0.0
+	while w < 24.0 and (boss.waits or boss.cine != null):
+		h.unhurt = true
+		# (walked up to him; from then on the scene walks the hero)
+		if boss.cine == null or boss.cine.waiting:
+			_go(boss.world - h.world)
+		await _frame()
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
@@ -278,6 +291,12 @@ func _play() -> void:
 		if best != Vector2.ZERO:
 			_go(best)
 			return
+	# (while he looks through his lens: back into its light, as one who does not know it yet)
+	if boss.h2.act != null and int(boss.h2.act["i"]) == PH.I_DIAG and not M._monsters.used.has("operated"):
+		var q: Vector2 = boss.world + boss.face * 3.2
+		if p.distance_to(q) > 0.4:
+			_go(q - p)
+		return
 	var foe = null
 	for o in M._monsters.list:
 		if is_instance_valid(o) and not o.dead and o.visible and (o == boss or o.state != "rise"):
