@@ -11,7 +11,7 @@ const AT := Vector2(13.0, 7.0)
 const USE := 1.7
 const NAME := "TRY THE NEW THINGS"
 
-const WOOD := [Color("#1a1218"), Color("#2c1f22"), Color("#463029"), Color("#634535"), Color("#86624a")]
+const WOOD := [Color("#2a1c1e"), Color("#59402f"), Color("#8a6040"), Color("#b98654"), Color("#e6b87c")]
 const IRON := [Color("#23222f"), Color("#4a4960"), Color("#7d7f99")]
 const CYAN := Color("#7af8f0")
 const CYAN_LO := Color("#22a8c0")
@@ -119,6 +119,6 @@ func _draw_light() -> void:
 	L.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var breath := 0.5 + 0.5 * sin(t * 2.2)
 	for k in 4:
-		L.draw_rect(Rect2(-25.0 - k * 2.0, -44.0 - k * 2.0, 50.0 + k * 4.0, 34.0 + k * 3.0), Color(CYAN_LO, 0.03 + 0.012 * breath))
+		L.draw_rect(Rect2(-25.0 - k * 2.0, -44.0 - k * 2.0, 50.0 + k * 4.0, 34.0 + k * 3.0), Color(CYAN_LO, 0.05 + 0.02 * breath))
 	PF.draw(L, NAME, 0, -58, Color(CYAN, 0.5), {"font": "small", "align": "center"})
 	L.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

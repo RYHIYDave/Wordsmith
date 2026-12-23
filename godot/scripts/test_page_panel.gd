@@ -135,8 +135,12 @@ func layout() -> Dictionary:
 	var bottom: float = Hh - float(S["b"]) - 4.0
 	var out := {"panel": Rect2(x0, top, x1 - x0, bottom - top), "title_y": top + 6.0, "say_y": bottom - 40.0, "buttons": [], "pages": 1}
 	var foot := bottom - 30.0
-	var y0 := top + 28.0
-	var room := foot - 14.0 - y0
+	# (a phone held upright: START WITH THESE on a line of its own over the others)
+	var tall: bool = x1 - x0 < 400.0
+	var top_of_foot := foot - (30.0 if tall and not heroes else 0.0)
+	out["say_y"] = top_of_foot - 10.0
+	var y0 := top + (34.0 if x1 - x0 < 400.0 else 28.0)
+	var room := top_of_foot - 14.0 - y0
 	var list: Array = []
 	if heroes:
 		var ids: Array = _real.keys()
@@ -156,7 +160,7 @@ func layout() -> Dictionary:
 		out["buttons"].append({"do": b[0], "label": b[1], "r": Rect2(bx, foot, b[2], 26.0)})
 		bx += float(b[2]) + 5.0
 	if not heroes:
-		out["buttons"].append({"do": "start", "label": "START WITH THESE", "r": Rect2(x1 - 6.0 - 140.0, foot, 140.0, 26.0)})
+		out["buttons"].append({"do": "start", "label": "START WITH THESE", "r": Rect2(x0 + 6.0, top_of_foot, x1 - x0 - 12.0, 26.0) if tall else Rect2(x1 - 6.0 - 140.0, foot, 140.0, 26.0)})
 	return out
 
 
@@ -178,8 +182,11 @@ func _draw() -> void:
 	_box(pr, Color(T["bg"], 0.97), T["edgeHi"])
 	var cx := floorf(pr.position.x + pr.size.x / 2.0)
 	PF.draw(self, "BRING A HERO OVER" if heroes else "TRY THE NEW THINGS", cx, L["title_y"], CYAN, {"align": "center", "shadow": T["ink"]})
-	PF.draw(self, "A copy of him goes into the test game. The real one stays as he is." if heroes else "With anything on, the game plays with test heroes. Your real heroes wait, untouched.",
-		cx, float(L["title_y"]) + 12.0, T["dim"], {"align": "center", "font": "small"})
+	var under := "A copy of him goes into the test game. The real one stays as he is." if heroes else "With anything on, the game plays with test heroes. Your real heroes wait, untouched."
+	var uy := float(L["title_y"]) + 10.0
+	for l in PF.wrap(under, pr.size.x - 12.0, "small"):
+		PF.draw(self, l, cx, uy, T["dim"], {"align": "center", "font": "small"})
+		uy += 6.0
 	for b in L["buttons"]:
 		var r: Rect2 = b["r"]
 		var hot: bool = pointer != null and r.has_point(pointer)
@@ -188,8 +195,10 @@ func _draw() -> void:
 			var on: bool = rows.has(b["id"])
 			_box(r, T["bg2"], CYAN if on else T["edge"])
 			PF.draw(self, str(b["row"][1]), r.position.x + 8.0, r.position.y + floorf(r.size.y / 2.0) - 11.0, P["white"] if on else T["text"], {})
-			PF.draw(self, str(b["row"][2]), r.position.x + 8.0, r.position.y + floorf(r.size.y / 2.0) + 2.0, T["dim"],
-				{"font": "normal" if PF.width(str(b["row"][2])) < r.size.x - 76.0 else "small"})
+			var small: bool = PF.width(str(b["row"][2])) >= r.size.x - 76.0
+			var say_w: Array = PF.wrap(str(b["row"][2]), r.size.x - 72.0, "small") if small else [str(b["row"][2])]
+			for i in say_w.size():
+				PF.draw(self, say_w[i], r.position.x + 8.0, r.position.y + floorf(r.size.y / 2.0) + 1.0 + i * 6.0, T["dim"], {"font": "small" if small else "normal"})
 			var sw := Rect2(r.end.x - 58.0, r.position.y + 3.0, 55.0, r.size.y - 6.0)
 			_box(sw, Color("#0f4a56") if on else T["slot"], CYAN if on else T["edgeHi"])
 			PF.draw(self, "ON" if on else "OFF", sw.position.x + floorf(sw.size.x / 2.0), my, CYAN if on else T["dim"], {"align": "center"})
@@ -203,5 +212,8 @@ func _draw() -> void:
 			_box(r, T["call"] if main_one else (T["hot"] if hot else T["bg2"]), T["callHi"] if main_one else T["edgeHi"])
 			PF.draw(self, str(b["label"]), r.position.x + floorf(r.size.x / 2.0), my, P["white"] if main_one else T["text"], {"align": "center"})
 	if say != "":
-		PF.draw(self, say, cx, L["say_y"], T["gold"], {"align": "center", "font": "normal" if PF.width(say) < pr.size.x - 10.0 else "small"})
+		var f := "normal" if PF.width(say) < pr.size.x - 10.0 else "small"
+		var said: Array = PF.wrap(say, pr.size.x - 10.0, f)
+		for i in said.size():
+			PF.draw(self, said[i], cx, float(L["say_y"]) - 6.0 * (said.size() - 1 - i), T["gold"], {"align": "center", "font": f})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

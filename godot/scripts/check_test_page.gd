@@ -40,6 +40,10 @@ func run(main, hero, d: String) -> void:
 	bad = was[1]
 	if M._touch != null and M._arg("step") != "gate":
 		M._touch.on = M.practice
+	# (no pack in the practice room while the board is looked at)
+	for q in M._place.get_children():
+		if q.get_script() == preload("res://scripts/practice.gd"):
+			q._wave_t = 120.0
 	await call("_s_" + M._arg("step"))
 	if is_instance_valid(M) and M.is_inside_tree():
 		print("TESTPAGE %s DONE: %d things, %d WRONG %s" % [M._arg("step"), n, bad.size(), bad])

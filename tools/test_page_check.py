@@ -17,12 +17,13 @@ KEEP = ['wordsmith_save.json', 'wordsmith_save.json.bak', 'owned.cfg', 'daily.js
 def marks(): return {f: hashlib.sha256(open(f'{u}/{f}', 'rb').read()).hexdigest()[:16] if os.path.exists(f'{u}/{f}') else '-' for f in KEEP}
 
 
+SCREEN = False
 bad = 0
 def step(name, testpage=1):
     global bad
-    g = ['timeout', '400'] + (['xvfb-run', '-a', 'godot', '--rendering-driver', 'opengl3'] if SEEN else ['godot', '--headless'])
+    g = ['timeout', '400'] + (['xvfb-run', '-a', 'godot', '--rendering-driver', 'opengl3'] if SEEN else ['godot', '--rendering-driver', 'opengl3'] if SCREEN else ['godot', '--headless'])
     log = f'{OUT}/{name}.txt'
-    subprocess.run(g + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=testpage', f'--step={name}', '--splash=0', '--phone=1266x585', '--touch=1', f'--shots={OUT}', '--shop=fake', '--ad=fake']
+    subprocess.run(g + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=testpage', f'--step={name}', '--splash=0', *(['--phone=585x1266', '--upright=1'] if '--upright' in sys.argv else ['--phone=1266x585']), '--touch=1', f'--shots={OUT}', '--shop=fake', '--ad=fake']
                    + (['--testpage=1'] if testpage else []), stdout=open(log, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
     ls = [l.rstrip() for l in open(log, errors='replace') if l.startswith('TESTPAGE') or 'SCRIPT ERROR' in l or (' at: ' in l and '.gd' in l)]
     # (each error of a script once, with where)
@@ -35,18 +36,23 @@ def step(name, testpage=1):
 
 
 first = marks(); print('TESTPAGE the real files before:', first)
-step('find'); step('test'); step('real')
+step('find')
+if '--upright' in sys.argv: sys.exit()
+step('test'); step('real')
 t = f'{u}/test'
 print('TESTPAGE the test folder:', sorted(os.listdir(t)))
 rows = ['run', 'paint', 'demon', 'turrets', 'cards', 'hands']
 json.dump({'rows': rows, 'starts': 2}, open(f'{t}/on.json', 'w')); step('broken')
 json.dump({'rows': rows, 'starts': 0}, open(f'{t}/on.json', 'w')); step('gate', 0)
 if not SEEN:
-    os.remove(f'{t}/on.json'); step('again')
+    # (on a screen of its own that outlives the first of the two: the engine does not hand its --headless on to the one it opens)
+    os.remove(f'{t}/on.json'); screen = subprocess.Popen(['Xvfb', ':77', '-screen', '0', '1280x1024x24'], stderr=subprocess.DEVNULL); os.environ['DISPLAY'] = ':77'
+    SCREEN = True; step('again')
     import time
     for i in range(90):
         if os.path.exists(f'{t}/again'): break
         time.sleep(1)
     w = open(f'{t}/again').read() if os.path.exists(f'{t}/again') else 'it never came'; bad += 'demon' not in w
+    time.sleep(8); screen.terminate()
     print('TESTPAGE again', 'OK' if 'demon' in w else 'WRONG', 'opened again by itself:', w)
 print(f'TESTPAGE ALL: {bad} WRONG')
