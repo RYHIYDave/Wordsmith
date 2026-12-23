@@ -81,11 +81,51 @@ func _nodes() -> void:
 	_before.front = true
 	h.add_child(_before)
 	h.move_child(_before, h._sprite.get_index() + 1)
+	_rags = _Rags.new()
+	_rags.look = self
+	h.add_child(_rags)
+	# (over the light at his back, under him)
+	h.move_child(_rags, _behind.get_index() + 1)
+
+
+## (his colours: demon_inks.gd; with his old pictures, none)
+var inks = null
+
+
+func _inked() -> void:
+	if not kit.ANEW:
+		return
+	if inks == null:
+		inks = preload("res://scripts/heroes/demon_inks.gd").new()
+	var h = kit.h
+	for n in [h._phased, h._ghost]:
+		n.material = inks.mat
+	if h.alive or h._sprite.material == null:
+		h._sprite.material = inks.mat
+	# (on a floor with raised ground hero.gd gives his picture its parent's shader, which cuts him off behind it: his own does that itself)
+	for n in [h._sprite, h._phased, h._ghost]:
+		n.use_parent_material = false
+	inks.behind(h.material)
+	# (as his ring is seen to grow; in a town, where no ring burns, as at its least)
+	inks.lay(1.0 if kit.hot and _lit() else (minf(1.0, _k + 0.5 * _flare) if _lit() else 0.0), kit.talon_kind(h.monsters.loot if h.monsters != null and is_instance_valid(h.monsters) else null))
+
+
+func _dissolver(demon: bool) -> ShaderMaterial:
+	var m := super(demon)
+	if inks != null:
+		m.set_shader_parameter("rags", true)
+		m.set_shader_parameter("smoke_col", TORN[1])
+		m.set_shader_parameter("inked", true)
+		m.set_shader_parameter("inks", inks.tex)
+	return m
 
 
 func _exit_tree() -> void:
 	super()
-	for n in [_ring, _behind, _before]:
+	for g in _shapes:
+		if is_instance_valid(g["n"]):
+			g["n"].queue_free()
+	for n in [_ring, _behind, _before, _rags]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if kit != null and is_instance_valid(kit.h) and kit.h._sprite != null:
@@ -93,6 +133,9 @@ func _exit_tree() -> void:
 
 
 func on_event(e: Dictionary, fx) -> void:
+	if kit != null and kit.ANEW and str(e.get("t", "")) == "smoke":
+		_torn_begins(e)
+		return
 	super(e, fx)
 	match str(e.get("t", "")):
 		"rip":
@@ -106,7 +149,7 @@ func on_event(e: Dictionary, fx) -> void:
 				_earth.append({"x": e["x"], "y": e["y"], "r": e["r"], "t": 0.0, "seed": randi() % 1000})
 		"roar":
 			if e.get("terrible", false):
-				_shape_of_him(1.9, 0.9)
+				_shape_of_him(1.65, 0.95)
 				_flare = 1.0
 				rings.append({"x": e["x"], "y": e["y"], "r": float(e["r"]) * 0.6, "t": -0.06})
 		"strain":
@@ -128,7 +171,7 @@ func on_event(e: Dictionary, fx) -> void:
 				var a := TAU * i / 7.0
 				_rips.append({"x": float(e["x"]) + cos(a) * 1.1, "y": float(e["y"]) + sin(a) * 1.1, "t": -0.012 * i, "small": true})
 		"devour":
-			_jaws.append({"x": e["x"], "y": e["y"], "t": 0.0, "big": e["big"]})
+			_bite(e)
 		"chains":
 			for m in e["to"]:
 				_chains.append({"m": m, "t": 0.0, "secs": float(e["secs"]) + 0.12})
@@ -141,7 +184,7 @@ func on_event(e: Dictionary, fx) -> void:
 		"wall":
 			_rips.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"rites":
-			_shape_of_him(2.6, 1.1)
+			_shape_of_him(1.9, 1.15)
 			_flare = 1.0
 		"blazeFull":
 			rings.append({"x": e["x"], "y": e["y"], "r": 5.0, "t": 0.0})
@@ -156,7 +199,7 @@ func _process(dt: float) -> void:
 	_r = lerpf(_r, want, 1.0 - exp(-dt * (14.0 if want < _r - 0.6 else 5.0)))
 	_k = lerpf(_k, float(kit.blaze), 1.0 - exp(-dt * 6.0))
 	_flare = maxf(0.0, _flare - dt * 2.0)
-	_hotter = lerpf(_hotter, float(kit.lone()), 1.0 - exp(-dt * 6.0))
+	_hotter = lerpf(_hotter, float(kit.lone()) if kit.fires > 0 else 0.0, 1.0 - exp(-dt * 6.0))
 	if _strain > 0.0:
 		_strain += dt
 		if _strain > _strain_for or kit.windup.is_empty():
@@ -165,7 +208,7 @@ func _process(dt: float) -> void:
 		_rips[i]["t"] = float(_rips[i]["t"]) + dt
 		if float(_rips[i]["t"]) >= (0.45 if _rips[i].get("small", false) else RIP):
 			_rips.remove_at(i)
-	for pair in [[_embers, HOME], [_jaws, JAWS], [_earth, EARTH]]:
+	for pair in [[_embers, HOME], [_earth, EARTH]]:
 		for i in range(pair[0].size() - 1, -1, -1):
 			pair[0][i]["t"] = float(pair[0][i]["t"]) + dt
 			if float(pair[0][i]["t"]) >= float(pair[1]):
@@ -175,6 +218,8 @@ func _process(dt: float) -> void:
 		if float(_chains[i]["t"]) >= float(_chains[i]["secs"]) or not is_instance_valid(_chains[i]["m"]):
 			_chains.remove_at(i)
 	_shapes_go(dt)
+	_inked()
+	_torn_goes(dt)
 	for n in [_ring, _behind, _before]:
 		if n != null and is_instance_valid(n):
 			n.queue_redraw()
@@ -198,6 +243,7 @@ func _open(p: Vector2) -> bool:
 
 ## THE RING, and his burning ground: flat light, then the tongues, farthest first.
 func draw_ring(c: CanvasItem) -> void:
+	_draw_slams(c)
 	if not _lit():
 		return
 	var o: Vector2 = kit.h.world
@@ -301,6 +347,9 @@ func draw_body(c: CanvasItem, front: bool) -> void:
 		var q: Array = CLIMB[n]
 		if not hot and _k < float(q[3]):
 			continue
+		# (painted anew his own fire lights him, and his arms are to be seen: a tongue at a joint and no wall of them)
+		if kit.ANEW and float(q[2]) > 0.0:
+			continue
 		for arm in 2:
 			var a: int = base + (int(q[0]) + arm) * 3
 			var b: int = base + (int(q[1]) + arm) * 3
@@ -316,6 +365,8 @@ func draw_body(c: CanvasItem, front: bool) -> void:
 
 func _size(q: Array, k: int) -> int:
 	var from := maxf(0.0, float(q[k]))
+	if kit.ANEW:
+		return mini(1, int(q[k + 2]) - 1) if kit.hot else roundi(lerpf(float(q[k + 1]), minf(1.0, float(q[k + 2])), clampf((_k - from) / maxf(0.05, 1.0 - from), 0.0, 1.0)))
 	return 3 if kit.hot and int(q[k + 2]) == 3 else roundi(lerpf(float(q[k + 1]), float(q[k + 2]), clampf((_k - from) / maxf(0.05, 1.0 - from), 0.0, 1.0)))
 
 
@@ -393,8 +444,9 @@ func lights(spot: Callable, fx) -> void:
 func _fall() -> void:
 	var h = kit.h
 	if h.alive:
+		_fell = false
 		if h._sprite.material != null and h._sprite.material == _crumble:
-			h._sprite.material = null
+			h._sprite.material = inks.mat if inks != null else null
 		return
 	var F: Dictionary = kit.N["fall"]
 	var u: float = (h._down_for - float(F["sag"])) / float(F["crumble"])
@@ -407,7 +459,11 @@ func _fall() -> void:
 	_crumble.set_shader_parameter("region", Vector4(reg.position.x, reg.position.y, reg.size.x, reg.size.y))
 	_crumble.set_shader_parameter("amount", clampf(u, 0.0, 1.0))
 	_crumble.set_shader_parameter("dark", clampf(u * 1.5, 0.0, 0.8))
-	if u < 1.0 and _rand() < 0.7:
+	if kit.ANEW:
+		if not _fell:
+			_fell = true
+			_torn.append({"x0": h.world.x, "y0": h.world.y, "x1": h.world.x, "y1": h.world.y, "t": 0.0, "dur": 0.01, "seed": randi() % 997, "up": true, "a": 1.0, "landed": true})
+	elif u < 1.0 and _rand() < 0.7:
 		_mote(h.world.x, h.world.y, {"w": 22.0, "h": 40.0 * (1.0 - u) + 6.0}, true, 36.0)
 var _crumble: ShaderMaterial = null
 
@@ -415,13 +471,12 @@ var _crumble: ShaderMaterial = null
 # =====================================================================================================================
 # HIS TREE'S LOOKS (demon_tree.gd), all of his own cyan fire:
 ##   DAMNED SOULS    a horned burning skull torn up out of the dead, its fire streaming behind it as it flies
-##   DEVOUR          two rows of great teeth of fire snapping shut on the one he eats
+##   DEVOUR          his own burning head, twice its size, coming down on the one he eats, its jaws snapping shut
 ##   HELL ON EARTH   the floor under his ring split open, its cracks burning for four seconds
 ##   LAST RITES      he rises out of himself, a burning shape of him two and a half times his size, as his fire goes off
 ##   TERRIBLE ROAR   the same shape thrown out of him by the roar
 ##   UNQUENCHABLE    his ring a wall of tall fire; a jet under whoever steps through it
 ##   DRAG TO HELL    chains of fire from his claws to each he drags in
-const JAWS := 0.42
 const EARTH := 4.0
 const SKULL := [
 	"X.......X",
@@ -435,33 +490,44 @@ const SKULL := [
 	"..o#o#o..",
 	"...X.X..."]
 var _embers: Array = []
-var _jaws: Array = []
 var _earth: Array = []
 var _chains: Array = []
 var _shapes: Array = []
-static var _shape_shader: Shader = null
 
 
 func _draw_tree(c: CanvasItem) -> void:
 	var h = kit.h
-	# (the chains: links of fire from between his claws to each one)
+	# (the chains: black links rimmed in his fire, from the claw nearer to each one, hanging a little, drawn in hand over hand; its end
+	# sunk in a flare on the one it holds)
 	for q in _chains:
 		var m = q["m"]
 		if not is_instance_valid(m):
 			continue
-		var a := Vector2(_gx(h.world.x, h.world.y), _gy(h.world.x, h.world.y) - 14.0) * 2.0
-		var b := Vector2(_gx(m.world.x, m.world.y), _gy(m.world.x, m.world.y) - 14.0) * 2.0
-		var len := a.distance_to(b)
+		var o := Vector2(_gx(h.world.x, h.world.y), _gy(h.world.x, h.world.y)) * 2.0
+		var b := Vector2(_gx(m.world.x, m.world.y), _gy(m.world.x, m.world.y) - 16.0) * 2.0
+		var a := o + Vector2(44.0 if b.x > o.x else -44.0, -34.0)
 		var fade := clampf((float(q["secs"]) - float(q["t"])) / 0.12, 0.0, 1.0)
-		var n := maxi(2, roundi(len / 14.0))
-		var side := (b - a).orthogonal().normalized()
-		c.draw_line(a, b, Color(HELL[1], 0.45 * fade), 6.0)
-		for k in n:
-			var u := (k + 0.5) / n
-			var p := a.lerp(b, u) + side * sin(u * 14.0 + _t * 40.0) * 3.0
-			var dir := (b - a).normalized() * (6.0 if k % 2 == 0 else 3.0)
-			c.draw_line(p - dir, p + dir, Color(HELL[2], fade), 5.0 if k % 2 == 0 else 8.0)
-		_tongue(c, "w2", floori(_t * 16.0), b.x, b.y + 10.0, fade)
+		var len := a.distance_to(b)
+		var n := maxi(2, floori(len / 13.0))
+		var sag := minf(26.0, len * 0.16) * (1.0 - smoothstep(0.0, 0.2, float(q["t"])) * 0.7)
+		var was := a
+		for k in range(1, n + 1):
+			var u := float(k) / n
+			var p := a.lerp(b, u) + Vector2(0, sin(PI * u) * sag)
+			var dir := (p - was).normalized()
+			var nrm := dir.orthogonal()
+			if k % 2 == 0:
+				# (a link seen flat: its two sides, and through it the floor)
+				for side: float in [-1.0, 1.0]:
+					c.draw_line(was + nrm * side * 4.0, p + nrm * side * 4.0, Color(HELL[1], 0.8 * fade), 5.0)
+					c.draw_line(was + nrm * side * 4.0, p + nrm * side * 4.0, Color(0.02, 0.04, 0.07, fade), 2.5)
+			else:
+				c.draw_line(was - dir * 2.0, p + dir * 2.0, Color(HELL[1], 0.8 * fade), 6.0)
+				c.draw_line(was - dir * 2.0, p + dir * 2.0, Color(0.02, 0.04, 0.07, fade), 3.0)
+			if (k + int(m.id)) % 4 == 0:
+				_tongue(c, "f0", floori(_t * 14.0) + k, p.x, p.y, fade)
+			was = p
+		_tongue(c, "f1", floori(_t * 16.0) + int(m.id), b.x, b.y + 8.0, fade)
 	# (the souls)
 	for so in kit.souls:
 		var to = so["to"]
@@ -483,32 +549,6 @@ func _draw_tree(c: CanvasItem) -> void:
 				var ch: String = SKULL[y][x]
 				if ch != ".":
 					c.draw_rect(Rect2(at.x + (x - 4.5) * s, at.y + (y - 6.0) * s, s, s), HELL[1] if ch == "X" else (Color("#e8ffff") if ch == "o" else Color("#041821")))
-	# (the jaws: wide open, then shut, and a flash of fire as they meet)
-	for q in _jaws:
-		var u := float(q["t"]) / JAWS
-		var shut := smoothstep(0.18, 0.5, u)
-		var fade := clampf((1.0 - u) / 0.35, 0.0, 1.0)
-		var k := 1.5 if q["big"] else 1.0
-		var at := Vector2(_gx(q["x"], q["y"]), _gy(q["x"], q["y"]) - 20.0) * 2.0
-		var gap := lerpf(74.0, 3.0, shut) * k
-		var w := 62.0 * k
-		for up: float in [-1.0, 1.0]:
-			var gum := PackedVector2Array()
-			for i in 9:
-				var v := i / 8.0 * 2.0 - 1.0
-				gum.append(at + Vector2(v * w, up * (gap * (1.0 - 0.45 * v * v) + 18.0 * k)))
-			for i in range(8, -1, -1):
-				var v := i / 8.0 * 2.0 - 1.0
-				gum.append(at + Vector2(v * w, up * gap * (1.0 - 0.45 * v * v)))
-			c.draw_colored_polygon(gum, Color(HELL[1], 0.85 * fade))
-			for i in 6:
-				var v := (i + 0.5) / 6.0 * 2.0 - 1.0
-				var root := at + Vector2(v * w * 0.94, up * gap * (1.0 - 0.45 * v * v))
-				var long := (34.0 if i == 1 or i == 4 else 22.0) * k
-				c.draw_colored_polygon(PackedVector2Array([root + Vector2(-9.0 * k, up * 3.0), root + Vector2(9.0 * k, up * 3.0), root + Vector2(0, -up * long)]), Color("#e8ffff", fade))
-		if u > 0.45:
-			for i in 5:
-				_tongue(c, "w%d" % maxi(0, 3 - floori((u - 0.45) * 6.0)), floori(_t * 18.0) + i * 3, at.x + (i - 2) * 22.0 * k, at.y + 14.0, fade)
 
 
 ## The floor under his ring torn open: cracks from under him out to its edge, forking, burning, their fires along them.
@@ -551,36 +591,88 @@ func _crack(c: CanvasItem, from: Vector2, ang: float, far: float, wide: float, g
 		_crack(c, at_fork, ang + (0.8 if sd % 2 == 0 else -0.8), far * 0.5, wide * 0.55, clampf(grown * 2.0 - 1.0, 0.0, 1.0), a, sd + 7, f, 7)
 
 
-## A burning shape of him, as he is in this picture, thrown up out of him to `big` times his size over `secs`.
-func _shape_of_him(big: float, secs: float) -> void:
-	var src: Sprite2D = kit.h._sprite
-	if src == null or src.texture == null:
-		return
+## HIS SHAPES OF FIRE (assets/heroes/demon-shapes.json, tools/godot_demon_more.ts): his own pictures burning: no line round them, their edges licked
+## upward and torn, brighter deep in, his eyes, his teeth and his claws white; and burnt away from below as they go.
+static var _shape_shader: Shader = null
+var _shape_art = null
+const SHAPE_CODE := """shader_type canvas_item;
+uniform vec4 region;
+uniform float shown = 1.0;
+uniform float seed = 0.0;
+uniform float torn = 0.0;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+vec4 at(sampler2D t, vec2 p, vec2 px) { if (p.x < region.x || p.y < region.y || p.x >= region.x + region.z || p.y >= region.y + region.w) return vec4(0.0); return textureLod(t, p * px, 0.0); }
+void fragment() {
+	vec2 p = floor(UV / TEXTURE_PIXEL_SIZE / 2.0) * 2.0 + 1.0;
+	vec2 q = p - region.xy;
+	float n = 0.62 * vn(q * 0.055 + vec2(seed, TIME * 3.4 + seed)) + 0.38 * vn(q * 0.13 + vec2(seed * 2.0, TIME * 6.0));
+	vec4 own = at(TEXTURE, p, TEXTURE_PIXEL_SIZE);
+	float lick = 22.0 * n * n;
+	float a = max(own.a, max(at(TEXTURE, p + vec2(4.0 * (n - 0.5), lick), TEXTURE_PIXEL_SIZE).a, at(TEXTURE, p + vec2(0.0, lick * 0.5), TEXTURE_PIXEL_SIZE).a));
+	float in_a = min(at(TEXTURE, p + vec2(0.0, 8.0), TEXTURE_PIXEL_SIZE).a, min(at(TEXTURE, p + vec2(7.0, 0.0), TEXTURE_PIXEL_SIZE).a, at(TEXTURE, p - vec2(7.0, 0.0), TEXTURE_PIXEL_SIZE).a));
+	// (his teeth, his eyes, the bright of his talons)
+	float hot = own.a * step(0.7, own.g) * step(0.78, own.b) * step(own.r + 0.03, own.g);
+	// (burnt away from its feet up)
+	float up = q.y / region.w;
+	float gone = smoothstep(0.0, 1.0, (1.0 - shown) * 1.7 - 0.55 * (1.0 - up));
+	// (his head alone: no edge where it was cut from him, but fire torn thinner the farther from his jaws)
+	vec2 far = (q - region.zw * vec2(0.44, 0.52)) / (region.zw * vec2(0.36, 0.40));
+	gone = max(gone, torn * smoothstep(0.62, 1.15, length(far) + 0.12 * sin(atan(far.y, far.x) * 5.0 + seed)) * (1.0 - hot));
+	if (a < 0.5 || (own.a < 0.5 && n < 0.42) || n < gone * 1.05) { COLOR = vec4(0.0); }
+	else {
+		vec3 c = mix(vec3(0.03, 0.20, 0.27), vec3(0.05, 0.42, 0.50), smoothstep(0.25, 0.5, n));
+		c = mix(c, vec3(0.13, 0.82, 0.88), smoothstep(0.5, 0.62, n + (1.0 - in_a) * 0.16));
+		c = mix(c, vec3(0.72, 1.0, 0.97), smoothstep(0.72, 0.8, n + (1.0 - in_a) * 0.08));
+		c = mix(c, vec3(0.93, 1.0, 1.0), hot);
+		COLOR = vec4(c, max(hot, mix(0.62, 0.92, n)));
+	}
+}"""
+
+
+func _shape(list: int, i: int) -> Sprite2D:
+	if _shape_art == null:
+		_shape_art = preload("res://scripts/baked_hero.gd").new("res://assets/heroes", "demon-shapes", "shapes")
 	if _shape_shader == null:
 		_shape_shader = Shader.new()
-		_shape_shader.code = """shader_type canvas_item;
-uniform float shown = 1.0;
-void fragment() {
-	vec2 p = TEXTURE_PIXEL_SIZE * 2.0;
-	float a = texture(TEXTURE, UV).a;
-	float r = min(min(texture(TEXTURE, UV + vec2(p.x, 0.0)).a, texture(TEXTURE, UV - vec2(p.x, 0.0)).a), min(texture(TEXTURE, UV + vec2(0.0, p.y)).a, texture(TEXTURE, UV - vec2(0.0, p.y)).a));
-	float glow = texture(TEXTURE, UV).b;
-	vec3 c = mix(vec3(0.13, 0.82, 0.88), vec3(0.91, 1.0, 1.0), clamp((1.0 - r) + step(0.5, glow), 0.0, 1.0));
-	COLOR = vec4(c, a * shown * mix(0.55, 1.0, clamp((1.0 - r) + step(0.5, glow), 0.0, 1.0)));
-}"""
+		_shape_shader.code = SHAPE_CODE
 	var sp := Sprite2D.new()
-	sp.texture = src.texture
-	sp.centered = src.centered
-	sp.offset = src.offset
-	sp.position = src.position
-	sp.scale = src.scale
+	sp.centered = false
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := ShaderMaterial.new()
 	mat.shader = _shape_shader
+	mat.set_shader_parameter("seed", _rand() * 30.0)
 	sp.material = mat
+	_shape_frame(sp, list, i)
+	return sp
+
+
+func _shape_frame(sp: Sprite2D, list: int, i: int) -> void:
+	var f: Dictionary = _shape_art.frame(0, list, i)
+	sp.texture = f["tex"]
+	sp.offset = f["offset"]
+	var reg: Rect2 = (f["tex"] as AtlasTexture).region
+	sp.material.set_shader_parameter("region", Vector4(reg.position.x, reg.position.y, reg.size.x, reg.size.y))
+
+
+## He himself, roaring, thrown up out of him behind him, `big` times his size as it opens, over `secs`.
+func _shape_of_him(big: float, secs: float) -> void:
+	var src: Sprite2D = kit.h._sprite
+	if src == null:
+		return
+	var sp := _shape(1, 0)
 	kit.h.add_child(sp)
 	kit.h.move_child(sp, src.get_index())
-	_shapes.append({"n": sp, "t": 0.0, "secs": secs, "big": big, "k": src.scale})
+	_shapes.append({"n": sp, "t": 0.0, "secs": secs, "big": big / 1.3, "what": "him"})
+
+
+## Devour: his head comes down on the one he eats.
+func _bite(e: Dictionary) -> void:
+	var sp := _shape(0, 0)
+	sp.material.set_shader_parameter("torn", 0.92)
+	air.add_child(sp)
+	_shapes.append({"n": sp, "t": 0.0, "secs": 0.62, "big": 1.5 if e["big"] else 1.12, "what": "bite", "w": Vector2(e["x"], e["y"]), "at": Vector2(_gx(e["x"], e["y"]), _gy(e["x"], e["y"])) * 2.0, "bit": false})
 
 
 func _shapes_go(dt: float) -> void:
@@ -588,11 +680,239 @@ func _shapes_go(dt: float) -> void:
 		var g: Dictionary = _shapes[i]
 		g["t"] = float(g["t"]) + dt
 		var u := float(g["t"]) / float(g["secs"])
-		if not is_instance_valid(g["n"]) or u >= 1.0:
-			if is_instance_valid(g["n"]):
-				g["n"].queue_free()
+		var n = g["n"]
+		if not is_instance_valid(n) or u >= 1.0:
+			if is_instance_valid(n):
+				n.queue_free()
 			_shapes.remove_at(i)
 			continue
-		var out := 1.0 - pow(1.0 - minf(1.0, u / 0.35), 3.0)
-		g["n"].scale = (g["k"] as Vector2) * lerpf(1.0, float(g["big"]), out)
-		g["n"].material.set_shader_parameter("shown", 1.0 - smoothstep(0.45, 1.0, u))
+		if g["what"] == "him":
+			var out := 1.0 - pow(1.0 - minf(1.0, u / 0.3), 3.0)
+			n.scale = Vector2.ONE * lerpf(0.6, float(g["big"]), out)
+			n.position = Vector2(0, -kit.h._lift - 14.0 * u)
+			n.material.set_shader_parameter("shown", 1.0 - smoothstep(0.42, 1.0, u))
+		else:
+			# (over it, wide open; down; shut on it; burnt away)
+			var t := float(g["t"])
+			var down := smoothstep(0.0, 0.17, t)
+			var k: float = g["big"] * lerpf(0.75, 1.0, down)
+			n.scale = Vector2.ONE * k
+			_shape_frame(n, 0, 0 if t < 0.13 else mini(6, 2 + floori((t - 0.13) * 40.0)))
+			# (the middle of its jaws, on the middle of the one it bites)
+			var mouth := Vector2(-6.0, -198.0) * k
+			n.position = (g["at"] as Vector2) + Vector2(0, -44.0 - 74.0 * (1.0 - down) + (8.0 if t > 0.2 and t < 0.27 else 0.0)) - mouth
+			n.material.set_shader_parameter("shown", 1.0 - smoothstep(0.32, 0.62, t))
+			if not g["bit"] and t >= 0.19:
+				g["bit"] = true
+				var w := Vector2(0, 0)
+				for a in 6:
+					w = Vector2.from_angle(TAU * a / 6.0) * 0.55
+					_rips.append({"x": (g["w"] as Vector2).x + w.x, "y": (g["w"] as Vector2).y + w.y, "t": -0.01 * a, "small": true})
+
+
+# =====================================================================================================================
+# HIS SHADOW TORN OFF (painted anew; his smoke step, its echo, his fall): ONE SHAPE, not puffs. As he goes, his shadow is ripped up off the
+# ground where he stood and left hanging in the air: whole at his back, in long rags behind, their ends eaten away from the tail inward, gone in
+# under half a second after he lands. The same flat pieces as his wings, three tones of dark violet, no line round them; an ember of his fire
+# only where a rag tears. It hangs BEHIND him always (a node of his own under his picture). Where he lands the same pieces are flung out low
+# along the ground, under everyone's feet.
+const TORN := [Color("#171129"), Color("#281e3e"), Color("#3a2c54"), Color("#53426f")]
+const RAGS := 8
+const PIECES := 11
+## (how long the rags hang on after he has landed; the slam)
+const HANG := 0.4
+const SLAM := 0.38
+var _torn: Array = []
+var _slams: Array = []
+var _rags: Node2D
+var _fell := false
+
+
+class _Rags extends Node2D:
+	var look
+
+	func _draw() -> void:
+		look.draw_rags(self)
+
+
+func _torn_begins(e: Dictionary) -> void:
+	var echo: bool = e.get("echo", false)
+	_torn.append({"x0": float(e["x0"]), "y0": float(e["y0"]), "x1": float(e["x1"]), "y1": float(e["y1"]), "t": 0.0, "dur": float(kit.N["step"]["secs"]),
+		"seed": randi() % 997, "a": 0.6 if echo else 1.0, "landed": echo})
+	if echo:
+		return
+	var h = kit.h
+	h.kick(2.0)
+	if _mover == null or not is_instance_valid(_mover):
+		_mover = _Mover.new()
+		_mover.look = self
+		_mover.process_priority = 1000
+		_mover.material = _dissolver(true)
+		h.add_child(_mover)
+	_mover_follows(_mover)
+
+
+## On the way he is his own shadow, whole and dark, its rags behind it; himself again over the last third.
+func _mover_follows(sp: Sprite2D) -> void:
+	super(sp)
+	if kit == null or not kit.ANEW or kit.move.is_empty() or not is_instance_valid(sp) or sp.is_queued_for_deletion():
+		return
+	var k: float = clampf(float(kit.move["t"]) / maxf(0.001, float(kit.move["dur"])), 0.0, 1.0)
+	var m := sp.material as ShaderMaterial
+	m.set_shader_parameter("amount", 0.34 * smoothstep(0.0, 0.2, k) * (1.0 - smoothstep(0.5, 0.95, k)))
+	m.set_shader_parameter("dark", 1.0 - smoothstep(0.6, 1.0, k))
+
+
+func _torn_goes(dt: float) -> void:
+	for i in range(_torn.size() - 1, -1, -1):
+		var q: Dictionary = _torn[i]
+		q["t"] = float(q["t"]) + dt
+		if not q["landed"] and float(q["t"]) >= float(q["dur"]):
+			q["landed"] = true
+			_slams.append({"x": q["x1"], "y": q["y1"], "t": 0.0, "seed": q["seed"], "way": Vector2(float(q["x1"]) - float(q["x0"]), float(q["y1"]) - float(q["y0"])).normalized()})
+		if float(q["t"]) >= float(q["dur"]) + HANG + (0.25 if q.get("up", false) else 0.0):
+			_torn.remove_at(i)
+	for i in range(_slams.size() - 1, -1, -1):
+		_slams[i]["t"] = float(_slams[i]["t"]) + dt
+		if float(_slams[i]["t"]) >= SLAM:
+			_slams.remove_at(i)
+	if _rags != null and is_instance_valid(_rags):
+		_rags.queue_redraw()
+
+
+## A flat piece of four corners, on the grain of two dots, no line round it.
+func _flat_piece(c: CanvasItem, a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
+	var p := [a, b, d, e]
+	var y0 := floori(minf(minf(a.y, b.y), minf(d.y, e.y)) / 2.0)
+	var y1 := ceili(maxf(maxf(a.y, b.y), maxf(d.y, e.y)) / 2.0)
+	for r in range(y0, y1):
+		var y := r * 2.0 + 1.0
+		var lo := INF
+		var hi := -INF
+		for k in 4:
+			var s: Vector2 = p[k]
+			var t: Vector2 = p[(k + 1) % 4]
+			if (s.y <= y) != (t.y <= y):
+				var x := s.x + (t.x - s.x) * (y - s.y) / (t.y - s.y)
+				lo = minf(lo, x)
+				hi = maxf(hi, x)
+		if hi > lo:
+			var l := roundf(lo / 2.0) * 2.0
+			var w := roundf(hi / 2.0) * 2.0 - l
+			if w > 0.0:
+				c.draw_rect(Rect2(l, r * 2.0, w, 2.0), col)
+
+
+func draw_rags(c: CanvasItem) -> void:
+	if kit == null or not is_instance_valid(kit.h):
+		return
+	var off: Vector2 = kit.h.position
+	for q in _torn:
+		_draw_torn(c, q, off)
+
+
+func _draw_torn(c: CanvasItem, q: Dictionary, off: Vector2) -> void:
+	var up: bool = q.get("up", false)
+	var t: float = q["t"]
+	var dur: float = q["dur"]
+	var sd: int = q["seed"]
+	var go := clampf(t / dur, 0.0, 1.0)
+	var p0 := Vector2(_gx(q["x0"], q["y0"]), _gy(q["x0"], q["y0"])) * 2.0 - off
+	var p1 := Vector2(_gx(q["x1"], q["y1"]), _gy(q["x1"], q["y1"])) * 2.0 - off
+	var at := p0.lerp(p1, go)
+	# (its middle: flat on the ground where it was torn off, risen to his back where he is; his fall's: straight up out of him)
+	var tail := p0 + Vector2(0, -10.0)
+	var head := at + Vector2(0, -66.0)
+	if up:
+		tail = p0 + Vector2(26.0, lerpf(-40.0, -270.0, 1.0 - pow(1.0 - clampf(t / 0.3, 0.0, 1.0), 2.0)))
+		head = p0 + Vector2(0, -20.0)
+	var way := (at - p0).normalized() if at.distance_to(p0) > 1.0 else Vector2(1, 0)
+	if up:
+		way = Vector2(0, 1)
+	var side := way.orthogonal()
+	# (how far to each side of its middle: as wide as he is across the way he goes, as tall as he is along his height)
+	var wide := absf(side.x) * 58.0 + absf(side.y) * 74.0
+	if up:
+		wide = 50.0
+	# (eaten away from the tail inward: at the start of it slowly, then all at once)
+	var life := clampf(t / (dur + HANG + (0.25 if up else 0.0)), 0.0, 1.0)
+	var gone := pow(smoothstep(0.3, 1.0, life), 1.3) * 1.12
+	var alpha: float = float(q["a"])
+	# (the farther rags first, darker; the nearer over them)
+	for n in RAGS:
+		var j: int = [0, 7, 2, 5, 1, 6, 3, 4][n]
+		var lane := (j + 0.5) / RAGS * 2.0 - 1.0
+		var h0 := _hash(sd + j * 17)
+		var h1 := _hash(sd + j * 31 + 5)
+		# (where this rag ends; from where on it hangs together with the rest)
+		var from := clampf(gone + 0.3 * h0 * (0.4 + 0.6 * smoothstep(0.0, 0.3, life)) - 0.03, 0.0, 1.0)
+		if from >= 0.97:
+			continue
+		var tone: int = [0, 1, 2, 1, 0, 2, 1, 0][(j + sd) % 8]
+		var was_a := Vector2.ZERO
+		var was_b := Vector2.ZERO
+		for i in PIECES + 1:
+			# (each torn off his back at a place of its own, so that its front is no straight edge)
+			var last := 1.02 - 0.2 * h1 * absf(lane)
+			var u := lerpf(from, maxf(from + 0.02, last), float(i) / PIECES)
+			var mid := tail.lerp(head, u)
+			mid.y -= sin(PI * u) * (16.0 if not up else 0.0)
+			# (spread wide at his back, drawn together a little on its way, hanging loose at the tail; a slow wave down it)
+			var open := (lerpf(0.78, 1.0, smoothstep(0.0, 0.55, u)) - 0.76 * smoothstep(0.6, 1.0, u)) * (1.0 + 0.16 * sin(u * 5.0 + j + t * 7.0))
+			var c0 := mid + side * lane * wide * open + Vector2(0, 9.0 * (1.0 - u) * sin(u * 9.0 + h1 * 6.0 + t * 10.0))
+			if up:
+				c0.x += 14.0 * sin(u * 6.0 + h1 * 6.0 + t * 5.0)
+			# (its breadth: over the next at his back, so that all is one; narrower than its lane behind, a gap torn between; to a point)
+			var near := smoothstep(0.2 + 0.4 * h1, 0.72 + 0.2 * h1, u)
+			var tip := smoothstep(0.0, 0.42, float(i) / PIECES) * (1.0 - 0.75 * smoothstep(0.72, 1.0, float(i) / PIECES))
+			var half := wide / RAGS * lerpf(0.92, 1.5, near) * tip * (1.0 + 0.45 * (_hash(sd + j * 7 + i * 13) - 0.5) * (1.0 - near)) * (1.0 - 0.5 * smoothstep(0.55, 1.0, life))
+			var a := c0 - side * half
+			var b := c0 + side * half
+			if i > 0:
+				# (each rag one tone, its upper edge a tone lighter)
+				var fold: int = tone
+				_flat_piece(c, was_a, a, b, was_b, Color(TORN[fold], alpha))
+				if near < 0.9 and tip > 0.4:
+					var top_a := was_a if side.y > 0.0 or (absf(side.y) < 0.2 and side.x > 0.0) else was_b
+					var top_b := a if side.y > 0.0 or (absf(side.y) < 0.2 and side.x > 0.0) else b
+					var in_a := top_a.lerp((was_a + was_b) * 0.5, 0.5)
+					var in_b := top_b.lerp((a + b) * 0.5, 0.5)
+					_flat_piece(c, top_a, top_b, in_b, in_a, Color(TORN[mini(3, fold + 1)], alpha))
+			was_a = a
+			was_b = b
+			# (an ember where it tears: at its end, and where it parts from the next)
+			if life < 0.8 and ((i <= 1 and h0 > 0.3) or (i == 5 and h1 > 0.55)):
+				var jump := _hash(sd + j + floori(t * 24.0) * 3)
+				var ember := (b if h1 > 0.5 else a) + Vector2(roundf((jump - 0.5) * 6.0), -roundf(jump * 8.0))
+				c.draw_rect(Rect2((ember / 2.0).round() * 2.0, Vector2(2, 4 if jump > 0.5 else 2)), Color(HELL[2] if jump > 0.7 else HELL[1], alpha))
+
+
+## Where he lands: the same pieces flung out along the floor, longest the way he was going, low; under all that stands.
+func _draw_slams(c: CanvasItem) -> void:
+	for q in _slams:
+		var k := float(q["t"]) / SLAM
+		var out := 1.0 - pow(1.0 - k, 3.0)
+		var o := Vector2(q["x"], q["y"])
+		var sd: int = q["seed"]
+		var ahead: float = (q["way"] as Vector2).angle()
+		var n := 17
+		for i in n:
+			var h0 := _hash(sd + i * 7)
+			var a := TAU * (i + 0.6 * h0) / n
+			var reach := (2.3 + 1.3 * h0) * (1.0 + 0.35 * cos(a - ahead))
+			var r1 := reach * (0.35 + 0.65 * out)
+			# (its near end lets go of him and follows it out: thinning to nothing)
+			var r0 := lerpf(0.55, r1, smoothstep(0.25, 1.0, k))
+			if r1 - r0 < 0.05:
+				continue
+			var w := (0.17 + 0.12 * _hash(sd + i * 3)) * (1.0 - 0.6 * k)
+			var pts: Array = []
+			for v in [[r0, 0.0], [lerpf(r0, r1, 0.4), w], [r1, 0.0], [lerpf(r0, r1, 0.4), -w]]:
+				var p: Vector2 = o + Vector2.from_angle(a + float(v[1]) / maxf(0.4, lerpf(r0, r1, 0.4))) * float(v[0])
+				pts.append(Vector2(_gx(p.x, p.y), _gy(p.x, p.y)) * 2.0)
+			var tone: int = [0, 1, 2][(i + sd) % 3]
+			_flat_piece(c, pts[0], pts[1], pts[2], pts[3], Color(TORN[tone], 0.95))
+			# (the half of it turned up to the light)
+			_flat_piece(c, pts[0], pts[1], pts[2], pts[0].lerp(pts[2], 0.5), Color(TORN[tone + 1], 0.95))
+			if h0 > 0.6 and k < 0.6:
+				c.draw_rect(Rect2((pts[2] / 2.0).round() * 2.0, Vector2(2, 2)), HELL[1])

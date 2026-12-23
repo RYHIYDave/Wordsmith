@@ -3197,6 +3197,10 @@ func _to_view() -> Transform2D:
 
 ## Whether its name is drawn over it now (_draw_over).
 func name_shown() -> bool:
+	# (THE DEMON: over a crowd round him only elites' and bosses' names: heroes/demon.gd names_down)
+	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
+			and mgr.hero.kit.names_down():
+		return false
 	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
 
 

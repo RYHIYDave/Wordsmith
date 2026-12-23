@@ -5,6 +5,9 @@
 ##   film      a played run through the floor's hordes, then its boss (with --write-movie)
 ##   strength  him and the Warrior, the same gear and attributes, by the same player: one enemy, a pack, a horde, at levels 2, 10, 20
 ##   cards     each of his twenty talents alone: what its card says, and what the game does (docs/audit/2026-12-23/demon-tree/CARDS.md)
+##   pick      the select screen: him standing, shaking, running, making ready; the Warlock's card gone, and there for one with a save
+##   talons    his weapon: found, in the shops, his three uniques, and wraps again for another hero; his gear page
+##   looks     Devour's teeth, Last Rites, Drag to Hell's chains, the roar: frame by frame
 ##   boss      the real boss of `--floor=6` or 10, with `--who=<warrior|beast|damnation|bonfire>`: how long, and what it took from him
 ##   floor     that whole floor, from its first hall to its boss dead, on his own feet, unhurt
 ##   tour      his tree in play, a scene a run (--scene=1 to 5, with --write-movie; docs/audit/2026-12-23/demon-tree/his_tree.mp4)
@@ -64,10 +67,24 @@ func run(main, hero, d: String) -> void:
 			await _strength()
 		"tour":
 			await _tour(int(str(M._arg("scene"))))
+		"pick":
+			await _pick_page()
+		"talons":
+			await _talons()
+		"looks":
+			await _looks()
+		"probe":
+			await _probe()
 		"boss":
 			await _real_boss()
 		"floor":
 			await _whole_floor()
+		"swipes":
+			await _swipes()
+		"smoke":
+			await _smoke()
+		"anew":
+			await _anew()
 		"cards":
 			await _cards()
 		"tree":
@@ -273,7 +290,7 @@ func _rules() -> void:
 	_line(K.hot and t0 > 2.5 and t0 < 4.2, "six burning fill it: white-hot after %.1f s, %.1f tiles" % [t0 + 0.7, K.ring_r()])
 	await _go(1.1)
 	_line(absf(six[0].burn_dps - want * 2.0) < want * 0.05, "at its widest his Burn is %.1f a second (twice %.1f)" % [six[0].burn_dps, want])
-	_line(absf(h._talent_guard() - 0.7) < 0.001, "and a blow on him comes to %.2f of itself" % h._talent_guard())
+	_line(absf(h._talent_guard() - 0.49) < 0.001, "and a blow on him comes to %.2f of itself (0.7 with his ring at its least)" % h._talent_guard())
 	# one number a second
 	var fx = M.fx
 	var hit0: int = fx.seen.get("hit", 0) if fx != null else 0
@@ -546,10 +563,12 @@ func _strength() -> void:
 		elif at[0] == "rake":
 			Demon.install(M.loot)
 			Words.data()["skills"]["dmrake"][at[1]] = float(kv[1])
+		elif Demon.Tree20.N.has(at[0]):
+			Demon.Tree20.N[at[0]][at[1]] = float(kv[1])
 		else:
 			Demon.N[at[0]][at[1]] = float(kv[1])
 		_say("STRENGTH tried with %s" % q)
-	var by := {2: 2, 10: 6, 20: 15, 50: 20}
+	var by := {2: 2, 10: 6, 20: 15, 50: int(str(M._arg("on"))) if str(M._arg("on")) != "" else 20}
 	if str(M._arg("lv")) != "":
 		var lv := int(str(M._arg("lv")))
 		by = {lv: by[lv]}
@@ -574,6 +593,9 @@ func _strength() -> void:
 			h.talents = ["greatsword"] if cls == "warrior" else []
 			if w.contains(" ") or trees:
 				h.talents = _tree_for(w, lv)
+				# (`--without=dmfan`: his tree but for one, to see what it carries)
+				for x in str(M._arg("without")).split(",", false):
+					h.talents.erase(x)
 				_say("STRENGTH level %d %s: %s" % [lv, w, ", ".join(h.talents)])
 			h.talents_changed()
 			K = h.kit
@@ -815,6 +837,289 @@ func _real_boss() -> void:
 	_walk(Vector2.ZERO)
 	_say("BOSS floor %d, level %d, %s (%s): %s %s in %.0f s; it took %.1f lives of him" % [n_f, M.loot.level, who, ", ".join(h.talents), boss.title if is_instance_valid(boss) else "it",
 		"dead" if not is_instance_valid(boss) or boss.dead else "NOT dead, %.0f%% left" % (100.0 * boss.life / boss.max_life), t, _lost / h.max_life])
+
+
+func _pick_page() -> void:
+	await M.go_to("town", "start")
+	await M._wait(0.5)
+	for saved in [true, false]:
+		var cc = preload("res://scripts/class_cards.gd").new()
+		cc.main = M
+		cc.sfx = M.sfx
+		if saved:
+			cc.saves = {"warlock": "LEVEL 7, DUNGEON 3"}
+		var got := []
+		cc.picked.connect(func(c, _m): got.append(c))
+		var layer := CanvasLayer.new()
+		layer.layer = 95
+		layer.add_child(cc)
+		M.add_child(layer)
+		await M._wait(0.3)
+		var ids: Array = cc.K["order"]
+		_line(ids.has("demon") and ids.has("warlock") == saved and (saved or ids.find("demon") == 3), "%s: %s" % ["one who has saved a Warlock" if saved else "anyone else", ", ".join(ids)])
+		await M._snap(dir + "/pick_%s.png" % ("saved" if saved else "standing"))
+		if not saved:
+			var F: Dictionary = cc._fig["demon"]
+			F["stood"] = 99.0
+			F["turn"] = 0
+			var t := 0.0
+			while F["doing"] != 1 and t < 5.0:
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			await M._wait(0.75)
+			await M._snap(dir + "/pick_shaking.png")
+			var r: Rect2 = cc._layout()["cards"][3]
+			cc.press_at(r.get_center())
+			await M._wait(0.5)
+			await M._snap(dir + "/pick_chosen.png")
+			var lock: bool = cc._locked("demon")
+			_line(cc.chosen == "demon" and lock == cc._locked("warlock"), "chosen; for sale as the Warlock is: %s" % str(lock))
+			cc.press_at(cc._layout()["confirm"].get_center())
+			await M._wait(0.75)
+			await M._snap(dir + "/pick_ready.png")
+			await M._wait(1.5)
+			_line(got == ["demon"] or lock, "confirmed: %s" % str(got))
+		layer.queue_free()
+		await M._wait(0.2)
+
+
+func _talons() -> void:
+	const TL := preload("res://scripts/heroes/demon_talons.gd")
+	await _hero_at("demon", 6)
+	var L = M.loot
+	var n_t := 0
+	var n_w := 0
+	seed(5)
+	for k in 900:
+		var it: Dictionary = L._piece_of(6 if k % 2 else 1, k % 3)
+		n_t += 1 if it["kind"] == TL.KIND else 0
+		n_w += 1 if it["kind"] == "Brawler's Wraps" else 0
+	_line(n_t > 20 and n_w == 0 and L.own_kind() == TL.KIND, "of 900 finds %d are talons, %d wraps; his own kind: %s" % [n_t, n_w, L.own_kind()])
+	_line(TL.ICONS.all(func(k): return L.pics.has(k)), "six pictures on the loot's sheet")
+	var names: Array = []
+	for id in TL.UNIQUES:
+		var it = L.unique_piece(id)
+		if it != null:
+			names.append("%s (%s, %s)" % [it["name"], it["base"], ", ".join(it["implicit"])])
+	_line(names.size() == 3, "his uniques: " + "; ".join(names))
+	# what each does
+	_bare()
+	_arena()
+	h.unhurt = true
+	for id in TL.UNIQUES:
+		await _only("")
+		L.gear["mainhand"] = L.unique_piece(id)
+		L.derive()
+		h.stats["crit_chance"] = 0.0
+		var did := ""
+		var ok := false
+		if id == "dmcollectors":
+			var a: Array = []
+			for c in [0, 5, 14]:
+				for k in c - (5 if c == 14 else 0):
+					_put(home + Vector2(-1.7, 0).rotated(0.25 * (k - 4)), true, 1e6).set_alight(1.0, 99.0)
+				a.append((K._collects() - 1.0) * 100.0)
+			ok = a == [0.0, 20.0, 40.0] or (absf(a[1] - 20.0) < 0.01 and absf(a[2] - 40.0) < 0.01)
+			did = "with none, five, fourteen burning: %.0f%%, %.0f%%, %.0f%%" % a
+		elif id == "dmlongburn":
+			var m = _put(home + Vector2(1.4, 0), true, 1e6)
+			_rake_now()
+			await _go(0.3)
+			m.world = home + Vector2(9, 0)
+			await _go(8.0)
+			ok = m.burn_t > 100.0
+			did = "eight seconds out of his ring: burning %s" % str(m.burn_t > 0.0)
+		else:
+			K.blaze = 0.6
+			await _go(4.0)
+			ok = K.blaze >= 0.6
+			did = "four seconds with nothing burning: %.2f of its way, from 0.60" % K.blaze
+		_line(ok, "%s: %s" % [TL.UNIQUES[id][3], did])
+	await _fresh()
+	M._inv.toggle()
+	await M._wait(0.4)
+	L.gear["mainhand"] = L.unique_piece("dmcollectors")
+	L.bag = []
+	seed(9)
+	for q in [0, 1, 2]:
+		var g := 0
+		while g < 400:
+			g += 1
+			var it: Dictionary = L._piece_of(6, q)
+			if it["kind"] == TL.KIND and int(it["rarity"]) == q:
+				L.bag.append(it)
+				break
+	L.bag.append(L.unique_piece("dmlongburn"))
+	L.bag.append(L.unique_piece("dmunsigned"))
+	L.derive()
+	M._inv._page = "gear"
+	await M._wait(0.4)
+	await M._snap(dir + "/gear_page.png")
+	M._inv.toggle()
+	# another hero's finds are as they were
+	M.set_class("brawler", true)
+	n_t = 0
+	n_w = 0
+	for k in 600:
+		var it: Dictionary = L._piece_of(6 if k % 2 else 1, k % 3)
+		n_t += 1 if it["kind"] == TL.KIND else 0
+		n_w += 1 if it["kind"] == "Brawler's Wraps" else 0
+	_line(n_t == 0 and n_w > 20 and L.gear["mainhand"]["kind"] == "Brawler's Wraps", "the Brawler after him: %d talons, %d wraps, in his hands %s" % [n_t, n_w, L.gear["mainhand"]["name"]])
+
+
+## The three looks (and the roar) by themselves, a picture every `step`th of a second.
+func _looks() -> void:
+	await _hero_at("demon", 6)
+	_bare()
+	h.unhurt = true
+	_arena()
+	for what in ["devour", "rites", "drag", "roar"]:
+		await _only({"devour": "dmdevour", "rites": "dmrites", "drag": "dmdrag", "roar": "dmroar"}[what])
+		if what == "devour":
+			var m = _put(home + Vector2(2.4, 0.3), true, 1e6)
+			m.life = 1e5
+			m.set_alight(1.0, 9.0)
+			_put(home + Vector2(1.2, 2.4), true, 1e6)
+			h._turn(Vector2(1, 0))
+			await _go(0.2)
+			h.auto_attack = true
+			await _go(0.42)
+		else:
+			for k in 11:
+				_put(home + Vector2(1.7 + 2.6 * float(k % 3) / 2.0 if what != "drag" else 3.3 + 0.35 * (k % 3), 0).rotated(k * 0.571), true, 1e6)
+			await _go(0.6)
+			if what == "rites":
+				h.life = h.max_life * 0.3
+			elif what == "drag":
+				h.auto_whirl = true
+			else:
+				K.blaze = 1.0
+				await _go(0.2)
+		for f in 10:
+			await M._snap(dir + "/look_%s_%d.png" % [what, f])
+			await _go(0.066)
+
+
+## (why a walker stops: what stands round a spot, `--at=26.5,69.2`)
+## HIS SWIPE IN A FIGHT, his life his own: once toward the camera, once away from it (`--floor=N`), his claws between.
+func _swipes() -> void:
+	await _hero_at("demon", int(str(M._arg("floor"))) if str(M._arg("floor")) != "" else 5)
+	_bare()
+	_arena()
+	await _only("dmfeast")
+	h.life = h.max_life
+	h.unhurt = false
+	await _go(0.6)
+	for w in [Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, -1)]:
+		for k in 5:
+			_put(h.world + (w as Vector2).normalized() * (2.2 + 1.3 * k) + Vector2(0.9 * (k % 3 - 1), -0.9 * (k % 3 - 1)), false)
+		h._turn((w as Vector2).normalized())
+		h.auto_attack = true
+		await _go(1.0)
+		h.auto_attack = false
+		K.cd[2] = 0.0
+		h.auto_lunge = h.world + (w as Vector2).normalized() * 6.0
+		await _go(0.9)
+		h.auto_attack = true
+		await _go(0.9)
+		h.auto_attack = false
+
+
+## HIS SWIPE, moment by moment: `--ways=0,2,...` the way he goes (eighths of a turn: 0 down and right on the screen, 2 down and left, 4 up and left...).
+func _smoke() -> void:
+	await _hero_at("demon", int(str(M._arg("floor"))) if str(M._arg("floor")) != "" else 5)
+	_bare()
+	h.unhurt = true
+	_arena()
+	await _only("")
+	await _go(3.2)
+	for w in (str(M._arg("ways")) if str(M._arg("ways")) != "" else "0,1,4,5").split(","):
+		h.world = home
+		h._place()
+		K.cd[2] = 0.0
+		await _go(0.8)
+		h._turn(Vector2.from_angle(int(w) * TAU / 8.0))
+		h.auto_lunge = h.world + Vector2.from_angle(int(w) * TAU / 8.0) * 6.0
+		for f in 24:
+			await M.get_tree().process_frame
+			if f % 2 == 1:
+				await M._snap(dir + "/smoke_%s_%02d.png" % [w, f])
+		await _go(1.0)
+
+
+## HIM PAINTED ANEW, as he is seen in play: `--floor=N` (and `--demonanew=0` for his pictures before): among a pack with his ring small, half and
+## at its widest; running; and each kind of talon on his hands.
+func _anew() -> void:
+	var n_f := int(str(M._arg("floor"))) if str(M._arg("floor")) != "" else 5
+	var tag := "f%d_%s" % [n_f, "new" if Demon.ANEW else "today"]
+	await _hero_at("demon", n_f, "", str(M._arg("gear")))
+	_bare()
+	h.unhurt = true
+	_arena()
+	await _only("")
+	for k in 7:
+		_put(home + Vector2(2.9 + 0.5 * (k % 3), 0).rotated(k * 0.9 + 0.3), true, 1e6)
+	h._turn(Vector2(1, 0))
+	await _go(3.6)
+	for q in [["least", 0.0], ["half", 0.5], ["hot", 1.0]]:
+		var t := 0.0
+		while t < 0.9:
+			K.blaze = q[1]
+			K.hot = q[1] >= 1.0
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await M._snap(dir + "/%s_%s.png" % [tag, q[0]])
+	K.blaze = 0.3
+	K.hot = false
+	h.auto_attack = true
+	await _go(0.4)
+	await M._snap(dir + "/%s_rake.png" % tag)
+	h.auto_attack = false
+	_walk(Vector2(-1, 0.3))
+	await _go(0.7)
+	await M._snap(dir + "/%s_run.png" % tag)
+	_walk(Vector2.ZERO)
+	if str(M._arg("kinds")) == "1" and Demon.ANEW:
+		_bare()
+		await _go(1.0)
+		for i in 6:
+			var it: Dictionary = (M.loot.gear["mainhand"] as Dictionary).duplicate(true)
+			it["icon"] = preload("res://scripts/heroes/demon_talons.gd").ICONS[i]
+			M.loot.gear["mainhand"] = it
+			h._turn(Vector2(1, 1))
+			await _go(0.3)
+			await M._snap(dir + "/%s_kind%d.png" % [tag, i])
+	# (his fall, his smoke)
+	h._turn(Vector2(1, 0))
+	h.auto_lunge = h.world + Vector2(3, 0)
+	for f in 4:
+		await _go(0.1)
+		await M._snap(dir + "/%s_step%d.png" % [tag, f])
+	await _go(1.0)
+	_line(h._sprite.material != null if Demon.ANEW else h._sprite.material == null, "his pictures: %s, coloured by %s" % [h.art._dir, str(h._sprite.material)])
+
+
+func _probe() -> void:
+	var n_f := int(str(M._arg("floor")))
+	await _one_of(n_f)
+	h.unhurt = true
+	var a: PackedStringArray = str(M._arg("at")).split(",")
+	h.world = Vector2(float(a[0]), float(a[1]))
+	h._place()
+	await _go(0.3)
+	for y in range(-6, 7):
+		var row := ""
+		for x in range(-6, 7):
+			var q := h.world.floor() + Vector2(x + 0.5, y + 0.5) as Vector2
+			row += ("." if h._clear(q.x, q.y) else "o") if M.map.walkable(floori(q.x), floori(q.y)) else "#"
+		_say(row)
+	for w in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var from: Vector2 = h.world
+		_walk(w)
+		await _go(1.0)
+		_say("walks %s: %s to %s, scene_pace %.1f, held %s" % [str(w), str(from), str(h.world), h.scene_pace, str(h.held)])
+		_walk(Vector2.ZERO)
+	await M._snap(dir + "/probe.png")
 
 
 func _whole_floor() -> void:
@@ -1060,7 +1365,7 @@ func _cards() -> void:
 	m.set_alight(1.0, 9.0)
 	_rake_now()
 	var b_took: float = pct.call(L * 0.1 - m.life)
-	_card("dmdevour", ends == [false, true, false] and _near(got, 3.0, 0.06) and _near(b_took, 160.0), "a Burning one below 15% dies, 3% healed; a Boss takes 100% more (80% made 160%)", "at 17%% lived, at 14.5%% died, at 14.5%% and not burning lived; %.1f%%; the Boss %.0f%%" % [got, b_took])
+	_card("dmdevour", ends == [false, true, false] and _near(got, 3.0, 0.06) and _near(b_took, 120.0), "a Burning one below 15% dies, 3% healed; a Boss takes 50% more (80% made 120%)", "at 17%% lived, at 14.5%% died, at 14.5%% and not burning lived; %.1f%%; the Boss %.0f%%" % [got, b_took])
 	# --- the damnation
 	await _only("dmfan")
 	K.N["burn"]["share"] = 0.4
@@ -1074,7 +1379,7 @@ func _cards() -> void:
 	for k in 6:
 		_rake_now()
 		steps.append(roundi((m.burn_dps / base - 1.0) * 100.0))
-	_card("dmfan", steps == [25, 50, 75, 100, 100, 100], "25% stronger a rake, up to 100%", "six rakes: %s%%" % str(steps))
+	_card("dmfan", steps == [10, 20, 30, 40, 40, 40], "10% stronger a rake, up to 40%", "six rakes: %s%%" % str(steps))
 	await _only("dmdrag")
 	m = _put(home + Vector2(1.5, 0), true, L)
 	var r1: float = K.ring_r()
@@ -1104,7 +1409,7 @@ func _cards() -> void:
 	await _go(0.6)
 	K.blaze = 0.9
 	K._rip(home, K.ring_r(), 1.0, 0, false)
-	_card("dmearth", m.burn_t > 0.0 and _near(K.blaze, 0.45), "Burns stay, the ring shrinks by only 50%", "still burning %s; the ring's way from %.2f to %.2f" % [str(m.burn_t > 0.0), 0.9, K.blaze])
+	_card("dmearth", m.burn_t > 0.0 and _near(K.blaze, 0.27), "Burns stay, the ring shrinks by only 70%", "still burning %s; the ring's way from %.2f to %.2f" % [str(m.burn_t > 0.0), 0.9, K.blaze])
 	await _only("dmtwice")
 	m = _put(home + Vector2(1.4, 0), true, L)
 	K.N["burn"]["share"] = 0.0001
@@ -1114,10 +1419,10 @@ func _cards() -> void:
 	var first: float = l1 - m.life
 	l1 = m.life
 	var when := 0.0
-	while m.life > l1 - first * 0.3 and when < 2.0:
+	while m.life > l1 - first * 0.2 and when < 2.0:
 		await M.get_tree().process_frame
 		when += M.get_process_delta_time()
-	_card("dmtwice", _near((l1 - m.life) / first * 100.0, 50.0, 0.08) and _near(when, 1.0, 0.07), "again after 1 second for 50% of the damage", "after %.2f s, %.0f%% of the first" % [when, (l1 - m.life) / first * 100.0])
+	_card("dmtwice", _near((l1 - m.life) / first * 100.0, 35.0, 0.1) and _near(when, 1.0, 0.07), "again after 1 second for 35% of the damage", "after %.2f s, %.0f%% of the first" % [when, (l1 - m.life) / first * 100.0])
 	K.N["burn"]["share"] = 0.4
 	await _only("dmrites")
 	m = _put(home + Vector2(4.6, 0), true, L)
@@ -1174,7 +1479,7 @@ func _cards() -> void:
 	m.world = home + Vector2(2.5, 0)
 	await _go(0.2)
 	got = pct.call(l1 - m.life)
-	_card("dmunquench", _near(wide, 0.5) and l1 >= L and _near(got, 60.0) and m.burn_t > 0.0, "never below 50% (3.5 tiles); who steps in takes 60% and Burns", "after 6 s with no fire %.0f%%, %.1f tiles; %.0f%%, burning" % [wide * 100.0, K.ring_r(), got])
+	_card("dmunquench", _near(wide, 0.3) and l1 >= L and _near(got, 60.0) and m.burn_t > 0.0, "never below 30% (2.9 tiles); who steps in takes 60% and Burns", "after 6 s with no fire %.0f%%, %.1f tiles; %.0f%%, burning" % [wide * 100.0, K.ring_r(), got])
 	await _only("dmcloser")
 	m = _put(home + Vector2(3.0, 0), true, L)
 	stood = m.world

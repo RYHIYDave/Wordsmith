@@ -33,6 +33,7 @@
 import type { Ramp } from '../art/kit';
 import { CYAN } from '../art/kit';
 import { FRIEND_RIM } from '../art/hero3_knight';
+import { DEMON_ANEW, drawDemonAnew } from '../art/demon_anew';
 import type { GameView, PaintView } from '../art/skin';
 import { add, cross, elbowFor, lerp3, mul, norm, solve, standing, sub } from '../art/skeleton';
 import type { Bones, Build, Posed, Rot, Skeleton, V3 } from '../art/skeleton';
@@ -654,7 +655,7 @@ export function paintDemon(build: (k: Kit) => Built, view: GameView, pose: Bones
   const farL = nearOf(add(s.pelvis, [0, 20, 6])) < nearOf(s.pelvis);
   const k: Kit = { sc, s, far: (piece) => (piece.endsWith('L') ? farL : piece.endsWith('R') ? !farL : false), tail, paws, palm: more.palm, wings: more.wings, grip: more.grip, glow: more.glow, jaw: more.jaw, rest };
   const built = build(k);
-  const d = draw(sc, pv, RIG_CANVAS.ax, RIG_CANVAS.ay, roomFor(), undefined, FRIEND_RIM);
+  const d = DEMON_ANEW.on ? drawDemonAnew(k, sc, built, pv, RIG_CANVAS.ax, RIG_CANVAS.ay, roomFor()) : draw(sc, pv, RIG_CANVAS.ax, RIG_CANVAS.ay, roomFor(), undefined, FRIEND_RIM);
   built.flames.forEach((f, i) => fireBehind(d, sc.at(f.p), f.size, t + i * 0.37, f.deep ?? 10));
   // (none at all where a move says its fire is out, dev/shadow_moves.ts its burning out: a fire of no size is still a white speck)
   built.floor.forEach((p, i) => {

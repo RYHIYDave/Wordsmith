@@ -1775,7 +1775,13 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var art = hero.art
 	if art == null:
 		return
-	var side := 0 if art.sides() == 2 else BakedHero.SIDES.find("toward")
+	# (the Demon from in front to his right: straight at him his wings are wider than the box)
+	if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW:
+		# (a size smaller, painted so: tools/demon_anew_bake.ts)
+		if _doll_art == null:
+			_doll_art = hero.kit.pictures("doll")
+		art = _doll_art
+	var side := 0 if art.sides() == 2 or hero.cls == "demon" else BakedHero.SIDES.find("toward")
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
 		return
@@ -1801,6 +1807,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	_doll_tails.step(_dt, p.get("tails", []), ax, ay, 1.0, 0.0, 0.0)
 	_doll_tails.refresh()
 	var at := feet
+	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
+	if hero.cls == "demon":
+		at += Vector2(-6.0 * K, -10.0 * K)
 	for over in [false, true]:
 		var t = _doll_tails
 		var tr: Rect2i = t.box[over]
@@ -1808,7 +1817,36 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 			_clip_blit(t.tex[over], Rect2(at.x + (tr.position.x - t.HW) / 2.0 * u, at.y + (tr.position.y - t.UP) / 2.0 * u, tr.size.x / 2.0 * u, tr.size.y / 2.0 * u), Rect2(tr.position, tr.size), box)
 		if not over:
 			var tex: AtlasTexture = f["tex"]
-			_clip_blit(tex.atlas, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), tex.region, box)
+			# (THE DEMON PAINTED ANEW: his dots coloured in a glass of its own, then drawn as any picture)
+			var glass = _doll_glass(f) if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW else null
+			if glass != null:
+				_clip_blit(glass, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), Rect2(Vector2.ZERO, tex.region.size), box)
+			else:
+				_clip_blit(tex.atlas, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), tex.region, box)
+
+
+## THE DEMON'S PICTURE COLOURED (heroes/demon_inks.gd), the talons he holds on his hands: a little view of its own, one frame of him in its corner.
+var _doll_art = null
+var _glass_view: SubViewport = null
+var _glass_him: Sprite2D = null
+var _glass_inks = null
+func _doll_glass(f: Dictionary) -> Texture2D:
+	if _glass_view == null:
+		_glass_view = SubViewport.new()
+		_glass_view.transparent_bg = true
+		_glass_view.disable_3d = true
+		_glass_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		_glass_view.size = Vector2i(240, 260)
+		_glass_him = Sprite2D.new()
+		_glass_him.centered = false
+		_glass_inks = preload("res://scripts/heroes/demon_inks.gd").new()
+		_glass_him.material = _glass_inks.mat
+		_glass_view.add_child(_glass_him)
+		add_child(_glass_view)
+	_glass_him.texture = f["tex"]
+	_glass_inks.lay(0.35, hero.kit.talon_kind(loot))
+	_glass_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return _glass_view.get_texture()
 
 
 ## A picture drawn into `dest`, only what of it lies within `clip` (the source cut to match).

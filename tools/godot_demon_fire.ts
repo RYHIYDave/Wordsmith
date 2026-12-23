@@ -23,6 +23,7 @@ import type { ShadowMove } from '../src/dev/shadow_moves';
 import { solve } from '../src/art/skeleton';
 import type { Posed, V3 } from '../src/art/skeleton';
 import { SHADOW_MIRRORS } from '../src/art/shadow_art';
+import { DEMON_ANEW } from '../src/art/demon_anew';
 import { MORE_TURN } from '../src/art/sides_more';
 import type { MoreSide } from '../src/art/sides_more';
 
@@ -53,6 +54,8 @@ for (let i = 0; i < 14; i++) {
 
 // WHERE HE BURNS
 const SIDES: MoreSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
+// (his hands as he holds them since he is painted anew: src/dev/shadow_moves.ts holding)
+DEMON_ANEW.on = !process.argv.includes('mirrors');
 const moves = shadowMoves();
 const at30 = (n: number): number[] => Array.from({ length: n }, (_, i) => i / 30);
 const over = (t0: number, t1: number, n: number): number[] => Array.from({ length: n }, (_, i) => t0 + ((t1 - t0) * i) / (n - 1));
@@ -88,7 +91,8 @@ const lens: Record<string, number> = {};
 let points = 0;
 for (const key of Object.keys(lists)) {
   at[key] = SIDES.map((side) => {
-    const of = (SHADOW_MIRRORS as Record<string, MoreSide | undefined>)[side];
+    // (since he is painted anew, tools/demon_anew_bake.ts, each of his eight sides is truly turned; `mirrors`: as the pictures before, three of them mirrored)
+    const of = process.argv.includes('mirrors') ? (SHADOW_MIRRORS as Record<string, MoreSide | undefined>)[side] : undefined;
     // (his roar, among the man's own pictures, is truly turned from every side)
     const flip = of !== undefined && key !== '200';
     const turn = MORE_TURN[flip ? (of as MoreSide) : side];
