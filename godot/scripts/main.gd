@@ -1545,6 +1545,9 @@ func _ready() -> void:
 	# (its pictures read ahead; `--eyeahead=0` for a run without, to time it)
 	if _arg("eyeahead") != "":
 		load("res://scripts/boss_cines/eye.gd").READ_AHEAD = _arg("eyeahead") == "1"
+	# (THE PRINCE PAINTED ANEW, off: `--princeanew=1`: prince_anew.gd PRINCE_ANEW)
+	if _arg("princeanew") != "":
+		preload("res://scripts/prince_anew.gd").PRINCE_ANEW = _arg("princeanew") == "1"
 	# (THE PRINCE'S ENTRANCE, off till his yes: `--princeintro=1`: boss_cines/prince.gd)
 	if _arg("princeintro") != "":
 		load("res://scripts/boss_cines/prince.gd").PRINCE_INTRO = _arg("princeintro") == "1"
@@ -5840,6 +5843,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (NOBODY TOUCHES HIM IN AN ENTRANCE: --only=scenesafe [--bosskind=chained], check_scene_safe.gd)
 	if _arg("only") == "scenesafe":
 		await preload("res://scripts/check_scene_safe.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PRINCE PAINTED ANEW, his moves pictured and fought: check_prince_anew.gd)
+	if _arg("only") == "princeanew":
+		await preload("res://scripts/check_prince_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRINCE'S ENTRANCE CUT SHORT: --only=princecut --princeintro=1, check_prince_cut.gd)

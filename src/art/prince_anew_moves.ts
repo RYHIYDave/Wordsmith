@@ -85,6 +85,8 @@ const LIVE: Extra = { flex: 0, fan: 0, lady: 0, crack: 0, off: null, drop: null,
 export interface PaMove {
   name: string; fps: number; n: number; long: number; loop?: boolean;
   pose: (t: number) => P;
+  /** Before its first moment (the cloth's lead): what he was doing; else he stands as it begins. */
+  before?: (t: number) => P;
   x?: (t: number) => Partial<Extra>;
   /** The game carries him so: his own lengths a second, forward. */
   go?: (t: number) => number;
@@ -137,7 +139,7 @@ function walkFoot(u0: number): [number, number, number] {
 const walkPose = (t: number): P => {
   const a = (t / WT) * TAU, [lx, lz, lp] = walkFoot(t / WT + 0.5), [rx, rz, rp] = walkFoot(t / WT);
   const body: P = { px: 3, py: 1.1 * Math.sin(a), pz: -4 + 1.8 * Math.cos(2 * a), pitch: 13, bend: 3, roll: 2.4 * Math.sin(a), side: 1.4 * Math.sin(a), yaw: -8 + 10 * Math.sin(a), twist: 4 - 15 * Math.sin(a), faceTurn: 3 + 4 * Math.sin(a), faceUp: 8, faceTilt: -4 + 3 * Math.sin(a) };
-  return { ...arms(body, [-13 - 2 * Math.cos(a), 21, -8 + 2 * Math.sin(2 * a)], [20 + 2 * Math.sin(a), -12, 8], -40, 30), ...blade(-8 + 4 * Math.sin(a), 24 + 3 * Math.sin(2 * a)), ...footOn(B, 'L', plant([lx + 3, 6], 14, lp), lz), ...footOn(B, 'R', plant([rx + 3, -5], -8, rp), rz), ...knee(14, -10), wRoll: 0 };
+  return { ...arms(body, [-13 - 2 * Math.cos(a), 21, -8 + 2 * Math.sin(2 * a)], [20 + 2 * Math.sin(a), -12, 8], -40, 30), ...blade(-12 + 4 * Math.sin(a), 48 + 3 * Math.sin(2 * a)), ...footOn(B, 'L', plant([lx + 3, 6], 14, lp), lz), ...footOn(B, 'R', plant([rx + 3, -5], -8, rp), rz), ...knee(14, -10), wRoll: 0 };
 };
 const mixP = (a: P, b: P, k: number): P => { const o: Record<string, number> = { lhIn: 0, rhIn: 0 }, A = { ...R, ...a } as never as Record<string, number>, Z = { ...R, ...b } as never as Record<string, number>; for (const f of FIELDS) o[f] = A[f] + (Z[f] - A[f]) * k; return o as P; };
 const SETOFF: PaMove = { name: 'setOff', fps: 30, n: 7, long: 0.2, pose: (t) => { const u = clamp(t / 0.2), g = u * u * (3 - 2 * u), p = mixP(R, walkPose(0), g); p.pz = (p.pz as number) - 5 * Math.sin(Math.PI * u); p.lfz = (p.lfz as number) + 3 * Math.sin(Math.PI * u); p.rfz = (p.rfz as number) + 2 * Math.sin(Math.PI * u); return p; }, go: (t) => PACE * clamp(t / 0.2) };
@@ -271,13 +273,13 @@ const DRAWN_: P = { ...arms({ px: -8, pz: -15, yaw: 14, twist: 20, pitch: -6, be
 const OPEN: P = { ...arms({ px: 3, pz: 3.4, yaw: -4, twist: -4, pitch: 0, bend: -16, side: 0, faceTurn: 2, faceUp: 46, faceTilt: 0, ...knee(14, -6) }, [2, 27, 15], [6, -18, 25], -20, 10), ...blade(-50, 66) };
 const MIDNIGHT: PaMove = {
   name: 'midnight', fps: 30, n: 79, long: 2.6, strike: NS,
-  x: (t) => ({ warn: smooth(0.36, 0.5, t) * (t < 0.98 ? 1 : 0), fog: 1 + 1.5 * smooth(0.95, 1.0, t) * (1 - smooth(1.5, 2.1, t)), flex: t > 2.24 && t < 2.56 ? 0.9 * Math.sin(Math.PI * clamp((t - 2.24) / 0.32)) : 0 }),
+  x: (t) => ({ warn: smooth(0.36, 0.5, t) * (t < 0.98 ? 1 : 0), fog: 1 + 1.5 * smooth(0.95, 1.0, t) * (1 - smooth(1.5, 2.1, t)), flex: t > 2.24 && t < 2.56 ? 0.55 * Math.sin(Math.PI * clamp((t - 2.24) / 0.32)) : 0 }),
   pose: through([
     [0, {}], [0.24, { ...arms({ pz: -4, bend: -4, faceUp: 14, yaw: 0 }, [16, 4, 4], [10, -10, 14], -40, 20), ...blade(0, 86) }], [0.5, DRAWN_], [0.64, shake(DRAWN_, 1, 0.3)], [0.77, shake({ ...DRAWN_, pz: -16.5, bend: -19 }, 2, 0.3)], [f30(26), { ...DRAWN_, pz: -17, bend: -20 }],
     [NS[0], { ...DRAWN_, pitch: 4, pz: -13, bend: -26 }], [NS[1], OPEN], [1.1, { ...OPEN, pz: 4.2, bend: -20 }], [1.3, { ...OPEN, pz: 3.6, bend: -18 }],
     [1.65, { ...OPEN, yaw: R.yaw + 180, faceTurn: 190, wAz: 140, wEl: 58, faceUp: 26, ...arms({ yaw: R.yaw + 180, twist: -4, bend: -14, pitch: 0 }, [-2, -27, 13], [-6, 18, 24], -20, 10) }],
     [2.0, { ...OPEN, yaw: R.yaw + 360, faceTurn: 364, wAz: 330, wEl: 60, faceUp: 14, ...arms({ yaw: R.yaw + 360, twist: 2, bend: -10, pitch: 0 }, [6, 25, 9], [8, -20, 20], -20, 10) }],
-    [2.24, { ...arms({ yaw: R.yaw + 360, pz: -4, bend: 2, pitch: 4, faceTurn: 364, faceUp: 4 }, [12, 16, 0], [19, -20, 6], -40, 10), ...blade(345, -50) }], [2.4, { ...arms({ yaw: R.yaw + 360, pz: -5, bend: 2, pitch: 5, faceTurn: 364, faceUp: 4 }, [14, 10, -2], [20, -19, 3], -50, 0), ...blade(345, -50) }],
+    [2.24, { ...arms({ yaw: R.yaw + 360, pz: -4, bend: 2, pitch: 4, faceTurn: 364, faceUp: 4 }, [12, 16, 0], [19, -23, 12], -40, 20), ...blade(338, -56) }], [2.4, { ...arms({ yaw: R.yaw + 360, pz: -5, bend: 2, pitch: 5, faceTurn: 364, faceUp: 4 }, [14, 10, -2], [19, -23, 9], -50, 20), ...blade(338, -58) }],
     [2.6, { yaw: R.yaw + 360, faceTurn: R.faceTurn + 360, wAz: R.wAz + 360 }],
   ], NS, feetOf({
     R: { start: R0, moves: [{ t0: 0.1, t1: 0.4, to: { ...R0, pitch: 26 } }, { t0: NS[0], t1: 1.0, to: { ...R0, pitch: 52 } }, { t0: 1.3, t1: 2.0, to: { ...R0, turn: R0.turn + 360, pitch: 50 } }, { t0: 2.1, t1: 2.3, to: { ...R0, turn: R0.turn + 360 } }] },
@@ -311,7 +313,7 @@ export const PA_MOVES: Record<string, PaMove> = {
 };
 export const bonesAt = (m: PaMove, t: number): Skeleton => {
   const u = m.loop ? ((t % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, t));
-  return solve(B, { ...R, ...m.pose(u) } as Posed);
+  return solve(B, { ...R, ...(t < 0 && m.before ? m.before(t) : m.pose(u)) } as Posed);
 };
 export const extraAt = (m: PaMove, t: number): Extra => ({ ...LIVE, ...(m.x?.(m.loop ? ((t % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, t))) ?? {}) });
 
@@ -337,7 +339,7 @@ export function clothOf(m: PaMove): Cloth[] {
   const pos: V3[][][] = [], vel: V3[][][] = [];
   const link = LONG / (ROWS - 1);
   const wide = (i: number): number => { const w0 = (HELD * D * 8.2), k = i / (ROWS - 1); return (w0 + (HEM - w0) * k ** 0.9) / (COLS - 1); };
-  let s0 = bonesAt(m, m.loop ? -lead : 0);
+  const s0 = bonesAt(m, m.loop || m.before ? -lead : 0);
   const tops = (s: Skeleton, p: number, j: number): V3 => { const w = waistRing(s), a = colAng(p, j); return add(w.c, add(mul(w.f, Math.cos(a) * w.rx), mul(w.l, Math.sin(a) * w.ry))); };
   for (let p = 0; p < PANELS; p++) {
     pos.push([]); vel.push([]);
@@ -349,10 +351,10 @@ export function clothOf(m: PaMove): Cloth[] {
   const h0 = HATROOT(s0);
   let pp: V3[] = Array.from({ length: PL }, (_, i) => add(h0.at, mul(h0.way, i * PLINK))), pv: V3[] = pp.map(() => [0, 0, 0]);
   let next = 0, yaw0 = 0, om = 0, first = true;
-  const yawAt = (u: number): number => ((m.pose(m.loop ? ((u % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, u))).yaw as number) ?? R.yaw) * D;
+  const yawAt = (u: number): number => ((u < 0 && m.before ? m.before(u) : m.pose(m.loop ? ((u % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, u)))).yaw as number ?? R.yaw) * D;
   const steps = Math.round((lead + m.long) / dt) + 4;
   for (let n = 0; n <= steps && out.length < m.n; n++) {
-    const t = -lead + n * dt, s = m.loop || t >= 0 ? bonesAt(m, t) : s0;
+    const t = -lead + n * dt, s = m.loop || m.before || t >= 0 ? bonesAt(m, t) : s0;
     X += (m.go ? m.go(m.loop ? t : Math.max(0, t)) * (t >= 0 || m.loop ? 1 : t > -0.5 && m.name !== 'setOff' ? 1 : 0) : 0) * dt;
     const W = (p: V3): V3 => [p[0] + X, p[1], p[2]];
     const w = waistRing(s), legs: [V3, V3, number][] = [[s.hipL, s.kneeL, 4.6], [s.kneeL, s.ankleL, 3.9], [s.hipR, s.kneeR, 4.6], [s.kneeR, s.ankleR, 3.9], [s.ankleL, s.toeL, 2.6], [s.ankleR, s.toeR, 2.6]].map(([a, b, r]) => [W(a as V3), W(b as V3), r as number]);

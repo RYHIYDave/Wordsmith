@@ -286,7 +286,7 @@ export function build(fr: PaFrame, told: Told = {}, flat = false): { b: Solid7; 
   } else if (!told.bare) { bl = rapierSolid(b, { steel, gold, black }, s.handR, s.point, s.across, x.flex, x.warn); tip = bl[bl.length - 1]; }
   if (x.off !== null) {
     const s0 = bonesAt(own, DIES.off), [f0, l0, u0] = s0.face as Rot;
-    const th = thrown(at3(s0.head, f0, 4), [42, 10, 26], x.off, 2.6), q = th.k;
+    const th = thrown(at3(s0.head, f0, 4), [8, 40, 26], x.off, 2.6), q = th.k;
     // (it turns once over and lies face up, tipped to be seen, smiling)
     const F1 = norm([0.62, 0.0, 0.78]), a = 360 * q, f1 = norm(lerp3(spinAbout(f0, l0, a), F1, smooth(0.6, 1, q))), l1 = sq(lerp3(l0, [0, 1, 0], smooth(0.5, 1, q)), f1), u1 = cross(f1, l1);
     maskSolid(b, 'mask', M, th.p, f1, l1, u1, MASK * 1.05, 0.55, 0);
@@ -298,7 +298,7 @@ export function build(fr: PaFrame, told: Told = {}, flat = false): { b: Solid7; 
   if (x.fan > 0) {
     const fa = norm(sub(s.handL, s.elbowL)), look = sq(norm([1, 0.1, 0.12]), fa), side = cross(fa, look);
     for (let i = 0; i < 5; i++) {
-      const a = (i - 2) * 38 * x.fan, d = norm(add(mul(fa, Math.cos(a * D)), mul(side, Math.sin(a * D)))), c = at3(at3(s.handL, d, 13), look, 1.2 * (2 - i) * 0.7);
+      const a = (i - 2) * 41 * x.fan, d = norm(add(mul(fa, Math.cos(a * D)), mul(side, Math.sin(a * D)))), c = at3(at3(s.handL, d, 17), look, 1.2 * (2 - i) * 0.7);
       maskSolid(b, `fan${i}`, M, c, look, cross(d, look), d, 0.94, 0, x.warn, 10, 10);
       b.loft(`rib${i}`, trim, along([{ p: at3(s.handL, look, 0.5), x: 0.5, y: 0.5 }, { p: at3(c, d, -7), x: 0.5, y: 0.5 }], look, 4));
     }
@@ -378,7 +378,7 @@ function fitted(fr: PaFrame, b: Solid7, view: PaintView): MobCanvas {
   return { w: ax + Math.ceil(x1) + 4, h: ay + Math.ceil(y1) + 4, ax, ay };
 }
 
-export interface Painted { px: Px; ax: number; ay: number; marks: { head: [number, number]; tip: [number, number]; top: number } }
+export interface Painted { px: Px; ax: number; ay: number; mask: [number, number] | null; marks: { head: [number, number]; tip: [number, number]; top: number } }
 export function paintPa(fr: PaFrame, view: PaintView, told: Told = {}, can0: MobCanvas | null = PA_CANVAS, rim: string | null = ENEMY_RIM): Painted {
   const { s, x, m, t } = fr, { b, tip, blade } = build(fr, told), can = can0 ?? fitted(fr, b, view);
   const { w: W, h: H, ax, ay } = can, st = stage(view, ax, ay, can);
@@ -416,5 +416,5 @@ export function paintPa(fr: PaFrame, view: PaintView, told: Told = {}, can0: Mob
   }
   let top = H;
   for (let i = 0; i < W * H && top === H; i++) if (out.d[i * 4 + 3]) top = Math.floor(i / W);
-  return { px: out, ax, ay, marks: { head: st.at(s.head) as [number, number], tip: st.at(tip) as [number, number], top } };
+  return { px: out, ax, ay, mask: x.off === null ? (st.at(at3(s.head, s.face[0], 6)) as [number, number]) : null, marks: { head: st.at(s.head) as [number, number], tip: st.at(tip) as [number, number], top } };
 }

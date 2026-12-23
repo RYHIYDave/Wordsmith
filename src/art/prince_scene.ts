@@ -131,7 +131,7 @@ export function offerAt(s: number): { pose: P; say: Say } {
 // =============================================================================================
 // THE SHADOWS: the two of them as the window sees them, laid out along the floor
 
-const SIDE = { w: 220, h: 150, ax: 110, ay: 122 } as const;
+export const SIDE = { w: 220, h: 150, ax: 110, ay: 122 } as const;
 /** Every point of some solids moved. */
 function moved(bits: ReadonlyArray<Bit>, v: (p: V3) => V3, d: (p: V3) => V3): Bit[] {
   const out: Bit[] = [];
@@ -211,7 +211,10 @@ function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
     }
   return out;
 }
+/** (THE PRINCE PAINTED ANEW casts his own: tools/prince_anew_entrance_bake.ts) */
+export const HIS: { paint: ((t: number, offer: boolean, deg: number, bare: boolean) => Px) | null; t: number; offer: boolean } = { paint: null, t: 0, offer: false };
 function his(pose: P, say: Say, bare = false, more = 0): Px {
+  if (HIS.paint) return HIS.paint(HIS.t, HIS.offer, TURN - 45 + more, bare);
   const st = stage('side' as PaintView, SIDE.ax, SIDE.ay, SIDE);
   const v = spin(TURN - 45 + more);
   const { bits, s } = bitsOf(st, pose, { ...say, eye: undefined });
@@ -227,12 +230,14 @@ function hers(yaw: number, swing: number, low: number, lag: number): Px {
 }
 export function waltzShadow(t: number): Px {
   const w = waltzAt(t);
+  Object.assign(HIS, { t, offer: false });
   // (his coat left out of it on the floor: legs, and a gown; or the two of them would be one dark round)
   return cast([{ px: his(w.pose, w.say, true, apart(w.yaw)), off: 0, a: 1 }, { px: hers(w.yaw, t / ROUND, 0, 17), off: 0, a: 1 }]);
 }
 /** After the stroke: hers stands a moment, still in his arms; as he bows she steps back from him and drops her curtsey; and goes, out of the light, along the wall. */
 export function offerShadow(s: number): Px {
   const o = offerAt(s);
+  Object.assign(HIS, { t: s, offer: true });
   const back = sm(REACH, HELD, s);
   const gone = sm(HELD + 0.3, DIP + 0.2, s);
   const shapes = [{ px: his(o.pose, o.say, s < BOW, apart(STOPS) * (1 - sm(0, REACH, s))), off: 0, a: 1 }];

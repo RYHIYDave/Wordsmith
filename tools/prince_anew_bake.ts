@@ -34,7 +34,8 @@ if (arg('worker')) {
       if (x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1) console.log(`CUT by its canvas: ${side} ${list} ${i}`);
       const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
       for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
-      metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: [] });
+      const r2 = (v: number): number => Math.round(v * 5) / 10;
+      metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: (p.mask ? [{ x: r2(p.mask[0] - x0), y: r2(p.mask[1] - y0), r: 13, color: '#ffc45a', a: 0.13 }] : []) });
       bufs.push(b);
       at += b.length;
     }
