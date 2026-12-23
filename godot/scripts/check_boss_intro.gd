@@ -215,7 +215,7 @@ func run(main, hero, d: String) -> void:
 		await _unfinished()
 	elif kind == "eye":
 		await _eye()
-	elif Door.entry(kind).is_empty() and not kind in ["saltworm", "sandking"]:
+	elif Door.entry(kind).is_empty() and not kind in ["saltworm", "sandking", "flood"]:
 		_line(false, "%s: no boss of that kind (boss_door.gd ROWS)" % kind)
 	else:
 		var only_retry := OS.get_environment("WS_BOSSINTRO_RETRYONLY") == "1"
@@ -427,9 +427,10 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		q["said_before"] = worm._said_frame
 		q["walked"] = await _walk(worm.world, 12.0, func() -> bool: return _begun(q))
 		return q
-	# (THE KING OF THE OPEN DUNES: a place of its own (`--desert=1`); the hero of the story's end)
-	var f: int = int(Door.entry(kind)[1]) if kind != "sandking" else 20
-	await _onto(f, "dunes" if kind == "sandking" else "")
+	# (THE KING OF THE OPEN DUNES, THE FLOOD SPIRIT: each a place of its own (`--desert=1`); the hero of the story's end)
+	var place: String = {"sandking": "dunes", "flood": "canyon"}.get(kind, "")
+	var f: int = int(Door.entry(kind)[1]) if place == "" else 20
+	await _onto(f, place)
 	var boss = _boss(kind)
 	if boss == null:
 		_line(false, "%s: floor %d has him" % [tag, f])
@@ -753,7 +754,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			_line(bool(w.get("working", false)) and Vector2(w["boss_at"]).distance_to(P["was"]) < 0.001 and (int(P["moved"]) <= 1 or (Cine.spec_of(kind).get("walks", false) and float(P["moved_by"]) <= 0.12)) and float(P["step"]) <= 24.0,
 				"ON: he is never seen to change place: at his work already as the hero was set down outside (%s), still there as the gate fell (%s); through his entrance his place on the floor changed %d time(s) (%.2f tiles: his vault's own carry, as its pictures carried him), the most he was drawn moved in one frame %.1f px (at %.2f s)" % [w.get("boss_at"), P["was"], int(P["moved"]), float(P["moved_by"]), float(P["step"]), float(P["step_t"])])
 		# (NO HARM TO THE HERO in it: no life, no barrier lost; THE THROW: how far, and onto clear floor, in this laying)
-		var lay: String = str(load("res://scripts/new_floor.gd").pick.get("floor%d" % int(Door.entry(kind)[1]) if not Door.entry(kind).is_empty() else ("dunes" if kind == "sandking" else "salt"), "as today"))
+		var lay: String = str(load("res://scripts/new_floor.gd").pick.get("floor%d" % int(Door.entry(kind)[1]) if not Door.entry(kind).is_empty() else {"sandking": "dunes", "flood": "canyon"}.get(kind, "salt"), "as today"))
 		_line(h.life >= life_h - 0.01 and h.barrier >= barrier_h - 0.01, "ON: the hero lost no life and no barrier in his entrance (life %.0f to %.0f, barrier %.0f to %.0f: none lost; a barrier fills again by itself)" % [life_h, h.life, barrier_h, h.barrier])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "throw"):
 			var from: Vector2 = X.get("from", Vector2.INF)

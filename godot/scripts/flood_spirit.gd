@@ -181,7 +181,7 @@ func _init() -> void:
 
 func set_up(D, h) -> void:
 	canyon = D
-	canyon.stormer = true
+	canyon.stormer = self
 	hero = h
 	position = Iso.to_screen(D.land["hall"]["x"], D.land["hall"]["y"]).round()
 	home = Vector2(D.land["hall"]["x"], D.land["hall"]["y"])

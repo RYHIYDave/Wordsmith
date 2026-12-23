@@ -65,6 +65,9 @@ static func lay(mgr) -> void:
 	var m = mgr.call_up_as(d, Vector2(D.land["hall"]["x"], D.land["hall"]["y"]), -22, Vector2(0.7, 0.7))
 	m.state = "sleep"
 	m.h2._begin(m)
+	# (written down as the floor's own bosses are, to be laid again if he falls: main.gd _retry_wake, canyon.gd again)
+	d.merge({"id": m.id, "x": m.world.x, "y": m.world.y, "packId": -22, "state": "sleep"}, true)
+	mgr.boss_recs = [{"m": d, "def": mgr._defs["flood"], "figure": d["figure"], "drawn": d["figure"]}]
 
 
 func gait() -> Dictionary:

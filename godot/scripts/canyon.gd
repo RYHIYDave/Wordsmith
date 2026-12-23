@@ -54,10 +54,10 @@ var grey := 0.0
 var bolt := 0.0
 var _ran := 40.0
 ## (how far the shafts have gone out before it, 0 to 1: one after another toward the hall, whose own is the last of SHAFTS; `stormer`: the
-## spirit is here, and the turn is its own to make: `_turn` leaves it be)
+## spirit (flood_spirit.gd), if it is here, and the turn is its own to make: `_turn` leaves it be)
 const SHAFTS := 10
 var out := 0.0
-var stormer := false
+var stormer = null
 var beams: Array = []
 ## (the spirit's lamp: where, and how strongly it lights the hall round it)
 var lamp := Vector3(0, 0, 0)
@@ -944,7 +944,7 @@ const CLIMB_AT := 6.4
 const COMES_AT := 11.9
 
 func _turn(dt: float) -> void:
-	if stormer:
+	if stormer != null:
 		return
 	if turn < 0.0:
 		if hero.alive and hero.world.distance_to(Vector2(hall.x, hall.y)) < hall.z - 4.2 and not hunted():
@@ -980,6 +980,23 @@ func _turn(dt: float) -> void:
 		main.sfx.play("colossus_wave", -2.0)
 		hero.kick(2.0)
 		flood_comes.emit()
+
+
+## The storm gone and the sun in the hall again, the spirit of the fight he fell in taken away, the one laid again beginning its wait
+## (main.gd _retry_wake).
+func again() -> void:
+	if stormer != null and is_instance_valid(stormer):
+		stormer.queue_free()
+	stormer = null
+	for k in ["out", "dark", "climb", "grey", "bolt"]:
+		set(k, 0.0)
+	flow = 1.0
+	pour = 1.0
+	lamp = Vector3.ZERO
+	for m in monsters.list:
+		if is_instance_valid(m) and m.kind == "flood" and not m.dead:
+			m.state = "sleep"
+			m.h2._begin(m)
 
 
 ## The small map's colour of tile `i`: rock, floor, and the floor under a shaft.

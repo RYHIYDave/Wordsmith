@@ -773,7 +773,7 @@ static var BOSS_RETRY := true
 ## (each put here only once its check has it right, every row: check_boss_retry.gd; not: floor 9's side bosses (an ordinary fall), the
 ## Warped Wordsmith (the bottom of the shaft is an endless level: a death there is the hero's end, as before))
 const RETRY_KINDS := ["warden", "headsman", "amalgam", "chained", "fleshmancer", "unfinished", "queen", "cantor", "stag", "crier",
-	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth", "saltworm", "sandking"]
+	"eye", "ratking", "scraper", "quill", "physician", "censor", "princess", "prince", "gqueen", "gking", "moth", "saltworm", "sandking", "flood"]
 ## (for the check only: kinds tried before they are put among RETRY_KINDS: check_boss_retry.gd)
 static var RETRY_TRY: Array = []
 ## (for the check only: what the search for where he wakes found, printed)
@@ -11394,9 +11394,9 @@ func _retry_wake() -> void:
 	if quest610 != null and quest610.pillars != null and is_instance_valid(quest610.pillars):
 		quest610.pillars.pillars = []
 		quest610.pillars.queue_redraw()
-	# (the salt flat still and whole, nothing of his fight left on it: salt.gd again)
-	if salt != null and is_instance_valid(salt):
-		salt.again()
+	# (the salt flat still and whole, the canyon's storm gone, nothing of his fight left there: salt.gd, canyon.gd again)
+	if desert != null and is_instance_valid(desert) and desert.has_method("again"):
+		desert.again()
 	if _touch != null:
 		_touch.lock = null
 	# (nothing of the floor's beside him as he wakes: each drawn off its post sent back to it, and the spot itself moved out to where
