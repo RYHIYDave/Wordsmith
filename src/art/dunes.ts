@@ -30,8 +30,10 @@ export const BONE: readonly RGB[] = ['#2a2138', '#4b4058', '#6d6072', '#938791',
 
 /** Which laying of the floor this is (0 the first; tools/godot_dunes.ts, WS_DUNES): its own dice for all that is not set. */
 export const LAYING = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.WS_DUNES ?? 0);
-const S0 = LAYING * 1000;
-const lay = (k: number, a: number, b: number): number => (LAYING === 0 ? (a + b) / 2 : a + (b - a) * rnd(k, LAYING, 77));
+/** (the dice of each laying: those whose ground hides nothing, of the numbers tried) */
+const DICE = [0, 3, 12, 10][LAYING] ?? LAYING;
+const S0 = DICE * 1000;
+const lay = (k: number, a: number, b: number): number => (LAYING === 0 ? (a + b) / 2 : a + (b - a) * rnd(k, DICE, 77));
 
 export const LAND = { w: 206, h: 148 } as const;
 /** THE BOSS'S GROUND: smooth sand `r` tiles round, the high dunes from there to `rim`. */
@@ -193,7 +195,7 @@ function bowl(x: number, y: number): [number, number] {
 function banks(e: number, eye: number): number {
   if (e <= 0) return 0;
   // (toward the eye never steeper than hides the ground behind)
-  const s = 0.425 + 0.11 * step(0, 0.9, -eye);
+  const s = 0.39 + 0.09 * step(0, 0.9, -eye);
   const top = 6.8;
   const up = (t: number): number => (t < 1.2 ? (t * t) / 2.4 : t - 0.6);
   return s * (e <= top ? up(e) : up(top) * Math.max(0.25, 1 - (e - top) / 17));
@@ -246,7 +248,7 @@ export function foldAt(x: number, y: number): number {
  * letters stand at them (LETTERS); something else could, and the ground and the way through would be the same. */
 export const STONES: readonly (readonly [number, number, number])[] = [
   [...along(17, 9.5), 1.0], [...along(40, -8.5), 0.9], [...along(62, 8), 0.8], [...along(103, -10), 0.9], [...along(121, 10), 0.9],
-  [108.2, 105.6, 1.2], [122.6, 108.6, 1.2], [114, 120.4, 1.0], [103.4, 115.2, 0.9], [128, 116.5, 0.9],
+  [108.2, 105.6, 1.2], [119.4, 103.4, 1.1], [114, 120.4, 1.0], [103.4, 115.2, 0.9], [128, 116.5, 0.9],
   [...along(WAY_LONG - 42, 8.5), 0.55], [...along(WAY_LONG - 27, -8.5), 0.8],
 ];
 /** The drift round a great stone: heaped high on the side the wind comes from, a long tail in its lee. */
@@ -254,7 +256,7 @@ function mound(P: readonly [number, number, number], x: number, y: number): numb
   const dx = x - P[0] + 1.6, dy = y - P[1];
   if (dx > 11.7 || dx < -7 || dy > 8.3 || dy < -8.3) return 0;
   const r = Math.hypot(dx * (dx > 0 ? 0.6 : 1), dy * 0.85);
-  return r > 7 ? 0 : 0.9 * P[2] * (1 - smooth(r / 7)) * (0.75 + 0.5 * vn(x / 2.2, y / 2.2, 43));
+  return r > 7 ? 0 : 0.8 * P[2] * (1 - smooth(r / 7)) * (0.75 + 0.5 * vn(x / 2.2, y / 2.2, 43));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -300,8 +302,8 @@ function axes(yaw: number, lean: number, roll: number): { u: V3; v: V3; w: V3 } 
 /** What still lies on this floor of the sentence: a letter at each of the STONES, a third to a half of it under the sand. */
 const LYING: readonly [string, number, number, number, number, number, V3[]?][] = [
   // [letter, how high its middle over the land there, dot size, yaw, lean, roll, broken]
-  ['E', 0.95, 1.3, -20, 42, -15], ['N', 1.0, 1.3, -8, 30, 17], ['S', 0.5, 1.2, -24, 60, -12], ['E', 0.8, 1.2, -14, 48, 24, [[-1, -0.6, -6.2]]], ['R', 0.9, 1.25, -18, 38, -20],
-  ['A', 0.75, 1.42, -24, 50, 13], ['R', 2.15, 1.36, 4, 12, 9, [[1, -0.9, 1.9]]], ['N', 0.35, 1.25, -22, 58, -26], ['S', 0.7, 1.2, 10, 22, 14, [[0, 1, 5.4]]], ['A', 0.85, 1.25, 6, 24, -21],
+  ['E', 0.95, 1.3, -20, 42, -15], ['N', 1.0, 1.3, -8, 30, 17], ['S', 1.1, 1.25, -24, 60, -12], ['E', 1.9, 1.3, -14, 40, 20], ['R', 0.9, 1.25, -18, 38, -20],
+  ['A', 0.75, 1.42, -24, 50, 13], ['R', 2.15, 1.36, 4, 12, 9, [[1, -0.9, 1.9]]], ['N', 0.35, 1.25, -22, 58, -26], ['N', 1.3, 1.25, -6, 30, 14], ['A', 0.85, 1.25, 6, 24, -21],
   ['E', 0.8, 1.3, -26, 46, 16], ['A', 0.3, 1.2, -16, 62, -30],
 ];
 export const LETTERS: readonly Letter[] = LYING.map(([ch, z, size, yaw, lean, roll, cut], i) => ({

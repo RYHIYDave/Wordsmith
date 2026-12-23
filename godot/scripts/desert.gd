@@ -22,13 +22,13 @@ static var DESERT := false
 const Iso := preload("res://scripts/iso.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
-const DIR := "res://assets/dunes/"
 const PRINTS := 6000
 const FILL := 40.0
 const GRAINS := 900
 ## (a step along the shadows on the screen: the light goes along (0.965, -0.262), 25 degrees over the sand: art/dunes.ts SUN)
 const LIGHT := Vector2(0.965, -0.262)
 const AWAKE_MOST := 50
+const GIVE_UP := 22.0
 const WAKE := {"open": 13.0, "over": 14.0, "under": 3.6}
 const SOFT_PACE := 0.42
 const KNEE := 13.0
@@ -76,7 +76,12 @@ var _slow := 0.0
 var _slide_t := 0.0
 
 
-func _init() -> void:
+## (its files: the laying dealt this visit, new_floor.gd: assets/dunes/, dunes_n1/, ...)
+var DIR := "res://assets/dunes/"
+
+
+func _init(from := "res://assets/dunes/") -> void:
+	DIR = from
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "land.json"))
 	_g = int(land["hg"])
 	_tw = int(land["w"])
@@ -633,6 +638,13 @@ func _wait_and_wake(dt: float) -> void:
 		if P["out"]:
 			if P.has("rising"):
 				_rise(P, dt)
+			elif not P["all"].is_empty():
+				# (run past and left behind: they give him up, and wait where they are till he comes again)
+				var L: Array = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
+				P["all"] = L
+				if not L.is_empty() and L.all(func(m): return m.world.distance_squared_to(h) > GIVE_UP * GIVE_UP):
+					awake -= L.size()
+					_rest(P)
 			continue
 		var c: Vector2 = P["at"]
 		var d := h.distance_to(c)
@@ -647,8 +659,13 @@ func _wait_and_wake(dt: float) -> void:
 		for m in P["all"]:
 			if is_instance_valid(m):
 				near = minf(near, m.world.distance_to(h))
-		if near > float(WAKE[how]) or (awake + P["all"].size() > AWAKE_MOST and near > 7.0):
+		if near > float(WAKE[how]):
 			continue
+		# (more than a phone should move at once: those furthest from him rest first; none far enough, these wait)
+		if awake + P["all"].size() > AWAKE_MOST:
+			awake -= _rest_far(h, awake + P["all"].size() - AWAKE_MOST)
+			if awake + P["all"].size() > AWAKE_MOST and near > 4.0:
+				continue
 		P["out"] = true
 		awake += P["all"].size()
 		for m in P["all"]:
@@ -661,6 +678,34 @@ func _wait_and_wake(dt: float) -> void:
 		for m in P["all"]:
 			if is_instance_valid(m):
 				m.wake_up()
+
+
+## A pack gives him up: held again where its own stand, in plain sight.
+func _rest(P: Dictionary) -> void:
+	P["out"] = false
+	P["how"] = "open"
+	var c := Vector2.ZERO
+	for m in P["all"]:
+		m.state = "sleep"
+		m.held_in = true
+		c += m.world
+	P["at"] = c / maxi(1, P["all"].size())
+
+
+## The packs furthest behind rest till `n` fewer are awake: only those wholly off his screen. How many.
+func _rest_far(h: Vector2, n: int) -> int:
+	var out := 0
+	var L: Array = _packs.values().filter(func(P): return P["out"] and not P.has("rising") and not P["all"].is_empty())
+	for P in L:
+		P["all"] = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
+		P["near"] = P["all"].reduce(func(v, m): return minf(v, m.world.distance_to(h)), 99.0)
+	L.sort_custom(func(a, b): return a["near"] > b["near"])
+	for P in L:
+		if out >= n or float(P["near"]) < 13.0:
+			break
+		out += P["all"].size()
+		_rest(P)
+	return out
 
 
 ## UP OUT OF THE SAND, round him: one after another, each in a spray of it.
@@ -812,7 +857,7 @@ void vertex() {
 	what = INSTANCE_CUSTOM;
 	at = VERTEX;
 	// (a gust takes one stretch of the crest and leaves the next: a strip with none is folded away, and costs nothing)
-	gust = smoothstep(0.42, 0.72, vn(vec2(now * 0.35 + what.x * 9.0, what.z * 0.16 - now * 0.12)));
+	gust = smoothstep(0.36, 0.66, vn(vec2(now * 0.35 + what.x * 9.0, what.z * 0.16 - now * 0.12)));
 	if (gust * what.y < 0.2) { VERTEX = vec2(0.0); }
 }
 void fragment() {

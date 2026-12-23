@@ -170,12 +170,12 @@ function packLetters(): void {
 // WHO IS ON IT. THE SIX KINDS OF THE DESERT, and who stands in for each till it is in the game: change this table alone.
 
 const KINDS: Record<string, { from: string; kind: string; name: string; life: number; dmg: number; speed: number; xp: number }> = {
-  jackal: { from: 'floor11', kind: 'hound', name: 'Jackal', life: 58, dmg: 14, speed: 3.1, xp: 20 },
-  dust_devil: { from: 'floor8v3', kind: 'devil', name: 'Dust Devil', life: 52, dmg: 14, speed: 2.6, xp: 20 },
-  grub: { from: 'floor6v3', kind: 'rubbling', name: 'Beetle Grub', life: 34, dmg: 10, speed: 2.1, xp: 13 },
-  raider: { from: 'floor10v3', kind: 'dagger', name: 'Raider', life: 74, dmg: 18, speed: 2.6, xp: 26 },
-  raider_archer: { from: 'floor3v4', kind: 'archer', name: 'Raider Archer', life: 46, dmg: 13, speed: 2.4, xp: 22 },
-  giant: { from: 'floor6v3', kind: 'qgolem', name: 'Sand Giant', life: 520, dmg: 42, speed: 1.1, xp: 150 },
+  jackal: { from: 'floor11', kind: 'hound', name: 'Jackal', life: 150, dmg: 20, speed: 3.1, xp: 20 },
+  dust_devil: { from: 'floor8v3', kind: 'devil', name: 'Dust Devil', life: 135, dmg: 20, speed: 2.6, xp: 20 },
+  grub: { from: 'floor6v3', kind: 'rubbling', name: 'Beetle Grub', life: 90, dmg: 15, speed: 2.1, xp: 13 },
+  raider: { from: 'floor10v3', kind: 'dagger', name: 'Raider', life: 190, dmg: 26, speed: 2.6, xp: 26 },
+  raider_archer: { from: 'floor3v4', kind: 'archer', name: 'Raider Archer', life: 120, dmg: 19, speed: 2.4, xp: 22 },
+  giant: { from: 'floor6v3', kind: 'qgolem', name: 'Sand Giant', life: 1300, dmg: 58, speed: 1.1, xp: 150 },
 };
 type Mon = Record<string, unknown>;
 const floorOf = (f: string): { monsters: Mon[]; defs: Record<string, unknown> } => JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8'));
@@ -189,18 +189,23 @@ const PACKS: Pack[] = [
   [51, -3, 'under', { grub: 20 }],
   [63, 5, 'open', { dust_devil: 12, raider: 5 }, 'leader'],
   [66, -7, 'over', { jackal: 16 }],
+  [74, 7, 'open', { dust_devil: 10, raider_archer: 5 }],
   [84, 4, 'open', { raider: 12, raider_archer: 6, giant: 1 }],
   [100, 7, 'open', { jackal: 17 }],
   [106, -8, 'over', { grub: 18, dust_devil: 4 }],
   [122, 7, 'open', { raider: 12, raider_archer: 5 }, 'blue'],
   [126, -7, 'over', { jackal: 18 }],
+  [135, -6, 'open', { raider: 13, raider_archer: 4 }],
   [143, 2, 'under', { grub: 22 }],
+  [151, 6, 'open', { grub: 15, giant: 1 }],
   [159, -4, 'open', { dust_devil: 14, giant: 1 }],
   [170, 8, 'open', { raider: 12, raider_archer: 6 }, 'leader'],
   [181, -3, 'over', { jackal: 17, giant: 1 }],
   [193, 4, 'under', { grub: 20 }],
   [207, 0, 'open', { raider: 12, raider_archer: 5, giant: 2 }],
+  [200, -7, 'open', { jackal: 15 }],
   [214, -6, 'over', { dust_devil: 15 }],
+  [220, 4, 'open', { grub: 14, raider: 3 }],
 ];
 const dice = (n: number, k: number): number => { const v = Math.sin(n * 127.1 + k * 311.7 + LAYING * 74.7) * 43758.5453; return v - Math.floor(v); };
 

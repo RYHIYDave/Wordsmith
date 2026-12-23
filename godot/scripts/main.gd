@@ -2452,7 +2452,7 @@ func _build(where: String, arrive: String) -> void:
 	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
 	_visit_early = -1
 	NewFloor.pick = {}
-	if NewFloor.on and where.begins_with("floor"):
+	if NewFloor.on and (where.begins_with("floor") or (where == "dunes" and Desert.DESERT)):
 		_visit_early = _visit_seed_for(where)
 		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
 		NewFloor.enter(where, _files_today(where), _visit_early, kept)
@@ -2501,7 +2501,7 @@ func _build(where: String, arrive: String) -> void:
 	_place.add_child(back)
 	var floor_layer: Node2D
 	if Desert.DESERT and where == "dunes":
-		desert = Desert.new()
+		desert = Desert.new(dir + "/")
 	if looked or desert != null:
 		floor_layer = Node2D.new()
 	else:

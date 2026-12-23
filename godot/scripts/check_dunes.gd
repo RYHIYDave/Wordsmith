@@ -60,6 +60,19 @@ func run(main, hero, d: String) -> void:
 	print("DUNES DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
 
+## His thumb on the stick, the way `w` (tiles) lies on the screen; none, let go.
+func _push(w: Vector2) -> void:
+	var d := Iso.to_screen(w.x, w.y).normalized() if w != Vector2.ZERO else Vector2.ZERO
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = d != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = d.x
+		t.stick["dy"] = d.y
+	h.auto_dir = d
+
+
 func _at(p: Vector2, secs := 1.2) -> void:
 	h.world = M._free_near(p)
 	h.home = h.world
@@ -145,7 +158,7 @@ func _rules() -> void:
 	cr.main = M
 	_is(cr._spot(0.4) != null, "a chained rare has a place to stand")
 	cr.free()
-	var bells: Dictionary = preload("res://scripts/act2/bells_any.gd").make(M, JSON.parse_string(FileAccess.get_file_as_string("res://assets/dunes/monsters.json")), RandomNumberGenerator.new(), true)
+	var bells: Dictionary = preload("res://scripts/act2/bells_any.gd").make(M, JSON.parse_string(FileAccess.get_file_as_string(D.DIR + "monsters.json")), RandomNumberGenerator.new(), true)
 	_is(not bells.is_empty(), "the bells have a place: %d of them" % (bells["plan"]["bells"].size() if not bells.is_empty() else 0))
 	var ar = preload("res://scripts/act1/altar_rooms.gd").new()
 	ar.map = M.map
@@ -157,14 +170,14 @@ func _rules() -> void:
 		var p := _way(k)
 		var out := (p - _way(k + 1.0)).orthogonal().normalized()
 		await _at(p, 0.1)
-		h.auto_dir = Iso.to_screen(out.x, out.y).normalized()
+		_push(out)
 		var most := -9.0
 		var t := 0.0
 		while t < 6.0:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			most = maxf(most, D.edge(h.world.x, h.world.y))
-		h.auto_dir = Vector2.ZERO
+		_push(Vector2.ZERO)
 		await M._wait(2.5)
 		var end: float = D.edge(h.world.x, h.world.y)
 		_is(most > 0.8 and most < 5.0 and end < 0.6, "the bank by %d tiles in: up it %.1f tiles, %.1f after he lets go" % [int(k), most, end])
@@ -208,6 +221,8 @@ func _go(film: bool) -> void:
 	var marks: Array = []
 	var lowest := 1.0
 	if film:
+		M.loot.msgs.clear()
+		M._hud.floor_card_for("dunes")
 		await M._wait(1.5)
 	while t < (75.0 if film else 900.0):
 		await M.get_tree().process_frame
@@ -268,9 +283,9 @@ func _go(film: bool) -> void:
 				if M.map.fits(h.world.x + v.x * 0.9, h.world.y + v.y * 0.9, 0.3) and M.map.fits(h.world.x + v.x * 1.8, h.world.y + v.y * 1.8, 0.3):
 					w = v
 					break
-			h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
+			_push(w)
 		else:
-			h.auto_dir = Vector2.ZERO
+			_push(Vector2.ZERO)
 		stuck = stuck + dt if go.length() > 0.1 and h.world.distance_to(last) < 0.02 else maxf(0.0, stuck - dt * 2.0)
 		if stuck > 3.0:
 			_is(false, "stuck at %s going for %s" % [h.world, p])
@@ -280,7 +295,8 @@ func _go(film: bool) -> void:
 		last = h.world
 		if marks.size() < int(s / 40.0):
 			marks.append("%d tiles at %d s" % [marks.size() * 40 + 40, int(t)])
-	h.auto_dir = Vector2.ZERO
+			print("DUNES   %s, %d still up" % [marks[-1], M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()])
+	_push(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
 	var dead := 0
@@ -297,7 +313,8 @@ func _over() -> void:
 	h.unhurt = true
 	for k in D._all_blocks:
 		if not D._blocks.has(k):
-			D._put_block(k, load("res://assets/dunes/g_%d_%d.png" % [k.x, k.y]))
+			D._put_block(k, load(D.DIR + "g_%d_%d.png" % [k.x, k.y]))
+	await M._wait(0.6)
 	D.set_process(false)
 	M._hud.hide()
 	M._mini.hide()
