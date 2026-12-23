@@ -311,8 +311,10 @@ export function draw(p: Pose, look: Look): Drawn {
   {
     // the smoke behind the mask, a dark cowl that the fire stands before
     const cowl: Puff[] = [], keep = puffsOf.length;
-    lump(outHead(0, -0.34, 0.02), H, 0.86 * hs, 0.62 * hs, 0.9 * hs, hc, -0.4);
-    for (const k of [-1, 1]) lump(outHead(k * 0.42, -0.5, -0.3), H, 0.5 * hs, 0.45 * hs, 0.5 * hs, hc, -0.4);
+    // (burnt low there is no head's shape left behind the fire, only a little smoke low down)
+    const c = 1 - 0.55 * sag;
+    lump(outHead(0, -0.34, 0.02 - 0.45 * sag), H, 0.86 * hs * c, 0.62 * hs * c, 0.9 * hs * c, hc, -0.4 + 2.4 * sag);
+    for (const k of [-1, 1]) lump(outHead(k * 0.42, -0.5, -0.3 - 0.2 * sag), H, 0.5 * hs * c, 0.45 * hs * c, 0.5 * hs * c, hc, -0.4 + 2.4 * sag);
     cowl.push(...puffsOf.splice(keep));
     smoky(10, cowl, 0.25, 0.16, 0);
     // the horns: smoke that holds its shape, out from under the lid and up, their points trailing when he moves
@@ -338,8 +340,8 @@ export function draw(p: Pose, look: Look): Drawn {
     if (sag < 0.7) for (const [x0, h0, x1, h1, w] of licks) { const ux = x1 - x0, uh = h1 - h0, t = clamp(((a - x0) * ux + (h - h0) * uh) / (ux * ux + uh * uh)); v = Math.max(v, 0.46 * (1 - Math.hypot(a - x0 - ux * t, h - h0 - uh * t) / (w * (1 - t) ** 0.7 + 0.012)) * (1.1 - 0.7 * t)); }
     // BURNT LOW: no mask any more, a few small tongues with gaps between them where the eyes were, open to the smoke above
     if (sag > 0) {
-      const e = Math.abs(a), beat = 0.07 * Math.sin(TAU * look.boil + a * 5), top = -0.52 + Math.max((0.86 + beat) * Math.max(0, 1 - Math.abs(a + 0.03) / 0.24), (0.98 - beat) * Math.max(0, 1 - Math.abs(e - 0.68) / 0.2), 0.42 * Math.max(0, 1 - Math.abs(e - 0.36) / 0.17));
-      v = v * (1 - sag) + sag * Math.min(v * 0.8, (top - h) * 1.6);
+      const e = Math.abs(a), beat = 0.07 * Math.sin(TAU * look.boil + a * 5), top = -0.5 + Math.max((0.7 + beat) * Math.max(0, 1 - Math.abs(a + 0.03) / 0.26) ** 0.8, (1.35 - 2 * beat) * Math.max(0, 1 - Math.abs(e - 0.74) / 0.27) ** 0.8, 0.5 * Math.max(0, 1 - Math.abs(e - 0.4) / 0.2));
+      v = v * (1 - sag) + sag * Math.min(0.34 * (1.05 - e) + 0.12, (top - h) * 1.5, (h + 0.86 - 0.3 * a * a + 0.07 * Math.sin(a * 5.1 + 0.8) + 0.05 * Math.sin(a * 13.7)) * 1.5);
     }
     return v;
   };
@@ -355,13 +357,13 @@ export function draw(p: Pose, look: Look): Drawn {
     const big = 0.62 + 0.38 * Math.min(1.15, p.eyes) + 0.12 * rage;
     const e = Math.abs(a), tl = clamp((e - 0.12) / 0.66), lean = -0.04 + (0.5 - 0.68 * sag) * tl ** 0.85 + 0.1 * sag;
     const ed = Math.max(Math.abs(e - 0.45) / 0.34, Math.abs(h - lean) / (0.185 * big * (0.22 + 1.15 * Math.sin(Math.PI * clamp(tl * 0.86 + 0.1)) ** 0.8) * (1 + 0.16 * Math.sin(e * 31 + look.boil * TAU))));
-    if (ed < 1) { const c = Math.hypot((e - 0.4) / 0.07, (h - lean + 0.01) / 0.05); return c < 0.55 ? smokeByte(11.5, 0) : c < 1 ? smokeByte(8.2, 0) : hole(ed); }
+    if (sag < 0.7 && ed < 1) { const c = Math.hypot((e - 0.4) / 0.07, (h - lean + 0.01) / 0.05); return c < 0.55 ? smokeByte(11.5, 0) : c < 1 ? smokeByte(8.2, 0) : hole(ed); }
     const wide = 0.72 - 0.16 * sag, m = clamp(Math.abs(a + 0.02) / wide), mid = -0.57 - 0.05 * gape + (0.68 - 1.05 * sag) * a * a + 0.06 * sag;
     // its edges are torn by the flames that lick across it, no two alike; it never closes to a line
     const rag = 0.5 * Math.sin(a * 17.3 + look.boil * TAU) + 0.3 * Math.sin(a * 29.1 + 1.3 - look.boil * TAU) + 0.2 * Math.sin(a * 47.7 + 0.6);
     const half = (0.17 + 0.27 * gape - 0.05 * sag) * (1 - m ** 2.4) ** 0.55, low2 = half * (1 - 0.62 * Math.max(0, rag) ** 0.8), top = half * (1 - 0.4 * Math.max(0, -rag));
     const md = Math.max(m, h > mid ? (h - mid) / Math.max(0.01, top) : (mid - h) / Math.max(0.01, low2));
-    if (md < 1) { const deep = (mid - h) / Math.max(0.01, half); return gape > 0.35 && deep > 0.1 && md < 0.62 ? smokeByte(deep > 0.42 ? 6.5 : 5.2, 0) : hole(md); }
+    if (sag < 0.7 && md < 1) { const deep = (mid - h) / Math.max(0.01, half); return gape > 0.35 && deep > 0.1 && md < 0.62 ? smokeByte(deep > 0.42 ? 6.5 : 5.2, 0) : hole(md); }
     // the fire of it, running up
     const run = noise(T1, PZ, a * 3.1 + 11, 3.3, h * 2 - look.boil * PZ) - 0.5, fine = noise(T2, PZ * 2, a * 7 + 5, 8.1, h * 4 - look.boil * PZ * 2) - 0.5;
     return smokeByte(7.2 + 13 * Math.max(0, v) ** 0.8 + 6.5 * run + 3.5 * fine + 1.4 * sag + 1.2 * rage, 3);
@@ -372,7 +374,7 @@ export function draw(p: Pose, look: Look): Drawn {
   {
     const shake = gape > 0.4 ? Math.sin(look.boil * TAU * 7) * 0.09 * gape : 0;
     const L = turn(p.headTurn[0], p.headTurn[1] - 0.3 - 0.16 * gape + 0.45 * sag, p.headTurn[2] + 0.3 + 0.2 * sag + shake);
-    const c = outHead(0.12 + 0.44 * sag, -0.02 + 0.42 * sag, 0.98 + 0.26 * gape + 0.6 * Math.abs(shake) - 0.36 * sag), k = hs * 0.7;
+    const c = outHead(0.12 + 0.36 * sag, -0.02 + 0.12 * sag, 0.98 + 0.26 * gape + 0.6 * Math.abs(shake) - 0.4 * sag), k = hs * 0.7;
     const loc = (x: number, y: number, z: number): V => { const q: V = [x - c[0], y - c[1], z - c[2]]; return [dot(q, L[0]) / k, dot(q, L[1]) / k, dot(q, L[2]) / k]; };
     put(11, [add(c, mul(L[2], 0.4 * k)), 1.65 * k], (x, y, z) => {
       const [a, b, h] = loc(x, y, z), R = Math.hypot(a, b);

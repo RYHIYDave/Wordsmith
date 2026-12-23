@@ -34,6 +34,8 @@ uniform float t = 0.0;
 uniform float lean = 0.0;
 uniform vec4 cut;
 uniform float foot;
+// (what is left of his fire keeps its colour: no ash within so many dots of his head)
+uniform vec2 head;
 void fragment() {
 	vec2 at = floor(UV / TEXTURE_PIXEL_SIZE);
 	at.x -= floor(lean * pow(clamp((foot - at.y) / 330.0, 0.0, 1.3), 1.4) + 0.5);
@@ -52,7 +54,7 @@ void fragment() {
 		vec3 mine = texelFetch(tones, ivec2(int(b), 0), 0).rgb;
 		vec3 cold = texelFetch(tones, ivec2(int(b), 2), 0).rgb;
 		// (he goes to ash in patches, not all at once)
-		COLOR = vec4(mix(n + 0.5 < ash ? cold : mine, vec3(1.0, 0.95, 0.84), white), 1.0);
+		COLOR = vec4(mix(n + 0.5 < ash && distance(at, head) > 62.0 ? cold : mine, vec3(1.0, 0.95, 0.84), white), 1.0);
 	}
 }
 """
@@ -249,6 +251,7 @@ func _show() -> void:
 	body.offset = Vector2(pic[6] - LEAN, pic[7])
 	mat.set_shader_parameter("cut", Vector4(pic[2], pic[3], pic[4], pic[5]))
 	mat.set_shader_parameter("foot", float(pic[3]) - float(pic[7]))
+	mat.set_shader_parameter("head", Vector2(float(pic[2]) - float(pic[6]) + float(pic[12]), float(pic[3]) - float(pic[7]) + float(pic[13])))
 	mat.set_shader_parameter("lean", lean * side)
 	var k := "%s_%d" % [move, n]
 	held.visible = map["things"].has(k)
