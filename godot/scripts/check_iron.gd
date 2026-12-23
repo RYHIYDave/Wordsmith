@@ -10,7 +10,7 @@ const VIEWS := {"first": Vector2(65.5, 59.5), "fight": Vector2(65.0, 83.4), "edg
 const WHO := {
 	"fight": [["skeleton", 1.7, -0.3], ["skeleton", 0.7, 2.1], ["skeleton", 3.6, 1.6], ["skeleton", 5.4, -1.4], ["archer", 7.6, 1.2], ["archer", 5.0, -4.8], ["skeleton", 2.6, 4.4], ["skeleton", 0.4, -3.0]],
 	"edge": [["skeleton", 2.6, -2.2], ["archer", 4.0, -5.6]],
-	"boss": [["chained", -9.6, -0.4]],
+	"boss": [["chained", -8.0, 0.2]],
 }
 
 

@@ -152,7 +152,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
         const r = ab((u / 3.4 + 400.5) % 1 - 0.5) * 3.4;
         if (r < 0.2) { S.m = IRON; S.v = r > 0.15 ? -0.9 : rivet(pz, r - 0.02, 0.5) < 0.06 ? 1.2 : 0.3; return; }
         const n = Math.floor(u / 3.4 + 0.5), w = Math.floor(pz / 2.2), z = pz - w * 2.2;
-        if (r > 1.25 && z > 0.7 && z < 1.3 && h2(n, w, 81) < 0.3) { S.m = HOT; S.glow = ab((u / 0.2 + 400) % 1 - 0.5) < 0.17 ? 1 : 3.6 + z; return; }
+        if (mx(ab(nx), ab(ny)) > 0.9 && r > 1.25 && z > 0.7 && z < 1.3 && h2(n, w, 81) < 0.3) { S.m = HOT; S.glow = ab((u / 0.2 + 400) % 1 - 0.5) < 0.17 ? 1 : 3.6 + z; return; }
       }
       v += (h2(b, c, 13) - 0.5) * 0.8;
       if (mn(fu, len - fu, fv, ch - fv) < j) v -= 1.2;
