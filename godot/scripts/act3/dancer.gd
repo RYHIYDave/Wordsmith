@@ -163,7 +163,7 @@ func start(m, a: Dictionary, hero) -> void:
 		o.world = at
 	o.h2.start_act(o, ACTS, THROWN_I, hero)
 	o.face = m.face
-	o.h2.act["hand"] = hand_of(true, o.face)
+	o.h2.act["hand"] = hand_of(true, o.face, o.art)
 	# (where she is flung from: the lane is from there)
 	o.h2.act["x"] = o.world.x
 	o.h2.act["y"] = o.world.y

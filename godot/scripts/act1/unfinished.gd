@@ -324,12 +324,12 @@ func start(m, a: Dictionary, hero) -> void:
 	# (in the wall, turned no further than the wall lets it; and its left as its picture then has it)
 	if in_wall():
 		_turn_to_hero(m, hero)
-		act["hand"] = hand_of(GAIT["trueBack"], m.face)
+		act["hand"] = hand_of(GAIT["trueBack"], m.face, m.art)
 	var mv := move_of(a)
 	if mv == "tear" and UF2:
 		# (his opening: facing as he was carved; the camera drawn over to him, the hero held, his roars, his name: unfinished_cine.gd)
 		m.face = Vector2(float(a1["bfx"]), float(a1["bfy"]))
-		act["hand"] = hand_of(GAIT["trueBack"], m.face)
+		act["hand"] = hand_of(GAIT["trueBack"], m.face, m.art)
 		CINE.begin(m, hero, float(a["long"]))
 	elif mv == "tear":
 		sound(m, "boss_roar", 1.0)
