@@ -13,10 +13,10 @@ import type { InkPose, RatPose } from './city_beasts';
 export interface CityClip<P> extends Clip<P> { fps: number; step: number; sharp?: readonly (readonly [number, number])[] }
 type K = Key<CityPose>;
 type C = CityClip<CityPose>;
-const clip = <P>(frames: number, fps: number, step: number, pose: (f: number) => P, more: Partial<CityClip<P>> = {}): CityClip<P> => ({ frames, fps, step, pose, ...more });
+export const clip = <P>(frames: number, fps: number, step: number, pose: (f: number) => P, more: Partial<CityClip<P>> = {}): CityClip<P> => ({ frames, fps, step, pose, ...more });
 
 /** THEIR CLOTH AFTER THEM: springs that chase where they go, worked out once for a whole list. */
-function cloth(who: Folk, c: C): (f: number) => CityPose {
+export function cloth(who: Folk, c: C): (f: number) => CityPose {
   const n = c.frames;
   const k = 30 / c.fps;
   const pose = (f: number): CityPose => c.pose(c.loop ? mod(f, n) : Math.max(0, Math.min(n - 1, f)));
@@ -42,12 +42,12 @@ function cloth(who: Folk, c: C): (f: number) => CityPose {
   return (f) => out[Math.max(0, Math.min(n - 1, Math.round(c.loop ? mod(f, n) : f)))];
 }
 /** A foot on the floor for half its round, going back under him at just his pace, then through. */
-const steps = (q: number, go: number, high: number): V3 => { const k = mod(q, 1), h = go / 4; return k < 0.5 ? [h - k * go, 0, 2.2] : [-h + go / 2 * smooth((k - 0.5) * 2), 0, 2.2 + high * Math.sin((k - 0.5) * TAU)]; };
+export const steps = (q: number, go: number, high: number): V3 => { const k = mod(q, 1), h = go / 4; return k < 0.5 ? [h - k * go, 0, 2.2] : [-h + go / 2 * smooth((k - 0.5) * 2), 0, 2.2 + high * Math.sin((k - 0.5) * TAU)]; };
 
 // ------------------------------------------------------------------------------------------------ WHAT ALL PEOPLE OF IT DO
-interface Way { limp: number; sway: number; pace: number; fps: number; frames: number; idle: number }
+export interface Way { limp: number; sway: number; pace: number; fps: number; frames: number; idle: number }
 /** STANDING: they breathe, sway, the head turning after something; a leak of the Hush now and then through the cloth. */
-const idle = (who: Folk, w: Way): C => clip(w.idle, 10, 2, (f) => {
+export const idle = (who: Folk, w: Way): C => clip(w.idle, 10, 2, (f) => {
   const R = REST[who], a = (f / w.idle) * TAU, b = Math.sin(a * 2);
   return { ...R, hip: [R.hip[0] + 0.5 * Math.sin(a), w.sway * Math.cos(a), R.hip[2] - 0.35 * b], hips: [R.hips[0], 1.6 * Math.sin(a), R.hips[2]], chest: [R.chest[0] + 2.2 * b, R.chest[1] - 2.4 * Math.sin(a), R.chest[2] + 3 * Math.cos(a)],
     head: [R.head[0] - 2 * b, R.head[1] + 5 * Math.sin(a + 0.6), R.head[2] + 7 * Math.sin(a)],
@@ -55,13 +55,15 @@ const idle = (who: Folk, w: Way): C => clip(w.idle, 10, 2, (f) => {
     openL: R.openL * (0.85 + 0.15 * b), };
 }, { loop: true });
 /** NOT YET WOKEN: on their feet, everything hanging: the head on the breast, the arms before them, the eyes shut. */
+export const DOZES: Record<string, Partial<CityPose>> = {};
 const dozing = (who: Folk): Partial<CityPose> => {
+  if (DOZES[who]) return DOZES[who];
   const R = REST[who], held = R.tool !== null;
   return { hip: [0, 0, -1.4], hips: [4, 0, 0], chest: [25, 3, 0], head: [30, 6, 6], eyes: 0, handR: held ? [10, -13, 27] : [11, -8, 23], handL: [12, 8, 24], openR: held ? 0 : 0.3, openL: 0.3, hush: 0, ...(held && who !== 'scribe' ? { tool: norm([0.12, -0.42, -0.9]) } : {}) };
 };
-const doze = (who: Folk): C => clip(30, 10, 5, (f) => { const p = { ...REST[who], ...dozing(who) }, a = (f / 30) * TAU; return { ...p, hip: [0.6 * Math.sin(a), 1.2 * Math.cos(a), p.hip[2] - 0.4 * Math.sin(a)], chest: [p.chest[0] + 2 * Math.sin(a), p.chest[1] + 2.5 * Math.cos(a), 0], head: [p.head[0] + 3 * Math.sin(a + 0.7), p.head[1] + 4 * Math.cos(a), p.head[2]] }; }, { loop: true });
+export const doze = (who: Folk): C => clip(30, 10, 5, (f) => { const p = { ...REST[who], ...dozing(who) }, a = (f / 30) * TAU; return { ...p, hip: [0.6 * Math.sin(a), 1.2 * Math.cos(a), p.hip[2] - 0.4 * Math.sin(a)], chest: [p.chest[0] + 2 * Math.sin(a), p.chest[1] + 2.5 * Math.cos(a), 0], head: [p.head[0] + 3 * Math.sin(a + 0.7), p.head[1] + 4 * Math.cos(a), p.head[2]] }; }, { loop: true });
 /** WOKEN: the head snaps up, the shoulders after it, as if somebody had pulled a string. */
-const wake = (who: Folk): C => {
+export const wake = (who: Folk): C => {
   const R = REST[who];
   const k = keyed<CityPose>({ ...R, ...dozing(who) }, [
     [0, {}] as K,
@@ -72,7 +74,7 @@ const wake = (who: Folk): C => {
   return clip(13, 30, 2, (f) => k(f), { sharp: [[0, 1]] });
 };
 /** THEY COME: a lurch, one leg dragged after the other, the body thrown over the foot that stands, the hands reaching. */
-const walk = (who: Folk, w: Way): C => {
+export const walk = (who: Folk, w: Way): C => {
   const go = w.pace * TILE3 * (w.frames / w.fps);
   return clip(w.frames, w.fps, 1, (f) => {
     const R = REST[who], p = f / w.frames, a = p * TAU;
@@ -84,7 +86,7 @@ const walk = (who: Folk, w: Way): C => {
   }, { loop: true, carry: (f) => [(f / w.frames) * go, 0] });
 };
 /** STRUCK: thrown half round off his standing foot, the head last. */
-const reel = (who: Folk, frames: number): C => {
+export const reel = (who: Folk, frames: number): C => {
   const R = REST[who], e = frames - 1;
   const fr = planted(R.footR, [[1, 4, [-10, -6.5, 2.2], 3], [e - 4, e, R.footR, 3]]);
   const t = R.tool ? { tool: norm([R.tool[0] - 0.7, R.tool[1] - 0.6, R.tool[2] * 0.5] as V3) } : {};
@@ -97,7 +99,7 @@ const reel = (who: Folk, frames: number): C => {
   return clip(frames, 30, 2, (f) => ({ ...k(f), footR: fr(f), flick: f / frames }), { sharp: [[0, 3]] });
 };
 /** STRUCK DOWN AND THROWN: off both feet, folded round the blow, down on his shoulders, the legs after him, one slide, and he lies. */
-const fly = (who: Folk): C => {
+export const fly = (who: Folk): C => {
   const R = REST[who];
   const k = keyed<CityPose>(R, [
     [0, { hip: [-3, 0, 0], hips: [-10, 0, -12], chest: [24, -4, -10], head: [20, 0, 0], handL: [20, 9, 40], handR: [20, -9, 38], openL: 1, openR: 1, eyes: 2, tool: null, hush: 0.8 }] as K,
@@ -114,7 +116,7 @@ const fly = (who: Folk): C => {
 const PRONE: Partial<CityPose> = { hip: [3, 0, -22.6], hips: [86, 0, 6], chest: [3, 0, -4], head: [-10, 6, 48], footR: [-23, -6, 2.4], footL: [-24, 5, 2.4], toeR: 64, toeL: 64, kneeR: [0.2, -0.3, -1], kneeL: [0.2, 0.3, -1], handR: [25, -17, 2], handL: [31, 12, 2], openR: 0.4, openL: 0.4, elbowR: [0, -1, 0.1], elbowL: [0, 1, 0.1] };
 /** THE HUSH LEAVES THEM (his pick of October): the cloth slips from the mouth, the head goes back, and all that was kept in him goes up out of
  *  him in one great breath; then there is nothing that holds him. His knees, his hands, his face. A man again, asleep. `fps` 20. */
-const freed = (who: Folk, frames: number): C => {
+export const freed = (who: Folk, frames: number): C => {
   const R = REST[who], e = frames - 1;
   const k = keyed<CityPose>(R, [
     [0, { hip: [-2, 0, -1], hips: [-4, 0, -8], chest: [-8, -4, -12], head: [-12, -6, -10], eyes: 2, tool: R.tool }] as K,
