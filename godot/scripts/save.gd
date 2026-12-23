@@ -199,6 +199,9 @@ static func run_of(main) -> Dictionary:
 		run["risenOn"] = main.risen_on
 	# (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: written only with its switch on)
 	preload("res://scripts/quests_one_floor.gd").save(main, run)
+	# (THE RIFT: its one line told: written only once it has been: rift_play.gd)
+	if loot.rift_told:
+		run["riftTold"] = true
 	return run
 
 
@@ -517,6 +520,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
+	loot.rift_told = s.get("riftTold", false) == true
 	loot.mallet_taken = s.get("malletTaken", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []
 	if q != null:

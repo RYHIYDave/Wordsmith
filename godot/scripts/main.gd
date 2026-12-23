@@ -45,6 +45,10 @@ const Furnace := preload("res://scripts/furnace.gd")
 ## (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: climbers.gd lays them)
 const Climbers := preload("res://scripts/climbers.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
+## (THE RIFT, another place torn open on the floor: rift.gd its look and its switch, rift_play.gd)
+const Rift := preload("res://scripts/rift.gd")
+const RiftPlay := preload("res://scripts/rift_play.gd")
+var rift = null
 const BellsAny := preload("res://scripts/act2/bells_any.gd")
 const ShuffleVisit := preload("res://scripts/shuffle_visit.gd")
 const QuestsOneFloor := preload("res://scripts/quests_one_floor.gd")
@@ -1604,6 +1608,9 @@ func _ready() -> void:
 	# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER, off till he has seen its pictures: `--shootover=1` turns it on for a run)
 	if _arg("shootover") != "":
 		FloorMap.SHOOT_OVER = _arg("shootover") == "1"
+	# (THE DESERT, off till the yes: `--desert=1` turns it on for a run; here, its first floor's own monsters: dunefolk/folk.gd)
+	if _arg("desert") != "":
+		preload("res://scripts/dunefolk/folk.gd").ON = _arg("desert") == "1"
 	# (THE PHONE'S WORDS, phone_words.gd PHONE_WORDS, off till his yes: `--phonewords=1` turns them on for a run)
 	if _arg("phonewords") != "":
 		preload("res://scripts/phone_words.gd").PHONE_WORDS = _arg("phonewords") == "1"
@@ -1770,7 +1777,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") == "autorun" and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "rift"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -2667,6 +2674,9 @@ func _build(where: String, arrive: String) -> void:
 		if _arg("chainsigns") == "1":
 			preload("res://scripts/chained_rare.gd").signs_now = true
 		# (THE SONGBIRD MADE PLAIN: `--songbirdsigns=1` for its pictures and the other checks with it on: act3/quest1620.gd)
+		# (THE RIFT: `--rift=1`: rift.gd RIFT, off; rift_play.gd)
+		if _arg("rift") == "1":
+			preload("res://scripts/rift.gd").RIFT = true
 		if _arg("songbirdsigns") == "1":
 			preload("res://scripts/act3/quest1620.gd").signs_now = true
 		look.back_layer = back
@@ -3126,6 +3136,21 @@ func _build(where: String, arrive: String) -> void:
 			else:
 				cr.queue_free()
 		chained_rare = chained_rares[0] if not chained_rares.is_empty() else null
+	# (THE RIFT, behind rift.gd RIFT, off: one visit in three from floor 2 on, after the other encounters, clear of them: rift_play.gd)
+	rift = null
+	if not is_home(where) and Rift.RIFT and RiftPlay.wanted(self, where, visit_seed):
+		var rp := RiftPlay.new()
+		rp.main = self
+		rp.map = map
+		rp.hero = hero
+		rp.monsters = monsters
+		rp.loot = loot
+		rp.sfx = sfx
+		_place.add_child(rp)
+		if rp.lay(_chained_mdata, visit_seed):
+			rift = rp
+		else:
+			rp.queue_free()
 	_chained_mdata = {}
 	# (the ways on from a floor that has no stairwell: floor 3's door, floor 4's cave, floor 5's cage: ways.gd)
 	ways = null
@@ -6085,6 +6110,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_boss_fallen.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE OPEN DUNES' SIX, their rules, pictures and film: check_dunefolk.gd, with --desert=1)
+	if _arg("only") == "dunefolk":
+		await load("res://scripts/check_dunefolk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
@@ -6130,6 +6160,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 10'S WAY IN TO ITS BOSS: check_f10gate.gd)
 	if _arg("only") == "f10gate":
 		await load("res://scripts/check_f10gate.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE RIFT, both its endings played: check_rift.gd, scripts/rift_play.gd)
+	if _arg("only") == "rift":
+		await load("res://scripts/check_rift.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CANYON WALLS, RUN ALONG: check_canyon_walls.gd, `--lay=<laying> --starts=<file>`)
