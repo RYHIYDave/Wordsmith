@@ -339,6 +339,8 @@ class Scene extends Node:
 			show_pic(_fly, "flight", i)
 			var hand: Vector2 = get_viewport().get_canvas_transform() * (at + Vector2(-30, -62))
 			_fly.position = hand.lerp(V / 2.0, _e(0.0, 0.62, k)) + Vector2(0, -0.13 * V.y * sin(PI * minf(1.0, k / 0.62)))
+			# (its eyes brought down to where ours are)
+			_fly.position.y += 68.0 * d * _e(0.66, 1.0, k)
 			_fly.scale = Vector2.ONE * d * maxf(1.0, float(T.TALL[i]) / T.PAINTED)
 			_dark.color.a = _e(0.8, 1.0, k)
 			return

@@ -18,7 +18,7 @@ import type { Say } from './prince_entrance';
 import { arms, bitsOf, tails, weave } from './prince_entrance';
 import { POOL, windowLight } from './prince_mask';
 import { stage } from './skin';
-import type { Stage } from './skin';
+import type { PaintView, Stage } from './skin';
 import { add, mul, norm } from './skeleton';
 import type { Bones, V3 } from './skeleton';
 
@@ -197,7 +197,7 @@ function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
   return out;
 }
 function his(pose: P, say: Say, bare = false): Px {
-  const st = stage('side', SIDE.ax, SIDE.ay, SIDE);
+  const st = stage('side' as PaintView, SIDE.ax, SIDE.ay, SIDE);
   const v = spin(TURN - 45);
   const { bits, s } = bitsOf(st, pose, { ...say, eye: undefined });
   paintBits(st, moved(bare ? bits.filter((b) => !b.part.startsWith('coat')) : bits, v, v), [0, 0, 0]);
@@ -205,7 +205,7 @@ function his(pose: P, say: Say, bare = false): Px {
   return st.whole(null);
 }
 function hers(yaw: number, swing: number, low: number): Px {
-  const st = stage('side', SIDE.ax, SIDE.ay, SIDE);
+  const st = stage('side' as PaintView, SIDE.ax, SIDE.ay, SIDE);
   const v = spin(TURN - 45 + yaw);
   lady(st, v, swing, low);
   return st.whole(null);
