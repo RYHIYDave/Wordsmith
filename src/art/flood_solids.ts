@@ -226,7 +226,7 @@ export const SOLIDS: Record<string, Solid> = {
   skull: { at: skullAt, lo: [-2.5, -2.1, -0.9], hi: [2.5, 1.6, 1.6], cell: 0.05, stuff: (x, y, z) => (Math.abs(x) > 0.86 * S && y > 0 ? STUFF.iron : STUFF.bone) },
   wheel: { at: (x, y, z) => wheelAt(x, y, z), lo: [-1.35, -1.35, -0.35], hi: [1.35, 1.35, 0.35], cell: 0.05, stuff: (x, y) => (Math.hypot(x, y) > WHEEL_R + 0.06 || Math.hypot(x, y) < 0.13 ? STUFF.iron : STUFF.wood) },
   lamp: { at: lampAt, lo: [-0.5, -0.1, -0.6], hi: [0.5, 1.5, 0.6], cell: 0.032, stuff: iron },
-  wagon: { at: wagonAt, lo: [-1.9, -0.2, -1.4], hi: [2.9, 2.6, 1.4], cell: 0.055, stuff: (x, y, z) => (y > 1.5 && x > -1.4 && x < -0.1 && Math.hypot(z * 1.18, y - 1.5) < 0.985 && Math.abs(x + 1.35) > 0.08 && Math.abs(x + 0.5) > 0.08 ? STUFF.cloth : STUFF.wood) },
+  wagon: { at: wagonAt, lo: [-1.9, -0.35, -1.4], hi: [2.9, 2.6, 1.4], cell: 0.055, stuff: (x, y, z) => (y > 1.5 && x > -1.4 && x < -0.1 && Math.hypot(z * 1.18, y - 1.5) < 0.985 && Math.abs(x + 1.35) > 0.08 && Math.abs(x + 0.5) > 0.08 ? STUFF.cloth : STUFF.wood) },
   log: { at: logAt, lo: [-1.1, -2.6, -0.9], hi: [1.2, 2.7, 0.9], cell: 0.07 },
   rock: { at: rockAt, lo: [-1.25, -1.1, -1.2], hi: [1.25, 1.1, 1.2], cell: 0.075, stuff: () => STUFF.rock },
   rail: { at: railAt, lo: [-0.3, -1.4, -0.2], hi: [0.3, 1.4, 0.2], cell: 0.05 },

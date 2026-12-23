@@ -39,6 +39,8 @@ const STAND := {
 }
 const POSES := {
 	"stand": {},
+	# (and come right round to it)
+	"round": {"turn": -TAU},
 	# THE WATER DRAWN BACK: tall and thin, leaning away from him, its arms hauled in behind it
 	"drawn": {"waist": Vector3(0.0, 3.4, -0.9), "waist_r": 0.6, "foot_r": 1.7, "chest": Vector3(0.0, 6.6, -3.0), "chest_r": 1.25, "bow": -0.42, "head": Vector3(0.0, 1.9, 0.95), "nod": 0.5,
 		"a": Vector3(3.0, 3.6, -1.6), "a_pole": Vector3(1.0, 0.2, -0.2), "a_grip": Vector3(-0.4, -0.2, 1.0), "a_curl": 0.6, "b": Vector3(-2.7, -3.5, -2.2), "b_pole": Vector3(-1.0, 0.3, -0.4), "b_grip": Vector3(0.5, 0.1, 0.8), "b_curl": 0.8,
@@ -55,19 +57,20 @@ const POSES := {
 	"over_mid": {"waist": Vector3(0.1, 2.5, 0.5), "chest": Vector3(0.3, 5.6, 1.4), "bow": 0.45, "tilt": -0.12, "twist": 0.1, "head": Vector3(0.0, 1.8, 1.4), "nod": 0.1, "a": Vector3(1.5, 3.4, 4.5), "a_pole": Vector3(1.0, 0.6, 0.0), "a_grip": Vector3(0.0, -0.7, 0.6), "a_curl": 0.0, "a_wide": 0.4,
 		"b": Vector3(-4.2, -0.6, -1.0), "rise": 1.0, "arm_r": 1.15, "spin": 2.0, "sheet": 1.0},
 	"down": {"waist": Vector3(0.2, 2.0, 1.0), "waist_r": 1.35, "foot_r": 4.1, "chest": Vector3(0.4, 3.75, 2.9), "chest_r": 2.1, "bow": 1.0, "tilt": -0.18, "twist": 0.45, "head": Vector3(0.0, 1.5, 1.6), "nod": 0.25, "look": -0.3,
-		"a": Vector3(0.35, -3.05, 4.5), "a_pole": Vector3(1.0, 1.0, 0.0), "a_grip": Vector3(0.0, -1.0, 0.2), "a_curl": 0.35, "a_wide": 0.5,
+		"a": Vector3(-1.3, -3.05, 4.3), "a_pole": Vector3(1.0, 1.0, 0.0), "a_grip": Vector3(0.0, -1.0, 0.2), "a_curl": 0.35, "a_wide": 0.5,
 		"b": Vector3(-4.6, 0.9, -2.2), "b_pole": Vector3(-1.0, 0.5, 0.0), "b_grip": Vector3(0.0, -0.6, 1.0), "b_curl": 0.5, "rise": 0.5, "arm_r": 1.2, "spin": 2.4, "sheet": 1.0, "froth": 0.25},
 	"sunk": {"waist": Vector3(0.2, 1.8, 1.1), "waist_r": 1.45, "foot_r": 4.3, "chest": Vector3(0.4, 3.35, 3.0), "chest_r": 2.15, "bow": 1.12, "tilt": -0.2, "twist": 0.5, "head": Vector3(0.0, 1.45, 1.6), "nod": 0.2, "look": -0.2,
-		"a": Vector3(0.35, -2.7, 4.45), "a_pole": Vector3(1.0, 1.2, 0.0), "a_grip": Vector3(0.0, -1.0, 0.2), "a_curl": 0.7, "a_wide": 0.3, "b": Vector3(-4.4, -0.7, -0.4), "b_curl": 0.4, "rise": 0.55, "arm_r": 1.1, "spin": 1.2, "sheet": 0.9},
+		"a": Vector3(-1.3, -2.65, 4.25), "a_pole": Vector3(1.0, 1.2, 0.0), "a_grip": Vector3(0.0, -1.0, 0.2), "a_curl": 0.7, "a_wide": 0.3, "b": Vector3(-4.4, -0.7, -0.4), "b_curl": 0.4, "rise": 0.55, "arm_r": 1.1, "spin": 1.2, "sheet": 0.9},
 	# BOTH ARMS, LOW AND WIDE: coiled right round, then the whole whirl let go
-	"coil": {"waist": Vector3(0.0, 2.3, -0.5), "chest": Vector3(0.2, 5.7, -1.2), "chest_r": 1.95, "bow": -0.05, "tilt": -0.1, "twist": -0.5, "turn": -1.75, "head": Vector3(0.0, 2.0, 1.1), "look": 1.2, "nod": 0.0,
-		"a": Vector3(5.6, -1.2, -0.8), "a_pole": Vector3(0.4, 1.0, -0.6), "a_grip": Vector3(-0.3, -0.3, 1.0), "a_curl": 0.0, "a_wide": 0.4, "b": Vector3(-5.6, -0.9, 0.8), "b_pole": Vector3(-0.4, 1.0, 0.6), "b_grip": Vector3(0.0, -0.3, -1.0), "b_curl": 0.0, "b_wide": 0.4,
-		"spin": -1.2, "rise": 1.35, "sheet": 1.0, "arm_r": 1.05},
-	"reap": {"waist": Vector3(0.0, 1.9, 0.6), "waist_r": 1.4, "foot_r": 4.3, "chest": Vector3(0.0, 3.7, 1.7), "chest_r": 2.15, "bow": 0.55, "twist": 0.2, "turn": 1.35, "head": Vector3(0.0, 1.75, 1.4), "look": -1.35, "nod": 0.0,
-		"a": Vector3(5.9, -2.0, 1.2), "a_pole": Vector3(0.3, 0.45, -1.0), "a_grip": Vector3(-0.2, -0.3, 1.0), "a_curl": 0.1, "a_wide": 0.55, "b": Vector3(-6.1, -1.5, -1.4), "b_pole": Vector3(-0.3, 0.45, 1.0), "b_grip": Vector3(0.0, -0.3, -1.0), "b_curl": 0.1, "b_wide": 0.55,
-		"spin": 4.0, "rise": 0.9, "sheet": 1.0, "arm_r": 1.15, "froth": 0.3},
-	"reaped": {"waist": Vector3(0.0, 1.9, 0.2), "waist_r": 1.4, "foot_r": 4.3, "chest": Vector3(0.0, 3.9, 0.9), "chest_r": 2.1, "bow": 0.4, "twist": 0.4, "turn": 4.2, "head": Vector3(0.0, 1.85, 1.3), "look": -0.5, "nod": 0.0,
-		"a": Vector3(5.6, -1.7, 1.0), "a_pole": Vector3(0.2, 0.5, -1.0), "a_curl": 0.2, "a_wide": 0.4, "b": Vector3(-5.6, -1.4, -1.0), "b_pole": Vector3(-0.2, 0.5, 1.0), "b_curl": 0.2, "b_wide": 0.4, "spin": 2.5, "rise": 0.9, "sheet": 1.0, "arm_r": 1.1},
+	"coil": {"waist": Vector3(0.6, 2.5, -0.2), "chest": Vector3(1.6, 6.1, -0.4), "chest_r": 1.95, "bow": -0.1, "tilt": 0.22, "twist": 0.35, "turn": 1.35, "head": Vector3(-0.2, 2.0, 1.1), "look": -1.35, "nod": 0.0,
+		"a": Vector3(5.2, 1.6, -2.4), "a_pole": Vector3(0.3, -0.6, 1.0), "b": Vector3(-5.2, -2.2, 2.0), "b_pole": Vector3(-0.4, 1.0, -0.4), "a_curl": -0.2, "a_wide": 0.5, "b_curl": 0.1, "b_wide": 0.5, "a_grip": Vector3(-0.2, -0.3, 1.0), "b_grip": Vector3(0.0, -0.3, -1.0),
+		"spin": -1.4, "rise": 1.45, "sheet": 1.0, "arm_r": 1.08},
+	"reap": {"waist": Vector3(1.1, 1.9, 0.2), "waist_r": 1.4, "foot_r": 4.3, "chest": Vector3(2.2, 3.55, 0.45), "chest_r": 2.15, "bow": 0.4, "tilt": -0.3, "twist": -0.15, "turn": -1.5, "head": Vector3(0.3, 1.75, 1.3), "look": 1.25, "nod": 0.05,
+		"a": Vector3(5.9, -2.2, 1.0), "a_pole": Vector3(0.2, 0.7, -0.8), "b": Vector3(-6.0, -0.4, -1.2), "b_pole": Vector3(-0.2, 0.7, 0.8), "a_curl": 0.15, "a_wide": 0.5, "b_curl": 0.1, "b_wide": 0.5, "a_grip": Vector3(-0.2, -0.3, 1.0), "b_grip": Vector3(0.0, -0.3, -1.0),
+		"spin": -4.0, "rise": 0.9, "sheet": 1.0, "arm_r": 1.15, "froth": 0.3},
+	"reaped": {"waist": Vector3(-0.3, 1.9, -0.3), "waist_r": 1.4, "foot_r": 4.3, "chest": Vector3(-0.7, 3.9, -0.6), "chest_r": 2.1, "bow": 0.35, "tilt": -0.15, "twist": -0.35, "turn": -4.0, "head": Vector3(0.0, 1.85, 1.3), "look": -0.5, "nod": 0.0,
+		"a": Vector3(5.6, -1.9, 0.6), "a_pole": Vector3(0.2, 0.8, -0.6), "b": Vector3(-5.7, -1.0, -0.6), "b_pole": Vector3(-0.2, 0.8, 0.6), "a_curl": 0.25, "a_wide": 0.5, "b_curl": 0.2, "b_wide": 0.5, "a_grip": Vector3(-0.2, -0.3, 1.0), "b_grip": Vector3(0.0, -0.3, -1.0),
+		"spin": -2.6, "rise": 0.9, "sheet": 1.0, "arm_r": 1.1},
 	# SPENT: low and thin, its skull all but on the rock, its trees lying where they fell
 	"spent": {"waist": Vector3(-0.2, 0.95, 0.5), "waist_r": 1.05, "foot_r": 2.6, "chest": Vector3(0.1, 1.75, 1.9), "chest_r": 1.25, "bow": 0.95, "tilt": 0.12, "head": Vector3(0.0, 0.75, 1.7), "nod": 0.45, "look": 0.15, "cock": 0.42,
 		"a": Vector3(5.7, -1.2, 1.7), "a_pole": Vector3(0.7, -0.5, -1.0), "a_grip": Vector3(0.0, -1.0, 0.1), "a_curl": 0.35, "a_wide": 0.2, "b": Vector3(-5.8, -1.2, 1.2), "b_pole": Vector3(-0.7, -0.5, -1.0), "b_grip": Vector3(0.0, -1.0, 0.1), "b_curl": 0.35, "b_wide": 0.2,
@@ -76,7 +79,7 @@ const POSES := {
 	"pluck": {"waist": Vector3(0.0, 2.4, 0.2), "chest": Vector3(0.0, 5.0, 0.5), "bow": 0.4, "twist": 0.25, "head": Vector3(-0.2, 2.0, 1.2), "nod": -0.55, "a": Vector3(1.5, -1.0, 2.15), "a_pole": Vector3(1.0, 0.7, 0.2), "a_grip": Vector3(-0.5, 0.0, -1.0), "a_curl": 0.7, "a_wide": 0.2, "b": Vector3(-4.2, -0.2, 1.6), "froth": 0.2},
 	"heave": {"waist": Vector3(-0.3, 2.8, -0.6), "chest": Vector3(-0.4, 6.0, -1.5), "bow": -0.45, "tilt": 0.18, "twist": -1.1, "head": Vector3(0.0, 1.9, 1.1), "nod": 0.2, "look": 0.95, "a": Vector3(3.9, 3.1, -3.0), "a_pole": Vector3(1.0, -0.5, 0.4), "a_grip": Vector3(0.0, 0.7, 1.0), "a_curl": 0.65, "a_wide": 0.1,
 		"b": Vector3(-3.2, 0.6, 4.3), "b_curl": -0.2, "b_wide": 0.4, "rise": 1.5, "arm_r": 1.1, "spin": 1.7, "sheet": 1.0},
-	"hurl": {"waist": Vector3(0.2, 2.2, 0.8), "chest": Vector3(0.3, 4.9, 2.1), "bow": 0.7, "tilt": -0.12, "twist": 0.75, "head": Vector3(0.0, 1.7, 1.5), "nod": 0.1, "look": -0.6, "a": Vector3(0.9, 1.5, 5.7), "a_pole": Vector3(1.0, 0.6, 0.0), "a_grip": Vector3(0.0, -1.0, 0.4), "a_curl": -0.3, "a_wide": 0.5,
+	"hurl": {"waist": Vector3(0.2, 2.2, 0.8), "chest": Vector3(0.3, 4.9, 2.1), "bow": 0.7, "tilt": -0.12, "twist": 0.75, "head": Vector3(0.0, 1.7, 1.5), "nod": 0.1, "look": -0.6, "a": Vector3(0.6, 2.5, 4.9), "a_pole": Vector3(1.0, 0.6, 0.0), "a_grip": Vector3(0.0, -1.0, 0.4), "a_curl": -0.3, "a_wide": 0.5,
 		"b": Vector3(-4.2, -0.5, -2.2), "rise": 0.8, "arm_r": 1.15, "spin": 2.2, "sheet": 1.0},
 	"hurled": {"waist": Vector3(0.2, 2.1, 0.9), "chest": Vector3(0.3, 4.4, 2.4), "bow": 0.85, "tilt": -0.15, "twist": 1.0, "head": Vector3(0.0, 1.7, 1.5), "nod": 0.0, "look": -0.8, "a": Vector3(-1.6, -2.6, 4.7), "a_pole": Vector3(1.0, 1.0, 0.0), "a_grip": Vector3(0.0, -1.0, -0.3), "a_curl": 0.2, "a_wide": 0.2,
 		"b": Vector3(-4.3, 0.2, -2.0), "rise": 0.8, "sheet": 1.0, "arm_r": 1.05, "spin": 1.6},
@@ -90,12 +93,12 @@ const POSES := {
 ## THE MOVES: [when (s), pose, how it gets there (io eased both ways, in gathering speed, out losing it, lin)]; `hit` when it lands.
 const ACTS := {
 	"slam": {"long": 2.9, "hit": 1.4, "keys": [[0.0, "stand", "io"], [0.85, "over", "io"], [1.2667, "over_b", "io"], [1.3333, "over_mid", "lin"], [1.4, "down", "lin"], [1.6, "sunk", "out"], [2.05, "sunk", "io"], [2.9, "stand", "io"]]},
-	"sweep": {"long": 3.0, "hit": 1.3, "keys": [[0.0, "stand", "io"], [0.8, "coil", "io"], [1.2, "coil", "io"], [1.3, "reap", "lin"], [1.62, "reaped", "out"], [2.0, "reaped", "io"], [3.0, "stand", "io"]]},
+	"sweep": {"long": 3.2, "hit": 1.3, "keys": [[0.0, "stand", "io"], [0.95, "coil", "io"], [1.1667, "coil", "io"], [1.3, "reap", "lin"], [2.1, "reaped", "out"], [3.2, "round", "io"]]},
 	"throw": {"long": 2.9, "hit": 1.6333, "keys": [[0.0, "stand", "io"], [0.5, "pluck", "io"], [0.72, "pluck", "io"], [1.2, "heave", "io"], [1.5333, "heave", "io"], [1.6333, "hurl", "lin"], [1.8, "hurled", "out"], [2.1, "hurled", "io"], [2.9, "stand", "io"]]},
 	"hurt": {"long": 0.95, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.09, "reel", "out"], [0.3, "reel", "io"], [0.95, "stand", "io"]]},
 	"wave": {"long": 6.6, "hit": 3.0, "keys": [[0.0, "stand", "io"], [1.3, "drawn", "io"], [2.05, "drawn", "io"], [2.5, "fallen", "in"], [4.95, "fallen", "lin"], [5.0, "fallen", "lin"], [5.9, "spent", "out"], [6.6, "spent", "io"]]},
 	"rest": {"long": 3.6, "hit": 0.0, "keys": [[0.0, "spent", "io"], [2.4, "spent", "io"], [3.6, "stand", "io"]]},
-	"death": {"long": 9.5, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.12, "reel", "out"], [0.9, "last", "io"], [1.5, "last", "io"], [2.15, "gone", "in"], [9.5, "gone", "io"]]},
+	"death": {"long": 12.0, "hit": 0.0, "keys": [[0.0, "stand", "io"], [0.12, "reel", "out"], [0.9, "last", "io"], [1.5, "last", "io"], [2.15, "gone", "in"], [12.0, "gone", "io"]]},
 }
 
 var canyon = null
@@ -105,6 +108,8 @@ var t := 0.0
 var yaw := 0.0
 ## (a pose held, for its pictures; "" while it lives)
 var held := ""
+## (it turns itself to face him, slowly, between its moves and as it winds up)
+var tracks := false
 var now := 0.0
 ## (a move stopped at a moment of it, for its pictures: < 0 never)
 var stop := -1.0
@@ -131,6 +136,7 @@ var _head_was := Vector3.INF
 var _done_hit := false
 var _wound := Vector4.ZERO
 var _flash := 0.0
+var _blow := Vector3.ZERO
 var _from := {}
 var _fro := 1.0
 var _rng := RandomNumberGenerator.new()
@@ -244,6 +250,16 @@ func set_up(D, h) -> void:
 	fm.set_shader_parameter("grain", grain)
 	_floor.material = fm
 	D.flats.add_child(_floor)
+	_halo = Polygon2D.new()
+	_halo.polygon = PackedVector2Array([Vector2(-84, -68), Vector2(84, -68), Vector2(84, 68), Vector2(-84, 68)])
+	var hm := ShaderMaterial.new()
+	var hs := Shader.new()
+	hs.code = W.HALO
+	hm.shader = hs
+	_halo.material = hm
+	_halo.visible = false
+	_halo.z_index = 2
+	add_child(_halo)
 	D.stands.add_child(_lay)
 	D.stands.add_child(_near_lay)
 	for k in ["log1", "log2", "log3", "wagon", "rock", "rock2", "bone1", "bone2", "barrel", "wave"]:
@@ -372,6 +388,7 @@ func _crown_mesh() -> ArrayMesh:
 
 func play(name: String) -> void:
 	_from = P.duplicate()
+	_from["turn"] = wrapf(P["turn"], -PI, PI)
 	_fro = 0.0
 	act = name
 	t = 0.0
@@ -386,6 +403,7 @@ func play(name: String) -> void:
 func hit_at(at: Vector3, big := false) -> void:
 	_wound = Vector4(at.x, at.y, at.z, 1.35 if big else 1.0)
 	_flash = 1.0
+	_blow = at
 	var c := Vector3(0, at.y, 0)
 	var out := (at - c).normalized()
 	for i in 90 if big else 60:
@@ -460,6 +478,9 @@ func _process(dt: float) -> void:
 	if stop >= 0.0 and act != "" and t >= stop:
 		return
 	now += dt
+	if tracks and hero != null and act != "death" and act != "wave" and (act == "" or t < float(ACTS[act]["hit"]) - 0.35):
+		var to := room(hero.world)
+		yaw += clampf(wrapf(atan2(to.x, maxf(to.z, 0.5)) * 0.8 - yaw, -PI, PI), -1.1 * dt, 1.1 * dt)
 	if held != "":
 		P = _pose(held)
 	elif act == "":
@@ -617,12 +638,15 @@ func _solve(dt: float) -> void:
 		m.set_shader_parameter("now", now)
 		m.set_shader_parameter("lamp", L)
 		m.set_shader_parameter("flash", _flash)
+		m.set_shader_parameter("blow", _blow)
 	_wave_parts()
 	_lay_in(L)
 
 
 var _burn := 1.0
 var _alive := 1.0
+var _drained := 0.0
+var _halo: Polygon2D
 
 
 func _water(b: Dictionary, body: float) -> void:
@@ -657,7 +681,7 @@ func _water(b: Dictionary, body: float) -> void:
 		m.set_shader_parameter("run", _run * 0.35)
 		m.set_shader_parameter("froth", P["froth"])
 		m.set_shader_parameter("wound", _wound)
-		_part[k].visible = body > 0.03
+		_part[k].visible = body > 0.12
 	for s in ["a", "b"]:
 		var A: Dictionary = b[s]
 		var sh: Vector3 = A["shoulder"]
@@ -675,7 +699,7 @@ func _water(b: Dictionary, body: float) -> void:
 		m.set_shader_parameter("run", _run * 1.6)
 		m.set_shader_parameter("froth", 0.22 + P["froth"])
 		m.set_shader_parameter("wound", _wound)
-		_part["sleeve_" + s].visible = r > 0.03
+		_part["sleeve_" + s].visible = r > 0.2
 	var c: ShaderMaterial = _part["crown"].material_override
 	var hb: Basis = cb.slerp(b["head_b"], 0.35)
 	c.set_shader_parameter("root", neck.lerp(top, 0.55))
@@ -729,7 +753,7 @@ func _sheets(dt: float) -> void:
 	_past.update(Image.create_from_data(20, PAST, false, Image.FORMAT_RGBAF, f.to_byte_array()))
 	for s in ["a", "b"]:
 		_part["sheet_" + s].material_override.set_shader_parameter("much", P["sheet"])
-		_part["sheet_" + s].visible = P["sheet"] * P["body"] > 0.05
+		_part["sheet_" + s].visible = P["sheet"] > 0.05 and P["body"] > 0.6
 
 
 ## DROPS off everything that moves: the crown's heads, the hands as they swing, the whirl's rim, the wave's lip.
@@ -802,21 +826,22 @@ func _wave_parts() -> void:
 			var up: float = minf(1.0, wave["h"] / 4.0)
 			var rock := 0.09 * sin(now * 5.2)
 			var a: Vector2 = gaps[0]
-			_part["wagon"].transform = Transform3D(Basis(Vector3.BACK, 1.12 + rock) * Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, -0.25), Vector3(a.x - a.y - 0.05, 2.0 * up - 0.25 * (1.0 - up), z + 1.35))
+			_part["wagon"].transform = Transform3D(Basis(Vector3.BACK, 1.12 + rock) * Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, -0.25), Vector3(a.x - a.y - 0.05, 2.0 * up - 3.4 * (1.0 - up), z + 1.35))
 			var b: Vector2 = gaps[1] if gaps.size() > 1 else gaps[0]
 			var x := b.x + b.y + 0.35
-			_part["log1"].transform = Transform3D(Basis(Vector3.BACK, 0.28 + rock) * Basis(Vector3.RIGHT, 0.25), Vector3(x + 0.1, 2.35 * up, z + 1.3))
-			_part["log2"].transform = Transform3D(Basis(Vector3.BACK, -0.62 - rock) * Basis(Vector3.RIGHT, 0.4) * Basis(Vector3.UP, 2.0), Vector3(x + 0.5, 1.75 * up, z + 1.75))
-			_part["log3"].transform = Transform3D(Basis(Vector3.BACK, 1.3 + rock) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 4.0), Vector3(x + 0.35, 1.25 * up, z + 1.0))
+			_part["log1"].transform = Transform3D(Basis(Vector3.BACK, 0.28 + rock) * Basis(Vector3.RIGHT, 0.25), Vector3(x + 0.1, 2.35 * up - 3.0 * (1.0 - up), z + 1.3))
+			_part["log2"].transform = Transform3D(Basis(Vector3.BACK, -0.62 - rock) * Basis(Vector3.RIGHT, 0.4) * Basis(Vector3.UP, 2.0), Vector3(x + 0.5, 1.75 * up - 3.0 * (1.0 - up), z + 1.75))
+			_part["log3"].transform = Transform3D(Basis(Vector3.BACK, 1.3 + rock) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 4.0), Vector3(x + 0.35, 1.25 * up - 3.0 * (1.0 - up), z + 1.0))
 
 
 func _lay_in(L: Vector4) -> void:
+	_lay.material.set_shader_parameter("edge", _alive)
 	_lay.position = position + Vector2(0, -900)
 	_lay.offset = -Vector2(FOOT) + Vector2(0, 900)
 	var fm: ShaderMaterial = _floor.material
 	fm.set_shader_parameter("now", fmod(now, 256.0))
 	fm.set_shader_parameter("turn", _turn)
-	fm.set_shader_parameter("pool", P["pool"])
+	fm.set_shader_parameter("pool", float(P["pool"]) * (1.0 - _drained))
 	fm.set_shader_parameter("film", film)
 	fm.set_shader_parameter("front", wave["z"] if wave["h"] > 0.05 else 99.0)
 	fm.set_shader_parameter("glow", L.w)
@@ -828,7 +853,11 @@ func _lay_in(L: Vector4) -> void:
 	fm.set_shader_parameter("gaps", g)
 	if canyon != null:
 		var c := Vector2(canyon.land["hall"]["x"], canyon.land["hall"]["y"])
-		canyon.lamp = Vector3(c.x + (L.x + L.z) / sqrt(2.0), c.y + (L.z - L.x) / sqrt(2.0), L.w * 0.8)
+		canyon.lamp = Vector3(c.x + (L.x + L.z) / sqrt(2.0), c.y + (L.z - L.x) / sqrt(2.0), L.w * (0.8 if _loose.is_empty() else 1.5))
+	_halo.visible = not _loose.is_empty() and L.w > 0.02
+	if _halo.visible:
+		_halo.position = Vector2(L.x * TILE, L.z * DOWN - L.y * UP).round()
+		_halo.material.set_shader_parameter("bright", L.w * smoothstep(2.2, 4.0, t))
 	# (over him, only what is nearer the eye than he is)
 	if hero == null or not is_instance_valid(hero):
 		return
@@ -902,7 +931,7 @@ func _moment(dt: float) -> void:
 			if _at(1.18, "c"): _say("colossus_wave", 0.0)
 			if _at(ACTS["sweep"]["hit"], "hit"):
 				_say("colossus_tentacle_slam", 2.0)
-				_land("sweep", _floor_under(bones["trees"][0] * Vector3(0, 4.4, 0.0)), 5.0, 110, 5.0)
+				_land("sweep", _floor_under(bones["trees"][0] * Vector3(0, 4.4, 0.0)), 5.0, 110, 5.8)
 		"throw":
 			_throw(dt)
 		"wave":
@@ -933,7 +962,11 @@ func _land(what: String, at: Vector3, kick: float, drops: int, wide: float) -> v
 	struck.emit(what, world_of(at))
 	if hero != null and is_instance_valid(hero):
 		var d: Vector3 = room(hero.world) - at
-		if d.length() < 2.3:
+		var out := room(hero.world).length()
+		if d.length() < 2.3 or (what == "sweep" and out > 2.0 and out < 8.6):
+			# (the sweep throws him out from it, the way the arm goes)
+			if what == "sweep":
+				d = room(hero.world).normalized() + Vector3(room(hero.world).z, 0, -room(hero.world).x).normalized() * -0.5
 			var way := Vector2(d.x + d.z, d.z - d.x).normalized()
 			hero.knock(way if way != Vector2.ZERO else Vector2(-0.7, 0.7), 2.4)
 			hero.hurt(hero.max_life * 0.12, true)
@@ -1011,7 +1044,7 @@ func _flood(dt: float) -> void:
 		canyon.climb = move_toward(canyon.climb, 0.25 if t < 2.0 else 1.0, dt * (0.6 if t < 2.0 else 0.8))
 	var up := smoothstep(RISE[0], RISE[1], t)
 	var go: float = clampf((t - RUN_[0]) / (RUN_[1] - RUN_[0]), 0.0, 1.0)
-	wave["z"] = -6.4 + 0.5 * sin(up * PI) * -1.0 + 15.4 * pow(go, 1.35)
+	wave["z"] = -4.7 - 0.5 * sin(up * PI) + 13.7 * pow(go, 1.35)
 	wave["h"] = 5.0 * up * (1.0 - smoothstep(6.6, 9.0, wave["z"]))
 	wave["curl"] = lerpf(0.35, 1.0, smoothstep(0.0, 0.25, go))
 	wave["on"] = true
@@ -1062,21 +1095,22 @@ func _die(dt: float) -> void:
 		splash(Vector3.ZERO, 200, 6.5, 6.0)
 		ring = Vector4(0, 0, 0.6, 1.0)
 		_ring_to = 8.0
+	_drained = smoothstep(2.6, 5.2, t)
 	if t > 1.9:
 		film = smoothstep(1.9, 2.6, t) * (1.0 - smoothstep(4.0, 7.4, t))
 		dry = 1.0
 	if canyon != null:
 		canyon.climb = move_toward(canyon.climb, 0.0 if t > 2.4 else 1.0, dt * 0.3)
 		var sun := smoothstep(4.2, 6.6, t)
-		canyon.out = 1.0 - sun * (1.0 - 9.0 / (canyon.beams.size() + 1.0))
-		canyon.dark = 1.0 - 0.72 * sun
+		canyon.out = 1.0 - sun * (1.0 - 9.35 / (canyon.beams.size() + 1.0))
+		canyon.dark = 1.0 - 0.5 * sun
 	_burn = 1.0 if t < LAMP_OUT - 0.9 else (0.0 if t > LAMP_OUT else (0.35 + 0.65 * _rng.randf()) * (1.0 - smoothstep(LAMP_OUT - 0.9, LAMP_OUT, t) * 0.6))
 	if _at(LAMP_OUT, "z"): _say("bell_muffled", -8.0)
 
 
 ## what each thing rests on (its own measures: where, how thick there), and how it is flung as the water lets it go
 const RESTS := {
-	"tree": [[0, -1.6, 0, 0.3], [0, 3.6, 0, 0.5], [1.5, 5.0, 0.5, 0.1], [-1.5, 5.0, 0.5, 0.1], [0, 5.2, 0.9, 0.12], [0.6, -2.1, 0.2, 0.08]],
+	"tree": [[0, -1.6, 0, 0.3], [0, 3.6, 0, 0.5], [1.5, 4.6, 0.5, 0.1], [-1.5, 4.6, 0.5, 0.1], [0, 5.5, 0.3, 0.12], [0.6, -2.1, 0.2, 0.08]],
 	"bough": [[0, -0.6, 0, 0.38], [0, 2.6, 0, 0.42], [0.5, 1.7, -0.3, 0.08], [0, 1.0, 0.1, 0.36]],
 	"log": [[0, -2.2, 0, 0.46], [0, 2.2, 0, 0.36], [0.9, 1.45, 0.2, 0.08], [-0.75, 0.0, 0.38, 0.08]],
 	"skull": [[2.2, 1.3, 0.3, 0.06], [-1.75, 0.5, 0.1, 0.1], [0, -1.75, 1.05, 0.2], [0, 0.5, -0.5, 0.1], [0, 0.2, 0.62, 0.1]],
@@ -1094,12 +1128,12 @@ func _let_loose() -> void:
 	var side: Vector3 = bones["side"]
 	var fore: Vector3 = bones["fore"]
 	# (what it kept hidden in its trunk comes out with the rest)
-	for e in [["log1", 3.2, -0.5], ["barrel", 1.9, 0.6], ["bone1", 4.4, 0.7], ["bone2", 2.6, -0.8], ["rock2", 1.2, -0.2]]:
+	for e in [["log1", 3.2, -1.2], ["barrel", 1.9, 1.0], ["bone1", 4.4, 0.7], ["bone2", 2.6, -0.8], ["rock2", 1.2, -1.6]]:
 		_part[e[0]].visible = true
-		_part[e[0]].transform = Transform3D(Basis(Vector3(0.3, 0.5, 0.8).normalized(), e[1] * 2.0), Vector3(e[2] * 0.6, e[1], 0.2))
-	for e in [["tree_a", "tree", side * 3.4 + fore * 1.0, 1.2], ["tree_b", "tree", side * -3.6 + fore * 0.6, -1.1], ["bough_a", "bough", side * 2.2 - fore * 2.4, 1.6], ["bough_b", "bough", side * -2.0 - fore * 2.6, -1.4],
-			["skull", "skull", fore * 2.7 + side * -0.9 + Vector3(0, 1.6, 0), 0.7], ["wheel", "wheel", side * -3.3 + fore * 2.4 + Vector3(0, 1.0, 0), 1.0], ["rail", "rail", side * 2.4 + fore * 2.8, 3.0], ["lamp", "lamp", Vector3(0.2, 0, 1.0), 0.0],
-			["log1", "log", side * 1.4 - fore * 3.4, 1.0], ["barrel", "barrel", side * 3.9 + fore * -0.8 + Vector3(0, 2, 0), 3.0], ["bone1", "bone", side * -1.6 + fore * 3.2 + Vector3(0, 2, 0), 5.0], ["bone2", "bone", side * 0.9 + fore * 3.6 + Vector3(0, 2, 0), -4.0], ["rock2", "rock", side * -2.6 - fore * 1.6, 1.0]]:
+		_part[e[0]].transform = Transform3D(Basis(Vector3(0.3, 0.5, 0.8).normalized(), e[1] * 2.0), Vector3(e[2] * 0.6, e[1], -0.9))
+	for e in [["tree_a", "tree", Vector3(3.2, 0, -0.4), 2.2], ["tree_b", "tree", Vector3(-3.4, 0, -0.8), 2.2], ["bough_a", "bough", Vector3(2.4, 0, -2.6), 2.6], ["bough_b", "bough", Vector3(-1.6, 0, -3.2), 2.6],
+			["skull", "skull", Vector3(-3.0, 1.4, 1.2), 0.7], ["wheel", "wheel", Vector3(-4.6, 1.0, 0.2), 1.0], ["rail", "rail", Vector3(3.0, 0, 1.6), 3.0], ["lamp", "lamp", Vector3(0.35, 0.8, 3.4), 0.0],
+			["log1", "log", Vector3(1.0, 0, -4.4), 1.4], ["barrel", "barrel", Vector3(3.6, 2, 0.2), 3.0], ["bone1", "bone", Vector3(-2.6, 2, 2.4), 5.0], ["bone2", "bone", Vector3(2.9, 2, 2.0), -4.0], ["rock2", "rock", Vector3(-5.0, 0, -4.6), 1.0]]:
 		var x: Transform3D = _part[e[0]].transform
 		if e[0] == "rock2":
 			x.basis = x.basis.scaled(Vector3.ONE * 0.8)
@@ -1114,7 +1148,7 @@ func _let_loose() -> void:
 			mid += Vector3(r[0], r[1], r[2])
 		mid /= rest.size()
 		var axis := (e[2] as Vector3).cross(Vector3.UP).normalized() * -float(e[3])
-		if (e[2] as Vector3).length() < 1.5:
+		if e[0] == "lamp":
 			axis = Vector3.ZERO
 		for r in rest:
 			var w: Vector3 = x * r
@@ -1128,7 +1162,7 @@ func _let_loose() -> void:
 func _fall(dt: float) -> void:
 	var steps := maxi(1, roundi(dt * 60.0))
 	for b in _loose:
-		if b["still"] > 0.5:
+		if b["still"] > 1.0:
 			continue
 		var p: Array = b["p"]
 		var o: Array = b["o"]
@@ -1159,7 +1193,7 @@ func _fall(dt: float) -> void:
 							_say({"skull": "break_bone", "bone": "break_bone", "rock": "golem_boulder", "wheel": "break_wood", "lamp": "step_water"}.get(b["k"], "f4_cart" if b["k"] == "barrel" else "colossus_snap"), -4.0)
 						p[i].y = r
 						o[i] = Vector3(lerpf(o[i].x, p[i].x, 0.12), minf(o[i].y, r + (p[i].y - o[i].y) * -0.18) if o[i].y > r else r, lerpf(o[i].z, p[i].z, 0.12))
-		b["still"] = b["still"] + dt if moved < 0.004 else 0.0
+		b["still"] = b["still"] + dt if moved < 0.0044 else 0.0
 		# (its place read back from its points)
 		var c := Vector3.ZERO
 		for v in p:

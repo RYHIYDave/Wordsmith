@@ -19,6 +19,7 @@ uniform sampler2D grain : filter_linear, repeat_enable;
 uniform vec4 lamp = vec4(0.0, -99.0, 0.0, 0.0);
 uniform float now = 0.0;
 uniform float flash = 0.0;
+uniform vec3 blow = vec3(0.0);
 const vec3 SUN = vec3(-0.52, 0.74, 0.42);
 const vec3 EYE = vec3(0.0, 0.5, 0.8660254);
 // (this small scene's colours reach the game as they are given: nothing is turned to light and back)
@@ -142,7 +143,7 @@ void fragment() {
 	float glow = lamp.w * exp(-d * d / 1.15);
 	if (glow > 0.2 + 0.25 * (h - 0.4)) { row = 2.0; tone = 0.6 + 4.6 * glow + 5.0 * (h - 0.5) + 2.0 * warm; }
 	vec3 c = pick(tone, row, FRAGCOORD.xy);
-	c = mix(c, vec3(1.0, 0.86, 0.9), flash * 0.75);
+	c = mix(c, vec3(1.0, 0.86, 0.9), flash * (0.12 + 0.75 * exp(-dot(wp - blow, wp - blow) / 5.0)));
 	// SEEN INTO AT ITS EDGES, and wherever it runs thin
 	float al = solid + (1.0 - solid) * smoothstep(0.3, 0.75, face) * (1.0 - thin) + 0.2 * smoothstep(0.5, 0.7, h);
 	al = mix(al, 0.34 + 0.9 * max(0.0, h - 0.45), clamp(warm * 1.7, 0.0, 1.0));
@@ -189,6 +190,8 @@ void vertex() {
 	wn = normalize(mat3(MODEL_MATRIX) * N);
 }
 void fragment() {
+	// (the rock it stands on hides what is under it)
+	if (wp.y < -0.02) discard;
 	vec3 N = normalize(wn);
 	float stuff = floor(COLOR.r * 8.0 + 0.5);
 	vec2 at = vec2(lp.x * 0.23 + lp.z * 0.31, lp.y * 0.09);
@@ -208,7 +211,7 @@ void fragment() {
 	vec3 c = pick(tone, 3.0 + stuff, FRAGCOORD.xy);
 	// (a seam of dark where one part turns away before another)
 	if (dot(N, EYE) < 0.16) c = mix(c, vec3(0.055, 0.047, 0.14), 0.75);
-	c = mix(c, vec3(1.0, 0.86, 0.9), flash * 0.75);
+	c = mix(c, vec3(1.0, 0.86, 0.9), flash * (0.12 + 0.75 * exp(-dot(wp - blow, wp - blow) / 5.0)));
 	ALBEDO = back(c);
 }
 """
@@ -327,7 +330,7 @@ void fragment() {
 	float row = lit < 0.0 ? 1.0 : 0.0;
 	if (mix(a.b, b.b, 0.5) < 0.07 + 0.62 * up * up) { tone = 5.9 + 3.0 * up + lit; row = 0.0; }
 	vec3 c = pick(tone, row, FRAGCOORD.xy);
-	c = mix(c, vec3(1.0, 0.86, 0.9), flash * 0.75);
+	c = mix(c, vec3(1.0, 0.86, 0.9), flash * (0.12 + 0.75 * exp(-dot(wp - blow, wp - blow) / 5.0)));
 	ALBEDO = back(c);
 	ALPHA = clamp(floor((0.68 + 0.35 * smoothstep(0.3, 0.8, dot(normalize(n0), EYE)) - 0.1 * up) * 8.0 + 0.5) / 8.0, 0.6, 1.0);
 }
@@ -366,7 +369,7 @@ vec3 skin(float x, float t) {
 	float side = sqrt(max(hall * hall - front * front, 4.0)) + 2.6;
 	float e = 1.0;
 	float n = textureLod(grain, vec2(x * 0.061, now * 0.05), 0.0).a;
-	float h = high * (0.8 + 0.4 * n) * pow(m, 0.62) * (1.0 + 0.16 * smoothstep(5.0, 8.0, abs(x)));
+	float h = high * (0.8 + 0.4 * n) * pow(m, 0.62) * (1.0 + 0.16 * smoothstep(5.0, 8.0, abs(x))) * mix(1.0, 0.3, smoothstep(8.6, 11.2, -x));
 	vec2 s = sec(t);
 	s.x = s.x > 0.0 ? s.x * mix(0.25, 1.0, curl) * (0.45 + 1.15 * textureLod(grain, vec2(x * 0.047 + 0.3, now * 0.11), 0.0).g) : s.x * 0.4;
 	vec4 q = textureLod(grain, vec2(x * 0.16, t * 0.5 - run), 0.0);
@@ -383,7 +386,7 @@ void vertex() {
 	vec3 a = skin(x + 0.12, t_) - skin(x - 0.12, t_);
 	vec3 b = skin(x, t_ + 0.03) - skin(x, t_ - 0.03);
 	n0 = normalize(cross(b, a));
-	h_ = min(open_(x), 1.4 * (sqrt(max(hall * hall - front * front, 4.0)) + (x < 0.0 ? 2.9 : 0.9) - abs(x)));
+	h_ = min(open_(x), 1.4 * (sqrt(max(hall * hall - front * front, 42.0)) + (x < 0.0 ? 2.9 : 0.9) - abs(x)));
 	g = vec2(x * 0.16, t_ * 0.5 - run);
 	wp = P;
 	VERTEX = P;
@@ -408,7 +411,7 @@ void fragment() {
 	// (the hollow under its lip: its own deep)
 	if (t_ > 0.6 && t_ < 0.84) { tone -= 2.6 * (1.0 - smoothstep(0.62, 0.84, t_)) - 0.4; row = lit + 0.7 * (a.a - 0.5) < 0.35 ? 1.0 : 0.0; }
 	tone = min(tone, 6.0) + 3.2 * shine;
-	float brk = 1.55 * smoothstep(0.26, 0.42, t_) * (1.0 - smoothstep(0.58, 0.64, t_)) + 0.12 * smoothstep(0.64, 0.7, t_) + 1.1 * smoothstep(0.47, 0.54, t_) * (1.0 - smoothstep(0.59, 0.63, t_)) + 1.7 * smoothstep(0.8, 0.94, t_) + 1.2 * (1.0 - smoothstep(0.1, 0.9, h_));
+	float brk = 1.55 * smoothstep(0.26, 0.42, t_) * (1.0 - smoothstep(0.58, 0.64, t_)) + 0.12 * smoothstep(0.64, 0.7, t_) + 1.1 * smoothstep(0.47, 0.54, t_) * (1.0 - smoothstep(0.59, 0.63, t_)) + 1.7 * smoothstep(0.8, 0.94, t_) + 1.2 * (1.0 - smoothstep(0.1, 0.9, h_)) + 0.5 * smoothstep(7.2, 9.5, -wp.x);
 	// (its foam in curds, not in streaks)
 	vec4 cu = texture(grain, vec2(g.x * 2.0, g.y * 0.9 + t_ * 1.6));
 	float lace = mix(a.b, cu.b, 0.6);
@@ -536,7 +539,9 @@ void vertex() {
 	vec2 d = sp > 0.01 ? s / sp : vec2(0.0, 1.0);
 	float long_ = q.z * (1.0 + min(sp * 0.16, 2.2));
 	float wide = q.z * (1.0 - 0.4 * t / q.y);
-	if (P.y < 0.03) { P.y = 0.03; long_ = q.z; wide = q.z * 1.6; d = vec2(0.0, 1.0); }
+	// (come down: a flat star of it, and gone)
+	float down = (v.y + sqrt(max(v.y * v.y + 2.0 * gr * from.y, 0.0))) / gr;
+	if (t > down) { P = from + v * down; P.y = 0.03; long_ = q.z * 0.5; wide = q.z * (1.4 + 9.0 * (t - down)); d = vec2(0.0, 1.0); if (t > down + 0.14) gone = 1.0; }
 	vec2 o = d * VERTEX.y * long_ + vec2(d.y, -d.x) * VERTEX.x * wide;
 	P += vec3(1.0, 0.0, 0.0) * o.x + vec3(0.0, 0.8660254, -0.5) * o.y + EYE * 0.05;
 	tone = 6.0 + 3.2 * fract(q.x * 77.7 + q.z * 31.0) - 1.5 * t / q.y;
@@ -547,6 +552,21 @@ void fragment() {
 	if (gone > 0.5) discard;
 	ALBEDO = back(pick(tone, 0.0, vec2(0.0)));
 	ALPHA = 0.4;
+}
+"""
+## THE LAMP'S OWN LIGHT, once it stands on the rock with no water round it: rings of it, dithered.
+const HALO := """
+shader_type canvas_item;
+render_mode unshaded, blend_add;
+uniform float bright = 0.0;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 p = floor(at);
+	float d = length(p * vec2(1.0, 1.25)) / 84.0;
+	float dith = (mod(p.x + p.y, 2.0) - 0.5) * 0.12;
+	float l = floor(clamp((1.0 - d) * bright + dith, 0.0, 1.0) * 6.0 + 0.5) / 6.0;
+	COLOR = vec4(vec3(1.0, 0.55, 0.2) * l * l * 0.62, 1.0);
 }
 """
 ## THE PICTURE LAID INTO THE GAME: the enemy's edge round what is solid; drops and sheets have none.
