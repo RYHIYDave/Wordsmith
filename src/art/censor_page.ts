@@ -151,8 +151,8 @@ export const STROKE = { w: 860, h: 230, mid: 84 } as const;
 const ride = (x: number): number => 6 * Math.sin(x / 190 + 0.5) - x * 0.01 + 4;
 const thick = (x: number): number => 39 + 6 * wave(x / 120, 101) - 4 * cl((x - 520) / 340);
 
-/** `run` 0 to 1: how far the ink has run down from its lower edge. */
-export function stroke(run: number): Piece {
+/** The stroke, laid on: what runs down from it is the game's to move (RUNS). */
+export function stroke(): Piece {
   const { w, h, mid } = STROKE;
   const px = new Px(w, h);
   const HAIRS = 74;
@@ -187,34 +187,90 @@ export function stroke(run: number): Piece {
       px.set(x, y, INKS[tone]);
     }
   }
-  // (THE INK RUNS: fat drops from its lower edge, each at its own pace, a bead at its foot, a light down its left side)
-  for (let k = 0; k < 46; k++) {
-    const x = Math.floor((k + 0.15 + 0.7 * hash(k, 1, 141)) * (w / 46));
-    const wide = 2 + Math.floor(hash(k, 2, 141) ** 1.6 * 9);
-    const top = Math.floor(mid + ride(x) + thick(x) * 0.82);
-    const long = Math.round(run * (12 + 9 * wide + 70 * hash(k, 3, 141) ** 1.6));
-    if (long < 2) continue;
-    for (let y = 0; y < long + wide; y++) {
-      const neck = y < 9 ? (9 - y) * 0.5 : 0;
-      const bead = y > long - wide * 1.6 ? 1 : 0;
-      const past = Math.max(0, y - long + 1);
-      const half = wide / 2 + neck * 0.6 + bead - (past * past) / (wide + 1);
-      if (half <= 0) break;
-      for (let a = Math.ceil(-half); a < half; a++) {
-        const X = x + a;
-        const Y = top + y;
-        if (X < 0 || X >= w || Y >= h) continue;
-        px.set(X, Y, INKS[a < -half + 1.2 && y > 6 ? (bead ? 5 : 3) : bead && a < -half + 2.4 ? 4 : 0]);
-      }
-    }
-  }
   // (thrown off as it went: drops over and under it, each with its tail behind it)
   for (let k = 0; k < 90; k++) {
     const x = Math.floor(hash(k, 1, 151) * w);
     const up = hash(k, 2, 151) < 0.55 ? -1 : 1;
     const y = Math.round(mid + ride(x) + up * (thick(x) + 5 + 34 * hash(k, 3, 151) ** 2));
     const r = 1.2 + 3.6 * hash(k, 4, 151) ** 2.4;
+    // (none over him: his mask and his hands are where the eye is)
+    if (up < 0 && x > w / 2 - 100 && x < w / 2 + 130) continue;
     for (let b = -4; b <= 4; b++) for (let a = -12; a <= 12; a++) if (((a < 0 ? a / 2.4 : a / 1.1) - b * 0.25) ** 2 + b * b <= r * r && y + b >= 0 && y + b < h && x + a >= 0 && x + a < w) px.set(x + a, y + b, INKS[b < -r * 0.4 && r > 2 ? 4 : 0]);
   }
   return { px, ax: w / 2, ay: mid + 7 };
+}
+
+/** THE INK THAT RUNS DOWN FROM IT: [how far along, how wide, where its top is from the stroke's middle, how far it gets in all, how soon it starts 0 to 1]. */
+export const RUNS: readonly (readonly number[])[] = Array.from({ length: 46 }, (_, k) => {
+  const x = Math.floor((k + 0.15 + 0.7 * hash(k, 1, 141)) * (STROKE.w / 46));
+  const wide = 2 + Math.floor(hash(k, 2, 141) ** 1.6 * 9);
+  return [x - STROKE.w / 2, wide, Math.floor(ride(x) + thick(x) * 0.8) - 7, 20 + 11 * wide + Math.round(80 * hash(k, 3, 141) ** 1.6), Math.round(100 * hash(k, 5, 141)) / 100];
+});
+
+const EMBER = ['#7a1030', '#c0206a', '#ff3a78', '#ffb070', '#fff0c0'] as const;
+/** THE GREAT BRUSH'S HEAD, out over the screen, going to the right: brass, and under it the hair pressed flat on the letters and dragged
+ * out behind it, wet. Its anchor is where the ferrule takes the shaft; `HEAD.touch` from there is the middle of the hair on the stroke. */
+export const HEAD = { w: 190, h: 170, ax: 128, ay: 14, touch: [-26, 100] } as const;
+export function broom(): Piece {
+  const { w, h, ax, ay } = HEAD;
+  const px = new Px(w, h);
+  const solid = new Uint8Array(w * h);
+  const put = (x: number, y: number, c: string): void => {
+    if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) return;
+    px.set(x, y, c);
+    solid[y * w + x] = 1;
+  };
+  const HAIRS = 150;
+  const root = ay + 26;
+  for (let k = 0; k < HAIRS; k++) {
+    const u = k / (HAIRS - 1);
+    // (a hair: down out of the brass, bellying out, then laid over on the page and dragged; the front ones stay under the brush)
+    const long = 112 + 14 * hash(k, 1, 161);
+    const back = (24 + 52 * (1 - u)) * (0.85 + 0.3 * hash(k, 2, 161));
+    const tone = hash(k, 3, 161);
+    for (let i = 0; i <= 150; i++) {
+      const v = i / 150;
+      const belly = Math.sin(Math.PI * Math.min(1, v * 1.15)) * 24 * (u - 0.35);
+      const x = ax + (u - 0.5) * (34 + 34 * v) + belly - back * v ** 2.2;
+      const y = root + long * v - 10 * u * v;
+      let c: string = INKS[tone > 0.8 && v < 0.8 ? 3 : tone > 0.5 ? 2 : tone > 0.25 ? 1 : 0];
+      if (u < 0.5 && Math.abs(v - 0.34 - 0.1 * u) < 0.07 && tone > 0.35) c = INKS[4];
+      if (u < 0.4 && Math.abs(v - 0.34 - 0.1 * u) < 0.03 && tone > 0.6) c = INKS[5];
+      if (v > 0.93 && u < 0.6) c = EMBER[v > 0.98 ? 4 : v > 0.96 ? 3 : 2];
+      put(Math.round(x), Math.round(y), c);
+      put(Math.round(x) + 1, Math.round(y), c);
+    }
+  }
+  for (let y = ay - 8; y <= root + 4; y++) {
+    const half = y < ay ? 10 : 11 + ((y - ay) / 30) * 9;
+    for (let x = Math.round(ax - half); x <= ax + half; x++) {
+      const u = (x - ax) / half;
+      const t = Math.max(0, Math.min(4, Math.round(3.4 - (u + 0.45) ** 2 * 3.2 + (y % 9 === 4 ? -1 : 0))));
+      put(x, y, BRASS[t]);
+    }
+  }
+  // (no light through the hair: a gap closed on both sides is ink)
+  for (let y = root; y < h - 1; y++) for (let x = 6; x < w - 6; x++) {
+    if (solid[y * w + x] || y > root + 104) continue;
+    let [l, r] = [false, false];
+    for (let a = 1; a < 6; a++) { l ||= !!solid[y * w + x - a]; r ||= !!solid[y * w + x + a]; }
+    if (l && r) put(x, y, INKS[0]);
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (solid[y * w + x]) continue;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solid[(y + b) * w + x + a]) { px.set(x, y, '#ff4f8a'); break; }
+  }
+  return { px, ax, ay };
+}
+/** Its shaft, laid flat: bamboo banded in lacquer, its hands' end at the left; drawn out between his hands and the brass. */
+export function shaft(): Piece {
+  const px = new Px(120, 16);
+  const BAM = ['#4a4232', '#746a4e', '#a29470', '#c6b890', '#e2d6b0'];
+  for (let x = 0; x < 120; x++) for (let y = 0; y < 16; y++) {
+    const t = y === 0 || y === 15 ? -1 : y < 4 ? 3 : y < 7 ? 4 : y < 10 ? 2 : y < 13 ? 1 : 0;
+    const band = [0.18, 0.5, 0.82].some((c) => Math.abs(x / 120 - c) < 0.05);
+    const node = [0.34, 0.66].some((c) => Math.abs(x / 120 - c) < 0.01);
+    px.set(x, y, t < 0 ? '#ff4f8a' : band ? INKS[Math.min(4, t)] : BAM[Math.max(0, t - (node ? 1 : 0))]);
+  }
+  return { px, ax: 0, ay: 8 };
 }
