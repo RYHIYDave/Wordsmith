@@ -2,11 +2,15 @@
 // Carrion Queen's (tools/bake_queen_entrance.ts): a figure of its own, read as floor 18 is laid and let go of as her fight begins; nothing of
 // her fight's files is opened.
 //   npx tsx tools/bake_gqueen_entrance.ts     (run again, the same bytes)
+//   npx tsx tools/bake_gqueen_entrance.ts anew     the same scene with her painted anew in it (gqueen_anew_entrance.json: src/art/gqueen_anew_entrance.ts)
 // Makes godot/assets/monsters/gqueen_entrance.json and its sheets, and godot/scripts/gqueen_entrance_times.gd. Then: godot --headless --path godot --import
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { toSprite } from '../src/art/kit';
-import * as G from '../src/art/glass_queen_entrance';
+import * as G0 from '../src/art/glass_queen_entrance';
+import * as A from '../src/art/gqueen_anew_entrance';
+import { paintList } from '../src/art/gqueen_anew_glass';
+import { QA_CANVAS } from '../src/art/gqueen_anew';
 import { HALL_MIRRORS } from '../src/art/queen_fx';
 import { paintMobOn } from '../src/art/new_mobs3';
 import { sideCanvas, sideStage } from '../src/art/mob_turned';
@@ -17,6 +21,8 @@ import { encodePng } from './png.mjs';
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
   return this;
 };
+const ANEW = process.argv.includes('anew');
+const G = { ...G0, ...(ANEW ? { framePainted: A.framePainted, burstPainted: A.burstPainted, GQ_CANVAS: QA_CANVAS } : {}) };
 const DIR = 'godot/assets/monsters';
 const SHEET = 2048;
 type Pic = { px: Px; part: Record<string, unknown> };
@@ -136,7 +142,7 @@ const floorAt = (x: number, y: number): [number, number, number] => {
 const hex = (v: number[]): string => `#${v.map((c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('')}`;
 /** THE HALL IN THE GLASS: each point of it the floor's own dot at its image's place, going away into the dark. `lit`: her light behind it. */
 const T = 32 / GRID;
-const hall = (lit: number): G.Colour => (a, b) => {
+const hall = (lit: number): G0.Colour => (a, b) => {
   // (the floor's image at (-back, side) is seen where the glass's point (0, a, b) is: side - back = a, back + side = a + 2 b / GRID)
   const back = b / GRID;
   const side = a + back;
@@ -173,7 +179,7 @@ const put = (px: Px, ax: number, ay: number): number => {
 const blank = new Px(2, 2);
 blank.d[3] = 1;
 const NONE = all.add(picOf(blank, 1, 1));
-const great = (c: G.Colour): number => put(G.greatGlass(c), 95, 236);
+const great = (c: G0.Colour): number => put(G.greatGlass(c), 95, 236);
 const masked = (px: Px): Px => {
   for (let i = 0; i < px.d.length; i += 4) {
     if (!(px.d[i] === 255 && px.d[i + 1] === 0 && px.d[i + 2] === 255)) px.d[i + 3] = 0;
@@ -200,7 +206,7 @@ const times: number[] = [];
 for (let t = G.LINE; t < G.WALL - 0.02; t += 0.2) times.push(t);
 for (let t = G.WALL; t < G.CRACK + 0.5; t += 1 / FPS) times.push(t);
 const scene: number[] = [];
-const outAt = (f: G.Frame): number => {
+const outAt = (f: G0.Frame): number => {
   const i = put(f.out, ax + HX, ay + HY);
   return i < 0 ? NONE : i;
 };
@@ -220,10 +226,11 @@ for (const t of times) {
 const N = Math.round((G.LONG - FROM) * FPS);
 for (let i = 0; i < N; i++) scene.push(outAt(G.framePainted(FROM + i / FPS)));
 const can = sideCanvas(G.QUEEN, 'front');
-scene.push(put(paintMobOn(G.QUEEN, 'stand', 0, sideStage(G.QUEEN, 'front')).px, can.ax, can.ay));
+if (ANEW) scene.push(put(paintList('idle', 0, 'front').px, QA_CANVAS.ax, QA_CANVAS.ay));
+else scene.push(put(paintMobOn(G.QUEEN, 'stand', 0, sideStage(G.QUEEN, 'front')).px, can.ax, can.ay));
 for (let i = 0; i < Math.ceil((G.CRACK + 0.62 - G.BURST) * FPS); i++) pics.burst.push(put(G.burstPainted(G.BURST + 0.02 + i / FPS), ax, ay));
 
-for (const f of ['gqueen_entrance']) {
+for (const f of [ANEW ? 'gqueen_anew_entrance' : 'gqueen_entrance']) {
   const { sheets, raw } = all.write(f);
   const lists: [string, number, number[]][] = [['idle', 10, [NONE]], ['scene', FPS, scene]];
   const lens = Array.from({ length: 8 }, (_, s) => (s === 0 ? lists.map((l) => l[2].length) : []));
@@ -238,7 +245,7 @@ const TIMES: [string, number, string][] = [
   ['FROM', FROM, 'the first of her out of the glass'], ['FACE', G.FACE, 'her face through it'], ['BURST', G.BURST, 'its glass out with her'], ['GREAT', G.GREAT, 'the great moment'],
   ['CRACK', G.CRACK, 'she comes down: every glass in the hall'], ['LONG', G.LONG, "her fight's own stand"], ['OUT', G.HIM.out, 'where he stands before her glass, tiles: out from it'], ['ALONG', G.HIM.along, 'and along it'],
 ];
-writeFileSync('godot/scripts/gqueen_entrance_times.gd', `## WRITTEN BY tools/bake_gqueen_entrance.ts, never by hand: the times of the Queen of the High City's entrance as drawn, seconds from its start
+if (!ANEW) writeFileSync('godot/scripts/gqueen_entrance_times.gd', `## WRITTEN BY tools/bake_gqueen_entrance.ts, never by hand: the times of the Queen of the High City's entrance as drawn, seconds from its start
 ## (src/art/glass_queen_entrance.ts).
 extends RefCounted
 
