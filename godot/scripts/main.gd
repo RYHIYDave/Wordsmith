@@ -2682,8 +2682,9 @@ func _build(where: String, arrive: String) -> void:
 	hero.wakes = wakes
 	_place.add_child(monsters)
 	prison_anew = null
-	if PrisonAnew.ON and where == "floor1" and looked:
+	if PrisonAnew.ON and where in ["floor1", "floor2"] and looked:
 		prison_anew = PrisonAnew.new()
+		prison_anew.yard = where == "floor2"
 		prison_anew.main = self
 		prison_anew.hero = hero
 		prison_anew.monsters = monsters
