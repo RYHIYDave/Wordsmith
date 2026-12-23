@@ -176,9 +176,6 @@ func _first(m) -> void:
 	top_r = float(T["r"])
 	pos = m.world
 	_yaw = m.face.angle()
-	# (she goes her own ways, never straight at him: what is aimed for him at one who walks up to him (heroes/kit.gd _lead: the Tinkerer's vials and
-	# contraptions) is aimed at where she is)
-	m.speed = 0.0
 	m.tree_exiting.connect(func(): if is_instance_valid(m.mgr.hero): m.mgr.hero.z_index = 0)
 	fx = load("res://scripts/act3/moth_fight_fx.gd").new()
 	fx.of = self

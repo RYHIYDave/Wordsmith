@@ -83,6 +83,9 @@ func one(cls: String, hand: String, n: int, cap: float) -> void:
 	var gap := 0.0
 	var gap_n := 0
 	var machine := [0, 0, 0]
+	# (the Tinkerer's vials: come down on her, beside her, and while she cannot be hurt; how far beside)
+	var vials := [0, 0, 0]
+	var beside := 0.0
 	var frames := 0
 	while t < cap and is_instance_valid(boss) and not boss.dead:
 		await M.get_tree().process_frame
@@ -90,9 +93,6 @@ func one(cls: String, hand: String, n: int, cap: float) -> void:
 		if boss.waits:
 			continue
 		t += dt
-		if M._arg("walks") != "":
-			# (as if she walked up to him: what is thrown at her is thrown short, as it was)
-			boss.speed = float(boss.def.get("speed", 2.0))
 		frames += 1
 		acts[P.F.stage] += dt
 		if P.F.move != was:
@@ -116,6 +116,20 @@ func one(cls: String, hand: String, n: int, cap: float) -> void:
 				open_now[of] = false
 				hit[of] = int(hit.get(of, 0)) + 1
 		P.F.landed.clear()
+		if is_instance_valid(boss) and h.kit != null and "vials" in h.kit:
+			for v in h.kit.vials:
+				if v.get("little", false) or v.has("seen") or float(v["t"]) + dt < float(v["flight"]):
+					continue
+				v["seen"] = true
+				var rad: float = float(h.kit._def(0)["radius"]) * float(h.loadout.r(0)["size"]) + boss.r
+				var wide: float = boss.world.distance_to(Vector2(v["x1"], v["y1"]))
+				if P.F.gone() or P.F.invulnerable(boss):
+					vials[2] += 1
+				elif wide <= rad:
+					vials[0] += 1
+				else:
+					vials[1] += 1
+					beside += wide - rad
 		if is_instance_valid(boss):
 			var g: String = "gone" if P.F.gone() else ("shut" if P.F.invulnerable(boss) else "open")
 			secs[g] = snappedf(float(secs.get(g, 0.0)) + dt, 0.001)
@@ -153,7 +167,7 @@ func one(cls: String, hand: String, n: int, cap: float) -> void:
 	h.auto_attack = false
 	h.auto_whirl = false
 	print("MOTHHARD " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": boss.dead if is_instance_valid(boss) else true, "fell": fell, "t": roundi(t), "acts": acts.slice(1).map(func(a): return roundi(a)), "left": roundi(100.0 * boss.life / boss.max_life) if is_instance_valid(boss) else 0,
-		"flasks": flasks, "worst": snappedf(worst, 0.001), "used": used, "hit": hit, "landed": last_got, "secs": secs, "lost": lost, "gap": snappedf(gap / maxi(1, gap_n), 0.1), "machine": machine, "uses": h.uses, "by": by, "began": began}))
+		"flasks": flasks, "worst": snappedf(worst, 0.001), "used": used, "hit": hit, "landed": last_got, "secs": secs, "lost": lost, "gap": snappedf(gap / maxi(1, gap_n), 0.1), "machine": machine, "uses": h.uses, "vials": vials, "beside": snappedf(beside / maxi(1, vials[1]), 0.1), "by": by, "began": began}))
 
 
 # --- LEFT AND RIGHT (`--sides=1 --cls=warrior --hand=never`): six legs, the tongue, the clap: where each is drawn is where it counts, on both sides ---
