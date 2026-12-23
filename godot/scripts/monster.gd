@@ -36,6 +36,7 @@
 ##     it carries over an elite's or a boss's head, bobbing: what its death will leave (`_Over`).
 extends Node2D
 
+const TownDeal := preload("res://scripts/townfolk/deal.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -156,6 +157,9 @@ const BOSS_AI := {
 	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
 	# (THE DESERT'S SECOND FLOOR'S BOSS, the Flood Spirit: flood_fight.gd; laid behind flood_spirit.gd FLOOD, off)
 	"flood": preload("res://scripts/flood_fight.gd"),
+	# (the oasis town's: townfolk/)
+	"town_imp": preload("res://scripts/townfolk/imp.gd"), "town_lizard": preload("res://scripts/townfolk/lizard.gd"), "town_guard": preload("res://scripts/townfolk/guard.gd"),
+	"town_camel": preload("res://scripts/townfolk/camel.gd"), "town_rider": preload("res://scripts/townfolk/rider.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -216,6 +220,7 @@ const VOICE := {
 	# (the open dunes' six: dunefolk/folk.gd)
 	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
 	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
+	"town_imp": "devil", "town_lizard": "bug", "town_guard": "watch", "town_camel": "troll", "town_rider": "watch",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",
@@ -1600,6 +1605,11 @@ func blow() -> Dictionary:
 
 ## A blow of its own lands on the hero, `dmg` before what he withstands (game.ts hurtHero(roll, monsterElement(m), m.words, m)).
 func harm_hero(hero, dmg: float) -> void:
+	# (THE OASIS TOWN'S PACKS, behind the desert's switch: no two of their blows at once, none too big: townfolk/deal.gd)
+	if TownDeal.here:
+		dmg = TownDeal.gated(self, hero, dmg)
+		if dmg <= 0.0:
+			return
 	hero.hurt_by(dmg, element(), words, half_of(), self)
 
 
@@ -1739,6 +1749,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			# ton of lightning damage, it should come back at me as lightning damage”)
 			var back_el: String = {"fire": "fire", "frost": "frost", "lightning": "light", "poison": "poison"}.get(el, "phys")
 			mgr.hero.hurt_by(back, back_el, [], {}, null, world)
+	# (THE OASIS TOWN'S GUARDS: a blow from the front stops mostly in the shield: townfolk/guard.gd)
+	if h2 != null and h2.has_method("softens"):
+		dmg = h2.softens(self, dmg, dot or poison)
 	# (the trace: the harm as it lands, and how much of it came of what made it more)
 	if tracing:
 		trace[key0] = float(trace.get(key0, 0.0)) + dmg

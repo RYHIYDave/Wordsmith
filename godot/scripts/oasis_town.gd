@@ -175,6 +175,9 @@ func begin() -> void:
 		m.held_in = true
 		if _packs[id]["how"] == "under":
 			m.set_meta("row_hidden", true)
+	# (THE DESERT'S OWN MONSTERS, behind its switch: the ovens its lizards sleep in, the imps on the lamp strings: townfolk/fx.gd)
+	if preload("res://scripts/townfolk/deal.gd").here:
+		preload("res://scripts/townfolk/fx.gd").of(monsters).settle(self)
 	_stream(true)
 
 
@@ -758,6 +761,10 @@ func _in_fire(F: Dictionary, p: Vector2, r: float) -> bool:
 	return d.length() < float(F["r"]) + r * 0.5
 
 
+## (they are of the fire: it does nothing to them)
+const FIRES_OWN := ["town_imp", "town_lizard"]
+
+
 func _step_fires(dt: float) -> void:
 	var h := Iso.to_screen(hero.world.x, hero.world.y)
 	for F in _fires.duplicate():
@@ -785,7 +792,7 @@ func _step_fires(dt: float) -> void:
 	if hero.alive and _fires.any(func(F): return _in_fire(F, hero.world, 0.3)):
 		hero.hurt_by(hero.max_life * BURN_HIM, "fire", [], {}, null, Vector2.INF, true)
 	for m in monsters.list.duplicate():
-		if not is_instance_valid(m) or m.dead or m.kind == "vulture" or m.has_meta("row_hidden") and m.get_meta("row_hidden"):
+		if not is_instance_valid(m) or m.dead or m.kind == "vulture" or m.kind in FIRES_OWN or m.has_meta("row_hidden") and m.get_meta("row_hidden"):
 			continue
 		if _fires.any(func(F): return _in_fire(F, m.world, m.r)):
 			if m.held_in and _packs.has(m.pack_id):

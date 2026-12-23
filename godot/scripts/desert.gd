@@ -30,7 +30,7 @@ const FIRST_FLOOR := 21
 const PLACES := {
 	"dunes": {"say": "dunes", "n": 0, "name": "THE OPEN DUNES", "script": "desert.gd", "own": true, "boss": "sandking", "song": "f7", "fog": true, "corners": 0.1},
 	"canyon": {"say": "canyon", "n": 1, "name": "THE SLOT CANYON", "script": "canyon.gd", "own": true, "boss": "flood", "song": "f8", "fog": true, "corners": 0.42},
-	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": false, "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
+	"oasis_town": {"say": "town", "n": 2, "name": "THE OASIS TOWN", "script": "oasis_town.gd", "own": true, "boss": "", "song": "f11", "fog": true, "corners": 0.3, "veil": 0.0},
 	"pyramid_floor": {"say": "pyramid", "n": 3, "name": "THE PYRAMID", "script": "pyramid_floor.gd", "own": false, "boss": "", "song": "f13", "fog": false, "corners": 0.45, "veil": 0.0},
 	"salt": {"say": "salt", "n": 4, "name": "THE SALT FLAT", "script": "salt.gd", "own": true, "boss": "saltworm", "song": "f15", "fog": false, "corners": 0.3},
 	# (the town's first look, five stills: no floor)
@@ -46,7 +46,7 @@ const HANGS := {
 ## (the place that is there only while its own switch is on)
 const NEEDS := {"oasis_town": "oasis", "oasis": "oasis", "salt": "saltflat"}
 const CHECKS := {"dunes": "check_dunes.gd", "canyon": "check_canyon.gd", "oasistown": "check_oasis_town.gd", "oasis": "check_oasis.gd", "pyramidfloor": "check_pyramid_floor.gd",
-	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd",
+	"salt": "check_salt.gd", "saltmoves": "check_salt_moves.gd", "saltfight": "check_salt_fight.gd", "sandking": "check_sandking.gd", "dunefolk": "check_dunefolk.gd", "townfolk": "check_townfolk.gd",
 	"canyonfolk": "check_canyonfolk.gd", "flood": "check_flood.gd", "desert": "check_desert.gd"}
 ## HOW STRONG THEY ARE, one rule for the five: a place's plain monster is set at floor 20's plain one (LAST: the middle one's life and
 ## blow, assets/floor20), carried on up the game's own line (life 0.35 a floor, blows 0.22) to its own floor; and, there being three
@@ -151,6 +151,7 @@ static func put(main, where: String, ground: Node2D, parts: Dictionary) -> void:
 static func before(main, where: String, monsters, data: Dictionary) -> void:
 	if int(PLACES[where]["n"]) < 0:
 		return
+	var D = main.desert
 	if where == "salt" and load("res://scripts/salt.gd").FIGHT:
 		load("res://scripts/salt_boss.gd").lay(main.map, data, main.loot.words_found_at(20), Array(main._arg("words").split(",", false)))
 		main.map.depth = floor_of(where)
@@ -158,7 +159,8 @@ static func before(main, where: String, monsters, data: Dictionary) -> void:
 	# (the open dunes' king comes himself: his stand-in goes)
 	if where == "dunes" and load("res://scripts/act4/sandking.gd").SANDKING_ON:
 		data["monsters"] = data["monsters"].filter(func(m): return not m["boss"])
-	var S := how_strong(data["monsters"], floor_of(where))
+	# (the town's are dealt anew out of its own kinds: the rule is laid on those, not on the stand-ins)
+	var S := how_strong(load("res://scripts/dunefolk/folk.gd").dealt(monsters, data.duplicate(true), D.DIR + "monsters.json"), floor_of(where))
 	S["words"] = main.loot.words_found_at(20)
 	S.merge(monsters.strength)
 	monsters.strength = S
