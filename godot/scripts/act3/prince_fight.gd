@@ -21,17 +21,21 @@ const T3 := {"one": 0.4, "two": 0.967, "off": 1.5, "land": 1.6, "long": 1.9}
 const RATE := [1.0, 1.14, 1.32]
 const BLAZE := 0.5
 const REACH := {"cut": 2.0, "turn": 2.15, "half": 0.75, "past": 0.7, "far": 5.2, "short": 2.3, "slide": 1.35}
-const BOW := {"long": 1.0, "more": 0.5}
+const BOW := {"long": 1.0}
+## HIS GUARD: he is a fencer. On his guard his blade turns all but this much of a blow (`dot`: of what burns or poisons him); whole they reach him while he is open: bowing, his own blade
+## stuck, run through, cut by the clock's hand, on his knees, stunned; and the more he has lost in one such opening the less the next blow takes (`bow`, `great`: the share of his
+## life after which hardly anything more goes in), so that a strong hero needs his openings too. (His life is today's; this is what makes the fight as long as it is.)
+const GUARD := {"blow": 0.025, "dot": 0.1, "bow": 0.0145, "great": 0.032, "least": 0.03}
 const DANCE := {"first": 20.0, "every": 28.0, "ask": 0.8, "from": 4.6, "reach": 2.3, "beats": 3.5, "strike": 3.2, "apart": 0.83, "turn": 5.4, "lead": 1.25, "his": 0.05}
 const WHICH := {"whirl": 0.95, "time": 3.0, "r": 2.7, "n": 6}
 const CLOCK := {"first": 9.0, "every": 24.0, "climb": 1.5, "still": 1.2, "grace": 0.28, "near": 4.4, "leap": 0.2, "his": 0.06, "tips": 0.62}
 const MASK := {"fly": 1.0, "burn": 0.03, "off": 1.0, "long": 5.0}
-const DART := {"long": 0.8, "air": [0.17, 0.6], "carry": 3.6, "every": [2.6, 2.1, 1.7], "keep": [2.4, 6.0]}
+const DART := {"long": 0.8, "air": [0.17, 0.6], "carry": 4.6, "every": [2.6, 2.1, 1.7], "keep": [2.8, 6.4]}
 ## (between two great ones; the same again)
 const GAP := 8.0
 const AGAIN := 14.0
 ## What each takes of a hero, his plain blow being 1 (check_prince_fight.gd weighs them)
-const DMG := {"cut": 0.32, "turn": 0.38, "lunge": 1.0, "run": 1.15, "thrust": 1.15, "hand": 1.05}
+const DMG := {"cut": 0.2, "turn": 0.24, "lunge": 0.72, "run": 0.66, "thrust": 1.0, "hand": 0.8}
 const A := {"three": 0, "bow": 1, "dart": 2, "ask": 3, "hold": 4, "stuck": 5, "fling": 6, "whirl": 7, "choose": 8, "all": 9, "still": 10, "caught": 11, "give": 12, "down": 13}
 const ACTS := [
 	{"id": "prince:three", "clip": "three", "long": 1.9, "hit": 1.6, "forced": true},
@@ -127,8 +131,29 @@ func hurt_voice(m, dmg: float, _crit: bool) -> void:
 		hall.struck(m, dmg)
 	if doing() == "choose":
 		_right(m)
-	elif doing() == "bow" and m.life > 1.0:
-		m.life = maxf(1.0, m.life - dmg * float(BOW["more"]))
+
+
+var _open_was := ""
+var _open_life := 0.0
+
+func bare_to(m) -> bool:
+	return doing() in ["bow", "stuck", "caught", "down", "choose"] or m.stun_t > 0.0
+
+
+func guarded(m, dmg: float, dot: bool) -> float:
+	if bare_to(m):
+		var d := doing() if doing() != "" else "stun"
+		if d != _open_was:
+			_open_was = d
+			_open_life = m.life
+		var most: float = GUARD["bow" if d in ["bow", "stun"] else "great"]
+		var gone: float = (_open_life - m.life) / maxf(1.0, m.max_life) / most
+		# (no single blow takes more than the whole of what the opening gives)
+		return maxf(1.0, minf(dmg * clampf(1.0 - gone, float(GUARD["least"]), 1.0), m.max_life * most))
+	_open_was = ""
+	if not dot:
+		m._told_word("Parried", 2.6, "#e8c890")
+	return maxf(1.0, dmg * float(GUARD["dot" if dot else "blow"]))
 
 
 ## The six stand as one: nobody but the eye tells him from them. In the dance he is not to be thrown off by a blow.
@@ -240,13 +265,22 @@ static func carry(m, d: Vector2) -> void:
 		m.world = p
 
 
+## (from place to place round the whole hall: toward the next of the places on a ring about its middle, never at the hero, never into a wall)
+var _place := randf() * TAU
+
 func _dart_way(m, hero) -> Vector2:
 	var to: Vector2 = hero.world - m.world
 	var d := maxf(to.length(), 1.0)
-	var ways: Array = []
-	for k in 12:
-		var w := Vector2.from_angle(k / 12.0 * TAU)
-		if absf(w.dot(to) / d) > 0.75:
+	var best := Vector2.ZERO
+	var least := INF
+	var there: Vector2 = m.world
+	if hall != null:
+		if m.world.distance_to(hall.middle() + Vector2.from_angle(_place) * 4.6) < 3.0:
+			_place += randf_range(1.5, 2.6)
+		there = hall.middle() + Vector2.from_angle(_place) * 4.6
+	for k in 16:
+		var w := Vector2.from_angle(k / 16.0 * TAU)
+		if w.dot(to) / d > 0.8:
 			continue
 		var e: Vector2 = m.world + w * float(DART["carry"])
 		var de: float = hero.world.distance_to(e)
@@ -257,9 +291,10 @@ func _dart_way(m, hero) -> Vector2:
 			if not _open(m, m.world + w * float(DART["carry"]) * s / 8.0):
 				ok = false
 				break
-		if ok:
-			ways.append(w)
-	return ways[randi() % ways.size()] if not ways.is_empty() else Vector2.ZERO
+		if ok and e.distance_to(there) < least:
+			least = e.distance_to(there)
+			best = w
+	return best
 
 
 func start(m, a: Dictionary, hero) -> void:
@@ -474,13 +509,17 @@ func _hold(m, t0: float, t1: float, dt: float, hero) -> void:
 		else:
 			_way += clampf(angle_difference(_way, _guests), -float(DANCE["lead"]) * dt, float(DANCE["lead"]) * dt)
 		_mid = hall.within(_mid + _drift * dt, 2.6)
-	var d := Vector2.from_angle(_way)
+	# (a waltz: they rock a sixth of a turn to and fro with each two beats and go round a small ring, and stand true as the blades come)
+	var sway := smooth(clampf(t1 * 2.0, 0.0, 1.0)) * smooth(clampf((float(DANCE["strike"]) - t1) * 2.5, 0.0, 1.0))
+	var beat := t1 / 1.6 * TAU
+	var d := Vector2.from_angle(_way + 0.62 * sin(beat) * sway)
+	var mid := _mid + Vector2.from_angle(beat * 0.5) * 0.45 * sway
 	var apart := float(DANCE["apart"]) * smooth(0.4 + t1 * 3.0)
-	# (behind him on the picture nothing would be seen of the hero: there he dances at his elbow, a step to the side)
-	var aside := Vector2(1.0, -1.0) * 0.42 * smooth(clampf(-(d.x + d.y) * 0.9 + 0.25, 0.0, 1.0)) * smooth(t1 * 3.0)
-	m.world = _mid - d * apart / 2.0 - aside * 0.4
+	# (behind him on the picture nothing would be seen of the hero: there he dances out at his open hand)
+	var aside := Vector2(-1.0, 1.0) * 0.54 * smooth(clampf(-(d.x + d.y) * 0.9 + 0.25, 0.0, 1.0)) * smooth(t1 * 3.0)
+	m.world = mid - d * apart / 2.0 - aside * 0.35
 	m.face = d
-	hero.world = _mid + d * apart / 2.0 + aside
+	hero.world = mid + d * apart / 2.0 + aside
 	hero._turn(-d)
 	hero._place()
 	for b in 4:

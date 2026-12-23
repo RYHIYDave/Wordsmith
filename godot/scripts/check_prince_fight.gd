@@ -180,16 +180,18 @@ func _poses() -> void:
 		await _shots("three%s" % ("" if only == "" else "_%d_%d" % [off.x, off.y]), [0.3, 0.41, 0.46, 0.75, 0.9, 1.0, 1.2, 1.45, 1.55, 1.62, 1.75], by_act)
 		await _shots("bow", [0.5], func() -> float: return by_act.call() if R.doing() == "bow" else -1.0)
 	if only in ["", "dance"]:
-		for push in [Vector2.ZERO, Vector2(1, 0)]:
+		for push in ([Vector2(1, 0)] if M._arg("guests") != "" else [Vector2.ZERO, Vector2(1, 0)]):
 			await _set_up(Vector2(124.0, 33.0), Vector2(1.6, -0.6))
 			R.start_act(boss, PF.ACTS, PF.A["ask"], h)
 			await _shots("ask%d" % int(push.x), [0.3, 0.75], by_act)
 			var side := func() -> float:
+				if R.doing() == "hold" and M._arg("guests") != "":
+					R._guests = deg_to_rad(float(M._arg("guests")))
 				if R.doing() == "hold" and push != Vector2.ZERO:
 					var w := Vector2.from_angle(R._guests + PI)
 					h.auto_dir = Iso.to_screen(w.x, w.y).normalized()
 				return by_act.call() if R.doing() == "hold" else -1.0
-			await _shots("hold%d" % int(push.x), [0.2, 0.7, 1.3, 2.0, 2.7, 3.15, 3.28, 3.4], side)
+			await _shots("hold%d" % int(push.x), [0.2, 0.5, 0.8, 1.1, 1.4, 1.7, 2.0, 2.3, 2.6, 2.9, 3.15, 3.28] if M._arg("guests") != "" else [0.2, 0.7, 1.3, 2.0, 2.7, 3.15, 3.28, 3.4], side)
 			h.auto_dir = Vector2.ZERO
 			await _shots("after%d" % int(push.x), [0.1, 0.3, 0.5], func() -> float: return by_act.call() if R.doing() in ["stuck", "fling"] else -1.0)
 			print("PF dance: %s" % R._told)

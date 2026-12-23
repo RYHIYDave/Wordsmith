@@ -68,7 +68,8 @@ void fragment() {
 		float d = length((floor(world) - hit.xy) * vec2(1.0, 1.15));
 		c.rgb = mix(c.rgb, vec3(1.0, 0.96, 0.86), step(d + 9.0 * rnd(floor(world / 2.0)), 24.0 * hit.z) * 0.85);
 	}
-	c *= tint;
+	// (what burns, poisons or chills him colours him by a third of the game's tint: a whole one makes mud of a cloak of embers)
+	c *= mix(vec4(1.0, 1.0, 1.0, tint.a), tint, 0.36);
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
@@ -134,7 +135,7 @@ static func tell(mat: ShaderMaterial, m) -> void:
 
 ## What he may show next, taken in ahead (monsters.gd): from the side he is seen from and the two beside it.
 static func hold(m) -> void:
-	m.art.keep_ms = 2500
+	m.art.keep_ms = 1200
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	var sides := [here]
 	for turn in [45.0, -45.0]:
@@ -144,8 +145,9 @@ static func hold(m) -> void:
 	match what:
 		"":
 			for s in sides:
-				for l in ["idle", "three", "dart"]:
-					m.art.want(l, s)
+				m.art.want("idle", s)
+			m.art.want("three", here)
+			m.art.want("dart", here)
 			m.art.want("offer", here)
 		"three":
 			m.art.want("bow", here)
@@ -161,7 +163,6 @@ static func hold(m) -> void:
 	if m.h2 != null and m.h2.get("clock") == 1:
 		m.art.want("leap", here)
 		m.art.want("cut", here)
-	if m.life < m.max_life * 0.25:
+	if m.life < m.max_life * 0.1:
 		m.art.want("die", here)
-		m.art.want("give", here)
 	m.art.want("idle", here)
