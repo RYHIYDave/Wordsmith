@@ -18,6 +18,8 @@ var _reading := {}
 ## (the side he is seen from now, eighths round; how long since he last turned one)
 var seen := -1
 var _turned := 0.0
+var _wanted := -1
+var _meant := 0.0
 
 
 func _init() -> void:
@@ -70,7 +72,10 @@ func turn(face: Vector2, dt: float) -> int:
 		seen = want
 	var d := posmod(want - seen + 4, 8) - 4
 	_turned += dt
-	if d != 0 and _turned >= TURN:
+	# (an eighth to one side is turned only once he has meant it a while: he does not flick to and fro on the line between two)
+	_meant = _meant + dt if want == _wanted else 0.0
+	_wanted = want
+	if d != 0 and _turned >= TURN and (absi(d) > 1 or _meant >= 0.16):
 		_turned = 0.0
 		seen = posmod(seen + signi(d), 8)
 	return absi(d)
@@ -92,6 +97,8 @@ func frame(fx: float, fy: float, list: String, i: int, _eight := false) -> Dicti
 		return pic(8, "burst:%d" % _last(_d["burst"], t + 0.015))
 	if list == "die" and t >= float(_d["alone"][0]) - 0.01:
 		return pic(8, "alone:%d" % _last(_d["alone"], t + 0.015))
+	if list == "enter":
+		side = 1
 	return pic(side, "%s:%d" % [list, int(_d["lists"][list]["frames"][k])])
 
 

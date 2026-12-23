@@ -33,7 +33,7 @@ static var RATKING_GIANT := false:
 		_fit(on)
 ## (what the giant's body changes, tiles, degrees: today's kept in WAS)
 const FIT := {"GAIT": {"stopAt": 3.6, "cycle": 0.25}, "BITE9": {"near": 1.6, "reach": 5.1, "arc": 68.0}, "ROLL9": {"half": 1.4, "endR": 2.6},
-	"UNKNOT9": {"ring": 4.3}, "WORDS": {"from": 2.7, "rise": 25.0}, "UNKNOT": {"near": 3.4, "far": 5.4, "apart": 5.0, "room": 1.5},
+	"UNKNOT9": {"ring": 4.0}, "WORDS": {"from": 2.7, "rise": 25.0}, "UNKNOT": {"near": 3.4, "far": 5.4, "apart": 5.0, "room": 1.5},
 	"far": [4.8, 12.0, 0.0, 9.0], "near": [0.0, 3.2, 3.4, 0.0], "r": 1.9}
 ## (HARDER BY WHAT HE DOES, not by more life: under two thirds of it a bite is followed by another at once, he turned on the hero afresh;
 ## under a third his roll comes back)
@@ -284,6 +284,8 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 		return false
 	var was := float(a1.get("fight", 0.0))
 	a1["fight"] = was + dt
+	if was == 0.0 and OS.has_environment("WS_RK_TRACE"):
+		print("RATKING BEGINS at frame %d" % Engine.get_frames_drawn())
 	if RATKING_GIANT:
 		_with(m)
 		if rats != null:
@@ -601,10 +603,14 @@ func end(m, a: Dictionary, hero) -> void:
 		return
 	start_act(m, A, i, hero)
 	_again = true
+	if OS.has_environment("WS_RK_TRACE"):
+		print("RATKING AGAIN %s at %.0f%% of his life, frame %d" % [id, 100.0 * m.life / m.max_life, Engine.get_frames_drawn()])
 
 
 ## (a word of his still in the air goes out with him)
 func died(m) -> void:
+	if OS.has_environment("WS_RK_TRACE"):
+		print("RATKING FALLS at frame %d" % Engine.get_frames_drawn())
 	if RATKING_GIANT:
 		_with(m)
 		if rats != null:
@@ -617,7 +623,10 @@ func died(m) -> void:
 
 ## render/act1_fx/ratking.ts sprite: unknotting, its pictures; while his swarm runs, none of him; knotting again, the knot's.
 func shown(m) -> Dictionary:
-	if RATKING_GIANT and m._sprite.material == null:
+	# (his own pictures are looked up in his colours; those his entrance lends him are not)
+	if RATKING_GIANT and not m.art.has_method("pic"):
+		m._sprite.material = null
+	elif RATKING_GIANT and m._sprite.material == null:
 		m._sprite.material = Ink.paint()
 		# (his pictures held only near him, as every figure's: monsters.gd _hold_near; the knot's never taken in)
 		m.mgr._figures["ratking"] = m.art

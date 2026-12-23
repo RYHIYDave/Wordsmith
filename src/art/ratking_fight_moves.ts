@@ -98,6 +98,14 @@ const CLIMBS = of(LOW, { hips: [-30, 0, 34], chest: [-6, 0, 66], head: [36, 0, 1
 const STANDS = of(LOW, { ...HANGS, chest: [4, 0, 112], head: [54, 0, 146], nod: 8, jaw: 66, mound: 0, swell: NO });
 export const knot = (t: number): FightPose => keyed([[0, LOW], [0.26, PEERS], [0.36, PEERS], [0.62, CLIMBS], [0.8, STANDS], [KNOTS, of(STANDS, { ...PROWL, mound: 0, swell: NO, jaw: 50 })]], t);
 
+// --- HIS ENTRANCE, from when he rears (godot/scripts/boss_cines/ratking.gd: T.REAR), so that he who comes in is he who fights ---
+export const ENTERS_FOR = 2.1;
+const UP1 = of(HANGS, { chest: [-2, 0, 116], head: [48, 0, 152], nod: 8, jaw: 64, claws: 1.4, arms: [[[34, 50, 84], [80, 56, 88]], [[20, -58, 78], [62, -76, 88]]] });
+const UP2 = of(UP1, { chest: [4, 0, 120], head: [54, 0, 156], nod: 16, jaw: 72, claws: 1.7 });
+const TALL = of(HANGS, { hips: [-30, 0, 54], chest: [2, 0, 126], head: [44, 0, 168], nod: -8, jaw: 54, arms: [[[34, 54, 132], [62, 64, 164]], [[22, -60, 126], [50, -72, 156]]] });
+const LANDS = of(SUNK, { hips: [-36, 0, 48], chest: [30, 0, 40], head: [80, 0, 56], jaw: 26, arms: [[[62, 58, 28], [94, 74, 8]], [[60, -58, 28], [92, -74, 8]]], feet: [[2, 40, 0], [-14, -42, 0]], tail: SITS.tail });
+export const enter = (t: number): FightPose => keyed([[0, of(P0, { hips: [-60, 0, 40], chest: [-16, 0, 48], head: [30, 0, 60], nod: -6, jaw: 44 })], [0.83, UP1], [1.02, UP2], [1.36, UP1], [1.55, TALL], [1.72, LANDS, 'snap'], [1.84, LANDS], [ENTERS_FOR, idle(0)]], t);
+
 // --- STRUCK; AND HIS DEATH ---
 export const REEL_FOR = 13 / 30;
 export const reel = (t: number): FightPose => keyed([[0, of(P0, { hips: [-50, 2, 50], chest: [-4, 8, 66], head: [34, 20, 92], look: 26, tilt: 24, nod: -10, jaw: 52 })], [0.1, of(P0, { hips: [-52, 2, 48], chest: [-8, 8, 62], head: [30, 18, 86], look: 22, tilt: 18, nod: -2, jaw: 44 })], [REEL_FOR, P0]], t);

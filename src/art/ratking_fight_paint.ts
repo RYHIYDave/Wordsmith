@@ -23,6 +23,7 @@ export const poseAt = (list: string, t: number): F.FightPose => {
     case 'knot': return M.knot(t);
     case 'reel': return M.reel(t);
     case 'die': return M.dies(t);
+    case 'enter': return M.enter(t);
     default: throw new Error(list);
   }
 };
@@ -30,7 +31,7 @@ export const poseAt = (list: string, t: number): F.FightPose => {
 export const WALK_FOR = M.STRIDE / 1.2;
 /** How far he leans on his cling as the small one: where he is on the giant, and in what pose. */
 const CLING: H.HeraldPose = { ...H.CROWNED, hips: [-1.4, 0, 3.5], lean: 38, hunch: 8, hp: 16, gape: 0.8, lids: 0, brow: -1, look: [0, -0.1], hands: [[5.6, 4.6, 2.2], [5.2, -4.8, 2]], elbows: [[-0.2, 1, 0.5], [-0.2, -1, 0.5]], crown: { tilt: 22, up: 0.2 } };
-const FAST: Record<string, readonly [number, number][]> = { attack: [[0.8, 1.3]], words: [[1.22, 1.5]], roll: [[0.1, 0.5], [2.1, 2.6]], unknot: [[0.8, 1.1]], reel: [[0, 0.3]], die: [[0, 1.2]], knot: [[0.6, 0.9]] };
+const FAST: Record<string, readonly [number, number][]> = { attack: [[0.8, 1.3]], words: [[1.22, 1.5]], roll: [[0.1, 0.5], [2.1, 2.6]], unknot: [[0.8, 1.1]], reel: [[0, 0.3]], die: [[0, 1.2]], enter: [[0, 0.8], [1.4, 1.95]], knot: [[0.6, 0.9]] };
 const FLOOR_TAIL: V3[] = [[-3.4, 0, 3], [-7, 0.8, 1.5], [-11, 2.4, 0.9], [-15, 2.6, 0.8], [-18.6, 1, 0.8]];
 export interface Box { w: number; h: number; ax: number; ay: number }
 export function paintAt(list: string, t: number, yaw: number, fx = 1, B: Box = { w: 560, h: 480, ax: 280, ay: 330 }): Px {

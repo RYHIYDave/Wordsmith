@@ -216,8 +216,31 @@ func _aimed() -> bool:
 	return T != null and T.get("lock") == m and T.mode != "tap" and m.get("cine") == null
 
 
+## (his weight on the floor: dark under him, darkest between his feet)
+static var _dark: GradientTexture2D
+
+
+func _shade_under() -> void:
+	if _dark == null:
+		_dark = GradientTexture2D.new()
+		_dark.fill = GradientTexture2D.FILL_RADIAL
+		_dark.fill_from = Vector2(0.5, 0.5)
+		_dark.fill_to = Vector2(1.0, 0.5)
+		_dark.width = 64
+		_dark.height = 32
+		_dark.gradient = Gradient.new()
+		_dark.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		_dark.gradient.colors = PackedColorArray([Color(0.03, 0.02, 0.07, 0.72), Color(0.03, 0.02, 0.07, 0.55), Color(0.03, 0.02, 0.07, 0.0)])
+	var at: Vector2 = Iso.to_screen(m.world.x, m.world.y)
+	var k := 1.0 if not m.dead else clampf(1.8 - m._anim_t, 0.12, 1.0)
+	draw_texture_rect(_dark, Rect2(at - Vector2(128, 62) * k, Vector2(256, 128) * k), false)
+
+
 func _draw() -> void:
-	if not is_instance_valid(m) or m.dead or not m._sprite.visible or not _aimed():
+	if not is_instance_valid(m) or not m._sprite.visible or m.get("cine") != null and not m.art.has_method("pic"):
+		return
+	_shade_under()
+	if m.dead or not _aimed():
 		return
 	# (touch.gd _lock_ring, line for line, but under him)
 	var c := Iso.to_screen(m.world.x, m.world.y)
