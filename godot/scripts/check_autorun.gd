@@ -130,6 +130,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 	var hit_life := INF
 	var hit_since := 0.0
 	var vain := 0
+	var vains := {}
 	while t < CAP:
 		await M.get_tree().process_frame
 		# (the gear screen opened on a word come by, as the game does for a hero with no word at work: DONE, as a player who
@@ -272,13 +273,17 @@ func _play(f: int, life_k: float) -> Dictionary:
 					hit_since = 0.0
 				else:
 					hit_since += dt
-				if hit_since > 12.0:
+				# (one of a crowd, behind a corner: a player goes for another of them sooner)
+				if hit_since > (3.0 if target.get("rabble") else 12.0):
 					stalls += 1
 					vain += 1
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
 					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f)" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life])
-					skip[target.get_instance_id()] = t + 20.0
+					# (twice in vain at the same one: let be for good)
+					var tried: int = int(vains.get(target.get_instance_id(), 0)) + 1
+					vains[target.get_instance_id()] = tried
+					skip[target.get_instance_id()] = t + (20.0 if tried < 2 else 1000.0)
 					target = null
 					hit_since = 0.0
 		else:

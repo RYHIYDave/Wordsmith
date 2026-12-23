@@ -61,12 +61,12 @@ const GAIT := {"rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fi
 const FRONT := 8
 const RINGS := [2.6, 3.8, 5.0, 6.2]
 ## (floors whose packs are many and far off the way: this share of the plain ones is taken off, and comes as rabble)
-const TURNED := {3: 0.9, 4: 0.9, 19: 0.45}
+const TURNED := {3: 0.9, 4: 0.9, 9: 0.5, 10: 0.7, 11: 0.6, 19: 0.9}
 ## (floors where he must fetch and open: fewer crowds; and how many times as many come in all as stand at once, where it is not WHOLE)
-const FEWER := {3: 3, 4: 4, 5: 4}
-const IN_ALL := {3: 2.4, 4: 2.4, 5: 2.4, 7: 2.5, 8: 2.5, 9: 2.7, 10: 2.0, 14: 2.8, 16: 2.8}
+const FEWER := {3: 3, 4: 4, 5: 4, 11: 4}
+const IN_ALL := {3: 2.0, 4: 2.2, 5: 2.2, 6: 2.7, 7: 1.7, 8: 2.2, 9: 2.1, 10: 1.8, 11: 3.7, 12: 2.6, 13: 2.4, 14: 2.2, 15: 2.1, 16: 2.2, 17: 2.4, 18: 2.5, 19: 2.4, 20: 2.1}
 ## (how hard they bite, floor by floor: set so that one who stands still in the thick of the biggest crowd has 14 seconds and more)
-const BITE := {1: 0.7, 2: 0.9, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.25, 7: 1.4, 8: 1.2, 9: 1.1, 10: 1.35, 11: 1.35, 12: 1.2, 13: 1.25, 14: 1.2, 15: 1.15, 19: 1.05}
+const BITE := {1: 0.7, 2: 0.9, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.15, 8: 1.2, 9: 0.9, 10: 1.35, 11: 1.35, 12: 1.2, 13: 1.25, 14: 1.2, 15: 1.15, 19: 0.55}
 const BITE_ELSE := 1.2
 ## (kinds with more than one figure: how many)
 const FORMS := {"hushed": 3}
@@ -201,7 +201,7 @@ func _turn_packs(rng: RandomNumberGenerator) -> float:
 	var plain := 0
 	for m in mgr.list:
 		var ok: bool = not m.boss and not m.elite and not m.champion and m.rarity == "" and m.words.is_empty() and m.carries.is_empty() and m.pack_id >= 0 \
-			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward", "footman", "order", "xbow"]
+			and not m.held_in and str(m.kind) in ["skeleton", "archer", "bat", "cultist", "shade", "dagger", "brute", "boneward", "footman", "order", "xbow", "wolf", "firepot", "chanter", "deer", "leech", "drowned", "spawn", "watch", "hushed"]
 		if not packs.has(m.pack_id):
 			packs[m.pack_id] = [[], true]
 		packs[m.pack_id][0].append(m)
@@ -486,8 +486,8 @@ func tick(dt: float) -> void:
 					_figure(c["kind"])
 				if str(c["shape"]) == "sleepers" and not c.has("lie") and d < 19.0:
 					_lay_down(c, hero)
-				# (come to it; or gone by it, by another side or while the one before was on: it finds him where he is, after a breath)
-				if d < (4.0 if c.has("lie") else 5.5) and (d < 1.5 or mgr.sees(hero.world, c["at"])) or clock > _quiet and _on(hero.world) >= _on(c["at"]) + 2 and _on(hero.world) < road.size() - 12:
+				# (come to it; or gone by it, by another side or while the one before was on: it finds him where he is, after a breath; a short one where the floor itself is short)
+				if d < (4.0 if c.has("lie") else 5.5) and (d < 1.5 or mgr.sees(hero.world, c["at"])) or clock > _quiet - (QUIET - 1.0 if road.size() < 90 else 0.0) and _on(hero.world) >= _on(c["at"]) + 2 and _on(hero.world) < road.size() - 12:
 					_begin(c, hero)
 		elif c["state"] == "on":
 			_run(c, dt, hero)
@@ -504,6 +504,13 @@ func _boss_up() -> bool:
 		if is_instance_valid(m) and m.boss and not m.dead and m.state != "sleep" and not m.waits:
 			return true
 	return false
+
+
+## (What of a blow of one of the floor's own is left while a crowd is on him: he cannot step out of its way there. Measured: on floors 9
+## and 19 it was they who felled him, not the crowd.) A boss's is whole, and so is everyone's when no crowd is on.
+const OTHERS := 0.6
+func others(m) -> float:
+	return OTHERS if not m.rabble and not m.boss and _busy() else 1.0
 
 
 ## One crowd at a time.
@@ -591,6 +598,9 @@ func _place_seats(hero) -> void:
 		s["at"] = p
 		var i := int(p.y) * w + int(p.x)
 		s["ok"] = i >= 0 and i < _far.size() and map.walk[i] != 0 and map.shut[i] == 0
+		# (and only where one walks to him from it about as straight as it lies: not over the back of a shelf or a wall from him)
+		if s["ok"] and i < mgr._flow.size():
+			s["ok"] = mgr._flow[i] >= 0 and mgr._flow[i] <= (float(s["r"]) + 1.2) * 13.5
 		if s["ok"]:
 			places += 1
 		var m = s["by"]

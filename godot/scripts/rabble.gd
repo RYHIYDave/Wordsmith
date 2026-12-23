@@ -393,7 +393,7 @@ func _think(hero) -> void:
 				way = Vector2(on.y, -on.x) * clampf(turn * dist, -1.0, 1.0) * -1.0 - on * clampf((r - dist) * 1.6, -1.0, 1.0)
 				if way.length() > 1.0:
 					way = way.normalized()
-			elif l < 2.5 or mgr.sees(world, p):
+			elif l < 0.7 or mgr.sees(world, p):
 				way = g / l
 			else:
 				way = horde.way(world)

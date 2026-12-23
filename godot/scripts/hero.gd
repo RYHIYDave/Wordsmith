@@ -2655,6 +2655,10 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			_struck_at = _clock
 		elif struck_by == "" or _clock - _struck_at > STRUCK_FOR:
 			struck_by = "the dungeon"
+	# (HORDES: in the midst of a crowd the floor's others strike softer, not its bosses: horde.gd others)
+	var whose = _blow_src(src)
+	if whose != null and whose.mgr != null and whose.mgr.horde != null:
+		raw *= whose.mgr.horde.others(whose)
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
 	if OneLife.ONE_LIFE and (is_same(before, last_blow) or last_blow.get("dodged", false) or last_blow.get("blocked", false)):

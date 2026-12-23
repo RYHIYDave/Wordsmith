@@ -16,6 +16,10 @@ const TELL := 30.0
 var falls := 0
 ## (of them, before his boss was awake; and the lowest his life was before that)
 var falls_way := 0
+## (whose blows took how much of his life on the way, in whole lives; who struck last at each fall)
+var took := {}
+var fell_to: Array = []
+var _life_was := 0.0
 var low_way := 1.0
 var level_way := 0
 var flasks := 0
@@ -97,6 +101,8 @@ func run(main, hero, d: String) -> void:
 		print("RUNTIME   .. down: at %s, going %s, paused %s, the way awake %s, here %s, he at %s, the way at %s" % [M.place, M._going, M.get_tree().paused, M._way.awake if M._way != null else "-", M._way.here() if M._way != null else "-", h.world, to])
 		falls = 0
 		falls_way = 0
+		took = {}
+		fell_to = []
 		boss_met = false
 		low_way = 1.0
 		flasks = 0
@@ -112,7 +118,7 @@ func run(main, hero, d: String) -> void:
 		var horde_told = M._monsters.horde.told() if M._monsters != null and M._monsters.horde != null else {}
 		if dead:
 			home = await _home()
-		print("RUNTIME " + JSON.stringify({"f": f, "cls": cls, "all_s": snappedf(_now() - t0, 0.1), "to_boss_dead_s": snappedf((over if over > 0.0 else t1) - on, 0.1), "boss": dead, "home": home, "falls_way": falls_way, "low_way": snappedf(low_way, 0.01), "evades": evades, "horde": horde_told, "met": met.size(), "slain": p["dead"], "on_floor": p["all"], "falls": falls, "flasks": flasks, "stalls": p["stalls"]}))
+		print("RUNTIME " + JSON.stringify({"f": f, "cls": cls, "all_s": snappedf(_now() - t0, 0.1), "to_boss_dead_s": snappedf((over if over > 0.0 else t1) - on, 0.1), "boss": dead, "home": home, "falls_way": falls_way, "took": took, "fell_to": fell_to, "low_way": snappedf(low_way, 0.01), "evades": evades, "horde": horde_told, "met": met.size(), "slain": p["dead"], "on_floor": p["all"], "falls": falls, "flasks": flasks, "stalls": p["stalls"]}))
 
 
 func _boss_off() -> float:
@@ -203,10 +209,15 @@ func _mid(_dt: float, t: float) -> bool:
 	boss_met = up
 	if not up:
 		low_way = minf(low_way, h.life / maxf(1.0, h.max_life))
+		if h.life < _life_was - 0.01:
+			var who := _whose()
+			took[who] = snappedf(float(took.get(who, 0.0)) + (_life_was - h.life) / maxf(1.0, h.max_life), 0.01)
+	_life_was = h.life
 	if not h.alive:
 		falls += 1
 		if not up:
 			falls_way += 1
+			fell_to.append(_whose())
 		h.revive(4.0)
 		h.life = h.max_life * 0.5
 		M._fell_for = -1.0
@@ -282,3 +293,12 @@ func _flood(from: Vector2i) -> Array:
 	flood_ms += Time.get_ticks_msec() - a
 	floods += 1
 	return out
+
+
+func _whose() -> String:
+	var b = h.get("struck_by")
+	if b is Object:
+		if not is_instance_valid(b):
+			return "gone"
+		return ("rabble " if b.get("rabble") else "") + str(b.get("kind"))
+	return str(b)
