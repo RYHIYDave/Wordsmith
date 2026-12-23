@@ -427,7 +427,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     // (its rim is uneven, as the glass and the smoke make it)
     const th = l.fall < 0 ? Math.atan2(ay, ax) : 0, u = l.fall < 0 ? (Math.hypot(ax, ay) / l.r) * (1 + 0.045 * Math.sin(3 * th + l.x * 7) + 0.03 * Math.sin(7 * th + l.y * 5)) : 0;
     if (u > 1) continue;
-    let k = l.fall < 0 ? l.k * (0.45 + 0.55 * mx(0, (ax * nx + ay * ny + az * nz) / q)) * (u < 0.86 ? 1.02 - 0.62 * u - 0.09 * Math.sin(th * 5 + l.y) * u : 0.36)
+    let k = l.fall < 0 ? l.k * (0.45 + 0.55 * mx(0, (ax * nx + ay * ny + az * nz) / q)) * (u < 0.86 ? 1.02 - 0.74 * u - 0.09 * Math.sin(th * 5 + l.y) * u : 0.27)
       : ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (ax * nx + ay * ny + az * nz)) / q)) / (1 + (q * q) / l.fall)) * mn(1, (l.r - q) / 0.9);
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
     warm += k;
