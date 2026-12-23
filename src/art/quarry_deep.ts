@@ -56,8 +56,8 @@ const limb = (x: number, y: number, z: number, a: number[], b: number[], ra: num
   return (mx(fx, fy, fz, (fx + fy) * 0.74, (fy + fz) * 0.74, (fx + fz) * 0.74) - ra - (rb - ra) * t) * 0.85;
 };
 let what = 0; // 1 the wall, 2 he, 3 rock not yet cut away from him
-/** The outline of what was taken from the empty bed: head, shoulders, a long robe. */
-function bedOf(u: number, z: number): number { const a = ab(u); return mn(mx(a - 56 - mx(0, 120 - z) * 0.12, z - 214, 8 - z), mx(a - 24, z - 262), mx(a - 74, ab(z - 176) - 32)); }
+/** The outline of what was taken from the empty bed: a robed figure like a bell, sloping shoulders, a bowed head. No arms held out. */
+function bedOf(u: number, z: number): number { const a = ab(u); return mn(mx(a - 62 - mx(0, 150 - z) * 0.2 + mx(0, z - 150) * 0.75, z - 212, 8 - z), Math.hypot(u * 1.15, z - 214) - 34); }
 /** How big he is here to the numbers he is built in, and what he stands on: so his head and crown are 90 dots broad, his shoulders 230, as in his hall. */
 const SIZE = 0.6, STANDS = 136;
 function him(x0: number, y0: number, z0: number): number {
@@ -111,19 +111,22 @@ function near(x: number, y: number, z: number): number {
     let e = mx(z - top, front(x, k) - y);
     // (the empty bed: his like was taken out of the wall here, whole)
     const u = wrap(x - EMPTY + PW / 2) - PW / 2;
-    if (ab(u) < 104) e = mx(e, -mx(ab(u) - 104, y - front(x, 0) - 120, bedOf(u, z)));
+    if (ab(u) < 88) e = mx(e, -mx(ab(u) - 88, y - front(x, 0) - 110, bedOf(u / 0.84, (z - 34) / 0.84) * 0.84));
     e = mx(e, y - 150); // (past its brow it falls away: what stands behind is seen over it)
     if (e < d) { d = e; what = 1; }
   }
-  // a stair cut slantwise from the brow to the pit's floor, each step as high as a man
+  // a stair cut slantwise from the brow to the pit's floor, each step a step
   const sx = wrap(x - STAIR + PW / 2) - PW / 2;
-  if (ab(sx) < 190) { const q = Math.floor((sx + 170) / 15), e = mx(z - q * 15, ab(sx) - 170, -96 - y, z - crest(x) - 4) * 0.7; if (e < d) { d = e; what = 1; } }
+  if (ab(sx) < 190) { const q = Math.floor((sx + 170) / 5), e = mx(z - q * 5, ab(sx) - 170, -96 - y, z - crest(x) - 4) * 0.7; if (e < d) { d = e; what = 1; } }
   // the arm, elbow in the wall, its fist up over the brow, only the half of it hewn round
   const ax = wrap(x - ARM + PW / 2) - PW / 2;
   if (ab(ax) < 170) {
-    let e = mn(limb(ax, y, z, [-120, 10, 60], [-34, -70, 96], 40, 40), limb(ax, y, z, [-34, -70, 96], [30, -78, 236], 38, 27), lump(ax, y, z, 34, -84, 274, 44, 34, 36));
-    for (let i = 0; i < 4; i++) e = mn(e, box(ax, y, z, 6 + i * 19, -112, 282 - ab(i - 1.4) * 4, 8, 12, 20));
-    e = mn(e, box(ax, y, z, 60, -60, 118, 58, 60, 62 + (ax > 60 ? -20 : 0)));
+    const K = 0.6, X = ax / K, Y0 = y / K + 30, Z = (z - 70) / K;
+    let e = mn(limb(X, Y0, Z, [-120, 10, 60], [-34, -70, 96], 40, 40), limb(X, Y0, Z, [-34, -70, 96], [30, -78, 236], 38, 27), lump(X, Y0, Z, 34, -84, 274, 44, 34, 36));
+    for (let i = 0; i < 4; i++) e = mn(e, box(X, Y0, Z, 6 + i * 19, -112, 282 - ab(i - 1.4) * 4, 8, 12, 20));
+    e = mn(e, box(X, Y0, Z, 60, -60, 118, 58, 60, 62 + (X > 60 ? -20 : 0)));
+    e *= K;
+    e = mn(e, mx(ab(ax + 6) - 84, -70 - y, z - 92)); // (the block it is hewn from)
     if (e < d) { d = e; what = 2; }
   }
   if (g) {
@@ -206,10 +209,11 @@ export function dot(x: number, y: number, s = -1): number {
   if (ab(wrap(x - EMPTY + PW / 2) - PW / 2) < 104 && py > front(x, 0) + 60 && pz > 10) return put(WALL, 9, up > 0.5 ? 2 : 1); // (deep in the empty bed: flat dark)
   // (its courses; the drill's half holes on a few blocks; stains under a brow; the foot goes paler into the haze)
   if (up < 0.5) {
-    const c = Math.floor(pz / 48), i = Math.floor((x + (c & 1) * 61) / 128), g = h2(((i % 14) + 14) % 14, c, 51);
-    if (wrap(x + (c & 1) * 61) % 128 < 1.5) v -= 0.7;
-    if (g < 0.16) v -= 0.6; else if (g > 0.86) v += 0.5;
-    if (g > 0.4 && g < 0.5 && x % 8 < 2.6 && pz - c * 48 > 20) v -= 0.6;
+    const c = Math.floor(pz / 11), i = Math.floor(wrap(x + (c & 1) * 13) / 25.6), g = h2(i, c, 51), seen = noise(x * 0.02, pz * 0.03, 54) > 0.56;
+    if (seen && (wrap(x + (c & 1) * 13) % 25.6 < 1 || pz - c * 11 < 1.1)) v -= 0.45;
+    if (g < 0.06) v -= 0.5; else if (g > 0.95) v += 0.4;
+    const G0 = Math.floor(pz / 48), gi = h2(Math.floor(wrap(x) / 64), G0, 55);
+    if (gi < 0.14 && x % 4 < 1.2 && pz - G0 * 48 > 28) v -= 0.5;
     // (stains of rust run down from two of its beds)
     if (ab(pz - 262 - round(x, 5, 1, 53) * 30) < 5) v -= 0.8;
   }
