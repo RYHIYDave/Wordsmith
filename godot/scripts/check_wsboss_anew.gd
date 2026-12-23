@@ -2,6 +2,7 @@
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him (`--pose=<name>[,<name>]`: only those; `--face=x,y`: the way to the hero)
 ##   `--what=look`   he and the hero side by side, in the saddle and on foot (with `--wsbossanew=0` for today's)
 ##   `--what=hall`   the empty hall, for his drawn fight
+##   `--what=today`  every move of his as it stands, for the pairs of his drawn look (tools/wsboss_look_drawn.py): the switch off, no buttons, `--zoom=1.5` closer; `--pose=` as above
 ##   `--what=ailing` burning, poisoned and chilled, each once: WSAILS lines
 ##   `--what=sides`  the eight sides he is seen from, in the game: his stand's pictures, none cut, none missing; what is held in memory
 ##   `--what=fight`  his entrance and a played fight to his death, one run (check_wsboss_anew_film.gd)
@@ -18,6 +19,18 @@ const POSES := [
 	["lightning", "lightning", [0.6, 1.0, 2.0], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [0.6, 1.0, 2.2], Vector2(3.4, 2.2), false, ""], ["winded", "winded", [1.0], Vector2(2.6, 1.4), false, ""],
 	["meld", "meld", [0.5, 1.15, 1.267, 1.45, 3.4], Vector2(4.2, 0.8), true, "eruption"], ["spent", "spent", [1.2], Vector2(2.2, 1.6), true, ""],
 	["fall", "fall", [0.35, 0.7, 1.0, 1.8, 2.95, 3.1, 4.4], Vector2(6.0, 2.0), false, ""], ["death", "death", [0.7, 1.05, 1.27, 1.6, 2.2], Vector2(2.8, 1.8), true, ""],
+]
+
+## Today's moves at their greatest moments (seconds from the act's beginning; a meld's own begins at his slam, 1.27 s in).
+const TODAY := [
+	["charge", "charge", [1.0, 1.25, 1.45], Vector2(5.0, 0.6), false, ""], ["gore", "gore", [0.7, 0.767, 0.85], Vector2(2.6, 0.4), false, ""], ["stomp", "stomp", [0.95, 1.2, 1.4], Vector2(3.0, 1.2), false, ""],
+	["power", "power", [0.7, 1.3, 1.45], Vector2(3.6, 1.6), false, ""], ["flame", "flame", [1.0, 2.2, 2.9], Vector2(3.4, 2.0), false, ""], ["frost", "frost", [0.9, 1.2, 1.5], Vector2(4.4, 0.6), false, ""],
+	["lightning", "lightning", [0.9, 1.9, 2.5], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [1.0, 2.0, 3.0], Vector2(1.6, 1.4), false, ""],
+	["fall", "fall", [0.6, 1.8, 3.1], Vector2(6.0, 2.0), false, ""], ["meld", "meld", [0.6, 1.0, 1.15], Vector2(4.2, 0.8), true, "scald"],
+	["eruption", "meld", [3.0, 3.6, 4.2], Vector2(4.2, 0.8), true, "eruption"], ["hailstorm", "meld", [2.6, 3.4, 4.2], Vector2(4.2, 0.8), true, "hailstorm"], ["thunder", "meld", [2.4, 3.6, 4.7], Vector2(4.2, 0.8), true, "thunder"],
+	["avalanche", "meld", [3.0, 3.8, 4.8], Vector2(4.2, 0.8), true, "avalanche"], ["contagion", "meld", [2.6, 3.6, 4.6], Vector2(4.2, 0.8), true, "contagion"], ["scald", "meld", [2.9, 4.2, 5.4], Vector2(4.2, 0.8), true, "scald"],
+	["blight", "meld", [2.4, 3.1, 3.6], Vector2(4.2, 0.8), true, "blight"], ["fumes", "meld", [3.2, 4.2, 4.9], Vector2(4.2, 0.8), true, "fumes"], ["wildfire", "meld", [3.2, 4.4, 5.5], Vector2(4.2, 0.8), true, "wildfire"],
+	["frostbite", "meld", [2.4, 3.6, 4.8], Vector2(4.2, 0.8), true, "frostbite"], ["death", "death", [0.7, 1.27, 1.6], Vector2(2.8, 1.8), true, ""],
 ]
 
 var M
@@ -59,6 +72,14 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"hall":
 			await _hall()
+		"today":
+			for c in M.get_children():
+				if c is CanvasLayer:
+					c.visible = false
+			var cam: Camera2D = M.get_viewport().get_camera_2d()
+			if cam != null and M._arg("zoom") != "":
+				cam.zoom *= float(M._arg("zoom"))
+			await _poses(TODAY)
 		"ailing":
 			await _ailing()
 		"sides":
@@ -169,8 +190,8 @@ func _sides() -> void:
 	print("WSANEW SIDES %s: the most held %.1f MB" % ["OK" if bad == 0 else "%d WRONG" % bad, most])
 
 
-func _poses() -> void:
-	for q in POSES:
+func _poses(list := POSES) -> void:
+	for q in list:
 		if M._arg("pose") != "" and not (q[0] in M._arg("pose").split(",")):
 			continue
 		var off: Vector2 = q[3]
@@ -191,7 +212,7 @@ func _poses() -> void:
 		var last := 0.0
 		var since := 0.0
 		var i := 0
-		while i < q[2].size() and since < 9.0 and is_instance_valid(boss):
+		while i < q[2].size() and since < 12.0 and is_instance_valid(boss):
 			await M.get_tree().process_frame
 			since += M.get_process_delta_time()
 			var at: float = boss.h2.act["t"] if boss.h2.act != null else since
