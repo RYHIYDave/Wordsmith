@@ -1547,6 +1547,9 @@ func _ready() -> void:
 	if _arg("vialatlock") != "":
 		preload("res://scripts/touch.gd").VIAL_AT_LOCK = _arg("vialatlock") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
+	# (THE KING'S TOMB ANEW, floor 1 under one moon, prison_anew.gd, off till his yes to its pictures: `--prisonanew=1` for a run)
+	if _arg("prisonanew") != "":
+		PrisonAnew.ON = _arg("prisonanew") == "1"
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -2411,6 +2414,11 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
+const PrisonAnew := preload("res://scripts/prison_anew.gd")
+var prison_anew = null
+
+
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
 func _build(where: String, arrive: String) -> void:
@@ -2673,6 +2681,15 @@ func _build(where: String, arrive: String) -> void:
 	_place.move_child(wakes, perils.get_index())
 	hero.wakes = wakes
 	_place.add_child(monsters)
+	prison_anew = null
+	if PrisonAnew.ON and where == "floor1" and looked:
+		prison_anew = PrisonAnew.new()
+		prison_anew.main = self
+		prison_anew.hero = hero
+		prison_anew.monsters = monsters
+		prison_anew.stands = stands
+		_place.add_child(prison_anew)
+		prison_anew.lay(_place, back)
 	# (the soft shadow under every figure, the hero's and each monster's: shadows.gd. Over the floor and its marks, under what
 	# stands)
 	var shadows := Shadows.new()
@@ -6105,6 +6122,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT: check_cutaway.gd, its pictures, with --cutawayclean=0 or 1)
+	if _arg("only") == "prison":
+		await load("res://scripts/check_prison.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "cutaway":
 		await preload("res://scripts/check_cutaway.gd").new().run(self, hero, dir)
 		get_tree().quit()
