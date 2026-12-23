@@ -11,7 +11,7 @@ import { TILE3 } from '../src/art/new_mobs3';
 import { LISTS_OF, MOVES_OF, framesOf, pairPainted, shownFor } from '../src/art/pair_anew_moves';
 import type { Who } from '../src/art/pair_anew_moves';
 import { headOf, needleEye, pointOf } from '../src/art/quill_anew';
-import { clawOf } from '../src/art/scraper_anew';
+import { clawOf, tipsOfClaw } from '../src/art/scraper_anew';
 import type { SaFrame } from '../src/art/scraper_anew';
 import type { QaFrame } from '../src/art/quill_anew';
 import { worldOf as saWorld } from '../src/art/scraper';
@@ -50,7 +50,7 @@ if (arg('worker')) {
       if (who === 'sa') {
         const P = (fr as SaFrame).P;
         if (P.eyes > 0.3) gives(saWorld(P, [34, 0, 19]), 9, 0.12 * Math.min(1.3, P.eyes));
-        if (P.glint > 0.5) for (const k of [0, 1]) if (list !== 'attack' || k === 0) { const c = clawOf(P, k); gives(saWorld(P, add(c.hand, mul(c.fwd, 24))), 11, 0.14 * P.glint); }
+        if (P.glint > 0.5) for (const k of [0, 1]) { const c = clawOf(P, k); gives(saWorld(P, add(c.hand, mul(c.fwd, 24))), 11, 0.14 * P.glint); }
       } else {
         const P = (fr as QaFrame).P, h = headOf(P);
         if (P.eye > 0.3) gives(qaWorld(P, add(h.c, mul(h.f, 4))), 6, 0.11 * Math.min(1.3, P.eye));
@@ -143,10 +143,12 @@ writeFileSync(path.join(dir, 'pair_anew_lists.json'), JSON.stringify(all));
 if (whos.includes('ql')) {
   const v3 = (c: V3): string => `\tVector3(${[c[0] / TILE3, c[1] / TILE3, c[2]].map((q) => q.toFixed(3)).join(', ')}),`;
   let gd = `## WRITTEN BY tools/pair_anew_bake.ts, never by hand: where the needle's EYE and its POINT are in each picture of a move (30 a second): tiles before the Quill,\n## tiles to its left, picture dots up.\nextends RefCounted\n\n`;
-  for (const l of ['attack', 'lines', 'write', 'swoop']) {
+  for (const l of ['attack', 'lines', 'write', 'swoop', 'net']) {
     const F = framesOf('ql', l) as QaFrame[];
     gd += `const EYE_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => v3(needleEye(f.P))).join('\n')}\n]\nconst POINT_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => { return v3(pointOf(f.P)); }).join('\n')}\n]\n`;
   }
+  // (and where the Scraper's left shears hold the net's other end)
+  gd += `const CLAW_NET: Array[Vector3] = [\n${(framesOf('sa', 'net') as SaFrame[]).map((f) => v3(saWorld(f.P, tipsOfClaw(f.P, 0)[0]))).join('\n')}\n]\n`;
   writeFileSync('godot/scripts/pair_anew_at.gd', gd);
 }
 rmSync(tmp, { recursive: true });

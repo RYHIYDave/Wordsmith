@@ -12,7 +12,7 @@ import { SA_FEET, STRIPS, paintSa, rootOf, scraperSolid } from './scraper_anew';
 import type { Painted7, SaFrame, SaPose } from './scraper_anew';
 import { HEAD_TO_TIP, QA_HANGS, paintQa, quillSolid } from './quill_anew';
 import type { QaFrame, QaPose } from './quill_anew';
-import { D, clamp, hangs, mixn } from './pair_anew_kit';
+import { D, LINEN, clamp, hangs, mixn } from './pair_anew_kit';
 
 const T3 = 39.19;
 export interface Move {
@@ -186,6 +186,73 @@ function saDie(t: number): SaPose {
   void Dd;
   return P;
 }
+// ================================================================ THEIR FIGHT, AS IT WAS DRAWN (docs/audit/2026-12-23/pair/fight_drawn.png) ================================================================
+/** THE SNIP, the plain blow: one shears goes back, all of it with them, and they dart out and shut. `s`: 1 its left, -1 its right. The side they came from is bare after. */
+export const SNIP = { long: 0.86, back: 0.24, go: 1 / 3, hit: 13 / 30, held: 0.62 } as const;
+const saSnip = (s: 1 | -1) => (t: number): SaPose => {
+  const S = SNIP, P = saFresh(), me = s > 0 ? 0 : 1, tr = shake(t, S.back, S.go, 1, 1), H0 = (v: V3): V3 => [v[0], s * v[1], v[2]];
+  const h = KV(t, [[0, HAND], [S.back, [26, 58, 34], 'out'], [S.go, [22, 60, 36]], [S.hit - 0.05, [58, 44, 26], 'lin'], [S.hit, [92, 13, 13], 'lin'], [S.held, [92.6, 12, 12]], [S.long, HAND, 'out']]);
+  const o = KV(t, [[0, HAND], [S.back, [64, 26, 12]], [S.hit, [26, 42, 20], 'in'], [S.held, [25, 42, 20]], [S.long, HAND]]);
+  P.hands[me] = H0([h[0], h[1] + tr, h[2] + tr]); P.hands[1 - me] = [o[0], -s * o[1], o[2]];
+  P.open[me] = KN(t, [[0, S0.open[me]], [S.back, 1.1, 'out'], [S.hit - 0.03, 1.15], [S.hit, 0, 'lin'], [S.held + 0.08, 0], [S.long, S0.open[me]]]);
+  P.open[1 - me] = KN(t, [[0, S0.open[1 - me]], [S.hit, 0.16], [S.held, 0.16], [S.long, S0.open[1 - me]]]);
+  const w = KV(t, [[0, AHEAD], [S.back, [0.62, 0.8, 0.3], 'out'], [S.go, [0.55, 0.85, 0.34]], [S.hit, [1, -0.1, -0.04], 'lin'], [S.held, [1, -0.1, -0.05]], [S.long, AHEAD]]);
+  const way: [V3, V3] = [H0(AHEAD), H0(AHEAD)]; way[me] = H0(w); way[1 - me] = [0.92, -s * 0.34, 0.1]; P.way = way;
+  P.x = KN(t, [[0, 0], [S.back, -15, 'out'], [S.go, -17], [S.hit, 25, 'in'], [S.held, 26], [S.long, 0]]);
+  P.z = KN(t, [[0, SR_BODY_Z], [S.back, SR_BODY_Z + 5, 'out'], [S.hit, SR_BODY_Z - 1.4, 'in'], [S.long, SR_BODY_Z]]);
+  P.pitch = KN(t, [[0, 0], [S.back, -13, 'out'], [S.go, -14], [S.hit, 7, 'in'], [S.held, 7], [S.long, 0]]);
+  P.yaw = s * KN(t, [[0, 0], [S.back, 19, 'out'], [S.go, 21], [S.hit, -12, 'in'], [S.held, -12], [S.long, 0]]);
+  P.roll = s * KN(t, [[0, 0], [S.back, 7, 'out'], [S.hit, -7, 'in'], [S.long, 0]]);
+  steps(P, KN(t, [[0, 0], [S.back, -9], [S.go, -9], [S.hit, 20, 'in'], [S.held, 20], [S.long, 0]]), KN(t, [[0, 0], [0.1, 5], [S.back, 0], [S.go, 0], [S.hit - 0.05, 8], [S.hit, 0], [S.held, 0], [0.74, 5], [S.long, 0]]), KN(t, [[0, 1], [S.hit, 1.12], [S.long, 1]]));
+  const c = KN(t, [[0, 0], [S.back, 14, 'out'], [S.hit, -9, 'in'], [S.held, -7], [S.long, 0]]); P.abd = REST.map((d, i) => d + c * (0.4 + i * 0.22));
+  whips(P, KN(t, [[0, 0], [S.back, -14], [S.hit + 0.04, 34], [S.long, 0]]), KN(t, [[0, 0], [S.back, 10], [S.hit + 0.04, -16], [S.long, 0]]));
+  P.eyes = 1 + 0.3 * KN(t, [[0, 0], [S.back, 1], [S.hit, 1], [S.long, 0]]);
+  return P;
+};
+/** HE CUTS THE LINE: up on his last legs, one shears high and open; shut; and he comes down. */
+export const LINE_CUT = { long: 1.3, up: 0.42, hit: 0.62, held: 0.8 } as const;
+function saCut(t: number): SaPose {
+  const S = LINE_CUT, P = saFresh(), k = KN(t, [[0, 0], [S.up, 1, 'out'], [S.hit, 1.06], [S.held, 1], [S.long - 0.12, 0, 'in']]);
+  P.pitch = -33 * k; P.z = SR_BODY_Z + 14 * k; P.x = -9 * k + KN(t, [[0, 0], [S.up, 0], [S.hit, 5, 'in'], [S.held, 3], [S.long, 0]]); P.roll = 4 * k;
+  P.hands = [lerp3(S0.hands[0], [50, 26, 24], clamp(k)), lerp3(S0.hands[1], [66, -9, 38], clamp(k))];
+  P.way = [lerp3([1, -0.06, -0.16], [0.95, 0.35, 0.12], clamp(k)), lerp3([1, 0.06, -0.16], [0.92, 0, 0.56], clamp(k))];
+  P.open = [KN(t, [[0, S0.open[0]], [S.up, 0.4], [S.long, S0.open[0]]]), KN(t, [[0, S0.open[1]], [S.up, 1.15, 'out'], [S.hit - 0.04, 1.2], [S.hit, 0, 'lin'], [S.held + 0.1, 0], [S.long, S0.open[1]]])];
+  P.abd = REST.map((d) => d + 10 * k); P.feet = SA_FEET.map((f, i): V3 => (i < 4 ? [f[0] - 4 * k, f[1] * (1 - 0.35 * k), (i < 2 ? 34 : 17) * Math.max(0, k)] : f)); P.knee = SA_FEET.map((_, i) => 10 + (i < 4 ? 5 * k : 0));
+  whips(P, -10 * k, 14 * k); P.eyes = 1 + 0.4 * clamp(k);
+  return P;
+}
+/** THE NET, one end of it held out on its left (the heron has the other): braced and drawn taut; then it runs. The run goes round from `run` on, `span` long. */
+export const NET = { taut: 0.7, span: 0.5 } as const;
+const netRun = (t: number): number => ((Math.max(0, t - NET.taut) / NET.span) % 1);
+function saNet(t: number): SaPose {
+  const on = sm((t - NET.taut + 0.06) / 0.12), W = saWalk(netRun(t) * SR_WALK.period), F = saFresh(), P = on > 0.5 ? W : F, k = KN(t, [[0, 0], [0.26, 1, 'out'], [NET.taut, 1]]), tug = t < NET.taut ? 2.2 * Math.sin(t * 34) * k : 0;
+  P.hands = [lerp3(S0.hands[0], [52, 40, 34], k), [58, -26, 20]]; P.hands[0] = add(P.hands[0], [0, tug, 0]); P.way = [lerp3([1, -0.06, -0.16], [0.45, 0.9, 0.08], k), [1, 0.25, 0]]; P.open = [0, 0.35];
+  P.pitch += mixn(-6 * k, 8, on); P.x += mixn(-8 * k, 0, on); P.roll += -6 * k * (1 - on); P.z += on * 2; whips(P, mixn(0, -26, on), 4);
+  return P;
+}
+/** TIED UP in their own sheet: thrown over on its side, its legs going; it fights out of it at the end. */
+export const TIED = { long: 2.4, out: 2.05 } as const;
+function saTied(t: number): SaPose {
+  const P = saFresh(), k = KN(t, [[0, 0.2], [0.14, 1, 'out'], [TIED.out - 0.1, 1], [TIED.long, 0]]), a = t * 17, still = KN(t, [[0, 1], [1.1, 1], [1.3, 0.25], [1.5, 0.25], [1.65, 1.2], [TIED.long, 0.6]]);
+  P.roll = 25 * k + 5 * Math.sin(a * 0.42) * k * still; P.pitch = KN(t, [[0, -20], [0.2, 5], [0.34, 0]]) + 3 * Math.sin(a * 0.31) * k * still; P.z = SR_BODY_Z - 3 * k + KN(t, [[0, 10], [0.18, 0, 'in']]); P.x = KN(t, [[0, 14], [0.22, -4, 'out'], [TIED.long, 0]]); P.yaw = 7 * Math.sin(a * 0.23) * k;
+  P.feet = SA_FEET.map((f, i): V3 => (i % 2 ? f : [f[0] + 6 * Math.sin(a + i) * still * k, f[1] * (1 - 0.2 * k), (15 + 8 * Math.sin(a * 1.1 + i * 1.7) * still) * k]));
+  P.hands = [[44 + 4 * Math.sin(a * 0.8) * still, 30, 30 + 6 * k], [52, -22 + 5 * Math.sin(a * 0.6) * still, 12]]; P.way = [[0.8, 0.2, 0.6], [1, 0.25, -0.05]]; P.open = [0.4 + 0.4 * Math.sin(a * 0.7), 0.3 + 0.3 * Math.sin(a * 0.9 + 1)];
+  P.abd = REST.map((d, i) => d + 12 * Math.sin(a * 0.5 - i * 0.5) * (i / 5) * k * still); whips(P, 10 * Math.sin(a * 0.4), 8 * Math.sin(a * 0.6));
+  return P;
+}
+/** A band of the sheet round it: about the line `mid`..., `r` across and up, `wide`, wound `turns` round from `from`; its folds. */
+type Worn = NonNullable<SaFrame['worn']>;
+const SHEET7 = { ramp: LINEN, gain: 1.25, lift: 0.12, least: 1, whole: 6, bold: 1.1 } as const;
+const band = (b: Parameters<Worn>[0], m: number, name: string, at: (a: number, v: number) => V3, from: number, to: number, n = 26): void => {
+  b.loft(name, m, Array.from({ length: n + 1 }, (_, i) => { const a = mixn(from, to, i / n); return [0, 0.34, 0.67, 1].map((v): V3 => at(a, v)); }), { open: true, dk: (i, j) => 0.09 * Math.sin(i * 1.3 + j * 2.2) + (hash(i, j, 4) - 0.5) * 0.06 });
+};
+const saBands = (t: number): Worn | undefined => (t > TIED.out ? undefined : (b, W): void => {
+  const m = b.stuff(SHEET7), w = 1.6 * Math.sin(t * 9);
+  const wind = (name: string, x0: number, lean: number, wide: number, r: number, from: number, to: number): void => band(b, m, name, (a, v) => { const f = 1 + 0.05 * Math.sin(a * 7 + v * 5); return W([x0 + lean * Math.cos(a) + wide * (v - 0.5) + w * v, Math.cos(a) * (r + 3) * f, Math.sin(a) * r * f - 1]); }, from, to);
+  wind('net0', 12, 9, 19, 23, -0.4, 5.4); wind('net1', -12, -8, 15, 22.5, 1.2, 7.0);
+  band(b, m, 'net2', (a, v) => W([34 + 13 * Math.cos(a) * 0.4 + 11 * (v - 0.5), Math.cos(a) * 33, 17 + Math.sin(a) * 12]), 0.4, 5.6);
+});
+
 export const SA_MOVES: Record<string, Move & { pose: (t: number) => SaPose }> = {
   idle: { n: SR_STAND.frames, fps: SR_STAND.fps, loop: SR_STAND.period, pose: saStand },
   walk: { n: SR_WALK.frames, fps: SR_WALK.fps, loop: SR_WALK.period, pose: saWalk, carried: () => SR_PACE * STRIDE.sa * T3 },
@@ -195,6 +262,11 @@ export const SA_MOVES: Record<string, Move & { pose: (t: number) => SaPose }> = 
   scour: { n: 79, fps: 30, pose: saScour, fine: [[0.84, 1.56]] },
   rush: { n: 58, fps: 30, pose: saRush, fine: [[0.5, 1.34]], carried: (t) => (t > SR_RUSH.go && t < SR_RUSH.stop ? -400 : 0) },
   strip: { n: 79, fps: 30, pose: saStrip, fine: [[0.84, 1.1]] },
+  snipl: { n: 26, fps: 30, pose: saSnip(1), fine: [[0.3, 0.52]] },
+  snipr: { n: 26, fps: 30, pose: saSnip(-1), fine: [[0.3, 0.52]] },
+  cut: { n: 40, fps: 30, pose: saCut, fine: [[0.5, 0.68]] },
+  net: { n: 29, fps: 24, pose: saNet, carried: (t) => (t > NET.taut ? 6 * T3 : 0), fine: [[0.6, 1.3]] },
+  tied: { n: 37, fps: 15, pose: saTied, fine: [[0, 9]] },
 };
 /** The lowest of its shears and its tail kept on the floor. */
 function onFloor(P: SaPose, solid: (P: SaPose) => { p: V3; name: string }[]): SaPose {
@@ -414,6 +486,48 @@ function qaDie(t: number): QaPose {
   P.eye = 1.7 * (1 - sm((t - 1.3) / 0.5)); P.alive = false;
   return P;
 }
+/** THE NET, its other end: the sheet's corner in her beak, her head turned far round to it (it is on her right); braced; then she runs, wings half open. */
+function qaNet(t: number): QaPose {
+  const on = sm((t - NET.taut + 0.06) / 0.12), P = on > 0.5 ? qaWalk(netRun(t) * Q.QL_WALK.period) : qaFresh(), k = KN(t, [[0, 0], [0.26, 1, 'out'], [NET.taut, 1]]), a = netRun(t) * Math.PI * 2;
+  P.neck = NECK_REST.map((p): V3 => [p[0], p[1], p[2]]);
+  P.pitch = mixn(-8 * k, 16, on); P.z = BZ + mixn(-3 * k, -9 + 3 * Math.cos(2 * a), on); P.x = mixn(-7 * k, 0, on); P.roll = 6 * k * (1 - on);
+  P.headYaw = -70 * k; P.headPitch = mixn(8, 15, k) + (t < NET.taut ? 2.5 * Math.sin(t * 34) * k : 0);
+  P.spread = mixn(0.45 * k, 0.55, on); P.lift = mixn(16 * k, 26 + 24 * Math.cos(a), on); P.bend = mixn(6, 20 * Math.sin(a), on);
+  if (on <= 0.5) { P.feet = [[7 * k, 9, 0], [-13 * k, -10, 0]]; P.ankle = [1.3, 1.3]; }
+  return P;
+}
+function qaTied(t: number): QaPose {
+  const P = qaFresh(), k = KN(t, [[0, 0.3], [0.16, 1, 'out'], [TIED.out - 0.05, 1], [TIED.long, 0]]), a = t * 15, still = KN(t, [[0, 1], [1.0, 1], [1.2, 0.2], [1.5, 0.2], [1.62, 1.2], [TIED.long, 0.5]]);
+  P.z = mixn(BZ, 31, k) + KN(t, [[0, 12], [0.2, 0, 'in']]); P.pitch = 11 * k + 6 * Math.sin(a * 0.4) * still * k; P.roll = -17 * k + 6 * Math.sin(a * 0.53) * still * k; P.x = KN(t, [[0, 12], [0.22, 0, 'out']]);
+  P.spread = 0.62 * k; P.lift = 4 * k + 16 * Math.sin(a) * still * k; P.bend = -8 * k; P.headPitch = mixn(8, 26, k); P.headYaw = 38 * Math.sin(a * 0.45) * still * k; P.gape = 0.5 * k * Math.abs(Math.sin(a * 0.6));
+  P.feet = [[mixn(1, 26, k), 10, 6 * k * Math.abs(Math.sin(a))], [mixn(-3, 20, k), -14, 6 * k * Math.abs(Math.cos(a))]]; P.ankle = [mixn(1, 2.4, k), mixn(1, 2.4, k)];
+  return P;
+}
+/** BLIND under the wet sheet: she staggers, two steps this way and two that, her head swinging under it; the needle stands out. */
+export const BLIND = { loop: 1.6 } as const;
+function qaBlind(t: number): QaPose {
+  const a = (Math.PI * 2 * t) / BLIND.loop, P = qaWalk((t / BLIND.loop) * Q.QL_WALK.period);
+  P.neck = NECK_REST.map((p): V3 => [p[0], p[1], p[2]]); P.roll = 11 * Math.sin(a); P.yaw = 12 * Math.sin(a + 1); P.pitch = 5 + 5 * Math.sin(2 * a); P.headYaw = 40 * Math.sin(a + 0.6); P.headPitch = 10 + 12 * Math.sin(2 * a + 0.4);
+  P.spread = 0; P.lift = 0; P.bend = 0;
+  return P;
+}
+/** The sheet over her: hung from her head and her back, wet, in heavy folds, down to her knees. */
+const shroud = (P: QaPose, t: number): Worn => (b, W): void => {
+  const m = b.stuff(SHEET7), a0 = (Math.PI * 2 * t) / BLIND.loop, hd = Q.worldOf(P, P.neck[5]), bk = W([-16, 0, 15]), n = 34, R = 9, FLOOR = 24;
+  // (a ridge from her head's top down her neck to her back; from it the cloth falls to every side)
+  const rows = Array.from({ length: R + 1 }, (_, i): V3[] => { const v = i / R; return Array.from({ length: n }, (_, j): V3 => {
+    const q = (j / n) * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), to = 0.5 + 0.5 * c, top = lerp3(add(bk, [0, 0, 11]), add(hd, [2, 0, 12]), sm(to)), fold = 1 + 0.17 * v * Math.sin(q * 7 + 1) + 0.07 * v * Math.sin(q * 13 + a0);
+    const out = 6 + 31 * v ** 0.58, sway = 5 * v * Math.sin(a0 - 1.1);
+    return [top[0] + c * out * 0.8 * fold - (top[0] - 4) * 0.35 * v, top[1] * (1 - 0.4 * v) + s * (out * 0.94) * fold + sway, mixn(top[2], FLOOR + 5 * Math.sin(q * 5 + 0.7), v ** 1.15)];
+  }); });
+  b.loft('sheet', m, rows, { cap: [true, false], dk: (i, j) => 0.1 * Math.sin(j * 1.29 + 1) * (i / R) });
+};
+const qaBands = (t: number): Worn | undefined => (t > TIED.out ? undefined : (b, W): void => {
+  const m = b.stuff({ ...SHEET7, lift: -0.04, gain: 1.6 }), w = 1.4 * Math.sin(t * 9);
+  band(b, m, 'net0', (a, v) => W([-4 + Math.cos(a) * 30 + w * v, Math.sin(a) * 27, -14 + 22 * v + 8 * Math.cos(a)]), 0.3, 6.1);
+  band(b, m, 'net1', (a, v) => W([9 + Math.cos(a) * 21, Math.sin(a) * 27 - w, 4 + 17 * v + 12 * Math.cos(a)]), 2.2, 8.0);
+});
+
 export const QA_MOVES: Record<string, Move & { pose: (t: number) => QaPose }> = {
   idle: { n: Q.QL_STAND.frames, fps: Q.QL_STAND.fps, loop: Q.QL_STAND.period, pose: qaStand },
   walk: { n: Q.QL_WALK.frames, fps: Q.QL_WALK.fps, loop: Q.QL_WALK.period, pose: qaWalk, carried: () => Q.QL_PACE * STRIDE.ql * T3 },
@@ -426,12 +540,15 @@ export const QA_MOVES: Record<string, Move & { pose: (t: number) => QaPose }> = 
   land: { n: 25, fps: 30, pose: stood(qaLand, Q.QL_LAND.long, false, true), fine: [[0, 0.6]] },
   write: { n: Q.QL_WRITE.frames, fps: Q.QL_WRITE.fps, loop: Q.QL_WRITE.period, pose: qaWrite, fine: [[0.1, 0.27], [0.4, 0.62]] },
   swoop: { n: 79, fps: 30, pose: stood(qaSwoop, Q.QL_SWOOP.long), fine: [[0.5, 0.9]], carried: (t) => (t > Q.QL_SWOOP.go && t < Q.QL_SWOOP.stop ? 285 : 0) },
+  net: { n: 29, fps: 24, pose: qaNet, carried: (t) => (t > NET.taut ? 6 * T3 : 0), fine: [[0.6, 1.3]] },
+  tied: { n: 37, fps: 15, pose: qaTied, fine: [[0, 9]] },
+  blind: { n: 20, fps: 12.5, loop: BLIND.loop, pose: qaBlind, carried: () => T3 },
 };
 
 // ================================================================ THEIR PICTURES ================================================================
 export type Who = 'sa' | 'ql';
 export const MOVES_OF = { sa: SA_MOVES, ql: QA_MOVES } as const;
-export const LISTS_OF = { sa: ['idle', 'walk', 'attack', 'die', 'reel', 'scour', 'rush', 'strip'], ql: ['idle', 'walk', 'attack', 'die', 'reel', 'lines', 'takeoff', 'fly', 'land', 'write', 'swoop'] } as const;
+export const LISTS_OF = { sa: ['idle', 'walk', 'die', 'reel', 'snipl', 'snipr', 'cut', 'net', 'tied'], ql: ['idle', 'walk', 'attack', 'die', 'reel', 'takeoff', 'fly', 'land', 'write', 'net', 'tied', 'blind'] } as const;
 /** The picture shown for the `i`th of a move: itself, or (nothing quick going on) the one before it. */
 export function shownFor(m: Move, i: number): number {
   if (m.loop && !m.fine) return i;
@@ -445,7 +562,7 @@ export function saFrames(m: Move & { pose: (t: number) => SaPose }, name: string
   const from = m.loop ? -Math.ceil(3 / m.loop) * m.loop : -1.5, dying = name === 'die';
   const cloth = hangs(STRIPS.map((s, i) => ({ seg: s.seg, n: s.n, way: [-0.8, i % 2 ? -0.6 : 0.6, 0.1] as V3, heavy: 1.7, root: (t: number): V3 => rootOf(at(t), i) })), ts, from,
     (t) => [-(m.carried?.(m.loop ? t : Math.max(0, t)) ?? 0) + 9 * Math.sin(t * 2.6), 7 * Math.sin(t * 2.1), 0], (t, p) => saKeep(at(t), p));
-  return (only ?? ts.map((_, i) => i)).map((i) => ({ P: onFloor(at(ts[i]), saNamed), cloth: cloth[i], pale: dying ? sm((ts[i] - 0.62) / 1.9) : 0, pool: dying ? sm((ts[i] - 0.8) / 2.1) : 0, chew: m.loop ? (ts[i] / m.loop) * 2 : ts[i] * 2 }));
+  return (only ?? ts.map((_, i) => i)).map((i) => ({ P: onFloor(at(ts[i]), saNamed), cloth: cloth[i], worn: name === 'tied' ? saBands(ts[i]) : undefined, pale: dying ? sm((ts[i] - 0.62) / 1.9) : 0, pool: dying ? sm((ts[i] - 0.8) / 2.1) : 0, chew: m.loop ? (ts[i] / m.loop) * 2 : ts[i] * 2 }));
 }
 /** Cloth kept out of its trunk, its tail and the floor. */
 function saKeep(P: SaPose, p: V3): V3 {
@@ -462,7 +579,7 @@ export function qaFrames(m: Move & { pose: (t: number) => QaPose }, name: string
   const from = m.loop ? -Math.ceil(3 / m.loop) * m.loop : -1.5, dying = name === 'die';
   const hung = hangs(QA_HANGS.map((h) => ({ seg: h.seg, n: h.n, stiff: h.stiff, heavy: h.heavy, way: [-0.7, 0, -0.5] as V3, root: (t: number): V3 => h.root(at(t)), end: h.end ? (t: number): V3 => h.end!(at(t)) : undefined })), ts, from,
     (t) => [-(m.carried?.(m.loop ? t : Math.max(0, t)) ?? 0) + 14 * Math.sin(t * 2.1), 9 * Math.sin(t * 4.2), 0], (_t, p) => [p[0], p[1], Math.max(0.8, p[2])]);
-  return (only ?? ts.map((_, i) => i)).map((i) => ({ P: at(ts[i]), hung: hung[i], undone: dying ? clamp((ts[i] - 0.42) / 2, 0, 1.6) : 0, since: Math.max(0, ts[i] - 0.42) }));
+  return (only ?? ts.map((_, i) => i)).map((i) => ({ P: at(ts[i]), hung: hung[i], worn: name === 'tied' ? qaBands(ts[i]) : name === 'blind' ? shroud(at(ts[i]), ts[i]) : undefined, undone: dying ? clamp((ts[i] - 0.42) / 2, 0, 1.6) : 0, since: Math.max(0, ts[i] - 0.42) }));
 }
 const kept = new Map<string, (SaFrame | QaFrame)[]>();
 export function framesOf(who: Who, mv: string): (SaFrame | QaFrame)[] {

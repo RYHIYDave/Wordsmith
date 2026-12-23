@@ -27,6 +27,8 @@ export interface SaFrame {
   pool: number;
   /** Its small mouth limbs' round. */
   chew: number;
+  /** Something of the fight's on it: the net it is tied up in. */
+  worn?: (b: Solid7, W: (p: V3) => V3) => void;
 }
 
 /** Where its eight legs come out, and where its feet stand: wide, that one sees from every side that it walks on eight. */
@@ -255,6 +257,7 @@ export function scraperSolid(fr: SaFrame): Solid7 {
   }
   // --- THE DROWNED LINEN ------------------------------------------------------------------------------------------------------------------------------------------
   fr.cloth.forEach((ps, i) => { const s = STRIPS[i]; strip(b, `linen${i}`, linen(i + 2), ps, (k) => s.w * (0.95 - 0.2 * k + 0.12 * Math.sin(k * 7 + i)), i % 2 ? [0.3, -0.7, 1] : [0.2, 0.7, 1], 0.12, -1, i + 1); });
+  fr.worn?.(b, W);
   return b;
 }
 void mixn; void sq; void hash;

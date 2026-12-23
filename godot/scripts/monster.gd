@@ -566,7 +566,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = BOSS_AI[kind].new()
+		h2 = BOSS_AI[kind].new() if not ((kind == "scraper" or kind == "quill") and Anew.on(kind)) else Anew.script_of(kind).rules(kind)
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

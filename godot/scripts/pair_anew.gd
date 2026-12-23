@@ -31,6 +31,11 @@ static var _lists = null
 static var _inks := {}
 
 
+## Their rules with the switch on: the fight as it was drawn (monster.gd setup).
+static func rules(kind: String):
+	return load("res://scripts/act2/pair/%s.gd" % ("snipper" if kind == "scraper" else "sewer")).new()
+
+
 static func figure_of(figure: String) -> String:
 	return FIGURES[figure] if PAIR_ANEW and FIGURES.has(figure) else figure
 
@@ -128,7 +133,7 @@ static func _flashes(m, s: Sprite2D, name: String) -> void:
 ## THE BLOW GOES WHERE ITS MARK LIES. Each is painted from eight sides and strikes any way: seen between two of them, its shears shut up to a tile and
 ## a third beside the place that counts, and tore the ground there apart from themselves. So as it strikes it is thrown over by so much, all of it: a lunge
 ## at him, not past him. [tiles before it, tiles to its left; seconds of the act: from, there, till, back]
-const MEETS := {"scraper:snap": [3.4, -0.3, 0.36, 0.5, 0.68, 0.95], "scraper:strip": [3.7, 0.0, 0.88, 1.0, 1.9, 2.4], "quill:stab": [2.4, 0.0, 0.46, 0.6, 0.82, 1.2],
+const MEETS := {"scraper:snipl": [3.0, 0.3, 0.3, 0.43, 0.6, 0.8], "scraper:snipr": [3.0, -0.3, 0.3, 0.43, 0.6, 0.8], "scraper:snap": [3.4, -0.3, 0.36, 0.5, 0.68, 0.95], "scraper:strip": [3.7, 0.0, 0.88, 1.0, 1.9, 2.4], "quill:stab": [2.4, 0.0, 0.46, 0.6, 0.82, 1.2],
 	"quill:swoop": [1.84, 0.0, 0.5, 0.75, 1.62, 1.85]}
 
 
@@ -162,6 +167,7 @@ static func _meets(m, s: Sprite2D) -> void:
 ## Struck (monster.gd): the blow rings on the Scraper's shell, and rustles in the Quill's linen. The Scraper cries out three times in a fight, as each
 ## quarter of its life goes; the Quill, that makes no sound at all, never.
 static func struck(m) -> void:
+	m.set_meta("struck_n", int(m.get_meta("struck_n", 0)) + 1)
 	var sfx = m.mgr.sfx
 	if m.kind == "scraper":
 		var quarter := clampi(ceili(4.0 * m.life / m.max_life), 1, 4)
@@ -170,12 +176,13 @@ static func struck(m) -> void:
 			sfx.play("scraper_hurt", -2.0)
 			return
 	var now := Time.get_ticks_msec() / 1000.0
-	if now - float(m.get_meta("rang", -9.0)) < 0.45:
+	if now - float(m.get_meta("rang", -9.0)) < 0.7:
 		return
 	m.set_meta("rang", now)
-	sfx.play("atkShield" if m.kind == "scraper" else "owl_ruffle", -10.0)
+	# (dull: a blow on a thick wet shell, no ringing)
+	sfx.play("slam" if m.kind == "scraper" else "owl_ruffle", -17.0 if m.kind == "scraper" else -11.0)
 	if sfx.last_player != null:
-		sfx.last_player.pitch_scale = 1.45 if m.kind == "scraper" else 1.2
+		sfx.last_player.pitch_scale = 1.6 if m.kind == "scraper" else 1.2
 
 
 ## (what is said on the screen: of cloth, with the switch on)
@@ -223,6 +230,9 @@ static func hold(m) -> void:
 		if after != "":
 			m.art.want(after, here)
 		return
+	if m.h2.get("duet") != null:
+		_hold_new(m, here)
+		return
 	for l in ["idle", "attack"]:
 		m.art.want(l, here)
 	var soon := func(i: int) -> bool: return m.h2.cds.size() <= i or float(m.h2.cds[i]) < 1.2
@@ -236,6 +246,27 @@ static func hold(m) -> void:
 			m.art.want("strip", m.art.side_of(float(m.h2.a1["ux"]), float(m.h2.a1["uy"]))[0])
 	elif soon.call(1):
 		m.art.want("lines", here)
+	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
+		var f: Vector2 = m.face.rotated(turn)
+		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
+	if m.life < m.max_life * 0.12:
+		m.art.want("die", here)
+
+
+## (the fight as it was drawn, act2/pair/: his snips always; what they are about to do together, as they set out for it)
+static func _hold_new(m, here: int) -> void:
+	m.art.want("idle", here)
+	var D = m.h2.duet
+	if m.kind == "scraper":
+		for l in ["snipl", "snipr"]:
+			m.art.want(l, here)
+		if D.at == "to_line":
+			m.art.want("cut", here)
+	elif D.at == "falls" and m.world.distance_to(D._target) < 2.4:
+		m.art.want("blind", here)
+	if D.at in ["to_net", "net"]:
+		var u: Vector2 = D._net["u"]
+		m.art.want("net" if D.at == "to_net" else "tied", m.art.side_of(u.x, u.y)[0])
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		m.art.want("idle", m.art.side_of(f.x, f.y)[0])

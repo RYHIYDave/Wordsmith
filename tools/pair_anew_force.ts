@@ -29,6 +29,12 @@ const card = (name: string, move: string, H: number, F: readonly unknown[], hit:
   }
 }
 {
+  for (const [name, k] of [['snipl', 0], ['snipr', 1]] as const) {
+    const F = sa(name);
+    card(name, `the Scraper's ${name}`, eyes(sa('idle')[0])[2], F, 13, F.map((P) => xy(claw(k)(P))), F.map((P) => xy(chest(P))));
+  }
+}
+{
   const F = ql('attack'), H = 114;
   card('stab', "the Quill's stab", H, F, 18, F.map((P) => xy(pointOf(P))), F.map((P) => xy(qaWorld(P, [13, 0, 7]))));
 }

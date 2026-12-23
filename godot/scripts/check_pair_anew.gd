@@ -108,6 +108,11 @@ func _taught() -> void:
 
 
 func _calm() -> void:
+	if is_instance_valid(boss) and boss.h2.get("duet") != null:
+		boss.h2.duet.quiet = 99.0
+		for m in [boss, quill]:
+			m._cd = 99.0
+		return
 	for m in [boss, quill]:
 		if is_instance_valid(m) and not m.dead:
 			m._cd = 99.0
@@ -325,10 +330,12 @@ func _fight() -> void:
 	var said := 0
 	var after := 0.0
 	var last: float = h.life
-	while t < secs and after < 4.6:
+	var stop := float(M._arg("stop")) if M._arg("stop") != "" else secs
+	while t < minf(secs, stop) and after < 4.6:
 		await _frame()
 		t += M.get_process_delta_time()
 		_clock(t)
+		_listen(t)
 		var now := 0
 		for m in [boss, quill]:
 			if is_instance_valid(m) and m.art != null:
@@ -355,12 +362,33 @@ func _fight() -> void:
 			h.auto_attack = false
 			_go(Vector2.ZERO)
 			continue
-		_play()
+		if boss.h2.get("duet") != null:
+			_play_new(t)
+		else:
+			_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	_paces()
+	if boss != null and is_instance_valid(boss) and boss.h2.get("duet") != null:
+		print("PAIRTOLD ", boss.h2.duet.told)
 	print("PAIRFIGHT ENDS %d" % Engine.get_process_frames())
 	print("PAIRFIGHT %.1f s: lives %d%% and %d%%; moves %s; flasks %d; the most of their pictures held %.1f MB" % [t, _left(boss), _left(quill), M._monsters.used.keys(), flasks, held / 1e6])
+
+
+## EVERY SOUND of the fight as it is played: when, which file, how loud, whose (sounds.json beside the film: tools/pair_sounds.py).
+var _heard := {}
+
+func _listen(t: float) -> void:
+	var sfx = M._monsters.sfx
+	for p in sfx._voices:
+		if not is_instance_valid(p) or p.stream == null or not p.playing:
+			_heard.erase(p)
+			continue
+		var at: float = p.get_playback_position()
+		var was = _heard.get(p)
+		if was == null or was[0] != p.stream or at < float(was[1]) - 0.001:
+			print("PAIRSOUND %.2f %s %.1f %.2f" % [t, str(p.stream.resource_path).get_file(), p.volume_db, p.pitch_scale])
+		_heard[p] = [p.stream, at]
 
 
 ## THE STOPWATCH: every move of theirs as it is fought: when it begins, when its blow falls, when it ends (tools/pair_anew_clock.py makes the
@@ -374,6 +402,8 @@ func _clock(t: float) -> void:
 	for m in [boss, quill, h]:
 		if not is_instance_valid(m) or (m != h and m.dead):
 			continue
+		if m != h and m.h2.act != null and int(m.h2.act["i"]) >= m.h2.acts().size():
+			continue
 		var k: String = "hero" if m == h else m.kind
 		if m != h:
 			var act = m.h2.act
@@ -383,7 +413,7 @@ func _clock(t: float) -> void:
 				_on.erase(k)
 				o = null
 			if act != null and o == null:
-				var a: Dictionary = (SR.ACTS if k == "scraper" else QL.ACTS)[int(act["i"])]
+				var a: Dictionary = m.h2.acts()[int(act["i"])]
 				_on[k] = {"act": act, "id": str(a["id"]).get_slice(":", 1), "hit": float(a["hit"]), "from": t, "blow": -1.0}
 				o = _on[k]
 			if o != null and o["blow"] < 0.0 and float(act["t"]) >= o["hit"]:
@@ -415,6 +445,97 @@ func _hold(t: float, secs: float) -> void:
 		quill.life = clampf(quill.life, quill.max_life * qk * 0.9, maxf(2.0, quill.max_life * (qk + 0.06)))
 	if is_instance_valid(boss) and not boss.dead:
 		boss.life = clampf(boss.life, boss.max_life * sk * 0.9, maxf(2.0, boss.max_life * (sk + 0.12)))
+
+
+## THE FIGHT AS IT WAS DRAWN (act2/pair/), played for a film: `--plan=on,through,her,caught`: what he does with each great move as they come. A sheet: "on",
+## he lets it fall on him and strikes himself free; "her", he goes and stands by the Quill; "off", he runs from under it. A net: "through", he runs at the
+## patch; "caught", he stands. Between them he slips to the side the shears come from, and strikes.
+var _plan: Array = []
+var _was_at := ""
+var _now := ""
+var _swing := 0.0
+
+func _play_new(_t: float) -> void:
+	var D = boss.h2.duet if is_instance_valid(boss) else quill.h2.duet
+	var dt: float = M.get_process_delta_time()
+	if _plan.is_empty() and M._arg("plan") != "":
+		_plan = Array(M._arg("plan").split(","))
+	if D.at != _was_at:
+		if D.at in ["to_line", "to_net"]:
+			_now = _plan.pop_front() if not _plan.is_empty() else ("her" if D.at == "to_line" else "through")
+		_was_at = D.at
+	_swing -= dt
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var p: Vector2 = h.world
+	var q = quill if is_instance_valid(quill) and not quill.dead else null
+	var b = boss if is_instance_valid(boss) and not boss.dead else null
+	match D.at:
+		"to_line", "cut", "falls":
+			if _now == "her" and q != null:
+				var to: Vector2 = q.world - p
+				if to.length() > 0.9:
+					_go(to)
+				if D.at == "falls" and D.t > 0.34:
+					# (his part done: out from under it, she stays)
+					_go(p - q.world if p.distance_to(q.world) > 0.05 else Vector2(1, 1))
+				return
+			if _now == "off" and D.at == "falls" and D.t > 0.33:
+				_go(p - D._target if p.distance_to(D._target) > 0.05 else Vector2(1, 0))
+				return
+			if D.at == "falls":
+				return
+		"under":
+			if D.t > 0.75 and _swing <= 0.0:
+				_swing = 0.55
+				h.auto_attack = true
+			return
+		"to_net", "net":
+			if _now == "caught" or not D._net.has("u"):
+				return
+			var u: Vector2 = D._net["u"]
+			if D.at == "net" and D.boss_ready():
+				var ends: Array = D.net_ends()
+				var a := Vector2(ends[0].x, ends[0].y)
+				var c := Vector2(ends[1].x, ends[1].y)
+				var way := (c - a).normalized()
+				var hole: Vector2 = (a + c) / 2.0 + way * float(D._net["patch"])
+				var side: float = (hole - p).dot(way)
+				if absf(side) > 0.12:
+					_go(way * side)
+				elif D.t > 1.3:
+					_go(-u)
+			return
+	# (tied up, or blind: at them)
+	var foe = null
+	if D.at == "tied":
+		foe = b
+	elif q != null and q.h2.act != null and q.h2.doing() == "quill:blind":
+		foe = q
+	else:
+		foe = b if b != null else q
+	if foe == null:
+		return
+	var to: Vector2 = foe.world - p
+	h._turn(to.normalized())
+	# THE SNIP: in on the side it comes from
+	if foe == b and b.h2.act != null and b.h2.doing().begins_with("scraper:snip"):
+		var l: Vector2 = D.left(b.face) * float(b.h2.side())
+		var spot: Vector2 = b.world + b.face * 0.55 + l * 1.75
+		if p.distance_to(spot) > 0.25 and float(b.h2.act["t"]) > 0.12:
+			_go(spot - p)
+		elif p.distance_to(spot) <= 0.5:
+			h.auto_attack = true
+		return
+	var least: float = foe.r * 0.8 + 0.5
+	if to.length() > least + 0.7:
+		_go(to)
+		return
+	# (beside it as we see it, not between it and us)
+	if (p.x + p.y) > (foe.world.x + foe.world.y) + 1.5 and foe.h2.act == null:
+		_go(Vector2(-1, 0.4) if p.x - p.y > foe.world.x - foe.world.y else Vector2(0.4, -1))
+		return
+	h.auto_attack = true
 
 
 ## Whether `p` will be struck within `soon` seconds by what they are at.

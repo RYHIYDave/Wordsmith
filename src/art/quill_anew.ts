@@ -30,6 +30,8 @@ export interface QaFrame {
   /** Its death: how far it has come undone (0 whole, 1 gone), and how long the strips have flown (seconds since it began). */
   undone: number;
   since: number;
+  /** Something of the fight's on it: the sheet it is blind under, the net it is tied up in. */
+  worn?: (b: Solid7, W: (p: V3) => V3) => void;
 }
 
 /** From the top of its neck to its needle's point: a sixth longer than the nib of before. */
@@ -220,6 +222,7 @@ export function quillSolid(fr: QaFrame): Solid7 {
     const H = QA_HANGS[i];
     if (H.w) { if (off(80 + i) < 0) strip(b, `hang${i}`, i < 3 ? crest : featherM[i % 4], q, (k) => H.w * (1 - (i < 3 ? 0.75 : 0.2) * k), i < 3 ? T(h.u) : T([1, 0, 0]), 0.2, -1, i + 3); } else if (fr.undone < 0.62) b.loft(`thread${i}`, threadM, along(q.map((p) => ({ p, x: 0.55, y: 0.55 })), [0.3, 0.9, 0.3], 4), { cap: [true, true] });
   });
+  fr.worn?.(b, W);
   return b;
 }
 export function paintQa(fr: QaFrame, view: PaintView, still: QaFrame | null = null): Painted7 {
