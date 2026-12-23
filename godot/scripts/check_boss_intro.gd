@@ -31,7 +31,7 @@ const UCine := preload("res://scripts/act1/unfinished_cine.gd")
 const UF := preload("res://scripts/act1/unfinished.gd")
 
 ## (the kinds whose way in is their own: not walked here)
-const OWN_WAY := ["eye", "moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
+const OWN_WAY := ["moth", "wsboss", "scraper", "quill", "keyblade", "keyflame", "warchief", "mistwolf", "stoker"]
 
 var M
 var h
@@ -213,6 +213,8 @@ func run(main, hero, d: String) -> void:
 		_line(false, "%s: his way in is his own; not walked by this check" % kind)
 	elif kind == "unfinished":
 		await _unfinished()
+	elif kind == "eye":
+		await _eye()
 	elif Door.entry(kind).is_empty():
 		_line(false, "%s: no boss of that kind (boss_door.gd ROWS)" % kind)
 	else:
@@ -933,3 +935,278 @@ func _unfinished() -> void:
 			_line(int(_wall_seen["frames"]) > 0 and int(_wall_seen["in_wall"]) == 0, "%s: laid again for the retry, he is drawn %d frames till he is met, %d of them in his wall%s" % [tag, int(_wall_seen["frames"]), int(_wall_seen["in_wall"]), (" (the first at his %d th frame)" % int(_wall_seen["first"])) if int(_wall_seen["in_wall"]) > 0 else ""])
 		await _secs(7.0)
 	UF.UNF_NO_REPLAY = uf_was
+
+
+# --- THE DROWNED EYE (floor 10): his way in is his own (the clearing, the causeway, across to the stone: act1/stone.gd), and his entrance
+# begins at the hero's first step onto the stone (act1/colossus.gd tick; boss_cines/eye.gd, `--eyeintro=1` for the films) ---
+
+const EyeC := preload("res://scripts/boss_cines/eye.gd")
+const EyeF := preload("res://scripts/act1/colossus_fight.gd")
+
+
+func _eye() -> void:
+	var was: bool = EyeC.EYE_INTRO
+	var part: String = M._arg("eyepart")
+	if film:
+		EyeC.EYE_INTRO = true
+		Cine.BOSS_INTROS = true
+		await _eye_pass(true)
+	else:
+		Cine.BOSS_INTROS = true
+		if part == "" or "off" in part.split(","):
+			EyeC.EYE_INTRO = false
+			await _eye_pass(false)
+		EyeC.EYE_INTRO = true
+		if part == "" or "on" in part.split(","):
+			await _eye_pass(true)
+		if part == "" or "cut" in part.split(","):
+			await _eye_cut()
+		if part == "" or "retry" in part.split(","):
+			await _eye_retry()
+	EyeC.EYE_INTRO = was
+
+
+func _eye_fight(b):
+	return b.h2.a1.get("fight") if b != null and is_instance_valid(b) and b.h2 != null else null
+
+
+## From the causeway's end over to the jetty, and the first step onto the stone, on his own feet.
+func _eye_over(b) -> bool:
+	var G = M.map.f10gate
+	h.world = G.at(G.len - 4.0)
+	var across := func() -> bool: return M.stone.on_stone()
+	var ok: bool = await _walk(G.at(G.len + 1.0), 8.0, across)
+	while M.stone._going:
+		await M.get_tree().process_frame
+	if film and not _rolling:
+		_roll()
+	await _secs(1.4 if film else 0.3)
+	var S: Vector2 = M.stone.stone
+	_ticks = []
+	_ticking = true
+	_tick()
+	var began := func() -> bool: return b.cine != null or (_eye_fight(b) != null and _eye_fight(b).mode != "idle")
+	return ok and await _walk(EyeF.stone_to_world(S, 8.5, 8.0), 6.0, began)
+
+
+## Onto floor 10, into the clearing, and over.
+func _eye_in(tag: String) -> Dictionary:
+	if film:
+		M.loot.taught = true
+	await _onto(10)
+	var b = _boss("eye")
+	if b == null or M.map.f10gate == null:
+		_line(false, "%s: floor 10 has him and his causeway" % tag)
+		return {}
+	h.unhurt = false
+	var said0: int = b._said_frame
+	h.world = M.stone.landing + Vector2(1.5, 1.5)
+	await _secs(1.0)
+	var w := {"boss": b, "said_there": b._said_frame != said0, "card_there": not M._hud.card.is_empty(), "state": b.state}
+	w["said0"] = b._said_frame
+	w["walked"] = await _eye_over(b)
+	return w
+
+
+## (how long each frame took, by the machine's own clock, from the jetty to a second into the scene)
+var _ticks: Array = []
+var _ticking := false
+
+
+func _tick() -> void:
+	var was := Time.get_ticks_usec()
+	while _ticking:
+		await M.get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		_ticks.append((now - was) / 1000.0)
+		was = now
+
+
+func _eye_arms(b) -> int:
+	var f = _eye_fight(b)
+	return f.arms.size() if f != null else 0
+
+
+func _eye_pass(on: bool) -> void:
+	var tag := "ON" if on else "OFF"
+	var lay: String = str(load("res://scripts/new_floor.gd").pick.get("floor10", "as today"))
+	var w := await _eye_in(tag)
+	if w.is_empty():
+		return
+	lay = str(load("res://scripts/new_floor.gd").pick.get("floor10", lay))
+	var b = w["boss"]
+	_line(w["walked"], "%s (laying %s): he walked over the causeway and onto the stone on his own feet" % [tag, lay])
+	_line(w["said_there"] == not on and w["card_there"] == not on, "%s: in the clearing his line said %s, his name shown %s, he is \"%s\" (%s)" % [tag, w["said_there"], w["card_there"], w["state"], "as today" if not on else "kept for the stone"])
+	var long: float = float(EyeC.OVER) if on else float(EyeF.WAKE["rise"])
+	print("BOSSINTRO LONG %.3f" % long)
+	_line((b.cine != null) == on and b.waits == on, "%s: at his first step onto the stone: his entrance %s, he waits %s" % [tag, b.cine != null, b.waits])
+	if on:
+		await _eye_watch(b, long, w)
+	var X := {"arms": -1.0, "slam": -1.0, "hit": -1.0, "life": h.life + h.barrier, "free": -1.0}
+	var base := 0.0 if on else 0.0
+	var each := func(t: float) -> void:
+		var f = _eye_fight(b)
+		if float(X["arms"]) < 0.0 and f != null and not f.arms.is_empty():
+			X["arms"] = t + base
+		if float(X["free"]) < 0.0 and h.held <= 0.0 and h.scene_pace <= 0.0:
+			X["free"] = t
+		if float(X["slam"]) < 0.0 and f != null:
+			for a in f.arms:
+				if a.state == "slam":
+					X["slam"] = t
+		if float(X["hit"]) < 0.0 and h.life + h.barrier < float(X["life"]) - 0.01:
+			X["hit"] = t
+	await _secs(12.0 if not film else 6.0, each)
+	print("BOSSINTRO %s START: his tentacles burst %.2f s after %s, the first slam begun %.2f s after them; the hero free at %.2f s; first struck at %.2f s (standing still)" % [tag, X["arms"],
+		"the first step (his own waking)" if not on else "his entrance was over", float(X["slam"]) - float(X["arms"]), X["free"], X["hit"]])
+	if on:
+		_line(float(X["arms"]) >= 0.0 and float(X["arms"]) <= 0.11, "ON: out of the scene and into the fight: his tentacles burst %.2f s after it was over" % X["arms"])
+	else:
+		_line(absf(float(X["arms"]) - 4.2) < 0.15, "OFF: his own waking as today: his tentacles burst %.2f s after the first step (4.2)" % X["arms"])
+	var f = _eye_fight(b)
+	if not film:
+		_line(f != null and f.mode == "fight" and f.ph == 1 and f.wake_t < 0.0 and float(X["slam"]) > float(X["arms"]), "%s: his first phase goes on: %d tentacles, a slam begun" % [tag, f.arms.size()])
+		_line(Cine._on == null and not b.has_meta("eye_scene") and b.cine == null and not b.waits and M._hud.visible and not M._hud.card_only and h.lean == Vector2.ZERO and h.held <= 0.0 and h.scene_pace <= 0.0 and absf(h._cam.zoom.x - M.stone.zoom) < 0.001,
+			"%s: nothing of an entrance left: the screen's writing back, the hero free, the camera the stone's own (zoom %.3f)" % [tag, h._cam.zoom.x])
+	if on:
+		print("BOSSINTRO BARS %d %d (the frames its entrance began on and its framing was gone)" % [Cine.frame_on, Cine.frame_off])
+
+
+## His entrance, every frame of it.
+func _eye_watch(b, long: float, w: Dictionary) -> void:
+	var sc = b.get_meta("eye_scene")
+	var mb: float = 0.0
+	for k in sc.tex:
+		mb += sc.tex[k].get_width() * sc.tex[k].get_height() * 4.0 / 1048576.0
+	var W := {"life": h.life + h.barrier, "arms": 0, "marks": 0, "eye": 0, "eye_out": 0, "hero": 0, "hero_out": 0, "worst": "", "said": 0, "sf": b._said_frame, "line": "", "say_t": -1.0,
+		"card_t": -1.0, "hud": 0, "held": 0, "n": 0, "slip_out": 0, "slip": 0, "step": 0.0, "was": Vector2.INF, "still": 0.0, "gz": Vector2.INF, "free": 0, "gone_t": -1.0, "names": sc.tex.keys()}
+	var bang := {"done": false}
+	var watch := func(_t: float) -> void:
+		if b.cine == null or not is_instance_valid(b.cine):
+			return
+		var C = b.cine
+		var t: float = C.t
+		W["n"] += 1
+		W["arms"] = maxi(W["arms"], _eye_arms(b))
+		if float(W["gone_t"]) < 0.0 and sc.tex.is_empty():
+			W["gone_t"] = t
+		for p in M._monsters.perils.list:
+			if not (p.get("kind") == "a1" and p.get("a1") == "eye:fight"):
+				W["marks"] += 1
+		if b._said_frame != W["sf"]:
+			W["sf"] = b._said_frame
+			W["said"] += 1
+			W["line"] = b._said
+			W["say_t"] = t
+		if W["card_t"] < 0.0 and not M._hud.card.is_empty() and float(M._hud.card["t"]) >= 1.0:
+			W["card_t"] = t
+		if t > 1.0 and _ticking:
+			_ticking = false
+		if t > 0.5:
+			W["hud"] += 0 if M._hud.card_only else 1
+			W["free"] += 1 if h.held <= 0.0 and h.scene_pace <= 0.0 else 0
+		if not bang["done"] and t > 6.6 and not film:
+			bang["done"] = true
+			bang["life"] = b.life
+			b.hurt(40.0)
+		var V: Vector2 = M.get_viewport().get_visible_rect().size
+		var bar: float = (C._rects[0] as ColorRect).size.y if not C._rects.is_empty() else 0.0
+		var scr := Rect2(0, bar, V.x, V.y - 2.0 * bar).grow(6.0)
+		var xf: Transform2D = M.get_viewport().get_canvas_transform()
+		if float(C._k) >= 0.95:
+			var hs: Sprite2D = h._sprite
+			var hr: Rect2 = xf * Rect2(h.position + hs.position + (hs.offset - (hs.texture.get_size() / 2.0 if hs.centered else Vector2.ZERO)) * hs.scale, hs.texture.get_size() * hs.scale)
+			W["hero"] += 1
+			if not scr.encloses(hr):
+				W["hero_out"] += 1
+				if W["worst"] == "":
+					W["worst"] = " (first %.2f s: %s in %s)" % [t, hr, scr]
+			if t >= EyeC.PEEL[1] and t <= EyeC.SHUT[0]:
+				W["eye"] += 1
+				if not scr.encloses(xf * Rect2(sc.base + Vector2(-238, -138) * 2.0, Vector2(476, 144) * 2.0)):
+					W["eye_out"] += 1
+			var lb: Rect2 = Cine.line_box(b)
+			if t >= EyeC.SAY and t < EyeC.LOOK_END:
+				W["slip"] += 1
+				if lb.size == Vector2.ZERO or not scr.encloses(xf * lb):
+					W["slip_out"] += 1
+		var g: Vector2 = sc.gaze()
+		if t >= EyeC.SLIT[0] and t < EyeC.SHUT[0]:
+			W["still"] += M.get_process_delta_time() if g == W["gz"] else 0.0
+		W["gz"] = g
+	while b.cine != null and is_instance_valid(b.cine):
+		await M.get_tree().process_frame
+		watch.call(0.0)
+	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.DIR + str(k) + ".png"))
+	_line(mb <= 65.0 and kept.is_empty() and W["gone_t"] > 0.0 and W["gone_t"] < EyeC.WAKE_AT, "ON: its pictures %.1f MB (65 at most), let go at %.2f s, before his fight's are read in (%.2f); still held: %s" % [mb, W["gone_t"], EyeC.WAKE_AT, kept])
+	var by: Array = _ticks.duplicate()
+	by.sort()
+	print("BOSSINTRO FRAMES (read ahead %s): from the jetty to 1 s into it, the longest frame %.0f ms, the middle one %.0f (%d frames)" % [EyeC.READ_AHEAD, by.back(), by[by.size() / 2], by.size()])
+	_line(W["n"] > 0 and absf(W["n"] / 30.0 - long) < 0.2, "ON: his entrance ran %.2f s (its own %.2f)" % [W["n"] / 30.0, long])
+	_line(h.life + h.barrier >= W["life"] - 0.01 and W["marks"] == 0, "ON: nothing struck the hero in it (%.0f to %.0f), no mark of a blow on the floor (%d)" % [W["life"], h.life + h.barrier, W["marks"]])
+	_line(W["arms"] == 0, "ON: nothing of his fight ran in it: no tentacle (%d)" % W["arms"])
+	_line(W["said"] == 1 and W["line"] == "You are seen.", "ON: said once in it, at %.2f s: \"%s\"" % [W["say_t"], W["line"]])
+	_line(W["card_t"] > EyeC.LOOK_END - 0.1, "ON: his name comes up at %.2f s, after the look (%.2f)" % [W["card_t"], EyeC.LOOK_END])
+	_line(W["still"] > 0.9, "ON: on the hero and still for %.2f s" % W["still"])
+	_line(W["eye"] > 0 and W["eye_out"] == 0, "ON: the eye whole between the bars in all %d frames it is open but %d" % [W["eye"], W["eye_out"]])
+	_line(W["hero"] > 0 and W["hero_out"] == 0, "ON: the hero whole between the bars in all %d frames but %d%s" % [W["hero"], W["hero_out"], W["worst"]])
+	_line(W["slip"] > 0 and W["slip_out"] == 0, "ON: his line whole on the screen in all %d frames but %d" % [W["slip"], W["slip_out"]])
+	_line(W["hud"] == 0 and W["free"] == 0, "ON: the screen's writing put away (%d frames not), the hero led or held (%d frames not)" % [W["hud"], W["free"]])
+	if not film:
+		_line(bang["done"] and absf(b.life - b.max_life) < 0.01, "ON: a blow of 40 on him in it: his life as it was (%.0f of %.0f)" % [b.life, b.max_life])
+
+
+## The hero fallen in the middle of the search.
+func _eye_cut() -> void:
+	var w := await _eye_in("CUT")
+	if w.is_empty() or w["boss"].cine == null:
+		_line(false, "CUT: his entrance began")
+		return
+	var b = w["boss"]
+	while b.cine != null and is_instance_valid(b.cine) and b.cine.t < 7.0:
+		await M.get_tree().process_frame
+	h.stays_down = true
+	h.unhurt = false
+	h._invuln = 0.0
+	h.life = 0.0
+	h._fall()
+	await _secs(2.6)
+	_line(b.cine == null and not b.waits and not b.has_meta("eye_scene") and h.scene_pace <= 0.0, "CUT: the hero fallen 7 s into it: he waits no more, nothing of the scene is left")
+	# (the death screen's own button, as the hero would: the game stands still under it till then)
+	var k := 0.0
+	while k < 5.0 and M._mini.open != "death":
+		await M.get_tree().process_frame
+		k += M.get_process_delta_time()
+	if M._mini.open == "death":
+		M._mini._press("death")
+	await _secs(1.5)
+
+
+## Fallen in his fight, "Fight again", over again: not again (his word).
+func _eye_retry() -> void:
+	var w := await _eye_in("RETRY")
+	if w.is_empty():
+		return
+	var b = w["boss"]
+	while b.cine != null and is_instance_valid(b.cine):
+		await M.get_tree().process_frame
+	await _secs(1.0)
+	h.stays_down = true
+	h.unhurt = false
+	h._invuln = 0.0
+	h.life = 0.0
+	h._fall()
+	var t := 0.0
+	while t < 5.0 and M._mini.open != "death":
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	M._mini._press("death")
+	await _secs(1.5)
+	b = _boss("eye")
+	var ok: bool = b != null and await _eye_over(b)
+	_line(ok and b.cine == null and not b.waits and _eye_fight(b).mode == "fight" and _eye_fight(b).wake_t >= 0.0, "RETRY: fallen, Fight again, over again: no entrance (%s), his own waking as today" % (b.cine if b != null else "no boss"))
+	var T := {"arms": -1.0}
+	await _secs(5.0, func(q: float) -> void:
+		if float(T["arms"]) < 0.0 and _eye_arms(b) > 0:
+			T["arms"] = q)
+	_line(absf(float(T["arms"]) - 4.2) < 0.15, "RETRY: his tentacles burst %.2f s after the first step, as today" % T["arms"])
