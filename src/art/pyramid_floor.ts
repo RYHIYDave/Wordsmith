@@ -10,7 +10,7 @@
 //   - THE GOLD ROOM and the door before it are blocks (art/pyramid.ts), met by the same lines of sight.
 
 import { DAIS, GOLDROOM, PAINT, SIGHT, TALL, box, courses, facing, meet, mural, round, stuff, tones, vn } from './pyramid';
-import type { Block, FigureKind, Met, Paint, RGB } from './pyramid';
+import type { Block, Met, Paint, RGB } from './pyramid';
 import { rnd } from './endless_splash';
 
 type Skin = 'bare' | 'paint' | 'rich' | 'gold';
@@ -23,14 +23,26 @@ type Box4 = { x: number; y: number; w: number; h: number };
 /** [name, where, how it waits, who, its rank]: `stand`: in sight; `under`: hidden till he is among them; `wall`: painted till he comes by;
  * `rank`: painted, till he has all but gone by the whole of it, then all at once; `guard`: the great guardian by the last door. */
 export type Pack = [string, number, number, 'stand' | 'under' | 'wall' | 'rank' | 'guard', Record<string, number>, ('leader' | 'blue')?];
-/** A PLACE FOR A ROW OF SEATED STATUES, three to five of them side by side with their backs to a tall painted wall, one of whom may wake:
- * the wall, the stretch of it, where each one's middle is along it. A throne may be DEEP tiles deep; FREE tiles before the thrones have
- * nothing standing on them (tests/pyramid_floor.test.ts), and nobody waits where the thrones go. Nothing is put there yet. */
-export interface Row { name: string; wall: 'x' | 'y'; at: number; from: number; to: number; seats: number[]; deep: number; free: number }
-const row = (name: string, wall: 'x' | 'y', at: number, from: number): Row => ({ name, wall, at, from, to: from + 10, seats: [1, 3, 5, 7, 9].map((q) => from + q), deep: 2, free: 4 });
+/** A PLACE FOR A ROW OF SEATED KINGS, three or five, their backs to a tall wall, one of whom may wake (the measures are their painter's:
+ * docs/audit/2026-12-23/pyramid-monsters/STATUES.md): the wall, the stretch of it, KINGS, each one's middle along it, 3.6 apart, and who sits
+ * there; how far off the wall his floor point is (OFF). A throne takes DEEP tiles from the wall; FREE tiles before the thrones have nothing
+ * standing on them, and nobody waits where the thrones go (tests/pyramid_floor.test.ts). (SEATS: five places evenly over the row, for three
+ * who sit on the first, third and fifth of them.) Nothing is put there yet. */
+export type King = 'guardian' | 'brother1' | 'brother2' | 'brother3' | 'empty' | 'fallen' | 'gone';
+export interface Row { name: string; wall: 'x' | 'y'; at: number; from: number; to: number; seats: number[]; kings: { along: number; who: King }[]; off: number; deep: number; free: number }
+const row = (name: string, wall: 'x' | 'y', at: number, from: number, who: King[]): Row => {
+  const n = who.length, long = n === 5 ? 17 : 10, seat = (i: number, of: number, by: number): number => Math.round((from + long / 2 + (i - (of - 1) / 2) * by) * 10) / 10;
+  return { name, wall, at, from, to: from + long, seats: [0, 1, 2, 3, 4].map((i) => seat(i, 5, n === 5 ? 3.6 : 1.8)), kings: who.map((w, i) => ({ along: seat(i, n, 3.6), who: w })), off: 1.3, deep: 3, free: 4 };
+};
 /** Is this where a row's thrones go (deep), or their free floor too? */
 export const inRow = (l: Row[], x: number, y: number, all = false): boolean =>
   l.some((s) => { const [a, d] = s.wall === 'y' ? [x, y - s.at] : [y, x - s.at]; return a >= s.from && a < s.to && d >= 0 && d < s.deep + (all ? s.free : 0); });
+/** A PAINTING on a wall: which (art/pyramid_walls.ts), how wide (tiles), the wall, where it begins along it. How its heads behave: `look`,
+ * each in its own time; `none`, nobody looks; `door`, all have turned to the door he will come out of. */
+export interface Painting { s: string; wall: 'x' | 'y'; at: number; from: number; wide: number; mode: 'look' | 'none' | 'door'; up: number }
+const WIDTHS: Record<string, number> = { boat: 330, harvest: 330, weighing: 320, music: 310, hunt: 380, envoys: 300, embalmers: 290, building: 390, pharaoh: 320, waiting: 146, gifts: 178, lioness: 172, nightboat: 180, hours: 176 };
+export const FIG_UP = 0.62;
+const on = (s: string, wall: 'x' | 'y', at: number, from: number, mode: Painting['mode'] = 'look', up = FIG_UP): Painting => ({ s, wall, at, from, wide: WIDTHS[s.split('_')[0]] / 32, mode, up });
 export interface Way {
   w: number; h: number;
   /** The way in order; the last hall is put to it by `last`. */
@@ -40,6 +52,8 @@ export interface Way {
   pits: Box4[];
   ranks: Rank[];
   statues: Row[];
+  /** What is painted, besides those who step down: about one to every second screen, none twice; the rest of the wall is bare. */
+  paintings: Painting[];
   archers: { at: number; along: number[]; to: number; near: [number, number] };
   mirrors: Glass[];
   plates: Box4[];
@@ -56,7 +70,7 @@ const V = Math.SQRT1_2;
 const fixed = (x: number, y: number, out: [number, number]): Glass => ({ x, y, outs: [out], start: 0, right: 0, turns: false });
 /** THE LAST HALL, wherever it is: from its upper corner (x, y). */
 const lastHall = (x: number, y: number): Rect[] => [R('hall3', x, y, x + 23, y + 20, 'rich', -1), R('pass', x + 9, y - 7, x + 14, y, 'gold', -1)];
-const lastStumps = (x: number, y: number): [number, number, number][] => [[x + 6.5, y + 5.5, 0.8], [x + 17.5, y + 6.5, 1.1], [x + 5.5, y + 15.5, 1.2], [x + 17.5, y + 15.5, 0.7]];
+const lastStumps = (x: number, y: number): [number, number, number][] => [[x + 7.5, y + 5.5, 0.8], [x + 17.5, y + 6.5, 1.1], [x + 5.5, y + 15.5, 1.2], [x + 17.5, y + 15.5, 0.7]];
 const store = (x: number, y: number, w: number, h: number): [number, number][] => {
   const l: [number, number][] = [];
   for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if ((a < 3 || a > w - 3 || b < 3 || (a > 4 && a < 8 && b > 5 && b < 8)) && rnd(a * 31 + b, 7, 9) < 0.62) l.push([x + a, y + b]);
@@ -75,10 +89,13 @@ export const WAYS: Way[] = [
     bait: 'hall1b',
     pits: [],
     ranks: [
-      { pack: 'rank', wall: 'y', at: 32, from: 24, to: 46, n: 15 }, { pack: 'hall1w', wall: 'x', at: 14, from: 49, to: 65, n: 8 }, { pack: 'hall2w', wall: 'y', at: 46, from: 72.9, to: 77, n: 9 },
+      { pack: 'rank', wall: 'y', at: 32, from: 24, to: 46, n: 15 }, { pack: 'hall1w', wall: 'x', at: 14, from: 49, to: 65, n: 8 },
       { pack: 'c2w', wall: 'y', at: 84, from: 41, to: 58, n: 8 }, { pack: 'c4w', wall: 'y', at: 102, from: 74, to: 93, n: 11 },
     ],
-    statues: [row('hall2', 'y', 46, 62), row('tomb', 'y', 91, 21), row('hall3', 'x', 94, 92)],
+    statues: [row('hall2', 'y', 46, 61, ['brother3', 'brother1', 'empty', 'guardian', 'brother2']), row('tomb', 'y', 91, 21, ['brother2', 'gone', 'brother3']), row('hall3', 'x', 94, 92, ['fallen', 'brother3', 'brother1'])],
+    paintings: [
+      on('building_begun', 'y', 16, 33.5), on('boat', 'y', 54, 45.6), on('harvest', 'y', 25, 75.4, 'none'), on('hunt', 'y', 84, 56), on('embalmers', 'x', 20, 92.4), on('pharaoh', 'y', 102, 56.5), on('waiting', 'y', 92, 94.2, 'door'),
+    ],
     archers: { at: 69, along: [70.5, 73, 75.5, 78], to: 74, near: [68, 81] },
     mirrors: [
       { x: 26.5, y: 55.2, outs: [[0, 1], [V, V], [1, 0], [-V, V]], start: 0, right: 2, turns: true }, { x: 73.3, y: 55.2, outs: [[1, 0], [V, V], [0, 1], [-V, V]], start: 0, right: 2, turns: true },
@@ -86,13 +103,13 @@ export const WAYS: Way[] = [
     ],
     plates: [{ x: 58, y: 102, w: 2, h: 5 }, { x: 63, y: 102, w: 2, h: 5 }, { x: 84, y: 102, w: 2, h: 5 }],
     blades: [{ x: 60.5, y: 86.5, reach: 2.9, phase: 0 }, { x: 55.5, y: 86.5, reach: 2.9, phase: 0.5 }],
-    stumps: [[19.5, 53.5, 1.1], [30.5, 52.5, 0.7], [19.5, 61.5, 0.8], [30.5, 62.5, 1.2], [65.5, 52.5, 1.1], [65.5, 61.5, 0.8], [77.5, 61.5, 1.1], ...lastStumps(94, 92)],
+    stumps: [[19.5, 53.5, 1.1], [30.5, 52.5, 0.7], [19.5, 61.5, 0.8], [30.5, 62.5, 1.2], [65.5, 53.5, 1.1], [65.5, 61.5, 0.8], [77.5, 61.5, 1.1], ...lastStumps(94, 92)],
     jars: [...store(74, 25, 13, 12), [24, 49], [25, 49], [23, 64], [33, 64], [32, 49], [33, 50], [61, 64], [62, 65], [81, 64], [81, 63], [96, 110], [95, 109], [115, 93], [115, 110], [114, 111], [21, 101], [22, 102], [44, 106], [49, 17]],
-    chests: [[21, 97], [80, 26], [32, 65], [81, 47], [115, 96], [113, 76]],
+    chests: [[21, 99], [80, 26], [32, 65], [81, 47], [115, 96], [113, 76]],
     packs: [
       ['a1', 30, 18.5, 'stand', { mummy: 7 }], ['a1b', 41, 18.5, 'under', { scarab: 14 }], ['a2', 48.5, 28, 'stand', { mummy: 8, guard: 2 }], ['a3', 39, 34.5, 'stand', { mummy: 9, bow: 2 }], ['rank', 34, 34.5, 'rank', { mummy: 15 }], ['a4', 20.5, 43, 'under', { scarab: 16 }],
       ['hall1', 26, 57, 'stand', { mummy: 17 }], ['hall1w', 15, 57, 'wall', { mummy: 8 }], ['hall1b', 32, 60.6, 'stand', { guard: 6, priest: 2 }, 'blue'], ['hall1c', 21.5, 63, 'stand', { mummy: 12 }],
-      ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2w', 75, 48, 'wall', { mummy: 9 }], ['hall2b', 74, 57.4, 'stand', { mummy: 14, priest: 2 }, 'leader'], ['hall2c', 65, 49.5, 'stand', { mummy: 15, bow: 3 }],
+      ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2b', 74, 57.4, 'stand', { mummy: 14, priest: 2 }, 'leader'], ['hall2c', 65, 50.5, 'stand', { mummy: 18, bow: 3 }],
       ['neck', 80, 42, 'stand', { mummy: 9 }], ['store', 80.5, 34, 'under', { scarab: 24 }], ['c1', 71.5, 75, 'stand', { mummy: 11 }], ['c2', 64, 86.5, 'stand', { guard: 6, mummy: 6 }], ['c2w', 49, 86.5, 'wall', { mummy: 8 }], ['c2c', 54, 86.5, 'stand', { guard: 6, priest: 1 }], ['c2b', 48, 86.5, 'stand', { mummy: 8, bow: 3 }],
       ['tombb', 36.5, 97, 'under', { scarab: 16 }], ['tomb', 26, 97, 'stand', { cobra: 9 }], ['c3', 42.5, 96, 'under', { scarab: 20 }], ['c4', 53, 104.5, 'stand', { mummy: 12, guard: 3 }], ['c4b', 71, 104.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c4w', 84, 104.5, 'wall', { mummy: 11 }], ['c4c', 88, 105, 'stand', { cobra: 3, mummy: 8 }],
       ['hall3', 104.5, 105.6, 'stand', { mummy: 22, priest: 2 }, 'leader'], ['hall3b', 111, 103, 'stand', { guard: 9, bow: 4 }], ['guardian', 110.5, 94.3, 'guard', { guardian: 1 }],
@@ -110,10 +127,13 @@ export const WAYS: Way[] = [
     bait: 'hall1b',
     pits: [{ x: 69, y: 70, w: 8, h: 8 }],
     ranks: [
-      { pack: 'hall1w', wall: 'x', at: 24, from: 37, to: 53, n: 9 }, { pack: 'rank', wall: 'y', at: 72, from: 35, to: 60, n: 16 }, { pack: 'hall2w', wall: 'y', at: 63, from: 63, to: 73.6, n: 12 },
-      { pack: 'c1w', wall: 'x', at: 79, from: 108, to: 117, n: 6 }, { pack: 'c2w', wall: 'y', at: 118, from: 48, to: 62, n: 9 }, { pack: 'hall3w', wall: 'x', at: 24, from: 122, to: 129, n: 8 },
+      { pack: 'hall1w', wall: 'x', at: 24, from: 37, to: 53, n: 9 }, { pack: 'rank', wall: 'y', at: 72, from: 35, to: 60, n: 16 }, { pack: 'hall2w', wall: 'y', at: 63, from: 63, to: 69.4, n: 12 },
+      { pack: 'c1w', wall: 'x', at: 79, from: 108, to: 117, n: 6 }, { pack: 'c2w', wall: 'y', at: 118, from: 48, to: 62, n: 9 }, { pack: 'hall3w', wall: 'x', at: 24, from: 122, to: 129, n: 5 },
     ],
-    statues: [row('hall1', 'y', 34, 24), row('hall2', 'y', 63, 76), row('hall3', 'x', 24, 111)],
+    statues: [row('hall1', 'y', 34, 24, ['brother3', 'brother2', 'gone']), row('hall2', 'y', 63, 70, ['brother1', 'brother3', 'guardian', 'fallen', 'brother2']), row('hall3', 'x', 24, 111, ['brother1', 'empty', 'brother3'])],
+    paintings: [
+      on('boat_begun', 'y', 16, 26), on('pharaoh', 'x', 28, 62), on('music', 'y', 41, 54.6, 'none'), on('weighing', 'y', 97, 92.4), on('waiting', 'y', 110, 24.2, 'door'),
+    ],
     archers: { at: 79, along: [91, 93.5, 96, 98.5], to: 84, near: [88, 101] },
     mirrors: [
       { x: 28.9, y: 50.2, outs: [[1, 0], [V, V], [0, 1], [V, -V]], start: 3, right: 2, turns: true }, fixed(28.9, 72.9, [1, 0]),
@@ -129,7 +149,7 @@ export const WAYS: Way[] = [
       ['a1', 30, 18.5, 'stand', { mummy: 8 }], ['a2', 37.5, 27, 'under', { scarab: 16 }],
       ['hall1', 32, 50.5, 'stand', { mummy: 20 }], ['hall1w', 25, 44, 'wall', { mummy: 9 }], ['hall1b', 37.6, 50.2, 'stand', { guard: 7, priest: 2 }, 'blue'], ['hall1c', 38, 39.5, 'stand', { mummy: 9, bow: 3 }],
       ['neck', 49.5, 48, 'stand', { mummy: 8 }], ['store', 59, 50, 'under', { scarab: 24 }], ['b1', 30.8, 62, 'stand', { mummy: 11 }], ['b1b', 30.8, 74.5, 'stand', { guard: 6, bow: 3 }], ['b2', 41, 74.5, 'under', { scarab: 18 }], ['rank', 47, 74.5, 'rank', { mummy: 16 }], ['b2b', 55, 75, 'stand', { mummy: 9 }],
-      ['hall2', 66, 74, 'stand', { guard: 7, bow: 3 }], ['hall2w', 68, 65, 'wall', { mummy: 12 }], ['hall2b', 82.5, 76, 'stand', { mummy: 15, priest: 2 }, 'leader'], ['hall2c', 71.5, 82, 'stand', { mummy: 18 }], ['hall2d', 82, 67, 'under', { scarab: 18 }],
+      ['hall2', 66, 74, 'stand', { guard: 7, bow: 3 }], ['hall2w', 66, 65, 'wall', { mummy: 12 }], ['hall2b', 82.5, 76, 'stand', { mummy: 15, priest: 2 }, 'leader'], ['hall2c', 71.5, 82, 'stand', { mummy: 21 }], ['hall2d', 82, 67, 'under', { scarab: 18 }],
       ['c1', 81.5, 94, 'stand', { mummy: 11 }], ['tombb', 87.5, 103, 'stand', { guard: 6 }], ['tomb', 97.5, 103, 'stand', { cobra: 10 }], ['c1b', 81.8, 107, 'under', { scarab: 20 }], ['c1w', 81.5, 112, 'wall', { mummy: 6 }],
       ['c2', 74, 120.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c2b', 63, 120.5, 'stand', { mummy: 13, priest: 1 }], ['c2w', 55, 120, 'wall', { mummy: 9 }], ['c2c', 51, 120.8, 'stand', { cobra: 3, mummy: 7 }],
       ['hall3', 35, 122, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 25, 126, 'wall', { mummy: 8 }], ['hall3b', 41.5, 122, 'stand', { guard: 9, bow: 4 }], ['guardian', 40.5, 112.3, 'guard', { guardian: 1 }],
@@ -150,7 +170,10 @@ export const WAYS: Way[] = [
       { pack: 'rank', wall: 'y', at: 39, from: 35, to: 58, n: 15 }, { pack: 'hall1w', wall: 'y', at: 33, from: 61, to: 66.4, n: 8 }, { pack: 'b2w', wall: 'y', at: 72, from: 36, to: 48, n: 8 },
       { pack: 'hall2w', wall: 'x', at: 12, from: 65, to: 85, n: 12 }, { pack: 'c2w', wall: 'y', at: 116, from: 52, to: 72, n: 13 }, { pack: 'hall3w', wall: 'x', at: 74, from: 110.6, to: 115.6, n: 2 },
     ],
-    statues: [row('hall1', 'y', 33, 67), row('hall2', 'y', 64, 19), row('tomb', 'y', 13, 77)],
+    statues: [row('hall1', 'y', 33, 67, ['brother1', 'fallen', 'brother3']), row('hall2', 'y', 64, 16, ['brother2', 'gone', 'brother3', 'guardian', 'brother1']), row('tomb', 'y', 13, 77, ['brother3', 'brother1', 'empty'])],
+    paintings: [
+      on('harvest_begun', 'y', 16, 20.5), on('embalmers', 'x', 74, 14.4), on('envoys', 'y', 72, 51), on('weighing', 'y', 93, 33.4, 'none'), on('pharaoh', 'y', 116, 36), on('waiting', 'y', 110, 74.2, 'door'),
+    ],
     archers: { at: 20, along: [104.5, 107, 109.5, 112], to: 25, near: [102, 115] },
     mirrors: [
       { x: 62.9, y: 46.6, outs: [[1, 0], [V, V], [V, -V], [0, 1]], start: 0, right: 3, turns: true }, fixed(62.9, 72.9, [-1, 0]),
@@ -159,8 +182,8 @@ export const WAYS: Way[] = [
     ],
     plates: [{ x: 45, y: 39, w: 2, h: 5 }, { x: 33, y: 116, w: 2, h: 5 }, { x: 38, y: 116, w: 2, h: 5 }],
     blades: [{ x: 57.5, y: 74.5, reach: 2.9, phase: 0 }, { x: 53.5, y: 74.5, reach: 2.9, phase: 0.33 }, { x: 49.5, y: 74.5, reach: 2.9, phase: 0.66 }],
-    stumps: [[70.5, 39.5, 1.1], [78.5, 39.5, 0.8], [70.5, 48.5, 0.7], [78.5, 48.5, 1.2], [17.5, 69.5, 1.1], [29.5, 69.5, 0.8], [29.5, 81.5, 1.1], [17.5, 81.5, 0.7], ...lastStumps(74, 110)],
-    jars: [...store(32, 93, 13, 12), [82, 34], [82, 52], [81, 52], [61, 52], [75, 14], [76, 14], [87, 14], [75, 24], [13, 85], [14, 85], [33, 65], [32, 65], [33, 85], [24, 120], [95, 111], [95, 128], [94, 129], [76, 129], [75, 128]],
+    stumps: [[70.5, 40.5, 1.1], [78.5, 40.5, 0.8], [70.5, 48.5, 0.7], [78.5, 48.5, 1.2], [17.5, 71.5, 1.1], [29.5, 71.5, 0.8], [29.5, 81.5, 1.1], [17.5, 81.5, 0.7], ...lastStumps(74, 110)],
+    jars: [...store(32, 93, 13, 12), [82, 34], [82, 52], [81, 52], [61, 52], [75, 14], [76, 14], [87, 14], [75, 24], [13, 85], [14, 85], [33, 65], [33, 85], [24, 120], [95, 111], [95, 128], [94, 129], [76, 129], [75, 128]],
     chests: [[75, 20], [38, 94], [81, 35], [32, 84], [76, 128], [93, 94]],
     packs: [
       ['a1', 28, 18.5, 'stand', { mummy: 7 }], ['a2', 31.5, 29, 'stand', { mummy: 8, bow: 2 }], ['a2b', 31.5, 39, 'under', { scarab: 14 }], ['a3', 44, 41.5, 'stand', { mummy: 10, guard: 2 }], ['rank', 46, 41.5, 'rank', { mummy: 15 }],
@@ -182,7 +205,7 @@ export const LAY = WAYS[LAYING];
   const n = LAY.rects.find((r) => r.name === 'neck')!;
   LAY.jars = LAY.jars.filter(([x, y]) => x < n.x - 3 || y < n.y - 3 || x >= n.x + n.w + 3 || y >= n.y + n.h + 3 || (n.w > n.h ? y < n.y || y >= n.y + n.h : x < n.x || x >= n.x + n.w));
 }
-export const { w: W, h: H, rects: RECTS, pits: PITS, ranks: RANKS, archers: ARCHERS, mirrors: MIRRORS_ON, plates: PLATES, blades: BLADES, stumps: STUMPS } = LAY;
+export const { w: W, h: H, rects: RECTS, pits: PITS, ranks: RANKS, archers: ARCHERS, mirrors: MIRRORS_ON, plates: PLATES, blades: BLADES, stumps: STUMPS, paintings: PAINTINGS } = LAY;
 export const BEAM_UP = 1.5;
 /** The gold room's own (0, 0): where his throne stands. */
 export const GOLD: readonly [number, number] = [LAY.last[0] + 11.5, LAY.last[1] - 16.5];
@@ -247,51 +270,47 @@ export const RUNS: Run[] = [];
   for (let y = 1; y < H; y++) add('y', y, Array.from({ length: W }, (_, x) => x).filter((x) => rectAt(x, y) && !isFloor(x, y - 1) && heightOf(x, y - 1) === TALL).map((x) => [x, rectAt(x, y)!]));
   for (let x = 1; x < W; x++) add('x', x, Array.from({ length: H }, (_, y) => y).filter((y) => rectAt(x, y) && !isFloor(x - 1, y) && heightOf(x - 1, y) === TALL).map((y) => [y, rectAt(x, y)!]));
 }
+/** (a pier stands at each end of a wall, and every thirteen tiles, but never before a painting) */
 export const PIERS: { wall: 'x' | 'y'; at: number; along: number }[] = RUNS.flatMap((r) => {
   const n = Math.max(1, Math.round((r.to - r.from) / 13));
   return Array.from({ length: n + 1 }, (_, i) => ({ wall: r.wall, at: r.at, along: i === 0 ? r.from + 0.45 : i === n ? r.to - 0.45 : r.from + ((r.to - r.from) * i) / n }));
-});
-export interface Figure { k: FigureKind; wall: 'x' | 'y'; along: number; at: number; dir: 1 | -1; pack: string; up: number }
-export const FIG_UP = 0.62;
+}).filter((p) => !PAINTINGS.some((q) => q.wall === p.wall && q.at === p.at && p.along > q.from - 0.5 && p.along < q.from + q.wide + 0.5) && !(p.wall === 'x' && p.at === ARCHERS.at && ARCHERS.along.some((v) => Math.abs(v - p.along) < 1.4)));
+/** Those who are alive: the guards who step down, `guard0` to `guard15`, no two alike in one rank; the archers `bow0` to `bow3`. */
+export interface Figure { k: string; wall: 'x' | 'y'; along: number; at: number; dir: 1 | -1; pack: string; up: number }
 export const FIGURES_ON: Figure[] = [];
 {
-  const SEQ: FigureKind[] = ['bearer', 'harp', 'dancer', 'dancer', 'bearer', 'ox', 'hunter', 'bearer', 'boat', 'fowler', 'dancer', 'bearer', 'harp', 'dancer', 'bearer', 'ox', 'fowler', 'bearer', 'boat', 'hunter'];
-  const WIDE: Partial<Record<FigureKind, number>> = { ox: 2.2, boat: 2.5, harp: 1.5, hunter: 1.7, fowler: 1.5 };
-  let q = 0;
+  let first = 0;
   for (const r of RUNS) {
-    if (r.rect.skin === 'bare' && r.rect.name === 'a1') continue;
     const piers = PIERS.filter((p) => p.wall === r.wall && p.at === r.at).map((p) => p.along);
-    const ranks = RANKS.filter((k) => k.wall === r.wall && k.at === r.at && k.from < r.to && k.to > r.from);
-    const left = new Map(ranks.map((k) => [k, k.n]));
-    let a = r.from + 1.7;
-    while (a < r.to - 1.4) {
-      const pier = piers.find((p) => Math.abs(p - a) < 1.15);
-      if (pier !== undefined) { a = pier + 1.16; continue; }
-      const k = ranks.find((v) => a >= v.from && a <= v.to && left.get(v)! > 0);
-      const bow = r.wall === 'x' && r.at === ARCHERS.at ? ARCHERS.along.find((v) => Math.abs(v - a) < 1.0) : undefined;
-      if (r.wall === 'x' && r.at === ARCHERS.at && ARCHERS.along.some((v) => Math.abs(v - a) < 1.3)) {
-        if (bow !== undefined) { FIGURES_ON.push({ k: 'bow', wall: r.wall, along: bow, at: r.at, dir: -1, pack: 'archers', up: FIG_UP }); a = bow + 1.25; } else a += 0.3;
-        continue;
+    for (const k of RANKS.filter((v) => v.wall === r.wall && v.at === r.at && v.from < r.to && v.to > r.from)) {
+      let a = Math.max(r.from + 1.7, k.from), n = 0;
+      while (n < k.n && a < r.to - 1.4 && a <= k.to) {
+        const pier = piers.find((p) => Math.abs(p - a) < 1.15);
+        if (pier !== undefined) { a = pier + 1.16; continue; }
+        // (sixteen of them, taken seven apart, so that neighbours are never near kin; each rank begins with another)
+        FIGURES_ON.push({ k: `guard${(first + n * 7) % 16}`, wall: r.wall, along: a, at: r.at, dir: r.rect.dir, pack: k.pack, up: FIG_UP });
+        n++; a += 1.24;
       }
-      if (k) { left.set(k, left.get(k)! - 1); FIGURES_ON.push({ k: 'spear', wall: r.wall, along: a, at: r.at, dir: r.rect.dir, pack: k.pack, up: FIG_UP }); a += 1.24; continue; }
-      const kind = SEQ[q++ % SEQ.length];
-      const wide = WIDE[kind] ?? 1.24;
-      // (nor does a wide one run into a pier, a rank or the archers: the next narrower is taken)
-      if (wide > 1.24 && (a + wide > r.to - 1.0 || piers.some((p) => p > a && p < a + wide + 0.4) || ranks.some((v) => left.get(v)! > 0 && v.from > a && v.from < a + wide) || (r.wall === 'x' && r.at === ARCHERS.at && ARCHERS.along.some((v) => v > a && v < a + wide + 0.6)))) continue;
-      // (bare stone first: only a few have been painted there yet)
-      if (r.rect.skin !== 'bare' || rnd(q, 3, 5) < 0.3) FIGURES_ON.push({ k: kind, wall: r.wall, along: a + (wide - 1.24) / 2, at: r.at, dir: r.rect.dir, pack: '', up: FIG_UP });
-      a += wide;
+      // (a rank is as many as its stretch has room for)
+      if (((k.n = n), n < 1)) throw new Error(`rank ${k.pack}: no room`);
+      first += 5;
     }
-    // (a rank is as many as its stretch has room for)
-    for (const [k, n] of left) if (((k.n -= n), k.n < 1)) throw new Error(`rank ${k.pack}: no room`);
+    if (r.wall === 'x' && r.at === ARCHERS.at) ARCHERS.along.forEach((v, i) => { if (v > r.from && v < r.to) FIGURES_ON.push({ k: `bow${i}`, wall: r.wall, along: v, at: r.at, dir: -1, pack: 'archers', up: FIG_UP }); });
   }
-  // THE GOLD ROOM'S two rows a side
-  for (const w of ['x', 'y'] as const) {
-    const [o, l] = w === 'y' ? [GX, GY - 6.5] : [GY, GX - 6.5];
-    (['bearer', 'dancer', 'bearer', 'bearer', 'dancer'] as const).forEach((k, i) => FIGURES_ON.push({ k, wall: w, along: o + 2.6 + i * 1.24, at: l, dir: -1, pack: '', up: FIG_UP }));
-    (['dancer', 'ox', 'bearer', 'dancer'] as const).forEach((k, i) => FIGURES_ON.push({ k, wall: w, along: o + 2.6 + [0, 1.6, 3.2, 4.5][i], at: l, dir: -1, pack: '', up: 3.36 }));
-  }
+  // THE GOLD ROOM'S, a low one and a high one a side, all turned to the throne
+  const G = (s: string, wall: 'x' | 'y', up: number): Painting => ({ ...on(s, wall, wall === 'y' ? GY - 6.5 : GX - 6.5, (wall === 'y' ? GX : GY) + 2.3, 'door'), up });
+  PAINTINGS.push(G('gifts', 'y', FIG_UP), G('hours', 'y', 3.36), G('lioness', 'x', FIG_UP), G('nightboat', 'x', 3.36));
 }
+/** WHERE THERE IS PLASTER on the walls: the stretches that are painted, and how. (Behind the seated kings there is none: bare stone.) */
+export interface Patch { wall: 'x' | 'y'; at: number; from: number; to: number; how: 'full' | 'begun' }
+export const PATCHES: Patch[] = [
+  ...PAINTINGS.filter((p) => p.at !== GY - 6.5 && p.at !== GX - 6.5).map((p): Patch => ({ wall: p.wall, at: p.at, from: p.from - 0.5, to: p.from + p.wide + 0.5, how: p.s.endsWith('_begun') ? 'begun' : 'full' })),
+  ...[...RANKS.map((k) => k.pack), 'archers'].map((name): Patch => {
+    const l = FIGURES_ON.filter((f) => f.pack === name), a = l.map((f) => f.along);
+    return { wall: l[0].wall, at: l[0].at, from: Math.min(...a) - 1, to: Math.max(...a) + 1, how: 'full' };
+  }),
+];
+for (const p of PATCHES) for (const r of RUNS) if (r.wall === p.wall && r.at === p.at && p.from < r.to && p.to > r.from) { if (p.from - r.from < 1.4) p.from = r.from - 1; if (r.to - p.to < 1.4) p.to = r.to + 1; }
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // WHAT EACH DOT IS
@@ -379,6 +398,33 @@ function massDot(x: number, y: number, z: number): Dot {
   const v = 1.75 - far * 0.21 + (z < 1 && far < 0.3 ? 0.9 : 0) + (j < 1.3 ? -0.8 : (rnd(row, i, 82) - 0.5) * 0.4) + 0.4 * (vn(x * 2, y * 2, 83) - 0.5) - (z > 1 ? 0.5 : 0);
   return v < 0.12 ? nothing : dot('#7c6058', v, z, 0);
 }
+/** A WALL OF THE LANES: painted plaster where something is painted, its edge broken off all round; else the stone that was under it, blocks
+ * of it, black with the smoke of lamps here and there, a rag of plaster still on it. */
+function onWall(wall: 'x' | 'y', at: number, along: number, a: number, z: number): Paint {
+  let best = -99, how: Patch['how'] = 'full';
+  for (const p of PATCHES) if (p.wall === wall && p.at === at) { const d = Math.min(along - p.from, p.to - along); if (d > best) (best = d), (how = p.how); }
+  const rag = 1.1 * (vn(a * 1.3, z * 1.3, 161) - 0.5) + 0.5 * (vn(a * 4, z * 4, 162) - 0.5);
+  const d = best + rag;
+  if (d > 0) {
+    if (d < 0.05) return [PAINT.line, -0.6];
+    if (d < 0.11) return [PAINT.white, 0.6];
+    if (how !== 'begun') return mural(a, z, TALL);
+    // (smoothed and white, its borders only ruled in red)
+    const w = 0.22 * (vn(a * 2.2, z * 2.2, 67) - 0.5);
+    if ([0.5, 0.6, TALL - 1.02, TALL - 0.4].some((q) => Math.abs(z - q) < 0.02) || (z < 0.5 && Math.abs(((a * 32) % 24 + 24) % 24) < 1)) return [PAINT.ochre, w - 0.2];
+    return z > TALL - 0.25 ? ['#b08a5c', courses(a, z, 0.4, 1.6, 68).joint ? -1.5 : 0] : [PAINT.plaster, w];
+  }
+  // (what fell lies open: courses of stone)
+  const c = courses(a, z, 0.75, 1.9, 163);
+  const old = vn(a * 0.5 + 3, z * 0.8, 164) + 0.35 * (vn(a * 3.5, z * 3.5, 165) - 0.5);
+  // (fewer and smaller the nearer they are to what still holds)
+  const need = 0.86 + 0.5 * Math.max(0, Math.min(1, (best + 3.4) / 2.4));
+  if (old > need) return old < need + 0.015 ? [PAINT.line, -0.7] : [PAINT.plaster, -0.5 + 0.3 * (vn(a * 5, z * 5, 166) - 0.5)];
+  // (soot: a tongue of it up the wall, over where a lamp stood)
+  const lamp = Math.floor(a / 6.5), la = (lamp + 0.2 + 0.6 * rnd(lamp, at, 167)) * 6.5;
+  const soot = rnd(lamp, at, 168) < 0.55 && z > 1 ? Math.max(0, 1 - Math.abs(a - la) / (0.25 + (z - 1) * 0.33)) * Math.min(1, (z - 1) * 1.2) * (0.7 + 0.5 * vn(a * 3, z * 2, 169)) : 0;
+  return [rnd(Math.floor(z / 0.75), Math.floor(a / 3), 170) < 0.25 ? '#a88358' : '#b08a5c', (c.joint ? -1.4 : c.edge ? 0.45 : c.k * 0.8 + 0.5 * (vn(a * 3, z * 3, 171) - 0.5)) - soot * 1.5];
+}
 function wallDot(X: number, Y: number, z: number, tx: number, ty: number, from: 0 | 1 | 2): Dot {
   const x = X + z * SIGHT, y = Y + z * SIGHT;
   if (from === 0) return massDot(x, y, z);
@@ -389,15 +435,16 @@ function wallDot(X: number, Y: number, z: number, tx: number, ty: number, from: 
   if (!r) return dot('#7c6058', 0.9 - z * 0.12 + (courses(from === 1 ? x : -y, z, 0.6, 1.4, 94).joint ? -0.6 : 0), z, 0);
   const a = from === 1 ? x : -y;
   let p: Paint;
-  if (r.skin === 'bare') {
+  const wall = from === 1 ? 'y' : 'x', at = from === 1 ? ty + 1 : tx + 1, along = from === 1 ? x : y;
+  if (r.skin === 'bare' && !PATCHES.some((q) => q.wall === wall && q.at === at && along > q.from - 0.9 && along < q.to + 0.9)) {
     // BARE STONE, and the lines the painters had begun to snap on it
     const c = courses(a, z, 0.75, 1.9, 131);
     p = ['#b08a5c', c.joint ? -1.5 : c.edge ? 0.5 : c.k * 0.9 + 0.5 * (vn(a * 3, z * 3, 132) - 0.5)];
     if (!c.joint && (Math.abs(z - 0.6) < 0.025 || Math.abs(z - 3.45) < 0.025) && vn(a * 0.7, z, 133) > 0.35) p = [PAINT.ochre, -0.2];
   } else {
-    p = mural(a, z, TALL);
-    // (deeper in, the plaster between them is gilded, in leaves, more and more of it)
-    if (r.skin !== 'paint' && p[0] === PAINT.plaster && vn(a * 0.55, z * 0.8, 134) + 0.25 * vn(a * 4, z * 4, 135) > 0.62) p = ['#dc9a34', p[1] + 0.2];
+    p = onWall(wall, at, along, a, z);
+    // (deeper in, the rags of plaster left between them are gilded; never under those who are painted: they would drown in it)
+    if (r.skin !== 'paint' && p[0] === PAINT.plaster && !PATCHES.some((q) => q.wall === wall && q.at === at && along > q.from - 0.7 && along < q.to + 0.7)) p = ['#dc9a34', p[1] + 0.6];
   }
   const foot = z < 0.35 ? -0.8 * (1 - z / 0.35) : 0;
   const corner = 0;
