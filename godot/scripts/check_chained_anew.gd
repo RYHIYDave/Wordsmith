@@ -56,6 +56,11 @@ func run(main, hero, d: String) -> void:
 func _snap(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+	# (where on the screen he stands, for the sheet)
+	if is_instance_valid(boss):
+		var at: Vector2 = boss.get_global_transform_with_canvas().origin
+		var f := FileAccess.open("%s/%s.txt" % [dir, name], FileAccess.WRITE)
+		f.store_string("%d %d" % [at.x, at.y])
 
 
 func _taught() -> void:
@@ -131,7 +136,7 @@ func _poses() -> void:
 	await _still()
 	var home: Vector2 = boss.world
 	for q in POSES:
-		if M._arg("pose") != "" and M._arg("pose") != q[0]:
+		if M._arg("pose") != "" and not q[0] in M._arg("pose").split(","):
 			continue
 		boss.world = home
 		_free(int(q[2]))
@@ -141,6 +146,8 @@ func _poses() -> void:
 		h.life = h.max_life
 		await _wait_calm(1.0)
 		boss.world = home
+		# (no line of his over the picture)
+		boss.h2._last_call = boss.h2._clock
 		boss.h2._start(boss, int(q[1]), h)
 		var i := 0
 		while boss.h2.act != null and i < q[3].size():
@@ -153,11 +160,12 @@ func _poses() -> void:
 		_calm()
 		print("CHAINEDANEW %s: %d of %d pictured, he is %s now" % [q[0], i, q[3].size(), boss.art.name])
 		await _wait_calm(1.4)
-	if M._arg("pose") != "" and M._arg("pose") != "die":
+	if M._arg("pose") != "" and not "die" in M._arg("pose").split(","):
 		return
 	boss.world = home
 	_free(2)
-	h.world = home + Vector2(3.0, 1.2)
+	h.world = home + Vector2(0.6, 3.4)
+	boss.face = Vector2(1, 0.15).normalized()
 	h._place()
 	await _wait_calm(1.0)
 	M._speech = null

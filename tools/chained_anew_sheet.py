@@ -25,7 +25,7 @@ def pic(name, lst, side, i):
     im = sheet(d['sheets'][s]).crop((x, y, x + w, y + h))
     if ink:
         pal = [ink.getpixel((k, 0)) for k in range(256)]
-        o = Image.new('RGBA', im.size); o.putdata([pal[v] for v in im.getdata()]); im = o
+        o = Image.new('RGBA', im.size); o.putdata([pal[v] for v in im.tobytes()]); im = o
     q = d['parts'][p]
     return im.convert('RGBA'), round(q['ax'] * 2), round(q['ay'] * 2)
 def cell(size, foot, items, k):
@@ -42,27 +42,27 @@ def grab(d, n, box=None):
 what, out = sys.argv[1:3]
 if what == 'look':
     old, new = sys.argv[3:5]
-    W, CW, CH = 3400, 850, 760
-    im = Image.new('RGB', (W, 60 + 4 * CH + 1980 + 640), BG)
+    W, CW, CH = 3400, 850, 860
+    im = Image.new('RGB', (W, 60 + 4 * CH + 2160 + 640), BG)
     for r, (nm, tag) in enumerate([('chained', 'TODAY'), ('chained_anew0', 'NEW')]):
         for j, s in enumerate(ROUND):
-            im.paste(cell((CW, CH), (CW // 2 + 10, CH - 110), [(pic(nm, 'idle', s, 0), 0)], 4), ((j % 4) * CW, 50 + (r * 2 + j // 4) * CH))
+            im.paste(cell((CW, CH), (CW // 2 + 10, CH - 180), [(pic(nm, 'idle', s, 0), 0)], 4), ((j % 4) * CW, 50 + (r * 2 + j // 4) * CH))
         text(im, (24, 60 + r * 2 * CH), tag, 40)
     y = 60 + 4 * CH
-    for r, nm in enumerate(['chained', 'chained_anew0']): im.paste(cell((1700, 1980), (820, 1720), [(pic(nm, 'idle', 'front', 0), 0)], 12), (r * 1700, y))
+    for r, nm in enumerate(['chained', 'chained_anew0']): im.paste(cell((1700, 2160), (820, 1740), [(pic(nm, 'idle', 'front', 0), 0)], 12), (r * 1700, y))
     text(im, (24, y + 10), 'TODAY', 40); text(im, (1724, y + 10), 'NEW', 40)
-    y += 1980
+    y += 2160
     for r, (d, tag) in enumerate([(old, 'TODAY, as the phone shows it'), (new, 'NEW')]): im.paste(grab(d, 'look00'), (200 + r * 1500, y + 46)); text(im, (200 + r * 1500, y + 6), tag, 28)
 elif what == 'states':
     new = sys.argv[3]
-    CW, CH = 760, 620
+    CW, CH = 760, 800
     im = Image.new('RGB', (CW * 4, 60 + CH * 3 + 640), BG)
     names = ['IN ALL HIS CHAINS', 'THE LEFT ONE TORN', 'FREE OF THE BALL']
     cols = [('idle', 'front', 'from the front'), ('idle', 'side', 'a side'), ('idle', 'back', 'behind'), ('walk', 'side', 'walking')]
     for f in range(3):
         for c, (l, s, t) in enumerate(cols):
             i = [6, 4, 0][f] if l == 'walk' else 2
-            im.paste(cell((CW, CH), (CW // 2, CH - 90), [(pic(f'chained_anew{f}', l, s, i), 0)], 3), (c * CW, 60 + f * CH))
+            im.paste(cell((CW, CH), (CW // 2, CH - 140), [(pic(f'chained_anew{f}', l, s, i), 0)], 3), (c * CW, 60 + f * CH))
             if f == 0: text(im, (c * CW + 20, 14), t, 26)
         text(im, (20, 64 + f * CH), names[f], 26)
     y = 60 + 3 * CH
@@ -73,13 +73,13 @@ else:
          ('hook_1', 'THE HOOK flung'), ('hook_3', 'hauled hand over hand'), ('hook_5', 'the blow that waits'), ('hook_6', 'with the cage'), ('ball_0', 'THE BALL hauled in'), ('ball_1', 'swung round low'), ('ball_2', 'held'), ('ball_4', 'whipped down'),
          ('ball_5', 'the floor caves in'), ('ball_6', 'dragged home'), ('breakL_0', 'A CHAIN BREAKS: he pulls'), ('breakL_1', 'it goes'), ('breakBall_0', 'THE BALL\'S'), ('breakBall_1', 'it goes'), ('breakBall_3', 'he stands up'), ('die_40', 'HIS DEATH: they come over him'),
          ('die_80', 'he gets up, once'), ('die_142', 'twice, less'), ('die_190', 'a third time, his head'), ('die_270', 'the light goes out')]
-    CW, CH, N = 633, 330, 4
-    im = Image.new('RGB', (CW * 2 * N // 2 * 1 + 0, 10), BG)
-    w, h = 760, 440
+    N, w, h = 4, 620, 430
     im = Image.new('RGB', (w * N, (h + 34) * ((len(P) + N - 1) // N)), (18, 16, 26))
     for j, (n, t) in enumerate(P):
         g = grab(d, n)
-        x0 = (g.width - w) // 2
-        im.paste(g.crop((x0, 20, x0 + w, 20 + h)), ((j % N) * w, (j // N) * (h + 34) + 34)); text(im, ((j % N) * w + 8, (j // N) * (h + 34) + 5), t, 20)
+        # (he a little left of the middle, what he sends out before him: every picture as the phone shows it, cut from it dot for dot)
+        bx, by = map(int, open(f'{d}/{n}.txt').read().split())
+        x0, y0 = max(0, min(g.width - w, bx - 250)), max(0, min(g.height - h, by - 250))
+        im.paste(g.crop((x0, y0, x0 + w, y0 + h)), ((j % N) * w, (j // N) * (h + 34) + 34)); text(im, ((j % N) * w + 8, (j // N) * (h + 34) + 5), t, 20)
 im.save(out)
 print(out, im.size)

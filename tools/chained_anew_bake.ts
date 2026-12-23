@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { paintCo } from '../src/art/chained_anew';
 import type { Free } from '../src/art/chained_anew';
+import type { CaMove } from '../src/art/chained_anew_moves';
 import { caMove, caMoves, collarRing } from '../src/art/chained_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { TILE3 } from '../src/art/new_mobs3';
@@ -39,6 +40,8 @@ if (arg('worker')) {
   writeFileSync(`${out}.json`, JSON.stringify(metas));
   process.exit(0);
 }
+/** The picture shown at frame `i` of a list. */
+const shownAt = (m: CaMove, i: number): number => { let r = i; while (m.as && m.as(r) !== r) r = m.as(r); return r; };
 const t0 = performance.now(), secs = (): number => Math.round((performance.now() - t0) / 1000);
 const frees = (arg('free')?.split(',').map(Number) ?? [0, 1, 2]) as Free[], sides = arg('sides')?.split(',') ?? [...ORDER];
 await workAll(frees);
@@ -86,7 +89,8 @@ for (const free of frees) {
       ms.forEach((m, k) => {
         const [X, Y] = pos[k];
         for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const c = g.v[m.at / 4 + y * m.w + x]; if (!clear(c)) d[(Y + y) * BW + X + x] = near.get(c) as number; }
-        const part = { w: m.w / 2, h: m.h / 2, ax: m.ax / 2, ay: m.ay / 2, density: 2, lights: m.lights }, key = JSON.stringify(part);
+        // (its width and height are its picture's own)
+        const part = { ax: m.ax / 2, ay: m.ay / 2, density: 2, lights: m.lights }, key = JSON.stringify(part);
         if (!partOf.has(key)) { partOf.set(key, parts.length); parts.push(part); }
         where.set(`${m.list}:${m.i}`, frames.length);
         frames.push([n, X, Y, m.w, m.h, partOf.get(key) as number]);
@@ -97,7 +101,7 @@ for (const free of frees) {
       for (const l of heap) (groups[`${si}:${LISTS.indexOf(l)}`] ??= []).push(n);
       mem += BW * BH; disk += png.length; most = Math.max(most, BW * BH);
     }
-    for (const m of caMoves(free)) for (let i = 0; i < m.n; i++) at.push(si, LISTS.indexOf(m.list), i, where.get(`${m.list}:${m.as ? m.as(i) : i}`) as number);
+    for (const m of caMoves(free)) for (let i = 0; i < m.n; i++) at.push(si, LISTS.indexOf(m.list), i, where.get(`${m.list}:${shownAt(m, i)}`) as number);
   }
   all += frames.length;
   const js = JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens: ORDER.map((s) => (sides.includes(s) ? caMoves(free).map((m) => m.n) : LISTS.map(() => 0))), at, groups });

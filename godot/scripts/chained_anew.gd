@@ -38,8 +38,10 @@ static func info() -> Dictionary:
 	return _lists
 
 
-static func top(name: String) -> float:
-	return TOP[clampi(int(name.right(1)), 0, 2)] if name.right(1).is_valid_int() else 74.0
+## (over his hands or his ball, where a move puts them over his head: `top`, kept on his picture by `dress`)
+static func top(name: String, sprite = null) -> float:
+	var own: float = TOP[clampi(int(name.right(1)), 0, 2)] if name.right(1).is_valid_int() else 74.0
+	return own if sprite == null else maxf(own, float(sprite.get_meta("top", own)))
 
 
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours. This looks the colour up; and leaves out what raised ground stands before, as
@@ -87,12 +89,20 @@ void fragment() {
 	return m
 
 
+## The list of colours a figure of his is painted from: his fight's one, or his entrance's own.
+static func ink_of(name: String) -> String:
+	return "res://assets/monsters/%s_ink.png" % name if name.begins_with(ENTRANCE) else INK
+
+
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows a figure that has its own colours.
 static func dress(sprite: CanvasItem, art) -> void:
 	var mine: bool = art != null and is_his(art.name)
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
-	if mine and not has:
-		sprite.material = ink(INK)
+	if mine:
+		sprite.set_meta("top", lerpf(float(sprite.get_meta("top", 60.0)), clampf(-sprite.offset.y / 2.0 - 4.0, 0.0, 104.0), 0.2))
+	if mine and (not has or str(sprite.get_meta("ink_of", "")) != ink_of(art.name)):
+		sprite.material = ink(ink_of(art.name))
+		sprite.set_meta("ink_of", ink_of(art.name))
 	elif has and not mine:
 		sprite.material = null
 

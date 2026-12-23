@@ -2931,7 +2931,7 @@ func _head() -> float:
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	# (THE CHAINED ONE PAINTED ANEW, off: over his cage, bowed or upright)
 	if art != null and ChainAnew.is_his(art.name):
-		return ChainAnew.top(art.name)
+		return ChainAnew.top(art.name, _sprite)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own

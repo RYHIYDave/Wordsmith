@@ -157,10 +157,12 @@ export function flatHole(r: number, deep: boolean): Flat {
     let t = -1;
     tiers.forEach(([k, n], i) => { if (d < edgeOf(a + i * 0.7, k, n, 7 + i)) t = i; });
     if (t < 0) continue;
+    // (not all of the outermost goes: here and there the floor holds, and no edge runs round it)
+    if (t === 0 && deep) { const [k0, n0] = tiers[0], i0 = Math.floor((((a / TAU) % 1 + 1) % 1) * n0); void k0; if (hash(i0, 31, 2) < 0.4) continue; }
     const [k, n] = tiers[t], q = (((a + t * 0.7) / TAU) % 1 + 1) % 1 * n, i = Math.floor(q), rim = edgeOf(a + t * 0.7, k, n, 7 + t) - d, seam = Math.min(q - i, 1 - q + i) * d < 1.6;
     if (t === tiers.length - 1) { set(f.dark, x, y, rim < 1.4 ? SHADE : DEEP); continue; }
     const tone = clamp(Math.floor(1.6 + 1.5 * Math.cos((i / n) * TAU - 0.8) + 1.2 * (hash(i, t, 9) - 0.5)) - t, 0, 3);
-    set(f.dark, x, y, rim < 1.5 ? (dx + dy > 0 ? LIP : DEEP) : seam ? DEEP : ([[24, 20, 42], [44, 38, 62], [70, 62, 86], [98, 90, 110]] as RGB[])[tone]);
+    set(f.dark, x, y, rim < 1.5 ? (dx + dy > 0 && t > 0 ? LIP : DEEP) : seam ? DEEP : ([[18, 15, 34], [34, 29, 52], [54, 47, 72], [82, 74, 96]] as RGB[])[tone]);
   }
   const N = deep ? 7 : 6;
   for (let i = 0; i < N; i++) { const a = ((i + 0.8 * hash(i, 4, 1)) / N) * TAU, l = R * (0.75 + 0.27 * hash(i, 4, 2)), p = (q: number, o: number): [number, number] => [half + Math.cos(a + o) * q, half + Math.sin(a + o) * q]; crack(f, broken(p(R * 0.3, 0), p(l, (hash(i, 4, 3) - 0.5) * 0.5), 7, 3.6, i + 60), (k) => (deep ? 4.6 : 4) * (1 - k) + 0.6); if (hash(i, 4, 4) > 0.3) crack(f, broken(p(l * 0.6, 0.03), p(l * 0.95, 0.42 * (hash(i, 4, 5) > 0.5 ? 1 : -1)), 6, 2, i + 80), (k) => 2.4 * (1 - k) + 0.4); }
