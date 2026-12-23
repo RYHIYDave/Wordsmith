@@ -1287,23 +1287,20 @@ func _tree_turrets() -> void:
 		K.contraptions.append({"x": _at(3.0, q).x, "y": _at(3.0, q).y, "x0": 0.0, "y0": 0.0, "t": 2.0, "next": 1e9, "shot_age": 9.0, "fx": 1.0, "fy": 0.0, "broke": -1.0, "echo": 0.0, "woke": true, "skill": 0, "frac": 1.0, "id": 91 + int(q)})
 	await _run(3.0)
 	_row("t:teslafence", "for (\\d+)% damage", _pc(_nth(0)), "%", "a strike")
-	M.loot.gold = 1000
-	await _lay([[4.0, 0.0]], ["cointoss"])
-	await _tap(_at(4.0))
-	await _run(0.5)
-	# (its coins fly eight ways from a turn of the dice: seven stand all round it)
-	var o := Vector2(K.contraptions[0]["x"], K.contraptions[0]["y"])
-	for q in 7:
-		_put(pack[q], o + Vector2(cos(q * TAU / 7.0), sin(q * TAU / 7.0)) * 1.4)
-	K.vials.clear()
-	_fresh()
-	K._blow_turret(K.contraptions[0])
-	await _run(0.8)
+	# (ENERGY TURRETS, each pick at its work: a bolt; a breath of flame)
+	for pick in [["energy", 4.0, "Energy Bolts for (\\d+)% damage", "a bolt"], ["flames", 2.0, "3 tiles for (\\d+)% damage", "a breath"]]:
+		await _lay([[pick[1], 0.0]], ["contraptions"])
+		h.picks["contraptions"] = pick[0]
+		h.talents_changed()
+		h.loadout.refresh()
+		_fresh()
+		h.kit._throw_contraption(0, h.world, _at(float(pick[1]) - 1.9), 1.0, true)
+		await _run(4.0)
+		var hits: Array = _of(0, false)
+		_row("t:contraptions", pick[2], _pa(hits.min() if hits.size() > 2 else 0.0, "int"), "%", pick[3])
+		print("CARDSTRUE NOTE %s: %s" % [pick[0], hits.map(func(x): return snappedf(_pc(x), 0.1))])
+	h.picks.erase("contraptions")
 	var got: Array = []
-	for q in 7:
-		got.append_array(_of(q, false))
-	_row("t:cointoss", "for (\\d+)% damage", _pc(got.min() if got.size() > 1 else 0.0), "%", "a coin")
-	M.loot.gold = 0
 	await _lay([[4.0, 0.0]], ["gunarm"])
 	await _hold_it(_at(4.0))
 	await _run(6.0)
