@@ -1601,6 +1601,9 @@ func _ready() -> void:
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: off till his yes)
 	if _arg("warrioranew") != "":
 		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
+	# (THE TINKERER PAINTED ANEW, heroes/tinkerer_anew.gd: off till his yes)
+	if _arg("tinkereranew") != "":
+		preload("res://scripts/heroes/tinkerer_anew.gd").ON = _arg("tinkereranew") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -4944,6 +4947,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 3'S FURNACE STEP BY STEP, its pictures for his yes: check_furnace_steps.gd)
 	if _arg("only") == "furnacesteps":
 		await preload("res://scripts/check_furnace_steps.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TINKERER PAINTED ANEW: check_tinkerer_anew.gd, --only=tinkereranew --cls=tinkerer)
+	if _arg("only") == "tinkereranew":
+		await load("res://scripts/check_tinkerer_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARRIOR PAINTED ANEW beside today's, the same moment of the running game: check_warrior_anew.gd, --only=warrioranew --place=floor1)

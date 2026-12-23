@@ -101,6 +101,8 @@ export class Solid7 {
    * no part of him when his tones are held still (`steady`), so that no part's old tone is laid over it. */
   sun = 0.5;
   overOwn = false;
+  /** Whether a dot put on a part (an eye, a tooth) keeps its own colour when his tones are held still (`steady`). */
+  dotsOwn = false;
   /** The parts' names, by their numbers. */
   parts(): string[] { return [...this.names.keys()]; }
   /** A name's number. */
@@ -446,6 +448,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       tone[k + (has.has(k + W - 1) ? W - 1 : 1)] = 6;
     }
   }
+  const put: number[] = [];
   for (const d of b.dots) {
     const [fx, fy] = st.at(d.p);
     const k0 = Math.floor(fy) * W + Math.floor(fx);
@@ -454,7 +457,9 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     who[k] = d.m;
     tone[k] = d.tone;
     step[k] = 0;
+    put.push(k);
   }
+  if (b.dotsOwn) for (const k of put) piece[k] = -3;
   for (let k = 0; k < N; k++) {
     if (stuff[k] < 0) continue;
     if (stuff[k] >= 1000) { colour[k] = other[k]; continue; }

@@ -13,6 +13,7 @@
 extends RefCounted
 
 const Anew := preload("res://scripts/warrior_anew.gd")
+const TinkAnew := preload("res://scripts/heroes/tinkerer_anew.gd")
 
 const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
 const IDLE := 0
@@ -61,6 +62,9 @@ static func tails_of(tails: Dictionary) -> Dictionary:
 func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
 	if MAGE_ANEW and (group == "mage" or group.begins_with("mage-") or (group == "cards" and cls == "mage")):
 		dir = ANEW_DIR
+	if TinkAnew.hers(group, cls):
+		dir = TinkAnew.DIR
+		group = TinkAnew.group(group)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.group(group, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load("%s/%s" % [dir, s]))
