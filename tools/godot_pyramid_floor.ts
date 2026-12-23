@@ -146,7 +146,7 @@ if (all || args[0] === 'things') {
       key.push(k); off.push([t.x - ax, t.y - ay]); pics.push(t.p);
     };
     const room = (bs: ReturnType<typeof jar>, dim: number) => { const R = { ...MIRRORS, blocks: bs, beam: [], glow: [], dim }; return (x: number, y: number): readonly number[] | null => roomAt(R as never, x, y, true)?.c ?? null; };
-    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; add(`mirror${i}`, 100, 130, 50, 105, room(mirror('m', 0, 0, 1.6, [Math.cos(a), Math.sin(a), 0.85], 0.72), 2.9), true); }
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; add(`mirror${i}`, 100, 130, 50, 105, room(mirror('m', 0, 0, 1.6, [Math.cos(a), Math.sin(a), i > 3 && i < 7 ? -0.55 : 0.85], 0.72), 2.9), true); }
     (['#b8623c', '#3558bc', '#2f8a64'] as const).forEach((c, i) => {
       add(`jar${i}`, 50, 70, 25, 50, room(jar(0, 0, [1.05, 0.9, 1.15][i], c), 3.0), true);
       // (broken: its foot, and pieces of it lying round)
@@ -212,6 +212,8 @@ if (all || args[0] === 'data') {
     priest: { from: 'floor4v3', kind: 'priest', name: 'Jackal Priest', life: 280, dmg: 26, speed: 1.7, xp: 48 },
     guardian: { from: 'floor6v3', kind: 'qgolem', name: 'Stone Guardian', life: 3200, dmg: 66, speed: 1.1, xp: 400 },
   };
+  /** (all of them, over the dunes' three floors before) */
+  const TOUGH = { life: 1.55, dmg: 1.35 };
   // [name, where, how it waits, who, its rank]. `stand`: in sight; `under`: hidden till he is among them; `wall`: painted till he comes by;
   // `rank`: painted, till he has all but gone by the whole of it: then all at once
   type Pack = [string, number, number, 'stand' | 'under' | 'wall' | 'rank' | 'guard', Record<string, number>, ('leader' | 'blue')?];
@@ -222,7 +224,8 @@ if (all || args[0] === 'data') {
     ['b1', 47, 56.5, 'stand', { mummy: 13, bow: 3 }], ['hall2', 66, 58, 'stand', { guard: 8, bow: 4 }], ['hall2w', 69, 48, 'wall', { mummy: 9 }], ['hall2b', 76, 53, 'stand', { mummy: 14, priest: 2 }, 'leader'],
     ['store', 80.5, 34, 'under', { scarab: 24 }], ['c1', 71.5, 75, 'stand', { mummy: 11 }], ['c2', 64, 86.5, 'stand', { guard: 6, mummy: 6 }], ['c2w', 49, 86.5, 'wall', { mummy: 8 }], ['c2b', 48, 86.5, 'stand', { mummy: 8, bow: 3 }],
     ['tomb', 26, 97, 'stand', { cobra: 9 }], ['c3', 42.5, 96, 'under', { scarab: 20 }], ['c4', 53, 104.5, 'stand', { mummy: 12, guard: 3 }], ['c4b', 71, 104.5, 'stand', { guard: 9, bow: 4 }, 'blue'], ['c4w', 84, 104.5, 'wall', { mummy: 11 }],
-    ['hall3', 104, 106, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 95, 97, 'wall', { mummy: 6 }], ['hall3b', 111, 103, 'stand', { guard: 9, bow: 4 }], ['guardian', 110.5, 94.3, 'guard', { guardian: 1 }],
+    ['hall3', 104, 106, 'stand', { mummy: 16, priest: 2 }, 'leader'], ['hall3w', 95, 97, 'wall', { mummy: 6 }], ['hall3b', 111, 103, 'stand', { guard: 9, bow: 4 }], ['neck', 80, 42, 'stand', { mummy: 9 }], ['hall1c', 21.5, 63, 'stand', { mummy: 12 }], ['hall2c', 65, 49.5, 'stand', { mummy: 9, bow: 3 }], ['b1b', 56, 56.5, 'under', { scarab: 18 }],
+    ['c2c', 54, 86.5, 'stand', { guard: 6, priest: 1 }], ['tombb', 36.5, 97, 'under', { scarab: 16 }], ['c4c', 88, 105, 'stand', { cobra: 3, mummy: 8 }], ['guardian', 110.5, 94.3, 'guard', { guardian: 1 }],
   ];
   const src: Record<string, { monsters: Record<string, unknown>[]; defs: Record<string, unknown> }> = {};
   const model = (k: string): Record<string, unknown> => {
@@ -234,7 +237,7 @@ if (all || args[0] === 'data') {
   };
   const monsters: Record<string, unknown>[] = [];
   const packs: Record<string, unknown> = {};
-  const free = (x: number, y: number): boolean => [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].every(([a, b]) => walk[Math.floor(y + b) * F.W + Math.floor(x + a)] === 1);
+  const free = (x: number, y: number): boolean => [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45], [0.36, 0.36], [-0.36, 0.36], [0.36, -0.36], [-0.36, -0.36]].every(([a, b]) => walk[Math.floor(y + b) * F.W + Math.floor(x + a)] === 1);
   const WORDS = [['frost'], ['fire', 'swift'], ['lightning'], ['power', 'fire']];
   let ranked = 0;
   const figs = F.FIGURES_ON;
@@ -250,7 +253,7 @@ if (all || args[0] === 'data') {
       for (let k = 0; at.length < list.length && k < 2500; k++) {
         const a = k * 2.39996, r = 0.6 * Math.sqrt(k);
         const x = cx + Math.cos(a) * r + (dice(k, pid) - 0.5) * 0.5, y = cy + Math.sin(a) * r + (dice(k, pid + 50) - 0.5) * 0.5;
-        if (free(x, y) && at.every(([p, q]) => Math.hypot(p - x, q - y) > 0.86)) at.push([x, y]);
+        if (free(x, y) && (list[at.length] !== 'guardian' || (free(x + 0.7, y) && free(x - 0.7, y) && free(x, y + 0.7) && free(x, y - 0.7))) && at.every(([p, q]) => Math.hypot(p - x, q - y) > 0.86)) at.push([x, y]);
       }
       if (at.length < list.length) throw new Error(`pack ${name}: room for ${at.length} of ${list.length}`);
     }
@@ -261,7 +264,7 @@ if (all || args[0] === 'data') {
       const lead = rank === 'leader' && i === 0;
       const big = lead ? 4 : rank === 'blue' && i < 5 ? 2 : 1;
       const more = lead ? { rarity: 'leader', elite: true, words, carries: [words[0]], name: `${nm} ${K.name}` } : rank === 'leader' ? { rarity: 'minion', words, half: words } : rank === 'blue' && i < 5 ? { rarity: 'blue', champion: true, words, name: `${nm} ${K.name}`, carries: i === 0 ? words : [] } : {};
-      monsters.push({ ...model(list[i]), id: monsters.length + 1, name: K.name, x, y, packId: pid, life: K.life * big, maxLife: K.life * big, dmgMin: K.dmg * 0.8, dmgMax: K.dmg * 1.2, speed: K.speed, xp: K.xp * (big > 1 ? 3 : 1), state: 'sleep', words: [], half: [], carries: [], seed: dice(monsters.length, 5), ...more });
+      monsters.push({ ...model(list[i]), id: monsters.length + 1, name: K.name, x, y, packId: pid, life: Math.round(K.life * TOUGH.life * big), maxLife: Math.round(K.life * TOUGH.life * big), dmgMin: K.dmg * TOUGH.dmg * 0.8, dmgMax: K.dmg * TOUGH.dmg * 1.2, speed: K.speed, xp: K.xp * (big > 1 ? 3 : 1), state: 'sleep', words: [], half: [], carries: [], seed: dice(monsters.length, 5), ...more });
     });
     packs[pid] = { name, how, x: cx, y: cy, figs: mine.map(([, i]) => i) };
   });
@@ -280,7 +283,7 @@ if (all || args[0] === 'data') {
     ],
     props, doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: Object.keys(packs).map(Number), arena: null,
   });
-  const way = [start, [48.5, 18.5], [48.5, 34.5], [20.5, 34.5], [20.5, 50], [24.5, 58.5], [36, 57], [58, 57], [66, 57], [71, 59], [70.8, 68], [70.8, 87], [60, 87], [43, 87.3], [43, 104.8], [92, 105.2], [103, 107], [107, 98], [105.5, 93.5], [105.5, 86], [108.5, 82]];
+  const way = [start, [48.5, 18.5], [48.5, 34.5], [20.5, 34.5], [20.5, 50], [24.5, 58.5], [36, 57], [58, 57], [66, 57], [75, 58], [80, 53], [80, 34], [80, 50], [75, 58], [71, 60], [70.8, 68], [70.8, 87], [60, 87], [43, 87.3], [43, 97], [27, 97], [43, 97], [43, 104.8], [92, 105.2], [103, 105.6], [108.6, 105.6], [108.6, 98], [105.5, 93.8], [105.5, 86], [108.5, 82]];
   part('floor', {
     w: F.W, h: F.H, block: B, blocks: blocks(), gold: F.GOLD, dais: F.DAIS, apse: -5.2, zpx: ZPX, sight: SIGHT, way,
     figures: figs.map((f) => [f.k, f.wall, Math.round(f.along * 100) / 100, f.at, f.dir, f.pack, f.up]), ranks: F.RANKS, archers: F.ARCHERS, mirrors: F.MIRRORS_ON, beam_up: F.BEAM_UP,

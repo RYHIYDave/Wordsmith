@@ -483,7 +483,7 @@ func _trace() -> void:
 						open_door("the sun")
 					break
 				var gold := Vector2(land["gold"][0], land["gold"][1])
-				if _door_open and end.y <= gold.y + 0.3:
+				if _door_open and end.y < float(land["front"]["y"]) - 3.0:
 					end = gold + Vector2(0.25, 0.25)
 					high = 5.36
 					_say("the king lit")
@@ -513,16 +513,19 @@ func _show_beam() -> void:
 		var a: Vector3 = s[0]
 		var b: Vector3 = s[1]
 		_strip(Iso.to_screen(a.x, a.y) - Vector2(0, a.z * ZPX), Iso.to_screen(b.x, b.y) - Vector2(0, b.z * ZPX), a.x + a.y, b.x + b.y, 1.0 if s[2] else 1.5)
+	_sky_at()
 	for M in _mirrors:
 		_swap(M["pic"], "mirror%d" % _facing(M), M["at"].x, M["at"].y)
 		M["pic"].self_modulate = Color.WHITE if M["lit"] else Color(0.42, 0.36, 0.44)
 		M["glare"].visible = M["lit"]
 		_glare_at(M["glare"], Iso.to_screen(M["at"].x, M["at"].y) - Vector2(0, 1.6 * ZPX), M["at"].x + M["at"].y + 0.6)
+
+
+## Where the beam ends: on the disc, his or the door's; or on the wall that was cut away there, a small round of light.
+func _sky_at() -> void:
 	var last: Vector3 = _segs[-1][1]
-	_sky.visible = last.z > 3.0
-	if _sky.visible:
-		_sky.material.set_shader_parameter("size", 90.0)
-		_glare_at(_sky, Iso.to_screen(last.x, last.y) - Vector2(0, last.z * ZPX), last.x + last.y + 0.6)
+	_sky.scale = Vector2.ONE * (1.0 if last.z > 3.0 else 0.45)
+	_glare_at(_sky, Iso.to_screen(last.x, last.y) - Vector2(0, last.z * ZPX), last.x + last.y + 0.6)
 
 
 func _strip(a: Vector2, b: Vector2, da: float, db: float, wide: float) -> void:
@@ -553,6 +556,9 @@ func _strip(a: Vector2, b: Vector2, da: float, db: float, wide: float) -> void:
 func _light() -> void:
 	var h := Vector2(hero.world.x, hero.world.y)
 	var L := _segs.duplicate()
+	# (the day at the head of the stairs)
+	if h.y < 40.0:
+		L.append([Vector3(9.5, 18.5, 5.2), Vector3(14.5, 18.5, 3.4), false])
 	if L.size() > SEGS:
 		L.sort_custom(func(p, q): return _off(p, h) < _off(q, h))
 	var a: Array[Vector4] = []
@@ -996,12 +1002,13 @@ func _wait_and_wake(dt: float) -> void:
 				go = near < 3.6 or (P["at"].distance_to(h) < 6.5 and monsters.sees(who.world, h))
 			"rank":
 				# (when he has all but gone by the whole of it, and none of it is before him)
-				go = near < 9.0 and h.y > 32.0 and h.y < 37.0 and P["all"].all(func(m): return m.world.x > h.x - 1.0)
+				go = near < 9.0 and h.y > 32.0 and h.y < 37.0 and P["all"].all(func(m): return m.world.x > h.x - 1.8)
 			"guard":
 				# (he sits as he is gone by; and gets up behind him)
 				if near < 6.5:
 					P["met"] = true
-				go = P.has("met") and (near > 8.0 or h.y < 93.0)
+				# (or when he is leaned on, or nobody else of the hall is left to stand before him)
+				go = P.has("met") and (near > 8.0 or near < 2.2 or h.y < 93.0 or _alone(P))
 		if not go or (awake + P["all"].size() > AWAKE_MOST and near > 3.5 and P["how"] != "guard"):
 			continue
 		P["out"] = true
@@ -1017,6 +1024,15 @@ func _wait_and_wake(dt: float) -> void:
 		for m in P["all"]:
 			if is_instance_valid(m):
 				m.wake_up()
+
+
+## Whether the last hall's packs are all fallen but this one.
+func _alone(P: Dictionary) -> bool:
+	for id in _packs:
+		var Q: Dictionary = _packs[id]
+		if Q != P and str(Q["name"]).begins_with("hall3") and Q["all"].any(func(m): return is_instance_valid(m) and not m.dead):
+			return false
+	return true
 
 
 ## A pack gives him up: held again where its own stand, in plain sight.

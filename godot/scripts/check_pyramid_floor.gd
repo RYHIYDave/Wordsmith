@@ -116,6 +116,7 @@ func _stills() -> void:
 	await _snap("f_gold_room")
 
 
+var _jars := {}
 func _flood(from: Vector2, door: bool) -> Dictionary:
 	var seen := {}
 	var todo := [Vector2i(from.floor())]
@@ -124,7 +125,8 @@ func _flood(from: Vector2, door: bool) -> Dictionary:
 		var c: Vector2i = todo.pop_back()
 		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var n: Vector2i = c + d
-			if not seen.has(n) and (M.map.walkable(n.x, n.y) if door else M.map.passable(n.x, n.y)):
+			# (a jar is broken by a blow: no wall)
+			if not seen.has(n) and (M.map.walkable(n.x, n.y) if door else M.map.passable(n.x, n.y)) or not seen.has(n) and _jars.has(n):
 				seen[n] = true
 				todo.append(n)
 	return seen
@@ -132,6 +134,9 @@ func _flood(from: Vector2, door: bool) -> Dictionary:
 
 func _rules() -> void:
 	h.unhurt = true
+	for p in M.map.props:
+		if p["kind"] == "urn":
+			_jars[Vector2i(int(p["tx"]), int(p["ty"]))] = true
 	var S := _flood(M.map.start, true)
 	var lost := 0
 	var all := 0
@@ -145,7 +150,9 @@ func _rules() -> void:
 	var stuck := 0
 	for m in M._monsters.list:
 		out += 0 if S.has(Vector2i(m.world.floor())) else 1
-		stuck += 0 if M.map.fits(m.world.x, m.world.y, m.r) else 1
+		if not M.map.fits(m.world.x, m.world.y, m.r):
+			stuck += 1
+			print("PYRAMID   %s at %s, %.2f wide" % [m.kind, m.world, m.r])
 	_is(out == 0 and stuck == 0, "%d monsters, %d out of reach, %d in a wall" % [M._monsters.list.size(), out, stuck])
 	var far := 0
 	for p in M.map.props:
@@ -200,6 +207,9 @@ func _rules() -> void:
 	_is(int(P.told.get("heads", 0)) - had > 6, "%d heads turned as he went by" % (int(P.told.get("heads", 0)) - had))
 	# the rank
 	await _at(Vector2(25.0, 34.5), 1.8)
+	for id in P._packs:
+		if P._packs[id]["how"] == "rank":
+			print("PYRAMID   the rank: %s, he at %s; %s" % [P._packs[id]["out"], h.world, P._packs[id]["all"].map(func(m): return m.world.x if is_instance_valid(m) else -1.0)])
 	_is(int(P.told.get("stepped out", 0)) == 15, "the rank: %d stepped out at once behind him" % int(P.told.get("stepped out", 0)))
 	# the beam: it burns them and not him
 	for m in M._monsters.list:
@@ -392,6 +402,8 @@ func _play() -> void:
 			await M._snap_plain(dir + "/stuck.png")
 			_stuck = 0.0
 			s += 2.0
+		if int(t / 60.0) != int((t - dt) / 60.0):
+			print("PYRAMID   %d s: at %s for %s, %d awake, told %s" % [int(t), h.world, p, awake, P.told])
 		if marks.size() < int(s / 50.0):
 			marks.append("%d tiles at %d s" % [marks.size() * 50 + 50, int(t)])
 			print("PYRAMID   %s" % marks[-1])
@@ -410,6 +422,8 @@ func _until(secs: float, p, fight := 2.6, stand := false) -> void:
 	var t := 0.0
 	while t < secs:
 		await M.get_tree().process_frame
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		if p is Array:
@@ -420,30 +434,48 @@ func _until(secs: float, p, fight := 2.6, stand := false) -> void:
 	_push(Vector2.ZERO)
 
 
+## (the fight may have knocked them round since: put back as they were struck)
+func _set_right(which: Array) -> void:
+	for k in which:
+		var G: Dictionary = P._mirrors[k]
+		G["i"] = G["right"]
+		G["way"] = G["outs"][G["right"]]
+		G["swing"] = 1.0
+	P._trace()
+
+
 func _kill_near(r: float, spare := "") -> void:
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < r and m.kind != spare:
 			M._monsters.take_off(m)
 
 
+## (the film's own frames, the phone's size: the movie writer's are the project's; it gives the sound)
+var _n0 := -1
+func _frame() -> void:
+	if _n0 < 0:
+		_n0 = Engine.get_process_frames()
+		print("PYRAMID film from frame %d" % _n0)
+	M.get_viewport().get_texture().get_image().save_jpg(dir + "/film/f%05d.jpg" % (Engine.get_process_frames() - _n0), 0.93)
+
+
 func _film() -> void:
 	h.unhurt = true
+	DirAccess.make_dir_recursive_absolute(dir + "/film")
+	RenderingServer.frame_post_draw.connect(_frame)
 	M.loot.msgs.clear()
 	M._hud.floor_card_for("pyramid_floor")
 	await _until(3.0, [Vector2(24, 18.5), Vector2(30, 18.5)])
 	# the heads, and the rank behind him
-	_kill_near(60.0, "none")
-	M.go_to("pyramid_floor", "start")
-	await M._wait(0.3)
-	P = M.pyramid
 	for id in P._packs:
 		if P._packs[id]["name"] in ["a3", "a2", "a1", "a1b"]:
 			for m in P._packs[id]["all"]:
-				M._monsters.take_off(m)
+				if is_instance_valid(m):
+					M._monsters.take_off(m)
 	await _at(Vector2(44, 34.0), 0.2)
 	await _until(4.6, Vector2(24.6, 34.2))
 	await _until(1.0, Vector2(23.4, 35))
-	await _until(5.0, Vector2(26, 35), 7.0, true)
+	await _until(6.5, Vector2(26, 35), 7.0, true)
 	# the first hall: the mirror struck in the fight, the beam across them
 	_kill_near(14.0)
 	await _at(Vector2(21, 51), 0.1)
@@ -458,6 +490,7 @@ func _film() -> void:
 			break
 		await _until(0.9, Vector2(27.5, 58.5), 4.0, true)
 	await _aim(0)
+	_set_right([0])
 	await _until(2.0, Vector2(33, 56.6), 2.4)
 	# along the beam, a pack coming down it
 	await _until(4.5, Vector2(43, 57.4), 2.4)
@@ -470,7 +503,14 @@ func _film() -> void:
 			for m in P._packs[id]["all"]:
 				if is_instance_valid(m):
 					m.world = Vector2(51.0 + i % 4, 103.0 + (i / 4) * 0.9)
+					m.held_in = false
+					m.wake_up()
 				i += 1
+			P._packs[id]["out"] = true
+		elif P._packs[id]["name"] == "c4b":
+			for m in P._packs[id]["all"]:
+				if is_instance_valid(m):
+					M._monsters.take_off(m)
 	await _until(3.4, [Vector2(62.0, 104.5), Vector2(66.0, 104.5)], 0.0)
 	await _until(2.4, Vector2(66.4, 104.6), 1.6, true)
 	# the blades
@@ -479,7 +519,7 @@ func _film() -> void:
 	await _until(3.6, Vector2(52, 87), 1.8)
 	# the last hall and the door
 	_kill_near(16.0)
-	await _aim(1)
+	_set_right([0, 1])
 	await _at(Vector2(100, 103.6), 0.1)
 	await _until(3.0, Vector2(103.8, 104), 5.0, true)
 	for k in 4:
@@ -492,10 +532,13 @@ func _film() -> void:
 		h.auto_attack = false
 		await M._wait(0.3)
 	await _aim(5)
-	await _until(2.6, Vector2(106.5, 100), 2.0)
+	await _until(2.2, Vector2(106.8, 100), 2.0)
+	_set_right([0, 1, 5])
+	await _until(2.0, Vector2(107.2, 98), 2.0)
 	_kill_near(9.0)
-	await _until(5.5, [Vector2(105.5, 94), Vector2(105.5, 88), Vector2(106.5, 84), Vector2(108, 82), Vector2(108, 82)], 0.0)
-	await M._wait(1.6)
+	await _until(5.5, [Vector2(105.5, 94), Vector2(105.5, 88), Vector2(106.5, 84), Vector2(108, 82), Vector2(108.6, 81.4)], 0.0)
+	await M._wait(3.6)
+	RenderingServer.frame_post_draw.disconnect(_frame)
 
 
 func _cost() -> void:
