@@ -290,7 +290,7 @@ func _wait_there(here: Vector2) -> void:
 	# (what the floor's own hold in memory: every sheet of them, as they lie)
 	var sum := 0.0
 	var by := {}
-	for k in ["salt_worm", "salt_crab", "salt_cultist", "dune_giant", "dune_jackal"]:
+	for k in ["salt_worm", "salt_crab", "salt_cultist", "dune_giant"]:
 		var art = L._figures.get(k)
 		if art == null:
 			continue
