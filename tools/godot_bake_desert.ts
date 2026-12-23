@@ -27,11 +27,11 @@ import { encodePng } from './png.mjs';
 const FIVE: readonly (readonly [string, Move])[] = [['idle', 'stand'], ['walk', 'walk'], ['attack', 'attack'], ['die', 'die'], ['reel', 'hurt']];
 /** How many frames a picture is held in each list; `sharp`: the frames of the attack that are all pictures of their own. */
 const STEP: Record<string, { idle: number; walk: number; attack: number; die: number; reel: number; sharp: readonly [number, number] }> = {
-  jackal: { idle: 3, walk: 1, attack: 1, die: 1, reel: 1, sharp: [25, 34] },
+  jackal: { idle: 3, walk: 1, attack: 1, die: 1, reel: 1, sharp: [25, 34], ...{ lie: 10, lieup: 2 } },
   devil: { idle: 2, walk: 2, attack: 3, die: 3, reel: 2, sharp: [19, 26] },
   grub: { idle: 2, walk: 1, attack: 1, die: 2, reel: 1, sharp: [16, 32] },
-  raider: { idle: 3, walk: 1, attack: 1, die: 2, reel: 1, sharp: [21, 28] },
-  archer: { idle: 3, walk: 1, attack: 1, die: 2, reel: 1, sharp: [34, 40] },
+  raider: { idle: 3, walk: 1, attack: 1, die: 2, reel: 1, sharp: [21, 28], ...{ sit: 6, hone: 3, lie: 10, situp: 2, honeup: 2, lieup: 2 } },
+  archer: { idle: 3, walk: 1, attack: 1, die: 2, reel: 1, sharp: [34, 40], ...{ sit: 6, situp: 2 } },
   giant: { idle: 9, walk: 4, attack: 6, die: 8, reel: 4, sharp: [50, 54] },
   bat: { idle: 3, walk: 1, attack: 1, die: 1, reel: 1, sharp: [0, 24] },
   snake: { idle: 1, walk: 1, attack: 1, die: 1, reel: 1, sharp: [0, 62] },

@@ -1,4 +1,4 @@
-// THE OPEN DUNES, the first floor of the desert: its sand, its letters, its light. Numbers in, colours out: nothing here touches a
+// THE OPEN DUNES, the first floor of the desert: its sand, its fallen giant, its light. Numbers in, colours out: nothing here touches a
 // page or a file (tools/godot_dunes.ts bakes it).
 //
 // Painted as the Frozen Mere's ground is (art/frozen_mere.ts): every picture dot a line of sight, what it meets first found by its
@@ -9,9 +9,11 @@
 //     side falls away to the lower right in shade.
 //   - NO GROUND HIDES GROUND: a slope that falls away from the eye is never steeper than the line of sight (`foldAt` < 1), so that
 //     nobody on the sand is ever lost behind a dune; tests/dunes.test.ts holds it to that.
-//   - THE LETTERS are solids: the game's own capitals (engine/font.ts, five dots by seven) cut in stone, each turned and sunk its own
-//     way, broken where they are broken, met by the same lines of sight and throwing true shadows.
+//   - THE FALLEN GIANT (art/dunes_giant.ts) lies about in pieces: true solids of hewn stone, met by the same lines of sight and throwing
+//     true shadows, the sand blown up against them.
 
+import { PIECES, Mat, blockAt, found, pieceAt } from './dunes_giant';
+import type { Found, PieceName } from './dunes_giant';
 import { rnd } from './endless_splash';
 
 export const ZPX = 39.2;
@@ -22,8 +24,9 @@ const hex = (s: string): RGB => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3
 
 /** Sand, from the deepest shade to a crest in the full sun: [2] shade, [4] middle, [6] lit are the desert's own three. */
 export const SAND: readonly RGB[] = ['#4c3a58', '#5a4460', '#74526a', '#8c5f68', '#b07c5c', '#c48f5a', '#d3a163', '#e0b26c', '#edc682', '#f6d999'].map(hex);
-/** The letters' stone: bleached bone, grey; its seams ink. */
-export const BONE: readonly RGB[] = ['#2a2138', '#4b4058', '#6d6072', '#938791', '#b5aaa4', '#d0c6b6', '#e6decb'].map(hex);
+/** The giant's stone: pale and warm in the sun, violet and indigo out of it; and where he is broken, redder. */
+export const STONE: readonly RGB[] = ['#2a2138', '#43375a', '#5f4f72', '#80697f', '#a48c8c', '#c4b09f', '#dccdb5', '#efe5cd', '#fffaea'].map(hex);
+export const RAW: readonly RGB[] = ['#5a3f5c', '#8e6670', '#bd927c', '#e2bd96'].map(hex);
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // THE LAND
@@ -82,6 +85,7 @@ export function crestX(i: number, y: number): number {
 }
 
 type V2 = readonly [number, number];
+type V3 = readonly [number, number, number];
 /** THE VALLEY'S far wall and THE CREST he walks: which ridges. */
 const WALL = 2;
 const WALK = 5;
@@ -245,7 +249,7 @@ export function foldAt(x: number, y: number): number {
   return ((heightAt(x + e, y + e) - heightAt(x - e, y - e)) / (2 * e)) * ZPX / 32;
 }
 /** THE PLACES OF THE GREAT STONES: where the sand has drifted round something huge, whatever it is: [x, y, how high the drift]. The
- * letters stand at them (LETTERS); something else could, and the ground and the way through would be the same. */
+ * giant's pieces lie at them (GIANT); something else could, and the ground and the way through would be the same. */
 export const STONES: readonly (readonly [number, number, number])[] = [
   [...along(17, 9.5), 1.0], [...along(40, -8.5), 0.9], [...along(62, 8), 0.8], [...along(103, -10), 0.9], [...along(121, 10), 0.9],
   [108.2, 105.6, 1.2], [119.4, 103.4, 1.1], [114, 120.4, 1.0], [103.4, 115.2, 0.9], [128, 116.5, 0.9],
@@ -260,166 +264,109 @@ function mound(P: readonly [number, number, number], x: number, y: number): numb
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// THE LETTERS
+// THE FALLEN GIANT (art/dunes_giant.ts: his pieces): one lies at each of the STONES
 
-type Seg = readonly [number, number, number, number];
-/** The game's own capitals as strokes on the font's grid (five across, seven up; a stroke a dot wide). */
-const STROKES: Record<string, readonly Seg[]> = {
-  // (its shoulders drawn in toward its head, more than the font's: broad and half sunk it was taken for an O)
-  A: [[0.5, 0, 0.5, 2.2], [0.5, 2.2, 2.1, 6.5], [2.1, 6.5, 2.9, 6.5], [2.9, 6.5, 4.5, 2.2], [4.5, 2.2, 4.5, 0], [0.6, 2.2, 4.4, 2.2]],
-  K: [[0.5, 0, 0.5, 6.5], [0.5, 3.0, 4.4, 6.5], [1.7, 3.8, 4.5, 0]],
-  X: [[0.5, 0, 4.5, 6.5], [0.5, 6.5, 4.5, 0]],
-  Z: [[0.5, 6.5, 4.6, 6.5], [4.4, 6.4, 0.6, 0.6], [0.4, 0.5, 4.6, 0.5]],
-  V: [[0.5, 6.7, 0.5, 4.0], [0.5, 4.0, 2.5, 0.5], [2.5, 0.5, 4.5, 4.0], [4.5, 4.0, 4.5, 6.7]],
-  H: [[0.5, 0, 0.5, 6.7], [4.5, 0, 4.5, 6.7], [0.5, 3.4, 4.5, 3.4]],
-  R: [[0.5, 0, 0.5, 6.5], [0.5, 6.5, 3.5, 6.5], [3.5, 6.5, 4.5, 5.7], [4.5, 5.7, 4.5, 4.3], [4.5, 4.3, 3.5, 3.4], [3.5, 3.4, 0.5, 3.4], [2.3, 3.4, 4.4, 0]],
-  E: [[0.5, 0, 0.5, 6.5], [0.5, 6.5, 4.6, 6.5], [0.5, 3.4, 3.7, 3.4], [0.5, 0.5, 4.6, 0.5]],
-  N: [[0.5, 0, 0.5, 6.7], [0.5, 6.3, 4.5, 0.7], [4.5, 0, 4.5, 6.7]],
-  S: [[4.5, 5.6, 3.5, 6.5], [3.5, 6.5, 1.5, 6.5], [1.5, 6.5, 0.5, 5.6], [0.5, 5.6, 0.5, 4.4], [0.5, 4.4, 1.5, 3.5], [1.5, 3.5, 3.5, 3.5], [3.5, 3.5, 4.5, 2.6], [4.5, 2.6, 4.5, 1.4], [4.5, 1.4, 3.5, 0.5], [3.5, 0.5, 1.5, 0.5], [1.5, 0.5, 0.5, 1.4]],
-};
-type V3 = readonly [number, number, number];
-export interface Letter {
+export interface Lying {
   id: string;
-  ch: string;
-  /** where its middle is: tiles, and how high over the land's own level there */
+  piece: PieceName;
+  /** where its own middle is: tiles, and how high over the land's own level there */
   at: V3;
-  /** tiles to a dot of the font; half its thickness, tiles */
+  /** how large (1: as it is measured there) */
   size: number;
-  half: number;
-  /** its own right, up and out (the way its face looks), square to each other */
+  /** its own right, front and up, square to each other */
   u: V3;
   v: V3;
   w: V3;
-  /** broken: what is past this line of it is gone ([a, b, c]: a * across + b * up > c, the font's dots, from its lower left) */
-  cut?: readonly V3[];
   seed: number;
 }
-/** A letter's own axes: turned `yaw` on the ground (0: reading along +x, its face to +y), leaned back `lean`, rolled `roll` in its own face. */
-function axes(yaw: number, lean: number, roll: number): { u: V3; v: V3; w: V3 } {
+/** Turned: `roll` about its own front, then `pitch` about its own right (its front goes up), then `yaw` on the ground (0: its front to +y, down the screen's left). */
+function axes(yaw: number, pitch: number, roll: number): { u: V3; v: V3; w: V3 } {
   const D = Math.PI / 180;
-  const cy = Math.cos(yaw * D), sy = Math.sin(yaw * D), cl = Math.cos(lean * D), sl = Math.sin(lean * D), cr = Math.cos(roll * D), sr = Math.sin(roll * D);
-  const u0: V3 = [cy, sy, 0];
-  const out: V3 = [-sy, cy, 0];
-  const v0: V3 = [-out[0] * sl, -out[1] * sl, cl];
-  const w: V3 = [out[0] * cl, out[1] * cl, sl];
-  const mixv = (a: number, b: number): V3 => [u0[0] * a + v0[0] * b, u0[1] * a + v0[1] * b, u0[2] * a + v0[2] * b];
-  return { u: mixv(cr, sr), v: mixv(-sr, cr), w };
-}
-/** What still lies on this floor of the sentence: a letter at each of the STONES, a third to a half of it under the sand. */
-const LYING: readonly [string, number, number, number, number, number, V3[]?][] = [
-  // [letter, how high its middle over the land there, dot size, yaw, lean, roll, broken]
-  ['E', 0.95, 1.3, -20, 42, -15], ['N', 1.0, 1.3, -8, 30, 17], ['S', 1.1, 1.25, -24, 60, -12], ['E', 1.9, 1.3, -14, 40, 20], ['R', 0.9, 1.25, -18, 38, -20],
-  ['A', 0.75, 1.42, -24, 50, 13], ['R', 2.15, 1.36, 4, 12, 9, [[1, -0.9, 1.9]]], ['N', 0.35, 1.25, -22, 58, -26], ['N', 1.3, 1.25, -6, 30, 14], ['A', 0.85, 1.25, 6, 24, -21],
-  ['E', 0.8, 1.3, -26, 46, 16], ['A', 0.3, 1.2, -16, 62, -30],
-];
-/** What each may be taken for, sunk and seen in passing. */
-const LOOKS: Record<string, string> = { A: 'AO', R: 'RPD', E: 'EFCL', N: 'N', S: 'S', K: 'K', X: 'X', Z: 'Z', V: 'VU', H: 'H' };
-/** NO WORD ON THE SAND: small words two or three letters near each other must not make. */
-const WORDS = new Set(('AM AN AS AT AX AH AD BE BY DO ED EH EL EN EX GO HA HE HI HO ID IF IN IS IT LA LO MA ME MY NO OF OH ON OR OW OX PA PI RE SO TO UH UM UN UP US WE YE YO '
-  + 'ACE ACT ADD ADO AGE AGO AID AIM AIR ALE ALL AND ANT ANY APE ARC ARE ARK ARM ART ASH ASK ATE AXE BAD BAG BAN BAR BAT BED BEE BET BIG BIT BOX BOY BUT BUY CAN CAP CAR CAT COD COP COR COS CUE CUP CUR CUD CUL DEN DES DUE DUO DUN EAR EAT EEL EGG EGO ELF ELK END ERA EVE EYE FAN FAR FAX FED FEE FEN FEZ FOR FOE FOX FUN FUR HAD HAS HAZ HEN HER HOE HOP HUE LAD LAP LAX LED LEE LEO LOX NAP NOD NOR NOS NUN ODE OLE ONE ORE OUR OWE OWN PAD PAL PAN PAR PAX PEA PEN POD POP PRE PRO PUP PUN PUS RAD RAN RAP RED REF REP REV ROD ROE RUE RUN SAC SAD SAP SAX SEA SEC SEE SEN SHE SHY SOD SON SOP SUE SUN SUP THE THY TOE TON TWO USE VAN VEX VOX WAS WHO WHY YES YET YOU ZAP ZED ZEN NOT NOW OLD OUT OFF ADS ELS ENS ORS PAS PEE PER POX').split(' '));
-/** The tiles within which two of them are read together. */
-const TOGETHER = 20;
-/** Every word the letters `at` the stones may be taken to make, of those already chosen: read from the left of the screen, and in the row he walks through. */
-export function wordsOf(chosen: readonly (string | null)[]): string[] {
-  const here = chosen.flatMap((ch, i) => (ch ? [{ ch, i, x: STONES[i][0], y: STONES[i][1], s: nearestOnWay(STONES[i][0], STONES[i][1]) }] : []));
-  const out: string[] = [];
-  for (const order of [(a: { x: number; y: number }) => a.x - a.y, (a: { s: number }) => a.s] as ((a: (typeof here)[number]) => number)[]) {
-    const L = [...here].sort((a, b) => order(a) - order(b));
-    const near = (a: (typeof here)[number], b: (typeof here)[number]): boolean => Math.hypot(a.x - b.x, a.y - b.y) < TOGETHER;
-    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
-      if (!near(L[a], L[b])) continue;
-      for (const p of LOOKS[L[a].ch]) for (const q of LOOKS[L[b].ch]) {
-        if (WORDS.has(p + q)) out.push(p + q);
-        for (let c = b + 1; c < L.length; c++) if (near(L[b], L[c]) && near(L[a], L[c])) for (const t of LOOKS[L[c].ch]) if (WORDS.has(p + q + t)) out.push(p + q + t);
-      }
-    }
-  }
-  return out;
-}
-/** How far along the way the place nearest to (x, y) is. */
-function nearestOnWay(x: number, y: number): number {
-  let best = 1e9, at = 0;
-  for (let s = 0; s < WAY_LONG; s += 1) {
-    const [a, b] = along(s);
-    const d = Math.hypot(a - x, b - y);
-    if (d < best) (best = d), (at = s);
-  }
-  return at;
-}
-/** Each stone's letter: its own where that makes no word, else another. The hollow's great standing R and its thrown A are chosen first. */
-const CHOSEN: string[] = (() => {
-  const out: (string | null)[] = LYING.map(() => null);
-  const turn = [6, 5, ...LYING.map((_, i) => i).filter((i) => i !== 5 && i !== 6)];
-  const used: Record<string, number> = {};
-  const pick = (n: number): boolean => {
-    if (n === turn.length) return true;
-    const i = turn[n];
-    // (its own first; before any, those that no stone near it has yet, and have been used least)
-    const by = (c: string): number => 10 * out.filter((o, k) => o === c && Math.hypot(STONES[k][0] - STONES[i][0], STONES[k][1] - STONES[i][1]) < TOGETHER * 1.3).length + (c === LYING[i][0] ? 0 : 1 + (used[c] ?? 0));
-    for (const ch of i === 6 ? ['R'] : ['A', 'E', 'N', 'S', 'R', 'K', 'Z', 'V', 'H', 'X'].sort((a, b) => by(a) - by(b))) {
-      out[i] = ch;
-      if (wordsOf(out).length === 0) {
-        used[ch] = (used[ch] ?? 0) + 1;
-        if (pick(n + 1)) return true;
-        used[ch]--;
-      }
-    }
-    out[i] = null;
-    return false;
+  const [cy, sy, cp, sp, cr, sr] = [Math.cos(yaw * D), Math.sin(yaw * D), Math.cos(pitch * D), Math.sin(pitch * D), Math.cos(roll * D), Math.sin(roll * D)];
+  const turn = ([x, y, z]: V3): V3 => {
+    const a = x * cr + z * sr, c = -x * sr + z * cr;
+    const b = y * cp - c * sp, d = y * sp + c * cp;
+    return [a * cy - b * sy, a * sy + b * cy, d];
   };
-  if (!pick(0)) throw new Error('no letters that make no word');
-  return out as string[];
-})();
-export const LETTERS: readonly Letter[] = LYING.map(([, z, size, yaw, lean, roll, cut], i) => ((ch) => ({
-  id: `${ch.toLowerCase()}${i}`, ch, at: [STONES[i][0], STONES[i][1], z] as const, size, half: size * 0.75, ...axes(yaw + lay(40 + i, -7, 7), lean, roll + lay(60 + i, -6, 6)), cut, seed: 3 + i * 4,
-}))(CHOSEN[i]));
-/** The land's own level under each letter's middle. */
+  return { u: turn([1, 0, 0]), v: turn([0, 1, 0]), w: turn([0, 0, 1]) };
+}
+/** [piece, how high its middle over the land there, size, yaw, pitch, roll]: at each of the STONES in turn, by laying: no piece in two
+ * layings from the same side, none beside its like. */
+const LIE: readonly (readonly (readonly [PieceName, number, number, number, number, number])[])[] = [
+  [
+    ['foot', 0.3, 1.1, 0, 2, -3], ['tine', 1.0, 1.15, 0, 10, 10], ['fist', 3.1, 1, -10, 12, 10], ['breast', 1.45, 1.05, 0, 50, -10], ['knee', 0.35, 1, 20, 0, 0],
+    ['head', 1.15, 1.2, 5, 47, -66], ['arc', 0.95, 1.1, -45, 4, -5], ['palm', 0.7, 1.15, 150, 0, 0], ['sole', 1.55, 1.05, 60, 42, 0], ['tine', 1.0, 1.05, 150, 4, -8],
+    ['fist', 2.7, 0.92, 150, 14, -8], ['knee', 0.1, 0.92, -40, 0, 0],
+  ],
+  [
+    ['palm', 0.7, 1.15, 200, 0, 0], ['knee', 0.35, 1, -45, 0, 0], ['arc', 0.95, 1.05, 10, 6, 6], ['foot', 0.3, 1.1, 35, 2, 3], ['tine', 1.0, 1.15, -40, 8, -10],
+    ['breast', 1.45, 1.1, 40, 55, 0], ['head', 1.15, 1.2, -45, 60, 20], ['fist', 3.1, 1, 60, -12, 0], ['arc', 0.8, 0.95, -80, 8, 8], ['sole', 1.55, 1.05, 25, 40, -6],
+    ['tine', 0.9, 1.1, 120, 6, 8], ['knee', 0.2, 0.95, 70, 0, 0],
+  ],
+  [
+    ['arc', 0.95, 1.1, -10, 5, 6], ['fist', 3.1, 1, 25, 10, -10], ['knee', 0.35, 1, 55, 0, 0], ['tine', 1.0, 1.15, 60, 10, 6], ['palm', 0.7, 1.15, 110, 0, 0],
+    ['foot', 0.3, 1.12, -30, 2, 4], ['breast', 1.45, 1.05, -25, 52, 8], ['sole', 1.55, 1.05, 90, 40, 4], ['tine', 1.0, 1.05, 190, 6, -6], ['head', 1.15, 1.2, -66, 48, 54],
+    ['fist', 2.7, 0.92, 175, 12, 8], ['arc', 0.6, 0.95, 30, 8, -8],
+  ],
+];
+export const lie = (piece: PieceName, at: V3, size: number, yaw: number, pitch: number, roll: number, i: number): Lying => ({ id: `${piece}${i}`, piece, at, size, ...axes(yaw, pitch, roll), seed: 3 + i * 4 });
+export const GIANT: Lying[] = LIE[LAYING % LIE.length].map(([piece, z, size, yaw, pitch, roll], i) => lie(piece, [STONES[i][0], STONES[i][1], z], size, yaw, pitch, roll, i));
+/** The land's own level under each piece's middle. */
 const LEVEL = new Map<string, number>();
-const groundOf = (L: Letter): number => {
+const groundOf = (L: Lying): number => {
   let v = LEVEL.get(L.id);
-  if (v === undefined) LEVEL.set(L.id, (v = heightAt(L.at[0], L.at[1]) - 0.55));
+  if (v === undefined) LEVEL.set(L.id, (v = quickHeight(L.at[0], L.at[1]) - 0.55));
   return v;
 };
-/** (x, y, z) in a letter's own measure: across, up (the font's dots from its lower left), out (tiles). */
-function local(L: Letter, x: number, y: number, z: number): V3 {
-  const dx = x - L.at[0], dy = y - L.at[1], dz = z - L.at[2] - groundOf(L);
-  return [2.5 + (dx * L.u[0] + dy * L.u[1] + dz * L.u[2]) / L.size, 3.5 + (dx * L.v[0] + dy * L.v[1] + dz * L.v[2]) / L.size, dx * L.w[0] + dy * L.w[1] + dz * L.w[2]];
+/** (x, y, z) in a piece's own measure. */
+function local(L: Lying, x: number, y: number, z: number): V3 {
+  const dx = (x - L.at[0]) / L.size, dy = (y - L.at[1]) / L.size, dz = (z - L.at[2] - groundOf(L)) / L.size;
+  return [dx * L.u[0] + dy * L.u[1] + dz * L.u[2], dx * L.v[0] + dy * L.v[1] + dz * L.v[2], dx * L.w[0] + dy * L.w[1] + dz * L.w[2]];
 }
-/** How far a place in the letter's face is from its strokes, dots (less than 0: in one). */
-function strokes(ch: string, a: number, b: number): number {
-  let best = 99;
-  for (const [x0, y0, x1, y1] of STROKES[ch]) {
-    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    const l = Math.hypot(x1 - x0, y1 - y0);
-    const ex = (x1 - x0) / l, ey = (y1 - y0) / l;
-    const p = Math.abs((a - mx) * ex + (b - my) * ey) - (l / 2 + 0.2);
-    const q = Math.abs(-(a - mx) * ey + (b - my) * ex) - 0.6;
-    const d = Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0);
-    if (d < best) best = d;
-  }
-  return best;
-}
-const REACH = 6.6;
-/** How far (x, y, z) is from letter L, tiles; its edges worn round by the wind, its breaks rough. */
-export function letterAt(L: Letter, x: number, y: number, z: number): number {
-  const dx = x - L.at[0], dy = y - L.at[1], dz = z - L.at[2] - groundOf(L);
-  const far = Math.hypot(dx, dy, dz) - REACH * (L.size / 1.35);
-  if (far > 1.5) return far;
+/** How far (x, y, z) is from the stone of piece L, tiles. */
+export function stoneAt(L: Lying, x: number, y: number, z: number, f?: Found): number {
+  const far = Math.hypot(x - L.at[0], y - L.at[1], z - L.at[2] - groundOf(L)) - PIECES[L.piece].reach * L.size;
+  if (far > 1 && !f) return far;
   const [a, b, c] = local(L, x, y, z);
-  let d = strokes(L.ch, a, b) * L.size;
-  if (L.cut) for (const [ka, kb, kc] of L.cut) {
-    const n = Math.hypot(ka, kb);
-    d = Math.max(d, ((ka * a + kb * b - kc) / n) * L.size + 0.55 * (vn(a * 1.4 + b, c * 1.1 + 5, L.seed + 40) - 0.5));
+  return pieceAt(PIECES[L.piece], a, b, c, L.seed, f) * L.size;
+}
+/** THE SAND BLOWN AGAINST HIM: how high it lies over the land's own at (x, y): banked up on the side the wind comes from, a low collar all round. */
+const HEAPS = new Map<string, Float32Array>();
+const HR = 9, HG = 6;
+export function heapAt(L: Lying, x: number, y: number): number {
+  const u = (x - L.at[0] + HR) * HG, v = (y - L.at[1] + HR) * HG, W = HR * 2 * HG + 1;
+  if (u < 0 || v < 0 || u >= W - 1 || v >= W - 1) return 0;
+  let g = HEAPS.get(L.id);
+  if (!g) {
+    g = new Float32Array(W * W);
+    const near = new Float32Array(W * W);
+    const pt = (i: number, j: number): V2 => [L.at[0] - HR + i / HG, L.at[1] - HR + j / HG];
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const [a, b] = pt(i, j); near[j * W + i] = stoneAt(L, a, b, quickHeight(a, b) + 0.3); }
+    let raw = new Float32Array(W * W);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      let h = 0;
+      // (the stone down the wind of here, `k` steps off)
+      for (let k = 0; k <= 16; k++) if (i + k < W && near[j * W + i + k] < 0.05) { h = 0.6 * (1 - k / 17); break; }
+      raw[j * W + i] = Math.max(h, 0.24 * clamp(1 - near[j * W + i] / 0.9));
+    }
+    // (sand has no corners: smoothed, more across the wind than along it)
+    for (let n = 0; n < 5; n++) {
+      const to = new Float32Array(W * W);
+      for (let j = 1; j < W - 1; j++) for (let i = 1; i < W - 1; i++) { const o = j * W + i; to[o] = (raw[o] * 3 + raw[o - 1] + raw[o + 1] + 1.5 * (raw[o - W] + raw[o + W])) / 8; }
+      raw = to;
+    }
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const [a, b] = pt(i, j); g[j * W + i] = Math.max(0, (PIECES[L.piece].sand ?? 1) * raw[j * W + i] * (0.7 + 0.6 * vn(a / 2.6, b / 2.6, L.seed + 90)) - 0.02); }
+    HEAPS.set(L.id, g);
   }
-  const e = Math.abs(c) - L.half;
-  const R = 0.3;
-  const p = d + R, q = e + R;
-  const solid = Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0) - R;
-  // (worn: dents along it, a corner gone here and there)
-    // (corners rubbed away in great bites; the faces pitted where the sand has blown)
-  const bite = Math.max(0, vn(a * 0.7 + 9, b * 0.7 + c * 0.5, L.seed + 41) - 0.52);
-  const pit = vn(a * 3.1, b * 3.1 + c * 2, L.seed + 42);
-  return solid + 1.1 * bite * bite * (Math.min(-d, -e) < 0.55 ? 1 : 0.25) + (pit > 0.72 ? (pit - 0.72) * 0.45 : 0);
+  const i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, o = j * W + i;
+  return (g[o] * (1 - s) + g[o + 1] * s) * (1 - t) + (g[o + W] * (1 - s) + g[o + W + 1] * s) * t;
+}
+/** How far (x, y, z) is from him or the sand heaped on him. */
+function lyingAt(L: Lying, x: number, y: number, z: number): number {
+  const d = stoneAt(L, x, y, z);
+  if (d > 2.5) return d;
+  const h = heapAt(L, x, y);
+  return h > 0.03 ? Math.min(d, (z - quickHeight(x, y) - h) * 0.75) : d;
 }
 // ---------------------------------------------------------------------------------------------------------------------------
 // THE LIGHT: a low sun, from the upper left
@@ -447,20 +394,20 @@ export function quickHeight(x: number, y: number): number {
   const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, o = j * W + i;
   return (g[o] * (1 - u) + g[o + 1] * u) * (1 - v) + (g[o + W] * (1 - u) + g[o + W + 1] * u) * v;
 }
-/** What stands between (x, y, z) and the sun: 0 nothing, 1 a dune, 2 a letter (`stones` false: the letters not asked). */
-export function shadeAt(x: number, y: number, z: number, self?: Letter, stones = true): number {
+/** What stands between (x, y, z) and the sun: 0 nothing, 1 a dune, 2 the giant (`stones` false: he is not asked). */
+export function shadeAt(x: number, y: number, z: number, self?: Lying, stones = true): number {
   let t = 0.06;
-  let near: Letter[] | null = null;
+  let near: Lying[] | null = null;
   for (let n = 0; n < 130 && t < 21; n++) {
     const px = x + SUN[0] * t, py = y + SUN[1] * t, pz = z + SUN[2] * t;
     if (pz > 13) break;
     const up = pz - quickHeight(px, py);
     if (up < -0.015 && t > 0.15) return 1;
     let d = Math.max(0.07, up * 0.55);
-    if (!near) near = !stones ? [] : LETTERS.filter((L) => Math.hypot(L.at[0] - x, L.at[1] - y) < 28);
+    if (!near) near = !stones ? [] : GIANT.filter((L) => Math.hypot(L.at[0] - x, L.at[1] - y) < 28);
     for (const L of near) {
-      const q = letterAt(L, px, py, pz);
-      if (q < 0.012 && (L !== self || t > 0.2)) return 2;
+      const q = lyingAt(L, px, py, pz);
+      if (q < 0.012 && (L !== self || t > 0.16)) return 2;
       d = Math.min(d, Math.max(0.05, q * 0.8));
     }
     t += Math.min(d, 0.5);
@@ -495,7 +442,7 @@ export function meetsSand(px: number, py: number): V3 {
   return [X + lo * SIGHT, Y + lo * SIGHT, lo];
 }
 
-/** The sand's colour at picture pixel (px, py); and whether it is in shade. `under`: as it is in a letter's shadow, or null where none falls. */
+/** The sand's colour at picture pixel (px, py); and whether it is in shade. `under`: as it is in the giant's shadow, or null where none falls. */
 export function sandAt(px: number, py: number, under = false): { c: RGB; shade: boolean } | null {
   const [x, y, z] = meetsSand(px + 0.5, py + 0.5);
   const e = 0.07;
@@ -525,7 +472,7 @@ export function sandAt(px: number, py: number, under = false): { c: RGB; shade: 
     return { c: band(SAND, by ? 1.4 + bed * 1.6 : 4.1 + bed * 2.3, px, py), shade: !!by };
   }
   if (by) {
-    // (in shade: the sky's own light, violet; deepest at a lee side's foot and under a letter)
+    // (in shade: the sky's own light, violet; deepest at a lee side's foot and under him)
     const [, u] = ridgeAt(x, y);
     const steep = clamp(gx * 1.35);
     let v = 2.25 + 0.75 * (1 - clamp(-gx * 1.4)) - 0.55 * steep + 0.3 * (vn(x / 3, y / 3, 24) - 0.5);
@@ -550,71 +497,110 @@ export function sandAt(px: number, py: number, under = false): { c: RGB; shade: 
 }
 
 export interface Hit {
-  L: Letter;
+  L: Lying;
   /** x + y where it was met: what is drawn before what (the nearer the eye, the more) */
   d: number;
   z: number;
   c: RGB;
 }
-/** What picture pixel (px, py) meets of the letters before it meets the sand, or null. */
-export function letterHit(px: number, py: number, near: readonly Letter[]): Hit | null {
+/** What picture pixel (px, py) meets of the giant before it meets the sand, or null. */
+export function giantHit(px: number, py: number, near: readonly Lying[]): Hit | null {
   const a = (px + 0.5) / 32, b = (py + 0.5) / 16;
   const X = (a + b) / 2, Y = (b - a) / 2;
   const LEN = Math.hypot(SIGHT, SIGHT, 1);
   let z = 9.5;
-  for (let n = 0; n < 160; n++) {
+  for (let n = 0; n < 220; n++) {
     const x = X + z * SIGHT, y = Y + z * SIGHT;
     const up = z - quickHeight(x, y);
     if (up < 0) return null;
     let d = 99;
-    let who: Letter | null = null;
+    let who: Lying | null = null;
     for (const L of near) {
-      const q = letterAt(L, x, y, z);
+      const q = lyingAt(L, x, y, z);
       if (q < d) (d = q), (who = L);
     }
-    if (d < 0.012 && who) return { L: who, d: x + y, z, c: stone(who, x, y, z, px, py) };
-    z -= Math.max(0.006, Math.min((d * 0.8) / LEN, Math.max(0.03, up * 0.6)));
+    if (d < 0.01 && who) return { L: who, d: x + y, z, c: stone(who, x, y, z, px, py) };
+    z -= Math.max(0.005, Math.min((d * 0.8) / LEN, Math.max(0.03, up * 0.6)));
     if (z < -0.6) return null;
   }
   return null;
 }
-function stone(L: Letter, x: number, y: number, z: number, px: number, py: number): RGB {
-  const e = 0.045;
-  const nx = letterAt(L, x + e, y, z) - letterAt(L, x - e, y, z);
-  const ny = letterAt(L, x, y + e, z) - letterAt(L, x, y - e, z);
-  const nz = letterAt(L, x, y, z + e) - letterAt(L, x, y, z - e);
-  const l = Math.hypot(nx, ny, nz) || 1;
-  const N: V3 = [nx / l, ny / l, nz / l];
-  const lit = N[0] * SUN[0] + N[1] * SUN[1] + N[2] * SUN[2];
-  const by = lit <= 0.03 ? 1 : shadeAt(x + N[0] * 0.05, y + N[1] * 0.05, z + N[2] * 0.05, L);
+const F = found();
+function stone(L: Lying, x: number, y: number, z: number, px: number, py: number): RGB {
+  const up = z - quickHeight(x, y), heap = heapAt(L, x, y);
+  const d = stoneAt(L, x, y, z, F);
+  if (heap > 0.03 && (up - heap) * 0.75 < d) {
+    // (the sand blown against him: lit as the dunes are)
+    const e = 0.12;
+    const top = (a: number, b: number): number => quickHeight(a, b) + heapAt(L, a, b);
+    const gx = (top(x + e, y) - top(x - e, y)) / (2 * e), gy = (top(x, y + e) - top(x, y - e)) / (2 * e);
+    const lit = (-gx * SUN[0] - gy * SUN[1] + SUN[2]) / Math.hypot(gx, gy, 1);
+    if (lit <= 0.02 || shadeAt(x, y, z + 0.05)) return band(SAND, clamp(2.3 - 0.5 * clamp(gx), 1, 3), px, py);
+    const ru = x * 3.1 + y * 0.55 + 2.6 * vn(x / 2.4, y / 2.4, 21) + 1.1 * vn(x * 1.1, y * 1.1, 22);
+    const r = ru - Math.floor(ru);
+    return band(SAND, clamp(6.2 + (lit - 0.42) * 5 + (r < 0.17 ? -0.6 : r < 0.34 ? 0.35 : 0), 4, 9), px, py);
+  }
   const [a, b, c] = local(L, x, y, z);
-  const up = z - quickHeight(x, y);
-  // SAND LYING ON IT, where it is level enough to lie, and at its foot
-  const lies = N[2] > 0.8 && vn(x * 0.9, y * 0.9, L.seed + 50) > 0.72 - 1.5 * (N[2] - 0.8);
-  if (lies || up < 0.12 + 0.3 * vn(x * 1.6, y * 1.6, L.seed + 51)) return by ? band(SAND, 2.6, px, py) : band(SAND, 6.6 + (lit - 0.4) * 2, px, py);
-  // THE BLOCKS it was built of: great courses, a dark joint between
-  const row = Math.floor(b / 1.02);
-  const across = a / 1.7 + (row & 1) * 0.5 + 0.13;
-  const jb = Math.abs(b / 1.02 - Math.round(b / 1.02)) * 1.02 * L.size * 32;
-  const ja = Math.abs(across - Math.round(across)) * 1.7 * L.size * 32;
-  const onFace = Math.abs(c) > L.half - 0.14;
-  const joint = (jb < 0.95 || (ja < 0.95 && onFace)) && vn(a * 2, b * 2 + c, L.seed + 52) > 0.3;
-  const crack = Math.abs(vn(a * 0.8, b * 0.8 + c * 0.4, L.seed + 53) + 0.22 * vn(a * 4.5, b * 4.5 + c, L.seed + 57) - 0.6) < 0.012 && vn(a * 0.7, b * 0.7, L.seed + 54) > 0.56;
-  const block = rnd(row, Math.floor(across), L.seed + 55) - 0.5;
-  let v: number;
-  if (by) v = 1.75 + 0.75 * Math.max(0, N[2]) + 0.45 * Math.max(0, N[1]) - 0.35 * Math.max(0, N[0]) + 0.35 * block + 0.35 * clamp(1 - up / 1.2);
-  else v = 3.6 + 2.5 * lit + 0.5 * block;
-  v += 0.7 * (vn(a * 1.6 + c, b * 1.1, L.seed + 56) - 0.5);
-  if (joint || crack) v = by ? 0 : 1;
-  else if (jb < 2 && b / 1.02 - Math.round(b / 1.02) < 0 && !by) v += 0.6;
-  return band(BONE, clamp(v, 0, 6), px, py);
+  const out = (n: V3): V3 => [n[0] * L.u[0] + n[1] * L.v[0] + n[2] * L.w[0], n[0] * L.u[1] + n[1] * L.v[1] + n[2] * L.w[1], n[0] * L.u[2] + n[1] * L.v[2] + n[2] * L.w[2]];
+  const raw = F.m === Mat.Raw;
+  let N: V3;
+  if (raw) {
+    const e = 0.03;
+    const nx = stoneAt(L, x + e, y, z) - stoneAt(L, x - e, y, z), ny = stoneAt(L, x, y + e, z) - stoneAt(L, x, y - e, z), nz = stoneAt(L, x, y, z + e) - stoneAt(L, x, y, z - e);
+    const l = Math.hypot(nx, ny, nz) || 1;
+    N = [nx / l, ny / l, nz / l];
+  } else N = out(F.n);
+  const { m, plane, edge } = F;
+  const n0 = F.n, n2 = out(F.n2);
+  const lit = N[0] * SUN[0] + N[1] * SUN[1] + N[2] * SUN[2];
+  const by = lit <= 0.03 ? 1 : shadeAt(x + N[0] * 0.06, y + N[1] * 0.06, z + N[2] * 0.06, L);
+  // SAND LYING ON HIM, where he is level enough for it
+  const lies = m === Mat.Sand || (N[2] > 0.92 && vn(x * 1.1, y * 1.1, L.seed + 50) > 0.72 - 2.5 * (N[2] - 0.92));
+  if (lies) return by ? band(SAND, 2.4, px, py) : band(SAND, 6.4 + (lit - 0.4) * 2.5, px, py);
+  // (out of the sun: the sky from above, violet; what the lit sand throws back up, on what looks down at it; the side away from both nearly black)
+  const low = clamp(1 - up / 2.2);
+  const away = 0.55 * N[0] - 0.35 * N[1];
+  let v = by ? 1.75 + 1.25 * clamp(N[2]) - 1.15 * clamp(away) + 0.55 * clamp(N[1]) + 0.9 * low * clamp(0.3 - N[2]) : 4.0 + 4.3 * lit;
+  v += 0.45 * (rnd(plane, 1, L.seed + 55) - 0.5) + 0.7 * (vn(a * 0.9 + c * 0.6, b * 0.9 - c * 0.4, L.seed + 56) - 0.5);
+  if (raw) {
+    // (broken: no joint, no chisel; grain)
+    v += 0.9 * (vn(a * 3.4 + b, c * 3.4 - b, L.seed + 58) - 0.5);
+    return by ? (v > 2.2 ? RAW[0] : band(STONE, clamp(v - 0.2, 0, 2), px, py)) : band(RAW, clamp((v - 3.4) * 0.85, 0.4, 3), px, py);
+  }
+  const [jb, ja, block] = blockAt(a, b, c, n0, L.seed, L.size);
+  const k = rnd(block, 3, L.seed);
+  if (k < 0.125) v += k < 0.06 ? -0.8 : 0.7;
+  // (a joint goes out altogether here and there, oftener in the shade)
+  const seen = vn(a * 1.3 + 5, b * 1.3 + c * 1.3, L.seed + 52) > (by ? 0.52 : 0.3);
+  if (m !== Mat.Band && seen) {
+    if (Math.abs(jb) < 0.62 || ja < 0.62) v -= by ? 0.8 : 1.15;
+    else if (jb > 0 && jb < 1.7 && !by) v += 0.5;
+    else if (jb < 0 && jb > -1.6) v -= 0.25;
+  }
+  if (m === Mat.Band) v -= by ? 0.35 : 0.6;
+  // (the chisel: short strokes in patches)
+  if (!by && vn(a * 0.8 + 3, c * 0.8 + b, L.seed + 53) > 0.62) {
+    const q = (a + c * 0.7 + b * 0.4) * L.size * 7.5;
+    if (q - Math.floor(q) < 0.2 && vn(a * 5, c * 5 + b * 5, L.seed + 54) > 0.45) v -= 0.55;
+  }
+  // (cracks, few and long)
+  const crack = Math.abs(vn(a * 0.55, c * 0.55 + b * 0.4, L.seed + 57) + 0.16 * vn(a * 3.1, c * 3.1 + b, L.seed + 59) - 0.62) < 0.006;
+  if (crack && m !== Mat.Band) v -= by ? 1.2 : 2.2;
+  // (the worn edge between two flats: a line of light where the other looks to the sun, a dark one in a corner of shade)
+  if (edge >= 0 && edge * L.size < 0.05) {
+    const l2 = n2[0] * SUN[0] + n2[1] * SUN[1] + n2[2] * SUN[2];
+    if (!by) v += 0.9;
+    else if (l2 > 0.2 || n2[2] > 0.6) v += 1.1;
+  }
+  return band(STONE, clamp(v, 0, 8), px, py);
 }
-/** Whether a letter leaves a body its room at (x, y): nothing of a letter's stone between its feet and its head. */
+/** Whether the giant leaves a body its room at (x, y): nothing of his stone between its feet and its head. */
 export function clearAt(x: number, y: number): boolean {
   const h = heightAt(x, y);
-  for (const L of LETTERS) {
-    if (Math.hypot(L.at[0] - x, L.at[1] - y) > 8) continue;
-    for (let z = 0.2; z < 1.7; z += 0.3) if (letterAt(L, x, y, h + z) < 0.12) return false;
+  for (const L of GIANT) {
+    if (Math.hypot(L.at[0] - x, L.at[1] - y) > 9) continue;
+    if (heapAt(L, x, y) > 0.42) return false;
+    for (let z = 0.2; z < 1.7; z += 0.3) if (stoneAt(L, x, y, h + z) < 0.12) return false;
   }
   return true;
 }

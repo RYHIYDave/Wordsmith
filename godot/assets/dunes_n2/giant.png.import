@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://55sxpnsmocqr"
-path="res://.godot/imported/letters.png-707f424a23fc1ca0776f46cb0f77c5b4.ctex"
+uid="uid://bgjl3u6yaqiop"
+path="res://.godot/imported/giant.png-9e16621d3e89830441ac404ec7447b86.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dunes_n1/letters.png"
-dest_files=["res://.godot/imported/letters.png-707f424a23fc1ca0776f46cb0f77c5b4.ctex"]
+source_file="res://assets/dunes_n2/giant.png"
+dest_files=["res://.godot/imported/giant.png-9e16621d3e89830441ac404ec7447b86.ctex"]
 
 [params]
 

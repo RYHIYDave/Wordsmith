@@ -4,13 +4,13 @@ import type { Px } from '../engine/px';
 import type { V3 } from './skeleton';
 import { DESERT_SIDES } from './desert_kit';
 import type { Canvas, Clip } from './desert_kit';
-import { JK_CANVAS, JK_CLIPS, jackal, jkChest, jkJaws, jkPaws } from './desert_jackal';
+import { JK_CANVAS, JK_CLIPS, JK_MORE, jackal, jkChest, jkJaws, jkPaws } from './desert_jackal';
 import type { JkPose } from './desert_jackal';
 import { GB_CANVAS, GB_CLIPS, gbChest, gbJaws, grub } from './desert_grub';
 import type { GbPose } from './desert_grub';
 import { DD_CANVAS, DD_CLIPS, ddFront, ddHeart, dustDevil } from './desert_devil';
 import type { DdPose } from './desert_devil';
-import { AH_CLIPS, RD_CANVAS, RD_CLIPS, RD_MORE, ahChest, ahFeet, ahNock, ahSkull, archer, raider, rdChest, rdFeet, rdPoint, rdSkull } from './desert_raider';
+import { AH_CLIPS, AH_MORE, RD_CANVAS, RD_CLIPS, RD_MORE, ahChest, ahFeet, ahNock, ahSkull, archer, raider, rdChest, rdFeet, rdPoint, rdSkull } from './desert_raider';
 import type { AhPose, RdPose } from './desert_raider';
 import { GS_CANVAS, GS_CLIPS, gsChest, gsFeet, gsHead, gsJoints, gsSkull, sandGiant } from './desert_giant';
 import type { GsPose } from './desert_giant';
@@ -38,12 +38,12 @@ const SIDES = DESERT_SIDES.map((s) => s.yaw) as unknown as readonly [number, num
 const kind = <P>(k: Kind<P>): Kind<never> => k as unknown as Kind<never>;
 export const DESERT: Record<string, Kind<never>> = {
   // (from behind, a few degrees more side-on: seen dead along its back from above, it looked to be climbing)
-  jackal: kind<JkPose>({ C: JK_CANVAS, yaws: [52, 114, -52, 246], clips: JK_CLIPS, paint: (y, p) => jackal(y, p).px, weapon: jkJaws, chest: jkChest, tall: () => 34, feet: (p) => ({ at: jkPaws(p), down: 1.1 }) }),
+  jackal: kind<JkPose>({ C: JK_CANVAS, yaws: [52, 114, -52, 246], clips: JK_CLIPS, more: JK_MORE, paint: (y, p) => jackal(y, p).px, weapon: jkJaws, chest: jkChest, tall: () => 34, feet: (p) => ({ at: jkPaws(p), down: 1.1 }) }),
   grub: kind<GbPose>({ C: GB_CANVAS, yaws: SIDES, clips: GB_CLIPS, paint: (y, p) => grub(y, p).px, weapon: gbJaws, chest: gbChest, tall: () => 28 }),
   devil: kind<DdPose>({ C: DD_CANVAS, yaws: SIDES, clips: DD_CLIPS, paint: (y, p) => dustDevil(y, p).px, weapon: ddFront, chest: ddHeart, tall: (p) => p.high }),
   raider: kind<RdPose>({ C: RD_CANVAS, yaws: SIDES, clips: RD_CLIPS, more: RD_MORE, paint: (y, p) => raider(y, p).px, weapon: rdPoint, chest: rdChest, tall: rdSkull, feet: (p) => ({ at: rdFeet(p), down: 2.6 }) }),
   // (from behind, a few degrees round, so that the bow's bend shows past him)
-  archer: kind<AhPose>({ C: RD_CANVAS, yaws: [45, 106, -45, 254], clips: AH_CLIPS, paint: (y, p) => archer(y, p).px, weapon: ahNock, chest: ahChest, tall: ahSkull, feet: (p) => ({ at: ahFeet(p), down: 2.6 }) }),
+  archer: kind<AhPose>({ C: RD_CANVAS, yaws: [45, 106, -45, 254], clips: AH_CLIPS, more: AH_MORE, paint: (y, p) => archer(y, p).px, weapon: ahNock, chest: ahChest, tall: ahSkull, feet: (p) => ({ at: ahFeet(p), down: 2.6 }) }),
   giant: kind<GsPose>({ C: GS_CANVAS, yaws: SIDES, clips: GS_CLIPS, paint: (y, p) => sandGiant(y, p).px, weapon: gsHead, chest: gsChest, tall: gsSkull, feet: (p) => ({ at: gsFeet(p), down: 9 }) }),
 };
 

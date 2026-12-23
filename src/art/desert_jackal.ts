@@ -279,4 +279,14 @@ const DIE: Clip<JkPose> = {
     return (f) => { const q = legs(f); const up = smooth((f - 9) / 3); return { ...q, paws: q.paws.map((p, i): V3 => (under[i] ? (f >= 10 ? lies[i] : p) : [p[0], p[1] + Math.sign(p[1]) * 3 * up, p[2]])) as unknown as JkPose['paws'] }; };
   })(),
 };
+/** LYING, its belly in the sand, its muzzle on its forepaws, one ear always up; and up from there, its forelegs first, a stretch in it. */
+const JK_LIE: JkPose = { ...JK_STAND, at: [0, 0, -15.5], pitch: -2, arch: -1, neck: 26, turn: 12, gape: 0.05, ears: 0.55, tail: -76, paws: [[24, 4, 1.1], [21, -4, 1.1], [-7, 6, 1.1], [-9, -6, 1.1]] };
+const LIE: Clip<JkPose> = { frames: 60, loop: true, pose: (f) => { const b = Math.sin((f / 60) * TAU); return { ...JK_LIE, at: [0, 0, -15.5 + b * 0.5], ears: 0.35 + 0.3 * Math.max(0, Math.sin((f / 60) * TAU * 2 + 1)) ** 6 }; } };
+const LIEUP: Clip<JkPose> = {
+  frames: 18,
+  pose: keyed<JkPose>(JK_LIE, [
+    [0, {}], [3, { neck: -14, turn: 0, ears: 0 }], [9, { at: [-3, 0, -7], pitch: 14, neck: -10, gape: 0.5, mane: 0.6, paws: [[20, 3.6, 1.1], [15, -3.6, 1.1], [-13, 3.4, 1.1], [-17, -3.4, 1.1]] }], [18, { ...JK_STAND, mane: 0.4 }],
+  ]),
+};
+export const JK_MORE = { lie: LIE, lieup: LIEUP };
 export const JK_CLIPS = { stand: STAND, walk: RUN, attack: LEAP, hurt: HURT, die: DIE };

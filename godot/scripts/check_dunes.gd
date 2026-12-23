@@ -1,10 +1,12 @@
 ## THE OPEN DUNES' CHECKS AND PICTURES (`--only=dunes --desert=1 --place=dunes --shots=<dir> --phone=1266x585 --touch=1`), by `--dunes=`:
-##   stills   (or none given) pictures: where he comes in, the crest, the hollow, behind a letter, the soft sand, the bowl
+##   stills   (or none given) pictures: where he comes in, the crest, the hollow, behind the giant, the soft sand, the bowl
 ##   rules    everything reached; the banks carry him back; the soft sand; the packs held, poured and risen; the floor's encounters' places
 ##   play     `--trial=10`: a hero as the level select makes him walks and fights it to the bowl: how long, how many awake at once
 ##   film     about a minute from his first step to the bowl through the hordes (with --write-movie)
 ##   cost     the worst screens' draw calls and frame times (`--costat=dunes` or a floor's name, beside it on the same machine)
 ##   over     the whole floor from above
+##   waits    a pack of raiders, one of jackals: waiting, noticing him, up
+##   giant    each of the great stones in turn, the hero before it: one picture each (`--stones=0,5,8` those alone)
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -57,6 +59,8 @@ func run(main, hero, d: String) -> void:
 		"film": await _go(true)
 		"over": await _over()
 		"lanes": await _lanes()
+		"giant": await _giant()
+		"waits": await _waits()
 		_: await _stills()
 	print("DUNES DONE%s" % ("" if _bad == 0 else ": %d WRONG" % _bad))
 
@@ -92,11 +96,11 @@ func _stills() -> void:
 	await M._snap_plain(dir + "/crest.png")
 	await _at(Vector2(D.land["spots"]["middle"][0], D.land["spots"]["middle"][1]), 1.0)
 	await M._snap_plain(dir + "/hollow.png")
-	# (behind a letter: the nearest place he can stand from which one covers him)
+	# (behind the giant: the nearest place he can stand from which one covers him)
 	var c := Vector2(D.land["spots"]["middle"][0], D.land["spots"]["middle"][1])
 	for k in 900:
 		var p: Vector2 = c + Vector2.from_angle(k * 2.4) * (2.0 + k * 0.015)
-		if M.map.fits(p.x, p.y, 0.4) and D._behind(p, 8.0) and D._behind(p + Vector2(0.5, -0.5), 8.0) and D._behind(p + Vector2(-0.5, 0.5), 8.0) and D._letter_boxes.any(func(b): return b[0].grow(-60.0).has_point(D.on_screen(p) - Vector2(0, 30)) and float(b[1]) > (p.x + p.y) * 16.0 + 40.0):
+		if M.map.fits(p.x, p.y, 0.4) and D._behind(p, 8.0) and D._behind(p + Vector2(0.5, -0.5), 8.0) and D._behind(p + Vector2(-0.5, 0.5), 8.0) and D._giant_boxes.any(func(b): return b[0].grow(-60.0).has_point(D.on_screen(p) - Vector2(0, 30)) and float(b[1]) > (p.x + p.y) * 16.0 + 40.0):
 			await _at(p, 0.8)
 			break
 	await M._snap_plain(dir + "/behind.png")
@@ -107,6 +111,67 @@ func _stills() -> void:
 	await M._snap_plain(dir + "/bowl_top.png")
 	await _at(Vector2(D.land["spots"]["boss"][0], D.land["spots"]["boss"][1]) + Vector2(-3, 4), 0.9)
 	await M._snap_plain(dir + "/bowl.png")
+
+
+func _waits() -> void:
+	h.unhurt = true
+	for kind in ["dune_raider", "dune_jackal"]:
+		for id in D._packs:
+			var P: Dictionary = D._packs[id]
+			if P["how"] != "open" or not P["all"].any(func(m): return is_instance_valid(m) and m.kind == kind):
+				continue
+			var c: Vector2 = P["at"]
+			var ways := {}
+			for m in P["all"]:
+				if m.h2.a1.has("wait"):
+					ways[m.h2.a1["wait"]["way"]] = ways.get(m.h2.a1["wait"]["way"], 0) + 1
+			var near := 99.0
+			for a in 32:
+				var p: Vector2 = c + Vector2.from_angle(a * TAU / 32.0) * 14.0
+				if M.map.fits(p.x, p.y, 0.4) and D.edge(p.x, p.y) < 0.0 and absf((p - c).x - (p - c).y) < near:
+					near = absf((p - c).x - (p - c).y)
+					h.world = p
+			h.home = h.world
+			D._stream(true)
+			await M._wait(0.7)
+			var cam: Camera2D = M.get_viewport().get_camera_2d()
+			cam.offset += D.on_screen(c) - D.on_screen(h.world)
+			await M._wait(0.3)
+			await M._snap_plain(dir + "/%s_0.png" % kind)
+			var up: Array = P["all"].filter(func(m): return is_instance_valid(m) and m.h2.a1.has("wait"))
+			var t := 0.0
+			var ends := {}
+			h.world = c + (h.world - c).normalized() * 9.0
+			for k in 60:
+				await M.get_tree().process_frame
+				t += 1.0 / 30.0
+				for m in up:
+					if is_instance_valid(m) and not m.held_in and not ends.has(m):
+						ends[m] = t
+				if k in [8, 16, 26]:
+					await M._snap_plain(dir + "/%s_%d.png" % [kind, k])
+			cam.offset = Vector2.ZERO
+			_is(ends.size() == up.size() and not up.is_empty(), "%s: they wait as %s; %d of %d up, the first at %.2f s, the last at %.2f s" % [kind, ways, ends.size(), up.size(), 0.0 if ends.is_empty() else ends.values().min(), 0.0 if ends.is_empty() else ends.values().max()])
+			break
+
+
+## Before each of the great stones (land.json `stones`), as near below it on the screen as he can stand.
+func _giant() -> void:
+	h.unhurt = true
+	var S: Array = D.land["stones"]
+	var some: String = M._arg("stones")
+	for i in S.size():
+		if some != "" and not some.split(",").has(str(i)):
+			continue
+		var c := Vector2(S[i][0], S[i][1])
+		var best := c + Vector2(4, 4)
+		for k in 60:
+			var p := c + Vector2(1, 1).normalized().rotated(0.12 * (k % 5 - 2)) * (3.2 + (k / 5) * 0.4)
+			if M.map.fits(p.x, p.y, 0.4) and D.edge(p.x, p.y) < 0.0:
+				best = p
+				break
+		await _at(best, 1.6)
+		await M._snap_plain(dir + "/stone_%02d.png" % i)
 
 
 ## Every tile he can walk to from where he comes in.
@@ -322,7 +387,7 @@ func _go(film: bool) -> void:
 		elif film and close and fmod(t, 4.0) < 1.0:
 			go = Vector2.ZERO
 			h._turn((target.world - h.world).normalized())
-		# (round what stands before him: a letter)
+		# (round what stands before him: the giant)
 		if go.length() > 0.1:
 			var w := go.normalized()
 			for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
@@ -546,7 +611,7 @@ func _cost() -> void:
 				if see.has_point(D._prints.get_instance_transform_2d(i).origin):
 					prints += 1
 			var boxes := 0.0
-			for b in D._letter_boxes:
+			for b in D._giant_boxes:
 				boxes += (b[0] as Rect2).intersection(see).get_area()
-			print("DUNES COST   on that screen, thousands of dots each shader is asked for: the ground 739; the letters %d at most; %d prints %d; %d strips of wind %d at most, about a third of them blowing" % [int(boxes / 1000.0), prints, int(prints * 0.54), strips, int(strips * 5.7)])
+			print("DUNES COST   on that screen, thousands of dots each shader is asked for: the ground 739; the giant %d at most; %d prints %d; %d strips of wind %d at most, about a third of them blowing" % [int(boxes / 1000.0), prints, int(prints * 0.54), strips, int(strips * 5.7)])
 	print("DUNES DONE")

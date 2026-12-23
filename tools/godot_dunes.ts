@@ -3,16 +3,17 @@
 //   layout.json, monsters.json      the floor's grid and what stands on it, as every floor's; land.json: what only the desert has
 //   heights.bin.gz, shade.bin.gz    the land's height, HG to a tile (float32, picture pixels); 1 where the sand is in shade
 //   g_<x>_<y>.png                   THE GROUND, in blocks of BLOCK picture pixels: the sand alone, whatever stands on it
-//   letters.png, letters.json       THE LETTERS, a layer of their own: slices by depth, the shadows they throw, the tiles they stand on
+//   giant.png, giant.json           THE FALLEN GIANT, a layer of his own: slices by depth, the shadows he throws, the tiles he lies on
 //   chest.png                       the chests, shut and open
 //   npx tsx tools/godot_dunes.ts            all of it, four hands at once (about four minutes)
-//   ... --data | --letters | --ground       that part alone. The letters alone may be changed or taken away: nothing else is touched.
+//   ... --data | --giant | --ground         that part alone. The giant alone may be changed or taken away: nothing else is touched.
+//   ... --look 0,5 --to <dir>               those of his pieces as they will lie, on their own sand: a picture each, nothing baked
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
-import { BANK_END, GATES, GR, LAND, LAYING, LETTERS, PANS, SAND, SOFT, SPOTS, STONES, WAY, WAY_LONG, ZPX, along, beyond, clearAt, crests, foldAt, gridRows, heightAt, letterHit, openAt, quickHeight, ridgeAt, sandAt, shadeAt, useGrid, wordsOf } from '../src/art/dunes';
+import { BANK_END, GATES, GIANT, GR, LAND, LAYING, PANS, SAND, SOFT, SPOTS, STONES, WAY, WAY_LONG, ZPX, along, beyond, clearAt, crests, foldAt, giantHit, gridRows, heightAt, openAt, quickHeight, ridgeAt, sandAt, shadeAt, useGrid } from '../src/art/dunes';
 import { Px } from '../src/engine/px';
 import { trunk } from '../src/art/props';
 import { encodePng } from './png.mjs';
@@ -46,8 +47,8 @@ const part = opt('--part');
 const [hand] = part ? [Number(opt('--hand'))] : [0];
 const { w, h } = LAND;
 
-const hands = (what: string): Promise<void> => Promise.all(Array.from({ length: HANDS }, (_, i) => new Promise<void>((ok, no) => {
-  spawn('npx', ['tsx', 'tools/godot_dunes.ts', '--part', what, '--hand', String(i)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${what} ${i}: ${c}`)) : ok()));
+const hands = (what: string, more: string[] = []): Promise<void> => Promise.all(Array.from({ length: HANDS }, (_, i) => new Promise<void>((ok, no) => {
+  spawn('npx', ['tsx', 'tools/godot_dunes.ts', '--part', what, '--hand', String(i), ...more], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${what} ${i}: ${c}`)) : ok()));
 }))).then(() => undefined);
 const readGrid = (): void => {
   const b = Buffer.concat(Array.from({ length: HANDS }, (_, i) => fs.readFileSync(`${GRID}_${i}`)));
@@ -85,16 +86,16 @@ if (part === 'grid') {
     for (let j = 0; j < BLOCK; j++) for (let i = 0; i < BLOCK; i++) d[j * BLOCK + i] = SAND.indexOf(sandAt(bx * BLOCK + i, by * BLOCK + j)!.c) * TONE;
     fs.writeFileSync(`${OUT}/g_${bx}_${by}.png`, greyPng(BLOCK, BLOCK, d));
   });
-} else if (part === 'letters') {
+} else if (part === 'giant') {
   readGrid();
   const out: object[] = [];
-  LETTERS.forEach((L, n) => {
+  GIANT.forEach((L, n) => {
     if (n % HANDS !== hand) return;
     const [gx, gy] = on(L.at[0], L.at[1]).map(Math.round);
-    const R = 340;
+    const R = 420;
     const hits = new Map<number, { d: number; c: readonly number[] }>();
     for (let y = -R; y < R; y++) for (let x = -R; x < R; x++) {
-      const q = letterHit(gx + x, gy + y, [L]);
+      const q = giantHit(gx + x, gy + y, [L]);
       if (q) hits.set((y + R) * R * 2 + x + R, { d: q.d, c: q.c });
     }
     const by = new Map<number, { x: number; y: number; c: readonly number[] }[]>();
@@ -113,17 +114,63 @@ if (part === 'grid') {
       const q = sandAt(x, y, true);
       if (q) dark.push({ x, y, c: q.c });
     }
-    const near = LETTERS.slice(0, n).filter((o) => Math.hypot(o.at[0] - L.at[0], o.at[1] - L.at[1]) < 26).map((o) => on(o.at[0], o.at[1]).map(Math.round));
+    const near = GIANT.slice(0, n).filter((o) => Math.hypot(o.at[0] - L.at[0], o.at[1] - L.at[1]) < 26).map((o) => on(o.at[0], o.at[1]).map(Math.round));
     const mine = dark.filter((p) => !near.some(([ox, oy]) => p.x >= ox - 260 && p.x < ox + 640 && p.y >= oy - 200 && p.y < oy + 330));
     if (mine.length) slices.push(box(mine, -1));
     for (const s of slices) out.push({ ...s, px: [...s.px], id: L.id });
   });
-  fs.writeFileSync(`${GRID}_letters_${hand}`, JSON.stringify(out));
+  fs.writeFileSync(`${GRID}_giant_${hand}`, JSON.stringify(out));
 }
 
-/** THE LETTERS packed on one sheet, and the tiles they stand on. */
-function packLetters(): void {
-  const slices: (Slice & { id: string })[] = Array.from({ length: HANDS }, (_, i) => JSON.parse(fs.readFileSync(`${GRID}_letters_${i}`, 'utf8'))).flat().map((s) => ({ ...s, px: new Map(s.px) }));
+if (part === 'look') {
+  readGrid();
+  opt('--of').split(',').map(Number).forEach((i, n) => {
+    if (n % HANDS !== hand) return;
+    const L = GIANT[i];
+    const [gx, gy] = on(L.at[0], L.at[1]).map(Math.round);
+    const W = 760, H = 600, d = new Uint8Array(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const px = gx - 330 + x, py = gy - 330 + y;
+      const c = giantHit(px, py, [L])?.c ?? (sandAt(px, py, true) ?? sandAt(px, py)!).c;
+      d.set([...c, 255], (y * W + x) * 4);
+    }
+    fs.writeFileSync(`${opt('--to')}/look_${LAYING}_${String(i).padStart(2, '0')}_${L.piece}.png`, encodePng(W, H, d));
+  });
+}
+
+/** Whoever and whatever is laid on the floor already and stands where he lies now: set down on the nearest ground he can be reached on. Nobody else is touched. */
+function roomFor(shut: Set<number>): number {
+  const read = (f: string): any => JSON.parse(fs.readFileSync(`${OUT}/${f}.json`, 'utf8'));
+  if (!['monsters', 'layout', 'land'].every((f) => fs.existsSync(`${OUT}/${f}.json`))) return 0;
+  const who = read('monsters'), lay = read('layout'), land = read('land');
+  const tile = (x: number, y: number): number => Math.floor(y) * w + Math.floor(x);
+  const seen = new Set<number>([tile(lay.start.x, lay.start.y)]), todo = [...seen];
+  while (todo.length) { const i = todo.pop()!; for (const k of [i - 1, i + 1, i - w, i + w]) if (!seen.has(k) && lay.walk[k] && !shut.has(k)) seen.add(k), todo.push(k); }
+  const taken: [number, number][] = who.monsters.map((m: { x: number; y: number }) => [m.x, m.y]);
+  let n = 0;
+  const near = (x: number, y: number, room: number): [number, number] => {
+    for (let k = 1; k < 4000; k++) {
+      const a = k * 2.39996, r = 0.12 * Math.sqrt(k) * 1.6, p = Math.round((x + Math.cos(a) * r) * 100) / 100, q = Math.round((y + Math.sin(a) * r) * 100) / 100;
+      if ([[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].every(([u, v]) => seen.has(tile(p + u, q + v))) && beyond(p, q) < -1 && taken.every(([u, v]) => (u === x && v === y) || Math.hypot(u - p, v - q) > room)) return n++, taken.push([p, q]), [p, q];
+    }
+    throw new Error(`no room near ${x}, ${y}`);
+  };
+  for (const m of who.monsters) if (!seen.has(tile(m.x, m.y))) [m.x, m.y] = near(m.x, m.y, 1);
+  for (const p of lay.props) if (shut.has(p.ty * w + p.tx) || ![-1, 1, -w, w].some((d) => seen.has(p.ty * w + p.tx + d))) {
+    const [x, y] = near(p.x, p.y, 1);
+    lay.walk[p.ty * w + p.tx] = 1;
+    [p.tx, p.ty] = [Math.floor(x), Math.floor(y)];
+    [p.x, p.y] = [p.tx + 0.5, p.ty + 0.5];
+    lay.walk[p.ty * w + p.tx] = 0;
+  }
+  if (!seen.has(tile(land.word[0], land.word[1]))) land.word = near(land.word[0], land.word[1], 0.8);
+  if (n) for (const [f, j] of [['monsters', who], ['layout', lay], ['land', land]] as const) fs.writeFileSync(`${OUT}/${f}.json`, JSON.stringify(j));
+  return n;
+}
+
+/** HIS PIECES packed on one sheet, and the tiles they lie on. */
+function packGiant(): void {
+  const slices: (Slice & { id: string })[] = Array.from({ length: HANDS }, (_, i) => JSON.parse(fs.readFileSync(`${GRID}_giant_${i}`, 'utf8'))).flat().map((s) => ({ ...s, px: new Map(s.px) }));
   slices.sort((a, b) => b.h - a.h);
   const W = 2048;
   const shelves: { y: number; h: number; x: number }[] = [];
@@ -135,7 +182,7 @@ function packLetters(): void {
     f.x += s.w + 1;
     return p;
   });
-  if (H > 4096) throw new Error(`the letters' sheet is ${H} high`);
+  if (H > 4096) throw new Error(`the giant's sheet is ${H} high`);
   // (a byte a dot, as the ground: 0 nothing, else which of `tones`, INK apart)
   const d = new Uint8Array(W * H);
   const tones: string[] = [];
@@ -147,11 +194,11 @@ function packLetters(): void {
       d[(put[n].sy + Math.floor(k / s.w)) * W + put[n].sx + (k % s.w)] = (t + 1) * INK;
     }
   });
-  if (tones.length * INK > 255) throw new Error(`${tones.length} tones in the letters`);
-  fs.writeFileSync(`${OUT}/letters.png`, greyPng(W, H, d));
+  if (tones.length * INK > 255) throw new Error(`${tones.length} tones in the giant`);
+  fs.writeFileSync(`${OUT}/giant.png`, greyPng(W, H, d));
   const solid: number[] = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (![[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.2], [0.5, 0.8]].every(([u, v]) => clearAt(x + u, y + v))) solid.push(y * w + x);
-  // (NO PEN: open ground shut in by a letter is part of it)
+  // (NO PEN: open ground shut in by a piece is part of it)
   const shut = new Set(solid);
   const seen = new Uint8Array(w * h);
   const todo = [Math.floor(SPOTS.start[1]) * w + Math.floor(SPOTS.start[0])];
@@ -162,10 +209,9 @@ function packLetters(): void {
   }
   let penned = 0;
   for (let i = 0; i < w * h; i++) if (!seen[i] && !shut.has(i) && openAt((i % w) + 0.5, Math.floor(i / w) + 0.5) && STONES.some((s) => Math.hypot(s[0] - (i % w), s[1] - Math.floor(i / w)) < 8)) solid.push(i), penned++;
-  fs.writeFileSync(`${OUT}/letters.json`, JSON.stringify({ solid, tones, tone: INK, slices: slices.map((s, n) => ({ id: s.id, d: s.d, x: s.x, y: s.y, w: s.w, h: s.h, ...put[n] })) }));
-  const said = wordsOf(LETTERS.map((L) => L.ch));
-  if (said.length) throw new Error(`the letters spell ${said.join(', ')}`);
-  console.log(`letters: ${LETTERS.map((L) => L.ch).join(' ')} (no word of two or three among them), ${slices.length} slices on ${W} x ${H}; ${solid.length} tiles stood on, ${penned} of them pens closed`);
+  fs.writeFileSync(`${OUT}/giant.json`, JSON.stringify({ solid, tones, tone: INK, slices: slices.map((s, n) => ({ id: s.id, d: s.d, x: s.x, y: s.y, w: s.w, h: s.h, ...put[n] })) }));
+  const moved = roomFor(new Set(solid));
+  console.log(`giant: ${GIANT.map((L) => L.piece).join(' ')}: ${slices.length} slices on ${W} x ${H}; ${solid.length} tiles lain on, ${penned} of them pens closed; ${moved} that stood where he lies set down beside him`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -227,7 +273,7 @@ function data(): void {
   }
   fs.writeFileSync(`${OUT}/heights.bin.gz`, zlib.gzipSync(Buffer.from(hs.buffer), { level: 9 }));
   fs.writeFileSync(`${OUT}/shade.bin.gz`, zlib.gzipSync(sh, { level: 9 }));
-  const solid = new Set<number>(JSON.parse(fs.readFileSync(`${OUT}/letters.json`, 'utf8')).solid);
+  const solid = new Set<number>(JSON.parse(fs.readFileSync(`${OUT}/giant.json`, 'utf8')).solid);
   const tiles: number[] = [], walk: number[] = [], chart: number[] = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const open = x > 1 && y > 1 && x < w - 2 && y < h - 2 && openAt(x + 0.5, y + 0.5);
@@ -315,14 +361,14 @@ function data(): void {
     props, doors: [], stairs: [], waypoint: null, hazards: [], levers: [], packs: Object.keys(waits).map(Number), arena: null,
   }));
   const r2 = (v: number): number => Math.round(v * 100) / 100;
-  // (a word lying in the shade under the hollow's A; the clear place kept in the bowl for the way home, on its far side)
+  // (a word lying in the shade in the shade of the hollow's first piece; the clear place kept in the bowl for the way home, on its far side)
   const under = STONES[5];
   let word: [number, number] = [under[0], under[1]];
   for (let k = 0; k < 300; k++) { const a = k * 2.4, r = 1.5 + k * 0.03; const x = under[0] + Math.cos(a) * r, y = under[1] + Math.sin(a) * r; if (free(x, y) && x > under[0]) { word = [r2(x), r2(y)]; break; } }
   const home = [SPOTS.boss[0] + 4.6, SPOTS.boss[1] - 5.2];
   fs.writeFileSync(`${OUT}/land.json`, JSON.stringify({
     w, h, hg: HG, block: BLOCK, blocks: blocks().sort((a, b) => a[1] - b[1] || a[0] - b[0]), spots: SPOTS, way: WAY.map((p) => p.map(r2)), way_long: r2(WAY_LONG), bank_end: BANK_END, soft: SOFT.map((q) => q.map(r2)),
-    pans: PANS.map((p) => p.map(r2)), gates: GATES, word, home, waits, chart: chart.join(''), tone: TONE, sand: SAND.map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`), edge: Array.from({ length: w * h }, (_, i) => Math.round(clampE(beyond((i % w) + 0.5, Math.floor(i / w) + 0.5)) * 10)),
+    pans: PANS.map((p) => p.map(r2)), stones: STONES.map((p) => p.map(r2)), gates: GATES, word, home, waits, chart: chart.join(''), tone: TONE, sand: SAND.map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`), edge: Array.from({ length: w * h }, (_, i) => Math.round(clampE(beyond((i % w) + 0.5, Math.floor(i / w) + 0.5)) * 10)),
     crests: crests().map((c) => [c[0], c[1], c[2] * ZPX, c[3]].map(r2)),
   }));
   // THE CHESTS: the game's own, in sun-bleached wood and brass
@@ -339,9 +385,10 @@ const clampE = (v: number): number => Math.max(-9, Math.min(12, v));
 if (!part) {
   const all = args.length === 0;
   const t0 = Date.now();
-  await hands('grid');
-  if (all || args.includes('--letters')) await hands('letters').then(() => (readGrid(), packLetters()));
-  if (args.includes('--pack')) readGrid(), packLetters();
+  if (!args.includes('--old')) await hands('grid');
+  if (args.includes('--look')) await hands('look', ['--of', opt('--look'), '--to', opt('--to')]);
+  if (all || args.includes('--giant')) await hands('giant').then(() => (readGrid(), packGiant()));
+  if (args.includes('--pack')) readGrid(), packGiant();
   if (all || args.includes('--data')) data();
   if (all || args.includes('--ground')) {
     for (const f of fs.readdirSync(OUT)) if (/^g(round)?_.*\.png(\.import)?$/.test(f)) fs.rmSync(`${OUT}/${f}`);

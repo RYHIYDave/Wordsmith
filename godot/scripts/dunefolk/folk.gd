@@ -156,6 +156,7 @@ static func others_on(m, hero) -> int:
 # --- its pictures ---
 
 const Ink := preload("res://scripts/dunefolk/ink.gd")
+const Waiting := preload("res://scripts/dunefolk/waiting.gd")
 
 func shown(m) -> Dictionary:
 	return dyed(m, a1)
@@ -167,6 +168,9 @@ static func dyed(m, a1) -> Dictionary:
 	# (coming up through the sand, cut off at it: that cut is kept till it is up)
 	if not (m.held_in and m._sprite.material != null and m._sprite.material.has_meta("cut")):
 		m._sprite.material = Ink.ink(dir_of(m.kind), m.kind)
+	# (sitting, lying, at his blade, before he has noticed the hero: waiting.gd)
+	if a1 is Dictionary and a1.has("wait") and not m.dead:
+		return Waiting.shown(m, a1)
 	return {}
 
 

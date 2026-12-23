@@ -4,9 +4,9 @@
 ##     walks, falls or is drawn on the floor rises and sinks with the dunes. No slope hides the ground behind it.
 ##   THE GROUND comes in by blocks round him (512 dots a side, a byte a dot, coloured by a shader): those the screen shows and a
 ##     margin; the rest let go of.
-##   THE LETTERS are a layer of their own (letters.json, letters.png): slices among what stands, so that a body goes behind, under
-##     and before them; their shadows; the tiles they stand on. Taken away or changed for others, the ground and the way are the same.
-##     One that stands before him turns clear round him, as the walls of other floors do (look.gd SEE_ONE's oval).
+##   THE FALLEN GIANT is a layer of his own (giant.json, giant.png; src/art/dunes_giant.ts): slices among what stands, so that a body goes
+##     behind, under and before him; his shadows; the tiles he lies on. Taken away or changed, the ground and the way are the same.
+##     A piece that stands before the hero turns clear round him, as the walls of other floors do (look.gd SEE_ONE's oval).
 ##   THE PRINTS: one MultiMesh of PRINTS marks, the oldest used again; the wind fills each in FILL seconds (its own shader).
 ##   THE BLOWING SAND: one MultiMesh of strips along the crests, drawn by a shader; on a phone that runs slow it is thinned, then
 ##     put away (WIND), before anything else is.
@@ -287,6 +287,9 @@ const GIVE_UP := 22.0
 const SEEN_MOST := 70
 const LEFT := 6.5
 const WAKE := {"open": 13.0, "over": 14.0, "under": 3.6}
+## (a pack that sits, lies and sharpens its blades is seen at it before it notices him)
+const SEEN_WAITING := 10.5
+const Waiting := preload("res://scripts/dunefolk/waiting.gd")
 const SOFT_PACE := 0.42
 const KNEE := 13.0
 
@@ -325,8 +328,8 @@ var _coming := {}
 ## (how far past the screen a block is kept once it is up, blocks)
 var keep := 1.1
 var _all_blocks := {}
-var _letter_mat: ShaderMaterial
-var _letter_boxes: Array = []
+var _giant_mat: ShaderMaterial
+var _giant_boxes: Array = []
 var _chests := {}
 var _packs := {}
 var _skirt: Sprite2D
@@ -395,7 +398,7 @@ func on_screen(p: Vector2) -> Vector2:
 	return Iso.to_screen(p.x, p.y) - Vector2(0, at(p.x, p.y))
 
 
-## The small map's colour of tile `i`: crests light, shade dark, the letters bone, the bowl its own.
+## The small map's colour of tile `i`: crests light, shade dark, the giant bone, the bowl its own.
 const CHART := ["#6b4c50", "#7a5570", "#c48f5a", "#dcae6c", "#ffe9b0", "#e8a050"]
 var _chart_c: PackedColorArray = []
 func chart(i: int, lit: bool) -> Color:
@@ -436,14 +439,14 @@ static func _mat(code: String) -> ShaderMaterial:
 	return m
 
 
-## Laid as the place is built: the sand under everything, the letters among what stands, the tiles they stand on shut.
+## Laid as the place is built: the sand under everything, the giant among what stands, the tiles he lies on shut.
 func lay(ground: Node2D, map) -> void:
 	Iso.land = self
 	_ground = ground
 	_ground_mat = _mat(TONES)
 	_ground_mat.set_shader_parameter("tones", _tones(land["sand"]))
 	_ground_mat.set_shader_parameter("step_of", float(land["tone"]))
-	_lay_letters(map)
+	_lay_giant(map)
 	_make_prints()
 	_casts = Node2D.new()
 	_casts.draw.connect(_draw_casts)
@@ -457,7 +460,7 @@ func lay(ground: Node2D, map) -> void:
 	stands.add_child(_skirt)
 
 
-## Begun once everyone is on the floor: the packs held where they wait, the word laid in the letters' shade.
+## Begun once everyone is on the floor: the packs held where they wait, the word laid in the giant's shade.
 func begin() -> void:
 	_packs = {}
 	for m in monsters.list:
@@ -472,6 +475,9 @@ func begin() -> void:
 		m.held_in = true
 		if _packs[id]["how"] == "under":
 			m.set_meta("row_hidden", true)
+	for P in _packs.values():
+		if P["how"] == "open":
+			Waiting.deal(P["all"])
 	var loot = main.loot
 	var pool: Array = loot.drops_at(loot.power()).filter(func(w): return loot.pics.has("word:" + str(w)))
 	if not pool.is_empty():
@@ -528,7 +534,7 @@ func _put_block(k: Vector2i, tex: Texture2D) -> void:
 	_blocks[k] = s
 
 
-const LETTERS := """
+const GIANT := """
 shader_type canvas_item;
 uniform vec4 tones[24] : source_color;
 uniform float step_of = 11.0;
@@ -558,14 +564,14 @@ void fragment() {
 """
 
 
-func _lay_letters(map) -> void:
-	if not FileAccess.file_exists(DIR + "letters.json"):
+func _lay_giant(map) -> void:
+	if not FileAccess.file_exists(DIR + "giant.json"):
 		return
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "letters.json"))
-	var sheet: Texture2D = load(DIR + "letters.png")
-	_letter_mat = _mat(LETTERS)
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "giant.json"))
+	var sheet: Texture2D = load(DIR + "giant.png")
+	_giant_mat = _mat(GIANT)
 	var under := _mat(TONES)
-	for m in [_letter_mat, under]:
+	for m in [_giant_mat, under]:
 		m.set_shader_parameter("tones", _tones(L["tones"], true))
 		m.set_shader_parameter("step_of", float(L["tone"]))
 	var boxes := {}
@@ -580,7 +586,7 @@ func _lay_letters(map) -> void:
 			s.position = Vector2(e["x"], e["y"])
 			flats.add_child(s)
 			continue
-		s.material = _letter_mat
+		s.material = _giant_mat
 		s.position = Vector2(0, float(e["d"]) * Iso.HH)
 		s.offset = Vector2(e["x"], float(e["y"]) - s.position.y)
 		stands.add_child(s)
@@ -591,17 +597,17 @@ func _lay_letters(map) -> void:
 			b[1] = maxf(b[1], s.position.y)
 		else:
 			boxes[e["id"]] = [r, s.position.y]
-	_letter_boxes = boxes.values()
+	_giant_boxes = boxes.values()
 	for i in L["solid"]:
 		map.tiles[int(i)] = FloorMap.WALL
 		map.walk[int(i)] = 0
 
 
-## Whether a letter stands before a body of `up` picture pixels at `p`.
+## Whether a piece of the giant stands before a body of `up` picture pixels at `p`.
 func _behind(p: Vector2, tall := 50.0) -> bool:
 	var s := on_screen(p)
 	var y := (p.x + p.y) * Iso.HH
-	for b in _letter_boxes:
+	for b in _giant_boxes:
 		if float(b[1]) > y and (b[0] as Rect2).intersects(Rect2(s.x - 14.0, s.y - tall, 28.0, tall)):
 			return true
 	return false
@@ -610,7 +616,7 @@ func _behind(p: Vector2, tall := 50.0) -> bool:
 var _open := [0.0, 0.0, 0.0, 0.0]
 var _open_at := [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
 func _see_through(dt: float) -> void:
-	if _letter_mat == null:
+	if _giant_mat == null:
 		return
 	var who: Array = []
 	if _behind(hero.world):
@@ -637,7 +643,7 @@ func _see_through(dt: float) -> void:
 			_open_at[k] = Vector4(s.x, s.y, (who[k].x + who[k].y) * Iso.HH, 0)
 		var q: Vector4 = _open_at[k]
 		_open_at[k] = Vector4(q.x, q.y, q.z, _open[k])
-	_letter_mat.set_shader_parameter("win", _open_at)
+	_giant_mat.set_shader_parameter("win", _open_at)
 
 
 func _lay_chests(map) -> void:
@@ -896,7 +902,7 @@ func _wait_and_wake(dt: float) -> void:
 	_thin(h, dt)
 	# (those on their way up are as good as awake)
 	for P in _packs.values():
-		if P.has("rising"):
+		if P.has("rising") or P.has("noticing"):
 			awake += P["all"].filter(func(m): return is_instance_valid(m) and not m.dead and m.held_in).size()
 	for id in _packs:
 		var P: Dictionary = _packs[id]
@@ -906,6 +912,10 @@ func _wait_and_wake(dt: float) -> void:
 		if P["out"]:
 			if P.has("rising"):
 				_rise(P, dt)
+			elif P.has("noticing"):
+				P["noticing"] = float(P["noticing"]) + dt
+				if Waiting.tick(P["all"], dt, P["noticing"], h) == 0:
+					P.erase("noticing")
 			elif not P["all"].is_empty():
 				# (run past and left behind: they give him up, and wait where they are till he comes again)
 				var L: Array = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
@@ -919,6 +929,11 @@ func _wait_and_wake(dt: float) -> void:
 		if d > 24.0:
 			continue
 		var how: String = P["how"]
+		if how == "open":
+			if not P.has("faced"):
+				P["faced"] = true
+				Waiting.face(P["all"].filter(func(m): return is_instance_valid(m)), h)
+			P["waits"] = Waiting.tick(P["all"], dt, -1.0, h) > 0
 		if how == "under":
 			if d < float(WAKE["under"]) and awake + P["all"].size() <= AWAKE_CEILING:
 				_erupt(P)
@@ -928,7 +943,7 @@ func _wait_and_wake(dt: float) -> void:
 		for m in P["all"]:
 			if is_instance_valid(m):
 				near = minf(near, m.world.distance_to(h))
-		if near > float(WAKE[how]):
+		if near > (SEEN_WAITING if how == "open" and P.get("waits", false) else float(WAKE[how])):
 			continue
 		# (more than a phone should move at once: those furthest from him rest first; none far enough, these wait)
 		if awake + P["all"].size() > AWAKE_MOST:
@@ -937,6 +952,14 @@ func _wait_and_wake(dt: float) -> void:
 				continue
 		P["out"] = true
 		awake += P["all"].size()
+		if how == "open" and Waiting.notice(P["all"], h):
+			P["noticing"] = 0.0
+			# (those of the pack who have no such way, a giant, a grub, start at once)
+			for m in P["all"]:
+				if is_instance_valid(m) and Waiting._of(m) == null:
+					m.held_in = false
+					m.wake_up()
+			continue
 		for m in P["all"]:
 			if is_instance_valid(m):
 				m.held_in = false
@@ -965,7 +988,7 @@ func _rest(P: Dictionary) -> void:
 ## The packs furthest behind rest till `n` fewer are awake: only those wholly off his screen. How many.
 func _rest_far(h: Vector2, n: int) -> int:
 	var out := 0
-	var L: Array = _packs.values().filter(func(P): return P["out"] and not P.has("rising") and not P["all"].is_empty())
+	var L: Array = _packs.values().filter(func(P): return P["out"] and not P.has("rising") and not P.has("noticing") and not P["all"].is_empty())
 	for P in L:
 		P["all"] = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead)
 		P["near"] = P["all"].reduce(func(v, m): return minf(v, m.world.distance_to(h)), 99.0)
@@ -1000,7 +1023,7 @@ func _thin(h: Vector2, dt: float) -> void:
 	var from = null
 	var last: Array = []
 	for P in _packs.values():
-		if P.has("sinking") or P.has("rising") or not (P["out"] or P.has("gave")):
+		if P.has("sinking") or P.has("rising") or P.has("noticing") or not (P["out"] or P.has("gave")):
 			continue
 		var L: Array = P["all"].filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h) > LEFT)
 		if L.size() > last.size():
