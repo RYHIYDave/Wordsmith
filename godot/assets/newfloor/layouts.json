@@ -734,5 +734,22 @@
     "seed": 3
    }
   ]
+ },
+ "canyon": {
+  "floor": 0,
+  "layings": [
+   {
+    "name": "canyon",
+    "seed": 1
+   },
+   {
+    "name": "canyon_n1",
+    "seed": 2
+   },
+   {
+    "name": "canyon_n2",
+    "seed": 3
+   }
+  ]
  }
 }

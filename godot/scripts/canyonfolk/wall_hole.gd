@@ -69,7 +69,12 @@ func seek(D, at: Vector2) -> void:
 
 
 func _row(x: int, y: int) -> int:
-	return roundi(_in[(y * _w + x) * 4] / float(ROW_STEP))
+	return _row_of(_in[(y * _w + x) * 4])
+
+
+## (what is over the row's own number: which step of the bed it is counted from, canyon.gd `bed`)
+static func _row_of(r: int) -> int:
+	return (r + 1) / ROW_STEP
 
 
 ## The wall's foot in a column: its lowest dot of standing rock, above the floor.
@@ -152,7 +157,7 @@ func _make(cx: int, a: float, b: float) -> void:
 				hole[n + c] = _in[o + c]
 			var u := i - M
 			var v := y - roundi(b + a * (x - cx)) + FOOT
-			var row := roundi(r0 / float(ROW_STEP))
+			var row := _row_of(r0)
 			var tone := t0 / TONE
 			if row == FLOOR:
 				# (the bulge's shadow on the floor at its foot)
@@ -167,7 +172,7 @@ func _make(cx: int, a: float, b: float) -> void:
 				var q := ((y + roundi(h * OUT)) * _w + x - roundi(h * 4.0)) * 4
 				var r2 := _in[q]
 				var t2 := _in[q + 1] / TONE
-				if roundi(r2 / float(ROW_STEP)) >= FLOOR:
+				if _row_of(r2) >= FLOOR:
 					r2 = r0
 					t2 = tone
 				var gx := (_s(u + 3, v, 1) - _s(u - 3, v, 1)) / 255.0
@@ -179,7 +184,7 @@ func _make(cx: int, a: float, b: float) -> void:
 			# THE HOLE
 			if _s(u, v, 0) > 127:
 				var q := ((y + DEEP) * _w + x - 6) * 4
-				var r2 := roundi(_in[q] / float(ROW_STEP))
+				var r2 := _row_of(_in[q])
 				var t2 := _in[q + 1] / TONE
 				var is_back := r2 < FLOOR
 				var t := 3.4
@@ -191,7 +196,7 @@ func _make(cx: int, a: float, b: float) -> void:
 					is_back = true
 				elif is_back and (_s(u - 9, v, 0) < 128 or _s(u - 3, v - 12, 0) < 128):
 					t -= 1.5
-				hole[n] = (CUT if is_back else FLOOR) * ROW_STEP
+				hole[n] = (CUT if is_back else FLOOR) * ROW_STEP + r0 - row * ROW_STEP
 				hole[n + 1] = roundi(clampf(t, 0.0, 11.0) * TONE)
 				# (no runnel in it)
 				hole[n + 3] = 8
