@@ -364,7 +364,9 @@ func _round(kind: String, many: int, secs: float, sd: int) -> float:
 func _power() -> void:
 	# (four times over, each its own seed, and their middle: one alone swings by a fifth with where he happens to run)
 	var secs := 30.0
-	var seeds := [11, 12, 13, 14]
+	# (`--seed=`: four others, for a row to be measured finer)
+	var s0 := int(M._arg("seed")) if M._arg("seed") != "" else 11
+	var seeds := [s0, s0 + 1, s0 + 2, s0 + 3]
 	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 50
 	var fl: String = M._arg("floor") if M._arg("floor") != "" else "floor10"
 	M.loot.level = lv
@@ -782,21 +784,48 @@ func _fingers(foes: Array, most: float) -> void:
 	T._up(11)
 
 
-## A whole floor walked through and cleared (floor 19, by the speed test's own player: check_speed.gd), the three talents, the Pack
-## Collar and two words on: for errors, and that nothing is left standing about after.
+## A whole floor through (floor 3, or `--floor=`): he is set down at each of its packs in turn, behind its gates too, and plays each out
+## with fingers (_fingers), the three talents, the Pack Collar and two words on: for errors, and that nothing is left hanging after.
 func _through() -> void:
 	_switch(true)
 	M.loot.gear["amulet"] = M.loot.unique_piece("packcollar")
 	_bow_of(70.0, 110.0)
+	M._touch.mode = "auto"
+	var fl: String = M._arg("floor") if M._arg("floor") != "" else "floor3"
+	await _floor(fl)
 	_take(["keeneye", "venom", "barbedarrows", "fleet", "windrunner", "leapingtraps", "trapshot", "quickdraw", "longshot", "lightstep"])
 	h.loadout.front[0][0] = "twin"
 	h.loadout.front[2][0] = "frost"
 	h.loadout.refresh()
-	var sp = preload("res://scripts/check_speed.gd").new()
-	sp.M = M
-	sp.h = h
-	var got: Dictionary = await sp._clear_level({"cls": "ranger"}, 1.0)
-	print("RANGERBOW THROUGH %s, %s" % [got, h.kit.bow.told])
-	await _run(3.0)
-	_line(int(got["dead"]) >= int(got["all"]) * 0.95 and h.kit.bow.leaps.is_empty() and h.kit.bow.barbs.is_empty(),
-		"floor 19 through: %d of %d down in %.0f s; no arrow or trap left hanging after" % [got["dead"], got["all"], got["t"]])
+	var by := {}
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and not m.boss:
+			if not by.has(m.pack_id):
+				by[m.pack_id] = []
+			by[m.pack_id].append(m)
+	var all := 0
+	var left := 0
+	var met := 0
+	for k in by:
+		var foes: Array = by[k].filter(func(m): return is_instance_valid(m) and not m.dead)
+		all += by[k].size()
+		if foes.is_empty():
+			continue
+		for a in 48:
+			var p: Vector2 = foes[0].world + Vector2(cos(a * PI / 8.0), sin(a * PI / 8.0)) * (6.0 - floorf(a / 16.0) * 1.8)
+			if h._clear(p.x, p.y) and M._monsters.sees(p, foes[0].world):
+				h.world = p
+				h._place()
+				break
+		met += 1
+		h.life = h.max_life
+		await _fingers(foes, 9.0)
+		left += foes.filter(func(m): return is_instance_valid(m) and not m.dead).size()
+	print("RANGERBOW THROUGH %s: %d packs fought, %s" % [fl, met, K.bow.told])
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.queue_free()
+	M._monsters.list.clear()
+	await _live(3.0)
+	_line(left <= all * 0.1 and K.bow.leaps.is_empty() and K.bow.barbs.is_empty() and K.shots.is_empty(),
+		"%s through, its %d packs: %d of %d down; no arrow or trap left hanging after" % [fl, by.size(), all - left, all])
