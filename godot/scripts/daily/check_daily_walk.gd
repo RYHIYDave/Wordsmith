@@ -209,7 +209,9 @@ func race(main, hero) -> Dictionary:
 			h.auto_dir = Vector2.ZERO
 			idle += dt
 			if idle > 40.0:
-				print("DAILYWALK   nothing to go for at %s" % h.world)
+				var fl2 := _flood(_tile_of(h.world))
+				print("DAILYWALK   nothing to go for at %s; %d tiles he can reach; doors %s; alive: %s" % [h.world, Array(fl2[0]).filter(func(v): return v >= 0).size(),
+					M.map.doors.map(func(d): return "%s %s open %s want %s" % [d["kind"], d["middle"], d["open"], d["want"]]), M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).map(func(m): return "%s %s %s" % [m.kind, m.world, m.state])])
 				break
 			continue
 		idle = 0.0

@@ -244,7 +244,8 @@ func _over(won: bool) -> void:
 func fell_at() -> String:
 	for m in main._monsters.list:
 		if is_instance_valid(m) and m.boss and not m.dead and not m.waits and m.state != "sleep" and m.world.distance_to(main.hero.world) < 24.0:
-			return "at " + OneLife.name_of(m)
+			# (by his own name, without the words he was dealt)
+			return "at the " + str(m.def.get("name", m.title)).trim_prefix("The ")
 	var by := str(main.hero.struck_by)
 	return "to " + by if by != "" else "on " + str(e["name"])
 

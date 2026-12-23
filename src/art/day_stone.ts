@@ -12,10 +12,11 @@ import type { Sprite } from '../engine/px';
 import { CYAN, GRAIN, SPARK, hash, mix } from './kit';
 
 const LIGHT = [CYAN[0], CYAN[2], CYAN[3], SPARK[4]] as const;
-// (the town's pillars' stone: a warm grey)
-const TOP = ['#33312e', '#55524b', '#6e6a60', '#878274', '#a49e8c'] as const;
-const FACE = ['#25231f', '#413e38', '#57534a', '#6c675b', '#8a8473'] as const;
-const SIDE = ['#161513', '#282622', '#36332e', '#45413a', '#5a554b'] as const;
+// (the darker, colder grey of the ring's stones, that it
+// stands off the pale floor)
+const TOP = ['#2b282d', '#4a464d', '#625d66', '#7c7681', '#a29ba6'] as const;
+const FACE = ['#1a181c', '#322e35', '#443f48', '#57515c', '#7f7785'] as const;
+const SIDE = ['#0f0e11', '#1d1b20', '#29262d', '#36323b', '#4a4550'] as const;
 const MOSS = ['#2c3a1c', '#43572a', '#5f7a38', '#7f9a4a'] as const;
 export const STONE_FRAMES = 12;
 export const TALL = 164;

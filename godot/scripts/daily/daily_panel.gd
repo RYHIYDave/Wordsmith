@@ -432,7 +432,9 @@ func _draw_done(W: float, H: float) -> void:
 		DailyRun.draw_digits(self, Daily.told(float(r["ms"]) / 1000.0), Vector2(mid, p.y + 38), T["text"], 3)
 		_t("CLEAN" if r["clean"] else "+ %s for rising again" % Daily.told(Daily.RISE_ADDS), mid, p.y + 70, CYAN if r["clean"] else T["gold"], {"align": "center"})
 	else:
-		_t(end_line(r), mid, p.y + 50, T["text"], {"align": "center"})
+		var lines: Array = PF.wrap(end_line(r), pw - 24.0)
+		for i in lines.size():
+			_t(lines[i], mid, p.y + 46 + i * 11, T["text"], {"align": "center"})
 	_t("Next floor in %s" % Daily.till_next(), mid, p.y + 88, T["dim"], {"align": "center"})
 	_btn(Rect2(mid - 50, p.y + ph - 32, 100, 24), "CLOSE", "close", true)
 

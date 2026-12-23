@@ -495,3 +495,154 @@ func _chain_clock_2() -> void:
 			await M.get_tree().process_frame
 	print("DAILY CLOCK %.3f s for twelve tiles, %d pictures a second" % [M.daily.clock, roundi(1.0 / M.get_process_delta_time())])
 	M.get_tree().quit()
+
+
+# --- THE FILM: --only=dailyfilm, with --write-movie; its cuts joined by tools/one_run_film.py ------------------------------------
+# Staged: nothing harms him, he is set down beside a pack, beside the boss; the clock is put on between the cuts as if the floor
+# between them had been walked.
+
+## (walked there by hand: the shortest way)
+func _walk_to(at: Vector2, near := 0.25, most := 6.0) -> void:
+	_path = []
+	var t := 0.0
+	while t < most and h.world.distance_to(at) > near:
+		_to(at)
+		await _frame()
+		t += 1.0 / 30.0
+	h.auto_dir = Vector2.ZERO
+
+
+func _brawl(secs: float) -> void:
+	var t := 0.0
+	var on = null
+	while t < secs:
+		if on == null or not is_instance_valid(on) or on.dead or fmod(t, 0.7) < 0.034:
+			on = _near(30.0)
+			_path = []
+		if on != null:
+			if on.state == "sleep":
+				on.wake_up()
+			var far: float = on.world.distance_to(h.world)
+			if far < (1.7 if h.cls in ["warrior", "brawler"] else 4.5) + on.r:
+				h.auto_dir = Vector2.ZERO
+				h._turn((on.world - h.world).normalized())
+				h.auto_attack = true
+				h.auto_whirl = true
+			else:
+				_to(on.world)
+		h.unhurt = true
+		_tidy()
+		await _frame()
+		t += 1.0 / 30.0
+	h.auto_dir = Vector2.ZERO
+
+
+func _dailyfilm() -> void:
+	M._touch.set_process(false)
+	M._touch.set_physics_process(false)
+	stage += 1
+	if stage == 1:
+		await _go(1.0)
+		M._resume()
+		_plain()
+		M.loot.msgs = []
+		h.world = M._free_near(_daystone() + Vector2(2.2, 4.2))
+		h._place()
+		await _go(1.5)
+		M.loot.msgs = []
+		_cut_on("stone")
+		await _go(0.8)
+		await _walk_to(_daystone() + Vector2(0.4, 1.15))
+		h.face = Vector2(-0.3, -1).normalized()
+		await _go(1.2)
+		M.town._do("daystone")
+		await _go(2.4)
+		var p = _panel()
+		var from: Array = []
+		var to: Array = []
+		for i in 3:
+			for s in ["front", "behind"]:
+				if p.w[s][i][0] != null and s == "front" and from.is_empty():
+					from = [s, i, 0]
+				if p.w[s][i][0] == null and s == "behind" and to.is_empty():
+					to = [s, i, 0]
+		p.do("slot", from)
+		await _go(1.4)
+		p.do("slot", to)
+		await _go(1.4)
+		p.do("slot", to)
+		await _go(0.5)
+		p.do("slot", from)
+		await _go(1.2)
+		_cut_off()
+		p.do("go")
+		return
+	if stage == 2:
+		h.unhurt = true
+		await _go(0.4)
+		_cut_on("first_step")
+		await _go(1.4)
+		var a: Vector2 = h.world
+		await _walk_to(M._free_near(a + h.face * 6.0), 0.3, 2.4)
+		_cut_off()
+		M._hud.floor_card = {}
+		M.daily.clock = 47.0
+		_at_pack()
+		await _go(0.3)
+		_cut_on("horde")
+		await _brawl(8.0)
+		_cut_off()
+		M.daily.clock = 171.0
+		_at_pack()
+		await _go(0.3)
+		_cut_on("horde2")
+		await _brawl(5.0)
+		_cut_off()
+		M.daily.clock = 262.0
+		var b = _boss()
+		h.world = M._free_near(b.world + b.face * 1.8)
+		h._place()
+		await _go(1.0)
+		var t := 0.0
+		while t < 20.0 and (b.waits or b.state == "sleep"):
+			await _frame()
+			t += 1.0 / 30.0
+		b.life = b.max_life * 0.04
+		M._hud.card = {}
+		h.world = M._free_near(b.world + Vector2(2.4, 2.4))
+		_cut_on("boss")
+		t = 0.0
+		while t < 9.0 and is_instance_valid(b) and not b.dead:
+			h.unhurt = true
+			if t > 3.0:
+				b.life = minf(b.life, b.max_life * 0.005)
+			h._turn((b.world - h.world).normalized())
+			if h.world.distance_to(b.world) > (1.6 if h.cls in ["warrior", "brawler"] else 4.5) + b.r:
+				_to(b.world)
+			else:
+				h.auto_dir = Vector2.ZERO
+				h.auto_attack = true
+				h.auto_whirl = true
+			await _frame()
+			t += 1.0 / 30.0
+		h.auto_dir = Vector2.ZERO
+		await _go(1.6)
+		_cut_off()
+		await _go(12.0, func() -> bool: return M.home_way != null and M.home_way.open())
+		_cut_on("home")
+		await _finish()
+		await _go(4.0)
+		_cut_off()
+		M.daily.panel.do("town")
+		return
+	_plain()
+	M.loot.msgs = []
+	h.world = M._free_near(_daystone() + Vector2(0.6, 1.8))
+	h.face = Vector2(-0.3, -1).normalized()
+	h._place()
+	await _go(0.5)
+	M.loot.msgs = []
+	_cut_on("dark")
+	await _go(3.2)
+	_cut_off()
+	M.get_tree().quit()
