@@ -476,7 +476,9 @@ func _press(action: String) -> void:
 	_pressed[action] = true
 
 
-func _release_all() -> void:
+## `keep`: a thumb still on the glass stays what it was (the pause, the bag, the map or a film over the game: the stick pushed before is pushed
+## after, its moves and its lifting heard meanwhile: _input). An attack held is not kept: pressed again, never by itself.
+func _release_all(keep := false) -> void:
 	for a in _pressed:
 		Input.action_release(a)
 	_pressed = {}
@@ -484,9 +486,16 @@ func _release_all() -> void:
 	if h != null:
 		h.touch_aim = {}
 		h.auto_dir = Vector2.ZERO
-	stick["active"] = false
+	if not keep:
+		stick["active"] = false
 	aim["active"] = false
 	errand = {}
+
+
+## (the app put away: no thumb is on the glass when it comes back, whatever was heard of its lifting)
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and main != null:
+		_release_all()
 
 
 # --- the aim help (game/lock.ts) ---
@@ -615,7 +624,7 @@ func _process(dt: float) -> void:
 	if not on or h == null or not _playing():
 		var auto := _mouse_auto(h)
 		if not _pressed.is_empty() or (h != null and not h.touch_aim.is_empty() and not auto):
-			_release_all()
+			_release_all(on and h != null and h.alive)
 		_tap = null
 		_poke = null
 		_flick = null

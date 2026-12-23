@@ -85,6 +85,6 @@ func warp() -> void:
 	sfx.play("portal")
 	# (ENDLESS MODE: the town's waypoint takes him back to the endless level he reached: his pick, “Pick up where you left off”)
 	if in_town and int(main.endless) > 0:
-		main.go_endless()
+		main.after_this(main.go_endless)
 		return
-	main.go_warp(main.home_place() if not in_town else "floor%d" % target())
+	main.after_this(main.go_warp.bind(main.home_place() if not in_town else "floor%d" % target()))
