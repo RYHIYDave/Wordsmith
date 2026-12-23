@@ -772,6 +772,13 @@ export function stokerPosed(k: StKey, say: Partial<StokerSay>, feet: P = {}): Mo
   const move: MobMove = { name: 'arrival', motion: { keys: [{ at: 0, pose, ease: 'lin' }, { at: 1, pose, ease: 'lin' }] }, rest: R };
   return { ...STOKER, stand: move, bits: paint.bits, grains: paint.grains };
 }
+/** HIM THROUGH KEYS OF HIS OWN (his arrival): `keys` as a move's, `long` seconds; what `say` says goes by the clock of it. */
+export function stokerAct(long: number, keys: ReadonlyArray<readonly [number, StKey]>, say: Partial<StokerSay>, feet?: (t: number) => P): Mob {
+  const { motion, numbers } = motionOf({ long, keys });
+  const paint = stokerPainter({ ...ST_SAY, heat: () => 0.5, door: () => 0, face: (m) => { const v = numbers(m.t); return [v.fx, v.fy, v.fz]; }, hold: (m) => numbers(m.t).hold, load: () => ({ n: 0, hot: 0 }), held: () => true, cold: () => 0, burst: () => null, smoke: () => 0.6, gout: () => ({ k: 0, reach: 0 }), stamp: () => ({ L: -1, R: -1 }), scrape: () => 0, gear: () => null, smear: () => null, ...say });
+  const move: MobMove = { name: 'arrival', motion, rest: R, ...(feet ? { feet } : {}) };
+  return { ...STOKER, stand: move, bits: paint.bits, grains: paint.grains };
+}
 export function makeStokerArt(mob: Mob = STOKER, pace = mob.pace): ActorArt {
   return asDeclared('stoker', mob, pace, { front: mobSet(mob, 'front', pace), back: mobSet(mob, 'back', pace) });
 }

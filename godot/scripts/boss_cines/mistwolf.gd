@@ -1,0 +1,231 @@
+## THE MIST WOLF'S ARRIVAL (floor 9, in its glade; arrival.gd; its pictures: src/art/side_arrivals_acts.ts; the mist: arrival_pics.gd). Behind
+## WOLF_ARRIVES, off: `--wolfarrives=1`. Nothing in the glade but mist at the knee, thicker as the hero comes. A wake in it, straight at them:
+## two ears and an eye. It sinks. Nothing. Then the wolf itself, as big as it fights, up out of the mist right before them, head and
+## shoulders first, the mist running off it like water.
+extends RefCounted
+
+static var WOLF_ARRIVES := false
+
+const Arrival := preload("res://scripts/arrival.gd")
+const ENTRANCE := {
+	"switch": "WOLF_ARRIVES", "near": 7.0,
+	"walk": {"to": "mark", "until": 1.1}, "cam": "cam", "looks": "looks", "long": 3.7, "breath": 0.9, "ease": 7.0,
+	"no_line": true, "no_ring": true, "alone": true, "walks": true,
+	"beats": [
+		{"t": 2.3, "do": "name", "secs": 1.4, "at": 0.8},
+	],
+}
+const SINKS := 1.15
+const RISE := 1.7
+const UP := 2.12
+
+
+static func mark(c) -> Vector2:
+	return Arrival.walk_to(c)
+
+
+static func looks(c) -> Vector2:
+	var s = Arrival.of(c.m)
+	return s.m.world if s != null else c.m.world
+
+
+static func cam(c, V: Vector2) -> Dictionary:
+	var s = Arrival.of(c.m)
+	if s == null:
+		return {}
+	var k: float = minf(V.x / 1266.0, V.y / 585.0)
+	var f: float = -1.0 if s.side == "b" else 1.0
+	var h: Vector2 = s.screen(s.mark)
+	var a: float = s.e(0.3, SINKS + 0.2, c.t)
+	var b: float = s.e(RISE - 0.1, UP - 0.1, c.t)
+	var close: float = s.e(UP - 0.04, UP + 0.24, c.t)
+	var d: float = s.e(3.0, 3.6, c.t)
+	var p: Vector2 = (h + Vector2(120 * f, -84)).lerp(h + Vector2(62 * f, -56), a).lerp(h + Vector2(66 * f, -96), b).lerp(h + Vector2(76 * f, -80), close)
+	return {"at": p, "zoom": lerpf(lerpf(lerpf(lerpf(1.5, 2.1, a), 2.05, b), 2.62, close), 2.1, d) * k}
+
+
+class Scene:
+	extends "res://scripts/arrival.gd"
+	## (it, cut at the mist's top: what is under it not drawn; the mist running down off it in threads, thick as it comes up, then thin)
+	const WET := """shader_type canvas_item;
+uniform float line = 1e9;
+uniform float wet = 0.0;
+uniform float clock = 0.0;
+varying vec2 w;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(float x, float s) { float i = floor(x); return mix(h(vec2(i, s)), h(vec2(i + 1.0, s)), smoothstep(0.0, 1.0, fract(x))); }
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 p = floor(w);
+	float edge = line + (n(p.x / 13.0 + clock * 1.5, 1.0) - 0.5) * 12.0 + (n(p.x / 4.0, 2.0) - 0.5) * 5.0;
+	if (p.y > edge) discard;
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	if (c.a > 0.5) {
+		float run = h(vec2(floor(p.x / 3.0), 7.0));
+		float y = fract((p.y / 46.0) - clock * (1.6 + run * 1.8) + run * 9.0);
+		if (run < wet * 0.3 && y < 0.1 + wet * 0.2) c.rgb = mix(c.rgb, y < 0.08 ? vec3(0.96, 0.96, 1.0) : vec3(0.78, 0.77, 0.88), 0.85);
+		if (p.y > edge - 7.0) c.rgb = mix(c.rgb, vec3(0.88, 0.88, 0.95), 0.75);
+	}
+	COLOR = c;
+}"""
+	var him: Sprite2D
+	var mt: ShaderMaterial
+	var under: Polygon2D
+	var over: Polygon2D
+	var fore: Polygon2D
+	var clock := 0.0
+	var thick := 0.0
+	var from := Vector2.ZERO
+	var den := Vector2.ZERO
+
+	func laid() -> bool:
+		den = m.world
+		at = screen(den)
+		return true
+
+	## THE PLACE: within a few steps of where they are, a spot with it before them, up the screen to the right ("a") or to the left ("b"): its
+	## way in over open ground, nothing standing between it and the eye.
+	func pick_side() -> String:
+		return "a"
+
+	func _free(w: Vector2, r := 0.45) -> bool:
+		return main.map.walkable(floori(w.x), floori(w.y)) and m.mgr.clear(w.x, w.y, r)
+
+	func _place_for(h0: Vector2) -> Dictionary:
+		var best := {"sc": -1e9, "side": "a", "at": h0 + Vector2(0, -2.9), "mark": h0}
+		for dx in range(-4, 5):
+			for dy in range(-4, 5):
+				var h := h0 + Vector2(dx, dy)
+				if not _free(h) or not m.mgr.sees(h0, h):
+					continue
+				for q in [["a", Vector2(0, -2.9)], ["b", Vector2(-2.9, 0)]]:
+					var w: Vector2 = h + q[1]
+					if not _free(w, 0.9):
+						continue
+					var sc := -Vector2(dx, dy).length() * 1.2
+					for i in range(1, 9):
+						if not _free(w + (q[1] as Vector2).normalized() * i):
+							break
+						sc += 1.6
+					# (before it, to the eye, and behind it: open)
+					for z in [Vector2(1, 1), Vector2(2, 2), Vector2(3, 3), Vector2(4, 4), Vector2(3, 1), Vector2(1, 3), Vector2(5, 5), Vector2(-1.5, -1.5), Vector2(-3, -3)]:
+						sc += 1.0 if _free(w + z) else -1.5
+					if sc > float(best["sc"]):
+						best = {"sc": sc, "side": q[0], "at": w, "mark": h}
+		return best
+
+	func files() -> Array:
+		return ["wolf_a", "wolf_b"]
+
+	func _lay_mist(p: Vector2) -> void:
+		under = Pics.mist(look.flat_layer, p, p.y, Rect2(p - Vector2(1000, 700), Vector2(2000, 1400)))
+		over = Pics.mist(look.stands, p, p.y, Rect2(p - Vector2(1, 1), Vector2(2, 2)))
+		fore = Pics.mist(look.stands, p, p.y, Rect2(p - Vector2(1, 1), Vector2(2, 2)))
+		for g in [under, over, fore]:
+			_nodes.append(g)
+
+	## (the sheet again before one who stands in it, only as big as they are; what it is sorted by: their own foot)
+	func _before(g: Polygon2D, foot: Vector2, wide: float) -> void:
+		g.position = Vector2(0, foot.y + 1.0)
+		var a := foot + Vector2(-wide, -40) - g.position
+		var b := foot + Vector2(wide, 34) - g.position
+		g.polygon = PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
+		g.material.set_shader_parameter("foot", foot.y - 18.0)
+		g.material.set_shader_parameter("rag", 3.0)
+
+	func _mist(dt: float) -> void:
+		clock += dt
+		for g in [under, over, fore]:
+			g.material.set_shader_parameter("clock", clock)
+			g.material.set_shader_parameter("thick", thick)
+		_before(over, hero.position, 60.0)
+
+	func waiting(dt: float) -> void:
+		# (it gathers as they come, over its own glade)
+		var d: float = hero.world.distance_to(den)
+		thick = 1.0 - e(meet + 0.5, meet + 6.0, d)
+		if thick > 0.01 and under == null:
+			_lay_mist(at)
+			fore.visible = false
+		if under != null:
+			for g in [under, over]:
+				g.visible = thick > 0.01
+			_mist(dt)
+
+	func began_now() -> void:
+		if under == null:
+			_lay_mist(at)
+		var q := _place_for(hero.world)
+		side = q["side"]
+		mark = q["mark"]
+		m.world = q["at"]
+		m.face = (mark - m.world).normalized()
+		m._place()
+		at = screen(m.world)
+		from = screen(m.world + (m.world - mark).normalized() * 8.5)
+		him = sprite(look.stands)
+		mt = ShaderMaterial.new()
+		var sh := Shader.new()
+		sh.code = WET
+		mt.shader = sh
+		him.material = mt
+		thick = maxf(thick, 0.6)
+
+	func play(dt: float) -> void:
+		var act := "wolf_" + side
+		thick = move_toward(thick, 1.0, dt * 2.0) if t < 2.7 else 1.0 - e(2.75, 3.65, t)
+		_mist(dt)
+		# THE WAKE, straight at them, quicker as it comes; its head sinks at the end of it
+		var k := pow(clampf(t / SINKS, 0.0, 1.0), 1.5)
+		var p := from.lerp(at, k)
+		var dive: float = e(SINKS - 0.16, SINKS + 0.12, t)
+		var rise := 0.0
+		if t >= RISE:
+			# (up in a third of a second, a little too far, and back)
+			var r := clampf((t - RISE) / 0.34, 0.0, 1.0)
+			rise = 1.0 + 1.9 * pow(r - 1.0, 3.0) + 0.9 * pow(r - 1.0, 2.0)
+		var foot := p if t < SINKS + 0.12 else at
+		var deep := 0.0
+		if t < RISE:
+			show(him, act, "him", 0.0, foot)
+			deep = 50.0 + 70.0 * dive + 3.0 * sin(t * 15.0)
+			him.visible = dive < 1.0 and t > 0.08
+		else:
+			show(him, act, "him", t, foot)
+			deep = 150.0 * (1.0 - rise)
+		him.offset.y += roundf(deep)
+		mt.set_shader_parameter("line", foot.y - 20.0 * minf(1.0, thick * 1.4) + 60.0 * (1.0 - minf(1.0, thick * 1.4)))
+		mt.set_shader_parameter("clock", clock)
+		mt.set_shader_parameter("wet", 0.0 if t < RISE else 1.0 - e(1.95, 3.3, t))
+		fore.visible = true
+		_before(fore, foot, 150.0)
+		var gone: float = 1.0 - e(SINKS + 0.05, SINKS + 0.5, t)
+		for g in [under, over, fore]:
+			g.material.set_shader_parameter("trail", Vector4(from.x, from.y, p.x, p.y))
+			g.material.set_shader_parameter("lift", gone)
+			g.material.set_shader_parameter("burst", Vector3(at.x, at.y, (t - RISE) if t >= RISE else -1.0))
+		if due("comes", 0.05):
+			sound("gust", -4.0, 0.7)
+			sound("surge_wave", -10.0, 1.3)
+		if due("growl", 0.62):
+			sound("wolf_hurt", -9.0, 0.55)
+		if due("sinks", SINKS):
+			sound("smoke_puff", -2.0, 0.6)
+		if due("up", RISE):
+			sound("surge_wave", 1.0, 0.95)
+			sound("wolf_aggro", 5.0, 0.6)
+			hero.kick(5.0)
+			for i in 44:
+				var g := randf() * TAU
+				bits().throw(at + Vector2(cos(g) * 56, sin(g) * 20 - 2), 18.0, Vector2(cos(g) * randf_range(20, 150), sin(g) * randf_range(8, 50)), randf_range(50, 250) if sin(g) < 0.2 else randf_range(20, 90), [Color("#eeecf8"), Color("#c6c2da"), Color("#9692b2")][i % 3], 2.0)
+		if due("lands", UP):
+			sound("slam", 0.0, 0.85)
+			sound("atkBite", 1.0, 0.6)
+			hero.kick(7.0)
+			hero.kick_down = true
+			m.mgr.fx.hold_for(0.05)
+		# (and off its jaw, its throat, its belly: drops, fewer and fewer)
+		if t > UP and randf() < 0.75 * (1.0 - e(2.3, 3.4, t)):
+			var f := -1.0 if side == "b" else 1.0
+			bits().throw(at + Vector2(randf_range(-70, 50) * f, randf_range(-4, 14)), randf_range(34, 70), Vector2.ZERO, -20.0, Color("#eeecf8"), 2.0)
+

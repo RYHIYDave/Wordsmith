@@ -82,6 +82,7 @@ const TOWARD := 0.9
 ##   `line_gap` how far from the nearest of his figure his line may stand, dots of the screen (for the check: 40 unless said)
 ##   `hero_seen` the file's function (this entrance) -> 0 to 1: how much of the hero is drawn: for a shot whose edge they stand on, or that they would
 ##             cover (the Warlock as the demon)
+##   `near`    (a side boss's, arrival.gd) his arrival begins as the hero comes within so many tiles of him and sees him; doors.gd knows nothing of him
 ##   `alone`   true: the Warlock's Bound Demon, as big as a boss, out of the picture: it fades as the framing comes in and is back as it goes.
 ##             Only its picture: where it is and what it does are as they were
 ##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
@@ -298,6 +299,9 @@ static var frame_on := -1
 static var frame_off := -1
 
 static var _on: Node = null
+## (A SIDE BOSS'S ARRIVAL, arrival.gd, on a floor whose own boss waits at his work (`wait`): that one's entrance, put aside while it plays and
+## given back as its framing is gone)
+static var _aside: Node = null
 
 var m
 ## (`pair`: the other of the two, null for one alone)
@@ -436,6 +440,12 @@ static func gate_now(boss) -> bool:
 
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
 static func begin(boss, h, mn) -> float:
+	# (put aside for a side boss's arrival whose framing is not gone yet: his own again)
+	if _aside != null and is_instance_valid(_aside) and _aside.m == boss:
+		if _on != null and is_instance_valid(_on):
+			_on.queue_free()
+		_on = _aside
+		_aside = null
 	# (at his work already (wait): the same entrance goes on, from when his work comes round to its start, or to its `out`)
 	if _on != null and is_instance_valid(_on) and _on.m == boss and _on.waiting:
 		var w = _on
@@ -464,7 +474,10 @@ static func begin(boss, h, mn) -> float:
 		return w.long + w.lead
 	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
-		_on.queue_free()
+		if _on.waiting and _on.m != boss:
+			_aside = _on
+		else:
+			_on.queue_free()
 	var c = load("res://scripts/boss_cine.gd").new()
 	c.m = boss
 	c.hero = h
@@ -815,7 +828,8 @@ func _process(dt: float) -> void:
 		frame_off = Engine.get_frames_drawn()
 		band = Rect2()
 		if _on == self:
-			_on = null
+			_on = _aside if _aside != null and is_instance_valid(_aside) else null
+			_aside = null
 		queue_free()
 
 

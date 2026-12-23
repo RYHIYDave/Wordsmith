@@ -1551,6 +1551,10 @@ func _ready() -> void:
 	# (its pictures read ahead; `--eyeahead=0` for a run without, to time it)
 	if _arg("eyeahead") != "":
 		load("res://scripts/boss_cines/eye.gd").READ_AHEAD = _arg("eyeahead") == "1"
+	# (THE FOUR SIDE BOSSES' ARRIVALS, each off: `--stokerarrives=1`, `--keysarrive=1`, `--chiefarrives=1`, `--wolfarrives=1`: arrival.gd)
+	for q in [["stokerarrives", "stoker", "STOKER_ARRIVES"], ["keysarrive", "keyblade", "KEYS_ARRIVE"], ["chiefarrives", "warchief", "CHIEF_ARRIVES"], ["wolfarrives", "mistwolf", "WOLF_ARRIVES"]]:
+		if _arg(q[0]) != "":
+			load("res://scripts/boss_cines/%s.gd" % q[1]).set(q[2], _arg(q[0]) == "1")
 	# (THE PRINCE'S ENTRANCE, off till his yes: `--princeintro=1`: boss_cines/prince.gd)
 	if _arg("princeintro") != "":
 		load("res://scripts/boss_cines/prince.gd").PRINCE_INTRO = _arg("princeintro") == "1"
@@ -2976,6 +2980,8 @@ func _build(where: String, arrive: String) -> void:
 		furnace.monsters = monsters
 		furnace.sfx = sfx
 		_place.add_child(furnace)
+	# (the side bosses' arrivals, each with its switch on: arrival.gd)
+	preload("res://scripts/arrival.gd").setup(self, _place)
 	# (the floor's chests, barrels and urns: props.gd)
 	hero.props = null
 	if not map.props.is_empty():
@@ -5919,6 +5925,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE MOTH'S ENTRANCE CUT SHORT: --only=mothcut --mothintro=1, check_moth_cut.gd)
 	if _arg("only") == "mothcut":
 		await preload("res://scripts/check_moth_cut.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SIDE BOSSES' ARRIVALS: --only=arrivals --side=stoker|keys|chief|wolf, check_arrivals.gd)
+	if _arg("only") == "arrivals":
+		await load("res://scripts/check_arrivals.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SIDE BOSSES' ARRIVALS, their stills: --only=sidestills [--side=stoker|keys|chief|wolf], check_side_stills.gd)
