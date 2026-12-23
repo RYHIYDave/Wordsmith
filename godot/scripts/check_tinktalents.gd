@@ -220,7 +220,7 @@ func _weigh() -> void:
 			continue
 		var row: Array = []
 		for c in counts:
-			seed(7)
+			seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 			_take(F[1])
 			h.picks = {"contraptions": F[2]} if F.size() > 2 else {}
 			_level(lv)

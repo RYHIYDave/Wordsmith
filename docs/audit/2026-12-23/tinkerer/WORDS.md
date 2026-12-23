@@ -62,9 +62,9 @@ A few points either way is chance: each is one run.
 
 | Unique | Its card | |
 |---|---|---|
-| Tarwrench | Your turrets' bombs stick to what they hit and burst a moment later, 100% wider. Your turrets' Energy Bolts leave tar on an enemy, slowing the enemy by 50% for 2 seconds. | worded anew, checked |
+| Tarwrench | Your turrets' bombs stick to what they hit and burst a moment later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds. | worded anew, checked |
 | The Foreman's Wrench | When you throw a turret, each of your Golems throws a bomb at the same spot. | worded anew, checked |
-| The Company Scrip | Planting your Golem and Blast Jump have no cooldown. | worded anew, checked |
+| The Company Scrip | Planting your Golem and Blast Jump have no cooldown. Each use costs gold. | worded anew, checked |
 | The Second Whistle | +1 Golem, at full strength. | the same, checked |
 | The Tow Line | Your Golem rides Blast Jump with you and lands with a ground pound. | the same, checked |
 

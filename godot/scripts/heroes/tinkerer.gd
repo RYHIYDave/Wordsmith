@@ -1765,10 +1765,11 @@ func _foes_by(at: Vector2, more := 0.0) -> bool:
 ## (HER TURRETS) One blows up where it stands.
 var blown := 0
 func _blow_turret(c: Dictionary) -> void:
+	var under: bool = rigs.on_top(c) > 0
 	contraptions.erase(c)
 	rigs.shaken(c)
 	rigs.settle()
-	_blow_at(Vector2(c["x"], c["y"]), int(c["skill"]), float(c["frac"]), not c["woke"], float(TK.SADDLE["wide"]) if c.has("ride") else 1.0)
+	_blow_at(Vector2(c["x"], c["y"]), int(c["skill"]), float(c["frac"]) * (float(TK.TOTEM["blast"]) if under else 1.0), not c["woke"], float(TK.SADDLE["wide"]) if c.has("ride") else 1.0)
 
 
 ## (HER TURRETS) A turret's blast: a hit of her tap's, with her tap's words (Twin: one more for each), throwing all by it; and what her

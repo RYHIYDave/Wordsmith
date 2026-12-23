@@ -64,26 +64,26 @@ const NAMES := {"bombsaway": "Drop In", "contraptions": "Energy Turrets"}
 ## (talents.gd _turrets); their rules: tinkerer_rigs.gd; their looks: tinkerer_rigs_look.gd.
 const NODES := {
 	"cointoss": {"id": "totem", "name": "Totem", "big": true, "path": "vials",
-		"text": "A turret thrown onto another turret is bolted on top of it, up to 3 high. Each turret on top makes the totem shoot 1 tile farther and hit 15% harder. A 4th blows up the lowest."},
+		"text": "A turret thrown onto another turret is bolted on top of it, up to 3 high. Each turret on top makes the totem shoot 1 tile farther and hit 20% harder. A 4th blows up the lowest for 30% less damage."},
 	"fortune": {"id": "assemblyline", "name": "Assembly Line", "big": true, "path": "vials",
-		"text": "You can have 5 turrets at once. Each does 15% less damage."},
+		"text": "You can have 5 turrets at once. Each does 10% less damage."},
 	"alchemy": {"id": "crossfire", "name": "Crossfire", "big": false, "path": "vials",
-		"text": "An enemy shot at by 2 or more of your turrets takes 8% more damage for each of them, up to 24%."},
+		"text": "An enemy shot at by 2 or more of your turrets takes 10% more damage for each of them, up to 30%."},
 	"prospector": {"id": "saddleguns", "name": "Saddle Guns", "big": true, "path": "golem",
-		"text": "A turret thrown onto your Golem rides on the Golem's shoulder and shoots from there, up to 2. Turrets on the Golem deal 30% more damage, and blow up 40% wider."},
+		"text": "A turret thrown onto your Golem rides on the Golem's shoulder and shoots from there, up to 2. Turrets on the Golem deal 10% more damage, and blow up 30% wider."},
 	"smokescreen": {"id": "onthemarch", "name": "On the March", "big": true, "path": "vials",
-		"text": "Your turrets get up and follow you when you are more than 4 tiles away, and shoot as they go."},
+		"text": "Your turrets get up and follow you when you are more than 4 tiles away, and shoot as they go. Turrets deal 10% more damage."},
 }
 const IDS := ["totem", "assemblyline", "crossfire", "saddleguns", "onthemarch"]
-## (thrown within `snap` tiles of a turret, it lands on that one; `high` at most; what each one on top adds)
-const TOTEM := {"snap": 2.0, "high": 3, "far": 1.0, "hit": 0.15}
-const ASSEMBLY := {"most": 5, "share": 0.85}
+## (thrown within `snap` tiles of a turret, it lands on that one; `high` at most; what each one on top adds; what is left of the blast of one blown up from under others)
+const TOTEM := {"snap": 2.0, "high": 3, "far": 1.0, "hit": 0.2, "blast": 0.7}
+const ASSEMBLY := {"most": 5, "share": 0.9}
 ## (`secs`: how long after its shot a turret still counts as shooting at that one)
-const CROSS := {"each": 0.08, "most": 0.24, "secs": 1.5}
-const SADDLE := {"snap": 1.5, "most": 2, "shake": 0.9, "hit": 0.3, "wide": 1.4}
+const CROSS := {"each": 0.1, "most": 0.3, "secs": 1.5}
+const SADDLE := {"snap": 1.5, "most": 2, "shake": 0.9, "hit": 0.1, "wide": 1.3}
 ## (up and off when she is `from` tiles away; settled again within `to` of the place it goes to, `back` tiles behind her; how much
 ## faster than she runs; stuck this many seconds, it hops to her)
-const MARCH := {"from": 4.0, "to": 0.45, "back": 1.7, "pace": 1.25, "stuck": 2.0}
+const MARCH := {"from": 4.0, "to": 0.45, "back": 1.7, "pace": 1.25, "stuck": 2.0, "hit": 0.1}
 ## FLAMES, one of Energy Turrets' three: how far, how often (4 a second at her wrench's own pace), each one's share, how wide to either side (radians), and its Burn, a share of what a brew of
 ## that hit would leave.
 const PICK := {"ids": ["energy", "flames", "bombs"], "names": ["BOLTS", "FLAMES", "BOMBS"]}
@@ -147,7 +147,7 @@ const BIG := {"every": 3, "wide": 2.0}
 const DOES := {
 	"stickywrench": ["Your turrets' bombs stick to what they hit and burst a moment later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
 	"foremanswrench": ["When you throw a turret, each of your Golems throws a bomb at the same spot."],
-	"companyscrip": ["Planting your Golem and Blast Jump have no cooldown."],
+	"companyscrip": ["Planting your Golem and Blast Jump have no cooldown. Each use costs gold."],
 }
 
 const BLURB := "Turrets, a Golem. Stand back."

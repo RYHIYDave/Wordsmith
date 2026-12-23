@@ -615,6 +615,8 @@ func _tree() -> void:
 				h.auto_whirl = true
 				await _wait(0.6, held)
 				h.touch_aim.erase(1)
+				# (her thumb up again: held on, it planted him anew in the Tow Line's ride)
+				h.auto_whirl = false
 				ok = K.charges[1] == 1 and K._up().size() == 1
 			"towline":
 				K._plant(1, o + side * 1.5, 1.0)
@@ -623,6 +625,8 @@ func _tree() -> void:
 					if K._up()[0]["act"] == "stand":
 						break
 					await _wait(0.034, held)
+				# (one bracing for his big shot stays and fires it: his wait set well off)
+				K._up()[0]["big_cd"] = 9.0
 				K.charges[2] = 1
 				K._use_evasive(D.spot - D.way * 0.0 + side * 4.0, side)
 				await _wait(2.2, held)

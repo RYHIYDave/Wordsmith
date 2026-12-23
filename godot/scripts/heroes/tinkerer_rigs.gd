@@ -31,7 +31,7 @@ func most() -> int:
 
 ## What each turret's hits are a share of.
 func share() -> float:
-	return float(TK.ASSEMBLY["share"]) if h.has("assemblyline") else 1.0
+	return (float(TK.ASSEMBLY["share"]) if h.has("assemblyline") else 1.0) * (1.0 + float(TK.MARCH["hit"]) if h.has("onthemarch") else 1.0)
 
 
 static func up(c: Dictionary) -> bool:
