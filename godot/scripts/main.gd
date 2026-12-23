@@ -1321,6 +1321,9 @@ func _ready() -> void:
 	if _arg("bossretry") != "":
 		BOSS_RETRY = _arg("bossretry") == "1"
 	# (THE MONSTERS' TRUE FACINGS, facings.gd FACINGS: `--facings=1` for its checks and films, set before any figure is drawn)
+	# (THE CULT ANEW: cult_anew.gd)
+	if _arg("cultanew") == "1":
+		preload("res://scripts/cult_anew.gd").CULT_ANEW = true
 	if _arg("facings") == "1":
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
@@ -2505,6 +2508,7 @@ func _leave_nothing() -> void:
 
 ## THE KING'S TOMB ANEW (prison_anew.gd ON, off; `--prisonanew=1`): floor 1's new place while he is on it; null anywhere else.
 const PrisonAnew := preload("res://scripts/prison_anew.gd")
+const YardAnew := preload("res://scripts/yard_anew.gd")
 var prison_anew = null
 
 
@@ -2667,8 +2671,9 @@ func _build(where: String, arrive: String) -> void:
 		look.flat_layer = look_flats
 		look.stands = stands
 		# (THE KING'S TOMB ANEW, prison_anew.gd, off: floor 1 made solid under one moon stands in for its look)
-		if PrisonAnew.here(where, look.place):
-			prison_anew = PrisonAnew.new()
+		# (and floor 2, the Headsman's yard under the open sky, yard_anew.gd, by the same switch)
+		if PrisonAnew.here(where, look.place) or YardAnew.here(PrisonAnew.ON, where, look.place):
+			prison_anew = (PrisonAnew if where == "floor1" else YardAnew).new()
 			prison_anew.main = self
 			prison_anew.hero = hero
 			prison_anew.stands = stands
@@ -5807,6 +5812,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE BRUTE REDRAWN, behind act1/brute2.gd BRUTE_REDRAW: check_brute2.gd)
+	if _arg("only") == "cultanew":
+		await load("res://scripts/check_cult_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "brute2":
 		await load("res://scripts/check_brute2.gd").new().run(self, hero, dir)
 		get_tree().quit()

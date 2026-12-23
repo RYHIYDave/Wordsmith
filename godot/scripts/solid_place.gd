@@ -14,7 +14,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
-const FALL := Vector2(1.25, -0.52)
+var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
 const BLOCK := 512.0
 ## (how many of the light picture's dots to a tile)
@@ -34,6 +34,33 @@ var in_shade := Color(0.86, 0.87, 1.08)
 var in_light := Color(1.24, 1.23, 1.18)
 var day_shade := Color(0.96, 0.94, 0.98)
 var day_light := Color(1.16, 1.1, 0.98)
+## AN OPEN PLACE (shared.solid has `sky`): one far picture of the sky and what lies under it in place of the deep, clouds that run in it, and their
+## shadows that run over the place the same way. How thick a cloud must be to throw one; how far they have gone, and how fast, in dots.
+var open_sky := false
+var cloudy := 0.6
+var run := Vector2.ZERO
+var run_by := Vector2(58, 11)
+## THE CLOCK OF AN OPEN PLACE: every so many seconds a great cloud closes over the whole of it and goes on again (0: never), and stays so long.
+var gloom_every := 0.0
+var gloom_stays := 6.0
+var gloom := 0.0
+## (where the far picture stands to the glass: its dot at the middle of the screen, and how much of his way it slides)
+var sky_at := Vector2(820, 330)
+var sky_slides := Vector2(0.035, 0.03)
+## (how far the wind lays the flames over, in dots; 0 indoors)
+var wind := 0.0
+const CLOUDS_WIDE := Vector2(2300, 1150)
+var _clouds: Image
+var _clouds_tex: Texture2D
+var _clouded: Array = []
+var _marked: Array = []
+var sky_more := {}
+## A PLACE WITHIN A PLACE (yard_anew.gd: the cell row's inside): laid with nothing beyond it. And whether it rests: not drawn, nothing of it goes.
+var bare := false
+var rests := false
+var _own: Array = []
+## (motes and drips only here, tiles; everywhere if it is empty)
+var dust_in := Rect2()
 ## How far each of the deep's pictures slides with him (0 with the floor, 1 not at all), and from where.
 var deep_far := [0.5, Vector2.ZERO]
 var deep_near := [0.26, Vector2.ZERO]
@@ -80,6 +107,61 @@ void fragment() {
 	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 }
 """
+## (the same under an open sky: the colours' second row is a cloud's shade)
+const CLOUDED := """
+uniform sampler2D clouds : filter_linear, repeat_enable;
+uniform float cloudy = 0.6;
+uniform vec2 run = vec2(0.0);
+bool under(vec2 w) { return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy; }
+"""
+const NUMBERS_OPEN := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+varying vec2 at;
+//CLOUDED
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, under(at) ? 1 : 0), 0).rgb, 1.0);
+}
+"""
+## The far picture: it closes on itself from left to right and ends above and below. Its first numbers are the sky: there torn clouds run, dark
+## with an edge of the moon's light, and pass before the moon.
+const SKY := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform sampler2D clouds : filter_linear, repeat_enable;
+uniform vec2 slid = vec2(0.0);
+uniform vec2 moon = vec2(0.0);
+uniform int skies = 0;
+uniform float gone = 0.0;
+uniform float gloom = 0.0;
+uniform bool day = false;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	ivec2 s = textureSize(TEXTURE, 0);
+	vec2 q = floor(at + slid);
+	ivec2 p = ivec2(((int(q.x) % s.x) + s.x) % s.x, clamp(int(q.y), 0, s.y - 1));
+	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
+	vec3 c = texelFetch(tones, ivec2(n, 0), 0).rgb;
+	if (n <= skies) {
+		vec2 g = floor(vec2(p) / 2.0) * 2.0;
+		float d = texture(clouds, vec2((g.x - gone) / 896.0, g.y / 330.0)).r;
+		float up = texture(clouds, vec2((g.x - gone) / 896.0, (g.y - 9.0) / 330.0)).r;
+		float m = clamp(1.0 - distance(g, moon) / 330.0, 0.0, 1.0);
+		float thin = 0.54 + 0.05 * m - 0.42 * gloom * m;
+		if (d > thin) {
+			vec3 dark = day ? mix(vec3(0.60, 0.66, 0.74), vec3(0.80, 0.74, 0.70), floor(m * 5.0) / 5.0) : mix(vec3(0.10, 0.145, 0.275), vec3(0.23, 0.28, 0.40), floor(m * 5.0) / 5.0);
+			vec3 edge = day ? mix(vec3(0.90, 0.88, 0.84), vec3(1.0, 0.95, 0.82), m) : mix(vec3(0.19, 0.26, 0.41), vec3(0.88, 0.85, 0.70), floor(m * m * 6.0) / 6.0);
+			c = d < thin + 0.035 || (up < thin && d < thin + 0.07) ? edge : d < thin + 0.1 ? mix(dark, edge, 0.3) : dark;
+		}
+	}
+	COLOR = vec4(c, 1.0);
+}
+"""
 ## (a window: where, x and y; the depth of what is to be seen; its half width, half height, how far open)
 const STANDS := """
 shader_type canvas_item;
@@ -89,6 +171,7 @@ uniform vec4 win[6];
 uniform vec4 wide[6];
 varying vec2 at;
 varying flat float deep;
+//CLOUDED
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
@@ -100,7 +183,7 @@ void fragment() {
 			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
 		}
 	}
-	COLOR = vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, a);
+	COLOR = vec4(texelFetch(tones, ivec2(n, ROW), 0).rgb, a);
 }
 """
 ## A deep's picture laid end to end, held to its own dots.
@@ -138,6 +221,7 @@ uniform float every = 0.0;
 uniform vec3 wet_by = vec3(0.42, 0.55, 0.85);
 uniform vec3 wet_and = vec3(0.02, 0.05, 0.12);
 varying vec2 at;
+//CLOUDED
 varying flat float lift;
 varying flat float strong;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; strong = COLOR.g; }
@@ -150,7 +234,7 @@ void fragment() {
 	float lit = max(every, g >= 128 ? 1.0 : 0.0);
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
 	if (water > 0.5) COLOR = vec4(c.rgb * wet_by + wet_and, step(0.5, c.a) * 0.62 * wet);
-	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet * (1.0 - every)) * 0.92 * strong);
+	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet * (1.0 - every)) * 0.92 * strong * (DIM));
 }
 """
 
@@ -184,9 +268,16 @@ static func _numbers(path: String, base: int, at: Array) -> Image:
 func _mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	m.shader.code = code
-	if code != CAST:
+	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
+	if open_sky and code == NUMBERS:
+		code = NUMBERS_OPEN
+	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROW", "under(at) ? 1 : 0" if clouds else "0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
+	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
+	if clouds:
+		m.set_shader_parameter("clouds", _clouds_tex)
+		m.set_shader_parameter("cloudy", cloudy)
+		_clouded.append(m)
 	return m
 
 
@@ -207,16 +298,15 @@ func look_data() -> Dictionary:
 ## Laid under and among what main.gd has built: `place`, the node all of it is in; `back`, its lowest layer; `flats`, what lies on the floor.
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
-	var tones := Image.create(256, 1, false, Image.FORMAT_RGB8)
-	var row: Array = sh[0]["day" if by_day else "night"]
-	for i in row.size():
-		tones.set_pixel(i, 0, Color8(int(row[i][0]), int(row[i][1]), int(row[i][2])))
-	_tones = ImageTexture.create_from_image(tones)
+	open_sky = sh[0].has("sky") and not bare
+	_tones = _colours([sh[0]["day" if by_day else "night"]] + ([sh[0]["cloud_day" if by_day else "cloud"]] if open_sky else []))
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
 	head = own[0]
 	_base = own[1]
-	for f in ["far", "near"]:
+	if open_sky:
+		_lay_sky(place, back, sh)
+	for f in [] if open_sky or bare else ["far", "near"]:
 		var s := Polygon2D.new()
 		s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
 		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
@@ -243,7 +333,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_floor = _numbers(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
-		_piece(p, stands)
+		_own.append(_piece(p, stands))
 		_bin(p)
 	for m in head["movers"]:
 		var steps: Array = []
@@ -267,6 +357,72 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_stream(true)
 
 
+static func _colours(rows: Array) -> Texture2D:
+	var i := Image.create(256, rows.size(), false, Image.FORMAT_RGB8)
+	for y in rows.size():
+		for x in rows[y].size():
+			i.set_pixel(x, y, Color8(int(rows[y][x][0]), int(rows[y][x][1]), int(rows[y][x][2])))
+	return ImageTexture.create_from_image(i)
+
+
+func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
+	_clouds = _numbers(dir + "shared.solid", sh[1], sh[0]["clouds"]["at"])
+	_clouds_tex = ImageTexture.create_from_image(_clouds)
+	var s := Polygon2D.new()
+	s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
+	s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0]["far"]["at"]))
+	s.material = _mat(SKY)
+	s.material.set_shader_parameter("tones", _colours([sh[0]["sky"]["day" if by_day else "night"]]))
+	s.material.set_shader_parameter("clouds", _clouds_tex)
+	s.material.set_shader_parameter("moon", Vector2(sh[0]["sky_more"]["moon"][0], sh[0]["sky_more"]["moon"][1]))
+	s.material.set_shader_parameter("skies", int(sh[0]["sky_more"]["skies"]))
+	s.material.set_shader_parameter("day", by_day)
+	place.add_child(s)
+	place.move_child(s, back.get_index())
+	_deep.append(s)
+	sky_more = sh[0]["sky_more"]
+
+
+## How thick a cloud must be just now to throw its shade.
+func cloud_at() -> float:
+	return cloudy * (1.0 - gloom) - 0.01 * gloom
+
+
+## Whether a cloud is before the light at a place of the screen's own dots.
+func under_cloud(at: Vector2) -> bool:
+	if _clouds == null:
+		return false
+	var q := (at - run) / CLOUDS_WIDE * Vector2(_clouds.get_size())
+	return _clouds.get_pixel(posmod(int(q.x), _clouds.get_width()), posmod(int(q.y), _clouds.get_height())).r > cloud_at()
+
+
+## What of the place is marked (solid/world.ts `tag`) is not drawn while `hidden`.
+func hide_marked(hidden: bool) -> void:
+	for s in _marked:
+		s.visible = not hidden
+
+
+## It rests, or wakes: what lies, what stands, what burns and what moves of it not drawn while it does (its ground stays unpacked).
+func rest(v: bool) -> void:
+	rests = v
+	for n in [_under, _flat, _cast, _air] + _deep + _own + _flames.map(func(f): return f[1]):
+		n.visible = not v
+	for m in _movers.values():
+		for i in m["steps"].size():
+			for s in m["steps"][i]:
+				s.visible = i == int(m["shown"]) and not v
+	if v:
+		for k in _shades:
+			for s in _shades[k]:
+				s.queue_free()
+		_shades.clear()
+
+
+## The waypoint wakes (look.gd passes it on): a place that has one draws it. A warp on it comes as play_variant("warp").
+func way_woken() -> void:
+	pass
+
+
 ## A piece of the sheet where it belongs: [sheet x, y, wide, high, screen x, y, depth].
 func _piece(p: Array, on: Node2D) -> Sprite2D:
 	var s := Sprite2D.new()
@@ -282,6 +438,8 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 	s.offset = Vector2(p[4], p[5]) - s.position
 	s.set_meta("anew", true)
 	on.add_child(s)
+	if p.size() > 7 and int(p[7]) & 1:
+		_marked.append(s)
 	return s
 
 
@@ -348,7 +506,7 @@ func _show(key: String, k: int) -> void:
 		return
 	for i in m["steps"].size():
 		for s in m["steps"][i]:
-			s.visible = i == k
+			s.visible = i == k and not rests
 	m["shown"] = k
 
 
@@ -362,6 +520,10 @@ func has_variant(_name: String) -> bool:
 
 
 func play_variant(_name: String, _from := 0.0, _loop := false) -> void:
+	pass
+
+
+func clear_variant(_name: String) -> void:
 	pass
 
 
@@ -494,7 +656,7 @@ func at_floor(w: Vector2) -> Color:
 	if _floor == null or x < 0 or y < 0 or x >= _floor.get_width() or y >= _floor.get_height():
 		return Color(0, 0, 0)
 	var n := int(_floor.get_pixel(x, y).r * 255.0 + 0.5)
-	return Color(1.0 if n >= 128 else 0.0, (n % 64) / 63.0, 1.0 if n % 128 >= 64 else 0.0)
+	return Color((0.25 if open_sky and under_cloud(Iso.to_screen(w.x, w.y)) else 1.0) if n >= 128 else 0.0, (n % 64) / 63.0, 1.0 if n % 128 >= 64 else 0.0)
 
 
 func _mid() -> Vector2:
@@ -505,9 +667,24 @@ func _process(dt: float) -> void:
 	_t += dt
 	if hero == null or not is_instance_valid(hero) or _under == null:
 		return
+	if rests:
+		_step_stair(dt)
+		return
 	_stream()
 	var mid := _mid()
-	for i in 2:
+	if open_sky:
+		run += run_by * dt
+		if gloom_every > 0.0:
+			var u := fposmod(_t, gloom_every) - (gloom_every - gloom_stays - 6.0)
+			gloom = smoothstep(0.0, 3.0, u) * (1.0 - smoothstep(gloom_stays + 3.0, gloom_stays + 6.0, u))
+		for m in _clouded:
+			m.set_shader_parameter("run", run.round())
+			m.set_shader_parameter("cloudy", cloud_at())
+		_deep[0].material.set_shader_parameter("gloom", gloom)
+		_deep[0].position = mid
+		_deep[0].material.set_shader_parameter("slid", (sky_at + mid * sky_slides).round())
+		_deep[0].material.set_shader_parameter("gone", _t * 9.0 + 300.0)
+	for i in 0 if open_sky or bare else 2:
 		var d: Array = deep_near if i == 1 else deep_far
 		_deep[i].position = mid
 		_deep[i].material.set_shader_parameter("slid", (mid * (1.0 - float(d[0])) + d[1]).round())
@@ -559,7 +736,7 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 
 
 ## How a thing's height and breadth lie on the floor in this light.
-static func _laid(foot: Vector2, water: bool) -> Transform2D:
+func _laid(foot: Vector2, water: bool) -> Transform2D:
 	if water:
 		return Transform2D(Vector2(1, 0), Vector2(0, -1), foot)
 	return Transform2D(Vector2(-0.37, 0.45), Vector2(-(FALL.x - FALL.y) * 32.0, -(FALL.x + FALL.y) * 16.0) / ZPX, foot)
@@ -592,9 +769,10 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
 	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
+	var up: bool = m != hero and _aloft(m)
 	for i in 2:
 		var s: Sprite2D = _shades[id][i]
-		s.visible = spr.modulate.a > 0.5
+		s.visible = spr.modulate.a > 0.5 and not up
 		if i == 0 and here.b < 0.5 and at_floor(m.world + Vector2(1.2, 1.2)).b < 0.5:
 			s.visible = false
 		if not s.visible:
@@ -634,6 +812,12 @@ func _prop_shadow(m: Dictionary) -> void:
 	m["shadow"] = s
 
 
+## (one up on a wall or a roof, floor 2's wall climbers: nothing is opened to show it, and it throws no shadow on the floor)
+static func _aloft(m) -> bool:
+	var h2 = m.get("h2")
+	return h2 != null and h2.has_method("aloft") and h2.aloft(m)
+
+
 # --- seen through ---
 
 ## Whether something that stands is before `at` (dots), at depth `y`, over a box so wide and high round it.
@@ -658,7 +842,8 @@ func _windows(dt: float) -> void:
 	var foe = null
 	if monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.seen and m.visible:
+			# (none for one that waits inside a wall: floor 2's wall climbers)
+			if is_instance_valid(m) and not m.dead and m.seen and m.visible and (main == null or main.map == null or main.map.walkable(floori(m.world.x), floori(m.world.y))) and not _aloft(m):
 				var d: float = m.position.distance_squared_to(hp)
 				if d < minf(best, 490000.0) and _hidden(m.position - Vector2(0, 36), m.position.y, Vector2(18, 26)):
 					best = d
@@ -717,9 +902,11 @@ func _make_flames() -> void:
 			var high: float = [27.0, 19.0, 12.0, 6.0][c]
 			for x in range(-wide, wide, 2):
 				var h := roundf(high * (1.0 - absf(x + 1) / (wide + 1.0)) * (0.55 + 0.75 * _rand(x + 40, n)) / 2.0) * 2.0 + 2.0
-				var lean := int(roundf(_rand(n, 3) * 2.0 - 1.0)) * 2
+				var lean := int(roundf(_rand(n, 3) * 2.0 - 1.0 + wind * (0.35 + 0.65 * _rand(n, 5)))) * 2
 				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), FIRE[c])
 				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), FIRE[c])
+				if absf(lean) > 2:
+					i.fill_rect(Rect2i(10 + x + lean / 2, 30 - int(h * 0.72), 2, int(h * 0.3)), FIRE[c])
 		_flame_tex.append(ImageTexture.create_from_image(i))
 	for l in head["lamps"]:
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
@@ -746,7 +933,7 @@ func _motes_of(c: Vector2i) -> Array:
 			var s := c.x * 7919 + c.y * 104729 + i
 			var p := Vector2(c.x + _rand(s, 1), c.y + _rand(s, 2)) * 8.0
 			var z := 0.2 + 3.9 * _rand(s, 3)
-			if at_floor(p + FALL * z).r > 0.5:
+			if at_floor(p + FALL * z).r > 0.5 and (not dust_in.has_area() or (dust_in.has_point(p) and main.map.walkable(floori(p.x), floori(p.y)))):
 				out.append([p, z, _rand(s, 4)])
 		_motes[c] = out
 	return _motes[c]
@@ -756,7 +943,7 @@ func _motes_of(c: Vector2i) -> Array:
 func _draw_air() -> void:
 	var here := Vector2i((hero.world / 8.0).floor())
 	var mid := _mid()
-	for cy in range(here.y - 3, here.y + 4):
+	for cy in range(here.y - 3, here.y + 4) if not open_sky else []:
 		for cx in range(here.x - 3, here.x + 4):
 			for m in _motes_of(Vector2i(cx, cy)):
 				var r: float = m[2]

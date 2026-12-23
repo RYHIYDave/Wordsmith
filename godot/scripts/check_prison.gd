@@ -4,13 +4,21 @@ extends RefCounted
 
 const NewFloor := preload("res://scripts/new_floor.gd")
 const Anew := preload("res://scripts/prison_anew.gd")
+## (floor 2's, `--floor=2`: the Headsman's yard)
+const VIEWS2 := {"yard_first": Vector2(10.9, 34.9), "yard_fight": Vector2(112.6, 36.2), "yard_edge": Vector2(31.2, 80.8), "yard_headsman": Vector2(120.4, 99.4)}
 const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(90.3, 74.8), "edge": Vector2(125.6, 63.2), "warden": Vector2(68.5, 163.5)}
 ## (who stands where: a kind, tiles from the hero)
 const WHO := {
 	"fight": [["skeleton", -2.3, -1.5], ["skeleton", 0.3, 2.9], ["skeleton", 2.7, 1.9], ["skeleton", 5.0, 0.0], ["archer", -5.6, 0.6], ["archer", 0.6, -6.0], ["brute", -3.4, 3.6], ["skeleton", 6.0, -3.6]],
 	"edge": [["skeleton", -4.5, -3.0], ["skeleton", -6.0, -1.0], ["archer", -7.5, -4.5]],
 	"warden": [["warden", -5.0, 0.6]],
+	"yard_fight": [["skeleton", -2.4, -1.2], ["skeleton", 0.4, 2.7], ["skeleton", 2.6, 1.6], ["skeleton", 4.6, -0.6], ["archer", -5.4, 1.2], ["archer", 1.0, -5.2], ["brute", -3.2, 3.8], ["skeleton", 5.6, -3.4]],
+	"yard_edge": [["skeleton", -4.6, -2.0], ["skeleton", -2.4, -4.6], ["archer", -7.0, -4.0]],
+	"yard_headsman": [["headsman", -3.7, 0.5]],
+	"row_fight": [["skeleton", -2.2, 0.4], ["skeleton", 1.8, 1.4], ["skeleton", 2.4, -0.4], ["skeleton", -3.6, 1.6], ["skeleton", 4.4, 0.8], ["archer", 7.4, 0.5]],
 }
+## (the cell row's inside, by themselves: `--view=row_guard,row_fight`)
+const VIEWS3 := {"row_guard": Vector2(68.5, 19.4), "row_fight": Vector2(46.5, 21.5), "row_first": Vector2(34.5, 21.5), "row_his": Vector2(110.5, 20.5)}
 
 
 var _m
@@ -24,12 +32,13 @@ func run(M, hero, dir: String) -> void:
 	hero.walked = 500.0
 	M._touch.on = true
 	NewFloor.on = true
-	# (`--byday=1`: after the ride up from floor 5)
+	var on: String = "floor2" if M._arg("floor") == "2" else "floor1"
+	var lay: String = M._arg("laying") if M._arg("laying") != "" else ("floor2v3" if on == "floor2" else "floor1v4")
+	# (`--byday=1`: by the morning, as after the ride up from floor 5)
 	if M._arg("byday") == "1":
 		M.loot.morning = true
-	var lay: String = M._arg("laying") if M._arg("laying") != "" else "floor1v4"
-	M.visit_keep = {"place": "floor1", "seed": 4242, "layout": lay}
-	await M.go_to("floor1", "down")
+	M.visit_keep = {"place": on, "seed": 4242, "layout": lay}
+	await M.go_to(on, "down")
 	await M._wait(1.0)
 	if M.sight != null:
 		M.sight.see_all()
@@ -42,7 +51,12 @@ func run(M, hero, dir: String) -> void:
 			await _walk(lay, tag)
 			return
 		"film":
-			await _film()
+			if M._arg("row") == "1":
+				await _film3()
+			elif on == "floor2":
+				await _film2()
+			else:
+				await _film()
 			return
 		"whole":
 			await _whole()
@@ -50,23 +64,28 @@ func run(M, hero, dir: String) -> void:
 		"moves":
 			await _moves()
 			return
+		"climb":
+			await _climb(tag)
+			return
 		"things":
 			await _things(tag)
 			return
 	var only: Array = Array(M._arg("view").split(",", false))
 	var used: Array = []
 	# (`--at=x,y;x,y`: any other places, by themselves)
-	var spots: Dictionary = VIEWS.duplicate()
+	var spots: Dictionary = (VIEWS2 if on == "floor2" else VIEWS).duplicate()
 	if M._arg("at") != "":
 		spots = {}
 		only = []
 		for q in M._arg("at").split(";"):
 			spots["at_" + q.replace(",", "_")] = Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1)))
+	if M._arg("view").contains("row_"):
+		spots = VIEWS3
 	for v in spots:
 		if not only.is_empty() and not only.has(v):
 			continue
 		hero.world = spots[v]
-		hero.face = Vector2(1, 0.0) if v != "warden" else Vector2(-1, 0)
+		hero.face = Vector2(1, 0.0) if v != "warden" and v != "yard_headsman" else Vector2(-1, 0)
 		hero._place()
 		var far := 0
 		for m in M._monsters.list:
@@ -76,6 +95,12 @@ func run(M, hero, dir: String) -> void:
 					m.world = Vector2(20.5 + far % 6, 28.5)
 					far += 1
 					m._place()
+		if v == "yard_headsman" and M.prison_anew != null:
+			# (the moon is out over him)
+			M.prison_anew.run = Vector2(-150, -500)
+		# (`--gloom=1`: as the great cloud is over everything)
+		if M._arg("gloom") == "1" and M.prison_anew != null:
+			M.prison_anew._t = 38.0
 		await M._wait(1.4)
 		if M._hud != null:
 			M._hud.card = {}
@@ -93,7 +118,7 @@ func run(M, hero, dir: String) -> void:
 					m.state = "chase"
 					m._place()
 					break
-		if v == "fight":
+		if v.ends_with("fight"):
 			await M._wait(0.2)
 		else:
 			await M._wait(0.1)
@@ -176,6 +201,54 @@ func _walk(lay: String, tag: String) -> void:
 			where = way[i]
 		k += 1
 	print("PRISON WALK %s %s: %d tiles, %d screens; most draw calls %d, at %s" % [lay, tag, way.size(), k, most, where])
+
+
+# --- floor 2's wall climbers over the new walls ---
+
+## A yard's pack coming over its wall as he comes in: a picture each tenth of a second. `--yard=n`: which pack (0: the first), `--secs=`; each
+## pack told by its room and the way it comes over.
+func _climb(tag: String) -> void:
+	var packs := {}
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and m.kind == "climber":
+			var k := "%d,%d" % [int(m.h2.a1["rx"]), int(m.h2.a1["ry"])]
+			if not packs.has(k):
+				packs[k] = []
+			packs[k].append(m)
+	var n := 0
+	for k in packs:
+		print("PRISON CLIMB pack %d: room %s, %d of them, first at %s, way %s" % [n, k, packs[k].size(), packs[k][0].world, packs[k][0].h2._out()])
+		n += 1
+	var pack: Array = packs.values()[int(_m._arg("yard"))]
+	var a: Dictionary = pack[0].h2.a1
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not pack.has(m):
+			m.world = Vector2(-50, -50)
+			m._place()
+	var mid: Vector2 = Vector2(a["bx"], a["by"]) + pack[0].h2._out() * 4.0
+	_h.world = _m._free_near(mid)
+	_h.face = -pack[0].h2._out()
+	_h._place()
+	if _m._hud != null:
+		_m._hud.floor_card = {}
+	var was := {}
+	var t := 0.0
+	var i := 0
+	while t < (float(_m._arg("secs")) if _m._arg("secs") != "" else 7.0):
+		t += _m.get_process_delta_time()
+		_h.life = _h.max_life
+		# (when each of them does what: told, to be laid beside the same on today's look)
+		for j in pack.size():
+			var w: Dictionary = pack[j].h2.a1 if is_instance_valid(pack[j]) else {}
+			var now := "%s%s" % [["ground", "wait", "climb", "top", "leap", "fall", "land"][int(w.get("hid", 0))], " mark" if int(w.get("mark", 0)) == 1 else ""]
+			if was.get(j, "") != now:
+				was[j] = now
+				print("PRISON CLIMB %d %.2f s %s%s" % [j, t, now, " at %.2f,%.2f" % [w["landx"], w["landy"]] if now.contains("mark") else ""])
+		await RenderingServer.frame_post_draw
+		if t >= i * 0.1:
+			_m.get_viewport().get_texture().get_image().save_jpg("%s/climb_%s_%03d.jpg" % [_dir, tag, i], 0.95)
+			i += 1
+	print("PRISON CLIMB DONE")
 
 
 # --- what must be read on it ---
@@ -433,3 +506,94 @@ func _film() -> void:
 	await _for(7.0)
 	_mark("end")
 	print("PRISON FILM DONE")
+
+
+## Floor 2's: the small yard under the moon, the first fight, the wall over the ravine, the second fight, his gate, and he himself (his
+## entrance plays). (With `--write-movie`: the marks say which frames of it to take.)
+func _film2() -> void:
+	_h.unhurt = false
+	_h.max_life = 900.0
+	_h.life = 900.0
+	_clear(Vector2(27, 35), 15.0)
+	_pack(Vector2(28.0, 36.0), [["skeleton", 0, 0], ["skeleton", 1.4, 1.8], ["skeleton", 0.6, -2.0], ["archer", 4.5, 0.5], ["skeleton", 3.2, -2.6]])
+	_h.world = Vector2(10.6, 34.6)
+	await _for(6.0)
+	_quiet()
+	_mark("in")
+	await _for(2.2)
+	await _to(Vector2(20.5, 36.6), false)
+	await _to(Vector2(27.0, 37.0), true, 16.0)
+	await _to(Vector2(31.0, 36.6), true, 6.0)
+	_mark("edge")
+	_clear(Vector2(27, 77), 14.0)
+	_h.world = Vector2(23.4, 72.5)
+	await _for(0.3)
+	await _to(Vector2(32.4, 82.0), false)
+	await _for(2.4)
+	_mark("second")
+	_clear(Vector2(113, 36), 15.0)
+	_pack(Vector2(112.5, 36.0), [["skeleton", 0, 0], ["skeleton", 1.8, 1.4], ["skeleton", -1.6, 2.0], ["skeleton", 0.6, 3.4], ["skeleton", 3.0, -1.6], ["archer", 5.2, 1.5], ["archer", 1.5, -5.0], ["skeleton", -0.8, -2.4]])
+	_h.world = Vector2(105.8, 35.2)
+	await _for(0.3)
+	await _to(Vector2(113.0, 37.0), true, 17.0)
+	_mark("door")
+	_clear(Vector2(117, 84), 12.0)
+	_h.world = Vector2(117.5, 83.6)
+	await _for(0.6)
+	await _to(Vector2(117.5, 92.4), false, 7.0)
+	await _for(17.0)
+	_mark("end")
+	print("PRISON FILM DONE")
+
+
+## The cell row and the wall climbers: in from the yard, the hall waking, the guards' room, out by his gate and the pack that slides down the
+## roof at him; then the one that comes over the battlements.
+func _film3() -> void:
+	_h.unhurt = false
+	_h.max_life = 900.0
+	_h.life = 900.0
+	_clear(Vector2(31, 33), 12.0)
+	_h.world = Vector2(29.6, 29.4)
+	await _for(6.0)
+	_quiet()
+	_mark("in")
+	await _for(0.3)
+	await _to(Vector2(31.5, 22.0), false, 6.0)
+	await _to(Vector2(42.5, 21.6), true, 7.0)
+	_mark("guard")
+	_h.world = Vector2(57.5, 21.5)
+	await _for(0.1)
+	await _to(Vector2(66.5, 20.0), true, 5.0)
+	_mark("gate")
+	_clear(Vector2(111, 20), 12.0)
+	_clear(Vector2(113, 36), 14.0)
+	_h.world = Vector2(110.5, 20.5)
+	_m.cell_row.raise_gate()
+	await _for(1.0)
+	await _to(Vector2(113.5, 25.0), false, 4.0)
+	await _to(Vector2(110.5, 30.4), false, 4.0)
+	_h.face = Vector2(0, -1)
+	await _for(5.5)
+	_mark("wall")
+	_clear(Vector2(26, 56), 14.0)
+	_h.world = Vector2(21.6, 52.6)
+	_h.face = Vector2(-1, 0)
+	await _for(7.4)
+	_mark("end")
+	print("PRISON FILM DONE")
+
+
+func _quiet() -> void:
+	if _m.guide != null:
+		_m.guide._speak = {}
+	if _m._hud != null:
+		_m._hud.card = {}
+		_m._hud.floor_card = {}
+
+
+func _clear(at: Vector2, r: float) -> void:
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss and m.kind != "climber" and m.world.distance_to(at) < r and not m.held_in:
+			m.world = Vector2(76.5, 111.5) if at.distance_to(Vector2(76.5, 111.5)) > 30.0 else Vector2(6.0, 57.0)
+			m.state = "sleep"
+			m._place()

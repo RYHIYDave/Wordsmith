@@ -2,12 +2,14 @@
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import type { Deep } from '../src/art/solid/deep';
-import type { Layout } from '../src/art/solid/world';
+import type { Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep: Deep; mist: number };
+export type Place = { out: string; layings: string[]; lay: (name: string) => Laid; deep?: Deep; mist: number; sky?: Sky };
+/** An open place's own pictures, in place of a deep: each its name, how wide and high, and a dot of it; their colours by night and by day. */
+export type Sky = { pictures: [string, number, number, (x: number, y: number) => number][]; tones: () => { night: RGB[]; day: RGB[] }; more: Record<string, unknown> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
 /** What a floor of today has in it, by its own files: its map, and what stands where (its look's items). */
 export function today(name: string): { layout: Layout; things: Thing[]; arches: { alongX: boolean; a: number; p: number }[]; gate: any } {
@@ -30,6 +32,9 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
   }
   return { layout, things, arches, gate: read(`godot/assets/${name}/gate.json`) };
 }
+import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
+import { layRow } from '../src/art/row_anew';
+import * as YD from '../src/art/yard_deep';
 export const PLACES: Record<string, Place> = {
   tomb: {
     out: 'godot/assets/prison_anew', layings: ['floor1v4', 'floor1v4_n1', 'floor1v4_n2', 'floor1v4_n3'], deep: TOMB_DEEP, mist: MIST,
@@ -38,4 +43,23 @@ export const PLACES: Record<string, Place> = {
       return layTomb({ name, layout: t.layout, things: t.things, arches: t.arches, up: { x: t.gate.up.x, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } });
     },
   },
+  yard: {
+    // (`<laying>_row`: the inside of its cell row, a file of its own)
+    out: 'godot/assets/yard_anew', layings: ['', '_n1', '_n2', '_n3'].flatMap((n) => [`floor2v3${n}`, `floor2v3${n}_row`]), mist: YARD_MIST,
+    lay: (name) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: read(`godot/assets/${name}/layout.json`) as Layout, things: once(read(`godot/assets/looks/${name}.json`).items) }),
+    sky: {
+      pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
+      tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
+    },
+  },
 };
+/** Each thing of a look once (a thing sorted slice by slice is told many times). */
+function once(items: { kind: string; what?: string; x: number; y: number }[]): Thing[] {
+  const seen = new Set<string>(), out: Thing[] = [];
+  for (const i of items) {
+    if (!['prop', 'wallpiece', 'other'].includes(i.kind) || !i.what) continue;
+    const a = i.x / 16, b = i.y / 8, x = (a + b) / 2, y = (b - a) / 2, k = `${i.what} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    if (!seen.has(k)) (seen.add(k), out.push({ what: i.kind === 'other' ? `${i.what}, lying` : i.what, x, y }));
+  }
+  return out;
+}

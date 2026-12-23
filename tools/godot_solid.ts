@@ -16,13 +16,13 @@ const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
 fs.mkdirSync(TMP, { recursive: true });
 const HANDS = 4, B = 512;
 const args = process.argv.slice(2), place = PLACES[args[0]];
-type Piece = { id: number; d: number; x: number; y: number; w: number; h: number; c: Uint8Array };
+type Piece = { id: number; d: number; tag: number; x: number; y: number; w: number; h: number; c: Uint8Array };
 /** The dots of a stretch cut into pieces, one a thing. */
 class Cut {
-  m = new Map<number, { d: number; x0: number; y0: number; x1: number; y1: number; p: number[] }>();
-  put(id: number, d: number, x: number, y: number, c: number): void {
+  m = new Map<number, { d: number; tag: number; x0: number; y0: number; x1: number; y1: number; p: number[] }>();
+  put(id: number, d: number, x: number, y: number, c: number, tag = 0): void {
     let q = this.m.get(id);
-    if (!q) this.m.set(id, (q = { d, x0: x, y0: y, x1: x, y1: y, p: [] }));
+    if (!q) this.m.set(id, (q = { d, tag, x0: x, y0: y, x1: x, y1: y, p: [] }));
     q.x0 = Math.min(q.x0, x); q.x1 = Math.max(q.x1, x); q.y0 = Math.min(q.y0, y); q.y1 = Math.max(q.y1, y);
     q.p.push(x, y, c);
   }
@@ -30,7 +30,7 @@ class Cut {
     return [...this.m].map(([id, q]) => {
       const w = q.x1 - q.x0 + 1, h = q.y1 - q.y0 + 1, c = new Uint8Array(w * h);
       for (let i = 0; i < q.p.length; i += 3) c[(q.p[i + 1] - q.y0) * w + q.p[i] - q.x0] = q.p[i + 2];
-      return { id, d: q.d, x: q.x0, y: q.y0, w, h, c };
+      return { id, d: q.d, tag: q.tag, x: q.x0, y: q.y0, w, h, c };
     });
   }
 }
@@ -46,7 +46,15 @@ if (args[1] === 'hand') {
   if (name === 'deep') {
     A.colours([], [], (c) => c);
     place.lay(place.layings[0]);
-    for (const far of [false, true]) {
+    if (place.sky) {
+      for (const [n, w, h, dot] of place.sky.pictures) {
+        const a: number[] = [];
+        for (let y = 0; y < h; y++) if ((y >> 3) % HANDS === k) for (let x = 0; x < w; x++) a.push(dot(x, y));
+        (out.pictures ??= {})[n] = { w, h, c: Buffer.from(a).toString('base64') };
+      }
+      out.sky = place.sky.tones(); out.sky_more = place.sky.more;
+    }
+    if (place.deep) for (const far of [false, true]) {
       D.layDeep(place.deep, far, A.rowOf(place.mist));
       const a = new Uint8Array(D.PW * D.PH / HANDS);
       let r = 0;
@@ -54,6 +62,7 @@ if (args[1] === 'hand') {
       out[far ? 'far' : 'near'] = Buffer.from(a).toString('base64');
     }
     out.night = A.NIGHT; out.day = A.DAY;
+    if (place.sky) (out.cloud = A.CLOUD), (out.cloud_day = A.CLOUD_DAY);
   } else {
     const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
     if (!again) out.blocks = [];
@@ -65,7 +74,7 @@ if (args[1] === 'hand') {
       for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
         const X = bx * B + x, Y = by * B + y, o = A.look(X, Y, false);
         if (!o.c) continue;
-        if (o.stand) { cut.put(o.id, o.d, X, Y, o.c); g[y * B + x] = A.look(X, Y, true).c; } else g[y * B + x] = o.c;
+        if (o.stand) { cut.put(o.id, o.d, X, Y, o.c, o.tag); g[y * B + x] = A.look(X, Y, true).c; } else g[y * B + x] = o.c;
         any = true;
       }
       if (any) out.blocks.push({ x: bx * B, y: by * B, c: Buffer.from(g).toString('base64') });
@@ -91,7 +100,7 @@ if (args[1] === 'hand') {
       // (one byte: 128 the light, 64 water, the rest how warm)
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = A.floorAt((x + 0.5) / F, (y + 0.5) / F); f[y * w + x] = (q[0] ? 128 : 0) + (q[2] ? 64 : 0) + Math.round(q[1] * 63); }
       out.floor = { w, h, c: Buffer.from(f).toString('base64') };
-      out.lamps = A.lampList().map((l) => [l.x, l.y, l.z, l.k].map((v) => Math.round(v * 1000) / 1000));
+      out.lamps = A.lampList().filter((l) => !l.dark).map((l) => [l.x, l.y, l.z, l.k].map((v) => Math.round(v * 1000) / 1000));
       out.more = laid.more;
     }
   }
