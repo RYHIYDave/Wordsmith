@@ -46,6 +46,7 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
+const PrincessAnew := preload("res://scripts/princess_anew.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
@@ -129,7 +130,7 @@ const BOSS_AI := {
 	"swan": preload("res://scripts/act3/swan.gd"), "gardener": preload("res://scripts/act3/gardener.gd"),
 	"groom": preload("res://scripts/act3/groom.gd"), "pguard": preload("res://scripts/act3/pguard.gd"),
 	# (and its boss, the Princess)
-	"princess": preload("res://scripts/act3/princess.gd"),
+	"princess": preload("res://scripts/act3/princess.gd"), "pswan": preload("res://scripts/act3/pswan.gd"),
 	# (floor 17's: the masked dancers, the footmen, the Silent Order (floors 19 and 20 theirs too), and the Prince)
 	"dancer": preload("res://scripts/act3/dancer.gd"), "footman": preload("res://scripts/act3/footman.gd"),
 	"order": preload("res://scripts/act3/order.gd"), "prince": preload("res://scripts/act3/prince.gd"),
@@ -568,7 +569,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = BOSS_AI[kind].new()
+		# (THE PRINCESS'S FIGHT ANEW, off: she fights with her swans: act3/princess_fight.gd)
+		h2 = BOSS_AI[kind].new() if kind != "princess" or not PrincessAnew.PRINCESS_FIGHT or not PrincessAnew.PRINCESS_ANEW else load("res://scripts/act3/princess_fight.gd").new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -2806,7 +2808,7 @@ func _die() -> void:
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
 		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.fall_secs() if h2 != null and h2.has_method("fall_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if h2 != null and h2.has_method("fall_secs") else BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
