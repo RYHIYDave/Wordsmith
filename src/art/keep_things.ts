@@ -4,7 +4,7 @@ import * as A from './solid/world';
 import { box, capsule, chain, h2, noise, oct, taper } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 
-export const FLAG = 0, ASHLAR = 1, PLATE = 2, ROYAL = 3, GOLD = 4, OAK = 5, IRON = 6, LINEN = 7, GLASS = 8, MIST = 9;
+export const FLAG = 0, ASHLAR = 1, PLATE = 2, ROYAL = 3, GOLD = 4, OAK = 5, IRON = 6, LINEN = 7, GLASS = 8, MIST = 9, SHROUD = LINEN;
 export type Step = Parameters<typeof A.add>[0];
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 
@@ -116,8 +116,8 @@ export function propSteps(kind: string, X: number, Y: number): Step[][] {
 }
 /** A portcullis across a room (act3/keep.gd: up, shaking, falling, slammed, down): up, its points alone hang in the slot of the two posts that hold it. */
 export function portSteps(q: { x: number; y: number; n: number; alongX: boolean }): Step[][] {
-  const X = q.x + (q.alongX ? q.n / 2 : 0.5), Y = q.y + (q.alongX ? 0.5 : q.n / 2), half = q.n / 2, H = 2.7;
-  return [2.0, 1.72, 0.9, 0, 0].map((up, k) => {
+  const X = q.x + (q.alongX ? q.n / 2 : 0.5), Y = q.y + (q.alongX ? 0.5 : q.n / 2), half = q.n / 2, H = 3.1;
+  return [2.45, 2.15, 1.1, 0, 0].map((up, k) => {
     const f = (v: number, w: number, z0: number): number => {
       const z = z0 - up, u = ab(((v / 0.5 + 40) % 1) - 0.5) * 0.5, h = ab((((z - 0.15) / 0.62 + 40.5) % 1) - 0.5) * 0.62;
       const bars = mx(mn(mx(u - 0.06, ab(w) - 0.06), mx(h - 0.05, ab(w) - 0.05, 0.3 - z), mx(u - 0.1 + mx(0, 0.26 - z) * 0.42, ab(w) - 0.1, z - 0.26)), ab(v) - half, -z, z0 - H);

@@ -8,7 +8,7 @@ import type { Layout, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
-import { FLAG, GLASS, GOLD, IRON, LINEN, MIST, OAK, PLATE, ROYAL, ASHLAR, banner, setBack, thing, propSteps, portSteps, birdSteps } from './keep_things';
+import { swan, FLAG, GLASS, GOLD, IRON, MIST, OAK, PLATE, ROYAL, SHROUD, ASHLAR, banner, setBack, thing, propSteps, portSteps, birdSteps } from './keep_things';
 import type { Step } from './keep_things';
 import { knight, POSES } from './keep_vigil';
 
@@ -24,7 +24,8 @@ STUFFS[ROYAL] = { warm: true, tones: [[16, 12, 56], [20, 20, 78], [26, 32, 104],
 STUFFS[GOLD] = { warm: true, tones: [[34, 20, 56], [58, 34, 66], [90, 54, 70], [128, 80, 70], [168, 112, 72], [206, 152, 86], [234, 192, 118], [250, 226, 164], [255, 246, 216]] };
 STUFFS[OAK] = { warm: true, tones: [[24, 16, 52], [38, 25, 66], [56, 37, 78], [78, 53, 88], [104, 74, 98], [136, 102, 112], [172, 138, 134], [208, 180, 164], [238, 220, 204]] };
 STUFFS[IRON] = { warm: true, tones: [[14, 14, 48], [20, 22, 66], [29, 33, 86], [42, 48, 108], [60, 68, 132], [88, 98, 160], [128, 140, 190], [180, 192, 220], [232, 240, 250]] };
-STUFFS[LINEN] = { warm: true, tones: [[30, 26, 70], [48, 45, 98], [72, 70, 126], [100, 100, 154], [132, 134, 180], [166, 168, 202], [200, 202, 222], [228, 228, 236], [250, 248, 246]] };
+// (the cloaks of those who have knelt here for years: their blue gone out of them)
+STUFFS[SHROUD] = { warm: true, tones: [[28, 24, 72], [44, 42, 98], [66, 66, 126], [92, 95, 154], [122, 128, 180], [156, 162, 204], [192, 198, 224], [222, 226, 238], [248, 246, 242]] };
 STUFFS[GLASS] = { steady: true, tones: [[90, 40, 58], [132, 62, 58], [178, 92, 56], [214, 126, 58], [238, 162, 68], [250, 194, 92], [255, 220, 132], [255, 238, 180], [255, 250, 224]] };
 STUFFS[MIST] = { tones: [[20, 24, 76], [25, 31, 92], [31, 40, 108], [39, 51, 124], [49, 64, 140], [61, 79, 156], [76, 96, 172], [214, 142, 72], [250, 200, 104]] };
 const TORCH: RGB[] = [[40, 16, 52], [66, 26, 58], [98, 40, 58], [136, 60, 56], [174, 88, 56], [208, 120, 64], [232, 158, 86], [248, 198, 124], [255, 236, 180]];
@@ -184,14 +185,15 @@ const SKIN: Skin = {
   other: (m, x, y, z, nz) => {
     if (m === GLASS) S.glow = 5;
     else if (m === ROYAL) S.v = (noise((x + y) * 7, (x - y) * 7 + z * 0.8, 25) - 0.5) * 1.5 - 0.1;
+    else if (m === SHROUD) S.v = (noise((x + y) * 5, (x - y) * 5 + z * 0.6, 26) - 0.5) * 1.2 - 0.55;
     else if (m === OAK) S.v = (noise((x - y) * 13, z * 2.2 + (x + y) * 2, 23) - 0.5) * 1.4;
     else if (m === PLATE) (S.gloss = 0.5), (S.v = nz > 0.6 ? 0.4 : 0);
-    else if (m === GOLD) S.gloss = 0.6;
+    else if (m === GOLD) (S.gloss = 0.6), (S.v = 0.9);
     else if (m === IRON) (S.gloss = 0.3), (S.v = -0.1);
   },
   ripple: () => 0,
   // (the heads of the walls are cut off for the eye: no light lies on them)
-  within: (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.03; },
+  within: (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17; },
   // (a wall's head: a coping; over the courts and the wall walk merlons on it)
   head: (c, x, y, z, p, h) => {
     let e = mn(mx(p, z - h), mx(p - 0.05, ab(z - h + 0.07) - 0.07));
@@ -230,6 +232,20 @@ function windowIn(q: Win): void {
   A.add({ f: T((u, w, z) => mx(ab(u - c) - r - 0.22, ab(z - z0 + 0.13) - 0.08, w - 0.2, -w - 0.1)), m: ASHLAR, stand, d: d + 0.05, tag, box: B(c - r - 0.24, -0.1, z0 - 0.22, c + r + 0.24, 0.2, z0) });
   A.open(gate('y', p, c - r, c + r, z0, z1, (u, z) => lancet(u - c, z, r, z0, z1) < 0 && !barred(u - c, z, r, z0, z1)));
 }
+/** THE GOLD DOOR, the one the whole keep looks to: its two leaves thrown open against the wall, a swan on each, gold round the arch, and two of his
+ *  forefathers of stone on either side, leaning on their swords. */
+function hallDoor(p: number, c: number): void {
+  const T = A.onFace('y', p), B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox('y', p, u0, w0, z0, u1, w1, z1), sp = 2.1, r = 1.5;
+  const hole = (u: number, z: number): number => mx(ab(u) - r, z > sp ? Math.hypot(ab(u) + 0.6, z - sp) - r - 0.6 : -1);
+  A.add({ f: T((u, w, z) => mx(ab(hole(u - c, z) - 0.16) - 0.13, w - 0.1, -w - 0.3)), m: GOLD, stand: true, d: c + p + 0.1, box: B(c - r - 0.35, -0.3, 0, c + r + 0.35, 0.1, sp + 2.3) });
+  A.add({ f: T((u, w, z) => mx(ab(u - c) - 2.75 + mx(0, z - 4.9) * 1.6, ab(w + 0.42) - 0.3, 4.55 - z, z - 5.4)), m: ASHLAR, stand: true, d: c + p + 0.02, box: B(c - 2.8, -0.75, 4.5, c + 2.8, -0.1, 5.5) });
+  A.add({ f: T((u, w, z) => mx(swan((u - c) / 1.0, (z - 4.35) / 1.0), ab(w + 0.06) - 0.09) * 0.8), m: GOLD, stand: true, d: c + p + 0.12, box: B(c - 0.8, -0.15, 4.3, c + 0.8, 0.05, 5.4) });
+  for (const s of [-1, 1]) {
+    const u0 = c + s * 2.62;
+    A.add({ f: T((u, w, z) => { const a = ab(u - u0) - 0.7, h = z > sp ? Math.hypot(mx(0, (u - u0) * s + 0.7) + 0.6, z - sp) - r - 0.6 : -1; return mx(mx(a, h), ab(w - 0.12) - 0.07 - (ab(ab(u - u0) - 0.6) < 0.09 || ab(z - 0.2) < 0.12 || ab(z - 2.05) < 0.08 ? 0.05 : 0), 0.03 - z, z - 3.6) * 0.85; }),
+      m: (x, _y, z) => (ab(ab(x - u0) - 0.6) < 0.09 || ab(z - 0.2) < 0.12 || ab(z - 2.05) < 0.08 || swan(((x - u0) * -s) / 0.85, (z - 0.72) / 0.85) < 0 || (z > 2.05 && h2(Math.floor(x * 5), Math.floor(z * 4), 5) < 0.0) ? GOLD : ROYAL), stand: true, d: u0 + p + 0.25, box: B(u0 - 0.75, 0, 0, u0 + 0.75, 0.28, 3.62) });
+  }
+}
 /** An arch over a way three tiles wide in a far wall (its middle `c`, its line `p`). */
 function mouth(face: 'x' | 'y', p: number, c: number, great: boolean): void {
   const T = A.onFace(face, p), B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1);
@@ -240,6 +256,7 @@ function mouth(face: 'x' | 'y', p: number, c: number, great: boolean): void {
     A.add({ f: T((u, w, z) => mn(mx(ab(u - u0) - hw, ab(w + 0.45) - 0.4, z - top), mx(ab(u - u0) - hw - 0.1, ab(w + 0.45) - 0.52, z - 0.42), mx(ab(u - u0) - hw - 0.07, ab(w + 0.45) - 0.48, ab(z - sp) - 0.1), mx(ab(u - u0) - hw - 0.09, ab(w + 0.45) - 0.5, ab(z - top) - 0.12))), m: ASHLAR, stand: true, d: u0 + p - 0.45, box: B(u0 - hw - 0.12, -1, 0, u0 + hw + 0.12, 0.1, top + 0.15) });
   }
   A.add({ f: T((u, w, z) => mx(ab(u - c) - r, ab(w + 0.45) - 0.34, z - top + ab(u - c) * 0.14, sp - 0.05 - z, -hole(u - c, z))), m: ASHLAR, stand: true, d: c + p - 0.2, box: B(c - r, -0.85, sp - 0.1, c + r, -0.1, top) });
+  if (great && face === 'y' && p === 44) return hallDoor(p, c);
   if (great) {
     // (THE GOLD DOOR of his hall: a moulding of old gold round it, two swans' necks over it)
     A.add({ f: T((u, w, z) => mx(ab(hole(u - c, z) - 0.12) - 0.09, w + 0.02, -w - 0.2)), m: GOLD, stand: true, d: c + p - 0.1, box: B(c - r - 0.25, -0.2, 0, c + r + 0.25, 0, sp + 2.2) });
@@ -309,11 +326,11 @@ function vigil(movers: Mover[]): Kneels[] {
     const alongY = t.face === 'x', len = alongY ? t.y1 - t.y0 : t.x1 - t.x0, deep = alongY ? t.x1 - t.x0 : t.y1 - t.y0, hall = t.room === 7;
     const room = (L0.rooms as Room[]).find((r) => r.id === t.room)!;
     if (room.kind === 'treasure') continue;
-    const ranks = deep > 3 ? 2 : 1 + Number(h2(t.x0, t.y0, 51) < 0.6);
-    for (let k = 0; k < ranks; k++) for (let a = 0.8 + 0.6 * h2(t.x0, k, 52); a < len - 0.5; a += alongY ? 1.95 : 1.5) {
+    const ranks = deep > 3 ? 2 : 1;
+    for (let k = 0; k < ranks; k++) for (let a = 0.9 + 0.5 * h2(t.x0, k, 52) + k * 1.1; a < len - 0.5; a += alongY ? 2.0 : 1.75) {
       const s = Math.round(a * 100) + t.x0 * 131 + t.y0 * 17 + k * 7;
-      if (h2(s, 1) < 0.22) { a += 0.7 * h2(s, 2); continue; }
-      const o = 0.62 + k * 1.3 + 0.24 * (h2(s, 3) - 0.5), b = a + 0.3 * (h2(s, 4) - 0.5);
+      if (h2(s, 1) < 0.13) { a += 0.7 * h2(s, 2); continue; }
+      const o = 0.86 + k * 1.75 + 0.24 * (h2(s, 3) - 0.5), b = a + 0.3 * (h2(s, 4) - 0.5);
       const X = alongY ? t.x1 - o : t.x0 + b, Y = alongY ? t.y0 + b : t.y1 - o, pose = h2(s, 5) < 0.09 ? POSES - 1 : Math.floor(h2(s, 6) * (POSES - 1)), turn = (h2(s, 7) - 0.5) * 0.35;
       const steps = [0, 1, 2].map((n) => [knight(X, Y, LEDGE, pose, turn, n)]);
       A.add({ ...steps[0][0], ghost: true, stand: true });

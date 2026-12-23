@@ -8,10 +8,11 @@
 extends "res://scripts/solid_place.gd"
 
 const PlacesAnew := preload("res://scripts/places_anew.gd")
+const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/keep_anew/"
 const LOOKS := "res://assets/looks/"
 ## (how much of the gold is left while the King stands; how long it takes to sink, and to come back)
-const EMBER := 0.3
+const EMBER := 0.4
 const SINKS := 2.6
 const COMES := 4.0
 ## (how near he must be for a head to turn, how long it looks, how long before the next)
@@ -209,8 +210,10 @@ func _shine(_dt: float) -> void:
 		for i in 9:
 			var g: Color = _night[int(m[2]) + i]
 			var low: Color = _night[int(m[0]) + clampi(i - 2, 0, 8)]
-			var ember := low.lerp(g.darkened(0.45), 0.35)
-			_table.set_pixel(int(m[2]) + i, 0, ember.lerp(g, k))
+			# (gold, then copper, then hardly more than the stone: never through a grey)
+			var copper := Color(g.r * 0.74, g.g * 0.44, g.b * 0.62)
+			var out := low.lerp(copper, 0.3)
+			_table.set_pixel(int(m[2]) + i, 0, copper.lerp(g, (k - 0.45) / 0.55) if k > 0.45 else out.lerp(copper, k / 0.45))
 	# (the windows go with it)
 	var w: int = int(_rows[8][0])
 	for i in 9:
