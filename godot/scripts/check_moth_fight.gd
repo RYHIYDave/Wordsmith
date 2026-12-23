@@ -66,7 +66,7 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 	var was := ""
 	F.cost.fill(0)
 	if M._arg("lampat") != "":
-		F.lamp_t = float(M._arg("lampat"))
+		F.lamp_t = float(M._arg("lampat").split(",")[0])
 	var tex0 := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 	var tex := 0.0
 	var draws := 0.0
@@ -114,6 +114,12 @@ func run(main, hero, b, at: Vector2, d: String) -> void:
 
 ## (a film: her next act comes in time, `--jumps=27,50,68`: her life goes to its end by then, the blow that ends it his own)
 func _jump(t: float) -> void:
+	# (a film has one plain blow between two great ones, and in her last act the lamp flares when it is told to: `--lampat=19,40`)
+	if M._arg("mothorder") != "" and F.stabs == 1:
+		F.stabs = 2
+	if F.stage == 3 and M._arg("lampat").split(",").size() > 1 and not has_meta("lamp3") and F.move == "hover":
+		set_meta("lamp3", true)
+		F.lamp_t = float(M._arg("lampat").split(",")[1])
 	if M._arg("jumps") == "":
 		return
 	var at: PackedStringArray = M._arg("jumps").split(",")
