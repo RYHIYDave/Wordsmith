@@ -30,7 +30,7 @@ const HEART_GOES := 1.7
 const POURS := [0.22, 0.95]
 const BIDS := 0.8
 ## What each does, a share of his own blow (his profile's `hit` on top: boss_fear.gd).
-const DMG := {"arm": 0.72, "burst": 0.7, "rib": 0.76, "slap": 0.82, "ring": 0.5, "clench": 0.78, "hand": 0.45, "swims": 0.72, "beat": 0.64, "bite": 0.86}
+const DMG := {"arm": 0.68, "burst": 0.66, "rib": 0.68, "slap": 0.74, "ring": 0.5, "clench": 0.72, "hand": 0.45, "swims": 0.67, "beat": 0.62, "bite": 0.74}
 ## How much of a blow reaches him, by what he is at.
 const THROUGH := {"arm": 0.25, "lies": 0.42, "onback": 0.98, "reel": 0.86, "act2": 0.2, "falls": 0.64, "act3": 0.36, "stuck": 0.58, "doubled": 0.64, "heart": 0.48}
 
