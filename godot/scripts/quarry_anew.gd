@@ -257,7 +257,7 @@ func _draw_chips() -> void:
 	for i in 5:
 		var u := fposmod(_t * 0.23 + _rand(i, 4), 1.0) * 3.0
 		if u < 1.0:
-			_chips.draw_rect(Rect2(Vector2(150.0 + 190.0 * _rand(i, int(_t * 0.23 + _rand(i, 4))), 150.0 + 190.0 * u * u).round(), Vector2(2, 2)), stone[i % 3])
+			_chips.draw_rect(Rect2(Vector2(190.0 + 110.0 * _rand(i, int(_t * 0.23 + _rand(i, 4))), 150.0 + 190.0 * u * u).round(), Vector2(2, 2)), stone[i % 3])
 	if _falls < 0.0:
 		return
 	# (slabs come away one after another and break on the ledge; dust in torn heaps, that thins from its foot upward)
@@ -265,12 +265,12 @@ func _draw_chips() -> void:
 		var u := _falls - 0.08 * i
 		if u < 0.0 or u > 0.95:
 			continue
-		var x := 130.0 + 34.0 * i + 14.0 * _rand(i, 7)
-		var y := 190.0 + 30.0 * _rand(i, 8) + 330.0 * u * u
+		var x := 168.0 + 22.0 * i + 10.0 * _rand(i, 7)
+		var y := 214.0 + 30.0 * _rand(i, 8) + 300.0 * u * u
 		_chips.draw_set_transform(Vector2(x, minf(y, 400.0)).round(), floorf(u * 5.0) * 0.22 * (1.0 if i % 2 else -1.0))
-		_chips.draw_rect(Rect2(-14, -20, 28, 38), stone[0])
-		_chips.draw_rect(Rect2(-14, -20, 28, 7), stone[1])
-		_chips.draw_rect(Rect2(6, -13, 8, 31), stone[2])
+		_chips.draw_rect(Rect2(-9, -13, 18, 25), stone[0])
+		_chips.draw_rect(Rect2(-9, -13, 18, 5), stone[1])
+		_chips.draw_rect(Rect2(4, -8, 5, 20), stone[2])
 	_chips.draw_set_transform(Vector2.ZERO)
 	for i in 46:
 		var r := _rand(i, 11)
@@ -278,7 +278,7 @@ func _draw_chips() -> void:
 		if u < 0.0 or u > 1.4:
 			continue
 		var s := roundf((14.0 + 30.0 * _rand(i, 12)) * minf(1.0, u * 4.0) * (1.0 - u / 1.5) / 2.0) * 2.0
-		var at := Vector2(90.0 + 300.0 * _rand(i, 13) + (r - 0.5) * 60.0 * u, 380.0 - 160.0 * _rand(i, 14) * u).round()
+		var at := Vector2(140.0 + 200.0 * _rand(i, 13) + (r - 0.5) * 60.0 * u, 380.0 - 160.0 * _rand(i, 14) * u).round()
 		_chips.draw_rect(Rect2(at - Vector2(s, s * 0.6) / 2.0, Vector2(s, s * 0.6)), [Color("#e6dcc4"), Color("#d2ccc4"), Color("#f0e6cc")][i % 3])
 
 

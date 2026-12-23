@@ -2,7 +2,7 @@
 // closing on itself from left to right: the pit's far side in THREE DEPTHS, each paler and simpler than the one before
 // it: the near wall in its benches, a stair cut in it from top to bottom, a great arm half hewn, the empty bed a statue was taken from; a second
 // wall behind it; the mountain. Below, the pit's floor in the haze.
-// AND HE IS IN IT: as high as the wall itself, half cut free, four times over, each time more of him (HIM: pictures of their own that Godot lays
+// AND HE IS IN IT, AT THE VERY SIZE HE HAS IN HIS HALL (SIZE: nobody may meet a smaller man than he was promised), half cut free, four times over, each time more of him (HIM: pictures of their own that Godot lays
 // into the wall as the hero comes on: quarry_anew.gd). He is a solid like the rest, under the same late sun, from the left.
 // The eye looks along y, a little down; x goes right, z up; all in dots.
 import { h2, noise } from './solid/shapes';
@@ -42,6 +42,7 @@ const crest = (x: number): number => { const d = near0(x), k = Math.floor(round(
 const ARM = 1590, STAIR = 330, EMPTY = 610; // (where its few big things are)
 /** The wall's front at height z of lift k: straight cuts, set back and out by whole blocks, broad ones. */
 const front = (x: number, k: number): number => {
+  if (x > HIM.x - 190 && x < HIM.x + 300) return BEN[0][1] + 34; // (smooth behind him: his shadow lies long on it)
   const a = Math.round(round(x, 7, k * 0.35, 5) * 4) * 20 - 40, b = Math.floor(round(x, 17, k + 3, 6) * 3) * 13, u = ab(wrap(x - EMPTY + PW / 2) - PW / 2);
   return BEN[k][1] + a + b + (near0(x) < 250 ? 6 : 0) + (u < 120 ? -b - a - k * 26 : 0);
 };
@@ -57,8 +58,13 @@ const limb = (x: number, y: number, z: number, a: number[], b: number[], ra: num
 let what = 0; // 1 the wall, 2 he, 3 rock not yet cut away from him
 /** The outline of what was taken from the empty bed: head, shoulders, a long robe. */
 function bedOf(u: number, z: number): number { const a = ab(u); return mn(mx(a - 56 - mx(0, 120 - z) * 0.12, z - 214, 8 - z), mx(a - 24, z - 262), mx(a - 74, ab(z - 176) - 32)); }
-function him(x0: number, y: number, z: number): number {
-  const x = x0 - HIM.x;
+/** How big he is here to the numbers he is built in, and what he stands on: so his head and crown are 90 dots broad, his shoulders 230, as in his hall. */
+const SIZE = 0.6, STANDS = 136;
+function him(x0: number, y0: number, z0: number): number {
+  const x = (x0 - HIM.x) / SIZE, y = y0 / SIZE + 26, z = (z0 - STANDS) / SIZE;
+  return body(x, y, z) * SIZE;
+}
+function body(x: number, y: number, z: number): number {
   // the trunk: a chest as broad as a house front, his belly going back into the rock; the slope from his neck out to his shoulders
   let d = lump(x, y, z, 0, -22, 226, 146, 76, 84);
   d = mn(d, lump(x, y, z, -60, -76, 236, 66, 36, 42), lump(x, y, z, 62, -72, 236, 66, 36, 42), lump(x, y, z, 0, -30, 130, 100, 62, 86));
@@ -73,7 +79,7 @@ function him(x0: number, y: number, z: number): number {
   d = mn(d, lump(x, y, z, 154, -34, 260, 52, 54, 54), limb(x, y, z, [166, -38, 246], [184, -40, 110], 43, 36));
   // his neck, his head a little bowed: a heavy brow, deep eyes, a broken nose, a square jaw
   d = mn(d, limb(x, y, z, [0, -30, 290], [-6, -76, 326], 46, 42));
-  const hx = x + 8 + (z - 340) * 0.06, hy = y + 108, hz = z - 342, u = hy * 0.99 + hz * 0.12, w = hz * 0.99 - hy * 0.12, a = ab(hx);
+  const B = 1.24, hx = (x + 8 + (z - 340) * 0.06) / B, hy = (y + 104) / B, hz = (z - 344) / B, u = hy * 0.99 + hz * 0.12, w = hz * 0.99 - hy * 0.12, a = ab(hx);
   let h = lump(hx, u, w, 0, 4, 12, 50, 46, 50);
   h = mn(h, lump(hx, u, w, 0, -22, -30, 40, 34, 30), lump(a, u, w, 27, -36, -9, 17, 13, 12));
   h = mn(h, mx(box(a, u, w, 21, -44, 20, 23, 12, 8.5), w - 22 - a * 0.22));
@@ -84,24 +90,25 @@ function him(x0: number, y: number, z: number): number {
     const t = -1.75 + i * 0.44, c = Math.sin(t) * 46, e = -Math.cos(t) * 32 + 6, l = [34, 56, 38, 62, 44, 70, 36, 58, 32][i], q = (w - 32) / l;
     if (q > -0.3 && q < 1) h = mn(h, mx(ab(hx - c * (1 + q * 0.3)) - 11 * (1 - q), ab(u - e * (1 + q * 0.2)) - 10 * (1 - q)) * 0.8);
   }
-  return mn(d, h);
+  return mn(d, h * B);
 }
 /** The rock not yet cut away: blocks in front of him, fewer each time. */
-function uncut(x0: number, y: number, z: number): number {
-  const x = x0 - HIM.x, i = Math.floor((x + 300) / 46), low = [250, 172, 96, 40][stage] + (h2(i, stage, 3) - 0.5) * 34;
-  let d = mx(z - low, -108 - h2(i, stage, 4) * 26 + (z / 6) - y, ab(x) - 222);
-  if (stage < 2) d = mn(d, mx(x < (stage ? 104 : 66) ? 99 : -9, z - 344 + stage * 70 + h2(i, 2, 5) * 30, -92 - h2(i, 3, 4) * 20 - y, ab(x) - 214));
-  // (the ledge his arm lies on is never cut)
-  return mn(d, mx(z - 88, -168 - y, ab(x + 96) - 74));
+function uncut(x0: number, y0: number, z0: number): number {
+  const x = (x0 - HIM.x) / SIZE, y = y0 / SIZE + 26, z = (z0 - STANDS) / SIZE, i = Math.floor((x + 300) / 62), low = [104, 62, 22, -8][stage] + (h2(i, stage, 3) - 0.5) * 34;
+  let d = mx(z - low, -100 - h2(i, stage, 4) * 26 + z / 6 - y, ab(x) - 218);
+  // (at first one block still stands before his left arm)
+  if (stage < 2) d = mn(d, mx(ab(x - 196) - 40, z - 214 + stage * 70, -96 - y));
+  // (the ledge his arm lies on is never cut; and under him the great block he is hewn from)
+  return mn(d, mx(z - 88, -168 - y, ab(x + 96) - 74), mx(z + 4, -176 + h2(i, 7, 5) * 24 - y, ab(x) - 236)) * SIZE;
 }
 function near(x: number, y: number, z: number): number {
   let d = z + 0; // (the pit's floor)
   what = 0;
-  const g = stage >= 0 && ab(x - HIM.x) < 236;
+  const g = stage >= 0 && ab(x - HIM.x) < 170;
   for (let k = 0; k < BEN.length; k++) {
     const c = crest(x), top = mn(c, k + 1 < BEN.length ? BEN[k + 1][0] : c);
     if (top <= BEN[k][0]) continue;
-    let e = mx(z - top, front(x, k) + (g ? 34 : 0) - y);
+    let e = mx(z - top, front(x, k) - y);
     // (the empty bed: his like was taken out of the wall here, whole)
     const u = wrap(x - EMPTY + PW / 2) - PW / 2;
     if (ab(u) < 104) e = mx(e, -mx(ab(u) - 104, y - front(x, 0) - 120, bedOf(u, z)));
@@ -221,8 +228,9 @@ export function shadowOf(u: number, v: number): number {
   return 0;
 }
 /** THE SCAFFOLD ON HIS CHEST, a picture of its own: Godot lets it rise and sink as he breathes. */
-export const SCAFF = { x: HIM.x - 92, y: 252, w: 176, h: 176 };
-export function scaff(x: number, y: number): number {
+export const SCAFF = { x: HIM.x - 58, y: 246, w: 110, h: 110 };
+export function scaff(X: number, Y: number): number {
+  const x = X * 1.6, y = Y * 1.6;
   // poles, three floors of boards, braces, a ladder; two men no taller than his thumb
   const pole = [6, 48, 92, 134, 168], T = TIMBER;
   const men = (a: number, b: number): number => { const u = x - a, v = y - b; return ab(u) < 1.6 && v > -4 && v <= 0 ? T : Math.hypot(u, v + 6) < 1.9 ? T + 2 : ab(u) < 2.6 && v > -4 && v < -2 ? T + 1 : 0; };

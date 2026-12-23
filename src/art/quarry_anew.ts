@@ -36,7 +36,7 @@ const RAMPS: RGB[][] = [
   /* mist  */ [[70, 84, 120], [84, 98, 134], [98, 114, 146], [116, 130, 156], [134, 146, 164], [152, 160, 170], [172, 174, 174], [194, 190, 180], [214, 206, 188]],
   /* gold  */ [[56, 30, 62], [86, 46, 70], [122, 68, 70], [160, 96, 66], [196, 130, 66], [222, 164, 76], [240, 196, 100], [250, 222, 144], [255, 244, 200]],
   /* skull */ [[96, 12, 66], [128, 18, 76], [164, 24, 86], [198, 34, 96], [222, 50, 108], [238, 78, 122], [246, 112, 138], [252, 156, 164], [255, 206, 200]],
-  /* ochre */ [[36, 34, 60], [50, 46, 74], [68, 62, 88], [90, 78, 98], [138, 98, 94], [178, 118, 82], [204, 142, 90], [224, 172, 116], [240, 206, 160]],
+  /* iron rust */ [[34, 34, 60], [48, 46, 76], [58, 56, 88], [72, 72, 100], [116, 94, 100], [142, 108, 94], [164, 126, 102], [184, 148, 118], [212, 182, 150]],
 ];
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** How high each lift stands: into the pit, the shelf at an edge, the cliff's lifts, his wall's. */
@@ -94,6 +94,14 @@ function bedAt(x: number, y: number): Bed {
   beds.set(key, q);
   return q;
 }
+/** IRON IN THE STONE: a vein that was one line in the rock and is none now, for every block was cut and turned: at each joint it jumps; here a hand
+ *  wide, there three, ragged, gone in one bed out of three. */
+function iron(x: number, y: number, b: Bed): boolean {
+  const o = h2(Math.round(b.x0 * 4), Math.round(b.y0 * 4), 47), g = x * (0.62 + (o - 0.5) * 0.5) + y * (0.78 - (o - 0.5) * 0.4) + (b.r - 0.5) * 3.4, k = ((g % 34) + 34) % 34;
+  if (o < 0.34 || k > 4) return false;
+  const rag = noise(x * 2.1, y * 2.1, 48) * 0.5 + noise(x * 5.3, y * 5.3, 49) * 0.3, wide = (0.12 + 0.75 * h2(Math.round(b.x0 * 4), Math.round(b.y0 * 4), 50)) * (0.45 + noise(x * 0.8, y * 0.8, 51));
+  return ab(k - 1.6 - rag) < wide * 0.5 + 0.03 || (o > 0.72 && ab(k - 2.7 - rag * 1.4) < 0.05 + 0.07 * noise(x * 1.7, y * 1.7, 52));
+}
 function floorSkin(x: number, y: number): void {
   S.m = DUST;
   const b = bedAt(x, y), fx = x - b.x0, fy = y - b.y0, gx = b.x1 - x, gy = b.y1 - y, w = b.x1 - b.x0, h = b.y1 - b.y0, r = b.r, cut = mn(fx, fy, gx, gy), worn = noise(x * 0.35, y * 0.35, 43) > 0.62;
@@ -115,9 +123,8 @@ function floorSkin(x: number, y: number): void {
     else if (r > 0.6 && r < 0.72 && ab(fy - 0.3) < 0.055 && ab(((fx / 0.34) % 1) - 0.5) < 0.17) v = -2;
     else if (r > 0.86) v = -1;
   }
-  // a band of ochre and one of rust that run through the stone, right across every bed
-  const g = x * 0.62 + y * 0.78 + noise(x * 0.12, y * 0.12, 47) * 3, k = ((g % 31) + 31) % 31, q = Math.floor(g / 31);
-  if (h2(q, 5, 48) < 0.85 && (k < 0.75 + noise(x * 0.5, y * 0.5, 49) * 0.7 || (k > 1.9 && k < 2.15)) && Math.hypot(x - hallAt[0], y - hallAt[1]) > 17) S.m = OCHRE;
+  // iron in the stone
+  if (iron(x, y, b) && Math.hypot(x - hallAt[0], y - hallAt[1]) > 17) S.m = OCHRE;
   // (chips where stone was dressed: flat, few, in patches, thick about what lies there half worked)
   if (v > -1.5 && noise(x * 0.3, y * 0.3, 44) > 0.7) { const c = h2(Math.floor(x * 7), Math.floor(y * 7), 45); if (c > 0.955) v += 1.2; else if (c < 0.04) v -= 1.3; }
   // the carts' tracks
@@ -168,6 +175,9 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
     // (one bed of darker stone runs through all of it at the same height, one of ochre)
     const b = z + noise(along * 0.3, 3, 64) * 0.3;
     if (ab(b - 0.75) < 0.12 || ab(b - 3.4) < 0.17 || ab(b + 2.2) < 0.2) v -= 0.6;
+    // (and where it comes out at an edge it has run down the face, in thin streaks of unlike length)
+    const top0 = z - Math.ceil(z / 1.45) * 1.45, fall = h2(Math.floor(along * 9), 3, 65);
+    if (S.m === LIME && fall > 0.45 && -top0 < fall * 1.3 && noise(along * 0.16, 5, 66) > 0.74) S.m = OCHRE;
     if (right && z > 0 && z < 0.7) v += 0.5 * (1 - z / 0.7);
   }
   void ny;

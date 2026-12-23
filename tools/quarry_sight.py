@@ -5,7 +5,7 @@
    from, each with how much of him is free there (0 to 3), more each time the way opens toward him. quarry_sight.py <dir>"""
 import gzip, json, os, sys
 import numpy as np
-D, PW, HX, FACE = sys.argv[1], 1792, 1002, 150
+D, PW, HX, FACE = sys.argv[1], 1792, 1005, 176
 rd = lambda f: json.load(open(f)) if os.path.exists(f) else json.load(gzip.open(f + '.gz'))
 out = {}
 for n in ['', '_n1', '_n2', '_n3']:
@@ -34,7 +34,7 @@ for n in ['', '_n1', '_n2', '_n3']:
                     y0 = mid - cy.mean() * t
                     at = y0 + cy * t
                     if at.min() < 294 or at.max() > 504: continue
-                    h, b = box(x, FACE - at, 130, 130), box(x, FACE + 110 - at, 380, 130)
+                    h, b = box(x, FACE - at, 96, 96), box(x, FACE + 80 - at, 240, 110)
                     seen = np.clip(h * 0.75 + b * 0.25, 0, 1) ** 1.5
                     q = (seen * w).sum()
                     if best is None or q > best[0]: best = (q, [int(x0), int(y0), round(float(s), 3), t], seen, h)
