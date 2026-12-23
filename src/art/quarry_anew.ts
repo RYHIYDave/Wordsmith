@@ -22,7 +22,7 @@ type Put = Parameters<typeof A.add>[0];
 export const DUST = 0, LIME = 1, HARD = 2, GRASS = 3, PINE = 4, WOOD = 5, IRON = 6, ROPE = 7, CLOTH = 8, BONE = 9, MILK = 10, FIRE = 11, MIST = 12, GOLD = 13, SKULL = 14, OCHRE = 15, WARM = 16;
 /** Nine tones a stuff, blue in the shade, turning over rose to the sun's cream. */
 const RAMPS: RGB[][] = [
-  /* dust  */ [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [76, 92, 122], [158, 142, 134], [200, 178, 145], [218, 197, 158], [238, 221, 184]],
+  /* dust  */ [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [76, 92, 122], [158, 142, 134], [200, 178, 145], [218, 197, 158], [229, 210, 172]],
   /* lime  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [122, 118, 138], [174, 152, 138], [208, 183, 150], [236, 214, 176], [252, 240, 212]],
   /* hard  */ [[28, 30, 56], [42, 46, 76], [60, 66, 100], [78, 83, 116], [100, 98, 128], [128, 121, 141], [156, 147, 160], [186, 177, 181], [218, 208, 202]],
   /* grass */ [[20, 40, 56], [28, 54, 66], [42, 74, 76], [58, 94, 80], [82, 114, 78], [116, 140, 78], [150, 164, 82], [184, 186, 96], [212, 206, 126]],
@@ -38,7 +38,7 @@ const RAMPS: RGB[][] = [
   /* gold  */ [[56, 30, 62], [86, 46, 70], [122, 68, 70], [160, 96, 66], [196, 130, 66], [222, 164, 76], [240, 196, 100], [250, 222, 144], [255, 244, 200]],
   /* skull */ [[96, 12, 66], [128, 18, 76], [164, 24, 86], [198, 34, 96], [222, 50, 108], [238, 78, 122], [246, 112, 138], [252, 156, 164], [255, 206, 200]],
   /* iron rust */ [[34, 34, 60], [48, 46, 76], [58, 56, 88], [72, 72, 100], [116, 94, 100], [142, 108, 94], [164, 126, 102], [184, 148, 118], [212, 182, 150]],
-  /* warm  */ [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [78, 92, 120], [174, 146, 124], [212, 180, 131], [229, 200, 150], [246, 223, 176]],
+  /* warm  */ [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [78, 92, 120], [174, 146, 124], [212, 180, 131], [229, 200, 150], [238, 212, 164]],
 ];
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** How high each lift stands: into the pit, the shelf at an edge, the cliff's lifts, his wall's. */
@@ -105,17 +105,21 @@ function bedAt(x: number, y: number): Bed {
 }
 /** (tiles where men are at work: chips lie there) */
 let work: number[][][] = [];
+/** (the ways from place to place, by tile) */
+let paths: number[][][] = [];
 function floorSkin(x: number, y: number): void {
   const b = bedAt(x, y), fx = x - b.x0, fy = y - b.y0, gx = b.x1 - x, gy = b.y1 - y, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   // WHERE THE LIGHT LIES WARMER: broad slanting pieces of the floor along the light's way, slab by slab
   S.m = near2(cx, cy, perch) < 6 + b.r * 4 ? HARD : noise(along(cx, cy) * 0.07, across(cx, cy) * 0.2, 44) + (b.r - 0.5) * 0.1 > 0.52 ? WARM : DUST;
-  let v = b.r < 0.08 ? -1 : b.r > 0.95 ? 0.9 : 0;
+  let v = b.r < 0.08 ? -1 : b.r > 0.975 ? 0.9 : 0;
+  // (where everybody walks, from place to place, the stone is worn a tone paler: broad, slab by slab, its edge frayed, gone here and there)
+  if (v === 0) { let d = 9; for (const l of paths[Math.floor(cy) * A.W + Math.floor(cx)] ?? []) { const ux = l[2] - l[0], uy = l[3] - l[1], t = mn(1, mx(0, ((cx - l[0]) * ux + (cy - l[1]) * uy) / (ux * ux + uy * uy || 1))); d = mn(d, near2(cx, cy, [l[0] + ux * t, l[1] + uy * t])); } if (d + (b.r - 0.5) * 1.5 < 1.25 && noise(cx * 0.16, cy * 0.16, 46) > 0.34) v = 0.9; }
   if (mn(fx, fy, gx, gy) < 0.022) v = -1.0;
   else if (mn(gx, fy) < 0.05) v += 0.4;
   // chips and dust: at the walls' feet, and where men are at work
-  let near = G.footAway(x, y) * 0.7;
-  for (const w of work[Math.floor(y) * A.W + Math.floor(x)] ?? []) near = mn(near, near2(x, y, w) - 0.7);
-  if (near < 0.75 && v > -1) { const c = h2(Math.floor(x * 11), Math.floor(y * 11), 45), k = 0.07 * (1 - mx(0, near) / 0.75); if (c > 1 - k) v += 1.1; else if (c < k * 0.8) v -= 1.2; }
+  let near = G.footAway(x, y) * 0.7, at = false;
+  for (const w of work[Math.floor(y) * A.W + Math.floor(x)] ?? []) { const d = near2(x, y, w) - 0.8; if (d < near) (near = d), (at = true); }
+  if (near < 0.75 && v > -1) { const c = h2(Math.floor(x * 11), Math.floor(y * 11), 45), k = (at ? 0.12 : 0.07) * (1 - mx(0, near) / 0.75); if (c > 1 - k) v += 1.1; else if (c < k * 0.8) v -= 1.2; }
   S.v = v + 0.9;
 }
 function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
@@ -568,7 +572,10 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   standing = [...q.things.map((t) => [t.x, t.y]), ...((q.layout as any).hazards as any[]).map((t) => [t.x + 1, t.y + 0.5])];
   // (work places: chips lie round them)
   work = [];
-  for (const t of q.things) if (/block|stacked|sledge|obelisk|scaffolding|crane|hand|great face/.test(t.what)) for (let j = Math.floor(t.y - 2); j <= t.y + 2; j++) for (let i = Math.floor(t.x - 2); i <= t.x + 2; i++) (work[j * A.W + i] ??= []).push([t.x, t.y]);
+  for (const t of q.things) if (/block|stacked|sledge|obelisk|scaffolding|crane|cart|hand|great face/.test(t.what)) for (let j = Math.floor(t.y - 2); j <= t.y + 2; j++) for (let i = Math.floor(t.x - 2); i <= t.x + 2; i++) (work[j * A.W + i] ??= []).push([t.x, t.y]);
+  paths = [];
+  const main = q.way.filter((_, i) => i % 7 === 0 || i === q.way.length - 1); // (from where he comes in to the hall, its corners cut)
+  for (const pts of [main, ...q.land.lanes.map((l: any) => l.pts)]) for (let i = 1; i < pts.length; i++) { const p = [...pts[i - 1], ...pts[i]]; for (let j = Math.floor(mn(p[1], p[3]) - 2.5); j <= mx(p[1], p[3]) + 2.5; j++) for (let k = Math.floor(mn(p[0], p[2]) - 2.5); k <= mx(p[0], p[2]) + 2.5; k++) (paths[j * A.W + k] ??= []).push(p); }
   G.measure();
   strips = new Map(); wayC = new Map(); beds.clear(); hallAt = [(q.layout as any).boss.x, (q.layout as any).boss.y + 0.8];
   for (const [x, y] of q.way) { const i = Math.floor(across(x, y) / WIDE); (wayC.get(i) ?? wayC.set(i, []).get(i)!).push(along(x, y)); }
@@ -637,6 +644,14 @@ export function layQuarry(q: { name: string; layout: Layout; things: Thing[]; la
   }
   // (chips in a low heap where a piece is half worked)
   for (const t of q.things) if (/obelisk|scaffolding|sledge/.test(t.what) && isFloor(Math.floor(t.x + 1.5), Math.floor(t.y + 1))) scree(t.x + 1.5, t.y + 1, 0, 0.95, 0.34, Math.round(t.x * 7 + t.y * 13));
+  // (at a hoist and at a cart: a few wedges dropped, at the hoist a coil of rope; flat on the floor, clear of whatever stands or lies in wait there)
+  for (const t of q.things) if (/^(crane|cart)/.test(t.what)) {
+    const s = Math.round(t.x * 31 + t.y * 17), spot = (n: number, r: number): number[] | null => { for (let i = 0; i < 12; i++) { const a = h2(s, i + n, 161) * 6.28, x = t.x + Math.cos(a) * r, y = t.y + Math.sin(a) * r; if (isFloor(Math.floor(x), Math.floor(y)) && G.footAway(x, y) > 0.4 && standing.every((p) => near2(x, y, p) > 0.85) && L.props.every((p: any) => near2(x, y, [p.x, p.y]) > 0.7)) return [x, y]; } return null; };
+    const w = spot(0, 1.15);
+    if (w) for (let i = 0; i < 4; i++) { const x = w[0] + (h2(s, i, 162) - 0.5) * 0.7, y = w[1] + (h2(s, i, 163) - 0.5) * 0.7, a = h2(s, i, 164) * 3, c = Math.cos(a), g = Math.sin(a); put((u, v, z) => { const m = (u - x) * c + (v - y) * g, n = -(u - x) * g + (v - y) * c; return mx(ab(n) - 0.05, ab(m) - 0.13, z - 0.03 - (0.13 - m) * 0.2); }, IRON, [x - 0.16, y - 0.16, 0, x + 0.16, y + 0.16, 0.1], false); }
+    const r = t.what === 'crane' ? spot(20, 1.5) : null;
+    if (r) { put((x, y, z) => { const d = Math.hypot(x - r[0], y - r[1]); let e = 9; for (let k = 0; k < 3; k++) e = mn(e, Math.hypot(d - 0.21 + k * 0.012, z - 0.04 - k * 0.07) - 0.042); return mn(e, capsule(x, y, z, [r[0] + 0.12, r[1] + 0.17, 0.035], [r[0] + 0.62, r[1] + 0.3, 0.035], 0.034, 0.034)); }, ROPE, [r[0] - 0.27, r[1] - 0.27, 0, r[0] + 0.66, r[1] + 0.35, 0.24], false); }
+  }
   for (const t of q.things) { one = A.objsNow().length + 1 + A.W * A.H; thing(t); one = 0; }
   A.setTags(() => 0);
   const movers: Mover[] = [], kindOf = (p: any): string => (q.things.find((t) => near2(t.x, t.y, [p.x, p.y]) < 0.1 && /barrel|basket|crate|sacks|bags/.test(t.what))?.what ?? (p.kind === 'barrel' ? 'barrel' : 'basket'));

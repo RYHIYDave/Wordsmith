@@ -50,8 +50,9 @@ The floor's fifth tone must be blue in the shade (`DUST`, `WARM`): a lighter sla
 
 ONE CLEAR LAYING (quarry_anew.ts `bedAt`, `floorSkin`): rows a tile deep, slabs of three lengths (1, 1.5, 2; another floor: its own of today). The joints of one row lie on
 the halves, those of the next on the quarters between, so each ends in a T and none runs through a slab. Neighbours are one tone apart at most; one slab in twelve a tone
-darker, one in twenty lighter. Two stuffs for the lit floor, `DUST` and `WARM`, slab by slab, in pieces ten tiles long.
-Chips and dust only at the foot of walls (`G.footAway`) and at work places. NOT on the paving: sunk beds (only their two dark sides are seen, as an L), torn patches of rust,
+darker, one in forty lighter, and lighter by little (the ramp's last tone is close to the one under it), or they jump out like lamps.
+A worn way a tone paler runs from place to place (`paths`): broad, slab by slab, frayed, gone here and there, never a line. Two stuffs for the lit floor, `DUST` and `WARM`, slab by slab, in pieces ten tiles long.
+Chips and dust only at the foot of walls (`G.footAway`) and at work places, where a few wedges and a coil of rope lie too. NOT on the paving: sunk beds (only their two dark sides are seen, as an L), torn patches of rust,
 ruts of carts (long wavy lines), saw lines, rows of wedge holes, pools.
 
 ## The numbers (hewn.ts)
