@@ -259,6 +259,12 @@ static func check(main, hero, dir: String) -> bool:
 		only = "saltfight"
 	if not CHECKS.has(only):
 		return false
+	# (`--keep=<dir>`: every picture of it as the phone shows it, by its number, for a film; the sound from --write-movie, whose own pictures
+	# are cut to the project's size)
+	var keep: String = main._arg("keep")
+	if keep != "":
+		DirAccess.make_dir_recursive_absolute(keep)
+		RenderingServer.frame_post_draw.connect(func(): main.get_viewport().get_texture().get_image().save_jpg("%s/%06d.jpg" % [keep, Engine.get_process_frames()], 0.92))
 	await load("res://scripts/" + CHECKS[only]).new().run(main, hero, dir)
 	return true
 
