@@ -5529,11 +5529,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_see_one.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE OPEN DUNES' BOSS: check_sandking.gd)
-	if _arg("only") == "sandking":
-		await load("res://scripts/check_sandking.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	# (FLOOR 4 LONGER WITH THE DIGGERS' BREACH, on the floor itself: check_breach_floor.gd, with --longer=4)
 	if _arg("only") == "breachfloor":
 		await preload("res://scripts/check_breach_floor.gd").new().run(self, hero, dir)
@@ -5542,6 +5537,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (A FLOOR LAID NEW ON EACH VISIT: check_new_floor.gd, its switch off and on; --shots=<dir> for its pictures)
 	if _arg("only") == "newfloor":
 		await load("res://scripts/check_new_floor.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE OPEN DUNES' BOSS: check_sandking.gd)
+	if _arg("only") == "sandking":
+		await load("res://scripts/check_sandking.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PRISON'S FLOORS OPENED UP: check_open_rooms.gd, with --openrooms=1 [--film=1])
