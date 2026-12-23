@@ -574,6 +574,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if str(m.get("row", "")) == "turnkey":
 		h2 = Turnkey.new()
 		h2.begun(self)
+	if CitySmall.CITY_SMALL_ANEW:
+		CitySmall.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
