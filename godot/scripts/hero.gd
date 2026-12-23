@@ -3500,6 +3500,10 @@ func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
 	_flip = false
+	# (the looks he is not in now let go of what they held for the last of their moves: baked_hero.gd trim)
+	for k in arts:
+		if arts[k] != art:
+			arts[k].trim()
 	# (THE PLAIN ROLL, and what a talent turns it into: its own pictures, roll.gd look)
 	if roll != null and roll.active() and _show_roll(side):
 		return

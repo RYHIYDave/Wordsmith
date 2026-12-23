@@ -40,6 +40,9 @@ func run(main, hero, _dir: String) -> void:
 		M.guide.set(f, true)
 	M.loot.taught = true
 	await _wait(1.5)
+	# (WS_SEED: the same fight again, to lay two runs beside each other)
+	if OS.get_environment("WS_SEED") != "":
+		seed(int(OS.get_environment("WS_SEED")))
 	h.max_life = 1e9
 	h.life = h.max_life
 	match str(M._arg("part")):

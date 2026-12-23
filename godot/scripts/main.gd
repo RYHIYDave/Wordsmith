@@ -1838,7 +1838,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live", "smallmends", "soak"]
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
@@ -3547,6 +3547,14 @@ func go_down() -> void:
 		loot.say("The stairs go down into the dark. (Floor %d is not in the Godot version yet.)" % (map.depth + 1))
 		return
 	go_to(next, "down")
+
+
+## THE FLOOR IS NEVER FREED FROM INSIDE ITS OWN CODE: what is asked for by something of the place itself and lays another place at once (the
+## waypoint's warp) is done a frame on, from here, nothing of the place running. (It freed the floor, and the waypoint with it, while the
+## waypoint's own code still ran: in the app's build that can close the game.) `go_to` waits for its curtain, and so is always free of it.
+func after_this(what: Callable) -> void:
+	await get_tree().process_frame
+	what.call()
 
 
 ## By the waypoint (waypoint.gd): no curtain, its column of light hides him; the place laid out, he comes out of its light.
@@ -6479,6 +6487,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SMALL FAULTS OF 23 DEC 2026, each made to happen: check_small_mends.gd; the machine that plays: check_soak.gd)
+	if _arg("only") == "smallmends":
+		await preload("res://scripts/check_small_mends.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "soak":
+		await preload("res://scripts/check_soak.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
 	if _arg("only") == "cutpictures":
 		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
@@ -6825,6 +6842,19 @@ func _click(at: Vector2) -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+## (the checks that go in at a boss's door) His entrance, if he has one, played to its end (boss_cine.gd): begun within `soon` frames of the
+## hero's coming in, or there is none, and nothing is waited for.
+func scene_over(soon := 12, most := 60.0) -> void:
+	for i in soon:
+		if hero.scene_on:
+			break
+		await get_tree().process_frame
+	var t := 0.0
+	while hero.scene_on and t < most:
+		await get_tree().process_frame
+		t += get_process_delta_time()
 
 
 func _snap(path: String) -> void:
@@ -8407,6 +8437,7 @@ func _f2_move_shots(h: Hero, dir: String) -> void:
 	var Y: Dictionary = look.data["zones"]["yard"]
 	h.world = Vector2(float(Y["x"]) + 3.5, float(Y["y"]) + 10.5)
 	await _wait(3.6)
+	await scene_over()
 	var hs: Monster = null
 	for m in _monsters.list:
 		if m.boss:

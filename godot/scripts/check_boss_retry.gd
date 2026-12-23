@@ -326,7 +326,10 @@ func _case(kind: String) -> void:
 		# (act1/stone.gd _meet): his fight new, on his stone, is what is asked of him)
 		var fi2 = o.h2.a1.get("fight") if o.kind == "eye" and o.h2 != null else null
 		var as_first: bool = o.state == "sleep" or (o.kind == "eye" and (fi2 == null or fi2.mode == "idle"))
-		var ok: bool = not o.dead and absf(o.life - o.max_life) < 0.01 and recs.has(o.kind) and o.world.distance_to(recs[o.kind]) < 0.01 and as_first
+		# (the Unfinished, UNF_NO_REPLAY on: laid again out of his wall, where his tearing out set him: act1/unfinished.gd retry_out)
+		var UF := preload("res://scripts/act1/unfinished.gd")
+		var off: float = float(UF.UF_2["tear"]["step"]) if o.kind == "unfinished" and UF.UF2 and UF.UNF_NO_REPLAY else 0.0
+		var ok: bool = not o.dead and absf(o.life - o.max_life) < 0.01 and recs.has(o.kind) and absf(o.world.distance_to(recs[o.kind]) - off) < 0.01 and as_first
 		whole = whole and ok
 		rows.append("%s %.0f/%.0f %.2f off %s" % [o.kind, o.life, o.max_life, o.world.distance_to(recs.get(o.kind, o.world)), o.state])
 	_line(whole, "%s: every boss of the floor made again as laid (%d of %d): %s" % [kind, bosses.size(), recs.size(), "; ".join(PackedStringArray(rows))])

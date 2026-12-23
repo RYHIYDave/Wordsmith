@@ -138,7 +138,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 ## A Golem standing among the figures: its picture drawn by the look, its pool of light behind it.
@@ -148,7 +150,9 @@ class _Golem extends Node2D:
 	var aura: Sprite2D
 
 	func _draw() -> void:
-		look.draw_golem(self, g)
+		# (her old look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_golem(self, g)
 
 
 ## A piece of a take-off or a landing that stands among the figures (tinkerer_fx.ts rocketStands).
@@ -160,7 +164,7 @@ class _Stand extends Node2D:
 	var lift := 0.0
 
 	func _draw() -> void:
-		if key != "":
+		if key != "" and is_instance_valid(look):
 			look.gpiece(self, key, 0.0, -dy - lift, flip)
 
 
@@ -1065,7 +1069,8 @@ class _Con extends Node2D:
 	var c: Dictionary
 
 	func _draw() -> void:
-		look.draw_con(self, c)
+		if is_instance_valid(look):
+			look.draw_con(self, c)
 
 
 ## (art/golem_shots_fx.ts radiusOf) Which of the big blasts' pictures: the shell's at its radius, or her bomb's.

@@ -59,7 +59,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 static func _hash(i: float) -> float:
@@ -456,14 +458,18 @@ class _StepRim extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_step(self, true)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_step(self, true)
 
 
 class _StepAir extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_step(self, false)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_step(self, false)
 
 
 ## (his shape on the way: it follows his picture after he has been moved and drawn, frame by frame)
@@ -471,7 +477,9 @@ class _Mover extends Sprite2D:
 	var look
 
 	func _process(_dt: float) -> void:
-		look._mover_follows(self)
+		# (his old look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look._mover_follows(self)
 
 
 func _step_nodes() -> void:
