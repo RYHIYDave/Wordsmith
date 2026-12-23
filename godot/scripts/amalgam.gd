@@ -127,8 +127,8 @@ const FIT := {"GAIT": {"straight": 12.0, "stopAt": 3.0, "cycle": 1.6, "setOff": 
 	"ARMS": {"own": true}, "DEVOUR": {"near": 1.6, "narrow": 0.9, "reach": 4.8, "maw": 1.8}, "BURST": {"spot": [-1.9, -2.2]}}
 const GIANT_R := 1.6
 const GIANT_FAR := {"devour": 4.8}
-## (softer blows, in shares of its own: with today's its average blow took 26% of a hero, 23 Dec 2026, tools/amalgam_deadly.sh; the aim about 12%)
-const GIANT_DMG := {"fan": 0.5, "rain": 0.35, "floorArms": 0.45, "devour": 1.0}
+## (its blows, in shares of its own; today's 1.0, 0.45, 0.75, 1.8 took 26% of a hero on average: tools/amalgam_deadly.sh, NUMBERS.md)
+const GIANT_DMG := {"fan": 0.8, "rain": 0.55, "floorArms": 0.75, "devour": 1.55}
 ## (the fan's eight arms as they are painted, degrees to its left and tiles: src/art/amalgam_giant.ts FAN `shot`, its fingers' ends)
 const GIANT_FAN := [[-60.0, 4.31], [-43.0, 4.85], [-25.0, 4.44], [-8.0, 4.94], [9.0, 4.48], [26.0, 4.9], [43.0, 4.35], [60.0, 4.73]]
 static var _was := {}
@@ -212,7 +212,8 @@ func rears() -> bool:
 	if act == null:
 		return false
 	var id: String = ACTS[act["i"]]["id"]
-	return id != "burst" and id != "fan" and act["t"] < 1.6 or id == "devour"
+	# (the floor arms: till the last hand flung up is down again)
+	return id != "burst" and id != "fan" and act["t"] < (2.6 if id == "floorArms" else 1.6) or id == "devour"
 
 
 func gathers() -> bool:
@@ -558,7 +559,18 @@ func _giant_acting(m, a: Dictionary, t0: float, t1: float) -> void:
 				giant.slams(m.world + m.face * 1.2)
 		"floorArms":
 			if at.call(40.0):
-				giant.slams(m.world + m.face * 1.2)
+				giant.drives(m.world + m.face * 1.7)
+			for f in [50.0, 56.0]:
+				if at.call(f):
+					m.mgr.sfx.play("hit", -10.0)
+			# (its left great arm, its right, then the two between: AG_MOVES.floorArms)
+			if at.call(61.0):
+				giant.wrenches(1.8, 1.9)
+			if at.call(67.0):
+				giant.wrenches(1.8, -1.9)
+			if at.call(73.0):
+				giant.wrenches(2.2, 1.2, 7)
+				giant.wrenches(2.2, -1.2, 7)
 		"devour":
 			if at.call(38.0):
 				giant.lands()
@@ -569,6 +581,10 @@ func _giant_acting(m, a: Dictionary, t0: float, t1: float) -> void:
 			if at.call(66.0):
 				giant.lands()
 		"burst":
+			if at.call(3.0):
+				giant.kicked(0.4)
+			if at.call(12.0):
+				giant.kicked(1.0)
 			if at.call(a["hit"] * 30.0):
 				giant.holed(Kit.beside(Vector2.ZERO, m.face, 1, BURST["way"][0], BURST["way"][1]).normalized())
 
@@ -791,6 +807,12 @@ static func put(mgr, o) -> void:
 ## WHAT ITS THREE KINDS SHARE (a class of their own, so that the mite's and the beast's rules below may use them too): how a
 ## figure that faces a way on the floor is drawn (game/facing.ts), the game's own slide, the gait, and an enemy sound's gap.
 class Kit:
+	## THE GIANT'S SMALL ONES ARE OF ITS OWN BONES: today's pictures, their few lilac tones looked up as its ivory's (amalgam_ink.gd SMALL). monster.gd asks (`shown`) each time it draws one.
+	static func ivory(m) -> Dictionary:
+		if m._sprite.material == null and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
+			m._sprite.material = load("res://scripts/amalgam_ink.gd").small()
+		return {}
+
 	## game/facing.ts handOf, for pictures from behind that are painted turned over (the amalgamation and its beast): 1 if its left in
 	## its picture is the world's left of the way it faces, -1 if its right is.
 	static func hand_of(f: Vector2) -> int:
@@ -890,6 +912,9 @@ class Beast extends RefCounted:
 	var act := ""
 	var t := 0.0
 	var hand := 1
+
+	func shown(m) -> Dictionary:
+		return Kit.ivory(m)
 
 	func step(m, dt: float, hero) -> void:
 		# (put back to sleep in the middle of an act: the act is broken off)
@@ -1067,6 +1092,9 @@ class Mite extends RefCounted:
 			m.world.y += step.y
 		m.face = way
 		m._set_list("walk")
+
+	func shown(m) -> Dictionary:
+		return Kit.ivory(m)
 
 	func _maker_lives(m) -> bool:
 		if maker != null:

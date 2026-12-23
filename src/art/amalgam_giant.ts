@@ -57,6 +57,10 @@ export interface AgPose {
   /** Every skull's look: turned by so much (degrees), jaws open. */
   look?: number;
   jaws?: number;
+  /** Its skulls bowed (degrees). */
+  nod?: number;
+  /** THE BREAST ON ITS RIGHT FLANK BROKEN OUTWARD like a door: 0 whole, 1 hanging open. */
+  door?: number;
   /** IT COMES APART: this long since (seconds): every bone goes its own way, falls and lies. */
   apart?: number;
   /** Time, for the fire. */
@@ -259,6 +263,7 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
   });
   // ---- breasts of the dead: a bone down the middle, five ribs to a side, sprung away from the heap ----
   CAGES.forEach(([u, v, sp, way], c) => {
+    if (P.door && c === 2) return;
     const m = c % 2 ? honey : ivory;
     rib(b, `cg${c}s`, m, [-0.1, -0.03, 0.04, 0.11].map((d) => S(u + d, v, 9).p), S(u, v).n, 3.6, 2.2, 0.8);
     for (const s of [1, -1]) for (let i = 0; i < 5; i++) {
@@ -266,6 +271,22 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
       rib(b, `cg${c}${s}${i}`, m, [0, 0.3, 0.62, 0.86, 1].map((k) => S(uu - way * 0.05 * k * k, v + s * L * k, 9 + 3 * Math.sin(k * Math.PI) - 11 * k ** 3).p), S(uu, v + s * L * 0.5).n, 2.3, 1.5, 0.7);
     }
   });
+  // ---- that breast broken open from within: the hole, torn, embers at its lip; its ribs swung out on their two hinges, those above and those below ----
+  if (P.door) {
+    const k = P.door, [u, v] = [0.43, -64], U = 0.17 * Math.min(1, 0.4 + k), V = 50 * Math.min(1, 0.4 + k), N = 14;
+    const edge = (i: number, q: number, l: number): V3 => { const a = (i / N) * 2 * Math.PI, w = q * (0.86 + 0.28 * hash(i % N, 3, 97)); return S(u + Math.cos(a) * U * w, v + Math.sin(a) * V * w, l).p; };
+    for (let i = 0; i < N; i++) {
+      b.tri('hole', black, S(u, v, 17).p, edge(i, 0.8, 17), edge(i + 1, 0.8, 17), 0, 0);
+      b.quad('hole', gorge, edge(i, 0.8, 17), edge(i, 1.08, 15), edge(i + 1, 1.08, 15), edge(i + 1, 0.8, 17), 0, 0, [4.4, 0, 2.4, 0]);
+    }
+    for (const g of [1, -1]) for (let i = 0; i < 6; i++) {
+      const h = (q: number): number => hash(i + (g > 0 ? 6 : 0), q, 101), uu = u + U * 1.5 * (i / 5 - 0.5), H = S(uu, v + g * V, 11), I = S(uu, v + g * V * 0.4, 11), inn = norm(sub(I.p, H.p)), L = 46 + 18 * h(1), an = (38 + 96 * k + 26 * (h(2) - 0.5)) * D;
+      // (each still bent as it lay: out along its hinge, the end curling back)
+      const w = (q: number): V3 => { const a = an - 0.75 * q; return add(mul(inn, Math.cos(a)), mul(H.n, Math.sin(a))); };
+      const p1 = at3(H.p, w(0), L * 0.4), p2 = at3(p1, w(0.6), L * 0.36), p3 = at3(p2, w(1.2), L * 0.3);
+      rib(b, `dr${g}${i}`, h(3) < 0.4 ? honey : ivory, [H.p, p1, p2, p3], norm(cross(H.t, w(0.5))), 3.8, 2.4, 0.5);
+    }
+  }
   // ---- the broken ends that stand up along its hump: uneven, none like the next ----
   for (let i = 0; i < 9; i++) {
     const h = (k: number): number => hash(i, k, 77);
@@ -343,11 +364,13 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
   ([[-84, 1.45, -4], [-58, 1.7, 5], [-31, 1.95, 11], [-6, 1.65, 5], [17, 2.05, 12], [43, 1.75, 8], [69, 1.6, 0]] as const).forEach(([a, k, f], i) => {
     const c = lip(a, 1 + (9 + 7.4 * k) / Math.hypot(hiU * Math.cos(a * D), wide * Math.sin(a * D)), f - 7);
     const out = norm(sub(c, M.p)), up = norm(at3(mul(mu, 1), out, 0.5));
-    const fw = turn(norm(at3(sq(mn, up), ml, 0.35 * Math.sin(a * D))), up, lk * (1 + 0.5 * hash(i, 9, 2)) + 14 * (hash(i, 8, 2) - 0.5));
-    skullSolid(b, `s${i}`, i % 2 ? mat2 : mat, c, fw, cross(up, fw), up, jw * (0.4 + hash(i, 7, 2)), 0.8, k);
+    const fw0 = turn(norm(at3(sq(mn, up), ml, 0.35 * Math.sin(a * D))), up, lk * (1 + 0.5 * hash(i, 9, 2)) + 14 * (hash(i, 8, 2) - 0.5));
+    const nod = (P.nod ?? 0) * (0.8 + 0.4 * hash(i, 5, 2)) * D, fw = norm(add(mul(fw0, Math.cos(nod)), mul(up, -Math.sin(nod)))), top = norm(add(mul(up, Math.cos(nod)), mul(fw0, Math.sin(nod))));
+    skullSolid(b, `s${i}`, i % 2 ? mat2 : mat, c, fw, cross(top, fw), top, jw * (0.4 + hash(i, 7, 2)), 0.8, k);
   });
   // (and others of the crowd, on its shoulders and its back)
   ([[0.78, -72, 1.5, 40], [0.66, 48, 1.7, -50], [0.5, -34, 1.75, 150], [0.3, 40, 1.6, 190], [0.36, -98, 1.5, 100], [0.14, -14, 1.55, 175], [0.46, 100, 1.5, -100], [0.6, 160, 1.7, 175], [0.42, 202, 1.85, 190], [0.26, 168, 1.6, 170]] as const).forEach(([u, v, k, yaw], i) => {
+    if (P.door && i === 4) return;
     const q = S(u, v, 6 * k), up = norm(add(q.n, [0, 0, 0.7])), fw = turn(sq(q.t, up), up, yaw + lk);
     skullSolid(b, `t${i}`, i % 2 ? mat : mat2, q.p, fw, cross(up, fw), up, jw * hash(i, 6, 2), 0.5, k);
   });
@@ -372,6 +395,18 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
     longBone(b, `${nm}f`, m1, at3(el, f2, k * 0.62), at3(wr, f2, k * 0.62, ft, -k * 0.2), k * 0.66, f2, 2.5, 1.45);
     longBone(b, `${nm}f2`, m2, at3(el, f2, -k * 0.62, ft, -k * 0.6), at3(wr, f2, -k * 0.62, ft, -k * 0.2), k * 0.56, mul(f2, -1), 2.5, 1.45);
     deadHand(b, `${nm}h`, ivory, wr, norm(A.d), A.n, side, A.curl ?? 0.05, A.big, A.spread ?? 1, A.floor ? 0 : null);
+    // (DRIVEN INTO THE FLOOR: a black hole where it goes in, the paving broken up round it; what is under the floor is not seen)
+    if (wr[2] < 0) {
+      const [p, q] = el[2] > 0 ? [el, wr] : [sh.p, el], f = clamp(p[2] / Math.max(1, p[2] - q[2])), c = lerp3(p, q, f), big = k * 2.1;
+      for (let i = 0; i < 9; i++) { const e = (j: number): V3 => { const a = (j / 9) * 2 * Math.PI, w = big * (0.8 + 0.45 * hash(j % 9, 7, nm.length)); return [c[0] + Math.cos(a) * w, c[1] + Math.sin(a) * w, 0.5]; }; b.tri(`${nm}o`, black, [c[0], c[1], 0.5], e(i), e(i + 1), 0, 0); }
+      for (let i = 0; i < 7; i++) {
+        const h = (j: number): number => hash(i, j, 911 + nm.length), a = (i + 0.5 * h(1)) * 0.9, w = big * (1.15 + 0.35 * h(2)), o: V3 = [Math.cos(a), Math.sin(a), 0], y = norm(cross(UP, o)), nn = norm(at3(UP, o, -0.7 - 0.5 * h(3)));
+        b.block(`${nm}q${i}`, old, [c[0] + o[0] * w, c[1] + o[1] * w, 4], mul(y, 7 + 5 * h(4)), mul(cross(nn, y), 6 + 4 * h(5)), mul(nn, 1.9), -0.1);
+      }
+      const keep = b.tris.filter((t) => t.p.some((z) => z[2] > 0));
+      b.tris.length = 0;
+      for (const t of keep) { t.p = t.p.map((z) => [z[0], z[1], Math.max(0, z[2])] as V3) as unknown as typeof t.p; b.tris.push(t); }
+    }
   }
   // ---- the arms of the dead shot out over the floor from under it: forearm to forearm, hand over wrist, a broad hand clawed into the floor at the end ----
   (P.shot ?? []).forEach(([deg, far, high], i) => {
@@ -402,14 +437,24 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
     let g = 0;
     for (const [n, l] of by) {
       g++;
-      if (/^(gorge|fire|core)/.test(n)) continue;
+      if (/^(core|hole)/.test(n)) continue;
+      // (THE FIRE goes down with the mouth, shrinks, and is out before the last skull lies)
+      if (/^(gorge|fire)/.test(n)) {
+        const q = clamp((T - 0.45) / 0.75), z0 = P.mouth.p[2], down = Math.max(20, z0 - 380 * Math.max(0, T - 0.45) ** 2) - z0, s = (1 - q) ** 0.7;
+        if (q >= 1 || (n === 'gorge' && T > 0.6)) continue;
+        for (const t of l) { t.p = t.p.map((p) => [P.mouth.p[0] + (p[0] - P.mouth.p[0]) * s, P.mouth.p[1] + (p[1] - P.mouth.p[1]) * s, Math.max(0.5, z0 + down + (p[2] - z0) * s)] as V3) as unknown as typeof t.p; b.tris.push(t); }
+        continue;
+      }
       const h = (k: number): number => hash(g, k, 811), c = mul(l.reduce((a, t) => add(a, add(t.p[0], add(t.p[1], t.p[2]))), [0, 0, 0] as V3), 1 / (l.length * 3)), out = norm(sub(c, mid));
       const vel: V3 = [out[0] * (34 + 92 * h(1)) + 30 * (h(2) - 0.5), out[1] * (34 + 92 * h(1)) + 30 * (h(3) - 0.5), 60 + 170 * h(4) + 40 * out[2]];
-      const late = 0.16 * h(5), tt = Math.max(0, T - late), low = 3 + 3 * h(6), land = (vel[2] + Math.sqrt(vel[2] ** 2 + 2 * G * Math.max(0, c[2] - low))) / G, f = Math.min(tt, land), d: V3 = [c[0] + vel[0] * f, c[1] + vel[1] * f, Math.max(low, c[2] + vel[2] * f - (G / 2) * f * f)];
+      // (from the hands down: hands, forearms, upper arms; the trunk; the mouth; the skulls last)
+      const arm = /^(?:front|hind|reach|top|back)[LR](.)/.exec(n)?.[1], late = arm ? { h: 0, f: 0.08, e: 0.12, u: 0.16, s: 0.24 }[arm]! + 0.09 * h(5) : /^[st]\d/.test(n) ? 0.78 + 0.3 * h(5) : /^(j|tu|tl)\d/.test(n) ? 0.5 + 0.16 * h(5) : /^[dl]\d/.test(n) ? 0 : 0.28 + 0.26 * h(5), tt = Math.max(0, T - late), low = 3 + 3 * h(6), land = (vel[2] + Math.sqrt(vel[2] ** 2 + 2 * G * Math.max(0, c[2] - low))) / G, f = Math.min(tt, land), d: V3 = [c[0] + vel[0] * f, c[1] + vel[1] * f, Math.max(low, c[2] + vel[2] * f - (G / 2) * f * f)];
       const ax = norm([h(7) - 0.5, h(8) - 0.5, 0.6 * (h(9) - 0.5)]), an = (200 + 420 * h(10)) * f, go = (p: V3): V3 => { const q2 = add(d, turn(sub(p, c), ax, an)); return [q2[0], q2[1], Math.max(0.4, q2[2])]; };
       for (const t of l) { t.p = [go(t.p[0]), go(t.p[1]), go(t.p[2])]; t.n = turn(t.n, ax, an); b.tris.push(t); }
     }
-    b.glows.length = 0;
+    const left = clamp(1 - (T - 0.45) / 0.75);
+    if (left > 0) b.glows.forEach((l) => { const dz = Math.min(0, -380 * Math.max(0, T - 0.45) ** 2); l.a = [l.a[0], l.a[1], Math.max(14, l.a[2] + dz)]; l.b = [l.b[0], l.b[1], Math.max(14, l.b[2] + dz)]; l.k *= left; });
+    else b.glows.length = 0;
   }
   // ---- all of it at the size it is painted ----
   const z = (p: V3): V3 => mul(p, SIZE);

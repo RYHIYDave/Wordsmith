@@ -86,6 +86,35 @@ void fragment() {
 """
 
 
+## ITS MITES' AND ITS BEASTS' TONES, today's and in their place its own (src/art/amalgam_giant.ts IVORY, HONEY); what burns in them is left.
+const SMALL := [["#0e0c24", "#170f34"], ["#463e70", "#5e436c"], ["#948bbf", "#b48e66"], ["#d3cbec", "#edd49c"], ["#f0e8ff", "#fff3cf"], ["#3e3860", "#4e3a60"], ["#5a5280", "#69527c"],
+	["#6a6488", "#86624f"], ["#8a82a8", "#a5866f"], ["#120d20", "#170f34"], ["#3b2f55", "#43315c"], ["#251c38", "#271b46"]]
+const SWAP := """shader_type canvas_item;
+uniform vec3 was[12];
+uniform vec3 now[12];
+varying vec4 tint;
+void vertex() { tint = COLOR; }
+void fragment() {
+	vec4 c = textureLod(TEXTURE, UV, 0.0);
+	for (int i = 0; i < 12; i++) {
+		if (distance(c.rgb, was[i]) < 0.012) { c.rgb = now[i]; break; }
+	}
+	COLOR = c * tint;
+}
+"""
+static var _small: ShaderMaterial
+
+
+static func small() -> ShaderMaterial:
+	if _small == null:
+		_small = ShaderMaterial.new()
+		_small.shader = Shader.new()
+		_small.shader.code = SWAP
+		for k in 2:
+			_small.set_shader_parameter(["was", "now"][k], PackedVector3Array(SMALL.map(func(q): return Vector3(Color(q[k]).r, Color(q[k]).g, Color(q[k]).b))))
+	return _small
+
+
 static func _colours() -> ImageTexture:
 	if _inks == null:
 		var img := Image.create_empty(256, 1, false, Image.FORMAT_RGBA8)

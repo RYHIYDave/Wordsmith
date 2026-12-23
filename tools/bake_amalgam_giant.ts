@@ -1,7 +1,7 @@
 // THE GIANT AMALGAMATION OF THE FIGHT, BAKED FOR GODOT AT ONE BYTE A DOT (src/art/amalgam_giant*.ts; read by godot/scripts/amalgam_ink.gd, behind
 // AMALGAM_GIANT).      npx tsx tools/bake_amalgam_giant.ts [--quick]      (made as tools/bake_ratking_fight.ts makes the giant Rat King)
-// Makes godot/assets/amalgam_giant/: `side0.bin` to `side7.bin` (each a sheet of its moves from one side), `shared.bin` (loose bones, lost hands, the
-// arms out of the floor, the broken floor), each its width and height and then its dots, places in a list of 255 colours, packed (brotli); `fight.json`
+// Makes godot/assets/amalgam_giant/: `side0.bin` to `side7.bin` (each a sheet of its moves from one side), `shared.bin` (loose bones and stones, its
+// hand out of the floor, the floor heaved, the broken floor), each its width and height and then its dots, places in a list of 255 colours, packed (brotli); `fight.json`
 // the colours and where each picture is. Painted by a process to a side. The same bytes every time.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,8 +11,8 @@ import { promisify } from 'node:util';
 import { brotliCompress, constants } from 'node:zlib';
 import { AG_CANVAS, SIZE, paintAg } from '../src/art/amalgam_giant';
 import type { AgPose } from '../src/art/amalgam_giant';
-import { RISE, SLAMMED, WALK_FOR, agAt, entersAt } from '../src/art/amalgam_giant_moves';
-import { ARMS_AT, CRAWL, KINDS, TURNS, floorArms, looseBone, lostHand, slamCracks } from '../src/art/amalgam_giant_bits';
+import { RISE, WALK_FOR, agAt, entersAt } from '../src/art/amalgam_giant_moves';
+import { ARMS_AT, HEAVED, KINDS, TURNS, floorArms, heaved, looseBone, slamCracks } from '../src/art/amalgam_giant_bits';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import type { Px } from '../src/engine/px';
 declare const process: { argv: string[]; execPath: string; env: Record<string, string | undefined> };
@@ -25,12 +25,12 @@ const IDLE = 14, WALK = 16;
 const L: Record<string, { fps: number; n: number; at: number[] }> = {
   idle: { fps: 5.6, n: IDLE, at: Array.from({ length: IDLE }, (_, i) => i) },
   walk: { fps: WALK / WALK_FOR, n: WALK, at: Array.from({ length: WALK }, (_, i) => i) },
-  attack: { fps: 30, n: 78, at: [0, 3, 6, 9, 13, 20, 27, 29, 30, 31, 32, 36, 46, 50, 54, 58, 62, 66, 70, 74] },
-  rain: { fps: 30, n: 90, at: [0, 3, 6, 9, 12, 15, 18, 22, 26, 28, 29, 30, 32, 36, 40, 42, 43, 44, 46, 48, 54, 61, 65, 69, 73, 77, 81, 85] },
-  floorArms: { fps: 30, n: 84, at: [0, 3, 6, 10, 13, 16, 19, 23, 29, 35, 38, 39] },
-  devour: { fps: 30, n: 96, at: [0, 4, 9, 12, 15, 18, 21, 25, 30, 35, 36, 37, 38, 41, 44, 47, 50, 53, 55, 57, 59, 62, 64, 65, 66, 71, 74, 77, 81, 85, 89, 93] },
-  burst: { fps: 30, n: 45, at: [0, 4, 7, 10, 13, 16, 17, 18, 23, 28, 32, 36, 40] },
-  die: { fps: 30, n: 96, at: [0, 4, 7, 10, 14, 21, 28, 32, 35, 38, 42, 47, 53, 60, 72] },
+  attack: { fps: 30, n: 78, at: [0, 3, 6, 9, 13, 20, 27, 29, 30, 31, 32, 36, 47, 50, 53, 55, 59, 62, 65, 69, 74] },
+  rain: { fps: 30, n: 90, at: [0, 3, 6, 12, 15, 18, 22, 26, 28, 29, 30, 32, 36, 40, 42, 43, 44, 46, 48, 54, 61, 65, 69, 73, 77, 81, 85] },
+  floorArms: { fps: 30, n: 84, at: [0, 3, 6, 10, 16, 19, 23, 30, 37, 38, 39, 40, 42, 47, 51, 55, 58, 61, 63, 66, 69, 72, 75, 79] },
+  devour: { fps: 30, n: 96, at: [0, 4, 12, 15, 18, 21, 25, 30, 35, 36, 37, 38, 41, 44, 47, 50, 54, 57, 59, 62, 64, 65, 66, 71, 74, 77, 81, 85, 89, 93] },
+  burst: { fps: 30, n: 45, at: [0, 2, 4, 6, 9, 11, 13, 16, 17, 18, 24, 31, 34, 37, 42] },
+  die: { fps: 30, n: 96, at: [0, 4, 7, 10, 14, 22, 32, 35, 38, 42, 47, 52, 57, 62, 68, 76] },
 };
 /** ITS ENTRANCE (godot/scripts/boss_cines/amalgam.gd), seen from its two sides alone, on sheets of their own, held only while it plays: frames of 30 a second. */
 const E: Record<string, { n: number; at: number[] }> = {
@@ -54,7 +54,7 @@ function painted(what: string): Pic[] {
   const out: Pic[] = [], C = AG_CANVAS;
   if (what === 'shared') {
     for (let k = 0; k < KINDS; k++) for (let i = 0; i < TURNS; i++) { const q = looseBone(k, i); out.push(trim(q.px, q.ax, q.ay, `bone${k}:${i}`)); }
-    ROUND.forEach((v, s) => { for (let i = 0; i < CRAWL; i++) { const q = lostHand(v, i / CRAWL); out.push(trim(q.px, q.ax, q.ay, `hand${s}:${i}`)); } });
+    for (let k = 0; k < 3; k++) for (let i = 0; i < HEAVED; i++) { const q = heaved(k, i); out.push(trim(q.px, q.ax, q.ay, `heave${k}:${i}`)); }
     for (let k = 0; k < 2; k++) ARMS_AT.forEach((t, i) => { const q = floorArms(k, t); out.push(trim(q.px, q.ax, q.ay, `arms${k}:${i}`)); });
     for (let s = 0; s < 8; s++) { const q = slamCracks(s); out.push(trim(q.px, q.ax, q.ay, `crack:${s}`)); }
     return out;
@@ -106,17 +106,22 @@ if (process.argv[2] === '--part') {
   for (const p of parts) {
     let off = 0;
     const offs = p.head.map((h) => { const o = off; off += h.w * h.h * 4; return o; });
-    const order = p.head.map((_, i) => i).sort((a, b) => p.head[b].h - p.head[a].h || a - b), rows: { y: number; h: number; x: number }[] = [], at: Record<string, number[]> = {}, put: [number, number, number][] = [];
-    const wide = p.what === 'shared' ? 2048 : W;
-    let high = 0;
-    for (const i of order) {
-      const h = p.head[i];
-      let row = rows.find((r) => r.h >= h.h + 1 && r.x + h.w + 1 <= wide);
-      if (!row) { row = { y: high, h: h.h + 1, x: 0 }; rows.push(row); high += row.h; }
-      at[h.key] = [row.x, row.y, h.w, h.h, h.ax, h.ay, ...(h.maw ?? [])];
-      put.push([i, row.x, row.y]);
-      row.x += h.w + 1;
-    }
+    const order = p.head.map((_, i) => i).sort((a, b) => p.head[b].h - p.head[a].h || a - b), at: Record<string, number[]> = {};
+    const laid = (wide: number): { wide: number; high: number; put: [number, number, number][] } => {
+      const rows: { y: number; h: number; x: number }[] = [], put: [number, number, number][] = [];
+      let high = 0;
+      for (const i of order) {
+        const h = p.head[i];
+        let row = rows.find((r) => r.h >= h.h + 1 && r.x + h.w + 1 <= wide);
+        if (!row) { row = { y: high, h: h.h + 1, x: 0 }; rows.push(row); high += row.h; }
+        put.push([i, row.x, row.y]);
+        row.x += h.w + 1;
+      }
+      return { wide, high, put };
+    };
+    // (as wide as leaves the least of it empty)
+    const { wide, high, put } = p.what === 'shared' ? laid(2048) : Array.from({ length: 200 }, (_, i) => laid(W - i * 4)).filter((l) => l.high <= W).reduce((a, b) => (b.wide * b.high < a.wide * a.high ? b : a));
+    for (const [i, x, y] of put) { const h = p.head[i]; at[h.key] = [x, y, h.w, h.h, h.ax, h.ay, ...(h.maw ?? [])]; }
     if (high > 4096) throw new Error(`${p.what}: ${high} high`);
     const sheet = Buffer.alloc(wide * high);
     for (const [i, x0, y0] of put) { const h = p.head[i]; for (let y = 0; y < h.h; y++) for (let x = 0; x < h.w; x++) { const o = offs[i] + (y * h.w + x) * 4; if (p.raw[o + 3]) sheet[(y + y0) * wide + x + x0] = inkOf.get((p.raw[o] << 16) | (p.raw[o + 1] << 8) | p.raw[o + 2]) as number; } }
@@ -128,10 +133,8 @@ if (process.argv[2] === '--part') {
     pics.push(at);
   }
   const disk = (await Promise.all(packing)).reduce((a, b) => a + b, 0);
-  // (from the slam on the floor arms are the rain's own pictures)
   const lists = Object.fromEntries(Object.entries(L).map(([n, l]) => [n, { fps: l.fps, frames: Array.from({ length: l.n }, (_, f) => {
-    const [m, g] = n === 'floorArms' && f >= SLAMMED.floorArms ? ['rain', f - SLAMMED.floorArms + SLAMMED.rain] : [n, f];
-    return `${m}:${L[m].at.filter((a) => a <= g).pop()}`;
+    return `${n}:${l.at.filter((a) => a <= f).pop()}`;
   }) }]));
   for (const [n, l] of Object.entries(E)) lists[n] = { fps: 30, frames: Array.from({ length: l.n }, (_, f) => `${n}:${l.at.filter((a) => a <= f).pop()}`) };
   writeFileSync(`${DIR}/fight.json`, JSON.stringify({ inks: inks.map((c) => c.toString(16).padStart(6, '0')), lists, arms: ARMS_AT, shared: pics[0], sides: pics.slice(1, 9), enter: pics.slice(9) }));

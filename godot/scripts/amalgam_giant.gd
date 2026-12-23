@@ -4,8 +4,8 @@
 ##   ITS BONES: what it throws in the bone rain it rips out of itself, and those same skulls come down (`_rain`: the rule's own marks and moments,
 ##     perils.gd am_drop); what leaps up as it slams, falls and rolls (`slams`); what it drags in as it devours; what flies out as a beast bursts
 ##     from it and is hauled back.
-##   THE FLOOR ARMS, hands it has lost (perils.gd am_arm, the rule's own): out of their holes, and when they are done they crawl back and climb
-##     up into it. Harmless on the way.
+##   THE FLOOR ARMS, ITS OWN HANDS (perils.gd am_arm, the rule's own): driven in like stakes the floor heaves in a line from them to him (`drives`),
+##     and they come up under him; wrenched out again one after the other, stones fly (`wrenches`).
 ##   THE FLOOR BROKEN by its slam; the gold ring of whoever is aimed at, UNDER it; its shadow.
 ##   THE PICTURE DRAWN BACK as its fight begins, so that its crown is whole in it (as the giant Rat King's, act2/ratking_rats.gd).
 ##   HE IS NEVER LOST: behind it, or under its arms, it goes thin round him (amalgam_ink.gd BODY); a warning on the floor that lies under its body
@@ -80,7 +80,7 @@ func _bit(move: Callable, dur: float, kind := -1, group := "bone") -> Dictionary
 	s.texture = art._sheet(Ink.SHARED)
 	s.visible = false
 	s.modulate = Color.WHITE
-	var b := {"s": s, "group": group, "kind": randi() % KINDS if kind < 0 else kind, "move": move, "t": 0.0, "dur": dur, "was": Vector2.INF, "way": 0, "u": randf()}
+	var b := {"s": s, "group": group, "kind": randi() % KINDS if kind < 0 else kind, "move": move, "t": 0.0, "dur": dur}
 	_bits.append(b)
 	return b
 
@@ -98,17 +98,12 @@ func _put(b: Dictionary, dt: float) -> bool:
 	var at: Vector2 = p["at"]
 	var key: String
 	match b["group"]:
-		"hand":
-			if b["was"] != Vector2.INF:
-				var d: Vector2 = at - b["was"]
-				if d.length() > 0.005:
-					b["way"] = Ink.eighth(d.x, d.y)
-			key = "hand%d:%d" % [b["way"], int(float(b["t"]) * 11.0) % 5]
+		"heave":
+			key = "heave%d:%d" % [int(b["kind"]) % 3, int(p["i"])]
 		"arms":
 			key = "arms%d:%d" % [b["kind"], int(p["i"])]
 		_:
 			key = "bone%d:%d" % [b["kind"], posmod(int(p.get("turn", 0.0)), 8)]
-	b["was"] = at
 	var q: Array = Ink._data["shared"][key]
 	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	s.offset = -Vector2(q[4], q[5] + float(p.get("up", 0.0)))
@@ -138,8 +133,8 @@ func clear() -> void:
 
 
 ## BONES LEAP UP where it comes down, fall, and some roll; then what is left of them slides home into it. `at` tiles, `n` of them, between `near`
-## and `far` tiles off, `high` dots; `late`: all of it a moment later.
-func leap(at: Vector2, n: int, near: float, far: float, high: float, home := true) -> void:
+## and `far` tiles off, `high` dots; `home`: they go back; `stone`: broken paving, not bones.
+func leap(at: Vector2, n: int, near: float, far: float, high: float, home := true, stone := false) -> void:
 	for i in n:
 		var a := TAU * (i + randf()) / n
 		var way := Vector2.from_angle(a)
@@ -162,7 +157,7 @@ func leap(at: Vector2, n: int, near: float, far: float, high: float, home := tru
 			if t < air + 0.3 + rest or not home or not is_instance_valid(m):
 				return {"at": on, "up": 3.0 + hop, "turn": turn, "a": 1.0 if home or t < air + 0.5 else 0.6}
 			var k3 := clampf((t - air - 0.3 - rest) / 0.4, 0.0, 1.0)
-			return {"at": on.lerp(m.world + (on - m.world).limit_length(1.0), k3 * k3), "up": 3.0, "turn": turn + 6.0 * k3, "a": 1.0 if k3 < 0.8 else 0.6}, air + 0.7 + rest)
+			return {"at": on.lerp(m.world + (on - m.world).limit_length(1.0), k3 * k3), "up": 3.0, "turn": turn + 6.0 * k3, "a": 1.0 if k3 < 0.8 else 0.6}, air + 0.7 + rest, 6 + randi() % 2 if stone else -1)
 
 
 ## IT RIPS ITS OWN BONES OUT AND FLINGS THEM UP, out of the picture: they come down as the rain.
@@ -210,19 +205,37 @@ func drags(near: float, far: float, half: float) -> void:
 		return {"at": at0.lerp(at1, k * k), "up": 3.0 + 22.0 * maxf(0.0, k - 0.75) * 4.0, "turn": t0 + 10.0 * t * k}, dur)
 
 
-## A BEAST IS OUT OF IT, and that much of it flies from the hole and is hauled back.
+## SOMETHING KICKS IT FROM WITHIN: heard, felt, a few bones knocked loose there.
+func kicked(hard: float) -> void:
+	hero.kick(1.2 + 1.8 * hard)
+	m.mgr.sfx.play("slam", -12.0 + 5.0 * hard)
+	m.mgr.sfx.play("hit", -9.0)
+	leap(_hole(), int(3 + 4 * hard), 0.3, 1.2, 34.0)
+
+
+## (where the breast on its right flank breaks open: src/art/amalgam_giant.ts `door`, tiles; and how high)
+const HOLE := [-0.7, -0.45, 62.0]
+
+
+func _hole() -> Vector2:
+	var f: Vector2 = m.face.normalized()
+	return m.world + f * float(HOLE[0]) + Vector2(f.y, -f.x) * float(HOLE[1])
+
+
+## A BEAST IS OUT OF IT, and what stood in its way flies out of the hole and is hauled back.
 func holed(way: Vector2) -> void:
+	lands()
 	for i in 22:
 		var w := way.rotated(randf_range(-0.7, 0.7))
 		var out := randf_range(0.7, 3.0)
 		var h0 := randf_range(20.0, 90.0)
 		var spin := randf_range(8.0, 16.0)
 		var t0 := randf() * 8.0
-		var from: Vector2 = m.world + way * 0.9
+		var from: Vector2 = _hole()
 		_bit(func(t: float) -> Dictionary:
 			if t < 0.45:
 				var k := t / 0.45
-				return {"at": from + w * out * (1.0 - (1.0 - k) * (1.0 - k)), "up": maxf(3.0, 40.0 * (1.0 - k) + h0 * 4.0 * k * (1.0 - k)), "turn": t0 + spin * t}
+				return {"at": from + w * out * (1.0 - (1.0 - k) * (1.0 - k)), "up": maxf(3.0, float(HOLE[2]) * (1.0 - k * k) + h0 * 4.0 * k * (1.0 - k)), "turn": t0 + spin * t}
 			if t < 0.62:
 				return {"at": from + w * out, "up": 3.0, "turn": t0 + spin * 0.45}
 			var k3 := (t - 0.62) / 0.5
@@ -231,9 +244,9 @@ func holed(way: Vector2) -> void:
 
 
 ## A SLAM: the floor broken, the bones up, the game's answer.
-func slams(at: Vector2) -> void:
+func slams(at: Vector2, bones := 38) -> void:
 	lands()
-	leap(at, 38, 1.1, 4.4, 120.0)
+	leap(at, bones, 1.1, 4.4, 120.0)
 	var s := Sprite2D.new()
 	s.centered = false
 	s.region_enabled = true
@@ -247,6 +260,36 @@ func slams(at: Vector2) -> void:
 	look.flat_layer.add_child(s)
 	look.flat_layer.move_child(s, get_index())
 	_cracks.append({"s": s, "t": 0.0})
+
+
+## ITS FOUR GREAT ARMS DRIVEN IN: the floor broken round them, its stones up, and the floor heaving in a line from there to him, as they run on under it.
+func drives(at: Vector2) -> void:
+	slams(at, 9)
+	leap(at, 20, 0.9, 2.6, 90.0, false, true)
+	var to: Vector2 = hero.world
+	var way: Vector2 = (to - m.world).normalized()
+	var d0 := 2.3
+	var d1: float = m.world.distance_to(to) - 0.5
+	var d := d0
+	while d < d1:
+		var on: Vector2 = m.world + way * d + way.orthogonal() * randf_range(-0.16, 0.16)
+		var t0 := 0.5 * (d - d0) / maxf(0.6, d1 - d0)
+		_bit(func(t: float) -> Dictionary:
+			var q := t - t0
+			if q < 0.0:
+				return {}
+			return {"at": on, "i": 0 if q < 0.05 else (1 if q < 0.18 else (2 if q < 0.34 else (3 if q < 0.6 else 4))), "a": 1.0 if q < 1.1 else 0.55}, t0 + 1.4, randi() % 3, "heave")
+		d += 0.5
+
+
+## AND ONE WRENCHED OUT AGAIN, `f` tiles ahead of it, `l` to its left: stones fly.
+func wrenches(f: float, l: float, n := 11) -> void:
+	var w: Vector2 = m.face.normalized()
+	var at: Vector2 = m.world + w * f + Vector2(w.y, -w.x) * l
+	leap(at, n, 0.3, 1.7, 84.0, false, true)
+	hero.kick(1.6)
+	m.mgr.sfx.play("hit", -7.0)
+	m.mgr.sfx.play("slam", -9.0)
 
 
 func lands() -> void:
@@ -284,6 +327,7 @@ func _skull(p: Dictionary) -> void:
 		return {"at": from.lerp(to, 0.4 + 0.6 * q), "up": 640.0 * (1.0 - q) * (1.0 + 0.4 * q), "turn": t0 + 12.0 * t}, wait + fly, 0)
 
 
+## (ITS OWN HANDS, up from under where it drove them in; its left, its right)
 func _arms(p: Dictionary) -> void:
 	var at := Vector2(p["x"], p["y"])
 	var hit: float = p["hit"]
@@ -297,26 +341,6 @@ func _arms(p: Dictionary) -> void:
 			if float(up[j]) <= t - hit + 0.001:
 				i = j
 		return {"at": at, "i": i}, hit + last, randi() % 2, "arms")
-	# (and when it is done, one of them is a hand on the floor, and goes home)
-	var home: Vector2 = m.world
-	var d := at.distance_to(home)
-	var goes := maxf(0.2, (d - 1.2) / 3.4)
-	var begin := hit + last
-	var bend := randf_range(-0.8, 0.8)
-	_bit(func(t: float) -> Dictionary:
-		if t < begin:
-			return {}
-		var q := t - begin
-		var h: Vector2 = m.world if is_instance_valid(m) else home
-		var way := (h - at)
-		var edge := h - way.normalized() * 1.2
-		if q < goes:
-			var k := q / goes
-			# (by hauls, not at one pace)
-			k = clampf(k + 0.05 * sin(q * 11.0 * TAU / 5.0) * (1.0 - k), 0.0, 1.0)
-			return {"at": at.lerp(edge, k) + way.orthogonal().normalized() * bend * sin(PI * k)}
-		var c := (q - goes) / 0.42
-		return {"at": edge.lerp(h, 0.55 * c), "up": 74.0 * c, "a": 1.0 if c < 0.7 else 0.55}, begin + goes + 0.42, 0, "hand")
 
 
 # --- the floor under it ---

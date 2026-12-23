@@ -405,6 +405,9 @@ func _film_stands(p: Dictionary, name: String, t: float, at: Vector2) -> void:
 			s.region_enabled = true
 			stands.add_child(s)
 			p[key] = s
+			if p["kind"] == "am_drop" and (p["n"] as Dictionary).has("own"):
+				# (the giant Amalgamation's own skulls, in its own ivory)
+				s.material = load("res://scripts/amalgam_ink.gd").small()
 		s.visible = i >= 0
 		if i < 0:
 			continue

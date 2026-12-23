@@ -190,11 +190,12 @@ func run(main, hero, d: String) -> void:
 		await _for(0.3)
 		_line(not await _move(3, Vector2(0.3, 1).normalized(), 0.55, 0.5, 1.3), "devour is stepped out of, to the side")
 	if does.call("burst"):
-		_stand(HOME, HOME + Vector2(1, 0) * 4.0)
-		await _for(0.3)
-		await _move(4, Vector2.ZERO, 0.0, 1.0)
-		for o in AM.beasts_of(boss):
-			M._monsters.take_off(o)
+		for f in [Vector2(D, -D), Vector2(0, -1)]:
+			_stand(HOME, HOME + f * 4.0)
+			await _for(0.3)
+			await _move(4, Vector2.ZERO, 0.0, 1.0)
+			for o in AM.beasts_of(boss):
+				M._monsters.take_off(o)
 	if does.call("behind"):
 		# (HE IS NEVER LOST: once round it, close, while it stands; and behind it in its crown)
 		var lost := 0
