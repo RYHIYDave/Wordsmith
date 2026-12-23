@@ -439,14 +439,14 @@ func _draw_now() -> void:
 		var p := dot2(at(h[0]))
 		var k := clampf(31.0 - float(h[1]), 0.0, 1.0)
 		var u := float(h[2])
-		# (a flat chip out of the flagstone: its floor a tone under the stone's own grey, its far lip a tone over it, and a crack or two along the
+		# (a flat chip out of the flagstone: the stone's own colour in that light, its floor a tone under it, its far lip a tone over it, and a crack or two along the
 		# way the joints run)
-		var dark := Color(STONE[1] * of.hour, 0.85 * k)
-		var pale := Color(STONE[3] * of.hour, 0.75 * k)
+		var dark := Color(0.08, 0.07, 0.12, 0.34 * k)
+		var pale := Color(1.0, 0.98, 0.95, 0.20 * k)
 		var far := Vector2(2, -1) if u > PI else Vector2(-2, -1)
-		draw_line(p, dot2(p + far * (13.0 + 3.0 * sin(u * 3.0))), Color(STONE[1] * of.hour, 0.6 * k), 2.0)
+		draw_line(p, dot2(p + far * (13.0 + 3.0 * sin(u * 3.0))), Color(0.08, 0.07, 0.12, 0.22 * k), 2.0)
 		if sin(u * 5.0) > 0.0:
-			draw_line(p, dot2(p + Vector2(-far.x, 1) * 11.0), Color(STONE[1] * of.hour, 0.6 * k), 2.0)
+			draw_line(p, dot2(p + Vector2(-far.x, 1) * 11.0), Color(0.08, 0.07, 0.12, 0.22 * k), 2.0)
 		var wide := 14.0 + 4.0 * sin(u * 7.0)
 		for i in 5:
 			var y := (i - 2) * 2.0
