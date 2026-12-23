@@ -77,6 +77,31 @@ func _brawler() -> void:
 	behind.queue_free()
 	M._kit_look()
 	await _secs(0.3)
+	# (and every hero's: whatever of theirs asks its look to draw; WS_LOOKS="mage ..." these alone)
+	for c in (OS.get_environment("WS_LOOKS") if OS.get_environment("WS_LOOKS") != "" else "brawler mage ranger tinkerer warlock warrior").split(" ", false):
+		M.set_class(c, true)
+		if c == "warrior":
+			h.talents = ["battleaxe"]
+			h.arm()
+		await M.go_to("floor2", "down")
+		await _secs(0.4)
+		var lk = h.kit.look if h.kit != null else null
+		if lk == null:
+			_line(false, "%s: no look of his own" % c)
+			continue
+		var hung: Array = lk.get_children().filter(func(q): return q is Node2D and q.get_script() != null and q.get("look") == lk)
+		for q in hung:
+			lk.remove_child(q)
+		lk.free()
+		was = _errors()
+		for q in hung:
+			M._place.add_child(q)
+			q.queue_redraw()
+		await _frames(3)
+		_line(not hung.is_empty() and _errors() == was, "%s: the look freed, its %d layers drawn once more: %d script errors" % [c, hung.size(), _errors() - was])
+		for q in hung:
+			q.queue_free()
+		M._kit_look()
 
 
 ## (the script errors so far: a logger of the engine's own)
