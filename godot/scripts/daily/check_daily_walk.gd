@@ -89,7 +89,8 @@ func race(main, hero) -> Dictionary:
 		if M._revive != null and M._revive.up():
 			if falls.size() < 1 or M._revive._asked_for == 0.0:
 				pass
-			if M._revive._asked_for >= 1.1:
+			# (once: a second press while the ad plays would begin it again; filmed, long enough to be read)
+			if M._revive.state == "asking" and M._revive._asked_for >= (1.1 if over == null else 2.6):
 				falls.append(["%s" % D.fell_at(), D.clock])
 				M._revive.press("yes")
 			continue
