@@ -140,6 +140,7 @@ func _seat_him() -> void:
 	m.state = "sleep"
 	m.life = m.max_life
 	row["least"] = 1e9
+	row.erase("from")
 	row["P"]["at"] = row["at"]
 	row["P"]["out"] = false
 	row["P"].erase("coming")
@@ -188,15 +189,24 @@ func _bare_place() -> Vector2:
 	return best
 
 
-## WHETHER HE HAS GONE BY the one who is no statue: he has come near and is going again; or stands at his feet; or nobody else of the hall is left.
+## WHETHER HE HAS GONE BY the one who is no statue: he has crossed before the seat; or has come near and is going again; or stands at his feet; or
+## nobody else of the hall is left.
 func passed(P: Dictionary, near: float, h: Vector2) -> bool:
 	if row.is_empty():
 		return near < 6.0
 	row["least"] = minf(row["least"], near)
-	# (or his way has brought him on past the seat, in sight of it)
-	if near < 17.0 and _tick % 5 == 0 and _by_way(h)[1] > _by_way(row["at"])[1] + 5.0 and _by_way(h)[0] < 6.0 and F.monsters.sees(row["at"] + row["out"] * 2.4, h):
+	if near < 2.4:
 		return true
-	return near < 2.4 or (row["least"] < 11.5 and near > row["least"] + 1.8 and near < 15.0 and F.monsters.sees(row["at"] + row["out"] * 2.4, h)) or (near < 9.0 and str(row["q"]["name"]) == "hall3" and F._alone(P))
+	if near > 17.0 or not F.monsters.sees(row["at"] + row["out"] * 2.4, h):
+		return false
+	# (across the row: which side of the seat he came from, and that he is over on the other)
+	var o: Vector2 = row["out"]
+	var side: float = (h - row["at"]).dot(Vector2(o.y, o.x))
+	if not row.has("from") and absf(side) > 1.5:
+		row["from"] = signf(side)
+	if row.has("from") and side * float(row["from"]) < -1.2:
+		return true
+	return (row["least"] < 11.5 and near > row["least"] + 1.8) or (str(row["q"]["name"]) == "hall3" and F._alone(P))
 
 
 ## He gets up: true, it is ours to do.

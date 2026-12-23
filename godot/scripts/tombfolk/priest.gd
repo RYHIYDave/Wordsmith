@@ -6,7 +6,7 @@ extends "res://scripts/tombfolk/tomb.gd"
 
 const GAIT := {"pace": 0.5, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 5.0, "slack": 0.5, "trueBack": true}
 const ACTS := [
-	{"id": "tomb_priest:sign", "clip": "attack", "long": 92.0 / 30.0, "hit": 50.0 / 30.0, "dmg": 1.7, "cooldown": 0.0, "first": 0.0, "after": 1.6, "near": 0.0, "far": 8.0, "forced": true},
+	{"id": "tomb_priest:sign", "clip": "attack", "long": 92.0 / 30.0, "hit": 50.0 / 30.0, "dmg": 1.6, "cooldown": 0.0, "first": 0.0, "after": 1.6, "near": 0.0, "far": 8.0, "forced": true},
 	{"id": "tomb_priest:raise", "clip": "raise", "long": 100.0 / 30.0, "hit": 22.0 / 30.0, "dmg": 0.0, "cooldown": 9.0, "first": 0.0, "after": 0.8, "near": 0.0, "far": 12.0, "forced": true},
 ]
 const R := 1.3

@@ -112,6 +112,10 @@ static func lands(m) -> bool:
 	for q in L:
 		if q.size() > 2 and now(m) - float(q[2]) < GAP and now(m) - float(q[2]) >= 0.0:
 			return false
+	# (nor into one that another has on its way this moment: an arrow in the air)
+	for q in L:
+		if q.size() == 2 and int(q[1]) != m.get_instance_id() and absf(float(q[0]) - now(m)) < GAP + 0.08:
+			return false
 	for q in L:
 		if int(q[1]) == m.get_instance_id():
 			q.append(now(m))
@@ -133,18 +137,18 @@ static func others(mgr) -> void:
 				o.set_meta("booked", true)
 				var K := _key(o)
 				var Q: Array = _due.get(K, []).filter(func(q): return q[0] > now(o) - 1.5)
-				Q.append([now(o) + maxf(0.0, o._t) + (o.world.distance_to(mgr.hero.world) / ARROW if o.kind == "archer" else 0.0), o.get_instance_id()])
+				Q.append([now(o) + maxf(0.0, o._t) + (o.world.distance_to(mgr.hero.world) / maxf(1.0, (float(o.def.get("projSpeed", ARROW)) if float(o.def.get("projSpeed", 0.0)) > 0.0 else ARROW)) if o.kind == "archer" or (o.kind == "boneward" and o.world.distance_to(mgr.hero.world) > 2.6) else 0.0), o.get_instance_id()])
 				_due[K] = Q
 		elif o.has_meta("booked"):
 			o.remove_meta("booked")
 	for o in L:
-		if o.state != "chase" or o._cd > 0.14:
+		if o.state != "chase" or o._cd > 0.3:
 			continue
 		var K := _key(o)
 		if not busy.has(K):
 			busy[K] = _due.get(K, []).any(func(q): return q[0] > now(o) - 0.1 and q[0] < now(o) + 1.5)
 		if busy[K]:
-			o._cd = 0.14
+			o._cd = 0.3
 		busy[K] = true
 
 
