@@ -137,12 +137,13 @@ func _clear(at: Vector2, r: float) -> void:
 
 ## Floor 6's cut walls (`--part=walls`, laying floor6v3_n2): along the pit's edge, along the wall and a small fight under it, the way to his hall.
 func _film_walls() -> void:
-	_h.world = Vector2(38.0, 90.5)
+	_h.world = Vector2(30.5, 91.5)
 	_clear(_h.world, 60.0)
 	await _for(5.5)
 	_quiet()
 	_mark("in")
 	await _for(0.6)
+	await _to(Vector2(38.0, 90.5), false, 5.0)
 	await _to(Vector2(44.5, 96.5), false, 6.0)
 	await _to(Vector2(50.5, 102.5), false, 4.0)
 	_mark("wall")
@@ -154,9 +155,14 @@ func _film_walls() -> void:
 	await _to(Vector2(71.5, 31.0), true, 10.0)
 	_mark("before")
 	_clear(Vector2(104, 60), 34.0)
-	_h.world = Vector2(88.5, 44.5)
+	_h.world = Vector2(62.5, 55.5)
+	await _for(0.3)
+	await _to(Vector2(71.5, 49.5), false, 5.0)
 	await _for(0.4)
-	await _to(Vector2(101.5, 57.5), false, 9.6)
+	await _to(Vector2(88.5, 50.5), false, 6.0)
+	await _to(Vector2(97.5, 54.5), false, 4.0)
+	await _to(Vector2(103.5, 60.5), false, 4.0)
+	await _for(1.3)
 	_mark("end")
 	print("PLACES FILM DONE")
 
