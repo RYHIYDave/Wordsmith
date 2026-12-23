@@ -323,8 +323,8 @@ export function paint(o: Solid, L: Look = {}): Picture {
       for (const G of L.glows) { const w = sub(G.p, P), l = len(w); e += (G.k * Math.max(0, 0.12 + 0.88 * dot(N, mul(w, 1 / (l || 1))))) / (1 + (l / G.r) ** 2); }
       e *= 1 - 0.75 * occ;
       const lum = (c[0] * 0.4 + c[1] * 0.45 + c[2] * 0.15) / 255;
-      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : 0);
-      if (j >= 0) { const G = LIT_BY[Math.min(t.m === Mat.Hide || t.m === Mat.Skin ? 0 : 4, j)], gl = (G[0] * 0.4 + G[1] * 0.45 + G[2] * 0.15) / 255; if (gl > lum * 0.92) c = G; }
+      const j = Math.floor(e * 5 + (bay(x, y) - 0.5) * 0.35 - 0.6) + (t.m === Mat.Skin || t.m === Mat.Resin || t.m === Mat.Hide || t.m === Mat.Linen ? -1 : t.m === Mat.Gold || t.m === Mat.Lapis ? -1 - ((t.s * 5) % 3 === 0 ? 1 : 0) - (V > 0.5 ? 1 : 0) : 0);
+      if (j >= 0) { const G = LIT_BY[Math.min(t.m === Mat.Hide || t.m === Mat.Skin ? 0 : t.m === Mat.Gold || t.m === Mat.Lapis ? 1 : 4, j)], gl = (G[0] * 0.4 + G[1] * 0.45 + G[2] * 0.15) / 255; if (gl > lum * 0.92) c = G; }
     }
     const z = B.z[q], e = L.seam ?? 0.34;
     if (x && y && x < W - 1 && y < H - 1 && t.m !== Mat.Fire && t.m !== Mat.Hot && (B.z[q + 1] > z + e || B.z[q - 1] > z + e || B.z[q - W] > z + e || B.z[q + W] > z + e)) c = INK;

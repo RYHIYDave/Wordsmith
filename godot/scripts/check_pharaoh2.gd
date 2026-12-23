@@ -40,6 +40,7 @@ func run(main, hero, to: String) -> void:
 	P._door = 0.99
 	if M._arg("pharaoh2do") in ["moves", "stills", "cost"]:
 		K.scripted = true
+		K.awake = true
 		K.dead_most = 2
 	for x in range(int(P.land["front"]["door"][0]), int(P.land["front"]["door"][1])):
 		M.map.shut[(int(P.land["front"]["y"]) - 1) * M.map.w + x] = 0
@@ -344,7 +345,7 @@ func _moves(film: bool) -> void:
 		["flail", Vector2(2.6, 0.2), 0, Vector2(5.8, 4.2), 1.72], ["flail", Vector2(5.8, -2.6), 7, Vector2(5.2, 3.2), 1.72],
 		["crook", Vector2(1.2, 2.2), 0, Vector2(3.8, 6.6), 1.62], ["crook", Vector2(-2.6, 5.4), 1, Vector2(3.6, 3.9), 1.62],
 		["coffin", Vector2(5.0, 1.2), 0, Vector2(4.6, 6.4), 1.9], ["coffin", Vector2(1.2, 5.2), 0, Vector2(7.0, 5.0), 1.9],
-		["tear", Vector2(1.9, 1.9), 0, Vector2(5.4, 5.7), 1.95],
+		["tear", Vector2(1.9, 1.9), 0, Vector2(5.4, 5.7), float(M._arg("tearat")) if M._arg("tearat") != "" else 1.95],
 		["prowl", Vector2(-1.4, 5.4), 1, Vector2(6.6, 5.6), 0.8], ["prowl", Vector2(6.6, 6.0), 4, Vector2(0.4, -1.4), 0.8],
 		["lunge", Vector2(1.2, 1.4), 0, Vector2(5.6, 5.8), 0.66], ["lunge", Vector2(6.4, 0.6), 7, Vector2(6.0, 7.2), 0.66],
 		["spew", Vector2(1.6, 1.6), 0, Vector2(6.2, 3.2), 1.3], ["spew", Vector2(5.8, 1.0), 7, Vector2(2.6, 5.0), 1.3],
@@ -377,7 +378,7 @@ func _moves(film: bool) -> void:
 		for r in K.risen:
 			if not r["gone"] and is_instance_valid(r["m"]) and e[0] != "end":
 				M._monsters.take_off(r["m"])
-		await _until(func() -> bool: return false, 0.35)
+		await _until(func() -> bool: return false, 0.75)
 		var t0: float = K._clock
 		match e[0]:
 			"walk", "prowl":

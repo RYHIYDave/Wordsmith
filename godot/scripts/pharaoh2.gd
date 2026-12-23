@@ -897,24 +897,69 @@ func _tear_ground(x: float, y: float) -> Vector2:
 	return Vector2((a + b) * S, (b - a) * S)
 
 
-## A wall of dust and light over the room, out from under him.
+## A WALL OF DUST AND LIGHT over the room, out from under him: one front, rolling, torn along its top, hot at its foot; the far half of it
+## behind him, the near half before him and low.
+const FRONT := """
+shader_type canvas_item;
+uniform float age = 0.0;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+void fragment() {
+	float x = floor(UV.x * 300.0) / 300.0;
+	float y = floor(UV.y * 26.0) / 26.0;
+	float n = 0.62 * vn(vec2(x * 46.0, y * 2.6 - age * 5.0)) + 0.38 * vn(vec2(x * 120.0 + 7.0, y * 6.0 - age * 9.0));
+	float top = 0.45 + 0.55 * vn(vec2(x * 30.0, age * 2.0));
+	float d = n + 0.30 - 0.95 * (y / top) - 0.9 * max(0.0, age - 0.45);
+	vec4 c = vec4(0.0);
+	if (d > 0.0) { c = vec4(0.27, 0.09, 0.25, 0.62); }
+	if (d > 0.17) { c = vec4(0.52, 0.16, 0.34, 0.66); }
+	if (d > 0.36) { c = vec4(0.86, 0.32, 0.42, 0.72); }
+	if (d > 0.55) { c = vec4(1.0, 0.70, 0.46, 0.85); }
+	if (y < 0.16 * vn(vec2(x * 90.0, age * 3.0 + 4.0))) { c.a = 0.0; }
+	COLOR = c;
+}
+"""
 func _wall_of_dust() -> void:
 	var o := kp
-	var teeth := []
-	for i in 72:
-		teeth.append([randf_range(0.7, 1.25), randf_range(0.6, 1.5)])
-	_fx_new(0.9, func(n: Node2D, t: float) -> void:
-		var r := 13.0 * (1.0 - pow(1.0 - t / 0.9, 2.0))
-		var a := clampf((0.9 - t) / 0.5, 0.0, 1.0)
-		for k in 3:
-			for i in 72:
-				var w := i * TAU / 72.0
-				var p := o + Vector2.from_angle(w) * maxf(0.2, r * float(teeth[i][0]) - k * 0.8)
-				if absf(p.x - 1.5) > 8.0 or absf(p.y - 1.5) > 8.0:
-					continue
-				var c := seen(p).snapped(Vector2(2, 2))
-				var h := snappedf(float(teeth[i][1]) * (30.0 - 7.0 * k) * a, 2.0)
-				n.draw_rect(Rect2(c - Vector2(9 - k * 2, h), Vector2(18 - k * 4, h)), [Color(0.30, 0.10, 0.26, 0.55 * a), Color(0.85, 0.24, 0.45, 0.4 * a), Color(1.0, 0.72, 0.45, 0.5 * a)][k]), true)
+	for near in [false, true]:
+		var n := Node2D.new()
+		var mesh := MeshInstance2D.new()
+		var mat := ShaderMaterial.new()
+		mat.shader = Shader.new()
+		mat.shader.code = FRONT
+		mesh.material = mat
+		n.position = Vector2(0, (at.x + at.y + o.x + o.y + (5.0 if near else -0.8)) * Iso.HH)
+		n.add_child(mesh)
+		P.stands.add_child(n)
+		_fx_new(0.95, func(_m: Node2D, t: float) -> void:
+			var r := 1.0 + 11.5 * (1.0 - pow(1.0 - t / 0.95, 1.8))
+			var c := seen(o) - n.position
+			var v := PackedVector2Array()
+			var uv := PackedVector2Array()
+			for i in 49:
+				var w := PI * i / 48.0 + (0.0 if near else PI)
+				var q := Vector2(cos(w), sin(w)) * r
+				# (it breaks on the walls: no further than they stand)
+				var f := Vector2((q.x + q.y) * S, (q.y - q.x) * S) + o
+				f = Vector2(clampf(f.x, -6.3, 9.4), clampf(f.y, -6.3, 9.4)) - o
+				var g := Vector2((f.x - f.y) * 32.0, (f.x + f.y) * 16.0) + c
+				v.append(g)
+				uv.append(Vector2(float(i) / 48.0 + (0.0 if near else 1.0), 0.0))
+				v.append(g - Vector2(0, 46.0 if near else 104.0))
+				uv.append(Vector2(float(i) / 48.0 + (0.0 if near else 1.0), 1.0))
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = v
+			arr[Mesh.ARRAY_TEX_UV] = uv
+			var m := ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arr)
+			mesh.mesh = m
+			mat.set_shader_parameter("age", t)
+			if t > 0.9:
+				n.visible = false)
+		_told["pics"] = _told.get("pics", []) + [[n, _clock + 1.2]]
 
 
 ## THE LUNGE: from where he crouches to you, both claws.
@@ -1232,7 +1277,15 @@ func _in_side(q: int) -> Vector2:
 
 ## WHAT HE DOES NEXT, asked every step he is awake (pharaoh2_boss.gd tick).
 func mind(m, dt: float) -> void:
-	m.world = at + kp + Vector2(0.35, 0.35)
+	# (his body in the game is where he stands, brought a little toward the hero: by the throne a bolt would else end on its steps)
+	var w := kp + Vector2(0.35, 0.35)
+	var to: Vector2 = hero_at() - w
+	for i in 7:
+		var c := w + to.normalized() * minf(0.2 * i, maxf(0.0, to.length() - 0.6))
+		if i == 6 or P.hero.map.flies(at.x + c.x, at.y + c.y, 0.3):
+			w = c
+			break
+	m.world = at + w
 	m.face = way_of(side)
 	if scripted or not awake and not come_in(P.hero):
 		return
