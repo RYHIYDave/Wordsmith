@@ -15,6 +15,9 @@ static var ON := false
 
 ## How long a sheet of fire hangs behind the blade (seconds).
 const SAIL := 0.42
+## The floor's pieces, thrown: how long up, how long they hang there (seconds).
+const RISE := 0.12
+const HANG := 0.12
 ## No more than so many of each at once: fifteen struck in one blow must still be seen.
 const MOST := {"once": 9, "stand": 22, "ember": 70, "slab": 46, "body": 14}
 
@@ -34,10 +37,15 @@ var glows: Array = []
 var pools: Array = []
 ## (Eruption's own: only seen, it burns nobody, and is gone in POOL seconds: {at, r, t})
 var melts: Array = []
+## (flames thrown off the blade's end, flying: {p, v, k, t, dur, size})
+var licks: Array = []
 const POOL := 1.5
 var lights: Array = []
 var bodies: Array = []
 var _nodes: Array = []
+## (its light on the floor: the picture so far, copied only while there is one)
+var _copy: BackBufferCopy
+var _warm: Node2D
 var _burst_at := -1.0
 var _bursts := 0
 var _trail := -1.0
@@ -72,6 +80,13 @@ func _ready_up() -> void:
 	if not _nodes.is_empty():
 		return
 	material()
+	_copy = BackBufferCopy.new()
+	_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
+	fx.add_child(_copy)
+	_warm = Node2D.new()
+	_warm.material = ShaderMaterial.new()
+	_warm.material.shader = load("res://scripts/fire_floor.gdshader")
+	fx.add_child(_warm)
 	for z in [0, 41, 53]:
 		var n := Node2D.new()
 		n.material = _mat
@@ -158,6 +173,8 @@ func slabs(at: Vector2, n: int, way: Vector2, up: float, big: float, wait := 0.0
 			corners.append(Vector2.from_angle(TAU * (k + randf_range(-0.28, 0.28)) / m) * s * randf_range(0.75, 1.15))
 		slabbed.append({"x": at.x + cos(a) * 0.35, "y": at.y + sin(a) * 0.35, "z": 1.0, "vx": out.x, "vy": out.y, "vz": up * randf_range(0.55, 1.1), "turn": randf() * TAU, "spin": randf_range(-9.0, 9.0),
 			"tip": randf() * TAU, "tips": randf_range(-8.0, 8.0), "c": corners, "s": s, "t": -wait, "dur": randf_range(0.9, 1.3), "hot": s < big * 0.6, "down": -1.0})
+		if up > 100.0:
+			slabbed[-1]["top"] = up * randf_range(0.12, 0.42)
 
 
 ## The light of a fire on one side of a figure (a hero, a monster: whoever has `_sprite`), `from` the screen's way to the fire.
@@ -205,9 +222,17 @@ func swept(p: Vector2, way: Vector2, under: Vector2) -> void:
 	_way = way
 	if glows.is_empty() or glows[-1]["at"].distance_to(under) > 0.9:
 		glow_on(under, 0.8, 0.36)
+		fx.glow(under.x, under.y, 74.0, 0.3)
 	var h = fx.hero()
 	if h != null:
 		light(h, p - (h.position - Vector2(0.0, 30.0)), 0.34)
+
+
+## A flame thrown off the blade's end at `p`, the way the blade goes there: only where it rises, or goes level; flames do not dive.
+func lick(p: Vector2, way: Vector2, _now: float) -> void:
+	if way.y > 0.3 or licks.size() >= 7:
+		return
+	licks.append({"p": p, "v": way * randf_range(150.0, 290.0) + Vector2(0.0, -40.0), "k": randi() % 5, "t": 0.0, "dur": randf_range(0.24, 0.42), "size": randf_range(0.55, 0.95)})
 
 
 ## It goes off at (x, y), `r` tiles wide.
@@ -311,16 +336,19 @@ func tick(dt: float) -> void:
 	_ready_up()
 	var t0 := Time.get_ticks_usec()
 	clock += dt
-	for l in [onces, stands, cracked, glows, embers, slabbed, melts]:
+	for l in [onces, stands, cracked, glows, embers, slabbed, melts, licks]:
 		for q in l:
 			q["t"] += dt
 	onces = onces.filter(func(q): return q["t"] < _pics[q["name"]]["at"].size() / 2 / float(_pics[q["name"]]["fps"]))
-	for name in ["stands", "cracked", "glows", "embers"]:
+	for name in ["stands", "cracked", "glows", "embers", "licks"]:
 		set(name, get(name).filter(func(q): return q["t"] < q["dur"]))
 	melts = melts.filter(func(q): return q["t"] < POOL)
 	for q in melts:
 		if q["t"] >= 0.0:
 			pool(q["at"], q["r"], q["t"] / POOL)
+	for q in licks:
+		q["v"] *= maxf(0.0, 1.0 - 4.5 * dt)
+		q["p"] += q["v"] * dt
 	for q in embers:
 		q["v"] = q["v"] * maxf(0.0, 1.0 - 2.6 * dt) + Vector2(0.0, 150.0 * dt)
 		q["p"] += q["v"] * dt
@@ -329,12 +357,24 @@ func tick(dt: float) -> void:
 			if q["down"] >= 0.0:
 				q["down"] += dt
 			continue
-		q["x"] += q["vx"] * dt
-		q["y"] += q["vy"] * dt
-		q["vz"] -= 620.0 * dt
-		q["z"] += q["vz"] * dt
-		q["turn"] += q["spin"] * dt
-		q["tip"] += q["tips"] * dt
+		if q.has("top"):
+			# (thrown: up in RISE, there it hangs, black against the white of the fire, then it falls)
+			var t: float = q["t"]
+			var go: float = 2.4 if t < RISE else (0.12 if t < RISE + HANG else 0.8)
+			q["x"] += q["vx"] * go * dt
+			q["y"] += q["vy"] * go * dt
+			q["turn"] += q["spin"] * go * dt
+			q["tip"] += q["tips"] * go * dt
+			var f := t - RISE - HANG
+			q["vz"] = -1.0 if f > 0.0 else 1.0
+			q["z"] = q["top"] * (1.0 - pow(1.0 - clampf(t / RISE, 0.0, 1.0), 2.2)) - (430.0 * f * f if f > 0.0 else 0.0)
+		else:
+			q["x"] += q["vx"] * dt
+			q["y"] += q["vy"] * dt
+			q["vz"] -= 620.0 * dt
+			q["z"] += q["vz"] * dt
+			q["turn"] += q["spin"] * dt
+			q["tip"] += q["tips"] * dt
 		if q["z"] <= 0.0 and q["vz"] < 0.0:
 			q["z"] = 0.0
 			q["down"] = 0.0
@@ -444,15 +484,44 @@ static func _tall(t: float, dur: float) -> float:
 	return smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(dur - 0.22, dur, t)) if t > 0.0 else 0.0
 
 
+## The floor lit: a square for each light, drawn over what lies there.
+func _draw_light() -> void:
+	var ci := _warm.get_canvas_item()
+	RenderingServer.canvas_item_clear(ci)
+	_begin()
+	for q in glows:
+		var t: float = q["t"]
+		if q["soot"] or t < 0.0:
+			continue
+		var k: float = t / q["dur"]
+		var on := smoothstep(0.0, 0.07, t) * (1.0 - 0.75 * k * k)
+		var r: float = q["r"] * 45.0 * 1.9
+		var at := screen(q["at"].x, q["at"].y)
+		var box := Rect2(at - Vector2(r, r * 0.5), Vector2(r * 2.0, r))
+		var b := _p.size()
+		_p.append_array([box.position, box.position + Vector2(box.size.x, 0), box.end, box.position + Vector2(0, box.size.y)])
+		_u.append_array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)])
+		var c := Color(on, float(q["seed"]) / 1000.0, 0.0, 1.0)
+		_c.append_array([c, c, c, c])
+		_i.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+	if _i.is_empty():
+		_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
+		return
+	# (the whole picture: with a piece of it alone the shader here reads the wrong place)
+	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	RenderingServer.canvas_item_add_triangle_array(ci, _i, _p, _c, _u)
+
+
 func _draw() -> void:
 	laid = 0
+	_draw_light()
 	var h = fx.hero()
 	var feet: float = h.position.y if h != null else 0.0
 	# ON THE FLOOR: its light, the pools, the cracks, what stands behind him
 	_begin()
 	for q in glows:
 		var t: float = q["t"]
-		if t < 0.0:
+		if t < 0.0 or not q["soot"]:
 			continue
 		var k: float = t / q["dur"]
 		var r: float = q["r"] * 45.0 * (0.7 + 0.3 * smoothstep(0.0, 0.12, t))
@@ -462,10 +531,7 @@ func _draw() -> void:
 			for a in 22:
 				var j := 0.74 + 0.22 * absf(sin(float(q["seed"]) + a * 2.4 + step)) + 0.16 * absf(sin(float(q["seed"]) * 1.7 + a * 0.9))
 				pts.append(screen(q["at"].x, q["at"].y) + Vector2(cos(TAU * a / 22.0), sin(TAU * a / 22.0) * 0.5) * rr * j)
-			if q["soot"]:
-				_flat(pts, clampi(4 + int(k * 3.0) + (1 if step == 0 else 0), 4, 7), row_light)
-			else:
-				_flat(pts, mini(3, int(k * 3.0) + (1 if step == 0 else 0)), row_light)
+			_flat(pts, clampi(4 + int(k * 3.0) + (1 if step == 0 else 0), 4, 7), row_light)
 	for q in pools:
 		var n: int = _pics["pool"]["at"].size() / 2
 		_pic("pool", clampi(int(q["k"] * n), 0, n - 1), screen(q["at"].x, q["at"].y), q["r"] * 45.0 / 62.0, 0.0, false)
@@ -499,6 +565,10 @@ func _draw() -> void:
 	for q in slabbed:
 		if q["down"] < 0.0 and q["t"] >= 0.0:
 			_draw_slab(q)
+	for q in licks:
+		var k: float = q["t"] / q["dur"]
+		# (its top is blown back the way it came)
+		_pic("flame%d" % q["k"], int(clock * 16.0 + q["k"] * 3) % 12, q["p"], q["size"] * (1.0 - 0.35 * k), clampf(-q["v"].x / 260.0, -0.7, 0.7), q["v"].x < 0.0, 1.0 - k * k)
 	for q in embers:
 		var k: float = q["t"] / q["dur"]
 		var v: Vector2 = q["v"]
@@ -575,7 +645,7 @@ func _draw_slab(q: Dictionary) -> void:
 
 
 func clear() -> void:
-	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "bodies"]:
+	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "licks", "bodies"]:
 		set(name, [])
 	for q in lights:
 		if is_instance_valid(q["on"]):

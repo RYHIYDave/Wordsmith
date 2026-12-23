@@ -148,6 +148,12 @@ big, mid, fine = noise(w, h, 3, 2, 501, 1), noise(w, h, 7, 3, 502, 2), noise(w, 
 u, v = np.meshgrid(np.arange(w) / w, (np.arange(h) + 0.5) / h * 1.4)
 long = noise(w, h, 4, 9, 504, 2)                                       # (streaks along the way)
 life = 0.5 + 0.55 * (big - 0.4) + 0.32 * (long - 0.5) + 0.2 * (mid - 0.5)
+# (it breaks into pieces: slanted rents, bent like the letter S, no two the same way apart, burn through early and eat into what is left from their edges)
+rents = np.ones_like(u) * 9
+for c0, lean, bend, broad in [(0.06, 0.12, 0.05, 1.0), (0.27, -0.09, 0.06, 0.8), (0.56, 0.16, -0.05, 1.15), (0.79, -0.05, 0.05, 0.9)]:
+    d = ((u - c0 - lean * (v - 0.5) - bend * np.sin(v * 5.2) - (mid - 0.5) * 0.09 + 0.5) % 1) - 0.5
+    rents = np.minimum(rents, np.abs(d) / broad)
+life = np.minimum(life + 0.12, 0.36 + rents * 5.6 + (fine - 0.5) * 0.12)
 fringe = np.full_like(u, 1.02)                                         # (its outer edge: tongues of every size, each steep before and long behind, bent back)
 tr = np.random.default_rng(77); at0 = 0.0
 while at0 < 1:
@@ -157,6 +163,6 @@ while at0 < 1:
 fringe += (fine - 0.5) * 0.06
 life = np.where(v > 1, np.minimum(life, 0.95) * np.clip((fringe - v) * 9, 0, 1), life + 0.1 * np.clip(v - 0.6, 0, 1))
 life = np.where(v < 0.3, life * (0.5 + v * 1.7), life)
-on = (long - 0.5) * 0.46 + (fine - 0.5) * 0.16 + (0.62 - v) * 0.16
+on = (long - 0.5) * 0.46 + (fine - 0.5) * 0.16 + (0.62 - v) * 0.16 - 0.42 * np.exp(-((v - 0.56 - 0.13 * np.sin(u * 2 * np.pi * 3 + 1)) / 0.045) ** 2) * (long > 0.4)
 Image.fromarray(np.dstack([np.clip(life, 0, 1) * 255, np.clip(0.5 + on, 0, 1) * 255, np.zeros_like(u), np.full_like(u, 255)]).astype(np.uint8), 'RGBA').save(os.path.join(here, 'sail.png'), optimize=True)
 print('sail.png', w, h)

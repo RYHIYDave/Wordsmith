@@ -46,7 +46,7 @@ const TONES := {
 	"poison": ["#ffffff", "#f6ffd0", "#dcf070", "#b4cc24", "#84a01c", "#587618", "#385018", "#202e18"],
 	"leech": ["#ffffff", "#ffe4e4", "#ffa8a8", "#ee5a5a", "#c02c3c", "#8a1c34", "#58142c", "#300e20"],
 	# (FIRE_ANEW, attack_kit.gd: a sheet of fire, his own edge cyan; the painted fires' eight tones; its light on the floor; stone, from white hot to cold)
-	"sail": ["#fffbe6", "#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#2c1a26", "#d8481a"],
+	"sail": ["#fffbe6", "#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#d8481a", "#5c2a2c", "#4a3c48"],
 	"blaze": ["#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#96221a", "#2c1a26", "#d8481a"],
 	"light": ["#ffb04a66", "#ff8a2e4c", "#e8541c38", "#c03a1828", "#0e0a1290", "#0e0a1260", "#0e0a1230", "#00000000"],
 	"stone": ["#ffe98a", "#ff8a1e", "#c03a18", "#5e2a30", "#3a2c3a", "#241a28", "#120c16", "#0a0710"],
@@ -243,10 +243,12 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 		var line := t + Vector2(o2.x - t2.x, o2.y - t2.y) - s.r[n]
 		var on := (t - s.t[n - 1]).normalized()
 		var thick := line.cross(on)
-		if absf(thick) < THIN:
+		# (a blade of fire throws it wider: a cut seen edge on is as big a fire as any)
+		var thin := 46.0 if s.fire else THIN
+		if absf(thick) < thin:
 			# (to the side it leans to already, or up)
 			var up := Vector2(-on.y, on.x) if thick < -0.5 or (absf(thick) <= 0.5 and on.x < 0.0) else Vector2(on.y, -on.x)
-			o2 += Vector3(up.x, up.y, 0.0) * (THIN - absf(thick))
+			o2 += Vector3(up.x, up.y, 0.0) * (thin - absf(thick))
 	s.out.append(feet + Vector2(o2.x, o2.y) - t)
 	s.nr.append(r2.z - body)
 	s.nt.append(t2.z - body)
@@ -257,6 +259,8 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 		if s.fire:
 			if quick > 700.0 and k % 2 == 0 and h.fx != null and is_instance_valid(h.fx) and when <= clock + 0.001:
 				h.fx.kit.swept(s.r[n].lerp(t, randf_range(0.5, 1.05)), (t - s.t[n - 1]).normalized(), at_floor(s, t3, feet))
+				if k % 6 == 0:
+					h.fx.kit.lick(t, (t - s.t[n - 1]).normalized(), h.fx.kit.clock)
 		elif quick > 1100.0 and k % 3 == 0:
 			_wind(s, n, (t - s.t[n - 1]).normalized(), when)
 		if t3.z < 14.0 and quick > 700.0 and h.fx != null and is_instance_valid(h.fx):
@@ -470,8 +474,12 @@ func _lay(s: Stroke, m: Array) -> void:
 				# (it goes on a little the way the blade went, rises, and its outer edge falls behind: it rolls over)
 				var a2 := age * age
 				var on := (s.t[mini(i + 1, n - 1)] - s.t[maxi(i - 1, 0)]).normalized()
-				root += on * 9.0 * a2 + Vector2(0.0, -15.0 * a2)
-				line += on * -13.0 * a2 + Vector2(0.0, -9.0 * a2)
+				# (and each piece curls its own way)
+				var curl := sin(s.u[i] * TAU * 4.0 + 0.8) * a2
+				root += on * 9.0 * a2 + Vector2(0.0, -17.0 * a2) - on * curl * 10.0
+				line = line.rotated(curl * 0.34) + on * -15.0 * a2 + Vector2(0.0, -10.0 * a2)
+				if lay == 0 and age > 0.4 and age < 0.95 and randf() < 0.035 and h.fx != null and is_instance_valid(h.fx):
+					h.fx.kit.ember(root + line * randf_range(0.6, 1.1), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(30.0, 120.0))
 				top = 1.42
 				inner = 0.1 + 0.4 * clampf(age, 0.0, 1.0)
 			for b in BANDS + 1:

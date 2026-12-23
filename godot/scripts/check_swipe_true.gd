@@ -1,6 +1,7 @@
 ## THE SWIPE IS THE SHEET THE BLADE SWEEPS (swipe_true.gd), in the running game (--only=swipetrue --cls=warrior --warrioranew=1 --warriormoves=1 --place=floor6):
 ##   --film=stills [--ways=0,3] [--both=1]   every picture round every blow, cut out round him: <dir>/<today|new>_<way>_<move>_<nn>.png (tools/swipe_stills.py lays them out)
 ##   --film=fire --cases=cuts,whirl,lunge,erupt,crowd   the same of FIRE_ANEW (attack_kit.gd): <dir>/<today|new>_<case>_<nnn>.png and blows.json (tools/fire_stills.py)
+##   --film=firetwo --floor=<floor> [--dark=1] [--once=1], --film=firefight   the film of it (tools/fire_film.sh)
 ##   --film=two       (under Godot's movie writer: tools/swipe_film.sh) today's swipe and the new, the same moves by the same clock
 ##   --film=fight     a real fight with the new one
 ##   (nothing more)   THE MEASURE: how far the sheet's front edge lies from the blade as the painter painted it, every weapon, side and blow. SWIPE <what>: OK or WRONG
@@ -34,6 +35,10 @@ func run(main, hero, to: String) -> void:
 		"fire":
 			await _place_him(2.0, 12)
 			await _fire(M._arg("cases").split(","))
+		"firetwo":
+			await preload("res://scripts/film_swipe_true.gd").new().fire_two(self)
+		"firefight":
+			await preload("res://scripts/film_swipe_true.gd").new().fire_fight(self)
 		"two":
 			await preload("res://scripts/film_swipe_true.gd").new().run(self)
 		"fight":
@@ -44,21 +49,70 @@ func run(main, hero, to: String) -> void:
 
 ## An empty piece of floor, nothing of the screen's own on it.
 func _place_him(zoom: float, keep := 0) -> void:
-	M.go_to("floor6", "start")
+	M.go_to("floor6" if M._arg("floor") == "" else M._arg("floor"), "start")
 	await M._wait(4.0)
 	# (hooded men with daggers first, then whoever else of the plain ones is there)
-	for first in [true, false]:
+	for first in [0, 1, 2]:
 		for o in M._monsters.list:
-			if pack.size() < keep and is_instance_valid(o) and not pack.has(o) and (str(o.kind) == "dagger" or not first) and not o.boss and not o.dead and not o.elite and not o.champion and o.words.is_empty():
+			# (whoever goes in iron or behind a shield last of all: a blow is hardly seen on him)
+			var plain: bool = str(o.kind) == "dagger" if first == 0 else (first == 2 or not (str(o.kind).contains("knight") or str(o.kind).contains("guard") or str(o.kind).contains("shield") or str(o.kind).contains("captain")))
+			if pack.size() < keep and is_instance_valid(o) and not pack.has(o) and plain and not o.boss and not o.dead and not o.elite and not o.champion and o.words.is_empty():
 				pack.append(o)
+	print("PACK ", pack.map(func(o): return o.kind))
 	empty()
 	var finder = preload("res://scripts/check_ranger_run.gd").new()
 	finder.M = M
 	finder.h = h
 	spot = M._free_near(finder._open_spot(6) + Iso.screen_dir_to_world(Vector2(-0.4, 1.0)).normalized() * 2.5)
 	h._cam.zoom *= zoom
+	if M._arg("dark") == "1":
+		await _darkest()
 	if arms != "":
 		arm_him(arms)
+
+
+## The darkest open place of the floor: he is set down in some, and the picture round him is looked at.
+func _darkest() -> void:
+	var map = M._monsters.map
+	var best := 9.0
+	var found: Vector2 = spot
+	var tried := 0
+	seed(4)
+	for k in 900:
+		if tried >= 26:
+			break
+		var p := Vector2(randi_range(4, map.w - 5) + 0.5, randi_range(4, map.h - 5) + 0.5)
+		var open := true
+		for dy in range(-3, 4):
+			for dx in range(-3, 4):
+				open = open and map.walkable(int(p.x) + dx, int(p.y) + dy)
+		for pr in map.props:
+			open = open and p.distance_to(Vector2(float(pr["x"]), float(pr["y"]))) > 3.5
+		if not open:
+			continue
+		tried += 1
+		h.world = p
+		h._place()
+		await frames(3)
+		await RenderingServer.frame_post_draw
+		var img: Image = M.get_viewport().get_texture().get_image()
+		var c := Vector2i(img.get_size() / 2)
+		var all := 0.0
+		var top := 0.0
+		for y in range(-190, 200, 14):
+			for x in range(-300, 301, 14):
+				if absi(x) < 60 and y > -120 and y < 60:
+					continue
+				var l := img.get_pixelv(c + Vector2i(x, y)).get_luminance()
+				all += l
+				top += 1.0 if l > 0.45 else 0.0
+		var mark := all / 1100.0 + top / 120.0
+		# (not the black outside the walls: a floor is seen)
+		if mark < best and all / 1100.0 > 0.07:
+			best = mark
+			found = p
+	spot = found
+	print("DARK ", spot, " ", best, " of ", tried)
 
 
 func arm_him(what: String) -> void:
@@ -75,7 +129,13 @@ func empty() -> void:
 	bare()
 
 
+## (`with_all`: the whole screen of the phone stays: a real fight)
+var with_all := false
+
+
 func bare() -> void:
+	if with_all:
+		return
 	for n in M.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
 	for n in ["_hud", "_mini", "_touch"]:
@@ -208,7 +268,7 @@ func _fire(cases: PackedStringArray) -> void:
 			await frames(8)
 			back(way)
 			if c == "erupt":
-				h.melds.heat[0] = 99
+				h.melds.heat[0] = int(h.Words.TEN_TUNE["eruptionEvery"])
 			if c == "lunge":
 				h.world = spot - way * 1.4
 				h._place()

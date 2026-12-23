@@ -49,6 +49,10 @@ void fragment() {
 		if (age > m.r) {
 			discard;
 		}
+		// (fire: what is about to burn through glows, a thin edge round every rent)
+		if (past > 1.0 && age > 0.12 && m.r - age < 0.045) {
+			COLOR = texture(tones, vec2(age > 0.7 ? 0.56 : 0.31, row));
+		} else
 		COLOR = texture(tones, vec2(clamp(pow(age / max(m.r, 0.01), 0.72) + (m.g - 0.5) * smoothstep(0.0, past > 1.0 ? 0.05 : 0.2, age), 0.0, 0.999), row));
 	}
 }

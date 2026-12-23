@@ -83,3 +83,102 @@ func fight(check) -> void:
 	await F._kept("NEW", 15.0)
 	F.words.free()
 	print("FILM done")
+
+
+const Kit := preload("res://scripts/attack_kit.gd")
+
+
+func _words(erupts: bool) -> void:
+	M._w_put(h, 0, "front", ["eruption" if erupts else "fire"])
+	for i in [1, 2]:
+		h.loadout.put(i, "front", "fire")
+
+
+## FIRE, today and new by one clock, one struck: the three cuts, the Whirl, the leap, Eruption; at full speed, then (not with --once=1) at half.
+func fire_two(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	await C._place_him(2.0, 2)
+	h.fx.holds = false
+	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.12).normalized()).normalized()
+	for on in [false, true]:
+		Swipe.ON = on
+		Kit.ON = on
+		seed(3)
+		h.fx.kit.clear()
+		h.talents = []
+		h.arm()
+		_words(false)
+		C.targets(1, way)
+		C.back(way)
+		await C.frames(60)
+		C.bare()
+		start = Engine.get_process_frames()
+		for slow in ([false] if M._arg("once") == "1" else [false, true]):
+			var a := Engine.get_process_frames()
+			Engine.time_scale = 0.5 if slow else 1.0
+			_words(false)
+			C.targets(1, way)
+			C.back(way)
+			await _for(0.2, func(_t): pass)
+			await _for(1.75, func(_t): h.auto_attack = true)
+			h.auto_attack = false
+			await _for(0.75, func(_t): pass)
+			C.targets(1, way)
+			C.back(way)
+			h.auto_whirl = true
+			await _for(0.05, func(_t): pass)
+			h.auto_whirl = false
+			await _for(1.05, func(_t): pass)
+			C.targets(1, way)
+			C.back(way)
+			h.world = C.spot - way * 2.2
+			h._place()
+			h.auto_lunge = h.world + way * 2.6
+			await _for(1.2, func(_t): pass)
+			_words(true)
+			C.targets(1, way)
+			C.back(way)
+			h.melds.heat[0] = int(h.Words.TEN_TUNE["eruptionEvery"])
+			await _for(0.1, func(_t): h.auto_attack = true)
+			h.auto_attack = false
+			await _for(1.9, func(_t): pass)
+			Engine.time_scale = 1.0
+			if slow:
+				print("SLOW %d %d" % [a - start, Engine.get_process_frames() - start])
+		print("HALF %d %d %d" % [int(on), start, Engine.get_process_frames()])
+	print("FILM done")
+
+
+## A pack comes at him: Flame, then Eruption; the new alone.
+func fire_fight(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	C.with_all = true
+	Swipe.ON = true
+	Kit.ON = true
+	await C._place_him(1.0, 11)
+	var F = load("res://scripts/film_warrior_moves.gd").new()
+	F.M = M
+	F.h = h
+	F.P = F.Played.new()
+	F.P.M = M
+	F.P.h = h
+	h.world = C.spot
+	h._place()
+	for k in C.pack.size():
+		var o = C.pack[k]
+		o.world = M._free_near(C.spot + F.RING[k % F.RING.size()] * (1.0 if k < F.RING.size() else 1.3))
+		o._place()
+	seed(11)
+	await C.frames(20)
+	F.life = 11.0
+	var a := Engine.get_process_frames()
+	_words(false)
+	await F._play(7.6)
+	_words(true)
+	await F._play(6.4)
+	print("KEEP %d %d FIGHT" % [a, Engine.get_process_frames()])
+	print("FILM done")
