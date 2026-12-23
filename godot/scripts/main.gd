@@ -1330,6 +1330,8 @@ func _ready() -> void:
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
+	# (ONE RUN, ONE LIFE: `--run=1` turns on both: one_run.gd)
+	preload("res://scripts/one_run.gd").begin(self)
 	if _arg("onelife") != "":
 		OneLife.ONE_LIFE = _arg("onelife") == "1"
 	if _arg("bossretry") != "":
@@ -1720,7 +1722,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -1875,7 +1877,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else []) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else []) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -2488,6 +2490,9 @@ func _build(where: String, arrive: String) -> void:
 	# (ONE FLOOR IS ONE RUN: everything random as this floor is laid goes by its visit's number, so that one left halfway is laid the
 	# same when it is picked up again: floor_keep.gd)
 	var one: bool = OneFloor.on() and where.begins_with("floor")
+	# (ONE RUN: home, the run over, he may rise again on the next)
+	if OneFloor.on() and (not one or (place != "" and is_home(place) and kept_floor.is_empty())):
+		risen_on = ""
 	if one:
 		if _visit_early < 0:
 			_visit_early = _visit_seed_for(where)
@@ -5930,6 +5935,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "onelife":
 		await preload("res://scripts/check_one_life.gd").new().run(self, hero, dir)
 		get_tree().quit()
+		return
+	# (ONE RUN, ONE LIFE: check_one_run.gd, one long chain through several runs of the app: tools/one_run_check.sh)
+	if _arg("only") == "onerun":
+		await load("res://scripts/check_one_run.gd").new().go(self, hero, dir)
 		return
 	if _arg("only") == "onelife_live":
 		await preload("res://scripts/check_one_life.gd").new().live(self, hero, dir)
@@ -11148,7 +11157,7 @@ func _one_life_step() -> void:
 		if _revive != null:
 			_revive.take_up(f)
 		return
-	if hero_mode == "normal" and not one_told and not _restored.is_empty():
+	if not one_told and not _restored.is_empty():
 		_mini.show_panel("onelife")
 
 
@@ -11579,6 +11588,10 @@ func revive_hold_save() -> void:
 	if OneLife.on():
 		var run := Save.run_of(self)
 		run["fallen"] = _revive.fall_now()
+		# (ONE RUN: with the floor he fell on, that it is asked there: floor_keep.gd)
+		var keep: Dictionary = FloorKeep.of(self)
+		if not keep.is_empty():
+			run["keep"] = keep
 		Save.write(self, run)
 		return
 	var w := will_wake()

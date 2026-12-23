@@ -1050,7 +1050,7 @@ func _waiting_button(x: float, y: float, w: float, h: float, label: String) -> v
 ## ONE LIFE (one_life.gd): the panel a hero saved before it is told by, once.
 func _one_life(W: float, H: float) -> void:
 	var pw := minf(W - 8, 236.0)
-	var paras: Array = OneLife.TOLD.map(func(s): return PF.wrap(s, pw - 20.0))
+	var paras: Array = OneLife.told(main.hero_mode).map(func(s): return PF.wrap(s, pw - 20.0))
 	var n := 0
 	for p in paras:
 		n += p.size()

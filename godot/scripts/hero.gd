@@ -533,6 +533,10 @@ var peril_by := {}
 var struck_by := ""
 const OneLife := preload("res://scripts/one_life.gd")
 var fell_of := ""
+## (a trap says its name here while it strikes him: traps.gd, act3's nettles, mirrors and portcullis)
+var trap_by := ""
+const STRUCK_FOR := 6.0
+var _struck_at := -99.0
 var bleed_at := Vector2.INF
 ## (THE HIGH CITY, FLOOR 16: in the Swan Gardens' nettles, and a moment after, his pace times this: act3/garden.gd)
 var nettle_k := 1.0
@@ -2622,13 +2626,21 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	harder_off = true
 	var before := last_blow
 	# (ONE LIFE: whose blow it is, kept only if it reaches him)
+	# (one nobody owns, a word's work a while after its monster's blow: that monster's still, for a few seconds; else the dungeon's)
 	var struck_was := struck_by
+	var at_was := _struck_at
 	if OneLife.ONE_LIFE and alive:
-		struck_by = OneLife.striker(self, src, bare)
+		var by := OneLife.striker(self, src)
+		if by != "":
+			struck_by = by
+			_struck_at = _clock
+		elif struck_by == "" or _clock - _struck_at > STRUCK_FOR:
+			struck_by = "the dungeon"
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
 	if OneLife.ONE_LIFE and (is_same(before, last_blow) or last_blow.get("dodged", false) or last_blow.get("blocked", false)):
 		struck_by = struck_was
+		_struck_at = at_was
 	if not is_same(before, last_blow):
 		last_blow["bo"] = bo
 		if bm != null and hard != 1.0 and not last_blow.get("dodged", false) and not last_blow.get("blocked", false):

@@ -156,6 +156,9 @@ func step(dt: float) -> void:
 		if _earned or _grace >= GRACE:
 			var ad = _shut
 			_shut = null
+			# (shut by the player before its end: ad_revive.gd _no_ad)
+			if not _earned:
+				said = "closed early"
 			_over(ad, _earned)
 	if _want == null:
 		return
@@ -185,7 +188,9 @@ func _show(done: Callable) -> void:
 		else:
 			_shut = ad
 			_grace = 0.0
-	fs.on_ad_failed_to_show_full_screen_content = func(_e) -> void: _over(ad, false)
+	fs.on_ad_failed_to_show_full_screen_content = func(_e) -> void:
+		said = "failed to show"
+		_over(ad, false)
 	var heard = _api("api/listeners/OnUserEarnedRewardListener.gd").new()
 	heard.on_user_earned_reward = func(_item) -> void:
 		_earned = true

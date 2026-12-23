@@ -156,10 +156,10 @@ func _on() -> void:
 	await M._snap(dir + "/1_question_first_second.png")
 	await _run(1.0)
 	await M._snap(dir + "/1_question.png")
-	R._ads.answer = "no_fill"
+	R._ads.answer = "closed"
 	R.press("yes")
-	await _run(0.1)
-	_line(R.state == "asking" and R._note != "" and not h.alive, "the ad does not come: the question again (\"%s\"), he is not lost" % R._note)
+	await _until(func() -> bool: return R.state == "asking", 5.0)
+	_line(R.state == "asking" and R._note != "" and not R.for_nothing() and not h.alive, "the ad shut before its end: the question again (\"%s\"), he is not lost" % R._note)
 	await _run(1.2)
 	R._ads.answer = "reward"
 	R.press("yes")
@@ -207,6 +207,30 @@ func _on() -> void:
 	R.press("no")
 	await _lost("LET GO", 3)
 	await _up()
+	# NO AD TO BE HAD: none came, as asked for; and none to ask
+	await _floor(4)
+	h.trap_by = "a spike trap"
+	h.unhurt = false
+	h._invuln = 0.0
+	h.struck_by = ""
+	h.hurt(h.max_life * 50.0, true)
+	h.trap_by = ""
+	await _until(func() -> bool: return R.state == "asking", 2.0)
+	_line(OneLife.killed_line(h) == "Killed by a spike trap", "a trap by its name: \"%s\"" % OneLife.killed_line(h))
+	await _run(1.2)
+	_line(not R.for_nothing(), "an ad to be had: WATCH AND RISE")
+	R._ads.answer = "no_fill"
+	R.press("yes")
+	await _run(1.2)
+	var after_none: bool = R.state == "asking" and R.for_nothing()
+	R._ads.can = false
+	await M._snap(dir + "/8_no_ad.png")
+	R.press("yes")
+	await _run(0.2)
+	_line(after_none and h.alive and R.how == "free" and absf(h.life / h.max_life - 0.5) < 0.02, "no ad came: RISE AGAIN, for nothing, half his life")
+	R._ads.can = true
+	R._ads.answer = "reward"
+	await _run(2.4)
 	# ENDLESS
 	M.in_endless = true
 	R.used_on = ""
@@ -245,6 +269,15 @@ func _on() -> void:
 	M._mini._press("onelife")
 	await _run(0.5)
 	var after: Dictionary = Save.run_of(M)
+	var hard: Dictionary = old.duplicate(true)
+	hard["mode"] = "hardcore"
+	Save.restore_run(M, hard)
+	M._restored = hard
+	var told_h: bool = await _until(func() -> bool: return M._mini.open == "onelife", 1.0)
+	await _run(1.2)
+	M._mini._press("onelife")
+	await _run(0.5)
+	_line(told_h and str(OneLife.told("hardcore")).contains("always had one life"), "a saved Hardcore hero told once, in words of his own")
 	_line(told and held and h.alive and M._mini.open == "" and after.get("oneLife") == true and after["level"] == old["level"], "a saved Normal hero: alive as he was, told once in his town, and it is kept that he was")
 	Save.restore_run(M, after)
 	await _run(1.0)
