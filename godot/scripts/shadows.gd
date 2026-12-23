@@ -48,13 +48,14 @@ func _draw() -> void:
 			if m.h2 != null and m.h2.has_method("shadowless") and m.h2.shadowless(m):
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
-			var bare: bool = m.cine != null and is_instance_valid(m.cine) and bool(m.cine.spec.get("no_ring", false)) or m.has_meta("ws_scene")
+			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene")
 			if (m.named() or m.boss) and not bare:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
 				_ring_dots(m.world, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
 			# (`no_shadow`, the same: a scene that lays its own under what it shows)
-			if bare and bool(m.cine.spec.get("no_shadow", false)):
+			if bare and bool(asks.get("no_shadow", false)):
 				continue
 			# (a boss's entrance whose pictures carry him over the floor says where he is in them: `drawn_on`, a point of the floor)
 			_shadow(tex, m.get_meta("drawn_on") if m.has_meta("drawn_on") else m.world, m.r * 0.75, SHADOW)
