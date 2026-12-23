@@ -7,7 +7,7 @@ extends "res://scripts/townfolk/town.gd"
 
 const GAIT := {"pace": 5.2, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.6, "slack": 0.3, "trueBack": true}
 const ACTS := [
-	{"id": "town_lizard:bite", "clip": "attack", "long": 62.0 / 30.0, "hit": 25.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.9, "far": 3.3, "forced": true},
+	{"id": "town_lizard:bite", "clip": "attack", "long": 62.0 / 30.0, "hit": 25.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.9, "far": 3.4, "forced": true},
 	{"id": "town_lizard:whip", "clip": "whip", "long": 34.0 / 30.0, "hit": 14.0 / 30.0, "dmg": 0.7, "cooldown": 0.0, "first": 0.0, "after": 1.4, "near": 0.0, "far": 1.35, "forced": true},
 ]
 ## (how far it is thrown forward, tiles, from frame to frame; how far its jaws and then its fire reach before it, tiles, and to each side)
@@ -29,7 +29,7 @@ func acts() -> Array:
 
 ## (`way`: which way round him; `go`: seconds of this rush left, or, under 0, of this stop)
 func spawned(m) -> void:
-	a1 = {"way": 1.0 if m.own_seed > 0.5 else -1.0, "far": 2.5 + m.own_seed * 0.9, "go": 0.4, "hit": false}
+	a1 = {"way": 1.0 if m.own_seed > 0.5 else -1.0, "far": 2.4 + m.own_seed * 2.0, "go": 0.4, "hit": false}
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:
@@ -53,9 +53,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		if randf() < 0.25:
 			a1["way"] = -float(a1["way"])
 	if dist > 5.0 or not los:
-		gone_by(m, toward(m, hero), m.speed * m.slow() * m.rage(), dt, float(GAIT["pace"]))
-	elif float(a1["go"]) > 0.0 or room(m, hero, 1.25, 1.7).length() > 0.8:
-		var v := Vector2(-out.y, out.x) * float(a1["way"]) + out * clampf((float(a1["far"]) - dist) * 1.1, -1.3, 1.3) + room(m, hero, 1.25, 1.7)
+		gone_by(m, (toward(m, hero) + room(m, hero, 1.4, 1.7) * 0.8).normalized(), m.speed * m.slow() * m.rage(), dt, float(GAIT["pace"]))
+	elif float(a1["go"]) > 0.0 or room(m, hero, 1.75, 1.7).length() > 0.8:
+		var v := Vector2(-out.y, out.x) * float(a1["way"]) + out * clampf((float(a1["far"]) - dist) * 1.1, -1.3, 1.3) + room(m, hero, 1.75, 1.7)
 		if not gone_by(m, v.normalized(), m.speed * m.slow() * m.rage(), dt, float(GAIT["pace"])):
 			a1["way"] = -float(a1["way"])
 	else:

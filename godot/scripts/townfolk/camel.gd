@@ -196,6 +196,7 @@ func _ride(m, dt: float, hero) -> void:
 	var made: float = m.world.distance_to(was)
 	a1["ran"] = float(a1["ran"]) + made
 	_hoofs(m, dt)
+	_aside(m, dt)
 	var ahead: float = (hero.world - m.world).dot(w)
 	if float(a1["hook"]) < 0.0 and ahead <= 18.0 / FPS * FAST + 1.7:
 		a1["hook"] = 0.0
@@ -219,6 +220,16 @@ func _ride(m, dt: float, hero) -> void:
 			sound(m, "slam", 0.35)
 		_go("turn")
 		gt = 0.0
+
+
+## (its own get out of the way of it)
+func _aside(m, dt: float) -> void:
+	for o in m.mgr.list:
+		if not is_instance_valid(o) or o == m or o.dead or o.held_in or o.kind == "town_camel":
+			continue
+		var r := _rel(m, o.world)
+		if r.x > -1.0 and r.x < 2.2 and absf(r.y) < 1.1:
+			slide(o, left_of(m.face) * (1.0 if r.y >= 0.0 else -1.0) * dt * 5.0, 0.24)
 
 
 func _hoofs(m, dt: float) -> void:

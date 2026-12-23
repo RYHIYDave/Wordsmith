@@ -269,7 +269,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	var way := Vector2.ZERO
 	var k: float = m.slow() * m.rage()
 	if dist > 6.0 or not los:
-		way = toward(m, hero)
+		way = (toward(m, hero) + room(m, hero, 1.25, 1.5) * 0.9).normalized()
 		a1["rest"] = 0.0
 	else:
 		if mode != "walk":

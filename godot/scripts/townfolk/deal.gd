@@ -9,13 +9,13 @@ const DIR := "res://assets/townfolk"
 const MANY := 380
 ## (its body's half across, tiles; its pace, tiles a second; its life, its blow's middle)
 const OWN := {
-	"town_imp": {"name": "Fire Imp", "radius": 0.24, "speed": 3.0, "size": "small", "life": 70.0, "dmg": 13.0, "of": "rubbling"},
-	"town_lizard": {"name": "Ember Lizard", "radius": 0.34, "speed": 4.4, "size": "small", "life": 160.0, "dmg": 19.0, "of": "crawler"},
-	"town_guard": {"name": "Cursed Guard", "radius": 0.34, "speed": 2.1, "size": "small", "life": 250.0, "dmg": 25.0, "of": "boneward"},
-	"town_camel": {"name": "Camel Raider", "radius": 0.6, "speed": 1.7, "size": "large", "life": 1250.0, "dmg": 30.0, "of": "deer"},
-	"town_rider": {"name": "Camel Raider", "radius": 0.32, "speed": 3.6, "size": "small", "life": 320.0, "dmg": 25.0, "of": "deer"},
-	"canyon_snake": {"life": 110.0, "dmg": 17.0, "of": "leech"},
-	"canyon_vulture": {"life": 120.0, "dmg": 18.0, "of": "vulture"},
+	"town_imp": {"name": "Fire Imp", "radius": 0.24, "speed": 3.0, "size": "small", "life": 70.0, "dmg": 22.0, "of": "rubbling"},
+	"town_lizard": {"name": "Ember Lizard", "radius": 0.34, "speed": 4.4, "size": "small", "life": 160.0, "dmg": 32.0, "of": "crawler"},
+	"town_guard": {"name": "Cursed Guard", "radius": 0.34, "speed": 2.1, "size": "small", "life": 250.0, "dmg": 42.0, "of": "boneward"},
+	"town_camel": {"name": "Camel Raider", "radius": 0.6, "speed": 1.7, "size": "large", "life": 1250.0, "dmg": 50.0, "of": "deer"},
+	"town_rider": {"name": "Camel Raider", "radius": 0.32, "speed": 3.6, "size": "small", "life": 320.0, "dmg": 42.0, "of": "deer"},
+	"canyon_snake": {"life": 110.0, "dmg": 27.0, "of": "leech"},
+	"canyon_vulture": {"life": 120.0, "dmg": 28.0, "of": "vulture"},
 }
 ## (the stand-ins' own lives, by which a pack's leader and its champions are known for how much more they are)
 const WAS := {"rubbling": 100.0, "leech": 115.0, "crawler": 165.0, "boneward": 300.0, "archer": 130.0, "vulture": 125.0, "deer": 240.0}

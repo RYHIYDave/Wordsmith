@@ -49,7 +49,7 @@ func _fall_in(m) -> void:
 		var c := Vector2.ZERO
 		for o in four:
 			c += o.world / four.size()
-		var sq := {"men": four, "c": c, "f": m.face, "gt": 0.0, "go": false, "cd": randf_range(0.3, 1.0), "seen": -1, "wait": 0.0, "drill": -1.0}
+		var sq := {"men": four, "c": c, "f": m.face, "gt": 0.0, "go": false, "cd": randf_range(0.3, 1.0), "seen": -1, "wait": 0.0, "drill": -1.0, "lead": -1}
 		for o in four:
 			o.h2.a1["sq"] = sq
 
@@ -71,6 +71,7 @@ func _march(m, sq: Dictionary, dt: float, hero) -> void:
 			sq["drill"] = -1.0
 			sq["cd"] = randf_range(1.0, 1.7)
 		return
+	sq["lead"] = up[0].id
 	var c: Vector2 = sq["c"]
 	var mean := Vector2.ZERO
 	var off := 0.0
@@ -82,11 +83,34 @@ func _march(m, sq: Dictionary, dt: float, hero) -> void:
 	var to: Vector2 = hero.world - c
 	var d := to.length()
 	var los: bool = m.mgr.sees(c, hero.world) and hero.alive
+	# (ONE FOUR BEFORE HIM: the next to come takes another side of him; the others stand off, on other sides)
+	var goal: Vector2 = hero.world
+	var first = null
+	var nth := 0
+	for o in m.mgr.list:
+		if is_instance_valid(o) and not o.dead and o.kind == m.kind and o.h2.a1["sq"] != null and not is_same(o.h2.a1["sq"], sq) and int(o.h2.a1["sq"]["lead"]) == o.id:
+			var b: float = (o.h2.a1["sq"]["c"] as Vector2).distance_to(hero.world)
+			if b < d and b < 6.0:
+				nth += 1
+				if first == null or b < (first["c"] as Vector2).distance_to(hero.world):
+					first = o.h2.a1["sq"]
+	if first != null and d < 9.0:
+		var side: Vector2 = ((first["c"] as Vector2) - hero.world).normalized()
+		var turn: float = [0.0, 1.75, -1.75, PI][mini(nth, 3)]
+		if nth == 1 and side.rotated(turn).dot(-to) < side.rotated(-turn).dot(-to):
+			turn = -turn
+		goal = hero.world + side.rotated(turn) * (2.0 if nth == 1 else 4.2)
+	var round_him: bool = first != null and d < 9.0 and goal.distance_to(c) > 0.9
 	var way: Vector2 = to / maxf(0.01, d) if los and d < 9.0 else m.mgr.flow_dir(c)
+	if round_him:
+		way = (goal - c).normalized()
+		# (not through him)
+		if d < 2.4:
+			way = (way - to / maxf(0.01, d) * (2.4 - d)).normalized()
 	if way != Vector2.ZERO:
 		var a := (sq["f"] as Vector2).angle_to(way)
 		sq["f"] = (sq["f"] as Vector2).rotated(clampf(a, -TURNS * dt, TURNS * dt))
-	var near: bool = los and d <= 2.15
+	var near: bool = los and d <= 2.15 and not round_him
 	sq["go"] = false
 	if not near and hero.alive:
 		# (they do not walk into another four)
@@ -94,9 +118,9 @@ func _march(m, sq: Dictionary, dt: float, hero) -> void:
 		for o in m.mgr.list:
 			if is_instance_valid(o) and not o.dead and o.kind == m.kind and o.h2.a1["sq"] != null and not is_same(o.h2.a1["sq"], sq):
 				var v: Vector2 = c - o.h2.a1["sq"]["c"]
-				if v.length() < 3.2 and v.length() > 0.01:
-					by += v.normalized() * (1.0 - v.length() / 3.2) * 0.8
-		var step: Vector2 = (way + by.limit_length(0.9)).limit_length(1.0) * m.speed * m.slow() * dt
+				if v.length() < 4.0 and v.length() > 0.01:
+					by += v.normalized() * (1.0 - v.length() / 4.0) * 1.2
+		var step: Vector2 = (way + by.limit_length(1.1)).limit_length(1.0) * m.speed * m.slow() * dt
 		if off < 1.3:
 			c += step
 			sq["go"] = step.length() > 0.001

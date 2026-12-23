@@ -18,6 +18,9 @@ var _bad := 0
 var blows: Array = []
 var most_burning := 0
 var watching := true
+## (his life as it went down, from frame to frame)
+var drops := 0
+var most_lost := 0.0
 
 
 func _is(ok: bool, what: String) -> void:
@@ -54,7 +57,12 @@ func run(main, hero, d: String) -> void:
 
 
 func _watch() -> void:
+	var was: float = h.life
 	while watching:
+		if h.life < was:
+			drops += 1
+			most_lost = maxf(most_lost, (was - h.life) / h.max_life)
+		was = h.life
 		most_burning = maxi(most_burning, Fx.of(M._monsters).burning(h.world))
 		await M.get_tree().process_frame
 
@@ -143,12 +151,20 @@ func _rules() -> void:
 	_is(absi(all - 380) <= 12, "%d monsters: %s" % [all, n])
 	_is(walled == 0, "%d in a wall" % walled)
 	_is(not Fx.of(M._monsters).ovens.is_empty(), "%d bread ovens; %d imps on the lamp strings" % [Fx.of(M._monsters).ovens.size(), _up("town_imp").filter(func(m): return float(m.h2.a1["swing"]) >= 0.0).size()])
+	if M._arg("part") == "packs":
+		for id in D._packs:
+			var w := {}
+			for m in D._packs[id]["all"]:
+				w[m.kind] = int(w.get(m.kind, 0)) + 1
+			print("FOLK   pack %d, %s, at %s: %s" % [id, D._packs[id]["how"], D._packs[id]["at"], w])
 	for m in _up():
 		m.held_in = true
 		m.hide()
 	D._packs = {}
 	at = _open_floor()
 	print("FOLK   the open floor at %s" % at)
+	if M._arg("part") == "packs":
+		return
 	for k in ["imps", "lizards", "guards", "camel"]:
 		if M._arg("part") == "" or M._arg("part") == k:
 			blows.clear()
@@ -378,13 +394,9 @@ func _play() -> void:
 	var W: Array = D.land["way"]
 	for i in W.size() - 1:
 		T.way_long += Vector2(W[i][0], W[i][1]).distance_to(Vector2(W[i + 1][0], W[i + 1][1]))
-	h.blow_log = []
 	await T._go(false)
 	_weigh("the walk (%s)" % M._arg("cls"))
-	var top := 0.0
-	for b in h.blow_log:
-		top = maxf(top, float(b.get("lost", b.get("dmg", 0.0))) / h.max_life)
-	_is(top <= 0.45, "as it reached him, after his armour: %d blows, the heaviest %d%% of his whole life of %d" % [h.blow_log.size(), roundi(top * 100.0), roundi(h.max_life)])
+	_is(most_lost <= 0.45, "his life went down %d times, by %d%% of his whole %d at most" % [drops, roundi(most_lost * 100.0), roundi(h.max_life)])
 	_is(most_burning <= 5, "never more than %d things burning near him" % most_burning)
 
 
@@ -395,9 +407,129 @@ func _snap(n: String) -> void:
 	M.get_viewport().get_texture().get_image().save_png(dir + "/" + n + ".png")
 
 
+## Where a pack that has `kind` in it lies, and a place on the way some tiles before it.
+func _pack_of(kind: String, nth: int, off: float) -> Array:
+	var ids: Array = []
+	for m in _up(kind):
+		if not ids.has(m.pack_id):
+			ids.append(m.pack_id)
+	ids.sort()
+	var id: int = int(M._arg("pack")) if M._arg("pack") != "" else int(ids[nth % ids.size()])
+	var c: Vector2 = D._packs[id]["at"] if D._packs.has(id) else _up(kind).filter(func(m): return m.pack_id == id)[0].world
+	var best: Vector2 = M.map.start
+	var score := 99.0
+	var W: Array = D.land["way"]
+	for i in W.size() - 1:
+		for k in 10:
+			var p := Vector2(W[i][0], W[i][1]).lerp(Vector2(W[i + 1][0], W[i + 1][1]), k / 10.0)
+			var d := absf(p.distance_to(c) - off)
+			if d < score:
+				score = d
+				best = p
+	return [id, c, M._free_near(best)]
+
+
+## He plays: at whoever is nearest, his sword going, out of the way of a pink mark when he sees it in time; nobody protects him.
+func _fight(secs: float, goal: Vector2) -> void:
+	var t := 0.0
+	var side := 1.0
+	while t < secs and h.alive:
+		await M.get_tree().process_frame
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
+		t += M.get_process_delta_time()
+		var target = null
+		var best := 7.5
+		for m in _up():
+			if m.held_in or m.state == "sleep" or not m.visible or (m.h2 != null and m.h2.has_method("reachable") and not m.h2.reachable(m)):
+				continue
+			var d: float = m.world.distance_to(h.world) - (1.5 if m.kind in ["town_camel", "town_rider"] else 0.0)
+			if d < best:
+				best = d
+				target = m
+		var close: bool = target != null and target.world.distance_to(h.world) < 1.7 + float(target.r)
+		h.auto_attack = close
+		h.auto_whirl = close
+		var go := Vector2.ZERO
+		if target == null:
+			go = goal - h.world
+		elif not close:
+			go = target.world - h.world
+		else:
+			h._turn((target.world - h.world).normalized())
+		var out := _out_of(side)
+		if out != Vector2.ZERO:
+			go = out
+		if go.length() > 0.2:
+			var w := go.normalized()
+			for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4]:
+				var v := w.rotated(a)
+				if M.map.fits(h.world.x + v.x * 0.8, h.world.y + v.y * 0.8, 0.3):
+					w = v
+					break
+			T._push(w)
+		else:
+			T._push(Vector2.ZERO)
+	T._push(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+
+
+## (the shortest way out of a mark he stands in, which he has had a fifth of a second to see)
+func _out_of(_side: float) -> Vector2:
+	for p in M._monsters.perils.list:
+		var id := str(p.get("a1", ""))
+		if not id.begins_with("town:") or float(p["t"]) < 0.2 or float(p["t"]) > float(p["hit"]):
+			continue
+		if id == "town:ring":
+			var c := Vector2(p["x"], p["y"])
+			if c.distance_to(h.world) < float(p["a"]) + 0.2:
+				return (h.world - c).normalized() if c.distance_to(h.world) > 0.05 else Vector2(1, 0)
+		elif p.has("pts") and p["pts"].size() == 4 and Geometry2D.is_point_in_polygon(h.world, PackedVector2Array(p["pts"])):
+			var best := 99.0
+			var out := Vector2.ZERO
+			for i in 4:
+				var q: Vector2 = Geometry2D.get_closest_point_to_segment(h.world, p["pts"][i], p["pts"][(i + 1) % 4])
+				if q.distance_to(h.world) < best:
+					best = q.distance_to(h.world)
+					out = q - h.world
+			return out if out.length() > 0.02 else Vector2(1, 0)
+	return Vector2.ZERO
+
+
+var T
+
 func _look() -> void:
-	pass
+	await _film()
 
 
 func _film() -> void:
-	pass
+	T = load("res://scripts/check_oasis_town.gd").new()
+	T.M = M
+	T.D = D
+	T.h = h
+	M.loot.msgs.clear()
+	var kind: String = {"imps": "town_imp", "lizards": "town_lizard", "guards": "town_guard", "camel": "town_camel"}[M._arg("part")]
+	var q := _pack_of(kind, int(M._arg("nth")), float(M._arg("off")) if M._arg("off") != "" else 9.0)
+	# (the floor's name has come and gone)
+	await M._wait(4.5)
+	M._monsters.perils.list = []
+	if M._arg("alone") == "1":
+		# (the floor's other packs held where they are, so that this one is seen)
+		for id in D._packs.keys():
+			if id != q[0]:
+				for m in D._packs[id]["all"]:
+					if is_instance_valid(m):
+						m.held_in = true
+						m.world += Vector2(900, 900)
+				D._packs.erase(id)
+	h.unhurt = false
+	_place_him(q[2])
+	h.life = h.max_life
+	D._stream(true)
+	await M._wait(0.8)
+	print("FILM %s BEGINS AT %d" % [M._arg("part"), Engine.get_frames_drawn()])
+	await _fight(float(M._arg("secs")), q[1])
+	print("FILM ENDS AT %d" % Engine.get_frames_drawn())
+	print("FOLK the hero at the end: %d%% of his life, %s" % [roundi(100.0 * h.life / h.max_life), "alive" if h.alive else "down"])
+	_weigh("the film")

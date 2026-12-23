@@ -93,10 +93,10 @@ export function lizard(yaw: number, pose: Partial<LzPose> = {}, C: Canvas = LZ_C
   /** How hot it is so far along it (0 the jaw, 1 the tail's end). */
   const hot = (k: number): number => Math.max(0, Math.min(1, (k - 1 + Q.lit * 1.25) * 5)) * (Q.out > 0 ? Math.max(0, Math.min(1, (1 - k - Q.out * 1.35 + 0.35) * 4)) : 1);
   // (AT REST ONE EMBER LIVES IN IT, at the tail's end, breathing, so that the eye finds it among the others; it goes out with it)
-  const lives = (k: number): number => (k > 0.84 && Q.out < 0.05 ? 0.85 + 0.15 * Math.sin(Q.t * 5) : 0);
+  const lives = (k: number): number => (k > 0.76 && Q.out < 0.05 ? 0.85 + 0.15 * Math.sin(Q.t * 5) : 0);
   const glow = (k: number, near: number, tone: number): string | null => {
     const h = Math.max(hot(k), lives(k));
-    if (k > 0.9 && lives(k) > 0) return FIRE[tone > 2 ? 4 : tone > 0 ? 3 : 2];
+    if (k > 0.86 && lives(k) > 0) return FIRE[tone > 2 ? 4 : tone > 0 ? 3 : 2];
     const w = 0.42 + h * 0.36;
     if (near > w) return h > 0.5 && near < w + 0.3 ? EMBER[0] : null;
     return h > 0.6 ? FIRE[near < w * 0.45 ? 4 : 2] : h > 0.1 ? EMBER[1] : tone > 2 ? COAL[2] : COAL[1];
@@ -121,6 +121,9 @@ export function lizard(yaw: number, pose: Partial<LzPose> = {}, C: Canvas = LZ_C
   const fang = g.sc.mat({ ramp: ['#8a5a48', '#c89a78', '#f2dcb0', '#fff6da', '#ffffff'], crease: 0 });
   const eye = g.sc.mat({ ramp: EMBER, crease: 0, paint: () => (Q.out > 0.9 ? COAL[0] : FIRE[Q.lit > 0.6 ? 5 : 3]) });
   const claw = g.sc.mat({ ramp: COAL });
+  // THE COAL AT ITS TAIL'S END, alive as long as it is
+  const coal = g.sc.mat({ ramp: EMBER, crease: 0, paint: (h: Hit) => (Q.out >= 0.05 ? COAL[1] : FIRE[Math.min(5, 2 + Math.round(h.tone * 0.7 + (Math.sin(Q.t * 5) > 0.3 ? 0.6 : 0)))]) });
+  g.ell(coal, 'coal', add(S(0.965).p, [0, 0, 1.4]), [4.4, 3.8, 3.6], 0.4);
   // ITS TRUNK AND TAIL, a flat slab all along
   for (let i = 0; i < M; i += 1) {
     const k = i / M;
