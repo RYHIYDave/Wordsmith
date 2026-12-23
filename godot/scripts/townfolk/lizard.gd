@@ -29,7 +29,7 @@ func acts() -> Array:
 
 ## (`way`: which way round him; `go`: seconds of this rush left, or, under 0, of this stop)
 func spawned(m) -> void:
-	a1 = {"way": 1.0 if m.own_seed > 0.5 else -1.0, "far": 2.4 + m.own_seed * 2.0, "go": 0.4, "hit": false}
+	a1 = {"way": 1.0 if m.own_seed > 0.5 else -1.0, "far": 2.4 + m.own_seed * 1.7, "go": 0.4, "hit": false}
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:
@@ -40,10 +40,11 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	var out: Vector2 = (m.world - hero.world) / maxf(0.01, dist)
 	if los and m._cd <= 0.0:
 		var behind: bool = m.face.dot(-out) < 0.1
-		if dist <= 1.35 and behind and Deal.book(m, float(ACTS[1]["hit"])):
-			start_act(m, ACTS, 1, hero)
-			return true
-		if dist >= 0.9 and dist <= 3.3 and float(a1["go"]) < 0.1 and may_burn(m, hero) and my_turn(m, 2, 0.6, 1.4):
+		if dist <= 1.35 and behind:
+			if Deal.book(m, float(ACTS[1]["hit"])):
+				start_act(m, ACTS, 1, hero)
+				return true
+		elif dist >= 0.9 and dist <= 3.3 and float(a1["go"]) < 0.1 and may_burn(m, hero) and my_turn(m, 2, 0.6, 1.4):
 			if Deal.book(m, float(ACTS[0]["hit"])):
 				start_act(m, ACTS, 0, hero)
 				return true
@@ -55,7 +56,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if dist > 5.0 or not los:
 		gone_by(m, (toward(m, hero) + room(m, hero, 1.4, 1.7) * 0.8).normalized(), m.speed * m.slow() * m.rage(), dt, float(GAIT["pace"]))
 	elif float(a1["go"]) > 0.0 or room(m, hero, 1.75, 1.7).length() > 0.8:
-		var v := Vector2(-out.y, out.x) * float(a1["way"]) + out * clampf((float(a1["far"]) - dist) * 1.1, -1.3, 1.3) + room(m, hero, 1.75, 1.7)
+		var v := Vector2(-out.y, out.x) * float(a1["way"]) + out * clampf(((float(a1["far"]) if m._cd > 0.0 else 2.6) - dist) * 1.1, -1.3, 1.3) + room(m, hero, 1.75, 1.7)
 		if not gone_by(m, v.normalized(), m.speed * m.slow() * m.rage(), dt, float(GAIT["pace"])):
 			a1["way"] = -float(a1["way"])
 	else:

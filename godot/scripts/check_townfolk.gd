@@ -234,8 +234,8 @@ func _lizards() -> void:
 	while t < 22.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		if t > 14.0 and t < 14.1 and is_instance_valid(L[0]):
-			# (he steps in behind one)
+		if t > 14.0 and t < 17.0 and whips == 0 and is_instance_valid(L[0]) and L[0].state != "act":
+			# (he keeps behind one, till it has had enough of it)
 			_place_him(L[0].world - L[0].face * 0.9)
 		var on := 0
 		for m in L:

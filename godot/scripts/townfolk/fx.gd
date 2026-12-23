@@ -180,7 +180,7 @@ func lay_ovens(D) -> void:
 			var p: Vector2 = P["at"] + Vector2.from_angle(k * 2.39996) * 0.34 * sqrt(float(k)) * 1.35
 			if at.size() >= 3:
 				break
-			if mgr.map.fits(p.x, p.y, 0.85) and _off_way(D, p) > 1.7 and at.all(func(q): return q.distance_to(p) > 3.9):
+			if mgr.map.fits(p.x, p.y, 0.85) and _off_way(D, p) > 1.7 and at.all(func(q): return q.distance_to(p) > 3.9) and mgr.list.all(func(m): return m.pack_id == id or m.world.distance_to(p) > 1.5):
 				at.append(p)
 		for p in at:
 			var q := put("oven", p, 0.0, 0.0)
