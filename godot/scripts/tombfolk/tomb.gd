@@ -31,6 +31,22 @@ static func along_way(f: Vector2, v: Vector2) -> float:
 	return maxf(0.62, absf(v.normalized().dot(way4(f)))) if v != Vector2.ZERO else 1.0
 
 
+## ITS FEET PLANTED ON A SLANT: its pictures go one of four ways, it may go between two; what it goes to the side of its picture is held back while a foot
+## stands and made up as the feet change (`_lat`, tiles to its left it is drawn short of). `--planted=0`: slid, as before.
+static var PLANTED := true
+const STANDS_FOR := 0.6
+var _lat := 0.0
+func _plant(m, v: Vector2, sp: float, dt: float) -> void:
+	if not PLANTED:
+		_lat = 0.0
+		return
+	_lat += v.normalized().dot(left_of(way4(m.face))) * sp * dt
+	var half: float = maxf(1.0, m.art.count(0, "walk") / 2.0)
+	if fmod(gt * FPS, half) / half >= STANDS_FOR:
+		_lat *= pow(0.0001, dt / 0.16)
+	_lat = clampf(_lat, -0.24, 0.24)
+
+
 ## Gone `sp * dt` the way `v`, its picture turned to the nearest of the four, its steps as long as it goes.
 func goes(m, v: Vector2, sp: float, dt: float, pace: float, look := true) -> bool:
 	if mode != "walk":
@@ -40,6 +56,7 @@ func goes(m, v: Vector2, sp: float, dt: float, pace: float, look := true) -> boo
 	if look:
 		turn(m, v)
 	gt += dt * sp * along_way(m.face, v) / pace
+	_plant(m, v, sp, dt)
 	return went(m, v.normalized() * sp * dt)
 
 
@@ -65,6 +82,11 @@ func shown(m) -> Dictionary:
 	# (the fallen go dim where they lie, so that nobody living is lost among them; not the king: he is a statue)
 	if m.dead and m.kind != "tomb_guardian":
 		m._sprite.modulate = Color.WHITE.lerp(Color(0.8, 0.74, 0.76), clampf((m._dead_for - 1.4) / 1.6, 0.0, 1.0))
+	if _lat != 0.0:
+		if mode != "walk" or m.state != "chase" or m.dead:
+			_lat = move_toward(_lat, 0.0, m.get_process_delta_time() * 1.6)
+		var off := left_of(way4(m.face)) * _lat
+		m._sprite.position -= Iso.to_screen(off.x, off.y)
 	m._sprite.material = hot(m.art.name) if burns(m) else Ink.ink(TDIR, m.art.name)
 	return {}
 
@@ -129,7 +151,6 @@ static func lands(m) -> bool:
 ## pack is on its way or has just fallen; the rest of them wait a moment more.
 const ARROW := 11.0
 static func others(mgr) -> void:
-	var busy := {}
 	var L: Array = mgr.list.filter(func(o): return is_instance_valid(o) and not o.dead and not o.held_in and o.h2 == null and o.pack_id >= 0 and o.state in ["windup", "chase"])
 	for o in L:
 		if o.state == "windup":
@@ -141,15 +162,22 @@ static func others(mgr) -> void:
 				_due[K] = Q
 		elif o.has_meta("booked"):
 			o.remove_meta("booked")
+	# (whose moment it is goes round, half a second each: one that stands where it cannot strike does not keep the rest waiting)
+	var ready := {}
 	for o in L:
-		if o.state != "chase" or o._cd > 0.3:
-			continue
-		var K := _key(o)
-		if not busy.has(K):
-			busy[K] = _due.get(K, []).any(func(q): return q[0] > now(o) - 0.1 and q[0] < now(o) + 1.5)
-		if busy[K]:
-			o._cd = 0.3
-		busy[K] = true
+		if o.state == "chase" and o._cd <= 0.3:
+			var K := _key(o)
+			if not ready.has(K):
+				ready[K] = []
+			ready[K].append(o)
+	for K in ready:
+		var R: Array = ready[K]
+		var t := now(R[0])
+		var busy: bool = _due.get(K, []).any(func(q): return q[0] > t - 0.1 and q[0] < t + 1.5)
+		var one := int(t * 2.0) % R.size()
+		for i in R.size():
+			if busy or i != one:
+				R[i]._cd = 0.3
 
 
 ## A blow of its own on him: `share` of its roll. Told by what came before it.

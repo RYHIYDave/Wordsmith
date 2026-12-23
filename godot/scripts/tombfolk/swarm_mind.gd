@@ -56,6 +56,13 @@ func rise() -> void:
 	_cd = 0.9
 
 
+## Still under the floor, it lies somewhere else.
+func put(p: Vector2) -> void:
+	S.lead = p
+	for b in S.B:
+		b["p"] = p + S._turn(b["slot"])
+
+
 func living() -> Array:
 	return M.filter(func(m): return is_instance_valid(m) and not m.dead)
 

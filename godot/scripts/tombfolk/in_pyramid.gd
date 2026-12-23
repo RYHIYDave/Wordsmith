@@ -11,8 +11,7 @@ const Tomb := preload("res://scripts/tombfolk/tomb.gd")
 const Mummy := preload("res://scripts/tombfolk/mummy.gd")
 const Mind := preload("res://scripts/tombfolk/swarm_mind.gd")
 const TILE := 39.191835884530846
-## (a king's place from his wall; how deep his seat is shut to all; how far his waking carries him)
-const FROM_WALL := 1.4
+## (how deep his seat is shut to all; how far his waking carries him)
 const DEEP := 3
 const WAKES := 132.0
 const CARRY := 62.0 / 39.191835884530846
@@ -53,7 +52,7 @@ func swarm(L: Array, under := false) -> void:
 
 # --- the rows of kings ---
 
-## THREE OF THEM TO A ROW, four tiles from one to the next. In one row the last that he comes by is the guardian; it is the hall before the gold
+## THREE OF THEM TO A ROW, OR FIVE, where the floor's own data has their places (`statues`). In one row the last that he comes by is the guardian; it is the hall before the gold
 ## door, and where that has none, the row he comes nearest by.
 func _kings() -> void:
 	var G = null
@@ -70,13 +69,15 @@ func _kings() -> void:
 			best = i
 	for i in R.size():
 		var q: Dictionary = R[i]
-		var seats := [_seat(q, q["seats"][0]), _seat(q, q["seats"][2]), _seat(q, q["seats"][4])]
+		var seats: Array = q["seats"].map(func(a): return _seat(q, a))
 		# (as he comes: the first he passes first)
-		if _by_way(seats[0])[1] > _by_way(seats[2])[1]:
+		if _by_way(seats[0])[1] > _by_way(seats[-1])[1]:
 			seats.reverse()
 		var side := 2 if q["wall"] == "y" else 0
 		var who: Array = [["brother3", "brother1", "guardian"], ["brother1", "brother3", "brother2"], ["brother3", "brother2", "brother3"]][0 if i == best else 1 + i % 2]
-		for n in 3:
+		if seats.size() == 5:
+			who = ["brother3", "brother1", "brother2" if i != best else "guardian", "brother3", "brother2"]
+		for n in seats.size():
 			_shut(seats[n], q, DEEP, 1)
 			if who[n] == "guardian" and G != null and not G["all"].is_empty():
 				row = {"P": G, "m": G["all"][0], "at": seats[n], "q": q, "out": Vector2(0, 1) if side == 2 else Vector2(1, 0), "side": side, "least": 1e9, "throne": null}
@@ -101,11 +102,11 @@ func _room(p: Vector2, r: float) -> Vector2:
 
 
 func _seat(q: Dictionary, along: float) -> Vector2:
-	return Vector2(along, float(q["at"]) + FROM_WALL) if q["wall"] == "y" else Vector2(float(q["at"]) + FROM_WALL, along)
+	return Vector2(along, float(q["at"]) + float(q.get("off", 1.4))) if q["wall"] == "y" else Vector2(float(q["at"]) + float(q.get("off", 1.4)), along)
 
 
 func _mid(q: Dictionary) -> Vector2:
-	return _seat(q, q["seats"][2])
+	return _seat(q, q["seats"][q["seats"].size() / 2])
 
 
 ## [how near his way comes to `p`, how far along it that is]
@@ -125,9 +126,10 @@ func _by_way(p: Vector2) -> Array:
 
 func _shut(at: Vector2, q: Dictionary, deep: int, v: int) -> void:
 	for d in DEEP:
-		for a in [-1, 0]:
-			var x: int = floori(at.x) + a if q["wall"] == "y" else int(q["at"]) + d
-			var y: int = int(q["at"]) + d if q["wall"] == "y" else floori(at.y) + a
+		var along: float = at.x if q["wall"] == "y" else at.y
+		for a in range(floori(along - 1.05), floori(along + 1.05) + 1):
+			var x: int = a if q["wall"] == "y" else int(q["at"]) + d
+			var y: int = int(q["at"]) + d if q["wall"] == "y" else a
 			F.map.shut[y * F.map.w + x] = v if d < deep else 0
 
 
@@ -318,6 +320,59 @@ func begin_coming(P: Dictionary) -> void:
 		n += 1
 	F.hero.kick(2.6 if P["how"] == "rank" else 1.0)
 	F.main.sfx.play("ledge_crumble" if P["how"] == "rank" else "break_pottery", -1.0 if P["how"] == "rank" else -6.0)
+
+
+## FROM TWO SIDES: a pack that goes for him calls one more, the nearest that still waits; and one that lies under the floor comes up BEHIND him, whichever
+## side the first is on. No more than AWAKE at once, and none is
+## called while CALLS_TILL are up already.
+const AWAKE := 58
+const CALLS := 25.0
+const CALLS_TILL := 21
+func _awake() -> int:
+	Mummy._look(F.monsters)
+	return Mummy._awake.size()
+
+
+func both_sides(P: Dictionary) -> void:
+	if P["how"] == "guard" or P.has("call") or _awake() + P["all"].size() > CALLS_TILL:
+		return
+	var h: Vector2 = F.hero.world
+	var best = null
+	for id in F._packs:
+		var Q: Dictionary = F._packs[id]
+		if Q == P or Q["out"] or Q.has("call") or not Q["how"] in ["stand", "under"] or Q.get("bait", false) or Q["all"].is_empty():
+			continue
+		var d: float = Q["at"].distance_to(h)
+		if d < CALLS and (best == null or d < best["at"].distance_to(h)):
+			best = Q
+	if best == null:
+		return
+	best["call"] = 1.6
+	F._say("called")
+	if best["how"] == "under":
+		var away: Vector2 = (h - P["at"]).normalized() if h.distance_to(P["at"]) > 0.5 else -F.hero.face
+		var to := Vector2.INF
+		for k in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+			for far in [4.6, 3.6]:
+				var p: Vector2 = h + away.rotated(k) * far
+				if to == Vector2.INF and F.monsters.clear(p.x, p.y, 0.9) and F.monsters.sees(p, h):
+					to = p
+		if to == Vector2.INF:
+			return
+		best["at"] = to
+		for m in best["all"]:
+			if is_instance_valid(m) and not m.dead:
+				m.world = _room(to + Vector2.from_angle(randf() * TAU) * randf() * 1.9, minf(m.r, 0.42))
+				if m.kind == "tomb_scarab" and m.h2.mind != null:
+					m.h2.mind.put(to)
+
+
+## (one called: its moment has come)
+func called(P: Dictionary, dt: float) -> bool:
+	if not P.has("call"):
+		return false
+	P["call"] = float(P["call"]) - dt
+	return float(P["call"]) <= 0.0
 
 
 ## False: all of it is out.

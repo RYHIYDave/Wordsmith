@@ -37,6 +37,7 @@ func run(main, hero, d: String) -> void:
 		"king": await _king()
 		"alone": await _alone_with()
 		"duel": await _duel()
+		"slant": await _slant()
 		"film": await _walk()
 		"look": await _look()
 		_: await _all()
@@ -401,6 +402,7 @@ func _walk() -> void:
 	P._stream(true)
 	await M._wait(0.8)
 	print("TOMB film from frame %d" % Engine.get_process_frames())
+	h.unhurt = false
 	var t := 0.0
 	var pots := 0
 	var mage: bool = M._arg("cls") == "mage"
@@ -424,6 +426,19 @@ func _walk() -> void:
 	print("TOMB film to frame %d: at %s, %d tiles on; flasks %d; torn free %d; raised %d; told %s" % [Engine.get_process_frames(), h.world, int(s), pots, int(M._monsters.used.get("tomb_free", 0)), int(M._monsters.used.get("tomb_raised", 0)), P.told])
 
 
+## FIVE MUMMIES ON A SLANT, nobody else: how their feet stand (`--planted=0`: as before).
+func _slant() -> void:
+	h.unhurt = true
+	Mummy.PLANTED = M._arg("planted") != "0"
+	var L := _live("tomb_mummy").slice(0, 5)
+	_clear_all(L)
+	await _at(Vector2(28.0, 58.0), 0.2)
+	for i in L.size():
+		_out(L[i], h.world + Vector2(-5.0, -3.6) + Vector2(i * 0.5 - 1.0, i * -1.1 + 2.0))
+	print("TOMB film from frame %d" % Engine.get_process_frames())
+	await M._wait(3.0)
+
+
 ## HE AND THE GUARDIAN. With --good=1 he steps off what is marked and goes in when it has landed; else he only goes at him.
 func _duel() -> void:
 	var T = P._tomb
@@ -436,6 +451,7 @@ func _duel() -> void:
 	T.gets_up(T.row["P"])
 	T.row["P"]["out"] = true
 	await M._wait(4.6)
+	h.unhurt = false
 	var good: bool = M._arg("good") == "1"
 	var mage: bool = M._arg("cls") == "mage"
 	var t := 0.0
@@ -477,4 +493,4 @@ func _duel() -> void:
 	h.auto_whirl = false
 	await M._wait(4.6)
 	print("TOMB film to frame %d" % Engine.get_process_frames())
-	_is(g.dead, "a %s%s and the guardian: %.0f s, %d flasks" % [M._arg("cls"), " who keeps off his marks" if good else "", t, pots])
+	_is(g.dead, "a %s%s and the guardian (%d life): %.0f s, %d flasks" % [M._arg("cls"), " who keeps off his marks" if good else "", int(g.max_life), t, pots])

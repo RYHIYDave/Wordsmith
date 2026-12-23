@@ -7,7 +7,7 @@ extends "res://scripts/tombfolk/tomb.gd"
 
 const GAIT := {"pace": 0.46, "cycle": 1.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.4, "slack": 0.3, "trueBack": true}
 const ACTS := [
-	{"id": "tomb_mummy:rush", "clip": "attack", "long": 54.0 / 30.0, "hit": 22.0 / 30.0, "dmg": 0.8, "cooldown": 0.0, "first": 0.0, "after": 1.4, "near": 0.0, "far": 2.55, "forced": true},
+	{"id": "tomb_mummy:rush", "clip": "attack", "long": 54.0 / 30.0, "hit": 22.0 / 30.0, "dmg": 0.8, "cooldown": 0.0, "first": 0.0, "after": 0.9, "near": 0.0, "far": 2.55, "forced": true},
 ]
 ## (its last two steps, tomb_mummy.ts GO: lengths of its own by frame)
 const RUSH := [[17, 0.0], [18, 3.0], [19, 8.0], [20, 14.0], [21, 37.0], [22, 62.0]]

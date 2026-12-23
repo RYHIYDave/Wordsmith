@@ -501,7 +501,12 @@ func _play() -> void:
 	var t := 0.0
 	var worst := 0
 	var pots := 0
+	# (a check's hero cannot be hurt unless it says so)
+	h.unhurt = false
+	h.blow_log = []
 	var lowest := 1.0
+	var hurt := 0.0
+	var was := 1.0
 	var marks: Array = []
 	var alone := 0.0
 	var curious: bool = M._arg("curious") == "1"
@@ -534,6 +539,13 @@ func _play() -> void:
 		while s < long and p.distance_to(h.world) < 1.6:
 			s += 0.4
 			p = _way(s)
+		# (a fight has carried him further along it: on from there)
+		if p.distance_to(h.world) > 5.0:
+			for k in 40:
+				if _way(s + k).distance_to(h.world) < 1.6:
+					s += k
+					p = _way(s)
+					break
 		if s >= long and p.distance_to(h.world) < 1.6:
 			break
 		# (at the door, shut: the last hall is fought out)
@@ -573,6 +585,12 @@ func _play() -> void:
 			await M._snap_plain(dir + "/stuck.png")
 			_stuck = 0.0
 			s += 2.0
+		if M._arg("until") != "" and t > float(M._arg("until")):
+			break
+		hurt += maxf(0.0, was - h.life / h.max_life)
+		was = h.life / h.max_life
+		if int(t / 30.0) != int((t - dt) / 30.0):
+			print("PYRAMID   %d s: flasks %d, least life %d%%, life lost in all %d%%, most awake %d; blows %s" % [int(t), pots, int(100.0 * lowest), int(100.0 * hurt), worst, _blows()])
 		if int(t / 60.0) != int((t - dt) / 60.0):
 			print("PYRAMID   %d s: flasks %d, at %s for %s, %d awake, told %s" % [int(t), pots, h.world, p, awake, P.told])
 			for m in M._monsters.list:
@@ -838,3 +856,15 @@ func _statues() -> void:
 		_kill_near(16.0)
 		await M._wait(0.8)
 		await _snap("statues_%d" % i)
+
+
+## What came at him since it was last asked: how many landed, were blocked, dodged; how many of the monsters' acts began.
+func _blows() -> String:
+	var n := [0, 0, 0]
+	var by := {}
+	for lb in h.blow_log:
+		n[1 if lb.get("blocked", false) else (2 if lb.get("dodged", false) else 0)] += 1
+		var k: String = lb["by"].kind if lb["by"] != null and is_instance_valid(lb["by"]) else "?"
+		by[k] = int(by.get(k, 0)) + 1
+	h.blow_log.clear()
+	return "%d landed, %d blocked, %d dodged, by %s; unhurt %s, invuln %.1f" % [n[0], n[1], n[2], by, h.unhurt, h._invuln]
