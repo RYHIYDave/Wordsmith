@@ -231,3 +231,17 @@ export function offRod(p: V3, a: V3, b: V3): { d: number; out: V3 } {
   return { d: len3(v), out: norm(v, [1, 0, 0]) };
 }
 
+/** DRY MUD: how near a point is to a crack between its plates (0 on it), plates about `size` across. */
+export function crack(q: V3, size: number): number {
+  const p: V3 = [q[0] / size, q[1] / size, q[2] / size];
+  const c = [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])];
+  let a = 9;
+  let b = 9;
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    const i = c[0] + x;
+    const j = c[1] + y + (c[2] + z) * 37;
+    const d = Math.hypot(i + hash(i, j, 1) - p[0], c[1] + y + hash(i, j, 2) - p[1], c[2] + z + hash(i, j, 3) - p[2]);
+    if (d < a) { b = a; a = d; } else if (d < b) b = d;
+  }
+  return (b - a) * size;
+}

@@ -1,7 +1,7 @@
 // A FROZEN SHOUT, THREE WAYS, for one question: what does a shout look like that froze in front of the mouth it left? Each is a solid of
 // ice hung in the air along `way` from the mouth, sculpted as the army is, so that it hides and shades and is hidden truly.
 //   word    the word itself, CHARGE, in the game's own capitals (engine/font.ts), growing as it leaves him
-//   breath  his breath: a torn plume, and the rings that ran out through it
+//   breath  his breath: a torn plume of it, small at his lips and great at its end
 //   voice   THE SOUND ITSELF: blades of ice, short and tall and short, as a voice rises and falls; as long as the rank it was meant for
 import type { Ramp } from './kit';
 import { add, cross, mul, norm } from './skeleton';
@@ -39,13 +39,17 @@ export function shout(kind: Way, yaw: number, up: number, C: Canvas = SHOUT_CANV
   if (kind === 'word') {
     let x = 9;
     'CHARGE'.split('').forEach((c, n) => {
-      const s = 3.7 + n * 0.62, z0 = up - s * 3.6 + n * 4.2;
+      // (grown, not cut: every lump its own size, heavier the lower it hangs, run together, icicles off all that hangs)
+      const s = 4.7 + n * 0.56, z0 = up - s * 3.4 + n * 3.4;
       GLYPH[c].forEach((row, j) => row.split('').forEach((v, i) => {
         if (v !== '#') return;
-        g.box(ice, 'l' + n, [x + (i + 0.5) * s, 0, z0 + (6.5 - j) * s], [s * 0.53, s * 0.62, s * 0.53], 0.25, 0.05);
+        const fat = 0.5 + (j / 6) * 0.17 + (hash(n * 9 + i, j, 11) - 0.5) * 0.13;
+        const p: V3 = [x + (i + 0.5) * s + (hash(n * 9 + i, j, 12) - 0.5) * s * 0.16, (hash(n * 9 + i, j, 13) - 0.5) * s * 0.3, z0 + (6.5 - j) * s];
+        g.boxOn(ice, 'l' + n, p, [s * fat, 0, (hash(i, j, 14) - 0.5) * s * 0.16], [0, s * (0.5 + j * 0.05), 0], [0, 0, s * 0.56], s * 0.2, s * 0.2);
+        const under = GLYPH[c][j + 1]?.[i];
+        if (under !== '#' && hash(n * 9 + i, j, 3) < (j === 6 ? 0.7 : 0.12)) g.cone(ice, 'l' + n, [p[0], p[1], p[2] - s * 0.3], [p[0], p[1], p[2] - s * (j === 6 ? 1.3 + hash(n, i, 4) * 2.4 : 1.1)], s * 0.36, 0.2, 1.2);
       }));
-      for (let i = 0; i < 5; i++) if (GLYPH[c][6][i] === '#' && hash(n, i, 3) < 0.75) g.cone(clear, 'd' + n + i, [x + (i + 0.5) * s, 0, z0], [x + (i + 0.5) * s, 0, z0 - 4 - hash(n, i, 4) * 11], 1.3, 0.15, 0.1);
-      x += s * 6.1;
+      x += s * 6.35;
     });
   } else if (kind === 'breath') {
     // THE PLUME: torn tongues of it, out from the mouth and up a little, wider as it goes
@@ -59,16 +63,6 @@ export function shout(kind: Way, yaw: number, up: number, C: Canvas = SHOUT_CANV
       // (wisps off its edge)
       if (q > wide * 0.72 && k > 0.2) g.rod(clear, 'wisp' + n, [c, add(c, mul(way, 12 + f * 0.09)), add(add(c, mul(way, 21 + f * 0.16)), [0, 0, Math.sin(a) * 6])], [r * 0.55, r * 0.35, 0.3], 0.6);
     }
-    // THE RINGS of the sound, running out through it
-    [[30, 13], [62, 23], [102, 34], [148, 46]].forEach(([f, R], n) => {
-      const N = 22;
-      const at = (i: number): V3 => { const a = (i / N) * TAU, q = R * (1 + 0.05 * Math.sin(a * 5 + n)); return [f + Math.cos(a * 3 + n) * 1.4, Math.cos(a) * q, up + f * 0.12 + Math.sin(a) * q]; };
-      for (let i = 0; i < N; i++) {
-        if (n === 3 && (i === 3 || i === 4)) continue;
-        g.cone(clear, 'ring' + n, at(i), at(i + 1), 1.5 + n * 0.25, 1.5 + n * 0.25, 0.3);
-        if (Math.sin((i / N) * TAU) < -0.1 && hash(i, n, 6) < 0.6) g.cone(clear, 'ring' + n, at(i), add(at(i), [0, 0, -3 - hash(i, n, 7) * 9]), 1.3, 0.12, 0.2);
-      }
-    });
   } else {
     // THE VOICE: three cries, each louder; blades strung on a thread of breath
     const loud = [6, 12, 20, 13, 7, 12, 24, 36, 27, 14, 9, 18, 34, 50, 56, 41, 24, 12, 6];
@@ -76,14 +70,18 @@ export function shout(kind: Way, yaw: number, up: number, C: Canvas = SHOUT_CANV
     let x = 8;
     loud.forEach((h, n) => {
       const w = 3.0 + h * 0.05;
-      const c: V3 = [x, 0, up + x * 0.12];
+      const c: V3 = [x, 0, up + x * 0.12 + Math.sin(n * 0.9) * 2.4];
       thread.push(c);
-      const lean = (hash(n, 1, 8) - 0.5) * 0.08;
-      const tip = add(c, [h * lean + h * 0.12, 0, h]), low = add(c, [-h * lean + h * 0.05, 0, -h * 0.86]);
-      // (a blade with four faces, its edge to the eye)
-      const e: readonly V3[] = [[w, 0, 0], [0, w * 1.2, 0], [-w, 0, 0], [0, -w * 1.2, 0]];
-      for (let i = 0; i < 4; i++) { const p = add(c, e[i]), q = add(c, e[(i + 1) % 4]); g.tri(n % 5 === 3 ? clear : ice, 'v' + n, p, q, tip, 0.35, 0.05); g.tri(ice, 'v' + n, p, q, low, 0.35, 0.05); }
-      x += 8.6 + h * 0.06;
+      // (a blade: longer one way than the other, bent as the breath blew it, no two alike)
+      const hi = h * (0.62 + hash(n, 1, 8) * 0.62), lo = h * (0.22 + hash(n, 2, 8) * 0.62), blow = 0.16 + hash(n, 3, 8) * 0.2, ww = w * (0.75 + hash(n, 4, 8) * 0.7);
+      const e: readonly V3[] = [[ww, 0, 0], [0, ww * 1.2, 0], [-ww, 0, 0], [0, -ww * 1.2, 0]];
+      for (const [q, dir] of [[hi, 1], [lo, -1]] as const) {
+        const m1 = add(c, [q * blow * 0.25, 0, dir * q * 0.52]), t1 = add(c, [q * blow * 1.35, 0, dir * q]);
+        for (let i = 0; i < 4; i++) { const a = add(c, e[i]), b = add(c, e[(i + 1) % 4]), a1 = add(m1, mul(e[i], 0.72)), b1 = add(m1, mul(e[(i + 1) % 4], 0.72)); const mm = n % 5 === 3 ? clear : ice; g.tri(mm, 'v' + n, a, b, b1, 0.35, 0.05); g.tri(mm, 'v' + n, a, b1, a1, 0.35, 0.05); g.tri(mm, 'v' + n, a1, b1, t1, 0.35, 0.05); }
+      }
+      // (a splinter grown out of its side)
+      if (n % 3 === 1 && h > 12) g.cone(ice, 'v' + n, add(c, [0, 0, hi * 0.3]), add(c, [h * 0.34, 0, hi * 0.72]), 1.7, 0.2, 0.3);
+      x += 7.2 + h * 0.06 + hash(n, 5, 8) * 3.4;
     });
     g.rod(clear, 'thread', thread, thread.map(() => 0.9), 0.3);
   }

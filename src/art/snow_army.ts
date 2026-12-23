@@ -4,6 +4,7 @@ import type { Ramp } from './kit';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { draw } from '../dev/sculpt';
+import { ENEMY_RIM } from './mkit';
 import type { Drawn, Hit } from '../dev/sculpt';
 import { D, Fig, TAU, clamp01, dot3, hash, jointsOf, lerp3, mod, offRod, seg, shadeOf } from './snow_kit';
 import type { Canvas, Frame, Joints, ManPose, Seg } from './snow_kit';
@@ -29,6 +30,8 @@ const SKINS: readonly Ramp[] = [
 
 const FRAME: Frame = { hipU: 27.5, hipOut: 3.7, thigh: 14.2, shin: 13.6, waist: [0, 0, 31], shoulder: [0, 7.8, 44], neck: [0.6, 0, 46.5], armUp: 12, armFore: 12 };
 
+/** What is on his head: the tall felt cap, a deep fur hood, a low iron helm with a fur flap, or nothing but his hair. */
+export type Hat = 'cap' | 'hood' | 'helm' | 'bare';
 export type Kind = 'spear' | 'officer' | 'bearer' | 'archer';
 export interface ManLook extends Partial<ManPose> {
   kind: Kind;
@@ -42,6 +45,11 @@ export interface ManLook extends Partial<ManPose> {
   wind?: V3;
   fall?: readonly [number, number];
   lift?: number;
+  hat?: Hat;
+  /** How broad he is (1 as most). */
+  girth?: number;
+  /** Awake: his eyes burn as every enemy's do. Shut: still asleep in it. */
+  eyes?: 'awake' | 'shut' | 'open';
   /** Which way his face looks (a yaw as the figures' own), as far as his neck goes. */
   look?: number;
   /** How deep in ice and snow he is (0 thawed to 1), and his own dice. */
@@ -49,6 +57,11 @@ export interface ManLook extends Partial<ManPose> {
   seed?: number;
 }
 
+/** HALF FREE: while `on`, only what lies on the far side of a line over the floor is still in ice (`dir` points to the warmth, `at` how far
+ *  the ice still reaches that way, both in the picture's own floor). Set as one figure is drawn. */
+export const MELT: { on: boolean; dir: V3; at: number } = { on: false, dir: [1, 0, 0], at: 0 };
+const freed = (p: V3): boolean => MELT.on && dot3(p, MELT.dir) + (vnoise(p, 4, 91) - 0.5) * 7 > MELT.at;
+const mixc = (a: string, b: string, k: number): string => { const v = [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k)); return '#' + v.map((n) => n.toString(16).padStart(2, '0')).join(''); };
 export function vnoise(p: V3, size: number, s: number): number {
   const q: V3 = [p[0] / size, p[1] / size, p[2] / size];
   const i = q.map(Math.floor);
@@ -61,20 +74,24 @@ export function vnoise(p: V3, size: number, s: number): number {
   return r;
 }
 /** ICE OVER ANY STUFF: snow on whatever looks up, a glaze over the side the wind came from, the stuff's own colour deep in it. */
-function iced(ramp: Ramp, ice: number, seed: number, own?: (h: Hit) => string | null, crust = 1): (h: Hit) => string | null {
+export function iced(ramp: Ramp, ice: number, seed: number, own?: (h: Hit) => string | null, crust = 1, size = 5.5): (h: Hit) => string | null {
+  const full = ice;
   return (h) => {
-    const n = vnoise(h.p, 5.5, seed) * 0.7 + vnoise(h.p, 2.2, seed + 1) * 0.3;
+    const ice = freed(h.p) ? 0 : full;
+    const n = vnoise(h.p, size, seed) * 0.7 + vnoise(h.p, size * 0.4, seed + 1) * 0.3;
     const up = h.n[2];
     if (ice > 0 && up * 0.75 + n * 0.75 > 1.3 - 0.36 * ice * crust) return shadeOf(LYING, h.tone + (n > 0.6 ? 0.6 : 0));
     // (the glaze: broken, along the edges of the patches a bright line)
     const g = n - (0.74 - 0.2 * ice * crust);
     if (ice > 0 && g > 0) return g < 0.022 ? shadeOf(ICE, h.tone + 1.2) : g > 0.13 ? shadeOf(ICE, h.tone - 0.2) : null;
-    return own ? own(h) : null;
+    const c = own ? own(h) : null;
+    // (deep in it he is all but white)
+    return ice > 1 ? mixc(c ?? ramp[h.tone], ICE[Math.min(4, h.tone + 1)], Math.min(0.75, (ice - 1) * 1.3)) : c;
   };
 }
 /** Icicles: from a place, straight down. */
 function drip(g: Fig, m: number, at: V3, long: number, w = 0.75): void {
-  if (long > 0.8) g.cone(m, 'drip', at, add(at, [0, 0, -long]), w, 0.12, 0.2, 'drip');
+  if (long > 0.8 && !freed(g.W(at))) g.cone(m, 'drip', at, add(at, [0, 0, -long]), w, 0.12, 0.2, 'drip');
 }
 
 function skirt(g: Fig, J: Joints, m: number, o: { from: number; r: number; hem: number; long: number; n: number; wind: V3 }): V3[] {
@@ -122,7 +139,7 @@ export function man(yaw: number, L: ManLook, C: Canvas = MAN_CANVAS, k = 1): Sho
   const g = new Fig(yaw, undefined, k);
   const f = L.fall ?? [0, 0];
   const b = buildMan(g, L, [f[0], f[1], [0, 0, L.lift ?? 0]]);
-  return { d: draw(g.sc, 'front', C.ax, C.ay, C), g, ...b };
+  return { d: draw(g.sc, 'front', C.ax, C.ay, C, undefined, L.eyes === 'awake' ? ENEMY_RIM : null), g, ...b };
 }
 export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt: V3 } {
   const seed = L.seed ?? 1;
@@ -143,6 +160,8 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
   const ramp = COAT[L.coat ?? 'red'];
   const trim = L.coat === 'gold' ? COAT.wine : COAT.gold;
   const M = (r: Ramp, own?: (h: Hit) => string | null, crust = 1, more = {}): number => g.sc.mat({ ramp: r, paint: iced(r, ice, seed, own, crust), ...more });
+  const wide = L.girth ?? [1, 1.16, 0.93, 1.05][seed % 4];
+  const hat: Hat = L.hat ?? (L.kind === 'officer' ? 'cap' : (['cap', 'hood', 'helm', 'cap', 'helm', 'bare', 'cap', 'hood'] as const)[Math.floor(hash(seed, 5, 77) * 8)]);
   const coat = M(ramp, (h) => {
     const u = g.own(h);
     const q = J.chest.back(u);
@@ -183,12 +202,12 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
     g.cone(felt, 'boot' + s, heel, add(heel, mul(fx, 7.4)), 2.3, 1.8, 0.8, 'boot');
   }
   // THE COAT
-  g.ell(coat, 'coat', [0, 0, 28], [5.6, 6.6, 5], 1.6, 'body', J.hips);
-  g.cone(coat, 'coat', [0, 0, 30], [0, 0, 36], 5.6, 6.2, 1.6, 'body', J.waist);
-  g.ell(coat, 'coat', [0, 0, 40], [6.2, 8, 6.4], 2, 'body', J.chest);
+  g.ell(coat, 'coat', [0, 0, 28], [5.6 * wide, 6.6 * wide, 5], 1.6, 'body', J.hips);
+  g.cone(coat, 'coat', [0, 0, 30], [0, 0, 36], 5.6 * wide * wide, 6.2 * wide, 1.6, 'body', J.waist);
+  g.ell(coat, 'coat', [0, 0, 40], [6.2 * wide, 8 * wide, 6.4], 2, 'body', J.chest);
   for (const s of [1, -1]) g.ell(coat, 'coat', [0, s * 7.2, 43.8], [4.4, 3.9, 3.7], 1.6, 'body', J.chest);
-  const hems = skirt(g, J, coat, { from: 29, r: 5.8, hem: 10.2, long: 21, n: 12, wind });
-  g.ell(sash, 'sash', [0, 0, 30.4], [6.7, 7.5, 2.1], 0.4, undefined, J.hips);
+  const hems = skirt(g, J, coat, { from: 29, r: 5.8 * wide, hem: 10.2 * wide, long: 21, n: 12, wind });
+  g.ell(sash, 'sash', [0, 0, 30.4], [6.9 * wide, 7.7 * wide, 2.1], 0.4, undefined, J.hips);
   const lat = J.chest.way([0, 1, 0]);
   const tail = norm(add(wind, [0, 0, -0.5]));
   g.strip(sash, 'sasht', [0, 1, 2, 3].map((k) => add(J.hips.to([-5.5, 3, 30]), add(mul(tail, k * 5), [0, 0, Math.sin(k * 2 + seed) * 1.2]))), [2.6, 3, 3.4, 3.6], norm(add(lat, [0, 0, 0.6])), 0.5, 4);
@@ -219,14 +238,40 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
   g.ell(skin, 'face', [1.2, 0, 54.4], [5.6, 5.3, 5.8], 1, undefined, H);
   g.ell(skin, 'face', [3.2, 0, 50.2 - sh * 1.7], [2.9, 3.4, 2.4], 1.2, undefined, H);
   g.ell(skin, 'face', [7.0, 0, 53.6], [1.4, 1.0, 1.5], 0.7, undefined, H);
-  g.ell(dark, 'mouth', [5.9, 0, 50.0 - sh * 0.6], [1.2, 1.7, 0.5 + sh * 1.6], 0.05, undefined, H);
+  // (HIS MOUTH, open as wide as a shout opens it: a throat, his upper teeth over it)
+  g.ell(dark, 'mouth', [5.9, 0, 50.0 - sh * 1.0], [1.7, 2.3, 0.6 + sh * 2.5], 0.05, undefined, H);
+  if (sh > 0.5) g.ell(g.sc.mat({ ramp: ['#a890a0', '#d0bcbc', '#ecdcd0', '#fff0e2', '#fff8ee'], crease: 0 }), 'teeth', [6.9, 0, 50.9 + sh * 0.5], [0.8, 1.7, 0.55], 0.05, undefined, H);
+  const burn = g.sc.mat({ ramp: ['#ff4f8a', '#ff4f8a', '#ff7aa0', '#ffb070', '#fff0a0'], crease: 0 });
+  // (frost on his brows and his beard)
+  const rime = g.sc.mat({ ramp: FURRY, crease: 0.2, paint: (h) => (ice > 0.3 && !freed(h.p) ? shadeOf(LYING, h.tone + 1) : null) });
   for (const s of [1, -1]) {
-    g.ell(dark, 'eye' + s, [6.1, s * 2.3, 55.0], [0.7, 0.85, 0.6], 0.05, undefined, H);
-    g.ell(fur, 'brow' + s, [6.0, s * 2.5, 56.7], [0.8, 1.5, 0.5], 0.1, undefined, H);
+    if (L.eyes === 'shut') g.ell(dark, 'eye' + s, [6.1, s * 2.3, 54.6], [0.6, 1.2, 0.35], 0.05, undefined, H);
+    else g.ell(L.eyes === 'awake' ? burn : dark, 'eye' + s, [6.1, s * 2.3, 55.0], [0.8, L.eyes === 'awake' ? 1.15 : 0.95, 0.7], 0.05, undefined, H);
+    g.ell(rime, 'brow' + s, [6.0, s * 2.5, 56.8], [1.0, 1.75, 0.75], 0.1, undefined, H);
   }
-  if (seed % 4 === 1 || L.kind === 'officer') g.ell(fur, 'tash', [6.8, 0, 52.2], [0.9, 2.9, 0.6], 0.1, undefined, H);
-  if (seed % 5 === 2 || (L.kind === 'officer' && seed % 2)) { g.ell(fur, 'beard', [3.6, 0, 46.4 - sh * 1.6], [2.4, 3, 2.6], 0.6, undefined, H); if (ice > 0.3) drip(g, clear, H.to([4, 0, 44 - sh * 1.4]), 4 * ice); }
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; g.ell(fur, 'brim', [Math.cos(a) * 5.0 - 0.2, Math.sin(a) * 5.0, 59.8 + Math.cos(a) * 0.6], [1.8, 1.8, 1.5], 0.7, undefined, H); }
+  if (seed % 3 === 1 || L.kind === 'officer') g.ell(rime, 'tash', [6.9, 0, 52.4], [1.0, 3.3, 0.8], 0.1, undefined, H);
+  if (seed % 3 === 2 || (L.kind === 'officer' && seed % 2)) { g.ell(rime, 'beard', [4.0, 0, 45.6 - sh * 1.9], [2.7, 3.6, 3.2], 0.6, undefined, H); for (const s of [1, -1]) g.ell(rime, 'beard', [3.0, s * 3.7, 49.4], [2.0, 1.3, 3], 0.6, undefined, H); if (ice > 0.3) drip(g, clear, H.to([5, 0, 43 - sh * 1.9]), 5 * ice); }
+  if (hat === 'hood') {
+    // a deep hood, its rim of long fur round his face, a flap of it down his back
+    g.ell(felt, 'hood', [-1.4, 0, 55.4], [6.6, 6.9, 7.6], 1, undefined, H);
+    g.ell(felt, 'hood', [-4.6, 0, 48.6], [4.6, 6.6, 5], 1.6, undefined, H);
+    for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU; g.ell(fur, 'rim', [3.0 + Math.sin(a) * 0.5, Math.cos(a) * 6.5, 54.2 + Math.sin(a) * 7.2], [2.2, 2.2, 2.2], 0.8, undefined, H); }
+  } else if (hat === 'helm') {
+    // a low iron helm to a blunt spike, fur flaps over the ears
+    g.ell(steel, 'helm', [-0.3, 0, 58.6], [6.4, 6.4, 5.2], 0.6, undefined, H);
+    g.cone(steel, 'helm', [-0.3, 0, 62], [-0.6, 0, 68.5], 2.6, 0.7, 1.4, undefined, H);
+    for (const s of [1, -1]) g.ell(fur, 'flap' + s, [-0.4, s * 5.9, 53.2], [3.2, 1.7, 5.0], 0.6, undefined, H);
+    g.ell(fur, 'flapb', [-5.2, 0, 53.0], [1.9, 5, 5], 0.6, undefined, H);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; g.ell(brass, 'band', [Math.cos(a) * 5.9 - 0.3, Math.sin(a) * 5.9, 57.8], [1.2, 1.2, 0.9], 0.5, undefined, H); }
+  } else if (hat === 'bare') {
+    // his hair in a short thick tail, blown
+    const hairM = M((['#1a1020', '#2e1e2a', '#4a3030', '#6e4a3c', '#96705a'] as Ramp), undefined, 0.9);
+    g.ell(hairM, 'hair', [-1.6, 0, 57.4], [5.7, 5.9, 5.0], 0.8, undefined, H);
+    g.ell(hairM, 'hair', [-4.0, 0, 53.0], [3.0, 5.0, 4.6], 0.8, undefined, H);
+    const t = H.to([-5.6, 0, 57]);
+    g.rod(hairM, 'tailh', [0, 1, 2, 3].map((i) => add(t, add(mul(norm(add(wind, [0, 0, 0.1])), i * 4.2), [0, 0, 1 - i * i * 0.8]))), [2.0, 2.4, 1.9, 0.4], 0.9);
+  } else {
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; g.ell(fur, 'brim', [Math.cos(a) * 5.0 - 0.2, Math.sin(a) * 5.0, 59.8 + Math.cos(a) * 0.6], [1.8, 1.8, 1.5], 0.7, undefined, H); }
   const tall = L.kind === 'officer' ? 15 : 12 + (seed % 3) * 1.3;
   const back = -0.6 - (seed % 4) * 0.5;
   // (stiff and straight, a little wider at its flat top)
@@ -238,6 +283,7 @@ export function buildMan(g: Fig, L: ManLook, on: On): { mouth: V3; tip: V3; butt
     g.ell(brass, 'knob', [back - 1, 0, 61 + tall], [2.2, 2.2, 2], 0.2, undefined, H);
     g.ell(brass, 'badge', [4.6, 0, 62], [1.0, 1.9, 2.3], 0.2, undefined, H);
     for (const k of [0, 1]) g.rod(M(k ? COAT.red : FELT), 'plume' + k, [0, 1, 2, 3, 4].map((i) => add(top, add(mul(norm(add(wind, [0, k * 0.3, 0.1 + k * 0.25])), i * 5.2), [0, k, 2 - i * i * 0.5 + Math.sin(i * 1.7 + k) * 1.2]))), [1.2, 2.2, 2.6, 2.0, 0.4], 0.8);
+  }
   }
   if (ice > 0.3) for (let i = 0; i < 4; i++) { const a = (hash(seed, i, 11) - 0.5) * 4; drip(g, clear, H.to([Math.cos(a) * 5.6, Math.sin(a) * 5.8, 55.4]), (1.5 + hash(seed, i, 12) * 3.5) * ice, 0.6); }
 
@@ -373,26 +419,47 @@ export function horse(yaw: number, L: HorseLook, C: Canvas = HORSE_CANVAS, k = 1
   if (ice > 0.3) for (let i = 1; i < 5; i++) drip(g, clear, add(t0, [-7 * i, 0, 3 - i * 1.4]), 3 + hash(seed, i, 2) * 6, 0.8);
   // LEGS
   const roots: readonly V3[] = [[15, -5.6, 36], [15, 5.6, 36], [-17, -6, 38], [-17, 6, 38]];
+  const jointed = (a: V3, b: V3, la: number, lb: number, hint: V3): V3 => {
+    const v = sub(b, a), x = norm(v), d = Math.max(Math.abs(la - lb) + 0.6, Math.min(Math.hypot(v[0], v[1], v[2]), la + lb - 0.4));
+    const t = (la * la - lb * lb + d * d) / (2 * d);
+    return add(add(a, mul(x, t)), mul(norm(sub(hint, mul(x, dot3(hint, x)))), Math.sqrt(Math.max(0, la * la - t * t))));
+  };
+  // A HORSE'S LEG: the shoulder or the haunch, great and round; the knee before it, or the hock behind it; the thin shank and its
+  // sinew; the fetlock with its feather; the slant of the pastern; the hoof, a block that widens to the ground
   L.hoof.forEach((to, i) => {
-    const fore = i < 2;
+    const fore = i < 2, m = 'hleg' + i;
     const a = B.to(roots[i]);
-    const la = fore ? 17 : 19, lb = fore ? 20 : 22;
+    const most = fore ? 35 : 41;
     let h = to;
     const v = sub(h, a);
     const l = Math.hypot(v[0], v[1], v[2]);
-    if (l > la + lb - 1) h = add(a, mul(v, (la + lb - 1) / l));
-    const x = norm(v);
-    const d = Math.min(Math.hypot(h[0] - a[0], h[1] - a[1], h[2] - a[2]), la + lb - 0.5);
-    const along = (la * la - lb * lb + d * d) / (2 * d);
-    const out = Math.sqrt(Math.max(0, la * la - along * along));
-    const hint: V3 = fore ? [1, 0, 0.5] : [-1, 0, 0.2];
-    const kn = add(add(a, mul(x, along)), mul(norm(sub(hint, mul(x, dot3(hint, x)))), out));
-    g.cone(hair, 'hleg' + i, a, kn, fore ? 5.2 : 7.4, 3.0, 2);
-    g.cone(hair, 'hleg' + i, kn, h, 2.8, 2.0, 1);
-    const down = norm(sub(h, kn));
-    g.cone(mane, 'fet' + i, add(h, mul(down, -3.4)), add(h, mul(down, 0.5)), 2.3, 2.9, 0.4);
-    g.cone(hoofM, 'hoof' + i, h, add(h, mul(norm(add(down, [0.5, 0, 0])), 2.6)), 2.5, 3.0, 0.2);
-    if (ice > 0.3 && h[2] > 8) { drip(g, clear, add(h, [0, 0, -3]), 3 + hash(seed, i, 5) * 5, 0.9); drip(g, clear, kn, 3 + hash(seed, i, 6) * 5, 0.9); }
+    if (l > most) h = add(a, mul(v, most / l));
+    const back = norm(sub(a, h));
+    // (the pastern slants forward down to the hoof, more as the foot hangs)
+    const fet = add(h, mul(norm(add([-0.55, 0, 0.75], mul(back, 0.5))), 5.2));
+    let low: V3;
+    if (fore) {
+      const kn = jointed(a, fet, 16.5, 15.5, [1, 0, 0.45]);
+      g.cone(hair, m, a, lerp3(a, kn, 0.45), 7.0, 5.0, 2.4);
+      g.cone(hair, m, lerp3(a, kn, 0.45), kn, 5.0, 2.9, 1.6);
+      g.ell(hair, m, kn, [3.4, 3.2, 3.5], 1);
+      low = kn;
+    } else {
+      const hock = add(fet, mul(norm(add(mul(back, 0.55), [-0.42, 0, 0.75])), 15));
+      const st = jointed(a, hock, 16, 16.5, [1, 0, 0.15]);
+      g.ell(hair, m, lerp3(a, st, 0.3), [9.6, 5.6, 10.4], 3);
+      g.cone(hair, m, a, st, 9.2, 6.4, 3);
+      g.cone(hair, m, st, hock, 5.9, 3.0, 2);
+      g.ell(hair, m, add(hock, [-0.9, 0, 0.5]), [3.3, 2.8, 3.7], 1);
+      low = hock;
+    }
+    g.cone(hair, m, low, fet, 2.5, 2.1, 0.9);
+    g.ell(hair, m, fet, [2.9, 2.7, 2.8], 0.8);
+    g.rod(mane, 'fet' + i, [fet, add(fet, [-2.6, 0, -1.2]), add(fet, [-3.4, 0, -4.2])], [2.0, 1.7, 0.4], 0.6);
+    const down = norm(sub(h, fet));
+    g.cone(hair, m, fet, h, 2.1, 2.5, 0.6);
+    g.cone(hoofM, 'hoof' + i, add(h, mul(down, -0.4)), add(h, mul(down, 2.9)), 2.6, 3.5, 0.1);
+    if (ice > 0.3 && h[2] > 8) { drip(g, clear, add(h, [0, 0, -3]), 3 + hash(seed, i, 5) * 5, 0.9); drip(g, clear, low, 3 + hash(seed, i, 6) * 5, 0.9); }
   });
   // THE SADDLE CLOTH, quilted; the breast strap with its tassels; ice along its belly
   g.ell(cloth, 'cloth', [-4, 0, 41.5], [14, 10.8, 10.6], 0.6, 'cloth', B);

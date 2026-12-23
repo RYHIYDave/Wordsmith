@@ -2,14 +2,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
-import { HORSES, HORSE_CANVAS, MAN_CANVAS, POSES, cart, horse, man } from '../src/art/snow_army';
+import { HORSES, HORSE_CANVAS, MAN_CANVAS, MELT, POSES, cart, horse, man } from '../src/art/snow_army';
 import type { ManLook, Shot } from '../src/art/snow_army';
 import { hash } from '../src/art/snow_kit';
 import { SHOUT_CANVAS, burst, shout } from '../src/art/snow_shout';
 import type { Bit, Way } from '../src/art/snow_shout';
 import type { V3 } from '../src/art/skeleton';
-import { BROW, Scene, arrow, arrowShade, castOf, lay, motes, oval, over, paintFar, paintPlain, vignette, vn } from '../src/art/snow_battle';
-import type { Arrow, Mark, Placed, Pool } from '../src/art/snow_battle';
+import { DRUMMER_CANVAS, drummer } from '../src/art/snow_drummer';
+import { BROW, CAST, SNOW, Scene, arrow, arrowShade, castOf, lay, motes, oval, over, paintFar, paintPlain, plates, steam, thawed, vignette, vn } from '../src/art/snow_battle';
+import type { Arrow, Mark, Placed, Pool, RGB } from '../src/art/snow_battle';
 
 export function png(w: number, h: number, d: Uint8ClampedArray | Uint8Array): Buffer {
   const T = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -73,11 +74,19 @@ if (what === 'figs') {
   writeFileSync(out + '/figs.png', png(W, H, d));
 }
 
+if (what === 'beast') {
+  const s = drummer(-58, 2.05).d.px;
+  writeFileSync(out + '/beast.png', png(s.w, s.h, s.d));
+}
 // ------------------------------------------------------------------------------------------------ THE SCENE
 const HERO = { x: 633, y: 322 } as const;
 /** The army's way over the picture (its yaw 113: right, and up toward the mountain). */
 const RISE = -0.215;
 type Who = keyof typeof POSES;
+/** (a spear carried high, three ways) */
+const STOOD: readonly Partial<ManLook>[] = [
+  { handR: [7, -9, 34], arm: [0.42, 0.06, 0.9], both: 14, shaft: [26, 58] }, { handR: [9, -10, 36], arm: [0.3, 0.02, 0.95], both: 0, handL: [12, 12, 44], shaft: [30, 54] }, { handR: [6, -9, 32], arm: [0.52, 0.08, 0.84], both: 15, shaft: [24, 60] },
+];
 const RANK: readonly Who[] = ['level', 'drive', 'high', 'stoop', 'reach', 'gape', 'call', 'knee'];
 const put = (s: Shot, C: { ax: number; ay: number }, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ d: s.d, ax: C.ax, ay: C.ay, x: Math.round(x), y: Math.round(y), ...more });
 /** The men behind the prints: where each came from. */
@@ -99,8 +108,8 @@ function clash(q: Held, all: readonly Held[]): boolean {
   };
   return all.some((o) => Math.hypot(o.at[0] - q.at[0], o.at[1] - q.at[1]) < o.wide + q.wide + 8 || runs(q, o) || runs(o, q));
 }
-function start(out: string): void {
-  const S = new Scene(1266, 585);
+/** The evening, the mountain, the far plain and the thousands on it. */
+function farOff(S: Scene): number {
   paintFar(S);
   // THE FAR ARMY: ranks to the mountain's foot, smaller as they go
   let far = 0;
@@ -121,6 +130,11 @@ function start(out: string): void {
   // (what stands on the far plain is behind all of this one)
   S.z.fill(-Infinity);
 
+  return far;
+}
+function start(out: string): void {
+  const S = new Scene(1266, 585);
+  const far = farOff(S);
   // THE ARMY ROUND HIM: ranks along its way, lanes between them
   const stand: Placed[] = [], marks: Mark[] = [];
   let n = 0, last = '';
@@ -144,11 +158,13 @@ function start(out: string): void {
   };
   const add = (who: Who, x: number, y: number, more: Partial<ManLook> = {}, turn = 0): void => {
     n++;
+    // (at the left edge, where the volley comes in, the spears stand up: they do not lie among the arrows)
+    const up = x < 330 && y < 330 && POSES[who].kind === 'spear';
     const yaw = 107 + (hash(n, 1, 9) - 0.5) * 22 + turn;
     // (none in plain red close to him, who wears it)
     const by = Math.hypot(x - HERO.x, y - HERO.y) < 170;
     const coat = hash(n, 2, 9) < (by ? 0.6 : 0.34) ? 'gold' : hash(n, 2, 9) < 0.5 || by ? 'wine' : 'red';
-    seat(man(yaw, { ...POSES[who], seed: n, coat, ice: 0.55 + hash(n, 3, 9) * 0.4, look: who === 'call' ? 8 : 14 + hash(n, 4, 9) * 34, ...more }), MAN_CANVAS, x, y, 9);
+    seat(man(yaw, { ...POSES[who], seed: n, coat, ice: 0.55 + hash(n, 3, 9) * 0.4, look: who === 'call' ? 8 : 14 + hash(n, 4, 9) * 34, ...(up ? STOOD[n % 3] : {}), ...more }), MAN_CANVAS, x, y, 9);
   };
   const rear = horse(78, { ...HORSES.rearing, seed: 3, ice: 0.75, hair: 0 });
   seat(rear, HORSE_CANVAS, 905, 266, 26);
@@ -180,7 +196,7 @@ function start(out: string): void {
     const u = hash(i, 1, 31), x = -60 + u * 1390;
     const v = (hash(i, 2, 31) + hash(i, 5, 31) + hash(i, 6, 31)) / 1.5 - 1;
     const seen = 280 - u * 164 + v * (150 - u * 50), h = 104 + 40 * hash(i, 3, 31), y = seen + h;
-    if (hash(i, 7, 31) > (u < 0.28 ? 0.2 : 0.42) || seen < 24 || y < BROW(x) + 6 || (Math.abs(x - HERO.x) < 50 && Math.abs(seen - 290) < 50)) continue;
+    if (hash(i, 7, 31) > (u < 0.3 ? 0.11 : 0.42) || seen < 24 || y < BROW(x) + 6 || (Math.abs(x - HERO.x) < 50 && Math.abs(seen - 290) < 50)) continue;
     if (arrows.some((a) => Math.abs(a.x - x) < 24 && Math.abs(a.y - a.h - seen) < 7)) continue;
     arrows.push({ x, y, h, turn: -0.5 + u * 0.5 + (hash(i, 4, 31) - 0.5) * 0.08, long: 36, seed: i });
   }
@@ -256,6 +272,8 @@ function cell(kind: Way, struck: boolean): Scene {
 function finishCell(S: Scene, struck: boolean, hero: readonly [number, number], hit: readonly [number, number], P: Placed, bits: readonly Bit[], stand: Placed[]): void {
   oval(S, hero[0], hero[1], 17);
   setHero(S, struck ? 'hero_strike' : 'hero_wind', hero[0], hero[1]);
+  // (his breath still smoking at his lips)
+  steam(S, P.x + 6, P.y - 50, 9, 30, 0.7, 3);
   if (struck) {
     // (where the blade meets it: torn, two frames long)
     for (let y = -13; y <= 13; y++) for (let x = -17; x <= 17; x++) { const q = Math.hypot(x / 17, y / 13) + (vn(x / 4 + 9, y / 3 + 5, 41) - 0.5) * 1.1; if (q < 0.72) S.at(hit[0] + x, hit[1] + y, 1.5 * hero[1] + 90, q < 0.42 ? [255, 250, 240] : [255, 222, 190]); }
@@ -282,8 +300,204 @@ function shoutSheet(out: string): void {
     if (!struck) letter(S, 'ABC'[i]);
     for (let y = 0; y < CELL.h - 1; y++) for (let x = 0; x < CELL.w - 2; x++) { const o = (y * S.w + x) * 4; d.set(S.rgb.subarray(o, o + 4), ((j * 293 + y) * W + i * 422 + x + 1) * 4); }
   }));
-  writeFileSync(out + '/shout.png', png(W, H, d));
+  writeFileSync(out + '/shout_2.png', png(W, H, d));
   console.log('SHOUT', through, 'run through');
 }
 if (what === 'start') start(out);
 if (what === 'shout') shoutSheet(out);
+
+// ------------------------------------------------------------------------------------------------ THE THAW
+/** The ring he carries: its half length across and down the picture. */
+const WARM = { rx: 186, ry: 93 } as const;
+/** How he came: back down to the left. */
+const CAME = [-0.93, 0.33] as const;
+function warmth(x: number, y: number): [number, number] {
+  const dx = x - HERO.x, dy = y - HERO.y;
+  const back = Math.max(0, dx * CAME[0] + dy * CAME[1]);
+  // (the ring round him; behind him the way he came, a little narrower, closing)
+  const b = Math.max(0, back - 40);
+  const px = dx - CAME[0] * b, py = dy - CAME[1] * b;
+  const t = Math.max(0, (Math.hypot(dx / WARM.rx, dy / WARM.ry) - 0.98) / 2.3);
+  return [Math.hypot(px / WARM.rx, py / WARM.ry) * (b > 0 ? 1 + Math.min(0.5, b / 420) : 1), b > 0 ? t : 0];
+}
+/** (which way a man must face, as the figures' own yaw, to look from one place of the picture to another) */
+function toward(x: number, y: number, X: number, Y: number): number {
+  const a = Math.atan2(-(Y - y) * 2, X - x) * (180 / Math.PI);
+  return 90 + a;
+}
+function thaw(out: string): void {
+  const S = new Scene(1266, 585);
+  farOff(S);
+  const stand: Placed[] = [], marks: Mark[] = [];
+  const held: Held[] = [{ at: floorOf(HERO.x, HERO.y), a: null, b: null, wide: 16 }];
+  const where: { p: Placed; s: Shot; state: 'ice' | 'half' | 'awake' | 'again' }[] = [];
+  let left = 0, moved = 0;
+  const seat = (state: 'ice' | 'half' | 'awake' | 'again', make: (x: number, y: number) => Shot, C: { ax: number; ay: number }, x: number, y: number, wide = 9): void => {
+    for (let t = 0; t < 30; t++) {
+      const q = Math.sqrt(t) * 6, X = x + Math.cos(t * 2.4) * q * 1.5, Y = y + Math.sin(t * 2.4) * q;
+      const s = make(X, Y), h = heldOf(s, X, Y, wide);
+      if (clash(h, held) || stand.some((p) => Math.abs(p.x - X) < 30 && Math.abs(p.y - Y) < 40)) { if (!t) moved++; continue; }
+      held.push(h);
+      const p = put(s, C, X, Y, state === 'ice' ? { sink: 2.6 } : {});
+      stand.push(p); where.push({ p, s, state });
+      if (state === 'ice') trail(marks, X, Y, 5, held.length);
+      return;
+    }
+    left++;
+  };
+  const COATS3 = ['red', 'gold', 'wine'] as const;
+  // INSIDE IT: awake, all at him, steaming
+  const run: readonly (readonly [Who, number, number, number])[] = [['drive', 778, 288, 101], ['level', 762, 372, 102], ['stoop', 520, 280, 103], ['reach', 506, 356, 104], ['point', 648, 240, 105], ['drive', 664, 418, 106]];
+  for (const [who, x, y, seed] of run) seat('awake', (X, Y) => { const yaw = toward(X, Y, HERO.x, HERO.y); return man(yaw, { ...POSES[who], seed, coat: COATS3[(seed + 1) % 3], ice: 0, look: yaw, eyes: 'awake', shout: 1, shaft: [22, 50] }); }, MAN_CANVAS, x, y);
+  // AT ITS EDGE: half free. The side toward him has his colour back, an arm and a leg out of it; the other is still ice; his eyes are shut
+  const HALF: readonly Partial<ManLook>[] = [
+    { hip: [2, 0, -4], hips: [8, 0, 4], chest: [10, 0, 10], head: [4, 14, 0], handR: [-2, -10, 30], arm: [1, 0.1, 0.3], both: 0, handL: [16, 15, 52], footR: [-16, -4, 3], footL: [17, 5, 8], toeR: 30, shaft: [28, 58] },
+    { hip: [2, 0, -4], hips: [10, 0, -6], chest: [14, 0, -20], head: [8, -14, 0], handR: [20, -14, 47], arm: [0.55, -0.2, 0.8], both: 0, handL: [-12, 13, 33], footR: [18, -5, 7], footL: [-15, 4, 3], toeL: 34, shaft: [28, 54] },
+  ];
+  const half: readonly (readonly [number, number, number])[] = [[850, 322, 201], [770, 440, 202], [556, 456, 204], [440, 276, 205], [548, 226, 206], [762, 226, 207]];
+  half.forEach(([x, y, seed], i) => seat('half', (X, Y) => {
+    const f = floorOf(HERO.x - X, HERO.y - Y), l = Math.hypot(f[0], f[1]);
+    MELT.on = true; MELT.dir = [f[0] / l, f[1] / l, 0]; MELT.at = -1.5;
+    const s = man(107 + (hash(seed, 1, 5) - 0.5) * 24, { ...POSES.level, ...HALF[i % 2], kind: 'spear', seed, coat: COATS3[seed % 3], ice: 1.25, eyes: 'shut', shout: 0.35, look: 40 });
+    MELT.on = false;
+    return s;
+  }, MAN_CANVAS, x, y));
+  // BEHIND HIM: caught again in the middle of the stride that would have reached him, in new clear ice
+  const again: readonly (readonly [Who, number, number, number])[] = [['level', 404, 366, 301], ['reach', 318, 440, 302], ['stoop', 232, 412, 304], ['level', 160, 478, 306]];
+  for (const [who, x, y, seed] of again) seat('again', (X, Y) => { const yaw = toward(X, Y, HERO.x, HERO.y); return man(yaw, { ...POSES[who], seed, coat: COATS3[seed % 3], ice: 0.95, look: yaw - 20, shout: 1, eyes: 'open' }); }, MAN_CANVAS, x, y);
+  // ALL THE REST, white, in the charge as they have stood since that evening
+  let n = 400;
+  for (const [y0, x0, gap] of [[236, -10, 76], [276, 20, 112], [334, 10, 140], [398, -20, 132], [456, 20, 140], [516, 40, 150], [578, -20, 150]] as const) for (let x = x0; x < 1300; x += gap * (0.8 + hash(x, y0, 7) * 0.5)) {
+    const y = y0 + (x - 633) * RISE * 0.62 + (hash(x, y0, 8) - 0.5) * 16;
+    const [q, t] = warmth(x, y);
+    if (y < BROW(x) + 8 || q < 1.5 && t < 1.1 || (y > 510 && x > 480 && x < 850) || (x > 1150 && y > 470)) continue;
+    n++;
+    const who = RANK[Math.floor(hash(n, 3, 10) * RANK.length)], seed = n;
+    if (hash(n, 9, 9) < 0.06 && Math.hypot(x - HERO.x, (y - HERO.y) * 1.6) > 400) { seat('ice', () => horse(104, { ...HORSES.gallop, seed, ice: 1.3, hair: 2 }), HORSE_CANVAS, x, y, 28); continue; }
+    seat('ice', () => man(107 + (hash(n, 1, 9) - 0.5) * 22, { ...POSES[hash(n, 8, 9) < 0.07 ? 'bear' : who], seed, coat: COATS3[Math.floor(hash(n, 2, 9) * 3)], ice: 1.32, look: 14 + hash(n, 4, 9) * 34, eyes: 'shut' }), MAN_CANVAS, x, y);
+  }
+  // (the volley hangs on, away from him; over the ring it has come down)
+  const arrows: Arrow[] = [];
+  for (let i = 0; i < 300; i++) {
+    const u = 0.3 + hash(i, 1, 31) * 0.72, x = -60 + u * 1390, seen = 250 - u * 150 + ((hash(i, 2, 31) + hash(i, 5, 31)) - 1) * 110, h = 104 + 40 * hash(i, 3, 31), y = seen + h;
+    if (hash(i, 7, 31) > 0.35 || seen < 24 || y < BROW(x) + 6 || warmth(x, seen)[0] < 1.35 || warmth(x, seen + 62)[0] < 1.45 || arrows.some((a) => Math.abs(a.x - x) < 24 && Math.abs(a.y - a.h - seen) < 8)) continue;
+    arrows.push({ x, y, h, turn: -0.5 + u * 0.5, long: 36, seed: i });
+  }
+  for (const p of stand) castOf(S, p);
+  heroShade(S, 'hero_ready', HERO.x, HERO.y);
+  for (const a of arrows) arrowShade(S, a);
+  paintPlain(S, marks, [], (x, y) => 0.2 * Math.max(0, 1 - Math.hypot((x - HERO.x) / 420, (y - HERO.y) / 210)) - 0.2 * Math.max(0, (y - 470) / 115), () => 0, (x, y, shut) => { const [q, t] = warmth(x, y); return t >= 1 ? null : thawed(x, y, q, t, shut); });
+  for (const p of stand) oval(S, p.x, p.y, 15);
+  for (const w of where) lay(S, w.p);
+  oval(S, HERO.x, HERO.y, 17);
+  // (arrows fallen where it is warm: stuck in the wet)
+  for (let i = 0; i < 17; i++) { const a = hash(i, 1, 61) * 6.28, r = 0.35 + hash(i, 2, 61) * 0.55, x = HERO.x + Math.cos(a) * r * WARM.rx, y = HERO.y + Math.sin(a) * r * WARM.ry; if (Math.abs(x - HERO.x) < 60 && y > HERO.y - 20) continue; arrow(S, { x: x - 6, y: y, h: 12, turn: 1.05 + hash(i, 3, 61) * 0.35, long: 26, seed: i }); }
+  setHero(S, 'hero_ready', HERO.x, HERO.y);
+  for (const { p, state } of where) {
+    const dx = HERO.x - p.x, dy = HERO.y - p.y, a = Math.atan2(dy, dx), near = 1.5 * p.y + 60;
+    if (state === 'half') {
+      // ICE BURSTING OFF the side toward him: off the arm, off the breast; the water running from him
+      plates(S, p.x + Math.cos(a) * 12, p.y - 46, near, 17, 40, a - 0.35, 2.3, p.x, 1.15);
+      plates(S, p.x + Math.cos(a) * 9, p.y - 14, near, 9, 26, a, 2.4, p.x + 5, 0.9);
+      for (let i = 0; i < 16; i++) { const x = p.x - 14 + hash(i, p.x, 3) * 30, y = p.y - 34 + hash(i, p.x, 4) * 34; for (let k = 0; k < 2 + hash(i, p.x, 5) * 3; k++) S.at(x, y + k, near, k ? [150, 150, 214] : [255, 236, 226]); }
+    }
+    if (state === 'awake') {
+      steam(S, p.x - 2, p.y - 58, 17, 60, 0.62, p.x, near);
+      // (the wet his feet throw up)
+      for (let i = 0; i < 60; i++) { const u = hash(i, p.x, 6), b = a + Math.PI + (hash(i, p.x, 7) - 0.5) * 1.7, x = p.x + Math.cos(b) * u * 34, y = p.y + Math.sin(b) * u * 17 - Math.sin(u * 3.1) * 15 * hash(i, p.x, 8), c = ([[62, 40, 48], [240, 160, 120], [200, 190, 226]] as const)[i % 3]; S.at(x, y, near, c); if (i % 4 === 0) S.at(x + 1, y, near, c); }
+    }
+    if (state === 'again') plates(S, p.x, p.y + 2, 1.5 * p.y + 4, 7, 22, 0, 6.2, p.x, 0.8);
+  }
+  for (let i = 0; i < 11; i++) { const a = hash(i, 1, 63) * 6.28, x = HERO.x + Math.cos(a) * WARM.rx * 0.93, y = HERO.y + Math.sin(a) * WARM.ry * 0.93; if (Math.abs(x - HERO.x) > 50) steam(S, x, y, 20, 40, 0.42, i * 7); }
+  for (const a of arrows) arrow(S, a);
+  motes(S, 160, 3, (x, y) => warmth(x, y)[0] > 1.2);
+  finish(S, 'screen', out + '/thaw.png');
+  console.log('THAW', ['awake', 'half', 'again', 'ice'].map((k) => k + ' ' + where.filter((w) => w.state === k).length).join(', '), moved, 'moved clear', left, 'left out');
+}
+if (what === 'thaw') thaw(out);
+// ------------------------------------------------------------------------------------------------ THE DRUMMER
+function boom(out: string): void {
+  const WOKE = new Set<Placed>();
+  const S = new Scene(1266, 585);
+  farOff(S);
+  const stand: Placed[] = [], marks: Mark[] = [];
+  const BX = 946, BY = 410, K = 2.05;
+  const beast = drummer(-60, K);
+  const bp = put(beast, DRUMMER_CANVAS, BX, BY);
+  const dr = beast.g.W(beast.drum);
+  // (the place on the snow under the blow: from there the beat goes out)
+  const O = [BX + 0.8165 * (dr[0] + dr[1]), BY + 0.40825 * (dr[0] - dr[1])] as const;
+  const rad = (x: number, y: number): number => Math.hypot(x - O[0], (y - O[1]) * 2) + (vn(x / 34, y / 17, 121) - 0.5) * 22 + (vn(x / 9, y / 4.5, 125) - 0.5) * 17;
+  // THE BEATS: the one just struck, and the one before it, further out and lower
+  const RINGS = [[150, 15, 26], [392, 18, 24], [720, 26, 7]] as const;
+  const rise = (x: number, y: number): number => { const r = rad(x, y); let h = 0; for (const [R, w, H] of RINGS) { const d = (r - R) / w; if (d > -2.4 && d < 1.1) h += H * (d > 0 ? Math.max(0, 1 - d / 1.1) ** 1.3 : Math.exp(-d * d * 1.3)) * (0.7 + 0.6 * vn(x / 12, y / 6, 122)); } return h; };
+  const held: Held[] = [{ at: floorOf(HERO.x, HERO.y), a: null, b: null, wide: 40 }];
+  // (its own body on the floor, legs, drum and trunk: nobody stands in it)
+  for (const f of [-56, -40, -20, 0, 20, 40, 60, 84, 108]) { const w = beast.g.W([f, 0, 0]), at = floorOf(BX, BY); held.push({ at: [at[0] + w[0], at[1] + w[1]], a: null, b: null, wide: f > 70 ? 34 : 52 }); }
+  let left = 0, moved = 0, woke = 0, n = 500;
+  const box = { x0: BX - 262, x1: BX + 172, y0: BY - 280 };
+  for (const [y0, x0, gap] of [[236, -10, 78], [276, 10, 112], [326, -20, 128], [380, 20, 128], [434, -10, 128], [490, 20, 132], [546, -10, 140], [590, 60, 150]] as const) for (let x = x0; x < 1300; x += gap * (0.8 + hash(x, y0, 7) * 0.5)) {
+    const y = y0 + (x - 633) * RISE * 0.62 + (hash(x, y0, 8) - 0.5) * 16;
+    // (room round him; and nobody before the beast or over its feet)
+    if (y < BROW(x) + 8 || Math.hypot(x - HERO.x, (y - HERO.y) * 1.7) < 112 || (y > 505 && x > 480 && x < 850) || (x > 1150 && y > 470)) continue;
+    if ((x > BX - 300 && x < BX - 130 && y > 290 && y < BY + 20) || (x > BX - 250 && x < BX + 150 && y <= BY - 20)) continue;
+    if (y > BY - 20 && y < BY + 118 && x > box.x0 + 40 && x < box.x1) continue;
+    n++;
+    const seed = n;
+    for (let t = 0; t < 24; t++) {
+      const q = Math.sqrt(t) * 7, X = x + Math.cos(t * 2.4) * q * 1.5, Y = y + Math.sin(t * 2.4) * q;
+      const r = rad(X, Y);
+      // WHOM THE BEAT HAS REACHED: from the ring's crest back as far as it lasts
+      const up = RINGS.some(([R, , H]) => H > 8 && r < R + 16 && r > R - 150);
+      const who = up ? (['drive', 'level', 'stoop', 'reach', 'high', 'drive', 'stoop', 'point'] as const)[Math.floor(hash(n, 4, 10) * 8)] : RANK[Math.floor(hash(n, 3, 10) * RANK.length)];
+      const yaw = up ? toward(X, Y, HERO.x, HERO.y) : 107 + (hash(n, 1, 9) - 0.5) * 22;
+      const s = man(yaw, { ...POSES[who], seed, coat: (['red', 'gold', 'wine'] as const)[Math.floor(hash(n, 2, 9) * 3)], ice: up ? 0.12 : 1.32, look: up ? yaw : 14 + hash(n, 4, 9) * 34, eyes: up ? 'awake' : 'shut', shout: 1 });
+      const h = heldOf(s, X, Y, 9);
+      if (clash(h, held) || stand.some((p) => Math.abs(p.x - X) < 30 && Math.abs(p.y - Y) < 40)) { if (!t) moved++; if (t === 23) left++; continue; }
+      held.push(h);
+      stand.push(put(s, MAN_CANVAS, X, Y, up ? { lift: 0 } : { sink: 2.6 }));
+      if (up) { woke++; WOKE.add(stand[stand.length - 1]); } else trail(marks, X, Y, 4, n);
+      break;
+    }
+  }
+  for (const p of stand) castOf(S, p);
+  castOf(S, bp);
+  heroShade(S, 'hero_stand', HERO.x, HERO.y);
+  paintPlain(S, marks, [], (x, y) => 0.22 * Math.max(0, 1 - Math.hypot((x - O[0]) / 360, (y - O[1]) / 180)) - 0.2 * Math.max(0, (y - 470) / 115), rise, (x, y, shut) => {
+    // (a heaped crest of broken snow, and the trough it left behind it: never a drawn line)
+    const r = rad(x, y);
+    for (const [R, w, H] of RINGS) {
+      const d = (r - R) / w, n = vn(x / 7, y / 3.5, 123) * 0.6 + vn(x / 2.6, y / 1.6, 124) * 0.4;
+      if (H < 10 || d < -2.6 || d > 0.8) continue;
+      if (d > -0.75) { if (n > 0.3) return SNOW[n > 0.62 ? (shut ? 5 : 10) : n > 0.44 ? (shut ? 4 : 9) : 4]; } else if (n > 0.34 + Math.max(0, -1.5 - d) * 0.3) return SNOW[shut ? 1 : n > 0.56 ? 2 : 3];
+    }
+    return null;
+  });
+  for (const p of stand) oval(S, p.x, p.y, 15);
+  for (const [f, l] of [[32, 20], [20, -19], [-43, 18], [-52, -17]] as const) { const w = beast.g.W([f, l, 0]); oval(S, BX + 0.8165 * (w[0] + w[1]), BY + 0.40825 * (w[0] - w[1]), 34); }
+  for (const p of stand) lay(S, p);
+  oval(S, HERO.x, HERO.y, 17);
+  lay(S, bp);
+  setHero(S, 'hero_stand', HERO.x, HERO.y);
+  // THE SNOW JUMPS where the beat is: thrown up along its crest, in lumps and dust
+  for (const [R, , H] of RINGS) for (let i = 0; i < R * H * 0.62; i++) {
+    const a = hash(i, R, 131) * 6.283, r = R - 6 + (hash(i, R, 132) - 0.5) * 22, x = O[0] + Math.cos(a) * r, y = O[1] + Math.sin(a) * r * 0.5;
+    if (y < BROW(x) + 6 || Math.hypot(x - HERO.x, y - HERO.y + 26) < 40) continue;
+    const up = hash(i, R, 133) ** 2 * H * 2.7, w = hash(i, R, 134) < 0.06 ? 4 : hash(i, R, 134) < 0.3 ? 2 : 1;
+    for (let u = 0; u < w; u++) for (let v = 0; v < w; v++) if (w < 4 || (u + v > 0 && u + v < 6)) S.at(x + u, y - up + v, 1.5 * y + 0.5 * up, v > w / 2 ? [150, 142, 206] : i % 3 ? [255, 242, 226] : [244, 200, 184]);
+  }
+  // (and off the men it woke, and off the beast itself, plates of ice)
+  for (const p of stand) if (WOKE.has(p)) { plates(S, p.x, p.y - 40, 1.5 * p.y + 60, 12, 36, -1.2, 4.6, p.x, 1); steam(S, p.x, p.y - 54, 12, 34, 0.35, p.x, 1.5 * p.y + 60); }
+  const hx = O[0], hy = BY + 0.40825 * (dr[0] - dr[1]) - dr[2];
+  plates(S, hx, hy, 1.5 * O[1] + 120, 54, 120, -2.4, 2.6, 7, 1.5);
+  plates(S, BX + 40, BY - 210, 1.5 * BY + 90, 16, 60, -1.2, 5, 9, 1.5);
+  // (dust of frost beaten off the skin)
+  for (let i = 0; i < 420; i++) { const a = 2.2 + hash(i, 1, 141) * 2.9, q = 12 + hash(i, 2, 141) ** 0.6 * 62, x = hx + Math.cos(a) * q, y = hy + Math.sin(a) * q * 0.9; S.at(x, y, 1.5 * O[1] + 100, i % 3 ? [255, 238, 222] : [206, 184, 226]); if (i % 5 === 0) S.at(x + 1, y, 1.5 * O[1] + 100, [255, 238, 222]); }
+  motes(S, 220, 3, (x, y) => Math.hypot(x - HERO.x, y - 290) > 60);
+  finish(S, 'screen', out + '/drummer.png');
+  console.log('DRUMMER', stand.length, 'men', woke, 'awake', moved, 'moved clear', left, 'left out; its shoulder', Math.round(100 * K), 'dots, the hero 58');
+}
+
+if (what === 'drummer') boom(out);
+void CAST;
+export type { RGB };

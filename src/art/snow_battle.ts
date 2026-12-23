@@ -6,7 +6,7 @@ import type { Px } from '../engine/px';
 import type { Drawn } from '../dev/sculpt';
 import { hash } from './snow_kit';
 
-type RGB = readonly [number, number, number];
+export type RGB = readonly [number, number, number];
 export const hex = (s: string): RGB => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 /** SNOW: from the deepest shade to a crest in the last sun. 0 to 4 are what lies in shadow, 5 to 10 what is lit. */
 export const SNOW: readonly RGB[] = ['#262858', '#363c80', '#4a529e', '#626ab4', '#8480c0', '#ae8cbc', '#cf9fb6', '#e6b3b2', '#f4c8b8', '#fddcc8', '#fff2e2'].map(hex);
@@ -46,6 +46,11 @@ export class Scene {
   shade(x: number, y: number): void {
     x = Math.round(x) - this.ox; y = Math.round(y) - this.oy;
     if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.dark[y * this.w + x] = 1;
+  }
+  /** Is something nearer the eye than this there already? */
+  hides(x: number, y: number, near: number): boolean {
+    const X = Math.round(x) - this.ox, Y = Math.round(y) - this.oy;
+    return X < 0 || Y < 0 || X >= this.w || Y >= this.h || this.z[Y * this.w + X] > near;
   }
   /** A dot nearer the eye than what is there. */
   at(x: number, y: number, near: number, c: RGB, a = 1): void {
@@ -179,7 +184,7 @@ export function paintFar(S: Scene): void {
 export interface Mark { x: number; y: number; r: number; turn: number }
 export interface Pool { x: number; y: number; rx: number; ry: number }
 /** The drifts: how high the snow lies (picture pixels) at a place on the ground, `x` across and `y` down the picture, unlifted. */
-export function drift(x: number, y: number): number {
+function driftOf(x: number, y: number): number {
   const Y = y * 2;
   // (long drifts the wind laid along the army's way, steep where it dropped them)
   const u = (x * 0.36 + Y * 0.93 + 46 * (vn(x / 210, Y / 210, 71) - 0.5) + 14 * (vn(x / 60, Y / 60, 72) - 0.5)) / 128;
@@ -187,7 +192,8 @@ export function drift(x: number, y: number): number {
   const big = (t < 0.7 ? smooth(t / 0.7) : 1 - smooth((t - 0.7) / 0.3)) * (4 + 12 * vn(x / 170 + i * 3.1, i * 1.7, 73));
   return big + 5 * vn(x / 90, Y / 90, 74) + 1.5 * vn(x / 23, Y / 30, 75);
 }
-export function paintPlain(S: Scene, marks: readonly Mark[], pools: readonly Pool[], lights: (x: number, y: number) => number = () => 0): void {
+export function paintPlain(S: Scene, marks: readonly Mark[], pools: readonly Pool[], lights: (x: number, y: number) => number = () => 0, rise: (x: number, y: number) => number = () => 0, own: (x: number, y: number, shut: boolean, sun: number) => RGB | null = () => null): void {
+  const drift = (x: number, y: number): number => driftOf(x, y) + rise(x, y);
   const M = new Map<number, Mark[]>();
   for (const m of marks) { const k = Math.floor(m.x / 16) * 4096 + Math.floor(m.y / 16); (M.get(k) ?? M.set(k, []).get(k)!).push(m); }
   for (let x = S.ox; x < S.ox + S.w; x++) {
@@ -233,6 +239,7 @@ export function paintPlain(S: Scene, marks: readonly Mark[], pools: readonly Poo
         if (!shut && rnd(x, y, 88) > 0.9965) c = SNOW[10];
         else if (shut && rnd(x, y, 88) > 0.9975) c = SNOW[4];
       }
+      c = own(x, y, shut, sun) ?? c;
       if (y < brow + 2.2 && !shut) c = SNOW[10]; else if (y < brow + 4 && !shut) c = SNOW[9];
       S.put(x, y, c);
     }
@@ -246,6 +253,69 @@ export function oval(S: Scene, x: number, y: number, r: number): void {
   }
 }
 
+// ------------------------------------------------------------------------------------------------ THE THAW
+/** Wet ground, from black to where the red sky lies in it. */
+const EARTH: readonly RGB[] = ['#1a1226', '#2c1c2c', '#422a34', '#5e3e3e', '#7e5646', '#c8705a', '#f0a070'].map(hex);
+/** The same ground caught again under new ice. */
+const CAUGHT: readonly RGB[] = ['#2a2850', '#3a3a6c', '#54548c', '#7a78b0', '#a8a0cc', '#d8c4dc', '#fff0ea'].map(hex);
+/**
+ * THE GROUND ROUND HIM: `q` how far out of the warmth a place is (0 where he stands, 1 the ring's edge), `t` how long since he passed
+ * (0 now, 1 it is all snow again). Null where the snow is whole.
+ */
+export function thawed(x: number, y: number, q: number, t: number, shut: boolean): RGB | null {
+  const n = vn(x / 17, y / 8, 91) * 0.6 + vn(x / 6, y / 3, 92) * 0.4;
+  const d = dither(x, y);
+  const edge = q + (n - 0.5) * 0.5;
+  if (edge > 1.05) return null;
+  // (at the edge the snow stands as a rotten lip over the wet, holed and dripping, dark where the water is in it)
+  if (edge > 0.97) return SNOW[shut ? 3 : 10];
+  if (edge > 0.9) return SNOW[2 + Math.round(n * 1.4)];
+  const isle = vn(x / 13 + 7, y / 6, 93) * 0.65 + vn(x / 5, y / 2.6, 94) * 0.35;
+  if (edge > 0.52 && isle > 0.82 - edge * 0.3) { const k = isle - (0.82 - edge * 0.3); return k < 0.03 ? SNOW[3] : SNOW[shut ? 4 : k > 0.1 ? 9 : 7]; }
+  // (water lying in the low places, the red evening in it)
+  const pool = vn(x / 38 + 3, y / 13, 95) * 0.75 + vn(x / 9, y / 4, 96) * 0.25;
+  let k = 1.5 + n * 2.2 + d * 0.5 - (shut ? 0.9 : 0);
+  if (pool > 0.57) k = pool < 0.585 ? 0.4 : shut ? 1.4 : 3.6 + vn(x / 30, y / 2.2, 97) * 3 + d * 0.6;
+  // (last year's grass, laid flat)
+  else if (vn(x / 7 + y / 3, y / 1.6, 98) > 0.74) k += 1.2;
+  const c = EARTH[clamp(Math.round(k), 0, 6)];
+  if (t <= 0) return c;
+  t += ((vn(x / 13, y / 6, 102) - 0.5) * 0.4 - 0.06) * Math.min(1, t * 9);
+  if (t <= 0.012) return c;
+  // BEHIND HIM it is caught again: a skin of ice first, then ferns of frost over it, then snow
+  const frost = vn(x / 11, y / 5, 99) * 0.5 + vn(x / 3.5, y / 2, 100) * 0.5;
+  if (frost < t * 1.05 - 0.12) return SNOW[shut ? 4 : frost < t * 0.8 - 0.2 ? 8 : 9];
+  const line = Math.abs(vn(x / 21, y / 9, 101) - 0.5);
+  return line < 0.012 ? CAUGHT[6] : CAUGHT[clamp(Math.round(k * 0.8 + t * 1.6), 0, 5)];
+}
+/** Steam off what was ice a breath ago: torn, rising, leaning with the last of the wind. */
+export function steam(S: Scene, x: number, y: number, w: number, h: number, thick: number, seed: number, near = Infinity): void {
+  // (strands, each winding its own way up, wider and more torn as it goes)
+  const N = 2 + Math.round(thick * 3);
+  for (let n = 0; n < N; n++) {
+    const x0 = x + (hash(n, 1, seed) - 0.5) * w * 1.4, high = h * (0.55 + hash(n, 2, seed) * 0.5), ph = hash(n, 3, seed) * 6.3;
+    for (let j = 0; j < high; j++) {
+      const k = j / high, mid = x0 + Math.sin(j / 8 + ph) * (1.5 + k * 4) + k * k * 14, wide = 1 + Math.sin(k * 2.9) * 3.4;
+      for (let i = -wide; i <= wide; i++) if (vn((mid + i) / 3 + n * 7, j / 5 + seed, 113) > 0.36 + k * 0.32) S.hides(mid + i, y - j, near) || S.put(mid + i, y - j, hex(k < 0.3 ? '#fff2e6' : k < 0.65 ? '#fbdcd2' : '#e6c0ca'), 0.8 - k * 0.25);
+    }
+  }
+}
+/** PLATES OF ICE BURSTING OFF: broken corners, a light side and a dark, thrown the way `a` (radians) and falling. */
+export function plates(S: Scene, x: number, y: number, near: number, n: number, far: number, a: number, wide: number, seed: number, size = 1): void {
+  for (let i = 0; i < n; i++) {
+    const t = a + (hash(i, 1, seed) - 0.5) * wide, q = far * (0.15 + hash(i, 2, seed) * 0.85);
+    const X = x + Math.cos(t) * q, Y = y + Math.sin(t) * q * 0.85 + q * q * 0.004;
+    const r = (1.2 + hash(i, 3, seed) ** 3 * 5) * size, turn = hash(i, 4, seed) * 6.3, m = 4 + Math.floor(hash(i, 5, seed) * 3);
+    const rim = (b: number): number => { let e = 9; for (let c = 0; c < m; c++) { const g = turn + (c / m) * 6.283; e = Math.min(e, (0.55 + 0.45 * hash(i, c, seed + 1)) / Math.max(0.05, Math.cos(b - g))); } return e; };
+    const R = Math.ceil(r * 2);
+    for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) {
+      const d = Math.hypot(u, v) / r, e = Math.min(1.7, rim(Math.atan2(v, u)));
+      if (d > e) continue;
+      const lit = u * -0.5 + v * -0.85 > r * 0.15;
+      S.at(X + u, Y + v, near + 6, d > e - 1.1 / r && r > 3 ? (lit ? [255, 246, 238] : [54, 48, 112]) : lit ? [206, 194, 250] : [116, 106, 200]);
+    }
+  }
+}
 // ------------------------------------------------------------------------------------------------ THE ARROWS
 const FROST = hex('#e8c4c0'), SHAFT = hex('#2a1a28'), SHAFT2 = hex('#7a4a3a'), HEAD = hex('#fff0dc'), HEAD2 = hex('#6c6a9c'), FLETCH = [hex('#a82a34'), hex('#e8c08a')];
 /** One arrow hung in the air: `x`,`y` the place on the snow under its middle, `h` how high it hangs, `turn` how it lies on the picture (radians, up is less than 0). */
