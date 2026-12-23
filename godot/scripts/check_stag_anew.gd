@@ -231,6 +231,8 @@ func _fight() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	print("STAGFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
+	var P: Dictionary = M._monsters.sfx.played
+	print("STAGFIGHT HEARD, from the start of the run: his bellow %d, his cry of pain %d, his old death %d; creaks %d, wood %d, wet %d" % [P.get("stag_roar", 0), P.get("stag_hurt", 0), P.get("stag_death", 0), P.get("f2_gibbet", 0), P.get("break_wood", 0), P.get("bog_step", 0)])
 	var u := 0.0
 	var fell: Vector2 = boss.world
 	while u < 7.0:

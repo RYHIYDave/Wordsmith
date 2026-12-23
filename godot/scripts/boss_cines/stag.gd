@@ -239,18 +239,23 @@ const EYE := [[0.0, 0.0, 66.0, 2.0], [T.MOVE, 0.0, 66.0, 2.1], [T.OPEN, 0.0, 68.
 	[T.OUT + 0.4, 84.0, 94.0, 2.2], [T.HIT, 84.0, 94.0, 2.2], [T.LOW, 90.0, 76.0, 1.8], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
 ## (the painted rear's: he whole between the bars, hoof to antler)
 const EYE_REAR := [5.96, 7.3, 92.0, 98.0, 2.0]
+## (drawn anew he is half as high again: the picture stands back from him, his crown whole under the bar)
+const EYE_ANEW := [[0.0, 0.0, 84.0, 1.8], [T.MOVE, 0.0, 84.0, 1.85], [T.OPEN, 0.0, 86.0, 1.85], [T.FALLS_1, 10.0, 90.0, 1.8], [T.FALLS_3, 44.0, 96.0, 1.75],
+	[T.OUT + 0.4, 60.0, 106.0, 1.6], [T.HIT, 60.0, 106.0, 1.6], [T.LOW, 74.0, 80.0, 1.5], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
+const EYE_REAR_ANEW := [5.96, 7.3, 62.0, 116.0, 1.6]
 static func eye(c, _v: Vector2) -> Dictionary:
 	var w = _wood(c)
 	var side: float = 1.0 if w == null or w.right else -1.0
+	var W: Array = EYE_ANEW if StagAnew.STAG_ANEW else EYE
 	var k := 1
-	while k < EYE.size() - 1 and c.t >= float(EYE[k][0]):
+	while k < W.size() - 1 and c.t >= float(W[k][0]):
 		k += 1
-	var a: Array = EYE[k - 1]
-	var b: Array = EYE[k]
+	var a: Array = W[k - 1]
+	var b: Array = W[k]
 	var e := smoothstep(float(a[0]), float(b[0]), c.t)
 	var v := Vector3(lerpf(a[1], b[1], e), lerpf(a[2], b[2], e), lerpf(a[3], b[3], e))
 	if REAR or StagAnew.STAG_ANEW:
-		var R := EYE_REAR
+		var R := EYE_REAR_ANEW if StagAnew.STAG_ANEW else EYE_REAR
 		v = v.lerp(Vector3(R[2], R[3], R[4]), smoothstep(T.FALLS_3 + 0.1, float(R[0]) - 0.04, c.t) * (1.0 - smoothstep(float(R[1]), T.LOW, c.t)))
 		if w is Painted and c._moved:
 			# (his place gone on to where his forefeet come down: the picture does not jump with it)

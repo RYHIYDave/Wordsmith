@@ -11,7 +11,7 @@ const DRAWN := "stag_anew"
 const LISTS := "res://assets/monsters/stag_anew_lists.json"
 const INK := "res://assets/monsters/stag_anew_ink.png"
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 1000
+const KEEP_MS := 500
 static var _data = null
 static var _ink: Texture2D = null
 
