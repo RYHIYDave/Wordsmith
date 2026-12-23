@@ -233,8 +233,8 @@ func run(main, hero, d: String) -> void:
 		Cine.BOSS_INTROS = true
 		if not only_retry:
 			await _pass(kind, true)
-		# (NOTHING LEFT BEHIND, cut short: an entrance that lays marks of its own, the hero fallen in the middle of it)
-		if not film and _handed_on > 0:
+		# (NOTHING LEFT BEHIND, cut short: an entrance that lays marks of its own (or any, asked for: `--bosscut=<seconds into it>`), the hero fallen in the middle of it)
+		if not film and (_handed_on > 0 or M._arg("bosscut") != ""):
 			await _cut(kind)
 		if not film:
 			for keep in [true, false]:
@@ -622,9 +622,15 @@ func _cut(kind: String) -> void:
 	var boss = w["boss"]
 	var t := 0.0
 	var on_floor := 0
+	# (asked for at a moment of its own: a scene that lays no marks is cut there, and what it hung on its boss and laid in the place looked for after)
+	var at: float = float(M._arg("bosscut")) if M._arg("bosscut") != "" else -1.0
+	var look = M.look
+	var laid := func() -> int: return look.stands.get_child_count() + look.flat_layer.get_child_count()
+	var most := 0
 	while t < M._doors.intro_t and Cine._on != null and is_instance_valid(Cine._on):
 		on_floor = _floor_marks(boss)
-		if on_floor > 0 and t > 0.2:
+		most = maxi(most, laid.call())
+		if (on_floor > 0 and t > 0.2) if at < 0.0 else t >= at:
 			break
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -636,7 +642,12 @@ func _cut(kind: String) -> void:
 	await _frames(3)
 	var S: Dictionary = Cine.last_sweep
 	var fl := _floor_marks(boss)
-	_line(on_floor > 0 and str(S.get("why", "")) == "the hero fallen" and int(S.get("before", 0)) > 0 and int(S["after"]) == 0 and fl == 0, "CUT: the hero fallen %.2f s into his entrance with %d of its marks on the floor: swept (%s) at %.2f s, %d before, %d after; on the floor now, the entrance's marks: %d" % [t, on_floor, S.get("why", "never"), float(S.get("t", -1.0)), int(S.get("before", 0)), int(S.get("after", -1)), fl])
+	if at >= 0.0:
+		await _frames(3)
+		var hung: Array = boss.get_meta_list().filter(func(n): return str(n).ends_with("_scene")) if is_instance_valid(boss) else []
+		_line(str(S.get("why", "")) == "the hero fallen" and fl == 0 and hung.is_empty() and int(laid.call()) < most, "CUT: the hero fallen %.2f s into it (%s): nothing of it hung on its boss (%s), %d things in the place at most, %d after; %d marks on the floor" % [t, S.get("why", ""), hung, most, laid.call(), fl])
+	else:
+		_line(on_floor > 0 and str(S.get("why", "")) == "the hero fallen" and int(S.get("before", 0)) > 0 and int(S["after"]) == 0 and fl == 0, "CUT: the hero fallen %.2f s into his entrance with %d of its marks on the floor: swept (%s) at %.2f s, %d before, %d after; on the floor now, the entrance's marks: %d" % [t, on_floor, S.get("why", "never"), float(S.get("t", -1.0)), int(S.get("before", 0)), int(S.get("after", -1)), fl])
 	var k := 0.0
 	while k < 5.0 and M._mini.open != "death":
 		await M.get_tree().process_frame

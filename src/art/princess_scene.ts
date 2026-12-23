@@ -593,7 +593,7 @@ export const NEAR_K = 4;
 export const SEAT: V3 = spun([-27, 0, 0], DEG_KNIT);
 /** THE ELEVEN on the ground: across and down the screen from her (dots at zoom 1), and how far each lies turned from the hero (degrees). The way he comes in, from up and left, is left open. */
 export const ELEVEN: ReadonlyArray<readonly [number, number, number]> = [
-  [-190, 72, 62], [58, 74, -58], [-206, 10, -66], [150, 62, 48], [-124, -99, -60], [114, -22, -52], [-278, -56, 40], [240, 10, 74], [-34, -100, -38], [214, -78, 34], [94, -98, -66],
+  [-190, 72, 62], [66, 85, -58], [-206, 10, -66], [150, 62, 48], [-124, -99, -60], [114, -22, -52], [-278, -56, 40], [240, 10, 74], [-34, -100, -38], [214, -78, 34], [94, -98, -66],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -711,7 +711,7 @@ export function herAt(t: number): HerAt {
   const come: V3 = wind > 0.01 ? [wind * (-1.6 + 1.2 * Math.sin(t * 17)), wind * (3.2 + 1.3 * Math.sin(t * 13 + 1)), -0.6 * wind] : t > RISE && t < HOLD ? mul([1, -0.7, 0], 1.6 * Math.sin((Math.PI * (t - RISE)) / (HOLD - RISE))) : [0, 0, 0];
   const at: HerAt = { pose, t, come, smile: 0.4 + 0.6 * smooth01(LOWER, LOWER + 0.3, t) };
   if (t < RISE + 0.1) return { ...at, more: (s, put) => inWork(s, put, t) };
-  if (t >= COVER + 0.12) return { ...at, vine: (m) => restVine(m.s, m) };
+  if (t >= COVER - 1e-6) return { ...at, vine: (m) => restVine(m.s, m) };
   // (it falls from her opened hand, crumpling)
   const drop = Math.max(0, t - FALL);
   const g = 260 * drop * drop;

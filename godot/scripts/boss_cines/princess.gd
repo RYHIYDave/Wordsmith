@@ -131,13 +131,13 @@ static func cam(c, V: Vector2) -> Dictionary:
 	if sc == null:
 		return {"at": c.hero.position + Vector2(0, -24), "zoom": 1.0}
 	var k := minf(V.x / 1266.0, V.y / 585.0)
-	var at: Vector2 = sc.at + Vector2(-14, -35)
+	var at: Vector2 = sc.at + Vector2(-14, -31)
 	var z := 2.0
 	var b := _e(T.NEAR_FROM - 0.3, T.NEAR_FROM + 0.3, t)
 	# (and on in, slowly, all the while she has the shirt in her hands: as near as holds her crown and the ground under his boots)
 	var c1 := clampf((t - T.NEAR_FROM) / (T.HUSH - T.NEAR_FROM), 0.0, 1.0)
-	at = at.lerp(sc.at + Vector2(-52, -19).lerp(Vector2(-50, -19.5), c1), b)
-	z = lerpf(z, lerpf(3.55, 4.35, c1 * (2.0 - c1)), b)
+	at = at.lerp(sc.at + Vector2(-52, -20).lerp(Vector2(-50, -19.5), c1), b)
+	z = lerpf(z, lerpf(3.5, 4.0, c1 * (2.0 - c1)), b)
 	b = _e(T.FALL + 0.02, T.COVER, t)
 	at = at.lerp(sc.at + Vector2(-34, -38), b)
 	z = lerpf(z, 2.0, b)
@@ -158,7 +158,8 @@ class Scene extends Node:
 	const SHUT := [[2, -0.17, 0.42, -0.35, 1.5, -0.2, -1.7, 3.3, false], [2, -0.13, 0.42, 0.55, 1.7, 0.5, -1.6, 3.1, true], [0, -0.11, 0.4, -0.9, 1.3, 0.3, -1.9, 2.6, false]]
 	const WHITE := Color(0.80, 0.78, 0.84)
 	## (those that come leaning in from the sides while she holds it up: which, when, from where to where, from her on the screen)
-	const LEANS := [[5, T.SHAKE + 0.1, Vector2(150, -22), Vector2(112, -20)], [0, T.HOLD + 0.1, Vector2(-262, 44), Vector2(-214, 38)], [7, T.HOLD + 0.55, Vector2(190, 12), Vector2(140, 14)], [6, T.LOWER + 0.1, Vector2(-268, -40), Vector2(-212, -36)]]
+	const LEANS := [[5, T.SHAKE + 0.1, Vector2(150, -22), Vector2(104, -20)], [0, T.HOLD + 0.1, Vector2(-262, 44), Vector2(-200, 36)], [7, T.HOLD + 0.55, Vector2(190, 12), Vector2(128, 16)], [6, T.LOWER + 0.1, Vector2(-268, -40), Vector2(-198, -38)],
+		[1, T.NEAR_FROM + 0.1, Vector2(66, 85), Vector2(70, 112)]]
 	const FEATHERS := 46
 	var m
 	var look
