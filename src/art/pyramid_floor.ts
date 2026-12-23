@@ -40,7 +40,7 @@ export const inRow = (l: Row[], x: number, y: number, all = false): boolean =>
 /** A PAINTING on a wall: which (art/pyramid_walls.ts), how wide (tiles), the wall, where it begins along it. How its heads behave: `look`,
  * each in its own time; `none`, nobody looks; `door`, all have turned to the door he will come out of. */
 export interface Painting { s: string; wall: 'x' | 'y'; at: number; from: number; wide: number; mode: 'look' | 'none' | 'door'; up: number }
-const WIDTHS: Record<string, number> = { boat: 330, harvest: 330, weighing: 320, music: 310, hunt: 380, captives: 300, embalmers: 290, building: 390, pharaoh: 320, waiting: 146, gifts: 178, lioness: 172, nightboat: 180, hours: 176 };
+const WIDTHS: Record<string, number> = { boat: 330, harvest: 330, weighing: 320, music: 310, hunt: 380, envoys: 300, embalmers: 290, building: 390, pharaoh: 320, waiting: 146, gifts: 178, lioness: 172, nightboat: 180, hours: 176 };
 export const FIG_UP = 0.62;
 const on = (s: string, wall: 'x' | 'y', at: number, from: number, mode: Painting['mode'] = 'look', up = FIG_UP): Painting => ({ s, wall, at, from, wide: WIDTHS[s.split('_')[0]] / 32, mode, up });
 export interface Way {
@@ -172,7 +172,7 @@ export const WAYS: Way[] = [
     ],
     statues: [row('hall1', 'y', 33, 67, ['brother1', 'fallen', 'brother3']), row('hall2', 'y', 64, 16, ['brother2', 'gone', 'brother3', 'guardian', 'brother1']), row('tomb', 'y', 13, 77, ['brother3', 'brother1', 'empty'])],
     paintings: [
-      on('harvest_begun', 'y', 16, 20.5), on('embalmers', 'x', 74, 14.4), on('captives', 'y', 72, 51), on('weighing', 'y', 93, 33.4, 'none'), on('pharaoh', 'y', 116, 36), on('waiting', 'y', 110, 74.2, 'door'),
+      on('harvest_begun', 'y', 16, 20.5), on('embalmers', 'x', 74, 14.4), on('envoys', 'y', 72, 51), on('weighing', 'y', 93, 33.4, 'none'), on('pharaoh', 'y', 116, 36), on('waiting', 'y', 110, 74.2, 'door'),
     ],
     archers: { at: 20, along: [104.5, 107, 109.5, 112], to: 25, near: [102, 115] },
     mirrors: [

@@ -91,11 +91,19 @@ const BEASTS: Record<string, { a: string[]; o: string[] }> = {
     o: ['....DDDDDDDDDD.......', '..DDDBDDDDDDBDDD.....', '.DDBCCCDDDDCCCBDD....', '.DDCKIWCCCCWIKCDD....', '.DDCCCCCCCCCCCCDD....', '.DDBCCCCCCCCCCBDD....', '.DDDBCHCCCCHCBDDD....', '..DDBCCCCCCCCBDD.....', '..DDDTKTKTKTTDDD.....', '....DCCCCCCCCD.......', '.....CCCCCCCC........'],
   },
   croc: { a: ['...........CCC.........', '.CC......CCIKCCC.......', 'CCCCCCCCCCCCCCCCCCC....', 'CTKTKTKTKTKCCCCCCCCCC..', '.CCCCCCCCCCCCCCCCCCCC..'], o: ['.............CCC...CCC.', '............CCIKC.CKICC', '............CCCCCCCCCCC', '.............CCHCCCHCC.', '.............CTKTKTKTC.', '..............CCCCCCC..'] },
+  giraffe: {
+    a: ['.....K..K.....', '.....C..C.CC..', '....CCCCCCCC..', '..CCCKIWCDC...', '.CCCCCCCCCC...', 'CCCCCDCCCC....', 'KCCCCCCCCC....', '.CCCC.CCDC....'],
+    o: ['....K....K....', '....C....C....', '.CC.CCCCCC.CC.', '..CCCCCCCCCC..', '...KICCCCIK...', '...CCCDCCCC...', '....CCCCCC....', '....CKCCKC....', '.....CCCC.....'],
+  },
+  leopard: {
+    a: ['....CC.CC...', '...CCCCCCC..', '..CCKIWCDCC.', '.CCCCCCCCCC.', 'KCCCCCDCCCC.', '.WWCCCCCCC..', '..WWCCCDC...'],
+    o: ['.CC....CC...', '.CCCCCCCC...', 'CCCDCCDCCC..', 'CCIKCCKICC..', 'CDCCCCCCDC..', '.CWWKKWWC...', '..CWWWWC....'],
+  },
   bird: { a: ['..CCC.', '.CKICC', 'GCCCCC', '..CCCC'], o: ['.CCCC.', 'CKCCKC', '.CGGC.', '..CC..'] },
   ape: { a: ['...DDDDD..', '..DDDDDDD.', '.CCKIDDDDD', 'CCCCCCDDDD', 'KCCCCDDDDD', '.RRCCDDDD.'], o: ['..DDDDDD..', '.DDDDDDDD.', 'DDIKCCKIDD', 'DDCCCCCCDD', 'DDCCKKCCDD', '.DDCRRCDD.'] },
 };
 const BEAST_COLOURS: Record<string, { C?: string; D?: string }> = {
-  jackal: {}, falcon: { C: '#8a5a2c' }, ibis: { C: '#fff3d6' }, cat: { C: '#d08a3c' }, lion: { C: '#e2a852', D: '#a8562a' }, beast: { C: '#2f8a64', D: '#c8703e' }, croc: { C: '#3f8a58' }, bird: { C: '#3558bc' }, ape: { C: '#c8906a', D: '#7c6b58' },
+  jackal: {}, falcon: { C: '#8a5a2c' }, ibis: { C: '#fff3d6' }, cat: { C: '#d08a3c' }, lion: { C: '#e2a852', D: '#a8562a' }, beast: { C: '#2f8a64', D: '#c8703e' }, croc: { C: '#3f8a58' }, giraffe: { C: '#e2a852', D: '#a8562a' }, leopard: { C: '#eeb03c', D: '#5a2c22' }, bird: { C: '#3558bc' }, ape: { C: '#c8906a', D: '#7c6b58' },
 };
 export type Wig = 'long' | 'short' | 'bald' | 'cap' | 'king' | 'tail' | 'wrap';
 export interface Head { size?: Size; beast?: string; wig?: Wig; hair?: string; band?: string; skin?: string; beard?: boolean; top?: 'feather' | 'cone' | 'lotus' | 'crown' | 'sun' | 'plume2' | 'bun'; iris?: string; tint?: string }

@@ -886,6 +886,8 @@ func _rules_walls() -> void:
 		for a in times.values():
 			most = maxi(most, times.values().count(a))
 		_is(times.size() >= mini(3, was.size() - 3) and most <= 2, "%s: %d of %d heads turned, at most %d at once" % [q["s"], times.size(), was.size(), most])
+		if q["s"] == "envoys" and not times.is_empty():
+			_is(str(q["heads"][times.find_key(times.values().min())]["key"]).begins_with("ape"), "envoys: the baboon is the first")
 		for i in was.size():
 			if q["heads"][i]["way"] == "last" and times.has(i):
 				_is(times[i] == times.values().max(), "%s: the last is the last" % q["s"])

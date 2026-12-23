@@ -8,7 +8,7 @@ import { encodePng } from './png.mjs';
 
 const Z = 3, HIGH = Math.round(TALL * ZPX), GAP = 5;
 const all = (n: string): Scene => SCENES[n]();
-const ROWS: [Scene, number][][] = [['pharaoh', 'boat', 'harvest', 'weighing'], ['hunt', 'building', 'captives'], ['music', 'embalmers', 'waiting', 'gifts', 'lioness'], ['hours', 'nightboat', 'building_begun', 'harvest_begun']].map((l) => l.map((n) => { const s = all(n); return [s, s.w] as [Scene, number]; }));
+const ROWS: [Scene, number][][] = [['pharaoh', 'boat', 'harvest', 'weighing'], ['hunt', 'building', 'envoys'], ['music', 'embalmers', 'waiting', 'gifts', 'lioness'], ['hours', 'nightboat', 'building_begun', 'harvest_begun']].map((l) => l.map((n) => { const s = all(n); return [s, s.w] as [Scene, number]; }));
 ROWS.push(Array.from({ length: GUARDS }, (_, i) => [guard(i), 66] as [Scene, number]));
 const W = Math.max(...ROWS.map((l) => l.reduce((a, [, w]) => a + w + GAP, GAP))), H = ROWS.length * (HIGH + 12) + 12;
 const d = new Uint8Array(W * Z * H * Z * 4);

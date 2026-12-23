@@ -1,5 +1,5 @@
 // THE SCENES THEMSELVES, painted with art/pyramid_scenes.ts: a boat on the river; the harvest and the marsh; a heart weighed; music; the hunt;
-// captives; the embalmers; the building of the pyramid; the pharaoh over his people. And THE GUARDS who step down from the walls, no two of
+// envoys and their gifts; the embalmers; the building of the pyramid; the pharaoh over his people. And THE GUARDS who step down from the walls, no two of
 // one rank alike.
 
 import { PAINT } from './pyramid';
@@ -205,28 +205,45 @@ export function hunt(): Scene {
   return p.scene('hunt', W);
 }
 
-/** 6. CAPTIVES, a rope from neck to neck, each of another town, all upright; a guard at each end; the one who counts them. */
-export function captives(): Scene {
+/** 6. THE GIFT BEARERS: envoys of far lands before the pharaoh: a giraffe, a leopard, two baboons, an incense tree in its basket, a jar two men
+ * can hardly lift; and a child who has the giraffe by the tail. */
+export function envoys(): Scene {
   const p = new Painter(), W = 300;
-  const L: [number, number, Partial<Man> & { head: Head }][] = [
-    [64, 0.72, { robe: C.lapis, long: 36, belt: C.gold, head: { size: 'm', wig: 'tail', band: C.white, beard: true }, way: 1 }],
-    [94, 0.8, { kilt: C.ochre, sash: C.green, head: { size: 'm', wig: 'cap', band: C.green }, way: 'never' }],
-    [122, 0.62, { skin: F, robe: C.green, long: 40, head: { skin: F, wig: 'long', band: C.ochre, top: 'bun' }, way: 'eyes' }],
-    [152, 0.84, { kilt: C.white, pelt: true, head: { size: 'm', wig: 'short', hair: GREY, band: C.ochre, beard: true, top: 'feather' }, way: 3 }],
-    [180, 0.42, { kilt: C.gold, head: { wig: 'tail', band: C.gold }, way: 0 }],
-    [206, 0.76, { skin: F, robe: C.ochre, long: 41, belt: C.white, head: { size: 'm', skin: F, wig: 'wrap', band: C.lapis }, way: 'shy' }],
-    [236, 0.7, { kilt: C.lapis, sash: C.white, head: { size: 'm', wig: 'bald', beard: true }, way: 5 }],
-  ];
-  // (the child walks free of it)
-  p.string(L.filter(([, k]) => k > 0.5).map(([x, k]) => [x, 64 * k] as P2).flatMap((q, i, l) => i + 1 < l.length ? [q, [(q[0] + l[i + 1][0]) / 2, Math.min(q[1], l[i + 1][1]) - 9] as P2] : [q]), WOOD, 2);
-  L.forEach(([x, k, m], i) => p.man({ x, k, f: -1, neck: [i % 3 === 1 ? 2 : 0, 69], feet: i % 2 ? WALK : [[-6, 0], [6, 0]], hands: i % 2 ? [[-7, 46], [-5, 44]] : [[11, 46], [12, 44]], elbows: i % 2 ? [-1, -1] : [1, 1], collar: '', ...m }, (at, l) => { if (l && k > 0.5) { const a = at([0, 66]); p.box(a[0] - 4, a[1], 8, 2, WOOD, null); } }));
-  p.man({ x: 26, k: 0.86, f: 1, feet: WALK, hands: [[17, 60], [16, 40]], kilt: C.white, belt: C.lapis, collar: C.gold, head: { size: 'm', wig: 'long', band: C.lapis }, way: 'last' }, (at, l) => { if (!l) { p.string([at([19, 98]), at([15, 2])], WOOD, 2.6); p.poly([at([15, 96]), at([20, 110]), at([24, 96])], C.gold); } });
-  p.man({ x: 278, k: 0.8, f: -1, feet: STAND, hands: [[17, 54], [16, 62]], kilt: C.white, long: 38, belt: C.ochre, collar: C.lapis, sash: C.lapis, head: { size: 'm', wig: 'short', band: C.white }, way: 2 }, (at, l) => { if (!l) p.poly([at([12, 50]), at([28, 54]), at([26, 72]), at([10, 68])], C.white); else p.string([at([16, 62]), at([20, 72])], C.ochre, 2); });
-  // (their walls, small, on the hill above: a town with its gate shut)
-  p.poly([[108, 82], [118, 90], [188, 92], [202, 82]], TAN);
-  p.box(126, 88, 52, 13, C.white); for (let i = 0; i < 7; i++) p.box(126 + i * 7.6, 101, 4, 4, C.white); p.box(147, 88, 9, 10, C.ochre);
-  column(p, 6, 88, 110, 3); column(p, 226, 78, 110, 5); column(p, 242, 78, 110, 8);
-  return p.scene('captives', W);
+  // he who is given it all, on his seat
+  p.box(6, 0, 28, 28, C.lapis); p.box(10, 5, 9, 9, C.gold); p.box(4, 28, 5, 18, C.lapis);
+  p.man({ x: 25, k: 0.86, f: 1, hip: [0, 34], neck: [0, 59], feet: [[17, 0], [21, 0]], hands: [[18, 50], [13, 38]], kilt: C.white, long: 36, belt: C.gold, collar: C.lapis, head: { size: 'l', wig: 'king', beard: true }, way: 'last' }, (at, l) => { if (!l) p.string([at([18, 74]), at([18, 6])], C.gold, 2.6); });
+  // the first of them, the giraffe's lead loose in his hand
+  p.man({ x: 66, k: 0.72, f: -1, neck: [2, 69], feet: [[-6, 0], [6, 0]], hands: [[18, 62], [-11, 58]], elbows: [1, -1], robe: C.green, long: 37, belt: C.gold, collar: C.gold, sash: C.white, head: { size: 'm', wig: 'wrap', band: C.ochre, beard: true }, way: 1 }, (at, l) => { if (l) { p.oval(...at([19, 66]), 5, 4, C.gold); } });
+  p.string([[74, 42], [84, 56], [88, 84]], WOOD, 1.4);
+  p.beast(112, 0, 1, -1, F, [[[12, 40], [13, 20], [12, 0]], [[-14, 38], [-16, 20], [-13, 0]], [[8, 40], [6, 20], [7, 0]], [[-17, 38], [-22, 20], [-20, 0]]], [[-21, 34], [10, 36], [17, 46], [24, 90], [15, 90], [6, 60], [-20, 52]], [[-20, 50], [-26, 40], [-27, 28]], '#cf9444');
+  for (const [x, y, a, b] of [[101, 48, 4, 3], [110, 45, 4, 3], [120, 46, 4, 4], [105, 40, 3, 2], [115, 39, 4, 2], [127, 42, 3, 3], [99, 58, 3, 3], [96, 67, 3, 3], [94, 76, 2.4, 3], [92, 84, 2, 2.4]] as [number, number, number, number][]) p.oval(x, y, a, b, '#a8562a', null);
+  p.look(90, 89, -1, { beast: 'giraffe' }, 3);
+  // the child, both hands to the tail
+  p.man({ x: 153, k: 0.4, f: -1, hip: [-3, 42], neck: [-6, 66], feet: [[4, 0], [-6, 0]], hands: [[30, 72], [28, 66]], kilt: C.ochre, collar: C.gold, head: { wig: 'tail', band: C.green }, way: 2 });
+  // below: the leopard and the one who walks with it, a hand on its back; two and their jar
+  p.beast(188, 0, 0.62, -1, C.gold, [[[18, 22], [22, 0]], [[-18, 22], [-24, 0]], [[13, 22], [10, 0]], [[-22, 22], [-16, 0]]], [[-26, 20], [18, 18], [27, 28], [22, 38], [-22, 36], [-28, 30]], [[-26, 34], [-38, 26], [-46, 36]], '#cf9444');
+  for (const [x, y] of [[176, 18], [181, 14], [186, 19], [191, 15], [196, 19], [201, 15], [183, 21], [198, 22]] as P2[]) p.oval(x, y, 1.6, 1.4, C.line, null);
+  p.look(171, 19, -1, { beast: 'leopard' }, 5);
+  p.man({ x: 216, k: 0.55, f: -1, skin: '#b4623a', feet: WALK, hands: [[24, 40], [10, 50]], kilt: C.lapis, belt: C.white, collar: C.green, sash: C.ochre, head: { skin: '#b4623a', wig: 'short', band: C.gold }, way: 'shy' });
+  p.poly([[251, 3], [264, 3], [272, 24], [266, 41], [268, 47], [247, 47], [249, 41], [243, 24]], C.ochre); p.box(246, 25, 24, 6, C.gold, null); p.box(247, 17, 22, 3, C.lapis, null);
+  p.man({ x: 240, k: 0.55, f: 1, hip: [-4, 38], neck: [2, 62], feet: [[-14, 0], [7, 0]], hands: [[15, 16], [12, 44]], kilt: C.white, collar: '', head: { wig: 'cap', band: C.lapis }, way: 'never' });
+  p.man({ x: 279, k: 0.57, f: -1, hip: [-4, 38], neck: [1, 62], feet: [[-15, 0], [6, 0]], hands: [[16, 14], [13, 46]], kilt: C.green, belt: C.gold, collar: '', head: { wig: 'bald', beard: true }, way: 4 });
+  // above: the tree, its basket on two poles; the keeper, one ape on his shoulders and one at his heel
+  p.ground(144, W, 56, C.ochre);
+  p.string([[158, 76], [218, 76]], WOOD, 2.6);
+  p.string([[188, 82], [187, 94]], WOOD, 3);
+  for (const [x, y, a] of [[179, 95, 8], [196, 96, 8], [187, 102, 10]] as [number, number, number][]) p.oval(x, y, a, a * 0.7, C.green);
+  for (const [x, y] of [[178, 96], [186, 104], [195, 98], [190, 98]] as P2[]) p.oval(x, y, 1.4, 1.4, C.gold, null);
+  p.poly([[180, 70], [196, 70], [199, 83], [177, 83]], C.gold); p.string([[179, 77], [198, 77]], C.line, 1); p.string([[184, 71], [182, 82]], C.line, 1); p.string([[192, 71], [194, 82]], C.line, 1);
+  p.man({ x: 161, y: 56, k: 0.47, f: -1, feet: WALK, hands: [[8, 46], [2, 46]], robe: C.white, long: 34, belt: C.lapis, collar: C.ochre, head: { wig: 'long', band: C.white }, way: 6 });
+  p.man({ x: 216, y: 56, k: 0.47, f: -1, feet: [[-7, 0], [10, 0]], hands: [[8, 46], [4, 46]], kilt: C.ochre, long: 26, belt: C.gold, collar: C.lapis, head: { wig: 'short', hair: GREY, band: C.green, beard: true }, way: 'never' });
+  p.man({ x: 252, y: 56, k: 0.46, f: -1, feet: WALK, hands: [[14, 52], [-10, 50]], elbows: [1, -1], kilt: C.gold, belt: C.lapis, collar: C.white, pelt: true, head: { wig: 'tail', band: C.ochre }, way: 'eyes' });
+  p.poly([[256, 88], [264, 86], [269, 95], [266, 102], [259, 100]], '#7c6b58'); p.string([[266, 90], [272, 84], [270, 78]], '#7c6b58', 1.8);
+  // (it looks back at the other: so that all see it turn)
+  p.look(262, 101, 1, { beast: 'ape' }, 0);
+  p.beast(284, 56, 0.44, -1, '#7c6b58', [[[10, 18], [13, 0]], [[-10, 14], [-13, 0]]], [[-16, 12], [10, 14], [17, 26], [8, 34], [-14, 24]], [[-14, 20], [-24, 28], [-28, 18]]);
+  p.look(275, 67, -1, { beast: 'ape', tint: '#b98a5a' }, 1);
+  return p.scene('envoys', W);
 }
 
 /** 7. THE EMBALMERS: one lies wrapped on the lion bed; the jackal bends over him; under it four jars whose lids are heads. */
@@ -455,7 +472,7 @@ export function archer(i: number, low: boolean): Scene {
 }
 
 export const SCENES: Record<string, () => Scene> = {
-  boat, harvest, weighing, music, hunt, captives, embalmers, building, pharaoh, waiting, gifts, lioness, nightboat, hours,
+  boat, harvest, weighing, music, hunt, envoys, embalmers, building, pharaoh, waiting, gifts, lioness, nightboat, hours,
   building_begun: () => unfinished(building(), 0.42), boat_begun: () => unfinished(boat(), 0.3), harvest_begun: () => unfinished(harvest(), 0.36),
 };
 /** THE WHITE SHAPE one leaves behind it: bare plaster, cracked round. */
