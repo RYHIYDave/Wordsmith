@@ -27,7 +27,7 @@ for k in range(3):
         for q in range(cw // 10): d.rectangle((x + 30 + q * 40, y + 36 + ch * z, x + 30 + q * 40 + 39, y + 36 + ch * z + 8), fill=[(240, 90, 90), (250, 240, 220)][q & 1])
     y += ch * z + 46
 for t in ["Sizes in dots, today | was | now (today's props: their pictures' own size, some empty edge in it; mine reckoned from their measures):",
-          "a cliff's course, high: some 9 | 57 | 11      its block, long: no upright joints but the drill's | 48 to 77 | 19 to 30      a paving slab, long: 1 to 2 tiles | 1.6 to 6 | 0.7 to 2",
+          "a cliff's bed, high (today's measured on the picture): 27 | 57 | 11      its block, long: 14 to 50 | 48 to 77 | 19 to 30      a paving slab, long: 1 to 2 tiles | 1.6 to 6 | 0.7 to 2",
           "the hoist on the floor: 196 | 215 | 185      the hoist at the edge: none today | 290 | 215      a tent, wide: 116 | 134 | 113      a pine, high: 83 to 129 | to 141 | to 113",
           "the scaffold: 128 | 121 | 121      a ladder: 132 | 85 | 85      a barrel: 54 | 48 | 48      cut blocks, two on one another: 92 | 77 | 77      the traps: today's own pictures"]:
     d.text((8, y + 4), t, fill=(236, 230, 220), font=F(21)); y += 40
