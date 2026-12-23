@@ -29,6 +29,9 @@ const ROT7 = ramp7('#07070d', '#0f0e18', '#1a1722', '#2a2430', '#413a40', '#665c
 const SAC7 = ramp7('#16300a', '#2e5a10', '#5a8e18', '#94c626', '#c6e63e', '#e8f88a', '#fcffd8');
 const SMOKE7 = ramp7('#0c0418', '#1a0828', '#300d38', '#52154a', '#86245e', '#cc4478', '#ff9cbc');
 
+/** His shade's hair and beard: the palest smoke, or his face is lost in him. */
+const WISP7 = ramp7('#3a1450', '#64287a', '#9a4a9c', '#d080ba', '#f4b4d4', '#ffdcea', '#ffffff');
+
 // --- THINGS ------------------------------------------------------------------------------------------------------------------------------------------------
 /** POWER'S HAMMER: an iron head with a struck face at either end, bound twice, split and glowing in the splits; a haft wrapped in leather. `h` the way its face looks, `up` along the haft. */
 function great(b: Solid7, head: V3, up: V3, face: V3, heat: number, k = 1, haft = 92, ramp: readonly RGB[] = HEAT7): void {
@@ -140,7 +143,7 @@ const A: Record<string, Actor> = {
   stand: { fr: () => onFoot('stand', Q({ pitch: -8, bend: -14, faceUp: 20, rx: 6, ry: -20, rz: 4, re: 10, lx: 8, ly: 21, lz: 6, le: 10, tilt: -20, out: 40, low: 30, lfx: 12, rfx: -12 })), view: 'toward' },
   strike: { fr: () => onFoot('strike', Q(STRUCK)), view: 'side' },
   end1: { fr: fr0('death', 24), view: 'toward' }, end2: { fr: fr0('death', 38), view: 'toward' },
-  shEnd: { fr: () => onFoot('shEnd', Q({ pitch: 14, bend: 22, faceUp: -22, hunch: 10, rx: 22, ry: -9, rz: -8, re: 10, lx: 22, ly: 9, lz: -8, le: 10, ...HANDS })), shade: true, view: 'toward', more: (b, M) => { b.lamp = { at: at3(M.s.neck, M.s.chest[0], 26), r: 50, k: 1.2, ramp: [1, 2, 3, 4, 5].map((i) => SMOKE7[i]) }; } },
+  shEnd: { fr: () => onFoot('shEnd', Q({ pitch: 8, bend: 14, faceUp: 6, hunch: 6, rx: 22, ry: -9, rz: -8, re: 10, lx: 22, ly: 9, lz: -8, le: 10, ...HANDS })), shade: true, view: 'toward', more: (b, M) => { b.lamp = { at: at3(M.s.neck, M.s.chest[0], 26), r: 50, k: 1.2, ramp: [1, 2, 3, 4, 5].map((i) => SMOKE7[i]) }; } },
   shS: { fr: () => onFoot('shS', Q({ pitch: -4, bend: -8, faceUp: 6, rx: 8, ry: -20, rz: -2, re: 10, lx: 8, ly: 21, lz: -2, le: 10, lfx: 9, rfx: -9, ...HANDS })), shade: true, view: 'toward' },
   // THINGS ALONE
   hamUp: thing((b) => great(b, [0, 0, 0], norm([0.86, 0, -0.5]), [0, 0, -1], 0.65, 1.0, 88)), hamDown: thing((b) => great(b, [0, 0, 31], norm([0.93, 0.1, -0.36]), [0, 0, -1], 1, 1.0, 88)),
@@ -164,11 +167,11 @@ for (const [name, a] of Object.entries(A)) {
   if (!a.fr) { b = new Solid7(); b.fire = FIRE1; a.more?.(b, null as never, keys); }
   else {
     const fr = a.fr(); b = build(fr, { noTongs: a.shade, veins: a.veins, shade: a.shade || undefined }).b;
-    if (a.shade) { for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff5c90', '#ff7aa6', '#ff9cc0', '#ffbcd4', '#ffd8e6', '#fff0f6', '#ffffff'); q.lift = 0.3; continue; } q.ramp = SMOKE7; q.gloss = undefined; q.edge = false; q.lift = (q.lift ?? 0) - 0.1; if (q.whole) q.whole = 9; } b.glows.length = 0; b.lamp = { at: at3(lerp3(fr.M.s.ribs, fr.M.s.neck, 0.3), fr.M.s.chest[0], 15), r: 40, k: 1.3, ramp: [1, 2, 4, 5, 6].map((i) => SMOKE7[i]) }; }
+    if (a.shade) { for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff5c90', '#ff7aa6', '#ff9cc0', '#ffbcd4', '#ffd8e6', '#fff0f6', '#ffffff'); q.lift = 0.3; continue; } q.ramp = q.ramp[0][0] === 0x24 && q.ramp[0][2] === 0x46 ? WISP7 : SMOKE7; q.gloss = undefined; q.edge = false; q.lift = (q.lift ?? 0) - 0.1; if (q.whole) q.whole = 9; } b.glows.length = 0; b.lamp = { at: at3(lerp3(fr.M.s.ribs, fr.M.s.neck, 0.3), fr.M.s.chest[0], 15), r: 40, k: 1.3, ramp: [1, 2, 4, 5, 6].map((i) => SMOKE7[i]) }; }
     a.more?.(b, fr.M, keys); const s = fr.M.s; Object.assign(keys, { handR: s.handR, handL: s.handL, head: s.head, chest: lerp3(s.ribs, s.neck, 0.4), stone: fr.M.held.head, butt: fr.M.held.butt });
   }
-  // (its breath is laid on afterwards)
-  { const nm = b.partNames(); for (const q of b.tris) if (nm[q.g] === 'puff') (q as { p: unknown }).p = [[0, 0, 30], [0, 0, 30], [0, 0, 30]]; }
+  // (its breath is laid on afterwards; a raised fist's anvil horn reads as a finger held up: his shade has none)
+  { const nm = b.partNames(); for (const q of b.tris) if (nm[q.g] === 'puff' || (a.shade && nm[q.g] === 'horn')) (q as { p: unknown }).p = [[0, 0, 40], [0, 0, 40], [0, 0, 40]]; }
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, k));
   for (const s of b.stuffs) if (s.whole) s.whole *= k;
   for (const g of b.glows) { g.a = mul(g.a, k); g.b = mul(g.b, k); g.r *= k; }

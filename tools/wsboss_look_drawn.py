@@ -1,5 +1,5 @@
 # THE WARPED WORDSMITH: TODAY AND NEW, DRAWN, as two pages: his fight as it is, every move beside how it could look. Nothing of the new is built.
-#   godot ... -- --only=wsbossanew --what=today --zoom=1.5 --shots=<dir>/today (and --zoom=1 into <dir>/today1);  --what=hall --zoom=1 (1.5) --shots=<dir>/hall1 (hall1.5)
+#   (the window at --phone=1899x878: more of the hall at the same dots) godot ... -- --only=wsbossanew --what=today --zoom=1.5 --shots=<dir>/today (and --zoom=1 into <dir>/today1);  --what=hall --zoom=1 (1.5) --shots=<dir>/hall1 (hall1.5)
 #   npx tsx tools/wsboss_look_drawn.ts <dir>/act;  the hero's fire (art/attacks-anew, godot/assets/attacks/fire.png and .json) as <dir>/fire.png and .json
 #   python3 tools/wsboss_look_drawn.py <dir> <out dir> [names of rows]
 import json, math, os, random, sys
@@ -21,7 +21,7 @@ TEAR = hx('#fff2d8', '#ecd6b8', '#c4aa94', '#927e7c', '#685a6c', '#463c52', '#2c
 FJ = json.load(open(f'{S}/fire.json'))['pics']; FP = np.rint(np.asarray(Image.open(f'{S}/fire.png').convert('L')) / 24.9).astype(int)
 class P(F.Panel):
     def __init__(p, w=625, zoom='1.5', h=290, **k):
-        F.W, F.H = w, h; p.w = w; p.h = h; k.setdefault('beam', 0.3); super().__init__(zoom, **k); p.top = []
+        F.W, F.H = w, h; p.w = w; p.h = h; k.setdefault('beam', 0.1); k.setdefault('amb', 0.66); super().__init__(zoom, **k); p.top = []
     def blank(p): return np.zeros((p.h, p.w, 4), np.uint8)
     def lay_(p, a): p.lay.alpha_composite(Image.fromarray(a))
     # --- fire: the hero's own, monstrous ---
@@ -124,7 +124,7 @@ class P(F.Panel):
         gone = n < low * 0.98 - 0.02; k = m & ~gone; o[k] = full[k]; o[k, 3] = alpha
         # (it is smoke: thin where the smoke in it is thin, so that the hall comes through; brightest at its heart; its lit side has an edge of light, its lower half none)
         q = np.asarray([full[..., i].astype(np.float32) for i in range(3)]).transpose(1, 2, 0); heart = np.clip(1.15 - np.hypot((xx - (x + 200 + 10 * z)) / (62 * z), (yy - (ft - 150 * z)) / (74 * z)), 0, 1)
-        v = np.floor(np.clip(n * 1.5 - 0.25, 0, 0.999) * 4) / 3; q = q * (0.62 + 0.46 * v[..., None]) * (1 + 0.55 * np.floor(heart * 4)[..., None] / 4) + np.array(core[3]) * (0.16 * np.floor(heart * 4) / 4)[..., None]
+        v = np.floor(np.clip(n * 1.5 - 0.25, 0, 0.999) * 4) / 3; q = q * (0.62 + 0.46 * v[..., None]) * (1 + 0.3 * np.floor(heart * 4)[..., None] / 4) + np.array(core[3]) * (0.07 * np.floor(heart * 4) / 4)[..., None]
         o[k, :3] = np.clip(q[k], 0, 255).astype(np.uint8); o[k, 3] = np.clip(alpha * (0.66 + 0.4 * v[k] + 0.3 * heart[k]), 0, 250).astype(np.uint8)
         er = k & (low < 0.05) & (np.roll(k, 1, 0) & ~np.roll(k, -1, 1) | ~np.roll(k, 1, 0)); o[er, :3] = (o[er, :3] * 0.4 + np.array(core[3]) * 0.6).astype(np.uint8); o[er, 3] = 250
         # (the smoke it stands in)
@@ -138,7 +138,8 @@ class P(F.Panel):
         if sh: p._shadow(q, x - a['ax'] / k, y - a['ay'] / k, y, sh)
         p._paste(q, x - a['ax'] / k, y - a['ay'] / k)
     def star(p, name, x, y, col, r=60, k=0.7): p.put(name, x, y, sh=None); p.light(x, y + 40, r, k, col)
-    def out(p, dim=1.0): F.W, F.H = p.w, p.h; return p.done(dim)
+    def out(p, dim=1.0):
+        F.W, F.H = p.w, p.h; a = p.lit.min((0, 1)); q = p.lit - a; p.lit = a + 1.55 * (1 - np.exp(-q / 1.9)) * (q / np.maximum(q.max(-1, keepdims=True), 1e-3)) ** 0.8; return p.done(dim)
 
 L, LL = F.L, F.LL
 def cracked(p, x, y, n, r0, col=FIRE, seed=0, w=6, k=1.0, L_=90):
@@ -169,7 +170,7 @@ def r_stomp():
     return [(a, 'Hind legs under it, up it goes, its shadow over you.'), (b, 'Down with all its weight.'), (c, 'Three waves of torn-up floor run out, one behind the other.')]
 def r_power():
     a = P(at=(300, 170), amb=0.6, seed=31); a.light(120, 70, 200, 0.7, RED); a.light(420, 60, 170, 0.8); a.under('hamUp', 440, 262, (1.5, 0.75), 255); a.put('power1', 190, 268, sh=L); a.put('hamUp', 446, 112, sh=None); a.sparks(450, 150, 24, 60, FIRE, 1.0, math.pi / 2, 0.7); a.hero(1386, 470, 268, True, sh=None)
-    b = P(at=(300, 170), amb=0.6, seed=32); b.light(436, 246, 300, 1.4); cracked(b, 430, 256, 8, 26, FIRE, 5, 9, 1.0, 100); b.heave(430, 254, 104, 24, 34); b.put('power2', 170, 262, sh=LL); b.put('hamDown', 430, 268, sh=L); b.chips(430, 250, 50, 150, 0.9); b.sparks(430, 256, 90, 170, FIRE, 0.7); b.hero(1100, 540, 236, True, sh=L)
+    b = P(at=(300, 170), amb=0.6, seed=32); b.light(436, 246, 300, 1.4); cracked(b, 430, 256, 8, 26, FIRE, 5, 9, 1.0, 100); b.heave(430, 254, 104, 24, 34); b.put('power2', 170, 262, sh=LL); b.put('hamDown', 430, 268, sh=L); b.chips(430, 250, 50, 150, 0.9); b.sparks(430, 256, 90, 170, FIRE, 0.7); b.hero(1100, 496, 206, True, sh=L)
     c = P(at=(300, 170), amb=0.6, seed=33); c.light(470, 250, 240, 1.0); c.light(240, 268, 120, 0.4)
     cracked(c, 236, 268, 7, 14, FIRE, 6, 6, 0.4, 70); cracked(c, 390, 236, 7, 14, FIRE, 7, 6, 0.7, 70); cracked(c, 510, 262, 8, 20, FIRE, 8, 9, 1.0, 90); c.heave(510, 262, 82, 20, 30); c.put('power2', 90, 232, sh=LL); c.put('hamDown', 510, 274, sh=L); c.chips(510, 262, 34, 110, 0.9); c.hero(1914, 318, 286, sh=LL)
     return [(a, 'He heaves, and a hammer rises over you. Watch its shadow.'), (b, 'His fists fall, and it falls.'), (c, 'Three times, each on where you stood. The holes stay and glow.')]
@@ -193,12 +194,11 @@ def r_frost():
     for li, w in enumerate((-40, -20, 0, 20, 40)):
         for j in range(5): d = 34 + j * 36; S_.append(((['ice1', 'ice3', 'ice2', 'ice3', 'ice0'][j]), sx + math.cos(math.radians(w)) * d, sy + math.sin(math.radians(w)) * d * 0.62))
     grove(b, [q for q in S_ if q[2] < 286 and q[2] > 120]); b.sparks(sx, sy, 34, 60, FROST, 0.8); b.hero(1386, 540, 262, True, sh=L)
-    c = P(zoom='1', at=(330, 150), amb=0.6, seed=53); c.light(360, 160, 330, 1.2, FROST); ox, oy = 96, 156; an = np.degrees(np.arctan2((c.yy - oy) / 0.5, c.xx - ox)); r = np.hypot(c.xx - ox, (c.yy - oy) / 0.5); c.rime(np.clip(1.35 - np.abs(an) / 42, 0, 1) * np.clip((560 - r) / 200, 0, 1) * (r > 40)); c.fig('frost2', 70, 152, LL); S_ = []
-    for li, w in enumerate((-41, -20.5, 0, 20.5, 41)):
-        for j in range(8): d = 70 + j * 47; S_.append((['ice0', 'ice1', 'ice3', 'ice2', 'ice2', 'ice4', 'ice4', 'ice2'][j], ox + math.cos(math.radians(w)) * d, oy + math.sin(math.radians(w)) * d * 0.62))
-    for n, x, y in sorted(S_, key=lambda q: q[2]): c.fig(n, x, y, (0.5, -0.25), 1.5 if n == 'ice4' else 1.25)
-    c.hero(1056, 392, 118, sh=None); c.steam(330, 160, 300, 100, 0.34, 4, ((60, 84, 140), (100, 140, 196), (160, 200, 236), (220, 240, 252)))
-    return [(a, 'Up go the tongs, white with cold.'), (b, 'The boar kneels, he drives them into the floor. Ice runs out.'), (c, 'Five ridges burst up. Between them there is room.')]
+    c = P(zoom='1', at=(330, 150), amb=0.6, seed=53); c.light(360, 160, 330, 1.2, FROST); ox, oy = 96, 156; an = np.degrees(np.arctan2((c.yy - oy) / 0.5, c.xx - ox)); r = np.hypot(c.xx - ox, (c.yy - oy) / 0.5); c.rime(0.72 * np.clip(1.35 - np.abs(an) / 52, 0, 1) * np.clip((560 - r) / 200, 0, 1) * (r > 40)); c.fig('frost2', 70, 152, LL); S_ = []
+    for li, w in enumerate((-52, -27, 0, 27, 52)):
+        for j in range(8): d = 70 + j * 47; S_.append((['ice0', 'ice0', 'ice1', 'ice3', 'ice1', 'ice3', 'ice2', 'ice1'][j], ox + math.cos(math.radians(w)) * d * (1.12 if li in (0, 4) else 1), oy + math.sin(math.radians(w)) * d * 0.5))
+    for n, x, y in sorted(S_, key=lambda q: q[2]): c.fig(n, x, y, (0.5, -0.25), 1.35)
+    c.hero(1056, 420, 190, sh=L);     return [(a, 'Up go the tongs, white with cold.'), (b, 'The boar kneels, he drives them into the floor. Ice runs out.'), (c, 'Five ridges burst up. Between them there is room.')]
 def r_bolt():
     a = P(at=(300, 170), amb=0.55, seed=61); k = A['bolt1']['keys']['stone']; X, Y = 210, 268; a.light(X, 120, 330, 1.2, BL); a.put('bolt1', X, Y, sh=L); a.strike(X + k[0] + 60, -6, X + k[0], Y + k[1], 7, 5, 3); a.strike(X + k[0] - 4, Y + k[1], X - 80, 60, 2, 8, 2); a.strike(X + k[0], Y + k[1] + 6, X + 74, 70, 2, 11, 2); a.sparks(X + k[0], Y + k[1], 50, 80, BOLT); a.hero(1386, 500, 266, True, sh=L)
     def orb(q, x, y, r, seed):
@@ -227,22 +227,22 @@ def r_fall():
     c = P(at=(290, 170), amb=0.56, seed=83); k = A['fall3']['keys']['stone']; c.light(470, 250, 280, 1.3); cracked(c, 130 + k[0], 264, 7, 14, FIRE, 4, 8, 1, 80); c.heave(130 + k[0], 262, 84, 20, 30); c.put('fall3', 130, 252, sh=LL)
     m = (sn(c.xx / 7, c.yy / 5, 3) > 0.35 + 0.5 * np.clip((c.xx + 10) / 150, 0, 1)) & (c.xx < 160) & (np.asarray(c.lay)[..., 3] > 0) & (np.asarray(c.lay)[..., :3].std(-1) < 14); q = np.asarray(c.lay).copy(); q[m, 3] = 0; c.lay = Image.fromarray(q); c.d = ImageDraw.Draw(c.lay)
     for i in range(70): x, y = c.R.uniform(-10, 170), c.R.uniform(40, 230); s = c.R.choice([1, 2, 2, 3]); c.d.rectangle([x, y, x + s, y + s], fill=(c.R.choice([(150, 146, 156), (104, 100, 116), (190, 186, 194)])) + (255,))
-    c.chips(130 + k[0], 256, 30, 110); c.sparks(130 + k[0], 258, 50, 110, FIRE, 0.7); c.hero(1111, 566, 176, True, sh=None)
+    c.chips(130 + k[0], 256, 30, 110); c.sparks(130 + k[0], 258, 50, 110, FIRE, 0.7); c.hero(1111, 528, 170, True, sh=None)
     return [(a, 'Killed in full run. It goes down, and he goes over its head.'), (b, 'He goes back. His iron hand on its brow.'), (c, 'It falls to ash behind him, and he comes for you on foot.')]
 SM = ((52, 40, 70), (92, 78, 112), (150, 142, 172), (214, 212, 230))
 def r_meld():
     W = 470
-    a = P(W, at=(260, 170), amb=0.5, seed=91); a.light(230, 90, 250, 0.9); a.shade('shA', 112, 254, seed=1, wisps=1.3); a.put('meldA', 250, 276, sh=L); k = A['meldA']['keys']['stone']; a.flame('flame2', 250 + k[0], 276 + k[1] + 18, 1.55, 5); a.sparks(250 + k[0], 276 + k[1] - 30, 24, 50); a.hero(2343, 420, 272, sh=L)
-    b = P(W, at=(260, 170), amb=0.5, seed=92); b.light(200, 60, 260, 1.0, FROST); b.light(330, 180, 160, 0.7); k = b.shade('shB', 122, 258, seed=2); b.put('iceStar', k['handL'][0] + 16, k['handL'][1] + 2, sh=None); b.sparks(k['handL'][0] + 14, k['handL'][1], 30, 64, FROST); b.put('meldB', 280, 276, sh=L); q = A['meldB']['keys']['stone']; b.flame('flame2', 280 + q[0], 276 + q[1] + 18, 1.4, 7, lean=0.12); b.hero(2343, 430, 276, sh=L)
+    a = P(W, at=(260, 170), amb=0.5, seed=91); a.light(230, 90, 250, 0.9); a.shade('shA', 112, 254, seed=1, wisps=1.3); a.put('meldA', 250, 276, sh=L); k = A['meldA']['keys']['stone']; a.flame('flame2', 250 + k[0], 276 + k[1] + 18, 1.55, 5); a.sparks(250 + k[0], 276 + k[1] - 30, 24, 50); a.hero(2343, 405, 268, sh=L)
+    b = P(W, at=(260, 170), amb=0.5, seed=92); b.light(200, 60, 260, 1.0, FROST); b.light(330, 180, 160, 0.7); k = b.shade('shB', 122, 274, seed=2); b.put('iceStar', k['handL'][0] + 16, max(50, k['handL'][1] + 2), sh=None); b.sparks(k['handL'][0] + 14, k['handL'][1], 30, 64, FROST); b.put('meldB', 280, 276, sh=L); q = A['meldB']['keys']['stone']; b.flame('flame2', 280 + q[0], 276 + q[1] + 18, 1.4, 7, lean=0.12); b.hero(2343, 405, 268, sh=L)
     c = P(W, at=(260, 170), amb=0.5, seed=93); mx, my = 262, 92; c.light(mx + 60, my + 100, 260, 1.1); c.light(mx - 90, my + 60, 200, 0.9, FROST); k = c.shade('shC', 100, 262, seed=3); c.put('meldC', 296, 276, sh=L)
-    c.steam(mx, my, 104, 62, 0.95, 6, SM); c.flame('blast1', mx + 26, my + 26, 0.95, 5, lean=0.25); c.put('iceStar', mx - 26, my + 8, sh=None); c.sparks(mx, my, 50, 110, FIRE, 0.9, 0.1, 1.2); c.sparks(mx, my, 40, 100, FROST, 0.9, math.pi, 1.0); c.hero(1386, 430, 276, True, sh=L)
+    c.steam(mx, my, 104, 62, 0.95, 6, SM); c.flame('blast1', mx + 26, my + 26, 0.95, 5, lean=0.25); c.put('iceStar', mx - 26, my + 8, sh=None); c.sparks(mx, my, 50, 110, FIRE, 0.9, 0.1, 1.2); c.sparks(mx, my, 40, 100, FROST, 0.9, math.pi, 1.0); c.hero(1386, 412, 268, True, sh=L)
     d = P(W, at=(220, 170), amb=0.5, seed=94); X, Y = 136, 256; q = A['meldD']['keys']['stone']; sx, sy = X + q[0], Y + q[1] + 2; d.light(sx + 60, sy, 240, 1.2); d.light(sx - 80, sy - 20, 210, 1.0, FROST); d.rime(d.disc(sx - 60, sy, 160)); d.shade('shD', 70, 240, seed=4)
     for i, w in enumerate((-0.5, 0.1, 0.7)): d.fissure(sx + 10, sy, w, 170, 8, i, FIRE)
     for i, w in enumerate((-2.4, 2.6, 2.0)): d.fissure(sx - 10, sy, w, 130, 7, i + 5, FROST)
-    d.steam(sx + 10, sy - 60, 150, 92, 0.85, 8, SM); d.put('meldD', X, Y, sh=None); d.heave(sx, sy, 62, 14, 26); d.sparks(sx, sy, 60, 110, FIRE, 0.8); d.hero(1111, 416, 190, True, sh=None)
+    d.steam(sx + 10, sy - 60, 150, 92, 0.85, 8, SM); d.put('meldD', X, Y, sh=None); d.heave(sx, sy, 62, 14, 26); d.sparks(sx, sy, 60, 110, FIRE, 0.8); d.hero(1111, 374, 170, True, sh=None)
     return [(a, 'He calls the first word: fire. Behind him something gets up.'), (b, 'His shade, twice his height, calls the second: ice.'), (c, 'They bring the two together over his head.'), (d, 'And he drives both into the floor.')]
 def r_thunder():
-    a = P(940, at=(440, 165), amb=0.5, seed=101); a.light(330, 90, 360, 1.0, BL); k = a.shade('shHam', 250, 262, seed=5); a.put('meldC', 420, 272, sh=L); a.strike(420 + A['meldC']['keys']['stone'][0], 272 + A['meldC']['keys']['stone'][1], 90, 60, 4, 77, 5); a.strike(470, -8, 420 + A['meldC']['keys']['stone'][0], 272 + A['meldC']['keys']['stone'][1], 6, 78, 5)
+    a = P(940, at=(440, 165), amb=0.5, seed=101); a.light(330, 90, 360, 1.0, BL); k = a.shade('shHam', 250, 262, seed=5); a.put('meldC', 420, 272, sh=L); a.strike(150, -8, 84, 34, 7, 77, 5); a.light(90, 60, 130, 0.8, BL); a.strike(470, -8, 420 + A['meldC']['keys']['stone'][0], 272 + A['meldC']['keys']['stone'][1], 6, 78, 5)
     a.steam(430, -6, 560, 44, 1.0, 4, ((24, 20, 40), (40, 34, 62), (66, 58, 96), (110, 100, 150))); a.under('hamBolt', 690, 256, (1.4, 0.7), 220); a.hero(1386, 690, 262, True, sh=None)
     b = P(940, zoom='1.5', at=(440, 165), amb=0.5, seed=102); b.light(600, 240, 460, 1.5, BL); b.steam(430, -6, 620, 50, 1.0, 4, ((24, 20, 40), (40, 34, 62), (66, 58, 96), (120, 110, 160)))
     for x, y in ((250, 150), (330, 262), (820, 170)): cracked(b, x, y, 6, 10, BOLT, x, 5, 0.45, 54)
@@ -253,7 +253,7 @@ def r_avalanche():
     cs = ((70, 104, 170), (130, 170, 220), (190, 220, 246), (240, 250, 255))
     a = P(940, zoom='1', at=(470, 150), amb=0.55, seed=111); a.light(120, 120, 330, 1.0, FROST); a.rime(np.clip(1.2 - a.xx / 420, 0, 1)); grove(a, [('ice4', 60 + 26 * ((i * 7) % 5), 60 + 24 * i) for i in range(9)]); a.steam(70, 120, 150, 130, 0.8, 4, cs)
     for i in range(5): a.fissure(210, 60 + i * 44, 0.0, 330 - 30 * (i % 2), 5, i, FROST, False, hot=0.8, jag=0.35)
-    a.light(520, 262, 190, 0.5, FIRE); a.hero(1056, 560, 190, sh=L)
+    a.light(520, 262, 190, 0.5, FIRE); a.shade('shS', 436, 156, seed=3, z=0.6); a.fig('stand', 470, 168, L); a.hero(1056, 640, 206, sh=L)
     b = P(940, zoom='1', at=(470, 150), amb=0.55, seed=112); b.light(520, 130, 420, 1.3, FROST); b.rime(np.clip(1.25 - np.maximum(b.xx - 470 - 60 * np.sin(b.yy / 40), 0) / 150, 0, 1) * np.clip((250 - b.yy) / 40, 0, 1), 0.8); R = random.Random(12); L_ = []
     for i in range(44): y = 20 + 208 * ((i + R.random()) / 44); f = 610 - 0.0032 * (y - 120) ** 2; x = f - (0 if i % 3 == 0 else R.uniform(40, 560)); L_.append((R.choice(['rock3', 'ice4', 'iceBig']) if i % 3 == 0 else R.choice(['rock1', 'ice4', 'ice2', 'rock3', 'iceBig', 'rock0']), x, y))
     b.steam(280, 120, 340, 130, 0.62, 15, cs)
@@ -265,21 +265,21 @@ def r_blight():
     for i in range(9): a.fissure(sx + 6, sy, -1.2 + i * 0.3 + 0.1 * (i % 2), 290 - 24 * abs(i - 4), 9, i + 30, ROT, hot=0.9)
     a.shade('shStr', 36, 240, seed=8); a.put('strike', X, Y, sh=L); a.heave(sx + 90, sy - 6, 60, 12, 12, ROT); a.hero(1386, 800, 250, True, sh=L)
     b = P(940, at=(440, 165), amb=0.52, seed=122); b.light(520, 230, 430, 1.1, ROT); b.soak(b.disc(520, 210, 480), [(24, 38, 22), (32, 56, 22), (44, 78, 26)])
-    T = [('tree3', 430, 236), ('tree0', 560, 196), ('tree1', 690, 226), ('tree3', 610, 272), ('tree2', 350, 190), ('tree2', 790, 190), ('tree0', 830, 268), ('tree1', 480, 160)]
+    T = [('tree3', 430, 236), ('tree0', 560, 196), ('tree1', 690, 226), ('tree3', 610, 272), ('tree2', 790, 190), ('tree0', 830, 268), ('tree1', 480, 160)]
     for i in range(7): b.fissure(220, 236, -0.6 + i * 0.2, 420, 7, i + 50, ROT, hot=0.7)
     for n, x, y in sorted(T, key=lambda q: q[2]): b.heave(x, y, 34 if n != 'tree3' else 48, 10, 18, ROT); b.put(n, x, y, sh=(0.5, -0.25))
     b.chips(600, 180, 50, 240, 0.7); b.put('strike', 110, 262, sh=L); b.hero(1111, 724, 130, True, sh=None); b.steam(560, 276, 330, 16, 0.6, 5, ((26, 46, 18), (52, 88, 22), (100, 152, 34), (170, 214, 70)))
     return [(a, 'The blow opens the floor, and rot runs out along the cracks.'), (b, 'Then what is under it stands up: trees of root, right through the stones.')]
 def small(name):
     p = P(515, zoom='1', h=240, at=(258, 130), amb=0.56, seed=len(name) * 7); gs = ((26, 46, 18), (52, 88, 22), (100, 152, 34), (170, 214, 70)); C = (258, 130)
-    fig = lambda n, x, y, sh=L: p.fig(n, x, y, sh); him = lambda x, y, n='shS', dx=-34, col=PINK: (p.shade(n, x + dx, y - 14, col, seed=len(name), z=0.62), fig('stand', x, y))
+    fig = lambda n, x, y, sh=L: p.fig(n, x, y, sh); him = lambda x, y, n='shS', dx=-34, col=PINK: (p.shade(n, x + dx, y - 10, col, seed=len(name), z=0.6), fig('stand', x, y))
     if name == 'eruption':
         p.light(300, 150, 300, 1.3)
         for w in (-0.62, 0.0, 0.62): p.fissure(150, 130, w, 330, 9, int(w * 10) + 9, FIRE)
         for i, (x, y, k) in enumerate(((226, 92, 0.6), (300, 68, 0.75), (250, 134, 0.7), (346, 140, 1.0), (226, 172, 0.7), (300, 206, 0.95), (440, 134, 0.6))): p.heave(x, y, 34 * k, 9, 14); p.flame('column', x, y + 3, k, 3 + i, lean=0.05 * (i % 3 - 1)); p.chips(x, y - 90 * k, 9, 40, 1.0)
-        p.shade('shStr', 40, 128, seed=2, z=0.62); fig('strike', 110, 136); p.hero(1056, 396, 190, sh=L)
+        p.shade('shStr', 56, 128, seed=2, z=0.6); fig('strike', 110, 136); p.hero(1056, 396, 190, sh=L)
     elif name == 'hailstorm':
-        p.light(260, 140, 330, 0.9, FROST); p.rime(p.disc(258, 140, 260) * 0.8); him(110, 160)
+        p.light(260, 140, 330, 0.9, FROST); p.rime(p.disc(258, 140, 260) * 0.8); him(120, 186)
         for i in range(30): x, y = p.R.uniform(10, 505), p.R.uniform(44, 190); p.d.line([(x + 10, y - 34), (x + 2, y - 6)], fill=FROST[2] + (255,), width=2); p.fig('hail%d' % (i % 3), x, y)
         for x, y, i in ((170, 214, 0), (330, 96, 1), (420, 206, 2), (250, 190, 0)): p.chips(x, y, 10, 22, 0.8, FROST); p.put('ice0', x, y + 4, sh=None)
         for i, (x, y) in enumerate(((200, 120), (372, 156), (468, 100))): p.light(x, y, 80, 1.0, BOLT, wall=False); cracked(p, x, y, 5, 5, BOLT, i, 4, 1, 30); p.strike(x + 40 - 30 * i, -6, x, y, 5, i + 3, 5)
@@ -294,63 +294,64 @@ def small(name):
             for j in range(5): vein(x, y, j * math.tau / 5 + 0.4, 124, 1)
             p.light(x, y, 60, 0.8, ROT, wall=False); p.fig('trapSet', x, y + 8)
         for i, (x, y, x2, y2) in enumerate(((130, 80, 250, 60), (400, 84, 470, 150), (420, 200, 330, 170), (180, 204, 80, 160), (180, 204, 270, 220))): p.strike(x, y, x2, y2, 2, i + 60, 4, ((30, 80, 40), (110, 200, 60), (236, 250, 120), (255, 255, 240)))
-        him(262, 136); p.hero(1914, 316, 206, sh=L)
+        him(262, 176); p.hero(1914, 352, 196, sh=L)
     elif name == 'scald':
-        p.light(400, 90, 230, 1.2); p.light(110, 180, 230, 1.1, FROST); p.rime(p.disc(110, 180, 170)); p.steam(258, 122, 118, 66, 1.0, 3, SM); X, Y = 262, 104
-        p.trail(268, 100, 1, -0.16, 280, 32, seed=4); p.trail(286, 98, 1, -0.16, 210, 16, seed=9); ramp = hx('#ffffff', '#f0faff', '#c8ecff', '#92d2fa', '#5ca8ec', '#3c78cc', '#2c4c98', '#92d2fa'); p.trail(250, 110, -1, 0.42, 280, 30, ramp, 6)
-        for i in range(6): p.put('ice0' if i % 2 else 'ice1', 206 - i * 34, 146 + i * 14, sh=None)
-        him(262, 150); p.steam(258, 150, 104, 26, 0.8, 8, SM); p.hero(1056, 420, 200, sh=L)
+        p.light(400, 90, 230, 1.2); p.light(110, 180, 230, 1.1, FROST); p.rime(p.disc(110, 180, 170)); p.steam(258, 146, 118, 66, 1.0, 3, SM); X, Y = 262, 104
+        p.trail(268, 130, 1, -0.16, 280, 32, seed=4); p.trail(286, 128, 1, -0.16, 210, 16, seed=9); ramp = hx('#ffffff', '#f0faff', '#c8ecff', '#92d2fa', '#5ca8ec', '#3c78cc', '#2c4c98', '#92d2fa'); p.trail(250, 138, -1, 0.3, 280, 30, ramp, 6)
+        for i in range(6): p.put('ice0' if i % 2 else 'ice1', 200 - i * 34, 172 + i * 10, sh=None)
+        him(262, 178); p.steam(258, 178, 104, 26, 0.8, 8, SM); p.hero(1056, 420, 200, sh=L)
     elif name == 'fumes':
         p.light(258, 140, 260, 0.5, ROT)
         for i, (x, y) in enumerate(((90, 80), (420, 70), (110, 196), (258, 62))): p.steam(x, y, 78, 40, 0.95, i + 2, gs)
-        p.light(400, 180, 230, 1.4); him(256, 150); p.steam(400, 180, 100, 46, 0.9, 9, gs); p.flame('blast0', 404, 200, 1.35, 5); p.flame('blast1', 300, 214, 0.7, 4); p.sparks(360, 170, 60, 150, FIRE, 0.7); p.steam(456, 210, 50, 24, 0.9, 12, gs); p.hero(1056, 190, 214, sh=L)
+        p.light(400, 180, 230, 1.4); him(256, 176); p.steam(400, 180, 100, 46, 0.9, 9, gs); p.flame('blast0', 404, 200, 1.35, 5); p.flame('blast1', 300, 214, 0.7, 4); p.sparks(360, 170, 60, 150, FIRE, 0.7); p.steam(456, 210, 50, 24, 0.9, 12, gs); p.hero(1056, 190, 214, sh=L)
     elif name == 'wildfire':
         p.light(258, 140, 330, 1.2); Z = [(80, 90), (150, 190), (200, 70), (262, 214), (330, 76), (356, 176), (440, 110), (450, 206), (60, 150), (330, 128)]; E = [(0, 2), (2, 4), (4, 6), (6, 7), (7, 5), (5, 3), (3, 1), (1, 8), (8, 0), (4, 9), (9, 5)]
         for x, y in Z: p.scorch(x, y, 30)
         for i, (a, b) in enumerate(E): p.strike(*Z[a], *Z[b], 4, i + 70, 2, ((150, 40, 10), (240, 110, 20), (255, 226, 90), (255, 255, 236)))
         for i, (x, y) in enumerate(sorted(Z, key=lambda q: q[1])): p.burn(x, y + 4, 1.0 + 0.3 * (i % 3), i, 0.4)
-        him(242, 152); p.hero(1386, 392, 156, sh=L)
+        him(246, 178); p.hero(1386, 392, 156, sh=L)
     elif name == 'frostbite':
-        cs = ((52, 104, 110), (104, 170, 160), (176, 226, 200), (240, 255, 244)); p.rime(np.clip((np.hypot(p.xx - C[0], (p.yy - C[1]) / 0.5) - 60) / 90, 0, 1)); p.light(258, 140, 120, 0.8); p.light(258, 140, 330, 0.7, FROST); p.gale(C, 62, 420, 5, cs, 1.2, False); him(244, 150); p.hero(1056, 312, 158, sh=L)
+        cs = ((52, 104, 110), (104, 170, 160), (176, 226, 200), (240, 255, 244)); p.rime(np.clip((np.hypot(p.xx - C[0], (p.yy - C[1]) / 0.5) - 84) / 90, 0, 1)); p.light(258, 160, 120, 0.8); p.light(258, 140, 330, 0.7, FROST); p.gale((C[0], C[1] + 22), 78, 420, 5, cs, 1.2, False); him(246, 176); p.hero(1056, 330, 170, sh=L)
         for i in range(16): a, q = p.R.uniform(0, math.tau), p.R.uniform(110, 240); p.fig('hail%d' % (i % 2), 258 + math.cos(a) * q, 130 + math.sin(a) * q * 0.5)
-        p.gale(C, 62, 420, 5, cs, 1.2, True)
+        p.gale((C[0], C[1] + 22), 78, 420, 5, cs, 1.2, True)
     return p
 def r_end():
-    a = P(at=(300, 170), amb=0.5, seed=131); a.light(300, 180, 280, 1.0, PINK); a.shade('shEnd', 226, 250, seed=9, legs=1.3, wisps=1.8); a.put('end1', 372, 272, sh=L); a.sparks(372, 180, 40, 100, PINK); a.hero(1914, 540, 274, sh=L)
+    a = P(at=(300, 170), amb=0.5, seed=131); a.light(300, 180, 280, 1.0, PINK); a.shade('shEnd', 226, 250, seed=9, legs=1.0, wisps=1.8); a.put('end1', 372, 272, sh=L); a.sparks(372, 180, 40, 100, PINK); a.hero(1914, 540, 274, sh=L)
     b = P(at=(300, 170), amb=0.5, seed=132); b.light(312, 210, 420, 1.7, PINK); b.heave(312, 240, 150, 30, 30, PINK); cracked(b, 312, 240, 9, 16, PINK, 3, 8, 1, 120); b.put('end2', 312, 262, sh=None)
     PK = hx('#fff4f8', '#ffd0e0', '#ff9cc0', '#f45690', '#b82a62', '#6a1440', '#30102c', '#b82a62')
-    for i in range(22): t = i * 2.4; r = 34 + 46 * b.R.random(); b.trail(312 + math.cos(t) * r, 176 + math.sin(t) * r * 0.8, math.cos(t), math.sin(t) * 0.8, b.R.uniform(90, 210), b.R.uniform(5, 13), PK, i, 0.1)
-    b.put('end2', 312, 262, sh=None); b.chips(312, 180, 60, 230, 0.8); b.hero(1100, 530, 256, True, sh=L)
+    b.gale((312, 190), 26, 330, 9, [(110, 18, 58), (206, 48, 108), (255, 140, 182), (255, 226, 236)], 1.7)
+    for i in range(9): t = i * 2.4 + 0.5; r = 40 + 30 * b.R.random(); b.trail(312 + math.cos(t) * r, 180 + math.sin(t) * r * 0.7, math.cos(t + 0.7), math.sin(t + 0.7) * 0.6, b.R.uniform(70, 150), b.R.uniform(6, 15), PK, i, 0.15)
+    b.put('end2', 312, 262, sh=None); b.chips(312, 180, 60, 230, 0.8); b.hero(1100, 500, 256, True, sh=L)
     c = P(at=(300, 170), amb=0.42, beam=0.75, seed=133); cracked(c, 312, 240, 9, 16, PINK, 3, 7, 0.45, 110); c.scorch(312, 240, 50); W = ['w_flame', 'w_frost', 'w_lightning', 'w_poison']
     G = [((-1, 1), (-1, -1), (1, 0), (-1, 0.4)), ((0, 1), (0, -1), (1, -0.3), (0, 0.2)), ((-1, 1), (1, -1), (1, 1), (0, 0)), ((-0.7, 1), (-0.7, -1), (0.7, -0.4), (0.7, 1)), ((-1, 0), (0, -1), (1, 0), (0, 1), (-1, 0))]
     for i in range(34):
         u = i / 34; x, y = 312 + math.sin(i * 2.4) * (24 + 150 * u), 222 - 212 * u ** 0.85 + 14 * math.cos(i * 1.7); z = 9 - 6 * u; col = [(255, 150, 70), (170, 224, 255), (255, 236, 110), (196, 240, 90), (255, 130, 176)][i % 5]; k = (1 - 0.6 * u) * (0.35 if i % 4 == 3 else 1); q = [(x + a_ * z * 0.7, y + b_ * z) for a_, b_ in G[i % 5]]
         c.d.line(q, fill=tuple(int(v * k * 0.45) for v in col) + (255,), width=5); c.d.line(q, fill=tuple(int(v * k) for v in col) + (255,), width=2); c.light(x, y, 26, 0.25 * k, [col] * 5, wall=False)
     c.hero(0, 470, 262, True, sh=None)
-    return [(a, 'All his words burn in him at once. His shade holds him, and tears.'), (b, 'He falls in on himself, and the hall jumps.'), (c, 'His runes go up the shaft and go out, one by one.')]
+    return [(a, 'All his words burn in him at once. His shade comes apart.'), (b, 'He falls in on himself, and the hall jumps.'), (c, 'His runes go up the shaft and go out, one by one.')]
 # --- the pages -------------------------------------------------------------------------------------------------------------------------------------------------
 # (row: his move's name, one plain line, its two words, today's picture (folder, file, the middle of the cut), its moments)
 ROWS = {
-    'charge': ('THE CHARGE', 'Two or three runs down the hall on his boar, each faster. Then it stands winded.', None, ('today', 'charge_1', 0, 0), r_charge),
-    'gore': ('THE GORE', 'Too close to its head, and it hooks you away.', None, ('today', 'gore_1', 0, 0), r_gore),
-    'stomp': ('THE STOMP', 'It rears up and comes down. Three shocks run out over the floor.', None, ('today', 'stomp_1', 0, 0), r_stomp),
-    'power': ('POWER   “Kneel!”', 'A great hammer comes down three times on where you stand.', ('power',), ('today', 'power_2', 0, 0), r_power),
-    'flame': ('FLAME   “Burn!”', 'Burning stones fall over the whole hall, and it burns where they fell.', ('fire',), ('today', 'flame_1', 0, 0), r_flame),
-    'frost': ('FROST   “Be still.”', 'Five lines of ice burst out of the floor at you. Behind them it stays frozen.', ('frost',), ('today', 'frost_1', 0, 0), r_frost),
-    'lightning': ('LIGHTNING   “Storm, come!”', 'One great ball of storm drifts after you and strikes at you.', ('lightning',), ('today', 'lightning_1', 0, 0), r_bolt),
-    'poison': ('POISON   “Rot.”', 'Traps lie on the floor. Come near one and it snaps.', ('poison',), ('today', 'poison_1', 0, 0), r_rot),
-    'fall': ('THE BOAR DIES   “Rest, old friend. Your fury lives in me.”', 'At half his life. From here on he fights on foot.', None, ('today', 'fall_1', 0, 0), r_fall),
-    'meld': ('HE MELDS TWO WORDS', 'He calls one, his shade behind him calls the other. Out of the two comes a third. Here: FLAME and FROST make SCALD.', ('fire', 'frost'), ('today', 'meld_1', 0, 0), r_meld),
-    'thunder': ('THUNDER   “Hear me!”', 'Bolts that strike like a hammer, one after the other, on your heels.', ('power', 'lightning'), ('today1', 'thunder_1', 0, 0), r_thunder),
-    'avalanche': ('AVALANCHE   “Be buried.”', 'The whole hall is swept. One strip along the edge is safe.', ('power', 'frost'), ('today1', 'avalanche_1', 0, 0), r_avalanche),
-    'blight': ('BLIGHT   “Wither.”', 'Rot runs out under the floor, then it heaves up.', ('power', 'poison'), ('today1', 'blight_1', 0, 0), r_blight),
-    'end': ('HIS END', 'No blow any more. He falls in on himself.', None, ('today', 'death_1', 0, 0), r_end),
+    'charge': ('THE CHARGE', 'Two or three runs down the hall on his boar, each faster. Then it stands winded.', None, ('today', 'charge_2', 906, 384), r_charge),
+    'gore': ('THE GORE', 'Too close to its head, and it hooks you away.', None, ('today', 'gore_1', 887, 340), r_gore),
+    'stomp': ('THE STOMP', 'It rears up and comes down. Three shocks run out over the floor.', None, ('today', 'stomp_2', 880, 340), r_stomp),
+    'power': ('POWER   “Kneel!”', 'A great hammer comes down three times on where you stand.', None, ('today', 'power_2', 918, 356), r_power),
+    'flame': ('FLAME   “Burn!”', 'Burning stones fall over the whole hall, and it burns where they fell.', None, ('today', 'flame_2', 868, 312), r_flame),
+    'frost': ('FROST   “Be still.”', 'Five lines of ice burst out of the floor at you. Behind them it stays frozen.', None, ('today', 'frost_2', 930, 366), r_frost),
+    'lightning': ('LIGHTNING   “Storm, come!”', 'One great ball of storm drifts after you and strikes at you.', None, ('today', 'lightning_2', 880, 300), r_bolt),
+    'poison': ('POISON   “Rot.”', 'Traps lie on the floor. Come near one and it snaps.', None, ('today', 'poison_1', 945, 366), r_rot),
+    'fall': ('THE BOAR DIES   “Rest, old friend. Your fury lives in me.”', 'At half his life. From here on he fights on foot.', None, ('today', 'fall_1', 1040, 428), r_fall),
+    'meld': ('HE MELDS TWO WORDS', 'He calls one, his shade behind him calls the other. Out of the two comes a third. Here: FLAME and FROST make SCALD.', ('fire', 'frost'), ('today', 'meld_1', 790, 190), r_meld),
+    'thunder': ('THUNDER   “Hear me!”', 'Bolts that strike like a hammer, one after the other, on your heels.', ('power', 'lightning'), ('today1', 'thunder_0', 860, 330), r_thunder),
+    'avalanche': ('AVALANCHE   “Be buried.”', 'The whole hall is swept. One strip along the edge is safe.', ('power', 'frost'), ('today1', 'avalanche_1', 828, 380), r_avalanche),
+    'blight': ('BLIGHT   “Wither.”', 'Rot runs out under the floor, then it heaves up.', ('power', 'poison'), ('today1', 'blight_2', 868, 370), r_blight),
+    'end': ('HIS END', 'No blow any more. He falls in on himself.', None, ('today', 'death_0', 890, 235), r_end),
 }
 SMALL = {
-    'eruption': ('ERUPTION  “Rise, fire!”', ('power', 'fire'), ('today1', 'eruption_1', 0, 0), 'Three cracks, and fire stands up out of them.'), 'hailstorm': ('HAILSTORM  “Shatter!”', ('frost', 'lightning'), ('today1', 'hailstorm_1', 0, 0), 'A cloud over the hall: ice and lightning.'),
-    'contagion': ('CONTAGION  “Catch it.”', ('lightning', 'poison'), ('today1', 'contagion_1', 0, 0), 'Poison that jumps from vein to vein.'), 'scald': ('SCALD  “Boil.”', ('fire', 'frost'), ('today1', 'scald_1', 0, 0), 'A beam of fire, a beam of ice, turning. Steam round him.'),
-    'fumes': ('FUMES  “Breathe deep.”', ('fire', 'poison'), ('today1', 'fumes_1', 0, 0), 'Foul clouds. Then a spark.'), 'wildfire': ('WILDFIRE  “Ignite!”', ('fire', 'lightning'), ('today1', 'wildfire_1', 0, 0), 'Fires with lightning strung between them.'),
-    'frostbite': ('FROSTBITE  “Come closer.”', ('frost', 'poison'), ('today1', 'frostbite_1', 0, 0), 'A poisoned gale. Only close to him it is still.'),
+    'eruption': ('ERUPTION  “Rise, fire!”', ('power', 'fire'), ('today1', 'eruption_0', 950, 420), 'Three cracks, and fire stands up out of them.'), 'hailstorm': ('HAILSTORM  “Shatter!”', ('frost', 'lightning'), ('today1', 'hailstorm_1', 915, 340), 'A cloud over the hall: ice and lightning.'),
+    'contagion': ('CONTAGION  “Catch it.”', ('lightning', 'poison'), ('today1', 'contagion_1', 830, 390), 'Poison that jumps from vein to vein.'), 'scald': ('SCALD  “Boil.”', ('fire', 'frost'), ('today1', 'scald_1', 828, 350), 'A beam of fire, a beam of ice, turning. Steam round him.'),
+    'fumes': ('FUMES  “Breathe deep.”', ('fire', 'poison'), ('today1', 'fumes_1', 915, 420), 'Foul clouds. Then a spark.'), 'wildfire': ('WILDFIRE  “Ignite!”', ('fire', 'lightning'), ('today1', 'wildfire_1', 865, 400), 'Fires with lightning strung between them.'),
+    'frostbite': ('FROSTBITE  “Come closer.”', ('frost', 'poison'), ('today1', 'frostbite_1', 865, 385), 'A poisoned gale. Only close to him it is still.'),
 }
 INK, DIM, PINKT = (28, 24, 40), (90, 86, 104), (168, 28, 80)
 def cut(t, w, h):
@@ -377,14 +378,14 @@ def row(o, y, key):
 def smalls(o, y, keys):
     d = ImageDraw.Draw(o); w = 790
     for i, k in enumerate(keys):
-        nm, words, t, what = SMALL[k]; X, Y = 8 + (i % 3) * (w + 7), y + (i // 3) * 294; d.text((X, Y + 3), nm, font=FN(17), fill=PINKT); chips_(d, X + d.textlength(nm, font=FN(17)) + 12, Y + 4, words, 13); p = small(k)
+        nm, words, t, what = SMALL[k]; X, Y = 8 + (i % 3) * (w + 7), y + (i // 3) * 283; d.text((X, Y + 3), nm, font=FN(17), fill=PINKT); chips_(d, X + d.textlength(nm, font=FN(17)) + 12, Y + 4, words, 13); p = small(k)
         o.paste(cut(t, w - 515 - 7, 240), (X, Y + 26)); tag(o, X, Y + 26, 'TODAY', (200, 196, 210)); o.paste(p.out(), (X + w - 515, Y + 26)); tag(o, X + w - 515, Y + 26, 'NEW', (255, 208, 110)); d.rectangle([X + w - 520, Y + 26, X + w - 518, Y + 265], fill=PINKT); d.text((X + 2, Y + 268), what, font=FN(15, False), fill=INK)
     if len(keys) % 3 == 1:
-        X, Y = 8 + w + 7, y + (len(keys) // 3) * 294
+        X, Y = 8 + w + 7, y + (len(keys) // 3) * 283
         for j, t in enumerate(('What he does stays as it is: every move, its time, its reach, its line.', 'What is new is how he does it, what his words are made of, and what they do to the hall.', 'His shade stands behind him from the moment the boar is dead. For every meld it calls one of the two words.')): d.text((X + 30, Y + 92 + 34 * j), t, font=FN(19 if j < 2 else 19, False), fill=INK)
-    return y + -(-len(keys) // 3) * 294
+    return y + -(-len(keys) // 3) * 283
 def page(name, no, parts):
-    o = Image.new('RGB', (2400, 3600), (236, 235, 240)); d = ImageDraw.Draw(o); d.text((8, 8), 'THE WARPED WORDSMITH: TODAY AND NEW', font=FN(28), fill=INK); d.text((690, 17), f'His fight stays as it is. Only how it looks is new. Left: the game today. Right: drawn, not built yet.  {no} of 2.', font=FN(18, False), fill=DIM); y = 48
+    o = Image.new('RGB', (2400, 3600), (236, 235, 240)); d = ImageDraw.Draw(o); d.text((8, 8), 'THE WARPED WORDSMITH: TODAY AND NEW', font=FN(28), fill=INK); d.text((8 + d.textlength('THE WARPED WORDSMITH: TODAY AND NEW', font=FN(28)) + 22, 17), f'His fight stays as it is. Only how it looks is new. Left: the game today. Right: drawn, not built yet.  {no} of 2.', font=FN(18, False), fill=DIM); y = 48
     for f in parts: y = f(o, y)
     o = o.crop((0, 0, 2400, y + 4)); o.save(f'{OUT}/{name}', optimize=True); print(name, o.size)
 if __name__ == '__main__':

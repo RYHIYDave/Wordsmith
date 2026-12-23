@@ -27,7 +27,7 @@ const TODAY := [
 	["power", "power", [0.7, 1.3, 1.45], Vector2(3.6, 1.6), false, ""], ["flame", "flame", [1.0, 2.2, 2.9], Vector2(3.4, 2.0), false, ""], ["frost", "frost", [0.9, 1.2, 1.5], Vector2(4.4, 0.6), false, ""],
 	["lightning", "lightning", [0.9, 1.9, 2.5], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [1.0, 2.0, 3.0], Vector2(1.6, 1.4), false, ""],
 	["fall", "fall", [0.6, 1.8, 3.1], Vector2(6.0, 2.0), false, ""], ["meld", "meld", [0.6, 1.0, 1.15], Vector2(4.2, 0.8), true, "scald"],
-	["eruption", "meld", [3.0, 3.6, 4.2], Vector2(4.2, 0.8), true, "eruption"], ["hailstorm", "meld", [2.6, 3.4, 4.2], Vector2(4.2, 0.8), true, "hailstorm"], ["thunder", "meld", [2.4, 3.6, 4.7], Vector2(4.2, 0.8), true, "thunder"],
+	["eruption", "meld", [3.0, 3.6, 4.2], Vector2(4.2, 0.8), true, "eruption"], ["hailstorm", "meld", [2.6, 3.4, 4.2], Vector2(4.2, 0.8), true, "hailstorm"], ["thunder", "meld", [2.96, 3.03, 3.12], Vector2(4.2, 0.8), true, "thunder"],
 	["avalanche", "meld", [3.0, 3.8, 4.8], Vector2(4.2, 0.8), true, "avalanche"], ["contagion", "meld", [2.6, 3.6, 4.6], Vector2(4.2, 0.8), true, "contagion"], ["scald", "meld", [2.9, 4.2, 5.4], Vector2(4.2, 0.8), true, "scald"],
 	["blight", "meld", [2.4, 3.1, 3.6], Vector2(4.2, 0.8), true, "blight"], ["fumes", "meld", [3.2, 4.2, 4.9], Vector2(4.2, 0.8), true, "fumes"], ["wildfire", "meld", [3.2, 4.4, 5.5], Vector2(4.2, 0.8), true, "wildfire"],
 	["frostbite", "meld", [2.4, 3.6, 4.8], Vector2(4.2, 0.8), true, "frostbite"], ["death", "death", [0.7, 1.27, 1.6], Vector2(2.8, 1.8), true, ""],
