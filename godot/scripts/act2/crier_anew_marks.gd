@@ -243,7 +243,7 @@ void fragment() {
 		vec2 u = vec2((c.x - lean) / 26.0, y / 30.0 - t * 2.1);
 		float n = 0.6 * ns(u + seed) + 0.28 * ns(u * 2.1 + 3.0) + 0.12 * ns(u * 4.7);
 		float nl = 0.6 * ns(u + seed + vec2(-0.22, 0.16)) + 0.28 * ns(u * 2.1 + 3.0 + vec2(-0.4, 0.3)) + 0.12 * ns(u * 4.7);
-		float wide = w.x * (0.20 + 1.15 * sqrt(max(up, 0.0)));
+		float wide = w.x * (0.12 + 1.23 * sqrt(max(up, 0.0)));
 		float body = 1.0 - abs(c.x - lean) / wide;
 		float top_ = smoothstep(0.0, 0.25, k - up), foot = smoothstep(hot - 0.05, hot + 0.35, up + 0.02);
 		float d = body * 0.75 + n * 0.95 - 0.62 - (1.0 - top_) * 0.9 - (1.0 - foot) * 1.0 - 0.35 * up * up;
@@ -681,7 +681,8 @@ static func _pours(c: CanvasItem, p: Dictionary, t: float) -> void:
 		if u <= 0.0 or t >= 3.5:
 			_hide(p, e[0])
 			continue
-		var o: Vector2 = e[1]
+		# (from over his lips, so that his face is seen under it)
+		var o: Vector2 = e[1] - Vector2(0, 16.0 if e[0] == "m" else 0.0)
 		var W: float = e[3]
 		var H: float = e[4]
 		var m := _sheet(c, p, e[0], 6, [o + Vector2(-W * 1.6, 12), o + Vector2(W * 1.6, 12), o + Vector2(W * 1.6, -H), o + Vector2(-W * 1.6, -H)], true)
