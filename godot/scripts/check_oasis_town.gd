@@ -281,6 +281,11 @@ func _rules() -> void:
 	# THE FIRE GOES ON of itself, never onto him, and burns out
 	D.fire_held = false
 	D.market_lit = true
+	# (the market alone: the imps, who set a stall alight themselves, and the raiders, who ride through one, sent to stand)
+	for v in M._monsters.list:
+		if is_instance_valid(v):
+			v.held_in = true
+	D._packs = {}
 	await _at(amid, 0.1)
 	var most := 0
 	var near := 99.0

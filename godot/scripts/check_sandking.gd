@@ -432,7 +432,15 @@ func _intro() -> void:
 	var z0: float = h._cam.zoom.x
 	var far := 0.0
 	var dz := 0.0
-	while t < (maxf(3.6, after) if every <= 0.0 else 0.6) and h.alive:
+	var over := 0.0
+	# (and to his end, if it comes: his death played out)
+	while t < (maxf(3.6, after) if every <= 0.0 else 0.6) and h.alive and is_instance_valid(boss) and over < 6.5:
+		if boss.dead:
+			over += M.get_process_delta_time()
+			h.auto_attack = false
+			h.auto_dir = Vector2.ZERO
+			await M.get_tree().process_frame
+			continue
 		_hands(t, OS.get_environment("WS_SK_PLAYER") != "careless", cls)
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -451,7 +459,7 @@ func _intro() -> void:
 		if every > 0.0 and t > 0.05 and t < 0.1:
 			await _shot("i9999")
 	if after > 0.0:
-		print("SANDKING AFTER %s, %.1f s: his moves %s; %d blows on the hero, the first %.1f s in, he stands %s with %d of %d; the king at %.0f%% of his life; the picture's quickest %.0f px in a frame, its zoom %.3f; his picture cut in %d frames of %d" % [cls, t, moves, hits, first, h.alive, h.life, h.max_life, 100.0 * boss.life / full, far, dz, preload("res://scripts/act4/sandking_eye.gd").cut, preload("res://scripts/act4/sandking_eye.gd").seen])
+		print("SANDKING AFTER %s, %.1f s: his moves %s; %d blows on the hero, the first %.1f s in, he stands %s with %d of %d; the king at %.0f%% of his life; the picture's quickest %.0f px in a frame, its zoom %.3f; his picture cut in %d frames of %d" % [cls, t, moves, hits, first, h.alive, h.life, h.max_life, 100.0 * (boss.life if is_instance_valid(boss) else 0.0) / full, far, dz, preload("res://scripts/act4/sandking_eye.gd").cut, preload("res://scripts/act4/sandking_eye.gd").seen])
 	_still()
 
 
