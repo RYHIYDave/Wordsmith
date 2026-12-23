@@ -85,6 +85,9 @@ func run(M, hero, dir: String) -> void:
 		if v == "yard_headsman" and M.prison_anew != null:
 			# (the moon is out over him)
 			M.prison_anew.run = Vector2(-150, -500)
+		# (`--gloom=1`: as the great cloud is over everything)
+		if M._arg("gloom") == "1" and M.prison_anew != null:
+			M.prison_anew._t = 38.0
 		await M._wait(1.4)
 		if M._hud != null:
 			M._hud.card = {}
