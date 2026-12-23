@@ -67,13 +67,13 @@ export function quillSolid(fr: QaFrame): Solid7 {
     if (Math.abs(v - 0.5) < 0.09 && u > 0.05) return t > 3 ? -2 : -1;
     return 0;
   };
-  const featherM = [0, 1, 2, 3].map((i) => b.stuff({ ramp: FEATHER, gain: 1.25, lift: 0.15, least: 1, whole: 5, bold: 1.1, paint: cloth(i, 0) }));
-  const tipM = [0, 1, 2, 3].map((i) => b.stuff({ ramp: FEATHER, gain: 1.25, lift: 0.15, least: 1, whole: 5, bold: 1.1, paint: cloth(i + 5, 0.24) }));
+  const featherM = [0, 1, 2, 3].map((i) => b.stuff({ ramp: FEATHER, gain: 1.2, lift: 0.17, least: 2, whole: 5, bold: 1.1, paint: cloth(i, 0) }));
+  const tipM = [0, 1, 2, 3].map((i) => b.stuff({ ramp: FEATHER, gain: 1.2, lift: 0.17, least: 2, whole: 5, bold: 1.1, paint: cloth(i + 5, 0.24) }));
   // (seen from under, the sun is behind it: gold, every rib dark)
   const sunned = b.stuff({ ramp: SUNNED, gain: 0.7, lift: 0.3, least: 2, whole: 4, paint: (u, v, t) => (u > 0.86 ? [dyeP, 2] : Math.abs(v - 0.5) < 0.12 ? -2 : 0) });
-  const linen = b.stuff({ ramp: LINEN, gain: 1.35, lift: 0.12, least: 1, whole: 3 });
+  const linen = b.stuff({ ramp: LINEN, gain: 1.3, lift: 0.15, least: 2, whole: 3 });
   // (wound round: each turn's edge a dark line; down its front it is sewn shut)
-  const wound = b.stuff({ ramp: LINEN, gain: 1.4, lift: 0.12, least: 1, whole: 2, paint: (u, v, t) => {
+  const wound = b.stuff({ ramp: LINEN, gain: 1.35, lift: 0.15, least: 2, whole: 2, paint: (u, v, t) => {
     const q = (u * 11 + v * 0.9) % 1;
     if ((v < 0.055 || v > 0.945) && (u * 22) % 1 < 0.6) return [black, 1];
     return q < 0.16 ? -2 : q > 0.86 ? 1 : 0;

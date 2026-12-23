@@ -7,6 +7,7 @@ extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
+const Talents := preload("res://scripts/talents.gd")
 const SR := preload("res://scripts/act2/scraper.gd")
 const QL := preload("res://scripts/act2/quill.gd")
 const Pair := preload("res://scripts/pair_anew.gd")
@@ -67,6 +68,20 @@ func _taught() -> void:
 	M.loot.points = 0
 	M.loot.words = {}
 	h.walked = 9999.0
+	# (his talent points spent: no NEW TALENT over the picture)
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
 
 
 func _calm() -> void:
@@ -212,6 +227,10 @@ func _film(name: String, secs: float, every: float) -> void:
 var _shot := 0
 
 func _frame() -> void:
+	# (a film: what they drop is held back, or it lies over their deaths)
+	if M._arg("hold") == "1":
+		for q in M.loot._drops:
+			q["node"].visible = false
 	await M.get_tree().process_frame
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
@@ -229,7 +248,7 @@ func _fight() -> void:
 	h._place()
 	M.loot.derive()
 	_taught()
-	print("PAIRFIGHT WALKS IN %d" % _shot)
+	print("PAIRFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
 	while w < 26.0 and (boss.waits or boss.cine != null):
 		h.unhurt = true
@@ -247,7 +266,7 @@ func _fight() -> void:
 		for m in [boss, quill]:
 			m.life = m.max_life * float(M._arg("life"))
 	M._monsters.used = {}
-	print("PAIRFIGHT FROM %d: their lives %d and %d, the hero's %d and %d" % [_shot, boss.life, quill.life, h.life, h.max_barrier])
+	print("PAIRFIGHT FROM %d: their lives %d and %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, quill.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0
 	var held := 0
@@ -271,7 +290,7 @@ func _fight() -> void:
 			_hold(t, secs)
 		if floori(t / 5.0) != said:
 			said = floori(t / 5.0)
-			print("PAIRFIGHT   %d s (picture %d): lives %d%% and %d%%, the hero's %d; moves %s" % [roundi(t), _shot, _left(boss), _left(quill), h.life, M._monsters.used.keys()])
+			print("PAIRFIGHT   %d s (picture %d): lives %d%% and %d%%, the hero's %d; moves %s" % [roundi(t), Engine.get_process_frames(), _left(boss), _left(quill), h.life, M._monsters.used.keys()])
 		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
 			M.loot.drink()
 			flasks += 1
@@ -286,6 +305,7 @@ func _fight() -> void:
 		_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	print("PAIRFIGHT ENDS %d" % Engine.get_process_frames())
 	print("PAIRFIGHT %.1f s: lives %d%% and %d%%; moves %s; flasks %d; the most of their pictures held %.1f MB" % [t, _left(boss), _left(quill), M._monsters.used.keys(), flasks, held / 1e6])
 
 
@@ -293,8 +313,9 @@ func _left(m) -> int:
 	return 0 if not is_instance_valid(m) or m.dead else maxi(1, roundi(100.0 * m.life / m.max_life))
 
 
-## (for a film: the Quill falls no sooner than a time of its own, the Scraper no sooner than it, so that every move of theirs is in it; and both do fall)
+## (for a film: a player who sees every mark in time and mends 3% of his life a second, that the fight is seen whole; the Quill falls no sooner than a time of its own, the Scraper no sooner than it, so that every move of theirs is in it; and both do fall)
 func _hold(t: float, secs: float) -> void:
+	h.life = minf(h.max_life, h.life + h.max_life * 0.03 * M.get_process_delta_time())
 	var qk := clampf(1.0 - t / (secs * 0.66), 0.0, 1.0)
 	var sk := clampf(1.0 - t / (secs * 0.84), 0.0, 1.0)
 	if is_instance_valid(quill) and not quill.dead:
@@ -348,7 +369,7 @@ func _play() -> void:
 	var p: Vector2 = h.world
 	# (a player with his wits about him, not a machine: he sees it late one time in three)
 	_n += 1
-	if _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+	if _hot(p, 0.9 if M._arg("hold") == "1" else (0.42 if posmod(_n / 80, 3) > 0 else 0.12)):
 		var best := Vector2.ZERO
 		var best_d := INF
 		for i in 16:

@@ -116,17 +116,22 @@ test('1. their switch off by itself, and of the game only their figures and thei
   assert.equal(PAIR_ON.on, false, 'PAIR_ON is off');
   const users: string[] = [];
   // (their entrance's own painter, art/pair_scene.ts, is made from them; nothing of the game may import IT, or the heroes' lines it draws)
+  // (and the two painted anew, for Godot alone: their painters lean on the old ones' times and poses, and nothing of the game may import THEM either)
+  const ANEW = /^art\/(scraper_anew|quill_anew|pair_anew_kit|pair_anew_moves|pair_anew_scene)$/;
   const scene: string[] = [];
+  const anew: string[] = [];
   for (const f of fs.readdirSync('src', { recursive: true }).map((x) => x.replace(/\\/g, '/'))) {
-    if (!f.endsWith('.ts') || f.startsWith('dev') || /^art\/(scraper|quill|pair_skins|pair_shots)\.ts$/.test(f)) continue;
+    if (!f.endsWith('.ts') || f.startsWith('dev') || /^art\/(scraper|quill|pair_skins|pair_shots)\.ts$/.test(f) || ANEW.test(f.slice(0, -3))) continue;
     const dir = f.split('/').slice(0, -1);
     for (const m of fs.readFileSync(`src/${f}`, 'utf8').matchAll(/from ['"](\.[^'"]*)['"]/g)) {
       const parts = [...dir];
       for (const q of m[1].split('/')) if (q === '..') parts.pop(); else if (q !== '.') parts.push(q);
       if (/^art\/(scraper|quill|pair_skins|pair_shots)$/.test(parts.join('/')) && f !== 'art/pair_scene.ts') users.push(f);
       if (/^art\/(pair_scene|pair_portraits)$/.test(parts.join('/')) && f !== 'art/pair_scene.ts') scene.push(f);
+      if (ANEW.test(parts.join('/'))) anew.push(f);
     }
   }
+  assert.equal(anew.join(' '), '', 'game files that import the pair painted anew');
   assert.equal(scene.join(' '), '', "game files that import their entrance's painter");
   assert.equal([...new Set(users)].sort().join(' '), 'art/act1_figs/quill.ts art/act1_figs/scraper.ts render/act1_fx/quill.ts render/act1_fx/scraper.ts', 'game files that import them');
 });

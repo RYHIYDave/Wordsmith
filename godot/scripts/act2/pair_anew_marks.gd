@@ -72,17 +72,13 @@ static func _soak(c: CanvasItem, o: Vector2, d: Vector2, out: Array, mid: Vector
 	for ring in 3:
 		var pts := PackedVector2Array()
 		var least: float = [0.0, 0.1, 0.34][ring]
-		for i in n:
-			var tangent := edge[(i + 1) % n] - edge[(i + n - 1) % n]
-			var way := (mid - edge[i])
-			var inward := Vector2(-tangent.y, tangent.x).normalized()
-			if inward.dot(way) < 0.0:
-				inward = -inward
-			# (broad waves, small teeth, and now and then a deep bite)
-			var bite := 0.1 * GP.hash(i / 5, 3 + ring, seed) + 0.11 * GP.hash(i, 7 + ring, seed) + (0.22 if GP.hash(i / 2, 13 + ring, seed) > 0.84 else 0.0)
-			var p := edge[i] + inward * minf(way.length() * 0.8, least + bite + (1.0 - k) * 0.5 * GP.hash(i / 3, 5, seed))
-			p = mid.lerp(p, g)
-			pts.append(_on(o, d, p.x, p.y))
+		var rough := 1.0
+		# (a narrow lane bitten into from both sides may cross itself, and cannot be filled: then it is torn less)
+		for again in 7:
+			pts = _torn(o, d, edge, mid, g, k, seed, ring, least * rough, rough)
+			if not Geometry2D.triangulate_polygon(pts).is_empty():
+				break
+			rough *= 0.72
 		_poly(c, pts, Color([DYE[2], DYE[1], DYE[0]][ring], [0.3 + 0.2 * k, 0.42, 0.45][ring] * a))
 		if ring == 0:
 			rim = pts
@@ -91,6 +87,46 @@ static func _soak(c: CanvasItem, o: Vector2, d: Vector2, out: Array, mid: Vector
 		if GP.hash(i / 4, 11, seed) > 0.3 + 0.3 * k or GP.hash(i, 12, seed) > 0.85:
 			continue
 		_bar(c, rim[i], rim[(i + 1) % n], 1.6, 1.0, Color(DYE[5] if k > 0.8 and GP.hash(i / 4, 14, seed) > 0.5 else DYE[4], a))
+
+
+static var _bit := {}
+
+## How deep the edge is bitten at each of its points, reckoned once: broad waves, small teeth, and now and then a deep bite; and how late the dye comes there.
+static func _bites(seed: int, ring: int) -> Array:
+	var key := seed * 4 + ring
+	if not _bit.has(key):
+		var a := PackedFloat32Array()
+		var late := PackedFloat32Array()
+		for i in 256:
+			a.append(0.1 * GP.hash(i / 5, 3 + ring, seed) + 0.11 * GP.hash(i, 7 + ring, seed) + (0.22 if GP.hash(i / 2, 13 + ring, seed) > 0.84 else 0.0))
+			late.append(GP.hash(i / 3, 5, seed))
+		_bit[key] = [a, late]
+	return _bit[key]
+
+
+## (the dye's edge, one of its three depths, `least` within the outline, its teeth and bites `rough` of their size)
+static func _torn(o: Vector2, d: Vector2, edge: Array[Vector2], mid: Vector2, g: float, k: float, seed: int, ring: int, least: float, rough: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var n := edge.size()
+	var B: Array = _bites(seed, ring)
+	# (at a corner two bites would cross: there it is nearly whole)
+	var near := PackedFloat32Array()
+	near.resize(n)
+	near.fill(1.0)
+	for i in n:
+		if (edge[i] - edge[(i + n - 1) % n]).normalized().dot((edge[(i + 1) % n] - edge[i]).normalized()) < 0.8:
+			for j in range(-3, 4):
+				near[(i + j + n) % n] = minf(near[(i + j + n) % n], 0.12 + 0.2 * absi(j))
+	for i in n:
+		var tangent := edge[(i + 1) % n] - edge[(i + n - 1) % n]
+		var way := mid - edge[i]
+		var inward := Vector2(-tangent.y, tangent.x).normalized()
+		if inward.dot(way) < 0.0:
+			inward = -inward
+		var p := edge[i] + inward * minf(way.length() * 0.8, least + near[i] * rough * 1.25 * (B[0][i % 256] + (1.0 - k) * 0.5 * B[1][i % 256]))
+		p = mid.lerp(p, g)
+		pts.append(_on(o, d, p.x, p.y))
+	return pts
 
 
 static func _round(f: float, s: float, r: float, n := 26) -> Array:
