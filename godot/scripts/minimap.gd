@@ -635,7 +635,10 @@ func _tiles(map: FloorMap, hx: int, hy: int, w: int, h: int) -> void:
 			if not _seen(i):
 				continue
 			var k := map.tiles[i]
-			if k == FloorMap.FLOOR:
+			# (THE OPEN DUNES as they lie: desert.gd chart)
+			if main.desert != null and k != FloorMap.VOID:
+				_img.set_pixel(px, py, main.desert.chart(i, _lit(i)))
+			elif k == FloorMap.FLOOR:
 				_img.set_pixel(px, py, lit if _lit(i) else dim)
 			elif k == FloorMap.WALL:
 				_img.set_pixel(px, py, wall)
@@ -674,7 +677,7 @@ func _chart_up() -> void:
 		var ty := i / map.w
 		var px := tx - ty + map.h - 1
 		var py := (tx + ty) >> 1
-		_chart.set_pixel(px, py, floor_c if k == FloorMap.FLOOR else wall_c)
+		_chart.set_pixel(px, py, main.desert.chart(i, true) if main.desert != null else (floor_c if k == FloorMap.FLOOR else wall_c))
 		_x0 = mini(_x0, px)
 		_x1 = maxi(_x1, px)
 		_y0 = mini(_y0, py)

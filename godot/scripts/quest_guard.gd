@@ -196,7 +196,7 @@ func _bring_thing(t: Dictionary) -> void:
 	if is_instance_valid(t["node"]):
 		if t["node"].get("at") != null:
 			t["node"].at = t["at"]
-		t["node"].position = Iso.to_screen(t["at"].x, t["at"].y)
+		t["node"].position = Iso.on_land(t["at"].x, t["at"].y)
 
 
 func _bring_jar(q) -> void:
@@ -206,7 +206,7 @@ func _bring_jar(q) -> void:
 	j["y"] = main.hero.world.y
 	q._jar = j
 	if q._jar_name != null and is_instance_valid(q._jar_name):
-		q._jar_name.position = Iso.to_screen(j["x"], j["y"])
+		q._jar_name.position = Iso.on_land(j["x"], j["y"])
 
 
 func _bring_bird(q) -> void:
@@ -216,7 +216,7 @@ func _bring_bird(q) -> void:
 func _bring_node(g) -> void:
 	if is_instance_valid(g):
 		g.at = main.hero.world
-		g.position = Iso.to_screen(g.at.x, g.at.y)
+		g.position = Iso.on_land(g.at.x, g.at.y)
 
 
 func _bring_key(k) -> void:

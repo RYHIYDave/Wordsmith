@@ -11,6 +11,8 @@ const FLOOR := 1
 const WALL := 2
 const PIT := 3
 
+## THE OPEN DUNES' own height field while he is on them (desert.gd), or null: every other floor's heights are its tiles'
+var dunes = null
 ## THE PRACTICE ROOM'S arena (game/level.ts ARENA): its bounds and its middle, where its packs may come (null elsewhere)
 var practice = null
 var depth := 1
@@ -499,6 +501,8 @@ func level_at(x: float, y: float) -> float:
 
 ## How far up the screen what stands at a place is drawn, in picture pixels (the renderer's camera lift).
 func lift_at(x: float, y: float) -> float:
+	if dunes != null:
+		return dunes.at(x, y)
 	return level_at(x, y) * LEDGE_H
 
 

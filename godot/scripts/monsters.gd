@@ -1468,7 +1468,7 @@ func _fly(dt: float) -> void:
 				_lay_spear(a)
 			a["node"].queue_free()
 		else:
-			a["node"].position = Iso.to_screen(p.x, p.y)
+			a["node"].position = Iso.on_land(p.x, p.y)
 			if a.has("way"):
 				# (a spear's height: from the hand's down to the floor where it comes down, a little arc over the way:
 				# render/mob_world.ts spearHeight, z0 21, its arc 7)

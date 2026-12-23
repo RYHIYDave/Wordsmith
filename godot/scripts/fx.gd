@@ -542,7 +542,7 @@ func _find() -> void:
 	if map == null:
 		return
 	_lift_of = map
-	_lifted = false
+	_lifted = map.dunes != null
 	for v in map.height:
 		if v != 0:
 			_lifted = true

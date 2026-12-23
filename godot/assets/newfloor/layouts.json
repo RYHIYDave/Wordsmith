@@ -683,5 +683,22 @@
     }
    }
   ]
+ },
+ "dunes": {
+  "floor": 0,
+  "layings": [
+   {
+    "name": "dunes",
+    "seed": 1
+   },
+   {
+    "name": "dunes_n1",
+    "seed": 2
+   },
+   {
+    "name": "dunes_n2",
+    "seed": 3
+   }
+  ]
  }
 }
