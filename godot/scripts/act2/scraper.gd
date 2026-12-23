@@ -294,6 +294,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 
 
 func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
+	if not Fair.apart(m, a, partner_of(m)):
+		return false
 	if a["id"] == "scraper:rush":
 		if holds():
 			return false

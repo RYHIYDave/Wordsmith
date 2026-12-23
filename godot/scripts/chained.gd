@@ -39,6 +39,8 @@
 ##   it is ready and the hero in its reach and in sight, marked chained.
 extends RefCounted
 
+const Fair := preload("res://scripts/fair.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Fear := preload("res://scripts/boss_fear.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -519,6 +521,10 @@ func _end(m, a: Dictionary, hero) -> void:
 	act = null
 	_to("stand")
 	m._cd = float(fear_of(i, "after")) * randf_range(0.9, 1.15)
+	# (FAIR FLOORS: on his own floor he rests after his whirl: fair.gd)
+	var rests: bool = Fair.FAIR_FLOORS and a["id"] == "whirl" and m.mgr.main != null and str(m.mgr.main.place) == "floor3" and not m.mgr.main.in_endless
+	if rests:
+		m._cd = maxf(m._cd, Fair.WHIRL_REST)
 	if float(fear_of(i, "cooldown")) > 0.0:
 		cds[i] = float(fear_of(i, "cooldown"))
 	if a["id"] == "breakL" or a["id"] == "breakBall":
@@ -528,7 +534,7 @@ func _end(m, a: Dictionary, hero) -> void:
 	m._set_list("idle", true)
 	# (FASTER AND RELENTLESS: a move chained on at once, no wait)
 	var ch: String = str(fear_of(i, "chain"))
-	if ch != "" and not was_chained and not a.get("forced", false) and _forced(m) < 0 and hero != null and hero.alive:
+	if ch != "" and not rests and not was_chained and not a.get("forced", false) and _forced(m) < 0 and hero != null and hero.alive:
 		var j := _chain_ok(m, ch, hero)
 		if j >= 0:
 			_start(m, j, hero)

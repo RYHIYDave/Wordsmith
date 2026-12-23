@@ -303,10 +303,11 @@ func _step3() -> void:
 	_line(M.risen_on == "" and not _run_kept().has("risenOn"), "home: the run over, the rise his again")
 	_line(await _down(4), "floor 4")
 	await _fight(4.0)
-	_line(await _falls() and await _asked(), "he falls: \"%s\", the question" % OneLife.killed_line(h))
-	await _close()
+	# (the save looked at in the very frame his life is gone, nothing of the fall shown yet; and the app closed there)
+	var fell: bool = await _falls()
 	var r := _run_kept()
-	_line(r.get("fallen") is Dictionary and r.get("keep", {}).get("place") == "floor4", "THE APP CLOSED on the question: his run kept, the fall and the floor with it")
+	_line(fell and R.state in ["", "falling"] and R._t < 0.1 and r.get("fallen") is Dictionary, "he falls: \"%s\"; written down at once, %.2f s into it, before the question" % [OneLife.killed_line(h), R._t])
+	_line(r.get("fallen") is Dictionary and r.get("keep", {}).get("place") == "floor4", "THE APP CLOSED there and then, a second before the question: his run kept, the fall and the floor with it")
 
 
 func _step4() -> void:

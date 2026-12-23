@@ -17,3 +17,8 @@ static func begin(main) -> void:
 	if RUN:
 		preload("res://scripts/one_floor.gd").ONE_FLOOR = 2
 		preload("res://scripts/one_life.gd").ONE_LIFE = true
+		preload("res://scripts/boss_fallen.gd").BOSS_FALLEN = true
+	if main._arg("fair") != "":
+		preload("res://scripts/fair.gd").FAIR_FLOORS = main._arg("fair") == "1"
+	if main._arg("bossfallen") != "":
+		preload("res://scripts/boss_fallen.gd").BOSS_FALLEN = main._arg("bossfallen") == "1"

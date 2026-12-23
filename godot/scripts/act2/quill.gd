@@ -60,6 +60,11 @@ func acts() -> Array:
 	return ACTS
 
 
+## (FAIR FLOORS: its blow never within half a second of the Scraper's: fair.gd)
+func can(m, a: Dictionary, dist: float, los: bool) -> bool:
+	return Fair.apart(m, a, _partner(m)) and super.can(m, a, dist, los)
+
+
 func spawned(_m) -> void:
 	a1 = {"mode": 0, "what": 0, "tx": 0.0, "ty": 0.0, "tfx": 1.0, "tfy": 0.0, "ox": 0.0, "oy": 0.0, "carry": 0.0, "wrote": 0.0, "told": -1}
 

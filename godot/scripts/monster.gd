@@ -2617,6 +2617,7 @@ func _die() -> void:
 	# (WORDMELDING: what had been done to it is cleared once the move that killed it has answered for it, below: Shatter reads its
 	# frost, Rupture its poison, Powderkeg its burning, as game.ts kill does)
 	_set_list("die", true)
+	preload("res://scripts/boss_fallen.gd").note(self)
 	mgr.perils.drop(self)
 	if h2 != null and h2.has_method("died"):
 		h2.died(self)

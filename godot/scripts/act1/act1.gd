@@ -22,6 +22,8 @@
 ## (`a1`: "qgolem:boulder"), stepped and drawn by marks.gd as the game's act1 rules and render/act1_fx have it.
 extends RefCounted
 
+const Fair := preload("res://scripts/fair.gd")
+
 const CWF := preload("res://scripts/class_words.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Chained := preload("res://scripts/chained.gd")
@@ -274,6 +276,9 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	var fr := float(fear_a(m, a, "rate"))
 	if fr != 1.0:
 		act["rate"] = fr
+	# (FAIR FLOORS: the Unfinished's stomp told sooner, its clock begun before his foot moves: fair.gd)
+	if Fair.FAIR_FLOORS and str(a["id"]).begins_with("unfinished:stomp"):
+		act["t"] = -Fair.STOMP_SOONER
 	start(m, a, hero)
 	# (THE BOSSES CALL OUT THEIR BIG MOVES: bosses.ts startAct, bossCall; the Unfinished's and the Cantor's scripts keep their own)
 	if not get_script().get_script_constant_map().has("CALLS"):
@@ -287,7 +292,7 @@ func _step_act(m, A: Array, dt: float, hero) -> void:
 	# (`rate`: an act made quicker, the Troll Chieftain's in his rage: act.rate)
 	act["t"] = minf(float(a["long"]), t0 + dt * float(act.get("rate", 1.0)) * (m.wind_chill() if t0 < float(a["hit"]) else 1.0))
 	var t1: float = act["t"]
-	m._anim_t = act_clock(a, t1)
+	m._anim_t = maxf(0.0, act_clock(a, t1))
 	var was = act
 	# (BY HIS PROFILE: which move's blow it is, for its own blow multiplier, `<kind>.<move>.hit`: hero.gd _boss_own)
 	m.fear_move = fear_id(a)

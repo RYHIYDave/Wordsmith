@@ -5963,6 +5963,17 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_boss_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FAIR FLOORS, its measure: check_fair.gd)
+	if _arg("only") in ["fairref", "fairbook"]:
+		var cf = load("res://scripts/check_fair.gd").new()
+		await cf.call("refs" if _arg("only") == "fairref" else "booked", self, hero, dir)
+		get_tree().quit()
+		return
+	# (A BOSS THAT HAS FALLEN HURTS NOBODY: --only=bossfallen --bossfallen=0|1 [--boss=<kinds>], check_boss_fallen.gd)
+	if _arg("only") == "bossfallen":
+		await load("res://scripts/check_boss_fallen.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
 	if _arg("only") == "bossretry":
 		await preload("res://scripts/check_boss_retry.gd").new().run(self, hero, dir)
@@ -11578,6 +11589,20 @@ func _fallen(dt: float) -> void:
 		return
 	if _fell_for >= FALL_SEEN or press:
 		_mini.show_panel("death")
+
+
+## (ONE LIFE) HE FALLS (hero.gd _fall): written down at once, before a moment of it is shown: fallen and not yet answered, his run and
+## the floor with it, where he may rise; else (risen already, endless) lost, as _fallen writes it in the same frame. An app closed the
+## next instant opens on the question, or without him.
+func fell_now() -> void:
+	if not saving or not OneLife.on():
+		return
+	if _revive != null and _revive.fell_before.is_empty() and _revive.can_offer():
+		revive_hold_save()
+	elif _fell_for < 0.0 and (_revive == null or _revive.fell_before.is_empty()):
+		deaths += 1
+		Save.write(self, null)
+		deaths -= 1
 
 
 ## THE AD REVIVE (ad_revive.gd): as its question comes up, the save as this fall will leave it (as _fallen writes it: a Normal hero

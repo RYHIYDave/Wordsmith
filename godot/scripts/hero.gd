@@ -536,7 +536,12 @@ var fell_of := ""
 ## (a trap says its name here while it strikes him: traps.gd, act3's nettles, mirrors and portcullis)
 var trap_by := ""
 const STRUCK_FOR := 6.0
+const Fair := preload("res://scripts/fair.gd")
+## (the mark that strikes him now, by its name: perils.gd)
+var blow_of := ""
+const BossFallen := preload("res://scripts/boss_fallen.gd")
 var _struck_at := -99.0
+var _fell_due := false
 var bleed_at := Vector2.INF
 ## (THE HIGH CITY, FLOOR 16: in the Swan Gardens' nettles, and a moment after, his pace times this: act3/garden.gd)
 var nettle_k := 1.0
@@ -2667,6 +2672,12 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
 	if not alive or _invuln > 0.0:
 		return
+	# (A BOSS THAT HAS FALLEN HURTS NOBODY: boss_fallen.gd)
+	if BossFallen.BOSS_FALLEN:
+		var why := BossFallen.spared(self, src)
+		if why != "":
+			BossFallen.kept.append({"t": _clock, "why": why, "raw": raw})
+			return
 	# (THE PACKSTRAP: a blow reached him, shield or none: its shield comes back only so long after the last)
 	if uniques != null:
 		uniques.blow_came()
@@ -2747,8 +2758,10 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		each.append([p[0], p[1], part])
 		dmg += part
 	var shocked := shock_t > 0.0
+	var worded := 1.0
 	if shocked:
 		dmg *= 1.2
+		worded *= 1.2
 	# GUARDING behind: inside a ward he takes less (the strongest ward he stands in: wakes.gd ward_at, which an ally would ask too)
 	var ward := 0.0
 	if wakes != null and is_instance_valid(wakes):
@@ -2763,10 +2776,12 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (THE CITY'S WORDS: HEXING on a monster, a hero cursed by it takes more)
 	if hex_t > 0.0 and hex_more > 0.0:
 		dmg *= 1.0 + hex_more
+		worded *= 1.0 + hex_more
 	# (THE LAST WORDS: CULLING, on a monster, its blows hit much harder while he is low)
 	var LW: Dictionary = Words.data().get("last", {})
 	if not LW.is_empty() and k.call("culling") > 0.0 and life < max_life * float(LW["cull"]["low"]):
 		dmg *= 1.0 + float(LW["cull"]["harder"]) * float(k.call("culling"))
+		worded *= 1.0 + float(LW["cull"]["harder"]) * float(k.call("culling"))
 		if src != null and is_instance_valid(src):
 			_tell({"t": "cullBlow", "id": src.id, "x": src.world.x, "y": src.world.y})
 	# (THE SKILL TREES REMADE: Bulwark, the more close round him the less each blow; Thick Skin, below half his life, less)
@@ -2788,16 +2803,23 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	if _cw != null:
 		dmg *= _cw.hurt_k()
 		# (THE CLASS MELDS on a monster: its twists' harder blows: class_melds_rules.gd)
-		dmg *= _cw.foe_k(k, src)
+		var twist: float = _cw.foe_k(k, src)
+		dmg *= twist
+		worded *= twist
 	# (EVERY WORD ON A DUNGEON: Avalanche on him chilled, Blight's poison on him, Scald's crack, Shiver, Sunder, Fervor: foe_words.gd)
 	var foe = _foe()
 	if foe != null:
-		dmg *= foe.harder(k, parts, _blow_src(src))
+		var harsh: float = foe.harder(k, parts, _blow_src(src))
+		dmg *= harsh
+		worded *= harsh
 	# (BOSSES HIT HARDER: a boss's own blow, its kind's times; his armour, wards, shield, the Unbowed and his Barrier meet it so;
 	# THE CAP: no more than three fifths of him whole, unless it was more today)
 	var today := maxf(1.0, roundf(dmg))
 	if hard != 1.0:
 		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
+	# (FAIR FLOORS: no blow over the line: fair.gd)
+	if Fair.FAIR_FLOORS or Fair.book != null:
+		dmg = Fair.held(self, src, raw, each, words, worded, dmg)
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
@@ -3164,6 +3186,9 @@ func _fall(of := "") -> void:
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "UP AGAIN", "color": "#9ff6ff"})
 		return
 	life = 0.0
+	# (ONE LIFE: written down as it happens, before anything of it is shown: main.gd fell_now)
+	if OneLife.ONE_LIFE and stays_down and monsters != null and is_instance_valid(monsters) and monsters.main != null:
+		_fell_due = true
 	# (THE WARLOCK: the demon falls as the man it was, its pact gone: game.ts die)
 	if kit != null and kit.has_method("turn_man"):
 		kit.turn_man()
@@ -3173,6 +3198,9 @@ func _fall(of := "") -> void:
 	sfx.play_new("death", -2.0)
 	_down_for = 0.0
 	_end_act()
+	if _fell_due:
+		_fell_due = false
+		monsters.main.fell_now()
 
 
 ## THE AD REVIVE (ad_revive.gd): fallen, he gets back up where he fell, his life full, nothing of what was on him as he fell
@@ -3214,7 +3242,14 @@ func cool_by(secs: float) -> void:
 		_lunge_cd = maxf(0.01, _lunge_cd - secs)
 
 
+## (A BOSS FALLEN, the hero has won: what burns, poisons, bleeds or chills him is out: boss_fallen.gd)
+func let_go() -> void:
+	for k in ["burn_t", "burn_dps", "poison_t", "poison_dps", "bleed_t", "bleed_dps", "chill_t", "chill_k", "hex_t"]:
+		set(k, 0.0)
+
+
 func fresh_place() -> void:
+	BossFallen.forget()
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()

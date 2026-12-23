@@ -45,6 +45,9 @@ static func on_crack(s: Vector2, f: Vector2, p: Vector2) -> bool:
 static func rally_of(m) -> float:
 	if m.mgr == null or m.mgr.perils == null:
 		return 1.0
+	# (FAIR FLOORS: his banner lifts no crossbow: fair.gd)
+	if Fair.FAIR_FLOORS and str(m.kind) == "xbow":
+		return 1.0
 	for p in m.mgr.perils.list:
 		if str(p.get("a1", "")) == "kknight:banner" and float(p["d"]) < 0.0 and float(p["t"]) >= 0.0 and m.world.distance_to(Vector2(p["x"], p["y"])) <= float(BANNER["reach"]):
 			return RALLY
