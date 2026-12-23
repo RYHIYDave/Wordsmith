@@ -5112,6 +5112,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_memory.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "memleft":
+		await preload("res://scripts/check_memory.gd").new().left(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "memforms":
+		await preload("res://scripts/check_memory.gd").new().forms(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "memtruth":
 		await preload("res://scripts/check_memory.gd").new().truth(self, dir)
 		get_tree().quit()

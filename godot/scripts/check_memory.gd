@@ -356,3 +356,133 @@ func formats(main, d: String) -> void:
 	f.store_string("\n".join(PackedStringArray(out)) + "\n")
 	f.close()
 	print("MEMFORMATS DONE")
+
+
+## NOTHING OF A FLOOR LEFT BEHIND (--only=memleft, WS_LEFT="3 15" the floors, all twenty if not given; WS_LEFT_SECS how long he stands by
+## each boss, 8): the hero to each floor, its boss woken, he beside him unhurt; home; what the town holds then against what it held
+## first. Right when within 30 MB, each time and at the end. Printed: "MEMLEFT: right <n> / wrong <n>".
+func left(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	h.unhurt = true
+	_list("res://assets")
+	var secs := float(OS.get_environment("WS_LEFT_SECS")) if OS.has_environment("WS_LEFT_SECS") else 8.0
+	var floors: Array = Array(OS.get_environment("WS_LEFT").split(" ", false)).map(func(x): return int(x)) if OS.has_environment("WS_LEFT") else range(1, 21)
+	await M.go_to("town", "start")
+	await M._wait(2.0)
+	var first := sum(held())
+	var right := 0
+	var wrong := 0
+	_put("town, fresh: %.0f MB, process %.0f" % [first, rss().x])
+	for f in floors:
+		await M.go_to("floor%d" % f if f <= 20 else "final", "down")
+		await M._wait(1.0)
+		var him = M._d_boss()
+		var there := "no boss"
+		if him != null:
+			there = str(him.kind)
+			h.world = M._free_near(him.world + him.face * 4.0)
+			him.wake_up()
+		await M._wait(secs)
+		var most := sum(held())
+		await M.go_to("town", "start")
+		await M._wait(1.5)
+		var by := held()
+		var ok: bool = absf(sum(by) - first) <= 30.0
+		right += 1 if ok else 0
+		wrong += 0 if ok else 1
+		var fam := {}
+		for p in by:
+			fam[family(p)] = int(fam.get(family(p), 0)) + int(by[p])
+		_put("%s floor %d (%s): %.0f MB there, town after %.0f (%+.0f), process %.0f%s" % ["OK" if ok else "WRONG", f, there, most, sum(by), sum(by) - first, rss().x,
+			"" if ok else " | " + str(fam)])
+	print("MEMLEFT: right %d / wrong %d" % [right, wrong])
+
+
+## THE CHAINED ONE'S CHANGES (--only=memforms): the hero stands by him unhurt; his life brought under 0.66, later under 0.33. (a) The
+## longest frame from half a second before each change to a second after, against the middle frame, and what is held; WS_FORMS_WAIT the
+## seconds of fight before each (12; short: the change comes before his next form is read). WS_FORMS_ROUNDS times over (2). (b) The
+## floor left at each stage (WS_FORMS_LEAVE=1). (c) no frame of his missing where he is seen. "MEMFORMS: right <n> / wrong <n>".
+func forms(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	h.unhurt = true
+	_list("res://assets")
+	var wait_for := float(OS.get_environment("WS_FORMS_WAIT")) if OS.has_environment("WS_FORMS_WAIT") else 12.0
+	var rounds := int(OS.get_environment("WS_FORMS_ROUNDS")) if OS.has_environment("WS_FORMS_ROUNDS") else 2
+	var stages: Array = [99]
+	if OS.get_environment("WS_FORMS_LEAVE") == "1":
+		stages = [0, 1, 2, 3, 4, 5]
+		rounds = 1
+	await M.go_to("town", "start")
+	await M._wait(2.0)
+	var first := sum(held())
+	var right := 0
+	var wrong := 0
+	for r in rounds:
+		for leave in stages:
+			await M.go_to("floor3", "down")
+			await M._wait(1.0)
+			var him = M._d_boss()
+			h.world = M._free_near(him.world + him.face * 4.0)
+			him.wake_up()
+			var empty := 0
+			var most := 0.0
+			var stage := 0
+			for form in [0, 1]:
+				# (stage 0, 2: while the next form is being read; 1, 3: just after the change; 4: the last form; 5: at once)
+				if leave == 5 and form == 0:
+					stage = 5
+					break
+				var t := 0.0
+				var times: Array = []
+				while t < (1.5 if leave == form * 2 else wait_for):
+					var a := Time.get_ticks_usec()
+					await M.get_tree().process_frame
+					times.append((Time.get_ticks_usec() - a) / 1000.0)
+					t += M.get_process_delta_time()
+					him.life = maxf(him.life, him.max_life * [0.7, 0.4][form])
+				if leave == form * 2:
+					stage = leave
+					break
+				var reading: float = times.max()
+				most = maxf(most, sum(held()))
+				him.life = him.max_life * [0.6, 0.3][form]
+				var name: String = him.art.name
+				var ring: Array = []
+				var after := -1.0
+				t = 0.0
+				while t < 25.0 and after < 1.0:
+					var a := Time.get_ticks_usec()
+					await M.get_tree().process_frame
+					ring.append((Time.get_ticks_usec() - a) / 1000.0)
+					var dt: float = M.get_process_delta_time()
+					t += dt
+					if after < 0.0 and ring.size() > 15:
+						ring.pop_front()
+					if after >= 0.0:
+						after += dt
+					elif him.art.name != name:
+						after = 0.0
+						if leave == form * 2 + 1:
+							break
+					if him._sprite.visible and him._sprite.texture == null:
+						empty += 1
+				times.sort()
+				_put("change %d (%s to %s): longest frame round it %.0f ms, middle %.0f, longest before it %.0f; held %.0f MB" % [form + 1, name, him.art.name,
+					ring.max(), times[times.size() / 2], reading, sum(held())])
+				if leave == form * 2 + 1:
+					stage = leave
+					break
+			if leave == 4:
+				await M._wait(3.0)
+			await M.go_to("town", "start")
+			await M._wait(1.5)
+			var over := sum(held()) - first
+			var ok: bool = absf(over) <= 30.0 and empty == 0
+			right += 1 if ok else 0
+			wrong += 0 if ok else 1
+			_put("%s left at stage %d: most before a change %.0f MB, town after %+.0f MB, frames missing %d" % ["OK" if ok else "WRONG", leave, most, over, empty])
+	print("MEMFORMS: right %d / wrong %d" % [right, wrong])
