@@ -78,6 +78,11 @@ static func hang(arg: Callable) -> void:
 			var F = load("res://scripts/" + HANGS[k][0])
 			F.set(HANGS[k][1], v == "1" or (DESERT and v == ""))
 			_held.append(F)
+	# (the king of the open dunes with an army, off unless asked for: `--kingarmy=1`)
+	if arg.call("kingarmy") != "":
+		var KA = load("res://scripts/act4/sandking_army.gd")
+		KA.KING_ARMY = arg.call("kingarmy") == "1"
+		_held.append(KA)
 	if arg.call("plainsky") == "1":
 		load("res://scripts/salt.gd").PLAIN_SKY = true
 
@@ -1163,7 +1168,7 @@ func _draw_casts() -> void:
 		_cast(tex, hero.world, 0.36)
 	if monsters != null:
 		for m in monsters.list:
-			if is_instance_valid(m) and not m.dead and m.visible and m.pop >= 0.0 and m._sprite != null and m._sprite.visible:
+			if is_instance_valid(m) and not m.dead and m.visible and m.pop >= 0.0 and m._sprite != null and m._sprite.visible and not (m.kind == "king_soldier" and m.h2.shadowless(m)):
 				_cast(tex, m.world, m.r)
 	_casts.draw_set_transform_matrix(Transform2D.IDENTITY)
 

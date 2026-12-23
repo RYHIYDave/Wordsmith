@@ -8,6 +8,7 @@
 ##   off      the switch off: where he would lie, no king, and none of his pictures taken in
 ##   intro    his entrance (boss_cines/sandking.gd), the hero walking into the bowl; a still every WS_SK_EVERY seconds (none: for --write-movie)
 ##   look     stills of each move and mark
+##   army     (with --kingarmy=1) stills of what is new: the rabble, the ranks, the wall, the throw, the still field, on his back, the fort
 ##   With `--desert=1 --sandking=1`, where the open dunes are: in their bowl. Without: on the practice room's floor.
 extends RefCounted
 
@@ -36,6 +37,7 @@ func run(main, hero, d: String) -> void:
 		"film": await _film()
 		"look": await _look()
 		"moth": await _moth()
+		"army": await _army()
 		"off": await _off()
 		"still": await _still_hero()
 		"intro": await _intro()
@@ -648,6 +650,69 @@ func _look() -> void:
 		await M._wait(s)
 		n += 1
 		await _shot("death%d" % n)
+
+
+## Till `yes` holds, `most` seconds at most; the hero kept `off` tiles from him, on his feet.
+func _till(yes: Callable, most: float, what: String) -> bool:
+	var t := 0.0
+	while t < most:
+		if yes.call():
+			return true
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	print("SANDKING WRONG: waited %.0f s for %s (does %s, part %d, next %s, ranks %s)" % [most, what, boss.h2._id(), boss.h2.part(), boss.h2.a1.get("next"), boss.h2.host.ranks.map(func(r): return [r["role"], r["does"], r["men"].size()])])
+	return false
+
+
+func _army() -> void:
+	await _begin("warrior")
+	_seasoned()
+	h.unhurt = true
+	if M._touch != null:
+		M._touch.on = true
+	var H = boss.h2
+	h.world = M._free_near(boss.world + Vector2(0.6, 1.0).normalized() * 5.6)
+	await M._wait(0.15)
+	await _shot("0_lying")
+	await _till(func(): return H._id() == "clap" and float(H.act["t"]) > 0.95, 12.0, "the first clap")
+	await _shot("1_call")
+	await M._wait(0.5)
+	await _shot("1_rabble")
+	await _till(func(): return H._id() == "drum" and not H.host.ranks.is_empty() and H.host.ranks[0]["does"] == "march" and int(H.host.ranks[0]["steps"]) >= 2 and H.host.beat > 0.1, 26.0, "the ranks on the march")
+	await _shot("2_ranks")
+	await _till(func(): return H.host.ranks.any(func(r): return r["does"] == "low" and float(r["t"]) > 0.6), 26.0, "spears down")
+	await _shot("2_spears")
+	await _till(func(): return H.host.ranks.any(func(r): return r["does"] == "wall" and float(r["t"]) > 0.5), 26.0, "the wall")
+	await _shot("3_wall")
+	await _till(func(): return int(H.host.tally["throws"]) > 0, 30.0, "the throw")
+	await M._wait(0.75)
+	await _shot("3_throw")
+	boss.life = boss.max_life * float(H.STOPS[0])
+	await _till(func(): return H.a1.get("under") != null and str(H.a1["under"]["mode"]) == "field" and float(H.a1["under"]["mt"]) > 1.4, 20.0, "the still field")
+	await _shot("4_field")
+	for x in H.heaps:
+		if is_instance_valid(x) and x.h2.his:
+			h.world = M._free_near(x.world + Vector2(1.0, 1.0).normalized() * 2.2)
+	await M._wait(0.4)
+	await _shot("4_field_his")
+	for x in H.heaps.duplicate():
+		if is_instance_valid(x) and x.h2.his:
+			x.hurt(9999.0)
+	await _till(func(): return H._id() == "over" and float(H.act["t"]) > 0.25, 8.0, "thrown out")
+	await _shot("5_thrown")
+	await _till(func(): return H._id() == "over" and float(H.act["t"]) > 1.35, 8.0, "on his back")
+	await _shot("5_back")
+	H.a1["stop"] = 2
+	boss.life = boss.max_life * float(H.STOPS[2])
+	H._was_life = boss.life
+	H.a1["volley_cd"] = 40.0
+	h.world = M._free_near(boss.world + Vector2(1.0, 0.0) * 5.5)
+	await _till(func(): return H.part() == 3 and H.riders.size() >= 8 and H._id() in ["", "thrust", "snap"], 30.0, "the fort")
+	await _shot("6_fort")
+	H.a1["volley_cd"] = 0.0
+	await _till(func(): return H._id() == "volley" and float(H.act["t"]) > 0.9, 30.0, "the volley")
+	await _shot("6_volley")
+	print("SANDKING army: ", H.tally, " ", H.host.tally, "; up at once ", H.host.most, "; MB of him held ", SK.held(boss) / 1048576.0)
 
 
 ## A frame of the player's hands, the phone's stick going with them.

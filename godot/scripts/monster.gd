@@ -145,6 +145,9 @@ const BOSS_AI := {
 	"wsboss": preload("res://scripts/act3/wsboss.gd"),
 	# (THE OPEN DUNES' BOSS, laid only behind act4/sandking.gd SANDKING_ON)
 	"sandking": preload("res://scripts/act4/sandking.gd"),
+	# (his people and the heaps of his still field, laid only by act4/sandking_army.gd, behind KING_ARMY)
+	"king_soldier": preload("res://scripts/act4/king_people.gd"),
+	"king_heap": preload("res://scripts/act4/king_heap.gd"),
 	# (THE DESERT'S LAST FLOOR'S: the worm of the salt flat: salt_boss.gd, behind salt.gd FIGHT, off)
 	"saltworm": preload("res://scripts/salt_boss.gd"),
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
@@ -603,6 +606,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE KING OF THE OPEN DUNES WITH HIS ARMY, behind its switch: act4/sandking_army.gd)
+		if kind == "sandking" and h2.army() != null:
+			h2 = h2.army().new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

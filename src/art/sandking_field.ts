@@ -24,15 +24,15 @@ const STONE: Ramp = PALL;
 export const FIELD_RAMPS: Ramp[] = [IRON, RUST, BONE, RAG, PALL];
 const tone = (nl: number): number => (nl > 0.92 ? 4 : nl > 0.56 ? 3 : nl > 0.2 ? 2 : nl > -0.22 ? 1 : 0);
 const worn = (a: Ramp, b: Ramp, seed: number, w = 14, l = 14): Hide => (s, t, nl) => { const h = hash(Math.floor(s * w), Math.floor(t * l), seed); return (h < 0.28 ? b : a)[tone(nl + (h > 0.9 ? -0.3 : 0))]; };
-type Thing = (put: Paint, st: Stage) => void;
+export type Thing = (put: Paint, st: Stage) => void;
 
 /** The way the wind blew: across the picture to the right, and a little toward the eye. */
 export const WIND: V3 = norm([0.93, 0.36, 0]);
 /** (toward the eye, along the floor: what is flat is turned with its breadth across this) */
 const EYE: V3 = [0.707, -0.707, 0];
-const leant = (deg: number, off = 0): V3 => { const a = off * D, w: V3 = [WIND[0] * Math.cos(a) - WIND[1] * Math.sin(a), WIND[0] * Math.sin(a) + WIND[1] * Math.cos(a), 0]; return norm([w[0] * Math.sin(deg * D), w[1] * Math.sin(deg * D), Math.cos(deg * D)]); };
+export const leant = (deg: number, off = 0): V3 => { const a = off * D, w: V3 = [WIND[0] * Math.cos(a) - WIND[1] * Math.sin(a), WIND[0] * Math.sin(a) + WIND[1] * Math.cos(a), 0]; return norm([w[0] * Math.sin(deg * D), w[1] * Math.sin(deg * D), Math.cos(deg * D)]); };
 
-const shaft = (at: V3, lean: V3, long: number, r: number, seed: number, end: 'spear' | 'broken' | 'none' = 'none'): Thing => (put, st) => {
+export const shaft = (at: V3, lean: V3, long: number, r: number, seed: number, end: 'spear' | 'broken' | 'none' = 'none'): Thing => (put, st) => {
   const sd = norm(cross(lean, EYE)), b = add(at, mul(lean, long));
   put('shaft', at, (p) => {
     patch(p, st, tubeGrid([add(at, mul(lean, -14)), add(at, mul(lean, long * 0.4)), b], sd, () => [r, r], undefined, 8), worn(WOOD, WOOD, seed, 6, 30), true);
@@ -56,7 +56,7 @@ const standard = (at: V3, lean: V3, long: number, ramp: Ramp, seed: number, k = 
   put('cross', b, (p) => patch(p, st, tubeGrid([add(b, mul(side, -26 * k)), add(b, mul(side, 26 * k))], [0, 0, 1], () => [2.6 * k, 2.6 * k], undefined, 7), worn(WOOD, WOOD, seed), true));
   hung(add(b, mul(side, -23 * k)), mul(side, 46 * k), 74 * k, ramp, seed)(put, st);
 };
-const shield = (at: V3, r: number, yaw: number, lean: number, seed: number, ramp: Ramp = RAG): Thing => (put, st) => {
+export const shield = (at: V3, r: number, yaw: number, lean: number, seed: number, ramp: Ramp = RAG): Thing => (put, st) => {
   const u: V3 = [Math.cos(yaw * D), Math.sin(yaw * D), 0], n0: V3 = [-u[1], u[0], 0], k = Math.sin(lean * D), v: V3 = [n0[0] * k, n0[1] * k, Math.cos(lean * D)], n: V3 = [n0[0] * v[2], n0[1] * v[2], -k];
   put('shield', at, (p) => {
     const dome = (q: number, a: number): V3 => add(at, add(add(mul(u, Math.cos(a) * r * q), mul(v, Math.sin(a) * r * q)), mul(n, 9 * (1 - q * q) + (q < 0.26 ? 7 * (1 - (q / 0.26) ** 2) : 0))));
@@ -104,7 +104,7 @@ const arrows = (at: V3, n: number, seed: number): Thing => (put, st) => {
     });
   }
 };
-const ribs = (at: V3, yaw: number, n: number, k: number, seed: number): Thing => (put, st) => {
+export const ribs = (at: V3, yaw: number, n: number, k: number, seed: number): Thing => (put, st) => {
   const f: V3 = [Math.cos(yaw * D), Math.sin(yaw * D), 0], l: V3 = [-f[1], f[0], 0];
   put('spine', at, (p) => patch(p, st, tubeGrid(Array.from({ length: n + 3 }, (_, i): V3 => add(at, add(mul(f, (i - 1) * 13 * k), [0, 0, (30 + 7 * Math.sin((i / n) * 3)) * k]))), l, (t) => [(3.4 + 1.2 * Math.sin(t * 60)) * k, (4 + 1.4 * Math.sin(t * 60)) * k], undefined, 8), worn(BONE, BONE, seed), true));
   for (let i = 0; i < n; i++) for (const s of [1, -1]) {
@@ -123,7 +123,7 @@ const skull = (at: V3, yaw: number, k: number, seed: number): Thing => (put, st)
     return e < 0.4 || teeth || (t > 0.93 && Math.min(Math.abs(s - 0.12), Math.abs(s - 0.38)) < 0.06) ? '#130d1c' : worn(BONE, BONE, seed)(s, t, nl);
   }, true));
 };
-const wheel = (c: V3, R: number, yaw: number, lean: number, from: number, to: number, seed: number): Thing => (put, st) => {
+export const wheel = (c: V3, R: number, yaw: number, lean: number, from: number, to: number, seed: number): Thing => (put, st) => {
   const u: V3 = [Math.cos(yaw * D), Math.sin(yaw * D), 0], n0: V3 = [-u[1], u[0], 0], v = norm([n0[0] * Math.sin(lean * D), n0[1] * Math.sin(lean * D), Math.cos(lean * D)]), ax = cross(u, v), k = R / 40;
   const on = (a: number, r: number): V3 => add(c, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r)));
   put('wheel', c, (p) => {
@@ -132,7 +132,7 @@ const wheel = (c: V3, R: number, yaw: number, lean: number, from: number, to: nu
     patch(p, st, tubeGrid([add(c, mul(ax, -9 * k)), add(c, mul(ax, 9 * k))], u, () => [10 * k, 10 * k], undefined, 14), worn(WOOD, IRON, seed), true);
   });
 };
-const stone = (at: V3, w: number, h: number, yaw: number, lean: V3, seed: number): Thing => (put, st) => {
+export const stone = (at: V3, w: number, h: number, yaw: number, lean: V3, seed: number): Thing => (put, st) => {
   const up = norm(lean), ac0: V3 = [Math.cos(yaw * D), Math.sin(yaw * D), 0], th = norm(cross(up, ac0)), ac = cross(th, up);
   const box = (a: number, b: number, t: number): V3 => add(at, add(mul(up, a), add(mul(ac, b), mul(th, t))));
   put('stone', add(at, mul(up, h / 2)), (p) => {

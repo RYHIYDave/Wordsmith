@@ -17,7 +17,7 @@ const FASTEST := 520.0
 const TOWARD := 0.34
 const TOWARD_UNDER := 0.2
 ## (picture pixels: how far his pictures reach over, under and to either side of the ground he stands on: tail and sweep at their widest)
-const TALL := {"": 335.0, "thrust": 350.0, "snap": 440.0, "tail": 490.0, "sweep": 520.0, "comeup": 535.0, "hurt": 470.0, "burrow": 370.0}
+const TALL := {"": 335.0, "thrust": 350.0, "snap": 440.0, "tail": 490.0, "sweep": 520.0, "comeup": 535.0, "hurt": 470.0, "burrow": 370.0, "clap": 420.0, "volley": 420.0, "drum": 450.0, "over": 520.0}
 const LOW := 235.0
 const WIDE := 565.0
 ## (and on the screen: what the bars take at its top, the buttons at its foot; the hero's own height)
@@ -108,13 +108,16 @@ func _toward(half: Vector2, z: float) -> Vector2:
 	var under: bool = A.get("under") != null and not rising
 	if rising:
 		b = Iso.to_screen(float(A["ux"]), float(A["uy"])) - Iso.to_screen(hero.world.x, hero.world.y)
+	if under and str(A["under"]["mode"]) == "field":
+		# (the still field: as much of the bowl as there is room for)
+		b = Iso.to_screen(float(A["home_x"]), float(A["home_y"])) - Iso.to_screen(hero.world.x, hero.world.y) - Vector2(0, 60)
 	var tall: float = TALL["comeup"] if rising else float(TALL.get(m.h2._id(), TALL[""]))
 	# (down on his feet again, he is no taller than he stands)
 	if m.h2._id() == "comeup" and float(m.h2.act["t"]) > 0.8:
 		tall = TALL[""]
 	if m.dead:
 		tall = 455.0
-	var at := b * (TOWARD_UNDER if under else TOWARD)
+	var at := b * ((0.62 if str(A["under"]["mode"]) == "field" else TOWARD_UNDER) if under else TOWARD)
 	if not under:
 		# (all of him in it, his feet over the buttons where there is room for both, else his tail before his feet)
 		var top := b.y - tall + half.y + 24.0

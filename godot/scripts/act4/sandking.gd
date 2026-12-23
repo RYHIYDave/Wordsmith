@@ -63,6 +63,12 @@ const PIT := {"secs": 3.4, "pull": 2.1, "r": 11.0}
 
 static var _acts: Array = []
 static var _art = null
+
+
+## THE KING WITH HIS ARMY (act4/sandking_army.gd), its switch on; null, off: the king as he is here.
+static func army():
+	var A = load("res://scripts/act4/sandking_army.gd")
+	return A if SANDKING_ON and A.KING_ARMY else null
 ## (for the checks: the times a move was ready to begin and waited for its pictures, and the longest, seconds)
 static var waits := 0
 static var wait_longest := 0.0
@@ -120,7 +126,10 @@ static func lay(main, at: Vector2, face := Vector2(1, 0)):
 	var ms = main._monsters
 	if _art == null:
 		var info := {"sandking": {"sides": 8, "lists": FX.data()["lists"]}}
-		_art = BakedFigure.new("res://assets/sandking", "sandking", info)
+		var A = army()
+		if A != null:
+			info["sandking"]["lists"] = A.king()["lists"]
+		_art = BakedFigure.new("res://assets/kingarmy" if A != null else "res://assets/sandking", "sandking", info)
 		_art.keep_ms = 700
 	var d := {"id": 990021, "kind": "sandking", "name": NAME, "x": at.x, "y": at.y, "r": DEF["radius"], "fx": face.x, "fy": face.y, "life": LAID["life"], "maxLife": LAID["life"],
 		"dmgMin": LAID["dmg"][0], "dmgMax": LAID["dmg"][1], "speed": DEF["speed"], "elite": false, "champion": false, "boss": true, "state": "sleep", "packId": -2, "xp": LAID["xp"],
