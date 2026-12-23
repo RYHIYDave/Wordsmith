@@ -120,7 +120,7 @@ export const MOVES: Readonly<Record<string, Move>> = {
   after: { keys: [[0, R0, 'line'], [11, on, 'out'], [17, P({ hip: [6, 4, 0], by: 14, ring: -5 }, on)], [26, P({ handR: [24, -2, 55], yaw: 152, up: 90, by: 0, bu: -46, roll: -22 })], [31, P({ handR: [23, -14, 50], yaw: 174, up: 66, bu: -84 })], [36, S0]], long: 36, pics: [0, 3, 6, 9, 14, 18, 21, 24, 28, 32] },
   clang: { keys: [[0, clang], [3, clang2, 'out'], [6, P({ hip: [2, 0, -5], ring: 7 }, clang)], [9, clang2], [12, P({ hip: [0, 0, -5], ring: 5 }, clang)], [15, clang2]], long: 15, pics: [0, 3, 6, 9, 12] , loop: true },
   unclang: { keys: [[0, clang2], [16, SF]], long: 16, pics: [0, 4, 8, 12] },
-  hoop: { keys: [[0, S0], [10, P({ handR: [18, -30, 60], handL: [10, 22, 48], yaw: 140, up: 100, bu: -200, roll: -10 })], [20, hoop], [38, hoop2], [40, hoop2]], long: 40, pics: [0, 4, 8, 12, 16, 20, 26, 32, 37] },
+  hoop: { keys: [[0, S0], [10, P({ handR: [18, -30, 60], handL: [10, 22, 48], yaw: 140, up: 100, bu: -200, roll: -10 })], [15, P({ yaw: 100, up: 140, bu: -262, roll: -4, handR: [14, -34, 68], handL: [10, 23, 58] }, hoop)], [20, hoop], [38, hoop2], [40, hoop2]], long: 40, pics: [0, 4, 8, 12, 16, 20, 26, 32, 37] },
   lash: { keys: [[0, hoop2], [2.6, loose, 'line'], [5, lash, 'line'], [8, P({ hip: [16, 0, -11], chest: [42, 4, 20], ring: -4 }, lash), 'out'], [15, lash]], long: 15, pics: [0, 1, 2, 3, 4, 5, 8, 12] },
   curl: { keys: [[0, lash], [6, P({ by: 120, yaw: 30, up: 4, roll: -30 }, R1), 'in'], [7, P({ by: 120, yaw: 30, up: 4, roll: -30 }, R0)]], long: 7, pics: [0, 2, 4, 6] },
   flat: { keys: [[0, SF], [17, flat0], [30, flatB]], long: 30, pics: [0, 4, 7, 10, 13, 17, 23, 28] },

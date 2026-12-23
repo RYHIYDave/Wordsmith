@@ -24,13 +24,19 @@ shader_type canvas_item;
 uniform sampler2D inks : filter_nearest;
 uniform float thin = 0.0;
 uniform float from_y = -70.0;
+// (an opening round whoever is behind the leaves of one that lies: x, y, how far it is open)
+uniform vec3 hole_a = vec3(0.0);
+uniform vec3 hole_b = vec3(0.0);
+uniform float dots = 1.0;
 varying flat vec4 tint;
 varying float up;
-void vertex() { tint = COLOR; up = VERTEX.y; }
+varying vec2 at;
+void vertex() { tint = COLOR; up = VERTEX.y; at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float open(vec3 h) { return h.z * smoothstep(1.0, 0.62, length((at - h.xy) / dots / vec2(112.0, 92.0))); }
 void fragment() {
 	int i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);
 	if (i == 0) discard;
-	float k = up < from_y ? thin : 0.0;
+	float k = max(up < from_y ? thin : 0.0, max(open(hole_a), open(hole_b)));
 	if (k > 0.0) {
 		ivec2 q = ivec2(FRAGCOORD.xy) % 4;
 		int b = (q.x ^ q.y) * 4 / 1 + q.y * 2 + (q.x & 1);
@@ -627,16 +633,25 @@ func _process(dt: float) -> void:
 			T["thin"] = now
 			(T["m"] as ShaderMaterial).set_shader_parameter("thin", now)
 			(T["m"] as ShaderMaterial).set_shader_parameter("from_y", -52.0)
-		# (and the leaves of one that lies)
+		# (and one that lies is opened round who stands behind it)
 		if T["s"] == "lies":
-			var hid := false
-			var crown: Array = T["nodes"].slice(1).filter(func(n): return float(n.get_meta("x")) >= 0.68)
-			for n in crown:
-				for q in who:
-					if n.position.y > q.y - 8.0 and n.position.y < q.y + 190.0 and absf(T["at"].x + float(n.get_meta("sx")) - q.x) < 60.0:
-						hid = true
-			for n in crown:
-				n.self_modulate.a = move_toward(n.self_modulate.a, 0.3 if hid else 1.0, dt * 4.0)
+			var G2 := stands.get_global_transform()
+			for i in 2:
+				var hid := false
+				if i < who.size():
+					for n in T["nodes"].slice(1):
+						if n.position.y > who[i].y - 8.0 and n.position.y < who[i].y + 190.0 and absf(T["at"].x + float(n.get_meta("sx")) - who[i].x) < 60.0 and float(n.get_meta("x")) >= 0.6:
+							hid = true
+				var key: String = ["open_a", "open_b"][i]
+				var was: float = T.get(key, 0.0)
+				var open := move_toward(was, 0.8 if hid else 0.0, dt * 4.0)
+				T[key] = open
+				if i < who.size() and (open > 0.0 or was > 0.0):
+					var c: Vector2 = G2 * (who[i] + Vector2(0, -34))
+					(T["m"] as ShaderMaterial).set_shader_parameter(["hole_a", "hole_b"][i], Vector3(c.x, c.y, open))
+					(T["m"] as ShaderMaterial).set_shader_parameter("dots", G2.get_scale().x)
+				elif open <= 0.0 and was > 0.0:
+					(T["m"] as ShaderMaterial).set_shader_parameter(["hole_a", "hole_b"][i], Vector3.ZERO)
 	if not big.is_empty():
 		_big_step(dt)
 	if hero._act != "lunge":

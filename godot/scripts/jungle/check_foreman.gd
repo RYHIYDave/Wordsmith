@@ -27,6 +27,22 @@ func run(main, _hero, to: String) -> void:
 		"arrive":
 			await fight("warrior")
 			await _arrives()
+		"filmarrive":
+			await fight("warrior")
+			await _film_arrives()
+		"burn":
+			await fight("warrior")
+			h.unhurt = true
+			W.monsters.wake(B)
+			set_down(110, 60, -40, 0)
+			for i in 120:
+				await frame()
+			B.set_alight(1.0, 60.0)
+			B.chill = 0.3
+			await shoot("burn", 60, [20, 50])
+			B.burn_t = 0.0
+			B.chill_t = 9.0
+			await shoot("chill", 40, [30])
 		"hands":
 			await _hands2()
 		_:
@@ -408,8 +424,9 @@ func _hands2() -> void:
 ## in which picture of the film what begins.
 func _film2() -> void:
 	good = true
-	react = 0.42
-	h.loadout.front[0] = ["power"]
+	# (`--react=`: how many seconds before a blow lands he starts to step out of it)
+	react = float(M._arg("react")) if M._arg("react") != "" else 0.42
+	h.loadout.front[0] = ["fire"]
 	h.loadout.front[1] = ["power"]
 	M.loot.derive()
 	h.stats.erase("dodge")
@@ -425,10 +442,14 @@ func _film2() -> void:
 	print("EVENT %d begin" % _shot)
 	W.monsters.wake(B)
 	var n := 0
+	var fell := 0
 	var end := 0.0
 	while end < 20.5:
 		if not B.dead:
 			hand2(1.0 / 30.0)
+			# (at the first cut he only taps at him: the tree is to be seen to fall; at the next he strikes with all he has, and the blade binds)
+			if F.act == "saw" and W.cut_down == 0:
+				h.auto_whirl = false
 		else:
 			end += 1.0 / 30.0
 			for d in M.loot._drops:
@@ -443,6 +464,9 @@ func _film2() -> void:
 			if to.length() <= 0.4:
 				h.face = (B.world - h.world).normalized()
 		await count()
+		if W.cut_down != fell:
+			fell = W.cut_down
+			print("EVENT %d A TREE IS DOWN" % _shot)
 		while n < F.made.size():
 			print("EVENT %d %s life %.2f him %.2f" % [_shot, F.made[n][1], B.life / B.max_life, h.life / h.max_life])
 			n += 1
@@ -486,3 +510,35 @@ func _arrives() -> void:
 			if c0 > 380:
 				return
 		n += 1
+
+
+## HIS ENTRANCE, AND ON INTO THE FIGHT (`--foremanintro=1`): the hero comes in on foot from the lower right; the whole scene; a quarter of a minute of the fight.
+func _film_arrives() -> void:
+	good = true
+	react = 0.42
+	h.loadout.front[0] = ["power"]
+	h.loadout.front[1] = ["power"]
+	M.loot.derive()
+	h.practice = true
+	h.world = spot(250, 200)
+	for i in 60:
+		await M.get_tree().process_frame
+	_shot = 0
+	print("EVENT 0 begin")
+	var seen := false
+	var after := 0.0
+	while after < 17.0:
+		if B.cine == null and not seen:
+			h.auto_dir = scr(W.round_about(h.world, Iso.to_world(W.big["at"] + Vector2(-40, 0)), 0.26))
+		elif B.cine != null:
+			if not seen:
+				print("EVENT %d scene" % _shot)
+			seen = true
+		else:
+			if after == 0.0:
+				h.auto_dir = Vector2.ZERO
+				print("EVENT %d fight" % _shot)
+			after += 1.0 / 30.0
+			hand2(1.0 / 30.0)
+		await count()
+	print("EVENT %d over" % _shot)
