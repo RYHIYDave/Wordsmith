@@ -330,6 +330,9 @@ func found(p: Dictionary) -> bool:
 func _after_last_boss() -> bool:
 	if not (WAYHOME_OPEN and PIECES_COME) or not on() or main.map == null:
 		return false
+	# (ONE FLOOR IS ONE RUN: no floor is come back to once its boss is beaten: on every floor, he dead, what lies comes to him)
+	if main.OneFloor.here(main):
+		return main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won
 	var d := int(main.map.depth)
 	var w = main.get("ways")
 	return (d == 10 or d == 15) and w != null and is_instance_valid(w) and bool(w.get("_boss_dead"))

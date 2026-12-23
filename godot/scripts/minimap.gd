@@ -473,7 +473,12 @@ func _marks() -> Array:
 	# (wayMarks: the waypoint, the stairwell once it is open, floor 1's gate home)
 	if main._way != null and _seen_at(floori(main._way.at.x), floori(main._way.at.y)):
 		out.append([floori(main._way.at.x), floori(main._way.at.y), P["tl4"] if main._way.awake else P["tl2"], 2, 4, false, "way"])
-	if main._stairs != null and main._stairs.opened >= 0:
+	# (ONE FLOOR IS ONE RUN: the waypoint home at the floor's end, once it is there; the ways out lead nowhere else)
+	var hw = main.home_way
+	if hw != null and is_instance_valid(hw):
+		if hw.open():
+			out.append([floori(hw.at.x), floori(hw.at.y), P["tl4"], 3, 5, false, "way"])
+	elif main._stairs != null and main._stairs.opened >= 0:
 		var st: Dictionary = map.stairs[main._stairs.opened]
 		if _seen_at(int(st["x"]), int(st["y"])):
 			out.append([int(st["x"]) + (1 if st["way"] == "x" else 0), int(st["y"]) + (0 if st["way"] == "x" else 1), P["bn3"], 2, 4, true, "down"])

@@ -488,6 +488,8 @@ func _lesson() -> Dictionary:
 				return {"caption": "WORDSMITHING", "text": "Bring the MASTER RUNE-STONE to the wordsmith.", "sub": ""}
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
+			if main.OneFloor.here(main):
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss. The waypoint home wakes where he falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:

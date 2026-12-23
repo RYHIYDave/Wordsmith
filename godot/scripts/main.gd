@@ -137,6 +137,12 @@ var _way: Waypoint
 ## THE WAYS: the deepest floor whose waypoint he has reached (game.ts wayDepth): the town's waypoint takes him back down to it.
 ## Under 6, the town's gate down the mountain is barred (town.gd).
 var way_depth := 1
+## ONE FLOOR IS ONE RUN (one_floor.gd ONE_FLOOR, off): the waypoint home at the floor's end (home_way.gd), null off a floor.
+const OneFloor := preload("res://scripts/one_floor.gd")
+var home_way = null
+## (a floor left halfway, as the save has it, while it is being put back: floor_keep.gd; {} none)
+const FloorKeep := preload("res://scripts/floor_keep.gd")
+var kept_floor := {}
 ## (THE SAVED GAME: written while he plays (never by the checks and shot modes, but the saved game's own); the run read back as
 ## the app opened, for what is put back once his town is laid out)
 var saving := false
@@ -1363,6 +1369,9 @@ func _ready() -> void:
 		longer_arg.append(int(n))
 	# (THE PRISON'S FLOORS OPENED UP: `--openrooms=1`, floors 1, 3, 4 and 5 laid with bigger rooms and fewer hallways for a run)
 	open_rooms_arg = _arg("openrooms") == "1"
+	# (ONE FLOOR IS ONE RUN: `--onefloor=1` or `=2`, its two endings, `=0` off: one_floor.gd)
+	if _arg("onefloor") != "":
+		OneFloor.ONE_FLOOR = int(_arg("onefloor"))
 	# (A FLOOR LAID NEW ON EACH VISIT: `--newfloor=1` or `=0`, the switch on or off for a run: new_floor.gd)
 	NewFloor.on = NEW_FLOOR if _arg("newfloor") == "" else _arg("newfloor") == "1"
 	# (THE CANYON WALLS ROUND, floors 6 to 10: `--canyonwalls=0` for a run without it: floor_map.gd ROUND_ROCK)
@@ -1747,6 +1756,11 @@ func _ready() -> void:
 			# (in his town; or, THE TOWN'S STAIRS BLOCKED, his stairs fallen and floor 2 not reached, at floor 1's start: open_at)
 			first = open_at()[0]
 			arrive = open_at()[1]
+			# (ONE FLOOR IS ONE RUN: a floor left halfway, picked up again where he stood: floor_keep.gd)
+			kept_floor = FloorKeep.begin(self, file["run"])
+			if not kept_floor.is_empty():
+				first = str(kept_floor["place"])
+				arrive = "start"
 	if not tf.is_empty():
 		Save.restore_meta(self, tf["meta"])
 		if tf.get("run") is Dictionary:
@@ -1798,13 +1812,15 @@ func _ready() -> void:
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
 	_build(first, arrive)
+	if not kept_floor.is_empty():
+		FloorKeep.put_back(self, kept_floor)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
 		# (and written at once, so that it is done once only, whatever comes next)
 		if mended and saving:
 			Save.write(self)
 		# (a run brought back below, at floor 1's start: his life and his flasks full, as a run brought back in his town has them)
-		if not is_home(first):
+		if not is_home(first) and kept_floor.is_empty():
 			hero.life = hero.max_life
 			loot.potions = loot.POTIONS
 	# (THE BOSS DOOR'S FIGHT: set down in the boss's hall, the rest of the floor sent away: boss_fight.gd)
@@ -1994,12 +2010,14 @@ func _resume() -> void:
 func welcome_line() -> String:
 	if not stairs_blocked_on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
-	if not is_home(place) and begins_below():
+	if not is_home(place) and begins_below() and kept_floor.is_empty():
 		return "Welcome back. The stairs have caved in. Push deeper into the prison."
-	if endless > 0:
+	if endless > 0 and (is_home(place) or not OneFloor.on()):
 		return "Welcome back. The waypoint leads to %s." % endless_name(endless)
+	if OneFloor.on() and not is_home(place):
+		return "Welcome back. The run goes on where you left it."
 	if way_depth >= 2:
-		var n := maxi(2, way_depth)
+		var n := way_down() if OneFloor.on() else maxi(2, way_depth)
 		while n > 2 and not has_floor(n):
 			n -= 1
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The waypoint leads to dungeon %d.", [n])
@@ -2448,6 +2466,13 @@ func _build(where: String, arrive: String) -> void:
 		_visit_early = _visit_seed_for(where)
 		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
 		NewFloor.enter(where, _files_today(where), _visit_early, kept)
+	# (ONE FLOOR IS ONE RUN: everything random as this floor is laid goes by its visit's number, so that one left halfway is laid the
+	# same when it is picked up again: floor_keep.gd)
+	var one: bool = OneFloor.on() and where.begins_with("floor")
+	if one:
+		if _visit_early < 0:
+			_visit_early = _visit_seed_for(where)
+		FloorKeep.dice(where, _visit_early)
 	# (floor 1's gate up to the town: today's, or the opened floor's own beside its files: OPEN_ROOMS, tools/godot_export.ts)
 	if where == "floor1":
 		_gate = _floor1_gate()
@@ -2601,6 +2626,10 @@ func _build(where: String, arrive: String) -> void:
 			if is_home(where) and looked and look.data.has("waypoint"):
 				at = Vector2(look.data["waypoint"]["wx"], look.data["waypoint"]["wy"])
 				face = Vector2(0.7071, 0.7071)
+			elif one:
+				# (ONE FLOOR IS ONE RUN: out of the light at the floor's own start)
+				if map.start_face != Vector2.ZERO:
+					face = map.start_face
 			elif map.waypoint != null:
 				at = Vector2(map.waypoint["x"], map.waypoint["y"])
 		"gate":
@@ -2763,6 +2792,8 @@ func _build(where: String, arrive: String) -> void:
 			var br := RandomNumberGenerator.new()
 			if bells_seed >= 0:
 				br.seed = bells_seed
+			elif one:
+				br.seed = hash("bells %d" % _visit_early)
 			else:
 				br.randomize()
 			# (THE DOOR WORDS: Toll burned in, the Bells for sure: door_words.gd)
@@ -2920,7 +2951,12 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(traps)
 	# (THE WAYS: the waypoint, at the start of every floor but the first and in town: waypoint.gd)
 	_way = null
-	if looked and look.data.has("waypoint"):
+	# (ONE FLOOR IS ONE RUN: none at a floor's start: once in, he is in it)
+	if one:
+		way_depth = maxi(way_depth, map.depth) if not in_endless else way_depth
+		if looked:
+			look.no_waypoint()
+	elif looked and look.data.has("waypoint"):
 		_way = Waypoint.new()
 		_way.main = self
 		_way.look = look
@@ -2966,6 +3002,8 @@ func _build(where: String, arrive: String) -> void:
 		var nr := RandomNumberGenerator.new()
 		if chained_seed >= 0:
 			nr.seed = chained_seed + 7
+		elif one:
+			nr.seed = hash("chained %d" % _visit_early)
 		else:
 			nr.randomize()
 		var count: int = ChainedRare.endless_n(nr) if in_endless else 1
@@ -2984,7 +3022,7 @@ func _build(where: String, arrive: String) -> void:
 			if DoorWords.burned(self, "chains") > 0:
 				cr.apart = ChainedRare.APART_CHAINS
 			_place.add_child(cr)
-			if cr.lay(_chained_mdata, chained_seed + i if chained_seed >= 0 else -1):
+			if cr.lay(_chained_mdata, chained_seed + i if chained_seed >= 0 else ((hash("chain %d %d" % [_visit_early, i]) & 0xffffff) if one else -1)):
 				chained_rares.append(cr)
 			else:
 				cr.queue_free()
@@ -3001,6 +3039,17 @@ func _build(where: String, arrive: String) -> void:
 		ways.look = look if looked else null
 		ways.sfx = sfx
 		_place.add_child(ways)
+	# (ONE FLOOR IS ONE RUN, its switch on: the waypoint home at the floor's end: home_way.gd)
+	home_way = null
+	if OneFloor.here(self):
+		home_way = preload("res://scripts/home_way.gd").new()
+		home_way.main = self
+		home_way.map = map
+		home_way.hero = hero
+		home_way.monsters = monsters
+		home_way.look = look if looked else null
+		home_way.sfx = sfx
+		_place.add_child(home_way)
 	# (THE EXITS' NAMES over the way out once it opens: exit_names.gd)
 	if not is_home(where):
 		var names := preload("res://scripts/exit_names.gd").new()
@@ -3126,6 +3175,9 @@ func _build(where: String, arrive: String) -> void:
 		tower.enter(where)
 	# (NORMAL MODE: the hero as he came into this floor, for a fall here to go back to: game.ts enterLevel `entry`)
 	entry = {} if is_home(where) else Save.run_of(self).duplicate(true)
+	if one:
+		FloorKeep.floor_laid(self)
+		randomize()
 
 
 ## Floor 1's stairs up to the town, seen through its gate's arch (render.ts flatWays), drawn with the floor.
@@ -3518,6 +3570,75 @@ func go_warp(where: String) -> void:
 	_arrived()
 
 
+## ONE FLOOR IS ONE RUN (one_floor.gd). The floor his town leads down to: the one after the last he has beaten (the last built, past
+## it). (Floor 5 beaten, 6 from then on, the Meldstone handed in or not; floor 19 beaten, 20 only once the songbird is mended: the
+## Quiet Tower's door opens to its song alone, act3/quest1620.gd.)
+func way_down() -> int:
+	var n := maxi(way_depth, int(loot.cleared) + 1)
+	if n >= 20 and way_depth < 20 and quest1620 != null and quest1620.on() and quest1620.bird != "mended":
+		n = 19
+	n = clampi(n, 1, last_built())
+	while n > 1 and not has_floor(n):
+		n -= 1
+	return n
+
+
+## (ONE FLOOR IS ONE RUN) The floor's boss fallen (home_way.gd): the floor is his, whatever comes after.
+func floor_won() -> void:
+	if in_endless:
+		return
+	var n := int(map.depth)
+	loot.cleared = maxi(int(loot.cleared), n)
+	# (floor 5's way on is the gate down the mountain, unbarred as the Meldstone is handed in: town.gd; 19's the song's: way_down)
+	if n != 5 and n != 19 and has_floor(n + 1):
+		way_depth = maxi(way_depth, n + 1)
+
+
+## (ONE FLOOR IS ONE RUN) Taken by the waypoint home's light: out of the light of his town's, the floor (or the endless level) done,
+## with what the way on from it did (ways.gd _go): the morning after floor 5, the camp from floor 10 on, the siege broken, the words
+## flown home, endless mode opened by the last floor.
+func go_home() -> void:
+	if _going:
+		return
+	var good := Color("#8af078")
+	var n := int(map.depth)
+	if in_endless:
+		var was := endless
+		best_endless = maxi(best_endless, was)
+		delve_note(was)
+		loot.cleared += 1
+		endless = was + 1
+		endless_floor = endless_floor_for(endless, n)
+		loot.say("%s cleared" % endless_name(was), good)
+		go_warp(home_place())
+		return
+	floor_won()
+	var line := "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
+	var opens := false
+	match n:
+		5:
+			if loot.meld == "open" and way_depth < 6:
+				way_depth = 6
+				unbar_due = true
+			loot.morning = true
+		10:
+			line += " The siege is broken."
+		15:
+			line += " The stolen words fly home. High above, the gates of the High City swing shut."
+	loot.say(line, good)
+	if quest1620 != null and quest1620.tower_shut():
+		loot.say(quest1620._t("towerShut"), quest1620.MSG_QUEST)
+	if not has_floor(n + 1):
+		opens = open_endless(n)
+	go_warp(home_place())
+	# (the camp's moments, as he comes into it: main.gd go_to)
+	if place == "camp":
+		preload("res://scripts/city_gate.gd").arrive(self, "way")
+		preload("res://scripts/city_more.gd").arrive(self, "way")
+	if opens:
+		endless_fanfare()
+
+
 ## Come into a place by any way: what the last place left on him gone (hero.gd fresh_place); THE WARLOCK come into a town as the
 ## demon, the man again there, as he is drawn (warlock.gd turn_man).
 func _arrived() -> void:
@@ -3558,7 +3679,7 @@ func prompt() -> Array:
 ## only to be turned back from it (`held`: the guard saying it now).
 func say_way(kind: String, open: bool, held := false) -> void:
 	var gold := Color("#ffd27a")
-	if not open:
+	if not open or OneFloor.here(self):
 		return
 	if not held and quest_guard != null and quest_guard.hold_way(kind):
 		return
@@ -6072,6 +6193,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CRESTS THAT READ: --only=crests --crestfew=0..3, check_crests.gd)
 	if _arg("only") == "crests":
 		await preload("res://scripts/check_crests.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ONE FLOOR IS ONE RUN: --only=onefloorfilm, its films, --floor=N; --only=onefloor, its check: check_one_floor.gd)
+	if _arg("only") == "onefloorfilm":
+		await load("res://scripts/check_one_floor.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSSES' DEATHS SEEN WHOLE: --only=bossdeaths --bossdeaths=0|1|2, check_boss_deaths.gd)

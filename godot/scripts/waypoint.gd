@@ -61,6 +61,9 @@ func prompt() -> Array:
 ## The floor his town's waypoint takes him to (game.ts takeWay: max(2, wayDepth)). From the camp that is the city's first floor,
 ## 11, which the Godot version has not yet: until it has, the deepest floor it has that he has reached.
 func target() -> int:
+	# (ONE FLOOR IS ONE RUN: the floor after the last he has beaten: main.gd way_down)
+	if main.OneFloor.on():
+		return main.way_down()
 	var n: int = maxi(2, main.way_depth)
 	while n > 2 and not main.has_floor(n):
 		n -= 1

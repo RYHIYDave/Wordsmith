@@ -243,6 +243,11 @@ static var put_aside: Array = []
 
 static func write(main, run = false) -> bool:
 	var file := {"v": V, "run": run_of(main) if run is bool else run, "meta": meta_of(main)}
+	# (ONE FLOOR IS ONE RUN: the floor he is on as it stands, to be picked up again: floor_keep.gd; {} with its switch off)
+	if run is bool:
+		var keep: Dictionary = preload("res://scripts/floor_keep.gd").of(main)
+		if not keep.is_empty():
+			file["run"]["keep"] = keep
 	# (A SAVE EACH: the other heroes' runs beside, the hero in play never among them; kept as they are with the switch off too, so
 	# that a game played with it off loses none of them)
 	if file["run"] is Dictionary:
