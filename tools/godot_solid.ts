@@ -98,7 +98,7 @@ if (args[1] === 'hand') {
       out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
     });
     if (k === 0) {
-      const F = A.W > 500 || place.sea ? 4 : 8, w = A.W * F, h = A.H * F, f = new Uint8Array(w * h);
+      const F = place.sea ? 4 : 8, w = A.W * F, h = A.H * F, f = new Uint8Array(w * h);
       // (one byte: 128 the light, 64 water, the rest how warm)
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = A.floorAt((x + 0.5) / F, (y + 0.5) / F); f[y * w + x] = (q[0] ? 128 : 0) + (q[2] ? 64 : 0) + Math.round(q[1] * 63); }
       out.floor = { w, h, fine: F, c: Buffer.from(f).toString('base64') };

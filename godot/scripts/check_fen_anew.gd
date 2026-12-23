@@ -198,24 +198,12 @@ func _film() -> void:
 	_h.life = 900.0
 	_away(Vector2(37.0, 193.0), 13.0)
 	_away(Vector2(58.0, 190.0), 14.0)
-	_put(Vector2(37.0, 193.0), 5)
-	_h.world = VIEWS["first"]
-	await _p._for(6.5)
-	_quiet()
-	_p._mark("in")
-	await _p._for(1.6)
-	await _p._to(Vector2(37.0, 193.0), true, 13.0)
-	await _p._to(Vector2(51.5, 191.5), true, 9.0)
-	await _p._to(Vector2(58.4, 189.5), false, 4.0)
-	await _p._for(3.4)
-	_away(Vector2(87.4, 158.6), 20.0)
-	_put(Vector2(87.4, 158.6), 7)
-	_p._mark("second")
-	_h.world = Vector2(82.2, 166.8)
-	_m.prison_anew.at = Vector2(84.5, 167.5)
-	await _p._for(0.3)
-	await _p._to(Vector2(87.4, 158.6), true, 9.0)
+	# (`--from=gate`: only its last part)
+	if _m._arg("from") != "gate":
+		await _film_way()
 	_p._mark("gate")
+	# (a level gained gave him his own small life back: he is not to fall before the film is over)
+	_h.unhurt = true
 	var G = _m.map.f10gate
 	_h.world = G.at(-8.5, -1.0)
 	_m.prison_anew.at = G.at(3.0, -8.0)
@@ -236,6 +224,26 @@ func _film() -> void:
 	_p._go(Vector2(0, -1))
 	await _p._for(1.3)
 	_p._go(Vector2.ZERO)
-	await _p._for(17.5)
+	await _p._for(20.0)
 	_p._mark("end")
 	print("FENANEW FILM DONE")
+
+
+func _film_way() -> void:
+	_put(Vector2(37.0, 193.0), 5)
+	_h.world = VIEWS["first"]
+	await _p._for(6.5)
+	_quiet()
+	_p._mark("in")
+	await _p._for(1.6)
+	await _p._to(Vector2(37.0, 193.0), true, 13.0)
+	await _p._to(Vector2(51.5, 191.5), true, 9.0)
+	await _p._to(Vector2(58.4, 189.5), false, 4.0)
+	await _p._for(3.4)
+	_away(Vector2(87.4, 158.6), 20.0)
+	_put(Vector2(87.4, 158.6), 7)
+	_p._mark("second")
+	_h.world = Vector2(82.2, 166.8)
+	_m.prison_anew.at = Vector2(84.5, 167.5)
+	await _p._for(0.3)
+	await _p._to(Vector2(87.4, 158.6), true, 9.0)

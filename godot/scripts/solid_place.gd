@@ -186,6 +186,7 @@ float threads(vec2 q) {
 	return min(texture(net, (p + vec2(t * 15.0, t * 7.0)) / 640.0).r, texture(net, (p * 0.86 + vec2(90.0 - t * 12.0, t * 10.0)) / 640.0).r);
 }
 int lit(vec2 q, float n) {
+	if (glow.w < 0.03) return 0;
 	float g = glow.w * 1.2 - length((q - glow.xy) / vec2(glow.z, glow.z * 0.54)) + (n - 0.42) * 0.34;
 	return g < 0.0 ? 0 : g < 0.32 ? 1 : g < 0.72 ? 2 : 3;
 }

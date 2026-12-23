@@ -455,9 +455,10 @@ function gateway(): void {
 }
 /** HIS STONE: great slabs, the joints between them open to the water; its sides go down in cut blocks; broken along the front. */
 function slabs(x: number, y: number): [number, number, number, number] {
-  // (which slab, how far to its edge: broad flags laid with the world, their joints broken, so that it lies as a floor does)
-  const [u, v] = toStone(x, y), j = Math.floor(y / 1.6), w = [2.3, 1.5, 2.9, 1.9][((j % 4) + 4) % 4], X = x + h2(j, 3) * 3, i = Math.floor(X / w), fx = X - i * w, fy = y - j * 1.6;
-  return [i + j * 37, mn(fx, w - fx, fy, 1.6 - fy), u, v];
+  // (which slab, how far to its edge: broad flags laid with the world, their joints on the 0.62 of a tile his entrance's light comes up by
+  // (boss_cines/eye.gd _deep): each two of those deep and two to four long)
+  const Q = 0.62, [u, v] = toStone(x, y), j = Math.floor(y / (2 * Q)), w = (2 + Math.floor(h2(j, 3) * 3)) * Q, o = Math.floor(h2(j, 4) * 4) * Q, X = x + o, i = Math.floor(X / w), fx = X - i * w, fy = y - j * 2 * Q;
+  return [i + j * 37, mn(fx, w - fx, fy, 2 * Q - fy), u, v];
 }
 function hisStone(): void {
   if (!stoneAt) return;
