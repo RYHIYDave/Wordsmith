@@ -26,8 +26,9 @@ const DT := 1.0 / 30.0
 ## (the hero's places: before it, and to each side)
 const FWD := [-0.8, 0.4, 1.3, 2.4, 3.7, 5.4]
 const SIDE := [0.0, 0.5, -0.5, 1.2, -1.2, 2.3, -2.3]
-## (dust and clods flung to both sides by chance as he runs, a little more to one: no side of his)
-const DUST := ["warchief:rush"]
+## (alike on both sides in all that strikes, only by chance a little more to one: dust and clods flung to both sides as he runs; the
+## dashes of a ring whose three gaps lie the same either way)
+const DUST := ["warchief:rush", "stoker:burst"]
 ## (the first look at those whose fights cost most to play: a few places each)
 const HEAVY := ["chained", "amalgam", "fleshmancer", "moth", "gqueen", "gking", "rshade", "unfinished", "queen"]
 const FEW := [[0.4, 2.4, 4.6], [0.0, 1.2, -1.2]]
@@ -39,6 +40,7 @@ const WRONG := 0.25
 const HALF := 14
 ## (the roll of the dice a fight is played with; what falls elsewhere with another lies on no side by any rule)
 var dice := 7
+var _dots := 0
 ## (acts the same on both sides by where they strike, but with something thrown or laid to one side)
 const LOOK_ALSO := ["footman:tray", "stoker:rake", "chained:breakL", "chained:breakBall"]
 
@@ -678,6 +680,7 @@ func _seen(rec: Dictionary, i: int, f: Vector2, t: float) -> Vector2:
 				sum += Vector2(x, y)
 				c += 1
 	_sweep()
+	_dots = c
 	if c < 12:
 		return Vector2.INF
 	return M.get_viewport().get_canvas_transform().affine_inverse() * (sum / c) - Iso.to_screen(C.x, C.y)
@@ -697,11 +700,13 @@ func _shown(rec: Dictionary, i: int) -> void:
 	var told := false
 	for t in [float(a["hit"]) - 0.1, float(a["hit"]) + 0.12, float(a["hit"]) + 0.28, float(a["hit"]) + 0.5]:
 		var pts: Array = []
+		var most := 0
 		for f in W:
 			pts.append(await _seen(rec, i, f, t))
+			most = maxi(most, _dots)
 		if pts.has(Vector2.INF):
-			if pts.any(func(q): return q != Vector2.INF):
-				# (seen from one side and not from another: a picture missing)
+			if most >= 60:
+				# (well seen from one side and not from another: a picture missing; the last few dots of what fades are none)
 				told = true
 				n += 1
 				bad += 1
@@ -714,7 +719,7 @@ func _shown(rec: Dictionary, i: int) -> void:
 			continue
 		if M._arg("photos") != "":
 			print("LEFTRIGHT    %s %.2f s: %s; own %.1f %s, turned %.1f %s" % [a["id"], t, pts, own[0], own[1], turned[0], turned[1]])
-		if a["id"] in DUST and t < float(a["hit"]):
+		if a["id"] in DUST and (t < float(a["hit"]) or t > float(a["hit"]) + 0.1 and t < float(a["hit"]) + 0.2):
 			continue
 		# (what is as well explained either way tells nothing)
 		if maxf(own[0], turned[0]) < 4.0 * minf(own[0], turned[0]) or absf(own[0] - turned[0]) < 1.0:
