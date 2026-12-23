@@ -1157,7 +1157,7 @@ func _rattle_all(secs: float) -> void:
 
 ## (how hard he strikes; how much life: set against what a good hand and a careless one make of him: check_pharaoh2.gd)
 ## (made against floor 13's hero at 1.35 and 5,200; carried up to floor 24's)
-const HARD := 2.2
+const HARD := 1.5
 const LIFE := 14000
 const DEF := {"kind": "pharaoh2", "name": "The Pharaoh", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.15, "range": 3.0, "windup": 1.0, "cooldown": 2,
 	"xp": 300, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "boss"}
