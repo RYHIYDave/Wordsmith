@@ -81,6 +81,11 @@ func _nodes() -> void:
 	_before.front = true
 	h.add_child(_before)
 	h.move_child(_before, h._sprite.get_index() + 1)
+	_rags = _Rags.new()
+	_rags.look = self
+	h.add_child(_rags)
+	# (over the light at his back, under him)
+	h.move_child(_rags, _behind.get_index() + 1)
 
 
 ## (his colours: demon_inks.gd; with his old pictures, none)
@@ -108,6 +113,8 @@ func _inked() -> void:
 func _dissolver(demon: bool) -> ShaderMaterial:
 	var m := super(demon)
 	if inks != null:
+		m.set_shader_parameter("rags", true)
+		m.set_shader_parameter("smoke_col", TORN[1])
 		m.set_shader_parameter("inked", true)
 		m.set_shader_parameter("inks", inks.tex)
 	return m
@@ -118,7 +125,7 @@ func _exit_tree() -> void:
 	for g in _shapes:
 		if is_instance_valid(g["n"]):
 			g["n"].queue_free()
-	for n in [_ring, _behind, _before]:
+	for n in [_ring, _behind, _before, _rags]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if kit != null and is_instance_valid(kit.h) and kit.h._sprite != null:
@@ -126,6 +133,9 @@ func _exit_tree() -> void:
 
 
 func on_event(e: Dictionary, fx) -> void:
+	if kit != null and kit.ANEW and str(e.get("t", "")) == "smoke":
+		_torn_begins(e)
+		return
 	super(e, fx)
 	match str(e.get("t", "")):
 		"rip":
@@ -209,6 +219,7 @@ func _process(dt: float) -> void:
 			_chains.remove_at(i)
 	_shapes_go(dt)
 	_inked()
+	_torn_goes(dt)
 	for n in [_ring, _behind, _before]:
 		if n != null and is_instance_valid(n):
 			n.queue_redraw()
@@ -232,6 +243,7 @@ func _open(p: Vector2) -> bool:
 
 ## THE RING, and his burning ground: flat light, then the tongues, farthest first.
 func draw_ring(c: CanvasItem) -> void:
+	_draw_slams(c)
 	if not _lit():
 		return
 	var o: Vector2 = kit.h.world
@@ -432,6 +444,7 @@ func lights(spot: Callable, fx) -> void:
 func _fall() -> void:
 	var h = kit.h
 	if h.alive:
+		_fell = false
 		if h._sprite.material != null and h._sprite.material == _crumble:
 			h._sprite.material = inks.mat if inks != null else null
 		return
@@ -446,7 +459,11 @@ func _fall() -> void:
 	_crumble.set_shader_parameter("region", Vector4(reg.position.x, reg.position.y, reg.size.x, reg.size.y))
 	_crumble.set_shader_parameter("amount", clampf(u, 0.0, 1.0))
 	_crumble.set_shader_parameter("dark", clampf(u * 1.5, 0.0, 0.8))
-	if u < 1.0 and _rand() < 0.7:
+	if kit.ANEW:
+		if not _fell:
+			_fell = true
+			_torn.append({"x0": h.world.x, "y0": h.world.y, "x1": h.world.x, "y1": h.world.y, "t": 0.0, "dur": 0.01, "seed": randi() % 997, "up": true, "a": 1.0, "landed": true})
+	elif u < 1.0 and _rand() < 0.7:
 		_mote(h.world.x, h.world.y, {"w": 22.0, "h": 40.0 * (1.0 - u) + 6.0}, true, 36.0)
 var _crumble: ShaderMaterial = null
 
@@ -691,3 +708,211 @@ func _shapes_go(dt: float) -> void:
 				for a in 6:
 					w = Vector2.from_angle(TAU * a / 6.0) * 0.55
 					_rips.append({"x": (g["w"] as Vector2).x + w.x, "y": (g["w"] as Vector2).y + w.y, "t": -0.01 * a, "small": true})
+
+
+# =====================================================================================================================
+# HIS SHADOW TORN OFF (painted anew; his smoke step, its echo, his fall): ONE SHAPE, not puffs. As he goes, his shadow is ripped up off the
+# ground where he stood and left hanging in the air: whole at his back, in long rags behind, their ends eaten away from the tail inward, gone in
+# under half a second after he lands. The same flat pieces as his wings, three tones of dark violet, no line round them; an ember of his fire
+# only where a rag tears. It hangs BEHIND him always (a node of his own under his picture). Where he lands the same pieces are flung out low
+# along the ground, under everyone's feet.
+const TORN := [Color("#171129"), Color("#281e3e"), Color("#3a2c54"), Color("#53426f")]
+const RAGS := 8
+const PIECES := 11
+## (how long the rags hang on after he has landed; the slam)
+const HANG := 0.4
+const SLAM := 0.38
+var _torn: Array = []
+var _slams: Array = []
+var _rags: Node2D
+var _fell := false
+
+
+class _Rags extends Node2D:
+	var look
+
+	func _draw() -> void:
+		look.draw_rags(self)
+
+
+func _torn_begins(e: Dictionary) -> void:
+	var echo: bool = e.get("echo", false)
+	_torn.append({"x0": float(e["x0"]), "y0": float(e["y0"]), "x1": float(e["x1"]), "y1": float(e["y1"]), "t": 0.0, "dur": float(kit.N["step"]["secs"]),
+		"seed": randi() % 997, "a": 0.6 if echo else 1.0, "landed": echo})
+	if echo:
+		return
+	var h = kit.h
+	h.kick(2.0)
+	if _mover == null or not is_instance_valid(_mover):
+		_mover = _Mover.new()
+		_mover.look = self
+		_mover.process_priority = 1000
+		_mover.material = _dissolver(true)
+		h.add_child(_mover)
+	_mover_follows(_mover)
+
+
+## On the way he is his own shadow, whole and dark, its rags behind it; himself again over the last third.
+func _mover_follows(sp: Sprite2D) -> void:
+	super(sp)
+	if kit == null or not kit.ANEW or kit.move.is_empty() or not is_instance_valid(sp) or sp.is_queued_for_deletion():
+		return
+	var k: float = clampf(float(kit.move["t"]) / maxf(0.001, float(kit.move["dur"])), 0.0, 1.0)
+	var m := sp.material as ShaderMaterial
+	m.set_shader_parameter("amount", 0.34 * smoothstep(0.0, 0.2, k) * (1.0 - smoothstep(0.5, 0.95, k)))
+	m.set_shader_parameter("dark", 1.0 - smoothstep(0.6, 1.0, k))
+
+
+func _torn_goes(dt: float) -> void:
+	for i in range(_torn.size() - 1, -1, -1):
+		var q: Dictionary = _torn[i]
+		q["t"] = float(q["t"]) + dt
+		if not q["landed"] and float(q["t"]) >= float(q["dur"]):
+			q["landed"] = true
+			_slams.append({"x": q["x1"], "y": q["y1"], "t": 0.0, "seed": q["seed"], "way": Vector2(float(q["x1"]) - float(q["x0"]), float(q["y1"]) - float(q["y0"])).normalized()})
+		if float(q["t"]) >= float(q["dur"]) + HANG + (0.25 if q.get("up", false) else 0.0):
+			_torn.remove_at(i)
+	for i in range(_slams.size() - 1, -1, -1):
+		_slams[i]["t"] = float(_slams[i]["t"]) + dt
+		if float(_slams[i]["t"]) >= SLAM:
+			_slams.remove_at(i)
+	if _rags != null and is_instance_valid(_rags):
+		_rags.queue_redraw()
+
+
+## A flat piece of four corners, on the grain of two dots, no line round it.
+func _flat_piece(c: CanvasItem, a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
+	var p := [a, b, d, e]
+	var y0 := floori(minf(minf(a.y, b.y), minf(d.y, e.y)) / 2.0)
+	var y1 := ceili(maxf(maxf(a.y, b.y), maxf(d.y, e.y)) / 2.0)
+	for r in range(y0, y1):
+		var y := r * 2.0 + 1.0
+		var lo := INF
+		var hi := -INF
+		for k in 4:
+			var s: Vector2 = p[k]
+			var t: Vector2 = p[(k + 1) % 4]
+			if (s.y <= y) != (t.y <= y):
+				var x := s.x + (t.x - s.x) * (y - s.y) / (t.y - s.y)
+				lo = minf(lo, x)
+				hi = maxf(hi, x)
+		if hi > lo:
+			var l := roundf(lo / 2.0) * 2.0
+			var w := roundf(hi / 2.0) * 2.0 - l
+			if w > 0.0:
+				c.draw_rect(Rect2(l, r * 2.0, w, 2.0), col)
+
+
+func draw_rags(c: CanvasItem) -> void:
+	if kit == null or not is_instance_valid(kit.h):
+		return
+	var off: Vector2 = kit.h.position
+	for q in _torn:
+		_draw_torn(c, q, off)
+
+
+func _draw_torn(c: CanvasItem, q: Dictionary, off: Vector2) -> void:
+	var up: bool = q.get("up", false)
+	var t: float = q["t"]
+	var dur: float = q["dur"]
+	var sd: int = q["seed"]
+	var go := clampf(t / dur, 0.0, 1.0)
+	var p0 := Vector2(_gx(q["x0"], q["y0"]), _gy(q["x0"], q["y0"])) * 2.0 - off
+	var p1 := Vector2(_gx(q["x1"], q["y1"]), _gy(q["x1"], q["y1"])) * 2.0 - off
+	var at := p0.lerp(p1, go)
+	# (its middle: flat on the ground where it was torn off, risen to his back where he is; his fall's: straight up out of him)
+	var tail := p0 + Vector2(0, -10.0)
+	var head := at + Vector2(0, -66.0)
+	if up:
+		tail = p0 + Vector2(26.0, lerpf(-40.0, -270.0, 1.0 - pow(1.0 - clampf(t / 0.3, 0.0, 1.0), 2.0)))
+		head = p0 + Vector2(0, -20.0)
+	var way := (at - p0).normalized() if at.distance_to(p0) > 1.0 else Vector2(1, 0)
+	if up:
+		way = Vector2(0, 1)
+	var side := way.orthogonal()
+	# (how far to each side of its middle: as wide as he is across the way he goes, as tall as he is along his height)
+	var wide := absf(side.x) * 58.0 + absf(side.y) * 74.0
+	if up:
+		wide = 50.0
+	# (eaten away from the tail inward: at the start of it slowly, then all at once)
+	var life := clampf(t / (dur + HANG + (0.25 if up else 0.0)), 0.0, 1.0)
+	var gone := pow(smoothstep(0.3, 1.0, life), 1.3) * 1.12
+	var alpha: float = float(q["a"])
+	# (the farther rags first, darker; the nearer over them)
+	for n in RAGS:
+		var j: int = [0, 7, 2, 5, 1, 6, 3, 4][n]
+		var lane := (j + 0.5) / RAGS * 2.0 - 1.0
+		var h0 := _hash(sd + j * 17)
+		var h1 := _hash(sd + j * 31 + 5)
+		# (where this rag ends; from where on it hangs together with the rest)
+		var from := clampf(gone + 0.3 * h0 * (0.4 + 0.6 * smoothstep(0.0, 0.3, life)) - 0.03, 0.0, 1.0)
+		if from >= 0.97:
+			continue
+		var tone: int = [0, 1, 2, 1, 0, 2, 1, 0][(j + sd) % 8]
+		var was_a := Vector2.ZERO
+		var was_b := Vector2.ZERO
+		for i in PIECES + 1:
+			# (each torn off his back at a place of its own, so that its front is no straight edge)
+			var last := 1.02 - 0.2 * h1 * absf(lane)
+			var u := lerpf(from, maxf(from + 0.02, last), float(i) / PIECES)
+			var mid := tail.lerp(head, u)
+			mid.y -= sin(PI * u) * (16.0 if not up else 0.0)
+			# (spread wide at his back, drawn together a little on its way, hanging loose at the tail; a slow wave down it)
+			var open := (lerpf(0.78, 1.0, smoothstep(0.0, 0.55, u)) - 0.76 * smoothstep(0.6, 1.0, u)) * (1.0 + 0.16 * sin(u * 5.0 + j + t * 7.0))
+			var c0 := mid + side * lane * wide * open + Vector2(0, 9.0 * (1.0 - u) * sin(u * 9.0 + h1 * 6.0 + t * 10.0))
+			if up:
+				c0.x += 14.0 * sin(u * 6.0 + h1 * 6.0 + t * 5.0)
+			# (its breadth: over the next at his back, so that all is one; narrower than its lane behind, a gap torn between; to a point)
+			var near := smoothstep(0.2 + 0.4 * h1, 0.72 + 0.2 * h1, u)
+			var tip := smoothstep(0.0, 0.42, float(i) / PIECES) * (1.0 - 0.75 * smoothstep(0.72, 1.0, float(i) / PIECES))
+			var half := wide / RAGS * lerpf(0.92, 1.5, near) * tip * (1.0 + 0.45 * (_hash(sd + j * 7 + i * 13) - 0.5) * (1.0 - near)) * (1.0 - 0.5 * smoothstep(0.55, 1.0, life))
+			var a := c0 - side * half
+			var b := c0 + side * half
+			if i > 0:
+				# (each rag one tone, its upper edge a tone lighter)
+				var fold: int = tone
+				_flat_piece(c, was_a, a, b, was_b, Color(TORN[fold], alpha))
+				if near < 0.9 and tip > 0.4:
+					var top_a := was_a if side.y > 0.0 or (absf(side.y) < 0.2 and side.x > 0.0) else was_b
+					var top_b := a if side.y > 0.0 or (absf(side.y) < 0.2 and side.x > 0.0) else b
+					var in_a := top_a.lerp((was_a + was_b) * 0.5, 0.5)
+					var in_b := top_b.lerp((a + b) * 0.5, 0.5)
+					_flat_piece(c, top_a, top_b, in_b, in_a, Color(TORN[mini(3, fold + 1)], alpha))
+			was_a = a
+			was_b = b
+			# (an ember where it tears: at its end, and where it parts from the next)
+			if life < 0.8 and ((i <= 1 and h0 > 0.3) or (i == 5 and h1 > 0.55)):
+				var jump := _hash(sd + j + floori(t * 24.0) * 3)
+				var ember := (b if h1 > 0.5 else a) + Vector2(roundf((jump - 0.5) * 6.0), -roundf(jump * 8.0))
+				c.draw_rect(Rect2((ember / 2.0).round() * 2.0, Vector2(2, 4 if jump > 0.5 else 2)), Color(HELL[2] if jump > 0.7 else HELL[1], alpha))
+
+
+## Where he lands: the same pieces flung out along the floor, longest the way he was going, low; under all that stands.
+func _draw_slams(c: CanvasItem) -> void:
+	for q in _slams:
+		var k := float(q["t"]) / SLAM
+		var out := 1.0 - pow(1.0 - k, 3.0)
+		var o := Vector2(q["x"], q["y"])
+		var sd: int = q["seed"]
+		var ahead: float = (q["way"] as Vector2).angle()
+		var n := 17
+		for i in n:
+			var h0 := _hash(sd + i * 7)
+			var a := TAU * (i + 0.6 * h0) / n
+			var reach := (2.3 + 1.3 * h0) * (1.0 + 0.35 * cos(a - ahead))
+			var r1 := reach * (0.35 + 0.65 * out)
+			# (its near end lets go of him and follows it out: thinning to nothing)
+			var r0 := lerpf(0.55, r1, smoothstep(0.25, 1.0, k))
+			if r1 - r0 < 0.05:
+				continue
+			var w := (0.17 + 0.12 * _hash(sd + i * 3)) * (1.0 - 0.6 * k)
+			var pts: Array = []
+			for v in [[r0, 0.0], [lerpf(r0, r1, 0.4), w], [r1, 0.0], [lerpf(r0, r1, 0.4), -w]]:
+				var p: Vector2 = o + Vector2.from_angle(a + float(v[1]) / maxf(0.4, lerpf(r0, r1, 0.4))) * float(v[0])
+				pts.append(Vector2(_gx(p.x, p.y), _gy(p.x, p.y)) * 2.0)
+			var tone: int = [0, 1, 2][(i + sd) % 3]
+			_flat_piece(c, pts[0], pts[1], pts[2], pts[3], Color(TORN[tone], 0.95))
+			# (the half of it turned up to the light)
+			_flat_piece(c, pts[0], pts[1], pts[2], pts[0].lerp(pts[2], 0.5), Color(TORN[tone + 1], 0.95))
+			if h0 > 0.6 and k < 0.6:
+				c.draw_rect(Rect2((pts[2] / 2.0).round() * 2.0, Vector2(2, 2)), HELL[1])

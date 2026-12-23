@@ -397,6 +397,8 @@ uniform vec4 hot_col : source_color = vec4(0.722, 1.0, 0.973, 1.0);
 uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float seed = 0.0;
 uniform bool inked = false;
+// (THE DEMON PAINTED ANEW: he goes in long slanted rags, dark at their torn edge, an ember of cyan only here and there: heroes/demon_look.gd)
+uniform bool rags = false;
 uniform sampler2D inks : filter_nearest, repeat_disable;
 varying vec4 tint;
 void vertex() {
@@ -416,11 +418,19 @@ void fragment() {
 	vec2 g = floor(loc / 2.0);
 	float yk = clamp(loc.y / max(region.w, 1.0), 0.0, 1.0);
 	float n = hash(floor(g / 4.0)) * 0.3 + hash(floor(g / 2.0) + 7.0) * 0.16 + hash(g + 31.0) * 0.08 + yk * 0.46;
+	float ember = 1.0;
+	if (rags) {
+		float across = g.x + g.y * 0.42 + 3.0 * sin(g.y * 0.11 + seed);
+		float strip = floor(across / 7.0);
+		float in_it = abs(fract(across / 7.0) - 0.5) * 2.0;
+		n = hash(vec2(strip, 3.0)) * 0.42 + (1.0 - in_it) * 0.14 + yk * 0.44;
+		ember = step(0.86, hash(vec2(strip, floor(g.y / 5.0))));
+	}
 	float a = amount * (1.0 + EDGE);
 	if (n < a - EDGE) {
 		c.a = 0.0;
 	} else if (n < a) {
-		c.rgb = n < a - EDGE * 0.45 ? hot_col.rgb : edge_col.rgb;
+		c.rgb = ember < 0.5 ? smoke_col.rgb : (n < a - EDGE * 0.45 ? hot_col.rgb : edge_col.rgb);
 	} else {
 		c.rgb = mix(c.rgb, smoke_col.rgb + c.rgb * 0.3, dark);
 	}

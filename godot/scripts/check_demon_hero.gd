@@ -79,6 +79,10 @@ func run(main, hero, d: String) -> void:
 			await _real_boss()
 		"floor":
 			await _whole_floor()
+		"swipes":
+			await _swipes()
+		"smoke":
+			await _smoke()
 		"anew":
 			await _anew()
 		"cards":
@@ -997,6 +1001,52 @@ func _looks() -> void:
 
 
 ## (why a walker stops: what stands round a spot, `--at=26.5,69.2`)
+## HIS SWIPE IN A FIGHT, his life his own: once toward the camera, once away from it (`--floor=N`), his claws between.
+func _swipes() -> void:
+	await _hero_at("demon", int(str(M._arg("floor"))) if str(M._arg("floor")) != "" else 5)
+	_bare()
+	_arena()
+	await _only("dmfeast")
+	h.life = h.max_life
+	h.unhurt = false
+	await _go(0.6)
+	for w in [Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, -1)]:
+		for k in 5:
+			_put(h.world + (w as Vector2).normalized() * (2.2 + 1.3 * k) + Vector2(0.9 * (k % 3 - 1), -0.9 * (k % 3 - 1)), false)
+		h._turn((w as Vector2).normalized())
+		h.auto_attack = true
+		await _go(1.0)
+		h.auto_attack = false
+		K.cd[2] = 0.0
+		h.auto_lunge = h.world + (w as Vector2).normalized() * 6.0
+		await _go(0.9)
+		h.auto_attack = true
+		await _go(0.9)
+		h.auto_attack = false
+
+
+## HIS SWIPE, moment by moment: `--ways=0,2,...` the way he goes (eighths of a turn: 0 down and right on the screen, 2 down and left, 4 up and left...).
+func _smoke() -> void:
+	await _hero_at("demon", int(str(M._arg("floor"))) if str(M._arg("floor")) != "" else 5)
+	_bare()
+	h.unhurt = true
+	_arena()
+	await _only("")
+	await _go(3.2)
+	for w in (str(M._arg("ways")) if str(M._arg("ways")) != "" else "0,1,4,5").split(","):
+		h.world = home
+		h._place()
+		K.cd[2] = 0.0
+		await _go(0.8)
+		h._turn(Vector2.from_angle(int(w) * TAU / 8.0))
+		h.auto_lunge = h.world + Vector2.from_angle(int(w) * TAU / 8.0) * 6.0
+		for f in 24:
+			await M.get_tree().process_frame
+			if f % 2 == 1:
+				await M._snap(dir + "/smoke_%s_%02d.png" % [w, f])
+		await _go(1.0)
+
+
 ## HIM PAINTED ANEW, as he is seen in play: `--floor=N` (and `--demonanew=0` for his pictures before): among a pack with his ring small, half and
 ## at its widest; running; and each kind of talon on his hands.
 func _anew() -> void:
