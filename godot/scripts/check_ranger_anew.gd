@@ -245,8 +245,8 @@ func _beside() -> void:
 	h.auto_dir = Vector2.ZERO
 	_to_crowd()
 	h.auto_attack = true
-	for k in 150:
-		if k % 45 == 44:
+	for k in 300:
+		if k % 90 == 89:
 			_to_crowd()
 		await M.get_tree().process_frame
 		h.life = h.max_life
@@ -260,7 +260,10 @@ func _beside() -> void:
 		var pic: Array = h.kit.picture(h._side) if h.kit != null else []
 		if pic.size() > 1 and int(pic[0]) in [14, 15, 16, 17, 18] and int(pic[1]) >= 6 and int(pic[1]) < 10:
 			break
-		h.auto_attack = true
+		# (or, if no such draw has come in two seconds, as he stands in his guard, his face to the eye)
+		if k > 60 and h._list == Baked.IDLE:
+			break
+		h.auto_attack = k < 50
 	M.get_tree().paused = true
 	h._flash = 0.0
 	var was = h.art
