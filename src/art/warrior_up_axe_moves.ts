@@ -22,11 +22,13 @@
 // points down or toward the mark, never at his own head; both hands on the grip wherever the move has two on it; nothing of the
 // axe through him.
 
+import { WARRIOR_ANEW, paintTakeAnew, stillPose } from './warrior_anew';
 import type { Light, Px, Sprite } from '../engine/px';
 import type { AnimSet, Clip } from './actor_types';
 import { lazyFrames, toSprite } from './kit';
 import { Px as PxClass } from '../engine/px';
 import { CANVAS3 } from './skin';
+import type { Stage } from './skin';
 import { KNIGHT_BODY, KNIGHT_RUN3, UNITS_PER_TILE } from './moves3';
 import { add, bonesAt, cross, dot, heading, len, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
@@ -225,6 +227,8 @@ function windOf(m: AxeMove, t: number): number {
  * HIM AT A MOMENT OF A MOVE WITH THE AXE, painted from one of his eight sides: with the figure a frame and three frames before
  * (his cloth follows), the wind, and in a strike the axe's smear (where it has been over the last two frames).
  */
+/** (the poses his light is taken from, by move: art/warrior_anew.ts stillPose) */
+const STILL = new Map<object, AxePosed[]>();
 export function paintAxe(m: AxeMove, t: number, side: WuSide, rim: string | null | undefined = undefined, skin?: WeaponTake): ArmedFrame {
   const p = axePosed(m, t);
   // (the figure a frame and three frames before: where the game carries him, that much further back along his aim)
@@ -234,7 +238,10 @@ export function paintAxe(m: AxeMove, t: number, side: WuSide, rim: string | null
     const gone = m.carried ? m.carried(t) - m.carried(w) : 0;
     return Math.abs(gone) > 1e-6 ? shifted(s, -gone) : s;
   };
-  const around: WuAround = { prev: earlier(FR), past: earlier(3 * FR), wind: windOf(m, t), ...(m.sabatons ? { sabatons: true } : {}) };
+  const loop = m.loop ?? 0;
+  // (THE WARRIOR PAINTED ANEW: the pose his light is taken from. A move the game carries along the floor is told where it is then: none)
+  const steady = WARRIOR_ANEW.on && !m.carried ? stillPose(STILL, m, Math.max(0, Math.round((t - loop) / FR)), m.loop === undefined ? 0 : Math.round((m.keys[m.keys.length - 1].at - loop) / FR), (i) => axePosed(m, loop + i * FR)) : undefined;
+  const around: WuAround = { steady, prev: earlier(FR), past: earlier(3 * FR), wind: windOf(m, t), ...(m.sabatons ? { sabatons: true } : {}) };
   let trail: Placed[] | undefined;
   let trail2: Placed[] | undefined;
   if (axeSmeared(m, t)) {
@@ -1217,7 +1224,7 @@ export function paintFlying(turn: number): { px: Px; lights: Light[] } {
   const sc = new Sculpt();
   layTake(sc, AXE, pl);
   const lights: Light[] = [];
-  const drawn = draw(sc, 'front', FLY.ax, FLY.ay, FLY, (st) => {
+  const beside = (st: Stage): void => {
     // (each edge's streak: an arc of the ring its tip goes round, from where it was a twelfth of a turn ago to where it is)
     for (const sgn of [1, -1]) {
       const tip: V3 = [4.5, sgn * 13.2, 0];
@@ -1237,8 +1244,9 @@ export function paintFlying(turn: number): { px: Px; lights: Light[] } {
       const [lx, ly] = st.at(onTake(pl, [AXE.heart + 4.5, sgn * 12, 0]));
       lights.push({ x: lx, y: ly, r: 10, color: WW_GLOW[3], a: 0.24 });
     }
-  }, WU_RIM);
-  return { px: drawn.px, lights };
+  };
+  if (WARRIOR_ANEW.on) return { px: paintTakeAnew(sc, 'front', FLY.ax, FLY.ay, FLY, WU_RIM, beside), lights };
+  return { px: draw(sc, 'front', FLY.ax, FLY.ay, FLY, beside, WU_RIM).px, lights };
 }
 /** The thrown axe in the air as the game holds it: `AXE_FLY_FRAMES` pictures, a whole turn, its floor point under its middle. */
 export function axeFlying(): Sprite[] {

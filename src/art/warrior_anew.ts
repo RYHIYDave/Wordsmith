@@ -16,17 +16,19 @@ import { Solid7, paint7, ramp7, ring } from './anew_solid';
 import type { RGB } from './anew_solid';
 import { onBack } from './carried';
 import { WARRIOR_TAILS } from './hero_warrior';
-import { BLADE, hash } from './kit';
+import { BLADE, GLINT, hash } from './kit';
+import type { Ramp } from './kit';
 import { GREAT_BLADE } from './moves3';
-import { CANVAS3, girdle, laidAlong, mid, stage } from './skin';
-import type { Sheet, Stage } from './skin';
+import { CANVAS3, Sheet, girdle, laidAlong, mid, stage } from './skin';
+import type { PaintView, Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { BASCINET, PLAIN_SWORD, WU_RIM, WU_SPIN, spun, turnedStage } from './warrior_up';
 import type { WuAround, WuFrame, WuSide } from './warrior_up';
 
 /** THE SWITCH: OFF. On, every list of his is painted through this file (art/warrior_up_art.ts, art/warrior_up_weapons.ts). */
-export const WARRIOR_ANEW = { on: false };
+/** (`still`: his light from a held pose, `stillPose`; off only to measure it) */
+export const WARRIOR_ANEW = { on: false, still: true };
 
 // --- HIS COLOURS: today's own families, seven tones each, the light warm and pale, the dark going to indigo
 const STEEL = ramp7('#17123a', '#2f2864', '#4a4390', '#7d76c4', '#aca6e2', '#dcd8f8', '#fffdf2');
@@ -56,7 +58,51 @@ const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => {
 const floor = (p: V3, least = 0): V3 => (p[2] < least ? [p[0], p[1], least] : p);
 const mixed = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * k)) as unknown as RGB;
 
+/** HIM, at a pose, from one of his sides: takes and gives what art/warrior_up.ts paintWarriorUp does. */
 export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAround = {}, rim: string | null = WU_RIM): WuFrame {
+  // (the pose his light is taken from, built first: only its pieces are wanted)
+  const still = around.steady && around.steady.s !== s ? assemble(around.steady.s, around.steady.q, side, B, { ...around, held: undefined, sword: undefined, smear: 0 }, null, true) : null;
+  const f = assemble(s, q, side, B, around, around.steady?.s ?? null, false);
+  // (another weapon is laid last and is not in the still pose: his own pieces are the same without it)
+  const drawn = paint7(f.b, f.st, f.sheets, CANVAS3.w, CANVAS3.h, rim, still?.b);
+  return { px: drawn.px, lights: f.lights, tails: f.tails, drawn, sc: f.sc, s, spin: f.spin, ax: f.ax, ay: CANVAS3.ay, blade: f.blade };
+}
+
+/** How far he has gone from one pose to another: the joint that has gone furthest, and how he is turned, as if ten dots out (picture dots). */
+export function gone(now: Skeleton, was: Skeleton): number {
+  let far = 0;
+  for (const j of ['pelvis', 'neck', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'toeL', 'toeR'] as const) far = Math.max(far, len(sub(now[j], was[j])));
+  for (const [a, c] of [[now.chest, was.chest], [now.hips, was.hips], [now.face, was.face]]) for (let k = 0; k < 3; k++) far = Math.max(far, 10 * len(sub(a[k], c[k])));
+  return far;
+}
+/**
+ * THE POSE HIS LIGHT IS TAKEN FROM at picture `i` of a list (`at`: his pose at each; `round`: how many a loop has, 0 for a move played once); none where
+ * it is that picture's own. A loop he stands in (never further than sixteen dots from its first picture) has ONE light, its first picture's, so that no plate
+ * changes its tone as he breathes. In any other move it is the last pose he has gone further from than four dots, so that he turns in the light as he moves
+ * and holds it as he holds still.
+ */
+export function stillPose<T extends { s: Skeleton }>(list: Map<object, T[]>, move: object, i: number, round: number, at: (i: number) => T): T | undefined {
+  if (!WARRIOR_ANEW.still) return undefined;
+  let known = list.get(move);
+  if (!known) {
+    list.set(move, (known = [at(0)]));
+    if (round) {
+      const all = Array.from({ length: round }, (_, k) => (k ? at(k) : (known as T[])[0]));
+      const stands = all.every((p) => gone(p.s, all[0].s) < 16);
+      for (let k = 1; k < round; k++) known.push(stands || gone(all[k].s, known[k - 1].s) < 4 ? known[k - 1] : all[k]);
+    }
+  }
+  if (round) i %= round;
+  while (known.length <= i) {
+    const was = known[known.length - 1], now = at(known.length);
+    known.push(gone(now.s, was.s) > 4 ? now : was);
+  }
+  return i > 0 && known[i] === known[i - 1] ? known[i] : undefined;
+}
+
+interface Assembled { b: Solid7; st: Stage; sheets: Sheet[]; lights: Light[]; tails: TailRoot[]; sc: Sculpt; spin: number; ax: number; blade: WuFrame['blade'] }
+/** `lit`: the figure whose light his helm takes. `bare`: only his pieces, for the light. */
+function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAround, lit: Skeleton | null, bare: boolean): Assembled {
   const { spin, camera: view, ax } = WU_SPIN[side];
   const raw = stage(view, ax, CANVAS3.ay, CANVAS3);
   const sheets: Sheet[] = [];
@@ -77,7 +123,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   const lamp = clamp(1 - q.out);
 
   // --- WHAT HE IS MADE OF: each held to a dark, a middle and a lit tone, and a glint
-  const steel = b.stuff({ ramp: STEEL, gain: 1.4, lift: 0, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 6, spark: 12 });
+  const steel = b.stuff({ ramp: STEEL, gain: 1.4, lift: 0, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 6, spark: 20 });
   const mail = b.stuff({ ramp: MAIL, gain: 1.2, lift: 0, steps: [1, 1, 2, 2, 3, 4, 4], seam: 0.35, whole: 5 });
   const red = b.stuff({ ramp: RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 4, 4, 5, 5], seam: 0.9, whole: 6, takes: 0 });
   const wine = b.stuff({ ramp: WINE, gain: 1.3, lift: -0.07, steps: [1, 1, 2, 4, 4, 5, 5], seam: 0.5, whole: 6, takes: 0 });
@@ -257,8 +303,9 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
     sc.cone(m, 'visor', root, point, BASCINET.rootR, BASCINET.pointR, 0.15, { tag: 'visor' });
     sc.cone(m, 'visor', add(root, mul(snoutUp, BASCINET.rootR * 0.8)), add(point, mul(snoutUp, BASCINET.pointR * 0.7)), 0.7, 0.3, 0.35, { tag: 'ridge' });
     ghostOf(b, sc);
+    const turn = (v: V3): V3 => (lit ? add(add(mul(lit.face[0], dot(v, ff)), mul(lit.face[1], dot(v, fl))), mul(lit.face[2], dot(v, fu))) : v);
     // (THE SKULL BEATEN IN PLANES, three round each side and one over the brow; THE MUZZLE folded along its ridge: a dot faces the way its plane does)
-    marched(b, sc, view, st, ax, CANVAS3.ay, CANVAS3, 'helm', (d, hit) => {
+    if (!bare) marched(b, sc, view, st, ax, CANVAS3.ay, CANVAS3, 'helm', (d, hit) => {
       d.m = steel;
       const n0 = hit.n, ridge = hit.prim.tag === 'ridge';
       if (hit.prim.piece === 'helm') {
@@ -270,6 +317,7 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
         d.n = norm(at3(mul(snout, 0.3), snoutUp, Math.cos(A * D), snoutLeft, Math.sin(A * D)));
         if (ridge) d.tone = 5;
       }
+      if (lit) { d.ln = turn(d.n); d.lp = add(lit.head, turn(sub(hit.p, s.head))); }
       const e = slit(hit.p);
       if (!e) return;
       if (Math.abs(e.up) < 0.12) {
@@ -290,39 +338,56 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   // --- WHAT HE HOLDS ------------------------------------------------------------------------------------------------------------
   const lights: Light[] = [];
   let bladeAt = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  // WHAT HE IS MADE OF, told as the old sculptor tells it (nothing of it is drawn): his stuffs by their numbers, his trunk and skull and his eyes, for
+  // who makes something of his picture afterwards (his reflections' cracks and eyes: art/reflections_up.ts; the axe that appears in his hands)
   const sc0 = new Sculpt();
   sc0.spin = spin;
+  const hexOf = (c: RGB): string => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  const told = (r: readonly RGB[]): { ramp: Ramp } => ({ ramp: [r[1], r[2], r[3], r[4], r[5]].map(hexOf) as unknown as Ramp });
+  const [trunkMat, limbMat] = [red, steel];
+  for (const w of b.stuffs) sc0.mat(told(w.ramp));
+  for (const [o, tag] of [[ribs, 'ribs'], [belly, 'belly'], [pel, 'pelvis']] as const) sc0.ell(trunkMat, 'trunk', o.c, [mul(o.r[0], o.h[0] + 1), mul(o.r[1], o.h[1] + 1), mul(o.r[2], o.h[2])], 1, { tag });
+  sc0.ell(trunkMat, 'helm', helmC, [mul(ff, R[0] * HELM[0]), mul(fl, R[1] * HELM[1]), mul(fu, R[2] * HELM[2])], 1, { tag: 'skull' });
+  for (const [m, piece] of [[limbMat, 'arm'], [mail, 'arm'], [glove, 'hand'], [light, 'blade'], [cord, 'blade']] as const) sc0.cone(m, piece, s.handR, s.handR, 0.1, 0.1);
+  if (lamp > 0.4) for (const sgn of [1, -1]) if (eyeSeen(sgn)) sc0.mark(at3(s.head, ff, Math.cos(BASCINET.eyeAz * D) * R[0] * HELM[0], fl, sgn * Math.sin(BASCINET.eyeAz * D) * R[1] * HELM[1], fu, SLIT * R[2]), GLINT, 1, 1, 0, 0, 2.5, light);
   if (around.held) {
     // ANOTHER WEAPON in place of his great sword (an axe, a hammer): its solids are its own and marched as today, its stuffs in seven tones under this
-    // light (the first of each is its iron: art/warrior_up_weapons.ts buildTake); its strap, its smear and its lights are drawn by its own hand
+    // light; its strap, its smear and its lights are drawn by its own hand
+    const n0 = sc0.mats.length, p0 = sc0.prims.length;
     around.held.lay(sc0);
-    ghostOf(b, sc0);
-    const bright: V3[] = [];
-    const of = sc0.mats.map((m, i) => (i % 4 ? b.stuff({ ramp: seven(m.ramp), seam: 0.4, lift: 0.05, whole: 4 }) : b.stuff({ ramp: seven(m.ramp), gain: 1.3, lift: 0.14, steps: [2, 2, 3, 4, 5, 5, 5], seam: 0.4, whole: 5, spark: 10 })));
-    marched(b, sc0, view, st, ax, CANVAS3.ay, CANVAS3, 'held', (d, hit, i, own, lift) => {
-      d.m = of[i];
-      if (own) {
-        d.m = light;
-        d.tone = own === BLADE[4] ? 6 : own === BLADE[3] ? 4 : 3;
-        bright.push(hit.p);
-      } else if (i % 4) d.lift = lift;
-    });
+    const its = new Sculpt();
+    its.spin = spin;
+    its.mats.push(...sc0.mats.map((m) => ({ ...m })));
+    its.prims.push(...sc0.prims.slice(p0));
+    ghostOf(b, its);
+    const bright = heldStuffs(b, its, n0, view, st, ax, CANVAS3.ay, CANVAS3);
+    sc0.mat(told(LIGHT));
     around.held.extras?.(st, lights);
-    if (bright.length && !away) {
-      const c = mul(bright.reduce((p, r) => add(p, r), [0, 0, 0] as V3), 1 / bright.length);
-      b.glows.push({ a: c, b: c, r: 6, k: 1 });
-    }
+    if (bright && !away) b.glows.push({ a: bright, b: bright, r: 6, k: 1 });
   } else {
     const guard = add(carried.grip, mul(carried.point, 1.3)), tip = add(guard, mul(carried.point, GREAT_BLADE));
     const [gx, gy] = st.at(carried.grip), [px, py] = st.seen(carried.point), long = Math.hypot(px, py);
     const deg = (Math.atan2(-py, px) * 180) / Math.PI, lenB = Math.max(2, GREAT_BLADE * long - 2.7);
     const r = deg * D, dx = Math.cos(r), dy = -Math.sin(r);
     bladeAt = { x0: gx + dx * 4, y0: gy + dy * 4, x1: gx + dx * (4 + lenB), y1: gy + dy * (4 + lenB) };
-    if (!away && around.trail && (around.smear ?? 0) > 0) smear(st, lights, around.trail, mid(guard, tip, 0.4));
+    if (!away && around.trail && (around.smear ?? 0) > 0) sweep(st, lights, around.trail, null);
     if (around.sword && around.sword !== PLAIN_SWORD) {
-      const sheet = st.part(mid(guard, tip, 0.4));
+      // HIS UNIQUE GREAT SWORDS: each its own shape and its own colours (art/sword_skins.ts), dot for dot where it is today, in the new light
+      const lit2 = 0.62 * -dy + 0.6 * dx > 0 ? -1 : 1, back = [0, 1, 2].map((i) => spun([raw.back[0][i], raw.back[1][i], raw.back[2][i]], -spin));
+      const sheet = new Sheet(CANVAS3.w, CANVAS3.h);
       around.sword.blade(sheet, gx, gy, deg, lenB, 2.6, Math.max(2, 9 * long), 4);
       laidAlong(sheet, st, add(carried.grip, mul(carried.point, -9)), tip, 0.4);
+      const [ox, oy] = [ax, CANVAS3.ay], stuffs = new Map<number, number>();
+      for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) {
+        const k = y * sheet.w + x, i = k * 4;
+        if (!sheet.d[i + 3]) continue;
+        const [pal, tone] = relit((sheet.d[i] << 16) | (sheet.d[i + 1] << 8) | sheet.d[i + 2]);
+        let m = stuffs.get(pal);
+        if (m === undefined) stuffs.set(pal, (m = b.stuff({ ramp: SKINS[pal][1], seam: 0.4, whole: pal === 3 ? 2 : 3, spark: SKINS[pal][2] ? 14 : undefined, takes: 0 })));
+        const X = x + 0.5 - ox, Y = y + 0.5 - oy, z = sheet.z[k], p = sum(mul(back[0], X), mul(back[1], Y), mul(back[2], z));
+        const v = ((x + 0.5 - gx) * -dy + (y + 0.5 - gy) * dx) * lit2;
+        b.skins.push({ x, y, z, n: norm(add(eye, mul(at3([0, 0, 0], back[0], -dy, back[1], dx), lit2 * (v > 0 ? 0.6 : -0.6)))), p, name: `sword${pal}`, m, base: tone });
+      }
     } else {
       // HIS OWN: broad to the eye as today, where it is today: a white ground edge, a broad cyan plane, a dark hollow, a darker plane; a steel guard, a
       // grip bound in cord, a steel pommel. (`P`: `u` picture dots from the hand along it, `o` across it toward the light, `z` toward the eye)
@@ -351,34 +416,105 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   }
   const [kx, ky] = st.at(knot), behind = st.near(knot) < st.near(s.neck);
   const tails: TailRoot[] = [{ id: 'w-scarf-b', x: kx, y: ky + 0.5, over: !behind }, { id: 'w-scarf-a', x: kx, y: ky - 1, over: !behind }];
-  const drawn = paint7(b, st, sheets, CANVAS3.w, CANVAS3.h, rim);
-  return { px: drawn.px, lights, tails, drawn, sc: sc0, s, spin, ax, ay: CANVAS3.ay, blade: bladeAt };
+  return { b, st, sheets, lights, tails, sc: sc0, spin, ax, blade: bladeAt };
+}
+
+/** Whether an iron is a pale one (its light tone nearly white): it is not lifted as a black one is, or it has no shape left. */
+const paleAt = (r: readonly string[]): boolean => ramp7(r[3])[0][1] > 150;
+
+/** The stuffs of a weapon laid into a sculpture from its material `n0` on (the first of each four is its iron: art/warrior_up_weapons.ts buildTake), and its
+ * skin marched into `b`; the middle of what glows on it, if anything does. */
+function heldStuffs(b: Solid7, sc: Sculpt, n0: number, view: PaintView, st: Stage, ax: number, ay: number, size: { w: number; h: number }): V3 | null {
+  const of = sc.mats.slice(n0).map((m, i) => (i % 4 ? b.stuff({ ramp: seven(m.ramp), seam: 0.4, lift: 0.05, whole: 6, steps: [1, 1, 2, 3, 4, 4, 5] }) : b.stuff({ ramp: seven(m.ramp), gain: 1.35, lift: paleAt(m.ramp) ? -0.1 : -0.03, steps: [1, 2, 3, 3, 4, 5, 5], seam: 0.4, whole: 5, spark: 24 })));
+  const glow = b.stuff({ ramp: LIGHT, takes: 0, glows: true });
+  const bright: V3[] = [], fires = new Map<string, number>();
+  marched(b, sc, view, st, ax, ay, size, 'held', (d, hit, i, own) => {
+    d.m = of[i - n0];
+    if (own && !(BLADE as readonly string[]).includes(own)) {
+      // (a colour of its own that is not his light, the fire in Starbreaker's cracks: as it is)
+      let m = fires.get(own);
+      if (m === undefined) fires.set(own, (m = b.stuff({ ramp: seven([own, own, own, own, own]).map((_, n, r) => r[3]), takes: 0, glows: true })));
+      d.m = m;
+      d.tone = 3;
+    } else if (own) {
+      d.m = glow;
+      d.tone = own === BLADE[4] ? 6 : own === BLADE[3] ? 4 : 3;
+      bright.push(hit.p);
+    }
+  });
+  return bright.length ? mul(bright.reduce((p, r) => add(p, r), [0, 0, 0] as V3), 1 / bright.length) : null;
+}
+
+/** A weapon alone in the new light (his axe in the air: art/warrior_up_axe_moves.ts paintFlying), with what is drawn beside it. */
+export function paintTakeAnew(sc: Sculpt, view: PaintView, ax: number, ay: number, size: { w: number; h: number }, rim: string | null, beside: (st: Stage) => void): Px {
+  const st = stage(view, ax, ay, size), sheets: Sheet[] = [], part0 = st.part, b = new Solid7();
+  st.part = (where) => { const p = part0(where); sheets.push(p); return p; };
+  ghostOf(b, sc);
+  heldStuffs(b, sc, 0, view, st, ax, ay, size);
+  beside(st);
+  return paint7(b, st, sheets, size.w, size.h, rim).px;
+}
+
+/** THE STUFFS OF HIS UNIQUE GREAT SWORDS, each by its five colours in art/sword_skins.ts (the same colours, a deeper dark and a paler light added to
+ * them), and whether it is a metal that glints. */
+const SKINS: readonly (readonly [readonly string[], readonly RGB[], boolean])[] = ([
+  [['#22202a', '#36344a', '#57556c', '#82809a', '#b4b2c8'], true], [['#3a3844', '#5a5866', '#86848f', '#b0aeb8', '#d4d2da'], false],
+  [['#5a7e9e', '#8eb2cc', '#c4def0', '#eaf6ff', '#ffffff'], false], [['#0a2440', '#103e62', '#185e82', '#2a8aa2', '#6cc8cc'], false],
+  [['#1e2230', '#3a4256', '#6a7488', '#a2aabc', '#e0e4ee'], true], [['#2e180e', '#52301a', '#80522c', '#b07c48', '#d6a874'], false],
+  [['#16142a', '#2a2848', '#46446e', '#6e6c9a', '#b0aed8'], true], [['#2e2e44', '#55557a', '#8a8ab4', '#c4c4e6', '#f4f4ff'], true],
+  [['#1e0608', '#3c0a0e', '#6c1418', '#a0222a', '#d04a4a'], false], [['#241008', '#3a1e10', '#5a3018', '#7e4826', '#aa6e40'], false],
+  [['#241e58', '#3a3478', '#7a74c8', '#d6d0ff', '#f0ecff'], true], [['#0c6a80', '#22d0e0', '#5ce4ea', '#8af6f0', '#ffffff'], false],
+] as const).map(([c, metal]) => [c, seven(c), metal] as const);
+const RELIT = new Map<number, readonly [number, number]>();
+SKINS.forEach(([c], n) => c.forEach((h, i) => { const k = parseInt(h.slice(1), 16); if (!RELIT.has(k)) RELIT.set(k, [n, i + 1]); }));
+RELIT.set(0xffffff, [11, 6]);
+RELIT.set(0x1a1820, [1, 0]);
+/** Which stuff a dot of a unique sword is, and its tone in the light: its own colour, its lit side a tone up, its dark side a tone down. */
+function relit(c: number): readonly [number, number] {
+  const [n, t] = RELIT.get(c) ?? [0, 3];
+  return [n, n === 11 ? t : t >= 4 ? Math.min(6, t + (t === 5 ? 1 : 0)) : t <= 2 ? Math.max(0, t - 1) : t];
 }
 
 /**
- * THE SMEAR of a strike (Movement 9): the sheet of light the blade leaves along the path it has just swept, today's own arc, torn along its way:
- * broad and white at the blade, then two darker tones, then only shreds of it.
+ * THE SWEEP of a strike (Movement 9), today's own arc (`ends`: from where on it to its tip, newest first): brightest at its front edge, against the blade, a
+ * white line along the way of the point; darker as it ages; and TORN: seven strips, each broken off at an age of its own, with rents in them, so that
+ * its old end is shreds and never a clean ribbon. Each stretch is as near the eye as the blade was then; none of it is laid over his helm (`helm`).
  */
-function smear(st: Stage, lights: Light[], trail: ReadonlyArray<readonly [V3, V3]>, at: V3): void {
-  const n = trail.length;
-  if (n < 2 || Math.hypot(...sub(trail[0][1], trail[n - 1][1])) <= 8) return;
-  const fan: Px & Sheet = st.part(st.near(at) - 0.4);
+export function sweep(st: Stage, lights: Light[], ends: ReadonlyArray<readonly [V3, V3]>, helm: V3 | null, stretches = 1): void {
+  const n = ends.length;
+  if (n < 2 || Math.hypot(...sub(ends[0][1], ends[n - 1][1])) <= 8) return;
   const inner = (e: readonly [V3, V3], age: number): V3 => mid(e[0], e[1], 0.35 + 0.6 * Math.pow(age, 0.7));
-  for (let i = n - 1; i >= 1; i--) {
-    const a = trail[i], b = trail[i - 1];
-    // (in strips along its way, each torn off at an age of its own)
-    const N = 7;
-    for (let j = 0; j < N; j++) {
-      const age = (i - 0.5) / (n - 1), end = 0.64 + 0.36 * hash(j, 3, 11) + (j >= N - 2 ? 0.3 : 0);
-      if (age > end) continue;
-      const k0 = j / N, k1 = (j + 1) / N, I = (e: readonly [V3, V3], ag: number, k: number): V3 => lerp3(inner(e, ag), e[1], k);
-      const ag0 = i / (n - 1), ag1 = (i - 1) / (n - 1), old = age + (j & 1 ? 0.07 : -0.03);
-      fan.poly([I(a, ag0, k0), I(a, ag0, k1), I(b, ag1, k1), I(b, ag1, k0)].map((p) => st.at(p)), j === N - 1 && old < 0.5 ? BLADE[4] : old < 0.36 ? BLADE[3] : old < 0.72 ? BLADE[2] : BLADE[1]);
+  const chunk = Math.max(1, Math.ceil((n - 1) / stretches)), FINE = 3, N = 7;
+  for (let c0 = n - 1; c0 >= 1; c0 -= chunk) {
+    const c1 = Math.max(1, c0 - chunk + 1);
+    const fan = st.part(st.near(mid(ends[c0][0], ends[c1 - 1][1], 0.6)) - 0.4);
+    for (let i = c0; i >= c1; i--) for (let f = FINE - 1; f >= 0; f--) {
+      const at = (x: number): readonly [V3, V3] => [lerp3(ends[i - 1][0], ends[i][0], x), lerp3(ends[i - 1][1], ends[i][1], x)];
+      const a = at((f + 1) / FINE), b = at(f / FINE), old = (i - 1 + (f + 1) / FINE) / (n - 1), young = (i - 1 + f / FINE) / (n - 1), age = (old + young) / 2;
+      for (let j = 0; j < N; j++) {
+        // (where this strip ends, and the rents in it: more of them the older it is)
+        const end = 0.42 + 0.5 * hash(j, 3, 11) + (j >= N - 2 ? 0.16 : 0);
+        if (age > end || (age > 0.3 && hash(Math.floor(age * 11 + j * 0.37), j, 29) < (age - 0.24) * 0.75)) continue;
+        const I = (e: readonly [V3, V3], g: number, k: number): V3 => lerp3(inner(e, g), e[1], k), t = age + (j & 1 ? 0.06 : -0.03);
+        const c = t < 0.09 ? BLADE[4] : j === N - 1 && t < 0.5 ? BLADE[4] : t < 0.34 ? BLADE[3] : t < 0.66 ? BLADE[2] : BLADE[1];
+        fan.poly([I(a, old, j / N), I(a, old, (j + 1) / N), I(b, young, (j + 1) / N), I(b, young, j / N)].map((p) => st.at(p)), c);
+      }
     }
-    // (its outermost edge, a line of white light along the way of the point, as today)
-    const [x0, y0] = st.at(b[1]), [x1, y1] = st.at(a[1]), age = i / (n - 1);
-    fan.line(Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), age < 0.5 ? BLADE[4] : age < 0.8 ? BLADE[3] : BLADE[2]);
+    // (a shred of a few dots, edged with the friend's light, would be a little ring in the air: it goes)
+    const seen = new Uint8Array(fan.w * fan.h);
+    for (let k0 = 0; k0 < seen.length; k0++) {
+      if (seen[k0] || !fan.d[k0 * 4 + 3]) continue;
+      const own = [k0];
+      seen[k0] = 1;
+      for (let i = 0; i < own.length; i++) for (const d of [-1, 1, -fan.w, fan.w]) { const j = own[i] + d; if (j >= 0 && j < seen.length && !seen[j] && fan.d[j * 4 + 3]) { seen[j] = 1; own.push(j); } }
+      if (own.length < 9) for (const k of own) fan.erase(k % fan.w, Math.floor(k / fan.w));
+    }
+    if (helm) {
+      const [hx, hy] = st.at(helm), clear = 10.5;
+      for (let y = Math.max(0, Math.floor(hy - clear)); y <= Math.min(fan.h - 1, hy + clear); y++) for (let x = Math.max(0, Math.floor(hx - clear)); x <= Math.min(fan.w - 1, hx + clear); x++)
+        if (Math.hypot(x + 0.5 - hx, y + 0.5 - hy) <= clear && fan.has(x, y)) fan.erase(x, y);
+    }
   }
-  const [lx, ly] = st.at(mid(trail[1][0], trail[1][1], 0.8));
+  const [lx, ly] = st.at(mid(ends[1][0], ends[1][1], 0.8));
   lights.push({ x: lx, y: ly, r: 15, color: BLADE[3], a: 0.34 });
 }

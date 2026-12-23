@@ -15,6 +15,7 @@
 extends RefCounted
 
 const Facings := preload("res://scripts/facings.gd")
+const Anew := preload("res://scripts/warrior_anew.gd")
 
 var name := ""
 var sides := 2
@@ -57,7 +58,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or not lists_info.has(figure):
 		_lists = [[]]
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, figure]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.figure(figure)]))
 	lazy = data.has("groups")
 	deferred = defer and not lazy
 	near = near_him and not lazy and not deferred

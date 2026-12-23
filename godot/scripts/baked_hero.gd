@@ -12,6 +12,8 @@
 ## hundreds of megabytes).
 extends RefCounted
 
+const Anew := preload("res://scripts/warrior_anew.gd")
+
 const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
 const IDLE := 0
 const WALK := 2
@@ -20,7 +22,7 @@ const ATTACK2 := 19
 const HEAVY := 20
 
 var sheets: Array[Texture2D] = []
-## (his tails' own looks, where his group has them: the Warrior painted anew, tools/warrior_anew_bake.ts)
+## (his tails' own looks, where his group has them: the Warrior painted anew, tools/warrior_anew_bake.mjs)
 var tail_looks := {}
 var _frames: Array = []
 var _parts: Array = []
@@ -42,7 +44,7 @@ const PACK_KEEP := 6000
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
 func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.group(group, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load("%s/%s" % [dir, s]))
 	tail_looks = data.get("tails", {})

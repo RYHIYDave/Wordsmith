@@ -68,8 +68,9 @@ export interface Glow { a: V3; b: V3; r: number; k: number }
 
 type Tri = { p: readonly [V3, V3, V3]; n: V3; uv: readonly [number, number, number, number, number, number]; m: number; back: number; g: number; dk: number };
 
-/** A dot of a skin found another way (art/anew_marched.ts): it fills its picture dot. `tone`: painted so whatever the light; `lift`: tones more. */
-export interface SkinDot { x: number; y: number; z: number; n: V3; p: V3; name: string; m: number; tone?: number; lift?: number }
+/** A dot of a skin found another way (art/anew_marched.ts): it fills its picture dot. `tone`: painted so whatever the light; `lift`: tones more;
+ * `base`: this tone in the light, two darker in a shadow; `ln`, `lp`: how it faces and where it is for the light's sums, if not as it is (`still`). */
+export interface SkinDot { x: number; y: number; z: number; n: V3; p: V3; name: string; m: number; tone?: number; lift?: number; base?: number; ln?: V3; lp?: V3 }
 
 export interface Lay {
   /** A tone's worth of light more or less (about 0.14 a tone), by where on it. */
@@ -96,6 +97,8 @@ export class Solid7 {
     this.stuffs.push(s);
     return this.stuffs.length - 1;
   }
+  /** The names, by their numbers. */
+  partNames(): string[] { return [...this.names.keys()]; }
   /** A name's number. */
   named(name: string): number { return this.g(name); }
   private g(name: string): number {
@@ -182,10 +185,12 @@ const GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2
 /** How near to the shadow's edge counts as lit (lengths). */
 const BIAS = 0.45;
 
-export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage }
+export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[] }
 
-/** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. */
-export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null): Drawn7 {
+/** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
+ * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. */
+export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null): Drawn7 {
+  const still = still0 && still0.tris.length === b.tris.length ? still0 : b;
   // (the picture's own ways, in his space: to the right, toward the eye along the ground, up)
   const [x0, y0] = st.at([0, 0, 0]);
   const rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]);
@@ -200,6 +205,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y);
     return [x, y, st.near(p)] as V3;
   }));
+  if (!b.tris.length) bx0 = by0 = bx1 = by1 = 0;
   const ox = Math.max(0, Math.floor(bx0) - 1), oy = Math.max(0, Math.floor(by0) - 1);
   const w = Math.min(W, Math.ceil(bx1) + 2) - ox, h = Math.min(H, Math.ceil(by1) + 2) - oy;
   const sw = w * S, sh = h * S;
@@ -225,8 +231,9 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   // ---- what the light sees ----
   const lx = norm(cross([0, 0, 1], L)), ly = cross(L, lx), LS = 4;
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
-  const casts = [...b.tris.filter((t) => !b.stuffs[t.m].glows).map((t) => t.p), ...b.ghosts];
+  const casts = [...still.tris.filter((t) => !b.stuffs[t.m].glows).map((t) => t.p), ...b.ghosts];
   for (const t of casts) for (const p of t) { const u = dot(p, lx), v = dot(p, ly); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  if (!casts.length) u0 = u1 = v0 = v1 = 0;
   const lw = Math.ceil((u1 - u0) * LS) + 4, lh = Math.ceil((v1 - v0) * LS) + 4;
   const LZ = new Float32Array(lw * lh).fill(-Infinity);
   for (const t of casts) fill(t.map((p) => [(dot(p, lx) - u0) * LS + 2, (dot(p, ly) - v0) * LS + 2, dot(p, L)] as V3), lw, lh, (i, z) => { if (z > LZ[i]) LZ[i] = z; });
@@ -268,15 +275,15 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
       const q = (y * S + j) * sw + x * S + i;
       if (T[q] < 0 || b.tris[T[q]].g * 64 + b.tris[T[q]].m !== best) continue;
-      const t = b.tris[T[q]];
-      ks.push([light(t, at3(t, U[q], V[q]), facing(t))[0], q]);
+      const t = b.tris[T[q]], l = still.tris[T[q]];
+      ks.push([light(l, at3(l, U[q], V[q]), dot(t.n, eye) < 0 ? mul(l.n, -1) : l.n)[0], q]);
     }
     ks.sort((a, c) => a[0] - c[0]);
     const q = ks[ks.length >> 1][1];
     const k = (y + oy) * W + x + ox;
     const t = b.tris[T[q]];
-    const n = facing(t);
-    const [, sun] = light(t, at3(t, U[q], V[q]), n);
+    const l = still.tris[T[q]], n = dot(t.n, eye) < 0 ? mul(l.n, -1) : l.n;
+    const [, sun] = light(l, at3(l, U[q], V[q]), n);
     const s = b.stuffs[mat(t)];
     zb[k] = Z[q]; stuff[k] = mat(t); piece[k] = t.g; K[k] = 0.42 + (ks[ks.length >> 1][0] - 0.42) * (s.gain ?? 1) + (s.lift ?? 0); who[k] = q; lit[k] = sun ? 1 : 0;
     if (sun && s.gloss !== undefined && dot(n, half) > s.gloss) glint[k] = 1;
@@ -286,7 +293,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (const d of b.skins) {
     const k = d.y * W + d.x;
     if (d.z < zb[k]) continue;
-    const s = b.stuffs[d.m], [l, sun] = light({ dk: 0 }, d.p, d.n, 0.7);
+    const s = b.stuffs[d.m], [l, sun] = light({ dk: 0 }, d.lp ?? d.p, d.ln ?? d.n, 0.7);
     skin.set(k, d);
     zb[k] = d.z; stuff[k] = d.m; piece[k] = b.named(d.name); K[k] = 0.42 + (l - 0.42) * (s.gain ?? 1) + (s.lift ?? 0); who[k] = -1; lit[k] = sun ? 1 : 0;
     glint[k] = sun && s.gloss !== undefined && dot(d.n, half) > s.gloss ? 1 : 0;
@@ -305,7 +312,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   // ---- its tone: the dark of a fold, the edge of what stands before it, the light on its own edge ----
   const colour = new Uint32Array(N);
   const step = new Uint8Array(N), line = new Uint8Array(N);
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+  // (to the canvas's own edge: a thrown axe or a sweep may be cut by it)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x;
     if (stuff[k] < 0 || stuff[k] >= 1000) continue;
     const s = b.stuffs[stuff[k]];
@@ -317,7 +325,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       const dz = zb[Y * W + X] - zb[k];
       if (dz > 1.2 && dz < 11) occ += 1 / 12;
     }
-    let v = (K[k] - 0.25 * occ) * 6.9;
+    // (a stuff held to a few tones takes no half shade from a fold: it would tip a plane from one to the next as he breathes)
+    let v = (K[k] - (s.steps ? 0 : 0.25) * occ) * 6.9;
     if (s.soft) v += (BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * s.soft;
     let t = Math.floor(v);
     const sk = skin.get(k);
@@ -347,6 +356,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       if (typeof r === 'number') t = Math.max(0, Math.min(6, t + r));
       else { [m, t] = r; line[k] = 2; }
     }
+    if (sk?.base !== undefined && !line[k]) t = Math.max(1, sk.base - (lit[k] ? 0 : 2));
     if (sk?.tone !== undefined) { t = sk.tone; line[k] = 2; }
     if (s.paint && tr && !line[k]) {
       const u = U[q], vv = V[q], uv = tr.uv;
@@ -391,7 +401,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     if (own.length < 4) for (const k of own) line[k] = 0;
   }
   if (b.stuffs.some((s) => s.whole)) for (let pass = 0; pass < 3; pass++) {
-    const seen = new Uint8Array(N), glints = new Map<number, number[]>(), small: number[][] = [];
+    const seen = new Uint8Array(N), glints = new Map<number, number[]>(), small: number[][] = [], biggest = new Map<number, number[]>();
     for (let k0 = 0; k0 < N; k0++) {
       if (seen[k0] || stuff[k0] < 0 || stuff[k0] >= 1000 || line[k0] || !b.stuffs[stuff[k0]].whole) continue;
       const own: number[] = [k0];
@@ -401,11 +411,16 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
         seen[j] = 1;
         own.push(j);
       }
+      const big = biggest.get(piece[k0]);
+      if (!big || big.length < own.length) biggest.set(piece[k0], own);
       if (own.length >= (b.stuffs[stuff[k0]].whole as number)) continue;
       const best = glints.get(piece[k0]);
       if (tone[k0] === 6 && (!best || best.length < own.length)) { if (best) small.push(best); glints.set(piece[k0], own); } else small.push(own);
     }
+    // (the smallest first, one after another, and never the biggest there is of a part: two scraps side by side would only change places)
+    small.sort((p, q) => p.length - q.length);
     for (const own of small) {
+      if (biggest.get(piece[own[0]]) === own) continue;
       const votes = new Map<number, number>(), mine = new Set(own);
       for (const k of own) for (const j of [k - 1, k + 1, k - W, k + W]) if (!mine.has(j) && !line[j] && piece[j] === piece[k] && who[j] === who[k]) votes.set(tone[j], (votes.get(tone[j]) ?? 0) + 1);
       let to = -1, most = 0;
@@ -459,6 +474,6 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     if (vd[i + 3]) set(k, vd[i], vd[i + 1], vd[i + 2]);
   }
   if (rim) edge(out, rim);
-  return { px: out, z: zb, stuff, st };
+  return { px: out, z: zb, stuff, st, piece, tone, names: b.partNames() };
 }
 export { lerp3 };

@@ -3588,12 +3588,22 @@ func _town_moves(side: int, list: int) -> BakedHero:
 	return art
 
 
+var _tails_own := {}
+var _tails_for = null
+
+
 ## What is drawn with the frame shown (render.ts: drawAura, then the tails behind, the picture, the tails in front): the pool of
 ## light behind him, only while he is whole (`st.alpha === 1`); his tails moved on and painted, hung the way his side faces
 ## (warrior_up_art.ts wuTailsFacing: the three sides that face screen-left, -1), his feet where he stands on the screen.
 func _with(f: Dictionary, side: int) -> void:
 	if tails == null:
 		return
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf's ends in the paint his pictures ask for; their own again with any others)
+	if art != _tails_for:
+		_tails_for = art
+		if _tails_own.is_empty():
+			_tails_own = tails.defs
+		tails.wear(art.tail_looks if not art.tail_looks.is_empty() else _tails_own)
 	_shown = f
 	_coming = 1.0 - _arrive_t / _arrive_for if _arrive_t >= 0.0 else 0.0
 	_sprite.visible = _coming <= 0.0
@@ -3885,8 +3895,6 @@ func _lay_arts(s: Dictionary) -> void:
 	elif arms() != "":
 		group = "warrior-" + arms()
 		places = {"dungeon": arms(), "town": arms() + "Town"}
-	elif cls == "warrior" and WARRIOR_ANEW:
-		group = "warrior-anew"
 	skin = str(s.get("group", ""))
 	var demon = arts.get("demon")
 	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"]), "town": BakedHero.new(dir, group, places["town"])}
@@ -3894,14 +3902,6 @@ func _lay_arts(s: Dictionary) -> void:
 		arts["blaze"] = BakedHero.new(dir, group, places["blaze"])
 		arts["demon"] = demon if demon != null else BakedHero.new(dir, "warlock-demon", "demon")
 	art = arts["town" if in_town else "dungeon"]
-	# (THE WARRIOR PAINTED ANEW: his scarf's two ends in the same paint; today's again when he is not)
-	if cls == "warrior" and tails != null:
-		if _tails_own.is_empty():
-			_tails_own = tails.defs
-		tails.wear(art.tail_looks if not art.tail_looks.is_empty() else _tails_own)
-
-
-var _tails_own := {}
 
 
 ## Whether talent `id` is his (game.ts has).
@@ -4145,9 +4145,6 @@ func change_move(slot: int) -> bool:
 ## move it took the place of is kept (picks "@was:<id>") and put back if the talent is undone. She may still set tap and hold
 ## herself. ON at his yes of 19 Dec 2026 (`--moveonlearn=0` gives the game as before for a run; main.gd). Where the move is, the
 ## talent's own card says (learn_lines), as long as it shows.
-## (THE WARRIOR PAINTED ANEW, src/art/warrior_anew.ts, off: `--warrioranew=1`: his own great sword's pictures from the group
-## `warrior-anew`, tools/warrior_anew_bake.ts: his guard, run and strike in a dungeon; the rest of it is still today's)
-static var WARRIOR_ANEW := false
 static var MOVE_ON_LEARN := true
 const LEARN_PUTS := {"beam": 1, "ball": 0, "spear": 0}
 const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."

@@ -1791,6 +1791,9 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var u := 2.0 * K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"])
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: the paint his pictures ask for)
+	if not art.tail_looks.is_empty() and _doll_tails.defs.get("w-scarf-a") != art.tail_looks.get("w-scarf-a"):
+		_doll_tails.wear(art.tail_looks)
 	if _t - _doll_t > 0.5 or _t < _doll_t:
 		_doll_tails.reset()
 	_doll_t = _t

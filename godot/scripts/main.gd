@@ -1566,11 +1566,11 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
-	# (THE WARRIOR PAINTED ANEW, hero.gd WARRIOR_ANEW: off till his yes)
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: off till his yes)
 	if _arg("warrioranew") != "":
-		preload("res://scripts/hero.gd").WARRIOR_ANEW = _arg("warrioranew") == "1"
+		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	hero = Hero.new()
-	hero.art = BakedHero.new(HERO_DIR, "warrior-anew" if preload("res://scripts/hero.gd").WARRIOR_ANEW else "warrior")
+	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
 	# (what he carries, wears and knows, from place to place: loot.gd)
 	loot = Loot.new()

@@ -27,7 +27,7 @@ import { GREAT_BLADE } from './moves3';
 import { onBack } from './carried';
 import { paintWarriorUp } from './warrior_up';
 import type { SwordSkin, WuFrame, WuSide } from './warrior_up';
-import { WARRIOR_ANEW, paintWarriorAnew } from './warrior_anew';
+import { WARRIOR_ANEW, paintWarriorAnew, stillPose } from './warrior_anew';
 import { WU_SIDES } from './warrior_up';
 import { WU_DRAW3, WU_DRAW_SHOD3, WU_FALL3, WU_LOOK3, WU_LOOK_SHOD3, WU_LURCH3, WU_REAR3, WU_REEL3, WU_RUN3, WU_SLAM3, WU_SLASH3, WU_STRIKE3, WU_THRUST3, WU_TOWN3, WU_TOWN_RUN3, WU_TOWN_SHOD3, WU_WHIRL3 } from './warrior_up_moves';
 
@@ -103,6 +103,8 @@ export function wuSmeared(m: Move3, t: number): boolean {
   return !!w && t >= w[0] - 1e-6 && t <= w[1] + 1e-6;
 }
 
+/** (the poses his light is taken from, by move: art/warrior_anew.ts stillPose) */
+const STILL = new Map<object, { q: Posed; s: Skeleton }[]>();
 /** HIM AT A MOMENT OF A MOVE, painted: with the figure a frame and three frames before (cloth follows), the wind, and his smear. */
 export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | undefined = undefined, sword?: SwordSkin, sabatons = false): WuFrame {
   const { q, s } = wuPosed(m, t);
@@ -117,8 +119,9 @@ export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | 
     for (let i = 0; i <= 10; i++) trail.push(bladeAt(m, before(m, t, (span * i) / 10)));
   }
   // (THE WARRIOR'S UNIQUE GREAT SWORDS, art/sword_skins.ts: the sword in his hand)
+  const steady = WARRIOR_ANEW.on ? stillPose(STILL, m, Math.max(0, Math.round((t - (m.motion.loop ?? 0)) * FPS)), m.motion.loop === undefined ? 0 : Math.round((spanOf(m).end - m.motion.loop) * FPS), (i) => wuPosed(m, (m.motion.loop ?? 0) + i * FRAME)) : undefined;
   // (THE WARRIOR PAINTED ANEW, art/warrior_anew.ts: the same frame by the new painter; its switch is off)
-  const f = (WARRIOR_ANEW.on ? paintWarriorAnew : paintWarriorUp)(s, q, view, m.build, { prev, past, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...(sword ? { sword } : {}), ...(sabatons ? { sabatons } : {}) }, rim === undefined ? undefined : rim);
+  const f = (WARRIOR_ANEW.on ? paintWarriorAnew : paintWarriorUp)(s, q, view, m.build, { prev, past, steady, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...(sword ? { sword } : {}), ...(sabatons ? { sabatons } : {}) }, rim === undefined ? undefined : rim);
   if (q.out > 0.01) {
     const o = lightsOut(f, q.out);
     return { ...f, ...o };
