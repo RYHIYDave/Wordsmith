@@ -143,9 +143,9 @@ if (on('king')) {
     const d = sculptKing(pose, 0, big, null, KING_K * (pose === 'seated' ? 1.02 : 0.9));
     const f = asPaint(d);
     // (only what is within the wall's own panel)
-    lay(`paint_${pose}`, d, big.ax, big.ay, (x, y) => { const c = Math.abs(x - big.ax) < 150 && y < big.ay + 8 ? f(x, y) : null; return c ? rgb(c) : null; });
+    lay(`paint_${pose}`, d, big.ax, big.ay, (x, y) => { const c = Math.abs(x - big.ax) < 101 && y < big.ay + 8 ? f(x, y) : null; return c ? rgb(c) : null; });
     // (and gone out of it: his white shape)
-    if (pose === 'risen') lay('paint_gone', d, big.ax, big.ay, (x, y) => (Math.abs(x - big.ax) < 150 && y < big.ay + 8 && f(x, y) ? (!f(x - 1, y) || !f(x, y - 1) ? [141, 106, 92] : [255, 249, 234]) : null));
+    if (pose === 'risen') lay('paint_gone', d, big.ax, big.ay, (x, y) => (Math.abs(x - big.ax) < 101 && y < big.ay + 8 && f(x, y) ? (!f(x - 1, y) || !f(x, y - 1) ? [141, 106, 92] : [255, 249, 234]) : null));
   }
   for (const [n, out] of [['step', -1], ['out', null]] as const) {
     const d = sculptMummy(out, n === 'step' ? -18 : 8, n === 'step' ? 0 : 3);

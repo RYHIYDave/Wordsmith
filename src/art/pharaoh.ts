@@ -59,6 +59,8 @@ export interface Band {
   /** How wide it is (its whole width), and at its far end. */
   w: number;
   w1?: number;
+  /** It begins this narrow (coming out from under a cuff). */
+  w0?: number;
   /** Which way its width lies at a place along it (0..1): made square to its line. */
   across: (k: number, at: V3, along: V3) => V3;
   /** Its outside faces this way (else: whatever side is seen is its outside). */
@@ -113,7 +115,8 @@ export function ribbon(st: Stage, b: Band): Sheet {
     const e = st.seen(n);
     const el = Math.hypot(e[0], e[1], e[2]) || 1;
     const nl = (-0.52 * e[0] - 0.62 * e[1] + 0.59 * e[2]) / el;
-    const w = (b.w + ((b.w1 ?? b.w) - b.w) * k) * (b.torn && k > 0.96 ? 1 - (k - 0.96) * 12 : 1);
+    let w = (b.w + ((b.w1 ?? b.w) - b.w) * k) * (b.torn && k > 0.96 ? 1 - (k - 0.96) * 12 : 1);
+    if (b.w0 !== undefined && i / N < 0.16) w = b.w0 + (w - b.w0) * Math.sin(((i / N) / 0.16) * (Math.PI / 2));
     const wide = Math.max(2, Math.ceil(w * 1.9));
     const px = (i / N) * long;
     // (the folds that run across where it is pulled, and the shade of its next turn)
@@ -249,11 +252,11 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
   const up = pose === 'risen';
 
   // where his joints are
-  const hipU = up ? 73 : 40;
+  const hipU = up ? 66 : 40;
   const hipF = up ? 0 : -9;
-  const chest: V3 = up ? [3, 0, 113] : [-7, 0, 82];
+  const chest: V3 = up ? [11, 2, 104] : [-7, 0, 82];
   const neck: V3 = [chest[0] + 1, 0, chest[2] + 15];
-  const head: V3 = [neck[0] + (up ? 4 : 2), 0, neck[2] + 27];
+  const head: V3 = [neck[0] + (up ? 7 : 2), 0, neck[2] + 26];
   const sh = (s: number): V3 => P(chest[0], s * 19, chest[2] + 7 + (up ? (s > 0 ? -2 : 5) : 0));
 
   const linen = sc.mat({ ramp: LINEN, crease: 0.4, paint: wound((h) => loc(h.p)[2], (h) => Math.atan2(loc(h.p)[1], loc(h.p)[0] + 14) * 0.9, 5.6, 11) });
@@ -298,7 +301,7 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
   const ls = up ? 38 : 36;
   for (const s of [1, -1] as const) {
     const hip = P(hipF, s * 6.4, hipU);
-    const ank = up ? (s > 0 ? P(15, 13, 4.4) : P(-9, -13, 4.4)) : P(24, s * 11, 4.4);
+    const ank = up ? (s > 0 ? P(27, 17, 4.4) : P(-18, -19, 4.4)) : P(24, s * 11, 4.4);
     const knee = bend(hip, ank, lt * k, ls * k, add(mul(F, 1), mul(L, s * 0.22)));
     sc.cone(limb(hip, knee, 20 + s), `leg${s}`, hip, knee, 5.2 * k, 3.7 * k, 2);
     sc.cone(limb(knee, ank, 30 + s), `leg${s}`, knee, ank, 3.9 * k, 2.7 * k, 1);
@@ -309,7 +312,7 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
   }
 
   // HIS KILT: pleated, down to the knee, a gold hem
-  const lowU = up ? hipU - 34 : hipU - 9;
+  const lowU = up ? hipU - 27 : hipU - 9;
   const kilt = sc.mat({
     ramp: LINEN,
     crease: 0.3,
@@ -322,7 +325,8 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
   });
   if (up) {
     const cut = [{ n: [0, 0, -1] as V3, o: -lowU * k }];
-    for (const s of [1, -1]) sc.cone(kilt, 'kilt', P(hipF, s * 2.5, hipU + 4), P(hipF + (s > 0 ? 8 : -3), s * 8, lowU - 6), 8.6 * k, 9.6 * k, 7 * k, { cuts: cut });
+    // (one broad skirt of cloth, drawn tight between his spread knees: nothing hangs before him)
+    for (const q of [-1, -0.5, 0, 0.5, 1]) sc.cone(kilt, 'kilt', P(hipF, q * 3, hipU + 4), P(hipF + 5 + q * 11, q * 13, lowU - 8), 8.4 * k, 9 * k, 8 * k, { cuts: cut });
   } else sc.box(kilt, 'kilt', P(9, 0, hipU + 3), [mul(norm(add(F, [0, 0, 0.06])), 18.5 * k), mul(L, 16.5 * k), [0, 0, 6.4 * k]], 5 * k, 0);
 
   // HIS ARMS: far too long
@@ -330,7 +334,7 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
   for (const s of [-1, 1] as const) {
     const a = sh(s);
     // (risen: his right hand flung up and back, the whip's end of it over his head; his left thrust out and down at the hero)
-    const w = up ? (s < 0 ? P(4, -46, 157) : P(40, 38, 100)) : P(9, s * 27, 52);
+    const w = up ? (s < 0 ? P(2, -45, 158) : P(56, 40, 92)) : P(9, s * 27, 52);
     const la = 34 * k, lb = 35 * k;
     const hint: V3 = up ? (s < 0 ? add(mul(L, -1), [0, 0, -0.5]) : add(mul(L, 0.8), [0, 0, -0.9])) : add(mul(L, s * 0.9), add(mul(F, -0.7), [0, 0, 0]));
     const e = bend(a, w, la, lb, hint);
@@ -341,7 +345,7 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
     sc.cone(gold, `cuff${s}`, lerp3(e, ww, 0.62), lerp3(e, ww, 0.9), 3.7 * k, 3.3 * k, 0);
     const to = up ? (s < 0 ? norm(add(add(sub(ww, e), mul(L, 6)), [0, 0, 8])) : norm(sub(ww, e))) : norm(add(mul(F, 1), [0, 0, -0.55]));
     const palm: V3 = up ? (s < 0 ? norm(add(F, mul(L, 0.6))) : norm(add([0, 0, -0.6], add(mul(F, 0.5), mul(L, -0.7))))) : [0, 0, -1];
-    hands.push({ at: hand(sc, gold, `hand${s}`, ww, to, palm, up ? 0.85 : 0.75, s < 0 ? 1 : -1, k * (up ? 1.25 : 1.1)), wrist: ww, elbow: e });
+    hands.push({ at: hand(sc, gold, `hand${s}`, ww, to, palm, up ? (s < 0 ? 0.12 : 0.85) : 0.75, s < 0 ? 1 : -1, k * (up ? 1.25 : 1.1)), wrist: ww, elbow: e });
   }
 
   // HIS HEAD: the striped cloth, the face, the disc
@@ -378,8 +382,8 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
 
   // THE BANDS
   const E = (st: Stage): void => {
-    const B = (pts: V3[], w: number, seed: number, turnA = 0, turns = 0, w1 = w): void => {
-      ribbon(st, { pts, w, w1, seed, torn: true, across: (q, _at, al) => {
+    const B = (pts: V3[], w: number, seed: number, turnA = 0, turns = 0, w1 = w, w0?: number): void => {
+      ribbon(st, { pts, w, w1, w0, seed, torn: true, across: (q, _at, al) => {
         const n0 = norm(cross(al, st.eye));
         const t = turnA + turns * Math.PI * 2 * q;
         return add(mul(n0, Math.cos(t)), mul(st.eye, Math.sin(t)));
@@ -392,15 +396,15 @@ export function sculptKing(pose: KingPose, yaw = 0, size: { w: number; h: number
         const s = m;
         B([P(2, s * 24, 60), P(6, s * 33, 52), P(10, s * 36, 30), P(16, s * 37, 10), P(30, s * 40, 0.5), P(44, s * 45, -9), P(60, s * 52, -14), P(74, s * 62, G + 9), P(94, s * 86, G + 1), P(104, s * 124, G + 1), P(82, s * 166, G + 1), P(40, s * (s > 0 ? 196 : 214), G + 1), P(s > 0 ? -10 : 20, s * (s > 0 ? 232 : 262), G + 1)], 13, 3 + s, 0.25 * s, 0.25 * s, 10);
       }
-      B([P(20, 13, 33), P(29, 17, 26), P(32, 19, 8), P(40, 20, 0.5), P(50, 20, -9), P(66, 18, -14), P(80, 10, G + 8), P(110, -14, G + 1), P(138, -8, G + 1), P(152, 40, G + 1), P(136, 92, G + 1), P(150, 140, G + 1)], 12, 5, 0.1, 0.2, 9);
+      for (const m of [1, -1]) B([P(-6, m * 26, 66), P(0, m * 44, 58), P(8, m * 54, 30), P(12, m * 60, 4), P(20, m * 70, -12), P(28, m * 86, G + 4), P(40, m * 120, G + 1), P(34, m * 164, G + 1), P(10, m * 206, G + 1), P(-8, m * 236, G + 1)], 11, 15 + m, 0.4 * m, 0.2 * m, 8);
       return;
     }
     // (risen: the great whip from his right hand, up over his head and down in one long breaking curve on the hero's other side)
     const R = hands[0], Lh = hands[1];
     const rel = (o: V3, f: number, l: number, u: number): V3 => add(o, P(f, l, u));
-    B([R.elbow, rel(R.wrist, 3, -5, 2), rel(R.at, 2, -14, 22), rel(R.at, 8, -62, 34), rel(R.at, 30, -124, 20), rel(R.at, 62, -180, -34), rel(R.at, 100, -204, -98), P(150, -226, 14), P(200, -170, -8), P(214, -96, 2), P(196, -60, 34)], 21, 6, 0.2, 1.0, 12);
+    B([rel(R.at, 2, 5, 0), rel(R.at, 3, -6, 5), rel(R.at, 4, -28, 26), rel(R.at, 8, -66, 36), rel(R.at, 30, -124, 20), rel(R.at, 62, -180, -34), rel(R.at, 100, -204, -98), P(150, -226, 14), P(200, -170, -8), P(214, -96, 2), P(196, -60, 34)], 21, 6, 0.2, 1.0, 12, 4);
     // (from his left hand, straight at the hero: thrown, its end curling to catch)
-    B([Lh.elbow, rel(Lh.wrist, 3, 3, 0), rel(Lh.at, 12, 14, 4), rel(Lh.at, 28, 56, 26), rel(Lh.at, 50, 112, 22), rel(Lh.at, 84, 146, -34), rel(Lh.at, 112, 122, -78), rel(Lh.at, 136, 66, -84), rel(Lh.at, 148, 10, -66), rel(Lh.at, 144, -14, -36), rel(Lh.at, 128, 8, -24)], 20, 8, 0.1, 0.9, 12);
+    B([rel(Lh.wrist, -1, 2, 2), rel(Lh.wrist, 1, 12, 8), rel(Lh.at, 6, 28, 20), rel(Lh.at, 24, 62, 32), rel(Lh.at, 50, 112, 22), rel(Lh.at, 84, 146, -34), rel(Lh.at, 112, 122, -78), rel(Lh.at, 136, 66, -84), rel(Lh.at, 148, 10, -66), rel(Lh.at, 144, -14, -36), rel(Lh.at, 128, 8, -24)], 20, 8, 0.1, 0.9, 12, 4);
     // (off his back, spread behind him, lifted by nothing: they climb the walls)
     B([P(-8, 6, 108), P(-20, 34, 122), P(-26, 74, 160), P(-20, 122, 176), P(-8, 172, 150), P(0, 220, 158), P(20, 268, 196), P(30, 320, 180)], 19, 7, 0.5, -0.9, 10);
     B([P(-8, -6, 100), P(-22, -36, 96), P(-24, -84, 118), P(-10, -134, 92), P(4, -186, 60), P(4, -240, 86), P(-10, -296, 130), P(-6, -344, 112)], 18, 11, 0.4, 0.8, 9);
@@ -418,7 +422,7 @@ export function sculptUnwound(yaw = 0, size: { w: number; h: number; ax: number;
   const sc = new Sculpt();
   const { F, L, P: P0 } = ways(yaw);
   const P = (f: number, l: number, u: number): V3 => P0(f * k, l * k, u * k);
-  const gold = sc.mat({ ramp: GOLD, crease: 0.3 });
+  const gold = sc.mat({ ramp: GOLD, crease: 0.15, shade: -0.35 });
   const rise = 12;
   const head: V3 = [8, 0, 156 + rise];
   face(sc, P(...head), norm(add(F, [0, 0, -0.14])), L, norm(add([0, 0, 1], mul(F, 0.14))), k * 1.12, true);
@@ -466,14 +470,15 @@ export function sculptUnwound(yaw = 0, size: { w: number; h: number; ax: number;
     // the chest and the waist, and the great whirl they run down into
     const trunk = [R(1, 0, 131, 8, 20), R(2, 0, 119, 11, 19.5), R(1, 0, 104, 10, 14.5), R(-1, 0, 90, 7.6, 10), R(-1, 0, 78, 9, 12)];
     coil(trunk, 2.6, 0.4, 5, 21, F, L);
-    coil(trunk, 2.6, 0.4 + Math.PI, 4.2, 22, F, L);
+    coil([trunk[0], R(2, 0, 124, 10, 20)], 1.1, 0.4 + Math.PI, 4.6, 22, F, L);
+    coil([R(0, 0, 97, 9, 12), trunk[3], trunk[4]], 1.3, 0.4, 4.4, 29, F, L);
     const skirt = [R(-1, 0, 80, 9, 12), R(0, 0, 61, 12, 16), R(2, 0, 41, 20, 26), R(4, 0, 24, 34, 44), R(6, 0, 10, 54, 74), R(10, 0, -2, 76, 112)];
     coil(skirt, 2.1, 1.0, 9, 23, F, L, [P(74, 150, 8), P(30, 214, 30), P(-10, 280, 60), P(-6, 340, 40)], 13);
     coil(skirt, 2.1, 1.0 + 2.1, 8, 24, F, L, [P(-34, -160, 30), P(0, -226, 14), P(60, -270, -16), P(100, -330, 2)], 13);
     coil(skirt, 2.1, 1.0 + 4.2, 8, 25, F, L, [P(128, 20, -20), P(156, -70, -16), P(150, -160, -24), P(176, -230, -22)], 13);
     // the neck, and the striped cloth of his head: the shape of it only
     coil([R(3, 0, 141, 5, 5.6), R(2, 0, 131, 6, 7)], 1.8, 0, 4, 26, F, L);
-    const hood = [R(1, 0, 187, 5, 6), R(0, 0, 179, 11, 14.5), R(-1, 0, 166, 12, 17), R(-1, 0, 153, 11, 20), R(0, 0, 141, 9, 23)];
+    const hood = [R(1, 0, 184, 9, 11), R(0, 0, 177, 12, 15.5), R(-1, 0, 166, 12, 17), R(-1, 0, 153, 11, 20), R(0, 0, 141, 9, 23)];
     coil(hood, 2.4, 2.4, 5, 27, F, L, [P(4, 44, 146 + rise), P(-6, 84, 172 + rise), P(-10, 132, 160 + rise), P(-10, 180, 178 + rise)]);
     coil(hood, 2.4, 2.4 + Math.PI, 4.4, 28, F, L, [P(-8, -44, 160 + rise), P(-14, -84, 184 + rise), P(-10, -134, 170 + rise), P(-10, -186, 186 + rise)]);
     // the arms: from nothing to nothing
@@ -490,7 +495,7 @@ export function sculptUnwound(yaw = 0, size: { w: number; h: number; ax: number;
         const off = (f: number, l: number, u: number): V3 => add(far, P(f, l, u));
         const tail: V3[] = sd !== 34 ? [] : s < 0 ? [off(-4, -16, 8), off(-6, -44, 30), off(0, -98, 40), off(16, -156, 6), off(50, -196, -50), off(90, -240, -70)] : [off(4, 16, -10), off(8, 50, 4), off(4, 98, 40), off(6, 156, 36), off(24, 210, -10), off(50, 264, -20)];
         coil(rs, 2, s, 5, sd + s, x, y, tail, tail.length ? 12 : 5);
-        coil(rs, 2, s + Math.PI, 4.2, sd + s + 9, x, y);
+        if (sd === 34) coil(rs, 1.6, s + Math.PI, 4, sd + s + 9, x, y);
       }
     });
   };

@@ -221,7 +221,7 @@ export const GOLDROOM: Room = {
   at: [140, 40],
   gold: true,
   blocks: [
-    block('goldwall', [{ n: [H, H, 0], o: APSE * H }, { n: [0, 0, 1], o: GTALL }, { n: [0, 0, -1], o: 0 }], [0, 0, 0], 99, { u: [H, -H, 0] }),
+    block('goldwall', [{ n: [H, H, 0], o: APSE * H }, { n: [H, -H, 0], o: 8 * H }, { n: [-H, H, 0], o: 8 * H }, { n: [0, 0, 1], o: GTALL }, { n: [0, 0, -1], o: 0 }], [0, 0, 0], 99, { u: [H, -H, 0] }),
     box('goldwall', -30, -6.2, -30, 9.2, 0, GTALL, { face: 0 }), box('goldwall', -30, 9.2, -30, -6.2, 0, GTALL, { face: 1 }),
     box('mass', 9.2, 30, -30, 30, 0, LOW), box('mass', -30, 30, 9.2, 30, 0, LOW),
     facing('step', 0, 0, -5, 1.86, -2.5, 2.5, 0, 0.255), facing('step', 0, 0, -4, 1.52, -2.1, 2.1, 0.255, 0.51), facing('step', 0, 0, -4, 1.18, -1.7, 1.7, 0.51, DAIS),
@@ -408,7 +408,7 @@ function goldwall(a: number, z: number, throne: boolean): Paint {
 function mass(R: Room, x: number, y: number, z: number): Paint {
   // THE PYRAMID ITSELF, in its cut: great blocks, falling into the dark away from the room
   let far = 0;
-  for (; far < 5 && !near(R, x, y, far + 0.25); far += 0.25);
+  for (; far < 8 && !near(R, x, y, far + 0.25); far += 0.25);
   const w = 1.9, d = 1.25;
   const row = Math.floor(y / d);
   const q = x / w + rnd(row, 2, 81);
@@ -416,7 +416,7 @@ function mass(R: Room, x: number, y: number, z: number): Paint {
   const j = Math.min((q - i) * w, (y / d - row) * d) * 32;
   const k = rnd(row, i, 82) - 0.5;
   const edge = z < 1 && far < 0.26 ? 0.9 : 0;
-  return ['#7c6058', 1.75 - far * 0.42 + edge + (j < 1.3 ? -0.8 : k * 0.4) + 0.4 * (vn(x * 2, y * 2, 83) - 0.5)];
+  return ['#7c6058', 1.75 - far * 0.2 + edge + (j < 1.3 ? -0.8 : k * 0.4) + 0.4 * (vn(x * 2, y * 2, 83) - 0.5)];
 }
 function near(R: Room, x: number, y: number, r: number): boolean {
   for (let a = 0; a < 8; a++) if (R.floor(x + Math.cos((a * Math.PI) / 4) * r, y + Math.sin((a * Math.PI) / 4) * r)) return true;
