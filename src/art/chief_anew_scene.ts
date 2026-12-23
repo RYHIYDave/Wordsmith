@@ -17,9 +17,10 @@ const act = beats(CHIEFT.long, [
   [CHIEFT.heave, { hip: [6, 0, -27], lean: 50, hu: -8, footL: [13, 24, 5], footR: [-5, -24, 5], fistR: [26, -44, 36], dir: norm([0.6, -0.78, -0.05]), fistL: [44, 30, 32], jaw: 0.1 }],
   // (up: hips, back, and the tree last, torn round over his head)
   [1.4, { hip: [4, 0, -8], lean: 28, twist: 22, hu: 0, fistR: [20, -50, 66], dir: norm([0.1, -0.98, 0.15]), fistL: [32, 44, 46], jaw: 0.5 }, 'in'],
-  [CHIEFT.up, { hip: [0, 0, 4], lean: -14, twist: -10, hu: 34, hf: 1, fistR: [6, -48, 112], dir: norm([-0.35, -0.42, 0.84]), fistL: [22, 58, 74], open: 1, elL: [-0.5, 0.6, -1], jaw: 1.05, footL: [16, 25, 5], footR: [-12, -24, 5] }, 'lin'],
-  [1.64, { hip: [5, 0, -7], lean: 6, hu: 26 }], [1.95, { hip: [3, 0, -4], lean: 0, hu: 34 }], [2.45, { hip: [3, 0, -5], lean: 4, hu: 28, jaw: 0.95 }],
-  [CHIEFT.down, { hip: [5, 0, -9], lean: 24, twist: 0, hu: 4, jaw: 0.4, open: 0, fistR: [22, -50, 58], dir: norm([0.1, -0.42, 0.9]), fistL: [38, 28, 50], elL: STAND.elL }, 'in'],
+  [CHIEFT.up, { hip: [0, 0, 4], lean: -14, twist: -10, hu: 8, hf: 3, fistR: [6, -48, 112], dir: norm([-0.35, -0.42, 0.84]), fistL: [22, 58, 74], open: 1, elL: [-0.5, 0.6, -1], jaw: 0.3, footL: [16, 25, 5], footR: [-12, -24, 5] }, 'lin'],
+  // (no roar: he stands there over you, breathing, and looks)
+  [1.64, { hip: [5, 0, -8], lean: 16, hu: 2, jaw: 0.12 }], [1.95, { hip: [3, 0, -4], lean: 8, hu: 4, ht: -6, jaw: 0.2 }], [2.45, { hip: [3, 0, -5], lean: 11, hu: 3, ht: 6, jaw: 0.12 }],
+  [CHIEFT.down, { hip: [5, 0, -9], lean: 20, twist: 0, hu: 6, ht: 4, jaw: 0.2, open: 0.6, fistR: [32, -36, 64], dir: norm([-0.74, -0.14, 0.62]), fistL: [22, 46, 50], elL: STAND.elL }, 'in'],
   [3.3, idle0.p],
 ], undefined, SITS, idle0.p);
 
@@ -32,13 +33,12 @@ export function chiefAnewShot(t: number, mirror: boolean, sits = false, chew = 0
     const a = chew * 2 * Math.PI, pull = Math.max(0, Math.sin(a));
     p = { ...p, breath: 0.5 + 0.5 * Math.sin(a), lean: 24 - 6 * pull, hu: 10 * pull, jaw: 0.3 + 0.3 * Math.sin(a * 2), fistL: [35 - 1.5 * Math.sin(a), 20, 75 - 6 * pull] };
   }
-  if (t > 1.6 && t < 2.45) { const k = Math.round(t * 30) % 2 ? 0.7 : -0.7; p = { ...p, hip: [p.hip[0], p.hip[1], p.hip[2] + k], jaw: p.jaw - (Math.round(t * 15) % 2 ? 0.12 : 0) }; }
   const turn = chiefTurn(sits ? 0 : t);
   p = { ...onHisFeet(p), turn: mirror ? mirrored(turn) : turn };
   // (what hangs comes a tenth of a second after him)
   const b = lag(t - 0.1), d = sits ? 0 : 1, dz = (b.hip[2] - p.hip[2]) * 0.5 * d, dl = (b.lean - p.lean) * 0.12 * d, spin = sits ? 0 : (chiefTurn(t) - chiefTurn(t - 0.07)) / 0.07 / 600, cl = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
   const last = t >= CHIEFT.long - 0.3, hang: Hang = last ? idle0.hang : { belly: [cl(dl, 3), 0, cl(dz, 5)], cheek: [0, 0, cl(dz * 0.4, 2.6)], hide: [cl(-dl * 2, 8), 0, cl(dz * 1.6, 12)], kilt: [0, 0, cl(dz, 8)], fling: cl(spin, 1) };
-  return paintCa({ p, hang, t, meat: sits || t < CHIEFT.drop, spit: t > CHIEFT.up && t < 2.4 ? (t - CHIEFT.up) % 0.6 : undefined }, 'front', SCENE_CANVAS);
+  return paintCa({ p, hang, t, meat: sits || t < CHIEFT.drop }, 'front', SCENE_CANVAS);
 }
 /** The haunch by itself, turning over as it is thrown. */
 export function haunchAnew(deg: number): Shown {

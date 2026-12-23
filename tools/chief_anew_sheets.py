@@ -34,8 +34,9 @@ elif what == 'look':
         label(r, (16, 10), t, 60); return r
     twelve = beside([big(P('t12.png'), 12), big(P('n12.png'), 12)])
     label(twelve, (16, 10), 'TODAY', 60); label(twelve, (big(P('t12.png'), 12).width + 26, 10), 'NEW', 60)
-    game = beside([P(f).resize((P(f).width, P(f).height)) for f in ('g_today.png', 'g_new.png')])
-    label(game, (300, 60), 'TODAY, in the game', 28); label(game, (P('g_today.png').width + 310, 60), 'NEW, in the game', 28)
+    # (the running game at one times, what the phone shows; he from before and from behind)
+    game = stack([beside([P(f'g_today{k}.png'), P(f'g_new{k}.png')]) for k in ('', '_back')])
+    label(game, (300, 60), 'TODAY, in the game, one times', 28); label(game, (P('g_today.png').width + 310, 60), 'NEW, in the game, one times', 28)
     stack([eight('t.png', 'TODAY'), eight('n.png', 'NEW'), twelve, game]).save(out)
 else:
     w, cols, rows = 760, 4, []

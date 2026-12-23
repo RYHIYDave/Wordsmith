@@ -189,7 +189,9 @@ class Scene:
 				clods.append([s, at + Vector2(cos(g) * 50, sin(g) * 25), Vector2(cos(g) * randf_range(70, 190), sin(g) * randf_range(40, 80)), randf_range(150, 330) if sin(g) < 0.2 else randf_range(60, 120), s.offset])
 		if due("up", UP):
 			sound("troll_aggro", 5.0, 0.62)
-			sound("boss_roar", 0.0, 0.8)
+			# (painted anew he wakes without a roar: his war cry is kept for the fight)
+			if not Anew.CHIEF_ANEW:
+				sound("boss_roar", 0.0, 0.8)
 			m.mgr.fx.hold_for(0.05)
 		if due("stamp", 1.62):
 			sound("slam", 3.0, 0.8)

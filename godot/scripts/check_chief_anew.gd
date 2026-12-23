@@ -102,7 +102,7 @@ func _open(far: float, k0 := 0) -> Vector2:
 func _look() -> void:
 	await _still()
 	for k in 3:
-		h.world = boss.world + [Vector2(2.4, 0.2), Vector2(0.4, 2.4), Vector2(-1.0, 2.6)][k]
+		h.world = boss.world + [Vector2(2.4, 0.2), Vector2(0.4, 2.4), Vector2(-2.6, -1.0)][k]
 		h._place()
 		await _calm(0.8)
 		await _snap("look%d" % k)

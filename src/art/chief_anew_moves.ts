@@ -63,8 +63,8 @@ const idle: CaMove = {
   name: 'idle', long: IDLE, fps: 6, n: 12, loop: true, carry: none,
   pose: (t) => {
     const a = (t / IDLE) * Math.PI * 2, s = Math.sin(a), s2 = Math.sin(a - 0.7);
-    return { ...STAND, breath: 0.5 + 0.5 * s, hip: [0, 0.8 * Math.cos(a), -1.2 + 0.7 * s], lean: STAND.lean - 2.2 * s, roll: 1.2 * Math.cos(a), twist: STAND.twist + 1.5 * s2, hu: 2 + 3 * s2, ht: 5 + 7 * Math.cos(a), jaw: 0.14 + 0.12 * Math.max(0, s2),
-      fistR: add(STAND.fistR, [0, -0.6 * s, 1.6 * s]), dir: norm([-0.12 + 0.02 * s2, -0.36 - 0.02 * s, 0.92]), fistL: add(STAND.fistL, [0.6 * s, 0.4 * s, 1.8 * s2]) };
+    return { ...STAND, breath: 0.5 + 0.5 * s, hip: [0, 0.8 * Math.cos(a), -1.2 + 0.7 * s], lean: STAND.lean - 2.2 * s, roll: STAND.roll + 1.2 * Math.cos(a), twist: STAND.twist + 1.5 * s2, hu: STAND.hu + 3 * s2, ht: STAND.ht + 7 * Math.cos(a), jaw: 0.14 + 0.12 * Math.max(0, s2),
+      fistR: add(STAND.fistR, [0, -0.6 * s, 1.6 * s]), dir: norm(add(STAND.dir, [0.02 * s2, 0.01 * s, 0.03 * s])), fistL: add(STAND.fistL, [1.2 * s2, 0.4 * s, 0.9 * s]) };
   },
 };
 
@@ -83,8 +83,8 @@ const walk: CaMove = {
     };
     const roll = Math.cos(a - 0.35), dip = Math.cos(a * 2 - 0.5);
     return { ...STAND, footL: foot(u, 20), footR: foot(u + 0.5, -20), toeL: 10, toeR: -10, breath: 0.5 + 0.5 * Math.sin(a * 2),
-      hip: [3, 4.6 * roll, -3.4 - 3.4 * dip], lean: 19 + 2.5 * Math.cos(a * 2 - 1.1), roll: -5 * roll, twist: -4 - 11 * Math.sin(a - 0.3), hu: 1 - 2 * dip, ht: 3 * Math.sin(a - 0.3), hf: 1, jaw: 0.2 + 0.08 * dip,
-      fistR: add(STAND.fistR, [3 + 5 * Math.sin(a - 0.6), 0, 1 - 3 * Math.cos(a * 2 - 1.3)]), dir: norm([-0.2 + 0.1 * Math.sin(a - 1.5), -0.36 - 0.05 * Math.cos(a - 0.9), 0.9]), fistL: add(STAND.fistL, [2 - 9 * Math.sin(a - 0.6), 2, 1 - 2.6 * Math.cos(a * 2 - 1.2)]) };
+      hip: [3, 4.6 * roll, -3.4 - 3.4 * dip], lean: 19 + 2.5 * Math.cos(a * 2 - 1.1), roll: -5 * roll, twist: -4 - 11 * Math.sin(a - 0.3), hu: 9 - 2 * dip, ht: 3 * Math.sin(a - 0.3), hf: 3, jaw: 0.2 + 0.08 * dip,
+      fistR: add(STAND.fistR, [3 + 5 * Math.sin(a - 0.6), 0, 1 - 3 * Math.cos(a * 2 - 1.3)]), dir: norm(add(STAND.dir, [0.05 * Math.sin(a - 1.5), -0.03 * Math.cos(a - 0.9), 0.05 * Math.cos(a * 2 - 1.4)])), fistL: add(STAND.fistL, [3 - 12 * Math.sin(a - 0.6), 1, 2.5 - 2.2 * Math.cos(a * 2 - 1.2)]) };
   },
 };
 

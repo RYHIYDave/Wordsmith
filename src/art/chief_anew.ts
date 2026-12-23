@@ -42,11 +42,19 @@ export const CA_CANVAS = { w: 720, h: 760, ax: 360, ay: 560 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** His hide: wet slate. Violet black in the shade, blue grey in the middle, a green-white shine where it is wet. */
-const SLATE = ramp7('#1a1638', '#262450', '#343e6a', '#465a80', '#5f7990', '#7f9ca4', '#c2d8ce');
+const SLATE = ramp7('#2a2048', '#3a3060', '#484878', '#5c658c', '#778a9e', '#9fb0b0', '#dce4d2');
 /** Its thin skin: palms, belly's scar, lips. */
 const LIP = ramp7('#22122e', '#3c2040', '#5e3450', '#845260', '#aa7a78', '#cea698', '#eed4c0');
 /** War paint: dull red, smeared. */
 const RED = ramp7('#240c22', '#421228', '#641a2a', '#8a282a', '#aa3e30', '#c6644a', '#e09a78');
+/** His belly and breast: the same hide where the light gets at it, warmer. */
+const BELLY = ramp7('#34264c', '#4a3c62', '#625c7c', '#7f8494', '#a0a8a6', '#c4c8b4', '#eeecd4');
+const OCHRE = ramp7('#3a1c30', '#5c2c30', '#864630', '#b06a34', '#d2923e', '#ecbc62', '#fce6a4');
+/** Turf: blades, their dry tips; the earth under it. */
+const GRASS = ramp7('#191a36', '#20303f', '#2f4840', '#4a6140', '#6e7a44', '#989452', '#c8bc78');
+const EARTH = ramp7('#1a1026', '#2c1a2e', '#452a34', '#62403a', '#835a44', '#a67c58', '#ceaa7c');
+const BERRY = ramp7('#4a0c28', '#781428', '#a81e28', '#d43a2c', '#f0603c', '#ffa070', '#ffe0c0');
+const OLDBONE = ramp7('#2a1a30', '#40283a', '#5c4040', '#7c5c48', '#9c7c58', '#bc9e74', '#dcc69c');
 const MOSS = ramp7('#11152a', '#182636', '#243a38', '#375239', '#526c3c', '#78894a', '#a8ac68');
 /** The bear. */
 const BEAR = ramp7('#140c1e', '#221426', '#341f2c', '#48302f', '#604235', '#805d42', '#aa8560');
@@ -62,7 +70,7 @@ const IRON = ramp7('#14122a', '#282842', '#42445e', '#64687e', '#9296a4', '#c8cc
 const ROPE = ramp7('#2a1c2a', '#4a3436', '#70523e', '#987650', '#be9c68', '#dec28c', '#f8e8be');
 const LEATHER = ramp7('#170d1c', '#2c1a26', '#48302e', '#6a4a3a', '#8e6a4c', '#b69068', '#e0c49a');
 const MAW = ramp7('#0c0614', '#160a1c', '#260e24', '#40142c', '#5e2036', '#823444', '#a85456');
-const EYE = ramp7('#7a1040', '#c0206a', '#ff3a78', '#ff7a70', '#ffb070', '#ffe090', '#fffbe0');
+const EYE = ramp7('#6a2410', '#b0501a', '#ea8a1c', '#ffb428', '#ffd24a', '#ffec90', '#fffce4');
 /** What he turns to as he dies. */
 const STONE = ramp7('#1e1c28', '#34323c', '#504e52', '#716e6a', '#959086', '#bab4a4', '#dcd6c4');
 /** What his club tears out of the air: dust with fire at its edge. */
@@ -96,10 +104,10 @@ export interface CaFrame {
   meat?: boolean;
 }
 export const STILL: Hang = { belly: [0, 0, 0], cheek: [0, 0, 0], hide: [0, 0, 0], kilt: [0, 0, 0], fling: 0 };
-/** HIM STANDING: the tree upright beside him, its roots over his shoulder; his left fist up before his breast. */
+/** HIM STANDING: the tree lying on his right shoulder, his fist low on it, his elbow by his ribs, his head a little to the other side; his left arm hanging heavy, bent, open. */
 export const STAND: Pose = {
-  hip: [0, 0, 0], lean: 10, twist: -6, roll: 0, hu: 2, ht: 4, hf: 0, hr: 0, jaw: 0.12, breath: 0,
-  fistR: [20, -49, 58], dir: [-0.12, -0.36, 0.92], fistL: [35, 27, 54], two: 0, open: 0, elR: [-0.5, -0.8, -0.7], elL: [-0.2, 1, -0.5],
+  hip: [0, 0, 0], lean: 10, twist: -4, roll: 1.5, hu: 9, ht: 5, hf: 2, hr: -7, jaw: 0.12, breath: 0,
+  fistR: [31, -34, 66], dir: [-0.76, -0.12, 0.64], fistL: [19, 47, 50], two: 0, open: 0.6, elR: [-0.1, -0.35, -1], elL: [-0.7, 0.75, -0.2],
   footL: [7, 20, 5], footR: [-4, -21, 5], toeL: 14, toeR: -20, turn: 0,
 };
 /** The club, along itself from his right fist: its butt, where his left hand goes, the bole its roots grow from. */
@@ -174,7 +182,7 @@ function openHand(b: Solid7, name: string, m: number, nail: number, w: V3, d: V3
     const pts: V3[] = [p];
     for (const q of [0.44, 0.33, 0.23]) { v = turned(v, ax, bd); p = at3(p, v, L * q); pts.push(p); }
     b.loft(nm, m, along(pts.map((q, i) => row(q, (1.35 - i * 0.2) * K ** 0.85)), n, 5, 45), { cap: [true, true] });
-    b.loft(`${nm}n`, nail, along([row(at3(p, v, -0.4), 0.8 * K ** 0.7), row(at3(p, turned(v, ax, 20), 2.6), 0.15)], n, 4), { cap: [true, true] });
+    b.loft(`${nm}n`, nail, along([row(at3(p, v, -0.6), 1.0 * K ** 0.7), row(at3(p, turned(v, ax, 24), 4.2), 0.15)], n, 4), { cap: [true, true] });
   };
   for (let i = 0; i < 4; i++) { const k = (i - 1.5) / 1.5; finger(`${name}f${i}`, at3(w, d, 4.6 * K, a, k * 2.4 * K), norm(at3(d, a, k * 0.46 * (1 - curl))), [5.0, 5.8, 5.6, 4.6][i] * K, mixn(10, 60, curl)); }
   finger(`${name}th`, at3(w, d, 1.6 * K, a, side * 2.4 * K), norm(at3(mul(d, 0.6), a, side * 0.9, n, -0.3)), 5 * K, mixn(8, 34, curl));
@@ -226,6 +234,17 @@ function mats(b: Solid7, stone: number): Mats {
   };
   S('hide', { ramp: SLATE, gain: 1.42, lift: -0.09, gloss: 0.988, shine: 1, whole: 9, paint: creased(7, 1) });
   S('limb', { ramp: SLATE, gain: 1.36, lift: -0.09, gloss: 0.985, shine: 1, whole: 9, paint: creased(8, 2) });
+  S('belly', { ramp: BELLY, gain: 1.35, lift: 0.0, gloss: 0.985, shine: 1, whole: 9, least: 1, paint: creased(6, 3) });
+  S('ochre', { ramp: OCHRE, gain: 1.3, lift: 0.0, least: 1 });
+  S('grass', { ramp: GRASS, gain: 1.45, lift: -0.05, bold: 1.15 });
+  // (bracken: rusted by autumn)
+  S('fern', { ramp: ramp7('#2a1830', '#4c2630', '#743c30', '#a05a34', '#c68240', '#e4b060', '#f8dc9c'), gain: 1.6, lift: 0.06, bold: 1.5 });
+  S('sod', { ramp: GRASS, gain: 0.8, lift: -0.12, paint: (u, v) => { const h1 = hash(Math.floor(v * 74 + 2 * Math.sin(u * 31)), Math.floor(u * 34 + 3 * hash(Math.floor(v * 74), 1, 80)), 80); return h1 > 0.74 ? 1 : h1 < 0.34 ? -1 : 0; } });
+  S('earth', { ramp: EARTH, gain: 1.5, lift: 0.0, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 40), 81) > 0.78 ? 1 : hash(Math.floor(u * 7), Math.floor(v * 30), 82) < 0.2 ? -1 : 0) });
+  S('root', { ramp: EARTH, gain: 1.4, lift: 0.1, bold: 1.4 });
+  S('berry', { ramp: BERRY, gain: 1.3, lift: 0.14, bold: 1.8, least: 2 });
+  S('old', { ramp: OLDBONE, gain: 1.5, lift: 0.02 });
+  S('nose', { ramp: SLATE, gain: 0.9, lift: 0.0, whole: 6 });
   S('face', { ramp: SLATE, gain: 1.4, lift: 0.05, gloss: 0.95, shine: 1, whole: 3 });
   S('red', { ramp: RED, gain: 1.4, lift: 0.04 });
   S('lip', { ramp: LIP, gain: 1.4, lift: 0.0 });
@@ -304,9 +323,9 @@ function clubSolid(b: Solid7, M: Mats, h: V3, d: V3): void {
 }
 
 /** THE CROWN: a band of sinew and hide, three skulls along its front, an elk's antlers either side. `H`: a point on his head. */
-function crownSolid(b: Solid7, M: Mats, H: (f: number, l: number, u: number) => V3, hv: { f: V3; l: V3; u: V3 }): void {
+function crownSolid(b: Solid7, M: Mats, H: (f: number, l: number, u: number) => V3, hv: { f: V3; l: V3; u: V3 }, sway: V3): void {
   const N = 14, O = (r: number, z: number): V3[] => Array.from({ length: N }, (_, j) => { const a = (j / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return H(-1.4 + c * (9.2 + r), s * (9.0 + r), z + 7.0 + 1.2 * c - 0.8 * Math.abs(s)); });
-  b.loft('crband', M.rope, [O(0, -1.6), O(1.5, -1.4), O(1.7, 1.2), O(0.2, 1.7)], { dk: (i, j) => (j % 2 ? -0.07 : 0.05) });
+  b.loft('crband', M.leather, [O(-0.4, -0.7), O(0.7, -0.6), O(0.8, 0.8), O(-0.2, 1.2)], { dk: (i, j) => (j % 2 ? -0.07 : 0.05) });
   for (const S of [1, -1]) {
     // THE ANTLER: one great beam, out, back and up; its tines off its front edge, long, each its own; the last a fork
     const V = (f: number, l: number, u: number): V3 => H(f, S * l, u);
@@ -325,59 +344,63 @@ function crownSolid(b: Solid7, M: Mats, H: (f: number, l: number, u: number) => 
     // (the sinew that lashes it on)
     for (const q of [0.12, 0.3]) { const c = lerp3(beam[0], beam[1], q), d = norm(sub(beam[1], beam[0])); b.loft(`lash${S}${q}`, M.rope, along([row(at3(c, d, -0.8), 3.5), row(at3(c, d, 0.8), 3.5)], hv.f, 7), { cap: [true, true] }); }
   }
-  // THE SKULLS: a wolf's in the middle, two men's size either side of it, low over his brow
-  for (const [l, k, tw] of [[0, 1.22, 0], [7.2, 0.94, 34], [-7.2, 0.94, -34]] as const) {
-    const f = turned(hv.f, hv.u, tw), s = turned(hv.l, hv.u, tw), c = H(l ? 6.6 : 9.2, l, l ? 9.6 : 10.4), Q = (a: number, y: number, z: number): V3 => at3(c, f, a * k, s, y * k, hv.u, z * k), n = `sk${l}`;
-    b.loft(n, M.skull, [[-2.4, 1.6, 1.4], [-1, 2.9, 2.7], [1.0, 3.0, 2.8], [2.2, 2.3, 1.9]].map(([a, w, h]) => ring(Q(a, 0, 0.9), mul(s, w * k), mul(hv.u, h * k), 8, undefined, 22)), { cap: [true, true] });
-    b.loft(`${n}j`, M.skull, [[Q(0, -1.7, -1.4), Q(0, 1.7, -1.4), Q(2.6, 1.5, -1.2), Q(2.6, -1.5, -1.2)], [Q(0.4, -1.2, -3.6), Q(0.4, 1.2, -3.6), Q(2.5, 1.0, -3.4), Q(2.5, -1.0, -3.4)]], { cap: [true, true] });
-    for (const e of [1, -1]) b.quad(`${n}e${e}`, M.dark, Q(2.45, e * 0.5, 0.0), Q(2.45, e * 2.1, 0.1), Q(2.2, e * 2.0, 1.9), Q(2.4, e * 0.6, 1.6));
-    b.tri(`${n}n`, M.dark, Q(2.75, -0.5, -1.5), Q(2.75, 0.5, -1.5), Q(2.75, 0, -0.4));
+  // THE SKULLS: three, old brown bone, on cords from the antlers; they swing and knock
+  for (const [n, S, f0, l0, u0, L, k] of [[0, 1, -7.5, 21.0, 21.6, 8.5, 1.25], [1, -1, -5.6, 17.2, 18.4, 10, 1.15], [2, -1, -10.6, 23.6, 27.0, 6.5, 1.0]] as const) {
+    const top = H(f0, S * l0, u0), low = add(at3(top, [0, 0, 1], -L), mul(sway, 0.7 + 0.25 * n)), d = norm(sub(top, low)), f = sq(norm(at3(hv.f, hv.l, S * 0.5)), d), s = cross(d, f), Q = (a: number, y: number, z: number): V3 => at3(at3(low, f, a * k, s, y * k), d, z * k);
+    b.loft(`cord${n}`, M.rope, along([row(top, 0.55), row(low, 0.5)], hv.f, 4), {});
+    b.loft(`sk${n}`, M.old, [[-2.4, 1.7, 1.5], [-0.8, 3.0, 2.7], [1.0, 3.0, 2.7], [2.2, 2.3, 1.9]].map(([a, w, h]) => ring(Q(a, 0, -2.4), mul(s, w * k), mul(d, h * k), 8, undefined, 22)), { cap: [true, true] });
+    b.loft(`sk${n}j`, M.old, [[Q(0, -1.7, -4.6), Q(0, 1.7, -4.6), Q(2.4, 1.4, -4.4), Q(2.4, -1.4, -4.4)], [Q(0.4, -1.2, -6.6), Q(0.4, 1.2, -6.6), Q(2.4, 1.0, -6.4), Q(2.4, -1.0, -6.4)]], { cap: [true, true] });
+    for (const e of [1, -1]) b.quad(`sk${n}e${e}`, M.dark, Q(2.45, e * 0.5, -3.3), Q(2.45, e * 2.1, -3.2), Q(2.2, e * 2.0, -1.4), Q(2.4, e * 0.6, -1.7));
   }
 }
 
 /** HIS HEAD. */
 function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3): (f: number, l: number, u: number) => V3 {
-  const h = r.head, HK = 1.2, H = (f: number, l: number, u: number): V3 => at3(h.c, h.f, f * HK, h.l, l * HK, h.u, u * HK), ck = (q: V3, k: number): V3 => add(q, mul(cheek, k));
+  const h = r.head, HK = 1.24, H = (f: number, l: number, u: number): V3 => at3(h.c, h.f, f * HK, h.l, l * HK, h.u, u * HK), ck = (q: V3, k: number): V3 => add(q, mul(cheek, k));
   const jw = clamp(p.jaw, 0, 1.1), JP: V3 = [-3, 0, -2.5], J = (f: number, l: number, u: number): V3 => { const a = jw * 34 * D, x = f - JP[0], z = u - JP[2]; return H(JP[0] + x * Math.cos(a) + z * Math.sin(a) - jw * 1.2, l, JP[2] - x * Math.sin(a) + z * Math.cos(a) - jw * 1.6); };
   const face = (f: number, w: number, top: number, bot: number, n = 10): V3[] => Array.from({ length: n }, (_, j) => { const a = ((j + 0.5) / n) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); return H(f, Math.sign(s) * Math.abs(s) ** 0.8 * w, c > 0 ? c ** 0.85 * top : -(Math.abs(c) ** 0.85) * bot); });
   // the skull, long and low; the brow a heavy shelf over the eyes; the cheeks; the muzzle
-  const paint = b.stuffs[M.face].paint;
-  const smeared = b.stuff({ ...b.stuffs[M.face], paint: (u, v, t, q) => {
-    if (paint) { const own = paint(u, v, t, q); if (own) return own; }
-    return 0;
+  // (THE HAND'S PRINT in red: the palm over his left eye and brow, four fingers up his skull, and all of it dragged down over the cheek)
+  const spin = -p.turn, smeared = b.stuff({ ...b.stuffs[M.face], paint: (u, v, t, q0) => {
+    const own = b.stuffs[M.face].paint, base = own ? own(u, v, t, q0) : 0;
+    if (typeof base !== 'number') return base;
+    const q = sub(turned(mul(q0, 1 / CK), [0, 0, 1], spin), h.c), f = dot(q, h.f) / HK, l = dot(q, h.l) / HK, z = dot(q, h.u) / HK, rag = hash(Math.floor(l * 1.7), Math.floor(z * 1.3), 99);
+    if (f < -1) return base;
+    if (Math.hypot(l - 5.2, (z - 4.2) * 0.8) < 3.7 && rag > 0.1) return [M.red, clamp(t, 1, 5)];
+    for (let k = 0; k < 4; k++) { const x = 1.9 + k * 2.25, a = l - x - (z - 5) * 0.05 * (k - 1.5); if (Math.abs(a) < 0.82 && z > 5 && z < [8.6, 9.6, 9.2, 8][k] && rag > 0.08) return [M.red, clamp(t, 1, 5)]; if (Math.abs(l - x - 0.5) < 0.74 && z < 2 && z > [-6, -10.5, -8.5, -4][k] && rag > 0.12 - z * 0.03) return [M.red, clamp(t - 1, 1, 5)]; }
+    return base;
   } });
-  b.loft('skullb', smeared, [face(-10, 4.5, 4.5, 3), face(-7, 8.6, 8, 6), face(-1, 10.2, 9.2, 7), face(4.5, 9.6, 8.2, 6), face(7.2, 8.2, 6.2, 4.5)], { cap: [true, true], dk: (i, j) => (hash(i, j, 22) - 0.5) * 0.08 });
-  // (THE BROW, smeared over with red from side to side)
-  b.loft('brow', M.red, [-9.6, -6.4, -2.2, 0, 2.2, 6.4, 9.6].map((l, i) => { const a = Math.abs(l), f = 8.9 - a * a * 0.045, u = 4.0 - (a < 1 ? 1.1 : 0) + 0.12 * a, t = [1.4, 2.2, 2.5, 2.1, 2.5, 2.2, 1.4][i]; return [H(f + 0.9, l, u - t * 0.8), H(f + 1.5, l, u + 0.3), H(f - 0.6, l, u + t), H(f - 3.5, l, u + t * 0.8), H(f - 3, l, u - t * 0.8)]; }), { cap: [true, true], dk: (i, j) => (hash(i, j, 23) - 0.5) * 0.14 });
+  b.loft('skullb', smeared, [face(-10, 4.5, 4.5, 3), face(-7, 8.6, 8.4, 6), face(-1, 10.4, 9.8, 7), face(4.5, 9.8, 8.6, 6), face(7.0, 8.4, 6.6, 4.5)], { cap: [true, true], dk: (i, j) => (hash(i, j, 22) - 0.5) * 0.08 });
+  // THE BROW: a ledge of bone from side to side, broken once
+  b.loft('brow', smeared, [-10.4, -7.0, -3.0, 0, 3.0, 7.0, 10.4].map((l, i) => { const a = Math.abs(l), f = 10.8 - a * a * 0.04, u = 4.0 + 0.24 * a - (a < 1 ? 0.5 : 0), t = [1.5, 2.3, 2.5, 2.0, 2.4, 2.4, 1.5][i]; return [H(f - 0.2, l, u - t * 0.7), H(f + 0.9, l, u + 0.4), H(f - 1.0, l, u + t), H(f - 5.0, l, u + t * 1.1), H(f - 4.6, l, u - t * 0.7)]; }), { cap: [true, true], dk: (i, j) => (j === 1 ? 0.06 : 0) + (hash(i, j, 23) - 0.5) * 0.1 });
   for (const S of [1, -1]) {
-    // (the socket, black; the eye, small, deep in it, burning)
-    b.quad(`sock${S}`, M.dark, H(8.3, S * 1.7, 2.6), H(7.0, S * 7.4, 3.0), H(7.3, S * 6.9, -0.6), H(8.6, S * 2.3, -0.4), 0, -1);
-    b.quad(`eye${S}`, M.eye, H(9.1, S * 2.7, 0.3), H(8.5, S * 5.9, 1.5), H(8.4, S * 6.0, 2.2), H(8.9, S * 3.4, 2.3), 0, -1, [4, 0, 4, 0]);
-    b.quad(`eyec${S}`, M.eye, H(9.4, S * 3.4, 0.9), H(9.1, S * 4.7, 1.3), H(9.1, S * 4.6, 2.1), H(9.4, S * 3.5, 1.8), 0, -1, [6, 0, 6, 0]);
+    // (the socket, black and deep under the ledge; the eye in it, gold, the brightest thing on him)
+    b.quad(`sock${S}`, M.dark, H(8.4, S * 1.5, 4.0), H(6.6, S * 8.6, 4.4), H(7.4, S * 8.0, -1.4), H(9.0, S * 1.9, -1.2), 0, -1);
+    b.quad(`eye${S}`, M.eye, H(9.4, S * 2.5, -0.5), H(8.6, S * 6.4, 0.5), H(8.3, S * 7.0, 2.6), H(9.2, S * 3.0, 1.0), 0, -1, [3, 0, 3, 0]);
+    b.quad(`eyec${S}`, M.eye, H(9.7, S * 3.7, 0.0), H(9.4, S * 5.1, 0.4), H(9.3, S * 5.3, 1.7), H(9.6, S * 4.0, 1.2), 0, -1, [5, 0, 5, 0]);
     // (the cheek: a slab that hangs)
-    b.loft(`cheek${S}`, smeared, along([row(H(6.2, S * 7.8, 0.4), 2.2, 2.0), row(ck(H(7.0, S * 8.0, -2.8), 0.5), 3.2, 3.4), row(ck(H(5.6, S * 8.2, -6.6), 1), 3.1, 3.6), row(ck(H(3.6, S * 7.8, -9.6), 1), 1.4, 1.6)], h.f, 7), { cap: [true, true] });
-    // (his ear: long, torn, hung with a ring)
-    b.loft(`ear${S}`, smeared, [[H(-2, S * 9, 3.6), H(-5, S * 9, 0)], [H(-4.5, S * 14, 5.6), H(-7, S * 13.4, 0.6)], [H(-8.5, S * 18.4, 4.4), H(-9.5, S * 17, 1.4)], [H(-11.5, S * 20.6, 2.0), H(-11.4, S * 20.2, 1.4)]], { open: true, back: M.lip });
+    b.loft(`cheek${S}`, smeared, along([row(H(6.4, S * 8.4, -1.0), 1.9, 1.8), row(ck(H(7.0, S * 8.6, -3.8), 0.5), 3.0, 3.2), row(ck(H(5.4, S * 8.8, -7.4), 1), 3.1, 3.6), row(ck(H(3.4, S * 8.2, -10.4), 1), 1.4, 1.6)], h.f, 7), { cap: [true, true] });
+    b.loft(`ear${S}`, smeared, [[H(-2, S * 9, 3.6), H(-5, S * 9, 0)], [H(-4.5, S * 14, 5.0), H(-7, S * 13.4, 0)], [H(-8.5, S * 18.0, 3.0), H(-9.5, S * 16.6, 0)], [H(-11.5, S * 19.6, -0.6), H(-11.4, S * 19.2, -1.2)]], { open: true, back: M.lip });
   }
-  // (THE NOSE: broad, broken, two black holes)
-  b.loft('nose', smeared, [[H(8.4, -1.7, 3.0), H(9.6, 0, 3.4), H(8.4, 1.7, 3.0)], [H(9.6, -2.4, -0.4), H(12.2, 0.4, 0.4), H(9.6, 2.4, -0.4)], [H(9.4, -4.4, -3.0), H(13.6, 0.5, -1.9), H(9.4, 4.4, -3.0)], [H(8.6, -4.0, -4.4), H(11.8, 0.3, -4.2), H(8.6, 4.0, -4.4)]], { open: true, dk: (i, j) => (j ? -0.03 : 0.05) });
-  for (const S of [1, -1]) b.ball(`nos${S}`, M.dark, H(11.2, S * 2.1, -3.7), mul(h.f, 0.9), mul(h.l, 1.05), mul(h.u, 0.7), 2, 5);
+  // THE NOSE: broad, flat, broken; in half tone
+  b.loft('nose', M.nose, [[H(9.0, -1.9, 2.6), H(10.0, 0, 2.8), H(9.0, 1.9, 2.6)], [H(9.8, -3.2, -0.8), H(11.8, 0.3, -0.4), H(9.8, 3.2, -0.8)], [H(9.6, -5.0, -3.0), H(12.6, 0.4, -2.6), H(9.6, 5.0, -3.0)], [H(8.6, -4.8, -4.6), H(11.4, 0.2, -4.5), H(8.6, 4.8, -4.6)]], { open: true, dk: (i, j) => (j ? -0.05 : 0.02) });
+  for (const S of [1, -1]) b.ball(`nos${S}`, M.dark, H(11.0, S * 2.7, -3.9), mul(h.f, 0.9), mul(h.l, 1.05), mul(h.u, 0.7), 2, 5);
   // (the upper lip and what teeth he has)
   b.loft('muz', smeared, [[H(6, -7.6, -3.6), H(9.8, -4.4, -3.8), H(10.8, 0, -4.0), H(9.8, 4.4, -3.8), H(6, 7.6, -3.6)], [H(5.6, -7.4, -6.4), H(9.6, -4.4, -6.6), H(10.6, 0, -6.2), H(9.6, 4.4, -6.6), H(5.6, 7.4, -6.4)]], { open: true });
   // THE MOUTH behind them, a dark throat
   b.loft('maw', M.maw, [[H(9.0, -5.4, -5.2), H(9.8, 0, -5), H(9.0, 5.4, -5.2), H(2, 5.6, -4.6), H(2, -5.6, -4.6)], [J(8.4, -5.6, -7.6), J(9.6, 0, -7.6), J(8.4, 5.6, -7.6), J(1, 5.6, -7), J(1, -5.6, -7)]], { cap: [true, true] });
   // THE JAW, thrust out beyond all of it
   b.loft('jaw', smeared, [
-    [J(-2, -8.8, -5.2), J(6, -8.4, -6.4), J(11.0, -4.8, -7.0), J(12.2, 0, -7.2), J(11.0, 4.8, -7.0), J(6, 8.4, -6.4), J(-2, 8.8, -5.2)],
-    [J(-3, -9.2, -8.6), J(6, -8.8, -10.0), J(11.6, -5.0, -10.2), J(13.0, 0, -10.2), J(11.6, 5.0, -10.2), J(6, 8.8, -10.0), J(-3, 9.2, -8.6)],
-    [J(-3, -6.6, -12.0), J(5, -6.2, -13.6), J(9.6, -3.4, -13.4), J(10.6, 0, -13.4), J(9.6, 3.4, -13.4), J(5, 6.2, -13.6), J(-3, 6.6, -12.0)],
+    [J(-2, -8.8, -5.2), J(7, -9.0, -6.4), J(13.6, -5.4, -7.0), J(15.0, 0, -7.2), J(13.6, 5.4, -7.0), J(7, 9.0, -6.4), J(-2, 8.8, -5.2)],
+    [J(-3, -9.2, -8.6), J(7, -9.4, -10.4), J(14.4, -5.6, -10.8), J(16.0, 0, -10.8), J(14.4, 5.6, -10.8), J(7, 9.4, -10.4), J(-3, 9.2, -8.6)],
+    [J(-3, -6.6, -12.0), J(6, -6.4, -14.4), J(11.6, -3.6, -14.4), J(12.8, 0, -14.4), J(11.6, 3.6, -14.4), J(6, 6.4, -14.4), J(-3, 6.6, -12.0)],
   ], { cap: [false, true], dk: (i, j) => (i === 0 ? 0.05 : -0.05) + (hash(i, j, 24) - 0.5) * 0.06 });
-  b.loft('lipl', M.lip, [[J(5, -7.4, -6.3), J(10.4, -4.5, -6.6), J(11.6, 0, -6.9), J(10.4, 4.5, -6.6), J(5, 7.4, -6.3)], [J(5, -6.4, -5.8), J(9.4, -4.0, -6.0), J(10.5, 0, -6.3), J(9.4, 4.0, -6.0), J(5, 6.4, -5.8)]], { open: true });
-  for (const [l, z] of [[-2.6, 1.7], [-0.6, 1.2], [1.6, 1.9]] as const) b.loft(`tooth${l}`, M.skull, along([row(J(10.3, l, -6.6), 0.9), row(J(10.6, l, -6.4 + z), 0.4)], h.f, 4, 45), { cap: [true, true] });
-  // THE TUSKS: his right one whole, long, up past his cheek; his left broken and capped with iron
-  b.loft('tuskR', M.skull, along([row(J(8.8, -5.4, -8.4), 2.0), row(J(11.6, -7.4, -4.8), 1.8), row(J(12.4, -9.2, 0.2), 1.3), row(J(11.0, -9.8, 4.8), 0.3)], h.f, 6), { cap: [true, true] });
-  b.loft('tuskL', M.skull, along([row(J(8.8, 5.4, -8.4), 2.1), row(J(11.6, 7.2, -5.0), 1.9), row(J(12.0, 7.9, -3.0), 1.8)], h.f, 6), { cap: [true, true] });
-  b.loft('tuskI', M.iron, along([row(J(11.8, 7.6, -3.8), 2.3), row(J(12.3, 8.5, -0.8), 2.1), row(J(12.2, 8.8, 0.2), 1.0)], h.f, 6), { cap: [true, true] });
+  b.loft('lipl', M.lip, [[J(6, -8.0, -6.3), J(13.0, -5.0, -6.6), J(14.4, 0, -6.9), J(13.0, 5.0, -6.6), J(6, 8.0, -6.3)], [J(5, -6.6, -5.6), J(11.0, -4.2, -5.8), J(12.0, 0, -6.1), J(11.0, 4.2, -5.8), J(5, 6.6, -5.6)]], { open: true });
+  for (const [l, z] of [[-2.6, 1.7], [-0.6, 1.2], [1.6, 1.9]] as const) b.loft(`tooth${l}`, M.skull, along([row(J(13.0, l, -6.6), 1.0), row(J(13.3, l, -6.4 + z), 0.4)], h.f, 4, 45), { cap: [true, true] });
+  // THE TUSKS: his right one whole, thick as his thumb, up past his nose; his left broken and capped with iron
+  b.loft('tuskR', M.skull, along([row(J(11.0, -6.2, -8.6), 2.7), row(J(14.0, -9.2, -5.4), 2.6), row(J(14.2, -11.8, -1.2), 2.0), row(J(11.6, -13.0, 3.4), 0.3)], h.f, 7), { cap: [true, true] });
+  b.loft('tuskL', M.skull, along([row(J(11.0, 6.2, -8.6), 2.8), row(J(14.0, 9.0, -5.6), 2.7), row(J(14.0, 11.0, -2.6), 2.4)], h.f, 7), { cap: [true, true] });
+  b.loft('tuskI', M.iron, along([row(J(14.1, 10.7, -3.2), 3.0), row(J(13.6, 11.9, -0.2), 2.6), row(J(13.2, 12.3, 0.9), 1.2)], h.f, 7), { cap: [true, true] });
   return H;
 }
 
@@ -414,16 +437,17 @@ export function solidOf(fr: CaFrame): Solid7 {
       const base = own(u, v, t, q);
       if (typeof base !== 'number') return base;
       const x = u * nU, i = Math.min(nU - 1, Math.floor(x)), h = mixn(us[i], us[i + 1], x - i), deg = ((v * 360 + 180) % 360) - 180;
-      // (MOSS: grown over the hump and down the bare half of his back, thick above, in islands lower)
-      const g = onTrunk(h, deg, 0), c1 = Math.sin(g[0] * 0.31 + g[2] * 0.2) + Math.sin(g[1] * 0.36 - g[2] * 0.27 + 1.3) + Math.sin(g[0] * 0.23 - g[1] * 0.51 + 2) * 0.8 + (hash(Math.floor(g[0] / 1.7), Math.floor(g[1] / 1.7) + 40 * Math.floor(g[2] / 1.7), 31) - 0.5) * 1.5, up = clamp((h - 68) / 24) * (Math.abs(deg) > 66 ? 1 : clamp((h - 90) / 6)) * 2.5 - 2.1;
-      if (c1 + up > 0.2) { const m = hash(Math.floor(g[1] / 1.4), Math.floor(g[2] / 1.4) + 30 * Math.floor(g[0] / 1.4), 32); return [M.moss, clamp(t - 1 + (c1 + up < 0.6 ? -1 : m > 0.8 ? 1 : m < 0.24 ? -1 : 0), 0, 4)]; }
+      const at = Math.abs(deg) < 74 - Math.abs(h - 54) * 0.7 + 5 * Math.sin(h * 0.6 + deg * 0.06) && h > 37 && h < 81;
       const sy = 51 + deg * 0.13 + 1.2 * Math.sin(deg * 0.12);
       if (deg > -52 && deg < 44) { const e = Math.abs(h - sy); if (e < 0.75) return [M.dark, 1]; if (e < 1.9) return [M.lip, clamp(t + (h > sy ? 1 : 0), 1, 5)]; }
-      // the print: a palm and four fingers, the paint thin at its ends
-      const hx = (deg - 27) * 0.42, hy = h - 72, rag = hash(Math.floor(hx * 1.6), Math.floor(hy * 1.3), 25);
-      if (Math.hypot(hx, hy * 0.9) < 3.9 && rag > 0.12) return [M.red, clamp(t, 1, 5)];
-      for (let k = 0; k < 4; k++) { const fx = -3.3 + k * 2.2; if (Math.abs(hx - fx * (1 + (hy - 3) * 0.05)) < 0.85 && hy > 2 && hy < [7.6, 9.2, 8.8, 6.8][k] && rag > 0.1) return [M.red, clamp(t, 1, 5)]; if (Math.abs(hx - fx) < 0.7 && hy < -2.5 && hy > -9 - 5 * hash(k, 3, 25) && rag > 0.25 - hy * 0.02) return [M.red, clamp(t - 1, 1, 4)]; }
-      for (let k = 0; k < 3; k++) if (deg < -128 && deg > -176 && Math.abs(deg + 142 + k * 13 + (h - 66) * 0.7) < 3.6 && h > 52 + k * 2 && h < 80 - k && hash(Math.floor(h * 0.8), k, 26) > 0.1) return [M.red, clamp(t, 1, 5)];
+      // (rough ochre, laid on with three fingers: down each side of his breast, and across his belly)
+      for (const [d0, d1, h0, h1, w0] of [[-44, -20, 79, 59, 1.5], [-56, -30, 76, 58, 1.2], [46, 22, 79, 60, 1.5], [57, 33, 75, 59, 1.1], [-38, 36, 45.5, 43.5, 1.2]] as const) {
+        const k = d0 < 0 && d1 > 0 ? (deg - d0) / (d1 - d0) : (h - h0) / (h1 - h0);
+        if (k < 0 || k > 1) continue;
+        const e = d0 < 0 && d1 > 0 ? h - mixn(h0, h1, k) - 1.1 * Math.sin(k * 7) : (deg - mixn(d0, d1, k)) * 0.42 - 0.7 * Math.sin(k * 5), rag = hash(Math.floor(k * 26), Math.floor(e * 2 + d0), 25);
+        if (Math.abs(e) < w0 * 1.4 * (1 - 0.5 * k * k) && rag > 0.14 + 0.26 * k) return [M.ochre, clamp(t + 2, 2, 5)];
+      }
+      if (at) { const c = b.stuffs[M.belly].paint!(u, v, t, q); return [M.belly, clamp(Math.min(t + (t < 3 ? 2 : 1), 4) + (t > 4 && hash(Math.floor(h / 2.5), Math.floor(deg / 9), 26) > 0.55 ? 1 : 0) + (typeof c === 'number' ? c : 0), 1, 5)]; }
       return base;
     } });
     b.loft('trunk', skin, us.map((u, i) => Array.from({ length: N }, (_, j) => Tr(u, (j / N) * 360, i === 6 ? -0.8 : (hash(i, j, 27) - 0.5) * 0.7))), { cap: [true, true], dk: (i, j) => (hash(i >> 1, j >> 1, 28) - 0.5) * 0.05 });
@@ -434,13 +458,13 @@ export function solidOf(fr: CaFrame): Solid7 {
     }
     // (the folds of his neck: three heavy rolls round the root of his head)
     for (let k = 0; k < 3; k++) {
-      const c = lerp3(T([5, 0, 82]), r.head.c, 0.18 + k * 0.17), ax = norm(sub(r.head.c, T([2, 0, 82]))), x = sq(Up, ax), y = cross(ax, x), R = 14.2 - k * 1.7;
+      const c = at3(lerp3(T([5, 0, 80]), r.head.c, 0.16 + k * 0.16), Up, -2.4), ax = norm(sub(r.head.c, T([2, 0, 82]))), x = sq(Up, ax), y = cross(ax, x), R = 13.6 - k * 1.9;
       const O = (d: number, q: number): V3[] => ring(at3(c, ax, d), mul(x, q * 0.9), mul(y, q * 1.08), 12, (_a, j) => 1 + (hash(j, k, 29) - 0.5) * 0.07);
       b.loft(`neck${k}`, M.limb, [O(-3.4, R - 2.4), O(-1.6, R + 0.2), O(1.2, R + 0.2), O(3, R - 3)], { cap: [true, true] });
     }
     // (THE ARROWS: old, broken off short, two with a rag of feather left)
     for (const [u, deg, L, tip] of [[86, 236, 12, 1], [77, 246, 8, 0], [69, 214, 10, 0], [90, 188, 9, 1]] as const) {
-      const c = Tr(u, deg, -1), o = norm(at3(norm(sub(Tr(u, deg, 3), c)), [0, 0, 1], 0.5 - 0.06 * (deg % 7), Lf, 0.1 * ((deg % 5) - 2))), e = at3(c, o, L), s = sq([0, 0, 1], o);
+      const c = Tr(u, deg, 3), o = norm(at3(norm(sub(Tr(u, deg, 7), c)), [0, 0, 1], 0.5 - 0.06 * (deg % 7), Lf, 0.1 * ((deg % 5) - 2))), e = at3(c, o, L + 3.5), s = sq([0, 0, 1], o);
       b.loft(`arrow${deg}`, M.wood, along([row(c, 0.75), row(e, 0.7)], s, 4), { cap: [true, true] });
       if (tip) for (const z of [1, -1]) b.quad(`fea${deg}${z}`, M.fur, at3(e, o, -4.6), at3(e, o, -5.6, s, z * 2.4), at3(e, o, -0.8, s, z * 2.7), at3(e, o, 0));
     }
@@ -467,38 +491,72 @@ export function solidOf(fr: CaFrame): Solid7 {
     else grip(b, 'handL', M.limb, M.horn, fi, sq(at3([0, 0, 0.8], F, 0.3, Lf, -0.5), c), sub(wr, fi), 1.1, 2.3);
   }
 
-  // --- THE BEAR'S HIDE: from its head on his left shoulder down the left half of his back; a forepaw across his breast -----------------------------
+  // --- THE HILL: one thick mantle of turf over his hump and shoulders, down his back to the belt; its edge torn, roots and tufts hanging; what grows in it ------
   {
-    const NU = 9, NV = 19, wg = (i: number): number => clamp((i - 3) / 5);
-    const at = (i: number, j: number, off: number): V3 => {
-      const v = j / (NV - 1), rag = (j === 0 ? 1 : j === NV - 1 ? -1 : 0) * 13 * hash(i, 7, 35), deg = mixn(38, 224, v) + rag + (i / (NU - 1)) ** 2 * 16 * (0.55 - v), mid = Math.sin(v * Math.PI), top = mixn(93, 73, v ** 1.35) + 4 * (hash(j, 8, 35) - 0.5), low = mixn(60, 37, Math.sin(Math.min(1, v * 1.25) * Math.PI) ** 0.6 * (v > 0.8 ? 0.6 : 1)) - 13 * hash(j, 1, 35) * (i / (NU - 1)) ** 3 + 5 * (i / (NU - 1)) ** 3, u = mixn(top, low, i / (NU - 1));
-      // (over the boulder of his shoulder; off him where it hangs)
-      const arm = 8.5 * Math.max(0, Math.cos((deg - 92) * D)) ** 3 * clamp(1 - Math.abs(u - 84) / 14), w = wg(i), fold = (Math.sin(v * 17 + 0.6 + i * 0.12) + 0.6 * Math.sin(v * 29 + 2 - i * 0.2)) * (0.9 + 2.2 * w);
-      const q = Tr(Math.max(28, u), deg, 2.4 + off + arm + fold + 3.4 * w), g = add(q, mul(hang.hide, w * w * (0.7 + 0.5 * hash(j, 2, 35))));
-      return [g[0], g[1], Math.max(1.5, g[2])];
+    const NU = 11, NV = 30, lowest = (deg: number): number => { const a = Math.abs(((deg + 540) % 360) - 180); return a < 40 ? 84 : a < 100 ? mixn(84, 70, sm((a - 40) / 60)) : mixn(70, 39, sm((a - 100) / 55)); };
+    // (lumps in it, as ground has; it hangs clear of him lower down, and comes after him)
+    const lump = (deg: number, u: number): number => 2.7 * Math.sin(deg * 0.071 + u * 0.23) + 2.1 * Math.sin(deg * 0.13 - u * 0.31 + 2) + 1.1 * Math.sin(u * 0.62 + deg * 0.045);
+    const on = (deg: number, k: number, off: number): V3 => {
+      const lo = lowest(deg) - 5 * (hash(Math.round(deg / 12), 1, 83) - 0.35) * k ** 4, u = mixn(97.4, lo, k), a = Math.abs(((deg + 540) % 360) - 180), arm = 12 * Math.max(0, Math.cos((a - 96) * D)) ** 2 * clamp(1 - Math.abs(u - 83) / 22);
+      const q = Tr(Math.max(29, u), deg, (4.6 + lump(deg, u) + 5.5 * clamp(1 - a / 55)) * sm(k * 5) + off + arm + 3.6 * sm((k - 0.45) / 0.5)), w = clamp((k - 0.35) / 0.65);
+      const g = at3(add(q, mul(hang.hide, w * w * 0.62)), Up, (4.5 + off) * (1 - sm(k * 3)) + 0.5 * lump(deg, 97));
+      return [g[0], g[1], Math.max(1.6, g[2])];
     };
-    b.loft('bear', M.bear, Array.from({ length: NU }, (_, i) => Array.from({ length: NV }, (_q, j) => at(i, j, 0))), { open: true, back: M.pelt, dk: (_i, j) => 0.09 * Math.sin((j / (NV - 1)) * 25 + 1) + (hash(j, 3, 36) - 0.5) * 0.14 });
-    // (its mane where it goes round his neck and shoulder: long locks, none like the next, lying down)
-    for (let j = 0, v = 0; v < NV - 1.2; j++) {
-      const wd = 1.3 + 1.5 * hash(j, 3, 37), q = (i: number, x: number, o: number): V3 => { const c = clamp(x, 0, NV - 1.001), j0 = Math.floor(c); return lerp3(at(i, j0, o), at(i, j0 + 1, o), c - j0); };
-      const L = 1.2 + 2.6 * hash(j, 4, 37), i1 = Math.floor(L), x1 = v + wd * (0.2 + 0.7 * hash(j, 5, 37)), e = lerp3(q(i1, x1, 1.4), q(i1 + 1, x1, 1.4), L - i1), m = v + wd / 2;
-      b.loft(`mane${j % 5}`, M.bearh, [[q(0, v - 0.2, 0.6), at3(q(0, m, 1.4), Up, 1.2), q(0, v + wd + 0.3, 0.6)], [lerp3(q(0, v, 1), q(1, v, 1), 0.7), lerp3(q(0, m, 3), q(1, m, 3), 0.8), lerp3(q(0, v + wd, 1), q(1, v + wd, 1), 0.7)], [lerp3(e, q(1, v, 1), 0.06), e, lerp3(e, q(1, v + wd, 1), 0.06)]], { open: true, dk: () => (hash(j, 6, 37) - 0.5) * 0.16 });
-      v += wd;
+    const ringOf = (k: number, off: number): V3[] => Array.from({ length: NV }, (_, j) => on((j / NV) * 360, k, off));
+    const ks = Array.from({ length: NU }, (_, i) => i / (NU - 1));
+    b.loft('sod', M.sod, ks.map((k) => ringOf(k, 0)), { cap: [true, false], dk: (i, j) => (hash(i, j, 84) - 0.5) * 0.16 });
+    // (its torn edge: a hand's breadth of dark earth, and in under it)
+    b.loft('soil', M.earth, [ringOf(0.97, 1.6), ringOf(1, 1.0).map((p0, j) => at3(p0, [0, 0, 1], -2.4 - 3.4 * hash(j, 2, 85))), ringOf(0.93, -6.5)], { dk: (i, j) => (i ? -0.12 : 0.02) + (hash(j, i, 86) - 0.5) * 0.14 });
+    // THE GRASS: hundreds of blades in tufts, lying down the hill, each its own light; long and dry along its edge, standing along its ridge
+    const blade = (n: number, m: number, p0: V3, way: V3, out: V3, L: number, w: number, dk: number): void => {
+      const sd = mul(norm(cross(way, out)), w), mid = at3(at3(p0, way, L * 0.5), out, L * 0.24), tip = at3(at3(p0, way, L), out, L * 0.06), z = (q: V3): V3 => [q[0], q[1], Math.max(0.9, q[2])];
+      b.tri(`gr${n % 7}`, m, sub(p0, sd), add(p0, sd), z(mid), dk);
+      b.tri(`gr${n % 7}`, m, z(sub(mid, mul(sd, 0.7))), z(add(mid, mul(sd, 0.7))), z(tip), dk + 0.05);
+    };
+    for (let i = 0; i < 1050; i++) {
+      const deg = i * 137.508 % 360, a = Math.abs(((deg + 540) % 360) - 180), k = a < 46 ? 0.04 + 0.94 * hash(i, 1, 87) : i % 5 === 0 ? 0.02 + 0.3 * hash(i, 1, 87) : 0.04 + 0.94 * hash(i, 1, 87) ** 0.85, p0 = on(deg, k, 0.2), dn = norm(sub(on(deg, Math.min(1, k + 0.05), 0.2), p0)), out = norm(sub(on(deg, k, 4), p0)), h1 = hash(i, 2, 87), h2 = hash(i, 3, 87), crest = 1 - sm(k * 3.4);
+      // (it grows one way, back over him, as wind and rain have combed it; in cowlicks; only its lip hangs forward)
+      const lick = Math.sin(deg * 0.052 + k * 7) + 0.6 * Math.sin(deg * 0.11 - k * 11 + 1), back = (1 - k) * 1.5 * (a < 60 && k > 0.6 ? 0.2 : 1);
+      const way = norm(at3(at3(at3(mul(dn, 0.35 + 0.65 * k), F, -back), Lf, lick * (1 - 0.6 * k) * 0.8), out, 0.34 + 0.7 * crest + (h1 - 0.5) * 0.5)), edge = k > 0.86;
+      if (edge && i % 3) continue;
+      blade(i, M.grass, p0, edge ? norm(at3(dn, [0, 0, -1], 0.7)) : way, out, (edge ? 4.5 : 5.2) + 4.2 * h2, 0.75 + 0.55 * h1, (hash(i, 4, 87) - 0.58) * 0.4 + (h2 > 0.86 ? 0.2 : 0));
     }
-    // (locks all over it, standing off it, each its own way)
-    for (let k = 0; k < 64; k++) {
-      const i = 2 + 5.4 * hash(k, 1, 51), jj = 0.6 + (NV - 2.4) * hash(k, 2, 51), i0 = Math.floor(i), j0 = Math.floor(jj), q = (di: number, dj: number, o: number): V3 => at(Math.min(NU - 1, i0 + di), Math.min(NV - 1, j0 + dj), o), a = q(0, 0, 0.5), c = q(0, 1, 0.5), w = hash(k, 3, 51), e = lerp3(q(1, 0, 2.6), q(1, 1, 2.6), 0.2 + 0.6 * w), tip = at3(e, norm(sub(e, lerp3(a, c, 0.5))), 1.5 + 2.5 * w);
-      const a1 = lerp3(a, c, 0.18), c1 = lerp3(a, c, 0.82);
-      b.loft(`lock${k}`, M.bear, [[a1, at3(lerp3(a, c, 0.5), norm(sub(q(0, 0, 3), a)), 1.5), c1], [lerp3(a1, tip, 0.94), tip, lerp3(c1, tip, 0.94)]], { open: true, dk: () => (w - 0.5) * 0.18 });
+    // (tufts and roots hanging from its edge)
+    for (let i = 0; i < 58; i++) {
+      const deg = 62 + (i / 57) * 236 + 3 * (hash(i, 1, 88) - 0.5), p0 = at3(on(deg, 1, 0.4), [0, 0, 1], -2), h1 = hash(i, 2, 88), root = i % 2 === 0, L = root ? 8 + 8 * h1 : 5 + 6 * h1, d = norm(at3([0, 0, -1], norm(sub(on(deg, 0.9, 4), on(deg, 0.9, 0))), 0.2)), lag = mul(hang.hide, 0.5 * (0.6 + h1)), z = (q: V3): V3 => [q[0], q[1], Math.max(1, q[2])];
+      const p1 = z(add(at3(p0, d, L * 0.55, Lf, 1.6 * (h1 - 0.5)), mul(lag, 0.5))), p2 = z(add(at3(p0, d, L, Lf, 2.4 * (hash(i, 3, 88) - 0.5)), lag));
+      if (root) b.loft(`root${i}`, M.root, along([row(p0, 1.15), row(p1, 0.85), row(p2, 0.2)], F, 4), { cap: [true, true] });
+      else for (const q of [-1, 0, 1]) b.tri(`tuft${i % 5}`, M.grass, at3(p0, Lf, q * 1.5 - 0.9), at3(p0, Lf, q * 1.5 + 0.9), at3(p2, Lf, q * 2.4, d, 1.5 * q * q), (hash(i, q + 5, 88) - 0.5) * 0.3);
     }
-    // (its hind legs hanging, a paw at the end of each)
-    for (const [jj, L] of [[6, 13], [13, 10]] as const) {
-      const a = at(NU - 2, jj, 1.2), d = norm(at3([-0.15, 0, -1], r.R([-1, 0, 0]), 0.35)), hg = mul(hang.hide, 1.1), p1 = add(at3(a, d, L * 0.6), mul(hg, 0.6)), p2 = add(at3(a, d, L), hg), z = (q: V3): V3 => [q[0], q[1], Math.max(3, q[2])];
-      b.loft(`hleg${jj}`, M.bearh, along([row(at3(a, d, -6), 4.6, 1.6), row(a, 4.4, 2), row(z(p1), 3.0, 1.8), row(z(p2), 3.6, 2.3), row(z(at3(p2, d, 3)), 2.2, 1.6)], Lf, 7), { cap: [true, true] });
-      for (const w of [-1.8, 0, 1.8]) b.loft(`hclaw${jj}${w}`, M.horn, along([row(z(at3(p2, d, 3.2, Lf, w)), 0.75), row(z(at3(p2, d, 6, Lf, w * 1.2)), 0.15)], Lf, 4), { cap: [true, true] });
+    // THE STONES in it
+    for (const [deg, k, R1] of [[164, 0.36, 7.0], [214, 0.42, 8.4], [136, 0.7, 5.8], [204, 0.86, 5.0], [262, 0.42, 4.8], [24, 0.55, 4.6], [318, 0.4, 4.0]] as const) {
+      const p0 = on(deg, k, -0.6), o = norm(sub(on(deg, k, 4), p0)), x = sq(Up, o), y = cross(o, x);
+      b.ball(`stone${deg}`, M.rock, p0, mul(o, R1 * 0.72), mul(norm(at3(x, y, 0.4)), R1), mul(norm(at3(y, x, -0.4)), R1 * 0.82), 4, 6, (hash(Math.round(deg), 1, 89) - 0.5) * 0.1);
     }
+    // THE FERNS: three crowns of fronds, each a bent rib with leaflets both sides, less and less
+    for (const [deg, k, big] of [[184, 0.6, 1.45], [118, 0.42, 1.0], [238, 0.74, 1.15]] as const) {
+      const p0 = on(deg, k, 0), o = norm(sub(on(deg, k, 4), p0)), x = sq(Up, o), y = cross(o, x);
+      for (let f = 0; f < 5; f++) {
+        const an = (f / 5) * 360 + 30 * hash(f, 1, 90), w = at3(mul(x, Math.cos(an * D)), y, Math.sin(an * D)), L = (10 + 4 * hash(f, 2, 90)) * big, P = (t: number): V3 => add(at3(at3(p0, w, L * t), o, L * (0.95 * t - 1.05 * t * t) + 0.8), mul(hang.hide, 0.12 * t)), sd = cross(w, o);
+        for (let q = 1; q < 8; q++) { const c = P(q / 8), c2 = P((q + 0.7) / 8), lw = 2.9 * big * (1 - (q / 8.6)) + 0.5; for (const z of [1, -1]) b.tri(`fern${deg}${f}`, M.fern, c, c2, at3(at3(c2, sd, z * lw), o, -0.3), 0.08 + 0.05 * z); }
+      }
+    }
+    // THE ROWAN: one, small, crooked, grown leaning out of the hill behind his left shoulder; a few red berries
+    {
+      const p0 = on(148, 0.2, -1), bend = mul(hang.hide, 0.16), up2 = norm(at3([0, 0, 1], Up, 0.6)), P = (u: number, x: number, y: number, k: number): V3 => add(at3(at3(at3(p0, up2, u), F, x), Lf, -y), mul(bend, k));
+      const st = [P(0, 0, 0, 0), P(6, -2.2, -1.5, 0.2), P(11, -0.8, -4.2, 0.5), P(17, -3.4, -5.0, 0.8), P(22, -2.2, -7.6, 1)];
+      b.loft('rowan', M.bark, along(st.map((q, i) => row(q, [1.9, 1.5, 1.25, 0.9, 0.35][i])), F, 6), { cap: [true, true] });
+      const twig = [[1, 0.6, P(12, 4, 2.5, 0.6)], [2, 0.4, P(18.5, 3.6, -1.6, 0.9)], [2, 0.8, P(16, -8.5, -7, 0.8)], [3, 0.5, P(23, -8, -2.6, 1)], [3, 0.9, P(25.5, 0.6, -10.4, 1.1)]] as const;
+      for (const [n, [i, k, to]] of twig.entries()) {
+        const a = lerp3(st[i], st[i + 1], k), m = at3(lerp3(a, to, 0.55), [0, 0, 1], -0.8);
+        b.loft(`twig${n}`, M.bark, along([row(a, 0.8), row(m, 0.6), row(to, 0.25)], F, 5), { cap: [true, true] });
+        for (let q = 0; q < 9; q++) { const c = at3(at3(at3(lerp3(m, to, 0.35 + 0.85 * hash(q, n, 91)), F, 5 * (hash(q, n, 92) - 0.5)), Lf, 5 * (hash(q, n, 93) - 0.5)), [0, 0, 1], 3.6 * (hash(q, n, 94) - 0.6)), w = norm([hash(q, n, 95) - 0.5, hash(q, n, 96) - 0.5, -0.45]), sd = norm(cross(w, [0.3, 0.8, 0.4])); b.quad(`leaf${n}${q % 3}`, M.grass, c, at3(at3(c, w, 1.6), sd, 0.95), at3(c, w, 3.4), at3(at3(c, w, 1.6), sd, -0.95), (hash(q, n, 97) - 0.3) * 0.26); }
+        if (n !== 1) for (let q = 0; q < 4; q++) b.ball(`berry${n}${q}`, M.berry, at3(at3(at3(to, F, 1.5 * (q % 2) - 0.8), Lf, 1.4 * (q > 1 ? 1 : 0) - 0.6), [0, 0, 1], -2.6 - 0.7 * (q % 3)), [0.95, 0, 0], [0, 0.95, 0], [0, 0, 0.95], 3, 5);
+      }
+    }
+    // (THE BEAR: its head on his left shoulder, out from under the turf; its forepaw across his breast)
     // ITS HEAD, lying forward over the shoulder, its nose down on his arm, its eyes gone
-    const hc = T([10, 30, 95]), f = norm(at3(mul(F, 0.86), Lf, 0.42, Up, -0.34)), u = sq(Up, f), l = cross(u, f), K = 1.16, Q = (a: number, y: number, z: number): V3 => at3(hc, f, a * K, l, y * K, u, z * K);
+    const hc = T([15, 33, 91]), f = norm(at3(mul(F, 0.86), Lf, 0.42, Up, -0.34)), u = sq(Up, f), l = cross(u, f), K = 1.16, Q = (a: number, y: number, z: number): V3 => at3(hc, f, a * K, l, y * K, u, z * K);
     const R = (a: number, w: number, t: number, d: number, z = 0): V3[] => Array.from({ length: 9 }, (_, j) => { const an = ((j + 0.5) / 9) * Math.PI * 2, s = Math.sin(an), c = Math.cos(an); return Q(a, s * w, z + (c > 0 ? c * t : c * d)); });
     b.loft('bhead', M.bearh, [R(-9, 5, 3, 3), R(-5, 7.6, 5, 4), R(0, 7.8, 5.2, 4), R(4, 5.6, 3.8, 3.4, -0.6), R(6, 3.6, 2.6, 2.6, -1.2), R(11, 3.0, 2.0, 2.2, -1.8), R(12.6, 2.0, 1.3, 1.6, -1.8)], { cap: [true, true] });
     b.ball('bnose', M.dark, Q(12.4, 0, -0.8), mul(f, 1.5), mul(l, 1.9), mul(u, 1.3), 3, 6);
@@ -530,9 +588,9 @@ export function solidOf(fr: CaFrame): Solid7 {
 
   // --- HIS HEAD, HIS CROWN, HIS CLUB -----------------------------------------------------------------------------------------------------------------
   const H = headSolid(b, M, r, p, hang.cheek);
-  crownSolid(b, M, H, r.head);
+  crownSolid(b, M, H, r.head, add(hang.cheek, mul(hang.hide, 0.35)));
   clubSolid(b, M, r.fistR, r.dir);
-  if (!(fr.stone && fr.stone > 0.6)) b.glows.push({ a: H(10, 4, 1), b: H(10, -4, 1), r: 4.2, k: 0.62 });
+  if (!(fr.stone && fr.stone > 0.6)) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 3.2, k: 0.55 });
   // (its way through the air: torn sheets of dust and fire, two or three tones, gone in frames)
   if (fr.smear && fr.smear.length > 1) {
     // (shards, none like the next: long near the club, crumbs behind; brown dust, and hot only where the roots have just been)
