@@ -46,6 +46,11 @@ const TOWARD := 0.9
 ##   own    a static function of his own file, `fn`, called with (this entrance, the beat): anything his alone (a mark of his own,
 ##          a sound of his own), without touching this file. A mark it lays on the floor it hands to the stage as it lays it
 ##          (`c.hand(P.list.back())`): swept off as the entrance ends (NOTHING LEFT BEHIND, below)
+## THREE KEYS OF THE CANTOR'S, off unless a file says them: `cam`, a static function of his own file, `fn(c, V)` (V the screen's size), that
+##          says each frame where the camera looks (world units) and how close, {"aim", "zoom"}, already eased: for a scene of more than
+##          him and the hero; it keeps what it holds whole itself (SAFE FRAMING and the hero's whole-or-out are not asked). `at_once`: his
+##          scene begins the moment his fight does, not as his work comes round (`wait`). `no_bar`: the hero's life bar put away with
+##          the rest of the screen's writing while the framing holds (hero.gd). (The check: `walks`, he walks in it: his place changes.)
 ## THE CAMERA, where his own: `ease` (how quickly the framing comes in and goes, else EASE); `zoom` (a whole number keeps his
 ## pixels whole: no blur, no shimmer), `toward` (how far of the way from the hero to him it looks), `up` (game pixels up from his
 ## feet); `follow` {from, to, fwd, left}: his move carries him so far on in his pictures between those seconds (his place moves
@@ -305,7 +310,7 @@ static func begin(boss, h, mn) -> float:
 		# (`out`: how far round his work, seconds, the scene takes over; without it, at the round's end)
 		var out_at: float = float(w.spec["wait"].get("out", L))
 		w.lead = 0.0
-		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0:
+		if boss._list == str(w.spec["wait"]["clip"]) and L > 0.0 and not w.spec.get("at_once", false):
 			w.lead = fposmod(out_at - fmod(float(boss._anim_t), L), L)
 			if w.lead >= L - 0.001:
 				w.lead = 0.0
@@ -569,19 +574,26 @@ func _process(dt: float) -> void:
 				var fz: float = float(_shot["fromZ"]) if float(_shot["fromZ"]) > 0.0 else _zoom_now
 				aim = fa.lerp(ta, ks)
 				_zoom_now = lerpf(fz, tz, ks)
+		# (`cam`: his own file's framing, each frame)
+		var by_file: bool = spec.has("cam") and own != null and is_instance_valid(m) and not _out
+		if by_file:
+			var q: Dictionary = own.call(str(spec["cam"]), self, V0)
+			aim = q["aim"]
+			_zoom_now = float(q["zoom"])
 		var z := lerpf(1.0, _zoom_now, _k)
 		cam.zoom = Vector2(z, z)
 		var Z := _zoom_now
 		var hb := roundf(V0.y * BARS * _k)
 		if is_instance_valid(m) and not _out:
-			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
-			aim = _hero_whole_or_out(aim, V0, Z, roundf(V0.y * BARS))
+			if not by_file:
+				aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
+				aim = _hero_whole_or_out(aim, V0, Z, roundf(V0.y * BARS))
 			_last_aim = aim
 			_last_zoom = Z
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 		var c: Vector2 = hero.position + Vector2(0, -24) + hero.lean
 		# (and where the camera is now, at the zoom and the bars it has now, as the framing comes in: kept whole from then on)
-		if is_instance_valid(m) and not _out:
+		if is_instance_valid(m) and not _out and not by_file:
 			c = c.lerp(_safe(c, V0, z, hb), clampf((_k - 0.6) / 0.35, 0.0, 1.0))
 			hero.lean = c - hero.position - Vector2(0, -24)
 		# (the band he is kept in now, from where the camera is set: for the check)
@@ -1052,6 +1064,11 @@ func _drawn_at() -> Vector2:
 	var w := _beside(float(F["fwd"]), float(F["left"]))
 	var to: Vector2 = Iso.to_screen(w.x, w.y) + (m.position - Iso.to_screen(m.world.x, m.world.y))
 	return _from.lerp(to, k)
+
+
+## (hero.gd: whether the hero's life bar is put away now, `no_bar`)
+static func bar_away() -> bool:
+	return _on != null and is_instance_valid(_on) and not _on.waiting and _on.spec.get("no_bar", false) and _on._k >= 0.05
 
 
 static func _ease(v: float) -> float:

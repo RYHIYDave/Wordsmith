@@ -670,8 +670,10 @@ const ringOut = (tau: number, k: number): number => (tau < 0 ? 0 : k * Math.exp(
 
 /** THE BELL IN ITS CROOK: how far it swings (out from the staff, as a fraction of a right angle), and how far it is flung out along the staff (0 hanging, 1 flung right out). */
 /** (his entrance's own moves, src/art/cantor_scene.ts: how the bell swings in each, by its name; empty for all the game's own) */
-export const MORE_BELLS: Record<string, (t: number) => { swing: number; fling: number }> = {};
-function bellOf(move: string | undefined, t: number, ph: number): { swing: number; fling: number } {
+export const MORE_BELLS: Record<string, (t: number) => { swing: number; fling: number; big?: number }> = {};
+/** (and in them, how far his crown of pipes nods to his left and back, behind his body's own moves) */
+export const MORE_NODS: Record<string, (t: number) => readonly [number, number]> = {};
+function bellOf(move: string | undefined, t: number, ph: number): { swing: number; fling: number; big?: number } {
   const more = move === undefined ? undefined : MORE_BELLS[move];
   if (more) return more(t);
   const idle = Math.sin(ph * 2) * 0.12;
@@ -718,7 +720,7 @@ function pipeRoot(s: Skeleton): { at: V3; back: V3; up: V3; left: V3 } {
 }
 
 /** HIS PIPES: nine of bone side by side behind his head, the middle tallest; `clatter` (0 to 1) shakes them about in their roots, at the moment `t`. Their feet and tops. */
-export function pipesOf(s: Skeleton, clatter = 0, t = 0): { foot: V3; top: V3; r: number }[] {
+export function pipesOf(s: Skeleton, clatter = 0, t = 0, nod: readonly [number, number] = [0, 0]): { foot: V3; top: V3; r: number }[] {
   const { at, back, up, left } = pipeRoot(s);
   const out: { foot: V3; top: V3; r: number }[] = [];
   for (let i = -4; i <= 4; i++) {
@@ -726,7 +728,7 @@ export function pipesOf(s: Skeleton, clatter = 0, t = 0): { foot: V3; top: V3; r
     const foot = add(add(at, mul(left, i * 3.4)), mul(back, 0.9 + k * 0.2));
     const jl = clatter * 0.22 * Math.sin(t * 61 + i * 2.3);
     const jb = clatter * 0.16 * Math.cos(t * 47 + i * 1.7);
-    const dir = norm(add(add(mul(up, 1), mul(left, i * 0.05 + jl)), mul(back, 0.14 + jb)));
+    const dir = norm(add(add(mul(up, 1), mul(left, i * 0.05 + jl + nod[0])), mul(back, 0.14 + jb + nod[1])));
     const long = 50 - k * 5.5;
     out.push({ foot, top: add(foot, mul(dir, long)), r: 1.45 });
   }
@@ -785,7 +787,7 @@ function slumped(rings: Ring[], hemC: V3, k: number, top: number, spread: number
 }
 
 /** THE STAFF, ITS CROOK AND ITS BELL, from its foot along `up` (its crook hooked over to the side away from `cl`); the bell swinging `swing`, flung out along it `fling`. Painted as `part`, a solid of the figure (or of a copy). */
-export function staffBits(put: Put, foot: V3, up: V3, cl: V3, swing: number, fling: number, part = 'staff'): void {
+export function staffBits(put: Put, foot: V3, up: V3, cl: V3, swing: number, fling: number, part = 'staff', big = 1): void {
   const head = add(foot, mul(up, STAFF_LONG));
   put(part, 'staff', { k: 'rod', a: foot, b: head, ra: 0.95, rb: 0.8, ramp: STAFF, far: true });
   const side = norm(sub(cl, mul(up, dot(cl, up))), [0, 1, 0]);
@@ -796,7 +798,7 @@ export function staffBits(put: Put, foot: V3, up: V3, cl: V3, swing: number, fli
   const hang = add(hook[hook.length - 1], [0, 0, -1.2]);
   const hangDown = norm(add(mul(Z, -1), mul(out, swing)), [0, 0, -1]);
   const down = norm(lerp3(hangDown, up, fling), [0, 0, -1]);
-  const bellH = 6.4;
+  const bellH = 6.4 * big;
   // (never into the rock: lifted clear of it)
   let lowest = Infinity;
   for (let k = 0; k <= 8; k++) lowest = Math.min(lowest, hang[2] + down[2] * (k / 8) * bellH - bellH * 0.6);
@@ -946,10 +948,10 @@ export function bodyBits(m: Moment, copy = false): Bit[] {
     const k = u * u - (gone.t > CANTOR_DIE.down ? 0.04 * Math.sin(Math.PI * clamp01((gone.t - CANTOR_DIE.down) / 0.12)) : 0);
     staffUp = norm(lerp3(st0.up, lie, k), lie);
   }
-  staffBits(put, st0.foot, staffUp, cl, bell.swing, bell.fling);
+  staffBits(put, st0.foot, staffUp, cl, bell.swing, bell.fling, 'staff', bell.big ?? 1);
 
   // --- HIS PIPES, rising from between his shoulder blades in a fan behind his head; their mouths glowing with his breath ---
-  const pipes = pipesOf(s, clatterOf(m.move, m.t), m.t);
+  const pipes = pipesOf(s, clatterOf(m.move, m.t), m.t, m.move === undefined ? undefined : MORE_NODS[m.move]?.(m.t));
   const root0 = pipeRoot(s);
   pipes.forEach(({ foot: pf, top, r }, i) => {
     if (gone.dying && gone.t >= CANTOR_DIE.burst[i]) return;
