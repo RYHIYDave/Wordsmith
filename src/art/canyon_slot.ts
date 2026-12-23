@@ -53,11 +53,11 @@ const MAIN: readonly V3[] = [
   // in from the dunes through a crack too thin to go back by; the narrows
   [-27, 3, 1.1], [-19, 2, 1.2], [-14, 1, 3.4], [-8, 0, 4.8], [-1, -0.5, 3.2], [5, 0.5, 2.6], [11, 3, 2.7], [16, 1, 2.6], [20, -3, 2.7], [25, -4.5, 2.8], [30, -1, 2.7], [34, 0.5, 3.2],
   // THE BOTTLE, a pillar left standing in it: the first ring
-  [40, 0, 6.2], [46, 0, 7.7], [52, 0, 5.6], [56, -1.5, 2.8], [61, -5, 2.7], [67, -5, 2.8], [72, -1, 2.8], [75, 6, 3], [75.5, 13, 3], [73, 20, 2.9], [67, 26, 2.8], [60, 28, 3.1],
+  [40, 0, 6.8], [46, 0, 8.7], [52, 0, 6.3], [56, -1.5, 2.8], [61, -5, 2.7], [67, -5, 2.8], [72, -1, 2.8], [75, 6, 3], [75.5, 13, 3], [73, 20, 2.9], [67, 26, 2.8], [60, 28, 3.1],
   // THE DRY BED, and what lies in it
   [53, 27, 4], [46, 29, 4.5], [39, 31, 4.6], [32, 29, 4.2], [27, 27.5, 2.9],
   // THE KIDNEY, its own pillar
-  [21, 28, 5.6], [15, 30, 7], [9, 29, 4.7], [3, 30, 2.9], [-3, 34, 2.9], [-6, 41, 3], [-5, 49, 3], [0, 56, 2.9], [6, 59, 3.2],
+  [21, 28, 6], [15, 30, 7.8], [9, 29, 4.7], [3, 30, 2.9], [-3, 34, 2.9], [-6, 41, 3], [-5, 49, 3], [0, 56, 2.9], [6, 59, 3.2],
   // THE TWO WAYS round the great fin (this the upper): the second ring
   [10, 58, 3], [15, 53.5, 2.8], [21, 51.5, 2.7], [27, 52, 2.7], [33, 54, 2.8], [38, 58.5, 3], [42, 59.5, 3.3],
   // THE LONG ROOM; the last narrows; the hall's door
@@ -74,9 +74,10 @@ export const HALL = { u: 92.5, v: 59.5, r: 8.2 } as const;
  * side, how fast it rises again up the screen]. */
 const ENDS: readonly (readonly [number, number, number, number])[] = [[78.4, 12, 1, 1.6], [-9, 43, -1, 1.6], [HALL.u + HALL.r, HALL.v, 1, 1.6], [29.2, -13, 1, 3.4]];
 /** Pillars of rock the water went round: right, down, how thick. */
-const PILLARS: readonly V3[] = [[46.5, 0.2, 2.3], [15.5, 30.2, 1.8]];
+const PILLARS: readonly V3[] = [[46.3, -0.7, 2.1], [15.5, 29.6, 1.7]];
 export const SPOTS = { start: from(-9, 0.6), narrow: from(8, 1.8), bottle: from(41, 1.6), hall: from(HALL.u, HALL.v) } as const;
 
+const LANE = 3.2;
 type Round = [number, number, number, number];
 /** A way as many rounds: x, y, how wide, how far along (from `s0`). */
 function rounds(K: readonly V3[], s0: number): Round[] {
@@ -91,7 +92,9 @@ function rounds(K: readonly V3[], s0: number): Round[] {
       const [x, y] = from(c(0), c(1));
       if (was) s += Math.hypot(x - was[0], y - was[1]);
       was = [x, y];
-      out.push([x, y, c(2), s]);
+      // (no lane narrower than this: 4 tiles of it to walk, past what the wall's foot and the kerb take)
+      const wide = c(2);
+      out.push([x, y, wide > 2.3 ? Math.max(LANE, wide) : wide, s]);
     }
   }
   return out;
@@ -312,12 +315,13 @@ export const TRUNKS: readonly { a: V3; b: V3; r: number }[] = (() => {
   ];
   // THE DRY BED: what the last flood let go of, thick along both its sides, the middle of it left to walk
   const D = (n: number, k: number): number => h3(n, k, 91);
-  for (let n = 0; n < 46; n++) {
+  for (let n = 0; n < 60; n++) {
     const u = 29.5 + D(n, 1) * 26, far = n % 5 < 3;
-    const mid = 28.9 + 1.6 * Math.sin((u - 33) * 0.27), v = far ? mid - 2.5 - 1.6 * D(n, 2) : mid + 2.6 + 1.0 * D(n, 2);
+    const at = Math.max(1, MAIN.findIndex(([q, , ], i) => i > 20 && q < u)), [u1, v1] = MAIN[at - 1], [u2, v2] = MAIN[at];
+    const mid = v1 + ((v2 - v1) * (u - u1)) / (u2 - u1), v = far ? mid - 3.0 - 1.5 * D(n, 2) : mid + 3.1 + 0.9 * D(n, 2);
     const a = (D(n, 3) - 0.5) * 1.5, l = 0.8 + 2.4 * D(n, 4) ** 2, lift = far ? 0.9 * D(n, 5) : 0;
     // (none across the middle)
-    if (Math.abs(v - mid) - Math.abs(Math.sin(a) * l * 0.5) < 2.3) continue;
+    if (Math.abs(v - mid) - Math.abs(Math.sin(a) * l * 0.5) < 2.75) continue;
     out.push(t(u - Math.cos(a) * l, v - Math.sin(a) * l * 0.5, 0.1, u + Math.cos(a) * l, v + Math.sin(a) * l * 0.5, 0.14 + lift, 0.06 + 0.17 * D(n, 6) ** 2));
   }
   return out;

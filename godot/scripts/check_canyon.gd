@@ -54,6 +54,11 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	if M.desert == null:
+		# (a trial's hero wakes on a floor of his own)
+		await M._wait(0.5)
+		M.go_to("canyon", "start")
+		await M._wait(1.5)
 	D = M.desert
 	if D == null:
 		print("CANYON WRONG: the switch is off (--desert=1 --place=canyon)")
@@ -224,6 +229,7 @@ func _rules() -> void:
 # --- walked and fought ---
 
 func _play() -> void:
+	h.unhurt = false
 	var all: int = M._monsters.list.size()
 	var long: float = D.land["way_long"]
 	var s := 8.0
@@ -347,15 +353,15 @@ func _film() -> void:
 	h.unhurt = true
 	M.loot.msgs.clear()
 	M._hud.floor_card_for("canyon") if M._hud.has_method("floor_card_for") else null
-	await _scene(1.0, 13.0, 0.25)
-	await _scene(68.0, 9.0, 0.6)
+	await _scene(1.0, 12.0, 0.25)
+	await _scene(68.0, 8.0, 0.6)
 	D.gone = 0.45
 	D.trickle = 0.25
 	await _scene(140.0, 8.0, 0.4)
 	D._gust = 3.0
 	D.trickle = 0.6
 	await _scene(268.0, 7.0, 0.5)
-	await _scene(303.0, 7.0, 0.5)
+	await _scene(311.0, 7.0, 0.5)
 	# (into the hall, those of the door left behind: it is the canyon's own minute)
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.dead and m.world.distance_to(_way(318.0)) < 22.0:
@@ -371,6 +377,8 @@ func _film() -> void:
 	var t := 0.0
 	while t < 16.5:
 		await M.get_tree().process_frame
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
 		t += M.get_process_delta_time()
 		var go: Vector2 = _by_hall(-1.0, 0.6) - h.world
 		_push(go if go.length() > 0.4 else Vector2.ZERO)

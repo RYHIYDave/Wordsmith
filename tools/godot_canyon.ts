@@ -61,13 +61,13 @@ if (args.includes('--hand')) {
 // WHO IS IN IT. THE SIX KINDS OF THE CANYON, and who stands in for each till it is in the game: change this table alone.
 
 const KINDS: Record<string, { from: string; kind: string; name: string; life: number; dmg: number; speed?: number; xp: number }> = {
-  bat: { from: 'floor3v4', kind: 'bat', name: 'Sand Bat', life: 80, dmg: 15, xp: 14 },
-  jackal: { from: 'floor11', kind: 'hound', name: 'Jackal', life: 150, dmg: 20, speed: 3.1, xp: 20 },
-  snake: { from: 'floor10v3', kind: 'leech', name: 'Sand Snake', life: 95, dmg: 16, xp: 15 },
-  vulture: { from: 'floor7v3', kind: 'vulture', name: 'Dust Vulture', life: 170, dmg: 26, xp: 28 },
-  raider: { from: 'floor10v3', kind: 'dagger', name: 'Raider', life: 190, dmg: 26, speed: 2.6, xp: 26 },
-  raider_archer: { from: 'floor3v4', kind: 'archer', name: 'Raider Archer', life: 120, dmg: 19, speed: 2.4, xp: 22 },
-  golem: { from: 'floor6v3', kind: 'qgolem', name: 'Sandstone Golem', life: 2100, dmg: 62, speed: 1.2, xp: 260 },
+  bat: { from: 'floor3v4', kind: 'bat', name: 'Sand Bat', life: 140, dmg: 15, xp: 14 },
+  jackal: { from: 'floor11', kind: 'hound', name: 'Jackal', life: 260, dmg: 20, speed: 3.1, xp: 20 },
+  snake: { from: 'floor10v3', kind: 'leech', name: 'Sand Snake', life: 165, dmg: 16, xp: 15 },
+  vulture: { from: 'floor7v3', kind: 'vulture', name: 'Dust Vulture', life: 300, dmg: 26, xp: 28 },
+  raider: { from: 'floor10v3', kind: 'dagger', name: 'Raider', life: 330, dmg: 26, speed: 2.6, xp: 26 },
+  raider_archer: { from: 'floor3v4', kind: 'archer', name: 'Raider Archer', life: 210, dmg: 19, speed: 2.4, xp: 22 },
+  golem: { from: 'floor6v3', kind: 'qgolem', name: 'Sandstone Golem', life: 3360, dmg: 62, speed: 1.2, xp: 260 },
 };
 type Mon = Record<string, unknown>;
 /** HOW EACH PACK WAITS. open: in plain sight; over: held till he is near, then down the way at him; under: in the cracks till he is among
@@ -101,6 +101,12 @@ const PACKS: [number, number, Wait, Record<string, number>, ('leader' | 'blue')?
   [55, 57, 'open', { raider: 14, raider_archer: 6 }, 'blue'],
   [61, 60.5, 'under', { snake: 14 }],
   [71.5, 57.4, 'hang', { bat: 15 }],
+  [35.5, 0.4, 'open', { raider: 8, raider_archer: 3 }],
+  [73, 19.6, 'over', { raider: 10 }],
+  [32.4, 29, 'under', { snake: 12 }],
+  [0.6, 32, 'open', { raider: 9, raider_archer: 4 }],
+  [34.6, 55.6, 'over', { jackal: 12 }],
+  [66.4, 60, 'open', { raider: 9, vulture: 2 }],
   [81.5, 57.4, 'wall', { golem: 1, raider: 7 }],
 ];
 /** THE SUN'S SHAFTS: [right, down, how wide, how strong]: where each stands at first. None where the bats hang. */
@@ -110,7 +116,7 @@ const BEAMS: [number, number, number, number?][] = [
   [-5.2, 48.6, 1.0], [-0.8, 55.4, 0.9], [6.4, 59.2, 1.25], [16.4, 53.2, 0.9], [26.4, 52, 1.05], [34, 55, 0.85], [15.4, 65.8, 0.9], [28, 66.8, 1.15], [36.6, 61.6, 0.9],
   [47, 57, 1.2], [55.4, 60, 2.2], [62.4, 59, 1.0], [66, 60.4, 0.8], [77.6, 57, 0.9], [85.6, 59.4, 1.05], [23.4, -10.8, 0.95], [43, 40.2, 1.05], [HALL.u, HALL.v, 2.9, 1.2],
 ];
-const CHESTS: [number, number][] = [[26.6, -13.6], [45.6, 41.6], [39.4, -4.0], [52, 4.0], [34, 26.6], [14, 35], [-7.2, 44], [3.6, 60.6], [52.6, 63], [59.6, 55.6]];
+const CHESTS: [number, number][] = [[26.6, -13.6], [45.6, 41.6], [39.4, -4.0], [50.5, -5.6], [18, 24.6], [21.6, 31.6], [49.4, 54.6], [53.6, 63], [60.4, 55.4]];
 const dice = (n: number, k: number): number => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 function data(): void {
@@ -134,9 +140,11 @@ function data(): void {
   CHESTS.forEach(([u, v], i) => {
     const [cx, cy] = from(u, v);
     for (let k = 0; k < 400; k++) {
-      const a = k * 2.4, r = 0.13 * Math.sqrt(k) * 2;
+      const a = k * 2.4, r = 0.24 * Math.sqrt(k);
       const tx = Math.floor(cx + Math.cos(a) * r), ty = Math.floor(cy + Math.sin(a) * r);
       if (!free(tx + 0.5, ty + 0.5, 0.95)) continue;
+      // (never in the middle of the way)
+      if (MIDDLE.some(([mx, my]) => Math.hypot(mx - tx - 0.5, my - ty - 0.5) < 2.3)) continue;
       props.push({ i, kind: 'chest', x: tx + 0.5, y: ty + 0.5, tx, ty, state: 0, solid: true });
       walk[ty * w + tx] = 0;
       return;

@@ -134,7 +134,7 @@ void fragment() {
 		float go = floor_ ? 0.0 : z;
 		float side = floor(p.x / 9.0);
 		float s = fract(go * 0.55 - now * 1.5 + r2(vec2(side, 3.0)));
-		float wide = way ? 0.85 : floor_ ? 0.45 : 0.4 + 0.45 * s;
+		float wide = way ? 0.55 : floor_ ? 0.45 : 0.4 + 0.45 * s;
 		if (run > 1.0 - wide * have) {
 			float core = (run - (1.0 - wide)) / wide;
 			vec3 mud = core > 0.55 ? vec3(0.66, 0.46, 0.36) : vec3(0.42, 0.25, 0.27);
@@ -142,8 +142,8 @@ void fragment() {
 			else if (!floor_ && s > 0.7 && core > 0.6) mud = vec3(0.82, 0.63, 0.49);
 			if (way) {
 				// (THE TRICKLE: thin water over the sand, catching what light there is)
-				float glint = r2(floor(vec2(p.x / 5.0 - now * 7.0, p.y / 2.0)));
-				mud = mix(c * 0.62 + vec3(0.03, 0.02, 0.05), vec3(0.80, 0.70, 0.66), glint > 0.86 ? 0.75 : 0.0);
+				float glint = r2(vec2(floor(p.x / 14.0 - now * 2.6 + 9.0 * r2(vec2(p.y, 1.0))), p.y));
+				mud = mix(c * 0.86 + vec3(0.05, 0.045, 0.10), vec3(0.86, 0.76, 0.74), glint > 0.93 ? 0.7 : 0.0);
 			}
 			c = mix(c, mud, 0.9);
 		} else if (run > 1.0 - (wide + 0.14) * have) c *= 0.55;
@@ -157,7 +157,7 @@ void fragment() {
 		float ring = abs(length(g - cell - mid) - age * 0.42);
 		if (ring < 0.035 && r2(cell + 31.0) > 0.35) c += vec3(0.30, 0.27, 0.33) * dark * (1.0 - age);
 		float shine = r2(floor(vec2(p.x / 7.0, p.y / 2.0)));
-		if (shine > 0.93 && tone > 3.4) c += vec3(0.10, 0.09, 0.12) * dark;
+		if (shine > 0.975 && tone > 3.4) c += vec3(0.10, 0.09, 0.12) * dark;
 	}
 	COLOR = vec4(c, 1.0);
 }
