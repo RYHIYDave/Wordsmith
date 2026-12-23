@@ -16,7 +16,7 @@
 
 ## The five worst places, and what would make each fair
 
-Proposals only.
+Proposals only, and not taken: these places stay as hard as they are.
 
 1. **Floor 19, the King's Knights** (with the Crossbowmen behind them). A champion's cleave takes 21% on average and 42% at most: five
    blows from full to dead, where most floors' champions need eight to ten. It cracks the floor out to 8 tiles, and a banner makes every
