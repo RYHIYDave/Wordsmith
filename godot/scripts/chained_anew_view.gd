@@ -12,10 +12,10 @@ const FROM := 1.2
 const TILL := 2.36
 const IN := 0.32
 const OUT := 0.45
-## (his height with it held over him, and what his name and its bar and the signs under it take of the screen: pixels)
+## (his height with it held over him, and what his name and its bar, the signs of his words and his call take of the screen: pixels)
 const TALL := 222.0
-const NAME := 100.0
-const MOST := 150.0
+const NAME := 134.0
+const MOST := 180.0
 
 var m
 var hero

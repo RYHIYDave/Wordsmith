@@ -1,7 +1,7 @@
 ## THE CHAINED ONE PAINTED ANEW, IN THE RUNNING GAME (`--only=chainedanew --chainedanew=1 --bossintros=0 --shots=<dir> --phone=1266x585 --touch=1`): floor 3, his hall.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, as free as it says, the hero before him; then his death (`--pose=<name>` one of them)
 ##   `--what=look`   him and the hero side by side, standing and walking, in each of his three states (with `--chainedanew=0` for today's)
-##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--ahead=8` (the hero's gear of floor 8), `--in=60` (of every 270 pictures, how many he presses in), `--opens=ball,hook` (his first moves), `--entrance=1 --bossintros=1` (his entrance before it). Prints CHAINFIGHT lines. For a film: --write-movie
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`, `--ahead=8` (the hero's gear of floor 8), `--wait=24` (pictures he stands off before he goes in), `--opens=ball,hook` (his first moves), `--entrance=1 --bossintros=1` (his entrance before it). Prints CHAINFIGHT lines. For a film: --write-movie
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -240,8 +240,8 @@ func _fight() -> void:
 			await M.get_tree().process_frame
 			w += M.get_process_delta_time()
 		print("CHAINFIGHT MET %d: his entrance over, %.1f s after the gate fell; %.1f tiles between them" % [Engine.get_frames_drawn(), w, h.world.distance_to(boss.world)])
-	# (`--opens=ball,hook`: his first moves, the others his own to choose from then on)
-	var opens: Array = Array(M._arg("opens").split(",", false))
+	# (`--opens=ball,hook`: his first moves, the hero standing off for them; the others his own to choose from then on)
+	opens = Array(M._arg("opens").split(",", false))
 	print("CHAINFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0
@@ -258,7 +258,7 @@ func _fight() -> void:
 			if M._monsters.used.has(opens[0]):
 				if boss.h2.act == null or opens.size() > 1:
 					opens.pop_front()
-			elif t > 14.0:
+			elif t > 18.0:
 				opens.clear()
 			for k in boss.h2.cds.size():
 				if not opens.is_empty():
@@ -271,7 +271,7 @@ func _fight() -> void:
 			for s in a.sheets:
 				if s != null:
 					now += s.get_width() * s.get_height() * (1 if Anew.is_his(a.name) else 4)
-		if now > held and now > 26_000_000:
+		if now > held and now > 20_000_000:
 			var what := []
 			for a in figs:
 				for i in a.sheets.size():
@@ -304,7 +304,17 @@ func _fight() -> void:
 	h.auto_attack = false
 	print("CHAINFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; each of his three first seen at %s; the most of his pictures held %.1f MB; sheets waited for %d" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, seen, held / 1e6, preload("res://scripts/baked_figure.gd").at_once - late0])
 	var u := 0.0
-	while u < 4.6:
+	# (`--holddrops=1`: what he leaves held back three seconds more, so that nothing lies over him; the hero steps back from him)
+	if boss.dead and M._arg("holddrops") == "1":
+		for d in M.loot._drops:
+			d["held"] = true
+			d["age"] = float(d["age"]) - 3.2
+			d["node"].visible = false
+	while u < (6.6 if M._arg("holddrops") == "1" else 4.6):
+		if M._arg("holddrops") == "1":
+			h.auto_dir = Vector2.ZERO
+			if is_instance_valid(boss) and h.world.distance_to(boss.world) < 3.4 and u < 1.6:
+				_go(_away(h.world))
 		await M.get_tree().process_frame
 		u += M.get_process_delta_time()
 	await _snap("after")
@@ -344,54 +354,99 @@ func _hot(p: Vector2, soon: float) -> bool:
 	return false
 
 
-var _n := 150
-
+## THE HERO PLAYED AS ONE WHO KNOWS HIM: he stands off at five tiles while the ball and the hook fly, steps out of what is marked, and runs in at him when he has
+## thrown them and hauls them home, or stands between two moves; out again as his chains begin to go round.
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	var p: Vector2 = h.world
-	_n += 1
-	if _hot(p, 0.42 if posmod(_n / 80, 3) != 1 else 0.1):
-		var best := Vector2.ZERO
-		var best_d := INF
-		for i in 16:
-			var w := Vector2.from_angle(i * TAU / 16.0)
-			for k in range(1, 13):
-				var q := p + w * 0.3 * k
-				if not M.map.walkable(floori(q.x), floori(q.y)):
-					break
-				if not _hot(q, 0.5):
-					if 0.3 * k < best_d:
-						best_d = 0.3 * k
-						best = w
-					break
-		if best != Vector2.ZERO:
-			_go(best)
-			return
 	var to: Vector2 = boss.world - p
+	var far := to.length()
+	var act = boss.h2.act
+	var id: String = CO.ACTS[int(act["i"])]["id"] if act != null else ""
+	var at: float = float(act["t"]) if act != null else 0.0
 	h._turn(to.normalized())
-	# (in, a few blows, and out of his reach again: he flings the hook and the ball only at one who stands off)
-	if posmod(_n, 270) > int(M._arg("in") if M._arg("in") != "" else "120"):
-		if to.length() < 4.4:
-			var best2 := Vector2.ZERO
-			var far2 := -1.0
-			for i in 16:
-				var w2 := Vector2.from_angle(i * TAU / 16.0)
-				var q2 := p
-				var near2 := INF
-				for k in range(1, 13):
-					var q3 := p + w2 * 0.45 * k
-					if not M.map.walkable(floori(q3.x), floori(q3.y)):
-						break
-					q2 = q3
-					near2 = minf(near2, q3.distance_to(boss.world))
-				if q2 != p and near2 > to.length() - 0.5 and q2.distance_to(boss.world) > far2:
-					far2 = q2.distance_to(boss.world)
-					best2 = w2
-			_go(best2)
-		return
-	if to.length() > 1.5:
-		if not _hot(p + to.normalized() * 0.6, 0.3):
+	_idle = _idle + 1 if act == null else 0
+	# (out of what will strike where he stands)
+	if _hot(p, 0.5):
+		var out := _way_out(p)
+		if out != Vector2.ZERO:
+			_go(out)
+			return
+	var go_in := false
+	match id:
+		"ball":
+			go_in = at > CO.BALL_LAND + 0.12 and at < CO.BALL_BACK
+		"hook":
+			go_in = at > 2.0 and at < 2.75 and h.held <= 0.0
+		"lash":
+			# (inside the first two blows only if he is there already; before the great one, out)
+			# (and after every other one he stays out: the hook comes after him, or the ball)
+			go_in = posmod(int(M._monsters.used.get("lash", 0)), 2) == 0 and (at < 0.45 or at > CO.LASH_HITS[2] + 0.15)
+		"whirl":
+			go_in = at > CO.WHIRL_HIT + 0.2
+		"breakL", "breakBall":
+			go_in = at > 1.7
+		_:
+			go_in = _idle > (70 if posmod(int(M._monsters.used.get("lash", 0)), 2) == 1 and far > 2.6 else 0) + int(M._arg("wait") if M._arg("wait") != "" else "24") or far < 2.2
+	if not opens.is_empty():
+		go_in = false
+	if go_in:
+		if far > 1.45:
 			_go(to)
-		return
-	h.auto_attack = true
+		else:
+			h.auto_attack = true
+	elif far < 5.0:
+		_go(_away(p))
+
+
+var _idle := 0
+## The first moves still asked of him.
+var opens: Array = []
+
+
+func _way_out(p: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var best_d := INF
+	for i in 16:
+		var w := Vector2.from_angle(i * TAU / 16.0)
+		for k in range(1, 14):
+			var q := p + w * 0.3 * k
+			if not M.map.walkable(floori(q.x), floori(q.y)):
+				break
+			if not _hot(q, 0.6):
+				# (of two as near, the one farther from him)
+				var d := 0.3 * k - 0.12 * q.distance_to(boss.world)
+				if d < best_d:
+					best_d = d
+					best = w
+				break
+	return best
+
+
+## The way with the most open floor away from him.
+func _away(p: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var most := -INF
+	var home: float = p.distance_to(boss.world)
+	for i in 24:
+		var w := Vector2.from_angle(i * TAU / 24.0)
+		var q := p
+		var near := INF
+		for k in range(1, 16):
+			var q3 := p + w * 0.4 * k
+			if not M.map.walkable(floori(q3.x), floori(q3.y)):
+				break
+			q = q3
+			near = minf(near, q3.distance_to(boss.world))
+		if q == p or near < home - 0.4:
+			continue
+		var s := minf(q.distance_to(boss.world), 6.5) + 0.6 * w.dot(_was_way)
+		if s > most:
+			most = s
+			best = w
+	_was_way = best
+	return best
+
+
+var _was_way := Vector2.ZERO

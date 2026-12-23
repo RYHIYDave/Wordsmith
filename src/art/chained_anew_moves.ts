@@ -39,7 +39,7 @@ export const CA_REST: Readonly<Record<Free, Bones>> = {
   0: whole(K.coElbows({ pz: -6, px: -8, yaw: -10, pitch: 14, bend: 22, hunch: 34, shrug: 0.25, twist: -5, roll: 2, side: 3, faceTurn: 6, faceUp: 0, faceTilt: -5, gale: 1, lhIn: 0, lhx: 20, lhy: -9, lhz: -9, rhIn: 1, rhx: 6, rhy: -9, rhz: HANG * 0.94 }, [0.35, 0.95, -0.3], [-0.6, -0.6, -0.3])),
   1: whole(K.coElbows({ pz: -7, px: -2, yaw: 10, pitch: 14, bend: 20, hunch: 24, shrug: 0.3, twist: 12, roll: -3, side: -4, faceTurn: 0, faceUp: 4, faceTilt: 5, gale: 0.7, lhIn: 1, lhx: 24, lhy: 38, lhz: 6, rhIn: 1, rhx: -4, rhy: -11, rhz: HANG * 0.92, lk: 26, rk: -26 }, [-0.3, 0.8, -0.6], [-0.7, -0.5, -0.4])),
   // (free, he cannot keep still: up on the balls of his feet, all of him forward over them, his shoulders up round his cage, his hands open before him)
-  2: whole(K.coElbows({ pz: -5, px: 5, yaw: -6, pitch: 15, bend: 9, hunch: 20, shrug: 0.85, twist: 4, roll: 0, side: 0, faceTurn: 2, faceUp: 2, faceTilt: 0, gale: 0.45, lhIn: 1, lhx: 30, lhy: 30, lhz: -30, rhIn: 1, rhx: 8, rhy: -26, rhz: -57, lk: 24, rk: -24 }, [-0.5, 0.9, 0.1], [-0.6, -0.9, 0.1])),
+  2: whole(K.coElbows({ pz: -5, px: 5, yaw: -6, pitch: 15, bend: 9, hunch: 20, shrug: 0.85, twist: 4, roll: 0, side: 0, faceTurn: 2, faceUp: 2, faceTilt: 0, gale: 0.45, lhIn: 1, lhx: 30, lhy: 30, lhz: -30, rhIn: 1, rhx: 6, rhy: -20, rhz: -63, lk: 24, rk: -24 }, [-0.5, 0.9, 0.1], [-0.6, -0.9, 0.1])),
 };
 /** A key of today's as this state throws it: all of it from HIS stand; his body further into it the freer he is. */
 const GAIN: Readonly<Record<Free, number>> = { 0: 1.05, 1: 1.18, 2: 1.32 };
@@ -129,7 +129,7 @@ function idleOf(free: Free): CaMove {
     // (a shudder through his shoulders once in every round)
     const sh = ramp(t, 1.15, 1.3) * (1 - ramp(t, 1.6, 1.8)) * Math.sin(t * TAU * 4.3);
     // (never at rest: rocking from foot to foot, his shoulders heaving, his hands opening and closing on nothing, one flung out and then the other)
-    return { ...R, ...REST_OF[free], pz: R.pz + 2.6 * s2 - 2 * Math.abs(c1), px: R.px + 3 * s2, py: 4.5 * c1, roll: -3 * c1, side: 4 * c1, pitch: R.pitch + 4 * s1, bend: R.bend - 5 * s2 + 4 * sh, shrug: (R.shrug as number) + 0.35 * sh, hunch: (R.hunch as number) + 5 * s2 + 6 * sh, twist: R.twist + 15 * Math.sin(a + 0.5), yaw: R.yaw + 6 * s1, faceTurn: R.faceTurn - 13 * Math.sin(a + 0.4) + 5 * s3, faceUp: R.faceUp + 4 * s2, faceTilt: 9 * c1, lhx: R.lhx + 13 * s1 + 3 * s3, lhy: R.lhy + 8 * c1, lhz: R.lhz + 16 * Math.sin(a + 0.7) + 4 * s3, rhx: R.rhx - 12 * s1, rhy: R.rhy + 8 * c1, rhz: R.rhz - 6 * Math.sin(a + 0.7) + 2 * Math.sin(3 * a) } as Posed;
+    return { ...R, ...REST_OF[free], pz: R.pz + 2.6 * s2 - 2 * Math.abs(c1), px: R.px + 3 * s2, py: 4.5 * c1, roll: -3 * c1, side: 4 * c1, pitch: R.pitch + 4 * s1, bend: R.bend - 5 * s2 + 4 * sh, shrug: (R.shrug as number) + 0.35 * sh, hunch: (R.hunch as number) + 5 * s2 + 6 * sh, twist: R.twist + 15 * Math.sin(a + 0.5), yaw: R.yaw + 6 * s1, faceTurn: R.faceTurn - 13 * Math.sin(a + 0.4) + 5 * s3, faceUp: R.faceUp + 4 * s2, faceTilt: 9 * c1, lhx: R.lhx + 13 * s1 + 3 * s3, lhy: R.lhy + 8 * c1, lhz: R.lhz + 16 * Math.sin(a + 0.7) + 4 * s3, rhx: R.rhx - 9 * s1, rhy: R.rhy + 5 * c1, rhz: R.rhz - 2 * Math.sin(a + 0.7) + Math.sin(3 * a) } as Posed;
   };
   return {
     list: 'idle', long, fps, n: Math.round(long * fps), loop: true, pose,
@@ -175,10 +175,10 @@ function walkAt(free: Free, g: number): Posed {
     return { ...R, ...ft, px: R.px + 5 - 5 * pull + 3 * go, py: -3.4 * s1, pz: R.pz - 1 - 1.6 * c2 - 5 * pull, yaw: R.yaw + 6 * c1, twist: R.twist - 7 * c1, pitch: R.pitch + 6 + 10 * pull, bend: R.bend + 2 + 8 * pull, roll: 4 * s1, side: 3 * s1, hunch: (R.hunch as number) + 6 * pull, faceUp: R.faceUp + 2 + 6 * go, faceTurn: R.faceTurn - 4 * c1, rhx: R.rhx - 5 * c1, rhz: R.rhz + 12 + 5 * pull } as Posed;
   }
   if (free === 1) {
-    return { ...R, ...ft, px: 3, py: -3 * s1, pz: R.pz - 1 - 3 * c2, yaw: 9 * c1, twist: -13 * c1, pitch: 25 + 3 * c2, bend: 22 + 3 * s2, roll: 4 * s1, side: 3 * s1, hunch: 10, faceUp: 6 - 3 * c2, faceTurn: -4 * c1, faceTilt: 5 * s1, lhx: 26 + 14 * c1, lhy: 20 + 6 * s1, lhz: -2 + 14 * Math.sin(a + 0.8), rhx: -12 - 22 * c1, rhy: -12, rhz: HANG * 0.8 } as Posed;
+    return { ...R, ...ft, px: 3, py: -3 * s1, pz: R.pz - 1 - 3 * c2, yaw: 9 * c1, twist: -13 * c1, pitch: 25 + 3 * c2, bend: 22 + 3 * s2, roll: 4 * s1, side: 3 * s1, hunch: 10, faceUp: 6 - 3 * c2, faceTurn: -4 * c1, faceTilt: 5 * s1, lhx: 26 + 14 * c1, lhy: 20 + 6 * s1, lhz: -2 + 14 * Math.sin(a + 0.8), rhx: -10 - 13 * c1, rhy: -12, rhz: HANG * 0.93 } as Posed;
   }
   // (he RUNS: off the floor between one foot and the other, his left arm flung, the right hung back by the long chain that drags after him)
-  return { ...R, ...ft, px: 4, py: -2 * s1, pz: -12 + 6.5 * Math.cos(2 * a - 0.9 * Math.PI - 0.72 * Math.PI), yaw: 11 * c1, twist: -26 * c1, gale: 0.3, shrug: 0.5, pitch: 17 + 2 * c2, bend: 12, roll: 2 * s1, side: 2 * s1, hunch: 0, faceUp: 4, faceTurn: 0, lhIn: 1, lhx: 4 + 40 * c1, lhy: 17 - 4 * c1, lhz: -32 + 24 * Math.max(0, c1) + 6 * Math.max(0, -c1), rhIn: 1, rhx: -14 - 16 * c1, rhy: -20 - 3 * c1, rhz: -58 + 5 * Math.max(0, -c1), le: 0, re: 0 } as Posed;
+  return { ...R, ...ft, px: 4, py: -2 * s1, pz: -12 + 6.5 * Math.cos(2 * a - 0.9 * Math.PI - 0.72 * Math.PI), yaw: 11 * c1, twist: -26 * c1, gale: 0.3, shrug: 0.5, pitch: 17 + 2 * c2, bend: 12, roll: 2 * s1, side: 2 * s1, hunch: 0, faceUp: 4, faceTurn: 0, lhIn: 1, lhx: 4 + 40 * c1, lhy: 17 - 4 * c1, lhz: -32 + 24 * Math.max(0, c1) + 6 * Math.max(0, -c1), rhIn: 1, rhx: -13 - 12 * c1, rhy: -16 - 3 * c1, rhz: -64 + 3 * Math.max(0, -c1), le: 0, re: 0 } as Posed;
 }
 /** Every number of two poses mixed (hands measured from the same things in both of a state's stand and walk, or worked out). */
 export function mixed(a: Posed, b: Posed, k: number): Posed {
@@ -279,7 +279,7 @@ function whirlOf(free: Free): CaMove {
     ghosts: (t) => t > WHIRL_SPIN + 0.08 && t < WHIRL_STILL - 0.04 ? [3 / 120, 7 / 120, 11 / 120] : t > f(82) && t < f(85.5) ? [1 / 120, 3 / 120, 5 / 120] : [],
     aim: (name, t) => { const n = t * 30, sg = name === 'R' ? -1 : 1; if ((name !== 'R' && name !== 'L') || n < 82.4 || n > 90) return null; return n < 83.5 ? { az: 48 * sg, el: track(t, [[82.4, 100], [83.5, 50]]), k: 0.08 } : { az: 48 * sg, floor: true, k: 0.1 * (1 - ramp(n, 85, 90)) }; },
     // (fifteen pictures of the spin are two turns: its first nine come round again)
-    as: ((p) => (i: number) => (i >= 36 && i <= 44 ? i + 15 : p(i)))(paced([18, 29, 2], [30, 59, 1], [81, 87, 1])),
+    as: (i) => (i >= 36 && i <= 44 ? i + 15 : (i >= 30 && i <= 59) || (i >= 81 && i <= 87) ? i : i - (i % 2)),
   };
 }
 function hookOf(free: Free): CaMove {
@@ -623,7 +623,7 @@ export function worked(free: Free, list: string): Held[] {
   const rounds = m.loop ? (list === 'idle' ? 3 : 4) : 0, T = m.loop ? m.long * (rounds + 1) : m.long, from0 = m.loop ? m.long * rounds : 0;
   const holdAt = (n: string, s: Skeleton, t: number): Hold => m.hold?.(n, s, m.loop ? t % m.long : t) ?? usual(n, s, m.ball?.(t, s) ?? null);
   const off: Record<string, boolean> = {};
-  const nowAll = (): Held => ({ ropes: Object.fromEntries(names.map((n) => [n, off[n] ? null : rope[n].now()])), ...light.now(), heap: heap.map((h) => h.c.now()) });
+  const nowAll = (): Held => ({ ropes: Object.fromEntries(names.map((n) => [n, off[n] ? null : rope[n].now().map((p): V3 => (p[2] < 1.8 ? [p[0], p[1], 1.8] : p))])), ...light.now(), heap: heap.map((h) => h.c.now()) });
   for (const n of names) off[n] = holdAt(n, s0, 0) === 'out';
   out.push(nowAll());
   const steps = Math.round(T / KEEP), floorV = -(m.ground ?? 0);

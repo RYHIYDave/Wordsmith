@@ -2534,7 +2534,9 @@ func _say_over_node() -> void:
 ## His line on a dark slip over his head, a little tail pointing down at him (render/fx.ts, bossSay), in game pixels.
 func _say_slip() -> void:
 	var t := _said_secs - _said_t
-	_say_slip_at(self, say_off.x, say_off.y - _said_lift - roundf(minf(1.0, t / 0.12) * 4.0))
+	# (THE CHAINED ONE PAINTED ANEW, off: above the signs of his words)
+	var up: float = ChainAnew.call_up(self, _said_lift) if art != null and ChainAnew.is_his(art.name) else _said_lift
+	_say_slip_at(self, say_off.x, say_off.y - up - roundf(minf(1.0, t / 0.12) * 4.0))
 
 
 ## (the slip drawn on `c`, its middle at `x`, its letters' top at `y`, game pixels)

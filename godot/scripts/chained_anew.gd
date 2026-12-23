@@ -17,7 +17,7 @@ const CYCLE := [2, 3, 4]
 ## The top of him as he stands, game pixels from the floor, by how free he is: over it go his bar and his runes.
 const TOP := [62.0, 66.0, 82.0]
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 1500
+const KEEP_MS := 700
 
 static var _lists = null
 static var _shader: Shader = null
@@ -107,8 +107,8 @@ static func dress(sprite: CanvasItem, art) -> void:
 		sprite.material = null
 
 
-## What he may show next, held while he is near (monsters.gd): his stand and his walk from the side he is seen from and the two beside it (he turns as the
-## hero goes round him), his moves from the side he is seen from. In a move he turns no more (the lash once, as its lane is marked).
+## What he may show next, held while he is near (monsters.gd): his stand and his walk from the side he is seen from, and, when he may begin a move, what he may
+## choose from the side the hero is on, with his stand from that side and the two beside it. In a move he turns no more (the lash once, as its lane is marked).
 static func hold(m) -> void:
 	var art = m.art
 	if m.has_meta("pillars"):
@@ -124,36 +124,33 @@ static func hold(m) -> void:
 		art.want(m.h2.ACTS[int(m.h2.act["i"])]["clip"], here)
 		return
 	art.want("idle", here)
-	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
-		var f: Vector2 = m.face.rotated(turn)
-		art.want("idle", art.side_of(f.x, f.y)[0])
 	var co = m.h2
 	if co == null:
 		return
+	# (he turns only to begin a move, and then to the hero: from that side of him, then, is what he does next wanted)
+	var to: Vector2 = m.mgr.hero.world - m.world if m.mgr != null and m.mgr.hero != null else m.face
+	var far := to.length()
+	if far < 0.05:
+		to = m.face
+	var there: int = art.side_of(to.x, to.y)[0]
 	if m.life < m.max_life * 0.16:
 		art.want("die", here)
-	if co.get("act") != null:
-		var id: String = co.ACTS[int(co.act["i"])]["id"]
-		if co.form < 2 and m.life < m.max_life * (float(co.BREAK_AT[co.form]) + 0.12):
-			art.want(co.ACTS[4 + int(co.form)]["clip"], here)
-		if id == "lash":
-			art.want("attack", here)
-			art.want("hook", here)
-		elif id == "ball":
-			art.want("hook", here)
-		# (and what he may go straight on to)
-		for i in 3:
-			if float(co.cds[i]) < 1.0:
-				art.want(co.ACTS[i]["clip"], here)
+	var free: bool = co.get("act") == null
+	if not free and float(co.act["t"]) < float(co.act["long"]) - 0.75 * float(co.act["rate"]):
 		return
-	art.want("attack", here)
+	art.want("idle", there)
+	if free:
+		for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
+			var f: Vector2 = to.rotated(turn)
+			art.want("idle", art.side_of(f.x, f.y)[0])
 	# (near where a chain goes: how he tears it)
 	if co.form < 2 and m.life < m.max_life * (float(co.BREAK_AT[co.form]) + 0.12):
-		art.want(co.ACTS[4 + int(co.form)]["clip"], here)
-	# (the moves whose wait is nearly over)
-	for i in co.cds.size():
-		if float(co.cds[i]) < 1.2 and i < 4 and art.has(co.ACTS[i]["clip"]):
-			art.want(co.ACTS[i]["clip"], here)
+		art.want(co.ACTS[4 + int(co.form)]["clip"], there)
+	# (the moves whose wait is nearly over, and that he may choose from so far off)
+	for i in mini(4, co.cds.size()):
+		var q: Dictionary = co.ACTS[i]
+		if float(co.cds[i]) < 1.0 and far > float(q["near"]) - 0.9 and far < float(q["far"]) + 0.9 and art.has(q["clip"]):
+			art.want(q["clip"], there)
 
 
 ## The state he will be in next: made ready as he tears loose (chained.gd _read_ahead), his stand from the side he is seen from and the two beside it.
@@ -163,3 +160,15 @@ static func ready_next(m, next) -> void:
 	for turn in [0.0, deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		next.want("idle", next.side_of(f.x, f.y)[0])
+
+
+## HIS CALL STANDS ABOVE THE SIGNS OF HIS WORDS (monster.gd _say_slip): how far over where he stands its letters' top is, game pixels; no higher than under
+## his name at the top of the screen. `was`: as it was said.
+const OVER_SIGNS := 35.0
+const NAME_BAND := 46.0
+static func call_up(m, was: float) -> float:
+	var up: float = maxf(was, m._head() + m._lift / 2.0 + (OVER_SIGNS if not m.carries.is_empty() else 14.0))
+	if m._over == null or not is_instance_valid(m._over) or not m._over.is_inside_tree():
+		return up
+	var under: float = (m._to_view().affine_inverse() * Vector2(0.0, NAME_BAND)).y
+	return minf(up, -under - 4.0) if under < 0.0 else up

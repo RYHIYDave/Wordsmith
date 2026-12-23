@@ -9,7 +9,7 @@ import { alongPath } from './boss_chains';
 import { FEET, GO, HAUL_AT, ROAR_END, SCENE_LONG, SETTLE_LONG, STRODE, WAIT_LONG, chainedEntrance, linkAt, strain } from './chained_scene';
 import type { SceneView } from './chained_pillars';
 import { skeletonAt } from './new_mobs3';
-import { add, bonesAt, lerp3, mul, norm, project, sub } from './skeleton';
+import { add, bonesAt, len, lerp3, mul, norm, project, sub } from './skeleton';
 import type { Bones, Posed, Skeleton, V3 } from './skeleton';
 const smooth = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
 const B = CA_BONES, KEEP = 1 / 120, HIGH = 221, IDLE_FPS = 10;
@@ -51,7 +51,18 @@ export function caEntrance(view: SceneView): { lists: CaList[]; shift: { fwd: nu
     const w = n === 'settle' ? smooth((t - 0.1) / (SETTLE_LONG - 0.14)) : 0;
     // (as he hauls, and once they have snapped, their ends whip no higher than the screen between the bars can hold with his feet)
     const over = n === 'scene' ? smooth((t - 0.9) / 0.3) : 0, high = HIGH - 5 * (n === 'scene' ? smooth((t - STRODE + 0.1) / 0.3) : 0), rise = (p: V3): number => project(AT, view as never)[1] - project(p, view as never)[1], low = (l: V3[]): V3[] => l.map((p) => { const q = rise(p) - high; return q > 0 ? [p[0], p[1], p[2] - q * 0.85 * over] : p; });
-    const line = (nm: 'L' | 'R' | 'ball'): V3[] => { const g = goal.ropes[nm].pts, a = low(alongPath(R[nm] as V3[], g.length - 1)); return w > 0 ? a.map((p, i) => lerp3(p, add(g[i], AT), w)) : a; };
+    // (come to stand, his hand low: the long chain bends where it meets the floor and what is left over lies along it, behind the hand)
+    const slack = n === 'scene' ? 32 * smooth((t - SCENE_LONG + 0.34) / 0.24) : n === 'settle' ? 32 : 0;
+    const laid = (l: V3[]): V3[] => {
+      if (slack <= 0) return l;
+      let L = slack;
+      for (let i = 1; i < l.length; i++) L += len(sub(l[i], l[i - 1]));
+      const e = l[l.length - 1], path: V3[] = [...l.filter((p) => p[2] > 3), [e[0] - 1, e[1], 2.4], [e[0] - 70, e[1] - 26, 2.4]], out: V3[] = [path[0]];
+      let left = L;
+      for (let i = 1; i < path.length && left > 0; i++) { const d = len(sub(path[i], path[i - 1])), k = Math.min(1, left / d); out.push(lerp3(path[i - 1], path[i], k)); left -= d; }
+      return alongPath(out, l.length - 1);
+    };
+    const line = (nm: 'L' | 'R' | 'ball'): V3[] => { const g = goal.ropes[nm].pts, a0 = low(alongPath(R[nm] as V3[], g.length - 1)), a = nm === 'R' ? laid(a0) : a0; return w > 0 ? a.map((p, i) => lerp3(p, add(g[i], AT), w)) : a; };
     const heat = t > HAUL_AT && st > 0.2 ? 1.15 * smooth((st - 0.2) / 0.7) : 0, ring = clamp(linkAt(t) / 20);
     const bl = line('ball'), e = bl[bl.length - 1], c: V3 = [e[0], e[1], BALL_R], up = norm(add(norm(sub(bl[bl.length - 4], c)), [0, 0, 0.5]));
     const gc = goal.ball as { c: V3; up: V3 };
