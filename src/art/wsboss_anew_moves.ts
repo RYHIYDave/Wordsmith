@@ -243,10 +243,14 @@ export type Word = 'power' | 'flame' | 'frost' | 'lightning' | 'poison';
 export interface WnMove { name: string; fps: number; n: number; long: number; foot?: boolean; loop?: boolean; word?: Word; carry?: (t: number) => number; /** Posed by something else (his entrance). */ moment?: (t: number) => Moment7; strike?: readonly (readonly [number, number])[] }
 const n30 = (long: number): number => Math.round(long * 30) + 1;
 const f2 = (h: number): [number, number] => [h - 2 / 30, h];
+/** (the gore's strike: art/wsboss_anew_moves.ts goreN) */
+export const GORE_N = { from: 19 / 30, hit: 22 / 30 };
+/** (a frame at a time from the strike's first: how far its body is thrown, how far its head, how much of the coil is left) */
+export const GORE_K = { body: [0, 0.72, 1.43, 1.5, 1.51, 1.52, 1.53, 1.54], head: [0, 0.12, 0.24, 0.6, 1.08, 1.4, 1.5, 1.51], coil: [1, 0.86, 0.36, 0, 0, 0, 0, 0], xw: 6.5, xu: 6.5, pu: 20, lw: 48, lu: 55, yw: 45, yu: 45, zu: 3.3 };
 export const WN_MOVES: Record<string, WnMove> = {
   idle: { name: 'idle', fps: 15, n: 72, long: WS_STAND_LONG, loop: true },
   charge: { name: 'charge', fps: 30, n: 88, long: CHARGE.long, carry: (t) => chargeCarry(t) * WS_TILE }, wheel: { name: 'wheel', fps: 30, n: 23, long: WHEEL.long },
-  gore: { name: 'gore', fps: 30, n: 64, long: GORE.long, strike: [GORE.strike] }, stomp: { name: 'stomp', fps: 30, n: 61, long: STOMP.long, strike: [STOMP.strike] }, winded: { name: 'winded', fps: 30, n: 97, long: WINDED.long },
+  gore: { name: 'gore', fps: 30, n: 64, long: GORE.long, strike: [[GORE_N.from, GORE_N.hit]] }, stomp: { name: 'stomp', fps: 30, n: 61, long: STOMP.long, strike: [STOMP.strike] }, winded: { name: 'winded', fps: 30, n: 97, long: WINDED.long },
   power: { name: 'power', fps: 30, n: 103, long: POWER.long, word: 'power', strike: POWER.slams.map(f2) }, flame: { name: 'flame', fps: 30, n: 139, long: FIRE.long, word: 'flame' },
   frost: { name: 'frost', fps: 30, n: 103, long: FROST.long, word: 'frost', strike: [f2(FROST.hit)] }, lightning: { name: 'lightning', fps: 30, n: 133, long: BOLT.long, word: 'lightning' }, poison: { name: 'poison', fps: 30, n: 157, long: SPORE.long, word: 'poison' },
   fall: { name: 'fall', fps: 30, n: n30(FALL.long), long: FALL.long, carry: (t) => fallCarry(t) * WS_TILE, strike: [f2(FALL.slam)] },
@@ -301,11 +305,20 @@ export function boned(p: Pose, t: number, stuck: boolean, dx: number): { s: Skel
   }
   return { s, held: h, free };
 }
+/** THE GORE, THE WHOLE BOAR IN IT (its times and its hit are today's): coiled back and down on its haunches with its tusks at the floor, then its forequarters thrown up behind them. */
+function goreN(t: number): BoarPose {
+  const K = GORE_K, P = boarPoseAt('gore', t), f = clamp((t - GORE_N.from) * 30, 0, 6.999), i = Math.floor(f), at = (k: readonly number[]): number => k[i] + (k[i + 1] - k[i]) * (f - i), down = 1 - sm((t - GORE.high) / 0.42), S1 = 1.5;
+  const up = at(K.body) * down, hd = at(K.head) * down * (1 - 0.4 * sm((t - 25.5 / 30) / 0.24)), w = sm((t - 0.04) / 0.5) * at(K.coil), shake = Math.sin(t * 74) * (f > 0 ? 0 : 1) * w * sm((t - 0.5) / 0.1);
+  const lift = sm((t - GORE_N.from) * 30 / 3) * (1 - sm((t - GORE.high) / 0.3)), shook = sm((t - GORE_N.hit - 0.1) / 0.1) * (1 - sm((t - GORE.high - 0.1) / 0.3)) * Math.sin((t - GORE_N.hit) * 24);
+  const front = P.feet!.map((q, n) => (n < 2 && t > GORE_N.from - 0.01 ? [WS_SOLE0[n][0] + (n ? 13 : 9) * lift * S1, WS_SOLE0[n][1], (n ? 19 : 14) * lift * S1, (n ? 70 : 50) * lift] : q)) as BoarPose['feet'];
+  return { ...P, x: (-K.xw * w + K.xu * up) * S1, z: (-3.4 * w + K.zu * up) * S1 + 0.4 * shake, pitch: -9 * w + K.pu * up, roll: -3 * w + 2.5 * up + 0.8 * shake, low: BOAR_STAND.low + K.lw * w - K.lu * hd, look: -K.yw * w + K.yu * hd + 5 * shook, tilt: -9 * w + 11 * hd + 8 * shook,
+    flap: 0.4 * w - 1.1 * hd, feet: front, ride: { lean: 12 * up, brace: 15 * w } };
+}
 export function momentAt(m: WnMove, t0: number): Moment7 {
   const t = m.loop ? ((t0 % m.long) + m.long) % m.long : clamp(t0, 0, m.long);
   if (m.moment) return m.moment(t);
   if (m.foot) { const p = m.name === 'foot' ? footAt(t) : m.name === 'hailstorm' ? meldAt(t) : m.name === 'spent' ? spentPose(t) : deathPose(t); return { ...boned(p, t, false, 0), boar: null, yaw: p.yaw }; }
-  const P = boarPoseAt(m.name === 'idle' ? 'stand' : m.name, t), B = boarOf(P, m.name === 'charge' || m.name === 'fall');
+  const P = m.name === 'gore' ? goreN(t) : boarPoseAt(m.name === 'idle' ? 'stand' : m.name, t), B = boarOf(P, m.name === 'charge' || m.name === 'fall');
   if (m.name === 'fall') {
     if (t > FALL.kill) { const up = lowest(B), k = sm((t - FALL.kill) / 0.3); B.z += k > 0 ? Math.max(0, up) + Math.min(0, up) * k : 0; const again = boarOf({ ...P, z: B.z / G }, true); B.legs = again.legs; }
     const p = fallPose(t, B), dx = (fallCarry(FALL.long) - fallCarry(t)) * WS_TILE;

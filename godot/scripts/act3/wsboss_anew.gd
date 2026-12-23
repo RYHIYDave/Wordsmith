@@ -16,7 +16,7 @@ const FOOT := 42.0
 const HIGH := {"stomp": 14.0, "power": 8.0, "flame": 6.0, "frost": 6.0, "lightning": 6.0, "poison": 6.0}
 const ON_FOOT := ["foot", "hailstorm", "spent", "death"]
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 1500
+const KEEP_MS := 700
 static var _lists = null
 static var _inks := {}
 

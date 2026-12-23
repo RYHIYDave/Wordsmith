@@ -2,7 +2,7 @@
 import sys
 from PIL import Image, ImageDraw, ImageFont
 d, fr, out = sys.argv[1:4]
-P = [('charge_0', 'THE CHARGE: sunk back, the lane cut'), ('charge_2', 'full out, the back one wave'), ('gore_1', 'THE GORE: the head thrown up'), ('stomp_1', 'THE STOMP: down'), ('stomp_2', 'the flags heave out from it'),
+P = [('charge_0', 'THE CHARGE: sunk back, the lane cut'), ('charge_2', 'full out, the back one wave'), ('gore_1', 'THE GORE: the whole beast thrown up behind its tusks'), ('stomp_1', 'THE STOMP: down'), ('stomp_2', 'the flags heave out from it'),
      ('power_1', 'POWER: his hammer over the cut'), ('power_2', 'down'), ('flame_2', 'FLAME'), ('frost_2', 'FROST'), ('lightning_2', 'LIGHTNING'), ('poison_2', 'POISON'), ('winded_0', 'WINDED'),
      ('fall_1', 'THE BOAR FALLS: he drives the tongs in the floor'), ('fall_3', 'the iron hand on its head'), ('fall_4', 'he turns on you'), ('fall_5', 'the blow'),
      ('meld_1', 'THE MELD: heaved up'), ('meld_2', 'driven down'), ('meld_4', 'and the floor splits: ERUPTION'), ('spent_0', 'SPENT'), ('death_0', 'HIS DEATH: his words burn through him'), ('death_1', 'his shade gone'), ('death_3', 'the last blow'), ('death_4', 'what is left'),

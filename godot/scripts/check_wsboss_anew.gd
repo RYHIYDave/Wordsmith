@@ -3,6 +3,7 @@
 ##   `--what=look`   he and the hero side by side, in the saddle and on foot (with `--wsbossanew=0` for today's)
 ##   `--what=ailing` burning, poisoned and chilled, each once: WSAILS lines
 ##   `--what=sides`  the eight sides he is seen from, in the game: his stand's pictures, none cut, none missing; what is held in memory
+##   `--what=fight`  his entrance and a played fight to his death, one run (check_wsboss_anew_film.gd)
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -28,6 +29,10 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	if M._arg("what") == "fight":
+		await M._wait(0.4)
+		await load("res://scripts/check_wsboss_anew_film.gd").new().fight(M, h, d)
+		return
 	seed(7)
 	await M._wait(0.4)
 	h.loadout.set_level(20, true)

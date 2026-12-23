@@ -23,7 +23,7 @@ def cell(q, W, H, fx, fy, flat=None):
 ROUND = [0, 2, 3, 4, 5, 6, 1, 7]   # (front, toward, frontL, sideL, backL, away, back, side: as the figures' files number them, going round)
 A, IDLE, _w, CHARGE, GORE, FOOT, SLAM, SPENT = 'wsboss_anew', 0, 1, 4, 6, 15, 16, 17
 kn = one(Image.open('godot/assets/heroes/warrior-deadweight-0.png').convert('RGBA').crop((0, 0, 60, 76)), (120, 200, 214))
-rows = [('IN THE SADDLE: standing', IDLE, 0, 200), ('WHEELING ROUND (he never walks: in the saddle he wheels and charges, on foot he stands his ground)', 5, 11, 215), ('THE CHARGE, full out', CHARGE, 40, 200), ('THE GORE, his head thrown up', GORE, 24, 200), ('ON FOOT: standing up straight', FOOT, 0, 200),
+rows = [('IN THE SADDLE: standing', IDLE, 0, 200), ('WHEELING ROUND (he never walks: in the saddle he wheels and charges, on foot he stands his ground)', 5, 11, 215), ('THE CHARGE, full out', CHARGE, 40, 200), ('THE GORE, its forequarters thrown up', GORE, 22, 200), ('ON FOOT: standing up straight', FOOT, 0, 200),
         ('THE MELD, heaved up', SLAM, 30, 220), ('and driven down', SLAM, 39, 160)]
 W = 290; o = Image.new('RGBA', (W * 8 + 90, sum(r[3] + 90 for r in rows)), BG + (255,)); t = ImageDraw.Draw(o); y = 0
 for w, li, i, H in rows:
