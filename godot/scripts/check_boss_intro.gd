@@ -248,6 +248,38 @@ func run(main, hero, d: String) -> void:
 	print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 
 
+## How far, screen px, the rectangle `r` stands from the nearest painted dot (half solid or more: no glow) of the picture `boss` is drawn with now.
+var _pics := {}
+func _from_figure(boss, xf: Transform2D, r: Rect2) -> float:
+	var sp: Sprite2D = boss._sprite
+	if sp == null or sp.texture == null:
+		return 999.0
+	var tex: Texture2D = sp.texture
+	var at := Rect2i(Vector2i.ZERO, Vector2i(tex.get_size()))
+	if tex is AtlasTexture:
+		at = Rect2i((tex as AtlasTexture).region)
+		tex = (tex as AtlasTexture).atlas
+	elif sp.region_enabled:
+		at = Rect2i(sp.region_rect)
+	if not _pics.has(tex):
+		var im: Image = tex.get_image()
+		if im.is_compressed():
+			im.decompress()
+		_pics[tex] = im
+	var img: Image = _pics[tex]
+	var from: Vector2 = sp.position + (sp.offset - (Vector2(at.size) / 2.0 if sp.centered else Vector2.ZERO)) * sp.scale
+	var best := INF
+	for y in range(0, at.size.y, 2):
+		for x in range(0, at.size.x, 2):
+			if img.get_pixel(at.position.x + x, at.position.y + y).a < 0.5:
+				continue
+			var px: float = (at.size.x - 1 - x) if sp.flip_h else x
+			var q: Vector2 = xf * (boss.position + from + Vector2(px + 0.5, y + 0.5) * sp.scale)
+			var d := Vector2(maxf(0.0, maxf(r.position.x - q.x, q.x - r.end.x)), maxf(0.0, maxf(r.position.y - q.y, q.y - r.end.y)))
+			best = minf(best, d.length_squared())
+	return sqrt(best)
+
+
 ## Where his fight begins: {gate} behind one, else {} out on his ground.
 func _way_in(boss) -> Dictionary:
 	return _ways_in(boss)[0]
@@ -329,9 +361,22 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		w["boss_at"] = boss.world
 		w["working"] = boss.cine != null and is_instance_valid(boss.cine) and bool(boss.cine.waiting)
 		if i == 0:
-			# (`--companion=1` with `--cls=tinkerer`: her Golem out beside her before she goes in)
+			# (`--companion=1`: with `--cls=tinkerer` her Golem, with `ranger` his hawk and his bat, with `warlock` his Bound Demon, out beside
+			# the hero before the way in; `--companion=demon`: the Warlock himself the demon)
 			if M._arg("companion") == "1" and h.kit != null and h.kit.has_method("_whistle"):
 				h.kit._whistle(1, h.world, 0.01, 1)
+			if M._arg("companion") == "1" and h.cls == "ranger":
+				for tl in ["huntcompanion", "wildcompanion"]:
+					if not h.talents.has(tl):
+						h.talents.append(tl)
+				h.picks["pet:hunt"] = "hawk"
+				h.picks["pet:wild"] = "bat"
+			if h.cls == "warlock" and M._arg("companion") in ["1", "demon"]:
+				h.kit.pact = float(h.kit.W["pact"]["full"])
+				if M._arg("companion") == "demon":
+					h.kit._become("demon")
+				else:
+					h.kit._tear_out()
 			if film:
 				_roll()
 			await _secs(2.0)
@@ -347,6 +392,44 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 	w["walked"] = walked
 	w["boss"] = boss
 	return w
+
+
+## THE PICTURES HELD: the graphics memory in pictures now, MB, and which of his entrance's own pictures (assets/monsters/<kind>_entrance_*) are in hand.
+func _pics_mb() -> float:
+	return Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+
+
+func _drawn_sheets(nd: Node, out: Dictionary) -> Dictionary:
+	if nd is Sprite2D and nd.is_visible_in_tree() and nd.texture != null:
+		var tx: Texture2D = nd.texture
+		if tx is AtlasTexture and tx.atlas != null:
+			tx = tx.atlas
+		out[tx.resource_path] = true
+	for c in nd.get_children():
+		_drawn_sheets(c, out)
+	return out
+
+
+func _entrance_in_hand(kind: String) -> Array:
+	var out: Array = []
+	for f in ResourceLoader.list_directory("res://assets/monsters"):
+		if f.begins_with(kind + "_entrance_") and f.ends_with(".png") and ResourceLoader.has_cached("res://assets/monsters/" + f):
+			out.append(f)
+	return out
+
+
+## Those at the hero's side now (the Ranger's companions, the Tinkerer's Golem, the Warlock's Bound Demon): {who, at, act}.
+func _beside_him() -> Array:
+	var out: Array = []
+	if M._companions != null:
+		for p in M._companions.pets:
+			out.append({"who": str(p["kind"]), "at": Vector2(p["at"]), "act": str(p["act"])})
+	if h.kit != null and h.kit.get("golems") != null:
+		for g in h.kit.golems:
+			out.append({"who": "golem", "at": Vector2(g["x"], g["y"]), "act": str(g["act"])})
+	if h.kit != null and h.kit.get("bound") != null and not h.kit.bound.is_empty():
+		out.append({"who": "bound demon", "at": Vector2(h.kit.bound["x"], h.kit.bound["y"]), "act": str(h.kit.bound["act"])})
+	return out
 
 
 func _pass(kind: String, on: bool, tag0 := "") -> void:
@@ -379,7 +462,19 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	var cine_k := Cine._on != null
 	var long: float = M._doors.intro_t
 	print("BOSSINTRO LONG %.3f" % long)
+	var Y := {}
+	var Q := {"most": _pics_mb(), "in": _entrance_in_hand(kind)}
+	print("BOSSINTRO MEM %s as his fight began: %.1f MB of pictures, his entrance's own in hand %s" % [tag, Q["most"], Q["in"]])
 	var watch := func(t: float) -> void:
+		Q["most"] = maxf(float(Q["most"]), _pics_mb())
+		if on:
+			for c in _beside_him():
+				var k: String = c["who"]
+				if not Y.has(k):
+					Y[k] = {"acts": {}, "from": c["at"], "far": 0.0, "near": INF}
+				Y[k]["acts"][c["act"]] = int(Y[k]["acts"].get(c["act"], 0)) + 1
+				Y[k]["far"] = maxf(float(Y[k]["far"]), Vector2(c["at"]).distance_to(Y[k]["from"]))
+				Y[k]["near"] = minf(float(Y[k]["near"]), Vector2(c["at"]).distance_to(boss.world))
 		if on and Cine._on != null and is_instance_valid(Cine._on) and Cine._on.m == boss and not Cine._on._out:
 			var dp: Vector2 = Cine._on._drawn_at()
 			if P["drawn"] != Vector2.INF and (dp - P["drawn"]).length() > float(P["step"]):
@@ -456,6 +551,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 				var on_scr: bool = Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h).intersects(hb)
 				if X.has("hero_on") and bool(X["hero_on"]) != on_scr:
 					X["flips"] = int(X.get("flips", 0)) + 1
+					print("BOSSINTRO FLIP %.2f s: the hero %s the frame, his box %s, the band %s" % [t, "into" if on_scr else "out of", hb, Rect2(0.0, bar_h, Vs.x, Vs.y - 2.0 * bar_h)])
 				X["hero_on"] = on_scr
 			if not C._shot.is_empty() and float(C._k) >= 0.95 and not C._out and bar_h > 0.0:
 				if float(X.get("leap_from", -1.0)) < 0.0:
@@ -470,13 +566,12 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 						if X["leap_worst"] == "":
 							X["leap_worst"] = "%.2f s: the hero's %s, the screen between the bars %s" % [t, hr, scr]
 			if lb2.size != Vector2.ZERO and bar_h > 0.0:
-				# (his hood: the top of his head, as the game has it (monster.gd _head), 8 game px either side of his middle and 20 down)
-				var k2: float = xf.get_scale().x * 2.0
-				var hood: Rect2 = Rect2(xf * (boss.position + Vector2(0.0, -2.0 * float(boss._head()))) - Vector2(8.0 * k2, 0.0), Vector2(16.0 * k2, 20.0 * k2))
-				var r2: Rect2 = xf * lb2
-				var gx := maxf(0.0, maxf(hood.position.x - r2.end.x, r2.position.x - hood.end.x))
-				var gy := maxf(0.0, maxf(hood.position.y - r2.end.y, r2.position.y - hood.end.y))
-				X["hood_gap"] = maxf(float(X.get("hood_gap", 0.0)), sqrt(gx * gx + gy * gy))
+				# (HOW FAR HIS LINE STANDS FROM HIM: from the nearest painted dot of his figure as it is drawn this frame, an open hand or what
+				# he holds as much as his hood)
+				var gap := _from_figure(boss, xf, xf * lb2)
+				if gap > float(X.get("figure_gap", -1.0)):
+					X["figure_gap"] = gap
+					X["figure_gap_t"] = t
 			if not bool(X["thrown"]) and C.thrown_from != Vector2.INF:
 				X["thrown"] = true
 				X["throw_t"] = t
@@ -518,7 +613,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 			var sprang: Vector2 = P["was"]
 			var short_by: float = (from - sprang).length() - (bite - sprang).length() if from != Vector2.INF and bite != Vector2.INF else -99.0
 			_line(short_by >= -0.05, "ON: his blow bites at the hero or short of the hero, never beyond (laying %s): the hero %.2f tiles from where he sprang, the bite %.2f: %.2f tiles short" % [lay, (from - sprang).length() if from != Vector2.INF else -1.0, (bite - sprang).length() if bite != Vector2.INF else -1.0, short_by])
-		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("hood_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from his hood" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("hood_gap", -1.0))])
+		_line(int(X["line"]) > 0 and int(X["line_out"]) == 0 and float(X.get("figure_gap", 999.0)) <= 40.0, "ON: his line on the screen whole, clear of both bars, in all %d frames it was up%s; at most %.0f px from the nearest of his figure (40 allowed; %.2f s)" % [int(X["line"]), (" but %d (first: %s)" % [int(X["line_out"]), X["line_worst"]]) if int(X["line_out"]) > 0 else "", float(X.get("figure_gap", -1.0)), float(X.get("figure_gap_t", -1.0))])
 		_line(int(X["bars"]) > 0 and int(X["badges"]) == 0, "ON: no badge of his drawn while the bars were on (%d frames with the bars, %d with a badge; he carries %d)" % [int(X["bars"]), int(X["badges"]), boss.carries.size()])
 		if Cine.spec_of(kind).get("beats", []).any(func(b): return str(b["do"]) == "shot"):
 			_line(int(X["leap"]) > 0 and int(X["leap_out"]) == 0, "ON: from the two-shot (%.2f s in) to the fight, the hero never cut by the screen's edge or a bar, whole or not in the shot, in all %d frames but %d%s" % [float(X.get("leap_from", -1.0)), int(X["leap"]), int(X["leap_out"]), (" (first: %s)" % X["leap_worst"]) if X["leap_worst"] != "" else ""])
@@ -530,7 +625,11 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	else:
 		_line(not cine_k and absf(long - 3.2) < 0.05 and boss.cine == null, "%s: today's wait (%.2f s), no entrance" % [tag, long])
 	await _secs(0.3, watch)
+	# (the pictures this check itself held for its measuring, let go of: _from_figure)
+	_pics.clear()
 	if on:
+		for k in Y:
+			print("BOSSINTRO BESIDE THE HERO, %s: in the entrance its acts (frames) %s; at most %.2f tiles from where it was as it began; never nearer him than %.2f tiles" % [k, Y[k]["acts"], Y[k]["far"], Y[k]["near"]])
 		# (NOTHING LEFT BEHIND: what the stage swept as the entrance ended, and what of the entrance's is on the floor itself now)
 		var S: Dictionary = Cine.last_sweep
 		var fl := _floor_marks(boss)
@@ -556,6 +655,13 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	_line(h.held <= 0.0, "%s: the hero freed (held %.2f)" % [tag, h.held])
 	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or h.lean != Vector2.ZERO or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
+	await _secs(1.0)
+	# (what his entrance leaves lying in the place for good, the Chained One's broken pillars, is still drawn from its sheet: not counted)
+	var drawn := _drawn_sheets(M.get_tree().root, {})
+	var still := _entrance_in_hand(kind).filter(func(f): return not drawn.has("res://assets/monsters/" + str(f)))
+	print("BOSSINTRO MEM %s: %.1f MB of pictures at most till the fight; %.1f MB 5 s into it" % [tag, Q["most"], _pics_mb()])
+	if on:
+		_line(still.is_empty(), "ON: his entrance's own pictures let go of 5 s into the fight (still in hand: %s)" % [still])
 	if on:
 		print("BOSSINTRO BARS %d %d (the frames its entrance began on and its framing was gone)" % [Cine.frame_on, Cine.frame_off])
 	print("BOSSINTRO %s: %s now %.2f tiles from the hero" % [tag, boss.title, boss.world.distance_to(h.world)])

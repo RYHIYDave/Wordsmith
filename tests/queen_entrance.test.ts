@@ -1,5 +1,7 @@
 // THE CARRION QUEEN'S ENTRANCE (src/art/queen_scene.ts): what the eye would catch and the game's own check cannot.
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { test } from 'node:test';
 import { Q2_CANVAS, Q2_SCALE, queen2Bits, queen2Painted, standPose } from '../src/art/carrion_queen2';
 import { paintEntrance } from '../src/art/carrion_queen2_entrance';

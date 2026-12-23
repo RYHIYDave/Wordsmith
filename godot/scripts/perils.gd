@@ -3011,6 +3011,10 @@ func _fm2_stays(p: Dictionary) -> bool:
 
 ## Whether he is there to be lit (render/act1_fx/fm.ts lit): alive, and not gone down under the floor in his teleport.
 func _fm2_lit(p: Dictionary) -> bool:
+	# (BOSS INTROS: none of it while he waits at his work and through his entrance, where that says so: boss_cine.gd `no_ring`)
+	var src = p["src"]
+	if is_instance_valid(src) and src.cine != null and is_instance_valid(src.cine) and bool(src.cine.spec.get("no_ring", false)):
+		return false
 	var m = p["src"]
 	return is_instance_valid(m) and not m.dead and m.visible and m.h2 != null and m.h2.has_method("lit") and m.h2.lit(m)
 

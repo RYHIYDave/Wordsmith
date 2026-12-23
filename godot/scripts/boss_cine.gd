@@ -66,6 +66,11 @@ const TOWARD := 0.9
 ##   `cam`     the file's function (this entrance, the screen's size) -> {at, zoom}: the camera is the scene's own, SAFE FRAMING its business
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
+## HIS OWN FRAMING (`pan`: [[seconds, right, up], ...], none unless said): where the camera looks till the entrance's first shot, in screen units
+## from where he stands (`right`: toward the side of the screen he faces), eased from one to the next, in place of SAFE FRAMING's own choice:
+## for a scene that is more than he (the Fleshmancer's slab), whose file then answers for it that he is whole in the frame.
+## THE WARLOCK'S BOUND DEMON OUT OF THE PICTURE (`alone`: true): as big as a boss, it walked across the scene: it fades as the framing comes in
+## and is back as it goes. Only its picture: where it is and what it does are as they were.
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -195,6 +200,7 @@ func _exit_tree() -> void:
 		hero.bar_off = false
 	SceneSafe.let_go(self)
 	_fling_off()
+	_demon_seen(1.0)
 	# (the floor gone with the entrance still on: its marks swept as it goes)
 	_sweep("the floor gone")
 
@@ -577,6 +583,8 @@ func _process(dt: float) -> void:
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
 		_k = 0.0
+	if bool(spec.get("alone", false)):
+		_demon_seen(1.0 - _k if _k < 0.98 else 0.0)
 	var cam: Camera2D = hero._cam if is_instance_valid(hero) else null
 	if cam != null:
 		# (ZOOM, a beat's own (`zoom`): eased to it, as the framing comes in and goes)
@@ -617,7 +625,12 @@ func _process(dt: float) -> void:
 		cam.zoom = Vector2(z, z)
 		var Z := _zoom_now
 		var hb := roundf(V0.y * BARS * _k)
-		if is_instance_valid(m) and not _out and not free:
+		var panned: bool = spec.has("pan") and _shot.is_empty() and is_instance_valid(m) and not free
+		if panned and not _out:
+			aim = _pan_at()
+			_last_aim = aim
+			_last_zoom = Z
+		elif is_instance_valid(m) and not _out and not free:
 			aim = _safe(aim, V0, Z, roundf(V0.y * BARS))
 			aim = _hero_whole_or_out(aim, V0, Z, roundf(V0.y * BARS))
 			_last_aim = aim
@@ -625,7 +638,7 @@ func _process(dt: float) -> void:
 		hero.lean = (aim - hero.position - Vector2(0, -24)) * _k
 		var c: Vector2 = hero.position + Vector2(0, -24) + hero.lean
 		# (and where the camera is now, at the zoom and the bars it has now, as the framing comes in: kept whole from then on)
-		if is_instance_valid(m) and not _out and not free:
+		if is_instance_valid(m) and not _out and not free and not panned:
 			c = c.lerp(_safe(c, V0, z, hb), clampf((_k - 0.6) / 0.35, 0.0, 1.0))
 			hero.lean = c - hero.position - Vector2(0, -24)
 		# (the band he is kept in now, from where the camera is set: for the check)
@@ -894,6 +907,28 @@ func _shot_aim(V: Vector2, Z: float) -> Vector2:
 		var B := _now_box().merge(_hero_box())
 		return Vector2(m.position.x + side * V.x / 6.0 / Z, B.get_center().y)
 	return _shot_box(false).get_center()
+
+
+## (`alone`) How much of the Warlock's Bound Demon is seen, 0 to 1 (heroes/warlock_look.gd keeps `modulate` for its own coming and going).
+func _demon_seen(a: float) -> void:
+	if not is_instance_valid(hero) or hero.kit == null or hero.kit.get("look") == null or not is_instance_valid(hero.kit.look):
+		return
+	var d = hero.kit.look.get("_bound_node")
+	if d != null and is_instance_valid(d):
+		d.self_modulate.a = a
+
+
+## (`pan`) Where the camera looks now, world units.
+func _pan_at() -> Vector2:
+	var P: Array = spec["pan"]
+	var i := 0
+	while i < P.size() - 2 and t >= float(P[i + 1][0]):
+		i += 1
+	var a: Array = P[i]
+	var b: Array = P[mini(i + 1, P.size() - 1)]
+	var k := _ease(clampf((t - float(a[0])) / maxf(0.01, float(b[0]) - float(a[0])), 0.0, 1.0))
+	var side := -1.0 if m.face.x - m.face.y < 0.0 else 1.0
+	return m.position + Vector2(side * lerpf(float(a[1]), float(b[1]), k), -lerpf(float(a[2]), float(b[2]), k))
 
 
 ## IN NO FRAME IS THE HERO HALF CUT: where the frame would cut his picture at its side, it is moved, the least it can be, to take him
