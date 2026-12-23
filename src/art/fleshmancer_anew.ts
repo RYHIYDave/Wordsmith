@@ -352,10 +352,17 @@ function slabs(b: Solid7, m: number, r: number, seed: number): void {
   }
 }
 
+/** What a figure built on his may ask for (art/fleshmancer_fight.ts; none of it in the game): another canvas, `k` times his size, no left arm of his
+ * own, the ribs over his hood that are gone (0 to 5, the widest pair first), no staff, and pieces of its own put in with his stuffs. */
+export interface FaMore {
+  canvas?: { w: number; h: number; ax: number; ay: number }; k?: number; noLeft?: boolean; gone?: readonly number[]; noStaff?: boolean;
+  add?: (b: Solid7, m: Record<'wool' | 'hide' | 'hood' | 'lining' | 'bone' | 'hand' | 'trim' | 'black' | 'fire' | 'old' | 'stone', number>, s: Skeleton) => void;
+}
 /** HIM, one moment, from one side. */
-export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay: number; marks: { skull: [number, number]; mouth: [number, number]; hand: [number, number] }; heat: number; palm: number } {
-  const { w: W, h: H, ax, ay } = FA_CANVAS;
-  const st = stage(view, ax, ay, FA_CANVAS);
+export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px; ax: number; ay: number; marks: { skull: [number, number]; mouth: [number, number]; hand: [number, number] }; heat: number; palm: number } {
+  const { w: W, h: H, ax, ay } = o.canvas ?? FA_CANVAS;
+  const st0 = stage(view, ax, ay, o.canvas ?? FA_CANVAS), sz = o.k ?? 1;
+  const st: Stage = sz === 1 ? st0 : { ...st0, at: (p) => st0.at(mul(p, sz)), near: (p) => st0.near(mul(p, sz)) };
   const { s, x, hang, t } = fr;
   const b = new Solid7();
   b.fire = WARM;
@@ -495,6 +502,7 @@ export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay:
     const RIBS = [[0.0, 17.5, 19.0, 5.5], [3.5, 14.0, 26.0, 7.5], [7.0, 8.6, 31.0, 5.0]] as const;
     RIBS.forEach(([z, wide, tall, tipF], i) => {
       for (const S of [1, -1]) {
+        if (o.gone?.includes(i * 2 + (S > 0 ? 0 : 1))) continue;
         const p0 = at3(base, cu, z - 3, cl, S * 1.2);
         const p1 = at3(base, cu, z + 3.0, cl, S * wide * 0.72, cf, -2.0);
         const p2 = at3(base, cu, z + (tall - z) * 0.45, cl, S * wide, cf, 0.6);
@@ -514,7 +522,7 @@ export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay:
   // --- THE STAFF: three long bones grown together, wound once about each other; a crook of ribs under the skull --------------------------------
   const sf = staffOfAnew(s, x);
   const on = (h: number, a = 0, o = 0): V3 => at3(sf.foot, sf.way, h, sf.fwd, Math.cos(a) * o, sf.left, Math.sin(a) * o);
-  {
+  if (!o.noStaff) {
     const JOIN = [0, 21, 41, 60];
     for (let i = 0; i < 3; i++) for (const [ph, r] of [[0, 1.35], [Math.PI, 1.1]] as const) {
       const a0 = i * 1.9 + ph, a1 = a0 + 1.5;
@@ -538,6 +546,7 @@ export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay:
   const palmOn = x.palm * lamp;
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L';
+    if (left && o.noLeft) continue;
     const sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR;
     const wrist = left ? s.handL : s.handR;
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(wrist, el), cf);
@@ -585,6 +594,7 @@ export function paintFa(fr: FaFrame, view: PaintView): { px: Px; ax: number; ay:
 
   // --- HIS DEAD ------------------------------------------------------------------------------------------------------------------------------
   for (const [i, d] of (fr.dead ?? []).entries()) deadArm(b, `dead${i}`, old, d);
+  o.add?.(b, { wool, hide, hood, lining, bone, hand, trim, black, fire, old, stone }, s);
   if (fr.pit) slabs(b, stone, fr.pit.r, fr.pit.seed);
   if (fr.pit && fr.pit.r > 2) b.glows.push({ a: [0, 0, -4], b: [0, 0, 1], r: fr.pit.r * 1.1, k: 0.95 * fr.pit.lit });
 
