@@ -71,10 +71,31 @@ static func shows(m) -> void:
 		m.art.want("die", here)
 
 
-## His fall, heard: the key driven in, the coat let go, the mantle off it key by key. [list, seconds, sound, how loud (dB), how high] (his other sounds: turnkey_key.gd)
-const SOUNDS := [["die", 0.05, "f3_chains", -5.0, 1.5], ["die", 0.2, "anvil", -3.0, 0.6], ["die", 0.8, "chain_snap", -6.0, 1.5], ["die", 1.02, "f3_chains", -6.0, 1.3],
-	["die", 1.3, "coin", -2.0, 0.55], ["die", 1.45, "coin", -4.0, 0.7], ["die", 1.52, "coin", -3.0, 0.62], ["die", 1.68, "coin", -5.0, 0.8], ["die", 1.82, "coin", -2.0, 0.58],
-	["die", 1.98, "coin", -4.0, 0.74], ["die", 2.12, "coin", -3.0, 0.66], ["die", 2.28, "coin", 0.0, 0.5]]
+## HOW HE SOUNDS: one act, one sound, of what it is: iron and stone, deep; his keys ring once, low, as he comes and as they slide off him. Nothing at his steps, nothing
+## as he is struck (the hero's blade is heard). Of a sound with several takes the one that fits is named: they are not alike.
+## `said`: what he has played, for a film's list of sounds (check_turnkey_anew.gd).
+static var said: Array = []
+static func say(s, name: String, db: float, pitch := 1.0, take := 0) -> void:
+	if s == null:
+		return
+	var n := int(s.played.get(name, 0))
+	s.play(name, db)
+	# (the same sound asked for again within a moment is not played, and the last player is another's)
+	if int(s.played.get(name, 0)) == n or s.last_player == null:
+		return
+	var p: AudioStreamPlayer = s.last_player
+	if take > 0:
+		var path := "res://assets/sound/%s_%d.mp3" % [name, take]
+		if ResourceLoader.exists(path):
+			p.stream = load(path)
+			p.play()
+	p.pitch_scale = pitch
+	said.append([name, p.stream.resource_path.get_file(), pitch, db])
+
+
+## His fall, heard: the key driven in; his keys, once for all of them; the great key humming when it stands alone.
+## [list, seconds, sound, how loud (dB), how high, which take] (his other sounds: turnkey_key.gd)
+const SOUNDS := [["die", 0.2, "golem_hammer", -3.0, 0.85, 2], ["die", 1.05, "f3_ball", -6.0, 0.62, 1], ["die", 2.3, "bell_muffled", -8.0, 0.6, 2]]
 
 
 static func _sounds(m) -> void:
@@ -86,9 +107,7 @@ static func _sounds(m) -> void:
 		return
 	for q in SOUNDS:
 		if q[0] == m._list and from < q[1] and t >= q[1] and t < float(q[1]) + 0.2:
-			m.mgr.sfx.play(q[2], q[3])
-			if m.mgr.sfx.last_player != null:
-				m.mgr.sfx.last_player.pitch_scale = q[4]
+			say(m.mgr.sfx, q[2], q[3], q[4], q[5])
 
 
 ## THE VAULT'S KEY is one of those that slid off him: it lies before the heap his coat makes, and is not seen till the last of them is down. (When it may be taken

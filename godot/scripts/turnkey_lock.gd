@@ -113,8 +113,6 @@ func holds() -> bool:
 func open() -> void:
 	if down < 0.0:
 		down = t
-		if m != null and is_instance_valid(m) and m.mgr != null:
-			m.mgr.sfx.play("cage_down", -6.0)
 
 
 ## How wide the way through its gap is, to either side of its middle (radians); 0: shut.
@@ -141,10 +139,9 @@ func _process(dt: float) -> void:
 		return
 	var s = m.mgr.sfx
 	if was < float(K["bars"]) and t >= float(K["bars"]):
-		s.play("cage_up", 0.0)
+		New.say(s, "portcullis", -6.0, 0.6, 2)
 		hero.kick(4.0)
 	if was < SHUT and t >= SHUT:
-		s.play("gate_fall", -7.0)
 		caught = bool(_inside.get(hero.get_instance_id(), false)) and hero.alive
 		if not caught:
 			open()
@@ -220,7 +217,7 @@ func _blow(p: Vector2, rad: float) -> void:
 	if best == null:
 		return
 	_struck_at = t
-	m.mgr.sfx.play("anvil", -5.0)
+	New.say(m.mgr.sfx, "atkSteel", -8.0, 0.55, 2)
 	# (three blows on one, a hand's breadth to either side of it no matter)
 	var most := 0
 	for k in [-1, 0, 1]:
@@ -233,8 +230,7 @@ func _blow(p: Vector2, rad: float) -> void:
 		for k in [-1, 0, 1]:
 			_bars[posmod(int(best["i"]) + k, N)]["cut"] = true
 		row.thuds.append({"at": best["at"], "t": 0.0})
-		m.mgr.sfx.play("gate_fall", -3.0)
-		m.mgr.sfx.play("break_bone", -3.0)
+		New.say(m.mgr.sfx, "gate_fall", -2.0, 0.75, 1)
 		hero.kick(4.0)
 
 

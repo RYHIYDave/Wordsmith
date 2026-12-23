@@ -46,8 +46,6 @@ var woken := false
 var halfway := false
 var irons = null
 var lock = null
-var _rung := 0
-var _foot := 0.0
 
 
 func begun(m) -> void:
@@ -70,26 +68,19 @@ func _gait() -> Dictionary:
 	return LOPE
 
 
-## (his own three cries in place of the skeletons': monster.gd, monsters.gd; struck he rings, for he is hung with iron)
+## (his own three cries in place of the skeletons', a dried throat's: as he comes, at half his life, as he falls: monster.gd, monsters.gd)
 func own_voice(m, what: String) -> void:
-	var s = m.mgr.sfx
 	match what:
 		"hurt":
-			if halfway or m.life > m.max_life * HALF:
-				if Time.get_ticks_msec() - _rung > 260:
-					_rung = Time.get_ticks_msec()
-					_say(s, "f3_chains", -9.0, randf_range(1.75, 2.1))
-			else:
+			if not halfway and m.life <= m.max_life * HALF:
 				halfway = true
-				_say(s, "bones_hurt", 0.0, 0.8)
+				_say(m.mgr.sfx, "hushed_hurt", 0.0, 0.7, 2)
 		"death":
-			_say(s, "bones_death", 0.0, 0.8)
+			_say(m.mgr.sfx, "hushed_death", 1.0, 0.8, 3)
 
 
-static func _say(s, name: String, db: float, pitch: float) -> void:
-	s.play(name, db)
-	if s.last_player != null:
-		s.last_player.pitch_scale = pitch
+static func _say(s, name: String, db: float, pitch := 1.0, take := 0) -> void:
+	New.say(s, name, db, pitch, take)
 
 
 func step(m, dt: float, hero) -> void:
@@ -114,7 +105,6 @@ func step(m, dt: float, hero) -> void:
 		_go_off(m, dt, hero)
 		return
 	super.step(m, dt, hero)
-	_steps(m, mode == "walk" and act == null)
 
 
 ## (his leap may have set him down closer to a wall than his body may walk: off it, to the nearest clear floor, at his pace)
@@ -128,17 +118,6 @@ func _free(m, dt: float) -> void:
 			if m.mgr.clear(p.x, p.y, rr):
 				m.world = m.world.move_toward(p, PACE * 1.6 * dt)
 				return
-
-
-## His feet, heard: every key on him at each.
-func _steps(m, going: bool) -> void:
-	var L: float = m.art.length("walk")
-	var u := fposmod(gt, L) / L if going else 0.0
-	if going:
-		for f in [0.02, 0.52]:
-			if _foot < f and u >= f or (f < 0.1 and u < _foot):
-				_say(m.mgr.sfx, "f3_chains", -14.0, randf_range(1.45, 1.7) if f < 0.1 else randf_range(1.2, 1.35))
-	_foot = u
 
 
 func _pick(all: Array, dist: float, los: bool) -> int:
@@ -203,7 +182,6 @@ func _go_off(m, dt: float, hero) -> void:
 		_to("walk")
 	gt += dt * m.slow()
 	_picture(m)
-	_steps(m, true)
 
 
 ## His moves he may make soon, for his pictures of them to be in hand (turnkey_anew.gd shows).
@@ -289,9 +267,9 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if to.length() > 0.01:
 				m.face = to.normalized()
 			if KB.Kit.at(t0, t1, float(tm["wake"]["cry"])):
-				_say(m.mgr.sfx, "bones_aggro", 1.0, 0.8)
+				_say(m.mgr.sfx, "hushed_aggro", 0.0, 0.7, 4)
 			if KB.Kit.at(t0, t1, float(tm["wake"]["up"])):
-				_say(m.mgr.sfx, "f3_chains", -4.0, 1.2)
+				_say(m.mgr.sfx, "f3_ball", -8.0, 0.65, 1)
 		"tk_key":
 			if t1 < 0.38 and to.length() > 0.01:
 				m.face = to.normalized()
@@ -316,10 +294,9 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 
 ## The key comes round before him: heard, and felt by whoever stands there.
 func _sweep(m, hero, share: float, pitch: float) -> void:
-	_say(m.mgr.sfx, "whirl", -5.0, pitch)
+	_say(m.mgr.sfx, "foe_lunge", 1.0, pitch, 1)
 	if _before(m, hero, KEY_REACH, -0.1):
 		_blow(m, hero, share)
-		_say(m.mgr.sfx, "anvil", -4.0, 0.85)
 		hero.kick(3.0)
 
 
@@ -341,14 +318,13 @@ func _haul(m, t0: float, t1: float, hero, to: Vector2) -> void:
 			r.mark = {"from": m.world, "to": m.world + m.face * HAUL_REACH, "k": clampf((t1 - 0.3) / (hold - 0.3), 0.0, 1.0)}
 	elif r != null and not r.mark.is_empty():
 		r.mark["k"] = 1.0
-	for w in [0.42, 0.68, 0.92]:
-		if KB.Kit.at(t0, t1, w):
-			_say(m.mgr.sfx, "f3_chains", -9.0, 1.1 + w * 0.6)
+	# (all his whirling one sound)
+	if KB.Kit.at(t0, t1, 0.4):
+		_say(m.mgr.sfx, "whirl", -6.0, 0.7, 1)
 	if KB.Kit.at(t0, t1, float(H["throw"])) and r != null:
 		r.mark = {}
 		irons = Irons.new()
 		irons.begun(self, m, r, hero)
-		_say(m.mgr.sfx, "hook", -2.0, 1.1)
 	if irons == null:
 		if t1 > float(H["on"]) + 0.12 and not act.get("short", false):
 			_short(m)
@@ -362,26 +338,22 @@ func _haul(m, t0: float, t1: float, hero, to: Vector2) -> void:
 		var at: Vector2 = m.world + New.axis(m) * 1.6
 		if r != null:
 			r.thuds.append({"at": at, "t": 0.0})
-		_say(m.mgr.sfx, "slam", -3.0, 1.0)
-		_say(m.mgr.sfx, "anvil", -2.0, 0.7)
+		_say(m.mgr.sfx, "golem_hammer", 1.0, 0.85, 2)
 		hero.kick(5.0)
 		if _before(m, hero, DOWN_REACH, 0.0) and absf(to.cross(m.face)) < 0.8:
 			_blow(m, hero, 1.0)
 		# (one of his own warders on the chain: it comes down on him)
 		if irons != null and irons.who != hero and is_instance_valid(irons.who) and not irons.who.dead:
 			irons.who.damage(m._roll() * 4.0)
-	# (it is stuck: he heaves at it, once for nothing)
-	if KB.Kit.at(t0, t1, 2.74):
-		_say(m.mgr.sfx, "crank_turn", -7.0, 1.5)
+	# (it is stuck: he heaves at it, once for nothing; the stone gives)
 	if KB.Kit.at(t0, t1, 3.1):
-		_say(m.mgr.sfx, "chain_snap", -6.0, 0.8)
+		_say(m.mgr.sfx, "ledge_crumble", -5.0, 0.8, 2)
 
 
 ## (they closed on nothing, or the hero is out of them: he snatches them back)
 func _short(m) -> void:
 	act["short"] = true
 	m._set_list("miss", true)
-	_say(m.mgr.sfx, "f3_chains", -5.0, 1.3)
 
 
 func _turn_lock(m, t0: float, t1: float, hero, to: Vector2) -> void:
@@ -393,22 +365,19 @@ func _turn_lock(m, t0: float, t1: float, hero, to: Vector2) -> void:
 		if t1 > float(K["leap"]):
 			var far := to.length() - LEAP_OFF
 			_carry(m, m.face * signf(far), minf(absf(far), LEAP_PACE * (t1 - t0)))
-	if KB.Kit.at(t0, t1, float(K["leap"])):
-		_say(m.mgr.sfx, "lunge", -4.0, 0.9)
 	if KB.Kit.at(t0, t1, float(K["in"])):
 		var r = _row(m)
 		var hole: Vector2 = m.world + New.axis(m) * 0.5
 		var c := Lock.spot(m.mgr.map, hero.world, m.world)
 		hero.kick(6.0)
-		_say(m.mgr.sfx, "slam", 0.0, 1.0)
-		_say(m.mgr.sfx, "anvil", -1.0, 0.6)
+		_say(m.mgr.sfx, "explode", 0.0, 0.85, 2)
 		if r != null:
 			r.thuds.append({"at": hole, "t": 0.0})
 			if c != Vector2.INF:
 				lock = Lock.new()
 				lock.begun(m, r, hero, c, hole, K)
 	if KB.Kit.at(t0, t1, float(K["turn0"])):
-		_say(m.mgr.sfx, "crank_turn", 0.0, 0.8)
+		_say(m.mgr.sfx, "sealed_door", 1.0, 0.95, 1)
 
 
 ## THE HERO LOCKED IN: he lopes round the cage to the bars nearest him, and swings through them.
@@ -442,7 +411,6 @@ func _round(m, dt: float, hero) -> void:
 		_to("walk")
 	gt += dt * m.slow()
 	_picture(m)
-	_steps(m, true)
 
 
 func _ended(m, _a: Dictionary) -> void:

@@ -446,7 +446,11 @@ func _gate_bars(r: int) -> void:
 func raise_gate() -> void:
 	gate["t"] = 0.0
 	if on_floor and M != null and M.sfx != null:
-		M.sfx.play("gate_rise", linear_to_db(0.8))
+		# (painted anew, his gate goes up deep and slow behind his fall)
+		if TurnkeyNew.TURNKEY_ANEW:
+			get_tree().create_timer(0.7).timeout.connect(func() -> void: TurnkeyNew.say(M.sfx, "portcullis", -9.0, 0.55, 2))
+		else:
+			M.sfx.play("gate_rise", linear_to_db(0.8))
 
 
 func _step_gate(dt: float) -> void:

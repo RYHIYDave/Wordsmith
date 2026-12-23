@@ -147,8 +147,48 @@ func _put(rel: Vector2) -> void:
 	tk.face = rel.normalized()
 
 
+## EVERY SOUND OF A FIGHT, for sounds.json: [{t, name, file, pitch, db, who}] from the film's first picture on. `who`: he, his helpers (the skeletons), the game or the hero.
+var _snd: Array = []
+var _snd_from := -1
+var _heard := 0
+var _told := 0
+const HELPERS := ["atkBones", "bones_aggro", "bones_hurt", "bones_death", "monster_die"]
+
+
+func _sounds() -> void:
+	var s = M.sfx
+	if s == null:
+		return
+	var n := 0
+	for k in s.played:
+		n += int(s.played[k])
+	var fresh: int = mini(n - _heard, s.heard.size())
+	_heard = n
+	var his: Array = New.said.slice(_told)
+	_told = New.said.size()
+	if _snd_from < 0:
+		return
+	for q in s.heard.slice(s.heard.size() - fresh) if fresh > 0 else []:
+		var e := {"t": snappedf((Engine.get_process_frames() - _snd_from) / 30.0, 0.01), "name": q[0], "file": q[1], "pitch": 1.0, "db": 0.0, "who": "helpers" if q[0] in HELPERS else "hero and game"}
+		for h2 in his:
+			if h2[0] == q[0]:
+				e["who"] = "turnkey"
+				e["file"] = h2[1]
+				e["pitch"] = h2[2]
+				e["db"] = h2[3]
+				his.erase(h2)
+				break
+		if e["who"] != "turnkey":
+			for p in s._voices:
+				if p.playing and p.stream != null and p.stream.resource_path.get_file() == q[1] and p.get_playback_position() < 0.1:
+					e["pitch"] = snappedf(p.pitch_scale, 0.01)
+					e["db"] = snappedf(p.volume_db, 0.1)
+		_snd.append(e)
+
+
 func _frame() -> void:
 	await M.get_tree().process_frame
+	_sounds()
 	M.loot.offer = ""
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
@@ -663,6 +703,7 @@ func _fight() -> void:
 			if keep < 0:
 				M._monsters.list.erase(m)
 				m.queue_free()
+	_snd_from = Engine.get_process_frames()
 	print("TKFIGHT FROM %d: he walks in; the room %s, he at %s" % [Engine.get_process_frames(), r, tk.world])
 	var t := 0.0
 	while t < 5.0 and h.world.x < r.position.x + 1.2:
@@ -684,3 +725,6 @@ func _fight() -> void:
 		await _frame()
 		t += M.get_process_delta_time()
 	print("TKFIGHT TO %d" % Engine.get_process_frames())
+	var f := FileAccess.open(dir + "/sounds.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(_snd))
+	f.close()

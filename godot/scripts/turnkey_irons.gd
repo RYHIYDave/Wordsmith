@@ -71,7 +71,7 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 				if not on and is_instance_valid(o) and o != m and not o.dead and not o.held_in and o.state != "rise" and o.world.distance_to(q) < 0.42:
 					who = o
 					on = true
-					tk._say(m.mgr.sfx, "trap_plate", -2.0, 0.8)
+					tk._say(m.mgr.sfx, "gate_fall", -5.0, 1.15, 1)
 			if on:
 				break
 			if q.distance_to(hero.world) < 0.45 and hero.alive and hero._invuln <= 0.0:
@@ -81,7 +81,6 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 			if g > most or not row.map.open_at(floori(q.x), floori(q.y)):
 				gone_by = g
 				missed = true
-				tk._say(m.mgr.sfx, "f3_ball", -8.0, 1.3)
 				break
 		return
 	if missed:
@@ -94,7 +93,6 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 		on = false
 		missed = true
 		freed = true
-		tk._say(m.mgr.sfx, "chain_snap", -3.0, 1.3)
 		return
 	var here := float(H["here"])
 	if not is_instance_valid(who) or (who != hero and who.dead):
@@ -109,7 +107,7 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 			_d0 = m.world.distance_to(who.world)
 			_u0 = smoothstep(pull, here, t1 - (t1 - t0))
 			hero.kick(3.0)
-			tk._say(m.mgr.sfx, "f3_chains", -1.0, 0.9)
+			tk._say(m.mgr.sfx, "f3_ball", -4.0, 0.75, 1)
 		_taut = 1.0
 		var u := (smoothstep(pull, here, t1) - _u0) / maxf(0.01, 1.0 - _u0)
 		var want := _d0 + (minf(_d0, tk.HAUL_TO) - _d0) * u
@@ -150,8 +148,7 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 func _shut() -> void:
 	m.harm_hero(hero, m._roll() * tk.HAUL_SHARE)
 	hero.kick(3.0)
-	tk._say(m.mgr.sfx, "trap_plate", 0.0, 0.8)
-	tk._say(m.mgr.sfx, "chain_snap", -4.0, 0.9)
+	tk._say(m.mgr.sfx, "gate_fall", -4.0, 1.15, 1)
 
 
 func let_go() -> void:
