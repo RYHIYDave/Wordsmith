@@ -16,10 +16,9 @@ import { paintBits, sphere } from './new_mobs3';
 import type { Bit, Moment, Put } from './new_mobs3';
 import { FOG, GOLD, KING_BODY, KING_REST, SWORD, crownAt, CROWN_HEAD, hushRiding, kingPainter } from './king';
 import type { HushPose, KingSay } from './king';
-import { KING } from './king_moves';
 import { stage, toneOf } from './skin';
 import type { Sheet, Stage } from './skin';
-import { add, cross, dot, elbowFor, len, lerp3, mul, norm, solve, sub } from './skeleton';
+import { add, cross, dot, elbowFor, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Posed, Skeleton, V3 } from './skeleton';
 import type { Px } from '../engine/px';
 
@@ -139,7 +138,7 @@ const HAND_Z = 92;
 function curtain(st: Stage, h: Half): void {
   const post = h.side < 0 ? BED.x0 : BED.x1;
   const long = (BED.x1 - BED.x0) / 2 + 4;
-  const room = Math.max(9, Math.abs(h.edge - post));
+  const room = Math.max(6, Math.abs(h.edge - post));
   const n = 7;
   const deep = Math.min(6.2, 1.2 + (Math.sqrt(Math.max(0, long * long - room * room)) / (n * 4)) * 1.9);
   const z0 = h.z0 ?? BED.floor + 1.5;
@@ -362,7 +361,7 @@ function thing(put: Put, P: ThingPose): void {
   // its arms: far too long, hanging from hunched shoulders out over its knees to what it holds
   for (const [s, hand] of [[1, P.handL], [-1, P.handR]] as const) {
     const sh = at(0, s * 7.6 * pinch, 16.5);
-    const mid = add(lerp3(sh, hand, 0.45), add(mul(l, s * 6 * k), mul(u, 3.4 * k)));
+    const mid = add(lerp3(sh, hand, 0.45), add(mul(l, s * (s < 0 ? 3.2 : 5) * k), mul(u, (s < 0 ? 1.4 : 3) * k)));
     const id = `tArm${s}`;
     put(id, id, { k: 'ball', c: sh, ax: sphere(3 * k), skin: THING });
     put(id, id, { k: 'rod', a: sh, b: mid, ra: 2.2 * k, rb: 1.6 * k, ramp: THING });
@@ -442,14 +441,14 @@ export const FACES_L: Face[] = [{ s: 0.24, z: 114, w: 9.5, kind: 1 }, { s: 0.55,
 export const FACES_R: Face[] = [{ s: 0.3, z: 82, w: 10.5, kind: 2 }, { s: 0.62, z: 120, w: 9.5, kind: 1 }, { s: 0.74, z: 60, w: 8, kind: 0 }];
 export function curtainsAt(st: Stage, k: number, drag: number): void {
   curtain(st, { side: -1, edge: -50 * k, drag, faces: FACES_L });
-  curtain(st, { side: 1, edge: 51.5 * k, drag, faces: FACES_R });
+  curtain(st, { side: 1, edge: 51.5 * k + 4 * sm(0.8, 1, k), drag, faces: k > 0.9 ? FACES_R.slice(0, 1) : FACES_R });
 }
 
 /** Him lying, propped on his pillows, his head rolled to us, his arms outside the blanket. `gasp` 0 to 1: a breath got in. */
 export function lying(gasp = 0): Pose {
   let q: Pose = {
-    px: -8, py: BED.mid - 1, pz: BED.mat + 10 - HIP_H, yaw: 0, pitch: -58 + 2 * gasp, roll: 0, twist: -12, bend: 4, side: 0, hunch: 4,
-    faceTurn: -50, faceUp: 26 + 10 * gasp, faceTilt: -16,
+    px: -10, py: BED.mid - 1, pz: BED.mat + 10 - HIP_H, yaw: 0, pitch: -58 + 2 * gasp, roll: 0, twist: -12, bend: 4, side: 0, hunch: 4,
+    faceTurn: -42, faceUp: 24 + 10 * gasp, faceTilt: 10,
     lfx: 44, lfy: BED.mid, lfz: BED.mat, rfx: 44, rfy: BED.mid, rfz: BED.mat, lkUp: 60, rkUp: 60, lk: 0, rk: 0,
   };
   // (his right hand fallen over the bed's edge, open)
@@ -460,7 +459,7 @@ export function lying(gasp = 0): Pose {
 const IN_BED = (part: string): boolean => /^(leg|shin|foot|knee|mantle|fauld)/.test(part);
 /** The thing sat on him: on the breastplate, turned to the hero; `look` where its eyes are. */
 export function sitting(look: V3, s: Skeleton): ThingPose {
-  const c = add(lerp3(s.waist, s.pelvis, 0.6), [5, -1, 10.5]);
+  const c = add(lerp3(s.waist, s.pelvis, 0.6), [8, -1, 10.5]);
   const f = norm([0.5, -0.86, 0]);
   const P: ThingPose = { c, f, look, k: 1.25, handL: c, handR: c };
   const [kl, kr] = thingAt(P).knees;
@@ -471,7 +470,7 @@ const swordAcross = (P: ThingPose): { pommel: V3; way: V3; across: V3 } => {
   const way = norm(add(sub(kl, kr), [0, 0, -1.5]));
   const on = add(lerp3(kl, kr, 0.5), add(mul(P.f, 1.2), [0, 0, 2.9]));
   // (its hilt beyond its right hand, the long blade out past its left over the bed's foot; its flat up, on its knees)
-  return { pommel: add(on, mul(way, -(SWORD.pommel + 9))), way, across: norm(cross(norm([0.45, -0.45, 0.8]), way)) };
+  return { pommel: add(on, mul(way, -(SWORD.pommel + 7))), way, across: norm(cross(norm([0.45, -0.45, 0.8]), way)) };
 };
 export interface Still { px: Px; can: { w: number; h: number; ax: number; ay: number }; lights: { x: number; y: number; r: number; color: string; a: number }[] }
 const wrap = (st: Stage, rim: string | null, grains: ReadonlyArray<readonly [V3, string, number]>, can: Still['can'] = KE_CANVAS): Still => {
@@ -551,7 +550,7 @@ function hauled(st: Stage, hand: V3): void {
   const p = st.part();
   surface(p, st, (u, v) => {
     const w = 3 + 15 * v ** 0.7;
-    const z = hand[2] + 5 - (hand[2] + 5 - BED.floor - 1) * v + (v < 0.05 ? 0 : 0);
+    const z = hand[2] + 5 - (hand[2] + 5 - BED.floor - 1) * v;
     return [hand[0] + 1 + (u - 0.5) * 2 * w, hand[1] - 3 - (1 + 2.6 * v) * (1 + Math.sin(u * Math.PI * 9 + 1.2 * Math.sin(v * 4))) - 2 * v, z];
   }, (u, v, t) => {
     if (v > 0.955 || u < 0.04) return OLDGOLD[Math.min(4, t + 1)];
@@ -727,5 +726,3 @@ export function birdStill(lift: number, open: number, spring: number): Still {
   paintBits(st, bits, [0, 0, 40]);
   return wrap(st, null, [], can);
 }
-export const _KING = KING;
-void len;
