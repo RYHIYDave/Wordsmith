@@ -186,3 +186,11 @@ SENT BACK IN THE NIGHT TO 23 DEC, so that it is not made again:
 - At one times the FACE is read first: eyes and teeth large and whole, the brow cut back in the views the player mostly sees, the darkest place of the figure round them.
 - In a place: green brass lying in a floor is a rug; a heap of broken white blocks under chains is no tomb; far buildings that dissolve into single dots are noise; shadows at even distances are a printed pattern. No two floors have the same light: their light is what they are known by.
 - Captions in a film stand at the TOP, off the game's buttons.
+- An explosion or a ring with an empty wedge in it. Organ pipes of unordered heights are logs, bamboo or gun barrels: the ORDER of the heights makes the organ. Sound shown as flames: sound in dust stands in clean ridges with bare ground between.
+- The fallen as bright as the living, or as solid black scribbles: within a second two tones darker and colder, the enemy's pink edge gone, never black.
+- What the owner chose about a face is a fact (a moustache is no beard, dark eyes are dark): look for it at one times.
+- A keep, tower or town like a fairy tale's (thin blue spires with cones): this is a prison, a mountain, a ruin.
+- A giant whose head is out of the picture while he strikes: the camera goes with him (further off, or up toward him), his face stays in.
+- A film committed while it is still being written cannot be opened: play it back once before you push it.
+- HOW DEADLY. A hero has one life now and may rise once a floor. A boss of floors 1 to 20: with the two hands of how_deadly.md (feat/one-life, docs/audit/2026-12-23/one-life/), six heroes, two fights each, the middling one falls in at most 1 of 12, the one who never
+  dodges in at most 3 of 12 and never twice in a fight. A boss after floor 20: a good hand falls in at most 1 of 6, a careless one in at least 3 of 6. No single blow over 30% (after floor 20: 45%). Never by less life, or by smaller or slower moves: by clear warnings and by pauses.
