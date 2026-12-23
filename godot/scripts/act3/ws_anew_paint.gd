@@ -1107,8 +1107,8 @@ static func _moves_air(P, g, p: Dictionary) -> void:
 			if t > hit - 0.1 and t < hit + 0.5:
 				var tips := PackedVector2Array()
 				var roots := PackedVector2Array()
-				for i in 26:
-					var tt := t - i * 0.007
+				for i in 46:
+					var tt := t - i * 0.004
 					if tt < hit - 0.14:
 						break
 					var h := tusk(m, tt)
@@ -1153,8 +1153,8 @@ static func _swung(g, m, list: String, t: float, from: float, to: float, cols: A
 		return
 	var tips := PackedVector2Array()
 	var roots := PackedVector2Array()
-	for i in 40:
-		var tt := minf(t, to) - i * 0.006
+	for i in 54:
+		var tt := minf(t, to) - i * 0.003
 		if tt < from:
 			break
 		var a := stone(m, list, tt)

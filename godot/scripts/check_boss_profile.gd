@@ -1242,6 +1242,9 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var a1: Dictionary = boss.h2.a1
 		var f := Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
 		var TU: Dictionary = WSB.D()["tune"]
+		if WSB.AR.on() and id in ["wsboss:charge", "wsboss:gore", "wsboss:stomp", "wsboss:frost"]:
+			_ws_turning(boss, act, id, t, rate, dangers, warned)
+			return
 		match id:
 			"wsboss:charge":
 				var o := Vector2(float(a1.get("x0", boss.world.x)), float(a1.get("y0", boss.world.y)))
@@ -2290,7 +2293,7 @@ func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> v
 			# (a meteor onto its mark: the round of its reach, from its mark showing (ws_paint.gd, its warning before it lands) to its
 			# landing; then the floor burning where it fell, as far as its burning reaches, dodged but not counted)
 			var land := -tp
-			var warn := float(WSB.A("FIRE")["warn"]) + 0.15
+			var warn: float = float(WSB.A("FIRE")["warn"]) + 0.15 if not WSB.AR.on() or int(p.get("aim", 0)) == 0 else float(WSB.AR.STONES["lead"])
 			var show := maxf(0.0, land - warn)
 			var R: float = WSB.sz(boss, "flame", "reach", float(TU["flame"]["reach"]))
 			if int(p.get("aim", 0)) != 0:
@@ -2300,7 +2303,7 @@ func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> v
 			else:
 				_born(boss, {"shape": "circle", "c": c, "r": R + PAD * 0.5, "show": show, "len": land - show, "until": t + land + 0.1, "label": "wsboss:flame"}, t, dangers, warned)
 			var B: Dictionary = TU["flame"]["burn"]
-			d = {"shape": "circle", "c": c, "r": float(B["r"]) + PAD * 0.5, "show": land + 0.3, "len": 30.0, "until": t + land + float(p["dur"]) - 0.6,
+			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(p["x"], p["y"])) <= float(B["r"]) + PAD * 0.5, "show": land + 0.3, "len": 30.0, "until": t + land + float(p["dur"]) - 0.6,
 				"quiet": true, "label": "burning", "left_fn": func() -> float: return 0.8}
 		"orb":
 			# (Lightning's orb: its burst, the round of its reach about it where it hangs swelling, from its swelling marked to its
@@ -2456,6 +2459,59 @@ static func _ws_slam(q: Vector2, p: Dictionary, L: Dictionary, O: Vector2, mk: f
 
 
 ## (the charge: real seconds till the boar's front, running down its lane, comes past where he stands)
+## THE WARPED WORDSMITH ANEW turns with the hero until his move is locked (ws_anew_rules.gd LOCK): his charge, gore, stomp and ice read where he points now, not where he began.
+func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, warned: Array) -> void:
+	var TU: Dictionary = WSB.D()["tune"]
+	var a1: Dictionary = boss.h2.a1
+	var face := func() -> Vector2: return Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
+	var from := func() -> Vector2: return Vector2(float(a1.get("x0", boss.world.x)), float(a1.get("y0", boss.world.y)))
+	var o: Vector2 = from.call()
+	var d := {"shape": "fn", "act": act, "label": id}
+	match id:
+		"wsboss:charge":
+			var half: float = float(TU["charge"]["half"]) + PAD
+			d["fn"] = func(q: Vector2) -> bool:
+				var u: Vector2 = (q - o).rotated(-(face.call() as Vector2).angle())
+				return absf(u.y) <= half and u.x >= -1.4 - PAD and u.x <= float(a1.get("lane", 6.0)) + 1.9 + PAD
+			d["len"] = float(WSB.A("CHARGE_STRIKE")[0]) / rate
+			d["until"] = t + (float(WSB.A("CHARGE_SKID")[1]) + 0.05) / rate
+			d["left_fn"] = func() -> float: return _ws_charge_left(boss, act, o, face.call())
+		"wsboss:gore":
+			var hit := float(WSB.A("GORE")["hit"])
+			d["fn"] = func(q: Vector2) -> bool: return _ws_gore(q, o, face.call(), float(TU["gore"]["reach"]) + PAD, float(TU["gore"]["half"]) + 0.1)
+			d["len"] = hit / rate
+			d["until"] = t + (hit + 0.05) / rate
+		"wsboss:stomp":
+			var S: Dictionary = WSB.A("STOMP")
+			var R := float(TU["stomp"]["reach"])
+			var band := float(TU["stomp"]["band"])
+			var hit := float(S["hit"])
+			var foot := func() -> Vector2: return o + (face.call() as Vector2) * float(TU["stomp"]["foot"])
+			d["fn"] = func(q: Vector2) -> bool: return q.distance_to(foot.call()) <= R + band + PAD
+			d["len"] = hit / rate
+			d["until"] = t + hit / rate + float(S["rings"][2]) + float(S["ringLong"]) + 0.1
+			d["left_fn"] = func() -> float: return _ws_rings_left(act, foot.call(), R, band, hit, rate)
+		"wsboss:frost":
+			var hit := float(WSB.A("FROST")["hit"])
+			var rr: float = float(TU["frost"]["reach"]) + 0.25 + PAD
+			var last := hit
+			for st in WSB.D()["ice"]["steps"]:
+				last = maxf(last, float(st["t"]))
+			var pts := func() -> Array:
+				var f: Vector2 = face.call()
+				if a1.get("_ice_at") != f:
+					a1["_ice_at"] = f
+					var s0: Vector2 = o + f * float(WSB.D()["ice"]["from"])
+					a1["_ice"] = (WSB.D()["ice"]["steps"] as Array).map(func(st): return [WSB.art_at(s0.x, s0.y, f.x, f.y, float(st["a"]), float(st["b"])), float(st["t"])])
+				return a1["_ice"]
+			d["fn"] = func(q: Vector2) -> bool: return _ws_ice(q, pts.call(), rr)
+			d["show"] = 0.2 / rate
+			d["len"] = (hit - 0.2) / rate
+			d["until"] = t + hit / rate + (last - hit) + 0.15
+			d["left_fn"] = func() -> float: return _ws_ice_left(act, pts.call(), rr, hit, rate)
+	_born(boss, d, t, dangers, warned)
+
+
 func _ws_charge_left(boss, act, o: Vector2, f: Vector2) -> float:
 	if not is_instance_valid(boss) or act == null:
 		return 0.0

@@ -6,8 +6,21 @@ extends "res://scripts/check_boss_profile.gd"
 
 const WX := preload("res://scripts/act3/wsboss.gd")
 const Talents := preload("res://scripts/talents.gd")
-const SADDLE := ["charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"]
-const MELDS := ["eruption", "hailstorm"]
+const AR := preload("res://scripts/act3/ws_anew_rules.gd")
+const SfxLog := preload("res://scripts/sfx_log.gd")
+## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
+const FILMS := {
+	"fight": [["charge", "power", "gore", "frost", "charge!", "stomp", "flame", "lightning!", "poison"], ["eruption", "wildfire!", "avalanche", "contagion"], 0.94],
+	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
+	"melds": [[], ["eruption", "contagion", "scald!", "thunder", "avalanche", "wildfire", "frostbite"], 0.53],
+}
+static var SADDLE: Array = []
+static var MELDS: Array = []
+var _lead := ""
+var _lead_t := 0.0
+var _log = null
+var _ice := Vector2.ZERO
+var _pods := Vector2.ZERO
 var _b = null
 var _next := 0
 var _melds := 0
@@ -23,6 +36,7 @@ var _lure := false
 var _spot := Vector2.ZERO
 var _waited := 0.0
 var _t := 0.0
+var _from := 0
 
 
 func _trial(cls: String, f: int) -> void:
@@ -55,7 +69,12 @@ func _trial(cls: String, f: int) -> void:
 				_b = x
 	if M._touch != null:
 		M._touch.set_process(false)
-	print("WSFIGHT FROM %d" % Engine.get_frames_drawn())
+	if M._arg("film") == "casts":
+		return
+	_from = Engine.get_frames_drawn()
+	print("WSFIGHT FROM %d" % _from)
+	if _log != null:
+		_log.boss = _b
 	M.loot.msgs.clear()
 	M.get_tree().process_frame.connect(_direct)
 	if M._arg("frames") != "":
@@ -97,6 +116,8 @@ func _hands() -> void:
 		var away: Vector2 = h.world - _b.world
 		_walk((Vector2(1.0, -0.2) if away.x >= away.y else Vector2(-0.2, 1.0)).normalized() * 2.7 - away if away.length() < 2.6 else Vector2.ZERO, 0.1)
 		return
+	if _leads():
+		return
 	# (his last charge: he waits for it with the middle of the floor behind him)
 	if _lure:
 		if h.auto_attack or h.auto_dir == Vector2.ZERO:
@@ -110,6 +131,79 @@ func _hands() -> void:
 		var way: Vector2 = off.normalized().slerp(want, 0.45) * maxf(off.length(), 2.0) + _b.world - h.world
 		if WX.on_arena(h.world.x + way.x, h.world.y + way.y, 0.9):
 			_walk(way, 0.0)
+
+
+## HE LEADS IT ONTO HIM: `_lead`, the word whose work is to strike him. True: his way is chosen here.
+func _leads() -> bool:
+	if _lead == "":
+		return false
+	_lead_t += M.get_process_delta_time()
+	if int(_b.h2.a1.get("turnedN", 0)) + int(_b.h2.a1.get("brokeN", 0)) > _had or _lead_t > 7.0:
+		print("WSFIGHT %.1f led %s: %s" % [_t, _lead, "ON HIM" if _lead_t <= 7.0 else "NOT"])
+		_lead = ""
+		return false
+	var act = _b.h2.act
+	var t: float = act["t"] if act != null else 0.0
+	var off: Vector2 = h.world - _b.world
+	var by: Vector2 = off.normalized() if off.length() > 0.1 else Vector2(1, 0)
+	match _lead:
+		"power":
+			# (close by him while the third is aimed, and out from under it as it comes)
+			if _b.h2._id() == "wsboss:power" and t > 1.6:
+				var third := float(WX.D()["slams"][2])
+				_walk(_b.world + by * 1.35 - h.world if t < third - 0.3 else by * 3.0, 0.15)
+				return true
+		"flame":
+			for p in M._monsters.perils.list:
+				if str(p.get("a1", "")) == "wsboss:meteor" and int(p.get("aim", 0)) == 2 and float(p["t"]) < 0.0 and Vector2(p["x"], p["y"]).distance_to(_b.world) < 1.7:
+					_walk(by.rotated(0.5) * 3.0, 0.1)
+					return true
+			if off.length() > 1.45:
+				_walk(_b.world + by * 1.3 - h.world, 0.1)
+				return true
+		"lightning":
+			for p in M._monsters.perils.list:
+				if str(p.get("a1", "")) == "wsboss:orb" and float(p["t"]) > 0.4:
+					var q := Vector2(p["x"], p["y"])
+					var way: Vector2 = (_b.world - q).normalized()
+					var goal: Vector2 = _b.world + way * 2.7
+					# (round him, not through him)
+					if way.dot(by) < 0.3:
+						goal = _b.world + by.rotated((1.0 if by.cross(way) >= 0.0 else -1.0) * 0.9) * 2.6
+					_walk(goal - h.world, 0.3)
+					return true
+		"frost", "poison":
+			if _b.h2._id() != "wsboss:charge":
+				_walk(_goal() - h.world, 0.25)
+				return true
+	return false
+
+
+var _had := 0
+var _was_id := ""
+
+
+func _strike(i: int) -> bool:
+	return i < MELDS.size() and str(MELDS[i]).ends_with("!")
+
+
+## Where he waits for the boar's charge, so that its way lies over his ice, or through his thorns.
+func _goal() -> Vector2:
+	if _lead == "frost":
+		return _b.world + _ice * 5.2
+	var best := Vector2.ZERO
+	var near := 99.0
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) == "wsboss:trap" and float(p["a"]) == 0.0 and float(p["t"]) > 0.0:
+			var q := Vector2(p["x"], p["y"])
+			var d: Vector2 = q - _b.world
+			var g: Vector2 = q + d.normalized() * 2.2
+			if d.length() < 1.8 or not WX.on_arena(g.x, g.y, 0.8):
+				continue
+			if g.distance_to(h.world) < near:
+				near = g.distance_to(h.world)
+				best = g
+	return best if best != Vector2.ZERO else h.world
 
 
 func _walk(way: Vector2, near: float) -> void:
@@ -148,11 +242,15 @@ func _direct() -> void:
 			_said.append("%.1f %s%s" % [_t, id.trim_prefix("wsboss:"), (" " + _b.h2.meld_of()) if id == "wsboss:meld" else ""])
 			print("WSFIGHT %s, his life %d%%, the hero's %d%%" % [_said[-1], roundi(100.0 * _b.life / _b.max_life), roundi(100.0 * h.life / h.max_life)])
 			if id == "wsboss:meld":
+				if _strike(_melds):
+					_lead = "meld"
+					_lead_t = 0.0
+					_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 				_melds += 1
 	# --- his life, no lower than his order has come
 	var foot: bool = not _b.h2.in_saddle()
 	if not foot:
-		var least := 1.0 - 0.47 * float(_next) / SADDLE.size()
+		var least := 1.0 - 0.47 * float(_next) / maxi(1, SADDLE.size())
 		var done: bool = _next >= SADDLE.size() and act == null and int(A.get("runs", 0)) == 0 and int(A.get("windNext", 0)) == 0
 		# (all of them seen: the hero to the middle of the floor first, his last charge down it)
 		if done and not _lure and int(A.get("fallDue", 0)) == 0:
@@ -169,14 +267,14 @@ func _direct() -> void:
 			_b.life = _b.max_life * (0.5 if done else least) if done or _b.life < _b.max_life * least else minf(_b.life, _b.max_life * (least + 0.06))
 	else:
 		var over: bool = _melds >= MELDS.size() and act == null and float(A.get("clock", 0.0)) > float(A.get("meldUntil", 0.0)) + 1.2
-		var least := 0.5 - 0.2 * _melds
+		var least := 0.5 - 0.42 * _melds / maxi(1, MELDS.size())
 		_b.life = maxf(1.0 if over and _b.h2._id() != "wsboss:death" else _b.life, _b.max_life * least if not over else 1.0) if not int(A.get("dying", 0)) else _b.life
 		if not over:
-			_b.life = minf(_b.life, _b.max_life * (least + (0.12 if _melds > 0 else 0.0)))
+			_b.life = minf(_b.life, _b.max_life * (least + (0.06 if _melds > 0 else 0.0)))
 	# --- his next
 	if act != null or foot:
 		if foot and act == null and _melds < MELDS.size():
-			A["want"] = (WX.D()["meldIds"] as Array).find(MELDS[_melds]) + 1
+			A["want"] = (WX.D()["meldIds"] as Array).find(str(MELDS[_melds]).trim_suffix("!")) + 1
 		A["wait"] = minf(float(A.get("wait", 0.0)), 0.3)
 		return
 	if int(A.get("runs", 0)) > 0 or int(A.get("fallDue", 0)) != 0:
@@ -186,7 +284,21 @@ func _direct() -> void:
 		A["wait"] = 0.2
 	if int(A.get("windNext", 0)) != 0 or _next >= SADDLE.size() or float(A["wait"]) > 0.12:
 		return
-	var id: String = SADDLE[_next]
+	var id: String = str(SADDLE[_next]).trim_suffix("!")
+	var led: bool = str(SADDLE[_next]).ends_with("!")
+	if led and id == "charge":
+		if _lead == "":
+			_lead = _was_id if _was_id in ["frost", "poison"] else "frost"
+			_lead_t = 0.0
+			_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
+		if h.world.distance_to(_goal()) > 0.6 and _lead_t < 3.2:
+			A["wait"] = 0.1
+			return
+	elif led:
+		_lead = id
+		_lead_t = 0.0
+		_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
+	_was_id = id
 	# (a blow close by waits for him to be there; his other moves do not)
 	if id in ["gore", "stomp"] and h.world.distance_to(_b.world) > 2.6:
 		A["wait"] = 0.1
@@ -200,6 +312,109 @@ func _direct() -> void:
 	A["fx"] = _b.face.x
 	A["fy"] = _b.face.y
 	_b.h2.start_act(_b, _b.h2.acts(), WX.ix(id), h)
+	if id == "frost":
+		_ice = _b.face
+
+
+## HOW OFTEN EACH MOVE HITS (`--film=casts --hand=good|careless --part=saddle|foot --class=<c> --cap=<s> [--kite=6]`): his moves in turn, his life and the hero's held; of every one
+## how many were used and how many struck him.
+var _casts := []
+var _pool := []
+
+
+func _cast() -> void:
+	if not is_instance_valid(_b) or _b.dead or _b.waits or _b.cine != null:
+		return
+	_t += M.get_process_delta_time()
+	h.life = maxf(h.life, h.max_life * 0.8)
+	var foot: bool = M._arg("part") == "foot"
+	var A: Dictionary = _b.h2.a1
+	if foot and _b.h2.in_saddle():
+		A["foot"] = 1
+	_b.life = _b.max_life * (0.4 if foot else 0.9)
+	if M._arg("kite") != "":
+		# (one who strikes from afar and never comes near)
+		(func():
+			var off: Vector2 = h.world - _b.world
+			if h.auto_attack or h.auto_dir == Vector2.ZERO:
+				var far := float(M._arg("kite"))
+				h.auto_attack = off.length() > far - 1.0
+				if not h.auto_attack:
+					var C := Vector2(float(WX.place()["cx"]), float(WX.place()["cy"]))
+					var way: Vector2 = off.normalized()
+					if not WX.on_arena(h.world.x + way.x, h.world.y + way.y, 0.7):
+						way = (C - h.world).normalized().rotated(1.1) if way.cross(C - h.world) > 0.0 else (C - h.world).normalized().rotated(-1.1)
+					h.auto_dir = Iso.to_screen(way.x, way.y).normalized()).call_deferred()
+	var act = _b.h2.act
+	if act != null:
+		if not is_same(act, _was):
+			_was = act
+			var id: String = _b.h2._id().trim_prefix("wsboss:")
+			_casts.append([id if id != "meld" else _b.h2.meld_of(), _bt()])
+		return
+	var L: Array = ["charge", "charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"] if not foot else WX.D()["meldIds"].duplicate()
+	if _pool.is_empty():
+		L.shuffle()
+		_pool = L
+	A["spentNext"] = 0
+	if foot:
+		if float(A.get("clock", 0.0)) < float(A.get("meldUntil", 0.0)) + 0.3:
+			return
+		A["meld"] = (WX.D()["meldIds"] as Array).find(_pool.pop_back())
+	else:
+		if float(A.get("wait", 0.0)) > 0.1:
+			return
+		if _pool[-1] in ["gore", "stomp"] and h.world.distance_to(_b.world) > 2.8:
+			if _pool.any(func(x): return not x in ["gore", "stomp"]):
+				_pool.push_front(_pool.pop_back())
+				return
+		A["runs"] = 0
+		A["run"] = 0
+		A["windNext"] = 0
+		var id: String = _pool.pop_back()
+		_b.face = (h.world - _b.world).normalized()
+		_b.h2.start_act(_b, _b.h2.acts(), WX.ix(id), h)
+		return
+	_b.h2.start_act(_b, _b.h2.acts(), WX.ix("meld"), h)
+
+
+func _bt() -> float:
+	return _t
+
+
+func casts() -> void:
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 1)
+	before_fight = func() -> void:
+		_t = 0.0
+		for x in M._monsters.list:
+			if is_instance_valid(x) and x.kind == "wsboss":
+				_b = x
+		M.get_tree().process_frame.connect(_cast)
+	var rec: Dictionary = await _fight(M._arg("class"), 20, M._arg("hand"), float(M._arg("cap")))
+	var N := {}
+	for c in _casts:
+		N[c[0]] = N.get(c[0], [0, 0, 0.0, 0.0])
+		N[c[0]][0] += 1
+	for q in rec["blows"]:
+		var mv := str(q["mv"]).trim_prefix("wsboss:")
+		mv = {"zap": "lightning", "burning": "flame"}.get(mv, mv)
+		var last = null
+		for c in _casts:
+			if float(c[1]) <= float(q["t"]) + 0.05 and (c[0] == mv or (mv == "slam" and N.has(c[0]) and not c[0] in ["spent", "winded"])):
+				last = c
+		if last == null:
+			N[mv] = N.get(mv, [0, 0, 0.0, 0.0])
+			continue
+		if mv == "slam":
+			N["(the slam's ring)"] = N.get("(the slam's ring)", [0, 0, 0.0, 0.0])
+			N["(the slam's ring)"][1] += 1
+			continue
+		if last.size() < 3:
+			last.append(1)
+			N[mv][1] += 1
+		N[mv][2] += float(q["share"])
+		N[mv][3] = maxf(N[mv][3], float(q["top"]))
+	print("WSCASTS " + JSON.stringify({"hand": M._arg("hand"), "class": M._arg("class"), "kite": M._arg("kite"), "secs": rec["t"], "broken": _b.h2.a1.get("brokeN", 0) if is_instance_valid(_b) else 0, "turned": _b.h2.a1.get("turnedBy", []) if is_instance_valid(_b) else [], "n": N}))
 
 
 func fight(main, hero, d: String) -> void:
@@ -207,13 +422,23 @@ func fight(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	kind = "wsboss"
+	if M._arg("film") == "casts":
+		await casts()
+		return
 	before_fight = _here
+	var F: Array = FILMS[M._arg("film") if M._arg("film") != "" else "fight"]
+	SADDLE = F[0]
+	MELDS = F[1]
+	if M._arg("soundlog") != "":
+		_log = SfxLog.put_on(M, func() -> float: return (Engine.get_frames_drawn() - _from) / 30.0)
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 4242)
-	var rec: Dictionary = await _fight("warrior", 20, "good", 100.0)
+	var rec: Dictionary = await _fight(M._arg("class") if M._arg("class") != "" else "warrior", 20, "good", float(M._arg("cap")) if M._arg("cap") != "" else 110.0)
 	await M._wait(1.0)
 	if M._arg("frames") != "":
 		RenderingServer.frame_post_draw.disconnect(_keep)
 	print("WSFIGHT TO %d" % Engine.get_frames_drawn())
+	if _log != null:
+		_log.write(M._arg("soundlog"))
 	print("WSFIGHT %s in %.1f s; the hero fell %d times, %d flasks, %d dodges; struck: %s" % ["HE IS DEAD" if rec.get("won") else "NOT WON", rec.get("t", 0.0), rec.get("falls", 0), rec.get("flasks", 0),
 		rec.get("evades", 0), ", ".join(rec.get("blows", []).map(func(x): return "%.1f %s" % [x["t"], str(x["mv"]).trim_prefix("wsboss:")]))])
 	print("WSFIGHT the most of his pictures held %.1f MB; the longest frame %.0f ms" % [_most, _slow])

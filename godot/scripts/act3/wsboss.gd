@@ -30,6 +30,7 @@ const DIR := "res://assets/act3/"
 const WSM := preload("res://scripts/act3/ws_marks.gd")
 ## (HE ANEW, behind his switch, off: what is new in his rules is there, and asked here with `AR.on()`)
 const AR := preload("res://scripts/act3/ws_anew_rules.gd")
+const Snd := preload("res://scripts/act3/ws_anew_sounds.gd")
 ## (his own lines, said over him and aloud: no generic call-outs: act1.gd start_act)
 const CALLS := {}
 ## HIS WORDS' LINES, each said as its move begins so it is heard coming (his words, 13 Nov 2026: “The attack lines are too long
@@ -492,6 +493,14 @@ func end(m, a: Dictionary, _hero) -> void:
 			a1["fy"] = m.face.y
 
 
+## (HE ANEW: a sound of his own name, ws_anew_sounds.gd; else today's)
+static func sound(m, name: String, vol: float) -> void:
+	if AR.on():
+		Snd.play(m.mgr.sfx, Snd.of(m.h2, name, vol))
+	else:
+		m.mgr.sfx.play(name, linear_to_db(vol))
+
+
 ## (he pulls the first two blows of his hammer off himself: no nearer him than HAMMER.off)
 func _pulled_off(m) -> void:
 	var q := Vector2(float(a1["hx"]), float(a1["hy"]))
@@ -585,6 +594,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var lanes := {"n": ln, "a0": base, "gw": sz(m, "slam", "gap", 1.0), "ox": m.world.x, "oy": m.world.y}
 				a1["lanes"] = lanes
 				peril(m, "wsboss:slamlanes", m.world, {"fx": fx, "fy": fy, "dur": mk + float(place()["floor"]) * 2.0 / float(TU2("ring")["pace"]), "mk": mk, "lanes": lanes})
+			if AR.on() and at.call(float(M["slam"]) - 0.25):
+				sound(m, "wsn_meet", 1.0)
 			if not at.call(float(M["slam"])):
 				return
 			var mi := meld_of()
