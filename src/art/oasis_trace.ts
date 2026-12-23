@@ -210,7 +210,7 @@ function lit(W: World, s: Solid | null, x: number, y: number, z: number, out: Do
   }
   const drift = 0.74 + 0.52 * vn(x * 1.1 + z, y * 1.1 - z, 12);
   warm *= (0.55 + 0.45 * near) * drift;
-  pink *= (0.55 + 0.45 * near) * drift;
+  pink *= (0.55 + 0.45 * near) * (0.35 + 1.3 * vn(x * 0.75 + z, y * 0.75 - z, 13));
   if (o.metal) {
     // brass: a dark thing that shows the light round it in hard bands
     const rx = SX - 2 * (SX * nx + SX * ny + SZ * nz) * nx, ry = SX - 2 * (SX * nx + SX * ny + SZ * nz) * ny, rz = SZ - 2 * (SX * nx + SX * ny + SZ * nz) * nz;

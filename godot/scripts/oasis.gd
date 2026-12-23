@@ -46,7 +46,7 @@ void vertex() {
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	float f = 0.86 + 0.09 * sin(TIME * (5.0 + c.x * 4.0) + c.x * 40.0) + 0.05 * sin(TIME * 17.0 + c.x * 90.0);
-	float a = r < 0.3 * f ? 0.3 : (r < 0.6 * f ? 0.16 : (r < f ? 0.07 : 0.0));
+	float a = r < 0.3 * f ? 0.28 : (r < 0.6 * f ? 0.12 : (r < f ? 0.04 : 0.0));
 	COLOR = vec4(mix(vec3(1.0, 0.62, 0.24), vec3(1.0, 0.42, 0.46), c.y), a);
 }
 """

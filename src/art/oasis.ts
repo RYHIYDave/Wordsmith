@@ -137,7 +137,7 @@ function street(): Place {
   cage(W, 6.6, Y + 0.95, 0, 0.42); cage(W, 7.4, Y + 1.0, 0, 0.34); cage(W, 7.0, Y + 0.7, 0.75, 0.3);
   jar(W, -0.6, Y + 0.7, 0.55, 0); jar(W, 0.1, Y + 0.55, 0.42, 1); jar(W, -7.2, Y + 0.7, 0.5, 2); jar(W, 10.4, Y + 0.9, 0.5, 3); jar(W, 11.1, 5.3, 0.5, 0); jar(W, -2.2, 5.6, 0.45, 1);
   W.ground = groundOf({ laid: [{ x: -4.2, y: Y + 1.4, a: 0.05, w: 2.6, h: 1.5, seed: 4 }, { x: 9.2, y: 3.9, a: 1.45, w: 3.4, h: 1.6, seed: 12 }, { x: -7, y: 2.0, a: 0.3, w: 3.2, h: 1.7, seed: 6 }], spilt: [[-5.2, 4.6, 0.8, 1, 0.3, -0.95], [3.8, -2.6, 0.7, 0, 0.5, 0.86]] });
-  return { W, name: 'street', walls, foes: FOES([['skeleton', 4.5, 0.5], ['skeleton', 5.6, 1.6], ['skeleton', 6.2, -0.6], ['brute', 8.2, 0.6], ['archer', 9.6, -1.6], ['archer', 10.6, 2.4], ['cultist', 7.3, 2.6], ['skeleton', 5.0, 3.0], ['scorpion', 3.4, 2.2], ['scorpion', 6.8, 4.0], ['skeleton', 9.8, 1.0], ['cultist', 11.6, 0.4], ['skeleton', 12.4, 1.8], ['brute', 13.6, 0.2], ['skeleton', -6.4, 0.4], ['scorpion', -7.6, 1.6], ['skeleton', -8.6, -0.6], ['skeleton', -5.2, -1.8], ['archer', -10.6, 0.6], ['cultist', -9.4, 2.4]]) };
+  return { W, name: 'street', walls, foes: FOES([['skeleton', 4.5, 0.5], ['skeleton', 5.6, 1.6], ['skeleton', 6.2, -0.6], ['brute', 8.2, 0.6], ['archer', 6.6, -2.4], ['archer', 11.8, 3.4], ['cultist', 7.3, 2.6], ['skeleton', 5.0, 3.0], ['scorpion', 3.4, 2.2], ['scorpion', 3.4, 4.6], ['skeleton', 9.8, 1.0], ['cultist', 5.2, 4.2], ['skeleton', 12.4, 1.8], ['brute', 6.4, 5.0], ['skeleton', -6.4, 0.4], ['scorpion', -7.6, 1.6], ['skeleton', -8.6, -0.6], ['skeleton', -5.2, -1.8], ['archer', -10.6, 0.6], ['cultist', -9.4, 2.4]]) };
 }
 
 /** THE POOL: palms, the sky in it. */
@@ -198,25 +198,25 @@ function bazaar(): Place {
   blaze(W, bx + 1.5, by - 1.6, 0, 0.85, 3); blaze(W, bx + 3.0, by - 0.3, 0, 0.5, 4); W.lamp(bx + 0.8, by - 1, 2.8, 6.5, 1.1, 0, true);
   goods(W, 2, bx - 1.4, by - 0.9, 0, 'x', 1.8, 9);
   // the long cloth over the way: burning through, a sheet of it coming down
-  cloth(W, { a: [-6.6, -7.4, 4.0], b: [-7.6, 6.0, 3.1], w: 2.9, sag: 0.6, seed: 13, dye: 2, to: 4, burn: 0.36 });
+  cloth(W, { a: [-6.6, -7.4, 4.0], b: [-7.6, 6.0, 3.1], w: 2.9, sag: 0.6, seed: 13, dye: 2, to: 4, burn: 0.42 });
   cloth(W, { a: [-6.2, 1.9, 1.5], b: [-7.6, 4.5, 0.55], w: 2.1, sag: -0.18, seed: 14, dye: 2, to: 4, burn: 0.45 });
   W.lamp(-7.2, 3, 1.6, 5.2, 1.05, 0, true);
   // the one he has just been thrown through: its poles over, its spice in the air
-  const sx = 3.4, sy = 2.6;
+  const sx = 4.9, sy = 3.9;
   W.next(); pole(W, sx - 1.2, sy - 0.5, 1.9, sx - 2.0, sy - 1.3); pole(W, sx + 1.3, sy + 0.4, 1.4, sx + 2.6, sy + 1.2); pole(W, sx + 1.0, sy - 0.7, 0.4, sx + 2.7, sy - 1.2);
   cloth(W, { a: [sx - 1.9, sy - 1.1, 1.75], b: [sx + 1.6, sy + 0.2, 0.18], w: 1.9, sag: -0.1, seed: 15, dye: 1, to: 3, roof: false });
   planks(W, sx + 0.8, sy + 1.0, 9, 3.2, 5);
   puff(W, sx + 1.5, sy + 1.2, 0.9, 0.62, 0, 3); puff(W, sx + 2.5, sy + 0.5, 0.75, 0.5, 1, 5); puff(W, sx + 0.5, sy + 1.9, 0.55, 0.42, 2, 7);
   blaze(W, sx - 1.5, sy - 0.2, 0, 0.36, 8); W.lamp(sx + 1.4, sy + 2.0, 2.2, 5.4, 0.9);
   spice(W, sx - 0.3, sy + 1.5, 0, 0.4, 3);
-  for (const [x, y, z, s, c] of [[1.2, 4.4, 0, 1, 0], [2.2, 5.4, 0, 2, 0], [0.4, 5.8, 0, 3, 1], [5.4, 4.6, 0, 4, 0], [6.6, 3.8, 0.35, 5, 0], [3.4, 6.2, 0, 6, 1], [-1.6, 5.2, 0, 8, 0]]) melon(W, x, y, z, 0.27, s, !!c);
-  ware(W, 1, 6.4, 2.2, 0.9, 0.36, 1, 1.1); ware(W, 0, 4.8, 0.6, 1.25, 0.42, 2, 0.9); ware(W, 3, 0.2, 3.4, 0.2, 0.36, 2.4, 1.3); ware(W, 2, 7.4, 1.0, 0, 0.36);
+  for (const [x, y, z, s, c] of [[2.6, 5.4, 0, 1, 0], [3.2, 6.8, 0, 2, 0], [1.6, 6.6, 0, 3, 1], [7.0, 5.8, 0, 4, 0], [8.2, 5.0, 0.35, 5, 0], [4.9, 7.4, 0, 6, 1], [-0.6, 6.2, 0, 8, 0]]) melon(W, x, y, z, 0.27, s, !!c);
+  ware(W, 1, 7.8, 3.4, 0.9, 0.4, 1, 1.1); ware(W, 0, 6.2, 1.8, 1.25, 0.48, 2, 0.9); ware(W, 3, 0.2, 3.4, 0.2, 0.36, 2.4, 1.3); ware(W, 2, 7.4, 1.0, 0, 0.36);
   jar(W, 8.2, -2.4, 0.55, 0); jar(W, 9.0, -2.0, 0.45, 1); jar(W, -4.4, -6.3, 0.5, 2);
   rolled(W, -3.6, 8.4, 0, 0.5, 2, 0.22, 3); rolled(W, 9.6, 7.4, 0, -0.5, 2, 0.22, 7);
   string(W, [-4, -7.7, 3.7], [-13, -3, 3.3], 0.6, 5, 71); string(W, [1.2, -7.8, 3.7], [11.2, -8.0, 3.9], 0.7, 6, 72); string(W, [-13, 1.6, 3.0], [-9.4, 11.6, 2.4], 0.5, 5, 73); string(W, [17.4, -8, 3.6], [12.9, 4.0, 2.4], 0.5, 6, 74);
   W.next(); pole(W, -9.4, 11.6, 2.5);
   W.ground = groundOf({ laid: [{ x: -4, y: 0.6, a: 0.5, w: 3.6, h: 1.9, seed: 2 }, { x: 9.4, y: 5.4, a: -0.3, w: 3.4, h: 1.8, seed: 13 }], spilt: [[sx + 0.9, sy + 1.3, 1.5, 0, 0.7, 0.7], [sx + 1.7, sy + 0.1, 1.1, 1, 0.95, 0.1], [sx - 0.4, sy + 2.2, 0.9, 2, 0.1, 1], [-2.2, -3.8, 0.8, 1, 0.2, 1]], burnt: [[bx + 1.8, by - 1, 2.6], [-7.2, 4.2, 1.5]] });
-  return { W, name: 'bazaar', walls, foes: FOES([['skeleton', 3.6, -1.0], ['skeleton', 5.2, -0.6], ['brute', 7.6, 0.2], ['cultist', 6.6, -2.4], ['skeleton', 2.6, -2.6], ['scorpion', 1.6, -4.2], ['archer', 10.4, -1.6], ['archer', 9.8, 1.8], ['skeleton', -3.0, -2.2], ['skeleton', -4.4, -1.0], ['scorpion', -2.8, 2.8], ['brute', -5.0, -3.8], ['skeleton', -4.2, 4.6], ['cultist', -9.0, -1.2], ['skeleton', -0.8, 7.4], ['skeleton', 4.8, 8.0], ['archer', 8.4, 9.2], ['skeleton', 1.8, 8.8], ['scorpion', 6.4, 6.8], ['skeleton', 11.0, 3.8]]) };
+  return { W, name: 'bazaar', walls, foes: FOES([['skeleton', 3.6, -1.0], ['skeleton', 5.2, -0.6], ['brute', 7.6, 0.2], ['cultist', 6.6, -2.4], ['skeleton', 2.6, -2.6], ['scorpion', 1.6, -4.2], ['archer', 10.4, -1.6], ['archer', 9.8, 1.8], ['skeleton', -3.0, -2.2], ['skeleton', -4.4, -1.0], ['scorpion', -2.8, 2.8], ['brute', -5.0, -3.8], ['skeleton', -4.2, 4.6], ['cultist', -9.0, -1.2], ['skeleton', -0.8, 7.4], ['skeleton', 3.0, 9.0], ['archer', 8.4, 9.2], ['skeleton', 1.8, 8.8], ['scorpion', 0.4, 4.4], ['skeleton', 11.0, 3.8]]) };
 }
 
 /** THE BAZAAR'S SQUARE, laid round (cx, cy): the heap of brass in its middle, on it the lamp. `lost`: the fight, everything alight. */
@@ -238,7 +238,7 @@ function square(name: string, cx: number, cy: number, lost: boolean): Place {
   hungCarpet(W, 'y', X(-3.2), Y(-11.4), 0.6, 2.8, 1.1, 5); hungCarpet(W, 'y', X(3.5), Y(-11.5), 0.6, 2.9, 1.2, 9); hungCarpet(W, 'x', Y(-3.1), X(-14), 0.6, 3, 1.1, 2); hungCarpet(W, 'x', Y(3.9), X(-14), 0.6, 2.9, 1.2, 14);
   heap(W, cx, cy, lost ? 1.85 : 2.05, 0.95, 7, 30); walls.push([cx - 1.2, cy - 1.2, cx + 1.2, cy + 1.2]);
   // THE LAMP: small, plain, dull; no brass of its own shine
-  if (!lost) {
+  {
     W.next();
     const lx = cx + 0.05, ly = cy + 0.05, lz = 0.98, s = 0.42, dull = hex('#a8a490');
     W.add([lx - 1.05, ly - 1.05, lz - 0.1, lx + 1.05, ly + 1.05, lz + 0.9], (px, py, pz) => {
@@ -279,15 +279,15 @@ function square(name: string, cx: number, cy: number, lost: boolean): Place {
     W.sky = 0.95;
     // WHAT HE FLINGS: a stall, whole, over the hero's head, and all that was on it
     const at = (sx: number, sy: number, z: number): RGB => { const d = (sy + z * 39.2) / 16, e = sx / 32; return [(d + e) / 2, (d - e) / 2, z]; };
-    const f = at(-88, -150, 6.6);
-    W.next().add([f[0] - 1.7, f[1] - 1.7, f[2] - 1.5, f[0] + 1.7, f[1] + 1.7, f[2] + 1.5], set(f[0], f[1], f[2], -0.35, -0.5, (a, b, c) => Math.min(box(a, b, c, 1.15, 0.5, 0.06), box(a, b, c + 0.36, 1.05, 0.42, 0.32), box(a - 1.05, b - 0.42, c - 0.75, 0.05, 0.05, 0.8), box(a + 1.05, b - 0.42, c - 0.5, 0.05, 0.05, 0.55), box(a - 1.05, b + 0.42, c - 0.9, 0.05, 0.05, 0.95))), (o, x, y) => { o.c = Math.floor((x - y) * 2.4 + 60) % 2 ? hex('#c03038') : hex('#e4d4b8'); o.lift = 0.12; });
+    const f = at(-104, -128, 6.8); W.next(); blaze(W, f[0] + 0.7, f[1] + 0.2, f[2] + 0.1, 0.5, 31);
+    W.next().add([f[0] - 1.7, f[1] - 1.7, f[2] - 1.5, f[0] + 1.7, f[1] + 1.7, f[2] + 1.5], set(f[0], f[1], f[2], -0.35, -0.5, (a, b, c) => Math.min(box(a, b, c, 1.15, 0.5, 0.06), box(a, b, c + 0.36, 1.05, 0.42, 0.32), box(a - 1.05, b - 0.42, c - 0.75, 0.05, 0.05, 0.8), box(a + 1.05, b - 0.42, c - 0.5, 0.05, 0.05, 0.55), box(a - 1.05, b + 0.42, c - 0.9, 0.05, 0.05, 0.95))), (o, x, y) => { o.c = Math.floor((x - y) * 2.4 + 60) % 2 ? hex('#f0a028') : hex('#f4ecd8'); o.lift = 0.34; });
     const g = at(-215, -165, 6.6);
     cloth(W, { a: [g[0] - 0.4, g[1] - 1.1, g[2] + 0.5], b: [g[0] + 0.9, g[1] + 1.4, g[2] - 0.5], w: 2.2, sag: -0.35, seed: 31, dye: 1, to: 0, burn: 0.35 });
     ([[-330, -90, 4.6, 0], [-372, -140, 5.4, 1], [-290, -58, 4.0, 2], [-150, -98, 5.0, 3], [-58, -168, 6.0, 4], [-345, -205, 6.0, 5]] as const).forEach(([sx, sy, z, k]) => { const q = at(sx, sy, z); if (k < 3) melon(W, q[0], q[1], q[2], 0.26, k + 2, k === 1); else ware(W, [1, 0, 3][k - 3], q[0], q[1], q[2], 0.42, k, 0.8 + k * 0.3); });
     puff(W, ...at(-290, -105, 5.0), 0.55, 5, 3); puff(W, ...at(-238, -82, 4.6), 0.42, 0, 6);
     for (const [x, y, z, r, k] of [[-11.0, -13.2, 4.6, 1.2, 21], [-5.6, -12.8, 4.6, 0.9, 22], [6.4, -13.4, 4.3, 1.3, 23], [11.2, -13.0, 3.7, 1.0, 24], [-15.2, -6.6, 4.4, 1.2, 25], [-15.4, 5.6, 3.9, 1.1, 26]]) blaze(W, X(x), Y(y), z, r, k);
     djinn(W, cx, cy);
-    foes = FOES([['skeleton', -3.2, 1.4], ['skeleton', -4.4, 0.2], ['cultist', -4.8, 2.6], ['skeleton', -1.6, 4.6], ['scorpion', 0.6, 4.4], ['skeleton', -3.0, 4.0], ['archer', -6.4, 1.6], ['brute', -6.0, 4.6], ['skeleton', 1.6, 6.4], ['skeleton', 0.2, 7.4], ['archer', -1.6, 7.2], ['scorpion', -2.8, -1.6], ['skeleton', -4.6, -2.2], ['cultist', -7.6, 3.6], ['skeleton', 2.8, 8.6], ['skeleton', -7.4, -0.6], ['brute', 3.4, -6.4], ['skeleton', 1.8, -6.0], ['archer', 5.4, -7.0], ['skeleton', -0.6, -4.6]]);
+    foes = FOES([['skeleton', -3.2, 1.4], ['skeleton', -4.4, 0.2], ['cultist', -4.8, 2.6], ['skeleton', -1.6, 4.6], ['scorpion', 0.8, 5.0], ['skeleton', -3.0, 4.0], ['archer', -6.4, 1.6], ['brute', -6.0, 4.6], ['skeleton', 1.6, 6.4], ['skeleton', 0.2, 7.4], ['archer', -1.6, 7.2], ['scorpion', -5.4, -3.4], ['skeleton', -4.6, -2.2], ['cultist', -7.6, 3.6], ['skeleton', 2.8, 8.6], ['skeleton', -7.4, -0.6], ['brute', 3.4, -6.4], ['skeleton', 1.8, -6.0], ['archer', 5.4, -7.0], ['skeleton', -0.6, -4.6]]);
   }
   W.ground = groundOf(G);
   return { W, name, walls, foes };

@@ -246,7 +246,7 @@ export function cloth(W: World, K: Cloth): void {
       o.two = true;
       if (burn > 0) {
         const q = eaten(t, v);
-        if (q > -0.016) { o.e = q > -0.006 ? EMBERS[4] : EMBERS[3]; o.fire = vn(p * 1.7, v * 1.7, seed + 44) > 0.42 ? 1 : 0; return; }
+        if (q > -0.016) { o.e = q > -0.006 ? EMBERS[4] : EMBERS[3]; o.fire = vn(p * 1.7, v * 1.7, seed + 44) > 0.3 ? 3 : 1; return; }
         if (q > -0.028) { o.e = EMBERS[2]; return; }
         if (q > -0.085) { o.c = [0.16, 0.11, 0.12]; return; }
         if (q > -0.12) { o.c = mul(main, 0.42); return; }

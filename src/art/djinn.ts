@@ -39,12 +39,12 @@ export function djinn(W: World, cx: number, cy: number): void {
     o.e = HOT[Math.min(5, Math.floor(v * 6.2))];
     if (nz > -0.1 && m > 1 - licks) o.fire = 4;
   };
-  const tail = (t: number): V => [0.34 * Math.sin(t * 5.4) * (1 - t * 0.5), 0.3 * Math.cos(t * 5.4) * (1 - t) - 0.1 * t, 1.15 + 2.7 * t];
+  const tail = (t: number): V => [-0.72 * (1 - t) ** 3 + 0.62 * Math.sin(t * 5.6) * t ** 0.6 * (1 - t) ** 0.7, 0.34 * Math.cos(t * 5.6) * (1 - t) * t - 0.1 * t, 1.46 + 2.4 * t];
   add([0, 0, 3.6], 2.3, 3.2, 2.7, (a, b, z) => {
     const wob = 0.1 * (vn3(a * 2.4, b * 2.4, z * 1.5, 95) - 0.5);
     let d = 9;
     if (z < 4.4) {
-      for (let i = 0; i < 9; i++) { const p = tail(i / 9), q = tail((i + 1) / 9); const r0 = 0.12 + 0.72 * (i / 9) ** 1.25, r1 = 0.12 + 0.72 * ((i + 1) / 9) ** 1.25; d = Math.min(d, rod(a, b, z, p[0], p[1], p[2], q[0], q[1], q[2], r0, r1)); }
+      for (let i = 0; i < 9; i++) { const p = tail(i / 9), q = tail((i + 1) / 9); const r0 = 0.09 + 0.75 * (i / 9) ** 1.5, r1 = 0.09 + 0.75 * ((i + 1) / 9) ** 1.5; d = Math.min(d, rod(a, b, z, p[0], p[1], p[2], q[0], q[1], q[2], r0, r1)); }
       const an = Math.atan2(b, a);
       d += 0.13 * Math.sin(an * 3 + z * 5.2) * clamp((z - 1.2) / 1.2);
     }
@@ -96,7 +96,7 @@ export function djinn(W: World, cx: number, cy: number): void {
       else if (k > 0.5 && k < 0.8 && Math.abs(k - 0.65) < 0.12 * Math.abs(Math.sin(an * 6))) o.c = [0.72, 0.58, 0.6];
     });
   };
-  plate([-0.05, 0.98, 4.86], [-0.02, 1, 0.3], 0.86, 0.16);
+  plate([0.05, 0.98, 4.72], [-0.02, 1, 0.3], 0.86, 0.16);
   for (let i = -2; i < 3; i++) plate([i * 0.42, 0.93 - 0.07 * i * i, 3.62 + 0.03 * i * i], [i * 0.36, 1, 0.1], 0.27, 0.05);
   plate([-1.72, 0.22, 5.86], [-0.62, 0.42, 0.9], 0.86, 0.26); plate([-2.02, 0.42, 5.38], [-0.9, 0.6, 0.35], 0.6, 0.16);
   plate([1.72, 0.22, 5.76], [0.62, 0.5, 0.9], 0.88, 0.26); plate([2.08, 0.4, 5.22], [0.85, 0.7, 0.4], 0.62, 0.16);
@@ -151,7 +151,7 @@ export function djinn(W: World, cx: number, cy: number): void {
     const [a, b] = into(x, y), p = (a - HX) / HS, q = (b - HB) / HS, h = (z - HZ) / HS;
     if (q > 0.1) {
       // the grin: a wide crescent up to the cheekbones, its teeth white-hot
-      const mid = -0.5 + 0.62 * p * p, w = 0.6, open = 0.25 * Math.sqrt(Math.max(0, 1 - (p / w) ** 2)) * (1 + 0.15 * p);
+      const mid = -0.5 + 0.62 * p * p, w = 0.62, open = 0.29 * Math.sqrt(Math.max(0, 1 - (p / w) ** 2)) * (1 + 0.15 * p);
       const g = Math.abs(h - mid) - open;
       if (Math.abs(p) < w && g < 0) { const tooth = Math.abs(((p * 5.2 + 40) % 1) - 0.5) > 0.42 || Math.abs(h - mid) < 0.022; o.e = tooth ? HOT[2] : g < -0.045 ? hex('#fffdf0') : HOT[4]; return; }
       if (Math.abs(p) < w + 0.05 && g < 0.06) { o.e = HOT[1]; return; }
@@ -164,8 +164,8 @@ export function djinn(W: World, cx: number, cy: number): void {
     o.e = v > 0.5 ? hex('#6c2054') : v > 0.24 ? hex('#401440') : hex('#220c2a');
   });
   // moustache and beard of flame
-  for (const s of [-1, 1]) add([HX + s * 0.5, HB + 0.9, HZ - 0.3], 1.0, 0.75, 0.65, (a, b, z) => { const p = ((a - HX) * s) / HS, q = (b - HB) / HS, h = (z - HZ) / HS; return Math.min(rod(p, q, h, 0.02, 0.78, -0.24, 0.42, 0.72, -0.34, 0.09, 0.085), rod(p, q, h, 0.42, 0.72, -0.34, 0.76, 0.5, -0.16, 0.085, 0.06), rod(p, q, h, 0.76, 0.5, -0.16, 0.82, 0.5, 0.12, 0.06, 0.02)) * 0.9; }, (o, _x, _y, z, _nx, _ny, nz) => { o.e = nz > 0.1 ? HOT[4] : HOT[z > HZ - 0.3 ? 3 : 2]; });
-  add([HX, HB + 0.6, HZ - 1.25], 1.1, 0.75, 1.05, (a, b, z) => { const p = (a - HX) / HS, q = (b - HB) / HS, h = (z - HZ) / HS; return (melt(egg(p, q - 0.3, h + 0.88, 0.46, 0.34, 0.26), melt(rod(p, q, h, 0, 0.4, -0.95, -0.1, 0.52, -1.4, 0.27, 0.13), rod(p, q, h, -0.1, 0.52, -1.4, -0.34, 0.72, -1.6, 0.13, 0.03), 0.08), 0.15) + 0.05 * Math.sin(p * 16 + h * 5)) * 0.8; }, (o, x, y, z, _x, _y, nz) => { const v = vn3(x * 7, y * 7, z * 3, 104) * 0.7 + 0.3 * nz - 0.28 * (HZ - 1.0 - z); o.e = HOT[v > 0.62 ? 5 : v > 0.42 ? 4 : v > 0.2 ? 3 : 2]; });
+  for (const s of [-1, 1]) add([HX + s * 0.5, HB + 0.9, HZ - 0.3], 1.0, 0.75, 0.65, (a, b, z) => { const p = ((a - HX) * s) / HS, q = (b - HB) / HS, h = (z - HZ) / HS; return Math.min(rod(p, q, h, 0.03, 0.7, -0.17, 0.36, 0.66, -0.2, 0.06, 0.07), rod(p, q, h, 0.36, 0.66, -0.2, 0.72, 0.46, -0.02, 0.07, 0.05), rod(p, q, h, 0.72, 0.46, -0.02, 0.8, 0.46, 0.26, 0.05, 0.015)) * 0.9; }, (o, _x, _y, z, _nx, _ny, nz) => { o.e = nz > 0.1 ? HOT[4] : HOT[z > HZ - 0.3 ? 3 : 2]; });
+  add([HX, HB + 0.6, HZ - 1.25], 1.1, 0.75, 1.05, (a, b, z) => { const p = (a - HX) / HS, q = (b - HB) / HS, h = (z - HZ) / HS; return (melt(egg(p, q - 0.3, h + 0.88, 0.46, 0.34, 0.26), melt(rod(p, q, h, 0, 0.4, -0.95, -0.1, 0.52, -1.2, 0.25, 0.12), rod(p, q, h, -0.1, 0.52, -1.2, -0.3, 0.7, -1.36, 0.12, 0.03), 0.08), 0.15) + 0.05 * Math.sin(p * 16 + h * 5)) * 0.8; }, (o, x, y, z, _x, _y, nz) => { const v = vn3(x * 7, y * 7, z * 3, 104) * 0.7 + 0.3 * nz - 0.28 * (HZ - 1.0 - z); o.e = HOT[v > 0.62 ? 5 : v > 0.42 ? 4 : v > 0.2 ? 3 : 2]; });
   for (const s of [-1, 1]) add([HX + s * 0.86, HB, HZ - 0.42], 0.3, 0.35, 0.35, (a, b, z) => Math.hypot(Math.hypot(a - HX - s * 0.84, z - HZ + 0.42) - 0.19, b - HB) - 0.045, brass);
 
   // --- the turban: every scarf on the street, wound round and round ---
