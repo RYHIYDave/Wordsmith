@@ -25,7 +25,7 @@ FORCE CARD, THE BODY ALONE: the cult anew: cultist, the flame hurled overhead wi
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
 
 THE FORCE CARD: the cult anew: keyflame, the fan of fire swept from one side to the other; its weapon the burning hand
-class MONSTER; its measure: the Foreman's carver's blow; the figure's height 34.8; the struck one 31; read in the view: facing you, turned right (yaw 45)
+class MONSTER; its measure: the Foreman's carver's blow; the figure's height 35.96; the struck one 31; read in the view: facing you, turned right (yaw 45)
 the points: from the sculpt: tools/cult_force.ts; made: new
 the beats the tool found: the wind-up begins at frame 1; TOP is frame 22 (the frame the strike sets off from); CONTACT is frame 23; the move ends at frame 42
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
@@ -37,7 +37,7 @@ the beats the tool found: the wind-up begins at frame 1; TOP is frame 22 (the fr
   PASS               0.87  >= 0.69  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
-  PASS               0.37  >= 0.21  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               0.38  >= 0.21  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
   PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  1  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
@@ -50,7 +50,7 @@ FORCE CARD, THE BODY ALONE: the cult anew: keyflame, the fan of fire swept from 
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
 
 THE FORCE CARD: the cult anew: keyflame, both palms brought down on the floor; its weapon a palm
-class MONSTER; its measure: the Foreman's carver's blow; the figure's height 34.8; the struck one 31; read in the view: facing you, turned right (yaw 45)
+class MONSTER; its measure: the Foreman's carver's blow; the figure's height 35.96; the struck one 31; read in the view: facing you, turned right (yaw 45)
 the points: from the sculpt: tools/cult_force.ts; made: new
 the beats the tool found: the wind-up begins at frame 1; TOP is frame 37 (the frame the strike sets off from); CONTACT is frame 39; the move ends at frame 63
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
@@ -74,7 +74,7 @@ FORCE CARD, THE BODY ALONE: the cult anew: keyflame, both palms brought down on 
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
 
 THE FORCE CARD: the cult anew: keyblade, heels over head and down on his blade; its weapon the blade's end
-class MONSTER; its measure: the Foreman's carver's blow; the figure's height 35.96; the struck one 31; read in the view: facing you, turned right (yaw 45)
+class MONSTER; its measure: the Foreman's carver's blow; the figure's height 38.57; the struck one 31; read in the view: facing you, turned right (yaw 45)
 the points: from the sculpt: tools/cult_force.ts; made: new
 the beats the tool found: the wind-up begins at frame 1; TOP is frame 26 (the frame the strike sets off from); CONTACT is frame 27; the move ends at frame 45
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
@@ -86,7 +86,7 @@ the beats the tool found: the wind-up begins at frame 1; TOP is frame 26 (the fr
   PASS               1.95  >= 0.69  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
-  PASS               1.22  >= 0.21  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               1.21  >= 0.21  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
   PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  7  >= 4     buried: frames the weapon stays where it landed (within a tenth of its height) [measure]
@@ -98,7 +98,7 @@ FORCE CARD, THE BODY ALONE: the cult anew: keyblade, heels over head and down on
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
 
 THE FORCE CARD: the cult anew: keyblade, the last of his four stabs, the leap; its weapon his blade's end
-class MONSTER; its measure: the Foreman's carver's blow; the figure's height 35.96; the struck one 31; read in the view: facing you, turned right (yaw 45)
+class MONSTER; its measure: the Foreman's carver's blow; the figure's height 38.57; the struck one 31; read in the view: facing you, turned right (yaw 45)
 the points: from the sculpt: tools/cult_force.ts; made: new
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the frame the strike sets off from); CONTACT is frame 7; the move ends at frame 52
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
@@ -110,19 +110,19 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the fra
   PASS               2.12  >= 0.69  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
   PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
   PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
-  PASS               1.06  >= 0.21  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               1.05  >= 0.21  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
   PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  5  >= 4     buried: frames the weapon stays where it landed (within a tenth of its height) [measure]
   PASS               0.04  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                 45  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
-  told, not judged: at TOP the weapon is 0.82 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.78 toward the target; the wind-up is 6 frames
+  told, not judged: at TOP the weapon is 0.82 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.77 toward the target; the wind-up is 6 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
 FORCE CARD, THE BODY ALONE: the cult anew: keyblade, the last of his four stabs, the leap; its weapon his blade's end: MONSTER: PASS (14 of 14); at the line: 0; exceptions: 0
 The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
 
 THE FORCE CARD: the cult anew: keyblade, the great key cast on its chain; its weapon the hand that casts it
-class MONSTER; its measure: the Foreman's carver's blow; the figure's height 35.96; the struck one 31; read in the view: facing you, turned right (yaw 45)
+class MONSTER; its measure: the Foreman's carver's blow; the figure's height 38.57; the struck one 31; read in the view: facing you, turned right (yaw 45)
 the points: from the sculpt: tools/cult_force.ts; made: new
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 17 (the frame the strike sets off from); CONTACT is frame 19; the move ends at frame 36
  PART 1, THE BODY ALONE (every effect and the game's answer left out):

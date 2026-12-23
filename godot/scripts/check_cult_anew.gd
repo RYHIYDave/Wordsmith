@@ -33,7 +33,7 @@ func _shot(path: String) -> void:
 
 
 ## The widest open floor near the way in: he stands at its middle.
-func _open() -> Vector2:
+func _open(level := false) -> Vector2:
 	# (the same one each time on the same laying: out of the map alone; `--spot=` the next ones)
 	var best := Vector2.ZERO
 	var most := -1
@@ -44,7 +44,7 @@ func _open() -> Vector2:
 			var got := 0
 			for dy in range(-6, 7, 2):
 				for dx in range(-6, 7, 2):
-					if M.map.fits(tx + dx + 0.5, ty + dy + 0.5, 0.4):
+					if M.map.fits(tx + dx + 0.5, ty + dy + 0.5, 0.4) and (not level or is_equal_approx(M.map.lift_at(tx + dx + 0.5, ty + dy + 0.5), M.map.lift_at(tx + 0.5, ty + 0.5))):
 						got += 1
 			got = got * 100 + absi(hash(tx * 31 + ty * 977 + int(_arg("spot", "0")))) % 100
 			if got > most:
@@ -338,7 +338,7 @@ func _film() -> void:
 
 # ---------------------------------------------------------------------------------------------------------------- THE KIN
 func _kin(dir: String) -> void:
-	var c := _open()
+	var c := _open(true)
 	_empty()
 	h.world = c
 	h.face = Vector2(1, 0)
@@ -369,14 +369,14 @@ func _kin(dir: String) -> void:
 
 ## One of them alone: he does each of his acts in turn (`acts`: which, and how far off he stands), the hero standing; then the hero answers.
 func _alone(kind: String, c: Vector2, acts: Array, fight: float) -> void:
-	var m = _call(kind, c + Vector2(float(acts[0][1]), 0.0), 0, Vector2(-1, 0))
+	var m = _call(kind, c - Vector2(1.0, 0.25).normalized() * float(acts[0][1]), 0, Vector2(1, 0))
 	m.max_life = 260.0
 	m.life = 260.0
 	for i in 12:
 		await M.get_tree().process_frame
 	for a in acts:
 		h.world = c
-		m.world = c + Vector2(1.0, 0.25).normalized() * float(a[1])
+		m.world = c - Vector2(1.0, 0.25).normalized() * float(a[1])
 		m._cd = 0.0
 		m.h2.cds = [99.0, 99.0, 99.0]
 		m.h2.cds[int(a[0])] = 0.0
@@ -384,8 +384,6 @@ func _alone(kind: String, c: Vector2, acts: Array, fight: float) -> void:
 		while t < float(a[2]):
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
-			if t > 0.4:
-				m._cd = 9.0
 	m._cd = 0.2
 	m.h2.cds = [0.0, 1.0, 2.0]
 	var t := 0.0
@@ -399,12 +397,17 @@ func _alone(kind: String, c: Vector2, acts: Array, fight: float) -> void:
 		m.life = 1.0
 		m.hurt(12.0)
 	await M._wait(2.3)
+	# (his body and his key off the floor, for the next)
+	for n in M._monsters.stands.get_children():
+		if is_instance_of(n, load("res://scripts/keybearers.gd").TempleKey):
+			n.queue_free()
+	_empty()
 
 
 func _kinfilm() -> void:
 	_dir = "%s/cultfilm" % _arg("shots", "/tmp")
 	DirAccess.make_dir_recursive_absolute(_dir)
-	var c := _open()
+	var c := _open(true)
 	_empty()
 	h.world = c
 	h.max_life = 4000.0
@@ -412,7 +415,7 @@ func _kinfilm() -> void:
 	await M._wait(3.4)
 	RenderingServer.frame_post_draw.connect(_keep)
 	print("KINFILM blade ", Engine.get_frames_drawn())
-	await _alone("keyblade", c, [[1, 4.6, 1.9], [2, 3.6, 2.0], [0, 1.6, 2.9]], 5.0)
+	await _alone("keyblade", c, [[1, 4.6, 1.9], [2, 3.9, 2.4], [0, 1.6, 2.9]], 4.6)
 	print("KINFILM flame ", Engine.get_frames_drawn())
 	await _alone("keyflame", c, [[1, 4.6, 2.2], [2, 2.6, 2.7], [0, 4.6, 2.4]], 6.0)
 	# BOTH, and their flock
@@ -433,3 +436,4 @@ func _kinfilm() -> void:
 	h.auto_attack = false
 	await M._wait(0.5)
 	RenderingServer.frame_post_draw.disconnect(_keep)
+

@@ -8,7 +8,7 @@ F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 2
 CW, CH, AX, AY = 68, 92, 34, 74
 R = 'godot/assets/monsters/'
 
-def today(k, side, z, lst='idle', f=0):
+def today(k, side, z, lst='idle', f=0, CW=CW, CH=CH, AX=AX, AY=AY):
     d = json.load(open(R + k + '.json'))
     names = [l['name'] for l in json.load(open(R + 'lists.json'))[k]['lists']]
     a = d['at']
@@ -80,6 +80,55 @@ def poses():
         words(im, (14, i * h * z + 8), r[0])
     im.save(f'{OUT}/cult_poses.png', optimize=True)
 
+KIN = [('keyblade', 3, 'THE KEYBEARER OF THE KNIFE'), ('keyflame', 4, 'THE KEYBEARER OF THE FLAME')]
+
+def kin_look():
+    w, h, ax, ay = 104, 118, 52, 94
+    crop = f'--crop={-ax},{-ay},{w},{h}'
+    J = new([x for k, l, _ in KIN for x in ((f'k3{k}', [f'{k}:{l}:idle/0', '--z=3', crop, '--sides=0,1,2,3,4,5,6,7']), (f'k8{k}', [f'{k}:{l}:idle/0', '--z=8', crop, '--sides=3']))] + [('klow', ['keyflame:4:idle/0', '--z=8', crop, '--sides=2', '--life=0.5'])])
+    W, H = w * 3, h * 3
+    per = 2 * H + h * 8 + 90
+    im = Image.new('RGB', (8 * W, per * 2 + 650), (0x14, 0x11, 0x1c))
+    for i, (k, l, name) in enumerate(KIN):
+        y = i * per
+        for s in range(8):
+            im.paste(today(k, s, 3, CW=w, CH=h, AX=ax, AY=ay), (s * W, y + 34))
+        im.paste(J[f'k3{k}'], (0, y + 34 + H + 34))
+        words(im, (14, y), f'{name}: TODAY, all eight sides')
+        words(im, (14, y + 34 + H), 'NEW')
+        y2 = y + 2 * H + 72
+        im.paste(today(k, 3, 8, CW=w, CH=h, AX=ax, AY=ay), (0, y2))
+        im.paste(J[f'k8{k}'], (w * 8 + 10, y2))
+        words(im, (14, y2 + 8), 'TODAY')
+        words(im, (w * 8 + 24, y2 + 8), 'NEW')
+        if k == 'keyflame':
+            im.paste(J['klow'], (w * 16 + 20, y2))
+            words(im, (w * 16 + 34, y2 + 8), 'NEW, below half his life')
+    y = per * 2
+    for n, t in enumerate(('today', 'new')):
+        p = f'{S}/kin_{t}.png'
+        if os.path.exists(p):
+            im.paste(Image.open(p).convert('RGB').crop((40, 0, 1266, 585)), (n * 1240, y + 36))
+        words(im, (n * 1240 + 14, y), f'FLOOR 5, as the phone shows it: {t.upper()}')
+    im.save(f'{OUT}/kin_look.png', optimize=True)
+
+KROWS = [('THE GREAT KEY, whirled and thrown', 'keyblade:3', 'throw', [6, 12, 18, 19, 26, 34], 0), ('THE LEAP: heels over head, and down', 'keyblade:3', 'leap', [9, 16, 20, 25, 27, 38], 0), ('HIS RUN; the stab, the last of it; struck', 'keyblade:3', 'walk/0,walk/5,walk/10,attack/15,attack/36,reel/3', None, 0),
+         ('THE FAN', 'keyflame:4', 'fan', [8, 18, 22, 23, 27, 36], 2), ('THE RING', 'keyflame:4', 'ring', [9, 22, 34, 38, 39, 50], 0), ('HIS SIGIL', 'keyflame:4', 'attack', [8, 20, 30, 35, 36, 44], 2), ('HIS END: the crown goes out first', 'keyflame:4', 'die', [0, 4, 10, 18, 27, 39], 0)]
+
+def kin_poses():
+    z, w, h, ax, ay = 3, 170, 170, 80, 128
+    jobs = [(f'q{i}', [f'{who}:' + (l if fs is None else ','.join(f'{l}/{f}' for f in fs)), f'--z={z}', f'--crop={-ax},{-ay},{w},{h}', f'--sides={side}']) for i, (t, who, l, fs, side) in enumerate(KROWS)]
+    J = new(jobs)
+    im = Image.new('RGB', (w * z * 6, h * z * len(KROWS)), BG)
+    for i, r in enumerate(KROWS):
+        im.paste(J[f'q{i}'], (0, i * h * z))
+        words(im, (14, i * h * z + 8), r[0])
+    im.save(f'{OUT}/kin_poses.png', optimize=True)
+
+if 'kin' in sys.argv[2:]:
+    kin_look()
+    kin_poses()
+    sys.exit()
 if 'poses' in sys.argv[2:] or len(sys.argv) == 2:
     poses()
 if 'look' in sys.argv[2:] or len(sys.argv) == 2:

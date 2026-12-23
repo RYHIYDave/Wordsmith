@@ -4,7 +4,7 @@ import { peakOf } from '../src/art/cult_anew';
 import type { Who } from '../src/art/cult_anew';
 import { cultLists, poseOf } from '../src/art/cult_moves';
 let n = 0, bad = 0, most = -99;
-for (const w of ['cultist', 'dagger', 'priest'] as Who[]) for (const [l, c] of Object.entries(cultLists(w))) for (let k = 0; k < 2; k++) for (let f = 0; f < c.frames; f++) {
+for (const w of ['cultist', 'dagger', 'priest', 'keyblade'] as Who[]) for (const [l, c] of Object.entries(cultLists(w))) for (const k of w === 'keyblade' ? [3] : [0, 1]) for (let f = 0; f < c.frames; f++) {
   const p = peakOf(k, poseOf(w, k, l, f));
   if (!p) continue;
   n++;

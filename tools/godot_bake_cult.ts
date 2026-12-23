@@ -51,7 +51,7 @@ const LISTS = Object.entries(cultLists(who));
 // (the frames of a blow that are pictures of their own, each one)
 const SHARP: Record<string, readonly [number, number][]> = { 'cultist:attack': [[31, 37]], 'dagger:attack': [[14, 16], [21, 23], [28, 38]], 'priest:attack': [[19, 23]], 'priest:censer': [[20, 25]], 'keyblade:attack': [[14, 16], [21, 23], [28, 37]], 'keyblade:throw': [[17, 20]], 'keyblade:leap': [[15, 28]], 'keyflame:attack': [[33, 37]], 'keyflame:fan': [[21, 24]], 'keyflame:ring': [[37, 40]], 'x:die': [[0, 12]], 'x:reel': [[0, 4]] };
 // (his slow frames are held longer: eight sides of him)
-const HOLD: Record<string, number> = { 'keyblade:attack': 3, 'keyblade:die': 3, 'keyblade:idle': 3, 'keyflame:attack': 3, 'keyflame:ring': 3, 'keyflame:fan': 3, 'keyflame:idle': 3, 'keyflame:walk': 2, 'keyflame:die': 3 };
+const HOLD: Record<string, number> = { 'keyblade:attack': 4, 'keyblade:leap': 3, 'keyblade:throw': 3, 'keyblade:die': 4, 'keyblade:idle': 3, 'keyflame:attack': 3, 'keyflame:ring': 3, 'keyflame:fan': 3, 'keyflame:idle': 3, 'keyflame:walk': 2, 'keyflame:die': 4 };
 interface Pic { more: object; d: Buffer; x: number; y: number; w: number; h: number; lights: object[]; sheet: number; sx: number; sy: number }
 const pics: Pic[] = [];
 const at: number[] = [];

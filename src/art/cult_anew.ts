@@ -41,7 +41,7 @@ const HAIR = [['#160818', '#2c1024', '#4c1c2c', '#743030', '#a04c38', '#c87850',
 const RAW = ['#2a0818', '#4c1024', '#7a1c30', '#a83440', '#d05850', '#ee8c74', '#ffc4a4'];
 
 /** Each one's size on the picture: as high as he is today. */
-export const SIZE: Record<Who, number> = { cultist: 1, dagger: 1.04, priest: 0.98, keyblade: 1.24, keyflame: 1.2 };
+export const SIZE: Record<Who, number> = { cultist: 1, dagger: 1.04, priest: 0.98, keyblade: 1.33, keyflame: 1.24 };
 
 /** The great key's own iron: seen in the dark as in the light. */
 export const IRON_KEY: Stuff = { tones: IRON, shine: 0.4, least: 0.44 };
