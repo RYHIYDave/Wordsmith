@@ -3,6 +3,9 @@
 //   THE LIGHT: candles. In every great room hangs a chandelier of bones (`source`; the thing itself: `chandelier`, a film of its own, and its
 //     turning shadow: chapel_anew.gd): gold where it is near, grey green and violet where it is far, and every shadow runs away from it. In the
 //     niches and on the floor rows of candles, their wax run down in frozen falls. In the break-in a miner's lantern, cold, white.
+//   ITS SCALE (docs/audit/2026-12-23/scale/THE_SCALE.md): everything built or set down is as large beside the hero as in the floor before it: a stone of the
+//     floor half a tile, a wall's block 10 dots by some 25, a skull as wide as his head (`SKR`), a door one and a half times his height. Large are only the
+//     light, its shadows, and the wheel of bones as a whole.
 //   THE RULES: no cross, no skull over crossed bones, no carved words; grim, never bloody.
 import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
@@ -13,6 +16,8 @@ import type { F3, Limb } from './solid/shapes';
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 const frac = (v: number): number => v - Math.floor(v);
+/** Half a skull's width: as wide as the hero's head. */
+const SKR = 0.125;
 
 // --- the stuffs ---
 export const STONE = 0, WALL = 1, BONE = 2, OLD = 3, ROCK = 4, WOOD = 5, IRON = 6, WAX = 7, DUST = 8, CLOTH = 9, FLAME = 10, MIST = 11, MAW = 12, CYAN = 13;
@@ -89,37 +94,43 @@ function driftSkin(px: number, py: number): void {
 /** Rock as picks have left it: broad faces, each its own tone, a crease between. */
 function rockFace(u: number, z: number): number {
   let b = 9, c = 9, k = 0;
+  u *= 1.5; z *= 1.5; // (faces of half a tile)
   const i0 = Math.floor(u / 0.8), j0 = Math.floor(z / 0.7);
   for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const d = hy(u - (i + 0.15 + 0.7 * h2(i, j, 76)) * 0.8, (z - (j + 0.15 + 0.7 * h2(i, j, 77)) * 0.7) * 1.15); if (d < b) (c = b), (b = d), (k = h2(i, j, 78)); else if (d < c) c = d; }
   return c - b < 0.05 ? -1.3 : (k - 0.5) * 1.9 + (c - b < 0.11 ? 0.45 : 0);
 }
 type Patch = { x: number; y: number; r: number; m: 'earth' | 'drag'; s: number };
 let patches: Patch[] = [], near = new Map<number, Patch[]>();
+/** The paving is told in half tiles: a grave is `slab`'s piece of 3 by 2 of them, and that is laid in stones of one or two. */
 function floorSkin(px: number, py: number, i: number, j: number): void {
   if (isMine(i, j)) { driftSkin(px, py); return; }
-  const bi = Math.floor(i / M), jj = j + (bi & 1) * 2, bj = Math.floor(jj / M), g = slab(i, j), q = ((jj - bj * M) * M + (i - bi * M)) * 4;
-  const ax = bi * M + g[q], ay = bj * M + g[q + 1] - (bi & 1) * 2, w = g[q + 2], h = g[q + 3], fx = px - ax, fy = py - ay;
-  const s = h2(ax, ay, 3), ed = mn(fx, fy, w - fx, h - fy);
-  const chip = 0.028 + 0.05 * mx(0, noise(px * 2.9, py * 2.9, 7) - 0.64) * 4;
-  let v = Math.round((s - 0.5) * 3) * 0.14;
+  const X = px * 2, Y = py * 2, I = Math.floor(X), J = Math.floor(Y);
+  const bi = Math.floor(I / M), jj = J + (bi & 1) * 2, bj = Math.floor(jj / M), g = slab(I, J), q = ((jj - bj * M) * M + (I - bi * M)) * 4;
+  const gx = bi * M + g[q], gy = bj * M + g[q + 1] - (bi & 1) * 2, gw = g[q + 2], gh = g[q + 3];
+  // (its stone in that piece: pairs along its length, some of them one long stone)
+  const lx = gw >= gh, a0 = lx ? I - gx : J - gy, b0 = lx ? J - gy : I - gx, odd = b0 & 1, n0 = (a0 + odd) >> 1, two = h2(gx * 7 + n0, gy * 7 + b0, 4) < 0.24;
+  const lo = two ? mx(0, n0 * 2 - odd) : a0, hi = two ? mn(lx ? gw : gh, n0 * 2 - odd + 2) : a0 + 1;
+  const ax = lx ? gx + lo : I, ay = lx ? J : gy + lo, w = lx ? hi - lo : 1, h = lx ? 1 : hi - lo, fx = (X - ax) / 2, fy = (Y - ay) / 2, W2 = w / 2, H2 = h / 2;
+  const s = h2(ax, ay, 3), ed = mn(fx, fy, W2 - fx, H2 - fy);
+  const chip = 0.021 + 0.03 * mx(0, noise(px * 5, py * 5, 7) - 0.66) * 4;
+  // (one stone in eight a tone off, the rest nearly alike)
+  let v = s < 0.07 ? -0.34 : s > 0.94 ? 0.3 : (s - 0.5) * 0.05;
   S.m = STONE;
-  if (ed < chip) v -= 1.15;
-  else if (fx < chip + 0.03 || h - fy < chip + 0.03) v += 0.5;
-  else if (w - fx < chip + 0.03 || fy < chip + 0.03) v -= 0.35;
-  else {
-    const grave = (w === 3 && h === 2) || (w === 2 && h === 3) || (w === 1 && h === 3) || (w === 3 && h === 1);
-    if (grave && h2(ax, ay, 9) < 0.3) {
-      // (a grave: a worn border, and in the wide ones him who lies under it)
-      const inn = ed - 0.17;
-      if (ab(inn) < 0.022) v -= 0.8; else if (inn > 0 && inn < 0.05) v += 0.35;
-      if (w * h === 6 && inn > 0.05) {
-        const lx = w === 3, U = (lx ? fx / w - 0.5 : 0.5 - fy / h) * 2.25, V = (lx ? fy / h - 0.5 : fx / w - 0.5) * 2.3, q0 = worn(U, V);
-        if (q0 > 0) v += q0 < 0.2 ? -0.85 : q0 > 0.6 ? 0.5 : 0.3; else if (worn(U + 0.05, V - 0.05) > 0) v += 0.4;
-      }
-    } else if (s > 0.86) { const cr = ab(fy - h * 0.5 - (noise(px * 2.1, ax, 5) - 0.5) * 0.9 - (fx - w / 2) * (s - 0.93) * 8); if (cr < 0.02) v -= 1.2; else if (cr < 0.05) v += 0.4; }
+  if (ed < chip) v -= h2(ax, ay, 6) < 0.3 ? 0.6 : 1.0;
+  else if (fx < chip + 0.03 || H2 - fy < chip + 0.03) v += 0.16;
+  else if (W2 - fx < chip + 0.03 || fy < chip + 0.03) v -= 0.12;
+  else if (s > 0.85 && s < 0.94) { const cr = ab(fy - H2 * 0.5 - (noise(px * 4.2, ax, 5) - 0.5) * 0.4 - (fx - W2 / 2) * (s - 0.9) * 12); if (cr < 0.013) v -= 0.9; }
+  if (gw * gh === 6 && mx(gw, gh) === 3 && h2(gx, gy, 9) < 0.3) {
+    // (a grave: a worn border round its stones, and him who lies under it cut over them, as long as a man)
+    const x = (X - gx) / 2, y = (Y - gy) / 2, w1 = gw / 2, h1 = gh / 2, inn = mn(x, y, w1 - x, h1 - y) - 0.09;
+    if (ab(inn) < 0.018) v -= 0.7; else if (inn > 0 && inn < 0.045) v += 0.2;
+    if (inn > 0.03) {
+      const U = (lx ? x / w1 - 0.5 : 0.5 - y / h1) * 2.2, V = (lx ? y / h1 - 0.5 : x / w1 - 0.5) * 2.3, q0 = worn(U, V);
+      if (q0 > 0) v += q0 < 0.2 ? -0.75 : q0 > 0.6 ? 0.42 : 0.26; else if (worn(U + 0.06, V - 0.06) > 0) v += 0.35;
+    }
   }
   // BONE DUST in drifts: along the walls' feet, and where things have lain
-  const wl = mn(A.isFloor(i - 1, j) ? 9 : fx + ax - i, A.isFloor(i, j - 1) ? 9 : py - j, A.isFloor(i + 1, j) ? 9 : i + 1 - px, A.isFloor(i, j + 1) ? 9 : j + 1 - py);
+  const wl = mn(A.isFloor(i - 1, j) ? 9 : px - i, A.isFloor(i, j - 1) ? 9 : py - j, A.isFloor(i + 1, j) ? 9 : i + 1 - px, A.isFloor(i, j + 1) ? 9 : j + 1 - py);
   const dr = noise(px * 0.55 + 7, py * 0.55, 12) * 1.25 - 0.42 + (noise(px * 2.3, py * 2.3, 13) - 0.5) * 0.24 - wl;
   if (dr > 0) { S.m = DUST; v = (dr < 0.07 ? 0.55 : 0) - 0.15 + (noise(px * 1.3, py * 3, 14) > 0.62 ? 0.4 : 0); }
   S.v = v;
@@ -145,28 +156,30 @@ function skullAt(u: number, v: number): number {
   return t > 0.55 ? 0.95 : t > -0.05 ? 0.25 : -0.7;
 }
 /** Long bones stacked, their ends to the room: knuckles in courses, each a pair of rounds in two tones on the dark. */
-const COURSE = 0.26;
+const COURSE = 0.195;
 function endsAt(u: number, z: number, s: number): number {
-  const row = Math.floor(z / COURSE), a = u / 0.36 + (row & 1) * 0.5, n = Math.floor(a), x = (a - n - 0.5) * 2, y = (z / COURSE - row - 0.5) * 2;
+  const row = Math.floor(z / COURSE), a = u / 0.27 + (row & 1) * 0.5, n = Math.floor(a), x = (a - n - 0.5) * 2, y = (z / COURSE - row - 0.5) * 2;
   const d = hy(ab(x) - 0.42, y * 0.86) - 0.52;
   return d > 0.06 ? -2.1 : (x * 0.5 - y * 0.75 > 0.32 ? -0.6 : 0.35) + (h2(n, row, s) < 0.3 ? -0.45 : 0);
 }
 /** THE WALL OF THE DEAD, from the plinth to where the vault springs: three courses of thighbones, a row of skulls, three courses, a row of skulls.
  *  Sets its stuff; how light. */
-const SK = 0.4;
+const SK = 0.3, ROWS = 3 * COURSE + SK;
 function boneWall(u: number, z: number, s: number): number {
-  const a = z - 0.36, k = Math.floor(a / 1.18), f = a - k * 1.18;
-  if (f < 0.78) { const v = endsAt(u, f + k * 3 * COURSE + 1e-6, s); S.m = OLD; return v; }
-  const n = Math.floor(u / SK), t = skullAt((u / SK - n - 0.5) * 2.08 + (h2(n, k, s) - 0.5) * 0.16, ((f - 0.78) / SK - 0.5) * 2.08);
+  const a = z - 0.36, k = Math.floor(a / ROWS), f = a - k * ROWS;
+  if (f < 3 * COURSE) { const v = endsAt(u, f + k * 3 * COURSE + 1e-6, s); S.m = OLD; return v; }
+  const n = Math.floor(u / SK), t = skullAt((u / SK - n - 0.5) * 2.08 + (h2(n, k, s) - 0.5) * 0.16, ((f - 3 * COURSE) / SK - 0.5) * 2.08);
   S.m = t > 8 || t < -1 ? OLD : h2(n, k, s + 1) < 0.72 ? BONE : OLD;
   return t > 8 || h2(n, k, s + 2) < 0.05 ? -2.2 : t;
 }
+/** A course of dressed stone, how high. */
+const CH = 0.25;
 /** Where a low wall's stones have come away and one sees what it is filled with; how near its edge (above 0 inside). */
 function brokenPlace(u: number, z: number, line: number): number {
   const n = Math.floor(u / 8);
   if (h2(n, line, 91) > 0.5) return -1;
   const c = n * 8 + 2 + 4 * h2(n, line, 92), w = 0.7 + 0.5 * h2(n, line, 93), q = (v: number, g: number): number => (Math.floor(v / g) + 0.5) * g;
-  return 1 - hy((q(u + (Math.floor(z / 0.325) & 1) * 0.2, 0.4) - c) / w, (q(z, 0.325) - 0.9) / 0.62);
+  return 1 - hy((q(u + (Math.floor(z / CH) & 1) * 0.15, 0.3) - c) / w, (q(z, CH) - 0.9) / 0.62);
 }
 function wallSkin(px: number, py: number, pz: number, u: number, nx: number, ny: number, nz: number, what: number): void {
   let v = 0;
@@ -177,12 +190,12 @@ function wallSkin(px: number, py: number, pz: number, u: number, nx: number, ny:
     return;
   }
   if (what !== 3 && !Number.isNaN(u)) {
-    const deep = pz < 0, ch = deep ? 0.86 : 0.65, c = Math.floor(pz / ch), len = (deep ? 1.9 : 1.35) + 0.6 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q);
-    const fu = (q - b) * len, fv = pz - c * ch, j = 0.02 + 0.05 * mx(0, noise(u * 3, pz * 3, 14) - 0.68) * 3;
-    v += h2(b, c, 13) < 0.4 ? -0.45 : 0.1; // (two tones a side)
-    if (mn(fu, len - fu, fv, ch - fv) < j) v -= 1.2;
-    else if (ch - fv < j + 0.04) v += 0.65;
-    else if (fv < j + 0.035) v -= 0.4;
+    const deep = pz < 0, ch = deep ? 0.34 : CH, c = Math.floor(pz / ch), len = (deep ? 0.78 : 0.62) + 0.3 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q);
+    const fu = (q - b) * len, fv = pz - c * ch, j = 0.016 + 0.03 * mx(0, noise(u * 5, pz * 5, 14) - 0.68) * 3;
+    v += h2(b, c, 13) < 0.16 ? -0.4 : 0.05; // (one in six a tone darker)
+    if (mn(fu, len - fu, fv, ch - fv) < j) v -= h2(b, c, 15) < 0.25 ? 0.65 : 1.0;
+    else if (ch - fv < j + 0.034) v += 0.4;
+    else if (fv < j + 0.02) v -= 0.28;
     if (!deep && !up) {
       const tx = Math.floor(px - nx * 0.05), ty = Math.floor(py - ny * 0.05), line = Math.round(ab(nx) > ab(ny) ? px : py) + (ab(nx) > ab(ny) ? 500 : 0);
       if (what === 2 && A.isTall(tx, ty)) {
@@ -195,10 +208,10 @@ function wallSkin(px: number, py: number, pz: number, u: number, nx: number, ny:
     }
   } else v += (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.4 + 0.2;
   if (up && what === 2) {
-    // (its cope: long plain stones, a joint between)
+    // (its cope: two rows of plain stones to a tile)
     v = 0.2;
-    const g = A.isFloor(Math.floor(px), Math.floor(py) - 1) || A.isFloor(Math.floor(px), Math.floor(py) + 1) ? px : py, n = Math.floor(g / 1.7);
-    if (g - n * 1.7 < 0.035) v -= 1.1; else if (h2(n, 7, 21) < 0.4) v -= 0.3;
+    const g = A.isFloor(Math.floor(px), Math.floor(py) - 1) || A.isFloor(Math.floor(px), Math.floor(py) + 1) ? px : py, o = g === px ? py : px, row = Math.floor(o * 2), g2 = g + (row & 1) * 0.4, n = Math.floor(g2 / 0.8);
+    if (g2 - n * 0.8 < 0.03 || o * 2 - row < 0.05) v -= 0.8; else if (h2(n, row, 21) < 0.13) v -= 0.3;
   }
   S.v = v;
 }
@@ -245,6 +258,14 @@ const flame = (x: number, y: number, z: number, k = 1, d = -1): void => { flames
 
 // --- what is of the walls ---
 type Put = (f: F3, m: A.Obj['m'], u0: number, w0: number, z0: number, u1: number, w1: number, z1: number, stand?: boolean) => void;
+type Cut = (f: F3, ...b: [number, number, number, number, number, number]) => void;
+type LampAt = (u: number, w: number, z: number, r: number, k: number) => void;
+type Burn = (u: number, w: number, z: number, k?: number) => void;
+/** The same hands for something of a wall made `k` as large, about (c, the wall, the floor). A lamp's light stays as wide as it is told. */
+const less = (put: Put, cut: Cut, lampAt: LampAt, burn: Burn, c: number, k: number): [Put, Cut, LampAt, Burn] => {
+  const F = (f: F3): F3 => (u, w, z) => f(c + (u - c) / k, w / k, z / k) * k, U = (u: number): number => c + (u - c) * k;
+  return [(f, m, u0, w0, z0, u1, w1, z1) => put(F(f), m, U(u0), w0 * k, z0 * k, U(u1), w1 * k, z1 * k), (f, u0, w0, z0, u1, w1, z1) => cut(F(f), U(u0), w0 * k, z0 * k, U(u1), w1 * k, z1 * k), (u, w, z, r, q) => lampAt(U(u), w * k, z * k, r, q), (u, w, z, q) => burn(U(u), w * k, z * k, q)];
+};
 const TALL = 2.72; // (where the vault springs)
 /** Keep these stretches of wall free of bays: the way in, the breaks, the cave. */
 let busy: { along: 'x' | 'y'; p: number; a: number; b: number }[] = [];
@@ -260,71 +281,73 @@ function bays(face: 'x' | 'y', p: number, a0: number, b0: number): void {
 }
 function run(face: 'x' | 'y', p: number, a: number, b: number): void {
   const T = A.onFace(face, p);
-  const put: Put = (f, m, u0, w0, z0, u1, w1, z1) => { A.add({ f: T(f), m, box: A.faceBox(face, p, u0, w0, z0, u1, w1, z1) }); };
-  const cut = (f: F3, u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): void => A.carve(T(f), A.faceBox(face, p, u0, w0, z0, u1, w1, z1));
+  const put0: Put = (f, m, u0, w0, z0, u1, w1, z1) => { A.add({ f: T(f), m, box: A.faceBox(face, p, u0, w0, z0, u1, w1, z1) }); }, put = put0;
+  const cut0: Cut = (f: F3, u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): void => A.carve(T(f), A.faceBox(face, p, u0, w0, z0, u1, w1, z1)), cut = cut0;
   const lampAt = (u: number, w: number, z: number, r: number, k: number): void => (face === 'y' ? A.lamp(u, p + w, z, r, k) : A.lamp(p + w, u, z, r, k));
   const burn = (u: number, w: number, z: number, k = 1): void => (face === 'y' ? flame(u, p + w, z, k) : flame(p + w, u, z, k));
   const hAt = (u: number): number => { const q = mx(a, mn(b - 1, Math.floor(u))); return face === 'y' ? A.wallHeight(q, p - 1) : A.wallHeight(p - 1, q); };
   const mid = (a + b) / 2, half = (b - a) / 2, flip = face === 'x' ? -1 : 1;
   // a plinth, a string course; over it all along the wall a course of skulls
-  put((u, w, z) => mx(ab(u - mid) - half, w - 0.14 + mx(0, z - 0.3) * 0.8, -w - 0.3, z - 0.42), WALL, a, 0, 0, b, 0.15, 0.42);
-  put((u, w, z) => mx(ab(u - mid) - half, w - 0.11 - mx(0, z - TALL - 0.06) * 0.5, -w - 0.3, ab(z - TALL - 0.06) - 0.09), WALL, a, 0, 2.6, b, 0.2, 2.95);
-  const n = mx(1, Math.round((b - a) / 3.7)), wide = (b - a) / n;
+  const joint: F3 = (x, y) => (frac((face === 'y' ? x : y) / 0.8 + 0.3) < 0.04 ? -0.9 : 0);
+  A.add({ f: T((u, w, z) => mx(ab(u - mid) - half, w - 0.12 + mx(0, z - 0.2) * 0.8, -w - 0.3, z - 0.3)), m: WALL, v: joint, box: A.faceBox(face, p, a, 0, 0, b, 0.13, 0.3) });
+  A.add({ f: T((u, w, z) => mx(ab(u - mid) - half, w - 0.09 - mx(0, z - TALL - 0.06) * 0.5, -w - 0.3, ab(z - TALL - 0.05) - 0.065)), m: WALL, v: joint, box: A.faceBox(face, p, a, 0, 2.6, b, 0.16, 2.9) });
+  const n = mx(1, Math.round((b - a) / 2.5)), wide = (b - a) / n, KW = 0.7;
   for (let i = 0; i <= n; i++) {
     // THE PILLARS OF THE WALL: three shafts bound together, and the vault's rib that springs out of them over the room
-    if ((i === 0 || i === n) && n > 1 && b - a > 5 && (i === 0 ? a > 0 : true) && wide < 3) continue;
+    if ((i === 0 || i === n) && n > 1 && b - a > 5 && (i === 0 ? a > 0 : true) && wide < 2.1) continue;
     const c = mx(a + 0.3, mn(b - 0.3, a + i * wide)), top = mn(hAt(c - 0.5), hAt(c + 0.5));
-    put((u, w, z) => {
-      const g = u - c, s = mn(oct(g, w - 0.14, 0.13), oct(ab(g) - 0.2, w - 0.03, 0.105));
-      return mn(mx(s, z - TALL + 0.1), mx(ab(g) - 0.4, w - 0.34 + mx(0, z - 0.38) * 0.9, -w - 0.2, z - 0.54), mx(ab(g) - 0.33, w - 0.29, -w - 0.2, ab(z - 1.5) - 0.055), mx(ab(g) - 0.3 - mx(0, z - TALL + 0.5) * 0.3, w - 0.26 - mx(0, z - TALL + 0.5) * 0.45, -w - 0.2, ab(z - TALL + 0.24) - 0.25));
-    }, WALL, c - 0.46, -0.05, 0, c + 0.46, 0.5, TALL + 0.05);
+    put((u, w1, z) => {
+      const g = (u - c) / KW, w = w1 / KW, s = mn(oct(g, w - 0.14, 0.13), oct(ab(g) - 0.2, w - 0.03, 0.105));
+      return mn(mx(s, z - TALL + 0.1), mx(ab(g) - 0.4, w - 0.34 + mx(0, z - 0.3) * 0.9, -w - 0.2, z - 0.42), mx(ab(g) - 0.33, w - 0.29, -w - 0.2, ab(z - 1.5) - 0.04), mx(ab(g) - 0.3 - mx(0, z - TALL + 0.4) * 0.4, w - 0.26 - mx(0, z - TALL + 0.4) * 0.55, -w - 0.2, ab(z - TALL + 0.18) - 0.18)) * KW;
+    }, WALL, c - 0.36, -0.05, 0, c + 0.36, 0.38, TALL + 0.05);
     if (top > 3.3) for (const s of [0, -1, 1]) put((u, w, z) => {
-      const g = u - c - s * mx(0, w - 0.1) * 0.85, r = hy(w - 2.75, z - TALL) - 2.6;
-      return mx(ab(g) - (s ? 0.075 : 0.115), ab(r) - (s ? 0.08 : 0.12), TALL - z, w - (s ? 0.8 : 1.5) - h2(Math.round(c), p, 3 + s) * 0.3) * 0.72;
-    }, WALL, c - 1.3, 0, TALL, c + 1.3, 1.85, 5.2);
+      const g = u - c - s * mx(0, w - 0.1) * 0.85, r = hy(w - 2.7, z - TALL) - 2.6;
+      return mx(ab(g) - (s ? 0.055 : 0.08), ab(r) - (s ? 0.06 : 0.085), TALL - z, w - (s ? 0.7 : 1.4) - h2(Math.round(c), p, 3 + s) * 0.3) * 0.72;
+    }, WALL, c - 1.2, 0, TALL, c + 1.2, 1.75, 5.2);
   }
   for (let i = 0; i < n; i++) {
-    const c = a + (i + 0.5) * wide, r = h2(Math.round(c * 2), p, face === 'y' ? 17 : 23), hw = wide / 2 - 0.5, tall = hAt(c) > 3.05;
-    if (wide < 2.2 || !tall) { niches(put, cut, lampAt, burn, c, p, wide); continue; }
+    const c = a + (i + 0.5) * wide, r = h2(Math.round(c * 2), p, face === 'y' ? 17 : 23), hw = wide / 2 - 0.36, tall = hAt(c) > 3.05;
+    if (wide < 1.7 || !tall) { niches(put, cut, lampAt, burn, c, p, wide); continue; }
     const room = rooms.find((q) => (face === 'y' ? c > q.x && c < q.x + q.w && ab(q.y - p) < 2 : c > q.y && c < q.y + q.h && ab(q.x - p) < 2)), key = room ? `${room.id}` : '';
-    if (room && room.w * room.h > 400 && !great.has(key) && i === (n >> 1) && n > 2 && (face === 'y') === (h2(room.id, 3) < 0.6)) { great.add(key); window(put, cut, c, p, flip); continue; }
-    if (r < 0.6) niches(put, cut, lampAt, burn, c, p, wide);
-    else if (r < 0.76) candleNiche(put, cut, lampAt, burn, c, p);
+    if (room && room.w * room.h > 400 && !great.has(key) && i === (n >> 1) && n > 2 && (face === 'y') === (h2(room.id, 3) < 0.6)) { great.add(key); const [p2, c2] = less(put, cut, lampAt, burn, c, 0.7); window(p2, c2, c, p, flip); continue; }
+    if (r < 0.48) niches(put, cut, lampAt, burn, c, p, wide);
+    else if (r < 0.6) cluster(put, lampAt, burn, c + (h2(sdOf(c, p), 2) - 0.5) * hw, 0.27, 0, 6, sdOf(c, p), 1.1); // (the wall of the dead itself, candles at its foot)
+    else if (r < 0.76) candleNiche(...less(put, cut, lampAt, burn, c, 0.68), c, p);
     else if (r < 0.88) {
       // THE DEAD IN THEIR BERTHS, one over another
-      const w2 = mn(1.25, hw);
-      for (let k = 0; k < 3; k++) {
-        const z0 = 0.56 + k * 0.68, sd = Math.round(c * 5 + k * 3 + p);
+      const KB = 0.62, w2 = mn(1.25, hw / KB), [put, cut] = less(put0, cut0, lampAt, burn, c, KB);
+      for (let k = 0; k < 5; k++) {
+        const z0 = 0.66 + k * 0.68, sd = Math.round(c * 5 + k * 3 + p);
         cut((u, w, z) => mx(ab(u - c) - w2, -w - 0.62, ab(z - z0 - 0.24) - 0.24 - 0.04 * noise(u * 3, k, sd)), c - w2, -0.65, z0, c + w2, 0.2, z0 + 0.55);
         const f2 = h2(sd, 1) < 0.5 ? -1 : 1, X = (u: number): number => (u - c) * f2;
-        put((u, w, z) => mn(skull(X(u) - w2 + 0.24, w + 0.14, z - z0 - 0.17, 0.155), bone(X(u), w, z, [w2 - 0.5, -0.16, z0 + 0.1], [-w2 + 0.75, -0.14, z0 + 0.09], 0.05), bone(X(u), w, z, [-w2 + 0.8, -0.24, z0 + 0.09], [-w2 + 0.12, -0.1, z0 + 0.1], 0.055), bone(X(u), w, z, [-w2 + 0.8, -0.1, z0 + 0.08], [-w2 + 0.2, -0.03, z0 + 0.07], 0.05), mx(ab(X(u) - w2 + 0.72) - 0.2, hy(w + 0.2, z - z0 - 0.08) - 0.13, 0.03 - ab(frac(X(u) * 11) - 0.5) * 0.1)), k === 1 ? OLD : BONE, c - w2, -0.5, z0 - 0.02, c + w2, 0.08, z0 + 0.42);
+        put((u, w, z) => mn(skull(X(u) - w2 + 0.26, w + 0.14, z - z0 - 0.21, 0.185), bone(X(u), w, z, [w2 - 0.5, -0.16, z0 + 0.1], [-w2 + 0.75, -0.14, z0 + 0.09], 0.05), bone(X(u), w, z, [-w2 + 0.8, -0.24, z0 + 0.09], [-w2 + 0.12, -0.1, z0 + 0.1], 0.055), bone(X(u), w, z, [-w2 + 0.8, -0.1, z0 + 0.08], [-w2 + 0.2, -0.03, z0 + 0.07], 0.05), mx(ab(X(u) - w2 + 0.72) - 0.2, hy(w + 0.2, z - z0 - 0.08) - 0.13, 0.03 - ab(frac(X(u) * 11) - 0.5) * 0.1)), k % 3 === 1 ? OLD : BONE, c - w2, -0.5, z0 - 0.02, c + w2, 0.08, z0 + 0.42);
       }
-      const cu = c + (h2(sdOf(c, p), 2) - 0.5) * w2;
-      cluster(put, lampAt, burn, cu, 0.3, 0, 4, sdOf(c, p), 0.8);
+      const cu = c + (h2(sdOf(c, p), 2) - 0.5) * w2 * KB;
+      cluster(put0, lampAt, burn, cu, 0.3, 0, 4, sdOf(c, p), 0.8);
     } else {
       // ONE WHO SAT DOWN: the last of those who laid them, his knees drawn up, his hands on them, his head sunk to the side
-      const nw = 0.62;
+      const nw = 0.62, [put, cut] = less(put0, cut0, lampAt, burn, c, 0.72);
       cut((u, w, z) => mx(pointed(u - c, z, nw, 1.35), -w - 0.66, 0.42 - z), c - 0.7, -0.7, 0.42, c + 0.7, 0.2, 2.3);
       put((u, w, z) => mx(ab(pointed(u - c, z, nw + 0.09, 1.35)) - 0.08, w - 0.09, -w - 0.1, 0.42 - z), WALL, c - 0.85, 0, 0.42, c + 0.85, 0.1, 2.4);
       put((u, w, z) => sitter((u - c) * flip, w + 0.3, z - 0.44), BONE, c - 0.5, -0.64, 0.42, c + 0.5, 0.2, 1.75);
       put((u, w, z) => mx(ab(u - c) - 0.3 + 0.1 * noise(u * 6, z * 4, 5), ab(w + 0.34 - (z < 0.6 ? 0.2 : 0)) - 0.11, z - 1.02 + ab(u - c) * 0.4, 0.44 - z) * 0.8, CLOTH, c - 0.4, -0.6, 0.42, c + 0.4, 0.1, 1.05);
-      cluster(put, lampAt, burn, c + 0.3, 0.34, 0, 5, sdOf(c, p), 1.1);
+      cluster(put0, lampAt, burn, c + 0.25, 0.3, 0, 5, sdOf(c, p), 1.1);
     }
   }
 }
 /** THE NICHES: two rows of them between the piers, small and arched, in each a skull and its own candle; here and there one is empty. */
 function niches(put: Put, cut: (f: F3, ...b: [number, number, number, number, number, number]) => void, lampAt: (u: number, w: number, z: number, r: number, k: number) => void, burn: (u: number, w: number, z: number, k?: number) => void, c: number, p: number, wide: number): void {
-  const n = mx(1, Math.floor((wide - 0.55) / 0.98)), W = 0.27;
-  for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) {
-    const u0 = c + (i - (n - 1) / 2) * 0.98, z0 = 0.46 + j * 1.18, s = sdOf(u0, p) + j * 17, sp = z0 + 0.3;
-    cut((u, w, z) => mx(pointed(u - u0, z, W, sp), -w - 0.46, z0 - z), u0 - 0.32, -0.5, z0, u0 + 0.32, 0.2, z0 + 0.78);
-    put((u, w, z) => mn(mx(ab(pointed(u - u0, z, W + 0.055, sp)) - 0.05, z0 - 0.05 - z), mx(ab(u - u0) - W - 0.1, ab(z - z0 + 0.03) - 0.035)) + mx(0, w - 0.07) + mx(0, -w - 0.12), WALL, u0 - 0.42, -0.12, z0 - 0.08, u0 + 0.42, 0.08, z0 + 0.86);
+  const STEP = 0.68, n = mx(1, Math.floor((wide - 0.42) / STEP)), W = 0.2;
+  for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) {
+    const u0 = c + (i - (n - 1) / 2) * STEP, z0 = 0.5 + j * 0.75, s = sdOf(u0, p) + j * 17, sp = z0 + 0.22;
+    cut((u, w, z) => mx(pointed(u - u0, z, W, sp), -w - 0.36, z0 - z), u0 - 0.25, -0.4, z0, u0 + 0.25, 0.2, z0 + 0.6);
+    put((u, w, z) => mn(mx(ab(pointed(u - u0, z, W + 0.042, sp)) - 0.036, z0 - 0.04 - z), mx(ab(u - u0) - W - 0.07, ab(z - z0 + 0.025) - 0.028)) + mx(0, w - 0.055) + mx(0, -w - 0.1), WALL, u0 - 0.32, -0.1, z0 - 0.06, u0 + 0.32, 0.065, z0 + 0.65);
     if (h2(s, 1) < 0.13) continue;
-    const side = h2(s, 2) < 0.5 ? -1 : 1, h = 0.12 + 0.12 * h2(s, 3), cu = u0 + side * 0.15, sk = u0 - side * 0.07;
-    put((u, w, z) => skull((u - sk) * 0.97 + (w + 0.24) * 0.2 * side, w + 0.24, z - z0 - 0.17, 0.155), h2(s, 4) < 0.25 ? OLD : BONE, sk - 0.2, -0.44, z0, sk + 0.2, -0.04, z0 + 0.36);
-    put((u, w, z) => mn(taperLight(u - cu, w + 0.02, z - z0, h, 0.055), mx(hy(u - cu, (w - 0.05) * 0.8) - 0.045, z - z0 - 0.02, z0 - 0.1 - 0.3 * h2(s, 5) - z)), WAX, cu - 0.12, -0.12, z0 - 0.42, cu + 0.12, 0.13, z0 + h);
-    burn(cu, -0.02, z0 + h + 0.02, 0.8 + 0.25 * h2(s, 6));
-    lampAt(cu, 0.05, z0 + h + 0.1, 1.55, 0.72);
+    const side = h2(s, 2) < 0.5 ? -1 : 1, h = 0.1 + 0.1 * h2(s, 3), cu = u0 + side * 0.115, sk = u0 - side * 0.05;
+    put((u, w, z) => skull((u - sk) * 0.97 + (w + 0.18) * 0.2 * side, w + 0.18, z - z0 - 0.14, SKR), h2(s, 4) < 0.25 ? OLD : BONE, sk - 0.17, -0.35, z0, sk + 0.17, -0.02, z0 + 0.3);
+    put((u, w, z) => mn(taperLight(u - cu, w + 0.01, z - z0, h, 0.04), mx(hy(u - cu, (w - 0.04) * 0.8) - 0.033, z - z0 - 0.02, z0 - 0.08 - 0.2 * h2(s, 5) - z)), WAX, cu - 0.09, -0.09, z0 - 0.3, cu + 0.09, 0.1, z0 + h);
+    burn(cu, -0.01, z0 + h + 0.02, 0.7 + 0.2 * h2(s, 6));
+    lampAt(cu, 0.05, z0 + h + 0.08, 1.3, 0.6);
   }
 }
 /** A skeleton sitting against the back of its niche. (u across, w toward the room, z up from the seat) */
@@ -340,10 +363,13 @@ function sitter(u: number, w: number, z: number): number {
 const sdOf = (c: number, p: number): number => Math.round(c * 13 + p * 7);
 /** A pointed arch's inside: half width `r`, springing at `sp`. */
 const pointed = (u: number, z: number, r: number, sp: number): number => (z < sp ? ab(u) - r : mx(hy(ab(u) + r * 0.7, z - sp) - r * 1.7, -1));
+/** A lower one, for what is three tiles wide: its top `r` * 1.22 over where it springs. */
+const LOW = 0.25;
+const lowArch = (u: number, z: number, r: number, sp: number): number => (z < sp ? ab(u) - r : mx(hy(ab(u) + r * LOW, z - sp) - r * (1 + LOW), -1));
 /** Candles at a wall's foot or on a sill: `n` of them in a pool of their own wax. */
 function cluster(put: Put, lampAt: (u: number, w: number, z: number, r: number, k: number) => void, burn: (u: number, w: number, z: number, k?: number) => void, c: number, w0: number, z0: number, n: number, s: number, k: number): void {
-  const L = Array.from({ length: n }, (_, i) => ({ u: c + ((i + 0.5) / n - 0.5) * n * 0.17 + (h2(i, s) - 0.5) * 0.06, w: w0 + (h2(i, s, 1) - 0.5) * 0.24, h: 0.14 + 0.34 * h2(i, s, 2) }));
-  put((u, w, z) => { let d = mx(hy((u - c) / (n * 0.105 + 0.08), (w - w0) / 0.24) * 0.24 - 0.24 + noise(u * 9, w * 9, s) * 0.05, z - z0 - 0.045); for (const q of L) d = mn(d, taperLight(u - q.u, w - q.w, z - z0, q.h, 0.052)); return d; }, WAX, c - n * 0.11 - 0.2, w0 - 0.3, z0 - 0.02, c + n * 0.11 + 0.2, w0 + 0.3, z0 + 0.5);
+  const L = Array.from({ length: n }, (_, i) => ({ u: c + ((i + 0.5) / n - 0.5) * n * 0.125 + (h2(i, s) - 0.5) * 0.05, w: w0 + (h2(i, s, 1) - 0.5) * 0.18, h: 0.12 + 0.3 * h2(i, s, 2) }));
+  put((u, w, z) => { let d = mx(hy((u - c) / (n * 0.077 + 0.06), (w - w0) / 0.18) * 0.18 - 0.18 + noise(u * 12, w * 12, s) * 0.04, z - z0 - 0.035); for (const q of L) d = mn(d, taperLight(u - q.u, w - q.w, z - z0, q.h, 0.038)); return d; }, WAX, c - n * 0.11 - 0.2, w0 - 0.3, z0 - 0.02, c + n * 0.11 + 0.2, w0 + 0.3, z0 + 0.5);
   for (const q of L) burn(q.u, q.w, z0 + q.h + 0.02, 0.75 + 0.35 * h2(Math.round(q.u * 50), s, 4));
   lampAt(c, w0 + 0.12, z0 + 0.46, 2.6 + k * 0.5, 0.95 * k);
 }
@@ -354,7 +380,7 @@ function candleNiche(put: Put, cut: (f: F3, ...b: [number, number, number, numbe
   put((u, w, z) => mx(ab(pointed(u - c, z, nw + 0.1, 1.55)) - 0.085, w - 0.11, -w - 0.1, sill - 0.1 - z), WALL, c - 1.15, 0, sill - 0.1, c + 1.15, 0.12, 2.72);
   put((u, w, z) => mx(ab(u - c) - nw - 0.14, w - 0.2, -w - 0.62, ab(z - sill + 0.05) - 0.06), WALL, c - 1.1, -0.62, sill - 0.12, c + 1.1, 0.2, sill + 0.02);
   // (the dead behind them)
-  put((u, w, z) => { const q = (u - c) / 0.36, n = mx(-2, mn(2, Math.round(q))), k = h2(n + 9, s); return skull(u - c - n * 0.36, w + 0.4, z - sill - 0.52 - (n & 1 ? 0.02 : 0), 0.15 + 0.02 * k); }, BONE, c - nw, -0.62, sill + 0.25, c + nw, -0.18, sill + 0.8);
+  put((u, w, z) => { const q = (u - c) / 0.36, n = mx(-2, mn(2, Math.round(q))), k = h2(n + 9, s); return skull(u - c - n * 0.36, w + 0.4, z - sill - 0.54 - (n & 1 ? 0.02 : 0), 0.17 + 0.012 * k); }, BONE, c - nw, -0.62, sill + 0.25, c + nw, -0.18, sill + 0.8);
   put((u, w, z) => mx(ab(u - c) - nw, ab(w + 0.44) - 0.18, ab(z - sill - 0.29) - 0.05), WALL, c - nw, -0.62, sill + 0.2, c + nw, -0.2, sill + 0.36);
   const L = Array.from({ length: 7 }, (_, i) => ({ u: c + (i - 3) * 0.255 + (h2(i, s) - 0.5) * 0.07, w: -0.02 + (h2(i, s, 1) - 0.5) * 0.16, h: 0.12 + 0.3 * h2(i, s, 2) }));
   put((u, w, z) => { let d = 9; for (const q of L) d = mn(d, taperLight(u - q.u, w - q.w, z - sill, q.h, 0.055)); return d; }, WAX, c - nw - 0.1, -0.2, sill, c + nw + 0.1, 0.2, sill + 0.5);
@@ -369,7 +395,7 @@ function candleNiche(put: Put, cut: (f: F3, ...b: [number, number, number, numbe
 }
 /** THE GREAT WINDOW: a wheel of stone, and the earth pressed against it from outside; where a pane has gone it has come through, with its roots. */
 function window(put: Put, cut: (f: F3, ...b: [number, number, number, number, number, number]) => void, c: number, p: number, flip: number): void {
-  const Z = 2.02, R = 1.5, s = sdOf(c, p);
+  const Z = 2.78, R = 1.5, s = sdOf(c, p); // (told at its old size: `less` makes it 0.7 of that, its middle 1.95 high)
   const petal = (u: number, z: number): number => { // (below 0 in an opening of it)
     const r = hy(u, z), a = Math.atan2(z, u);
     if (r < 0.52) return r - 0.3;
@@ -383,7 +409,7 @@ function window(put: Put, cut: (f: F3, ...b: [number, number, number, number, nu
   put((u, w, z) => mx(w + 0.36 - 0.24 * noise(u * 1.7, z * 1.7, s) - 0.1 * noise(u * 4.4, z * 4.4, s + 1), hy(u - c, z - Z) - R - 0.05, -w - 0.8) * 0.75, ROCK, c - 1.56, -0.8, Z - 1.56, c + 1.56, 0, Z + 1.56);
   const L: Limb[] = [];
   const go = (u: number, w: number, z: number, r: number, du: number, k: number, d: number): void => {
-    for (let i = 0; i < 9 && r > 0.022 && z > 0.05; i++) {
+    for (let i = 0; i < 12 && r > 0.022 && z > 0.05; i++) {
       const nu = u + du * 0.22 + Math.sin(i * 1.4 + k) * 0.12, nz = mx(0.02, z - 0.22 - h2(i, k, 2) * 0.16), nw = mn(0.5, mx(0.03 + r, w + (h2(i, k, 4) - 0.35) * 0.16));
       L.push({ a: [u, w, z], b: [nu, nw, nz], ra: r, rb: r * 0.86 });
       if (d < 2 && h2(i, k, 5) < 0.6) go(nu, nw, nz, r * 0.66, (h2(i, k, 6) < 0.5 ? -1 : 1) * 1.1, k * 5 + i, d + 1);
@@ -391,7 +417,7 @@ function window(put: Put, cut: (f: F3, ...b: [number, number, number, number, nu
     }
   };
   go(c + 0.55 * flip, -0.2, Z + 0.62, 0.12, 0.3, s, 0); go(c - 0.7 * flip, -0.2, Z + 0.1, 0.09, -0.3, s + 3, 0); go(c + 0.1, -0.2, Z - 0.5, 0.1, 0.4, s + 5, 0);
-  put((u, w, z) => limbs(L, u, w, z), WOOD, c - 1.8, -0.3, 0, c + 1.8, 0.6, 3.3);
+  put((u, w, z) => limbs(L, u, w, z), WOOD, c - 1.8, -0.3, 0, c + 1.8, 0.6, 4.0);
   // (what has run in through it: earth on the floor under it)
   put((u, w, z) => (z - 0.62 + hy((u - c - 0.2) * 0.62, w * 0.95) - 0.16 * noise(u * 3, w * 3, s + 7)) * 0.55, ROCK, c - 1.5, 0, 0, c + 1.6, 1.0, 0.8);
 }
@@ -408,31 +434,32 @@ function monk(u: number, w: number, z: number): number {
 /** A tall wall of it: great lumps left standing out of the rock. */
 function rockWall(face: 'x' | 'y', p: number, a: number, b: number): void {
   const T = A.onFace(face, p);
-  for (let u0 = a; u0 < b; u0 += 1.6) {
-    const s = sdOf(u0, p), c = u0 + 0.8, w0 = 0.12 + 0.16 * h2(s, 1), z0 = 0.5 + 1.6 * h2(s, 2);
-    A.add({ f: T((u, w, z) => mx(mx(ab(u - c) * 0.55, ab(z - z0) * 0.42, (ab(u - c) + ab(z - z0)) * 0.36) + w * 1.5 - w0 * 1.5 - 0.42 - 0.1 * h2(Math.floor(u * 1.3), Math.floor(z * 1.5), s), -w - 0.3) * 0.5), m: ROCK, box: A.faceBox(face, p, c - 1.1, -0.1, mx(0, z0 - 1.6), c + 1.1, 0.4, z0 + 1.6) });
-    if (h2(s, 3) < 0.7) A.add({ f: T((u, w, z) => mx(ab(u - c - 0.4) - 0.34, (ab(u - c - 0.4) + w) * 0.7 - 0.42, w - 0.4, z - 0.24 - 0.2 * h2(s, 4) + w * 0.35 + (u - c) * 0.16, -w - 0.2) * 0.8), m: ROCK, box: A.faceBox(face, p, c - 0.5, -0.1, 0, c + 1.3, 0.7, 0.8) });
+  for (let u0 = a; u0 < b; u0 += 1.1) {
+    const s = sdOf(u0, p), c = u0 + 0.55, w0 = 0.12 + 0.16 * h2(s, 1), z0 = 0.5 + 1.6 * h2(s, 2);
+    A.add({ f: T((u, w, z) => mx(mx(ab(u - c) * 0.55, ab(z - z0) * 0.42, (ab(u - c) + ab(z - z0)) * 0.36) + w * 1.5 - w0 * 1.5 - 0.3 - 0.08 * h2(Math.floor(u * 1.9), Math.floor(z * 2.1), s), -w - 0.3) * 0.5), m: ROCK, box: A.faceBox(face, p, c - 1.1, -0.1, mx(0, z0 - 1.6), c + 1.1, 0.4, z0 + 1.6) });
+    if (h2(s, 3) < 0.7) A.add({ f: T((u, w, z) => mx(ab(u - c - 0.4) - 0.24, (ab(u - c - 0.4) + w) * 0.7 - 0.3, w - 0.3, z - 0.24 - 0.2 * h2(s, 4) + w * 0.35 + (u - c) * 0.16, -w - 0.2) * 0.8), m: ROCK, box: A.faceBox(face, p, c - 0.5, -0.1, 0, c + 1.3, 0.7, 0.8) });
   }
 }
 /** A beam of hewn timber from a to b. */
-function beam(a: number[], b: number[], q: number, d?: number, stand = true): void {
+function beam(a: number[], b: number[], q0: number, d?: number, stand = true): void {
+  const q = q0 * 0.75;
   const up = ab(b[2] - a[2]) > 0.8, l = hy(b[0] - a[0], b[1] - a[1], b[2] - a[2]), c = [0, 1, 2].map((i) => (b[i] - a[i]) / l);
   A.add({ f: (x, y, z) => { const X = x - a[0], Y = y - a[1], Z = z - a[2], t = X * c[0] + Y * c[1] + Z * c[2], ex = X - c[0] * t, ey = Y - c[1] * t, ez = Z - c[2] * t; return mx(up ? mx(ab(ex), ab(ey)) - q : mx(hy(ex, ey), ab(ez)) - q, -t, t - l) * 0.9; }, m: WOOD, stand, d: d ?? (a[0] + a[1] + b[0] + b[1]) / 2, box: [mn(a[0], b[0]) - q, mn(a[1], b[1]) - q, mx(0, mn(a[2], b[2]) - q), mx(a[0], b[0]) + q, mx(a[1], b[1]) + q, mx(a[2], b[2]) + q] });
 }
 /** A miner's lantern hung on a wall. */
 function lantern(x: number, y: number, z: number, face: 'x' | 'y', r = 5.4, k = 2.6): void {
-  const X = x + (face === 'x' ? 0.3 : 0), Y = y + (face === 'y' ? 0.3 : 0);
-  A.add({ f: (a, b, c) => mn(mx(oct(a - X, b - Y, 0.11), ab(c - z) - 0.16, -mx(oct(a - X, b - Y, 0.093), ab(c - z) - 0.12)), mx(oct(a - X, b - Y, 0.15 - mx(0, c - z - 0.16)), ab(c - z - 0.22) - 0.07), capsule(a, b, c, [x, y, z + 0.42], [X, Y, z + 0.34], 0.03, 0.03), capsule(a, b, c, [X, Y, z + 0.34], [X, Y, z + 0.2], 0.018, 0.018)), m: IRON, lampSafe: true, box: [mn(x, X) - 0.17, mn(y, Y) - 0.17, z - 0.2, mx(x, X) + 0.17, mx(y, Y) + 0.17, z + 0.47] });
-  A.add({ f: (a, b, c) => mx(oct(a - X, b - Y, 0.096), ab(c - z) - 0.11), m: FLAME, lampSafe: true, box: [X - 0.1, Y - 0.1, z - 0.12, X + 0.1, Y + 0.1, z + 0.12] });
+  const X = x + (face === 'x' ? 0.24 : 0), Y = y + (face === 'y' ? 0.24 : 0);
+  A.add({ f: (a, b, c) => mn(mx(oct(a - X, b - Y, 0.08), ab(c - z) - 0.12, -mx(oct(a - X, b - Y, 0.066), ab(c - z) - 0.09)), mx(oct(a - X, b - Y, 0.11 - mx(0, c - z - 0.12)), ab(c - z - 0.165) - 0.05), capsule(a, b, c, [x, y, z + 0.32], [X, Y, z + 0.26], 0.022, 0.022), capsule(a, b, c, [X, Y, z + 0.26], [X, Y, z + 0.15], 0.015, 0.015)), m: IRON, lampSafe: true, box: [mn(x, X) - 0.13, mn(y, Y) - 0.13, z - 0.15, mx(x, X) + 0.13, mx(y, Y) + 0.13, z + 0.36] });
+  A.add({ f: (a, b, c) => mx(oct(a - X, b - Y, 0.07), ab(c - z) - 0.085), m: FLAME, lampSafe: true, box: [X - 0.08, Y - 0.08, z - 0.09, X + 0.08, Y + 0.08, z + 0.09] });
   A.lamp(X + (face === 'x' ? 0.25 : 0), Y + (face === 'y' ? 0.25 : 0), z, r, k, { cold: true });
 }
 /** THE BREACH AND THE DRIFT: the chapel's wall torn open over three tiles, held by timber; rails, sets of timber, lanterns, what the miners left. */
 function drift(): void {
   const O = mine!, X = (x: number): number => O.x + x, Y = (y: number): number => O.y + y;
   // (the wall's torn ends: its own stones hanging, the rock behind them)
-  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) {
-    const z0 = 0.2 + i * 0.4, w = 0.16 + 0.34 * h2(i, s + 5, 41) + (i > 6 ? 0.3 : 0), c = X(s < 0 ? 4 : 7);
-    A.add({ f: (x, y, z) => mx(ab(x - c) - w, ab(y - Y(-0.5)) - 0.5 + 0.12 * h2(i, s, 42), ab(z - z0) - 0.19) * 0.95, m: i % 3 === 1 ? ROCK : WALL, stand: s > 0, d: c + Y(-0.5) + 0.3, box: [c - w, Y(-1), z0 - 0.2, c + w, Y(0), z0 + 0.2] });
+  for (const s of [-1, 1]) for (let i = 0; i < 14; i++) {
+    const z0 = 0.13 + i * 0.26, w = 0.16 + 0.34 * h2(i, s + 5, 41) + (i > 9 ? 0.3 : 0), c = X(s < 0 ? 4 : 7);
+    A.add({ f: (x, y, z) => mx(ab(x - c) - w, ab(y - Y(-0.5)) - 0.5 + 0.12 * h2(i, s, 42), ab(z - z0) - 0.122) * 0.95, m: i % 3 === 1 ? ROCK : WALL, stand: s > 0, d: c + Y(-0.5) + 0.3, box: [c - w, Y(-1), z0 - 0.13, c + w, Y(0), z0 + 0.13] });
   }
   beam([X(4.35), Y(0.12), 0], [X(4.42), Y(0.1), 2.5], 0.13, X(4.4) + Y(0.1)); beam([X(6.62), Y(0.12), 0], [X(6.55), Y(0.1), 2.44], 0.13, X(6.6) + Y(0.1)); beam([X(4.0), Y(0.1), 2.62], [X(7.05), Y(0.1), 2.54], 0.15, X(5.5) + Y(0.5));
   lantern(X(7.4), Y(0), 1.85, 'y', 4.6, 2.2);
@@ -444,7 +471,7 @@ function drift(): void {
   // THE SHAFT in the corner: a curb of timber round the dark, a windlass over it, its rope going down
   put(-18, -18, 1.15, 0.36, (a, b, z) => mx(mx(ab(a), ab(b)) - 1.0, z - 0.32, -mx(mx(ab(a), ab(b)) - 0.78, 0.02 - z)), WOOD);
   put(-18, -18, 0.8, 0.06, (a, b, z) => mx(ab(a) - 0.79, ab(b) - 0.79, z - 0.03), IRON, -4);
-  put(-18, -17.98, 1.2, 1.95, (a, b, z) => mn(capsule(ab(a), b, z, [0.95, -0.5, 0.1], [0.95, 0, 1.75], 0.07, 0.07), capsule(ab(a), b, z, [0.95, 0.5, 0.1], [0.95, 0, 1.75], 0.07, 0.07), mx(oct(b, z - 1.62, ab(a) < 0.45 ? 0.19 : 0.07), ab(a) - 1.12), capsule(a, b, z, [0.12, 0.17, 1.6], [0.12, 0.17, 0], 0.028, 0.028)), (a, _b, z) => (ab(a) < 0.45 && z > 1.38 ? OLD : ab(a) < 0.2 ? OLD : WOOD));
+  put(-18, -17.98, 1.2, 1.95, (a, b, z) => mn(capsule(ab(a), b, z, [0.95, -0.4, 0.1], [0.95, 0, 1.22], 0.05, 0.05), capsule(ab(a), b, z, [0.95, 0.4, 0.1], [0.95, 0, 1.22], 0.05, 0.05), mx(oct(b, z - 1.12, ab(a) < 0.4 ? 0.13 : 0.05), ab(a) - 1.08), capsule(a, b, z, [0.12, 0.12, 1.1], [0.12, 0.12, 0], 0.02, 0.02)), (a, _b, z) => (ab(a) < 0.4 && z > 0.96 ? OLD : ab(a) < 0.2 ? OLD : WOOD));
   thing(['the mine cart', X(-7.5), Y(-11.5), 1]);
   put(6.7, -14.3, 0.7, 0.62, (a, b, z) => mn(hy(a + 0.2, b, (z - 0.2) * 1.25) - 0.3, hy(a - 0.32, b + 0.1, (z - 0.2) * 1.25) - 0.28, hy(a, b + 0.05, (z - 0.46) * 1.3) - 0.22) * 0.85, OLD);
   put(7.45, -12.7, 0.4, 0.8, (a, b, z) => mx(oct(a, b, 0.27 + 0.04 * Math.sin(z * 4)), z - 0.74, -mx(oct(a, b, 0.23), 0.6 - z)), (_a, _b, z) => (ab(z - 0.2) < 0.04 || ab(z - 0.58) < 0.04 ? IRON : WOOD));
@@ -458,20 +485,20 @@ function cave(q: Stretch, bones: number, open: number): void {
   const face = q.alongX ? 'y' : 'x', p = q.plane, T = A.onFace(face, p), c = q.a + 1.5, s = sdOf(c, p);
   const B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1);
   // (its bones stand a little out from the stone, so that their going is seen)
-  const top = (u: number): number => 2.72 - bones * 2.9 - (bones ? 0.5 * h2(Math.floor(u / 0.36), s, 61) : 0) + 0.25 * ab(u - c) * mn(1, bones * 3), of = (x: number, y: number): number => (q.alongX ? x : y);
+  const top = (u: number): number => 2.72 - bones * 2.9 - (bones ? 0.5 * h2(Math.floor(u / 0.27), s, 61) : 0) + 0.25 * ab(u - c) * mn(1, bones * 3), of = (x: number, y: number): number => (q.alongX ? x : y);
   if (bones < 1) A.add({ f: T((u, w, z) => mx(ab(u - c) - 1.5, w - 0.16, -w - 0.05, z - top(u)) * 0.8), m: (x, y, z) => { boneWall(of(x, y), mx(0.37, z), s); return S.m; }, v: (x, y, z) => (z < 0.36 ? -0.5 : boneWall(of(x, y), z, s)), box: B(c - 1.5, 0, 0, c + 1.5, 0.17, 2.74) });
   A.add({ f: T((u, w, z) => mx(ab(ab(u - c) - 1.6) - 0.1, z - 2.95, w - 0.2, -w - 0.1)), m: WALL, box: B(c - 1.72, 0, 0, c + 1.72, 0.21, 2.95) });
   A.add({ f: T((u, w, z) => mx(ab(u - c) - 1.72, ab(z - 2.87) - 0.14, w - 0.24, -w - 0.1)), m: WALL, box: B(c - 1.72, 0, 2.7, c + 1.72, 0.25, 3.05) });
   bareAt = bones ? { p, x: q.alongX, a: q.a, b: q.a + 3 } : null;
-  for (let i = 0; i < 46 * bones; i++) {
-    const a = (h2(i, s, 51) - 0.5) * 3.5, w0 = 0.12 + h2(i, s, 52) * 1.5 * (0.4 + 0.6 * bones), x = q.alongX ? c + a : p + w0, y = q.alongX ? p + w0 : c + a, t = h2(i, s, 53) * 6.28, z0 = 0.13 + 0.3 * mx(0, 0.7 - w0) * h2(i, s, 54);
+  for (let i = 0; i < 74 * bones; i++) {
+    const a = (h2(i, s, 51) - 0.5) * 3.5, w0 = 0.12 + h2(i, s, 52) * 1.5 * (0.4 + 0.6 * bones), x = q.alongX ? c + a : p + w0, y = q.alongX ? p + w0 : c + a, t = h2(i, s, 53) * 6.28, z0 = 0.1 + 0.3 * mx(0, 0.7 - w0) * h2(i, s, 54);
     if (ab(a) < 0.75 && (open || w0 > 0.5)) continue; // (a way through is left)
-    A.add({ f: i % 3 ? (X, Y, z) => skull((X - x) * Math.cos(t) + (Y - y) * Math.sin(t), (Y - y) * Math.cos(t) - (X - x) * Math.sin(t), z - z0, 0.16) : (X, Y, z) => bone(X - x, Y - y, z, [Math.cos(t) * 0.28, Math.sin(t) * 0.28, z0 - 0.06], [-Math.cos(t) * 0.28, -Math.sin(t) * 0.28, z0 - 0.04], 0.055), m: i % 4 ? BONE : OLD, box: [x - 0.38, y - 0.38, 0, x + 0.38, y + 0.38, z0 + 0.2] });
+    A.add({ f: i % 3 ? (X, Y, z) => skull((X - x) * Math.cos(t) + (Y - y) * Math.sin(t), (Y - y) * Math.cos(t) - (X - x) * Math.sin(t), z - z0, SKR) : (X, Y, z) => bone(X - x, Y - y, z, [Math.cos(t) * 0.21, Math.sin(t) * 0.21, z0 - 0.05], [-Math.cos(t) * 0.21, -Math.sin(t) * 0.21, z0 - 0.03], 0.04), m: i % 4 ? BONE : OLD, box: [x - 0.38, y - 0.38, 0, x + 0.38, y + 0.38, z0 + 0.2] });
   }
   if (!open) return;
   // (the stone's own pieces, on the bones)
-  for (let i = 0; i < 12 * open; i++) {
-    const a = (i & 1 ? 1 : -1) * (0.8 + 0.8 * h2(i, s, 71)), w0 = 0.2 + h2(i, s, 72) * 1.1, x = q.alongX ? c + a : p + w0, y = q.alongX ? p + w0 : c + a, k = 0.13 + 0.15 * h2(i, s, 73), t = h2(i, s, 74) * 1.5;
+  for (let i = 0; i < 24 * open; i++) {
+    const a = (i & 1 ? 1 : -1) * (0.8 + 0.8 * h2(i, s, 71)), w0 = 0.2 + h2(i, s, 72) * 1.1, x = q.alongX ? c + a : p + w0, y = q.alongX ? p + w0 : c + a, k = 0.08 + 0.09 * h2(i, s, 73), t = h2(i, s, 74) * 1.5;
     A.add({ f: (X, Y, z) => { const u = (X - x) * Math.cos(t) + (Y - y) * Math.sin(t), v = (Y - y) * Math.cos(t) - (X - x) * Math.sin(t); return mx(ab(u) - k * 1.2, ab(v) - k * 0.8, ab(z - k * 0.9 + u * 0.35) - k * 0.7) * 0.9; }, m: WALL, box: [x - 0.42, y - 0.42, 0, x + 0.42, y + 0.42, 0.62] });
   }
   const R = 1.55 * open, edge = (u: number, z: number): number => { const k = Math.floor((Math.atan2(z - 0.9, u - c) + 3.1416) * 2.6); return hy((u - c) * 0.95, (z - 1.0) * 0.9) - R - 0.22 * (h2(k, s) - 0.5) - 0.12 * (noise(u * 3, z * 3, s) - 0.5); };
@@ -486,50 +513,65 @@ let bareAt: { p: number; x: boolean; a: number; b: number } | null = null;
 const TURN = Math.PI / 3;
 /** THE CHANDELIER OF BONES, `R` tiles from its middle to its rim, about (0, 0), its rim at 0: turned by `an`. Below nothing inside it. */
 export const RIM = 2.75;
+const SK0 = 0.108, BUNDLE = [[0, 0.05], [0.062, 0.0], [-0.062, 0.0], [0.034, -0.062], [-0.034, -0.062]];
+const waxHigh = (k: number): number => 0.13 + 0.16 * h2(((k % 6) + 6) % 6, 3);
 function chandelierAt(x: number, y: number, z: number, an: number): { d: number; m: number } {
   const c = Math.cos(an), s = Math.sin(an), X = x * c + y * s, Y = -x * s + y * c, r = hy(X, Y), th = Math.atan2(Y, X);
   let d = 9, m = BONE;
   const put = (e: number, k: number): void => { if (e < d) (d = e), (m = k); };
-  // (six like parts; in each, folded, the bones of one spoke)
-  const k6 = Math.round(th / TURN), t6 = th - k6 * TURN, u = r * Math.cos(t6), v = r * Math.sin(t6);
-  put(bone(u, v, z, [0.34, 0.05, 0.36], [1.5, 0.05, 0.2], 0.085), BONE);
-  put(bone(u, v, z, [1.42, -0.04, 0.2], [RIM - 0.04, -0.02, 0.0], 0.08), BONE);
-  put(bone(u, v, z, [0.2, 0, 1.75], [1.62, 0, 0.26], 0.05), OLD); // (the stays up to the hub)
-  // THE RIM: twelve thighbones end to end, a skull at every joint
-  const k12 = Math.round(th / (TURN / 2)), t12 = th - k12 * (TURN / 2), e = r * Math.cos(t12), g = r * Math.sin(t12);
-  const kh = Math.floor(th / (TURN / 2)), th2 = th - (kh + 0.5) * (TURN / 2), e2 = r * Math.cos(th2), g2 = r * Math.sin(th2), ap = RIM * Math.cos(TURN / 4);
-  put(bone(e2, g2, z, [ap, -0.62, 0], [ap, 0.62, 0], 0.105), BONE);
-  put(bone(e2, g2, z, [ap - 0.05, -0.56, -0.2], [ap - 0.05, 0.56, -0.2], 0.065), OLD);
-  put(skull(g, e - RIM + 0.02, z - 0.06, 0.25), BONE);
-  // THE RIBS that hang from it, curved in under it, long by turns
-  const kr = Math.round(th / (TURN / 6)), tr = th - kr * (TURN / 6), er = r * Math.cos(tr), gr = r * Math.sin(tr), lng = kr & 1 ? 0.62 : 0.95;
-  put(mx(hy(hy(er - RIM + 0.62, (z + 0.1) * 0.72) - 0.62, gr) - 0.042, z + 0.1, -lng - z, RIM - 0.6 - er), OLD);
-  // THE INNER RING, half as wide and higher: arm bones, small skulls between
-  put(bone(e, g, z, [1.38, -0.36, 0.34], [1.38, 0.36, 0.34], 0.065), BONE);
-  // THE HUB: a spine that goes up into the dark, skulls round its foot
-  const zq = frac(z / 0.19) - 0.5;
-  put(mx(oct(X, Y, 0.1 + (ab(zq) < 0.3 ? 0.055 : 0)), 0.2 - z), OLD);
-  put(skull(v, u - 0.24, z - 0.24, 0.2), BONE);
-  put(mx(hy(X, Y, z + 0.22) - 0.17), OLD);
-  // CANDLES: three on each length of the rim, on the skulls, on the inner ring
-  const wax = (a: number, b: number, z0: number, h: number, q: number): void => {
-    put(mx(oct(a, b, z < z0 + 0.06 ? 0.075 : 0.05), z0 - z, z - z0 - h), WAX);
-    put(mx(hy(a - 0.03, b, 0) - 0.03, z - z0 - 0.02, z0 - 0.12 - 0.3 * h2(q, 7) - z), WAX);
+  // ALL OF IT IS BONES OF A MAN'S SIZE, bound: a thighbone some 0.4, a skull `SK0`. Six like parts (the film is one sixth of a turn).
+  /** A rope of them: along s from 0 to `l`, in `n` lengths; e, f across it. */
+  const rope = (s: number, l: number, n: number, e: number, f: number, thin: number): number => {
+    const q = l / n, k = mx(0, mn(n - 1, Math.floor(s / q))), x = s - (k + 0.5) * q, h = q * 0.5 - 0.015;
+    let o = 9;
+    for (const [a, b] of BUNDLE) o = mn(o, bone(x, e - a * thin, f - b * thin, [-h, 0, 0], [h, 0, 0], 0.034));
+    return o;
   };
-  const s12 = ((kh % 12) + 12) % 12, n3 = mx(-1, mn(1, Math.round(g2 / 0.36))), q3 = (s12 * 3 + n3 + 1) % 6;
-  wax(e2 - ap, g2 - n3 * 0.36, 0.08, 0.16 + 0.16 * h2(q3, 3), q3);
-  wax(e - RIM + 0.02, g, 0.28, 0.2, 9);
-  wax(e - 1.38, g, 0.38, 0.2, 11);
+  const k6 = Math.round(th / TURN), t6 = th - k6 * TURN, u = r * Math.cos(t6), v = r * Math.sin(t6);
+  /** Is the point near this part of it (`b`: how far from a room round the part)? If not, that far is told, and its bones are not asked one by one. */
+  const by = (b: number): boolean => { if (b < 0.1) return true; put(b, BONE); return false; };
+  if (by(mx(ab(v) - 0.12, z - 0.5, -0.14 - z, u - RIM - 0.05, 0.2 - u))) put(rope(u - 0.24, RIM - 0.3, 7, v, z - 0.36 + mx(0, (u - 0.24) / RIM) * 0.36, 1), BONE); // (a spoke)
+  if (by(mx(ab(v) - 0.07, z - 1.85, 0.16 - z, u - 1.75))) { const l = hy(1.42, 1.49), s = ((u - 0.2) * 1.42 - (z - 1.75) * 1.49) / l, e = ((u - 0.2) * 1.49 + (z - 1.75) * 1.42) / l, q = l / 6, k = mx(0, mn(5, Math.floor(s / q))); put(bone(s - (k + 0.5) * q, v, e, [-q * 0.47, 0, 0], [q * 0.47, 0, 0], 0.03), OLD); } // (the stays up to the hub: bone hung from bone)
+  // CANDLES: one on each length of the rim, on every third skull of it, on the inner ring
+  const wax = (a: number, b: number, z0: number, h: number, q: number): void => {
+    put(mx(oct(a, b, z < z0 + 0.04 ? 0.05 : 0.032), z0 - z, z - z0 - h), WAX);
+    put(mx(hy(a - 0.02, b, 0) - 0.022, z - z0 - 0.02, z0 - 0.1 - 0.24 * h2(q, 7) - z), WAX);
+  };
+  // THE RIM: thirty-six lengths of bound bones, a skull at every joint, a smaller one under every other
+  if (by(mx(ab(r - RIM + 0.24) - 0.56, z - 0.42, -1.07 - z))) {
+  const P36 = TURN / 6, kj = Math.round(th / P36), tj = th - kj * P36, e = r * Math.cos(tj), g = r * Math.sin(tj);
+  const kh = Math.floor(th / P36), th2 = th - (kh + 0.5) * P36, e2 = r * Math.cos(th2), g2 = r * Math.sin(th2);
+  put(rope(g2 + 0.24, 0.48, 1, e2 - RIM, z + 0.02, 1.3), OLD);
+  put(mn(bone(e2 - RIM + 0.1, g2, z + 0.2, [0, -0.22, 0], [0, 0.22, 0], 0.036), bone(e2 - RIM, g2, z + 0.22, [0, -0.22, 0], [0, 0.22, 0], 0.036)), OLD);
+  put(skull(g, e - RIM - 0.15, z - 0.0, SK0), BONE);
+  if (((kj % 2) + 2) % 2) put(skull(g, e - RIM - 0.1, z + 0.23, SK0 * 0.95), BONE);
+  // THE STRANDS that hang from it, curved in under it, long by turns: ribs and small bones strung end to end
+  const kr = Math.round(th / (TURN / 9)), tr = th - kr * (TURN / 9), er = r * Math.cos(tr), gr = r * Math.sin(tr), lng = [0.95, 0.5, 0.7][((kr % 3) + 3) % 3], kn = ab(frac((z + 0.1) / 0.17) - 0.5);
+  put(mx(hy(hy(er - RIM + 0.62, (z + 0.1) * 0.72) - 0.62, gr) - 0.022 - (kn > 0.36 ? 0.018 : 0), z + 0.1, -lng - z, RIM - 0.6 - er), OLD);
+  wax(e2 - RIM, g2, 0.07, waxHigh(kh), ((kh % 6) + 6) % 6);
+  if (((kj % 3) + 3) % 3 === 0) wax(e - RIM - 0.06, g, 0.09, 0.26, 9);
+  }
+  // THE INNER RING, half as wide and higher: arm bones, small skulls between
+  if (by(mx(ab(r - 1.4) - 0.22, z - 0.66, 0.08 - z))) {
+  const kg = Math.floor(th / (TURN / 3)), t3 = th - (kg + 0.5) * (TURN / 3), e3 = r * Math.cos(t3), g3 = r * Math.sin(t3), ki = Math.round(th / (TURN / 2)), ti = th - ki * (TURN / 2), ei = r * Math.cos(ti), gi = r * Math.sin(ti);
+  put(mn(bone(e3, g3, z, [1.38, -0.22, 0.33], [1.38, 0.22, 0.33], 0.034), bone(e3, g3, z, [1.33, -0.22, 0.25], [1.33, 0.22, 0.25], 0.034), bone(e3, g3, z, [1.43, -0.22, 0.25], [1.43, 0.22, 0.25], 0.034)), OLD);
+  put(skull(gi, ei - 1.49, z - 0.36, SK0), BONE);
+  wax(ei - 1.4, gi, 0.46, 0.16, 11);
+  }
+  // THE HUB: a spine that goes up into the dark, skulls in two rounds at its foot
+  if (by(mx(r - 0.34, -0.3 - z))) {
+  const zq = frac(z / 0.12) - 0.5;
+  put(mx(oct(X, Y, 0.07 + (ab(zq) < 0.3 ? 0.04 : 0)), 0.2 - z), OLD);
+  put(mn(skull(v, u - 0.17, z - 0.2, SK0), skull(v, u - 0.14, z - 0.42, SK0 * 0.95)), BONE);
+  put(mx(hy(X, Y, z + 0.12) - 0.15), OLD);
+  }
   return { d: d * 0.85, m };
 }
 /** Where its candles burn, turned by `an`: [x, y, z]. */
 export function chandelierFlames(an: number): number[][] {
-  const L: number[][] = [], ap = RIM * Math.cos(TURN / 4);
-  const at = (r: number, off: number, th: number, z: number): void => { const a = th + an; L.push([Math.cos(a) * r - Math.sin(a) * off, Math.sin(a) * r + Math.cos(a) * off, z]); };
-  for (let k = 0; k < 12; k++) {
-    for (let n = -1; n <= 1; n++) at(ap, n * 0.36, (k + 0.5) * (TURN / 2), 0.08 + 0.16 + 0.16 * h2((k * 3 + n + 1) % 6, 3) + 0.03);
-    at(RIM - 0.02, 0, k * (TURN / 2), 0.51); at(1.38, 0, k * (TURN / 2), 0.61);
-  }
+  const L: number[][] = [], at = (r: number, th: number, z: number): void => { L.push([Math.cos(th + an) * r, Math.sin(th + an) * r, z]); };
+  for (let k = 0; k < 36; k++) at(RIM, (k + 0.5) * (TURN / 6), 0.07 + waxHigh(k) + 0.03);
+  for (let k = 0; k < 12; k++) { at(RIM + 0.06, k * (TURN / 2), 0.38); at(1.4, k * (TURN / 2), 0.65); }
   return L;
 }
 /** How much larger than told above it hangs. */
@@ -558,57 +600,67 @@ export function chandelierShade(u: number, v: number): number {
   return !on ? 0 : r > R * 0.67 ? 0.5 : 1;
 }
 /** THE PILLAR OF SKULLS AND THIGHBONES: rings of the dead looking out, long bones bound upright between them. (z from its foot) */
-const PR = 0.42, PP = 1.16, PN = 6;
+const PR = 0.31, PP = 0.8, PN = 8;
 function pillarOf(a: number, b: number, z: number, hh: number): { d: number; m: number; v: number } {
   let d = 9, m = OLD, v = 0;
-  const r = hy(a, b), th = Math.atan2(b, a), z1 = z - 0.36, k = mx(0, Math.floor(z1 / PP)), f = z1 - k * PP;
+  const r = hy(a, b), th = Math.atan2(b, a), z1 = z - 0.26, k = mx(0, Math.floor(z1 / PP)), f = z1 - k * PP;
   const put = (e: number, q: number, w = 0): void => { if (e < d) (d = e), (m = q), (v = w); };
-  put(mn(mx(ab(a) - 0.5, ab(b) - 0.5, z - 0.2), mx(oct(a, b, 0.5), z - 0.34)), WALL);
-  put(mx(r - PR + 0.1, z - hh), OLD, -1.8);
-  if (z1 > -0.1 && f < 0.56) {
-    // (a ring of six: each a round of bone, its face worked on it)
-    const n = Math.floor((th / 6.2832) * PN + (k & 1) * 0.5), t = th - ((n + 0.5 - (k & 1) * 0.5) / PN) * 6.2832, u = r * Math.sin(t), w = r * Math.cos(t), x = u / 0.235, y = (f - 0.27) / 0.27, sh = skullAt(x, y);
-    put(mx(hy(u * 0.95, w - PR + 0.12, (f - 0.3) * 0.85) - 0.225, z - hh), BONE, sh > 8 ? -1.5 : sh);
+  put(mn(mx(ab(a) - 0.42, ab(b) - 0.42, z - 0.13), mx(oct(a, b, 0.38), z - 0.25)), WALL);
+  put(mx(r - PR + 0.07, z - hh), OLD, -1.8);
+  if (z1 > -0.08 && f < 0.33) {
+    // (a ring of eight: each a round of bone, its face worked on it)
+    const n = Math.floor((th / 6.2832) * PN + (k & 1) * 0.5), t = th - ((n + 0.5 - (k & 1) * 0.5) / PN) * 6.2832, u = r * Math.sin(t), w = r * Math.cos(t), x = u / 0.125, y = (f - 0.155) / 0.15, sh = skullAt(x, y);
+    put(mx(hy(u * 0.95, w - PR + 0.065, (f - 0.17) * 0.85) - 0.125, z - hh), BONE, sh > 8 ? -1.5 : sh);
   }
-  if (f > 0.5) {
-    const n = Math.floor((th / 6.2832) * 10), t = th - ((n + 0.5) / 10) * 6.2832, u = r * Math.sin(t), w = r * Math.cos(t);
-    put(mx(bone(u, w, f, [0, PR - 0.06, 0.52], [0, PR - 0.06, PP - 0.02], 0.09), z - hh), h2(n, k, 5) < 0.35 ? BONE : OLD, 0.2);
-    put(mx(ab(r - PR + 0.01) - 0.05, ab(f - 0.83) - 0.045, z - hh), IRON);
+  if (f > 0.29) {
+    const n = Math.floor((th / 6.2832) * 13), t = th - ((n + 0.5) / 13) * 6.2832, u = r * Math.sin(t), w = r * Math.cos(t);
+    put(mx(bone(u, w, f, [0, PR - 0.045, 0.31], [0, PR - 0.045, PP - 0.01], 0.05), z - hh), h2(n, k, 5) < 0.35 ? BONE : OLD, 0.2);
+    put(mx(ab(r - PR + 0.005) - 0.03, ab(f - 0.55) - 0.028, z - hh), IRON);
   }
   return { d: d * 0.82, m, v };
 }
 
 // --- what stands on its floor ---
 export type Thing = [string, number, number, number];
+/** A pillar's height; and what of a thing's size as it is told below is made of it: held against the same thing in the floor before this one. */
+const HIGH = 2.55;
+const SIZE: Record<string, number> = {
+  'pyramid of skulls': 0.8, brazier: 0.8, 'timber crib': 0.78, 'the windlass': 0.78, 'the boulder': 0.8, 'a broken pew': 0.8, 'a pew thrown down': 0.8, 'a dropped pick': 0.85, 'the mine cart': 0.85,
+  "the rails' end": 0.85, 'snapped prop': 0.8, 'broken ladder': 0.8, 'drill steels': 0.8, 'rib cage': 0.8, 'arm from a heap': 0.8, "a cultist's robe": 0.8, "the cult's altar": 0.66,
+};
 let entry = { x: 0, y: 0 };
 const broken = (s: number): boolean => h2(s, 5) < 0.18;
 function thing(t: Thing): void {
   const [what, X, Y] = t, s = Math.round(X * 31 + Y * 17), d = X + Y, G = A.groundAt(X, Y);
-  const put = (f: F3, m: A.Obj['m'], r: number, z1: number, dd = 0, lampSafe = false, flat = false): void => {
+  const k0 = SIZE[what] ?? 1;
+  const put = (f0: F3, m0: A.Obj['m'], r0: number, z0: number, dd = 0, lampSafe = false, flat = false, k = k0): void => {
+    const r = r0 * k, z1 = z0 * k, f: F3 = k === 1 ? f0 : (a, b, z) => f0(a / k, b / k, z / k) * k, m = k === 1 || typeof m0 === 'number' ? m0 : (a: number, b: number, z: number): number => (m0 as F3)(a / k, b / k, z / k);
     A.add({ f: (x, y, z) => f(x - X, y - Y, z - G), m: typeof m === 'number' ? m : (x, y, z) => (m as F3)(x - X, y - Y, z - G), stand: !flat, d: d + dd, lampSafe, box: [X - r, Y - r, G - 0.02, X + r, Y + r, G + z1] });
   };
-  const candles = (n: number, spread: number, z0: number, k: number, stand: boolean, cx = 0, cy = 0): void => {
-    const L = Array.from({ length: n }, (_, i) => { const a = i * 2.4 + s, r = spread * Math.sqrt((i + 0.35) / n); return { a: cx + Math.cos(a) * r, b: cy + Math.sin(a) * r, h: 0.12 + 0.36 * h2(i, s, 2) * (1 - (r / spread) * 0.5) }; });
-    put((a, b, z) => { let q = mx(hy(a - cx, b - cy) - spread - 0.1 + noise((X + a) * 7, (Y + b) * 7, s) * 0.16, z - z0 - 0.05, z0 - z); for (const c of L) q = mn(q, taperLight(a - c.a, b - c.b, z - z0, c.h, 0.055)); return q; }, WAX, spread + cx + 0.2, z0 + 0.55, 0.01, true, !stand);
-    for (const c of L) flame(X + c.a, Y + c.b, G + z0 + c.h + 0.02, 0.8 + 0.3 * h2(Math.round(c.a * 90), s, 3), stand ? d + 0.2 : X + Y + c.a + c.b);
+  // (told where they stand on a thing as large as it is told; a candle itself is as large everywhere)
+  const candles = (n: number, spread0: number, z9: number, k: number, stand: boolean, cx0 = 0, cy0 = 0): void => {
+    const spread = spread0 * k0, z0 = z9 * k0, cx = cx0 * k0, cy = cy0 * k0;
+    const L = Array.from({ length: n }, (_, i) => { const a = i * 2.4 + s, r = spread * Math.sqrt((i + 0.35) / n); return { a: cx + Math.cos(a) * r, b: cy + Math.sin(a) * r, h: 0.11 + 0.33 * h2(i, s, 2) * (1 - (r / spread) * 0.5) }; });
+    put((a, b, z) => { let q = mx(hy(a - cx, b - cy) - spread - 0.07 + noise((X + a) * 9, (Y + b) * 9, s) * 0.12, z - z0 - 0.035, z0 - z); for (const c of L) q = mn(q, taperLight(a - c.a, b - c.b, z - z0, c.h, 0.038)); return q; }, WAX, spread + mx(ab(cx), ab(cy)) + 0.2, z0 + 0.55, 0.01, true, !stand, 1);
+    for (const c of L) flame(X + c.a, Y + c.b, G + z0 + c.h + 0.02, 0.7 + 0.25 * h2(Math.round(c.a * 90), s, 3), stand ? d + 0.2 : X + Y + c.a + c.b);
     A.lamp(X + cx, Y + cy, G + z0 + 0.6, 2.7 + k * 0.7, k);
   };
   const pillar = (hh: number): void => {
-    const P = (x: number, y: number, z: number): ReturnType<typeof pillarOf> => pillarOf(x - X, y - Y, z - G, hh - (hh < 2 ? 0.4 * noise(x * 4, y * 4, s) : 0));
-    A.add({ f: (x, y, z) => P(x, y, z).d, m: (x, y, z) => P(x, y, z).m, v: (x, y, z) => P(x, y, z).v, stand: true, d, box: [X - 0.56, Y - 0.56, G, X + 0.56, Y + 0.56, G + hh + 0.05] });
+    const P = (x: number, y: number, z: number): ReturnType<typeof pillarOf> => pillarOf(x - X, y - Y, z - G, hh - (hh < 2 ? 0.3 * noise(x * 4, y * 4, s) : 0));
+    A.add({ f: (x, y, z) => P(x, y, z).d, m: (x, y, z) => P(x, y, z).m, v: (x, y, z) => P(x, y, z).v, stand: true, d, box: [X - 0.43, Y - 0.43, G, X + 0.43, Y + 0.43, G + hh + 0.05] });
     if (hh > 2) {
       // (its head: a broad slab, and on it candles that burn where the vault has gone)
-      put((a, b, z) => mn(mx(oct(a, b, 0.4 + mx(0, z - hh) * 0.55), hh - 0.03 - z, z - hh - 0.26), mx(ab(a) - 0.58, ab(b) - 0.58, ab(z - hh - 0.34) - 0.09)), WALL, 0.6, hh + 0.45, 0.01);
-      if (h2(s, 7) < 0.4) candles(8, 0.36, hh + 0.42, 1.0, true);
+      put((a, b, z) => mn(mx(oct(a, b, 0.29 + mx(0, z - hh) * 0.55), hh - 0.03 - z, z - hh - 0.17), mx(ab(a) - 0.42, ab(b) - 0.42, ab(z - hh - 0.22) - 0.06)), WALL, 0.44, hh + 0.3, 0.01);
+      if (h2(s, 7) < 0.4) candles(9, 0.27, hh + 0.28, 1.0, true);
     }
-    if (h2(s, 8) < 0.62) candles(6, 0.2, 0, 1.25, false, 0.62, 0.5);
+    if (h2(s, 8) < 0.62) candles(7, 0.17, 0, 1.25, false, 0.52, 0.42);
   };
   const byWay = hy(X - entry.x, Y - entry.y) < 17;
-  if (what === 'candles on the floor, a few') candles(5, 0.24, 0, 1.0, false);
-  else if (what === 'candles on the floor, many') candles(11, 0.4, 0, 1.4, false);
+  if (what === 'candles on the floor, a few') candles(6, 0.24, 0, 1.0, false);
+  else if (what === 'candles on the floor, many') candles(13, 0.4, 0, 1.4, false);
   else if (what === 'pillar') {
     // (the eye must see him who stands behind it: none so high right before the way in)
-    pillar(broken(s) ? 1.5 : 3.8);
+    pillar(broken(s) ? 1.1 : HIGH);
   } else if (what === 'pyramid of skulls') {
     // A HEAP LAID WITH CARE: skulls in rows, four deep, a candle on the topmost
     const L: number[][] = [];
@@ -646,9 +698,9 @@ function thing(t: Thing): void {
     if (h2(s, 4) < 0.22) for (let i = 0; i < 3; i++) { const cx = (h2(s, i) - 0.5) * 0.8, cy = (h2(s, i, 1) - 0.5) * 0.8, q = 0.07 + 0.1 * h2(s, i, 2), k = h2(s, i, 3) - 0.5; put((a, b, z) => mx(ab(a - cx) - q, ab(b - cy) - q * 0.8, z - q * 0.9 - (a - cx) * k, (ab(a - cx) + ab(b - cy)) * 0.7 - q) * 0.85, WALL, 0.6, 0.24, 0, false, true); }
   } else if (what === 'the charnel heap') heap(put, 0.8, 0.85, s);
   else if (what.startsWith('rock spilled')) {
-    for (let i = 0; i < 11; i++) {
-      const al = /along x/.test(what), p = (h2(s, i) - 0.5) * 2.1, q = h2(s, i, 1) * 0.9 - 0.15, r = i < 2 ? 0.34 : 0.1 + 0.16 * h2(s, i, 2), k = h2(s, i, 3) - 0.5, e = h2(s, i, 4) * 1.5, [cx, cy] = al ? [p, q] : [q, p];
-      A.add({ f: (x, y, z) => { const u = x - X - cx, v = y - Y - cy, a = u * Math.cos(e) - v * Math.sin(e), b = u * Math.sin(e) + v * Math.cos(e); return mx(ab(a) - r, ab(b) - r * 0.8, z - G - r * 1.1 - a * k * 0.8 + b * 0.3, (ab(a) + ab(b)) * 0.7 - r) * 0.85; }, m: ROCK, stand: i < 2, d: d + cx + cy, box: [X + cx - 0.42, Y + cy - 0.42, G, X + cx + 0.42, Y + cy + 0.42, G + 0.62] });
+    for (let i = 0; i < 18; i++) {
+      const al = /along x/.test(what), p = (h2(s, i) - 0.5) * 2.1, q = h2(s, i, 1) * 0.9 - 0.15, r = i < 3 ? 0.24 : 0.07 + 0.12 * h2(s, i, 2), k = h2(s, i, 3) - 0.5, e = h2(s, i, 4) * 1.5, [cx, cy] = al ? [p, q] : [q, p];
+      A.add({ f: (x, y, z) => { const u = x - X - cx, v = y - Y - cy, a = u * Math.cos(e) - v * Math.sin(e), b = u * Math.sin(e) + v * Math.cos(e); return mx(ab(a) - r, ab(b) - r * 0.8, z - G - r * 1.1 - a * k * 0.8 + b * 0.3, (ab(a) + ab(b)) * 0.7 - r) * 0.85; }, m: ROCK, stand: i < 3, d: d + cx + cy, box: [X + cx - 0.42, Y + cy - 0.42, G, X + cx + 0.42, Y + cy + 0.42, G + 0.62] });
     }
   } else if (what === 'a broken pew' || what === 'a pew thrown down') {
     const an = what === 'a broken pew' ? 0.3 : -0.45, c = Math.cos(an), n = Math.sin(an), down = what !== 'a broken pew';
@@ -663,7 +715,7 @@ function thing(t: Thing): void {
     const an = h2(s, 1) * 6.28, c = Math.cos(an), n = Math.sin(an);
     put((a, b, z) => { const u = a * c + b * n, v = -a * n + b * c, k = mx(-2, mn(3, Math.round(u / 0.12))); return mn(mx(hy(hy(v, z * 1.1) - 0.21 + ab(k) * 0.02, u - k * 0.12) - 0.026, -z), capsule(u, v, z, [-0.35, 0, 0.22], [0.45, 0, 0.2], 0.035, 0.035), skull(v, (u - 0.62) * -1 + 0, z - 0.13, 0.15), bone(u, v, z, [-0.4, 0.1, 0.05], [-0.85, 0.24, 0.05], 0.045), bone(u, v, z, [-0.4, -0.1, 0.05], [-0.8, -0.3, 0.05], 0.045)) * 0.9; }, BONE, 0.95, 0.34, 0, false, true);
   } else if (what === "a cultist's robe") put((a, b, z) => mx(hy(a * 0.8, b) - 0.42 + 0.14 * noise((X + a) * 5, (Y + b) * 5, s), z - 0.08 - 0.07 * Math.sin(a * 12 + b * 5), -z) * 0.6, CLOTH, 0.6, 0.18, 0, false, true);
-  else if (what.startsWith('a pier of the hall')) pillar(3.8);
+  else if (what.startsWith('a pier of the hall')) pillar(HIGH);
   else if (what === "the cult's altar") {
     put((a, b, z) => mn(box(a, b, z, 0, 0, 0.4, 0.38, 0.62, 0.4), box(a, b, z, 0, 0, 0.83, 0.46, 0.74, 0.06), box(a, b, z, 0, 0, 0.06, 0.48, 0.74, 0.08)), WALL, 0.8, 0.92);
     put((a, b, z) => mx(ab(b) - 0.3, ab(a) - 0.485, ab(z - 0.66) - 0.25 - 0.05 * Math.sin(b * 14), 0.455 - ab(a) - mx(0, z - 0.88) * 99) * 0.7, CLOTH, 0.55, 0.95, 0.01);
@@ -673,8 +725,8 @@ function thing(t: Thing): void {
 }
 /** A HEAP OF THE DEAD: skulls and long bones as they were shot down. */
 function heap(put: (f: F3, m: A.Obj['m'], r: number, z1: number, dd?: number) => void, R: number, h: number, s: number): void {
-  const L = Array.from({ length: 34 }, (_, i) => { const a = i * 2.4, r = R * Math.sqrt((i + 0.3) / 34) * 0.92, z = h * (1 - (r / R) ** 1.4) * 0.92, t = h2(i, s) * 6.28; return { x: Math.cos(a) * r, y: Math.sin(a) * r, z, t, k: i % 3 === 0 ? 0 : 1 }; });
-  put((a, b, z) => { let q = (z - h * (1 - mn(1, hy(a, b) / R) ** 1.4) + 0.12) * 0.6; for (const c of L) { const u = a - c.x, v = b - c.y, w = z - c.z; if (ab(u) > 0.5 || ab(v) > 0.5) continue; q = mn(q, c.k ? bone(u, v, w, [Math.cos(c.t) * 0.3, Math.sin(c.t) * 0.3, 0.02], [-Math.cos(c.t) * 0.3, -Math.sin(c.t) * 0.3, 0.08], 0.05) : skull((u - v) * 0.7071, (u + v) * 0.7071, w - 0.06, 0.15)); } return mx(q, -z); }, (a, b) => (h2(Math.floor(a * 5), Math.floor(b * 5), s) < 0.3 ? OLD : BONE), R + 0.1, h + 0.3);
+  const L = Array.from({ length: 58 }, (_, i) => { const a = i * 2.4, r = R * Math.sqrt((i + 0.3) / 58) * 0.92, z = h * (1 - (r / R) ** 1.4) * 0.92, t = h2(i, s) * 6.28; return { x: Math.cos(a) * r, y: Math.sin(a) * r, z, t, k: i % 3 === 0 ? 0 : 1 }; });
+  put((a, b, z) => { let q = (z - h * (1 - mn(1, hy(a, b) / R) ** 1.4) + 0.12) * 0.6; for (const c of L) { const u = a - c.x, v = b - c.y, w = z - c.z; if (ab(u) > 0.5 || ab(v) > 0.5) continue; q = mn(q, c.k ? bone(u, v, w, [Math.cos(c.t) * 0.22, Math.sin(c.t) * 0.22, 0.02], [-Math.cos(c.t) * 0.22, -Math.sin(c.t) * 0.22, 0.07], 0.04) : skull((u - v) * 0.7071, (u + v) * 0.7071, w - 0.05, 0.12)); } return mx(q, -z); }, (a, b) => (h2(Math.floor(a * 5), Math.floor(b * 5), s) < 0.3 ? OLD : BONE), R + 0.1, h + 0.3);
 }
 
 // --- ways through ---
@@ -682,8 +734,9 @@ function heap(put: (f: F3, m: A.Obj['m'], r: number, z1: number, dd?: number) =>
 type Stretch = { alongX: boolean; a: number; plane: number };
 /** WHERE THE MINE BROKE IN: the wall burst open on raw rock, held up with timber, a miner's lantern left burning on it, cold and white. */
 function breakIn(q: Stretch): void {
-  const face = q.alongX ? 'y' : 'x', p = q.plane, T = A.onFace(face, p), c = q.a + 1.5, s = sdOf(c, p);
-  const B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1);
+  const face = q.alongX ? 'y' : 'x', p = q.plane, c = q.a + 1.5, s = sdOf(c, p), k = 0.84; // (`k`: what of its size as told is made)
+  const T = (f: F3): F3 => A.onFace(face, p)((u, w, z) => f(c + (u - c) / k, w / k, z / k) * k);
+  const B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, c + (u0 - c) * k, w0 * k, z0 * k, c + (u1 - c) * k, w1 * k, z1 * k);
   const edge = (u: number, z: number): number => { const a = Math.atan2(z - 1.1, u - c), k = Math.floor((a + 3.1416) * 2.2); return hy((u - c) * 0.92, (z - 1.1) * 0.98) - 1.42 - 0.24 * (h2(k, s) - 0.5) - 0.12 * (noise(u * 3, z * 3, s) - 0.5); };
   A.carve(T((u, w, z) => mx(edge(u, z), -w - 0.95)), B(c - 1.9, -0.98, 0, c + 1.9, 0.2, 2.95));
   // (the drift behind it: rock in great broken faces, black where it goes on)
@@ -691,8 +744,8 @@ function breakIn(q: Stretch): void {
   A.add({ f: T((u, w, z) => mx(ab(u - c + 0.1) - 0.6, ab(w + 0.97) - 0.04, z - 1.9)), m: IRON, box: B(c - 0.8, -1.02, 0, c + 0.6, -0.92, 1.9) });
   // THE TIMBER: two props and a cap, a wedge, a strut
   const beam = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number, r: number, stand = false): void => { A.add({ f: T((u, w, z) => { const t = z1 - z0 > 0.6 ? (z - z0) / (z1 - z0) : (u - u0) / (u1 - u0), k = mn(1, mx(0, t)), a = u - u0 - (u1 - u0) * k, b = w - w0 - (w1 - w0) * k, e = z - z0 - (z1 - z0) * k; return z1 - z0 > 0.6 ? mx(ab(a) - r, ab(b) - r, z - z1, z0 - z) : mx(ab(e) - r, ab(b) - r, u - mx(u0, u1), mn(u0, u1) - u); }), m: WOOD, stand, d: c + p + 0.3, box: B(mn(u0, u1) - r - 0.05, mn(w0, w1) - r - 0.05, mx(0, mn(z0, z1) - r), mx(u0, u1) + r + 0.05, mx(w0, w1) + r + 0.05, mx(z0, z1) + r + 0.05) }); };
-  beam(c - 1.18, 0.14, 0, c - 1.06, 0.1, 2.36, 0.125); beam(c + 1.24, 0.16, 0, c + 1.12, 0.1, 2.3, 0.125); beam(c - 1.55, 0.12, 2.5, c + 1.6, 0.12, 2.42, 0.14);
-  beam(c + 1.75, 0.6, 0, c + 1.0, 0.18, 1.7, 0.075);
+  beam(c - 1.18, 0.14, 0, c - 1.06, 0.1, 2.36, 0.105); beam(c + 1.24, 0.16, 0, c + 1.12, 0.1, 2.3, 0.105); beam(c - 1.55, 0.12, 2.48, c + 1.6, 0.12, 2.4, 0.115);
+  beam(c + 1.75, 0.6, 0, c + 1.0, 0.18, 1.7, 0.06);
   // THE LANTERN, hung from the cap
   A.add({ f: T((u, w, z) => mn(mx(oct(u - c + 0.45, w - 0.36, 0.1), ab(z - 1.86) - 0.15, -mx(oct(u - c + 0.45, w - 0.36, 0.085), ab(z - 1.86) - 0.11) + 0), mx(oct(u - c + 0.45, w - 0.36, 0.13 - mx(0, z - 2.02) * 0.8), ab(z - 2.07) - 0.07), mx(oct(u - c + 0.45, w - 0.36, 0.13), ab(z - 1.7) - 0.035), capsule(u, w, z, [c - 0.45, 0.36, 2.1], [c - 0.45, 0.2, 2.42], 0.02, 0.02))), m: IRON, lampSafe: true, box: B(c - 0.62, 0.1, 1.6, c - 0.28, 0.52, 2.5) });
   A.add({ f: T((u, w, z) => mx(oct(u - c + 0.45, w - 0.36, 0.088), ab(z - 1.86) - 0.1)), m: FLAME, lampSafe: true, box: B(c - 0.56, 0.25, 1.75, c - 0.34, 0.47, 1.97) });
@@ -702,28 +755,31 @@ function breakIn(q: Stretch): void {
 }
 /** THE WAY DOWN FROM THE BLACK PRISON: a stair behind a pointed arch, its upper steps the prison's iron. */
 function wayIn(q: Stretch): void {
-  const face = q.alongX ? 'y' : 'x', p = q.plane, T = A.onFace(face, p), c = q.a + 1.5, r = 1.28, sp = 1.5;
+  const face = q.alongX ? 'y' : 'x', p = q.plane, T = A.onFace(face, p), c = q.a + 1.5, r = 1.12, sp = 0.84;
   const B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1);
-  A.carve(T((u, w, z) => mx(pointed(u - c, z, r, sp), -w - 1.4)), B(c - 1.4, -1.4, 0, c + 1.4, 0.2, 3.3));
-  A.add({ f: T((u, w, z) => mx(ab(u - c) - r, w + 0.02, -w - 4, z - mx(0, Math.floor((-0.02 - w) / 0.36) + 1) * 0.27) * 0.6), m: (x, y) => ((q.alongX ? y : x) < p - 1.1 ? IRON : WALL), box: B(c - r, -4, 0, c + r, 0, 3.2) });
-  A.add({ f: T((u, w, z) => mx(ab(pointed(u - c, z, r + 0.13, sp)) - 0.13, w - 0.16, -w - 0.12)), m: WALL, box: B(c - 1.6, -0.1, 0, c + 1.6, 0.17, 3.45) });
-  A.add({ f: T((u, w, z) => mx(ab(pointed(u - c, z, r + 0.36, sp)) - 0.07, w - 0.22, -w - 0.12)), m: WALL, box: B(c - 1.85, -0.1, 0, c + 1.85, 0.23, 3.7) });
-  // (two of the dead to either side, a skull at its head)
-  A.add({ f: T((u, w, z) => skull(u - c, w - 0.16, z - 3.42, 0.26)), m: BONE, box: B(c - 0.3, 0, 3.1, c + 0.3, 0.5, 3.75) });
+  A.carve(T((u, w, z) => mx(lowArch(u - c, z, r, sp), -w - 1.4)), B(c - 1.2, -1.4, 0, c + 1.2, 0.2, 2.4));
+  A.add({ f: T((u, w, z) => mx(ab(u - c) - r, w + 0.02, -w - 4, z - mx(0, Math.floor((-0.02 - w) / 0.2) + 1) * 0.145) * 0.4), m: (x, y) => ((q.alongX ? y : x) < p - 1.1 ? IRON : WALL), box: B(c - r, -4, 0, c + r, 0, 3.2) });
+  // (its arch in stones, each as long as a hand and an arm; a moulding round it)
+  const ring = (u: number, z: number): number => (z < sp ? z / 0.25 : sp / 0.25 + (Math.atan2(z - sp, ab(u) + r * LOW) * r * (1 + LOW)) / 0.3);
+  A.add({ f: T((u, w, z) => mx(ab(lowArch(u - c, z, r + 0.1, sp)) - 0.1, w - 0.12, -w - 0.12)), m: WALL, v: (x, y, z) => (frac(ring((q.alongX ? x : y) - c, z)) < 0.09 ? -1 : 0), box: B(c - 1.35, -0.1, 0, c + 1.35, 0.13, 2.6) });
+  A.add({ f: T((u, w, z) => mx(ab(lowArch(u - c, z, r + 0.26, sp)) - 0.05, w - 0.17, -w - 0.12)), m: WALL, box: B(c - 1.5, -0.1, 0, c + 1.5, 0.18, 2.75) });
+  // (one of the dead at its head)
+  A.add({ f: T((u, w, z) => skull(u - c, w - 0.12, z - 2.4, 0.16)), m: BONE, box: B(c - 0.2, 0, 2.18, c + 0.2, 0.32, 2.62) });
 }
 const HOLE = 0.47;
-const doorHole = (v: number, z: number): number => mx(pointed(v, z, HOLE, 1.42), -9);
+const doorHole = (v: number, z: number): number => mx(pointed(v, z, HOLE, 1.15), -9);
 function doorway(alongX: boolean, tx: number, ty: number): void {
   const X = tx + 0.5, Y = ty + 0.5, L = (g: F3): F3 => (alongX ? (x, y, z) => g(x - X, y - Y, z) : (x, y, z) => g(y - Y, x - X, z));
-  const frame = (v: number, w: number, z: number): number => mx(ab(v) - 0.74, ab(w) - 0.42, z - 2.5, -doorHole(v, z));
+  const frame = (v: number, w: number, z: number): number => mx(ab(v) - 0.74, ab(w) - 0.42, z - 2.14, -doorHole(v, z));
   const B = (v0: number, v1: number, z0: number, z1: number, o = 0.5): number[] => (alongX ? [X + v0, Y - o, z0, X + v1, Y + o, z1] : [X - o, Y + v0, z0, X + o, Y + v1, z1]);
-  for (const s of [-1, 1]) A.add({ f: L((v, w, z) => mx(frame(v, w, z), HOLE - s * v)), m: WALL, stand: true, d: X + Y + s * 0.6, box: s < 0 ? B(-0.75, -HOLE, 0, 2.55) : B(HOLE, 0.75, 0, 2.55) });
-  A.add({ f: L((v, w, z) => mx(frame(v, w, z), ab(v) - HOLE)), m: WALL, stand: true, d: X + Y + 0.3, box: B(-HOLE, HOLE, 1.4, 2.55) });
-  A.add({ f: L((v, w, z) => skull(v * (alongX ? 1 : -1), w - 0.4, z - 2.3, 0.2)), m: BONE, stand: true, d: X + Y + 0.31, box: B(-0.25, 0.25, 2.0, 2.6, 0.7) });
+  const cut = (_x: number, _y: number, z: number): number => (frac(z / CH) < 0.1 ? -0.9 : 0);
+  for (const s of [-1, 1]) A.add({ f: L((v, w, z) => mx(frame(v, w, z), HOLE - s * v)), m: WALL, v: cut, stand: true, d: X + Y + s * 0.6, box: s < 0 ? B(-0.75, -HOLE, 0, 2.2) : B(HOLE, 0.75, 0, 2.2) });
+  A.add({ f: L((v, w, z) => mx(frame(v, w, z), ab(v) - HOLE)), m: WALL, stand: true, d: X + Y + 0.3, v: cut, box: B(-HOLE, HOLE, 1.1, 2.2) });
+  A.add({ f: L((v, w, z) => skull(v * (alongX ? 1 : -1), w - 0.4, z - 2.0, SKR)), m: BONE, stand: true, d: X + Y + 0.31, box: B(-0.2, 0.2, 1.8, 2.2, 0.6) });
   // (a candle on the skull over it, so that a door is found)
   const at = alongX ? [X, Y + 0.42] : [X + 0.42, Y];
-  A.add({ f: (x, y, z) => taperLight(x - at[0], y - at[1], z - 2.48, 0.2, 0.055), m: WAX, stand: true, lampSafe: true, d: X + Y + 0.32, box: [at[0] - 0.12, at[1] - 0.12, 2.46, at[0] + 0.12, at[1] + 0.12, 2.7] });
-  flame(at[0], at[1], 2.7, 1.1, X + Y + 0.4);
+  A.add({ f: (x, y, z) => taperLight(x - at[0], y - at[1], z - 2.13, 0.17, 0.04), m: WAX, stand: true, lampSafe: true, d: X + Y + 0.32, box: [at[0] - 0.12, at[1] - 0.12, 2.11, at[0] + 0.12, at[1] + 0.12, 2.35] });
+  flame(at[0], at[1], 2.32, 0.95, X + Y + 0.4);
   A.lamp(at[0] + (alongX ? 0 : 0.45), at[1] + (alongX ? 0.45 : 0), 2.3, 3.6, 1.7);
 }
 function leaf(alongX: boolean, tx: number, ty: number, open: number, sealed = false): Parameters<typeof A.add>[0][] {
@@ -731,60 +787,73 @@ function leaf(alongX: boolean, tx: number, ty: number, open: number, sealed = fa
   const to = (x: number, y: number): [number, number] => { const v = (alongX ? x - X : y - Y) + HOLE, w = -(alongX ? y - Y : x - X); return [v * ca + w * sa - HOLE, -v * sa + w * ca]; };
   // (THE SEALED DOOR: one slab of pale stone, a round sunk in it where the word burns: Godot lays its rune there)
   if (sealed) return [{ f: (x, y, z) => { const [v, w] = to(x, y), r = hy(v, z - 1.0); return mn(mx(doorHole(v, z) + 0.01, ab(w) - 0.07, 0.02 - z, -mx(r - 0.31, 0.05 - ab(w))), mx(ab(r - 0.35) - 0.035, ab(w) - 0.1), mx(doorHole(v, z) + 0.01, ab(ab(z - 1.0) - 0.62) - 0.04, ab(w) - 0.09)) * 0.9; }, m: (x, y, z) => { const [v, w] = to(x, y), r = hy(v, z - 1.0); return r < 0.32 ? IRON : ab(r - 0.35) < 0.04 && ab(w) > 0.072 ? IRON : BONE; }, stand: true, d: X + Y - 0.7 * open - 0.05, box: [X - 1.1, Y - 1.1, 0, X + 0.6, Y + 0.6, 2.4] }];
-  return [{ f: (x, y, z) => { const [v, w] = to(x, y); return mn(mx(doorHole(v, z) + 0.01, ab(w) - 0.05, 0.02 - z), mx(doorHole(v, z) + 0.01, ab(w) - 0.08, mn(ab(z - 0.42), ab(z - 1.35)) - 0.06), mx(ab(hy(v - 0.28, z - 0.95) - 0.085) - 0.022, ab(w) - 0.12)) * 0.9; }, m: (x, y, z) => { const [v, w] = to(x, y); return ab(w) > 0.056 ? IRON : ab(frac(v / 0.24 + 20) - 0.5) > 0.44 ? IRON : WOOD; }, stand: true, d: X + Y - 0.7 * open - 0.05, box: [X - 1.1, Y - 1.1, 0, X + 0.6, Y + 0.6, 2.4] }];
+  return [{ f: (x, y, z) => { const [v, w] = to(x, y); return mn(mx(doorHole(v, z) + 0.01, ab(w) - 0.05, 0.02 - z), mx(doorHole(v, z) + 0.01, ab(w) - 0.08, mn(ab(z - 0.36), ab(z - 1.2)) - 0.045), mx(ab(hy(v - 0.28, z - 0.85) - 0.065) - 0.018, ab(w) - 0.12)) * 0.9; }, m: (x, y, z) => { const [v, w] = to(x, y); return ab(w) > 0.056 ? IRON : ab(frac(v / 0.17 + 20) - 0.5) > 0.42 ? IRON : WOOD; }, stand: true, d: X + Y - 0.7 * open - 0.05, box: [X - 1.1, Y - 1.1, 0, X + 0.6, Y + 0.6, 2.4] }];
 }
 /** HIS GATE, and the floor's lesser ones (`his` false): clustered shafts, a pointed arch set with the dead's skulls; over his a gable, and in it his maw. */
-const SPR = 1.15;
-const gateHole = (v: number, z: number): number => pointed(v, z, 1.5, SPR);
+const spring = (his: boolean): number => (his ? 0.8 : 0.5);
+const gateHole = (v: number, z: number, his: boolean): number => lowArch(v, z, 1.5, spring(his));
 function gate(alongX: boolean, X: number, Y: number, his: boolean): void {
   const L = (g: F3): F3 => (alongX ? (x, y, z) => g(x - X, y - Y, z) : (x, y, z) => g(-(y - Y), x - X, z));
   const B = (v0: number, w0: number, z0: number, v1: number, w1: number, z1: number): number[] => (alongX ? [X + v0, Y + w0, z0, X + v1, Y + w1, z1] : [X + w0, Y - v1, z0, X + w1, Y - v0, z1]);
-  const put = (f: F3, m: A.Obj['m'], v0: number, w0: number, z0: number, v1: number, w1: number, z1: number, d: number, lampSafe = false): void => { A.add({ f: L(f), m: typeof m === 'number' ? m : L(m), box: B(v0, w0, z0, v1, w1, z1), stand: true, d: X + Y + d, lampSafe }); };
-  const top = his ? 3.5 : 2.5, R = his ? 0.62 : 0.46;
+  const put = (f: F3, m: A.Obj['m'], v0: number, w0: number, z0: number, v1: number, w1: number, z1: number, d: number, lampSafe = false, v?: F3): void => { A.add({ f: L(f), m: typeof m === 'number' ? m : L(m), v: v && L(v), box: B(v0, w0, z0, v1, w1, z1), stand: true, d: X + Y + d, lampSafe }); };
+  const top = his ? 2.6 : 2.0, R = his ? 0.48 : 0.35, SPR = spring(his), drums: F3 = (_v, _w, z) => (z > 0.4 && z < top - 0.4 && frac(z / 0.36) < 0.07 ? -0.8 : 0), courses: F3 = (v, _w, z) => { const c = Math.floor(z / CH), q = v / 0.7 + (c & 1) * 0.5; return frac(z / CH) < 0.1 || frac(q) < 0.04 ? -0.95 : h2(c, Math.floor(q), 31) < 0.15 ? -0.35 : 0; };
   for (const s of [-1, 1]) {
-    const v0 = s * (his ? 2.05 : 1.95), d = alongX ? v0 : -v0;
-    put((v, w, z) => { const b = v - v0, k = R / 0.62; return mn(mx(mn(oct(ab(b) - 0.24 * k, w - 0.22 * k, 0.2 * k), oct(b, w - 0.3 * k, 0.24 * k), oct(ab(b) - 0.24 * k, w + 0.22 * k, 0.2 * k)), z - top), mx(ab(b) - R, ab(w) - R, z - 0.36), mx(ab(b) - R + 0.08, ab(w) - R + 0.08, z - 0.52), mx(ab(b) - R + 0.06, ab(w) - R + 0.06, ab(z - top * 0.52) - 0.07), mx(ab(b) - R + 0.12 - mx(0, z - top + 0.35) * 0.4, ab(w) - R + 0.12 - mx(0, z - top + 0.35) * 0.4, ab(z - top + 0.1) - 0.24)); }, WALL, v0 - 0.7, -0.7, 0, v0 + 0.7, 0.7, top + 0.16, d);
-    put((v, w, z) => skull(v - v0, w - R + 0.1, z - top + 0.12, his ? 0.25 : 0.18), BONE, v0 - 0.3, 0.2, top - 0.45, v0 + 0.3, 1.0, top + 0.25, d + 0.1);
+    const v0 = s * (1.46 + R), d = alongX ? v0 : -v0;
+    put((v, w, z) => { const b = v - v0, k = R / 0.62; return mn(mx(mn(oct(ab(b) - 0.24 * k, w - 0.22 * k, 0.2 * k), oct(b, w - 0.3 * k, 0.24 * k), oct(ab(b) - 0.24 * k, w + 0.22 * k, 0.2 * k)), z - top), mx(ab(b) - R, ab(w) - R, z - 0.25), mx(ab(b) - R + 0.06, ab(w) - R + 0.06, z - 0.37), mx(ab(b) - R + 0.05, ab(w) - R + 0.05, ab(z - top * 0.52) - 0.05), mx(ab(b) - R + 0.1 - mx(0, z - top + 0.25) * 0.45, ab(w) - R + 0.1 - mx(0, z - top + 0.25) * 0.45, ab(z - top + 0.07) - 0.17)); }, WALL, v0 - 0.6, -0.6, 0, v0 + 0.6, 0.6, top + 0.12, d, false, drums);
+    put((v, w, z) => skull(v - v0, w - R + 0.06, z - top + 0.07, his ? 0.16 : SKR), BONE, v0 - 0.3, 0.2, top - 0.45, v0 + 0.3, 1.0, top + 0.25, d + 0.1);
     if (his) {
       // (on each pillar a heap of skulls with candles on it)
-      put((v, w, z) => mn(skull(ab(v - v0) - 0.22, w - 0.16, z - top - 0.36, 0.22), skull(v - v0, w - 0.08, z - top - 0.72, 0.23), skull(v - v0, w - 0.3, z - top - 0.36, 0.2)), BONE, v0 - 0.5, -0.3, top + 0.1, v0 + 0.5, 0.7, top + 1.05, d + 0.12);
-      for (const [a, b] of [[-0.34, 0.42], [0.34, 0.42], [0, 0.55]]) { const cz = 0.2 + 0.2 * h2(Math.round(a * 9), s); put((v, w, z) => taperLight(v - v0 - a, w - b - 0.3, z, cz, 0.06), WAX, v0 + a - 0.12, b + 0.18, 0, v0 + a + 0.12, b + 0.42, cz, d + 0.5, true); const q = alongX ? [X + v0 + a, Y + b + 0.3] : [X + b + 0.3, Y - v0 - a]; flame(q[0], q[1], cz + 0.02, 1, X + Y + d + 0.6); }
+      const H = [[-0.25, 0.22, 0], [0, 0.26, 0], [0.25, 0.22, 0], [-0.13, -0.02, 0], [0.13, -0.02, 0], [-0.13, 0.14, 1], [0.13, 0.14, 1], [0, 0.0, 1], [0, 0.1, 2]];
+      put((v, w, z) => { let e = 9; for (const [a, b, k] of H) e = mn(e, skull(v - v0 - a, w - b, z - top - 0.23 - k * 0.21, SKR + 0.005)); return e; }, BONE, v0 - 0.45, -0.25, top + 0.05, v0 + 0.45, 0.5, top + 0.85, d + 0.12);
+      for (const [a, b] of [[-0.34, 0.42], [0.34, 0.42], [0, 0.55]]) { const cz = 0.2 + 0.2 * h2(Math.round(a * 9), s); put((v, w, z) => taperLight(v - v0 - a, w - b - 0.3, z, cz, 0.042), WAX, v0 + a - 0.12, b + 0.18, 0, v0 + a + 0.12, b + 0.42, cz, d + 0.5, true); const q = alongX ? [X + v0 + a, Y + b + 0.3] : [X + b + 0.3, Y - v0 - a]; flame(q[0], q[1], cz + 0.02, 1, X + Y + d + 0.6); }
       const q = alongX ? [X + v0, Y + 1.0] : [X + 1.0, Y - v0];
       A.lamp(q[0], q[1], 0.7, 4, 1.7); A.lamp(alongX ? X + v0 * 0.7 : X + 1.7, alongX ? Y + 1.7 : Y - v0 * 0.7, 2.3, 5, 1.9);
       A.lamp(alongX ? X + v0 : X + 0.75, alongX ? Y + 0.75 : Y - v0, top + 1.25, 2.4, 0.8);
-      flame(alongX ? X + v0 : X + 0.1, alongX ? Y + 0.1 : Y - v0, top + 1.0, 1.4, X + Y + d + 0.3);
+      flame(alongX ? X + v0 : X + 0.1, alongX ? Y + 0.1 : Y - v0, top + 0.83, 1.1, X + Y + d + 0.3);
     }
   }
-  const face = (v: number, z: number): number => (his ? mx(ab(v) - 1.62, z - 5.2 + ab(v) * 0.86) : mx(ab(v) - 1.62, ab(pointed(v, z, 1.72, SPR)) - 0.24));
-  put((v, w, z) => mx(ab(w) - 0.34 + mx(0, z - 3.6) * 0.16, face(v, z), 1.1 - z, -gateHole(v, z)), WALL, -1.65, -0.36, 1.1, 1.65, 0.36, 5.2, 0.2);
+  const RR = 1.62, RA = RR * (1 + LOW), AM = Math.acos((RR * LOW) / RA), n = 7;
+  const wedge: F3 = (v, _w, z) => (frac((Math.atan2(z - SPR, ab(v) + RR * LOW) / AM) * (n + 0.5) + 0.5) < 0.1 ? -0.9 : 0);
+  const face = (v: number, z: number): number => (his ? mx(ab(v) - 1.62, z - 3.95 + ab(v) * 0.72) : mx(ab(v) - 1.62, ab(lowArch(v, z, 1.7, SPR)) - 0.2));
+  put((v, w, z) => mx(ab(w) - 0.34 + mx(0, z - 2.9) * 0.16, face(v, z), SPR - z, -gateHole(v, z, his)), WALL, -1.65, -0.36, SPR, 1.65, 0.36, 4.0, 0.2, false, his ? courses : wedge);
   // THE ARCH'S STONES, each with one of the dead set in it, upright
-  put((v, w, z) => mx(ab(pointed(v, z, 1.66, SPR)) - 0.17, ab(w) - 0.42, 0.9 - z), WALL, -1.9, -0.43, 0.9, 1.9, 0.43, 4.4, 0.22);
-  for (let i = -4; i <= 4; i++) {
-    const t = i / 4.5, r = 1.66 * 1.7, a = Math.acos(mn(1, (1.66 * 0.7) / r)) * (1 - ab(t)) , v0 = Math.sign(i || 1) * (Math.cos(a) * r - 1.66 * 0.7) * (i ? 1 : 0), z0 = SPR + Math.sin(i ? a : Math.acos((1.66 * 0.7) / r)) * r;
-    put((v, w, z) => skull(v - v0, w - 0.42, z - z0, i ? 0.17 : 0.23), BONE, v0 - 0.3, 0.2, z0 - 0.35, v0 + 0.3, 0.75, z0 + 0.35, 0.3);
+  put((v, w, z) => mx(ab(lowArch(v, z, RR, SPR)) - 0.12, ab(w) - 0.4, SPR - 0.2 - z), WALL, -1.8, -0.41, SPR - 0.2, 1.8, 0.41, SPR + 2.2, 0.22, false, wedge);
+  for (let i = -n; i <= n; i++) {
+    const a = AM * (1 - ab(i) / (n + 0.5)), v0 = Math.sign(i) * (Math.cos(a) * RA - RR * LOW), z0 = SPR + Math.sin(a) * RA;
+    put((v, w, z) => skull(v - v0, w - 0.4, z - z0, i ? SKR : 0.19), BONE, v0 - 0.25, 0.2, z0 - 0.28, v0 + 0.25, 0.65, z0 + 0.28, 0.3);
   }
   if (his) {
-    // THE GABLE'S COPING, two long bones; THE MAW under it: a mouth torn open in the stone, its fangs from above, a dull fire deep in it
-    put((v, w, z) => bone(ab(v), w, z, [0.02, 0.1, 5.12], [1.78, 0.1, 3.62], 0.1), BONE, -1.95, -0.1, 3.2, 1.95, 0.4, 5.25, 0.35);
+    // THE GABLE'S COPING, long bones laid end to end, two and two; THE MAW under it: a mouth torn open in the stone, its fangs from above, a dull fire deep in it
+    const cs = Math.cos(Math.atan(0.72)), sn = Math.sin(Math.atan(0.72));
+    put((v, w, z) => { const t = ab(v) * cs - (z - 3.95) * sn, e = ab(v) * sn + (z - 3.95) * cs, l = 0.46, k = mx(0, mn(3, Math.floor(t / l))), x = t - (k + 0.5) * l; return mn(bone(x, w - 0.24, e, [-0.21, 0, 0.02], [0.21, 0, 0.02], 0.042), bone(x, w - 0.12, e, [-0.21, 0, 0.05], [0.21, 0, 0.05], 0.042), bone(x, w - 0.32, e, [-0.21, 0, -0.06], [0.21, 0, -0.06], 0.042)); }, BONE, -1.75, -0.1, 2.6, 1.75, 0.45, 4.15, 0.35);
+    // (told at 1.4 of its size)
+    const MZ = 3.4, MK = 0.72, mput = (f: F3, m: A.Obj['m'], v0: number, w0: number, z0: number, v1: number, w1: number, z1: number, d: number): void => put((v, w, z) => f(v / MK, w, 4.3 + (z - MZ) / MK) * MK, m, v0 * MK, w0, MZ + (z0 - 4.3) * MK, v1 * MK, w1, MZ + (z1 - 4.3) * MK, d);
     const mw = (v: number, z: number): number => mx(ab(v) - 0.62, ab(z - 4.3) - 0.24 - 0.05 * Math.sin(v * 9) + ab(v) * 0.16) * 0.9;
-    put((v, w, z) => mx(ab(mw(v, z)) - 0.07, ab(w - 0.36) - 0.12), WALL, -0.8, 0.2, 3.85, 0.8, 0.5, 4.75, 0.32);
-    put((v, w, z) => mx(mw(v, z), ab(w - 0.33) - 0.02), MAW, -0.7, 0.3, 3.9, 0.7, 0.36, 4.7, 0.31);
-    put((v, w, z) => { const n = Math.round(v / 0.24), g = v - n * 0.24, l = [0.34, 0.24, 0.4, 0.28, 0.36][((n % 5) + 5) % 5]; return ab(n) > 2 ? 1 : mx(ab(g) - 0.1 * mn(1, (z - (4.56 - l)) / l), ab(w - 0.42) - 0.05, z - 4.58, 4.56 - l - z) * 0.8; }, BONE, -0.62, 0.34, 4.0, 0.62, 0.5, 4.62, 0.33);
+    mput((v, w, z) => mx(ab(mw(v, z)) - 0.07, ab(w - 0.36) - 0.12), WALL, -0.8, 0.2, 3.85, 0.8, 0.5, 4.75, 0.32);
+    mput((v, w, z) => mx(mw(v, z), ab(w - 0.33) - 0.02), MAW, -0.7, 0.3, 3.9, 0.7, 0.36, 4.7, 0.31);
+    mput((v, w, z) => { const n = Math.round(v / 0.24), g = v - n * 0.24, l = [0.34, 0.24, 0.4, 0.28, 0.36][((n % 5) + 5) % 5]; return ab(n) > 2 ? 1 : mx(ab(g) - 0.1 * mn(1, (z - (4.56 - l)) / l), ab(w - 0.42) - 0.05, z - 4.58, 4.56 - l - z) * 0.8; }, BONE, -0.62, 0.34, 4.0, 0.62, 0.5, 4.62, 0.33);
   }
 }
 /** Its drop: a grille of long bones bound with iron, raised so far. */
-function grille(alongX: boolean, X: number, Y: number, open: number): Parameters<typeof A.add>[0][] {
-  const g = open * 2.9;
+function grille(alongX: boolean, X: number, Y: number, open: number, his: boolean): Parameters<typeof A.add>[0][] {
+  const g = open * 2.6, STEP = 0.25, LONG = 0.5;
+  // (bars of thighbones, one on another, a spike at the foot; bands of iron over where they meet)
+  const band = (z: number): number => mn(ab(z - 0.72), ab(z - 1.72)) - 0.04;
   const f = (v: number, w: number, z0: number): number => {
-    const z = z0 - g, n = Math.round(v / 0.33), u = v - n * 0.33;
-    return mx(mn(mx(bone(u, w, z, [0, 0, 0.34], [0, 0, 1.66], 0.07)), bone(u, w, z, [0, 0, 1.72], [0, 0, 3.1], 0.07), mx(hy(u, w) - 0.075 * mn(1, z / 0.3), z - 0.34, -z), mx(ab(w) - 0.085, mn(ab(z - 0.95), ab(z - 2.3)) - 0.06)), gateHole(v, z0) - 0.02, 0.02 - z0) * 0.85;
+    const z = z0 - g, n = Math.round(v / STEP), u = v - n * STEP, k = mx(0, Math.floor((z - 0.22) / LONG)), h = z - 0.22 - k * LONG;
+    return mx(mn(bone(u, w, h, [0, 0, 0.03], [0, 0, LONG - 0.03], 0.045), mx(hy(u, w) - 0.052 * mn(1, z / 0.2), z - 0.24, -z), mx(ab(w) - 0.06, band(z))), gateHole(v, z0, his) - 0.02, 0.02 - z0) * 0.85;
   };
-  const m = (v: number, w: number, z0: number): number => (ab(w) > 0.07 && mn(ab(z0 - g - 0.95), ab(z0 - g - 2.3)) < 0.075 ? IRON : BONE);
+  const m = (_v: number, w: number, z0: number): number => (ab(w) > 0.05 && band(z0 - g) < 0.012 ? IRON : BONE);
   const L = (q: F3): F3 => (alongX ? (x, y, z) => q(x - X, y - Y, z) : (x, y, z) => q(-(y - Y), x - X, z));
-  return [{ f: L(f), m: L(m), stand: true, d: X + Y, box: alongX ? [X - 1.5, Y - 0.12, 0, X + 1.5, Y + 0.12, 4.1] : [X - 0.12, Y - 1.5, 0, X + 0.12, Y + 1.5, 4.1] }];
+  return [{ f: L(f), m: L(m), stand: true, d: X + Y, box: alongX ? [X - 1.5, Y - 0.12, 0, X + 1.5, Y + 0.12, 2.8] : [X - 0.12, Y - 1.5, 0, X + 0.12, Y + 1.5, 2.8] }];
 }
 
 // --- what moves ---
+/** A thing told about (X, Y, G), made `k` as large. */
+const sized = (L: Parameters<typeof A.add>[0][], X: number, Y: number, G: number, k: number): Parameters<typeof A.add>[0][] => L.map((o) => {
+  const F = (f: F3): F3 => (x, y, z) => f(X + (x - X) / k, Y + (y - Y) / k, G + (z - G) / k), f = F(o.f), c = [X, Y, G, X, Y, G];
+  return { ...o, f: (x, y, z) => f(x, y, z) * k, m: typeof o.m === 'number' ? o.m : F(o.m as F3), v: o.v && F(o.v), box: o.box.map((b, i) => c[i] + (b - c[i]) * k) };
+});
 function chestOf(X: number, Y: number, G: number, open: boolean): Parameters<typeof A.add>[0][] {
   // (a reliquary: a coffer of dark wood in iron, a skull for its lock)
   const f = (a: number, b: number, z: number): number => {
@@ -837,7 +906,7 @@ export function layChapel(q: Input, opened = 0): Laid {
   }
   const lights: number[][] = [];
   for (const r of L.rooms) { const h = (r as { breach?: string }).breach ? null : hangs(r); if (h) { A.source(h.x, h.y, 7, h.r, 1); lights.push([h.x, h.y, h.r, r.id, 7, r.kind === 'boss' ? 1 : 0]); } }
-  for (const w of [q.wayIn, ...q.breaks]) if (w) busy.push({ along: w.alongX ? 'x' : 'y', p: w.plane, a: w.a - 0.6, b: w.a + 3.6 });
+  for (const w of [q.wayIn, ...q.breaks]) if (w) busy.push({ along: w.alongX ? 'x' : 'y', p: w.plane, a: w.a - 0.1, b: w.a + 3.1 });
   const caveAt = (L.ways as any)?.cave?.spot as Stretch | undefined;
   if (caveAt) busy.push({ along: caveAt.alongX ? 'x' : 'y', p: caveAt.plane, a: caveAt.a - 0.4, b: caveAt.a + 3.4 });
   if (mine) { drift(); const g = A.sourcesNow()[lights.length]; lights.push([g.x, g.y, g.r, -1, g.z, 1]); busy.push({ along: 'x', p: mine.y, a: mine.x + 2.6, b: mine.x + 8.4 }); }
@@ -867,7 +936,7 @@ export function layChapel(q: Input, opened = 0): Laid {
       movers.push({ kind: 'door', i, x: X, y: Y, steps: Array.from({ length: 7 }, (_, k) => leaf(d.alongX, way[0][0], way[0][1], k / 6, d.kind === 'worddoor')) });
     } else {
       gate(d.alongX, X, Y, d.kind === 'bossgate');
-      movers.push({ kind: 'door', i, x: X, y: Y, steps: Array.from({ length: 9 }, (_, k) => grille(d.alongX, X, Y, k / 8)) });
+      movers.push({ kind: 'door', i, x: X, y: Y, steps: Array.from({ length: 9 }, (_, k) => grille(d.alongX, X, Y, k / 8, d.kind === 'bossgate')) });
     }
   });
   if (caveAt) movers.push({ kind: 'cave', i: 0, x: caveAt.alongX ? caveAt.a + 1.5 : caveAt.plane, y: caveAt.alongX ? caveAt.plane : caveAt.a + 1.5, steps: CAVE.map(() => null), again: [caveAt.alongX ? caveAt.a - 0.4 : caveAt.plane - 1, caveAt.alongX ? caveAt.plane - 1 : caveAt.a - 0.4, 0, caveAt.alongX ? caveAt.a + 3.4 : caveAt.plane + 2.4, caveAt.alongX ? caveAt.plane + 2.4 : caveAt.a + 3.4, 3.2] });
@@ -880,9 +949,9 @@ export function layChapel(q: Input, opened = 0): Laid {
   for (const p of L.props) {
     if (isMine(Math.floor(p.x), Math.floor(p.y))) continue; // (the miners' strongbox: the breach draws it, diggers_breach.gd)
     const G = A.groundAt(p.x, p.y);
-    if (p.kind === 'chest') movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [chestOf(p.x, p.y, G, false), chestOf(p.x, p.y, G, true)] });
-    else if (p.kind === 'urn' || p.kind === 'barrel') movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [urnOf(p.x, p.y, G, p.kind === 'barrel', false), urnOf(p.x, p.y, G, false, true)] });
-    else if (p.kind === 'lever') movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [leverOf(p.x, p.y, G, false), leverOf(p.x, p.y, G, true)] });
+    if (p.kind === 'chest') movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [false, true].map((o) => sized(chestOf(p.x, p.y, G, o), p.x, p.y, G, 0.68)) });
+    else if (p.kind === 'urn' || p.kind === 'barrel') movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [sized(urnOf(p.x, p.y, G, p.kind === 'barrel', false), p.x, p.y, G, 0.8), sized(urnOf(p.x, p.y, G, false, true), p.x, p.y, G, 0.8)] });
+    else if (p.kind === 'lever') movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [false, true].map((o) => sized(leverOf(p.x, p.y, G, o), p.x, p.y, G, 0.8)) });
   }
   // THE PARAPETS OF THE PASSAGES, where no chandelier reaches: somebody has set candles along them
   for (let j = 1; j < A.H - 1; j++) for (let i = 1; i < A.W - 1; i++) {
@@ -892,7 +961,7 @@ export function layChapel(q: Input, opened = 0): Laid {
     if ((lx === ly && !both) || (both ? i % 3 : (lx ? i : j) % 4) !== 1 || lights.some((q) => hy(i + 0.5 - q[0], j + 0.5 - q[1]) < q[2] + 0.5)) continue;
     const X = i + (both ? 0.3 : lx ? 0.5 : 0.3), Y = j + (both ? 0.3 : lx ? 0.3 : 0.5), s = i * 31 + j, D = i + j + 1.02, L = Array.from({ length: 5 }, (_, k) => ({ u: (k - 2) * 0.16 + (h2(k, s) - 0.5) * 0.06, w: (h2(k, s, 1) - 0.5) * 0.2, h: 0.12 + 0.28 * h2(k, s, 2) }));
     const at = (q: { u: number; w: number }): [number, number] => (both ? [X + (q.w + q.u) * 0.7071, Y + (q.w - q.u) * 0.7071] : lx ? [X + q.u, Y + q.w] : [X + q.w, Y + q.u]);
-    A.add({ f: (x, y, z) => { let d = mx((both ? hy((x - X - (y - Y)) * 1.414, (x - X + y - Y) * 3.5) : hy((x - X) / (lx ? 0.5 : 0.2), (y - Y) / (lx ? 0.2 : 0.5))) * 0.25 - 0.25 + noise(x * 8, y * 8, s) * 0.05, z - 2.04, 1.95 - z); for (const q of L) { const [a, b] = at(q); d = mn(d, taperLight(x - a, y - b, z - 2, q.h, 0.055)); } return d; }, m: WAX, stand: true, lampSafe: true, d: D, box: [X - 0.6, Y - 0.6, 1.95, X + 0.6, Y + 0.6, 2.45] });
+    A.add({ f: (x, y, z) => { let d = mx((both ? hy((x - X - (y - Y)) * 1.414, (x - X + y - Y) * 3.5) : hy((x - X) / (lx ? 0.5 : 0.2), (y - Y) / (lx ? 0.2 : 0.5))) * 0.25 - 0.25 + noise(x * 8, y * 8, s) * 0.05, z - 2.04, 1.95 - z); for (const q of L) { const [a, b] = at(q); d = mn(d, taperLight(x - a, y - b, z - 2, q.h, 0.038)); } return d; }, m: WAX, stand: true, lampSafe: true, d: D, box: [X - 0.6, Y - 0.6, 1.95, X + 0.6, Y + 0.6, 2.45] });
     for (const q of L) { const [a, b] = at(q); flame(a, b, 2 + q.h + 0.02, 0.85 + 0.3 * h2(Math.round(q.u * 50), s, 4), D + 0.1); }
     A.lamp(X - (both ? 0.3 : lx ? 0 : 0.35), Y - (both ? 0.3 : lx ? 0.35 : 0), 2.55, 5.2, 2.6);
   }
@@ -903,7 +972,7 @@ export function layChapel(q: Input, opened = 0): Laid {
 /** A few bones that lie about. */
 function loose(X: number, Y: number, s: number): void {
   const G = A.groundAt(X, Y);
-  A.add({ f: (x, y, z) => { let q = 9; for (let i = 0; i < 3; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.9, b = y - Y - (h2(i, s, 1) - 0.5) * 0.9, t = h2(i, s, 2) * 6.28; q = mn(q, bone(a, b, z - G, [Math.cos(t) * 0.24, Math.sin(t) * 0.24, 0.045], [-Math.cos(t) * 0.24, -Math.sin(t) * 0.24, 0.045], 0.042)); } if (h2(s, 9) < 0.45) q = mn(q, skull((x - X - (y - Y)) * 0.7071 - 0.3, (x - X + y - Y) * 0.7071, z - G - 0.12, 0.14)); return q; }, m: BONE, box: [X - 0.85, Y - 0.85, G, X + 0.85, Y + 0.85, G + 0.3] });
+  A.add({ f: (x, y, z) => { let q = 9; for (let i = 0; i < 4; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.9, b = y - Y - (h2(i, s, 1) - 0.5) * 0.9, t = h2(i, s, 2) * 6.28; q = mn(q, bone(a, b, z - G, [Math.cos(t) * 0.2, Math.sin(t) * 0.2, 0.038], [-Math.cos(t) * 0.2, -Math.sin(t) * 0.2, 0.038], 0.036)); } if (h2(s, 9) < 0.45) q = mn(q, skull((x - X - (y - Y)) * 0.7071 - 0.3, (x - X + y - Y) * 0.7071, z - G - 0.105, SKR)); return q; }, m: BONE, box: [X - 0.85, Y - 0.85, G, X + 0.85, Y + 0.85, G + 0.3] });
 }
 /** The lever: a thighbone in a socket of stone. */
 function leverOf(X: number, Y: number, G: number, on: boolean): Parameters<typeof A.add>[0][] {
@@ -921,10 +990,10 @@ function trapSteps(h: { kind: string; x: number; y: number; w: number; h: number
     const L: T[] = [];
     for (let j = h.y; j < h.y + h.h; j++) for (let i = h.x; i < h.x + h.w; i++) {
       if (h.kind !== 'spikes') { L.push(at(i, j, (a, b, z) => mn(mx(mx(ab(a), ab(b)) - 0.47, z - 0.03, -z - 0.02), mx(mx(ab(a), ab(b)) - 0.36, z - (k ? 0.035 : 0.09), -z)), (a, b) => (mx(ab(a), ab(b)) > 0.37 ? IRON : BONE), 0, 0.1, false, (a, b) => { const q = skullAt((a - b) * 1.9, -(a + b) * 1.9); return mx(ab(a), ab(b)) < 0.36 ? (q < 8 ? q * 0.6 : 0) - (k ? 1.2 : 0) : 0; })); continue; }
-      const up = k === 0 ? 0 : k < 3 ? 0.05 + 0.06 * k : (0.74 * (k - 2)) / 4, hole = (a: number, b: number): number => hy(near3(a), near3(b)) - 0.1;
+      const up = k === 0 ? 0 : k < 3 ? 0.05 + 0.06 * k : (0.56 * (k - 2)) / 4, hole = (a: number, b: number): number => hy(near3(a), near3(b)) - 0.1;
       // (an iron plate with its holes; the thighbones in them cut to a point, pale, so that they are read on any floor)
       L.push(at(i, j, (a, b, z) => mx(ab(a) - 0.49, ab(b) - 0.49, z - 0.03, -z), IRON, 0, 0.04, k > 2, (a, b) => (hole(a, b) < 0 ? -3 : ab(ab(a) - 0.45) < 0.02 || ab(ab(b) - 0.45) < 0.02 ? -1.9 : -1.0)));
-      if (up) L.push(at(i, j, (a, b, z) => mx(hy(near3(a), near3(b)) - 0.066 * mn(1, ((up - z) / 0.74) * 2.6 + 0.1), z - up, -z), BONE, 0, up, k > 2, () => 1.6));
+      if (up) L.push(at(i, j, (a, b, z) => mx(hy(near3(a), near3(b)) - 0.055 * mn(1, ((up - z) / 0.56) * 2.6 + 0.1), z - up, -z), BONE, 0, up, k > 2, () => 1.6));
     }
     steps.push(L);
   }
@@ -932,12 +1001,12 @@ function trapSteps(h: { kind: string; x: number; y: number; w: number; h: number
 }
 /** The dart's mouth: a skull in the wall, its jaw open on the dark. */
 function slot(q: { x: number; y: number; dx: number; dy: number }): void {
-  const x0 = q.x + 0.5 + q.dx * 0.5, y0 = q.y + 0.5 + q.dy * 0.5, L = (g: F3): F3 => (x, y, z) => (q.dy ? g(x - x0, (y - y0) * q.dy, z) : g(y - y0, (x - x0) * q.dx, z)), box = [x0 - 0.45, y0 - 0.45, 0.7, x0 + 0.45, y0 + 0.45, 1.75];
-  A.add({ f: L((u, w, z) => mx(ab(u) - 0.4, ab(z - 1.2) - 0.44, w - 0.07, -w - 0.05)), m: IRON, v: () => -0.8, box });
-  A.add({ f: L((u, w, z) => mx(skull(u, w - 0.06, z - 1.28, 0.3), -mx(ab(u) - 0.13, ab(z - 1.03) - 0.09, 0.08 - w))), m: BONE, v: () => 0.8, box });
+  const x0 = q.x + 0.5 + q.dx * 0.5, y0 = q.y + 0.5 + q.dy * 0.5, L = (g: F3): F3 => (x, y, z) => (q.dy ? g(x - x0, (y - y0) * q.dy, z) : g(y - y0, (x - x0) * q.dx, z)), box = [x0 - 0.35, y0 - 0.35, 0.85, x0 + 0.35, y0 + 0.35, 1.55];
+  A.add({ f: L((u, w, z) => mx(ab(u) - 0.24, ab(z - 1.2) - 0.27, w - 0.05, -w - 0.05)), m: IRON, v: () => -0.8, box });
+  A.add({ f: L((u, w, z) => mx(skull(u, w - 0.04, z - 1.25, 0.18), -mx(ab(u) - 0.08, ab(z - 1.1) - 0.055, 0.05 - w))), m: BONE, v: () => 0.8, box });
 }
 /** THE WAYPOINT'S DAIS: a worn round of stone, its rings and its eight strokes burning cyan, the friend's own light. */
 function dais(X: number, Y: number): void {
-  const G = A.groundAt(X, Y), ring = (a: number, b: number): number => { const r = hy(a, b), th = Math.atan2(b, a), k = th / 0.7854 - Math.round(th / 0.7854), v = ab(k) * 0.7854 * r; return mn(ab(r - 0.92) - 0.035, ab(r - 0.3) - 0.03, mx(v - 0.028, 0.42 - r, r - 0.74), hy(r - 0.78, v) - 0.065); };
-  A.add({ f: (x, y, z) => { const r = hy(x - X, y - Y); return mn(mx(r - 1.08, z - G - 0.09, G - z), mx(r - 1.2, z - G - 0.04, G - z)); }, m: (x, y, z) => (z > G + 0.075 && ring(x - X, y - Y) < 0 ? CYAN : WALL), v: (x, y) => (ring(x - X, y - Y) < 0.05 ? -1 : 0), box: [X - 1.22, Y - 1.22, G, X + 1.22, Y + 1.22, G + 0.1] });
+  const G = A.groundAt(X, Y), DK = 0.7, ring = (a0: number, b0: number): number => { const a = a0 / DK, b = b0 / DK, r = hy(a, b), th = Math.atan2(b, a), k = th / 0.7854 - Math.round(th / 0.7854), v = ab(k) * 0.7854 * r; return mn(ab(r - 0.92) - 0.035, ab(r - 0.3) - 0.03, mx(v - 0.028, 0.42 - r, r - 0.74), hy(r - 0.78, v) - 0.065); };
+  A.add({ f: (x, y, z) => { const r = hy(x - X, y - Y); return mn(mx(r - 1.08 * DK, z - G - 0.09, G - z), mx(r - 1.2 * DK, z - G - 0.04, G - z)); }, m: (x, y, z) => (z > G + 0.075 && ring(x - X, y - Y) < 0 ? CYAN : WALL), v: (x, y) => (ring(x - X, y - Y) < 0.05 ? -1 : 0), box: [X - 0.87, Y - 0.87, G, X + 0.87, Y + 0.87, G + 0.1] });
 }
