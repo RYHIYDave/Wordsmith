@@ -15,9 +15,8 @@ const LOOK := """
 uniform vec4 fire;
 uniform vec4 gems;
 uniform float seen = 1.0;
-varying float gone;
-void vertex() { gone = COLOR.a; }
 void fragment() {
+	float gone = COLOR.a;
 	// (the water's own shiver over him, and slower and wider, the swell)
 	vec2 q = floor(wp / 2.0);
 	vec2 uv = UV + vec2(0.0, floor(1.4 * sin(q.y * 0.4 + now * 1.7) + 1.4 * sin(q.x * 0.09 - now * 2.3) + 0.5)) * TEXTURE_PIXEL_SIZE;
@@ -32,8 +31,8 @@ void fragment() {
 		c = c * (0.62 + 0.6 * run * run) + vec3(0.10, 0.03, 0.12) * run;
 		a = 0.72 + 0.2 * run;
 	} else if (v >= fire.x && v <= fire.y) {
-		c = vec3(1.0, 0.36, 0.56) * (0.8 + 0.2 * sin(now * 9.0));
-		a = 0.9;
+		c = vec3(0.86, 0.22, 0.5) * (0.78 + 0.22 * sin(now * 5.0 + q.x * 0.05));
+		a = 0.66;
 	} else {
 		c = mix(vec3(0.12, 0.07, 0.24), c * vec3(0.58, 0.47, 0.76), 0.35 + 0.65 * dot(c, vec3(0.33)));
 	}

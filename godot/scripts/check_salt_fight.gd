@@ -10,6 +10,8 @@ extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
+const Talents := preload("res://scripts/talents.gd")
+const Worm := preload("res://scripts/salt_worm.gd")
 const REACT := 0.25
 const PACE := 4.6
 ## (five levels more than floor 20's hero: 5 points a level into his first attribute; his gear is floor 20's)
@@ -56,14 +58,16 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	h = M.hero
 	S = M.salt
 	W = S.worm
-	M.loot.taught = true
+	_seasoned()
 	h.walked = 9999.0
+	# (the touch screen's own stick, with no finger on it, would hold him still)
 	if M._touch != null:
-		M._touch.on = false
+		M._touch.set_process(false)
 	h.world = Vector2(62.0, 62.0)
 	h.home = h.world
 	h._place()
 	M.loot.derive()
+	h.unhurt = false
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
@@ -83,6 +87,7 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	var reach_t := 0.0
 	var life0: float = boss.life
 	var slow := 0.0
+	var fell_t := 0.0
 	print("SALTFIGHT FROM %d" % Engine.get_process_frames())
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		var a := Time.get_ticks_usec()
@@ -90,7 +95,10 @@ func _fight(cls: String, player: String, secs: float) -> void:
 		slow = maxf(slow, (Time.get_ticks_usec() - a) / 1000.0) if film == "" else slow
 		var dt := 1.0 / 30.0
 		t += dt
-		if boss.h2._begun and S.tells.is_empty() and S.wake.is_empty():
+		# (felled on the salt he is the hero's: that quiet is the prize, and counted apart)
+		var felled: bool = W.moves.any(func(q): return q["kind"] == "over" and q.get("salt") != null and not q.has("broke"))
+		fell_t += dt if felled else 0.0
+		if boss.h2._begun and S.tells.is_empty() and S.wake.is_empty() and not felled:
 			quiet += dt
 			worst = maxf(worst, quiet)
 		else:
@@ -112,14 +120,35 @@ func _fight(cls: String, player: String, secs: float) -> void:
 	for q in boss.h2.log if is_instance_valid(boss) else []:
 		by[q[1]] = int(by.get(q[1], 0)) + 1
 		told[q[1]] = maxf(float(told.get(q[1], 0.0)), float(q[2]) / (h.max_life + h.max_barrier))
-	print("SALTFIGHT   %s %s: %.1f s, %s; his life %d%% left (%.0f a second); up %.0f%% of it, in reach %.0f%%; moves %s; struck him %s, the hardest %s of a whole hero; %d flasks; nothing coming at the longest %.2f s; the longest frame %.0f ms" % [
+	print("SALTFIGHT   %s %s: %.1f s, %s; his life %d%% left (%.0f a second); up %.0f%% of it, in reach %.0f%%; moves %s; struck him %s, the hardest %s of a whole hero; %d flasks; nothing coming at the longest %.2f s (besides %.1f s felled on the salt); the longest frame %.0f ms" % [
 		cls, player, t, "HE IS DEAD" if boss.dead else ("the hero fell" if falls > 0 else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), (life0 - boss.life) / maxf(t, 0.1),
-		100.0 * up_t / t, 100.0 * reach_t / t, " ".join(boss.h2.made.map(func(q): return str(q[1]))), by, told, flasks, worst, slow])
+		100.0 * up_t / t, 100.0 * reach_t / t, " ".join(boss.h2.made.map(func(q): return str(q[1]))), by, told, flasks, worst, fell_t, slow])
 	if boss.dead or M._arg("after") != "":
 		var u := 0.0
 		while u < 9.0:
 			await _frame()
 			u += 1.0 / 30.0
+
+
+## As a player that far on: his lessons done, his talent points spent (check_foreman.gd); no word waiting for a place.
+func _seasoned() -> void:
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	M.loot.words = {}
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
 
 
 func _frame() -> void:
@@ -137,6 +166,10 @@ func _play(player: String, _t: float) -> bool:
 	var p: Vector2 = h.world
 	var good := player == "good"
 	if good:
+		# (on the salt, and he is about to come over: stay, and be gone only when he falls)
+		if S.salt_at(p) != null:
+			if not S.wake.is_empty() or W.moves.is_empty() or W.moves.any(func(q): return q["kind"] == "over" and q["t"] < Worm.BULGE + Worm.RISEN + Worm.PART * 0.6) and _safe(p, true):
+				return false
 		var way := _out(p)
 		if way != Vector2.ZERO:
 			_go(way)
@@ -177,8 +210,9 @@ func _seen() -> Array:
 	return S.tells.filter(func(q): return q["t"] >= REACT and q["t"] < q["secs"])
 
 
-func _safe(p: Vector2) -> bool:
-	return not _seen().any(func(q): return _in(q, p))
+## (`but_him`: his fall left out of it)
+func _safe(p: Vector2, but_him := false) -> bool:
+	return not _seen().any(func(q): return _in(q, p) and not (but_him and q["r"] > 2.5))
 
 
 ## The way out of what is told where he stands, or across the wake; ZERO, he is well where he is.

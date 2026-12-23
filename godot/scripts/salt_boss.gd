@@ -19,18 +19,18 @@ const N := {
 	# a depth for every three floors: main.gd DELVE, endless_strength)
 	"power": 21.0, "tough": 1.4675,
 	# (his kind's own, before that: beside the Moth's 780 x 1.5 x 0.8, 27 to 38)
-	"life": 1000.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
+	"life": 1300.0, "dmgMin": 28.0, "dmgMax": 38.0, "xp": 1400.0,
 	"r": 1.45,
 	# (his phases, by his life)
 	"phases": [0.66, 0.33],
 	# EACH BLOW: its share of his roll; how far it throws whoever it strikes, tiles
-	"burst": {"dmg": 1.0, "throw": 2.6}, "fall": {"dmg": 1.5, "throw": 3.0},
-	"gate_up": {"dmg": 0.8, "throw": 1.6}, "gate_in": {"dmg": 0.9, "throw": 1.6}, "crush": {"dmg": 1.25, "throw": 2.2},
-	"slab": {"dmg": 0.55, "throw": 0.5},
+	"burst": {"dmg": 2.4, "throw": 2.6}, "fall": {"dmg": 3.3, "throw": 3.0},
+	"gate_up": {"dmg": 1.9, "throw": 1.6}, "gate_in": {"dmg": 2.1, "throw": 1.6}, "crush": {"dmg": 2.8, "throw": 2.2},
+	"slab": {"dmg": 1.5, "throw": 0.5},
 	# (how long each is told before it, seconds: at 4.6 tiles a second he is out of the widest in 0.6)
 	"lock": 0.5, "slab_air": 1.15, "gate_lead": 0.85,
 	# (how long he stands, and the slabs he heaves the while: when, from his head's coming round)
-	"stand": 3.0, "slabs": [0.1, 1.0, 1.9],
+	"stand": 3.0, "slabs": [0.3, 1.3, 2.3],
 	# (how long a wake hunts at most; how long he swims between moves)
 	"hunt": 4.6, "swim": 0.95,
 	"first": 1.0,
@@ -95,6 +95,11 @@ func reachable(_m) -> bool:
 ## His bar and his name, from his first coming up.
 func hittable(_m) -> bool:
 	return _begun
+
+
+## (doors.gd _intro) Met: no wait and no card over an empty flat; his name comes with him, as he first comes up.
+func cine_intro(_m) -> bool:
+	return true
 
 
 func hurt_voice(mon, dmg: float, crit: bool) -> void:
@@ -218,7 +223,7 @@ func _enter() -> void:
 	_begun = true
 	_salt(3)
 	if m.mgr.main != null:
-		m.mgr.main.boss_card(m.title, 3.2)
+		m.mgr.main.boss_card(m.title, 2.6)
 	var p := _place_by(hero.world, [[0.6, -5.2], [-0.6, -5.2], [3.0, -4.6], [-3.0, -4.6]])
 	S.deep.from(W.off(hero.world, 12.0, 6.0))
 	S.deep.swim(hero.world, p if p != Vector2.INF else hero.world, 1.5)
@@ -253,7 +258,7 @@ func _come_up(p: Vector2, stay: float) -> void:
 		for t in N["slabs"]:
 			if t < stay - 0.4:
 				_then(Worm.BULGE + Worm.RISEN + t, func(): _slab(p))
-		_then(Worm.BULGE + Worm.RISEN + Worm.LOOK_UP + stay + 0.55, _next))
+		_then(Worm.BULGE + Worm.RISEN + Worm.LOOK_UP + stay + 0.35, _next))
 
 
 ## A slab heaved at where the hero is going.
@@ -301,8 +306,6 @@ func _track() -> void:
 		S.wake = {}
 		W._spray(S.deep.point(), 30, 4.0, Color("#fffaf2"), 1.0)
 		W._say("mirror_crack", -4.0)
-		last = "fall"
-		made.append([clock, "fall"])
 		_fall()
 		return
 	_then(0.0, _track)
@@ -317,18 +320,22 @@ func _caught(p: Vector2) -> void:
 
 ## FALL: up the screen from the hero, over; down on where the hero was.
 func _fall() -> void:
-	var spot: Vector2 = hero.world
-	var side := 0
-	for s in ([1, -1] if randf() < 0.5 else [-1, 1]):
-		if side == 0 and _open(W.off(spot, -Worm.SPOT.x * s, -Worm.SPOT.y), 1.7):
-			side = s
-	if side == 0:
-		# (no water to come up through there: at the hero by another way)
-		_up_by(float(N["stand"]))
-		return
-	var hole: Vector2 = W.off(spot, -Worm.SPOT.x * side, -Worm.SPOT.y)
-	S.deep.swim(spot, hole, 0.8)
-	_then(0.65, func():
+	if last != "fall":
+		last = "fall"
+		made.append([clock, "fall"])
+	var side0 := _side_over(hero.world)
+	S.deep.swim(hero.world, W.off(hero.world, -Worm.SPOT.x * (side0 if side0 != 0 else 1), -Worm.SPOT.y), 0.7)
+	_then(0.7, func():
+		# (the place is where the hero is as he begins to come up: his hole goes with it)
+		var spot: Vector2 = hero.world
+		var side := _side_over(spot)
+		if side == 0:
+			# (no water to come up through there: at the hero by another way)
+			_up_by(float(N["stand"]))
+			return
+		var hole: Vector2 = W.off(spot, -Worm.SPOT.x * side, -Worm.SPOT.y)
+		if S.deep.point().distance_to(hole) > 0.5:
+			S.deep.swim(S.deep.point().lerp(hole, 0.5), hole, 0.3)
 		# (his hole told, and the place under him from the moment he stands over it)
 		S.tell(hole, 1.9, Worm.BULGE + 0.1)
 		W.over(spot, side)
@@ -336,6 +343,15 @@ func _fall() -> void:
 		_then(Worm.BULGE + Worm.RISEN, func(): S.tell(spot, 2.6, Worm.PART + Worm.HANG + 0.225))
 		_then(Worm.BULGE + Worm.RISEN * 0.5, func(): _slab(hole))
 		_then(Worm.BULGE + Worm.RISEN + Worm.PART + Worm.HANG + 0.3, func(): _fallen(spot)))
+
+
+## From which side he can hang over `spot`: 1 the right, -1 the left, 0 neither.
+func _side_over(spot: Vector2) -> int:
+	var first := 1 if fmod(clock, 2.0) < 1.0 else -1
+	for s in [first, -first]:
+		if _open(W.off(spot, -Worm.SPOT.x * s, -Worm.SPOT.y), 1.7):
+			return s
+	return 0
 
 
 func _fallen(spot: Vector2) -> void:
@@ -349,7 +365,8 @@ func _fallen(spot: Vector2) -> void:
 ## last of a row to the left comes down flat along its line.
 func _arches(n := 3) -> void:
 	var way := -1 if randf() < 0.65 else 1
-	var from: Vector2 = W.off(hero.world, -way * 6.4, 0.0)
+	# (the first at the edge of sight, the second's head down on the hero, the third up beside him)
+	var from: Vector2 = W.off(hero.world, -way * 14.4, 0.0)
 	S.deep.swim(hero.world, from, float(N["swim"]))
 	_then(float(N["swim"]) - 0.2, func():
 		_then(0.4, func(): S.deep.want = 0.0)

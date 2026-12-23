@@ -326,7 +326,7 @@ func _kick(k: float) -> void:
 
 
 ## (all of his sounds let down so much: several at once ran to the top)
-const QUIETER := -3.0
+const QUIETER := -6.0
 
 func _say(n: String, db := 0.0) -> void:
 	if sfx != null:
@@ -647,7 +647,7 @@ func _lie_felled(m: Dictionary, u: float, dt: float) -> void:
 	var g := "felled1" if m["side"] > 0 else "felled2"
 	var s: float = m["side"]
 	tell("heat", lerpf(1.6, -3.0, clampf(u / 0.5, 0.0, 1.0)))
-	m["head"] = off(m["at"], -3.6 * s, 5.9)
+	m["head"] = off(m["at"], -4.1 * s, 6.7)
 	m["hurt"] = maxf(0.0, m.get("hurt", 0.0) - dt)
 	if u < 0.34:
 		_pose(m["fig"], g, "down", _by([0.07, 0.15, 0.24, 0.34], u), m["at"])
@@ -655,7 +655,7 @@ func _lie_felled(m: Dictionary, u: float, dt: float) -> void:
 		_pose(m["fig"], g, "hit", 0 if m["hurt"] > 0.12 else 1, m["at"])
 	else:
 		_pose(m["fig"], g, "lie", [0, 1, 2, 1][int(u * 5.0) % 4], m["at"])
-	tell("flash", 0.6 if m["hurt"] > 0.19 else 0.0)
+	tell("flash", 0.3 if m["hurt"] > 0.19 else 0.0)
 	# (the salt under him going, a crack at a time)
 	if u > FELLED - 1.1 and fmod(u, 0.24) < dt:
 		_say("mirror_crack", -6.0)
@@ -695,7 +695,7 @@ func _do_stand(m: Dictionary, dt: float) -> bool:
 	if t < 0.0:
 		return false
 	m["hurt"] = maxf(0.0, m.get("hurt", 0.0) - dt)
-	tell("flash", 0.4 if m["hurt"] > 0.19 else 0.0)
+	tell("flash", 0.2 if m["hurt"] > 0.19 else 0.0)
 	if t < LOOK_UP:
 		_pose(m["fig"], "breath", "turn", int(t / LOOK_UP * 6.0), at)
 		tell("heat", lerpf(-2.0, 0.0, t / LOOK_UP))
@@ -747,13 +747,14 @@ func body() -> Array:
 		var at: Vector2 = m["at"]
 		match m["kind"]:
 			"burst", "stand", "breath", "over":
-				out.append([at, 1.45])
+				# (out past the slabs stood up round his hole: whoever strikes him is seen whole before them)
+				out.append([at, 2.15])
 				if m["kind"] == "over" and m.get("hole2") != null:
 					out.append([m["spot"], 1.4])
 				if m.has("head"):
 					var h: Vector2 = m["head"]
 					out.append([at.lerp(h, 0.5), 1.2])
-					out.append([h, 1.35])
+					out.append([h, 1.9 if m["kind"] == "over" else 1.35])
 			"gate":
 				var a1: float = absf(GATE.x) * m["way"]
 				var q := off(at, a1, GATE.y * m["way"])
