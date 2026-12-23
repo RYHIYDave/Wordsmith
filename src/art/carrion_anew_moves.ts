@@ -42,9 +42,9 @@ const w_ = (P: CPose, o: Partial<CPose>): CPose => ({ ...P, ...o });
 export const STAND_T = 2.0;
 /** Where her head is held, from when: where, the way her face points (one eye is on him), how far it is laid over. */
 const HEADS: readonly (readonly [number, V3, V3, number])[] = [
-  [0, [92, 4, 122], [0.9, 0.42, -0.3], 24],
-  [0.6, [101, -9, 111], [0.86, -0.5, -0.36], -34],
-  [1.3, [86, 9, 132], [0.93, 0.3, -0.2], 13],
+  [0, [88, 27, 126], [0.62, 0.72, -0.3], -26],
+  [0.6, [95, -33, 113], [0.62, -0.72, -0.34], 30],
+  [1.3, [84, 16, 138], [0.7, 0.6, -0.2], -14],
 ];
 const SNAP = 0.1;
 export function stand(t: number): CPose {
@@ -78,7 +78,7 @@ export function hop(t: number): CPose {
   const p0 = -0.06, p1 = 0.3, on = Math.max(bump(T, p0 - 0.12, p1 + 0.1), bump(T - HOP_T, p0 - 0.12, p1 + 0.1)) ** 0.5, tt = T > 0.45 ? T - HOP_T : T, x = 1 - 1.5 * cl((tt - p0) / (p1 - p0));
   const air = bump(T, off - 0.03, land + 0.02), gather = Math.max(bump(T, -0.12, off + 0.04), bump(T - HOP_T, -0.12, off + 0.04));
   const W = mixWing(SPRUNG, PROP(x), on);
-  return w_(R, { body: [-2 + 9 * air - 6 * gather, 0, 72 + 24 * air - 6 * gather], pitch: 10 + 14 * air - 6 * gather, yaw: 0, roll: 0, head: [94 + 8 * gather, 4, 104 + 8 * air], look: norm([1, 0.34, -0.3]), tilt: 16, cord: 0.3 + 0.4 * gather, gape: 0.25 * gather,
+  return w_(R, { body: [-2 + 9 * air - 6 * gather, 0, 72 + 24 * air - 6 * gather], pitch: 10 + 14 * air - 6 * gather, yaw: 0, roll: 0, head: [94 + 8 * gather, 4, 104 + 8 * air], look: norm([0.8, 0.5, -0.3]), tilt: -18, cord: 0.3 + 0.4 * gather, gape: 0.25 * gather,
     wings: both(W), feet: [foot(8, 19), foot(2, -19)], grasp: [0.2 + 0.7 * air, 0.2 + 0.7 * air], tail: 0.4 + 0.5 * air, ruffle: 0.3 + 0.4 * air });
 }
 
@@ -88,19 +88,19 @@ const HEAVE: WingPose = { arm: [0.4, 0.85, -0.25], fore: [0.55, 0.75, -0.35], ha
 const X = QA_RAKE.landX, FT = (dx: number, z: number, y = 19): [V3, V3] => [[4 + dx, y, z], [-3 + dx, -y, z]];
 const RAKE: Beat[] = (() => {
   const [h0, h1] = QA_RAKE.hold;
-  const HUNG = w_(R, { body: [-40, 0, 166], pitch: 74, yaw: 0, roll: 0, head: [20, 0, 262], look: norm([1, 0, -0.5]), tilt: 0, cord: 1, gape: 0.8, wings: both(WALL), feet: [[40, 21, 158], [36, -21, 166]], grasp: [0, 0], tail: 1, heat: 1, ruffle: 0.9 });
+  const HUNG = w_(R, { body: [-76, 0, 120], pitch: 74, yaw: 0, roll: 0, head: [-14, 0, 208], look: norm([1, 0, -0.5]), tilt: 0, cord: 1, gape: 0.8, wings: both(WALL), feet: [[6, 22, 124], [1, -22, 133]], grasp: [0, 0], tail: 1, heat: 1, ruffle: 0.9 });
   return [[0, R],
     // (down on her haunches, her wings forward over her: then the whole of her thrown back off the rock)
     [f(6), w_(R, { body: [4, 0, 58], pitch: 4, yaw: 0, roll: 0, head: [74, 0, 78], look: norm([1, 0, -0.1]), tilt: 0, cord: 0.7, wings: both(lifted(WALL, 10)), feet: R.feet, grasp: [0.9, 0.9], ruffle: 0.7 })],
-    [f(12), w_(R, { body: [-26, 0, 124], pitch: 56, yaw: 0, roll: 0, head: [34, 0, 204], look: norm([1, 0, -0.4]), tilt: 0, cord: 0.9, gape: 0.4, wings: both(HEAVE), feet: [[14, 20, 58], [6, -20, 66]], grasp: [0.4, 0.4], tail: 1, heat: 0.8, ruffle: 0.7 }), 'out'],
-    [h0, HUNG], [h1, w_(HUNG, { body: [-47, 0, 172], pitch: 80, head: [12, 0, 270], feet: [[34, 22, 170], [30, -22, 178]] })],
-    // (feet first: her claws far before her, her wings still a wall behind)
-    [f(31), w_(HUNG, { body: [X - 40, 0, 104], pitch: 66, head: [X + 26, 0, 196], gape: 1, feet: FT(X - 2, 62, 20), wings: both(lifted(WALL, -8)) }), 'lin'],
-    [QA_RAKE.hit, w_(HUNG, { body: [X - 34, 0, 74], pitch: 46, head: [X + 40, 0, 160], look: norm([1, 0, -0.6]), gape: 1, feet: FT(X, 0), grasp: [0.5, 0.5], wings: both(lifted(WALL, -14)) }), 'lin'],
+    [f(12), w_(R, { body: [-34, 0, 104], pitch: 56, yaw: 0, roll: 0, head: [28, 0, 184], look: norm([1, 0, -0.4]), tilt: 0, cord: 0.9, gape: 0.4, wings: both(HEAVE), feet: [[8, 20, 42], [0, -20, 50]], grasp: [0.4, 0.4], tail: 1, heat: 0.8, ruffle: 0.7 }), 'out'],
+    [h0, HUNG], [h1, w_(HUNG, { body: [-94, 0, 130], pitch: 80, head: [-34, 0, 218], feet: [[-14, 23, 142], [-19, -23, 151]] })],
+    // (feet first: her claws flung out far before her, past him; then dragged in through him to where she comes down)
+    [f(31), w_(HUNG, { body: [X - 8, 0, 112], pitch: 62, head: [X + 58, 0, 192], gape: 1, feet: FT(X + 46, 78, 20), wings: both(lifted(WALL, -8)) }), 'lin'],
+    [QA_RAKE.hit, w_(HUNG, { body: [X - 26, 0, 72], pitch: 42, head: [X + 50, 0, 152], look: norm([1, 0, -0.6]), gape: 1, feet: FT(X, 0), grasp: [0.5, 0.5], wings: both(lifted(WALL, -14)) }), 'lin'],
     // (all of her comes down on them; her claws shut; her neck goes in over them)
     [f(35), w_(R, { body: [X - 4, 0, 60], pitch: 6, yaw: 0, roll: 0, head: [X + 88, 0, 50], look: norm([1, 0, -0.9]), tilt: 0, cord: 1, gape: 0.9, wings: both({ ...HEAVE, arm: [0.35, 0.8, 0.3], fore: [0.6, 0.78, -0.15] }), feet: FT(X, 0), grasp: [1, 1], tail: 1, heat: 1, ruffle: 0.9 }), 'out'],
-    [f(40), w_(R, { body: [X - 10, 0, 66], pitch: 12, yaw: 0, roll: 0, head: [X + 58, 6, 88], look: norm([1, 0.3, -0.5]), tilt: 22, cord: 0.6, gape: 0.4, wings: both(mixWing(HEAVE, MANTLE, 0.5)), feet: FT(X, 0), grasp: [1, 1], heat: 0.7 })],
-    [QA_RAKE.hop[0], w_(R, { body: [X - 12, 0, 64], pitch: 16, head: [X + 70, 4, 100], tilt: 18, wings: both(SPRUNG), feet: FT(X, 0), grasp: [0.7, 0.7] })],
+    [f(40), w_(R, { body: [X - 10, 0, 66], pitch: 12, yaw: 0, roll: 0, head: [X + 58, 6, 88], look: norm([0.8, 0.5, -0.5]), tilt: -22, cord: 0.6, gape: 0.4, wings: both(mixWing(HEAVE, MANTLE, 0.5)), feet: FT(X, 0), grasp: [1, 1], heat: 0.7 })],
+    [QA_RAKE.hop[0], w_(R, { body: [X - 12, 0, 64], pitch: 16, head: [X + 70, 4, 100], tilt: -18, wings: both(SPRUNG), feet: FT(X, 0), grasp: [0.7, 0.7] })],
     [f(48), w_(R, { body: [X / 2 - 8, 0, 102], pitch: 30, head: [X / 2 + 74, 4, 138], wings: both(HEAVE), grasp: [0.6, 0.6] })],
     [QA_RAKE.hop[1], w_(R, { body: [-6, 2, 70], pitch: 16, head: [86, 4, 114], wings: both(mixWing(SPRUNG, MANTLE, 0.4)) })],
     [QA_RAKE.long, R]];
@@ -118,7 +118,8 @@ function rake(t: number): CPose {
 
 // --- HER GUST, HER DIVE, HER CALL, THE ECLIPSE, STRUCK: today's, more of her body in each; her neck's cords; one eye on him as she comes back to her stand ----------------------
 function own(move: string, t: number): CPose {
-  const P = queenActionPose(move, t), long = LONG[move], ends = 1 - Math.min(sm(t / 0.18), sm((long - t) / 0.3));
+  // (her dive: her claws stay in the rock while she gathers to tear them free)
+  const s1 = f(51), s2 = f(63), P = queenActionPose(move, move === 'dive' && t > s1 && t < s2 ? s1 + ((t - s1) ** 2) / (s2 - s1) : t), long = LONG[move], ends = 1 - Math.min(sm(t / 0.18), sm((long - t) / 0.3));
   let Q: CPose = { ...P, tilt: 0, cord: 0.3 };
   if (move === 'gust') {
     const [h0] = QA_GUST.hold, back = sm(t / h0) * (1 - cl((t - f(30)) / f(2))), on = cl((t - f(30)) / f(2)) * (1 - sm((t - f(34)) / f(10)));
@@ -177,16 +178,16 @@ export function carrionPose(list: string, t: number): { P: CPose; fall?: CFall }
 export interface CList { fps: number; n: number; own: readonly number[] }
 const every = (n: number, ...r: readonly (readonly [number, number])[]): number[] => { const o: number[] = []; let i = 0; for (const [to, by] of r) for (; i < to; i += by) o.push(i); return o.filter((v) => v < n); };
 export const CQ_LISTS: Readonly<Record<string, CList>> = {
-  idle: { fps: 15, n: 30, own: [0, 1, 3, 5, 7, 9, 10, 12, 14, 16, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28] },
+  idle: { fps: 15, n: 30, own: [0, 2, 4, 6, 8, 9, 11, 13, 15, 17, 19, 20, 22, 24, 26, 28] },
   walk: { fps: 20, n: 12, own: every(12, [12, 1]) },
-  attack: { fps: 30, n: 57, own: every(57, [18, 2], [30, 3], [37, 1], [57, 2]) },
+  attack: { fps: 30, n: 57, own: every(57, [18, 3], [30, 4], [37, 1], [57, 3]) },
   reel: { fps: 30, n: 15, own: every(15, [15, 2]) },
-  gust: { fps: 30, n: 61, own: every(61, [14, 2], [29, 3], [37, 1], [61, 3]) },
-  // (up out of sight, frames 25 to 45, she is not in the picture)
-  dive: { fps: 30, n: 85, own: [...every(25, [25, 2]), 27, 30, 33, 36, 39, 42, 45, 46, 47, 48, 49, 51, 53, ...every(85, [55, 55], [85, 2]).filter((v) => v > 54)] },
-  call: { fps: 30, n: 52, own: every(52, [12, 2], [38, 3], [52, 2]) },
-  eclipse: { fps: 30, n: 91, own: every(91, [26, 2], [50, 3], [57, 1], [91, 3]) },
-  fall: { fps: 20, n: 61, own: every(61, [22, 1], [32, 2], [61, 1]) },
+  gust: { fps: 30, n: 61, own: every(61, [14, 3], [29, 5], [37, 1], [61, 4]) },
+  // (up out of sight she hardly moves)
+  dive: { fps: 30, n: 85, own: [0, 2, 4, 7, 10, 12, 14, 16, 18, 21, 24, 28, 34, 40, 46, 47, 48, 50, 53, ...every(85, [55, 55], [85, 3]).filter((v) => v > 54)] },
+  call: { fps: 30, n: 52, own: every(52, [12, 3], [38, 4], [52, 3]) },
+  eclipse: { fps: 30, n: 91, own: every(91, [24, 3], [50, 5], [57, 1], [91, 4]) },
+  fall: { fps: 20, n: 61, own: every(61, [16, 2], [22, 1], [32, 2], [61, 2]) },
 };
 /** The painted picture frame `i` of a list shows. */
 export const shownAs = (list: string, i: number): number => { const o = CQ_LISTS[list].own; let k = 0; while (k + 1 < o.length && o[k + 1] <= i) k++; return o[k]; };
@@ -222,10 +223,9 @@ function loose(list: string): CLoose[] {
 }
 
 /** HER, picture `i` of one of her lists, from one side. */
-export const CAN: Readonly<Record<string, { w: number; h: number; ax: number; ay: number }>> = { dive: { w: 1000, h: 1200, ax: 500, ay: 760 }, fall: { w: 900, h: 1500, ax: 450, ay: 520 } };
 export function carrionPicture(list: string, i: number, view: PaintView): CDrawn {
   const t = i / CQ_LISTS[list].fps, { P, fall } = carrionPose(list, t);
-  return paintCarrion(P, loose(list)[i], t, view, list !== 'fall', CAN[list], fall);
+  return paintCarrion(P, loose(list)[i], t, view, list !== 'fall', fall);
 }
 
 // --- HER ENTRANCE (art/queen_scene.ts: the same scene, beats and times), her new figure in it ------------------------------------------------------------------------------
@@ -240,7 +240,7 @@ const sceneP = (s: number, other: boolean): CPose => {
   const P = Q.sceneBody(s, other), k = sm((s - Q.SETTLE - 0.12) / (Q.LONG - Q.SETTLE - 0.14)), cry = s > Q.SCREAM ? 1 - sm((s - Q.SETTLE + 0.1) / 0.3) : sm((s - Q.FOLD) / 0.5);
   // (in the great pose one eye is on him: her head laid over; in the scream her neck runs out taut)
   const eye = s < Q.FOLD ? sm((s - Q.SPREAD_AT) / 0.1) : 1 - sm((s - Q.FOLD) / 0.4);
-  const T: CPose = { ...P, look: norm(lerp3(P.look, [0.62, other ? -0.75 : 0.75, -0.3], eye)), tilt: s < Q.FOLD ? 20 * sm((s - Q.SPREAD_AT) / 0.1) : 20 * (1 - sm((s - Q.FOLD) / 0.4)), cord: s < Q.SPREAD_AT ? 0.8 : Math.max(0.25, cry) };
+  const T: CPose = { ...P, look: norm(lerp3(P.look, [0.62, other ? -0.75 : 0.75, -0.3], eye)), tilt: (other ? 20 : -20) * eye, cord: s < Q.SPREAD_AT ? 0.8 : Math.max(0.25, cry) };
   return sound(k >= 1 ? R : mixPose(T, { ...R, feet: T.feet }, k));
 };
 /** One moment of it, from the one front (`other`: the other). */
@@ -249,6 +249,6 @@ export function scenePicture(s: number, other: boolean): CDrawn {
   const v = mul(sub(P.body, was.body), 1 / 0.07), hang = norm(add(mul([0, 0, -1] as V3, 1), mul(v, -0.0016)), [0, 0, -1]), A = shackleOf(P), A0 = shackleOf(R);
   const chain = [1, 2, 3].map((n): V3 => { const q = add(A, mul(hang, 10.5 * n)), low: V3 = q[2] < 2 ? [A[0] - 5 * n, A[1] + 7 * n, 2] : q; return lerp3(low, add(A, sub(L.chain[n - 1], A0)), k); });
   const tr = ([1, -1] as const).map((sd, i) => wingBones(was, sd).trail.map((q, j) => (end ? L.trail[i][j] : q)));
-  const d0 = Q.turnAt(s), can = end ? undefined : { w: 1500, h: 1100, ax: 750, ay: 800 };
-  return paintCarrion(end ? R : P, end ? L : { chain, trail: [tr[0], tr[1]], hang }, end ? 0 : s, `turn${other ? -90 - d0 : d0}` as PaintView, true, can);
+  const d0 = Q.turnAt(s);
+  return paintCarrion(end ? R : P, end ? L : { chain, trail: [tr[0], tr[1]], hang }, end ? 0 : s, `turn${other ? -90 - d0 : d0}` as PaintView);
 }

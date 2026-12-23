@@ -32,6 +32,8 @@
 extends "res://scripts/act1/act1.gd"
 
 const BG := preload("res://scripts/act1/boss_ground.gd")
+## (SHE PAINTED ANEW, off: queen_anew.gd)
+const Anew2 := preload("res://scripts/act1/queen_anew.gd")
 
 ## (QN_GAIT: her hop, 12 frames at 20 a second, painted for 1.5 tiles a second)
 const GAIT := {"pace": 1.5, "cycle": 0.6, "setOff": 0.0, "halt": 0.0, "stopAt": 2.0, "slack": 0.5, "trueBack": false}
@@ -233,6 +235,9 @@ func start(m, a: Dictionary, _hero) -> void:
 	# (what she will strike marked on the rock, while she acts: queen_marks.gd)
 	if a["id"] in ["queen:rake", "queen:gust", "queen:dive", "queen:home"]:
 		peril(m, "queen:marks", m.world, {"dur": 1e9, "act": act})
+	# (painted anew: the dust, the feathers and the fire her moves throw off)
+	if Anew2.QUEEN_ANEW:
+		peril(m, "queen:loose", m.world, {"dur": 1e9, "act": act, "id": a["id"], "T": 0.0, "fx": m.face.x, "fy": m.face.y})
 
 
 func end(m, a: Dictionary, _hero) -> void:
@@ -340,7 +345,7 @@ func died(m) -> void:
 		m.face = VIEWS[best]
 	# (her fall, where she went over: queen_marks.gd plays her death there)
 	var v: Vector2 = VIEWS[view_index(m.face)]
-	peril(m, "queen:fall", m.world, {"fx": v.x, "fy": v.y, "dur": QN["fall"]})
+	peril(m, "queen:fall", m.world, {"fx": v.x, "fy": v.y, "dur": Anew2.FALL if Anew2.QUEEN_ANEW else QN["fall"]})
 
 
 ## (reachable: up out of sight in her dive, nothing reaches her; nor in her dive home)

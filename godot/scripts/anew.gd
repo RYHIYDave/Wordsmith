@@ -12,6 +12,7 @@ static var BOSSES_ANEW := false
 ## hero's word on it waits, seconds. His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
 const ROWS := {
 	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew"], "quiet": 2.6},
+	"queen": {"arg": "queenanew", "of": "act1/queen_anew", "on": "QUEEN_ANEW", "scene": "queen", "intro": ["QUEEN_INTRO", "queenintro"], "names": ["queen_anew", "queen_anew_entrance_front", "queen_anew_entrance_frontL"], "quiet": 3.4},
 	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance"], "quiet": 2.9},
 	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next"], "quiet": 3.3},
@@ -21,7 +22,7 @@ const ROWS := {
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 }
 ## The old figures drawn anew, and whose they are.
-const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
+const OLD := {"cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
 	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],

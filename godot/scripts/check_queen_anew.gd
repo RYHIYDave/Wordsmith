@@ -1,0 +1,293 @@
+## THE CARRION QUEEN PAINTED ANEW, IN THE RUNNING GAME (`--only=queenanew --queenanew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 7, her eyrie.
+##   `--what=poses`  each of her moves begun and pictured at the seconds POSES says, the hero before her; then her death (`--pose=<name>`: one)
+##   `--what=look`   she and the hero side by side, standing, from three sides (with `--queenanew=0` for today's)
+##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CQFIGHT lines. `--entrance=1`: he walks in first
+extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
+const Save := preload("res://scripts/save.gd")
+const QN := preload("res://scripts/act1/queen.gd")
+
+## [name, act, seconds into it (her move's own clock), where the hero stands from her (tiles)]
+const POSES := [
+	["rake", 0, [0.4, 0.9, 1.04, 1.07, 1.17, 1.4], Vector2(2.8, 0.3)], ["gust", 1, [0.45, 0.9, 1.07, 1.2], Vector2(4.0, 0.6)],
+	["dive", 2, [0.45, 0.8, 1.45, 1.57, 1.62, 1.75, 2.2], Vector2(4.0, 1.2)], ["call", 3, [0.3, 0.8, 1.2], Vector2(3.0, 1.4)], ["eclipse", 4, [0.3, 1.3, 1.74, 2.2], Vector2(3.0, 1.6)],
+]
+
+var M
+var h
+var boss
+var dir := ""
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	M.set_class(M._arg("cls") if M._arg("cls") != "" else "warrior", true)
+	Save.restore_run(M, M.trial_run(M._arg("cls") if M._arg("cls") != "" else "warrior", 7))
+	M.loot.derive()
+	M.go_to("floor7", "down")
+	await M._wait(1.5)
+	h = M.hero
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	if boss == null:
+		print("CQANEW WRONG: no boss")
+		return
+	if M._touch != null:
+		M._touch.set_process(false)
+	match M._arg("what"):
+		"look":
+			await _look()
+		"fight":
+			await _fight()
+		_:
+			await _poses()
+
+
+func _snap(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _taught() -> void:
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	M.loot.words = {}
+	h.walked = 9999.0
+
+
+## She awake in the middle of her eyrie, holding still: none of her moves ready.
+func _still() -> void:
+	h.unhurt = true
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+	h.world = boss.world + Vector2(3.4, 0.4)
+	h._place()
+	var t := 0.0
+	while (boss.waits or boss.cine != null) and t < 16.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	boss.waits = false
+	_taught()
+	_put(boss.world + Vector2(3.0, 0.0))
+	await _calm_for(3.5)
+
+
+func _put(at: Vector2) -> void:
+	boss.world = at
+	boss.h2.a1["hx"] = at.x
+	boss.h2.a1["hy"] = at.y
+
+
+func _calm_for(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		boss._cd = 99.0
+		boss.h2.a1["roamT"] = 99.0
+		for k in boss.h2.cds.size():
+			boss.h2.cds[k] = 99.0
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+
+
+func _look() -> void:
+	await _still()
+	for k in 3:
+		h.world = boss.world + [Vector2(2.4, 0.4), Vector2(1.6, 1.6), Vector2(0.3, 2.5)][k]
+		h._place()
+		await _calm_for(0.9)
+		await _snap("look%d" % k)
+	print("CQANEW LOOK done")
+
+
+func _poses() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	for q in POSES:
+		if M._arg("pose") != "" and M._arg("pose") != q[0]:
+			continue
+		_put(home)
+		h.world = home + q[3]
+		h._place()
+		h.life = h.max_life
+		await _calm_for(1.2)
+		boss.h2.start_act(boss, boss.h2.acts(), int(q[1]), h)
+		var i := 0
+		while boss.h2.act != null and i < q[2].size():
+			await M.get_tree().process_frame
+			if boss.h2.act != null and float(boss.h2.act["t"]) >= float(q[2][i]) - 0.001:
+				await _snap("%s_%d" % [q[0], i])
+				i += 1
+		await _calm_for(1.8 if q[0] != "eclipse" else 7.5)
+	if M._arg("pose") != "" and M._arg("pose") != "die":
+		return
+	await _snap("eclipse_9")
+	var p = boss.h2._perch(boss)
+	_put(Vector2(p["x"], p["y"]))
+	h.world = boss.world + Vector2(2.8, 0.4)
+	h._place()
+	await _calm_for(0.9)
+	boss.h2.a1["home"] = 1
+	M._speech = null
+	boss.hurt(1e9)
+	var t := 0.0
+	for T in [0.5, 0.95, 1.3, 1.55, 1.8, 2.1, 2.5, 3.2]:
+		while t < T:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await _snap("die_%d" % roundi(T * 100))
+	print("CQANEW POSES done")
+
+
+# --- a real fight ------------------------------------------------------------------------------------------------------------------------------------
+
+var _shot := 0
+
+func _frame() -> void:
+	await M.get_tree().process_frame
+
+
+func _fight() -> void:
+	h.unhurt = true
+	_taught()
+	if M._arg("entrance") == "1":
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o) and not o.boss:
+				M._monsters.take_off(o)
+		h.world = boss.world + Vector2(12.0, 0.6)
+		h._place()
+		await M._wait(0.8)
+		print("CQFILM FROM %d" % Engine.get_process_frames())
+		var w := 0.0
+		while w < 30.0 and (boss.cine == null or boss.cine.waiting):
+			_go(boss.world + Vector2(4.0, 0.6) - h.world)
+			await _frame()
+			w += M.get_process_delta_time()
+		h.auto_dir = Vector2.ZERO
+		while w < 45.0 and (boss.cine != null or boss.waits):
+			await _frame()
+			w += M.get_process_delta_time()
+		print("CQFILM ENTRANCE done after %.1f s, she %s" % [w, boss.art.name])
+	else:
+		h.world = boss.world + Vector2(5.0, 0.5)
+		h._place()
+	_taught()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.unhurt = false
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+	var t := 0.0
+	var held := 0
+	var most := 0.0
+	var drunk := 0
+	var last_life: float = h.life
+	var seen := {}
+	print("CQFIGHT FROM %d: her life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
+	while t < secs and is_instance_valid(boss) and not boss.dead:
+		await _frame()
+		t += M.get_process_delta_time()
+		var now := 0
+		if boss.art.name.begins_with("queen_anew"):
+			for s in boss.art.sheets:
+				if s != null:
+					now += s.get_width() * s.get_height()
+		held = maxi(held, now)
+		most = maxf(most, (last_life - h.life) / h.max_life)
+		last_life = h.life
+		if boss.h2.act != null:
+			seen[str(boss.h2.acts()[int(boss.h2.act["i"])]["id"])] = true
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			drunk += 1
+		if not h.alive:
+			break
+		_play(M._arg("hand") if M._arg("hand") != "" else "middling")
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	print("CQFIGHT %s %s %.1f s: %s; her life %d%%; the greatest blow %d%%; flasks %d; moves %s; the most of her pictures held %.1f MB" % [h.cls if h.get("cls") != null else M._arg("cls"), M._arg("hand"), t, "SHE IS DEAD" if boss.dead else "HE FELL" if not h.alive else "time",
+		roundi(100.0 * boss.life / boss.max_life), roundi(100 * most), drunk, seen.keys(), held / 1e6])
+	var u := 0.0
+	while u < 5.6:
+		if is_instance_valid(boss):
+			h._turn((boss.world - h.world).normalized())
+		await _frame()
+		u += M.get_process_delta_time()
+
+
+func _go(way: Vector2) -> void:
+	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+
+
+## Whether (`p`) will be struck within `soon` seconds by what she is at, or by one of her flock out of the dark.
+func _hot(p: Vector2, soon: float) -> bool:
+	var ecl = QN.eclipse_now(M._monsters.perils)
+	for q in M._monsters.perils.list:
+		if str(q.get("a1", "")) == "queen:vdive" and float(q["t"]) < 0.0 and float(q["t"]) > -soon * 1.6 and p.distance_to(Vector2(q["x"], q["y"])) < 1.3:
+			return true
+	if boss.h2.act == null:
+		return false
+	var a: Dictionary = boss.h2.acts()[int(boss.h2.act["i"])]
+	var t: float = boss.h2.act["t"]
+	if t > float(a["hit"]) + 0.02 or t < float(a["hit"]) - soon * 1.8:
+		return false
+	var d: Vector2 = p - boss.world
+	var fwd: float = d.dot(boss.face)
+	var left: float = d.dot(Vector2(boss.face.y, -boss.face.x))
+	match str(a["id"]):
+		"queen:rake":
+			return fwd > -0.2 and fwd < 3.8 and absf(left) < QN.rake_half(fwd) + 0.4
+		"queen:gust":
+			return QN.gust_strikes(fwd, left)
+		"queen:dive", "queen:home":
+			return QN.dive_strikes(fwd, left) or Vector2(fwd - 4.0, left).length() < 3.5
+	return ecl != null and false
+
+
+var _n := 0
+
+func _play(hand: String) -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var p: Vector2 = h.world
+	_n += 1
+	if hand != "never" and _hot(p, (0.6 if posmod(_n / 80, 3) > 0 else 0.14) if hand == "middling" else 0.7):
+		var best := Vector2.ZERO
+		var best_d := INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 14):
+				var q := p + w * 0.3 * k
+				if not M.map.walkable(floori(q.x), floori(q.y)):
+					break
+				if not _hot(q, 0.7):
+					if 0.3 * k < best_d:
+						best_d = 0.3 * k
+						best = w
+					break
+		if best != Vector2.ZERO:
+			_go(best)
+			return
+	var foe = boss
+	for o in M._monsters.list:
+		if is_instance_valid(o) and not o.dead and o.visible and o != boss and o.world.distance_to(p) < 1.6 and o.world.distance_to(p) < foe.world.distance_to(p) - 1.0:
+			foe = o
+	if foe == boss and not boss.h2.reachable(boss):
+		return
+	var to: Vector2 = foe.world - p
+	h._turn(to.normalized())
+	var near := 1.4 if str(h.get("cls")) in ["", "warrior", "guardian"] else 4.0
+	if to.length() > near:
+		if not _hot(p + to.normalized() * 0.6, 0.35):
+			_go(to)
+		if near < 2.0:
+			return
+	h.auto_attack = true

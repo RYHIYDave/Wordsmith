@@ -19,6 +19,8 @@ const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const QR := preload("res://scripts/act1/queen.gd")
 const BG := preload("res://scripts/act1/boss_ground.gd")
+## (SHE PAINTED ANEW, off: queen_anew.gd)
+const Anew2 := preload("res://scripts/act1/queen_anew.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 
 ## (art/mkit.ts FLAME; the painters' white, scorched rock and ink)
@@ -40,6 +42,8 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 		"queen:marks":
 			if src == null or not is_instance_valid(src) or src.dead or src.state != "act" or src.h2.act == null or not is_same(src.h2.act, p.get("act")):
 				return false
+		"queen:loose":
+			return Anew2.loose_step(p, _dt)
 		"queen:eclipse":
 			var E: Dictionary = QR.ECLIPSE
 			# (her death ends it, his “Start all that”, 22 Nov 2026, to the list's “The Carrion Queen's Eclipse goes on after she dies”:
@@ -108,9 +112,14 @@ static func stands(P, p: Dictionary) -> void:
 		s.centered = false
 		var mat := ShaderMaterial.new()
 		mat.shader = _bury_shader()
+		# (painted anew her pictures are places in a list of colours)
+		if fig.name == Anew2.DRAWN:
+			mat.set_shader_parameter("listed", true)
+			mat.set_shader_parameter("ink", Anew2.inks_of(fig.name))
 		s.material = mat
 		P.stands.add_child(s)
 		p["fx_stand"] = s
+	s.visible = fig.name != Anew2.DRAWN or t < Anew2.GONE
 	var at := Vector2(p["x"], p["y"])
 	var scr := Iso.to_screen(at.x, at.y)
 	var depth := at.x + at.y
@@ -152,6 +161,8 @@ static func _bury_shader() -> Shader:
 		_shader = Shader.new()
 		_shader.code = """
 shader_type canvas_item;
+uniform bool listed = false;
+uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform bool bury = false;
 uniform vec2 sheet;
 uniform vec4 region;
@@ -164,6 +175,9 @@ uniform vec4 box;
 uniform sampler2D drop : filter_nearest;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	if (listed) {
+		c = texelFetch(ink, ivec2(int(c.r * 255.0 + 0.5), 0), 0);
+	}
 	if (bury && c.a > 0.0) {
 		vec2 px = floor(UV * sheet) - region.xy;
 		float dx = px.x + 0.5 - anchor.x;
@@ -286,6 +300,9 @@ static func draw(P, p: Dictionary) -> void:
 			var T: float = src.h2.act["t"]
 			var aim := atan2(src.face.y, src.face.x)
 			var id: String = a["id"]
+			if Anew2.QUEEN_ANEW:
+				Anew2.marks(P, QR, id, src.world, aim, T)
+				return
 			if T >= float(QR.DIVE["hit"]) + 0.05:
 				return
 			var out: Array = []
@@ -296,6 +313,8 @@ static func draw(P, p: Dictionary) -> void:
 			elif id == "queen:dive" or (id == "queen:home" and T >= (float(QR.DIVE["up"][0]) + float(QR.DIVE["up"][1])) / 2.0):
 				_dive_marks(out, aim, T)
 			_lay(P, src.world, out)
+		"queen:loose":
+			Anew2.loose_floor(P, QR, p)
 		"queen:burst":
 			# (her crater, and the half of the rock's burst behind where she struck: the game's film, its floor point where her
 			# talons struck)
@@ -304,12 +323,18 @@ static func draw(P, p: Dictionary) -> void:
 		"queen:eclipse":
 			# (each pool's rim, where it is)
 			for q in QR.pools_of(p):
+				if Anew2.QUEEN_ANEW:
+					Anew2.pool(P, q, t)
+					continue
 				var out: Array = []
 				_pool_rims(out, q, t)
 				_lay(P, Vector2(q["x"], q["y"]), out)
 		"queen:vdive":
 			var E: Dictionary = QR.ECLIPSE
 			var k := minf(1.0, (t + float(E["warn"])) / float(E["warn"]))
+			if Anew2.QUEEN_ANEW:
+				Anew2.flock(P, QR, at, Vector2(p["b"], p["c"]), k, t if t >= 0.0 else -1.0)
+				return
 			var out: Array = []
 			_vulture_line(out, Vector2(float(p["b"]) - at.x, float(p["c"]) - at.y), Vector2.ZERO, k, t if t >= 0.0 else -1.0)
 			_lay(P, at, out)
@@ -320,6 +345,11 @@ static func draw(P, p: Dictionary) -> void:
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	var t: float = p["t"]
 	match str(p["a1"]):
+		"queen:loose":
+			Anew2.loose_air(c, QR, p)
+		"queen:fall":
+			if Anew2.QUEEN_ANEW:
+				Anew2.feathers_up(c, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t)
 		"queen:burst":
 			# (the half of the rock's burst before where she struck, over the figures)
 			if P.has_film("qn_burst"):

@@ -20,6 +20,8 @@ const BG := preload("res://scripts/act1/boss_ground.gd")
 const T := preload("res://scripts/queen_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const LINE := "SKRAAAAA!"
+## (SHE PAINTED ANEW, off: the same scene and times, her new figure: act1/queen_anew.gd)
+const Anew := preload("res://scripts/act1/queen_anew.gd")
 
 ## (her shadow's passing; the feather's fall; when she comes in at the top of the picture)
 const SHADE := [0.1, 1.55]
@@ -117,7 +119,7 @@ static func gone(m) -> Dictionary:
 	if p == null:
 		return {}
 	var view := "front" if float(p["fx"]) > float(p["fy"]) else "frontL"
-	var name := "queen_entrance_" + view
+	var name := ("queen_anew_entrance_" if Anew.QUEEN_ANEW else "queen_entrance_") + view
 	if not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 		return {}
 	var sc := Scene.new()
@@ -348,7 +350,10 @@ void fragment() {
 			return
 		var was = m.art
 		m.art = own_art
-		m.mgr._hold_queen(m)
+		if own_art.name == Anew.DRAWN:
+			Anew.hold(m)
+		else:
+			m.mgr._hold_queen(m)
 		m.art = was
 		own_art.collect()
 

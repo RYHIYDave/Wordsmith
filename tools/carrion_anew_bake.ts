@@ -15,6 +15,8 @@ import { encodeGrey } from './png_grey';
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const, NAMES = Object.keys(CQ_LISTS);
 interface Meta { si: number; li: number; i: number; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[] }
 interface Drawn { px: { w: number; h: number; d: Uint8ClampedArray | Uint8Array }; ax: number; ay: number; lights: { x: number; y: number; r: number; color: string; a: number }[] }
+/** SHE FALLS SEEN FROM FOUR SIDES ONLY (act1/queen.gd died, VIEWS): the other four show the nearest. */
+const FELL = [0, 1, 0, 3, 3, 5, 5, 1];
 const DIR = 'godot/assets/monsters', job = process.argv.find((a) => a.startsWith('worker='))?.slice(7);
 if (job) {
   // --- a list from one side (or one of the entrance's) painted, cut to size, into one file
@@ -32,7 +34,7 @@ if (job) {
     const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
     const r2 = (v: number): number => Math.round(v * 50) / 100, dim = what === 'fight' ? 1 : 0.28 + 0.72 * Math.max(0, Math.min(1, (s - 4.23) / 0.5));
-    metas.push({ si: +si, li: +li, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: p.lights.map((q) => ({ x: r2(q.x - x0), y: r2(q.y - y0), r: r2(q.r), color: q.color, a: Math.round(q.a * dim * 100) / 100 })) });
+    metas.push({ si: +si, li: +li, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: p.lights.map((q) => ({ x: r2(q.x - x0 / 2), y: r2(q.y - y0 / 2), r: r2(q.r), color: q.color, a: Math.round(q.a * dim * 100) / 100 })) });
     bufs.push(b); at += b.length;
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas));
@@ -44,7 +46,7 @@ for (const what of ['fight', 'front', 'frontL']) {
   const fight = what === 'fight', NAME = fight ? 'queen_anew' : `queen_anew_entrance_${what}`;
   const lists = fight ? NAMES.map((name) => ({ name, fps: CQ_LISTS[name].fps })) : sceneLists().map(([name, fps]) => ({ name, fps }));
   const tmp = mkdtempSync(path.join(tmpdir(), 'cq-')), jobs: [number, number][] = [];
-  for (let l = 0; l < lists.length; l++) for (let s = 0; s < (fight ? 8 : 1); s++) jobs.push([s, l]);
+  for (let l = 0; l < lists.length; l++) for (let s = 0; s < (fight ? 8 : 1); s++) if (!fight || NAMES[l] !== 'fall' || FELL[s] === s) jobs.push([s, l]);
   const queue = [...jobs];
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let j = queue.shift(); j; j = queue.shift()) {
@@ -53,7 +55,7 @@ for (const what of ['fight', 'front', 'frontL']) {
     }
   }));
   console.log(`${what} painted, ${Math.round((performance.now() - t0) / 1000)} s`);
-  const got = Array.from({ length: fight ? 8 : 1 }, (_, s) => { const ms: Meta[] = [], bs: Buffer[] = []; let at = 0; for (let l = 0; l < lists.length; l++) { const m = JSON.parse(readFileSync(path.join(tmp, `${s}_${l}.json`), 'utf8')) as Meta[], q = readFileSync(path.join(tmp, `${s}_${l}.bin`)); m.forEach((x) => ms.push({ ...x, at: x.at + at })); bs.push(q); at += q.length; } return { s, m: ms, b: Buffer.concat(bs) }; });
+  const got = Array.from({ length: fight ? 8 : 1 }, (_, s) => { const ms: Meta[] = [], bs: Buffer[] = []; let at = 0; for (let l = 0; l < lists.length; l++) { if (fight && lists[l].name === 'fall' && FELL[s] !== s) continue; const m = JSON.parse(readFileSync(path.join(tmp, `${s}_${l}.json`), 'utf8')) as Meta[], q = readFileSync(path.join(tmp, `${s}_${l}.bin`)); m.forEach((x) => ms.push({ ...x, at: x.at + at })); bs.push(q); at += q.length; } return { s, m: ms, b: Buffer.concat(bs) }; });
   const count = new Map<number, number>();
   for (const g of got) {
     const v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
@@ -76,7 +78,9 @@ for (const what of ['fight', 'front', 'frontL']) {
     const v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
     const heaps = fight ? [['idle'], ['walk', 'reel'], ...NAMES.filter((l) => !['idle', 'walk', 'reel'].includes(l)).map((l) => [l])] : [lists.map((l) => l.name)];
     for (const heap of heaps) {
-      const mine = g.m.filter((m) => heap.includes(lists[m.li].name)).sort((p, q) => q.h - p.h || p.at - q.at), whole = mine.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0), cut = Math.ceil(whole / 9e6);
+      const mine = g.m.filter((m) => heap.includes(lists[m.li].name)).sort((p, q) => q.h - p.h || p.at - q.at);
+      if (!mine.length) continue;
+      const whole = mine.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0), cut = Math.ceil(whole / 9e6);
       for (let c = 0; c < cut; c++) {
         const ms = mine.filter((_, k) => k % cut === c), area = whole / cut;
         let best: { w: number; h: number; pos: number[][] } | null = null;
@@ -105,6 +109,10 @@ for (const what of ['fight', 'front', 'frontL']) {
         if (g.s === 0) size.push(`${heap[0]} ${(best.w * best.h / 1e6).toFixed(1)}`);
       }
     }
+  }
+  if (fight) {
+    const l = NAMES.indexOf('fall'), had = at.slice();
+    for (let s = 0; s < 8; s++) if (FELL[s] !== s) { groups[`${s}:${l}`] = groups[`${FELL[s]}:${l}`]; for (let k = 0; k < had.length; k += 4) if (had[k] === FELL[s] && had[k + 1] === l) at.push(s, l, had[k + 2], had[k + 3]); }
   }
   const lens = Array.from({ length: 8 }, (_, s) => (fight || s === 0 ? lists.map((l, i) => (fight ? CQ_LISTS[l.name].n : sceneLists()[i][2].length)) : []));
   const info = { [NAME]: { sides: 8, lists } };

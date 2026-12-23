@@ -31,8 +31,6 @@ export interface CPose extends QueenPose { tilt: number; cord: number }
  * at their tips, by bone; how her loose feathers and folds of skin hang (a length of 1: straight down). */
 export interface CLoose { chain: readonly V3[]; trail: readonly [readonly V3[], readonly V3[]]; hang: V3 }
 
-export const CQ_CANVAS = { w: 900, h: 1000, ax: 450, ay: 640 };
-
 // --- WHAT SHE IS MADE OF: seven tones each, darkest first; `low`: lit by the cloud under her ------------------------------------------------------------
 const TEAL = ramp7('#04060f', '#081020', '#0d1f33', '#143a4a', '#23636a', '#4d9a96', '#b4e0d4');
 const VIO = ramp7('#07050f', '#110b24', '#1f1442', '#35225f', '#54398f', '#8468c4', '#cfc0f4');
@@ -100,16 +98,16 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
   b.fire = PINK;
   // (a hard pale line down the shaft of every big feather: a dot wide whatever its breadth)
   const quill = b.stuff({ ramp: QUILL, low: QUILL, gain: 1 });
-  const shaft = (w: number) => (u: number, v: number, tone: number): number | readonly [number, number] => (v > 0.5 - w && u < 0.93 ? [quill, Math.max(1, Math.min(4, tone + 1))] : 0);
+  const shaft = (w: number) => (u: number, v: number, tone: number): number | readonly [number, number] => (Math.abs(v - 0.5) < w && u < 0.93 ? [quill, Math.max(1, Math.min(4, tone + 1))] : 0);
   // (barbs: where they have parted, a dark slit aslant)
   const slit = (u: number, v: number): number => { const q = u * 5 + Math.abs(v - 0.5) * 1.6; return Math.abs(v - 0.5) > 0.2 && q - Math.floor(q) < 0.12 ? -1 : 0; };
-  const plume = (ramp: Stuff['ramp'], o: Partial<Stuff> = {}): number => b.stuff({ ramp, low: SOOTLOW, lows: 0.4, gain: 1.1, lift: -0.27, takes: 0.5, ...o });
+  const plume = (ramp: Stuff['ramp'], o: Partial<Stuff> = {}): number => b.stuff({ ramp, low: SOOTLOW, lows: 0.4, gain: 1.1, lift: -0.27, takes: 0.5, whole: 7, ...o });
   const fT = plume(TEAL, { paint: shaft(0.07), lift: -0.3 }), fV = plume(VIO, { paint: (u, v) => slit(u, v) });
   const cT = plume(TEAL, { paint: shaft(0.1) }), cV = plume(VIO);
   const sT = plume(TEAL), sV = plume(VIO), soot = plume(SOOT, { lows: 0.7, lift: -0.12 });
-  const silver = b.stuff({ ramp: SILVER, low: SILVERLOW, lows: 0.92, lift: -0.08, gain: 1.25, takes: 0.5, paint: (u, v, tone) => (Math.abs(v - 0.5) < 0.055 && u < 0.93 ? [quill, Math.max(1, Math.min(6, tone + 1))] : slit(u, v)) });
-  const lining = b.stuff({ ramp: SOOT, low: SOOTLOW, lows: 0.55, lift: -0.1, gain: 1.4, takes: 0.5 });
-  const raw = b.stuff({ ramp: RAW, low: RAWLOW, lows: 0.5, gain: 1.45, lift: -0.05, least: 1, gloss: 0.93, shine: 1, takes: 0.7,
+  const silver = b.stuff({ whole: 7, ramp: SILVER, low: SILVERLOW, lows: 0.92, lift: -0.08, gain: 1.25, takes: 0.5, paint: (u, v, tone) => (Math.abs(v - 0.5) < 0.055 && u < 0.93 ? [quill, Math.max(1, Math.min(6, tone + 1))] : slit(u, v)) });
+  const lining = b.stuff({ whole: 7, ramp: SOOT, low: SOOTLOW, lows: 0.55, lift: -0.1, gain: 1.4, takes: 0.5 });
+  const raw = b.stuff({ whole: 4, ramp: RAW, low: RAWLOW, lows: 0.5, gain: 1.45, lift: -0.05, least: 1, gloss: 0.93, shine: 1, takes: 0.7,
     // (creases of loose skin, aslant, each only so long: never a ring)
     paint: (u, v, tone) => { const q = u * 8 + Math.sin(v * 9 + u * 5) * 0.55, n = Math.floor(q); return q - n < 0.17 && hash(n, Math.floor(v * 4 + 0.5 * n), 968) > 0.42 ? -1 : hash(Math.floor(u * 26), Math.floor(v * 12), 967) > 0.93 && tone > 2 ? 1 : 0; } });
   const cordS = b.stuff({ ramp: RAW, low: RAWLOW, lows: 0.6, gain: 1.45, lift: 0.0, least: 1, gloss: 0.9, shine: 1, edge: true, takes: 0.6 });
@@ -134,7 +132,7 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
     const st = STEPS[F.kind], n = st.length;
     let c = F.root;
     const L: V3[] = [], M: V3[] = [], R: V3[] = [];
-    const d0 = norm(F.dir), d1 = norm(F.tip ?? F.dir);
+    const d0 = norm(F.dir), d1 = norm(lerp3(d0, norm(F.tip ?? F.dir), 0.75));
     for (let i = 0; i < n; i++) {
       const s = st[i];
       let d = norm(lerp3(d0, d1, s * s));
@@ -168,7 +166,7 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
       if (k === gone) continue;
       const q = k / (n - 1), a = mixn(87, -2 + 86 * Math.pow(q, 1.12), fan) * D, up = k > 1 ? 0.07 * (k - 1) * fan : 0;
       fe(`p${N}${k}`, { root: at3(lerp3(B.wr, B.tip, 0.04 + 0.94 * q), nP, 0.8 * (n - k) - 3), dir: fan2(tP, B.hand, a, nP, up * 0.4), tip: fan2(T[2], B.hand, a, nP, up * 1.6), face: nP,
-        L: PL[k] * (k === bad ? 0.86 : 1), W: k > 1 ? 19 : 22, kind: k > 1 ? 'finger' : 'flight', seed: k * 7 + 11 + sg, a: fT, b: fV, under: silver, broken: k === bad ? 0.55 : 0, roof: 0.18 });
+        L: PL[k] * (k === bad ? 0.74 : 1), W: k > 1 ? 19 : 22, kind: k > 1 ? 'finger' : 'flight', seed: k * 7 + 11 + sg, a: fT, b: fV, under: silver, broken: k === bad ? 0.55 : 0, roof: 0.12 });
     }
     // HER SECONDARIES, broad
     const m = 9;
@@ -176,11 +174,11 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
       const q = j / (m - 1), a = mixn(-86, -3 - 14 * q, open) * D;
       if (sd === -1 && j === 5) continue;
       fe(`s${N}${j}`, { root: at3(lerp3(B.wr, B.el, 0.03 + 0.95 * q), nF, -0.75 * j + 2), dir: fan2(tF, B.fore, a, nF), tip: fan2(T[1], B.fore, a, nF, -0.12), face: nF,
-        L: (74 + 9 * Math.sin(Math.PI * q)) * (0.9 + 0.18 * hash(j, sd, 7105)), W: 21, kind: 'flight', seed: 100 + j * 5 + sg, a: fT, b: fV, under: silver, roof: 0.16, broken: sd === 1 && j === 6 ? 0.6 : 0 });
+        L: (74 + 9 * Math.sin(Math.PI * q)) * (0.9 + 0.18 * hash(j, sd, 7105)), W: 21, kind: 'flight', seed: 100 + j * 5 + sg, a: fT, b: fV, under: silver, roof: 0.12, broken: sd === 1 && j === 6 ? 0.6 : 0 });
     }
     for (let q = 0; q < 4; q++) {
       const a = mixn(78, -20 - 9 * q, open) * D;
-      fe(`t${N}${q}`, { root: at3(lerp3(B.el, B.sh, 0.06 + 0.24 * q), nH, -0.8 * q - 3), dir: fan2(tH, B.hum, a, nH), tip: fan2(T[0], B.hum, a, nH, -0.15), face: nH, L: 64 - 6 * q, W: 22, kind: 'flight', seed: 200 + q * 3 + sg, a: fT, b: fV, under: silver, roof: 0.16 });
+      fe(`t${N}${q}`, { root: at3(lerp3(B.el, B.sh, 0.06 + 0.24 * q), nH, -0.8 * q - 3), dir: fan2(tH, B.hum, a, nH), tip: fan2(T[0], B.hum, a, nH, -0.15), face: nH, L: 64 - 6 * q, W: 22, kind: 'flight', seed: 200 + q * 3 + sg, a: fT, b: fV, under: silver, roof: 0.12 });
     }
     // HER COVERTS over them: one row of big ones, one of small, shaggy
     const coat = (row: string, from: V3, to: V3, bone_: V3, tr: V3, ntop: V3, cnt: number, L: number, w: number, up: number, back: number, ang0: number, ang1: number, k: number, big: boolean, seed: number): void => {
@@ -410,7 +408,7 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
 }
 
 /** Her stage: the game's own camera on a figure SCALE times her lengths. */
-export function carrionStage(view: PaintView, can = CQ_CANVAS): Stage {
+export function carrionStage(view: PaintView, can: { w: number; h: number; ax: number; ay: number }): Stage {
   const st = stage(view, can.ax, can.ay, can), a0 = st.at, n0 = st.near;
   return { ...st, at: (p) => a0(mul(p, Q2_SCALE)), near: (p) => n0(p) * Q2_SCALE };
 }
@@ -418,15 +416,20 @@ export interface CDrawn { px: Drawn7['px']; ax: number; ay: number; st: Stage; d
 /** In the drop: how far turned over (degrees), her size against what it was, how dark. */
 export interface CFall { spin: number; size: number; dark: number }
 /** HER, one moment, from one side. */
-export function paintCarrion(P: CPose, S: CLoose, t: number, view: PaintView, living = true, can = CQ_CANVAS, fall?: CFall): CDrawn {
-  const st = carrionStage(view, can), { b, lights } = carrionSolid(P, S, t);
+export function paintCarrion(P: CPose, S: CLoose, t: number, view: PaintView, living = true, fall?: CFall): CDrawn {
+  const { b, lights } = carrionSolid(P, S, t);
   if (fall) {
     // (turned over in the air about her own middle, and smaller the deeper she is)
     const [, l] = frameOf(P), c = Math.cos(fall.spin * D), s = Math.sin(fall.spin * D), rot = (v: V3): V3 => add(add(mul(v, c), mul(cross(l, v), s)), mul(l, dot(l, v) * (1 - c)));
     b.tris.forEach((q, i) => { const [x, y, z] = q.p.map((p) => at3(P.body, rot(sub(p, P.body)), fall.size)); b.tris[i] = { ...q, p: [x, y, z], n: rot(q.n) }; });
   }
+  // (a canvas as big as she is in this picture, in steps of 100 dots)
+  const probe = carrionStage(view, { w: 100, h: 100, ax: 0, ay: 0 });
+  let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+  for (const q of b.tris) for (const p of q.p) { const [x, y] = probe.at(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const up = (v: number): number => Math.ceil((v + 8) / 100) * 100, can = { w: up(-x0) + up(x1), h: up(-y0) + up(y1), ax: up(-x0), ay: up(-y0) }, st = carrionStage(view, can);
   const dr = paint7(b, st, [], can.w, can.h, null);
   if (fall?.dark) { const d = dr.px.d, k = fall.dark; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] += (17 - d[i]) * k; d[i + 1] += (13 - d[i + 1]) * k; d[i + 2] += (38 - d[i + 2]) * k; } }
   if (living) edge(dr.px, ENEMY_RIM);
-  return { px: dr.px, ax: can.ax, ay: can.ay, st, dr, lights: lights.map((q) => { const [x, y] = st.at(q.p); return { x, y, r: q.r, color: q.color, a: q.a }; }) };
+  return { px: dr.px, ax: can.ax, ay: can.ay, st, dr, lights: lights.map((q) => { const [x, y] = st.at(q.p); return { x: x / 2, y: y / 2, r: q.r / 2, color: q.color, a: q.a }; }) };
 }
