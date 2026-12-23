@@ -3,6 +3,8 @@
 //   THE LIGHT comes from the upper left, outside. What it passes is a mask on the floor's own plane (openings.ts, `light`): a dot is lit if,
 //     followed down the light's way, it lands in an open piece of the mask, and nothing solid stands between it and the light. So every bar,
 //     branch, pillar and wall throws a sharp shadow, and none of them is drawn.
+//   OR A PLACE LIT FROM WITHIN (`source`): great lights that hang in it, one to a room; then no mask and no parallel light: a dot is lit by the nearest
+//     one it can see, in bands that weaken with distance, and every shadow runs away from it.
 //   THE AIR in the light is seen: how much of it lies on the eye's line, in two flat steps.
 //   THE NUMBERS: a dot is one byte: its stuff and warmth x 9 + its tone + 1; 0 is nothing (what lies beyond is seen there). tones.png holds
 //     the colours, one row for the night and one for the day.
@@ -50,7 +52,7 @@ export const rowOf = (m: number, w = 0): number => ROW[m][w];
 // --- the place ---
 export type Layout = { w: number; h: number; tiles: number[]; cut: number[]; height: number[]; stair: number[]; walk: number[]; doors: any[]; rooms: any[]; props: any[]; stairs: any[]; ways: any };
 /** What a skin says of a dot: its stuff, how much lighter or darker its own working makes it, how it shines; `water`: under water (1 its edge). */
-export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1 };
+export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, glow: -1 }; // (glow: it burns itself: that tone, whatever falls on it)
 export type Skin = {
   water: number; mist: number;
   floor: (x: number, y: number, i: number, j: number) => void;
@@ -64,11 +66,14 @@ export type Skin = {
 let skin: Skin;
 export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean };
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
-export type Lamp = { x: number; y: number; z: number; r: number; k: number };
+export type Lamp = { x: number; y: number; z: number; r: number; k: number; cold?: boolean };
+/** A great light that hangs in the place: where, how far it reaches, how strong it is. */
+export type Source = { x: number; y: number; z: number; r: number; k: number };
 export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; hull: (x: number, y: number) => boolean };
 
 export let W = 0, H = 0;
-let kind: Uint8Array, cut: Uint8Array, raised: Uint8Array, stair: Uint8Array;
+let kind: Uint8Array, cut: Uint8Array, raised: Int8Array, uneven: Uint8Array, stair: Uint8Array;
+let sources: Source[] = [], nearest: Int16Array = new Int16Array(0);
 let wh: Float32Array, tall: Uint8Array;
 let well: { x0: number; y0: number; x1: number; y1: number; down: 'x' | 'y'; deep: number } | null = null;
 let objs: Obj[] = [], carves: Carve[] = [], lamps: Lamp[] = [], openings: Opening[] = [];
@@ -78,7 +83,9 @@ const NONE: Obj[] = [], NOC: Carve[] = [], NOL: Lamp[] = [];
 export const kindAt = (i: number, j: number): number => (i < 0 || j < 0 || i >= W || j >= H ? 0 : kind[j * W + i]);
 export const isFloor = (i: number, j: number): boolean => kindAt(i, j) === 1;
 export const cutAt = (i: number, j: number): number => (i < 0 || j < 0 || i >= W || j >= H ? 0 : cut[j * W + i]);
-export const raisedAt = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < W && j < H && raised[j * W + i] === 1;
+export const raisedAt = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < W && j < H && raised[j * W + i] > 0;
+/** Whether the floor is one height round a tile. */
+export const isEven = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < W && j < H && !uneven[j * W + i];
 export const wallHeight = (i: number, j: number): number => wh[j * W + i];
 export const isTall = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < W && j < H && tall[j * W + i] === 1;
 
@@ -88,9 +95,12 @@ export function begin(L: Layout, sk: Skin, low = 2, fallen: (i: number, j: numbe
   // (twelve tiles more past its far edges, so that what stands there has room for its foot)
   W = L.w + 12; H = L.h + 12;
   const wide = (a: number[]): Uint8Array => { const o = new Uint8Array(W * H); for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) o[j * W + i] = a[j * L.w + i]; return o; };
-  kind = wide(L.tiles); cut = wide(L.cut); raised = wide(L.height); stair = wide(L.stair);
+  kind = wide(L.tiles); cut = wide(L.cut); stair = wide(L.stair);
+  raised = new Int8Array(wide(L.height)); // (levels: above 0 raised, below 0 sunk)
+  uneven = new Uint8Array(W * H);
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (raised[(j + b) * W + i + a] || stair[(j + b) * W + i + a]) uneven[j * W + i] = 1;
   wh = new Float32Array(W * H); tall = new Uint8Array(W * H);
-  objs = []; carves = []; lamps = []; openings = [];
+  objs = []; carves = []; lamps = []; openings = []; sources = [];
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const c = j * W + i;
     if (kind[c] !== 2 && !cut[c]) continue;
@@ -133,7 +143,9 @@ export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?:
 }
 /** A hollow cut in the walls. */
 export const carve = (f: F3, b: number[]): void => { carves.push({ f, x0: b[0], y0: b[1], x1: b[3], y1: b[4] }); };
-export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1): void => { lamps.push({ x, y, z, r, k }); };
+export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1, cold = false): void => { lamps.push({ x, y, z, r, k, cold }); };
+export const source = (x: number, y: number, z: number, r: number, k = 1): void => { sources.push({ x, y, z, r, k }); };
+export const sourcesNow = (): Source[] => sources;
 export const lampList = (): Lamp[] => lamps;
 export const open = (o: Opening): void => { openings.push(o); };
 export const openingsNow = (): Opening[] => openings;
@@ -150,6 +162,10 @@ export function seal(): void {
   for (const o of objs) over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); });
   for (const o of carves) over(o, 0.1, (c) => { if (ccells[c] === NOC) ccells[c] = []; ccells[c].push(o); });
   for (const l of lamps) over({ x0: l.x - l.r, y0: l.y - l.r, x1: l.x + l.r, y1: l.y + l.r }, 0, (c) => { if (lcells[c] === NOL) lcells[c] = []; lcells[c].push(l); });
+  if (sources.length) {
+    nearest = new Int16Array(W * H).fill(-1);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let b = 1; sources.forEach((q, n) => { const e = Math.hypot(i + 0.5 - q.x, j + 0.5 - q.y) / (q.r + 1.5); if (e < b) (b = e), (nearest[j * W + i] = n); }); }
+  }
   mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh);
   for (const h of openings) for (let j = mx(0, Math.floor(h.y0 * MG)); j < mn(mh, h.y1 * MG); j++) for (let i = mx(0, Math.floor(h.x0 * MG)); i < mn(mw, h.x1 * MG); i++)
   {
@@ -192,8 +208,8 @@ function groundOf(c: number, fx: number, fy: number): number {
     if (x > well.x0 && x < well.x1 && y > well.y0 && y < well.y1) return -well.deep * (Math.floor(((well.down === 'x' ? x - well.x0 : y - well.y0) - 0.06) / 0.36) + 1);
   }
   const st = stair[c];
-  if (st) return (RAISE * mn(4, Math.floor((1 - (st === 1 ? fy : fx)) * 4) + 1)) / 4 - RAISE / 8;
-  return raised[c] ? RAISE : 0;
+  if (st) return RAISE * raised[c] + (RAISE * mn(4, Math.floor((1 - (st === 1 ? fy : fx)) * 4) + 1)) / 4 - RAISE / 8;
+  return raised[c] * RAISE;
 }
 export const groundAt = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return isFloor(i, j) ? groundOf(j * W + i, x - i, y - j) : 0; };
 
@@ -226,25 +242,27 @@ function near(x: number, y: number, z: number, ground: boolean): number {
         d = mn(d, side, up);
       }
     }
-    if (z < RAISE + 0.9) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+    if (uneven[here] && z < RAISE + 0.9) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = here + b * W + a;
-      if (!raised[c] && !stair[c]) continue;
+      if (kind[c] !== 1) continue;
       if (stair[c]) {
+        const z0 = raised[c] * RAISE;
         // (its steps, each a box)
         for (let q = 0; q < 4; q++) {
           const u = stair[c] === 1 ? y - j - b : x - i - a, v = stair[c] === 1 ? x - i - a : y - j - b;
-          const e = mx(ab(v - 0.5) - 0.5, ab(u - (3.5 - q) / 4) - 0.125, z - (RAISE * (q + 1)) / 4 + RAISE / 8);
+          const e = mx(ab(v - 0.5) - 0.5, ab(u - (3.5 - q) / 4) - 0.125, z - z0 - (RAISE * (q + 1)) / 4 + RAISE / 8);
           if (e < d) { d = e; hitTile = c; }
         }
         continue;
       }
-      const e = mx(part(i + a, j + b, x, y, false), z - RAISE);
+      if (!a && !b) continue;
+      const e = mx(part(i + a, j + b, x, y, false), z - raised[c] * RAISE);
       if (e < d) { d = e; hitTile = c; }
     }
   } else for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
     const c = here + b * W + a;
     if (!kind[c] && !cut[c]) continue;
-    const e = mx(part(i + a, j + b, x, y, kind[c] !== 1), z - (raised[c] ? RAISE : 0), FOOT - z);
+    const e = mx(part(i + a, j + b, x, y, kind[c] !== 1), z - raised[c] * RAISE, FOOT - z);
     if (e < d) { d = e; hitWhat = 1; hitTile = c; }
   }
   if (z < 4.7) {
@@ -292,8 +310,24 @@ function march(x: number, y: number, z: number, dx: number, dy: number, dz: numb
   }
   return false;
 }
+/** The way to the light from a place, how far it is, how strong it is there (in three bands, their edge a little uneven). */
+let lx = LX, ly = LY, lz = LZ, ld = 0, lk = 1;
+function aim(x: number, y: number, z: number): Source | null {
+  const i = Math.floor(x), j = Math.floor(y), n = i < 0 || j < 0 || i >= W || j >= H ? -1 : nearest[j * W + i];
+  if (n < 0) return null;
+  const q = sources[n], ax = q.x - x, ay = q.y - y, az = q.z - z;
+  ld = Math.hypot(ax, ay, az); lx = ax / ld; ly = ay / ld; lz = az / ld;
+  const e = Math.hypot(ax, ay) / q.r + (noise(x * 0.8, y * 0.8, 61) - 0.5) * 0.09;
+  lk = q.k * (e < 0.5 ? 1 : e < 0.76 ? 0.7 : e < 1 ? 0.4 : 0);
+  return lk > 0 ? q : null;
+}
 /** Whether the light falls on this place. */
 export function sees(x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
+  if (sources.length) {
+    const q = aim(x, y, z);
+    if (!q || lx * nx + ly * ny + lz * nz < 0.02) return false;
+    return !march(x + nx * 0.02 + lx * 0.012, y + ny * 0.02 + ly * 0.012, z + nz * 0.02 + lz * 0.012, lx, ly, lz, mx(0.1, mn(ld - 0.4, (4.9 - z) / lz)), false);
+  }
   if (!passes(x, y, z)) return false;
   const px = x + nx * 0.02 + LX * 0.012, py = y + ny * 0.02 + LY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
   return !march(px, py, pz, LX, LY, LZ, mx(0.1, (4.9 - pz) / LZ), false);
@@ -301,8 +335,8 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
 
 // --- a dot ---
 /** What a dot is: its number (0 nothing), whether it stands, whose it is and how deep it sorts. */
-export type Dot = { c: number; stand: boolean; id: number; d: number };
-const out: Dot = { c: 0, stand: false, id: 0, d: 0 };
+export type Dot = { c: number; stand: boolean; id: number; d: number; z: number };
+const out: Dot = { c: 0, stand: false, id: 0, d: 0, z: 0 }; // (z: how high the place is that is seen)
 const par = (sx: number, sy: number): number => (sx + sy) & 1;
 const tone = (v: number, sx: number, sy: number): number => { const i = Math.floor(v); return mx(0, mn(8, v - i > 0.45 + 0.1 * par(sx, sy) ? i + 1 : i)); };
 const pack = (m: number, w: number, v: number, sx: number, sy: number): number => ROW[m][w] + tone(v, sx, sy);
@@ -313,6 +347,7 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
   out.c = 0; out.stand = false; out.id = 0;
   if (!march(x, y, TOP, EX, EY, EZ, (TOP - FOOT) * NN, ground)) return out;
   const t = mt, px = x + EX * t, py = y + EY * t, pz = TOP + EZ * t;
+  out.z = pz;
   near(px, py, pz, ground);
   const what = hitWhat, o = hit, tile = hitTile;
   if (only && !(what === 3 && only.has(o!.id))) return out;
@@ -329,8 +364,8 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
-  const up = nz > 0.75, flat = what === 1 && up && pz > -0.05;
-  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1;
+  const up = nz > 0.75, sunk = pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = what === 1 && up && (pz > -0.05 || sunk);
+  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.glow = -1;
   S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 ? 0 : 1];
   if (flat) {
     skin.floor(px, py, Math.floor(px), Math.floor(py));
@@ -339,6 +374,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     const u = what === 3 ? NaN : ab(nx) > 0.9 ? py : ab(ny) > 0.9 ? px : ab(nx) > 0.5 && ab(ny) > 0.5 ? (nx * ny > 0 ? (px - py) * 0.7071 : (px + py) * 0.7071) : NaN;
     skin.stone(px, py, pz, u, nx, ny, nz, what);
   } else skin.other(S.m, px, py, pz, nz);
+  if (S.glow >= 0) return pack(S.m, 0, S.glow, sx, sy);
   // edges and hollows, from the shape itself: an edge catches light, a hollow holds the dark
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
@@ -348,8 +384,11 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const amb = 0.68 + 1.35 * mx(0, nz) + 0.95 * mx(0, ny) - 0.35 * mx(0, nx) + 0.25 * mx(0, -ny);
   let v = (S.v * 0.8 + amb + edge * 1.1) * ao + 0.25;
   // THE LIGHT
-  const face = nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && sees(px, py, pz, nx, ny, nz);
-  if (lit) v = S.lit >= 0 ? S.lit : v + (flat ? 2 : 2) + 2.85 * Math.sqrt(face) + S.gloss * 0.9;
+  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && sees(px, py, pz, nx, ny, nz);
+  if (within0) {
+    if (lit) v = S.lit >= 0 ? S.lit * lk + v * (1 - lk) : v + lk * (1.3 + 2.4 * Math.sqrt(face) + S.gloss * 0.9);
+    else if (src && !flat) v += 0.35 * lk; // (thrown back up from the floor it falls on)
+  } else if (lit) v = S.lit >= 0 ? S.lit : v + (flat ? 2 : 2) + 2.85 * Math.sqrt(face) + S.gloss * 0.9;
   else if (!flat) {
     // (thrown back up from the floor it falls on)
     let n0 = 0;
@@ -357,26 +396,26 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     v += n0 * 0.13 * (pz < 2.4 ? 1 : 0.4);
   }
   // THE TORCHES
-  let warm = 0;
+  let warm = 0, cold = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az);
     if (q > l.r) continue;
     let k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (ax * nx + ay * ny + az * nz)) / q)) / (1 + (q * q) / 1.1)) * mn(1, (l.r - q) / 0.9);
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
-    warm += k;
+    if (l.cold) cold += k; else warm += k;
   }
-  v += warm * 1.1;
+  v += (warm + cold) * 1.1;
   // THE AIR between the eye and it, where the light goes through: a shaft in two flat steps, its top lost under the vault
-  if (!mirrored && pz > -0.2) {
+  if (!mirrored && pz > -0.2 && openings.length) {
     let air = 0;
     const fx = px + AX * pz, fy = py + AY * pz; // (its place on the mask, and how that goes as the eye's line rises)
     for (let h = 0.15; h < 4.6 - pz; h += 0.045) air += within(fx + (K + AX) * h, fy + (K + AY) * h);
     const thick = air * 0.045;
     if (!lit) v += thick > 1.7 ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
-  const wf = warm / (warm + (lit ? 3 : 0.55)) + (h2(sx, sy, 33) - 0.5) * 0.05, w = wf > 0.63 ? 2 : wf > 0.36 ? 1 : 0;
+  const wf = warm / (warm + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold) + (h2(sx, sy, 33) - 0.5) * 0.05, w = wf > 0.63 ? 2 : wf > 0.36 ? 1 : 0;
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
-  if (pz < -0.12 && !well) {
+  if (pz < -0.12 && !well && !sunk && !(uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
     const k = pz / FOOT;
     if (k > 0.94) return 0;
     if (k > 0.34) return ROW[skin.mist][0] + (k > 0.62 ? 2 : 3) - (nx > 0.5 ? 1 : 0);
@@ -403,7 +442,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   const i = Math.floor(x), j = Math.floor(y);
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1 || kind[j * W + i] !== 1) return [0, 0, 0];
   let warm = 0;
-  for (const l of lcells[j * W + i]) { const q = Math.hypot(l.x - x, l.y - y, 1); if (q < l.r) warm += ((l.k * 1.6) / (1 + (q * q) / 1.4)) * mn(1, (l.r - q) / 0.9); }
+  for (const l of lcells[j * W + i]) { const q = Math.hypot(l.x - x, l.y - y, 1); if (q < l.r && !l.cold) warm += ((l.k * 1.6) / (1 + (q * q) / 1.4)) * mn(1, (l.r - q) / 0.9); }
   S.water = 9;
   skin.floor(x, y, i, j);
   const z = groundAt(x, y);

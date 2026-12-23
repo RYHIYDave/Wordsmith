@@ -7,7 +7,8 @@ import { h2, noise } from './shapes';
 export const P = 24, PW = 1536, PH = 768;
 /** What is nearest: how far, and whether it is the water. */
 export type DeepShape = (x: number, y: number, z: number, far: boolean) => number;
-export type Deep = { near: DeepShape; shafts: number[][]; moon: [number, number, number] | null; top: number };
+/** `own`: a tone of the place's own for a dot (its lights and what they fall on), or null. */
+export type Deep = { own?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, v: number, far: boolean) => number | null; near: DeepShape; shafts: number[][]; moon: [number, number, number] | null; top: number };
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 export const wrap = (v: number, n = P): number => v - Math.floor(v / n) * n;
 /** From -12 to 12 about `a`, the short way round. */
@@ -55,5 +56,7 @@ export function deepDot(sx: number, sy: number): number {
   if (!far && !up && (wrap(pz, 0.7) < 0.05 || wrap((ab(ny) > ab(nx) ? px : py) + h2(c, 3) * 2, 1.7) < 0.05)) v -= 0.6;
   const k = Math.round(mn(1, mx(0, 1 - pz / 4)) * 3) / 3;
   v = v * (1 - k * 0.5) + 1.7 * k * 0.5 + (lit ? 3.2 - k : 0);
+  const o = D.own?.(wrap(px), wrap(py), pz, nx / nl, ny / nl, nz / nl, v, far);
+  if (o !== undefined && o !== null) return put(o);
   return put(far ? v * 0.42 + 1.75 : v);
 }
