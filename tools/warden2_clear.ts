@@ -5,10 +5,13 @@
 //   npx tsx tools/warden2_clear.ts [looks|idle|walk|swing ..]
 import { sculptWarden } from '../src/art/warden2_sculpt';
 import { WD_LOOKS } from '../src/art/warden2_looks';
+import { KEY_POSES } from '../src/art/warden2_key';
 import { WD_BARE, WD_MOVES } from '../src/art/warden2_moves';
 import { primDist, primLow } from '../src/dev/sculpt';
 import type { Prim } from '../src/dev/sculpt';
 import type { V3 } from '../src/art/skeleton';
+// (WD_YAW: seen from that many degrees round; only the fan of iron in his fist goes by it, its broad side to the eye)
+const YAW = Number(process.env.WD_YAW ?? 0);
 
 /** Points on or in a solid: enough of them that nothing the width of a finger is missed. */
 function points(p: Prim): V3[] {
@@ -44,11 +47,12 @@ WD_BARE.on = true;
 const asked = process.argv.slice(2);
 const all: [string, Parameters<typeof sculptWarden>[0], boolean][] = [];
 if (!asked.length || asked.includes('looks')) for (const [n, p] of Object.entries(WD_LOOKS)) all.push([n, p, true]);
+if (!asked.length || asked.includes('key')) for (const [n, k] of Object.entries(KEY_POSES)) all.push([`entrance ${n}`, k.pose, true]);
 for (const m of WD_MOVES) if (!asked.length || asked.includes(m.name)) for (let f = 0; f < m.n; f++) if (!((m.at(f).apart ?? 0) > 0)) all.push([`${m.name} ${f}`, m.at(f), false]);
 const least = new Map<string, [number, string]>();
 let off = 0;
 for (const [name, pose, tell] of all) {
-  const d = sculptWarden(pose, 0, { w: 40, h: 340, ax: 20, ay: 300 });
+  const d = sculptWarden(pose, YAW, { w: 40, h: 340, ax: 20, ay: 300 });
   const was = bad;
   const of = (r: RegExp): Prim[] => d.prims.filter((p) => r.test(p.piece) && !p.carve && p.tag !== 'top');
   const say: string[] = [];

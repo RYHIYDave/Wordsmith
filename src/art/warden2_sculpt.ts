@@ -24,6 +24,8 @@ import type { Drawn, Hit, Prim } from '../dev/sculpt';
 import { capeDown, comeApart } from './warden2_fall';
 
 const D = Math.PI / 180;
+/** TORN IRON (his bolts, in his fist and in the air: godot/scripts/arrow.gd "iron"). */
+export const SHARD: Ramp = ['#0e0c18', '#1e1a34', '#3c3266', '#5a48a0', '#c8a4ff'];
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const len = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
 const sum = (...v: V3[]): V3 => v.reduce((a, b) => add(a, b));
@@ -80,6 +82,8 @@ export const GREAT = 46;
 const RING = 11;
 
 /** How he stands at a moment. */
+/** (`wrap`: how far round a skin turned from it its light still creeps, 0 to 1: a fire on the floor lights more than what faces it) */
+export interface Lamp { at: V3; color: string; reach: number; power: number; wrap?: number }
 export interface WdPose {
   breath: number;
   /** His pelvis, from where it stands. */
@@ -144,6 +148,16 @@ export interface WdPose {
   /** No fire in him below this height (his death: it goes out from his feet up); and his armour let go, so many seconds ago. */
   cold?: number;
   apart?: number;
+  /** LAMPS that light him besides the style's own light: where (his own lengths), its colour, how far it reaches, how strong; `overLight`: the runes
+   *  on the maul as he holds it over him, 0 to 1. None, and he is painted as ever. */
+  lamps?: readonly Lamp[];
+  overLight?: number;
+  /** HIS RIGHT HAND OFF THE MAUL, where this says, closed on what runs `handRWay` (the maul then stands where `grip` and `haft` have it). */
+  handR?: V3;
+  handRWay?: V3;
+  handLWay?: V3;
+  /** The great key this many times as big; how much of it is sunk in what it stands in. */
+  greatBig?: number;
   /** What flies or lies about him, painted with him: over him, or under him on the floor (a point, a colour, how many pixels). */
   over?: readonly (readonly [V3, string, number])[];
   under?: readonly (readonly [V3, string, number])[];
@@ -238,7 +252,7 @@ export function wardenJoints(Q: WdPose): WdJoints {
   const leg = {} as WdJoints['leg'];
   for (const s of [1, -1] as const) {
     const top = chestAt(sum([SHOULDER[0], s * SHOULDER[1], SHOULDER[2] + Q.breath], s > 0 ? Q.shL : Q.shR));
-    const want = s > 0 ? lerp3(Q.handL, m.at([0, 0, Q.gripL]), Q.two) : Q.grip;
+    const want = s > 0 ? lerp3(Q.handL, m.at([0, 0, Q.gripL]), Q.two) : Q.handR ?? Q.grip;
     const d = sub(want, top);
     const most = ARM_UP + ARM_FORE - 0.6;
     const fist = len(d) <= most ? want : add(top, mul(norm(d), most));
@@ -292,12 +306,39 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     return null;
   };
   // (TWO of the same plate, laid by turns: where one lame lies over the next the style's seam is drawn between them)
-  const pA = me.mat({ ramp: PLATE, paint: plated(3) });
-  const pB = me.mat({ ramp: PLATE, paint: plated(8) });
-  const pC = me.mat({ ramp: PLATE, paint: plated(12) });
-  const mail = me.mat({ ramp: MAIL, paint: (h) => ((h.x + h.y) % 2 === 0 && h.tone > 0 ? shadeOf(MAIL, h.tone - 1) : null) });
-  const worn = me.mat({ ramp: WORN });
-  const bone = me.mat({
+  const lamps: Lamp[] = [...(Q.lamps ?? [])];
+  if ((Q.overLight ?? 0) > 0) {
+    // (from over his head, drawn toward the side the maul hangs on)
+    const top = J.head.at([16, 0, 158]);
+    lamps.push({ at: lerp3(top, J.maul.at([0, 0, MAUL]), 0.35), color: '#ff5fb0', reach: 66, power: 1.6 * (Q.overLight as number) });
+  }
+  const lit = lamps.map((l) => ({ at: out(l.at), c: [1, 3, 5].map((i) => parseInt(l.color.slice(i, i + 2), 16)), reach: l.reach, power: l.power, wrap: l.wrap ?? 0.08 }));
+  type MatOf = Parameters<typeof me.mat>[0];
+  // (what a lamp lays on a skin: by how squarely it faces the lamp and how near it is, in four steps, so that it is painted, not misted)
+  const mat = (o: MatOf): ReturnType<typeof me.mat> => (!lit.length ? me.mat(o) : me.mat({ ...o, paint: (h: Hit) => {
+    const was = o.paint?.(h) ?? null;
+    let col: number[] | null = null;
+    for (const l of lit) {
+      const d = sub(l.at, h.p as V3);
+      const r = Math.max(0.01, len(d));
+      const k = (l.power * Math.max(0, (dot(h.n as V3, d) / r + l.wrap) / (l.wrap > 0.1 ? 1 + l.wrap : 1))) / (1 + (r / l.reach) ** 2);
+      const q = k > 0.8 ? 0.62 : k > 0.52 ? 0.42 : k > 0.3 ? 0.25 : k > 0.15 ? 0.12 : 0;
+      if (!q) continue;
+      const base = was ?? shadeOf(o.ramp as Ramp, h.tone);
+      const from: number[] = col ?? [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16));
+      // (a fire takes the skin's own colour over, as bright as the skin is; a rune's glow is laid on it)
+      const lum = (from[0] * 0.3 + from[1] * 0.5 + from[2] * 0.2) / 255;
+      const e = Math.min(1, q * 1.45);
+      col = l.wrap > 0.1 ? from.map((v, i) => Math.min(255, v * (1 - e) + l.c[i] * (0.36 + 1.35 * lum) * e)) : from.map((v, i) => Math.min(255, v * (1 + 0.5 * q) + l.c[i] * q * (0.45 + (0.55 * v) / 255)));
+    }
+    return col ? '#' + col.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : was;
+  } }));
+  const pA = mat({ ramp: PLATE, paint: plated(3) });
+  const pB = mat({ ramp: PLATE, paint: plated(8) });
+  const pC = mat({ ramp: PLATE, paint: plated(12) });
+  const mail = mat({ ramp: MAIL, paint: (h) => ((h.x + h.y) % 2 === 0 && h.tone > 0 ? shadeOf(MAIL, h.tone - 1) : null) });
+  const worn = mat({ ramp: WORN });
+  const bone = mat({
     ramp: BONE,
     paint: (h) => {
       const t = h.prim.tag ?? '';
@@ -305,7 +346,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       return t === 'skull' ? shadeOf(BONE, Math.max(1, h.tone)) : null;
     },
   });
-  const horn = me.mat({
+  const horn = mat({
     ramp: HORN,
     paint: (h) => {
       const k = Number((h.prim.tag ?? '0').slice(4));
@@ -316,11 +357,11 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
   });
   const dark = me.mat({ ramp: [INK, INK, INK, '#1a1030', '#1a1030'] });
   const fire = me.mat({ ramp: FLAME, crease: 0, paint: (h) => (Q.heat > 0.7 && h.tone >= 4 ? FLAME[3] : FLAME[2]) });
-  const strap = me.mat({ ramp: HAFT });
+  const strap = mat({ ramp: HAFT });
   // (the keys burn from their bits up as he holds them high)
-  const brass = me.mat({ ramp: BRASS, paint: (h) => { if (Q.keys !== 'hand' || Q.heat < 0.6) return null; const u = local(h)[2]; return u < -13 ? FLAME[h.tone >= 2 ? 4 : 3] : u < -9 ? FLAME[h.tone >= 2 ? 3 : 2] : null; } });
+  const brass = mat({ ramp: BRASS, paint: (h) => { if (Q.keys !== 'hand' || Q.heat < 0.6) return null; const u = local(h)[2]; return u < -13 ? FLAME[h.tone >= 2 ? 4 : 3] : u < -9 ? FLAME[h.tone >= 2 ? 3 : 2] : null; } });
   const capeOut = (p: V3): V3 => { const c = J.chest.at([4, 0, p[2]]); const w = J.hips.way([-1, 0, 0]); return norm(add(mul(w, 1.2), norm([p[0] - c[0], p[1] - c[1], 0], [0, 0, 0]))); };
-  const cape = me.mat({
+  const cape = mat({
     ramp: CAPE, crease: 0.42,
     paint: (h) => {
       const n = home(h.n);
@@ -331,7 +372,7 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       return low < 24 ? shadeOf(CAPE, h.tone - 1) : null;
     },
   });
-  const haft = me.mat({
+  const haft = mat({
     ramp: HAFT,
     paint: (h) => {
       const u = local(h)[2];
@@ -340,8 +381,8 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
       return shadeOf(HAFT, h.tone - 0.6);
     },
   });
-  const blackB = me.mat({ ramp: BLACK, paint: (h) => rune(h, 1.05) });
-  const maulM = me.mat({ ramp: BLACK, paint: (h) => rune(h, 1.2) });
+  const blackB = mat({ ramp: BLACK, paint: (h) => rune(h, 1.05) });
+  const maulM = mat({ ramp: BLACK, paint: (h) => rune(h, 1.2) });
   function rune(h: Hit, K: number): string | null {
     const fr = (h.prim as Tagged).fr!;
     const q = local(h);
@@ -546,8 +587,9 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
 
     // HIS HAND: plate over the back of it, bone fingers closed round what it holds, one by one, his thumb over them
     const held = s > 0 && Q.two <= 0.5 ? ((Q.great ?? 0) > 0.5 ? Q.greatWay : (Q.irons ?? 0) > 0.5 ? Q.ironsWay : undefined) : undefined;
-    const tool = held ? norm(held) : s < 0 || Q.two > 0.5 ? norm(Q.haft) : norm(cross([0, 0, 1], sub(fist, wrist)), [0, 1, 0]);
-    const rs = s < 0 || Q.two > 0.5 ? 2.7 : 1.9;
+    const own = s > 0 ? Q.handLWay : Q.handR ? Q.handRWay : undefined;
+    const tool = own ? norm(own) : held ? norm(held) : s < 0 || Q.two > 0.5 ? norm(Q.haft) : norm(cross([0, 0, 1], sub(fist, wrist)), [0, 1, 0]);
+    const rs = own ? 2.4 : s < 0 || Q.two > 0.5 ? 2.7 : 1.9;
     const dW = sub(fist, wrist);
     const ah = norm(dW);
     let ax = sub(dW, mul(tool, dot(dW, tool)));
@@ -723,25 +765,33 @@ export function sculptWarden(pose: Partial<WdPose> = {}, yaw = 0, size: { w: num
     const g = (Q.greatTurn ?? 0) * D;
     const x = Q.greatY ? norm(cross(Q.greatY, w)) : add(mul(x0, Math.cos(g)), mul(y0, Math.sin(g)));
     const y = cross(w, x);
-    const bowAt = Q.keyAt ?? sub(J.arm[1].fist, mul(w, 13));
+    const bowAt = Q.keyAt ?? sub(J.arm[1].fist, mul(w, 13 * (Q.greatBig ?? 1)));
+    const B = Q.greatBig ?? 1;
     const K = framed(bowAt, x, y, w);
+    // (stood in a lock: what is under the floor is not seen)
+    const sunk: More['cut'] = Q.keyAt && Q.greatBig ? [[[0, 0, 1], [0, 0, bowAt[2]]]] : [];
+    const Rod = (p1: V3, q1: V3, ra: number, rb: number, m: More): void => rod(gm, 'great', K, mul(p1, B), mul(q1, B), ra * B, rb * B, { ...m, cut: sunk });
     const hot = Q.greatHot ?? 0;
-    const gm = me.mat({ ramp: BRASS, paint: (h) => { const u = local(h)[2]; const k = hot * 1.3 - (GREAT - u) / GREAT; return k > 0.75 ? FLAME[4] : k > 0.45 ? FLAME[3] : k > 0.2 ? shadeOf(BRASS, h.tone + 1) : null; } });
+    const gm = mat({ ramp: BRASS, paint: (h) => { const u = local(h)[2] / B; const k = hot * 1.3 - (GREAT - u) / GREAT; return k > 0.75 ? FLAME[4] : k > 0.45 ? FLAME[3] : k > 0.2 ? shadeOf(BRASS, h.tone + 1) : null; } });
     const p = (t: number): V3 => [0, Math.cos((t / 12) * 2 * Math.PI) * 8.5, Math.sin((t / 12) * 2 * Math.PI) * 8.5];
-    for (let t = 0; t < 12; t++) rod(gm, 'great', K, p(t), p(t + 1), 2.1, 2.1, { blend: 0.3 });
-    for (const t of [1.5, 4.5, 7.5, 10.5]) rod(gm, 'great', K, [0, 0, 0], p(t), 1.2, 1.2, { blend: 0.3 });
-    rod(gm, 'great', K, [0, 0, 8], [0, 0, GREAT], 2.5, 2.3, { blend: 0.5 });
-    lip(gm, 'great', K, [0, 0, 20.5], [2.6, 2.6], 1.3, 0, 360, 8);
-    lip(gm, 'great', K, [0, 0, GREAT - 17], [2.6, 2.6], 1.2, 0, 360, 8);
-    for (const [u, long] of [[GREAT - 1.8, 13], [GREAT - 6.4, 9], [GREAT - 11, 13]] as const) box(gm, 'great', K, [0, long / 2, u], [1.6, long / 2, 1.8], 0.4, { blend: 0.2 });
-    box(gm, 'great', K, [0, 4, GREAT - 6.4], [1.6, 3.5, 6.4], 0.4, { blend: 0.2 });
-    greatTip = K.at([0, 5, GREAT - 5]);
+    for (let t = 0; t < 12; t++) Rod(p(t), p(t + 1), 2.1, 2.1, { blend: 0.3 });
+    for (const t of [1.5, 4.5, 7.5, 10.5]) Rod([0, 0, 0], p(t), 1.2, 1.2, { blend: 0.3 });
+    Rod([0, 0, 8], [0, 0, GREAT], 2.5, 2.3, { blend: 0.5 });
+    lip(gm, 'great', K, [0, 0, (20.5) * B], [2.6 * B, 2.6 * B], 1.3 * B, 0, 360, 8);
+    lip(gm, 'great', K, [0, 0, (GREAT - 17) * B], [2.6 * B, 2.6 * B], 1.2 * B, 0, 360, 8);
+    for (const [u, long] of [[GREAT - 1.8, 13], [GREAT - 6.4, 9], [GREAT - 11, 13]] as const) box(gm, 'great', K, [0, (long / 2) * B, u * B], [1.6 * B, (long / 2) * B, 1.8 * B], 0.4, { blend: 0.2, cut: sunk });
+    box(gm, 'great', K, [0, 4 * B, (GREAT - 6.4) * B], [1.6 * B, 3.5 * B, 6.4 * B], 0.4, { blend: 0.2, cut: sunk });
+    greatTip = K.at([0, 5 * B, (GREAT - 5) * B]);
   }
   // SEVEN SPIKES OF IRON in his fist, torn out from under his cape, burning at their points
   if ((Q.irons ?? 0) > 0.5) {
     const w = norm(Q.ironsWay ?? [0, 0, 1]);
-    const [, y] = across(w);
-    const sm = me.mat({ ramp: WORN, paint: (h) => { const u = local(h)[2]; return u > 18 ? FLAME[4] : u > 12 ? FLAME[3] : u > 6 ? FLAME[2] : null; } });
+    // (its broad side to the eye, from whichever side he is seen: his wrist turned so)
+    const eye = home(norm([1, -1, 0.8]));
+    const flat = cross(w, eye);
+    const y = len(flat) > 0.2 ? norm(flat) : across(w)[1];
+    // (torn iron: dark, a violet edge where the light takes it, only its points still hot from the tearing)
+    const sm = me.mat({ ramp: SHARD, paint: (h) => { const u = local(h)[2]; return u > 23 ? FLAME[4] : u > 20 ? FLAME[2] : null; } });
     for (let i = -3; i <= 3; i++) {
       const d = norm(add(w, mul(y, i * 0.17)));
       const [a, b] = across(d);

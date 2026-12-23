@@ -6,6 +6,7 @@
 // 270 down), in a plane turned `az` to his left. So a blow is one number going round, and the block goes with its haft.
 
 import { FLAME } from './mkit';
+import { SHARD } from './warden2_sculpt';
 import { WD_STAND, MAUL, MAUL_HEAD, wardenJoints } from './warden2_sculpt';
 import type { WdPose } from './warden2_sculpt';
 import { add, mul, norm } from './skeleton';
@@ -249,6 +250,9 @@ const swingRaw = (f: number): Mv => {
 };
 export const maulAt = (q: Mv): V3 => { const p = posed(q); return add(p.grip, mul(p.haft, MAUL - p.gripR)); };
 
+/** How much of the maul's light falls on him from over him: none till `from`, the most at `top`, none again at the hit. */
+const held = (f: number, from: number, top: number, hit: number): number => (f <= from || f >= hit ? 0 : f <= top ? 0.3 + 0.7 * ((f - from) / (top - from)) : 1 - ((f - top) / (hit - top)) ** 2);
+
 /** THE SHOW of the swing: the fire his rune leaves in the air as it comes over; and where it lands the flags broken, their cracks burning, stone and sparks thrown up. */
 function swingShow(f: number): Partial<WdPose> {
   const under: [V3, string, number][] = [];
@@ -317,7 +321,8 @@ function swingShow(f: number): Partial<WdPose> {
       under.push([[at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r, 1 + (4 + 12 * hash(i, 7, 25)) * Math.sin(Math.PI * Math.min(1, (s + 2) / 14))], i % 3 ? '#565068' : '#78728c', i % 2 ? 4 : 3]);
     }
   }
-  return { under, over };
+  // (the runes over him light him from above, the more the longer he holds it; and go down with the blow)
+  return { under, over, overLight: held(f, 7, SWING_TOP, SWING_HIT) };
 }
 
 // =================================================================================================
@@ -410,7 +415,7 @@ function lockShow(f: number): Partial<WdPose> {
       }
     }
   }
-  if (s < 0) return { under, over };
+  if (s < 0) return { under, over, overLight: held(f, 12, 28, LOCK_HIT) };
   if (s >= 22) return {};
   const at: V3 = [50, -26, 0.4];
   cracked(under, at, 62 * (1 - (1 - clamp01((s + 1) / 3)) ** 2), 8, 1 - s / 12, 61);
@@ -451,7 +456,9 @@ const boltKeys: Key[] = [
   [31, { hip: E(8, 0, -8), lean: 26, hipLean: 10, twist: -14, hipTwist: -6, headUp: -4, handL: E(44, 14, 52), elbowL: E(-0.5, 1, 0), jaw: 0, heat: 0.45, shL: E(1, 0, 0), footL: E(20, 18, 11), footR: E(-8, -17, 7), toeR: 0 }, 'io'],
   [38, { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 }, 'io'],
 ];
-const boltRaw = keyed(boltKeys, SWING_BASE);
+const boltRaw0 = keyed(boltKeys, SWING_BASE);
+// (the iron seen from the picture his hand is out from behind his pauldron)
+const boltRaw = (f: number): Mv => { const q = boltRaw0(f); return f < 11 ? { ...q, irons: 0 } : q; };
 function boltShow(f: number): Partial<WdPose> {
   const under: Dot[] = [];
   const over: Dot[] = [];
@@ -464,14 +471,14 @@ function boltShow(f: number): Partial<WdPose> {
       const q = boltRaw(Math.max(19, f - 1.8) + (t1 - Math.max(19, f - 1.8)) * k);
       const w = norm(q.ironsWay as V3);
       if (hash(i, j + 5, 72) < (1 - k) * 0.6) continue;
-      under.push([add(q.handL, add(mul(w, 24 - Math.abs(j)), [0, j * 4.2 * w[0], j * 4.2 * (1 - Math.abs(w[2])) * 0.5])), k > 0.7 ? FLAME[4] : k > 0.4 ? FLAME[3] : FLAME[2], 2]);
+      under.push([add(q.handL, add(mul(w, 24 - Math.abs(j)), [0, j * 4.2 * w[0], j * 4.2 * (1 - Math.abs(w[2])) * 0.5])), k > 0.8 ? FLAME[3] : k > 0.5 ? SHARD[4] : k > 0.25 ? '#8a62e0' : SHARD[2], 2]);
     }
   }
   const s = f - BOLT_HIT;
   if (s >= 0 && s < 5) for (let j = -3; j <= 3; j++) for (let i = 0; i < 26; i++) {
     const d = 18 + s * 22 + i * 1.7;
     if (hash(i, j + 5, 73 + s) < s * 0.2) continue;
-    over.push([[74 + d * Math.cos(j * 0.14), 16 + d * Math.sin(j * 0.14), 68 - d * 0.15], i > 18 ? FLAME[4] : i > 8 ? FLAME[3] : FLAME[2], i > 14 ? 3 : 2]);
+    over.push([[74 + d * Math.cos(j * 0.14), 16 + d * Math.sin(j * 0.14), 68 - d * 0.15], i > 20 ? SHARD[4] : i > 8 ? SHARD[1] : '#8a62e0', i > 14 ? 3 : 2]);
   }
   if (s >= 0 && s < 9) flung(under, [40, 17, 1], (s + 1) / 30, 26, 110, 90, 74, true);
   return { under, over };

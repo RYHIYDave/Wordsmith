@@ -20,6 +20,8 @@ const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 's
 const { ax, ay } = WD_CANVAS;
 interface Pic { w: number; h: number; part: unknown }
 
+const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
 /** One picture, cut to what is painted of it, and what the game must know of it. */
 function paint(l: number, f: number, v: number): { d: Uint8ClampedArray } & Pic {
   const M = WD_MOVES[l];
@@ -66,6 +68,13 @@ function paint(l: number, f: number, v: number): { d: Uint8ClampedArray } & Pic 
     put(d.joints.head.at([20, 0, 96]), 21 * g, '#8a2a74', 0.2 * g, 999);
     for (const e of [1, -1] as const) put(d.joints.arm[e].top, 13 * g, '#7a2a80', 0.15 * g, 999);
     put([d.rune[0], d.rune[1], 2], 19 * g, '#a02a70', 0.2 * g, 999);
+  }
+  // (held over him, the maul's runes light him from above: his helm and horns, each shoulder; the dark kept off them more, the longer)
+  const over = pose.overLight ?? 0;
+  if (over > 0) {
+    put(d.joints.head.at([10, 0, 112]), 15 + 7 * over, '#b0407c', 0.3 * over, 999);
+    for (const e of [1, -1] as const) put(add3(d.joints.arm[e].top, [0, 0, 12]), 13 + 5 * over, '#a03a86', 0.24 * over, 999);
+    pool(d.joints.head.at([10, 0, 112]), 30, 0.7 * over, '#180810');
   }
   // (his blow lights the hall)
   const s = M.hit === undefined ? -1 : f - M.hit;

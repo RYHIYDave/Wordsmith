@@ -1101,7 +1101,7 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			var n: int = MM.BOLTS["n"]
 			for k in range(-(n / 2), n / 2 + 1):
 				var a: float = base + k * MM.BOLTS["apart"]
-				mgr.shoot(self, Vector2(cos(a), sin(a)), float(def["projSpeed"]), MM.BOLTS["range"], _roll() * mv["dmg"], "bolt")
+				mgr.shoot(self, Vector2(cos(a), sin(a)), float(def["projSpeed"]), MM.BOLTS["range"], _roll() * mv["dmg"], _Warden2F.bolt_look(self))
 			mgr.sfx.play("fire", -4.0)
 		"slam":
 			# (the red circle does the harm: perils.gd; a Twin monster follows it with a second, quicker one)

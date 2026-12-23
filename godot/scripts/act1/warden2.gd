@@ -91,6 +91,11 @@ static func answered(m, hero, move: String) -> void:
 			m.mgr.sfx.play("chain_snap", -5.0)
 
 
+## What his bolts look like in the air: torn iron, drawn anew (arrow.gd); the ball of light with the switch off.
+static func bolt_look(m) -> String:
+	return "iron" if drawn(m) else "bolt"
+
+
 ## THE CELL DOORS OF HIS HALL JUMP (warden2_cells.gd): each within FAR tiles of him, as far down the hall as the blow has run by then
 ## (RUN tiles a second). Where they stand: assets/monsters/warden_cells.json, by the laying of the floor (tools/warden2_cells.py).
 const FAR := 17.0
