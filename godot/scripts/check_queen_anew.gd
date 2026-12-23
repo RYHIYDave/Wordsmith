@@ -11,7 +11,7 @@ const QN := preload("res://scripts/act1/queen.gd")
 ## [name, act, seconds into it (her move's own clock), where the hero stands from her (tiles)]
 const POSES := [
 	["rake", 0, [0.4, 0.9, 1.04, 1.07, 1.17, 1.4], Vector2(2.8, 0.3)], ["gust", 1, [0.25, 0.9, 1.07, 1.24, 1.5], Vector2(4.0, 0.6)],
-	["dive", 2, [0.45, 0.8, 1.45, 1.57, 1.67, 1.95, 2.3], Vector2(4.0, 1.2)], ["call", 3, [0.28, 0.45, 0.82, 1.25], Vector2(3.0, 1.4)], ["eclipse", 4, [0.55, 1.5, 1.74, 2.0, 2.6], Vector2(3.0, 1.6)],
+	["drop", 2, [0.3, 0.45, 0.6, 1.6, 2.6, 2.95, 3.15, 3.24, 3.5, 4.0], Vector2(2.4, -2.4)], ["call", 3, [0.28, 0.45, 0.82, 1.25], Vector2(3.0, 1.4)], ["eclipse", 4, [0.55, 1.5, 1.74, 2.0, 2.6], Vector2(3.0, 1.6)],
 ]
 
 var M
@@ -46,6 +46,8 @@ func run(main, hero, d: String) -> void:
 			await _fight()
 		"sides":
 			await _sides()
+		"walkdrop":
+			await _walkdrop()
 		_:
 			await _poses()
 
@@ -108,11 +110,124 @@ func _look() -> void:
 	print("CQANEW LOOK done")
 
 
+## THE WALK AND THE DROP, a short film (`--frames=<dir>`): she stands, walks right round him, glides once, and drops twice: on nothing, and on a bird of her own.
+func _walkdrop() -> void:
+	await _still()
+	_shot = 0
+	h.unhurt = true
+	var r = boss.h2
+	var mid: Vector2 = boss.world
+	var g: Dictionary = QN.BG.of(M.map.depth)["area"]
+	mid = Vector2(float(g["x"]), float(g["y"]))
+	# (beside her, not before her: he to the right of her on the screen)
+	_put(mid + Vector2(-1.3, 1.3))
+	h.world = mid + Vector2(0.55, -0.55)
+	h._place()
+	await _calm_for(1.0)
+	print("CQFILM FROM %d" % Engine.get_process_frames())
+	await _roll(1.5, Vector2.ZERO)
+	# (right round him, step by step)
+	var d: float = boss.world.distance_to(h.world)
+	var a0: float = (boss.world - h.world).angle()
+	var turn := 2.0 * asin(1.75 * 0.5 / d)
+	var n := ceili(TAU / turn)
+	var way: Array = []
+	for i in range(1, n + 1):
+		way.append(h.world + Vector2.from_angle(a0 + TAU * i / n) * d)
+	var first: Vector2 = way.pop_front()
+	r.a1["way"] = way
+	r.a1["hx"] = first.x
+	r.a1["hy"] = first.y
+	var t := 0.0
+	while t < 9.0 and (r.a1.has("go") or t < 0.1):
+		await _roll(1.0 / 30.0, Vector2.ZERO)
+		t += 1.0 / 30.0
+	await _roll(2.3, Vector2.ZERO)
+	# (a long way: a glide past him)
+	var far: Vector2 = mid
+	var best := 0.0
+	for i in 40:
+		var q: Vector2 = boss.world + Vector2.from_angle(i * TAU / 40.0) * 6.2
+		if r._clear_round(boss, q, 0.8) and Geometry2D.get_closest_point_to_segment(h.world, boss.world, q).distance_to(h.world) > 0.8:
+			var side: float = absf((q - boss.world).normalized().dot(Vector2(0.7071, -0.7071)))
+			if side > best:
+				best = side
+				far = q
+	r.a1["hx"] = far.x
+	r.a1["hy"] = far.y
+	await _roll(2.5, Vector2.ZERO)
+	for k in 2:
+		if k == 1:
+			r._call(boss, h)
+			var kept := 0
+			for o in M._monsters.list.duplicate():
+				if is_instance_valid(o) and not o.boss and not o.dead:
+					kept += 1
+					if kept > 1:
+						M._monsters.take_off(o)
+					else:
+						# (so tough for the film that his own blade does not kill it on the way: her fall must)
+						o.life = o.max_life * 8.0
+			await _roll(0.8, Vector2.ZERO)
+		r.start_act(boss, r.acts(), 2, h)
+		var hit := float(r.acts()[2]["hit"])
+		while r.act != null:
+			var T: float = r.act["t"]
+			var go := Vector2.ZERO
+			if T > 1.0 and T < hit:
+				# (he leads it round the middle; as it stands still he turns aside)
+				var out: Vector2 = h.world - mid
+				var round_ := Vector2(-out.y, out.x).normalized() * (1.0 if k == 0 else -1.0)
+				go = round_ - out.normalized() * clampf((out.length() - 2.2) * 0.8, -1.0, 1.0)
+				# (the second time he leads it through her bird)
+				for o in M._monsters.list:
+					if k == 1 and is_instance_valid(o) and not o.boss and not o.dead and o.kind == "vulture" and T > 1.7:
+						# (slow, for the film, and with no dive of its own)
+						o.speed = 0.7
+						o._cd = 9.0
+						var past: Vector2 = o.world + (h.world - o.world).normalized() * 0.7 - h.world
+						if past.length() > 0.2:
+							go = past.normalized()
+						# (and waits there for it, the bird about him, till it is on them both)
+						if T > hit - 1.2 and o.world.distance_to(h.world) < 1.9:
+							go = Vector2.ZERO
+				if T > hit - 0.45:
+					var away: Vector2 = h.world - boss.world
+					go = away.normalized() if away.length() > 0.2 else round_
+					for o in M._monsters.list:
+						if is_instance_valid(o) and not o.boss and not o.dead and o.kind == "vulture":
+							go = (go - (o.world - h.world).normalized() * 1.1).normalized()
+					if T < hit - 0.40:
+						h.auto_lunge = h.world + go * 2.6
+			elif T > hit + 0.12 and T < hit + 1.0 and boss.world.distance_to(h.world) > 1.7:
+				go = boss.world - h.world
+			await _roll(1.0 / 30.0, go, T > hit and boss.world.distance_to(h.world) <= 1.9)
+		await _roll(0.9 if k == 0 else 1.6, Vector2.ZERO)
+	print("CQFILM done, birds left %d, crushed by her %d" % [r._flock_alive(boss), int(r.a1.get("crushed", 0))])
+
+
+## So long filmed, he going `go`, striking her or not; she makes no move of her own.
+func _roll(secs: float, go: Vector2, strike := false) -> void:
+	var t := 0.0
+	while t < secs - 1e-4:
+		boss._cd = 99.0
+		boss.h2.a1["roamT"] = 99.0
+		boss.life = boss.max_life
+		for k in boss.h2.cds.size():
+			boss.h2.cds[k] = 99.0
+		_go(go)
+		h.auto_attack = strike
+		if strike or go == Vector2.ZERO:
+			h._turn((boss.world - h.world).normalized())
+		await _frame()
+		t += M.get_process_delta_time()
+
+
 ## LEFT AND RIGHT: her rake, her gust and her dive from her four sides, ten pictures a second round the blow (`side_<move>_<side>_<n>.png`).
 func _sides() -> void:
 	await _still()
 	var home: Vector2 = boss.world
-	for q in [["rake", 0, 1.1, 2.6], ["gust", 1, 1.07, 3.4], ["dive", 2, 1.57, 3.6]]:
+	for q in [["rake", 0, 1.1, 2.6], ["gust", 1, 1.07, 3.4], ["drop", 2, 3.2, 3.6]]:
 		if M._arg("pose") != "" and M._arg("pose") != q[0]:
 			continue
 		var hit := float(boss.h2.acts()[int(q[1])]["hit"])
@@ -305,6 +420,8 @@ func _hot(p: Vector2, soon: float) -> bool:
 		return false
 	var a: Dictionary = boss.h2.acts()[int(boss.h2.act["i"])]
 	var t: float = boss.h2.act["t"]
+	if str(a["id"]) in ["queen:drop", "queen:home"]:
+		return t > float(a["hit"]) - QN.Anew2.STILL and t < float(a["hit"]) + 0.02 and p.distance_to(boss.world) < QN.Anew2.R + 0.35
 	if t > float(a["hit"]) + 0.02 or t < float(a["hit"]) - soon * 1.8:
 		return false
 	var d: Vector2 = p - boss.world
@@ -315,8 +432,6 @@ func _hot(p: Vector2, soon: float) -> bool:
 			return fwd > -0.2 and fwd < 3.8 and absf(left) < QN.rake_half(fwd) + 0.4
 		"queen:gust":
 			return QN.gust_strikes(fwd, left)
-		"queen:dive", "queen:home":
-			return QN.dive_strikes(fwd, left) or Vector2(fwd - 4.0, left).length() < 3.5
 	return ecl != null and false
 
 
@@ -344,6 +459,8 @@ func _play(hand: String) -> void:
 					break
 		if best != Vector2.ZERO:
 			_go(best)
+			if boss.h2.act != null and str(boss.h2.acts()[int(boss.h2.act["i"])]["id"]) in ["queen:drop", "queen:home"] and best_d > 1.2:
+				h.auto_lunge = h.world + best * (best_d + 0.8)
 			return
 	var foe = boss
 	for o in M._monsters.list:
@@ -354,23 +471,13 @@ func _play(hand: String) -> void:
 	var to: Vector2 = foe.world - p
 	h._turn(to.normalized())
 	# (played for a film: in for some blows, then out to where she can come at him again; never standing under her)
-	# (twice the same one after the other: he goes out of its reach, and she has to come at him another way)
-	var twice: bool = _made.size() > 1 and (_made[-1] in [_made[-2], "queen:eclipse"] or (_made[-1] == "queen:rake" and _made[-2] != "queen:dive"))
-	if hand == "good" and twice and foe == boss and to.length() < 4.6:
-		var best := Vector2.ZERO
-		var far := to.length()
-		for i in 16:
-			var w := Vector2.from_angle(i * TAU / 16.0)
-			var clear := true
-			for k in range(1, 7):
-				var q := p + w * 0.4 * k
-				clear = clear and M.map.walkable(floori(q.x), floori(q.y))
-			var got: float = (p + w * 2.4).distance_to(boss.world)
-			if clear and got > far:
-				far = got
-				best = w
-		if best != Vector2.ZERO:
-			_go(best)
+	# (her shadow after him: he leads it round the middle of her eyrie, through her birds if he can; as it stands still he throws himself aside)
+	if boss.h2.act != null and str(boss.h2.acts()[int(boss.h2.act["i"])]["id"]) == "queen:drop":
+		var T: float = boss.h2.act["t"]
+		if T > QN.Anew2.SHADE_AT and T < QN.Anew2.DROP_HIT - QN.Anew2.STILL:
+			var E: Dictionary = QN.BG.of(M.map.depth)["area"]
+			var out: Vector2 = p - Vector2(float(E["x"]), float(E["y"]))
+			_go(Vector2(-out.y, out.x).normalized() - out.normalized() * clampf((out.length() - 2.6) * 0.8, -1.0, 1.0))
 			return
 	if hand == "good" and foe == boss and fmod(_n / 30.0, 6.5) > 3.9:
 		var out: Vector2 = (p - boss.world).normalized()
@@ -381,6 +488,13 @@ func _play(hand: String) -> void:
 					_go(out.rotated(turn))
 					return
 		return
+	# (he stands beside her, not between her and the eye)
+	if hand == "good" and foe == boss and str(h.get("cls")) in ["", "warrior", "guardian"] and to.length() < 3.2:
+		var beside: Vector2 = Vector2(0.7071, -0.7071) * (1.0 if (p - boss.world).dot(Vector2(0.7071, -0.7071)) >= 0.0 else -1.0) * 1.35
+		var there: Vector2 = boss.world + beside
+		if M.map.walkable(floori(there.x), floori(there.y)) and p.distance_to(there) > 0.35 and to.length() > 0.8:
+			_go(there - p)
+			return
 	var near := 1.4 if str(h.get("cls")) in ["", "warrior", "guardian"] else 4.0
 	if to.length() > near:
 		if not _hot(p + to.normalized() * 0.6, 0.35):

@@ -340,11 +340,13 @@ static func draw(P, p: Dictionary) -> void:
 			_lay(P, src.world, out)
 		"queen:loose":
 			Anew2.loose_floor(P, QR, p)
+		"queen:puff":
+			Anew2.dust(P, Iso.to_screen(at.x, at.y), t / 0.6, 130.0, 22, 210)
 		"queen:burst":
 			# (her crater, and the half of the rock's burst behind where she struck: the game's film, its floor point where her
 			# talons struck)
 			if Anew2.QUEEN_ANEW:
-				Anew2.burst(P, at + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"]), float(p["b"]), float(QR.DIVE["r"]), t, float(QR.DIVE["crater"]))
+				Anew2.burst(P, at, float(p["b"]), Anew2.R, t, Anew2.CRATER)
 			elif P.has_film("qn_burst"):
 				P._film_floor("qn_burst", t, at + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"]))
 		"queen:eclipse":
@@ -380,7 +382,7 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"queen:burst":
 			# (the half of the rock's burst before where she struck, over the figures)
 			if Anew2.QUEEN_ANEW:
-				Anew2.stones(c, _floor_at(p), t, 170.0, 18, 193)
+				Anew2.burst_air(c, Vector2(p["x"], p["y"]), t, Anew2.CRATER)
 			elif P.has_film("qn_burst"):
 				var at := Vector2(p["x"], p["y"]) + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"])
 				P._film_pic(c, "qn_burst", "air", P._film_frame("qn_burst", t), Iso.to_screen(at.x, at.y))

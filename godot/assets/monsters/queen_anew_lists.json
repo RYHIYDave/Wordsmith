@@ -1,1 +1,1 @@
-{"queen_anew":{"sides":8,"lists":[{"name":"idle","fps":15},{"name":"walk","fps":20},{"name":"attack","fps":30},{"name":"reel","fps":30},{"name":"gust","fps":30},{"name":"dive","fps":30},{"name":"call","fps":30},{"name":"eclipse","fps":30},{"name":"fall","fps":20}]}}
+{"queen_anew":{"sides":8,"lists":[{"name":"idle","fps":15},{"name":"walk","fps":30},{"name":"glide","fps":30},{"name":"attack","fps":30},{"name":"reel","fps":30},{"name":"gust","fps":30},{"name":"dive","fps":30},{"name":"call","fps":30},{"name":"eclipse","fps":30},{"name":"fall","fps":20}]}}

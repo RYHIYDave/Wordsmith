@@ -26,7 +26,8 @@ export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k
 const at3 = (p: V3, ...r: (V3 | number)[]): V3 => { let q = p; for (let i = 0; i < r.length; i += 2) q = add(q, mul(r[i] as V3, r[i + 1] as number)); return q; };
 
 /** Her pose: as her old one, and: how far her head is laid over (degrees, to her left), how tight the cords of her neck are drawn (0 to 1). */
-export interface CPose extends QueenPose { tilt: number; cord: number }
+/** `tilt`: her head laid over; `cord`: her neck's cords drawn tight; `sunk`: to her knees in the broken ground (nothing of her legs under them is seen). */
+export interface CPose extends QueenPose { tilt: number; cord: number; sunk?: boolean }
 /** What swings after her, stepped 120 times a second (art/carrion_anew_moves.ts): where each of the chain's three links ends; the way each wing's feathers trail
  * at their tips, by bone; how her loose feathers and folds of skin hang (a length of 1: straight down). */
 export interface CLoose { chain: readonly V3[]; trail: readonly [readonly V3[], readonly V3[]]; hang: V3 }
@@ -227,6 +228,7 @@ export function carrionSolid(P: CPose, S: CLoose, t: number): { b: Solid7; light
       const a = ((k + (r % 2) * 0.5) / 7) * Math.PI * 2, out = add(mul(ox, Math.cos(a)), mul(side, Math.sin(a)));
       feather(`${n}tr${r}_${k}`, { root: at3(lerp3(hip, joint, 0.1 + 0.27 * r), out, 11.5 - 2.6 * r), dir: norm(at3(ax, S.hang, 0.7, out, 0.18 + 0.4 * ruf)), tip: norm(at3(ax, S.hang, 1.6, out, -0.05)), face: out, L: 27 - 2 * r, W: 15, kind: 'covert', seed: 700 + r * 9 + k + i * 40, a: sT, b: sV, under: soot });
     }
+    if (P.sunk) continue;
     // her shank: hard plates down its front
     const sh = norm(sub(ank, joint)), sf = norm(sub(fwd, mul(sh, dot(fwd, sh))));
     b.ball(`${n}kn`, scale, joint, mul(sf, 6.4), mul(side, 5.8), mul(sh, 7), 4, 6);

@@ -29,6 +29,315 @@ const FALL := 4.6
 ## (what she drops waits so long, seconds: monster.gd)
 const DROPS_WAIT := 3.0
 
+# --- HER RULES, painted anew (the owner, 23 Dec 2026, of her film: “I don’t like the walking animation, it’s too much movement, really jerky in the wings.  I’d like a move
+# where she flies way up and you see a small shadow that gets bigger as she dives and slams into the ground”) -------------------------------------------------------------------
+
+## Her walk: a step of 1.75 tiles in 14 pictures of 30 a second, two to its round; she goes no faster, whatever word she carries.
+const PACE := 3.75
+const STEP_T := 14.0 / 30.0
+const GAIT := {"pace": PACE, "cycle": 28.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.0, "slack": 0.5, "trueBack": false}
+## Further than this she does not walk: one beat and a low glide (its pictures: carrion_anew_moves.ts GLIDE).
+const GLIDE := {"from": 3.7, "pace": 7.0, "beat": 10.0 / 30.0, "off": 16.0 / 30.0, "land": 18.0 / 30.0, "brake": 0.3}
+## THE DROP (carrion_anew_moves.ts DROP): the one beat; out of the picture; out of reach from; her shadow's first and how long it stands still at the end; how it comes
+## after him, tiles a second; what the slam reaches; how long she is stuck in the ground.
+const BEAT := 13.0 / 30.0
+const GONE_UP := 24.0 / 30.0
+const UP := 16.0 / 30.0
+const SHADE_AT := 0.95
+const STILL := 0.45
+const CHASE := 4.1
+const R := 2.8
+const CRATER := 2.4
+const PIC_HIT := 29.0 / 30.0
+const PIC_LONG := 72.0 / 30.0
+const DROP_HIT := 3.2
+const HOME_HIT := 2.3
+## Her acts: queen.gd's QN2_ACTS, the drop in place of her dive; her gust ready after 5 s; her flight home by the drop's pictures.
+const ACTS := [
+	{"id": "queen:rake", "clip": "attack", "long": 56.0 / 30.0, "hit": 32.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.35, "near": 0.0, "far": 3.4},
+	{"id": "queen:gust", "clip": "gust", "long": 60.0 / 30.0, "hit": 32.0 / 30.0, "dmg": 0.5, "cooldown": 5.0, "first": 3.0, "after": 0.4, "near": 0.0, "far": 6.0},
+	{"id": "queen:drop", "clip": "dive", "long": PIC_LONG + DROP_HIT - PIC_HIT, "hit": DROP_HIT, "dmg": 1.6, "cooldown": 14.0, "first": 6.0, "after": 0.1, "near": 0.0, "far": 16.0,
+		"loop": {"at": GONE_UP, "span": 1.0 / 30.0, "extra": DROP_HIT - PIC_HIT}},
+	{"id": "queen:call", "clip": "call", "long": 1.7, "hit": 0.8, "dmg": 0.0, "cooldown": 18.0, "first": 5.0, "after": 0.5, "near": 0.0, "far": 16.0},
+	{"id": "queen:eclipse", "clip": "eclipse", "long": 90.0 / 30.0, "hit": 52.0 / 30.0, "dmg": 0.9, "cooldown": 30.0, "first": 12.0, "after": 0.5, "near": 0.0, "far": 16.0},
+	{"id": "queen:home", "clip": "dive", "long": PIC_LONG + HOME_HIT - PIC_HIT, "hit": HOME_HIT, "dmg": 1.6, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 99.0, "forced": true,
+		"loop": {"at": GONE_UP, "span": 1.0 / 30.0, "extra": HOME_HIT - PIC_HIT}},
+]
+
+
+## Whether she may make act `a` now, besides today's rules. HER RAKE IS HER EVERYDAY BLOW, about half of all she does: never a third in a row, and one at least between two of the
+## others while he is near enough for it. The drop: on a hero in her reach, or on one who has kept more than 6 tiles off for 2 s (then at once).
+static func may(r, _m, a: Dictionary, dist: float) -> bool:
+	var kept_off: bool = float(r.a1.get("offT", 0.0)) >= 2.0
+	var due: bool = int(r.a1.get("rakes", 0)) < 1 and int(r.a1.get("others", 0)) > 0
+	match str(a["id"]):
+		"queen:rake":
+			return int(r.a1.get("rakes", 0)) < 2
+		"queen:gust":
+			return not due or dist > 3.4
+		"queen:drop":
+			return kept_off or (not due and dist <= 5.5)
+		"queen:call", "queen:eclipse":
+			return not due
+	return true
+
+
+static func begun(r, m, a: Dictionary) -> void:
+	r.a1["rakes"] = int(r.a1.get("rakes", 0)) + 1 if a["id"] == "queen:rake" else 0
+	r.a1["others"] = 0 if a["id"] == "queen:rake" else int(r.a1.get("others", 0)) + 1
+	if a["id"] in ["queen:drop", "queen:home"]:
+		r.act["from"] = m.world
+
+
+## A move made: after every second one she is somewhere else.
+static func ended(r, m, a: Dictionary) -> void:
+	if a["id"] == "queen:home":
+		r.a1["home"] = 1
+		return
+	r.a1["made"] = int(r.a1.get("made", 0)) + 1
+	r.a1["hx"] = m.world.x
+	r.a1["hy"] = m.world.y
+	r.a1["roamT"] = 0.0 if int(r.a1["made"]) % 2 == 0 else 0.7
+
+
+## A step of her while she makes no act (queen.gd tick, its rules and hers): true if it is all she does.
+static func tick(r, m, dt: float, dist: float, hero) -> bool:
+	var a1: Dictionary = r.a1
+	a1["offT"] = float(a1.get("offT", 0.0)) + dt if dist > 6.0 else 0.0
+	var spot := Vector2(a1["hx"], a1["hy"])
+	var going: bool = r.mode == "walk" or r.mode == "glide"
+	if m.world.distance_to(spot) <= 0.4 and not going:
+		m.world = spot
+	if m.state == "act":
+		return false
+	var A: Array = r.acts()
+	if r.cds.size() != A.size():
+		r.cds = []
+		for a in A:
+			r.cds.append(float(r.fear_a(m, a, "first")) * randf_range(0.7, 1.2))
+	for k in r.cds.size():
+		r.cds[k] -= dt
+	m.state = "chase"
+	if going and a1.has("go"):
+		_going(r, m, dt)
+		return true
+	if m.world.distance_to(spot) > 0.4:
+		_set_off(r, m, spot)
+		return true
+	if r.mode != "stand":
+		r._to("stand")
+	if not r.home_for_good():
+		if m.life <= r.last_of(m):
+			return false
+		a1["roamT"] = float(a1.get("roamT", 1.0)) - dt
+		if float(a1["roamT"]) <= 0.0:
+			a1["roamT"] = randf_range(0.5, 1.0)
+			var to = _next_spot(r, m, hero, dist)
+			if to != null:
+				a1["hx"] = to.x
+				a1["hy"] = to.y
+				_set_off(r, m, to)
+				return true
+	if r._any_ready(m, dist, hero):
+		for k in r.cds.size():
+			r.cds[k] += dt
+		return false
+	r.gt += dt
+	if dist > 0.01:
+		m.face = (hero.world - m.world) / dist
+	return true
+
+
+## Where she goes next: near him; one time in three, or when he is far, a long way (a glide), across him if it can be.
+static func _next_spot(r, m, hero, dist: float):
+	var g: Dictionary = r.BG.of(m.mgr.map.depth)
+	if not g.has("area"):
+		return null
+	r.a1["roams"] = int(r.a1.get("roams", 0)) + 1
+	var long: bool = int(r.a1["roams"]) % 3 == 0 or dist > 5.0
+	# (round him: two to four steps at the distance she is, one way or the other)
+	if not long and dist >= 1.9 and dist <= 3.4:
+		var h0: Vector2 = hero.world
+		var turn := 2.0 * asin(PACE * STEP_T * 0.5 / dist) * (1.0 if randf() < 0.5 else -1.0)
+		for sign_ in [1.0, -1.0]:
+			var way: Array = []
+			var at0: float = (m.world - h0).angle()
+			for i in range(1, randi_range(2, 4) + 1):
+				var q := h0 + Vector2.from_angle(at0 + turn * sign_ * i) * dist
+				if not r._clear_round(m, q, 0.6):
+					break
+				way.append(q)
+			if way.size() >= 2:
+				var first: Vector2 = way.pop_front()
+				r.a1["way"] = way
+				return first
+	var E: Dictionary = g["area"]
+	var RR := maxf(float(E["rx"]), float(E["ry"])) * 1.2 + 2.0
+	var h: Vector2 = hero.world
+	var near: Array = []
+	var far: Array = []
+	var y := float(E["y"]) - RR
+	while y <= float(E["y"]) + RR:
+		var x := float(E["x"]) - RR
+		while x <= float(E["x"]) + RR:
+			var p := Vector2(x, y)
+			var dh := p.distance_to(h)
+			var dm: float = p.distance_to(m.world)
+			if dh >= 1.6 and dh <= 3.2 and dm >= 1.6 and dm <= 8.0 and r._clear_round(m, p, 0.8) and m.mgr.sees(p, h):
+				if dm <= 3.5:
+					near.append(p)
+				elif dm >= 4.2:
+					far.append(p)
+			x += 0.5
+		y += 0.5
+	var from: Array = far if (long and not far.is_empty()) or near.is_empty() else near
+	return null if from.is_empty() else from[randi() % from.size()]
+
+
+## She sets off for `to`: so many whole steps, or a glide.
+static func _set_off(r, m, to: Vector2) -> void:
+	var d: float = m.world.distance_to(to)
+	var u: Vector2 = (to - m.world) / maxf(d, 1e-6)
+	if d > float(GLIDE["from"]):
+		r._to("glide")
+		# (gathering way over `off` less `beat`, and losing it over `brake`)
+		var ends := float(GLIDE["pace"]) * 0.5 * (float(GLIDE["off"]) - float(GLIDE["beat"]) + float(GLIDE["brake"]))
+		r.a1["go"] = {"u": u, "on": maxf(0.0, (d - ends) / float(GLIDE["pace"]))}
+		return
+	# (whole steps at her own pace, to where they bring her; to a spot she must be on, or for less than a step, slower)
+	var exact: bool = r.home_for_good() or d < 1.2
+	var k := maxi(1, ceili(d / (PACE * STEP_T) - 0.02) if exact else roundi(d / (PACE * STEP_T)))
+	r._to("walk")
+	r.gt = float(r.a1.get("foot", 0.0))
+	r.a1["go"] = {"u": u, "v": d / (k * STEP_T) if exact else PACE, "k": k, "t": 0.0}
+
+
+static func _going(r, m, dt: float) -> void:
+	var g: Dictionary = r.a1["go"]
+	m.face = g["u"]
+	var over := false
+	if r.mode == "glide":
+		var t0: float = r.gt
+		r.gt += dt
+		var t: float = r.gt
+		var off: float = GLIDE["off"]
+		var v: float = float(GLIDE["pace"]) * clampf((t - float(GLIDE["beat"])) / (off - float(GLIDE["beat"])), 0.0, 1.0) * clampf(1.0 - (t - off - float(g["on"])) / float(GLIDE["brake"]), 0.0, 1.0)
+		r.slide(m, m.face * v * dt)
+		if t0 < float(GLIDE["beat"]) and t >= float(GLIDE["beat"]):
+			r.sound(m, "gust", 0.5)
+			r.peril(m, "queen:puff", m.world, {"dur": 0.6})
+		over = t >= off + float(g["on"]) + float(GLIDE["land"])
+	else:
+		r.gt += dt
+		g["t"] = float(g["t"]) + dt
+		r.slide(m, m.face * float(g["v"]) * dt)
+		over = float(g["t"]) >= int(g["k"]) * STEP_T - 1e-6
+		if over:
+			r.a1["foot"] = fmod(float(r.a1.get("foot", 0.0)) + int(g["k"]) * STEP_T, 2.0 * STEP_T)
+	if over:
+		r.a1.erase("go")
+		# (the next step of her way round him, without a stop)
+		var way: Array = r.a1.get("way", [])
+		if not way.is_empty() and r.mode == "walk":
+			var to: Vector2 = way.pop_front()
+			r.a1["hx"] = to.x
+			r.a1["hy"] = to.y
+			_set_off(r, m, to)
+			return
+		r.a1["way"] = []
+		r.a1["hx"] = m.world.x
+		r.a1["hy"] = m.world.y
+		r._to("stand")
+
+
+## Her picture where her gait and her act do not give it: her glide; nothing of her while she is up.
+static func showing(r, _m) -> Dictionary:
+	if r.act != null:
+		var a: Dictionary = r.acts()[int(r.act["i"])]
+		var t: float = r.act["t"]
+		return {"hide": true} if a["id"] in ["queen:drop", "queen:home"] and t >= GONE_UP - 1e-4 and t < float(a["hit"]) - 3.0 / 30.0 - 1e-4 else {}
+	if r.mode == "glide" and r.a1.has("go"):
+		var t: float = r.gt
+		var off: float = GLIDE["off"]
+		var land: float = off + float(r.a1["go"]["on"])
+		return {"list": "glide", "i": floori(t * 30.0 + 1e-3) if t < off else 16 if t < land else 18 + floori((t - land) * 30.0 + 1e-3)}
+	return {}
+
+
+## THE DROP, from `t0` to `t1` of it. Her shadow is where she is (`m.world`) from its first moment on.
+static func dropping(r, m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
+	var act: Dictionary = r.act
+	var hit: float = a["hit"]
+	var home: bool = a["id"] == "queen:home"
+	if r.crossed(t0, t1, BEAT):
+		r.sound(m, "gust", 1.0)
+		hero.kick(3.0)
+		# (the beat's air: who stands close is shoved half a tile)
+		if hero.world.distance_to(m.world) < 1.9 and r.open_to(hero):
+			r.knock(hero, m.world, 0.5 / 0.6)
+	if r.crossed(t0, t1, SHADE_AT):
+		var at: Vector2 = m.world
+		var p = r._perch(m) if home else null
+		if p != null:
+			at = Vector2(p["x"], p["y"])
+			r.a1["views"] = int(p["views"])
+			act["end"] = Vector2(p["fx"], p["fy"])
+		elif not home:
+			# (it comes into sight 3 tiles from him, on her side of him)
+			var way: Vector2 = m.world - hero.world
+			for k in [3.0, 2.4, 1.8, 1.2, 0.6]:
+				at = hero.world + (way.normalized() if way.length() > 0.1 else Vector2(1, 0)) * minf(k, maxf(way.length(), 1.0))
+				if r.is_open(m, at):
+					break
+		act["mid"] = at
+		act["turn"] = atan2(m.face.y, m.face.x)
+		m.world = at
+		m.mgr.sfx.play("vulture_aggro", -15.0)
+	if t1 >= SHADE_AT and t1 < hit - STILL and act.has("mid"):
+		var s := t1 - SHADE_AT
+		var round_ := 0.62
+		var was: Vector2 = m.world
+		if s < round_ or home:
+			# (round once: from its middle out and in again)
+			var k := s / (hit - STILL - SHADE_AT if home else round_)
+			var q: Vector2 = act["mid"] + Vector2.from_angle(float(act["turn"]) + TAU * k) * 0.9 * sin(PI * minf(1.0, k))
+			if r.is_open(m, q):
+				m.world = q
+		else:
+			var to: Vector2 = hero.world - m.world
+			var step := minf(to.length(), CHASE * dt)
+			if to.length() > 0.02:
+				for q in [m.world + to.normalized() * step, m.world + Vector2(signf(to.x) * minf(absf(to.x), step), 0), m.world + Vector2(0, signf(to.y) * minf(absf(to.y), step))]:
+					if r.is_open(m, q):
+						m.world = q
+						break
+		var d: Vector2 = m.world - was
+		if d.length() > 1e-4:
+			# (it turns as a bird on the wing does, no faster than half round in a third of a second)
+			var now := atan2(m.face.y, m.face.x)
+			m.face = Vector2.from_angle(now + clampf(wrapf(d.angle() - now, -PI, PI), -9.0 * dt, 9.0 * dt))
+	if t1 >= hit - STILL and act.has("end"):
+		m.world = act["mid"]
+		m.face = act["end"]
+	if r.crossed(t0, t1, hit):
+		if home:
+			r.a1["homing"] = 1
+		r.a1["hx"] = m.world.x
+		r.a1["hy"] = m.world.y
+		if hero.world.distance_to(m.world) <= R:
+			r.blow(m, hero, a["dmg"])
+			r.knock(hero, m.world, 1.0)
+		# (and her own birds under her)
+		for o in m.mgr.list.duplicate():
+			if is_instance_valid(o) and o != m and not o.dead and o.kind == "vulture" and o.world.distance_to(m.world) <= R:
+				o.hurt(o.max_life * 9.0)
+				r.a1["crushed"] = int(r.a1.get("crushed", 0)) + 1
+		r.peril(m, "queen:burst", m.world, {"dur": CRATER + 0.1, "b": atan2(m.face.y, m.face.x)})
+		hero.kick(9.0)
+		r.sound(m, "slam", 1.0)
+		r.sound(m, "ledge_crumble", 0.8)
+
+
 static var _lists = null
 static var _inks := {}
 static var _shade: ShaderMaterial = null
@@ -109,10 +418,16 @@ static func hold(m) -> void:
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	m.art.want("idle", here)
 	if m.h2 != null and m.h2.act != null:
-		m.art.want(str(m.h2.acts()[int(m.h2.act["i"])]["clip"]), here)
+		var a: Dictionary = m.h2.acts()[int(m.h2.act["i"])]
+		# (up out of the picture, turning as she goes: only the side she will come down on)
+		if str(a["id"]) in ["queen:drop", "queen:home"] and float(m.h2.act["t"]) > GONE_UP and float(m.h2.act["t"]) < float(a["hit"]) - STILL:
+			return
+		m.art.want(str(a["clip"]), here)
 		if float(m.h2.act["t"]) < 1.0:
 			return
 	m.art.want("walk", here)
+	if m.h2 != null and (m.h2.mode == "glide" or (float(m.h2.a1.get("roamT", 1.0)) < 0.25 and int(m.h2.a1.get("roams", 0)) % 3 == 2)):
+		m.art.want("glide", here)
 	# (her moves only once she has been on this side a moment: her rake, and the one of the others that comes next)
 	if int(m.get_meta("cq_side", -1)) != here:
 		m.set_meta("cq_side", here)
@@ -318,8 +633,8 @@ static func marks(P, QR, id: String, at: Vector2, aim: float, t: float) -> void:
 		_rake(P, QR, at, aim, t)
 	elif id == "queen:gust":
 		_gust(P, QR, at, aim, t)
-	elif id == "queen:dive" or (id == "queen:home" and t >= (float(QR.DIVE["up"][0]) + float(QR.DIVE["up"][1])) / 2.0):
-		_dive(P, QR, at, aim, t)
+	elif id in ["queen:drop", "queen:home"]:
+		_falling(P, at, aim, t, DROP_HIT if id == "queen:drop" else HOME_HIT)
 
 
 static func _rake(P, QR, at: Vector2, aim: float, t: float) -> void:
@@ -404,99 +719,148 @@ static func _gust(P, QR, at: Vector2, aim: float, t: float) -> void:
 			dust(P, p, 0.12 + s * 1.1 + j * 0.08, 56.0, 6, 95 + i * 3 + j, way, 0.8)
 
 
-static func _dive(P, QR, at: Vector2, aim: float, t: float) -> void:
-	var D: Dictionary = QR.DIVE
-	var hit: float = D["hit"]
-	var w0: float = D["launch"]
-	if t < w0 or t >= hit:
+## HER OWN SHAPE FROM ABOVE, half of it (forward, out to a side, in halves of her span): her wings spread; and drawn together, an arrowhead.
+const SPREAD := [[0.52, 0.0], [0.44, 0.035], [0.24, 0.05], [0.2, 0.12], [0.27, 0.34], [0.3, 0.55], [0.2, 0.74], [0.17, 0.98], [0.1, 0.84], [0.05, 1.0], [0.01, 0.84], [-0.05, 0.96], [-0.06, 0.78], [-0.14, 0.84], [-0.13, 0.6], [-0.2, 0.42], [-0.17, 0.2],
+	[-0.24, 0.1], [-0.5, 0.17], [-0.46, 0.07], [-0.53, 0.0]]
+const SHUT := [[0.62, 0.0], [0.5, 0.035], [0.34, 0.07], [0.28, 0.13], [0.2, 0.22], [0.1, 0.29], [-0.04, 0.33], [-0.2, 0.34], [-0.3, 0.335], [-0.42, 0.33], [-0.4, 0.3], [-0.38, 0.27], [-0.36, 0.24], [-0.34, 0.21], [-0.32, 0.18], [-0.31, 0.15], [-0.31, 0.12],
+	[-0.32, 0.09], [-0.36, 0.06], [-0.34, 0.03], [-0.38, 0.0]]
+
+
+## HER SHADOW, and nothing else says where she will fall: small, soft and pale while she is high; growing and darker as she comes; then drawn together, hard-edged, and still. The dust and the
+## small stones on all the ground she will break begin to shiver as it stands.
+static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
+	if t < SHADE_AT or t >= hit:
 		return
-	var A: float = D["at"]
-	var R: float = D["r"]
-	var H: float = D["half"]
-	var k := clampf((t - w0) / (hit - w0), 0.0, 1.0)
-	# (all she strikes: her line out to the ring, and the ring)
-	var open := asin(H / R)
-	# (her line stands out before the ring only where the ring does not cover it)
-	var line: bool = A - R * cos(open) > float(D["line"]) + 0.1
-	var e: Array = [_from(aim, float(D["line"]), -H)] if line else []
-	var c := _from(aim, A, 0.0)
-	for i in 49:
-		var a := PI - open - (TAU - 2.0 * open) * i / 48.0
-		e.append(c + _from(aim, cos(a) * R, -sin(a) * R))
-	if line:
-		e.append(_from(aim, float(D["line"]), H))
-	_shadowed(P, _rim(at, e), _floor(at, c), k, 101)
-	# (and she in it, as the sun throws her: small when she is high, all of it as she comes)
-	var plan: Texture2D = load(DIR + "queen_entrance_shadow.png")
-	var cell := Vector2(plan.get_width() / 4.0, plan.get_height() / 3.0)
-	var n := int(fposmod(t * 9.0, 12.0)) if t < float(D["hold"]) else 6
-	var big := lerpf(0.35, 1.05, k * k)
-	var x := _from(aim, 0.0, -1.0)
-	var y := _from(aim, -1.0, 0.0)
-	var o := _floor(Vector2.ZERO, Vector2.ZERO)
-	var ex := (_floor(Vector2.ZERO, x) - o) * R * 2.0 * big / cell.x * 1.15
-	var ey := (_floor(Vector2.ZERO, y) - o) * R * 2.0 * big / cell.x * 1.15
-	P.draw_set_transform_matrix(Transform2D(ex, ey, _floor(at, c)))
-	for shape in _plan(plan, n, Vector2i(cell)):
-		P.draw_colored_polygon(shape, Color(DEEP, 0.92 * clampf(k * 4.0, 0.0, 1.0)))
-	P.draw_set_transform_matrix(Transform2D.IDENTITY)
-	for j in 3:
-		var l := (j - 1) * 0.55
-		_score(P, _floor(at, c + _from(aim, -1.1, l)), _floor(at, c + _from(aim, 1.1, l * 1.7)), 8.0 + 6.0 * k, clampf(k * 1.4, 0.0, 1.0), 0.1 + 0.6 * k, 0.9, 110 + j)
+	var k := clampf((t - SHADE_AT) / (hit - STILL - SHADE_AT), 0.0, 1.0)
+	var shut := clampf((t - hit + STILL) / 0.16, 0.0, 1.0)
+	shut = shut * shut * (3.0 - 2.0 * shut)
+	# (half its span, tiles: half a tile across to four and a half)
+	var half := lerpf(0.28, 2.25, k * k * 0.75 + k * 0.25) * lerpf(1.0, 1.25, shut)
+	var soft := lerpf(0.26, 0.05, k) * (1.0 - shut)
+	var dark := lerpf(0.3, 0.74, k) + 0.14 * shut
+	# (her wings beat once in a while as she hangs, she does not flap)
+	var beat := 0.1 * sin(t * 5.0) * (1.0 - shut)
+	if shut > 0.0:
+		var ring := PackedVector2Array()
+		for i in 40:
+			ring.append(_floor(at, Vector2.from_angle(i * TAU / 40.0) * R * (1.0 - 0.05 * GP.hash(i, 1, 311))))
+		P.draw_colored_polygon(ring, Color(DEEP, 0.2 * shut))
+	var rings := 5 if soft > 0.01 else 1
+	for q in rings:
+		var u := float(q) / maxf(1.0, rings - 1.0)
+		var grow := (1.0 + soft * (1.0 - 2.0 * u)) if rings > 1 else 1.0
+		var pts := PackedVector2Array()
+		for side in [1.0, -1.0]:
+			for i in SPREAD.size():
+				var n: int = i if side > 0.0 else SPREAD.size() - 1 - i
+				if side < 0.0 and (n == 0 or n == SPREAD.size() - 1):
+					continue
+				var A: Array = SPREAD[n]
+				var B: Array = SHUT[n]
+				var fwd: float = lerpf(float(A[0]) - beat * float(A[1]) * 0.6, B[0], shut)
+				var out: float = lerpf(float(A[1]) * (1.0 - absf(beat) * 0.5), B[1], shut) * side
+				var v := Vector2(fwd, out) * half
+				if rings > 1:
+					v += v.normalized() * half * soft * 0.5 * (1.0 - 2.0 * u)
+				pts.append(_floor(at, _from(aim, v.x * grow, v.y * grow)))
+		if Geometry2D.triangulate_polygon(pts).size() > 0:
+			P.draw_colored_polygon(pts, Color(DEEP, 1.0 - pow(1.0 - dark, 1.0 / rings)))
+	# (what lies there, hopping, more and more)
+	if shut > 0.0:
+		for i in 26:
+			var h := GP.hash(i, 1, 312)
+			var q := _floor(at, Vector2.from_angle(i * 2.4) * R * (0.35 + 0.62 * h)) - Vector2(0, 7.0 * shut * absf(sin(t * 34.0 + i * 1.7)))
+			var w := 1.5 + 2.5 * GP.hash(i, 2, 312)
+			_quad(P, q + Vector2(-w, 0), q + Vector2(0, -w), q + Vector2(w, 0), q + Vector2(0, w * 0.7), ROCK[3] if i % 3 else ROCK[1])
 
 
-static var _plans := {}
-
-
-## Her shadow's shape, beat `n` of its twelve, as pieces round its middle.
-static func _plan(plan: Texture2D, n: int, cell: Vector2i) -> Array:
-	if not _plans.has(n):
-		var im := plan.get_image().get_region(Rect2i(Vector2i(n % 4, n / 4) * cell, cell))
-		var bits := BitMap.new()
-		bits.create_from_image_alpha(im, 0.45)
-		var out: Array = []
-		for q in bits.opaque_to_polygons(Rect2i(Vector2i.ZERO, cell), 1.2):
-			if q.size() > 8:
-				var moved := PackedVector2Array()
-				for v in q:
-					moved.append(v - Vector2(cell) / 2.0)
-				out.append(moved)
-		_plans[n] = out
-	return _plans[n]
-
-
-## WHERE HER DIVE STRUCK: the rock stove in, cracks run out of it to the edge of what she struck, her three furrows; `t` since. Drawn on the floor.
-static func burst(P, at: Vector2, aim: float, r: float, t: float, stays: float) -> void:
+## WHERE SHE CAME DOWN: the ground stove in round her, cracks out of it to the edge of all she struck, slabs of it stood up on end; `t` since. Drawn on the floor; its near half over her
+## legs (`burst_air`).
+static func burst(P, at: Vector2, _aim: float, r: float, t: float, stays: float) -> void:
 	var here := Iso.to_screen(at.x, at.y)
-	var out := clampf(t / 0.08, 0.0, 1.0)
+	var out := clampf(t / 0.07, 0.0, 1.0)
 	var a := clampf((stays - t) / 0.5, 0.0, 1.0)
-	for i in 11:
+	for i in 13:
 		var h := GP.hash(i, 1, 151)
-		var w := aim + i * TAU / 11.0 + (h - 0.5) * 0.4
-		var far := r * (0.55 + 0.42 * h) * out
+		var w := i * TAU / 13.0 + (h - 0.5) * 0.4
+		var far := r * (0.6 + 0.4 * h) * out
 		var m := Vector2.from_angle(w + (h - 0.5) * 0.5) * far * 0.5
-		_score(P, _floor(at, Vector2.from_angle(w) * 0.3), _floor(at, m), 4.5, 1.0, 0.0, a * 0.75, 160 + i)
-		_score(P, _floor(at, m), _floor(at, Vector2.from_angle(w) * far), 2.5, 1.0, 0.0, a * 0.6, 180 + i)
-		# (slabs tipped up round it, their tops lit)
-		var q := _floor(at, Vector2.from_angle(w + 0.25) * (0.75 + 0.3 * h))
-		var s := 10.0 + 8.0 * h
-		var up := (5.0 + 8.0 * h) * out
-		var u := Vector2.from_angle(h * 6.0) * Vector2(s, s * 0.5)
-		var v := Vector2(-u.y * 1.4, u.x * 0.4)
-		_quad(P, q - u, q + v, q + v - Vector2(0, up), q - u - Vector2(0, up), Color(ROCK[0], a))
-		_quad(P, q - u - Vector2(0, up), q + v - Vector2(0, up), q + u, q - v, Color(ROCK[3] if i % 2 else ROCK[2], a))
+		_score(P, _floor(at, Vector2.from_angle(w) * 0.8), _floor(at, m), 6.0, 1.0, 0.0, a * 0.85, 160 + i)
+		_score(P, _floor(at, m), _floor(at, Vector2.from_angle(w) * far), 3.0, 1.0, 0.0, a * 0.7, 180 + i)
 	var hole := PackedVector2Array()
-	for i in 14:
-		var b := i * TAU / 14.0
-		hole.append(here + Vector2(cos(b), sin(b) * 0.5) * 28.0 * out * (0.8 + 0.4 * GP.hash(i, 2, 151)))
+	for i in 18:
+		var b := i * TAU / 18.0
+		hole.append(here + Vector2(cos(b), sin(b) * 0.5) * 52.0 * out * (0.82 + 0.36 * GP.hash(i, 2, 151)))
 	if out > 0.3:
-		P.draw_colored_polygon(hole, Color(ROCK[0].darkened(0.45), 0.85 * a))
-	for j in 3:
-		var l := (j - 1) * 0.5
-		_score(P, _floor(at, _from(aim, -0.9, l)), _floor(at, _from(aim, 1.5, l * 1.8)), 15.0, out, clampf(1.0 - t / 0.8, 0.0, 1.0), a, 110 + j)
-	# (the owner, 2 Nov 2026: “really sell it with dirt and dust on the impact”: thrown up out of the hole, and rolled out to the edge of all she struck)
-	dust(P, here, t / 1.0, r * 48.0, 58, 191, Vector2.ZERO, 1.2)
-	dust(P, here + Vector2(0, -8), t / 0.72, r * 26.0, 34, 192, Vector2.ZERO, 5.0)
+		P.draw_colored_polygon(hole, Color(ROCK[0].darkened(0.5), 0.9 * a))
+	for i in 24:
+		if sin(_slab_at(i)) < 0.08:
+			_slab(P, here, i, t, a)
+	dust(P, here, t / 1.1, r * 52.0, 60, 191, Vector2.ZERO, 1.2)
+	dust(P, here + Vector2(0, -8), t / 0.75, r * 24.0, 30, 192, Vector2.ZERO, 5.0)
+
+
+static func _slab_at(i: int) -> float:
+	return i * TAU / 24.0 * 5.0 + GP.hash(i, 1, 153) * 0.3
+
+
+## One slab of the ground stood up round her, `i` of 24: it springs up, rocks back, and lies down again as the ground closes.
+static func _slab(c: CanvasItem, here: Vector2, i: int, t: float, a: float) -> void:
+	var h := GP.hash(i, 2, 153)
+	var h2 := GP.hash(i, 3, 153)
+	var b := _slab_at(i)
+	# (two rings of them: tall ones close about her, low broken ones further out)
+	var close := i % 3 != 0
+	var ring := (46.0 + 26.0 * h) if close else (92.0 + 40.0 * h)
+	var p := here + Vector2(cos(b), sin(b) * 0.5) * ring
+	var spring := clampf(t / 0.09, 0.0, 1.0) * (1.0 + 0.25 * sin(clampf(t / 0.3, 0.0, 1.0) * PI))
+	var tall := ((26.0 + 46.0 * h2 * h2) if close else (10.0 + 16.0 * h2)) * spring * clampf(a * 1.5, 0.0, 1.0)
+	var lean := Vector2(cos(b) * (0.35 + 0.6 * h) + (h2 - 0.5) * 0.5, 0.0) * tall
+	var along := Vector2(-sin(b) + (h - 0.5) * 0.7, cos(b) * 0.5).normalized() * (9.0 + 15.0 * GP.hash(i, 4, 153))
+	var thick := Vector2(cos(b), sin(b) * 0.5) * (6.0 + 5.0 * h2)
+	var top := Vector2(0, -tall) + lean
+	var l := p - along
+	var r := p + along
+	var cut := along * (0.3 * h2)
+	# (its broken face, its edge, its worn top's strip of light)
+	var facing := sin(b) > 0.0
+	_quad(c, l + thick, r + thick, r + top + thick - cut, l + top * (0.75 + 0.2 * h) + thick, Color(ROCK[1] if facing else ROCK[0], minf(1.0, a * 2.0)))
+	_quad(c, l, r, r + top - cut, l + top * (0.75 + 0.2 * h), Color(ROCK[2] if facing else ROCK[1], minf(1.0, a * 2.0)))
+	_quad(c, l + top * (0.75 + 0.2 * h), r + top - cut, r + top + thick - cut, l + top * (0.75 + 0.2 * h) + thick, Color(ROCK[3], minf(1.0, a * 2.0)))
+
+
+static func burst_air(c: CanvasItem, at: Vector2, t: float, stays: float) -> void:
+	var here := Iso.to_screen(at.x, at.y)
+	var a := clampf((stays - t) / 0.5, 0.0, 1.0)
+	for i in 24:
+		if sin(_slab_at(i)) >= 0.08:
+			_slab(c, here, i, t, a)
+	stones(c, here, t, 210.0, 34, 193)
+	stones(c, here, t - 0.04, 120.0, 18, 194)
+	# (the ring of dust that runs out along the ground, low, its front torn)
+	var k := t / 0.62
+	if k < 1.0:
+		var out := 1.0 - pow(1.0 - k, 2.6)
+		for i in 44:
+			var h := GP.hash(i, 1, 197)
+			var h2 := GP.hash(i, 2, 197)
+			if h2 < 0.24 + k * 0.9:
+				continue
+			# (its front not a circle: tongues of it run ahead, and there are gaps)
+			var b := i * TAU / 44.0 + h * 0.5
+			var ahead := 0.62 + 0.38 * h + 0.12 * sin(b * 3.0 + 1.0)
+			var p := here + Vector2(cos(b), sin(b) * 0.5) * (58.0 + 170.0 * ahead * out)
+			var w := (9.0 + 30.0 * GP.hash(i, 3, 197)) * (0.6 + 0.6 * out) * (1.0 - 0.35 * k)
+			var pts := PackedVector2Array()
+			for j in 8:
+				var u := j * TAU / 8.0 + h * 5.0
+				var q := 0.62 + 0.5 * GP.hash(i, j, 198)
+				pts.append(p + Vector2(cos(u) * w * q * 1.25, -w * 0.45 * (1.0 + h2) + sin(u) * w * q * 0.8))
+			c.draw_colored_polygon(pts, Color(PALE[i % 3], 0.5 * pow(1.0 - k, 0.7)))
+			var top := PackedVector2Array()
+			for q in pts:
+				top.append(q.lerp(p, 0.35) + Vector2(-2.0, -w * 0.32))
+			c.draw_colored_polygon(top, Color(PALE[2].lightened(0.12), 0.34 * pow(1.0 - k, 0.7)))
 
 
 ## Where one of her flock will strike out of the dark, and after it: the same shadow, the same claws, smaller.
@@ -552,9 +916,10 @@ static func loose_floor(P, QR, p: Dictionary) -> void:
 			dust(P, here, (t - 52.0 / 30.0) / 0.35, 50.0, 8, 205)
 		"queen:gust":
 			dust(P, here, (t - float(QR.GUST["hit"])) / 0.5, 110.0, 18, 206)
-		"queen:dive", "queen:home":
-			dust(P, here, (t - float(QR.DIVE["launch"])) / 0.55, 130.0, 22, 207)
-			dust(P, here, (t - 78.0 / 30.0) / 0.4, 60.0, 9, 208)
+		"queen:drop", "queen:home":
+			dust(P, here, (t - BEAT) / 0.6, 190.0, 40, 207)
+			dust(P, here, (t - BEAT) / 0.45, 80.0, 16, 208, Vector2.ZERO, 2.6)
+			cry(P, (t - BEAT) / 0.5, 210.0, 209, here)
 		"queen:call":
 			for i in 3:
 				dust(P, here, (t - 0.45 - 0.35 * i) / 0.6, 190.0, 18, 210 + i)
@@ -604,9 +969,11 @@ static func loose_air(c: CanvasItem, QR, p: Dictionary) -> void:
 			torn(c, _floor(at, _from(aim, 1.6, 0.0)) + Vector2(0, -60), t - float(QR.RAKE["hit"]), 9, 120.0, 222)
 		"queen:gust":
 			torn(c, here + way * 60.0 + Vector2(0, -80), t - float(QR.GUST["hit"]), 16, 260.0, 223, way, 0.75)
-		"queen:dive", "queen:home":
-			torn(c, here + Vector2(0, -90), t - 0.36, 9, 100.0, 224)
-			torn(c, _floor(at, _from(aim, float(QR.DIVE["at"]), 0.0)) + Vector2(0, -50), t - float(QR.DIVE["hit"]), 14, 170.0, 225)
+		"queen:drop", "queen:home":
+			torn(c, here + Vector2(0, -90), t - BEAT, 12, 150.0, 224)
+			var hit := DROP_HIT if p["id"] == "queen:drop" else HOME_HIT
+			if t >= hit and p.has("lx"):
+				torn(c, Iso.to_screen(p["lx"], p["ly"]) + Vector2(0, -50), t - hit, 22, 230.0, 225, Vector2.ZERO, 1.2)
 		"queen:call":
 			if t > 0.36 and t < 1.3:
 				sparks(c, here + Vector2(0, -190), t, 12, 80.0, 120.0, 226)
@@ -626,9 +993,12 @@ static func _lean(m, act: bool, t: float, hit: float, id: String, dt: float) -> 
 	if act and t < hit + 0.12 and id in ["queen:rake", "queen:gust", "queen:call", "queen:eclipse"]:
 		var d: Vector2 = m.position - h.position
 		want = Vector2(clampf(d.x * 0.25, -70.0, 70.0), clampf(minf(0.0, d.y) * 0.55 - 88.0, -165.0, 0.0))
-	# (and on her bound home out of her dive)
-	if act and id in ["queen:dive", "queen:home"] and t > hit + 0.35 and t < hit + 0.95:
-		want = Vector2(0.0, -95.0)
+	# (up after her as she goes; and to her, stuck in the ground)
+	if act and id in ["queen:drop", "queen:home"]:
+		if t < GONE_UP:
+			want = Vector2(0.0, -70.0 * clampf(t / BEAT, 0.0, 1.0))
+		elif t > hit and t < hit + 1.1:
+			want = Vector2(0.0, -50.0)
 	# (between her moves, when she is far off to a side of him: a little her way)
 	if not act:
 		var d: Vector2 = m.position - h.position
@@ -658,14 +1028,12 @@ static func loose_step(p: Dictionary, dt: float) -> bool:
 			_lean(m, on, float(p["T"]), float(m.h2.acts()[int(m.h2.act["i"])]["hit"]) if on else 0.0, str(p["id"]), dt)
 	if m != null and is_instance_valid(m) and not m.dead and m.h2.act != null and is_same(m.h2.act, p.get("act")):
 		p["T"] = float(m.h2.act["t"])
-		if str(p["id"]) == "queen:home" and int(m.h2.a1.get("homing", 0)) == 1:
-			p["x"] = m.world.x
-			p["y"] = m.world.y
-			p["fx"] = m.face.x
-			p["fy"] = m.face.y
+		if str(p["id"]) in ["queen:drop", "queen:home"] and not p.has("lx") and float(p["T"]) >= float(m.h2.acts()[int(m.h2.act["i"])]["hit"]):
+			p["lx"] = m.world.x
+			p["ly"] = m.world.y
 	else:
 		p["T"] = float(p["T"]) + dt
-	return float(p["T"]) < 3.6
+	return float(p["T"]) < 5.0
 
 
 ## WHERE SHE STANDS IN HER FALL, `t` into it: the edge her pictures have 1.7 tiles behind her is further off in some layings; she staggers back to the true one,

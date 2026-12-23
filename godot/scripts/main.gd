@@ -11038,7 +11038,7 @@ func _b67_queen(boss: Monster, perch: Vector2, base: Vector2) -> Array:
 		var l0: float = boss.life
 		boss.hurt(30.0)
 		reach["said"] = "struck up out of sight in her dive: harmed %s" % (boss.life != l0)
-	await _b67_act(boss, "queen:dive", 4.0, [0.4, 0.9, 1.0, 1.4, 1.62, 1.9, 2.5], 0.0, Vector2.ZERO, {1.0: struck_up})
+	await _b67_act(boss, "queen:drop" if boss.h2.Anew2.QUEEN_ANEW else "queen:dive", 4.0, [0.4, 0.9, 1.0, 1.4, 1.62, 1.9, 2.5], 0.0, Vector2.ZERO, {1.0: struck_up})
 	said.append(reach["said"])
 	await _b67_act(boss, "queen:call", 4.0, [0.4, 0.85, 1.3], 1.0)
 	var flock := 0

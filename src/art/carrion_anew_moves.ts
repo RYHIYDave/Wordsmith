@@ -10,7 +10,7 @@ import { frameOf, mixn, paintCarrion, shackleOf } from './carrion_anew';
 import type { CDrawn, CFall, CLoose, CPose } from './carrion_anew';
 import { MANTLE, lifted, mixWing, standPose, wingBones } from './carrion_queen2';
 import type { WingPose } from './carrion_queen2';
-import { Q2_CALL, Q2_DIE, Q2_HOP, Q2_PACE, Q2_REEL } from './carrion_queen2_moves';
+import { Q2_CALL, Q2_DIE, Q2_REEL } from './carrion_queen2_moves';
 import { EIGHT_VIEW } from './facings_turn';
 import * as Q from './queen_scene';
 import { QA_DIVE, QA_ECLIPSE, QA_GUST, QA_RAKE, QA_TILE, queenActionPose } from './carrion_queen_action';
@@ -40,50 +40,47 @@ function beats(K: readonly Beat[], t: number): CPose {
 }
 const w_ = (P: CPose, o: Partial<CPose>): CPose => ({ ...P, ...o });
 
-// --- HER STAND: 2.0 s ----------------------------------------------------------------------------------------------------------------------------------------
-export const STAND_T = 2.0;
-/** Where her head is held, from when: where, the way her face points (one eye is on him), how far it is laid over. */
-const HEADS: readonly (readonly [number, V3, V3, number])[] = [
-  [0, [88, 27, 126], [0.62, 0.72, -0.3], -26],
-  [0.6, [95, -33, 113], [0.62, -0.72, -0.34], 30],
-  [1.3, [84, 16, 138], [0.7, 0.6, -0.2], -14],
-];
-const SNAP = 0.1;
+// --- HER STAND: 4.0 s ----------------------------------------------------------------------------------------------------------------------------------------
+// (THE OWNER, 23 Dec 2026, of her walk: “it’s too much movement, really jerky in the wings”: her wings lie folded along her back and stay there; she watches, with one slow
+// turn of her head)
+export const STAND_T = 4.0;
+/** Folded along her back, the tips crossed over her tail. */
+const FOLD: WingPose = { arm: [-0.93, 0.14, -0.12], fore: [0.97, 0.03, 0.2], hand: [-0.92, -0.35, -0.16], top: [0.05, 0.8, 0.6], tipTop: [0.02, 0.45, 0.9], open: 0.04, fan: 0.03 };
+/** Her wings folded, her left tip lying over her right; `up`: a breath at her shoulders, degrees. */
+const folded = (up = 0): [WingPose, WingPose] => [lifted({ ...FOLD, hand: [-0.92, -0.35, -0.1] }, up), lifted(FOLD, up)];
+const HEAD0: V3 = [86, 8, 132];
 export function stand(t: number): CPose {
-  const T = ((t % STAND_T) + STAND_T) % STAND_T, a = (T / STAND_T) * Math.PI * 2;
-  let i = HEADS.length - 1;
-  while (i > 0 && T < HEADS[i][0]) i--;
-  const A = HEADS[(i + HEADS.length - 1) % HEADS.length], B = HEADS[i], k = sm((T - B[0]) / SNAP);
-  const rouse = T > 1.45 && T < 1.9 ? sm(Math.min((T - 1.45) / 0.12, (1.9 - T) / 0.16)) : 0, sh = rouse * Math.sin(T * 70) * 1.4;
-  const W = { ...MANTLE, open: mixn(0.9, 1, rouse), fan: mixn(0.75, 1, rouse) }, tw = Math.max(0, Math.sin(a * 5)) ** 6;
-  // (her body: a slow heavy sway from foot to foot under a head that does not move)
-  return { ...(standPose(0) as CPose), body: [-3 + 5 * Math.sin(a), 5 * Math.sin(a + 0.8), 79 + 4 * Math.sin(2 * a)], pitch: 25 + 5 * Math.sin(a + 2), yaw: 5 * Math.sin(a + 0.8), roll: 5 * Math.sin(a + 0.8) + sh,
-    head: lerp3(A[1], B[1], k), look: norm(lerp3(A[2], B[2], k)), tilt: mixn(A[3], B[3], k), gape: 0.45 * rouse, cord: 0.1, tail: 0.35 + 0.6 * rouse, heat: 0.35 + 0.5 * rouse, lit: 1, ruffle: 0.2 + 0.8 * rouse,
-    wings: [lifted(W, 4 * tw + 4 * Math.sin(a * 2) + sh), lifted(W, 4 * tw + 4 * Math.sin(a * 2 + 1.4) - sh)], feet: [[4, 20, 0], [-3, -20, 0]], grasp: [0.3, 0.3] };
+  const T = ((t % STAND_T) + STAND_T) % STAND_T, a = (T / STAND_T) * Math.PI * 2, br = Math.sin(a * 2);
+  // (one eye on him; from 1.2 s slowly round to the other; back at 2.9)
+  const k = sm((T - 1.2) / 0.8) - sm((T - 2.9) / 0.8);
+  return { ...(standPose(0) as CPose), body: [-3, 0, 90 + 1.2 * br], pitch: 22 + 0.8 * br, yaw: 0, roll: 0,
+    head: lerp3(HEAD0, [82, -20, 136], k), look: norm(lerp3([0.72, 0.62, -0.3], [0.72, -0.62, -0.3], k)), tilt: mixn(-16, 18, k), gape: 0, cord: 0.12, tail: 0.25, heat: 0.4 + 0.1 * br, lit: 1, ruffle: 0.14 + 0.08 * br,
+    wings: folded(1.2 * br), feet: [[4, 20, 0], [-3, -20, 0]], grasp: [0.25, 0.25] };
 }
 const R = stand(0);
 
-// --- HER HOP: 0.6 s, at today's pace -----------------------------------------------------------------------------------------------------------------------------
-export const HOP_T = 0.6;
+// --- HER WALK: two long steps in 28 pictures at 30 a second, the rock going by at 3.75 tiles a second ----------------------------------------------------------------------
+export const HOP_T = 28 / 30, WALK_PACE = 3.75;
+/** Down so much of a step's round. */
+const DOWN_K = 0.6;
+export function hop(t: number): CPose {
+  const T = ((t % HOP_T) + HOP_T) % HOP_T, v = WALK_PACE * QA_TILE, ph = T / HOP_T, half = (v * HOP_T * DOWN_K) / 2;
+  // (a foot: 0 under her, taking her weight; it goes back with the rock; lifted, folded shut, swung from the hip, opened wide as it comes down)
+  const foot = (p0: number, y: number): { p: V3; g: number } => {
+    const p = ((p0 % 1) + 1) % 1;
+    if (p <= DOWN_K / 2 || p >= 1 - DOWN_K / 2) return { p: [-v * HOP_T * (p > 0.5 ? p - 1 : p), y, 0], g: 0 };
+    const k = (p - DOWN_K / 2) / (1 - DOWN_K);
+    return { p: [mixn(-half, half, sm(k)) + 5 * Math.sin(Math.PI * k), y * (1 - 0.18 * Math.sin(Math.PI * k)), 25 * Math.sin(Math.PI * k) ** 0.9], g: Math.sin(Math.PI * cl(k / 0.86)) };
+  };
+  const A = foot(ph, 19), B = foot(ph + 0.5, -19), side = Math.cos(ph * Math.PI * 2), dip = Math.cos(ph * Math.PI * 4);
+  // (her head hangs still in the air through half of each step, the rest of her going on under it; then slides forward to its next place)
+  const s2 = (ph * 2 + 0.275) % 1, far = (v * HOP_T * 0.55) / 4, hx = s2 < 0.55 ? far * (1 - (2 * s2) / 0.55) : far * (2 * sm((s2 - 0.55) / 0.45) - 1);
+  return w_(R, { body: [1, 4.5 * side, 89 + 2 * dip], pitch: 16, yaw: 4 * Math.sin(ph * Math.PI * 2), roll: 3.5 * side, head: [HEAD0[0] + 2 + hx, HEAD0[1], HEAD0[2] - 6], look: norm([0.78, 0.5, -0.3]), tilt: -14, cord: 0.15 + 0.1 * (s2 > 0.55 ? Math.sin((Math.PI * (s2 - 0.55)) / 0.45) : 0),
+    wings: folded(), feet: [A.p, B.p], grasp: [A.g, B.g], tail: 0.2, ruffle: 0.14 });
+}
 /** Her wings as hands: her wrists on the rock before her, her fingers folded back off it. */
 const PROP = (x: number): WingPose => ({ arm: [0.3 + 0.35 * x, 0.88, -0.32], fore: [0.12 + 0.55 * x, 0.12, -0.95], hand: [-0.72, 0.5, 0.42], top: [-0.5, 0.75, 0.3], tipTop: [-0.3, 0.6, 0.7], open: 0.62, fan: 0.42 });
 const SPRUNG: WingPose = { arm: [-0.15, 0.82, 0.55], fore: [-0.1, 0.96, 0.25], hand: [-0.4, 0.86, 0.1], top: [-0.62, 0, 0.8], tipTop: [-0.6, 0.1, 0.8], open: 1, fan: 0.85 };
-export function hop(t: number): CPose {
-  const T = ((t % HOP_T) + HOP_T) % HOP_T, L = Q2_PACE * QA_TILE * HOP_T, v = L / HOP_T, { off, land } = Q2_HOP;
-  const foot = (x0: number, y: number): V3 => {
-    if (T >= land) return [x0 + L / 4 - v * (T - land), y, 0];
-    if (T < off) return [x0 + L / 4 - v * (T + HOP_T - land), y, 0];
-    const k = (T - off) / (land - off);
-    return [mixn(x0 - L / 4, x0 + L / 4, sm(k)) + 14 * Math.sin(Math.PI * k), y, 24 * Math.sin(Math.PI * k) ** 0.8];
-  };
-  // (her hands come down as her feet leave the rock, she swings through between them, and they are off again as her feet land)
-  const p0 = -0.06, p1 = 0.3, on = Math.max(bump(T, p0 - 0.12, p1 + 0.1), bump(T - HOP_T, p0 - 0.12, p1 + 0.1)) ** 0.5, tt = T > 0.45 ? T - HOP_T : T, x = 1 - 1.5 * cl((tt - p0) / (p1 - p0));
-  const air = bump(T, off - 0.03, land + 0.02), gather = Math.max(bump(T, -0.12, off + 0.04), bump(T - HOP_T, -0.12, off + 0.04));
-  const W = mixWing(SPRUNG, PROP(x), on);
-  return w_(R, { body: [-2 + 9 * air - 6 * gather, 0, 72 + 24 * air - 6 * gather], pitch: 10 + 14 * air - 6 * gather, yaw: 0, roll: 0, head: [94 + 8 * gather, 4, 104 + 8 * air], look: norm([0.8, 0.5, -0.3]), tilt: -18, cord: 0.3 + 0.4 * gather, gape: 0.25 * gather,
-    wings: both(W), feet: [foot(8, 19), foot(2, -19)], grasp: [0.2 + 0.7 * air, 0.2 + 0.7 * air], tail: 0.4 + 0.5 * air, ruffle: 0.3 + 0.4 * air });
-}
-
 // --- HER RAKE: thrown back, hung, feet first, all of her behind two open claws ----------------------------------------------------------------------------------------
 const WALL: WingPose = { arm: [-0.28, 0.72, 0.66], fore: [-0.1, 0.9, 0.44], hand: [0.02, 0.86, 0.5], top: [-0.93, -0.05, 0.1], tipTop: [-0.95, 0, 0.12], open: 1, fan: 1 };
 const HEAVE: WingPose = { arm: [0.4, 0.85, -0.25], fore: [0.55, 0.75, -0.35], hand: [0.72, 0.5, -0.45], top: [0, 0.35, 0.94], tipTop: [0.2, 0.4, 0.9], open: 1, fan: 1 };
@@ -155,28 +152,50 @@ const GUST: Beat[] = (() => {
     [QA_GUST.long, R]];
 })();
 
-/** HER DIVE: off the rock on her hands, up as an arrow turning about itself; down claws first with her wings torn up over her; and all of her falls onto it: breast, wings and beak on the
- * rock. She wrenches one claw out, then the other, and goes home in one bound, backward. */
-const DV = QA_DIVE.strikeX, IN: [V3, V3] = [[DV + 10, 16, 0], [DV + 6, -16, 0]];
-const under = (b: V3, dx = 6, dz = -72): [V3, V3] => [add(b, [dx, 15, dz]), add(b, [dx - 5, -15, dz + 5])];
-const DIVEK: Beat[] = (() => {
-  const up = (b: V3, pitch: number, roll: number, W: WingPose, o: Partial<CPose> = {}): CPose => Pz(b, pitch, 0, roll, add(b, [30 + (78 - pitch) * 0.6, 0, 92 - (78 - pitch) * 0.5]), [0.35, 0, 0.94], W, under(b, -8), { gape: 0.2, ...o });
-  const aim = (b: V3): CPose => Pz(b, -44, 0, 0, add(b, [52, 0, -34]), [0.6, 0, -0.8], ARROW, [add(b, [-50, 14, 30]), add(b, [-54, -14, 34])], { wingPitch: 40, cord: 1, gape: 0.7, heat: 1, ruffle: 0 });
+/** Wide and still, as she glides; her hands a little up. */
+const WIDE: WingPose = { arm: [0.02, 0.97, 0.2], fore: [0.16, 0.98, 0.1], hand: [-0.02, 0.98, 0.2], top: [-0.16, 0, 0.98], tipTop: [-0.12, -0.1, 0.98], open: 1, fan: 1 };
+/** Thrown up over her back, before the beat. */
+const HIGHUP: WingPose = { arm: [-0.12, 0.5, 0.86], fore: [-0.02, 0.62, 0.78], hand: [0.05, 0.5, 0.86], top: [-0.96, 0, 0.1], tipTop: [-0.96, 0, 0.1], open: 1, fan: 1 };
+/** HER GLIDE (a way too long to walk): one great beat, and low over the rock on wide still wings, her feet hanging; braked, and folded as she lands. Off for 16 pictures; one held; down
+ * for 18. */
+export const GLIDE = { off: 16, land: 18, n: 36, touch: 27 } as const;
+const GLIDEK: Beat[] = (() => {
+  const on = Pz([4, 0, 98], 4, 0, 0, [98, 4, 112], [0.9, 0.35, -0.3], WIDE, [[-34, 15, 46], [-42, -15, 43]], { gape: 0, cord: 0.25, tail: 0.7, heat: 0.5, ruffle: 0.1, grasp: [0.75, 0.75], tilt: -10 });
   return [[0, R],
-    [f(6), Pz([10, 0, 50], -6, 0, 0, [90, 0, 60], [1, 0, -0.35], PROP(0.7), DOWNF, { cord: 0.7 })],
-    [f(10), Pz([4, 0, 92], 46, 0, 0, [54, 0, 164], [0.7, 0, 0.6], HEAVE, [[2, 19, 0], [-5, -19, 0]]), 'out'],
-    [f(15), up([-4, 0, 176], 78, 50, ARROW)], [f(20), up([-6, 0, 286], 80, 140, ARROW)], [f(25), up([-4, 0, 340], 40, 175, SPRUNG)],
-    [QA_DIVE.hold[0], aim([8, 0, 338])], [QA_DIVE.hold[1], aim([12, 0, 336])],
-    [f(47), Pz([DV - 52, 0, 190], 66, 0, 0, [DV - 6, 0, 262], [0.8, 0, -0.6], STREAM, [[DV - 8, 18, 124], [DV - 12, -18, 130]], { gape: 1, grasp: [0, 0], cord: 1, heat: 1 }), 'lin'],
-    [QA_DIVE.hit, Pz([DV - 20, 0, 82], 50, 0, 0, [DV + 34, 0, 154], [1, 0, -0.7], mixWing(STREAM, WALL, 0.6), IN, { gape: 1, grasp: [0.6, 0.6], cord: 1, heat: 1, ruffle: 1, tail: 1 }), 'lin'],
-    [f(50), Pz([DV - 6, 0, 44], 0, 0, 0, [DV + 86, 0, 26], [1, 0, -0.75], SLAMMED, IN, { gape: 0.5, grasp: [1, 1], cord: 1, heat: 1, ruffle: 1, tail: 1 }), 'out'],
-    [f(54), Pz([DV - 8, 0, 48], 3, 0, 0, [DV + 80, 0, 36], [1, 0, -0.6], lifted(SLAMMED, 4), IN, { gape: 0.2, grasp: [1, 1], tail: 1 })],
-    [f(58), Pz([DV - 26, 8, 68], 24, 14, 22, [DV + 48, 20, 112], [1, 0.4, -0.4], [PROP(0.9), WALL], [IN[0], [DV - 18, -26, 44]], { grasp: [1, 0.2] })],
-    [f(62), Pz([DV - 44, 0, 84], 34, 0, -8, [DV + 24, 0, 146], [1, 0, -0.5], PROP(1), [[DV - 24, 20, 30], [DV - 34, -20, 24]], { grasp: [0.2, 0.2] })],
-    [f(69), Pz([DV * 0.42, 0, 134], 54, 0, 0, [DV * 0.42 + 52, 0, 206], [1, 0, -0.65], lifted(WALL, -14), [[DV * 0.42 + 40, 20, 84], [DV * 0.42 + 32, -20, 76]], { grasp: [0, 0] }), 'out'],
-    [f(75), Pz([0, 0, 92], 34, 0, 0, [66, 0, 148], [1, 0, -0.5], lifted(WALL, -26), [[20, 20, 18], [12, -20, 14]], { grasp: [0.1, 0.1] }), 'in'],
-    [QA_DIVE.home, Pz([-4, 0, 58], 6, 0, 0, [82, 4, 88], [1, 0.2, -0.35], mixWing(SLAMMED, SPRUNG, 0.6), DOWNF, { grasp: [1, 1] })],
-    [QA_DIVE.long, R]];
+    [f(8), Pz([4, 0, 58], 8, 0, 0, [88, 4, 92], [0.9, 0.3, -0.2], HIGHUP, DOWNF, { gape: 0, cord: 0.3, ruffle: 0.2, grasp: [0.9, 0.9] })],
+    [f(12), Pz([8, 0, 88], 20, 0, 0, [92, 4, 124], [0.9, 0.3, -0.2], lifted(WIDE, -34), [[-10, 18, 14], [-22, -18, 18]], { gape: 0, cord: 0.3 }), 'in'],
+    [f(GLIDE.off), on], [f(GLIDE.land), on],
+    [f(23), Pz([-10, 0, 88], 34, 0, 0, [72, 4, 142], [0.9, 0.3, -0.4], WALL, [[22, 19, 22], [14, -19, 25]], { gape: 0, cord: 0.3, tail: 1, grasp: [0, 0] })],
+    [f(GLIDE.touch), Pz([-4, 0, 60], 14, 0, 0, [84, 6, 100], [0.8, 0.5, -0.3], mixWing(WALL, FOLD, 0.35), DOWNF, { gape: 0, cord: 0.2, grasp: [0.4, 0.4], tail: 0.6 })],
+    [f(GLIDE.n - 1), R]];
+})();
+
+/** THE DROP (the owner, 23 Dec 2026: “I’d like a move where she flies way up and you see a small shadow that gets bigger as she dives and slams into the ground”). Her pictures: down on her
+ * haunches, her whole wing up, ONE beat (`beat`), and straight up out of the picture (`gone`); then nothing of her, as long as the game likes; she comes in through the top of it feet first (`back`) and the ground
+ * breaks (`hit`); to her knees in it, thrown open, she tears at it for a second; out (`free`), and folds. */
+export const DROP = { beat: f(13), gone: f(24), back: f(26), hit: f(29), free: f(59), long: f(72) } as const;
+const DIVEK: Beat[] = (() => {
+  const up = (z: number, W: WingPose, roll = 0): CPose => Pz([0, 0, z], 82, 0, roll, [14, 0, z + 98], [0.15, 0, 1], W, [[-14, 11, z - 74], [-18, -11, z - 78]], { gape: 0.1, cord: 1, ruffle: 0, grasp: [1, 1], tail: 0.3 });
+  const down = (z: number): CPose => Pz([-6, 0, z], 64, 0, 0, [30, 0, z + 84], [0.7, 0, -0.72], STREAM, [[14, 17, z - 78], [8, -17, z - 74]], { gape: 1, cord: 1, heat: 1, ruffle: 0, grasp: [0, 0], tail: 0.2 });
+  const IN_: [V3, V3] = [[8, 20, -36], [0, -20, -36]], at = (b: V3, pitch: number, roll: number, head: V3, look: V3, W: WingPose | [WingPose, WingPose], o: Partial<CPose> = {}): CPose => Pz(b, pitch, 0, roll, head, look, W, IN_, { grasp: [1, 1], ...o });
+  return [[0, R],
+    [f(5), Pz([2, 0, 50], 2, 0, 0, [84, 0, 64], [0.9, 0, 0.3], mixWing(FOLD, HIGHUP, 0.55), DOWNF, { gape: 0, cord: 0.6, grasp: [1, 1] })],
+    [f(9), Pz([0, 0, 54], 16, 0, 0, [70, 0, 98], [0.7, 0, 0.7], HIGHUP, DOWNF, { gape: 0.2, cord: 0.9, grasp: [1, 1], ruffle: 0.8, tail: 1 })],
+    [DROP.beat, Pz([2, 0, 98], 44, 0, 0, [54, 0, 176], [0.4, 0, 0.9], lifted(WIDE, -42), [[-2, 18, 18], [-8, -18, 16]], { gape: 0.3, cord: 1, grasp: [1, 1], ruffle: 0.6, tail: 1 }), 'in'],
+    [f(16), up(196, mixWing(lifted(WIDE, -42), ARROW, 0.7), 20), 'lin'], [f(20), up(450, ARROW, 100), 'in'], [DROP.gone, up(800, ARROW, 200), 'lin'], [f(25), up(800, ARROW, 200)],
+    [DROP.back, down(690), 'lin'], [f(28), down(230), 'lin'],
+    [DROP.hit, at([-4, 0, 60], 34, 0, [52, 0, 116], [0.9, 0, -0.6], mixWing(STREAM, WIDEST, 0.45), { gape: 1, heat: 1, ruffle: 1, tail: 1 }), 'lin'],
+    // (all her weight comes after her: down to the breast, her wings flung wide on the ground; and up)
+    [f(31), at([6, 0, 34], -4, 0, [96, 0, 22], [1, 0, -0.6], lifted(SLAMMED, 6), { gape: 0.8, heat: 1, ruffle: 1, tail: 1 }), 'out'],
+    [f(36), at([-4, 0, 56], 42, 0, [50, 0, 136], [0.7, 0, 0.5], WIDEST, { gape: 0.9, heat: 1, ruffle: 0.9, tail: 1 })],
+    // (stuck: she heaves to one side, and to the other, her neck thrashing)
+    [f(42), at([-8, 9, 60], 34, 20, [54, 34, 124], [0.7, 0.6, -0.2], [lifted(WIDEST, 14), lifted(WIDEST, -34)], { gape: 0.5, cord: 0.7 })],
+    [f(49), at([-4, -9, 60], 34, -20, [54, -34, 124], [0.7, -0.6, -0.2], [lifted(WIDEST, -34), lifted(WIDEST, 14)], { gape: 0.6, cord: 0.7 })],
+    [f(55), at([0, 0, 48], 12, 0, [76, 0, 80], [0.9, 0, 0.1], HIGHUP, { gape: 0.3, cord: 0.9 })],
+    [DROP.free, Pz([-4, 0, 82], 30, 0, 0, [62, 0, 136], [0.9, 0, -0.1], lifted(WIDE, -36), [[4, 19, 0], [-4, -19, 0]], { gape: 0.8, cord: 1, grasp: [1, 1] }), 'in'],
+    [f(63), Pz([-6, 0, 100], 30, 0, 0, [62, 2, 146], [0.9, 0.2, -0.3], lifted(WIDE, 8), [[8, 19, 26], [-6, -19, 30]], { gape: 0.3 })],
+    [f(67), Pz([-4, 0, 62], 14, 0, 0, [84, 5, 100], [0.8, 0.4, -0.3], mixWing(WALL, FOLD, 0.4), DOWNF, { gape: 0, cord: 0.3 })],
+    [DROP.long, R]];
 })();
 
 /** HER CALL: to one side, to the other, to the sky. Before each she rears and draws breath, her neck in its crook; then breast, wings and neck go down and out together, her wings flat on
@@ -208,10 +227,11 @@ const REELK: Beat[] = [[0, R],
   [0.22, Pz([-8, 2, 66], 12, 8, 6, [92, 12, 92], [1, 0.1, -0.4], [SPRUNG, FLUNGOUT], [[2, 24, 0], [-16, -24, 0]], { gape: 0.6, ruffle: 0.8, cord: 0.8 })], [Q2_REEL, R]];
 
 const OWN: Readonly<Record<string, { K: Beat[]; hold?: readonly [number, number]; shake: number }>> = {
-  gust: { K: GUST, hold: QA_GUST.hold, shake: 2.6 }, dive: { K: DIVEK, hold: QA_DIVE.hold, shake: 2 }, call: { K: CALLK, hold: [f(35), f(40)], shake: 3 }, eclipse: { K: ECLK, hold: [f(28), f(50)], shake: 1.6 }, reel: { K: REELK, shake: 0 } };
+  gust: { K: GUST, hold: QA_GUST.hold, shake: 2.6 }, dive: { K: DIVEK, hold: [f(33), f(57)], shake: 2.4 }, glide: { K: GLIDEK, shake: 0 }, call: { K: CALLK, hold: [f(35), f(40)], shake: 3 }, eclipse: { K: ECLK, hold: [f(28), f(50)], shake: 1.6 }, reel: { K: REELK, shake: 0 } };
 function own(move: string, t: number): CPose {
   const { K, hold, shake } = OWN[move], P = beats(K, t);
   if (!hold) return P;
+  if (move === 'dive' && t > DROP.hit - 1e-4 && t < DROP.free - 1e-4) P.sunk = true;
   // (held, she shakes: what is wound up in her; on her opened wings after the Eclipse too)
   const h = Math.max(sm((t - hold[0]) * 12) * (1 - sm((t - hold[1] + 0.05) * 18)), move === 'eclipse' ? bump(t, f(53), f(70)) * 1.6 : 0), s = Math.sin(t * 37) * shake * h;
   return { ...P, wings: [lifted(P.wings[0], s), lifted(P.wings[1], -s)], head: add(P.head, [0, 0, s * 0.5]) };
@@ -244,7 +264,7 @@ function die(t: number): { P: CPose; fall?: CFall } {
 }
 
 // --- BY NAME ------------------------------------------------------------------------------------------------------------------------------------------------------
-const LONG: Record<string, number> = { idle: STAND_T, walk: HOP_T, attack: QA_RAKE.long, reel: Q2_REEL, gust: QA_GUST.long, dive: QA_DIVE.long, call: Q2_CALL.long, eclipse: QA_ECLIPSE.long, fall: DIE.long };
+const LONG: Record<string, number> = { idle: STAND_T, walk: HOP_T, attack: QA_RAKE.long, reel: Q2_REEL, gust: QA_GUST.long, dive: DROP.long, glide: f(GLIDE.n), call: Q2_CALL.long, eclipse: QA_ECLIPSE.long, fall: DIE.long };
 /** No leg longer than it is: a foot too far off is nearer. */
 function sound(P: CPose): CPose {
   const [F, l, u] = frameOf(P), foot = (i: 0 | 1): V3 => { const hip = add(P.body, add(mul(F, -8), add(mul(l, i ? -11 : 11), mul(u, -10)))), a = add(P.feet[i], [0, 0, 6]), v = sub(a, hip), d = len(v); return d <= 89 ? P.feet[i] : add(add(hip, mul(v, 89 / d)), [0, 0, -6]); };
@@ -265,13 +285,14 @@ export function carrionPose(list: string, t: number, other = false): { P: CPose;
 export interface CList { fps: number; n: number; own: readonly number[] }
 const every = (n: number, ...r: readonly (readonly [number, number])[]): number[] => { const o: number[] = []; let i = 0; for (const [to, by] of r) for (; i < to; i += by) o.push(i); return o.filter((v) => v < n); };
 export const CQ_LISTS: Readonly<Record<string, CList>> = {
-  idle: { fps: 15, n: 30, own: [0, 2, 4, 6, 8, 9, 11, 13, 15, 17, 19, 20, 22, 24, 26, 28] },
-  walk: { fps: 20, n: 12, own: every(12, [12, 1]) },
+  // (her head turning, every picture; still, one in five)
+  idle: { fps: 15, n: 60, own: every(60, [18, 5], [31, 1], [43, 5], [56, 1], [60, 5]) },
+  walk: { fps: 30, n: 28, own: every(28, [28, 1]) },
+  glide: { fps: 30, n: 36, own: every(36, [17, 1], [18, 2], [36, 1]) },
   attack: { fps: 30, n: 57, own: every(57, [18, 3], [30, 4], [37, 1], [57, 3]) },
   reel: { fps: 30, n: 15, own: every(15, [15, 2]) },
   gust: { fps: 30, n: 61, own: every(61, [14, 3], [29, 4], [38, 1], [61, 3]) },
-  // (up out of sight she hardly moves)
-  dive: { fps: 30, n: 85, own: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 21, 24, 28, 34, 40, 46, 47, 48, 49, 50, 52, 54, 56, 58, 60, 62, 64, 66, 69, 72, 75, 77, 79, 82] },
+  dive: { fps: 30, n: 73, own: every(73, [6, 2], [23, 1], [25, 3], [33, 1], [54, 2], [68, 1], [73, 2]) },
   call: { fps: 30, n: 52, own: [0, 3, 6, 8, 10, 11, 12, 13, 15, 17, 19, 21, 22, 23, 24, 26, 28, 30, 32, 33, 34, 35, 38, 41, 43, 45, 48, 50] },
   eclipse: { fps: 30, n: 91, own: every(91, [24, 3], [50, 4], [56, 1], [91, 4]) },
   fall: { fps: 20, n: 61, own: every(61, [16, 2], [22, 1], [32, 2], [61, 2]) },

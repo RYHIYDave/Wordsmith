@@ -68,11 +68,11 @@ const FOE := Color("#ff8a3a")
 
 
 func gait() -> Dictionary:
-	return GAIT
+	return Anew2.GAIT if Anew2.QUEEN_ANEW else GAIT
 
 
 func acts() -> Array:
-	return ACTS
+	return Anew2.ACTS if Anew2.QUEEN_ANEW else ACTS
 
 
 ## viewIndex: which of her four ways round shows one facing `f`.
@@ -117,6 +117,8 @@ func life_floor(m) -> float:
 func tick(m, dt: float, dist: float, hero) -> bool:
 	if not a1.has("flock"):
 		_keep_flock(m)
+	if Anew2.QUEEN_ANEW:
+		return Anew2.tick(self, m, dt, dist, hero)
 	# (she holds her ground: what jostles her moves her no more than a little, and she is back on her spot at once)
 	var jolt: float = m.world.distance_to(_spot())
 	if jolt > 0.0 and jolt <= float(QN["hold"]) and mode != "walk":
@@ -197,16 +199,18 @@ func _any_ready(m, dist: float, hero) -> bool:
 		return false
 	if not (dist < 16.0 and m.sees_hero(hero)):
 		return false
-	for i in ACTS.size():
-		var a: Dictionary = ACTS[i]
+	for i in acts().size():
+		var a: Dictionary = acts()[i]
 		if not a.get("forced", false) and cds[i] <= 0.0 and dist >= float(fear_a(m, a, "near")) and dist <= float(fear_a(m, a, "far")) and can(m, a, dist, true):
 			return true
 	return false
 
 
 func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
+	if Anew2.QUEEN_ANEW and not Anew2.may(self, m, a, _dist):
+		return false
 	# (in her Eclipse's dark, her rake alone; and never two Eclipses at once)
-	if eclipse_now(m.mgr.perils) != null and a["id"] != "queen:rake" and not a.get("forced", false):
+	if eclipse_now(m.mgr.perils) != null and a["id"] != "queen:rake" and not a.get("forced", false) and not (Anew2.QUEEN_ANEW and a["id"] == "queen:gust"):
 		return false
 	if a["id"] == "queen:call":
 		return _flock_alive(m) <= int(QN["call"]["most"]) - 2
@@ -229,23 +233,39 @@ func start(m, a: Dictionary, _hero) -> void:
 	if m.art != null and m.art.lazy:
 		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	# (her attack, her family's: the vulture's; game.ts atkSound, a boss's at 0.9)
-	# (PAINTED ANEW HER VOICE IS RARE: she cries as she comes, in her first Eclipse, as a quarter of her life goes, and as she dies. Else her wings are heard)
+	# (PAINTED ANEW HER VOICE IS RARE: she cries as she comes, in her first Eclipse, as a quarter of her life goes, and as she dies)
 	if Anew2.QUEEN_ANEW:
-		if a["id"] in ["queen:dive", "queen:home"]:
-			sound(m, "gust", 0.45)
+		Anew2.begun(self, m, a)
 	else:
 		m.mgr.voice("atkVulture", 0.25, linear_to_db(0.9))
 	if a["id"] in ["queen:dive", "queen:gust", "queen:home", "queen:eclipse"] and not Anew2.QUEEN_ANEW:
 		sound(m, "boss_roar", 0.4)
 	# (what she will strike marked on the rock, while she acts: queen_marks.gd)
-	if a["id"] in ["queen:rake", "queen:gust", "queen:dive", "queen:home"]:
+	if a["id"] in ["queen:rake", "queen:gust", "queen:dive", "queen:home", "queen:drop"]:
 		peril(m, "queen:marks", m.world, {"dur": 1e9, "act": act})
 	# (painted anew: the dust, the feathers and the fire her moves throw off)
 	if Anew2.QUEEN_ANEW:
 		peril(m, "queen:loose", m.world, {"dur": 1e9, "act": act, "id": a["id"], "T": 0.0, "fx": m.face.x, "fy": m.face.y})
 
 
+## (painted anew, her drop: out of it before its end, she is where she was last over the rock)
+func broken(m, _a: Dictionary, _hero) -> void:
+	if Anew2.QUEEN_ANEW:
+		a1["hx"] = m.world.x
+		a1["hy"] = m.world.y
+
+
+## (painted anew her gust is ready again after 5 s: her profile has it after 2)
+func fear_a(m, a: Dictionary, key: String):
+	if Anew2.QUEEN_ANEW and key == "cooldown" and a.get("id", "") == "queen:gust":
+		return a["cooldown"]
+	return super.fear_a(m, a, key)
+
+
 func end(m, a: Dictionary, _hero) -> void:
+	if Anew2.QUEEN_ANEW:
+		Anew2.ended(self, m, a)
+		return
 	# (QUEEN_ROAM: a move made, she is soon off to another spot; home, she stays)
 	if a["id"] == "queen:home":
 		a1["home"] = 1
@@ -254,6 +274,9 @@ func end(m, a: Dictionary, _hero) -> void:
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
+	if Anew2.QUEEN_ANEW and a["id"] in ["queen:drop", "queen:home"]:
+		Anew2.dropping(self, m, a, t0, t1, _dt, hero)
+		return
 	match str(a["id"]):
 		"queen:rake":
 			if not crossed(t0, t1, a["hit"]):
@@ -367,8 +390,10 @@ func died(m) -> void:
 func reachable(_m) -> bool:
 	if act == null:
 		return true
-	var id: String = ACTS[act["i"]]["id"]
+	var id: String = acts()[act["i"]]["id"]
 	var t: float = act["t"]
+	if Anew2.QUEEN_ANEW:
+		return not (id in ["queen:drop", "queen:home"] and t >= Anew2.UP and t < float(acts()[act["i"]]["hit"]) - 0.07)
 	return not ((id == "queen:dive" or id == "queen:home") and t >= float(DIVE["up"][0]) and t < float(DIVE["up"][1]))
 
 
@@ -379,7 +404,14 @@ func flash_k(_m) -> float:
 
 ## Her death is her fall (queen_marks.gd): nothing of her lies on the eyrie after, for she has gone down the drop.
 func shown(m) -> Dictionary:
+	if Anew2.QUEEN_ANEW and not m.dead:
+		return Anew2.showing(self, m)
 	return {"hide": true} if m.dead else {}
+
+
+## (painted anew, gliding: over what is on the ground)
+func aloft(_m) -> bool:
+	return mode == "glide"
 
 
 # --- her sums (art/carrion_queen_action_fx.ts) ---
