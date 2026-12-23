@@ -23,6 +23,7 @@ const MOSSS = R('#070b1c', '#0b1428', '#0f2033', '#17303a');
 const WATER = R('#12163a', '#1e2655', '#313c74', '#505a96', '#8184b8', '#bdb4d4', '#f6dfc4');
 /** LEAVES: black depth, blue shade, green, yellow where the light comes through; and the sky lying on the wet ones. */
 export const LEAF = R('#060a18', '#0a1530', '#0f2a3a', '#17452f', '#2b672c', '#5b8f2e', '#a4bd3a', '#ecdf66');
+const STEAM = R('#5a6c8c', '#a4a88c', '#e0d08c', '#fff0b0');
 const SHEEN = R('#5c6cae', '#a3aee4', '#e4e6fa');
 
 const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
@@ -41,6 +42,8 @@ export class Scene {
   readonly rgb: Uint8ClampedArray;
   readonly z: Float32Array;
   readonly dark: Uint8Array;
+  /** The shade of something great that falls: it lies on whoever stands in it too. */
+  deep: Uint8Array | null = null;
   constructor(readonly w: number, readonly h: number) {
     this.rgb = new Uint8ClampedArray(w * h * 4);
     this.z = new Float32Array(w * h).fill(-Infinity);
@@ -68,7 +71,7 @@ export class Scene {
 }
 
 // ------------------------------------------------------------------------------------------------ WHAT IS SCULPTED, LAID IN
-export interface Placed { d: Drawn; ax: number; ay: number; x: number; y: number; lift?: number; sink?: number; fog?: number; cast?: boolean }
+export interface Placed { d: Drawn; ax: number; ay: number; x: number; y: number; lift?: number; sink?: number; fog?: number; cast?: boolean; sunlit?: boolean }
 const nearOf = (p: Drawn, k: number, sy: number): number => {
   const z = p.z, w = p.px.w;
   if (Number.isFinite(z[k])) return z[k];
@@ -95,6 +98,11 @@ export function lay(S: Scene, p: Placed, haze: RGB = [12, 24, 46]): void {
     if (p.sink !== undefined && (n - 1.5 * sy) / 2 < p.sink * (0.5 + vn(X / 9, Y / 9, 61))) continue;
     const c: [number, number, number] = [px.d[k * 4], px.d[k * 4 + 1], px.d[k * 4 + 2]];
     if (fog) for (let i = 0; i < 3; i++) c[i] += (haze[i] - c[i]) * fog;
+    if (S.deep && !p.sunlit) {
+      // (from this dot along the sun's way down to the ground: is that in the great shade?)
+      const h = Math.max(0, (n - 1.5 * sy) / 2) + lift, gx = Math.round(X + h * CAST[0]), gy = Math.round(Y + Math.max(0, (n - 1.5 * sy) / 2) + h * CAST[1]);
+      if (gx >= 0 && gy >= 0 && gx < S.w && gy < S.h && S.deep[gy * S.w + gx]) { c[0] = c[0] * 0.6 + 14; c[1] = c[1] * 0.6 + 11; c[2] = c[2] * 0.68 + 30; }
+    }
     S.at(X, Y - lift, n + base + lift * 0.5, c);
   }
 }
@@ -294,24 +302,29 @@ export function shafts(S: Scene, list: readonly (readonly [x: number, y: number,
       // (it lands as a torn patch, not on a line)
       const end = t * 9 - 0.55 - Math.abs(u) ** 2 * 0.5 + (vn(x / 13, y / 7, 53) - 0.5) * 0.9;
       if (bar < 0.44 || end < 0 || Math.abs(u) > 0.95 - 0.3 * vn(j / 9, lx, 52)) continue;
-      const p = k * (0.3 + (bar - 0.44) * 1.6) * (1 - t * 0.45) * (1 - Math.abs(u) ** 3) * Math.min(1, 0.4 + end);
+      // (it does not end on the ground: it frays out, and only leaves and steam still hold it there)
+      if (x < 0 || x >= S.w || y < 0 || y >= S.h) continue;
+      const g0 = (y * S.w + x) * 4, leafy = S.rgb[g0 + 1] > S.rgb[g0] * 1.12, fray = step(0, 0.34, t + (vn(x / 16, y / 6, 54) - 0.62) * 0.3);
+      const p = k * (0.3 + (bar - 0.44) * 1.6) * (1 - t * 0.45) * (1 - Math.abs(u) ** 3) * Math.min(1, 0.4 + end) * (leafy ? 0.35 + 0.9 * fray : fray * 0.85);
       const q = Math.round(p * 4 + dither(x, y) * 1.0) / 4;
       if (q <= 0 || x < 0 || x >= S.w || y < 0 || y >= S.h) continue;
       const o = (y * S.w + x) * 4;
       S.rgb[o] += (255 - S.rgb[o]) * q * 0.52; S.rgb[o + 1] += (232 - S.rgb[o + 1]) * q * 0.46; S.rgb[o + 2] += (128 - S.rgb[o + 2]) * q * 0.22;
     }
   }
+  // (steam where it warms the wet green: low, torn, gold on the side of the light)
+  for (const [lx, ly, wide, , k] of list) for (const [dx, dy, s] of [[-0.5, -8, 1], [0.35, 4, 0.7]] as const) smoke(S, lx + dx * wide, ly + dy, 54 * s, wide * 0.75 * s, 11 + Math.round(lx + dx * 10) % 7, 1e9, 0.3 * k, -0.35, STEAM, 1);
 }
 /** SMOKE from a fire: torn, blue, leaning to the right as it climbs; the sun on its left. */
-export function smoke(S: Scene, x: number, y: number, high: number, wide: number, seed: number, near: number, thick = 0.75, lean = 0.5, c: readonly RGB[] = R('#3e4478', '#5f669c', '#8f93c0', '#c4c0d8')): void {
+export function smoke(S: Scene, x: number, y: number, high: number, wide: number, seed: number, near: number, thick = 0.75, lean = 0.5, c: readonly RGB[] = R('#3e4478', '#5f669c', '#8f93c0', '#c4c0d8'), gone = 0.45): void {
   for (let j = 0; j < high; j++) {
     const t = j / high, w = wide * (0.16 + t * 0.95), cx = x + lean * j * (0.5 + t * 0.7) + Math.sin(j / 23 + seed) * 7 * t;
     for (let i = -w * 1.3; i <= w * 1.3; i++) {
       const X = Math.round(cx + i), Y = Math.round(y - j), u = i / w;
       const n = vn((X + j * 0.3) / 24, Y / 17, 61 + seed) * 0.55 + vn(X / 9, Y / 7, 62 + seed) * 0.3 + vn(X / 3.4, Y / 3, 63) * 0.15;
-      const d = n + 0.42 - Math.abs(u) ** 2 * 0.55 - t * 0.3;
+      const d = n + 0.42 - Math.abs(u) ** 2 * 0.55 - t * (gone > 0.5 ? 0.62 : 0.3);
       if (d < 0.42) continue;
-      const a = Math.min(thick, (d - 0.42) * 5) * (1 - t * 0.45), q = Math.round(a * 5 + dither(X, Y) * 0.8) / 5;
+      const a = Math.min(thick, (d - 0.42) * 5) * (1 - t * gone), q = Math.round(a * 5 + dither(X, Y) * 0.8) / 5;
       if (q <= 0) continue;
       const lit = vn((X + 5) / 13, (Y + 5) / 10, 64 + seed) - vn((X - 5) / 13, (Y - 5) / 10, 64 + seed);
       if (X < 0 || Y < 0 || X >= S.w || Y >= S.h || S.z[Y * S.w + X] > near) continue;
@@ -538,4 +551,71 @@ export function cart(yaw: number, k = 1.25): Thing {
   for (const s of [1, -1]) { const c: V3 = [-4, s * 21, 12]; for (let i = 0; i < 18; i++) { const p = (a: number, r: number): V3 => T([c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r]); g.beam(iron, 'tyre' + s, p((i / 18) * TAU, 16), p(((i + 1) / 18) * TAU, 16), 1.9, 1.5, [0, 1, 0]); if (i % 3 === 0) g.beam(post, 'spk' + s + (i % 9), p((i / 18) * TAU, 2), p((i / 18) * TAU, 15), 1.1, 1.2, [0, 1, 0]); } g.ell(post, 'nave' + s, T(c), [3.4, 4, 3.4], 0.2); }
   for (const [y, z] of [[-7, 22], [7, 22], [0, 33]] as const) g.log(log, 'ld' + y, T([-38, y, z]), T([34, y, z]), 6.6, 6.2);
   return thing(g, { w: 300, h: 240, ax: 150, ay: 160 });
+}
+/** THE GREAT TREE AS IT GOES: `long` from where it tore to its tip, as thick as a house; its foot at (0, 0, low), its head `high` over the ground, a little nearer
+ * the eye by `near`. Bark, moss, the creepers that held it torn off and flying, its first boughs. Seen from its side, falling right. The leaves are laid in by `crown`. */
+export interface Falling { t: Thing; at: (t: number) => V3; r: (t: number) => number; boughs: readonly (readonly V3[])[] }
+export function falling(long: number, low: number, high: number, near: number, r0: number, seed: number): Falling {
+  const g = new Fig(90), at = (t: number): V3 => [long * t, -near * t, lerp(low, high, t)], r = (t: number): number => r0 * (1 - 0.34 * t);
+  const m = g.sc.mat({ ramp: BARK, paint: barky(1.35, 0.4, seed) }), raw = g.sc.mat({ ramp: RAW, crease: 0.2, paint: (h) => (vnoise([h.p[0] * 0.25, h.p[1] * 0.25, h.p[2] * 1.6], 3, seed) < 0.36 ? shadeOf(RAW, h.tone - 1) : null) }), v = g.sc.mat({ ramp: BARKG, paint: (h) => (mod(h.p[2] * 0.5 + h.p[0], 7) < 1.2 ? shadeOf(BARKG, h.tone - 1) : null) });
+  g.floor = false;
+  g.log(m, 'trunk', at(0), at(0.3), r(0), r(0.3), 4, 'bark');
+  for (let i = 1; i < 6; i++) g.cone(m, 'trunk', at(i / 6), at((i + 1) / 6), r(i / 6), r((i + 1) / 6), 14);
+  const ax = norm(sub(at(1), at(0))), S0 = norm(cross(ax, [0, 0, 1])), U = norm(cross(S0, ax));
+  // (torn, not sawn through: raw wood ripped far up its side toward us, long splinters at the foot)
+  g.ell(raw, 'heart', at(0.0), [r0 * 0.3, r0 * 0.95, r0 * 0.95], 2);
+  // (slabs and splinters, none like its neighbour: some broad as a door, bent the way they were pulled)
+  for (let i = 0; i < 26; i++) {
+    const h = (n: number): number => hash(seed, i, n), a = i * 2.4, k = 0.25 + 0.65 * h(1), q = add(mul(S0, Math.cos(a)), mul(U, Math.sin(a))), t = cross(ax, q), b = add(at(0.01), mul(q, r0 * k)), l = r0 * (0.35 + 1.5 * h(2) ** 2), w = r0 * (0.1 + 0.24 * h(3)), bow = mul([0, 0, -1] as V3, l * 0.3 * h(4));
+    const e = add(add(b, mul(ax, -l * 0.6)), mul(bow, 0.4)), tip = add(add(b, mul(ax, -l)), add(bow, mul(t, w * (h(5) - 0.5))));
+    g.tri(raw, 'spl' + i, add(b, mul(t, w)), add(b, mul(t, -w)), add(e, mul(t, w * 0.55)), r0 * 0.04, 0.5); g.tri(raw, 'spl' + i, add(b, mul(t, -w)), add(e, mul(t, w * 0.55)), add(e, mul(t, -w * 0.5)), r0 * 0.04, 0.5); g.tri(raw, 'spl' + i, add(e, mul(t, w * 0.55)), add(e, mul(t, -w * 0.5)), tip, r0 * 0.03, 0.5);
+  }
+  // (and one long wound where the bark went with it)
+  for (let i = 0; i < 4; i++) { const a = -0.62 + i * 0.3, l = [0.1, 0.24, 0.17, 0.07][i], P = (x: number, o: number): V3 => { const q = add(mul(S0, Math.cos(a + o)), mul(U, Math.sin(a + o))); return add(at(x), mul(q, r(x) * 1.0)); }; g.tri(raw, 'rip' + i, P(-0.02, -0.2), P(-0.02, 0.2), P(l, (hash(seed, i, 8) - 0.5) * 0.3), r0 * 0.06, 1); }
+  for (let i = 0; i < 4; i++) { const a0 = 0.5 + i * 1.1; g.rod(v, 'cr' + i, Array.from({ length: 13 }, (_, j) => { const t = 0.05 + (j / 12) * 0.8, a = a0 + Math.sin(j * 0.9 + i) * 0.5; return add(at(t), mul(add(mul(S0, Math.cos(a)), mul(U, Math.sin(a))), r(t) + 1.5)); }), Array.from({ length: 13 }, () => 3.6), 1); }
+  // (boughs: up and back, bent by the way it falls)
+  const boughs: V3[][] = [];
+  ([[0.6, 1, 0.4, 120], [0.7, 0.4, -0.9, 130], [0.78, 0.9, 0.7, 150], [0.86, -0.5, 0.9, 120], [0.9, 0.9, -0.5, 150], [0.98, 0.2, 0.7, 130], [1, 0.8, -0.1, 150], [0.97, -0.6, -0.4, 110]] as const).forEach(([t, u, s, l], i) => {
+    const d = norm(add(add(mul(U, u), mul(S0, s)), mul(ax, 0.5))), a = add(at(t), mul(d, r(t) * 0.6)), P = [a, add(a, mul(d, l * 0.45)), add(add(a, mul(d, l * 0.8)), add(mul(ax, -l * 0.12), mul(U, l * 0.1))), add(add(a, mul(d, l)), add(mul(ax, -l * 0.34), mul(U, l * 0.24)))];
+    boughs.push(P); g.rod(m, 'bough' + i, P, [r0 * 0.3, r0 * 0.2, r0 * 0.12, 2], 5);
+  });
+  const C = { w: Math.round(long + r0 * 6), h: Math.round(high + near * 0.5 + r0 * 3 + 220), ax: Math.round(r0 * 2.4), ay: Math.round(high + r0 * 1.4 + 180) };
+  return { t: thing(g, C), at, r, boughs };
+}
+/** ITS LEAVES, laid in where its boughs end: torn back by the air it falls through, the sun on their upper side, blue under. (x, y): where the tree's foot stands. */
+export function crown(S: Scene, F: Falling, x: number, y: number, seed: number): void {
+  let n = 0;
+  const end = F.at(1);
+  const all: { p: V3; big: number }[] = F.boughs.flatMap((P) => [[1, 2, 0.5], [2, 3, 0.2], [2, 3, 1.0]].map(([a, b, t]) => ({ p: add(P[a], mul(sub(P[b], P[a]), t)), big: 0.8 + t * 0.3 })));
+  // (and its very top, closed with green: no end of a log is seen)
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 12 + 76 * hash(seed, i, 20); all.push({ p: add(end, [-40 + 120 * hash(seed, i, 21), -30 - Math.cos(a) * r * 0.6, Math.sin(a) * r]), big: 1.15 }); }
+  all.sort((a, b) => a.p[2] - b.p[2]);
+  const low = Math.min(...all.map((c) => c.p[2])), hi = Math.max(...all.map((c) => c.p[2]));
+  for (const { p, big } of all) {
+    const X = x + p[0], Y = y - p[1] * 0.5 - p[2], near = 1.5 * (y - p[1] * 0.5) + p[2] * 0.5 + 30, k = (p[2] - low) / (hi - low), W = 46 * big, H = 32 * big;
+    for (let q = 0; q < 46; q++) {
+      n++;
+      const h = hash(seed, n, 1), b = hash(seed, n, 2) * 6.28, d = Math.sqrt(1 - q / 46) * 0.95, u = Math.cos(b) * d, v = Math.sin(b) * d;
+      // (every leaf out from its cluster, then dragged up and back by the air)
+      const a = Math.atan2(v * H - 12, u * W - 16) + (h - 0.5) * 0.9, l = (15 + 17 * hash(seed, n, 3)) * big;
+      leaf(S, X + u * W, Y + v * H, a, l, l * 0.3, 3.1 + k * 1.4 - v * 2.1 - u * 0.8 + (h - 0.5) * 1.3, near + q * 0.9, 0.45, seed + n, h > 0.86 ? 6 : 0);
+    }
+  }
+}
+/** Its shade on the ground, whole: a band as broad as it is, ragged at its edges, with the torn shade of its leaves at the end. */
+export function fallShade(S: Scene, F: Falling, x: number, y: number): void {
+  const to = (p: V3): [number, number] => [x + p[0] + p[2] * CAST[0], y - p[1] * 0.5 + p[2] * CAST[1]];
+  const fill = (X: number, Y: number, rx: number, ry: number, rag: number, s: number): void => { for (let v = -ry; v <= ry; v++) for (let u = -rx; u <= rx; u++) if (Math.hypot(u / rx, v / ry) + (vn((X + u) / 9, (Y + v) / 5, s) - 0.5) * rag < 0.94) S.shade(X + u, Y + v); };
+  for (let i = 0; i <= 160; i++) { const p = F.at(i / 160), r = F.r(i / 160), [X, Y] = to(p); fill(X, Y, r * 0.8, r * 0.88, 0.16, 77); }
+  F.boughs.forEach((P, i) => P.slice(1).forEach((p, j) => { const [X, Y] = to(p); for (let n = 0; n < 7; n++) fill(X + (hash(i, n, 78 + j) - 0.5) * 90, Y + (hash(i, n, 88 + j) - 0.5) * 46, 14 + 14 * hash(i, n, 98 + j), 8 + 7 * hash(i, n, 99 + j), 0.8, 79 + j); }));
+}
+/** One shaving, torn off by a saw: a strip that curls, thick in its middle, any size. */
+export function shaving(S: Scene, x: number, y: number, size: number, turn: number, curl: number, near: number, seed: number): void {
+  const n = Math.ceil(size * 3); let X = x, Y = y, a = turn;
+  for (let i = 0; i < n; i++) {
+    const t = i / n, w = Math.max(0.5, size * 0.17 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08)) * (0.6 + 0.7 * hash(seed, Math.floor(t * 5), 3)));
+    a += (curl * (0.4 + t)) / n; X += (Math.cos(a) * size) / n; Y += (Math.sin(a) * size) / n;
+    if (hash(seed, Math.floor(t * 7), 4) < 0.1 && t > 0.6) break;
+    for (let v = -w; v <= w; v += 0.6) S.at(X - Math.sin(a) * v, Y + Math.cos(a) * v, near, DUST[clamp(Math.round(3.4 - (v > 0 ? 1.5 : 0) + Math.sin(a) * -0.9), 0, 4)]);
+  }
 }

@@ -1,10 +1,11 @@
-// THE LOGGING CAMP'S FIRST PICTURES (docs/audit/2026-12-23/jungle/): node --import tsx tools/jungle_look.ts parts <name>|<out dir>, or start|stand|swing|foreman <out dir>
+// THE LOGGING CAMP'S FIRST PICTURES (docs/audit/2026-12-23/jungle/): node --import tsx tools/jungle_look.ts parts <name>|<out dir>, or start|stand|swing|foreman|war|six|outline <out dir>, or check
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
 import * as C from '../src/art/jungle_camp';
 import type { Thing } from '../src/art/jungle_camp';
-import * as K from '../src/art/jungle_folk';
+import { shoots } from '../src/art/jungle_folk';
+import * as K from '../src/art/jungle_who';
 import { hash } from '../src/art/jungle_kit';
 import { STANDS, SWUNG, foreman } from '../src/art/jungle_foreman';
 
@@ -18,10 +19,13 @@ export function png(w: number, h: number, d: Uint8ClampedArray | Uint8Array): Bu
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 const [what, a3, a4] = process.argv.slice(2);
+const vine = (yaw: number, n: string, more: Partial<K.VinePose> = {}): Thing => K.shown(K.vine({ ...K.VINES[n], ...more }), yaw, K.VINE7);
+const dog = (yaw: number, gait: number, seed: number, o: Parameters<typeof K.dog>[2] = {}): Thing => K.shown(K.dog(gait, seed, o), yaw, K.DOG7);
+const felled = (yaw: number, step = 0.4, slam = 0, k = 1): Thing => K.shown(K.felled(3, step, slam, k), yaw, K.FELLED7);
 const FIGS: Record<string, () => Thing> = {
   giant: () => C.giant(84, 420, 3), notch: () => C.giant(66, 330, 5, 48), stump: () => C.stump(30, 22, 2), stack: () => C.stack(8, 9, 13, 120, 4), mill: () => C.mill(), slide: () => C.slide(), cart: () => C.cart(150),
-  high: () => K.woodsman(70, { ...K.MEN.high, seed: 1 }), chop: () => K.woodsman(70, { ...K.MEN.chop, seed: 3 }), run: () => K.woodsman(-60, { ...K.MEN.run, seed: 2 }), side: () => K.woodsman(30, { ...K.MEN.side, seed: 4 }), hook: () => K.woodsman(-60, { ...K.MEN.hook, seed: 6 }), hookhigh: () => K.woodsman(60, { ...K.MEN.hookhigh, seed: 5 }), hurt: () => K.woodsman(-40, { ...K.MEN.hurt, seed: 7 }),
-  dog: () => K.dog(-70, 1, 1), dog2: () => K.dog(60, 0.1, 2), hornet: () => K.hornet(-50, 0.8), vine: () => K.vine(60, 1, 2), vine2: () => K.vine(-50, 0.3, 5), felled: () => K.felled(-35), shoots: () => K.shoots(5, 30, 2),
+  ...Object.fromEntries(Object.keys(K.MEN).map((n, i) => [n, () => K.man(-50, n, i)])), ...Object.fromEntries(Object.keys(K.VINES).map((n) => ['vine_' + n, () => vine(-40, n)])),
+  dog: () => dog(-70, 0.95, 1, { air: 7 }), hornet: () => K.hornet(-50, 'wind', 5), felled: () => felled(-35), shoots: () => shoots(5, 30, 2),
   fstand: () => foreman(62, STANDS), fswing: () => foreman(78, SWUNG),
 };
 if (what === 'parts') {
@@ -48,7 +52,7 @@ interface Set { S: C.Scene; land: C.Land; stand: C.Placed[]; trees: [number, num
 const put = (t: Thing, x: number, y: number, more: Partial<C.Placed> = {}): C.Placed => ({ d: t.d, ax: t.C.ax, ay: t.C.ay, x, y, cast: true, ...more });
 /** A giant with its foot at (x, y), as high as the picture goes. */
 const tree = (s: Set, x: number, y: number, r: number, seed: number, fog = 0, cut?: number): void => { s.trees.push([x, y, r]); s.stand.push(put(C.giant(r, Math.max(120, y + 30), seed, cut), x, y, { fog, cast: fog < 0.3 })); };
-const cutDown = (s: Set, x: number, y: number, r: number, h: number, seed: number, green = false): void => { s.stand.push(put(C.stump(r, h, seed, green ? 0.5 : 0.22), x, y, { sink: 1.5 })); if (green) s.stand.push(put(K.shoots(6, 34, seed), x, y - h + 2, { lift: 0 })); };
+const cutDown = (s: Set, x: number, y: number, r: number, h: number, seed: number, green = false): void => { s.stand.push(put(C.stump(r, h, seed, green ? 0.5 : 0.22), x, y, { sink: 1.5 })); if (green) s.stand.push(put(shoots(6, 34, seed), x, y - h + 2, { lift: 0 })); };
 /** THE GREEN: bushes, ferns and broad leaves from the depth to the edge; the nearer the light, the brighter. */
 function green(s: Set, lit: readonly (readonly [number, number, number])[], keep: (x: number, y: number) => boolean): void {
   let i = 0;
@@ -93,7 +97,7 @@ const layAll = (s: Set): void => { for (const p of s.stand) if (!p.d.px.w) conti
 function near(S: C.Scene, list: readonly (readonly [kind: 'f' | 'l', x: number, y: number, a: number, len: number, tone: number, droop: number])[]): void {
   list.forEach(([k, x, y, a, len, t, dr], i) => (k === 'f' ? C.frond(S, x, y, a, len, t, 9000 + i, dr, 90 + i, 0.36) : C.leaf(S, x, y, a, len, len * 0.24, t, 9000 + i, dr, 90 + i, i % 2 ? 7 : 0)));
 }
-const men = (s: Set, n: keyof typeof K.MEN, x: number, y: number, yaw: number, seed: number): void => { s.stand.push(put(K.woodsman(yaw, { ...K.MEN[n], seed }), x, y)); };
+const men = (s: Set, n: keyof typeof K.MEN, x: number, y: number, yaw: number, seed: number, more: Partial<K.Look> = {}, on: Partial<C.Placed> = {}): void => { s.stand.push(put(K.man(yaw, n, seed, more), x, y, on)); };
 
 // ------------------------------------------------------------------------------------------------ 1: WHERE THE FLOOR BEGINS
 function start(): C.Scene {
@@ -112,16 +116,16 @@ function start(): C.Scene {
   cutDown(s, 742, 470, 34, 18, 2, true); cutDown(s, 545, 505, 30, 20, 3); cutDown(s, 1000, 545, 40, 20, 4); cutDown(s, 700, 232, 24, 16, 6); cutDown(s, 446, 556, 24, 14, 7, true); cutDown(s, 975, 262, 22, 14, 9);
   stand.push(put(C.cart(-112), 392, 482));
   // THE WAR ON THE LINE, a little way off: in knots, gaps between
-  stand.push(put(K.felled(-38, 3), 880, 330));
+  stand.push(put(felled(-38), 880, 330));
   men(s, 'hook', 762, 352, 78, 6); men(s, 'high', 838, 396, 150, 1); men(s, 'hurt', 988, 372, -96, 7); men(s, 'chop', 958, 418, -120, 3);
-  stand.push(put(K.vine(66, 1, 2), 604, 218), put(K.vine(40, 0.5, 5), 552, 268)); men(s, 'side', 676, 208, -70, 4); men(s, 'high', 744, 246, -82, 8);
-  stand.push(put(K.dog(-78, 1, 1), 716, 288), put(K.vine(74, 1, 9), 868, 498)); men(s, 'side', 938, 486, -78, 2);
+  stand.push(put(vine(66, 'lash'), 604, 218), put(vine(40, 'rear'), 552, 268)); men(s, 'side', 676, 208, -70, 4); men(s, 'high', 744, 246, -82, 8);
+  stand.push(put(dog(-78, 0.95, 0, { air: 5 }), 716, 288), put(vine(74, 'grasp'), 868, 498)); men(s, 'side', 938, 486, -78, 2);
   men(s, 'chop', 398, 366, -84, 9);
   const bees: [number, number, number, number][] = [[812, 276, 120, 100], [842, 300, 134, 60], [786, 262, 96, 130], [1002, 340, 112, -120], [1032, 352, 88, -80]];
-  bees.forEach(([x, y, h, yaw], i) => stand.push(put(K.hornet(yaw, i % 2 ? 0.9 : 0.2, 1.1), x, y, { lift: h })));
+  bees.forEach(([x, y, h, yaw], i) => stand.push(put(K.hornet(yaw, 'fly', i % 4), x, y, { lift: h })));
   stand.push(put(C.lone([-34, 0, 40], [34, 0, -14], 13, 5, 45), 800, 74));
   ground(s, [[640, 330, 140], [880, 350, 190], [560, 520, 90], [1010, 520, 200], [660, 235, 90]], 'hero_stand');
-  for (const p of stand) if (p.d.px.w < 480 && !p.lift && p.d.px.h < 300) C.oval(S, p.x, p.y, 13);
+  for (const p of stand) if (p.d.px.w < 600 && !p.lift && p.d.px.h < 402) C.oval(S, p.x, p.y, 13);
   layAll(s);
   green(s, [[470, 330, 120], [340, 430, 90], [180, 350, 90], [560, 130, 90], [420, 250, 60]], (x, y) => Math.hypot(x - 392, (y - 470) * 1.8) > 66 && Math.hypot(x - 398, (y - 366) * 2) > 40 && Math.hypot(x - 330, (y - 350) * 2) > 44);
   // THE GREEN TAKES THE CART BACK: creepers drawn tight out of the dark to its shafts and its wheel
@@ -178,24 +182,185 @@ function boss(swing: boolean, glass = true): C.Scene {
 }
 /** WHAT THE SAW TEARS OUT OF THE AIR behind it: a torn sheet of sawdust, bark and leaves along the way it came, thick at the blade, gone two men's lengths back. */
 function sweep(S: C.Scene, fx: number, fy: number): void {
-  const DUST = ['#5c4660', '#94746c', '#ceaa88', '#f6e6cc'].map(C.hex);
+  const DUST = ['#5c3a44', '#96582e', '#cc8636', '#ecb058'].map(C.hex);
   for (let y = 40; y < 420; y++) for (let x = 200; x < 1000; x++) {
     const h = 104, gx = x - fx, gy = (y + h - fy) * 2, r = Math.hypot(gx, gy), a = Math.atan2(gy, gx);
     const back = -(a - 0.01) / 1.75;
     if (r < 130 || r > 372 || back < 0 || back > 1) continue;
     // (drawn out along the round it goes: long torn strips, dark air between, each ending where it likes)
-    const u = (r - 130) / 270, n = C.vn(a * 1.5 + 9, r / 7, 81) * 0.62 + C.vn(a * 4, r / 2.8, 82) * 0.28 + C.vn(x / 3, y / 3, 83) * 0.1;
-    const e = n - (0.5 + back * 0.27 + (u < 0.3 ? (0.3 - u) * 0.9 : 0));
+    const u = (r - 130) / 270, wob = C.vn(a * 2.2, r / 60, 84) * 46, n = C.vn(a * 3.1 + 9, (r + wob) / 26, 81) * 0.5 + C.vn(a * 7, (r + wob) / 8, 82) * 0.3 + C.vn(x / 3, y / 3, 83) * 0.2;
+    const e = n - (0.5 + back * 0.24 + (u < 0.3 ? (0.3 - u) * 0.9 : 0));
     if (e < 0) continue;
     S.at(x, y, 1.5 * (y + h) + h * 0.5 - 60, DUST[Math.max(0, Math.min(3, Math.round(2.0 - back * 2.2 + e * 7 + C.dither(x, y) * 0.6)))]);
   }
   C.fling(S, 660, 190, -2.0, 1.9, 150, 70, 700, 9, 0.35, 1.3); C.fling(S, 800, 190, -1.4, 1.9, 120, 50, 700, 10, 0.45, 1.3);
+  // (the shavings: torn, no two of a size, most of them small, thrown on ahead the way the blade went, thinning out as they go)
+  for (let i = 0; i < 64; i++) {
+    const h = (n: number): number => hash(i, n, 85), a = -0.62 + 0.9 * h(1), r = 215 + 175 * h(2), ahead = 26 + 100 * h(3) ** 1.8;
+    const X = fx + Math.cos(a) * r - ahead * 0.35 * h(4), Y = fy - 104 + (Math.sin(a) * r) / 2 + (a > -0.1 ? ahead * 0.8 : 0);
+    if (Math.hypot(X - 633, Y - 300) < 52) continue;
+    C.shaving(S, X, Y, 3 + 19 * h(5) ** 3.2, 1.2 + (h(6) - 0.5) * 2.4, (h(7) - 0.4) * 5.5, 760, i);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ 3: THE WAR
+function war(): C.Scene {
+  const S = new C.Scene(1266, 585);
+  const land: C.Land = {
+    out: (x, y) => x - (520 - 0.62 * y), bank: () => 999,
+    ruts: [[[1290, 330], [1040, 380], [820, 470], [640, 640]], [[1290, 470], [1000, 470], [700, 380], [420, 430], [300, 640]]],
+    dust: [[850, 440, 150], [560, 420, 110], [1120, 330, 130], [980, 540, 110], [300, 340, 120]], pools: [[1010, 420, 60], [470, 500, 62], [730, 520, 46]],
+  };
+  const s: Set = { S, land, stand: [], trees: [] }, { stand } = s;
+  tree(s, 34, 560, 74, 33); tree(s, 96, 176, 52, 35, 0.35); tree(s, 262, 112, 40, 36, 0.45); tree(s, 420, 66, 34, 37, 0.55); tree(s, 560, 40, 28, 38, 0.6); tree(s, 2, 262, 48, 39, 0.2);
+  // THE TREE COMING DOWN ACROSS THEM ALL
+  const F = C.falling(770, 74, 236, 26, 62, 7), tx = 190, ty = 300, T = put(F.t, tx, ty, { cast: false });
+  s.trees.push([150, 332, 60]);
+  stand.push(put(C.stump(62, 44, 12, 0.35), 142, 336, { sink: 1.5 }));
+  S.deep = new Uint8Array(S.w * S.h);
+  C.fallShade(S, F, tx, ty);
+  // (one torn hole in it, where the man stands who has not looked up)
+  for (let y = 370; y < 470; y++) for (let x = 690; x < 860; x++) if (Math.hypot((x - 790) / 62, (y - 420) / 26) + (C.vn(x / 11, y / 6, 78) - 0.5) * 0.6 < 1) S.dark[y * S.w + x] = 0;
+  S.deep.set(S.dark);
+  cutDown(s, 1196, 392, 30, 18, 4); cutDown(s, 300, 548, 34, 18, 2, true); cutDown(s, 905, 556, 34, 18, 3);
+  stand.push(put(C.stack(6, 7, 13, 120, 4), 1196, 560));
+  // WHO STILL FIGHTS: the felled one over a hook man, both of them looking up now
+  stand.push(put(felled(-24, 0.5, 0.8), 424, 398)); men(s, 'hookhigh', 302, 452, 74, 6, { look: 20, head: [-26, 0, 0] });
+  // THE ONE WHO DOES NOT LOOK UP: his axe comes down; what he strikes at has forgotten him
+  men(s, 'chop', 752, 424, 72, 6); stand.push(put(vine(-60, 'rear', { turn: -20, up: 34, seed: 11 }), 832, 428));
+  men(s, 'hurt', 1000, 372, -70, 7, { look: -150 }); stand.push(put(vine(80, 'grasp', { seed: 14 }), 940, 366));
+  // WHO RUNS, both sides, every way out of the shade
+  men(s, 'cower', 712, 352, -20, 2, { head: [-34, 0, 0], look: -60 });
+  men(s, 'flee', 660, 486, 28, 4, { look: -30, head: [-40, 0, 0] }); men(s, 'flee', 1064, 452, 74, 2, { head: [-34, 0, 0] }); men(s, 'run', 966, 500, 44, 6, { look: -20, head: [-36, 0, 0] });
+  men(s, 'flee', 500, 306, -128, 8); men(s, 'flee', 868, 314, 128, 9);
+  stand.push(put(vine(-60, 'flee'), 470, 506), put(vine(132, 'flee', { seed: 12 }), 560, 302), put(vine(60, 'flee', { seed: 17 }), 1128, 372));
+  stand.push(put(dog(82, 1, 0, { air: 8, look: -20 }), 846, 512), put(dog(-58, 0.95, 1, { air: 6 }), 566, 520));
+  const bees: [number, number, number, number, 'fly' | 'sting'][] = [[548, 372, 84, -100, 'fly'], [1040, 330, 60, 96, 'fly'], [916, 430, 92, 70, 'fly'], [330, 530, 40, -70, 'fly'], [716, 300, 62, 60, 'fly'], [1160, 470, 96, 80, 'fly']];
+  bees.forEach(([x, y, h, yaw, c], i) => stand.push(put(K.hornet(yaw, c, i % 4), x, y, { lift: h })));
+  const small = stand.filter((p) => !(p.d.px.h > 402));
+  for (const p of small) C.castOf(S, p);
+  for (const p of stand.filter((q) => q.d.px.h > 402 && q.cast)) C.castOf(S, p);
+  heroShade(S, 'hero_ready', HERO.x, HERO.y);
+  C.paintGround(S, land);
+  for (const p of small) if (p.d.px.w < 600 && !p.lift) C.oval(S, p.x, p.y, 13);
+  layAll(s);
+  green(s, [[300, 260, 130], [190, 440, 110], [420, 200, 80]], (x, y) => Math.hypot(x - 400, (y - 410) * 1.7) > 165 && Math.hypot(x - 190, (y - 330) * 1.7) > 90 && Math.hypot(x - 452, (y - 512) * 2) > 60);
+  S.deep = null;
+  // (it lies over all that stands behind it; the leaves of the forest are torn back round it)
+  C.lay(S, T); C.crown(S, F, tx, ty, 5);
+  // THE CREEPERS THAT HELD IT, snapped, flying up behind it
+  const on = (t: number, u = 1): P2 => { const p = F.at(t); return [tx + p[0], ty - p[1] * 0.5 - p[2] - F.r(t) * 0.8 * u]; };
+  for (const [t, dx, dy, r] of [[0.16, -70, -70, 4.4], [0.3, -120, -64, 5], [0.46, -110, -90, 4], [0.58, -140, -60, 3.6]] as const) { const [x, y] = on(t); C.liana(S, Array.from({ length: 12 }, (_, i) => { const q = i / 11; return [x + dx * q + Math.sin(q * 7 + t * 9) * 14 * q, y + dy * q ** 0.7 + Math.cos(q * 6) * 9 * q] as P2; }), r, 3.6, 1400, Math.round(t * 90), 0.4); }
+  for (const [t, dx, dy] of [[0.22, -8, 46], [0.42, 10, 34], [0.63, 6, 52]] as const) { const [x, y] = on(t, -1); C.liana(S, [[x, y], [x + dx * 0.4, y + dy * 0.5], [x + dx, y + dy]], 2.6, 2.6, 1400, 60 + Math.round(t * 9), 0.5); }
+  // (raw chips burst out at its foot; leaves, bark and twigs come down before it)
+  C.fling(S, 176, 262, -0.7, 2.6, 130, 190, 900, 5, 0.12, 1.7); C.fling(S, 200, 290, 0.5, 1.6, 90, 60, 900, 8, 0.3, 1.4);
+  for (let i = 0; i < 130; i++) { const h = (n: number): number => hash(i, n, 95), t = 0.1 + h(1) * 0.95, [x, y] = on(Math.min(1, t), -1), Y = y + 4 + 190 * h(2) ** 1.5, X = x + (h(3) - 0.5) * 60 + (t > 1 ? 60 : 0); if (Math.hypot(X - 633, Y - 290) < 46 || stand.some((p) => p.d.px.w < 500 && Math.hypot(X - p.x, Y - p.y + 34 + (p.lift ?? 0)) < 30)) continue; C.leaf(S, X, Y, h(4) * 6.28, 6 + h(5) * 9, 1.8 + h(5) * 2, 3.4 + h(6) * 3.4, 1500, 0.5, 700 + i); }
+  hero(S, 'hero_ready');
+  C.shafts(S, [[300, 430, 54, 420, 0.75], [470, 236, 36, 230, 0.7]]);
+  near(S, [['f', -20, 600, -0.95, 230, 1.6, 1.0], ['f', 60, 612, -1.25, 170, 1.1, 0.8], ['l', 110, 604, -0.75, 120, 2.0, 0.8], ['l', -6, 500, -0.35, 110, 1.5, 0.9], ['f', 250, -12, 0.75, 120, 1.5, 0.5]]);
+  C.vignette(S);
+  screen(S, land, [[392, 426], [548, 452], [762, 436], [846, 442], [1000, 372], [702, 356], [660, 486], [1064, 452], [868, 314], [1128, 372], [500, 306]]);
+  return S;
+}
+
+// ------------------------------------------------------------------------------------------------ 4: THE SIX KINDS
+interface Kind { name: string; at: (yaw: number) => Thing; x: number; y: number; yaw: number; lift?: number }
+const KINDS: readonly Kind[] = [
+  { name: 'logger', at: (y) => K.man(y, 'high', 1), x: 742, y: 254, yaw: -66 },
+  { name: 'hook man', at: (y) => K.man(y, 'hook', 6), x: 912, y: 392, yaw: -64 },
+  { name: 'dog', at: (y) => dog(y, 1, 0, { air: 13, pitch: -12 }), x: 768, y: 468, yaw: -76 },
+  { name: 'vine spirit', at: (y) => vine(y, 'lash'), x: 500, y: 250, yaw: 58 },
+  { name: 'hornet', at: (y) => K.hornet(y, 'wind', 3), x: 566, y: 486, yaw: 122, lift: 44 },
+  { name: 'felled one', at: (y) => felled(y, 0.5, 0.45), x: 356, y: 400, yaw: -14 },
+];
+function six(): C.Scene {
+  const S = new C.Scene(1266, 585);
+  const land: C.Land = { out: (x, y) => x - (400 - 0.55 * y), bank: () => 999, ruts: [[[1290, 300], [980, 330], [700, 400], [560, 640]]], dust: [[860, 330, 170], [1040, 470, 120], [560, 440, 100]], pools: [[1120, 420, 60], [650, 480, 50]] };
+  const s: Set = { S, land, stand: [], trees: [] }, { stand } = s;
+  tree(s, 30, 330, 70, 43); tree(s, 214, 104, 44, 45, 0.3); tree(s, 330, 52, 34, 46, 0.5); tree(s, 96, 120, 40, 47, 0.55);
+  stand.push(put(C.stack(6, 7, 13, 120, 4), 1160, 250)); cutDown(s, 960, 214, 32, 18, 4); cutDown(s, 1130, 540, 38, 20, 3); cutDown(s, 214, 556, 32, 18, 2, true);
+  for (const q of KINDS) stand.push(put(q.at(q.yaw), q.x, q.y, { lift: q.lift }));
+  ground(s, [[633, 330, 210], [350, 430, 230], [470, 230, 110], [900, 330, 260], [180, 330, 110]], 'hero_ready');
+  for (const p of stand) if (p.d.px.w < 600 && !p.lift && p.d.px.h < 402) C.oval(S, p.x, p.y, 13);
+  layAll(s);
+  green(s, [[250, 230, 120], [120, 470, 110]], (x, y) => KINDS.every((q) => Math.hypot(x - q.x, (y - q.y) * 1.6) > (q.name === 'felled one' ? 210 : 80)));
+  hero(S, 'hero_ready');
+  C.shafts(S, [[250, 300, 46, 330, 0.7]]);
+  near(S, [['f', -20, 600, -0.95, 200, 1.6, 1.0], ['l', 60, 604, -0.8, 110, 1.9, 0.8]]);
+  C.vignette(S);
+  screen(S, land, KINDS.map((q) => [q.x, q.y] as P2));
+  return S;
+}
+/** Where a figure's picture is filled. */
+function box(t: Thing): [number, number, number, number] { const { w, h, d } = t.d.px; let a = w, b = h, c = 0, e = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); e = Math.max(e, y); } return [a, b, c - a + 1, e - b + 1]; }
+/** Laid on a sheet with its feet's line at `y`, its left edge at `x`; `z` times; `flat`: all one colour. How wide it was. */
+function onSheet(S: C.Scene, t: Thing, x: number, y: number, z: number, flat?: C.RGB): number {
+  const [a, b, w, h] = box(t), { w: W, d } = t.d.px;
+  for (let j = 0; j < h * z; j++) for (let i = 0; i < w * z; i++) { const o = ((b + Math.floor(j / z)) * W + a + Math.floor(i / z)) * 4; if (d[o + 3]) S.put(x + i, y - (t.C.ay - b) * z + j, flat ?? [d[o], d[o + 1], d[o + 2]]); }
+  return w * z;
+}
+const sheet = (w: number, h: number, c: C.RGB): C.Scene => { const S = new C.Scene(w, h); for (let i = 0; i < w * h; i++) S.rgb.set([...c, 255], i * 4); return S; };
+/** The screen as the phone has it, and under it each of them larger, its back small behind it. */
+function sixSheet(): C.Scene {
+  const top = six(), rows = [{ n: ['logger', 'hook man', 'dog', 'hornet'], z: 2, b: 1, h: 236 }, { n: ['vine spirit', 'felled one'], z: 2, b: 1, h: 400 }], S = sheet(1266, 585 + 636, [58, 66, 78]);
+  S.rgb.set(top.rgb);
+  let y = 585;
+  for (const r of rows) {
+    const F = r.n.map((n) => { const k = KINDS.find((q) => q.name === n) as Kind; return [k.at(k.yaw), k.at(k.yaw + 180)] as const; }), h = part('hero_ready');
+    const wide = F.reduce((n, [f, b]) => n + box(f)[2] * r.z + box(b)[2] * r.b + 10, 70 * r.z), gap = (1266 - wide) / (r.n.length + 2);
+    // (standing on one line: the lowest of them decides)
+    const line = y + r.h - 16 - Math.max(...F.map(([f]) => { const b = box(f); return (b[1] + b[3] - f.C.ay) * r.z; }));
+    let x = gap;
+    for (let j = 0; j < h.h * r.z; j++) for (let i = 0; i < h.w * r.z; i++) { const o = (Math.floor(j / r.z) * h.w + Math.floor(i / r.z)) * 4; if (h.d[o + 3] > 230) S.put(x + 35 * r.z + i - 105 * r.z, line - (FEET + 95) * r.z + j, [h.d[o], h.d[o + 1], h.d[o + 2]]); }
+    x += 70 * r.z + gap;
+    for (const [f, b] of F) { x += onSheet(S, f, Math.round(x), line, r.z) + 10; x += onSheet(S, b, Math.round(x), line, r.b) + gap; }
+    y += r.h;
+  }
+  return S;
+}
+/** THE OUTLINE: all of them and the Foreman in one flat colour, eight sides, one times, the hero beside each. */
+function outline(): C.Scene {
+  const S = sheet(2660, 1130, [150, 138, 128]), INK: C.RGB = [38, 30, 60], h = part('hero_stand');
+  const row = (at: (yaw: number) => Thing, x: number, y: number, w: number, up = 0): void => {
+    C.over(S, h.d, h.w, h.h, x + 50 - 105, y - FEET - 95, null);
+    for (let i = 0; i < 8; i++) { const t = at(i * 45); onSheet(S, t, Math.round(x + 110 + i * w + (w - box(t)[2]) / 2), y - up, 1, INK); }
+  };
+  const k = (n: string): Kind => KINDS.find((q) => q.name === n) as Kind;
+  row((a) => K.man(a, 'side', 3), 0, 130, 146); row(k('hook man').at, 1330, 130, 146); row(k('dog').at, 0, 270, 146); row(k('hornet').at, 1330, 270, 146, 40);
+  row(k('vine spirit').at, 0, 420, 146); row(k('felled one').at, 0, 680, 316); row((a) => foreman(a, STANDS), 0, 990, 316);
+  return S;
 }
 const save = (S: C.Scene, f: string): void => { mkdirSync(a3, { recursive: true }); writeFileSync(`${a3}/${f}.png`, png(S.w, S.h, S.rgb)); };
+/** NOTHING PASSES THROUGH ANYTHING, by a sum: along each haft, blade and hook, how many places lie inside the man's own body, head or legs; and how far each sole is from the floor. */
+function through(): void {
+  let bad = 0, worst = 0;
+  for (const n of Object.keys(K.MEN)) for (const seed of [0, 1, 2]) {
+    const b = K.logger(0, { ...K.MEN[n], seed }), names = b.partNames(), of = (r: RegExp): (typeof b.tris)[number][] => b.tris.filter((t) => r.test(names[t.g]));
+    const solid = ['body', 'head', 'thighR', 'thighL', 'hips'].map((k) => [k, of(new RegExp(`^${k}$`))] as const);
+    // (inside: an odd number of its sides straight above)
+    const inside = (p: readonly number[], T: (typeof b.tris)[number][]): boolean => T.filter(({ p: [A, B, D] }) => { const d = (B[0] - A[0]) * (D[1] - A[1]) - (D[0] - A[0]) * (B[1] - A[1]); if (Math.abs(d) < 1e-9) return false; const x = p[0] - A[0], y = p[1] - A[1], u = (x * (D[1] - A[1]) - (D[0] - A[0]) * y) / d, v = ((B[0] - A[0]) * y - x * (B[1] - A[1])) / d; return u >= 0 && v >= 0 && u + v <= 1 && A[2] + (B[2] - A[2]) * u + (D[2] - A[2]) * v > p[2]; }).length % 2 === 1;
+    for (const t of of(/^(haft|axe|bit|claw|clawt|spike|sock)$/)) for (let i = 0; i <= 12; i++) { const k = i / 12, p = [0, 1, 2].map((j) => t.p[0][j] * (1 - k) + t.p[1][j] * k); for (const [w, T] of solid) if (inside(p, T)) { bad++; console.log('through', n, seed, names[t.g], w, p.map(Math.round).join()); break; } }
+    const low = ['R', 'L'].map((e) => Math.min(...of(new RegExp(`^(foot|toe)${e}$`)).flatMap((t) => t.p.map((p) => p[2])))), m = Math.min(...low); worst = Math.max(worst, Math.abs(m));
+    if (Math.abs(m) > 1.5) console.log('floor', n, seed, low.map((v) => v.toFixed(1)).join(' '));
+  }
+  console.log(`THROUGH DONE: ${Object.keys(K.MEN).length * 3} men, places inside ${bad}, the lower sole at most ${worst.toFixed(1)} off the floor`);
+}
+/** The friend's cyan in the finished pictures: only on him and on the glass. */
+function cyan(dir: string): void {
+  for (const f of ['start', 'foreman_stand', 'foreman_swing', 'foreman', 'war', 'six']) {
+    const p = part(`../${f}`), r = { him: 0, else: 0 }; void dir;
+    for (let i = 0; i < p.w * p.h; i++) { const x = i % p.w, y = Math.floor(i / p.w), [a, b, c] = p.d.subarray(i * 4, i * 4 + 3); if (!(b > 170 && c > 170 && a < 130 && Math.abs(b - c) < 60)) continue; const own = f === 'foreman' || (f === 'six' && y >= 585) ? true : Math.hypot(x - 625, y - 300) < 70 || y > 515 || (y < 110 && x < 220); if (own) r.him++; else { r.else++; if (r.else < 4) console.log(f, x, y, a, b, c); } }
+    console.log(f, 'cyan', r.him, 'elsewhere', r.else);
+  }
+}
 const t0 = Date.now();
+if (what === 'check') { through(); cyan(a3); }
 if (what === 'start') save(start(), 'start');
 if (what === 'stand') save(boss(false), 'foreman_stand');
 if (what === 'swing') save(boss(true), 'foreman_swing');
+if (what === 'war') save(war(), 'war');
+if (what === 'six') save(sixSheet(), 'six');
+if (what === 'outline') save(outline(), 'outline');
 // (the two beside each other, each cut out of its own screen at the phone's own size, without the buttons, which stand in the two whole ones)
 if (what === 'foreman') {
   const S = new C.Scene(1266, 585);

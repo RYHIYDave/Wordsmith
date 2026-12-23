@@ -84,12 +84,13 @@ export function foreman(yaw: number, L: ForemanLook, k = 2.35): Thing & { tip: V
 
   // THE SAW
   const S = L.saw, N = 44, prof = (t: number): number => 3.7 + 2.9 * Math.sin(Math.PI * t) ** 0.8;
-  const steel = g.sc.mat({ ramp: STEEL, crease: 0, paint: (h) => { h = { ...h, tone: Math.min(4, h.tone + (L.both ? 0.8 : 1.9)) }; const p = mul(h.p, 1 / k), n = vnoise([p[0], p[1], p[2]], 9, 21) * 0.6 + vnoise(p, 2.2, 22) * 0.4; return n > 0.69 ? shadeOf(['#5a2c2c', '#8a4a34', '#b87444', '#dca468', '#f4d09c'], h.tone) : n < 0.3 ? shadeOf(STEEL, h.tone - 1) : null; } }), tooth = g.sc.mat({ ramp: ['#7c80a8', '#b4b6d2', '#e6e2f0', '#fffaf0', '#ffffff'], crease: 0 });
+  const steel = g.sc.mat({ ramp: STEEL, crease: 0, paint: (h) => { h = { ...h, tone: Math.min(4, h.tone + (L.both ? 0.8 : 1.9)) }; const p = mul(h.p, 1 / k), n = vnoise([p[0], p[1], p[2]], 9, 21) * 0.6 + vnoise(p, 2.2, 22) * 0.4; return n > 0.69 ? shadeOf(['#5a2c2c', '#8a4a34', '#b87444', '#dca468', '#f4d09c'], h.tone) : n < 0.3 ? shadeOf(STEEL, h.tone - 1) : null; } }), tooth = g.sc.mat({ ramp: ['#6c6e98', '#a0a2c4', '#d4d2e6', '#f6f0ee', '#ffffff'], crease: 0, paint: (h) => { const p = mul(h.p, 1 / k), n = vnoise(p, 1.5, 24) * 0.6 + vnoise(p, 5, 25) * 0.4; return n < 0.4 ? shadeOf(['#1e0e1c', '#3a1c24', '#5e3230', '#8a5238', '#b87c48'], h.tone) : n > 0.64 ? shadeOf(['#8a4a34', '#b87434', '#dc9c48', '#f6c870', '#ffe8a8'], h.tone) : null; } });
   const edge = (t: number, o: number): V3 => add(S.at(t), mul(norm(S.teeth(t)), o));
   for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, p = prof(a), q = prof(b); g.tri(steel, 'saw', edge(a, -p * 0.75), edge(a, p), edge(b, q), 0.42, 0.15); g.tri(steel, 'saw', edge(a, -p * 0.75), edge(b, q), edge(b, -q * 0.75), 0.42, 0.15); }
   const Lg = len3(sub(S.at(1), S.at(0))), T = Math.round(Lg / 2.7);
   // (its teeth in fives, as a hand is made: four long, then the short one that clears the cut)
-  for (let i = 1; i < T - 1; i++) { const m = mod(i, 5), t = (i + 0.5) / T, w = 0.42 / T, p = prof(t); g.tri(m === 4 ? steel : tooth, 'tooth' + (i % 2), edge(t - w, p - 0.6), edge(t + w, p - 0.6), edge(t + (m < 2 ? -w : w) * 0.5, p + (m === 4 ? 2.0 : 4.6)), 0.4, 0.1); }
+  // (pitch and sawdust baked on them; two broke off in some tree and were never replaced)
+  for (let i = 1; i < T - 1; i++) { if (i === Math.round(T * 0.36) || i === Math.round(T * 0.71)) { const t = (i + 0.4) / T, w = 0.36 / T, p = prof(t); g.tri(steel, 'tooth' + (i % 2), edge(t - w, p - 0.6), edge(t + w * 0.7, p - 0.6), edge(t - w * 0.5, p + 1.3), 0.4, 0.1); continue; } const m = mod(i, 5), t = (i + 0.5) / T, w = 0.42 / T, p = prof(t); g.tri(m === 4 ? steel : tooth, 'tooth' + (i % 2), edge(t - w, p - 0.6), edge(t + w, p - 0.6), edge(t + (m < 2 ? -w : w) * 0.5, p + (m === 4 ? 2.0 : 4.6)), 0.4, 0.1); }
   // the grips
   const nearA = add(hr, mul(peg, L.both ? -4.4 : -5)), nearB = add(hr, mul(peg, L.both ? 11 : 7.5));
   g.cone(wood, 'peg0', nearA, nearB, 1.35, 1.2, 0.2);
