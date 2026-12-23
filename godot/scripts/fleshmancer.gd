@@ -547,6 +547,30 @@ static func raise_dead(m, at: Vector2, hero, secs: float) -> void:
 	mgr.list.append(s)
 
 
+## HIS FIRST RAISING, SEEN BEING MADE (his entrance, boss_cines/fleshmancer.gd, behind its switch FLESH_INTRO): the dead of the scene up already
+## where they stand, `spots` (as many as a raising of his calls), of the same kind, life and blows as any he raises, walking as the scene leaves
+## them (`t`: how far round their walk) and `look` their pictures; none strikes before `calm` seconds. And his own first raising then waits the whole
+## of its time, as after any other.
+func raised_already(m, spots: Array, hero, look, t: float, calm: float) -> void:
+	for p in spots.slice(0, maxi(0, mini(RAISE["n"], RAISE["most"] - _called(m)))):
+		raise_dead(m, p, hero, 0.0)
+		var s = m.mgr.list.back()
+		if look != null:
+			s.art = look
+		s.state = "chase"
+		s._cd = calm
+		s._set_list("walk", true)
+		s._anim_t = t
+		s._place()
+		s._show()
+	if cds.is_empty():
+		for a in ACTS:
+			cds.append(float(_fear(a, "first")) * randf_range(0.7, 1.2))
+	for i in ACTS.size():
+		if ACTS[i]["id"] == "raise":
+			cds[i] = float(_fear(ACTS[i], "cooldown"))
+
+
 ## The skeletons of his pack fall with him (died): those still coming up go back into the ground; those up fall where they
 ## stand, worth nothing: they were his.
 static func fall_with(m) -> void:
