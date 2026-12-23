@@ -1,0 +1,116 @@
+--- a/src/art/king_tomb.ts
++++ b/src/art/king_tomb.ts
+@@ -89,20 +89,23 @@
+   if (u > 1.32 && u < 1.46 + 0.16 * ab(((v * 6 + 20.5) % 1) - 0.5) * 2 && a < 0.27) h = 0.23 - a * 0.2;
+   return h;
+ }
+-function floorSkin(px: number, py: number, i: number, j: number): void {
++const G1 = 2.2;
++function floorSkin(px0: number, py0: number, i0: number, j0: number): void {
++  let px = px0 * G1, py = py0 * G1; const i = Math.floor(px), j = Math.floor(py);
+   const bi = Math.floor(i / M), jj = j + (bi & 1) * 3, bj = Math.floor(jj / M), g = slab(i, j), q = ((jj - bj * M) * M + (i - bi * M)) * 4;
+   const ax = bi * M + g[q], ay = bj * M + g[q + 1] - (bi & 1) * 3, w = g[q + 2], h = g[q + 3], fx = px - ax, fy = py - ay;
+   const s = h2(ax, ay, 3), ed = mn(fx, fy, w - fx, h - fy);
+-  const chip = 0.03 + 0.05 * mx(0, noise(px * 3.1, py * 3.1, 7) - 0.62) * 4;
++  const chip = (0.026 + 0.04 * mx(0, noise(px * 3.1, py * 3.1, 7) - 0.62) * 4) * G1;
+   let v = (s - 0.5) * 0.9 + (noise(px * 0.3, py * 0.3, 2) - 0.5) * 0.3;
+   S.m = FLAG;
+   if (ed < chip) { v -= 1.35; if (noise(px * 0.7, py * 0.7, 8) > 0.78) S.m = MOSS, (v += 0.7); }
+-  else if (fx < chip + 0.035 || h - fy < chip + 0.035) v += 0.75; // (the edge toward the moon)
+-  else if (w - fx < chip + 0.03 || fy < chip + 0.03) v -= 0.55;
++  else if (fx < chip + 0.03 * G1 || h - fy < chip + 0.03 * G1) v += 0.6; // (the edge toward the moon)
++  else if (w - fx < chip + 0.024 * G1 || fy < chip + 0.024 * G1) v -= 0.4;
+   else {
+     v += ((fx / w - 0.5) * 0.7 - (fy / h - 0.5) * 0.45) * 0.9; // (worn hollow)
+     if (s > 0.8) { const cr = ab(fy - h * 0.5 - (noise(px * 2.3, ax, 5) - 0.5) * 0.9 - (fx - w / 2) * (s - 0.9) * 6); if (cr < 0.018) v -= 1.5; else if (cr < 0.045) v += 0.5; }
+   }
++  px = px0; py = py0;
+   if (noise(px * 0.38 + 9, py * 0.38, 12) > 0.6 && S.m === FLAG) { v -= 0.12; S.gloss = 0.12; }
+   S.v = v;
+   for (const b of brasses) {
+@@ -117,7 +120,7 @@
+     S.gloss = 0;
+     return;
+   }
+-  if (sunk[j * A.W + i]) {
++  if (sunk[j0 * A.W + i0]) {
+     let k = 9;
+     for (const p of pools) if (ab(px - p.x) < 7 && ab(py - p.y) < 7) k = mn(k, Math.hypot((px - p.x) / p.rx, (py - p.y) / p.ry) + (noise(px * 1.1, py * 1.1, p.s) - 0.5) * 0.5);
+     S.water = k;
+@@ -129,12 +132,12 @@
+   const up = nz > 0.75;
+   if (what !== 3 && !Number.isNaN(u)) {
+     // DRESSED STONE: courses, each block's edges
+-    const deep = pz < 0, ch = deep ? 0.86 : 0.62, c = Math.floor(pz / ch), len = (deep ? 1.9 : 1.25) + 0.7 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q);
++    const deep = pz < 0, ch = deep ? 0.36 : 0.29, c = Math.floor(pz / ch), len = (deep ? 0.75 : 0.56) + 0.3 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q);
+     const fu = (q - b) * len, fv = pz - c * ch, j = 0.022 + 0.05 * mx(0, noise(u * 3, pz * 3, 14) - 0.66) * 3;
+-    v += (h2(b, c, 13) - 0.5) * 0.9;
+-    if (mn(fu, len - fu, fv, ch - fv) < j) v -= 1.3;
+-    else if (ch - fv < j + 0.04) v += 0.8;
+-    else if (fv < j + 0.035) v -= 0.5;
++    v += (h2(b, c, 13) - 0.5) * 0.7;
++    if (mn(fu, len - fu, fv, ch - fv) < j * 0.8) v -= 1.05;
++    else if (ch - fv < j + 0.03) v += 0.55;
++    else if (fv < j + 0.02) v -= 0.3;
+     else if (ny > 0.5 ? fu < j + 0.03 : len - fu < j + 0.03) v += 0.45;
+     // water has run down it: dark streaks, moss where they end
+     const st = noise(u * 2.6, 3.3, 16) * 0.75 + noise(u * 8, pz * 0.4, 17) * 0.25;
+@@ -218,7 +221,7 @@
+     }
+     return;
+   }
+-  const n = mx(1, Math.round((b - a) / 3.6)), wide = (b - a) / n;
++  const n = mx(1, Math.round((b - a) / 2.5)), wide = (b - a) / n;
+   for (let i = 1; i < n; i++) {
+     const c = a + i * wide, top = mn(hAt(c - 0.5), hAt(c + 0.5)) + 0.15;
+     put((u, w, z) => {
+@@ -230,20 +233,22 @@
+   }
+   for (let i = 0; i < n; i++) {
+     const c = a + (i + 0.5) * wide, r = h2(Math.round(c), p, face === 'y' ? 17 : 23), flip = face === 'x' ? -1 : 1;
+-    const what = wide < 2.6 || hAt(c) < 2.9 ? 'plain' : r < 0.36 ? 'king' : r < 0.56 ? 'tomb' : r < 0.72 ? 'bone' : r < 0.86 ? 'banner' : 'root';
++    const KB = 0.7, put2 = (f: F3, m: A.Obj['m'], u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): void => put((u, w, z) => f(c + (u - c) / KB, w / KB, z / KB) * KB, typeof m === 'number' ? m : m, c + (u0 - c) * KB, w0 * KB, z0 * KB, c + (u1 - c) * KB, w1 * KB, z1 * KB),
++      carve2 = (f: F3, B: number[]): void => { A.carve(T((u, w, z) => f(c + (u - c) / KB, w / KB, z / KB) * KB), A.faceBox(face, p, c + (B[0] - c) * KB, B[1] * KB, B[2] * KB, c + (B[3] - c) * KB, B[4] * KB, B[5] * KB)); };
++    const what = wide < 1.8 || hAt(c) < 2.9 ? 'plain' : r < 0.36 ? 'king' : r < 0.56 ? 'tomb' : r < 0.72 ? 'bone' : r < 0.86 ? 'banner' : 'root';
+     if (what === 'king' || what === 'bone') {
+       const nw = 0.62, bone = what === 'bone' ? 1 : 0;
+-      A.carve(T((u, w, z) => mx(ab(u - c) - nw, -w - 0.62, 0.5 - z, z > 1.85 ? Math.hypot(u - c, z - 1.85) - nw : -1)), A.faceBox(face, p, c - 0.7, -0.7, 0.4, c + 0.7, 0.2, 2.6));
+-      put((u, w, z) => mx(ab(Math.hypot(ab(u - c), z > 1.85 ? z - 1.85 : 0) - nw - 0.09) - 0.09, w - 0.08, -w - 0.1, 0.5 - z, z - 2.6), MARBLE, c - 0.85, 0, 0.5, c + 0.85, 0.1, 2.6);
+-      put((u, w, z) => king((u - c) * flip, w + 0.24, z - 0.5, bone), bone ? (_x, _y, z) => (z > 1.86 && z < 2.05 ? BONE : z > 2.05 ? BRONZE : z > 1.45 || z < 0.9 ? IRON : BONE) : MARBLE, c - 0.45, -0.5, 0.5, c + 0.45, 0.2, 2.3);
+-      put((u, w, z) => mn(chain(u, w, z, [c - 0.6, 0.06, 1.75], [c + 0.34, 0.03, 1.22], 0.055), chain(u, w, z, [c + 0.6, 0.06, 1.6], [c - 0.34, 0.03, 1.02], 0.055)), IRON, c - 0.7, -0.1, 0.9, c + 0.7, 0.2, 1.9);
++      carve2((u, w, z) => mx(ab(u - c) - nw, -w - 0.62, 0.5 - z, z > 1.85 ? Math.hypot(u - c, z - 1.85) - nw : -1), [c - 0.7, -0.7, 0.4, c + 0.7, 0.2, 2.6]);
++      put2((u, w, z) => mx(ab(Math.hypot(ab(u - c), z > 1.85 ? z - 1.85 : 0) - nw - 0.09) - 0.09, w - 0.08, -w - 0.1, 0.5 - z, z - 2.6), MARBLE, c - 0.85, 0, 0.5, c + 0.85, 0.1, 2.6);
++      put2((u, w, z) => king((u - c) * flip, w + 0.24, z - 0.5, bone), bone ? (_x, _y, z0) => { const z = z0 / KB; return z > 1.86 && z < 2.05 ? BONE : z > 2.05 ? BRONZE : z > 1.45 || z < 0.9 ? IRON : BONE; } : MARBLE, c - 0.45, -0.5, 0.5, c + 0.45, 0.2, 2.3);
++      put2((u, w, z) => mn(chain(u, w, z, [c - 0.6, 0.06, 1.75], [c + 0.34, 0.03, 1.22], 0.055), chain(u, w, z, [c + 0.6, 0.06, 1.6], [c - 0.34, 0.03, 1.02], 0.055)), IRON, c - 0.7, -0.1, 0.9, c + 0.7, 0.2, 1.9);
+     } else if (what === 'tomb') {
+       const nw = 1.28;
+-      A.carve(T((u, w, z) => mx(ab(u - c) - nw, -w - 0.85, 0.12 - z, z > 1.0 ? Math.hypot(u - c, (z - 1.0) * 1.05) - nw : -1)), A.faceBox(face, p, c - 1.4, -0.9, 0.1, c + 1.4, 0.2, 2.5));
+-      put((u, w, z) => mx(ab(Math.hypot(ab(u - c), z > 1 ? (z - 1) * 1.05 : 0) - nw - 0.11) - 0.11, w - 0.1, -w - 0.1, 0.42 - z, z - 2.6), MARBLE, c - 1.6, 0, 0.4, c + 1.6, 0.12, 2.6);
+-      put((u, w, z) => chest(u - c, w + 0.32, z, 1.06, 0.36, 0.72), (_x, _y, z) => (z > 0.7 ? IRON : MARBLE), c - 1.2, -0.8, 0, c + 1.2, 0.16, 0.84);
+-      put((u, w, z) => lying((u - c) * flip, w + 0.32, z - 0.83), MARBLE, c - 1.05, -0.7, 0.83, c + 1.05, 0.05, 1.25);
+-      put((u, w, z) => tombChain((u - c) * flip, w + 0.32, z, -0.2, 1.22, 0.47), IRON, c - 0.6, -0.85, 0, c + 0.6, 0.45, 1.35);
++      carve2((u, w, z) => mx(ab(u - c) - nw, -w - 0.85, 0.12 - z, z > 1.0 ? Math.hypot(u - c, (z - 1.0) * 1.05) - nw : -1), [c - 1.4, -0.9, 0.1, c + 1.4, 0.2, 2.5]);
++      put2((u, w, z) => mx(ab(Math.hypot(ab(u - c), z > 1 ? (z - 1) * 1.05 : 0) - nw - 0.11) - 0.11, w - 0.1, -w - 0.1, 0.42 - z, z - 2.6), MARBLE, c - 1.6, 0, 0.4, c + 1.6, 0.12, 2.6);
++      put2((u, w, z) => chest(u - c, w + 0.32, z, 1.06, 0.36, 0.72), (_x, _y, z) => (z > 0.7 * KB ? IRON : MARBLE), c - 1.2, -0.8, 0, c + 1.2, 0.16, 0.84);
++      put2((u, w, z) => lying((u - c) * flip, w + 0.32, z - 0.83), MARBLE, c - 1.05, -0.7, 0.83, c + 1.05, 0.05, 1.25);
++      put2((u, w, z) => tombChain((u - c) * flip, w + 0.32, z, -0.2, 1.22, 0.47), IRON, c - 0.6, -0.85, 0, c + 0.6, 0.45, 1.35);
+     } else if (what === 'banner') banner(put, c, p);
+     else if (what === 'root') rootFall(face, p, c);
+   }
+@@ -394,6 +399,8 @@
+     A.add({ f: (x, y, z) => f(x - X, y - Y, z - G), m: typeof m === 'number' ? m : (x, y, z) => (m as F3)(x - X, y - Y, z - G), stand: !flat, d: d + dd, lampSafe, box: [X - r, Y - r, G - 0.02, X + r, Y + r, G + z1] });
+   };
+   if (what === 'pillar') {
++    const KP = 0.66, put0 = put;
++    { const put = (f: F3, m: A.Obj['m'], r: number, z1: number, dd = 0): void => put0((a, b, z) => f(a / KP, b / KP, z / KP) * KP, m, r * KP, z1 * KP, dd);
+     // (none stands over him where he comes in: a stump there)
+     const low = fallenRoom.some((q) => Math.hypot(q.x - X, q.y - Y) < 5.2 && X + Y > q.x + q.y - 2), broken = low || h2(s, 1) < 0.35;
+     const hh = low ? 0.62 : 2.7 + (broken ? -0.9 : h2(s, 2) * 0.35);
+@@ -414,6 +421,7 @@
+       }
+       put((a, b, z1) => limbs(L, a, b, z1), BARK, 0.65, hh + 0.2, 0.02);
+     }
++    }
+   } else if (/tomb|sarcophagus/.test(what)) {
+     const alongY = /along y/.test(what), great = what === "the king's tomb", open = /open/.test(what), k = great ? 1.3 : 1;
+     const f = (g: F3): F3 => (alongY ? (a, b, z) => g(-b / k, a / k, z / k) * k : (a, b, z) => g(a / k, b / k, z / k) * k), r = 1.3 * k;
