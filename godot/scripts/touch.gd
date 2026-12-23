@@ -958,6 +958,9 @@ func _draw_screen(c: CanvasItem) -> void:
 	var h = _hero()
 	if not on or h == null or not _playing():
 		return
+	# (a boss's entrance holds him: none of it on the picture; the thumb read as ever: boss_cine.gd HERO_BAR_OFF)
+	if h.scene_on and load("res://scripts/boss_cine.gd").HERO_BAR_OFF:
+		return
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
 	var now: float = Time.get_ticks_msec() / 1000.0 if ghost_clock < 0.0 else ghost_clock

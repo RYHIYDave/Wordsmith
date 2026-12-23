@@ -38,6 +38,7 @@ func run(main, hero, d: String) -> void:
 		if kind != "unfinished":
 			Cine.BOSS_INTROS = false
 			await _safe_pass(kind, "OFF")
+	_rolling = false
 	Cine.BOSS_INTROS = was
 	print("SCENESAFE: %d checks, %d wrong" % [n, bad])
 
@@ -90,6 +91,8 @@ func _safe_pass(kind: String, tag: String) -> void:
 	# (WS_SCENESAFE_OUT=1: left outside the gate, to see that they too give way)
 	if OS.get_environment("WS_SCENESAFE_OUT") == "1":
 		_five(w["from"], ahead)
+	if film:
+		_roll()
 	var five := _five(h.world + ahead * (1.0 if w.has("gate") else 0.0), ahead)
 	await _secs(0.6)
 	# (a shot in the air and what is on him, before the scene begins: laid afresh each frame till it does)
@@ -135,7 +138,7 @@ func _safe_pass(kind: String, tag: String) -> void:
 		k += 1
 		life = h.life
 		await _frames(1)
-	print("SCENESAFE FRAMES %s held %d" % [tag, Engine.get_process_frames()])
+	print("SCENESAFE FRAMES %s held %d" % [tag, Engine.get_frames_drawn()])
 	var S := {"low": life, "bar": barrier, "strikes": 0, "said": 0, "jump": 0.0, "arrows": 0, "asleep": 0, "still": true}
 	var off0: Array = five.map(func(m): return Safe._off(m.world))
 	var at: Array = five.map(func(m): return m.world)
@@ -180,6 +183,24 @@ func _safe_pass(kind: String, tag: String) -> void:
 		if not film and t >= 0.8 * (shot + 1) and shot < 10:
 			shot += 1
 			await M._snap(dir.path_join("scenesafe_%s_%s_%02d.png" % [kind, tag, shot]))
+		# (WS_SCENESAFE_BAR=<seconds>: the thumb down all through it; and at that moment, the game stood still, a still with the bar
+		# and the thumb's mark put away and one without: boss_cine.gd HERO_BAR_OFF, `--herobaroff=1`)
+		var bar_at := OS.get_environment("WS_SCENESAFE_BAR")
+		if bar_at != "":
+			_stick(Vector2(0.0, 1.0))
+			if t >= float(bar_at) and not S.has("bar_still"):
+				S["bar_still"] = true
+				var put: bool = h.bar_off
+				Engine.time_scale = 0.0
+				for off in [true, false]:
+					Cine.HERO_BAR_OFF = off
+					h.bar_off = off
+					await _frames(3)
+					await M._snap(dir.path_join("herobar_%s_%s.png" % [kind, "off" if off else "on"]))
+				Cine.HERO_BAR_OFF = true
+				h.bar_off = true
+				Engine.time_scale = 1.0
+				_line(put, "%s: his bar put away while the black bars are on" % tag)
 		if tag == "CUT" and t >= 2.0:
 			boss.waits = false
 			boss.hurt(1e9)
@@ -188,7 +209,7 @@ func _safe_pass(kind: String, tag: String) -> void:
 				boss.life = 0.0
 				boss._die()
 	print("SCENESAFE %s let go: the boss dead %s, his framing %s" % [tag, boss.dead, [UCine._on.t, UCine._on.long] if UCine._on != null else "gone or the stage's"])
-	print("SCENESAFE FRAMES %s let go %d (%.2f s)" % [tag, Engine.get_process_frames(), t])
+	print("SCENESAFE FRAMES %s let go %d (%.2f s)" % [tag, Engine.get_frames_drawn(), t])
 	print("SCENESAFE %s the five: %s" % [tag, five.map(func(m): return m.kind)])
 	var fmt := func(a: Array) -> String: return ", ".join(a.map(func(v): return "%.1f" % v))
 	_line(is_equal_approx(h.life, life) and is_equal_approx(float(S["low"]), life) and is_equal_approx(float(S["bar"]), barrier), "%s: held %.2f s: his life %.1f as it began, %.1f at its lowest, %.1f at the end; barrier %.1f, %.1f" % [tag, t, life, S["low"], h.life, barrier, S["bar"]])
@@ -203,6 +224,7 @@ func _safe_pass(kind: String, tag: String) -> void:
 	if golem["seen"]:
 		_line(int(golem["fired"]) == 0, "%s: his friend held its fire (%d frames of it)%s" % [tag, golem["fired"], ", the pact %.1f of 60" % golem["pact"] if golem.has("pact") else ""])
 	var live := five.filter(func(m): return is_instance_valid(m) and not m.dead).size()
+	var stood: Vector2 = h.world
 	# LET GO: 0.6 s more of it, and they come on
 	var from: Array = five.map(func(m): return m.world)
 	var back: Array = [false, false, false, false, false]
@@ -214,6 +236,10 @@ func _safe_pass(kind: String, tag: String) -> void:
 	while ta < (2.0 if tag == "CUT" else 25.0):
 		await M.get_tree().process_frame
 		ta += M.get_process_delta_time()
+		if ta > 1.0 and OS.get_environment("WS_SCENESAFE_BAR") != "":
+			_stick(Vector2.ZERO)
+		if ta <= 1.0:
+			S["walked"] = maxf(float(S.get("walked", 0.0)), h.world.distance_to(stood))
 		if ta < 0.55:
 			grace = minf(grace, h.life)
 		for i in five.size():
@@ -234,6 +260,9 @@ func _safe_pass(kind: String, tag: String) -> void:
 			h.life = h.max_life
 		if ta > 2.0 and (boss_hit >= 0.0 or film):
 			break
+	if OS.get_environment("WS_SCENESAFE_BAR") != "":
+		_line(float(S.get("walked", 0.0)) > 0.8 and not h.bar_off, "%s: the thumb never lifted: he walked %.2f tiles in the first second after; his bar back: %s" % [tag, float(S.get("walked", 0.0)), not h.bar_off])
+		_stick(Vector2.ZERO)
 	_line(is_equal_approx(grace, life), "%s: let go, untouched 0.6 s more: %.1f life of %.1f; first hurt %.2f s after" % [tag, grace, life, first])
 	_line(live == alive0 and (alive0 == 5 or h.cls != "warrior") and not back.has(false), "%s: %d live as the scene begins, %d as he is let go, and at him again within 2 s: %s" % [tag, alive0, live, back])
 	if tag == "ON" and not film:
