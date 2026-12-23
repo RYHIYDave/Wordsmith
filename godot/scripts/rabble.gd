@@ -46,9 +46,21 @@ func _ready() -> void:
 	_picture()
 
 
+## Where it is drawn, `up` over the floor. IT IS SORTED BY THE HALF TILE IT STANDS IN (BAND, picture pixels down the screen), its picture still
+## exactly where it stands: every tree and wall on the screen on a row of its own between two of them would else break the one draw they share
+## (floor 9: 100 of them were 112 draws).
+const BAND := 16.0
+
+
+func _put(up: float) -> void:
+	var y := (world.x + world.y) * 16.0
+	var band := roundf(y / BAND) * BAND
+	position = Vector2((world.x - world.y) * 32.0, band)
+	_sprite.position = Vector2(0.0, y - band - up)
+
+
 func _set_place() -> void:
-	position = Vector2((world.x - world.y) * 32.0, (world.x + world.y) * 16.0)
-	_sprite.position = Vector2(0.0, -_lift - 2.0 * pop)
+	_put(_lift + 2.0 * pop)
 
 
 func _place() -> void:
@@ -159,7 +171,7 @@ func step(dt: float, hero) -> void:
 				i = int(y) * w + int(world.x)
 				if map.walk[i] != 0 and map.shut[i] == 0:
 					world.y = y
-		position = Vector2((world.x - world.y) * 32.0, (world.x + world.y) * 16.0)
+		_put(_lift + 2.0 * pop)
 	_picture()
 
 
@@ -383,8 +395,7 @@ func _fall(dt: float) -> void:
 			if t < dur * 0.8:
 				flung["t"] = dur * 0.8
 				horde.thud(world)
-		position = Vector2((world.x - world.y) * 32.0, (world.x + world.y) * 16.0)
-		_sprite.position.y = -_lift - 2.0 * float(flung["high"]) * 4.0 * air * (1.0 - air)
+		_put(_lift + 2.0 * float(flung["high"]) * 4.0 * air * (1.0 - air))
 		_sprite.rotation = float(flung["turn"]) * sin(PI * air) * minf(1.0, v.length() / 6.0)
 		_sprite.self_modulate = Color.WHITE if t > 0.06 else Color(2.4, 2.4, 2.4)
 		if t < dur and v.length() > 3.0 and int(flung["hit"]) < 3 and horde.beat == beat:
@@ -394,7 +405,7 @@ func _fall(dt: float) -> void:
 	if not _down:
 		_down = true
 		_sprite.rotation = 0.0
-		_sprite.position.y = -_lift
+		_put(_lift)
 		if not mgr.map.passable(floori(world.x), floori(world.y)) and mgr.map.over_at(floori(world.x), floori(world.y)):
 			# (over the edge: it goes down past it)
 			flung["over"] = true

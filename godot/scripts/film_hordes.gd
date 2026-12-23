@@ -185,9 +185,16 @@ func run(main, hero, _dir: String) -> void:
 	var want := _env("WS_CROWDS", "1 2" if mage else "0 1").split(" ", false)
 	for i in want:
 		var c: Dictionary = H.crowds[int(i)]
+		# (this crowd alone; and in the wood the packs right about it put away, so that the horde is what is seen)
+		for o in H.crowds:
+			o["state"] = "wait" if is_same(o, c) else "done"
+		if mage:
+			for m in M._monsters.list.duplicate():
+				if is_instance_valid(m) and not m.boss and not m.rabble and m.world.distance_to(c["at"]) < 15.0:
+					M._monsters.take_off(m)
 		before(c, int(_env("WS_BACK", "9")))
 		H._figure(c["kind"])
-		await M._wait(0.7)
+		await M._wait(3.5 if i == want[0] else 0.7)
 		cut(c["shape"])
 		await play(c, float(_env("WS_SECS", "24")), 1.8)
 		cut_end(c["shape"])

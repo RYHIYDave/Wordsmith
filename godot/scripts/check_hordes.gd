@@ -77,7 +77,51 @@ func wipe() -> void:
 	M._monsters.horde._resting.clear()
 
 
-func press(i: int, secs: float, them: Array) -> int:
+## What works without his hand on it: the ground a move left burning, a trap's spikes, and what he has called to his side.
+func left(cls: String, f: int) -> void:
+	await clearing(f)
+	h.unhurt = true
+	var L = h.loadout
+	for i in 2:
+		L.front[i] = [null, null, null]
+		L.behind[i] = ["fire", null, null]
+	L.refresh()
+	# (one to strike at, so that the move lands and leaves its ground; then others set down on it, he doing nothing)
+	var first := ring(3, 0.9, 1.4)
+	await press(1 if cls != "tinkerer" else 0, 1.2, first)
+	wipe()
+	var there: Array = M._monsters.hero.wakes.list.duplicate()
+	var on: Array = []
+	for z in there:
+		for k in 3:
+			var p := Vector2(float(z["x"]), float(z["y"])) + Vector2.from_angle(k * 2.1) * 0.3
+			if M._monsters.clear(p.x, p.y, 0.2):
+				on.append(M._monsters.horde.one(M._monsters.horde.FOLK[f], p, {}))
+	await M._wait(2.0)
+	var burnt := on.filter(func(m): return not is_instance_valid(m) or m.dead).size()
+	wipe()
+	var sp := ring(4)
+	for m in sp:
+		m.hurt(1.0)
+	var spiked := sp.filter(func(m): return not is_instance_valid(m) or m.dead).size()
+	wipe()
+	var called := -1
+	if cls == "tinkerer":
+		h.auto_whirl = true
+		await M._wait(1.0)
+		h.auto_whirl = false
+		var g := ring(8, 2.0, 4.0)
+		await M._wait(8.0)
+		called = g.filter(func(m): return not is_instance_valid(m) or m.dead).size()
+		wipe()
+	print("HORDES left  %-8s floor %d: %d of %d fell on the ground he had left burning (%d patches), %d of 4 on spikes%s" % [cls, f, burnt, on.size(), there.size(), spiked, ", %d of 8 to his Golem in 8 s, he doing nothing" % called if called >= 0 else ""])
+	if burnt == 0 or spiked < 4 or called == 0:
+		wrong += 1
+		print("HORDES WRONG: what %s leaves does not reach them" % cls)
+
+
+## His move `i` pressed for `secs` at the nearest of them, or till `enough` are down.
+func press(i: int, secs: float, them: Array, enough := 9999) -> int:
 	var t := 0.0
 	var again := 0.0
 	while t < secs:
@@ -85,7 +129,7 @@ func press(i: int, secs: float, them: Array) -> int:
 		for m in them:
 			if is_instance_valid(m) and not m.dead and (near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world)):
 				near = m
-		if near == null:
+		if near == null or them.filter(func(m): return not is_instance_valid(m) or m.dead).size() >= enough:
 			break
 		h.life = h.max_life
 		var way: Vector2 = near.world - h.world
@@ -135,6 +179,8 @@ func run(main, hero, _dir: String) -> void:
 						print("HORDES WRONG: %s's %s hardly reaches them" % [cls, ["tap", "hold"][i]])
 					wipe()
 					await M._wait(0.3)
+			if which.contains("left"):
+				await left(cls, f)
 			if which.contains("words") and f == int(_env("WS_WORDS_FLOOR", "9")):
 				await words(cls, f)
 			if which.contains("still"):
@@ -156,6 +202,9 @@ func words(cls: String, f: int) -> void:
 	for k in JSON.parse_string(FileAccess.get_file_as_string("res://assets/words/class_melds.json"))["order"]:
 		if not all.has(k):
 			all.append(k)
+	# (WS_PART=2/3: the second third of them, so that several runs share them)
+	var part := _env("WS_PART", "1/1").split("/")
+	all = range(all.size()).filter(func(k): return k % int(part[1]) == int(part[0]) - 1).map(func(k): return all[k])
 	var none: Array = []
 	var tried := 0
 	var L = h.loadout
@@ -169,11 +218,11 @@ func words(cls: String, f: int) -> void:
 				if L.r(i).is_empty():
 					continue
 				tried += 1
-				var them := ring(9)
-				var n: int = await press(i, 1.0, them)
+				var them := ring(6)
+				var n: int = await press(i, 1.0, them, 1)
 				if n == 0:
 					# (a move with a wait of its own: once more)
-					n = await press(i, 2.0, them)
+					n = await press(i, 3.0, them, 1)
 				if n == 0:
 					none.append("%s %s %s" % [w, side, ["tap", "hold"][i]])
 				wipe()

@@ -249,6 +249,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		var dlen: float = to.length()
 		# (in sight, or within his reach whatever lies between: across the Swamp Colossus's water, which sight does not cross)
 		var see: bool = M._monsters.sees(h.world, target.world) or (not (target is Spot) and dlen <= minf(reach, 2.0) + float(target.r))
+		# (a boss who waits behind his gate cannot be hurt from outside it: up to him)
 		# (a thing to take is walked onto, not stood off from: a key is taken from 0.6 tiles, a lever from 1.5)
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
@@ -257,7 +258,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 			e_at = t
 			chains += 1
 			M._key(KEY_E)
-		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null else reach) + float(target.r))) and see:
+		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (hurts and not (target is Spot) and target.boss and target.waits) else reach) + float(target.r))) and see:
 			h.auto_dir = Vector2.ZERO
 			if to.length() > 0.01:
 				h._turn(to.normalized())
