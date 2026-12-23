@@ -115,15 +115,19 @@ const isCyan = (c: string): boolean => {
 test('1. their switch off by itself, and of the game only their figures and their effects import them', () => {
   assert.equal(PAIR_ON.on, false, 'PAIR_ON is off');
   const users: string[] = [];
+  // (their entrance's own painter, art/pair_scene.ts, is made from them; nothing of the game may import IT, or the heroes' lines it draws)
+  const scene: string[] = [];
   for (const f of fs.readdirSync('src', { recursive: true }).map((x) => x.replace(/\\/g, '/'))) {
     if (!f.endsWith('.ts') || f.startsWith('dev') || /^art\/(scraper|quill|pair_skins|pair_shots)\.ts$/.test(f)) continue;
     const dir = f.split('/').slice(0, -1);
     for (const m of fs.readFileSync(`src/${f}`, 'utf8').matchAll(/from ['"](\.[^'"]*)['"]/g)) {
       const parts = [...dir];
       for (const q of m[1].split('/')) if (q === '..') parts.pop(); else if (q !== '.') parts.push(q);
-      if (/^art\/(scraper|quill|pair_skins|pair_shots)$/.test(parts.join('/'))) users.push(f);
+      if (/^art\/(scraper|quill|pair_skins|pair_shots)$/.test(parts.join('/')) && f !== 'art/pair_scene.ts') users.push(f);
+      if (/^art\/(pair_scene|pair_portraits)$/.test(parts.join('/')) && f !== 'art/pair_scene.ts') scene.push(f);
     }
   }
+  assert.deepEqual(scene, [], "game files that import their entrance's painter");
   assert.equal([...new Set(users)].sort().join(' '), 'art/act1_figs/quill.ts art/act1_figs/scraper.ts render/act1_fx/quill.ts render/act1_fx/scraper.ts', 'game files that import them');
 });
 
