@@ -146,6 +146,9 @@ const BOSS_AI := {
 	"dune_jackal": preload("res://scripts/dunefolk/jackal.gd"), "dune_devil": preload("res://scripts/dunefolk/devil.gd"),
 	"dune_grub": preload("res://scripts/dunefolk/grub.gd"), "dune_raider": preload("res://scripts/dunefolk/raider.gd"),
 	"dune_archer": preload("res://scripts/dunefolk/archer.gd"), "dune_giant": preload("res://scripts/dunefolk/giant.gd"),
+	# (the slot canyon's four: canyonfolk/)
+	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
+	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -205,6 +208,7 @@ const VOICE := {
 	"climber": "cult",
 	# (the open dunes' six: dunefolk/folk.gd)
 	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
+	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",

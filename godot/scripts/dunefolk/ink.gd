@@ -10,10 +10,23 @@ uniform vec4 tint = vec4(0.0);
 uniform float sunk = 0.0;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 sand[4];
+uniform int n = 0;
+uniform vec2 pts[48];
+varying vec2 world;
 varying vec4 own;
+bool inside(vec2 p, int b) {
+	for (int k = 0; k < 6; k++) {
+		vec2 u = pts[b * 6 + k];
+		vec2 e = pts[b * 6 + (k + 1) % 6] - u;
+		vec2 q = p - u;
+		if (e.x * q.y - e.y * q.x < 0.0) return false;
+	}
+	return true;
+}
 float r2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-void vertex() { own = COLOR; }
+void vertex() { own = COLOR; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
+	for (int b = 0; b < n; b++) if (inside(world, b)) discard;
 	vec4 t = texture(TEXTURE, UV);
 	vec3 c = texelFetch(pal, ivec2(int(t.r * 255.0 + 0.5), 0), 0).rgb;
 	float a = t.a;
@@ -54,6 +67,21 @@ static func tinted(S: Sprite2D, col: Color) -> void:
 	var M: ShaderMaterial = S.material.duplicate()
 	M.set_shader_parameter("tint", col)
 	S.material = M
+
+
+## (what of it falls inside the blocks `pts`, six corners each, is not drawn: hide_clip.gd apply)
+static func clipped(S: CanvasItem, pts: PackedVector2Array) -> void:
+	if pts.is_empty():
+		if int(S.material.get_shader_parameter("n") if S.material.get_shader_parameter("n") != null else 0) > 0:
+			S.material.set_shader_parameter("n", 0)
+		return
+	if not S.material.has_meta("cut"):
+		S.material = S.material.duplicate()
+		S.material.set_meta("cut", true)
+	var full := pts.duplicate()
+	full.resize(48)
+	S.material.set_shader_parameter("pts", full)
+	S.material.set_shader_parameter("n", pts.size() / 6)
 
 
 ## (a picture of a sheet of theirs as it looks, for what cuts a body in two: fx_words7.gd _image_of)

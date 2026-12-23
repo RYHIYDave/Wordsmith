@@ -93,7 +93,15 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	return true
 
 
-func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
+func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
+	if t0 * FPS < UP_AT - 1.0 and hero.alive:
+		# (still under: the heap creeps on with where he will be when its jaws shut; once it breaks the sand it goes for that place)
+		var to: Vector2 = hero.world + going(hero) * (float(a["hit"]) - t1) - m.world
+		if to.length() > 0.05:
+			m.face = to.normalized()
+		var off := to.length() - JAWS * 0.8
+		if absf(off) > 0.1:
+			slide(m, m.face * clampf(off, -1.0, 1.0) * m.speed * m.slow() * dt)
 	if crossed(t0, t1, 1.0 / FPS):
 		sound(m, "step_gravel", 0.6)
 	if crossed(t0, t1, UP_AT / FPS):
