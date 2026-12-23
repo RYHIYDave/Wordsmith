@@ -37,16 +37,48 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if not a1.has("shade"):
 		a1["shade"] = true
 		peril(m, "canyon:shadow", m.world, {"dur": 1e9})
+	if m.state == "act":
+		return false
+	if int(a1["spin"]) == 0 or m.held_in:
+		return super.tick(m, dt, dist, hero)
+	# ROUND HIM ACROSS THE RING FROM ITS MATE, both by one clock; drawn in where the canyon's sides stand nearer than the ring is wide
+	if mode != "walk":
+		_to("walk")
+	m.state = "chase"
+	if float(a1["k"]) < 1.0:
+		a1["k"] = minf(1.0, float(a1["k"]) + dt / float(a1["dur"]))
+		a1["lift"] = float(a1["from"]) + (float(V["high"]) - float(a1["from"])) * smooth(a1["k"])
+	else:
+		a1["lift"] = V["high"]
+	gt = 0.0 if m.struck_t < 0.4 else gt + dt
 	var o = mate(m)
-	if o != null and o.state != "sleep" and not o.held_in and m.state != "act" and int(a1["spin"]) != 0:
-		# (round the same way, and drawn on or held back till it is across the ring from the other)
-		if m.get_instance_id() > o.get_instance_id() and int(o.h2.a1["spin"]) != 0 and dist < 5.0:
-			a1["spin"] = o.h2.a1["spin"]
-			var mine: float = (m.world - hero.world).angle()
-			var want: float = (o.world - hero.world).angle() + PI
-			var off := wrapf(want - mine, -PI, PI) * int(a1["spin"])
-			dt *= clampf(1.0 + off * 0.5, 0.55, 1.7)
-	return super.tick(m, dt, dist, hero)
+	var turn: float = float(m.mgr.perils._clock) * 1.35 + float(m.pack_id) * 1.7
+	if o != null and m.get_instance_id() > o.get_instance_id():
+		turn += PI
+	var d := Vector2.from_angle(turn)
+	var far := float(V["ring"])
+	while far > 1.15 and not m.mgr.clear(hero.world.x + d.x * far, hero.world.y + d.y * far, 0.2, true):
+		far -= 0.15
+	var v: Vector2 = hero.world + d * far - m.world
+	var sp: float = m.speed * m.slow() * (1.0 + clampf(v.length() - 0.5, 0.0, 1.0))
+	var step := v.limit_length(sp * dt)
+	# (it goes over what the canyon has in its way: it is far above it)
+	m.world += step
+	if step.length() > 1e-4:
+		m.face = m.face.slerp(step.normalized(), minf(1.0, dt * 9.0)).normalized() if m.face.dot(step) > -0.95 * step.length() else step.normalized()
+	# ITS DIVE, when it has circled long enough, is up at its height, and he is in its sight
+	a1["next"] = float(a1["next"]) - dt
+	if float(a1["next"]) <= 0.0 and float(a1["k"]) >= 1.0 and hero.alive:
+		var u: Vector2 = (hero.world - m.world) / maxf(dist, 0.01)
+		var down: Vector2 = hero.world - u * float(DIVE["reach"])
+		if dist >= float(DIVE["near"]) and dist <= float(DIVE["far"]) and m.sees_hero(hero) and not _flock_diving(m) and m.mgr.clear(down.x, down.y, 0.3):
+			start_act(m, ACTS, 0, hero)
+			return true
+		a1["next"] = 0.1
+		# (its mate's dive gone by without it: its own is a first one again)
+		if o == null or o.state != "act":
+			a1["second"] = false
+	return true
 
 
 ## (only another pair's dive holds it back: never its mate's)

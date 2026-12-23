@@ -70,7 +70,7 @@ static var _dim: ShaderMaterial = null
 func _asleep(m) -> ShaderMaterial:
 	if _dim == null:
 		_dim = Ink.ink(CANYON_DIR, m.kind).duplicate()
-		_dim.set_shader_parameter("tint", Color(0.23, 0.12, 0.27, 0.42))
+		_dim.set_shader_parameter("tint", Color(0.34, 0.16, 0.33, 0.56))
 	return _dim
 
 

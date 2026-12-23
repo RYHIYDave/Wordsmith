@@ -99,6 +99,8 @@ static func _blocks(p: Dictionary) -> Array:
 
 
 static func _block(c: CanvasItem, P, p: Dictionary, b: Dictionary, up: float, small: float) -> void:
+	if small < 0.3:
+		return
 	var f := _way(p)
 	var l := Vector2(f.y, -f.x)
 	var at := Vector2(p["x"], p["y"]) + f * float(b["f"]) + l * float(b["l"])
@@ -177,9 +179,24 @@ static func _shadow(P, p: Dictionary) -> void:
 	for grow in [1.18, 1.0]:
 		var g: float = grow
 		var side := Vector2(s.x, s.y) * span * g
-		var pts := PackedVector2Array([o + f * 0.75 * g, o + side * 0.45 + f * 0.42, o + side + f * 0.05, o + side * 0.8 - f * 0.35, o + side * 0.35 - f * 0.2,
-			o - f * 0.95 * g + side * 0.14, o - f * 0.95 * g - side * 0.14, o - side * 0.35 - f * 0.2, o - side * 0.8 - f * 0.35, o - side + f * 0.05, o - side * 0.45 + f * 0.42])
-		P.draw_colored_polygon(pts, Color(0.04, 0.02, 0.08, dark * (0.45 if g > 1.1 else 0.75)))
+		var ink := Color(0.04, 0.02, 0.08, dark * (0.45 if g > 1.1 else 0.75))
+		# (each wing two pieces, its hand swept back from its wrist; its body and its fan of a tail)
+		for w: float in [1.0, -1.0]:
+			var v := side * w
+			_piece(P, [o + f * 0.4, o + v * 0.5 + f * 0.45, o + v * 0.5 - f * 0.25, o - f * 0.25], ink)
+			_piece(P, [o + v * 0.5 + f * 0.45, o + v + f * 0.05, o + v * 0.86 - f * 0.4, o + v * 0.5 - f * 0.25], ink)
+		_piece(P, [o - f * 0.25 + s * 5.0, o - f * 0.25 - s * 5.0, o - f * g - s * 11.0, o - f * g + s * 11.0], ink)
+		_piece(P, [o + f * 0.4 + s * 5.0, o + f * 0.4 - s * 5.0, o + f * 0.8 * g - s * 2.0, o + f * 0.8 * g + s * 2.0], ink)
+
+
+## (four corners, whichever way round they come; nothing if they fall in a line)
+static func _piece(P, q: Array, ink: Color) -> void:
+	for t in [[0, 1, 2], [0, 2, 3]]:
+		var a: Vector2 = q[t[0]]
+		var b: Vector2 = q[t[1]]
+		var c: Vector2 = q[t[2]]
+		if absf((b - a).cross(c - a)) > 2.0:
+			P.draw_colored_polygon(PackedVector2Array([a, b, c]), ink)
 
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:

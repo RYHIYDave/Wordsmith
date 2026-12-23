@@ -1,5 +1,6 @@
 ## THE BROWN BATS: ONE RIBBON. They hang in a row under a ledge (canyon.gd holds them there), drop, and from then on the whole pack is one thing:
-## a ribbon of bats that streams along the canyon past him at the height of his head, one behind another, turns beyond him, and comes back.
+## a ribbon of bats that streams along the canyon past him at the height of his head, one behind another, turns beyond him, and comes back:
+## a long figure of eight laid along the canyon, that crosses itself where he stands.
 ## As each goes by, if it is its turn, it SPITS SAND: a gob whose place is marked on the floor; on him it bursts, and grit is over the
 ## screen a second, thick at its edges, thin in the middle (grit.gd). They never bite, and never stop to be hit.
 ##   THE SPIT (list `attack`, 24 frames, on the wing): its head back, its cheeks full from 0.1 s; it leaves at 0.37 s.
@@ -9,12 +10,12 @@ const GAIT := {"pace": 5.4, "cycle": 0.5, "setOff": 0.0, "halt": 0.0, "stopAt": 
 const ACTS := [
 	{"id": "canyon_bat:spit", "clip": "attack", "long": 24.0 / 30.0, "hit": 11.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 2.6, "near": 1.2, "far": 4.4, "forced": true},
 ]
-## (the ribbon: how far beyond him it runs either way, tiles; from one bat to the next; how far it winds to each side)
-const RUN := 6.5
+## (the ribbon: how far beyond him it runs either way, tiles; from one bat to the next; how far it swings to each side)
+const RUN := 5.4
 const APART := 0.62
-const WINDS := 0.85
+const WINDS := 1.0
 const GOB := 0.42
-## (each pack's ribbon: which way it runs, since when, how far to his side)
+## (each pack's ribbon: which way it runs, how far, how far round it is, and who flies where in it)
 static var _ribbons := {}
 
 
@@ -60,43 +61,56 @@ static func open_way(m, at: Vector2, d: Vector2, most: float) -> float:
 	return l
 
 
-## The pack's ribbon now: a new one, the longest way there is past him and not the way it came, once the last of them is by.
-func _ribbon(m, hero) -> Dictionary:
+## The pack's ribbon now, moved on once a frame: along the longest way there is through where he stands.
+func _ribbon(m, hero, dt: float) -> Dictionary:
 	var key := "%d:%d" % [m.mgr.get_instance_id(), m.pack_id]
-	var now := float(m.mgr.perils._clock)
-	var all: Array = m.mgr.list.filter(func(o): return is_instance_valid(o) and not o.dead and o.kind == m.kind and o.pack_id == m.pack_id and not o.held_in)
+	var now := Engine.get_process_frames()
 	var R: Dictionary = _ribbons.get(key, {})
-	if R.is_empty() or now < float(R["at"]) or (now - float(R["at"])) * float(R["fast"]) > float(R["back"]) + float(R["on"]) + APART * all.size() + 1.0:
+	if not R.is_empty() and int(R["f"]) == now:
+		return R
+	var fresh: bool = R.is_empty() or now - int(R["f"]) > 30
+	if fresh:
+		R = {"row": [], "mid": hero.world, "way": Vector2.ZERO, "run": 2.0, "at": 0.0, "look": 0.0}
+		_ribbons[key] = R
+	R["f"] = now
+	R["mid"] = (R["mid"] as Vector2).lerp(hero.world, minf(1.0, dt * 3.0))
+	R["look"] = float(R["look"]) - dt
+	if float(R["look"]) <= 0.0:
+		R["look"] = 0.7
 		var best := Vector2.RIGHT
 		var most := -1.0
-		var c := Vector2.ZERO
-		for o in all:
-			c += o.world / all.size()
-		for i in 24:
-			var d := Vector2.from_angle(i * TAU / 24.0)
-			var v := minf(open_way(m, hero.world, d, RUN), open_way(m, hero.world, -d, RUN)) * 2.0 + open_way(m, hero.world, d, RUN) * 0.5
-			# (from where they are, on through)
-			v += 2.5 * (hero.world - c).normalized().dot(d) + randf() * 0.6
+		for i in 16:
+			var d := Vector2.from_angle(i * PI / 16.0)
+			var v := minf(open_way(m, hero.world, d, RUN), RUN) + minf(open_way(m, hero.world, -d, RUN), RUN) + (0.8 * absf(d.dot(R["way"])))
 			if v > most:
 				most = v
 				best = d
-		R = {"at": now, "way": best, "back": minf(RUN, maxf(2.0, open_way(m, hero.world, -best, RUN))), "on": open_way(m, hero.world, best, RUN), "mid": hero.world, "side": randf_range(-0.7, 0.7), "fast": m.speed, "no": int(R.get("no", 0)) + 1, "seed": randf() * TAU}
-		# (who flies where in it: as near the head of it as it is far along already)
-		all.sort_custom(func(a, b): return a.world.dot(best) > b.world.dot(best))
-		R["row"] = all.map(func(o): return o.get_instance_id())
-		_ribbons[key] = R
+		if best.dot(R["way"]) < 0.0:
+			best = -best
+		R["to"] = best
+		R["on"] = maxf(1.6, open_way(m, hero.world, best, RUN))
+		R["back"] = maxf(1.6, open_way(m, hero.world, -best, RUN))
+		if fresh:
+			R["way"] = best
+	R["way"] = (R["way"] as Vector2).slerp(R["to"], minf(1.0, dt * 1.6)).normalized()
+	R["run"] = lerpf(float(R["run"]), (float(R["on"]) + float(R["back"])) * 0.5, minf(1.0, dt * 2.0))
+	R["at"] = float(R["at"]) + dt * m.speed / (float(R["run"]) * 1.12)
+	for o in m.mgr.list:
+		if is_instance_valid(o) and not o.dead and o.kind == m.kind and o.pack_id == m.pack_id and not o.held_in and not (R["row"] as Array).has(o):
+			(R["row"] as Array).append(o)
+	# (one of it fallen, those behind close up)
+	R["row"] = (R["row"] as Array).filter(func(o): return is_instance_valid(o) and not o.dead)
 	return R
 
 
 func _fly(m, dt: float, hero) -> void:
-	var R := _ribbon(m, hero)
-	var i: int = maxi(0, (R["row"] as Array).find(m.get_instance_id()))
-	var s := (float(m.mgr.perils._clock) - float(R["at"])) * float(R["fast"]) - float(R["back"]) - i * APART
-	s = clampf(s, -float(R["back"]), float(R["on"]))
-	# (it follows him a little: it bends to where he goes)
-	R["mid"] = (R["mid"] as Vector2).lerp(hero.world, minf(1.0, dt * 0.25 / maxf(1.0, (R["row"] as Array).size() * 0.2)))
-	var side: Vector2 = left_of(R["way"])
-	var to: Vector2 = R["mid"] + R["way"] * s + side * (float(R["side"]) + WINDS * sin(s * 0.75 + float(R["seed"])))
+	var R := _ribbon(m, hero, dt)
+	var i: int = maxi(0, (R["row"] as Array).find(m))
+	# (each takes up its own place in it by and by: one behind another, whoever falls out)
+	a1["place"] = lerpf(float(a1.get("place", i)), float(i), minf(1.0, dt * 2.0))
+	var k := float(R["at"]) - float(a1["place"]) * APART / (float(R["run"]) * 1.12)
+	var far := sin(k)
+	var to: Vector2 = R["mid"] + R["way"] * far * (float(R["on"]) if far > 0.0 else float(R["back"])) + left_of(R["way"]) * WINDS * sin(k * 2.0)
 	var d: Vector2 = to - m.world
 	var fast := minf(d.length() / maxf(dt, 0.001), m.speed * (1.0 + clampf(d.length() * 0.35, 0.0, 0.9)) * m.slow())
 	if d.length() > 0.02:
@@ -113,7 +127,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		_to("walk")
 	gt += dt
 	_fly(m, dt, hero)
-	if m._cd <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and m.sees_hero(hero) and my_turn(m, 2, 0.5, 0.4):
+	if m._cd <= 0.0 and dist >= float(ACTS[0]["near"]) and dist <= float(ACTS[0]["far"]) and m.sees_hero(hero) and my_turn(m, 2, 0.9, 0.4):
 		start_act(m, ACTS, 0, hero)
 		return true
 	_show(m)

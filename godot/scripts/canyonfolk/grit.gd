@@ -1,9 +1,12 @@
 ## GRIT OVER THE SCREEN (a bat's gob burst on him): about a second of it, thick at the screen's edges and thinning to nothing well before the hero.
+## IT IS A MOMENT, NEVER THE WEATHER: once it has gone it does not come again for CLEARS seconds, however many burst on him.
 ## IT HIDES NOTHING THAT MATTERS: none of it within a wide round of him, and none over a red mark that still counts, wherever that is.
 extends CanvasLayer
 
 const Iso := preload("res://scripts/iso.gd")
 const LASTS := 1.05
+const CLEARS := 4.0
+static var _last := -99.0
 const CODE := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -19,7 +22,7 @@ void fragment() {
 	vec2 e = min(p, size - p) / size.y;
 	float edge = 1.0 - smoothstep(0.0, 0.34, min(e.x * 0.62, e.y));
 	float lump = n2(p / 46.0 + seed) * 0.65 + n2(p / 15.0 - seed) * 0.35;
-	float thick = edge * (0.45 + lump * 0.95) * much;
+	float thick = edge * sqrt(edge) * (0.16 + lump * 0.95) * much;
 	thick *= smoothstep(size.y * 0.24, size.y * 0.44, length((p - hero) * vec2(1.0, 1.3)));
 	for (int i = 0; i < 10; i++) if (clear_of[i].z > 0.0) thick *= smoothstep(1.0, 1.35, length((p - clear_of[i].xy) / clear_of[i].zw));
 	vec2 g = floor(p / 3.0);
@@ -36,19 +39,21 @@ var _t := 0.0
 var _pane: ColorRect
 
 
-## Thrown over his screen now, or, there already, thrown afresh.
+## Thrown over his screen now, if it has been clear long enough.
 static func over(h, P) -> void:
 	var tree = h.get_tree()
 	if tree == null:
 		return
-	var G = tree.root.get_node_or_null("CanyonGrit")
-	if G == null:
-		G = load("res://scripts/canyonfolk/grit.gd").new()
-		G.name = "CanyonGrit"
-		tree.root.add_child(G)
+	# (by the fight's own clock, which stops when the game does and begins again with a floor)
+	var now := float(P._clock)
+	if now >= _last and now < _last + LASTS + CLEARS:
+		return
+	_last = now
+	var G = load("res://scripts/canyonfolk/grit.gd").new()
+	G.name = "CanyonGrit"
+	tree.root.add_child(G)
 	G.hero = h
 	G.perils = P
-	G._t = 0.0 if G._t > 0.25 else G._t
 	G._pane.material.set_shader_parameter("seed", randf() * 9.0)
 
 
@@ -57,9 +62,11 @@ func _init() -> void:
 	_pane = ColorRect.new()
 	_pane.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pane.material = ShaderMaterial.new()
-	_pane.material.shader = Shader.new()
-	_pane.material.shader.code = CODE
+	# (made whole, and only then given to the pane: given first and filled after, it is drawn plain white)
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = CODE
+	_pane.material = mat
 	add_child(_pane)
 
 
@@ -80,16 +87,15 @@ func _process(dt: float) -> void:
 	M.set_shader_parameter("size", _pane.size)
 	M.set_shader_parameter("hero", view * (hero.global_position + Vector2(0, -30)))
 	var k := view.get_scale().x
-	var rounds := []
+	# (a packed list: given a plain one for `vec4 [10]`, the engine reads past its end)
+	var rounds := PackedVector4Array()
 	for p in perils.list:
 		if rounds.size() >= 10:
 			break
 		for q in _rounds(p):
 			var o: Vector2 = view * perils.to_global(Iso.to_screen(q[0].x, q[0].y))
 			rounds.append(Vector4(o.x, o.y, float(q[1]) * 46.0 * k + 8.0, float(q[1]) * 23.0 * k + 8.0))
-	rounds = rounds.slice(0, 10)
-	while rounds.size() < 10:
-		rounds.append(Vector4(0, 0, 0, 0))
+	rounds.resize(10)
 	M.set_shader_parameter("clear_of", rounds)
 
 

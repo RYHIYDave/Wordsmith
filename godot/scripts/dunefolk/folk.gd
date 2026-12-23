@@ -18,7 +18,7 @@ const CANYON_DIR := "res://assets/canyonfolk"
 const OWN := {
 	"dune_jackal": {"name": "Jackal", "radius": 0.3, "speed": 4.6, "size": "small"},
 	"dune_devil": {"name": "Dust Devil", "radius": 0.3, "speed": 2.6, "size": "small"},
-	"dune_grub": {"name": "Beetle Grub", "radius": 0.28, "speed": 2.9, "size": "small"},
+	"dune_grub": {"name": "Beetle Grub", "radius": 0.28, "speed": 4.2, "size": "small"},
 	"dune_raider": {"name": "Raider", "radius": 0.3, "speed": 3.3, "size": "small"},
 	"dune_archer": {"name": "Raider Archer", "radius": 0.3, "speed": 3.6, "size": "small"},
 	"dune_giant": {"name": "Sand Giant", "radius": 0.75, "speed": 0.75, "size": "large"},

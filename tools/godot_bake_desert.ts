@@ -62,7 +62,7 @@ function dusty(): { K: Kind<unknown>; frame: (n: string, m: string, f: number, v
   const turn = (r: number, g: number, b: number): number[] => {
     const hi = Math.max(r, g, b);
     if (hi - Math.min(r, g, b) > 60) return [r, g, b];
-    const v = Math.min(4.999, Math.max(0, (hi - 14) / 24));
+    const v = Math.min(4.999, Math.max(0, (hi - 12) / 15));
     const i = Math.floor(v);
     return DUST[i].map((c, n) => Math.round(c + (DUST[Math.min(5, i + 1)][n] - c) * (v - i)));
   };
