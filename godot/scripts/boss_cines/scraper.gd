@@ -508,6 +508,7 @@ void fragment() {
 				_s["left"].visible = true
 				_s["hole"].visible = true
 				_s["hole"].material = _dries()
+				Ink.dress(_s["hole"], _s["hole"].texture)
 				_ink.set_shader_parameter("gone", true)
 			if t < T.STOOD:
 				_show(_s["wide"], "wide", _which("wide", t - T.CUT), STANDS)
