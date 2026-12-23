@@ -28,8 +28,8 @@ export const KEEP_DEEP: Deep = {
   },
   own: (x, y, z, nx, ny, nz, _v, far) => {
     if (nz > 0.5 || z < 0.7) return null;
-    const u = ab(ny) > ab(nx) ? x : y, c = Math.floor(u / 1.25), r = Math.floor(z / 1.25), a = ab(wrap(u, 1.25) - 0.62), b = ab(wrap(z, 1.25) - 0.62);
-    if (h2(c, r, far ? 61 : 62) > (far ? 0.13 : 0.1)) return null;
-    return a < 0.13 && b < 0.24 ? (far ? 7 : 8) : null;
+    const u = ab(ny) > ab(nx) ? x : y, c = Math.floor(u / 0.8), r = Math.floor(z / 0.8), a = ab(wrap(u, 0.8) - 0.4), b = ab(wrap(z, 0.8) - 0.4);
+    if (h2(c, r, far ? 61 : 62) > (far ? 0.06 : 0.05)) return null;
+    return a < 0.08 && b < 0.15 ? (far ? 7 : 8) : null;
   },
 };

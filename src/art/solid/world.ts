@@ -123,7 +123,7 @@ export type Skin = {
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; v?: F3 };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; v?: F3; clear?: boolean };
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
 /** What a light may be besides a torch: `fall` how slowly it grows weaker (a torch 1.1); `dark`: no flame is drawn for it; `hot`: it lies in a fire's own rows of colour (`under`); `cold`: light with no warmth in it;
  *  `fall` below 0: A POOL WITH A HARD EDGE, `r` round on the floor, flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
@@ -210,10 +210,10 @@ export const faceBox = (face: 'x' | 'y', p: number, u0: number, w0: number, z0: 
 
 /** A thing stood in the place (`tag`: a mark Godot is told of its piece; `id`: a wall's tile + 1, whose piece it then is part of): its shape, its stuff, the box it is in. `stand`: he can be behind it (it is a piece of its own, sorted by d);
  *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). `ghost`: not seen, but it throws its
- *  shadow (the eye sees the one that moves, drawn over it). `v`: how much lighter or darker it is at a place, by its own working. */
-export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; tag?: number; id?: number; ghost?: boolean; v?: F3 }): Obj {
+ *  shadow (the eye sees the one that moves, drawn over it). `clear`: the great light goes through it, it throws no shadow. `v`: how much lighter or darker it is at a place, by its own working. */
+export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; tag?: number; id?: number; ghost?: boolean; v?: F3; clear?: boolean }): Obj {
   const [x0, y0, z0, x1, y1, z1] = o.box;
-  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: o.id ?? objs.length + 1 + W * H, lampSafe: !!o.lampSafe, tag: o.tag ?? 0, ghost: !!o.ghost, v: o.v };
+  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: o.id ?? objs.length + 1 + W * H, lampSafe: !!o.lampSafe, tag: o.tag ?? 0, ghost: !!o.ghost, v: o.v, clear: !!o.clear };
   objs.push(q);
   return q;
 }
@@ -388,7 +388,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (o.clear && toLight && marching)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > 0.25) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -426,7 +426,7 @@ function brokenWall(i: number, j: number, x: number, y: number, z: number, p: nu
   }
   return mx(d, p);
 }
-let mt = 0;
+let mt = 0, marching = false; // (on the way to the light)
 function march(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, ground: boolean): boolean {
   let t = 0;
   for (let n = 0; n < 260 && t < far; n++) {
@@ -458,7 +458,10 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
   }
   if (!passes(x, y, z) || (skin.within && !skin.within(x, y, z))) return false;
   const px = x + nx * 0.02 + LX * 0.012, py = y + ny * 0.02 + LY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
-  return !march(px, py, pz, LX, LY, LZ, mx(0.1, mn(way, (CEIL - pz) / LZ)), false);
+  marching = true;
+  const dark = march(px, py, pz, LX, LY, LZ, mx(0.1, mn(way, (CEIL - pz) / LZ)), false);
+  marching = false;
+  return !dark;
 }
 
 // --- a dot ---

@@ -18,7 +18,7 @@ function helm(u: number, w: number, z: number, kind: number): number {
 /** (x, y) where he kneels, `z0` the ground there, `pose` 0 to 6, `turn` how far off the light he is turned, `step` 0 the light, 1 whoever goes by, 2 up. */
 export function knight(x: number, y: number, z0: number, pose: number, turn: number, step: number): Step {
   const l = Math.hypot(LX, LY), c0 = LX / l, s0 = LY / l, ct = Math.cos(turn), st = Math.sin(turn), fx = c0 * ct - s0 * st, fy = c0 * st + s0 * ct;
-  const seed = Math.round(x * 57 + y * 31), k = 1.46 + 0.12 * h2(seed, 1), up = step === 2, fallen = pose === POSES - 1;
+  const seed = Math.round(x * 57 + y * 31), k = 0.9 + 0.07 * h2(seed, 1), up = step === 2, fallen = pose === POSES - 1;
   // (his head, turned to the eye: a quarter round and more)
   const hx = step === 1 ? 0.86 * fx + 0.52 * 0.7 + 0 : fx, hy = step === 1 ? 0.55 : fy, hl = Math.hypot(hx, hy), lx = step === 1 ? 0.75 : hx / hl, ly = step === 1 ? 0.66 : hy / hl;
   const kind = h2(seed, 2) < 0.45 ? 0 : h2(seed, 2) < 0.75 ? 1 : 2, bow = step === 1 ? 0 : pose === 1 ? 0.03 : 0.1, spear = pose === 4, shield = pose === 3 || pose === 5;

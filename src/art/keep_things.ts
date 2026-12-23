@@ -19,12 +19,12 @@ export function swan(u: number, z: number): number {
 }
 /** One of his banners, long, on a wall's face: `torn`: its end gone. */
 export function banner(face: 'x' | 'y', p: number, c: number, h: number, g: number, torn: boolean): void {
-  const T = A.onFace(face, p), top = mn(h - 0.35, g + 3.7), low = torn ? top - 1.3 : g + 0.55, r = 0.56, stand = !A.isTall(face === 'y' ? Math.floor(c) : p - 1, face === 'y' ? p - 1 : Math.floor(c)), s = Math.round(c * 7 + p);
-  const mid = (top + mx(low, top - 2.6)) / 2 - 0.45, B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1);
-  A.add({ f: T((u, w, z) => { const q = u - c, end = low + (torn ? 0.5 * noise(u * 6, s, 3) : ab(q) * 0.55); return mx(ab(q) - r, ab(w - 0.12 - 0.045 * Math.sin(q * 8 + s + z * 0.7) * mn(1, top - z)) - 0.025, z - top, end - z) * 0.75; }),
-    m: (x, y, z) => { const u = (face === 'y' ? x : y) - c, e = low + ab(u) * 0.55; return ab(ab(u) - 0.45) < 0.035 || (!torn && z - e < 0.12 && z - e > 0.05) || (!torn && swan((face === 'y' ? u : -u) / 0.72, (z - mid) / 0.72) < 0) ? GOLD : ROYAL; },
+  const T = A.onFace(face, p), top = mn(h - 0.3, g + 2.35), low = torn ? top - 0.75 : top - 1.45, r = 0.31, stand = !A.isTall(face === 'y' ? Math.floor(c) : p - 1, face === 'y' ? p - 1 : Math.floor(c)), s = Math.round(c * 7 + p);
+  const mid = (top + low) / 2 - 0.12, B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1);
+  A.add({ f: T((u, w, z) => { const q = u - c, end = low + (torn ? 0.5 * noise(u * 6, s, 3) : ab(q) * 0.55); return mx(ab(q) - r, ab(w - 0.09 - 0.03 * Math.sin(q * 13 + s + z * 0.9) * mn(1, top - z)) - 0.022, z - top, end - z) * 0.75; }),
+    m: (x, y, z) => { const u = (face === 'y' ? x : y) - c, e = low + ab(u) * 0.55; return ab(ab(u) - 0.25) < 0.022 || (!torn && z - e < 0.08 && z - e > 0.035) || (!torn && swan((face === 'y' ? u : -u) / 0.42, (z - mid) / 0.42) < 0) ? GOLD : ROYAL; },
     stand, d: c + p + 0.2, box: B(c - r - 0.02, 0, low, c + r + 0.02, 0.25, top + 0.02) });
-  A.add({ f: T((u, w, z) => mx(ab(u - c) - r - 0.13, oct(w - 0.14, z - top, 0.045))), m: GOLD, stand, d: c + p + 0.21, box: B(c - r - 0.15, 0, top - 0.1, c + r + 0.15, 0.24, top + 0.1) });
+  A.add({ f: T((u, w, z) => mx(ab(u - c) - r - 0.08, oct(w - 0.1, z - top, 0.03))), m: GOLD, stand, d: c + p + 0.21, box: B(c - r - 0.15, 0, top - 0.1, c + r + 0.15, 0.24, top + 0.1) });
 }
 export function torch(x: number, y: number, z: number, face: 'x' | 'y'): void {
   const dx = face === 'x' ? 0.24 : 0, dy = face === 'y' ? 0.24 : 0;
@@ -38,7 +38,9 @@ export const setBack = (f: typeof back): void => { back = f; };
 function sconce(X: number, Y: number): void { const face = ab(Y - Math.round(Y)) < 0.05 ? 'y' : 'x', [off, up] = back(X, Y, face); if (up < 0) return; torch(X - (face === 'x' ? off : 0), Y - (face === 'y' ? off : 0), 1.75 + up, face); }
 export function thing(what: string, X: number, Y: number, v: number): void {
   const s = Math.round(X * 31 + Y * 17), d = X + Y;
-  const put = (f: F3, m: A.Obj['m'], r: number, z1: number, dd = 0, lampSafe = false, ry = r): void => { A.add({ f: (x, y, z) => f(x - X, y - Y, z), m: typeof m === 'number' ? m : (x, y, z) => (m as F3)(x - X, y - Y, z), stand: true, d: d + dd, lampSafe, box: [X - r, Y - ry, 0, X + r, Y + ry, z1] }); };
+  // (as large as they are beside him today)
+  const k = what === 'the castle well' ? 0.74 : /rack$|winch|anvil/.test(what) ? 0.8 : /table/.test(what) ? 0.85 : what === 'barracks bunks' ? 0.85 : /brazier|cushion/.test(what) ? 0.85 : 1;
+  const put = (f: F3, m: A.Obj['m'], r: number, z1: number, dd = 0, lampSafe = false, ry = r): void => { A.add({ f: (x, y, z) => f((x - X) / k, (y - Y) / k, z / k) * k, m: typeof m === 'number' ? m : (x, y, z) => (m as F3)((x - X) / k, (y - Y) / k, z / k), stand: true, d: d + dd, lampSafe, box: [X - r * k, Y - ry * k, 0, X + r * k, Y + ry * k, z1 * k] }); };
   if (what === 'the throne on its dais') {
     // (three steps; a seat between two swans; a back as high as two men, a swan over it)
     put((a, b, z) => mn(mx(ab(a) - 1.5, ab(b + 0.35) - 1.02, z - 0.16), mx(ab(a) - 1.32, ab(b + 0.42) - 0.86, z - 0.32), mx(ab(a) - 1.14, ab(b + 0.5) - 0.72, z - 0.48)), ASHLAR, 1.55, 0.5, -0.5, false, 1.4);
@@ -48,7 +50,7 @@ export function thing(what: string, X: number, Y: number, v: number): void {
     put((a, b, z) => mn(back(a, b, z), seat(a, b, z), necks(a, b, z)), (a, b, z) => (necks(a, b, z) < 0.02 ? GOLD : b > -0.86 && b < -0.8 && ab(a) < 0.48 + 0 && z > 1.06 && z < 2.9 ? (swan(a / 0.8, (z - 1.75) / 0.8) < 0 ? GOLD : ROYAL) : ab(ab(a) - 0.56) < 0.07 || z > 2.96 ? GOLD : z > 1.0 && z < 1.09 && ab(a) < 0.5 ? ROYAL : ASHLAR), 1, 3.3, 0, false, 1.1);
   } else if (what === 'a brazier') {
     put((a, b, z) => { let q = mx(oct(a, b, 0.05), z - 0.8); for (const k of [0, 1, 2]) q = mn(q, capsule(a, b, z, [0, 0, 0.4], [Math.cos(k * 2.1 + 0.6) * 0.27, Math.sin(k * 2.1 + 0.6) * 0.27, 0.02], 0.03, 0.035)); return mn(q, mx(oct(a, b, 0.27 - mx(0, 1.0 - z) * 0.6), 0.72 - z, z - 1.0), mx(oct(a, b, 0.3), ab(z - 0.98) - 0.03)); }, IRON, 0.35, 1.05, 0, true);
-    A.lamp(X, Y, 1.16, 3, 0.95);
+    A.lamp(X, Y, 1.0, 3, 0.95);
   } else if (what === 'a torch in its sconce') sconce(X, Y);
   else if (what === 'the castle well') {
     put((a, b, z) => mn(mx(oct(a, b, 0.62), -oct(a, b, 0.44), z - 0.55), mx(oct(a, b, 0.7), -oct(a, b, 0.44), ab(z - 0.58) - 0.06)), ASHLAR, 0.72, 0.66);
@@ -84,15 +86,14 @@ export function thing(what: string, X: number, Y: number, v: number): void {
     put((a, b, z) => mx(mx(ab(a), ab(b)) - 0.24, ab(z - 0.76) - 0.1 + (a * a + b * b) * 0.7), ROYAL, 0.28, 0.9, 0.01);
   } else if (what === 'battlements') {
     // (the wall walk's far edge: a parapet to the breast, merlons over it, the city beyond)
-    const f = ab((Y / 2) % 1 - 0.25) < 0.01;
-    A.add({ f: (x, y, z) => mn(mx(ab(x - 24.32) - 0.3, ab(y - Y) - 0.5, z - 0.85), mx(ab(x - 24.32) - 0.36, ab(y - Y) - 0.5, ab(z - 0.85) - 0.06), f ? mx(ab(x - 24.32) - 0.28, ab(y - Y) - 0.5, z - 1.5) : 9), m: ASHLAR, box: [23.95, Y - 0.5, 0, 24.7, Y + 0.5, 1.55] });
+    A.add({ f: (x, y, z) => mn(mx(ab(x - 24.32) - 0.24, ab(y - Y) - 0.5, z - 0.77), mx(ab(x - 24.32) - 0.28, ab(y - Y) - 0.5, ab(z - 0.77) - 0.035), mx(ab(x - 24.32) - 0.22, ab(y / 0.8 - Math.floor(y / 0.8) - 0.5) * 0.8 - 0.23, ab(y - Y) - 0.5, z - 1.17)), m: ASHLAR, box: [23.95, Y - 0.5, 0, 24.7, Y + 0.5, 1.55] });
   } else if (what === 'body') {
     put((a, b, z) => mn(mx(ab(a + 0.1) - 0.5, ab(b) - 0.17 + (a + 0.1) * 0.05, z - 0.2 + ab(b) * 0.5), mx(oct(a - 0.52, b, 0.12), z - 0.2), mx(ab(b - 0.3 - a * 0.25) - 0.05, ab(a - 0.1) - 0.34, z - 0.1)), (a, b, z) => (a > 0.42 ? LINEN : ab(b) > 0.2 || z < 0.08 ? OAK : ROYAL), 0.8, 0.3, -0.3);
   }
 }
 /** THE GREAT BED, as large as a house: in an alcove behind the line of the wall, its foot out on the boards; its curtains drawn back, its sheets thrown off. */
 function bed(X: number, Y: number): void {
-  const T = (f: F3): F3 => (x, y, z) => f(x - X, y - Y, z), add = (f: F3, m: A.Obj['m'], b: number[], dd: number): void => { A.add({ f: T(f), m: typeof m === 'number' ? m : T(m as F3), stand: true, d: X + Y + dd, box: [X + b[0], Y + b[1], b[2], X + b[3], Y + b[4], b[5]] }); };
+  const k = 0.76, T = (f: F3): F3 => (x, y, z) => f((x - X) / k, (y - Y) / k, z / k), add = (f: F3, m: A.Obj['m'], b: number[], dd: number): void => { A.add({ f: (x, y, z) => T(f)(x, y, z) * k, m: typeof m === 'number' ? m : T(m as F3), stand: true, d: X + Y + dd * k, box: [X + b[0] * k, Y + b[1] * k, b[2] * k, X + b[3] * k, Y + b[4] * k, b[5] * k] }); };
   add((a, b, z) => mn(mx(ab(a) - 0.46, ab(b) - 0.34, z - 0.36), mx(ab(a) - 0.5, ab(b) - 0.38, ab(z - 0.36) - 0.05)), OAK, [-0.55, -0.42, 0, 0.55, 0.42, 0.44], 0);
   add((a, b, z) => mn(mx(ab(ab(a) - 1.25) - 0.1, ab(ab(b + 1.95) - 1.0) - 0.1, z - 3.1), mx(ab(a) - 1.4, ab(b + 1.95) - 1.15, ab(z - 3.15) - 0.13), mx(ab(a) - 1.3, ab(b + 1.95) - 1.05, z - 0.7), mx(ab(a) - 1.2, ab(b + 2.95) - 0.08, z - 1.9 + ab(a) * 0.3)), (a, b, z) => (z > 3.05 && z < 3.2 ? GOLD : OAK), [-1.45, -3.15, 0, 1.45, -0.7, 3.4], -1.9);
   add((a, b, z) => mn(mx(ab(a) - 1.14, ab(b + 1.95) - 0.94, ab(z - 0.86) - 0.18 - 0.05 * noise(a * 3, b * 3, 4)), mx(ab(ab(a) - 0.5) - 0.38, ab(b + 2.6) - 0.24, ab(z - 1.12) - 0.13)), (a, b) => (b > -1.75 - a * 0.5 ? ROYAL : LINEN), [-1.2, -3, 0.6, 1.2, -0.9, 1.35], -1.85);
@@ -102,7 +103,8 @@ function bed(X: number, Y: number): void {
 // --- what moves ---
 export function propSteps(kind: string, X: number, Y: number): Step[][] {
   const s = Math.round(X * 31 + Y * 17);
-  const one = (f: F3, m: A.Obj['m'], r: number, z1: number): Step[] => [{ f: (x, y, z) => f(x - X, y - Y, z), m: typeof m === 'number' ? m : (x, y, z) => (m as F3)(x - X, y - Y, z), stand: true, d: X + Y, box: [X - r, Y - r, 0, X + r, Y + r, z1] }];
+  const K = 0.78; // (a barrel comes to his belt)
+  const one = (f: F3, m: A.Obj['m'], r: number, z1: number): Step[] => [{ f: (x, y, z) => f((x - X) / K, (y - Y) / K, z / K) * K, m: typeof m === 'number' ? m : (x, y, z) => (m as F3)((x - X) / K, (y - Y) / K, z / K), stand: true, d: X + Y, box: [X - r * K, Y - r * K, 0, X + r * K, Y + r * K, z1 * K] }];
   if (kind === 'chest') return [false, true].map((open) => {
     const k = 1.2, f: F3 = (a, b, z) => {
       const body = mx(box(a, b, z, 0, 0, 0.24, 0.42, 0.28, 0.24), open ? -mx(ab(a) - 0.34, ab(b) - 0.2, 0.12 - z) : -9);
@@ -116,20 +118,20 @@ export function propSteps(kind: string, X: number, Y: number): Step[][] {
 }
 /** A portcullis across a room (act3/keep.gd: up, shaking, falling, slammed, down): up, its points alone hang in the slot of the two posts that hold it. */
 export function portSteps(q: { x: number; y: number; n: number; alongX: boolean }): Step[][] {
-  const X = q.x + (q.alongX ? q.n / 2 : 0.5), Y = q.y + (q.alongX ? 0.5 : q.n / 2), half = q.n / 2, H = 3.1;
-  return [2.45, 2.15, 1.1, 0, 0].map((up, k) => {
+  const X = q.x + (q.alongX ? q.n / 2 : 0.5), Y = q.y + (q.alongX ? 0.5 : q.n / 2), half = q.n / 2, H = 2.35;
+  return [1.9, 1.66, 0.85, 0, 0].map((up, k) => {
     const f = (v: number, w: number, z0: number): number => {
-      const z = z0 - up, u = ab(((v / 0.5 + 40) % 1) - 0.5) * 0.5, h = ab((((z - 0.15) / 0.62 + 40.5) % 1) - 0.5) * 0.62;
-      const bars = mx(mn(mx(u - 0.06, ab(w) - 0.06), mx(h - 0.05, ab(w) - 0.05, 0.3 - z), mx(u - 0.1 + mx(0, 0.26 - z) * 0.42, ab(w) - 0.1, z - 0.26)), ab(v) - half, -z, z0 - H);
-      return mn(bars, mx(ab(ab(v) - half + 0.07) - 0.12, ab(w) - 0.2, z0 - H - 0.1), mx(ab(v) - half, ab(w) - 0.16, ab(z0 - H) - 0.14));
+      const z = z0 - up, u = ab(((v / 0.3 + 40) % 1) - 0.5) * 0.3, h = ab((((z - 0.1) / 0.36 + 40.5) % 1) - 0.5) * 0.36;
+      const bars = mx(mn(mx(u - 0.034, ab(w) - 0.034), mx(h - 0.028, ab(w) - 0.028, 0.2 - z), mx(u - 0.06 + mx(0, 0.17 - z) * 0.42, ab(w) - 0.06, z - 0.17)), ab(v) - half, -z, z0 - H);
+      return mn(bars, mx(ab(ab(v) - half + 0.05) - 0.08, ab(w) - 0.13, z0 - H - 0.06), mx(ab(v) - half, ab(w) - 0.1, ab(z0 - H) - 0.09));
     };
     void k;
-    return [{ f: q.alongX ? (x, y, z) => f(x - X, y - Y, z) : (x, y, z) => f(y - Y, x - X, z), m: (x, y, z) => { const v = q.alongX ? x - X : y - Y; return ab(ab(v) - half + 0.07) < 0.13 || z > H - 0.15 ? ASHLAR : IRON; }, stand: true, d: X + Y, box: q.alongX ? [X - half - 0.1, Y - 0.22, 0, X + half + 0.1, Y + 0.22, H + 0.2] : [X - 0.22, Y - half - 0.1, 0, X + 0.22, Y + half + 0.1, H + 0.2] }];
+    return [{ f: q.alongX ? (x, y, z) => f(x - X, y - Y, z) : (x, y, z) => f(y - Y, x - X, z), m: (x, y, z) => { const v = q.alongX ? x - X : y - Y; return ab(ab(v) - half + 0.05) < 0.09 || z > H - 0.1 ? ASHLAR : IRON; }, stand: true, d: X + Y, box: q.alongX ? [X - half - 0.1, Y - 0.22, 0, X + half + 0.1, Y + 0.22, H + 0.2] : [X - 0.22, Y - half - 0.1, 0, X + 0.22, Y + half + 0.1, H + 0.2] }];
   });
 }
 /** The clockwork songbird, broken; then no longer there. */
 export function birdSteps(X: number, Y: number): (Step[] | null)[] {
   const f: F3 = (a, b, z) => mn(mx(Math.hypot(a * 0.8, b, (z - 0.13) * 1.1) - 0.17, 0.0 - z), Math.hypot(a - 0.24, b + 0.05, z - 0.2) - 0.09, mx(ab(b + 0.05) - 0.03, ab(a - 0.36) - 0.07, ab(z - 0.2) - 0.03), mx(ab(b - 0.22 - a * 0.2) - 0.1, ab(a + 0.1) - 0.24, ab(z - 0.05 - b * 0.1) - 0.025), mx(ab(Math.hypot(a + 0.42, b - 0.1) - 0.1) - 0.025, z - 0.05, -z), mx(ab(Math.hypot(a + 0.1, b + 0.34) - 0.07) - 0.025, z - 0.05, -z));
-  return [[{ f: (x, y, z) => f((x - X) / 1.15, (y - Y) / 1.15, z / 1.15) * 1.1, m: GOLD, stand: true, d: X + Y, box: [X - 0.7, Y - 0.6, 0, X + 0.6, Y + 0.6, 0.45] }], null];
+  return [[{ f: (x, y, z) => f((x - X) / 0.9, (y - Y) / 0.9, z / 0.9) * 0.88, m: GOLD, stand: true, d: X + Y, box: [X - 0.7, Y - 0.6, 0, X + 0.6, Y + 0.6, 0.45] }], null];
 }
 void taper;
