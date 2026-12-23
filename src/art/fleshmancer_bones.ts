@@ -18,10 +18,10 @@ import { edge, hash } from './kit';
 import type { Ramp } from './kit';
 import { ENEMY_RIM, FLAME, SOCKET } from './mkit';
 import { DAGGER_CULTIST, KNIFE_BODY, KNIFE_REST } from './cultists';
-import { FM_BODY, FM_REST, GOLD, HAND_BONE, fleshmancerBits, gripPix, staffOf, stamp, unit2, withFmLook } from './fleshmancer';
+import { FM_BODY, FM_REST, GOLD, fleshmancerBits, gripPix, staffOf, stamp, unit2, withFmLook } from './fleshmancer';
 import { FM_ACT_LOOK, fleshmancerActionMob } from './fleshmancer_action';
 import { SKELETON3_BODY, SKELETON3_REST, paintBits as paintBones, skeletonBits } from './monster_bones3';
-import { paintBits, partOrder, posedOfMob, sphere } from './new_mobs3';
+import { paintBits, partOrder, posedOfMob } from './new_mobs3';
 import type { Bit, Moment, Put } from './new_mobs3';
 import { stage } from './skin';
 import type { Stage } from './skin';
@@ -44,16 +44,16 @@ export const GRIP = 2.9;
 export const TEAR = 3.13;
 export const TORN = 3.3;
 /** The last of the cloth is in the skull; he stands as in his fight again; the bones drop, each a moment after the one before. */
-export const QUIET = 4.1;
-export const STOOD = 4.7;
-export const DROP = 4.75;
+export const QUIET = 4.25;
+export const STOOD = 4.85;
+export const DROP = 4.95;
 const APART = 0.09;
 /** On their feet again; the first skull turns, and how long after it each other does; the last has. */
-export const UP = 5.9;
-export const TURNS = 6.05;
+export const UP = 6.05;
+export const TURNS = 6.2;
 export const TURN_GAP = 0.32;
 const TURN_LONG = 0.42;
-export const TURNED = 7.15;
+export const TURNED = 7.3;
 /** His staff's last sweep: how long, and when in it the skull is lowest. */
 export const LOWER_LONG = 1.0;
 const lin = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -85,9 +85,14 @@ function onFloor(b: Build, q0: Posed): Posed {
   let s = solve(b, q);
   const low = Math.min(s.kneeL[2] - 1.6, s.kneeR[2] - 1.6, s.pelvis[2] - 3.6, s.ribs[2] - 4.4, s.head[2] - 5.2, s.elbowL[2] - 1.6, s.elbowR[2] - 1.6);
   if (low < 0) { q = { ...q, pz: q.pz - low, lfz: q.lfz - low, rfz: q.rfz - low } as Posed; s = solve(b, q); }
-  const toes = Math.min(s.toeL[2], s.heelL[2], s.ankleL[2] - 1);
-  const toesR = Math.min(s.toeR[2], s.heelR[2], s.ankleR[2] - 1);
-  if (toes < 0 || toesR < 0) { q = { ...q, lfz: q.lfz - Math.min(0, toes), rfz: q.rfz - Math.min(0, toesR) } as Posed; s = solve(b, q); }
+  for (let n = 0; n < 4; n++) {
+    const toes = Math.min(0, s.toeL[2], s.heelL[2], s.ankleL[2] - 1);
+    const toesR = Math.min(0, s.toeR[2], s.heelR[2], s.ankleR[2] - 1);
+    if (toes > -0.05 && toesR > -0.05) break;
+    // (a leg already at its whole length comes up with the body)
+    q = { ...q, pz: q.pz - Math.min(toes, toesR) * (n ? 1 : 0.4), lfz: q.lfz - toes, rfz: q.rfz - toesR } as Posed;
+    s = solve(b, q);
+  }
   for (const left of [true, false]) {
     const h = left ? s.handL : s.handR;
     if (h[2] >= 1.4) continue;
@@ -180,7 +185,7 @@ const boneKeys = [0, 1, 2].map((i): PoseKey[] => {
     { t: TEAR, q: hung, deg: HANG_DEG[i] },
     { t: TORN - 0.03 + 0.012 * i, q: { ...hung, ...JERKED[i] }, deg: HANG_DEG[i] },
     { t: TORN + 0.3, q: { ...hung, ...JERKED[i] }, deg: HANG_DEG[i] },
-    { t: TORN + 0.62, q: { ...still, lfx: 3, rfx: 1, pitch: -4 }, deg: HANG_DEG[i] * 0.7 },
+    { t: TORN + 0.82, q: { ...still, lfx: 3, rfx: 1, pitch: -4 }, deg: HANG_DEG[i] * 0.7 },
     { t: QUIET + 0.2, q: still, deg: HANG_DEG[i] * 0.5 },
     { t: d, q: { ...still, lfx: -4, rfx: -7 }, deg: HANG_DEG[i] * 0.5 },
     { t: d + 0.17, q: { ...KNEE, pz: 1, pitch: 6, bend: 12, faceUp: -20, lfz: 0.6, rfz: 2, rfx: -4, lhz: -14, wEl: -30 }, deg: -34 },
@@ -190,8 +195,6 @@ const boneKeys = [0, 1, 2].map((i): PoseKey[] => {
     { t: TURNS + TURN_GAP * i, q: { faceUp: -30 }, deg: STANDS_DEG },
   ];
 });
-const elbowKept = (b: Build, q0: Posed): Posed => onFloor(b, q0);
-
 const momentAt = (s: Skeleton, q: Posed, t: number, come: V3 = [0, 0, 0]): Moment => ({ s, q, t, come, wind: (t * 0.6) % 1, blur: false, glint: 0, bare: false, skull: false }) as unknown as Moment;
 /** THE BARE HEAD of the one whose hood has fallen back: pale, shorn, his eyes shut; the hood in folds behind his neck. */
 function bareHead(put: Put, s: Skeleton): void {
@@ -213,14 +216,18 @@ function bareHead(put: Put, s: Skeleton): void {
   put('cowl', 'cowl', { k: 'ball', c: add(s.neck, add(mul(s.chest[0], -2.8), mul(s.chest[2], 0.6))), ax: [mul(s.chest[0], 3.4), mul(s.chest[1], 5.6), mul(s.chest[2], 2.8)], skin: cowl });
   put('cowl', 'cowl', { k: 'rod', a: add(s.neck, mul(s.chest[0], -4.6)), b: add(s.neck, add(mul(s.chest[0], -8.2), [0, 0, -3])), ra: 2.4, rb: 0.7, ramp: cowl });
 }
-function robedAt(i: number, t: number, st: (deg: number) => Stage): { px: Px; s: Skeleton; st: Stage } {
+/** One of them in his robe, as he is posed `t` seconds in. */
+export function robedNow(i: number, t: number): { q: Posed; s: Skeleton; deg: number } {
   const { q: q0, deg } = poseAlong({ ...KNIFE_REST, lhIn: 0, rhIn: 0 }, robedKeys[i], t);
   // (hanging, they sway, arms and feet after the rest)
   const sway = lin(t, TAKEN[i] + 0.7, HUNG_AT) * (1 - lin(t, TEAR - 0.04, TEAR));
   const w = Math.sin(t * 3.4 + i * 2.1);
   const w2 = Math.sin(t * 3.4 + i * 2.1 - 0.9);
   const q = onFloor(KNIFE_BODY, { ...q0, out: 1, roll: q0.roll + 2.2 * w * sway, lhx: q0.lhx + 1.8 * w2 * sway, rhx: q0.rhx + 1.8 * w2 * sway, lfx: q0.lfx + 2 * w2 * sway, rfx: q0.rfx + 2 * w2 * sway } as Posed);
-  const s = solve(KNIFE_BODY, q);
+  return { q, s: solve(KNIFE_BODY, q), deg };
+}
+function robedAt(i: number, t: number, st: (deg: number) => Stage): { px: Px; s: Skeleton; st: Stage } {
+  const { q, s, deg } = robedNow(i, t);
   const stg = st(deg);
   const bare = i === 1;
   const bits: Bit[] = DAGGER_CULTIST.bits(stg, momentAt(s, q, t, t > TEAR ? [-4, 0, 0] : [0, 0, 0]))
@@ -277,7 +284,7 @@ export function bonesNow(i: number, t: number, to: number): { q: Posed; s: Skele
   }
   q.out = t < a + 0.12 ? 1 : 0;
   if (t >= a + 0.12) q.draw += 0.55 * (1 - lin(t, a + 0.16, a + TURN_LONG));
-  q = elbowKept(b, q);
+  q = onFloor(b, q);
   return { q, s: solve(b, q), deg };
 }
 /** When its hand closes on its blade. */
@@ -475,9 +482,12 @@ function paintedHim(h: HimNow, t: number, come: V3): HimPic {
       const k = y * px.w + x;
       if (!px.d[k * 4 + 3] || ids[k] < 0 || !HIS.has(names[ids[k]])) continue;
       const near = Math.max(1 - Math.hypot(x - lx, (y - ly) * (y < ly ? 0.72 : 1.3)) / 34, h.fire * (0.9 - Math.hypot(x - sx, y - sy) / 40));
-      const step = (near > 0.62 ? 1 : near > 0.36 ? 0.6 : near > 0.12 ? 0.28 : 0) * h.glow;
-      if (!step) continue;
-      [40, 9, 22].forEach((a, j) => { px.d[k * 4 + j] = Math.min(255, Math.round(px.d[k * 4 + j] * (1 + 0.2 * step) + a * step)); });
+      // (the dark of his hood stays dark, for the eyes in it; and what is turned from the light goes down as the rest comes up)
+      const dark = px.d[k * 4] + px.d[k * 4 + 1] + px.d[k * 4 + 2] < 90;
+      const step = (near > 0.62 ? 1 : near > 0.36 ? 0.6 : near > 0.12 ? 0.28 : -0.55) * h.glow * (dark ? 0 : 1);
+      if (step < 0) for (let j = 0; j < 3; j++) px.d[k * 4 + j] = Math.round(px.d[k * 4 + j] * (1 + 0.5 * step));
+      if (step <= 0) continue;
+      [30, 8, 14].forEach((a, j) => { px.d[k * 4 + j] = Math.min(255, Math.round(px.d[k * 4 + j] * (1 + 0.2 * step) + a * step)); });
     }
   }
   if (h.fire > 0.05) lights.push({ x: sx, y: sy, r: 26 + 30 * h.fire, color: SOCKET, a: 0.42 * h.fire });
@@ -488,6 +498,13 @@ export function paintHim(t: number): HimPic {
   const was = himNow(Math.max(0, t - FR));
   return paintedHim(h, t % 1.2, sub(h.s.pelvis, was.s.pelvis));
 }
+/** Where his hood is, picture dots from his place. */
+export function hoodAt(t: number): readonly [number, number] {
+  const h = himNow(t);
+  const c = HIM_CANVAS;
+  const a = faced(h.deg, c).at(h.s.head);
+  return [a[0] - c.ax, a[1] - c.ay];
+}
 /** Looking down at them, till the gate falls: once round in 1.2 s, only his fires and his hem stirring. */
 export const paintIdle = (t: number): HimPic => paintedHim(himNow(0), t % 1.2, [0, 0, 0]);
 /** His staff thrown down at the hero, `deg` the way he is turned (0 or -135). */
@@ -495,9 +512,11 @@ export function paintLower(t: number, deg: number): HimPic {
   const S0 = STAND_Q();
   const ss = solve(FM_BODY, S0);
   const k = along1(LOWER.map((x) => x.t), LOWER.map((x) => x.k), t);
-  const R = add(ss.handR, mul([13, 5, 8], k));
+  const R = add(ss.handR, mul(deg === 0 ? [9, -5, 7] : [13, 3, 8], k));
   const tip = 58 * k;
-  const w = norm([Math.sin(tip * D), 0.12 * k + ss.point[1] * (1 - k), Math.cos(tip * D)]);
+  // (out to his right as it comes down, clear of his face, where that is toward the eye)
+  const out = deg === 0 ? -88 : -8;
+  const w = norm([Math.sin(tip * D) * Math.cos(out * D), Math.sin(tip * D) * Math.sin(out * D), Math.cos(tip * D)]);
   const v = k === 0 ? ss.point : norm(lerp3(ss.point, w, Math.min(1, Math.abs(k) * 4)));
   const body = { ...S0, pitch: S0.pitch + 9 * k, bend: S0.bend + 8 * k, px: S0.px + 3 * k, faceUp: S0.faceUp - 2 * k, twist: S0.twist + 10 * k, gale: Math.max(S0.gale, 0.5 * Math.abs(k)), pt: S0.pt + 0.7 * Math.max(0, k), wAz: Math.atan2(v[1], v[0]) / D, wEl: Math.asin(v[2]) / D } as Posed;
   const q = k === 0 ? S0 : held(body, add(ss.handL, mul([-3, 4, -6], k)), elbowOf(ss, true), R, elbowOf(ss, false));
@@ -571,9 +590,9 @@ function puff(px: Px, x: number, y: number, r: number, seed: number): void {
 }
 /** Where each one's breast is as it is torn: picture dots from his place. */
 const FROM: readonly XY[] = [[-62, -36], [-152, -54], [-108, -90]];
-const PER = 6;
+const PER = 7;
 /** The last of the ash is on the floor. */
-export const ASH_GONE = 5.3;
+export const ASH_GONE = 5.5;
 /** All of it, `t` seconds in; null when there is nothing. */
 export function paintStream(t: number): Pic | null {
   if (t <= TEAR || t >= ASH_GONE) return null;
@@ -588,7 +607,7 @@ export function paintStream(t: number): Pic | null {
   };
   const flight = (i: number, k: number): { u: number; head: number; tail: number } => {
     const s = TEAR + 0.03 + 0.02 * i + 0.3 * hash(i, k, 8) ** 1.4;
-    const u = lin(t, s, s + 0.52);
+    const u = lin(t, s, s + 0.66);
     return { u, head: Math.min(1, 0.5 * lin(u, 0, 0.2) + 0.7 * lin(u, 0.12, 1) ** 1.4), tail: 0.96 * lin(u, 0.2, 1) ** 1.7 };
   };
   for (let i = 0; i < 3; i++) for (let k = 0; k < PER; k++) {
@@ -633,4 +652,3 @@ function paintedSkull(t: number): readonly [number, number] {
   }
   return p;
 }
-void HAND_BONE; void sphere;

@@ -22,7 +22,7 @@ const LINE := "Your bones will serve."
 ## (what is played and not drawn, seconds: he goes round behind them; his line; his staff's sweep; they walk; the fight)
 const ROUND := [T.STOOD, T.STOOD + 1.35]
 const SAY := T.TURNED - 0.35
-const LOWER := 8.1
+const LOWER := 8.2
 const WALK := LOWER + 0.32
 const LONG := LOWER + T.LOWER_LONG + 0.03
 ## (their pace as they set off, tiles a second; and how long after the scene none of them strikes)
@@ -158,7 +158,7 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	var home: Vector2 = Iso.to_screen(b.at.x, b.at.y)
 	var h: Vector2 = c.hero.position - home
 	# (close, three dots of the screen to one of theirs, while the hero is in it so; back to two as he comes round behind them)
-	var k: float = c._ease(clampf((c.t - T.GRAB) / 0.8, 0.0, 1.0))
+	var k: float = c._ease(clampf((c.t - T.STOOD + 0.2) / 0.7, 0.0, 1.0))
 	var x := (minf(-190.0, h.x - 30.0) + maxf(48.0, h.x + 32.0)) / 2.0
 	return {"at": home + Vector2(x, lerpf(-34.0, -44.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 
@@ -275,6 +275,10 @@ class Bones extends Node:
 			var up: float = smoothstep(T.RISE + 0.6, T.HUNG, t) * (1.0 - smoothstep(T.DROP + T.APART * i, T.LAND + T.APART * i, t))
 			var flat := 1.0 - smoothstep(T.RISE + 0.3, T.RISE + 1.3, t)
 			shade[i].scale = Vector2(56.0 + 10.0 * flat - 12.0 * up, 27.0 - 5.0 * up) / Glow.tex().get_size()
+			# (a pale light on each, so that they are seen for what they are wherever in the hall they lie; gone as the camera draws back)
+			var pale := 1.0 - smoothstep(T.STOOD, T.UP, t)
+			if pale > 0.01:
+				_lit.append({"at": s.position + Vector2(0, -10.0 - 34.0 * up), "r": 62.0, "c": Color(0.62, 0.56, 0.86, 0.26 * pale)})
 			blades[i].visible = t < T.GRAB + T.APART * i - 0.001
 			if t < T.TURNED:
 				var of: Array = data["dead"]["R" if side == "right" else "L"][i]
@@ -352,7 +356,8 @@ class Bones extends Node:
 		var c: Vector2 = Iso.to_screen(at.x, at.y)
 		look.spot((c + Vector2(-112, -30)) / 2.0, 92.0, 1.0)
 		for s in spr:
-			look.spot((s.position + Vector2(0, -30)) / 2.0, 46.0, 1.0)
+			for up in [-62, -22]:
+				look.spot((s.position + Vector2(0, up)) / 2.0, 44.0, 1.0)
 		look.spot((m.mgr.hero.position + Vector2(0, -24)) / 2.0, 40.0, 0.7)
 
 	func lower() -> void:
