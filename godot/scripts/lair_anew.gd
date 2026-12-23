@@ -340,6 +340,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		var s: Sprite2D = _shades[id][i]
 		s.visible = spr.modulate.a > 0.5 and (here.b > 0.5 or at_floor(m.world + Vector2(1.2, 1.2)).b > 0.5 if i == 0 else best > 0.12)
 		if not s.visible:
+			# (its last picture let go of: a boss's scene must not lie in memory for a shadow nobody sees)
+			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
 		s.texture = spr.texture

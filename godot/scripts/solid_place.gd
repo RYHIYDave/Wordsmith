@@ -13,6 +13,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const NumberedArt := preload("res://scripts/numbered.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
 var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
@@ -810,12 +811,8 @@ func _process(dt: float) -> void:
 
 ## (what he throws his shadow with: his picture's sort is told by the material it is drawn with)
 func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
-	var pal = null
-	if spr.material is ShaderMaterial:
-		# (the list its numbers are looked up in: `pal`, or the Fleshmancer's `ink`)
-		for list in ["pal", "ink"]:
-			if spr.material.shader.code.contains("uniform sampler2D " + list):
-				pal = spr.material.get_shader_parameter(list)
+	# (the list its numbers are looked up in, if its pictures are numbers: numbered.gd)
+	var pal = NumberedArt.list(spr.material)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
@@ -890,6 +887,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		if i == 0 and here.b < 0.5 and at_floor(m.world + Vector2(1.2, 1.2)).b < 0.5:
 			s.visible = false
 		if not s.visible:
+			# (its last picture let go of: a boss's scene must not lie in memory for a shadow nobody sees)
+			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
 		s.texture = spr.texture

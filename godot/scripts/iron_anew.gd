@@ -7,6 +7,7 @@
 ##   Anyone near a fire basket throws his shadow away from it. Sparks go up through the grates.
 extends "res://scripts/solid_place.gd"
 
+const Numbered := preload("res://scripts/numbered.gd")
 const HERE := "res://assets/iron_anew/"
 const K := ZPX / 32.0
 ## (where a grate's fire is, from the wall behind it and under the floor: iron_prison.ts `lay`)
@@ -749,9 +750,7 @@ var _fires_seen := {}
 
 
 func _mat_for(spr: Sprite2D, code: String, all: Dictionary, own: String) -> ShaderMaterial:
-	var pal = null
-	if spr.material is ShaderMaterial and spr.material.shader.code.contains("uniform sampler2D pal"):
-		pal = spr.material.get_shader_parameter("pal")
+	var pal = Numbered.list(spr.material)
 	var key := own + ("p" if pal != null else "")
 	if not all.has(key):
 		var m := ShaderMaterial.new()
@@ -806,11 +805,12 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		_shades[id] = two
 	var on_wall: Sprite2D = _shades[id][0]
 	var on_floor: Sprite2D = _shades[id][1]
-	on_wall.visible = false
-	on_floor.visible = false
+	# (and what is not seen again this frame holds no picture: a boss's scene must not lie in memory for it)
 	var glow: Sprite2D = _fires_seen.get(id)
-	if glow != null:
-		glow.visible = false
+	for s in [on_wall, on_floor, glow]:
+		if s != null:
+			s.visible = false
+			s.texture = null
 	if spr.modulate.a <= 0.5:
 		return
 	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
