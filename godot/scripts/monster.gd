@@ -1174,8 +1174,12 @@ func _twice(hero, reaches: Callable, share: float) -> void:
 
 
 func _blow(hero, dist: float, reach: float, share: float) -> bool:
-	mgr.sfx.play(ATK.get(kind, "atkBones"), -4.0)
-	mgr.sfx.play("swing", -10.0)
+	if has_meta("raised_by") and is_instance_valid(get_meta("raised_by")):
+		# (one the Fleshmancer's new fight raised: one dull knock, no rattle: flesh_fight_rules.gd)
+		get_meta("raised_by").h2.snd("dead_blow")
+	else:
+		mgr.sfx.play(ATK.get(kind, "atkBones"), -4.0)
+		mgr.sfx.play("swing", -10.0)
 	var struck: bool = hero.alive and dist <= reach + 0.45 + HERO_R
 	if struck:
 		harm_hero(hero, _roll() * share)
@@ -2720,6 +2724,9 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	# (BOSS INTROS: every line a boss says in his entrance (boss_cine.gd) stands as the Unfinished's does: over his head in his badges'
 	# place, else beside his head, else under his feet (_say_place), drawn over the scenery; a line of his after it, as before)
 	var in_cine := boss and kind != "unfinished" and _in_entrance()
+	# (one whose rules know how high he stands says it over the runes he carries: flesh_fight_rules.gd)
+	if lift == SAY_LIFT and h2 != null and h2.has_method("line_lift"):
+		lift = h2.line_lift(self)
 	if in_cine:
 		_say_clear = true
 	if _say_clear:

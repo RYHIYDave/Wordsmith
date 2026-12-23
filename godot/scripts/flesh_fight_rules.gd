@@ -180,6 +180,7 @@ const SND := {
 	"rib_off": ["break_bone", -5.0, 0.8], "rib_throw": ["haymaker", -6.0, 0.7], "rib_lands": ["atkSpear", -7.0, 0.7], "drink": ["leech", -7.0, 0.72], "body": ["break_bone", -8.0, 1.0], "puts": ["boss_roar", -4.0, 0.72],
 	"slap": ["explode", -3.0, 0.55], "falls": ["slam", -5.0, 0.5], "ring": ["bones_aggro", -7.0, 0.8], "ring_opens": ["chain_snap", -12.0, 0.6], "shakes": ["flesh_tear", -8.0, 0.8], "hand_claw": ["step_earth", -6.0, 0.9],
 	"crush": ["explode", -2.0, 0.5], "heart": ["flesh_tear", -5.0, 0.6], "ribs": ["ledge_crumble", -4.0, 0.6], "beat": ["slam", -3.0, 0.42], "runs": ["step_earth", -9.0, 0.6], "fire": ["fire", -5.0, 0.8], "bite": ["slam", -2.0, 0.5],
+	"dead_blow": ["punchWhoosh", -9.0, 0.7],
 	"heart_hit": ["shock_beat", -6.0, 0.6], "stops": ["shock_beat", -3.0, 0.4], "hurt": ["flesh_hurt", -4.0, 0.72], "dies": ["flesh_death", -2.0, 0.7],
 }
 
@@ -201,6 +202,10 @@ func snd(id: String) -> void:
 ## A line of his, over the runes he carries, however high he stands.
 func _calls_out(m, text: String, secs: float) -> void:
 	m.say(text, maxf(secs, m.mgr.speak(m.kind, text)), FleshAnew.top(m._sprite) + 30.0)
+
+
+func line_lift(m) -> float:
+	return FleshAnew.top(m._sprite) + 30.0
 
 
 func _note(what: String) -> void:
@@ -393,10 +398,10 @@ func _choose(m, hero, to: Vector2, d: float) -> bool:
 	if row >= 1:
 		if phase == 1:
 			var b := _nearest_body(m.world, 8.0, 1.7)
-			if great["takes"] <= 0.0 and not b.is_empty() and (fat < 0.75 or raised_by(m) < 2):
-				big = "takes"
-			elif great["rib"] <= 0.0 and d > 2.4 and ribs.is_empty() and not bare:
+			if great["rib"] <= 0.0 and d > 1.3 and ribs.is_empty() and not bare:
 				big = "rib"
+			elif great["takes"] <= 0.0 and not b.is_empty() and (fat < 0.75 or raised_by(m) < 2):
+				big = "takes"
 		else:
 			if great.get("shakes", 0.0) <= 0.0 and not one:
 				big = "shakes"
@@ -490,9 +495,10 @@ func _hop(m, hero) -> bool:
 	var v := -INF
 	for b in bodies:
 		var d: float = b["at"].distance_to(hero.world)
-		if d < 3.4 or b["at"].distance_to(m.world) < 2.5:
+		# (never one out of the hero's sight: a body further off than that is no help to him)
+		if d < 3.4 or d > 7.6 or b["at"].distance_to(m.world) < 2.5:
 			continue
-		var k := -absf(d - 5.0) + randf()
+		var k := -absf(d - 4.8) + randf()
 		if k > v:
 			v = k
 			pick = b
@@ -786,7 +792,7 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 	if not bodies.has(b):
 		fat = maxf(fat, clampf((t1 - 0.6) / 1.5, 0.0, 1.0))
 		return
-	var hand: Vector2 = m.world + way(m) * 1.55
+	var hand: Vector2 = m.world + way(m) * 1.62 + left(way(m)) * 0.34
 	if t0 < 0.45 and t1 >= 0.45:
 		snd("drink")
 		if _clock - _last_call > CALL_GAP:
@@ -799,7 +805,7 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 	if t1 > 0.45 and t1 < 2.1:
 		for k in 3:
 			var o: Vector2 = f.orthogonal() * (k - 1) * 0.16
-			fx.cord("drink%d" % k, Vector3(b["at"].x + o.x, b["at"].y + o.y, 8.0), Vector3(hand.x + o.x * 0.5, hand.y + o.y * 0.5, 52.0), fposmod(t1 * 1.4 + k * 0.33, 1.0), [4.2, 3.2, 2.8][k])
+			fx.cord("drink%d" % k, Vector3(b["at"].x + o.x, b["at"].y + o.y, 8.0), Vector3(hand.x + o.x * 0.5, hand.y + o.y * 0.5, 60.0), fposmod(t1 * 1.4 + k * 0.33, 1.0), [4.2, 3.2, 2.8][k])
 	if t0 < 2.1 and t1 >= 2.1:
 		_end_cords()
 		bodies.erase(b)
@@ -807,6 +813,9 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 		fx.marks.append({"k": "rag", "a": b["at"], "t": 0.0, "dur": 30.0})
 		if raised_by(m) < 4:
 			raise_dead(m, b["at"], hero_, 0.9)
+			var last = m.mgr.list.back()
+			if last.kind == "skeleton":
+				last.set_meta("raised_by", m)
 		_note("drank")
 	if t1 > 1.0:
 		fat = maxf(fat, clampf((t1 - 0.6) / 1.5, 0.0, 1.0))
@@ -1333,6 +1342,13 @@ func died(m) -> void:
 	end.ai = self
 	end.fx = fx
 	end.high = heart_at.z
+	end.from = Vector2(heart_at.x, heart_at.y)
+	end.to = end.from
+	# (it falls clear of him: behind him as he is seen, never over him)
+	if end.from.distance_to(m.world) < 3.4:
+		end.to = m.world + Vector2(-2.5, -1.7)
+		if not _open(end.to, 0.4):
+			end.to = m.world + Vector2(-1.7, -2.5)
 	m.mgr.perils.add_child(end)
 
 
@@ -1341,6 +1357,8 @@ class End extends Node:
 	var fx
 	var t := 0.0
 	var high := 0.0
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
 	func _process(dt: float) -> void:
 		t += dt
 		if not is_instance_valid(fx):
@@ -1355,9 +1373,10 @@ class End extends Node:
 			if k > 0.02:
 				for i in fx.ROOTS.size():
 					fx.rib(i, k)
+			var lies: Vector2 = from.lerp(to, clampf(t / 1.1, 0.0, 1.0))
 			var z: float = maxf(0.0, high - 330.0 * maxf(0.0, t - 0.7) * maxf(0.0, t - 0.7))
 			if t < 4.6:
-				fx.put("heart", "heartout", 0, Vector2(ai.heart_at.x, ai.heart_at.y), z, 0.1, Color(1, 1, 1, clampf((4.6 - t) / 0.6, 0.0, 1.0)))
+				fx.put("heart", "heartout", 0, lies, z, 0.1, Color(1, 1, 1, clampf((4.6 - t) / 0.6, 0.0, 1.0)))
 			fx.grown = 1.0 - ai.smooth((t - 1.8) / 1.8)
 			fx.dark_to = 0.7 if t < 3.2 else 0.0
 			var spots: Array = [[ai.hero_.world, 30.0, 140.0, 1.0]] if is_instance_valid(ai.hero_) else []

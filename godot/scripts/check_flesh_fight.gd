@@ -17,7 +17,7 @@ var boss
 var dir := ""
 var _shot := 0
 var _n := 0
-var _off := Vector2.INF
+var _stood := false
 var rng := RandomNumberGenerator.new()
 ## (`--soundlog=<json>`: every sound of the fight written down: sfx_log.gd)
 var _heard_all = null
@@ -262,8 +262,26 @@ func _fight(hands: String) -> Dictionary:
 	if M._arg("soundlog") != "":
 		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
 		_heard_all.boss = boss
+	if _film():
+		# (well inside his hall, not at its wall; the hero comes from the way in, six tiles off)
+		for r in M.map.rooms:
+			if r["kind"] == "boss":
+				boss.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
+				boss._place()
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
+	if _film():
+		for k in 40:
+			var q: Vector2 = boss.world + Vector2(-0.25, 1.0).rotated((k / 2) * 0.12 * (1 if k % 2 == 0 else -1)).normalized() * 6.0
+			if M._monsters.clear(q.x, q.y, 0.5) and M._monsters.sees(q, boss.world):
+				h.world = q
+				break
 	h._place()
+	if _film():
+		# (the way in has faded, the view stands on the hero)
+		h.unhurt = true
+		for k in 45:
+			boss._cd = 1.0
+			await M.get_tree().process_frame
 	var w := 0.0
 	while w < 24.0 and (boss.waits or boss.cine != null):
 		h.unhurt = true
@@ -271,7 +289,7 @@ func _fight(hands: String) -> Dictionary:
 			_go(boss.world - h.world)
 		await _frame()
 		w += M.get_process_delta_time()
-		if M._arg("fleshintro") != "1" and M._arg("frames") == "":
+		if M._arg("fleshintro") != "1" and not _film():
 			boss.waits = false
 	if boss.state == "sleep":
 		boss.wake_up()
@@ -332,13 +350,10 @@ func _fight(hands: String) -> Dictionary:
 	h.auto_attack = false
 	var out := {"cls": M._arg("cls"), "hands": hands, "secs": snappedf(t, 0.1), "end": "HERO FELL" if not h.alive else ("HE IS DEAD" if not is_instance_valid(boss) or boss.dead else "TIME"), "act": ai.phase,
 		"left": roundi(100.0 * maxf(0.0, boss.life) / boss.max_life) if is_instance_valid(boss) else 0, "acts end": changed.map(func(x): return snappedf(x, 0.1)), "flasks": flasks, "worst": roundi(100.0 * worst), "of life": roundi(100.0 * worst_life), "held": snappedf(held / 1e6, 0.1), "did": acts}
-	if M._arg("frames") != "" and h.alive:
+	if _film() and h.alive:
 		var u := 0.0
 		var fell: Vector2 = boss.world
 		while u < 5.6:
-			for d in M.loot._drops:
-				if is_instance_valid(d["node"]):
-					d["node"].visible = false
 			var off: Vector2 = h.world - fell
 			_go(off.normalized() if off.length() < 3.6 and u < 1.2 else Vector2.ZERO)
 			if h.auto_dir == Vector2.ZERO:
@@ -378,8 +393,18 @@ func _deadly() -> void:
 	print("DEADLY %s: the hero fell in %d of %d; his deaths at %s s" % [hands, fell, all, secs])
 
 
+## (a film: its hands play the same with `--asfilm=1` and no pictures kept, so that a run can be tried headless first)
+func _film() -> bool:
+	return M._arg("frames") != "" or M._arg("asfilm") != ""
+
+
 func _frame() -> void:
 	await M.get_tree().process_frame
+	if _film():
+		M.loot.points = 0
+		for d in M.loot._drops:
+			if is_instance_valid(d["node"]):
+				d["node"].visible = false
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
@@ -453,7 +478,7 @@ func _goal() -> Array:
 			return [ai.cords[0].world, near]
 		if ai.act["id"] == "slap" and ai.act["t"] > 0.3 and _n / 200 % 3 != 0:
 			return [ai._hand_at(boss, -int(ai.act["s"]), true), near]
-		if ai.act["id"] == "sink" and ai.act["t"] > 0.7 and ai.act["b"]["at"].distance_to(h.world) < 5.5:
+		if ai.act["id"] == "sink" and ai.act["t"] > (0.5 if _film() else 0.7) and ai.act["b"]["at"].distance_to(h.world) < 5.5:
 			return [ai.act["b"]["at"], minf(near, 1.2)]
 	if ai.phase == 1:
 		for r in ai.ribs:
@@ -493,6 +518,9 @@ func _play(hands: String) -> void:
 		if best != Vector2.ZERO:
 			_go(best)
 			return
+	# (in a film he knows the trick: he stops hitting as he sinks, and runs for the body that gets up)
+	if _film() and boss.h2.act != null and boss.h2.act["id"] == "sink" and boss.h2.act["t"] > 0.12 and boss.h2.act["t"] < 0.5:
+		return
 	var g := _goal()
 	if g[0] == Vector2.INF:
 		# (he is under the floor: off the cords, if there is bare stone near)
@@ -501,6 +529,17 @@ func _play(hands: String) -> void:
 			_go(e if e.length() > 0.05 else Vector2(1, 0.4))
 		return
 	var to: Vector2 = g[0] - p
+	if _film() and g[0] == boss.world and g[1] < 2.0:
+		# (in a film he stands beside him as he is seen, left or right of him, never before him nor in him)
+		var off: Vector2 = p - boss.world
+		var sd: float = signf(off.x - off.y) if absf(off.x - off.y) > 0.1 else 1.0
+		var spot: Vector2 = boss.world + Vector2(0.78 * sd + 0.12, -0.78 * sd + 0.12) * (1.3 if boss.h2.phase != 2 else 1.75)
+		if p.distance_to(spot) > (0.75 if _stood else 0.3):
+			_stood = false
+			if M._monsters.clear(spot.x, spot.y, 0.3):
+				_go(spot - p)
+				return
+		_stood = true
 	h._turn(to.normalized())
 	if to.length() > g[1]:
 		if hands == "none" or not _hot(p + to.normalized() * 0.6, 0.35):
