@@ -1539,6 +1539,9 @@ func make_pool_unique(slot := "", weapon := ""):
 		var d: Dictionary = _uniques["defs"][id]
 		if d["from"] != "pool" or (d["cls"] != null and d["cls"] != cls and _uniques["rules"]["ownOnly"]):
 			continue
+		# (THE RANGER IS BOW AND TRAPS: no companions, so no Pack Collar found: heroes/ranger_bow.gd)
+		if id == "packcollar" and preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS:
+			continue
 		if d.get("set") == "defence" and not DEFENCE_UNIQUES:
 			continue
 		if slot != "" and d["slot"] != slot:

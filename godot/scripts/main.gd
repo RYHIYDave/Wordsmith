@@ -1414,6 +1414,10 @@ func _ready() -> void:
 	if _arg("tbuilds") != "":
 		preload("res://scripts/heroes/tinkerer_builds.gd").on = _arg("tbuilds") == "1"
 		preload("res://scripts/talents.gd").D = {}
+	# (THE RANGER IS BOW AND TRAPS, off: heroes/ranger_bow.gd: `--rangerbow=1` on for a run, the trees made again)
+	if _arg("rangerbow") != "":
+		preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS = _arg("rangerbow") == "1"
+		preload("res://scripts/talents.gd").D = {}
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -1797,6 +1801,9 @@ func _ready() -> void:
 		restore_talents(_restored)
 		# (THE BRAWLER'S COMBOS: a saved Brawler's talent points handed back once, his Charging made Finisher: heroes/brawler5.gd)
 		mended = preload("res://scripts/heroes/brawler5.gd").mend_save(self, _restored)
+		# (THE RANGER IS BOW AND TRAPS: a companion talent's point back, told once: heroes/ranger_bow.gd)
+		if preload("res://scripts/heroes/ranger_bow.gd").mend_save(self, _restored):
+			mended = true
 	_build(first, arrive)
 	if not _restored.is_empty():
 		Save.restore_bought(self, _restored)
@@ -5198,6 +5205,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# between its steps, so it quits itself)
 	if _arg("only") == "stairsrule":
 		await preload("res://scripts/check_stairs_rule.gd").new().run(self, hero, dir)
+		return
+	# (THE RANGER IS BOW AND TRAPS: --only=rangerbow, check_rangerbow.gd; --part=rules, power, tree or film)
+	if _arg("only") == "rangerbow":
+		await preload("res://scripts/check_rangerbow.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":

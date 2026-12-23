@@ -704,6 +704,7 @@ func _step_shots(dt: float) -> void:
 			# (UNIQUE ITEMS: what a shot of his crosses on its way: the Hair Trigger's traps, the Tuning Staff's Orb: uniques.gd)
 			if h.uniques != null and not h.uniques.worn.is_empty():
 				h.uniques.crossings(p, self)
+			_shot_over(p)
 			var r: Dictionary = h.loadout.r(int(p["skill"]))
 			# (whatever he sends flying breaks the barrels and urns it passes, and flies on)
 			h._break_props(int(p["skill"]), n, float(p["r"]))
@@ -756,6 +757,8 @@ func _shot_hit(p: Dictionary, m) -> void:
 		for o in h.last.pierce_on(i, m, at, way, float(p["dmg"]) * thr):
 			if not (p["hit"] as Array).has(o):
 				(p["hit"] as Array).append(o)
+	if arrow:
+		_arrow_in(p, m)
 	# (THE MAGE'S BALL: it stops on what it hits and bursts there, hurting all round it: game.ts ballBurst)
 	if p.get("look", "") == "ball":
 		_ball_burst(p, m)
@@ -799,6 +802,15 @@ func _shot_hit(p: Dictionary, m) -> void:
 		h._wake(i, at, 1.0, float(p["dmg"]))
 	h.city.pull_in(i, at, float(r["splash"]) * float(r["size"]) if float(r["splash"]) > 0.0 else 0.0, true)
 	h._tell({"t": "spark", "x": at.x, "y": at.y, "el": r["element"], "n": 6})
+
+
+## (his own: heroes/ranger.gd) A shot of his where it is now; an arrow of his that has hit `m`.
+func _shot_over(_p: Dictionary) -> void:
+	pass
+
+
+func _arrow_in(_p: Dictionary, _m) -> void:
+	pass
 
 
 ## (THE MAGE'S BALL, game.ts ballBurst) Its burst where it struck `m`: the others round it take a share of the hit.
