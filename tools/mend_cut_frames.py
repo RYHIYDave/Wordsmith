@@ -142,7 +142,14 @@ def main():
         for k in [k for k, f in enumerate(O['frames']) if f[0] in group]:
             p = new.pic(more[k]) if k in more else old.pic(k)
             if k in more:
-                q = new.part(more[k])
+                # (what it gives off stays the game's own, as far from his feet as it was: only the picture is mended)
+                q, w0 = dict(new.part(more[k])), old.part(k)
+                by = (q['ax'] - w0['ax'], q['ay'] - w0['ay'])
+                for what in ('lights', 'aura'):
+                    q.pop(what, None)
+                    if what in w0:
+                        g = [dict(v, x=round(v['x'] + by[0], 4), y=round(v['y'] + by[1], 4)) for v in ([w0[what]] if what == 'aura' else w0[what])]
+                        q[what] = g[0] if what == 'aura' else g
                 pk = json.dumps(q, sort_keys=True)
                 if pk not in known:
                     known[pk] = len(parts)

@@ -8,7 +8,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 before, after, kind, name, out = sys.argv[1:6]
-files = sorted((os.path.basename(f) for f in glob.glob(os.path.join(after, kind + '_*.png'))), key=lambda f: os.path.getmtime(os.path.join(after, f)))
+files = sorted((os.path.basename(f) for f in glob.glob(os.path.join(after, kind + '_*.png'))), key=lambda f: (f.split('_')[1] if kind == 'eye' else '', int(f[:-4].split('_')[-2])))
 W, H, T = 1266, 585, 34
 sheet = Image.new('RGB', (W * 2 + 10, (H + T) * len(files)), (18, 18, 22))
 pen = ImageDraw.Draw(sheet)
