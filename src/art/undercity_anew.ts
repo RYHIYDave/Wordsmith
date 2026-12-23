@@ -394,6 +394,7 @@ function thing(t: Named): void {
   else if (what === "the sluice's winch") {
     put((a, b, z) => mn(mx(ab(ab(a) - 0.36) - 0.07, ab(b) - 0.24 + z * 0.12, z - 0.95), mx(Math.hypot(b, z - 0.72) - 0.17, ab(a) - 0.33), mx(ab(Math.hypot(b, z - 0.72) - 0.4) - 0.035, ab(a - 0.5) - 0.04), mx(mn(ab(b), ab(z - 0.72)) - 0.03, Math.hypot(b, z - 0.72) - 0.42, ab(a - 0.5) - 0.03), mx(ab(a) - 0.5, ab(b) - 0.34, z - 0.1)), (a, b, z) => (a > 0.44 ? IRON : Math.hypot(b, z - 0.72) < 0.19 && ab(a) < 0.29 && mod(a, 0.09) < 0.05 ? CORK : TIMBER), 0.62, 1.2);
   } else if (what === "a sewerman's lantern") {
+    if (inHall(X, Y, 0.6)) return;
     // (nobody comes to light it any more: black iron, its glass blind, on its hook)
     wall((u, w, z) => mn(capsule(u, w, z, [c, 0, 2.0], [c, 0.42, 2.06], 0.035, 0.03), mx(oct(u - c, w - 0.38, 0.13 - mx(0, z - 1.78) * 0.7), ab(z - 1.82) - 0.06), mx(oct(u - c, w - 0.38, 0.13), ab(z - 1.42) - 0.035), mx(ab(ab(u - c) - 0.1) - 0.016, ab(ab(w - 0.38) - 0.1) - 0.016, ab(z - 1.6) - 0.18), mx(oct(u - c, w - 0.38, 0.012), ab(z - 1.95) - 0.1)), IRON, c - 0.2, 0, 1.36, c + 0.2, 0.6, 2.12);
   } else if (what === 'roots through the vault') {

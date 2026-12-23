@@ -27,6 +27,7 @@ var _way: Node2D
 var _warp := -9.0
 var _boss = null
 var _onward := -1.0
+var _giant := false
 var _streaks := {}
 
 
@@ -66,6 +67,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 			_jars[c] = []
 		_jars[c].append([at.round(), _rand(int(at.x), int(at.y)), int(j[3])])
 	_rows = more["rows"]
+	_giant = load("res://scripts/act2/ratking.gd").get("RATKING_GIANT") == true
 	_night = _tones.get_image()
 	_now = _night.duplicate()
 	_way = Node2D.new()
@@ -167,8 +169,8 @@ const PERIOD := 512
 const HIGH := 30
 const FRAMES := 4
 ## (each colour: its dark edge, its back, the honey on it, its tail and feet, its eye)
-const FUR := [Color("#160b14"), Color("#4e2f2c"), Color("#c08450"), Color("#b8806c"), Color("#ffe6a4")]
-const FUR_BACK := [Color("#120a13"), Color("#352027"), Color("#7e5040"), Color("#74504e"), Color("#d8a060")]
+const FUR := [Color("#160b14"), Color("#54332d"), Color("#93603e"), Color("#b8806c"), Color("#ffe6a4")]
+const FUR_BACK := [Color("#120a13"), Color("#382229"), Color("#4d302f"), Color("#74504e"), Color("#d8a060")]
 
 
 ## A RAT AT THE RUN, forty-four dots long, its picture `f` of four: gathered under itself, thrown forward; what of it is at (x, y): 0 nothing, 1 to 5.
@@ -250,7 +252,7 @@ void fragment() {
 		// (the further the higher and the slower)
 		float s = floor(t * (down ? 260.0 : 190.0 - 34.0 * float(k)) / 2.0) * 2.0;
 		float x = q.x * way - s + float(k) * 137.0 + floor(say.b * 255.0) * 53.0;
-		float y = q.y + float(k) * (down ? 15.0 : 11.0);
+		float y = q.y + float(k) * (down ? 15.0 : 13.0);
 		if (y < 0.0 || y >= HIGHT) continue;
 		float f = mod(floor(t * 13.0 + float(k)), 4.0);
 		// (thinner and thinner as it runs dry: gaps come down the trough)
@@ -308,7 +310,7 @@ func _draw_rats() -> void:
 		B = (B - up).round()
 		if not see.intersects(Rect2(Vector2(A.x, minf(A.y, B.y) - 60), Vector2(B.x - A.x, absf(A.y - B.y) + 80))):
 			continue
-		var h := Vector2(0, float(HIGH + 11 * (int(r["rows"]) - 1)))
+		var h := Vector2(0, float(HIGH + 13 * (int(r["rows"]) - 1)))
 		var long := B.x - A.x
 		# (face y: x grows to the right along it; face x: it runs the other way on the screen)
 		var way := int(r["way"]) if fy else -int(r["way"])
@@ -340,6 +342,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	seen[id] = true
 	var here := at_floor(m.world)
 	var want: Color = in_shade.lerp(in_light, clampf(here.g * 1.3, 0.0, 1.0)) * (1.0 if m == hero else 1.12)
+	# (THE GIANT, act2/ratking.gd RATKING_GIANT, is painted for the old dark, which lay over him: here his own brown is given back to him)
+	if m == _boss and _giant:
+		want *= Color(0.66, 0.6, 0.62)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 10.0))
 	_lit[id] = now

@@ -4,11 +4,12 @@
 extends "res://scripts/check_lair.gd"
 
 const Places := preload("res://scripts/places_anew.gd")
-const PLACES12 := {"first": Vector2(17.0, 59.5), "fight": Vector2(88.5, 40.5), "river": Vector2(141.0, 55.2), "hall": Vector2(116.0, 82.5)}
+const PLACES12 := {"first": Vector2(17.0, 59.5), "fight": Vector2(88.5, 40.5), "river": Vector2(141.0, 55.2), "hall": Vector2(116.0, 82.5), "pipes": Vector2(112.5, 76.5)}
 const COMPANY := {
 	"fight": [["dredger", -2.2, -0.6], ["rat", 1.4, 0.7], ["rat", 0.4, 1.5], ["scribe", 5.0, -1.0], ["dredger", 2.6, -0.4], ["rat", -1.0, 1.2], ["hushed", -3.0, 0.9], ["rat", 2.2, 1.4]],
 	"river": [["dredger", 4.2, -1.2]],
 	"hall": [["ratking", -4.6, 1.2]],
+	"pipes": [],
 }
 
 
@@ -73,10 +74,14 @@ func _views(tag: String) -> void:
 		_away(24.0)
 		await _m._wait(1.4)
 		_quiet()
+		if v == "pipes" and _m.prison_anew != null:
+			_m.prison_anew._dry = 0.0
 		_h.world = spots[v]
 		_h._place()
 		_stand_there(spots[v], COMPANY.get(v, []), used)
-		await _m._wait(0.2)
+		await _m._wait(0.5 if v == "hall" else 0.2)
+		_quiet()
+		await _m.get_tree().process_frame
 		await _shot("%s_%s" % [v, tag])
 		print("UNDERCITY %s %s: draw calls %d; textures %.1f MB" % [v, tag, _calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
 		var hid := _glass(false)
