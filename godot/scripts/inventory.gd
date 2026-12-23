@@ -1774,7 +1774,8 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var art = hero.art
 	if art == null:
 		return
-	var side := 0 if art.sides() == 2 else BakedHero.SIDES.find("toward")
+	# (the Demon from in front to his right: straight at him his wings are wider than the box)
+	var side := 0 if art.sides() == 2 or hero.cls == "demon" else BakedHero.SIDES.find("toward")
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
 		return

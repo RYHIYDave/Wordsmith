@@ -1227,3 +1227,126 @@ export function drawShadowAt(view: GameView, m: ShadowMove, t: number, turn = 0,
   const { paws, more } = shadowMoving(m, tt, pose);
   return shadowFrame(view, pose as Bones, turn, t, m.tail ? m.tail(tt) : 0.25, paws, { ...more, built });
 }
+
+// ---- ITS CARD'S (tools/godot_demon_more.ts; the Demon as a hero of his own, godot/scripts/heroes/demon.gd). Two moves up on two legs,
+// from its stance and back to it, neither among shadowMoves (whose order others count on).
+
+/** IT SHAKES THE ASH OFF ITS WINGS: it gathers, down and in; shakes as a wet dog does, from its head down through its shoulders to its
+ *  hips, each a little after the one before, its wings thrown half open and rattled; a last hard snap of them; and it settles. */
+export const SHAKE_LONG = 50 * FR;
+const SHAKE_KEYS = [0, 7, 12, 30, 35, 42, 50];
+const SHAKE_HOLDS = new Set([1, 5, 6]);
+const shaking = (f: number): number => clampN((f - 7) / 4, 0, 1) * (1 - clampN((f - 28) / 5, 0, 1));
+/** (where in its shaking a part of it is, so many frames behind its head) */
+const shakeOf = (f: number, late: number): number => Math.sin((f - 8 - late) * 1.25) * shaking(f - late);
+export function shadowShakeMove(): ShadowMove {
+  const S0 = SHADOW_STANCE;
+  const k = keyed(SHAKE_KEYS, SHAKE_HOLDS);
+  const keys: Key3[] = [];
+  for (let i = 0; i <= 100; i++) {
+    const f = i / 2;
+    if (i === 0 || i === 100) {
+      keys.push({ at: f * FR, ease: 'lin', pose: { ...S0 } });
+      continue;
+    }
+    const head = shakeOf(f, 0);
+    const chest = shakeOf(f, 1.4);
+    const hips = shakeOf(f, 2.8);
+    const arm = shakeOf(f, 2.2);
+    const claw = (side: 1 | -1): V3 => {
+      const own = side > 0 ? HANG.L : HANG.R;
+      const tucked: V3 = [own[0] - 3, own[1] * 0.86, own[2] + 6];
+      const loose: V3 = [own[0] - 6, own[1] * 1.12, own[2] + 9];
+      const p = placed(SHAKE_KEYS, SHAKE_HOLDS, [own, tucked, loose, loose, tucked, own, own], f);
+      return [p[0] + 2 * arm, p[1] + 5 * arm, p[2] + 2.5 * Math.abs(arm)];
+    };
+    const body: Partial<Bones> = {
+      px: S0.px + k([0, 2, -1, -1, 1, 0, 0], f),
+      py: 1.8 * hips,
+      pz: S0.pz + k([0, -7, -3, -2.5, -4, 0, 0], f),
+      yaw: 5 * hips,
+      pitch: S0.pitch + k([0, 8, 5, 4, 5, 0, 0], f),
+      roll: 5 * chest,
+      twist: 15 * chest,
+      bend: S0.bend + k([0, 8, 4, 3, 4, 0, 0], f),
+      hunch: (S0.hunch ?? 0) + k([0, 8, 2, 0, 3, 0, 0], f),
+      shrug: (S0.shrug ?? 0) + k([0, 0.2, 0.1, 0.05, 0.12, 0, 0], f),
+      faceUp: S0.faceUp + k([0, -14, -8, -5, 3, 0, 0], f),
+      faceTurn: 32 * head,
+      faceTilt: 20 * Math.sin((f - 8) * 1.25 + 0.9) * shaking(f),
+    };
+    keys.push({ at: f * FR, ease: 'lin', pose: upPose(body, claw(1), claw(-1), 0, 0) });
+  }
+  return {
+    name: 'It shakes the ash off its wings',
+    motion: { keys },
+    long: SHAKE_LONG,
+    loops: false,
+    rest: SHADOW_STANCE,
+    wings: wingsFrom((t) => {
+      const f = t / FR;
+      const w = shakeOf(f, 3.4);
+      return { open: k([1, 0.78, 1.22, 1.24, 1.42, 1, 1], f) + 0.13 * w, lift: k([1, 0.84, 1.14, 1.12, 1.24, 1, 1], f) + 0.17 * w, sweep: k([0, -5, 3, 3, 8, 0, 0], f) + 9 * shakeOf(f, 4.4) };
+    }),
+    tail: (t) => 0.25 + 0.5 * shakeOf(t / FR, 5),
+  };
+}
+
+/** IT MAKES READY: it sinks, its claws drawn back low; then they come up, both, before its shoulders, hooked and spread, its chest over
+ *  them, its wings up behind it, its jaws open: and it holds it, breathing. It is not let down: it goes from there. */
+export const READY_LONG = 36 * FR;
+const READY_KEYS = [0, 8, 14, 17, 36];
+const READY_HOLDS = new Set([1]);
+export function shadowReadyMove(): ShadowMove {
+  const S0 = SHADOW_STANCE;
+  const k = keyed(READY_KEYS, READY_HOLDS);
+  const keys: Key3[] = [];
+  for (let i = 0; i <= 72; i++) {
+    const f = i / 2;
+    if (i === 0) {
+      keys.push({ at: 0, ease: 'lin', pose: { ...S0 } });
+      continue;
+    }
+    const held = clampN((f - 17) / 3, 0, 1);
+    const br = held * Math.sin((f - 17) * 0.35);
+    const claw = (side: 1 | -1): V3 => {
+      const own = side > 0 ? HANG.L : HANG.R;
+      const back: V3 = [own[0] - 16, own[1] * 1.15, own[2] - 2];
+      // (the two of them high and wide, before its shoulders: nothing hangs before its hips)
+      // (its right one, the nearer on the card, out beside its face, not before it)
+      const up: V3 = side > 0 ? [28, 56, 104] : [14, -74, 84];
+      const over: V3 = side > 0 ? [30, 60, 110] : [16, -78, 90];
+      const p = placed(READY_KEYS, READY_HOLDS, [own, back, over, up, up], f);
+      return [p[0], p[1], p[2] + 1.2 * br];
+    };
+    const body: Partial<Bones> = {
+      px: S0.px + k([0, -3, 4, 3, 3], f),
+      pz: S0.pz + k([0, -9, 1, -2, -3], f),
+      pitch: S0.pitch + k([0, 6, -3, 1, 1], f) - 0.8 * br,
+      bend: S0.bend + k([0, 8, -4, 0, 0], f) - 1.2 * br,
+      hunch: (S0.hunch ?? 0) + k([0, 6, -10, -5, -5], f) - 2 * br,
+      shrug: (S0.shrug ?? 0) + k([0, 0.15, 0.05, 0.1, 0.1], f),
+      faceUp: S0.faceUp + k([0, -10, 12, 7, 7], f) + br,
+    };
+    keys.push({ at: f * FR, ease: 'lin', pose: upPose(body, claw(1), claw(-1), 0, 0) });
+  }
+  return {
+    name: 'It makes ready',
+    motion: { keys, hit: 14 * FR },
+    long: READY_LONG,
+    loops: false,
+    rest: SHADOW_STANCE,
+    wings: wingsFrom((t) => {
+      const f = t / FR;
+      return { open: k([1, 0.8, 1.42, 1.3, 1.28], f), lift: k([1, 0.85, 1.36, 1.26, 1.24], f), sweep: k([0, -5, 9, 4, 3], f) };
+    }),
+    tail: (t) => 0.25 + track([[0, 0], [8 * FR, 0.4], [14 * FR, -0.4], [36 * FR, -0.1]], t),
+    grip: (t) => track([[0, 1], [8, 1.3], [14, 0.42], [36, 0.5]], t / FR),
+    palms: palmsOf([[0, HUNG], [8, HUNG], [14, [0.85, 0.1, -0.35]], [36, [0.85, 0.1, -0.35]]]),
+    jaw: (t) => track([[0, 0], [9, 0], [14, 0.8], [20, 0.45], [36, 0.5]], t / FR),
+  };
+}
+/** Its roar, up on two legs, its body alone (no rings). */
+export function shadowRoar(): ShadowMove {
+  return shadowRoarMove();
+}

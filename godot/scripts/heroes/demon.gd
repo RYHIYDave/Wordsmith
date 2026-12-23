@@ -20,11 +20,26 @@
 ## His look: heroes/demon_look.gd.
 extends "res://scripts/heroes/kit.gd"
 
+const Talons := preload("res://scripts/heroes/demon_talons.gd")
 const Tree20 := preload("res://scripts/heroes/demon_tree.gd")
 ## WHICH MOVES HE STARTS WITH (tap, hold, swipe), and THE WORD HE BRINGS (class_words.gd, as Hexing is the Warlock's; "" for none
 ## yet): each the owner's to say, each this one line.
 const MOVES := ["dmrake", "dmdamning", "dmstep"]
 const WORD := ""
+## The first word of all he is given (words.json firstOf, as each hero has one).
+const FIRST_WORD := {"word": "fire", "skill": 0}
+## WHAT HE SAYS (speech.gd, over his head; no voice): as he comes onto a floor, now and then in a fight, and at the few moments every hero
+## has a line for. Dry and proud, and never a rule of the game.
+const LINES := {
+	"arrival": ["It got crowded in there.", "No robe. No book. No manners.", "Come in close. Everyone does, in the end."],
+	"quips": ["Warm enough?", "Stay a while.", "More kindling.", "I have worn worse.", "Nobody holds the leash."],
+	"cavein": "Good. Doors only slow me down.",
+	"eyrie": "A whole town in a cage. I know the feeling.",
+	"holdFalls": "They kept a cold hall. I fixed that.",
+}
+const BLURB := "Set them on fire. Stay inside."
+## His card's pictures (assets/heroes/demon-card.json, tools/godot_demon_more.ts), as clips.json has the others'.
+const CARD := {"idleFps": 15, "walkFps": 30, "idle": 48, "walk": 21, "stops": [], "idleA": {"fps": 30, "n": 51}, "idleB": null, "ready": {"fps": 30, "n": 37}}
 
 static var DEMON_HERO := false
 
@@ -54,6 +69,7 @@ var _ripping := false
 var burning := 0.0
 ## (and how many, each as one: what makes each one's Burn hotter, `lone`)
 var fires := 0
+var near_n := 0
 var roar_t := -1.0
 var _roar_due := false
 ## (the floor fades in as he comes: he roars once it is to be seen)
@@ -80,7 +96,7 @@ static func on() -> bool:
 static func install(loot = null) -> void:
 	var D: Dictionary = Words.data()
 	if not D["classes"].has("demon"):
-		D["classes"]["demon"] = {"name": "Demon", "blurb": "Walk into the middle of them. Everything burns.", "primary": "str", "two": null,
+		D["classes"]["demon"] = {"name": "Demon", "blurb": BLURB, "primary": "str", "two": null,
 			"attrs": {"str": 14, "dex": 6, "int": 8}, "starts": "wraps", "moves": MOVES.duplicate()}
 		var S: Dictionary = D["skills"]
 		S["dmrake"] = (S["rake"] as Dictionary).duplicate(true)
@@ -92,11 +108,14 @@ static func install(loot = null) -> void:
 		S["dmstep"] = (S["demonstep"] as Dictionary).duplicate(true)
 		S["dmstep"].merge({"id": "dmstep", "dmg": 0.6, "cooldown": 4, "range": 6, "radius": 1.2,
 			"desc": "Turn to smoke and pass through enemies, up to 6 tiles, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4 tiles for 60% damage and leave Burning Ground for 3 seconds."}, true)
+		D["firstOf"]["demon"] = FIRST_WORD
+		D["furnaceOf"]["demon"] = "poison"
 		if WORD != "":
 			preload("res://scripts/class_words.gd").table()["demon"] = WORD
-	# (the weapon he begins with: the wraps', whose numbers are the greatsword's; a kind of his own is still to be made)
+	# (the weapon he begins with: iron talons, the wraps' numbers, which are the greatsword's: demon_talons.gd)
 	if loot != null and not loot._starters.has("demon"):
 		loot._starters["demon"] = (loot._starters["brawler"] as Dictionary).duplicate(true)
+		Talons.turn(loot._starters["demon"], true)
 
 
 func _init(hero) -> void:
@@ -167,7 +186,10 @@ func _step_own(dt: float) -> void:
 	# THE RING FED: every enemy burning near him, a boss as four; with nothing burning it sinks
 	burning = 0.0
 	fires = 0
+	near_n = 0
 	for m in h.monsters.list:
+		if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) <= 6.0 + m.r:
+			near_n += 1
 		if is_instance_valid(m) and not m.dead and m.burn_t > 0.0 and m.world.distance_to(h.world) <= float(R["near"]) + m.r:
 			burning += float(R["boss"]) if m.boss else float(R["each"])
 			fires += 1
@@ -176,7 +198,7 @@ func _step_own(dt: float) -> void:
 		if fires == 1:
 			burning = maxf(burning, float(R["alone"]))
 		blaze += burning / float(R["fill"]) * dt
-	elif homes.is_empty():
+	elif homes.is_empty() and not _wears("dmunsigned"):
 		blaze -= dt / float(R["sink"])
 	for i in range(homes.size() - 1, -1, -1):
 		homes[i]["t"] = float(homes[i]["t"]) + dt
@@ -244,6 +266,11 @@ func lone() -> float:
 	return float(L[fires]) if fires < L.size() else 0.0
 
 
+## More than eight round him while his ring burns: only elites and bosses keep their names over their heads (monster.gd name_shown).
+func names_down() -> bool:
+	return near_n > 8 and burning > 0.0 and not h.in_town
+
+
 ## More than six burning at once: one number for them all (monsters.gd _dots).
 func crowded() -> bool:
 	return fires > int(N["burn"]["crowd"])
@@ -298,6 +325,9 @@ func _light(m, extra := 0.0, secs := -1.0, fan := 0.0) -> void:
 	if m.last_skill < 0:
 		m.last_skill = 0
 	_mine[id] = {"dps": dps, "extra": extra, "fan": fan}
+	# (The Long Burn: his fire on it does not go out)
+	if _wears("dmlongburn"):
+		m.burn_t = maxf(m.burn_t, LONG_BURN)
 	if m.state == "sleep":
 		h.monsters.wake(m)
 
@@ -395,7 +425,7 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 	if primary:
 		h._time_word_sound(i)
 	if kind == "melee":
-		each *= _pounces(primary)
+		each *= _pounces(primary) * _collects()
 		for k in int(r["count"]):
 			if k == 0:
 				h._strike(i, from, way, each, 0, not primary, float(def["range"]))
@@ -449,7 +479,7 @@ func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := fa
 	for m in them:
 		if not is_instance_valid(m) or m.dead:
 			continue
-		var owed: float = (m.burn_dps * m.burn_t if m.burn_t > 0.0 else 0.0) * (float(Tree20.N["twice"]["share"]) if second else 1.0)
+		var owed: float = (m.burn_dps * (minf(m.burn_t, float(N["burn"]["secs"])) if m.burn_t > 100.0 else m.burn_t) if m.burn_t > 0.0 else 0.0) * (float(Tree20.N["twice"]["share"]) if second else 1.0)
 		h.hit_monster(m, 1, frac, hits >= 3)
 		hits += 1
 		var relit: float = _flame_of(1, h.avg_hit(1, frac))
@@ -703,7 +733,7 @@ func _own_picture(side: int) -> Array:
 	if not h.alive:
 		return [56, mini(int(N["fall"]["last"]), floori(h._down_for / float(N["fall"]["sag"]) * 52.0))]
 	if roar_t >= 0.0:
-		return [56, mini(h.art.count(side, 56) - 1, int(N["roar"]["first"]) + floori(roar_t * 30.0))]
+		return [56, mini(h.art.count(side, 56) - 1, floori(roar_t * 15.0))]
 	if not move.is_empty():
 		var n: int = h.art.count(side, 39)
 		return [39, clampi(floori(float(move["t"]) / float(move["dur"]) * n), 0, n - 1)]
@@ -719,7 +749,7 @@ func picture(side: int) -> Array:
 		p = _on_his_legs(side)
 	if p.is_empty():
 		p = super(side)
-	shown = [side, 200 if roar_t >= 0.0 else int(p[0]), int(p[1]) - (int(N["roar"]["first"]) if roar_t >= 0.0 else 0)]
+	shown = [side, 200 if roar_t >= 0.0 else int(p[0]), int(p[1]) * (2 if roar_t >= 0.0 else 1)]
 	return p
 
 
@@ -786,7 +816,7 @@ var _struck_in := {}
 
 func _roar_art() -> void:
 	if not h.arts.is_empty() and not h.arts.has("roar"):
-		h.arts["roar"] = preload("res://scripts/baked_hero.gd").new("res://assets/heroes", "warlock", "dungeon")
+		h.arts["roar"] = preload("res://scripts/baked_hero.gd").new("res://assets/heroes", "demon-roar", "roar")
 
 
 ## (hero.gd talents_changed) A talent taken or undone: his barrier made again, Terrible Roar's pictures there.
@@ -1104,3 +1134,25 @@ func _step_tree(dt: float) -> void:
 		way = way.normalized() * stp
 		s["x"] = here.x + way.x
 		s["y"] = here.y + way.y
+
+
+# =====================================================================================================================
+# HIS UNIQUE TALONS (demon_talons.gd)
+
+## (The Long Burn: how long "never" is, seconds; what Damning pays of it: no more than a plain Burn's time, or it would be all of it)
+const LONG_BURN := 3600.0
+
+
+func _wears(id: String) -> bool:
+	return h.uniques != null and h.uniques.wears(id)
+
+
+## The Debt Collectors: harder for each that burns in his ring.
+func _collects() -> float:
+	if not _wears("dmcollectors") or h.monsters == null:
+		return 1.0
+	var n := 0
+	for m in h.monsters.list:
+		if is_instance_valid(m) and not m.dead and m.burn_t > 0.0 and _in_blaze(m):
+			n += 1
+	return 1.0 + minf(float(Talons.TUNE["collectors"]["most"]), float(Talons.TUNE["collectors"]["each"]) * n)

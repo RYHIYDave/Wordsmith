@@ -79,19 +79,46 @@ func run(main, hero, d: String) -> void:
 		if not ok:
 			n_bad += 1
 		print("AUTORUN %s floor %d %s: %d of %d monsters, boss %s, %d stalls, %.0f s; the way on %s" % [h.cls, f, "OK" if ok else "LOOK", r["dead"], r["all"], "dead" if r["boss"] else "alive", r["stalls"], r["t"], r["way"]])
+	if real:
+		print("AUTORUN %s, his life his own: lost %.1f lives in all, lowest %.0f%%, %d flasks" % [h.cls, lost / h.max_life, lowest * 100.0, drunk])
 	print("AUTORUN %s: 5 floors, %d to look at" % [h.cls, n_bad])
 
 
+## (WS_AUTORUN_REAL=1: his life goes down as it does in play, he drinks a flask below two fifths of it, and if he falls the floor is over)
+var real := OS.get_environment("WS_AUTORUN_REAL") == "1"
+var lost := 0.0
+var lowest := 1.0
+var drunk := 0
+var _was_life := 0.0
+func _live() -> void:
+	lost += maxf(0.0, _was_life - h.life)
+	lowest = minf(lowest, h.life / h.max_life)
+	if h.alive and h.life < h.max_life * 0.4 and M.loot.potions > 0:
+		var had: int = M.loot.potions
+		M.loot.drink()
+		drunk += had - int(M.loot.potions)
+	_was_life = h.life
+
+
 func _play(f: int, life_k: float) -> Dictionary:
-	h.unhurt = true
+	# (WS_AUTORUN_TALENTS=a,b: his talents, for a test hero, who has none)
+	if OS.has_environment("WS_AUTORUN_TALENTS"):
+		h.talents = Array(OS.get_environment("WS_AUTORUN_TALENTS").split(",", false))
+		h.talents_changed()
+	h.unhurt = not real
+	# (the thumbs' own reading of the glass stopped: with --touch=1 it would write "no thumb" over the way he is sent, each frame)
+	if M._touch != null:
+		M._touch.set_process(false)
+		M._touch.set_physics_process(false)
+	_was_life = h.life
 	h.practice = false
 	var mons: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead)
 	for m in mons:
 		m.max_life *= life_k
 		m.life = m.max_life
 	var all := mons.size()
-	var melee: bool = h.cls in ["warrior", "brawler"]
-	var reach := 1.6 if melee else 5.0
+	var melee: bool = h.cls in ["warrior", "brawler", "demon"]
+	var reach := 2.8 if h.cls == "demon" else (1.6 if melee else 5.0)
 	var t := 0.0
 	var stalls := 0
 	var skip := {}
@@ -118,7 +145,13 @@ func _play(f: int, life_k: float) -> Dictionary:
 			offers += 1
 		var dt: float = M.get_process_delta_time()
 		t += dt
-		h.life = h.max_life
+		if real:
+			_live()
+			if not h.alive:
+				print("AUTORUN   he FELL on floor %d at %.0f s" % [f, t])
+				break
+		else:
+			h.life = h.max_life
 		replan -= dt
 		if M.place != "floor%d" % f:
 			break
