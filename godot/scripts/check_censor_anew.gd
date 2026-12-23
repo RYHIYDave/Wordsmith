@@ -1,6 +1,8 @@
 ## THE CENSOR PAINTED ANEW, IN THE RUNNING GAME (`--only=censoranew --censoranew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 15, his hall.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: one of them)
 ##   `--what=look`   him and the hero side by side, standing (with `--censoranew=0` for today's)
+##   `--what=sides`  each blow and what it lays, side by side, from four facings, every tenth of a second round the blow
+##   `--what=ink`    five strokes of his crossing, close: marked, struck, lying, a sixth struck and the oldest soaking in
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CENSFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame CENSFIGHT FROM says, the sound from --write-movie
 extends RefCounted
@@ -43,6 +45,10 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look":
 			await _look()
+		"sides":
+			await _sides()
+		"ink":
+			await _ink()
 		"fight":
 			await _fight()
 		_:
@@ -109,6 +115,73 @@ func _look() -> void:
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("CENSANEW LOOK done")
+
+
+func _sides() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	M._speech = null
+	for i in CE.ACTS.size():
+		if M._arg("pose") != "" and int(M._arg("pose")) != i:
+			continue
+		for k in 4:
+			var f := Vector2.from_angle(k * PI / 2.0)
+			boss.world = home
+			h.world = home + f * 2.6 + f.orthogonal() * 1.6
+			h._place()
+			boss.h2.a1["ww"] = 99.0
+			await _wait_calm(1.4)
+			boss.face = f
+			M._monsters.perils.list.clear()
+			boss.h2.start_act(boss, CE.ACTS, i, h)
+			boss.face = f
+			var hit: float = CE.ACTS[i]["hit"]
+			for n in 6:
+				while boss.h2.act != null and float(boss.h2.act["t"]) < hit - 0.2 + 0.1 * n:
+					boss.h2.a1["iw"] = 99.0
+					await M.get_tree().process_frame
+				await _snap("s%d_%d_%d" % [i, k, n])
+			while boss.h2.act != null:
+				boss.h2.a1["iw"] = 99.0
+				boss.h2.a1["sn"] = 0
+				await M.get_tree().process_frame
+	print("CENSANEW SIDES done")
+
+
+func _ink() -> void:
+	await _still()
+	var c := Vector2(floorf(boss.world.x) + 3.5, floorf(boss.world.y) + 1.5)
+	c += Vector2(1, 0)
+	var there := c + Vector2(-3.8, 2.4)
+	h.world = c + Vector2(3.4, 4.2)
+	h._place()
+	# (his own crosses held back, and he where he stands)
+	var held := func():
+		boss.world = there
+		boss.face = (c - there).normalized()
+		boss.h2.a1["iw"] = 99.0
+		boss.h2.a1["ww"] = 99.0
+	M.get_tree().process_frame.connect(held)
+	await _wait_calm(1.6)
+	M._speech = null
+	# (so much of his life gone that his share of the floor holds them all)
+	boss.life = boss.max_life * 0.55
+	# (each: its middle from there, along x or y, how long; the last is the sixth)
+	var lay := [[0.0, 0.0, 0, 6.0], [1.0, 0.5, 1, 6.0], [-1.0, -0.5, 1, 5.0], [0.5, 2.0, 0, 5.0], [0.0, -2.0, 0, 5.0], [2.5, 0.0, 1, 5.0]]
+	for i in lay.size():
+		var b: Array = lay[i]
+		boss.h2._ink_bars(boss, [CE._bar(c.x + b[0], c.y + b[1], b[2], b[3])], 0.0, 1)
+		for q in [0.35, 0.56, 0.68, 0.9]:
+			var t0: float = M._monsters.perils.list.back()["t"]
+			while M._monsters.perils.list.back()["t"] < q - 0.6 and t0 < 0.4:
+				_calm()
+				await M.get_tree().process_frame
+			if i >= 4:
+				await _snap("ink%d_%d" % [i, roundi(q * 100)])
+		await _wait_calm(0.5)
+	await _snap("ink_after")
+	M.get_tree().process_frame.disconnect(held)
+	print("CENSANEW INK done: %d strokes lie" % CE._pool_of(M._monsters.map)["list"].size())
 
 
 func _poses() -> void:

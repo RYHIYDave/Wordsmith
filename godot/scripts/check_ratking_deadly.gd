@@ -44,6 +44,9 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
+	# (the Censor painted anew: how long his ink lies before it bites, `--inkbites=1.5`: act2/censor.gd BITES)
+	if M._arg("inkbites") != "":
+		CE.BITES = float(M._arg("inkbites"))
 	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
 	var floor_n: int = {"cantor": 8, "crier": 11, "ratking": 12, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)

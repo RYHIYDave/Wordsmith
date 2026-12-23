@@ -268,6 +268,21 @@ static func inked(map, x: float, y: float) -> bool:
 	return int(k["on"][ty * map.w + tx]) > 0
 
 
+## (HE PAINTED ANEW, off: HOW LONG HIS INK LIES BEFORE IT BITES, seconds from the blow: whoever stands in it till then is slowed, not hurt; `--inkbites=`)
+static var BITES := 0.0
+
+
+## Whether the tile (x, y) is on lies under ink of his that has lain so long.
+static func bites(map, x: float, y: float) -> bool:
+	if not Anew.CENSOR_ANEW or BITES <= 0.0:
+		return inked(map, x, y)
+	var i: int = floori(y) * map.w + floori(x)
+	for p in _pool_of(map)["list"]:
+		if float(p["t"]) >= BITES and p.has("tiles") and (p["tiles"] as PackedInt32Array).has(i):
+			return true
+	return false
+
+
 static func inked_count(map) -> int:
 	return int(_pool_of(map)["n"])
 
@@ -561,6 +576,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	_ink(m, dt, hero)
 	if Anew.CENSOR_ANEW:
 		_trail(m)
+		_five(m)
 	# (he moves: off his ink to clean floor)
 	return _walk_off(m, dt)
 
@@ -575,6 +591,43 @@ func _trail(m) -> void:
 		if d > 0.3 and d < 1.5:
 			var f: Vector2 = (m.world - at).normalized()
 			peril(m, "censor:trail", (m.world + at) / 2.0 - f * 0.3, {"dur": 2.2, "done": 1, "fx": f.x, "fy": f.y, "row": randi() % 3})
+
+
+## (HE PAINTED ANEW, off: NO MORE THAN FIVE STROKES of his ink lie at once: as one more is struck the oldest soaks into the stone, and hurts no more.
+## What was struck last always lies whole, both ways of his Redaction too; a line across the hall is one stroke, his gap in it or not)
+const FIVE := 5
+
+func _five(m) -> void:
+	var lie: Array = []
+	var n := 0
+	for p in m.mgr.perils.list:
+		if p.get("kind") != "a1" or p.get("src") != m or p.has("soak") or float(p["t"]) < 0.0:
+			continue
+		var c := 0
+		match str(p["a1"]):
+			"censor:bars":
+				if int(p["done"]) == 1 and float(p.get("dry", -1.0)) < 0.0:
+					c = 1 if int(p["c"]) == 2 else p["bars"].size()
+			"censor:line", "censor:margin", "censor:slash":
+				c = 1
+		if c > 0:
+			lie.append([float(p["t"]), c, p])
+			n += c
+	if n <= FIVE:
+		return
+	lie.sort_custom(func(a, b): return a[0] > b[0])
+	for i in lie.size() - 1:
+		if n <= FIVE:
+			break
+		var p: Dictionary = lie[i][2]
+		# (a line that is running still, and may strike, is seen)
+		if int(p["done"]) == 0:
+			continue
+		if int(p.get("lasting", 0)) == 1:
+			dry_away(m.mgr.map, p)
+		else:
+			p["soak"] = p["t"]
+		n -= int(lie[i][1])
 
 
 func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
@@ -629,7 +682,7 @@ func start(m, a: Dictionary, _hero) -> void:
 			a1["rn"] = (int(a1.get("rn", -1)) + 1) % 3
 			act["b"] = a1["rn"]
 			if int(act["b"]) == 2:
-				m.mgr.loot.say("%s strikes out the page" % m.title, FOE)
+				m.mgr.loot.say(("%s strikes out the light" if Anew.CENSOR_ANEW else "%s strikes out the page") % m.title, FOE)
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
@@ -782,7 +835,7 @@ func died(m) -> void:
 	_laying = null
 	dry_all(m.mgr.map)
 	# (THE STORY'S LINES: the book's last chapter gone; once)
-	preload("res://scripts/story_lines.gd").say_once(m.mgr.loot, "censorFall", Color("#7af8f0"))
+	preload("res://scripts/story_lines.gd").say_once(m.mgr.loot, "censorFall", Color("#7af8f0"), "censorFallAnew" if Anew.CENSOR_ANEW else "")
 	# THE BOOK OF STOLEN WORDS BURSTS, where it lies on its lectern: the words fly home
 	var book = m.mgr.censor.get("book")
 	if book is Dictionary:
