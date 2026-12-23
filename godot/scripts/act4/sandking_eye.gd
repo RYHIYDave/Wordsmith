@@ -17,7 +17,7 @@ const FASTEST := 520.0
 const TOWARD := 0.34
 const TOWARD_UNDER := 0.2
 ## (picture pixels: how far his pictures reach over, under and to either side of the ground he stands on: tail and sweep at their widest)
-const TALL := {"": 335.0, "thrust": 350.0, "snap": 440.0, "tail": 490.0, "sweep": 520.0, "comeup": 535.0, "hurt": 470.0, "burrow": 370.0, "clap": 420.0, "volley": 420.0, "drum": 450.0, "over": 520.0}
+const TALL := {"": 335.0, "thrust": 350.0, "snap": 440.0, "tail": 490.0, "sweep": 520.0, "comeup": 535.0, "hurt": 470.0, "burrow": 370.0, "clap": 480.0, "volley": 480.0, "drum": 450.0, "over": 520.0}
 const LOW := 235.0
 const WIDE := 565.0
 ## (and on the screen: what the bars take at its top, the buttons at its foot; the hero's own height)
@@ -121,7 +121,7 @@ func _toward(half: Vector2, z: float) -> Vector2:
 	if not under:
 		# (all of him in it, his feet over the buttons where there is room for both, else his tail before his feet)
 		var top := b.y - tall + half.y + 24.0
-		at.y = minf(maxf(at.y, b.y + LOW + 24.0 + FOOT * 0.8 / z - half.y), top)
+		at.y = minf(maxf(at.y, b.y + (320.0 if m.h2._id() == "over" else LOW) + 24.0 + FOOT * 0.8 / z - half.y), top)
 		at.x = clampf(at.x, b.x + WIDE - half.x, b.x - WIDE + half.x)
 	# (and the hero clear of the buttons and of the bars, whatever becomes of the king)
 	at.y = clampf(at.y, 24.0 - half.y + FOOT / z + 12.0, 24.0 + half.y - TOP / z - HERO)

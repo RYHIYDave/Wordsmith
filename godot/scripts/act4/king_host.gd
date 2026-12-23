@@ -281,7 +281,7 @@ func _lower(r: Dictionary) -> void:
 	var wide: float = (r["men"].size() - 1) * APART / 2.0 + 0.5
 	for m in r["men"]:
 		m.h2.do("low")
-	king.mgr.perils.list.append({"kind": "a1", "a1": "sandking:lane", "x": r["c"].x, "y": r["c"].y, "fx": r["f"].x, "fy": r["f"].y, "t": 0.0, "hit": 0.0, "dur": float(SPEARS["lead"]) + 0.25, "dmg": 0.0, "done": 0,
+	king.mgr.perils.list.append({"kind": "a1", "a1": "sandking:lane", "x": r["c"].x, "y": r["c"].y, "fx": r["f"].x, "fy": r["f"].y, "t": 0.0, "hit": 0.0, "dur": float(SPEARS["lead"]) + (float(SPEARS["far"]) - 1.4) / float(SPEARS["pace"]), "dmg": 0.0, "done": 0,
 		"a": 0.0, "b": 0.0, "c": 0.0, "d": 0.0, "hand": 1, "src": king, "by": king.blow(), "fig": king.art, "from": 0.4, "to": SPEARS["far"], "half": wide, "lead": SPEARS["lead"], "rank": true})
 	king.h2.sound(king, "crank_turn", 0.7)
 	king.h2.sound(king, "atkSteel", 0.5)

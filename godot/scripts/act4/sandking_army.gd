@@ -25,12 +25,16 @@ const STOPS := [0.78, 0.55, 0.5, 0.34, 0.2]
 const WHAT := ["field", "field", "fort", "field", "alone"]
 const FALSE := [3, 5, 7]
 const LOOKS := [9.0, 8.0, 7.0]
-const BREAKS := 0.022
+## (each time he beats it to its end, less is needed to put him out of the next)
+const BREAKS := 0.045
 const BEATS := 11
 const DAZED := 5.5
 const BELLY := 1.8
 const BELLY_LOOPS := 5
 const SEATS := 10
+const GUARDED := 0.45
+const IN_ORDER := 6
+const OPEN := 1.25
 const WARDED := 0.34
 const KNOCK := 0.007
 const FURY := 1.2
@@ -86,6 +90,7 @@ func spawned(m) -> void:
 	a1["claps"] = 0
 	a1["drum_cd"] = 0.0
 	a1["clap_cd"] = 0.0
+	a1["open_t"] = 0.0
 	a1["volley_cd"] = 6.0
 
 
@@ -94,18 +99,48 @@ func part() -> int:
 
 
 ## He is held at each of his STOPS till what comes there has begun.
+## WHAT MUST HAVE HAPPENED before a part gives way to the next, however hard he is struck: the drum beaten, broken or not (twice before the
+## second still field); a handful of his people thrown. Near the mark with that still to come, his guard closes.
+func _due(s: int) -> bool:
+	return [int(a1.get("drummed", 0)) >= 1, int(a1.get("drummed", 0)) >= 2, true, int(tally["volleys"]) >= 1, true][s]
+
+
 func life_floor(m) -> float:
 	var s := int(a1.get("stop", 0))
 	return m.max_life * float(STOPS[s]) if s < STOPS.size() else 0.0
 
 
 ## (his waits, his pace under the sand and his heaves go by thirds of his life; alone, by the last of them)
-func harm_k(_m) -> float:
+## HIS GUARD, which only what the player does opens: his people in order take the half of every blow for him (IN_ORDER of them up, not
+## blind); fewer, or the ranks broken, or his sting stuck, or he lies spent: all of it goes in, and out of the beat a little more.
+func harm_k(m) -> float:
+	var k := _guard()
+	var s := int(a1.get("stop", 0))
+	if s < STOPS.size() and not _due(s):
+		k *= clampf((m.life / m.max_life - float(STOPS[s])) / 0.09, 0.12, 1.0)
+	return k
+
+
+func _guard() -> float:
 	if _id() == "over":
 		return BELLY
+	if float(a1.get("open_t", 0.0)) > 0.0:
+		return OPEN
 	if part() == 3 and not riders.is_empty():
 		return lerpf(1.0, WARDED, clampf(float(riders.size()) / SEATS, 0.0, 1.0))
-	return 1.0
+	if _open_now() or part() == 4 or host == null:
+		return 1.0
+	# (his people tire: a hero who cannot break the beat is not kept at it for ever)
+	return minf(1.0, GUARDED + 0.45 * int(a1.get("stood", 0))) if host.alive(["run", "nip", "slot", "low", "rise", "throw"]).size() >= IN_ORDER else 1.0
+
+
+## (his sting stuck in the sand, or lying spent after the sweep)
+func _open_now() -> bool:
+	if act == null:
+		return false
+	var F := fight()
+	var at := float(act["t"]) * 30.0
+	return _id() == "tail" and at > float(F["tail"]["hit"]) or _id() == "sweep" and at > float(F["sweep"]["round"])
 
 
 func reachable(m) -> bool:
@@ -208,7 +243,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		back.name = "KingBack"
 		m.add_child(back)
 	host.tick(dt)
-	for k in ["drum_cd", "clap_cd", "volley_cd"]:
+	for k in ["drum_cd", "clap_cd", "volley_cd", "open_t"]:
 		a1[k] = float(a1[k]) - dt
 	tally["parts"][part()] = float(tally["parts"].get(part(), 0.0)) + dt
 	_struck_off(m)
@@ -233,7 +268,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 ## Come to one of his STOPS: what is there begins as soon as he has done what he is doing.
 func _stops(m) -> void:
 	var s := int(a1["stop"])
-	if s >= STOPS.size() or a1.get("then") != null or m.life > m.max_life * float(STOPS[s]) + 1.0:
+	if s >= STOPS.size() or a1.get("then") != null or m.life > m.max_life * (float(STOPS[s]) + 0.002) or not _due(s):
 		return
 	if a1.get("under") != null or a1.get("rise") != null or a1.get("flip") != null:
 		return
@@ -263,7 +298,7 @@ func _begin_then(m) -> void:
 				x.h2.do("run")
 			host.ranks.clear()
 			a1["clap_cd"] = 14.0
-			a1["volley_cd"] = 7.0
+			a1["volley_cd"] = 4.0
 			a1["climb_t"] = 0.0
 			host.climb(SEATS)
 		"alone":
@@ -452,11 +487,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				a1["claps"] = int(a1["claps"]) + 1
 				if int(a1["claps"]) % 2 == 1:
 					host.call_up([15, 20, 24, 18, 0][part()])
-					a1["clap_cd"] = [6.5, 3.5, 3.5, 11.0, 0.0][part()]
+					a1["clap_cd"] = [4.6, 3.0, 3.0, 11.0, 0.0][part()]
 				else:
 					host.form()
 					a1["clap_cd"] = 9.0
-					a1["drum_cd"] = 1.4
+					a1["drum_cd"] = 0.7
 		"volley":
 			if crossed(t0, t1, float(a["hit"])):
 				_heard(m, [["whirl", 1.0], ["gust", 0.8]])
@@ -471,13 +506,14 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				host.on_beat()
 				for i in 3:
 					sound(m, "step_earth", 0.5)
-			if a1.get("then") == null and int(a1["broke"]) == 0 and float(a1["drum_life"]) - m.life >= BREAKS * m.max_life:
+			if a1.get("then") == null and int(a1["broke"]) == 0 and float(a1["drum_life"]) - m.life >= BREAKS / (1.0 + 1.2 * int(a1.get("stood", 0))) * m.max_life:
 				# OUT OF THE BEAT, and all of them with him
 				a1["broke"] = 1
 				a1["beats"] = 0
 				a1["hurt"] = 1
 				tally["broken"] += 1
 				host.break_ranks(DAZED)
+				a1["open_t"] = DAZED
 				_heard(m, [["bug_hurt", 1.0], ["chain_snap", 0.9]])
 				act["t"] = maxf(float(act["t"]), float(L[1]) / 30.0)
 				return
@@ -517,6 +553,8 @@ func end(m, a: Dictionary, hero) -> void:
 		m._cd = float(WAIT[ph]) * 0.8
 		match id:
 			"drum":
+				a1["drummed"] = int(a1.get("drummed", 0)) + 1
+				a1["stood"] = 0 if int(a1["broke"]) == 1 else int(a1.get("stood", 0)) + 1
 				a1["drum_cd"] = 9.0 if int(a1["broke"]) == 1 else 6.5
 				if int(a1["broke"]) == 1:
 					a1["clap_cd"] = DAZED + 1.0

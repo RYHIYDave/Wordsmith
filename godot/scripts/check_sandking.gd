@@ -8,6 +8,7 @@
 ##   off      the switch off: where he would lie, no king, and none of his pictures taken in
 ##   intro    his entrance (boss_cines/sandking.gd), the hero walking into the bowl; a still every WS_SK_EVERY seconds (none: for --write-movie)
 ##   look     stills of each move and mark
+##   armyfilm (with --kingarmy=1) one fight of him with his army, all five parts, for --write-movie; WS_SK_LIFE: the share of his life he has in it
 ##   army     (with --kingarmy=1) stills of what is new: the rabble, the ranks, the wall, the throw, the still field, on his back, the fort
 ##   With `--desert=1 --sandking=1`, where the open dunes are: in their bowl. Without: on the practice room's floor.
 extends RefCounted
@@ -38,6 +39,7 @@ func run(main, hero, d: String) -> void:
 		"look": await _look()
 		"moth": await _moth()
 		"army": await _army()
+		"armyfilm": await _army_film()
 		"off": await _off()
 		"still": await _still_hero()
 		"intro": await _intro()
@@ -193,7 +195,7 @@ func _play(t: float, good: bool, cls: String) -> void:
 	var reach := 1.5 if melee else 4.6
 	var seen: Array = []
 	for p in boss.mgr.perils.list:
-		if str(p.get("a1", "")).begins_with("sandking:") and p.has("lead") and str(p["a1"]) != "sandking:pit" and float(p["t"]) >= REACT and float(p["t"]) < float(p["lead"]) + 0.05:
+		if str(p.get("a1", "")).begins_with("sandking:") and p.has("lead") and str(p["a1"]) != "sandking:pit" and float(p["t"]) >= REACT and (float(p["t"]) < float(p["lead"]) + 0.05 or p.has("rank")):
 			seen.append(p)
 	var H = boss.h2
 	var under: bool = H.a1.get("under") != null
@@ -218,6 +220,31 @@ func _play(t: float, good: bool, cls: String) -> void:
 			return
 	if cls == "brawler":
 		h.auto_change = false
+	# (THE STILL FIELD: a good player looks at the banners a while, and mostly sees which; a careless one strikes the nearest)
+	if "heaps" in H and not H.heaps.is_empty():
+		var L: Array = H.heaps.filter(func(x): return is_instance_valid(x) and not x.dead)
+		if L.is_empty():
+			return
+		if _heap == null or not is_instance_valid(_heap) or not L.has(_heap):
+			L.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
+			_heap = L[0]
+			_looks = 0.0
+			if good and (randf() < 0.8 if picks.is_empty() else bool(picks.pop_front())):
+				for x in L:
+					if x.h2.his:
+						_heap = x
+				_looks = randf_range(1.6, 3.2)
+		_looks -= M.get_process_delta_time()
+		var v: Vector2 = _heap.world - h.world
+		if _looks > 0.0:
+			v = H._home() - h.world
+		h._turn(v.normalized() if v.length() > 0.01 else h.face)
+		var far: bool = v.length() > (1.3 if melee else 2.0)
+		h.auto_dir = Iso.to_screen(v.x, v.y).normalized() if far else Vector2.ZERO
+		h.auto_attack = _looks <= 0.0 and not far
+		h.auto_whirl = false
+		return
+	_heap = null
 	if under:
 		# (nothing to strike: he watches the ground, and keeps moving round it; careless, he stands)
 		h.auto_attack = false
@@ -236,6 +263,14 @@ func _play(t: float, good: bool, cls: String) -> void:
 	if go and good and seen.any(func(p): return _in(p, h.world + to.normalized() * 0.7)):
 		go = false
 	h.auto_dir = Iso.to_screen(to.x, to.y).normalized() if go else Vector2.ZERO
+	# (those of his people who are in the way of his sword on the way there)
+	if go and "host" in H and H.host != null:
+		for x in H.host.alive(["run", "nip", "slot", "daze"]):
+			if x.world.distance_to(h.world) < (1.5 if melee else 3.0):
+				h._turn((x.world - h.world).normalized())
+				h.auto_attack = true
+				h.auto_whirl = true
+				return
 	var swing: bool = d <= reach + boss.r + 0.3
 	h.auto_attack = swing
 	h.auto_whirl = swing
@@ -249,6 +284,10 @@ func _still() -> void:
 	_steer()
 
 
+var _heap = null
+## (the film's: which of the still fields he reads right, in turn)
+var picks: Array = []
+var _looks := 0.0
 var flasks := 0
 var evades := 0
 
@@ -354,6 +393,8 @@ func _fight(cls: String, player: String) -> void:
 	print("SANDKING   held at most %.1f MB (%s); frames: longest %.0f ms (%s), 99 in 100 under %.0f, half under %.0f; sheets waited for: his %d (%.0f ms), his sand %d (%.0f ms); moves that waited for their pictures %d (%.2f s at most)" % [
 		most / 1e6, most_at, longest, longest_at, frames[int(frames.size() * 0.99)], frames[frames.size() / 2], BF.at_once, BF.at_once_ms, FX.at_once, FX.at_once_ms, SK.waits, SK.wait_longest])
 	print("SANDKING   his sand waited for: ", FX.why)
+	if is_instance_valid(boss) and "tally" in boss.h2:
+		print("SANDKING   army ", boss.h2.tally, " ", boss.h2.host.tally, "; fallen ", boss.h2.host.fallen, ", up at once ", boss.h2.host.most)
 	h.practice = false
 
 
@@ -662,6 +703,39 @@ func _till(yes: Callable, most: float, what: String) -> bool:
 		t += M.get_process_delta_time()
 	print("SANDKING WRONG: waited %.0f s for %s (does %s, part %d, next %s, ranks %s)" % [most, what, boss.h2._id(), boss.h2.part(), boss.h2.a1.get("next"), boss.h2.host.ranks.map(func(r): return [r["role"], r["does"], r["men"].size()])])
 	return false
+
+
+func _army_film() -> void:
+	var who := OS.get_environment("WS_SK_CLS") if OS.has_environment("WS_SK_CLS") else "warrior"
+	await _begin(who, false)
+	_seasoned()
+	filming = true
+	picks = [true, false, true]
+	seed(int(OS.get_environment("WS_SK_SEED")) if OS.has_environment("WS_SK_SEED") else 5)
+	if M._touch != null:
+		M._touch.on = true
+	var k := float(OS.get_environment("WS_SK_LIFE")) if OS.has_environment("WS_SK_LIFE") else 0.6
+	boss.max_life *= k
+	boss.life = boss.max_life
+	boss.wake_up()
+	print("SANDKING FILM from %d" % Engine.get_frames_drawn())
+	var H = boss.h2
+	var t := 0.0
+	var p0 := -1
+	while is_instance_valid(boss) and not boss.dead and t < 170.0:
+		_hands(t, true, who)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if H.part() != p0:
+			p0 = H.part()
+			print("SANDKING FILM part %d at %.1f s, frame %d" % [p0, t, Engine.get_frames_drawn()])
+	print("SANDKING FILM he falls at %.1f s, the hero's life %.0f%%, flasks %d; %s %s" % [t, 100.0 * h.life / h.max_life, flasks, H.tally, H.host.tally])
+	await _stand_off(6.5)
+	if is_instance_valid(boss):
+		h._turn((boss.world - h.world).normalized())
+	_still()
+	await M._wait(6.6)
+	print("SANDKING FILM to %d" % Engine.get_frames_drawn())
 
 
 func _army() -> void:
