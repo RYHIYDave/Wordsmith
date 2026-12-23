@@ -19,13 +19,14 @@ const ROWS := {
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
+	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew"], "quiet": 2.8},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
-	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "mistwolf": "mistwolf"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"], ["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
-	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
+	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
 	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"], ["mountainsmall", "act1/small_anew", "MOUNTAIN_SMALL_ANEW"]]
 
 static var _of := {}

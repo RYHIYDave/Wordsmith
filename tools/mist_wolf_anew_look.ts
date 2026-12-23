@@ -2,7 +2,7 @@
 // its outline in one colour; CROP=x0,x1,y0,y1 of its canvas; BG=r,g,b)
 import { writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
-import { WA_CANVAS, WA_STAND, paintWa } from '../src/art/mist_wolf_anew';
+import { WA_CANVAS, WA_STAND, paintBreath, paintWa } from '../src/art/mist_wolf_anew';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 const [out, k0, ...rows] = process.argv.slice(2);
@@ -11,7 +11,7 @@ const [x0, x1, y0, y1] = (process.env.CROP ?? '220,500,170,380').split(',').map(
 const M = await import('../src/art/mist_wolf_anew_moves').catch(() => null) as null | { poseOf: (m: string, t: number) => typeof WA_STAND };
 const cells = rows.map((r) => r.split(',').map((c) => {
   const [mv, t, side] = c.split(':'), t0 = performance.now();
-  const p = paintWa(M && mv !== 'rest' ? M.poseOf(mv, Number(t)) : { ...WA_STAND, ...JSON.parse(process.env.POSE ?? '{}') }, EIGHT_VIEW[side as keyof typeof EIGHT_VIEW]);
+  const p = (mv === 'breath' ? paintBreath : paintWa)(M && mv !== 'rest' ? M.poseOf(mv, Number(t)) : { ...WA_STAND, ...JSON.parse(process.env.POSE ?? '{}') }, EIGHT_VIEW[side as keyof typeof EIGHT_VIEW]);
   if (process.env.MS) console.log(c, Math.round(performance.now() - t0), 'ms');
   return p.px;
 }));

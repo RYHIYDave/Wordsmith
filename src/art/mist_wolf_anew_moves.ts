@@ -29,17 +29,17 @@ const BITE: Key<WaPose>[] = [
   [0.34, { root: [-24, 0, -19], pitch: -4, bend: -16, neckUp: -16, headUp: 2, headTurn: 16, jaw: 0.35, snarl: 1, ears: 1, bristle: 1, gather: 1, eyes: 1.5, tailUp: -16, claws: 0.8, pawHL: [-31, 16, 0], pawHR: [-25, -16, 0], pawFL: [20, 17, 0], pawFR: [27, -17, 0] }],
   [0.55, { root: [-27, 0, -21], pitch: -5, bend: -19, neckUp: -18, jaw: 0.45, eyes: 1.8 }],
   [0.6, { root: [2, 0, 16], pitch: -24, bend: 0, stretch: 0.8, neckUp: 22, headUp: 14, headTurn: 0, jaw: 1, gather: 0.4, claws: 1, pawFL: [46, 17, 46], pawFR: [54, -17, 38], pawHL: [-30, 15, 1], pawHR: [-25, -15, 4], tailUp: 14 }, 'in'],
-  [0.633, { root: [16, 0, 15], pitch: 4, stretch: 1, neckUp: 14, headUp: 4, gather: 0.12, pawFL: [62, 17, 16], pawFR: [68, -17, 11], pawHL: [-24, 14, 26], pawHR: [-20, -14, 20] }, 'lin'],
-  [0.667, { root: [15, 0, -8], pitch: 21, stretch: 0.25, neckUp: -30, headUp: -26, jaw: 0, snarl: 1, gather: 0.42, pawFL: [48, 18, 0], pawFR: [54, -18, 0], pawHL: [-13, 14, 13], pawHR: [-8, -14, 10], tailUp: 26 }, 'lin'],
-  [0.7, { root: [15, 0, -11], pitch: 23, neckUp: -33 }, 'lin'],
-  // (it shakes what it has)
-  [0.767, { turn: 11, bend: 24, roll: 12, headTurn: 34, headTilt: 26, root: [15, 3, -9], pawHL: [-14, 17, 0], pawHR: [-8, -14, 9], gather: 0.6 }, 'lin'],
-  [0.834, { turn: -11, bend: -24, roll: -12, headTurn: -36, headTilt: -26, root: [15, -3, -9], pawHL: [-14, 17, 8], pawHR: [-7, -17, 0] }, 'lin'],
-  [0.9, { turn: 9, bend: 19, roll: 9, headTurn: 30, headTilt: 20, root: [14, 2, -8], pawHL: [-15, 16, 0] }, 'lin'],
-  [0.967, { turn: -6, bend: -14, roll: -6, headTurn: -20, headTilt: -14, root: [14, -1, -8] }, 'lin'],
-  // (and tears its head up and away)
-  [1.12, { turn: 0, bend: 0, roll: 0, headTurn: -8, headTilt: 0, root: [8, 0, 3], pitch: -16, neckUp: 34, headUp: 26, jaw: 0.9, bristle: 0.8, pawFL: [44, 17, 8], pawFR: [53, -17, 0], pawHL: [-15, 15, 0], pawHR: [-7, -15, 0], tailUp: 4, gather: 0.75, stretch: 0 }, 'out'],
-  [1.33, { root: [11, 0, -2], pitch: 2, neckUp: 0, headUp: -4, headTurn: 0, jaw: 0.4, pawFL: [36, 16, 0], pawFR: [50, -16, 6], eyes: 1.2 }],
+  [0.633, { root: [12, 0, 15], pitch: 4, stretch: 1, neckUp: 14, headUp: 4, gather: 0.12, pawFL: [62, 17, 16], pawFR: [68, -17, 11], pawHL: [-24, 14, 26], pawHR: [-20, -14, 20] }, 'lin'],
+  [0.667, { root: [7, 0, -8], pitch: 21, stretch: 0.25, neckUp: -30, headUp: -26, jaw: 0, snarl: 1, gather: 0.42, pawFL: [48, 18, 0], pawFR: [54, -18, 0], pawHL: [-13, 14, 13], pawHR: [-8, -14, 10], tailUp: 26 }, 'lin'],
+  // (the weight of it comes in after the teeth, down on them)
+  [0.734, { root: [7, 0, -11], pitch: 21, neckUp: -30, headUp: -26, arch: -4, gather: 0.6, pawHL: [-15, 17, 0], pawHR: [-8, -16, 0], tailUp: 10 }, 'out'],
+  [0.834, { root: [7, 0, -11.5], arch: -5 }],
+  // (it shakes what it has, and tears its head up and away)
+  [0.93, { arch: 0, turn: 10, bend: 26, roll: 13, headTurn: 34, headTilt: 26, root: [8, 3, -11], pawHR: [-7, -14, 9] }],
+  [1.04, { turn: -10, bend: -26, roll: -13, headTurn: -36, headTilt: -26, root: [8, -3, -11], pawHL: [-14, 17, 8], pawHR: [-7, -17, 0] }],
+  [1.12, { turn: 5, bend: 12, roll: 6, headTurn: 18, headTilt: 12, root: [8, 1, -8], pawHL: [-15, 16, 0] }],
+  [1.27, { turn: 0, bend: 0, roll: 0, headTurn: -8, headTilt: 0, root: [7, 0, 3], pitch: -16, neckUp: 34, headUp: 26, jaw: 0.9, bristle: 0.8, pawFL: [44, 17, 8], pawFR: [53, -17, 0], pawHL: [-15, 15, 0], pawHR: [-7, -15, 0], tailUp: 4, gather: 0.75, stretch: 0 }],
+  [1.44, { root: [11, 0, -2], pitch: 2, neckUp: 0, headUp: -4, headTurn: 0, jaw: 0.4, pawFL: [36, 16, 0], pawFR: [50, -16, 6], eyes: 1.2 }],
   [1.6, { ...S, root: [END, 0, 0], ...paws(END) }],
 ];
 
@@ -50,13 +50,13 @@ const CLAW: Key<WaPose>[] = [
   [0, {}],
   [0.17, { root: [-6, 0, -13], pitch: 6, gather: 0.95, neckUp: -8, snarl: 1, ears: 1, bristle: 0.7, eyes: 1.4 }],
   [0.42, { root: [-13, 0, 10], pitch: -56, turn: -20, bend: -12, roll: -8, neckUp: -14, headUp: -36, headTurn: 14, jaw: 0.75, bristle: 1, gather: 1, claws: 1, pawFR: [-6, -42, 116], pawFL: [30, 25, 92], pawHL: [-22, 17, 0], pawHR: [-17, -17, 0], tailUp: -8 }, 'out'],
-  [0.6, { root: [-15, 0, 12], pitch: -60, turn: -25, bend: -16, pawFR: [-12, -44, 120], eyes: 1.8 }],
-  [0.647, { root: [2, 0, 6], pitch: -38, turn: 6, bend: 10, roll: 8, pawFR: [46, -26, 66], pawFL: [22, 36, 80], jaw: 1 }, 'in'],
-  [0.68, { root: [8, 0, -2], pitch: -17, turn: 27, bend: 22, roll: 19, headUp: -14, headTurn: -20, pawFR: [55, 38, 6], pawFL: [14, 46, 74], gather: 0.8 }, 'lin'],
+  [0.6, { root: [-19, 0, 15], pitch: -66, turn: -29, bend: -20, pawFR: [-24, -48, 128], eyes: 1.8 }],
+  [0.634, { root: [2, 0, 6], pitch: -38, turn: 6, bend: 10, roll: 8, pawFR: [46, -26, 66], pawFL: [22, 36, 80], jaw: 1 }, 'in'],
+  [0.667, { root: [10, 0, -4], pitch: -13, turn: 27, bend: 22, roll: 19, headUp: -14, headTurn: -20, pawFR: [60, 38, 4], pawFL: [14, 46, 74], gather: 0.8 }, 'lin'],
   [0.75, { root: [6, 0, 6], pitch: -34, turn: 24, bend: 18, roll: 14, pawFL: [0, 56, 100], pawFR: [44, 36, 6], headUp: -26, headTurn: -10 }, 'out'],
   [0.787, { root: [8, 0, 3], pitch: -26, turn: -4, bend: -10, roll: -8, pawFL: [50, 26, 58], headTurn: 6 }, 'in'],
   [0.82, { root: [11, 0, -3], pitch: -15, turn: -27, bend: -22, roll: -19, headUp: -14, headTurn: 20, pawFL: [56, -38, 6], pawFR: [34, -30, 30] }, 'lin'],
-  [0.93, { root: [2, 0, 16], pitch: -62, turn: 0, bend: 0, roll: 0, headUp: -20, neckUp: 4, headTurn: 0, jaw: 1, pawFL: [6, 22, 128], pawFR: [10, -22, 124], gather: 1, stretch: 0.3 }, 'out'],
+  [0.934, { root: [-2, 0, 20], pitch: -68, turn: 0, bend: 0, roll: 0, headUp: -20, neckUp: 4, headTurn: 0, jaw: 1, pawFL: [-2, 22, 142], pawFR: [2, -22, 138], gather: 1, stretch: 0.3 }, 'out'],
   [1.0, { root: [13, 0, -17], pitch: 19, neckUp: -22, headUp: -8, pawFL: [50, 19, 0], pawFR: [55, -19, 0], pawHL: [-16, 15, 15], pawHR: [-11, -15, 12], gather: 0.4, stretch: 0, tailUp: 28 }, 'in'],
   [1.1, { root: [13, 0, -21], pitch: 21, neckUp: -25, pawHL: [-16, 16, 0], pawHR: [-10, -16, 0] }, 'out'],
   [1.33, { root: [13, 0, -17], pitch: 14, neckUp: -14, jaw: 0.6, gather: 0.8, tailUp: 0, eyes: 1.5 }],
@@ -113,7 +113,7 @@ const CLOUD: Key<WaPose>[] = [
 ];
 /** In its cloud: the foreleg that comes out of it at each of its blows. */
 function strikes(p: WaPose, t: number): WaPose {
-  const h = HURTS.findIndex((q) => t > q - 0.14 && t < q + 0.2);
+  const h = HURTS.findIndex((q) => t > q - 0.035 && t < q + 0.2);
   if (h < 0) return p;
   const u = t - HURTS[h], s = h % 2 ? 1 : -1, r = p.root[0];
   const from: V3 = [r + 12, s * 40, 104], thru: V3 = [r + 52, s * 12, 58], to: V3 = [r + 58, -s * 30, 8], back: V3 = [r + 30, -s * 24, 10];
@@ -143,14 +143,30 @@ const DIE: Key<WaPose>[] = [
   [2.8, { gone: 1, eyes: 0 }],
 ];
 
-export const WA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'claw', 'howl', 'lunge', 'cloud'] as const;
+// ITS ARRIVAL (godot/scripts/boss_cines/mistwolf.gd: its moments): under the mist, its ears and its eyes over it; up out of it before you, head and
+// shoulders first, its forelegs flung out of it; down on them, its head brought low at you; and as it stands.
+export const ARRIVE = { rise: 1.7, up: 2.12, long: 3.7 } as const;
+const ARRIVES: Key<WaPose>[] = [
+  [0, { root: [0, 0, 0], pitch: -12, neckUp: 4, headUp: 4, ears: 0.05, eyes: 1.5, jaw: 0.05, bristle: 0.5 }],
+  [ARRIVE.rise, { root: [-10, 0, 4], pitch: -30, neckUp: 20, headUp: 12, jaw: 0.3, ears: 0.8, claws: 1, gather: 0.8, pawFL: [30, 17, 30], pawFR: [38, -17, 42] }],
+  [1.98, { root: [-8, 0, 10], pitch: -40, neckUp: 16, headUp: 4, jaw: 0.8, bristle: 1, eyes: 1.9, pawFL: [44, 19, 66], pawFR: [50, -20, 80] }],
+  [ARRIVE.up, { root: [4, 0, 2], pitch: -10, neckUp: 12, headUp: -10, jaw: 1, snarl: 1, ears: 1, pawFL: [33, 19, 0], pawFR: [42, -19, 0] }, 'in'],
+  [2.24, { root: [9, 0, 0], pitch: -5, neckUp: 9, headUp: -14 }, 'out'],
+  [2.6, { headTurn: 8, jaw: 0.75, root: [8, 0, 0] }],
+  [2.95, { headTurn: -4, jaw: 1, headUp: -10 }],
+  [3.45, { ...S }],
+  [ARRIVE.long, {}],
+];
+
+export const WA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'claw', 'howl', 'lunge', 'cloud', 'breath', 'arrive'] as const;
 export type WaList = (typeof WA_LISTS)[number];
 /** Each list's pictures: how many, how many a second. */
 export const WA_MOVES: Readonly<Record<WaList, { n: number; fps: number }>> = {
   idle: { n: 24, fps: 12 }, walk: { n: 15, fps: 24 }, attack: { n: 49, fps: 30 }, die: { n: 57, fps: 20 }, reel: { n: 10, fps: 30 },
   claw: { n: 58, fps: 30 }, howl: { n: 94, fps: 30 }, lunge: { n: 55, fps: 30 }, cloud: { n: 97, fps: 30 },
+  breath: { n: 10, fps: 20 }, arrive: { n: 112, fps: 30 },
 };
-const KEYS: Partial<Record<WaList, Key<WaPose>[]>> = { attack: BITE, claw: CLAW, howl: HOWL, lunge: LUNGE, cloud: CLOUD, reel: REEL, die: DIE };
+const KEYS: Partial<Record<WaList, Key<WaPose>[]>> = { attack: BITE, claw: CLAW, howl: HOWL, lunge: LUNGE, cloud: CLOUD, reel: REEL, die: DIE, arrive: ARRIVES };
 const RULE: Partial<Record<WaList, WolfMove>> = { attack: 'bite', claw: 'claw', howl: 'howl', lunge: 'lunge', cloud: 'cloud' };
 /** How far the rules have carried it, its own lengths. */
 export const carryOf = (l: WaList, t: number): number => (RULE[l] ? wolfCarry(RULE[l] as WolfMove, t) * CU : 0);
@@ -173,6 +189,12 @@ function walk(t: number): WaPose {
   return { ...S, t, loop: ROUND, root: [2, 1.2 * Math.sin(a), -6.5 + 1.3 * Math.cos(a * 2)], pitch: 3 + 1.2 * Math.sin(a * 2), roll: 2.6 * Math.sin(a), bend: 5 * Math.sin(a + 0.6), neckUp: -17 - 1.4 * Math.sin(a * 2), headUp: 4 + 1.2 * Math.sin(a * 2), headTurn: -3 * Math.sin(a + 0.6), jaw: 0.16, snarl: 0.8, ears: 0.75, bristle: 0.35, eyes: 1.25,
     pawFL: paw(0, [25, 15, 0], 12), pawHL: paw(0.3, [-22, 13.5, 0], 9), pawFR: paw(0.5, [25, -15, 0], 12), pawHR: paw(0.8, [-22, -13.5, 0], 9),
     gather: 0.66, tailUp: 14, wind: [-26, 0, 3], lag: [-7, -2.5 * Math.sin(a), 2 * Math.sin(a * 2)], tailLag: [-6, 7 * Math.sin(a - 0.8), 0], claws: 0.35 };
+}
+/** THE BREATH OF ITS HOWL: a wolf of nothing but fog, at full stretch: gathered under itself, flung out. */
+function breath(t: number): WaPose {
+  const a = (t / 0.5) * Math.PI * 2, c = Math.cos(a), q = Math.cos(a - 0.7), paw = (home: V3, k: number, lift: number): V3 => [home[0] + 32 * k, home[1] * 0.7, lift];
+  return { ...S, t, loop: 0.5, root: [0, 0, 8 + 6 * Math.sin(a)], pitch: 7 * Math.sin(a + 0.4), arch: -7 * c, stretch: 0.3 + 0.35 * c, neckUp: -8, headUp: 4, jaw: 0.35, ears: 1, gather: 0.7, claws: 0, bristle: 0.5, eyes: 0, tailUp: 40,
+    pawFL: paw(S.pawFL, c, 22 - 10 * c), pawFR: paw(S.pawFR, q, 20 - 10 * q), pawHL: paw(S.pawHL, -c, 18 - 9 * c), pawHR: paw(S.pawHR, -q, 18 - 9 * q), wind: [-52, 0, 6], lag: [-22, 0, 4], tailLag: [-10, 0, 0], rimless: true };
 }
 /** What is loose of it, stepped 120 times a second after what carries it. */
 interface Loose { lag: V3; tail: V3; wind: V3 }
@@ -199,6 +221,7 @@ function looseOf(l: WaList): Loose[] {
 /** It `t` seconds into `list`, over the floor point the rules have carried it to. */
 export function poseOf(list: string, t: number): WaPose {
   const l = list as WaList;
+  if (l === 'breath') return breath(t);
   if (l === 'idle') return idle(t);
   if (l === 'walk') return walk(t);
   let p = posed(S, KEYS[l] as Key<WaPose>[], t);
@@ -211,6 +234,7 @@ export const frameOf = (l: WaList, i: number): WaPose => poseOf(l, i / WA_MOVES[
 /** The picture frame `i` of a list shows: where it is held, or gone into its cloud, one picture for two frames; for its last steps back to its stand too. */
 export function pictureOf(l: WaList, i: number): number {
   const t = i / WA_MOVES[l].fps, two = l === 'attack' ? (t > 0.35 && t < 0.53) || t > 1.14 : l === 'claw' ? (t > 0.44 && t < 0.58) || t > 1.12 : l === 'howl' ? t < 0.6 || t > 0.95 : l === 'lunge' ? t < 0.66 || t > 1.1 : l === 'cloud' ? t < 0.5 || (t > 0.8 && !HURTS.some((h) => t > h - 0.1 && t < h + 0.07)) : false;
+  if (l === 'arrive') return t < 1.6 ? 0 : t < 2.4 ? i : t < 3.5 ? i - (i % 3) : WA_MOVES.arrive.n - 1;
   return two && i % 2 && i < WA_MOVES[l].n - 1 ? i - 1 : i;
 }
 void WOLF_MOVES;

@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { jointsOf, paintWa } from '../src/art/mist_wolf_anew';
+import { jointsOf, paintBreath, paintWa } from '../src/art/mist_wolf_anew';
 import { WA_LISTS, WA_MOVES, frameOf, pictureOf } from '../src/art/mist_wolf_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
@@ -17,6 +17,8 @@ const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 's
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 /** Those seen from all eight sides; the sides its moves are made from. */
 const ALL_ROUND = ['idle', 'walk', 'reel', 'die'], GRID = ['front', 'back', 'frontL', 'backL'];
+/** (its arrival: the two ways round it plays) */
+const seen = (list: string, side: string): boolean => ALL_ROUND.includes(list) || (list === 'arrive' ? ['front', 'frontL'] : GRID).includes(side);
 const lists = (arg('lists')?.split(',') ?? [...WA_LISTS]) as (typeof WA_LISTS)[number][];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
@@ -28,10 +30,10 @@ if (arg('worker')) {
   let at = 0;
   for (const list of lists) {
     const m = WA_MOVES[list];
-    if (!ALL_ROUND.includes(list) && !GRID.includes(side)) continue;
+    if (!seen(list, side)) continue;
     for (let i = 0; i < m.n; i++) {
       if (pictureOf(list, i) !== i) continue;
-      const fr = frameOf(list, i), p = paintWa(fr, EIGHT_VIEW[side as 'front']);
+      const fr = frameOf(list, i), p = (list === 'breath' ? paintBreath : paintWa)(fr, EIGHT_VIEW[side as 'front']);
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -41,7 +43,7 @@ if (arg('worker')) {
       for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
       // (what it gives off: its eyes; game pixels from the picture's corner)
       const L: unknown[] = [], r2 = (v: number): number => Math.round(v * 50) / 100;
-      if (fr.eyes > 0.3) { const J = jointsOf(fr), [gx, gy] = p.at(J.H([13, 0, 4])); L.push({ x: r2(gx - x0), y: r2(gy - y0), r: Math.round(110 + 50 * fr.eyes) / 10, color: '#ff4f8a', a: Math.round(16 * fr.eyes) / 100 }); }
+      if (fr.eyes > 0.3) { const J = jointsOf(fr), [gx, gy] = p.at(J.H([13, 0, 4])); L.push({ x: r2(gx - x0), y: r2(gy - y0), r: Math.round(60 + 20 * fr.eyes) / 10, color: '#ff4f8a', a: Math.round(8 * fr.eyes) / 100 }); }
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
       bufs.push(b);
       at += b.length;
@@ -86,7 +88,7 @@ const dir = 'godot/assets/monsters', NAME = 'mistwolf_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
 const QUIET = ['idle', 'walk', 'reel'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
-const lens = sides.length === 8 ? ORDER.map((s) => WA_LISTS.map((l) => (lists.includes(l) && (ALL_ROUND.includes(l) || GRID.includes(s)) ? WA_MOVES[l].n : 0))) : ORDER.map(() => WA_LISTS.map((l) => WA_MOVES[l].n));
+const lens = sides.length === 8 ? ORDER.map((s) => WA_LISTS.map((l) => (lists.includes(l) && seen(l, s) ? WA_MOVES[l].n : 0))) : ORDER.map(() => WA_LISTS.map((l) => WA_MOVES[l].n));
 let mem = 0, disk = 0;
 const partOf = new Map<string, number>(), where = new Map<string, number>();
 for (const g of got) {

@@ -22,8 +22,8 @@ const D = Math.PI / 180;
 export const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
 export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
-/** Its size: today's (art/f9_bosses_sculpt.ts WK, 1.1) and a sixth. */
-export const K = (1.1 * 7) / 6;
+/** Its size: nose to rump and floor to back a sixth over today's (art/f9_bosses_sculpt.ts WK 1.1; its head is heavier and its mane stands higher than that one's). */
+export const K = 1.18;
 export const WA_CANVAS = { w: 720, h: 500, ax: 360, ay: 330 } as const;
 
 // --- WHAT IT IS MADE OF: seven tones each, darkest first ---------------------------------------------------------------------------------
@@ -95,7 +95,7 @@ export function jointsOf(p: WaPose): Joints {
   const body = (q: V3): V3 => {
     const x = (q[0] - MID[0]) * (1 + p.stretch * 0.22), s = x / 36, e = sub(q, MID);
     const a = p.bend * D * s, l = e[1];
-    const w: V3 = [x * Math.cos(a * 0.5) - l * Math.sin(a), x * Math.sin(a * 0.5) + l * Math.cos(a), e[2] + p.arch * (1 - s * s)];
+    const w: V3 = [x * Math.cos(a * 0.5) - l * Math.sin(a), x * Math.sin(a * 0.5) + l * Math.cos(a), e[2] + p.arch * (1 - Math.min(1, s * s))];
     return add(add(rot(w, p.pitch, p.turn, p.roll), MID), p.root);
   };
   const neck = (q: V3): V3 => add(rot(sub(q, NECK), -p.neckUp, p.headTurn * 0.45, 0), NECK);
@@ -117,9 +117,15 @@ export function jointsOf(p: WaPose): Joints {
   return { B, N, H, J, dir, paw };
 }
 
+/** A foreleg as far as it reaches: its shoulder, elbow, wrist, and where its paw truly is (`s`: 1 its left, -1 its right). */
+export function foreOf(J: Joints, p: WaPose, s: number): { sh: V3; el: V3; wr: V3; paw: V3; fl: V3; aloft: number } {
+  const at = J.paw(s > 0 ? p.pawFL : p.pawFR), foot = mul(at, K), aloft = clamp((at[2] - 2) / 24), fwd = J.dir(J.B, MID, [1, 0, 0]), side = J.dir(J.B, MID, [0, 1, 0]), fl = norm([fwd[0], fwd[1], 0], [1, 0, 0]);
+  const sh = J.B([27, s * 14, 59]), w0 = add(foot, add(mul(fl, -4.6 * K), [0, 0, (9 + 2 * aloft) * K])), r = reach(sh, w0, 27 * K, 28 * K, add(mul(fwd, -1), mul(side, s * 0.12)));
+  return { sh, el: r.mid, wr: r.end, paw: len(sub(r.end, w0)) > 0.3 ? add(foot, sub(r.end, w0)) : foot, fl, aloft };
+}
 /** Its trunk, breast to rump: along, its middle's height, half its width, half its height above and below. */
 const TRUNK: readonly (readonly [number, number, number, number, number])[] = [
-  [40, 65, 7.5, 7, 9], [35, 65, 13.6, 13, 16], [26, 65, 17.6, 18, 23], [15, 64, 17.6, 19, 24.5], [4, 64, 16, 16, 21], [-7, 64.5, 13.6, 13, 15], [-18, 65, 14.4, 12, 13.5], [-27, 64, 15, 11.5, 14], [-35, 62, 10, 8, 9.5], [-39, 61, 3.6, 4, 4.5],
+  [40, 65, 7.5, 7, 9], [35, 65, 13.6, 13, 16], [26, 65, 17.6, 18, 23], [15, 64, 17.6, 19, 24.5], [4, 64, 16, 16, 21], [-7, 64.5, 14.6, 13, 15], [-18, 65, 17.4, 12, 13.5], [-27, 64, 18.6, 11.5, 14], [-35, 62, 13, 8, 9.5], [-39, 61, 3.6, 4, 4.5],
 ];
 const NC = 12;
 const section = (x: number, z: number, w: number, up: number, dn: number, j: number): V3 => {
@@ -229,7 +235,7 @@ export function solidOf(p: WaPose): WaSolid {
   };
   const fwd = J.dir(B, MID, [1, 0, 0]);
   const leg = (s: number, hind: boolean): void => {
-    const nm = `leg${hind ? 'H' : 'F'}${s > 0 ? 'L' : 'R'}`, at = J.paw(hind ? (s > 0 ? p.pawHL : p.pawHR) : s > 0 ? p.pawFL : p.pawFR), foot = mul(at, K);
+    const nm = `leg${hind ? 'H' : 'F'}${s > 0 ? 'L' : 'R'}`, at0 = hind ? (s > 0 ? p.pawHL : p.pawHR) : s > 0 ? p.pawFL : p.pawFR, at = J.paw(hind ? [at0[0], at0[1] * 1.26, at0[2]] : at0), foot = mul(at, K);
     const rest = hind ? (s > 0 ? WA_STAND.pawHL : WA_STAND.pawHR) : s > 0 ? WA_STAND.pawFL : WA_STAND.pawFR;
     const aloft = clamp((at[2] - 2) / 24);
     if (!hind) {
@@ -237,12 +243,9 @@ export function solidOf(p: WaPose): WaSolid {
       // (in its cloud: only the one that strikes)
       if (p.ghost > 0.93 && at[2] < 1 && at[0] < 40) return;
       const m = hide, slide = clamp((at[0] - p.root[0] - rest[0]) / 34, -1, 1) * 5;
-      const blade = B([16 + slide, s * 9.5, 87 - Math.abs(slide) * 0.3]), sh = B([27, s * 14, 59]);
+      const blade = B([16 + slide, s * 9.5, 87 - Math.abs(slide) * 0.3]), { sh, el, wr, paw: pf, fl } = foreOf(J, p, s);
       // (its paw bent back at the wrist as it swings, thrown forward as it strikes)
-      const fl = norm([J.dir(B, MID, [1, 0, 0])[0], J.dir(B, MID, [1, 0, 0])[1], 0], [1, 0, 0]);
       const down: V3 = norm(add(mul(fl, 1), [0, 0, -0.55 * aloft * (1 - p.claws * 0.5)]));
-      const w0 = add(foot, add(mul(fl, -4.6 * K), [0, 0, (9 + 2 * aloft) * K]));
-      const r = reach(sh, w0, 27 * K, 28 * K, add(mul(fwd, -1), mul(side, s * 0.12))), wr = r.end, el = r.mid, pf = len(sub(r.end, w0)) > 0.3 ? add(foot, sub(r.end, w0)) : foot;
       const d1 = norm(sub(el, sh));
       // (its shoulder blade under the hide, higher than its back, sliding as it goes)
       const n = mul(side, s), pl: V3[] = [blade, add(lerp3(blade, sh, 0.35), mul(fwd, 9.5 * K)), add(sh, add(mul(fwd, 9 * K), mul(d1, 5 * K))), add(sh, add(mul(fwd, -3 * K), mul(d1, 11 * K))), add(lerp3(blade, sh, 0.75), mul(fwd, -10 * K)), add(lerp3(blade, sh, 0.2), mul(fwd, -8.5 * K))];
@@ -258,7 +261,7 @@ export function solidOf(p: WaPose): WaSolid {
       return;
     }
     if (g < 0.2 || p.gone > 0.55) return;
-    const hold = clamp((g - 0.2) / 0.5), hip = B([-25, s * 10.5, 62]);
+    const hold = clamp((g - 0.2) / 0.5), hip = B([-25, s * 13.5, 62]);
     const fl = norm([fwd[0], fwd[1], 0], [1, 0, 0]);
     const hk0 = add(foot, add(mul(fl, (-8.5 - 2 * aloft) * K), [0, 0, (19 - 3 * aloft) * K]));
     const r = reach(hip, hk0, 26 * K, 27 * K, add(mul(fwd, 1), mul(side, s * 0.2))), hk = r.end, kn = r.mid, pf = add(foot, sub(r.end, hk0));
@@ -385,7 +388,7 @@ export function solidOf(p: WaPose): WaSolid {
     puff(o, mul(norm(add(p.wind, [0, (h - 0.5) * 8, (h3 - 0.5) * 9])), (12 + 12 * h2 + wl * 0.25 * loose) * K), (4.5 + 5 * h3) * (1 + 0.5 * life) * K, 0.85 * fade * left);
   }
   // (and low on the floor round its feet, for it to be read against)
-  const low = 1 - clamp((p.gone - 0.75) / 0.25);
+  const low = p.rimless && !p.gone ? 0 : 1 - clamp((p.gone - 0.75) / 0.25);
   if (low > 0) for (let i = 0; i < 34; i++) {
     const h = hash(i, 6, 93), h2 = hash(i, 7, 93), an = (i / 34) * Math.PI * 2 + h, dr = turns(0.5, h2), r = 16 + 38 * h;
     const c: V3 = [(p.root[0] - 6 + Math.cos(an) * r * 1.3 - dr * 26) * K, (p.root[1] + Math.sin(an) * r * 0.9) * K, (1 + 3 * h2) * K];
@@ -445,6 +448,21 @@ export function weather(out: Px, z: Float32Array | null, ps: readonly Puff[], st
 
 export interface WaDrawn { px: Px; at: (p: V3) => readonly [number, number]; ax: number; ay: number }
 const RIM = rgba(ENEMY_RIM);
+/** IT AS NOTHING BUT FOG (the breath of its howl): its solid in the fog's own tones, seen through, torn from behind. */
+export function paintBreath(p: WaPose, view: PaintView, size: { w: number; h: number; ax: number; ay: number } = WA_CANVAS): WaDrawn {
+  const { w: W, h: H, ax, ay } = size, st = stage(view, ax, ay, size), s = solidOf({ ...p, eyes: 0 }), A = paint7(s.a, st, [], W, H, null), out = new Px(W, H), o = out.d;
+  const o0 = st.at([0, 0, 0]), e = st.at([1, 0, 0]), u = norm([e[0] - o0[0], e[1] - o0[1], 0]), sh = (p.t / (p.loop || 1)) * 4;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x;
+    if (A.stuff[k] < 0) continue;
+    const dx = x - o0[0], dy = y - o0[1], al = dx * u[0] + dy * u[1], ac = dy * u[0] - dx * u[1], there = clamp((al + 60 * K) / (150 * K)) * 0.62 + 0.3, n = noise(al / 24 + sh, ac / 5, 4, 23) * 0.65 + noise(al / 11 + sh * 2, ac / 2.6, 8, 29) * 0.35;
+    if (n > there) continue;
+    const c = FOG[Math.min(6, A.tone[k] + 1)], i = k * 4, near = there - n < 0.16;
+    o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = near ? 92 : 170;
+  }
+  weather(out, null, s.f.map((q) => ({ ...q, k: q.k * 0.8 })), st, p.t, p.loop, p.wind);
+  return { px: out, at: (q) => { const r = st.at(q); return [r[0], r[1]]; }, ax, ay };
+}
 /** It at a pose, seen from `view`: its solid, its fog laid over it see-through, the enemy's edge round what of it is solid. */
 export function paintWa(p: WaPose, view: PaintView, size: { w: number; h: number; ax: number; ay: number } = WA_CANVAS): WaDrawn {
   const { w: W, h: H, ax, ay } = size;
