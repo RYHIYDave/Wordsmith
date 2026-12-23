@@ -103,6 +103,16 @@ differ, the brief wins.
 - The hero's life bar and the thumb's ring during scenes, his safety, and one size for the spoken line on the glass are being made once for
   all scenes on the branch fix/scene-safe: leave them alone.
 
+- THE ENTRANCE MUST NOT MAKE THE BOSS OF THE FIGHT LOOK SMALL. The owner, on finished films, 22 Dec: “It’s very cool but it makes the
+  actual boss look inadequate lol”; “Again very very cool but the boss is now lackluster”; “Nah it’s too big you’re ruining the boss as
+  is”. The boss of the scene IS the boss of the fight: the same size, the same look, the same power. The camera may come close; the boss
+  may not grow. TEST: the great moment beside the tenth second of his fight, both at the phone's size: would anyone be let down?
+- ONE thing happens, in the hall, understood at first sight (“It’s just a little strange”): no chain of close-ups, no picture in a picture.
+- Every joined entrance is on `feat/all-entrances`: start from its newest commit; keys and rules in docs/audit/2026-12-23/entrances/ALL.md and
+  the last section of HOW_TO_ADD.md (`cam`, `meet`, `walks`, `line_gap`, `no_line`, `no_sound`, `hero_seen`, `gate_at`, `pair`, `head_at`).
+- The hero's life bar and the thumb's mark are away in every scene (boss_cine.gd HERO_BAR_OFF, on by the owner's yes of 22 Dec); nothing can
+  hurt him while a scene plays (scene_safe.gd). A tool or weapon keeps ONE size and ONE shape through its whole swing, and the body swings it.
+
 ## 8. What was sent back lately, so that it is not made again
 
 - Water as arches or blocks with white caps: water is one long front, low and fast, with the sky or the rock lying in it. Foam is broken
@@ -150,3 +160,10 @@ differ, the brief wins.
 - A frame that jumps because the old picture of a figure is swapped for the new one and back: one figure through the whole scene.
 - HOW IT IS SEEN IN TIME: enlarge the great moment two to four times before you push. Most of the faults above looked fine small.
 - A push of films only, after a report, carries the result in its own first line too.
+- A boss turned round, front to back, from one cut to the next while the hall stays the same. A cut where the size changes one frame before
+  the place does (frames of empty floor). A name so long that it runs from edge to edge: leave out the words he carries.
+- A brush, club or blade that is small in the hand, huge in the swing and small again: he saw it at once (“It’s a little wonky on the swing of
+  the brush”).
+- An army that reads as soldiers of a real people (tall felt caps, spiked helms and curved sabres together): nobody's real army is the enemy.
+- Steam or smoke cut from the same sharp tongues as fire: it reads as ice. Rolling, soft-edged heaps, lighter at the top, gone upward.
+- Men behind one slab of ice with a flat top read as men in a crate: each shield its own edge and boss, legs under it.

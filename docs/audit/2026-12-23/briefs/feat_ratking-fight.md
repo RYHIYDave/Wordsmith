@@ -1,0 +1,21 @@
+You are a helper on Wordsmith, a phone action RPG in Godot 4.7.2 (`godot/`). READ docs/audit/2026-12-23/HELPERS.md FIRST, whole, from the commit named in your prompt. Then docs/art/RULEBOOK.md and docs/art/ATTACK_STANDARD.md, and docs/gameplay/RULEBOOK.md's part on bosses. START THE IMPORT AT ONCE, in the background; read meanwhile.
+
+YOUR JOB: THE RAT KING FIGHTS AS THE GIANT HE IS (boss of floor 12, `ratking`). His new entrance ends with a giant rat made of a hundred rats, higher than three men, and then the fight begins with a knot of a few brown rats no higher than the hero's knee. The owner, 22 Dec, to the film: “It’s very cool but it makes the actual boss look inadequate lol”. So the entrance stays as it is, and THE FIGHT GETS THE GIANT.
+
+SEE FIRST: docs/audit/2026-12-23/ratking/king_in_his_fight.png and knot_and_king.png, ratking_for_him.mp4; src/art/ratking_giant.ts (the giant), ratking_parts.ts, ratking_knot.ts, ratking_scene.ts; godot/scripts/boss_cines/ratking.gd; and his fight: godot/scripts/act2/ratking.gd (its head tells every move), src/art/ratking_action.ts, ratking_action_fx.ts.
+
+HE KEEPS HIS FIGHT: the same moves, the same clocks and warnings, the same numbers of life and harm. What changes is who does them:
+  HIS SCUTTLE: the giant on all fours, heavy, the rats of his flanks running under the skin of him; the tail dragged, made of tails.
+  THE BITE (basic): the whole head and shoulders rear up over the hero, hang, and come down shut: jaws as broad as the marked wedge.
+  STOLEN WORDS: he sits up, the throat swells rat by rat from the belly up, the word is caught shining between his teeth; spat.
+  THE ROLL: he falls together into a ball of rats as high as himself, rocks back, and comes; at the end it bursts and he stands up out of it.
+  UNKNOT: he swells, and THERE IS NO GIANT: he bursts into a flood of rats that streams past the hero on both sides, and heaps itself up again behind him, feet first, the head last, the crown thrown on. His best moment: nobody else in the game can do that.
+  HIS DEATH: he comes apart for good: the rats run for the cracks, all of them, and the small one with the green crown is left alone on the floor. (Look at what the death does now and keep what must happen.)
+The green crown sits on him small and crooked, as in the scene. He faces eight ways, as every boss does, and never swaps sides of himself (paint the sides, no mirroring).
+HIS SIZE ON THE GROUND: about the size of king_in_his_fight.png. Where his body stands, how near he comes, how far off blows reach him and where the marks lie must fit that body: the marks still tell the truth to half a tile, and the way out of each blow is as fair as today. Write down every number you change, old and new.
+THE COST: paint at the fight's own size, one byte a dot with the colour list beside the sheet (how: `godot/scripts/salt_ink.gd`, `saltfolk/salt_colours.gd` on art/desert-salt-fight, or docs/audit/2026-12-23/memory/MEMORY.md on fix/picture-memory), 8 to 15 pictures a second and 30 only where he strikes; read a move at a time if that is steady. At most 90 MB in memory in his fight (today's knot takes 343), at most 14 MB on disk. The old knot's sheets go when the new ones work.
+SWITCH: RATKING_GIANT, off, `--ratkinggiant=1`; off, the game is the same.
+
+STEP 1, THIS TURN: STILLS. In his cistern, at the phone's size with the buttons and the bars as in the fight, the hero beside him: (1) him standing, all eight ways, small, in one row; (2) the great moment of each of the four moves and (3) UNKNOT half way, the flood round the hero, and him half heaped up again; (4) today's knot at the same spot. One sheet: docs/audit/2026-12-23/ratking-fight/look.png. Judge by section 4 of the helpers' page and ATTACK_STANDARD.md; mend; push; END YOUR TURN. The report's first line: "RAT KING FIGHT: LOOK".
+AFTER THAT, when told: "RAT KING FIGHT: HE MOVES" (a film of every move, with the force cards), then "RAT KING FIGHT: IN THE GAME" (one whole fight on film, all of a boss's checks, the entrance going over into it with no jump).
+Your starting commit is the joined stage of all entrances; his is behind RATKING_INTRO there. RULES: only your own branch, feat/ratking-fight. No helper agents. No paid generation. If something fails twice, stop and say so. Nothing about the owner goes into the repository.
