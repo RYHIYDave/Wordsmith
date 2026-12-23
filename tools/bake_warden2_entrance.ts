@@ -14,7 +14,7 @@ import { WD_CANVAS, WD_TURN, sculptWarden } from '../src/art/warden2_sculpt';
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown { return this; };
 /** Each sheet: which move, turned how far. */
 const SHEETS: readonly (readonly [string, string, number])[] = [
-  ['work', 'work', 180], ['done', 'done', 180], ['turn', 'turn', 40],
+  ['work', 'work', 40], ['turn', 'turn', 40], ['lift_front', 'lift', 40], ['lift_frontL', 'liftL', 40],
   ['rise_front', 'rise', WD_TURN.front], ['rise_frontL', 'rise', WD_TURN.frontL],
 ];
 interface Pic { w: number; h: number; ox: number; oy: number; at: Record<string, number[] | number[][]> }

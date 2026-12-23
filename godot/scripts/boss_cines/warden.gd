@@ -1,16 +1,16 @@
 ## THE WARDEN'S ENTRANCE (floor 1), for boss_cine.gd: ONE TURN OF THE KEY LOCKS THE WHOLE HALL, and the last door is the hero's own. (Its art:
 ## src/art/warden2_key.ts, baked by tools/bake_warden2_entrance.ts; what of the hall plays in it: act1/warden2_hall.gd.) Behind WARDEN_INTRO,
 ## off: `--wardenintro=1`, and only with him drawn anew (act1/warden2.gd WARDEN_REDRAW).
-## He is at his work as you come (`wait`): in the far corner of his hall, his back to it, bent over a lock in the floor, the great key in it;
-## along both walls the cells stand open.
+## He is at his work as you come (`wait`): in the far corner of his hall, bent over a lock in the floor, the great key in it, and he does not look
+## up; along both walls the cells stand open. (One side of him all through: the three quarters the turn is seen from.)
 ##   He heaves at it. CLOSE: the turn, the heaviest thing he does; it does not want to go; it gives with a jerk, and the first doors fall.
 ##   THE LIGHT runs poured gold down the joints of the floor, the camera with it, pair after pair of cells slams, quicker and quicker, nearer
 ##   and nearer; and the last blow is the gate behind the hero's own back (`gate_at`).
-##   SILENCE AND DARK: the gold dies, one shaft of light on the empty keyhole, eyes open behind the bars. Three steps. Two eyes higher than
+##   SILENCE: far off he lifts his head, and two red eyes find the hero.
+##   DARK: one shaft of light on the empty keyhole, eyes open behind the bars. Three steps. Two eyes higher than
 ##   all the others. The runes wake: he stands over the hero, the key in his fist. His line; his name; the key goes home to its ring.
 ## HE TOUCHES NOBODY. The new cells and the lock are his hall's from then on; the rest is gone before the fight begins.
-## Not in the laying floor1v4_n2: there the hero's gate is by the far corner itself, and wherever the lock lay, he would come to the hero with his
-## back to us.
+## In the laying floor1v4_n2 the hero's gate is by the far corner itself: there he comes along the wall (at_work).
 extends RefCounted
 
 static var WARDEN_INTRO := false
@@ -29,16 +29,17 @@ const GIVES := CLOSE + 40.0 / 24.0
 const HALL := GIVES + 0.2
 const RUNS := 1.3
 const GATE := GIVES + 0.1 + RUNS + 0.17
-const STEPS := [GATE + 0.72, GATE + 1.1, GATE + 1.48]
-const RISES := GATE + 1.66
+const LIFTS := GATE + 0.4
+const DARK := GATE + 1.05
+const STEPS := [GATE + 1.55, GATE + 1.87, GATE + 2.19]
+const RISES := GATE + 2.33
 const LINE := RISES + 0.4
-const PUTS := RISES + 2.05
-const OVER := PUTS + 1.0
+const PUTS := RISES + 1.95
+const OVER := PUTS + 0.8
 const HELD := [10, 22]
 
 const ENTRANCE := {
 	"switch": "plays",
-	"not_in": ["floor1v4_n2"],
 	"wait": {"at": "at_work", "clip": "idle"},
 	"walk": {"to": "mark", "until": 1.3},
 	"cam": "cam",
@@ -46,9 +47,10 @@ const ENTRANCE := {
 	"gate_at": GATE - 0.03,
 	"breath": 1.2,
 	"no_ring": true,
-	"zoom": 1.0, "ease": 8.0, "line_at": "beside", "line_beside": 34.0,
+	"zoom": 1.0, "ease": 8.0, "line_at": "beside", "line_beside": 46.0,
 	"open": [[0.0, RISES]],
 	"flips": 4,
+	"walks": true, "line_gap": 125.0,
 	"beats": [
 		{"t": 0.35, "do": "own", "fn": "low", "name": "crank_turn", "db": -7.0, "pitch": 0.6},
 		{"t": CLOSE + 0.15, "do": "own", "fn": "low", "name": "colossus_slide", "db": -3.0, "pitch": 0.75},
@@ -62,7 +64,8 @@ const ENTRANCE := {
 		{"t": GATE, "do": "sound", "name": "slam", "db": 3.0},
 		## (and then nothing: the tails of all the iron taken away)
 		{"t": GATE + 0.24, "do": "own", "fn": "hush"},
-		{"t": GATE + 0.42, "do": "own", "fn": "low", "name": "bones_aggro", "db": -22.0, "pitch": 0.7},
+		{"t": LIFTS + 0.12, "do": "own", "fn": "low", "name": "f3_chains", "db": -17.0, "pitch": 0.7},
+		{"t": DARK + 0.1, "do": "own", "fn": "low", "name": "bones_aggro", "db": -22.0, "pitch": 0.7},
 		{"t": STEPS[0], "do": "own", "fn": "step", "n": 0},
 		{"t": STEPS[1], "do": "own", "fn": "step", "n": 1},
 		{"t": STEPS[2], "do": "own", "fn": "step", "n": 2},
@@ -71,7 +74,7 @@ const ENTRANCE := {
 		{"t": RISES + 0.05, "do": "kick", "n": 3.0},
 		{"t": RISES - 0.3, "do": "name", "secs": 3.0, "at": 0.8},
 		{"t": LINE, "do": "own", "fn": "his_line", "says": true},
-		{"t": PUTS + 0.55, "do": "own", "fn": "low", "name": "coin", "db": -8.0, "pitch": 0.6},
+		{"t": PUTS + 0.5, "do": "own", "fn": "low", "name": "coin", "db": -8.0, "pitch": 0.6},
 	],
 }
 
@@ -132,6 +135,12 @@ static func at_work(m) -> Dictionary:
 	var way: Vector2 = (hall["at"] - sc.mark).normalized()
 	# (just inside where he stops in his fight, so that he has not a step to take as it begins: monster.gd, reach * 0.8 and a little)
 	var stand: Vector2 = sc.mark + way * 2.62
+	# (THE HERO'S GATE BY THE FAR CORNER ITSELF (floor1v4_n2): out of the lock's own side he would stand with his back to us; so in the dark he
+	# comes along the wall instead, to the hero's left on the screen and a little higher, turned to them)
+	if way.x + way.y > -0.2:
+		way = Vector2(-0.94, 0.34).normalized()
+		stand = sc.mark + way * 2.62
+		sc.comes = stand + Vector2(0.0, 5.0)
 	for k in 12:
 		if m.mgr.map.walkable(floori(stand.x), floori(stand.y)) and m.mgr.clear(stand.x, stand.y, minf(m.r, 0.42)):
 			break
@@ -142,7 +151,9 @@ static func at_work(m) -> Dictionary:
 	sc.side = "front" if f.x > f.y else "frontL"
 	m.set_meta("warden_scene", sc)
 	m.mgr.add_child(sc)
-	return {"at": hall["at"] + Vector2(0.78, 0.78), "face": Vector2(-1, -1)}
+	# (where he stands with the key in the lock)
+	var l: Array = sc.pics["work"]["pics"][0]["lock"]
+	return {"at": Iso.to_world(hall["lock"].position - Vector2(l[0], l[1])), "face": Vector2(1, 0)}
 
 
 static func _e(a: float, b: float, t: float) -> float:
@@ -164,26 +175,26 @@ static func cam(c, V: Vector2) -> Dictionary:
 	# (the closest that holds them both between the bars)
 	var fit := func(a: Rect2, most: float) -> Array:
 		return [a.get_center(), clampf(minf(1230.0 / a.size.x, 455.0 / a.size.y), 0.8, most)]
-	var both := Rect2(lock + Vector2(-90, -138), Vector2(180, 170)).merge(Rect2(mk + Vector2(-45, -80), Vector2(90, 105)))
+	var both := Rect2(lock + Vector2(-135, -150), Vector2(215, 185)).merge(Rect2(mk + Vector2(-45, -80), Vector2(90, 105)))
 	var wide: Array = fit.call(both, 1.3)
 	if t < CLOSE:
-		return {"at": (wide[0] as Vector2).lerp(lock + Vector2(0, -30), 0.12 * _e(0.0, CLOSE, t)), "zoom": (float(wide[1]) + 0.08 * _e(0.0, CLOSE, t)) * k}
+		return {"at": wide[0], "zoom": float(wide[1]) * (0.96 + 0.04 * _e(0.0, CLOSE, t)) * k}
 	if t < HALL:
 		var P: Dictionary = sc.pic_now()
 		var at: Vector2 = lock + Vector2(-34, -66)
 		return {"at": at + Vector2(3, 4) * _e(CLOSE, GIVES, t), "zoom": (lerpf(2.3, 2.5, _e(CLOSE, GIVES, t)) + 0.1 * (1.0 - _e(GIVES, GIVES + 0.2, t)) * float(t >= GIVES)) * k}
-	# (with the light)
-	var a0 := lock + (mk - lock) * 0.14 + Vector2(0, -10)
+	# (from where it stood in the first picture, with the light)
+	var a0: Vector2 = wide[0]
 	var gt: Vector2 = Iso.to_screen(sc.gate.x, sc.gate.y)
 	var end := mk.lerp(gt, 0.42) + Vector2(0, -42)
 	var u := clampf((t - HALL) / (GATE - 0.12 - HALL), 0.0, 1.0)
 	var g := u * u * (1.6 - 0.6 * u)
 	var at := a0.lerp(end, g)
-	var z := lerpf(1.12, 1.5, g)
-	# (back up the hall, into the dark)
-	var d := _e(GATE + 0.4, GATE + 1.15, t)
-	at = at.lerp(wide[0], d * 0.62)
-	z = lerpf(z, minf(1.2, float(wide[1]) + 0.05), d)
+	var z := lerpf(float(wide[1]), 1.5, g)
+	# (and back up the hall to him)
+	var d := _e(GATE + 0.12, GATE + 0.78, t)
+	at = at.lerp(wide[0], d)
+	z = lerpf(z, float(wide[1]), d)
 	# (the two of them)
 	var st: Vector2 = Iso.to_screen(sc.stand.x, sc.stand.y)
 	var last: Array = fit.call(Rect2(st + Vector2(-95, -172), Vector2(200, 190)).merge(Rect2(mk + Vector2(-45, -80), Vector2(90, 125))), 1.6)
@@ -202,6 +213,7 @@ class Scene extends Node:
 	var gate: Vector2
 	var mark: Vector2
 	var stand: Vector2
+	var comes := Vector2.INF
 	var side := "front"
 	var him: Sprite2D
 	var _sheet := ""
@@ -222,6 +234,8 @@ class Scene extends Node:
 	var _strikes: Array = []
 	var _steps := 0
 	var _f := 0
+	var _looks: Array = []
+	var _lean := Vector2.INF
 
 	static func _e(a: float, b: float, t: float) -> float:
 		var v := clampf((t - a) / (b - a), 0.0, 1.0)
@@ -335,7 +349,7 @@ class Scene extends Node:
 			if h.world.distance_to(m.world) > 34.0:
 				him.visible = false
 				return
-			for n in ["work", "done", "turn", "rise_" + side]:
+			for n in ["work", "turn", "lift_" + side, "rise_" + side]:
 				_want(n)
 		_most = maxf(_most, held_mb())
 		_lock_and_light(t)
@@ -349,12 +363,17 @@ class Scene extends Node:
 			# (he turns his head to it)
 			h.face = (gate - h.world).normalized()
 		_eyes.queue_redraw()
+		# (A CUT IS ONE FRAME: the camera's place is set from `lean` by the hero, before the stage has said this frame's; its zoom at once)
+		if h._cam != null:
+			if _lean != Vector2.INF and not c.waiting:
+				h._cam.offset += h.lean - _lean
+				h._cam.force_update_scroll()
+			_lean = h.lean
 
 	func _lock_and_light(t: float) -> void:
 		var lock = hall["lock"]
 		var foot: Vector2 = lock.position
 		var beat := sin(Time.get_ticks_msec() * 0.004)
-		var show: Sprite2D = him
 		if t < CLOSE:
 			lock.hot = 1.2 + 0.12 * beat
 			lock.rise = 1.4
@@ -364,13 +383,12 @@ class Scene extends Node:
 			lock.hot = 0.75 + 0.3 * s + 0.08 * beat if t < GIVES else 1.9 - 3.0 * (t - GIVES)
 			lock.rise = 0.8 + 0.3 * s + (0.7 if t >= GIVES else 0.0)
 			lock.wide = 1.0 if t < GIVES else 1.35
-			show = null
 		else:
-			var out := 1.0 - _e(GATE, GATE + 0.45, t)
-			lock.hot = 1.3 * out
+			# (an ember left of it, till the dark)
+			lock.hot = 1.3 - 0.75 * _e(GATE, GATE + 0.45, t) - 0.55 * _e(DARK, DARK + 0.2, t)
 			lock.rise = 1.4
 			lock.wide = 1.6
-		lock.again(show)
+		lock.again(null)
 		if lock.hot > 0.05:
 			_spot(foot + Vector2(0, -24), 150.0, minf(1.0, lock.hot))
 		_joints.t = t - GIVES if t >= GIVES else -1.0
@@ -382,14 +400,12 @@ class Scene extends Node:
 
 	func _him(t: float, _dt: float) -> void:
 		var lock: Vector2 = hall["lock"].position
-		var back := lock + Vector2(0, 43.0 * 0.82)
 		if t < CLOSE:
 			var n: int = pics["work"]["pics"].size()
-			show_him("work", int(Time.get_ticks_msec() * 0.01) % n if t < 0.0 else int(t * 10.0) % n, back)
-			var p := pic_now()
+			show_him("work", int(Time.get_ticks_msec() * 0.01) % n, lock)
 			him.position += lock - on_him("lock")
-			_spot(him.position + Vector2(0, -60), 60.0, 0.7)
-			_washes([])
+			_washes([[lock + Vector2(0, -20), 185.0, Color("#ffb030"), 0.6]])
+			_spot(him.position + Vector2(0, -60), 76.0, 0.8)
 		elif t < HALL:
 			show_him("turn", int((t - CLOSE) * 24.0), lock)
 			him.position += lock - on_him("lock")
@@ -397,30 +413,39 @@ class Scene extends Node:
 			_washes([[lock + Vector2(0, -20), 185.0, Color("#ffb030"), hot]])
 			_spot(lock + Vector2(0, -16), 120.0, 1.0)
 			_spot(him.position + Vector2(0, -70), 90.0, 0.8)
-		elif t < GATE + 0.25:
-			show_him("done", 0, back)
+		elif t < DARK + 0.25:
+			# (hung on the turned key; and, the last door fallen, he lifts his head)
+			show_him("lift_" + side, int((t - LIFTS) * 24.0), lock)
 			him.position += lock - on_him("lock")
-			_spot(him.position + Vector2(0, -60), 60.0, 0.6)
-			_washes([])
+			var on := 1.0 - _e(DARK, DARK + 0.2, t)
+			_washes([[lock + Vector2(0, -20), 185.0, Color("#ffb030"), (0.85 - 0.4 * _e(GATE, GATE + 0.45, t)) * on]])
+			_spot(him.position + Vector2(0, -66), 84.0, 0.85 * on)
+			_looks = pic_now()["eyes"].map(func(e): return him.position + Vector2(e[0], e[1]))
 		elif t < RISES:
 			# (gone from the keyhole)
 			him.visible = false
 			_washes([])
 			if m.world != stand:
+				# (nothing of him drawn from here till he rises: boss_cine.gd `walks`)
+				m.set_meta("cine_unseen", true)
 				m.world = stand
 				m.face = (mark - stand).normalized()
 				m._place()
 				_let("work")
 				_let("turn")
-				_let("done")
+				_let("lift_" + side)
 		else:
+			if m.has_meta("cine_unseen"):
+				m.remove_meta("cine_unseen")
 			var f := int((t - RISES) * 30.0)
 			if t < PUTS:
 				if f >= HELD[0]:
 					# (held: his breath, slower than it is drawn, there and back)
 					f = HELD[0] + int((t - RISES - HELD[0] / 30.0) * 9.0) % (HELD[1] - HELD[0])
 			else:
-				f = HELD[1] + int((t - PUTS) * 30.0)
+				# (the key put back; and the last of it, he only settling, twice as quick)
+				var g := (t - PUTS) * 32.0
+				f = HELD[1] + int(g if g < 20.0 else 20.0 + (g - 20.0) * 2.0)
 			show_him("rise_" + side, f, m.position)
 			var rune := on_him("rune")
 			# (THE RUNES WAKE, one, two, three; and light him from below; the key its own gold)
@@ -454,11 +479,11 @@ class Scene extends Node:
 			var s: float = t - float(_strikes[i]) if t >= 0.0 else -9.0
 			d.swing(s)
 			# (EYES: one pair after another, from the far end to the hero's)
-			var from: float = GATE + 0.4 + 0.5 * i / float(hall["doors"].size())
+			var from: float = DARK + 0.1 + 0.4 * i / float(hall["doors"].size())
 			d.eyes = _e(from, from + 0.1, t) * (1.0 - _e(OVER - 0.7, OVER - 0.1, t))
 			d.again()
 			var a := 0.75 if s < 0.0 else 0.6 + 0.4 * maxf(0.0, 1.0 - s / 0.7)
-			a *= 1.0 - 0.45 * _e(GATE, GATE + 0.5, t)
+			a *= 1.0 - 0.45 * _e(DARK, DARK + 0.3, t)
 			_spot(d.position + Vector2(0, -26), 50.0 + 42.0 * (maxf(0.0, 1.0 - s / 0.7) if s >= 0.0 else 0.0), a * (1.0 - _e(OVER - 0.6, OVER, t)))
 			if s >= 0.0 and not _heard.has(i):
 				_heard[i] = true
@@ -483,7 +508,7 @@ class Scene extends Node:
 
 	## THE DARK after the last blow: the hall goes down round the hero's own light; one shaft on the empty keyhole.
 	func _dark(t: float) -> void:
-		var k := _e(GATE + 0.08, GATE + 0.5, t) * (1.0 - _e(RISES, RISES + 0.35, t) * 0.55) * (1.0 - _e(PUTS + 0.2, OVER - 0.05, t))
+		var k := (0.3 * _e(GATE + 0.08, GATE + 0.5, t) + 0.7 * _e(DARK, DARK + 0.25, t)) * (1.0 - _e(RISES, RISES + 0.35, t) * 0.55) * (1.0 - _e(PUTS + 0.2, OVER - 0.05, t))
 		if t > GATE and _dim == null:
 			_dim = ColorRect.new()
 			_dim.size = Vector2(4000, 3000)
@@ -499,7 +524,7 @@ class Scene extends Node:
 			look.stands.add_child(_shaft)
 		if _dim != null:
 			_dim.color = Color(0.008, 0.006, 0.02, 0.72 * k)
-			_shaft.modulate.a = _e(GATE + 0.2, GATE + 0.6, t) * (1.0 - _e(RISES, RISES + 0.4, t))
+			_shaft.modulate.a = _e(DARK + 0.1, DARK + 0.4, t) * (1.0 - _e(RISES, RISES + 0.4, t))
 			_shaft.visible = _shaft.modulate.a > 0.01
 			if _shaft.visible:
 				_spot(_shaft.position, 46.0, 0.9 * _shaft.modulate.a)
@@ -529,7 +554,7 @@ class Scene extends Node:
 		_puffs.append([Iso.to_screen(at.x, at.y), float(STEPS[n])])
 
 	func _dark_at(n: int) -> Vector2:
-		var a: Vector2 = hall["at"] + (stand - hall["at"]) * 0.32
+		var a: Vector2 = comes if comes != Vector2.INF else hall["at"] + (stand - hall["at"]) * 0.32
 		return a.lerp(stand, clampf((n + 1) / 3.0, 0.0, 1.0))
 
 	## Two eyes in the dark, higher than all the others, a step nearer and a step nearer; and his own in his own face from then on.
@@ -542,6 +567,14 @@ class Scene extends Node:
 		if t >= CLOSE and t < HALL:
 			at = pic_now()["eyes"].map(func(e): return him.position + Vector2(e[0], e[1]))
 			a = 0.8
+		elif t >= LIFTS and t < DARK + 0.38:
+			# (THEY FIND THE HERO, far down the hall: a flare as they do; and they are the last of him to go)
+			at = _looks
+			a = _e(LIFTS + 0.16, LIFTS + 0.3, t) * (1.0 - _e(DARK + 0.3, DARK + 0.38, t))
+			var r := 15.0 + 16.0 * maxf(0.0, 1.0 - absf(t - LIFTS - 0.36) / 0.2)
+			if at.size() > 1 and a > 0.0:
+				var mid: Vector2 = (at[0] + at[1]) / 2.0
+				_eyes.draw_texture_rect(Glow.tex(), Rect2(mid - Vector2(r * 1.5, r), Vector2(r * 3.0, r * 2.0)), false, Color(1.0, 0.08, 0.28, 0.55 * a))
 		elif t >= STEPS[0] - 0.34 and t < RISES:
 			var n := 0
 			while n < 3 and t >= float(STEPS[n]):
@@ -605,8 +638,9 @@ class Scene extends Node:
 				if m.cine != null:
 					m._set_list("idle", true)
 				m._show()
-			if m.has_meta("warden_scene"):
-				m.remove_meta("warden_scene")
+			for k in ["warden_scene", "cine_unseen"]:
+				if m.has_meta(k):
+					m.remove_meta(k)
 		_clear()
 
 	func _clear() -> void:

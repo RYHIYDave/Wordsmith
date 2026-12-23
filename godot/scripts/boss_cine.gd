@@ -67,6 +67,8 @@ const TOWARD := 0.9
 ##   `gate_at` the second at which his gate falls behind the hero (doors.gd), for a scene whose own that blow is; without it, as it begins
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
+##   `line_gap` how far his line may stand from him, dots of the screen (for the check: 40 unless said)
+##   `walks`   true: he may change his place in it: with his steps, or in the dark with nothing of him drawn (meta `cine_unseen` on him) (for the check)
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).

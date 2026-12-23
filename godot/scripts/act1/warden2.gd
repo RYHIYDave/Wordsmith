@@ -214,7 +214,7 @@ static func tidy(m) -> void:
 	if not m.has_meta("hall_seen") and m.mgr.stands != null:
 		m.set_meta("hall_seen", true)
 		var C = load("res://scripts/boss_cines/warden.gd")
-		if C.plays and not C.ENTRANCE["not_in"].has(preload("res://scripts/new_floor.gd").pick.get("floor1", "")):
+		if C.plays:
 			load("res://scripts/act1/warden2_hall.gd").lay(m.mgr)
 	var a = m.art
 	if not a.lazy or not m._list in ["swing", "lockdown", "summon", "attack", "die"]:

@@ -52,18 +52,6 @@ function onKey(q: Mv, light: number): Mv {
 }
 const AT_KEY: Mv = { ...SWING_BASE, grip: E(-14, -50, 74.4), th: 270, az: 0, gripR: 5 };
 
-/** AT HIS WORK, his back to the hall: he leans his weight on it, it gives nothing, he lets off, and again. Goes round. */
-export const WORK_N = 20;
-const B: Partial<Mv> = { hip: E(-17, 0, -14), lean: 46, hipLean: 20, twist: 0, roll: 0, hipTwist: 0, hipRoll: 0, headUp: -20, headTurn: 0, headTilt: 0, footL: E(-4, 25, 7), footR: E(-16, -24, 7), shL: E(6, 0, 2), shR: E(6, 0, 2), elbowL: E(-0.3, 1, 0.1), elbowR: E(-0.3, -1, 0.1), heat: 0.35, greatTurn: -6 };
-const workRaw0 = keyed([
-  [0, B, 'lin'],
-  [6, { hip: E(-16.5, -1, -17), lean: 49, twist: -5, roll: 2, headUp: -22, greatTurn: -10, shL: E(7, 0, 4), shR: E(7, 0, 4), breath: 1.6, heat: 0.5 }, 'io'],
-  [10, { hip: E(-16.5, -1, -16.5), twist: -6, greatTurn: -11, breath: 1.8 }, 'lin'],
-  [14, { hip: E(-17, 0, -13), lean: 45, twist: 1, roll: 0, headUp: -18, greatTurn: -5, shL: E(6, 0, 1), shR: E(6, 0, 1), breath: 0, heat: 0.35 }, 'io'],
-  [20, B, 'io'],
-], AT_KEY);
-const workRaw = (f: number): Mv => { const q = workRaw0(f); const s = f > 5 && f < 11 ? (Math.round(f) % 2 ? 0.5 : -0.5) : 0; return onKey({ ...q, hip: [q.hip[0], q.hip[1] + s, q.hip[2]] }, 1.5); };
-
 /** THE TURN, 24 pictures a second: he sets himself; it does not want to go (his shoulders take it, his back rises, a foot slides); on the
  *  40th it gives, all at once, and he goes round with it and hangs on it. */
 export const TURN_N = 52;
@@ -93,6 +81,33 @@ const turnRaw = (f: number): Mv => {
   return onKey({ ...q, hip: [q.hip[0], q.hip[1] + j, q.hip[2] + j * 0.4], greatTurn: (q.greatTurn ?? 0) + j * 0.6 }, light);
 };
 
+/** AT HIS WORK, from the side the turn is seen from, bent over the key, his head down (he does not look up as the hero comes in): he leans
+ *  his weight on it, it gives nothing, he lets off, and again. Goes round, and goes over into the turn. */
+export const WORK_N = 20;
+const W0: Partial<Mv> = { ...T0, headUp: -5, breath: 0 };
+const workRaw0 = keyed([
+  [0, W0, 'lin'],
+  [6, { hip: E(-9.5, 1, -23), lean: 43, twist: 0, roll: 1, headUp: -8, greatTurn: 4, shL: E(8, 0, 5), shR: E(8, 0, 5), breath: 1.6, heat: 0.6 }, 'io'],
+  [10, { hip: E(-9, 1, -22), twist: -2, greatTurn: 3, breath: 1.8 }, 'lin'],
+  [14, { hip: E(-9.5, 0, -19), lean: 39, twist: 7, roll: -2, headUp: -5, greatTurn: 9, shL: E(6, 0, 0), shR: E(6, 0, 0), breath: 0, heat: 0.5 }, 'io'],
+  [20, W0, 'io'],
+], AT_KEY);
+const workRaw = (f: number): Mv => { const q = workRaw0(f); const s = f > 5 && f < 11 ? (Math.round(f) % 2 ? 0.5 : -0.5) : 0; return onKey({ ...q, hip: [q.hip[0], q.hip[1] + s, q.hip[2]] }, 0.9); };
+
+/** HE LIFTS HIS HEAD, the last door fallen, 24 pictures a second: hung on the turned key as the turn left him, his head down; then it comes up,
+ *  slow and then all at once, and he looks down the whole hall at the hero. */
+export const LIFT_N = 12;
+const L0 = turnRaw0(TURN_N - 1);
+const liftRaw0 = keyed([
+  [0, { ...L0, headUp: -14, jaw: 0 }, 'lin'],
+  [3, { headUp: -17, hip: E(-12, 6, -19) }, 'io'],
+  [8, { headUp: 26, hip: E(-11, 5, -14), lean: 27, twist: -26, shL: E(5, 0, 2), shR: E(5, 0, 2), heat: 1, jaw: 0.15 }, 'io'],
+  [LIFT_N - 1, { headUp: 24, breath: 1 }, 'out'],
+], L0);
+const liftRaw = (f: number): Mv => onKey(liftRaw0(f), 1.1);
+/** (the same, the hero down the hall at the other side of the screen: his head comes round to them as it comes up) */
+const liftSide = (f: number): Mv => { const q = liftRaw0(f); const k = clamp01((f - 3) / 5); const s = k * k * (3 - 2 * k); return onKey({ ...q, headTurn: (q.headTurn ?? 0) - 72 * s }, 1.1); };
+
 /** HE STANDS OVER THE HERO, 30 pictures a second: the key swung up out of the dark into his raised fist (0 to 9); held, breathing (10 to 21, gone
  *  round, slower); then put back on its ring the way he takes it off for his call (his `summon`), and he stands as his fight has him. */
 export const RISE_N = 52;
@@ -120,7 +135,7 @@ const riseRaw = (f: number): Mv => {
 export const KEY_MOVES: readonly WdMove[] = [
   made('work', WORK_N, 10, workRaw, true, 0),
   made('turn', TURN_N, 24, turnRaw, false, 0),
-  // (after it, from behind: hung on the turned key)
-  made('done', 1, 24, () => onKey({ ...AT_KEY, ...B, hip: E(-19, 4, -15), lean: 42, twist: -22, hipTwist: -12, headUp: -16, greatTurn: -45, elbowR: E(-0.3, -1, -0.6) } as Mv, 1.7), false, 0),
+  made('lift', LIFT_N, 24, liftRaw, false, 0),
+  made('liftL', LIFT_N, 24, liftSide, false, 0),
   made('rise', RISE_N, 30, riseRaw, false, 0),
 ];
