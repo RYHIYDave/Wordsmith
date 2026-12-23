@@ -49,7 +49,9 @@ func run(main, hero, dir: String) -> void:
 				Dead2.DEAD_ANEW = on
 				await _pack("floor3", "%s/pack_floor3_%s.png" % [dir, "new" if on else "today"])
 		"third":
-			for q in [["floor3", "boneward", 8], ["floor2", "shade", 6], ["floor6", "shade", 6], ["floor4", "golem", 1]]:
+			for q in [["floor3", "boneward", 8], ["floor2", "shade", 6], ["floor6", "shade", 6], ["floor4", "golem", 2]]:
+				if M._arg("floor") != "" and M._arg("floor") != q[0]:
+					continue
 				await _floor(q[0])
 				for on in [false, true]:
 					Dead2.DEAD_ANEW = on
@@ -126,17 +128,22 @@ func _pack(fl: String, path: String, only := "", count := 8) -> void:
 	clear()
 	var at := [Vector2(2.2, -1.2), Vector2(3.0, 0.6), Vector2(1.2, 2.2), Vector2(-1.0, 2.8), Vector2(-2.6, 1.0), Vector2(-2.2, -1.8), Vector2(0.4, -3.0), Vector2(3.6, -2.6)]
 	for i in count:
-		var p: Vector2 = h.world + at[i] * (1.0 if fl == "floor1" else 0.95)
+		var p: Vector2 = h.world + at[4 + i if only == "golem" else i] * (1.0 if fl == "floor1" else 0.95)
 		var kind := "archer" if i in [4, 6, 7] else "skeleton"
 		if fl == "floor3":
 			kind = ["boneward", "champion", "skeleton", "boneward", "marksman", "boneward", "archer", "skeleton"][i]
 		if only != "":
-			kind = only if only != "boneward" or i in [0, 3, 5] else kind
+			kind = only if only != "boneward" or i in [4, 5, 6] else kind
 		var m = one(kind, p, (h.world - p).normalized(), "chase", 7000 + i)
 		m._anim_t = i * 0.17
 		m.held_in = true
+		# (floor 2's cell row hides whoever is held in: cell_row.gd _step_floor)
+		m.set_meta("row_out", true)
 		m.art.fetch()
 	await M._wait(4.0)
+	if only != "":
+		for m in M._monsters.list:
+			print("  %s at %s of %s, state %s, picture %s, seen %s" % [m.kind, m.world, h.world, m.state, m._sprite.texture != null, m.visible])
 	await _shot(path)
 
 

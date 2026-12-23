@@ -300,7 +300,7 @@ export function paint(o: Solid, v: number, rim = true): Picture {
     if (X >= 0 && Y >= 0 && X < w && Y < h && depth[Y * w + X] < p[2] + 3) eyes.push([p[0], p[1], 5]);
   }
   // (his fire's own light on what is round him: a hearth's colour, wide)
-  const hearths = o.fires.filter((e) => e.k > 0.25).map((e): [number, number, number, number] => { const p = pr(E(e.p)); return [p[0], p[1], 26, Math.min(0.4, 0.36 * e.k)]; });
+  const hearths = o.fires.filter((e) => e.k > 0.25).map((e): [number, number, number, number] => { const p = pr(E(e.p)); return [p[0], p[1], 34, Math.min(0.5, 0.52 * e.k)]; });
   if (rim && !o.dead) {
     // (only round the outside of him: never in the gaps between his ribs)
     const out = new Uint8Array(w * h), st = [0];

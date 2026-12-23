@@ -74,7 +74,7 @@ const skull = (z: number, coal = 0, k = 0, burning = 0): Draw => (o, F, next) =>
   next(-0.6);
   for (const y of [-1, 1]) o.ball(S, [4.5, y * 2.3, -0.4], [1.6, 1.8, 1.9], M.Void, 7, 5);
   o.ball(S, [5.5, 0, -2.2], [0.6, 0.8, 0.9], M.Void, 5, 4);
-  if (coal > 0.05) for (const y of [-1, 1]) o.mark(at(S, [6, y * 2.3, -0.4]), M.Pink, coal > 1.4 ? 5 : coal > 0.4 ? 3 : 1, z > 0.95 || coal > 1.4 ? 2 : 1, coal > 1.4 ? 2 : 1, 1.6, M.Void);
+  if (coal > 0.05) for (const y of [-1, 1]) o.mark(at(S, [6, y * 2.3, -0.4]), M.Pink, coal > 1.4 ? 5 : coal > 0.4 ? 3 : 1, 2, z > 0.95 || coal > 1.4 ? 2 : 1, 1.8, M.Void);
   for (let i = 0; i < 3; i++) o.mark(at(S, [5.4, (i - 1) * 1.6, -4.6]), M.Bone, 0, 1, 1, 0.8, M.Bone);
 };
 const stone = (r: V3, seed: number, t = 0.94): Draw => (o, F, next) => { next((hash(seed, 1, 5) - 0.5) * 0.14); o.box(F, [0, 0, 0], r, M.Stone, t); };
@@ -101,7 +101,7 @@ export function bricks(P: GPose, F: GPlaces, heavy: 1 | -1, f: number, lit = 1):
   const C = F.chest, Pv = F.pelvis;
   // (how far row `i` is out of line, and how each of its bones is: alternately, more the higher)
   // (out of him, never into him)
-  const slip = (i: number, j: number): V3 => { const d = slipped(i, j); return i > 6 ? d : [j < 2 ? Math.min(0, d[0]) : Math.max(0, d[0]), d[1], d[2]]; };
+  const slip = (i: number, j: number): V3 => { const d = slipped(i, j); return i > 6 ? d : [0.4 * (j < 2 ? Math.min(0, d[0]) : Math.max(0, d[0])), clamp(d[1], -4.4, 4.4), d[2]]; };
   const slipped = (i: number, j: number): V3 => mul(P.fling, P.slack * (0.35 + 0.65 * hash(i, j >> 1, 17)) * (0.5 + (0.5 * i) / ROWS) * (hash(i, 3, 19) < 0.24 ? -0.5 : 1));
   const lieY = (o: V3): Fr => ({ o, x: C.x, y: C.z, z: C.y });
   // THE WALL OF HIS CHEST: rows of long bones laid across him, their round ends out at his sides; before, the niche among them
@@ -177,8 +177,8 @@ function hearth(o: Solid, C: Fr, k: number, f: number, next: (k?: number) => voi
   const tall = 13.6 * up;
   if (tall > 0.6) {
     next(-0.6);
-    o.box(C, [-4, 0, 0.4 + tall], [4.4, 14, tall], M.Void);
-    for (const y of [-1, 1]) o.box(C, [3.6, y * 11, 0.4 + tall], [3.4, 3.6, tall], M.Void);
+    o.box(C, [-4, 0, 0.4 + tall], [4, 10.4, tall], M.Void);
+    for (const y of [-1, 1]) o.box(C, [3.4, y * 9.2, 0.4 + tall], [3.2, 1.6, tall], M.Void);
   }
   if (k < 0.04) return;
   // (coals along the sill; tongues, torn, each its own height and its own way: red without, gold within, white at the root)

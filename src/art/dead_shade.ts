@@ -216,9 +216,9 @@ const RAKE: readonly K[] = [
 /** THE SAME IN PASSING (lands on 15): it draws itself off to one side, one arm out behind like a scythe, and goes by you low, the claws through you. */
 const PASS: readonly K[] = [
   [0, {}],
-  [6, { head: [2, 14, 22], neck: [-6, 13, 24], mid: [-16, 8, 14], tail: [-30, -4, 1], nod: 10, look: -26, handR: [-4, -12, 20], handL: [10, 24, 3], clawR: norm([-0.6, -0.8, 0.1]), wide: 1.05 }],
-  [13, { head: [-6, 20, 29], neck: [-13, 17, 30], mid: [-20, 9, 16], tail: [-30, -8, 1], nod: 4, look: -40, handR: [-30, -20, 31], elbowR: [-0.8, -0.3, 0.8], clawR: norm([-0.9, -0.4, 0.2]), handL: [2, 28, 3], spread: 1.3, eyes: 1.7 }, out3],
-  [14, { head: [10, 10, 24], neck: [0, 10, 27], mid: [-14, 10, 16], handR: [8, -38, 28], clawR: norm([0.4, -0.9, 0]), handL: [6, 24, 6], look: -10, wind: [-0.4, 0.6, 0.1], eyes: 2 }, lin],
+  [6, { head: [6, 10, 15], neck: [-6, 9, 17], mid: [-20, 4, 9], tail: [-42, -8, 1], nod: -10, look: -14, handR: [-6, -22, 16], handL: [14, 28, 2.6], clawR: norm([-0.5, -0.8, 0.3]), wide: 1.12 }],
+  [13, { head: [1, 15, 14], neck: [-12, 13, 17], mid: [-26, 5, 9], tail: [-48, -10, 1], nod: -12, look: -22, handR: [-27, -29, 30], elbowR: [-0.6, -0.5, 1], clawR: norm([-0.6, -0.5, 0.7]), handL: [9, 34, 2.6], spread: 1.4, wide: 1.16, eyes: 1.7 }, out3],
+  [14, { head: [13, 7, 17], neck: [2, 8, 21], mid: [-15, 7, 12], handR: [8, -38, 28], clawR: norm([0.4, -0.9, 0]), handL: [6, 24, 6], look: -10, wind: [-0.4, 0.6, 0.1], eyes: 2 }, lin],
   [15, { head: [27, -6, 19], neck: [17, -2, 23], mid: [-4, 6, 15], tail: [-28, 12, 1], look: 16, nod: 14, handR: [47, 2, 21], elbowR: [0, -0.8, 0.6], clawR: norm([0.8, 0.6, -0.1]), handL: [-4, 20, 14], clawL: norm([-0.7, 0.5, 0.2]), wind: [-0.9, 0.7, 0.2] }, lin],
   [16, { head: [30, -14, 16], neck: [21, -10, 20], mid: [1, 0, 13], tail: [-24, 14, 1], look: 34, handR: [34, 30, 19], elbowR: [0.6, -0.6, 0.6], clawR: norm([-0.1, 1, -0.1]), handL: [-8, 14, 16], wind: [-0.5, 0.9, 0.2] }, lin],
   [17.4, { head: [30, -18, 14], neck: [21, -14, 18], handR: [19, 27, 14], clawR: norm([-0.5, 0.9, -0.2]), handL: [6, 6, 4], clawL: SSTAND.clawL }, lin],
