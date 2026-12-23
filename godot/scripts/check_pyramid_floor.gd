@@ -679,6 +679,9 @@ func _play() -> void:
 					break
 		if s >= long and p.distance_to(h.world) < 1.6:
 			break
+		# (the king is up: the walk is over, his fight is check_pharaoh2.gd's)
+		if P.king2 != null and P.king2.awake:
+			break
 		# (at the door, shut: the last hall is fought out)
 		if p.y < float(P.land["front"]["y"]) + 0.6 and absf(p.x - float(P.land["gold"][0])) < 6.0 and p.y > float(P.land["front"]["y"]) - 12.0 and not P._door_open:
 			var left: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and Rect2(P.land["last"][0], P.land["last"][1], 23, 20).has_point(m.world))
