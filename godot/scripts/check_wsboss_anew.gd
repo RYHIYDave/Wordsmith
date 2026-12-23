@@ -1,6 +1,7 @@
 ## THE WARPED WORDSMITH PAINTED ANEW, IN THE RUNNING GAME (`--only=wsbossanew --wsbossanew=1 --shots=<dir> --phone=1266x585 --touch=1`): the bottom of the shaft.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him (`--pose=<name>[,<name>]`: only those; `--face=x,y`: the way to the hero)
 ##   `--what=look`   he and the hero side by side, in the saddle and on foot (with `--wsbossanew=0` for today's)
+##   `--what=hall`   the empty hall, for his drawn fight
 ##   `--what=ailing` burning, poisoned and chilled, each once: WSAILS lines
 ##   `--what=sides`  the eight sides he is seen from, in the game: his stand's pictures, none cut, none missing; what is held in memory
 ##   `--what=fight`  his entrance and a played fight to his death, one run (check_wsboss_anew_film.gd)
@@ -56,6 +57,8 @@ func run(main, hero, d: String) -> void:
 	match M._arg("what"):
 		"look":
 			await _look()
+		"hall":
+			await _hall()
 		"ailing":
 			await _ailing()
 		"sides":
@@ -107,6 +110,31 @@ func _look() -> void:
 			await _snap("look_%s%d" % ["foot" if foot else "saddle", k])
 			k += 1
 	print("WSANEW LOOK done")
+
+
+## The empty hall, for the drawn fight (tools/wsboss_fight_drawn.py): nobody in it, no buttons.
+func _hall() -> void:
+	_stand(false, Vector2(0.5, 0.5))
+	h.world = Vector2(12, 12)
+	h._place()
+	await _calm(1.6)
+	boss.set_process(false)
+	M._monsters.set_process(false)
+	boss.position = Vector2(-9000, -9000)
+	boss.world = Vector2(-90, -90)
+	h.modulate.a = 0.0
+	h.visible = false
+	M._monsters.perils.list.clear()
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	if M._arg("zoom") != "":
+		var cam: Camera2D = M.get_viewport().get_camera_2d()
+		if cam != null:
+			cam.zoom *= float(M._arg("zoom"))
+	for i in 3:
+		await M.get_tree().process_frame
+	await _snap("hall")
 
 
 func _ailing() -> void:

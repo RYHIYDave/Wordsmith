@@ -103,7 +103,7 @@ export interface Pose {
   lfx: number; lfy: number; lfz: number; lfp: number; rfx: number; rfy: number; rfz: number; rfp: number; lk: number; rk: number; lft: number; rft: number;
 }
 const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'hunch', 'faceTurn', 'faceUp', 'faceTilt', 'rx', 'ry', 'rz', 're', 'lx', 'ly', 'lz', 'le', 'both', 'tilt', 'out', 'low', 'plant', 'floor', 'lfx', 'lfy', 'lfz', 'lfp', 'rfx', 'rfy', 'rfz', 'rfp', 'lk', 'rk', 'lft', 'rft'] as const;
-const mixP = (a: Pose, b: Partial<Pose>, k: number): Pose => { const o = { ...a } as Pose; for (const f of FIELDS) if (b[f] !== undefined) o[f] = a[f] + ((b[f] as number) - a[f]) * k; return o; };
+export const mixP = (a: Pose, b: Partial<Pose>, k: number): Pose => { const o = { ...a } as Pose; for (const f of FIELDS) if (b[f] !== undefined) o[f] = a[f] + ((b[f] as number) - a[f]) * k; return o; };
 
 // --- IN THE SADDLE -----------------------------------------------------------------------------------------------------------------------------------------
 export interface Cast { raise: number; hammer: number; write: number; stroke: number; /** The tongs levelled along its neck (the charge). */ lance?: number }
@@ -134,15 +134,15 @@ function castAt(list: string, t: number, P: BoarPose): Cast {
 }
 
 // --- ON FOOT ------------------------------------------------------------------------------------------------------------------------------------------------
-const TALL: Pose = {
+export const TALL: Pose = {
   px: 0, py: 0, pz: -2.4, yaw: 0, pitch: 0, roll: 0, twist: 10, bend: -2, hunch: -2, faceTurn: 4, faceUp: 0, faceTilt: 0, rx: 2, ry: -8, rz: -27, re: 10, lx: 5, ly: 10, lz: -25, le: 14, both: 0,
   tilt: -50, out: 24, low: 27, plant: 0, floor: 0, lfx: 9, lfy: 13, lfz: 0, lfp: 0, rfx: -9, rfy: -14, rfz: 0, rfp: 0, lk: 14, rk: -18, lft: 14, rft: -22,
 };
 const WRITE: Partial<Pose> = { pitch: 3, bend: 5, twist: -14, faceUp: 3, lx: 17, ly: 2, lz: 3, le: 0 };
 /** All of him drawn back behind the blow: up on his toes and off them, the stone hanging behind his back. */
-const COCKED: Partial<Pose> = { px: -7, pz: 8, pitch: -15, bend: -27, twist: -20, hunch: -4, faceUp: 22, rx: -9, ry: -2, rz: 20, re: 46, both: 1, tilt: -68, out: 0, low: 34, plant: 0, floor: 0, lfx: 5, lfz: 7, lfp: 34, rfx: -9, rfz: 4, rfp: 40, lk: 10, rk: -12 };
+export const COCKED: Partial<Pose> = { px: -7, pz: 8, pitch: -15, bend: -27, twist: -20, hunch: -4, faceUp: 22, rx: -9, ry: -2, rz: 20, re: 46, both: 1, tilt: -68, out: 0, low: 34, plant: 0, floor: 0, lfx: 5, lfz: 7, lfp: 34, rfx: -9, rfz: 4, rfp: 40, lk: 10, rk: -12 };
 /** Struck: a long stride forward, bent double over it, both arms straight, the stone in the floor. */
-const STRUCK: Partial<Pose> = { px: 17, pz: -14, pitch: 27, bend: 33, twist: 10, hunch: 12, faceUp: 22, rx: 21, ry: 3, rz: -12, re: 6, both: 1, tilt: 108, out: 0, low: 34, plant: 0, floor: 1, lfx: 27, lfy: 8, lfz: 0, lfp: 0, rfx: -10, rfy: -9, rfz: 0, rfp: 26, lk: 10, rk: -14 };
+export const STRUCK: Partial<Pose> = { px: 17, pz: -14, pitch: 27, bend: 33, twist: 10, hunch: 12, faceUp: 22, rx: 21, ry: 3, rz: -12, re: 6, both: 1, tilt: 108, out: 0, low: 34, plant: 0, floor: 1, lfx: 27, lfy: 8, lfz: 0, lfp: 0, rfx: -10, rfy: -9, rfz: 0, rfp: 26, lk: 10, rk: -14 };
 const SAGGED: Partial<Pose> = { px: 3, pz: -6, pitch: 20, bend: 24, twist: 0, hunch: 22, faceUp: -20, faceTilt: 8, rx: 15, ry: 5, rz: 0, re: 20, both: 1, tilt: -20, out: 14, low: 30, plant: 0, lk: 20, rk: -20 };
 /** A smith's blow over the head, landing at `hit`: from `up0` to `up1` drawn up, two frames down, driven on, dragged back by `back`. */
 function smithBlow(p: Pose, t: number, up0: number, up1: number, hit: number, back: number): Pose {

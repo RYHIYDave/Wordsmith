@@ -42,7 +42,7 @@ export const SLATE7 = ramp7('#16143a', '#2a2856', '#443f70', '#66608a', '#8e88a8
 const PALE7 = ramp7('#3a3460', '#5a5278', '#847a94', '#b0a6b0', '#d6cec8', '#f0ebe0', '#ffffff');
 /** What burns in him: his own pink to gold; and each word's own colour. */
 export const HOT7 = ramp7('#4a0c40', '#8a1258', '#cc246e', '#ff4f8a', '#ff8c7a', '#ffc878', '#fff4c0');
-const WORD7: Record<Word, readonly RGB[]> = {
+export const WORD7: Record<Word, readonly RGB[]> = {
   power: ramp7('#3a0818', '#7a0e24', '#c01a30', '#f43c44', '#ff7662', '#ffbc9c', '#fff2e2'), flame: ramp7('#4a1008', '#8a2208', '#d04608', '#ff7c10', '#ffb02a', '#ffde60', '#fff8c8'),
   frost: ramp7('#24346e', '#4068b4', '#74a8e6', '#aed6f6', '#dcf0fc', '#f6fbff', '#ffffff'), lightning: ramp7('#5a2c08', '#a26612', '#e2ac1a', '#ffe232', '#fff268', '#fffab4', '#ffffff'),
   poison: ramp7('#142a08', '#2c5410', '#52881a', '#8ec422', '#bae434', '#def674', '#f8ffc4'),
@@ -59,6 +59,7 @@ type Line = readonly (readonly [number, number])[];
 // (ONE GREAT CRACK, from his left eye down through his cheek and his chest)
 const CHEST: readonly Line[] = [[[34, 1.02], [20, 0.88], [31, 0.74], [12, 0.6], [22, 0.44], [4, 0.28], [10, 0.12]], [[31, 0.74], [48, 0.68]], [[12, 0.6], [-6, 0.53]]];
 const ARM: readonly Line[] = [];
+const VEIN: readonly Line[] = [[[20, 0], [48, 0.22], [14, 0.46], [40, 0.72], [18, 1]], [[48, 0.22], [96, 0.4], [120, 0.7]], [[200, 0.05], [172, 0.35], [206, 0.62], [180, 1]], [[14, 0.46], [-30, 0.6], [-52, 0.9]]];
 const FACE: readonly Line[] = [[[29, 0.56], [36, 0.42], [27, 0.3], [35, 0.14], [30, 0]]];
 /** Which way a line of the cracks is nearest: how far, and where along all of it. */
 function nearest(L: readonly Line[], deg: number, h: number, ra: number, rh: number): [number, number] {
@@ -70,7 +71,7 @@ function nearest(L: readonly Line[], deg: number, h: number, ra: number, rh: num
   }
   return [best, where];
 }
-export interface Told { /** Out: not painted. */ noBoar?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number, iron: number, leather: number) => void; noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean }
+export interface Told { /** Out: not painted. */ noBoar?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number, iron: number, leather: number) => void; noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean; /** His arms and breast run with fire (0 to 1; the drawn fight). */ veins?: number }
 export interface Built { b: Solid7; hot: number; heart: V3; stone: V3 }
 
 /** THE TONGS: two reins held shut in his fist, the rivet, two bent jaws, and in them a slab of slate broken at one corner, its great rune burning on both faces. */
@@ -149,7 +150,7 @@ export function build(fr: WnFrame, told: Told = {}): Built {
     return d < wide + 0.9 ? -2 : 0;
   };
   const flesh = { ramp: dye(FLESH7), gain: 1.45, lift: -0.09, edge: true, takes: 1, whole: 5 } as const;
-  const chest = b.stuff({ ...flesh, paint: skinOf(CHEST, (B0.ribDeep + 1) * D * 1.25, 27, 1.15, 1) }), armS = b.stuff({ ...flesh, paint: (u, v, tone) => (Math.floor(v * 10 + 0.8 * Math.sin(u * 5)) % 3 === 0 && tone > 1 ? -1 : 0) }), plain = b.stuff({ ...flesh, whole: 3 });
+  const chest = b.stuff({ ...flesh, paint: skinOf(CHEST, (B0.ribDeep + 1) * D * 1.25, 27, 1.15, 1) }), armS = b.stuff({ ...flesh, paint: (u, v, tone) => { if (told.veins) { const d = nearest(VEIN, v * 360, u, 4.6 * D, 15)[0]; if (d < 0.75 * told.veins) return [hot, d < 0.4 ? 5 : 3]; if (d < 1.5 * told.veins) return -1; } return (Math.floor(v * 10 + 0.8 * Math.sin(u * 5)) % 3 === 0 && tone > 1 ? -1 : 0); } }), plain = b.stuff({ ...flesh, whole: 3 });
   const iron = b.stuff({ ramp: dye(IRON7), gain: 1.5, lift: -0.16, gloss: 0.95, shine: 1, edge: true, takes: 0.85, whole: 4 }), rag = b.stuff({ ramp: dye(RAG7), gain: 1.4, lift: -0.17, whole: 4, takes: 0.9 }), ragIn = b.stuff({ ramp: dye(RAG7), gain: 0.9, lift: -0.17 });
   const leather = b.stuff({ ramp: dye(LEATHER7), gain: 1.4, lift: 0.0, whole: 4, edge: true, paint: (u, v, tone) => (u > 0.82 && hash(Math.floor(v * 16), 1, 75) < 0.6 ? -1 : hash(Math.floor(u * 9), Math.floor(v * 7), 76) < 0.12 ? -1 : 0) }), leather2 = b.stuff({ ramp: dye(LEATHER7), gain: 1.3, lift: -0.12, edge: true, whole: 3, takes: 0.65 });
   const boot = b.stuff({ ramp: dye(BOOT7), gain: 1.5, lift: 0.02, edge: true, gloss: 0.94, whole: 3 }), cloth = b.stuff({ ramp: dye(CLOTH7), gain: 1.4, lift: 0.04, whole: 4, takes: 0.6 }), hair = b.stuff({ ramp: dye(HAIR7), gain: 1.35, lift: 0.2, edge: true, takes: 0.5, whole: 3 }), char = b.stuff({ ramp: dye(CHAR7), gain: 1.1, lift: 0 }), dead = b.stuff({ ramp: dye(DEAD7), gain: 1.5, lift: -0.27, gloss: 0.96, shine: 2, edge: true, takes: 0.6 }), pale = b.stuff({ ramp: dye(PALE7), gain: 1.2, lift: 0.08, takes: 0.4 }), slate = b.stuff({ ramp: main, gain: 0.8, lift: 0.0 + 0.09 * Math.min(1.2, burn), takes: 0, glows: true });
