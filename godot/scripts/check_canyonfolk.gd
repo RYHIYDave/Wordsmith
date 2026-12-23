@@ -137,8 +137,10 @@ func _run(secs: float, each: Callable) -> int:
 	while t < secs:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
-		if h.life < 1e7 - 0.5:
+		# (gear he walks over has his life reckoned afresh: that is no blow)
+		if h.max_life >= 1e7 and h.life < 1e7 - 0.5:
 			hits += 1
+		h.max_life = 1e7
 		h.life = 1e7
 		each.call(t)
 		# (a picture of it now and then: every so often, and at the moments `_look` asks for)

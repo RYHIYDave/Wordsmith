@@ -215,8 +215,10 @@ func _rules() -> void:
 			await M.get_tree().process_frame
 			var dt: float = M.get_process_delta_time()
 			t += dt
-			if h.life < had - 0.5:
+			# (gear he walks over has his life reckoned afresh: that is no blow)
+			if h.max_life >= 1e7 and h.life < had - 0.5:
 				hits += 1
+			h.max_life = 1e7
 			h.life = 1e7
 			had = h.life
 			# (he walks a square: those who reckon where he will be have something to reckon)
