@@ -126,7 +126,36 @@ func _film() -> void:
 		_seasoned()
 		print("CANTORANEW FILM FROM %d" % Engine.get_frames_drawn())
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
+	# (Godot's movie is of a size of its own: kept for its sound; every picture as the phone shows it in <shots>/frames/, named by its frame)
+	DirAccess.make_dir_recursive_absolute(dir + "/frames")
+	RenderingServer.frame_post_draw.connect(func():
+		var img: Image = M.get_viewport().get_texture().get_image()
+		img.save_jpg("%s/frames/%05d.jpg" % [dir, Engine.get_frames_drawn()], 0.92))
+	# (the thumb's marks as the phone draws them, while the hands are the check's: on only as the frame is drawn)
+	if M._touch != null:
+		var off := func(): M._touch.on = false
+		M.get_tree().process_frame.connect(off)
+		M.get_tree().physics_frame.connect(off)
+		var late := _Late.new()
+		late.touch = M._touch
+		late.process_priority = 100000
+		M.add_child(late)
 	var rec: Dictionary = await Pf._fight("warrior", 8, "good", float(M._arg("secs")) if M._arg("secs") != "" else 90.0)
+	var bb = Pf._boss
+	if is_instance_valid(bb):
+		print("CANTORANEW FILM he falls facing %s on the screen, the hero %s from him" % [Iso.to_screen(bb.face.x, bb.face.y).normalized(), Iso.to_screen(h.world.x - bb.world.x, h.world.y - bb.world.y)])
 	print("CANTORANEW FILM DEAD %d after %.1f s, his blows landed %d, moves %s" % [Engine.get_frames_drawn(), float(rec.get("t", 0.0)), rec.get("blows", []).size(), str(M._monsters.used)])
-	await M._wait(3.6)
+	# (he steps back from what he has done, as one does, and looks)
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2(-0.8, 0.6)
+	await M._wait(0.55)
+	h.auto_dir = Vector2.ZERO
+	await M._wait(3.0)
 	print("CANTORANEW FILM OVER %d" % Engine.get_frames_drawn())
+
+
+class _Late extends Node:
+	var touch
+	func _process(_dt: float) -> void:
+		touch.on = true

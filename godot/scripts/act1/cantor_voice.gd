@@ -58,11 +58,11 @@ class Lay:
 		put(name, int(tau * turn if tau < lands else lands * turn) % (pics[name] as Array).size(), at + v * t, z0 + rise * t - 0.5 * G * t * t, clampf((lands + lies - tau) / 0.2, 0.0, 1.0))
 
 	## A cloud of dust going up and thinning in `long` seconds, carried `v` tiles a second.
-	func puff(i: int, at: Vector2, v: Vector2, tau: float, long: float, up := 0.0) -> void:
+	func puff(i: int, at: Vector2, v: Vector2, tau: float, long: float, up := 0.0, side := 0) -> void:
 		if tau < 0.0 or tau >= long:
 			return
 		var u := tau / long
-		put("puff%d" % (i % 6), int(u * 8.0), at + v * long * (1.0 - pow(1.0 - u, 2.2)) / 2.2, up * u, 1.0, i % 2 == 1)
+		put("puff%d" % (i % 6), int(u * 8.0), at + v * long * (1.0 - pow(1.0 - u, 2.2)) / 2.2, up * u, 1.0, i % 2 == 1, side)
 
 
 static func _lay(P, c: CanvasItem, over: bool) -> Lay:
@@ -220,7 +220,8 @@ static func _walls(P, p: Dictionary, c: Vector2, base: float) -> Array:
 	return out
 
 
-static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float) -> void:
+## (`copy`: one of his sound-copies': an echo, half as much of it)
+static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float, copy := false) -> void:
 	var P = L.P
 	var c := CN.shout_from(s)
 	var base := atan2(s["f"].y, s["f"].x)
@@ -278,6 +279,8 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float) -> void:
 		var r: float = g[1]
 		var n: int = g[2]
 		var at := c + _dir(a) * r
+		if copy and _h(n, 99.0) < 0.5:
+			continue
 		for back in 2:
 			if back == 1 and absf(float(g[0])) > float(H["halfBack"]):
 				continue
@@ -290,9 +293,9 @@ static func _shout(L: Lay, p: Dictionary, s: Dictionary, T: float) -> void:
 			var near := Iso.to_screen(at.x, at.y).y > L.line
 			if tau < (0.2 if near else 0.26) and _h(n, 90.0 + back) < ((0.62 if near else 0.92) if back == 0 else (0.45 if near else 0.75)):
 				L.put("front%d" % ((n + back) % 4 if back == 0 else (1 if n % 2 else 3)), int(tau / 0.043), at + way * tau * 1.6, 0.0, 1.0, scr < 0.0)
-			if n % 5 == back or (not near and n % 5 == back + 2):
+			if n % 6 == back or (not near and not copy and n % 6 == back + 2):
 				L.puff(n, at + way * 0.3, way * 1.4, tau - 0.12, 0.34 if near else 0.5, 8.0)
-			if n % 3 == 0:
+			if n % 4 == 0:
 				L.thrown("stone%d" % (n % 3) if n % 2 else "pebble%d" % (n % 3), at, way * (1.5 + 2.0 * _h(n, 92.0)), 110.0 + 130.0 * _h(n, 93.0), tau, 18.0, 0.15)
 			if n % 11 == 5:
 				L.thrown("twig%d" % (n % 2), at, way * 3.0, 170.0, tau, 20.0, 0.1)
@@ -394,7 +397,7 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 			var when := 0.25 + 1.12 * _h(i, 41.0)
 			var a := TAU * _h(i, 42.0)
 			var k := (when - 0.2) / 1.17
-			L.puff(i, at + _dir(a) * (0.5 + 0.8 * _h(i, 43.0)), _dir(a) * (2.0 + 4.5 * k), T - when, 0.55, 8.0)
+			L.puff(i, at + _dir(a) * (0.5 + 0.8 * _h(i, 43.0)), _dir(a) * (2.0 + 4.5 * k), T - when, 0.55, 8.0, -1)
 			if i % 2 == 0:
 				L.thrown("stone%d" % (i % 3) if k > 0.5 else "pebble%d" % (i % 3), at + _dir(a) * 0.7, _dir(a) * (1.5 + 3.5 * k), 90.0 + 190.0 * k * _h(i, 44.0), T - when, 17.0)
 	for i in 9:
@@ -424,7 +427,7 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 		L.put("ribbon%d" % (i % 4), int(g * (13.0 + 7.0 * _h(i, 54.0))) + i, at + _dir(a) * (0.2 + (1.2 + 2.6 * _h(i, 55.0)) * out),
 			(18.0 + 82.0 * _h(i, 56.0)) * (1.0 - u * u) + 74.0 * out * (1.0 - u), clampf((1.0 - u) * 4.0, 0.0, 1.0), i % 2 == 0, 1 if u < 0.5 else 0)
 	for i in 14:
-		L.puff(i, at + _dir(TAU * i / 14.0) * 0.3, _dir(TAU * i / 14.0) * (4.0 + 3.0 * _h(i, 57.0)), g, 0.8, 16.0)
+		L.puff(i, at + _dir(TAU * i / 14.0) * 0.3, _dir(TAU * i / 14.0) * (4.0 + 3.0 * _h(i, 57.0)), g, 0.8, 16.0, -1)
 	for q in 3:
 		_toll(L, at if q < 2 else at + f * 1.0 + side * -1.35, T - [1.65, 1.95, 2.35][q], [2.6, 1.9, 1.2][q], 60 + q, [1.0, 0.7, 0.5][q])
 
@@ -490,7 +493,7 @@ static func _all(P, c: CanvasItem, over: bool, p: Dictionary) -> void:
 						L.put("pebble%d" % (i % 3), i, spot + _dir(TAU * _h(i, 5.0)) * 0.8 * _h(i, 6.0), 7.0 * k * absf(sin(T * 36.0 + i)))
 				_strike(L, s, T)
 			elif int(p["a"]) == 1:
-				_shout(L, p, s, T)
+				_shout(L, p, s, T, true)
 		"cantor:end":
 			_end(L, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), float(p["t"]))
 
