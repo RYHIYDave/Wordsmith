@@ -51,6 +51,7 @@ var halted := 0.0
 ## (how long the ring's edge has been on him; and whether he is one of the six who may come to the hero: battle.gd _warm, _turns)
 var warm := 0.0
 var turn := true
+var _round_it := 0.0
 var _goes := 1.0 if randf() < 0.5 else -1.0
 var charge := {}
 ## (on the Drummer's field he goes where drummer_fight.gd says; and once the Drummer has fallen he is snow for good)
@@ -269,6 +270,9 @@ func step(m, dt: float, hero) -> void:
 func tick(m, dt: float, dist: float, hero) -> bool:
 	if act == null and not turn and led == null and hero.alive and dist < STAND + 1.6:
 		return _stands_off(m, dt, dist, hero)
+	_round_it -= dt
+	if _round_it > 0.0:
+		return false
 	if act != null or not hero.alive or dist < 2.05 or dist > 13.0 or _struck < 0.2 or not m.sees_hero(hero):
 		return false
 	var f: Vector2 = (hero.world - m.world) / dist
@@ -277,8 +281,10 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	var sp: float = m.speed * m.slow() * m.rage()
 	var was: Vector2 = m.world
 	slide(m, w * sp * dt)
-	if m.world.distance_to(was) < sp * dt * 0.3:
+	# (something in his way: round it by the floor's own way, and not back to his lane at once, or he goes to and fro at its corner)
+	if (m.world - was).dot(w) < sp * dt * 0.75:
 		m.world = was
+		_round_it = 0.9
 		return false
 	m.face = w
 	m.state = "chase"

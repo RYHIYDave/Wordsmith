@@ -145,6 +145,12 @@ func _on_road() -> Array:
 
 
 ## THE PLAYER'S HANDS ON THE ROAD, one frame of them.
+## (the film: the first of each kind is let show what it does, the hero off a little and out of its way, so long and so far)
+const SHOWS := {"half": [6.0, 4.0], "xbow": [5.0, 5.0], "wall": [6.5, 2.6], "high": [6.5, 3.0], "engine": [8.0, 6.2]}
+var _film := false
+var _shows_for := {}
+
+
 func _road(good: bool, reach: float, dt: float) -> void:
 	h.auto_attack = false
 	h.auto_whirl = false
@@ -192,6 +198,12 @@ func _road(good: bool, reach: float, dt: float) -> void:
 			h._turn((cry - Vector2(0.5, 0.5) - h.world).normalized())
 			h.auto_attack = true
 			go = Vector2.ZERO
+	elif foe != null and _film and foe.h2 is Folk and float(_shows_for.get(foe.h2.who, 0.0)) < SHOWS[foe.h2.who][0] and best < 9.0:
+		_shows_for[foe.h2.who] = float(_shows_for.get(foe.h2.who, 0.0)) + dt
+		var off: Vector2 = h.world - foe.world
+		var far: float = SHOWS[foe.h2.who][1]
+		h._turn(-off.normalized())
+		go = -off.normalized() if off.length() > far + 0.5 else (off.normalized() if off.length() < far - 0.7 else Vector2.ZERO)
 	elif foe != null:
 		var to: Vector2 = foe.world - h.world
 		var near: float = reach + (0.5 if foe.h2 is Folk else 0.0)
@@ -266,10 +278,11 @@ func _whole(film: bool) -> void:
 	var ticks := 0
 	var where := ""
 	if film:
+		_film = true
 		await M._wait(0.2)
 		print("WALK film from frame %d" % Engine.get_process_frames())
 		# (the still beginning)
-		await M._wait(3.0)
+		await M._wait(2.0)
 	var f0 := Engine.get_process_frames()
 	while t < 900.0 and over < (9.0 if film else 2.0):
 		await M.get_tree().process_frame
@@ -467,6 +480,16 @@ func _words() -> void:
 				S.folk.stuck.clear()
 
 
+## (a panel the game has opened over a find: shut again)
+func _unpause() -> void:
+	if M._inv != null and M._inv.visible:
+		M._inv.toggle()
+	if M.get_tree().paused:
+		if M._mini != null and M._mini.open != "":
+			M._mini.show_panel("")
+		M.get_tree().paused = false
+
+
 func _round_things() -> void:
 	h.unhurt = true
 	var bad := 0
@@ -491,11 +514,32 @@ func _round_things() -> void:
 			var s := 0.0
 			while s < 6.0 and is_instance_valid(m) and m.world.distance_to(h.world) > 2.4:
 				await M.get_tree().process_frame
+				_unpause()
 				s += M.get_process_delta_time()
 			if s >= 6.0:
 				bad += 1
-				print("WALK   %s at %s: from %s to %s he stops at %s, mode %s, sees %s, flow %s, frozen %s" % [t["k"], c.round(), (c - u * 2.4).round(), h.world.round(), m.world.snapped(Vector2(0.1, 0.1)), m.h2.mode, m.sees_hero(h), M._monsters.flow_dir(m.world), m.h2.frozen])
+				print("WALK   %s at %s: from %s to %s he stops at %s, mode %s, sees %s, flow %s, frozen %s, hero alive %s, lost %s, shiver %.1f thawing %s waking %.1f, act %s, stun %s" % [t["k"], c.round(), (c - u * 2.4).round(), h.world.round(), m.world.snapped(Vector2(0.1, 0.1)), m.h2.mode, m.sees_hero(h), M._monsters.flow_dir(m.world), m.h2.frozen, h.alive, m.cw_lost, m.h2.shiver, m.h2._thawing, m.h2.waking, m.h2.act != null, m.frozen_t])
 			M._monsters.take_off(m)
+	# (one who stands still under a swarm; and one who keeps moving)
+	for moves in [false, true]:
+		for q in M._monsters.list.duplicate():
+			if q != K.boss and is_instance_valid(q) and q.world.distance_to(K.at) > 25.0:
+				M._monsters.take_off(q)
+		var sw: Dictionary = S.land["swarms"][3 if moves else 5]
+		var was: int = S.stats["hit_him"]
+		_stand_at(Iso.to_world(Vector2(sw["x"] + 60.0, sw["y"])))
+		h.unhurt = false
+		var s := 0.0
+		while s < 4.0:
+			await M.get_tree().process_frame
+			_unpause()
+			s += M.get_process_delta_time()
+			h.life = h.max_life
+			_way(Iso.to_world(Vector2(0, 1 if fmod(s, 1.2) < 0.6 else -1)) if moves else Vector2.ZERO)
+		_way(Vector2.ZERO)
+		h.unhurt = true
+		var hits: int = S.stats["hit_him"] - was
+		_is(hits <= 1 if moves else hits > 0, "under a swarm, %s: struck by %d arrows" % ["never still" if moves else "standing still", hits])
 	_is(bad == 0, "%d of %d men found their way round what lies there" % [n - bad, n])
 
 

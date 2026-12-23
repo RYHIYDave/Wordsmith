@@ -126,7 +126,8 @@ void fragment() {
 		float edge = 9.0;
 		for (int i = 0; i < 10; i++) {
 			vec2 o = (p - been[i]) / vec2(181.0, 90.5);
-			float e = length(o) + (n - 0.5) * 0.5;
+			// (where he was a while ago it has closed in from its edge: the way behind him runs out thin)
+			float e = length(o) * (1.0 + float(i) * 0.115) + (n - 0.5) * (0.5 - float(i) * 0.03);
 			if (e < 1.05) { t = float(i) / 9.0; edge = e; break; }
 		}
 		if (t >= 0.0) {
@@ -135,13 +136,14 @@ void fragment() {
 			if (edge > 0.93) {
 				// (the snow's broken lip: in its own blue shade, and only where it looks at the sun a thin line of light)
 				vec2 o = normalize((p - been[int(t * 9.0 + 0.5)]) / vec2(181.0, 90.5));
-				if (edge < 0.99) c = snow[shut ? 1 : 3 + int(n * 1.5)].rgb;
+				if (edge < 0.99 && t < 0.45) c = snow[shut ? 1 : 3 + int(n * 1.5)].rgb;
 				else if (edge < 1.02 && dot(o, vec2(0.93, 0.36)) > 0.45 && !shut) c = snow[9].rgb;
 			}
 			else if (edge > 0.93 - isle * 0.5) {
 				// (SLUSH: grey and blue, and the brown ground coming through it in torn patches)
 				float s = isle * 0.7 + n * 0.3;
-				c = s > 0.62 ? snow[shut ? 3 : 6].rgb : (s > 0.5 ? snow[shut ? 2 : 4].rgb : (s > 0.43 ? mix(snow[2].rgb, EARTH[2], 0.5) : EARTH[1 + int(n * 1.9)]));
+				if (t > 0.3) c = s > 0.55 ? snow[d].rgb : snow[shut ? 2 : (s > 0.45 ? 6 : 5)].rgb;
+				else c = s > 0.62 ? snow[shut ? 3 : 6].rgb : (s > 0.5 ? snow[shut ? 2 : 4].rgb : (s > 0.43 ? mix(snow[2].rgb, EARTH[2], 0.5) : EARTH[1 + int(n * 1.9)]));
 			}
 			else {
 				float need = 0.82 - edge * 0.3;
@@ -558,9 +560,9 @@ func _fly(dt: float) -> void:
 					a["from"] = a["p"]
 					a["high"] = a["h"]
 					a["by"] = Vector2(400, -72)
-					# (one who stands still is where they come down: every second of those behind him; its shadow runs to him before it)
+					# (one who stands still is where they come down: two in three of those over or behind him; its shadow runs to him before it)
 					var him: Vector2 = Iso.to_screen(hero.world.x, hero.world.y) - a["p"]
-					if _still > 0.45 and a["i"] % 2 == 0 and him.x > 60.0 and him.length() < 620.0:
+					if _still > 0.45 and a["i"] % 3 != 0 and him.x > -50.0 and him.length() < 620.0:
 						a["by"] = him + Vector2(randf_range(-26, 26), randf_range(-13, 13))
 					grains(a["p"] - Vector2(0, a["h"]), 3, 40.0)
 			"flies":

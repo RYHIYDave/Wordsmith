@@ -21,7 +21,7 @@ const LIFE := 15500.0
 ## (thick hide: what comes faster than this share of his life in a second goes only half as deep, beyond the first THICK of it)
 const PACE_MOST := 1.0 / 172.0
 const THICK := 0.02
-const DMG := [262.0, 292.0]
+const DMG := [250.0, 276.0]
 ## (his men strike so many times as hard as on the road: there one meets them two and three at a time, here in turn)
 const MEN_HIT := 0.65
 const DEF := {"kind": "drummer", "name": "The Drummer", "life": 600, "dmgMin": 20, "dmgMax": 26, "speed": 0, "radius": 1.3, "range": 3.0, "windup": 1.0, "cooldown": 2,
