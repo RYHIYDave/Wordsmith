@@ -3820,7 +3820,7 @@ func arm() -> void:
 		if has("gunarm"):
 			grows[1] = "int"
 		if has("contraptions"):
-			grows[0] = "int" if str(picks.get("contraptions", "")) == "energy" else "dex"
+			grows[0] = "int" if preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS or str(picks.get("contraptions", "")) == "energy" else "dex"
 	if grows != loadout.grows:
 		loadout.grows = grows
 		loadout.refresh()
@@ -4089,7 +4089,8 @@ func swap() -> void:
 		want[1] = hold
 	elif cls == "tinkerer":
 		# (her tree's CONTRAPTION: in her Vial Toss's place)
-		if has("contraptions"):
+		# (HER TURRETS FROM HER FIRST LEVEL, heroes/tinkerer_turrets.gd: no talent needed)
+		if has("contraptions") or preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
 			want[0] = "contraption"
 	elif cls == "ranger":
 		if has("snare"):

@@ -1418,6 +1418,11 @@ func _ready() -> void:
 	if _arg("rangerbow") != "":
 		preload("res://scripts/heroes/ranger_bow.gd").RANGER_BOW_TRAPS = _arg("rangerbow") == "1"
 		preload("res://scripts/talents.gd").D = {}
+	# (THE TINKERER A TURRET HERO, heroes/tinkerer_turrets.gd: `--tinkturrets=1` on for a run)
+	if _arg("tinkturrets") != "":
+		preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS = _arg("tinkturrets") == "1"
+		preload("res://scripts/heroes/tinkerer_turrets.gd").EYES_ON = _arg("tinkeyes") != "0"
+		preload("res://scripts/talents.gd").D = {}
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -5220,6 +5225,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE RANGER IS BOW AND TRAPS: --only=rangerbow, check_rangerbow.gd; --part=rules, power, tree or film)
 	if _arg("only") == "rangerbow":
 		await preload("res://scripts/check_rangerbow.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TINKERER A TURRET HERO: --only=tinkturrets, the rules; tinkdmg, both ways measured; tinkfilm, the film: check_tinkturrets.gd)
+	if _arg("only") in ["tinkturrets", "tinkdmg", "tinkfilm", "tinktree", "tinkwords", "tinkfilm2", "tinkcards", "tinkstones", "tinkfilm3"]:
+		await load("res://scripts/check_tinkturrets.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)

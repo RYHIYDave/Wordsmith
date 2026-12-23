@@ -73,6 +73,9 @@ func decoy_for(m):
 	var best = null
 	var bd := INF
 	for d in decoys:
+		# (THE TINKERER'S TURRETS, coming down: only those it caught the eye of as it landed; a boss never)
+		if d.has("turret") and (m.boss or not (d["only"] as Array).has(m)):
+			continue
 		var dist: float = m.world.distance_to(Vector2(d["x"], d["y"]))
 		if float(d["t"]) > 0.0 and dist <= float(d["r"]) + m.r and dist < bd:
 			best = d

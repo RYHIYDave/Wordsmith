@@ -41,6 +41,7 @@ extends Control
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
 const BRAWLER5 := preload("res://scripts/heroes/brawler5.gd")
+const TINKERER_T := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 const RANGER_B := preload("res://scripts/heroes/ranger_bow.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
@@ -2726,6 +2727,9 @@ static func does_of(it: Dictionary) -> Array:
 		return [BRAWLER4.CARDS[str(it["unique"])]]
 	if it.get("unique") == "lastround" and BRAWLER3.on:
 		return [BRAWLER3.LAST_ROUND]
+	# (THE TINKERER A TURRET HERO: heroes/tinkerer_turrets.gd)
+	if TINKERER_T.TINK_TURRETS and TINKERER_T.DOES.has(str(it.get("unique", ""))):
+		return TINKERER_T.DOES[str(it["unique"])]
 	# (THE TINKERER'S BUILDS: her uniques' words, her vials her bombs: heroes/tinkerer_builds.gd)
 	if TINKERER_B.on and TINKERER_B.DOES.has(str(it.get("unique", ""))):
 		return TINKERER_B.DOES[str(it["unique"])]
